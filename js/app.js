@@ -3096,7 +3096,7 @@ class Component extends DCLogic {
   loadCar() {
     if (this._carMod === true) return Promise.resolve(true);
     if (this._carMod) return this._carMod;
-    this._carMod = import('./js/car.min.js?v=068f50c9b6').then(m => { Object.assign(this, m.carMembers.call(this)); this._carMod = true; this.setState({ carMod: true, carModErr: '' }); return true; })
+    this._carMod = import('./js/car.min.js?v=6a8994dbca').then(m => { Object.assign(this, m.carMembers.call(this)); this._carMod = true; this.setState({ carMod: true, carModErr: '' }); return true; })
       .catch(() => { this._carMod = null; this.setState({ carModErr: '車隊程式載入失敗，請檢查網路後按「重試」。' }); return false; });
     return this._carMod;
   }
@@ -12547,6 +12547,11 @@ class Component extends DCLogic {
       onBtTryKey: e => { if (e.key === 'Escape') this.setState({ btTry: '' }); },
       /* 私車排班 */
       onCarGuildToggle: () => this.setState({ carGuildOpen: !this.state.carGuildOpen, carPop: null }),
+      onCarGNameEdit: () => { const gd = this.carGuild && this.carGuild(); this.setState({ carGNameOpen: !this.state.carGNameOpen, carGNameVal: gd && gd.name_set ? String(gd.name || '') : '', carGNameErr: '', carGuildOpen: false, carPop: null }); },
+      onCarGNameInput: e => this.setState({ carGNameVal: e.target.value }),
+      onCarGNameKey: e => { if (e.key === 'Enter' && this.carGNameSave) { e.preventDefault(); this.carGNameSave(); } },
+      onCarGNameSave: () => { if (this.carGNameSave) this.carGNameSave(); },
+      onCarGNameCancel: () => this.setState({ carGNameOpen: false, carGNameErr: '' }),
       onCarGuildPick: e => { const v = String(e.currentTarget.dataset.v || ''); if (!v || v === String(this.state.g)) { this.setState({ carGuildOpen: false }); return; } this.setState({ g: v, carGuildOpen: false, carStates: {}, carStErr: {}, carSec: {}, carDate: '', carPop: null, carTags: null, carMembers: null, carTagMgr: false }); setTimeout(() => { this.carLoadStates(); this.carLoadSec(this.state.carTab); }, 0); },
       onCarTab: e => { const v = String(e.currentTarget.dataset.v || 'sched'); this.setState({ carTab: v, carPop: null, carTagMgr: false, carGuildOpen: false }); setTimeout(() => this.carLoadSec(v), 0); },
       onCarNo: e => { const no = +e.currentTarget.dataset.v; if (!no) return; this.setState({ car: no, carPop: null, carTagMgr: false }); if (!(this.state.carStates || {})[no]) this.carLoadStates(no); this.carLoadTags(no); setTimeout(() => this.carLoadSec(this.state.carTab), 0); },

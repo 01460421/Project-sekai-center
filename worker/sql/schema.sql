@@ -316,3 +316,12 @@ CREATE TABLE IF NOT EXISTS haruki_grants (
   last_used_at INTEGER,
   fail_n       INTEGER NOT NULL DEFAULT 0
 );
+
+-- QQ 車隊群名（車隊管理員在網頁取名；QQ 官方機器人拿不到群名稱）。
+-- Worker 第一次用到時會自己建（worker/src/carnames.js），這裡列出來方便對照。
+CREATE TABLE IF NOT EXISTS car_group_names (
+  gid         TEXT PRIMARY KEY,
+  name        TEXT NOT NULL,
+  set_by      TEXT,
+  updated_at  INTEGER NOT NULL
+);
