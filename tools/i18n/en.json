@@ -11908,5 +11908,16 @@
 "預測來自回測過的模型：以台灣時刻、距結算時數與開跑時數的速率剖面推進度，再依進度集成 24h／6h 實測、歷史先驗與上一段位（小字為 P10～P90 區間）": "Predictions come from a backtested model: progress is projected from rate profiles by Taiwan time of day, hours to end and hours since start, then blended by progress with 24h/6h measurements, historical priors and the tier above (small text is the P10–P90 range)",
 "活動 P 查詢": "Event point lookup",
 "填入隊伍條件，查每首歌該打哪個難度、每小時能拿多少 P，以及最輕鬆又幾乎不虧 P 的選擇。": "Enter your team stats to see the best difficulty for every song, points per hour, and the easiest picks that lose almost no points.",
-"開啟摸魚表 →": "Open Easy-Mode Event Points →"
+"開啟摸魚表 →": "Open Easy-Mode Event Points →",
+"QQ 機器人讀不到群名稱，所以由管理員在這裡取名，最多 24 個字。存好之後，這個車隊的每個人在「切換車隊」都會看到這個名字；留空儲存會清掉，改回自動編號。": "The QQ bot cannot read group names, so an admin names the group here (up to 24 characters). Once saved, everyone in this team sees it under “Switch team”. Save it empty to clear it and go back to automatic numbering.",
+"QQ 車隊群名": "QQ team group name",
+"例：台服一車、PJSK 跑者群": "e.g. TW Car 1, PJSK runners",
+"儲存中…": "Saving…",
+"存不進去，請稍後再試": "Could not save. Please try again later.",
+"已清掉群名": "Group name cleared",
+"改群名": "Rename group",
+"群名已改成「{0}」": "Group name changed to “{0}”",
+"設定群名": "Set group name",
+"群名已改成「": "Group name changed to “",
+"群名已改成「{0}": "Group name changed to “{0}"
 }

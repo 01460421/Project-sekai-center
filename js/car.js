@@ -52,6 +52,26 @@ export function carMembers() {
     return d || {};
   },
 
+  /* 存 QQ 車隊群名（空字串＝清掉，回到「QQ 車隊（未命名 n）」） */
+  async carGNameSave() {
+    const gd = this.carGuild(); if (!gd || this.state.carGNameBusy) return;
+    const name = String(this.state.carGNameVal || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+    this.setState({ carGNameBusy: true, carGNameErr: '' });
+    try {
+      const d = await this.carApi('/car/gname', { body: { name } });
+      const cm = this.state.carMe;
+      if (d && d.ok && cm) {
+        const guilds = (cm.guilds || []).map(x => String(x.gid) === String(gd.gid) ? Object.assign({}, x, { name: d.name || x.name, name_set: !!d.name }) : x);
+        this.setState({ carMe: Object.assign({}, cm, { guilds }), carGNameOpen: false });
+        this._toast(d.name ? '群名已改成「' + d.name + '」' : '已清掉群名');
+        if (!d.name) this.carLoad();   // 清掉之後重新拿一次，讓自動編號回來
+      }
+    } catch (e) {
+      const m = e && e.data && e.data.message ? String(e.data.message) : String((e && e.message) || '存不進去，請稍後再試');
+      this.setState({ carGNameErr: m });
+    } finally { this.setState({ carGNameBusy: false }); }
+  },
+
   carNo() {
     const gd = this.carGuild(), cars = gd ? this.carCars(gd) : [];
     const c = +this.state.car || 1;
@@ -4018,6 +4038,13 @@ export function carMembers() {
       /* 切換車隊：不用原生 <select>（macOS 深色下原生選單會畫成一顆看不到名字的鈕），改成自己畫的清單 */
       carGuildList: guilds.map(x => { const on = String(x.gid) === String(s.g || ''); return { v: String(x.gid), n: String(x.name || x.gid), role: roleTxt[x.role] || '成員', on: on ? 'true' : 'false',
         bg: on ? 'color-mix(in oklab,var(--accent) 14%,var(--card))' : 'transparent', fg: on ? 'var(--ink)' : 'var(--text-2)', rc: on ? 'var(--accent-deep)' : 'var(--text-3)' }; }),
+      /* QQ 車隊群名：QQ 機器人拿不到群名稱，車隊管理員在網頁取名，所有成員切換車隊時都看得到（Worker 的 carnames.js） */
+      carGNameCan: !!gd && !!gd.qq && gd.role === 'admin',
+      carGNameBtn: gd && gd.name_set ? '改群名' : '設定群名',
+      carGNameOpen: !!gd && !!gd.qq && gd.role === 'admin' && !!s.carGNameOpen,
+      carGNameVal: s.carGNameVal == null ? '' : String(s.carGNameVal),
+      carGNameSaveTxt: s.carGNameBusy ? '儲存中…' : '儲存',
+      carGNameErr: s.carGNameErr || '',
       carGuildOpen: guilds.length > 1 && !!s.carGuildOpen, carGuildArrow: s.carGuildOpen ? '▴' : '▾', carMultiGuild: guilds.length > 1,
       carCarTabs: carTabs, carMultiCar: cars.length > 1,
       carViewTabs: [['table', '表格'], ['board', '看板']].map(([v, n]) => Object.assign({ v, n }, segOn((s.carView || 'table') === v))),

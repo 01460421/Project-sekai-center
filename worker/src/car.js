@@ -23,6 +23,7 @@ import {
   qqCodeByCode, claimQQCode, awaitQQCode, swapQQCode, finishQQCode, deleteQQCode, createQQCode, createQQUser, linkQQ,
   unlinkQQMember, bumpSessionVer,
 } from './db.js';
+import { QQ_GID, cleanGroupName, groupNames, applyGroupNames, saveGroupName } from './carnames.js';
 
 const MAX_PROXY_BODY = 256 * 1024;
 const PROXY_TIMEOUT = 20000;
@@ -100,6 +101,8 @@ async function proxy(req, env, url) {
   if (!user) return out({ error: 'need_login' }, 401);
   const ident = await identityOf(env, user);
   if (!ident.dc && !ident.qq.length) return out({ error: 'need_identity' }, 403);
+  // QQ 車隊的群名由 Worker 自己存（QQ 機器人拿不到群名稱），不轉給機器人（carnames.js）
+  if (rest === '/car/gname') return groupNameRoute(req, env, { ident, user, secret, base, out });
 
   let body = null;
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -146,7 +149,46 @@ async function proxy(req, env, url) {
   for (const [k, v] of Object.entries(HARDEN)) rh.set(k, v);
   rh.set('content-type', 'application/json; charset=utf-8');
   rh.set('cache-control', 'no-store');
+  // 車隊清單：把 QQ 車隊的群名填進去（管理員在網頁取的名字；沒取過的自動編號），其他欄位原樣
+  if (req.method === 'GET' && rest === '/car/me' && up.ok) {
+    const txt = await up.text();
+    try {
+      const d = JSON.parse(txt);
+      const names = await groupNames(env.DB, (d && Array.isArray(d.guilds) ? d.guilds : []).map(g => String(g && g.gid)));
+      return new Response(JSON.stringify(applyGroupNames(d, names)), { status: up.status, headers: rh });
+    } catch (e) { return new Response(txt, { status: up.status, headers: rh }); }
+  }
   return new Response(empty ? null : up.body, { status: up.status, headers: rh });
+}
+
+/* POST /car/api/car/gname {gid, name}：車隊管理員幫 QQ 車隊取名（name 空字串＝清掉，回到自動編號）。
+   管理員身分照樣問機器人（/api/car/me 的 role），Worker 不自己認定誰是管理員。 */
+async function groupNameRoute(req, env, { ident, user, secret, base, out }) {
+  if (req.method !== 'POST') return out({ error: 'method_not_allowed' }, 405);
+  let b;
+  try {
+    const t = await req.text();
+    if (t.length > 4096) return out({ error: 'too_large' }, 413);
+    b = JSON.parse(t);
+  } catch (e) { return out({ error: 'bad_json' }, 400); }
+  const gid = String((b && b.gid) || '');
+  if (!QQ_GID.test(gid)) return out({ error: 'not_qq', message: '只有 QQ 車隊需要在這裡設定群名' }, 400);
+  const name = cleanGroupName(b && b.name);
+  const pathq = '/api/car/me';
+  const sigH = await bridgeHeaders(secret, { method: 'GET', pathq, ident: b64urlJson(ident), ip: clientIp(req), body: null });
+  const h = new Headers(sigH);
+  h.set('Accept', 'application/json');
+  let me = null;
+  try {
+    const r = await fetch(base + pathq, { method: 'GET', headers: h, redirect: 'manual', signal: AbortSignal.timeout(PROXY_TIMEOUT) });
+    if (!r.ok || !JSON_CT.test(r.headers.get('content-type') || '')) { try { if (r.body) await r.body.cancel(); } catch (e) {} return out({ error: 'bot_unreachable', message: '車隊機器人目前連不上，請稍後再試' }, 502); }
+    me = await r.json();
+  } catch (e) { return out({ error: 'bot_unreachable', message: '車隊機器人目前連不上，請稍後再試' }, 502); }
+  const g = (me && Array.isArray(me.guilds) ? me.guilds : []).find(x => x && String(x.gid) === gid);
+  if (!g) return out({ error: 'not_member', message: '你不在這個車隊' }, 403);
+  if (g.role !== 'admin') return out({ error: 'not_admin', message: '只有車隊管理員可以設定群名' }, 403);
+  try { return out({ ok: true, name: await saveGroupName(env.DB, gid, name, user.id) }); }
+  catch (e) { console.error('car gname save', e && e.message); return out({ error: 'save_failed', message: '群名存不進去，請稍後再試' }, 500); }
 }
 
 /* /car/api/<rest> → '/<rest>'（或 ''）。URL 解析時已經把 ../ 正規化掉了；

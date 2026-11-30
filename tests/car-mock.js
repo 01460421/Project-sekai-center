@@ -2,7 +2,7 @@
 // app.js 只在 location.hostname 是 localhost／127.0.0.1、而且網址帶 ?carmock=<模式> 時才會 import 這支；
 // tests/ 不在 vercel.json 的 builds 裡，正式站根本沒有這個檔案。
 // 模式：out＝未登入　admin＝Discord 登入的管理員（兩個車隊，第一個有三車）
-//       member＝一般成員　qq＝只有 QQ 身分的成員　noid＝已登入但沒綁 Discord／QQ　down＝機器人連不上
+//       member＝一般成員　qq＝只有 QQ 身分的成員　qqadmin＝兩個 QQ 車隊的管理員（測群名）　noid＝已登入但沒綁 Discord／QQ　down＝機器人連不上
 //       badsig＝已登入，但機器人拒絕網站的簽章（/car/api/* 回 401 bad_signature，不是 need_login）
 //       botold＝已登入，但機器人還沒更新（Worker 把非 JSON 的 404 換成 {error:'bot_not_updated', message}）
 // QQ 驗證碼跟正式 Worker 一樣兩段式：第 2 次輪詢起回 stage:'confirm'（QQ 已送碼、等確認碼），第 4 次才 done。
@@ -188,6 +188,22 @@ export function install(BASE, mode0) {
     if (mode === 'botold') return J({ error: 'bot_not_updated', message: '車隊機器人尚未更新或不支援這個功能' }, 404);
     const rest = path.slice('/car/api'.length);
     const role0 = mode === 'admin' ? 'admin' : mode === 'sched' ? 'scheduler' : 'member';    // sched＝排班身份組
+    /* qqadmin＝兩個 QQ 車隊的管理員：/car/me 照正式 Worker（carnames.js）的樣子回——沒取名的自動編號、取過的帶 name_set */
+    if (mode === 'qqadmin') {
+      const QN = (globalThis.__qqNames = globalThis.__qqNames || {});
+      if (rest === '/car/gname') {
+        if (!/^qqg_/.test(String(body.gid || ''))) return J({ error: 'not_qq', message: '只有 QQ 車隊需要在這裡設定群名' }, 400);
+        const n = String(body.name || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+        if (n) QN[body.gid] = n; else delete QN[body.gid];
+        return J({ ok: true, name: n });
+      }
+      if (rest === '/car/me') {
+        let k = 0;
+        const g = ['qqg_MOCKQQ01', 'qqg_MOCKQQ02'].map(gid => QN[gid] ? { gid, name: QN[gid], name_set: true, qq: true, role: 'admin', cars: [{ no: 1, name: '一車' }] }
+          : { gid, name: 'QQ 群（未命名 ' + (++k) + '）', name_set: false, qq: true, role: 'admin', cars: [{ no: 1, name: '一車' }] });
+        return J({ guilds: g });
+      }
+    }
     if (rest === '/car/me') {
       const g = [{ gid: '111', name: '菜根車隊', role: role0, cars: [{ no: 1, name: '一車' }, { no: 2, name: '二車' }, { no: 3, name: '三車' }] }];
       if (mode === 'admin') g.push({ gid: '222', name: '測試車隊', role: 'member', cars: [{ no: 1, name: '一車' }] });

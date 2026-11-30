@@ -598,6 +598,23 @@ for (const mobile of [false, true]) {
     await page.waitForFunction(() => /車隊機器人尚未更新或不支援這個功能/.test(document.body.innerText), null, { timeout: 30000 });
     if (/bot_not_updated/.test(await txt(page))) return '畫面出現錯誤代碼';
   });
+  // QQ 車隊群名：沒取名的自動編號（分得出兩隊）、不外露 qqg_ 代碼；管理員取名後切換清單立刻變新名字
+  await run('QQ 車隊群名', async page => {
+    await page.addInitScript(() => { try { localStorage.setItem('sekai-car-guide-hide', '1'); } catch (e) {} });
+    await page.goto(BASE + '?page=car&carmock=qqadmin', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.waitForSelector('button:has-text("設定群名")', { timeout: 30000 });
+    const opts = async () => { await page.click('button:has-text("切換車隊")'); const n = await page.$$eval('[role=listbox][aria-label="切換車隊"] [role=option]', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim())); await page.click('button:has-text("切換車隊")'); return n; };
+    const before = await opts();
+    if (before.length !== 2 || before[0] === before[1]) return '兩個 QQ 車隊名字一樣：' + before.join(' / ');
+    if (/qqg_/.test(await txt(page))) return '畫面出現 qqg_ 代碼';
+    await page.click('button:has-text("設定群名")');
+    await page.fill('#carGNameIn', '台服一車');
+    await page.click('button:has-text("儲存")');
+    await page.waitForFunction(() => /台服一車/.test(document.body.innerText), null, { timeout: 10000 });
+    const after = await opts();
+    if (!after.some(n => n.startsWith('台服一車'))) return '取名後切換清單沒有新名字：' + after.join(' / ');
+    if (!(await page.$('button:has-text("改群名")'))) return '取過名字後按鈕沒變成「改群名」';
+  });
   await ctx.close();
 }
 await browser.close();
