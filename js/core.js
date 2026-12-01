@@ -212,8 +212,10 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             const url = API + path;
             const attempts = [
                 url,
-                'https://games.project-sekai-center.com/proxy/hisekai' + path   // 自家 Worker 代理
+                'https://games.project-sekai-center.com/proxy/hisekai' + path   // 自家 Worker 代理（HiSekai 掛掉時回最後一份好資料）
             ];
+            // 排名類路徑再多一個來源：自家 Worker 的 Haruki 備援（轉成 HiSekai 同樣的欄位）
+            if (/^\/event\/((live|\d+)\/(top100|border)|list)$/.test(path)) attempts.push('https://games.project-sekai-center.com/haruki' + path);
             let lastErr;
             for (const u of attempts) {
                 try {
@@ -225,7 +227,10 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     const text = await r.text();
                     if (!text) { lastErr = new Error('空回應'); continue; }
                     // 玩家 userId 為 19 位大整數，超過 JS 安全整數上限；先把「key: 16位以上整數值」轉成字串再 parse，避免失精導致交叉比對比不中
-                    return JSON.parse(text.replace(/("(?:[^"\\]|\\.)*")\s*:\s*(\d{16,})(?=\s*[,}\]])/g, '$1:"$2"'));
+                    const j = JSON.parse(text.replace(/("(?:[^"\\]|\\.)*")\s*:\s*(\d{16,})(?=\s*[,}\]])/g, '$1:"$2"'));
+                    // 200 但內容是錯誤訊息（沒有任何陣列）也換下一個來源
+                    if (j && typeof j === 'object' && !Array.isArray(j) && (j.error || j.message) && !Object.keys(j).some(k => Array.isArray(j[k]))) { lastErr = new Error(String(j.error || j.message)); continue; }
+                    return j;
                 } catch (e) { lastErr = e; }
             }
             throw lastErr || new Error('無法連線至 API');

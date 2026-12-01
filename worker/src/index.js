@@ -16,6 +16,7 @@
  *   所以另外掛一個每分鐘的 Cron Trigger，只做「沒排程就補排」這一件事。
  */
 
+import { goodBody, staleSave, staleLoad } from './stale.js';
 import { handleAuth, currentUser } from './auth.js';
 import { handleAccounts } from './accounts.js';
 import { handleCar } from './car.js';
@@ -334,26 +335,47 @@ export class GameTracker {
 }
 
 const PROXY_OK = /^\/proxy\/hisekai\/(event\/[A-Za-z0-9_\/-]{1,80}|user\/\d{15,20}\/profile)$/;
-async function proxyHisekai(req, url) {
+async function proxyHisekai(req, url, ctx) {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
   if (req.method !== 'GET') return new Response(JSON.stringify({ error: 'method_not_allowed' }), { status: 405, headers: { ...CORS, 'content-type': 'application/json' } });
   if (!PROXY_OK.test(url.pathname)) return new Response(JSON.stringify({ error: 'not_allowed' }), { status: 403, headers: { ...CORS, 'content-type': 'application/json' } });
   const upstream = 'https://api.hisekai.org/tw/' + url.pathname.slice('/proxy/hisekai/'.length) + url.search;
-  let up;
+  const cache = (typeof caches !== 'undefined' && caches.default) || null;
+  const h = new Headers(CORS);
+  h.set('content-type', 'application/json; charset=utf-8');
+  let up = null, why = '';
   try {
     up = await fetch(upstream, { headers: { 'user-agent': 'pjsk-center/1.0 (+https://project-sekai-center.com)', accept: 'application/json' },
       cf: { cacheTtl: 30, cacheEverything: true }, signal: AbortSignal.timeout(15000) });
   } catch (e) {
-    return new Response(JSON.stringify({ error: 'upstream', message: String((e && e.message) || e).slice(0, 120) }), { status: 502, headers: { ...CORS, 'content-type': 'application/json' } });
+    why = String((e && e.message) || e).slice(0, 120);
   }
-  const h = new Headers(CORS);
-  h.set('content-type', up.headers.get('content-type') || 'application/json; charset=utf-8');
-  h.set('cache-control', 'public, max-age=30');
-  return new Response(up.body, { status: up.status, headers: h });
+  if (up && up.ok) {
+    const text = await up.text();
+    if (goodBody(text)) {
+      // 存一份「最後一份好資料」（stale.js）：HiSekai 之後掛掉時改回這份
+      const save = staleSave(cache, url, text);
+      if (ctx && ctx.waitUntil) ctx.waitUntil(save); else await save;
+      h.set('cache-control', 'public, max-age=30');
+      return new Response(text, { status: 200, headers: h });
+    }
+    why = 'bad_body';
+  } else if (up) {
+    why = 'HTTP ' + up.status;
+  }
+  // 上游連不上、回錯誤、或內容不對 → 最後一份好資料（帶 _stale_at）；沒有才回錯誤，前端會再換 Haruki 備援
+  const old = await staleLoad(cache, url);
+  if (old) {
+    h.set('cache-control', 'public, max-age=15');
+    h.set('x-pjsk-stale', String(old.at));
+    h.set('access-control-expose-headers', 'x-pjsk-stale');
+    return new Response(old.text, { status: 200, headers: h });
+  }
+  return new Response(JSON.stringify({ error: 'upstream', message: why }), { status: up && up.status >= 400 ? up.status : 502, headers: h });
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const p = url.pathname;
 
@@ -389,7 +411,7 @@ export default {
     }
     /* 前端排名 API 的代理：直連 api.hisekai.org 被 CORS 或網路擋下時，先走這裡再退到公共代理。
        只放行固定幾條路徑、只讀、邊緣快取 30 秒，不帶 cookie。 */
-    if (p.startsWith('/proxy/hisekai/')) return proxyHisekai(req, url);
+    if (p.startsWith('/proxy/hisekai/')) return proxyHisekai(req, url, ctx);
     /* Haruki：HiSekai 的備援排名（轉成同樣的形狀）與 OAuth 設定。公開、只讀、邊緣快取 30 秒。 */
     if (p.startsWith('/haruki/')) return handleHaruki(req, env, url);
     /* 行事曆訂閱源：公開、只讀、邊緣快取一小時 */
