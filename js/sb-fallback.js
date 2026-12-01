@@ -1,0 +1,124 @@
+/* 素材庫備援：storage.sekai.best 掛掉時，圖片與資料自動改從鏡像 asset3.pjsekai.moe 抓（同一套路徑）。
+   2026-12 sekai.best 整站連線被切斷，全站卡面、角色、活動圖一起破圖；鏡像路徑跟 sekai-jp-assets 一樣，只是網域不同。
+   ・sekai.best 正常時什麼都不做；某張圖載不到才換那一張去鏡像重抓；鏡像也沒有就把那張藏起來（不顯示破圖圖示）
+   ・確認 sekai.best 真的連不上（探測請求失敗，或同一頁連續 3 張失敗）→ 之後新出現的圖直接改走鏡像，
+     不再先撞一次 sekai.best；記在 sessionStorage 10 分鐘
+   ・fetch() 抓 sekai.best 的 JSON／劇本也一樣：失敗就改抓鏡像（鏡像有開 CORS）
+   ・台服素材（sekai-tc-assets）也對到鏡像的同一個路徑：歌曲封面、卡面兩服是同一張圖；台服獨有的圖鏡像沒有就藏起來 */
+(function () {
+  var HOST = 'https://storage.sekai.best/';
+  var FROMS = [HOST + 'sekai-jp-assets/', HOST + 'sekai-tc-assets/'];
+  var TO = 'https://asset3.pjsekai.moe/';
+  var SEL = 'img[src^="' + HOST + '"],source[src^="' + HOST + '"],audio[src^="' + HOST + '"]';
+  var KEY = 'sb-down-at', TTL = 10 * 60 * 1000;
+  var fails = 0, probing = false;
+
+  function down() {
+    try { return Date.now() - Number(sessionStorage.getItem(KEY) || 0) < TTL; } catch (e) { return fails >= 3; }
+  }
+  function markDown() {
+    try { sessionStorage.setItem(KEY, String(Date.now())); } catch (e) {}
+  }
+  function alt(u) {
+    if (typeof u !== 'string') return '';
+    for (var i = 0; i < FROMS.length; i++) if (u.indexOf(FROMS[i]) === 0) return TO + u.slice(FROMS[i].length);
+    return '';
+  }
+
+  // 探測：no-cors 抓一個小檔；連線被切斷／被擋會 reject，404 之類的回應不算（那只是那張圖不存在）
+  function probe() {
+    if (probing || down() || !window.fetch) return;
+    probing = true;
+    _fetch(FROMS[0] + 'thumbnail/material/material1.webp', { mode: 'no-cors', cache: 'no-store' })
+      .then(function () { probing = false; }, function () { probing = false; markDown(); rewriteAll(); });
+  }
+
+  function swap(el) {
+    if (!el) return false;
+    var src = el.getAttribute('src') || '';
+    var a = alt(src);
+    // 只要網址還是 sekai.best 就換（畫面重繪、輪播把網址設回去也照換）；換過去的鏡像網址不會再進來，不會打轉
+    if (!a) return false;
+    el.setAttribute('data-sb-fb', src);
+    el.classList && el.classList.remove('sb-miss');
+    el.setAttribute('src', a);
+    if ((el.tagName === 'AUDIO' || el.tagName === 'VIDEO') && el.load) { try { el.load(); } catch (e) {} }
+    return true;
+  }
+  function rewriteAll() {
+    var els = document.querySelectorAll(SEL);
+    for (var i = 0; i < els.length; i++) swap(els[i]);
+  }
+
+  // 載入失敗（error 不會冒泡，要在捕獲階段接）
+  // 鏡像也沒有的圖（例如 Q 版小頭像 character_sd_l）：藏起來，不要顯示破圖圖示
+  try {
+    var st = document.createElement('style');
+    st.textContent = 'img.sb-miss{visibility:hidden}';
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
+
+  document.addEventListener('error', function (e) {
+    var t = e.target;
+    if (!t || !t.tagName || !/^(IMG|SOURCE|AUDIO|VIDEO)$/.test(t.tagName)) return;
+    var s0 = t.getAttribute('src') || '';
+    if (t.tagName === 'IMG' && s0.indexOf(TO) === 0 && t.getAttribute('data-sb-fb')) {
+      t.classList.add('sb-miss');
+      return;
+    }
+    if (!alt(s0)) return;
+    fails++;
+    if (fails >= 3) markDown(); else probe();
+    swap(t);
+  }, true);
+
+  // 已經確認掛了：新加進畫面、或 src 被換成 sekai.best 的元素，直接改走鏡像
+  if (window.MutationObserver) {
+    new MutationObserver(function (list) {
+      if (!down()) return;
+      for (var i = 0; i < list.length; i++) {
+        var m = list[i];
+        if (m.type === 'attributes') { swap(m.target); continue; }
+        for (var j = 0; j < m.addedNodes.length; j++) {
+          var n = m.addedNodes[j];
+          if (n.nodeType !== 1) continue;
+          if (/^(IMG|SOURCE|AUDIO)$/.test(n.tagName)) swap(n);
+          if (n.querySelectorAll) {
+            var sub = n.querySelectorAll(SEL);
+            for (var k = 0; k < sub.length; k++) swap(sub[k]);
+          }
+        }
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+  }
+
+  // fetch：sekai.best 失敗（連不上或非 2xx）就改抓鏡像；已確認掛了就直接抓鏡像
+  var _fetch = window.fetch ? window.fetch.bind(window) : null;
+  if (_fetch) {
+    window.fetch = function (input, init) {
+      var u = typeof input === 'string' ? input : (input && input.url) || '';
+      var a = alt(u);
+      if (!a || (init && init.method && String(init.method).toUpperCase() !== 'GET')) return _fetch(input, init);
+      if (down()) return _fetch(a, init);
+      return _fetch(input, init).then(function (r) {
+        if (r.ok || r.type === 'opaque') return r;
+        return _fetch(a, init).then(function (r2) { return r2.ok ? r2 : r; }, function () { return r; });
+      }, function (err) {
+        markDown();
+        return _fetch(a, init).catch(function () { throw err; });
+      });
+    };
+  }
+
+  // new Audio(網址) 這種不在畫面上的元素收不到上面的 error：包一層，掛了就直接給鏡像網址
+  var _Audio = window.Audio;
+  if (_Audio) {
+    var A = function (src) {
+      var el = arguments.length ? new _Audio(down() && alt(src) ? alt(src) : src) : new _Audio();
+      el.addEventListener('error', function () { if (alt(el.getAttribute('src') || '')) { fails++; probe(); swap(el); } });
+      return el;
+    };
+    A.prototype = _Audio.prototype;
+    window.Audio = A;
+  }
+})();
