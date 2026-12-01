@@ -1893,14 +1893,54 @@ class Component extends DCLogic {
     return null;
   }
 
+  /* 排名資料的最後一道備援：每次成功就把即時前百／榜線存在這台裝置（localStorage，6 小時內有效）；
+     直連、本站代理、Haruki 全部失敗時拿這份出來，回應帶 _stale_at（存下的時間），畫面標「N 分鐘前的資料」。 */
+  RANK_LKG_TTL = 6 * 3600 * 1000;
+  _rankLkgKey(path) { return /^\/event\/live\/(top100|border)$/.test(path) ? 'sekai-rank-lkg:' + (this.SRV || 'tw') + ':' + path : ''; }
+  _rankLkgSave(path, j) {
+    const k = this._rankLkgKey(path);
+    if (!k || !j || j._stale_at) return;
+    try { localStorage.setItem(k, JSON.stringify({ at: Date.now(), j })); } catch (e) { /* 空間不夠就算了 */ }
+  }
+  _rankLkgLoad(path) {
+    const k = this._rankLkgKey(path);
+    if (!k) return null;
+    try {
+      const o = JSON.parse(localStorage.getItem(k) || 'null');
+      if (!o || !o.j || !o.at || Date.now() - o.at > this.RANK_LKG_TTL) return null;
+      return Object.assign({}, o.j, { _stale_at: o.at });
+    } catch (e) { return null; }
+  }
+  /* 排名回應的內容檢查：HTTP 200 但內容不對（{error:…}、空物件、缺排名陣列）也算這個來源失敗，換下一個 */
+  rankShapeOk(path, j) {
+    if (!j || typeof j !== 'object') return false;
+    if (Array.isArray(j)) return true;
+    const hasArr = Object.keys(j).some(k => Array.isArray(j[k]));
+    if (!hasArr && (j.error || j.message || j.detail)) return false;
+    if (!hasArr && /\/(top100|border)$/.test(path)) return false;
+    return true;
+  }
   async apiFetch(path) {
+    try {
+      const j = await this._apiFetchRaw(path);
+      this._rankLkgSave(path, j);
+      return j;
+    } catch (e) {
+      const c = this._rankLkgLoad(path);
+      if (c) return c;
+      throw e;
+    }
+  }
+  async _apiFetchRaw(path) {
     if (this.SRV === 'jp') {
       // 日服沒有 HiSekai：排名類路徑走自家 Worker 的日服中繼，其餘（玩家檔案等）日服查不到
       if (!/^\/event\/((live|\d+)\/(top100|border)|list)$/.test(path)) throw new Error('日服沒有這項資料');
       const r = await this.fetchT(this.GAMES_API + '/haruki/jp' + path, { headers: { Accept: 'application/json' } }, 12000);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const text = await r.text();
-      return JSON.parse(text.replace(/("(?:[^"\\]|\\.)*")\s*:\s*(\d{16,})(?=\s*[,}\]])/g, '$1:"$2"'));
+      const jj = JSON.parse(text.replace(/("(?:[^"\\]|\\.)*")\s*:\s*(\d{16,})(?=\s*[,}\]])/g, '$1:"$2"'));
+      if (!this.rankShapeOk(path, jj)) throw new Error('bad body');
+      return jj;
     }
     const url = this.API + path;
     // 直連 → 自家 Worker 代理（30 秒邊緣快取）。以前最後還有 corsproxy／allorigins 兩個公共代理，現在一個回 401、一個 522，
@@ -1911,17 +1951,23 @@ class Component extends DCLogic {
     /* 每個來源最多等 8 秒（以前沒有逾時：HiSekai 卡住不回時，後面的備援全部跟著乾等）；
        上次成功的來源排第一個，直連被擋的人不必每次都先撞一次牆 */
     const pref = this._apiPref || 0, order = tries.map((u, i) => i).sort((a, b) => (a === pref ? -1 : b === pref ? 1 : a - b));
-    let err;
+    let err, stale = null;
     for (const i of order) {
       try {
         const r = await this.fetchT(tries[i], { headers: { Accept: 'application/json' } }, 8000);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const text = await r.text();
-        this._apiPref = i < 2 ? i : 0;   // 只記直連與自家代理；備援來源不黏住，下次還是先試正規的
         // 19 位大整數 userId > Number.MAX_SAFE_INTEGER，直接 JSON.parse 會失精 → 名次比對比不中；先把「字串key: 16位以上整數」轉字串
-        return JSON.parse(text.replace(/("(?:[^"\\]|\\.)*")\s*:\s*(\d{16,})(?=\s*[,}\]])/g, '$1:"$2"'));
+        const j = JSON.parse(text.replace(/("(?:[^"\\]|\\.)*")\s*:\s*(\d{16,})(?=\s*[,}\]])/g, '$1:"$2"'));
+        // 200 但內容不對（錯誤訊息、缺排名陣列）也換下一個來源
+        if (!this.rankShapeOk(path, j)) throw new Error('bad body');
+        // 本站代理在 HiSekai 掛掉時回「最後一份好資料」（帶 _stale_at）：先記著，後面的 Haruki 拿得到新的就用新的
+        if (j && j._stale_at) { if (!stale) stale = j; continue; }
+        this._apiPref = i < 2 ? i : 0;   // 只記直連與自家代理；備援來源不黏住，下次還是先試正規的
+        return j;
       } catch (e) { err = e; }
     }
+    if (stale) return stale;
     this.teleErr('api ' + path + '：' + ((err && err.message) || 'fetch failed'), 'dat');   // 三個來源都失敗才算一次資料載入失敗
     throw err || new Error('fetch failed');
   }
@@ -2067,7 +2113,8 @@ class Component extends DCLogic {
       const top = topR.value;
       // 榜線的 T100 直接取前百第 100 名（同一輪已經抓到前百，不多打請求）；下游的顯示、快照、分析、預測都吃合併後的這份
       const brd = brdR.status === 'fulfilled' && brdR.value ? this.t100Merge(brdR.value, top) : this.bordersFromTop(top);
-      this.setState({ live: top, borders: brd, liveLoad: false, liveErr: '', liveSrc: (top && top.via === 'tracker') ? 'tracker' : ((top && top.source === 'haruki') || (brd && brd.source === 'haruki')) ? 'haruki' : 'hisekai' });
+      this.setState({ live: top, borders: brd, liveLoad: false, liveErr: '', liveStaleAt: (top && top._stale_at) || 0,
+        liveSrc: (top && top._stale_at) ? 'stale' : (top && top.via === 'tracker') ? 'tracker' : ((top && top.source === 'haruki') || (brd && brd.source === 'haruki')) ? 'haruki' : 'hisekai' });
       if (this.state.pid) { if (this.SRV === 'jp') this.loadPlayerJp(this.state.pid); else this.matchMyRank(top); }
       this.snapPush(top, brd);
       if (this.state.page === 'rank') this.loadContrib();   // 群眾榜線：跟著每分鐘的輪詢（Worker 端快取 60 秒，前端也 60 秒內不重抓）
@@ -2839,7 +2886,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=f9dacdecdd';
+      el.src = './js/core.js?v=dcaff3f5bf';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -11950,8 +11997,9 @@ class Component extends DCLogic {
       dayH: s.mobile ? '54px' : '92px',
 
       /* 首頁 */
-      liveState: (s.liveLoad ? '載入中' : (s.liveErr ? '離線資料' : (startMs && now < startMs) ? '即將開始的活動' : (endMs && now >= endMs) ? '已結算的活動' : '進行中的活動')) + (this.SRV === 'jp' && !s.liveLoad ? '　·　Haruki 日服追蹤器' : (s.liveSrc === 'haruki' || s.liveSrc === 'tracker') && !s.liveLoad ? '　·　Haruki 備援資料' : ''),
-      liveSrcNote: this.SRV === 'jp' ? '' : s.liveSrc === 'tracker' ? 'HiSekai 目前連不上，這一頁的排名改用 Haruki Event Tracker（經本站 Worker 轉換格式）。時速照常顯示；對方把玩家 ID 匿名化了，「我的排名」暫時比對不到，周回與場均也沒有。'
+      liveState: (s.liveLoad ? '載入中' : (s.liveErr ? '離線資料' : (startMs && now < startMs) ? '即將開始的活動' : (endMs && now >= endMs) ? '已結算的活動' : '進行中的活動')) + (this.SRV === 'jp' && !s.liveLoad ? '　·　Haruki 日服追蹤器' : (s.liveSrc === 'haruki' || s.liveSrc === 'tracker') && !s.liveLoad ? '　·　Haruki 備援資料' : s.liveSrc === 'stale' && !s.liveLoad ? '　·　暫存資料' : ''),
+      liveSrcNote: s.liveSrc === 'stale' ? '排名來源暫時都連不上，先顯示 ' + Math.max(1, Math.round((now - (s.liveStaleAt || now)) / 60000)) + ' 分鐘前存下的資料（每分鐘會自動重試）。'
+        : this.SRV === 'jp' ? '' : s.liveSrc === 'tracker' ? 'HiSekai 目前連不上，這一頁的排名改用 Haruki Event Tracker（經本站 Worker 轉換格式）。時速照常顯示；對方把玩家 ID 匿名化了，「我的排名」暫時比對不到，周回與場均也沒有。'
         : s.liveSrc === 'haruki' ? 'HiSekai 目前連不上，這一頁的排名改用 Haruki 公開 API（經本站 Worker 轉換格式），時速等統計欄位暫時沒有。'
         : (s.borders && s.borders.partial) ? '榜線段位端點暫時取不到資料（前百正常），分段榜線先只顯示由前百換算的 T100。' : '',
       liveName: s.liveLoad ? '載入活動資訊…' : (ev.name || ev.event_name || (s.liveErr || '目前沒有進行中的活動')),

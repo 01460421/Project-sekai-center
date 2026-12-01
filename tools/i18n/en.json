@@ -11919,5 +11919,11 @@
 "群名已改成「{0}」": "Group name changed to “{0}”",
 "設定群名": "Set group name",
 "群名已改成「": "Group name changed to “",
-"群名已改成「{0}": "Group name changed to “{0}"
+"群名已改成「{0}": "Group name changed to “{0}",
+"·　暫存資料": "·　Cached data",
+"排名來源暫時都連不上，先顯示": "All ranking sources are unreachable right now; showing data saved",
+"排名來源暫時都連不上，先顯示 {0}": "All ranking sources are unreachable right now; showing data saved {0}",
+"分鐘前存下的資料（每分鐘會自動重試）。": "minutes ago (retrying every minute).",
+"排名來源暫時都連不上，先顯示 {0} 分鐘前存下的資料（每分鐘會自動重試）。": "All ranking sources are unreachable right now; showing data saved {0} minutes ago (retrying every minute).",
+"排名來源暫時都連不上，先顯示 {0} 分鐘前存下的資料（每分鐘會自動重試）": "All ranking sources are unreachable right now; showing data saved {0} minutes ago (retrying every minute)"
 }

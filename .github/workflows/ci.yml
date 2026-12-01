@@ -33,6 +33,8 @@ jobs:
         run: node worker/test/mysekai.mjs
       - name: Worker 的 QQ 車隊群名（清洗、自動編號、存取；D1 用 node:sqlite 模擬）
         run: node worker/test/carnames.mjs
+      - name: 排名代理「最後一份好資料」
+        run: node worker/test/stale.mjs
       - name: Haruki 專區的純函式（角色任務 EXP、目前隊伍、compact 展開）
         run: node tests/haruki-zone.mjs
       - name: 壓縮檔與戳記是否過期（不改檔，過期就失敗）
