@@ -44,6 +44,8 @@ input[type=search]:focus{border-bottom-width:2px}
 .status{font-size:13px;color:var(--mute);margin:8px 0}
 .main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:20px}
 @media (max-width:860px){.main{grid-template-columns:1fr}}
+.main>*{min-width:0}
+input[type=search]{min-width:0;flex-basis:200px}
 .list{border-top:2px solid var(--line)}
 .row{display:flex;align-items:center;gap:10px;padding:7px 6px;border-bottom:1px solid var(--soft);cursor:pointer;font-size:14px;width:100%;background:none;border-left:0;border-right:0;border-top:0;color:var(--fg);text-align:left;font-family:inherit}
 .row:hover,.row[aria-current="true"]{background:var(--hover)}
