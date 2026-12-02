@@ -12083,5 +12083,7 @@
 "這幾話沒有「": "No \"",
 "句有「": " lines with \"",
 "找到 {0}": "Found {0}",
-"搜尋中… {0}": "Searching… {0}"
+"搜尋中… {0}": "Searching… {0}",
+"台詞搜尋載入失敗，請檢查網路後再試一次。": "Dialogue search failed to load; check your connection and try again.",
+"台詞搜尋載入失敗，請檢查網路後再試一次": "Dialogue search failed to load; check your connection and try again"
 }
