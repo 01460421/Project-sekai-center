@@ -6147,6 +6147,12 @@ class Component extends DCLogic {
   cosFuture(r) { return r[6] && r[6] * 1000 > Date.now(); }
   cosPub(r) { return !r[6] ? '' : r[6] > 3.5e9 ? '未定' : this.dbDate(r[6] * 1000); }
   cosImg(a) { return a ? this.ASSET + '/thumbnail/costume/' + a + '.webp' : ''; }
+  /* 歌曲詮釋資料（data/song-meta.js，星圖頁也用）：作詞、編曲、發行日、MV、演唱版本，歌曲詳情用 */
+  loadSongMeta() {
+    if (this.state.songMeta || this._songMetaP) return this._songMetaP;
+    this._songMetaP = import(scData('song-meta.js')).then(m => { this.setState({ songMeta: m.SONG_META || {} }); }).catch(() => { this._songMetaP = null; });
+    return this._songMetaP;
+  }
   loadFixtures() {
     return this.dbRun('fixtures', async () => {
       const m = await (this.SRV === 'jp' ? import(scData('fixtures-index-jp.js')) : import(scData('fixtures-index.js')));
@@ -7746,6 +7752,20 @@ class Component extends DCLogic {
       gsPulls: P.pulls.toLocaleString(), gsSpent: P.spent.toLocaleString(), gsGot4: got4, gsGotPk: gotPk + '/' + pk.length, gsCeilLeft: ceilLeft, gsBpt: P.bpt, gsCeilPct: ceilPct.toFixed(1) + '%',
       gsBptLine: nx ? ('招募點數 ' + P.bpt + '，距 ' + nx[0] + ' 點（' + nx[1] + '）還差 ' + (Math.round((nx[0] - P.bpt) * 10) / 10) + ' 點') : ('招募點數 ' + P.bpt + '，兩檔保底都已達成'),
       gsBptGot: P.bptGot.map(b => b.need + ' 點 → ' + ((cardOf[b.id] || [])[7] || '★4')).join('　'),
+      // 卡池內容與機率：每個稀有度的總機率，加上池內每張卡的單抽機率（稀有度機率 × 權重 ÷ 該稀有度權重總和）
+      ...(() => {
+        const groups = P.rates.slice().sort((x, y) => this.gsRank(y.r) - this.gsRank(x.r) || y.r - x.r).map(rt => {
+          const G = P.byRar[rt.r]; if (!G || !G.items.length) return null;
+          const items = G.items.map(i => { const c = cardOf[i.id] || []; return { id: i.id, name: c[7] || ('#' + i.id), ch: nmOf[c[1]] || this.charShort(c[1]) || '', pu: P.pick.has(i.id), p: rt.rate * i.w / G.total }; })
+            .sort((x, y) => y.p - x.p || (y.pu ? 1 : 0) - (x.pu ? 1 : 0) || y.id - x.id);
+          const fmt = v => (v >= 0.1 ? v.toFixed(2) : v >= 0.01 ? v.toFixed(3) : v.toFixed(4)) + '%';
+          const ri = RAR[rt.r] || [rt.r, '#888'];
+          const SHOW = 40, more = Math.max(0, items.length - SHOW);
+          return { n: ri[0], c: ri[1], rate: rt.rate + '%', cnt: items.length, items: items.slice(0, SHOW).map(x => ({ name: x.name, ch: x.ch, pu: x.pu, p: fmt(x.p) })),
+            more: more ? '另有 ' + more + ' 張，每張 ' + fmt(items[items.length - 1].p) + '～' + fmt(items[SHOW].p) : '', hasMore: more > 0 };
+        }).filter(Boolean);
+        return { gsPool: groups, gsHasPool: groups.length > 0, gsPoolOpen: !!s.gsPoolOpen, gsPoolBtn: s.gsPoolOpen ? '收起卡池內容' : '展開卡池內容與每張卡的機率' };
+      })(),
       gsCells: cells, gsHasHist: cells.length > 0, gsNoHist: cells.length === 0, gsTot: tot, gsHasStat: tot > 0, gsStat: stat, gsPkHits: P.pkHits, gsAvgGap: P.gaps.length ? (P.gaps.reduce((a, b) => a + b, 0) / P.gaps.length).toFixed(1) : '—', gsSince4: P.since4
     });
     return out;
@@ -11998,12 +12018,22 @@ class Component extends DCLogic {
         const x = (s.songs || []).find(y => y.id === s.songId); if (!x) return null;
         const ASSET = 'https://storage.sekai.best/sekai-jp-assets';
         const DF = [['easy', 'EASY', '#43c93f'], ['normal', 'NORMAL', '#4599e8'], ['hard', 'HARD', '#f0a020'], ['expert', 'EXPERT', '#f45c9a'], ['master', 'MASTER', '#a24df0'], ['append', 'APPEND', '#ee4499']];
+        // 創作者、發行日、MV 與演唱版本（data/song-meta.js 載到了才有）
+        const credits = (() => {
+            const m = s.songMeta && s.songMeta[x.id]; if (!m) return [];
+            const MV = { 3: '3D MV', 2: '2D MV', 1: '靜態圖 MV' };
+            const ver = [m[10] ? '虛擬歌手 ver.' : '', m[11] ? 'SEKAI ver.' : ''].filter(Boolean).join('、');
+            return [['作詞', m[4]], ['作曲', m[3]], ['編曲', m[5]], ['創作者', m[9] && m[9] !== m[3] ? m[9] : ''], ['發行日', m[2] ? m[2].replace(/-/g, '/') : ''],
+              ['MV', MV[m[7]] || ''], ['演唱版本', ver], ['分類', [/w/.test(m[6] || '') ? '書き下ろし（為遊戲寫的新曲）' : '', /f/.test(m[6] || '') ? '有完整版' : ''].filter(Boolean).join('、')]]
+              .filter(r => r[1] && r[1] !== '-').map(([l, v]) => ({ l, v }));
+          })();
         return {
           id: x.id, title: x.title, composer: x.composer || '—', abn: this.songAbn(x),
           jpTag: !!x.jp,
           jacket: x.jkt ? (ASSET + '/music/jacket/' + x.jkt + '/' + x.jkt + '.webp') : '',
           units: x.units.map(u => ({ n: this.UNITS[u] ? this.UNITS[u].n : u, c: this.UNITS[u] ? this.UNITS[u].c : 'var(--ot-bg)', t: this.UNITS[u] ? this.UNITS[u].t : 'var(--ot-fg)' })),
           bpm: (() => { const b = s.songBpm && s.songBpm[x.id]; if (!b) return ''; const t = b[0] ? (b[1] === b[2] ? 'BPM ' + b[0] : 'BPM ' + b[1] + '–' + b[2] + '（主要 ' + b[0] + '）') : ''; const l = b[3] ? '歌長 ' + Math.floor(b[3] / 60) + ':' + String(b[3] % 60).padStart(2, '0') : ''; return [t, l].filter(Boolean).join(' · '); })(),
+          credits, hasCredits: credits.length > 0,
           related: [{ n: '虛擬 Live 場次', p: 'lives', patch: { dbq: x.title, liveType: '', liveStat: '' }, patchJson: JSON.stringify({ dbq: x.title, liveType: '', liveStat: '' }) }, { n: 'B30 產生器', p: 'b30', patch: {}, patchJson: '{}' }],
           diffs: DF.filter(([k]) => x.lv[k]).map(([k, n, c]) => ({ n, c, fg: this.fgOn(c), lv: x.lv[k], notes: (x.nt && x.nt[k]) ? this.n(x.nt[k]) + ' notes' : '', cst: (s.consts && s.consts[x.id + ':' + k] != null) ? '定數 ' + (+s.consts[x.id + ':' + k]).toFixed(1) : '' }))
         };
@@ -12878,7 +12908,8 @@ class Component extends DCLogic {
       onJpDeckCalc: () => this.jpDeckCalc(this.state.deckPid),
       onGachaClick: e => { const gid = e.currentTarget.dataset.gid; if (gid) this.setState({ gachaGid: gid }); },
       onGachaClose: () => this.setState({ gachaGid: null }),
-      onSongDetail: e => { const id = +e.currentTarget.dataset.id; if (id) { this.loadSongBpm(); this.setState({ songId: id }); } },
+      onGsPool: () => this.setState({ gsPoolOpen: !this.state.gsPoolOpen }),
+      onSongDetail: e => { const id = +e.currentTarget.dataset.id; if (id) { this.loadSongBpm(); this.loadSongMeta(); this.setState({ songId: id }); } },
       onSongClose: () => this.setState({ songId: null }),
       onPlaySong: e => {
         if (e && e.stopPropagation) e.stopPropagation();   // 別觸發整列的詳情

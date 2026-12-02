@@ -17,7 +17,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <script src="./data/stamps.js"></script>
 <!-- 主程式跟 HTML 平行下載：不必等 1 MB 的 HTML 解析完、React 載完才開始抓（dc 執行環境用 fetch 讀它，所以 as=fetch） -->
-<link rel="preload" href="./js/app.min.js?v=0446648007" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=487194988f" as="fetch" crossorigin>
 <!-- 圖示、PWA、字型與結構化資料放在真正的 <head>：以前在 <template> 的 helmet 裡，要等 JS 跑起來才會開始抓；爬蟲也看不到 -->
 <!-- 首頁「SEKAI 二選一」入口卡的標題字：只抓用到的幾個字（幾 KB），media=print 不擋首屏 -->
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Noto+Serif+TC:wght@900&text=SEKAI%E4%BA%8C%E9%81%B8%E4%B8%80%E6%96%B0%E6%B8%AC%E9%A9%97%E9%96%8B%E5%A7%8B&display=swap">
@@ -10458,6 +10458,30 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
       <div class="u-fc2">模型：先依 gachaCardRarityRates 抽稀有度，再於該稀有度內依 gachaDetails 的 weight 加權抽卡；保底照 gachaBehaviors 的 over_rarity_3_once／over_rarity_4_once（最後一抽至少 ★3／★4）。天井以 300 抽計；招募點數付費 1 點、免費與券 0.5 點，50 點保底未持有常駐 ★4、100 點保底該池 PU（模擬器不知道你的倉庫，以本次沒抽到的代替）。<span>{{ gsScope }}</span></div>
     </div>
     </sc-if>
+    <sc-if value="{{ gsHasPool }}">
+    <div style="margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:16px;background:var(--card)">
+      <button type="button" onClick="{{ onGsPool }}" style="width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:12px;background:var(--card-2);color:var(--ink);font-size:13px;font-weight:800;cursor:pointer;text-align:left">{{ gsPoolBtn }}</button>
+      <sc-if value="{{ gsPoolOpen }}">
+        <div style="font-size:11.5px;color:var(--text-3);margin:8px 2px 4px;line-height:1.7">單抽機率＝稀有度機率 × 這張卡的權重 ÷ 同稀有度權重總和（十連保底與招募點數不算在內）。粉紅色是 PU。</div>
+        <sc-for list="{{ gsPool }}" as="g" hint-placeholder-count="3">
+          <div style="margin-top:10px">
+            <div style="display:flex;gap:8px;align-items:baseline;font-size:13px;font-weight:800;color:var(--ink)"><span style="color:{{ g.c }}">{{ g.n }}</span><span>合計 {{ g.rate }}</span><span style="font-size:11.5px;font-weight:600;color:var(--text-3)">{{ g.cnt }} 張</span></div>
+            <div style="margin-top:6px;border:1px solid var(--border);border-radius:12px;overflow:hidden">
+              <sc-for list="{{ g.items }}" as="x" hint-placeholder-count="6">
+                <div style="display:flex;gap:10px;align-items:center;padding:6px 11px;border-bottom:1px solid var(--border);font-size:12px">
+                  <sc-if value="{{ x.pu }}"><span style="flex:none;font-size:10px;font-weight:800;padding:1px 7px;border-radius:999px;background:#c2185b;color:#fff">PU</span></sc-if>
+                  <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:700">{{ x.name }}</span>
+                  <span style="flex:none;color:var(--text-3)">{{ x.ch }}</span>
+                  <span style="flex:none;width:68px;text-align:right;font-family:'M PLUS Rounded 1c';font-weight:800;color:var(--ink)">{{ x.p }}</span>
+                </div>
+              </sc-for>
+            </div>
+            <sc-if value="{{ g.hasMore }}"><div style="font-size:11.5px;color:var(--text-3);margin-top:5px">{{ g.more }}</div></sc-if>
+          </div>
+        </sc-for>
+      </sc-if>
+    </div>
+    </sc-if>
 
     <div style="display:flex;align-items:center;gap:9px;margin:22px 0 11px"><span class="u-whbbb7"></span><span class="u-ffc0">抽卡期望 · 天井</span></div>
     <div class="u-fcml21" style="margin:0 0 10px">機率與天井依台服現行值：★4 3%、Fes 6%、指定 PU 每張 0.4%；單抽 300 水晶、300 貼紙天井（交換券最多抵 10 張）、生日池 100 抽。</div>
@@ -12758,6 +12782,13 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
       <button type="button" onClick="{{ onSongClose }}" class="modal-x">✕</button>
     </div>
   </div>
+  <sc-if value="{{ songDetailData.hasCredits }}">
+    <div style="margin:2px 0 12px;border:1px solid var(--border);border-radius:14px;overflow:hidden;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))">
+      <sc-for list="{{ songDetailData.credits }}" as="r" hint-placeholder-count="6">
+        <div style="display:flex;gap:10px;padding:7px 12px;border-bottom:1px solid var(--border);font-size:12.5px;line-height:1.5"><span style="flex:none;width:58px;font-weight:700;color:var(--text-3)">{{ r.l }}</span><span style="flex:1;min-width:0;color:var(--ink);overflow-wrap:anywhere">{{ r.v }}</span></div>
+      </sc-for>
+    </div>
+  </sc-if>
   <div class="modal-related"><span style="font-size:11px;font-weight:800;color:var(--text-3)">相關</span>
     <sc-for list="{{ songDetailData.related }}" as="r" hint-placeholder-count="2"><button type="button" onClick="{{ onDbRelated }}" data-p="{{ r.p }}" data-patch="{{ r.patchJson }}" style="padding:6px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:700;cursor:pointer">{{ r.n }} →</button></sc-for>
   </div>
@@ -13045,7 +13076,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=0446648007"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=487194988f"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>
