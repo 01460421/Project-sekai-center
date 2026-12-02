@@ -12035,5 +12035,15 @@
 "HiSekai 與 Haruki 目前都連不上，這一頁的排名改用 Moesekai（pjsk.moe）的排名服務（經本站 Worker 轉換格式），時速等統計欄位暫時沒有，WL 章節榜也沒有": "HiSekai and Haruki are both unreachable right now, so this page uses the Moesekai (pjsk.moe) ranking service (converted by our Worker); hourly speed and other stats are unavailable for now, and so are World Link chapter rankings",
 "即時排名再多一個備援來源：Moesekai 的排名服務": "Live rankings gain another fallback: the Moesekai ranking service",
 "HiSekai 和 Haruki 都連不上時，即時排名改讀 Moesekai（pjsk.moe）公開的台服排名，前百與各段榜線照常顯示，頁面會標「Moesekai 備援資料」": "When both HiSekai and Haruki are unreachable, live rankings now read the public TW rankings from Moesekai (pjsk.moe); the top 100 and tier borders still show, labelled Moesekai fallback data",
-"這個來源只有當期、沒有時速統計與 WL 章節榜": "This source only covers the current event and has no hourly stats or World Link chapter rankings"
+"這個來源只有當期、沒有時速統計與 WL 章節榜": "This source only covers the current event and has no hourly stats or World Link chapter rankings",
+"卡片圖鑑點開一張卡，多了一條等級滑桿，拖到任一等級就顯示那一級的表演、技巧、體力與綜合力，以及特訓後的綜合力": "Opening a card now shows a level slider: drag to any level to see its Performance, Technique, Stamina and total power, plus the power after training",
+"卡片等級": "Card level",
+"卡片詳情加等級滑桿：任一等級的表演、技巧、體力與綜合力": "Card details get a level slider: Performance, Technique, Stamina and power at any level",
+"數值取自官方資料，台服與日服各一份，每天更新": "Values come from official data, one set each for the TW and JP servers, updated daily",
+"特訓後綜合力 {0}（三項各 +{1}）": "After training {0} (+{1} each stat)",
+"特訓後綜合力 {0}（三項各 +{1}": "After training {0} (+{1} each stat",
+"特訓後綜合力 {0}（三項各 +": "After training {0} (+",
+"特訓後綜合力 {0}": "After training {0}",
+"特訓後綜合力": "After training",
+"（三項各 +": " (+"
 }

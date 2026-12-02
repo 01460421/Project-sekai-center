@@ -17,7 +17,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <script src="./data/stamps.js"></script>
 <!-- 主程式跟 HTML 平行下載：不必等 1 MB 的 HTML 解析完、React 載完才開始抓（dc 執行環境用 fetch 讀它，所以 as=fetch） -->
-<link rel="preload" href="./js/app.min.js?v=66a0775889" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=ba7e364c3b" as="fetch" crossorigin>
 <!-- 圖示、PWA、字型與結構化資料放在真正的 <head>：以前在 <template> 的 helmet 裡，要等 JS 跑起來才會開始抓；爬蟲也看不到 -->
 <!-- 首頁「SEKAI 二選一」入口卡的標題字：只抓用到的幾個字（幾 KB），media=print 不擋首屏 -->
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Noto+Serif+TC:wght@900&text=SEKAI%E4%BA%8C%E9%81%B8%E4%B8%80%E6%96%B0%E6%B8%AC%E9%A9%97%E9%96%8B%E5%A7%8B&display=swap">
@@ -824,6 +824,8 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .gs-ceil i{display:block;height:100%;background:var(--cta);transition:width .5s}
 .gs-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;max-width:960px}
 .gs-slot{text-align:center;min-width:0}
+.lvb{display:block;font-size:13.5px;color:var(--ink);font-family:'M PLUS Rounded 1c'}
+.dbc{padding:6px 13px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer}
 .gs-card{position:relative;display:block;width:100%;padding:0;border-radius:11px;overflow:hidden;cursor:pointer;border:2px solid var(--gs-c);background:var(--card-2);box-shadow:0 2px 8px rgba(0,0,0,.14);transform-origin:center;font:inherit}
 .gs-card img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
 .gs-card.gs-mini{width:72px;flex:none}
@@ -10652,39 +10654,39 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
     <sc-if value="{{ isCostumes }}">
       <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
         <sc-for list="{{ cosPartChips }}" as="c" hint-placeholder-count="4">
-          <button type="button" onClick="{{ onDbChip }}" data-k="cosPart" data-v="{{ c.v }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;transition:background .14s">{{ c.n }}</button>
+          <button type="button" onClick="{{ onDbChip }}" data-k="cosPart" data-v="{{ c.v }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button>
         </sc-for>
       </div>
       <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
         <sc-for list="{{ cosSrcChips }}" as="c" hint-placeholder-count="4">
-          <button type="button" onClick="{{ onDbChip }}" data-k="cosSrc" data-v="{{ c.v }}" data-num="1" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;transition:background .14s">{{ c.n }}</button>
+          <button type="button" onClick="{{ onDbChip }}" data-k="cosSrc" data-v="{{ c.v }}" data-num="1" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button>
         </sc-for>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:14px;margin-bottom:8px">
         <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
           <sc-for list="{{ cosRarChips }}" as="c" hint-placeholder-count="3">
-            <button type="button" onClick="{{ onDbChip }}" data-k="cosRar" data-v="{{ c.v }}" data-num="1" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
+            <button type="button" onClick="{{ onDbChip }}" data-k="cosRar" data-v="{{ c.v }}" data-num="1" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button>
           </sc-for>
         </div>
         <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
           <sc-for list="{{ cosSexChips }}" as="c" hint-placeholder-count="3">
-            <button type="button" onClick="{{ onDbChip }}" data-k="cosSex" data-v="{{ c.v }}" data-num="1" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
+            <button type="button" onClick="{{ onDbChip }}" data-k="cosSex" data-v="{{ c.v }}" data-num="1" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button>
           </sc-for>
         </div>
         <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
           <sc-for list="{{ cosFutChips }}" as="c" hint-placeholder-count="2">
-            <button type="button" onClick="{{ onDbChip }}" data-k="cosFut" data-v="{{ c.v }}" data-num="1" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
+            <button type="button" onClick="{{ onDbChip }}" data-k="cosFut" data-v="{{ c.v }}" data-num="1" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button>
           </sc-for>
         </div>
         <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
           <sc-for list="{{ cosSortChips }}" as="c" hint-placeholder-count="3">
-            <button type="button" onClick="{{ onDbChip }}" data-k="cosSort" data-v="{{ c.v }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
+            <button type="button" onClick="{{ onDbChip }}" data-k="cosSort" data-v="{{ c.v }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button>
           </sc-for>
         </div>
       </div>
       <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
         <sc-for list="{{ cosCharChips }}" as="c" hint-placeholder-count="27">
-          <button type="button" onClick="{{ onDbChip }}" data-k="cosChar" data-v="{{ c.v }}" data-num="1" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;transition:background .14s">{{ c.n }}</button>
+          <button type="button" onClick="{{ onDbChip }}" data-k="cosChar" data-v="{{ c.v }}" data-num="1" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button>
         </sc-for>
       </div>
       <div style="font-size:11px;color:var(--text-3);margin:2px 0 10px">服裝資料整理自 Moesekai（pjsk.moe）公開的台服服裝表，每天更新；縮圖取自遊戲素材。</div>
@@ -12884,6 +12886,21 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
       </sc-for>
     </div>
   </sc-if>
+  <sc-if value="{{ dbPickHasLv }}">
+    <div style="margin-top:12px;padding:11px 13px;border:1px solid var(--border);border-radius:14px;background:var(--card-2)">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span style="font-size:12px;font-weight:800;color:var(--ink);min-width:78px">{{ dbPickLv.label }}</span>
+        <input type="range" min="1" max="{{ dbPickLv.max }}" value="{{ dbPickLv.cur }}" onInput="{{ onCardLv }}" aria-label="卡片等級" style="flex:1;min-width:140px;accent-color:var(--accent)">
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px;font-size:11px;color:var(--text-3);text-align:center">
+        <div>表演<b class="lvb">{{ dbPickLv.perf }}</b></div>
+        <div>技巧<b class="lvb">{{ dbPickLv.tech }}</b></div>
+        <div>體力<b class="lvb">{{ dbPickLv.stam }}</b></div>
+        <div>綜合力<b class="lvb">{{ dbPickLv.total }}</b></div>
+      </div>
+      <sc-if value="{{ dbPickLv.trained }}"><div style="font-size:11px;color:var(--text-3);margin-top:6px;text-align:right">{{ dbPickLv.trained }}</div></sc-if>
+    </div>
+  </sc-if>
   <sc-if value="{{ dbPickHasText }}">
     <div style="font-size:12.5px;color:var(--text-2);line-height:1.8;margin-top:12px;white-space:pre-line">{{ dbPickView.text }}</div>
   </sc-if>
@@ -13076,7 +13093,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=66a0775889"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=ba7e364c3b"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

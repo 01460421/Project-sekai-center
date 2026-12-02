@@ -6138,14 +6138,25 @@ class Component extends DCLogic {
   }
   /* 服裝圖鑑（台服）：tools/build-costumes.py 產的 data/costumes.js */
   loadCostumes() {
-    return this.dbRun('costumes', async () => { const m = await import(scData('costumes.js')); return { rows: m.COSTUMES || [], colors: m.COS_COLORS || [] }; });
+    // 服裝圖鑑的程式（篩選、詳情）在 js/costumes.js，跟資料一起延後載入，不佔首屏
+    return this.dbRun('costumes', async () => {
+      const [m, js] = await Promise.all([import(scData('costumes.js')), this.cosView ? null : import('./js/costumes.js?v=8b7fa193cc')]);
+      if (js) Object.assign(this, js.cosMembers.call(this));
+      return { rows: m.COSTUMES || [], colors: m.COS_COLORS || [] };
+    });
   }
-  /* 性別看可穿角色（資料的 gender 欄有錯）：全是男角 → 1（男性用）；沒有男角 → 0（女性用）；混著 → 2（不分） */
-  COS_MALE = new Set([11, 12, 13, 16, 23, 26]);
-  cosSex(r) { const m = r[7].filter(c => this.COS_MALE.has(c)).length; return !r[7].length ? 0 : m === r[7].length ? 1 : m ? 2 : 0; }
-  /* 上線日在未來（台服還沒出、或 2099 這種佔位日期）＝未上線 */
-  cosFuture(r) { return r[6] && r[6] * 1000 > Date.now(); }
-  cosPub(r) { return !r[6] ? '' : r[6] > 3.5e9 ? '未定' : this.dbDate(r[6] * 1000); }
+  /* 卡片各等級數值（data/card-params.js；tools/build-card-params.py 的「Lv1 值:差值[x次數],…」） */
+  loadCardParams() {
+    if (this.state.cardParams || this._cpP) return this._cpP;
+    this._cpP = import(scData(this.SRV === 'jp' ? 'card-params-jp.js' : 'card-params.js')).then(m => this.setState({ cardParams: m.CARD_PARAMS || {} })).catch(() => { this._cpP = null; });
+    return this._cpP;
+  }
+  cardParamList(str) {
+    if (!str) return [];
+    const i = str.indexOf(':'), out = [+str.slice(0, i)];
+    str.slice(i + 1).split(',').filter(Boolean).forEach(part => { const [d, n] = part.split('x'); for (let k = 0; k < (+n || 1); k++) out.push(out[out.length - 1] + +d); });
+    return out;
+  }
   cosImg(a) { return a ? this.ASSET + '/thumbnail/costume/' + a + '.webp' : ''; }
   /* 歌曲詮釋資料（data/song-meta.js，星圖頁也用）：作詞、編曲、發行日、MV、演唱版本，歌曲詳情用 */
   loadSongMeta() {
@@ -6707,26 +6718,6 @@ class Component extends DCLogic {
       : this.ASSET + '/mysekai/thumbnail/fixture/' + r[6] + '_1.webp';   // 同路徑有 webp（3 KB）與 png（19 KB），實測 2026-09-17
   }
   /* 家具詳情視窗的資料：家具圖鑑與豆森對話共用 */
-  cosDetail(d, r, cardOf) {
-    const SRC = ['卡片', '商店', '其他'], PART = { body: '服裝', head: '頭飾', hair: '髮型' };
-    const colName = i => d.colors[i] || '配色 ' + (i + 1);
-    const p0 = r[8].body || r[8].head || r[8].hair || [];
-    const chars = r[7].length >= 20 ? '幾乎全角色（' + r[7].length + ' 位）' : r[7].map(c => this.charShort(c) || '#' + c).join('、');
-    const RES = { material: '素材', coin: '金幣', jewel: '水晶', paid_jewel: '付費水晶' };
-    const cost = r[11] ? r[11][0].map(x => (RES[x[0]] || x[0]) + (x[0] === 'material' ? ' #' + x[1] : '') + ' ×' + this.n(x[2])).join('、') : '';
-    const list = [];
-    ['body', 'head', 'hair'].forEach(k => (r[8][k] || []).forEach(v => list.push({ name: PART[k] + '・' + colName(v[0]), sub: PART[k] + ' ' + colName(v[0]).replace('原版顏色', '原色').replace('其他顏色', '配色'), img: this.cosImg(v[1]), hasImg: true })));
-    (r[10] || []).forEach(e => (e[2] || []).forEach(v => list.push({ name: (this.charShort(e[0]) || '#' + e[0]) + ' 專屬' + (PART[e[1]] || e[1]), sub: (this.charShort(e[0]) || '') + ' ' + (PART[e[1]] || ''), img: this.cosImg(v[1]), hasImg: true })));
-    return {
-      related: r[9].slice(0, 6).map(id => ({ n: (cardOf[id] || [])[7] ? '卡片：' + cardOf[id][7] : '卡片 #' + id, p: 'cards', patch: { dbPick: { kind: 'card', id } } })),
-      title: r[1], sub: '服裝 #' + r[0] + ' · ' + SRC[r[4]] + '取得', img: this.cosImg((p0[0] || [])[1]), imgRatio: '1/1', wide: list.length > 8,
-      chips: [{ n: r[2] ? '稀有' : '一般', bg: r[2] ? '#8a55c8' : 'var(--text-3)' }, { n: ['女性用', '男性用', '男女皆可'][this.cosSex(r)], bg: 'var(--accent-solid)' }].concat(this.cosFuture(r) ? [{ n: '台服未上線', bg: '#c94a5c' }] : [])
-        .concat(['body', 'head', 'hair'].filter(k => r[8][k]).map(k => ({ n: PART[k] + ' ' + r[8][k].length + ' 色', bg: 'var(--text-3)' }))),
-      rows: [{ l: '設計者', v: r[5] || '未標示' }, { l: '上線日', v: !r[6] ? '初期就有或未標示' : this.cosFuture(r) ? '尚未上線（預定 ' + this.cosPub(r) + '）' : this.cosPub(r) }, { l: '可穿角色', v: chars || '—' }]
-        .concat(r[9].length ? [{ l: '相關卡片', v: r[9].map(id => (cardOf[id] || [])[7] || '#' + id).join('、') }] : [])
-        .concat(cost ? [{ l: '商店價格', v: cost }] : []),
-      text: '', colors: [], list, listTitle: '全部部位與配色', listGrid: true };
-  }
   fixDetail(d, r) {
     const tagName = id => (d.tags[id] ? d.tags[id][0] : '');
     const genreOf = id => (d.genres.find(g => g[0] === id) || [])[1] || '';
@@ -6817,7 +6808,15 @@ class Component extends DCLogic {
           text: X ? '' : '詳細資料載入中…', colors: [], goTo: 'art', goLabel: '前往卡面下載（原圖／立繪）',
           // 特訓前後的縮圖（★3／★4 才有特訓後）
           list: (r[2] === 3 || r[2] === 4) ? [{ name: '特訓前', sub: '特訓前', img: this.ASSET + '/thumbnail/chara/' + r[8] + '_normal.webp', hasImg: true }, { name: '特訓後', sub: '特訓後', img: this.ASSET + '/thumbnail/chara/' + r[8] + '_after_training.webp', hasImg: true }] : [],
-          listTitle: (r[2] === 3 || r[2] === 4) ? '特訓前後' : '', listGrid: true };
+          listTitle: (r[2] === 3 || r[2] === 4) ? '特訓前後' : '', listGrid: true,
+          // 等級滑桿：任一等級的三項數值與綜合力（特訓加成另計）
+          lv: (() => {
+            const P = s.cardParams && s.cardParams[r[0]]; if (!P) return null;
+            const L = P.map(x => this.cardParamList(x)), n = Math.max(...L.map(a => a.length)); if (!n) return null;
+            const lv = Math.min(n, Math.max(1, s.cardLv || n)), v = L.map(a => a[Math.min(lv, a.length) - 1] || 0), sum = v[0] + v[1] + v[2];
+            return { max: n, cur: lv, label: 'Lv ' + lv + ' / ' + n, perf: this.n(v[0]), tech: this.n(v[1]), stam: this.n(v[2]), total: this.n(sum),
+              trained: bonus ? '特訓後綜合力 ' + this.n(sum + bonus) + '（三項各 +' + this.n(ex[5]) + '）' : '' };
+          })() };
       }
     }
 
@@ -6929,34 +6928,7 @@ class Component extends DCLogic {
       if (r) view = this.fixDetail(d, r);
     }
 
-    if (p === 'costumes') {
-      const d = s.costumes, C = (s.rateCards || []);
-      const cardOf = {}; C.forEach(c => { cardOf[c[0]] = c; });
-      const SRC = ['卡片', '商店', '其他'], PART = { body: '服裝', head: '頭飾', hair: '髮型' };
-      let all = d ? d.rows : [];
-      if (s.cosPart) all = all.filter(r => r[8][s.cosPart]);
-      if (s.cosSrc >= 0) all = all.filter(r => r[4] === s.cosSrc);
-      if (s.cosRar >= 0) all = all.filter(r => r[2] === s.cosRar);
-      if (s.cosSex >= 0) all = all.filter(r => this.cosSex(r) === s.cosSex);
-      const nFut = all.filter(r => this.cosFuture(r)).length;
-      if (!s.cosFut) all = all.filter(r => !this.cosFuture(r));
-      if (s.cosChar) all = all.filter(r => r[7].includes(s.cosChar));
-      if (q) all = all.filter(r => hit(r[1], r[5], r[9].map(id => (cardOf[id] || [])[7] || '').join(' ')));
-      all = all.slice().sort(s.cosSort === 'old' ? (a, b) => (a[6] || 9e9) - (b[6] || 9e9) || a[0] - b[0] : s.cosSort === 'id' ? (a, b) => a[0] - b[0] : (a, b) => (b[6] || 0) - (a[6] || 0) || b[0] - a[0]);
-      const thumb = r => { const p0 = r[8].body || r[8].head || r[8].hair || []; return this.cosImg((p0[0] || [])[1]); };
-      out.cosPartChips = [['', '全部部位'], ['body', '服裝'], ['head', '頭飾'], ['hair', '髮型']].map(([v, n]) => Object.assign({ v, n }, chip(s.cosPart === v)));
-      out.cosSrcChips = [[-1, '全部來源'], [0, '卡片'], [1, '商店'], [2, '其他']].map(([v, n]) => Object.assign({ v, n }, chip(s.cosSrc === v)));
-      out.cosRarChips = [[-1, '全部'], [1, '稀有'], [0, '一般']].map(([v, n]) => Object.assign({ v, n }, chip(s.cosRar === v)));
-      out.cosFutChips = [[0, '只看已上線'], [1, '含未上線（' + nFut + '）']].map(([v, n]) => Object.assign({ v, n }, chip((s.cosFut || 0) === v)));
-      out.cosSexChips = [[-1, '不限'], [0, '女性'], [1, '男性'], [2, '男女皆可']].map(([v, n]) => Object.assign({ v, n }, chip(s.cosSex === v)));
-      out.cosSortChips = [['new', '新到舊'], ['old', '舊到新'], ['id', '編號']].map(([v, n]) => Object.assign({ v, n }, chip((s.cosSort || 'new') === v)));
-      out.cosCharChips = [{ v: 0, n: '全部角色' }].concat(Array.from({ length: 26 }, (_, i) => ({ v: i + 1, n: this.charShort(i + 1) || '#' + (i + 1) }))).map(c => Object.assign(c, chip(s.cosChar === c.v, c.v ? this.CHARA_COLOR[c.v] : '')));
-      this._dbNav = { kind: 'cos', ids: all.map(r => r[0]) };
-      out.cosRows = page(all, 48).map(r => ({ id: r[0], name: r[1], img: thumb(r),
-        sub: SRC[r[4]] + (r[2] ? ' · 稀有' : '') + (this.cosFuture(r) ? ' · 未上線' : r[6] ? ' · ' + this.cosPub(r) : '') }));
-      const r = d && pick('cos') != null ? d.rows.find(x => x[0] === pick('cos')) : null;
-      if (r) view = this.cosDetail(d, r, cardOf);
-    }
+    if (p === 'costumes' && this.cosView) view = this.cosView(s, out, { q, hit, chip, page, pick }) || view;
 
     if (p === 'mstalk') {
       const d = s.mst, F = s.fixtures, done = s.mstDone || {}, own = s.mstOwn || {};
@@ -7167,6 +7139,7 @@ class Component extends DCLogic {
     out.dbPickHasText = !!view.text; out.dbPickHasList = view.list.length > 0 || !!view.listTitle; out.dbPickHasColors = (view.colors || []).length > 0;
     out.dbPickHasLink = !!view.link; out.dbPickLink = view.link || '#'; out.dbPickLinkLabel = view.linkLabel || '';
     out.dbPickListGrid = !!view.listGrid; out.dbPickListRows = !view.listGrid;
+    out.dbPickHasLv = !!view.lv; out.dbPickLv = view.lv || { max: 1, cur: 1, label: '', perf: '', tech: '', stam: '', total: '', trained: '' };
     out.dbPickHasGo = !!view.goTo; out.dbPickGo = view.goTo || ''; out.dbPickGoLabel = view.goLabel || '';
     const BUILT_OF = { lives: 'lives', fixtures: 'fixtures', mstalk: 'mst', story: 'stories' };
     const bd = (s.built || {})[BUILT_OF[p]];
@@ -13550,7 +13523,8 @@ class Component extends DCLogic {
         this.setState(Object.assign({ dbN: 48 }, patch));
       },
       onErrClose: () => this.setState({ errBar: false }),
-      onDbPick: e => { const d = e.currentTarget.dataset; this.setState({ dbPick: { kind: d.kind, id: d.num ? +d.id : d.id } }); if (d.kind === 'card' && this.SRV !== 'jp') { this.loadEvInfo(); this.loadCostumes(); } },
+      onDbPick: e => { const d = e.currentTarget.dataset; this.setState({ dbPick: { kind: d.kind, id: d.num ? +d.id : d.id } }); if (d.kind === 'card') { this.loadCardParams(); this.setState({ cardLv: 0 }); if (this.SRV !== 'jp') { this.loadEvInfo(); this.loadCostumes(); } } },
+      onCardLv: e => this.setState({ cardLv: +e.currentTarget.value || 0 }),
       /* 豆森對話：勾選／家具擁有紀錄 */
       onMstToggle: e => { const id = +e.currentTarget.dataset.id, d = Object.assign({}, this.state.mstDone || {}); if (d[id]) delete d[id]; else d[id] = 1; this.mstSave('mstDone', 'sekai-mst-done', d); },
       onMstOwn: e => { e.stopPropagation(); const id = +e.currentTarget.dataset.id, o = Object.assign({}, this.state.mstOwn || {}); if (o[id]) delete o[id]; else o[id] = 1; this.mstSave('mstOwn', 'sekai-mst-own', o); },
