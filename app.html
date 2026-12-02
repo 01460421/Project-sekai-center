@@ -17,7 +17,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <script src="./data/stamps.js"></script>
 <!-- 主程式跟 HTML 平行下載：不必等 1 MB 的 HTML 解析完、React 載完才開始抓（dc 執行環境用 fetch 讀它，所以 as=fetch） -->
-<link rel="preload" href="./js/app.min.js?v=8bc2f9dfe1" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=446d46d289" as="fetch" crossorigin>
 <!-- 圖示、PWA、字型與結構化資料放在真正的 <head>：以前在 <template> 的 helmet 裡，要等 JS 跑起來才會開始抓；爬蟲也看不到 -->
 <!-- 首頁「SEKAI 二選一」入口卡的標題字：只抓用到的幾個字（幾 KB），media=print 不擋首屏 -->
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Noto+Serif+TC:wght@900&text=SEKAI%E4%BA%8C%E9%81%B8%E4%B8%80%E6%96%B0%E6%B8%AC%E9%A9%97%E9%96%8B%E5%A7%8B&display=swap">
@@ -52,6 +52,7 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://project-sekai-center.com/og/home.jpg">
 <script src="./js/sb-fallback.js?v=c1cd115a7d"></script>
+<link rel="stylesheet" href="./css/polish.css?v=8e02b26d18">
 </head>
 <body>
 <!-- 開機畫面：1 MB 的頁面模板與主程式下載、執行完之前，畫面不再是一片空白；js/app.js 第一次畫完就淡出移除。
@@ -155,9 +156,10 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 --bg:#eef1f9;--bg-soft:#f6f8fd;--card:#fff;--card-2:#f1f4fb;
 --text:#3c455f;--text-2:#5b6480;--text-3:#5c657f;--ink:#252e4d;
 --accent:#0eb3c5;--accent-deep:#056a77;
+--accent-solid:color-mix(in srgb,var(--accent) 70%,#000);--on-accent:#fff;   /* 強調色實心按鈕：白字 4.5:1 以上 */
 --ok:#157a50;--warn:#9a6400;--bad:#c43d50;   /* 狀態色（文字用）：淺底 4.5:1 以上 */
 --border:rgba(72,86,133,.13);--border-2:rgba(72,86,133,.26);
---cta:linear-gradient(135deg,#22c3d6 0%,#3f8cf3 100%);
+--cta:linear-gradient(135deg,#008194 0%,#2775da 100%);
 --ink-grad:linear-gradient(135deg,#273052 0%,#3b4878 100%);
 --grad-cta:linear-gradient(135deg,#22c3d6 0%,#3f8cf3 100%);
 --rainbow:linear-gradient(90deg,#4ad1e8,#3ee0a8,#b8e561,#ffd94d,#ff9db4,#c39df2,#7fb4f7);
@@ -166,10 +168,10 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 --sh-sm:0 1px 2px rgba(31,42,80,.04),0 4px 14px rgba(31,42,80,.06);
 --sh-md:0 2px 6px rgba(31,42,80,.06),0 12px 32px rgba(31,42,80,.11);
 --sh-lg:0 8px 20px rgba(31,42,80,.10),0 28px 70px rgba(31,42,80,.2);
---fes-bg:#fff3d4;--fes-fg:#b07500;--lim-bg:#ffe4ec;--lim-fg:#c2185b;--free-bg:#e3f6ea;--free-fg:#1b7f45;--gift-bg:#fde7f0;--gift-fg:#c2185b;--nb-bg:#e8f1ff;--nb-fg:#2a5db0;--ms-bg:#eaf7ec;--ms-fg:#2e7d32;--sup-bg:#fff0e0;--sup-fg:#b4530a;--sel-bg:#efe8ff;--sel-fg:#6a3fc2;--song-bg:#e6f6ff;--song-fg:#0b6fa3;--live-bg:#f3e8ff;--live-fg:#6d28d9;--login-bg:#fff7d6;--login-fg:#8a6100;--cb-bg:#ffe9e0;--cb-fg:#b3431b;
+--fes-bg:#fff3d4;--fes-fg:#8f6000;--lim-bg:#ffe4ec;--lim-fg:#c2185b;--free-bg:#e3f6ea;--free-fg:#1a7a42;--gift-bg:#fde7f0;--gift-fg:#c2185b;--nb-bg:#e8f1ff;--nb-fg:#2a5db0;--ms-bg:#eaf7ec;--ms-fg:#2e7d32;--sup-bg:#fff0e0;--sup-fg:#a84d09;--sel-bg:#efe8ff;--sel-fg:#6a3fc2;--song-bg:#e6f6ff;--song-fg:#0b6fa3;--live-bg:#f3e8ff;--live-fg:#6d28d9;--login-bg:#fff7d6;--login-fg:#8a6100;--cb-bg:#ffe9e0;--cb-fg:#b3431b;
 --paid-bg:#fdf7d8;--paid-fg:#7a6600;--bd-bg:#f3e8ff;--bd-fg:#7e3fc0;
---rr-bg:#ffe3de;--rr-fg:#b8372a;--wl-bg:#def0ff;--wl-fg:#2277cc;
---nm-bg:#def5e6;--nm-fg:#2f9e57;--ot-bg:#edf0f7;--ot-fg:#5d6884;
+--rr-bg:#ffe3de;--rr-fg:#b8372a;--wl-bg:#def0ff;--wl-fg:#1f6dbc;
+--nm-bg:#def5e6;--nm-fg:#257b44;--ot-bg:#edf0f7;--ot-fg:#5d6884;
 --anim:.5s;
 /* 告訴瀏覽器原生控制項(select 的下拉、option 文字、日期選擇器…)該用哪一種配色。
    prefers-color-scheme 只是「偵測」系統偏好,color-scheme 才是「宣告」。
@@ -183,7 +185,7 @@ color-scheme:light;
 color-scheme:dark;
 --bg:#0c0f1d;--bg-soft:#101529;--card:#161b31;--card-2:#1d2340;
 --text:#ccd3e8;--text-2:#a2abc9;--text-3:#9aa3c2;--ink:#eef1fc;
---accent:#33cfe0;--accent-deep:#5fd0e6;
+--accent:#33cfe0;--accent-deep:#5fd0e6;--accent-solid:var(--accent);--on-accent:#0b1424;
 --ok:#4ccf94;--warn:#f0b64a;--bad:#ff8a98;
 --border:rgba(148,163,215,.17);--border-2:rgba(148,163,215,.32);
 --ink-grad:linear-gradient(135deg,#232b4e 0%,#39456f 100%);
@@ -200,7 +202,7 @@ color-scheme:dark;
 color-scheme:dark;
 --bg:#0c0f1d;--bg-soft:#101529;--card:#161b31;--card-2:#1d2340;
 --text:#ccd3e8;--text-2:#a2abc9;--text-3:#9aa3c2;--ink:#eef1fc;
---accent:#33cfe0;--accent-deep:#5fd0e6;
+--accent:#33cfe0;--accent-deep:#5fd0e6;--accent-solid:var(--accent);--on-accent:#0b1424;
 --ok:#4ccf94;--warn:#f0b64a;--bad:#ff8a98;
 --border:rgba(148,163,215,.17);--border-2:rgba(148,163,215,.32);
 --ink-grad:linear-gradient(135deg,#232b4e 0%,#39456f 100%);
@@ -247,12 +249,12 @@ color-scheme:dark;
 .subtab{padding:7px 14px;border:1px solid var(--border);border-radius:999px;font-size:12.5px;font-weight:700;cursor:pointer;line-height:1.2;font-family:inherit;transition:transform .15s,box-shadow .15s,color .25s,scale .18s cubic-bezier(.3,.7,.4,1)}
 .subtab:hover{transform:translateY(-1px);box-shadow:var(--sh-xs)}
 /* ===== 團體主題色：只覆蓋強調色，與配色風格互斥（後者被 unit-* 蓋掉） ===== */
-:root.unit-ln{--accent:#4455dd;--accent-deep:#3344bb;--cta:linear-gradient(135deg,#5b6cf0 0%,#3344bb 100%);--rainbow:linear-gradient(90deg,#8b97ff,#5b6cf0,#4455dd,#33aaee,#7fb4f7,#b8c2ff,#8b97ff)}
-:root.unit-mmj{--accent:#6fb52e;--accent-deep:#558f22;--cta:linear-gradient(135deg,#a5e05e 0%,#6fb52e 100%);--rainbow:linear-gradient(90deg,#d5f0b0,#a5e05e,#88cc44,#6fb52e,#b8e561,#e3f5c8,#d5f0b0)}
-:root.unit-vbs{--accent:#e5533f;--accent-deep:#c23f2d;--cta:linear-gradient(135deg,#ff8577 0%,#c23f2d 100%);--rainbow:linear-gradient(90deg,#ffc0b8,#ff8577,#e5533f,#ee4499,#ffb0c8,#ffd9d4,#ffc0b8)}
-:root.unit-wxs{--accent:#d9a31a;--accent-deep:#b58610;--cta:linear-gradient(135deg,#ffcc55 0%,#d9a31a 100%);--rainbow:linear-gradient(90deg,#ffe9a8,#ffcc55,#d9a31a,#ffb86b,#ffd94d,#fff0c0,#ffe9a8)}
-:root.unit-n25{--accent:#9c5fd0;--accent-deep:#7f47b5;--cta:linear-gradient(135deg,#c58aeb 0%,#7f47b5 100%);--rainbow:linear-gradient(90deg,#e0c8f5,#c58aeb,#9c5fd0,#c39df2,#8fa0ff,#ead9fa,#e0c8f5)}
-:root.unit-vs{--accent:#22b6b6;--accent-deep:#188f8f;--cta:linear-gradient(135deg,#55dddd 0%,#188f8f 100%);--rainbow:linear-gradient(90deg,#b0f0f0,#55dddd,#22b6b6,#4ad1e8,#3ee0a8,#d0f6f6,#b0f0f0)}
+:root.unit-ln{--accent:#4455dd;--accent-deep:#3344bb;--cta:linear-gradient(135deg,#5868ec 0%,#3344bb 100%);--rainbow:linear-gradient(90deg,#8b97ff,#5b6cf0,#4455dd,#33aaee,#7fb4f7,#b8c2ff,#8b97ff)}
+:root.unit-mmj{--accent:#6fb52e;--accent-deep:#558f22;--cta:linear-gradient(135deg,#4f8400 0%,#438600 100%);--rainbow:linear-gradient(90deg,#d5f0b0,#a5e05e,#88cc44,#6fb52e,#b8e561,#e3f5c8,#d5f0b0)}
+:root.unit-vbs{--accent:#e5533f;--accent-deep:#c23f2d;--cta:linear-gradient(135deg,#c45046 0%,#c23f2d 100%);--rainbow:linear-gradient(90deg,#ffc0b8,#ff8577,#e5533f,#ee4499,#ffb0c8,#ffd9d4,#ffc0b8)}
+:root.unit-wxs{--accent:#d9a31a;--accent-deep:#b58610;--cta:linear-gradient(135deg,#9d6e00 0%,#9f6b00 100%);--rainbow:linear-gradient(90deg,#ffe9a8,#ffcc55,#d9a31a,#ffb86b,#ffd94d,#fff0c0,#ffe9a8)}
+:root.unit-n25{--accent:#9c5fd0;--accent-deep:#7f47b5;--cta:linear-gradient(135deg,#985ebb 0%,#7f47b5 100%);--rainbow:linear-gradient(90deg,#e0c8f5,#c58aeb,#9c5fd0,#c39df2,#8fa0ff,#ead9fa,#e0c8f5)}
+:root.unit-vs{--accent:#22b6b6;--accent-deep:#188f8f;--cta:linear-gradient(135deg,#008485 0%,#008484 100%);--rainbow:linear-gradient(90deg,#b0f0f0,#55dddd,#22b6b6,#4ad1e8,#3ee0a8,#d0f6f6,#b0f0f0)}
 :root.theme-dark.unit-ln{--accent:#8b97ff;--accent-deep:#a7b0ff}
 :root.theme-dark.unit-mmj{--accent:#a5e05e;--accent-deep:#bdea82}
 :root.theme-dark.unit-vbs{--accent:#ff8577;--accent-deep:#ffa398}
@@ -262,19 +264,19 @@ color-scheme:dark;
 @media (prefers-color-scheme:dark){:root:not(.theme-light).unit-ln{--accent:#8b97ff;--accent-deep:#a7b0ff}:root:not(.theme-light).unit-mmj{--accent:#a5e05e;--accent-deep:#bdea82}:root:not(.theme-light).unit-vbs{--accent:#ff8577;--accent-deep:#ffa398}:root:not(.theme-light).unit-wxs{--accent:#ffcc55;--accent-deep:#ffd97a}:root:not(.theme-light).unit-n25{--accent:#c58aeb;--accent-deep:#d4a6f1}:root:not(.theme-light).unit-vs{--accent:#55dddd;--accent-deep:#7fe6e6}}
 /* ===== 六種配色風格（藝術典雅）：只覆蓋強調色系，底色與對比交給深/淺色主題 ===== */
 :root.tone-sakura{--accent:#e06a92;--accent-deep:#c24b76;
-  --cta:linear-gradient(135deg,#f08fae 0%,#c8628f 100%);
+  --cta:linear-gradient(135deg,#b45979 0%,#b85381 100%);
   --rainbow:linear-gradient(90deg,#f3b6c8,#e8879f,#d97b96,#c98aa8,#e3aec0,#f0cbd6,#f3b6c8);}
 :root.tone-jade{--accent:#2fa98d;--accent-deep:#1f8770;
-  --cta:linear-gradient(135deg,#4cbfa2 0%,#268f86 100%);
+  --cta:linear-gradient(135deg,#00856b 0%,#13847b 100%);
   --rainbow:linear-gradient(90deg,#a8dcc9,#6fc7ae,#43ab97,#54b9a6,#8fd0bd,#c2e5d7,#a8dcc9);}
 :root.tone-wisteria{--accent:#8a72c8;--accent-deep:#6f56ad;
-  --cta:linear-gradient(135deg,#a48ada 0%,#7659b8 100%);
+  --cta:linear-gradient(135deg,#8268b5 0%,#7659b8 100%);
   --rainbow:linear-gradient(90deg,#cfc2ea,#ab95dc,#8f77cc,#a086d4,#c0aee4,#ded3f0,#cfc2ea);}
 :root.tone-amber{--accent:#c98a2e;--accent-deep:#a86f1c;
-  --cta:linear-gradient(135deg,#e0a44a 0%,#b87a26 100%);
+  --cta:linear-gradient(135deg,#a36a00 0%,#a66909 100%);
   --rainbow:linear-gradient(90deg,#f0d5a8,#e0b56f,#cf9a45,#d9a955,#ebc98f,#f5e3c2,#f0d5a8);}
 :root.tone-ink{--accent:#4a6da8;--accent-deep:#35548a;
-  --cta:linear-gradient(135deg,#6485bb 0%,#3c5c95 100%);
+  --cta:linear-gradient(135deg,#5677ac 0%,#3c5c95 100%);
   --rainbow:linear-gradient(90deg,#b6c6de,#8aa3c8,#5f7fb0,#7391bd,#a3b8d5,#cdd8e8,#b6c6de);}
 /* 深色模式下強調色要提亮，accent-deep 需比 accent 更亮才有對比 */
 :root.theme-dark.tone-sakura{--accent:#f2a0bb;--accent-deep:#f8c2d3;}
@@ -909,7 +911,7 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .bp-ct{display:flex;flex-direction:column;min-width:0;font-size:11.5px}
 .bp-ct b{font-size:13px;color:var(--cta)}
 .bp-ct span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bp-ct em{font-style:normal;font-size:10.5px;color:#e0508a;font-weight:800}
+.bp-ct em{font-style:normal;font-size:10.5px;color:light-dark(#c7477b,#ff8fc0);font-weight:800}
 .bp-inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:8px}
 .bp-inputs label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--text-3);font-weight:700}
 .bp-inputs input{padding:9px 13px;border:1.5px solid var(--border);border-radius:12px;background:var(--card-2);color:var(--text);font:inherit;font-size:14px;min-width:0}
@@ -928,7 +930,7 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .bp-tr{display:grid;grid-template-columns:72px 78px minmax(0,1fr);gap:8px;padding:7px 10px;border-bottom:1px solid var(--border);align-items:center;font-size:12px}
 .bp-th{font-size:11px;font-weight:800;color:var(--text-3);background:var(--card-2)}
 .bp-req{font-weight:800;color:var(--accent-deep);font-family:'M PLUS Rounded 1c'}
-.bp-ok{font-style:normal;color:#3ea76a;margin-left:4px}
+.bp-ok{font-style:normal;color:var(--ok);margin-left:4px}
 .bp-dew{font-family:'M PLUS Rounded 1c';color:var(--text-2)}
 .bp-its{display:flex;flex-wrap:wrap;gap:4px}
 .bp-fx{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,110px),1fr));gap:8px}
@@ -1000,7 +1002,7 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .cl-im{position:relative;aspect-ratio:1;background:var(--card-2)}
 .cl-im img{width:100%;height:100%;object-fit:cover;display:block}
 .cl-rar{position:absolute;top:5px;left:5px;padding:2px 6px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:9.5px;font-weight:800}
-.cl-attr{position:absolute;top:5px;right:5px;padding:2px 6px;border-radius:999px;color:#fff;font-size:9.5px;font-weight:800}
+.cl-attr{position:absolute;top:5px;right:5px;padding:2px 6px;border-radius:999px;color:var(--card);font-size:9.5px;font-weight:800}
 .cl-nm{padding:8px 10px 0;font-size:12.5px;font-weight:800;color:var(--ink);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cl-ch{padding:0 10px;font-size:11px;color:var(--text-3)}
 .cl-sk{padding:4px 10px 0;display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--ink);min-width:0}
@@ -1216,9 +1218,9 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .sm-alt-t .nm{font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sm-alt-s{color:var(--accent-deep);font-weight:700}
 .sm-alts-none{margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);font-size:11px;color:var(--text-3)}
-.sm-me{font-size:11px;font-weight:800;color:#2fa84f;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sm-me{font-size:11px;font-weight:800;color:var(--ok);font-variant-numeric:tabular-nums;white-space:nowrap}
 .sm-miss{position:absolute;left:4px;bottom:4px;background:color-mix(in oklab,var(--text-3) 85%,transparent);color:#fff}
-.sm-have{background:color-mix(in oklab,#2fa84f 18%,transparent);color:#2fa84f}
+.sm-have{background:color-mix(in oklab,#2fa84f 18%,transparent);color:var(--ok)}
 .sm-btn{margin-top:8px;padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--accent-deep);font-weight:800;font-size:12px;cursor:pointer}
 @media (max-width:640px){.sm-row{grid-template-columns:88px repeat(5,minmax(76px,1fr))}.sm-row.one{grid-template-columns:88px minmax(120px,1fr)}.sm-h{padding:7px 8px;font-size:11px}.sm-cell{padding:6px 2px}.sm-tw{font-size:14px}.sm-jp{font-size:11px;gap:3px}.sm-dl{font-size:9.5px;padding:0 4px}.sm-deck{gap:5px}.sm-card{font-size:10px}.sm-card img{border-radius:10px}.sm-tag{font-size:9px;padding:1px 5px}}
 /* 介面語言的字型：站內字型 Huninn（粉圓）是繁中字型；日文與英文改用 M PLUS Rounded 1c（同樣圓體，假名與拉丁字母更完整），
@@ -3031,7 +3033,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
     <sc-if value="{{ phaseOn }}">
     <div style="order:{{ homeOrd.phase }};border:1px solid var(--border);border-left:5px solid {{ phaseTone }};border-radius:20px;padding:14px 18px;background:var(--card);box-shadow:var(--sh-sm)">
       <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap">
-        <span style="font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;background:{{ phaseTone }};color:#fff;letter-spacing:.5px">{{ phaseLabel }}</span>
+        <span style="font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;background:{{ phaseTone }};color:{{ phaseFg }};letter-spacing:.5px">{{ phaseLabel }}</span>
         <span class="u-ffc20">{{ phaseTitle }}</span>
       </div>
       <div style="font-size:12px;color:var(--text-2);line-height:1.6;margin-top:6px">{{ phaseTip }}</div>
@@ -3223,7 +3225,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
           <button type="button" onClick="{{ onUnitGo }}" data-u="{{ u.v }}" style="position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:15px 16px;border:1px solid var(--border);border-radius:18px;background:var(--card);cursor:pointer;text-align:left;box-shadow:var(--sh-xs);transition:transform .3s cubic-bezier(.34,1.45,.44,1),box-shadow .3s,border-color .2s" style-hover="transform:translateY(-3px);box-shadow:var(--sh-sm)" style-active="transform:scale(.97)">
             <span style="position:absolute;left:0;top:0;bottom:0;width:5px;background:{{ u.c }}"></span>
             <span style="position:absolute;right:-24px;top:-24px;width:74px;height:74px;border-radius:50%;background:{{ u.c }};opacity:.13"></span>
-            <span style="position:relative;font-size:10px;font-weight:800;letter-spacing:1.6px;color:{{ u.c }};font-family:'M PLUS Rounded 1c'">{{ u.jp }}</span>
+            <span style="position:relative;font-size:10px;font-weight:800;letter-spacing:1.6px;color:{{ u.tc }};font-family:'M PLUS Rounded 1c'">{{ u.jp }}</span>
             <span style="position:relative;font-size:13.5px;font-weight:800;color:var(--ink);line-height:1.35">{{ u.n }}</span>
             <span style="position:relative;font-size:11px;color:var(--text-3)">{{ u.count }} 個卡池</span>
           </button>
@@ -3361,7 +3363,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px">
             <sc-for list="{{ evBonus }}" as="c" hint-placeholder-count="10">
               <div role="button" tabindex="0" onClick="{{ onDbRelated }}" data-p="cards" data-patch='{"dbPick":{"kind":"card","id":{{ c.id }}}}' title="{{ c.name }}" style="cursor:pointer;text-align:center">
-                <div style="position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--card-2)"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="{{ c.name }}" style="width:100%;height:100%;object-fit:cover;display:block"><span style="position:absolute;right:3px;bottom:3px;padding:1px 6px;border-radius:999px;background:var(--ink);color:#fff;font-size:10px;font-weight:800;font-family:'M PLUS Rounded 1c'">{{ c.rate }}</span></div>
+                <div style="position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--card-2)"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="{{ c.name }}" style="width:100%;height:100%;object-fit:cover;display:block"><span style="position:absolute;right:3px;bottom:3px;padding:1px 6px;border-radius:999px;background:var(--ink);color:var(--card);font-size:10px;font-weight:800;font-family:'M PLUS Rounded 1c'">{{ c.rate }}</span></div>
                 <div style="font-size:10.5px;color:var(--text-2);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.ch }}</div>
               </div>
             </sc-for>
@@ -4031,7 +4033,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
         <input type="text" inputmode="numeric" placeholder="{{ gsxEvPh }}" aria-label="期數" value="{{ gsxEv }}" onInput="{{ onField }}" data-k="gsxEv" onKeyDown="{{ onGsxKey }}" style="width:150px;padding:9px 13px;border:1.5px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font-size:13.5px;min-height:40px;outline:none" style-focus="border-color:var(--accent)">
         <input type="search" enterkeyhint="search" placeholder="玩家名字或 ID" aria-label="玩家名字或 ID" value="{{ gsxQ }}" onInput="{{ onField }}" data-k="gsxQ" onKeyDown="{{ onGsxKey }}" style="flex:1;min-width:160px;padding:9px 13px;border:1.5px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font-size:13.5px;min-height:40px;outline:none" style-focus="border-color:var(--accent)">
-        <button type="button" onClick="{{ onGsxSearch }}" style="padding:9px 18px;border:none;border-radius:12px;background:var(--accent);color:#fff;font-size:13.5px;font-weight:800;min-height:40px;cursor:pointer">查詢</button>
+        <button type="button" onClick="{{ onGsxSearch }}" style="padding:9px 18px;border:none;border-radius:12px;background:var(--accent-solid);color:var(--on-accent);font-size:13.5px;font-weight:800;min-height:40px;cursor:pointer">查詢</button>
       </div>
       <sc-if value="{{ gsxSearching }}"><div style="font-size:12px;color:var(--text-3);margin-top:9px">查詢中…</div></sc-if>
       <sc-if value="{{ gsxErr }}"><div style="font-size:12px;color:var(--warn,#b45309);margin-top:9px;line-height:1.6">{{ gsxErr }}</div></sc-if>
@@ -4930,7 +4932,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
               <div class="u-ffc0">{{ carDayTitle }}</div>
               <sc-if value="{{ carStatusShow }}"><span style="display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:800;background:{{ carStatusBg }};color:{{ carStatusFg }}">{{ carStatusTxt }}</span></sc-if>
               <div class="u-f1"></div>
-              <span class="u-fc5">均倍率 <b style="font-family:'M PLUS Rounded 1c';color:var(--ink)">{{ carAvg }}</b> · 缺 <b style="font-family:'M PLUS Rounded 1c';color:#d64533">{{ carMiss }}</b></span>
+              <span class="u-fc5">均倍率 <b style="font-family:'M PLUS Rounded 1c';color:var(--ink)">{{ carAvg }}</b> · 缺 <b style="font-family:'M PLUS Rounded 1c';color:var(--bad)">{{ carMiss }}</b></span>
             </div>
 
             <!-- 表格 -->
@@ -5699,7 +5701,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
                       </div>
                       <div class="sei-ro" data-sei-ro="1" style="color:{{ carSch.roFg }}">{{ carSch.hiTxt }}</div>
                       <div class="sei-leg">
-                        <span><i style="background:var(--accent)"></i>多人場</span><span><i style="background:#d99a1e"></i>Auto 場</span><span><s class="u-c18"></s>判定門檻</span><span><s style="color:#d64533"></s>狀態不佳線</span><span><i style="background:#7b5cd6;border-radius:2px;width:8px;height:8px"></i>三角形＝警報（游標停在點上看細節）</span>
+                        <span><i style="background:var(--accent)"></i>多人場</span><span><i style="background:#d99a1e"></i>Auto 場</span><span><s class="u-c18"></s>判定門檻</span><span><s style="color:var(--bad)"></s>狀態不佳線</span><span><i style="background:#7b5cd6;border-radius:2px;width:8px;height:8px"></i>三角形＝警報（游標停在點上看細節）</span>
                       </div>
                       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
                         <sc-for list="{{ carSan.cnt }}" as="x"><span class="car-tag" style="cursor:default;background:{{ x.bg }};color:{{ x.fg }}">{{ x.n }}{{ x.d }}</span></sc-for>
@@ -5867,7 +5869,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
                     </div>
                     <div class="sei-ro" data-sei-ro="1" style="color:{{ carSch.roFg }}">{{ carSch.hiTxt }}</div>
                     <div class="sei-leg">
-                      <span><i style="background:var(--accent)"></i>多人場</span><span><i style="background:#d99a1e"></i>Auto 場</span><span><s class="u-c18"></s>判定門檻</span><span><s style="color:#d64533"></s>狀態不佳線</span><span><i style="background:#7b5cd6;border-radius:2px;width:8px;height:8px"></i>三角形＝警報（游標停在點上看細節）</span>
+                      <span><i style="background:var(--accent)"></i>多人場</span><span><i style="background:#d99a1e"></i>Auto 場</span><span><s class="u-c18"></s>判定門檻</span><span><s style="color:var(--bad)"></s>狀態不佳線</span><span><i style="background:#7b5cd6;border-radius:2px;width:8px;height:8px"></i>三角形＝警報（游標停在點上看細節）</span>
                     </div>
                     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
                       <sc-for list="{{ carSan.cnt }}" as="x"><span class="car-tag" style="cursor:default;background:{{ x.bg }};color:{{ x.fg }}">{{ x.n }}{{ x.d }}</span></sc-for>
@@ -7154,7 +7156,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
               <div style="font-size:10.5px;color:var(--text-3);margin-top:2px">上次觸發：{{ w.fired }}</div>
             </div>
             <button type="button" onClick="{{ onWToggle }}" data-id="{{ w.id }}" data-on="{{ w.onFlag }}" style="padding:6px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:11.5px;font-weight:700;cursor:pointer">{{ w.toggleTxt }}</button>
-            <button type="button" onClick="{{ onWDelete }}" data-id="{{ w.id }}" style="padding:6px 12px;border:1px solid var(--border);border-radius:999px;background:transparent;color:#e0576a;font-size:11.5px;font-weight:700;cursor:pointer">刪除</button>
+            <button type="button" onClick="{{ onWDelete }}" data-id="{{ w.id }}" style="padding:6px 12px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--bad);font-size:11.5px;font-weight:700;cursor:pointer">刪除</button>
           </div>
         </sc-for>
       </div>
@@ -7185,7 +7187,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
       <div style="display:flex;align-items:center;gap:9px;margin-bottom:8px">
         <span class="u-whbbb7"></span>
         <span class="u-ffc0">Haruki 工具箱匯入</span>
-        <sc-if value="{{ hkLinked }}"><span style="font-size:10.5px;font-weight:800;padding:2px 9px;border-radius:999px;background:color-mix(in oklab,#22c55e 18%,var(--card));color:#15803d">已連結</span></sc-if>
+        <sc-if value="{{ hkLinked }}"><span style="font-size:10.5px;font-weight:800;padding:2px 9px;border-radius:999px;background:color-mix(in oklab,#22c55e 18%,var(--card));color:var(--ok)">已連結</span></sc-if>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
         <button type="button" onClick="{{ onHkGuide }}" style="padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:11.5px;font-weight:800;cursor:pointer">完整使用教學</button>
@@ -7226,7 +7228,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
           <div style="margin-top:12px;padding:12px 15px;border-radius:13px;background:var(--card-2);border:1px solid var(--border)">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
               <span style="font-size:12.5px;font-weight:800;color:var(--ink)">讓菜根機器人也能讀取</span>
-              <sc-if value="{{ hkGrantOn }}"><span style="font-size:10.5px;font-weight:800;padding:2px 9px;border-radius:999px;background:color-mix(in oklab,#22c55e 18%,var(--card));color:#15803d">{{ hkGrantSince }}</span></sc-if>
+              <sc-if value="{{ hkGrantOn }}"><span style="font-size:10.5px;font-weight:800;padding:2px 9px;border-radius:999px;background:color-mix(in oklab,#22c55e 18%,var(--card));color:var(--ok)">{{ hkGrantSince }}</span></sc-if>
             </div>
             <div style="font-size:11.5px;color:var(--text-2);line-height:1.75;margin-top:4px">開啟後，Discord 的 /豆森 與 QQ 的 烤森 指令可以直接讀你上傳到 Haruki 的存檔（不必在 Haruki 打開公開 API）。授權存在本站，可隨時撤銷。機器人端要先用 /成員 綁定id（Discord）或 /绑定（QQ）綁同一個遊戲 ID，機器人才知道要讀誰的。</div>
             <sc-if value="{{ hkGrantHasNote }}"><div style="font-size:11.5px;color:var(--text-3);margin-top:6px;line-height:1.6">{{ hkGrantNote }}</div></sc-if>
@@ -7719,7 +7721,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
           </sc-if>
           <sc-if value="{{ hzBagCard.hasFrames }}">
             <div style="font-size:11px;font-weight:800;color:var(--text-3);margin:12px 0 6px">頭像框</div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ hzBagCard.frames }}" as="f" hint-placeholder-count="2"><span style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--card-2);font-size:11.5px;color:var(--text-2)"><sc-if value="{{ f.img }}"><img src="{{ f.img }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="22" height="22" style="width:22px;height:22px;border-radius:50%"></sc-if>{{ f.n }}<sc-if value="{{ f.status }}"><b style="color:#15803d">{{ f.status }}</b></sc-if></span></sc-for></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ hzBagCard.frames }}" as="f" hint-placeholder-count="2"><span style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--card-2);font-size:11.5px;color:var(--text-2)"><sc-if value="{{ f.img }}"><img src="{{ f.img }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="22" height="22" style="width:22px;height:22px;border-radius:50%"></sc-if>{{ f.n }}<sc-if value="{{ f.status }}"><b style="color:var(--ok)">{{ f.status }}</b></sc-if></span></sc-for></div>
           </sc-if>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));gap:6px;margin-top:12px">
             <sc-for list="{{ hzBagCard.tiles }}" as="x" hint-placeholder-count="4"><div style="padding:8px 10px;border-radius:12px;background:var(--card-2)"><div style="font-size:10.5px;color:var(--text-3)">{{ x.n }}</div><div style="font-size:16px;font-weight:800;color:var(--ink);font-family:'M PLUS Rounded 1c'">{{ x.v }}</div></div></sc-for>
@@ -8047,7 +8049,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 
       <sc-if value="{{ wlsIsScan }}">
         <div style="display:flex;gap:7px;align-items:baseline;margin-bottom:4px">
-          <span style="flex:none;width:17px;height:17px;border-radius:50%;background:var(--accent);color:#fff;font-size:10.5px;font-weight:800;text-align:center;line-height:17px">1</span>
+          <span style="flex:none;width:17px;height:17px;border-radius:50%;background:var(--accent-solid);color:var(--on-accent);font-size:10.5px;font-weight:800;text-align:center;line-height:17px">1</span>
           <div style="font-size:11.5px;color:var(--text-2);line-height:1.7">
             遊戲裡先篩成一位角色或一個團再截圖，這裡選同一個。比對範圍 <b class="u-c18">{{ wlsPoolNote }}</b>
           </div>
@@ -8066,7 +8068,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
         </sc-if>
 
         <div style="display:flex;gap:7px;align-items:baseline;margin-bottom:5px">
-          <span style="flex:none;width:17px;height:17px;border-radius:50%;background:var(--accent);color:#fff;font-size:10.5px;font-weight:800;text-align:center;line-height:17px">2</span>
+          <span style="flex:none;width:17px;height:17px;border-radius:50%;background:var(--accent-solid);color:var(--on-accent);font-size:10.5px;font-weight:800;text-align:center;line-height:17px">2</span>
           <div style="font-size:11.5px;color:var(--text-2)">上傳截圖，可分多張，自動累加去重。</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 7px 24px">
@@ -8093,7 +8095,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 
         <sc-if value="{{ wlsHasScan }}">
           <div style="display:flex;gap:7px;align-items:baseline;margin-bottom:5px">
-            <span style="flex:none;width:17px;height:17px;border-radius:50%;background:var(--accent);color:#fff;font-size:10.5px;font-weight:800;text-align:center;line-height:17px">3</span>
+            <span style="flex:none;width:17px;height:17px;border-radius:50%;background:var(--accent-solid);color:var(--on-accent);font-size:10.5px;font-weight:800;text-align:center;line-height:17px">3</span>
             <div style="font-size:11.5px;color:var(--text-2)">存進卡庫，之後每期都不必重截。</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-left:24px">
@@ -8300,7 +8302,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
     <div class="bp-hero" style="--bp:{{ bpColor }}">
       <img class="bp-sd" src="{{ bpSd }}" referrerpolicy="no-referrer" alt="" loading="lazy">
       <div class="bp-hero-t">
-        <div class="bp-phase" style="background:{{ bpPhaseC }}">{{ bpPhase }}</div>
+        <div class="bp-phase" style="background:{{ bpPhaseC }};color:{{ bpPhaseFg }}">{{ bpPhase }}</div>
         <h3><span class="notranslate">{{ bpWho }}</span>的豆森生日派對</h3>
         <div class="bp-sub">{{ bpPhaseSub }}</div>
         <div class="bp-items">
@@ -8551,7 +8553,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
         <input type="text" inputmode="numeric" placeholder="日服 Player ID（純數字）" value="{{ jnPidInput }}" onInput="{{ onField }}" data-k="pidInput" onKeyDown="{{ onPidKey }}" style="flex:1;min-width:170px;padding:10px 14px;border:1.5px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text);font:inherit;font-size:14px">
         <button type="button" onClick="{{ onBind }}" style="padding:10px 22px;border:none;border-radius:999px;background:var(--cta);color:#fff;font-size:13.5px;font-weight:800;cursor:pointer">綁定</button>
       </div>
-      <sc-if value="{{ jnPErr }}"><div style="font-size:12px;color:#dc2626;margin-top:6px">{{ jnPErr }}</div></sc-if>
+      <sc-if value="{{ jnPErr }}"><div style="font-size:12px;color:var(--bad);margin-top:6px">{{ jnPErr }}</div></sc-if>
       <div style="font-size:11px;color:var(--text-3);margin-top:8px;line-height:1.6">只存在這台裝置，台服的 Player ID 另外一格不受影響。名次來自 Haruki 活動追蹤器（約 10～20 秒更新），只記前百與各段位線上的玩家。</div>
     </div>
     </sc-if>
@@ -8751,7 +8753,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
         <sc-for list="{{ sdJpBack }}" as="r" hint-placeholder-count="20">
           <div style="padding:7px 0;border-top:1px solid var(--border)">
             <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><span style="font-size:11px;color:var(--text-3);font-family:'M PLUS Rounded 1c';width:62px">{{ r.no }}</span><span style="font-size:12.5px;font-weight:800;color:var(--ink)">{{ r.n }}</span><span class="u-fc2">{{ r.t }}</span><span class="u-f1"></span><span style="font-size:11.5px;font-weight:800;color:{{ r.rc }}">{{ r.res }}</span></div>
-            <div style="font-size:11px;color:var(--text-3);margin-top:2px;line-height:1.7">預測 {{ r.pred }}・實際 {{ r.act }}・規則：{{ r.rule }}<sc-if value="{{ r.typ }}">・<span style="color:#dc2626">{{ r.typ }}</span></sc-if><sc-if value="{{ r.unit }}">・{{ r.unit }}</sc-if></div>
+            <div style="font-size:11px;color:var(--text-3);margin-top:2px;line-height:1.7">預測 {{ r.pred }}・實際 {{ r.act }}・規則：{{ r.rule }}<sc-if value="{{ r.typ }}">・<span style="color:var(--bad)">{{ r.typ }}</span></sc-if><sc-if value="{{ r.unit }}">・{{ r.unit }}</sc-if></div>
           </div>
         </sc-for>
         <sc-if value="{{ sdJpBackMore }}"><button type="button" onClick="{{ onSdMore }}" style="margin-top:10px;width:100%;padding:9px;border:1px solid var(--border);border-radius:12px;background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:700;cursor:pointer">再顯示更多（還有 {{ sdJpBackMoreN }} 期）</button></sc-if>
@@ -8795,7 +8797,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
       </sc-if>
       <div class="mk-card">
         <div class="mk-h"><b>規律以外的期數</b><i>偏差與長度差</i></div>
-        <sc-for list="{{ sdAnoms }}" as="a" hint-placeholder-count="10"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--border);font-size:11.5px;color:var(--text-2)"><span class="u-fc2">{{ a.k }} #{{ a.id }}</span><span style="font-weight:800;color:var(--ink)">{{ a.n }}</span><span>預測 {{ a.pred }}・實際 {{ a.act }}</span><span style="font-weight:800;color:#dc2626">{{ a.err }}</span><span class="u-fc2">{{ a.note }}</span></div></sc-for>
+        <sc-for list="{{ sdAnoms }}" as="a" hint-placeholder-count="10"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--border);font-size:11.5px;color:var(--text-2)"><span class="u-fc2">{{ a.k }} #{{ a.id }}</span><span style="font-weight:800;color:var(--ink)">{{ a.n }}</span><span>預測 {{ a.pred }}・實際 {{ a.act }}</span><span style="font-weight:800;color:var(--bad)">{{ a.err }}</span><span class="u-fc2">{{ a.note }}</span></div></sc-for>
         <div class="mk-note">{{ sdMethod }}</div>
       </div>
     </sc-if>
@@ -8822,7 +8824,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
           <sc-if value="{{ eiHasLogo }}"><img src="{{ eiLogo }}" referrerpolicy="no-referrer" decoding="async" alt="{{ eiName }}" style="display:block;width:min(260px,70%);max-height:66px;object-fit:contain;object-position:left;margin-top:8px"></sc-if>
           <div class="se-title" style="font-size:clamp(19px,2.8vw,26px);font-weight:800;line-height:1.3;margin-top:6px">{{ eiName }}</div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:9px">
-            <span style="font-size:11.5px;font-weight:700;padding:3px 11px;border-radius:999px;background:{{ eiTypeColor }}">{{ eiType }}</span>
+            <span style="font-size:11.5px;font-weight:700;padding:3px 11px;border-radius:999px;background:{{ eiTypeColor }};color:{{ eiTypeFg }}">{{ eiType }}</span>
             <span style="font-size:11.5px;font-weight:700;padding:3px 11px;border-radius:999px;background:rgba(255,255,255,.16)">{{ eiUnit }}</span>
             <span style="font-size:11.5px;font-weight:600;padding:3px 11px;border-radius:999px;background:rgba(255,255,255,.1);font-family:'M PLUS Rounded 1c'">{{ eiRange }}</span>
           </div>
@@ -8932,7 +8934,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 
   <sc-if value="{{ isSkillMult }}">
   <div class="u-a3">
-    <div style="font-size:12.5px;color:var(--text-3);line-height:1.75;margin-bottom:12px">每格上排是<b class="u-c11">台服當前</b>、下排是<b style="color:#e0533a">日服最新進度</b>的理論推隊倍率（同團同色最佳五人隊）；日服比台服高就標紅並寫出差多少。點任一格看兩服各自的五張卡。<sc-if value="{{ smHasOwn }}"><b style="color:#2fa84f">第三行「我」</b>是用你在收集率勾選的持有卡算出的最佳倍率。</sc-if></div>
+    <div style="font-size:12.5px;color:var(--text-3);line-height:1.75;margin-bottom:12px">每格上排是<b class="u-c11">台服當前</b>、下排是<b style="color:light-dark(#bc4631,#ff8a70)">日服最新進度</b>的理論推隊倍率（同團同色最佳五人隊）；日服比台服高就標紅並寫出差多少。點任一格看兩服各自的五張卡。<sc-if value="{{ smHasOwn }}"><b style="color:var(--ok)">第三行「我」</b>是用你在收集率勾選的持有卡算出的最佳倍率。</sc-if></div>
     <sc-if value="{{ smLoading }}"><div class="empty loading">理論技能倍率表載入中…</div></sc-if>
     <sc-if value="{{ smErr }}"><button type="button" onClick="{{ onSmReload }}" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer">{{ smErr }}</button></sc-if>
     <sc-if value="{{ smReady }}">
@@ -8985,7 +8987,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
             <sc-if value="{{ smPick.twNoAlts }}"><div class="sm-alts-none">同倍率替代卡：無（池裡沒有換上去倍率不變的卡）</div></sc-if>
           </div>
           <div>
-            <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:8px"><span class="sm-tag" style="background:color-mix(in oklab,#e0533a 16%,transparent);color:#e0533a">日服最新進度</span><span style="font-size:20px;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums">{{ smPick.jpM }}</span><span class="u-fc2">{{ smPick.jpPool }}</span></div>
+            <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:8px"><span class="sm-tag" style="background:color-mix(in oklab,#e0533a 16%,transparent);color:light-dark(#bc4631,#ff8a70)">日服最新進度</span><span style="font-size:20px;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums">{{ smPick.jpM }}</span><span class="u-fc2">{{ smPick.jpPool }}</span></div>
             <sc-if value="{{ smPick.jpEmpty }}"><div class="empty">日服這一格還湊不出五張 ★4。</div></sc-if>
             <div class="sm-deck">
               <sc-for list="{{ smPick.jpDeck }}" as="d" hint-placeholder-count="5">
@@ -9397,7 +9399,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <span style="padding:2px 8px;border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:10.5px;font-weight:800">{{ qaT.kind }}</span>
             <span style="font-size:16px;font-weight:800;color:var(--ink)">{{ qaT.title }}</span>
-            <sc-if value="{{ qaT.solved }}"><span style="padding:2px 8px;border-radius:999px;background:var(--accent);color:#fff;font-size:10px;font-weight:800">已解決</span></sc-if>
+            <sc-if value="{{ qaT.solved }}"><span style="padding:2px 8px;border-radius:999px;background:var(--accent-solid);color:var(--on-accent);font-size:10px;font-weight:800">已解決</span></sc-if>
             <sc-if value="{{ qaT.locked }}"><span style="padding:2px 8px;border-radius:999px;background:#8c8c96;color:#fff;font-size:10px;font-weight:800">已鎖定</span></sc-if>
           </div>
           <div style="font-size:11px;color:var(--text-3);margin:4px 0 10px">{{ qaT.author }}　{{ qaT.when }}</div>
@@ -9406,7 +9408,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
             <sc-if value="{{ qaT.canAsk }}"><button type="button" onClick="{{ onQaAsk }}" style="padding:5px 12px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:11px;font-weight:800;cursor:pointer">請站內助手回答</button></sc-if>
             <sc-if value="{{ qaT.canSolve }}"><button type="button" onClick="{{ onQaSolve }}" style="padding:5px 12px;border:1px solid var(--accent);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:11px;font-weight:700;cursor:pointer">{{ qaT.solveBtn }}</button></sc-if>
             <sc-if value="{{ qaT.canLock }}"><button type="button" onClick="{{ onQaLock }}" style="padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer">{{ qaT.lockBtn }}</button></sc-if>
-            <sc-if value="{{ qaT.canDelete }}"><button type="button" onClick="{{ onQaDelete }}" style="padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:#e0576a;font-size:11px;font-weight:700;cursor:pointer">刪除主題</button></sc-if>
+            <sc-if value="{{ qaT.canDelete }}"><button type="button" onClick="{{ onQaDelete }}" style="padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--bad);font-size:11px;font-weight:700;cursor:pointer">刪除主題</button></sc-if>
           </div>
         </div>
         <sc-if value="{{ qaPostNone }}"><div style="font-size:12px;color:var(--text-3);margin:0 0 10px 4px">還沒有回覆。</div></sc-if>
@@ -9581,7 +9583,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
           <button type="button" onClick="{{ onAiSend }}" style="padding:11px 22px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer">送出</button>
           <button type="button" onClick="{{ onAiClear }}" style="padding:11px 16px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12.5px;font-weight:700;cursor:pointer">新對話</button>
         </div>
-        <div style="font-size:11.5px;color:#e0576a;margin-top:8px">{{ aiErr }}</div>
+        <div style="font-size:11.5px;color:var(--bad);margin-top:8px">{{ aiErr }}</div>
       </div>
     </sc-if>
   </div>
@@ -9602,7 +9604,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
           <button type="button" onClick="{{ onDashTab }}" data-v="{{ t.v }}" style="padding:7px 16px;border:1px solid {{ t.bd }};border-radius:999px;background:{{ t.bg }};color:{{ t.fg }};font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:{{ t.sh }}">{{ t.n }}</button>
         </sc-for>
         <button type="button" onClick="{{ onDashReload }}" style="padding:7px 14px;border:1px dashed var(--border-2);border-radius:999px;background:transparent;color:var(--text-3);font-size:12px;font-weight:700;cursor:pointer">重新整理</button>
-        <span style="font-size:11.5px;color:#e0576a">{{ dashErr }}</span>
+        <span style="font-size:11.5px;color:var(--bad)">{{ dashErr }}</span>
       </div>
 
       <!-- 總覽 -->
@@ -10131,7 +10133,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
           <button type="button" class="set-btn" onClick="{{ onBkCsv }}" data-v="cards">持有卡片 CSV</button>
           <button type="button" class="set-btn" onClick="{{ onBkCsv }}" data-v="favs">收藏清單 CSV</button>
           <label class="set-btn">匯入備份檔<input type="file" accept="application/json,.json" onChange="{{ onBkPick }}" style="display:none"></label>
-          <button type="button" class="set-btn" onClick="{{ onClearLocal }}" style="color:#e0576a">清除本機資料</button>
+          <button type="button" class="set-btn" onClick="{{ onClearLocal }}" style="color:var(--bad)">清除本機資料</button>
         </div>
         <sc-if value="{{ bkHasMsg }}"><div style="font-size:12px;color:var(--accent-deep);margin-top:8px">{{ bkMsg }}</div></sc-if>
       </div>
@@ -10360,7 +10362,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
         <sc-if value="{{ stCanPipe }}"><button type="button" class="set-btn" onClick="{{ onPipeCheck }}">立刻重查管線</button></sc-if>
       </div>
       <sc-if value="{{ stBusy }}"><div style="font-size:12px;color:var(--text-3);margin-top:8px">檢查中…</div></sc-if>
-      <sc-if value="{{ stErr }}"><div style="font-size:12px;color:#e0576a;margin-top:8px">{{ stErr }}</div></sc-if>
+      <sc-if value="{{ stErr }}"><div style="font-size:12px;color:var(--bad);margin-top:8px">{{ stErr }}</div></sc-if>
     </div>
 
     <section class="set-card {{ stHold }}">
@@ -10774,7 +10776,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
       <sc-for list="{{ charUnits }}" as="u" hint-placeholder-count="6">
         <div style="border:1px solid var(--border);border-top:3px solid {{ u.color }};border-radius:20px;background:var(--card);box-shadow:var(--sh-xs);padding:14px 16px 16px;margin-bottom:12px">
           <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px">
-            <span style="font-size:15px;font-weight:800;color:{{ u.color }}">{{ u.name }}</span>
+            <span style="font-size:15px;font-weight:800;color:{{ u.tcolor }}">{{ u.name }}</span>
             <span style="font-size:11.5px;color:var(--text-3);line-height:1.55">{{ u.sentence }}</span>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,118px),1fr));gap:10px">
@@ -11664,25 +11666,25 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:13px">
         <div style="border:1px solid var(--border);border-radius:20px;background:var(--card);box-shadow:var(--sh-xs);padding:17px 19px">
-          <div style="font-size:13.5px;font-weight:800;color:#3ea76a;margin-bottom:3px">衝刺中</div>
+          <div style="font-size:13.5px;font-weight:800;color:var(--ok);margin-bottom:3px">衝刺中</div>
           <div style="font-size:11.5px;color:var(--text-3);margin-bottom:10px">{{ anaSurgeSub }}</div>
           <sc-for list="{{ anaSurge }}" as="x" hint-placeholder-count="6">
             <div style="display:grid;grid-template-columns:52px minmax(0,1fr) 70px;gap:7px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px;align-items:center">
               <span style="font-weight:800;color:var(--accent-deep);font-family:'M PLUS Rounded 1c'">{{ x.rank }}</span>
               <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ x.name }}</span>
-              <span style="text-align:right;font-family:'M PLUS Rounded 1c';font-weight:800;color:#3ea76a">{{ x.ratio }}</span>
+              <span style="text-align:right;font-family:'M PLUS Rounded 1c';font-weight:800;color:var(--ok)">{{ x.ratio }}</span>
             </div>
           </sc-for>
           <sc-if value="{{ anaSurgeEmpty }}"><div style="font-size:12px;color:var(--text-3);padding:10px 0">目前沒有明顯衝刺的玩家。</div></sc-if>
         </div>
         <div style="border:1px solid var(--border);border-radius:20px;background:var(--card);box-shadow:var(--sh-xs);padding:17px 19px">
-          <div style="font-size:13.5px;font-weight:800;color:#e0576a;margin-bottom:3px">降速中</div>
+          <div style="font-size:13.5px;font-weight:800;color:var(--bad);margin-bottom:3px">降速中</div>
           <div style="font-size:11.5px;color:var(--text-3);margin-bottom:10px">{{ anaCoolSub }}</div>
           <sc-for list="{{ anaCool }}" as="x" hint-placeholder-count="6">
             <div style="display:grid;grid-template-columns:52px minmax(0,1fr) 70px;gap:7px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px;align-items:center">
               <span style="font-weight:800;color:var(--accent-deep);font-family:'M PLUS Rounded 1c'">{{ x.rank }}</span>
               <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ x.name }}</span>
-              <span style="text-align:right;font-family:'M PLUS Rounded 1c';font-weight:800;color:#e0576a">{{ x.ratio }}</span>
+              <span style="text-align:right;font-family:'M PLUS Rounded 1c';font-weight:800;color:var(--bad)">{{ x.ratio }}</span>
             </div>
           </sc-for>
           <sc-if value="{{ anaCoolEmpty }}"><div style="font-size:12px;color:var(--text-3);padding:10px 0">目前沒有明顯降速的玩家。</div></sc-if>
@@ -11909,7 +11911,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
         <button type="button" onClick="{{ onRateCopy }}" style="padding:9px 16px;border:none;border-radius:999px;background:var(--cta);color:#fff;font-size:12.5px;font-weight:700;cursor:pointer">複製備份碼</button>
         <input type="text" placeholder="貼上備份碼還原…" value="{{ rCode }}" onInput="{{ onField }}" data-k="rCode" style="flex:1;min-width:170px;padding:9px 15px;border:1.5px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text);font-size:12.5px;outline:none" style-focus="border-color:var(--accent)">
         <button type="button" onClick="{{ onRateLoadCode }}" style="padding:9px 16px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:12.5px;font-weight:700;cursor:pointer">還原</button>
-        <button type="button" onClick="{{ onRateWipe }}" style="padding:9px 16px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:#e0576a;font-size:12.5px;font-weight:700;cursor:pointer">清空</button>
+        <button type="button" onClick="{{ onRateWipe }}" style="padding:9px 16px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--bad);font-size:12.5px;font-weight:700;cursor:pointer">清空</button>
       </div>
     </div>
   </div>
@@ -12577,7 +12579,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
       <textarea maxlength="100" placeholder="預設說明（選填）" value="{{ carTmDetail }}" onInput="{{ onField }}" data-k="carTmDetail" class="car-in" style="min-height:54px;resize:vertical"></textarea>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button type="button" onClick="{{ onCarTmSave }}" class="car-mini pri" style="padding:8px 18px">{{ carTmSaveBtn }}</button>
-        <sc-if value="{{ carTmIsEdit }}"><button type="button" onClick="{{ onCarTmDel }}" class="car-mini" style="padding:8px 16px;color:#d64533">刪除</button></sc-if>
+        <sc-if value="{{ carTmIsEdit }}"><button type="button" onClick="{{ onCarTmDel }}" class="car-mini" style="padding:8px 16px;color:var(--bad)">刪除</button></sc-if>
         <button type="button" onClick="{{ onCarTmCancel }}" class="car-mini" style="padding:8px 16px">取消</button>
       </div>
     </div>
@@ -12940,14 +12942,14 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 
 <!-- ========== 全站提示 ========== -->
 <sc-if value="{{ errBar }}">
-<div role="alert" style="position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:99;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:10px 12px 10px 16px;border-radius:14px;background:var(--ink);color:#fff;font-size:13px;font-weight:700;box-shadow:var(--sh-md)">
+<div role="alert" style="position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:99;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:10px 12px 10px 16px;border-radius:14px;background:var(--ink);color:var(--card);font-size:13px;font-weight:700;box-shadow:var(--sh-md)">
   <span>頁面出了點問題，重新整理通常就好。</span>
   <button type="button" onClick="{{ onReload }}" style="padding:6px 13px;border:none;border-radius:999px;background:#fff;color:var(--ink);font-size:12px;font-weight:800;cursor:pointer">重新整理</button>
   <button type="button" onClick="{{ onErrClose }}" aria-label="關閉" style="width:26px;height:26px;border:none;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:13px;cursor:pointer">✕</button>
 </div>
 </sc-if>
 <sc-if value="{{ toastShow }}">
-<div role="status" style="position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:99;max-width:calc(100vw - 32px);padding:10px 18px;border-radius:999px;background:var(--ink);color:#fff;font-size:13px;font-weight:700;box-shadow:var(--sh-md);animation:fadeIn .2s ease;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ toastText }}</div>
+<div role="status" style="position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:99;max-width:calc(100vw - 32px);padding:10px 18px;border-radius:999px;background:var(--ink);color:var(--card);font-size:13px;font-weight:700;box-shadow:var(--sh-md);animation:fadeIn .2s ease;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ toastText }}</div>
 </sc-if>
 
 <!-- ========== 鍵盤快捷鍵說明（按 ? 開關） ========== -->
@@ -12993,7 +12995,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=8bc2f9dfe1"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=446d46d289"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

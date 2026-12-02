@@ -3,10 +3,10 @@
     /* 原生控制項(select 下拉/option 文字)的配色宣告,沒有它深色下會看不見選項 */
     color-scheme:light;
             --bg:#eef1f9; --bg-soft:#f6f8fd; --card:#ffffff; --card-2:#f1f4fb;
-            --text:#3c455f; --text-light:#8b93ac; --primary:#252e4d; --secondary:#46507a;
-            --accent:#0eb3c5; --accent-deep:#0891a2; --link:#0d9cba;
+            --text:#3c455f; --text-light:#676d7f; --primary:#252e4d; --secondary:#46507a;
+            --accent:#0eb3c5; --accent-deep:#077886; --link:#0b819a;
             --border:rgba(72,86,133,.13); --border-strong:rgba(72,86,133,.26);
-            --grad-cta:linear-gradient(135deg,#22c3d6 0%,#3f8cf3 100%);
+            --grad-cta:linear-gradient(135deg,#008194 0%,#2775da 100%);
             --grad-ink:linear-gradient(135deg,#273052 0%,#3b4878 100%);
             --rainbow:linear-gradient(90deg,#4ad1e8,#3ee0a8,#b8e561,#ffd94d,#ff9db4,#c39df2,#7fb4f7);
             --shadow-xs:0 1px 2px rgba(31,42,80,.05);
@@ -17,13 +17,13 @@
             --ease:cubic-bezier(.32,.72,.24,1); --spring:cubic-bezier(.34,1.45,.44,1);
             --nav-height:66px;
             --font-num:'M PLUS Rounded 1c','Huninn',sans-serif;
-            --fes-bg:#fff3d4; --fes-text:#b07500;
-            --limited-bg:#ffe4ec; --limited-text:#d6336c;
-            --paid-bg:#fdf7d8; --paid-text:#9c8300;
-            --birthday-bg:#f3e8ff; --birthday-text:#9c53d6;
-            --rerun-bg:#ffe3de; --rerun-text:#d64533;
-            --wl-bg:#def0ff; --wl-text:#2277cc;
-            --normal-bg:#def5e6; --normal-text:#2f9e57;
+            --fes-bg:#fff3d4; --fes-text:#8f6000;
+            --limited-bg:#ffe4ec; --limited-text:#c32e62;
+            --paid-bg:#fdf7d8; --paid-text:#7a6600;
+            --birthday-bg:#f3e8ff; --birthday-text:#7e3fc0;
+            --rerun-bg:#ffe3de; --rerun-text:#b8372a;
+            --wl-bg:#def0ff; --wl-text:#1f6dbc;
+            --normal-bg:#def5e6; --normal-text:#257b44;
             --other-bg:#edf0f7; --other-text:#5d6884;
             --ln-color:#4455dd; --mmj-color:#88cc44; --vbs-color:#ee6644;
             --wxs-color:#ffbb33; --n25-color:#aa66cc; --vs-color:#44cccc; --mix-color:#ff6699;
@@ -53,19 +53,19 @@
 
         /* ===== 六種配色風格（與 App 版同步；深色時強調色提亮） ===== */
         :root.tone-sakura { --accent:#e06a92; --accent-deep:#c24b76; --link:#c24b76;
-            --grad-cta:linear-gradient(135deg,#f08fae 0%,#c8628f 100%); }
+            --grad-cta:linear-gradient(135deg,#b45979 0%,#b85381 100%); }
         :root.dark.tone-sakura { --accent:#f2a0bb; --accent-deep:#f8c2d3; --link:#f8c2d3; }
         :root.tone-jade { --accent:#2fa98d; --accent-deep:#1f8770; --link:#1f8770;
-            --grad-cta:linear-gradient(135deg,#4cbfa2 0%,#268f86 100%); }
+            --grad-cta:linear-gradient(135deg,#00856b 0%,#13847b 100%); }
         :root.dark.tone-jade { --accent:#4fd0b0; --accent-deep:#7fe0c8; --link:#7fe0c8; }
         :root.tone-wisteria { --accent:#8a72c8; --accent-deep:#6f56ad; --link:#6f56ad;
-            --grad-cta:linear-gradient(135deg,#a48ada 0%,#7659b8 100%); }
+            --grad-cta:linear-gradient(135deg,#8268b5 0%,#7659b8 100%); }
         :root.dark.tone-wisteria { --accent:#b09ae6; --accent-deep:#cbbcf2; --link:#cbbcf2; }
         :root.tone-amber { --accent:#c98a2e; --accent-deep:#a86f1c; --link:#a86f1c;
-            --grad-cta:linear-gradient(135deg,#e0a44a 0%,#b87a26 100%); }
+            --grad-cta:linear-gradient(135deg,#a36a00 0%,#a66909 100%); }
         :root.dark.tone-amber { --accent:#e8b866; --accent-deep:#f2d09a; --link:#f2d09a; }
         :root.tone-ink { --accent:#4a6da8; --accent-deep:#35548a; --link:#35548a;
-            --grad-cta:linear-gradient(135deg,#6485bb 0%,#3c5c95 100%); }
+            --grad-cta:linear-gradient(135deg,#5677ac 0%,#3c5c95 100%); }
         :root.dark.tone-ink { --accent:#86a8de; --accent-deep:#aec7ec; --link:#aec7ec; }
 
         /* ===== 合鳴：可切換視覺模式（與 App 版 style-ensemble 同步）=====

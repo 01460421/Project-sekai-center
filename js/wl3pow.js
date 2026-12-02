@@ -346,7 +346,7 @@ export function wpMembers() {
       /* 結果 */
       out.wpTotal = this.n(R.total); out.wpCap = this.n(R.cap); out.wpOk = R.total >= R.cap; out.wpNotOk = !out.wpOk;
       out.wpBar = Math.min(100, R.total / R.cap * 100).toFixed(1) + '%';
-      out.wpBarC = out.wpOk ? '#3ec49a' : 'var(--accent)';
+      out.wpBarC = out.wpOk ? 'var(--ok)' : 'var(--accent-deep)';
       out.wpShortTxt = out.wpOk ? '已達上限' : '還差 ' + this.n(R.short);
       out.wpStatus = out.wpOk ? '已碰到上限 ' + this.n(R.cap) + '，多出的 ' + this.n(R.over) + ' 不計分——再往上練綜合力也沒有用。' : '還差 ' + this.n(R.short) + '（' + (R.short / R.cap * 100).toFixed(1) + '%）才碰到上限 ' + this.n(R.cap) + '。';
       out.wpTeamNote = (R.T.sameUnit ? '全隊同團（' + (WP_UNIT_NAME[R.T.common] || R.T.common) + '）：團體道具翻倍' : '混團：團體道具不翻倍' + (cfg.tree ? '，想いの大樹吃兩份（全角色＋2 種以上團體）' : ''))

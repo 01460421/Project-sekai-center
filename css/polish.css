@@ -1,0 +1,53 @@
+/* 全站共用的呈現層：每一頁都掛（app、首頁、各獨立工具頁）。
+   只放「跟頁面設計無關、每頁都該有」的基本功：鍵盤焦點框、減少動態、標題換行、數字對齊、選取色、連結底線。
+   大部分規則放在 @layer polish 裡——有圖層的規則永遠輸給沒有圖層的規則，所以各頁自己寫的樣式一律優先，這裡只補沒寫到的地方。
+   只有「減少動態」放在圖層外並加 !important：使用者在系統關掉動畫時，任何頁面的動畫都要聽話。 */
+@layer polish {
+  html {
+    -webkit-text-size-adjust: 100%;   /* iPhone 橫放不要自動放大字 */
+    text-size-adjust: 100%;
+  }
+  body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* 多行標題每行長度平均，不會最後一行只剩一兩個字；內文避免段尾孤字 */
+  h1, h2, h3, h4 { text-wrap: balance; }
+  p, li, dd, figcaption, blockquote { text-wrap: pretty; }
+
+  /* 數字等寬：表格、時間、分數欄位上下對齊，倒數計時不會左右抖 */
+  td, th, time, output, progress, meter, input[type="number"], .num, .tabular, [data-num] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 有底線的連結：底線離字遠一點、細一點，滑過加粗 */
+  a { text-underline-offset: .2em; text-decoration-thickness: from-font; }
+  a:hover { text-decoration-thickness: 2px; }
+
+  /* 選取文字用各頁的強調色淡底 */
+  ::selection { background: color-mix(in srgb, var(--accent, #0eb3c5) 26%, transparent); }
+
+  /* 鍵盤焦點：只在用鍵盤操作時出現（滑鼠點擊不出現），整站同一種外框 */
+  :where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), [role="button"], [role="tab"], [role="link"], [role="switch"], [role="checkbox"], [role="radio"], [role="option"]):focus-visible {
+    outline: 2px solid var(--accent-deep, var(--accent, #0b819a));
+    outline-offset: 2px;
+  }
+
+  /* 原生對話框：背後遮罩加一點模糊 */
+  dialog::backdrop { background: rgb(12 15 29 / .45); backdrop-filter: blur(2px); }
+
+  /* 停用中的按鈕：游標說明「不能按」 */
+  button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
+}
+
+/* 系統設定「減少動態效果」：所有動畫與轉場縮成一瞬間（仍會觸發 animationend，不會卡住程式），平滑捲動改成直接跳 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

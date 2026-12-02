@@ -638,7 +638,7 @@ class Component extends DCLogic {
   }
   OH = { solo: 15, auto: 15, multi: 45, cheer: 45 };
   ohOf(mode) { const v = this.OH[mode]; return v == null ? 15 : v; }
-  DIFFS = [['E','EASY','#54ba54'],['N','NORMAL','#42abd4'],['H','HARD','#eba041'],['X','EXPERT','#e0576a'],['M','MASTER','#9a63d8'],['A','APPEND','#f0619e']];
+  DIFFS = [['E','EASY','#54ba54'],['N','NORMAL','#42abd4'],['H','HARD','#eba041'],['X','EXPERT','#c94a5c'],['M','MASTER','#8a55c8'],['A','APPEND','#f0619e']];
   DIFF_NAME = {E:'EASY',N:'NORMAL',H:'HARD',X:'EXPERT',M:'MASTER',A:'APPEND'};
   DIFF_COLOR = {E:'#54ba54',N:'#42abd4',H:'#eba041',X:'#e0576a',M:'#8a50d6',A:'#f0619e'};
   PRESETS = {
@@ -1260,6 +1260,8 @@ class Component extends DCLogic {
   fgOn(c) {
     const str = String(c || '').trim(); let r, g, b;
     const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(str);
+    // txt() 混過 --ink 的底色：淺色主題混成深色、深色主題混成淺色，字色跟著卡片底色走（淺色白字、深色深字）
+    if (/^(light-dark|color-mix)\(.*var\(--ink\)\)+$/.test(str)) return 'var(--card)';
     if (m) { let h = m[1]; if (h.length === 3) h = h.split('').map(x => x + x).join(''); r = parseInt(h.slice(0, 2), 16); g = parseInt(h.slice(2, 4), 16); b = parseInt(h.slice(4, 6), 16); }
     else { const k = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(str); if (!k) return '#fff'; r = +k[1]; g = +k[2]; b = +k[3]; }
     const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
@@ -1267,7 +1269,9 @@ class Component extends DCLogic {
   }
   /* 遊戲屬性色、技能分類色這些拿來當「文字」太淺（可愛粉在白底對比只有 2.4）：
      混一點 --ink 進去——淺色主題的 ink 是深藍，深色主題是近白，所以同一個寫法在兩個主題都會往可讀的方向走。
-     越淺的顏色混越多。回傳的是 color-mix() 字串，只能給 CSS 用，不能給 canvas。 */
+     越淺的顏色混越多。回傳的是 color-mix() 字串，只能給 CSS 用，不能給 canvas。
+     深色主題反過來：越「深」的顏色要混越多近白的 ink（判定強化的深藍 #1565c0 以前在深色卡片上只有 3.6:1），
+     所以用 light-dark() 各給一個比例；兩個主題、全部技能／屬性／團體色在卡片底上都到 4.5:1。 */
   txt(c) {
     const str = String(c || '').trim();
     if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(str)) return str;
@@ -1275,7 +1279,8 @@ class Component extends DCLogic {
     const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
     const L = 0.2126 * f(parseInt(h.slice(0, 2), 16)) + 0.7152 * f(parseInt(h.slice(2, 4), 16)) + 0.0722 * f(parseInt(h.slice(4, 6), 16));
     const k = L > 0.5 ? 34 : L > 0.3 ? 48 : L > 0.15 ? 66 : 84;
-    return 'color-mix(in oklab,' + str + ' ' + k + '%,var(--ink))';
+    const kd = L > 0.5 ? 88 : L > 0.3 ? 78 : L > 0.15 ? 62 : 44;
+    return 'light-dark(color-mix(in oklab,' + str + ' ' + k + '%,var(--ink)),color-mix(in oklab,' + str + ' ' + kd + '%,var(--ink)))';
   }
   /* 手機的日曆議程：本月每天「開始」的卡池；點一列等於點那一天 */
   calAgenda() {
@@ -3357,7 +3362,7 @@ class Component extends DCLogic {
   wpLoad() {
     if (this._wpReady) return this._wpReady;
     this.setState({ wpErr: '' });
-    this._wpReady = import('./js/wl3pow.js?v=1899aeac87').then(m => { Object.assign(this, m.wpMembers.call(this)); this._wpH = this.wpHandlers(); this.wpInit(); return true; })
+    this._wpReady = import('./js/wl3pow.js?v=eca4e89e5a').then(m => { Object.assign(this, m.wpMembers.call(this)); this._wpH = this.wpHandlers(); this.wpInit(); return true; })
       .catch(() => { this._wpReady = null; this.setState({ wpErr: 'WL3 計算器載入失敗，請檢查網路後按「重試」。' }); return false; });
     return this._wpReady;
   }
@@ -6834,7 +6839,7 @@ class Component extends DCLogic {
       const d = s.chars;
       const list = d ? d.list.filter(c => hit(c.name, c.ruby, c.en)) : [];
       this._dbNav = { kind: 'char', ids: list.map(c => c.id) };
-      out.charUnits = d ? d.units.map(u => ({ key: u.key, name: u.name, color: u.color, sentence: u.sentence,
+      out.charUnits = d ? d.units.map(u => ({ key: u.key, name: u.name, color: u.color, tcolor: this.txt(u.color), sentence: u.sentence,
         chars: list.filter(c => c.unit === u.key).map(c => ({ id: c.id, name: c.name, color: c.color, img: this.ASSET + '/character/character_select/chr_tl_' + c.id + '.webp' })) }))
         .filter(u => u.chars.length) : [];
       out.dbCount = d ? ('共 ' + list.length + ' 位角色') : (busy ? '載入中…' : '');
@@ -7258,7 +7263,7 @@ class Component extends DCLogic {
       bd: x === p ? 'var(--accent)' : 'var(--border)', bg: x === p ? 'color-mix(in oklab,var(--accent) 16%,transparent)' : 'var(--card)', fg: x === p ? 'var(--accent-deep)' : 'var(--text-2)' }));
     return {
       bpReady: true, bpLoading: false, bpErrOn: false, bpChips: chips,
-      bpWho: who, bpColor: this.CHARA_COLOR[cid] || 'var(--accent)', bpSd: this.charaSd(cid), bpPhase: PH[0], bpPhaseSub: PH[1], bpPhaseC: PH[2],
+      bpWho: who, bpColor: this.CHARA_COLOR[cid] || 'var(--accent)', bpSd: this.charaSd(cid), bpPhase: PH[0], bpPhaseSub: PH[1], bpPhaseC: PH[2], bpPhaseFg: this.fgOn(PH[2]),
       bpDew: dew[0] || '露水', bpDewImg: dew[1] ? AS + '/' + dew[1] : '', bpFl: fl[0] || '慶典之花', bpFlImg: fl[1] ? AS + '/' + fl[1] : '',
       bpTimes: [
         { k: '收集露水', v: f(st) + ' ～ ' + f(bd - 60000), fw: phase === 'collect' ? 800 : 600 },
@@ -7979,7 +7984,7 @@ class Component extends DCLogic {
     const tiers = this.bordersOf(s.jnBrd), top = this.ranksOf(s.jnLive);
     const want = [1, 2, 3, 10, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 50000, 100000];
     out.jnTiers = want.map(r => { const x = (r <= 100 ? top.find(y => y.rank === r) : null) || tiers.find(y => y.rank === r); return x && x.score != null ? { r: 'T' + this.n(r), v: this.n(x.score), top: r <= 3 } : null; }).filter(Boolean);
-    out.jnTop = top.slice(0, 10).map(x => ({ r: x.rank, n: x.name || '—', v: this.n(x.score), medal: x.rank <= 3, mc: ['', '#f5b301', '#9aa5b1', '#cd7f32'][x.rank] || 'var(--text-3)' }));
+    out.jnTop = top.slice(0, 10).map(x => ({ r: x.rank, n: x.name || '—', v: this.n(x.score), medal: x.rank <= 3, mc: ['', this.txt('#f5b301'), this.txt('#9aa5b1'), this.txt('#cd7f32')][x.rank] || 'var(--text-3)' }));
     out.jnHasLive = out.jnTiers.length > 0 || out.jnTop.length > 0;
     out.jnGridHold = (!out.jnHasLive && !s.jnLiveErr) ? 'hold' : '';   // 日服榜線還在路上：先撐住兩張卡的高度，到了不會把下面推走
     out.jnLiveErr = s.jnLiveErr || '';
@@ -8166,7 +8171,7 @@ class Component extends DCLogic {
     const fd = ms => { if (!ms) return '—'; const t = new Date(ms); return t.getFullYear() + '/' + (t.getMonth() + 1) + '/' + t.getDate(); };
     const chip = (on, c) => on ? { bg: c || 'var(--ink-grad)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
     out.eiId = ev.id; out.eiName = ev.name; out.eiNo = '第 ' + ev.id + ' 期';
-    out.eiType = (this.DV_EV_TYPES[ev.type] || [ev.type])[0]; out.eiTypeColor = (this.DV_EV_TYPES[ev.type] || ['', '#8b93ac'])[1];
+    out.eiType = (this.DV_EV_TYPES[ev.type] || [ev.type])[0]; out.eiTypeColor = (this.DV_EV_TYPES[ev.type] || ['', '#8b93ac'])[1]; out.eiTypeFg = this.fgOn(out.eiTypeColor);
     out.eiUnit = ev.unit ? this.UNITS[ev.unit].n : (ev.type === 'world_bloom' ? 'World Link' : '混活');
     out.eiLogo = ev.abn ? this.ASSET + '/event/' + ev.abn + '/logo/logo.webp' : ''; out.eiHasLogo = !!ev.abn;
     out.eiBg = ev.abn ? this.ASSET + '/event/' + ev.abn + '/screen/bg.webp' : '';
@@ -10045,7 +10050,7 @@ class Component extends DCLogic {
       main: effSort === 'score' ? this.short(r.score) : effSort === 'ep' ? this.n(r.ep) : this.short(r.eph) + '/h',
       sub: effSort === 'score' ? (this.short(r.eph) + '/h') : effSort === 'ep' ? (this.short(r.eph) + '/h') : (this.n(r.ep) + ' EP'),
       eph: this.short(r.eph) + '/h', ep: this.n(r.ep) + ' EP', score: this.short(r.score),
-      numColor: i === 0 ? '#eab308' : i === 1 ? '#94a3b8' : i === 2 ? '#e28743' : 'var(--text-3)',
+      numColor: i === 0 ? this.txt('#eab308') : i === 1 ? this.txt('#94a3b8') : i === 2 ? this.txt('#e28743') : 'var(--text-3)',
       rowBg: r.id === +s.songKey ? 'color-mix(in oklab,var(--accent) 9%,transparent)' : 'transparent'
     }));
 
@@ -10085,7 +10090,7 @@ class Component extends DCLogic {
       main: moyuSort === 'score' ? this.short(r.score) : moyuSort === 'eph' ? this.short(r.eph) + '/h'
             : moyuSort === 'epe' ? this.n(r.epe) : this.n(r.ep),
       sub: moyuSort === 'ep' ? (this.short(r.eph) + '/h') : (this.n(r.ep) + ' P'),
-      numColor: i === 0 ? '#eab308' : i === 1 ? '#94a3b8' : i === 2 ? '#e28743' : 'var(--text-3)',
+      numColor: i === 0 ? this.txt('#eab308') : i === 1 ? this.txt('#94a3b8') : i === 2 ? this.txt('#e28743') : 'var(--text-3)',
       rowBg: r.id === +s.songKey ? 'color-mix(in oklab,var(--accent) 9%,transparent)' : 'transparent'
     }));
 
@@ -10174,7 +10179,7 @@ class Component extends DCLogic {
       // 手機版欄位放不下，改成名字下方的小字
       subLine: ((r.stats && r.stats.h1 && r.stats.h1.count != null) ? ('近1h ' + r.stats.h1.count + ' 回') : '')
              + (r.lastPlayed ? ((r.stats && r.stats.h1 && r.stats.h1.count != null ? ' · ' : '') + this.ago(r.lastPlayed)) : ''),
-      rankColor: r.rank === 1 ? '#eab308' : r.rank === 2 ? '#94a3b8' : r.rank === 3 ? '#e28743' : 'var(--ink)',
+      rankColor: r.rank === 1 ? this.txt('#eab308') : r.rank === 2 ? this.txt('#94a3b8') : r.rank === 3 ? this.txt('#e28743') : 'var(--ink)',
       rowBg: s.pid && this.sameUid(r.uid, s.pid) ? 'color-mix(in oklab,var(--accent) 10%,transparent)' : 'transparent',
       canDetail: tab !== 'border' && !!(r.stats && (r.stats.h1 || r.stats.h3 || r.stats.h24))
       };
@@ -12007,7 +12012,7 @@ class Component extends DCLogic {
       liveRange: startMs && endMs ? this.md(new Date(startMs)) + ' – ' + this.md(new Date(endMs)) : '—',
       liveCountdown: (startMs && now < startMs) ? this.dur(startMs - now) : (endMs && now >= endMs) ? hhmm(endMs) : (endMs ? this.dur(endMs - now) : '—'),
       liveCdLabel: (startMs && now < startMs) ? '距開始' : (endMs && now >= endMs) ? '結算時間' : '剩餘時間',
-      phaseOn: !!phase, phaseHold: !phase && !!s.liveLoad, phaseLabel: phase ? phase.label : '', phaseTone: phase ? phase.tone : 'var(--accent)', phaseTitle: phase ? phase.title : '', phaseTip: phase ? phase.tip : '', phaseActs: phase ? phase.acts : [],
+      phaseOn: !!phase, phaseHold: !phase && !!s.liveLoad, phaseLabel: phase ? phase.label : '', phaseTone: phase ? phase.tone : 'var(--accent)', phaseFg: phase ? this.fgOn(phase.tone) : '#fff', phaseTitle: phase ? phase.title : '', phaseTip: phase ? phase.tip : '', phaseActs: phase ? phase.acts : [],
       liveUrgent: !!(endMs && endMs > now && endMs - now < 86400000), liveCdColor: (endMs && endMs > now && endMs - now < 86400000) ? '#ffb4c2' : '#fff',
       liveProgress: (prog * 100).toFixed(1) + '%',
       liveAnnounce: annLabel, liveHasAnnounce: !!annLabel,
@@ -12094,7 +12099,7 @@ class Component extends DCLogic {
         ['wxs', 'ワンダーランズ×ショウタイム', 'ワンダショ'],
         ['n25', '25時、ナイトコードで。', 'ニーゴ']
       ].map(([v, n, jp]) => ({
-        v, n, jp, c: this.UNITS[v] ? this.UNITS[v].c : 'var(--accent)',
+        v, n, jp, c: this.UNITS[v] ? this.UNITS[v].c : 'var(--accent)', tc: this.UNITS[v] ? this.txt(this.UNITS[v].c) : 'var(--accent-deep)',
         count: (s.gachas || []).filter(g => this.unitOf(g.u) === v).length
       })),
       quickLinks: (() => {
@@ -12299,7 +12304,7 @@ class Component extends DCLogic {
       pastTopRows: (() => {
         const rows = this.ranksOf(s.pastTop).slice(0, 100);
         return rows.map((r, i) => ({ i, rank: '#' + r.rank, name: r.name, score: this.n(r.score),
-          rankColor: r.rank === 1 ? '#eab308' : r.rank === 2 ? '#94a3b8' : r.rank === 3 ? '#e28743' : 'var(--ink)' }));
+          rankColor: r.rank === 1 ? this.txt('#eab308') : r.rank === 2 ? this.txt('#94a3b8') : r.rank === 3 ? this.txt('#e28743') : 'var(--ink)' }));
       })(),
       pastBrdRows: this.bordersOf(s.pastBrd).slice().sort((a, b) => a.rank - b.rank)
         .map(r => ({ rank: 'T' + this.n(r.rank), score: this.n(r.score), name: r.name || '—' })),
@@ -12394,7 +12399,8 @@ class Component extends DCLogic {
       diffChips: this.DIFFS.map(([k, n, c]) => {
         const has = !!(song && song.d && song.d[k]), on = s.diff === k;
         const st = chip(on, c);
-        return Object.assign({ v: k, n, c: on ? 'rgba(255,255,255,.85)' : c, lv: has ? song.d[k][0] : '—', op: has ? '1' : '.4', dis: !has, cur: has ? 'pointer' : 'not-allowed' }, st, { fg: on ? '#fff' : 'var(--text)' });
+        const ofg = this.fgOn(c);   // 選中時字色看底色：Easy／Normal／Hard／Append 亮底用深字，Expert／Master 用白字
+        return Object.assign({ v: k, n, c: on ? (ofg === '#fff' ? 'rgba(255,255,255,.85)' : 'rgba(27,33,64,.75)') : c, lv: has ? song.d[k][0] : '—', op: has ? '1' : '.4', dis: !has, cur: has ? 'pointer' : 'not-allowed' }, st, { fg: on ? ofg : 'var(--text)' });
       }),
       boostChips: [0, 1, 2, 3, 5, 7, 10].map(b => Object.assign({ v: b, n: b, mult: '×' + (this.EM[b] || 1) }, chip(s.energy === b, 'var(--cta)'))),
       scoreModeChips: [{ v: 'calc', n: '由綜合力推算' }, { v: 'direct', n: '直接輸入分數' }]

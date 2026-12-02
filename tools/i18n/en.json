@@ -11925,5 +11925,14 @@
 "排名來源暫時都連不上，先顯示 {0}": "All ranking sources are unreachable right now; showing data saved {0}",
 "分鐘前存下的資料（每分鐘會自動重試）。": "minutes ago (retrying every minute).",
 "排名來源暫時都連不上，先顯示 {0} 分鐘前存下的資料（每分鐘會自動重試）。": "All ranking sources are unreachable right now; showing data saved {0} minutes ago (retrying every minute).",
-"排名來源暫時都連不上，先顯示 {0} 分鐘前存下的資料（每分鐘會自動重試）": "All ranking sources are unreachable right now; showing data saved {0} minutes ago (retrying every minute)"
+"排名來源暫時都連不上，先顯示 {0} 分鐘前存下的資料（每分鐘會自動重試）": "All ranking sources are unreachable right now; showing data saved {0} minutes ago (retrying every minute)",
+"全站看起來更清楚：文字對比全面達標、鍵盤操作有焦點框、尊重「減少動態」設定": "Clearer everywhere: text contrast meets accessibility standards, keyboard focus outlines, and the \"reduce motion\" setting is respected",
+"卡面與活動圖片的素材站掛掉時，自動改從鏡像站載入": "When the asset site for card and event images is down, images now load from a mirror",
+"即時排名多了幾層備援：來源回錯誤頁會自動換下一個來源；HiSekai 整個連不上時，改用伺服器存下的最後一份正常排名（最多保留 2 天），再不行就用你瀏覽器裡 6 小時內看過的排名": "Live rankings now have more fallbacks: if a source returns an error page, the next source is tried; if HiSekai is completely unreachable, the last good copy saved on our server is used (kept up to 2 days), and failing that, rankings your browser saw in the last 6 hours",
+"原本的素材站整站連不上，全站卡面、角色、活動圖一起破圖": "The original asset site became unreachable, breaking card, character and event images across the site",
+"另外每一頁都加了共用的基本功：用鍵盤 Tab 操作時有一致的焦點外框、多行標題每行長度平均、表格與倒數的數字對齊不跳動；手機或電腦設定了「減少動態效果」時，全站動畫會一起關掉": "Every page also gets shared basics: a consistent focus outline when navigating with Tab, evenly balanced multi-line headings, and aligned digits in tables and countdowns that no longer jitter; when your phone or computer is set to reduce motion, animations across the site are turned off",
+"排名來源連不上時改顯示最近存下的排名，並標明是幾分鐘前的資料": "When ranking sources are unreachable, the most recently saved rankings are shown, labelled with how many minutes old they are",
+"整站八十多頁在淺色與深色主題各檢查一次，把字太淡、看不清楚的地方全部修到國際無障礙標準（一般文字對背景 4.5 倍以上）：次要說明文字加深；卡池類型、團體名、屬性與技能標籤在深色主題會自動換成亮一點的同色系；主要按鈕的漸層稍微加深，白字更清楚；難度徽章亮色底改用深色字": "All 80+ pages were checked in both light and dark themes, and every place where text was too faint was fixed to the international accessibility standard (at least 4.5:1 for normal text): secondary text is darker; gacha type, unit, attribute and skill labels switch to a brighter shade of the same colour in the dark theme; primary button gradients are slightly deeper so white text reads clearly; difficulty badges on bright colours use dark text",
+"現在偵測到連不上就改從鏡像站抓同一張圖，鏡像也沒有的小圖會直接藏起來，不顯示破圖圖示": "Now, when it is unreachable, the same image is fetched from a mirror; small images the mirror lacks are simply hidden instead of showing a broken-image icon",
+"用到舊資料時頁面會寫「先顯示 N 分鐘前存下的資料」，來源恢復就自動換回即時排名": "When older data is used, the page says it is showing data saved N minutes ago, and switches back to live rankings automatically once a source recovers"
 }

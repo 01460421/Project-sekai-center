@@ -113,7 +113,8 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .sw{position:relative;aspect-ratio:1;border-radius:9px;border:2px solid transparent;cursor:pointer;box-shadow:inset 0 -6px 0 rgba(0,0,0,.14),inset 0 2px 0 rgba(255,255,255,.35)}
 .sw[aria-pressed="false"]{opacity:.28;filter:saturate(.3)}
 .sw:hover{border-color:var(--ink)}
-.sw .k{position:absolute;left:4px;top:2px;font-size:10px;font-weight:900;color:rgba(0,0,0,.55);font-family:var(--mono)}
+.sw .k{position:absolute;left:4px;top:2px;font-size:10px;font-weight:900;color:#000;font-family:var(--mono)}
+.sw.dk .k{color:#fff}
 .sw .c{position:absolute;right:4px;bottom:2px;font-size:10px;font-weight:700;color:rgba(0,0,0,.6);font-family:var(--mono)}
 /* 畫布 */
 .stage{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;min-height:360px}
@@ -179,6 +180,7 @@ kbd{font-family:var(--mono);font-size:11px;padding:1px 5px;border:1px solid var(
 :root.embed,:root.embed body{height:auto;min-height:0}:root.embed header{display:none}:root.embed body::before{display:none}:root.embed main{padding:4px 2px}:root.embed .card,:root.embed .stage{box-shadow:none}
 </style>
 <script src="./js/sb-fallback.js?v=c1cd115a7d"></script>
+<link rel="stylesheet" href="./css/polish.css?v=8e02b26d18">
 </head>
 <body>
 <header>
@@ -465,6 +467,8 @@ function buildPal() {
   P.pal.forEach((p, i) => {
     const b = document.createElement('button'); b.className = 'sw'; b.style.background = p[3]; b.title = p[1]; b.setAttribute('aria-label', p[1]); b.setAttribute('aria-pressed', String(!P.off.has(p[2])));
     b.innerHTML = '<span class="k">' + CODES[i] + '</span>';
+    // 色塊代號：深色色塊用白字、淺色用深字（對比 4.5:1）
+    { const h = String(p[3]).replace('#', ''); if (h.length === 6) { const L = [0, 2, 4].map(j => { const v = parseInt(h.slice(j, j + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); if (0.2126 * L[0] + 0.7152 * L[1] + 0.0722 * L[2] < 0.18) b.classList.add('dk'); } }
     b.onclick = () => { if (P.off.has(p[2])) P.off.delete(p[2]); else P.off.add(p[2]); b.setAttribute('aria-pressed', String(!P.off.has(p[2]))); recalc(); };
     el.appendChild(b);
   });
