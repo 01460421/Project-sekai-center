@@ -1,6 +1,6 @@
 /* Haruki 串接的回歸測試：遊戲原始排名 → HiSekai 形狀、當期判定、WL 章節、/haruki/* 路由（假 fetch）。
    用法：node worker/test/haruki.mjs   任何一項失敗就 exit 1。 */
-import { toTop100, toBorder, pickCurrent, parseSafe, eventMeta, handleHaruki, toEventList, trackerRows, trackerBorders, harukiLive } from '../src/haruki.js';
+import { toTop100, toBorder, pickCurrent, parseSafe, eventMeta, handleHaruki, toEventList, trackerRows, trackerBorders, harukiLive, fromExmRaw } from '../src/haruki.js';
 
 let fail = 0;
 const ok = (cond, name) => { console.log((cond ? 'ok   ' : 'FAIL ') + name); if (!cond) fail++; };
@@ -210,6 +210,33 @@ ok(o.status === 503, '沒設 client id 時回 503');
   const fb = await harukiLive({}, 'top100');
   ok(!fb.via && fb.player_top_100_rankings[0].user_id === '7482960281734567890', 'tracker 沒這一期資料就退到公開 API');
   Date.now = realNow;
+}
+
+/* Moesekai 排名服務（第二順位）：tracker 沒資料時用它；期數對不上就不用，退到公開 API */
+{
+  const realNow2 = Date.now; Date.now = () => now;
+  const cur = pickCurrent(events, now);
+  const exm = '{"event_id":' + cur.id + ',"region":"tw","rankings":[{"rank":1,"score":99047873,"name":"A","userId":7024395358503656193},{"rank":100,"score":5000000,"name":"B","userId":"2"},{"rank":200,"score":4000000,"name":"C","userId":"3"},{"rank":1000,"score":2000000,"name":"D","userId":"4"}]}';
+  let exmBody = exm; const seen3 = [];
+  globalThis.fetch = async (u) => { const url = String(u); seen3.push(url);
+    if (url.endsWith('/events.json')) return new Response(JSON.stringify(events), { status: 200 });
+    if (url.endsWith('/worldBlooms.json')) return new Response('[]', { status: 200 });
+    if (url.includes('event-tracker')) return new Response(JSON.stringify({ topRankings: [] }), { status: 200 });
+    if (url === 'https://rks-n.exmeaning.com/api/public/v2/tw/latest') return new Response(exmBody, { status: 200 });
+    if (/public-api.*ranking-top100$/.test(url)) return new Response(big, { status: 200 });
+    return new Response('{}', { status: 404 });
+  };
+  const t = await harukiLive({}, 'top100');
+  ok(t.source === 'exmeaning' && t.player_top_100_rankings.length === 2 && t.player_top_100_rankings[0].user_id === '7024395358503656193', 'tracker 沒資料改用 Moesekai，前百只取 100 名內、19 位 userId 不失精');
+  ok(!seen3.some(u => u.includes('public-api')), 'Moesekai 有資料就不打要 token 的公開 API');
+  const bd = await harukiLive({}, 'border');
+  ok(bd.source === 'exmeaning' && bd.player_border_rankings.map(r => r.rank).join(',') === '1,100,200,1000' && bd.player_borders.length === 4, 'Moesekai 榜線：100 名以後的段位線加前段代表名次，兩種欄位名都給');
+  exmBody = exm.replace('"event_id":' + cur.id, '"event_id":' + (cur.id + 1));
+  const fb = await harukiLive({}, 'top100');
+  ok(fb.source !== 'exmeaning' && fb.player_top_100_rankings[0].user_id === '7482960281734567890', 'Moesekai 期數對不上就退到公開 API');
+  const raw = fromExmRaw({ rankings: [{ rank: 0, score: 1 }, null, { rank: 5, score: 9, userId: '9' }] }, 'top100', cur);
+  ok(raw.player_top_100_rankings.length === 1 && raw.id === cur.id, '壞列（名次 0、null）略過，活動欄位攤在最上層');
+  Date.now = realNow2;
 }
 
 /* 日服：/haruki/jp/event/… 讀日服 master 與日服 tracker，路徑跟台服同一套 */

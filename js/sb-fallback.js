@@ -9,6 +9,8 @@
   var HOST = 'https://storage.sekai.best/';
   var FROMS = [HOST + 'sekai-jp-assets/', HOST + 'sekai-tc-assets/'];
   var TO = 'https://asset3.pjsekai.moe/';
+  // 第二層鏡像（Moesekai 的素材站）：第一個鏡像沒有的新素材（例如剛上的服裝縮圖）它常常已經有；台服素材對台服目錄
+  var TO2 = ['https://storage.pjsk.moe/sekai-jp-assets/', 'https://storage.pjsk.moe/sekai-tw-assets/'];
   var SEL = 'img[src^="' + HOST + '"],source[src^="' + HOST + '"],audio[src^="' + HOST + '"]';
   var KEY = 'sb-down-at', TTL = 10 * 60 * 1000;
   var fails = 0, probing = false;
@@ -22,6 +24,12 @@
   function alt(u) {
     if (typeof u !== 'string') return '';
     for (var i = 0; i < FROMS.length; i++) if (u.indexOf(FROMS[i]) === 0) return TO + u.slice(FROMS[i].length);
+    return '';
+  }
+  // 第一個鏡像也失敗時的下一個候選：照原網址是日服還是台服素材，換到第二層鏡像同一個路徑
+  function alt2(orig) {
+    if (typeof orig !== 'string') return '';
+    for (var i = 0; i < FROMS.length; i++) if (orig.indexOf(FROMS[i]) === 0) return TO2[i] + orig.slice(FROMS[i].length);
     return '';
   }
 
@@ -63,7 +71,13 @@
     if (!t || !t.tagName || !/^(IMG|SOURCE|AUDIO|VIDEO)$/.test(t.tagName)) return;
     var s0 = t.getAttribute('src') || '';
     if (t.tagName === 'IMG' && s0.indexOf(TO) === 0 && t.getAttribute('data-sb-fb')) {
+      var a2 = alt2(t.getAttribute('data-sb-fb'));
+      if (a2) { t.setAttribute('src', a2); return; }
       t.classList.add('sb-miss');
+      return;
+    }
+    if (t.tagName === 'IMG' && t.getAttribute('data-sb-fb') && (s0.indexOf(TO2[0]) === 0 || s0.indexOf(TO2[1]) === 0)) {
+      t.classList.add('sb-miss');   // 兩層鏡像都沒有：藏起來
       return;
     }
     if (!alt(s0)) return;
@@ -99,13 +113,23 @@
       var u = typeof input === 'string' ? input : (input && input.url) || '';
       var a = alt(u);
       if (!a || (init && init.method && String(init.method).toUpperCase() !== 'GET')) return _fetch(input, init);
-      if (down()) return _fetch(a, init);
+      var b = alt2(u);
+      var mirror = function (orig) {   // 鏡像一 → 鏡像二；都不行就回原本的結果／錯誤
+        return _fetch(a, init).then(function (r1) {
+          if (r1.ok) return r1;
+          return b ? _fetch(b, init).then(function (r2) { return r2.ok ? r2 : (orig || r1); }, function () { return orig || r1; }) : (orig || r1);
+        }, function (e1) {
+          if (!b) throw e1;
+          return _fetch(b, init).then(function (r2) { if (r2.ok || orig) return r2.ok ? r2 : orig; throw e1; });
+        });
+      };
+      if (down()) return mirror(null);
       return _fetch(input, init).then(function (r) {
         if (r.ok || r.type === 'opaque') return r;
-        return _fetch(a, init).then(function (r2) { return r2.ok ? r2 : r; }, function () { return r; });
+        return mirror(r).catch(function () { return r; });
       }, function (err) {
         markDown();
-        return _fetch(a, init).catch(function () { throw err; });
+        return mirror(null).catch(function () { throw err; });
       });
     };
   }
