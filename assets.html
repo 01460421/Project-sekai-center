@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>素材瀏覽器 | Project SEKAI 資源中心</title>
+<meta name="description" content="世界計畫台服與日服的遊戲素材目錄：一層一層瀏覽資料夾、搜尋檔名，圖片、音樂、影片與文字檔直接預覽。">
+<meta property="og:title" content="素材瀏覽器｜世界計畫 遊戲素材目錄">
+<meta property="og:description" content="台服、日服遊戲素材一層一層瀏覽，搜尋檔名，圖片、音樂、影片與文字檔直接預覽。">
+<meta property="og:site_name" content="SEKAI 資源中心">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://project-sekai-center.com/assets">
+<link rel="canonical" href="https://project-sekai-center.com/assets">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="./favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<!-- 素材瀏覽器：目錄與檔案來自 Moesekai 的素材站（storage.pjsk.moe，公開、允許跨站讀取）。
+     目錄檔是一份 gzip 的 JSON（台服約 4 MB、解開 34 MB、77 萬個檔），在 Web Worker 裡解壓與解析，主畫面不卡；
+     之後的「列出資料夾」「搜尋檔名」都問 Worker。網址的 # 記住伺服器與路徑，可以直接分享某個資料夾。 -->
+<style>
+:root{--fg:#000;--bg:#fff;--mute:#5f5f5f;--line:#000;--soft:#e6e6e6;--hover:#f4f4f4;--accent:#0b819a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--fg:#fff;--bg:#000;--mute:#a8a8a8;--line:#fff;--soft:#2a2a2a;--hover:#111;--accent:#5fd0e6}}
+:root[data-theme="dark"]{--fg:#fff;--bg:#000;--mute:#a8a8a8;--line:#fff;--soft:#2a2a2a;--hover:#111;--accent:#5fd0e6}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;min-height:100dvh}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:36px 20px 64px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;border-bottom:2px solid var(--line);padding-bottom:16px}
+h1{font-size:40px;line-height:1.1;font-weight:900;letter-spacing:2px}
+.sub{color:var(--mute);margin-top:8px;font-size:14px;max-width:62ch}
+.links{display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
+.links a{text-decoration:none;border-bottom:1px solid var(--fg)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0 10px}
+.seg{display:inline-flex;border:1px solid var(--line)}
+.seg button{background:none;border:0;font:inherit;font-size:13px;padding:6px 14px;cursor:pointer;color:var(--fg)}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg);font-weight:700}
+input[type=search]{flex:1;min-width:200px;font:inherit;font-size:15px;color:var(--fg);background:var(--bg);border:0;border-bottom:1px solid var(--fg);padding:6px 2px;border-radius:0;outline:none}
+input[type=search]:focus{border-bottom-width:2px}
+.crumb{display:flex;flex-wrap:wrap;gap:4px;font-size:13px;margin:6px 0 12px;color:var(--mute)}
+.crumb button{background:none;border:0;font:inherit;color:var(--fg);cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
+.crumb span{color:var(--mute)}
+.status{font-size:13px;color:var(--mute);margin:8px 0}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:20px}
+@media (max-width:860px){.main{grid-template-columns:1fr}}
+.list{border-top:2px solid var(--line)}
+.row{display:flex;align-items:center;gap:10px;padding:7px 6px;border-bottom:1px solid var(--soft);cursor:pointer;font-size:14px;width:100%;background:none;border-left:0;border-right:0;border-top:0;color:var(--fg);text-align:left;font-family:inherit}
+.row:hover,.row[aria-current="true"]{background:var(--hover)}
+.row .ic{flex:none;width:20px;text-align:center;color:var(--mute)}
+.row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .sz{flex:none;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.more{margin:10px 0;font:inherit;font-size:13px;background:none;border:1px solid var(--line);padding:6px 14px;cursor:pointer;color:var(--fg)}
+.pv{position:sticky;top:12px;align-self:start;border:1px solid var(--line);padding:14px;min-height:180px}
+.pv h2{font-size:14px;font-weight:700;word-break:break-all}
+.pv .meta{font-size:12px;color:var(--mute);margin:4px 0 10px;word-break:break-all}
+.pv img,.pv video{max-width:100%;max-height:60dvh;display:block;margin:0 auto;background:repeating-conic-gradient(var(--soft) 0 25%,transparent 0 50%) 0 0/16px 16px}
+.pv audio{width:100%}
+.pv pre{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-all;max-height:60dvh;overflow:auto;background:var(--hover);padding:10px}
+.pv .acts{display:flex;gap:12px;margin-top:10px;font-size:13px;flex-wrap:wrap}
+.pv .acts a{border-bottom:1px solid var(--fg);text-decoration:none}
+.empty{color:var(--mute);font-size:13px}
+footer{margin-top:32px;font-size:12px;color:var(--mute);border-top:1px solid var(--soft);padding-top:12px}
+</style>
+<script src="./js/sb-fallback.js?v=c517922ddd"></script>
+<link rel="stylesheet" href="./css/polish.css?v=8e02b26d18">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>素材瀏覽器</h1>
+      <p class="sub">世界計畫遊戲素材的完整目錄：一層一層點進資料夾，或直接搜尋檔名；圖片、音樂、影片與文字檔可以直接預覽，也能開原檔下載。</p>
+    </div>
+    <div class="links"><a href="/">回 SEKAI 資源中心</a><a href="/live2d">Live2D 檢視器</a><a href="/costumes">服裝圖鑑</a></div>
+  </header>
+
+  <div class="bar">
+    <div class="seg" role="group" aria-label="伺服器">
+      <button type="button" data-srv="tw" aria-pressed="true">台服</button>
+      <button type="button" data-srv="jp" aria-pressed="false">日服</button>
+    </div>
+    <input type="search" id="q" placeholder="搜尋檔名（例如 jacket、01ichika、bgm）" aria-label="搜尋檔名" disabled>
+  </div>
+  <div class="crumb" id="crumb"></div>
+  <p class="status" id="status" role="status" aria-live="polite">準備載入目錄…</p>
+
+  <div class="main">
+    <div>
+      <div class="list" id="list"></div>
+      <button type="button" class="more" id="more" hidden>顯示更多</button>
+    </div>
+    <aside class="pv" id="pv" aria-live="polite"><p class="empty">點一個檔案，在這裡預覽。</p></aside>
+  </div>
+
+  <footer>目錄與檔案由 Moesekai（pjsk.moe）的素材站 storage.pjsk.moe 提供；本站只負責瀏覽介面，不保存任何素材。素材著作權屬 SEGA／Colorful Palette／Crypton Future Media 等權利人。</footer>
+</div>
+
+<script>
+(function () {
+  var ORIGIN = 'https://storage.pjsk.moe';
+  var BUCKET = { tw: 'sekai-tw-assets', jp: 'sekai-jp-assets' };
+  var PAGE = 300;
+
+  /* Web Worker：下載、解壓、解析目錄，回答「列資料夾」「搜尋」——34 MB 的 JSON 不要在主執行緒 parse */
+  var workerSrc = [
+    'var trees = {};',
+    'function find(root, path) { var cur = root; var parts = path ? path.split("/") : []; for (var i = 0; i < parts.length; i++) { var ds = cur.directories || [], nx = null; for (var j = 0; j < ds.length; j++) if (ds[j].name === parts[i]) { nx = ds[j]; break; } if (!nx) return null; cur = nx; } return cur; }',
+    'function count(d) { if (d._n != null) return d._n; var n = (d.files && d.files.names ? d.files.names.length : 0); (d.directories || []).forEach(function (c) { n += count(c); }); d._n = n; return n; }',
+    'function files(t, d) { var f = d.files || {}, out = []; (f.names || []).forEach(function (nm, i) { out.push({ name: nm, size: (f.sizes || [])[i] || 0, type: t.media_types[(f.media_types || [])[i]] || "" }); }); return out; }',
+    'onmessage = async function (e) {',
+    '  var m = e.data, t = trees[m.srv];',
+    '  try {',
+    '    if (m.op === "load") {',
+    '      if (!t) {',
+    '        var r = await fetch(m.url); if (!r.ok) throw new Error("HTTP " + r.status);',
+    '        var js = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).json();',
+    '        if (js.format !== "directory-tree") throw new Error("目錄格式看不懂（" + js.format + "）");',
+    '        trees[m.srv] = t = js;',
+    '      }',
+    '      postMessage({ id: m.id, ok: true, files: t.files, version: t.published_version });',
+    '    } else if (m.op === "ls") {',
+    '      var d = find(t.root, m.path); if (!d) throw new Error("找不到這個資料夾");',
+    '      postMessage({ id: m.id, ok: true, dirs: (d.directories || []).map(function (c) { return { name: c.name, n: count(c) }; }), files: files(t, d) });',
+    '    } else if (m.op === "search") {',
+    '      var q = m.q.toLowerCase(), hits = [], stack = [[t.root, ""]];',
+    '      while (stack.length && hits.length < 600) { var it = stack.pop(), dd = it[0], p = it[1];',
+    '        files(t, dd).forEach(function (f) { if (hits.length < 600 && f.name.toLowerCase().indexOf(q) >= 0) hits.push(Object.assign(f, { path: p })); });',
+    '        (dd.directories || []).forEach(function (c) { var cp = p ? p + "/" + c.name : c.name; if (hits.length < 600 && c.name.toLowerCase().indexOf(q) >= 0) hits.push({ dir: true, name: c.name, path: p, n: count(c) }); stack.push([c, cp]); }); }',
+    '      postMessage({ id: m.id, ok: true, hits: hits });',
+    '    }',
+    '  } catch (err) { postMessage({ id: m.id, ok: false, err: String(err && err.message || err) }); }',
+    '};'
+  ].join('\n');
+  var W = new Worker(URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' })));
+  var seq = 0, wait = {};
+  W.onmessage = function (e) { var cb = wait[e.data.id]; if (cb) { delete wait[e.data.id]; cb(e.data); } };
+  function ask(msg) { return new Promise(function (res, rej) { msg.id = ++seq; wait[msg.id] = function (d) { d.ok ? res(d) : rej(new Error(d.err)); }; W.postMessage(msg); }); }
+
+  var $ = function (id) { return document.getElementById(id); };
+  var st = { srv: 'tw', path: '', items: [], shown: PAGE, sel: '', q: '' };
+  var loaded = {};
+
+  function kb(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : n >= 1024 ? Math.round(n / 1024) + ' KB' : n + ' B'; }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function url(path) { return ORIGIN + '/' + BUCKET[st.srv] + '/' + path.split('/').map(encodeURIComponent).join('/'); }
+  function setStatus(t) { $('status').textContent = t; }
+  function writeHash() { var h = '#' + st.srv + (st.path ? '/' + st.path : ''); if (location.hash !== h) history.replaceState(null, '', h); }
+
+  function crumb() {
+    var parts = st.path ? st.path.split('/') : [], html = '<button type="button" data-go="">' + (st.srv === 'tw' ? '台服' : '日服') + '</button>';
+    parts.forEach(function (p, i) { html += '<span>/</span><button type="button" data-go="' + esc(parts.slice(0, i + 1).join('/')) + '">' + esc(p) + '</button>'; });
+    $('crumb').innerHTML = html;
+  }
+  function render() {
+    var it = st.items.slice(0, st.shown), html = '';
+    if (st.path && !st.q) html += '<button type="button" class="row" data-go="' + esc(st.path.split('/').slice(0, -1).join('/')) + '"><span class="ic">↩</span><span class="nm">上一層</span></button>';
+    it.forEach(function (x) {
+      var full = (x.path != null ? (x.path ? x.path + '/' : '') : (st.path ? st.path + '/' : '')) + x.name;
+      if (x.dir) html += '<button type="button" class="row" data-go="' + esc(full) + '"><span class="ic">▸</span><span class="nm">' + esc(st.q ? full : x.name) + '/</span><span class="sz">' + x.n.toLocaleString() + ' 個檔</span></button>';
+      else html += '<button type="button" class="row" data-file="' + esc(full) + '" data-type="' + esc(x.type) + '" data-size="' + x.size + '"' + (st.sel === full ? ' aria-current="true"' : '') + '><span class="ic">·</span><span class="nm">' + esc(st.q ? full : x.name) + '</span><span class="sz">' + kb(x.size) + '</span></button>';
+    });
+    $('list').innerHTML = html || '<p class="empty" style="padding:12px 6px">這裡沒有東西。</p>';
+    $('more').hidden = st.items.length <= st.shown;
+    $('more').textContent = '顯示更多（' + st.shown + ' / ' + st.items.length + '）';
+    crumb();
+  }
+  async function ls(path) {
+    st.path = path; st.q = ''; $('q').value = ''; st.shown = PAGE; writeHash();
+    try {
+      var d = await ask({ op: 'ls', srv: st.srv, path: path });
+      st.items = d.dirs.map(function (x) { return { dir: true, name: x.name, n: x.n }; }).concat(d.files);
+      setStatus(d.dirs.length + ' 個資料夾、' + d.files.length + ' 個檔案');
+    } catch (e) { st.items = []; setStatus('打不開這個資料夾：' + e.message); }
+    render();
+  }
+  var qTimer = 0;
+  async function search(q) {
+    st.q = q; st.shown = PAGE;
+    if (!q) return ls(st.path);
+    setStatus('搜尋中…');
+    try { var d = await ask({ op: 'search', srv: st.srv, q: q }); if (st.q !== q) return; st.items = d.hits; setStatus('找到 ' + d.hits.length + (d.hits.length >= 600 ? '+（只列前 600 個，請把關鍵字打長一點）' : '') + ' 個符合「' + q + '」'); }
+    catch (e) { setStatus('搜尋失敗：' + e.message); }
+    render();
+  }
+  function preview(path, type, size) {
+    st.sel = path; render();
+    var u = url(path), name = path.split('/').pop(), body = '';
+    if (/^image\//.test(type)) body = '<img src="' + esc(u) + '" alt="' + esc(name) + '" loading="lazy">';
+    else if (/^audio\//.test(type)) body = '<audio controls preload="none" src="' + esc(u) + '"></audio>';
+    else if (/^video\//.test(type)) body = '<video controls preload="metadata" src="' + esc(u) + '"></video>';
+    else if (/json|text/.test(type) && size < 2 * 1048576) body = '<pre id="pvtxt">載入中…</pre>';
+    else body = '<p class="empty">這種檔案（' + esc(type || '未知類型') + '）不能直接預覽，可以開原檔下載。</p>';
+    $('pv').innerHTML = '<h2>' + esc(name) + '</h2><p class="meta">' + esc(path) + '<br>' + esc(type) + '・' + kb(size) + '</p>' + body +
+      '<div class="acts"><a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">開原檔</a><a href="' + esc(u) + '" download="' + esc(name) + '">下載</a></div>';
+    if ($('pvtxt')) fetch(u).then(function (r) { return r.text(); }).then(function (t) {
+      var out = t; if (/json/.test(type)) { try { out = JSON.stringify(JSON.parse(t), null, 2); } catch (e) {} }
+      if ($('pvtxt')) $('pvtxt').textContent = out.length > 200000 ? out.slice(0, 200000) + '\n…（太長，後面略過）' : out;
+    }).catch(function () { if ($('pvtxt')) $('pvtxt').textContent = '讀不到檔案內容。'; });
+  }
+  async function load(srv, path) {
+    st.srv = srv; st.items = []; st.sel = ''; render();
+    document.querySelectorAll('[data-srv]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.srv === srv)); });
+    $('q').disabled = true;
+    if (!loaded[srv]) setStatus('下載' + (srv === 'tw' ? '台服' : '日服') + '素材目錄中（約 4 MB，第一次比較久）…');
+    try {
+      var d = await ask({ op: 'load', srv: srv, url: ORIGIN + '/trees/' + srv + '/storage' });
+      loaded[srv] = d;
+      $('q').disabled = false;
+      await ls(path || '');
+      setStatus($('status').textContent + '（素材版本 ' + d.version + '，共 ' + d.files.toLocaleString() + ' 個檔）');
+    } catch (e) { setStatus('目錄載入失敗：' + e.message + '。請稍後重新整理。'); }
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.srv && b.dataset.srv !== st.srv) return load(b.dataset.srv, '');
+    if (b.dataset.go != null) return ls(b.dataset.go);
+    if (b.dataset.file) return preview(b.dataset.file, b.dataset.type, +b.dataset.size);
+    if (b.id === 'more') { st.shown += PAGE; render(); }
+  });
+  $('q').addEventListener('input', function (e) { clearTimeout(qTimer); var v = e.target.value.trim(); qTimer = setTimeout(function () { search(v); }, v.length < 3 ? 600 : 250); });
+
+  var h = decodeURIComponent((location.hash || '').slice(1)), m = /^(tw|jp)(?:\/(.*))?$/.exec(h);
+  if (typeof DecompressionStream === 'undefined') setStatus('這個瀏覽器不支援解壓縮（DecompressionStream），請改用新版 Chrome、Safari 或 Firefox。');
+  else load(m ? m[1] : 'tw', m && m[2] ? m[2].replace(/\/+$/, '') : '');
+})();
+</script>
+</body>
+</html>

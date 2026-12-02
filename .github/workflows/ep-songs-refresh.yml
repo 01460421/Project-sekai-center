@@ -85,6 +85,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 tools/build-cards-index.py || echo "卡片索引更新失敗,本輪略過"
 
+      # Live2D 檢視器的模型清單（從 Moesekai 素材站的目錄抽出 live2d/model）。抓不到某一服就沿用舊清單；失敗只略過。
+      - name: 重建 Live2D 模型清單
+        run: python3 tools/build-live2d-index.py || echo "Live2D 模型清單更新失敗,本輪略過"
+
       # 卡片各等級數值（卡片詳情的等級滑桿），兩服各一份。內容沒變就不寫檔；失敗只略過。
       - name: 重建卡片等級數值（台服＋日服）
         env:
@@ -130,4 +134,4 @@ jobs:
       # main 的戳記檢查因此變紅（2026-09-28 那次蓋掉了 data-built.js、support-events.js 的戳記）。
       # build-db-index.py 也寫 mysekai-events.js、support-events.js、data-built.js，以前漏在清單外（每天產生後被丟掉），一起補上。
       - name: 提交變更
-        run: bash tools/commit-data.sh "曲庫資料 $(date -u '+%Y-%m-%d')" data/ep-songs.js data/ep-song-windows.js data/song-bpm.js data/song-meta.js data/songs-index.js css/fonts.css data/lives-index.js data/fixtures-index.js data/stories-index.js data/mysekai-talks-index.js data/mysekai-events.js data/support-events.js data/data-built.js data/lives-index-jp.js data/fixtures-index-jp.js data/stories-index-jp.js data/mysekai-studio.js data/mysekai-talks-index-jp.js data/mysekai-events-jp.js data/support-events-jp.js data/data-built-jp.js data/cards-index.js data/cards-index-jp.js data/card-sigs.js data/cards-extra.js data/cards-extra-jp.js data/bday-party.js data/bday-party-jp.js data/event-art.js data/event-art-jp.js data/costumes.js data/card-params.js data/card-params-jp.js tools/i18n/names.json data/i18n-en.js data/i18n-ja.js sitemap.xml
+        run: bash tools/commit-data.sh "曲庫資料 $(date -u '+%Y-%m-%d')" data/ep-songs.js data/ep-song-windows.js data/song-bpm.js data/song-meta.js data/songs-index.js css/fonts.css data/lives-index.js data/fixtures-index.js data/stories-index.js data/mysekai-talks-index.js data/mysekai-events.js data/support-events.js data/data-built.js data/lives-index-jp.js data/fixtures-index-jp.js data/stories-index-jp.js data/mysekai-studio.js data/mysekai-talks-index-jp.js data/mysekai-events-jp.js data/support-events-jp.js data/data-built-jp.js data/cards-index.js data/cards-index-jp.js data/card-sigs.js data/cards-extra.js data/cards-extra-jp.js data/bday-party.js data/bday-party-jp.js data/event-art.js data/event-art-jp.js data/costumes.js data/card-params.js data/card-params-jp.js data/live2d-models.js tools/i18n/names.json data/i18n-en.js data/i18n-ja.js sitemap.xml

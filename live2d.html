@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live2D 檢視器 | Project SEKAI 資源中心</title>
+<meta name="description" content="世界計畫角色的 Live2D 模型檢視器：26 位角色與配角的各套服裝，視線跟著游標、物理擺動，可縮放、拖曳與存成透明背景 PNG。">
+<meta property="og:title" content="Live2D 檢視器｜世界計畫">
+<meta property="og:description" content="角色各套服裝的 Live2D 模型：視線跟著游標、頭髮與衣服物理擺動，可存成 PNG。">
+<meta property="og:site_name" content="SEKAI 資源中心">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://project-sekai-center.com/live2d">
+<link rel="canonical" href="https://project-sekai-center.com/live2d">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="./favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<!-- Live2D 檢視器：模型檔來自 Moesekai 的素材站（storage.pjsk.moe，公開、允許跨站讀取），清單由 tools/build-live2d-index.py 每天建好。
+     繪製用開源的 pixi.js 6 與 pixi-live2d-display（MIT），Cubism Core 由 Live2D 官方 CDN 載入（Live2D Proprietary Software License）。
+     素材站的 model3.json 寫的貼圖路徑是遊戲包內的（xxx.2048/texture_00.png），實際檔案在資料夾根目錄，所以先抓 json、改貼圖路徑再交給 Live2DModel。
+     這一版沒有動作與表情（素材站的動作檔是遊戲內部格式，要另外轉換），有視線跟隨、呼吸與物理。 -->
+<style>
+:root{--fg:#000;--bg:#fff;--mute:#5f5f5f;--line:#000;--soft:#e6e6e6;--hover:#f4f4f4;--stage:#f6f6f6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--fg:#fff;--bg:#000;--mute:#a8a8a8;--line:#fff;--soft:#2a2a2a;--hover:#111;--stage:#111}}
+:root[data-theme="dark"]{--fg:#fff;--bg:#000;--mute:#a8a8a8;--line:#fff;--soft:#2a2a2a;--hover:#111;--stage:#111}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;min-height:100dvh}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:32px 20px 56px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;border-bottom:2px solid var(--line);padding-bottom:14px}
+h1{font-size:40px;line-height:1.1;font-weight:900;letter-spacing:2px}
+.sub{color:var(--mute);margin-top:8px;font-size:14px;max-width:62ch}
+.links{display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
+.links a{text-decoration:none;border-bottom:1px solid var(--fg)}
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;margin-top:18px}
+@media (max-width:860px){.layout{grid-template-columns:1fr}}
+.layout>*,.side>*{min-width:0}
+select{max-width:100%}
+.outfits button>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.outfits small{flex:none;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side{display:flex;flex-direction:column;gap:12px}
+.seg{display:inline-flex;border:1px solid var(--line);align-self:flex-start}
+.seg button{background:none;border:0;font:inherit;font-size:13px;padding:6px 14px;cursor:pointer;color:var(--fg)}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg);font-weight:700}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}
+select,input[type=search]{font:inherit;font-size:15px;color:var(--fg);background:var(--bg);border:0;border-bottom:1px solid var(--fg);padding:6px 2px;border-radius:0;outline:none;width:100%}
+.outfits{display:flex;flex-direction:column;max-height:52dvh;overflow:auto;border-top:1px solid var(--line)}
+.outfits button{display:flex;justify-content:space-between;gap:8px;text-align:left;background:none;border:0;border-bottom:1px solid var(--soft);font:inherit;font-size:14px;padding:7px 6px;cursor:pointer;color:var(--fg)}
+.outfits button:hover,.outfits button[aria-current="true"]{background:var(--hover)}
+.outfits small{color:var(--mute);font-size:11px;font-family:ui-monospace,Menlo,monospace}
+.stage{position:relative;height:min(78dvh,760px);border:1px solid var(--line);background:var(--stage);overflow:hidden;touch-action:none}
+.stage canvas{display:block;width:100%;height:100%}
+.msg{position:absolute;inset:auto 0 0 0;padding:8px 12px;font-size:13px;color:var(--mute);background:linear-gradient(transparent,var(--stage))}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:13px;align-items:center}
+.tools button{font:inherit;font-size:13px;background:none;border:1px solid var(--line);padding:5px 12px;cursor:pointer;color:var(--fg)}
+.tools label{flex-direction:row;align-items:center;gap:6px;color:var(--fg);font-size:13px}
+footer{margin-top:28px;font-size:12px;color:var(--mute);border-top:1px solid var(--soft);padding-top:12px;line-height:1.7}
+</style>
+<link rel="stylesheet" href="./css/polish.css?v=8e02b26d18">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Live2D 檢視器</h1>
+      <p class="sub">角色各套服裝的 Live2D 模型。視線會跟著游標（手機是手指）、頭髮與衣服有物理擺動；滾輪或雙指縮放、拖曳移動，可以存成透明背景 PNG。</p>
+    </div>
+    <div class="links"><a href="/">回 SEKAI 資源中心</a><a href="/assets">素材瀏覽器</a><a href="/costumes">服裝圖鑑</a></div>
+  </header>
+
+  <div class="layout">
+    <div class="side">
+      <div class="seg" role="group" aria-label="伺服器"><button type="button" data-srv="tw" aria-pressed="true">台服</button><button type="button" data-srv="jp" aria-pressed="false">日服</button></div>
+      <label>角色<select id="chara"></select></label>
+      <label>搜尋服裝資料夾<input type="search" id="q" placeholder="例如 unit、swim、cloth"></label>
+      <div class="outfits" id="outfits" role="list"></div>
+    </div>
+    <div>
+      <div class="stage" id="stage"><canvas id="cv" aria-label="Live2D 模型"></canvas><p class="msg" id="msg" role="status" aria-live="polite">載入中…</p></div>
+      <div class="tools">
+        <button type="button" id="fit">置中重設</button>
+        <button type="button" id="png">存成 PNG</button>
+        <label><input type="checkbox" id="follow" checked> 視線跟著游標</label>
+      </div>
+    </div>
+  </div>
+
+  <footer>模型檔來自 Moesekai（pjsk.moe）的素材站 storage.pjsk.moe；繪製使用 pixi.js 與 pixi-live2d-display（MIT），Live2D Cubism Core 由 Live2D 官方提供。角色與模型著作權屬 SEGA／Colorful Palette／Crypton Future Media 等權利人，僅供瀏覽與欣賞。</footer>
+</div>
+
+<script src="https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/6.5.10/browser/pixi.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pixi-live2d-display@0.4.0/dist/cubism4.min.js"></script>
+<script type="module">
+import { LIVE2D } from './data/live2d-models.js?v=b79c734a0c';
+const ORIGIN = 'https://storage.pjsk.moe', BUCKET = { tw: 'sekai-tw-assets', jp: 'sekai-jp-assets' };
+const NAMES = ['', '星乃一歌', '天馬咲希', '望月穗波', '日野森志步', '花里實乃理', '桐谷遙', '桃井愛莉', '日野森雫', '小豆澤心羽', '白石杏', '東雲彰人', '青柳冬彌',
+  '天馬司', '鳳笑夢', '草薙寧寧', '神代類', '宵崎奏', '朝比奈真冬', '東雲繪名', '曉山瑞希', '初音未來', '鏡音鈴', '鏡音連', '巡音流歌', 'MEIKO', 'KAITO'];
+const TAG = { unit: '團體服', normal: '日常', jc: '國中', culture: '文化祭', sports: '運動服', swim: '泳裝', school: '制服', live: '演出', black: '暗色', child: '童年', casual: '便服' };
+const $ = id => document.getElementById(id);
+const st = { srv: 'tw', chara: '1', q: '', cur: '' };
+
+function charaOf(name) { const m = /^(?:v2_)?(\d\d)/.exec(name); return m ? String(+m[1]) : /^clb/.test(name) ? 'clb' : 'sub'; }
+function label(name) {
+  let s = name.replace(/^v2_/, '').replace(/^\d\d[a-z]+_?/, '');
+  const parts = s.split('_').filter(Boolean).map(p => TAG[p.replace(/\d+$/, '')] ? TAG[p.replace(/\d+$/, '')] + (p.match(/\d+$/) ? ' ' + p.match(/\d+$/)[0] : '') : p);
+  return (parts.join('・') || '預設') + (/^v2_/.test(name) ? '（新版）' : '');
+}
+function list() { return (LIVE2D[st.srv] || []); }
+function fillChara() {
+  const have = new Set(list().map(x => charaOf(x[0])));
+  const opts = NAMES.map((n, i) => i && have.has(String(i)) ? `<option value="${i}">${n}</option>` : '').join('') + (have.has('sub') ? '<option value="sub">配角</option>' : '') + (have.has('clb') ? '<option value="clb">聯動</option>' : '');
+  $('chara').innerHTML = opts; $('chara').value = st.chara; if ($('chara').value !== st.chara) { st.chara = $('chara').value; }
+}
+function fillOutfits() {
+  const q = st.q.toLowerCase();
+  const rows = list().filter(x => charaOf(x[0]) === st.chara && (!q || x[0].toLowerCase().includes(q)));
+  $('outfits').innerHTML = rows.map(x => `<button type="button" role="listitem" data-m="${x[0]}"${x[0] === st.cur ? ' aria-current="true"' : ''}><span>${label(x[0])}</span><small>${x[0]}</small></button>`).join('') || '<p style="padding:10px 6px;color:var(--mute);font-size:13px">沒有符合的模型。</p>';
+  return rows;
+}
+
+const app = new PIXI.Application({ view: $('cv'), resizeTo: $('stage'), backgroundAlpha: 0, antialias: true, autoDensity: true, resolution: Math.min(2, window.devicePixelRatio || 1), preserveDrawingBuffer: true });
+const { Live2DModel } = PIXI.live2d;
+Live2DModel.registerTicker(PIXI.Ticker);
+let model = null, base = { x: 0, y: 0, s: 1 };
+
+function fit() {
+  if (!model) return;
+  const w = app.renderer.screen.width, h = app.renderer.screen.height;
+  model.scale.set(1);
+  const s = Math.min(w / model.width, h / model.height) * 0.95;
+  model.scale.set(s); model.anchor.set(0.5, 0.5); model.position.set(w / 2, h / 2);
+  base = { x: w / 2, y: h / 2, s };
+}
+async function show(name) {
+  const e = list().find(x => x[0] === name); if (!e) return;
+  st.cur = name; fillOutfits(); writeHash();
+  $('msg').textContent = '載入模型 ' + name + '…';
+  const dir = ORIGIN + '/' + BUCKET[st.srv] + '/live2d/model/' + e[0] + '/';
+  try {
+    const json = await fetch(dir + e[1]).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    json.url = dir + e[1];
+    json.FileReferences = Object.assign({}, json.FileReferences, { Textures: e[2] });   // 改成資料夾根目錄的貼圖
+    const m = await Live2DModel.from(json, { autoInteract: $('follow').checked });
+    if (st.cur !== name) { m.destroy(); return; }
+    if (model) { app.stage.removeChild(model); model.destroy(); }
+    model = m; app.stage.addChild(model); fit();
+    $('msg').textContent = label(name) + '（' + name + '）';
+  } catch (err) { $('msg').textContent = '模型載入失敗：' + (err && err.message || err); }
+}
+function writeHash() { const h = '#' + st.srv + '/' + st.cur; if (location.hash !== h) history.replaceState(null, '', h); }
+
+/* 拖曳與縮放 */
+let drag = null; const pts = new Map(); let pinch = 0;
+$('stage').addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); if (model && pts.size === 1) drag = [e.clientX - model.x, e.clientY - model.y]; $('stage').setPointerCapture(e.pointerId); });
+$('stage').addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (!model) return;
+  if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) model.scale.set(Math.max(0.05, model.scale.x * d / pinch)); pinch = d; return; }
+  if (drag && !$('follow').checked) model.position.set(e.clientX - drag[0], e.clientY - drag[1]);
+  else if (drag && e.shiftKey) model.position.set(e.clientX - drag[0], e.clientY - drag[1]);
+});
+const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; if (!pts.size) drag = null; };
+$('stage').addEventListener('pointerup', up); $('stage').addEventListener('pointercancel', up);
+$('stage').addEventListener('wheel', e => { if (!model) return; e.preventDefault(); model.scale.set(Math.max(0.05, model.scale.x * (e.deltaY < 0 ? 1.1 : 0.9))); }, { passive: false });
+
+$('fit').onclick = fit;
+$('follow').onchange = () => { if (model) { model.autoInteract = $('follow').checked; if (!$('follow').checked) model.focus(app.renderer.screen.width / 2, app.renderer.screen.height / 2); } $('msg').textContent = $('follow').checked ? '視線跟著游標（按住 Shift 拖曳可移動）' : '可以拖曳移動模型'; };
+$('png').onclick = () => { if (!model) return; app.renderer.render(app.stage); const a = document.createElement('a'); a.download = (st.cur || 'live2d') + '.png'; a.href = $('cv').toDataURL('image/png'); a.click(); };
+$('chara').onchange = () => { st.chara = $('chara').value; const r = fillOutfits(); if (r[0]) show(r[0][0]); };
+$('q').oninput = () => { st.q = $('q').value.trim(); fillOutfits(); };
+document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('[data-srv]'); if (!b || b.dataset.srv === st.srv) return; st.srv = b.dataset.srv; document.querySelectorAll('[data-srv]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); fillChara(); const r = fillOutfits(); const keep = list().find(x => x[0] === st.cur); show(keep ? st.cur : (r[0] || [])[0]); });
+$('outfits').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) show(b.dataset.m); });
+window.addEventListener('resize', () => setTimeout(fit, 50));
+
+const hm = /^#(tw|jp)\/(.+)$/.exec(decodeURIComponent(location.hash || ''));
+if (hm) { st.srv = hm[1]; document.querySelectorAll('[data-srv]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.srv === st.srv))); st.chara = charaOf(hm[2]); }
+fillChara();
+const first = fillOutfits();
+show(hm && list().some(x => x[0] === hm[2]) ? hm[2] : (first.find(x => /unit/.test(x[0])) || first[0] || [])[0]);
+</script>
+</body>
+</html>

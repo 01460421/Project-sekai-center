@@ -12045,5 +12045,14 @@
 "特訓後綜合力 {0}（三項各 +": "After training {0} (+",
 "特訓後綜合力 {0}": "After training {0}",
 "特訓後綜合力": "After training",
-"（三項各 +": " (+"
+"（三項各 +": " (+",
+"Live2D 檢視器：26 位角色與配角的各套服裝模型，視線會跟著游標、頭髮衣服有物理擺動，可縮放拖曳、存成透明背景 PNG": "Live2D viewer: every outfit model for the 26 characters and supporting cast, with eyes following your cursor and physics on hair and clothes; zoom, drag and save as a transparent PNG",
+"兩頁都在側欄最下面的「特別專案」與資源連結頁": "Both are linked under Special projects at the bottom of the sidebar and on the resources page",
+"新增 Live2D 檢視器與素材瀏覽器": "New Live2D viewer and asset browser",
+"模型與素材來自 Moesekai（pjsk.moe）的素材站": "Models and assets come from the Moesekai (pjsk.moe) asset storage",
+"素材瀏覽器：台服、日服遊戲素材的完整目錄（台服 77 萬個檔），一層一層點進資料夾或搜尋檔名，圖片、音樂、影片、文字檔直接預覽，也能開原檔下載": "Asset browser: the full directory of TW and JP game assets (770,000 files on TW); open folders level by level or search file names, preview images, music, video and text directly, and open or download the originals",
+"角色各套服裝的 Live2D 模型：視線跟隨、物理擺動、存成 PNG": "Live2D models for every outfit: eye tracking, physics, save as PNG",
+"遊戲素材完整目錄：瀏覽資料夾、搜尋檔名、直接預覽圖片音樂影片": "Full game asset directory: browse folders, search names, preview images, music and video",
+"Live2D 檢視器": "Live2D viewer",
+"素材瀏覽器": "Asset browser"
 }
