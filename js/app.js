@@ -2121,7 +2121,7 @@ class Component extends DCLogic {
       // 榜線的 T100 直接取前百第 100 名（同一輪已經抓到前百，不多打請求）；下游的顯示、快照、分析、預測都吃合併後的這份
       const brd = brdR.status === 'fulfilled' && brdR.value ? this.t100Merge(brdR.value, top) : this.bordersFromTop(top);
       this.setState({ live: top, borders: brd, liveLoad: false, liveErr: '', liveStaleAt: (top && top._stale_at) || 0,
-        liveSrc: (top && top._stale_at) ? 'stale' : (top && top.via === 'tracker') ? 'tracker' : ((top && top.source === 'haruki') || (brd && brd.source === 'haruki')) ? 'haruki' : 'hisekai' });
+        liveSrc: (top && top._stale_at) ? 'stale' : (top && top.via === 'tracker') ? 'tracker' : ((top && top.source === 'exmeaning') || (brd && brd.source === 'exmeaning')) ? 'exm' : ((top && top.source === 'haruki') || (brd && brd.source === 'haruki')) ? 'haruki' : 'hisekai' });
       if (this.state.pid) { if (this.SRV === 'jp') this.loadPlayerJp(this.state.pid); else this.matchMyRank(top); }
       this.snapPush(top, brd);
       if (this.state.page === 'rank') this.loadContrib();   // 群眾榜線：跟著每分鐘的輪詢（Worker 端快取 60 秒，前端也 60 秒內不重抓）
@@ -12104,10 +12104,11 @@ class Component extends DCLogic {
       dayH: s.mobile ? '54px' : '92px',
 
       /* 首頁 */
-      liveState: (s.liveLoad ? '載入中' : (s.liveErr ? '離線資料' : (startMs && now < startMs) ? '即將開始的活動' : (endMs && now >= endMs) ? '已結算的活動' : '進行中的活動')) + (this.SRV === 'jp' && !s.liveLoad ? '　·　Haruki 日服追蹤器' : (s.liveSrc === 'haruki' || s.liveSrc === 'tracker') && !s.liveLoad ? '　·　Haruki 備援資料' : s.liveSrc === 'stale' && !s.liveLoad ? '　·　暫存資料' : ''),
+      liveState: (s.liveLoad ? '載入中' : (s.liveErr ? '離線資料' : (startMs && now < startMs) ? '即將開始的活動' : (endMs && now >= endMs) ? '已結算的活動' : '進行中的活動')) + (this.SRV === 'jp' && !s.liveLoad ? '　·　Haruki 日服追蹤器' : (s.liveSrc === 'haruki' || s.liveSrc === 'tracker') && !s.liveLoad ? '　·　Haruki 備援資料' : s.liveSrc === 'exm' && !s.liveLoad ? '　·　Moesekai 備援資料' : s.liveSrc === 'stale' && !s.liveLoad ? '　·　暫存資料' : ''),
       liveSrcNote: s.liveSrc === 'stale' ? '排名來源暫時都連不上，先顯示 ' + Math.max(1, Math.round((now - (s.liveStaleAt || now)) / 60000)) + ' 分鐘前存下的資料（每分鐘會自動重試）。'
         : this.SRV === 'jp' ? '' : s.liveSrc === 'tracker' ? 'HiSekai 目前連不上，這一頁的排名改用 Haruki Event Tracker（經本站 Worker 轉換格式）。時速照常顯示；對方把玩家 ID 匿名化了，「我的排名」暫時比對不到，周回與場均也沒有。'
         : s.liveSrc === 'haruki' ? 'HiSekai 目前連不上，這一頁的排名改用 Haruki 公開 API（經本站 Worker 轉換格式），時速等統計欄位暫時沒有。'
+        : s.liveSrc === 'exm' ? 'HiSekai 與 Haruki 目前都連不上，這一頁的排名改用 Moesekai（pjsk.moe）的排名服務（經本站 Worker 轉換格式），時速等統計欄位暫時沒有，WL 章節榜也沒有。'
         : (s.borders && s.borders.partial) ? '榜線段位端點暫時取不到資料（前百正常），分段榜線先只顯示由前百換算的 T100。' : '',
       liveName: s.liveLoad ? '載入活動資訊…' : (ev.name || ev.event_name || (s.liveErr || '目前沒有進行中的活動')),
       liveType: ev.id != null ? '第 ' + ev.id + ' 期' : '—',

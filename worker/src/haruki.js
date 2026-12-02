@@ -18,6 +18,10 @@ export const HARUKI_OAUTH_DEFAULT = 'https://toolbox-api-direct.haruki.seiunx.co
    玩家 ID 會匿名化成每期固定的 unique_id，所以「用 Player ID 找自己」在這個來源對不上。 */
 export const HARUKI_TRACKER_DEFAULT = 'https://toolbox-api-direct.haruki.seiunx.com/event-tracker';
 const UA = 'project-sekai-center/1.0 (+https://project-sekai-center.com) haruki-fallback';
+/* 第三個排名來源：Moesekai（pjsk.moe）的排名服務。公開、不用 token，一次回當期前百加各段榜線（遊戲原始欄位），
+   只有「當期」：期數對不上就不用。2026-12 實測台服、日服都有。 */
+export const EXM_DEFAULT = 'https://rks-n.exmeaning.com/api/public/v2';
+const EXM_BORDER_TOP = new Set([1, 2, 3, 4, 5, 10, 20, 30, 40, 50, 100]);
 /* 日服：活動期程與 WL 章節改讀 Sekai-World 的日服 master（全站的日服模式、/haruki/jp/* 用）。
    台服的仍走 cal.js 的 getJson（Haruki 台服 master，缺檔退回 Sekai-World 台服）。 */
 export const JP_MASTER_DEFAULT = 'https://raw.githubusercontent.com/Sekai-World/sekai-master-db-diff/main';
@@ -92,6 +96,24 @@ export function toBorder(raw, ev, wbs) {
       return { ...chapterMeta(wbs, ev && ev.id, c.gameCharacterId), player_border_rankings: pb, player_borders: pb };
     }).filter(c => c.chapter != null).sort((a, b) => a.chapter - b.chapter);
   }
+  return out;
+}
+
+/** Moesekai 排名服務的 latest → HiSekai 形狀。前百是 rank≤100；榜線取 100 名以後的段位線加上前段的代表名次 */
+export function fromExmRaw(raw, kind, ev) {
+  const rows = ((raw && raw.rankings) || []).map(convRow).filter(r => r && r.rank > 0);
+  if (kind === 'top100') return { ...eventMeta(ev), player_top_100_rankings: rows.filter(r => r.rank <= 100), source: 'exmeaning' };
+  const b = rows.filter(r => r.rank > 100 || EXM_BORDER_TOP.has(r.rank));
+  return { ...eventMeta(ev), player_border_rankings: b, player_borders: b, source: 'exmeaning' };
+}
+async function fromExm(env, kind, ev, server) {
+  const base = ((env && env.EXM_RANK_BASE) || EXM_DEFAULT).replace(/\/+$/, '');
+  const r = await fetch(base + '/' + server + '/latest', { headers: { accept: 'application/json', 'user-agent': UA }, cf: { cacheTtl: 15, cacheEverything: true }, signal: AbortSignal.timeout(12000) });
+  if (!r.ok) throw new Error('exmeaning HTTP ' + r.status);
+  const raw = parseSafe(await r.text());
+  if (!raw || String(raw.event_id) !== String(ev.id)) throw new Error('exmeaning 期數不符（' + (raw && raw.event_id) + '）');
+  const out = fromExmRaw(raw, kind, ev);
+  if (!(out.player_top_100_rankings || out.player_border_rankings || []).length) throw new Error('exmeaning 沒有排名');
   return out;
 }
 
@@ -172,10 +194,14 @@ export async function harukiLive(env, kind, eventId, server = 'tw') {
   const wbs = ev.eventType === 'world_bloom' ? await M('worldBlooms.json').catch(() => []) : [];
   try { return await fromTracker(env, kind, ev, wbs, server); }
   catch (e) {
-    try {
-      if (kind === 'top100') return { ...toTop100(await harukiGet(env, '/event/' + ev.id + '/ranking-top100', server), ev, wbs), server };
-      return { ...toBorder(await harukiGet(env, '/event/' + ev.id + '/ranking-border', server), ev, wbs), server };
-    } catch (e2) { throw new Error('Event Tracker：' + ((e && e.message) || e) + '；公開 API：' + ((e2 && e2.message) || e2)); }
+    // 第二順位：Moesekai 的排名服務（公開、不用 token；只有當期，WL 章節榜沒有）
+    try { return { ...(await fromExm(env, kind, ev, server)), server }; }
+    catch (e3) {
+      try {
+        if (kind === 'top100') return { ...toTop100(await harukiGet(env, '/event/' + ev.id + '/ranking-top100', server), ev, wbs), server };
+        return { ...toBorder(await harukiGet(env, '/event/' + ev.id + '/ranking-border', server), ev, wbs), server };
+      } catch (e2) { throw new Error('Event Tracker：' + ((e && e.message) || e) + '；Moesekai：' + ((e3 && e3.message) || e3) + '；公開 API：' + ((e2 && e2.message) || e2)); }
+    }
   }
 }
 

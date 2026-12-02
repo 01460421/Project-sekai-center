@@ -12028,5 +12028,12 @@
 "另有 {0} 張，每張 {1}": "{0} more cards, {1}",
 "另有 {0} 張，每張": "{0} more cards,",
 "另有 {0} 張": "{0} more cards",
-"張，每張": " cards, each"
+"張，每張": " cards, each",
+"　·　Moesekai 備援資料": "　·　Moesekai fallback data",
+"HiSekai 與 Haruki 目前都連不上，這一頁的排名改用 Moesekai（pjsk.moe）的排名服務（經本站 Worker 轉換格式），時速等統計欄位暫時沒有，WL 章節榜也沒有。": "HiSekai and Haruki are both unreachable right now, so this page uses the Moesekai (pjsk.moe) ranking service (converted by our Worker); hourly speed and other stats are unavailable for now, and so are World Link chapter rankings.",
+"·　Moesekai 備援資料": "·　Moesekai fallback data",
+"HiSekai 與 Haruki 目前都連不上，這一頁的排名改用 Moesekai（pjsk.moe）的排名服務（經本站 Worker 轉換格式），時速等統計欄位暫時沒有，WL 章節榜也沒有": "HiSekai and Haruki are both unreachable right now, so this page uses the Moesekai (pjsk.moe) ranking service (converted by our Worker); hourly speed and other stats are unavailable for now, and so are World Link chapter rankings",
+"即時排名再多一個備援來源：Moesekai 的排名服務": "Live rankings gain another fallback: the Moesekai ranking service",
+"HiSekai 和 Haruki 都連不上時，即時排名改讀 Moesekai（pjsk.moe）公開的台服排名，前百與各段榜線照常顯示，頁面會標「Moesekai 備援資料」": "When both HiSekai and Haruki are unreachable, live rankings now read the public TW rankings from Moesekai (pjsk.moe); the top 100 and tier borders still show, labelled Moesekai fallback data",
+"這個來源只有當期、沒有時速統計與 WL 章節榜": "This source only covers the current event and has no hourly stats or World Link chapter rankings"
 }
