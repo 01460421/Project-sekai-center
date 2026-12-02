@@ -6065,7 +6065,51 @@ class Component extends DCLogic {
     });
   }
   ST_KIND = { event: '活動劇情', unit: '主線劇情', card: '卡片劇情', talk: '區域對話', self: '個人劇情', special: '特別劇情' };
-  stUrls(path) { if (this.SRV === 'jp') return [this.ASSET + '/' + path]; const tc = this.ASSET.replace('sekai-jp-assets', 'sekai-tc-assets'); return [tc + '/' + path, this.ASSET + '/' + path]; }   // 日服：日文原文
+  /* 劇本來源：2026-12 起 storage.sekai.best 的台服桶（sekai-tc-assets）已經沒有劇本（一律 404），以前台服使用者其實一直被退回日文原文。
+     Moesekai 的素材站（storage.pjsk.moe）有台服與日服劇本，副檔名是 .json：台服先讀它，再試舊的台服桶，最後才是日文原文。 */
+  stUrls(path) {
+    const json = path.replace(/\.asset$/, '.json');
+    if (this.SRV === 'jp') return [this.ASSET + '/' + path, 'https://storage.pjsk.moe/sekai-jp-assets/' + json];
+    const tc = this.ASSET.replace('sekai-jp-assets', 'sekai-tc-assets');
+    return ['https://storage.pjsk.moe/sekai-tw-assets/' + json, tc + '/' + path, this.ASSET + '/' + path];
+  }
+  /* 一話劇本在素材站的路徑（onStOpen 與台詞搜尋共用） */
+  stPaths(k, d) {
+    return k === 'event' ? ['event_story/' + d.abn + '/scenario/' + d.sid + '.asset']
+      : k === 'unit' ? ['scenario/unitstory/' + d.abn + '/' + d.sid + '.asset']
+      : k === 'card' ? ['character/member/' + d.abn + '/' + d.sid + '.asset']
+      : k === 'talk' ? ['scenario/actionset/group' + d.abn + '/' + d.sid + '.asset'].concat(d.sid2 && d.sid2 !== d.sid ? ['scenario/actionset/group' + d.abn + '/' + d.sid2 + '.asset'] : [])
+      : k === 'self' ? ['scenario/profile/' + d.sid + '.asset']
+      : ['scenario/special/' + d.abn + '/' + d.sid + '.asset'];
+  }
+  /* 台詞搜尋：把目前列出的這幾話（一期活動、一個團的主線）的劇本全抓下來，找有這個字的台詞。
+     最多 60 話、同時 4 個請求；抓過的劇本留在記憶體，換關鍵字不用重抓。 */
+  async stFindRun(rows, q) {
+    q = String(q || '').trim(); if (!q || !rows.length) { this.setState({ stFindRes: null, stFindBusy: '' }); return; }
+    const key = rows.map(r => r.kind + ':' + r.abn + ':' + r.sid).join('|') + '#' + q, cache = this._stScripts || (this._stScripts = new Map());
+    this._stFindKey = key;
+    const c2d = this._c2d || (this._c2d = await this.dbGet('character2ds').catch(() => []));
+    const mobs = this._mobs || (this._mobs = await this.dbGet('mobCharacters').catch(() => []));
+    const list = rows.slice(0, 60), hits = []; let done = 0;
+    const norm = t => this.normSong(t), nq = norm(q);
+    const one = async r => {
+      const ck = r.kind + ':' + r.abn + ':' + r.sid;
+      let lines = cache.get(ck);
+      if (!lines) {
+        for (const u of [].concat.apply([], this.stPaths(r.kind, r).map(x => this.stUrls(x)))) {
+          try { const res = await fetch(u); if (!res.ok) continue; lines = this.stParse(JSON.parse(await res.text()), { voiceBase: '' }, c2d || [], mobs || []); break; } catch (e) {}
+        }
+        lines = lines || []; cache.set(ck, lines);
+      }
+      lines.forEach((l, i) => { const t = l.t === 'talk' ? l.body : l.t === 'telop' ? l.text : ''; if (t && norm(t).includes(nq)) hits.push({ row: r, i, name: l.t === 'talk' ? l.name : '旁白', body: t.replace(/\n/g, ' ') }); });
+      done++; if (this._stFindKey === key) this.setState({ stFindBusy: '搜尋中… ' + done + ' / ' + list.length + ' 話' });
+    };
+    this.setState({ stFindBusy: '搜尋中… 0 / ' + list.length + ' 話', stFindRes: null });
+    const queue = list.slice(); await Promise.all([0, 1, 2, 3].map(async () => { while (queue.length) await one(queue.shift()); }));
+    if (this._stFindKey !== key) return;
+    const ord = new Map(list.map((r, i) => [r, i])); hits.sort((a, b) => ord.get(a.row) - ord.get(b.row) || a.i - b.i);
+    this.setState({ stFindBusy: '', stFindRes: { q, n: list.length, more: rows.length > 60, hits: hits.slice(0, 200), total: hits.length } });
+  }
   stOpen(kind, title, sub, paths, voiceDir) {
     this.stStopVoice();
     const urls = [].concat.apply([], paths.map(x => this.stUrls(x)));
@@ -7120,6 +7164,14 @@ class Component extends DCLogic {
         date: this.dbDate(x.s), until: (x.e && x.e < 4e12) ? '～ ' + this.dbDate(x.e) : '', url: x.url || '#', dim: stat(x) === 'end' ? '.62' : '1' }));
     }
 
+    // 劇情閱讀器的台詞搜尋：一期活動的各話、或主線列出的各話
+    if (p === 'story') {
+      const rows = out.stEpRows || [], R = s.stFindRes, ok = !s.rd && rows.length > 0 && (s.stTab === 'event' ? !!s.stEvent : s.stTab === 'unit');
+      this._stFindRows = rows;
+      Object.assign(out, { stCanFind: ok, stFindQ: s.stFindQ || '', stFindLabel: '在這 ' + Math.min(rows.length, 60) + ' 話裡找台詞', stFindBusy: s.stFindBusy || '',
+        stFindHas: !!(R && ok), stFindSum: R ? (R.total ? '找到 ' + R.total + ' 句有「' + R.q + '」' + (R.total > 200 ? '（只列前 200 句）' : '') : '這幾話沒有「' + R.q + '」') + (R.more ? '；只搜了前 60 話' : '') : '',
+        stFindHits: R ? R.hits.map(h => ({ kind: h.row.kind, sid: h.row.sid, abn: h.row.abn, title: h.row.title, sub: h.row.sub, label: h.row.label, name: h.name, body: h.body.length > 120 ? h.body.slice(0, 120) + '…' : h.body })) : [] });
+    }
     // 有非預設的篩選就給「清除篩選」（搜尋字串與排序不算）
     const fk = (this.URL_KEYS[p] || []).filter(k => k !== 'dbq' && k !== 'cdSort' && k !== 'stTab');
     out.dbFiltered = fk.some(k => String(s[k] == null ? '' : s[k]) !== String((this._urlDefaults || {})[k] == null ? '' : this._urlDefaults[k]));
@@ -13548,20 +13600,18 @@ class Component extends DCLogic {
       onDbGo: e => { const p = e.currentTarget.dataset.p; this.setState({ dbPick: null }); if (p) this.go(p); },
       onKbHelp: () => this.setState(st => ({ kbHelp: !st.kbHelp })),
       /* 劇情閱讀器 */
-      onStTab: e => this.setState({ stTab: e.currentTarget.dataset.v, stEvent: 0, dbq: '', dbN: 48 }),
-      onStEvent: e => this.setState({ stEvent: +e.currentTarget.dataset.id, dbq: '' }),
+      onStTab: e => this.setState({ stTab: e.currentTarget.dataset.v, stEvent: 0, dbq: '', dbN: 48, stFindRes: null }),
+      onStFindInput: e => this.setState({ stFindQ: e.currentTarget.value }),
+      onStFindGo: () => this.stFindRun(this._stFindRows || [], this.state.stFindQ),
+      onStFindKey: e => { if (e.key === 'Enter') { const v = e.currentTarget.value; this.setState({ stFindQ: v }); this.stFindRun(this._stFindRows || [], v); } },
+      onStEvent: e => this.setState({ stEvent: +e.currentTarget.dataset.id, dbq: '', stFindRes: null }),
       onStBack: () => this.setState({ stEvent: 0 }),
       onStOpen: e => {
         const d = e.currentTarget.dataset, k = d.kind;
         /* 劇本在 storage.sekai.best 是 .asset（內容是 JSON），不是 .json —— 2026-09-17 用 GitHub Runner 實測：
            event_story/{abn}/scenario/{sid}.asset、character/member/{abn}/{sid}.asset、scenario/profile/{sid}.asset 都是 200，
            同路徑換 .json 一律 404。目錄不加 _rip。 */
-        const paths = k === 'event' ? ['event_story/' + d.abn + '/scenario/' + d.sid + '.asset']
-          : k === 'unit' ? ['scenario/unitstory/' + d.abn + '/' + d.sid + '.asset']
-          : k === 'card' ? ['character/member/' + d.abn + '/' + d.sid + '.asset']
-          : k === 'talk' ? ['scenario/actionset/group' + d.abn + '/' + d.sid + '.asset'].concat(d.sid2 && d.sid2 !== d.sid ? ['scenario/actionset/group' + d.abn + '/' + d.sid2 + '.asset'] : [])
-          : k === 'self' ? ['scenario/profile/' + d.sid + '.asset']
-          : ['scenario/special/' + d.abn + '/' + d.sid + '.asset'];
+        const paths = this.stPaths(k, d);
         const voiceDir = k === 'card' ? 'sound/card_scenario/voice' : k === 'talk' ? 'sound/actionset/voice' : 'sound/scenario/voice';
         this.stOpen(k, d.title || d.sid, d.sub || '', paths, voiceDir);
       },
