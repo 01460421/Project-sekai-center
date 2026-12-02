@@ -11,6 +11,11 @@ on:
   schedule:
     - cron: '*/30 * * * *'
   workflow_dispatch:        # 也可以手動觸發補一筆
+    inputs:
+      recover:
+        description: '補救沒進 git 的舊期（空白分隔的期數，例如「185 187」）；Worker 只留 45 天'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -30,6 +35,14 @@ jobs:
       # 最新一筆仍距今超過 15 分鐘，就代表 Worker 這段時間沒在記。Worker 回空的 200 也補不進任何東西，
       # 最新一筆的時間自然就會落後，所以不另外判斷連線成功與否。抓不到活動資訊（API 全掛、狀態檔沒寫出來）
       # 就保守地照舊連續取樣。
+      # 只有手動觸發、而且填了期數才會跑。補不回來不擋後面的取樣，提交前的缺損檢查與結構驗證照樣會把關。
+      - name: 補救舊期（手動觸發時）
+        if: github.event_name == 'workflow_dispatch' && inputs.recover != ''
+        env:
+          RECOVER: ${{ inputs.recover }}
+        run: |
+          python3 tools/record-border.py --recover $RECOVER || echo "::warning::有期數補不回來，見上方輸出"
+
       - name: 取樣（Worker 沒在記才退回連續取樣 55 分鐘）
         run: |
           # 注意：GitHub 用 bash -e 跑，步驟最後一個指令的結束碼就是步驟結果。取樣失敗不該讓 job 失敗，
