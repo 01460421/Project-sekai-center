@@ -1091,6 +1091,29 @@
       }
     },
     {
+      "src": "/me/help/android",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(?:[Dd]iscordbot|[Tt]witterbot|[Ff]acebookexternalhit|line-poker|[Tt]elegram[Bb]ot|[Ll]inked[Ii]n[Bb]ot|[Ss]lackbot-[Ll]ink[Ee]xpanding|[Ww]hats[Aa]pp|[Bb]luesky [Cc]ardyb).*"
+        }
+      ],
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        }
+      ],
+      "dest": "/share/android.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/event/schedule",
       "has": [
         {
@@ -2054,28 +2077,6 @@
       }
     },
     {
-      "src": "/android.html",
-      "dest": "/android.html",
-      "headers": {
-        "cache-control": "public, max-age=0, must-revalidate",
-        "x-content-type-options": "nosniff",
-        "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
-        "x-frame-options": "SAMEORIGIN"
-      }
-    },
-    {
-      "src": "/android",
-      "dest": "/android.html",
-      "headers": {
-        "cache-control": "public, max-age=0, must-revalidate",
-        "x-content-type-options": "nosniff",
-        "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
-        "x-frame-options": "SAMEORIGIN"
-      }
-    },
-    {
       "src": "/\\.well-known/assetlinks\\.json",
       "dest": "/download/assetlinks.json",
       "headers": {
@@ -2446,6 +2447,13 @@
       "status": 308,
       "headers": {
         "Location": "/event/rank/analysis"
+      }
+    },
+    {
+      "src": "/android",
+      "status": 308,
+      "headers": {
+        "Location": "/me/help/android"
       }
     },
     {
