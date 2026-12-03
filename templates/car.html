@@ -245,6 +245,7 @@
                 <sc-if value="{{ carAPickShow }}">
                   <div role="status" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;margin-bottom:10px;border-radius:var(--r-md);background:color-mix(in oklab,var(--accent) 10%,var(--card));border:1px solid color-mix(in oklab,var(--accent) 30%,var(--border));font-size:13px;color:var(--text)">
                     <span class="u-fm8">{{ carAPickTxt }}</span>
+                    <sc-if value="{{ carAPickEditOn }}"><button type="button" class="car-mini" onClick="{{ onCarAPickEdit }}">編輯資料</button></sc-if>
                     <button type="button" class="car-mini" onClick="{{ onCarAPickClear }}">取消選取</button>
                   </div>
                 </sc-if>
@@ -333,6 +334,7 @@
                 <div class="car-seg" role="radiogroup" aria-label="身分">
                   <sc-for list="{{ carASignRoles }}" as="o"><button type="button" role="radio" aria-checked="{{ o.sel }}" onClick="{{ onCarASignRole }}" data-v="{{ o.v }}" style="padding:5px 12px;font-size:13px;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }}">{{ o.n }}</button></sc-for>
                 </div>
+                <sc-if value="{{ carASignMultiOn }}"><div class="car-seg" role="radiogroup" aria-label="開數" style="overflow-x:auto;scrollbar-width:none"><sc-for list="{{ carASignMultis }}" as="o"><button type="button" role="radio" aria-checked="{{ o.sel }}" onClick="{{ onCarASignMulti }}" data-v="{{ o.v }}" style="padding:5px 12px;font-size:12px;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }}">{{ o.n }}</button></sc-for></div></sc-if>
                 <button type="button" class="car-mini pri" onClick="{{ onCarASelf }}" data-act="add" disabled="{{ carABusyOn }}" style="padding:8px 16px">{{ carASelfBtn }}</button>
                 <button type="button" class="car-mini" onClick="{{ onCarASelf }}" data-act="cancel" disabled="{{ carABusyOn }}" style="padding:8px 14px;background:color-mix(in oklab,#ee6644 12%,var(--card));color:color-mix(in oklab,#ee6644 55%,var(--car-fg));border-color:color-mix(in oklab,#ee6644 35%,var(--border))">取消報班</button>
               </div>
@@ -413,6 +415,7 @@
                   <div class="car-seg" role="radiogroup" aria-label="身分">
                     <sc-for list="{{ carASignRoles }}" as="o"><button type="button" role="radio" aria-checked="{{ o.sel }}" onClick="{{ onCarASignRole }}" data-v="{{ o.v }}" style="padding:5px 12px;font-size:13px;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }}">{{ o.n }}</button></sc-for>
                   </div>
+                <sc-if value="{{ carASignMultiOn }}"><div class="car-seg" role="radiogroup" aria-label="開數" style="overflow-x:auto;scrollbar-width:none"><sc-for list="{{ carASignMultis }}" as="o"><button type="button" role="radio" aria-checked="{{ o.sel }}" onClick="{{ onCarASignMulti }}" data-v="{{ o.v }}" style="padding:5px 12px;font-size:12px;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }}">{{ o.n }}</button></sc-for></div></sc-if>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
                   <select aria-label="日期" value="{{ carAD }}" onChange="{{ onField }}" data-k="carAD" sc-options="{{ carADateOpts }}" style="flex:0 1 180px;min-width:0;padding:9px 13px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:13px;min-height:42px;outline:none;font-family:inherit"></select>
@@ -490,7 +493,7 @@
                   </div>
                   <sc-for list="{{ carMbRows }}" as="m">
                     <div style="display:grid;grid-template-columns:{{ carMbCols }};gap:12px;align-items:center;padding:10px 18px;border-top:1px solid var(--border)">
-                      <div class="car-nm" style="flex-wrap:nowrap"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ m.name }}</span><sc-if value="{{ m.hasId }}"><span class="car-tag" style="flex:none;cursor:default;background:var(--card-2);color:var(--text-2)">{{ m.id }}</span></sc-if></div>
+                      <div class="car-nm" style="flex-wrap:nowrap"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ m.name }}</span><sc-if value="{{ m.hasId }}"><span class="car-tag" style="flex:none;cursor:default;background:var(--card-2);color:var(--text-2)">{{ m.id }}</span></sc-if><sc-if value="{{ m.hasMt }}"><span class="car-tag" style="flex:none;cursor:default;background:color-mix(in oklab,var(--accent) 12%,var(--card-2));color:var(--text-2)">{{ m.mt }}</span></sc-if></div>
                       <div class="car-bn" style="font-size:13px;color:var(--ink);text-align:right">{{ m.bonus }}</div>
                       <div class="car-bn" style="font-size:13px;text-align:right;color:{{ m.s6Fg }}">{{ m.s6 }}</div>
                       <sc-if value="{{ carMbAdmin }}"><div class="car-bn" style="font-size:13px;text-align:right">{{ m.power }}</div></sc-if>
@@ -540,6 +543,21 @@
                 <label style="display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:800;color:var(--text-2);min-width:0">S6 倍率
                   <input class="car-in" type="text" inputmode="decimal" autocomplete="off" placeholder="沒有就留空" value="{{ carMbFS }}" onInput="{{ onField }}" onKeyDown="{{ onCarMbKey }}" data-k="carMbFS">
                 </label>
+                <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:800;color:var(--text-2);min-width:0">多開
+                  <div class="car-seg" role="radiogroup" aria-label="多開" style="align-self:flex-start">
+                    <sc-for list="{{ carMbFMs }}" as="o"><button type="button" role="radio" aria-checked="{{ o.sel }}" onClick="{{ onCarMbMulti }}" data-v="{{ o.v }}" style="padding:5px 14px;font-size:12px;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }}">{{ o.v }}</button></sc-for>
+                  </div>
+                </div>
+                <sc-if value="{{ carMbF2On }}">
+                  <label style="display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:800;color:var(--text-2);min-width:0">二開倍率
+                    <input class="car-in" type="text" inputmode="decimal" autocomplete="off" placeholder="例：3.20" value="{{ carMbF2 }}" onInput="{{ onField }}" onKeyDown="{{ onCarMbKey }}" data-k="carMbF2">
+                  </label>
+                </sc-if>
+                <sc-if value="{{ carMbF3On }}">
+                  <label style="display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:800;color:var(--text-2);min-width:0">三開倍率
+                    <input class="car-in" type="text" inputmode="decimal" autocomplete="off" placeholder="例：3.10" value="{{ carMbF3 }}" onInput="{{ onField }}" onKeyDown="{{ onCarMbKey }}" data-k="carMbF3">
+                  </label>
+                </sc-if>
                 <label style="grid-column:1/-1;display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:800;color:var(--text-2);min-width:0">綜合力
                   <input class="car-in" type="text" inputmode="decimal" autocomplete="off" placeholder="35.2（萬）或 352000" value="{{ carMbFP }}" onInput="{{ onField }}" onKeyDown="{{ onCarMbKey }}" data-k="carMbFP">
                   <span style="font-size:12px;font-weight:700;color:{{ carMbFPFg }};font-family:var(--font-num)">{{ carMbFPHint }}</span>

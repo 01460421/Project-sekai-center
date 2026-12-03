@@ -388,6 +388,24 @@ export function install(BASE, mode0) {
           sh[body.pos] = { name: '車隊', hold: true, source: 'team', role: 'pusher', bonus: 0 }; sh.manual_override = true;
           return J({ ok: true, name: '車隊', role: 'hold', hold: true });
         }
+        /* 同班互換（swap_from）、從別班拖來照抄座位（src）、「名字(2開)」＝第 2 開：照 engine_omega 的 _web_api_swap */
+        if (['p2', 'p3', 'p4', 'p5'].includes(body.swap_from) && body.swap_from !== body.pos) {
+          const a = sh[body.swap_from], b2 = sh[body.pos];
+          if (a && String(a.name || '') === nm) { sh[body.pos] = a; sh[body.swap_from] = b2 || null; sh.manual_override = true; return J({ ok: true, swapped: true, name: nm, role: a.role || 'pusher' }); }
+        }
+        if (body.src && typeof body.src === 'object' && POS.indexOf(body.src.pos) >= 0) {
+          const ss = ((c.sched[body.src.date || body.date] || {})[body.src.hour] || {})[body.src.pos];
+          if (ss && String(ss.name || '') === nm && !ss.hold) { sh[body.pos] = Object.assign({}, ss); sh.manual_override = true; return J({ ok: true, name: nm, role: ss.role || 'pusher' }); }
+        }
+        const om = /^(.*?)\s*[（(]\s*([23])\s*[開开]\s*[)）]\s*$/.exec(nm);
+        if (om && findM(om[1].trim())) {
+          const mb = findM(om[1].trim()), k = +om[2], mx = ((globalThis.__mockB || {}).mem || {})[gid] || {}, full = mx[mb.uid] || {};
+          const b = +(full['bonus_' + k] || 0);
+          if (String(body.role || '').toLowerCase() === 's6') return J({ error: mb.name + ' 的第 ' + k + ' 開只能當推手，不能排 S6' }, 400);
+          if (!(b > 0)) return J({ error: mb.name + ' 沒有登記' + (k === 2 ? '二' : '三') + '開倍率（用 /成員 修改 或網頁成員名冊補上）' }, 400);
+          sh[body.pos] = { user_id: mb.uid, name: mb.name + '(' + k + '開)', role: 'pusher', bonus: b, _multi_suffix: k, multi: k === 3 ? '三開' : '雙開' }; sh.manual_override = true;
+          return J({ ok: true, name: mb.name + '(' + k + '開)', role: 'pusher' });
+        }
         const mm = findM(nm); if (!mm) return J({ error: '找不到成員「' + nm + '」' }, 404);
         const want = String(body.role || '').toLowerCase();
         if (want === 's6' && !(mm.s6_bonus > 0)) return J({ error: mm.name + ' 沒有登記 S6 倍率，無法排 S6' }, 400);
@@ -482,7 +500,8 @@ export function install(BASE, mode0) {
         const AL = { u1: ['老菜', 'caigen'], u2: ['明明'], u6: ['<i>香香</i>', '靜'], u8: ['<script>alert(1)</script>'], me: ['自己'] };
         const PW = { u1: 402000, u2: 385000, u3: 352000, u4: 330500, u5: 341000, u6: 377000, u7: 298000, u8: 0, me: 360000 };
         const o = {};
-        if (!flag('empty')) MEMBERS.forEach(x => { o[x.uid] = { name: x.name, bonus: x.bonus, s6_bonus: x.s6_bonus, identity: ID[x.uid] || '', aliases: (AL[x.uid] || []).slice(), power: PW[x.uid] || 0 }; });
+        const MU = { u2: ['雙開', 3.2, 0], u6: ['三開', 3.1, 2.9] };   // 多開：u2 雙開、u6 三開
+        if (!flag('empty')) MEMBERS.forEach(x => { const mu = MU[x.uid] || ['單開', 0, 0]; o[x.uid] = { name: x.name, bonus: x.bonus, s6_bonus: x.s6_bonus, identity: ID[x.uid] || '', aliases: (AL[x.uid] || []).slice(), power: PW[x.uid] || 0, multi: mu[0], bonus_2: mu[1], bonus_3: mu[2] }; });
         if (flag('big')) for (let i = 1; i <= 340; i++) o['9' + String(i).padStart(17, '0')] = { name: '路人' + String(i).padStart(3, '0'), bonus: 1.5 + (i % 150) / 100, s6_bonus: 0, identity: 'pusher', aliases: i % 7 ? [] : ['別名' + i], power: 200000 + i * 100 };
         return (B.mem[g] = o);
       };
@@ -496,7 +515,7 @@ export function install(BASE, mode0) {
         Object.entries(memOf(gid)).forEach(([uid, x]) => {
           const al = (x.aliases || []).map(a => String(a).toLowerCase());
           if (qq && !String(x.name).toLowerCase().includes(qq) && !al.some(a => a.includes(qq)) && !(!slim && uid.includes(qq))) return;
-          const row = { name: x.name, bonus: x.bonus || 0, s6_bonus: x.s6_bonus || 0, identity: x.identity || '', aliases: (x.aliases || []).slice() };
+          const row = { name: x.name, bonus: x.bonus || 0, s6_bonus: x.s6_bonus || 0, multi: x.multi || '單開', bonus_2: x.bonus_2 || 0, bonus_3: x.bonus_3 || 0, identity: x.identity || '', aliases: (x.aliases || []).slice() };
           if (!slim) { row.uid = uid; row.power = x.power || 0; }
           out.push(row);
         });
@@ -508,14 +527,24 @@ export function install(BASE, mode0) {
         const x = memOf(gid)[String(body.uid || '')];
         if (!x) return J({ error: '找不到成員' }, 404);
         const changed = [], num = v => (typeof v === 'number' ? v : (String(v).trim() === '' ? NaN : Number(v)));
-        for (const [k, lb] of [['bonus', '倍率'], ['s6_bonus', 'S6倍率']]) {
+        const nw = {};
+        for (const [k, lb] of [['bonus', '倍率'], ['s6_bonus', 'S6倍率'], ['bonus_2', '二開倍率'], ['bonus_3', '三開倍率']]) {
           if (body[k] != null && String(body[k]) !== '') {
             const v = num(body[k]);
             if (!isFinite(v)) return J({ error: lb + '格式錯誤' }, 400);
             if (v !== 0 && !(v >= 1.18 && v <= 3.88)) return J({ error: lb + '須為 0 或 1.18~3.88' }, 400);
-            x[k] = v; changed.push(lb + '=' + pyf(v));
+            nw[k] = v;
           }
         }
+        /* 多開（照 engine_omega 的 _web_api_member_edit：先驗完再寫；填二開倍率而原本單開→自動雙開） */
+        let mu = x.multi || '單開';
+        if (body.multi != null && String(body.multi) !== '') { mu = String(body.multi); if (!['單開', '雙開', '三開'].includes(mu)) return J({ error: '多開只能是單開、雙開或三開' }, 400); }
+        else if ((nw.bonus_2 || 0) > 0 && mu === '單開') mu = '雙開';
+        const b2 = 'bonus_2' in nw ? nw.bonus_2 : (x.bonus_2 || 0), b3 = 'bonus_3' in nw ? nw.bonus_3 : (x.bonus_3 || 0);
+        if ((mu === '雙開' || mu === '三開') && !(b2 > 0)) return J({ error: mu + '要先填二開倍率（或改回單開）' }, 400);
+        if (mu === '三開' && !(b3 > 0)) return J({ error: '三開要先填三開倍率（或改成單開、雙開）' }, 400);
+        for (const [k, lb] of [['bonus', '倍率'], ['s6_bonus', 'S6倍率'], ['bonus_2', '二開倍率'], ['bonus_3', '三開倍率']]) if (k in nw) { x[k] = nw[k]; changed.push(lb + '=' + pyf(nw[k])); }
+        if (mu !== (x.multi || '單開')) { x.multi = mu; changed.push('多開=' + mu); }
         if (body.power != null && String(body.power) !== '') {
           const p = num(body.power);
           if (!isFinite(p)) return J({ error: '綜合力格式錯誤' }, 400);

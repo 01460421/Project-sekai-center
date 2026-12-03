@@ -18,7 +18,7 @@ const BUDGET = [
   ['css/fonts.css', 8, '字型表（第一次畫面後才載）：2.0 只剩 Archivo＋JetBrains Mono，中文用系統黑體'],
   ['css/fonts-rounded.css', 170, '圓體字型表（進貼圖製作頁才載；內嵌 unicode-range 子集表，約 155 KB）'],
   ['js/ai.min.js', 380, 'AI 助手（登入核准後才載）'],
-  ['js/car.min.js', 70, '車隊（進頁才載）'],
+  ['js/car.min.js', 72, '車隊（進頁才載）；2026/12 加了多開（雙開／三開）編輯與排位，+0.6 KB'],
   ['js/maker.js', 60, '製作工具（進頁才載）'],
   ['js/recap.js', 12, '活動回顧與預測準確度（進頁才載）'],
   ['sw.js', 6, 'Service worker'],
