@@ -1725,7 +1725,7 @@ class Component extends DCLogic {
      這兩版都是固定配色，所以選了之後 tone／unit／合鳴只記住、不套用。樣式在 app.html 的 :root.skin-literary／:root.skin-stage；
      頁首小腳本在第一次繪製前就掛 class、換好 icon，不會先閃一下原版。 */
   SKIN_VERS = [
-    { v: '', n: '原版', d: '彩色漸層與圓角卡片，原本的樣子' },
+    { v: '', n: '原版', d: '髮絲線分層、等寬數字，簡潔的資料介面' },
     { v: 'literary', n: '文青版', d: '深藍 × 香檳金、襯線標題與直角細框' },
     { v: 'stage', n: '舞台版', d: '黑白舞台、LED 點陣與譜面軌道，燈色跟著應援色' },
     { v: 'notebook', n: '筆記本版', d: '教室のセカイ：橫線筆記本與藍色原子筆，深色是黑板與粉筆' },
@@ -2856,7 +2856,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=dcaff3f5bf';
+      el.src = './js/core.js?v=add17f8663';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -3104,7 +3104,7 @@ class Component extends DCLogic {
   async loadAi() {
     if (!this._aiReady) {
       this.loadSyslog(); this.loadAliases(); this.loadChangelog();   // 助手的「找功能／更新記錄」會搜尋 SYSLOG、ALIASES 與 CHANGELOG
-      this._aiReady = import('./js/ai.min.js?v=e523356cbd').then(m => { Object.assign(this, m.aiMembers.call(this)); this.setState({ aiReady: true }); return true; })
+      this._aiReady = import('./js/ai.min.js?v=9469735fb2').then(m => { Object.assign(this, m.aiMembers.call(this)); this.setState({ aiReady: true }); return true; })
         .catch(e => { this._aiReady = null; this._toast('AI 模組載入失敗，請重新整理'); throw e; });
     }
     return this._aiReady;
@@ -3306,9 +3306,9 @@ class Component extends DCLogic {
     if (!document.getElementById('sc-fonts')) {
       const l = document.createElement('link');
       l.id = 'sc-fonts'; l.rel = 'stylesheet';
-      // 字型表放在本站（tools/build-fonts.py 從 Google 抓回來的）：brotli 後約 50 KB，Google 的版本要 155 KB；字型檔照舊走 fonts.gstatic.com。
+      // 字型表放在本站（tools/build-fonts.py 從 Google 抓回來的）：2.0 之後只有 Archivo（標題拉丁字）與 JetBrains Mono（數字），中文用系統黑體不下載。
       // Noto Sans JP 只有製作工具用得到，由 js/maker.js 進頁才載
-      l.href = './css/fonts.css?v=d6376e43f2';
+      l.href = './css/fonts.css?v=04d34c69c7';
       document.head.appendChild(l);
     }
     this._skinFonts(this.skinNow());
@@ -8833,7 +8833,12 @@ class Component extends DCLogic {
     if (this.DB_PAGES.includes(p)) this.loadBuilt();
     if (p === 'guesswho' || p === 'stickers') this.loadCards();
     if (p === 'guessjacket') this.loadSongs();
-    if (p === 'stickers') { this.loadCollect(); try { document.fonts.load('800 40px Huninn').then(() => this.stkDraw()); } catch (e) {} }
+    if (p === 'stickers') {
+      this.loadCollect();
+      // 貼圖的粉圓字型：2.0 之後全站不再預載圓體，進貼圖頁才載 css/fonts-rounded.css
+      if (!document.getElementById('sc-fonts-rounded')) { const l = document.createElement('link'); l.id = 'sc-fonts-rounded'; l.rel = 'stylesheet'; l.href = './css/fonts-rounded.css?v=1cf96b9fb3'; l.onload = () => { try { document.fonts.load('800 40px Huninn').then(() => this.stkDraw()); } catch (e) {} }; document.head.appendChild(l); }
+      try { document.fonts.load('800 40px Huninn').then(() => this.stkDraw()); } catch (e) {}
+    }
     if (p === 'songcard' || p === 'chart') { this.loadSongs(); this.mkLoad(); }
     if (p === 'wl3pow') this.wpLoad();
     if (p === 'wl3') this.wzLoad();
@@ -9645,7 +9650,7 @@ class Component extends DCLogic {
     this._navSpecIds = [].concat.apply([], navSpec.map(([, items]) => items.map(it => it[0])));
     const navCur = this.famOf(s.page) || s.page;   // 在子頁時側欄點亮所屬入口
     const navExtra = this.EXTRA_LINKS.map(([id, name, dot]) => ({ id, name, dot }));
-    const subTabs = this.famTabs(s.page).map(id => ({ id, name: this.PAGES[id][0] + (id === 'notices' && s.unread ? '（' + s.unread + '）' : ''), on: id === s.page ? 'true' : 'false',
+    const subTabs = this.famTabs(s.page).map((id, i) => ({ id, ix: String(i + 1).padStart(2, '0'), name: this.PAGES[id][0] + (id === 'notices' && s.unread ? '（' + s.unread + '）' : ''), on: id === s.page ? 'true' : 'false',
       bg: id === s.page ? 'var(--cta)' : 'var(--card)', fg: id === s.page ? '#fff' : 'var(--text-2)', bd: id === s.page ? 'transparent' : 'var(--border)' }));
     /* 使用者的自訂順序與隱藏：在群組內排序（群組本身不動），首頁與帳號永遠留著 */
     const navHidden = this.layoutOf('nav').hidden;

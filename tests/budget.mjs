@@ -13,7 +13,9 @@ const BUDGET = [
   ['support.js', 23, '範本引擎（首屏必載）'],
   ['vendor/react.production.min.js', 8, 'React'],
   ['vendor/react-dom.production.min.js', 46, 'ReactDOM'],
-  ['css/fonts.css', 170, '字型表（第一次畫面後才載；內嵌 unicode-range 子集表，約 155 KB）'],
+  ['css/tokens.css', 6, '設計系統 2.0 色票＋舊變數相容層（首屏必載，在所有樣式之前）'],
+  ['css/fonts.css', 8, '字型表（第一次畫面後才載）：2.0 只剩 Archivo＋JetBrains Mono，中文用系統黑體'],
+  ['css/fonts-rounded.css', 170, '圓體字型表（進貼圖製作頁才載；內嵌 unicode-range 子集表，約 155 KB）'],
   ['js/ai.min.js', 380, 'AI 助手（登入核准後才載）'],
   ['js/car.min.js', 70, '車隊（進頁才載）'],
   ['js/maker.js', 60, '製作工具（進頁才載）'],
@@ -24,7 +26,7 @@ const BUDGET = [
   ['data/syslog.js', 40, '更新紀錄（閒置時才載）'],
 ];
 // 首屏合計：開站一定會下載的那幾個檔
-const FIRST = ['app.html', 'js/app.min.js', 'support.js', 'vendor/react.production.min.js', 'vendor/react-dom.production.min.js', 'data/stamps.js'];
+const FIRST = ['app.html', 'css/tokens.css', 'js/app.min.js', 'support.js', 'vendor/react.production.min.js', 'vendor/react-dom.production.min.js', 'data/stamps.js'];
 const FIRST_MAX = 560;
 
 let fail = 0;

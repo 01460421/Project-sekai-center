@@ -2630,6 +2630,10 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
         const PowerEngine = {
             _ready: false, _loading: null, cards: null, cardById: {}, cardsByChar: {},
             ranks: {}, epi: {}, ml: {}, areaLv: {}, areaMixed: {}, areaMaxLv: 15, gcu: {}, charBands: {},
+            // 預設值（2026/12 依台服實測校準）：同團同色的理論隊伍可以到 40.3 萬。引擎用「區域道具 Lv15＋豆森 9%」算出來是 39.9 萬（最接近），
+            // 全部帶 Lv20 會算成 45 萬以上、高估一成多，所以選單與各計算的預設改成 Lv15；Lv16-20 照樣可以自己選。
+            // 豆森 9% ＝ 滿級大門 4% ＋ 玩偶 5%（現在每位角色的玩偶大多 4～5%，一套 S/M/L＝1%）。
+            areaDefLv: 15, DOLL_DEF: 5, MYSEKAI_DEF: 9,
             ensure() {
                 if (this._ready) return Promise.resolve(true);
                 if (this._loading) return this._loading;
@@ -3264,7 +3268,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 if (!ok) { if (body) body.innerHTML = '<tr><td colspan="7" class="note">載入失敗。</td></tr>'; return; }
                 // area item 等級選單(台服目前最高 = PowerEngine.areaMaxLv)
                 const alv = document.getElementById('pwAreaLv');
-                if (alv) { alv.innerHTML = ''; for (let l = PowerEngine.areaMaxLv; l >= 1; l--) alv.innerHTML += `<option value="${l}"${l === PowerEngine.areaMaxLv ? ' selected' : ''}>Lv${l}</option>`; }
+                if (alv) { alv.innerHTML = ''; for (let l = PowerEngine.areaMaxLv; l >= 1; l--) alv.innerHTML += `<option value="${l}"${l === Math.min(PowerEngine.areaDefLv, PowerEngine.areaMaxLv) ? ' selected' : ''}>Lv${l}</option>`; }
                 this._pwReady = true;
                 this.buildPowerRows();
                 this.calcPower();
@@ -3302,7 +3306,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             calcPower() {
                 if (!this._pwReady) return;
                 const rank = +document.getElementById('pwCharRank').value || 1;
-                const areaLv = +document.getElementById('pwAreaLv').value || PowerEngine.areaMaxLv;
+                const areaLv = +document.getElementById('pwAreaLv').value || PowerEngine.areaDefLv;
                 const epiRead = document.getElementById('pwEpi').checked;
                 const mysekaiPct = +document.getElementById('pwMysekai').value || 0;
                 const members = [];
@@ -4117,7 +4121,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 /* 活動限制（WL 終章）：技能上限、玩偶綜合力上限、特效卡計幾張，全部讀 master。沒有資料就是不設限。 */
                 const lim = await EventLimits.get(src, this._evId);
                 const capS = v => (lim.skillCap != null ? Math.min(v, lim.skillCap) : v);
-                const mysPct = 4 + Math.min(3, lim.dollPct != null ? lim.dollPct : 3);   // 豆森：門 4% ＋ 玩偶（平常 1+1+1＝3%，終章上限 2%）
+                const mysPct = 4 + Math.min(PowerEngine.DOLL_DEF, lim.dollPct != null ? lim.dollPct : PowerEngine.DOLL_DEF);   // 豆森：門 4% ＋ 玩偶（預設 5%，終章有上限就照上限）
                 const cand = pre.map(x => Object.assign(x, { skill: capS(SkillEngine.effSkillMax(x.c, true, 4, charRank)) }));
                 /* 排序用的粗估。技能原本只給加成一半的權重(skill/200),但協力場六個窗
                    全部吃隊長技能,技能對單局活動P 的影響跟加成是同一量級 —— 壓一半會讓
@@ -4394,7 +4398,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 teamEl.innerHTML = '<div class="event-loading" style="padding:12px;">最佳化計算中…</div>';
                 await new Promise(r => setTimeout(r, 20));
                 const areaEl = document.getElementById('rsAreaLv');
-                const areaLv = Math.max(1, Math.min(20, +(areaEl && areaEl.value) || PowerEngine.areaMaxLv));
+                const areaLv = Math.max(1, Math.min(20, +(areaEl && areaEl.value) || PowerEngine.areaDefLv));
                 const noteEl = document.getElementById('rsOwnedNote');
                 // 隊友倍率:rsP1~rsP4 有填的取平均;都留空 → null（最佳化器退回我方平均）
                 const mates = [1, 2, 3, 4].map(i => { const el = document.getElementById('rsP' + i); return el && el.value !== '' ? +el.value : null; }).filter(v => v != null && v > 0);
@@ -4508,7 +4512,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 let src, r;
                 try {
                     src = await this._src(this._evId);   // 當期為台服，不觸發日服 master
-                    r = await this._computeBest(src, src.type, { areaLv: PowerEngine.areaMaxLv || 20, charRank: 100, songId: this._miniSong(), diff: this._miniDiff(), boostN: 0 });
+                    r = await this._computeBest(src, src.type, { areaLv: PowerEngine.areaDefLv, charRank: 100, songId: this._miniSong(), diff: this._miniDiff(), boostN: 0 });
                 } catch (e) { card.innerHTML = '<div class="ms-msg">計算失敗，稍後再試。</div>'; return; }
                 this._renderMiniCard(card, src, r, this._miniSong());
             },
@@ -4537,7 +4541,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 card.innerHTML = `
                     <div class="ms-top">
                         <div class="ms-ev"><span class="ms-type">${typeName}</span><span class="ms-evname">${evName}</span></div>
-                        <div class="ms-sub">最佳化活動P・區域道具 Lv${r.areaLv || PowerEngine.areaMaxLv || 20}・角色等級滿(+5%)・MySekai +7%（門4＋數套娃）・全卡 MR5 滿級・協力隊友倍率取我方平均（混團/混色 area 不翻倍）</div>
+                        <div class="ms-sub">最佳化活動P・區域道具 Lv${r.areaLv || PowerEngine.areaDefLv}・角色等級滿(+5%)・MySekai +${PowerEngine.MYSEKAI_DEF}%（門4＋玩偶${PowerEngine.DOLL_DEF}）・全卡 MR5 滿級・協力隊友倍率取我方平均（混團/混色 area 不翻倍）</div>
                     </div>
                     <div class="ms-thumbs">${chosen.map(x => `<div class="ms-th"><img loading="lazy" referrerpolicy="no-referrer" src="${thumb(x.c)}" onerror="this.style.opacity=.15"><span>${EC_cidName(x.c.characterId)}</span><i>＋${x.bonus}%</i></div>`).join('')}</div>
                     <div class="ms-kvs">

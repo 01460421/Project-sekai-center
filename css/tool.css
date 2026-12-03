@@ -1,0 +1,55 @@
+/* 獨立工具頁（/live2d、/assets）共用的外觀：設計系統 2.0 的元件（色票在 css/tokens.css，要先載）。
+   深淺色：<html data-auto-theme> 跟著系統，或跟著主站存的 sekai-theme（頁首的小 script 會掛 theme-dark／theme-light）。
+   頁面自己的版面寫在各頁的 <style>。 */
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:400 14px/22px var(--font-sans);min-height:100dvh;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(var(--line-grid) 1px,transparent 1px),linear-gradient(90deg,var(--line-grid) 1px,transparent 1px);background-size:24px 24px;-webkit-mask-image:linear-gradient(180deg,#000,transparent 60%);mask-image:linear-gradient(180deg,#000,transparent 60%)}
+a{color:var(--accent-text)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:var(--space-4) var(--space-4) var(--space-16)}
+.mono,.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.overline{font:600 11px/16px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--text-subtle)}
+
+/* 頂列：回主站的品牌＋其他工具頁 */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap;margin-bottom:var(--space-4)}
+.brand{display:inline-flex;align-items:center;gap:var(--space-2);text-decoration:none;color:var(--text-strong);font-weight:700;font-size:14px}
+.brand img{width:28px;height:28px;border-radius:var(--r-sm)}
+.links{display:flex;gap:var(--space-2);flex-wrap:wrap}
+
+/* 頁首：等寬區段標註＋大標，底下一條髮絲線 */
+.hero{padding:var(--space-6) 0 var(--space-5);border-bottom:1px solid var(--line)}
+h1{font:800 32px/36px var(--font-display);letter-spacing:-.02em;color:var(--text-strong);margin-top:var(--space-2)}
+.sub{color:var(--text-subtle);margin-top:var(--space-2);font-size:13px;line-height:20px;max-width:64ch}
+
+/* 卡片：髮絲線分層，不加陰影 */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--space-4)}
+
+/* 台服／日服切換：下陷軌道＋選中浮起（同主站分頁籤） */
+.seg{display:inline-flex;gap:var(--space-1);padding:var(--space-1);border:1px solid var(--line);border-radius:var(--r-pill);background:var(--surface-sunken);align-self:flex-start}
+.seg button{height:32px;padding:0 var(--space-4);background:none;border:0;border-radius:var(--r-pill);font:600 12px/1 var(--font-sans);cursor:pointer;color:var(--text-muted)}
+.seg button:hover{color:var(--text-strong)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text-strong);box-shadow:inset 0 0 0 1px var(--line-strong)}
+
+/* 表單欄位 */
+label{display:flex;flex-direction:column;gap:6px;font:600 11px/16px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--text-subtle)}
+select,input[type=search]{height:36px;padding:0 var(--space-3);font:400 14px/1 var(--font-sans);letter-spacing:0;text-transform:none;color:var(--text-strong);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-sm);outline:none;width:100%}
+select:focus,input[type=search]:focus{outline:2px solid var(--focus);outline-offset:1px;border-color:transparent}
+input::placeholder{color:var(--text-subtle)}
+
+/* 按鈕 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);height:36px;padding:0 var(--space-4);border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--text-strong);font:600 13px/1 var(--font-sans);cursor:pointer;text-decoration:none;transition:background .15s,transform .15s}
+.btn:hover{background:var(--surface-2)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--accent-fill);border-color:transparent;color:var(--on-accent)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--accent-text)}
+.btn.ghost:hover{background:var(--accent-tint)}
+.btn.sm{height:28px;padding:0 var(--space-3);font-size:12px}
+@media (pointer:coarse){.btn,.seg button{min-height:40px}}
+
+/* 空狀態：全站同一種虛線框 */
+.empty{padding:var(--space-8) var(--space-5);text-align:center;color:var(--text-subtle);font-size:13px;line-height:20px;border:1px dashed var(--line-strong);border-radius:var(--r-lg)}
+.empty b{display:block;color:var(--text-strong);font-size:14px;margin-bottom:2px}
+
+footer{margin-top:var(--space-8);padding-top:var(--space-4);border-top:1px solid var(--line);font-size:12px;line-height:20px;color:var(--text-subtle)}
+@media (max-width:640px){.wrap{padding:var(--space-3) var(--space-3) var(--space-12)}h1{font-size:24px;line-height:30px}.card{padding:var(--space-3)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
