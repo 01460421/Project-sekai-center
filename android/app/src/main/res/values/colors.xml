@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 跟網站 app.html 的 theme-color 一致（淺色 #eef3fb、深色 #0f1428） -->
+    <color name="bar_light">#EEF3FB</color>
+    <color name="bar_dark">#0F1428</color>
+    <!-- 圖示底色＝網站 icon.svg 的深藍 -->
+    <color name="icon_background">#141D33</color>
+</resources>

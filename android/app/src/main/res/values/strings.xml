@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://project-sekai-center.com\"}}]</string>
+    <string name="app_name">SEKAI 資源中心</string>
+    <string name="launcher_name">SEKAI 中心</string>
+    <string name="sc_event">活動</string>
+    <string name="sc_event_long">活動：榜線、車隊、排行</string>
+    <string name="sc_db">圖鑑</string>
+    <string name="sc_db_long">圖鑑：卡片、歌曲、角色</string>
+    <string name="sc_tool">工具</string>
+    <string name="sc_tool_long">工具：計算機與規劃</string>
+    <string name="sc_me">我的</string>
+    <string name="sc_me_long">我的：帳號分析與設定</string>
+</resources>

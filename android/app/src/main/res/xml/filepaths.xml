@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 分享圖片給網站（Web Share Target）時暫存的位置 -->
+<paths>
+    <files-path name="twa_splash" path="twa_splash/" />
+</paths>

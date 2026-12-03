@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SEKAI Center</string>
+    <string name="launcher_name">SEKAI Center</string>
+    <string name="sc_event">Events</string>
+    <string name="sc_event_long">Events: borders, cars, rankings</string>
+    <string name="sc_db">Database</string>
+    <string name="sc_db_long">Database: cards, songs, characters</string>
+    <string name="sc_tool">Tools</string>
+    <string name="sc_tool_long">Tools: calculators and planners</string>
+    <string name="sc_me">Me</string>
+    <string name="sc_me_long">Me: account analysis and settings</string>
+</resources>
