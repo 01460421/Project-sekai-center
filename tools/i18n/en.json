@@ -12177,5 +12177,11 @@
 "卡池列表、活動日曆搬到活動，帳號分析、收集率、Haruki 專區搬到我的，理論技能倍率表搬到卡片": "The gacha list and event calendar moved to Events; profile analysis, collection rate and the Haruki zone moved to Me; and the theoretical skill multiplier table moved to Cards",
 "導覽改成五個空間：今天、活動、圖鑑、工具、我的；換上新的 App 圖示": "Navigation is now five spaces (Today, Events, Database, Tools, Me), plus a new app icon",
 "每個空間的樞紐頁列出全部家族，不再只挑幾個；星圖、衝榜劇場、聲紋、Live2D 檢視器這些特別專案也放進它們所屬的家族，當延伸卡片": "Each space's hub page now lists every section instead of a handful, and special projects such as the Starmap, Ranking Theater, Soundprint and Live2D Viewer sit in their sections as extension cards",
-"舊網址照樣能開": "Old links still work"
+"舊網址照樣能開": "Old links still work",
+"Lv18～20 與豆森 % 都還可以自己改": "You can still pick Lv18–20 and set the MySekai % yourself",
+"原本各計算預設區域道具帶滿 Lv20（台服還升不到）、玩偶只算 3%；現在預設改成區域道具 Lv17、豆森 8%（滿級大門 4%＋玩偶 4%，現在每位角色的玩偶大多 4～5%，取下限）": "Previously the calculators defaulted to area items at Lv20 (not yet reachable in TW) and only 3% from dolls; the defaults are now area items Lv17 and MySekai 8% (max gate 4% + dolls 4%; most characters' dolls are at 4–5%, so the lower end is used)",
+"台服的區域道具現在最高可以升到 Lv17，而且已經有 MySekai 畫布加成": "Area items on the TW server can now be raised to Lv17, and the MySekai canvas bonus is already live",
+"當期活動倒數與進度、跑榜工作室小窗（預設區域道具 Lv17＋豆森 8%，台服目前的上限；最佳化活動 P）、近期卡池一覽": "Current event countdown and progress, a Run Studio mini panel (defaults: area items Lv17 + MySekai 8%, the current TW limits; optimized for event points) and upcoming gachas",
+"跑榜工作室與綜合力計算的預設改成區域道具 Lv17＋豆森 8%（台服目前的上限）": "Run Studio and team power defaults are now area items Lv17 + MySekai 8% (the current TW limits)",
+"當期活動倒數與進度、跑榜工作室小窗（預設區域道具 Lv17＋豆森 8%，台服目前的上限；最佳化活動 P）、近期卡池一覽。": "Current event countdown and progress, a Run Studio mini panel (defaults: area items Lv17 + MySekai 8%, the current TW limits; optimized for event points) and upcoming gachas."
 }

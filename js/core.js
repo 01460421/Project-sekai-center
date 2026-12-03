@@ -2630,10 +2630,10 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
         const PowerEngine = {
             _ready: false, _loading: null, cards: null, cardById: {}, cardsByChar: {},
             ranks: {}, epi: {}, ml: {}, areaLv: {}, areaMixed: {}, areaMaxLv: 15, gcu: {}, charBands: {},
-            // 預設值（2026/12 依台服實測校準）：同團同色的理論隊伍可以到 40.3 萬。引擎用「區域道具 Lv15＋豆森 9%」算出來是 39.9 萬（最接近），
-            // 全部帶 Lv20 會算成 45 萬以上、高估一成多，所以選單與各計算的預設改成 Lv15；Lv16-20 照樣可以自己選。
-            // 豆森 9% ＝ 滿級大門 4% ＋ 玩偶 5%（現在每位角色的玩偶大多 4～5%，一套 S/M/L＝1%）。
-            areaDefLv: 15, DOLL_DEF: 5, MYSEKAI_DEF: 9,
+            // 預設值（2026/12 照台服現況）：區域道具目前最高 Lv17（master 已經有 Lv18-20，但台服還升不到），有 MySekai 畫布加成。
+            // 豆森 8% ＝ 滿級大門 4% ＋ 玩偶 4%（現在每位角色的玩偶大多 4～5%，取下限；一套 S/M/L＝1%）。
+            // 照這組預設，同團同色的最強隊伍引擎算約 42.0 萬；玩家實測的理論值約 40.3 萬，差的那幾 % 還沒查出原因。Lv18-20 與豆森 % 照樣可以自己選。
+            areaDefLv: 17, DOLL_DEF: 4, MYSEKAI_DEF: 8,
             ensure() {
                 if (this._ready) return Promise.resolve(true);
                 if (this._loading) return this._loading;
@@ -4121,7 +4121,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 /* 活動限制（WL 終章）：技能上限、玩偶綜合力上限、特效卡計幾張，全部讀 master。沒有資料就是不設限。 */
                 const lim = await EventLimits.get(src, this._evId);
                 const capS = v => (lim.skillCap != null ? Math.min(v, lim.skillCap) : v);
-                const mysPct = 4 + Math.min(PowerEngine.DOLL_DEF, lim.dollPct != null ? lim.dollPct : PowerEngine.DOLL_DEF);   // 豆森：門 4% ＋ 玩偶（預設 5%，終章有上限就照上限）
+                const mysPct = 4 + Math.min(PowerEngine.DOLL_DEF, lim.dollPct != null ? lim.dollPct : PowerEngine.DOLL_DEF);   // 豆森：門 4% ＋ 玩偶（預設 4%，終章有上限就照上限）
                 const cand = pre.map(x => Object.assign(x, { skill: capS(SkillEngine.effSkillMax(x.c, true, 4, charRank)) }));
                 /* 排序用的粗估。技能原本只給加成一半的權重(skill/200),但協力場六個窗
                    全部吃隊長技能,技能對單局活動P 的影響跟加成是同一量級 —— 壓一半會讓

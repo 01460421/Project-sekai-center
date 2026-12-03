@@ -1062,7 +1062,7 @@
                     <label style="font-size:13px;">角色等級<input type="number" id="pwCharRank" value="50" min="1" max="200" style="width:64px;margin-left:4px;" oninput="EventCalc.calcPower()"></label>
                     <label style="font-size:13px;">area item 等級<select id="pwAreaLv" onchange="EventCalc.calcPower()"></select></label>
                     <label style="font-size:13px;">前後篇已讀<input type="checkbox" id="pwEpi" checked onchange="EventCalc.calcPower()"></label>
-                    <label style="font-size:13px;">豆森 MySekai%（門4＋玩偶 4～5）<input type="number" id="pwMysekai" value="9" min="0" max="12" step="0.5" style="width:56px;margin-left:4px;" oninput="EventCalc.calcPower()"></label>
+                    <label style="font-size:13px;">豆森 MySekai%（門4＋玩偶 4～5）<input type="number" id="pwMysekai" value="8" min="0" max="12" step="0.5" style="width:56px;margin-left:4px;" oninput="EventCalc.calcPower()"></label>
                 </div>
                 <div class="table-wrapper" style="margin-top:8px;">
                     <table><thead><tr><th>卡</th><th>角色</th><th>卡片</th><th>等級</th><th>特訓</th><th>MR</th><th>綜合力</th></tr></thead>
@@ -1232,7 +1232,7 @@
                         <h4>場均參數(協力)</h4>
                         <div class="calc-row"><label>隊伍綜合力</label><input type="number" id="rsPower" value="280000" min="0" oninput="RunStudio.calc()"></div>
                         <div class="calc-row"><label>活動加成 %</label><input type="number" id="rsBonus" value="0" min="0" oninput="RunStudio.calc()"></div>
-                        <div class="calc-row"><label>區域道具等級 <span style="font-weight:400;font-size:11px;color:var(--text-light);">最佳化用・預設 Lv15（同團同色理論隊伍約 40 萬，對齊台服實測）；可選到 Lv20</span></label><input type="number" id="rsAreaLv" value="15" min="1" max="20" oninput="RunStudio.onEvent()"></div>
+                        <div class="calc-row"><label>區域道具等級 <span style="font-weight:400;font-size:11px;color:var(--text-light);">最佳化用・預設 Lv17（台服目前最高）</span></label><input type="number" id="rsAreaLv" value="17" min="1" max="20" oninput="RunStudio.onEvent()"></div>
                         <div class="calc-row" style="align-items:flex-start;"><label>選歌(曲庫)</label>
                             <div style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:0;">
                                 <input id="rsSongSearch" placeholder="搜尋歌名/作曲…" oninput="RunStudio.filterSongs()" style="padding:6px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg);color:var(--text);font-family:inherit;font-size:13px;max-width:100%;">
@@ -1311,7 +1311,7 @@
             <p class="omega">Ω</p>
         </footer>
     </div>
-    <script src="js/core.js?v=add17f8663"></script>
+    <script src="js/core.js?v=b799471e27"></script>
     <script>
     /* 內嵌模式：SEKAI App 以 iframe 載入 index.html?embed=calc 時，注入分頁列並回報高度做自適應 */
     (function(){
