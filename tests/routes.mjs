@@ -34,7 +34,7 @@ for (const [id, path] of Object.entries(map)) {
 //     （2026/12 拆出 templates/ 時漏列，每一頁都顯示「內容沒有載到」）
 {
   const builds = (JSON.parse(readFileSync('vercel.json', 'utf8')).builds || []).map(b => b.src);
-  for (const dir of ['templates', 'js', 'css', 'data', 'vendor', 'icons', 'og', 'share']) {
+  for (const dir of ['templates', 'js', 'css', 'data', 'vendor', 'icons', 'og', 'share', 'download']) {
     if (existsSync(dir) && !builds.includes(dir + '/**')) bad(`vercel.json 的 builds 沒有 ${dir}/**：正式站上 ${dir}/ 底下的檔案會全部 404`);
   }
 }

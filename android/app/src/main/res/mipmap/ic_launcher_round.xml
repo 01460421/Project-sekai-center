@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 由 tools/build-android.py 產生，不要手改 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="512" android:viewportHeight="512">
+    <path android:fillColor="#141d33" android:pathData="M0,256a256,256 0 1 0 512,0a256,256 0 1 0 -512,0z"/>
+    <group android:scaleX="0.9375" android:scaleY="0.9375" android:translateX="16" android:translateY="31">
+        <path android:fillColor="#0eb3c5" android:pathData="M140,88h32a28,28 0 0 1 28,28v192a28,28 0 0 1 -28,28h-32a28,28 0 0 1 -28,-28v-192a28,28 0 0 1 28,-28z"/>
+        <path android:fillColor="#ff6699" android:pathData="M234,148h44a22,22 0 0 1 22,22v0a22,22 0 0 1 -22,22h-44a22,22 0 0 1 -22,-22v-0a22,22 0 0 1 22,-22z"/>
+        <path android:fillColor="#ffbb33" android:pathData="M334,236h44a22,22 0 0 1 22,22v0a22,22 0 0 1 -22,22h-44a22,22 0 0 1 -22,-22v-0a22,22 0 0 1 22,-22z"/>
+        <path android:fillColor="#0eb3c5" android:pathData="M108,368h296a12,12 0 0 1 12,12v0a12,12 0 0 1 -12,12h-296a12,12 0 0 1 -12,-12v-0a12,12 0 0 1 12,-12z"/>
+    </group>
+</vector>

@@ -12732,6 +12732,7 @@ class Component extends DCLogic {
           { name: 'SEKAI 聲紋', url: 'soundprint.html', sub: '每一首歌的傅立葉肖像：極座標聲紋、頻譜、結構、調性與速度推算' },
           { name: '迴響之境 ECHOES', url: 'echoes.html', sub: '抽象網頁冒險：踩拍前進、調音鍛造、和弦強化、危機記者會' },
           { name: 'EP 計算器', url: 'ep-calculator.html', sub: '獨立版：EP／控分／排行' },
+          { name: 'Android App', url: 'android', sub: '裝成手機 App：全螢幕、長按圖示直達活動／圖鑑／工具、通知與離線瀏覽' },
           { name: '教學大全', url: 'tutorial.html', sub: '123 則問答・養成到衝榜' },
           { name: 'SEKAI 二選一', url: 'pick.html', sub: '角色、歌曲（可試聽）、卡面、活動、作曲家、里程碑六關二選一淘汰賽，完成拿組合包與角色格言紀念卡' },
           { name: '菜根機器人展示', url: 'botdemo.html', sub: 'Discord 報班、班表渲染、網頁、Google 試算表同步、共跑、提醒簽到：一分半看完，配樂隨機一首箱曲、可分享' },

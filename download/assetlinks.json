@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.projectsekaicenter.app",
+      "sha256_cert_fingerprints": [
+        "71:06:0A:5F:E9:4D:2B:C2:C0:A7:AE:00:47:04:D5:08:61:04:10:86:DC:81:1C:E7:7F:00:A9:7D:35:6D:33:8E"
+      ]
+    }
+  }
+]

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SEKAI リソースセンター</string>
+    <string name="launcher_name">SEKAI センター</string>
+    <string name="sc_event">イベント</string>
+    <string name="sc_event_long">イベント：ボーダー・ランキング</string>
+    <string name="sc_db">図鑑</string>
+    <string name="sc_db_long">図鑑：カード・楽曲・キャラ</string>
+    <string name="sc_tool">ツール</string>
+    <string name="sc_tool_long">ツール：計算機とプランナー</string>
+    <string name="sc_me">マイページ</string>
+    <string name="sc_me_long">マイページ：アカウント分析と設定</string>
+</resources>
