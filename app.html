@@ -59,6 +59,9 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 <link rel="stylesheet" href="./css/polish.css?v=8e02b26d18">
 </head>
 <body>
+<!-- 介面圖示表（設計系統 2.0 的 Icons：24 格、1.5px 圓頭線、單色跟著文字色）。用法：<svg class="ico"><use href="#ic-today"></use></svg>。
+     線寬用 non-scaling-stroke 固定 1.5px，縮到 16px 也不會變細。 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ic-today" viewBox="0 0 24 24"><circle vector-effect="non-scaling-stroke" cx="12" cy="12" r="8"/><path vector-effect="non-scaling-stroke" d="M12 7v5l3 2"/></symbol><symbol id="ic-event" viewBox="0 0 24 24"><path vector-effect="non-scaling-stroke" d="M5 20V8m5 12V4m5 16v-9m5 9V6"/><path vector-effect="non-scaling-stroke" d="M3 20h18"/></symbol><symbol id="ic-db" viewBox="0 0 24 24"><rect vector-effect="non-scaling-stroke" x="4" y="4" width="7" height="7" rx="1.5"/><rect vector-effect="non-scaling-stroke" x="13" y="4" width="7" height="7" rx="1.5"/><rect vector-effect="non-scaling-stroke" x="4" y="13" width="7" height="7" rx="1.5"/><rect vector-effect="non-scaling-stroke" x="13" y="13" width="7" height="7" rx="1.5"/></symbol><symbol id="ic-tool" viewBox="0 0 24 24"><rect vector-effect="non-scaling-stroke" x="5" y="3" width="14" height="18" rx="2"/><path vector-effect="non-scaling-stroke" d="M8 7h8M8 12h2m3 0h3M8 16h2m3 0h3"/></symbol><symbol id="ic-me" viewBox="0 0 24 24"><circle vector-effect="non-scaling-stroke" cx="12" cy="8.5" r="3.5"/><path vector-effect="non-scaling-stroke" d="M5 20c1.2-3.5 3.8-5.5 7-5.5s5.8 2 7 5.5"/></symbol></defs></svg>
 <!-- 開機畫面：1 MB 的頁面模板與主程式下載、執行完之前，畫面不再是一片空白；js/app.js 第一次畫完就淡出移除。
      動畫只動 transform／opacity（彩色外環旋轉、六色圓點波浪、圖示輕浮），由 GPU 合成：主程式解析、執行把主執行緒卡住時也不會停格。
      內容延遲 0.12 秒才浮現：有快取時一下就載完，不會先閃一下載入畫面。
@@ -1764,12 +1767,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .nav-pins button{height:26px;padding:0 10px;display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);font-size:12px;font-weight:600;color:var(--text-2);cursor:pointer;font-family:inherit}
 .nav-pins button:hover{color:var(--ink);border-color:var(--border-2)}
 /* 介面圖示（設計系統 2.0 Icons：24 格、1.5px 線、跟著文字色）：Dock 與側欄的五個空間 */
-.ico{display:inline-block;flex:none;width:20px;height:20px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
-.ico-today{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'%3E%3C/circle%3E%3Cpath d='M12 7v5l3 2'%3E%3C/path%3E%3C/svg%3E")}
-.ico-event{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 20V8m5 12V4m5 16v-9m5 9V6'%3E%3C/path%3E%3Cpath d='M3 20h18'%3E%3C/path%3E%3C/svg%3E")}
-.ico-db{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='7' height='7' rx='1.5'%3E%3C/rect%3E%3Crect x='13' y='4' width='7' height='7' rx='1.5'%3E%3C/rect%3E%3Crect x='4' y='13' width='7' height='7' rx='1.5'%3E%3C/rect%3E%3Crect x='13' y='13' width='7' height='7' rx='1.5'%3E%3C/rect%3E%3C/svg%3E")}
-.ico-tool{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='3' width='14' height='18' rx='2'%3E%3C/rect%3E%3Cpath d='M8 7h8M8 12h2m3 0h3M8 16h2m3 0h3'%3E%3C/path%3E%3C/svg%3E")}
-.ico-me{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8.5' r='3.5'%3E%3C/circle%3E%3Cpath d='M5 20c1.2-3.5 3.8-5.5 7-5.5s5.8 2 7 5.5'%3E%3C/path%3E%3C/svg%3E")}
+.ico{display:block;flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 </style>
 </helmet>
 
@@ -1794,7 +1792,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
   </sc-if>
   <sc-for list="{{ navGroups }}" as="grp" hint-placeholder-count="4">
     <div style="margin-top:4px">
-      <button type="button" onClick="{{ onNavFold }}" data-g="{{ grp.label }}" aria-expanded="{{ grp.open }}" style="display:flex;align-items:center;gap:6px;width:100%;padding:8px 10px 6px;border:none;background:transparent;color:var(--text-3);font-size:11px;font-weight:800;letter-spacing:2.4px;cursor:pointer;text-align:left"><span class="ico ico-{{ grp.ic }}" aria-hidden="true" style="width:15px;height:15px"></span><span class="u-f1">{{ grp.label }}</span><span style="letter-spacing:0;font-family:var(--font-num);opacity:.8">{{ grp.count }}</span><span style="letter-spacing:0;width:12px;text-align:center">{{ grp.arrow }}</span></button>
+      <button type="button" onClick="{{ onNavFold }}" data-g="{{ grp.label }}" aria-expanded="{{ grp.open }}" style="display:flex;align-items:center;gap:6px;width:100%;padding:8px 10px 6px;border:none;background:transparent;color:var(--text-3);font-size:11px;font-weight:800;letter-spacing:2.4px;cursor:pointer;text-align:left"><svg class="ico" aria-hidden="true" focusable="false" style="width:16px;height:16px"><use href="#ic-{{ grp.ic }}"></use></svg><span class="u-f1">{{ grp.label }}</span><span style="letter-spacing:0;font-family:var(--font-num);opacity:.8">{{ grp.count }}</span><span style="letter-spacing:0;width:12px;text-align:center">{{ grp.arrow }}</span></button>
       <sc-for list="{{ grp.items }}" as="it" hint-placeholder-count="3">
         <button type="button" onClick="{{ onGo }}" data-p="{{ it.id }}" aria-current="{{ it.cur }}" style="display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;margin-bottom:2px;border:none;border-radius:var(--r-md);background:{{ it.bg }};color:{{ it.fg }};font-size:14px;font-weight:700;cursor:pointer;text-align:left;transition:background .2s,color .2s,transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.97)">
           <span style="width:7px;height:7px;border-radius:50%;flex:none;background:{{ it.dot }}"></span>{{ it.name }}<sc-if value="{{ it.isNew }}"><span class="new" style="margin-left:auto">NEW</span></sc-if>
@@ -2972,7 +2970,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
   <div class="dock-bar" style="display:flex;gap:2px;padding:5px;border-radius:999px;background:var(--card);border:1px solid var(--border);box-shadow:var(--sh-md);pointer-events:auto;--dock-i:{{ dockI }};--dock-on:{{ dockOn }}">
     <sc-for list="{{ dockItems }}" as="d" hint-placeholder-count="5">
       <button type="button" onClick="{{ onDock }}" data-p="{{ d.id }}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:62px;height:50px;border:none;border-radius:999px;background:{{ d.bg }};color:{{ d.fg }};font-size:11px;font-weight:800;letter-spacing:.6px;cursor:pointer;transition:background .25s,color .2s,transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.9)">
-        <span class="ico ico-{{ d.ic }}" aria-hidden="true"></span>{{ d.name }}
+        <svg class="ico" aria-hidden="true" focusable="false"><use href="#ic-{{ d.ic }}"></use></svg>{{ d.name }}
       </button>
     </sc-for>
   </div>
