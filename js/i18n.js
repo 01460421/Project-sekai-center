@@ -31,6 +31,12 @@ const DICT = [
   ['SEKAI 星圖', 'SEKAI Starmap', 'SEKAI 星図'], ['衝榜劇場', 'Ranking Theater', 'ランキング劇場'], ['SEKAI 聲紋', 'SEKAI Soundprint', 'SEKAI 声紋'], ['迴響之境', 'Echoes', 'エコーズ'],
   ['經典長頁版 ↗', 'Classic one-page version ↗', 'クラシック版 ↗'], ['EP 計算器 ↗', 'EP Calculator ↗', 'EP 計算機 ↗'], ['教學大全 ↗', 'Guides ↗', 'ガイド集 ↗'],
   ['圖鑑', 'Database', '図鑑'], ['工具', 'Tools', 'ツール'], ['社群', 'Community', 'コミュニティ'], ['搜尋', 'Search', '検索'], ['更多', 'More', 'もっと見る'],
+  // 設計系統 2.0 的五個空間與新家族名
+  ['今天', 'Today', '今日'], ['活動', 'Events', 'イベント'], ['我的', 'Me', 'マイページ'], ['時程與卡池', 'Schedule & Gacha', 'スケジュールとガチャ'],
+  ['卡片', 'Cards', 'カード'], ['角色與服裝', 'Characters & Costumes', 'キャラと衣装'], ['素材與兌換', 'Materials & Exchanges', '素材と交換所'],
+  ['抽卡與存石', 'Gacha & Savings', 'ガチャと石の計画'], ['製作', 'Makers', '作成'], ['小遊戲', 'Mini Games', 'ミニゲーム'],
+  ['我的帳號分析', 'My Profile', 'マイプロフィール分析'], ['帳號與設定', 'Account & Settings', 'アカウントと設定'], ['說明與社群', 'Help & Community', 'ヘルプとコミュニティ'],
+  ['全部功能一覽', 'All features', 'すべての機能'],
   // 頁名
   ['活動資料', 'Event Data', 'イベントデータ'], ['日服現況', 'JP Server Now', '日本版の現況'], ['排程預測', 'Schedule Forecast', 'スケジュール予測'],
   ['活動日曆', 'Event Calendar', 'イベントカレンダー'], ['卡池列表', 'Gacha List', 'ガチャ一覧'], ['歌曲清單', 'Song List', '楽曲一覧'], ['活動排名', 'Event Ranking', 'イベントランキング'],
