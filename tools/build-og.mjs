@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 const require = createRequire(import.meta.url);
 const shareOnly = process.argv.includes('--share-only');
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -53,13 +54,20 @@ const ROUTES = {};
 { const r = spawnSync('python3', [path.join(ROOT, 'tools', 'build-routes.py'), '--print'], { encoding: 'utf8' });
   if (r.status === 0) r.stdout.trim().split('\n').forEach(l => { const [pt, id] = l.trim().split(/\s+/); ROUTES[id] = pt; });
   else console.warn('build-routes.py --print 失敗，分享頁退回 /<頁> 形式：' + r.stderr); }
+/* 預覽圖網址帶內容雜湊 ?v=：Discord、LINE、X 會照網址快取圖片很久，圖換了網址不變就一直顯示舊圖 */
+const ogUrl = k => SITE + '/og/' + k + '.jpg?v=' + crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'og', k + '.jpg'))).digest('hex').slice(0, 10);
+for (const f of ['app.html', 'index.html']) {
+  const fp = path.join(ROOT, f), src = fs.readFileSync(fp, 'utf8');
+  const out = src.replace(/https:\/\/project-sekai-center\.com\/og\/home\.jpg(?:\?v=[0-9a-f]+)?/g, ogUrl('home'));
+  if (out !== src) fs.writeFileSync(fp, out);
+}
 let fallback = 0;
 for (const p of pages) {
   let img = p.k;
   if (!fs.existsSync(path.join(ROOT, 'og', p.k + '.jpg'))) { img = 'home'; fallback++; console.warn('share/' + p.k + '.html：沒有 og/' + p.k + '.jpg，預覽圖退回 og/home.jpg'); }
   const title = p.t + ' · SEKAI 資源中心';
   const pth = ROUTES[p.k] || (p.k === 'home' ? '/' : '/' + p.k);   // 2.0 網址（/db/songs…），由 tools/build-routes.py 算
-  const url = SITE + pth, image = SITE + '/og/' + img + '.jpg';
+  const url = SITE + pth, image = ogUrl(img);
   const html = `<!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <!-- 連結預覽用的靜態頁（tools/build-og.mjs 由 js/app.js 的 PAGES 表產生，不要手改）：

@@ -36,8 +36,8 @@ for (const p of pages) {
   if (!desc) bad.push(`${f}：沒有 og:description`);
   for (const key of ['og:image', 'twitter:image']) {
     const img = attr(html, new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`));
-    const m = /^https:\/\/project-sekai-center\.com\/og\/([\w-]+\.jpg)$/.exec(img);
-    if (!m) { bad.push(`${f}：${key}「${img}」不是本站 og/ 的絕對網址`); continue; }
+    const m = /^https:\/\/project-sekai-center\.com\/og\/([\w-]+\.jpg)\?v=[0-9a-f]{10}$/.exec(img);   // 帶內容雜湊：社群平台照網址快取圖片，圖換了網址也要換
+    if (!m) { bad.push(`${f}：${key}「${img}」不是本站 og/ 帶 ?v= 的絕對網址`); continue; }
     if (!existsSync('og/' + m[1])) bad.push(`${f}：${key} 指到不存在的 og/${m[1]}`);
   }
 }
