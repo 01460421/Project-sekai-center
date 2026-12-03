@@ -333,6 +333,7 @@ class Component extends DCLogic {
     chars:    ['角色圖鑑', '26 位角色的檔案：聲優、生日、身高、學校、喜好與相關卡片'],
     fixtures: ['家具圖鑑', 'MySekai 家具：分類、標籤、尺寸、顏色與製作素材'],
     costumes: ['服裝圖鑑', '台服全部 3D 服裝：部位、配色、可穿角色、來源、設計者與相關卡片'],
+    cos3d:    ['3D 試衣間', '選角色試穿遊戲裡的 3D 服裝、髮型與頭飾：換配色、轉角度、放大看細節、存成圖片'],
     exchanges:['兌換所', '台服每個兌換所的全部兌換項目：換得到什麼、要多少素材、上限與期間'],
     mstalk:   ['豆森對話', 'MySekai 角色對話清單：勾選看過的對話，一眼看出還缺哪些家具'],
     materials:['素材圖鑑', '養成素材與 MySekai 素材一覽'],
@@ -366,7 +367,7 @@ class Component extends DCLogic {
     ['今天', [['home', '首頁', '#4ad1e8', []], ['favs', '收藏與待辦', '#ffd94d', ['notices']]]],
     ['活動', [['event', '活動總覽', '#ff9db4', ['evinfo', 'recap', 'jpnow']], ['rank', '排名與榜線', '#ffc46b', ['borderdb', 'analysis', 'accuracy', 'lookup']],
               ['calendar', '時程與卡池', '#3ee0a8', ['gacha', 'sched', 'distrib', 'news', 'lives']], ['wl3', 'World Link', '#3f8cff', ['wl3pow', 'wlsup']], ['car', '車隊', '#9aa9ff', ['bot']]]],
-    ['圖鑑', [['cards', '卡片', '#7fb4f7', ['cardlib', 'art', 'bonuscards', 'skillmult']], ['chars', '角色與服裝', '#ff9db4', ['costumes', 'collect']],
+    ['圖鑑', [['cards', '卡片', '#7fb4f7', ['cardlib', 'art', 'bonuscards', 'skillmult']], ['chars', '角色與服裝', '#ff9db4', ['costumes', 'cos3d', 'collect']],
               ['songs', '歌曲', '#c39df2', ['ost']], ['story', '劇情與漫畫', '#9aa9ff', ['comics']], ['fixtures', '豆森 MySekai', '#b8e561', ['mstalk', 'bdayparty', 'dolls']], ['materials', '素材與兌換', '#ffc46b', ['exchanges']]]],
     ['工具', [['calc', '計算中心', '#7fb4f7', ['deckpro']], ['gachasim', '抽卡與存石', '#c39df2', ['plan', 'shop']],
               ['b30', '製作', '#5ec9f2', ['mystudio', 'namecard', 'stickers', 'songcard', 'chart']], ['guesswho', '小遊戲', '#ffd94d', ['guessjacket']]]],
@@ -4824,6 +4825,16 @@ class Component extends DCLogic {
         lastUrl: (w.lastDone || w.latest || {}).url || null, lastRunId: w.lastDone ? w.lastDone.id : null, lastTitle: (w.lastDone || w.latest || {}).title || '' };
     }).sort((a, b) => (b.scheduled - a.scheduled) || (rank[a.state] - rank[b.state]) || a.label.localeCompare(b.label));
   }
+  /* 3D 試衣間：程式 js/cos3d.js（three.js 在 vendor/three/，真的要畫才載）＋服裝表＋3D 對照表，進頁才抓 */
+  loadCos3d() {
+    if (this._c3P) { if (this.c3Pending) this.c3Pending(); return this._c3P; }
+    this._c3P = Promise.all([import(scData('costumes.js')), import(scData('costume3d.js')), this.c3Vals ? null : import('./js/cos3d.js?v=1e534a2258')]).then(([m, c, js]) => {
+      if (js) Object.assign(this, js.c3Members.call(this));
+      this._c3Opt = null;
+      this.setState({ c3: { rows: m.COSTUMES || [], colors: m.COS_COLORS || [], map: c.C3 || {}, bt: c.C3_BT || {}, def: c.C3_DEF || {} } }, () => { this.c3Pending(); this.c3Apply(); });
+    }).catch(e => { this._c3P = null; console.warn('[cos3d]', e); this.setState({ c3Msg: '資料載不到，重新整理再試一次', c3Err: true }); });
+    return this._c3P;
+  }
   /* Android App 下載頁：依裝置顯示不同提示（App 本身是 android/ 的 TWA 外殼，APK 在 download/sekai-center.apk）。
      發新版 APK 時改這裡的版本、大小與 SHA-256（sha256sum download/sekai-center.apk），見 android/README.md */
   ANDROID_APK = { ver: '1.0.1', kb: 573, sha: 'a679bbbf71e61614ba7af0e8279d738165380aa11f796a67a4b42ce630291b28' };
@@ -6214,7 +6225,7 @@ class Component extends DCLogic {
   loadCostumes() {
     // 服裝圖鑑的程式（篩選、詳情）在 js/costumes.js，跟資料一起延後載入，不佔首屏
     return this.dbRun('costumes', async () => {
-      const [m, js] = await Promise.all([import(scData('costumes.js')), this.cosView ? null : import('./js/costumes.js?v=8b7fa193cc')]);
+      const [m, js] = await Promise.all([import(scData('costumes.js')), this.cosView ? null : import('./js/costumes.js?v=58a97eed6d')]);
       if (js) Object.assign(this, js.cosMembers.call(this));
       return { rows: m.COSTUMES || [], colors: m.COS_COLORS || [] };
     });
@@ -8913,6 +8924,7 @@ class Component extends DCLogic {
     if (p !== 'story' && this.state.rd) { this.stStopVoice(); pre.rd = null; }
     if (p === 'fixtures') this.loadFixtures();
     if (p === 'costumes') { this.loadCostumes(); this.loadCards(); }
+    if (p === 'cos3d') this.loadCos3d(); else if (this.c3Dispose) this.c3Dispose();   // 離開 3D 試衣間就收掉 WebGL
     if (p === 'exchanges') { this.loadExchanges(); this.loadCards(); }
     if (p === 'mstalk') { this.loadMst(); this.loadFixtures(); }
     if (p === 'materials') { this.loadMats(); this.loadFixtures(); }
@@ -10750,6 +10762,8 @@ class Component extends DCLogic {
       isCredits: s.page === 'credits',
       isStatus: s.page === 'status',
       isAndroid: s.page === 'android',
+      isCos3d: s.page === 'cos3d',
+      ...(s.page === 'cos3d' && this.c3Vals ? this.c3Vals(s) : { c3Ready: false, c3Loading: true }),
       ...(s.page === 'android' ? this.androidVals() : {}),
       ...(s.page === 'status' ? this.statusVals(s) : {}),
       isRecap: s.page === 'recap', isAccuracy: s.page === 'accuracy',

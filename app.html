@@ -21,7 +21,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <script src="./data/stamps.js"></script>
 <!-- 主程式跟 HTML 平行下載：不必等 1 MB 的 HTML 解析完、React 載完才開始抓（dc 執行環境用 fetch 讀它，所以 as=fetch） -->
-<link rel="preload" href="./js/app.min.js?v=9f51d3fd98" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=235ff52104" as="fetch" crossorigin>
 <!-- 圖示、PWA、字型與結構化資料放在真正的 <head>：以前在 <template> 的 helmet 裡，要等 JS 跑起來才會開始抓；爬蟲也看不到 -->
 <!-- 首頁「SEKAI 二選一」入口卡的標題字：只抓用到的幾個字（幾 KB），media=print 不擋首屏 -->
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Noto+Serif+TC:wght@900&text=SEKAI%E4%BA%8C%E9%81%B8%E4%B8%80%E6%96%B0%E6%B8%AC%E9%A9%97%E9%96%8B%E5%A7%8B&display=swap">
@@ -55,7 +55,7 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://project-sekai-center.com/og/home.jpg?v=6820291d3e">
-<script src="./js/sb-fallback.js?v=c517922ddd"></script>
+<script src="./js/sb-fallback.js?v=eaf0f7ce6c"></script>
 <link rel="stylesheet" href="./css/polish.css?v=8e02b26d18">
 </head>
 <body>
@@ -740,6 +740,30 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .gs-slot{text-align:center;min-width:0}
 .lvb{display:block;font-size:14px;color:var(--ink);font-family:'M PLUS Rounded 1c'}
 .dbc{padding:6px 13px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer}
+/* 3D 試衣間（templates/cos3d.html、js/cos3d.js） */
+.c3-wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.c3-wrap>*{min-width:0}
+.c3-stage-col{position:sticky;top:calc(var(--head-h,58px) + 10px)}
+.c3-stage{position:relative;height:min(72vh,720px);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;background:radial-gradient(120% 90% at 50% 12%,color-mix(in oklab,var(--accent) 16%,var(--card)),var(--card-2))}
+.c3-cv{position:absolute;inset:0}
+.c3-msg{position:absolute;left:12px;right:12px;bottom:12px;padding:8px 12px;border-radius:var(--r-md);background:color-mix(in oklab,var(--card) 90%,transparent);font-size:12px;font-weight:700;color:var(--text-2);backdrop-filter:blur(8px)}
+.c3-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.c3-now{margin-top:8px;font-size:13px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.c3-hint{margin-top:6px;font-size:11px;line-height:1.6;color:var(--text-3)}
+.c3-side{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:14px 15px}
+.c3-label{font-size:12px;font-weight:800;color:var(--text-2);margin:12px 0 6px}
+.c3-side>.c3-label:first-child{margin-top:0}
+.c3-chars,.c3-cols{display:flex;flex-wrap:wrap;gap:6px}
+.c3-chars button,.c3-cols button{padding:5px 11px;border:1px solid var(--border);border-radius:999px;font-size:12px;font-weight:700;cursor:pointer}
+.c3-tabs{display:flex;gap:6px;margin:14px 0 2px}
+.c3-tabs button{flex:1;padding:8px 10px;border:0;border-radius:var(--r-md);font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
+.c3-q{width:100%;margin:10px 0;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--ink);font-size:13px;box-sizing:border-box}
+.c3-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;max-height:62vh;overflow-y:auto;overscroll-behavior:contain;padding:2px}
+.c3-item{display:flex;flex-direction:column;gap:5px;padding:6px;border:1.5px solid var(--border);border-radius:var(--r-md);cursor:pointer;text-align:left;min-width:0;font:inherit}
+.c3-thumb{display:grid;place-items:center;aspect-ratio:1;border-radius:8px;background:var(--card-2);overflow:hidden}
+.c3-thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.c3-name{font-size:11px;font-weight:700;color:var(--ink);line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.7em}
+@media (max-width:900px){.c3-wrap{grid-template-columns:1fr}.c3-stage-col{position:static}.c3-stage{height:56vh;height:56dvh}.c3-grid{max-height:none}}
 .gs-card{position:relative;display:block;width:100%;padding:0;border-radius:var(--r-md);overflow:hidden;cursor:pointer;border:2px solid var(--gs-c);background:var(--card-2);box-shadow:0 2px 8px rgba(0,0,0,.14);transform-origin:center;font:inherit}
 .gs-card img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
 .gs-card.gs-mini{width:72px;flex:none}
@@ -2652,6 +2676,11 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
     <sc-tpl src="templates/status.html?v=0cbd5c7aa5"></sc-tpl>
   </sc-if>
 
+  <!-- ========== 3D 試衣間 ========== -->
+  <sc-if value="{{ isCos3d }}">
+    <sc-tpl src="templates/cos3d.html?v=e6215321d8"></sc-tpl>
+  </sc-if>
+
   <!-- ========== Android App 下載 ========== -->
   <sc-if value="{{ isAndroid }}">
     <sc-tpl src="templates/android.html?v=af527aedbf"></sc-tpl>
@@ -3717,7 +3746,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=9f51d3fd98"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=235ff52104"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>
