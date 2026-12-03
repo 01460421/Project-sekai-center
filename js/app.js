@@ -4824,14 +4824,18 @@ class Component extends DCLogic {
         lastUrl: (w.lastDone || w.latest || {}).url || null, lastRunId: w.lastDone ? w.lastDone.id : null, lastTitle: (w.lastDone || w.latest || {}).title || '' };
     }).sort((a, b) => (b.scheduled - a.scheduled) || (rank[a.state] - rank[b.state]) || a.label.localeCompare(b.label));
   }
-  /* Android App 下載頁：依裝置顯示不同提示（App 本身是 android/ 的 TWA 外殼，APK 在 download/sekai-center.apk） */
+  /* Android App 下載頁：依裝置顯示不同提示（App 本身是 android/ 的 TWA 外殼，APK 在 download/sekai-center.apk）。
+     發新版 APK 時改這裡的版本、大小與 SHA-256（sha256sum download/sekai-center.apk），見 android/README.md */
+  ANDROID_APK = { ver: '1.0.1', kb: 573, sha: 'a679bbbf71e61614ba7af0e8279d738165380aa11f796a67a4b42ce630291b28' };
   androidVals() {
     let ua = '', standalone = false, twa = false;
     try { ua = navigator.userAgent || ''; } catch (e) {}
     try { standalone = !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches); } catch (e) {}
     try { twa = /^android-app:\/\/com\.projectsekaicenter\.app/.test(document.referrer || '') || /[?&]src=twa/.test(location.search || ''); } catch (e) {}
     const android = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && typeof document !== 'undefined' && 'ontouchend' in document);
-    return { andInApp: android && (twa || standalone), andIOS: !android && ios, andDesk: !android && !ios };
+    const a = this.ANDROID_APK;
+    return { andInApp: android && (twa || standalone), andIOS: !android && ios, andDesk: !android && !ios,
+      andVerLine: 'v' + a.ver + ' · ' + a.kb + ' KB', andSha: a.sha };
   }
 
   statusVals(s) {
