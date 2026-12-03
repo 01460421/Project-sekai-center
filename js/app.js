@@ -1,4 +1,7 @@
 class Component extends DCLogic {
+  /* 頁面模板（templates/<頁>.html）：殼層的 <sc-tpl src=…> 畫到時呼叫 window.__dcTplLoad 來抓，
+     抓到存進 window.__dcTpl 再重畫一次。寫成欄位是因為要在第一次 render 之前就掛好（直接開深層網址時第一次 render 就要用到）。 */
+  _tplHook = (window.__dcTplLoad = src => this.loadTpl(src));
   BOOST = { 0:1, 1:5, 2:10, 3:15, 4:19, 5:23, 6:26, 7:29, 8:31, 9:33, 10:35 };
   API = 'https://api.hisekai.org/tw';
   /* 台服 master：2026-09 起以 Haruki 的 6.4 版為主（卡片、歌曲、活動與總合力上限都比 Sekai-World 新），
@@ -607,6 +610,19 @@ class Component extends DCLogic {
   get SYSLOG() { return this._syslog || []; }
   /* 讓功能被看見（NextStep、NEW、FeatureSpotlight、角色與釘選）：js/discover.js，開站後閒下來才載 */
   DISC0 = { nextSteps: [], hasNext: false, navPins: [], hasPins: false, spotOn: false, spot: { id: '', name: '', say: '' }, rolesOn: false, roleBtns: [] };
+  loadTpl(src) {
+    const P = this._tplP || (this._tplP = {});
+    if (P[src]) return P[src];
+    const reg = window.__dcTpl || (window.__dcTpl = {});
+    P[src] = fetch(src).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(t => { reg[src] = t; }, () => {
+        /* 沒抓到（多半是離線）：先放一句說明，30 秒後允許下一次 render 再試 */
+        reg[src] = '<div class="empty">這一頁的內容沒有載到，可能是網路斷了；連上網路後重新整理一次。</div>';
+        setTimeout(() => { delete P[src]; delete reg[src]; }, 30000);
+      })
+      .then(() => this.setState({ tplV: (this.state.tplV || 0) + 1 }));
+    return P[src];
+  }
   loadDisc() {
     if (this._discP) return this._discP;
     this._discP = import('./js/discover.js?v=6c11709327').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })

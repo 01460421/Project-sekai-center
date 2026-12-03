@@ -15,7 +15,7 @@
 const VER = 'v2';
 const STATIC_MAX = 160;   // 保險絲：同時最多留這麼多個資產
 const PAGES = 'pages-' + VER, STATIC = 'static-' + VER;
-const STATIC_RE = /^\/(js|css|data|vendor|icons|tut-img)\/|^\/support\.js$/;
+const STATIC_RE = /^\/(js|css|data|vendor|icons|tut-img|templates)\/|^\/support\.js$/;   // templates/：每一頁的模板（app.html 進頁才抓），帶 ?v= 戳記
 /* 殼層：/、/app、/app.html，以及 /songs、/recap 這種路徑形式的分頁（vercel.json 的 catch-all 都回 app.html）。
    獨立頁（starmap、theater…）雖然也是沒有副檔名的路徑，但它們是自己的 HTML，不能當殼層。 */
 const STANDALONE_RE = /^\/(starmap|theater|soundprint|echoes|classic|tutorial|ep-calculator|mystudio|profile|plan|namecard|ep-calc|botdemo|pick|manual)$/;
@@ -37,7 +37,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (req.mode === 'navigate' || /\.html$/.test(url.pathname) || url.pathname === '/') {
+  if (req.mode === 'navigate' || (/\.html$/.test(url.pathname) && !url.pathname.startsWith('/templates/')) || url.pathname === '/') {
     const path = isShell(url.pathname) ? '/app.html' : url.pathname;
     const key = url.origin + path;   // 查詢字串不進鍵：同一個殼層只存一份，去抓也只抓這個路徑
     /* redirect:'manual' 不能省：導覽請求本來就是 manual，自建的 Request 預設是 follow，

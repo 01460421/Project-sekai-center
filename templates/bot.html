@@ -1,0 +1,93 @@
+<!-- isBot 這一頁的模板。殼層 app.html 在 isBot 成立時才抓這個檔（js/app.js 的 loadTpl）。
+     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <div style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column;gap:16px">
+
+    <div class="bot-hero">
+      <div class="bot-hero-in">
+        <div class="bot-eyebrow">DISCORD · QQ · 網頁</div>
+        <div class="bot-h1">菜根機器人</div>
+        <div class="bot-lead">車隊排班、查榜、點歌、時數統計，一個機器人包辦。同一張班表在 Discord、QQ 群和網頁三邊同步，誰在哪一邊報班都算數。</div>
+        <div style="display:flex;flex-wrap:wrap;gap:9px;margin-top:18px">
+          <button type="button" class="bot-cta" onClick="{{ onGo }}" data-p="car">開啟私車排班</button>
+          <button type="button" class="bot-cta ghost" onClick="{{ onBotSheets }}">看指令清單圖</button>
+          <a class="bot-cta ghost" href="manual.html#sched" target="_blank" rel="noopener">排班與語音說明書 ↗︎</a>
+        </div>
+        <div class="bot-stats">
+          <sc-for list="{{ botStats }}" as="st" hint-placeholder-count="4">
+            <span class="bot-stat"><b>{{ st.k }}</b>{{ st.v }}</span>
+          </sc-for>
+        </div>
+      </div>
+      <div class="bot-hero-art"><img src="{{ botHeroImg }}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer"></div>
+    </div>
+
+    <div class="bot-card">
+      <div class="bot-h2">能做什麼</div>
+      <div class="bot-sub">從報班到結算時數，車隊管理會用到的事都在裡面。標 NEW 的是 2026 年 9 月新加的。</div>
+      <div class="bot-grid">
+        <sc-for list="{{ botFeatures }}" as="f" hint-placeholder-count="12">
+          <div class="bot-feat">
+            <div class="bot-feat-t">{{ f.t }}<sc-if value="{{ f.isNew }}"><span class="bot-new">NEW</span></sc-if></div>
+            <div class="bot-feat-d">{{ f.d }}</div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div class="bot-card">
+      <div class="bot-h2">三邊怎麼用</div>
+      <div class="bot-sub">同一件事三邊都能做，挑你順手的。QQ 群 @官方機器人，或直接裸打給小號；指令用簡體。</div>
+      <div class="bot-grid3">
+        <sc-for list="{{ botSides }}" as="sd" hint-placeholder-count="3">
+          <div class="bot-side">
+            <div class="bot-side-h"><i style="background:{{ sd.c }}"></i>{{ sd.n }}<span>{{ sd.s }}</span></div>
+            <sc-for list="{{ sd.rows }}" as="r" hint-placeholder-count="5">
+              <div class="bot-row"><code class="bot-code">{{ r.c }}</code><span>{{ r.d }}</span></div>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div class="bot-card" id="bot-sheets">
+      <div class="bot-h2">指令清單圖</div>
+      <div class="bot-sub">Discord、QQ、網頁三邊並排對照，一張看完。同一份內容配八種卡面，點圖會開原圖，可以存下來貼到群公告。{{ botSheetNote }}</div>
+      <div class="bot-gal">
+        <sc-for list="{{ botSheets }}" as="g" hint-placeholder-count="8">
+          <a class="bot-shot" href="{{ g.full }}" target="_blank" rel="noopener">
+            <img src="{{ g.thumb }}" alt="{{ g.alt }}" loading="lazy" decoding="async" width="800" height="450" referrerpolicy="no-referrer">
+            <span class="bot-shot-cap">{{ g.n }}<span>{{ g.tone }}</span></span>
+          </a>
+        </sc-for>
+      </div>
+    </div>
+
+    <div class="bot-card">
+      <div class="bot-h2">第一次用，先做這三件事</div>
+      <div class="bot-sub">順序不能反。跳過第一步，報班一定會被擋。</div>
+      <div class="bot-grid3">
+        <sc-for list="{{ botSteps }}" as="sp" hint-placeholder-count="3">
+          <div class="bot-side">
+            <div class="bot-step-n">{{ sp.n }}</div>
+            <div class="bot-step-t">{{ sp.t }}</div>
+            <sc-for list="{{ sp.rows }}" as="r" hint-placeholder-count="2">
+              <div class="bot-row"><code class="bot-code">{{ r.c }}</code><span>{{ r.d }}</span></div>
+            </sc-for>
+            <div class="bot-feat-d">{{ sp.note }}</div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div class="bot-card" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+      <div style="flex:1 1 260px;min-width:0">
+        <div class="bot-h2">想讓自己的車隊也用？</div>
+        <div class="bot-sub">機器人目前由 omega 代管。想讓自己的車隊也用，可以到提問所留言，寫上車隊用 Discord 還是 QQ、大概幾個人。已經在用的車隊，直接登入私車排班就能看到自己的班表。</div>
+      </div>
+      <div style="display:flex;gap:9px;flex-wrap:wrap">
+        <button type="button" class="bot-cta" onClick="{{ onGo }}" data-p="qa">到提問所留言</button>
+        <button type="button" class="bot-cta ghost" onClick="{{ onGo }}" data-p="tut">看教學大全</button>
+      </div>
+    </div>
+
+  </div>

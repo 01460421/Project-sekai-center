@@ -1,0 +1,137 @@
+<!-- isQuiz 這一頁的模板。殼層 app.html 在 isQuiz 成立時才抓這個檔（js/app.js 的 loadTpl）。
+     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <div class="u-a3">
+    <sc-if value="{{ qzSetup }}">
+      <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:16px 18px">
+      <div style="margin-bottom:12px">
+        <div style="font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--text-3);margin-bottom:6px">難度</div>
+        <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+          <sc-for list="{{ qzDiffChips }}" as="c" hint-placeholder-count="4">
+            <button type="button" onClick="{{ onQzChip }}" data-k="qzDiff" data-v="{{ c.v }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="margin-bottom:12px">
+        <div style="font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--text-3);margin-bottom:6px">團體（可複選，不選＝全部）</div>
+        <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+          <sc-for list="{{ qzUnitChips }}" as="c" hint-placeholder-count="6">
+            <button type="button" onClick="{{ onQzChip }}" data-k="qzUnits" data-v="{{ c.v }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
+          </sc-for>
+        </div>
+      </div>
+        <sc-if value="{{ qzIsWho }}">
+      <div style="margin-bottom:12px">
+        <div style="font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--text-3);margin-bottom:6px">稀有度（可複選）</div>
+        <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+          <sc-for list="{{ qzRarChips }}" as="c" hint-placeholder-count="5">
+            <button type="button" onClick="{{ onQzChip }}" data-k="qzRar" data-v="{{ c.v }}" data-num="1" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
+          </sc-for>
+        </div>
+      </div>
+        </sc-if>
+        <sc-if value="{{ qzIsJacket }}">
+      <div style="margin-bottom:12px">
+        <div style="font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--text-3);margin-bottom:6px">選項數</div>
+        <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+          <sc-for list="{{ qzOptChips }}" as="c" hint-placeholder-count="4">
+            <button type="button" onClick="{{ onQzChip }}" data-k="qzOpts" data-v="{{ c.v }}" data-num="1" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
+          </sc-for>
+        </div>
+      </div>
+        </sc-if>
+      <div style="margin-bottom:12px">
+        <div style="font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--text-3);margin-bottom:6px">每題限時</div>
+        <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+          <sc-for list="{{ qzTimeChips }}" as="c" hint-placeholder-count="4">
+            <button type="button" onClick="{{ onQzChip }}" data-k="qzTime" data-v="{{ c.v }}" data-num="1" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
+          </sc-for>
+        </div>
+      </div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px">
+          <button type="button" onClick="{{ onQzStart }}" style="padding:10px 22px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-xs)">開始（10 題）</button>
+          <span style="font-size:12px;color:var(--text-2);font-family:var(--font-num)">{{ qzPoolText }}</span>
+          <span style="font-size:12px;color:var(--accent-deep);font-weight:700;font-family:var(--font-num)">{{ qzBestText }}</span>
+        </div>
+        <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-top:12px">{{ qzRule }} 分數＝1000 × 難度倍率 × 時間係數（越快越高，最低 0.5）×（1 − 0.3 × 猜錯次數）。</div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ qzPlay }}">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+        <span style="font-size:14px;font-weight:800;color:var(--ink);font-family:var(--font-num)">{{ qzHead }}</span>
+        <span style="font-size:13px;color:var(--text-2)">分數 <b style="color:var(--accent-deep);font-family:var(--font-num)">{{ qzScore }}</b></span>
+        <span style="font-size:12px;font-weight:700;color:#e0a800">{{ qzCombo }}</span>
+        <span style="display:inline-flex;gap:4px;align-items:center;margin-left:auto">
+          <sc-for list="{{ qzStrikes }}" as="k" hint-placeholder-count="3"><span style="width:10px;height:10px;border-radius:50%;background:{{ k.bg }};display:inline-block"></span></sc-for>
+        </span>
+        <button type="button" onClick="{{ onQzQuit }}" style="padding:9px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;padding:6px 12px;font-size:12px">放棄</button>
+      </div>
+      <sc-if value="{{ qzHasTimer }}">
+        <div style="height:6px;border-radius:999px;background:var(--card-2);overflow:hidden;margin-bottom:10px"><div style="height:100%;width:{{ qzLeftPct }}%;background:{{ qzLeftColor }};transition:width .25s linear"></div></div>
+      </sc-if>
+      <div style="position:relative;aspect-ratio:1;max-width:420px;margin:0 auto;border-radius:var(--r-lg);overflow:hidden;border:1px solid var(--border);background:var(--card-2);box-shadow:var(--sh-xs)">
+        <sc-if value="{{ qzLoading }}">
+          <div style="position:absolute;inset:0;display:grid;place-items:center;color:var(--text-3);font-size:13px"><span><span style="display:inline-block;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--border-2);border-top-color:var(--accent);animation:spin .8s linear infinite;vertical-align:-4px;margin-right:8px"></span>圖片載入中…</span></div>
+        </sc-if>
+        <div style="position:absolute;inset:0;background-repeat:no-repeat;{{ qzCropStyle }}"></div>
+        <sc-if value="{{ qzHasDistort }}"><span style="position:absolute;left:10px;top:10px;padding:3px 10px;border-radius:999px;background:#e0576a;color:#fff;font-size:11px;font-weight:800">{{ qzDistortNote }}</span></sc-if>
+        <sc-if value="{{ qzHasTimer }}"><span style="position:absolute;right:10px;top:10px;padding:3px 10px;border-radius:999px;background:rgba(10,14,28,.55);color:#fff;font-size:11px;font-weight:800;font-family:var(--font-num)">{{ qzLeft }}</span></sc-if>
+      </div>
+
+      <sc-if value="{{ qzFb }}">
+        <div style="margin:12px auto 0;max-width:640px;border:1px solid var(--border);border-radius:var(--r-lg);background:{{ qzFbBg }};padding:14px 16px;animation:fadeIn .25s ease">
+          <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+            <img src="{{ qzFbImg }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:min(220px,40vw);aspect-ratio:1;object-fit:contain;border-radius:var(--r-md);background:var(--card-2);flex:none">
+            <div style="flex:1;min-width:160px">
+              <div style="font-size:16px;font-weight:800;color:var(--ink)">{{ qzFbTitle }}</div>
+              <div style="font-size:14px;font-weight:800;color:var(--accent-deep);margin-top:6px">{{ qzFbAnswer }}</div>
+              <div style="font-size:12px;color:var(--text-3);margin-top:2px">{{ qzFbSub }}</div>
+              <button type="button" onClick="{{ onQzNext }}" style="padding:10px 22px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-xs);margin-top:12px;padding:8px 18px;font-size:13px">下一題 →</button>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ qzIsWho }}">
+        <div style="margin-top:14px">
+          <sc-for list="{{ qzWhoUnits }}" as="u" hint-placeholder-count="6">
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px">
+              <span style="width:64px;flex:none;font-size:11px;font-weight:800;color:{{ u.color }};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ u.name }}</span>
+              <sc-for list="{{ u.chars }}" as="c" hint-placeholder-count="4">
+                <button type="button" onClick="{{ onQzPick }}" data-id="{{ c.id }}" style="padding:7px 13px;border:1px solid var(--border);border-left:4px solid {{ c.c }};border-radius:999px;background:var(--card);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;opacity:{{ c.dis }};box-shadow:var(--sh-xs)">{{ c.n }}</button>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{ qzIsJacket }}">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:8px;margin-top:14px">
+          <sc-for list="{{ qzOptions }}" as="o" hint-placeholder-count="6">
+            <button type="button" onClick="{{ onQzPick }}" data-id="{{ o.id }}" style="padding:11px 14px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;text-align:left;opacity:{{ o.dis }};box-shadow:var(--sh-xs)">{{ o.n }}</button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </sc-if>
+
+    <sc-if value="{{ qzResult }}">
+      <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:18px;text-align:center;margin-bottom:12px">
+        <div style="font-size:12px;color:var(--text-3);font-weight:700">本局分數</div>
+        <div style="font-size:32px;font-weight:800;color:var(--accent-deep);font-family:var(--font-num);line-height:1.2">{{ qzResScore }}</div>
+        <div style="font-size:13px;color:var(--text-2);margin-top:4px">{{ qzResOk }}　<span class="u-c10">{{ qzResBest }}</span></div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px">
+          <button type="button" onClick="{{ onQzStart }}" style="padding:10px 22px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-xs)">再玩一局</button>
+          <button type="button" onClick="{{ onQzQuit }}" style="padding:9px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer">回到設定</button>
+        </div>
+      </div>
+      <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);overflow:hidden">
+        <sc-for list="{{ qzResRows }}" as="r" hint-placeholder-count="10">
+          <div style="display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid var(--border)">
+            <span style="flex:none;width:18px;text-align:center;font-weight:800;color:{{ r.fg }}">{{ r.mark }}</span>
+            <img src="{{ r.thumb }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:40px;height:40px;flex:none;object-fit:cover;border-radius:var(--r-sm);background:var(--card-2)">
+            <div class="u-fm8"><div style="font-size:13px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</div><div style="font-size:11px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.title }} · 你的答案：{{ r.guess }}</div></div>
+            <div style="flex:none;text-align:right;font-family:var(--font-num)"><div style="font-size:13px;font-weight:800;color:{{ r.fg }}">{{ r.pts }}</div><div style="font-size:11px;color:var(--text-3)">{{ r.sec }}</div></div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+  </div>

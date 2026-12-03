@@ -1,5 +1,5 @@
 // WL3 一圖流攻略：上下兩張 16:9 圖（img/wl3/guide-1.png、guide-2.png，1920×1080 版面輸出 3840×2160）、
-// 上下接成一張的一頁式（img/wl3/guide.jpg，3840×4320）、頁面縮圖與看大圖用的 WebP，並更新 app.html 的 ?v=。
+// 上下接成一張的一頁式（img/wl3/guide.jpg，3840×4320）、頁面縮圖與看大圖用的 WebP，並更新 templates/wl3.html 的 ?v=。
 //   上篇：WL3 是什麼、台服時程、跟 WL2 哪裡不一樣、章節主隊、後排支援隊、終章、綜合力上限、開跑前準備
 //   下篇：日服每一章與每一期的最終榜線、26 張 WL3 限定卡、台服預測卡池、常見 Q&A
 // 數字全部讀資料檔（data/wl3-zone.js、data/wl3-power.js、data/sekai-data.js）與日服 master（tools/jp_master.py 的快取），
@@ -362,7 +362,7 @@ if (process.env.TEXT_OUT) {
   fs.writeFileSync(process.env.TEXT_OUT, T.join('\n') + '\n');
 }
 
-/* 一頁式（上下接成一張 JPG）、縮圖（640×360）、看大圖用的全尺寸 WebP，並把 app.html 的 ?v= 換成各張圖的雜湊 */
+/* 一頁式（上下接成一張 JPG）、縮圖（640×360）、看大圖用的全尺寸 WebP，並把 templates/wl3.html 的 ?v= 換成各張圖的雜湊 */
 execFileSync('python3', ['-c', `
 from PIL import Image
 a, b = Image.open(${JSON.stringify(outs[0])}).convert('RGB'), Image.open(${JSON.stringify(outs[1])}).convert('RGB')
@@ -373,11 +373,11 @@ for i, p in enumerate([${outs.map(o => JSON.stringify(o)).join(', ')}]):
     x.save(p[:-4] + '.webp', 'WEBP', quality=88, method=6)
     x.resize((640, 360), Image.LANCZOS).save(p[:-4] + '-thumb.webp', 'WEBP', quality=82, method=6)
 `]);
-let appHtml = fs.readFileSync(path.join(ROOT, 'app.html'), 'utf8');
+let appHtml = fs.readFileSync(path.join(ROOT, 'templates/wl3.html'), 'utf8');
 for (const f of ['guide-1.png', 'guide-2.png', 'guide.jpg']) {
   const v = crypto.createHash('sha1').update(fs.readFileSync(path.join(OUT, f))).digest('hex').slice(0, 10);
   const stem = f.replace(/\.\w+$/, '').replace(/[-.]/g, '\\$&');
   appHtml = appHtml.replace(new RegExp(`(img/wl3/${stem}(?:-thumb\\.webp|\\.webp|\\.png|\\.jpg)\\?v=)\\w+`, 'g'), '$1' + v);
   console.log(`img/wl3/${f}：${(fs.statSync(path.join(OUT, f)).size / 1048576).toFixed(2)} MB（v=${v}）`);
 }
-fs.writeFileSync(path.join(ROOT, 'app.html'), appHtml);
+fs.writeFileSync(path.join(ROOT, 'templates/wl3.html'), appHtml);

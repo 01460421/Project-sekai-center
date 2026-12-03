@@ -1,0 +1,39 @@
+<!-- isNotices 這一頁的模板。殼層 app.html 在 isNotices 成立時才抓這個檔（js/app.js 的 loadTpl）。
+     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <div class="u-a3">
+    <sc-if value="{{ acLoggedOut }}">
+      <div class="empty">
+        通知需要登入才能使用。<br>
+        <a class="u-cf13" href="{{ acLoginUrl }}">使用 Google 帳號登入</a>
+      </div>
+    </sc-if>
+    <sc-if value="{{ acReady }}">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+        <div style="font-size:13px;color:var(--text-3)">偵測訂閱的條件成立時，通知會出現在這裡。未讀 <b class="u-c18">{{ noticeUnread }}</b> 則。</div>
+        <div style="display:flex;gap:8px">
+          <sc-if value="{{ noticeHasUnread }}">
+            <button type="button" onClick="{{ onNoticeReadAll }}" style="padding:7px 15px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:12px;font-weight:800;cursor:pointer">全部標為已讀</button>
+          </sc-if>
+          <button type="button" onClick="{{ onNoticeReload }}" style="padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">重新整理</button>
+        </div>
+      </div>
+
+      <sc-if value="{{ noticeNone }}">
+        <div class="empty">
+          還沒有任何通知。<br>
+          到<a class="u-cf13" href="?page=account">我的帳號</a>建立偵測訂閱，條件成立時就會通知你。
+        </div>
+      </sc-if>
+
+      <sc-for list="{{ noticeRows }}" as="e" hint-placeholder-count="5">
+        <div role="button" tabindex="0" onClick="{{ onNoticeRead }}" data-id="{{ e.id }}" style="border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;background:{{ e.bg }};box-shadow:var(--sh-xs);margin-bottom:9px;cursor:pointer">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
+            <span style="width:7px;height:7px;border-radius:50%;background:{{ e.dot }};flex:none"></span>
+            <span style="flex:1;font-size:13px;font-weight:800;color:var(--ink)">{{ e.title }}</span>
+            <span style="font-size:11px;color:var(--text-3);flex:none">{{ e.when }}</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-2);line-height:1.75;white-space:pre-wrap">{{ e.body }}</div>
+        </div>
+      </sc-for>
+    </sc-if>
+  </div>

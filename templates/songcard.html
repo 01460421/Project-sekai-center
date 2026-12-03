@@ -1,0 +1,92 @@
+<!-- isSongcard 這一頁的模板。殼層 app.html 在 isSongcard 成立時才抓這個檔（js/app.js 的 loadTpl）。
+     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <div class="u-a3">
+    <sc-if value="{{ mkWait }}"><div class="mk-card" style="text-align:center;color:var(--text-3);padding:40px 16px">製作工具載入中…</div></sc-if>
+    <sc-if value="{{ mkErrHas }}"><div class="mk-card" style="text-align:center;padding:30px 16px"><div style="color:var(--text-2);margin-bottom:10px">{{ mkErr }}</div><button type="button" class="mk-btn p" onClick="{{ onMkRetry }}">重試</button></div></sc-if>
+    <sc-if value="{{ mkReady }}">
+    <div class="mk-grid">
+      <div class="mk-form">
+        <div class="mk-card">
+          <div class="mk-h">01 <b>選曲（可選）</b><i>自動帶入曲圖、曲名、創作者、MV、APPEND、原唱與 SEKAI ver.</i></div>
+          <div class="mk-chips" style="margin-bottom:8px">
+            <sc-for list="{{ scLangs }}" as="t" hint-placeholder-count="2"><button type="button" class="mk-chip" onClick="{{ onScLang }}" data-v="{{ t.v }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}">{{ t.n }}</button></sc-for>
+            <span class="mk-note" style="margin:0;align-self:center">圖上的固定文字語言</span>
+          </div>
+          <input class="mk-in" type="search" enterkeyhint="search" placeholder="輸入曲名搜尋（台服＋日服曲庫）…" value="{{ scQ }}" onInput="{{ onScQ }}" aria-label="搜尋曲名">
+          <sc-if value="{{ scHasResults }}">
+            <div class="mk-results">
+              <sc-for list="{{ scResults }}" as="r" hint-placeholder-count="4"><button type="button" onClick="{{ onScPickSong }}" data-id="{{ r.id }}"><img src="{{ r.img }}" alt="" loading="lazy" referrerpolicy="no-referrer"><span style="min-width:0"><span class="t">{{ r.t }}</span><span class="s">{{ r.sub }}</span></span></button></sc-for>
+            </div>
+          </sc-if>
+          <div class="mk-note">{{ scDbNote }}</div>
+        </div>
+        <div class="mk-card">
+          <div class="mk-h">02 <b>曲圖</b><i>可拖進預覽圖，或直接 Ctrl+V 貼上</i></div>
+          <label class="mk-drop"><span><b>{{ scJacketName }}</b>建議正方形，會自動裁成正方形填滿。</span><input type="file" accept="image/*" onChange="{{ onScJacket }}" style="display:none"></label>
+          <div class="mk-row" style="margin-top:8px"><button type="button" class="mk-btn" onClick="{{ onScJacketClear }}">清除曲圖</button></div>
+          <sc-if value="{{ scTaint }}"><div class="mk-warn">這張曲圖來自外站而且瀏覽器拿不到跨網域授權，畫得出來但無法下載／複製。改成上傳圖片檔就可以。</div></sc-if>
+        </div>
+        <div class="mk-card">
+          <div class="mk-h">03 <b>曲名與創作者</b></div>
+          <div class="mk-lbl">曲名</div><input class="mk-in" type="text" maxlength="80" placeholder="FIRE BIRD" value="{{ scTitle }}" onInput="{{ onScField }}" data-k="title">
+          <div class="mk-lbl">作詞</div><input class="mk-in" type="text" maxlength="80" placeholder="上松範康（Elements Garden）" value="{{ scLyr }}" onInput="{{ onScField }}" data-k="lyr">
+          <div class="mk-lbl">作曲</div><input class="mk-in" type="text" maxlength="80" placeholder="上松範康（Elements Garden）" value="{{ scComp }}" onInput="{{ onScField }}" data-k="comp">
+          <div class="mk-lbl">編曲</div><input class="mk-in" type="text" maxlength="80" placeholder="藤永龍太郎（Elements Garden）" value="{{ scArr }}" onInput="{{ onScField }}" data-k="arr">
+        </div>
+        <div class="mk-card">
+          <div class="mk-h">04 <b>MV 與 APPEND</b></div>
+          <div class="mk-chips"><sc-for list="{{ scMv }}" as="t" hint-placeholder-count="3"><button type="button" class="mk-chip" onClick="{{ onScChip }}" data-k="mv" data-v="{{ t.v }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}">{{ t.n }}</button></sc-for></div>
+          <label class="mk-lbl" style="cursor:pointer;margin-top:10px"><input type="checkbox" checked="{{ scAppend }}" onChange="{{ onScAppend }}" style="accent-color:var(--accent);width:16px;height:16px">有 APPEND 譜面</label>
+        </div>
+        <div class="mk-card">
+          <div class="mk-h">05 <b>原唱（虛擬歌手 ver.）</b></div>
+          <div class="mk-lbl">演唱者<i>多位用「／」分隔，一位一行也可以</i></div>
+          <textarea class="mk-in" rows="2" placeholder="夢ノ結唱 ROSE" onInput="{{ onScField }}" data-k="vs" value="{{ scVs }}"></textarea>
+          <div class="mk-chips" style="margin-top:8px"><sc-for list="{{ scVsChips }}" as="t" hint-placeholder-count="2"><button type="button" class="mk-chip" onClick="{{ onScVsChip }}" data-n="{{ t.n }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}">{{ t.n }}</button></sc-for></div>
+        </div>
+        <div class="mk-card">
+          <div class="mk-h">06 <b>SEKAI ver.</b><i>沒有就留空，原唱格會放寬</i></div>
+          <div class="mk-lbl">團體</div>
+          <div class="mk-chips"><sc-for list="{{ scUnits }}" as="t" hint-placeholder-count="7"><button type="button" class="mk-chip" onClick="{{ onScChip }}" data-k="unit" data-v="{{ t.v }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}">{{ t.n }}</button></sc-for></div>
+          <div class="mk-lbl">演唱成員<i>點選順序不影響，照角色編號排</i></div>
+          <div class="mk-chips"><sc-for list="{{ scChars }}" as="t" hint-placeholder-count="26"><button type="button" class="mk-chip" onClick="{{ onScChar }}" data-v="{{ t.v }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}"><span style="width:8px;height:8px;border-radius:50%;background:{{ t.col }}"></span>{{ t.n }}</button></sc-for></div>
+          <div class="mk-lbl">其他演唱者<i>客串、合作的名字，接在成員後面</i></div>
+          <input class="mk-in" type="text" maxlength="80" placeholder="例：DI:Verse" value="{{ scExtra }}" onInput="{{ onScField }}" data-k="extra">
+          <div class="mk-lbl">團體標誌<i>預設用官方標誌，也能換成自己上傳的</i></div>
+          <label class="mk-drop" style="padding:9px 12px"><span><b>{{ scLogoName }}</b>透明背景的 PNG 最好。</span><input type="file" accept="image/*" onChange="{{ onScLogo }}" style="display:none"></label>
+          <div class="mk-row" style="margin-top:8px"><button type="button" class="mk-btn" onClick="{{ onScLogoClear }}">清除標誌（改回官方）</button></div>
+        </div>
+        <div class="mk-card">
+          <div class="mk-h">07 <b>片假名轉換器</b><i>羅馬拼音／平假名 → 片假名</i></div>
+          <input class="mk-in" type="text" maxlength="120" placeholder="輸入羅馬拼音或平假名，例：hatsune miku、ふぁいあ" value="{{ scKanaIn }}" onInput="{{ onScKanaIn }}">
+          <div class="mk-kana" style="margin-top:8px">{{ scKanaOut }}</div>
+          <div class="mk-row" style="margin-top:8px">
+            <button type="button" class="mk-btn" onClick="{{ onScKanaCopy }}">複製</button>
+            <button type="button" class="mk-btn" onClick="{{ onScKanaApply }}" data-k="title">填到曲名</button>
+            <button type="button" class="mk-btn" onClick="{{ onScKanaApply }}" data-k="vs">加到原唱</button>
+            <button type="button" class="mk-btn" onClick="{{ onScKanaApply }}" data-k="extra">加到其他演唱者</button>
+          </div>
+          <div class="mk-note">平文式與訓令式拼法都認得（shi／si、tsu／tu、ja／zya…）；促音重複子音、長音同母音連寫或 ou、ン可寫 n 或 nn、連字號是長音。英文字只是近似音（firebird → フィレビルド），要正式寫法請自己修。</div>
+        </div>
+        <div class="mk-card">
+          <div class="mk-h">08 <b>其他</b></div>
+          <div class="mk-lbl">底部聲明</div><input class="mk-in" type="text" maxlength="160" value="{{ scFoot }}" onInput="{{ onScField }}" data-k="foot" aria-label="底部聲明">
+          <div class="mk-row" style="margin-top:10px">
+            <button type="button" class="mk-btn" onClick="{{ onScBgImg }}">原圖背景</button>
+            <button type="button" class="mk-btn" onClick="{{ onScShuffle }}">自繪背景換一組</button>
+            <button type="button" class="mk-btn" id="mk-sc-sample" onClick="{{ onScSample }}">填入範例</button>
+            <button type="button" class="mk-btn" onClick="{{ onScReset }}">清除全部</button>
+          </div>
+        </div>
+      </div>
+      <div class="mk-side">
+        <div class="mk-stage" onDragOver="{{ onScDragOver }}" onDragLeave="{{ onScDragLeave }}" onDrop="{{ onScDrop }}"><canvas ref="{{ scRef }}" id="mk-sc-cv" width="1920" height="1080" aria-label="樂曲追加圖預覽"></canvas></div>
+        <div class="mk-row">
+          <button type="button" class="mk-btn p" onClick="{{ onScSave }}">下載 PNG</button>
+          <button type="button" class="mk-btn" onClick="{{ onScCopy }}">複製圖片</button>
+        </div>
+        <div class="mk-note"><b style="color:var(--text-2)">怎麼用：</b>選曲會把能查到的都帶入（曲圖從素材鏡像抓、作詞曲編與演唱者讀台服／日服 master），再手動修；也可以什麼都不選、全部自己填。圖是 1920×1080，日文／繁中兩套固定文字。</div>
+      </div>
+    </div>
+    </sc-if>
+  </div>

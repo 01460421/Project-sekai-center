@@ -579,6 +579,7 @@
     const tag = el.tagName.toLowerCase();
     if (tag === "sc-for") return walkFor(el, host);
     if (tag === "sc-if") return walkIf(el, host);
+    if (tag === "sc-tpl") return walkTpl(el, host);
     if (tag === "x-import") return walkXImport(el, host);
     if (tag === "sc-helmet") return host.helmet(el);
     if (tag === "dc-import") return walkComponent(el, host);
@@ -688,6 +689,28 @@
         { key },
         kids.map((b, j) => b(vals, ctx, j))
       ) : null;
+    };
+  }
+  // 延遲模板：<sc-tpl src="templates/x.html?v=…">。每一頁的模板拆成獨立檔，殼層 app.html 只留外框，進那一頁才抓。
+  // 抓檔交給 window.__dcTplLoad(src)（js/app.js 提供：抓完存進 window.__dcTpl[src]，再 setState 重畫一次）；
+  // 還沒抓到時先畫「載入中」占位。編好的子樹跟 sc-if 一樣留著重用。
+  function walkTpl(el, host) {
+    const src = el.getAttribute("src") || "";
+    let kids = null, from = null;
+    return (vals, ctx, key) => {
+      const reg = window.__dcTpl || (window.__dcTpl = {});
+      const html = reg[src];
+      if (html == null) {
+        try { if (window.__dcTplLoad) window.__dcTplLoad(src); } catch (e) {}
+        return h("div", { key, className: "empty loading", "aria-busy": "true" }, "載入中…");
+      }
+      if (kids === null || from !== html) {
+        const tpl = document.createElement("template");
+        //! nosemgrep: direct-inner-html-assignment
+        tpl.innerHTML = encodeCase(html);
+        kids = walkChildren(tpl.content, host); from = html;
+      }
+      return h(getReact().Fragment, { key }, kids.map((b, j) => b(vals, ctx, j)));
     };
   }
   function walkComponent(el, host) {

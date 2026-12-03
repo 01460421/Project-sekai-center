@@ -3,12 +3,12 @@
 // 上限 = 現在的大小加一成左右；要調預算請連同原因一起改這個表，不要為了過關把數字往上抬。
 // 用法：node tests/budget.mjs
 import { gzipSync } from 'node:zlib';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 
 const KB = 1024;
 const BUDGET = [
   // [路徑, 上限 KB（gzip）, 說明]
-  ['app.html', 260, '殼層＋全部模板（首屏必載）'],
+  ['app.html', 90, '殼層＋首頁模板（首屏必載）；其他頁的模板在 templates/，進頁才抓'],
   ['js/app.min.js', 275, '主程式（首屏必載）'],
   ['support.js', 23, '範本引擎（首屏必載）'],
   ['vendor/react.production.min.js', 8, 'React'],
@@ -28,7 +28,7 @@ const BUDGET = [
 ];
 // 首屏合計：開站一定會下載的那幾個檔
 const FIRST = ['app.html', 'css/tokens.css', 'js/app.min.js', 'support.js', 'vendor/react.production.min.js', 'vendor/react-dom.production.min.js', 'data/stamps.js'];
-const FIRST_MAX = 560;
+const FIRST_MAX = 440;   // 2.0 拆模板之後約 404 KB；設計系統的目標是 380
 
 let fail = 0;
 const gz = p => gzipSync(readFileSync(p), { level: 9 }).length / KB;
@@ -38,6 +38,12 @@ for (const [p, max, why] of BUDGET) {
   const kb = gz(p), ok = kb <= max;
   if (!ok) fail++;
   rows.push([ok ? 'ok  ' : 'FAIL', p, kb.toFixed(1), String(max), why]);
+}
+// 每一頁的模板（templates/*.html）：進頁才抓，單頁上限 15 KB；車隊（約 35 KB）與 Haruki 專區（約 14 KB）是大頁，另訂上限
+const TPL_MAX = { 'car.html': 40 };
+if (existsSync('templates')) for (const f of readdirSync('templates').filter(x => x.endsWith('.html')).sort()) {
+  const p = 'templates/' + f, kb = gz(p), max = TPL_MAX[f] || 15, ok = kb <= max;
+  if (!ok) { fail++; rows.push(['FAIL', p, kb.toFixed(1), String(max), '頁面模板（進頁才抓）']); }
 }
 const w = [4, Math.max(...rows.map(r => r[1].length)), 7, 5];
 for (const r of rows) console.log(`${r[0]} ${r[1].padEnd(w[1])} ${r[2].padStart(w[2])} / ${r[3].padStart(w[3])} KB  ${r[4]}`);

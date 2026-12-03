@@ -1,0 +1,23 @@
+<!-- isBonusCards 這一頁的模板。殼層 app.html 在 isBonusCards 成立時才抓這個檔（js/app.js 的 loadTpl）。
+     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <div class="u-a3">
+    <div class="u-fcml21" style="margin:0 0 12px">各活動類型的加分卡組成說明；每期活動的實際加分卡以官方公告為準，當期的可到「活動總覽」看該期詳情。</div>
+    <div class="bc-grid">
+      <div class="bc-item"><h4>BFES（Bloom FES）活動</h4><ul><li>主角色 BFES 卡（Bloom FES 限定）</li><li>主角色 CFES 卡（彩色祭限定）</li><li>主角色相關 V 家 CFES 卡</li><li>通常為 5 張加分卡</li></ul></div>
+      <div class="bc-item"><h4>CFES（彩色祭）活動</h4><ul><li>本期主推角色 CFES 卡</li><li>主推角色歷代 CFES 卡</li><li>對應 V 家 CFES 卡</li><li>通常為 6–8 張加分卡</li></ul></div>
+      <div class="bc-item"><h4>箱活（團體活動）</h4><ul><li>團分 1：該團最早期普限卡</li><li>團分 2：該團中期普限卡</li><li>團分 3：本期普限新卡</li><li>V 家：對應副團 CFES/BFES 卡</li></ul></div>
+      <div class="bc-item"><h4>混活（混合活動）</h4><ul><li>Banner 主角色相關普限卡</li><li>Banner 主角色 CFES/BFES 卡</li><li>對應 V 家卡</li><li>跨團體組合，共 5–7 張</li></ul></div>
+      <div class="bc-item"><h4>World Link 活動</h4><ul><li>WL 限定卡（各章節對應角色）</li><li>WL 支援池卡面</li><li>章節角色的常駐卡</li><li>終章：全員 WL 卡均加分</li></ul></div>
+      <div class="bc-item"><h4>加分卡組合建議</h4><ul><li>核心：3 張最新普限 + 2 張 V 家</li><li>FES 期：換入對應 FES 卡</li><li>WL 期：優先 WL 限定卡</li><li>備用：BFES / CFES 補滿 5 張</li></ul></div>
+    </div>
+    <div class="bc-h">特殊技能編組說明</div>
+    <div class="bc-tbl">
+      <div class="bc-row head"><b>類型</b><span>說明</span><span>備註</span></div>
+      <div class="bc-row"><b>BFES</b><span>Bloom FES 限定，每角色一張</span><span class="u-fc2">適用於該角色所有活動</span></div>
+      <div class="bc-row"><b>CFES</b><span>Colorful FES 限定，混合各團</span><span class="u-fc2">適用 CFES 活動及對應箱活</span></div>
+      <div class="bc-row"><b>團分 1</b><span>各團最舊一批普通限定卡</span><span class="u-fc2">依活動期數輪替</span></div>
+      <div class="bc-row"><b>團分 2</b><span>各團中期普通限定卡</span><span class="u-fc2">依活動期數輪替</span></div>
+      <div class="bc-row"><b>團分 3</b><span>各團最新普通限定卡（本期）</span><span class="u-fc2">每期更換</span></div>
+    </div>
+    <div class="u-fcml21">具體各期加分卡名稱請參閱 <a href="https://sekai.best/card" target="_blank" rel="noopener">Sekai.best 卡牌資料庫</a>。</div>
+  </div>

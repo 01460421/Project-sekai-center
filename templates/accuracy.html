@@ -1,0 +1,56 @@
+<!-- isAccuracy 這一頁的模板。殼層 app.html 在 isAccuracy 成立時才抓這個檔（js/app.js 的 loadTpl）。
+     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <div class="set-page" style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column;gap:14px">
+    <div class="set-card">
+      <div style="font-size:13px;color:var(--text-2);line-height:1.8">榜線終線預測到底準不準，這裡不講感覺、講回測：每一期都用「沒看過這一期」的模型（留一法），在活動進度 25／50／75／90% 那一刻各預測一次終線，跟官方終線比。另外給兩個對照組：<b>線性外推</b>（照當時的平均速度推到結束）與<b>賽前先驗</b>（同型態歷屆終線的加權平均）。誤差＝|預測 ÷ 實際 − 1|，表上是中位數。資料每天重算；最近一次 {{ accBuiltAt }}，共 {{ accN }} 期。</div>
+    </div>
+    <sc-if value="{{ accLoad }}"><div class="empty loading">載入回測資料…</div></sc-if>
+    <sc-if value="{{ accMissing }}"><div class="empty">還沒有回測資料（每日排程會產生 data/border-accuracy.json）。</div></sc-if>
+    <sc-if value="{{ accHas }}">
+    <div class="chips-scroll" style="display:flex;gap:7px">
+      <sc-for list="{{ accTaus }}" as="c" hint-placeholder-count="4">
+        <button type="button" onClick="{{ onAccTau }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="flex:none;padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
+      </sc-for>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px">
+      <sc-for list="{{ accCards }}" as="c" hint-placeholder-count="4">
+        <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 14px;background:var(--card);box-shadow:var(--sh-xs)">
+          <div style="font-size:11px;color:var(--text-3);font-weight:700">{{ c.k }}</div>
+          <div style="font-size:20px;font-weight:800;color:var(--ink);font-family:var(--font-num);line-height:1.25">{{ c.v }}</div>
+          <div style="font-size:11px;color:var(--text-3)">{{ c.sub }}</div>
+        </div>
+      </sc-for>
+    </div>
+    <section class="set-card">
+      <div class="set-h"><b>主榜各段位</b><span>綠 &lt;5%、黃 &lt;15%、紅 ≥15%（中位誤差）</span></div>
+      <div style="display:grid;grid-template-columns:auto repeat(6,1fr);gap:4px 10px;font-size:12px;align-items:center">
+        <div style="font-size:11px;color:var(--text-3);font-weight:700">段位</div><div style="font-size:11px;color:var(--text-3);font-weight:700">預測數</div><div style="font-size:11px;color:var(--text-3);font-weight:700">模型中位</div><div style="font-size:11px;color:var(--text-3);font-weight:700">模型平均</div><div style="font-size:11px;color:var(--text-3);font-weight:700">線性</div><div style="font-size:11px;color:var(--text-3);font-weight:700">先驗</div><div style="font-size:11px;color:var(--text-3);font-weight:700">區間涵蓋</div>
+        <sc-for list="{{ accGroups }}" as="g" hint-placeholder-count="5">
+          <div style="font-weight:800;color:var(--ink)">{{ g.g }}</div><div style="font-family:var(--font-num);color:var(--text-2)">{{ g.n }}</div><div style="font-family:var(--font-num);font-weight:800;color:{{ g.color }}">{{ g.med }}</div><div style="font-family:var(--font-num);color:var(--text-2)">{{ g.mean }}</div><div style="font-family:var(--font-num);color:var(--text-2)">{{ g.lin }}</div><div style="font-family:var(--font-num);color:var(--text-2)">{{ g.prior }}</div><div style="font-family:var(--font-num);color:var(--text-2)">{{ g.cover }}</div>
+        </sc-for>
+      </div>
+    </section>
+    <section class="set-card">
+      <div class="set-h"><b>前百逐名次線</b><span>第 1～100 名的終分；整體中位誤差 {{ accRankAll }}。少數人的個人行為，本來就比段位難猜</span></div>
+      <div style="display:grid;grid-template-columns:auto repeat(4,1fr);gap:4px 10px;font-size:12px;align-items:center">
+        <div style="font-size:11px;color:var(--text-3);font-weight:700">名次</div><div style="font-size:11px;color:var(--text-3);font-weight:700">預測數</div><div style="font-size:11px;color:var(--text-3);font-weight:700">模型中位</div><div style="font-size:11px;color:var(--text-3);font-weight:700">線性</div><div style="font-size:11px;color:var(--text-3);font-weight:700">區間涵蓋</div>
+        <sc-for list="{{ accRankGroups }}" as="g" hint-placeholder-count="3">
+          <div style="font-weight:800;color:var(--ink)">{{ g.g }}</div><div style="font-family:var(--font-num);color:var(--text-2)">{{ g.n }}</div><div style="font-family:var(--font-num);font-weight:800;color:{{ g.color }}">{{ g.med }}</div><div style="font-family:var(--font-num);color:var(--text-2)">{{ g.lin }}</div><div style="font-family:var(--font-num);color:var(--text-2)">{{ g.cover }}</div>
+        </sc-for>
+      </div>
+    </section>
+    <section class="set-card">
+      <div class="set-h"><b>逐期</b><span>預測 / 實際，後面是誤差。點期數看那一期的活動回顧</span></div>
+      <div style="display:grid;grid-template-columns:auto repeat(4,minmax(64px,1fr));gap:5px 10px;font-size:12px;align-items:center;overflow-x:auto;-webkit-overflow-scrolling:touch">
+        <div style="font-size:11px;color:var(--text-3);font-weight:700">期數</div><div style="font-size:11px;color:var(--text-3);font-weight:700">T100</div><div style="font-size:11px;color:var(--text-3);font-weight:700">T1000</div><div style="font-size:11px;color:var(--text-3);font-weight:700">T5000</div><div style="font-size:11px;color:var(--text-3);font-weight:700">T10000</div>
+        <sc-for list="{{ accEvents }}" as="e" hint-placeholder-count="9">
+          <button type="button" onClick="{{ onAccEvGo }}" data-v="{{ e.id }}" style="text-align:left;padding:4px 0;border:0;background:transparent;cursor:pointer;color:var(--ink)"><div style="font-weight:800">第 {{ e.id }} 期</div><div style="font-size:11px;color:var(--text-3);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ e.name }}　{{ e.meta }}</div></button>
+          <div style="font-family:var(--font-num);color:var(--text-2)">{{ e.c100.v }} <span style="color:{{ e.c100.color }};font-weight:700;font-size:11px">{{ e.c100.e }}</span></div>
+          <div style="font-family:var(--font-num);color:var(--text-2)">{{ e.c1000.v }} <span style="color:{{ e.c1000.color }};font-weight:700;font-size:11px">{{ e.c1000.e }}</span></div>
+          <div style="font-family:var(--font-num);color:var(--text-2)">{{ e.c5000.v }} <span style="color:{{ e.c5000.color }};font-weight:700;font-size:11px">{{ e.c5000.e }}</span></div>
+          <div style="font-family:var(--font-num);color:var(--text-2)">{{ e.c10000.v }} <span style="color:{{ e.c10000.color }};font-weight:700;font-size:11px">{{ e.c10000.e }}</span></div>
+        </sc-for>
+      </div>
+    </section>
+    </sc-if>
+  </div>
