@@ -1,0 +1,63 @@
+<!-- isAndroid 這一頁的模板。殼層 app.html 在 isAndroid 成立時才抓這個檔（js/app.js 的 loadTpl）。
+     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals（androidVals）。
+     App 本體是 android/ 的 Trusted Web Activity 外殼；APK 在 download/sekai-center.apk，
+     /.well-known/assetlinks.json（vercel.json 導到 download/assetlinks.json）寫著簽章指紋。
+     換新版 APK 時改 js/app.js 的 ANDROID_APK（版本、大小、SHA-256），這裡不用動。 -->
+  <div class="set-page" style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column;gap:14px">
+
+    <div class="set-card" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+      <img src="icons/icon-maskable-512.png" alt="" width="84" height="84" style="width:84px;height:84px;border-radius:20px;flex:none;box-shadow:0 6px 18px rgba(20,29,51,.22)">
+      <div style="flex:1;min-width:200px">
+        <div style="font-size:18px;font-weight:800;color:var(--ink)">SEKAI 資源中心 App</div>
+        <div style="font-size:13px;color:var(--text-3);margin-top:2px"><span>{{ andVerLine }}</span> · <span>Android 7.0 以上 · 免 Google Play</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <a href="/download/sekai-center.apk" download="SEKAI-Center.apk" style="display:inline-flex;align-items:center;min-height:44px;padding:0 22px;border-radius:999px;background:var(--cta);color:#fff;font-size:15px;font-weight:800;text-decoration:none">下載 APK</a>
+        </div>
+      </div>
+      <sc-if value="{{ andInApp }}">
+        <div style="flex-basis:100%;padding:10px 14px;border-radius:var(--r-md);background:color-mix(in oklab,var(--accent) 12%,transparent);color:var(--text);font-size:13px;line-height:1.6">你現在就是用 App（或已安裝的版本）開的，不用再裝一次。有新版時下載新的 APK 直接裝在上面就好。</div>
+      </sc-if>
+      <sc-if value="{{ andIOS }}">
+        <div style="flex-basis:100%;padding:10px 14px;border-radius:var(--r-md);background:color-mix(in oklab,var(--accent) 12%,transparent);color:var(--text);font-size:13px;line-height:1.6">這個 App 只能裝在 Android。iPhone、iPad 請用 Safari 打開本站，點「分享」→「加入主畫面」，一樣是全螢幕。</div>
+      </sc-if>
+      <sc-if value="{{ andDesk }}">
+        <div style="flex-basis:100%;padding:10px 14px;border-radius:var(--r-md);background:color-mix(in oklab,var(--accent) 12%,transparent);color:var(--text);font-size:13px;line-height:1.6">在電腦上？用 Android 手機打開本站，到「我的 → 說明與社群 → Android App」下載。</div>
+      </sc-if>
+    </div>
+
+    <section class="set-card">
+      <div class="set-h"><b>怎麼安裝</b></div>
+      <ol style="margin:6px 0 0;padding-left:1.4em;font-size:13px;line-height:1.75;color:var(--text)">
+        <li>用手機按上面的「下載 APK」。</li>
+        <li>下載完點通知，或到「檔案」→「下載」打開 SEKAI-Center.apk。</li>
+        <li>第一次會問要不要允許「安裝不明應用程式」：點「設定」，把用來下載的那個 App（Chrome、檔案管理）打開，再按返回。</li>
+        <li>按「安裝」。如果跳出 Play 安全防護的提醒，點「更多詳細資料」→「仍要安裝」。</li>
+        <li>裝好後桌面會多一個「SEKAI 中心」圖示。</li>
+      </ol>
+      <div style="font-size:12px;color:var(--text-3);margin-top:8px;line-height:1.6">之後有新版本時，下載新的 APK 直接裝在舊版上面就好，資料和登入都會保留。</div>
+    </section>
+
+    <section class="set-card">
+      <div class="set-h"><b>App 版多了什麼</b></div>
+      <ul style="margin:6px 0 0;padding-left:1.4em;font-size:13px;line-height:1.75;color:var(--text)">
+        <li>全螢幕：沒有網址列和分頁，畫面全部給內容。</li>
+        <li>長按圖示捷徑：活動、圖鑑、工具、我的，一按直達。</li>
+        <li>通知：網站的通知會用 App 的名字跳出來。</li>
+        <li>離線：看過的頁面沒網路也打得開。</li>
+        <li>在 LINE、Discord、QQ 點本站連結，會直接用 App 開。</li>
+        <li>沒有 Chrome 的手機（例如華為）會改用手機內建的瀏覽元件開。</li>
+        <li>跟網站共用同一套登入、設定與收藏；網站更新時不用重裝。</li>
+      </ul>
+    </section>
+
+    <section class="set-card">
+      <div class="set-h"><b>常見問題</b></div>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-top:8px;font-size:13px;line-height:1.7;color:var(--text)">
+        <div><b style="color:var(--ink)">為什麼上面還是出現網址列？</b><br>App 要先跟網站核對身分，核對成功才會全螢幕。第一次開、或剛裝好沒網路時可能會先看到網址列，連上網路後把 App 關掉再開一次就好。手機的 Chrome 太舊也可能這樣，更新 Chrome 後再試。</div>
+        <div><b style="color:var(--ink)">安全嗎？會讀我的資料嗎？</b><br>App 只做一件事：全螢幕打開本站。只申請「網路」和「通知」兩個權限，不讀聯絡人、相片或檔案。想確認下載的檔案沒被改過，可以比對下面的 SHA-256。</div>
+        <div style="font-family:var(--font-mono,monospace);font-size:11px;color:var(--text-3);overflow-wrap:anywhere;line-height:1.6">APK SHA-256: {{ andSha }}<br>簽章憑證 SHA-256：71:06:0A:5F:E9:4D:2B:C2:C0:A7:AE:00:47:04:D5:08:61:04:10:86:DC:81:1C:E7:7F:00:A9:7D:35:6D:33:8E</div>
+        <div><b style="color:var(--ink)">iPhone 可以裝嗎？</b><br>不行，APK 只能裝在 Android。iPhone、iPad 用 Safari 打開本站，點下方的「分享」→「加入主畫面」，效果差不多。</div>
+        <div><b style="color:var(--ink)">怎麼移除？</b><br>長按桌面上的「SEKAI 中心」圖示 →「解除安裝」。</div>
+      </div>
+    </section>
+  </div>

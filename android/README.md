@@ -40,4 +40,5 @@ cp app/build/outputs/apk/release/app-release.apk ../download/sekai-center.apk
 ## 發新版
 1. 把 `app/build.gradle.kts` 的 `versionCode` 加 1，`versionName` 改成新版號。
 2. 照上面的步驟編譯，複製到 `download/sekai-center.apk`。
-3. 更新 `android.html` 上的版本、大小與 APK 的 SHA-256（`sha256sum download/sekai-center.apk`）。
+3. 更新 `js/app.js` 的 `ANDROID_APK`（版本、大小 KB、APK 的 SHA-256：`sha256sum download/sekai-center.apk`），
+   主站「我的 → 說明與社群 → Android App」就會顯示新版資訊。

@@ -719,7 +719,10 @@ const Music = (() => {
   function ui() { const f = t / D * 100; fill.style.width = f + '%'; knob.style.left = f + '%'; tm.textContent = fmt(t) + ' / ' + fmt(D);
     const k = curCh(); chName.textContent = CH[k][0]; [...$('#chs').children].forEach((b, i) => b.classList.toggle('on', i === k));
     $('#pp').innerHTML = playing ? ICP.pause : ICP.play; $('#pp').setAttribute('aria-label', playing ? '暫停' : '播放'); }
-  function frame(now) { if (!playing) return; const dt = Math.min(.1, (now - last) / 1000); last = now; t += dt;
+  function frame(now) { if (!playing) return;
+    // rAF 給的 now 是這一幀開始的時間，可能比 play() 記下的 performance.now() 還早（電腦忙時更明顯）→ dt 變負數、時間倒退，
+    // 點章節後會退回上一章的尾巴（章節標題還是上一章）。負的一律當 0。
+    const dt = Math.max(0, Math.min(.1, (now - last) / 1000)); last = Math.max(last, now); t += dt;
     if (t >= D) { t = D; R(t); pause(); $('#end').hidden = false; ui(); return; }
     Music.tick(t, D);
     R(t); ui(); raf = requestAnimationFrame(frame); }
