@@ -12130,5 +12130,18 @@
 "・限 {0}": " · limit {0}",
 "兌換所 #": "Exchange #",
 "項是台服獨有、日服沒有的項目，獎勵內容官方資料沒有公開，只列價格。": " items exist only on TW, not JP; their rewards are not published in the official data, so only prices are listed.",
-"・限": " · limit"
+"・限": " · limit",
+"原版是髮絲線分層、等寬數字與 SEKAI 青的簡潔介面；文青版換成深藍 × 香檳金、襯線標題與直角細框；舞台版把網站變成一座演唱會舞台；另外六版各是一個團體的セカイ。網站 icon 也跟著換，選擇記在這台裝置。": "Original is a clean interface with hairline layers, monospaced numbers and SEKAI cyan; Literary switches to deep navy × champagne gold with serif headings and square hairline frames; Stage turns the site into a concert stage; the other six are each one unit's SEKAI. The site icon changes too, and your choice is saved on this device.",
+"可能是太早的期數，資料來源沒有收錄。換一期試試。": "It may be too early an event for the data source to have it. Try another event.",
+"換個關鍵字試試，例如頁面名稱、角色或歌名。": "Try another keyword, such as a page name, character or song title.",
+"換個關鍵字，或清空搜尋看全部教學。": "Try another keyword, or clear the search to see every guide.",
+"沒有符合條件的卡片": "No cards match these filters",
+"試著放寬篩選條件，或清空搜尋。": "Try loosening the filters or clearing the search.",
+"這一期沒有可查的排名資料": "No ranking data for this event",
+"髮絲線分層、等寬數字，簡潔的資料介面": "Hairline layers and monospaced numbers: a clean data interface",
+"全站改版成設計系統 2.0：更俐落的資料介面，開站少下載約 1 MB 字型": "Site redesigned to Design System 2.0: a crisper data interface and about 1 MB less font download on first visit",
+"八個顯示版本照舊，Live2D 檢視器與素材瀏覽器也換成同一套樣子": "The eight display versions stay as they were, and the Live2D Viewer and Asset Browser now use the same look",
+"因為中文不再下載網路字型，第一次開站少抓約 1 MB": "Chinese text no longer downloads a web font, so the first visit loads about 1 MB less",
+"字級從 35 種收成 10 種、圓角從 23 種收成 5 階，標籤配色收成 8 個色系；所有文字在深淺色都過 4.5:1 對比": "Font sizes went from 35 to 10, corner radii from 23 values to 5 steps and tag colours to 8 hue families; all text passes 4.5:1 contrast in light and dark",
+"照新的設計規範重整原版的樣子：介面字改用各平台內建的黑體，數字、時間、ID 一律等寬（欄位對齊、跳動時不晃）；卡片改用髮絲線分層、不再加陰影；按鈕從漸層改成實心的 SEKAI 青；分頁籤變成下陷軌道，前面標上 01、02 頁序；背景的光暈換成淡淡的網格": "The Original version was reworked to the new design guide: interface text uses each platform's built-in sans-serif, and numbers, times and IDs are monospaced (columns line up and nothing jiggles when they change); cards are separated by hairlines instead of shadows; buttons are solid SEKAI cyan instead of gradients; subtabs sit in a recessed track numbered 01, 02; and the background glow is now a faint grid"
 }

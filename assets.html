@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-auto-theme>
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
@@ -12,69 +12,64 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://project-sekai-center.com/assets">
 <link rel="canonical" href="https://project-sekai-center.com/assets">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f2f4fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#080e1a" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
 <link rel="icon" href="./favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <!-- 素材瀏覽器：目錄與檔案來自 Moesekai 的素材站（storage.pjsk.moe，公開、允許跨站讀取）。
      目錄檔是一份 gzip 的 JSON（台服約 4 MB、解開 34 MB、77 萬個檔），在 Web Worker 裡解壓與解析，主畫面不卡；
      之後的「列出資料夾」「搜尋檔名」都問 Worker。網址的 # 記住伺服器與路徑，可以直接分享某個資料夾。 -->
+<script>try{var _t=localStorage.getItem('sekai-theme')||localStorage.getItem('sekai-app-theme');if(_t==='dark'||_t==='light')document.documentElement.classList.add('theme-'+_t);}catch(e){}</script>
+<link rel="stylesheet" href="./css/tokens.css?v=5517442912">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="./css/fonts.css?v=04d34c69c7">
+<link rel="stylesheet" href="./css/tool.css?v=f1b2bc2fd4">
 <style>
-:root{--fg:#000;--bg:#fff;--mute:#5f5f5f;--line:#000;--soft:#e6e6e6;--hover:#f4f4f4;--accent:#0b819a}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--fg:#fff;--bg:#000;--mute:#a8a8a8;--line:#fff;--soft:#2a2a2a;--hover:#111;--accent:#5fd0e6}}
-:root[data-theme="dark"]{--fg:#fff;--bg:#000;--mute:#a8a8a8;--line:#fff;--soft:#2a2a2a;--hover:#111;--accent:#5fd0e6}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;min-height:100dvh}
-a{color:inherit}
-.wrap{max-width:1180px;margin:0 auto;padding:36px 20px 64px}
-header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;border-bottom:2px solid var(--line);padding-bottom:16px}
-h1{font-size:40px;line-height:1.1;font-weight:900;letter-spacing:2px}
-.sub{color:var(--mute);margin-top:8px;font-size:14px;max-width:62ch}
-.links{display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
-.links a{text-decoration:none;border-bottom:1px solid var(--fg)}
-.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0 10px}
-.seg{display:inline-flex;border:1px solid var(--line)}
-.seg button{background:none;border:0;font:inherit;font-size:13px;padding:6px 14px;cursor:pointer;color:var(--fg)}
-.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg);font-weight:700}
-input[type=search]{flex:1;min-width:200px;font:inherit;font-size:15px;color:var(--fg);background:var(--bg);border:0;border-bottom:1px solid var(--fg);padding:6px 2px;border-radius:0;outline:none}
-input[type=search]:focus{border-bottom-width:2px}
-.crumb{display:flex;flex-wrap:wrap;gap:4px;font-size:13px;margin:6px 0 12px;color:var(--mute)}
-.crumb button{background:none;border:0;font:inherit;color:var(--fg);cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
-.crumb span{color:var(--mute)}
-.status{font-size:13px;color:var(--mute);margin:8px 0}
-.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:20px}
+.bar{display:flex;gap:var(--space-3);flex-wrap:wrap;align-items:center;margin:var(--space-5) 0 var(--space-2)}
+.bar input[type=search]{flex:1;min-width:0;flex-basis:200px;width:auto}
+.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1);font:500 12px/20px var(--font-mono);margin:var(--space-2) 0;color:var(--text-subtle)}
+.crumb button{background:none;border:0;font:inherit;color:var(--accent-text);cursor:pointer;padding:0 2px;border-radius:var(--r-xs)}
+.crumb button:hover{background:var(--accent-tint)}
+.crumb span{color:var(--text-subtle)}
+.status{font:500 12px/20px var(--font-mono);color:var(--text-subtle);margin:var(--space-1) 0 var(--space-3)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:var(--space-4)}
 @media (max-width:860px){.main{grid-template-columns:1fr}}
 .main>*{min-width:0}
-input[type=search]{min-width:0;flex-basis:200px}
-.list{border-top:2px solid var(--line)}
-.row{display:flex;align-items:center;gap:10px;padding:7px 6px;border-bottom:1px solid var(--soft);cursor:pointer;font-size:14px;width:100%;background:none;border-left:0;border-right:0;border-top:0;color:var(--fg);text-align:left;font-family:inherit}
-.row:hover,.row[aria-current="true"]{background:var(--hover)}
-.row .ic{flex:none;width:20px;text-align:center;color:var(--mute)}
+.list{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);overflow:hidden}
+.list:empty{display:none}
+.row{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-3);border:0;border-bottom:1px solid var(--line);cursor:pointer;font:400 13px/20px var(--font-sans);width:100%;background:none;color:var(--text);text-align:left}
+.row:last-child{border-bottom:0}
+.row:hover{background:var(--surface-2)}
+.row[aria-current="true"]{background:var(--accent-tint);color:var(--text-strong);box-shadow:inset 2px 0 0 var(--accent)}
+.row .ic{flex:none;width:20px;text-align:center;color:var(--text-subtle);font-family:var(--font-mono)}
 .row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row .sz{flex:none;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
-.more{margin:10px 0;font:inherit;font-size:13px;background:none;border:1px solid var(--line);padding:6px 14px;cursor:pointer;color:var(--fg)}
-.pv{position:sticky;top:12px;align-self:start;border:1px solid var(--line);padding:14px;min-height:180px}
-.pv h2{font-size:14px;font-weight:700;word-break:break-all}
-.pv .meta{font-size:12px;color:var(--mute);margin:4px 0 10px;word-break:break-all}
-.pv img,.pv video{max-width:100%;max-height:60dvh;display:block;margin:0 auto;background:repeating-conic-gradient(var(--soft) 0 25%,transparent 0 50%) 0 0/16px 16px}
+.row .sz{flex:none;font:500 12px/16px var(--font-mono);color:var(--text-subtle);font-variant-numeric:tabular-nums}
+.more{margin-top:var(--space-3)}
+.pv{position:sticky;top:var(--space-3);align-self:start;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);padding:var(--space-4);min-height:180px}
+.pv h2{font:700 16px/24px var(--font-sans);color:var(--text-strong);word-break:break-all}
+.pv .meta{font:500 12px/16px var(--font-mono);color:var(--text-subtle);margin:var(--space-1) 0 var(--space-3);word-break:break-all}
+.pv img,.pv video{max-width:100%;max-height:60dvh;display:block;margin:0 auto;border-radius:var(--r-sm);background:repeating-conic-gradient(var(--surface-sunken) 0 25%,transparent 0 50%) 0 0/16px 16px}
 .pv audio{width:100%}
-.pv pre{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-all;max-height:60dvh;overflow:auto;background:var(--hover);padding:10px}
-.pv .acts{display:flex;gap:12px;margin-top:10px;font-size:13px;flex-wrap:wrap}
-.pv .acts a{border-bottom:1px solid var(--fg);text-decoration:none}
-.empty{color:var(--mute);font-size:13px}
-footer{margin-top:32px;font-size:12px;color:var(--mute);border-top:1px solid var(--soft);padding-top:12px}
+.pv pre{font:12px/1.6 var(--font-mono);white-space:pre-wrap;word-break:break-all;max-height:60dvh;overflow:auto;background:var(--surface-sunken);border-radius:var(--r-md);padding:var(--space-3)}
+.pv .acts{display:flex;gap:var(--space-2);margin-top:var(--space-3);flex-wrap:wrap}
+.pv .acts a{display:inline-flex;align-items:center;height:28px;padding:0 var(--space-3);border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--text-strong);font:600 12px/1 var(--font-sans);text-decoration:none}
+.pv .acts a:first-child{background:var(--accent-fill);border-color:transparent;color:var(--on-accent)}
+.pv .empty{padding:var(--space-6) var(--space-4)}
 </style>
 <script src="./js/sb-fallback.js?v=c517922ddd"></script>
 <link rel="stylesheet" href="./css/polish.css?v=8e02b26d18">
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div>
-      <h1>素材瀏覽器</h1>
-      <p class="sub">世界計畫遊戲素材的完整目錄：一層一層點進資料夾，或直接搜尋檔名；圖片、音樂、影片與文字檔可以直接預覽，也能開原檔下載。</p>
-    </div>
-    <div class="links"><a href="/">回 SEKAI 資源中心</a><a href="/live2d">Live2D 檢視器</a><a href="/costumes">服裝圖鑑</a></div>
+  <div class="topbar">
+    <a class="brand" href="/"><img src="./icons/icon.svg" alt="">SEKAI 資源中心</a>
+    <nav class="links" aria-label="相關頁面"><a class="btn sm" href="/live2d">Live2D 檢視器</a><a class="btn sm" href="/costumes">服裝圖鑑</a></nav>
+  </div>
+  <header class="hero">
+    <p class="overline">TOOLS · ASSET BROWSER</p>
+    <h1>素材瀏覽器</h1>
+    <p class="sub">世界計畫遊戲素材的完整目錄：一層一層點進資料夾，或直接搜尋檔名；圖片、音樂、影片與文字檔可以直接預覽，也能開原檔下載。</p>
   </header>
 
   <div class="bar">
@@ -90,9 +85,9 @@ footer{margin-top:32px;font-size:12px;color:var(--mute);border-top:1px solid var
   <div class="main">
     <div>
       <div class="list" id="list"></div>
-      <button type="button" class="more" id="more" hidden>顯示更多</button>
+      <button type="button" class="btn more" id="more" hidden>顯示更多</button>
     </div>
-    <aside class="pv" id="pv" aria-live="polite"><p class="empty">點一個檔案，在這裡預覽。</p></aside>
+    <aside class="pv" id="pv" aria-live="polite"><p class="empty"><b>還沒選檔案</b>點左邊任一個檔案，在這裡預覽。</p></aside>
   </div>
 
   <footer>目錄與檔案由 Moesekai（pjsk.moe）的素材站 storage.pjsk.moe 提供；本站只負責瀏覽介面，不保存任何素材。素材著作權屬 SEGA／Colorful Palette／Crypton Future Media 等權利人。</footer>
@@ -162,7 +157,7 @@ footer{margin-top:32px;font-size:12px;color:var(--mute);border-top:1px solid var
       if (x.dir) html += '<button type="button" class="row" data-go="' + esc(full) + '"><span class="ic">▸</span><span class="nm">' + esc(st.q ? full : x.name) + '/</span><span class="sz">' + x.n.toLocaleString() + ' 個檔</span></button>';
       else html += '<button type="button" class="row" data-file="' + esc(full) + '" data-type="' + esc(x.type) + '" data-size="' + x.size + '"' + (st.sel === full ? ' aria-current="true"' : '') + '><span class="ic">·</span><span class="nm">' + esc(st.q ? full : x.name) + '</span><span class="sz">' + kb(x.size) + '</span></button>';
     });
-    $('list').innerHTML = html || '<p class="empty" style="padding:12px 6px">這裡沒有東西。</p>';
+    $('list').innerHTML = html || '<p class="empty"><b>這裡沒有東西</b>換個資料夾，或清空搜尋。</p>';
     $('more').hidden = st.items.length <= st.shown;
     $('more').textContent = '顯示更多（' + st.shown + ' / ' + st.items.length + '）';
     crumb();

@@ -1,0 +1,92 @@
+/* SEKAI 資源中心 設計系統 2.0 的色票（design system 匯出的 tokens.css，改成本站的主題選擇器），加上舊變數名稱的相容層。
+   深色：:root.theme-dark（App）、:root.dark（經典版 index.html）、[data-theme="dark"]（獨立工具頁）；
+   <html data-auto-theme> 的頁面在沒選淺色時跟著系統深色。九個顯示版本（skin-*）照舊覆寫舊名字（--card、--text-2…），所以舊樣式照常跟著版本變。
+   新樣式盡量寫舊名字（版本會覆寫）；只有舊系統沒有的（--surface-inverse、--accent-tint、--focus、--line-grid、--font-mono…）才用新名字。 */
+:root{
+--bg:#f2f4fa;--surface:#ffffff;--surface-2:#f6f8fc;--surface-sunken:#eaeef6;
+--surface-inverse:#141d33;--text-inverse:#f2f5fb;--text-strong:#192541;--text:#353f55;
+--text-muted:#50596e;--text-subtle:#626b7d;--line:#dce0e8;--line-strong:#8f95a2;
+--line-grid:#e4e8f0;--accent:#0eb3c5;--accent-text:#027680;--accent-fill:#08808a;
+--on-accent:#ffffff;--accent-tint:#d4f6fa;--focus:var(--accent-text);--success-text:#0f7b3f;
+--success-tint:#ddf8e3;--warning-text:#945f00;--warning-tint:#ffedd8;--danger-text:#ae4b4c;
+--danger-tint:#ffebe9;--unit-ln:#4455dd;--unit-ln-text:#4965bc;--unit-mmj:#88cc44;
+--unit-mmj-text:#4c7602;--unit-vbs:#ee6644;--unit-vbs-text:#b14b30;--unit-wxs:#ffbb33;
+--unit-wxs-text:#886501;--unit-n25:#aa66cc;--unit-n25-text:#8c53a7;--unit-vs:#44cccc;
+--unit-vs-text:#067588;--unit-mix:#ff6699;--unit-mix-text:#af4666;--tag-cyan-bg:#d1f7fb;
+--tag-cyan-fg:#08717b;--tag-blue-bg:#e6effe;--tag-blue-fg:#3265af;--tag-violet-bg:#f1ebfe;
+--tag-violet-fg:#7554a7;--tag-magenta-bg:#fee7f3;--tag-magenta-fg:#9c467a;--tag-red-bg:#fee9e6;
+--tag-red-fg:#a74642;--tag-orange-bg:#feeadf;--tag-orange-fg:#a24d10;--tag-amber-bg:#fcedd1;
+--tag-amber-fg:#845f04;--tag-green-bg:#dcf7e1;--tag-green-fg:#127637;--tag-neutral-bg:#e7ebf4;
+--tag-neutral-fg:#5b6375;--sh-1:0 1px 2px rgba(20,29,51,.06);--sh-2:0 2px 6px rgba(20,29,51,.06), 0 12px 32px rgba(20,29,51,.10);--sh-3:0 8px 20px rgba(20,29,51,.10), 0 28px 70px rgba(20,29,51,.18);
+--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;
+--space-5:20px;--space-6:24px;--space-8:32px;--space-10:40px;
+--space-12:48px;--space-16:64px;--r-xs:4px;--r-sm:8px;
+--r-md:12px;--r-lg:16px;--r-pill:999px;--font-sans:'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;
+--font-display:'Archivo','Noto Sans TC','PingFang TC',system-ui,sans-serif;--font-mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;--font-rounded:'Huninn','M PLUS Rounded 1c','Noto Sans TC',sans-serif;--text-caption-11:500 11px/16px var(--font-sans);
+--text-label-12:600 12px/16px var(--font-sans);--text-body-13:400 13px/20px var(--font-sans);--text-body-14:400 14px/22px var(--font-sans);--text-title-16:700 16px/24px var(--font-sans);
+--text-title-20:700 20px/28px var(--font-sans);--text-heading-24:800 24px/30px var(--font-display);--text-display-32:800 32px/36px var(--font-display);--text-display-48:900 48px/50px var(--font-display);
+--text-overline-11:600 11px/16px var(--font-mono);--text-data-12:500 12px/16px var(--font-mono);--text-data-14:500 14px/20px var(--font-mono);--text-num-24:600 24px/28px var(--font-mono);
+--text-num-40:600 40px/44px var(--font-mono);
+color-scheme:light}
+:root.theme-dark,:root.dark,:root[data-theme="dark"]{
+--bg:#080e1a;--surface:#101725;--surface-2:#192030;--surface-sunken:#050914;
+--surface-inverse:#ebeef5;--text-inverse:#0f1624;--text-strong:#f2f5fc;--text:#b9c1d2;
+--text-muted:#949eb1;--text-subtle:#80899b;--line:#262e3d;--line-strong:#5e646f;
+--line-grid:#181f2e;--accent:#33cfe0;--accent-text:#39bbc8;--accent-fill:#33cfe0;
+--on-accent:#06141c;--accent-tint:#012d31;--focus:var(--accent);--success-text:#61b57a;
+--success-tint:#0a2f17;--warning-text:#d49948;--warning-tint:#382100;--danger-text:#eb8986;
+--danger-tint:#3f1919;--unit-ln:#7788ff;--unit-ln-text:#85a2f0;--unit-mmj:#a5e05e;
+--unit-mmj-text:#88b05d;--unit-vbs:#ff8577;--unit-vbs-text:#e98b72;--unit-wxs:#ffcc55;
+--unit-wxs-text:#c89e41;--unit-n25:#c58aeb;--unit-n25-text:#c391dd;--unit-vs:#55dddd;
+--unit-vs-text:#1db4cf;--unit-mix:#ff85ad;--unit-mix-text:#e888a0;--tag-cyan-bg:#023237;
+--tag-cyan-fg:#39bbc8;--tag-blue-bg:#172b49;--tag-blue-fg:#7dabee;--tag-violet-bg:#302445;
+--tag-violet-fg:#b59be6;--tag-magenta-bg:#401e32;--tag-magenta-fg:#dd8fbb;--tag-red-bg:#451e1c;
+--tag-red-fg:#e98f88;--tag-orange-bg:#43210d;--tag-orange-fg:#e3966a;--tag-amber-bg:#3a2800;
+--tag-amber-fg:#cca352;--tag-green-bg:#11331b;--tag-green-fg:#72bb82;--tag-neutral-bg:#252b38;
+--tag-neutral-fg:#909aad;--sh-1:0 1px 2px rgba(0,0,0,.4);--sh-2:0 2px 6px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.5);--sh-3:0 8px 20px rgba(0,0,0,.5), 0 28px 70px rgba(0,0,0,.6);
+
+color-scheme:dark}
+@media (prefers-color-scheme:dark){:root[data-auto-theme]:not(.theme-light):not([data-theme="light"]){
+--bg:#080e1a;--surface:#101725;--surface-2:#192030;--surface-sunken:#050914;
+--surface-inverse:#ebeef5;--text-inverse:#0f1624;--text-strong:#f2f5fc;--text:#b9c1d2;
+--text-muted:#949eb1;--text-subtle:#80899b;--line:#262e3d;--line-strong:#5e646f;
+--line-grid:#181f2e;--accent:#33cfe0;--accent-text:#39bbc8;--accent-fill:#33cfe0;
+--on-accent:#06141c;--accent-tint:#012d31;--focus:var(--accent);--success-text:#61b57a;
+--success-tint:#0a2f17;--warning-text:#d49948;--warning-tint:#382100;--danger-text:#eb8986;
+--danger-tint:#3f1919;--unit-ln:#7788ff;--unit-ln-text:#85a2f0;--unit-mmj:#a5e05e;
+--unit-mmj-text:#88b05d;--unit-vbs:#ff8577;--unit-vbs-text:#e98b72;--unit-wxs:#ffcc55;
+--unit-wxs-text:#c89e41;--unit-n25:#c58aeb;--unit-n25-text:#c391dd;--unit-vs:#55dddd;
+--unit-vs-text:#1db4cf;--unit-mix:#ff85ad;--unit-mix-text:#e888a0;--tag-cyan-bg:#023237;
+--tag-cyan-fg:#39bbc8;--tag-blue-bg:#172b49;--tag-blue-fg:#7dabee;--tag-violet-bg:#302445;
+--tag-violet-fg:#b59be6;--tag-magenta-bg:#401e32;--tag-magenta-fg:#dd8fbb;--tag-red-bg:#451e1c;
+--tag-red-fg:#e98f88;--tag-orange-bg:#43210d;--tag-orange-fg:#e3966a;--tag-amber-bg:#3a2800;
+--tag-amber-fg:#cca352;--tag-green-bg:#11331b;--tag-green-fg:#72bb82;--tag-neutral-bg:#252b38;
+--tag-neutral-fg:#909aad;--sh-1:0 1px 2px rgba(0,0,0,.4);--sh-2:0 2px 6px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.5);--sh-3:0 8px 20px rgba(0,0,0,.5), 0 28px 70px rgba(0,0,0,.6);
+
+color-scheme:dark}}
+/* ===== 相容層：舊變數名 → 2.0 色票（app.html 與 css/core.css 兩套舊名字都在這裡） ===== */
+:root{
+--card:var(--surface);--card-2:var(--surface-2);--bg-soft:var(--surface-sunken);--ink:var(--text-strong);--primary:var(--text-strong);
+--text-2:var(--text-muted);--text-light:var(--text-muted);--secondary:var(--text-muted);--text-3:var(--text-subtle);--accent-deep:var(--accent-text);
+--link:var(--accent-text);--ok:var(--success-text);--warn:var(--warning-text);--bad:var(--danger-text);--border:var(--line);
+--border-2:var(--line-strong);--border-strong:var(--line-strong);--ln-color:var(--unit-ln);--mmj-color:var(--unit-mmj);--vbs-color:var(--unit-vbs);
+--wxs-color:var(--unit-wxs);--n25-color:var(--unit-n25);--vs-color:var(--unit-vs);--mix-color:var(--unit-mix);--sh-xs:var(--sh-1);
+--sh-sm:var(--sh-1);--sh-md:var(--sh-2);--sh-lg:var(--sh-3);--shadow-xs:var(--sh-1);--shadow-sm:var(--sh-1);
+--shadow-md:var(--sh-2);--shadow-lg:var(--sh-3);--fes-bg:var(--tag-amber-bg);--lim-bg:var(--tag-magenta-bg);--rr-bg:var(--tag-red-bg);
+--nm-bg:var(--tag-green-bg);--nb-bg:var(--tag-green-bg);--paid-bg:var(--tag-orange-bg);--sup-bg:var(--tag-orange-bg);--bd-bg:var(--tag-violet-bg);
+--cb-bg:var(--tag-violet-bg);--live-bg:var(--tag-violet-bg);--wl-bg:var(--tag-blue-bg);--free-bg:var(--tag-cyan-bg);--gift-bg:var(--tag-cyan-bg);
+--song-bg:var(--tag-cyan-bg);--login-bg:var(--tag-amber-bg);--ms-bg:var(--tag-green-bg);--sel-bg:var(--tag-neutral-bg);--ot-bg:var(--tag-neutral-bg);
+--fes-fg:var(--tag-amber-fg);--lim-fg:var(--tag-magenta-fg);--rr-fg:var(--tag-red-fg);--nm-fg:var(--tag-green-fg);--nb-fg:var(--tag-green-fg);
+--paid-fg:var(--tag-orange-fg);--sup-fg:var(--tag-orange-fg);--bd-fg:var(--tag-violet-fg);--cb-fg:var(--tag-violet-fg);--live-fg:var(--tag-violet-fg);
+--wl-fg:var(--tag-blue-fg);--free-fg:var(--tag-cyan-fg);--gift-fg:var(--tag-cyan-fg);--song-fg:var(--tag-cyan-fg);--login-fg:var(--tag-amber-fg);
+--ms-fg:var(--tag-green-fg);--sel-fg:var(--tag-neutral-fg);--ot-fg:var(--tag-neutral-fg);--fes-text:var(--tag-amber-fg);--limited-text:var(--tag-magenta-fg);
+--rerun-text:var(--tag-red-fg);--normal-text:var(--tag-green-fg);--paid-text:var(--tag-orange-fg);--birthday-text:var(--tag-violet-fg);--wl-text:var(--tag-blue-fg);
+--other-text:var(--tag-neutral-fg);--limited-bg:var(--tag-magenta-bg);--rerun-bg:var(--tag-red-bg);--normal-bg:var(--tag-green-bg);--birthday-bg:var(--tag-violet-bg);
+--other-bg:var(--tag-neutral-bg);--font-num:var(--font-mono);--accent-solid:var(--accent-fill);--cta:var(--accent-fill);--grad-cta:var(--accent-fill);
+--ink-grad:var(--surface-inverse);--grad-ink:var(--surface-inverse);--rainbow:var(--accent);}
+:root.theme-dark,:root.dark,:root[data-theme="dark"]{--cta:#0b7f8a;--grad-cta:#0b7f8a;--accent-solid:var(--accent);--ink-grad:#1b2440;--grad-ink:#1b2440;}
+@media (prefers-color-scheme:dark){:root[data-auto-theme]:not(.theme-light):not([data-theme="light"]){--cta:#0b7f8a;--grad-cta:#0b7f8a;--accent-solid:var(--accent);--ink-grad:#1b2440;--grad-ink:#1b2440;}}
+/* 團體主題色、配色風格與顯示版本會換 --accent：實心按鈕跟著換（同色相壓暗到白字 4.5:1 以上；深色主題的 accent-fill 用原色配深字） */
+:root[class*="unit-"],:root[class*="tone-"],:root[class*="skin-"]{--accent-fill:color-mix(in srgb,var(--accent) 58%,#000);--cta:color-mix(in srgb,var(--accent) 58%,#000)}
+:root.theme-dark[class*="unit-"],:root.theme-dark[class*="tone-"],:root.theme-dark[class*="skin-"],:root.dark[class*="unit-"],:root.dark[class*="tone-"],:root.dark[class*="skin-"],:root[data-theme="dark"][class*="unit-"],:root[data-theme="dark"][class*="tone-"],:root[data-theme="dark"][class*="skin-"]{--accent-fill:var(--accent)}
+@media (prefers-color-scheme:dark){:root[data-auto-theme]:not(.theme-light):not([data-theme="light"])[class*="unit-"],:root[data-auto-theme]:not(.theme-light):not([data-theme="light"])[class*="tone-"],:root[data-auto-theme]:not(.theme-light):not([data-theme="light"])[class*="skin-"]{--accent-fill:var(--accent)}}
