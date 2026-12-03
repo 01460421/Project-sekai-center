@@ -8940,7 +8940,7 @@ class Component extends DCLogic {
     if (p === 'stickers') {
       this.loadCollect();
       // 貼圖的粉圓字型：2.0 之後全站不再預載圓體，進貼圖頁才載 css/fonts-rounded.css
-      if (!document.getElementById('sc-fonts-rounded')) { const l = document.createElement('link'); l.id = 'sc-fonts-rounded'; l.rel = 'stylesheet'; l.href = './css/fonts-rounded.css?v=1cf96b9fb3'; l.onload = () => { try { document.fonts.load('800 40px Huninn').then(() => this.stkDraw()); } catch (e) {} }; document.head.appendChild(l); }
+      if (!document.getElementById('sc-fonts-rounded')) { const l = document.createElement('link'); l.id = 'sc-fonts-rounded'; l.rel = 'stylesheet'; l.href = './css/fonts-rounded.css?v=cdf38a4806'; l.onload = () => { try { document.fonts.load('800 40px Huninn').then(() => this.stkDraw()); } catch (e) {} }; document.head.appendChild(l); }
       try { document.fonts.load('800 40px Huninn').then(() => this.stkDraw()); } catch (e) {}
     }
     if (p === 'songcard' || p === 'chart') { this.loadSongs(); this.mkLoad(); }
