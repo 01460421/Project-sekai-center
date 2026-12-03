@@ -12308,5 +12308,12 @@
 "另外把顯示版本專屬的樣式拆成另一個檔，只有選了文青、舞台等版本才下載，首屏少 22 KB": "Styles for the display versions were also moved to a separate file that only downloads when you pick a version such as Literary or Stage, saving 22 KB on first load",
 "第一次來可以選你最常做的事（跑榜、收集、研究、創作），對應的功能會釘在側欄最上面，設定頁隨時能改": "On your first visit you can pick what you do most (running events, collecting, studying, creating); matching features are pinned at the top of the sidebar, and you can change this anytime in Settings",
 "讓好功能被看見：每頁底部的「接下來你可能需要」、NEW 標記、新功能卡與我的釘選": "Making good features easier to find: \"You might need next\" at the bottom of every page, NEW tags, new-feature cards and pins",
-"每一頁底部多了「接下來你可能需要」：照那一頁做完通常會接著做的事，列出最多三個相關功能和一句理由，例如算完 EP 接看榜線、看完卡池接存石規劃": "Every page now ends with \"You might need next\": up to three related features and a one-line reason, based on what people usually do after that page, such as checking borders after an EP calculation or a savings plan after a gacha"
+"每一頁底部多了「接下來你可能需要」：照那一頁做完通常會接著做的事，列出最多三個相關功能和一句理由，例如算完 EP 接看榜線、看完卡池接存石規劃": "Every page now ends with \"You might need next\": up to three related features and a one-line reason, based on what people usually do after that page, such as checking borders after an EP calculation or a savings plan after a gacha",
+"網址改成「空間／家族／頁」，例如 /db/songs": "URLs now follow space / section / page, e.g. /db/songs",
+"每一頁的網址現在照五個空間排：今天的頁在 /today、活動在 /event、圖鑑在 /db、工具在 /tool、我的在 /me，例如榜線資料庫是 /event/rank/borderdb、歌曲清單是 /db/songs": "Every page's URL now follows the five spaces: Today pages are under /today, Events under /event, Database under /db, Tools under /tool and Me under /me; for example, the border database is /event/rank/borderdb and the song list is /db/songs",
+"看網址就知道這頁在哪一區，分享出去對方點開也是同一頁": "You can tell where a page lives from its URL, and shared links open the same page",
+"舊的連結（/songs、?page=songs）全部照樣能開，會自動換成新網址；連結預覽的標題與圖也跟著新網址": "Old links (/songs, ?page=songs) all still work and switch to the new URL automatically; link previews use the new URLs too",
+"手機 Dock 換上圖示、分享預覽圖全部換成新版型": "Icons on the mobile Dock, and every share preview image moved to the new layout",
+"手機底部的今天、活動、圖鑑、工具、我的換成線條圖示加文字，側欄的五個空間也加上同一套圖示": "Today, Events, Database, Tools and Me at the bottom of the screen now have line icons with their labels, and the five spaces in the sidebar use the same icons",
+"把頁面分享到 Discord、LINE、X 時的預覽圖，全部換成 2.0 的分享圖卡：深色底、左邊寫「空間 / 家族」與頁名、右邊是音遊軌道，底部是站名與網址；以後新頁面會自動產生，不用再一張張手做": "The preview images shown when sharing a page to Discord, LINE or X now all use the 2.0 share card: a dark background with the space / section and page name on the left, rhythm-game lanes on the right, and the site name and URL at the bottom; new pages get one automatically instead of being made by hand"
 }

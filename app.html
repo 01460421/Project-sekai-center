@@ -2,6 +2,7 @@
 <html lang="zh-Hant-TW" data-auto-theme>
 <head>
 <meta charset="utf-8">
+<base href="/">   <!-- 2.0 網址有兩三層（/event/rank/borderdb），相對路徑（./js/…、data/…）一律從站根算 -->
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="stylesheet" href="./css/tokens.css?v=7362bd61ed">
@@ -20,7 +21,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <script src="./data/stamps.js"></script>
 <!-- 主程式跟 HTML 平行下載：不必等 1 MB 的 HTML 解析完、React 載完才開始抓（dc 執行環境用 fetch 讀它，所以 as=fetch） -->
-<link rel="preload" href="./js/app.min.js?v=ff6126e07d" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=3c61c58d10" as="fetch" crossorigin>
 <!-- 圖示、PWA、字型與結構化資料放在真正的 <head>：以前在 <template> 的 helmet 裡，要等 JS 跑起來才會開始抓；爬蟲也看不到 -->
 <!-- 首頁「SEKAI 二選一」入口卡的標題字：只抓用到的幾個字（幾 KB），media=print 不擋首屏 -->
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Noto+Serif+TC:wght@900&text=SEKAI%E4%BA%8C%E9%81%B8%E4%B8%80%E6%96%B0%E6%B8%AC%E9%A9%97%E9%96%8B%E5%A7%8B&display=swap">
@@ -1761,7 +1762,15 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .role b{font-size:14px;color:var(--ink)} .role span{font-size:12px;line-height:16px;color:var(--text-2)}
 .nav-pins{display:flex;flex-wrap:wrap;gap:4px;padding:0 8px 8px}
 .nav-pins button{height:26px;padding:0 10px;display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);font-size:12px;font-weight:600;color:var(--text-2);cursor:pointer;font-family:inherit}
-.nav-pins button:hover{color:var(--ink);border-color:var(--border-2)}</style>
+.nav-pins button:hover{color:var(--ink);border-color:var(--border-2)}
+/* 介面圖示（設計系統 2.0 Icons：24 格、1.5px 線、跟著文字色）：Dock 與側欄的五個空間 */
+.ico{display:inline-block;flex:none;width:20px;height:20px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.ico-today{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'%3E%3C/circle%3E%3Cpath d='M12 7v5l3 2'%3E%3C/path%3E%3C/svg%3E")}
+.ico-event{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 20V8m5 12V4m5 16v-9m5 9V6'%3E%3C/path%3E%3Cpath d='M3 20h18'%3E%3C/path%3E%3C/svg%3E")}
+.ico-db{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='7' height='7' rx='1.5'%3E%3C/rect%3E%3Crect x='13' y='4' width='7' height='7' rx='1.5'%3E%3C/rect%3E%3Crect x='4' y='13' width='7' height='7' rx='1.5'%3E%3C/rect%3E%3Crect x='13' y='13' width='7' height='7' rx='1.5'%3E%3C/rect%3E%3C/svg%3E")}
+.ico-tool{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='3' width='14' height='18' rx='2'%3E%3C/rect%3E%3Cpath d='M8 7h8M8 12h2m3 0h3M8 16h2m3 0h3'%3E%3C/path%3E%3C/svg%3E")}
+.ico-me{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8.5' r='3.5'%3E%3C/circle%3E%3Cpath d='M5 20c1.2-3.5 3.8-5.5 7-5.5s5.8 2 7 5.5'%3E%3C/path%3E%3C/svg%3E")}
+</style>
 </helmet>
 
 <div style="position:relative;z-index:1;min-height:100dvh;display:flex;align-items:stretch;font:400 14px/1.6 var(--font-sans);color:var(--text)">
@@ -1785,7 +1794,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
   </sc-if>
   <sc-for list="{{ navGroups }}" as="grp" hint-placeholder-count="4">
     <div style="margin-top:4px">
-      <button type="button" onClick="{{ onNavFold }}" data-g="{{ grp.label }}" aria-expanded="{{ grp.open }}" style="display:flex;align-items:center;gap:6px;width:100%;padding:8px 10px 6px;border:none;background:transparent;color:var(--text-3);font-size:11px;font-weight:800;letter-spacing:2.4px;cursor:pointer;text-align:left"><span class="u-f1">{{ grp.label }}</span><span style="letter-spacing:0;font-family:var(--font-num);opacity:.8">{{ grp.count }}</span><span style="letter-spacing:0;width:12px;text-align:center">{{ grp.arrow }}</span></button>
+      <button type="button" onClick="{{ onNavFold }}" data-g="{{ grp.label }}" aria-expanded="{{ grp.open }}" style="display:flex;align-items:center;gap:6px;width:100%;padding:8px 10px 6px;border:none;background:transparent;color:var(--text-3);font-size:11px;font-weight:800;letter-spacing:2.4px;cursor:pointer;text-align:left"><span class="ico ico-{{ grp.ic }}" aria-hidden="true" style="width:15px;height:15px"></span><span class="u-f1">{{ grp.label }}</span><span style="letter-spacing:0;font-family:var(--font-num);opacity:.8">{{ grp.count }}</span><span style="letter-spacing:0;width:12px;text-align:center">{{ grp.arrow }}</span></button>
       <sc-for list="{{ grp.items }}" as="it" hint-placeholder-count="3">
         <button type="button" onClick="{{ onGo }}" data-p="{{ it.id }}" aria-current="{{ it.cur }}" style="display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;margin-bottom:2px;border:none;border-radius:var(--r-md);background:{{ it.bg }};color:{{ it.fg }};font-size:14px;font-weight:700;cursor:pointer;text-align:left;transition:background .2s,color .2s,transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.97)">
           <span style="width:7px;height:7px;border-radius:50%;flex:none;background:{{ it.dot }}"></span>{{ it.name }}<sc-if value="{{ it.isNew }}"><span class="new" style="margin-left:auto">NEW</span></sc-if>
@@ -11355,7 +11364,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
   <div class="dock-bar" style="display:flex;gap:2px;padding:5px;border-radius:999px;background:var(--card);border:1px solid var(--border);box-shadow:var(--sh-md);pointer-events:auto;--dock-i:{{ dockI }};--dock-on:{{ dockOn }}">
     <sc-for list="{{ dockItems }}" as="d" hint-placeholder-count="5">
       <button type="button" onClick="{{ onDock }}" data-p="{{ d.id }}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:62px;height:50px;border:none;border-radius:999px;background:{{ d.bg }};color:{{ d.fg }};font-size:11px;font-weight:800;letter-spacing:.6px;cursor:pointer;transition:background .25s,color .2s,transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.9)">
-        <span style="width:8px;height:8px;border-radius:50%;background:{{ d.dot }}"></span>{{ d.name }}
+        <span class="ico ico-{{ d.ic }}" aria-hidden="true"></span>{{ d.name }}
       </button>
     </sc-for>
   </div>
@@ -12093,7 +12102,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=ff6126e07d"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=3c61c58d10"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

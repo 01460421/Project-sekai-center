@@ -3,6 +3,7 @@
 // 另外 vercel.json 把爬蟲改寫到 share/ 的那條路由也在這裡順手驗：JSON 要能 parse、builds 要有 share/**、路由要在 "/" 之前。
 // CI 沒有 Vercel 的路由引擎，真的 UA 判斷要在 preview 部署上用 curl -A 驗。
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 const bad = [];
 const src = readFileSync('js/app.js', 'utf8');
 const block = src.slice(src.indexOf('  PAGES = {'));
@@ -14,6 +15,11 @@ const files = existsSync('share') ? readdirSync('share').filter(f => f.endsWith(
 const keys = new Set(pages.map(p => p.k));
 for (const f of files) if (!keys.has(f.slice(0, -5))) bad.push(`share/${f}：PAGES 表裡沒有這一頁（表拿掉後要重跑 tools/build-og.mjs）`);
 const attr = (html, re) => { const m = re.exec(html); return m ? m[1] : ''; };
+// 2.0 網址（/db/songs、/event/rank/borderdb）：跟 js/app.js 的 pathOf() 同一套，由 tools/build-routes.py --print 給
+const ROUTES = {};
+{ const r = spawnSync('python3', ['tools/build-routes.py', '--print'], { encoding: 'utf8' });
+  if (r.status !== 0) { console.error('build-routes.py --print 失敗：' + r.stderr); process.exit(1); }
+  r.stdout.trim().split('\n').forEach(l => { const [pt, id] = l.trim().split(/\s+/); ROUTES[id] = pt; }); }
 for (const p of pages) {
   const f = `share/${p.k}.html`;
   if (!existsSync(f)) { bad.push(`${f}：沒有這個檔（新頁要跑 tools/build-og.mjs --share-only）`); continue; }
@@ -22,7 +28,7 @@ for (const p of pages) {
   if (!title) bad.push(`${f}：沒有 <title>`);
   else if (!title.startsWith(p.t)) bad.push(`${f}：<title>「${title}」跟 PAGES 表的「${p.t}」對不上`);
   const url = attr(html, /<meta property="og:url" content="([^"]*)"/);
-  const want = 'https://project-sekai-center.com/' + (p.k === 'home' ? '' : p.k);   // 路徑形式（/songs）；?page= 只是舊連結相容
+  const want = 'https://project-sekai-center.com' + (ROUTES[p.k] || '/' + p.k);   // 2.0 網址；舊的 /songs、?page= 只是相容
   if (url !== want) bad.push(`${f}：og:url 是「${url}」，應為 ${want}`);
   const canon = attr(html, /<link rel="canonical" href="([^"]*)"/);
   if (canon !== url) bad.push(`${f}：canonical「${canon}」跟 og:url 不同`);

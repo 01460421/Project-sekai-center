@@ -376,6 +376,28 @@ class Component extends DCLogic {
     x_theater: '活動前百名的逐場紀錄，演成一齣衝榜劇', x_echoes: '在六個 SEKAI 之間漂流的抽象網頁冒險', x_live2d: '角色各套服裝的 Live2D 模型，可縮放、存 PNG',
     x_assets: '台服、日服遊戲素材的完整目錄，可預覽與下載', x_intro: '網站開場動畫的完整版' };
   EXTRA_LINKS = [['x_intro', '開場動畫專場', '#ff9db4'], ['x_starmap', 'SEKAI 星圖', '#d4b673'], ['x_theater', '衝榜劇場', '#ecdcaa'], ['x_soundprint', 'SEKAI 聲紋', '#c8ab6e'], ['x_echoes', '迴響之境', '#8fa3ff'], ['x_live2d', 'Live2D 檢視器', '#ff9db4'], ['x_assets', '素材瀏覽器', '#7fb4f7']];
+  /* 2.0 網址（〈資訊架構與導覽〉第 5 節）：/<空間>/<家族>/<頁>；家族入口頁是 /<空間>/<家族>，空間首頁是 /<空間>，首頁是 /。
+     舊網址（?page=、/songs）照樣認得，載入後換成新網址；vercel.json 另有 308 導向與分享預覽（tools/build-routes.py 從這幾張表產生）。 */
+  SPACE_SLUG = ['today', 'event', 'db', 'tool', 'me'];   // 跟 NAV_SECTIONS 的順序對齊
+  SPACE_HUB = { event: 'hubEvent', db: 'hubDb', tool: 'hubTool', me: 'hubMe' };
+  FAM_SLUG = { home: 'home', favs: 'favs', event: 'event', rank: 'rank', calendar: 'schedule', wl3: 'wl', car: 'car', cards: 'cards', chars: 'chars', songs: 'songs',
+    story: 'story', fixtures: 'mysekai', materials: 'items', calc: 'calc', gachasim: 'gacha', b30: 'make', guesswho: 'play', profile: 'profile', account: 'account', tut: 'help' };
+  pathOf(p) {
+    if (!p || p === 'home') return '/';
+    for (const sp in this.SPACE_HUB) if (this.SPACE_HUB[sp] === p) return '/' + sp;
+    const fid = this.famOf(p); if (!fid) return '/' + p;
+    const gi = this.NAV_SECTIONS.findIndex(([, fams]) => fams.some(f => f[0] === fid));
+    const base = '/' + this.SPACE_SLUG[gi] + '/' + (this.FAM_SLUG[fid] || fid);
+    return p === fid ? base : base + '/' + p;
+  }
+  pageOfPath(path) {
+    const seg = String(path || '').split('/').filter(Boolean); if (!seg.length) return null;
+    const gi = this.SPACE_SLUG.indexOf(seg[0]);
+    if (gi < 0) return seg.length === 1 && this.PAGES[seg[0]] ? seg[0] : null;   // 舊的 /songs 形式
+    if (seg.length === 1) return gi === 0 ? 'home' : this.SPACE_HUB[seg[0]];
+    const fam = this.NAV_SECTIONS[gi][1].find(f => (this.FAM_SLUG[f[0]] || f[0]) === seg[1]); if (!fam) return null;
+    return seg[2] && this.PAGES[seg[2]] && this.famOf(seg[2]) === fam[0] ? seg[2] : fam[0];
+  }
   _famIndex() { if (!this._famIdx) { const m = {}; this.NAV_SECTIONS.forEach(([, fams]) => fams.forEach(f => { m[f[0]] = f; f[3].forEach(id => { m[id] = f; }); })); this._famIdx = m; } return this._famIdx; }
   famOf(p) { const f = this._famIndex()[p]; return f ? f[0] : null; }       // 頁面所屬入口（入口頁本身也回自己）
   famLabel(p) { const f = this._famIndex()[p]; return f ? f[1] : ''; }
@@ -9003,7 +9025,7 @@ class Component extends DCLogic {
       q.set(k, String(v));
     });
     const qs = q.toString();
-    return pathMode ? ('/' + (s.page === 'home' ? '' : s.page) + (qs ? '?' + qs : '')) : '?' + qs;
+    return pathMode ? (this.pathOf(s.page) + (qs ? '?' + qs : '')) : '?' + qs;
   }
   _syncUrl() {
     try {
@@ -9044,7 +9066,7 @@ class Component extends DCLogic {
     const patch = {};
     try {
       const q = new URLSearchParams(location.search); let pg = q.get('page');
-      if (!pg) { const m = /^\/([A-Za-z0-9_]+)\/?$/.exec(location.pathname); if (m && m[1] !== 'app' && this.PAGES[m[1]]) pg = m[1]; }   // /songs 這種路徑形式
+      if (!pg) pg = this.pageOfPath(location.pathname);   // /db/songs、/event/rank/borderdb，以及舊的 /songs 形式
       if (pg === 'hubCom') pg = 'hubMe';   // 舊的「社群」樞紐網址
       if (!pg || !this.PAGES[pg]) return patch;
       patch.page = pg;
@@ -9702,12 +9724,13 @@ class Component extends DCLogic {
         fg: navCur === id ? 'var(--accent-deep)' : 'var(--text)',
         cur: navCur === id ? 'page' : 'false', isNew: !!(this.famIsNew && this.famIsNew(id))
       }));
-      return { label, open, arrow: open ? '▾' : '▸', count: open ? '' : String(all.length), items: open ? all : all.filter(it => it.id === navCur) };
+      return { label, ic: ['today', 'event', 'db', 'tool', 'me'][this.NAV_SECTIONS.findIndex(x => x[0] === label)] || 'today', open, arrow: open ? '▾' : '▸', count: open ? '' : String(all.length), items: open ? all : all.filter(it => it.id === navCur) };
     });
     const dockSpec = [['home', '今天', '#4ad1e8'], ['hubEvent', '活動', '#ff9db4'], ['hubDb', '圖鑑', '#7fb4f7'], ['hubTool', '工具', '#3ee0a8'], ['hubMe', '我的', '#ffd94d']];
     const dockHub = s.page === 'favs' || s.page === 'notices' ? 'home' : (this.hubOf(s.page) || s.page);   // 在子頁時也把所屬空間點亮（今天＝首頁、收藏與待辦）
+    const DOCK_IC = { home: 'today', hubEvent: 'event', hubDb: 'db', hubTool: 'tool', hubMe: 'me' };
     const dockItems = dockSpec.map(([id, name, dot]) => ({
-      id, name, dot,
+      id, name, dot, ic: DOCK_IC[id] || 'today',
       bg: 'transparent',    // 選取底色改由 .dock-bar::before 的滑動膠囊畫（見 app.html），換分頁時從舊位置滑過去
       fg: dockHub === id ? 'var(--accent-deep)' : 'var(--text-2)'
     }));
