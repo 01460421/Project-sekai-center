@@ -342,8 +342,8 @@ export function aiMembers() {
             character_rank: { type: 'integer', description: '該卡角色的角色等級；預設用外層值' } },
             required: ['card_id'] } },
         character_rank: { type: 'integer', description: '全隊共用角色等級 1～200，預設 50' },
-        area_item_level: { type: 'integer', description: '區域道具等級；預設引擎上限 20，算台服請給 15' },
-        mysekai_pct: { type: 'number', description: '豆森加成 % 0～12，預設 7。畫布不算在這裡，一定會計入' } },
+        area_item_level: { type: 'integer', description: '區域道具等級 1～20；預設 15（台服同團同色理論隊伍約 40 萬的校準值）' },
+        mysekai_pct: { type: 'number', description: '豆森加成 % 0～12，預設 9（大門 4＋玩偶 5）。畫布不算在這裡，一定會計入' } },
         required: ['cards'] } },
     { name: 'estimate_score',
       description: '單局分數精算，六個技能窗各自獨立。回預估分數、分數區間、六窗各自貢獻，以及與平均技能倍率簡化模型的差。要看「換一張技能卡／換站位對分數的實際影響」用這支（窗權重差距可達兩倍，平均模型會抹平）。只算分數不算活動P；要換活動P 把回傳的 for_calc_event_points 丟給 calc_event_points。',
@@ -363,7 +363,7 @@ export function aiMembers() {
         difficulty: { type: 'string', enum: ['E','N','H','X','M','A'], description: '難度 E/N/H/X/M/A；有帶 song_id 時預設 M' },
         energy: { type: 'integer', description: '吃幾火 0～10，預設沿用共用設定；只縮放活動P，不改隊伍' },
         only_my_cards: { type: 'boolean', description: '只用使用者在收集率頁勾選持有的卡，預設 false＝理論最強隊' },
-        area_item_level: { type: 'integer', description: '區域道具等級 1～20，預設滿級' },
+        area_item_level: { type: 'integer', description: '區域道具等級 1～20，預設 15' },
         character_rank: { type: 'integer', description: '角色等級，預設 100；只影響角色等級技能檔位' } } } },
     { name: 'wl_support_bonus',
       description: 'World Link 支援隊伍加成：依章節主角掃全卡池，算每張卡的支援加成％、貢獻最高的卡片清單、支援隊填滿後的加成總計。使用者問「WL 支援隊放誰」「支援加成有多少」時用。wl_team_advice 只做主隊同團＋湊五色，不算支援加成。當期不是 WL 會退回最近一期並在 resolved_from 標明。',
@@ -3479,11 +3479,11 @@ export function aiMembers() {
 
         /* 角色等級 50 是經典版 pwCharRank 的預設值,沿用以免同一站兩個地方算出不同數字 */
         const gRank = a.character_rank != null ? int(a.character_rank, 1, 200) : 50;
-        /* PE.areaMaxLv 是「台服 Lv1-15 ＋ 日服 Lv16-20」合併後的上限(實測目前 20)。
-           預設照經典版帶滿級,但台服現階段只到 15 —— 所以一定要在回傳裡講清楚用了幾級。 */
-        const areaLv = a.area_item_level != null ? int(a.area_item_level, 1, PE.areaMaxLv) : PE.areaMaxLv;
-        /* 豆森 7% = 滿級大門 4% ＋ 三個玩偶各 1%,站上各處都用這個數 */
-        const myPct = a.mysekai_pct != null ? clamp(+a.mysekai_pct || 0, 0, 12) : 7;
+        /* PE.areaMaxLv 是 master 裡的最高等級(目前 20)；預設用 PE.areaDefLv(15)：同團同色的理論隊伍照這組預設算約 40 萬，
+           對齊台服實測的 40.3 萬(全帶 Lv20 會高估一成多)。一定要在回傳裡講清楚用了幾級。 */
+        const areaLv = a.area_item_level != null ? int(a.area_item_level, 1, PE.areaMaxLv) : (PE.areaDefLv || 15);
+        /* 豆森 9% = 滿級大門 4% ＋ 玩偶 5%(現在每位角色大多 4～5%),跟經典版同一個預設 */
+        const myPct = a.mysekai_pct != null ? clamp(+a.mysekai_pct || 0, 0, 12) : (PE.MYSEKAI_DEF || 9);
 
         const members = [], bad = [];
         list.forEach((c, i) => {
@@ -3518,7 +3518,7 @@ export function aiMembers() {
         const cids = members.map(m => m.card.characterId);
         const warn = [];
         if (cids.some((x, i) => cids.indexOf(x) !== i)) warn.push('隊伍裡有重複角色，遊戲內不允許這樣編組，數字只能當 what-if 參考。');
-        if (areaLv > 15) warn.push('area_item_level=Lv' + areaLv + ' 含日服 5 週年才開的 Lv16-20；台服現階段上限是 Lv15，要算台服請傳 area_item_level: 15。');
+        if (areaLv > 15) warn.push('area_item_level=Lv' + areaLv + ' 高於預設的 Lv15；照台服實測，同團同色理論隊伍約 40.3 萬，全帶 Lv16 以上會高估。');
 
         return {
           total_power: total,
@@ -3552,7 +3552,7 @@ export function aiMembers() {
             + '這兩項只是明細，不可以再加一次。'
             + '角色等級與區域道具都是對三維（表現力/技術力/體力）分別乘率後逐維無條件捨去再相加，所以不等於「總力×總%」。'
             + '區域道具在 same_unit 或 same_attr 成立時改吃 allMatch 加倍率。'
-            + 'mysekai_bonus = floor(base_power × mysekai_pct%)，7% = 滿級大門 4% ＋ 三個玩偶各 1%。'
+            + 'mysekai_bonus = floor(base_power × mysekai_pct%)，預設 9% = 滿級大門 4% ＋ 玩偶 5%。'
             + '畫布因為併進基礎表現力，所以會再被角色等級/區域道具/豆森的 % 吃到一次，這是對齊遊戲內 basicCardTotalPower 的作法。'
             + 'what-if 用法：改一個欄位（換 card_id、調 level/master_rank、area_item_level 15→20）再呼叫一次，兩次 total_power 相減就是差值。',
         };
@@ -3729,7 +3729,7 @@ export function aiMembers() {
         const energy = a.energy != null
           ? Math.max(0, Math.min(10, Math.round(+a.energy || 0)))
           : (+this.state.energy || 0);
-        const areaLv = Math.max(1, Math.min(20, +a.area_item_level || E.PowerEngine.areaMaxLv || 15));
+        const areaLv = Math.max(1, Math.min(20, +a.area_item_level || E.PowerEngine.areaDefLv || 15));
         const charRank = Math.max(1, Math.min(200, +a.character_rank || 100));
 
         /* 注意：唯一會碰 DOM 的地方：_computeBest 內部用 this._ownedOn() 決定要不要只算持有卡,
@@ -3846,7 +3846,7 @@ export function aiMembers() {
               + '分數由歌曲 metas 的 6 個技能窗推算，協力場每窗都是 1.8×隊長技能（6 次發動＝5 名玩家＋encore，隊友假設同我）。'
               + '窮舉範圍是候選池前 26 張（每角色留最佳、V 家卡按支援團分開保留）取 5 張不同角色，約 6.6 萬組全算。',
           caveats: [
-            '養成一律以理論值計：滿級、已特訓、前後篇已讀、專精 MR5、技能 SL4、MySekai +7%（門 4＋數套娃 3）、卡片畫布加成滿。實際沒練滿的話綜合力與活動P都會低於這裡的數字。',
+            '養成一律以理論值計：滿級、已特訓、前後篇已讀、專精 MR5、技能 SL4、MySekai +9%（門 4＋玩偶 5）、卡片畫布加成滿。實際沒練滿的話綜合力與活動P都會低於這裡的數字。',
             'character_rank 只影響「角色等級技能」的檔位（例如 110%＋角色等級加成那類卡）；綜合力那邊的角色等級加成一律以滿級（rank 200 檔）計，不吃這個參數。',
             'only_my_cards 的持有清單來自站上「收集率」頁的手動勾選（存在這台瀏覽器的 localStorage），沒勾就等於沒有；它只縮小候選池，不會改變養成假設（照樣算成 MR5／滿級）。',
             '為了讓 only_my_cards 生效，呼叫期間暫時覆寫了引擎的 RunStudio._ownedOn()（它原本讀經典版頁面的 #rsOwnedOnly 勾選框，本頁沒有那個節點，不蓋掉就會永遠當成「用全部卡」）。算完已還原，過程中沒有動到任何畫面。',
