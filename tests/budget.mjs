@@ -14,6 +14,7 @@ const BUDGET = [
   ['vendor/react.production.min.js', 8, 'React'],
   ['vendor/react-dom.production.min.js', 46, 'ReactDOM'],
   ['css/tokens.css', 6, '設計系統 2.0 色票＋舊變數相容層（首屏必載，在所有樣式之前）'],
+  ['css/skins.css', 30, '顯示版本與合鳴專屬樣式（選了文青、舞台等版本才載）'],
   ['css/fonts.css', 8, '字型表（第一次畫面後才載）：2.0 只剩 Archivo＋JetBrains Mono，中文用系統黑體'],
   ['css/fonts-rounded.css', 170, '圓體字型表（進貼圖製作頁才載；內嵌 unicode-range 子集表，約 155 KB）'],
   ['js/ai.min.js', 380, 'AI 助手（登入核准後才載）'],
