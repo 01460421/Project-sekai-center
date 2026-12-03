@@ -1342,7 +1342,12 @@ class Component extends DCLogic {
       // 長按歌曲列 550ms → 加入播放清單（等同按 ＋），有震動就震一下
       const row = e.target && e.target.closest ? e.target.closest('.song-row') : null;
       if (row) t0.lp = setTimeout(() => { const b = row.querySelector('button[data-id]'); if (b) { b.click(); try { navigator.vibrate && navigator.vibrate(12); } catch (er) {} } t0 = null; }, 550);
+      // 長按底部欄（任何位置）450ms → 叫出完整功能選單；放開時那一下點擊吃掉，免得順便換頁或把選單關掉
+      const dock = e.target && e.target.closest ? e.target.closest('.dock-bar') : null;
+      if (dock) t0.lp = setTimeout(() => { t0 = null; this._dockEat = Date.now(); try { navigator.vibrate && navigator.vibrate(15); } catch (er) {} this.setState({ sheet: true, cmdk: false }); }, 450);
     }, { passive: true });
+    document.addEventListener('click', e => { if (this._dockEat && Date.now() - this._dockEat < 900) { this._dockEat = 0; e.preventDefault(); e.stopPropagation(); } }, true);
+    document.addEventListener('contextmenu', e => { if (e.target && e.target.closest && e.target.closest('.dock-bar')) e.preventDefault(); });
     document.addEventListener('touchmove', e => {
       if (!t0) return;
       const dy = e.touches[0].clientY - t0.y;
