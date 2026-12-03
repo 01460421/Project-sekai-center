@@ -222,13 +222,20 @@ function render() {
   $('#p-ov').innerHTML = overview(P); $('#p-ch').innerHTML = charsPane(P); $('#p-sg').innerHTML = songsPane(P); $('#p-cl').innerHTML = chalPane(P); $('#p-cd').innerHTML = cardsPane(P); $('#p-ms').innerHTML = matsPane(P); $('#p-vs').innerHTML = comparePane(state.A, state.B);
   $$('#p-sg .seg button').forEach(b => b.onclick = () => { const seg = b.parentElement; seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $$('#p-sg [data-d]').forEach(x => x.hidden = x.dataset.d !== b.dataset.v); });
   const cp = $('#copySum'); if (cp) cp.onclick = () => navigator.clipboard.writeText(summaryText(P)).then(() => toast('已複製摘要')).catch(() => toast('複製失敗'));
+  /* 結果分享圖卡（js/share-result.js，按下才載入）。暱稱與 ID 預設不放，視窗裡勾選才加上 */
+  const si = $('#shareImg'); if (si) si.onclick = () => {
+    const d = P.diff || {}, top = ['append', 'master', 'expert'].find(k => d[k]);
+    const kv = [P.rank ? ['Rank', String(P.rank)] : null, P.avgRank ? ['角色平均等級', P.avgRank.toFixed(1)] : null, top ? [DN[top] + ' AP', n(d[top].ap)] : null, P.cards ? ['持有卡片', n(P.cards.length) + ' 張'] : null].filter(Boolean);
+    const spec = P.power ? { label: '綜合力', big: n(P.power.total) } : { label: 'Rank', big: String(P.rank || '—') };
+    import('./js/share-result.js?v=9cbf7d2ec8').then(m => m.openShareResult(Object.assign({ ov: ['帳號分析', P.srv === 'tw' ? '台服' : '日服'], kv: kv.filter(x => x[0] !== spec.label).slice(0, 3), who: P.name + ' · ID ' + P.id, file: 'profile', url: location.href, toast }, spec))).catch(() => toast('圖卡產生失敗'));
+  };
   const sh = $('#shareBtn'); if (sh) sh.onclick = () => navigator.clipboard.writeText(location.href).then(() => toast('連結已複製')).catch(() => toast('複製失敗'));
 }
 function hero(P) {
   const up = P.upload ? new Date(P.upload).toLocaleString() : '';
   return '<div class="hero"><div style="flex:1;min-width:0"><div class="nm">' + esc(P.name) + '</div><div class="id">ID ' + esc(P.id) + (P.rank ? '・Rank ' + P.rank : '') + (P.twitter ? '・@' + esc(P.twitter) : '') + '</div>' + (P.word ? '<div class="dim2" style="font-size:12px;margin-top:4px">' + esc(P.word) + '</div>' : '') + '</div>' +
     '<div class="row"><span class="src ' + (P.hs ? 'ok' : 'no') + '" title="' + esc(P.hsErr || '') + '">' + (P.srv === 'tw' ? (P.hs ? '✓ HiSekai 公開檔案' : '✗ HiSekai') : '日服') + '</span><span class="src ' + (P.hk ? 'ok' : 'no') + '" title="' + esc(P.hkErr || '') + '">' + (P.hk ? '✓ Haruki suite' + (up ? '（' + up + ' 上傳）' : '') : '✗ Haruki suite') + '</span></div>' +
-    '<div class="row"><button class="btn sm" id="copySum">複製摘要</button><button class="btn sm" id="shareBtn">分享連結</button><a class="btn sm" href="./app.html?page=lookup&luId=' + esc(P.id) + '">玩家查詢頁</a></div></div>' +
+    '<div class="row"><button class="btn sm" id="copySum">複製摘要</button><button class="btn sm" id="shareImg">分享圖卡</button><button class="btn sm" id="shareBtn">分享連結</button><a class="btn sm" href="./app.html?page=lookup&luId=' + esc(P.id) + '">玩家查詢頁</a></div></div>' +
     (!P.hk ? '<p class="note" style="margin-top:8px">沒有 Haruki 公開 suite：歌曲、卡片、豆森材料與每位角色的挑戰分數需要它。玩家在 <a href="https://haruki.seiunx.com/" target="_blank" rel="noopener">Haruki 工具箱</a> 上傳遊戲資料並把 suite 設成「允許公開 API」後再查一次。</p>' : '');
 }
 function overview(P) {

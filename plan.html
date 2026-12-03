@@ -94,7 +94,7 @@ svg.chart{width:100%;height:170px;display:block}
       <button class="btn" id="loadOwn">讀取持卡</button>
       <span class="dim" id="ownT"></span>
       <span style="margin-left:auto"></span>
-      <button class="btn sm" id="share">分享連結</button><button class="btn sm" id="reset">清空計畫</button>
+      <button class="btn sm" id="shareImg">分享圖卡</button><button class="btn sm" id="share">分享連結</button><button class="btn sm" id="reset">清空計畫</button>
     </div>
     <p class="note" style="margin-top:8px">收入是概估的預設值（每日任務、挑戰 Live、登入、每期活動獎勵），照你自己的習慣改。一抽 300 顆；一般池 300 抽天井、生日池 100 抽；指定 PU 每張 0.4%。卡池時間是「日服同一天加一年」的預測（<a href="./app.html?page=sched">排程預測</a> 的命中率在那裡看），官方已公布的會標綠。</p>
   </div>
@@ -140,7 +140,11 @@ $('#pid').value = S.pid;
 function save() { try { localStorage.setItem(KEY, JSON.stringify({ free: S.free, paid: S.paid, ticket: S.ticket, perDay: S.perDay, perEv: S.perEv, perMo: S.perMo, months: S.months, picks: S.picks, pid: $('#pid').value.trim() })); } catch (e) {} }
 $('#filt').querySelectorAll('button').forEach(b => b.onclick = () => { $('#filt').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); S.filt = b.dataset.v; render(); });
 $('#reset').onclick = () => { if (!confirm('清掉所有「想抽」的勾選？')) return; S.picks = {}; save(); render(); };
-$('#share').onclick = () => { const o = { free: S.free, paid: S.paid, ticket: S.ticket, perDay: S.perDay, perEv: S.perEv, perMo: S.perMo, months: S.months, picks: S.picks }; const b = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); navigator.clipboard.writeText(location.origin + location.pathname + '#p=' + b).then(() => toast('連結已複製')).catch(() => toast('複製失敗')); };
+function shareUrl() { const o = { free: S.free, paid: S.paid, ticket: S.ticket, perDay: S.perDay, perEv: S.perEv, perMo: S.perMo, months: S.months, picks: S.picks }; const b = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); return location.origin + location.pathname + '#p=' + b; }
+$('#share').onclick = () => navigator.clipboard.writeText(shareUrl()).then(() => toast('連結已複製')).catch(() => toast('複製失敗'));
+/* 結果分享圖卡（js/share-result.js，按下才載入）：答案是 N 個月後預估剩下的水晶 */
+let SR = null;
+$('#shareImg').onclick = () => { if (!SR) return; import('./js/share-result.js?v=9cbf7d2ec8').then(m => m.openShareResult(Object.assign({ file: 'plan', url: shareUrl(), toast }, SR))).catch(() => toast('圖卡產生失敗')); };
 /* 持卡：Haruki 公開 suite 只拿 userCards 的 cardId（整份約 8 MB，只讀一次） */
 $('#loadOwn').onclick = async () => {
   const id = ($('#pid').value.match(/\d{6,20}/g) || []).pop(); if (!id) return toast('請填 Player ID');
@@ -170,6 +174,7 @@ function render() {
   const rows = plan(), picked = rows.filter(r => r.pulls), bad = picked.filter(r => !r.ok), totalPulls = picked.reduce((s, r) => s + r.pulls, 0), totalNeed = picked.reduce((s, r) => s + r.need, 0);
   const endT = now + S.months * 30.5 * DAY, endHave = S.free + S.paid + income(endT) - picked.reduce((s, r) => s + r.need, 0);
   const miss = S.own ? rows.filter(r => r.pu.some(c => !S.own.has(c.id))).length : null;
+  SR = { ov: ['存石規劃', S.months + ' 個月'], label: S.months + ' 個月後預估', big: n(Math.max(0, Math.round(endHave))), unit: '顆', kv: [['現在可抽', n(Math.floor((S.free + S.paid) / 300) + S.ticket) + ' 抽'], ['想抽', picked.length + ' 池・' + totalPulls + ' 抽'], ['不夠的池', bad.length + ' 池']] };
   $('#sumN').textContent = S.months + ' 個月・' + rows.length + ' 池' + (evs.length ? '・' + evs.filter(e => e <= endT).length + ' 期活動入帳' : '');
   $('#tiles').innerHTML = [['現在可抽', n(Math.floor((S.free + S.paid) / 300) + S.ticket) + ' 抽', '水晶 ' + n(S.free + S.paid) + '＋券 ' + S.ticket], [S.months + ' 個月後預估', n(Math.max(0, Math.round(endHave))) + ' 顆', '扣掉想抽的 ' + n(totalNeed) + ' 顆'], ['想抽', picked.length + ' 池', totalPulls + ' 抽・' + n(totalNeed) + ' 顆'], ['不夠的池', bad.length + ' 池', bad.length ? '第一個：' + esc(bad[0].name) + '（' + fd(bad[0].s) + '）' : '照這個計畫都夠'], ...(miss != null ? [['有缺 PU 卡的池', miss + ' 池', '持卡 ' + S.own.size + ' 張']] : [])]
     .map(x => '<div class="tile"><span>' + x[0] + '</span><b>' + x[1] + '</b><small>' + x[2] + '</small></div>').join('');

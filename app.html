@@ -21,7 +21,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <script src="./data/stamps.js"></script>
 <!-- 主程式跟 HTML 平行下載：不必等 1 MB 的 HTML 解析完、React 載完才開始抓（dc 執行環境用 fetch 讀它，所以 as=fetch） -->
-<link rel="preload" href="./js/app.min.js?v=3c61c58d10" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=1bc96e032b" as="fetch" crossorigin>
 <!-- 圖示、PWA、字型與結構化資料放在真正的 <head>：以前在 <template> 的 helmet 裡，要等 JS 跑起來才會開始抓；爬蟲也看不到 -->
 <!-- 首頁「SEKAI 二選一」入口卡的標題字：只抓用到的幾個字（幾 KB），media=print 不擋首屏 -->
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Noto+Serif+TC:wght@900&text=SEKAI%E4%BA%8C%E9%81%B8%E4%B8%80%E6%96%B0%E6%B8%AC%E9%A9%97%E9%96%8B%E5%A7%8B&display=swap">
@@ -2046,7 +2046,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:20px;background:var(--card);box-shadow:var(--sh-sm)">
         <div style="display:flex;align-items:center;gap:9px;margin-bottom:14px">
           <span class="u-whbbb7"></span>
-          <span class="u-ffc0">我的排名</span><span class="u-f1"></span><button type="button" onClick="{{ onShareCard }}" data-kind="rank" title="產生分享圖卡（PNG）" style="padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">分享圖卡</button>
+          <span class="u-ffc0">我的排名</span><span class="u-f1"></span><button type="button" class="set-btn" onClick="{{ onShareCard }}" data-kind="rank">分享圖卡</button>
         </div>
         <sc-if value="{{ hasPlayer }}">
           <div style="font-size:20px;font-weight:800;color:var(--ink)">{{ playerName }}</div>
@@ -2247,7 +2247,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
     </div>
     <div style="display:grid;grid-template-columns:{{ twoCol }};gap:14px;align-items:start">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:18px 20px;background:var(--card);box-shadow:var(--sh-sm)">
-        <div style="display:flex;align-items:center;gap:9px;margin-bottom:12px"><span class="u-whbbb7"></span><span class="u-ffc0">我的名次</span><span class="u-f1"></span><button type="button" onClick="{{ onShareCard }}" data-kind="rank" title="產生分享圖卡（PNG）" style="padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">分享圖卡</button></div>
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:12px"><span class="u-whbbb7"></span><span class="u-ffc0">我的名次</span><span class="u-f1"></span><button type="button" class="set-btn" onClick="{{ onShareCard }}" data-kind="rank">分享圖卡</button></div>
         <sc-if value="{{ hasPlayer }}">
           <div style="font-size:16px;font-weight:800;color:var(--ink)">{{ playerName }}</div>
           <div style="font-size:12px;color:var(--text-3);font-family:var(--font-num);margin-bottom:10px">ID {{ playerId }} · {{ playerRankLabel }}</div>
@@ -3167,6 +3167,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
             </div>
           </sc-for>
         </div>
+        <sc-if value="{{ resultValue }}"><div style="display:flex;justify-content:flex-end"><button type="button" class="set-btn" onClick="{{ onShareCard }}" data-kind="calc">分享結果</button></div></sc-if>
 
         <sc-if value="{{ hasPlanDays }}">
           <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);overflow:hidden;margin-bottom:13px">
@@ -9146,7 +9147,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
           <div style="font-size:20px;font-weight:800;color:var(--ink);line-height:1.3">{{ recapTitle }}</div>
           <div style="font-size:12px;color:var(--text-2)">{{ recapRange }}<sc-if value="{{ recapLive }}">　<span style="color:var(--warn);font-weight:700">進行中：這是到目前為止的紀錄</span></sc-if></div>
         </div>
-        <button type="button" class="set-btn" onClick="{{ onRecapShare }}">複製回顧連結</button>
+        <button type="button" class="set-btn" onClick="{{ onShareCard }}" data-kind="recap">分享圖卡</button><button type="button" class="set-btn" onClick="{{ onRecapShare }}">複製回顧連結</button>
       </div>
     </div>
 
@@ -9409,6 +9410,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
       <sc-if value="{{ gsHasPu }}"><div><div class="u-fc2" style="font-weight:800;margin-bottom:6px">本期 PICK UP（點卡片到卡片技能庫看技能）</div><div style="display:flex;gap:7px;flex-wrap:wrap"><sc-for list="{{ gsPu }}" as="c" hint-placeholder-count="4"><button type="button" class="gs-card gs-mini" style="--gs-c:#f0619e" onClick="{{ onGsCard }}" data-id="{{ c.id }}" title="{{ c.name }}"><img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" decoding="async" alt="" onError="{{ onImgErr }}" data-fb="opacity"></button></sc-for></div></div></sc-if>
       <div class="gs-acts"><sc-for list="{{ gsBtns }}" as="b" hint-placeholder-count="2"><button type="button" class="gs-btn" style="background:{{ b.bg }};color:{{ b.fg }}" onClick="{{ onGsSpin }}" data-n="{{ b.n }}" data-guard="{{ b.guard }}" data-cost="{{ b.cost }}" data-ct="{{ b.ct }}">{{ b.label }}<sc-if value="{{ b.guardLabel }}"><span class="gs-cost">{{ b.guardLabel }}</span></sc-if><span class="gs-cost">{{ b.costLabel }}</span></button></sc-for><button type="button" class="gs-btn gs-ghost" onClick="{{ onGsReset }}">重置</button></div>
       <div class="gs-kpis"><div class="gs-kpi"><span>已抽</span><b>{{ gsPulls }}</b></div><div class="gs-kpi"><span>消耗石</span><b>{{ gsSpent }}</b></div><div class="gs-kpi"><span>★4 種類</span><b>{{ gsGot4 }}</b></div><div class="gs-kpi"><span>PU 入手</span><b>{{ gsGotPk }}</b></div><div class="gs-kpi"><span>距天井</span><b>{{ gsCeilLeft }}</b></div><div class="gs-kpi"><span>招募點數</span><b>{{ gsBpt }}</b></div></div>
+      <div style="display:flex;justify-content:flex-end"><button type="button" class="set-btn" onClick="{{ onShareCard }}" data-kind="gachasim">分享結果</button></div>
       <div class="gs-ceil"><i style="width:{{ gsCeilPct }}"></i></div>
       <div class="u-fc2">{{ gsBptLine }}<sc-if value="{{ gsBptGot }}"><br>已領保底：{{ gsBptGot }}</sc-if></div>
       <sc-if value="{{ gsHasHist }}"><div class="gs-grid"><sc-for list="{{ gsCells }}" as="c" hint-placeholder-count="10"><div class="gs-slot"><button type="button" class="gs-card" style="--gs-c:{{ c.col }};animation:{{ c.anim }}" onClick="{{ onGsCard }}" data-id="{{ c.id }}" title="{{ c.name }}"><img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" decoding="async" alt="" onError="{{ onImgErr }}" data-fb="opacity"><sc-if value="{{ c.pu }}"><span class="gs-pu">PICK UP</span></sc-if><sc-if value="{{ c.hi }}"><span class="gs-shine" style="animation:{{ c.shine }}"></span></sc-if></button><div class="gs-rar" style="color:{{ c.col }}">{{ c.rar }}</div><div class="gs-nm">{{ c.name }}</div></div></sc-for></div></sc-if>
@@ -9732,7 +9734,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
         </div>
         <div class="chips-scroll" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           <sc-for list="{{ mstViewChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ onDbChip }}" data-k="mstView" data-v="{{ c.v }}" style="padding:7px 15px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:13px;font-weight:800;cursor:pointer">{{ c.n }}</button></sc-for>
-          <button type="button" onClick="{{ onShareCard }}" data-kind="mst" title="產生分享圖卡（PNG）" style="padding:7px 13px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text-3);font-size:12px;font-weight:700;cursor:pointer">分享圖卡</button>
+          <button type="button" class="set-btn" onClick="{{ onShareCard }}" data-kind="mst">分享圖卡</button>
           <button type="button" onClick="{{ onMstClear }}" style="padding:7px 13px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text-3);font-size:12px;font-weight:700;cursor:pointer">清除紀錄</button>
         </div>
       </div>
@@ -10836,7 +10838,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
       <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
         <div style="font-family:var(--font-num);font-size:clamp(30px,5vw,44px);font-weight:800;color:var(--accent-deep);line-height:1">{{ rateTotalPct }}</div>
         <div style="font-size:13px;color:var(--text-2);font-weight:700">{{ rateTotalLabel }}</div>
-        <span class="u-f1"></span><button type="button" onClick="{{ onShareCard }}" data-kind="rate" title="產生分享圖卡（PNG）" style="padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">分享圖卡</button>
+        <span class="u-f1"></span><button type="button" class="set-btn" onClick="{{ onShareCard }}" data-kind="rate">分享圖卡</button>
       </div>
       <div style="height:10px;border-radius:999px;background:var(--card-2);overflow:hidden;margin-top:12px">
         <div style="height:100%;width:{{ rateTotalBar }};background:var(--grad-cta);border-radius:999px;transition:width .45s cubic-bezier(.32,.72,.24,1)"></div>
@@ -12102,7 +12104,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=3c61c58d10"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=1bc96e032b"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

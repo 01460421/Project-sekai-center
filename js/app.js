@@ -1710,41 +1710,39 @@ class Component extends DCLogic {
   icsGachaItems(filter) {
     return (this.state.gachas || []).filter(g => this.pd(g.s) && this.pd(g.e) && (!filter || filter(g))).map(g => ({ uid: 'gacha-' + g.id, allDay: true, title: '卡池：' + g.n, start: this.pd(g.s).getTime(), end: this.pd(g.e).getTime() + 86400000, desc: (g.ch ? '出場：' + g.ch : '') , url: 'https://project-sekai-center.com/app.html?page=gacha' }));
   }
-  /* ===== 分享圖卡：把我的排名／收集率／豆森進度畫成 1080×1080 PNG，能分享就分享，不能就下載 ===== */
-  async shareCard(kind) {
-    const v = this.renderVals(), s = this.state, today = new Date().toLocaleDateString('zh-TW');
-    let spec = null;
+  /* ===== 結果分享（ShareResult 1080×1080）：每種結果整理成「功能 · 期數／小標／答案數字／三格補充」，
+     畫圖與預覽視窗在 js/share-result.js（按下才載入）。暱稱與 Player ID 預設不放，視窗裡勾選才加上。 ===== */
+  shareSpec(kind) {
+    const v = this.renderVals(), s = this.state, ev = this.eventOf ? this.eventOf(s.live) : {};
+    const evNo = ev && ev.id != null ? ['第 ' + ev.id + ' 期'] : [];
+    const kv = a => (a || []).filter(x => x && x[1] != null && x[1] !== '').slice(0, 3);
     if (kind === 'rank') {
-      if (!s.pid) { this._toast('先在首頁綁定 Player ID'); return; }
-      spec = { title: '我的排名', sub: v.liveName || '', big: ((s.pdata || {}).myRank ? '#' + (s.pdata || {}).myRank : '未進前100'), rows: (v.playerStats || []).filter(x => x.k !== 'rank').slice(0, 6).map(x => [x.l, x.v]), foot: v.planHint ? v.planHint.replace(/ →$/, '') : '' };
-    } else if (kind === 'rate') {
-      spec = { title: '卡片收集率', sub: v.rateTotalLabel || '', big: v.rateTotalPct || '0%', rows: (v.rateUnitRows || []).map(x => [x.n, x.pct + '（' + x.label + '）']) };
-    } else if (kind === 'mst') {
-      spec = { title: '豆森對話進度', sub: '已看過 ' + (v.mstDoneN || 0) + ' / ' + (v.mstTotal || 0) + ' 則', big: v.mstPct || '0%', rows: [], foot: v.mstFixSummary || '' };
+      if (!s.pid) { this._toast('先在首頁綁定 Player ID'); return null; }
+      const pd = s.pdata || {}, st = v.playerStats || [];
+      return { ov: ['活動名次', ...evNo], label: '本期名次', big: pd.myRank ? '#' + pd.myRank : '未進前100',
+        kv: kv(st.filter(x => x.k !== 'rank' && x.v !== '—').map(x => [x.l, x.v])), who: (pd.name ? pd.name + ' · ' : '') + 'ID ' + s.pid };
     }
+    if (kind === 'rate') return { ov: '卡片收集率', label: v.rateTotalLabel || '全部卡片', big: v.rateTotalPct || '0%', kv: kv((v.rateUnitRows || []).map(x => [x.n, x.pct])) };
+    if (kind === 'mst') return { ov: '豆森對話進度', label: '已看過的對話', big: v.mstPct || '0%', kv: kv([['已看過', v.mstDoneN || '0'], ['全部', v.mstTotal || '0']]) };
+    if (kind === 'calc') {
+      const t = (v.calcTabs || []).find(x => x.v === s.ctab);
+      return { ov: [t ? t.n : '計算中心', ...evNo], label: v.resultLabel || '', big: v.resultValue || '—', kv: kv((v.resultStats || []).map(x => [x.l, x.v])) };
+    }
+    if (kind === 'gachasim') return { ov: ['抽卡模擬', v.gsName || ''], label: '已抽', big: v.gsPulls || '0', unit: '抽', kv: kv([['★4 種類', v.gsGot4], ['PU 入手', v.gsGotPk], ['消耗石', v.gsSpent]]) };
+    if (kind === 'recap') {
+      const ts = v.recapTiers || [], on = ts.find(x => x.on) || ts[0];
+      if (!on) return null;
+      return { ov: ['活動回顧', v.recapNo || ''], label: on.t + ' 終線', big: on.final, kv: kv(ts.filter(x => x !== on && x.final !== '—').map(x => [x.t, x.final])) };
+    }
+    return null;
+  }
+  async shareCard(kind) {
+    const spec = this.shareSpec(kind);
     if (!spec) return;
-    const W = 1080, H = 1080, c = document.createElement('canvas'); c.width = W; c.height = H;
-    const x = c.getContext('2d'), F = "'M PLUS Rounded 1c','Huninn',system-ui,sans-serif";
-    const bg = x.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#273052'); bg.addColorStop(1, '#3b4878'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
-    const rb = x.createLinearGradient(0, 0, W, 0); ['#4ad1e8', '#3ee0a8', '#b8e561', '#ffd94d', '#ff9db4', '#c39df2', '#7fb4f7'].forEach((cc, i, a) => rb.addColorStop(i / (a.length - 1), cc)); x.fillStyle = rb; x.fillRect(0, 0, W, 14);
-    x.fillStyle = 'rgba(255,255,255,.75)'; x.font = '800 30px ' + F; x.fillText('SEKAI 中心', 72, 96);
-    x.fillStyle = '#fff'; x.font = '800 60px ' + F; x.fillText(spec.title, 72, 176);
-    x.fillStyle = 'rgba(255,255,255,.8)'; x.font = '700 34px ' + F; x.fillText(String(spec.sub).slice(0, 26), 72, 232);
-    x.fillStyle = '#fff'; x.font = '800 150px ' + F; x.fillText(spec.big, 72, 420);
-    let y = 520; const rows = spec.rows || [];
-    rows.forEach((r, i) => { const col = i % 2, cx = 72 + col * 480; if (i && !col) y += 130;
-      x.fillStyle = 'rgba(255,255,255,.14)'; x.beginPath(); x.roundRect(cx, y, 440, 110, 22); x.fill();
-      x.fillStyle = 'rgba(255,255,255,.7)'; x.font = '700 26px ' + F; x.fillText(String(r[0]), cx + 24, y + 42);
-      x.fillStyle = '#fff'; x.font = '800 42px ' + F; x.fillText(String(r[1]).slice(0, 18), cx + 24, y + 90); });
-    if (spec.foot) { x.fillStyle = 'rgba(255,255,255,.85)'; x.font = '700 28px ' + F; x.fillText(String(spec.foot).slice(0, 34), 72, 960); }
-    x.fillStyle = 'rgba(255,255,255,.6)'; x.font = '700 26px ' + F; x.fillText('project-sekai-center.com · ' + today, 72, 1020);
-    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-    if (!blob) { this._toast('圖卡產生失敗'); return; }
-    const file = new File([blob], 'sekai-' + kind + '.png', { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: spec.title }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    this._toast('已下載圖卡 PNG');
+    try {
+      const m = await import('./js/share-result.js?v=9cbf7d2ec8');
+      m.openShareResult(Object.assign({ file: kind, url: location.href, tr: x => this._introTr(x), toast: t => this._toast(t) }, spec));
+    } catch (e) { this._toast('圖卡產生失敗'); }
   }
   /* 提問所版型：車隊招募／榜線回報有固定欄位，套範本再填 */
   QA_TPL = {
