@@ -583,6 +583,14 @@ class Component extends DCLogic {
   /* 系統更新記錄（更新紀錄頁、首頁新消息膠囊、站內助手）：全文約 100 KB，放在 data/syslog.js，
      開站後瀏覽器閒下來（或進更新紀錄頁、開助手）才載。新增一則請寫在 data/syslog.js 最上面。 */
   get SYSLOG() { return this._syslog || []; }
+  /* 讓功能被看見（NextStep、NEW、FeatureSpotlight、角色與釘選）：js/discover.js，開站後閒下來才載 */
+  DISC0 = { nextSteps: [], hasNext: false, navPins: [], hasPins: false, spotOn: false, spot: { id: '', name: '', say: '' }, rolesOn: false, roleBtns: [] };
+  loadDisc() {
+    if (this._discP) return this._discP;
+    this._discP = import('./js/discover.js?v=6c11709327').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
+      .catch(() => { this._discP = null; });
+    return this._discP;
+  }
   loadSyslog() {
     if (this._syslogP) return this._syslogP;
     this._syslogP = import(scData('syslog.js')).then(m => { this._syslog = m.SYSLOG || []; this.setState({ sysV: (this.state.sysV || 0) + 1 }); return this._syslog; })
@@ -980,6 +988,7 @@ class Component extends DCLogic {
       if (!seen && !this.state.hpOpen) setTimeout(() => { if (!this.state.hpOpen && !this.state.guide) { this.setState({ hpTip: true }); try { localStorage.setItem('sekai-hp-tip', '1'); } catch (e) {} } }, 6000);
     }).catch(() => {}), 2500));
     idle(() => this.loadSyslog());
+    idle(() => this.loadDisc());
     idle(() => import(scData('tutorial-data.js'))
       .then(m => this.setState({ tutQA: m.TUT_QA || [], tutCats: m.TUT_CATS || [], tutDoc: m.TUT_DOC || '' }))
       .catch(() => {}));
@@ -1727,6 +1736,7 @@ class Component extends DCLogic {
     const c = document.documentElement.classList;
     this.VMODES.forEach(x => c.remove('style-' + x.v));
     if (v && !this.skinFixed()) c.add('style-' + v);
+    this._skinCss();
     try { if (!v) localStorage.removeItem('sekai-visual'); else localStorage.setItem('sekai-visual', v); } catch (e) {}
     this.syncFrames();
   }
@@ -1764,6 +1774,15 @@ class Component extends DCLogic {
     const c = document.documentElement.classList;
     this.SKIN_KEYS.forEach(k => c.toggle('skin-' + k, v === k));
     c.toggle('skin-sekai', !!this.SKIN_SEKAI[v]);
+    this._skinCss();
+  }
+  /* 顯示版本與合鳴的樣式（css/skins.css，從主樣式表拆出來，首屏少 22 KB）：有掛 skin-*／style-ensemble 才載。
+     一律放在 <body> 最後，排在主樣式表之後，同權重時照舊是版本規則贏（跟拆出來以前同一個層疊順序）。 */
+  _skinCss() {
+    if (!/(?:^|\s)(?:skin-|style-ensemble)/.test(document.documentElement.className)) return;
+    let l = document.getElementById('sc-skins');
+    if (!l) { l = document.createElement('link'); l.id = 'sc-skins'; l.rel = 'stylesheet'; l.href = './css/skins.css?v=b0da45eab9'; }
+    if (l.parentNode !== document.body || l.nextElementSibling) document.body.appendChild(l);
   }
   // 分頁 icon、主畫面 icon 與 PWA manifest 跟著版本（開站時由 app.html 頁首的小腳本先換一次）；各版的檔名都是 icon-<版本>…
   SKIN_ICONS = { '': ['./icons/icon.svg', './favicon.ico', './icons/icon-180.png', './manifest.webmanifest'] };
@@ -3322,6 +3341,7 @@ class Component extends DCLogic {
       document.head.appendChild(l);
     }
     this._skinFonts(this.skinNow());
+    this._skinCss();
   }
 
   /* ---------- WL3 專區（延後載入，程式在 js/wl3zone.js，資料在 data/wl3-zone.js） ---------- */
@@ -8811,7 +8831,8 @@ class Component extends DCLogic {
 
   /* ---------- 導航 ---------- */
   go(p, opts) {
-    if (p === 'hubCom') p = 'hubMe';   // 2.0 把「社群」樞紐併進「我的」，舊網址照樣能開
+    if (p === 'hubCom') p = 'hubMe';
+    if (this.markSeen) this.markSeen(p);   // 2.0 把「社群」樞紐併進「我的」，舊網址照樣能開
     if (p === 'x_intro') { this.setState({ sheet: false, cmdk: false }); this.playIntro('show'); return; }   // 開場動畫專場：疊在目前頁面上播，不換頁（先收掉「更多」選單）
     if (this.EXTERNAL && this.EXTERNAL[p]) { if (p === 'x_starmap') this.openStarmap(true); else location.href = this.EXTERNAL[p]; return; }
     const changed = p !== this.state.page, silent = !!(opts && opts.silent);
@@ -9662,7 +9683,7 @@ class Component extends DCLogic {
     this._navSpecIds = [].concat.apply([], navSpec.map(([, items]) => items.map(it => it[0])));
     const navCur = this.famOf(s.page) || s.page;   // 在子頁時側欄點亮所屬入口
     const navExtra = this.EXTRA_LINKS.map(([id, name, dot]) => ({ id, name, dot }));
-    const subTabs = this.famTabs(s.page).map((id, i) => ({ id, ix: String(i + 1).padStart(2, '0'), name: this.PAGES[id][0] + (id === 'notices' && s.unread ? '（' + s.unread + '）' : ''), on: id === s.page ? 'true' : 'false',
+    const subTabs = this.famTabs(s.page).map((id, i) => ({ id, ix: String(i + 1).padStart(2, '0'), isNew: !!(this.isNew && this.isNew(id)), name: this.PAGES[id][0] + (id === 'notices' && s.unread ? '（' + s.unread + '）' : ''), on: id === s.page ? 'true' : 'false',
       bg: id === s.page ? 'var(--cta)' : 'var(--card)', fg: id === s.page ? '#fff' : 'var(--text-2)', bd: id === s.page ? 'transparent' : 'var(--border)' }));
     /* 使用者的自訂順序與隱藏：在群組內排序（群組本身不動），首頁與帳號永遠留著 */
     const navHidden = this.layoutOf('nav').hidden;
@@ -9679,7 +9700,7 @@ class Component extends DCLogic {
         id, name, dot,
         bg: navCur === id ? 'color-mix(in oklab,var(--accent) 13%,transparent)' : 'transparent',
         fg: navCur === id ? 'var(--accent-deep)' : 'var(--text)',
-        cur: navCur === id ? 'page' : 'false'
+        cur: navCur === id ? 'page' : 'false', isNew: !!(this.famIsNew && this.famIsNew(id))
       }));
       return { label, open, arrow: open ? '▾' : '▸', count: open ? '' : String(all.length), items: open ? all : all.filter(it => it.id === navCur) };
     });
@@ -11970,7 +11991,7 @@ class Component extends DCLogic {
       ...(() => { const hub = { hubEvent: 1, hubDb: 2, hubTool: 3, hubMe: 4, hubCom: 4 }[s.page]; const gi = hub != null ? hub : this.NAV_SECTIONS.findIndex(([, fams]) => fams.some(f => f[0] === navCur)); const flat = [].concat(...this.NAV_SECTIONS.map(([, fams]) => fams.map(f => f[0]))), ni = flat.indexOf(navCur); return { stageAct: gi >= 0 ? 'Act ' + ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][gi] : 'Encore', stageGroup: gi >= 0 ? this.NAV_SECTIONS[gi][0] : 'SEKAI', pageNo: String(ni >= 0 ? ni + 1 : Math.max(gi + 1, 0)).padStart(2, '0') }; })(),
       pageDate: (() => { const d = new Date(); return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0'); })(),
       stagePath: '/ ' + String(s.page || 'home').replace(/[A-Z]/g, c => '-' + c.toLowerCase()).toUpperCase(),
-      subTabs, hasSubTabs: subTabs.length > 1, navExtra,
+      subTabs, hasSubTabs: subTabs.length > 1, navExtra, ...(this.discView ? this.discView(s) : this.DISC0),
       navGroups, dockItems, dockI: String(Math.max(0, dockIdx)), dockOn: dockIdx >= 0 ? '1' : '0', sheetOpen: s.sheet, cmdkOpen: s.cmdk, detailOpen: !!s.detail, detailData, deckOpen: !!s.deckPid, deckIsJp: this.SRV === 'jp', deckIsTw: this.SRV !== 'jp', deckJp: this.deckJpView(s), deckTitle: (String(s.deckPid||'')===String(s.pid||'') ? '我的編組' : '玩家編組') + ' · 自動計算加成', deckSrc: s.deckPid ? './index.html?embed=deck&pid=' + s.deckPid : '', gachaOpen: !!s.gachaGid, gachaInfo: this.gachaInfoView(),
       playerOn: s.playerOn, playerCur: s.playerCur || '播放中', playerIcon: s.playAbn ? '⏸' : '▶',
       playIconPath: s.playAbn ? 'M6 5h4v14H6z M14 5h4v14h-4z' : 'M8 5v14l11-7z',
@@ -12677,7 +12698,7 @@ class Component extends DCLogic {
       /* 指令面板 */
       cmdq: s.cmdq,
       cmdResults: cmdResults.map((r, i) => ({
-        i, tag: r.tag, tagBg: r.tagBg, main: r.main, sub: r.sub,
+        i, tag: r.tag, tagBg: r.tagBg, main: r.main, sub: r.sub, nw: !!(this.discNewNames && this.discNewNames()[r.main]),
         bg: i === s.cmdi ? 'color-mix(in oklab,var(--accent) 8%,transparent)' : 'transparent'
       })),
       cmdEmpty: cmdResults.length === 0,
