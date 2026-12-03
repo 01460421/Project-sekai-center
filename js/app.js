@@ -3313,29 +3313,38 @@ class Component extends DCLogic {
     this._vvG = true;
     const de = document.documentElement;
     let timer = 0, tries = 0, kbAt = 0;   // kbAt：最近一次從輸入框離開（收鍵盤）的時間
+    let lastOff = -1, scrollAt = 0;       // 上一次量到的平移量、最近一次捲動頁面的時間（判斷「卡住」用）
     const typing = () => { const a = document.activeElement; return !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || !!a.isContentEditable); };
     const clear = () => { if (!de.classList.contains('vv-fix')) return; de.classList.remove('vv-fix'); de.style.removeProperty('--vv-fix'); de.style.removeProperty('--vv-top'); };
     const check = () => {
       timer = 0;
       if (vv.scale > 1.02 || typing()) { tries = 0; return; }          // 使用者自己放大、或鍵盤開著：iOS 本來就會平移
       const off = vv.offsetTop;
-      if (off < 2) { tries = 0; clear(); return; }
-      // 只處理「剛收鍵盤」的那幾秒：平常捲動時 iOS 網址列伸縮也會讓 offsetTop 短暫不為 0，
-      // 以前這時也去捲頁面、把底部導覽列往下補，結果底部整排跟著跳
-      if (Date.now() - kbAt > 4000 && !de.classList.contains('vv-fix')) { tries = 0; return; }
+      if (off < 2) { tries = 0; lastOff = -1; clear(); return; }
+      // 剛收鍵盤的那幾秒照舊：先試著捲回去。超過幾秒才出現（或一直沒歸位）的平移：
+      // 平常捲動時 iOS 網址列伸縮也會讓 offsetTop 短暫不為 0，所以要「沒在捲、隔 300ms 量兩次都一樣」才算卡住，
+      // 卡住就直接用 --vv-fix 把底部固定元件補回去，不捲頁面（以前捲頁面會讓底部整排跟著跳）
+      const fresh = Date.now() - kbAt <= 4000;
+      if (!fresh && !de.classList.contains('vv-fix')) {
+        const stuck = lastOff >= 0 && Math.abs(off - lastOff) < 2 && Date.now() - scrollAt > 250;
+        lastOff = off;
+        if (!stuck) { timer = setTimeout(check, 300); return; }
+        tries = 2;
+      }
       if (tries < 2) {                                                  // 第一次原地捲一下、第二次捲到看得到的位置
         tries++;
         try { window.scrollTo(window.scrollX, window.scrollY + (tries === 1 ? 0 : Math.round(off))); } catch (e) {}
         timer = setTimeout(check, 180);
         return;
       }
-      de.style.setProperty('--vv-fix', Math.max(0, Math.round(off + vv.height - window.innerHeight)) + 'px');
+      de.style.setProperty('--vv-fix', Math.max(0, Math.min(Math.round(off), Math.round(off + vv.height - window.innerHeight))) + 'px');   // 最多補回平移量本身
       de.style.setProperty('--vv-top', Math.round(off) + 'px');
       de.classList.add('vv-fix');
     };
     const soon = ms => { clearTimeout(timer); timer = setTimeout(check, ms || 140); };
     vv.addEventListener('resize', () => soon());
     vv.addEventListener('scroll', () => soon());
+    window.addEventListener('scroll', () => { scrollAt = Date.now(); if (vv.offsetTop >= 2 || de.classList.contains('vv-fix')) soon(320); }, { passive: true });
     document.addEventListener('focusout', e => { const t = e.target; if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) { kbAt = Date.now(); soon(350); } });
     window.addEventListener('pageshow', () => soon());
   }
