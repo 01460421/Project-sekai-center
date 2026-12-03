@@ -1160,6 +1160,29 @@
       }
     },
     {
+      "src": "/db/chars/cos3d",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(?:[Dd]iscordbot|[Tt]witterbot|[Ff]acebookexternalhit|line-poker|[Tt]elegram[Bb]ot|[Ll]inked[Ii]n[Bb]ot|[Ss]lackbot-[Ll]ink[Ee]xpanding|[Ww]hats[Aa]pp|[Bb]luesky [Cc]ardyb).*"
+        }
+      ],
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        }
+      ],
+      "dest": "/share/cos3d.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/me/help/status",
       "has": [
         {
@@ -2566,6 +2589,13 @@
       "status": 308,
       "headers": {
         "Location": "/db/story/comics"
+      }
+    },
+    {
+      "src": "/cos3d",
+      "status": 308,
+      "headers": {
+        "Location": "/db/chars/cos3d"
       }
     },
     {

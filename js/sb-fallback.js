@@ -112,7 +112,8 @@
     window.fetch = function (input, init) {
       var u = typeof input === 'string' ? input : (input && input.url) || '';
       var a = alt(u);
-      if (!a || (init && init.method && String(init.method).toUpperCase() !== 'GET')) return _fetch(input, init);
+      // 3D 模型（live_pv/model/…/model.fbx）只有 sekai.best 有，兩個鏡像都沒有：一律抓原站，不轉（3D 試衣間）
+      if (!a || /\/live_pv\/model\/.+\.fbx(?:[?#]|$)/.test(u) || (init && init.method && String(init.method).toUpperCase() !== 'GET')) return _fetch(input, init);
       var b = alt2(u);
       var mirror = function (orig) {   // 鏡像一 → 鏡像二；都不行就回原本的結果／錯誤
         return _fetch(a, init).then(function (r1) {

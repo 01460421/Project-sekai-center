@@ -1,0 +1,53 @@
+<!-- isCos3d 這一頁的模板（3D 試衣間）。殼層 app.html 在 isCos3d 成立時才抓這個檔（js/app.js 的 loadTpl）。
+     值來自 js/cos3d.js 的 c3Vals；畫布由 c3Ref 交給 three.js（js/cos3d.js 的 createViewer）。 -->
+  <div style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1)">
+    <div class="c3-wrap">
+      <div class="c3-stage-col">
+        <div class="c3-stage">
+          <sc-if value="{{ c3Ready }}"><div class="c3-cv" ref="{{ c3Ref }}"></div></sc-if>
+          <sc-if value="{{ c3HasMsg }}"><div class="c3-msg" role="status" aria-live="polite" style="color:{{ c3MsgColor }}">{{ c3Msg }}</div></sc-if>
+          <sc-if value="{{ c3Loading }}"><div class="c3-msg" role="status">載入中…</div></sc-if>
+        </div>
+        <div class="c3-tools">
+          <button type="button" class="set-btn" onClick="{{ onC3 }}" data-act="reset">重設視角</button>
+          <button type="button" class="set-btn" onClick="{{ onC3 }}" data-act="arms">{{ c3ArmsLabel }}</button>
+          <button type="button" class="set-btn" onClick="{{ onC3 }}" data-act="shot">存成圖片</button>
+        </div>
+        <div class="c3-now">{{ c3Now }}</div>
+        <div class="c3-hint">拖曳旋轉、滾輪或雙指縮放、右鍵或雙指拖曳平移。模型與貼圖即時從 sekai.best 的公開素材站載入，第一次每套約 5～9 MB。</div>
+      </div>
+
+      <div class="c3-side">
+        <div class="c3-label">角色</div>
+        <div class="c3-chars">
+          <sc-for list="{{ c3Chars }}" as="c" hint-placeholder-count="26">
+            <button type="button" onClick="{{ onC3 }}" data-ch="{{ c.v }}" aria-pressed="{{ c.on }}" style="border-color:{{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button>
+          </sc-for>
+        </div>
+        <div class="c3-tabs" role="tablist">
+          <sc-for list="{{ c3Tabs }}" as="t" hint-placeholder-count="3">
+            <button type="button" role="tab" aria-selected="{{ t.on }}" onClick="{{ onC3 }}" data-tab="{{ t.v }}" style="background:{{ t.bg }};color:{{ t.fg }}">{{ t.n }}</button>
+          </sc-for>
+        </div>
+        <sc-if value="{{ c3HasColors }}">
+          <div class="c3-label">配色</div>
+          <div class="c3-cols">
+            <sc-for list="{{ c3Colors }}" as="k" hint-placeholder-count="4">
+              <button type="button" onClick="{{ onC3 }}" data-col="{{ k.v }}" aria-pressed="{{ k.on }}" style="background:{{ k.bg }};color:{{ k.fg }}">{{ k.n }}</button>
+            </sc-for>
+          </div>
+        </sc-if>
+        <input type="search" class="c3-q" placeholder="搜尋名稱" aria-label="搜尋名稱" value="{{ c3Q }}" onInput="{{ onC3Q }}">
+        <div class="c3-grid">
+          <sc-for list="{{ c3Rows }}" as="r" hint-placeholder-count="12">
+            <button type="button" class="c3-item" onClick="{{ onC3 }}" data-pick="{{ r.id }}" aria-pressed="{{ r.on }}" title="{{ r.name }}" style="border-color:{{ r.bd }};background:{{ r.bg }}">
+              <span class="c3-thumb"><sc-if value="{{ r.hasImg }}"><img src="{{ r.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt=""></sc-if></span>
+              <span class="c3-name">{{ r.name }}</span>
+            </button>
+          </sc-for>
+        </div>
+        <sc-if value="{{ c3More }}"><button type="button" class="set-btn" style="margin-top:10px" onClick="{{ onC3 }}" data-act="more">再多顯示 60 件</button></sc-if>
+        <div class="c3-hint">服裝清單來自本站的服裝圖鑑（台服）；台服還沒上線的先不列。少數服裝素材站還沒有 3D 模型，選了會顯示載不到。</div>
+      </div>
+    </div>
+  </div>
