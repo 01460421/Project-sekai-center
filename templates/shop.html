@@ -1,0 +1,14 @@
+<!-- isShop 這一頁的模板。殼層 app.html 在 isShop 成立時才抓這個檔（js/app.js 的 loadTpl）。
+     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <div class="u-a3">
+    <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:15px 18px;background:var(--card);box-shadow:var(--sh-sm);margin-bottom:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <span style="width:8px;height:24px;border-radius:5px;background:var(--rainbow);background-size:400% 100%;flex:none"></span>
+      <div style="flex:1;min-width:220px">
+        <div class="u-ffc0">商品總覽 · CP 值排行 · 智慧推薦 · 月卡通行證</div>
+        <sc-if value="{{ srvTw }}"><div style="font-size:12px;color:var(--text-3);margin-top:3px;line-height:1.6">台服商城 930+ 項商品的內容物與台幣定價，每日自動更新；依你的預算或目標抽數，在限購規則內算出最省錢的購買組合。</div></sc-if>
+        <sc-if value="{{ srvJp }}"><div style="font-size:12px;color:var(--text-3);margin-top:3px;line-height:1.6">日服商城約 700 項商品（含官方 WEB 商店限定）的內容物與日圓定價，每日自動更新；依你的預算或目標抽數，在限購規則內算出最省錢的購買組合。</div></sc-if>
+      </div>
+      <a href="{{ shopSrc }}" target="_blank" rel="noopener" style="flex:none;padding:8px 15px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap">新分頁開啟 ↗︎</a>
+    </div>
+    <iframe id="shopFrame" data-src="{{ shopSrc }}" title="儲值分析" scrolling="no" style="width:100%;height:86vh;min-height:560px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);display:block"></iframe>
+  </div>

@@ -1,4 +1,4 @@
-// 豆森生日派對（慶典之花）一圖流詳細攻略：上下兩張 16:9 圖（img/bdayparty/guide-1.png、guide-2.png，1920×1080 版面輸出 3840×2160）與頁面縮圖，並更新 app.html 的 ?v=。
+// 豆森生日派對（慶典之花）一圖流詳細攻略：上下兩張 16:9 圖（img/bdayparty/guide-1.png、guide-2.png，1920×1080 版面輸出 3840×2160）與頁面縮圖，並更新 templates/bday-party.html 的 ?v=。
 //   上篇：活動流程、名詞、逐日時程、機制與露水來源、加成卡、最佳採集策略
 //   下篇：情形對照表、目標規劃、生日家具要喝幾罐、累計獎勵、經驗值換算、常見 Q&A
 // 數字全部從 data/bday-party.js（master）與 js/app.js 的社群實測常數算，跟頁面一致；遊戲畫面取自遊戲內的生日派對說明投影片（素材庫）。
@@ -493,8 +493,8 @@ if (process.env.TEXT_OUT) {
   fs.writeFileSync(process.env.TEXT_OUT, T.join('\n') + '\n');
 }
 
-/* 縮圖（頁面卡片用，640×360）、看大圖用的全尺寸 WebP（PNG 留給下載）＋把 app.html 的 ?v= 換成各張圖的雜湊；舊的單張版本一起清掉 */
-let appHtml = fs.readFileSync(path.join(ROOT, 'app.html'), 'utf8');
+/* 縮圖（頁面卡片用，640×360）、看大圖用的全尺寸 WebP（PNG 留給下載）＋把 templates/bday-party.html 的 ?v= 換成各張圖的雜湊；舊的單張版本一起清掉 */
+let appHtml = fs.readFileSync(path.join(ROOT, 'templates/bday-party.html'), 'utf8');
 for (const [i, png] of outs.entries()) {
   execFileSync('python3', ['-c', `
 from PIL import Image
@@ -506,6 +506,6 @@ im.resize((640, 360), Image.LANCZOS).save(${JSON.stringify(path.join(OUT, `guide
   appHtml = appHtml.replace(new RegExp(`(img/bdayparty/guide-${i + 1}(?:-thumb\\.webp|\\.webp|\\.png)\\?v=)\\w+`, 'g'), '$1' + v);
   console.log(`img/bdayparty/guide-${i + 1}.png：${(fs.statSync(png).size / 1048576).toFixed(2)} MB，.webp：${(fs.statSync(path.join(OUT, `guide-${i + 1}.webp`)).size / 1048576).toFixed(2)} MB（v=${v}）`);
 }
-fs.writeFileSync(path.join(ROOT, 'app.html'), appHtml);
+fs.writeFileSync(path.join(ROOT, 'templates/bday-party.html'), appHtml);
 for (const f of ['guide.png', 'guide-thumb.webp']) fs.rmSync(path.join(OUT, f), { force: true });
 console.log(`範例：${who}，家具 ${fx.length} 件 ${fxAll} 朵`);

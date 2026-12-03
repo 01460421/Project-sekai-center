@@ -1,0 +1,76 @@
+<!-- isStatus 這一頁的模板。殼層 app.html 在 isStatus 成立時才抓這個檔（js/app.js 的 loadTpl）。
+     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <div class="set-page" style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column;gap:14px">
+    <div class="set-card">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div style="font-size:16px;font-weight:800;color:{{ stSummaryColor }}">{{ stSummary }}</div>
+        <div style="flex:1;min-width:200px;font-size:12px;color:var(--text-3);line-height:1.6">資料管線由伺服器每小時向 GitHub 查一次（上次 {{ stCheckedAt }}）；即時來源是你的瀏覽器現在親自打的。{{ stAt }}</div>
+        <button type="button" class="set-btn" onClick="{{ onStatusReload }}">重新檢查</button>
+        <sc-if value="{{ stCanPipe }}"><button type="button" class="set-btn" onClick="{{ onPipeCheck }}">立刻重查管線</button></sc-if>
+      </div>
+      <sc-if value="{{ stBusy }}"><div style="font-size:12px;color:var(--text-3);margin-top:8px">檢查中…</div></sc-if>
+      <sc-if value="{{ stErr }}"><div style="font-size:12px;color:var(--bad);margin-top:8px">{{ stErr }}</div></sc-if>
+    </div>
+
+    <section class="set-card {{ stHold }}">
+      <div class="set-h"><b>即時來源</b><span>排名、榜線與備援各從哪裡來、現在回應多快</span></div>
+      <sc-for list="{{ stProbes }}" as="p" hint-placeholder-count="5">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--border);font-size:13px">
+          <span style="width:9px;height:9px;border-radius:50%;background:{{ p.color }};flex:none"></span>
+          <span style="flex:1;min-width:160px;color:var(--ink);font-weight:700">{{ p.name }}</span>
+          <span style="color:var(--text-3);font-family:var(--font-num)">{{ p.ms }}</span>
+          <span style="color:{{ p.color }};font-weight:700">{{ p.text }}</span>
+          <span style="color:var(--text-3)">{{ p.note }}</span>
+        </div>
+      </sc-for>
+    </section>
+
+    <section class="set-card {{ stHold }}">
+      <div class="set-h"><b>逐局追蹤器 <span style="font-size:12px;color:{{ stTrackerColor }}">{{ stTrackerText }}</span></b><span>Cloudflare 上每 15 秒抓一次前百、每 5 分鐘存一筆榜線快照</span></div>
+      <sc-for list="{{ stTracker }}" as="r" hint-placeholder-count="5">
+        <div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--border);font-size:13px">
+          <span style="color:var(--text-2)">{{ r.k }}</span>
+          <span style="color:var(--ink);font-weight:700;font-family:var(--font-num)">{{ r.v }}</span>
+        </div>
+      </sc-for>
+    </section>
+
+    <section class="set-card {{ stHold }}">
+      <div class="set-h"><b>資料管線</b><span>GitHub Actions 的排程工作：每日資料更新、榜線快照、正式站探針。失敗或太久沒成功會通知站方</span></div>
+      <sc-if value="{{ stPipeErr }}"><div style="font-size:12px;color:var(--warn);margin-bottom:6px">{{ stPipeErr }}</div></sc-if>
+      <sc-for list="{{ stSched }}" as="w" hint-placeholder-count="5">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--border);font-size:13px">
+          <span style="width:9px;height:9px;border-radius:50%;background:{{ w.color }};flex:none"></span>
+          <span style="flex:1;min-width:160px;color:var(--ink);font-weight:700">{{ w.label }} <span style="font-size:11px;color:var(--text-3);font-weight:400">{{ w.every }}</span></span>
+          <span style="color:var(--text-3)">上次成功 {{ w.ago }}</span>
+          <span style="color:{{ w.color }};font-weight:700">{{ w.state }}</span>
+          <span style="color:var(--accent-deep)">{{ w.running }}</span>
+          <a href="{{ w.url }}" target="_blank" rel="noopener" style="font-size:12px;color:var(--text-3)">紀錄 ↗︎</a>
+        </div>
+      </sc-for>
+      <details style="margin-top:8px">
+        <summary style="font-size:12px;color:var(--text-3);cursor:pointer">其他工作（{{ stOtherN }}：CI、部署、分享預覽圖）</summary>
+        <sc-for list="{{ stOther }}" as="w" hint-placeholder-count="4">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--border);font-size:12px">
+            <span style="width:8px;height:8px;border-radius:50%;background:{{ w.color }};flex:none"></span>
+            <span style="flex:1;min-width:160px;color:var(--text-2);font-weight:700">{{ w.label }}</span>
+            <span style="color:var(--text-3)">上次成功 {{ w.ago }}</span>
+            <span style="color:{{ w.color }};font-weight:700">{{ w.state }}</span>
+            <a href="{{ w.url }}" target="_blank" rel="noopener" style="font-size:12px;color:var(--text-3)">紀錄 ↗︎</a>
+          </div>
+        </sc-for>
+      </details>
+    </section>
+
+    <section class="set-card">
+      <div class="set-h"><b>資料檔最近更新</b><span>{{ stFilesN }} 個資料檔內容最近一次變動的日期。每日排程只在內容有變時才寫檔，日期舊不一定是壞了（例如定數表、教學）</span></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:4px 16px">
+        <sc-for list="{{ stFiles }}" as="f" hint-placeholder-count="12">
+          <div style="display:flex;gap:8px;justify-content:space-between;padding:4px 0;border-top:1px solid var(--border);font-size:12px">
+            <span style="color:{{ f.color }};font-family:var(--font-num);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ f.f }}</span>
+            <span style="color:var(--text-3);flex:none">{{ f.at }}　{{ f.days }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </div>

@@ -1,0 +1,97 @@
+<!-- isAssistant 這一頁的模板。殼層 app.html 在 isAssistant 成立時才抓這個檔（js/app.js 的 loadTpl）。
+     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <div class="u-a3">
+    <sc-if value="{{ acLoggedOut }}">
+      <div class="empty">
+        站內助手需要登入才能使用。<br>
+        <a class="u-cf13" href="{{ acLoginUrl }}">使用 Google 帳號登入</a>
+      </div>
+    </sc-if>
+    <sc-if value="{{ acPending }}">
+      <div style="padding:26px;text-align:center;color:var(--text-2);font-size:13px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);line-height:1.9">
+        你的帳號還在等待管理員核准，核准後就能使用站內助手。<br>
+        <a class="u-cf13" href="?page=account">前往我的帳號送出申請</a>
+      </div>
+    </sc-if>
+    <sc-if value="{{ acReady }}">
+      <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:16px 18px">
+        <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:3px">站內助手</div>
+        <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-bottom:12px">
+          可以查榜線、活動與卡池排程、你的遊戲資料與持卡、教學大全，並依此做多步驟規劃。回答前會實際去查。每人每天 20 次操作。<sc-if value="{{ aiQuotaShow }}"><span style="display:inline-block;margin-left:6px;padding:1px 9px;border-radius:999px;background:color-mix(in oklab,var(--accent) 16%,transparent);color:var(--accent-deep);font-weight:800">{{ aiQuotaText }}</span></sc-if>
+        </div>
+        <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:-4px 0 12px">
+          <button type="button" onClick="{{ onAiDual }}" style="padding:3px 11px;border:1px solid var(--border);border-radius:999px;background:{{ aiDualBg }};color:{{ aiDualFg }};font-size:12px;font-weight:800;cursor:pointer">{{ aiDualText }}</button>
+          <span style="font-size:11px;color:var(--text-3);line-height:1.6">開啟後同一題會同時問 Claude 與 Gemini，兩邊的答案並排對照。仍然只算一次操作，但站方成本大約翻倍；工具只由主路執行，不會做兩次。</span>
+        </div>
+        <div style="max-height:52vh;overflow-y:auto;margin-bottom:11px">
+          <sc-if value="{{ aiEmpty }}">
+            <div style="font-size:12px;color:var(--text-3);line-height:1.8;padding:2px 0 12px">
+              它會自己去查站上的資料再回答。不知道從何問起的話，先點下面的分類看看。
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:9px">
+              <sc-for list="{{ aiModules }}" as="m" hint-placeholder-count="6">
+                <div style="border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;background:{{ m.bg }};transition:background .2s">
+                  <div role="button" tabindex="0" onClick="{{ onAiMod }}" data-v="{{ m.id }}" style="padding:11px 13px;cursor:pointer">
+                    <div style="display:flex;align-items:center;gap:7px;margin-bottom:3px">
+                      <span style="width:7px;height:7px;border-radius:50%;background:{{ m.c }};flex:none"></span>
+                      <span class="u-ffc12">{{ m.n }}</span>
+                    </div>
+                    <div style="font-size:11px;color:var(--text-3);line-height:1.6">{{ m.d }}</div>
+                  </div>
+                  <sc-for list="{{ m.qs }}" as="q" hint-placeholder-count="3">
+                    <div role="button" tabindex="0" onClick="{{ onAiPick }}" data-q="{{ q.q }}" style="padding:9px 13px;border-top:1px solid var(--border);font-size:12px;color:var(--text-2);line-height:1.65;cursor:pointer" style-hover="background:var(--bg-soft)">{{ q.q }}</div>
+                  </sc-for>
+                </div>
+              </sc-for>
+            </div>
+
+            <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+              <div style="font-size:12px;font-weight:800;color:var(--ink);margin-bottom:3px">問題模板</div>
+              <div style="font-size:11px;color:var(--text-3);line-height:1.7;margin-bottom:9px">
+                把〔〕裡的東西換成你自己的數字再送出。多數人卡住不是不知道能問什麼，
+                而是不知道一次要講清楚哪些條件 —— 條件給齊，一輪就能拿到答案。
+              </div>
+              <sc-for list="{{ aiTplGroups }}" as="g" hint-placeholder-count="4">
+                <div style="margin-bottom:9px">
+                  <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+                    <span style="width:6px;height:6px;border-radius:50%;background:{{ g.c }};flex:none"></span>
+                    <span style="font-size:12px;font-weight:800;color:var(--text-2)">{{ g.n }}</span>
+                  </div>
+                  <sc-for list="{{ g.qs }}" as="t" hint-placeholder-count="3">
+                    <div role="button" tabindex="0" onClick="{{ onAiPick }}" data-q="{{ t.q }}" style="padding:7px 11px;margin-bottom:4px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card-2);font-size:12px;color:var(--text-2);line-height:1.6;cursor:pointer" style-hover="background:var(--bg-soft)">{{ t.q }}</div>
+                  </sc-for>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-for list="{{ aiBubbles }}" as="m" hint-placeholder-count="4">
+            <div style="margin-bottom:10px;display:flex;justify-content:{{ m.align }}">
+              <div style="max-width:88%;padding:10px 14px;border-radius:var(--r-lg);background:{{ m.bg }};color:{{ m.fg }};font-size:13px;line-height:1.8;white-space:{{ m.wrap }};border:1px solid {{ m.bd }};overflow-wrap:break-word">{{ m.text }}{{ m.html }}</div>
+            </div>
+          </sc-for>
+          <sc-if value="{{ admBusy }}">
+            <div style="font-size:12px;color:var(--text-3);padding:6px 2px">助手思考中…</div>
+          </sc-if>
+        </div>
+        <sc-if value="{{ chatHas }}">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;padding-top:10px;border-top:1px solid var(--border)">
+            <span style="font-size:11px;color:var(--text-3);font-weight:700;align-self:center;margin-right:2px">歷史對話</span>
+            <sc-for list="{{ chatRows }}" as="c" hint-placeholder-count="4">
+              <span role="button" tabindex="0" onClick="{{ onChatOpen }}" data-id="{{ c.id }}" style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid var(--border);border-radius:999px;background:{{ c.bg }};cursor:pointer;max-width:230px">
+                <span style="font-size:12px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.title }}</span>
+                <span style="font-size:11px;color:var(--text-3);flex:none">{{ c.when }}</span>
+                <span role="button" tabindex="0" onClick="{{ onChatDel }}" data-id="{{ c.id }}" style="font-size:11px;color:var(--text-3);flex:none;padding:0 2px">×</span>
+              </span>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input type="text" placeholder="問它任何關於這個站的資料或規劃…" value="{{ admAsk }}" onInput="{{ onField }}" data-k="admAsk" onKeyDown="{{ onAiKey }}" style="flex:1;min-width:200px;padding:11px 15px;border:1.5px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text);font-size:14px;outline:none">
+          <button type="button" onClick="{{ onAiSend }}" style="padding:11px 22px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer">送出</button>
+          <button type="button" onClick="{{ onAiClear }}" style="padding:11px 16px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer">新對話</button>
+        </div>
+        <div style="font-size:12px;color:var(--bad);margin-top:8px">{{ aiErr }}</div>
+      </div>
+    </sc-if>
+  </div>

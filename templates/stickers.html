@@ -1,0 +1,86 @@
+<!-- isStickers 這一頁的模板。殼層 app.html 在 isStickers 成立時才抓這個檔（js/app.js 的 loadTpl）。
+     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <div class="u-a3">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:start">
+      <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:14px">
+        <div style="display:inline-flex;gap:3px;padding:4px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);margin-bottom:10px">
+          <sc-for list="{{ stkTabs }}" as="t" hint-placeholder-count="2">
+            <button type="button" onClick="{{ onStkTab }}" data-v="{{ t.v }}" style="padding:7px 16px;border:none;border-radius:999px;background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;cursor:pointer">{{ t.n }}</button>
+          </sc-for>
+        </div>
+        <sc-if value="{{ stkIsStamp }}">
+          <input type="search" enterkeyhint="search" placeholder="搜尋貼圖名稱或台詞…" value="{{ stkq }}" onInput="{{ onStkQ }}" style="width:100%;box-sizing:border-box;padding:10px 15px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;outline:none;margin-bottom:8px">
+          <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px">
+            <sc-for list="{{ stkCharChips }}" as="c" hint-placeholder-count="26">
+              <button type="button" onClick="{{ onStkChar }}" data-v="{{ c.v }}" style="padding:5px 10px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer">{{ c.n }}</button>
+            </sc-for>
+          </div>
+          <div style="font-size:11px;color:var(--text-3);margin-bottom:8px">{{ stkCount }}</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:7px;min-height:{{ stkHold }}">
+            <sc-for list="{{ stkRows }}" as="c" hint-placeholder-count="12">
+              <div role="button" tabindex="0" onClick="{{ onStkPick }}" data-abn="{{ c.abn }}" title="{{ c.name }}" style="border:2px solid {{ c.bd }};border-radius:var(--r-md);background:var(--card-2);padding:4px;cursor:pointer"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:100%;aspect-ratio:1;object-fit:contain;display:block"></div>
+            </sc-for>
+          </div>
+          <sc-if value="{{ stkMore }}"><button type="button" onClick="{{ onStkMore }}" style="padding:9px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;display:block;margin:12px auto 0">{{ stkMoreLabel }}</button></sc-if>
+        </sc-if>
+        <sc-if value="{{ stkIsUpload }}">
+          <label style="display:block;padding:30px 16px;border:1.5px dashed var(--border-2);border-radius:var(--r-lg);text-align:center;cursor:pointer;color:var(--text-2);font-size:13px;font-weight:700;background:var(--card-2)">點此選擇圖片（PNG／JPG／WebP）<input type="file" accept="image/*" onChange="{{ onStkUpload }}" style="display:none"></label>
+          <div style="font-size:11px;color:var(--text-3);line-height:1.7;margin-top:10px">圖片只在你的瀏覽器裡處理，不會上傳到任何地方。</div>
+        </sc-if>
+      </div>
+
+      <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:14px">
+        <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:{{ stkPreviewBg }};display:grid;place-items:center;padding:10px;min-height:220px">
+          <canvas ref="{{ stkRef }}" width="296" height="256" style="max-width:100%;max-height:400px;display:block"></canvas>
+        </div>
+        <div style="font-size:12px;color:var(--text-3);margin:6px 0 10px">{{ stkBaseName }}</div>
+        <textarea rows="2" placeholder="輸入文字（可換行）" value="{{ stkText }}" onInput="{{ onStkField }}" data-k="text" style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:14px;font-family:inherit;resize:vertical;outline:none"></textarea>
+        <div style="display:grid;gap:8px;margin-top:10px">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="width:44px;flex:none;font-size:12px;font-weight:700;color:var(--text-3)">大小</span>
+            <input type="range" min="4" max="40" step="1" value="{{ stkSize }}" onInput="{{ onStkField }}" data-k="size" data-num="1" aria-label="大小" style="flex:1;accent-color:var(--accent)">
+            <span style="width:34px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkSize }}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="width:44px;flex:none;font-size:12px;font-weight:700;color:var(--text-3)">橫向</span>
+            <input type="range" min="0" max="100" step="1" value="{{ stkX }}" onInput="{{ onStkField }}" data-k="x" data-num="1" aria-label="橫向位置" style="flex:1;accent-color:var(--accent)">
+            <span style="width:34px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkX }}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="width:44px;flex:none;font-size:12px;font-weight:700;color:var(--text-3)">縱向</span>
+            <input type="range" min="0" max="100" step="1" value="{{ stkY }}" onInput="{{ onStkField }}" data-k="y" data-num="1" aria-label="縱向位置" style="flex:1;accent-color:var(--accent)">
+            <span style="width:34px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkY }}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="width:44px;flex:none;font-size:12px;font-weight:700;color:var(--text-3)">旋轉</span>
+            <input type="range" min="-45" max="45" step="1" value="{{ stkRot }}" onInput="{{ onStkField }}" data-k="rot" data-num="1" aria-label="旋轉" style="flex:1;accent-color:var(--accent)">
+            <span style="width:34px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkRot }}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="width:44px;flex:none;font-size:12px;font-weight:700;color:var(--text-3)">字距</span>
+            <input type="range" min="-10" max="40" step="1" value="{{ stkSp }}" onInput="{{ onStkField }}" data-k="sp" data-num="1" aria-label="字距" style="flex:1;accent-color:var(--accent)">
+            <span style="width:34px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkSp }}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="width:44px;flex:none;font-size:12px;font-weight:700;color:var(--text-3)">描邊</span>
+            <input type="range" min="0" max="20" step="1" value="{{ stkSw }}" onInput="{{ onStkField }}" data-k="sw" data-num="1" aria-label="描邊" style="flex:1;accent-color:var(--accent)">
+            <span style="width:34px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkSw }}</span>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px">
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-3)">文字色 <input type="color" value="{{ stkColor }}" onInput="{{ onStkField }}" data-k="color" style="width:34px;height:26px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card);padding:0;cursor:pointer"></label>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-3)">描邊色 <input type="color" value="{{ stkStroke }}" onInput="{{ onStkField }}" data-k="stroke" style="width:34px;height:26px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card);padding:0;cursor:pointer"></label>
+          <button type="button" onClick="{{ onStkBg }}" style="padding:9px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;padding:6px 12px;font-size:12px">{{ stkBgLabel }}</button>
+        </div>
+        <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
+          <sc-for list="{{ stkFontChips }}" as="c" hint-placeholder-count="3">
+            <button type="button" onClick="{{ onStkFont }}" data-v="{{ c.v }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
+          </sc-for>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+          <button type="button" onClick="{{ onStkSave }}" style="padding:10px 22px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-xs)">下載 PNG</button>
+          <button type="button" onClick="{{ onStkCopy }}" style="padding:9px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer">複製到剪貼簿</button>
+        </div>
+      </div>
+    </div>
+  </div>

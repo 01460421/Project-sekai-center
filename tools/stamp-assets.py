@@ -30,6 +30,13 @@ CODE = ['js/haruki.js', 'js/i18n.js', 'js/help.js', 'js/maker.js', 'js/recap.js'
 
 
 STAMPS = 'data/stamps.js'
+# 每一頁的模板（templates/<頁>.html）：殼層 app.html 用 <sc-tpl src="templates/x.html?v=…"> 進頁才抓。
+# 模板裡引用的資源跟 HTML 一樣要戳記；模板自己的雜湊再戳進 app.html
+TPL_DIR = 'templates'
+
+
+def templates():
+    return sorted((ROOT / TPL_DIR).glob('*.html')) if (ROOT / TPL_DIR).is_dir() else []
 
 
 def stamps_text():
@@ -145,7 +152,10 @@ def main():
     if not assets:
         print('找不到任何資源檔', file=sys.stderr)
         return 1
-    changed = [n for n in HTML if restamp(ROOT / n, assets, dry=check_only)]
+    tpl_changed = [p.relative_to(ROOT).as_posix() for p in templates() if restamp(p, assets, dry=check_only)]
+    # 模板改完再算它們的雜湊，連同其他資源一起戳進 HTML（app.html 的 <sc-tpl src>）
+    assets.update({p.relative_to(ROOT).as_posix(): digest(p) for p in templates()})
+    changed = tpl_changed + [n for n in HTML if restamp(ROOT / n, assets, dry=check_only)]
 
     print(f'資源 {len(assets)} 個：')
     for rel, h in assets.items():
@@ -158,11 +168,11 @@ def main():
     # 戳記過期是會靜靜壞掉的那種問題 —— 使用者拿到一年期快取裡的舊檔,
     # 畫面上看起來一切正常,只是新功能就是不出現。寧可在這裡紅掉。
     stale = []
-    for name in HTML + CODE:
+    for name in HTML + CODE + [p.relative_to(ROOT).as_posix() for p in templates()]:
         f = ROOT / name
         if not f.is_file():
             continue
-        for m in re.finditer(r'((?:data|js|css|vendor)/[A-Za-z0-9._-]+\.(?:js|css))\?v=([0-9a-f]+)', f.read_text(encoding='utf-8')):
+        for m in re.finditer(r'((?:data|js|css|vendor)/[A-Za-z0-9._-]+\.(?:js|css)|templates/[A-Za-z0-9._-]+\.html)\?v=([0-9a-f]+)', f.read_text(encoding='utf-8')):
             rel, ver = m.group(1), m.group(2)
             t = ROOT / rel
             if not t.is_file():

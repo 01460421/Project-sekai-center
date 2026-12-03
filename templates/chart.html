@@ -1,0 +1,58 @@
+<!-- isChart 這一頁的模板。殼層 app.html 在 isChart 成立時才抓這個檔（js/app.js 的 loadTpl）。
+     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <div class="u-a3">
+    <sc-if value="{{ mkWait }}"><div class="mk-card" style="text-align:center;color:var(--text-3);padding:40px 16px">製作工具載入中…</div></sc-if>
+    <sc-if value="{{ mkErrHas }}"><div class="mk-card" style="text-align:center;padding:30px 16px"><div style="color:var(--text-2);margin-bottom:10px">{{ mkErr }}</div><button type="button" class="mk-btn p" onClick="{{ onMkRetry }}">重試</button></div></sc-if>
+    <sc-if value="{{ mkReady }}">
+    <div class="mk-grid">
+      <div class="mk-form">
+        <div class="mk-card">
+          <div class="mk-h">01 <b>選曲</b><i>官方譜面檔從素材鏡像抓</i></div>
+          <div class="mk-chips" style="margin-bottom:8px">
+            <sc-for list="{{ cpLangs }}" as="t" hint-placeholder-count="2"><button type="button" class="mk-chip" onClick="{{ onCpLang }}" data-v="{{ t.v }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}">{{ t.n }}</button></sc-for>
+            <span class="mk-note" style="margin:0;align-self:center">曲名語言</span>
+          </div>
+          <input class="mk-in" type="search" enterkeyhint="search" placeholder="輸入曲名搜尋（台服＋日服曲庫）…" value="{{ cpQ }}" onInput="{{ onCpQ }}" aria-label="搜尋曲名">
+          <sc-if value="{{ cpHasResults }}">
+            <div class="mk-results">
+              <sc-for list="{{ cpResults }}" as="r" hint-placeholder-count="4"><button type="button" onClick="{{ onCpPickSong }}" data-id="{{ r.id }}"><img src="{{ r.img }}" alt="" loading="lazy" referrerpolicy="no-referrer"><span style="min-width:0"><span class="t">{{ r.t }}</span><span class="s">{{ r.sub }}</span></span></button></sc-for>
+            </div>
+          </sc-if>
+          <div class="mk-note">{{ cpDbNote }}</div>
+        </div>
+        <div class="mk-card">
+          <div class="mk-h">02 <b>難度</b><i>{{ cpDiffHint }}</i></div>
+          <div class="mk-chips"><sc-for list="{{ cpDiffs }}" as="t" hint-placeholder-count="6"><button type="button" class="mk-chip" onClick="{{ onCpDiff }}" data-v="{{ t.v }}" disabled="{{ t.dis }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}"><span style="width:8px;height:8px;border-radius:50%;background:{{ t.col }}"></span>{{ t.n }} <small>{{ t.sub }}</small></button></sc-for></div>
+          <sc-if value="{{ cpHasWarn }}"><div class="mk-warn">{{ cpWarn }}</div></sc-if>
+        </div>
+        <div class="mk-card">
+          <div class="mk-h">03 <b>版面</b></div>
+          <div class="mk-lbl">每欄小節數</div>
+          <div class="mk-chips"><sc-for list="{{ cpMpc }}" as="t" hint-placeholder-count="6"><button type="button" class="mk-chip" onClick="{{ onCpMpc }}" data-v="{{ t.v }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}">{{ t.n }}</button></sc-for></div>
+          <label class="mk-lbl" style="cursor:pointer;margin-top:10px"><input type="checkbox" checked="{{ cpCombo }}" onChange="{{ onCpToggle }}" data-k="combo" style="accent-color:var(--accent);width:16px;height:16px">每小節左邊標小節數、右邊標累計 combo</label>
+          <label class="mk-lbl" style="cursor:pointer"><input type="checkbox" checked="{{ cpBpm }}" onChange="{{ onCpToggle }}" data-k="bpm" style="accent-color:var(--accent);width:16px;height:16px">標 BPM 與變速點</label>
+          <label class="mk-lbl" style="cursor:pointer"><input type="checkbox" checked="{{ cpSkill }}" onChange="{{ onCpToggle }}" data-k="skill" style="accent-color:var(--accent);width:16px;height:16px">標技能發動點（SKILL）</label>
+        </div>
+        <div class="mk-card">
+          <div class="mk-h">04 <b>自己的譜面檔</b><i>Ched／MikuMikuWorld 匯出的 .sus</i></div>
+          <label class="mk-drop"><span><b>{{ cpSusName }}</b>也可以把檔案拖到預覽圖上。畫面上的曲名用下面這格。</span><input type="file" accept=".sus,.txt,text/plain" onChange="{{ onCpSus }}" style="display:none"></label>
+          <input class="mk-in" type="text" maxlength="80" placeholder="自訂標題（上傳譜面時用）" value="{{ cpCustomTitle }}" onInput="{{ onCpCustomTitle }}" style="margin-top:8px">
+        </div>
+        <div class="mk-card">
+          <div class="mk-h">05 <b>其他</b></div>
+          <div class="mk-row"><button type="button" class="mk-btn" id="mk-cp-demo" onClick="{{ onCpDemo }}">看範例譜面</button><button type="button" class="mk-btn" onClick="{{ onCpReset }}">清除</button></div>
+        </div>
+      </div>
+      <div class="mk-side">
+        <div class="mk-scroll" onDragOver="{{ onCpDragOver }}" onDragLeave="{{ onCpDragLeave }}" onDrop="{{ onCpDrop }}"><canvas ref="{{ cpRef }}" id="mk-cp-cv" width="1200" height="500" style="{{ cpCanvasStyle }}" aria-label="譜面預覽"></canvas></div>
+        <div class="mk-row">
+          <button type="button" class="mk-btn p" onClick="{{ onCpPng }}">下載 PNG</button>
+          <button type="button" class="mk-btn" onClick="{{ onCpJpg }}">下載 JPG（較小）</button>
+          <button type="button" class="mk-btn" onClick="{{ onCpZoom }}">{{ cpZoomLabel }}</button>
+          <sc-if value="{{ cpBusy }}"><span class="mk-note" style="margin:0">抓譜面中…</span></sc-if>
+        </div>
+        <div class="mk-note"><b style="color:var(--text-2)">怎麼看：</b>時間由下往上、一欄接一欄；藍色是點擊、黃色是關鍵（critical）、粉紅帶箭頭是滑鍵、細條是軌跡（trace）、綠色帶狀是長條（黃色帶狀是關鍵長條）、淡藍帶狀是引導線（guide）。小節線左邊是小節編號、右邊是打到那條線為止的累計 combo（含長條隱藏判定點，與官方 Notes 數一致）。</div>
+      </div>
+    </div>
+    </sc-if>
+  </div>

@@ -1,0 +1,51 @@
+<!-- isLookup 這一頁的模板。殼層 app.html 在 isLookup 成立時才抓這個檔（js/app.js 的 loadTpl）。
+     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <div class="u-a3">
+    <div class="u-fcml21" style="margin:0 0 10px">輸入遊戲內的 Player ID（純數字）查任一玩家的公開資料：名稱、等級、遊玩統計與角色等級；再一鍵看他的編組與加成，或掃過去各期前百找生涯紀錄。資料：HiSekai API；玩家沒公開個人檔案就查不到。</div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+      <input type="text" inputmode="numeric" class="lu-in" placeholder="Player ID（數字）" value="{{ luId }}" onInput="{{ onField }}" data-k="luId" onKeyDown="{{ onLuKey }}">
+      <button type="button" class="lu-go" onClick="{{ onLuGo }}">查詢</button>
+    </div>
+    <sc-if value="{{ luJp }}"><div class="u-fc2" style="margin:-4px 0 12px;line-height:1.7">日服：輸入日服的 Player ID，看這一期活動的即時名次、與上一名的差距、近一小時打了幾場與每一場的得分（Haruki 活動追蹤器，約 10～20 秒更新；只記前百與各段位線上的玩家）；在 Haruki 工具箱公開資料的玩家，另外顯示等級、角色等級與目前隊伍。查過的 ID 會記住。</div></sc-if>
+    <sc-if value="{{ luLoad }}"><div class="empty loading">查詢中…</div></sc-if>
+    <sc-if value="{{ luErr }}"><div class="empty">{{ luErr }}</div></sc-if>
+    <sc-if value="{{ luTrLoading }}"><div class="empty loading">讀取活動即時紀錄…</div></sc-if>
+    <sc-if value="{{ luTrErr }}"><div class="empty">{{ luTrErr }}</div></sc-if>
+    <sc-if value="{{ luTrNot }}"><div class="empty">{{ luTrNotText }}</div></sc-if>
+    <sc-if value="{{ luProfLoading }}"><div class="empty loading">讀取 Haruki 工具箱的個人檔案…</div></sc-if>
+    <sc-if value="{{ luProfNoteOn }}"><div class="u-fc2" style="margin:2px 0 12px;line-height:1.7">{{ luProfNote }}</div></sc-if>
+    <sc-if value="{{ luTrHas }}">
+      <div class="lu-card lu-live">
+        <div style="display:flex;gap:12px;align-items:center">
+          <sc-if value="{{ luTr.card }}"><img src="{{ luTr.card }}" referrerpolicy="no-referrer" alt="" width="54" height="54" style="width:54px;height:54px;border-radius:var(--r-md);flex:none;background:var(--card-2)"></sc-if>
+          <div style="min-width:0;flex:1"><div class="u-fc2">{{ luTr.ev }}・活動即時紀錄</div><div class="lu-name notranslate">{{ luTr.name }}</div><sc-if value="{{ luTr.word }}"><div class="lu-word notranslate">{{ luTr.word }}</div></sc-if></div>
+          <div style="text-align:right;flex:none"><div class="lu-rank">{{ luTr.rank }}</div><div style="font-family:var(--font-num);font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums">{{ luTr.score }}</div></div>
+        </div>
+        <div class="u-fc2" style="margin-top:8px">{{ luTr.gap }}</div>
+        <div class="lu-stats" style="margin-top:10px">
+          <div class="lu-stat"><span>近一小時</span><b>{{ luTr.h1 }}</b></div>
+          <div class="lu-stat"><span>平均</span><b>{{ luTr.h1avg }}</b></div>
+          <div class="lu-stat"><span>近 24 小時</span><b>{{ luTr.h24 }}</b></div>
+          <div class="lu-stat"><span>最後一場</span><b>{{ luTr.lastGame }}</b></div>
+        </div>
+        <sc-if value="{{ luTr.hasChart }}"><svg viewBox="0 0 300 70" preserveAspectRatio="none" style="width:100%;height:84px;margin-top:12px;display:block" aria-label="最近 24 小時的分數走勢"><path d="{{ luTr.area }}" fill="color-mix(in oklab,var(--accent) 14%,transparent)" stroke="none"></path><path d="{{ luTr.path }}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"></path></svg></sc-if>
+        <sc-if value="{{ luTrHasRecent }}"><div class="bc-h">最近幾場</div><div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ luTr.recent }}" as="g" hint-placeholder-count="8"><span style="padding:4px 9px;border-radius:999px;background:var(--card-2);font-size:12px;font-weight:700;color:var(--text-2)"><b style="color:var(--ink);font-variant-numeric:tabular-nums">{{ g.v }}</b> {{ g.t }}</span></sc-for></div></sc-if>
+        <div class="u-fc2" style="margin-top:10px">{{ luTr.upd }}・資料來源：Haruki 活動追蹤器</div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ luHas }}">
+      <div class="lu-card">
+        <div class="lu-name">{{ lu.name }}</div>
+        <div class="u-fc2">ID {{ lu.id }}<sc-if value="{{ lu.twitter }}">・{{ lu.twitter }}</sc-if></div>
+        <sc-if value="{{ lu.word }}"><div class="lu-word">{{ lu.word }}</div></sc-if>
+        <sc-if value="{{ lu.hasStats }}"><div class="lu-stats"><sc-for list="{{ lu.stats }}" as="x" hint-placeholder-count="4"><div class="lu-stat"><span>{{ x.l }}</span><b>{{ x.v }}</b></div></sc-for></div></sc-if>
+        <sc-if value="{{ lu.noStats }}"><div class="u-fc2" style="margin-top:8px">此玩家未公開詳細統計資料。</div></sc-if>
+        <sc-if value="{{ lu.hasChars }}"><div class="bc-h">角色等級</div><div class="lu-chars"><sc-for list="{{ lu.chars }}" as="c" hint-placeholder-count="26"><div class="lu-char" style="border-left:3px solid {{ c.color }}"><span>{{ c.name }}</span><b>{{ c.rank }}</b></div></sc-for></div></sc-if>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+          <button type="button" class="lu-go" onClick="{{ onLuDeck }}">查看編組與加成</button>
+          <button type="button" class="sm-btn" style="margin:0" onClick="{{ onLuHistory }}">生涯紀錄（掃各期前百）</button>
+          <button type="button" class="sm-btn" style="margin:0" onClick="{{ onLuProfile }}">深入分析（FC／AP、挑戰 Live、收集率）</button>
+        </div>
+      </div>
+    </sc-if>
+  </div>

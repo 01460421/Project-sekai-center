@@ -2241,6 +2241,13 @@
       }
     },
     {
+      "src": "/templates/(.*)",
+      "dest": "/templates/$1",
+      "headers": {
+        "cache-control": "public, max-age=31536000, immutable"
+      }
+    },
+    {
       "src": "/support.js",
       "dest": "/support.js",
       "headers": {

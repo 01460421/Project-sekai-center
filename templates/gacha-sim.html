@@ -1,0 +1,90 @@
+<!-- isGachaSim 這一頁的模板。殼層 app.html 在 isGachaSim 成立時才抓這個檔（js/app.js 的 loadTpl）。
+     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <div class="u-a3">
+    <sc-if value="{{ gsLoading }}"><div class="empty loading hold">{{ gsLoadText }}</div></sc-if>
+    <sc-if value="{{ gsErr }}"><div class="empty">{{ gsErr }}</div></sc-if>
+    <sc-if value="{{ gsReady }}">
+    <div class="gs-wrap">
+      <div class="gs-hero"><sc-if value="{{ gsLogo }}"><img class="gs-logo" src="{{ gsLogo }}" referrerpolicy="no-referrer" decoding="async" alt="" onError="{{ onImgErr }}" data-fb="hidden"></sc-if>
+        <div style="flex:1;min-width:180px"><div class="gs-title">{{ gsName }}</div><div class="u-fc2">{{ gsId }}・{{ gsPeriod }}・{{ gsSrcNote }}</div>
+          <div class="gs-pills"><sc-for list="{{ gsRates }}" as="r" hint-placeholder-count="3"><span class="gs-pill"><i class="gs-dot" style="background:{{ r.c }}"></i>{{ r.n }} {{ r.rate }}</span></sc-for><sc-if value="{{ gsHasPu }}"><span class="gs-pill" style="border-color:#f0619e;color:#f0619e"><i class="gs-dot" style="background:#f0619e"></i>PU {{ gsPuN }} 張・每張 {{ gsPuEach }}</span></sc-if></div>
+        </div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <input class="lu-in" list="gsPoolList" placeholder="{{ gsPh }}" value="{{ gsQ }}" onInput="{{ onField }}" data-k="gsQ" onKeyDown="{{ onGsKey }}">
+        <datalist id="gsPoolList"><sc-for list="{{ gsOpts }}" as="o" hint-placeholder-count="5"><option value="{{ o.v }}">{{ o.n }}</option></sc-for></datalist>
+        <button type="button" class="sm-btn" style="margin:0" onClick="{{ onGsGo }}">前往</button>
+      </div>
+      <sc-if value="{{ gsHasPu }}"><div><div class="u-fc2" style="font-weight:800;margin-bottom:6px">本期 PICK UP（點卡片到卡片技能庫看技能）</div><div style="display:flex;gap:7px;flex-wrap:wrap"><sc-for list="{{ gsPu }}" as="c" hint-placeholder-count="4"><button type="button" class="gs-card gs-mini" style="--gs-c:#f0619e" onClick="{{ onGsCard }}" data-id="{{ c.id }}" title="{{ c.name }}"><img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" decoding="async" alt="" onError="{{ onImgErr }}" data-fb="opacity"></button></sc-for></div></div></sc-if>
+      <div class="gs-acts"><sc-for list="{{ gsBtns }}" as="b" hint-placeholder-count="2"><button type="button" class="gs-btn" style="background:{{ b.bg }};color:{{ b.fg }}" onClick="{{ onGsSpin }}" data-n="{{ b.n }}" data-guard="{{ b.guard }}" data-cost="{{ b.cost }}" data-ct="{{ b.ct }}">{{ b.label }}<sc-if value="{{ b.guardLabel }}"><span class="gs-cost">{{ b.guardLabel }}</span></sc-if><span class="gs-cost">{{ b.costLabel }}</span></button></sc-for><button type="button" class="gs-btn gs-ghost" onClick="{{ onGsReset }}">重置</button></div>
+      <div class="gs-kpis"><div class="gs-kpi"><span>已抽</span><b>{{ gsPulls }}</b></div><div class="gs-kpi"><span>消耗石</span><b>{{ gsSpent }}</b></div><div class="gs-kpi"><span>★4 種類</span><b>{{ gsGot4 }}</b></div><div class="gs-kpi"><span>PU 入手</span><b>{{ gsGotPk }}</b></div><div class="gs-kpi"><span>距天井</span><b>{{ gsCeilLeft }}</b></div><div class="gs-kpi"><span>招募點數</span><b>{{ gsBpt }}</b></div></div>
+      <div style="display:flex;justify-content:flex-end"><button type="button" class="set-btn" onClick="{{ onShareCard }}" data-kind="gachasim">分享結果</button></div>
+      <div class="gs-ceil"><i style="width:{{ gsCeilPct }}"></i></div>
+      <div class="u-fc2">{{ gsBptLine }}<sc-if value="{{ gsBptGot }}"><br>已領保底：{{ gsBptGot }}</sc-if></div>
+      <sc-if value="{{ gsHasHist }}"><div class="gs-grid"><sc-for list="{{ gsCells }}" as="c" hint-placeholder-count="10"><div class="gs-slot"><button type="button" class="gs-card" style="--gs-c:{{ c.col }};animation:{{ c.anim }}" onClick="{{ onGsCard }}" data-id="{{ c.id }}" title="{{ c.name }}"><img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" decoding="async" alt="" onError="{{ onImgErr }}" data-fb="opacity"><sc-if value="{{ c.pu }}"><span class="gs-pu">PICK UP</span></sc-if><sc-if value="{{ c.hi }}"><span class="gs-shine" style="animation:{{ c.shine }}"></span></sc-if></button><div class="gs-rar" style="color:{{ c.col }}">{{ c.rar }}</div><div class="gs-nm">{{ c.name }}</div></div></sc-for></div></sc-if>
+      <sc-if value="{{ gsNoHist }}"><div class="u-fc2">選好卡池後按上面的按鈕開抽。每次都是即時亂數，與遊戲同一套機率模型。</div></sc-if>
+      <sc-if value="{{ gsHasStat }}"><div class="gs-stat"><div class="gs-h">抽卡統計・累計 {{ gsTot }} 抽</div><div class="u-fc2" style="margin:2px 0 4px">長條為實際出現率，直線刻度為官方公告機率</div>
+        <sc-for list="{{ gsStat }}" as="r" hint-placeholder-count="3"><div class="gs-row"><span style="font-weight:800;color:{{ r.c }}">{{ r.n }}</span><span class="gs-bar"><i style="width:{{ r.w }};background:{{ r.c }}"></i><u style="left:{{ r.mark }}"></u></span><span class="u-t4">{{ r.got }}</span><span class="u-t4 u-fc2">{{ r.pct }} / {{ r.rate }}</span></div></sc-for>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:9px;font-size:12px;color:var(--text-3)"><span>PU 抽中 <b>{{ gsPkHits }}</b> 次</span><span>平均 <b>{{ gsAvgGap }}</b> 抽出一張 ★4</span><span>已連續 <b>{{ gsSince4 }}</b> 抽沒 ★4</span></div></div></sc-if>
+      <div class="u-fc2">模型：先依 gachaCardRarityRates 抽稀有度，再於該稀有度內依 gachaDetails 的 weight 加權抽卡；保底照 gachaBehaviors 的 over_rarity_3_once／over_rarity_4_once（最後一抽至少 ★3／★4）。天井以 300 抽計；招募點數付費 1 點、免費與券 0.5 點，50 點保底未持有常駐 ★4、100 點保底該池 PU（模擬器不知道你的倉庫，以本次沒抽到的代替）。<span>{{ gsScope }}</span></div>
+    </div>
+    </sc-if>
+    <sc-if value="{{ gsHasPool }}">
+    <div style="margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card)">
+      <button type="button" onClick="{{ onGsPool }}" style="width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--ink);font-size:13px;font-weight:800;cursor:pointer;text-align:left">{{ gsPoolBtn }}</button>
+      <sc-if value="{{ gsPoolOpen }}">
+        <div style="font-size:12px;color:var(--text-3);margin:8px 2px 4px;line-height:1.7">單抽機率＝稀有度機率 × 這張卡的權重 ÷ 同稀有度權重總和（十連保底與招募點數不算在內）。粉紅色是 PU。</div>
+        <sc-for list="{{ gsPool }}" as="g" hint-placeholder-count="3">
+          <div style="margin-top:10px">
+            <div style="display:flex;gap:8px;align-items:baseline;font-size:13px;font-weight:800;color:var(--ink)"><span style="color:{{ g.c }}">{{ g.n }}</span><span>合計 {{ g.rate }}</span><span style="font-size:12px;font-weight:600;color:var(--text-3)">{{ g.cnt }} 張</span></div>
+            <div style="margin-top:6px;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden">
+              <sc-for list="{{ g.items }}" as="x" hint-placeholder-count="6">
+                <div style="display:flex;gap:10px;align-items:center;padding:6px 11px;border-bottom:1px solid var(--border);font-size:12px">
+                  <sc-if value="{{ x.pu }}"><span style="flex:none;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:#c2185b;color:#fff">PU</span></sc-if>
+                  <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:700">{{ x.name }}</span>
+                  <span style="flex:none;color:var(--text-3)">{{ x.ch }}</span>
+                  <span style="flex:none;width:68px;text-align:right;font-family:var(--font-num);font-weight:800;color:var(--ink)">{{ x.p }}</span>
+                </div>
+              </sc-for>
+            </div>
+            <sc-if value="{{ g.hasMore }}"><div style="font-size:12px;color:var(--text-3);margin-top:5px">{{ g.more }}</div></sc-if>
+          </div>
+        </sc-for>
+      </sc-if>
+    </div>
+    </sc-if>
+
+    <div style="display:flex;align-items:center;gap:9px;margin:22px 0 11px"><span class="u-whbbb7"></span><span class="u-ffc0">抽卡期望 · 天井</span></div>
+    <div class="u-fcml21" style="margin:0 0 10px">機率與天井依台服現行值：★4 3%、Fes 6%、指定 PU 每張 0.4%；單抽 300 水晶、300 貼紙天井（交換券最多抵 10 張）、生日池 100 抽。</div>
+    <div class="gc-grid">
+      <div class="gc-box"><div class="gc-h">目標</div><div class="chips-scroll cl-chips" style="margin-bottom:8px"><sc-for list="{{ gcTargets }}" as="c" hint-placeholder-count="4"><button type="button" onClick="{{ onGcChip }}" data-k="{{ c.k }}" data-v="{{ c.v }}" style="padding:6px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap">{{ c.n }}</button></sc-for></div><label class="gc-row"><span>持有水晶</span><input type="number" min="0" value="{{ gcCrystal }}" onInput="{{ onField }}" data-k="gcCrystal" data-num="1"></label><label class="gc-row"><span>已抽次數（貼紙）</span><input type="number" min="0" value="{{ gcPulled }}" onInput="{{ onField }}" data-k="gcPulled" data-num="1"></label><label class="gc-row"><span>持有交換券</span><input type="number" min="0" value="{{ gcVoucher }}" onInput="{{ onField }}" data-k="gcVoucher" data-num="1"></label></div>
+      <div class="gc-box"><div class="gc-h">估算結果</div>
+        <div class="gc-kv"><span>可抽次數（現有水晶）</span><b>{{ gcAfford }} 抽</b></div>
+        <div class="gc-kv"><span>預算內至少中 1 張</span><b class="gc-big">{{ gcPAff }}</b></div>
+        <div class="gc-kv"><span>期望抽數（無天井）</span><b>{{ gcENo }} 抽 ≈ {{ gcENoCry }} 水晶</b></div>
+        <div class="gc-kv"><span>期望抽數（抽到即停・天井 {{ gcCeil }}）</span><b>{{ gcECeil }} 抽</b></div>
+        <div class="gc-kv"><span>目前貼紙</span><b>{{ gcStickers }} 張（可換 {{ gcVouchers }} 券）</b></div>
+        <div class="gc-kv"><span>距天井保底</span><b class="gc-big">{{ gcToCeil }} 水晶</b></div>
+        <div class="u-fc2">{{ gcNote }}</div>
+      </div>
+    </div>
+    <div class="gc-chart"><sc-for list="{{ gcBars }}" as="b" hint-placeholder-count="20"><div class="gc-bar" title="{{ b.t }}"><div style="height:{{ b.h }}%"></div></div></sc-for></div>
+    <div class="u-fcml21" style="margin-top:6px">曲線：抽數（0 → 天井 {{ gcCeil }}）對「至少中 1 張目標卡」的機率 P(N) = 1 − (1 − p)^N，滑過看數值。指定 PU 就算抽滿 300 仍約三成摃龜，靠的是天井。</div>
+
+    <div style="display:flex;align-items:center;gap:9px;margin:22px 0 11px"><span class="u-whbbb7"></span><span class="u-ffc0">招募點數保底</span></div>
+    <div class="u-fcml21" style="margin:0 0 10px">抽卡累積「招募點數」，到門檻直接保底發卡，與 300 抽天井各自獨立。付費水晶一抽 1 點、免費水晶與招募券一抽 0.5 點（官方 master 資料）。常駐池只有 50／100 兩檔、沒有自選；四檔含自選的是 Recollection Festival 型；限定自選池的自選範圍含常駐 ★4。</div>
+    <div class="gc-grid">
+      <div class="gc-box"><div class="gc-h">卡池類型</div><div class="chips-scroll cl-chips" style="margin-bottom:8px"><sc-for list="{{ gbModes }}" as="c" hint-placeholder-count="4"><button type="button" onClick="{{ onGcChip }}" data-k="{{ c.k }}" data-v="{{ c.v }}" style="padding:6px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap">{{ c.n }}</button></sc-for></div><label class="gc-row"><span>目前點數</span><input type="number" min="0" value="{{ gbHave }}" onInput="{{ onField }}" data-k="gbHave" data-num="1"></label><label class="gc-row"><span>持有付費水晶</span><input type="number" min="0" value="{{ gbPaid }}" onInput="{{ onField }}" data-k="gbPaid" data-num="1"></label><label class="gc-row"><span>持有免費水晶</span><input type="number" min="0" value="{{ gbFree }}" onInput="{{ onField }}" data-k="gbFree" data-num="1"></label><label class="gc-row"><span>持有招募券</span><input type="number" min="0" value="{{ gbTicket }}" onInput="{{ onField }}" data-k="gbTicket" data-num="1"></label></div>
+      <div class="gc-box"><div class="gc-h">保底進度</div>
+        <div class="gc-kv"><span>目前點數</span><b>{{ gbHaveF }} 點</b></div>
+        <div class="gc-kv"><span>現有資源可再得</span><b>{{ gbGain }} 點</b></div>
+        <div class="u-fc2" style="margin-top:-4px">{{ gbGainNote }}</div>
+        <div class="gc-kv"><span>抽完後累計</span><b class="gc-big">{{ gbTotal }} 點</b></div>
+      </div>
+    </div>
+    <div class="gb-tbl">
+      <div class="gb-row head"><span>點數</span><span>保底獎勵</span><span>狀態</span><span>還需抽數</span></div>
+      <sc-for list="{{ gbRows }}" as="r" hint-placeholder-count="4">
+        <div class="gb-row"><b>{{ r.need }}</b><span>{{ r.rew }}</span><span style="color:{{ r.color }};font-weight:700">{{ r.state }}</span><span class="u-fc2">{{ r.way }}</span></div>
+      </sc-for>
+    </div>
+  </div>

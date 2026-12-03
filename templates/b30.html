@@ -1,0 +1,13 @@
+<!-- isB30 這一頁的模板。殼層 app.html 在 isB30 成立時才抓這個檔（js/app.js 的 loadTpl）。
+     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <div class="u-a3">
+    <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:15px 18px;background:var(--card);box-shadow:var(--sh-sm);margin-bottom:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <span style="width:8px;height:24px;border-radius:5px;background:var(--rainbow);background-size:400% 100%;flex:none"></span>
+      <div style="flex:1;min-width:220px">
+        <div class="u-ffc0">Best 30 実効值圖卡 · PNG 匯出</div>
+        <div style="font-size:12px;color:var(--text-3);margin-top:3px;line-height:1.6">勾選你的 FC/AP 譜面，依非官方難易度表定數計算 B30，以 Unibot 風格版面產生高解析圖卡。</div>
+      </div>
+      <a href="./index.html?embed=b30" target="_blank" rel="noopener" style="flex:none;padding:8px 15px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap">新分頁開啟 ↗︎</a>
+    </div>
+    <iframe id="b30Frame" data-src="./index.html?embed=b30" title="B30 產生器" scrolling="no" style="width:100%;height:86vh;min-height:560px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);display:block"></iframe>
+  </div>

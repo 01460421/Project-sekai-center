@@ -1,0 +1,149 @@
+<!-- isBorderDB 這一頁的模板。殼層 app.html 在 isBorderDB 成立時才抓這個檔（js/app.js 的 loadTpl）。
+     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <div class="u-a3">
+    <sc-if value="{{ bdbBusy }}">
+      <div class="empty loading">
+        <span style="display:inline-block;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--border-2);border-top-color:var(--accent);animation:spin .8s linear infinite;vertical-align:-4px;margin-right:8px"></span>載入榜線資料庫…
+      </div>
+    </sc-if>
+    <sc-if value="{{ bdbErrMsg }}">
+      <div style="padding:16px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text-3);font-size:13px">{{ bdbErrMsg }}</div>
+    </sc-if>
+
+    <sc-if value="{{ bdbOn }}">
+      <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:16px 18px;margin-bottom:13px">
+        <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px">
+          <sc-for list="{{ bdbWLChips }}" as="c" hint-placeholder-count="2">
+            <button type="button" onClick="{{ onBdbWL }}" data-v="{{ c.v }}" style="padding:6px 14px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+          </sc-for>
+        </div>
+
+        <div style="font-size:11px;color:var(--text-3);font-weight:800;margin-bottom:5px">段位</div>
+        <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px">
+          <sc-for list="{{ bdbTierChips }}" as="c" hint-placeholder-count="22">
+            <button type="button" onClick="{{ onBdbTier }}" data-v="{{ c.v }}" style="padding:4px 10px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }};font-family:var(--font-num)">{{ c.n }}</button>
+          </sc-for>
+        </div>
+
+        <div style="font-size:11px;color:var(--text-3);margin-bottom:7px">{{ bdbFilterHint }}</div>
+
+        <div style="font-size:11px;color:var(--text-3);font-weight:800;margin-bottom:5px">活動型態</div>
+        <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px">
+          <sc-for list="{{ bdbTypeChips }}" as="c" hint-placeholder-count="4">
+            <button type="button" onClick="{{ onBdbFilter }}" data-k="{{ c.k }}" data-v="{{ c.v }}" style="padding:4px 11px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+          </sc-for>
+        </div>
+
+        <div style="font-size:11px;color:var(--text-3);font-weight:800;margin-bottom:5px">團體</div>
+        <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px">
+          <sc-for list="{{ bdbUnitChips }}" as="c" hint-placeholder-count="7">
+            <button type="button" onClick="{{ onBdbFilter }}" data-k="{{ c.k }}" data-v="{{ c.v }}" style="padding:4px 11px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+          </sc-for>
+        </div>
+
+        <div style="font-size:11px;color:var(--text-3);font-weight:800;margin-bottom:5px">活動長度</div>
+        <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px">
+          <sc-for list="{{ bdbDayChips }}" as="c" hint-placeholder-count="6">
+            <button type="button" onClick="{{ onBdbFilter }}" data-k="{{ c.k }}" data-v="{{ c.v }}" style="padding:4px 11px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }};font-family:var(--font-num)">{{ c.n }}</button>
+          </sc-for>
+        </div>
+
+        <div style="font-size:11px;color:var(--text-3);font-weight:800;margin-bottom:5px">Banner 角色</div>
+        <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px;max-height:96px;overflow-y:auto">
+          <sc-for list="{{ bdbCharaChips }}" as="c" hint-placeholder-count="27">
+            <button type="button" onClick="{{ onBdbFilter }}" data-k="{{ c.k }}" data-v="{{ c.v }}" style="padding:4px 11px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+          </sc-for>
+        </div>
+
+        <sc-if value="{{ bdbAttrChips }}">
+          <div style="font-size:11px;color:var(--text-3);font-weight:800;margin-bottom:5px">屬性</div>
+          <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px">
+            <sc-for list="{{ bdbAttrChips }}" as="c" hint-placeholder-count="6">
+              <button type="button" onClick="{{ onBdbFilter }}" data-k="{{ c.k }}" data-v="{{ c.v }}" style="padding:4px 11px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:5px;padding-top:9px;border-top:1px solid var(--border)">
+          <sc-for list="{{ bdbSortChips }}" as="c" hint-placeholder-count="2">
+            <button type="button" onClick="{{ onBdbSort }}" data-v="{{ c.v }}" style="padding:6px 14px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px">
+        <sc-for list="{{ bdbStats }}" as="st" hint-placeholder-count="4">
+          <div style="border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);padding:9px 11px">
+            <div style="font-size:11px;color:var(--text-3);font-weight:700">{{ st.l }}</div>
+            <div style="font-family:var(--font-num);font-size:16px;font-weight:800;color:var(--ink);margin-top:2px">{{ st.v }}</div>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="font-size:12px;color:var(--text-3);margin-bottom:8px;font-family:var(--font-num)">{{ bdbCount }}</div>
+
+      <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);overflow-x:auto">
+        <div style="min-width:{{ bdbMinW }}">
+          <div style="display:grid;grid-template-columns:{{ bdbCols }};gap:8px;padding:11px 15px;border-bottom:1px solid var(--border);font-size:11px;font-weight:800;color:var(--text-3)">
+            <span>期數</span><span>活動</span>
+            <sc-if value="{{ bdbWide }}"><sc-if value="{{ bdbNotWL }}"><span>角色</span></sc-if><span>團體</span></sc-if>
+            <sc-if value="{{ bdbWide }}"><span style="text-align:center">長度</span></sc-if>
+            <span class="u-t4">榜線</span>
+          </div>
+          <sc-for list="{{ bdbRows }}" as="r" hint-placeholder-count="20">
+            <div style="display:grid;grid-template-columns:{{ bdbCols }};gap:8px;padding:10px 15px;border-bottom:1px solid var(--border);font-size:13px;align-items:center;background:{{ r.bg }}">
+              <span style="font-family:var(--font-num);font-weight:800;color:var(--accent-deep)"><sc-if value="{{ r.hasNo }}"><span style="display:inline-block;min-width:22px;color:var(--text-3);font-size:11px">{{ r.no }}.</span></sc-if>{{ r.rk }}</span>
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:700">{{ r.name }}</span>
+              <sc-if value="{{ bdbWide }}">
+                <sc-if value="{{ bdbNotWL }}"><span class="u-c9">{{ r.chara }}</span></sc-if>
+                <span class="u-c9">{{ r.unit }}</span>
+              </sc-if>
+              <sc-if value="{{ bdbWide }}"><span style="text-align:center;color:var(--text-3);font-family:var(--font-num)">{{ r.days }}</span></sc-if>
+              <span style="text-align:right;font-family:var(--font-num);font-weight:800;color:var(--ink)">{{ r.score }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <sc-if value="{{ bdbMoreBtn }}">
+        <button type="button" onClick="{{ onBdbMore }}" style="width:100%;margin-top:10px;padding:11px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)">再顯示 {{ bdbMoreN }} 筆 ▾</button>
+      </sc-if>
+
+      <!-- WL 交換所規劃：徽章有限，先看總需求再決定換什麼 -->
+      <sc-if value="{{ exOn }}">
+        <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:17px 19px;margin-top:16px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+            <span class="u-ffc16">WL 交換所規劃</span>
+            <span style="font-size:12px;color:var(--accent-deep);font-weight:700;font-family:var(--font-num)">{{ exTotal }}</span>
+          </div>
+          <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:11px">
+            <sc-for list="{{ exTurnChips }}" as="c" hint-placeholder-count="2">
+              <button type="button" onClick="{{ onExTurn }}" data-v="{{ c.v }}" style="padding:5px 13px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+            </sc-for>
+            <span style="width:1px;background:var(--border);margin:0 3px"></span>
+            <sc-for list="{{ exChChips }}" as="c" hint-placeholder-count="2">
+              <button type="button" onClick="{{ onExCh }}" data-v="{{ c.v }}" style="padding:5px 13px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+            </sc-for>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,268px),1fr));gap:10px">
+            <sc-for list="{{ exSecs }}" as="sec" hint-placeholder-count="7">
+              <div style="border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);padding:12px 14px;opacity:{{ sec.op }}">
+                <div style="font-size:13px;font-weight:800;color:var(--accent-deep)">{{ sec.title }}</div>
+                <div style="font-size:11px;color:var(--text-3);margin-bottom:8px;font-family:var(--font-num)">{{ sec.sub }}</div>
+                <sc-for list="{{ sec.items }}" as="it" hint-placeholder-count="5">
+                  <div style="display:grid;grid-template-columns:minmax(0,1fr) 62px 46px;gap:6px;padding:5px 0;border-top:1px solid var(--border);font-size:12px;align-items:center">
+                    <span style="color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ it.n }}</span>
+                    <span style="text-align:right;font-family:var(--font-num);color:var(--ink)">{{ it.cost }}</span>
+                    <span style="text-align:right;font-family:var(--font-num);color:var(--text-3)">{{ it.max }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-for>
+          </div>
+          <div style="font-size:11px;color:var(--text-3);margin-top:10px;line-height:1.7">欄位為「道具・徽章需求・可換上限」。表上固定列 6 個章節交換所，但實際章節數各場不同 —— WL2 是 OC 團 4 章、V 家 6 章；WL3 是 5 章、其中 3.2 為 6 章；終章只有一個交換所、不需要規劃。用上方切換，超出的章節會標灰且不計入總需求。規劃表製作：good果汁（原作 Narwhal／國際服）　<a class="u-cf13" href="https://docs.google.com/spreadsheets/d/1V00MxDxbL0QyMD-5hha92Q2w9ZfTHzPMW-aeKI493Bk/edit?usp=drive_link" target="_blank" rel="noopener">原始表格 ↗︎</a></div>
+        </div>
+      </sc-if>
+
+      <div style="font-size:11px;color:var(--text-3);margin-top:11px;line-height:1.7">{{ bdbSrcNote }}原始表格：<a class="u-cf13" href="https://docs.google.com/spreadsheets/d/1GrB74wgDgJyRe_lNKpwWHjXrnCYOZP9M8L9uuQHJafA/edit?usp=sharing" target="_blank" rel="noopener">台服全榜線紀錄 ↗︎</a>　<a class="u-cf13" href="https://docs.google.com/spreadsheets/d/15P85CdYfmFh58iJxgOkS4ZvyrJ7SGPf6IIRA2AEh-ts/edit?usp=sharing" target="_blank" rel="noopener">台服 WL 榜線紀錄 ↗︎</a></div>
+    </sc-if>
+  </div>

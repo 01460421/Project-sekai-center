@@ -1,0 +1,80 @@
+<!-- isCollect 這一頁的模板。殼層 app.html 在 isCollect 成立時才抓這個檔（js/app.js 的 loadTpl）。
+     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <div class="u-a3">
+    <div style="display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:12px">
+      <div style="display:inline-flex;gap:3px;padding:4px;border:1px solid var(--border);border-radius:999px;background:var(--card-2)">
+        <sc-for list="{{ colTabs }}" as="t" hint-placeholder-count="2">
+          <button type="button" onClick="{{ onColTab }}" data-v="{{ t.v }}" style="padding:8px 20px;border:none;border-radius:999px;background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;cursor:pointer;box-shadow:{{ t.sh }};transition:background .3s,color .2s">{{ t.n }}</button>
+        </sc-for>
+      </div>
+      <input type="search" enterkeyhint="search" placeholder="搜尋名稱、系列、取得條件…" value="{{ cq }}" onInput="{{ onField }}" data-k="cq" style="flex:1;min-width:190px;padding:11px 17px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;min-height:44px;outline:none;box-shadow:var(--sh-xs)" style-focus="border-color:var(--accent)">
+    </div>
+    <div style="font-size:12px;color:var(--text-3);margin-bottom:10px;font-family:var(--font-num)">{{ colCount }}</div>
+
+    <sc-if value="{{ colHasErr }}">
+      <button type="button" onClick="{{ onColReload }}" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer;margin-bottom:12px">{{ colErrMsg }}</button>
+    </sc-if>
+    <sc-if value="{{ colBusy }}">
+      <div class="empty loading">
+        <span style="display:inline-block;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--border-2);border-top-color:var(--accent);animation:spin .8s linear infinite;vertical-align:-4px;margin-right:8px"></span>載入收集室資料…
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ colIsStamp }}">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,116px),1fr));gap:12px">
+        <sc-for list="{{ colRows }}" as="c" hint-placeholder-count="12">
+          <div role="button" tabindex="0" onClick="{{ onColPick }}" data-id="{{ c.id }}" title="{{ c.name }}" style="border:1px solid var(--border);border-left:3px solid {{ c.accent }};border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);cursor:pointer;overflow:hidden;transition:transform .2s,box-shadow .2s" style-hover="transform:translateY(-3px);box-shadow:var(--sh-sm)">
+            <div style="aspect-ratio:1;background:var(--card-2);display:grid;place-items:center;padding:7px">
+              <img src="{{ c.img }}" referrerpolicy="no-referrer" decoding="async" alt="" loading="lazy" width="296" height="256" style="width:100%;height:100%;object-fit:contain;display:block">
+            </div>
+            <div style="padding:7px 9px 9px;font-size:11px;font-weight:700;color:var(--ink);line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.7em">{{ c.name }}</div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ colIsHonor }}">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,228px),1fr));gap:12px">
+        <sc-for list="{{ colRows }}" as="c" hint-placeholder-count="8">
+          <div role="button" tabindex="0" onClick="{{ onColPick }}" data-id="{{ c.id }}" title="{{ c.name }}" style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);cursor:pointer;padding:11px 12px;transition:transform .2s,box-shadow .2s" style-hover="transform:translateY(-3px);box-shadow:var(--sh-sm)">
+            <img src="{{ c.img }}" referrerpolicy="no-referrer" decoding="async" alt="" loading="lazy" width="380" height="80" style="width:100%;aspect-ratio:380/80;object-fit:contain;display:block;border-radius:var(--r-sm)">
+            <div style="font-size:12px;font-weight:800;color:var(--ink);margin-top:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.name }}</div>
+            <div style="font-size:11px;color:var(--text-3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.sub }}</div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ colIsFrame }}">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px">
+        <sc-for list="{{ colRows }}" as="c" hint-placeholder-count="8">
+          <div style="border:1px solid var(--border);border-left:4px solid {{ c.accent }};border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:12px 14px">
+            <div class="u-ffc12">{{ c.name }}</div>
+            <div style="font-size:12px;color:var(--text-2);margin-top:5px;line-height:1.6">{{ c.desc }}</div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ colIsShop }}">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px">
+        <sc-for list="{{ colRows }}" as="c" hint-placeholder-count="6">
+          <div style="border:1px solid var(--border);border-left:4px solid {{ c.accent }};border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:12px 14px">
+            <div class="u-ffc12">{{ c.name }}</div>
+            <div style="font-size:11px;color:var(--text-3);margin-top:3px;font-family:var(--font-num)">{{ c.yearLabel }}</div>
+            <div style="font-size:12px;color:var(--text-2);margin-top:4px;line-height:1.6">{{ c.desc }}</div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ colEmpty }}">
+      <div class="empty">沒有符合的項目，試著清空搜尋。</div>
+    </sc-if>
+
+    <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-top:16px">
+      <button type="button" onClick="{{ onPage }}" data-k="cp" data-d="-1" style="padding:9px 20px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)">← 上頁</button>
+      <span style="font-size:13px;color:var(--text-3);font-family:var(--font-num);font-weight:700">{{ colPageLabel }}</span>
+      <button type="button" onClick="{{ onPage }}" data-k="cp" data-d="1" style="padding:9px 20px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)">下頁 →</button>
+    </div>
+  </div>

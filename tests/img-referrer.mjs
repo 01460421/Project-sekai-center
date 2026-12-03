@@ -1,8 +1,8 @@
 // 守門：所有「網址是變數或外站」的 <img> 都要帶 referrerpolicy。
 // storage.sekai.best 收到帶本站 Referer 的請求會回 403（2026/10 理論技能倍率表整頁破圖就是這樣），
 // 與其每次靠人記得，不如在 CI 擋：app.html／index.html 的模板、core.js／app.js 字串裡的 <img> 都掃。
-import { readFileSync } from 'node:fs';
-const FILES = ['app.html', 'index.html', 'js/core.js', 'js/app.js', 'js/haruki.js'];
+import { readFileSync, readdirSync } from 'node:fs';
+const FILES = ['app.html', 'index.html', 'js/core.js', 'js/app.js', 'js/haruki.js', ...readdirSync('templates').filter(f => f.endsWith('.html')).map(f => 'templates/' + f)];   // 每一頁的模板拆在 templates/
 const bad = [];
 for (const f of FILES) {
   let src; try { src = readFileSync(f, 'utf8'); } catch (e) { continue; }
