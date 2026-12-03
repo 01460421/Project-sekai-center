@@ -5,10 +5,13 @@
 // /songs/ 這種尾斜線回 308 到 /songs、/ 與 /app 與 /songs 這種路徑形式的分頁都是 app.html，並記下每一筆請求（路徑、狀態、位元組）。
 // 設了 BASE（例如 http://127.0.0.1:8765）就改打外面的伺服器，只做瀏覽器端的檢查（不看伺服器記錄、不測 308）。
 // 流程：開 ?page=home 等 SW 啟用 → 開 ?page=calendar、?page=songs、/?page=event：文件要由 SW 回應、伺服器只看到 /app.html 的 304
-//       → 開 /songs（路徑形式）：也要由 SW 回應、落在 /songs 且長出歌曲頁 → 開 /songs/：308 不能 ERR_FAILED，最後要落在 /songs
+//       → 開 /songs（路徑形式）：也要由 SW 回應、落在 /songs 且長出歌曲頁 → 開 /songs/：308 不能 ERR_FAILED，最後要落在 /songs（或殼層換成的新網址 /db/songs）
 //       → 離線開 ?page=event 與 /recap 仍要開得起來、沒看過的 starmap.html 要回離線頁。
 import { createRequire } from 'node:module';
 import http from 'node:http';
+import { spawnSync } from 'node:child_process';
+/* 2.0 新網址對照（頁 id → /<空間>/<家族>/<頁>），跟 js/app.js 的 pathOf() 同一套 */
+const NEWPATH = Object.fromEntries(spawnSync('python3', ['tools/build-routes.py', '--print'], { encoding: 'utf8' }).stdout.trim().split('\n').map(l => l.trim().split(/\s+/).reverse()));
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -131,7 +134,7 @@ try {
         await page.goto(BASE + p, { waitUntil: 'domcontentloaded', timeout: 30000 });
         const ok = await shellLoaded();
         if (!ok) why = '殼層沒長出來';
-        else if (new URL(page.url()).pathname !== p.slice(0, -1)) why = '最後落在 ' + page.url();
+        else if (![p.slice(0, -1), NEWPATH[p.slice(1, -1)]].includes(new URL(page.url()).pathname)) why = '最後落在 ' + page.url();   // 2.0：殼層載入後把 /songs 換成新網址 /db/songs
       } catch (e) { why = e.message.slice(0, 120); }
       report(p + ' 尾斜線 308 跟得過去', why);
     }

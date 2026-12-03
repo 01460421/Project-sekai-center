@@ -61,6 +61,8 @@ jobs:
         run: node tests/layout.mjs
       - name: 服務工作者的導覽快取（換 ?page= 或 /songs 路徑不重抓 app.html、尾斜線 308、離線退回；腳本自己起 8766 的伺服器）
         run: node tests/sw.mjs
+      - name: 網址（2.0 的 /<空間>/<家族>/<頁> 與舊網址導向）
+        run: node tests/routes.mjs
       - name: 理論技能倍率表「我的卡」解算器與建置結果一致
         run: node tests/skill-mine.mjs
       - name: WL3 專區資料（六期 26 章、台服時間、日服榜線、限定卡、滿配 990／985）
