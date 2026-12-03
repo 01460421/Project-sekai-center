@@ -1332,8 +1332,23 @@ class Component extends DCLogic {
     if (this._gest) return; this._gest = true;
     const isM = () => !!this.state.mobile;
     const isField = el => el && /^(input|textarea|select)$/i.test(el.tagName) && !/checkbox|radio|range/.test(el.type || '');
+    // 焦點在內嵌頁（同網域 iframe）裡的輸入框時，父頁的 document.activeElement 只會是那個 iframe
+    const deepField = () => { const a = document.activeElement; if (isField(a)) return true; if (a && a.tagName === 'IFRAME') { try { return isField(a.contentDocument.activeElement); } catch (e) {} } return false; };
     document.addEventListener('focusin', e => { if (isM() && isField(e.target)) document.body.classList.add('kb-open'); });
-    document.addEventListener('focusout', () => setTimeout(() => { if (!isField(document.activeElement)) document.body.classList.remove('kb-open'); }, 80));
+    document.addEventListener('focusout', () => setTimeout(() => { if (!deepField()) document.body.classList.remove('kb-open'); }, 80));
+    /* 計算器類分頁（存石規劃、帳號分析、儲值分析、B30、進階計算器、豆森工作室、名片、首頁的跑榜最佳化）是內嵌頁。
+       iPhone 在內嵌頁打字時父頁收不到 focusin／focusout：底部導覽列不會收起來，浮在鍵盤上面；收鍵盤後 _vvGuard
+       也不知道剛打完字，畫面沒歸位時要等很久才補。iframe 每次載入時在裡面掛監聽，轉成父頁的 kb-open 與 sc-kb-close。 */
+    document.addEventListener('load', e => {
+      const f = e.target; if (!f || f.tagName !== 'IFRAME') return;
+      let d = null; try { d = f.contentDocument; } catch (er) {} if (!d) return;
+      d.addEventListener('focusin', ev => { if (isM() && isField(ev.target)) document.body.classList.add('kb-open'); });
+      d.addEventListener('focusout', ev => {
+        if (!isField(ev.target)) return;
+        try { window.dispatchEvent(new Event('sc-kb-close')); } catch (er) {}
+        setTimeout(() => { if (!deepField()) document.body.classList.remove('kb-open'); }, 80);
+      });
+    }, true);
     let t0 = null;
     document.addEventListener('touchstart', e => {
       if (!isM() || e.touches.length !== 1) { t0 = null; return; }
@@ -3337,7 +3352,11 @@ class Component extends DCLogic {
     const de = document.documentElement;
     let timer = 0, tries = 0, kbAt = 0;   // kbAt：最近一次從輸入框離開（收鍵盤）的時間
     let lastOff = -1, scrollAt = 0;       // 上一次量到的平移量、最近一次捲動頁面的時間（判斷「卡住」用）
-    const typing = () => { const a = document.activeElement; return !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || !!a.isContentEditable); };
+    const typing = () => {
+      let a = document.activeElement;
+      if (a && a.tagName === 'IFRAME') { try { a = a.contentDocument.activeElement; } catch (e) { return true; } }   // 內嵌頁裡的輸入框也算在打字
+      return !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || !!a.isContentEditable);
+    };
     const clear = () => { if (!de.classList.contains('vv-fix')) return; de.classList.remove('vv-fix'); de.style.removeProperty('--vv-fix'); de.style.removeProperty('--vv-top'); };
     const check = () => {
       timer = 0;
@@ -3370,6 +3389,7 @@ class Component extends DCLogic {
     window.addEventListener('scroll', () => { scrollAt = Date.now(); if (vv.offsetTop >= 2 || de.classList.contains('vv-fix')) soon(320); }, { passive: true });
     document.addEventListener('focusout', e => { const t = e.target; if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) { kbAt = Date.now(); soon(350); } });
     window.addEventListener('pageshow', () => soon());
+    window.addEventListener('sc-kb-close', () => { kbAt = Date.now(); soon(350); });   // 內嵌頁收鍵盤（_mobileGestures 轉過來的）
   }
   _bootDone() {
     // 等第一次畫面真的上了螢幕（兩個 rAF）才淡出，才不會露出還沒畫完的頁面；淡出時內容稍微放大，像是「打開」進站
