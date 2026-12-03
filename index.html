@@ -1060,7 +1060,9 @@
                 <div class="note" style="margin-top:0;">完整綜合力(忠實移植 xfl03 算法):基礎三維(等級+特訓+前後篇+突破)＋角色等級加成(逐維)＋area item(逐道具、全隊同團/同色 allMatch 翻倍)。可帶入分數估算。</div>
                 <div class="analysis-input" style="margin:8px 0;flex-wrap:wrap;gap:10px;">
                     <label style="font-size:13px;">角色等級<input type="number" id="pwCharRank" value="50" min="1" max="200" style="width:64px;margin-left:4px;" oninput="EventCalc.calcPower()"></label>
-                    <label style="font-size:13px;">area item 等級<select id="pwAreaLv" onchange="EventCalc.calcPower()"></select></label>
+                    <label style="font-size:13px;">角色道具<select id="pwArea_char" onchange="EventCalc.calcPower()"></select></label>
+                    <label style="font-size:13px;">團體道具<select id="pwArea_unit" onchange="EventCalc.calcPower()"></select></label>
+                    <label style="font-size:13px;">屬性道具<select id="pwArea_attr" onchange="EventCalc.calcPower()"></select></label>
                     <label style="font-size:13px;">前後篇已讀<input type="checkbox" id="pwEpi" checked onchange="EventCalc.calcPower()"></label>
                     <label style="font-size:13px;">豆森 MySekai%（門4＋玩偶 4～5）<input type="number" id="pwMysekai" value="8" min="0" max="12" step="0.5" style="width:56px;margin-left:4px;" oninput="EventCalc.calcPower()"></label>
                 </div>
@@ -1232,7 +1234,7 @@
                         <h4>場均參數(協力)</h4>
                         <div class="calc-row"><label>隊伍綜合力</label><input type="number" id="rsPower" value="280000" min="0" oninput="RunStudio.calc()"></div>
                         <div class="calc-row"><label>活動加成 %</label><input type="number" id="rsBonus" value="0" min="0" oninput="RunStudio.calc()"></div>
-                        <div class="calc-row"><label>區域道具等級 <span style="font-weight:400;font-size:11px;color:var(--text-light);">最佳化用・預設 Lv17（台服目前最高）</span></label><input type="number" id="rsAreaLv" value="17" min="1" max="20" oninput="RunStudio.onEvent()"></div>
+                        <div class="calc-row"><label>區域道具等級 <span style="font-weight:400;font-size:11px;color:var(--text-light);">最佳化用・台服目前角色道具最高 Lv17，團體與屬性道具 Lv15</span></label><div style="display:flex;gap:8px;flex-wrap:wrap"><label style="font-size:12px">角色 <input type="number" id="rsArea_char" value="17" min="1" max="20" style="width:56px" oninput="RunStudio.onEvent()"></label><label style="font-size:12px">團體 <input type="number" id="rsArea_unit" value="15" min="1" max="20" style="width:56px" oninput="RunStudio.onEvent()"></label><label style="font-size:12px">屬性 <input type="number" id="rsArea_attr" value="15" min="1" max="20" style="width:56px" oninput="RunStudio.onEvent()"></label></div></div>
                         <div class="calc-row" style="align-items:flex-start;"><label>選歌(曲庫)</label>
                             <div style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:0;">
                                 <input id="rsSongSearch" placeholder="搜尋歌名/作曲…" oninput="RunStudio.filterSongs()" style="padding:6px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg);color:var(--text);font-family:inherit;font-size:13px;max-width:100%;">
@@ -1311,7 +1313,7 @@
             <p class="omega">Ω</p>
         </footer>
     </div>
-    <script src="js/core.js?v=b799471e27"></script>
+    <script src="js/core.js?v=e86aee37cd"></script>
     <script>
     /* 內嵌模式：SEKAI App 以 iframe 載入 index.html?embed=calc 時，注入分頁列並回報高度做自適應 */
     (function(){

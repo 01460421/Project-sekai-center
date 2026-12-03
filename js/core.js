@@ -2633,7 +2633,12 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             // 預設值（2026/12 照台服現況）：區域道具目前最高 Lv17（master 已經有 Lv18-20，但台服還升不到），有 MySekai 畫布加成。
             // 豆森 8% ＝ 滿級大門 4% ＋ 玩偶 4%（現在每位角色的玩偶大多 4～5%，取下限；一套 S/M/L＝1%）。
             // 照這組預設，同團同色的最強隊伍引擎算約 42.0 萬；玩家實測的理論值約 40.3 萬，差的那幾 % 還沒查出原因。Lv18-20 與豆森 % 照樣可以自己選。
-            areaDefLv: 17, DOLL_DEF: 4, MYSEKAI_DEF: 8,
+            // 區域道具預設分三類：台服目前只有角色道具升得到 Lv17，團體道具、屬性道具（花與果實）還停在 Lv15。
+            // 計算器各有三個選單可改；傳一個數字進來（舊寫法）就是三類同一級
+            AREA_DEF: { char: 17, unit: 15, attr: 15 }, DOLL_DEF: 4, MYSEKAI_DEF: 8,
+            areaSpec(x) { if (x != null && typeof x === 'object') return { char: +x.char || this.AREA_DEF.char, unit: +x.unit || this.AREA_DEF.unit, attr: +x.attr || this.AREA_DEF.attr }; const n = +x; return n ? { char: n, unit: n, attr: n } : Object.assign({}, this.AREA_DEF); },
+            areaLabel(x) { const a = this.areaSpec(x); return a.char === a.unit && a.unit === a.attr ? 'Lv' + a.char : '角色 Lv' + a.char + '／團體 Lv' + a.unit + '／屬性 Lv' + a.attr; },
+            areaCat(levels) { const it = levels[Object.keys(levels)[0]] || {}; return it.targetGameCharacterId != null ? 'char' : (it.targetCardAttr && it.targetCardAttr !== 'any') ? 'attr' : 'unit'; },
             ensure() {
                 if (this._ready) return Promise.resolve(true);
                 if (this._loading) return this._loading;
@@ -2702,9 +2707,9 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             },
             // effUnit=此卡在此隊的「單一有效團體」(VS 卡擇一,不同時吃 piapro 與支援團體);sameUnit/sameAttr=全隊是否同團/同色
             areaBonus(base, card, effUnit, sameUnit, sameAttr, areaLevel) {
-                const acc = [0, 0, 0];
+                const acc = [0, 0, 0], sp = this.areaSpec(areaLevel);
                 for (const levels of Object.values(this.areaLv)) {
-                    const it = levels[Math.min(areaLevel, this.areaMaxLv)] || levels[Math.max(...Object.keys(levels).map(Number))];
+                    const it = levels[Math.min(sp[this.areaCat(levels)], this.areaMaxLv)] || levels[Math.max(...Object.keys(levels).map(Number))];
                     if (!it) continue;
                     const unitMatch = it.targetUnit === 'any' || it.targetUnit === effUnit;
                     const attrMatch = it.targetCardAttr === 'any' || it.targetCardAttr === card.attr;
@@ -2716,7 +2721,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 }
                 // 「2 種以上團體」才有的那一份(想いの大樹):全隊不同團才加,不吃 allMatch
                 if (!sameUnit) for (const levels of Object.values(this.areaMixed)) {
-                    const it = levels[Math.min(areaLevel, this.areaMaxLv)] || levels[Math.max(...Object.keys(levels).map(Number))];
+                    const it = levels[Math.min(sp.unit, this.areaMaxLv)] || levels[Math.max(...Object.keys(levels).map(Number))];
                     if (!it) continue;
                     [it.power1BonusRate, it.power2BonusRate, it.power3BonusRate].forEach((rate, i) => { acc[i] += (rate || 0) * 0.01 * base[i]; });
                 }
@@ -3267,8 +3272,10 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const ok = await PowerEngine.ensure();
                 if (!ok) { if (body) body.innerHTML = '<tr><td colspan="7" class="note">載入失敗。</td></tr>'; return; }
                 // area item 等級選單(台服目前最高 = PowerEngine.areaMaxLv)
-                const alv = document.getElementById('pwAreaLv');
-                if (alv) { alv.innerHTML = ''; for (let l = PowerEngine.areaMaxLv; l >= 1; l--) alv.innerHTML += `<option value="${l}"${l === Math.min(PowerEngine.areaDefLv, PowerEngine.areaMaxLv) ? ' selected' : ''}>Lv${l}</option>`; }
+                ['char', 'unit', 'attr'].forEach(k => {
+                    const alv = document.getElementById('pwArea_' + k); if (!alv) return;
+                    alv.innerHTML = ''; for (let l = PowerEngine.areaMaxLv; l >= 1; l--) alv.innerHTML += `<option value="${l}"${l === Math.min(PowerEngine.AREA_DEF[k], PowerEngine.areaMaxLv) ? ' selected' : ''}>Lv${l}</option>`;
+                });
                 this._pwReady = true;
                 this.buildPowerRows();
                 this.calcPower();
@@ -3306,7 +3313,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             calcPower() {
                 if (!this._pwReady) return;
                 const rank = +document.getElementById('pwCharRank').value || 1;
-                const areaLv = +document.getElementById('pwAreaLv').value || PowerEngine.areaDefLv;
+                const areaLv = PowerEngine.areaSpec(Object.fromEntries(['char', 'unit', 'attr'].map(k => [k, +(document.getElementById('pwArea_' + k) || {}).value])));
                 const epiRead = document.getElementById('pwEpi').checked;
                 const mysekaiPct = +document.getElementById('pwMysekai').value || 0;
                 const members = [];
@@ -3328,7 +3335,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const b = document.getElementById('pwBreak');
                 if (b) b.textContent = `基礎表現力 ${sumBase.toLocaleString()}（每張≈${Math.round(sumBase / (per.length || 5)).toLocaleString()}，含前後篇 ${sumEpi.toLocaleString()}、畫布 ${sumCanvas.toLocaleString()}） ＋ 角色等級 ${sumChar.toLocaleString()} ＋ area item ${sumArea.toLocaleString()} ＋ 豆森 ${sumMy.toLocaleString()}`;
                 const note = document.getElementById('pwNote');
-                if (note) note.textContent = `area item 可選到 Lv20(台服 5 週年起開放 Lv16-20);豆森=大門(滿4%)+玩偶(一套1%);全隊同團或同色時 area 道具 allMatch 翻倍。滿編最高約 39-42 萬。`;
+                if (note) note.textContent = `區域道具分三類設等級：台服目前角色道具最高 Lv17，團體與屬性道具 Lv15（master 已有到 Lv20，可以自己改來試算）;豆森=大門(滿4%)+玩偶(一套1%);全隊同團或同色時 area 道具 allMatch 翻倍。滿編最高約 39-42 萬。`;
             },
             powerToScore() {
                 const e = document.getElementById('scPower'); if (e) e.value = this._lastPower || 0;
@@ -4000,7 +4007,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             _ownedOn() { const el = document.getElementById('rsOwnedOnly'); return !!(el && el.checked); },
             /* 儲存的設定：活動＋輸入欄整組存本機（sekai-rs-presets），站內備份／雲端同步一起帶走 */
             PRESET_KEY: 'sekai-rs-presets',
-            _presetFields: ['rsPower', 'rsBonus', 'rsAreaLv', 'rsSong', 'rsDiff', 'rsBoost', 'rsCharRank', 'rsP0', 'rsP1', 'rsP2', 'rsP3', 'rsP4', 'rsP5'],
+            _presetFields: ['rsPower', 'rsBonus', 'rsArea_char', 'rsArea_unit', 'rsArea_attr', 'rsSong', 'rsDiff', 'rsBoost', 'rsCharRank', 'rsP0', 'rsP1', 'rsP2', 'rsP3', 'rsP4', 'rsP5'],
             _presets() { try { const v = JSON.parse(localStorage.getItem(this.PRESET_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } },
             _fillPresets(sel) {
                 const el = document.getElementById('rsPreset'); if (!el) return;
@@ -4397,8 +4404,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const teamEl = document.getElementById('rsTeam');
                 teamEl.innerHTML = '<div class="event-loading" style="padding:12px;">最佳化計算中…</div>';
                 await new Promise(r => setTimeout(r, 20));
-                const areaEl = document.getElementById('rsAreaLv');
-                const areaLv = Math.max(1, Math.min(20, +(areaEl && areaEl.value) || PowerEngine.areaDefLv));
+                const areaLv = PowerEngine.areaSpec(Object.fromEntries(['char', 'unit', 'attr'].map(k => [k, Math.max(0, Math.min(20, +(document.getElementById('rsArea_' + k) || {}).value || 0))])));
                 const noteEl = document.getElementById('rsOwnedNote');
                 // 隊友倍率:rsP1~rsP4 有填的取平均;都留空 → null（最佳化器退回我方平均）
                 const mates = [1, 2, 3, 4].map(i => { const el = document.getElementById('rsP' + i); return el && el.value !== '' ? +el.value : null; }).filter(v => v != null && v > 0);
@@ -4424,7 +4430,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     <tbody>${chosen.map((x, i) => `<tr><td>${i + 1}</td><td>${EC_cidName(x.c.characterId)}</td><td style="font-size:12px;">${x.c.prefix || ('#' + x.c.id)}</td><td style="font-size:10px;color:var(--text-light);">${x.special ? '<span style="color:var(--primary);">當期特效</span>' : RerunModule.label(x.c.id)}</td><td class="score">＋${x.bonus}%</td><td class="score">${best.skills[i]}%</td><td class="score">${best.pw.per[i].total.toLocaleString()}</td></tr>`).join('')}</tbody>
                     </table></div>
                     <div class="calc-result" style="margin-top:8px;"><div class="label">最佳隊(前 20 候選窮舉,${useEP ? '目標=協力場均活動P' : '目標=綜合力×加成'})</div><div class="value" style="font-size:20px;">${useEP ? '場均活動P ' + Math.round(bestObj).toLocaleString() : '綜合力 ' + best.pw.total.toLocaleString()}</div><div class="formula">綜合力 ${best.pw.total.toLocaleString()}・加成 ＋${totalBonus}%${useEP ? '・已依技能逐卡最佳化(含Fes角色等級/同團技能)' : ''};已帶入下方</div>${r.wl ? `<div class="formula">WL 分解:逐卡 ＋${r.wl.cardSum}%・異色(${r.wl.colors}色)＋${r.wl.attrBonus}%・${r.wl.finale ? `隊長 ＋${r.wl.leaderBonus}%・` : ''}${r.wl.hasShuffle ? `混團 ＋${r.wl.unitBonus}%・` : ''}${r.wl.hasSup ? `支援隊伍(理論滿配,以${r.wl.label}為主)＋${r.wl.support}%——合計已含支援,別再手動加` : '支援隊伍未估(終章或章節資料缺):合計未含支援,請自行加上'}</div>` : ''}</div>
-                    <div class="note" style="margin-top:4px;">假設：全卡持有、MR5、滿級、SL4、area item Lv${areaLv}、角色等級 100；協力隊友倍率${mateSkill ? '＝隊友欄位平均 ' + Math.round(mateSkill) + '%' : '取我方五張平均（隊友欄位留空）'}。${r.wl ? (r.wl.finale ? ('　WL 終章：每一隊五個隊長人選各算一次（隊長是 WL 限定卡 ＋' + r.wl.leaderBonus + '%、支援隊跟隊長角色走）；' + (r.wl.memberLimit >= 5 ? '限定卡五張都算' : '限定卡最多計 ' + r.wl.memberLimit + ' 張') + (r.wl.hasShuffle ? '；混團加成照隊內團體數（VS 卡算 VIRTUAL SINGER）' : '') + '；稱號 ＋50% 未計，有的話自己加。技能上限' + (r.wl.skillCap != null ? ' ＋' + r.wl.skillCap + '%' : '無') + '、玩偶綜合力上限 ' + (r.wl.dollPct != null ? r.wl.dollPct + '%' : '無') + '（皆讀 master）。') : '　WL：已按異色數加成最佳化，支援隊伍以本章主角、MR5/SL4 估算。') : ''}${r.wl && r.wl.powerCap ? '　總合力上限 ' + r.wl.powerCap.toLocaleString() + '（讀 master eventTotalPowerLimits，超過的部分不計分）。' : ''}${useEP ? '' : '　未選歌：退回 綜合力×加成。'}</div>`;
+                    <div class="note" style="margin-top:4px;">假設：全卡持有、MR5、滿級、SL4、區域道具 ${PowerEngine.areaLabel(areaLv)}、角色等級 100；協力隊友倍率${mateSkill ? '＝隊友欄位平均 ' + Math.round(mateSkill) + '%' : '取我方五張平均（隊友欄位留空）'}。${r.wl ? (r.wl.finale ? ('　WL 終章：每一隊五個隊長人選各算一次（隊長是 WL 限定卡 ＋' + r.wl.leaderBonus + '%、支援隊跟隊長角色走）；' + (r.wl.memberLimit >= 5 ? '限定卡五張都算' : '限定卡最多計 ' + r.wl.memberLimit + ' 張') + (r.wl.hasShuffle ? '；混團加成照隊內團體數（VS 卡算 VIRTUAL SINGER）' : '') + '；稱號 ＋50% 未計，有的話自己加。技能上限' + (r.wl.skillCap != null ? ' ＋' + r.wl.skillCap + '%' : '無') + '、玩偶綜合力上限 ' + (r.wl.dollPct != null ? r.wl.dollPct + '%' : '無') + '（皆讀 master）。') : '　WL：已按異色數加成最佳化，支援隊伍以本章主角、MR5/SL4 估算。') : ''}${r.wl && r.wl.powerCap ? '　總合力上限 ' + r.wl.powerCap.toLocaleString() + '（讀 master eventTotalPowerLimits，超過的部分不計分）。' : ''}${useEP ? '' : '　未選歌：退回 綜合力×加成。'}</div>`;
             },
             calc() {
                 if (!this._ready) return;
@@ -4512,7 +4518,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 let src, r;
                 try {
                     src = await this._src(this._evId);   // 當期為台服，不觸發日服 master
-                    r = await this._computeBest(src, src.type, { areaLv: PowerEngine.areaDefLv, charRank: 100, songId: this._miniSong(), diff: this._miniDiff(), boostN: 0 });
+                    r = await this._computeBest(src, src.type, { areaLv: PowerEngine.areaSpec(), charRank: 100, songId: this._miniSong(), diff: this._miniDiff(), boostN: 0 });
                 } catch (e) { card.innerHTML = '<div class="ms-msg">計算失敗，稍後再試。</div>'; return; }
                 this._renderMiniCard(card, src, r, this._miniSong());
             },
@@ -4541,7 +4547,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 card.innerHTML = `
                     <div class="ms-top">
                         <div class="ms-ev"><span class="ms-type">${typeName}</span><span class="ms-evname">${evName}</span></div>
-                        <div class="ms-sub">最佳化活動P・區域道具 Lv${r.areaLv || PowerEngine.areaDefLv}・角色等級滿(+5%)・MySekai +${PowerEngine.MYSEKAI_DEF}%（門4＋玩偶${PowerEngine.DOLL_DEF}）・全卡 MR5 滿級・協力隊友倍率取我方平均（混團/混色 area 不翻倍）</div>
+                        <div class="ms-sub">最佳化活動P・區域道具 ${PowerEngine.areaLabel(r.areaLv)}・角色等級滿(+5%)・MySekai +${PowerEngine.MYSEKAI_DEF}%（門4＋玩偶${PowerEngine.DOLL_DEF}）・全卡 MR5 滿級・協力隊友倍率取我方平均（混團/混色 area 不翻倍）</div>
                     </div>
                     <div class="ms-thumbs">${chosen.map(x => `<div class="ms-th"><img loading="lazy" referrerpolicy="no-referrer" src="${thumb(x.c)}" onerror="this.style.opacity=.15"><span>${EC_cidName(x.c.characterId)}</span><i>＋${x.bonus}%</i></div>`).join('')}</div>
                     <div class="ms-kvs">

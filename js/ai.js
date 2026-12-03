@@ -342,7 +342,7 @@ export function aiMembers() {
             character_rank: { type: 'integer', description: '該卡角色的角色等級；預設用外層值' } },
             required: ['card_id'] } },
         character_rank: { type: 'integer', description: '全隊共用角色等級 1～200，預設 50' },
-        area_item_level: { type: 'integer', description: '區域道具等級 1～20；預設 17（台服目前最高）' },
+        area_item_level: { type: 'integer', description: '區域道具等級 1～20，三類道具同一級。省略時用台服現況：角色道具 Lv17、團體與屬性道具 Lv15' },
         mysekai_pct: { type: 'number', description: '豆森加成 % 0～12，預設 8（大門 4＋玩偶 4）。畫布不算在這裡，一定會計入' } },
         required: ['cards'] } },
     { name: 'estimate_score',
@@ -363,7 +363,7 @@ export function aiMembers() {
         difficulty: { type: 'string', enum: ['E','N','H','X','M','A'], description: '難度 E/N/H/X/M/A；有帶 song_id 時預設 M' },
         energy: { type: 'integer', description: '吃幾火 0～10，預設沿用共用設定；只縮放活動P，不改隊伍' },
         only_my_cards: { type: 'boolean', description: '只用使用者在收集率頁勾選持有的卡，預設 false＝理論最強隊' },
-        area_item_level: { type: 'integer', description: '區域道具等級 1～20，預設 17（台服目前最高）' },
+        area_item_level: { type: 'integer', description: '區域道具等級 1～20，三類道具同一級。省略時用台服現況：角色道具 Lv17、團體與屬性道具 Lv15' },
         character_rank: { type: 'integer', description: '角色等級，預設 100；只影響角色等級技能檔位' } } } },
     { name: 'wl_support_bonus',
       description: 'World Link 支援隊伍加成：依章節主角掃全卡池，算每張卡的支援加成％、貢獻最高的卡片清單、支援隊填滿後的加成總計。使用者問「WL 支援隊放誰」「支援加成有多少」時用。wl_team_advice 只做主隊同團＋湊五色，不算支援加成。當期不是 WL 會退回最近一期並在 resolved_from 標明。',
@@ -3479,9 +3479,10 @@ export function aiMembers() {
 
         /* 角色等級 50 是經典版 pwCharRank 的預設值,沿用以免同一站兩個地方算出不同數字 */
         const gRank = a.character_rank != null ? int(a.character_rank, 1, 200) : 50;
-        /* PE.areaMaxLv 是 master 裡的最高等級(目前 20)；預設用 PE.areaDefLv(17)：台服區域道具目前最高 17 級，
-           對齊台服實測的 40.3 萬(全帶 Lv20 會高估一成多)。一定要在回傳裡講清楚用了幾級。 */
-        const areaLv = a.area_item_level != null ? int(a.area_item_level, 1, PE.areaMaxLv) : (PE.areaDefLv || 17);
+        /* PE.areaMaxLv 是 master 裡的最高等級(目前 20)。沒指定時用台服現況 PE.AREA_DEF：只有角色道具升得到 Lv17，
+           團體與屬性道具還是 Lv15。指定 area_item_level 就三類同一級。一定要在回傳裡講清楚用了幾級。 */
+        const areaLv = a.area_item_level != null ? int(a.area_item_level, 1, PE.areaMaxLv) : PE.areaSpec();
+        const areaMax = typeof areaLv === 'number' ? areaLv : Math.max(areaLv.char, areaLv.unit, areaLv.attr);
         /* 豆森 8% = 滿級大門 4% ＋ 玩偶 4%(現在每位角色大多 4～5%，取下限),跟經典版同一個預設 */
         const myPct = a.mysekai_pct != null ? clamp(+a.mysekai_pct || 0, 0, 12) : (PE.MYSEKAI_DEF || 8);
 
@@ -3518,12 +3519,12 @@ export function aiMembers() {
         const cids = members.map(m => m.card.characterId);
         const warn = [];
         if (cids.some((x, i) => cids.indexOf(x) !== i)) warn.push('隊伍裡有重複角色，遊戲內不允許這樣編組，數字只能當 what-if 參考。');
-        if (areaLv > 17) warn.push('area_item_level=Lv' + areaLv + ' 超過台服目前最高的 Lv17（master 已有 Lv18-20，但台服還升不到），數字只能當 what-if 參考。');
+        if (areaMax > 17) warn.push('area_item_level=Lv' + areaLv + ' 超過台服目前最高的 Lv17（master 已有 Lv18-20，但台服還升不到），數字只能當 what-if 參考。');
 
         return {
           total_power: total,
           same_unit: !!commonUnit, common_unit: commonUnit, same_attr: sameAttr,
-          applied: { character_rank: gRank, area_item_level: areaLv, area_item_level_max: PE.areaMaxLv, mysekai_pct: myPct },
+          applied: { character_rank: gRank, area_item_level: typeof areaLv === 'number' ? areaLv : { character_items: areaLv.char, unit_items: areaLv.unit, attribute_items: areaLv.attr }, area_item_level_max: PE.areaMaxLv, mysekai_pct: myPct },
           cards: per.map((p, i) => {
             const m = members[i], c = m.card;
             return {
@@ -3729,7 +3730,7 @@ export function aiMembers() {
         const energy = a.energy != null
           ? Math.max(0, Math.min(10, Math.round(+a.energy || 0)))
           : (+this.state.energy || 0);
-        const areaLv = Math.max(1, Math.min(20, +a.area_item_level || E.PowerEngine.areaDefLv || 17));
+        const areaLv = a.area_item_level ? Math.max(1, Math.min(20, +a.area_item_level)) : E.PowerEngine.areaSpec();
         const charRank = Math.max(1, Math.min(200, +a.character_rank || 100));
 
         /* 注意：唯一會碰 DOM 的地方：_computeBest 內部用 this._ownedOn() 決定要不要只算持有卡,
@@ -3820,7 +3821,7 @@ export function aiMembers() {
                    data_source: src.isJP ? '日服 master（台服未來檔期預測）' : '台服 master' },
           song: { id: songId, title: songTitle ? (songTitle.title || ('#' + songId)) : ('#' + songId),
                   difficulty: usedDiff || diff, event_rate_pct: r.R },
-          settings: { energy, boost_multiplier: r.F, area_item_level: areaLv, character_rank: charRank,
+          settings: { energy, boost_multiplier: r.F, area_item_level: E.PowerEngine.areaLabel(areaLv), character_rank: charRank,
                       only_my_cards: onlyMine,
                       candidate_pool: onlyMine ? (RS._poolNote || null) : '全部 ★4／生日卡（理論最強隊）' },
           team,
