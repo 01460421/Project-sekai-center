@@ -92,7 +92,7 @@ class Component extends DCLogic {
     this.setState({ lang: v, langHint: '' });
     if (v === 'zh-TW' && !this._i18n) return;
     try {
-      if (!this._i18n) this._i18n = await import('./js/i18n.js?v=a89835eb5d');
+      if (!this._i18n) this._i18n = await import('./js/i18n.js?v=7d3cd63a23');
       /* 英文、日文的全站詞典（各約一兩百 KB）只有選了那個語言才下載 */
       const DICTS = { en: () => import(scData('i18n-en.js')), ja: () => import(scData('i18n-ja.js')) };
       let dict = null;
@@ -342,29 +342,39 @@ class Component extends DCLogic {
     stickers: ['貼圖製作器', '官方貼圖或自己的圖加上文字，匯出 PNG 或直接複製'],
     songcard: ['樂曲追加圖產生器', '官方風格的「樂曲追加決定」圖：選曲自動帶入曲圖、創作者、MV、APPEND 與演唱陣容，附片假名轉換器'],
     chart:    ['譜面預覽產生器', '整首譜面攤成一張直欄式的圖：官方譜面檔直接畫，附每小節 combo、BPM 與技能點'],
-    hubEvent: ['追活動', '活動總覽、排名與榜線（即時排名、榜線資料庫、分析中心、活動分布、玩家查詢），以及 WL3 專區'],
-    hubDb:    ['圖鑑', '日程與公告、卡片、角色與收集、歌曲、劇情與漫畫、豆森'],
-    hubTool:  ['工具', '計算中心、Haruki 專區、抽卡與儲值、B30、小遊戲與製作'],
-    hubCom:   ['社群', '車隊、教學與社群、收藏與待辦、帳號與通知']
+    hubEvent: ['活動', '跑榜的人最常待的地方：活動總覽、排名與榜線、時程與卡池、World Link、車隊'],
+    hubDb:    ['圖鑑', '查資料、看收藏：卡片、角色與服裝、歌曲、劇情與漫畫、豆森、素材與兌換'],
+    hubTool:  ['工具', '算、規劃、做東西：計算中心、抽卡與存石、製作、小遊戲'],
+    hubMe:    ['我的', '跟你有關的一切：帳號分析與收集率、帳號與設定、說明與社群'],
+    hubCom:   ['我的', '跟你有關的一切：帳號分析與收集率、帳號與設定、說明與社群']
   };
-  /* 手機底部五個入口：每個入口是一頁「樞紐」，上面一句今天的狀態、下面是子頁卡片 */
+  /* 五個空間（設計系統 2.0〈資訊架構與導覽〉）：側欄群組＝手機 Dock＝樞紐頁，四處同名——今天、活動、圖鑑、工具、我的。
+     「今天」的樞紐就是首頁；其他四個空間各有一頁樞紐（hubEvent／hubDb／hubTool／hubMe），列出這個空間的全部家族。 */
   HUBS = {
-    hubEvent: ['event', 'rank', 'wl3'],
-    hubDb:    ['calendar', 'cards', 'chars', 'songs', 'story', 'fixtures'],
-    hubTool:  ['calc', 'haruki', 'gachasim', 'b30', 'guesswho'],
-    hubCom:   ['car', 'tut', 'favs', 'account', 'settings']
+    hubEvent: ['event', 'rank', 'calendar', 'wl3', 'car'],
+    hubDb:    ['cards', 'chars', 'songs', 'story', 'fixtures', 'materials'],
+    hubTool:  ['calc', 'gachasim', 'b30', 'guesswho'],
+    hubMe:    ['profile', 'account', 'tut']
   };
-  /* 功能列整併：側欄只放 19 個入口，每個入口是一個「功能家族」[入口頁 id, 側欄名稱, 顏色, 子頁 id…]。
-     點入口去入口頁，家族內其他頁面在頁首以分頁籤切換；深連結、⌘K 搜尋與樞紐頁照舊認得每一個頁面 id。 */
+  /* 功能家族：每個空間 2–6 個家族 [入口頁 id, 側欄名稱, 顏色, 子頁 id…]。點入口去入口頁，家族內其他頁面在頁首以分頁籤切換；
+     深連結、⌘K 搜尋與樞紐頁照舊認得每一個頁面 id。入口 id 盡量沿用舊的，使用者自訂的側欄順序與隱藏不會失效。 */
   NAV_SECTIONS = [
-    ['主頁', [['home', '首頁', '#4ad1e8', []], ['favs', '收藏與待辦', '#ffd94d', []], ['account', '我的帳號', '#8be0d0', ['notices', 'assistant', 'admin']], ['settings', '設定', '#9fb0d6', []]]],
-    ['追活動', [['event', '活動總覽', '#ff9db4', ['evinfo', 'recap', 'sched', 'jpnow']], ['rank', '排名與榜線', '#ffc46b', ['borderdb', 'analysis', 'accuracy', 'distrib', 'lookup', 'profile']], ['wl3', 'WL3 專區', '#3f8cff', ['wl3pow', 'wlsup']]]],
-    ['圖鑑與資料', [['calendar', '日程與公告', '#3ee0a8', ['gacha', 'lives', 'news']], ['cards', '卡片圖鑑', '#7fb4f7', ['cardlib', 'art', 'rate', 'bonuscards', 'costumes', 'exchanges']], ['chars', '角色與收集', '#ff9db4', ['collect']],
-                   ['songs', '歌曲', '#c39df2', ['ost']], ['story', '劇情與漫畫', '#9aa9ff', ['comics']], ['fixtures', '豆森 MySekai', '#b8e561', ['mystudio', 'mstalk', 'bdayparty', 'materials', 'dolls']]]],
-    ['計算工具', [['calc', '計算中心', '#7fb4f7', ['deckpro', 'skillmult']], ['haruki', 'Haruki 專區', '#f0a8d0', []], ['gachasim', '抽卡與儲值', '#c39df2', ['plan', 'shop']], ['b30', 'B30 產生器', '#5ec9f2', []], ['guesswho', '小遊戲與製作', '#ffd94d', ['guessjacket', 'stickers', 'songcard', 'chart', 'namecard']]]],
-    ['社群與說明', [['car', '車隊', '#9aa9ff', ['bot']], ['tut', '教學與社群', '#b8e561', ['qa', 'res', 'whatsnew', 'credits', 'status']]]],
+    ['今天', [['home', '首頁', '#4ad1e8', []], ['favs', '收藏與待辦', '#ffd94d', ['notices']]]],
+    ['活動', [['event', '活動總覽', '#ff9db4', ['evinfo', 'recap', 'jpnow']], ['rank', '排名與榜線', '#ffc46b', ['borderdb', 'analysis', 'accuracy', 'lookup']],
+              ['calendar', '時程與卡池', '#3ee0a8', ['gacha', 'sched', 'distrib', 'news', 'lives']], ['wl3', 'World Link', '#3f8cff', ['wl3pow', 'wlsup']], ['car', '車隊', '#9aa9ff', ['bot']]]],
+    ['圖鑑', [['cards', '卡片', '#7fb4f7', ['cardlib', 'art', 'bonuscards', 'skillmult']], ['chars', '角色與服裝', '#ff9db4', ['costumes', 'collect']],
+              ['songs', '歌曲', '#c39df2', ['ost']], ['story', '劇情與漫畫', '#9aa9ff', ['comics']], ['fixtures', '豆森 MySekai', '#b8e561', ['mstalk', 'bdayparty', 'dolls']], ['materials', '素材與兌換', '#ffc46b', ['exchanges']]]],
+    ['工具', [['calc', '計算中心', '#7fb4f7', ['deckpro']], ['gachasim', '抽卡與存石', '#c39df2', ['plan', 'shop']],
+              ['b30', '製作', '#5ec9f2', ['mystudio', 'namecard', 'stickers', 'songcard', 'chart']], ['guesswho', '小遊戲', '#ffd94d', ['guessjacket']]]],
+    ['我的', [['profile', '我的帳號分析', '#f0a8d0', ['rate', 'haruki']], ['account', '帳號與設定', '#8be0d0', ['settings', 'admin']],
+              ['tut', '說明與社群', '#b8e561', ['assistant', 'qa', 'whatsnew', 'res', 'credits', 'status']]]],
   ];
-  /* 特別專案：獨立設計的作品頁（不在 PAGES 表裡，go() 看到 x_ 前綴就直接換頁），放側欄底部一列 */
+  /* 特別專案：獨立設計的作品頁（不在 PAGES 表裡，go() 看到 x_ 前綴就直接換頁）。2.0 放進所屬家族的樞紐卡片，
+     當成那個家族的「延伸」；EXTRA_FAM 是 [專案 id → 所屬家族入口]。手機「更多」選單底部照舊列一次。 */
+  EXTRA_FAM = { x_starmap: 'songs', x_soundprint: 'songs', x_theater: 'rank', x_echoes: 'guesswho', x_live2d: 'chars', x_assets: 'chars', x_intro: 'tut' };
+  EXTRA_DESC = { x_starmap: '全曲庫化成一片星空：依 BPM、難度定數、年代與曲長探索', x_soundprint: '每首歌的音訊頻譜繞成一圈：調性、速度與聲音的指紋',
+    x_theater: '活動前百名的逐場紀錄，演成一齣衝榜劇', x_echoes: '在六個 SEKAI 之間漂流的抽象網頁冒險', x_live2d: '角色各套服裝的 Live2D 模型，可縮放、存 PNG',
+    x_assets: '台服、日服遊戲素材的完整目錄，可預覽與下載', x_intro: '網站開場動畫的完整版' };
   EXTRA_LINKS = [['x_intro', '開場動畫專場', '#ff9db4'], ['x_starmap', 'SEKAI 星圖', '#d4b673'], ['x_theater', '衝榜劇場', '#ecdcaa'], ['x_soundprint', 'SEKAI 聲紋', '#c8ab6e'], ['x_echoes', '迴響之境', '#8fa3ff'], ['x_live2d', 'Live2D 檢視器', '#ff9db4'], ['x_assets', '素材瀏覽器', '#7fb4f7']];
   _famIndex() { if (!this._famIdx) { const m = {}; this.NAV_SECTIONS.forEach(([, fams]) => fams.forEach(f => { m[f[0]] = f; f[3].forEach(id => { m[id] = f; }); })); this._famIdx = m; } return this._famIdx; }
   famOf(p) { const f = this._famIndex()[p]; return f ? f[0] : null; }       // 頁面所屬入口（入口頁本身也回自己）
@@ -8801,6 +8811,7 @@ class Component extends DCLogic {
 
   /* ---------- 導航 ---------- */
   go(p, opts) {
+    if (p === 'hubCom') p = 'hubMe';   // 2.0 把「社群」樞紐併進「我的」，舊網址照樣能開
     if (p === 'x_intro') { this.setState({ sheet: false, cmdk: false }); this.playIntro('show'); return; }   // 開場動畫專場：疊在目前頁面上播，不換頁（先收掉「更多」選單）
     if (this.EXTERNAL && this.EXTERNAL[p]) { if (p === 'x_starmap') this.openStarmap(true); else location.href = this.EXTERNAL[p]; return; }
     const changed = p !== this.state.page, silent = !!(opts && opts.silent);
@@ -9013,6 +9024,7 @@ class Component extends DCLogic {
     try {
       const q = new URLSearchParams(location.search); let pg = q.get('page');
       if (!pg) { const m = /^\/([A-Za-z0-9_]+)\/?$/.exec(location.pathname); if (m && m[1] !== 'app' && this.PAGES[m[1]]) pg = m[1]; }   // /songs 這種路徑形式
+      if (pg === 'hubCom') pg = 'hubMe';   // 舊的「社群」樞紐網址
       if (!pg || !this.PAGES[pg]) return patch;
       patch.page = pg;
       const pk = q.get('pick'); if (pk && this.DB_PAGES.includes(pg)) { const [kind, id] = pk.split(':'); if (kind && id) patch.dbPick = { kind, id: /^\d+$/.test(id) ? +id : id }; }
@@ -9521,7 +9533,7 @@ class Component extends DCLogic {
     ['備份與還原', 'set-data', '備份 匯出 匯入 還原 清除 本機 資料 換手機 backup'],
     ['功能引導與快捷鍵', 'set-data', '引導 新手 快捷鍵 鍵盤 shortcut'],
   ];
-  NAV_OPEN_DEFAULT = ['主頁', '追活動', '圖鑑與資料', '計算工具', '社群與說明'];   // 只剩 19 個入口，五區預設全開
+  NAV_OPEN_DEFAULT = ['今天', '活動', '圖鑑', '工具', '我的'];   // 五個空間、23 個家族，預設全開
   /* 側邊欄「特別專案」的外部頁面：id → 網址（星圖走流星轉場的彩蛋入口） */
   EXTERNAL = { x_starmap: 'starmap.html', x_theater: 'theater.html', x_soundprint: 'soundprint.html', x_echoes: 'echoes.html', x_live2d: 'live2d', x_assets: 'assets' };
   navOpen(label) {
@@ -9671,8 +9683,8 @@ class Component extends DCLogic {
       }));
       return { label, open, arrow: open ? '▾' : '▸', count: open ? '' : String(all.length), items: open ? all : all.filter(it => it.id === navCur) };
     });
-    const dockSpec = [['home', '首頁', '#4ad1e8'], ['hubEvent', '追活動', '#ff9db4'], ['hubDb', '圖鑑', '#7fb4f7'], ['hubTool', '工具', '#3ee0a8'], ['more', '更多', '#ffd94d']];
-    const dockHub = this.hubOf(s.page) || s.page;   // 在子頁時也把所屬入口點亮
+    const dockSpec = [['home', '今天', '#4ad1e8'], ['hubEvent', '活動', '#ff9db4'], ['hubDb', '圖鑑', '#7fb4f7'], ['hubTool', '工具', '#3ee0a8'], ['hubMe', '我的', '#ffd94d']];
+    const dockHub = s.page === 'favs' || s.page === 'notices' ? 'home' : (this.hubOf(s.page) || s.page);   // 在子頁時也把所屬空間點亮（今天＝首頁、收藏與待辦）
     const dockItems = dockSpec.map(([id, name, dot]) => ({
       id, name, dot,
       bg: 'transparent',    // 選取底色改由 .dock-bar::before 的滑動膠囊畫（見 app.html），換分頁時從舊位置滑過去
@@ -9684,12 +9696,15 @@ class Component extends DCLogic {
       if (s.page === 'hubEvent') { const e = this.eventOf(s.live); const pd = s.pdata || {}; if (!e.id) return s.liveLoad ? '讀取活動資料…' : '目前沒有進行中的活動'; return (e.name || '') + (pd.myRank ? '　·　我的名次 #' + this.n(pd.myRank) : '') + (pd.myScore != null ? '　·　' + this.short(pd.myScore) + ' P' : ''); }
       if (s.page === 'hubDb') { const b = s.built || {}; const d = b.cards || b.stories || ''; return d ? '圖鑑資料最近更新 ' + d : '卡片、歌曲、家具、劇情與 Live 圖鑑，資料每天自動重建'; }
       if (s.page === 'hubTool') return (s.calcPresets || []).length ? '已存 ' + s.calcPresets.length + ' 組計算設定' : '計算中心可儲存常用設定，跑榜工作室可存隊伍';
-      if (s.page === 'hubCom') return s.me ? ((s.unread ? '有 ' + s.unread + ' 則未讀通知' : '沒有未讀通知') + (s.me.is_admin ? '　·　管理員' : '')) : '登入後可用車隊排班、提問所與站內助手';
+      if (s.page === 'hubMe' || s.page === 'hubCom') return s.me ? ((s.unread ? '有 ' + s.unread + ' 則未讀通知' : '沒有未讀通知') + (s.me.is_admin ? '　·　管理員' : '')) : '登入後可用車隊排班、提問所與站內助手';
       return '';
     })();
     const hubCards = (this.HUBS[s.page] || []).filter(id => this.PAGES[id] && !(id === 'admin')).map(id => { const it = navItemOf[id] || (navSpec.flatMap(g => g[1]).find(x => x[0] === id)) || [id, this.PAGES[id][0], '#8b93ac']; const fam = this._famIndex()[id]; const subs = fam && fam[0] === id ? this.famTabs(id).map(x => this.PAGES[x][0]) : [];
       // 樞紐卡片：有子頁的家族列出成員頁名（比入口頁自己的描述更能看出裡面有什麼），單頁家族沿用頁面描述
-      return { id, name: this.famLabel(id) || this.PAGES[id][0], desc: subs.length > 1 ? subs.join('・') : this.PAGES[id][1], dot: it[2] || '#8b93ac' }; });
+      return { id, name: this.famLabel(id) || this.PAGES[id][0], desc: subs.length > 1 ? subs.join('・') : this.PAGES[id][1], dot: it[2] || '#8b93ac', ix: '', ext: false }; })
+      .map((c, i) => Object.assign(c, { ix: String(i + 1).padStart(2, '0') }))
+      /* 特別專案放進所屬家族所在的空間，當「延伸」卡片 */
+      .concat(this.EXTRA_LINKS.filter(([id]) => (this.HUBS[s.page] || []).includes(this.EXTRA_FAM[id])).map(([id, name, dot]) => ({ id, name, desc: this.EXTRA_DESC[id] || '', dot, ix: 'EXT · ' + this.famLabel(this.EXTRA_FAM[id]), ext: true })));
 
     /* 首頁：活動 */
     const ev = this.eventOf(s.live);
@@ -11952,7 +11967,7 @@ class Component extends DCLogic {
         ring: (s.vmode || '') === x.v ? '0 0 0 2px color-mix(in oklab,' + x.c + ' 45%,transparent)' : 'none' })),
       pageTitle: P[0], pageSub: P[1],
       stageHeadOn: s.page !== 'home',
-      ...(() => { const hub = { hubEvent: 1, hubDb: 2, hubTool: 3, hubCom: 4 }[s.page]; const gi = hub != null ? hub : this.NAV_SECTIONS.findIndex(([, fams]) => fams.some(f => f[0] === navCur)); const flat = [].concat(...this.NAV_SECTIONS.map(([, fams]) => fams.map(f => f[0]))), ni = flat.indexOf(navCur); return { stageAct: gi >= 0 ? 'Act ' + ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][gi] : 'Encore', stageGroup: gi >= 0 ? this.NAV_SECTIONS[gi][0] : 'SEKAI', pageNo: String(ni >= 0 ? ni + 1 : Math.max(gi + 1, 0)).padStart(2, '0') }; })(),
+      ...(() => { const hub = { hubEvent: 1, hubDb: 2, hubTool: 3, hubMe: 4, hubCom: 4 }[s.page]; const gi = hub != null ? hub : this.NAV_SECTIONS.findIndex(([, fams]) => fams.some(f => f[0] === navCur)); const flat = [].concat(...this.NAV_SECTIONS.map(([, fams]) => fams.map(f => f[0]))), ni = flat.indexOf(navCur); return { stageAct: gi >= 0 ? 'Act ' + ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][gi] : 'Encore', stageGroup: gi >= 0 ? this.NAV_SECTIONS[gi][0] : 'SEKAI', pageNo: String(ni >= 0 ? ni + 1 : Math.max(gi + 1, 0)).padStart(2, '0') }; })(),
       pageDate: (() => { const d = new Date(); return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0'); })(),
       stagePath: '/ ' + String(s.page || 'home').replace(/[A-Z]/g, c => '-' + c.toLowerCase()).toUpperCase(),
       subTabs, hasSubTabs: subTabs.length > 1, navExtra,
