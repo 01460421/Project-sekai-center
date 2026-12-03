@@ -325,8 +325,8 @@ export function carMembers() {
     const x = this.carAInput(st); if (!x) return;
     const mem = await this.carAFindMember(nm); if (!mem) return;
     if (act === 'cancel' && !window.confirm('取消 ' + mem.name + ' 在 ' + x.when + ' 的報班？\n他在這些時段的座位與候補也會一併清掉。')) return;
-    const role = s.carASignRole === 's6' ? 's6' : 'pusher';
-    const r = await this.carABulk(x.rg.groups, g => this.carAct('/signup', { date: g.date, hours: g.hours, uid: mem.uid, action: act === 'cancel' ? 'cancel' : 'add', role }, null, no));
+    const role = s.carASignRole === 's6' ? 's6' : 'pusher', mu = role === 'pusher' && act !== 'cancel' ? (s.carASignMulti || '') : '';
+    const r = await this.carABulk(x.rg.groups, g => this.carAct('/signup', Object.assign({ date: g.date, hours: g.hours, uid: mem.uid, action: act === 'cancel' ? 'cancel' : 'add', role }, mu ? { multi: mu } : {}), null, no));
     const sum = k => r ? r.out.reduce((n, d) => n + (Array.isArray(d[k]) ? d[k].length : 0), 0) : 0;
     const who = String((r && r.out[0] && r.out[0].name) || mem.name);
     this.carABulkEnd(r, r && who + '：' + (act === 'cancel' ? '已取消 ' : '已報 ') + sum('done') + ' 個時段' + (sum('skip') ? '（跳過 ' + sum('skip') + '：沒開班' + (act === 'cancel' ? '或沒有他的報班' : '') + '）' : ''), no, x.rg.groups[0].date);
@@ -336,8 +336,8 @@ export function carMembers() {
     const s = this.state, st = this.carAState(), no = this.carNo(); if (!st) return;
     const x = this.carAInput(st); if (!x) return;
     if (act === 'cancel' && !window.confirm('取消你在 ' + x.when + ' 的報班？\n座位與候補也會一併取消。')) return;
-    const role = s.carASignRole === 's6' ? 's6' : 'pusher';
-    const r = await this.carABulk(x.rg.groups, g => this.carAct('/signup', { date: g.date, hours: g.hours, action: act === 'cancel' ? 'cancel' : 'add', role }, null, no));
+    const role = s.carASignRole === 's6' ? 's6' : 'pusher', mu = role === 'pusher' && act !== 'cancel' ? (s.carASignMulti || '') : '';
+    const r = await this.carABulk(x.rg.groups, g => this.carAct('/signup', Object.assign({ date: g.date, hours: g.hours, action: act === 'cancel' ? 'cancel' : 'add', role }, mu ? { multi: mu } : {}), null, no));
     const sum = k => r ? r.out.reduce((n, d) => n + (Array.isArray(d[k]) ? d[k].length : 0), 0) : 0;
     /* 報班限制／取消期限擋下的原因（機器人回 why）優先顯示，比「沒開班或已鎖班」準 */
     const why = r ? r.out.reduce((a, d) => a.concat(Array.isArray(d && d.why) ? d.why : []), []).map(t => this.carFTxt(t)).filter((t, i, a) => t && a.indexOf(t) === i).join('；') : '';
@@ -627,9 +627,25 @@ export function carMembers() {
       || (Array.isArray(m.aliases) && m.aliases.some(a => String(a).toLowerCase().indexOf(pq) >= 0)))
       .slice(0, 300).map(m => {
         const nm = String(m.name), on = s.carAPick === nm;
-        return { nm, bn: fmt(m.bonus) + (+m.s6_bonus > 0 ? ' · S6 ' + fmt(m.s6_bonus) : ''), sel: on ? 'true' : 'false',
+        const mt = this.carMbMultiTxt(m);
+        return { nm, bn: fmt(m.bonus) + (+m.s6_bonus > 0 ? ' · S6 ' + fmt(m.s6_bonus) : '') + (mt ? ' · ' + mt : ''), sel: on ? 'true' : 'false',
           bg: on ? 'color-mix(in oklab,var(--accent) 16%,var(--card))' : 'var(--card-2)', bd: on ? 'var(--accent)' : 'var(--border)' };
       }) : [];
+    if (poolShow) {
+      const ext = [];
+      mems.forEach(m => {
+        const mu = String(m.multi || '單開'), n = mu === '三開' ? 3 : mu === '雙開' ? 2 : 1;
+        for (let k = 2; k <= n; k++) {
+          const b = +m['bonus_' + k]; if (!(b > 0)) continue;
+          const nm = String(m.name) + '(' + k + '開)';
+          if (pq && String(m.name).toLowerCase().indexOf(pq) < 0 && !(Array.isArray(m.aliases) && m.aliases.some(a => String(a).toLowerCase().indexOf(pq) >= 0))) continue;
+          const on = s.carAPick === nm;
+          ext.push({ nm, bn: fmt(b) + ' · 第 ' + k + ' 開', sel: on ? 'true' : 'false',
+            bg: on ? 'color-mix(in oklab,var(--accent) 16%,var(--card))' : 'color-mix(in oklab,var(--accent) 6%,var(--card-2))', bd: on ? 'var(--accent)' : 'var(--border)' });
+        }
+      });
+      pool.push(...ext.slice(0, 120));
+    }
     /* 車隊佔位：成員池最前面多一個「車隊」，拖到座位＝先把位子佔著（搜尋「車隊」「佔位」也找得到） */
     const poolMemN = pool.length;
     if (poolShow && (!pq || '車隊佔位'.indexOf(pq) >= 0)) {
@@ -675,6 +691,9 @@ export function carMembers() {
       carAPxOpts: stAdmin ? mems.slice(0, 300).map(m => ({ v: String(m.name), n: String(m.name) + ' · ' + fmt(m.bonus)
         + (Array.isArray(m.aliases) && m.aliases.length ? ' · ' + m.aliases.map(String).join('、') : '') })) : [],
       carASignRoles: [['pusher', '推手'], ['s6', 'S6']].map(([v, n]) => Object.assign({ v, n, sel: signRole === v ? 'true' : 'false' }, segOn(signRole === v))),
+      /* 開數（推手才有）：「照舊」＝不送，機器人保留這個人原本那筆報班的開數 */
+      carASignMultiOn: signRole !== 's6',
+      carASignMultis: [['', '開數照舊'], ['單開', '單開'], ['雙開', '雙開'], ['三開', '三開']].map(([v, n]) => Object.assign({ v, n, sel: (s.carASignMulti || '') === v ? 'true' : 'false' }, segOn((s.carASignMulti || '') === v))),
       carABusyOn: busy,
       carARunBtn: busy ? '處理中…' : '開班', carAPxBtn: busy ? '處理中…' : '代報班', carASelfBtn: busy ? '處理中…' : '報班',
       /* 快速操作（管理員）：QQ 車隊沒有 Discord 看板，不顯示重繪看板 */
@@ -686,6 +705,7 @@ export function carMembers() {
       carAPoolEmpty: poolShow && !!memC && !memC.busy && !memC.err && !poolMemN,
       carAPoolEmptyTxt: pq ? '找不到符合的成員' : '名冊是空的',
       carARoles: [['', '自動'], ['s6', 'S6'], ['pusher', '推手']].map(([v, n]) => Object.assign({ v, n, sel: dropRole === v ? 'true' : 'false' }, segOn(dropRole === v))),
+      carAPickEditOn: !!pick && pick !== this.CAR_HOLD,
       carAPickShow: !!pick, carAPickTxt: pick ? '已選「' + pick + '」：點座位放進去（身分：' + roleName[dropRole] + '），可連續放好幾格' + (pickRun ? '；點 P1 格＝指定他當那個時段的跑者' : '') : '',
       carAPoolHelp: '拖到座位＝排進去（身分照上面選的）　·　座位上的人拖回這裡＝移出　·　拖到同一班的另一格＝兩人互換' + (teamOn ? '　·　拖到 P1 格＝指定成那個時段的跑者' : '') + '　·　「車隊」＝先把位子佔著（不是任何人）　·　手機：點一下成員，再點座位',
 
@@ -710,6 +730,7 @@ export function carMembers() {
 
       onCarATool: e => this.setState({ carATool: String(e.currentTarget.dataset.v || 'run') }),
       onCarASignRole: e => this.setState({ carASignRole: e.currentTarget.dataset.v === 's6' ? 's6' : 'pusher' }),
+      onCarASignMulti: e => { const v = e.currentTarget.dataset.v; this.setState({ carASignMulti: ['單開', '雙開', '三開'].includes(v) ? v : '' }); },
       onCarARole: e => { const v = String(e.currentTarget.dataset.v || ''); this.setState({ carARole: v === 's6' || v === 'pusher' ? v : '' }); },
       onCarARun: e => this.carARun(e.currentTarget.dataset.act === 'unmark' ? 'unmark' : 'mark'),
       onCarAProxy: e => this.carAProxy(e.currentTarget.dataset.act === 'cancel' ? 'cancel' : 'add'),
@@ -723,6 +744,13 @@ export function carMembers() {
       onCarAPoolPick: e => { const nm = String(e.currentTarget.dataset.nm || ''); this.setState({ carAPick: this.state.carAPick === nm ? '' : nm, carPop: null }); },
       onCarAPoolKey: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const nm = String(e.currentTarget.dataset.nm || ''); this.setState({ carAPick: this.state.carAPick === nm ? '' : nm, carPop: null }); } },
       onCarAPickClear: () => this.setState({ carAPick: '' }),
+      /* 成員池選到的人 → 到「成員」分頁打開他的編輯視窗（改倍率、雙開／三開等） */
+      onCarAPickEdit: () => {
+        const nm = String(this.state.carAPick || '').replace(/\s*[（(]\s*[23]\s*[開开]\s*[)）]\s*$/, ''), m = this.carAMemList().find(x => x && String(x.name) === nm);   // 「小明(2開)」→ 小明
+        if (!m || m.uid == null) { this._toast('找不到這位成員的資料，請到「成員」分頁搜尋'); return; }
+        this.setState({ carTab: 'members', carMbView: 'roster', carPop: null, carTagMgr: false, carAPick: '' });
+        setTimeout(() => { this.carLoadSec('members'); this.carMbOpen(m.uid); }, 0);
+      },
       onCarASeat: e => { if (this.state.carAPick && this.state.carView === 'board') this.carAPlaceAt(e.currentTarget); else this.carOpenPop('seat', e.currentTarget); },
       onCarAEmpty: e => { if (this.state.carAPick && this.state.carView === 'board') this.carAPlaceAt(e.currentTarget); else this.carOpenPop('empty', e.currentTarget); },
       onCarAMemRetry: () => this.carAMemLoad(true),
@@ -755,10 +783,18 @@ export function carMembers() {
     }, 250);
   },
 
+  /* 多開資料的簡短說明：雙開 3.20／三開 3.20／3.10；單開回空字串 */
+  carMbMultiTxt(m) {
+    const f = v => (+v > 0 ? (+v).toFixed(2) : '—'), mu = String((m && m.multi) || '單開');
+    if (mu === '雙開') return '雙開 ' + f(m.bonus_2);
+    if (mu === '三開') return '三開 ' + f(m.bonus_2) + '／' + f(m.bonus_3);
+    return '';
+  },
+
   carMbFind(uid) {
     const sec = this.carSecOf(this.carSecKey('members')), d = sec && sec.data;
     const srv = this.state.carMbSrv;
-    const all = [].concat((d && Array.isArray(d.members)) ? d.members : [], (srv && Array.isArray(srv.list)) ? srv.list : []);
+    const all = [].concat((d && Array.isArray(d.members)) ? d.members : [], (srv && Array.isArray(srv.list)) ? srv.list : [], this.carAMemList());
     return all.find(x => x && x.uid != null && String(x.uid) === String(uid)) || null;
   },
 
@@ -767,8 +803,10 @@ export function carMembers() {
     const num = v => (v === null || v === undefined || v === '' || !isFinite(+v) || +v === 0) ? '' : String(+v);
     const pw = +m.power > 0 ? String(+(+m.power / 10000).toFixed(4)) : '';
     const al = (Array.isArray(m.aliases) ? m.aliases : []).filter(a => typeof a === 'string' && a.trim()).join('、');
-    const f = { gid: String(this.state.g || ''), uid: String(m.uid), name: String(m.name || ''), identity: String(m.identity || ''), b0: num(m.bonus), s0: num(m.s6_bonus), p0: pw, a0: al };
-    this.setState({ carMbEdit: f, carMbFB: f.b0, carMbFS: f.s0, carMbFP: f.p0, carMbFA: f.a0 });
+    const mu = ['單開', '雙開', '三開'].includes(m.multi) ? m.multi : '單開';
+    const f = { gid: String(this.state.g || ''), uid: String(m.uid), name: String(m.name || ''), identity: String(m.identity || ''), b0: num(m.bonus), s0: num(m.s6_bonus), p0: pw, a0: al,
+      m0: mu, d0: num(m.bonus_2), t0: num(m.bonus_3) };
+    this.setState({ carMbEdit: f, carMbFB: f.b0, carMbFS: f.s0, carMbFP: f.p0, carMbFA: f.a0, carMbFM: f.m0, carMbF2: f.d0, carMbF3: f.t0 });
     if (!this._carMbEsc) {   // Esc 關閉（全站的 _closeAll 不認得這個視窗）
       this._carMbEsc = e => { if (e.key === 'Escape' && this.state.carMbEdit) this.setState({ carMbEdit: null }); };
       document.addEventListener('keydown', this._carMbEsc);
@@ -803,6 +841,15 @@ export function carMembers() {
     };
     rate(s.carMbFB, '推手倍率', 'bonus', f.b0);
     rate(s.carMbFS, 'S6 倍率', 's6_bonus', f.s0);
+    let mu = ['單開', '雙開', '三開'].includes(s.carMbFM) ? s.carMbFM : f.m0;
+    if (mu !== '單開') {                                    // 單開時二開／三開倍率欄位是收起來的，不送
+      rate(s.carMbF2, '二開倍率', 'bonus_2', f.d0);
+      if (mu === '三開') rate(s.carMbF3, '三開倍率', 'bonus_3', f.t0);
+    }
+    const nb2 = 'bonus_2' in body ? body.bonus_2 : +(f.d0 || 0), nb3 = 'bonus_3' in body ? body.bonus_3 : +(f.t0 || 0);
+    if (mu !== '單開' && !(nb2 > 0)) bad.push(mu + '要填二開倍率（或改回單開）');
+    if (mu === '三開' && !(nb3 > 0)) bad.push('三開要填三開倍率');
+    if (mu !== f.m0) body.multi = mu;
     const pt = String(s.carMbFP == null ? '' : s.carMbFP).trim();
     if (pt !== '' && pt !== f.p0) {
       const p = this.carMbPower(pt);
@@ -819,6 +866,7 @@ export function carMembers() {
     if (!d) return;
     this.setState({ carMbEdit: null, carMembers: null, carMbSrv: null });   // carMembers＝班表彈出框的成員清單快取，倍率變了要重抓
     this.carMbLoad(true);
+    if (this.carSecOf(this.carAMemKey())) this.carAMemLoad(true);   // 看板成員池那份名冊也重抓（雙開、倍率顯示在籌碼上）
     if (this.state.carMbQ) this.carMbSearch(this.state.carMbQ);
     if (d.pending) setTimeout(() => this.carMbLoad(true), 5000);
   },
@@ -882,6 +930,7 @@ export function carMembers() {
       onCarMbClose: () => this.setState({ carMbEdit: null }),
       onCarMbSave: () => this.carMbSave(),
       // Enter 儲存；中文輸入法選字時的 Enter 不算（Safari 選字那一下 isComposing 是 false、keyCode 是 229）
+      onCarMbMulti: e => this.setState({ carMbFM: e.currentTarget.dataset.v }),
       onCarMbKey: e => { if (e.key !== 'Enter' || e.keyCode === 229 || (e.nativeEvent && e.nativeEvent.isComposing)) return; e.preventDefault(); this.carMbSave(); },
       // 手機底部抽屜下滑關閉（全站手勢呼叫的 _closeAll 不認得這個視窗，自己處理）
       onCarMbTs: e => { const t = e.touches && e.touches[0]; this._carMbT0 = t && e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null; },
@@ -907,10 +956,11 @@ export function carMembers() {
         const idc = String(m.identity || ''), id = this.CAR_MB_ID[idc] || idc;
         const pw = +m.power > 0 ? (+m.power / 10000).toFixed(1) + ' 萬' : '—';
         const uid = m.uid != null ? String(m.uid) : '';
-        return { uid, canEdit: admin && !!uid, name: String(m.name || '') || '（未命名）', id, hasId: !!id,
+        const mt = this.carMbMultiTxt(m);
+        return { uid, canEdit: admin && !!uid, name: String(m.name || '') || '（未命名）', id, hasId: !!id, mt, hasMt: !!mt,
           bonus: fmt(m.bonus), s6: fmt(m.s6_bonus), s6Fg: +m.s6_bonus > 0 ? 'var(--car-s6)' : 'var(--text-3)', power: pw,
           al: al.length ? al.join('、') : '—', hasAl: al.length > 0, alTxt: '別名：' + al.join('、'),
-          line: '倍率 ' + fmt(m.bonus) + ' · S6 ' + fmt(m.s6_bonus) + (admin ? ' · 綜合 ' + pw : '') };
+          line: '倍率 ' + fmt(m.bonus) + ' · S6 ' + fmt(m.s6_bonus) + (mt ? ' · ' + mt : '') + (admin ? ' · 綜合 ' + pw : '') };
       });
       const head = admin ? [['名稱', 'left'], ['倍率', 'right'], ['S6', 'right'], ['綜合', 'right'], ['別名', 'left'], ['', 'right']]
         : [['名稱', 'left'], ['倍率', 'right'], ['S6', 'right'], ['別名', 'left']];
@@ -924,7 +974,7 @@ export function carMembers() {
         carMbQ: s.carMbQ || '', carMbQPh: admin ? '搜尋名稱、別名或 ID' : '搜尋名稱或別名', carMbQW: s.mobile ? '100%' : '320px',
         carMbLoading: !d && !(sec && sec.err), carMbErr: (!d && sec && sec.err) ? String(sec.err) : '', carMbReady: !!d,
         carMbCnt: q ? ('符合 ' + shown + ' / ' + total + ' 人') : (total + ' 人'),
-        carMbNote: admin ? '點「編輯」修改倍率、綜合力與別名' : '倍率有誤請找管理員更新',
+        carMbNote: admin ? '點「編輯」修改倍率、雙開／三開、綜合力與別名' : '倍率有誤請找管理員更新',
         carMbWide: !s.mobile && rows.length > 0, carMbNarrow: !!s.mobile,
         carMbCols: admin ? 'minmax(0,1.25fr) 58px 58px 70px minmax(0,1.5fr) 60px' : 'minmax(0,1.3fr) 58px 58px minmax(0,1.7fr)',
         carMbHead: head.map(([n, al]) => ({ n, al })),
@@ -941,6 +991,9 @@ export function carMembers() {
           carMbEditShow: true, carMbEName: f.name || '（未命名）', carMbEId: this.CAR_MB_ID[f.identity] || f.identity, carMbEHasId: !!f.identity, carMbEUid: 'ID ' + f.uid,
           carMbFB: s.carMbFB == null ? '' : String(s.carMbFB), carMbFS: s.carMbFS == null ? '' : String(s.carMbFS),
           carMbFP: s.carMbFP == null ? '' : String(s.carMbFP), carMbFA: s.carMbFA == null ? '' : String(s.carMbFA),
+          carMbF2: s.carMbF2 == null ? '' : String(s.carMbF2), carMbF3: s.carMbF3 == null ? '' : String(s.carMbF3),
+          carMbFMs: ['單開', '雙開', '三開'].map(v => { const on = (s.carMbFM || f.m0) === v; return { v, sel: on ? 'true' : 'false', bg: on ? 'var(--card)' : 'transparent', fg: on ? 'var(--ink)' : 'var(--text-3)', sh: on ? 'var(--sh-xs)' : 'none' }; }),
+          carMbF2On: (s.carMbFM || f.m0) !== '單開', carMbF3On: (s.carMbFM || f.m0) === '三開',
           carMbFPHint: pv === null ? '格式不對：填 35.2（萬）或 352000' : pv === '' ? '留空＝不改' : ('＝ ' + String(pv).replace(/\B(?=(\d{3})+$)/g, ',')),
           carMbFAHint: als.length > 10 ? ('目前 ' + als.length + ' 個，最多 10 個') : (als.length + ' / 10 個別名'),
           carMbFAFg: als.length > 10 ? 'color-mix(in oklab,#d64533 55%,var(--car-fg))' : 'var(--text-3)',
@@ -3530,9 +3583,11 @@ export function carMembers() {
     }
     const h = t.h, pos = t.pos;
     if (!h || !pos || (src.h === h && src.pos === pos)) return;
-    const d = await this.carAct('/swap', { date: t.d || date, hour: h, pos, new: src.nm, role: dropRole }, null, no);
+    const same = !!(src.h && src.h === h && src.pos && (t.d || date) === date);
+    const d = await this.carAct('/swap', Object.assign({ date: t.d || date, hour: h, pos, new: src.nm, role: dropRole },
+      same ? { swap_from: src.pos } : (src.h && src.pos ? { src: { date, hour: src.h, pos: src.pos } } : {})), null, no);
     if (!d) return;
-    if (src.h && src.h === h && src.pos) {
+    if (same && !d.swapped) {       // 舊版機器人不認得 swap_from：照舊用第二次「換人」把對方放回原位
       await this.carAct('/swap', { date, hour: src.h, pos: src.pos, new: t.nm || '', role: '' }, null, no);
     }
     this._toast((d.name || src.nm) + ' → ' + this.carSlot(h) + ' ' + pos.toUpperCase() + (d.role === 's6' ? '（S6）' : ''));
