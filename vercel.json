@@ -26,6 +26,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "templates/**",
+      "use": "@vercel/static"
+    },
+    {
       "src": "tut-img/**",
       "use": "@vercel/static"
     },

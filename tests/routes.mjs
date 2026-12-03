@@ -2,7 +2,7 @@
 // 而且在瀏覽器裡直接開新路徑會開到那一頁、開舊的 /songs 會被換成新路徑。
 // 用法：先在 repo 根目錄開 python3 -m http.server 8765，再 node tests/routes.mjs
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let fail = 0;
@@ -28,6 +28,15 @@ for (const [id, path] of Object.entries(map)) {
   if (path === '/') continue;
   if (!srcs.has(path)) bad(`${path} 沒有分享預覽路由`);
   if (redir['/' + id] && redir['/' + id] !== path) bad(`/${id} 導到 ${redir['/' + id]}，應該是 ${path}`);
+}
+
+// 2b. 部署清單：vercel.json 用 builds 列出要上線的檔案，沒列到的資料夾在正式站全部 404
+//     （2026/12 拆出 templates/ 時漏列，每一頁都顯示「內容沒有載到」）
+{
+  const builds = (JSON.parse(readFileSync('vercel.json', 'utf8')).builds || []).map(b => b.src);
+  for (const dir of ['templates', 'js', 'css', 'data', 'vendor', 'icons', 'og', 'share']) {
+    if (existsSync(dir) && !builds.includes(dir + '/**')) bad(`vercel.json 的 builds 沒有 ${dir}/**：正式站上 ${dir}/ 底下的檔案會全部 404`);
+  }
 }
 
 // 3. 瀏覽器：新路徑開得到、舊路徑會換成新路徑
