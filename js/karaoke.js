@@ -350,18 +350,29 @@ export function mountKaraoke(root, ctx) {
   const pad4 = n => String(n).padStart(4, '0');
   let mvList = [];
   video.addEventListener('error', () => { const n = mvList.shift(); if (n) { video.src = n; syncVideo(true); } else showMv('none'); });
+  /* 影片還沒有畫面（載入中、moov 在檔尾要多抓一次）時先透明，底下的封面露出來；有畫面了才淡入，不會整片黑 */
+  let vReady = false, lastVSeek = 0, vStallAt = 0;
+  const vShow = on => { vReady = on; video.style.opacity = on ? '1' : '0'; $('.kr-jk').classList.toggle('kr-hide', on); $('.kr-bg').classList.toggle('kr-hide', on); };
+  video.style.transition = 'opacity .35s';
+  video.addEventListener('loadeddata', () => { if (!video.classList.contains('kr-hide')) vShow(true); });
+  video.addEventListener('playing', () => { vStallAt = 0; if (!video.classList.contains('kr-hide')) vShow(true); });
   const showMv = kind => {
     const has = kind !== 'none' && cur;
-    video.classList.toggle('kr-hide', !has);
-    $('.kr-jk').classList.toggle('kr-hide', !!has); $('.kr-bg').classList.toggle('kr-hide', !!has);
+    video.classList.toggle('kr-hide', !has); vShow(false);
     if (!has) { video.removeAttribute('src'); try { video.load(); } catch (e) {} return; }
     if (P !== G) return;
-    mvList = mvUrl(kind, cur.id); video.src = mvList.shift(); video.playbackRate = audio.playbackRate; syncVideo(true);
+    mvList = mvUrl(kind, cur.id); video.src = mvList.shift(); video.playbackRate = audio.playbackRate; vStallAt = 0; syncVideo(true);
   };
   const syncVideo = hard => {
     if (P !== G || video.classList.contains('kr-hide') || !video.src) return;
-    const want = audio.currentTime;
-    if (hard || Math.abs(video.currentTime - want) > 0.3) { try { video.currentTime = Math.min(want, (video.duration || want + 1) - 0.05); } catch (e) {} }
+    const want = audio.currentTime, now = performance.now();
+    // 以前影片還在緩衝時每一格都把它拉回音樂的時間 → 一直重新定位、永遠播不起來（整片黑）。
+    // 現在：差超過 0.5 秒、影片不在定位中、而且距離上次拉回超過 2 秒才拉一次
+    if ((hard || Math.abs(video.currentTime - want) > 0.5) && !video.seeking && (hard || now - lastVSeek > 2000)) {
+      lastVSeek = now; try { video.currentTime = Math.min(want, (video.duration || want + 1) - 0.05); } catch (e) {}
+    }
+    // 音樂在播、影片 8 秒都還沒畫面：先換回封面，不要一直黑著
+    if (!audio.paused && !vReady) { if (!vStallAt) vStallAt = now; else if (now - vStallAt > 8000) { vStallAt = 0; showMv('none'); status(tr('MV 載入太慢，先顯示封面')); return; } }
     if (audio.paused && !video.paused) video.pause();
     if (!audio.paused && video.paused && want < (video.duration || 1e9)) video.play().catch(() => {});
   };

@@ -12857,5 +12857,6 @@
 "播遊戲版時，AI 會聽音檔，把完整版歌詞對到遊戲版實際唱的句子與秒數，純文字歌詞也會有時間軸；每份歌詞只對一次，之後大家共用": "On game size, AI listens to the audio and maps the full-length lyrics to the lines actually sung and their timing, so even plain-text lyrics get a timeline; each lyric set is synced once and then shared with everyone.",
 "可以用「自動對齊」開關關掉": "You can turn it off with the \"Auto sync\" toggle.",
 "播遊戲版時，AI 會聽音檔，把完整版歌詞對到遊戲版實際唱的句子與秒數，純文字歌詞也會有時間軸；每份歌詞只對一次，之後大家共用。可以用「自動對齊」開關關掉。": "On game size, AI listens to the audio and maps the full-length lyrics to the lines actually sung and their timing, so even plain-text lyrics get a timeline; each lyric set is synced once and then shared with everyone. You can turn it off with the \"Auto sync\" toggle.",
-"AI 歌詞暫時不能用，先顯示 LRCLIB 的歌詞": "AI lyrics are unavailable right now, showing LRCLIB lyrics instead"
+"AI 歌詞暫時不能用，先顯示 LRCLIB 的歌詞": "AI lyrics are unavailable right now, showing LRCLIB lyrics instead",
+"MV 載入太慢，先顯示封面": "The MV is loading too slowly, showing the cover for now"
 }
