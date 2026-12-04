@@ -1,8 +1,10 @@
 /* ---------- 練歌房 ----------
-   選一首歌 → 遊戲版完整音檔（所有演唱版本：虛擬歌手、SEKAI、另一位歌手、伴奏…）＋ MV（原版 MV／2D MV，沒有就放封面）
+   選一首歌 → 完整版音樂＋MV（YouTube 嵌入：原曲 PV、各團 SEKAI ver. 的完整音源，清單見 data/karaoke-yt.js／tools/build-karaoke-yt.py）
+   或遊戲版音檔（約 2 分鐘，所有演唱版本：虛擬歌手、SEKAI、另一位歌手、伴奏…）＋ 遊戲 MV（原版 MV／2D MV，沒有就放封面）
    ＋ 歌詞（LRCLIB 即時抓，有時間軸就逐句亮起、自動捲動）＋ 繁中翻譯與羅馬拼音（站內 AI 翻一次、Worker 快取，見 worker/src/lyrics.js）。
-   - MV 影片沒有聲音、長度跟 music/long 的音檔一樣：音檔是主時鐘，影片跟著 play／pause／seek，誤差超過 0.3 秒就拉回來。
-   - LRCLIB 的時間軸是 3～4 分鐘的完整版，遊戲版大約只有前段對得上：可以 ±0.5 秒微調，或按「對齊」再點正在唱的那一句。
+   - 播放器有兩種，介面一樣（P.t／d／paused／play／pause／seek／rate）：G＝遊戲版 <audio>，Y＝YouTube IFrame Player。
+   - 遊戲版：MV 影片沒有聲音、長度跟 music/long 的音檔一樣，音檔是主時鐘，影片跟著 play／pause／seek，誤差超過 0.3 秒就拉回來。
+   - LRCLIB 的時間軸是完整版的：完整版直接對得上；遊戲版大約只有前段對得上，可以 ±0.5 秒微調，或按「對齊」再點正在唱的那一句。
    - 練習用：0.75／0.85／1 倍速、A–B 段落重複、字幕疊在畫面上（全螢幕就是 KTV）。
    用法：const m = await import('./js/karaoke.js'); const h = m.mountKaraoke(el, ctx); … h.dispose()
      ctx：{ asset, scData, names（角色 id→名字）, api（Worker 網址）, tr, startId, onSong(id), onPlay() } */
@@ -33,6 +35,9 @@ const CSS = `
 .kr-stage{position:relative;aspect-ratio:16/9;border-radius:var(--r-lg);overflow:hidden;background:#0b1020;color:#fff;box-shadow:0 10px 30px rgba(10,16,32,.25)}
 .kr-stage:fullscreen{border-radius:0;aspect-ratio:auto}
 .kr-mv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.kr-yt{position:absolute;inset:0;background:#000}.kr-yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.kr-stage.yt .kr-sub{bottom:46px;background:none;padding-top:0}.kr-stage.yt .kr-title{display:none}.kr-stage.yt .kr-fs{top:auto;bottom:52px}
+.kr-opts optgroup{font-weight:700}
 .kr-bg{position:absolute;inset:-10%;background-size:cover;background-position:center;filter:blur(28px) brightness(.55);transform:scale(1.1)}
 .kr-jk{position:absolute;left:50%;top:46%;width:min(42%,300px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.5);object-fit:cover}
 .kr-sub{position:absolute;left:0;right:0;bottom:0;padding:40px 5% 18px;text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.72));pointer-events:none;text-shadow:0 2px 10px rgba(0,0,0,.7)}
@@ -43,10 +48,10 @@ const CSS = `
 .kr-stage:fullscreen .kr-sub .o{font-size:clamp(24px,4.4vw,60px)}
 .kr-fs{position:absolute;right:10px;top:10px;width:36px;height:36px;border:0;border-radius:10px;background:rgba(0,0,0,.45);color:#fff;font-size:16px;cursor:pointer}
 .kr-title{position:absolute;left:14px;top:12px;right:56px;font-size:13px;font-weight:700;opacity:.9;text-shadow:0 1px 6px rgba(0,0,0,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kr-bar{display:flex;align-items:center;gap:10px}
+.kr-bar{display:flex;align-items:center;gap:10px;min-width:0}
 .kr-play{width:48px;height:48px;flex:none;border:0;border-radius:50%;background:var(--accent-solid,#0b8fa3);color:#fff;font-size:18px;cursor:pointer}
 .kr-play:disabled{opacity:.4;cursor:default}
-.kr-seek{flex:1;accent-color:var(--accent-solid,#0b8fa3)}
+.kr-seek{flex:1;min-width:0;width:0;accent-color:var(--accent-solid,#0b8fa3)}
 .kr-time{font:600 12px var(--font-mono,ui-monospace,monospace);color:var(--text-2);white-space:nowrap}
 .kr-opts{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);font-size:13px;color:var(--text-2)}
 .kr-opts label{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%}
@@ -118,6 +123,7 @@ export function mountKaraoke(root, ctx) {
       <div class="kr-stage">
         <div class="kr-bg"></div><img class="kr-jk" alt="" decoding="async">
         <video class="kr-mv kr-hide" muted playsinline preload="auto"></video>
+        <div class="kr-yt kr-hide"></div>
         <div class="kr-title"></div>
         <div class="kr-sub"><div class="o"></div><div class="r"></div><div class="z"></div><div class="n"></div></div>
         <button type="button" class="kr-fs" aria-label="${esc(tr('全螢幕'))}">⛶</button>
@@ -128,7 +134,7 @@ export function mountKaraoke(root, ctx) {
       </div>
       <div class="kr-opts">
         <label>${esc(tr('演唱版本'))} <select class="kr-voc"></select></label>
-        <label>${esc(tr('畫面'))} <select class="kr-mvsel"></select></label>
+        <label class="kr-mvl">${esc(tr('畫面'))} <select class="kr-mvsel"></select></label>
         <label>${esc(tr('歌詞版本'))} <select class="kr-lyr"></select></label>
         <label>${esc(tr('速度'))} <select class="kr-rate"><option value="0.75">0.75×</option><option value="0.85">0.85×</option><option value="1">1×</option></select></label>
         <span style="display:flex;gap:6px;flex-wrap:wrap">
@@ -136,18 +142,19 @@ export function mountKaraoke(root, ctx) {
           <button type="button" class="kr-tg" data-tg="r">${esc(tr('羅馬拼音'))}</button>
           <button type="button" class="kr-tg" data-tg="z">${esc(tr('中文翻譯'))}</button>
           <button type="button" class="kr-tg" data-tg="sub">${esc(tr('畫面字幕'))}</button>
+          <button type="button" class="kr-tg kr-nv" aria-pressed="false">🎤 ${esc(tr('去人聲'))}</button>
           <button type="button" class="kr-tg kr-ab">A–B</button>
         </span>
         <span class="kr-off"><button type="button" class="kr-tg" data-off="-0.5">−0.5s</button><span class="kr-offv">±0.0s</span><button type="button" class="kr-tg" data-off="0.5">+0.5s</button><button type="button" class="kr-tg kr-cal">${esc(tr('對齊'))}</button></span>
         <span class="kr-status" role="status" aria-live="polite"></span>
       </div>
       <div class="kr-lyrics"><div class="kr-empty">${esc(tr('從左邊選一首歌開始。'))}</div></div>
-      <div class="kr-note">${esc(tr('音檔與 MV 即時從 sekai.best 的公開素材站載入（遊戲版長度）；歌詞來自 LRCLIB，時間軸是完整版的，遊戲版後段可能對不上，可以用「對齊」再點正在唱的那一句；中文翻譯與羅馬拼音由 AI 產生，可能有誤。'))}</div>
+      <div class="kr-note">${esc(tr('完整版音樂與 MV 嵌入 YouTube 上的公開影片播放；遊戲版音檔與 MV 從 sekai.best 的公開素材站載入（約 2 分鐘）。歌詞來自 LRCLIB，時間軸是完整版的，遊戲版後段可能對不上，可以用「對齊」再點正在唱的那一句；中文翻譯與羅馬拼音由 AI 產生，可能有誤。'))}</div>
     </section></div>`;
   const $ = q => root.querySelector(q);
   const wrap = $('.kr'), list = $('.kr-list'), q = $('.kr-q'), audio = new Audio(), video = $('.kr-mv');
-  audio.preload = 'auto'; audio.__sbOwn = video.__sbOwn = true;   // js/sb-fallback.js 不要自己換網址：音檔、MV 的備援由這裡照順序換
-  let SONGS = [], VOC = {}, MVO = new Set(), MVS = new Set();
+  audio.preload = 'auto'; audio.crossOrigin = 'anonymous'; audio.__sbOwn = video.__sbOwn = true;   // js/sb-fallback.js 不要自己換網址：音檔、MV 的備援由這裡照順序換
+  let SONGS = [], VOC = {}, MVO = new Set(), MVS = new Set(), YTD = {}, opts = [], optI = -1;
   let unit = '', query = '', shown = 80, cur = null, vocs = [], cands = [], lyr = { synced: false, lines: [] }, trMap = null, trId = 0;
   let off = 0, active = -1, calib = false, ab = null, srcList = [], closed = false, raf = 0, seeking = false;
 
@@ -158,13 +165,14 @@ export function mountKaraoke(root, ctx) {
     $('.kr-sub').classList.toggle('kr-hide', !pref.sub || !lyr.lines.length);
     $('.kr-rate').value = String(pref.rate);
     audio.playbackRate = video.playbackRate = +pref.rate || 1;
+    if (P === Y) Y.rate(+pref.rate || 1);
     renderLyrics();
   };
 
   /* ---- 選歌清單 ---- */
   $('.kr-units').innerHTML = UNITS.map(([v, n]) => `<button type="button" class="kr-chip${v === unit ? ' on' : ''}" data-u="${v}">${esc(v ? n : tr(n))}</button>`).join('');
   const jacket = s => s.jkt ? ctx.asset + '/thumbnail/music_jacket/' + s.jkt + '.webp' : '';
-  const flags = s => { const v = VOC[s.id] || []; return (MVO.has(s.id) || MVS.has(s.id) ? '<span class="kr-tag">MV</span>' : '') + (v.some(x => x[1] === 'i') ? '<span class="kr-tag">' + esc(tr('伴奏')) + '</span>' : ''); };
+  const flags = s => { const v = VOC[s.id] || [], y = YTD[s.id]; return (y ? '<span class="kr-tag">' + esc(tr('完整版')) + '</span>' : '') + (MVO.has(s.id) || MVS.has(s.id) || (y && y.m) ? '<span class="kr-tag">MV</span>' : '') + (v.some(x => x[1] === 'i') ? '<span class="kr-tag">' + esc(tr('伴奏')) + '</span>' : ''); };
   const renderList = () => {
     const qq = query.trim().toLowerCase();
     const rows = SONGS.filter(s => (!unit || (s.units || []).includes(unit)) && (!qq || (s.title + ' ' + (s.composer || '')).toLowerCase().includes(qq)));
@@ -195,13 +203,134 @@ export function mountKaraoke(root, ctx) {
     if (n) { const play = !audio.paused || audio._want; audio.src = n; if (play) audio.play().catch(() => {}); }
     else status(tr('這個版本的音檔載不到，換一個演唱版本試試'));
   });
-  const loadAudio = (abn, keepTime) => {
-    const t = keepTime ? audio.currentTime : 0, playing = !audio.paused;
+  const loadAudio = (abn, t, play) => {
+    const playing = play != null ? play : !audio.paused;
     srcList = audioCands(abn); audio.src = srcList.shift();
     audio._want = playing;
     if (t) audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = t; } catch (e) {} }, { once: true });
     if (playing) audio.play().catch(() => {});
     $('.kr-play').disabled = false;
+  };
+
+  /* ---- 兩種播放器同一個介面：G 遊戲版 <audio>、Y YouTube ---- */
+  const G = { t: () => audio.currentTime || 0, d: () => audio.duration || 0, paused: () => audio.paused, play: () => audio.play(), pause: () => audio.pause(),
+    seek: t => { audio.currentTime = t; }, rate: r => { audio.playbackRate = video.playbackRate = r; } };
+  let yt = null, ytOk = false, ytWant = null, ytTok = 0, ytPoll = 0, ytQ = [];
+  const ytSt = () => (yt && ytOk && yt.getPlayerState ? yt.getPlayerState() : -1);
+  const Y = { t: () => (ytOk && yt.getCurrentTime() || 0), d: () => (ytOk && yt.getDuration() || 0), paused: () => { const x = ytSt(); return x !== 1 && x !== 3; },
+    play: () => { if (ytOk) yt.playVideo(); return Promise.resolve(); }, pause: () => { if (ytOk) yt.pauseVideo(); },
+    seek: t => { if (ytOk) { yt.seekTo(t, true); setTimeout(() => tick(true), 120); } }, rate: r => { if (ytOk) try { yt.setPlaybackRate(r); } catch (e) {} } };
+  let P = G;
+  // YouTube IFrame API 只載一次（全站共用一個 promise）
+  const ytApi = () => (window.YT && window.YT.Player) ? Promise.resolve(window.YT) : (window.__krYT || (window.__krYT = new Promise((res, rej) => {
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { if (prev) try { prev(); } catch (e) {} res(window.YT); };
+    const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.async = true;
+    sc.onerror = () => { window.__krYT = null; rej(new Error('yt api')); }; document.head.appendChild(sc);
+    setTimeout(() => { if (!(window.YT && window.YT.Player)) { window.__krYT = null; rej(new Error('yt timeout')); } }, 15000);
+  })));
+  const ytState = x => {
+    if (P !== Y || closed) return;
+    if (x === 1) { $('.kr-play').textContent = '❚❚'; if (ctx.onPlay) ctx.onPlay(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); }
+    else if (x === 2 || x === 0 || x === 5) { $('.kr-play').textContent = '▶'; tick(true); }
+  };
+  // 影片不能嵌入（101／150）、找不到（100）：先換同一個版本的其他上傳，再換下一個完整版，都不行才換遊戲版
+  const ytFail = code => {
+    if (P !== Y || closed) return;
+    const w = ytWant || {};
+    if (ytQ.length) { loadYt(ytQ.shift(), w.play, w.at); return; }
+    const nx = opts.findIndex((o, j) => j > optI && o.k === 'y');
+    if (nx >= 0 && !pref.novoc) { status(tr('這部影片不能在站內播放，換下一個完整版')); $('.kr-voc').value = String(nx); useOpt(nx, w.play, true); return; }
+    const g = opts.findIndex(o => o.k === 'g');
+    status(tr('這部 YouTube 影片不能在站內播放，先換成遊戲版') + (code ? '（' + code + '）' : ''));
+    if (g >= 0) { $('.kr-voc').value = String(g); effK = ''; useOpt(g, !!(ytWant && ytWant.play), true); }
+  };
+  const loadYt = async (vid, play, at) => {
+    const tok = ++ytTok; ytWant = { vid, play, at: at || 0 };
+    let api; try { api = await ytApi(); } catch (e) { if (tok === ytTok) ytFail(); return; }
+    if (tok !== ytTok || closed || P !== Y) return;
+    const q = { videoId: vid, startSeconds: at || 0 };
+    if (yt) { if (ytOk) { play ? yt.loadVideoById(q) : yt.cueVideoById(q); Y.rate(+pref.rate || 1); } return; }
+    const el = document.createElement('div'); $('.kr-yt').innerHTML = ''; $('.kr-yt').appendChild(el);
+    yt = new api.Player(el, { host: 'https://www.youtube-nocookie.com', videoId: vid, width: '100%', height: '100%',
+      playerVars: { playsinline: 1, start: Math.floor(at || 0), rel: 0, iv_load_policy: 3, cc_load_policy: 0, fs: 0, autoplay: play ? 1 : 0, origin: location.origin },
+      events: {
+        onReady: () => { ytOk = true; if (closed) return; const w = ytWant; if (w && w.vid !== vid) { const q2 = { videoId: w.vid, startSeconds: w.at || 0 }; w.play ? yt.loadVideoById(q2) : yt.cueVideoById(q2); } else if (w && w.play) yt.playVideo(); Y.rate(+pref.rate || 1); tick(true); },
+        onStateChange: e => ytState(e.data),
+        onError: e => ytFail(e && e.data),
+      } });
+  };
+  const stage = mode => {
+    $('.kr-stage').classList.toggle('yt', mode === 'yt'); $('.kr-yt').classList.toggle('kr-hide', mode !== 'yt'); $('.kr-mvl').classList.toggle('kr-hide', mode === 'yt');
+    if (mode === 'yt') { video.classList.add('kr-hide'); try { video.pause(); } catch (e) {} $('.kr-jk').classList.add('kr-hide'); $('.kr-bg').classList.add('kr-hide'); }
+    else showMv($('.kr-mvsel').value || 'none');
+  };
+  /* 版本：完整版（YouTube）在前、遊戲版在後；keep＝換版本時保留目前秒數（只有遊戲版之間） */
+  /* 去人聲模式：選的版本 → 實際播的來源
+     完整版：有完整版伴奏影片（YT.i）就播它；沒有就換遊戲版（官方伴奏 > 即時消除人聲）
+     遊戲版：這首有官方伴奏（Inst.）就換過去；沒有就在原本的音檔上即時消除中央人聲（Web Audio） */
+  const effOpt = o => {
+    if (!pref.novoc || !o) return o;
+    const gi = opts.find(x => x.k === 'g' && x.v[1] === 'i');
+    if (o.k === 'y') {
+      const yi = cur && (YTD[cur.id] || {}).i;
+      if (yi) return { k: 'y', vid: yi[0], len: yi[1], alts: yi.slice(2), how: 'yi' };
+      if (gi) return Object.assign({}, gi, { how: 'gi', fb: 1 });
+      const g = opts.find(x => x.k === 'g' && x.v[1] === 's') || opts.find(x => x.k === 'g');
+      return g ? Object.assign({}, g, { how: 'dsp', fb: 1 }) : o;
+    }
+    if (o.v && o.v[1] === 'i') return Object.assign({}, o, { how: 'gi' });
+    return gi ? Object.assign({}, gi, { how: 'gi' }) : Object.assign({}, o, { how: 'dsp' });
+  };
+  const NV_MSG = { yi: '完整版伴奏', gi: '官方伴奏', dsp: '即時消除' };
+  const NV_TIP = { yi: '去人聲：播完整版的官方伴奏', gi: '去人聲：遊戲裡的官方伴奏（Inst.）', dsp: '去人聲：這首沒有官方伴奏，即時消除中央的人聲（效果依歌曲而定）' };
+  let effK = '';
+  const useOpt = (i, play, quiet, keepT) => {
+    const o = opts[i]; if (!o) return; optI = i;
+    const e = effOpt(o), prevG = P === G, t0 = P.t();
+    const key = e.k === 'y' ? 'y:' + e.vid : 'g:' + e.abn, sameLen = keepT && ((prevG && e.k === 'g') || (!prevG && e.k === 'y'));
+    if (e.k === 'y') {
+      if (prevG) audio.pause();
+      dsp(false);
+      P = Y; stage('yt'); $('.kr-play').disabled = false;
+      if (key !== effK) { ytQ = (e.alts || []).slice(); loadYt(e.vid, play, sameLen ? t0 : 0); }
+      clearInterval(ytPoll); ytPoll = setInterval(() => { if (P === Y && !closed && Y.paused()) tick(false); }, 500);   // 暫停時在 YouTube 控制列上拖進度也要更新歌詞
+    } else {
+      if (!prevG) { Y.pause(); ytTok++; clearInterval(ytPoll); }
+      P = G; stage('game');
+      if (key !== effK || !audio.src) loadAudio(e.abn, sameLen || (prevG && !quiet && !keepT) ? t0 : 0, play);
+      dsp(e.how === 'dsp');
+    }
+    effK = key;
+    if (!quiet) { pref.full = o.k === 'y'; savePref(); }
+    nvBtn(pref.novoc && e.how);
+    if (pref.novoc && e.fb) status(tr('這首沒有完整版伴奏，去人聲時先改播遊戲版'));
+    tick(true);
+  };
+
+  /* ---- 即時消除人聲：人聲多半在正中間（左右聲道一樣），L−R 把它消掉；低音（也在中間）另外用低通濾波留下來 ----
+     左＝L−R＋低音、右＝R−L＋低音，保留一點立體感。音檔要能跨網域讀（sekai.best、pjsk.moe 都有開 CORS）。 */
+  let ac = null, acSrc = null, acIn = null, dspOn = false;
+  const dsp = on => {
+    if (on === dspOn && (!on || ac)) return;
+    if (on && !ac) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) { status(tr('這個瀏覽器不支援即時去人聲')); return; }
+      try {
+        ac = new AC(); acSrc = ac.createMediaElementSource(audio);
+        const sp = ac.createChannelSplitter(2), mg = ac.createChannelMerger(2), g = (v) => { const n = ac.createGain(); n.gain.value = v; return n; };
+        const lp = (f) => { const n = ac.createBiquadFilter(); n.type = 'lowpass'; n.frequency.value = f; n.Q.value = 0.7; return n; };
+        const Lp = g(1), Ln = g(-1), Rp = g(1), Rn = g(-1), mid = g(0.5), b1 = lp(160), b2 = lp(160), out = g(1.35), sumL = g(1), sumR = g(1);
+        sp.connect(Lp, 0); sp.connect(Ln, 0); sp.connect(Rp, 1); sp.connect(Rn, 1); sp.connect(mid, 0); sp.connect(mid, 1);
+        Lp.connect(sumL); Rn.connect(sumL); Rp.connect(sumR); Ln.connect(sumR);
+        mid.connect(b1); b1.connect(b2); b2.connect(sumL); b2.connect(sumR);
+        sumL.connect(mg, 0, 0); sumR.connect(mg, 0, 1); mg.connect(out); out.connect(ac.destination);
+        acIn = sp;
+      } catch (e) { ac = null; status(tr('這個瀏覽器不支援即時去人聲')); return; }
+    }
+    if (!ac) return;
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    try { acSrc.disconnect(); } catch (e) {}
+    acSrc.connect(on ? acIn : ac.destination); dspOn = on;
   };
 
   /* ---- MV ---- */
@@ -214,10 +343,11 @@ export function mountKaraoke(root, ctx) {
     video.classList.toggle('kr-hide', !has);
     $('.kr-jk').classList.toggle('kr-hide', !!has); $('.kr-bg').classList.toggle('kr-hide', !!has);
     if (!has) { video.removeAttribute('src'); try { video.load(); } catch (e) {} return; }
+    if (P !== G) return;
     mvList = mvUrl(kind, cur.id); video.src = mvList.shift(); video.playbackRate = audio.playbackRate; syncVideo(true);
   };
   const syncVideo = hard => {
-    if (video.classList.contains('kr-hide') || !video.src) return;
+    if (P !== G || video.classList.contains('kr-hide') || !video.src) return;
     const want = audio.currentTime;
     if (hard || Math.abs(video.currentTime - want) > 0.3) { try { video.currentTime = Math.min(want, (video.duration || want + 1) - 0.05); } catch (e) {} }
     if (audio.paused && !video.paused) video.pause();
@@ -230,6 +360,8 @@ export function mountKaraoke(root, ctx) {
     if (c.syncedLyrics) sc += 40;
     if ((c.trackName || '').trim() === s.title) sc += 20;
     if (c.instrumental) sc -= 200;
+    const o = opts[optI];
+    if (o && o.len && c.duration && Math.abs(c.duration - o.len) <= 4) sc += 30;   // 長度跟正在播的完整版一樣：時間軸多半直接對得上
     const names = v ? (v[3] || []).map(i => CH_JP[i]).filter(Boolean) : [];
     if (names.some(n => art.includes(n.toLowerCase()))) sc += 35;
     (s.units || []).forEach(u => { if (UNIT_JP[u] && art.includes(UNIT_JP[u].toLowerCase())) sc += (v && v[1] === 's') ? 30 : 8; });
@@ -296,10 +428,10 @@ export function mountKaraoke(root, ctx) {
   };
   const idxAt = t => { let k = -1; for (let i = 0; i < lyr.lines.length; i++) { const x = lyr.lines[i]; if (x.t == null) continue; if (x.t <= t) k = i; else break; } return k; };
   function tick(force) {
-    const t = audio.currentTime || 0, d = audio.duration || 0;
+    const t = P.t(), d = P.d();
     if (!seeking) { $('.kr-seek').max = String(d || 0); $('.kr-seek').value = String(t); }
     $('.kr-t0').textContent = fmt(t); $('.kr-t1').textContent = fmt(d);
-    if (ab && ab[1] != null && t >= ab[1]) { audio.currentTime = ab[0]; syncVideo(true); }
+    if (ab && ab[1] != null && t >= ab[1]) { P.seek(ab[0]); syncVideo(true); }
     if (lyr.synced) {
       const k = idxAt(t + off);
       if (k !== active || force) {
@@ -313,19 +445,27 @@ export function mountKaraoke(root, ctx) {
     } else if (force) setSub();
     syncVideo(false);
   }
-  const loop = () => { tick(false); if (!audio.paused && !closed) raf = requestAnimationFrame(loop); };
+  const loop = () => { tick(false); if (!P.paused() && !closed) raf = requestAnimationFrame(loop); };
 
   /* ---- 播放控制 ---- */
-  audio.addEventListener('play', () => { $('.kr-play').textContent = '❚❚'; if (ctx.onPlay) ctx.onPlay(); syncVideo(true); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); });
-  audio.addEventListener('pause', () => { $('.kr-play').textContent = '▶'; syncVideo(false); tick(true); });
+  audio.addEventListener('play', () => { if (P !== G) return; $('.kr-play').textContent = '❚❚'; if (ctx.onPlay) ctx.onPlay(); syncVideo(true); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); });
+  audio.addEventListener('pause', () => { if (P !== G) return; $('.kr-play').textContent = '▶'; syncVideo(false); tick(true); });
   audio.addEventListener('seeked', () => { syncVideo(true); tick(true); });
   audio.addEventListener('loadedmetadata', () => tick(true));
-  audio.addEventListener('ended', () => { $('.kr-play').textContent = '▶'; });
-  const toggle = () => { if (!audio.src) return; if (audio.paused) audio.play().catch(() => status(tr('瀏覽器擋下自動播放，再按一次播放'))); else audio.pause(); };
+  audio.addEventListener('ended', () => { if (P !== G) return; $('.kr-play').textContent = '▶'; });
+  const toggle = () => {
+    if (P === G && !audio.src) return;
+    if (!P.paused()) { P.pause(); return; }
+    if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+    if (P === Y && ytWant) ytWant.play = true;
+    Promise.resolve(P.play()).catch(() => status(tr('瀏覽器擋下自動播放，再按一次播放')));
+    // iPhone／iPad 有時不讓外面的按鈕叫 YouTube 開始播：1.5 秒還沒動就提示直接點影片
+    if (P === Y) setTimeout(() => { if (P === Y && !closed && ytSt() !== 1 && ytSt() !== 3) status(tr('沒有開始播放的話，直接點一下影片上的播放鍵')); }, 1500);
+  };
   $('.kr-play').addEventListener('click', toggle);
   const seekEl = $('.kr-seek');
   seekEl.addEventListener('input', () => { seeking = true; $('.kr-t0').textContent = fmt(+seekEl.value); });
-  seekEl.addEventListener('change', () => { seeking = false; audio.currentTime = +seekEl.value; });
+  seekEl.addEventListener('change', () => { seeking = false; P.seek(+seekEl.value); });
   $('.kr-rate').addEventListener('change', e => { pref.rate = +e.target.value || 1; savePref(); applyPref(); });
   root.querySelectorAll('[data-tg]').forEach(b => b.addEventListener('click', () => {
     pref[b.dataset.tg] = !pref[b.dataset.tg];
@@ -338,19 +478,29 @@ export function mountKaraoke(root, ctx) {
     calib = !calib; wrap.classList.toggle('calib', calib); $('.kr-cal').classList.toggle('on', calib);
     status(calib ? tr('點一下現在正在唱的那一句') : '');
   });
+  function nvBtn(how) {
+    const b = $('.kr-nv'); b.classList.toggle('on', !!pref.novoc); b.setAttribute('aria-pressed', pref.novoc ? 'true' : 'false');
+    b.textContent = '🎤 ' + tr('去人聲') + (pref.novoc && NV_MSG[how] ? ' · ' + tr(NV_MSG[how]) : '');
+    b.title = pref.novoc && NV_TIP[how] ? tr(NV_TIP[how]) : tr('去掉人聲，只留伴奏（有官方伴奏就用官方的）');
+  }
+  $('.kr-nv').addEventListener('click', () => {
+    pref.novoc = !pref.novoc; savePref(); nvBtn();
+    if (!cur || optI < 0) return;
+    status(''); useOpt(optI, !P.paused(), true, true);
+  });
   $('.kr-ab').addEventListener('click', () => {
-    const t = audio.currentTime || 0, b = $('.kr-ab');
+    const t = P.t(), b = $('.kr-ab');
     if (!ab) { ab = [t, null]; b.classList.add('on'); b.textContent = 'A ' + fmt(t) + ' – ?'; }
-    else if (ab[1] == null && t > ab[0] + 1) { ab[1] = t; b.textContent = 'A–B ' + fmt(ab[0]) + '–' + fmt(t); audio.currentTime = ab[0]; }
+    else if (ab[1] == null && t > ab[0] + 1) { ab[1] = t; b.textContent = 'A–B ' + fmt(ab[0]) + '–' + fmt(t); P.seek(ab[0]); }
     else { ab = null; b.classList.remove('on'); b.textContent = 'A–B'; }
   });
   $('.kr-lyrics').addEventListener('click', e => {
     const el = e.target.closest('.kr-ln[data-i]'); if (!el) return;
     const l = lyr.lines[+el.dataset.i]; if (!l || l.t == null) return;
-    if (calib) { off = Math.round((l.t - audio.currentTime) * 10) / 10; updOff(); calib = false; wrap.classList.remove('calib'); $('.kr-cal').classList.remove('on'); status(''); tick(true); return; }
-    audio.currentTime = Math.max(0, l.t - off); if (audio.paused) toggle();
+    if (calib) { off = Math.round((l.t - P.t()) * 10) / 10; updOff(); calib = false; wrap.classList.remove('calib'); $('.kr-cal').classList.remove('on'); status(''); tick(true); return; }
+    P.seek(Math.max(0, l.t - off)); if (P.paused()) toggle();
   });
-  $('.kr-voc').addEventListener('change', e => { const v = vocs[+e.target.value]; if (v) { loadAudio(v[0], true); } });
+  $('.kr-voc').addEventListener('change', e => useOpt(+e.target.value, !P.paused()));
   $('.kr-mvsel').addEventListener('change', e => { pref.mv = e.target.value; savePref(); showMv(pref.mv); });
   $('.kr-lyr').addEventListener('change', e => useLyrics(+e.target.value));
   $('.kr-fs').addEventListener('click', () => {
@@ -363,8 +513,8 @@ export function mountKaraoke(root, ctx) {
     if (closed || !root.isConnected) return;
     const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
     if (e.key === ' ' && cur) { e.preventDefault(); toggle(); }
-    else if (e.key === 'ArrowLeft' && cur) { audio.currentTime = Math.max(0, audio.currentTime - 5); }
-    else if (e.key === 'ArrowRight' && cur) { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 5); }
+    else if (e.key === 'ArrowLeft' && cur) { P.seek(Math.max(0, P.t() - 5)); }
+    else if (e.key === 'ArrowRight' && cur) { P.seek(Math.min(P.d() || 0, P.t() + 5)); }
   };
   document.addEventListener('keydown', onKey);
 
@@ -372,7 +522,7 @@ export function mountKaraoke(root, ctx) {
   function select(id, user) {
     const s = SONGS.find(x => x.id === id); if (!s) return;
     cur = s; ab = null; $('.kr-ab').classList.remove('on'); $('.kr-ab').textContent = 'A–B';
-    audio.pause();
+    P.pause();
     root.querySelectorAll('.kr-song').forEach(b => b.classList.toggle('on', +b.dataset.id === id));
     const jk = s.jkt ? ctx.asset + '/music/jacket/' + s.jkt + '/' + s.jkt + '.webp' : '';
     $('.kr-jk').src = jk; $('.kr-jk').referrerPolicy = 'no-referrer'; $('.kr-bg').style.backgroundImage = jk ? 'url("' + jk + '")' : '';
@@ -381,36 +531,45 @@ export function mountKaraoke(root, ctx) {
     vocs = (VOC[s.id] || [[s.abnS, 's', 'SEKAI ver.', []], [s.abnV, 'v', 'Virtual Singer ver.', []]].filter(v => v[0])).slice()
       .sort((a, b) => (TYPE_ORDER[a[1]] ?? 9) - (TYPE_ORDER[b[1]] ?? 9));
     const vName = v => v[2] + ((v[3] || []).length ? '：' + v[3].map(i => (ctx.names || {})[i] || CH_JP[i] || '#' + i).join('、') : '');
-    $('.kr-voc').innerHTML = vocs.map((v, i) => `<option value="${i}">${esc(vName(v))}</option>`).join('');
-    const start = vocs.findIndex(v => v[1] === 's'); const vi = start >= 0 ? start : (vocs.findIndex(v => v[1] !== 'i') >= 0 ? vocs.findIndex(v => v[1] !== 'i') : 0);
-    $('.kr-voc').value = String(vi);
-    loadAudio(vocs[vi][0], false);
-    // 畫面：有哪幾種 MV 就列哪幾種
+    // 版本清單：完整版（YouTube：原曲 MV、各演唱版本的完整音源）＋ 遊戲版（每個演唱版本）
+    const y = YTD[s.id] || {};
+    opts = [];
+    if (y.m) opts.push({ k: 'y', vid: y.m[0], len: y.m[1], alts: y.m.slice(2), v: vocs.find(v => v[1] === 'o' || v[1] === 'v') || null, name: tr('原曲 MV') });
+    vocs.forEach(v => { const e = y.v && y.v[v[0]]; if (e && !(y.m && e[0] === y.m[0])) opts.push({ k: 'y', vid: e[0], len: e[1], alts: e.slice(2), v, name: vName(v) }); });
+    const nY = opts.length;
+    vocs.forEach(v => opts.push({ k: 'g', abn: v[0], v, name: vName(v) }));
+    const og = (lab, a, b) => a < b ? `<optgroup label="${esc(lab)}">` + opts.slice(a, b).map((o, j) => `<option value="${a + j}">${esc(o.name)}${o.len ? ' · ' + fmt(o.len) : ''}</option>`).join('') + '</optgroup>' : '';
+    $('.kr-voc').innerHTML = og(tr('完整版（YouTube）'), 0, nY) + og(tr('遊戲版（約 2 分鐘）'), nY, opts.length);
+    const gs = opts.findIndex(o => o.k === 'g' && o.v[1] === 's'), gn = opts.findIndex(o => o.k === 'g' && o.v[1] !== 'i');
+    const oi = nY && pref.full !== false ? 0 : (gs >= 0 ? gs : gn >= 0 ? gn : nY);
+    // 畫面（遊戲版用）：有哪幾種 MV 就列哪幾種
     const kinds = [MVO.has(s.id) && ['orig', tr('原版 MV')], MVS.has(s.id) && ['sekai', tr('2D MV')], ['none', tr('封面')]].filter(Boolean);
     $('.kr-mvsel').innerHTML = kinds.map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('');
-    const mv = kinds.some(k => k[0] === pref.mv) ? pref.mv : kinds[0][0];
-    $('.kr-mvsel').value = mv; showMv(mv);
+    $('.kr-mvsel').value = kinds.some(k => k[0] === pref.mv) ? pref.mv : kinds[0][0];
     status('');
-    findLyrics(s, vocs[vi]);
+    effK = ''; if (opts[oi]) { $('.kr-voc').value = String(oi); useOpt(oi, false, true); }
+    findLyrics(s, opts[oi] ? opts[oi].v : null);
     if (user && ctx.onSong) ctx.onSong(s.id);
   }
 
   /* ---- 載入資料 ---- */
   status(tr('載入歌曲清單…'));
-  Promise.all([import(ctx.scData('songs-index.js')), import(ctx.scData('karaoke-index.js')).catch(() => ({}))]).then(([si, ki]) => {
+  Promise.all([import(ctx.scData('songs-index.js')), import(ctx.scData('karaoke-index.js')).catch(() => ({})), import(ctx.scData('karaoke-yt.js')).catch(() => ({}))]).then(([si, ki, yi]) => {
     if (closed) return;
     SONGS = (si.SONGS || []).slice().sort((a, b) => (b.published || 0) - (a.published || 0));
-    VOC = ki.VOC || {}; MVO = new Set(ki.MV_O || []); MVS = new Set(ki.MV_S || []);
+    VOC = ki.VOC || {}; MVO = new Set(ki.MV_O || []); MVS = new Set(ki.MV_S || []); YTD = yi.YT || {};
     status(''); renderList();
     if (ctx.startId && SONGS.some(s => s.id === +ctx.startId)) { select(+ctx.startId, false); fold(true); } else fold(false);
   }).catch(() => status(tr('歌曲清單載不到，重新整理再試一次')));
-  applyPref(); updOff();
+  applyPref(); updOff(); nvBtn();
 
   return {
     select: id => select(+id, false),
-    pause: () => audio.pause(),
+    pause: () => P.pause(),
     dispose() {
-      closed = true; cancelAnimationFrame(raf);
+      closed = true; cancelAnimationFrame(raf); clearInterval(ytPoll); ytTok++;
+      try { if (yt && yt.destroy) yt.destroy(); } catch (e) {}
+      try { if (ac) ac.close(); } catch (e) {}
       document.removeEventListener('keydown', onKey);
       try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (e) {}
       try { video.pause(); video.removeAttribute('src'); video.load(); } catch (e) {}

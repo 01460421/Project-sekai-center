@@ -334,7 +334,7 @@ class Component extends DCLogic {
     chars:    ['角色圖鑑', '26 位角色的檔案：聲優、生日、身高、學校、喜好與相關卡片'],
     fixtures: ['家具圖鑑', 'MySekai 家具：分類、標籤、尺寸、顏色與製作素材'],
     costumes: ['服裝圖鑑', '台服全部 3D 服裝：部位、配色、可穿角色、來源、設計者與相關卡片'],
-    karaoke:  ['練歌房', '選一首歌跟著唱：遊戲版完整音檔與所有演唱版本（含伴奏）、原版 MV／2D MV，歌詞逐句亮起，附中文翻譯與羅馬拼音'],
+    karaoke:  ['練歌房', '選一首歌跟著唱：完整版音樂與 MV、遊戲版所有演唱版本，一鍵去人聲變伴奏，歌詞逐句亮起，附中文翻譯與羅馬拼音'],
     cos3d:    ['3D 試衣間', '選角色試穿遊戲裡的 3D 服裝、髮型與頭飾：換配色、轉角度、放大看細節、存成圖片'],
     exchanges:['兌換所', '台服每個兌換所的全部兌換項目：換得到什麼、要多少素材、上限與期間'],
     mstalk:   ['豆森對話', 'MySekai 角色對話清單：勾選看過的對話，一眼看出還缺哪些家具'],
@@ -5221,7 +5221,7 @@ class Component extends DCLogic {
     if (!el || this._krEl === el) return;
     if (this._kr) { this._kr.dispose(); this._kr = null; }
     this._krEl = el;
-    import('./js/karaoke.js?v=2440e055c4').then(m => {
+    import('./js/karaoke.js?v=738ccdee98').then(m => {
       if (this._krEl !== el || !el.isConnected) return;
       const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (!names[id] && n !== '初音') names[id] = this._introTr(n); });
       this._kr = m.mountKaraoke(el, {
