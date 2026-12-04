@@ -1,7 +1,7 @@
 /* 練歌房歌詞翻譯（lyrics.js）的回歸測試。D1 用 node:sqlite 模擬，LRCLIB 與 AI 用假 fetch。
    用法：node worker/test/lyrics.mjs   任何一項失敗就 exit 1。 */
 import { DatabaseSync } from 'node:sqlite';
-import { handleLyrics, lyricLines, _resetLyricsSchema } from '../src/lyrics.js';
+import { handleLyrics, handleAsr, lyricLines, _resetLyricsSchema, _resetAsrSchema } from '../src/lyrics.js';
 
 let fail = 0;
 const ok = (cond, name, extra) => { console.log((cond ? 'ok   ' : 'FAIL ') + name + (cond ? '' : '  ' + JSON.stringify(extra === undefined ? '' : extra).slice(0, 300))); if (!cond) fail++; };
@@ -81,6 +81,36 @@ const badFetch = async (u, opt) => String(u).includes('anthropic')
   ok(res.status === 502 && /ai_len/.test(b.detail), 'AI 行數不對回 502', b);
   const row = await DB.prepare('SELECT id FROM lyrics_tr WHERE id = ?').bind(201).first();
   ok(!row, '失敗的不存進快取'); }
+
+/* 7. 沒有歌詞的歌：AI 聽遊戲版音檔辨識（sekai.best 404 → 換鏡像；依時間排序、空白與不合理的秒數丟掉；連同翻譯一起存；第二次走快取） */
+_resetAsrSchema();
+let gCalls = 0, gBody = null;
+const asrFetch = async (u, opt) => {
+  u = String(u);
+  if (u.startsWith('https://storage.sekai.best/')) return new Response('', { status: 404 });
+  if (u.startsWith('https://storage.pjsk.moe/')) return new Response(new Uint8Array(60_000), { status: 200 });
+  if (u.includes('generativelanguage.googleapis.com')) {
+    gCalls++; gBody = JSON.parse(opt.body);
+    const txt = JSON.stringify([{ t: 30.5, text: 'Hello world' }, { t: 2.25, text: 'セカイはまだ' }, { t: 6, text: '始まってすらいない' }, { t: 40, text: 'セカイはまだ' }, { t: -1, text: 'x' }, { t: 9, text: '  ' }]);
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: txt }] } }] }), { status: 200 });
+  }
+  return fakeFetch(u, opt);
+};
+const envA = Object.assign({}, env, { GEMINI_API_KEY: 'g', LYRICS_CAP_DAY: '99', LYRICS_CAP_IP: '99', LYRICS_ASR_CAP_DAY: '5', LYRICS_ASR_CAP_IP: '5' });
+const callA = async (q, o = {}) => { const rq = new Request('https://games.project-sekai-center.com/lyrics/asr?' + q, { headers: { Origin: SITE, 'cf-connecting-ip': '9.9.9.9' } });
+  const r = await handleAsr(rq, o.env || envA, new URL(rq.url), o.f || asrFetch); let b = null; try { b = await r.json(); } catch (e) {} return { s: r.status, b }; };
+r = await callA('abn=0018_01');
+ok(r.s === 200 && r.b.cached === false, '辨識成功', r);
+ok(r.b.lines.map(l => l.t).join() === '2.25,6,30.5,40' && r.b.lines[0].text === 'セカイはまだ', '依時間排序、空白與負秒數丟掉、重複的句子保留', r.b.lines);
+ok(r.b.map && r.b.map['Hello world'], '辨識完順便翻譯＋拼音', r.b.map);
+ok(gBody && gBody.contents[0].parts[0].inline_data.mime_type === 'audio/mpeg' && gBody.contents[0].parts[0].inline_data.data.length > 1000, '音檔有送給 Gemini（sekai.best 404 時換鏡像）');
+r = await callA('abn=0018_01'); ok(r.s === 200 && r.b.cached && gCalls === 1, '第二次走快取', r);
+ok((await callA('abn=../x')).s === 400, '音檔名不合法回 400');
+ok((await callA('abn=0019_01', { env: Object.assign({}, envA, { GEMINI_API_KEY: '' }) })).s === 503, '沒設 Gemini 金鑰回 503');
+{ const tooFew = async (u, opt) => String(u).includes('generativelanguage') ? new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '[{"t":1,"text":"a"}]' }] } }] }), { status: 200 }) : asrFetch(u, opt);
+  r = await callA('abn=0020_01', { f: tooFew }); ok(r.s === 502 && /too_few/.test(r.b.detail), '辨識到的句子太少就不存', r); }
+{ const noAudio = async (u, opt) => /storage\./.test(String(u)) ? new Response('', { status: 404 }) : asrFetch(u, opt);
+  r = await callA('abn=0021_01', { f: noAudio }); ok(r.s === 404 && r.b.error === 'no_audio', '音檔都抓不到回 404', r); }
 
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);

@@ -373,7 +373,7 @@ export function mountKaraoke(root, ctx) {
     return sc;
   };
   const findLyrics = async (s, v) => {
-    const tok = (findLyrics.tok = (findLyrics.tok || 0) + 1);
+    const tok = (findLyrics.tok = (findLyrics.tok || 0) + 1); asrTok++;
     cands = []; lyr = { synced: false, lines: [] }; trMap = null; active = -1; off = 0; updOff();
     $('.kr-lyr').innerHTML = `<option>${esc(tr('搜尋中…'))}</option>`;
     renderLyrics(tr('正在找歌詞…'));
@@ -383,22 +383,49 @@ export function mountKaraoke(root, ctx) {
       res = r.ok ? await r.json() : [];
     } catch (e) { res = null; }
     if (tok !== findLyrics.tok || closed) return;
-    if (res === null) { $('.kr-lyr').innerHTML = ''; renderLyrics(tr('歌詞服務連不上，等一下再試')); return; }
+    const asrOpt = `<option value="asr">${esc(tr('AI 即時辨識（遊戲版）'))}</option>`;
+    if (res === null) { $('.kr-lyr').innerHTML = asrOpt; $('.kr-lyr').value = 'asr'; useAsr(); return; }   // LRCLIB 連不上：直接 AI 辨識
     cands = (res || []).filter(c => c && (c.syncedLyrics || c.plainLyrics) && !c.instrumental)
       .map(c => Object.assign(c, { _sc: scoreCand(c, s, v) })).sort((a, b) => b._sc - a._sc).slice(0, 12);
     $('.kr-lyr').innerHTML = cands.length
       ? cands.map((c, i) => `<option value="${i}">${esc((c.artistName || '?').slice(0, 30))} · ${c.syncedLyrics ? esc(tr('有時間軸')) : esc(tr('純文字'))} · ${fmt(c.duration)}</option>`).join('')
-      : `<option>${esc(tr('找不到歌詞'))}</option>`;
-    if (cands.length) useLyrics(0); else renderLyrics(tr('LRCLIB 還沒有這首歌的歌詞。'));
+      : '';
+    $('.kr-lyr').innerHTML += asrOpt;
+    if (cands.length) useLyrics(0); else { $('.kr-lyr').value = 'asr'; useAsr(); }   // 沒有歌詞：AI 聽歌即時辨識
   };
   const useLyrics = i => {
-    const c = cands[i]; if (!c) return;
+    const c = cands[i]; if (!c) return; asrTok++;
     lyr = parseLyrics(c); trMap = null; active = -1; trId = c.id;
     applyPref(); loadTr();
   };
+  /* 沒有歌詞的歌：Worker 用 AI 聽遊戲版音檔，回每一句＋開始秒數（連翻譯、拼音一起），每個音檔只辨識一次、大家共用 */
+  let asrTok = 0;
+  const asrAbn = () => {
+    const o = opts[optI], ok = x => x && x.k === 'g' && x.v && x.v[1] !== 'i';
+    if (ok(o)) return o.abn;
+    const g = (o && o.v && opts.find(x => ok(x) && x.v === o.v)) || opts.find(x => ok(x) && x.v[1] === 's') || opts.find(ok);
+    return g ? g.abn : '';
+  };
+  const useAsr = async () => {
+    const abn = asrAbn(), tok = ++asrTok;
+    lyr = { synced: false, lines: [] }; trMap = null; active = -1; trId = 'asr:' + abn;
+    if (!abn || !ctx.api) { renderLyrics(tr('LRCLIB 還沒有這首歌的歌詞。')); return; }
+    renderLyrics(tr('AI 正在聽歌辨識歌詞…（第一次約 30～60 秒，之後大家共用）'));
+    try {
+      const r = await fetch(ctx.api + '/lyrics/asr?abn=' + encodeURIComponent(abn));
+      const d = await r.json().catch(() => ({}));
+      if (tok !== asrTok || closed) return;
+      if (r.ok && d.lines && d.lines.length) {
+        lyr = { synced: true, lines: d.lines.map(x => ({ t: +x.t, text: String(x.text) })), asr: abn }; trMap = d.map || null; active = -1;
+        applyPref(); status(P === Y ? tr('AI 辨識的時間軸是遊戲版的，完整版後段可能對不上，可以用「對齊」') : tr('歌詞由 AI 聽歌辨識，可能有誤'));
+        return;
+      }
+      renderLyrics(d.error === 'cap_day' || d.error === 'cap_ip' ? tr('今天的 AI 辨識額度用完了，明天再來') : d.error === 'no_ai' ? tr('AI 辨識目前沒有開放') : tr('AI 辨識沒成功，等一下再選一次「AI 即時辨識」'));
+    } catch (e) { if (tok === asrTok) renderLyrics(tr('AI 辨識沒成功，等一下再選一次「AI 即時辨識」')); }
+  };
   /* 翻譯＋拼音：Worker 每份歌詞只叫一次 AI，之後大家共用快取 */
   const loadTr = async () => {
-    if (!lyr.lines.length || !(pref.r || pref.z) || !ctx.api) return;
+    if (!lyr.lines.length || !(pref.r || pref.z) || !ctx.api || typeof trId !== 'number') return;   // AI 辨識的歌詞翻譯已經一起回來了
     const id = trId;
     status(tr('翻譯與拼音準備中…（第一次約 20～40 秒）'));
     try {
@@ -503,9 +530,9 @@ export function mountKaraoke(root, ctx) {
     if (calib) { off = Math.round((l.t - P.t()) * 10) / 10; updOff(); calib = false; wrap.classList.remove('calib'); $('.kr-cal').classList.remove('on'); status(''); tick(true); return; }
     P.seek(Math.max(0, l.t - off)); if (P.paused()) toggle();
   });
-  $('.kr-voc').addEventListener('change', e => useOpt(+e.target.value, !P.paused()));
+  $('.kr-voc').addEventListener('change', e => { useOpt(+e.target.value, !P.paused()); if (lyr.asr && asrAbn() !== lyr.asr) useAsr(); });   // AI 辨識的歌詞跟著演唱版本換
   $('.kr-mvsel').addEventListener('change', e => { pref.mv = e.target.value; savePref(); showMv(pref.mv); });
-  $('.kr-lyr').addEventListener('change', e => useLyrics(+e.target.value));
+  $('.kr-lyr').addEventListener('change', e => (e.target.value === 'asr' ? useAsr() : useLyrics(+e.target.value)));
   $('.kr-fs').addEventListener('click', () => {
     const st = $('.kr-stage');
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});

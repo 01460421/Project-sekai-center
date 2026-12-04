@@ -115,3 +115,116 @@ export async function handleLyrics(req, env, url, fetchImpl = fetch) {
     .bind(+id, JSON.stringify(map), env.AI_LYRICS_MODEL || MODEL, ip, now).run();
   return json({ ok: true, cached: false, map }, 200, h);
 }
+
+/* ---------- 沒有歌詞的歌：AI 聽遊戲版音檔即時辨識（GET /lyrics/asr?abn=<音檔名>） ----------
+   LRCLIB 找不到歌詞時，練歌房改叫這裡：抓遊戲版音檔（music/long，約 2 分鐘）交給 Gemini 聽，
+   回「實際唱到的每一句＋開始秒數」，再用上面的 translateLines 一起做好繁中翻譯與羅馬拼音。
+   - 只收遊戲音檔名（英數與底線），音檔由這裡自己去素材站抓：不能拿來辨識任意檔案。
+   - 每個音檔只辨識一次，存 D1 的 lyrics_asr，之後誰來都直接回（可被 CDN 快取一天）。
+   - 新辨識有上限：全站每天 LYRICS_ASR_CAP_DAY（預設 150）、每個 IP 每天 LYRICS_ASR_CAP_IP（預設 15）。
+   - 模型：env.AI_ASR_MODEL，沒設用 gemini-2.5-flash（一首約 2 分鐘音訊，成本約 US$0.01）。沒設 GEMINI_API_KEY 回 503 no_ai。 */
+const ASR_MODEL = 'gemini-2.5-flash';
+const AUDIO = [
+  ['https://storage.sekai.best/sekai-jp-assets/', 'jp'], ['https://storage.pjsk.moe/sekai-jp-assets/', 'jp'],
+  ['https://storage.sekai.best/sekai-tc-assets/', 'tc'], ['https://storage.pjsk.moe/sekai-tw-assets/', 'tc'],
+];
+let _asrSchema = null;
+export function _resetAsrSchema() { _asrSchema = null; }
+function asrSchema(db) {
+  if (!_asrSchema) {
+    _asrSchema = db.prepare(`CREATE TABLE IF NOT EXISTS lyrics_asr (
+      abn TEXT PRIMARY KEY, lines TEXT NOT NULL, map TEXT, model TEXT, ip TEXT, created_at INTEGER NOT NULL)`).run()
+      .then(() => db.prepare('CREATE INDEX IF NOT EXISTS lyrics_asr_at ON lyrics_asr(created_at)').run())
+      .catch(e => { _asrSchema = null; throw e; });
+  }
+  return _asrSchema;
+}
+
+function b64(buf) {
+  const u = new Uint8Array(buf); let s = '';
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+const ASR_PROMPT = `這是手機音樂遊戲「Project SEKAI」的歌曲音檔（遊戲版，約 2 分鐘）。請聽寫實際「唱出來」的歌詞，用原本的語言（多半是日文，照一般日文歌詞的寫法使用漢字與假名；英文照英文），不要翻譯、不要加註解。
+每一句（通常是一口氣唱完的一個樂句，約 2～8 秒）一個元素，t 是這句開始唱的秒數（從音檔開頭算，到小數點後一位）。前奏、間奏、純樂器的段落不要輸出。重複的段落照實際唱的次數重複輸出。
+只輸出 JSON 陣列：[{"t": 秒數, "text": "這一句歌詞"}, …]，依時間排序。如果整首都是純音樂、沒有人聲，輸出 []。`;
+
+export async function transcribeAudio(env, audioBuf, fetchImpl = fetch) {
+  const model = env.AI_ASR_MODEL || ASR_MODEL;
+  const r = await fetchImpl('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'audio/mpeg', data: b64(audioBuf) } }, { text: ASR_PROMPT }] }],
+      generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 8000 },
+    }),
+    signal: AbortSignal.timeout(110_000),
+  });
+  const raw = await r.text();
+  let d = null; try { d = JSON.parse(raw); } catch (e) {}
+  if (!r.ok) throw new Error('asr_http_' + r.status);
+  const txt = (((d && d.candidates) || [])[0] || {}).content;
+  const s = ((txt && txt.parts) || []).map(p => p.text || '').join('');
+  const i = s.indexOf('['), j = s.lastIndexOf(']');
+  if (i < 0 || j < i) throw new Error('asr_no_json');
+  let arr; try { arr = JSON.parse(s.slice(i, j + 1)); } catch (e) { throw new Error('asr_bad_json'); }
+  if (!Array.isArray(arr)) throw new Error('asr_bad_json');
+  const lines = arr
+    .map(x => ({ t: Math.round(+(x && x.t) * 100) / 100, text: String((x && x.text) || '').replace(/\s+/g, ' ').trim().slice(0, 120) }))
+    .filter(x => isFinite(x.t) && x.t >= 0 && x.t < 900 && x.text)
+    .sort((a, b) => a.t - b.t)
+    .slice(0, MAX_LINES);
+  return { lines, model };
+}
+
+export async function handleAsr(req, env, url, fetchImpl = fetch) {
+  const origin = allowOrigin(req, env);
+  const h = { vary: 'Origin' };
+  if (origin) { h['access-control-allow-origin'] = origin; h['access-control-allow-methods'] = 'GET, OPTIONS'; }
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
+  if (req.headers.get('Origin') && !origin) return json({ error: 'origin' }, 403, h);
+  if (req.method !== 'GET') return json({ error: 'method' }, 405, h);
+  const abn = url.searchParams.get('abn') || '';
+  if (!/^[a-z0-9_]{3,40}$/i.test(abn)) return json({ error: 'bad_abn' }, 400, h);
+  if (!env.DB) return json({ error: 'no_db' }, 503, h);
+  await asrSchema(env.DB);
+
+  const hit = await env.DB.prepare('SELECT lines, map FROM lyrics_asr WHERE abn = ?').bind(abn).first();
+  if (hit) return json({ ok: true, cached: true, lines: JSON.parse(hit.lines), map: hit.map ? JSON.parse(hit.map) : null }, 200, Object.assign({ 'cache-control': 'public, max-age=86400' }, h));
+
+  if (!env.GEMINI_API_KEY) return json({ error: 'no_ai' }, 503, h);
+  const now = Date.now(), since = dayStart(now), ip = await ipHash(req);
+  const capDay = +env.LYRICS_ASR_CAP_DAY || 150, capIp = +env.LYRICS_ASR_CAP_IP || 15;
+  const all = await env.DB.prepare('SELECT COUNT(*) AS n FROM lyrics_asr WHERE created_at >= ?').bind(since).first();
+  if (all && all.n >= capDay) return json({ error: 'cap_day' }, 429, h);
+  const mine = await env.DB.prepare('SELECT COUNT(*) AS n FROM lyrics_asr WHERE created_at >= ? AND ip = ?').bind(since, ip).first();
+  if (mine && mine.n >= capIp) return json({ error: 'cap_ip' }, 429, h);
+
+  // 音檔：sekai.best 日服 → 鏡像日服 → 台服兩個（台服獨有的歌）
+  let buf = null;
+  for (const [base] of AUDIO) {
+    try {
+      const r = await fetchImpl(base + 'music/long/' + abn + '/' + abn + '.mp3', { signal: AbortSignal.timeout(30_000) });
+      if (!r.ok) continue;
+      const b = await r.arrayBuffer();
+      if (b.byteLength > 50_000 && b.byteLength < 15_000_000) { buf = b; break; }
+    } catch (e) {}
+  }
+  if (!buf) return json({ error: 'no_audio' }, 404, h);
+
+  let res;
+  try { res = await transcribeAudio(env, buf, fetchImpl); }
+  catch (e) { return json({ error: 'ai', detail: String((e && e.message) || e).slice(0, 80) }, 502, h); }
+  if (res.lines.length < 4) return json({ error: 'ai', detail: 'too_few_' + res.lines.length }, 502, h);
+
+  // 翻譯＋拼音（跟 LRCLIB 歌詞同一套）；失敗就只存原文，前端照常顯示
+  let map = null;
+  if (env.ANTHROPIC_API_KEY) {
+    const texts = [...new Set(res.lines.map(l => l.text))];
+    try { map = await translateLines(env, texts, fetchImpl); } catch (e) {}
+  }
+  await env.DB.prepare('INSERT OR REPLACE INTO lyrics_asr (abn, lines, map, model, ip, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(abn, JSON.stringify(res.lines), map ? JSON.stringify(map) : null, res.model, ip, now).run();
+  return json({ ok: true, cached: false, lines: res.lines, map }, 200, h);
+}
