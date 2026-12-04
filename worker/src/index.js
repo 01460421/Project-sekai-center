@@ -32,6 +32,7 @@ import { runApplyReview } from './review.js';
 import { handleTelemetry, teleMaintain, stateGet } from './telemetry.js';
 import { handleContrib } from './contrib.js';
 import { handleLyrics, handleAsr } from './lyrics.js';
+import { injectSecrets } from './secrets.js';
 import { checkPipeline, pipelineStatus } from './pipeline.js';
 
 const API = 'https://api.hisekai.org/tw/event/live/top100';
@@ -377,6 +378,7 @@ async function proxyHisekai(req, url, ctx) {
 
 export default {
   async fetch(req, env, ctx) {
+    await injectSecrets(env);   // 後台設定的金鑰（Cloudflare 沒設的才補），見 secrets.js
     const url = new URL(req.url);
     const p = url.pathname;
 

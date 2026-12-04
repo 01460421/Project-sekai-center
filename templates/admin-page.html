@@ -200,6 +200,28 @@
         </sc-for>
       </div>
 
+      <!-- AI 金鑰（worker/src/secrets.js）：貼上就加密存 D1，原文不再顯示；Cloudflare 上有設同名金鑰時以 Cloudflare 為準 -->
+      <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:16px 18px;margin-bottom:13px">
+        <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:4px">AI 金鑰</div>
+        <div style="font-size:12px;color:var(--text-3);line-height:1.75;margin-bottom:8px">貼上後會加密保存，之後只看得到末四碼；一分鐘內全站生效。Cloudflare 上若也設了同名金鑰，以 Cloudflare 的為準。</div>
+        <sc-for list="{{ secRows }}" as="k" hint-placeholder-count="1">
+          <div style="padding:9px 0;border-top:1px solid var(--border)">
+            <div style="display:flex;gap:9px;align-items:baseline;flex-wrap:wrap;margin-bottom:7px">
+              <span style="font-size:13px;font-weight:800;color:var(--ink);font-family:ui-monospace,monospace">{{ k.name }}</span>
+              <span style="font-size:12px;color:var(--text-2)">{{ k.label }}</span>
+              <span style="font-size:12px;font-weight:700;color:{{ k.fg }}">{{ k.status }}</span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <input type="password" autocomplete="off" spellcheck="false" placeholder="貼上新的金鑰" aria-label="{{ k.name }}" value="{{ secVal }}" onInput="{{ onField }}" data-k="secVal" style="flex:1;min-width:180px;padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:38px;outline:none">
+              <button type="button" onClick="{{ onSecSave }}" data-name="{{ k.name }}" disabled="{{ secBusy }}" style="padding:8px 16px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:12px;font-weight:800;cursor:pointer;min-height:38px">儲存</button>
+              <button type="button" onClick="{{ onSecTest }}" disabled="{{ secBusy }}" style="padding:8px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer;min-height:38px">測試</button>
+              <sc-if value="{{ k.canDel }}"><button type="button" onClick="{{ onSecDel }}" data-name="{{ k.name }}" style="padding:8px 14px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text-3);font-size:12px;font-weight:700;cursor:pointer;min-height:38px">刪除</button></sc-if>
+            </div>
+          </div>
+        </sc-for>
+        <sc-if value="{{ secMsg }}"><div style="font-size:12px;color:var(--accent-deep);margin-top:6px;word-break:break-all">{{ secMsg }}</div></sc-if>
+      </div>
+
       <sc-if value="{{ auShow }}">
         <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:16px 18px;margin-bottom:13px">
           <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:10px">
