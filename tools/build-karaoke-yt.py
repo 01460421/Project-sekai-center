@@ -28,7 +28,9 @@ import json
 import pathlib
 import re
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 import unicodedata
 import urllib.error
 import urllib.parse
@@ -55,13 +57,18 @@ MIN_LEN = 150
 
 # ---------- 網路 ----------
 _last = {'vdb': 0.0, 'yt': 0.0}
+_lock = threading.Lock()
+YT_GAP = 0.3
+VDB_GAP = 1.05   # 兩次 VocaDB 請求的最小間隔（全部執行緒共用）；--workers 多開時調成 0.25（每秒 4 次）
 
 
 def _wait(kind, gap):
-    d = _last[kind] + gap - time.time()
+    with _lock:   # 多執行緒時排隊領「下一個可以發請求的時間」，整體速率不超過 1/gap
+        at = max(time.time(), _last[kind] + gap)
+        _last[kind] = at
+    d = at - time.time()
     if d > 0:
         time.sleep(d)
-    _last[kind] = time.time()
 
 
 def get(url, kind=None, gap=0.0, tries=3):
@@ -87,7 +94,7 @@ def get(url, kind=None, gap=0.0, tries=3):
 def vdb(path, **q):
     q = {k: v for k, v in q.items() if v is not None}
     url = VDB + path + ('?' + urllib.parse.urlencode(q, doseq=True) if q else '')
-    return json.loads(get(url, 'vdb', 1.05))
+    return json.loads(get(url, 'vdb', VDB_GAP))
 
 
 _embed = {}
@@ -98,7 +105,7 @@ def embeddable(vid):
     if vid not in _embed:
         url = 'https://www.youtube.com/oembed?format=json&url=' + urllib.parse.quote('https://www.youtube.com/watch?v=' + vid, safe='')
         try:
-            j = json.loads(get(url, 'yt', 0.3))
+            j = json.loads(get(url, 'yt', YT_GAP))
             _embed[vid] = (True, j.get('title') or '')
         except urllib.error.HTTPError as e:
             if e.code in (400, 401, 403, 404):
@@ -453,7 +460,16 @@ def main():
     ap.add_argument('--ids', help='只重查這些歌曲 id（逗號分隔），會印出挑選過程')
     ap.add_argument('--limit', type=int, default=0, help='這一輪最多查幾首（0 = 不限）')
     ap.add_argument('--budget', type=int, default=0, help='這一輪最多跑幾秒，時間到就存檔收工、剩下的下次再查（0 = 不限）')
+    ap.add_argument('--workers', type=int, default=1, help='同時查幾首（每日排程用預設 1）')
+    ap.add_argument('--rate', type=float, default=0, help='VocaDB 整體每秒最多幾次（預設：1 個執行緒 1 次、多個執行緒 4 次）')
     args = ap.parse_args()
+    global VDB_GAP, YT_GAP
+    if args.workers > 1:
+        YT_GAP = 0.05   # oEmbed 只是問「能不能嵌入」，多執行緒時放寬到每秒 20 次
+    if args.rate > 0:
+        VDB_GAP = 1 / args.rate
+    elif args.workers > 1:
+        VDB_GAP = 0.25
 
     voc = load_voc()
     if len(voc) < 300:
@@ -481,23 +497,34 @@ def main():
     print(f'要查 {len(todo)} 首')
     verbose = bool(args.ids)
     fails, t0 = 0, time.time()
-    for n, i in enumerate(todo, 1):
-        if args.budget and time.time() - t0 > args.budget:
-            print(f'時間到（{args.budget} 秒），查了 {n - 1} 首，剩下的下次再查')
-            break
+    stop = threading.Event()
+
+    def one(i):
+        if stop.is_set() or (args.budget and time.time() - t0 > args.budget):
+            return i, None, 'skip'
         m = musics[i]
         try:
             if verbose:
                 print(f'#{i} {m["title"]}（{m.get("composer")}）遊戲版 {m.get("secForMusicScoreMaker")} 秒')
-            r = lookup(m, voc[i], print if verbose else None)
-            fails = 0
-        except Exception as e:   # 單首失敗（網路、VocaDB 暫時掛掉）就跳過，不寫進 NONE，下一輪再查
-            print(f'#{i} {m["title"]} 查詢失敗：{e!r}', file=sys.stderr)
+            return i, lookup(m, voc[i], print if verbose else None), None
+        except Exception as e:
+            return i, None, e
+
+    pool = ThreadPoolExecutor(max_workers=max(1, args.workers))
+    n = 0
+    for i, r, err in pool.map(one, todo):
+        if err == 'skip':
+            continue
+        n += 1
+        m = musics[i]
+        if err is not None:   # 單首失敗（網路、VocaDB 暫時掛掉）就跳過，不寫進 NONE，下一輪再查
+            print(f'#{i} {m["title"]} 查詢失敗：{err!r}', file=sys.stderr)
             fails += 1
             if fails >= 8:
                 print('連續失敗太多次，先停下來', file=sys.stderr)
-                break
+                stop.set()
             continue
+        fails = 0
         if r:
             yt[i] = r
             none.discard(i)
@@ -506,7 +533,7 @@ def main():
             none.add(i)
         if verbose:
             print('  →', json.dumps(r, ensure_ascii=False))
-        if n % 25 == 0:
+        if n % 10 == 0:
             save(yt, none)   # 長跑途中定期存檔，中斷也不會白跑
             print(f'{n}/{len(todo)}…', flush=True)
     changed = save(yt, none, final=True)
