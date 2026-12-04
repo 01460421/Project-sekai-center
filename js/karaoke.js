@@ -70,6 +70,10 @@ const CSS = `
 .kr-ln.past{opacity:.5}
 .kr-ln.cur{background:color-mix(in oklab,var(--accent,#0b8fa3) 14%,transparent);opacity:1}
 .kr-ln.cur .o{font-size:18px}
+/* 現在唱的那一句：唱過的字填上顏色、邊界一條亮線當光標（--kp 由 tick() 每格更新） */
+.kr-ln.cur .o,.kr-sub .o.kp{background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.kr-ln.cur .o{background-image:linear-gradient(90deg,var(--accent-solid,#0b8fa3) calc(var(--kp,0%) - 1px),#ff5c8a calc(var(--kp,0%) - 1px),#ff5c8a var(--kp,0%),var(--ink,#1a2030) var(--kp,0%))}
+.kr-sub .o.kp{background-image:linear-gradient(90deg,#7ee8f4 calc(var(--kp,0%) - 1.5px),#fff36b calc(var(--kp,0%) - 1.5px),#fff36b var(--kp,0%),#fff var(--kp,0%));text-shadow:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.7))}
 .kr-ln:hover{background:var(--card-2,rgba(0,0,0,.04))}
 .kr.calib .kr-ln{outline:1px dashed color-mix(in oklab,#ffb000 60%,transparent)}
 .kr-empty{padding:28px 10px;text-align:center;color:var(--text-3);font-size:13px;line-height:1.7}
@@ -507,8 +511,21 @@ export function mountKaraoke(root, ctx) {
         if (el && box.scrollHeight > box.clientHeight) box.scrollTop = el.offsetTop - box.clientHeight * 0.38;
         setSub();
       }
+      karaokeWipe(t + off, k);
     } else if (force) setSub();
     syncVideo(false);
+  }
+  /* 逐字進度：這一句從開始到「下一句開始」（太長的話以字數估一個上限）之間照時間比例填色 */
+  function karaokeWipe(t, k) {
+    const l = lyr.lines[k], subO = $('.kr-sub .o');
+    if (!l || l.t == null || !l.text) { subO.classList.remove('kp'); return; }
+    const nx = lyr.lines.slice(k + 1).find(x => x.t != null && x.t > l.t);
+    const end = Math.min(nx ? nx.t - 0.15 : l.t + 6, l.t + Math.max(1.2, l.text.length * 0.45 + 0.8));
+    const p = Math.max(0, Math.min(1, (t - l.t) / Math.max(0.3, end - l.t)));
+    const v = (p * 100).toFixed(1) + '%';
+    const el = $('.kr-lyrics').querySelectorAll('.kr-ln')[k], o = el && el.querySelector('.o');
+    if (o) o.style.setProperty('--kp', v);
+    subO.classList.add('kp'); subO.style.setProperty('--kp', v);
   }
   const loop = () => { tick(false); if (!P.paused() && !closed) raf = requestAnimationFrame(loop); };
 
