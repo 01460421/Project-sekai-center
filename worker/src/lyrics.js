@@ -426,6 +426,18 @@ export async function handleAsr(req, env, url, fetchImpl = fetch) {
   return json(out.body, out.status, h);
 }
 
+/* 排程預先辨識用（見 asrjob.js）：跟使用者叫的同一套、存同一個快取鍵；已經有就不再叫 AI。回 { ok, cached, error, lines } */
+export async function asrOne(env, { yt, abn }, fetchImpl = fetch) {
+  await asrSchema(env.DB);
+  const key = yt ? 'yt4:' + yt : 'v4:' + abn;
+  const hit = await env.DB.prepare('SELECT abn FROM lyrics_asr WHERE abn = ?').bind(key).first();
+  if (hit) return { ok: true, cached: true };
+  const t0 = Date.now(), ip = 'cron';
+  const r = await once('asr|' + key, () => runAsr(env, { yt, abn, key, ip, now: t0 }, fetchImpl));
+  await aiLog(env, { kind: yt ? 'asr-yt' : 'asr', src: yt || abn, ok: r.status === 200, detail: r.body.detail || r.body.error, lines: (r.body.lines || []).length, model: r.model, ms: Date.now() - t0, ip });
+  return { ok: r.status === 200, error: r.body.error, detail: r.body.detail, status: r.status, lines: (r.body.lines || []).length };
+}
+
 async function runAsr(env, { yt, abn, key, ip, now }, fetchImpl) {
   const fail = (status, body) => ({ status, body });
   let res;
