@@ -12918,5 +12918,10 @@
 "金鑰可以用，但今天的額度用完了": "The key works, but today's quota is used up",
 "首、找到": "songs, found",
 "首完整版伴奏；排程每 15 分鐘自動搜 1 首": "full-length instrumentals; the scheduler searches 1 song every 15 min",
-"首，還剩": "songs, remaining"
+"首，還剩": "songs, remaining",
+"練歌房去人聲改在網站端處理": "Karaoke vocal-off now runs on the site",
+"開啟去人聲時一律改播站內的遊戲版音檔：有官方伴奏就播官方伴奏，沒有就即時消除中央的人聲": "With vocal-off on, the karaoke room always plays the site's game-size audio: the official instrumental when there is one, otherwise live removal of the centered vocals",
+"去人聲在網站端處理，改播遊戲版": "Vocal-off runs on the site, so the game-size version plays",
+"側欄、手機底部 Dock 與樞紐頁現在四處同名：今天（首頁、收藏與待辦）、活動（活動總覽、排名與榜線、時程與卡池、World Link、車隊）、圖鑑（卡片、角色與服裝、歌曲、劇情與漫畫、豆森、素材與兌換）、工具（計算中心、抽卡與存石、製作、小遊戲）、我的（帳號分析、帳號與設定、說明與社群）。每個空間的樞紐頁列出全部家族，不再只挑幾個；星圖、衝榜劇場、聲紋、Live2D 檢視器這些特別專案也放進它們所屬的家族，當延伸卡片。舊網址照樣能開。": "The sidebar, the mobile Dock and the hub pages now share the same names: Today (home, favorites & to-do), Events (event overview, rankings & borders, schedule & gacha, World Link, team rooms), Database (cards, characters & costumes, songs, stories & comics, MySekai, materials & exchanges), Tools (calculators, gacha & savings, makers, mini games) and Me (profile analysis, account & settings, help & community) Each space's hub page now lists every section instead of a handful, and special projects such as the Starmap, Ranking Theater, Soundprint and Live2D Viewer sit in their sections as extension cards. Old links still work.",
+"開啟去人聲時一律改播站內的遊戲版音檔：有官方伴奏就播官方伴奏，沒有就即時消除中央的人聲。": "With vocal-off on, the karaoke room always plays the site's game-size audio: the official instrumental when there is one, otherwise live removal of the centered vocals."
 }
