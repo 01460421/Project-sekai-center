@@ -142,7 +142,7 @@ export function mountKaraoke(root, ctx) {
           <button type="button" class="kr-tg" data-tg="r">${esc(tr('羅馬拼音'))}</button>
           <button type="button" class="kr-tg" data-tg="z">${esc(tr('中文翻譯'))}</button>
           <button type="button" class="kr-tg" data-tg="sub">${esc(tr('畫面字幕'))}</button>
-          <button type="button" class="kr-tg kr-nv" aria-pressed="false">🎤 ${esc(tr('去人聲'))}</button>
+          <button type="button" class="kr-tg kr-nv" aria-pressed="false">${esc(tr('去人聲'))}</button>
           <button type="button" class="kr-tg kr-ab">A–B</button>
         </span>
         <span class="kr-off"><button type="button" class="kr-tg" data-off="-0.5">−0.5s</button><span class="kr-offv">±0.0s</span><button type="button" class="kr-tg" data-off="0.5">+0.5s</button><button type="button" class="kr-tg kr-cal">${esc(tr('對齊'))}</button></span>
@@ -480,7 +480,7 @@ export function mountKaraoke(root, ctx) {
   });
   function nvBtn(how) {
     const b = $('.kr-nv'); b.classList.toggle('on', !!pref.novoc); b.setAttribute('aria-pressed', pref.novoc ? 'true' : 'false');
-    b.textContent = '🎤 ' + tr('去人聲') + (pref.novoc && NV_MSG[how] ? ' · ' + tr(NV_MSG[how]) : '');
+    b.textContent = tr('去人聲') + (pref.novoc && NV_MSG[how] ? ' · ' + tr(NV_MSG[how]) : '');
     b.title = pref.novoc && NV_TIP[how] ? tr(NV_TIP[how]) : tr('去掉人聲，只留伴奏（有官方伴奏就用官方的）');
   }
   $('.kr-nv').addEventListener('click', () => {
