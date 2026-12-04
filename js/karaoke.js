@@ -16,7 +16,7 @@ const SB = 'https://storage.sekai.best/', MR = 'https://storage.pjsk.moe/';
 
 const CSS = `
 .kr{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
-.kr-pick{position:sticky;top:12px;display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 120px);padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card)}
+.kr-pick{min-width:0;position:sticky;top:12px;display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 120px);padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card)}
 .kr-q{width:100%;min-height:40px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--bg,transparent);color:var(--text);font:inherit;font-size:14px}
 .kr-units{display:flex;flex-wrap:wrap;gap:5px}
 .kr-chip{min-height:28px;padding:0 10px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font:600 12px inherit;cursor:pointer}
@@ -49,8 +49,8 @@ const CSS = `
 .kr-seek{flex:1;accent-color:var(--accent-solid,#0b8fa3)}
 .kr-time{font:600 12px var(--font-mono,ui-monospace,monospace);color:var(--text-2);white-space:nowrap}
 .kr-opts{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);font-size:13px;color:var(--text-2)}
-.kr-opts label{display:flex;align-items:center;gap:6px}
-.kr-opts select{max-width:260px;min-height:32px;padding:0 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg,transparent);color:var(--text);font:inherit;font-size:13px}
+.kr-opts label{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%}
+.kr-opts select{max-width:min(260px,100%);min-width:0;min-height:32px;padding:0 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg,transparent);color:var(--text);font:inherit;font-size:13px}
 .kr-tg{min-height:30px;padding:0 11px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font:600 12px inherit;cursor:pointer}
 .kr-tg.on{background:color-mix(in oklab,var(--accent,#0b8fa3) 16%,var(--card));border-color:color-mix(in oklab,var(--accent,#0b8fa3) 50%,var(--border));color:var(--ink)}
 .kr-off{display:flex;align-items:center;gap:4px}
@@ -72,7 +72,7 @@ const CSS = `
 .kr-hide{display:none!important}
 .kr-fold{display:none;min-height:36px;border:1px solid var(--border);border-radius:999px;background:var(--card-2,var(--card));color:var(--text);font:700 13px inherit;cursor:pointer}
 @media (max-width:860px){
-  .kr{grid-template-columns:1fr}
+  .kr{grid-template-columns:minmax(0,1fr)}
   .kr-pick{position:static;max-height:none}
   .kr-pick .kr-list{max-height:260px}
   .kr-fold{display:block}
