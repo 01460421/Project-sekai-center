@@ -1,7 +1,7 @@
 /* 練歌房歌詞翻譯（lyrics.js）的回歸測試。D1 用 node:sqlite 模擬，LRCLIB 與 AI 用假 fetch。
    用法：node worker/test/lyrics.mjs   任何一項失敗就 exit 1。 */
 import { DatabaseSync } from 'node:sqlite';
-import { handleLyrics, handleAsr, handleAlign, lyricLines, pickAudioModel, _resetLyricsSchema, _resetAsrSchema, _resetAlignSchema, _resetAudioModel } from '../src/lyrics.js';
+import { handleLyrics, handleAsr, handleAlign, lyricLines, pickAudioModel, mp3Duration, mp3Chunks, _resetLyricsSchema, _resetAsrSchema, _resetAlignSchema, _resetAudioModel } from '../src/lyrics.js';
 
 let fail = 0;
 const ok = (cond, name, extra) => { console.log((cond ? 'ok   ' : 'FAIL ') + name + (cond ? '' : '  ' + JSON.stringify(extra === undefined ? '' : extra).slice(0, 300))); if (!cond) fail++; };
@@ -147,6 +147,28 @@ ok((await callL('id=102&abn=0018_01', { env: Object.assign({}, envA, { GEMINI_AP
   r = await callA('abn=0030_01', { f: f404 });
   ok(r.s === 200 && tries.join() === 'gemini-9-flash,gemini-8-flash', '模型 404 → 重新挑模型再試一次', { s: r.s, tries });
   ok(await pickAudioModel({ AI_ASR_MODEL: 'x-model', GEMINI_API_KEY: 'g' }) === 'x-model', '有設 AI_ASR_MODEL 就照用'); }
+
+/* 10. 分段辨識：合成 70 秒的 MP3（128kbps／44.1kHz 空白音框）→ 切成 3 段（0–36、28–64、56–70）；
+   每段回「相對片段開頭」的秒數 → 換成絕對秒數、每段只收自己擁有的區間、接縫重複的同一句去掉 */
+{ const FR = 417, n = Math.ceil(70 * 44100 / 1152), mp3 = new Uint8Array(FR * n);
+  for (let i = 0; i < n; i++) { mp3[i * FR] = 0xff; mp3[i * FR + 1] = 0xfb; mp3[i * FR + 2] = 0x90; mp3[i * FR + 3] = 0x64; }
+  ok(Math.abs(mp3Duration(mp3.buffer) - 70) < 0.2, 'MP3 長度解析（CBR）', mp3Duration(mp3.buffer));
+  const ch = mp3Chunks(mp3.buffer);
+  ok(ch.length === 3 && Math.round(ch[1].start) === 28 && Math.round(ch[2].start) === 56, '切成 3 段、每 28 秒一段', ch.map(c => [c.start, c.end]));
+  _resetAsrSchema(); _resetAudioModel();
+  let calls = 0;
+  const fch = async (u, opt) => { u = String(u);
+    if (u.includes('/v1beta/models?')) return new Response(JSON.stringify({ models: [{ name: 'models/gemini-9-pro', supportedGenerationMethods: ['generateContent'] }] }), { status: 200 });
+    if (u.includes(':generateContent')) { calls++;
+      const txt = JSON.parse(opt.body).contents[0].parts[1].text, st = +txt.match(/從第 ([\d.]+) 秒/)[1];
+      // 每段都回同一組相對秒數：2 秒、27.5 秒（接近擁有區間的尾巴）、30 秒（落在下一段擁有的區間，應丟掉）
+      const rel = st < 1 ? [[2, 'A'], [27.5, 'B'], [30, 'X0']] : st < 40 ? [[0.2, 'B'], [5, 'C'], [30, 'X1']] : [[1, 'D'], [10, 'E']];
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(rel.map(([t, text]) => ({ t, text }))) }] } }] }), { status: 200 }); }
+    if (u.startsWith('https://storage.sekai.best/')) return new Response(mp3, { status: 200 });
+    return asrFetch(u, opt); };
+  r = await callA('abn=0040_01', { f: fch });
+  ok(r.s === 200 && calls === 3, '三段同時問', { s: r.s, calls, b: r.b });
+  ok(r.b.lines.map(l => (Math.round(l.t * 10) / 10) + l.text).join() === '2A,27.5B,33C,57D,66E', '絕對秒數＋各段擁有區間＋接縫重複去掉', r.b.lines); }
 
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);
