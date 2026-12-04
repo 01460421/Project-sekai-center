@@ -41,10 +41,12 @@
       .then(function () { probing = false; }, function () { probing = false; markDown(); rewriteAll(); });
   }
 
+  // 音檔（歌曲、原聲帶）第一個鏡像沒有，只有第二層鏡像有：音檔直接換到第二層
+  function isMedia(el, u) { return (el && /^(AUDIO|VIDEO)$/.test(el.tagName || '')) || /\.(mp3|m4a|ogg|wav)(?:[?#]|$)/.test(u || ''); }
   function swap(el) {
-    if (!el) return false;
+    if (!el || el.__sbOwn) return false;   // 站內播放器自己管音檔的備援（js/app.js _recover），這裡不插手
     var src = el.getAttribute('src') || '';
-    var a = alt(src);
+    var a = isMedia(el, src) ? alt2(src) : alt(src);
     // 只要網址還是 sekai.best 就換（畫面重繪、輪播把網址設回去也照換）；換過去的鏡像網址不會再進來，不會打轉
     if (!a) return false;
     el.setAttribute('data-sb-fb', src);
@@ -68,7 +70,7 @@
 
   document.addEventListener('error', function (e) {
     var t = e.target;
-    if (!t || !t.tagName || !/^(IMG|SOURCE|AUDIO|VIDEO)$/.test(t.tagName)) return;
+    if (!t || !t.tagName || !/^(IMG|SOURCE|AUDIO|VIDEO)$/.test(t.tagName) || t.__sbOwn) return;
     var s0 = t.getAttribute('src') || '';
     if (t.tagName === 'IMG' && s0.indexOf(TO) === 0 && t.getAttribute('data-sb-fb')) {
       var a2 = alt2(t.getAttribute('data-sb-fb'));
@@ -139,11 +141,13 @@
   var _Audio = window.Audio;
   if (_Audio) {
     var A = function (src) {
-      var el = arguments.length ? new _Audio(down() && alt(src) ? alt(src) : src) : new _Audio();
-      el.addEventListener('error', function () { if (alt(el.getAttribute('src') || '')) { fails++; probe(); swap(el); } });
+      var el = arguments.length ? new _Audio(down() && alt2(src) ? alt2(src) : src) : new _Audio();
+      el.addEventListener('error', function () { if (!el.__sbOwn && el.error && el.error.code !== 1 && alt2(el.getAttribute('src') || '')) { fails++; probe(); swap(el); } });
       return el;
     };
     A.prototype = _Audio.prototype;
     window.Audio = A;
   }
+  // 給站內播放器用：sekai.best 是否已判定掛了、標記掛了、音檔在鏡像的網址
+  window.sbFallback = { down: down, markDown: markDown, media: alt2 };
 })();

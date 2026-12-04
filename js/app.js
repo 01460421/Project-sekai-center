@@ -928,6 +928,15 @@ class Component extends DCLogic {
     this.applyProps();
     this._initToTop();
     this._initReloadFab();
+    /* ?standby=1：直接打開待機畫面（Android App 長按圖示的「待機畫面」捷徑用）；開了就把這個參數從網址拿掉，重新整理不會又跳出來 */
+    try {
+      const u = new URL(location.href);
+      if (u.searchParams.get('standby') === '1') {
+        u.searchParams.delete('standby'); u.searchParams.delete('src');
+        history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash);
+        setTimeout(() => this.openStandby(), 600);
+      }
+    } catch (e) {}
     // 起始頁:?page= 或 /songs 這種路徑深連結優先(可直接分享某個分頁),其次元件 props
     let sp = this.props.startPage;
     // 網址同步：先記下各鍵的預設值（之後只把「非預設」的值寫進網址），再讀網址裡的分頁與子分頁／篩選
@@ -1481,11 +1490,13 @@ class Component extends DCLogic {
       if (i >= steps) { clearInterval(a._ft); a._ft = null; if (done) done(); }
     }, 50);
   }
-  _disposeAudio(a) {
+  _disposeAudio(a, keep) {
     if (!a) return;
     if (a._ft) { clearInterval(a._ft); a._ft = null; }
     a.ontimeupdate = a.onended = a.onerror = a.onplaying = a.onloadedmetadata = a.onpause = a.onplay = null;
     try { a.pause(); } catch (e) {}
+    /* iPhone／iPad 共用的 audio 只是要換歌時不清空：清空再馬上設新網址，Safari 會晚一步丟出「空網址」的錯誤或事件，被算到新歌頭上 */
+    if (keep && a === this._oneEl) return;
     try { a.removeAttribute('src'); a.load(); } catch (e) {}
   }
   /* ---------- 原生系統適配 ---------- */
@@ -1608,7 +1619,7 @@ class Component extends DCLogic {
     if (this._sb || this._sbOpening) return;
     this._sbOpening = true;
     try {
-      const [m, ci] = await Promise.all([import('./js/standby.js?v=d9f0bea19c'), import(scData('cards-index.js'))]);
+      const [m, ci] = await Promise.all([import('./js/standby.js?v=4865e65013'), import(scData('cards-index.js'))]);
       const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (id <= 26 && !names[id]) names[id] = this._introTr(n); });
       this._sb = m.openStandby({
         asset: this.ASSET, cards: ci.CARDS || [], names, colors: this.CHARA_COLOR, tr: x => this._introTr(x),
@@ -1743,8 +1754,8 @@ class Component extends DCLogic {
       } catch (e) {}
     }, 3000);
   }
-  _killAudio() {
-    this._disposeAudio(this._audio); this._audio = null;
+  _killAudio(keep) {
+    this._disposeAudio(this._audio, keep); this._audio = null;
     this._disposeAudio(this._nextA); this._nextA = null;
   }
   songAbn(x) {   // 依偏好挑選音源版本：虛擬歌手 ver／世界 ver（如無則回退）
@@ -1760,12 +1771,13 @@ class Component extends DCLogic {
   _one() { return this._os() === 'ios'; }
   _newAudio(abn) {   // 建 audio（iPhone 共用同一個），載入 metadata 後定位到起播秒（全曲版、no-referrer 繞防盜連）
     const isOst = /^ost:/.test(abn);   // 原聲帶／活動 BGM：網址另外查表，而且一律放完整版（沒有試聽片段）
-    const c = this._AC, url = isOst ? (this._ostUrl[abn] || '') : 'https://storage.sekai.best/sekai-jp-assets/music/long/' + abn + '/' + abn + '.mp3';
+    const c = this._AC, cands = this._audioCands(isOst ? (this._ostUrl[abn] || '') : 'https://storage.sekai.best/sekai-jp-assets/music/long/' + abn + '/' + abn + '.mp3'), url = cands.shift() || '';
     let a;
     if (this._one()) { a = this._oneEl || (this._oneEl = new Audio()); a._switching = true; a.src = url; }   // 換歌期間的 pause 事件不算使用者暫停
     else a = new Audio(url);
+    a.__sbOwn = true; a._cands = cands;   // __sbOwn：js/sb-fallback.js 不要自己把網址換到鏡像（它換的鏡像沒有音檔），由 _recover 照順序換
     a.preload = 'auto'; try { a.volume = 0; } catch (e) {}
-    a._st = 0; a._fi = false; a._fo = false; a._abn = abn; a._alt = false; a._full = isOst;
+    a._st = 0; a._fi = false; a._fo = false; a._abn = abn; a._full = isOst; a._live = false; a._rec = false; a._retry = false;
     a._tok = (this._aTok = (this._aTok || 0) + 1);   // 這次載入的序號：iPhone／iPad 共用同一個 audio，舊歌晚到的 play() 失敗要認得出來、不能算到新歌頭上
     // 系統（鎖定畫面、耳機、來電）直接暫停或繼續 audio 時，播放器的狀態跟著變；淡出、曲終、換歌的暫停不算
     a.onpause = () => { if (a === this._audio && !a._fo && !a._switching && !a.ended && this.state.playAbn) this.setState({ playAbn: '' }); this._msSoon(); };
@@ -1775,7 +1787,7 @@ class Component extends DCLogic {
   }
   _wire(a) {   // 綁定「目前曲」事件：淡入、到點淡出／交叉、結束／錯誤前進
     const c = this._AC;
-    a.onplaying = () => { this._errRun = 0; a._switching = false; if (!a._fi) { a._fi = true; this._fadeTo(a, c.vol, this.state.plFull ? 1.2 : c.fin); } };
+    a.onplaying = () => { this._errRun = 0; a._switching = false; a._live = true; if (!a._fi) { a._fi = true; this._fadeTo(a, c.vol, this.state.plFull ? 1.2 : c.fin); } };
     a.ontimeupdate = () => {
       if (a !== this._audio) return;
       /* 進度回報：每 400ms 才 setState 一次，播放器收合時不報（renderVals 很重，別為看不到的進度條重算） */
@@ -1786,7 +1798,8 @@ class Component extends DCLogic {
       const full = this.state.plFull || a._full;
       const end = full ? (a.duration || Infinity) : Math.min(a._st + c.clip, a.duration || (a._st + c.clip));
       // iPhone 共用 audio：全曲播到 ended 再接下一首；試聽片段到點就在這個事件裡同步切（不經計時器，背景才不會被擋）
-      if (this._one()) { if (!full && !a._fo && a.currentTime >= end) { a._fo = true; this._onEnded(); } return; }
+      /* _live：這首真的開始出聲之後才算。Safari 換 src 後會先補發上一首的 timeupdate（currentTime 還是上一首的秒數），以前會被當成這首已經播完 */
+      if (this._one()) { if (a._live && !full && !a._fo && a.duration && a.currentTime >= end) { a._fo = true; this._onEnded(); } return; }
       if (!a._fo && a.currentTime >= end - c.fout) {
         a._fo = true;
         const ni = this._nextIdx(1);
@@ -1794,22 +1807,54 @@ class Component extends DCLogic {
         else this._fadeTo(a, 0, c.fout, () => { if (this._queue && ni >= 0) this._onEnded(); else { try { a.pause(); } catch (e) {} this.setState({ playAbn: '' }); } });
       }
     };
-    a.onended = () => { if (a === this._audio && !a._fo) this._onEnded(); };
+    a.onended = () => { if (a === this._audio && !a._fo && (a._live || !this._one())) this._onEnded(); };   // 共用 audio：上一首殘留的 ended 不算
     /* 台服獨佔曲（如 11011 ハオ、11012 前ノハナシ）的 mp3 只在 sekai-tc-assets 桶，jp 桶 404；
        反過來 JP 曲在 tc 桶也 404。先試 jp、失敗再換 tc 桶重載一次，兩邊都沒有才算真的失敗。 */
     /* 沒有 a.error 的 error 事件是換 src 後殘留的舊事件（load() 中止舊抓取），忽略 */
     const tok = a._tok;
-    a.onerror = () => { if (a !== this._audio || a._tok !== tok || !a.error) return; if (this._altSrc(a)) return; this._audioFail(); };
+    a.onerror = () => { if (a !== this._audio || a._tok !== tok || !a.error || a.error.code === 1) return; this._recover(a, 'err'); };   // code 1 = 被中止（換歌），不是壞檔
   }
-  /* jp 桶 404 → 換 tc 桶再試一次（a._alt 只試一次）。onerror 與 play().catch 兩條路都走這裡：
-     404 時 play() 的 promise 會先以 NotSupportedError 拒絕、那一刻 a.error 還是 null，
-     只靠 onerror 會被 catch 那條先 _onEnded → _killAudio 清掉，備援永遠輪不到。 */
-  _altSrc(a) {
-    if (!a || a._alt || !/sekai-jp-assets/.test(a.src || '')) return false;
-    a._alt = true; a._fi = false; a._fo = false;
+  /* 音檔的候選來源：sekai.best 日服 → 鏡像 storage.pjsk.moe 日服 → sekai.best 台服 → 鏡像台服（台服獨佔曲只在台服目錄）。
+     sekai.best 已判定掛了（js/sb-fallback.js）就先走鏡像，不要每首都先撞一次。 */
+  _audioCands(url) {
+    const m = /^https:\/\/storage\.sekai\.best\/sekai-(jp|tc)-assets\/(.+)$/.exec(url || '');
+    if (!m) return url ? [url] : [];
+    const other = m[1] === 'jp' ? 'tc' : 'jp', sb = r => 'https://storage.sekai.best/sekai-' + r + '-assets/' + m[2], mr = r => 'https://storage.pjsk.moe/sekai-' + (r === 'tc' ? 'tw' : 'jp') + '-assets/' + m[2];
+    let down = false; try { down = !!(window.sbFallback && window.sbFallback.down()); } catch (e) {}
+    return down ? [mr(m[1]), mr(other), sb(m[1]), sb(other)] : [sb(m[1]), mr(m[1]), sb(other), mr(other)];
+  }
+  _altSrc(a) {   // 換下一個候選來源重載（沒有候選了回 false）
+    const n = a && a._cands && a._cands.shift();
+    if (!n) return false;
+    a._fi = false; a._fo = false; a._rec = false; a._retry = false; a._live = false;
     const tok = a._tok;
-    try { a.src = a.src.replace('sekai-jp-assets', 'sekai-tc-assets'); a.load(); a.play().catch(err => { if (a === this._audio && a._tok === tok && !(err && err.name === 'AbortError')) this._audioFail(); }); } catch (e) { return false; }
+    try { a.src = n; a.load(); a.play().catch(err => { if (a === this._audio && a._tok === tok && !(err && /Abort|NotAllowed/.test(err.name || ''))) this._recover(a, 'alt:' + ((err && err.name) || '')); }); } catch (e) { return false; }
     return true;
+  }
+  /* 播放失敗時先確認音檔到底在不在，再決定怎麼辦。以前只要 play() 失敗或丟 error 就當成「這個素材庫沒有」，
+     改去台服素材庫找、找不到就跳下一首：iPad 的 Safari 在換歌、網路慢、剛從背景回來時常有「檔案明明在、只是這次沒播起來」的失敗，
+     就這樣一路跳下去。現在：檔案在 → 原地重試一次，再失敗就停在這首等使用者按播放（不跳）；檔案真的不在 → 換素材庫，兩邊都沒有才跳下一首。
+     onerror 與 play() 失敗兩條路都會進來，同一次載入只處理一次（_rec）。 */
+  _recover(a, why) {
+    if (!a || a._rec) return;
+    a._rec = true;
+    const tok = a._tok, url = a.src || '', live = () => a === this._audio && a._tok === tok;
+    let p;
+    try { p = fetch(url, { method: 'HEAD', cache: 'no-store', referrerPolicy: 'no-referrer' }).then(r => r.ok, () => null); } catch (e) { p = Promise.resolve(null); }
+    p.then(ok => {
+      if (!live()) return;
+      this.teleErr('audio-fail ' + (this._os() || 'pc') + ' ' + why + ' e' + (a.error ? a.error.code : '-') + ' ' + (ok === null ? '?' : ok ? 'ok' : '404') + ' ' + (/pjsk\.moe/.test(url) ? 'mr-' : /sekai\.best/.test(url) ? 'sb-' : '') + (/(tc|tw)-assets/.test(url) ? 'tc' : /jp-assets/.test(url) ? 'jp' : 'other') + (a._retry ? ' retry' : ''));   // 統計用代碼，不翻譯
+      if (ok === null && /storage\.sekai\.best/.test(url)) { try { window.sbFallback && window.sbFallback.markDown(); } catch (e) {} }   // 連 sekai.best 都連不上：之後的歌直接走鏡像
+      if (ok === false || (ok === null && /storage\.sekai\.best/.test(url))) { if (this._altSrc(a)) return; if (ok === false) { this._audioFail(); return; } }   // 檔案不在：換下一個來源，全都沒有才跳下一首
+      if (!a._retry) {   // 檔案在（或查不到）：原地重試一次，接回原本的秒數
+        a._retry = true; a._rec = false; a._resume = a.currentTime || 0;
+        try { a.src = url; a.load(); a.play().catch(err => { if (live() && !(err && /Abort|NotAllowed/.test(err.name || ''))) this._recover(a, 'retry:' + ((err && err.name) || '')); }); } catch (e) {}
+        return;
+      }
+      try { a.pause(); } catch (e) {}
+      this.setState({ playAbn: '' }); this._msSoon();
+      this._toast('這首這次沒播起來，再按一次播放試試');
+    });
   }
   _audioFail() {   // 兩個桶都失敗：連續失敗計數，超過就停，不要把清單一路跳到底或無限重載同一首
     this._errRun = (this._errRun || 0) + 1;
@@ -1857,7 +1902,7 @@ class Component extends DCLogic {
   _playSong(song) { if (!song) return; this._cur = song; this._playAbnDirect(this.songAbn(song), song.title, song.jkt || ''); }
   _playAbnDirect(abn, title, jkt) {
     if (!abn) return;
-    this._killAudio();
+    this._killAudio(true);
     this.setState({ playAbn: abn, playerCur: title || this.state.playerCur, playerJkt: jkt != null ? jkt : this.state.playerJkt, plPos: 0, plDur: 0 });
     this._msSoon();
     const a = this._audio = this._newAudio(abn);
@@ -1867,9 +1912,7 @@ class Component extends DCLogic {
       if (a !== this._audio || a._tok !== tok) return;                                          // 已經換歌了（iPhone／iPad 同一個 audio，只能靠序號分辨）
       if (err && err.name === 'AbortError') return;                                             // 被換歌／暫停打斷，不是音檔壞掉：以前會被當成 404 換桶，接著連跳好幾首
       if (err && err.name === 'NotAllowedError') { this.setState({ playAbn: '' }); return; }   // 瀏覽器擋自動播放：留在清單等使用者按播放
-      if (this._altSrc(a)) return;                                                             // jp 桶 404：換 tc 桶再試（不等 onerror）
-      if (a.error || (err && /NotSupported|Abort/.test(err.name || ''))) return;               // 其餘載入錯誤交給 onerror，兩條路只能前進一次
-      this._audioFail();
+      this._recover(a, 'play:' + ((err && err.name) || ''));                                  // 先查檔案在不在：在就重試、不在才換素材庫或跳下一首
     });
     this._preloadNext();   // 佇列模式先備好下一首
   }
@@ -5147,7 +5190,17 @@ class Component extends DCLogic {
   }
   /* Android App 下載頁：依裝置顯示不同提示（App 本身是 android/ 的 TWA 外殼，APK 在 download/sekai-center.apk）。
      發新版 APK 時改這裡的版本、大小與 SHA-256（sha256sum download/sekai-center.apk），見 android/README.md */
-  ANDROID_APK = { ver: '1.0.1', kb: 573, sha: 'a679bbbf71e61614ba7af0e8279d738165380aa11f796a67a4b42ce630291b28' };
+  /* 首頁的「裝成 Android App」提示：Android 手機、不是在 App（或加到主畫面）裡開的、沒關掉過 */
+  _apkPromo() {
+    if (this._os() !== 'android') return false;
+    try { if (localStorage.getItem('sekai-apk-off')) return false; } catch (e) {}
+    try {
+      if (/^android-app:/.test(document.referrer || '') || /[?&]src=twa/.test(location.search || '')) localStorage.setItem('sekai-in-twa', '1');   // 從 App 開過一次就記住（之後換頁網址沒有 src 了）
+      if (localStorage.getItem('sekai-in-twa') || matchMedia('(display-mode: standalone)').matches) return false;
+    } catch (e) {}
+    return true;
+  }
+  ANDROID_APK = { ver: '1.1.0', kb: 575, sha: '50ffd62a3db447bef519ae66e9717c03c440238c0dc9d3cea5346e623e25ca13' };
   androidVals() {
     let ua = '', standalone = false, twa = false;
     try { ua = navigator.userAgent || ''; } catch (e) {}
@@ -11120,6 +11173,9 @@ class Component extends DCLogic {
       isCredits: s.page === 'credits',
       isStatus: s.page === 'status',
       isAndroid: s.page === 'android',
+      apkPromo: s.page === 'home' && this._apkPromo(),
+      onApkGo: () => this.go('android'),
+      onApkClose: () => { try { localStorage.setItem('sekai-apk-off', '1'); } catch (e) {} this.setState({ discV: (this.state.discV || 0) + 1 }); },
       isCos3d: s.page === 'cos3d',
       ...(s.page === 'cos3d' && this.c3Vals ? this.c3Vals(s) : { c3Ready: false, c3Loading: true }),
       ...(s.page === 'android' ? this.androidVals() : {}),

@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 由 tools/build-android.py 產生，不要手改 -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="standby" android:enabled="true" android:icon="@drawable/ic_sc_standby"
+        android:shortcutShortLabel="@string/sc_standby" android:shortcutLongLabel="@string/sc_standby_long">
+        <intent android:action="android.intent.action.VIEW"
+            android:targetPackage="com.projectsekaicenter.app"
+            android:targetClass="com.projectsekaicenter.app.LauncherActivity"
+            android:data="https://project-sekai-center.com/?standby=1&amp;src=twa-shortcut"/>
+    </shortcut>
     <shortcut android:shortcutId="event" android:enabled="true" android:icon="@drawable/ic_sc_event"
         android:shortcutShortLabel="@string/sc_event" android:shortcutLongLabel="@string/sc_event_long">
         <intent android:action="android.intent.action.VIEW"

@@ -15,8 +15,8 @@ android {
         // 35 起 Android 15 強制畫到狀態列底下（edge-to-edge）；沒有 Chrome、改用 WebView 開的手機
         // 舊版 WebView 不會回報狀態列高度，網頁標題列就被蓋住半截。不上 Google Play，先用 34 避開。
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.1.0"
     }
 
     signingConfigs {

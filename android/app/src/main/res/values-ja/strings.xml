@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">SEKAI リソースセンター</string>
     <string name="launcher_name">SEKAI センター</string>
+    <string name="sc_standby">待機画面</string>
+    <string name="sc_standby_long">待機画面：時計と限定カード</string>
     <string name="sc_event">イベント</string>
     <string name="sc_event_long">イベント：ボーダー・ランキング</string>
     <string name="sc_db">図鑑</string>
