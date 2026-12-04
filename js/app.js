@@ -23,7 +23,7 @@ class Component extends DCLogic {
     } catch (e) { return 'tw'; }
   })();
   JP_MASTER = 'https://raw.githubusercontent.com/Sekai-World/sekai-master-db-diff/main';
-  JP_DB_FILES = ['gameCharacters', 'characterProfiles', 'unitProfiles', 'gameCharacterUnits', 'materials', 'mysekaiMaterials', 'tips',
+  JP_DB_FILES = ['gameCharacters', 'events', 'characterProfiles', 'unitProfiles', 'gameCharacterUnits', 'materials', 'mysekaiMaterials', 'tips',
                  'musicSoundTracks', 'musicSoundTrackCategories', 'mobCharacters', 'eventCards', 'limitedLoginBonuses', 'mysekaiBlueprints', 'userInformations',
                  // 終章與 WL3 的規則表：日服模式要讀日服自己的（技能上限、玩偶上限、特效卡張數、稱號加成、總合力上限）
                  'eventCardBonusLimits', 'eventSkillScoreUpLimits', 'eventHonorBonuses', 'eventMysekaiFixtureGameCharacterPerformanceBonusLimits', 'eventTotalPowerLimits'];
@@ -1729,6 +1729,7 @@ class Component extends DCLogic {
     else a = new Audio(url);
     a.preload = 'auto'; try { a.volume = 0; } catch (e) {}
     a._st = 0; a._fi = false; a._fo = false; a._abn = abn; a._alt = false;
+    a._tok = (this._aTok = (this._aTok || 0) + 1);   // 這次載入的序號：iPhone／iPad 共用同一個 audio，舊歌晚到的 play() 失敗要認得出來、不能算到新歌頭上
     // 系統（鎖定畫面、耳機、來電）直接暫停或繼續 audio 時，播放器的狀態跟著變；淡出、曲終、換歌的暫停不算
     a.onpause = () => { if (a === this._audio && !a._fo && !a._switching && !a.ended && this.state.playAbn) this.setState({ playAbn: '' }); this._msSoon(); };
     a.onplay = () => { if (a === this._audio && !this.state.playAbn) this.setState({ playAbn: a._abn }); this._msSoon(); };
@@ -1759,7 +1760,8 @@ class Component extends DCLogic {
     /* 台服獨佔曲（如 11011 ハオ、11012 前ノハナシ）的 mp3 只在 sekai-tc-assets 桶，jp 桶 404；
        反過來 JP 曲在 tc 桶也 404。先試 jp、失敗再換 tc 桶重載一次，兩邊都沒有才算真的失敗。 */
     /* 沒有 a.error 的 error 事件是換 src 後殘留的舊事件（load() 中止舊抓取），忽略 */
-    a.onerror = () => { if (a !== this._audio || !a.error) return; if (this._altSrc(a)) return; this._audioFail(); };
+    const tok = a._tok;
+    a.onerror = () => { if (a !== this._audio || a._tok !== tok || !a.error) return; if (this._altSrc(a)) return; this._audioFail(); };
   }
   /* jp 桶 404 → 換 tc 桶再試一次（a._alt 只試一次）。onerror 與 play().catch 兩條路都走這裡：
      404 時 play() 的 promise 會先以 NotSupportedError 拒絕、那一刻 a.error 還是 null，
@@ -1767,7 +1769,8 @@ class Component extends DCLogic {
   _altSrc(a) {
     if (!a || a._alt || !/sekai-jp-assets/.test(a.src || '')) return false;
     a._alt = true; a._fi = false; a._fo = false;
-    try { a.src = a.src.replace('sekai-jp-assets', 'sekai-tc-assets'); a.load(); a.play().catch(() => { if (a === this._audio) this._audioFail(); }); } catch (e) { return false; }
+    const tok = a._tok;
+    try { a.src = a.src.replace('sekai-jp-assets', 'sekai-tc-assets'); a.load(); a.play().catch(err => { if (a === this._audio && a._tok === tok && !(err && err.name === 'AbortError')) this._audioFail(); }); } catch (e) { return false; }
     return true;
   }
   _audioFail() {   // 兩個桶都失敗：連續失敗計數，超過就停，不要把清單一路跳到底或無限重載同一首
@@ -1821,8 +1824,10 @@ class Component extends DCLogic {
     this._msSoon();
     const a = this._audio = this._newAudio(abn);
     this._wire(a);
+    const tok = a._tok;
     a.play().catch(err => {
-      if (a !== this._audio) return;
+      if (a !== this._audio || a._tok !== tok) return;                                          // 已經換歌了（iPhone／iPad 同一個 audio，只能靠序號分辨）
+      if (err && err.name === 'AbortError') return;                                             // 被換歌／暫停打斷，不是音檔壞掉：以前會被當成 404 換桶，接著連跳好幾首
       if (err && err.name === 'NotAllowedError') { this.setState({ playAbn: '' }); return; }   // 瀏覽器擋自動播放：留在清單等使用者按播放
       if (this._altSrc(a)) return;                                                             // jp 桶 404：換 tc 桶再試（不等 onerror）
       if (a.error || (err && /NotSupported|Abort/.test(err.name || ''))) return;               // 其餘載入錯誤交給 onerror，兩條路只能前進一次
@@ -7014,12 +7019,19 @@ class Component extends DCLogic {
   }
   loadOst() {
     return this.dbRun('ost', async () => {
-      const [tr, cat] = await Promise.all([this.dbGet('musicSoundTracks'), this.dbGet('musicSoundTrackCategories')]);
+      const [tr, cat, evs] = await Promise.all([this.dbGet('musicSoundTracks'), this.dbGet('musicSoundTrackCategories'), this.dbGet('events').catch(() => [])]);
       const cats = (cat || []).map(c => ({ id: c.id, name: this.OST_CAT[c.name] || c.name }));
       const rows = (tr || []).slice().sort((a, b) => (a.seq || 0) - (b.seq || 0)).map(x => ({
         id: x.id, title: x.title || '', cat: x.musicSoundTrackCategoryId || 0,
         url: this.ASSET + '/' + String(x.assetbundleName || '').replace(/^\/+/, '') + '/' + x.assetbundleFileName + '.mp3' }));
-      return { rows, cats };
+      /* 活動 BGM：每期活動畫面的背景音樂（events 的 bgmAssetbundleName → event/<活動>/bgm/<活動>_top.mp3）。
+         遊戲的原聲帶列表沒有收，這裡另外加一類；只列已經開始的活動，新的在前。台服獨有的檔在 tc 桶，播放失敗時自動換桶（ostToggle） */
+      const now = Date.now();
+      const ev = (evs || []).filter(e => e && e.bgmAssetbundleName && (e.startAt || 0) <= now).sort((a, b) => b.id - a.id).map(e => ({
+        id: this.OST_EV + e.id, title: e.name || ('#' + e.id), cat: this.OST_EV, evId: e.id,
+        url: this.ASSET + '/' + String(e.bgmAssetbundleName).replace(/^\/+/, '') + '.mp3' }));
+      if (ev.length) cats.push({ id: this.OST_EV, name: '活動 BGM' });
+      return { rows: rows.concat(ev), cats };
     });
   }
   loadLives() {
@@ -7037,6 +7049,7 @@ class Component extends DCLogic {
         s: x.startAt || 0, e: x.endAt || 0 })).filter(x => x.title).sort((x, y) => (y.s - x.s) || (y.id - x.id));
     });
   }
+  OST_EV = 100000;   // 活動 BGM 的分類 id 與曲目 id 起點（避開遊戲原聲帶的 id）
   /* 原聲帶播放：獨立於歌曲播放器（那邊有交叉淡入淡出與佇列，BGM 不需要），同時只有一條在響 */
   ostToggle(id) {
     const d = this.state.ost; if (!d) return;
@@ -7046,10 +7059,14 @@ class Component extends DCLogic {
     try { this._killAudio(); this.setState({ playAbn: '' }); } catch (e) {}
     const a = new Audio(t.url); a.preload = 'auto'; a.volume = 0.8;
     a.onended = () => { if (a === this._ost) this.setState({ ostPlay: 0 }); };
-    a.onerror = () => { if (a === this._ost && a.error) { this._ost = null; this.setState({ ostPlay: 0 }); this._toast('音檔無法載入'); } };
+    a.onerror = () => {
+      if (a !== this._ost || !a.error) return;
+      if (!a._alt && /sekai-jp-assets/.test(a.src)) { a._alt = true; a.src = a.src.replace('sekai-jp-assets', 'sekai-tc-assets'); a.play().catch(() => {}); return; }   // 台服獨有的 BGM 在 tc 桶
+      this._ost = null; this.setState({ ostPlay: 0 }); this._toast('音檔無法載入');
+    };
     this._ost = a;
     this.setState({ ostPlay: id });
-    a.play().catch(() => { if (a === this._ost) { this._ost = null; this.setState({ ostPlay: 0 }); this._toast('音檔無法播放'); } });
+    a.play().catch(err => { if (a !== this._ost || a._alt || (err && /NotSupported|Abort/.test(err.name || ''))) return; this._ost = null; this.setState({ ostPlay: 0 }); this._toast('音檔無法播放'); });   // 載入錯誤交給 onerror（會先換桶再試）
   }
   ostStop() {
     const a = this._ost; this._ost = null;
