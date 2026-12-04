@@ -29,11 +29,10 @@ import { handleCal } from './cal.js';
 import { handleHaruki, handleHarukiBot, harukiLive } from './haruki.js';
 import { dueTasks, finishTask, addEvent, claimTask, reclaimStaleTasks } from './db.js';
 import { runApplyReview } from './review.js';
-import { handleTelemetry, teleMaintain, stateGet, stateSet } from './telemetry.js';
+import { handleTelemetry, teleMaintain, stateGet } from './telemetry.js';
 import { handleContrib } from './contrib.js';
 import { handleLyrics, handleAsr, handleAlign } from './lyrics.js';
 import { injectSecrets } from './secrets.js';
-import { handleYtInst, runYtInst } from './ytinst.js';
 import { checkPipeline, pipelineStatus } from './pipeline.js';
 
 const API = 'https://api.hisekai.org/tw/event/live/top100';
@@ -404,8 +403,6 @@ export default {
     if (p === '/lyrics/tr') return handleLyrics(req, env, url);
     /* 練歌房：LRCLIB 沒有歌詞的歌，AI 聽遊戲版音檔辨識歌詞＋時間軸（見 lyrics.js 的 handleAsr） */
     if (p === '/lyrics/asr') return handleAsr(req, env, url);
-    /* 練歌房：完整版伴奏影片（YouTube Data API 搜到的，見 ytinst.js） */
-    if (p === '/lyrics/yt-inst') return handleYtInst(req, env);
     /* 練歌房：完整版歌詞自動對齊到遊戲版（AI 聽音檔找出唱了哪幾行、各從幾秒開始） */
     if (p === '/lyrics/align') return handleAlign(req, env, url);
     /* 系統狀態（公開、只讀）：資料管線最近一次檢查 + 逐局追蹤器自己的狀態。給網站的「系統狀態」頁。 */
@@ -467,19 +464,8 @@ export default {
     ctx.waitUntil(stub.fetch(new Request('https://do/ensure')));
 
     if (!env.DB) return;                 // D1 還沒綁上就只做看門狗
-    await injectSecrets(env);            // 後台設定的金鑰（排程也要用得到，例如 YOUTUBE_API_KEY）
+    await injectSecrets(env);            // 後台設定的金鑰（排程也要用得到）
     ctx.waitUntil((async () => {
-      /* 完整版伴奏搜尋：每 15 分鐘 1 首（YouTube 免費額度每天約 95 首）；額度用完就停到隔天（UTC） */
-      if (env.YOUTUBE_API_KEY) {
-        try {
-          const st = await stateGet(env.DB, 'ytinst:next');
-          if (!st || Date.now() >= +st.val) {
-            const r = await runYtInst(env, 1);
-            const next = r.quota ? (Math.floor(Date.now() / 86400e3) + 1) * 86400e3 + 600e3 : Date.now() + (r.left ? 15 * 60e3 : 6 * 3600e3);
-            await stateSet(env.DB, 'ytinst:next', next);
-          }
-        } catch (e) { console.error('ytinst', e && e.message); }
-      }
       try { await runWatches(env); } catch (e) { console.error('runWatches', e && e.message); }
       try { await runDueTasks(env); } catch (e) { console.error('runDueTasks', e && e.message); }
       /* 通知改成站內為主:沒設定 Resend 就不必每分鐘撈一次待寄清單。

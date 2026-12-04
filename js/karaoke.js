@@ -341,24 +341,17 @@ export function mountKaraoke(root, ctx) {
     else showMv($('.kr-mvsel').value || 'none');
   };
   /* 版本：完整版（YouTube）在前、遊戲版在後；keep＝換版本時保留目前秒數（只有遊戲版之間） */
-  /* 去人聲模式：選的版本 → 實際播的來源
-     完整版：有完整版伴奏影片（YT.i）就播它；沒有就換遊戲版（官方伴奏 > 即時消除人聲）
-     遊戲版：這首有官方伴奏（Inst.）就換過去；沒有就在原本的音檔上即時消除中央人聲（Web Audio） */
+  /* 去人聲模式：一律在網站端做，不用 YouTube（YouTube iframe 的聲音網頁碰不到）→ 改播站內的遊戲版音檔：
+     這首有官方伴奏（Inst.）就播它；沒有就在原本的音檔上即時消除中央人聲（Web Audio）。選的是完整版也一樣換過來。 */
   const effOpt = o => {
     if (!pref.novoc || !o) return o;
     const gi = opts.find(x => x.k === 'g' && x.v[1] === 'i');
-    if (o.k === 'y') {
-      const yi = cur && (YTD[cur.id] || {}).i;
-      if (yi) return { k: 'y', vid: yi[0], len: yi[1], alts: yi.slice(2), how: 'yi' };
-      if (gi) return Object.assign({}, gi, { how: 'gi', fb: 1 });
-      const g = opts.find(x => x.k === 'g' && x.v[1] === 's') || opts.find(x => x.k === 'g');
-      return g ? Object.assign({}, g, { how: 'dsp', fb: 1 }) : o;
-    }
-    if (o.v && o.v[1] === 'i') return Object.assign({}, o, { how: 'gi' });
-    return gi ? Object.assign({}, gi, { how: 'gi' }) : Object.assign({}, o, { how: 'dsp' });
+    if (gi) return Object.assign({}, gi, { how: 'gi', fb: o.k === 'y' ? 1 : 0 });
+    const g = o.k === 'g' ? o : (opts.find(x => x.k === 'g' && x.v[1] === 's') || opts.find(x => x.k === 'g'));
+    return g ? Object.assign({}, g, { how: 'dsp', fb: o.k === 'y' ? 1 : 0 }) : o;
   };
-  const NV_MSG = { yi: '完整版伴奏', gi: '官方伴奏', dsp: '即時消除' };
-  const NV_TIP = { yi: '去人聲：播完整版的官方伴奏', gi: '去人聲：遊戲裡的官方伴奏（Inst.）', dsp: '去人聲：這首沒有官方伴奏，即時消除中央的人聲（效果依歌曲而定）' };
+  const NV_MSG = { gi: '官方伴奏', dsp: '即時消除' };
+  const NV_TIP = { gi: '去人聲：遊戲裡的官方伴奏（Inst.）', dsp: '去人聲：這首沒有官方伴奏，即時消除中央的人聲（效果依歌曲而定）' };
   let effK = '';
   const useOpt = (i, play, quiet, keepT) => {
     const o = opts[i]; if (!o) return; optI = i;
@@ -383,7 +376,7 @@ export function mountKaraoke(root, ctx) {
     else autoAlign();
     if (!quiet) { pref.full = o.k === 'y'; savePref(); }
     nvBtn(pref.novoc && e.how);
-    if (pref.novoc && e.fb) status(tr('這首沒有完整版伴奏，去人聲時先改播遊戲版'));
+    if (pref.novoc && e.fb) status(tr('去人聲在網站端處理，改播遊戲版'));
     tick(true);
   };
 
@@ -759,10 +752,6 @@ export function mountKaraoke(root, ctx) {
     if (closed) return;
     SONGS = (si.SONGS || []).slice().sort((a, b) => (b.published || 0) - (a.published || 0));
     VOC = ki.VOC || {}; MVO = new Set(ki.MV_O || []); MVS = new Set(ki.MV_S || []); YTD = yi.YT || {};
-    // 完整版伴奏：VocaDB 沒登的，Worker 用 YouTube Data API 搜到的補進來（去人聲時完整版直接換播伴奏影片）
-    if (ctx.api) fetch(ctx.api + '/lyrics/yt-inst').then(r => r.json()).then(d => {
-      Object.entries((d && d.map) || {}).forEach(([id, v]) => { if (YTD[id] && !YTD[id].i && Array.isArray(v) && v[0]) YTD[id].i = [String(v[0]), +v[1] || 0]; });
-    }).catch(() => {});
     status(''); renderList();
     if (ctx.startId && SONGS.some(s => s.id === +ctx.startId)) { select(+ctx.startId, false); fold(true); } else fold(!mobile() ? false : true);
   }).catch(() => status(tr('歌曲清單載不到，重新整理再試一次')));
