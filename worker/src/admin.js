@@ -22,6 +22,7 @@ import { chatGemini, hasGemini, geminiModel, listGeminiModels, runLanes, lanesRe
 import { teleReport } from './telemetry.js';
 import { checkPipeline, pipelineStatus } from './pipeline.js';
 import { listSecrets, setSecret } from './secrets.js';
+import { aiLogReport } from './lyrics.js';
 
 /* 模型 id 與參數依 claude-api skill 查證，不是憑記憶寫的。
    Opus 5 預設就跑 adaptive thinking，不必（也不能）再給 budget_tokens；
@@ -783,6 +784,11 @@ export async function handleAdmin(req, env, url, user) {
         model_available: models ? models.indexOf(model) >= 0 : null,
         models, models_error: listErr, call,
       });
+    }
+
+    /* 練歌房 AI 歌詞紀錄（辨識／對齊，每次叫 AI 一筆） */
+    if (p === '/admin/lyrics-log' && req.method === 'GET') {
+      return json(await aiLogReport(env, +url.searchParams.get('limit') || 50));
     }
 
     /* 後台設定的 AI 金鑰（見 secrets.js）：只回狀態與末四碼，原文不回傳 */

@@ -149,16 +149,23 @@ export async function pickAudioModel(env, fetchImpl = fetch, force) {
   return env.AI_GEMINI_MODEL || ASR_MODEL;
 }
 /* 打 Gemini 的 generateContent；模型 404（下架、改名）就重新挑一次再試一次 */
+const _sleep = ms => new Promise(r => setTimeout(r, ms));
 async function geminiAudio(env, body, fetchImpl) {
-  for (let i = 0; i < 2; i++) {
-    const model = await pickAudioModel(env, fetchImpl, i > 0);
-    const r = await fetchImpl('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
-      body: JSON.stringify(body), signal: AbortSignal.timeout(150_000),
-    });
+  let picked = 0;
+  for (let i = 0; i < 4; i++) {
+    const model = await pickAudioModel(env, fetchImpl, picked > 0);
+    let r;
+    try {
+      r = await fetchImpl('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+        body: JSON.stringify(body), signal: AbortSignal.timeout(150_000),
+      });
+    } catch (e) { if (i < 3) { await _sleep(1500); continue; } throw e; }   // 連線中斷／逾時：等一下再試
     const raw = await r.text();
     let d = null; try { d = JSON.parse(raw); } catch (e) {}
-    if (r.status === 404 && i === 0 && !env.AI_ASR_MODEL) { _badAudio.add(model); _resetAudioModel(); continue; }
+    if (r.status === 404 && !picked && !env.AI_ASR_MODEL) { picked++; _badAudio.add(model); _resetAudioModel(); continue; }
+    // 同時送好幾段常被限流（429）或遇到暫時錯誤（5xx）：退避後重試
+    if ((r.status === 429 || r.status >= 500) && i < 3) { await _sleep(2000 * (i + 1) + Math.random() * 1000); continue; }
     if (!r.ok) throw new Error('gemini_http_' + r.status + ':' + model);
     const c = (((d && d.candidates) || [])[0] || {}).content;
     return { text: ((c && c.parts) || []).map(p => p.text || '').join(''), model };
@@ -276,34 +283,49 @@ function parseAsr(s) {
     .sort((a, b) => a.t - b.t);
 }
 
+/* 分段辨識的共用流程：chunks＝[{start, end, own}]，media(c) 回這段要送的媒體 part（MP3 片段或 YouTube 影片區段）。
+   每段最多問 2 次；有段落失敗時，只要成功的段落佔 6 成以上就照樣採用（少幾句總比整首失敗好）。 */
+async function transcribeChunks(env, chunks, dur, media, fetchImpl, extraCfg) {
+  let model = '', ok = 0, lastErr = null;
+  const parts = await Promise.all(chunks.map(async (c, k) => {
+    let got = null;
+    for (let i = 0; i < 2 && !got; i++) {
+      try {
+        const r = await geminiAudio(env, {
+          contents: [{ role: 'user', parts: [media(c), { text: chunkPrompt(c, dur) }] }],
+          generationConfig: Object.assign({ temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 32000 }, extraCfg || {}),
+        }, fetchImpl);
+        got = parseAsr(r.text); model = r.model;
+      } catch (e) { lastErr = e; }
+    }
+    if (!got) return [];
+    ok++;
+    // 影片區段有時回「從影片開頭算」的秒數：全部都落在區段內、又超出區段長度，就當成絕對秒數
+    const len = c.end - c.start;
+    const abs = c.start > 5 && got.length && got.every(x => x.t >= c.start - 1.5) && got.some(x => x.t > len + 2);
+    const base = abs ? 0 : c.start;
+    const lo = k === 0 ? -1 : c.start, hi = k === chunks.length - 1 ? 1e9 : c.own;
+    const sh = v => Math.round((base + v) * 100) / 100;
+    return got.map(x => Object.assign({ t: sh(x.t), text: x.text }, x.e ? { e: sh(x.e) } : {}, x.w ? { w: x.w.map(p => [sh(p[0]), p[1]]) } : {}))
+      .filter(x => x.t >= lo && x.t < hi && x.t <= dur + 0.5 && x.t - c.start <= len + 0.5);
+  }));
+  if (ok < Math.ceil(chunks.length * 0.6)) throw lastErr || new Error('asr_chunks_failed');
+  const lines = [].concat(...parts).sort((a, b) => a.t - b.t)
+    .filter((x, i, a) => !(i && a[i - 1].text === x.text && x.t - a[i - 1].t < 1.5));   // 接縫處重複的同一句去掉
+  return { lines: lines.slice(0, MAX_LINES), model, dur };
+}
+/* 不切檔案、只算時間區段（YouTube 用）：每段 WIN 秒、每 STEP 秒一段 */
+export function timeWindows(dur, WIN = 36, STEP = 28) {
+  const out = [];
+  for (let st = 0; st < dur - 1; st += STEP) { out.push({ start: st, end: Math.min(dur, st + WIN), own: st + STEP }); if (st + WIN >= dur) break; }
+  return out;
+}
+
 export async function transcribeAudio(env, audioBuf, fetchImpl = fetch) {
   const dur = mp3Duration(audioBuf);
   /* 主要做法：切成約 36 秒的片段（重疊 8 秒）同時問，各段的秒數只在 36 秒內，不會像整首一起聽那樣越到後面越漂（實測整首聽會差到 10 秒以上） */
   const chunks = dur ? mp3Chunks(audioBuf) : [];
-  if (chunks.length >= 2) {
-    let model = '';
-    const parts = await Promise.all(chunks.map(async (c, k) => {
-      // pro 型號會先「思考」、思考也算輸出額度：額度給大，回來不是 JSON 就重問一次
-      let got = null, err = null;
-      for (let i = 0; i < 2 && !got; i++) {
-        try {
-          const r = await geminiAudio(env, {
-            contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'audio/mpeg', data: b64(c.bytes) } }, { text: chunkPrompt(c, dur) }] }],
-            generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 32000 },
-          }, fetchImpl);
-          got = parseAsr(r.text); model = r.model;
-        } catch (e) { err = e; }
-      }
-      if (!got) throw err || new Error('asr_chunk');
-      const lo = k === 0 ? -1 : c.start, hi = k === chunks.length - 1 ? 1e9 : c.own;
-      const sh = v => Math.round((c.start + v) * 100) / 100;
-      return got.map(x => Object.assign({ t: sh(x.t), text: x.text }, x.e ? { e: sh(x.e) } : {}, x.w ? { w: x.w.map(p => [sh(p[0]), p[1]]) } : {}))
-        .filter(x => x.t >= lo && x.t < hi && x.t <= dur + 0.5 && (x.t - c.start) <= (c.end - c.start) + 0.5);
-    }));
-    const lines = [].concat(...parts).sort((a, b) => a.t - b.t)
-      .filter((x, i, a) => !(i && a[i - 1].text === x.text && x.t - a[i - 1].t < 1.5));   // 接縫處重複的同一句去掉
-    return { lines: lines.slice(0, MAX_LINES), model, dur };
-  }
+  if (chunks.length >= 2) return transcribeChunks(env, chunks, dur, c => ({ inline_data: { mime_type: 'audio/mpeg', data: b64(c.bytes) } }), fetchImpl);
   const data = b64(audioBuf);
   const ask = text => geminiAudio(env, {
     contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'audio/mpeg', data } }, { text }] }],
@@ -323,6 +345,58 @@ export async function transcribeAudio(env, audioBuf, fetchImpl = fetch) {
   return { lines: lines.slice(0, MAX_LINES), model: first.model, dur };
 }
 
+/* AI 歌詞紀錄：每一次真的叫 AI（辨識／對齊）都記一筆，成功失敗都記（快取命中不記）。不限次數，但留下紀錄給後台看。 */
+let _logSchema = null;
+function logSchema(db) {
+  if (!_logSchema) {
+    _logSchema = db.prepare(`CREATE TABLE IF NOT EXISTS lyrics_ai_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, src TEXT, ok INTEGER, detail TEXT, lines INTEGER, model TEXT, ms INTEGER, ip TEXT, created_at INTEGER NOT NULL)`).run()
+      .then(() => db.prepare('CREATE INDEX IF NOT EXISTS lyrics_ai_log_at ON lyrics_ai_log(created_at)').run())
+      .catch(e => { _logSchema = null; throw e; });
+  }
+  return _logSchema;
+}
+export function _resetLogSchema() { _logSchema = null; }
+export async function aiLog(env, x) {
+  try {
+    await logSchema(env.DB);
+    await env.DB.prepare('INSERT INTO lyrics_ai_log (kind, src, ok, detail, lines, model, ms, ip, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(x.kind, x.src, x.ok ? 1 : 0, String(x.detail || '').slice(0, 120), x.lines || 0, x.model || '', x.ms || 0, x.ip || '', Date.now()).run();
+  } catch (e) {}
+}
+/* 後台：最近的紀錄＋今天／近 7 天統計 */
+export async function aiLogReport(env, limit = 50) {
+  await logSchema(env.DB);
+  const rows = await env.DB.prepare('SELECT kind, src, ok, detail, lines, model, ms, ip, created_at FROM lyrics_ai_log ORDER BY id DESC LIMIT ?').bind(Math.min(200, limit)).all();
+  const since = dayStart(Date.now());
+  const agg = await env.DB.prepare(`SELECT kind, SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) AS today, SUM(CASE WHEN created_at >= ? AND ok = 1 THEN 1 ELSE 0 END) AS today_ok,
+    COUNT(*) AS week, SUM(ok) AS week_ok, COUNT(DISTINCT ip) AS users FROM lyrics_ai_log WHERE created_at >= ? GROUP BY kind`).bind(since, since, since - 6 * 86400e3).all();
+  return { rows: rows.results || [], stats: agg.results || [] };
+}
+/* 同一首正在辨識中又有人來要：等同一個結果，不重複叫 AI（每個執行個體內） */
+const _inflight = new Map();
+const once = (k, fn) => { if (!_inflight.has(k)) _inflight.set(k, fn().finally(() => _inflight.delete(k))); return _inflight.get(k); };
+/* 上限：預設不限（一般用戶也能無限辨識）；有設環境變數才擋 */
+async function overCap(env, table, since, ip, dayVar, ipVar) {
+  const capDay = +env[dayVar] || 0, capIp = +env[ipVar] || 0;
+  if (capDay) { const all = await env.DB.prepare('SELECT COUNT(*) AS n FROM ' + table + ' WHERE created_at >= ?').bind(since).first(); if (all && all.n >= capDay) return 'cap_day'; }
+  if (capIp) { const mine = await env.DB.prepare('SELECT COUNT(*) AS n FROM ' + table + ' WHERE created_at >= ? AND ip = ?').bind(since, ip).first(); if (mine && mine.n >= capIp) return 'cap_ip'; }
+  return '';
+}
+
+/* 站上的完整版清單：影片 id → 秒數（清單格式 ["影片id",秒數,…]），每個執行個體記 1 小時 */
+let _ytList = { at: 0, text: '' };
+export function _resetYtList() { _ytList = { at: 0, text: '' }; }
+async function ytLenFromSite(env, id, fetchImpl) {
+  if (!_ytList.text || Date.now() - _ytList.at > 3600e3) {
+    try { const r = await fetchImpl((env.SITE_BASE || 'https://project-sekai-center.com') + '/data/karaoke-yt.js', { signal: AbortSignal.timeout(15_000) });
+      if (r.ok) _ytList = { at: Date.now(), text: await r.text() }; } catch (e) {}
+  }
+  const m = _ytList.text.match(new RegExp('"' + id.replace(/[^A-Za-z0-9_-]/g, '') + '",(\\d+)'));
+  const len = m ? +m[1] : 0;
+  return len >= 60 && len <= 900 ? len : 0;
+}
+
 export async function handleAsr(req, env, url, fetchImpl = fetch) {
   const origin = allowOrigin(req, env);
   const h = { vary: 'Origin' };
@@ -330,31 +404,49 @@ export async function handleAsr(req, env, url, fetchImpl = fetch) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
   if (req.headers.get('Origin') && !origin) return json({ error: 'origin' }, 403, h);
   if (req.method !== 'GET') return json({ error: 'method' }, 405, h);
-  const abn = url.searchParams.get('abn') || '';
-  if (!/^[a-z0-9_]{3,40}$/i.test(abn)) return json({ error: 'bad_abn' }, 400, h);
+  const abn = url.searchParams.get('abn') || '', yt = url.searchParams.get('yt') || '';
+  if (yt ? !/^[A-Za-z0-9_-]{11}$/.test(yt) : !/^[a-z0-9_]{3,40}$/i.test(abn)) return json({ error: yt ? 'bad_yt' : 'bad_abn' }, 400, h);
   if (!env.DB) return json({ error: 'no_db' }, 503, h);
   await asrSchema(env.DB);
 
-  const key = 'v4:' + abn;   // v4：分段辨識＋每句結束時間與逐詞時間（v1 漏最後一段副歌、v2 時間越漂越遠、v3 沒有逐詞時間，都不再使用）
+  const key = yt ? 'yt4:' + yt : 'v4:' + abn;   // v4：分段辨識＋每句結束時間與逐詞時間（v1 漏最後一段副歌、v2 時間越漂越遠、v3 沒有逐詞時間，都不再使用）
   const hit = await env.DB.prepare('SELECT lines, map FROM lyrics_asr WHERE abn = ?').bind(key).first();
   if (hit) return json({ ok: true, cached: true, lines: JSON.parse(hit.lines), map: hit.map ? JSON.parse(hit.map) : null }, 200, Object.assign({ 'cache-control': 'public, max-age=86400' }, h));
 
   if (!env.GEMINI_API_KEY) return json({ error: 'no_ai' }, 503, h);
   const now = Date.now(), since = dayStart(now), ip = await ipHash(req);
-  const capDay = +env.LYRICS_ASR_CAP_DAY || 150, capIp = +env.LYRICS_ASR_CAP_IP || 15;
-  const all = await env.DB.prepare('SELECT COUNT(*) AS n FROM lyrics_asr WHERE created_at >= ?').bind(since).first();
-  if (all && all.n >= capDay) return json({ error: 'cap_day' }, 429, h);
-  const mine = await env.DB.prepare('SELECT COUNT(*) AS n FROM lyrics_asr WHERE created_at >= ? AND ip = ?').bind(since, ip).first();
-  if (mine && mine.n >= capIp) return json({ error: 'cap_ip' }, 429, h);
+  const cap = await overCap(env, 'lyrics_asr', since, ip, 'LYRICS_ASR_CAP_DAY', 'LYRICS_ASR_CAP_IP');
+  if (cap) return json({ error: cap }, 429, h);
+  const out = await once('asr|' + key, async () => {
+    const t0 = Date.now();
+    const r = await runAsr(env, { yt, abn, key, ip, now }, fetchImpl);
+    await aiLog(env, { kind: yt ? 'asr-yt' : 'asr', src: yt || abn, ok: r.status === 200, detail: r.body.detail || r.body.error, lines: (r.body.lines || []).length, model: r.model, ms: Date.now() - t0, ip });
+    return r;
+  });
+  return json(out.body, out.status, h);
+}
 
-  // 音檔：sekai.best 日服 → 鏡像日服 → 台服兩個（台服獨有的歌）
-  const buf = await fetchGameAudio(abn, fetchImpl);
-  if (!buf) return json({ error: 'no_audio' }, 404, h);
-
+async function runAsr(env, { yt, abn, key, ip, now }, fetchImpl) {
+  const fail = (status, body) => ({ status, body });
   let res;
-  try { res = await transcribeAudio(env, buf, fetchImpl); }
-  catch (e) { return json({ error: 'ai', detail: String((e && e.message) || e).slice(0, 80) }, 502, h); }
-  if (res.lines.length < 4) return json({ error: 'ai', detail: 'too_few_' + res.lines.length }, 502, h);
+  if (yt) {
+    // 完整版（YouTube）：只收站上完整版清單（data/karaoke-yt.js）裡的影片，長度也從清單拿；Gemini 直接讀 YouTube 影片的指定區段
+    const len = await ytLenFromSite(env, yt, fetchImpl);
+    if (!len) return fail(404, { error: 'unknown_yt' });
+    try {
+      res = await transcribeChunks(env, timeWindows(len), len, c => ({
+        file_data: { file_uri: 'https://www.youtube.com/watch?v=' + yt },
+        video_metadata: { start_offset: Math.floor(c.start) + 's', end_offset: Math.ceil(c.end) + 's' },
+      }), fetchImpl, { mediaResolution: 'MEDIA_RESOLUTION_LOW' });
+    } catch (e) { return fail(502, { error: 'ai', detail: String((e && e.message) || e).slice(0, 80) }); }
+  } else {
+    // 遊戲版音檔：sekai.best 日服 → 鏡像日服 → 台服兩個（台服獨有的歌）
+    const buf = await fetchGameAudio(abn, fetchImpl);
+    if (!buf) return fail(404, { error: 'no_audio' });
+    try { res = await transcribeAudio(env, buf, fetchImpl); }
+    catch (e) { return fail(502, { error: 'ai', detail: String((e && e.message) || e).slice(0, 80) }); }
+  }
+  if (res.lines.length < 4) return Object.assign(fail(502, { error: 'ai', detail: 'too_few_' + res.lines.length }), { model: res.model });
 
   // 翻譯＋拼音（跟 LRCLIB 歌詞同一套）；失敗就只存原文，前端照常顯示
   let map = null;
@@ -364,7 +456,7 @@ export async function handleAsr(req, env, url, fetchImpl = fetch) {
   }
   await env.DB.prepare('INSERT OR REPLACE INTO lyrics_asr (abn, lines, map, model, ip, created_at) VALUES (?, ?, ?, ?, ?, ?)')
     .bind(key, JSON.stringify(res.lines), map ? JSON.stringify(map) : null, res.model, ip, now).run();
-  return json({ ok: true, cached: false, lines: res.lines, map }, 200, h);
+  return { status: 200, body: { ok: true, cached: false, lines: res.lines, map }, model: res.model };
 }
 
 
@@ -438,11 +530,10 @@ export async function handleAlign(req, env, url, fetchImpl = fetch) {
 
   if (!env.GEMINI_API_KEY) return json({ error: 'no_ai' }, 503, h);
   const now = Date.now(), since = dayStart(now), ip = await ipHash(req);
-  const capDay = +env.LYRICS_ALIGN_CAP_DAY || 200, capIp = +env.LYRICS_ALIGN_CAP_IP || 20;
-  const all = await env.DB.prepare('SELECT COUNT(*) AS n FROM lyrics_align WHERE created_at >= ?').bind(since).first();
-  if (all && all.n >= capDay) return json({ error: 'cap_day' }, 429, h);
-  const mine = await env.DB.prepare('SELECT COUNT(*) AS n FROM lyrics_align WHERE created_at >= ? AND ip = ?').bind(since, ip).first();
-  if (mine && mine.n >= capIp) return json({ error: 'cap_ip' }, 429, h);
+  const cap = await overCap(env, 'lyrics_align', since, ip, 'LYRICS_ALIGN_CAP_DAY', 'LYRICS_ALIGN_CAP_IP');
+  if (cap) return json({ error: cap }, 429, h);
+  const t0 = Date.now();
+  const done = async (status, body, model) => { await aiLog(env, { kind: 'align', src: id + '|' + abn, ok: status === 200, detail: body.detail || body.error, lines: (body.lines || []).length, model, ms: Date.now() - t0, ip }); return json(body, status, h); };
 
   const lr = await fetchImpl(LRCLIB + id, { headers: { 'user-agent': 'project-sekai-center/1.0 (+https://project-sekai-center.com) karaoke' } });
   if (lr.status === 404) return json({ error: 'not_found' }, 404, h);
@@ -455,9 +546,9 @@ export async function handleAlign(req, env, url, fetchImpl = fetch) {
 
   let res;
   try { res = await alignLines(env, buf, texts, fetchImpl); }
-  catch (e) { return json({ error: 'ai', detail: String((e && e.message) || e).slice(0, 80) }, 502, h); }
-  if (res.lines.length < 3) return json({ error: 'ai', detail: 'too_few_' + res.lines.length }, 502, h);
+  catch (e) { return done(502, { error: 'ai', detail: String((e && e.message) || e).slice(0, 80) }); }
+  if (res.lines.length < 3) return done(502, { error: 'ai', detail: 'too_few_' + res.lines.length }, res.model);
   await env.DB.prepare('INSERT OR REPLACE INTO lyrics_align (k, lines, model, ip, created_at) VALUES (?, ?, ?, ?, ?)')
     .bind(k, JSON.stringify(res.lines), res.model, ip, now).run();
-  return json({ ok: true, cached: false, lines: res.lines }, 200, h);
+  return done(200, { ok: true, cached: false, lines: res.lines }, res.model);
 }

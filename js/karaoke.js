@@ -247,9 +247,12 @@ export function mountKaraoke(root, ctx) {
     else if (x === 2 || x === 0 || x === 5) { $('.kr-play').textContent = '▶'; tick(true); }
   };
   // 影片不能嵌入（101／150）、找不到（100）：先換同一個版本的其他上傳，再換下一個完整版，都不行才換遊戲版
+  let ytRetry = '';
   const ytFail = code => {
     if (P !== Y || closed) return;
     const w = ytWant || {};
+    // 2（參數）／5（播放器暫時錯誤）不是「不能嵌入」：同一部再試一次
+    if ((code === 2 || code === 5) && ytRetry !== w.vid) { ytRetry = w.vid; setTimeout(() => { if (P === Y && !closed) loadYt(w.vid, w.play, w.at); }, 800); return; }
     if (ytQ.length) { loadYt(ytQ.shift(), w.play, w.at); return; }
     const nx = opts.findIndex((o, j) => j > optI && o.k === 'y');
     if (nx >= 0 && !pref.novoc) { status(tr('這部影片不能在站內播放，換下一個完整版')); $('.kr-voc').value = String(nx); useOpt(nx, w.play, true); return; }
@@ -264,10 +267,13 @@ export function mountKaraoke(root, ctx) {
     const q = { videoId: vid, startSeconds: at || 0 };
     if (yt) { if (ytOk) { play ? yt.loadVideoById(q) : yt.cueVideoById(q); Y.rate(+pref.rate || 1); } return; }
     const el = document.createElement('div'); $('.kr-yt').innerHTML = ''; $('.kr-yt').appendChild(el);
-    yt = new api.Player(el, { host: 'https://www.youtube-nocookie.com', videoId: vid, width: '100%', height: '100%',
-      playerVars: { playsinline: 1, start: Math.floor(at || 0), rel: 0, iv_load_policy: 3, cc_load_policy: 0, fs: 0, autoplay: play ? 1 : 0, origin: location.origin },
+    /* 用一般的 www.youtube.com（不用 nocookie：部分影片在 nocookie 網域會被當成未授權嵌入），
+       origin／widget_referrer 帶本站網址，iframe 的 referrerpolicy 明確設好 —— YouTube 要拿得到來源網站才會放行嵌入（缺了會回 152／153） */
+    yt = new api.Player(el, { host: 'https://www.youtube.com', videoId: vid, width: '100%', height: '100%',
+      playerVars: { playsinline: 1, start: Math.floor(at || 0), rel: 0, iv_load_policy: 3, cc_load_policy: 0, fs: 0, autoplay: play ? 1 : 0, enablejsapi: 1, origin: location.origin, widget_referrer: location.href },
       events: {
-        onReady: () => { ytOk = true; if (closed) return; const w = ytWant; if (w && w.vid !== vid) { const q2 = { videoId: w.vid, startSeconds: w.at || 0 }; w.play ? yt.loadVideoById(q2) : yt.cueVideoById(q2); } else if (w && w.play) yt.playVideo(); Y.rate(+pref.rate || 1); tick(true); },
+        onReady: () => { ytOk = true; if (closed) return;
+          try { const f = yt.getIframe(); f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin'); f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen'); } catch (e) {} const w = ytWant; if (w && w.vid !== vid) { const q2 = { videoId: w.vid, startSeconds: w.at || 0 }; w.play ? yt.loadVideoById(q2) : yt.cueVideoById(q2); } else if (w && w.play) yt.playVideo(); Y.rate(+pref.rate || 1); tick(true); },
         onStateChange: e => ytState(e.data),
         onError: e => ytFail(e && e.data),
       } });
@@ -314,7 +320,9 @@ export function mountKaraoke(root, ctx) {
       dsp(e.how === 'dsp');
     }
     effK = key;
-    if (e.k === 'y') { unAlign(); if (lyr.asr && cands.length) { $('.kr-lyr').value = '0'; useLyrics(0); } }   // 完整版：AI 歌詞是遊戲版時間軸，換成 LRCLIB 的完整版歌詞
+    // AI 歌詞跟著來源換：完整版辨識那部影片、遊戲版辨識遊戲音檔（各自快取，換過一次之後就是秒開）；LRCLIB 歌詞：遊戲版自動對齊、完整版還原
+    if (lyr.asr) { const sc = asrSrc(); if (sc && sc.key !== lyr.asr) useAsr(true); }
+    else if (e.k === 'y') unAlign();
     else autoAlign();
     if (!quiet) { pref.full = o.k === 'y'; savePref(); }
     nvBtn(pref.novoc && e.how);
@@ -408,7 +416,7 @@ export function mountKaraoke(root, ctx) {
       res = r.ok ? await r.json() : [];
     } catch (e) { res = null; }
     if (tok !== findLyrics.tok || closed) return;
-    const asrOpt = `<option value="asr">${esc(tr('AI 即時辨識（遊戲版）'))}</option>`;
+    const asrOpt = `<option value="asr">${esc(tr('AI 即時辨識'))}</option>`;
     if (res === null) { $('.kr-lyr').innerHTML = asrOpt; $('.kr-lyr').value = 'asr'; useAsr(); return; }   // LRCLIB 連不上：直接 AI 辨識
     cands = (res || []).filter(c => c && (c.syncedLyrics || c.plainLyrics) && !c.instrumental)
       .map(c => Object.assign(c, { _sc: scoreCand(c, s, v) })).sort((a, b) => b._sc - a._sc).slice(0, 12);
@@ -417,7 +425,7 @@ export function mountKaraoke(root, ctx) {
       : '';
     $('.kr-lyr').innerHTML = asrOpt + $('.kr-lyr').innerHTML;
     // 預設用 AI 辨識的歌詞（遊戲版實際唱的句子與時間）；播完整版、或 AI 辨識不能用時才用 LRCLIB
-    if (ctx.api && (P === G || !cands.length)) { $('.kr-lyr').value = 'asr'; useAsr(true); }
+    if (ctx.api) { $('.kr-lyr').value = 'asr'; useAsr(true); }   // 遊戲版、完整版都預設 AI 歌詞
     else if (cands.length) { $('.kr-lyr').value = '0'; useLyrics(0); }
     else renderLyrics(tr('LRCLIB 還沒有這首歌的歌詞。'));
   };
@@ -458,23 +466,29 @@ export function mountKaraoke(root, ctx) {
     const g = (o && o.v && opts.find(x => ok(x) && x.v === o.v)) || opts.find(x => ok(x) && x.v[1] === 's') || opts.find(ok);
     return g ? g.abn : '';
   };
-  const useAsr = async (fb) => {
-    const abn = asrAbn(), tok = ++asrTok;
-    lyr = { synced: false, lines: [] }; trMap = null; active = -1; trId = 'asr:' + abn;
-    if (!abn || !ctx.api) { renderLyrics(tr('LRCLIB 還沒有這首歌的歌詞。')); return; }
-    renderLyrics(tr('AI 正在聽歌辨識歌詞…（第一次約 30～60 秒，之後大家共用）'));
-    try {
-      const r = await fetch(ctx.api + '/lyrics/asr?v=4&abn=' + encodeURIComponent(abn));
-      const d = await r.json().catch(() => ({}));
-      if (tok !== asrTok || closed) return;
-      if (r.ok && d.lines && d.lines.length) {
-        const ls = d.lines.map(x => Object.assign({ t: +x.t, text: String(x.text) }, x.e ? { e: +x.e } : {}, Array.isArray(x.w) && x.w.length ? { w: x.w.map(p => [+p[0], String(p[1])]) } : {}));
-        lyr = { synced: true, lines: ls, asr: abn, precise: ls.filter(x => x.w).length >= ls.length * 0.6 }; trMap = d.map || null; active = -1; loadOff();
-        applyPref(); status(P === Y ? tr('AI 辨識的時間軸是遊戲版的，完整版後段可能對不上，可以用「對齊」') : tr('歌詞由 AI 聽歌辨識，可能有誤'));
-        return;
-      }
-      asrFail(fb, d.error === 'cap_day' || d.error === 'cap_ip' ? tr('今天的 AI 辨識額度用完了，明天再來') : d.error === 'no_ai' ? tr('AI 辨識目前沒有開放') : tr('AI 辨識沒成功，等一下再選一次「AI 即時辨識」'));
-    } catch (e) { if (tok === asrTok) asrFail(fb, tr('AI 辨識沒成功，等一下再選一次「AI 即時辨識」')); }
+  /* 要辨識哪一個：播完整版（YouTube）就辨識那部影片（Worker 讓 Gemini 直接讀 YouTube），播遊戲版就辨識遊戲音檔 */
+  const asrSrc = () => {
+    const o = opts[optI];
+    if (P === Y && o && o.k === 'y') return { q: 'yt=' + encodeURIComponent(o.vid), key: 'yt:' + o.vid };
+    const abn = asrAbn(); return abn ? { q: 'abn=' + encodeURIComponent(abn), key: abn } : null;
+  };
+  const useAsr = async (fb, again) => {
+    const src = asrSrc(), tok = ++asrTok;
+    lyr = { synced: false, lines: [] }; trMap = null; active = -1; trId = 'asr:' + (src ? src.key : '');
+    if (!src || !ctx.api) { renderLyrics(tr('LRCLIB 還沒有這首歌的歌詞。')); return; }
+    renderLyrics(tr(again ? 'AI 辨識重試中…' : 'AI 正在聽歌辨識歌詞…（第一次約 1～3 分鐘，之後大家共用）'));
+    let d = {}, r = null;
+    try { r = await fetch(ctx.api + '/lyrics/asr?v=4&' + src.q); d = await r.json().catch(() => ({})); } catch (e) { r = null; }
+    if (tok !== asrTok || closed) return;
+    if (r && r.ok && d.lines && d.lines.length) {
+      const ls = d.lines.map(x => Object.assign({ t: +x.t, text: String(x.text) }, x.e ? { e: +x.e } : {}, Array.isArray(x.w) && x.w.length ? { w: x.w.map(p => [+p[0], String(p[1])]) } : {}));
+      lyr = { synced: true, lines: ls, asr: src.key, precise: ls.filter(x => x.w).length >= ls.length * 0.6 }; trMap = d.map || null; active = -1; loadOff();
+      applyPref(); status(tr('歌詞由 AI 聽歌辨識，可能有誤'));
+      return;
+    }
+    // 網路中斷或 AI 暫時失敗（不是額度、沒開放）：自動再試一次
+    if (!again && (!r || d.error === 'ai' || (r.status >= 500 && d.error !== 'no_ai'))) { setTimeout(() => { if (tok === asrTok && !closed) useAsr(fb, true); }, 3000); return; }
+    asrFail(fb, d.error === 'cap_day' || d.error === 'cap_ip' ? tr('今天的 AI 辨識額度用完了，明天再來') : d.error === 'no_ai' ? tr('AI 辨識目前沒有開放') : tr('AI 辨識沒成功，等一下再選一次「AI 即時辨識」'));
   };
   // 預設走 AI 歌詞卻失敗：有 LRCLIB 歌詞就自動換過去（會再自動對齊到遊戲版）
   const asrFail = (fb, msg) => {
@@ -625,7 +639,7 @@ export function mountKaraoke(root, ctx) {
     if (calib) { off = Math.round((l.t - P.t() - LEAD) * 10) / 10; updOff(); saveOff(); calib = false; wrap.classList.remove('calib'); $('.kr-cal').classList.remove('on'); status(''); tick(true); return; }
     P.seek(Math.max(0, l.t - off)); if (P.paused()) toggle();
   });
-  $('.kr-voc').addEventListener('change', e => { useOpt(+e.target.value, !P.paused()); if (lyr.asr && asrAbn() !== lyr.asr) useAsr(); });   // AI 辨識的歌詞跟著演唱版本換
+  $('.kr-voc').addEventListener('change', e => { useOpt(+e.target.value, !P.paused()); const sc = asrSrc(); if (lyr.asr && sc && sc.key !== lyr.asr) useAsr(true); });   // AI 辨識的歌詞跟著演唱版本換
   $('.kr-mvsel').addEventListener('change', e => { pref.mv = e.target.value; savePref(); showMv(pref.mv); });
   $('.kr-lyr').addEventListener('change', e => (e.target.value === 'asr' ? useAsr() : useLyrics(+e.target.value)));
   $('.kr-fs').addEventListener('click', () => {

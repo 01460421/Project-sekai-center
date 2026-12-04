@@ -1,7 +1,7 @@
 /* 練歌房歌詞翻譯（lyrics.js）的回歸測試。D1 用 node:sqlite 模擬，LRCLIB 與 AI 用假 fetch。
    用法：node worker/test/lyrics.mjs   任何一項失敗就 exit 1。 */
 import { DatabaseSync } from 'node:sqlite';
-import { handleLyrics, handleAsr, handleAlign, lyricLines, pickAudioModel, mp3Duration, mp3Chunks, _resetLyricsSchema, _resetAsrSchema, _resetAlignSchema, _resetAudioModel } from '../src/lyrics.js';
+import { handleLyrics, handleAsr, handleAlign, lyricLines, pickAudioModel, mp3Duration, mp3Chunks, timeWindows, _resetYtList, _resetLyricsSchema, _resetAsrSchema, _resetAlignSchema, _resetAudioModel } from '../src/lyrics.js';
 
 let fail = 0;
 const ok = (cond, name, extra) => { console.log((cond ? 'ok   ' : 'FAIL ') + name + (cond ? '' : '  ' + JSON.stringify(extra === undefined ? '' : extra).slice(0, 300))); if (!cond) fail++; };
@@ -169,6 +169,43 @@ ok((await callL('id=102&abn=0018_01', { env: Object.assign({}, envA, { GEMINI_AP
   r = await callA('abn=0040_01', { f: fch });
   ok(r.s === 200 && calls === 3, '三段同時問', { s: r.s, calls, b: r.b });
   ok(r.b.lines.map(l => (Math.round(l.t * 10) / 10) + l.text).join() === '2A,27.5B,33C,57D,66E', '絕對秒數＋各段擁有區間＋接縫重複去掉', r.b.lines); }
+
+/* 11. 完整版（YouTube）辨識：只收站上清單裡的影片；照清單長度切區段送 video_metadata；
+   有一段回「從影片開頭算」的秒數也能換對；限流 429 會退避重試；一段失敗、其他成功仍採用 */
+{ _resetAsrSchema(); _resetAudioModel(); _resetYtList();
+  ok(timeWindows(100).map(w => w.start + '-' + w.end).join() === '0-36,28-64,56-92,84-100', '時間區段切法');
+  let calls = 0, saw429 = false; const offs = [];
+  const fy = async (u, opt) => { u = String(u);
+    if (u.endsWith('/data/karaoke-yt.js')) return new Response('export const YT = {\n18:{"m":["XogSflwXgpw",100]}\n};\n', { status: 200 });
+    if (u.includes('/v1beta/models?')) return new Response(JSON.stringify({ models: [{ name: 'models/gemini-9-flash', supportedGenerationMethods: ['generateContent'] }] }), { status: 200 });
+    if (u.includes(':generateContent')) { calls++;
+      const part = JSON.parse(opt.body).contents[0].parts[0], st = parseInt(part.video_metadata.start_offset);
+      offs.push(part.file_data.file_uri.slice(-11) + '@' + part.video_metadata.start_offset + '-' + part.video_metadata.end_offset);
+      if (st === 28 && !saw429) { saw429 = true; return new Response('{}', { status: 429 }); }        // 第一次被限流
+      if (st === 84) return new Response('{}', { status: 400 });                                    // 最後一段一直失敗
+      const rel = st === 56 ? [{ t: 60, text: 'ABS' }] : [{ t: 3, text: 'S' + st }];              // 56 那段回絕對秒數
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(rel) }] } }] }), { status: 200 }); }
+    return asrFetch(u, opt); };
+  const envY = Object.assign({}, envA, { LYRICS_ASR_CAP_DAY: '99', LYRICS_ASR_CAP_IP: '99' });
+  const callY = async (q) => { const rq = new Request('https://games.project-sekai-center.com/lyrics/asr?' + q, { headers: { Origin: SITE, 'cf-connecting-ip': '7.7.7.7' } });
+    const res = await handleAsr(rq, envY, new URL(rq.url), fy); return { s: res.status, b: await res.json() }; };
+  ok((await callY('yt=AAAAAAAAAAA')).s === 404, '不在清單的影片回 404');
+  ok((await callY('yt=bad')).s === 400, '影片 id 格式不對回 400');
+  // 一段 400 失敗 → 3/4 成功（≥ 6 成）照樣採用；但結果太少（< 4 句）會被擋，所以先看 transcribe 結果：
+  r = await callY('yt=XogSflwXgpw');
+  ok(saw429 && offs.some(o => o === 'XogSflwXgpw@0s-36s') && offs.some(o => o === 'XogSflwXgpw@84s-100s'), '照清單長度切區段送 video_metadata、429 有重試', offs);
+  ok(r.s === 502 && /too_few_3/.test(r.b.detail), '少一段仍合併（3 句），句數太少才擋', r.b); }
+
+/* 12. 每次叫 AI 都有紀錄（成功、失敗都記），預設不限次數 */
+{ const rows = sq.prepare('SELECT kind, ok, src FROM lyrics_ai_log').all();
+  ok(rows.some(x => x.kind === 'asr' && x.ok === 1) && rows.some(x => x.kind === 'asr-yt' && x.ok === 0) && rows.some(x => x.kind === 'align' && x.ok === 1), 'AI 紀錄有寫進去（辨識／完整版／對齊）', rows.slice(0, 8));
+  _resetAsrSchema(); let n = 0;
+  const many = async (u, opt) => String(u).includes(':generateContent') ? (n++, new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '[{"t":1,"text":"a"},{"t":2,"text":"b"},{"t":3,"text":"c"},{"t":4,"text":"d"}]' }] } }] }), { status: 200 })) : asrFetch(u, opt);
+  const envU = Object.assign({}, env, { GEMINI_API_KEY: 'g' });   // 沒設上限
+  let all200 = true;
+  for (let i = 0; i < 6; i++) { const rq = new Request('https://games.project-sekai-center.com/lyrics/asr?abn=0050_0' + i, { headers: { Origin: SITE, 'cf-connecting-ip': '6.6.6.6' } });
+    if ((await handleAsr(rq, envU, new URL(rq.url), many)).status !== 200) all200 = false; }
+  ok(all200, '沒設上限時同一個 IP 連續辨識 6 首都可以'); }
 
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);
