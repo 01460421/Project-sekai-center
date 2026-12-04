@@ -767,7 +767,6 @@ export async function handleAdmin(req, env, url, user) {
        列出來,再拿設定中的那個做一次最小呼叫。 */
     if (p === '/admin/diag/gemini' && req.method === 'GET') {
       if (!hasGemini(env)) return json({ error: 'no_key', message: '尚未設定 GEMINI_API_KEY' }, 503);
-      const model = geminiModel(env);
       let models = null, listErr = null;
       try { models = await listGeminiModels(env); } catch (e) { listErr = (e && e.message) || String(e); }
       let call = null;
@@ -776,9 +775,10 @@ export async function handleAdmin(req, env, url, user) {
         call = { ok: true, model: r.model, stop_reason: r.stop_reason, tokens_in: r.tokens_in, tokens_out: r.tokens_out,
                  text: (r.content || []).filter(c => c.type === 'text').map(c => c.text).join('').slice(0, 120) };
       } catch (e) { call = { ok: false, error: (e && e.message) || String(e) }; }
+      const model = geminiModel(env);   // chatGemini 跑過之後才是實際挑到的那個
       const gk = String(env.GEMINI_API_KEY);
       return json({
-        model, configured_by: env.AI_GEMINI_MODEL ? 'AI_GEMINI_MODEL' : '預設值',
+        model, configured_by: env.AI_GEMINI_MODEL ? 'AI_GEMINI_MODEL' : '自動挑選（這把金鑰可用的最新型號）',
         key_shape: gk.slice(0, 6) + '…' + gk.slice(-4) + '（長度 ' + gk.length + '）',
         model_available: models ? models.indexOf(model) >= 0 : null,
         models, models_error: listErr, call,
