@@ -23,7 +23,7 @@ class Component extends DCLogic {
     } catch (e) { return 'tw'; }
   })();
   JP_MASTER = 'https://raw.githubusercontent.com/Sekai-World/sekai-master-db-diff/main';
-  JP_DB_FILES = ['gameCharacters', 'characterProfiles', 'unitProfiles', 'gameCharacterUnits', 'materials', 'mysekaiMaterials', 'tips',
+  JP_DB_FILES = ['gameCharacters', 'events', 'characterProfiles', 'unitProfiles', 'gameCharacterUnits', 'materials', 'mysekaiMaterials', 'tips',
                  'musicSoundTracks', 'musicSoundTrackCategories', 'mobCharacters', 'eventCards', 'limitedLoginBonuses', 'mysekaiBlueprints', 'userInformations',
                  // 終章與 WL3 的規則表：日服模式要讀日服自己的（技能上限、玩偶上限、特效卡張數、稱號加成、總合力上限）
                  'eventCardBonusLimits', 'eventSkillScoreUpLimits', 'eventHonorBonuses', 'eventMysekaiFixtureGameCharacterPerformanceBonusLimits', 'eventTotalPowerLimits'];
@@ -7014,12 +7014,19 @@ class Component extends DCLogic {
   }
   loadOst() {
     return this.dbRun('ost', async () => {
-      const [tr, cat] = await Promise.all([this.dbGet('musicSoundTracks'), this.dbGet('musicSoundTrackCategories')]);
+      const [tr, cat, evs] = await Promise.all([this.dbGet('musicSoundTracks'), this.dbGet('musicSoundTrackCategories'), this.dbGet('events').catch(() => [])]);
       const cats = (cat || []).map(c => ({ id: c.id, name: this.OST_CAT[c.name] || c.name }));
       const rows = (tr || []).slice().sort((a, b) => (a.seq || 0) - (b.seq || 0)).map(x => ({
         id: x.id, title: x.title || '', cat: x.musicSoundTrackCategoryId || 0,
         url: this.ASSET + '/' + String(x.assetbundleName || '').replace(/^\/+/, '') + '/' + x.assetbundleFileName + '.mp3' }));
-      return { rows, cats };
+      /* 活動 BGM：每期活動畫面的背景音樂（events 的 bgmAssetbundleName → event/<活動>/bgm/<活動>_top.mp3）。
+         遊戲的原聲帶列表沒有收，這裡另外加一類；只列已經開始的活動，新的在前。台服獨有的檔在 tc 桶，播放失敗時自動換桶（ostToggle） */
+      const now = Date.now();
+      const ev = (evs || []).filter(e => e && e.bgmAssetbundleName && (e.startAt || 0) <= now).sort((a, b) => b.id - a.id).map(e => ({
+        id: this.OST_EV + e.id, title: e.name || ('#' + e.id), cat: this.OST_EV, evId: e.id,
+        url: this.ASSET + '/' + String(e.bgmAssetbundleName).replace(/^\/+/, '') + '.mp3' }));
+      if (ev.length) cats.push({ id: this.OST_EV, name: '活動 BGM' });
+      return { rows: rows.concat(ev), cats };
     });
   }
   loadLives() {
@@ -7037,6 +7044,7 @@ class Component extends DCLogic {
         s: x.startAt || 0, e: x.endAt || 0 })).filter(x => x.title).sort((x, y) => (y.s - x.s) || (y.id - x.id));
     });
   }
+  OST_EV = 100000;   // 活動 BGM 的分類 id 與曲目 id 起點（避開遊戲原聲帶的 id）
   /* 原聲帶播放：獨立於歌曲播放器（那邊有交叉淡入淡出與佇列，BGM 不需要），同時只有一條在響 */
   ostToggle(id) {
     const d = this.state.ost; if (!d) return;
@@ -7046,10 +7054,14 @@ class Component extends DCLogic {
     try { this._killAudio(); this.setState({ playAbn: '' }); } catch (e) {}
     const a = new Audio(t.url); a.preload = 'auto'; a.volume = 0.8;
     a.onended = () => { if (a === this._ost) this.setState({ ostPlay: 0 }); };
-    a.onerror = () => { if (a === this._ost && a.error) { this._ost = null; this.setState({ ostPlay: 0 }); this._toast('音檔無法載入'); } };
+    a.onerror = () => {
+      if (a !== this._ost || !a.error) return;
+      if (!a._alt && /sekai-jp-assets/.test(a.src)) { a._alt = true; a.src = a.src.replace('sekai-jp-assets', 'sekai-tc-assets'); a.play().catch(() => {}); return; }   // 台服獨有的 BGM 在 tc 桶
+      this._ost = null; this.setState({ ostPlay: 0 }); this._toast('音檔無法載入');
+    };
     this._ost = a;
     this.setState({ ostPlay: id });
-    a.play().catch(() => { if (a === this._ost) { this._ost = null; this.setState({ ostPlay: 0 }); this._toast('音檔無法播放'); } });
+    a.play().catch(err => { if (a !== this._ost || a._alt || (err && /NotSupported|Abort/.test(err.name || ''))) return; this._ost = null; this.setState({ ostPlay: 0 }); this._toast('音檔無法播放'); });   // 載入錯誤交給 onerror（會先換桶再試）
   }
   ostStop() {
     const a = this._ost; this._ost = null;
