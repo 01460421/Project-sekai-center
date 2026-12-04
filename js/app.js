@@ -5350,7 +5350,8 @@ class Component extends DCLogic {
         this.api('/admin/usage').catch(() => null),
         this.api('/admin/secrets').catch(() => null),
         this.api('/admin/lyrics-log?limit=40').catch(() => null),
-      ]).then(r => { this.setState({ admSecrets: (r[5] && r[5].secrets) || null, admLyrLog: r[6] || null }); return r; });
+        this.api('/admin/asr-job').catch(() => null),
+      ]).then(r => { this.setState({ admSecrets: (r[5] && r[5].secrets) || null, admLyrLog: r[6] || null, admAsrJob: r[7] || null }); return r; });
       this.setState({ crPend: (co && co.orders) || [], admUsage: au || null });
       const auto = ((ap && ap.users) || []).filter(x => String(x.reviewed_by || '') === 'system:auto');
       this.setState({ admUsers: (u && u.users) || [], admAuto: auto,
@@ -11952,6 +11953,14 @@ class Component extends DCLogic {
             who: String(x.ip || '').slice(0, 6),
           })),
           lyrLogNone: !((s.admLyrLog && s.admLyrLog.rows) || []).length,
+          /* 預先辨識排程（worker/src/asrjob.js）：每一首的原版與遊戲版都先讓 AI 聽一遍存進資料庫 */
+          asrJobText: (() => { const j = s.admAsrJob; if (!j) return '';
+            if (!j.hasKey) return '還沒設定 GEMINI_API_KEY';
+            return (j.paused ? '已暫停・' : '') + '遊戲版 ' + j.game.done + ' / ' + j.game.total + '・原版 ' + j.yt.done + ' / ' + j.yt.total + (j.failed ? '・放棄 ' + j.failed : '')
+              + (!j.paused && j.next > Date.now() ? '・' + new Date(j.next).toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit' }) + ' 繼續' : ''); })(),
+          asrJobBtn: s.admAsrJob && s.admAsrJob.paused ? '繼續' : '暫停',
+          asrJobBusy: !!s.asrJobBusy || !s.admAsrJob,
+          asrJobFails: ((s.admAsrJob && s.admAsrJob.fails) || []).map(x => ({ id: '#' + x.song, t: (x.key.startsWith('yt4:') ? '原版 ' : '遊戲版 ') + x.key.replace(/^\w+:/, '') + '：' + (x.err || '') })),
           secMsg: s.secMsg || '',
           secBusy: !!s.secBusy,
           /* 自動核准、還沒有人覆核過的帳號。它們在試用額度下(AI 次數被壓到很低),
@@ -13795,6 +13804,12 @@ class Component extends DCLogic {
         try { const r = await this.api('/admin/secrets', { method: 'POST', body: { name, value } });
           this.setState({ secBusy: false, secVal: '', admSecrets: r.secrets || this.state.admSecrets, secMsg: '已加密保存，一分鐘內全站生效。可以按「測試」確認。' }); }
         catch (er) { this.setState({ secBusy: false, secMsg: '儲存失敗：' + ((er && er.message) || '') }); }
+      },
+      onAsrJobToggle: async () => {
+        const j = this.state.admAsrJob; if (!j) return;
+        this.setState({ asrJobBusy: true });
+        try { const r = await this.api('/admin/asr-job', { method: 'POST', body: { paused: !j.paused } }); this.setState({ asrJobBusy: false, admAsrJob: r }); }
+        catch (er) { this.setState({ asrJobBusy: false, secMsg: '排程設定失敗：' + ((er && er.message) || '') }); }
       },
       onSecDel: async (e) => {
         const name = (e && e.currentTarget && e.currentTarget.dataset.name) || 'GEMINI_API_KEY';

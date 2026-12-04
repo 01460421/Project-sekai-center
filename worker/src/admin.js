@@ -23,6 +23,7 @@ import { teleReport } from './telemetry.js';
 import { checkPipeline, pipelineStatus } from './pipeline.js';
 import { listSecrets, setSecret } from './secrets.js';
 import { aiLogReport } from './lyrics.js';
+import { asrJobReport, setAsrJobPaused } from './asrjob.js';
 
 /* 模型 id 與參數依 claude-api skill 查證，不是憑記憶寫的。
    Opus 5 預設就跑 adaptive thinking，不必（也不能）再給 budget_tokens；
@@ -785,6 +786,10 @@ export async function handleAdmin(req, env, url, user) {
         models, models_error: listErr, call,
       });
     }
+
+    /* 練歌房 AI 歌詞預先辨識排程（見 asrjob.js）：進度、暫停／繼續 */
+    if (p === '/admin/asr-job' && req.method === 'GET') return json(await asrJobReport(env));
+    if (p === '/admin/asr-job' && req.method === 'POST') { await setAsrJobPaused(env, !!body.paused); return json(await asrJobReport(env)); }
 
     /* 練歌房 AI 歌詞紀錄（辨識／對齊，每次叫 AI 一筆） */
     if (p === '/admin/lyrics-log' && req.method === 'GET') {

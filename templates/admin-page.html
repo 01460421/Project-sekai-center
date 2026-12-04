@@ -225,6 +225,13 @@
       <!-- 練歌房 AI 歌詞紀錄：一般用戶也能無限辨識，每次叫 AI 都記一筆（成功、失敗都記；快取命中不記） -->
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:16px 18px;margin-bottom:13px">
         <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:8px">練歌房 AI 歌詞紀錄</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;padding:10px 12px;border:1px dashed var(--border);border-radius:var(--r-md)">
+          <span style="flex:1;min-width:220px;font-size:12px;color:var(--text-2)">預先辨識排程：{{ asrJobText }}</span>
+          <button type="button" onClick="{{ onAsrJobToggle }}" disabled="{{ asrJobBusy }}" style="padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">{{ asrJobBtn }}</button>
+        </div>
+        <sc-for list="{{ asrJobFails }}" as="f" hint-placeholder-count="0">
+          <div style="display:flex;gap:8px;font-size:11px;padding:2px 0"><span style="color:var(--text-3);font-family:var(--font-num);min-width:44px">{{ f.id }}</span><span style="color:var(--text-2);word-break:break-all">{{ f.t }}</span></div>
+        </sc-for>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:9px;margin-bottom:10px">
           <sc-for list="{{ lyrLogStats }}" as="c" hint-placeholder-count="3">
             <div style="border:1px solid var(--border);border-radius:var(--r-md);padding:10px 12px;background:var(--card-2)">

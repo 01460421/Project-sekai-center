@@ -33,6 +33,7 @@ import { handleTelemetry, teleMaintain, stateGet } from './telemetry.js';
 import { handleContrib } from './contrib.js';
 import { handleLyrics, handleAsr, handleAlign } from './lyrics.js';
 import { injectSecrets } from './secrets.js';
+import { runAsrJob } from './asrjob.js';
 import { checkPipeline, pipelineStatus } from './pipeline.js';
 
 const API = 'https://api.hisekai.org/tw/event/live/top100';
@@ -465,6 +466,9 @@ export default {
 
     if (!env.DB) return;                 // D1 還沒綁上就只做看門狗
     await injectSecrets(env);            // 後台設定的金鑰（排程也要用得到）
+    /* 練歌房 AI 歌詞預先辨識：每一首的原版（完整版 MV）與遊戲版都先讓 AI 聽一遍存進 D1（見 asrjob.js）。
+       一次要 1～3 分鐘，所以單獨一個 waitUntil，不拖慢下面每分鐘的工作；租約保證同時只跑一個 */
+    ctx.waitUntil(runAsrJob(env).catch(e => console.error('asrjob', e && e.message)));
     ctx.waitUntil((async () => {
       try { await runWatches(env); } catch (e) { console.error('runWatches', e && e.message); }
       try { await runDueTasks(env); } catch (e) { console.error('runDueTasks', e && e.message); }
