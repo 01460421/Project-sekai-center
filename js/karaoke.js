@@ -77,8 +77,11 @@ const CSS = `
 .kr-ln.cur{background:color-mix(in oklab,var(--accent,#0b8fa3) 14%,transparent);opacity:1}
 .kr-ln.cur .o{font-size:18px}
 /* 現在唱的那一句：唱過的字填上顏色、邊界一條亮線當光標（--kp 由 tick() 每格更新） */
-.kr-ln.cur .o,.kr-sub .o.kp{background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.kr-ln.cur .o,.kr-sub .o.kp,.kr-ln.cur .r,.kr-sub .r.kp{background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
 .kr-ln.cur .o{background-image:linear-gradient(90deg,var(--accent-solid,#0b8fa3) calc(var(--kp,0%) - 1px),#ff5c8a calc(var(--kp,0%) - 1px),#ff5c8a var(--kp,0%),var(--ink,#1a2030) var(--kp,0%))}
+/* 羅馬拼音跟著同一個進度填色（字數比例對到同一個位置） */
+.kr-ln.cur .r{background-image:linear-gradient(90deg,var(--accent-solid,#0b8fa3) calc(var(--kp,0%) - 1px),#ff5c8a calc(var(--kp,0%) - 1px),#ff5c8a var(--kp,0%),var(--text-3,#7a8094) var(--kp,0%))}
+.kr-sub .r.kp{opacity:1;background-image:linear-gradient(90deg,#7ee8f4 calc(var(--kp,0%) - 1px),#fff36b calc(var(--kp,0%) - 1px),#fff36b var(--kp,0%),rgba(255,255,255,.85) var(--kp,0%));text-shadow:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.7))}
 .kr-sub .o.kp{background-image:linear-gradient(90deg,#7ee8f4 calc(var(--kp,0%) - 1.5px),#fff36b calc(var(--kp,0%) - 1.5px),#fff36b var(--kp,0%),#fff var(--kp,0%));text-shadow:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.7))}
 .kr-ln:hover{background:var(--card-2,rgba(0,0,0,.04))}
 .kr.calib .kr-ln{outline:1px dashed color-mix(in oklab,#ffb000 60%,transparent)}
@@ -607,8 +610,8 @@ export function mountKaraoke(root, ctx) {
   }
   /* 逐字進度：這一句從開始到「下一句開始」（太長的話以字數估一個上限）之間照時間比例填色 */
   function karaokeWipe(t, k) {
-    const l = lyr.lines[k], subO = $('.kr-sub .o');
-    if (!l || l.t == null || !l.text) { subO.classList.remove('kp'); return; }
+    const l = lyr.lines[k], subO = $('.kr-sub .o'), subR = $('.kr-sub .r');
+    if (!l || l.t == null || !l.text) { subO.classList.remove('kp'); subR.classList.remove('kp'); return; }
     let p;
     if (l.w) {
       // 逐詞時間：找到正在唱的那個詞，詞內照時間比例前進，換算成整句的字數比例（光標速度跟著實際唱的速度）
@@ -627,9 +630,11 @@ export function mountKaraoke(root, ctx) {
     }
     p = Math.max(0, Math.min(1, p));
     const v = (p * 100).toFixed(1) + '%';
-    const el = $('.kr-lyrics').querySelectorAll('.kr-ln')[k], o = el && el.querySelector('.o');
+    const el = $('.kr-lyrics').querySelectorAll('.kr-ln')[k], o = el && el.querySelector('.o'), ro = el && el.querySelector('.r');
     if (o) o.style.setProperty('--kp', v);
+    if (ro) ro.style.setProperty('--kp', v);
     subO.classList.add('kp'); subO.style.setProperty('--kp', v);
+    subR.classList.add('kp'); subR.style.setProperty('--kp', v);
   }
   const loop = () => { tick(false); if (!P.paused() && !closed) raf = requestAnimationFrame(loop); };
 
