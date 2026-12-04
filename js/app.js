@@ -967,6 +967,7 @@ class Component extends DCLogic {
     this.mq = window.matchMedia('(max-width: 900px)');
     this._mobileGestures();
     this._msInit();
+    this._snapInit(); this._snapRestore();
     this._nativeFx();
     this._initErrorGuard();
     this._teleInit();
@@ -1556,6 +1557,50 @@ class Component extends DCLogic {
       }
     } catch (e) {}
   }
+  /* 背景被系統收掉後回來：手機記憶體不夠時，iPhone／Android 會把放在背景的分頁整個丟掉，切回來時從頭重新載入，
+     看起來就像「背景自己重新整理」，捲到哪、播到哪都不見了。網站沒辦法阻止系統這麼做，但可以讓它接得回去：
+     網址本來就記著頁面與篩選；這裡在進背景前另外記下捲動位置與播放器（歌單、第幾首、播到第幾秒），
+     重新載入時（document.wasDiscarded 或 reload）接回去：捲回原位、播放器停在原本那首的原本秒數，按播放就繼續。 */
+  _snapInit() {
+    if (this._snapOn) return; this._snapOn = true;
+    const save = () => { try { sessionStorage.setItem('sekai-snap', JSON.stringify(this._snapOf())); } catch (e) {} };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+    window.addEventListener('pagehide', save);
+    const touched = () => { this._userMoved = true; };
+    ['touchstart', 'wheel', 'keydown', 'mousedown'].forEach(k => window.addEventListener(k, touched, { passive: true, once: true }));
+  }
+  _snapOf() {
+    const s = this.state, a = this._audio, q = this._queue;
+    const pick = x => x && { id: x.id, title: x.title, composer: x.composer, abn: x.abn, abnV: x.abnV, abnS: x.abnS, jkt: x.jkt };
+    return {
+      u: location.pathname + location.search, y: Math.round(window.scrollY || 0), t: Date.now(),
+      pl: s.playerOn && q && q.length ? { q: q.slice(0, 300).map(pick), i: this._qIdx || 0, pos: a ? Math.floor(a.currentTime || 0) : 0 } : null
+    };
+  }
+  _snapRestore() {
+    let sn = null;
+    try { sn = JSON.parse(sessionStorage.getItem('sekai-snap') || 'null'); sessionStorage.removeItem('sekai-snap'); } catch (e) {}
+    if (!sn || !sn.t || Date.now() - sn.t > 6 * 3600e3) return;
+    let nav = ''; try { nav = ((performance.getEntriesByType('navigation') || [])[0] || {}).type || ''; } catch (e) {}
+    if (!(document.wasDiscarded || nav === 'reload')) return;   // 只接「被系統收掉重載」與按重新整理；一般點連結進站不動
+    let back = false;
+    if (sn.u === location.pathname + location.search && sn.y > 80) {
+      back = true;
+      [350, 900, 1800, 3200].forEach(ms => setTimeout(() => { if (!this._userMoved && (window.scrollY || 0) < sn.y - 40) { try { window.scrollTo(0, sn.y); } catch (e) {} } }, ms));   // 資料還在載、頁面還不夠長時多試幾次；使用者自己動了就不搶
+    }
+    const pl = sn.pl;
+    if (pl && Array.isArray(pl.q)) {
+      const q = pl.q.filter(x => x && (x.abnV || x.abnS || x.abn));
+      if (q.length) {
+        const i = Math.min(Math.max(0, pl.i | 0), q.length - 1), song = q[i], abn = this.songAbn(song);
+        this._queue = q; this._queueOrig = q.slice(); this._qIdx = i; this._cur = song;
+        const a = this._audio = this._newAudio(abn); a._resume = Math.max(0, pl.pos | 0); this._wire(a);
+        this.setState({ playerOn: true, playerMin: true, playAbn: '', playerCur: song.title || '', playerJkt: song.jkt || '', plPos: a._resume, plDur: 0 });
+        this._msSoon(); back = true;
+      }
+    }
+    if (back) setTimeout(() => this._toast('已接回離開前的位置'), 900);
+  }
   _playerStop() { this._killAudio(); this._queue = null; this._queueOrig = null; this.setState({ playerOn: false, playAbn: '', playerCur: '', playerJkt: '', playerMin: false, plOpen: false, plPos: 0, plDur: 0 }); this._msSoon(); }
   /* 系統播放器（Media Session）：手機鎖定畫面與通知列、耳機／藍牙按鍵、車機、電腦鍵盤的媒體鍵與瀏覽器的媒體控制，
      都看得到歌名、作曲者、封面，並能播放／暫停、上一首／下一首、拖曳進度。
@@ -1652,7 +1697,7 @@ class Component extends DCLogic {
     // 系統（鎖定畫面、耳機、來電）直接暫停或繼續 audio 時，播放器的狀態跟著變；淡出、曲終、換歌的暫停不算
     a.onpause = () => { if (a === this._audio && !a._fo && !a._switching && !a.ended && this.state.playAbn) this.setState({ playAbn: '' }); this._msSoon(); };
     a.onplay = () => { if (a === this._audio && !this.state.playAbn) this.setState({ playAbn: a._abn }); this._msSoon(); };
-    a.onloadedmetadata = () => { const st = (!this.state.plFull && a.duration && a.duration > c.start + c.fin + c.fout + 2) ? c.start : 0; a._st = st; if (st) { try { a.currentTime = st; } catch (e) {} } if (a === this._audio) this.setState({ plDur: a.duration || 0 }); };
+    a.onloadedmetadata = () => { const st = (!this.state.plFull && a.duration && a.duration > c.start + c.fin + c.fout + 2) ? c.start : 0; a._st = st; const at = Math.max(st, a._resume || 0); a._resume = 0; if (at) { try { a.currentTime = at; } catch (e) {} } if (a === this._audio) this.setState({ plDur: a.duration || 0 }); };   // _resume：被系統收掉重載後接回原本播到的秒數
     return a;
   }
   _wire(a) {   // 綁定「目前曲」事件：淡入、到點淡出／交叉、結束／錯誤前進
