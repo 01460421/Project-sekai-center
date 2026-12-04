@@ -105,7 +105,7 @@ r = await callA('abn=0018_01');
 ok(r.s === 200 && r.b.cached === false, '辨識成功', r);
 ok(r.b.lines.map(l => l.t).join() === '2.25,6,30.5,40' && r.b.lines[0].text === 'セカイはまだ', '依時間排序、空白與負秒數丟掉、重複的句子保留', r.b.lines);
 ok(r.b.map && r.b.map['Hello world'], '辨識完順便翻譯＋拼音', r.b.map);
-ok(gModel === 'gemini-3.5-flash', '模型自動挑：最新版的 flash，不挑 lite／image／preview', gModel);
+ok(gModel === 'gemini-3.5-pro', '模型自動挑：pro 優先、最新版，不挑 lite／image／preview', gModel);
 ok(gBody && gBody.contents[0].parts[0].inline_data.mime_type === 'audio/mpeg' && gBody.contents[0].parts[0].inline_data.data.length > 1000, '音檔有送給 Gemini（sekai.best 404 時換鏡像）');
 r = await callA('abn=0018_01'); ok(r.s === 200 && r.b.cached && gCalls === 1, '第二次走快取', r);
 ok((await callA('abn=../x')).s === 400, '音檔名不合法回 400');

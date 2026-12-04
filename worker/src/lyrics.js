@@ -128,6 +128,7 @@ const ASR_MODEL = 'gemini-2.5-flash';
    有設 env.AI_ASR_MODEL 就用它；沒設就問這把金鑰看得到哪些模型（ListModels），挑版本最新的 flash
    （排除 lite／image／tts／live／embedding 這些不適合聽歌的），結果在執行個體裡記 6 小時。 */
 let _audioModel = { at: 0, name: '' };
+const _badAudio = new Set();   // 這個執行個體裡 404 過的型號（例如不開放給這把金鑰），重挑時跳過
 export function _resetAudioModel() { _audioModel = { at: 0, name: '' }; }
 const verOf = n => (String(n).match(/(\d+(?:\.\d+)?)/) || [0, 0])[1] * 1;
 export async function pickAudioModel(env, fetchImpl = fetch, force) {
@@ -139,10 +140,11 @@ export async function pickAudioModel(env, fetchImpl = fetch, force) {
     const names = ((d && d.models) || [])
       .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
       .map(m => String(m.name || '').replace(/^models\//, ''))
-      .filter(n => /^gemini-/.test(n) && /flash/.test(n) && !/lite|image|tts|live|embed|audio-dialog|thinking-exp/.test(n));
-    // 版本新的優先；同版本 stable（沒有 preview／exp）優先、名字短的優先
-    names.sort((a, b) => verOf(b) - verOf(a) || (/preview|exp/.test(a) - /preview|exp/.test(b)) || a.length - b.length);
-    if (names[0]) { _audioModel = { at: Date.now(), name: names[0] }; return names[0]; }
+      .filter(n => /^gemini-/.test(n) && /flash|pro/.test(n) && !/lite|image|tts|live|embed|audio-dialog|thinking-exp|computer|robotics/.test(n));
+    // 聽歌辨識要準：pro 優先（flash 常漏掉最後一段副歌），同類版本新的優先；同版本 stable（沒有 preview／exp）優先、名字短的優先
+    names.sort((a, b) => (/pro/.test(b) - /pro/.test(a)) || verOf(b) - verOf(a) || (/preview|exp/.test(a) - /preview|exp/.test(b)) || a.length - b.length);
+    const best = names.find(n => !_badAudio.has(n));
+    if (best) { _audioModel = { at: Date.now(), name: best }; return best; }
   } catch (e) {}
   return env.AI_GEMINI_MODEL || ASR_MODEL;
 }
@@ -156,7 +158,7 @@ async function geminiAudio(env, body, fetchImpl) {
     });
     const raw = await r.text();
     let d = null; try { d = JSON.parse(raw); } catch (e) {}
-    if (r.status === 404 && i === 0 && !env.AI_ASR_MODEL) { _resetAudioModel(); continue; }
+    if (r.status === 404 && i === 0 && !env.AI_ASR_MODEL) { _badAudio.add(model); _resetAudioModel(); continue; }
     if (!r.ok) throw new Error('gemini_http_' + r.status + ':' + model);
     const c = (((d && d.candidates) || [])[0] || {}).content;
     return { text: ((c && c.parts) || []).map(p => p.text || '').join(''), model };
@@ -185,25 +187,62 @@ function b64(buf) {
   return btoa(s);
 }
 
-const ASR_PROMPT = `這是手機音樂遊戲「Project SEKAI」的歌曲音檔（遊戲版，約 2 分鐘）。請聽寫實際「唱出來」的歌詞，用原本的語言（多半是日文，照一般日文歌詞的寫法使用漢字與假名；英文照英文），不要翻譯、不要加註解。
-每一句（通常是一口氣唱完的一個樂句，約 2～8 秒）一個元素，t 是這句開始唱的秒數（從音檔開頭算，到小數點後一位）。前奏、間奏、純樂器的段落不要輸出。重複的段落照實際唱的次數重複輸出。
+/* MP3 長度（秒）：跳過 ID3v2，讀第一個音框的標頭；有 Xing／Info 表頭就用總音框數（VBR），沒有就用位元率估（CBR）。讀不出來回 0 */
+export function mp3Duration(buf) {
+  const u = new Uint8Array(buf); let p = 0;
+  if (u[0] === 0x49 && u[1] === 0x44 && u[2] === 0x33) p = 10 + ((u[6] & 0x7f) << 21 | (u[7] & 0x7f) << 14 | (u[8] & 0x7f) << 7 | (u[9] & 0x7f));
+  for (let n = 0; p < u.length - 4 && n < 65536; p++, n++) if (u[p] === 0xff && (u[p + 1] & 0xe0) === 0xe0) break;
+  if (p >= u.length - 4) return 0;
+  const ver = (u[p + 1] >> 3) & 3, layer = (u[p + 1] >> 1) & 3, bi = u[p + 2] >> 4, si = (u[p + 2] >> 2) & 3, mono = (u[p + 3] >> 6) === 3;
+  if (layer !== 1 || bi === 0 || bi === 15 || si === 3) return 0;   // 只處理 Layer III
+  const v1 = ver === 3;
+  const BR = v1 ? [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320] : [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
+  const SR = [[11025, 12000, 8000], null, [22050, 24000, 16000], [44100, 48000, 32000]][ver];
+  if (!SR) return 0;
+  const sr = SR[si], spf = v1 ? 1152 : 576;
+  const xo = p + 4 + (v1 ? (mono ? 17 : 32) : (mono ? 9 : 17));
+  const tag = String.fromCharCode(u[xo], u[xo + 1], u[xo + 2], u[xo + 3]);
+  if ((tag === 'Xing' || tag === 'Info') && (u[xo + 7] & 1)) {
+    const frames = (u[xo + 8] << 24 | u[xo + 9] << 16 | u[xo + 10] << 8 | u[xo + 11]) >>> 0;
+    if (frames) return frames * spf / sr;
+  }
+  return (u.length - p) * 8 / (BR[bi] * 1000);
+}
+
+const asrPrompt = dur => `這是手機音樂遊戲「Project SEKAI」的歌曲音檔（遊戲版${dur ? '，全長 ' + Math.round(dur) + ' 秒' : '，約 2 分鐘'}）。請聽寫實際「唱出來」的歌詞，用原本的語言（多半是日文，照一般日文歌詞的寫法使用漢字與假名；英文照英文），不要翻譯、不要加註解。
+每一句（通常是一口氣唱完的一個樂句，約 2～8 秒）一個元素，t 是這句開始唱的秒數（從音檔開頭算，到小數點後一位，請對準實際開口的時間）。前奏、間奏、純樂器的段落不要輸出。重複的段落（副歌等）照實際唱的次數重複輸出。
+${dur ? '請一路聽到最後（' + Math.round(dur) + ' 秒），最後一段副歌、結尾的句子都要輸出，不要提早停。' : '請一路聽到最後，最後一段副歌、結尾的句子都要輸出。'}
 只輸出 JSON 陣列：[{"t": 秒數, "text": "這一句歌詞"}, …]，依時間排序。如果整首都是純音樂、沒有人聲，輸出 []。`;
 
-export async function transcribeAudio(env, audioBuf, fetchImpl = fetch) {
-  const { text: s, model } = await geminiAudio(env, {
-    contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'audio/mpeg', data: b64(audioBuf) } }, { text: ASR_PROMPT }] }],
-    generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 8000 },
-  }, fetchImpl);
+function parseAsr(s) {
   const i = s.indexOf('['), j = s.lastIndexOf(']');
   if (i < 0 || j < i) throw new Error('asr_no_json');
   let arr; try { arr = JSON.parse(s.slice(i, j + 1)); } catch (e) { throw new Error('asr_bad_json'); }
   if (!Array.isArray(arr)) throw new Error('asr_bad_json');
-  const lines = arr
+  return arr
     .map(x => ({ t: Math.round(+(x && x.t) * 100) / 100, text: String((x && x.text) || '').replace(/\s+/g, ' ').trim().slice(0, 120) }))
     .filter(x => isFinite(x.t) && x.t >= 0 && x.t < 900 && x.text)
-    .sort((a, b) => a.t - b.t)
-    .slice(0, MAX_LINES);
-  return { lines, model };
+    .sort((a, b) => a.t - b.t);
+}
+
+export async function transcribeAudio(env, audioBuf, fetchImpl = fetch) {
+  const dur = mp3Duration(audioBuf), data = b64(audioBuf);
+  const ask = text => geminiAudio(env, {
+    contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'audio/mpeg', data } }, { text }] }],
+    generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 8000 },
+  }, fetchImpl);
+  const first = await ask(asrPrompt(dur));
+  let lines = parseAsr(first.text);
+  // 最後一句離結尾還有 20 秒以上（常見：漏掉最後一段副歌）→ 再問一次「這個秒數之後唱的」，接在後面
+  const last = lines.length ? lines[lines.length - 1].t : 0;
+  if (dur && lines.length && last < dur - 20) {
+    try {
+      const more = await ask(asrPrompt(dur) + `\n\n上一次只聽寫到 ${last.toFixed(1)} 秒「${lines[lines.length - 1].text}」為止，但後面還有唱。這次只輸出 ${last.toFixed(1)} 秒之後（不含這句）一直到 ${Math.round(dur)} 秒結尾實際唱的句子，格式一樣。`);
+      const add = parseAsr(more.text).filter(x => x.t > last + 0.5 && x.t < dur);
+      lines = lines.concat(add);
+    } catch (e) {}
+  }
+  return { lines: lines.slice(0, MAX_LINES), model: first.model, dur };
 }
 
 export async function handleAsr(req, env, url, fetchImpl = fetch) {
@@ -218,7 +257,8 @@ export async function handleAsr(req, env, url, fetchImpl = fetch) {
   if (!env.DB) return json({ error: 'no_db' }, 503, h);
   await asrSchema(env.DB);
 
-  const hit = await env.DB.prepare('SELECT lines, map FROM lyrics_asr WHERE abn = ?').bind(abn).first();
+  const key = 'v2:' + abn;   // v2：加了全長提示與補後半段（舊的 v1 結果常漏最後一段副歌，不再使用）
+  const hit = await env.DB.prepare('SELECT lines, map FROM lyrics_asr WHERE abn = ?').bind(key).first();
   if (hit) return json({ ok: true, cached: true, lines: JSON.parse(hit.lines), map: hit.map ? JSON.parse(hit.map) : null }, 200, Object.assign({ 'cache-control': 'public, max-age=86400' }, h));
 
   if (!env.GEMINI_API_KEY) return json({ error: 'no_ai' }, 503, h);
@@ -245,7 +285,7 @@ export async function handleAsr(req, env, url, fetchImpl = fetch) {
     try { map = await translateLines(env, texts, fetchImpl); } catch (e) {}
   }
   await env.DB.prepare('INSERT OR REPLACE INTO lyrics_asr (abn, lines, map, model, ip, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-    .bind(abn, JSON.stringify(res.lines), map ? JSON.stringify(map) : null, res.model, ip, now).run();
+    .bind(key, JSON.stringify(res.lines), map ? JSON.stringify(map) : null, res.model, ip, now).run();
   return json({ ok: true, cached: false, lines: res.lines, map }, 200, h);
 }
 
@@ -280,7 +320,8 @@ async function fetchGameAudio(abn, fetchImpl) {
 }
 
 export async function alignLines(env, audioBuf, texts, fetchImpl = fetch) {
-  const prompt = `這是手機音樂遊戲「Project SEKAI」的歌曲音檔（遊戲版，約 2 分鐘，是完整版剪短的版本）。下面是這首歌「完整版」的歌詞，每行有編號。
+  const dur = mp3Duration(audioBuf);
+  const prompt = `這是手機音樂遊戲「Project SEKAI」的歌曲音檔（遊戲版，${dur ? '全長 ' + Math.round(dur) + ' 秒' : '約 2 分鐘'}，是完整版剪短的版本，請一路聽到最後）。下面是這首歌「完整版」的歌詞，每行有編號。
 請邊聽邊對：遊戲版實際唱了哪幾行、每一行從第幾秒開始唱（從音檔開頭算，到小數點後一位）。沒唱到的行不要輸出；同一行唱了兩次就輸出兩次。
 只輸出 JSON 陣列：[{"n": 行號, "t": 秒數}, …]，依時間排序，不要其他文字。
 
