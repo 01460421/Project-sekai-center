@@ -462,7 +462,7 @@ export function mountKaraoke(root, ctx) {
     if (!abn || !ctx.api) { renderLyrics(tr('LRCLIB 還沒有這首歌的歌詞。')); return; }
     renderLyrics(tr('AI 正在聽歌辨識歌詞…（第一次約 30～60 秒，之後大家共用）'));
     try {
-      const r = await fetch(ctx.api + '/lyrics/asr?v=2&abn=' + encodeURIComponent(abn));
+      const r = await fetch(ctx.api + '/lyrics/asr?v=3&abn=' + encodeURIComponent(abn));
       const d = await r.json().catch(() => ({}));
       if (tok !== asrTok || closed) return;
       if (r.ok && d.lines && d.lines.length) {

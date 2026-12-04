@@ -209,6 +209,43 @@ export function mp3Duration(buf) {
   return (u.length - p) * 8 / (BR[bi] * 1000);
 }
 
+/* 把 MP3 切成音框（frame），回 [{ off, len, t }]（t＝這個音框開始的秒數）。只處理 MPEG Layer III；遇到壞掉的位置往後找下一個同步字。 */
+export function mp3Frames(buf) {
+  const u = new Uint8Array(buf), out = []; let p = 0, t = 0;
+  if (u[0] === 0x49 && u[1] === 0x44 && u[2] === 0x33) p = 10 + ((u[6] & 0x7f) << 21 | (u[7] & 0x7f) << 14 | (u[8] & 0x7f) << 7 | (u[9] & 0x7f));
+  while (p < u.length - 4) {
+    if (!(u[p] === 0xff && (u[p + 1] & 0xe0) === 0xe0)) { p++; continue; }
+    const ver = (u[p + 1] >> 3) & 3, layer = (u[p + 1] >> 1) & 3, bi = u[p + 2] >> 4, si = (u[p + 2] >> 2) & 3, pad = (u[p + 2] >> 1) & 1;
+    if (layer !== 1 || bi === 0 || bi === 15 || si === 3 || ver === 1) { p++; continue; }
+    const v1 = ver === 3;
+    const BR = v1 ? [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320] : [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
+    const sr = [[11025, 12000, 8000], null, [22050, 24000, 16000], [44100, 48000, 32000]][ver][si];
+    const len = Math.floor((v1 ? 144 : 72) * BR[bi] * 1000 / sr) + pad;
+    if (len < 24 || p + len > u.length) break;
+    out.push({ off: p, len, t }); t += (v1 ? 1152 : 576) / sr; p += len;
+  }
+  return out;
+}
+/* 切成重疊的片段：每段 WIN 秒、每 STEP 秒開一段（重疊 WIN−STEP 秒）。每段只「擁有」[start, start+STEP) 開口的句子，
+   重疊的部分讓跨段的句子在擁有它的那段裡能完整聽到。回 [{ start, end, bytes }] */
+export function mp3Chunks(buf, WIN = 36, STEP = 28) {
+  const fr = mp3Frames(buf); if (fr.length < 50) return [];
+  const total = fr[fr.length - 1].t, u = new Uint8Array(buf), out = [];
+  for (let st = 0; st < total - 1; st += STEP) {
+    const a = fr.findIndex(f => f.t >= st), b0 = fr.findIndex(f => f.t >= st + WIN), b = b0 < 0 ? fr.length : b0;
+    if (a < 0 || b <= a) break;
+    const bytes = u.slice(fr[a].off, fr[b - 1].off + fr[b - 1].len);
+    out.push({ start: fr[a].t, end: b < fr.length ? fr[b].t : total, own: st + STEP, bytes });
+    if (b >= fr.length) break;
+  }
+  return out;
+}
+const chunkPrompt = (c, dur) => `這是手機音樂遊戲「Project SEKAI」一首歌（遊戲版，全長 ${Math.round(dur)} 秒）從第 ${c.start.toFixed(1)} 秒到第 ${c.end.toFixed(1)} 秒的片段，片段長 ${(c.end - c.start).toFixed(1)} 秒。
+請聽寫這個片段裡實際「唱出來」的歌詞，用原本的語言（多半是日文，照一般日文歌詞的寫法使用漢字與假名；英文照英文），不要翻譯、不要加註解。
+每一句（一口氣唱完的一個樂句，約 2～8 秒）一個元素，t 是這句開口的時間，從「片段開頭」算起的秒數（0 ～ ${(c.end - c.start).toFixed(1)}），到小數點後一位，請對準實際開口的瞬間。
+片段一開始就已經唱到一半的句子不要輸出；片段結尾被切到的句子照聽到的輸出。沒有人聲的片段輸出 []。
+只輸出 JSON 陣列：[{"t": 秒數, "text": "這一句歌詞"}, …]，依時間排序。`;
+
 const asrPrompt = dur => `這是手機音樂遊戲「Project SEKAI」的歌曲音檔（遊戲版${dur ? '，全長 ' + Math.round(dur) + ' 秒' : '，約 2 分鐘'}）。請聽寫實際「唱出來」的歌詞，用原本的語言（多半是日文，照一般日文歌詞的寫法使用漢字與假名；英文照英文），不要翻譯、不要加註解。
 每一句（通常是一口氣唱完的一個樂句，約 2～8 秒）一個元素，t 是這句開始唱的秒數（從音檔開頭算，到小數點後一位，請對準實際開口的時間）。前奏、間奏、純樂器的段落不要輸出。重複的段落（副歌等）照實際唱的次數重複輸出。
 ${dur ? '請一路聽到最後（' + Math.round(dur) + ' 秒），最後一段副歌、結尾的句子都要輸出，不要提早停。' : '請一路聽到最後，最後一段副歌、結尾的句子都要輸出。'}
@@ -226,7 +263,26 @@ function parseAsr(s) {
 }
 
 export async function transcribeAudio(env, audioBuf, fetchImpl = fetch) {
-  const dur = mp3Duration(audioBuf), data = b64(audioBuf);
+  const dur = mp3Duration(audioBuf);
+  /* 主要做法：切成約 36 秒的片段（重疊 8 秒）同時問，各段的秒數只在 36 秒內，不會像整首一起聽那樣越到後面越漂（實測整首聽會差到 10 秒以上） */
+  const chunks = dur ? mp3Chunks(audioBuf) : [];
+  if (chunks.length >= 2) {
+    let model = '';
+    const parts = await Promise.all(chunks.map(async (c, k) => {
+      const r = await geminiAudio(env, {
+        contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'audio/mpeg', data: b64(c.bytes) } }, { text: chunkPrompt(c, dur) }] }],
+        generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 4000 },
+      }, fetchImpl);
+      model = r.model;
+      const lo = k === 0 ? -1 : c.start, hi = k === chunks.length - 1 ? 1e9 : c.own;
+      return parseAsr(r.text).map(x => ({ t: Math.round((c.start + x.t) * 100) / 100, text: x.text }))
+        .filter(x => x.t >= lo && x.t < hi && x.t <= dur + 0.5 && (x.t - c.start) <= (c.end - c.start) + 0.5);
+    }));
+    const lines = [].concat(...parts).sort((a, b) => a.t - b.t)
+      .filter((x, i, a) => !(i && a[i - 1].text === x.text && x.t - a[i - 1].t < 1.5));   // 接縫處重複的同一句去掉
+    return { lines: lines.slice(0, MAX_LINES), model, dur };
+  }
+  const data = b64(audioBuf);
   const ask = text => geminiAudio(env, {
     contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'audio/mpeg', data } }, { text }] }],
     generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 8000 },
@@ -257,7 +313,7 @@ export async function handleAsr(req, env, url, fetchImpl = fetch) {
   if (!env.DB) return json({ error: 'no_db' }, 503, h);
   await asrSchema(env.DB);
 
-  const key = 'v2:' + abn;   // v2：加了全長提示與補後半段（舊的 v1 結果常漏最後一段副歌，不再使用）
+  const key = 'v3:' + abn;   // v3：分段辨識（v1 常漏最後一段副歌、v2 整首聽時間點會越漂越遠，都不再使用）
   const hit = await env.DB.prepare('SELECT lines, map FROM lyrics_asr WHERE abn = ?').bind(key).first();
   if (hit) return json({ ok: true, cached: true, lines: JSON.parse(hit.lines), map: hit.map ? JSON.parse(hit.map) : null }, 200, Object.assign({ 'cache-control': 'public, max-age=86400' }, h));
 
