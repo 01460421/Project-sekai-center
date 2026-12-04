@@ -4,7 +4,7 @@
    ＋ 歌詞（LRCLIB 即時抓，有時間軸就逐句亮起、自動捲動）＋ 繁中翻譯與羅馬拼音（站內 AI 翻一次、Worker 快取，見 worker/src/lyrics.js）。
    - 播放器有兩種，介面一樣（P.t／d／paused／play／pause／seek／rate）：G＝遊戲版 <audio>，Y＝YouTube IFrame Player。
    - 遊戲版：MV 影片沒有聲音、長度跟 music/long 的音檔一樣，音檔是主時鐘，影片跟著 play／pause／seek，誤差超過 0.3 秒就拉回來。
-   - LRCLIB 的時間軸是完整版的：完整版直接對得上；遊戲版大約只有前段對得上，可以 ±0.5 秒微調，或按「對齊」再點正在唱的那一句。
+   - LRCLIB 的時間軸是完整版的：完整版直接對得上；遊戲版大約只有前段對得上，可以 ±0.2 秒微調（調過會記在這首歌上），或按「對齊」再點正在唱的那一句。
    - 練習用：0.75／0.85／1 倍速、A–B 段落重複、字幕疊在畫面上（全螢幕就是 KTV）。
    用法：const m = await import('./js/karaoke.js'); const h = m.mountKaraoke(el, ctx); … h.dispose()
      ctx：{ asset, scData, names（角色 id→名字）, api（Worker 網址）, tr, startId, onSong(id), onPlay() } */
@@ -15,6 +15,8 @@ const UNIT_JP = { ln: 'Leo/need', mmj: 'MORE MORE JUMP', vbs: 'Vivid BAD SQUAD',
 const CH_JP = ['', '星乃一歌', '天馬咲希', '望月穂波', '日野森志歩', '花里みのり', '桐谷遥', '桃井愛莉', '日野森雫', '小豆沢こはね', '白石杏', '東雲彰人', '青柳冬弥', '天馬司', '鳳えむ', '草薙寧々', '神代類', '宵崎奏', '朝比奈まふゆ', '東雲絵名', '暁山瑞希', '初音ミク', '鏡音リン', '鏡音レン', '巡音ルカ', 'MEIKO', 'KAITO'];
 const TYPE_ORDER = { i: 0, s: 1, v: 2, o: 2, a: 3, l: 4, f: 5, x: 6 };
 const SB = 'https://storage.sekai.best/', MR = 'https://storage.pjsk.moe/';
+/* 歌詞整體提早 1 秒（實測 AI 辨識與 LRCLIB 的時間點普遍比聽到的晚，再加上播放裝置的輸出延遲）：換句與逐字填色都提早 LEAD 秒 */
+const LEAD = 1.0, WIPE_LEAD = 1.0;
 
 const CSS = `
 .kr{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
@@ -150,7 +152,7 @@ export function mountKaraoke(root, ctx) {
           <button type="button" class="kr-tg" data-tg="aa" title="${esc(tr('播遊戲版時，AI 聽音檔把完整版歌詞對到遊戲版實際唱的句子與秒數'))}">${esc(tr('自動對齊'))}</button>
           <button type="button" class="kr-tg kr-ab">A–B</button>
         </span>
-        <span class="kr-off"><button type="button" class="kr-tg" data-off="-0.5">−0.5s</button><span class="kr-offv">±0.0s</span><button type="button" class="kr-tg" data-off="0.5">+0.5s</button><button type="button" class="kr-tg kr-cal">${esc(tr('對齊'))}</button></span>
+        <span class="kr-off"><button type="button" class="kr-tg" data-off="-0.2">−0.2s</button><span class="kr-offv">±0.0s</span><button type="button" class="kr-tg" data-off="0.2">+0.2s</button><button type="button" class="kr-tg kr-cal">${esc(tr('對齊'))}</button></span>
         <span class="kr-status" role="status" aria-live="polite"></span>
       </div>
       <div class="kr-lyrics"><div class="kr-empty">${esc(tr('從左邊選一首歌開始。'))}</div></div>
@@ -405,7 +407,7 @@ export function mountKaraoke(root, ctx) {
   };
   const useLyrics = i => {
     const c = cands[i]; if (!c) return; asrTok++;
-    lyr = parseLyrics(c); trMap = null; active = -1; trId = c.id; fullLyr = null; alignTok++;
+    lyr = parseLyrics(c); trMap = null; active = -1; trId = c.id; fullLyr = null; alignTok++; loadOff();
     applyPref(); loadTr(); autoAlign();
   };
   /* 自動對齊：播遊戲版時，Worker 讓 AI 聽遊戲版音檔，回「完整版歌詞實際唱了哪幾行、各從幾秒開始」（純文字歌詞也會有時間軸）。
@@ -425,7 +427,7 @@ export function mountKaraoke(root, ctx) {
       if (tok !== alignTok || closed || trId !== c.id || P !== G || !pref.aa) return;
       if (r.ok && d.lines && d.lines.length) {
         fullLyr = base; lyr = { synced: true, lines: d.lines.map(x => ({ t: +x.t, text: String(x.text) })), aligned: key };
-        active = -1; off = 0; updOff(); renderLyrics(); status(tr('已自動對齊到遊戲版'));
+        active = -1; loadOff(); renderLyrics(); status(tr('已自動對齊到遊戲版'));
         setTimeout(() => { if (tok === alignTok && !closed && $('.kr-status').textContent === tr('已自動對齊到遊戲版')) status(''); }, 4000);
         return;
       }
@@ -450,7 +452,7 @@ export function mountKaraoke(root, ctx) {
       const d = await r.json().catch(() => ({}));
       if (tok !== asrTok || closed) return;
       if (r.ok && d.lines && d.lines.length) {
-        lyr = { synced: true, lines: d.lines.map(x => ({ t: +x.t, text: String(x.text) })), asr: abn }; trMap = d.map || null; active = -1;
+        lyr = { synced: true, lines: d.lines.map(x => ({ t: +x.t, text: String(x.text) })), asr: abn }; trMap = d.map || null; active = -1; loadOff();
         applyPref(); status(P === Y ? tr('AI 辨識的時間軸是遊戲版的，完整版後段可能對不上，可以用「對齊」') : tr('歌詞由 AI 聽歌辨識，可能有誤'));
         return;
       }
@@ -502,7 +504,7 @@ export function mountKaraoke(root, ctx) {
     $('.kr-t0').textContent = fmt(t); $('.kr-t1').textContent = fmt(d);
     if (ab && ab[1] != null && t >= ab[1]) { P.seek(ab[0]); syncVideo(true); }
     if (lyr.synced) {
-      const k = idxAt(t + off);
+      const k = idxAt(t + off + LEAD);
       if (k !== active || force) {
         active = k;
         const els = $('.kr-lyrics').querySelectorAll('.kr-ln');
@@ -511,7 +513,7 @@ export function mountKaraoke(root, ctx) {
         if (el && box.scrollHeight > box.clientHeight) box.scrollTop = el.offsetTop - box.clientHeight * 0.38;
         setSub();
       }
-      karaokeWipe(t + off, k);
+      karaokeWipe(t + off + WIPE_LEAD, k);
     } else if (force) setSub();
     syncVideo(false);
   }
@@ -557,7 +559,12 @@ export function mountKaraoke(root, ctx) {
     applyPref(); if (!trMap && (pref.r || pref.z)) loadTr();
   }));
   const updOff = () => { $('.kr-offv').textContent = (off >= 0 ? '+' : '') + off.toFixed(1) + 's'; };
-  root.querySelectorAll('[data-off]').forEach(b => b.addEventListener('click', () => { off = Math.round((off + +b.dataset.off) * 10) / 10; updOff(); tick(true); }));
+  /* 調過的偏移記在「這份歌詞＋這個音檔」上，下次打開同一首不用再調（最多記 300 首） */
+  const offKey = () => lyr.asr ? 'a:' + lyr.asr : lyr.aligned ? 'l:' + lyr.aligned : typeof trId === 'number' && trId ? 'r:' + trId + ':' + (P === Y ? 'y' : 'g') : '';
+  const saveOff = () => { const k = offKey(); if (!k) return; pref.offs = pref.offs || {}; delete pref.offs[k]; if (off) pref.offs[k] = off;
+    const ks = Object.keys(pref.offs); if (ks.length > 300) delete pref.offs[ks[0]]; savePref(); };
+  const loadOff = () => { const k = offKey(); off = (k && pref.offs && +pref.offs[k]) || 0; updOff(); };
+  root.querySelectorAll('[data-off]').forEach(b => b.addEventListener('click', () => { off = Math.round((off + +b.dataset.off) * 10) / 10; updOff(); saveOff(); tick(true); }));
   $('.kr-cal').addEventListener('click', () => {
     calib = !calib; wrap.classList.toggle('calib', calib); $('.kr-cal').classList.toggle('on', calib);
     status(calib ? tr('點一下現在正在唱的那一句') : '');
@@ -581,7 +588,7 @@ export function mountKaraoke(root, ctx) {
   $('.kr-lyrics').addEventListener('click', e => {
     const el = e.target.closest('.kr-ln[data-i]'); if (!el) return;
     const l = lyr.lines[+el.dataset.i]; if (!l || l.t == null) return;
-    if (calib) { off = Math.round((l.t - P.t()) * 10) / 10; updOff(); calib = false; wrap.classList.remove('calib'); $('.kr-cal').classList.remove('on'); status(''); tick(true); return; }
+    if (calib) { off = Math.round((l.t - P.t() - LEAD) * 10) / 10; updOff(); saveOff(); calib = false; wrap.classList.remove('calib'); $('.kr-cal').classList.remove('on'); status(''); tick(true); return; }
     P.seek(Math.max(0, l.t - off)); if (P.paused()) toggle();
   });
   $('.kr-voc').addEventListener('change', e => { useOpt(+e.target.value, !P.paused()); if (lyr.asr && asrAbn() !== lyr.asr) useAsr(); });   // AI 辨識的歌詞跟著演唱版本換
