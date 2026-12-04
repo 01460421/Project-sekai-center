@@ -1482,7 +1482,7 @@ class Component extends DCLogic {
   _disposeAudio(a) {
     if (!a) return;
     if (a._ft) { clearInterval(a._ft); a._ft = null; }
-    a.ontimeupdate = a.onended = a.onerror = a.onplaying = a.onloadedmetadata = null;
+    a.ontimeupdate = a.onended = a.onerror = a.onplaying = a.onloadedmetadata = a.onpause = a.onplay = null;
     try { a.pause(); } catch (e) {}
     try { a.removeAttribute('src'); a.load(); } catch (e) {}
   }
@@ -1637,20 +1637,27 @@ class Component extends DCLogic {
     if (p === 'sekai') return x.abnS || x.abnV || x.abn || '';
     return x.abnV || x.abnS || x.abn || '';
   }
-  _newAudio(abn) {   // 建 audio，載入 metadata 後定位到起播秒（全曲版、no-referrer 繞防盜連）
-    const c = this._AC;
-    const a = new Audio('https://storage.sekai.best/sekai-jp-assets/music/long/' + abn + '/' + abn + '.mp3');
+  /* iPhone 連續播放：Safari 只讓「使用者親手按過播放」的那一個 audio 在背景／鎖定畫面繼續出聲，
+     每首歌 new 一個新的 audio，鎖定螢幕或切到別的 App 時下一首就會被擋（停在第一首結束）。
+     iPhone 改成整個播放器共用同一個 audio，換歌只換 src、在 ended 事件裡同步接著 play()；
+     iOS 的音量是唯讀的，淡入淡出與交叉淡化本來就沒作用，所以這個模式直接切歌、也不預載第二個 audio。 */
+  _one() { return this._os() === 'ios'; }
+  _newAudio(abn) {   // 建 audio（iPhone 共用同一個），載入 metadata 後定位到起播秒（全曲版、no-referrer 繞防盜連）
+    const c = this._AC, url = 'https://storage.sekai.best/sekai-jp-assets/music/long/' + abn + '/' + abn + '.mp3';
+    let a;
+    if (this._one()) { a = this._oneEl || (this._oneEl = new Audio()); a._switching = true; a.src = url; }   // 換歌期間的 pause 事件不算使用者暫停
+    else a = new Audio(url);
     a.preload = 'auto'; try { a.volume = 0; } catch (e) {}
-    a._st = 0; a._fi = false; a._fo = false; a._abn = abn;
+    a._st = 0; a._fi = false; a._fo = false; a._abn = abn; a._alt = false;
     // 系統（鎖定畫面、耳機、來電）直接暫停或繼續 audio 時，播放器的狀態跟著變；淡出、曲終、換歌的暫停不算
-    a.addEventListener('pause', () => { if (a === this._audio && !a._fo && !a.ended && this.state.playAbn) this.setState({ playAbn: '' }); this._msSoon(); });
-    a.addEventListener('play', () => { if (a === this._audio && !this.state.playAbn) this.setState({ playAbn: a._abn }); this._msSoon(); });
+    a.onpause = () => { if (a === this._audio && !a._fo && !a._switching && !a.ended && this.state.playAbn) this.setState({ playAbn: '' }); this._msSoon(); };
+    a.onplay = () => { if (a === this._audio && !this.state.playAbn) this.setState({ playAbn: a._abn }); this._msSoon(); };
     a.onloadedmetadata = () => { const st = (!this.state.plFull && a.duration && a.duration > c.start + c.fin + c.fout + 2) ? c.start : 0; a._st = st; if (st) { try { a.currentTime = st; } catch (e) {} } if (a === this._audio) this.setState({ plDur: a.duration || 0 }); };
     return a;
   }
   _wire(a) {   // 綁定「目前曲」事件：淡入、到點淡出／交叉、結束／錯誤前進
     const c = this._AC;
-    a.onplaying = () => { this._errRun = 0; if (!a._fi) { a._fi = true; this._fadeTo(a, c.vol, this.state.plFull ? 1.2 : c.fin); } };
+    a.onplaying = () => { this._errRun = 0; a._switching = false; if (!a._fi) { a._fi = true; this._fadeTo(a, c.vol, this.state.plFull ? 1.2 : c.fin); } };
     a.ontimeupdate = () => {
       if (a !== this._audio) return;
       /* 進度回報：每 400ms 才 setState 一次，播放器收合時不報（renderVals 很重，別為看不到的進度條重算） */
@@ -1659,6 +1666,8 @@ class Component extends DCLogic {
       if (now - (this._msPosAt || 0) > 2000) { this._msPosAt = now; this._msPos(a); }
       // 完整模式：播到曲終；試聽模式：起播秒 + 片段長
       const end = this.state.plFull ? (a.duration || Infinity) : Math.min(a._st + c.clip, a.duration || (a._st + c.clip));
+      // iPhone 共用 audio：全曲播到 ended 再接下一首；試聽片段到點就在這個事件裡同步切（不經計時器，背景才不會被擋）
+      if (this._one()) { if (!this.state.plFull && !a._fo && a.currentTime >= end) { a._fo = true; this._onEnded(); } return; }
       if (!a._fo && a.currentTime >= end - c.fout) {
         a._fo = true;
         const ni = this._nextIdx(1);
@@ -1698,8 +1707,9 @@ class Component extends DCLogic {
     return n;
   }
   _bumpQ() { this.setState(st => ({ plQ: (st.plQ || 0) + 1 })); }
-  _preloadNext() {   // 佇列模式：預先載入下一首，消除切歌空檔
+  _preloadNext() {   // 佇列模式：預先載入下一首，消除切歌空檔（iPhone 共用一個 audio，不預載）
     this._disposeAudio(this._nextA); this._nextA = null;
+    if (this._one()) return;
     const q = this._queue; if (!q || q.length < 2) return;
     const ni = this._nextIdx(1); if (ni < 0 || ni === this._qIdx) return;
     const nx = q[ni], abn = this.songAbn(nx);
