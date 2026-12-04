@@ -943,6 +943,8 @@ class Component extends DCLogic {
     if (this.state.page === 'home') setTimeout(() => { if (this.state.page === 'home') this.loadNews(); }, 1200);
     // 返回鍵：照網址把分頁與篩選還原，不再另推一筆歷史
     this._pop = () => {
+      if (this._ovSkip) { this._ovSkip = false; return; }                        // 我們自己為了收掉彈窗那一筆而退的
+      if (this._ovPushed) { this._ovPushed = false; this._closeAll(); return; }  // 返回鍵／手勢：先關彈窗，不換頁
       const u = this._readUrl(); const pg = u.page || 'home'; delete u.page;
       const sv = (this._scrollPos || {})[pg];
       this.go(pg, { silent: true, keepScroll: !!sv });
@@ -965,6 +967,7 @@ class Component extends DCLogic {
     this.mq = window.matchMedia('(max-width: 900px)');
     this._mobileGestures();
     this._msInit();
+    this._nativeFx();
     this._initErrorGuard();
     this._teleInit();
     setTimeout(() => this._measureHead(), 300); window.addEventListener('resize', () => this._measureHead());
@@ -1079,7 +1082,7 @@ class Component extends DCLogic {
       /* 彩蛋：上上下下左右左右 B A → 流星劃過、進入星圖 */
       const KONAMI = 'ArrowUp,ArrowUp,ArrowDown,ArrowDown,ArrowLeft,ArrowRight,ArrowLeft,ArrowRight,b,a';
       if (!/^(Shift|Control|Alt|Meta|CapsLock)$/.test(e.key)) this._egg = ((this._egg || []).concat(e.key.length === 1 ? e.key.toLowerCase() : e.key)).slice(-10);   // 修飾鍵不算，Shift+B／A 也能對上
-      if (this._egg.join(',') === KONAMI) { this._egg = []; e.preventDefault(); this.openStarmap(true); return; }
+      if ((this._egg || []).join(',') === KONAMI) { this._egg = []; e.preventDefault(); this.openStarmap(true); return; }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); this.openCmd(); return; }
       if (e.key === 'Escape') this._closeAll();
       if (e.key === '?' && !/^(input|select|textarea)$/i.test((e.target.tagName || ''))) { e.preventDefault(); this.setState(st => ({ kbHelp: !st.kbHelp })); }
@@ -1106,7 +1109,7 @@ class Component extends DCLogic {
     };
     window.addEventListener('message', this._frameMsg);
   }
-  componentDidUpdate() { this.applyProps(); this.mountFrames(); this.usageTick(); this._syncReloadFab(); this._syncUrl(); this._modalSide(); this._histTick(); if (this.state.page === 'distrib') this.dvDraw(); if (this.state.gachaGid && !this.state.gachaPk) { this.loadGachaPk(); this.loadCards(); } }
+  componentDidUpdate() { this.applyProps(); this.mountFrames(); this.usageTick(); this._syncReloadFab(); this._ovSync(); this._syncUrl(); this._nativeSync(); this._modalSide(); this._histTick(); if (this.state.page === 'distrib') this.dvDraw(); if (this.state.gachaGid && !this.state.gachaPk) { this.loadGachaPk(); this.loadCards(); } }
   /* 視窗開著時鎖住背景捲動（手機上滑視窗不會連底下頁面一起捲）；「顯示更多」捲到底自動按 */
   _modalSide() {
     const s = this.state;
@@ -1360,9 +1363,9 @@ class Component extends DCLogic {
       if (row) t0.lp = setTimeout(() => { const b = row.querySelector('button[data-id]'); if (b) { b.click(); try { navigator.vibrate && navigator.vibrate(12); } catch (er) {} } t0 = null; }, 550);
       // 長按底部欄（任何位置）450ms → 叫出完整功能選單；放開時那一下點擊吃掉，免得順便換頁或把選單關掉
       const dock = e.target && e.target.closest ? e.target.closest('.dock-bar') : null;
-      if (dock) t0.lp = setTimeout(() => { t0 = null; this._dockEat = Date.now(); try { navigator.vibrate && navigator.vibrate(15); } catch (er) {} this.setState({ sheet: true, cmdk: false }); }, 450);
+      if (dock) t0.lp = setTimeout(() => { t0 = null; this._dockEat = Date.now(); this._haptic(15); this.setState({ sheet: true, cmdk: false }); }, 450);
     }, { passive: true });
-    document.addEventListener('click', e => { if (this._dockEat && Date.now() - this._dockEat < 900) { this._dockEat = 0; e.preventDefault(); e.stopPropagation(); } }, true);
+    document.addEventListener('click', e => { if (this._dockEat && Date.now() - this._dockEat < 900 && !(e.target && e.target.closest && e.target.closest('#scHap'))) { this._dockEat = 0; e.preventDefault(); e.stopPropagation(); } }, true);
     document.addEventListener('contextmenu', e => { if (e.target && e.target.closest && e.target.closest('.dock-bar')) e.preventDefault(); });
     document.addEventListener('touchmove', e => {
       if (!t0) return;
@@ -1482,6 +1485,76 @@ class Component extends DCLogic {
     a.ontimeupdate = a.onended = a.onerror = a.onplaying = a.onloadedmetadata = null;
     try { a.pause(); } catch (e) {}
     try { a.removeAttribute('src'); a.load(); } catch (e) {}
+  }
+  /* ---------- 原生系統適配 ---------- */
+  /* 返回鍵／返回手勢先關彈窗：Android 的返回鍵、iPhone 從邊緣右滑，以前會直接離開這一頁（彈窗跟著消失）。
+     現在彈窗、選單、詳情一打開就多推一筆歷史（同網址、state.ov），按返回只會退掉這一筆、把彈窗關掉；
+     用畫面上的 ✕ 關掉時自己退掉那一筆，歷史不會越疊越多。從彈窗裡點去別頁：那一筆直接改成新頁（_syncUrl）。 */
+  _ovOpen() {
+    const s = this.state;
+    return !!(s.cmdk || s.sheet || s.dbPick || s.colPick || s.kbHelp || s.detail || s.deckPid || s.gachaGid || s.songId || s.homeCfg || s.guide || s.carPop || s.carTagMgr || s.hpOpen || s.srvMenu || s.carGuide);
+  }
+  _ovSync() {
+    try {
+      const open = this._ovOpen();
+      if (open && !this._ovPushed) { history.pushState(Object.assign({}, history.state, { ov: 1 }), '', location.href); this._ovPushed = true; return; }
+      if (!open && this._ovPushed) {
+        this._ovPushed = false;
+        if (this._pendingPage) { this._ovReuse = true; return; }
+        if (history.state && history.state.ov) { this._ovSkip = true; clearTimeout(this._ovSkipT); this._ovSkipT = setTimeout(() => { this._ovSkip = false; }, 800); history.back(); }
+      }
+    } catch (e) {}
+  }
+  _os() { const c = document.documentElement.classList; return c.contains('os-ios') ? 'ios' : c.contains('os-android') ? 'android' : ''; }
+  /* 觸覺回饋：Android 用 navigator.vibrate；iPhone（Safari 18 起）點一下隱藏的系統開關。只在使用者操作當下呼叫才有效 */
+  _haptic(ms) {
+    try {
+      if (this._os() === 'android' && navigator.vibrate) { navigator.vibrate(ms || 8); return; }
+      if (this._os() === 'ios') { const l = document.getElementById('scHap'); if (l) l.click(); }
+    } catch (e) {}
+  }
+  /* 分享：手機叫出系統的分享面板（LINE、Discord、IG…），電腦或不支援時複製到剪貼簿 */
+  _share(o, okMsg) {
+    const d = { title: o.title || document.title };
+    if (o.url) d.url = o.url; if (o.text) d.text = o.text;
+    const copy = () => { const t = o.text ? (o.text + (o.url ? '\n' + o.url : '')) : (o.url || ''); try { navigator.clipboard.writeText(t).then(() => this._toast(okMsg || '已複製'), () => this._toast('複製失敗，請長按選取文字')); } catch (e) { this._toast('複製失敗，請長按選取文字'); } };
+    if (this._touchOnly() && navigator.share) { navigator.share(d).catch(err => { if (!err || err.name !== 'AbortError') copy(); }); return; }
+    copy();
+  }
+  /* 依系統的互動細節：Android 按壓漣漪與輕震；iPhone 點重要按鈕時輕觸覺 */
+  _nativeFx() {
+    if (this._nfx) return; this._nfx = true;
+    const os = this._os(); if (!os) return;
+    const SEL = 'button, a[href], [role="button"], [role="tab"], label';
+    document.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' || os !== 'android') return;
+      const el = e.target && e.target.closest ? e.target.closest(SEL) : null;
+      if (!el || el.disabled || el.id === 'scHap' || (el.closest && el.closest('canvas'))) return;
+      const r = el.getBoundingClientRect(); if (!r.width || !r.height || r.width * r.height > 260000) return;   // 大區塊（整張卡片列）不畫
+      const L = document.createElement('div'); L.className = 'sc-rip';
+      const cs = getComputedStyle(el);
+      L.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;border-radius:' + cs.borderRadius + ';color:' + cs.color;
+      const d = Math.hypot(Math.max(e.clientX - r.left, r.right - e.clientX), Math.max(e.clientY - r.top, r.bottom - e.clientY)) * 2;
+      const i = document.createElement('i'); i.style.cssText = 'width:' + d + 'px;height:' + d + 'px;left:' + (e.clientX - r.left - d / 2) + 'px;top:' + (e.clientY - r.top - d / 2) + 'px';
+      L.appendChild(i); document.body.appendChild(L);
+      setTimeout(() => L.remove(), 560);
+    }, { passive: true, capture: true });
+    // 底部導覽列、分頁籤、開關、主要按鈕：輕震一下
+    document.addEventListener('click', e => {
+      const el = e.target && e.target.closest ? e.target.closest('.dock-bar button, [role="tab"], [role="switch"], input[type="checkbox"], .set-btn, [aria-pressed]') : null;
+      if (el && !(el.closest && el.closest('#scHap'))) this._haptic(8);
+    }, true);
+  }
+  /* 每次畫完：iPhone 的勾選框換成系統開關（input switch，Safari 17.4 起有 iOS 原生樣式與觸覺）；App 圖示角標顯示未讀通知數 */
+  _nativeSync() {
+    try {
+      if (this._os() === 'ios') document.querySelectorAll('input[type="checkbox"]:not([switch])').forEach(x => { if (!x.closest('#scHap')) x.setAttribute('switch', ''); });
+      const n = this.state.me ? (this.state.unread || 0) : 0;
+      if (n !== this._badgeN && navigator.setAppBadge) {
+        this._badgeN = n;
+        (n ? navigator.setAppBadge(n) : navigator.clearAppBadge ? navigator.clearAppBadge() : navigator.setAppBadge(0)).catch(() => {});
+      }
+    } catch (e) {}
   }
   _playerStop() { this._killAudio(); this._queue = null; this._queueOrig = null; this.setState({ playerOn: false, playAbn: '', playerCur: '', playerJkt: '', playerMin: false, plOpen: false, plPos: 0, plDur: 0 }); this._msSoon(); }
   /* 系統播放器（Media Session）：手機鎖定畫面與通知列、耳機／藍牙按鍵、車機、電腦鍵盤的媒體鍵與瀏覽器的媒體控制，
@@ -9189,7 +9262,8 @@ class Component extends DCLogic {
       const url = this._urlOf(this.state);
       if (url === this._lastUrl && !push) return;
       this._lastUrl = url;
-      if (push) history.pushState({ p: this.state.page }, '', url); else history.replaceState({ p: this.state.page }, '', url);
+      const reuse = push && this._ovReuse; this._ovReuse = false;   // 從彈窗裡換頁：彈窗那一筆歷史直接拿來當新頁（見 _ovSync）
+      if (push && !reuse) history.pushState({ p: this.state.page }, '', url); else history.replaceState(Object.assign({ p: this.state.page }, this._ovPushed ? { ov: 1 } : {}), '', url);
       // 分頁標題跟著頁面走：瀏覽器分頁列與歷史紀錄看得出這是哪一頁
       const t = ((this.SRV === 'jp' && this.state.page === 'home') ? '日服現況' : ((this.PAGES[this.state.page] || [])[0] || '')) + (this.SRV === 'jp' ? '（日服）' : ''); const want = (t ? t + ' · ' : '') + 'SEKAI 資源中心';
       this._wantTitle = want;
@@ -13103,8 +13177,7 @@ class Component extends DCLogic {
       onBpParty: e => this.setState({ bpId: e.currentTarget.dataset.v }),
       onBpCopy: () => {
         const t = this.bpGuideText(); if (!t) return;
-        const done = () => this._toast('文字攻略已複製，可以直接貼到 Discord 或 LINE');
-        try { navigator.clipboard.writeText(t).then(done, () => this._toast('複製失敗，請長按選取文字')); } catch (e) { this._toast('複製失敗，請長按選取文字'); }
+        this._share({ text: t }, '文字攻略已複製，可以直接貼到 Discord 或 LINE');
       },
       onBpCard: e => { const id = +e.currentTarget.dataset.id, o = Object.assign({}, this.state.bpOwn || {}), was = e.currentTarget.dataset.on === '1'; o[id] = !was; try { localStorage.setItem(this.bpKey(), JSON.stringify(o)); } catch (x) {} this.setState({ bpOwn: o }); },
       onJpDeckCalc: () => this.jpDeckCalc(this.state.deckPid),
@@ -13373,7 +13446,7 @@ class Component extends DCLogic {
       onStatusReload: () => this.loadStatus(true),
       onRecapPick: e => { const v = e.currentTarget.dataset.v; this.setState({ recapEv: v }); this.loadRecap(v); },
       onRecapTier: e => this.setState({ recapTier: +e.currentTarget.dataset.v }),
-      onRecapShare: () => { const u = this._linkTo('recap', { recapEv: s.recapEv || '' }); try { navigator.clipboard.writeText(u); this._toast('已複製回顧連結'); } catch (e) { prompt('複製連結', u); } },
+      onRecapShare: () => this._share({ url: this._linkTo('recap', { recapEv: s.recapEv || '' }) }, '已複製回顧連結'),
       onAccTau: e => this.setState({ accTau: e.currentTarget.dataset.v }),
       onAccEvGo: e => { const v = e.currentTarget.dataset.v; this.setState({ recapEv: v }); this.go('recap'); },
       onPipeCheck: async () => { try { await this.api('/admin/pipeline', { method: 'POST', body: {} }); this._toast('已重新查過資料管線'); this.loadStatus(true); } catch (e) { this._toast('重查失敗：' + ((e && e.message) || '')); } },
