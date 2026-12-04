@@ -12736,5 +12736,20 @@
 "收起清單": "Hide list",
 "歌曲多了「練歌房」：遊戲版完整音檔可以切換所有演唱版本（有伴奏版的優先），有 MV 的歌同步播原版 MV 或 2D MV，全螢幕就是 KTV": "Songs now have a Karaoke room: switch the full game-size track between every vocal version (instrumentals first), watch the original MV or 2D MV in sync, and go full screen for karaoke",
 "歌詞從 LRCLIB 即時抓、逐句亮起，繁中翻譯與羅馬拼音由站內 AI 產生；另有慢速、A–B 重複與時間軸對齊": "Lyrics come live from LRCLIB and light up line by line, with AI-generated Chinese translation and romaji; plus slow-down, A–B repeat and timing sync",
-"歌曲多了「練歌房」：遊戲版完整音檔可以切換所有演唱版本（有伴奏版的優先），有 MV 的歌同步播原版 MV 或 2D MV，全螢幕就是 KTV。歌詞從 LRCLIB 即時抓、逐句亮起，繁中翻譯與羅馬拼音由站內 AI 產生；另有慢速、A–B 重複與時間軸對齊。": "Songs now have a Karaoke room: switch the full game-size track between every vocal version (instrumentals first), watch the original MV or 2D MV in sync, and go full screen for karaoke. Lyrics come live from LRCLIB and light up line by line, with AI-generated Chinese translation and romaji; plus slow-down, A–B repeat and timing sync."
+"歌曲多了「練歌房」：遊戲版完整音檔可以切換所有演唱版本（有伴奏版的優先），有 MV 的歌同步播原版 MV 或 2D MV，全螢幕就是 KTV。歌詞從 LRCLIB 即時抓、逐句亮起，繁中翻譯與羅馬拼音由站內 AI 產生；另有慢速、A–B 重複與時間軸對齊。": "Songs now have a Karaoke room: switch the full game-size track between every vocal version (instrumentals first), watch the original MV or 2D MV in sync, and go full screen for karaoke. Lyrics come live from LRCLIB and light up line by line, with AI-generated Chinese translation and romaji; plus slow-down, A–B repeat and timing sync.",
+"綜合力低→高": "Power: low → high",
+"技能效果高→低": "Skill: high → low",
+"技能效果低→高": "Skill: low → high",
+"技能最高": "max skill",
+"· 技能最高 {0}%": "· max skill {0}%",
+"特訓後技能": "Skill after training",
+"特訓後 Lv1": "After training Lv1",
+"特訓後 Lv4": "After training Lv4",
+"· 技能最高 {0}": "· max skill {0}",
+"· 技能最高": "· max skill",
+"卡片可以依綜合力與技能效果排序": "Cards can be sorted by power and skill effect",
+"卡片圖鑑的排序多了「綜合力高→低／低→高」與「技能效果高→低／低→高」，清單上直接顯示數字；技能效果取滿級時的最大分數加成，Bloom Fes 卡用特訓後的技能（最大 160%），卡片詳情也會列出特訓後技能": "The card database can now sort by power (high → low / low → high) and by skill effect (high → low / low → high), with the number shown in the list; skill effect is the maximum score boost at max level, Bloom Fes cards use their after-training skill (up to 160%), and card details now list the after-training skill too",
+"卡片圖鑑的排序多了「綜合力高→低／低→高」與「技能效果高→低／低→高」，清單上直接顯示數字；技能效果取滿級時的最大分數加成，Bloom Fes 卡用特訓後的技能（最大 160%），卡片詳情也會列出特訓後技能。": "The card database can now sort by power (high → low / low → high) and by skill effect (high → low / low → high), with the number shown in the list; skill effect is the maximum score boost at max level, Bloom Fes cards use their after-training skill (up to 160%), and card details now list the after-training skill too.",
+"卡片圖鑑多了綜合力、技能效果排序（Bloom Fes 以特訓後技能計算，最大 160%）": "The card database can sort by power and skill effect (Bloom Fes cards use their after-training skill, up to 160%)",
+"卡片圖鑑多了綜合力、技能效果排序（Bloom Fes 以特訓後技能計算，最大 160%）。": "The card database can sort by power and skill effect (Bloom Fes cards use their after-training skill, up to 160%)."
 }
