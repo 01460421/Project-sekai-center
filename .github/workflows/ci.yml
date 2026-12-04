@@ -34,7 +34,7 @@ jobs:
       - name: Worker 的 QQ 車隊群名（清洗、自動編號、存取；D1 用 node:sqlite 模擬）
         run: node worker/test/carnames.mjs
       - name: Worker 的練歌房歌詞翻譯（快取、額度、只收 LRCLIB id；D1 用 node:sqlite 模擬、AI 用假 fetch）
-        run: node worker/test/lyrics.mjs && node worker/test/secrets.mjs
+        run: node worker/test/lyrics.mjs && node worker/test/secrets.mjs && node worker/test/ytinst.mjs
       - name: 排名代理「最後一份好資料」
         run: node worker/test/stale.mjs
       - name: Haruki 專區的純函式（角色任務 EXP、目前隊伍、compact 展開）
