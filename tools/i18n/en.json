@@ -12523,5 +12523,17 @@
 "修正 iPad／iPhone 播歌會自動一直跳下一首": "Fixed songs constantly skipping to the next one on iPad/iPhone",
 "上次讓 iPhone／iPad 鎖定螢幕也能連續播放之後，在前一首還沒開始出聲時換歌（連點、網路較慢、或主畫面 App），舊的播放請求被取消，卻被當成「音檔載不到」去另一個素材庫找，找不到又判定失敗，就一路跳下一首": "After the change that lets iPhone/iPad keep playing with the screen locked, switching songs before the previous one started making sound (rapid taps, a slow connection, or the home-screen app) cancelled the old play request, which was then mistaken for “audio failed to load”: the player tried the other asset library, failed again and kept skipping to the next song",
 "現在每次換歌都會記下是第幾次載入，舊歌被取消不再算到新歌頭上；被打斷也不再當成音檔壞掉": "Each song switch now records which load it is, so a cancelled old song no longer counts against the new one, and an interruption is no longer treated as a broken file",
-"上次讓 iPhone／iPad 鎖定螢幕也能連續播放之後，在前一首還沒開始出聲時換歌（連點、網路較慢、或主畫面 App），舊的播放請求被取消，卻被當成「音檔載不到」去另一個素材庫找，找不到又判定失敗，就一路跳下一首。現在每次換歌都會記下是第幾次載入，舊歌被取消不再算到新歌頭上；被打斷也不再當成音檔壞掉。": "After the change that lets iPhone/iPad keep playing with the screen locked, switching songs before the previous one started making sound (rapid taps, a slow connection, or the home-screen app) cancelled the old play request, which was then mistaken for “audio failed to load”: the player tried the other asset library, failed again and kept skipping to the next song. Each song switch now records which load it is, so a cancelled old song no longer counts against the new one, and an interruption is no longer treated as a broken file."
+"上次讓 iPhone／iPad 鎖定螢幕也能連續播放之後，在前一首還沒開始出聲時換歌（連點、網路較慢、或主畫面 App），舊的播放請求被取消，卻被當成「音檔載不到」去另一個素材庫找，找不到又判定失敗，就一路跳下一首。現在每次換歌都會記下是第幾次載入，舊歌被取消不再算到新歌頭上；被打斷也不再當成音檔壞掉。": "After the change that lets iPhone/iPad keep playing with the screen locked, switching songs before the previous one started making sound (rapid taps, a slow connection, or the home-screen app) cancelled the old play request, which was then mistaken for “audio failed to load”: the player tried the other asset library, failed again and kept skipping to the next song. Each song switch now records which load it is, so a cancelled old song no longer counts against the new one, and an interruption is no longer treated as a broken file.",
+"活動將在 {0} 分鐘後結束": "The event ends in {0} min",
+"距 #{0} 還差 {1}": "{1} to #{0}",
+"領先 #{0} {1}": "{1} ahead of #{0}",
+"顯示我的名次": "Show my rank",
+"活動結束提醒": "Event end reminder",
+"結束前 60／10 分鐘提醒": "Remind 60 / 10 min before end",
+"提示音": "Sound",
+"待機畫面加入我的名次、活動結束提醒與播放控制": "Standby screen adds my rank, event-end reminders and playback controls",
+"綁定玩家 ID 後，待機畫面會顯示目前名次、活動點數，以及離上一檔還差多少、領先下一檔多少，每 5 分鐘更新一次": "With your player ID linked, the standby screen shows your current rank, event points, how far you are from the next tier up and how far ahead of the tier below, updated every 5 minutes",
+"活動結束前 60 分鐘與 10 分鐘，畫面會亮起並出現提醒橫幅，可加提示音（Android 也會震動）": "60 and 10 minutes before the event ends, the screen lights up with a reminder banner, optionally with a sound (Android also vibrates)",
+"點一下畫面會出現上一首、播放／暫停、下一首的大按鈕，不用離開待機畫面就能控制正在播的歌": "Tap the screen to show big previous, play/pause and next buttons and control the song that’s playing without leaving standby",
+"綁定玩家 ID 後，待機畫面會顯示目前名次、活動點數，以及離上一檔還差多少、領先下一檔多少，每 5 分鐘更新一次。活動結束前 60 分鐘與 10 分鐘，畫面會亮起並出現提醒橫幅，可加提示音（Android 也會震動）。點一下畫面會出現上一首、播放／暫停、下一首的大按鈕，不用離開待機畫面就能控制正在播的歌。": "With your player ID linked, the standby screen shows your current rank, event points, how far you are from the next tier up and how far ahead of the tier below, updated every 5 minutes. 60 and 10 minutes before the event ends, the screen lights up with a reminder banner, optionally with a sound (Android also vibrates). Tap the screen to show big previous, play/pause and next buttons and control the song that’s playing without leaving standby."
 }

@@ -1607,20 +1607,54 @@ class Component extends DCLogic {
     if (this._sb || this._sbOpening) return;
     this._sbOpening = true;
     try {
-      const [m, ci] = await Promise.all([import('./js/standby.js?v=000d9ac879'), import(scData('cards-index.js'))]);
+      const [m, ci] = await Promise.all([import('./js/standby.js?v=d9f0bea19c'), import(scData('cards-index.js'))]);
       const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (id <= 26 && !names[id]) names[id] = this._introTr(n); });
       this._sb = m.openStandby({
         asset: this.ASSET, cards: ci.CARDS || [], names, colors: this.CHARA_COLOR, tr: x => this._introTr(x),
         info: () => {
           const s = this.state, e = this.eventOf(s.live), end = new Date(e.aggregate_at || e.closed_at || 0).getTime();
-          return { ev: e && e.name && end ? { name: e.name, end } : null, song: s.playerOn && s.playerCur ? { title: s.playerCur, playing: !!s.playAbn } : null };
+          return { ev: e && e.name && end ? { name: e.name, end } : null, song: s.playerOn && s.playerCur ? { title: s.playerCur, playing: !!s.playAbn } : null, me: this._sbMe() };
         },
+        ctl: a => this._plCtl(a),
         onCfg: c => { this._sbIdle = +c.idle || 0; },
-        onClose: () => { this._sb = null; this._sbLast = Date.now(); this.setState({ standby: false }); }
+        onClose: () => { this._sb = null; this._sbLast = Date.now(); clearInterval(this._sbLive); this.setState({ standby: false }); }
       });
       this.setState({ standby: true });
+      /* 名次與榜線：待機時不在排名頁，平常的 60 秒輪詢不會跑；改成每 5 分鐘抓一次（背景時跳過），省電也省流量 */
+      const pull = () => { if (!document.hidden && this._sb && !this.state.refreshing) this.refreshLive(false); };
+      if (Date.now() - (this._liveAt || 0) > 300000) pull();
+      clearInterval(this._sbLive); this._sbLive = setInterval(pull, 300000);
     } catch (e) { this._toast('待機畫面載入失敗'); }
     this._sbOpening = false;
+  }
+  /* 待機畫面的「我的名次」：綁了玩家 ID 才有。上一檔／下一檔用榜線（T100、T200…）算；
+     前百名內改用前百名單算離上一名差多少（日服有 myGap 就直接用） */
+  _sbMe() {
+    const s = this.state, pd = s.pdata || {};
+    if (!s.pid || !pd.myRank) return null;
+    const rank = +pd.myRank, score = pd.myScore != null ? +pd.myScore : null;
+    const bs = (((s.borders || {}).player_border_rankings) || []).map(b => ({ rank: +b.rank, score: +b.score })).filter(b => b.rank && isFinite(b.score)).sort((a, b) => a.rank - b.rank);
+    let up = null, down = null;
+    if (pd.myGap != null && pd.myNextRank) up = { rank: +pd.myNextRank, gap: Math.max(0, +pd.myGap) };
+    else if (score != null && rank > 1) {
+      if (rank <= 100) { const r = this.ranksOf(s.live).find(x => +x.rank === rank - 1); if (r && r.score != null) up = { rank: rank - 1, gap: Math.max(0, +r.score - score) }; }
+      if (!up) { const b = bs.filter(x => x.rank < rank).pop(); if (b) up = { rank: b.rank, gap: Math.max(0, b.score - score) }; }
+    }
+    if (score != null) { const b = bs.find(x => x.rank > rank); if (b) down = { rank: b.rank, lead: Math.max(0, score - b.score) }; }
+    return { rank, score, up, down };
+  }
+  /* 播放器控制（待機畫面的大按鈕、之後別處也能共用）：上一首／播放暫停／下一首 */
+  _plCtl(a) {
+    if (a === 'next') { if (this._queue && this._queue.length) this._onEnded(); return; }
+    if (a === 'prev') {
+      const au = this._audio;
+      if (au && (au.currentTime || 0) - (au._st || 0) > 5) { try { au.currentTime = au._st || 0; } catch (e) {} return; }
+      if (this._queue && this._queue.length) { this._qIdx = (this._qIdx - 1 + this._queue.length) % this._queue.length; this._playSong(this._queue[this._qIdx]); }
+      return;
+    }
+    const au = this._audio; if (!au) return;
+    if (this.state.playAbn) { au.pause(); this.setState({ playAbn: '' }); }
+    else { au.play().catch(() => {}); this.setState({ playAbn: au._abn || (this._queue && this._queue[this._qIdx] ? this.songAbn(this._queue[this._qIdx]) : this.state.playAbn) }); }
   }
   /* 閒置自動進入待機畫面（待機畫面的設定裡開，預設關）：沒有點、捲、打字超過設定的分鐘數，
      而且頁面在前景、沒有開著的彈窗、沒在輸入框裡，就自動打開 */

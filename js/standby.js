@@ -10,11 +10,15 @@
    - 卡面直連 sekai.best 的公開素材站（webp 約 200～400 KB），一律 no-referrer（素材站會擋帶本站 Referer 的請求）。
    用法：const m = await import('./js/standby.js'); const h = m.openStandby({ asset, cards, names, colors, tr, info, onClose })
      cards：data/cards-index.js 的 CARDS（[id, 角色, 稀有度, 屬性, 取得類別, 支援團, 卡池, 卡名, 素材名, 有圖, 特訓後]）
-     info()：回傳 { ev: { name, end(毫秒) } | null, song: { title, playing } | null }，每秒讀一次
+     info()：回傳 { ev: { name, end(毫秒) } | null, song: { title, playing } | null,
+                   me: { rank, score, up: { rank, gap } | null, down: { rank, lead } | null } | null }，每次重畫時讀
+     ctl(動作)：'prev'／'toggle'／'next'，待機畫面上的大按鈕控制站內播放器
+   - 活動結束前 60 分鐘、10 分鐘各提醒一次（畫面亮起＋橫幅，可加提示音；Android 會震動）
      回傳 { close() } */
 
 const KEY = 'sekai-standby';
-const DEF = { pool: 'limited', ch: 0, every: 60, sec: false, h12: false, idle: 0, info: true, dim: 0.3, night: true, motion: false };
+const DEF = { pool: 'limited', ch: 0, every: 60, sec: false, h12: false, idle: 0, info: true, dim: 0.3, night: true, motion: false, me: true, remind: true, chime: true };
+const REMIND = [60, 10];   // 活動結束前幾分鐘提醒
 const LIMITED = [2, 3, 4, 5, 6];   // cards-index.js 的 SUPPLY：期間限定、彩 Fes、花 Fes、團體活動限定、合作限定
 const FES = [3, 4];
 
@@ -41,6 +45,16 @@ const CSS = `
 .sb-date{margin-top:.5vmin;font-size:clamp(16px,3.4vmin,36px);font-weight:700;opacity:.92}
 .sb-line{margin-top:1.4vmin;font-size:clamp(13px,2.4vmin,24px);font-weight:600;opacity:.88;display:flex;align-items:center;gap:.5em;max-width:88vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sb-line i{display:inline-block;width:.55em;height:.55em;border-radius:50%;background:var(--sb-acc,#0eb3c5);flex:none;box-shadow:0 0 10px var(--sb-acc,#0eb3c5)}
+.sb-alert{position:absolute;left:50%;top:max(16px,env(safe-area-inset-top,0px));z-index:2;transform:translateX(-50%);max-width:calc(100vw - 32px);padding:12px 22px;border-radius:999px;background:var(--sb-acc,#0eb3c5);color:#0b1020;font:800 clamp(14px,2.6vmin,22px) system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.45);text-align:center;animation:sbPulse 1.2s ease-in-out 4}
+.sb-alert[hidden]{display:none}
+@keyframes sbPulse{50%{transform:translateX(-50%) scale(1.06)}}
+.sb-play{position:absolute;right:max(5vw,env(safe-area-inset-right,0px));bottom:max(18vh,calc(env(safe-area-inset-bottom,0px) + 90px));display:flex;align-items:center;gap:18px;opacity:0;pointer-events:none;transition:opacity .25s}
+.sb.ui .sb-play{opacity:1;pointer-events:auto}
+.sb-play[hidden]{display:none}
+.sb-play button{width:72px;height:72px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(10,14,28,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:28px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.sb-play button[data-p="toggle"]{width:88px;height:88px;font-size:34px;background:rgba(255,255,255,.18)}
+@media (orientation:portrait){.sb-play{right:auto;left:50%;transform:translateX(-50%);bottom:max(20vh,calc(env(safe-area-inset-bottom,0px) + 120px))}}
+@media (orientation:portrait){.sb-alert{top:max(74px,calc(env(safe-area-inset-top,0px) + 70px))}.sb-me{white-space:normal;flex-wrap:wrap;text-align:center;line-height:1.45;max-width:92vw}}
 .sb-card{position:absolute;right:max(4vw,env(safe-area-inset-right,0px));bottom:max(4vh,calc(env(safe-area-inset-bottom,0px) + 14px));max-width:46vw;text-align:right;font-size:clamp(11px,1.8vmin,17px);font-weight:600;opacity:.78;text-shadow:0 1px 10px rgba(0,0,0,.7);line-height:1.5}
 .sb-card b{display:block;font-size:1.18em;font-weight:800;opacity:1}
 .sb-tag{display:inline-block;margin-left:.4em;padding:0 .5em;border-radius:999px;background:var(--sb-acc,#0eb3c5);color:#0b1020;font-size:.8em;font-weight:800;text-shadow:none}
@@ -76,8 +90,9 @@ export function openStandby(o) {
   const root = document.createElement('div');
   root.className = 'sb'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', tr('待機畫面'));
   root.innerHTML = '<img class="sb-img" alt="" decoding="async"><img class="sb-img" alt="" decoding="async"><div class="sb-dim"></div><div class="sb-shade"></div>'
-    + '<div class="sb-main"><div class="sb-time" aria-live="off"></div><div class="sb-date"></div><div class="sb-line sb-ev" hidden><i></i><span></span></div><div class="sb-line sb-song" hidden><span></span></div></div>'
-    + '<div class="sb-card"></div>'
+    + '<div class="sb-main"><div class="sb-time" aria-live="off"></div><div class="sb-date"></div><div class="sb-line sb-ev" hidden><i></i><span></span></div><div class="sb-line sb-me" hidden><span></span></div><div class="sb-line sb-song" hidden><span></span></div></div>'
+    + '<div class="sb-card"></div><div class="sb-alert" role="alert" hidden></div>'
+    + '<div class="sb-play" hidden><button type="button" data-p="prev" aria-label="上一首">⏮</button><button type="button" data-p="toggle" aria-label="播放／暫停">⏯</button><button type="button" data-p="next" aria-label="下一首">⏭</button></div>'
     + '<div class="sb-ctl"><button type="button" data-a="next"></button><button type="button" data-a="set"></button><button type="button" data-a="close"></button></div>'
     + '<div class="sb-set" hidden></div><div class="sb-msg" hidden></div>';
   const $ = q => root.querySelector(q);
@@ -139,7 +154,7 @@ export function openStandby(o) {
   const isNight = () => { const h = new Date().getHours(); return cfg.night && (h >= 22 || h < 7); };
   /* 下一次換卡：夜間間隔拉長三倍；切到背景時不排（回到前景再排），省電也省流量 */
   function sched() { clearTimeout(rotT); rotT = 0; if (document.hidden || closed) return; rotT = setTimeout(() => step(1), cfg.every * 1000 * (isNight() ? 3 : 1)); }
-  const applyLook = () => { root.classList.toggle('kb', !!cfg.motion); root.style.setProperty('--sb-dim', String(isNight() ? Math.max(cfg.dim, 0.6) : cfg.dim)); };
+  const applyLook = () => { root.classList.toggle('kb', !!cfg.motion); const al = root.querySelector('.sb-alert'); root.style.setProperty('--sb-dim', al && !al.hidden ? '0' : String(isNight() ? Math.max(cfg.dim, 0.6) : cfg.dim)); };   // 提醒橫幅出現時整個畫面亮起來
 
   /* ---- 時鐘與資訊 ---- */
   const lang = document.documentElement.lang || 'zh-Hant-TW';
@@ -148,6 +163,21 @@ export function openStandby(o) {
   const left = ms => {
     const m = Math.max(0, Math.floor(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
     return d ? T('{0} 天 {1} 小時', d, h) : h ? T('{0} 小時 {1} 分', h, mm) : T('{0} 分', mm);
+  };
+  let nf; try { nf = new Intl.NumberFormat(lang); } catch (e) { nf = { format: x => String(x) }; }
+  /* 活動結束前提醒：開啟時已經過了的門檻不補報（例如剩 30 分鐘才打開，只會等 10 分鐘那次） */
+  const fired = {}; let alertT = 0, actx = null, evKey = '';
+  try { actx = cfg.chime && (window.AudioContext || window.webkitAudioContext) ? new (window.AudioContext || window.webkitAudioContext)() : null; if (actx && actx.suspend) actx.suspend(); } catch (e) { actx = null; }   // 在使用者點開的當下建立，之後才叫得出聲；平常暫停不耗電
+  const chime = () => {
+    if (!cfg.chime || !actx) return;
+    const go = () => { try { const t0 = actx.currentTime; [0, 0.28, 0.56].forEach((d, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = [880, 1175, 1568][i]; g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.25, t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.5); o.connect(g).connect(actx.destination); o.start(t0 + d); o.stop(t0 + d + 0.55); }); setTimeout(() => { try { actx.suspend(); } catch (e) {} }, 1500); } catch (e) {} };
+    try { (actx.resume ? actx.resume() : Promise.resolve()).then(go, () => {}); } catch (e) {}
+  };
+  const remind = mins => {
+    const a = $('.sb-alert'); a.textContent = T('活動將在 {0} 分鐘後結束', mins); a.hidden = false;
+    root.style.setProperty('--sb-dim', '0'); chime();
+    try { if (navigator.vibrate) navigator.vibrate([200, 120, 200]); } catch (e) {}
+    clearTimeout(alertT); alertT = setTimeout(() => { a.hidden = true; applyLook(); }, 30000);
   };
   let tickT = 0, lastMin = -1;
   const tick = () => {
@@ -160,9 +190,26 @@ export function openStandby(o) {
     const ev = cfg.info && inf.ev && inf.ev.end > Date.now() ? inf.ev : null;
     $('.sb-ev').hidden = !ev;
     if (ev) $('.sb-ev span').textContent = (ev.name || tr('活動')) + ' · ' + T('剩 {0}', left(ev.end - Date.now()));
-    const sg = cfg.info && inf.song && inf.song.title ? inf.song : null;
-    $('.sb-song').hidden = !sg;
+    const sg = inf.song && inf.song.title ? inf.song : null;
+    $('.sb-song').hidden = !(sg && cfg.info);
     if (sg) $('.sb-song span').textContent = (sg.playing ? '♪ ' : '❚❚ ') + sg.title;
+    $('.sb-play').hidden = !sg;
+    if (sg) $('[data-p="toggle"]').textContent = sg.playing ? '❚❚' : '▶';
+    /* 我的名次：綁定玩家 ID 才有；離上一檔差多少、領先下一檔多少 */
+    const me = cfg.me && inf.me && inf.me.rank ? inf.me : null;
+    $('.sb-me').hidden = !me;
+    if (me) {
+      const parts = ['#' + nf.format(me.rank) + (me.score != null ? ' · ' + nf.format(me.score) + ' P' : '')];
+      if (me.up && me.up.gap > 0) parts.push(T('距 #{0} 還差 {1}', nf.format(me.up.rank), nf.format(me.up.gap)));
+      if (me.down && me.down.lead >= 0) parts.push(T('領先 #{0} {1}', nf.format(me.down.rank), nf.format(me.down.lead)));
+      $('.sb-me span').textContent = parts.join(' · ');
+    }
+    /* 結束前提醒 */
+    if (inf.ev && inf.ev.end) {
+      const k = String(inf.ev.end); if (k !== evKey) { evKey = k; REMIND.forEach(m => { fired[m] = inf.ev.end - Date.now() <= m * 60000; }); }
+      const left = inf.ev.end - Date.now();
+      if (cfg.remind && left > 0) for (const m of REMIND) { if (!fired[m] && left <= m * 60000) { fired[m] = true; remind(Math.max(1, Math.round(left / 60000))); break; } }
+    }
     if (d.getMinutes() !== lastMin) {   // 防烙印：每分鐘換個位置（±1.2% 畫面）
       lastMin = d.getMinutes();
       const r = () => ((Math.random() * 2 - 1) * 1.2).toFixed(2);
@@ -197,7 +244,8 @@ export function openStandby(o) {
       + '<h4>' + tr('角色') + '</h4><select data-k="ch"><option value="0">' + tr('全部角色') + '</option>' + Object.keys(names).map(id => '<option value="' + id + '"' + (+cfg.ch === +id ? ' selected' : '') + '>' + names[id] + '</option>').join('') + '</select>'
       + '<h4>' + tr('換卡間隔') + '</h4><div class="sb-row">' + chip('every', 30, T('{0} 秒', 30)) + chip('every', 60, T('{0} 分', 1)) + chip('every', 180, T('{0} 分', 3)) + chip('every', 600, T('{0} 分', 10)) + '</div>'
       + '<h4>' + tr('省電') + '</h4><div class="sb-row">' + chip('dim', 0, tr('原亮度')) + chip('dim', 0.3, tr('調暗')) + chip('dim', 0.55, tr('更暗')) + chip('night', true, tr('夜間自動調暗')) + chip('motion', true, tr('動態卡面')) + '</div>'
-      + '<h4>' + tr('時鐘') + '</h4><div class="sb-row">' + chip('h12', false, tr('24 小時制')) + chip('h12', true, tr('12 小時制')) + chip('sec', true, tr('顯示秒數')) + chip('info', true, tr('顯示活動與歌曲')) + '</div>'
+      + '<h4>' + tr('時鐘') + '</h4><div class="sb-row">' + chip('h12', false, tr('24 小時制')) + chip('h12', true, tr('12 小時制')) + chip('sec', true, tr('顯示秒數')) + chip('info', true, tr('顯示活動與歌曲')) + chip('me', true, tr('顯示我的名次')) + '</div>'
+      + '<h4>' + tr('活動結束提醒') + '</h4><div class="sb-row">' + chip('remind', true, tr('結束前 60／10 分鐘提醒')) + chip('chime', true, tr('提示音')) + '</div>'
       + '<h4>' + tr('閒置自動進入') + '</h4><div class="sb-row">' + chip('idle', 0, tr('關閉')) + chip('idle', 1, T('{0} 分', 1)) + chip('idle', 3, T('{0} 分', 3)) + chip('idle', 5, T('{0} 分', 5)) + chip('idle', 10, T('{0} 分', 10)) + '</div>'
       + '<div class="sb-note">' + tr('待機時螢幕會保持亮著（瀏覽器支援時）；點一下畫面叫出按鈕，左右滑換卡，返回鍵或 Esc 離開。') + '</div>'
       + '<div class="sb-note">' + tr('最省電的用法：維持調暗、關掉動態卡面與秒數、換卡間隔拉長；22:00～07:00 會自動更暗、換卡放慢。長時間待機建議接上充電。') + '</div>';
@@ -209,15 +257,17 @@ export function openStandby(o) {
     saveSettings(cfg); setPanel();
     if (k === 'pool' || k === 'ch') { pickPool(); hist = []; hi = -1; step(1); }
     if (k === 'every' || k === 'night') sched();
+    if (k === 'chime' && cfg.chime && !actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.suspend) actx.suspend(); } catch (e) { actx = null; } }   // 這一下點擊就是使用者操作，現在建立才叫得出聲
     if (o.onCfg) o.onCfg(cfg);
     tick();
   };
   root.addEventListener('click', e => {
     const b = e.target.closest('button');
+    if (b && b.dataset.p) { try { o.ctl && o.ctl(b.dataset.p); } catch (er) {} ui(true); setTimeout(tick, 350); return; }
     if (b && b.dataset.a === 'close') { close(); return; }
     if (b && b.dataset.a === 'next') { step(1); ui(true); return; }
     if (b && b.dataset.a === 'set') { const P = $('.sb-set'); P.hidden = !P.hidden; if (!P.hidden) setPanel(); ui(true); return; }
-    if (b && b.dataset.k) { const k = b.dataset.k; applyCfg(k, b.dataset.v, k === 'sec' || k === 'info' || k === 'night' || k === 'motion'); return; }
+    if (b && b.dataset.k) { const k = b.dataset.k; applyCfg(k, b.dataset.v, ['sec', 'info', 'night', 'motion', 'me', 'remind', 'chime'].includes(k)); return; }
     if (e.target.closest('.sb-set')) return;
     if (!$('.sb-set').hidden) { $('.sb-set').hidden = true; ui(true); return; }
     ui(!root.classList.contains('ui'));
@@ -238,7 +288,8 @@ export function openStandby(o) {
 
   function close() {
     if (closed) return; closed = true;
-    clearTimeout(rotT); clearTimeout(tickT); clearTimeout(uiT);
+    clearTimeout(rotT); clearTimeout(tickT); clearTimeout(uiT); clearTimeout(alertT);
+    try { if (actx && actx.close) actx.close(); } catch (e) {}
     document.removeEventListener('visibilitychange', onVis); document.removeEventListener('keydown', onKey, true);
     try { if (lock) lock.release(); } catch (e) {}
     try { if (wentFs && document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
