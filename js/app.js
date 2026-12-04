@@ -964,6 +964,7 @@ class Component extends DCLogic {
     this.hkBoot();   // Haruki 工具箱 OAuth：處理授權回呼、讀 client 設定
     this.mq = window.matchMedia('(max-width: 900px)');
     this._mobileGestures();
+    this._msInit();
     this._initErrorGuard();
     this._teleInit();
     setTimeout(() => this._measureHead(), 300); window.addEventListener('resize', () => this._measureHead());
@@ -1332,8 +1333,23 @@ class Component extends DCLogic {
     if (this._gest) return; this._gest = true;
     const isM = () => !!this.state.mobile;
     const isField = el => el && /^(input|textarea|select)$/i.test(el.tagName) && !/checkbox|radio|range/.test(el.type || '');
+    // 焦點在內嵌頁（同網域 iframe）裡的輸入框時，父頁的 document.activeElement 只會是那個 iframe
+    const deepField = () => { const a = document.activeElement; if (isField(a)) return true; if (a && a.tagName === 'IFRAME') { try { return isField(a.contentDocument.activeElement); } catch (e) {} } return false; };
     document.addEventListener('focusin', e => { if (isM() && isField(e.target)) document.body.classList.add('kb-open'); });
-    document.addEventListener('focusout', () => setTimeout(() => { if (!isField(document.activeElement)) document.body.classList.remove('kb-open'); }, 80));
+    document.addEventListener('focusout', () => setTimeout(() => { if (!deepField()) document.body.classList.remove('kb-open'); }, 80));
+    /* 計算器類分頁（存石規劃、帳號分析、儲值分析、B30、進階計算器、豆森工作室、名片、首頁的跑榜最佳化）是內嵌頁。
+       iPhone 在內嵌頁打字時父頁收不到 focusin／focusout：底部導覽列不會收起來，浮在鍵盤上面；收鍵盤後 _vvGuard
+       也不知道剛打完字，畫面沒歸位時要等很久才補。iframe 每次載入時在裡面掛監聽，轉成父頁的 kb-open 與 sc-kb-close。 */
+    document.addEventListener('load', e => {
+      const f = e.target; if (!f || f.tagName !== 'IFRAME') return;
+      let d = null; try { d = f.contentDocument; } catch (er) {} if (!d) return;
+      d.addEventListener('focusin', ev => { if (isM() && isField(ev.target)) document.body.classList.add('kb-open'); });
+      d.addEventListener('focusout', ev => {
+        if (!isField(ev.target)) return;
+        try { window.dispatchEvent(new Event('sc-kb-close')); } catch (er) {}
+        setTimeout(() => { if (!deepField()) document.body.classList.remove('kb-open'); }, 80);
+      });
+    }, true);
     let t0 = null;
     document.addEventListener('touchstart', e => {
       if (!isM() || e.touches.length !== 1) { t0 = null; return; }
@@ -1467,6 +1483,77 @@ class Component extends DCLogic {
     try { a.pause(); } catch (e) {}
     try { a.removeAttribute('src'); a.load(); } catch (e) {}
   }
+  _playerStop() { this._killAudio(); this._queue = null; this._queueOrig = null; this.setState({ playerOn: false, playAbn: '', playerCur: '', playerJkt: '', playerMin: false, plOpen: false, plPos: 0, plDur: 0 }); this._msSoon(); }
+  /* 系統播放器（Media Session）：手機鎖定畫面與通知列、耳機／藍牙按鍵、車機、電腦鍵盤的媒體鍵與瀏覽器的媒體控制，
+     都看得到歌名、作曲者、封面，並能播放／暫停、上一首／下一首、拖曳進度。
+     封面在 storage.sekai.best（會擋帶本站 Referer 的請求），系統自己抓圖會被擋，所以用 no-referrer 抓成 blob 再交給它。 */
+  _msInit() {
+    const ms = navigator.mediaSession; if (!ms || this._msOn) return; this._msOn = true;
+    const set = (k, fn) => { try { ms.setActionHandler(k, fn); } catch (e) {} };
+    set('play', () => { const a = this._audio; if (!a) return; a.play().catch(() => {}); this.setState({ playAbn: a._abn || this.state.playAbn }); this._msSoon(); });
+    set('pause', () => { const a = this._audio; if (!a) return; a.pause(); this.setState({ playAbn: '' }); this._msSoon(); });
+    set('stop', () => this._playerStop());
+    set('nexttrack', () => { if (this._queue && this._queue.length) this._onEnded(); });
+    set('previoustrack', () => {
+      const a = this._audio;
+      if (a && (a.currentTime || 0) - (a._st || 0) > 5) { try { a.currentTime = a._st || 0; } catch (e) {} this._msPos(a); return; }   // 播超過 5 秒先回到開頭，跟一般播放器一樣
+      if (this._queue && this._queue.length) { this._qIdx = (this._qIdx - 1 + this._queue.length) % this._queue.length; this._playSong(this._queue[this._qIdx]); }
+    });
+    const seek = t => { const a = this._audio; if (!a || !isFinite(a.duration)) return; try { a.currentTime = Math.max(0, Math.min(a.duration - 0.5, t)); } catch (e) {} this._msPos(a); };
+    set('seekto', d => seek(d && d.seekTime));
+    set('seekbackward', d => { const a = this._audio; if (a) seek(a.currentTime - ((d && d.seekOffset) || 10)); });
+    set('seekforward', d => { const a = this._audio; if (a) seek(a.currentTime + ((d && d.seekOffset) || 10)); });
+  }
+  _msSoon() { if (!this._msOn) return; clearTimeout(this._msT); this._msT = setTimeout(() => this._msSync(), 60); }
+  _msPos(a) {
+    const ms = navigator.mediaSession; if (!ms || !ms.setPositionState || !a) return;
+    const d = a.duration;
+    try { if (isFinite(d) && d > 0) ms.setPositionState({ duration: d, position: Math.min(d, Math.max(0, a.currentTime || 0)), playbackRate: a.playbackRate || 1 }); } catch (e) {}
+  }
+  _msSync() {
+    const ms = navigator.mediaSession; if (!ms) return;
+    const s = this.state, a = this._audio;
+    if (!s.playerOn && !a) { try { ms.metadata = null; ms.playbackState = 'none'; } catch (e) {} return; }
+    try { ms.playbackState = s.playAbn ? 'playing' : 'paused'; } catch (e) {}
+    const title = s.playerCur || '', jkt = s.playerJkt || '';
+    const song = this._cur && this._cur.title === title ? this._cur : null;
+    const key = title + '|' + jkt;
+    if (key !== this._msKey) {
+      this._msKey = key;
+      const meta = art => { if (this._msKey !== key || typeof MediaMetadata === 'undefined') return; try { ms.metadata = new MediaMetadata({ title, artist: (song && song.composer) || 'プロジェクトセカイ', album: 'SEKAI 資源中心', artwork: art }); } catch (e) {} };
+      meta([{ src: './icons/icon-512.png', sizes: '512x512', type: 'image/png' }]);
+      if (jkt) {
+        this._msArt = this._msArt || {};
+        const got = this._msArt[jkt];
+        const use = u => meta([{ src: u, sizes: '740x740', type: 'image/webp' }]);
+        if (got) use(got);
+        else fetch(this.ASSET + '/music/jacket/' + jkt + '/' + jkt + '.webp', { referrerPolicy: 'no-referrer' })
+          .then(r => r.ok ? r.blob() : Promise.reject(r.status)).then(b => { const u = URL.createObjectURL(b); this._msArt[jkt] = u; use(u); }).catch(() => {});
+      }
+    }
+    if (a) this._msPos(a);
+  }
+  /* 手機版面回報：底部導覽列「跑掉」大多是整頁被某個元素撐得比螢幕寬（iPhone 會讓人左右滑、固定元件跟著偏），
+     或 iPhone 的畫面平移卡住（_vvGuard）。這些只在真機、真資料才出現，測試抓不到；觸控裝置進頁 3 秒後量一次，
+     有溢出就把頁面與撐寬的元素用匿名錯誤統計回報（管理頁「錯誤」看得到），同一頁同一個元素只報一次。 */
+  _layoutProbe(p) {
+    if (!this._touchOnly()) return;
+    clearTimeout(this._lpT);
+    this._lpT = setTimeout(() => {
+      try {
+        if (this.state.page !== p) return;
+        const de = document.documentElement, W = de.clientWidth, over = de.scrollWidth - W;
+        if (over <= 1) return;
+        const clipped = el => { for (let q = el.parentElement; q && q !== de; q = q.parentElement) if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(q).overflowX)) return true; return false; };
+        let who = '';
+        for (const el of document.body.querySelectorAll('*')) {
+          const b = el.getBoundingClientRect();
+          if (b.width && b.right > W + 1 && getComputedStyle(el).position !== 'fixed' && !clipped(el)) { who = el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''); break; }
+        }
+        this.teleErr('layout-overflow ' + p + ' +' + over + 'px w' + W + (who ? ' ' + who : ''));   // 統計用代碼，不翻譯
+      } catch (e) {}
+    }, 3000);
+  }
   _killAudio() {
     this._disposeAudio(this._audio); this._audio = null;
     this._disposeAudio(this._nextA); this._nextA = null;
@@ -1481,7 +1568,10 @@ class Component extends DCLogic {
     const c = this._AC;
     const a = new Audio('https://storage.sekai.best/sekai-jp-assets/music/long/' + abn + '/' + abn + '.mp3');
     a.preload = 'auto'; try { a.volume = 0; } catch (e) {}
-    a._st = 0; a._fi = false; a._fo = false;
+    a._st = 0; a._fi = false; a._fo = false; a._abn = abn;
+    // 系統（鎖定畫面、耳機、來電）直接暫停或繼續 audio 時，播放器的狀態跟著變；淡出、曲終、換歌的暫停不算
+    a.addEventListener('pause', () => { if (a === this._audio && !a._fo && !a.ended && this.state.playAbn) this.setState({ playAbn: '' }); this._msSoon(); });
+    a.addEventListener('play', () => { if (a === this._audio && !this.state.playAbn) this.setState({ playAbn: a._abn }); this._msSoon(); });
     a.onloadedmetadata = () => { const st = (!this.state.plFull && a.duration && a.duration > c.start + c.fin + c.fout + 2) ? c.start : 0; a._st = st; if (st) { try { a.currentTime = st; } catch (e) {} } if (a === this._audio) this.setState({ plDur: a.duration || 0 }); };
     return a;
   }
@@ -1493,6 +1583,7 @@ class Component extends DCLogic {
       /* 進度回報：每 400ms 才 setState 一次，播放器收合時不報（renderVals 很重，別為看不到的進度條重算） */
       const now = Date.now();
       if (now - (this._posAt || 0) > 400 && !this.state.playerMin) { this._posAt = now; this.setState({ plPos: a.currentTime || 0, plDur: a.duration || 0 }); }
+      if (now - (this._msPosAt || 0) > 2000) { this._msPosAt = now; this._msPos(a); }
       // 完整模式：播到曲終；試聽模式：起播秒 + 片段長
       const end = this.state.plFull ? (a.duration || Infinity) : Math.min(a._st + c.clip, a.duration || (a._st + c.clip));
       if (!a._fo && a.currentTime >= end - c.fout) {
@@ -1556,6 +1647,7 @@ class Component extends DCLogic {
     try { if (n.currentTime < n._st) n.currentTime = n._st; } catch (e) {}
     n.play().then(() => this._fadeTo(n, c.vol, c.fout)).catch(() => this._fadeTo(n, c.vol, c.fout));
     this.setState({ playAbn: this.songAbn(nx), playerCur: nx.title, playerJkt: nx.jkt || '', plPos: 0, plDur: n.duration || 0 });
+    this._msSoon();
     this._preloadNext();
   }
   _playSong(song) { if (!song) return; this._cur = song; this._playAbnDirect(this.songAbn(song), song.title, song.jkt || ''); }
@@ -1563,6 +1655,7 @@ class Component extends DCLogic {
     if (!abn) return;
     this._killAudio();
     this.setState({ playAbn: abn, playerCur: title || this.state.playerCur, playerJkt: jkt != null ? jkt : this.state.playerJkt, plPos: 0, plDur: 0 });
+    this._msSoon();
     const a = this._audio = this._newAudio(abn);
     this._wire(a);
     a.play().catch(err => {
@@ -1577,7 +1670,7 @@ class Component extends DCLogic {
   _onEnded() {   // 手動下一首／自然結束／錯誤時的硬切前進
     const ni = this._nextIdx(1);
     if (this._queue && this._queue.length && ni >= 0) { this._qIdx = ni; this._playSong(this._queue[this._qIdx]); }
-    else { try { if (this._audio) this._audio.pause(); } catch (e) {} this.setState({ playAbn: '' }); }
+    else { try { if (this._audio) this._audio.pause(); } catch (e) {} this.setState({ playAbn: '' }); this._msSoon(); }
   }
   /* 佇列：從清單「某一首起」連播（清單順序），或把單曲加到尾端 */
   _queueFrom(list, song) {
@@ -3337,7 +3430,11 @@ class Component extends DCLogic {
     const de = document.documentElement;
     let timer = 0, tries = 0, kbAt = 0;   // kbAt：最近一次從輸入框離開（收鍵盤）的時間
     let lastOff = -1, scrollAt = 0;       // 上一次量到的平移量、最近一次捲動頁面的時間（判斷「卡住」用）
-    const typing = () => { const a = document.activeElement; return !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || !!a.isContentEditable); };
+    const typing = () => {
+      let a = document.activeElement;
+      if (a && a.tagName === 'IFRAME') { try { a = a.contentDocument.activeElement; } catch (e) { return true; } }   // 內嵌頁裡的輸入框也算在打字
+      return !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || !!a.isContentEditable);
+    };
     const clear = () => { if (!de.classList.contains('vv-fix')) return; de.classList.remove('vv-fix'); de.style.removeProperty('--vv-fix'); de.style.removeProperty('--vv-top'); };
     const check = () => {
       timer = 0;
@@ -3362,6 +3459,7 @@ class Component extends DCLogic {
       }
       de.style.setProperty('--vv-fix', Math.max(0, Math.min(Math.round(off), Math.round(off + vv.height - window.innerHeight))) + 'px');   // 最多補回平移量本身
       de.style.setProperty('--vv-top', Math.round(off) + 'px');
+      if (!de.classList.contains('vv-fix')) this.teleErr('vv-stuck ' + Math.round(off) + 'px ' + (this.state.page || ''));   // 真機回報：哪幾頁常卡住
       de.classList.add('vv-fix');
     };
     const soon = ms => { clearTimeout(timer); timer = setTimeout(check, ms || 140); };
@@ -3370,6 +3468,7 @@ class Component extends DCLogic {
     window.addEventListener('scroll', () => { scrollAt = Date.now(); if (vv.offsetTop >= 2 || de.classList.contains('vv-fix')) soon(320); }, { passive: true });
     document.addEventListener('focusout', e => { const t = e.target; if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) { kbAt = Date.now(); soon(350); } });
     window.addEventListener('pageshow', () => soon());
+    window.addEventListener('sc-kb-close', () => { kbAt = Date.now(); soon(350); });   // 內嵌頁收鍵盤（_mobileGestures 轉過來的）
   }
   _bootDone() {
     // 等第一次畫面真的上了螢幕（兩個 rAF）才淡出，才不會露出還沒畫完的頁面；淡出時內容稍微放大，像是「打開」進站
@@ -8913,6 +9012,7 @@ class Component extends DCLogic {
     if (this.EXTERNAL && this.EXTERNAL[p]) { if (p === 'x_starmap') this.openStarmap(true); else location.href = this.EXTERNAL[p]; return; }
     const changed = p !== this.state.page, silent = !!(opts && opts.silent);
     this.teleTrack('pv', { p });   // 匿名統計：哪一頁被看（同頁重複不算）
+    if (changed) this._layoutProbe(p);
     const pre = {};   // 換頁順手要改的狀態：以前各自 setState，轉場前會先把舊頁多畫一次；現在併進 show() 那一筆
     if (changed) { this._scrollPos = this._scrollPos || {}; this._scrollPos[this.state.page] = { y: document.getElementById('boot') ? 0 : (window.scrollY || 0), dbN: this.state.dbN }; }   // 返回鍵時還原捲動位置（開站那一次不讀 scrollY：會逼瀏覽器先把剛渲染的整頁排版一次）
     if (p === 'rank') this.loadCards();   // 榜線時序由 _histTick 依分頁決定要不要抓（WL 個榜、詳情才用得到）
@@ -13092,7 +13192,7 @@ class Component extends DCLogic {
         else { this._audio.play().catch(() => {}); this.setState({ playAbn: this._queue && this._queue[this._qIdx] ? this.songAbn(this._queue[this._qIdx]) : this.state.playAbn }); }
       },
       onPlayerMin: () => this.setState(st => ({ playerMin: !st.playerMin })),
-      onPlayerStop: () => { this._killAudio(); this._queue = null; this._queueOrig = null; this.setState({ playerOn: false, playAbn: '', playerCur: '', playerJkt: '', playerMin: false, plOpen: false, plPos: 0, plDur: 0 }); },
+      onPlayerStop: () => this._playerStop(),
       onDock: e => {
         const p = e.currentTarget.dataset.p;
         if (p === 'more') this.setState(st => ({ sheet: !st.sheet }));
