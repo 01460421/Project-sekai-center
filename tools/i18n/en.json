@@ -12949,5 +12949,8 @@
 "還沒設定 GEMINI_API_KEY": "GEMINI_API_KEY isn't set yet",
 "預先辨識排程：": "Pre-recognition schedule: ",
 "預先辨識排程：{0}": "Pre-recognition schedule: {0}",
-"AI 會在背景逐首聽每一首的原版 MV 與遊戲版，辨識好的歌詞存進資料庫，之後打開練歌房就直接顯示。": "In the background, AI listens to each song's original MV and game-size version one by one and saves the recognized lyrics to the database, so the karaoke room shows them right away."
+"AI 會在背景逐首聽每一首的原版 MV 與遊戲版，辨識好的歌詞存進資料庫，之後打開練歌房就直接顯示。": "In the background, AI listens to each song's original MV and game-size version one by one and saves the recognized lyrics to the database, so the karaoke room shows them right away.",
+"已搜 {0} 首、找到 {1} 首完整版伴奏；排程每 15 分鐘自動搜 10 首（每天約 95 首）": "Searched {0} songs, found {1} full-length instrumentals; the scheduler searches 10 songs every 15 min (about 95 a day)",
+"還沒設定 YOUTUBE_API_KEY，設好後排程每 15 分鐘自動搜 10 首（免費額度每天約 95 首，用完隔天繼續）": "YOUTUBE_API_KEY isn't set yet. Once it is, the scheduler searches 10 songs every 15 min (the free quota covers about 95 a day; it resumes the next day once used up)",
+"首完整版伴奏；排程每 15 分鐘自動搜 10 首（每天約 95 首）": "full-length instrumentals; the scheduler searches 10 songs every 15 min (about 95 a day)"
 }
