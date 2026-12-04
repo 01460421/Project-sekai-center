@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">SEKAI Center</string>
     <string name="launcher_name">SEKAI Center</string>
+    <string name="sc_standby">Standby</string>
+    <string name="sc_standby_long">Standby: clock and limited cards</string>
     <string name="sc_event">Events</string>
     <string name="sc_event_long">Events: borders, cars, rankings</string>
     <string name="sc_db">Database</string>

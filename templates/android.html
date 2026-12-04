@@ -2,46 +2,148 @@
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals（androidVals）。
      App 本體是 android/ 的 Trusted Web Activity 外殼；APK 在 download/sekai-center.apk，
      /.well-known/assetlinks.json（vercel.json 導到 download/assetlinks.json）寫著簽章指紋。
-     換新版 APK 時改 js/app.js 的 ANDROID_APK（版本、大小、SHA-256），這裡不用動。 -->
-  <div class="set-page" style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column;gap:14px">
+     換新版 APK 時改 js/app.js 的 ANDROID_APK（版本、大小、SHA-256），這裡不用動。
+     上半部是下載主卡（大按鈕＋手機示意圖），中間是四步安裝示意圖（用 HTML 畫的手機畫面，跟著翻譯）。 -->
+<style>
+.adl-hero{position:relative;overflow:hidden;display:grid;grid-template-columns:1fr auto;gap:28px;align-items:center;padding:clamp(22px,4vw,40px);border-radius:var(--r-xl,22px);color:#fff;
+  background:radial-gradient(120% 140% at 100% 0%,#7b6cff 0%,rgba(123,108,255,0) 55%),linear-gradient(135deg,#0b8fa3 0%,#14b8c8 45%,#3b6fe0 100%);box-shadow:0 18px 50px rgba(20,60,120,.28)}
+.adl-hero::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 1px,transparent 1px 64px);pointer-events:none}
+.adl-hero>*{position:relative;z-index:1}
+.adl-kick{display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.18);font-size:12px;font-weight:700;letter-spacing:.08em}
+.adl-h1{margin:14px 0 8px;font-size:clamp(26px,4.4vw,40px);font-weight:900;line-height:1.15;letter-spacing:-.01em}
+.adl-sub{font-size:14px;line-height:1.7;opacity:.92;max-width:460px}
+.adl-btn{display:inline-flex;align-items:center;gap:12px;margin-top:20px;min-height:60px;padding:0 28px 0 22px;border-radius:999px;background:#fff;color:#0b5f75;font-size:18px;font-weight:900;text-decoration:none;box-shadow:0 10px 30px rgba(0,0,0,.22);transition:transform .15s}
+.adl-btn:hover{transform:translateY(-2px)} .adl-btn:active{transform:scale(.98)}
+.adl-btn svg{width:26px;height:26px}
+.adl-btn small{display:block;font-size:11px;font-weight:700;opacity:.7;letter-spacing:.02em}
+.adl-meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:12px;opacity:.88}
+.adl-meta span::before{content:'✓ '}
+.adl-note{margin-top:16px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.16);font-size:13px;line-height:1.6;max-width:480px}
+/* 手機示意圖 */
+.adl-ph{width:150px;height:300px;flex:none;border-radius:26px;background:#0d1222;padding:8px;box-shadow:0 20px 50px rgba(0,0,0,.35),inset 0 0 0 2px #2a3352}
+.adl-ph.sm{width:128px;height:250px;border-radius:22px;padding:7px}
+.adl-sc{position:relative;width:100%;height:100%;border-radius:19px;overflow:hidden;background:#f3f5fa;color:#1b2236;font-size:9px;line-height:1.35;font-family:Roboto,system-ui,sans-serif}
+.adl-ph.sm .adl-sc{border-radius:16px}
+.adl-sc b{font-size:inherit;font-weight:800;color:inherit}
+.adl-sheet .adl-row>div:last-child{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.adl-bar{height:14px;display:flex;justify-content:space-between;align-items:center;padding:0 10px;font-size:7px;font-weight:700;opacity:.7}
+.adl-url{margin:2px 7px 6px;padding:4px 8px;border-radius:999px;background:#e3e7f0;font-size:7.5px;color:#56607a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adl-ln{height:6px;margin:5px 9px;border-radius:3px;background:#dfe3ec} .adl-ln.s{width:55%}
+.adl-sheet{position:absolute;left:5px;right:5px;bottom:5px;padding:8px;border-radius:12px;background:#fff;box-shadow:0 -4px 18px rgba(0,0,0,.14)}
+.adl-row{display:flex;align-items:center;gap:6px}
+.adl-ico{width:22px;height:22px;border-radius:6px;flex:none;background:#e7f7f9;display:grid;place-items:center;color:#0b8fa3;font-weight:900;font-size:10px}
+.adl-ico img{width:100%;height:100%;border-radius:inherit;display:block}
+.adl-pill{margin-left:auto;padding:4px 9px;border-radius:999px;background:#0b8fa3;color:#fff;font-weight:800;font-size:8px}
+.adl-tap{position:relative}
+.adl-tap::after{content:'';position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:rgba(255,196,0,.55);box-shadow:0 0 0 0 rgba(255,196,0,.6);animation:adlTap 1.6s ease-out infinite}
+@keyframes adlTap{0%{transform:scale(.6);box-shadow:0 0 0 0 rgba(255,196,0,.6)}70%{transform:scale(1);box-shadow:0 0 0 12px rgba(255,196,0,0)}100%{box-shadow:0 0 0 0 rgba(255,196,0,0)}}
+@media (prefers-reduced-motion:reduce){.adl-tap::after{animation:none}}
+.adl-sw{margin-left:auto;width:24px;height:13px;border-radius:999px;background:#0b8fa3;position:relative;flex:none}
+.adl-sw::before{content:'';position:absolute;right:2px;top:2px;width:9px;height:9px;border-radius:50%;background:#fff}
+.adl-dim{position:absolute;inset:0;background:rgba(10,14,28,.42)}
+.adl-dlg{position:absolute;left:10px;right:10px;top:50%;transform:translateY(-50%);padding:12px 10px 8px;border-radius:14px;background:#fff;text-align:center}
+.adl-dlg .adl-ico{width:30px;height:30px;margin:0 auto 6px}
+.adl-dlg-b{display:flex;justify-content:flex-end;gap:10px;margin-top:10px;font-weight:800;color:#0b8fa3}
+.adl-home{position:absolute;inset:0;background:linear-gradient(160deg,#2b2f6b,#0d6f86)}
+.adl-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 6px;padding:18px 10px}
+.adl-grid i{display:block;width:20px;height:20px;margin:0 auto;border-radius:6px;background:rgba(255,255,255,.22)}
+.adl-me{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);text-align:center;color:#fff;font-size:8px;font-weight:700}
+.adl-me .adl-ico{width:30px;height:30px;margin:0 auto 3px;border-radius:9px;box-shadow:0 0 0 3px rgba(255,255,255,.6)}
+.adl-pop{position:absolute;left:12px;right:12px;bottom:76px;padding:4px;border-radius:12px;background:#fff;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.adl-pop div{display:flex;align-items:center;gap:6px;padding:4px 6px;font-size:8px;font-weight:700}
+.adl-pop div::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--c,#a99bff);flex:none}
+.adl-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:12px}
+.adl-step{display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px 12px 14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);text-align:center}
+.adl-step-n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--cta);color:#fff;font-weight:900;font-size:13px}
+.adl-step b{display:block;font-size:14px;color:var(--ink);margin-top:6px}
+.adl-step p{margin:4px 0 0;font-size:12px;line-height:1.6;color:var(--text-2)}
+@media (max-width:640px){.adl-hero{grid-template-columns:1fr;text-align:left}.adl-hero .adl-ph{display:none}.adl-btn{width:100%;justify-content:center}
+  .adl-steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.adl-step{padding:12px 8px}.adl-ph.sm{width:112px;height:220px}.adl-step p{font-size:11.5px}}
+</style>
+  <div class="set-page" style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column;gap:16px">
 
-    <div class="set-card" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
-      <img src="icons/icon-maskable-512.png" alt="" width="84" height="84" style="width:84px;height:84px;border-radius:20px;flex:none;box-shadow:0 6px 18px rgba(20,29,51,.22)">
-      <div style="flex:1;min-width:200px">
-        <div style="font-size:18px;font-weight:800;color:var(--ink)">SEKAI 資源中心 App</div>
-        <div style="font-size:13px;color:var(--text-3);margin-top:2px"><span>{{ andVerLine }}</span> · <span>Android 7.0 以上 · 免 Google Play</span></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-          <a href="/download/sekai-center.apk" download="SEKAI-Center.apk" style="display:inline-flex;align-items:center;min-height:44px;padding:0 22px;border-radius:999px;background:var(--cta);color:#fff;font-size:15px;font-weight:800;text-decoration:none">下載 APK</a>
+    <!-- 下載主卡 -->
+    <section class="adl-hero">
+      <div>
+        <span class="adl-kick">ANDROID APP · <span>{{ andVerLine }}</span></span>
+        <div class="adl-h1">把資源中心<br>裝進手機</div>
+        <div class="adl-sub">全螢幕、長按圖示直達待機畫面與活動，通知、離線瀏覽都能用。網站更新時 App 自動跟著更新，不用重裝。</div>
+        <a class="adl-btn" href="/download/sekai-center.apk" download="SEKAI-Center.apk">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"></path></svg>
+          <span>下載 APK<small>{{ andVerLine }}</small></span>
+        </a>
+        <div class="adl-meta"><span>Android 7.0 以上</span><span>免 Google Play</span><span>只要網路與通知權限</span></div>
+        <sc-if value="{{ andInApp }}">
+          <div class="adl-note">你現在就是用 App（或已安裝的版本）開的。有新版時下載新的 APK 直接裝在上面就好，資料和登入都會保留。</div>
+        </sc-if>
+        <sc-if value="{{ andIOS }}">
+          <div class="adl-note">這個 App 只能裝在 Android。iPhone、iPad 請用 Safari 打開本站，點「分享」→「加入主畫面」，一樣是全螢幕。</div>
+        </sc-if>
+        <sc-if value="{{ andDesk }}">
+          <div class="adl-note">在電腦上？用 Android 手機打開 project-sekai-center.com/android 下載。</div>
+        </sc-if>
+      </div>
+      <div class="adl-ph" aria-hidden="true"><div class="adl-sc">
+        <div class="adl-home"></div>
+        <div class="adl-bar" style="position:relative;color:#fff"><span>9:41</span><span>▮▮▮</span></div>
+        <div class="adl-grid" style="position:relative"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="adl-pop"><div style="--c:#a99bff">待機畫面</div><div style="--c:#ff9db4">活動</div><div style="--c:#7fb4f7">圖鑑</div><div style="--c:#3ee0a8">工具</div></div>
+        <div class="adl-me"><div class="adl-ico"><img src="icons/icon-192.png" alt=""></div>SEKAI 中心</div>
+      </div></div>
+    </section>
+
+    <!-- 安裝示意圖 -->
+    <section class="set-card">
+      <div class="set-h"><b>怎麼安裝（約 1 分鐘）</b></div>
+      <div class="adl-steps">
+        <div class="adl-step">
+          <div class="adl-ph sm" aria-hidden="true"><div class="adl-sc">
+            <div class="adl-bar"><span>9:41</span><span>▮▮▮</span></div>
+            <div class="adl-url">project-sekai-center.com/android</div>
+            <div class="adl-ln"></div><div class="adl-ln s"></div><div class="adl-ln"></div><div class="adl-ln s"></div>
+            <div class="adl-sheet"><div class="adl-row"><div class="adl-ico">APK</div><div><b>SEKAI-Center.apk</b><br><span style="opacity:.6">下載完成</span></div></div>
+              <div class="adl-row" style="margin-top:7px"><span class="adl-pill adl-tap">開啟</span></div></div>
+          </div></div>
+          <div><span class="adl-step-n">1</span><b>下載並開啟</b><p>按「下載 APK」，下載完點「開啟」；或到「檔案」→「下載」找 SEKAI-Center.apk。</p></div>
+        </div>
+        <div class="adl-step">
+          <div class="adl-ph sm" aria-hidden="true"><div class="adl-sc">
+            <div class="adl-bar"><span>9:41</span><span>▮▮▮</span></div>
+            <div style="padding:6px 10px 10px;font-size:11px;font-weight:800">安裝不明應用程式</div>
+            <div style="margin:0 7px;padding:9px 8px;border-radius:10px;background:#fff"><div class="adl-row"><div class="adl-ico" style="background:#fff3e0;color:#e0861b">C</div><b>Chrome</b></div>
+              <div class="adl-row adl-tap" style="margin-top:8px"><span>允許這個來源</span><span class="adl-sw"></span></div></div>
+            <div class="adl-ln" style="margin-top:12px"></div><div class="adl-ln s"></div>
+          </div></div>
+          <div><span class="adl-step-n">2</span><b>允許安裝</b><p>第一次會問要不要允許：點「設定」，把用來下載的 App（Chrome、檔案）打開，再按返回。</p></div>
+        </div>
+        <div class="adl-step">
+          <div class="adl-ph sm" aria-hidden="true"><div class="adl-sc">
+            <div class="adl-bar"><span>9:41</span><span>▮▮▮</span></div>
+            <div class="adl-ln"></div><div class="adl-ln s"></div><div class="adl-ln"></div>
+            <div class="adl-dim"></div>
+            <div class="adl-dlg"><div class="adl-ico"><img src="icons/icon-192.png" alt=""></div><b style="font-size:10px">SEKAI 中心</b><div style="opacity:.65;margin-top:3px">要安裝這個應用程式嗎？</div>
+              <div class="adl-dlg-b"><span style="opacity:.6">取消</span><span class="adl-tap">安裝</span></div></div>
+          </div></div>
+          <div><span class="adl-step-n">3</span><b>按「安裝」</b><p>如果跳出 Play 安全防護的提醒，點「更多詳細資料」→「仍要安裝」。</p></div>
+        </div>
+        <div class="adl-step">
+          <div class="adl-ph sm" aria-hidden="true"><div class="adl-sc">
+            <div class="adl-home"></div>
+            <div class="adl-grid" style="position:relative;padding-top:24px"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="adl-pop" style="bottom:70px"><div style="--c:#a99bff">待機畫面</div><div style="--c:#ff9db4">活動</div><div style="--c:#7fb4f7">圖鑑</div></div>
+            <div class="adl-me adl-tap" style="bottom:22px"><div class="adl-ico"><img src="icons/icon-192.png" alt=""></div>SEKAI 中心</div>
+          </div></div>
+          <div><span class="adl-step-n">4</span><b>完成，打開 App</b><p>桌面多了「SEKAI 中心」。長按圖示可以直接進待機畫面、活動、圖鑑、工具、我的。</p></div>
         </div>
       </div>
-      <sc-if value="{{ andInApp }}">
-        <div style="flex-basis:100%;padding:10px 14px;border-radius:var(--r-md);background:color-mix(in oklab,var(--accent) 12%,transparent);color:var(--text);font-size:13px;line-height:1.6">你現在就是用 App（或已安裝的版本）開的，不用再裝一次。有新版時下載新的 APK 直接裝在上面就好。</div>
-      </sc-if>
-      <sc-if value="{{ andIOS }}">
-        <div style="flex-basis:100%;padding:10px 14px;border-radius:var(--r-md);background:color-mix(in oklab,var(--accent) 12%,transparent);color:var(--text);font-size:13px;line-height:1.6">這個 App 只能裝在 Android。iPhone、iPad 請用 Safari 打開本站，點「分享」→「加入主畫面」，一樣是全螢幕。</div>
-      </sc-if>
-      <sc-if value="{{ andDesk }}">
-        <div style="flex-basis:100%;padding:10px 14px;border-radius:var(--r-md);background:color-mix(in oklab,var(--accent) 12%,transparent);color:var(--text);font-size:13px;line-height:1.6">在電腦上？用 Android 手機打開本站，到「我的 → 說明與社群 → Android App」下載。</div>
-      </sc-if>
-    </div>
-
-    <section class="set-card">
-      <div class="set-h"><b>怎麼安裝</b></div>
-      <ol style="margin:6px 0 0;padding-left:1.4em;font-size:13px;line-height:1.75;color:var(--text)">
-        <li>用手機按上面的「下載 APK」。</li>
-        <li>下載完點通知，或到「檔案」→「下載」打開 SEKAI-Center.apk。</li>
-        <li>第一次會問要不要允許「安裝不明應用程式」：點「設定」，把用來下載的那個 App（Chrome、檔案管理）打開，再按返回。</li>
-        <li>按「安裝」。如果跳出 Play 安全防護的提醒，點「更多詳細資料」→「仍要安裝」。</li>
-        <li>裝好後桌面會多一個「SEKAI 中心」圖示。</li>
-      </ol>
-      <div style="font-size:12px;color:var(--text-3);margin-top:8px;line-height:1.6">之後有新版本時，下載新的 APK 直接裝在舊版上面就好，資料和登入都會保留。</div>
+      <div style="font-size:12px;color:var(--text-3);margin-top:12px;line-height:1.6">之後有新版本時，下載新的 APK 直接裝在舊版上面就好，資料和登入都會保留。</div>
     </section>
 
     <section class="set-card">
       <div class="set-h"><b>App 版多了什麼</b></div>
       <ul style="margin:6px 0 0;padding-left:1.4em;font-size:13px;line-height:1.75;color:var(--text)">
         <li>全螢幕：沒有網址列和分頁，畫面全部給內容。</li>
-        <li>長按圖示捷徑：活動、圖鑑、工具、我的，一按直達。</li>
+        <li>長按圖示捷徑：待機畫面、活動、圖鑑、工具、我的，一按直達。</li>
         <li>通知：網站的通知會用 App 的名字跳出來。</li>
         <li>離線：看過的頁面沒網路也打得開。</li>
         <li>在 LINE、Discord、QQ 點本站連結，會直接用 App 開。</li>

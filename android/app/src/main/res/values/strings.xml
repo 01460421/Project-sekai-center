@@ -3,6 +3,8 @@
     <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://project-sekai-center.com\"}}]</string>
     <string name="app_name">SEKAI 資源中心</string>
     <string name="launcher_name">SEKAI 中心</string>
+    <string name="sc_standby">待機畫面</string>
+    <string name="sc_standby_long">待機畫面：時鐘與限定卡面</string>
     <string name="sc_event">活動</string>
     <string name="sc_event_long">活動：榜線、車隊、排行</string>
     <string name="sc_db">圖鑑</string>

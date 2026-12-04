@@ -928,6 +928,15 @@ class Component extends DCLogic {
     this.applyProps();
     this._initToTop();
     this._initReloadFab();
+    /* ?standby=1：直接打開待機畫面（Android App 長按圖示的「待機畫面」捷徑用）；開了就把這個參數從網址拿掉，重新整理不會又跳出來 */
+    try {
+      const u = new URL(location.href);
+      if (u.searchParams.get('standby') === '1') {
+        u.searchParams.delete('standby'); u.searchParams.delete('src');
+        history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash);
+        setTimeout(() => this.openStandby(), 600);
+      }
+    } catch (e) {}
     // 起始頁:?page= 或 /songs 這種路徑深連結優先(可直接分享某個分頁),其次元件 props
     let sp = this.props.startPage;
     // 網址同步：先記下各鍵的預設值（之後只把「非預設」的值寫進網址），再讀網址裡的分頁與子分頁／篩選
@@ -5181,7 +5190,17 @@ class Component extends DCLogic {
   }
   /* Android App 下載頁：依裝置顯示不同提示（App 本身是 android/ 的 TWA 外殼，APK 在 download/sekai-center.apk）。
      發新版 APK 時改這裡的版本、大小與 SHA-256（sha256sum download/sekai-center.apk），見 android/README.md */
-  ANDROID_APK = { ver: '1.0.1', kb: 573, sha: 'a679bbbf71e61614ba7af0e8279d738165380aa11f796a67a4b42ce630291b28' };
+  /* 首頁的「裝成 Android App」提示：Android 手機、不是在 App（或加到主畫面）裡開的、沒關掉過 */
+  _apkPromo() {
+    if (this._os() !== 'android') return false;
+    try { if (localStorage.getItem('sekai-apk-off')) return false; } catch (e) {}
+    try {
+      if (/^android-app:/.test(document.referrer || '') || /[?&]src=twa/.test(location.search || '')) localStorage.setItem('sekai-in-twa', '1');   // 從 App 開過一次就記住（之後換頁網址沒有 src 了）
+      if (localStorage.getItem('sekai-in-twa') || matchMedia('(display-mode: standalone)').matches) return false;
+    } catch (e) {}
+    return true;
+  }
+  ANDROID_APK = { ver: '1.1.0', kb: 575, sha: '50ffd62a3db447bef519ae66e9717c03c440238c0dc9d3cea5346e623e25ca13' };
   androidVals() {
     let ua = '', standalone = false, twa = false;
     try { ua = navigator.userAgent || ''; } catch (e) {}
@@ -11154,6 +11173,9 @@ class Component extends DCLogic {
       isCredits: s.page === 'credits',
       isStatus: s.page === 'status',
       isAndroid: s.page === 'android',
+      apkPromo: s.page === 'home' && this._apkPromo(),
+      onApkGo: () => this.go('android'),
+      onApkClose: () => { try { localStorage.setItem('sekai-apk-off', '1'); } catch (e) {} this.setState({ discV: (this.state.discV || 0) + 1 }); },
       isCos3d: s.page === 'cos3d',
       ...(s.page === 'cos3d' && this.c3Vals ? this.c3Vals(s) : { c3Ready: false, c3Loading: true }),
       ...(s.page === 'android' ? this.androidVals() : {}),

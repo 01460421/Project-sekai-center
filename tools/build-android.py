@@ -85,9 +85,11 @@ GLYPHS = {
     "db": [rr(4, 4, 7, 7, 1.5), rr(13, 4, 7, 7, 1.5), rr(4, 13, 7, 7, 1.5), rr(13, 13, 7, 7, 1.5)],
     "tool": [rr(5, 3, 14, 18, 2), "M8,7h8M8,12h2m3,0h3M8,16h2m3,0h3"],
     "me": [circle(12, 8.5, 3.5), "M5,20c1.2,-3.5 3.8,-5.5 7,-5.5s5.8,2 7,5.5"],
+    "standby": ["M19,14.5A7.5,7.5 0 1,1 9.5,5a6,6 0 0,0 9.5,9.5z"],   # 待機畫面：月亮
 }
 # 捷徑：(id, 網址路徑, 圖示, 底色＝底部導覽列那一格的顏色)
 SHORTCUTS = [
+    ("standby", "/?standby=1", "standby", "#a99bff"),   # 待機畫面（網站看到 ?standby=1 就直接打開）；放第一個，桌面只顯示 4 個時優先留著
     ("event", "/event", "event", "#ff9db4"),
     ("db", "/db", "db", "#7fb4f7"),
     ("tool", "/tool", "tool", "#3ee0a8"),
@@ -152,7 +154,7 @@ def main():
         f'        <intent android:action="android.intent.action.VIEW"\n'
         f'            android:targetPackage="com.projectsekaicenter.app"\n'
         f'            android:targetClass="com.projectsekaicenter.app.LauncherActivity"\n'
-        f'            android:data="https://project-sekai-center.com{path}?src=twa-shortcut"/>\n'
+        f'            android:data="https://project-sekai-center.com{path.replace("&", "&amp;")}{"&amp;" if "?" in path else "?"}src=twa-shortcut"/>\n'
         f'    </shortcut>\n' for sid, path, _g, _c in SHORTCUTS)
     write("xml/shortcuts.xml", HEAD + '<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">\n'
           + items + '</shortcuts>\n')

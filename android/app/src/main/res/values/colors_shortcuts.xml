@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 由 tools/build-android.py 產生，不要手改 -->
 <resources>
+    <color name="sc_standby">#a99bff</color>
     <color name="sc_event">#ff9db4</color>
     <color name="sc_db">#7fb4f7</color>
     <color name="sc_tool">#3ee0a8</color>
