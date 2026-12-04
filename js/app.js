@@ -309,6 +309,7 @@ class Component extends DCLogic {
     account:  ['我的帳號', '登入後雲端同步設定，並管理偵測訂閱與通知'],
     settings: ['設定', '伺服器與語言、Player ID、歌曲音源、主題與顯示版本、首頁與側欄的版面、備份：全站的設定都在這一頁'],
     android:  ['Android App', '把資源中心裝成手機 App：全螢幕、長按圖示直達活動、圖鑑、工具，通知與離線瀏覽都能用'],
+    mac:      ['Mac App', '把資源中心裝成 Mac 原生 App：選單列快捷鍵、關視窗音樂照播、Dock 直達待機畫面與各空間'],
     status:   ['系統狀態', '資料管線的執行狀況、即時排名來源是否正常、逐局追蹤器與各資料檔最近更新的日期'],
     recap:    ['活動回顧', '結算後的一期一報：最終榜線與歷屆對照、各段位走勢與每日增量、前百、你的名次曲線，以及預測準不準'],
     accuracy: ['預測準確度', '榜線終線預測的留一法回測：每一期在 25／50／75／90% 進度的預測跟官方終線差多少，對照線性外推與賽前先驗'],
@@ -372,7 +373,7 @@ class Component extends DCLogic {
     ['工具', [['calc', '計算中心', '#7fb4f7', ['deckpro']], ['gachasim', '抽卡與存石', '#c39df2', ['plan', 'shop']],
               ['b30', '製作', '#5ec9f2', ['mystudio', 'namecard', 'stickers', 'songcard', 'chart']], ['guesswho', '小遊戲', '#ffd94d', ['guessjacket']]]],
     ['我的', [['profile', '我的帳號分析', '#f0a8d0', ['rate', 'haruki']], ['account', '帳號與設定', '#8be0d0', ['settings', 'admin']],
-              ['tut', '說明與社群', '#b8e561', ['assistant', 'qa', 'whatsnew', 'res', 'credits', 'status', 'android']]]],
+              ['tut', '說明與社群', '#b8e561', ['assistant', 'qa', 'whatsnew', 'res', 'credits', 'status', 'android', 'mac']]]],
   ];
   /* 特別專案：獨立設計的作品頁（不在 PAGES 表裡，go() 看到 x_ 前綴就直接換頁）。2.0 放進所屬家族的樞紐卡片，
      當成那個家族的「延伸」；EXTRA_FAM 是 [專案 id → 所屬家族入口]。手機「更多」選單底部照舊列一次。 */
@@ -627,7 +628,7 @@ class Component extends DCLogic {
   }
   loadDisc() {
     if (this._discP) return this._discP;
-    this._discP = import('./js/discover.js?v=0f862c2ae4').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
+    this._discP = import('./js/discover.js?v=8ce6b0b1cb').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
       .catch(() => { this._discP = null; });
     return this._discP;
   }
@@ -5210,6 +5211,28 @@ class Component extends DCLogic {
     const a = this.ANDROID_APK;
     return { andInApp: android && (twa || standalone), andIOS: !android && ios, andDesk: !android && !ios,
       andVerLine: 'v' + a.ver + ' · ' + a.kb + ' KB', andSha: a.sha };
+  }
+
+  /* Mac App 下載頁（App 本身是 mac/ 的 AppKit＋WKWebView 外殼，DMG 在 download/SEKAI-Center-mac.dmg）。
+     發新版時改這裡的版本、大小與 SHA-256（sha256sum download/SEKAI-Center-mac.dmg），見 mac/README.md */
+  MAC_APP = { ver: '1.0.0', kb: 0, sha: '' };
+  _inMacApp() {
+    try { if (/SEKAICenterMac\//.test(navigator.userAgent || '') || document.documentElement.classList.contains('in-mac-app')) return true; } catch (e) {}
+    return false;
+  }
+  _isMacDesk() {   // 真的 Mac（iPad 的 Safari 也自稱 Macintosh，但有觸控點）
+    try { return /Macintosh/.test(navigator.userAgent || '') && !(navigator.maxTouchPoints > 1); } catch (e) { return false; }
+  }
+  /* 首頁的「下載 Mac App」提示：Mac 的瀏覽器、不是在 App 裡開的、沒關掉過 */
+  _macPromo() {
+    if (!this._isMacDesk() || this._inMacApp()) return false;
+    try { if (localStorage.getItem('sekai-mac-off') || localStorage.getItem('sekai-in-mac')) return false; } catch (e) {}
+    return true;
+  }
+  macVals() {
+    const m = this.MAC_APP, inApp = this._inMacApp(), mac = this._isMacDesk();
+    return { macInApp: inApp, macNotMac: !mac && !inApp,
+      macVerLine: 'v' + m.ver + (m.kb ? ' · ' + (m.kb >= 1024 ? (m.kb / 1024).toFixed(1) + ' MB' : m.kb + ' KB') : ''), macSha: m.sha || '—' };
   }
 
   statusVals(s) {
@@ -11173,12 +11196,17 @@ class Component extends DCLogic {
       isCredits: s.page === 'credits',
       isStatus: s.page === 'status',
       isAndroid: s.page === 'android',
+      isMacPg: s.page === 'mac',
+      macPromo: s.page === 'home' && this._macPromo(),
+      onMacGo: () => this.go('mac'),
+      onMacClose: () => { try { localStorage.setItem('sekai-mac-off', '1'); } catch (e) {} this.setState({ discV: (this.state.discV || 0) + 1 }); },
       apkPromo: s.page === 'home' && this._apkPromo(),
       onApkGo: () => this.go('android'),
       onApkClose: () => { try { localStorage.setItem('sekai-apk-off', '1'); } catch (e) {} this.setState({ discV: (this.state.discV || 0) + 1 }); },
       isCos3d: s.page === 'cos3d',
       ...(s.page === 'cos3d' && this.c3Vals ? this.c3Vals(s) : { c3Ready: false, c3Loading: true }),
       ...(s.page === 'android' ? this.androidVals() : {}),
+      ...(s.page === 'mac' ? this.macVals() : {}),
       ...(s.page === 'status' ? this.statusVals(s) : {}),
       isRecap: s.page === 'recap', isAccuracy: s.page === 'accuracy',
       ...(s.page === 'recap' ? (this.recapVals ? this.recapVals(s) : { recapLoad: true, recapChips: [] }) : {}),   // 模組（js/recap.js）還沒載好：先顯示載入中
@@ -13172,6 +13200,7 @@ class Component extends DCLogic {
           { name: '迴響之境 ECHOES', url: 'echoes.html', sub: '抽象網頁冒險：踩拍前進、調音鍛造、和弦強化、危機記者會' },
           { name: 'EP 計算器', url: 'ep-calculator.html', sub: '獨立版：EP／控分／排行' },
           { name: 'Android App', url: '?page=android', sub: '裝成手機 App：全螢幕、長按圖示直達活動／圖鑑／工具、通知與離線瀏覽' },
+          { name: 'Mac App', url: '?page=mac', sub: '裝成 Mac 原生 App：選單列快捷鍵、關視窗音樂照播、Dock 直達待機畫面' },
           { name: '教學大全', url: 'tutorial.html', sub: '123 則問答・養成到衝榜' },
           { name: '菜根機器人展示', url: 'botdemo.html', sub: 'Discord 報班、班表渲染、網頁、Google 試算表同步、共跑、提醒簽到：一分半看完，配樂隨機一首箱曲、可分享' },
           { name: '說明書', url: 'manual.html', sub: '網站使用手冊、排班系統、語音功能與排班論文：可搜尋、跳章節、下載 PDF' },
