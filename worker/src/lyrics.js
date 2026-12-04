@@ -242,9 +242,11 @@ export function mp3Chunks(buf, WIN = 36, STEP = 28) {
 }
 const chunkPrompt = (c, dur) => `這是手機音樂遊戲「Project SEKAI」一首歌（遊戲版，全長 ${Math.round(dur)} 秒）從第 ${c.start.toFixed(1)} 秒到第 ${c.end.toFixed(1)} 秒的片段，片段長 ${(c.end - c.start).toFixed(1)} 秒。
 請聽寫這個片段裡實際「唱出來」的歌詞，用原本的語言（多半是日文，照一般日文歌詞的寫法使用漢字與假名；英文照英文），不要翻譯、不要加註解。
-每一句（一口氣唱完的一個樂句，約 2～8 秒）一個元素，t 是這句開口的時間，從「片段開頭」算起的秒數（0 ～ ${(c.end - c.start).toFixed(1)}），到小數點後一位，請對準實際開口的瞬間。
+每一句（一口氣唱完的一個樂句，約 2～8 秒）一個元素：
+- t：這句開口的時間、e：這句唱完的時間，都是從「片段開頭」算起的秒數（0 ～ ${(c.end - c.start).toFixed(1)}），到小數點後兩位，請對準實際的聲音。
+- w：把這句切成詞（日文照文節／詞，英文照單字），每個詞一組 [開口秒數, "詞"]，秒數同樣從片段開頭算；所有詞依序接起來要等於 text。
 片段一開始就已經唱到一半的句子不要輸出；片段結尾被切到的句子照聽到的輸出。沒有人聲的片段輸出 []。
-只輸出 JSON 陣列：[{"t": 秒數, "text": "這一句歌詞"}, …]，依時間排序。`;
+只輸出 JSON 陣列：[{"t": 秒數, "e": 秒數, "text": "這一句歌詞", "w": [[秒數, "詞"], …]}, …]，依時間排序，不要其他文字。`;
 
 const asrPrompt = dur => `這是手機音樂遊戲「Project SEKAI」的歌曲音檔（遊戲版${dur ? '，全長 ' + Math.round(dur) + ' 秒' : '，約 2 分鐘'}）。請聽寫實際「唱出來」的歌詞，用原本的語言（多半是日文，照一般日文歌詞的寫法使用漢字與假名；英文照英文），不要翻譯、不要加註解。
 每一句（通常是一口氣唱完的一個樂句，約 2～8 秒）一個元素，t 是這句開始唱的秒數（從音檔開頭算，到小數點後一位，請對準實際開口的時間）。前奏、間奏、純樂器的段落不要輸出。重複的段落（副歌等）照實際唱的次數重複輸出。
@@ -256,8 +258,20 @@ function parseAsr(s) {
   if (i < 0 || j < i) throw new Error('asr_no_json');
   let arr; try { arr = JSON.parse(s.slice(i, j + 1)); } catch (e) { throw new Error('asr_bad_json'); }
   if (!Array.isArray(arr)) throw new Error('asr_bad_json');
+  const r2 = v => Math.round(+v * 100) / 100;
   return arr
-    .map(x => ({ t: Math.round(+(x && x.t) * 100) / 100, text: String((x && x.text) || '').replace(/\s+/g, ' ').trim().slice(0, 120) }))
+    .map(x => {
+      const o = { t: r2(x && x.t), text: String((x && x.text) || '').replace(/\s+/g, ' ').trim().slice(0, 120) };
+      const e = r2(x && x.e); if (isFinite(e) && e > o.t && e - o.t < 20) o.e = e;
+      // 逐詞時間：每個詞 [開口秒數, 詞]；要照時間遞增、在這句的範圍內、接起來大致等於整句，不然就不要（前端退回整句平均）
+      if (Array.isArray(x && x.w)) {
+        const w = x.w.filter(p => Array.isArray(p) && isFinite(+p[0]) && p[1] != null).map(p => [r2(p[0]), String(p[1])]);
+        const joined = w.map(p => p[1]).join('').replace(/\s+/g, ''), want = o.text.replace(/\s+/g, '');
+        const mono = w.every((p, i) => !i || p[0] >= w[i - 1][0]);
+        if (w.length >= 1 && mono && joined === want && w[0][0] >= o.t - 0.6 && (!o.e || w[w.length - 1][0] <= o.e + 0.3)) o.w = w;
+      }
+      return o;
+    })
     .filter(x => isFinite(x.t) && x.t >= 0 && x.t < 900 && x.text)
     .sort((a, b) => a.t - b.t);
 }
@@ -269,13 +283,21 @@ export async function transcribeAudio(env, audioBuf, fetchImpl = fetch) {
   if (chunks.length >= 2) {
     let model = '';
     const parts = await Promise.all(chunks.map(async (c, k) => {
-      const r = await geminiAudio(env, {
-        contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'audio/mpeg', data: b64(c.bytes) } }, { text: chunkPrompt(c, dur) }] }],
-        generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 4000 },
-      }, fetchImpl);
-      model = r.model;
+      // pro 型號會先「思考」、思考也算輸出額度：額度給大，回來不是 JSON 就重問一次
+      let got = null, err = null;
+      for (let i = 0; i < 2 && !got; i++) {
+        try {
+          const r = await geminiAudio(env, {
+            contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'audio/mpeg', data: b64(c.bytes) } }, { text: chunkPrompt(c, dur) }] }],
+            generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 32000 },
+          }, fetchImpl);
+          got = parseAsr(r.text); model = r.model;
+        } catch (e) { err = e; }
+      }
+      if (!got) throw err || new Error('asr_chunk');
       const lo = k === 0 ? -1 : c.start, hi = k === chunks.length - 1 ? 1e9 : c.own;
-      return parseAsr(r.text).map(x => ({ t: Math.round((c.start + x.t) * 100) / 100, text: x.text }))
+      const sh = v => Math.round((c.start + v) * 100) / 100;
+      return got.map(x => Object.assign({ t: sh(x.t), text: x.text }, x.e ? { e: sh(x.e) } : {}, x.w ? { w: x.w.map(p => [sh(p[0]), p[1]]) } : {}))
         .filter(x => x.t >= lo && x.t < hi && x.t <= dur + 0.5 && (x.t - c.start) <= (c.end - c.start) + 0.5);
     }));
     const lines = [].concat(...parts).sort((a, b) => a.t - b.t)
@@ -313,7 +335,7 @@ export async function handleAsr(req, env, url, fetchImpl = fetch) {
   if (!env.DB) return json({ error: 'no_db' }, 503, h);
   await asrSchema(env.DB);
 
-  const key = 'v3:' + abn;   // v3：分段辨識（v1 常漏最後一段副歌、v2 整首聽時間點會越漂越遠，都不再使用）
+  const key = 'v4:' + abn;   // v4：分段辨識＋每句結束時間與逐詞時間（v1 漏最後一段副歌、v2 時間越漂越遠、v3 沒有逐詞時間，都不再使用）
   const hit = await env.DB.prepare('SELECT lines, map FROM lyrics_asr WHERE abn = ?').bind(key).first();
   if (hit) return json({ ok: true, cached: true, lines: JSON.parse(hit.lines), map: hit.map ? JSON.parse(hit.map) : null }, 200, Object.assign({ 'cache-control': 'public, max-age=86400' }, h));
 

@@ -17,6 +17,8 @@ const TYPE_ORDER = { i: 0, s: 1, v: 2, o: 2, a: 3, l: 4, f: 5, x: 6 };
 const SB = 'https://storage.sekai.best/', MR = 'https://storage.pjsk.moe/';
 /* 歌詞整體提早 1 秒（實測 AI 辨識與 LRCLIB 的時間點普遍比聽到的晚，再加上播放裝置的輸出延遲）：換句與逐字填色都提早 LEAD 秒 */
 const LEAD = 1.0, WIPE_LEAD = 1.0;
+/* AI 分段辨識的歌詞有每句結束時間與逐詞時間（precise）：時間點準，換句只提早一點點、逐字填色幾乎不提早（只抵掉輸出延遲） */
+const P_LEAD = 0.35, P_WIPE = 0.08;
 
 const CSS = `
 .kr{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
@@ -462,11 +464,12 @@ export function mountKaraoke(root, ctx) {
     if (!abn || !ctx.api) { renderLyrics(tr('LRCLIB 還沒有這首歌的歌詞。')); return; }
     renderLyrics(tr('AI 正在聽歌辨識歌詞…（第一次約 30～60 秒，之後大家共用）'));
     try {
-      const r = await fetch(ctx.api + '/lyrics/asr?v=3&abn=' + encodeURIComponent(abn));
+      const r = await fetch(ctx.api + '/lyrics/asr?v=4&abn=' + encodeURIComponent(abn));
       const d = await r.json().catch(() => ({}));
       if (tok !== asrTok || closed) return;
       if (r.ok && d.lines && d.lines.length) {
-        lyr = { synced: true, lines: d.lines.map(x => ({ t: +x.t, text: String(x.text) })), asr: abn }; trMap = d.map || null; active = -1; loadOff();
+        const ls = d.lines.map(x => Object.assign({ t: +x.t, text: String(x.text) }, x.e ? { e: +x.e } : {}, Array.isArray(x.w) && x.w.length ? { w: x.w.map(p => [+p[0], String(p[1])]) } : {}));
+        lyr = { synced: true, lines: ls, asr: abn, precise: ls.filter(x => x.w).length >= ls.length * 0.6 }; trMap = d.map || null; active = -1; loadOff();
         applyPref(); status(P === Y ? tr('AI 辨識的時間軸是遊戲版的，完整版後段可能對不上，可以用「對齊」') : tr('歌詞由 AI 聽歌辨識，可能有誤'));
         return;
       }
@@ -520,7 +523,7 @@ export function mountKaraoke(root, ctx) {
     $('.kr-t0').textContent = fmt(t); $('.kr-t1').textContent = fmt(d);
     if (ab && ab[1] != null && t >= ab[1]) { P.seek(ab[0]); syncVideo(true); }
     if (lyr.synced) {
-      const k = idxAt(t + off + LEAD);
+      const k = idxAt(t + off + (lyr.precise ? P_LEAD : LEAD));
       if (k !== active || force) {
         active = k;
         const els = $('.kr-lyrics').querySelectorAll('.kr-ln');
@@ -530,7 +533,7 @@ export function mountKaraoke(root, ctx) {
         if (el && Date.now() - userScrollAt > 4000) { box.classList.add('pin'); box.scrollTop = Math.max(0, el.offsetTop - 10); autoScrollAt = Date.now(); }
         setSub();
       }
-      karaokeWipe(t + off + WIPE_LEAD, k);
+      karaokeWipe(t + off + (lyr.precise ? P_WIPE : WIPE_LEAD), k);
     } else if (force) setSub();
     syncVideo(false);
   }
@@ -538,9 +541,23 @@ export function mountKaraoke(root, ctx) {
   function karaokeWipe(t, k) {
     const l = lyr.lines[k], subO = $('.kr-sub .o');
     if (!l || l.t == null || !l.text) { subO.classList.remove('kp'); return; }
-    const nx = lyr.lines.slice(k + 1).find(x => x.t != null && x.t > l.t);
-    const end = Math.min(nx ? nx.t - 0.15 : l.t + 6, l.t + Math.max(1.2, l.text.length * 0.45 + 0.8));
-    const p = Math.max(0, Math.min(1, (t - l.t) / Math.max(0.3, end - l.t)));
+    let p;
+    if (l.w) {
+      // 逐詞時間：找到正在唱的那個詞，詞內照時間比例前進，換算成整句的字數比例（光標速度跟著實際唱的速度）
+      const tot = l.w.reduce((n, x) => n + x[1].length, 0) || 1; let acc = 0; p = 1;
+      for (let i = 0; i < l.w.length; i++) {
+        const ws = l.w[i][0], wl = l.w[i][1].length;
+        const we = i + 1 < l.w.length ? l.w[i + 1][0] : (l.e || ws + Math.max(0.3, wl * 0.22));
+        if (t < ws) { p = acc / tot; break; }
+        if (t < we) { p = (acc + wl * Math.min(1, (t - ws) / Math.max(0.05, Math.min(we - ws, wl * 0.6 + 0.4)))) / tot; break; }
+        acc += wl;
+      }
+    } else {
+      const nx = lyr.lines.slice(k + 1).find(x => x.t != null && x.t > l.t);
+      const end = l.e || Math.min(nx ? nx.t - 0.15 : l.t + 6, l.t + Math.max(1.2, l.text.length * 0.45 + 0.8));
+      p = (t - l.t) / Math.max(0.3, end - l.t);
+    }
+    p = Math.max(0, Math.min(1, p));
     const v = (p * 100).toFixed(1) + '%';
     const el = $('.kr-lyrics').querySelectorAll('.kr-ln')[k], o = el && el.querySelector('.o');
     if (o) o.style.setProperty('--kp', v);
