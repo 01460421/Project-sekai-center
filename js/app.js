@@ -5221,12 +5221,13 @@ class Component extends DCLogic {
     if (!el || this._krEl === el) return;
     if (this._kr) { this._kr.dispose(); this._kr = null; }
     this._krEl = el;
-    import('./js/karaoke.js?v=7cf5d62108').then(m => {
+    import('./js/karaoke.js?v=020873f142').then(m => {
       if (this._krEl !== el || !el.isConnected) return;
       const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (!names[id] && n !== '初音') names[id] = this._introTr(n); });
       this._kr = m.mountKaraoke(el, {
         asset: this.ASSET, scData, names, api: this.GAMES_API, tr: x => this._introTr(x), startId: this.state.krSong || 0,
         onSong: id => this.setState({ krSong: id }),
+        tele: msg => this.teleErr(msg, 'kr'),
         onPlay: () => { if (this._audio && this.state.playAbn) { try { this._audio.pause(); } catch (e) {} this.setState({ playAbn: '' }); } },
       });
     }).catch(e => { console.warn('[karaoke]', e); el.textContent = '練歌房載入失敗，重新整理再試一次'; });

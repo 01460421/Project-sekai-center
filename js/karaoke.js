@@ -227,7 +227,7 @@ export function mountKaraoke(root, ctx) {
   /* ---- 兩種播放器同一個介面：G 遊戲版 <audio>、Y YouTube ---- */
   const G = { t: () => audio.currentTime || 0, d: () => audio.duration || 0, paused: () => audio.paused, play: () => audio.play(), pause: () => audio.pause(),
     seek: t => { audio.currentTime = t; }, rate: r => { audio.playbackRate = video.playbackRate = r; } };
-  let yt = null, ytOk = false, ytWant = null, ytTok = 0, ytPoll = 0, ytQ = [];
+  let yt = null, ytOk = false, ytWant = null, ytTok = 0, ytPoll = 0, ytQ = [], ytHost = 'https://www.youtube.com', ytAltTried = '';
   const ytSt = () => (yt && ytOk && yt.getPlayerState ? yt.getPlayerState() : -1);
   const Y = { t: () => (ytOk && yt.getCurrentTime() || 0), d: () => (ytOk && yt.getDuration() || 0), paused: () => { const x = ytSt(); return x !== 1 && x !== 3; },
     play: () => { if (ytOk) yt.playVideo(); return Promise.resolve(); }, pause: () => { if (ytOk) yt.pauseVideo(); },
@@ -251,13 +251,21 @@ export function mountKaraoke(root, ctx) {
   const ytFail = code => {
     if (P !== Y || closed) return;
     const w = ytWant || {};
+    // 錯誤回報：錯誤碼＋影片 id 送進站內統計（後台「流量與錯誤」看得到），找出到底是哪部、哪種錯
+    try { if (ctx.tele) ctx.tele('yt-embed ' + (code == null ? 'api' : code) + ' ' + (w.vid || '') + ' ' + ytHost.replace('https://www.', '')); } catch (e) {}
+    // 「不能嵌入」類（101／150／152／153）：先換另一個 YouTube 網域、重建播放器再試同一部
+    if ([101, 150, 152, 153].includes(code) && ytAltTried !== w.vid) {
+      ytAltTried = w.vid; ytHost = ytHost.includes('nocookie') ? 'https://www.youtube.com' : 'https://www.youtube-nocookie.com';
+      try { yt && yt.destroy(); } catch (e) {} yt = null; ytOk = false;
+      loadYt(w.vid, w.play, w.at); return;
+    }
     // 2（參數）／5（播放器暫時錯誤）不是「不能嵌入」：同一部再試一次
     if ((code === 2 || code === 5) && ytRetry !== w.vid) { ytRetry = w.vid; setTimeout(() => { if (P === Y && !closed) loadYt(w.vid, w.play, w.at); }, 800); return; }
     if (ytQ.length) { loadYt(ytQ.shift(), w.play, w.at); return; }
     const nx = opts.findIndex((o, j) => j > optI && o.k === 'y');
-    if (nx >= 0 && !pref.novoc) { status(tr('這部影片不能在站內播放，換下一個完整版')); $('.kr-voc').value = String(nx); useOpt(nx, w.play, true); return; }
+    if (nx >= 0 && !pref.novoc) { status(tr('這部影片不能在站內播放，換下一個完整版') + '（' + (code == null ? 'API' : code) + '）'); $('.kr-voc').value = String(nx); useOpt(nx, w.play, true); return; }
     const g = opts.findIndex(o => o.k === 'g');
-    status(tr('這部 YouTube 影片不能在站內播放，先換成遊戲版') + (code ? '（' + code + '）' : ''));
+    status(tr('這部 YouTube 影片不能在站內播放，先換成遊戲版') + '（' + (code == null ? 'API' : code) + '）');
     if (g >= 0) { $('.kr-voc').value = String(g); effK = ''; useOpt(g, !!(ytWant && ytWant.play), true); }
   };
   const loadYt = async (vid, play, at) => {
@@ -269,7 +277,7 @@ export function mountKaraoke(root, ctx) {
     const el = document.createElement('div'); $('.kr-yt').innerHTML = ''; $('.kr-yt').appendChild(el);
     /* 用一般的 www.youtube.com（不用 nocookie：部分影片在 nocookie 網域會被當成未授權嵌入），
        origin／widget_referrer 帶本站網址，iframe 的 referrerpolicy 明確設好 —— YouTube 要拿得到來源網站才會放行嵌入（缺了會回 152／153） */
-    yt = new api.Player(el, { host: 'https://www.youtube.com', videoId: vid, width: '100%', height: '100%',
+    yt = new api.Player(el, { host: ytHost, videoId: vid, width: '100%', height: '100%',
       playerVars: { playsinline: 1, start: Math.floor(at || 0), rel: 0, iv_load_policy: 3, cc_load_policy: 0, fs: 0, autoplay: play ? 1 : 0, enablejsapi: 1, origin: location.origin, widget_referrer: location.href },
       events: {
         onReady: () => { ytOk = true; if (closed) return;
