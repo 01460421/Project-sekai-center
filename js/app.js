@@ -785,7 +785,7 @@ class Component extends DCLogic {
     fixGenre: 0, fixSub: 0, fixChar: 0, cosPart: '', cosSrc: -1, cosRar: -1, cosSex: -1, cosChar: 0, cosSort: 'new', cosFut: 0, exCat: '', exStat: 'now', mstView: 'talk', mstUnit: '', mstChar: 0, mstStat: '', mstKind: '', mstOwnF: '',
     mstDone: (() => { try { return JSON.parse(localStorage.getItem('sekai-mst-done') || '{}') || {}; } catch (e) { return {}; } })(),
     mstOwn: (() => { try { return JSON.parse(localStorage.getItem('sekai-mst-own') || '{}') || {}; } catch (e) { return {}; } })(),
-    matType: '', ostCat: 0, ostPlay: 0, liveType: '', liveStat: '', newsTag: '', newsStat: '',
+    matType: '', ostCat: 0, ostUnit: '', ostPlay: 0, liveType: '', liveStat: '', newsTag: '', newsStat: '',
     /* 小遊戲（猜角色／猜封面）與貼圖製作器 */
     qz: null, qzDiff: 'normal', qzUnits: [], qzRar: [3, 4], qzOpts: 6, qzTime: 60,
     qzBest: (() => { const o = {}; ['who', 'jacket'].forEach(k => { try { o[k] = +localStorage.getItem('sekai-quiz-best-' + k) || 0; } catch (e) {} }); return o; })(),
@@ -1572,7 +1572,7 @@ class Component extends DCLogic {
   }
   _snapOf() {
     const s = this.state, a = this._audio, q = this._queue;
-    const pick = x => x && { id: x.id, title: x.title, composer: x.composer, abn: x.abn, abnV: x.abnV, abnS: x.abnS, jkt: x.jkt };
+    const pick = x => x && { id: x.id, title: x.title, composer: x.composer, abn: x.abn, abnV: x.abnV, abnS: x.abnS, jkt: x.jkt, url: x.url };
     return {
       u: location.pathname + location.search, y: Math.round(window.scrollY || 0), t: Date.now(),
       pl: s.playerOn && q && q.length ? { q: q.slice(0, 300).map(pick), i: this._qIdx || 0, pos: a ? Math.floor(a.currentTime || 0) : 0 } : null
@@ -1592,6 +1592,7 @@ class Component extends DCLogic {
     const pl = sn.pl;
     if (pl && Array.isArray(pl.q)) {
       const q = pl.q.filter(x => x && (x.abnV || x.abnS || x.abn));
+      q.forEach(x => { if (x.url && /^ost:/.test(x.abn || '')) this._ostUrl[x.abn] = x.url; });   // 原聲帶的 mp3 網址也要接回來
       if (q.length) {
         const i = Math.min(Math.max(0, pl.i | 0), q.length - 1), song = q[i], abn = this.songAbn(song);
         this._queue = q; this._queueOrig = q.slice(); this._qIdx = i; this._cur = song;
@@ -1712,9 +1713,10 @@ class Component extends DCLogic {
       if (jkt) {
         this._msArt = this._msArt || {};
         const got = this._msArt[jkt];
-        const use = u => meta([{ src: u, sizes: '740x740', type: 'image/webp' }]);
+        const use = u => meta([{ src: u, sizes: '512x512', type: 'image/webp' }]);
         if (got) use(got);
-        else fetch(this.ASSET + '/music/jacket/' + jkt + '/' + jkt + '.webp', { referrerPolicy: 'no-referrer' })
+        else if (/^data:/.test(jkt)) { /* 自畫的 SVG 封面：系統播放器多半不吃，維持網站圖示 */ }
+        else fetch(/^https?:/.test(jkt) ? jkt : this.ASSET + '/music/jacket/' + jkt + '/' + jkt + '.webp', { referrerPolicy: 'no-referrer' })
           .then(r => r.ok ? r.blob() : Promise.reject(r.status)).then(b => { const u = URL.createObjectURL(b); this._msArt[jkt] = u; use(u); }).catch(() => {});
       }
     }
@@ -1757,17 +1759,18 @@ class Component extends DCLogic {
      iOS 的音量是唯讀的，淡入淡出與交叉淡化本來就沒作用，所以這個模式直接切歌、也不預載第二個 audio。 */
   _one() { return this._os() === 'ios'; }
   _newAudio(abn) {   // 建 audio（iPhone 共用同一個），載入 metadata 後定位到起播秒（全曲版、no-referrer 繞防盜連）
-    const c = this._AC, url = 'https://storage.sekai.best/sekai-jp-assets/music/long/' + abn + '/' + abn + '.mp3';
+    const isOst = /^ost:/.test(abn);   // 原聲帶／活動 BGM：網址另外查表，而且一律放完整版（沒有試聽片段）
+    const c = this._AC, url = isOst ? (this._ostUrl[abn] || '') : 'https://storage.sekai.best/sekai-jp-assets/music/long/' + abn + '/' + abn + '.mp3';
     let a;
     if (this._one()) { a = this._oneEl || (this._oneEl = new Audio()); a._switching = true; a.src = url; }   // 換歌期間的 pause 事件不算使用者暫停
     else a = new Audio(url);
     a.preload = 'auto'; try { a.volume = 0; } catch (e) {}
-    a._st = 0; a._fi = false; a._fo = false; a._abn = abn; a._alt = false;
+    a._st = 0; a._fi = false; a._fo = false; a._abn = abn; a._alt = false; a._full = isOst;
     a._tok = (this._aTok = (this._aTok || 0) + 1);   // 這次載入的序號：iPhone／iPad 共用同一個 audio，舊歌晚到的 play() 失敗要認得出來、不能算到新歌頭上
     // 系統（鎖定畫面、耳機、來電）直接暫停或繼續 audio 時，播放器的狀態跟著變；淡出、曲終、換歌的暫停不算
     a.onpause = () => { if (a === this._audio && !a._fo && !a._switching && !a.ended && this.state.playAbn) this.setState({ playAbn: '' }); this._msSoon(); };
     a.onplay = () => { if (a === this._audio && !this.state.playAbn) this.setState({ playAbn: a._abn }); this._msSoon(); };
-    a.onloadedmetadata = () => { const st = (!this.state.plFull && a.duration && a.duration > c.start + c.fin + c.fout + 2) ? c.start : 0; a._st = st; const at = Math.max(st, a._resume || 0); a._resume = 0; if (at) { try { a.currentTime = at; } catch (e) {} } if (a === this._audio) this.setState({ plDur: a.duration || 0 }); };   // _resume：被系統收掉重載後接回原本播到的秒數
+    a.onloadedmetadata = () => { const st = (!this.state.plFull && !a._full && a.duration && a.duration > c.start + c.fin + c.fout + 2) ? c.start : 0; a._st = st; const at = Math.max(st, a._resume || 0); a._resume = 0; if (at) { try { a.currentTime = at; } catch (e) {} } if (a === this._audio) this.setState({ plDur: a.duration || 0 }); };   // _resume：被系統收掉重載後接回原本播到的秒數
     return a;
   }
   _wire(a) {   // 綁定「目前曲」事件：淡入、到點淡出／交叉、結束／錯誤前進
@@ -1780,9 +1783,10 @@ class Component extends DCLogic {
       if (now - (this._posAt || 0) > 400 && !this.state.playerMin) { this._posAt = now; this.setState({ plPos: a.currentTime || 0, plDur: a.duration || 0 }); }
       if (now - (this._msPosAt || 0) > 2000) { this._msPosAt = now; this._msPos(a); }
       // 完整模式：播到曲終；試聽模式：起播秒 + 片段長
-      const end = this.state.plFull ? (a.duration || Infinity) : Math.min(a._st + c.clip, a.duration || (a._st + c.clip));
+      const full = this.state.plFull || a._full;
+      const end = full ? (a.duration || Infinity) : Math.min(a._st + c.clip, a.duration || (a._st + c.clip));
       // iPhone 共用 audio：全曲播到 ended 再接下一首；試聽片段到點就在這個事件裡同步切（不經計時器，背景才不會被擋）
-      if (this._one()) { if (!this.state.plFull && !a._fo && a.currentTime >= end) { a._fo = true; this._onEnded(); } return; }
+      if (this._one()) { if (!full && !a._fo && a.currentTime >= end) { a._fo = true; this._onEnded(); } return; }
       if (!a._fo && a.currentTime >= end - c.fout) {
         a._fo = true;
         const ni = this._nextIdx(1);
@@ -7053,17 +7057,25 @@ class Component extends DCLogic {
   }
   loadOst() {
     return this.dbRun('ost', async () => {
-      const [tr, cat, evs] = await Promise.all([this.dbGet('musicSoundTracks'), this.dbGet('musicSoundTrackCategories'), this.dbGet('events').catch(() => [])]);
+      const [tr, cat, evs, ei] = await Promise.all([this.dbGet('musicSoundTracks'), this.dbGet('musicSoundTrackCategories'), this.dbGet('events').catch(() => []),
+        import(scData(this.SRV === 'jp' ? 'event-info-jp.js' : 'event-info.js')).then(m => m.EVENT_INFO).catch(() => null)]);
       const cats = (cat || []).map(c => ({ id: c.id, name: this.OST_CAT[c.name] || c.name }));
-      const rows = (tr || []).slice().sort((a, b) => (a.seq || 0) - (b.seq || 0)).map(x => ({
-        id: x.id, title: x.title || '', cat: x.musicSoundTrackCategoryId || 0,
-        url: this.ASSET + '/' + String(x.assetbundleName || '').replace(/^\/+/, '') + '/' + x.assetbundleFileName + '.mp3' }));
+      const catN = {}; cats.forEach(c => { catN[c.id] = c.name; });
+      /* 每首都是播放器吃得下的「歌」：abn 用 ost:<id>（播放器用 _ostUrl 對回 mp3），jkt 直接放封面網址，composer 放分類（鎖定畫面的副標） */
+      const mk = (id, title, catId, url, cover, extra) => { const abn = 'ost:' + id; this._ostUrl[abn] = url; return Object.assign({ id, title, cat: catId, url, abn, jkt: cover, composer: catN[catId] || '' }, extra || {}); };
+      const rows = (tr || []).slice().sort((a, b) => (a.seq || 0) - (b.seq || 0)).map(x => mk(x.id, x.title || '', x.musicSoundTrackCategoryId || 0,
+        this.ASSET + '/' + String(x.assetbundleName || '').replace(/^\/+/, '') + '/' + x.assetbundleFileName + '.mp3', this.ostCover(x.musicSoundTrackCategoryId || 0, catN[x.musicSoundTrackCategoryId] || '')));
       /* 活動 BGM：每期活動畫面的背景音樂（events 的 bgmAssetbundleName → event/<活動>/bgm/<活動>_top.mp3）。
          遊戲的原聲帶列表沒有收，這裡另外加一類；只列已經開始的活動，新的在前。台服獨有的檔在 tc 桶，播放失敗時自動換桶（ostToggle） */
       const now = Date.now();
-      const ev = (evs || []).filter(e => e && e.bgmAssetbundleName && (e.startAt || 0) <= now).sort((a, b) => b.id - a.id).map(e => ({
-        id: this.OST_EV + e.id, title: e.name || ('#' + e.id), cat: this.OST_EV, evId: e.id,
-        url: this.ASSET + '/' + String(e.bgmAssetbundleName).replace(/^\/+/, '') + '.mp3' }));
+      /* 活動的團體：加成角色（event-info 的第 13 欄 [[角色, 團]]）扣掉虛擬歌手後只有一個團 → 那個團（箱活）；只有虛擬歌手 → VS；其他 → 混活 */
+      const unitOf = {};
+      ((ei && ei.ev) || []).forEach(r => { const us = new Set((r[12] || []).map(x => x[1]).filter(u => u && u !== 'vs')); unitOf[r[0]] = us.size === 1 ? [...us][0] : us.size ? 'mix' : ((r[12] || []).length ? 'vs' : ''); });
+      catN[this.OST_EV] = '活動 BGM';
+      const ev = (evs || []).filter(e => e && e.bgmAssetbundleName && (e.startAt || 0) <= now).sort((a, b) => b.id - a.id).map(e => mk(this.OST_EV + e.id, e.name || ('#' + e.id), this.OST_EV,
+        this.ASSET + '/' + String(e.bgmAssetbundleName).replace(/^\/+/, '') + '.mp3',
+        e.assetbundleName ? this.ASSET + '/home/banner/' + e.assetbundleName + '/' + e.assetbundleName + '.webp' : this.ostCover(this.OST_EV, '活動 BGM'),
+        { evId: e.id, unit: unitOf[e.id] || '' }));
       if (ev.length) cats.push({ id: this.OST_EV, name: '活動 BGM' });
       return { rows: rows.concat(ev), cats };
     });
@@ -7084,29 +7096,46 @@ class Component extends DCLogic {
     });
   }
   OST_EV = 100000;   // 活動 BGM 的分類 id 與曲目 id 起點（避開遊戲原聲帶的 id）
+  _ostUrl = {};      // 'ost:<id>' → mp3 網址（播放器的 _newAudio 用）
+  OST_UNIT = [['ln', 'Leo/need', '#4455dd'], ['mmj', 'MORE MORE JUMP！', '#88dd44'], ['vbs', 'Vivid BAD SQUAD', '#ee1166'], ['wxs', 'Wonderlands×Showtime', '#ff9900'], ['n25', '25時、Nightcord見。', '#884499'], ['vs', 'VIRTUAL SINGER', '#33ccbb'], ['mix', '混合活動', '#7a86a8']];
+  /* 原聲帶分類沒有封面圖（素材站沒有 jacket_s_soundtrack_*）：用團體代表色畫一張 SVG 封面 */
+  ostCover(catId, name) {
+    this._ostCv = this._ostCv || {};
+    if (this._ostCv[catId]) return this._ostCv[catId];
+    const C = { 1: ['#4455dd', '#ee1166'], 2: ['#33ccbb', '#1f8f86'], 3: ['#4455dd', '#2a347f'], 4: ['#88dd44', '#4f8f1f'], 5: ['#ee1166', '#8a0b3d'], 6: ['#ff9900', '#b35c00'], 7: ['#884499', '#4b2357'] };
+    const [a, b] = C[catId] || ['#5a6b8c', '#27324a'];
+    const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient></defs>'
+      + '<rect width="200" height="200" fill="url(#g)"/><circle cx="150" cy="58" r="74" fill="#fff" opacity=".08"/><circle cx="40" cy="170" r="60" fill="#000" opacity=".12"/>'
+      + '<path d="M86 64v58a16 16 0 1 1-8-14V58l52-10v52a16 16 0 1 1-8-14V58z" fill="#fff" opacity=".9" transform="translate(-4 6) scale(.92)"/>'
+      + '<text x="16" y="186" font-family="system-ui,-apple-system,sans-serif" font-size="15" font-weight="700" fill="#fff" opacity=".92">' + esc(name || 'BGM') + '</text></svg>';
+    return (this._ostCv[catId] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+  }
   /* 原聲帶播放：獨立於歌曲播放器（那邊有交叉淡入淡出與佇列，BGM 不需要），同時只有一條在響 */
-  ostToggle(id) {
+  /* 原聲帶改用主播放器：點哪一首，就把目前篩選出來的整個清單排進佇列從那首開始播（鎖定畫面、連續播放、上下首都跟歌曲一樣） */
+  ostList() {
+    const s = this.state, d = s.ost; if (!d) return [];
+    let all = d.rows;
+    if (s.ostCat) all = all.filter(x => x.cat === s.ostCat);
+    if (s.ostCat === this.OST_EV && s.ostUnit) all = all.filter(x => x.unit === s.ostUnit);
+    const q = (s.dbq || '').trim().toLowerCase(); if (q) all = all.filter(x => (x.title || '').toLowerCase().includes(q));
+    return all;
+  }
+  ostToggle(id, shuffle) {
     const d = this.state.ost; if (!d) return;
-    const t = d.rows.find(x => x.id === id); if (!t) return;
-    if (this.state.ostPlay === id) { this.ostStop(); return; }
-    this.ostStop();
-    try { this._killAudio(); this.setState({ playAbn: '' }); } catch (e) {}
-    const a = new Audio(t.url); a.preload = 'auto'; a.volume = 0.8;
-    a.onended = () => { if (a === this._ost) this.setState({ ostPlay: 0 }); };
-    a.onerror = () => {
-      if (a !== this._ost || !a.error) return;
-      if (!a._alt && /sekai-jp-assets/.test(a.src)) { a._alt = true; a.src = a.src.replace('sekai-jp-assets', 'sekai-tc-assets'); a.play().catch(() => {}); return; }   // 台服獨有的 BGM 在 tc 桶
-      this._ost = null; this.setState({ ostPlay: 0 }); this._toast('音檔無法載入');
-    };
-    this._ost = a;
-    this.setState({ ostPlay: id });
-    a.play().catch(err => { if (a !== this._ost || a._alt || (err && /NotSupported|Abort/.test(err.name || ''))) return; this._ost = null; this.setState({ ostPlay: 0 }); this._toast('音檔無法播放'); });   // 載入錯誤交給 onerror（會先換桶再試）
+    const list = this.ostList(); if (!list.length) return;
+    const t = id ? list.find(x => x.id === id) || d.rows.find(x => x.id === id) : list[shuffle ? Math.floor(Math.random() * list.length) : 0];
+    if (!t) return;
+    if (this._audio && this.state.playAbn === t.abn) { this._audio.pause(); this.setState({ playAbn: '' }); return; }   // 同一首：暫停
+    if (this._audio && !this.state.playAbn && this._cur && this._cur.abn === t.abn) { this._plCtl('toggle'); return; }   // 暫停中的同一首：繼續
+    let q = list.includes(t) ? list.slice() : [t];
+    if (shuffle) { const r = q.filter(x => x !== t); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } q = [t].concat(r); }   // 隨機播放：第一首也是隨機挑的
+    this._queue = q; this._queueOrig = q.slice(); this._qIdx = q.indexOf(t);
+    this.setState({ playerOn: true, playerMin: this.state.mobile ? true : this.state.playerMin });
+    this._playSong(t); this._bumpQ && this._bumpQ();
   }
-  ostStop() {
-    const a = this._ost; this._ost = null;
-    if (a) { try { a.pause(); a.src = ''; } catch (e) {} }
-    if (this.state.ostPlay) this.setState({ ostPlay: 0 });
-  }
+  ostStop() { this._playerStop(); }
+
   OST_CAT = { 'ユニット総合': '團體綜合', 'バチャシン': 'VIRTUAL SINGER', 'レオニ': 'Leo/need', 'モモジャン': 'MORE MORE JUMP！', 'ビビバス': 'Vivid BAD SQUAD', 'ワンダショ': 'Wonderlands×Showtime', 'ニーゴ': '25時、Nightcord見。', 'ゲーム内': '遊戲內', 'マイセカイ': 'MySekai', 'シナリオ': '劇情', 'ライブ': 'Live', 'バーチャルライブ': '虛擬 Live', 'ガチャ': '卡池', 'その他': '其他', 'コラボ': '聯動' };
   dbDate(ms, withTime) {
     if (!ms) return '';
@@ -7463,15 +7492,20 @@ class Component extends DCLogic {
       const d = s.ost;
       let all = d ? d.rows : [];
       if (s.ostCat) all = all.filter(x => x.cat === s.ostCat);
+      if (s.ostCat === this.OST_EV && s.ostUnit) all = all.filter(x => x.unit === s.ostUnit);
       if (q) all = all.filter(x => hit(x.title));
       const catName = id => ((d ? d.cats.find(c => c.id === id) : null) || {}).name || '';
+      const uName = {}; this.OST_UNIT.forEach(([k, n]) => { uName[k] = n; });
+      const evRows = d ? d.rows.filter(x => x.cat === this.OST_EV) : [], uUsed = new Set(evRows.map(x => x.unit));
+      out.ostIsEv = s.ostCat === this.OST_EV;
+      out.ostUnitChips = [{ v: '', n: '全部團體' }].concat(this.OST_UNIT.filter(([k]) => uUsed.has(k)).map(([k, n]) => ({ v: k, n }))).map(c => Object.assign(c, chip((s.ostUnit || '') === c.v)));
+      out.ostCount = all.length;
       const used = new Set((d ? d.rows : []).map(x => x.cat));
       out.ostCatChips = [{ v: 0, n: '全部' }].concat(d ? d.cats.filter(c => used.has(c.id)).map(c => ({ v: c.id, n: c.name })) : []).map(c => Object.assign(c, chip(s.ostCat === c.v)));
-      out.ostRows = page(all, 200).map(x => ({ id: x.id, title: x.title, sub: catName(x.cat), url: x.url,
-        bg: s.ostPlay === x.id ? 'color-mix(in oklab,var(--accent) 14%,var(--card))' : 'transparent', icon: s.ostPlay === x.id ? '❚❚' : '▶' }));
-      const now = d && s.ostPlay ? d.rows.find(x => x.id === s.ostPlay) : null;
-      out.ostNow = now ? '播放中：' + now.title : '';
-      out.ostHasNow = !!now;
+      const curAbn = this._cur && this._cur.abn, playing = s.playAbn;
+      out.ostRows = page(all, 200).map(x => { const on = curAbn === x.abn && s.playerOn; return { id: x.id, title: x.title, sub: catName(x.cat) + (x.unit ? ' · ' + (uName[x.unit] || '') : ''), url: x.url, cover: x.jkt,
+        bg: on ? 'color-mix(in oklab,var(--accent) 14%,var(--card))' : 'transparent', icon: on && playing === x.abn ? '❚❚' : '▶' }; });
+      out.ostNow = ''; out.ostHasNow = false;
     }
 
     if (p === 'lives') {
@@ -9371,7 +9405,7 @@ class Component extends DCLogic {
      重新整理不會掉狀態，返回鍵能回上一頁。只寫「不是預設值」的鍵，網址才不會一長串。 */
   URL_KEYS = { calc: ['ctab'], analysis: ['anaTab'], rank: ['rankTab'], collect: ['colTab', 'cq'], songs: ['sq', 'su', 'sv', 'ssort', 'songView'], gacha: ['gq', 'gt'], recap: ['recapEv', 'recapTier'], accuracy: ['accTau'],
     cards: ['dbq', 'cdUnit', 'cdChar', 'cdAttr', 'cdRar', 'cdSup', 'cdSort'], chars: ['dbq'], fixtures: ['dbq', 'fixGenre', 'fixSub', 'fixChar'], costumes: ['dbq', 'cosPart', 'cosSrc', 'cosRar', 'cosSex', 'cosChar', 'cosSort', 'cosFut'], exchanges: ['dbq', 'exCat', 'exStat'], mstalk: ['dbq', 'mstView', 'mstUnit', 'mstChar', 'mstStat', 'mstKind', 'mstOwnF'], materials: ['dbq', 'matType'], comics: ['dbq'],
-    ost: ['dbq', 'ostCat'], lives: ['dbq', 'liveType', 'liveStat'], news: ['dbq', 'newsTag', 'newsStat'], story: ['stTab', 'stEvent', 'stChar', 'stArea', 'dbq'], stickers: ['stkChar', 'stkq'],
+    ost: ['dbq', 'ostCat', 'ostUnit'], lives: ['dbq', 'liveType', 'liveStat'], news: ['dbq', 'newsTag', 'newsStat'], story: ['stTab', 'stEvent', 'stChar', 'stArea', 'dbq'], stickers: ['stkChar', 'stkq'],
     guesswho: ['qzDiff', 'qzTime'], guessjacket: ['qzDiff', 'qzOpts', 'qzTime'], car: ['g', 'car', 'carView', 'carTab', 'carStView'],
     lookup: ['luId'], profile: ['pfId', 'pfVs'], deckpro: ['rs'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort'], gachasim: ['gsGid'] };
   /* 路徑形式的網址（/songs、/recap?recapEv=183）：正式站一律用；本機 python http.server 只會給 /app.html，
@@ -10656,7 +10690,7 @@ class Component extends DCLogic {
         id: x.id, title: x.title, composer: x.composer || '—', abn: ab,
         meta: [bpmTxt, lenTxt].filter(Boolean).join(' · '),
         jpTag: !!x.jp, playIcon: on ? '⏸' : '▶', playPath: on ? 'M6 5h4v14H6z M14 5h4v14h-4z' : 'M8 5v14l11-7z',
-        jacket: x.jkt ? (this.ASSET + '/thumbnail/music_jacket/' + x.jkt + '.webp') : '', playing: on,   // 縮圖版(約10–27KB),清單一次30張才不會爆流量
+        jacket: x.jkt ? (/^(https?:|data:)/.test(x.jkt) ? x.jkt : this.ASSET + '/thumbnail/music_jacket/' + x.jkt + '.webp') : '', playing: on,   // 原聲帶的封面已經是完整網址   // 縮圖版(約10–27KB),清單一次30張才不會爆流量
         cardBd: on ? 'var(--accent)' : 'var(--border)', gBtnBg: on ? 'var(--cta)' : 'rgba(15,20,40,.58)',
         units: x.units.map(u => ({ n: this.UNITS[u] ? this.UNITS[u].n : u, c: this.UNITS[u] ? this.UNITS[u].c : 'var(--ot-bg)', t: this.UNITS[u] ? this.UNITS[u].t : 'var(--ot-fg)' })),
         diffs: dOrder.filter(d => x.lv[d]).map(d => ({ v: x.lv[d], c: dColor[d], fg: this.fgOn(dColor[d]) })),
@@ -12402,7 +12436,7 @@ class Component extends DCLogic {
       vpVBg: s.vocalPref === 'virtual' ? 'var(--cta)' : 'transparent', vpVFg: s.vocalPref === 'virtual' ? '#fff' : 'var(--text-2)',
       vpSBg: s.vocalPref === 'sekai' ? 'var(--cta)' : 'transparent', vpSFg: s.vocalPref === 'sekai' ? '#fff' : 'var(--text-2)',
       vocalNote: this._cur ? (s.vocalPref === 'sekai' && !this._cur.abnS ? '此曲無世界 ver' : (s.vocalPref === 'virtual' && !this._cur.abnV && this._cur.abnS ? '此曲僅世界 ver' : '')) : '',
-      playerJktUrl: s.playerJkt ? ('https://storage.sekai.best/sekai-jp-assets/music/jacket/' + s.playerJkt + '/' + s.playerJkt + '.webp') : '',
+      playerJktUrl: s.playerJkt ? (/^(https?:|data:)/.test(s.playerJkt) ? s.playerJkt : 'https://storage.sekai.best/sekai-jp-assets/music/jacket/' + s.playerJkt + '/' + s.playerJkt + '.webp') : '',   // 原聲帶的封面直接是網址
       playerHasQueue: !!(this._queue && this._queue.length),
       playerSub: (this._queue && this._queue.length) ? ('播放清單 ' + ((this._qIdx || 0) + 1) + '／' + this._queue.length + (s.plFull ? ' · 完整播放' : ' · 試聽片段')) : (s.plFull ? '單曲 · 完整播放' : '單曲 · 試聽片段'),
       ...(() => {
@@ -12414,7 +12448,7 @@ class Component extends DCLogic {
           plQ: s.plQ || 0,
           plOpen: !!s.plOpen, plCount: q.length, plCountText: q.length ? ('播放清單 ' + q.length + ' 首') : '播放清單',
           plRows: q.map((x, i) => Object.assign({ i, title: x.title, sub: x.composer || '', on: i === qi, no: i + 1,
-            jkt: x.jkt ? (this.ASSET + '/thumbnail/music_jacket/' + x.jkt + '.webp') : '' },
+            jkt: x.jkt ? (/^(https?:|data:)/.test(x.jkt) ? x.jkt : this.ASSET + '/thumbnail/music_jacket/' + x.jkt + '.webp') : '' },
             { bg: i === qi ? 'color-mix(in oklab,var(--accent) 12%,transparent)' : 'transparent', fg: i === qi ? 'var(--accent-deep)' : 'var(--ink)' })),
           plEmpty: !q.length,
           plPosText: fmt(s.plPos), plDurText: s.plDur ? fmt(s.plDur) : '--:--',
@@ -14005,6 +14039,7 @@ class Component extends DCLogic {
       onRdVoice: e => this.stVoice(+e.currentTarget.dataset.i),
       onDbReload: () => { const p = this.state.page, k = this.DB_KEY[p]; if (!k) return; this.setState({ dbErr: '', [k]: null }, () => this.go(p)); },
       onOstPlay: e => this.ostToggle(+e.currentTarget.dataset.id),
+      onOstAll: e => this.ostToggle(0, e.currentTarget.dataset.v === 'shuffle'),
       onOstStop: () => this.ostStop(),
       /* 猜角色／猜封面 */
       onQzChip: e => { const d = e.currentTarget.dataset, k = d.k; let v = d.num ? +d.v : d.v;
