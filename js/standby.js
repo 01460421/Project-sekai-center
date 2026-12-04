@@ -3,7 +3,9 @@
    畫面上另外有日期、進行中活動的剩餘時間、正在播放的歌。手機橫放在充電座上、或電腦閒置時當成桌面時鐘用。
    - 待機時用 Wake Lock 讓螢幕不要自己暗掉（支援的瀏覽器才有：iOS 16.4+、Android Chrome、電腦 Chrome／Edge）；
      Android 與電腦另外進全螢幕（iPhone 的 Safari 不給網頁全螢幕）。
-   - 防烙印：時鐘每分鐘微微換位置，卡面持續緩慢縮放。
+   - 省電（預設）：卡面靜止不動（「動態卡面」才慢慢縮放）、不顯示秒數時時鐘一分鐘才重畫一次、
+     畫面整體調暗（OLED 螢幕暗的地方幾乎不耗電）、22:00～07:00 自動再調暗並放慢換卡、切到背景時停掉換卡與時鐘。
+   - 防烙印：時鐘每分鐘微微換位置。
    - 點一下叫出按鈕（換下一張、設定、離開），3 秒後自己收起；左右滑換上一張／下一張；Esc 或返回鍵離開。
    - 卡面直連 sekai.best 的公開素材站（webp 約 200～400 KB），一律 no-referrer（素材站會擋帶本站 Referer 的請求）。
    用法：const m = await import('./js/standby.js'); const h = m.openStandby({ asset, cards, names, colors, tr, info, onClose })
@@ -12,7 +14,7 @@
      回傳 { close() } */
 
 const KEY = 'sekai-standby';
-const DEF = { pool: 'limited', ch: 0, every: 30, sec: false, h12: false, idle: 0, info: true };
+const DEF = { pool: 'limited', ch: 0, every: 60, sec: false, h12: false, idle: 0, info: true, dim: 0.3, night: true, motion: false };
 const LIMITED = [2, 3, 4, 5, 6];   // cards-index.js 的 SUPPLY：期間限定、彩 Fes、花 Fes、團體活動限定、合作限定
 const FES = [3, 4];
 
@@ -25,8 +27,10 @@ const CSS = `
 .sb{position:fixed;inset:0;z-index:2147483000;background:#05070d;color:#fff;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;animation:sbIn .5s ease}
 .sb.nocur{cursor:none}
 @keyframes sbIn{from{opacity:0}to{opacity:1}}
-.sb-img{position:absolute;inset:-2%;width:104%;height:104%;object-fit:cover;opacity:0;transition:opacity 1.6s ease;will-change:opacity,transform}
-.sb-img.on{opacity:1;animation:sbKen var(--sb-dur,30s) linear forwards}
+.sb-img{position:absolute;inset:-2%;width:104%;height:104%;object-fit:cover;opacity:0;transition:opacity 1.2s ease}
+.sb-img.on{opacity:1}
+.sb.kb .sb-img.on{animation:sbKen var(--sb-dur,30s) linear forwards}
+.sb-dim{position:absolute;inset:0;background:#000;opacity:var(--sb-dim,.3);transition:opacity 3s ease}
 @keyframes sbKen{from{transform:scale(1) translate3d(0,0,0)}to{transform:scale(1.08) translate3d(-1%,-1%,0)}}
 @media (prefers-reduced-motion:reduce){.sb-img.on{animation:none}.sb-img{transition:none}}
 .sb-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.42) 0%,rgba(0,0,0,0) 34%,rgba(0,0,0,0) 52%,rgba(0,0,0,.62) 100%)}
@@ -71,7 +75,7 @@ export function openStandby(o) {
 
   const root = document.createElement('div');
   root.className = 'sb'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', tr('待機畫面'));
-  root.innerHTML = '<img class="sb-img" alt="" decoding="async"><img class="sb-img" alt="" decoding="async"><div class="sb-shade"></div>'
+  root.innerHTML = '<img class="sb-img" alt="" decoding="async"><img class="sb-img" alt="" decoding="async"><div class="sb-dim"></div><div class="sb-shade"></div>'
     + '<div class="sb-main"><div class="sb-time" aria-live="off"></div><div class="sb-date"></div><div class="sb-line sb-ev" hidden><i></i><span></span></div><div class="sb-line sb-song" hidden><span></span></div></div>'
     + '<div class="sb-card"></div>'
     + '<div class="sb-ctl"><button type="button" data-a="next"></button><button type="button" data-a="set"></button><button type="button" data-a="close"></button></div>'
@@ -85,7 +89,7 @@ export function openStandby(o) {
   document.body.appendChild(root);
 
   /* ---- 卡面輪播 ---- */
-  let pool = [], hist = [], hi = -1, front = 0, rotT = 0, loading = 0;
+  let pool = [], hist = [], hi = -1, front = 0, rotT = 0, loading = 0, closed = false;
   const pickPool = () => {
     const rows = (o.cards || []).filter(c => c && c[9] !== 0 && c[8]);
     let p = rows.filter(c => cfg.pool === 'fes' ? FES.includes(c[4]) : cfg.pool === 'all4' ? (c[2] === 4) : (LIMITED.includes(c[4]) && c[2] >= 3));
@@ -104,7 +108,7 @@ export function openStandby(o) {
     im.onload = () => {
       if (id !== loading) return;
       const back = imgs[1 - front];
-      back.src = url; back.style.setProperty('--sb-dur', (cfg.every + 4) + 's');
+      back.src = url; back.style.setProperty('--sb-dur', (cfg.every * (isNight() ? 3 : 1) + 4) + 's');
       back.classList.remove('on'); void back.offsetWidth; back.classList.add('on');
       imgs[front].classList.remove('on'); front = 1 - front;
       const nm = (o.names || {})[c[1]] || '';
@@ -130,8 +134,12 @@ export function openStandby(o) {
       if (skip && hi >= 0) hist[hi] = h; else { hist.push(h); if (hist.length > 50) hist.shift(); hi = hist.length - 1; }
       show(h.c, h.u);
     }
-    clearTimeout(rotT); rotT = setTimeout(() => step(1), cfg.every * 1000);
+    sched();
   };
+  const isNight = () => { const h = new Date().getHours(); return cfg.night && (h >= 22 || h < 7); };
+  /* 下一次換卡：夜間間隔拉長三倍；切到背景時不排（回到前景再排），省電也省流量 */
+  function sched() { clearTimeout(rotT); rotT = 0; if (document.hidden || closed) return; rotT = setTimeout(() => step(1), cfg.every * 1000 * (isNight() ? 3 : 1)); }
+  const applyLook = () => { root.classList.toggle('kb', !!cfg.motion); root.style.setProperty('--sb-dim', String(isNight() ? Math.max(cfg.dim, 0.6) : cfg.dim)); };
 
   /* ---- 時鐘與資訊 ---- */
   const lang = document.documentElement.lang || 'zh-Hant-TW';
@@ -160,13 +168,17 @@ export function openStandby(o) {
       const r = () => ((Math.random() * 2 - 1) * 1.2).toFixed(2);
       $('.sb-main').style.transform = 'translate(' + r() + 'vw,' + r() + 'vh)';
     }
-    tickT = setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+    applyLook();
+    clearTimeout(tickT); tickT = 0;
+    if (document.hidden || closed) return;   // 背景不重畫，回前景時 onVis 再叫一次
+    const n = Date.now();
+    tickT = setTimeout(tick, cfg.sec ? 1000 - (n % 1000) + 5 : 60000 - (n % 60000) + 20);   // 沒顯示秒數：對齊到下一分鐘才重畫
   };
 
   /* ---- 螢幕常亮、全螢幕 ---- */
   let lock = null, wentFs = false;
   const wake = async () => { try { if (navigator.wakeLock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); } } catch (e) { lock = null; } };
-  const onVis = () => { if (document.visibilityState === 'visible') wake(); };
+  const onVis = () => { if (document.visibilityState === 'visible') { wake(); tick(); sched(); } else { clearTimeout(tickT); clearTimeout(rotT); } };
   document.addEventListener('visibilitychange', onVis);
   wake();
   try {
@@ -183,26 +195,29 @@ export function openStandby(o) {
     const names = o.names || {};
     P.innerHTML = '<h4>' + tr('卡面範圍') + '</h4><div class="sb-row">' + chip('pool', 'limited', tr('限定卡')) + chip('pool', 'fes', tr('Fes 限定')) + chip('pool', 'all4', tr('所有 ★4')) + '</div>'
       + '<h4>' + tr('角色') + '</h4><select data-k="ch"><option value="0">' + tr('全部角色') + '</option>' + Object.keys(names).map(id => '<option value="' + id + '"' + (+cfg.ch === +id ? ' selected' : '') + '>' + names[id] + '</option>').join('') + '</select>'
-      + '<h4>' + tr('換卡間隔') + '</h4><div class="sb-row">' + chip('every', 15, T('{0} 秒', 15)) + chip('every', 30, T('{0} 秒', 30)) + chip('every', 60, T('{0} 分', 1)) + chip('every', 180, T('{0} 分', 3)) + '</div>'
+      + '<h4>' + tr('換卡間隔') + '</h4><div class="sb-row">' + chip('every', 30, T('{0} 秒', 30)) + chip('every', 60, T('{0} 分', 1)) + chip('every', 180, T('{0} 分', 3)) + chip('every', 600, T('{0} 分', 10)) + '</div>'
+      + '<h4>' + tr('省電') + '</h4><div class="sb-row">' + chip('dim', 0, tr('原亮度')) + chip('dim', 0.3, tr('調暗')) + chip('dim', 0.55, tr('更暗')) + chip('night', true, tr('夜間自動調暗')) + chip('motion', true, tr('動態卡面')) + '</div>'
       + '<h4>' + tr('時鐘') + '</h4><div class="sb-row">' + chip('h12', false, tr('24 小時制')) + chip('h12', true, tr('12 小時制')) + chip('sec', true, tr('顯示秒數')) + chip('info', true, tr('顯示活動與歌曲')) + '</div>'
       + '<h4>' + tr('閒置自動進入') + '</h4><div class="sb-row">' + chip('idle', 0, tr('關閉')) + chip('idle', 1, T('{0} 分', 1)) + chip('idle', 3, T('{0} 分', 3)) + chip('idle', 5, T('{0} 分', 5)) + chip('idle', 10, T('{0} 分', 10)) + '</div>'
-      + '<div class="sb-note">' + tr('待機時螢幕會保持亮著（瀏覽器支援時）；點一下畫面叫出按鈕，左右滑換卡，返回鍵或 Esc 離開。') + '</div>';
+      + '<div class="sb-note">' + tr('待機時螢幕會保持亮著（瀏覽器支援時）；點一下畫面叫出按鈕，左右滑換卡，返回鍵或 Esc 離開。') + '</div>'
+      + '<div class="sb-note">' + tr('最省電的用法：維持調暗、關掉動態卡面與秒數、換卡間隔拉長；22:00～07:00 會自動更暗、換卡放慢。長時間待機建議接上充電。') + '</div>';
   };
   const applyCfg = (k, v, toggle) => {
     if (toggle) cfg[k] = !cfg[k];
     else cfg[k] = (k === 'h12') ? (v === 'true') : (k === 'pool' ? v : +v);
+    applyLook();
     saveSettings(cfg); setPanel();
     if (k === 'pool' || k === 'ch') { pickPool(); hist = []; hi = -1; step(1); }
-    if (k === 'every') { clearTimeout(rotT); rotT = setTimeout(() => step(1), cfg.every * 1000); }
+    if (k === 'every' || k === 'night') sched();
     if (o.onCfg) o.onCfg(cfg);
-    tick(); clearTimeout(tickT); tickT = setTimeout(tick, 1000);
+    tick();
   };
   root.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (b && b.dataset.a === 'close') { close(); return; }
     if (b && b.dataset.a === 'next') { step(1); ui(true); return; }
     if (b && b.dataset.a === 'set') { const P = $('.sb-set'); P.hidden = !P.hidden; if (!P.hidden) setPanel(); ui(true); return; }
-    if (b && b.dataset.k) { const k = b.dataset.k; applyCfg(k, b.dataset.v, k === 'sec' || k === 'info'); return; }
+    if (b && b.dataset.k) { const k = b.dataset.k; applyCfg(k, b.dataset.v, k === 'sec' || k === 'info' || k === 'night' || k === 'motion'); return; }
     if (e.target.closest('.sb-set')) return;
     if (!$('.sb-set').hidden) { $('.sb-set').hidden = true; ui(true); return; }
     ui(!root.classList.contains('ui'));
@@ -221,7 +236,6 @@ export function openStandby(o) {
   };
   document.addEventListener('keydown', onKey, true);
 
-  let closed = false;
   function close() {
     if (closed) return; closed = true;
     clearTimeout(rotT); clearTimeout(tickT); clearTimeout(uiT);

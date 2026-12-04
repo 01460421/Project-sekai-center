@@ -1607,7 +1607,7 @@ class Component extends DCLogic {
     if (this._sb || this._sbOpening) return;
     this._sbOpening = true;
     try {
-      const [m, ci] = await Promise.all([import('./js/standby.js?v=5f35d36b11'), import(scData('cards-index.js'))]);
+      const [m, ci] = await Promise.all([import('./js/standby.js?v=000d9ac879'), import(scData('cards-index.js'))]);
       const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (id <= 26 && !names[id]) names[id] = this._introTr(n); });
       this._sb = m.openStandby({
         asset: this.ASSET, cards: ci.CARDS || [], names, colors: this.CHARA_COLOR, tr: x => this._introTr(x),
@@ -13367,6 +13367,7 @@ class Component extends DCLogic {
         else this.go(p);
       },
       onSheetClose: () => this.setState({ sheet: false }),
+      onStandby: () => this.go('x_standby'),   // 頁首的待機畫面按鈕
       onUnitGo: e => { this.setState({ page: 'gacha', gu: e.currentTarget.dataset.u, gp: 1, gq: '', gt: '' }); try { window.scrollTo({ top: 0, behavior: this._smooth() }); } catch (er) {} },
       onCmdOpen: () => this.openCmd(),
       onCmdClose: () => this.setState({ cmdk: false }),
