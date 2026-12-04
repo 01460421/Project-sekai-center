@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- mac/build.sh 會把 __VER__／__BUILD__ 換成 mac/VERSION 與編譯序號 -->
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>zh_TW</string>
+	<key>CFBundleExecutable</key><string>SEKAICenter</string>
+	<key>CFBundleIdentifier</key><string>com.projectsekaicenter.mac</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleName</key><string>SEKAI 中心</string>
+	<key>CFBundleDisplayName</key><string>SEKAI 中心</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>__VER__</string>
+	<key>CFBundleVersion</key><string>__BUILD__</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundleIconName</key><string>AppIcon</string>
+	<key>CFBundleLocalizations</key><array><string>zh_TW</string><string>ja</string><string>en</string></array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key><string>com.projectsekaicenter.mac</string>
+			<key>CFBundleURLSchemes</key><array><string>sekaicenter</string></array>
+		</dict>
+	</array>
+	<key>LSApplicationCategoryType</key><string>public.app-category.entertainment</string>
+	<key>LSMinimumSystemVersion</key><string>12.0</string>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSPrincipalClass</key><string>NSApplication</string>
+	<key>NSSupportsAutomaticGraphicsSwitching</key><true/>
+	<key>NSHumanReadableCopyright</key><string>SEKAI 資源中心 · project-sekai-center.com</string>
+</dict>
+</plist>

@@ -306,7 +306,7 @@ for (const mobile of [false, true]) {
       if (code) { await page.goto(ORIGIN + '/pick.html?r=' + code, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#cats .cat', { timeout: 20000 }); shared = await page.$$eval('#cats .cat', x => x.length); }
       ok = !errors.length && d1 === 2 && d2 === 1 && res === 6 && rows === 6 && /已複製|pick\?r=/.test(toast) && (!code || shared >= 3) && !(mobile && overflow);
       why = errors[0] || (d1 !== 2 || d2 !== 1 ? '上一題沒退回：' + d1 + '→' + d2 : res !== 6 ? '只完成 ' + res + ' 關' : rows !== 6 ? '結果頁列數 ' + rows : !/已複製|pick\?r=/.test(toast) ? '分享沒反應：' + toast : code && shared < 3 ? '分享頁只有 ' + shared + ' 列' : overflow ? '橫向溢出' : '');
-    } catch (e) { why = e.message.slice(0, 120); }
+    } catch (e) { why = e.message.replace(/\s*\n\s*/g, ' ｜ ').slice(0, 600); }   // Playwright 的呼叫紀錄（被誰擋住、不穩定、被移除）要整段留著才查得到原因
     console.log((ok ? 'ok  ' : 'FAIL') + ' ' + (mobile ? 'mobile ' : 'desktop') + ' pick' + (why ? ' — ' + why : ''));
     if (!ok) fail++;
     await ctx.close();

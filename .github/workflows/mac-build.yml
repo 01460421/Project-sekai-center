@@ -1,0 +1,28 @@
+# Mac App（mac/）的編譯：改到 mac/ 底下的檔案時，在 GitHub 的 macOS 機器上跑 mac/build.sh，
+# 產出 universal、ad-hoc 簽章的 DMG 放在 Artifacts（sekai-center-mac）。發版時把它放到 download/SEKAI-Center-mac.dmg，
+# 並更新 js/app.js 的 MAC_APP（版本、大小、SHA-256），見 mac/README.md。
+name: mac-build
+on:
+  pull_request:
+    paths: ['mac/**', '.github/workflows/mac-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 編譯（universal、ad-hoc 簽章、DMG）
+        run: BUILD_NUMBER=${{ github.run_number }} bash mac/build.sh
+      - name: 確認 App 打得開（啟動 5 秒沒有當掉）
+        run: |
+          APP="mac/build/SEKAI 中心.app/Contents/MacOS/SEKAICenter"
+          "$APP" & PID=$!
+          sleep 5
+          kill -0 $PID && echo "還活著" && kill $PID
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sekai-center-mac
+          path: mac/build/SEKAI-Center-mac.dmg
+          retention-days: 30

@@ -1,0 +1,164 @@
+<!-- isMacPg 這一頁（Mac App 下載）的模板。殼層 app.html 在 isMacPg 成立時才抓這個檔。
+     值來自 js/app.js 的 macVals（MAC_APP 的版本、大小、SHA-256）。App 本體是 mac/ 的 AppKit＋WKWebView 外殼，
+     DMG 在 download/SEKAI-Center-mac.dmg。下面的 Mac 畫面示意圖都是 HTML 畫的（跟著翻譯）。 -->
+<style>
+.mdl-hero{position:relative;overflow:hidden;display:grid;grid-template-columns:1fr auto;gap:30px;align-items:center;padding:clamp(22px,4vw,40px);border-radius:var(--r-xl,22px);color:#fff;
+  background:radial-gradient(110% 130% at 100% 0%,#14b8c8 0%,rgba(20,184,200,0) 55%),linear-gradient(135deg,#1b1f4b 0%,#3a3f9e 45%,#6b5bff 100%);box-shadow:0 18px 50px rgba(40,40,120,.3)}
+.mdl-hero::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 64px);pointer-events:none}
+.mdl-hero>*{position:relative;z-index:1}
+.mdl-kick{display:inline-flex;gap:8px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.16);font-size:12px;font-weight:700;letter-spacing:.08em}
+.mdl-h1{margin:14px 0 8px;font-size:clamp(26px,4.4vw,40px);font-weight:900;line-height:1.15}
+.mdl-sub{font-size:14px;line-height:1.7;opacity:.92;max-width:470px}
+.mdl-btn{display:inline-flex;align-items:center;gap:12px;margin-top:20px;min-height:60px;padding:0 28px 0 22px;border-radius:999px;background:#fff;color:#3a3f9e;font-size:18px;font-weight:900;text-decoration:none;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:transform .15s}
+.mdl-btn:hover{transform:translateY(-2px)} .mdl-btn:active{transform:scale(.98)}
+.mdl-btn svg{width:26px;height:26px} .mdl-btn small{display:block;font-size:11px;font-weight:700;opacity:.7}
+.mdl-meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:12px;opacity:.9}
+.mdl-meta span::before{content:'✓ '}
+.mdl-note{margin-top:16px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.16);font-size:13px;line-height:1.6;max-width:480px}
+/* Mac 視窗示意 */
+.mdl-win{width:300px;border-radius:12px;overflow:hidden;background:#f5f6fa;color:#1b2236;box-shadow:0 24px 60px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.18);font:9px/1.35 -apple-system,system-ui,sans-serif}
+.mdl-bar{display:flex;align-items:center;gap:6px;height:22px;padding:0 9px;background:#e9ebf2;border-bottom:1px solid #d6d9e3}
+.mdl-bar i{width:8px;height:8px;border-radius:50%;background:#ff5f57}.mdl-bar i+i{background:#febc2e}.mdl-bar i+i+i{background:#28c840}
+.mdl-bar b{margin:0 auto;font-weight:700;opacity:.7;transform:translateX(-16px)}
+.mdl-menu{display:flex;gap:10px;align-items:center;height:16px;padding:0 8px;background:rgba(255,255,255,.75);font-weight:600;font-size:8px;border-radius:10px 10px 0 0}
+.mdl-menu b{font-weight:800}
+.mdl-body{display:grid;grid-template-columns:62px 1fr;height:150px}
+.mdl-side{padding:8px 6px;border-right:1px solid #e1e4ec;background:#eef0f6}
+.mdl-side i{display:block;height:5px;margin:6px 0;border-radius:3px;background:#d3d8e4}.mdl-side i.on{background:#14b8c8}
+.mdl-main{padding:9px}
+.mdl-card{height:46px;border-radius:7px;background:linear-gradient(135deg,#1b1f4b,#3a6fe0);margin-bottom:7px}
+.mdl-ln{height:6px;margin:5px 0;border-radius:3px;background:#dde1ea}.mdl-ln.s{width:60%}
+.mdl-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:12px}
+.mdl-step{display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px 12px 14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);text-align:center}
+.mdl-n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#5b5bd6;color:#fff;font-weight:900;font-size:13px}
+.mdl-step b{display:block;font-size:14px;color:var(--ink);margin-top:6px}
+.mdl-step p{margin:4px 0 0;font-size:12px;line-height:1.6;color:var(--text-2)}
+.mdl-mini{position:relative;width:200px;height:132px;border-radius:10px;overflow:hidden;background:#f5f6fa;color:#1b2236;box-shadow:0 10px 26px rgba(20,29,51,.22),0 0 0 1px rgba(20,29,51,.08);font:9px/1.35 -apple-system,system-ui,sans-serif;text-align:left}
+.mdl-mini .mdl-bar{height:18px}
+.mdl-mini b,.mdl-win b{font-size:inherit;color:inherit}
+.mdl-row{display:flex;align-items:center;gap:7px}
+.mdl-ico{width:26px;height:26px;flex:none;border-radius:7px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.mdl-ico img{width:100%;height:100%;display:block}
+.mdl-folder{width:30px;height:24px;border-radius:4px;background:linear-gradient(#7cc4ff,#3b9cf0);position:relative}
+.mdl-folder::before{content:'';position:absolute;left:3px;top:-4px;width:12px;height:6px;border-radius:2px 2px 0 0;background:#5fb0f8}
+.mdl-btn2{display:inline-block;padding:3px 9px;border-radius:5px;background:#3478f6;color:#fff;font-weight:700}
+.mdl-tap{position:relative}
+.mdl-tap::after{content:'';position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:rgba(255,196,0,.55);animation:mdlTap 1.6s ease-out infinite}
+@keyframes mdlTap{0%{transform:scale(.6);box-shadow:0 0 0 0 rgba(255,196,0,.6)}70%{transform:scale(1);box-shadow:0 0 0 12px rgba(255,196,0,0)}100%{box-shadow:0 0 0 0 rgba(255,196,0,0)}}
+@media (prefers-reduced-motion:reduce){.mdl-tap::after{animation:none}}
+.mdl-dock{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:6px;padding:5px 8px;border-radius:12px;background:rgba(255,255,255,.55);backdrop-filter:blur(6px);box-shadow:0 2px 10px rgba(0,0,0,.2)}
+.mdl-dock i{width:20px;height:20px;border-radius:6px;background:linear-gradient(#cfd5e3,#aeb6c8)}
+.mdl-pop{position:absolute;left:58px;bottom:44px;width:90px;padding:4px;border-radius:7px;background:rgba(250,250,252,.96);box-shadow:0 6px 18px rgba(0,0,0,.28);font-size:8px;font-weight:600}
+.mdl-pop div{padding:2px 6px;border-radius:4px}.mdl-pop div:first-child{background:#3478f6;color:#fff}
+.mdl-keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 18px;margin-top:10px;font-size:13px;color:var(--text)}
+.mdl-keys div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--border)}
+.mdl-keys kbd{font:600 12px var(--font-mono,ui-monospace,monospace);padding:1px 7px;border-radius:6px;border:1px solid var(--border);background:var(--bg-2,transparent);white-space:nowrap}
+@media (max-width:700px){.mdl-hero{grid-template-columns:1fr}.mdl-hero .mdl-win{display:none}.mdl-btn{width:100%;justify-content:center}}
+</style>
+  <div class="set-page" style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column;gap:16px">
+
+    <section class="mdl-hero">
+      <div>
+        <span class="mdl-kick">MAC APP · <span>{{ macVerLine }}</span></span>
+        <div class="mdl-h1">把資源中心<br>放進你的 Mac</div>
+        <div class="mdl-sub">原生視窗與選單列、⌘1～5 切空間、⌘K 搜尋；關掉視窗音樂照樣播，Dock 一鍵打開待機畫面。網站更新時 App 自動跟著更新。</div>
+        <a class="mdl-btn" href="/download/SEKAI-Center-mac.dmg" download="SEKAI-Center-mac.dmg">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"></path></svg>
+          <span>下載 Mac App<small>{{ macVerLine }} · DMG</small></span>
+        </a>
+        <div class="mdl-meta"><span>macOS 12 以上</span><span>Apple 晶片＋Intel</span><span>免 App Store</span></div>
+        <sc-if value="{{ macInApp }}">
+          <div class="mdl-note">你現在就是用 Mac App 開的。有新版時下載新的 DMG，把 App 拖進「應用程式」取代舊的就好，資料和登入都會保留。</div>
+        </sc-if>
+        <sc-if value="{{ macNotMac }}">
+          <div class="mdl-note">這個 App 只能裝在 Mac。用 Mac 打開 project-sekai-center.com/mac 下載；Android 手機請到「Android App」頁。</div>
+        </sc-if>
+      </div>
+      <div class="mdl-win" aria-hidden="true">
+        <div class="mdl-menu"><b></b><b>SEKAI 中心</b><span>編輯</span><span>顯示方式</span><span>前往</span><span>視窗</span></div>
+        <div class="mdl-bar"><i></i><i></i><i></i><b>SEKAI 中心</b></div>
+        <div class="mdl-body"><div class="mdl-side"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="mdl-main"><div class="mdl-card"></div><div class="mdl-ln"></div><div class="mdl-ln s"></div><div class="mdl-ln"></div><div class="mdl-ln s"></div></div></div>
+      </div>
+    </section>
+
+    <section class="set-card">
+      <div class="set-h"><b>怎麼安裝（約 1 分鐘）</b></div>
+      <div class="mdl-steps">
+        <div class="mdl-step">
+          <div class="mdl-mini" aria-hidden="true"><div class="mdl-bar"><i></i><i></i><i></i></div>
+            <div style="position:absolute;right:8px;top:24px;width:150px;padding:8px;border-radius:8px;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.18)">
+              <div style="font-weight:800;margin-bottom:6px">下載項目</div>
+              <div class="mdl-row mdl-tap"><div class="mdl-ico" style="width:22px;height:22px;background:#e9ebf2;display:grid;place-items:center;font-weight:900;color:#5b5bd6;font-size:7px">DMG</div><div><b>SEKAI-Center-mac.dmg</b><br><span style="opacity:.6">已完成</span></div></div></div>
+            <div class="mdl-ln" style="margin:30px 10px 0;width:30%"></div><div class="mdl-ln s" style="margin:6px 10px;width:20%"></div>
+          </div>
+          <div><span class="mdl-n">1</span><b>下載並打開 DMG</b><p>按「下載 Mac App」，下載完在「下載項目」裡點兩下 SEKAI-Center-mac.dmg。</p></div>
+        </div>
+        <div class="mdl-step">
+          <div class="mdl-mini" aria-hidden="true"><div class="mdl-bar"><i></i><i></i><i></i><b style="font-size:8px">SEKAI 中心</b></div>
+            <div style="display:flex;align-items:center;justify-content:center;gap:18px;height:100px">
+              <div style="text-align:center" class="mdl-tap"><div class="mdl-ico" style="width:40px;height:40px;border-radius:10px;margin:0 auto 4px"><img src="icons/icon-192.png" alt=""></div>SEKAI 中心</div>
+              <div style="font-size:20px;color:#5b5bd6;font-weight:900">→</div>
+              <div style="text-align:center"><div class="mdl-folder" style="margin:6px auto 8px;width:38px;height:30px"></div>應用程式</div>
+            </div>
+          </div>
+          <div><span class="mdl-n">2</span><b>拖進「應用程式」</b><p>把 SEKAI 中心的圖示拖到右邊的「應用程式」資料夾。</p></div>
+        </div>
+        <div class="mdl-step">
+          <div class="mdl-mini" aria-hidden="true"><div class="mdl-bar"><i></i><i></i><i></i><b style="font-size:8px">隱私權與安全性</b></div>
+            <div style="padding:10px">
+              <div style="font-weight:800;margin-bottom:4px">安全性</div>
+              <div style="padding:8px;border-radius:7px;background:#fff;line-height:1.45">已阻擋「SEKAI 中心」以保護你的 Mac。<div style="margin-top:7px;text-align:right"><span class="mdl-btn2 mdl-tap">強制打開</span></div></div>
+            </div>
+          </div>
+          <div><span class="mdl-n">3</span><b>第一次打開：按「強制打開」</b><p>macOS 會說無法驗證開發者：按「完成」，到「系統設定 → 隱私權與安全性」最下面按「強制打開」，輸入密碼。只要做一次。</p></div>
+        </div>
+        <div class="mdl-step">
+          <div class="mdl-mini" aria-hidden="true" style="background:linear-gradient(160deg,#3a3f9e,#14b8c8)">
+            <div class="mdl-pop"><div>待機畫面</div><div>今天</div><div>活動</div><div>圖鑑</div></div>
+            <div class="mdl-dock"><i></i><i></i><span class="mdl-ico mdl-tap" style="width:20px;height:20px;border-radius:6px"><img src="icons/icon-192.png" alt=""></span><i></i><i></i></div>
+          </div>
+          <div><span class="mdl-n">4</span><b>完成，留在 Dock</b><p>在 Dock 的圖示按右鍵可以直接打開待機畫面或各空間；關掉視窗音樂照樣播，點 Dock 圖示叫回來。</p></div>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--text-3);margin-top:12px;line-height:1.6">之後有新版本時，下載新的 DMG，把 App 拖進「應用程式」取代舊的就好，資料和登入都會保留。</div>
+    </section>
+
+    <section class="set-card">
+      <div class="set-h"><b>快捷鍵</b></div>
+      <div class="mdl-keys">
+        <div><span>今天／活動／圖鑑／工具／我的</span><kbd>⌘1～⌘5</kbd></div>
+        <div><span>站內搜尋</span><kbd>⌘K</kbd></div>
+        <div><span>待機畫面</span><kbd>⇧⌘S</kbd></div>
+        <div><span>重新載入</span><kbd>⌘R</kbd></div>
+        <div><span>放大／縮小／實際大小</span><kbd>⌘＋ ⌘－ ⌘0</kbd></div>
+        <div><span>上一頁／下一頁</span><kbd>⌘[ ⌘]</kbd></div>
+        <div><span>拷貝這頁的網址</span><kbd>⇧⌘C</kbd></div>
+        <div><span>用瀏覽器打開這頁</span><kbd>⌥⌘O</kbd></div>
+        <div><span>全螢幕</span><kbd>⌃⌘F</kbd></div>
+      </div>
+    </section>
+
+    <section class="set-card">
+      <div class="set-h"><b>Mac App 多了什麼</b></div>
+      <ul style="margin:6px 0 0;padding-left:1.4em;font-size:13px;line-height:1.75;color:var(--text)">
+        <li>原生視窗與選單列：選單照系統語言顯示（繁中、日文、英文），記住視窗大小、位置與縮放。</li>
+        <li>關掉視窗音樂照樣播：視窗只是收起來，點 Dock 圖示叫回來；⌘Q 才是真的結束。</li>
+        <li>Dock 圖示按右鍵：待機畫面、今天、活動、圖鑑、工具、我的，一按直達。</li>
+        <li>站外連結用你的預設瀏覽器開；分享圖卡之類的下載會存到「下載」並在 Finder 標出來。</li>
+        <li>觸控板雙指左右滑是上一頁／下一頁。</li>
+        <li>跟網站同一套登入、設定與收藏；網站更新時不用重裝。檔案不到 300 KB。</li>
+      </ul>
+    </section>
+
+    <section class="set-card">
+      <div class="set-h"><b>常見問題</b></div>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-top:8px;font-size:13px;line-height:1.7;color:var(--text)">
+        <div><b style="color:var(--ink)">為什麼會說「無法驗證開發者」？</b><br>Apple 要付費的開發者帳號簽章才不會跳這個提醒，本站目前沒有。照上面第 3 步按一次「強制打開」就好，之後不會再問。macOS 14 以前也可以在 App 上按右鍵 →「打開」。</div>
+        <div><b style="color:var(--ink)">安全嗎？</b><br>App 只做一件事：在原生視窗裡打開本站，用的是 Safari 同一套網頁引擎。不讀你的檔案、聯絡人或相片；只有你按下載時才會存檔到「下載」資料夾。原始碼在 GitHub 的 mac/ 資料夾，想確認下載的檔案沒被改過可以比對下面的 SHA-256。</div>
+        <div style="font-family:var(--font-mono,monospace);font-size:11px;color:var(--text-3);overflow-wrap:anywhere;line-height:1.6">DMG SHA-256: {{ macSha }}</div>
+        <div><b style="color:var(--ink)">iPhone、iPad 可以裝嗎？</b><br>這個 App 只能裝在 Mac。iPhone、iPad 用 Safari 打開本站，點「分享」→「加入主畫面」；Android 手機請到「Android App」頁。</div>
+        <div><b style="color:var(--ink)">怎麼移除？</b><br>在 Finder 的「應用程式」把 SEKAI 中心丟到垃圾桶。</div>
+      </div>
+    </section>
+  </div>
