@@ -5347,7 +5347,8 @@ class Component extends DCLogic {
         this.api('/admin/stats'),
         this.api('/admin/credits/orders').catch(() => null),
         this.api('/admin/usage').catch(() => null),
-      ]);
+        this.api('/admin/secrets').catch(() => null),
+      ]).then(r => { this.setState({ admSecrets: (r[5] && r[5].secrets) || null }); return r; });
       this.setState({ crPend: (co && co.orders) || [], admUsage: au || null });
       const auto = ((ap && ap.users) || []).filter(x => String(x.reviewed_by || '') === 'system:auto');
       this.setState({ admUsers: (u && u.users) || [], admAuto: auto,
@@ -11929,6 +11930,17 @@ class Component extends DCLogic {
             };
           }),
           admMsg: s.admMsg || '',
+          /* AI 金鑰（worker/src/secrets.js）：後台貼上就加密存 D1，Cloudflare 沒設的才會用到；這裡只看得到狀態與末四碼 */
+          secRows: (s.admSecrets || []).map(x => ({
+            name: x.name,
+            label: x.name === 'GEMINI_API_KEY' ? 'Gemini（AI 聽歌辨識歌詞、站內助手的 Gemini 路）' : x.name,
+            status: !x.set ? '尚未設定' : x.source === 'cloudflare' ? '已設定（Cloudflare）' + (x.overridden ? '，後台存的這把不會用到' : '') : '已設定（後台，末四碼 ' + (x.last4 || '????') + '，' + (x.updated_at ? new Date(x.updated_at).toLocaleString('zh-TW', { hour12: false }) : '') + '）',
+            fg: x.set ? 'var(--good,#1f9d63)' : 'var(--bad,#d0435a)',
+            canDel: x.source === 'admin' || !!x.last4,
+          })),
+          secVal: s.secVal || '',
+          secMsg: s.secMsg || '',
+          secBusy: !!s.secBusy,
           /* 自動核准、還沒有人覆核過的帳號。它們在試用額度下(AI 次數被壓到很低),
              管理員按一次「確認」就會把 reviewed_by 從 system:auto 換成他自己,額度隨之恢復。 */
           /* 待入帳的點數訂單。站上不接金流,所以「收到錢了沒」只有人知道 ——
@@ -13763,6 +13775,28 @@ class Component extends DCLogic {
       onRecapShare: () => this._share({ url: this._linkTo('recap', { recapEv: s.recapEv || '' }) }, '已複製回顧連結'),
       onAccTau: e => this.setState({ accTau: e.currentTarget.dataset.v }),
       onAccEvGo: e => { const v = e.currentTarget.dataset.v; this.setState({ recapEv: v }); this.go('recap'); },
+      onSecSave: async (e) => {
+        const name = (e && e.currentTarget && e.currentTarget.dataset.name) || 'GEMINI_API_KEY', value = String(this.state.secVal || '').trim();
+        if (!value) { this.setState({ secMsg: '先貼上金鑰' }); return; }
+        this.setState({ secBusy: true, secMsg: '儲存中…' });
+        try { const r = await this.api('/admin/secrets', { method: 'POST', body: { name, value } });
+          this.setState({ secBusy: false, secVal: '', admSecrets: r.secrets || this.state.admSecrets, secMsg: '已加密保存，一分鐘內全站生效。可以按「測試」確認。' }); }
+        catch (er) { this.setState({ secBusy: false, secMsg: '儲存失敗：' + ((er && er.message) || '') }); }
+      },
+      onSecDel: async (e) => {
+        const name = (e && e.currentTarget && e.currentTarget.dataset.name) || 'GEMINI_API_KEY';
+        if (!window.confirm('確定刪除後台存的 ' + name + '？')) return;
+        try { const r = await this.api('/admin/secrets', { method: 'POST', body: { name, value: '' } });
+          this.setState({ admSecrets: r.secrets || this.state.admSecrets, secMsg: '已刪除。' }); }
+        catch (er) { this.setState({ secMsg: '刪除失敗：' + ((er && er.message) || '') }); }
+      },
+      onSecTest: async () => {
+        this.setState({ secBusy: true, secMsg: '測試中…（呼叫一次 Gemini）' });
+        try { const r = await this.api('/admin/diag/gemini');
+          const c = r.call || {};
+          this.setState({ secBusy: false, secMsg: c.ok ? '可以用：' + (c.model || r.model) + ' 有回應（' + r.key_shape + '）' : '金鑰有設，但呼叫失敗：' + (c.error || '').slice(0, 160) }); }
+        catch (er) { this.setState({ secBusy: false, secMsg: '測試失敗：' + ((er && er.message) || '') }); }
+      },
       onPipeCheck: async () => { try { await this.api('/admin/pipeline', { method: 'POST', body: {} }); this._toast('已重新查過資料管線'); this.loadStatus(true); } catch (e) { this._toast('重查失敗：' + ((e && e.message) || '')); } },
       onClearLocal: () => {
         if (!confirm('要清除這個瀏覽器裡本站的所有資料嗎？（綁定的 ID、勾選的收集、B30 成績、版面設定…）建議先匯出備份。')) return;

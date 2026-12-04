@@ -21,6 +21,7 @@ import { summarize, costUsd, priceOf } from './pricing.js';
 import { chatGemini, hasGemini, geminiModel, listGeminiModels, runLanes, lanesReport } from './gemini.js';
 import { teleReport } from './telemetry.js';
 import { checkPipeline, pipelineStatus } from './pipeline.js';
+import { listSecrets, setSecret } from './secrets.js';
 
 /* 模型 id 與參數依 claude-api skill 查證，不是憑記憶寫的。
    Opus 5 預設就跑 adaptive thinking，不必（也不能）再給 budget_tokens；
@@ -782,6 +783,17 @@ export async function handleAdmin(req, env, url, user) {
         model_available: models ? models.indexOf(model) >= 0 : null,
         models, models_error: listErr, call,
       });
+    }
+
+    /* 後台設定的 AI 金鑰（見 secrets.js）：只回狀態與末四碼，原文不回傳 */
+    if (p === '/admin/secrets' && req.method === 'GET') {
+      return json({ secrets: await listSecrets(env) });
+    }
+    if (p === '/admin/secrets' && req.method === 'POST') {
+      const r = await setSecret(env, String(body.name || ''), body.value, user.id);
+      if (r.error) return json({ error: r.error, message: r.error === 'bad_value' ? '金鑰格式不對（10～400 字、不能有空白）' : r.error === 'no_session_secret' ? 'Worker 沒有 SESSION_SECRET，無法加密保存' : '不支援這個名稱' }, 400);
+      await logAdmin(db, user.id, (body.value ? '設定 ' : '刪除 ') + body.name, '', 0, 0, { kind: 'secret' }).catch(() => {});
+      return json({ ok: true, secrets: await listSecrets(env) });
     }
 
     if (p === '/admin/tasks' && req.method === 'GET') {
