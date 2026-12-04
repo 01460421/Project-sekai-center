@@ -20,7 +20,29 @@ const API = 'https://generativelanguage.googleapis.com/v1beta';
 
 const n = (x) => +x || 0;
 
-export const geminiModel = (env) => (env && env.AI_GEMINI_MODEL) || DEFAULT_MODEL;
+/* 沒設 AI_GEMINI_MODEL 時不再死守 DEFAULT_MODEL（2.5-pro 已不開放給新金鑰，會 404）：
+   向 ListModels 問這把金鑰看得到哪些模型，挑版本最新的 pro（沒有就最新的 flash），在執行個體裡記 6 小時；
+   呼叫時遇到 404 就重挑一次再試。geminiModel() 是同步的，回目前挑好的那個（還沒挑過就回預設值，只用於顯示）。 */
+let _pick = { at: 0, name: '' };
+const _ver = (n) => +((String(n).match(/(\d+(?:\.\d+)?)/) || [0, 0])[1]);
+export function rankGeminiModels(names, prefer) {
+  const ok = names.filter((n) => /^gemini-/.test(n) && !/lite|image|tts|live|embed|audio|thinking-exp|computer|robotics/.test(n));
+  const by = (re) => ok.filter((n) => re.test(n))
+    .sort((a, b) => _ver(b) - _ver(a) || (/preview|exp/.test(a) - /preview|exp/.test(b)) || a.length - b.length);
+  return prefer === 'flash' ? by(/flash/).concat(by(/pro/)) : by(/pro/).concat(by(/flash/));
+}
+const _bad = new Set();   // 這個執行個體裡試過會 404 的型號（例如「不開放給新使用者」），之後跳過
+export async function pickGeminiModel(env, force) {
+  if (env && env.AI_GEMINI_MODEL) return env.AI_GEMINI_MODEL;
+  if (!force && _pick.name && Date.now() - _pick.at < 6 * 3600e3) return _pick.name;
+  try {
+    const names = await listGeminiModels(env);
+    const best = rankGeminiModels(names, 'pro').filter((n) => !_bad.has(n))[0];
+    if (best) { _pick = { at: Date.now(), name: best }; return best; }
+  } catch (e) {}
+  return _pick.name || DEFAULT_MODEL;
+}
+export const geminiModel = (env) => (env && env.AI_GEMINI_MODEL) || _pick.name || DEFAULT_MODEL;
 export const hasGemini = (env) => !!(env && env.GEMINI_API_KEY);
 
 /* ---------- 工具定義:Anthropic -> Gemini ---------- */
@@ -152,7 +174,7 @@ function fromGemini(d) {
 
 export async function chatGemini(env, { messages, tools, system, profile }) {
   if (!hasGemini(env)) throw new Error('Gemini API：站方尚未設定 GEMINI_API_KEY');
-  const model = geminiModel(env);
+  let model = await pickGeminiModel(env);
   const body = {
     contents: toGeminiContents(messages),
     generationConfig: { maxOutputTokens: MAX_TOKENS },
@@ -165,12 +187,20 @@ export async function chatGemini(env, { messages, tools, system, profile }) {
      溫度求穩定,不去動模型 —— 認錯模型名稱會 404,比慢一點糟得多。 */
   if (profile === 'vision') body.generationConfig.temperature = 0;
 
-  const r = await fetch(`${API}/models/${encodeURIComponent(model)}:generateContent`, {
+  const call = (m) => fetch(`${API}/models/${encodeURIComponent(m)}:generateContent`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(120_000),
   });
+  let r = await call(model);
+  // 模型下架、改名或不開放給這把金鑰（404）：記下來、重新挑下一個再試，最多換 3 次（有指定 AI_GEMINI_MODEL 就不換，照實報錯）
+  for (let i = 0; i < 3 && r.status === 404 && !env.AI_GEMINI_MODEL; i++) {
+    _bad.add(model);
+    const again = await pickGeminiModel(env, true);
+    if (!again || again === model || _bad.has(again)) break;
+    model = again; r = await call(model);
+  }
   const raw = await r.text();
   let d = null; try { d = JSON.parse(raw); } catch (e) {}
   if (!r.ok) {
