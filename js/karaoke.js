@@ -303,7 +303,8 @@ export function mountKaraoke(root, ctx) {
       dsp(e.how === 'dsp');
     }
     effK = key;
-    if (e.k === 'y') unAlign(); else autoAlign();
+    if (e.k === 'y') { unAlign(); if (lyr.asr && cands.length) { $('.kr-lyr').value = '0'; useLyrics(0); } }   // 完整版：AI 歌詞是遊戲版時間軸，換成 LRCLIB 的完整版歌詞
+    else autoAlign();
     if (!quiet) { pref.full = o.k === 'y'; savePref(); }
     nvBtn(pref.novoc && e.how);
     if (pref.novoc && e.fb) status(tr('這首沒有完整版伴奏，去人聲時先改播遊戲版'));
@@ -392,8 +393,11 @@ export function mountKaraoke(root, ctx) {
     $('.kr-lyr').innerHTML = cands.length
       ? cands.map((c, i) => `<option value="${i}">${esc((c.artistName || '?').slice(0, 30))} · ${c.syncedLyrics ? esc(tr('有時間軸')) : esc(tr('純文字'))} · ${fmt(c.duration)}</option>`).join('')
       : '';
-    $('.kr-lyr').innerHTML += asrOpt;
-    if (cands.length) useLyrics(0); else { $('.kr-lyr').value = 'asr'; useAsr(); }   // 沒有歌詞：AI 聽歌即時辨識
+    $('.kr-lyr').innerHTML = asrOpt + $('.kr-lyr').innerHTML;
+    // 預設用 AI 辨識的歌詞（遊戲版實際唱的句子與時間）；播完整版、或 AI 辨識不能用時才用 LRCLIB
+    if (ctx.api && (P === G || !cands.length)) { $('.kr-lyr').value = 'asr'; useAsr(true); }
+    else if (cands.length) { $('.kr-lyr').value = '0'; useLyrics(0); }
+    else renderLyrics(tr('LRCLIB 還沒有這首歌的歌詞。'));
   };
   const useLyrics = i => {
     const c = cands[i]; if (!c) return; asrTok++;
@@ -432,7 +436,7 @@ export function mountKaraoke(root, ctx) {
     const g = (o && o.v && opts.find(x => ok(x) && x.v === o.v)) || opts.find(x => ok(x) && x.v[1] === 's') || opts.find(ok);
     return g ? g.abn : '';
   };
-  const useAsr = async () => {
+  const useAsr = async (fb) => {
     const abn = asrAbn(), tok = ++asrTok;
     lyr = { synced: false, lines: [] }; trMap = null; active = -1; trId = 'asr:' + abn;
     if (!abn || !ctx.api) { renderLyrics(tr('LRCLIB 還沒有這首歌的歌詞。')); return; }
@@ -446,8 +450,13 @@ export function mountKaraoke(root, ctx) {
         applyPref(); status(P === Y ? tr('AI 辨識的時間軸是遊戲版的，完整版後段可能對不上，可以用「對齊」') : tr('歌詞由 AI 聽歌辨識，可能有誤'));
         return;
       }
-      renderLyrics(d.error === 'cap_day' || d.error === 'cap_ip' ? tr('今天的 AI 辨識額度用完了，明天再來') : d.error === 'no_ai' ? tr('AI 辨識目前沒有開放') : tr('AI 辨識沒成功，等一下再選一次「AI 即時辨識」'));
-    } catch (e) { if (tok === asrTok) renderLyrics(tr('AI 辨識沒成功，等一下再選一次「AI 即時辨識」')); }
+      asrFail(fb, d.error === 'cap_day' || d.error === 'cap_ip' ? tr('今天的 AI 辨識額度用完了，明天再來') : d.error === 'no_ai' ? tr('AI 辨識目前沒有開放') : tr('AI 辨識沒成功，等一下再選一次「AI 即時辨識」'));
+    } catch (e) { if (tok === asrTok) asrFail(fb, tr('AI 辨識沒成功，等一下再選一次「AI 即時辨識」')); }
+  };
+  // 預設走 AI 歌詞卻失敗：有 LRCLIB 歌詞就自動換過去（會再自動對齊到遊戲版）
+  const asrFail = (fb, msg) => {
+    if (fb && cands.length) { $('.kr-lyr').value = '0'; useLyrics(0); status(tr('AI 歌詞暫時不能用，先顯示 LRCLIB 的歌詞')); return; }
+    renderLyrics(msg);
   };
   /* 翻譯＋拼音：Worker 每份歌詞只叫一次 AI，之後大家共用快取 */
   const loadTr = async () => {
@@ -599,7 +608,8 @@ export function mountKaraoke(root, ctx) {
     const og = (lab, a, b) => a < b ? `<optgroup label="${esc(lab)}">` + opts.slice(a, b).map((o, j) => `<option value="${a + j}">${esc(o.name)}${o.len ? ' · ' + fmt(o.len) : ''}</option>`).join('') + '</optgroup>' : '';
     $('.kr-voc').innerHTML = og(tr('完整版（YouTube）'), 0, nY) + og(tr('遊戲版（約 2 分鐘）'), nY, opts.length);
     const gs = opts.findIndex(o => o.k === 'g' && o.v[1] === 's'), gn = opts.findIndex(o => o.k === 'g' && o.v[1] !== 'i');
-    const oi = nY && pref.full !== false ? 0 : (gs >= 0 ? gs : gn >= 0 ? gn : nY);
+    // 預設遊戲版（AI 辨識的歌詞時間軸剛好對得上）；使用者自己選過完整版才記住用完整版
+    const oi = nY && pref.full === true ? 0 : (gs >= 0 ? gs : gn >= 0 ? gn : nY);
     // 畫面（遊戲版用）：有哪幾種 MV 就列哪幾種
     const kinds = [MVO.has(s.id) && ['orig', tr('原版 MV')], MVS.has(s.id) && ['sekai', tr('2D MV')], ['none', tr('封面')]].filter(Boolean);
     $('.kr-mvsel').innerHTML = kinds.map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('');
