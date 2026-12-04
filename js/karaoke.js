@@ -108,7 +108,7 @@ export function parseLyrics(rec) {
 export function mountKaraoke(root, ctx) {
   const tr = ctx.tr || (x => x);
   if (!document.getElementById('kr-css')) { const st = document.createElement('style'); st.id = 'kr-css'; st.textContent = CSS; document.head.appendChild(st); }
-  let pref = { o: true, r: true, z: true, sub: true, mv: 'orig', rate: 1 };
+  let pref = { o: true, r: true, z: true, sub: true, mv: 'orig', rate: 1, aa: true };
   try { pref = Object.assign(pref, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
   const savePref = () => { try { localStorage.setItem(KEY, JSON.stringify(pref)); } catch (e) {} };
 
@@ -143,6 +143,7 @@ export function mountKaraoke(root, ctx) {
           <button type="button" class="kr-tg" data-tg="z">${esc(tr('中文翻譯'))}</button>
           <button type="button" class="kr-tg" data-tg="sub">${esc(tr('畫面字幕'))}</button>
           <button type="button" class="kr-tg kr-nv" aria-pressed="false">${esc(tr('去人聲'))}</button>
+          <button type="button" class="kr-tg" data-tg="aa" title="${esc(tr('播遊戲版時，AI 聽音檔把完整版歌詞對到遊戲版實際唱的句子與秒數'))}">${esc(tr('自動對齊'))}</button>
           <button type="button" class="kr-tg kr-ab">A–B</button>
         </span>
         <span class="kr-off"><button type="button" class="kr-tg" data-off="-0.5">−0.5s</button><span class="kr-offv">±0.0s</span><button type="button" class="kr-tg" data-off="0.5">+0.5s</button><button type="button" class="kr-tg kr-cal">${esc(tr('對齊'))}</button></span>
@@ -302,6 +303,7 @@ export function mountKaraoke(root, ctx) {
       dsp(e.how === 'dsp');
     }
     effK = key;
+    if (e.k === 'y') unAlign(); else autoAlign();
     if (!quiet) { pref.full = o.k === 'y'; savePref(); }
     nvBtn(pref.novoc && e.how);
     if (pref.novoc && e.fb) status(tr('這首沒有完整版伴奏，去人聲時先改播遊戲版'));
@@ -373,7 +375,7 @@ export function mountKaraoke(root, ctx) {
     return sc;
   };
   const findLyrics = async (s, v) => {
-    const tok = (findLyrics.tok = (findLyrics.tok || 0) + 1); asrTok++;
+    const tok = (findLyrics.tok = (findLyrics.tok || 0) + 1); asrTok++; alignTok++; fullLyr = null;
     cands = []; lyr = { synced: false, lines: [] }; trMap = null; active = -1; off = 0; updOff();
     $('.kr-lyr').innerHTML = `<option>${esc(tr('搜尋中…'))}</option>`;
     renderLyrics(tr('正在找歌詞…'));
@@ -395,8 +397,32 @@ export function mountKaraoke(root, ctx) {
   };
   const useLyrics = i => {
     const c = cands[i]; if (!c) return; asrTok++;
-    lyr = parseLyrics(c); trMap = null; active = -1; trId = c.id;
-    applyPref(); loadTr();
+    lyr = parseLyrics(c); trMap = null; active = -1; trId = c.id; fullLyr = null; alignTok++;
+    applyPref(); loadTr(); autoAlign();
+  };
+  /* 自動對齊：播遊戲版時，Worker 讓 AI 聽遊戲版音檔，回「完整版歌詞實際唱了哪幾行、各從幾秒開始」（純文字歌詞也會有時間軸）。
+     每份歌詞＋音檔只做一次、大家共用。換回完整版（YouTube）或關掉開關就還原 LRCLIB 原本的時間軸。 */
+  let alignTok = 0, fullLyr = null;
+  const unAlign = () => { alignTok++; if (lyr.aligned && fullLyr) { lyr = fullLyr; fullLyr = null; active = -1; renderLyrics(); } };
+  const autoAlign = async () => {
+    const c = typeof trId === 'number' ? cands.find(x => x.id === trId) : null;
+    if (!c || !pref.aa || P !== G || !ctx.api || !lyr.lines.length) return;
+    const abn = asrAbn(); if (!abn) return;   // 去人聲換成伴奏時，用同一首的人聲版來對（時間軸一樣）
+    const key = c.id + '|' + abn; if (lyr.aligned === key) return;
+    const tok = ++alignTok, base = lyr.aligned ? fullLyr : lyr;
+    status(tr('自動對齊中：AI 正在聽遊戲版…（第一次約 30～60 秒，之後大家共用）'));
+    try {
+      const r = await fetch(ctx.api + '/lyrics/align?id=' + c.id + '&abn=' + encodeURIComponent(abn));
+      const d = await r.json().catch(() => ({}));
+      if (tok !== alignTok || closed || trId !== c.id || P !== G || !pref.aa) return;
+      if (r.ok && d.lines && d.lines.length) {
+        fullLyr = base; lyr = { synced: true, lines: d.lines.map(x => ({ t: +x.t, text: String(x.text) })), aligned: key };
+        active = -1; off = 0; updOff(); renderLyrics(); status(tr('已自動對齊到遊戲版'));
+        setTimeout(() => { if (tok === alignTok && !closed && $('.kr-status').textContent === tr('已自動對齊到遊戲版')) status(''); }, 4000);
+        return;
+      }
+      status(d.error === 'no_ai' ? '' : d.error === 'cap_day' || d.error === 'cap_ip' ? tr('今天的自動對齊額度用完了，可以用「對齊」手動調') : tr('自動對齊沒成功，可以用「對齊」手動調'));
+    } catch (e) { if (tok === alignTok) status(tr('自動對齊沒成功，可以用「對齊」手動調')); }
   };
   /* 沒有歌詞的歌：Worker 用 AI 聽遊戲版音檔，回每一句＋開始秒數（連翻譯、拼音一起），每個音檔只辨識一次、大家共用 */
   let asrTok = 0;
@@ -499,8 +525,10 @@ export function mountKaraoke(root, ctx) {
   $('.kr-rate').addEventListener('change', e => { pref.rate = +e.target.value || 1; savePref(); applyPref(); });
   root.querySelectorAll('[data-tg]').forEach(b => b.addEventListener('click', () => {
     pref[b.dataset.tg] = !pref[b.dataset.tg];
-    if (!pref.o && !pref.r && !pref.z) pref.o = true;   // 至少留一種
-    savePref(); applyPref(); if (!trMap && (pref.r || pref.z)) loadTr();
+    if (!pref.o && !pref.r && !pref.z) pref.o = true;   // 至少留一種（自動對齊不算）
+    savePref();
+    if (b.dataset.tg === 'aa') { if (pref.aa) autoAlign(); else unAlign(); }
+    applyPref(); if (!trMap && (pref.r || pref.z)) loadTr();
   }));
   const updOff = () => { $('.kr-offv').textContent = (off >= 0 ? '+' : '') + off.toFixed(1) + 's'; };
   root.querySelectorAll('[data-off]').forEach(b => b.addEventListener('click', () => { off = Math.round((off + +b.dataset.off) * 10) / 10; updOff(); tick(true); }));
@@ -577,6 +605,7 @@ export function mountKaraoke(root, ctx) {
     $('.kr-mvsel').innerHTML = kinds.map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('');
     $('.kr-mvsel').value = kinds.some(k => k[0] === pref.mv) ? pref.mv : kinds[0][0];
     status('');
+    cands = []; trId = 0; alignTok++; fullLyr = null;   // 先清掉上一首的歌詞，免得 useOpt 拿舊歌詞去對新歌
     effK = ''; if (opts[oi]) { $('.kr-voc').value = String(oi); useOpt(oi, false, true); }
     findLyrics(s, opts[oi] ? opts[oi].v : null);
     if (user && ctx.onSong) ctx.onSong(s.id);

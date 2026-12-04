@@ -124,6 +124,45 @@ export async function handleLyrics(req, env, url, fetchImpl = fetch) {
    - 新辨識有上限：全站每天 LYRICS_ASR_CAP_DAY（預設 150）、每個 IP 每天 LYRICS_ASR_CAP_IP（預設 15）。
    - 模型：env.AI_ASR_MODEL，沒設用 gemini-2.5-flash（一首約 2 分鐘音訊，成本約 US$0.01）。沒設 GEMINI_API_KEY 回 503 no_ai。 */
 const ASR_MODEL = 'gemini-2.5-flash';
+/* 模型名稱不寫死：Google 換代很快，舊名字一下架就 404。
+   有設 env.AI_ASR_MODEL 就用它；沒設就問這把金鑰看得到哪些模型（ListModels），挑版本最新的 flash
+   （排除 lite／image／tts／live／embedding 這些不適合聽歌的），結果在執行個體裡記 6 小時。 */
+let _audioModel = { at: 0, name: '' };
+export function _resetAudioModel() { _audioModel = { at: 0, name: '' }; }
+const verOf = n => (String(n).match(/(\d+(?:\.\d+)?)/) || [0, 0])[1] * 1;
+export async function pickAudioModel(env, fetchImpl = fetch, force) {
+  if (env.AI_ASR_MODEL) return env.AI_ASR_MODEL;
+  if (!force && _audioModel.name && Date.now() - _audioModel.at < 6 * 3600e3) return _audioModel.name;
+  try {
+    const r = await fetchImpl('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', { headers: { 'x-goog-api-key': env.GEMINI_API_KEY }, signal: AbortSignal.timeout(20_000) });
+    const d = await r.json();
+    const names = ((d && d.models) || [])
+      .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+      .map(m => String(m.name || '').replace(/^models\//, ''))
+      .filter(n => /^gemini-/.test(n) && /flash/.test(n) && !/lite|image|tts|live|embed|audio-dialog|thinking-exp/.test(n));
+    // 版本新的優先；同版本 stable（沒有 preview／exp）優先、名字短的優先
+    names.sort((a, b) => verOf(b) - verOf(a) || (/preview|exp/.test(a) - /preview|exp/.test(b)) || a.length - b.length);
+    if (names[0]) { _audioModel = { at: Date.now(), name: names[0] }; return names[0]; }
+  } catch (e) {}
+  return env.AI_GEMINI_MODEL || ASR_MODEL;
+}
+/* 打 Gemini 的 generateContent；模型 404（下架、改名）就重新挑一次再試一次 */
+async function geminiAudio(env, body, fetchImpl) {
+  for (let i = 0; i < 2; i++) {
+    const model = await pickAudioModel(env, fetchImpl, i > 0);
+    const r = await fetchImpl('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+      body: JSON.stringify(body), signal: AbortSignal.timeout(110_000),
+    });
+    const raw = await r.text();
+    let d = null; try { d = JSON.parse(raw); } catch (e) {}
+    if (r.status === 404 && i === 0 && !env.AI_ASR_MODEL) { _resetAudioModel(); continue; }
+    if (!r.ok) throw new Error('gemini_http_' + r.status + ':' + model);
+    const c = (((d && d.candidates) || [])[0] || {}).content;
+    return { text: ((c && c.parts) || []).map(p => p.text || '').join(''), model };
+  }
+  throw new Error('gemini_no_model');
+}
 const AUDIO = [
   ['https://storage.sekai.best/sekai-jp-assets/', 'jp'], ['https://storage.pjsk.moe/sekai-jp-assets/', 'jp'],
   ['https://storage.sekai.best/sekai-tc-assets/', 'tc'], ['https://storage.pjsk.moe/sekai-tw-assets/', 'tc'],
@@ -151,21 +190,10 @@ const ASR_PROMPT = `這是手機音樂遊戲「Project SEKAI」的歌曲音檔�
 只輸出 JSON 陣列：[{"t": 秒數, "text": "這一句歌詞"}, …]，依時間排序。如果整首都是純音樂、沒有人聲，輸出 []。`;
 
 export async function transcribeAudio(env, audioBuf, fetchImpl = fetch) {
-  const model = env.AI_ASR_MODEL || ASR_MODEL;
-  const r = await fetchImpl('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'audio/mpeg', data: b64(audioBuf) } }, { text: ASR_PROMPT }] }],
-      generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 8000 },
-    }),
-    signal: AbortSignal.timeout(110_000),
-  });
-  const raw = await r.text();
-  let d = null; try { d = JSON.parse(raw); } catch (e) {}
-  if (!r.ok) throw new Error('asr_http_' + r.status);
-  const txt = (((d && d.candidates) || [])[0] || {}).content;
-  const s = ((txt && txt.parts) || []).map(p => p.text || '').join('');
+  const { text: s, model } = await geminiAudio(env, {
+    contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'audio/mpeg', data: b64(audioBuf) } }, { text: ASR_PROMPT }] }],
+    generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 8000 },
+  }, fetchImpl);
   const i = s.indexOf('['), j = s.lastIndexOf(']');
   if (i < 0 || j < i) throw new Error('asr_no_json');
   let arr; try { arr = JSON.parse(s.slice(i, j + 1)); } catch (e) { throw new Error('asr_bad_json'); }
@@ -202,15 +230,7 @@ export async function handleAsr(req, env, url, fetchImpl = fetch) {
   if (mine && mine.n >= capIp) return json({ error: 'cap_ip' }, 429, h);
 
   // 音檔：sekai.best 日服 → 鏡像日服 → 台服兩個（台服獨有的歌）
-  let buf = null;
-  for (const [base] of AUDIO) {
-    try {
-      const r = await fetchImpl(base + 'music/long/' + abn + '/' + abn + '.mp3', { signal: AbortSignal.timeout(30_000) });
-      if (!r.ok) continue;
-      const b = await r.arrayBuffer();
-      if (b.byteLength > 50_000 && b.byteLength < 15_000_000) { buf = b; break; }
-    } catch (e) {}
-  }
+  const buf = await fetchGameAudio(abn, fetchImpl);
   if (!buf) return json({ error: 'no_audio' }, 404, h);
 
   let res;
@@ -227,4 +247,98 @@ export async function handleAsr(req, env, url, fetchImpl = fetch) {
   await env.DB.prepare('INSERT OR REPLACE INTO lyrics_asr (abn, lines, map, model, ip, created_at) VALUES (?, ?, ?, ?, ?, ?)')
     .bind(abn, JSON.stringify(res.lines), map ? JSON.stringify(map) : null, res.model, ip, now).run();
   return json({ ok: true, cached: false, lines: res.lines, map }, 200, h);
+}
+
+
+/* ---------- 自動對齊：LRCLIB 的完整版歌詞 → 遊戲版（GET /lyrics/align?id=<LRCLIB id>&abn=<音檔名>） ----------
+   遊戲版只唱完整版的一部分（常常是第一段＋副歌，中間會剪），LRCLIB 的時間軸只有開頭對得上。
+   這裡把編號過的歌詞行和遊戲版音檔一起交給 Gemini，問「實際唱了哪幾行、各從幾秒開始」，
+   回傳的就是遊戲版的時間軸（同一行唱兩次就出現兩次）。每份歌詞＋音檔只做一次，存 D1 的 lyrics_align。
+   上限：全站每天 LYRICS_ALIGN_CAP_DAY（預設 200）、每個 IP 每天 LYRICS_ALIGN_CAP_IP（預設 20）；模型 env.AI_ASR_MODEL。 */
+let _alignSchema = null;
+export function _resetAlignSchema() { _alignSchema = null; }
+function alignSchema(db) {
+  if (!_alignSchema) {
+    _alignSchema = db.prepare(`CREATE TABLE IF NOT EXISTS lyrics_align (
+      k TEXT PRIMARY KEY, lines TEXT NOT NULL, model TEXT, ip TEXT, created_at INTEGER NOT NULL)`).run()
+      .then(() => db.prepare('CREATE INDEX IF NOT EXISTS lyrics_align_at ON lyrics_align(created_at)').run())
+      .catch(e => { _alignSchema = null; throw e; });
+  }
+  return _alignSchema;
+}
+
+async function fetchGameAudio(abn, fetchImpl) {
+  for (const [base] of AUDIO) {
+    try {
+      const r = await fetchImpl(base + 'music/long/' + abn + '/' + abn + '.mp3', { signal: AbortSignal.timeout(30_000) });
+      if (!r.ok) continue;
+      const b = await r.arrayBuffer();
+      if (b.byteLength > 50_000 && b.byteLength < 15_000_000) return b;
+    } catch (e) {}
+  }
+  return null;
+}
+
+export async function alignLines(env, audioBuf, texts, fetchImpl = fetch) {
+  const prompt = `這是手機音樂遊戲「Project SEKAI」的歌曲音檔（遊戲版，約 2 分鐘，是完整版剪短的版本）。下面是這首歌「完整版」的歌詞，每行有編號。
+請邊聽邊對：遊戲版實際唱了哪幾行、每一行從第幾秒開始唱（從音檔開頭算，到小數點後一位）。沒唱到的行不要輸出；同一行唱了兩次就輸出兩次。
+只輸出 JSON 陣列：[{"n": 行號, "t": 秒數}, …]，依時間排序，不要其他文字。
+
+` + texts.map((t, i) => (i + 1) + '. ' + t).join('\n');
+  const { text: s, model } = await geminiAudio(env, {
+    contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'audio/mpeg', data: b64(audioBuf) } }, { text: prompt }] }],
+    generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 6000 },
+  }, fetchImpl);
+  const i = s.indexOf('['), j = s.lastIndexOf(']');
+  if (i < 0 || j < i) throw new Error('align_no_json');
+  let arr; try { arr = JSON.parse(s.slice(i, j + 1)); } catch (e) { throw new Error('align_bad_json'); }
+  if (!Array.isArray(arr)) throw new Error('align_bad_json');
+  const lines = arr
+    .map(x => ({ n: Math.round(+(x && x.n)), t: Math.round(+(x && x.t) * 100) / 100 }))
+    .filter(x => x.n >= 1 && x.n <= texts.length && isFinite(x.t) && x.t >= 0 && x.t < 900)
+    .sort((a, b) => a.t - b.t)
+    .map(x => ({ t: x.t, text: texts[x.n - 1] }));
+  return { lines, model };
+}
+
+export async function handleAlign(req, env, url, fetchImpl = fetch) {
+  const origin = allowOrigin(req, env);
+  const h = { vary: 'Origin' };
+  if (origin) { h['access-control-allow-origin'] = origin; h['access-control-allow-methods'] = 'GET, OPTIONS'; }
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
+  if (req.headers.get('Origin') && !origin) return json({ error: 'origin' }, 403, h);
+  if (req.method !== 'GET') return json({ error: 'method' }, 405, h);
+  const id = url.searchParams.get('id') || '', abn = url.searchParams.get('abn') || '';
+  if (!/^\d{1,10}$/.test(id)) return json({ error: 'bad_id' }, 400, h);
+  if (!/^[a-z0-9_]{3,40}$/i.test(abn)) return json({ error: 'bad_abn' }, 400, h);
+  if (!env.DB) return json({ error: 'no_db' }, 503, h);
+  await alignSchema(env.DB);
+  const k = id + '|' + abn;
+  const hit = await env.DB.prepare('SELECT lines FROM lyrics_align WHERE k = ?').bind(k).first();
+  if (hit) return json({ ok: true, cached: true, lines: JSON.parse(hit.lines) }, 200, Object.assign({ 'cache-control': 'public, max-age=86400' }, h));
+
+  if (!env.GEMINI_API_KEY) return json({ error: 'no_ai' }, 503, h);
+  const now = Date.now(), since = dayStart(now), ip = await ipHash(req);
+  const capDay = +env.LYRICS_ALIGN_CAP_DAY || 200, capIp = +env.LYRICS_ALIGN_CAP_IP || 20;
+  const all = await env.DB.prepare('SELECT COUNT(*) AS n FROM lyrics_align WHERE created_at >= ?').bind(since).first();
+  if (all && all.n >= capDay) return json({ error: 'cap_day' }, 429, h);
+  const mine = await env.DB.prepare('SELECT COUNT(*) AS n FROM lyrics_align WHERE created_at >= ? AND ip = ?').bind(since, ip).first();
+  if (mine && mine.n >= capIp) return json({ error: 'cap_ip' }, 429, h);
+
+  const lr = await fetchImpl(LRCLIB + id, { headers: { 'user-agent': 'project-sekai-center/1.0 (+https://project-sekai-center.com) karaoke' } });
+  if (lr.status === 404) return json({ error: 'not_found' }, 404, h);
+  if (!lr.ok) return json({ error: 'lrclib_' + lr.status }, 502, h);
+  const texts = lyricLines(await lr.json()).filter(Boolean);
+  if (!texts.length) return json({ error: 'empty' }, 422, h);
+  if (texts.length > MAX_LINES || texts.join('').length > MAX_CHARS) return json({ error: 'too_long' }, 422, h);
+  const buf = await fetchGameAudio(abn, fetchImpl);
+  if (!buf) return json({ error: 'no_audio' }, 404, h);
+
+  let res;
+  try { res = await alignLines(env, buf, texts, fetchImpl); }
+  catch (e) { return json({ error: 'ai', detail: String((e && e.message) || e).slice(0, 80) }, 502, h); }
+  if (res.lines.length < 3) return json({ error: 'ai', detail: 'too_few_' + res.lines.length }, 502, h);
+  await env.DB.prepare('INSERT OR REPLACE INTO lyrics_align (k, lines, model, ip, created_at) VALUES (?, ?, ?, ?, ?)')
+    .bind(k, JSON.stringify(res.lines), res.model, ip, now).run();
+  return json({ ok: true, cached: false, lines: res.lines }, 200, h);
 }

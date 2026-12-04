@@ -1,7 +1,7 @@
 /* 練歌房歌詞翻譯（lyrics.js）的回歸測試。D1 用 node:sqlite 模擬，LRCLIB 與 AI 用假 fetch。
    用法：node worker/test/lyrics.mjs   任何一項失敗就 exit 1。 */
 import { DatabaseSync } from 'node:sqlite';
-import { handleLyrics, handleAsr, lyricLines, _resetLyricsSchema, _resetAsrSchema } from '../src/lyrics.js';
+import { handleLyrics, handleAsr, handleAlign, lyricLines, pickAudioModel, _resetLyricsSchema, _resetAsrSchema, _resetAlignSchema, _resetAudioModel } from '../src/lyrics.js';
 
 let fail = 0;
 const ok = (cond, name, extra) => { console.log((cond ? 'ok   ' : 'FAIL ') + name + (cond ? '' : '  ' + JSON.stringify(extra === undefined ? '' : extra).slice(0, 300))); if (!cond) fail++; };
@@ -84,13 +84,15 @@ const badFetch = async (u, opt) => String(u).includes('anthropic')
 
 /* 7. 沒有歌詞的歌：AI 聽遊戲版音檔辨識（sekai.best 404 → 換鏡像；依時間排序、空白與不合理的秒數丟掉；連同翻譯一起存；第二次走快取） */
 _resetAsrSchema();
-let gCalls = 0, gBody = null;
+let gCalls = 0, gBody = null, gModel = '';
+_resetAudioModel();
 const asrFetch = async (u, opt) => {
   u = String(u);
   if (u.startsWith('https://storage.sekai.best/')) return new Response('', { status: 404 });
   if (u.startsWith('https://storage.pjsk.moe/')) return new Response(new Uint8Array(60_000), { status: 200 });
+  if (u.includes('/v1beta/models?')) return new Response(JSON.stringify({ models: ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash-preview-0901', 'gemini-3.5-pro', 'gemini-3.5-flash-image'].map(n => ({ name: 'models/' + n, supportedGenerationMethods: ['generateContent'] })) }), { status: 200 });
   if (u.includes('generativelanguage.googleapis.com')) {
-    gCalls++; gBody = JSON.parse(opt.body);
+    gCalls++; gBody = JSON.parse(opt.body); gModel = u.split('/models/')[1].split(':')[0];
     const txt = JSON.stringify([{ t: 30.5, text: 'Hello world' }, { t: 2.25, text: 'セカイはまだ' }, { t: 6, text: '始まってすらいない' }, { t: 40, text: 'セカイはまだ' }, { t: -1, text: 'x' }, { t: 9, text: '  ' }]);
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: txt }] } }] }), { status: 200 });
   }
@@ -103,6 +105,7 @@ r = await callA('abn=0018_01');
 ok(r.s === 200 && r.b.cached === false, '辨識成功', r);
 ok(r.b.lines.map(l => l.t).join() === '2.25,6,30.5,40' && r.b.lines[0].text === 'セカイはまだ', '依時間排序、空白與負秒數丟掉、重複的句子保留', r.b.lines);
 ok(r.b.map && r.b.map['Hello world'], '辨識完順便翻譯＋拼音', r.b.map);
+ok(gModel === 'gemini-3.5-flash', '模型自動挑：最新版的 flash，不挑 lite／image／preview', gModel);
 ok(gBody && gBody.contents[0].parts[0].inline_data.mime_type === 'audio/mpeg' && gBody.contents[0].parts[0].inline_data.data.length > 1000, '音檔有送給 Gemini（sekai.best 404 時換鏡像）');
 r = await callA('abn=0018_01'); ok(r.s === 200 && r.b.cached && gCalls === 1, '第二次走快取', r);
 ok((await callA('abn=../x')).s === 400, '音檔名不合法回 400');
@@ -111,6 +114,39 @@ ok((await callA('abn=0019_01', { env: Object.assign({}, envA, { GEMINI_API_KEY: 
   r = await callA('abn=0020_01', { f: tooFew }); ok(r.s === 502 && /too_few/.test(r.b.detail), '辨識到的句子太少就不存', r); }
 { const noAudio = async (u, opt) => /storage\./.test(String(u)) ? new Response('', { status: 404 }) : asrFetch(u, opt);
   r = await callA('abn=0021_01', { f: noAudio }); ok(r.s === 404 && r.b.error === 'no_audio', '音檔都抓不到回 404', r); }
+
+/* 8. 自動對齊：LRCLIB 完整版歌詞＋遊戲版音檔 → 遊戲版實際唱的行與秒數；行號對回原文、依時間排序、不存在的行號丟掉；第二次走快取 */
+_resetAlignSchema();
+let aCalls = 0, aPrompt = '';
+const alFetch = async (u, opt) => {
+  if (String(u).includes('generativelanguage.googleapis.com') && !String(u).includes('/models?')) {
+    aCalls++; aPrompt = JSON.parse(opt.body).contents[0].parts[1].text;
+    const txt = JSON.stringify([{ n: 4, t: 30.5 }, { n: 1, t: 2.25 }, { n: 2, t: 6 }, { n: 1, t: 40 }, { n: 99, t: 5 }]);
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: txt }] } }] }), { status: 200 });
+  }
+  return asrFetch(u, opt);
+};
+const callL = async (q, o = {}) => { const rq = new Request('https://games.project-sekai-center.com/lyrics/align?' + q, { headers: { Origin: SITE, 'cf-connecting-ip': '8.8.8.8' } });
+  const r = await handleAlign(rq, o.env || envA, new URL(rq.url), o.f || alFetch); let b = null; try { b = await r.json(); } catch (e) {} return { s: r.status, b }; };
+r = await callL('id=101&abn=0018_01');
+ok(r.s === 200 && r.b.cached === false, '對齊成功', r);
+ok(r.b.lines.map(l => l.t).join() === '2.25,6,30.5,40' && r.b.lines[0].text === 'セカイはまだ' && r.b.lines[2].text === 'Hello world' && r.b.lines[3].text === 'セカイはまだ', '依時間排序、行號對回原文、唱兩次的保留、不存在的行號丟掉', r.b.lines);
+ok(/^1\. セカイはまだ$/m.test(aPrompt) && /^4\. Hello world$/m.test(aPrompt), '送出去的歌詞有編號（空行不編號）', aPrompt.slice(-120));
+r = await callL('id=101&abn=0018_01'); ok(r.s === 200 && r.b.cached && aCalls === 1, '第二次走快取', r);
+ok((await callL('id=abc&abn=0018_01')).s === 400 && (await callL('id=101&abn=../x')).s === 400, '參數不合法回 400');
+ok((await callL('id=102&abn=0018_01', { env: Object.assign({}, envA, { GEMINI_API_KEY: '' }) })).s === 503, '沒設 Gemini 金鑰回 503');
+
+/* 9. 模型下架（404）就重新查一次可用的模型再試；有設 AI_ASR_MODEL 就照用 */
+{ _resetAudioModel(); let tries = [], listed = 0;
+  const f404 = async (u, opt) => { u = String(u);
+    if (u.includes('/v1beta/models?')) { listed++; return new Response(JSON.stringify({ models: [{ name: 'models/' + (listed === 1 ? 'gemini-9-flash' : 'gemini-8-flash'), supportedGenerationMethods: ['generateContent'] }] }), { status: 200 }); }
+    if (u.includes(':generateContent')) { const m = u.split('/models/')[1].split(':')[0]; tries.push(m);
+      if (m === 'gemini-9-flash') return new Response('{"error":{"code":404}}', { status: 404 });
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '[{"t":1,"text":"a"},{"t":2,"text":"b"},{"t":3,"text":"c"},{"t":4,"text":"d"}]' }] } }] }), { status: 200 }); }
+    return asrFetch(u, opt); };
+  r = await callA('abn=0030_01', { f: f404 });
+  ok(r.s === 200 && tries.join() === 'gemini-9-flash,gemini-8-flash', '模型 404 → 重新挑模型再試一次', { s: r.s, tries });
+  ok(await pickAudioModel({ AI_ASR_MODEL: 'x-model', GEMINI_API_KEY: 'g' }) === 'x-model', '有設 AI_ASR_MODEL 就照用'); }
 
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);
