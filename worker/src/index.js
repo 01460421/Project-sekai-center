@@ -31,7 +31,7 @@ import { dueTasks, finishTask, addEvent, claimTask, reclaimStaleTasks } from './
 import { runApplyReview } from './review.js';
 import { handleTelemetry, teleMaintain, stateGet } from './telemetry.js';
 import { handleContrib } from './contrib.js';
-import { handleLyrics, handleAsr } from './lyrics.js';
+import { handleLyrics, handleAsr, handleAlign } from './lyrics.js';
 import { injectSecrets } from './secrets.js';
 import { checkPipeline, pipelineStatus } from './pipeline.js';
 
@@ -403,6 +403,8 @@ export default {
     if (p === '/lyrics/tr') return handleLyrics(req, env, url);
     /* 練歌房：LRCLIB 沒有歌詞的歌，AI 聽遊戲版音檔辨識歌詞＋時間軸（見 lyrics.js 的 handleAsr） */
     if (p === '/lyrics/asr') return handleAsr(req, env, url);
+    /* 練歌房：完整版歌詞自動對齊到遊戲版（AI 聽音檔找出唱了哪幾行、各從幾秒開始） */
+    if (p === '/lyrics/align') return handleAlign(req, env, url);
     /* 系統狀態（公開、只讀）：資料管線最近一次檢查 + 逐局追蹤器自己的狀態。給網站的「系統狀態」頁。 */
     if (p === '/ops/status') {
       if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
