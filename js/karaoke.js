@@ -85,16 +85,43 @@ const CSS = `
 .kr-empty{padding:28px 10px;text-align:center;color:var(--text-3);font-size:13px;line-height:1.7}
 .kr-note{font-size:11px;line-height:1.6;color:var(--text-3)}
 .kr-hide{display:none!important}
-.kr-fold{display:none;min-height:36px;border:1px solid var(--border);border-radius:999px;background:var(--card-2,var(--card));color:var(--text);font:700 13px inherit;cursor:pointer}
+.kr-song{flex:none}
+.kr-fold,.kr-sheet-h,.kr-scrim{display:none}
+/* 手機：上面一列「目前這首＋換一首」，點了從底部滑出選歌面板（搜尋、橫向捲動的團體、清單），選好自動收起 */
 @media (max-width:860px){
   .kr{grid-template-columns:minmax(0,1fr)}
-  .kr-pick{position:static;max-height:none}
-  .kr-pick .kr-list{max-height:260px}
-  .kr-fold{display:block}
-  .kr-pick.fold .kr-list,.kr-pick.fold .kr-units,.kr-pick.fold .kr-q{display:none}
+  .kr-pick{position:static;max-height:none;padding:0;border:0;background:none;gap:0}
+  .kr-pick.fold .kr-list,.kr-pick.fold .kr-units,.kr-pick.fold .kr-q,.kr-pick.fold .kr-sheet-h{display:none}
+  .kr-fold{display:flex;align-items:center;gap:11px;width:100%;min-height:62px;padding:8px 10px 8px 8px;border:1px solid var(--border);border-radius:16px;background:var(--card);color:var(--text);font:inherit;text-align:left;cursor:pointer;box-shadow:var(--sh-xs)}
+  .kr-fold img{width:46px;height:46px;flex:none;border-radius:10px;object-fit:cover;background:var(--card-2,#eee)}
+  .kr-fold .t{flex:1;min-width:0}
+  .kr-fold .t b{display:block;font-size:14px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kr-fold .t span{display:block;font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kr-fold em{flex:none;font-style:normal;padding:8px 13px;border-radius:999px;background:var(--accent-solid,#0b8fa3);color:#fff;font-size:12px;font-weight:800}
+  .kr-pick:not(.fold){position:fixed;left:0;right:0;bottom:0;top:max(48px,8vh);z-index:1400;display:flex;flex-direction:column;gap:10px;
+    padding:10px 14px calc(14px + env(safe-area-inset-bottom,0px));border-radius:22px 22px 0 0;background:var(--card);box-shadow:0 -14px 44px rgba(8,12,28,.28);animation:krUp .22s ease-out}
+  .kr-pick:not(.fold) .kr-fold{display:none}
+  .kr-sheet-h{display:flex;align-items:center;gap:8px}
+  .kr-sheet-h::before{content:"";position:absolute;left:50%;top:6px;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:var(--border-2,#ccd)}
+  .kr-sheet-h b{flex:1;font-size:16px;font-weight:800;color:var(--ink);padding-top:6px}
+  .kr-x{width:36px;height:36px;border:0;border-radius:50%;background:var(--card-2,rgba(0,0,0,.05));color:var(--text-2);font-size:16px;cursor:pointer}
+  .kr-units{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px 2px;flex:none}
+  .kr-units::-webkit-scrollbar{display:none}
+  .kr-chip{flex:none;min-height:32px}
+  .kr-q{flex:none;min-height:44px;font-size:16px}
+  .kr-list{flex:1;min-height:0;max-height:none;margin:0 -8px;padding:0 8px}
+  .kr-song{min-height:62px;padding:8px 6px;gap:12px}
+  .kr-song img{width:48px;height:48px;border-radius:10px}
+  .kr-song b{font-size:14px}
+  .kr-song span{font-size:12px;margin-top:2px}
+  .kr.picking .kr-scrim{display:block;position:fixed;inset:0;z-index:1399;background:rgba(8,12,28,.45);animation:krFade .2s ease-out}
   .kr-lyrics{max-height:46vh}
   .kr-lyrics.pin::after{height:calc(46vh - 70px)}
-}`;
+}
+html.kr-picking .m-dock,html.kr-picking .dock,html.kr-picking .hp-fab{display:none!important}   /* 選歌面板打開時，網站底部導覽與對話按鈕先收起來，不要蓋住面板 */
+@keyframes krUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes krFade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.kr-pick,.kr-scrim{animation:none!important}}`;
 
 const pad = n => String(n).padStart(2, '0');
 const fmt = s => (s && isFinite(s)) ? Math.floor(s / 60) + ':' + pad(Math.floor(s % 60)) : '0:00';
@@ -125,7 +152,8 @@ export function mountKaraoke(root, ctx) {
 
   root.innerHTML = `<div class="kr">
     <aside class="kr-pick">
-      <button type="button" class="kr-fold">${esc(tr('選歌'))}</button>
+      <button type="button" class="kr-fold" aria-haspopup="dialog"></button>
+      <div class="kr-sheet-h"><b>${esc(tr('選歌'))}</b><button type="button" class="kr-x" aria-label="${esc(tr('關閉'))}">✕</button></div>
       <input class="kr-q" type="search" placeholder="${esc(tr('搜尋歌名或作曲者'))}" aria-label="${esc(tr('搜尋歌名或作曲者'))}">
       <div class="kr-units"></div>
       <div class="kr-list" role="listbox"></div>
@@ -162,7 +190,7 @@ export function mountKaraoke(root, ctx) {
       </div>
       <div class="kr-lyrics"><div class="kr-empty">${esc(tr('從左邊選一首歌開始。'))}</div></div>
       <div class="kr-note">${esc(tr('完整版音樂與 MV 嵌入 YouTube 上的公開影片播放；遊戲版音檔與 MV 從 sekai.best 的公開素材站載入（約 2 分鐘）。歌詞來自 LRCLIB，時間軸是完整版的，遊戲版後段可能對不上，可以用「對齊」再點正在唱的那一句；中文翻譯與羅馬拼音由 AI 產生，可能有誤。'))}</div>
-    </section></div>`;
+    </section><div class="kr-scrim"></div></div>`;
   const $ = q => root.querySelector(q);
   const wrap = $('.kr'), list = $('.kr-list'), q = $('.kr-q'), audio = new Audio(), video = $('.kr-mv');
   audio.preload = 'auto'; audio.crossOrigin = 'anonymous'; audio.__sbOwn = video.__sbOwn = true;   // js/sb-fallback.js 不要自己換網址：音檔、MV 的備援由這裡照順序換
@@ -193,10 +221,21 @@ export function mountKaraoke(root, ctx) {
       + (!rows.length ? `<div class="kr-empty">${esc(tr('沒有符合的歌曲'))}</div>` : '');
   };
   q.addEventListener('input', () => { query = q.value; shown = 80; renderList(); });
-  q.addEventListener('focus', () => $('.kr-pick').classList.remove('fold'));
-  // 手機：選好歌就把清單收起來，上面留一顆「換一首」
-  const fold = on => { $('.kr-pick').classList.toggle('fold', on); $('.kr-fold').textContent = on ? '▾ ' + tr('換一首') + (cur ? '：' + cur.title : '') : '▴ ' + tr('收起清單'); };
-  $('.kr-fold').addEventListener('click', () => fold(!$('.kr-pick').classList.contains('fold')));
+  // 手機：收起時是一列「目前這首＋換一首」，打開是從底部滑出的選歌面板（背景鎖住不捲）；選好歌就收起
+  const mobile = () => matchMedia('(max-width:860px)').matches;
+  const fold = on => {
+    $('.kr-pick').classList.toggle('fold', on);
+    const sheet = !on && mobile();
+    wrap.classList.toggle('picking', sheet);
+    try { document.documentElement.style.overflow = sheet ? 'hidden' : ''; document.documentElement.classList.toggle('kr-picking', sheet); } catch (e) {}
+    const f = $('.kr-fold');
+    f.innerHTML = cur
+      ? `<img src="${esc(jacket(cur))}" alt="" referrerpolicy="no-referrer"><span class="t"><b>${esc(cur.title)}</b><span>${esc(cur.composer || '')}</span></span><em>${esc(tr('換一首'))}</em>`
+      : `<span class="t"><b>${esc(tr('選一首歌開始'))}</b><span>${esc(tr('搜尋歌名、作曲者或依團體篩選'))}</span></span><em>${esc(tr('選歌'))}</em>`;
+  };
+  $('.kr-fold').addEventListener('click', () => fold(false));
+  $('.kr-x').addEventListener('click', () => fold(true));
+  $('.kr-scrim').addEventListener('click', () => fold(true));
   $('.kr-units').addEventListener('click', e => { const b = e.target.closest('[data-u]'); if (!b) return; unit = b.dataset.u; shown = 80;
     root.querySelectorAll('[data-u]').forEach(x => x.classList.toggle('on', x === b)); renderList(); });
   list.addEventListener('click', e => {
@@ -666,6 +705,7 @@ export function mountKaraoke(root, ctx) {
   const onKey = e => {
     if (closed || !root.isConnected) return;
     const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+    if (e.key === 'Escape' && wrap.classList.contains('picking')) { fold(true); return; }
     if (e.key === ' ' && cur) { e.preventDefault(); toggle(); }
     else if (e.key === 'ArrowLeft' && cur) { P.seek(Math.max(0, P.t() - 5)); }
     else if (e.key === 'ArrowRight' && cur) { P.seek(Math.min(P.d() || 0, P.t() + 5)); }
@@ -715,7 +755,7 @@ export function mountKaraoke(root, ctx) {
     SONGS = (si.SONGS || []).slice().sort((a, b) => (b.published || 0) - (a.published || 0));
     VOC = ki.VOC || {}; MVO = new Set(ki.MV_O || []); MVS = new Set(ki.MV_S || []); YTD = yi.YT || {};
     status(''); renderList();
-    if (ctx.startId && SONGS.some(s => s.id === +ctx.startId)) { select(+ctx.startId, false); fold(true); } else fold(false);
+    if (ctx.startId && SONGS.some(s => s.id === +ctx.startId)) { select(+ctx.startId, false); fold(true); } else fold(!mobile() ? false : true);
   }).catch(() => status(tr('歌曲清單載不到，重新整理再試一次')));
   applyPref(); updOff(); nvBtn();
 
@@ -723,6 +763,7 @@ export function mountKaraoke(root, ctx) {
     select: id => select(+id, false),
     pause: () => P.pause(),
     dispose() {
+      try { if (wrap.classList.contains('picking')) document.documentElement.style.overflow = ''; document.documentElement.classList.remove('kr-picking'); } catch (e) {}
       closed = true; cancelAnimationFrame(raf); clearInterval(ytPoll); ytTok++;
       try { if (yt && yt.destroy) yt.destroy(); } catch (e) {}
       try { if (ac) ac.close(); } catch (e) {}

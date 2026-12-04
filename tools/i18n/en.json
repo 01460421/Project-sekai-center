@@ -12885,5 +12885,7 @@
 "還沒有紀錄。": "No records yet.",
 "AI 即時辨識": "AI recognition",
 "AI 辨識重試中…": "Retrying AI recognition…",
-"AI 正在聽歌辨識歌詞…（第一次約 1～3 分鐘，之後大家共用）": "AI is listening and transcribing the lyrics… (about 1–3 min the first time, then shared with everyone)"
+"AI 正在聽歌辨識歌詞…（第一次約 1～3 分鐘，之後大家共用）": "AI is listening and transcribing the lyrics… (about 1–3 min the first time, then shared with everyone)",
+"選一首歌開始": "Pick a song to start",
+"搜尋歌名、作曲者或依團體篩選": "Search by title or composer, or filter by unit"
 }
