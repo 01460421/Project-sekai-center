@@ -754,6 +754,10 @@ export function mountKaraoke(root, ctx) {
     if (closed) return;
     SONGS = (si.SONGS || []).slice().sort((a, b) => (b.published || 0) - (a.published || 0));
     VOC = ki.VOC || {}; MVO = new Set(ki.MV_O || []); MVS = new Set(ki.MV_S || []); YTD = yi.YT || {};
+    // 完整版伴奏：VocaDB 沒登的，Worker 用 YouTube Data API 搜到的補進來（去人聲時完整版直接換播伴奏影片）
+    if (ctx.api) fetch(ctx.api + '/lyrics/yt-inst').then(r => r.json()).then(d => {
+      Object.entries((d && d.map) || {}).forEach(([id, v]) => { if (YTD[id] && !YTD[id].i && Array.isArray(v) && v[0]) YTD[id].i = [String(v[0]), +v[1] || 0]; });
+    }).catch(() => {});
     status(''); renderList();
     if (ctx.startId && SONGS.some(s => s.id === +ctx.startId)) { select(+ctx.startId, false); fold(true); } else fold(!mobile() ? false : true);
   }).catch(() => status(tr('歌曲清單載不到，重新整理再試一次')));
