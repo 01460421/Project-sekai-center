@@ -334,6 +334,7 @@ class Component extends DCLogic {
     chars:    ['角色圖鑑', '26 位角色的檔案：聲優、生日、身高、學校、喜好與相關卡片'],
     fixtures: ['家具圖鑑', 'MySekai 家具：分類、標籤、尺寸、顏色與製作素材'],
     costumes: ['服裝圖鑑', '台服全部 3D 服裝：部位、配色、可穿角色、來源、設計者與相關卡片'],
+    karaoke:  ['練歌房', '選一首歌跟著唱：遊戲版完整音檔與所有演唱版本（含伴奏）、原版 MV／2D MV，歌詞逐句亮起，附中文翻譯與羅馬拼音'],
     cos3d:    ['3D 試衣間', '選角色試穿遊戲裡的 3D 服裝、髮型與頭飾：換配色、轉角度、放大看細節、存成圖片'],
     exchanges:['兌換所', '台服每個兌換所的全部兌換項目：換得到什麼、要多少素材、上限與期間'],
     mstalk:   ['豆森對話', 'MySekai 角色對話清單：勾選看過的對話，一眼看出還缺哪些家具'],
@@ -369,7 +370,7 @@ class Component extends DCLogic {
     ['活動', [['event', '活動總覽', '#ff9db4', ['evinfo', 'recap', 'jpnow']], ['rank', '排名與榜線', '#ffc46b', ['borderdb', 'analysis', 'accuracy', 'lookup']],
               ['calendar', '時程與卡池', '#3ee0a8', ['gacha', 'sched', 'distrib', 'news', 'lives']], ['wl3', 'World Link', '#3f8cff', ['wl3pow', 'wlsup']], ['car', '車隊', '#9aa9ff', ['bot']]]],
     ['圖鑑', [['cards', '卡片', '#7fb4f7', ['cardlib', 'art', 'bonuscards', 'skillmult']], ['chars', '角色與服裝', '#ff9db4', ['costumes', 'cos3d', 'collect']],
-              ['songs', '歌曲', '#c39df2', ['ost']], ['story', '劇情與漫畫', '#9aa9ff', ['comics']], ['fixtures', '豆森 MySekai', '#b8e561', ['mstalk', 'bdayparty', 'dolls']], ['materials', '素材與兌換', '#ffc46b', ['exchanges']]]],
+              ['songs', '歌曲', '#c39df2', ['ost', 'karaoke']], ['story', '劇情與漫畫', '#9aa9ff', ['comics']], ['fixtures', '豆森 MySekai', '#b8e561', ['mstalk', 'bdayparty', 'dolls']], ['materials', '素材與兌換', '#ffc46b', ['exchanges']]]],
     ['工具', [['calc', '計算中心', '#7fb4f7', ['deckpro']], ['gachasim', '抽卡與存石', '#c39df2', ['plan', 'shop']],
               ['b30', '製作', '#5ec9f2', ['mystudio', 'namecard', 'stickers', 'songcard', 'chart']], ['guesswho', '小遊戲', '#ffd94d', ['guessjacket']]]],
     ['我的', [['profile', '我的帳號分析', '#f0a8d0', ['rate', 'haruki']], ['account', '帳號與設定', '#8be0d0', ['settings', 'admin']],
@@ -628,7 +629,7 @@ class Component extends DCLogic {
   }
   loadDisc() {
     if (this._discP) return this._discP;
-    this._discP = import('./js/discover.js?v=8ce6b0b1cb').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
+    this._discP = import('./js/discover.js?v=47c4e08200').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
       .catch(() => { this._discP = null; });
     return this._discP;
   }
@@ -689,7 +690,7 @@ class Component extends DCLogic {
     gcTarget: '0.004', gcCrystal: 30000, gcPulled: 0, gcVoucher: 0, gbMode: 'normal', gbHave: 0, gbPaid: 0, gbFree: 30000, gbTicket: 0,   // 抽卡期望・天井・招募點數（原生）
     calY: new Date().getFullYear(), calM: new Date().getMonth(), daySel: null,
     gq: '', gu: 'all', gt: '', gp: 1, gLive: 'all',
-    songs: [], songLoad: false, songErr: '', sq: '', su: 'all', sv: 'all', sp: 1, ssort: 'id', songView: 'list', vocalPref: 'virtual',
+    krSong: 0, songs: [], songLoad: false, songErr: '', sq: '', su: 'all', sv: 'all', sp: 1, ssort: 'id', songView: 'list', vocalPref: 'virtual',
     theme: 'auto',   // auto=跟隨系統 / light / dark
     tone: 'aurora',  // 配色風格：aurora(全彩)/sakura/jade/wisteria/amber/ink
     vmode: '',       // 視覺模式：''(經典) / 'ensemble'(合鳴，六團色環境光暈＋首頁旗艦動效)
@@ -1903,6 +1904,7 @@ class Component extends DCLogic {
   _playSong(song) { if (!song) return; this._cur = song; this._playAbnDirect(this.songAbn(song), song.title, song.jkt || ''); }
   _playAbnDirect(abn, title, jkt) {
     if (!abn) return;
+    if (this._kr) this._kr.pause();   // 練歌房正在播：主播放器一開始就先停掉它
     this._killAudio(true);
     this.setState({ playAbn: abn, playerCur: title || this.state.playerCur, playerJkt: jkt != null ? jkt : this.state.playerJkt, plPos: 0, plDur: 0 });
     this._msSoon();
@@ -5213,6 +5215,22 @@ class Component extends DCLogic {
       andVerLine: 'v' + a.ver + ' · ' + a.kb + ' KB', andSha: a.sha };
   }
 
+  /* 練歌房（js/karaoke.js）：模組自己管畫面（選歌、MV、歌詞、翻譯），這裡只負責掛上去、收掉，
+     以及跟主播放器互斥（一邊開始播，另一邊就暫停）與網址同步（?krSong=歌曲 id）。 */
+  _krMount(el) {
+    if (!el || this._krEl === el) return;
+    if (this._kr) { this._kr.dispose(); this._kr = null; }
+    this._krEl = el;
+    import('./js/karaoke.js?v=8e809120d7').then(m => {
+      if (this._krEl !== el || !el.isConnected) return;
+      const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (!names[id] && n !== '初音') names[id] = this._introTr(n); });
+      this._kr = m.mountKaraoke(el, {
+        asset: this.ASSET, scData, names, api: this.GAMES_API, tr: x => this._introTr(x), startId: this.state.krSong || 0,
+        onSong: id => this.setState({ krSong: id }),
+        onPlay: () => { if (this._audio && this.state.playAbn) { try { this._audio.pause(); } catch (e) {} this.setState({ playAbn: '' }); } },
+      });
+    }).catch(e => { console.warn('[karaoke]', e); el.textContent = '練歌房載入失敗，重新整理再試一次'; });
+  }
   /* Mac App 下載頁（App 本身是 mac/ 的 AppKit＋WKWebView 外殼，DMG 在 download/SEKAI-Center-mac.dmg）。
      發新版時改這裡的版本、大小與 SHA-256（sha256sum download/SEKAI-Center-mac.dmg），見 mac/README.md */
   MAC_APP = { ver: '1.0.0', kb: 234, sha: '63e2b7d8c69ddedf80b0f8de127b07e45d5cbe846465a454d9fd924a9f8250bd' };
@@ -9354,7 +9372,8 @@ class Component extends DCLogic {
     if (p !== 'story' && this.state.rd) { this.stStopVoice(); pre.rd = null; }
     if (p === 'fixtures') this.loadFixtures();
     if (p === 'costumes') { this.loadCostumes(); this.loadCards(); }
-    if (p === 'cos3d') this.loadCos3d(); else if (this.c3Dispose) this.c3Dispose();   // 離開 3D 試衣間就收掉 WebGL
+    if (p === 'cos3d') this.loadCos3d(); else if (this.c3Dispose) this.c3Dispose();
+    if (p !== 'karaoke' && this._kr) { this._kr.dispose(); this._kr = null; this._krEl = null; }   // 離開練歌房就停掉音檔與 MV   // 離開 3D 試衣間就收掉 WebGL
     if (p === 'exchanges') { this.loadExchanges(); this.loadCards(); }
     if (p === 'mstalk') { this.loadMst(); this.loadFixtures(); }
     if (p === 'materials') { this.loadMats(); this.loadFixtures(); }
@@ -9481,7 +9500,7 @@ class Component extends DCLogic {
      重新整理不會掉狀態，返回鍵能回上一頁。只寫「不是預設值」的鍵，網址才不會一長串。 */
   URL_KEYS = { calc: ['ctab'], analysis: ['anaTab'], rank: ['rankTab'], collect: ['colTab', 'cq'], songs: ['sq', 'su', 'sv', 'ssort', 'songView'], gacha: ['gq', 'gt'], recap: ['recapEv', 'recapTier'], accuracy: ['accTau'],
     cards: ['dbq', 'cdUnit', 'cdChar', 'cdAttr', 'cdRar', 'cdSup', 'cdSort'], chars: ['dbq'], fixtures: ['dbq', 'fixGenre', 'fixSub', 'fixChar'], costumes: ['dbq', 'cosPart', 'cosSrc', 'cosRar', 'cosSex', 'cosChar', 'cosSort', 'cosFut'], exchanges: ['dbq', 'exCat', 'exStat'], mstalk: ['dbq', 'mstView', 'mstUnit', 'mstChar', 'mstStat', 'mstKind', 'mstOwnF'], materials: ['dbq', 'matType'], comics: ['dbq'],
-    ost: ['dbq', 'ostCat', 'ostUnit'], lives: ['dbq', 'liveType', 'liveStat'], news: ['dbq', 'newsTag', 'newsStat'], story: ['stTab', 'stEvent', 'stChar', 'stArea', 'dbq'], stickers: ['stkChar', 'stkq'],
+    ost: ['dbq', 'ostCat', 'ostUnit'], karaoke: ['krSong'], lives: ['dbq', 'liveType', 'liveStat'], news: ['dbq', 'newsTag', 'newsStat'], story: ['stTab', 'stEvent', 'stChar', 'stArea', 'dbq'], stickers: ['stkChar', 'stkq'],
     guesswho: ['qzDiff', 'qzTime'], guessjacket: ['qzDiff', 'qzOpts', 'qzTime'], car: ['g', 'car', 'carView', 'carTab', 'carStView'],
     lookup: ['luId'], profile: ['pfId', 'pfVs'], deckpro: ['rs'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort'], gachasim: ['gsGid'] };
   /* 路徑形式的網址（/songs、/recap?recapEv=183）：正式站一律用；本機 python http.server 只會給 /app.html，
@@ -11197,6 +11216,8 @@ class Component extends DCLogic {
       isStatus: s.page === 'status',
       isAndroid: s.page === 'android',
       isMacPg: s.page === 'mac',
+      isKaraoke: s.page === 'karaoke',
+      krRef: this._krRefFn || (this._krRefFn = el => this._krMount(el)),
       macPromo: s.page === 'home' && this._macPromo(),
       onMacGo: () => this.go('mac'),
       onMacClose: () => { try { localStorage.setItem('sekai-mac-off', '1'); } catch (e) {} this.setState({ discV: (this.state.discV || 0) + 1 }); },

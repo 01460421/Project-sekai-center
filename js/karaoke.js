@@ -1,0 +1,421 @@
+/* ---------- 練歌房 ----------
+   選一首歌 → 遊戲版完整音檔（所有演唱版本：虛擬歌手、SEKAI、另一位歌手、伴奏…）＋ MV（原版 MV／2D MV，沒有就放封面）
+   ＋ 歌詞（LRCLIB 即時抓，有時間軸就逐句亮起、自動捲動）＋ 繁中翻譯與羅馬拼音（站內 AI 翻一次、Worker 快取，見 worker/src/lyrics.js）。
+   - MV 影片沒有聲音、長度跟 music/long 的音檔一樣：音檔是主時鐘，影片跟著 play／pause／seek，誤差超過 0.3 秒就拉回來。
+   - LRCLIB 的時間軸是 3～4 分鐘的完整版，遊戲版大約只有前段對得上：可以 ±0.5 秒微調，或按「對齊」再點正在唱的那一句。
+   - 練習用：0.75／0.85／1 倍速、A–B 段落重複、字幕疊在畫面上（全螢幕就是 KTV）。
+   用法：const m = await import('./js/karaoke.js'); const h = m.mountKaraoke(el, ctx); … h.dispose()
+     ctx：{ asset, scData, names（角色 id→名字）, api（Worker 網址）, tr, startId, onSong(id), onPlay() } */
+
+const KEY = 'sekai-karaoke';
+const UNITS = [['', '全部'], ['vs', 'VIRTUAL SINGER'], ['ln', 'Leo/need'], ['mmj', 'MORE MORE JUMP！'], ['vbs', 'Vivid BAD SQUAD'], ['wxs', 'ワンダーランズ×ショウタイム'], ['n25', '25時、ナイトコードで。']];
+const UNIT_JP = { ln: 'Leo/need', mmj: 'MORE MORE JUMP', vbs: 'Vivid BAD SQUAD', wxs: 'ワンダーランズ', n25: '25時' };
+const CH_JP = ['', '星乃一歌', '天馬咲希', '望月穂波', '日野森志歩', '花里みのり', '桐谷遥', '桃井愛莉', '日野森雫', '小豆沢こはね', '白石杏', '東雲彰人', '青柳冬弥', '天馬司', '鳳えむ', '草薙寧々', '神代類', '宵崎奏', '朝比奈まふゆ', '東雲絵名', '暁山瑞希', '初音ミク', '鏡音リン', '鏡音レン', '巡音ルカ', 'MEIKO', 'KAITO'];
+const TYPE_ORDER = { i: 0, s: 1, v: 2, o: 2, a: 3, l: 4, f: 5, x: 6 };
+const SB = 'https://storage.sekai.best/', MR = 'https://storage.pjsk.moe/';
+
+const CSS = `
+.kr{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
+.kr-pick{position:sticky;top:12px;display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 120px);padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card)}
+.kr-q{width:100%;min-height:40px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--bg,transparent);color:var(--text);font:inherit;font-size:14px}
+.kr-units{display:flex;flex-wrap:wrap;gap:5px}
+.kr-chip{min-height:28px;padding:0 10px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font:600 12px inherit;cursor:pointer}
+.kr-chip.on{background:var(--accent-solid,#0b8fa3);border-color:transparent;color:#fff}
+.kr-list{overflow:auto;display:flex;flex-direction:column;gap:2px;margin:0 -4px;padding:0 4px;overscroll-behavior:contain}
+.kr-song{display:flex;align-items:center;gap:10px;padding:6px;border:0;border-radius:10px;background:none;color:var(--text);text-align:left;cursor:pointer;font:inherit}
+.kr-song:hover{background:var(--card-2,rgba(0,0,0,.04))}.kr-song.on{background:color-mix(in oklab,var(--accent,#0b8fa3) 14%,transparent)}
+.kr-song img{width:40px;height:40px;border-radius:8px;flex:none;object-fit:cover;background:var(--card-2,#eee)}
+.kr-song b{display:block;font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kr-song span{display:block;font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kr-song .kr-tag{display:inline-block;margin-left:4px;padding:0 5px;border-radius:5px;background:color-mix(in oklab,#7b6cff 18%,transparent);color:var(--text-2);font-size:10px;font-weight:700}
+.kr-more{min-height:34px;border:1px dashed var(--border);border-radius:10px;background:none;color:var(--text-2);cursor:pointer;font:inherit;font-size:12px}
+.kr-main{display:flex;flex-direction:column;gap:12px;min-width:0}
+.kr-stage{position:relative;aspect-ratio:16/9;border-radius:var(--r-lg);overflow:hidden;background:#0b1020;color:#fff;box-shadow:0 10px 30px rgba(10,16,32,.25)}
+.kr-stage:fullscreen{border-radius:0;aspect-ratio:auto}
+.kr-mv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.kr-bg{position:absolute;inset:-10%;background-size:cover;background-position:center;filter:blur(28px) brightness(.55);transform:scale(1.1)}
+.kr-jk{position:absolute;left:50%;top:46%;width:min(42%,300px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.5);object-fit:cover}
+.kr-sub{position:absolute;left:0;right:0;bottom:0;padding:40px 5% 18px;text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.72));pointer-events:none;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+.kr-sub .o{font-size:clamp(16px,3.2vw,34px);font-weight:800;line-height:1.3}
+.kr-sub .r{font-size:clamp(11px,1.6vw,17px);opacity:.85;margin-top:2px}
+.kr-sub .z{font-size:clamp(12px,1.8vw,19px);color:#9fe6ef;margin-top:2px}
+.kr-sub .n{font-size:clamp(11px,1.6vw,16px);opacity:.55;margin-top:8px}
+.kr-stage:fullscreen .kr-sub .o{font-size:clamp(24px,4.4vw,60px)}
+.kr-fs{position:absolute;right:10px;top:10px;width:36px;height:36px;border:0;border-radius:10px;background:rgba(0,0,0,.45);color:#fff;font-size:16px;cursor:pointer}
+.kr-title{position:absolute;left:14px;top:12px;right:56px;font-size:13px;font-weight:700;opacity:.9;text-shadow:0 1px 6px rgba(0,0,0,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kr-bar{display:flex;align-items:center;gap:10px}
+.kr-play{width:48px;height:48px;flex:none;border:0;border-radius:50%;background:var(--accent-solid,#0b8fa3);color:#fff;font-size:18px;cursor:pointer}
+.kr-play:disabled{opacity:.4;cursor:default}
+.kr-seek{flex:1;accent-color:var(--accent-solid,#0b8fa3)}
+.kr-time{font:600 12px var(--font-mono,ui-monospace,monospace);color:var(--text-2);white-space:nowrap}
+.kr-opts{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);font-size:13px;color:var(--text-2)}
+.kr-opts label{display:flex;align-items:center;gap:6px}
+.kr-opts select{max-width:260px;min-height:32px;padding:0 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg,transparent);color:var(--text);font:inherit;font-size:13px}
+.kr-tg{min-height:30px;padding:0 11px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font:600 12px inherit;cursor:pointer}
+.kr-tg.on{background:color-mix(in oklab,var(--accent,#0b8fa3) 16%,var(--card));border-color:color-mix(in oklab,var(--accent,#0b8fa3) 50%,var(--border));color:var(--ink)}
+.kr-off{display:flex;align-items:center;gap:4px}
+.kr-off span{font:600 12px var(--font-mono,ui-monospace,monospace);min-width:52px;text-align:center}
+.kr-status{font-size:12px;color:var(--text-3)}
+.kr-lyrics{position:relative;max-height:min(62vh,560px);overflow:auto;padding:14px 16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);scroll-behavior:smooth;overscroll-behavior:contain}
+.kr-ln{padding:7px 10px;border-radius:10px;cursor:pointer;transition:background .2s,opacity .2s}
+.kr-ln.gap{height:10px;padding:0;cursor:default}
+.kr-ln .o{font-size:16px;font-weight:700;color:var(--ink);line-height:1.45}
+.kr-ln .r{font-size:12px;color:var(--text-3);margin-top:1px}
+.kr-ln .z{font-size:13px;color:color-mix(in oklab,var(--accent,#0b8fa3) 70%,var(--text));margin-top:1px}
+.kr-ln.past{opacity:.5}
+.kr-ln.cur{background:color-mix(in oklab,var(--accent,#0b8fa3) 14%,transparent);opacity:1}
+.kr-ln.cur .o{font-size:18px}
+.kr-ln:hover{background:var(--card-2,rgba(0,0,0,.04))}
+.kr.calib .kr-ln{outline:1px dashed color-mix(in oklab,#ffb000 60%,transparent)}
+.kr-empty{padding:28px 10px;text-align:center;color:var(--text-3);font-size:13px;line-height:1.7}
+.kr-note{font-size:11px;line-height:1.6;color:var(--text-3)}
+.kr-hide{display:none!important}
+.kr-fold{display:none;min-height:36px;border:1px solid var(--border);border-radius:999px;background:var(--card-2,var(--card));color:var(--text);font:700 13px inherit;cursor:pointer}
+@media (max-width:860px){
+  .kr{grid-template-columns:1fr}
+  .kr-pick{position:static;max-height:none}
+  .kr-pick .kr-list{max-height:260px}
+  .kr-fold{display:block}
+  .kr-pick.fold .kr-list,.kr-pick.fold .kr-units,.kr-pick.fold .kr-q{display:none}
+  .kr-lyrics{max-height:none}
+}`;
+
+const pad = n => String(n).padStart(2, '0');
+const fmt = s => (s && isFinite(s)) ? Math.floor(s / 60) + ':' + pad(Math.floor(s % 60)) : '0:00';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+/* 跟 worker/src/lyrics.js 的 lyricLines 同一套切行規則：翻譯用「原文那一行」對回來 */
+export function parseLyrics(rec) {
+  const out = [];
+  if (rec && rec.syncedLyrics) {
+    for (const raw of String(rec.syncedLyrics).replace(/\r/g, '').split('\n')) {
+      const tags = [...raw.matchAll(/\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]/g)];
+      const text = raw.replace(/\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\]/g, '').trim();
+      if (!tags.length) { if (text) out.push({ t: null, text }); continue; }
+      for (const m of tags) out.push({ t: +m[1] * 60 + parseFloat(m[2].replace(':', '.')), text });
+    }
+    out.sort((a, b) => (a.t == null ? 1e9 : a.t) - (b.t == null ? 1e9 : b.t));
+    return { synced: true, lines: out };
+  }
+  const plain = rec && rec.plainLyrics ? String(rec.plainLyrics).replace(/\r/g, '').split('\n').map(l => ({ t: null, text: l.trim() })) : [];
+  return { synced: false, lines: plain };
+}
+
+export function mountKaraoke(root, ctx) {
+  const tr = ctx.tr || (x => x);
+  if (!document.getElementById('kr-css')) { const st = document.createElement('style'); st.id = 'kr-css'; st.textContent = CSS; document.head.appendChild(st); }
+  let pref = { o: true, r: true, z: true, sub: true, mv: 'orig', rate: 1 };
+  try { pref = Object.assign(pref, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+  const savePref = () => { try { localStorage.setItem(KEY, JSON.stringify(pref)); } catch (e) {} };
+
+  root.innerHTML = `<div class="kr">
+    <aside class="kr-pick">
+      <button type="button" class="kr-fold">${esc(tr('選歌'))}</button>
+      <input class="kr-q" type="search" placeholder="${esc(tr('搜尋歌名或作曲者'))}" aria-label="${esc(tr('搜尋歌名或作曲者'))}">
+      <div class="kr-units"></div>
+      <div class="kr-list" role="listbox"></div>
+    </aside>
+    <section class="kr-main">
+      <div class="kr-stage">
+        <div class="kr-bg"></div><img class="kr-jk" alt="" decoding="async">
+        <video class="kr-mv kr-hide" muted playsinline preload="auto"></video>
+        <div class="kr-title"></div>
+        <div class="kr-sub"><div class="o"></div><div class="r"></div><div class="z"></div><div class="n"></div></div>
+        <button type="button" class="kr-fs" aria-label="${esc(tr('全螢幕'))}">⛶</button>
+      </div>
+      <div class="kr-bar">
+        <button type="button" class="kr-play" disabled aria-label="${esc(tr('播放／暫停'))}">▶</button>
+        <span class="kr-time kr-t0">0:00</span><input class="kr-seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="${esc(tr('播放進度'))}"><span class="kr-time kr-t1">0:00</span>
+      </div>
+      <div class="kr-opts">
+        <label>${esc(tr('演唱版本'))} <select class="kr-voc"></select></label>
+        <label>${esc(tr('畫面'))} <select class="kr-mvsel"></select></label>
+        <label>${esc(tr('歌詞版本'))} <select class="kr-lyr"></select></label>
+        <label>${esc(tr('速度'))} <select class="kr-rate"><option value="0.75">0.75×</option><option value="0.85">0.85×</option><option value="1">1×</option></select></label>
+        <span style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="kr-tg" data-tg="o">${esc(tr('原文'))}</button>
+          <button type="button" class="kr-tg" data-tg="r">${esc(tr('羅馬拼音'))}</button>
+          <button type="button" class="kr-tg" data-tg="z">${esc(tr('中文翻譯'))}</button>
+          <button type="button" class="kr-tg" data-tg="sub">${esc(tr('畫面字幕'))}</button>
+          <button type="button" class="kr-tg kr-ab">A–B</button>
+        </span>
+        <span class="kr-off"><button type="button" class="kr-tg" data-off="-0.5">−0.5s</button><span class="kr-offv">±0.0s</span><button type="button" class="kr-tg" data-off="0.5">+0.5s</button><button type="button" class="kr-tg kr-cal">${esc(tr('對齊'))}</button></span>
+        <span class="kr-status" role="status" aria-live="polite"></span>
+      </div>
+      <div class="kr-lyrics"><div class="kr-empty">${esc(tr('從左邊選一首歌開始。'))}</div></div>
+      <div class="kr-note">${esc(tr('音檔與 MV 即時從 sekai.best 的公開素材站載入（遊戲版長度）；歌詞來自 LRCLIB，時間軸是完整版的，遊戲版後段可能對不上，可以用「對齊」再點正在唱的那一句；中文翻譯與羅馬拼音由 AI 產生，可能有誤。'))}</div>
+    </section></div>`;
+  const $ = q => root.querySelector(q);
+  const wrap = $('.kr'), list = $('.kr-list'), q = $('.kr-q'), audio = new Audio(), video = $('.kr-mv');
+  audio.preload = 'auto'; audio.__sbOwn = video.__sbOwn = true;   // js/sb-fallback.js 不要自己換網址：音檔、MV 的備援由這裡照順序換
+  let SONGS = [], VOC = {}, MVO = new Set(), MVS = new Set();
+  let unit = '', query = '', shown = 80, cur = null, vocs = [], cands = [], lyr = { synced: false, lines: [] }, trMap = null, trId = 0;
+  let off = 0, active = -1, calib = false, ab = null, srcList = [], closed = false, raf = 0, seeking = false;
+
+  /* ---- 狀態列 ---- */
+  const status = m => { $('.kr-status').textContent = m || ''; };
+  const applyPref = () => {
+    root.querySelectorAll('[data-tg]').forEach(b => b.classList.toggle('on', !!pref[b.dataset.tg]));
+    $('.kr-sub').classList.toggle('kr-hide', !pref.sub || !lyr.lines.length);
+    $('.kr-rate').value = String(pref.rate);
+    audio.playbackRate = video.playbackRate = +pref.rate || 1;
+    renderLyrics();
+  };
+
+  /* ---- 選歌清單 ---- */
+  $('.kr-units').innerHTML = UNITS.map(([v, n]) => `<button type="button" class="kr-chip${v === unit ? ' on' : ''}" data-u="${v}">${esc(v ? n : tr(n))}</button>`).join('');
+  const jacket = s => s.jkt ? ctx.asset + '/thumbnail/music_jacket/' + s.jkt + '.webp' : '';
+  const flags = s => { const v = VOC[s.id] || []; return (MVO.has(s.id) || MVS.has(s.id) ? '<span class="kr-tag">MV</span>' : '') + (v.some(x => x[1] === 'i') ? '<span class="kr-tag">' + esc(tr('伴奏')) + '</span>' : ''); };
+  const renderList = () => {
+    const qq = query.trim().toLowerCase();
+    const rows = SONGS.filter(s => (!unit || (s.units || []).includes(unit)) && (!qq || (s.title + ' ' + (s.composer || '')).toLowerCase().includes(qq)));
+    list.innerHTML = rows.slice(0, shown).map(s => `<button type="button" class="kr-song${cur && cur.id === s.id ? ' on' : ''}" data-id="${s.id}" role="option"><img src="${esc(jacket(s))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><div style="min-width:0"><b>${esc(s.title)}</b><span>${esc(s.composer || '')}${flags(s)}</span></div></button>`).join('')
+      + (rows.length > shown ? `<button type="button" class="kr-more">${esc(tr('再顯示更多'))}（${rows.length - shown}）</button>` : '')
+      + (!rows.length ? `<div class="kr-empty">${esc(tr('沒有符合的歌曲'))}</div>` : '');
+  };
+  q.addEventListener('input', () => { query = q.value; shown = 80; renderList(); });
+  q.addEventListener('focus', () => $('.kr-pick').classList.remove('fold'));
+  // 手機：選好歌就把清單收起來，上面留一顆「換一首」
+  const fold = on => { $('.kr-pick').classList.toggle('fold', on); $('.kr-fold').textContent = on ? '▾ ' + tr('換一首') + (cur ? '：' + cur.title : '') : '▴ ' + tr('收起清單'); };
+  $('.kr-fold').addEventListener('click', () => fold(!$('.kr-pick').classList.contains('fold')));
+  $('.kr-units').addEventListener('click', e => { const b = e.target.closest('[data-u]'); if (!b) return; unit = b.dataset.u; shown = 80;
+    root.querySelectorAll('[data-u]').forEach(x => x.classList.toggle('on', x === b)); renderList(); });
+  list.addEventListener('click', e => {
+    if (e.target.closest('.kr-more')) { shown += 120; renderList(); return; }
+    const b = e.target.closest('[data-id]'); if (b) { select(+b.dataset.id, true); fold(true); }
+  });
+
+  /* ---- 音檔：sekai.best 日服 → 鏡像日服 → sekai.best 台服 → 鏡像台服 ---- */
+  const audioCands = abn => {
+    const p = 'music/long/' + abn + '/' + abn + '.mp3';
+    return [SB + 'sekai-jp-assets/' + p, MR + 'sekai-jp-assets/' + p, SB + 'sekai-tc-assets/' + p, MR + 'sekai-tw-assets/' + p];
+  };
+  audio.addEventListener('error', () => {
+    if (!audio.error || audio.error.code === 1 || closed) return;
+    const n = srcList.shift();
+    if (n) { const play = !audio.paused || audio._want; audio.src = n; if (play) audio.play().catch(() => {}); }
+    else status(tr('這個版本的音檔載不到，換一個演唱版本試試'));
+  });
+  const loadAudio = (abn, keepTime) => {
+    const t = keepTime ? audio.currentTime : 0, playing = !audio.paused;
+    srcList = audioCands(abn); audio.src = srcList.shift();
+    audio._want = playing;
+    if (t) audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = t; } catch (e) {} }, { once: true });
+    if (playing) audio.play().catch(() => {});
+    $('.kr-play').disabled = false;
+  };
+
+  /* ---- MV ---- */
+  const mvUrl = (kind, id) => { const p = 'live/2dmode/' + (kind === 'orig' ? 'original_mv' : 'sekai_mv') + '/' + pad4(id) + '/' + pad4(id) + '.mp4'; return [SB + 'sekai-jp-assets/' + p, MR + 'sekai-jp-assets/' + p]; };
+  const pad4 = n => String(n).padStart(4, '0');
+  let mvList = [];
+  video.addEventListener('error', () => { const n = mvList.shift(); if (n) { video.src = n; syncVideo(true); } else showMv('none'); });
+  const showMv = kind => {
+    const has = kind !== 'none' && cur;
+    video.classList.toggle('kr-hide', !has);
+    $('.kr-jk').classList.toggle('kr-hide', !!has); $('.kr-bg').classList.toggle('kr-hide', !!has);
+    if (!has) { video.removeAttribute('src'); try { video.load(); } catch (e) {} return; }
+    mvList = mvUrl(kind, cur.id); video.src = mvList.shift(); video.playbackRate = audio.playbackRate; syncVideo(true);
+  };
+  const syncVideo = hard => {
+    if (video.classList.contains('kr-hide') || !video.src) return;
+    const want = audio.currentTime;
+    if (hard || Math.abs(video.currentTime - want) > 0.3) { try { video.currentTime = Math.min(want, (video.duration || want + 1) - 0.05); } catch (e) {} }
+    if (audio.paused && !video.paused) video.pause();
+    if (!audio.paused && video.paused && want < (video.duration || 1e9)) video.play().catch(() => {});
+  };
+
+  /* ---- 歌詞：LRCLIB 搜尋 → 挑最像的（有時間軸＞演唱者對得上＞曲名完全一樣）→ 可以換別的版本 ---- */
+  const scoreCand = (c, s, v) => {
+    let sc = 0; const art = (c.artistName || '').toLowerCase();
+    if (c.syncedLyrics) sc += 40;
+    if ((c.trackName || '').trim() === s.title) sc += 20;
+    if (c.instrumental) sc -= 200;
+    const names = v ? (v[3] || []).map(i => CH_JP[i]).filter(Boolean) : [];
+    if (names.some(n => art.includes(n.toLowerCase()))) sc += 35;
+    (s.units || []).forEach(u => { if (UNIT_JP[u] && art.includes(UNIT_JP[u].toLowerCase())) sc += (v && v[1] === 's') ? 30 : 8; });
+    if (s.composer && art.includes(String(s.composer).toLowerCase())) sc += (v && v[1] !== 's') ? 25 : 10;
+    if (/初音ミク|hatsune|miku/.test(art) && v && (v[1] === 'v' || v[1] === 'o')) sc += 10;
+    return sc;
+  };
+  const findLyrics = async (s, v) => {
+    const tok = (findLyrics.tok = (findLyrics.tok || 0) + 1);
+    cands = []; lyr = { synced: false, lines: [] }; trMap = null; active = -1; off = 0; updOff();
+    $('.kr-lyr').innerHTML = `<option>${esc(tr('搜尋中…'))}</option>`;
+    renderLyrics(tr('正在找歌詞…'));
+    let res = [];
+    try {
+      const r = await fetch('https://lrclib.net/api/search?track_name=' + encodeURIComponent(s.title));
+      res = r.ok ? await r.json() : [];
+    } catch (e) { res = null; }
+    if (tok !== findLyrics.tok || closed) return;
+    if (res === null) { $('.kr-lyr').innerHTML = ''; renderLyrics(tr('歌詞服務連不上，等一下再試')); return; }
+    cands = (res || []).filter(c => c && (c.syncedLyrics || c.plainLyrics) && !c.instrumental)
+      .map(c => Object.assign(c, { _sc: scoreCand(c, s, v) })).sort((a, b) => b._sc - a._sc).slice(0, 12);
+    $('.kr-lyr').innerHTML = cands.length
+      ? cands.map((c, i) => `<option value="${i}">${esc((c.artistName || '?').slice(0, 30))} · ${c.syncedLyrics ? esc(tr('有時間軸')) : esc(tr('純文字'))} · ${fmt(c.duration)}</option>`).join('')
+      : `<option>${esc(tr('找不到歌詞'))}</option>`;
+    if (cands.length) useLyrics(0); else renderLyrics(tr('LRCLIB 還沒有這首歌的歌詞。'));
+  };
+  const useLyrics = i => {
+    const c = cands[i]; if (!c) return;
+    lyr = parseLyrics(c); trMap = null; active = -1; trId = c.id;
+    applyPref(); loadTr();
+  };
+  /* 翻譯＋拼音：Worker 每份歌詞只叫一次 AI，之後大家共用快取 */
+  const loadTr = async () => {
+    if (!lyr.lines.length || !(pref.r || pref.z) || !ctx.api) return;
+    const id = trId;
+    status(tr('翻譯與拼音準備中…（第一次約 20～40 秒）'));
+    try {
+      const r = await fetch(ctx.api + '/lyrics/tr?id=' + id);
+      const d = await r.json().catch(() => ({}));
+      if (id !== trId || closed) return;
+      if (r.ok && d.map) { trMap = d.map; status(''); renderLyrics(); return; }
+      status(d.error === 'cap_day' || d.error === 'cap_ip' ? tr('今天的翻譯額度用完了，明天再來；原文照常顯示') : tr('翻譯暫時失敗，原文照常顯示'));
+    } catch (e) { if (id === trId) status(tr('翻譯暫時失敗，原文照常顯示')); }
+  };
+
+  const lineHTML = (l, i) => {
+    if (!l.text) return `<div class="kr-ln gap" data-i="${i}"></div>`;
+    const t = trMap && trMap[l.text];
+    return `<div class="kr-ln" data-i="${i}">${pref.o ? `<div class="o">${esc(l.text)}</div>` : ''}${pref.r && t && t[1] && t[1] !== l.text ? `<div class="r">${esc(t[1])}</div>` : ''}${pref.z && t && t[0] && t[0] !== l.text ? `<div class="z">${esc(t[0])}</div>` : ''}</div>`;
+  };
+  const renderLyrics = msg => {
+    const box = $('.kr-lyrics');
+    if (msg || !lyr.lines.length) { box.innerHTML = `<div class="kr-empty">${esc(msg || (cur ? tr('沒有歌詞') : tr('從左邊選一首歌開始。')))}</div>`; setSub(); return; }
+    box.innerHTML = lyr.lines.map(lineHTML).join('');
+    active = -1; tick(true);
+  };
+  const setSub = () => {
+    const sub = $('.kr-sub'); const l = lyr.lines[active], n = lyr.lines.slice(active + 1).find(x => x.text);
+    const t = l && trMap && trMap[l.text];
+    sub.querySelector('.o').textContent = l ? l.text : '';
+    sub.querySelector('.r').textContent = pref.r && t && t[1] !== (l && l.text) ? t[1] : '';
+    sub.querySelector('.z').textContent = pref.z && t && t[0] !== (l && l.text) ? t[0] : '';
+    sub.querySelector('.n').textContent = n ? n.text : '';
+  };
+  const idxAt = t => { let k = -1; for (let i = 0; i < lyr.lines.length; i++) { const x = lyr.lines[i]; if (x.t == null) continue; if (x.t <= t) k = i; else break; } return k; };
+  function tick(force) {
+    const t = audio.currentTime || 0, d = audio.duration || 0;
+    if (!seeking) { $('.kr-seek').max = String(d || 0); $('.kr-seek').value = String(t); }
+    $('.kr-t0').textContent = fmt(t); $('.kr-t1').textContent = fmt(d);
+    if (ab && ab[1] != null && t >= ab[1]) { audio.currentTime = ab[0]; syncVideo(true); }
+    if (lyr.synced) {
+      const k = idxAt(t + off);
+      if (k !== active || force) {
+        active = k;
+        const els = $('.kr-lyrics').querySelectorAll('.kr-ln');
+        els.forEach((e, i) => { e.classList.toggle('cur', i === k); e.classList.toggle('past', k >= 0 && i < k); });
+        const el = els[k]; const box = $('.kr-lyrics');
+        if (el && box.scrollHeight > box.clientHeight) box.scrollTop = el.offsetTop - box.clientHeight * 0.38;
+        setSub();
+      }
+    } else if (force) setSub();
+    syncVideo(false);
+  }
+  const loop = () => { tick(false); if (!audio.paused && !closed) raf = requestAnimationFrame(loop); };
+
+  /* ---- 播放控制 ---- */
+  audio.addEventListener('play', () => { $('.kr-play').textContent = '❚❚'; if (ctx.onPlay) ctx.onPlay(); syncVideo(true); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); });
+  audio.addEventListener('pause', () => { $('.kr-play').textContent = '▶'; syncVideo(false); tick(true); });
+  audio.addEventListener('seeked', () => { syncVideo(true); tick(true); });
+  audio.addEventListener('loadedmetadata', () => tick(true));
+  audio.addEventListener('ended', () => { $('.kr-play').textContent = '▶'; });
+  const toggle = () => { if (!audio.src) return; if (audio.paused) audio.play().catch(() => status(tr('瀏覽器擋下自動播放，再按一次播放'))); else audio.pause(); };
+  $('.kr-play').addEventListener('click', toggle);
+  const seekEl = $('.kr-seek');
+  seekEl.addEventListener('input', () => { seeking = true; $('.kr-t0').textContent = fmt(+seekEl.value); });
+  seekEl.addEventListener('change', () => { seeking = false; audio.currentTime = +seekEl.value; });
+  $('.kr-rate').addEventListener('change', e => { pref.rate = +e.target.value || 1; savePref(); applyPref(); });
+  root.querySelectorAll('[data-tg]').forEach(b => b.addEventListener('click', () => {
+    pref[b.dataset.tg] = !pref[b.dataset.tg];
+    if (!pref.o && !pref.r && !pref.z) pref.o = true;   // 至少留一種
+    savePref(); applyPref(); if (!trMap && (pref.r || pref.z)) loadTr();
+  }));
+  const updOff = () => { $('.kr-offv').textContent = (off >= 0 ? '+' : '') + off.toFixed(1) + 's'; };
+  root.querySelectorAll('[data-off]').forEach(b => b.addEventListener('click', () => { off = Math.round((off + +b.dataset.off) * 10) / 10; updOff(); tick(true); }));
+  $('.kr-cal').addEventListener('click', () => {
+    calib = !calib; wrap.classList.toggle('calib', calib); $('.kr-cal').classList.toggle('on', calib);
+    status(calib ? tr('點一下現在正在唱的那一句') : '');
+  });
+  $('.kr-ab').addEventListener('click', () => {
+    const t = audio.currentTime || 0, b = $('.kr-ab');
+    if (!ab) { ab = [t, null]; b.classList.add('on'); b.textContent = 'A ' + fmt(t) + ' – ?'; }
+    else if (ab[1] == null && t > ab[0] + 1) { ab[1] = t; b.textContent = 'A–B ' + fmt(ab[0]) + '–' + fmt(t); audio.currentTime = ab[0]; }
+    else { ab = null; b.classList.remove('on'); b.textContent = 'A–B'; }
+  });
+  $('.kr-lyrics').addEventListener('click', e => {
+    const el = e.target.closest('.kr-ln[data-i]'); if (!el) return;
+    const l = lyr.lines[+el.dataset.i]; if (!l || l.t == null) return;
+    if (calib) { off = Math.round((l.t - audio.currentTime) * 10) / 10; updOff(); calib = false; wrap.classList.remove('calib'); $('.kr-cal').classList.remove('on'); status(''); tick(true); return; }
+    audio.currentTime = Math.max(0, l.t - off); if (audio.paused) toggle();
+  });
+  $('.kr-voc').addEventListener('change', e => { const v = vocs[+e.target.value]; if (v) { loadAudio(v[0], true); } });
+  $('.kr-mvsel').addEventListener('change', e => { pref.mv = e.target.value; savePref(); showMv(pref.mv); });
+  $('.kr-lyr').addEventListener('change', e => useLyrics(+e.target.value));
+  $('.kr-fs').addEventListener('click', () => {
+    const st = $('.kr-stage');
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else if (st.requestFullscreen) st.requestFullscreen().catch(() => {});
+    else if (video.webkitEnterFullscreen && !video.classList.contains('kr-hide')) video.webkitEnterFullscreen();
+  });
+  const onKey = e => {
+    if (closed || !root.isConnected) return;
+    const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+    if (e.key === ' ' && cur) { e.preventDefault(); toggle(); }
+    else if (e.key === 'ArrowLeft' && cur) { audio.currentTime = Math.max(0, audio.currentTime - 5); }
+    else if (e.key === 'ArrowRight' && cur) { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 5); }
+  };
+  document.addEventListener('keydown', onKey);
+
+  /* ---- 選一首歌 ---- */
+  function select(id, user) {
+    const s = SONGS.find(x => x.id === id); if (!s) return;
+    cur = s; ab = null; $('.kr-ab').classList.remove('on'); $('.kr-ab').textContent = 'A–B';
+    audio.pause();
+    root.querySelectorAll('.kr-song').forEach(b => b.classList.toggle('on', +b.dataset.id === id));
+    const jk = s.jkt ? ctx.asset + '/music/jacket/' + s.jkt + '/' + s.jkt + '.webp' : '';
+    $('.kr-jk').src = jk; $('.kr-jk').referrerPolicy = 'no-referrer'; $('.kr-bg').style.backgroundImage = jk ? 'url("' + jk + '")' : '';
+    $('.kr-title').textContent = s.title + (s.composer ? ' · ' + s.composer : '');
+    // 演唱版本：伴奏優先（練歌用），再來 SEKAI、虛擬歌手…
+    vocs = (VOC[s.id] || [[s.abnS, 's', 'SEKAI ver.', []], [s.abnV, 'v', 'Virtual Singer ver.', []]].filter(v => v[0])).slice()
+      .sort((a, b) => (TYPE_ORDER[a[1]] ?? 9) - (TYPE_ORDER[b[1]] ?? 9));
+    const vName = v => v[2] + ((v[3] || []).length ? '：' + v[3].map(i => (ctx.names || {})[i] || CH_JP[i] || '#' + i).join('、') : '');
+    $('.kr-voc').innerHTML = vocs.map((v, i) => `<option value="${i}">${esc(vName(v))}</option>`).join('');
+    const start = vocs.findIndex(v => v[1] === 's'); const vi = start >= 0 ? start : (vocs.findIndex(v => v[1] !== 'i') >= 0 ? vocs.findIndex(v => v[1] !== 'i') : 0);
+    $('.kr-voc').value = String(vi);
+    loadAudio(vocs[vi][0], false);
+    // 畫面：有哪幾種 MV 就列哪幾種
+    const kinds = [MVO.has(s.id) && ['orig', tr('原版 MV')], MVS.has(s.id) && ['sekai', tr('2D MV')], ['none', tr('封面')]].filter(Boolean);
+    $('.kr-mvsel').innerHTML = kinds.map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('');
+    const mv = kinds.some(k => k[0] === pref.mv) ? pref.mv : kinds[0][0];
+    $('.kr-mvsel').value = mv; showMv(mv);
+    status('');
+    findLyrics(s, vocs[vi]);
+    if (user && ctx.onSong) ctx.onSong(s.id);
+  }
+
+  /* ---- 載入資料 ---- */
+  status(tr('載入歌曲清單…'));
+  Promise.all([import(ctx.scData('songs-index.js')), import(ctx.scData('karaoke-index.js')).catch(() => ({}))]).then(([si, ki]) => {
+    if (closed) return;
+    SONGS = (si.SONGS || []).slice().sort((a, b) => (b.published || 0) - (a.published || 0));
+    VOC = ki.VOC || {}; MVO = new Set(ki.MV_O || []); MVS = new Set(ki.MV_S || []);
+    status(''); renderList();
+    if (ctx.startId && SONGS.some(s => s.id === +ctx.startId)) { select(+ctx.startId, false); fold(true); } else fold(false);
+  }).catch(() => status(tr('歌曲清單載不到，重新整理再試一次')));
+  applyPref(); updOff();
+
+  return {
+    select: id => select(+id, false),
+    pause: () => audio.pause(),
+    dispose() {
+      closed = true; cancelAnimationFrame(raf);
+      document.removeEventListener('keydown', onKey);
+      try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (e) {}
+      try { video.pause(); video.removeAttribute('src'); video.load(); } catch (e) {}
+      if (document.fullscreenElement && root.contains(document.fullscreenElement)) document.exitFullscreen().catch(() => {});
+      root.innerHTML = '';
+    },
+  };
+}
