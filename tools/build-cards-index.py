@@ -234,10 +234,12 @@ def write_extra(db, cards, fname='cards-extra.js'):
             c.get('specialTrainingPower1BonusFixed') or 0, c.get('specialTrainingPower2BonusFixed') or 0, c.get('specialTrainingPower3BonusFixed') or 0,
             c.get('gachaPhrase') or '', c.get('cardSkillName') or '',
         ]
+        if c.get('specialTrainingSkillId'):   # Bloom Fes：特訓後換成另一個技能（例：110% ＋角色等級最多 50% ＝最大 160%）
+            extra[c['id']] += [c['specialTrainingSkillId'], c.get('specialTrainingSkillName') or '']
     out = ROOT / 'data' / fname
     body = ['/* 由 tools/build-cards-index.py 產生,請勿手改。',
-            '   CARD_EXTRA[id] = [技能id, 釋出(秒), 滿等表演, 滿等技巧, 滿等體力, 特訓加成×3, 招募台詞, 技能名]',
-            '   SKILLS[id] = [敘述樣板({{效果id;d}}=秒數、{{效果id;v}}=數值、e=同團加成、m=上限、c=角色名), {效果id:{lv:[Lv1..Lv4 的 {d,v,m}], e}}] */',
+            '   CARD_EXTRA[id] = [技能id, 釋出(秒), 滿等表演, 滿等技巧, 滿等體力, 特訓加成×3, 招募台詞, 技能名(, 特訓後技能id, 特訓後技能名：Bloom Fes 才有)]',
+            '   SKILLS[id] = [敘述樣板({{效果id;d}}=秒數、{{效果id;v}}=數值、{{id1,id2;v}}=兩個效果相加、e=同團加成、m=上限、c=角色名), {效果id:{lv:[Lv1..Lv4 的 {d,v,m}], e}}] */',
             'export const CARD_EXTRA=' + json.dumps(extra, ensure_ascii=False, separators=(',', ':')) + ';',
             'export const SKILLS=' + json.dumps(sk, ensure_ascii=False, separators=(',', ':')) + ';']
     out.write_text('\n'.join(body) + '\n', encoding='utf-8')

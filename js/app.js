@@ -334,6 +334,7 @@ class Component extends DCLogic {
     chars:    ['角色圖鑑', '26 位角色的檔案：聲優、生日、身高、學校、喜好與相關卡片'],
     fixtures: ['家具圖鑑', 'MySekai 家具：分類、標籤、尺寸、顏色與製作素材'],
     costumes: ['服裝圖鑑', '台服全部 3D 服裝：部位、配色、可穿角色、來源、設計者與相關卡片'],
+    karaoke:  ['練歌房', '選一首歌跟著唱：遊戲版完整音檔與所有演唱版本（含伴奏）、原版 MV／2D MV，歌詞逐句亮起，附中文翻譯與羅馬拼音'],
     cos3d:    ['3D 試衣間', '選角色試穿遊戲裡的 3D 服裝、髮型與頭飾：換配色、轉角度、放大看細節、存成圖片'],
     exchanges:['兌換所', '台服每個兌換所的全部兌換項目：換得到什麼、要多少素材、上限與期間'],
     mstalk:   ['豆森對話', 'MySekai 角色對話清單：勾選看過的對話，一眼看出還缺哪些家具'],
@@ -369,7 +370,7 @@ class Component extends DCLogic {
     ['活動', [['event', '活動總覽', '#ff9db4', ['evinfo', 'recap', 'jpnow']], ['rank', '排名與榜線', '#ffc46b', ['borderdb', 'analysis', 'accuracy', 'lookup']],
               ['calendar', '時程與卡池', '#3ee0a8', ['gacha', 'sched', 'distrib', 'news', 'lives']], ['wl3', 'World Link', '#3f8cff', ['wl3pow', 'wlsup']], ['car', '車隊', '#9aa9ff', ['bot']]]],
     ['圖鑑', [['cards', '卡片', '#7fb4f7', ['cardlib', 'art', 'bonuscards', 'skillmult']], ['chars', '角色與服裝', '#ff9db4', ['costumes', 'cos3d', 'collect']],
-              ['songs', '歌曲', '#c39df2', ['ost']], ['story', '劇情與漫畫', '#9aa9ff', ['comics']], ['fixtures', '豆森 MySekai', '#b8e561', ['mstalk', 'bdayparty', 'dolls']], ['materials', '素材與兌換', '#ffc46b', ['exchanges']]]],
+              ['songs', '歌曲', '#c39df2', ['ost', 'karaoke']], ['story', '劇情與漫畫', '#9aa9ff', ['comics']], ['fixtures', '豆森 MySekai', '#b8e561', ['mstalk', 'bdayparty', 'dolls']], ['materials', '素材與兌換', '#ffc46b', ['exchanges']]]],
     ['工具', [['calc', '計算中心', '#7fb4f7', ['deckpro']], ['gachasim', '抽卡與存石', '#c39df2', ['plan', 'shop']],
               ['b30', '製作', '#5ec9f2', ['mystudio', 'namecard', 'stickers', 'songcard', 'chart']], ['guesswho', '小遊戲', '#ffd94d', ['guessjacket']]]],
     ['我的', [['profile', '我的帳號分析', '#f0a8d0', ['rate', 'haruki']], ['account', '帳號與設定', '#8be0d0', ['settings', 'admin']],
@@ -628,7 +629,7 @@ class Component extends DCLogic {
   }
   loadDisc() {
     if (this._discP) return this._discP;
-    this._discP = import('./js/discover.js?v=8ce6b0b1cb').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
+    this._discP = import('./js/discover.js?v=47c4e08200').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
       .catch(() => { this._discP = null; });
     return this._discP;
   }
@@ -689,7 +690,7 @@ class Component extends DCLogic {
     gcTarget: '0.004', gcCrystal: 30000, gcPulled: 0, gcVoucher: 0, gbMode: 'normal', gbHave: 0, gbPaid: 0, gbFree: 30000, gbTicket: 0,   // 抽卡期望・天井・招募點數（原生）
     calY: new Date().getFullYear(), calM: new Date().getMonth(), daySel: null,
     gq: '', gu: 'all', gt: '', gp: 1, gLive: 'all',
-    songs: [], songLoad: false, songErr: '', sq: '', su: 'all', sv: 'all', sp: 1, ssort: 'id', songView: 'list', vocalPref: 'virtual',
+    krSong: 0, songs: [], songLoad: false, songErr: '', sq: '', su: 'all', sv: 'all', sp: 1, ssort: 'id', songView: 'list', vocalPref: 'virtual',
     theme: 'auto',   // auto=跟隨系統 / light / dark
     tone: 'aurora',  // 配色風格：aurora(全彩)/sakura/jade/wisteria/amber/ink
     vmode: '',       // 視覺模式：''(經典) / 'ensemble'(合鳴，六團色環境光暈＋首頁旗艦動效)
@@ -1903,6 +1904,7 @@ class Component extends DCLogic {
   _playSong(song) { if (!song) return; this._cur = song; this._playAbnDirect(this.songAbn(song), song.title, song.jkt || ''); }
   _playAbnDirect(abn, title, jkt) {
     if (!abn) return;
+    if (this._kr) this._kr.pause();   // 練歌房正在播：主播放器一開始就先停掉它
     this._killAudio(true);
     this.setState({ playAbn: abn, playerCur: title || this.state.playerCur, playerJkt: jkt != null ? jkt : this.state.playerJkt, plPos: 0, plDur: 0 });
     this._msSoon();
@@ -5213,6 +5215,22 @@ class Component extends DCLogic {
       andVerLine: 'v' + a.ver + ' · ' + a.kb + ' KB', andSha: a.sha };
   }
 
+  /* 練歌房（js/karaoke.js）：模組自己管畫面（選歌、MV、歌詞、翻譯），這裡只負責掛上去、收掉，
+     以及跟主播放器互斥（一邊開始播，另一邊就暫停）與網址同步（?krSong=歌曲 id）。 */
+  _krMount(el) {
+    if (!el || this._krEl === el) return;
+    if (this._kr) { this._kr.dispose(); this._kr = null; }
+    this._krEl = el;
+    import('./js/karaoke.js?v=2440e055c4').then(m => {
+      if (this._krEl !== el || !el.isConnected) return;
+      const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (!names[id] && n !== '初音') names[id] = this._introTr(n); });
+      this._kr = m.mountKaraoke(el, {
+        asset: this.ASSET, scData, names, api: this.GAMES_API, tr: x => this._introTr(x), startId: this.state.krSong || 0,
+        onSong: id => this.setState({ krSong: id }),
+        onPlay: () => { if (this._audio && this.state.playAbn) { try { this._audio.pause(); } catch (e) {} this.setState({ playAbn: '' }); } },
+      });
+    }).catch(e => { console.warn('[karaoke]', e); el.textContent = '練歌房載入失敗，重新整理再試一次'; });
+  }
   /* Mac App 下載頁（App 本身是 mac/ 的 AppKit＋WKWebView 外殼，DMG 在 download/SEKAI-Center-mac.dmg）。
      發新版時改這裡的版本、大小與 SHA-256（sha256sum download/SEKAI-Center-mac.dmg），見 mac/README.md */
   MAC_APP = { ver: '1.0.0', kb: 234, sha: '63e2b7d8c69ddedf80b0f8de127b07e45d5cbe846465a454d9fd924a9f8250bd' };
@@ -6486,11 +6504,38 @@ class Component extends DCLogic {
   }
   /* 技能敘述：master 的樣板長 {{效果id;欄位}}，d=秒數、v=數值、e=同團加成、m=加成上限、c=角色名；
      少數技能（體力連動、角色等級連動、隨機成員）的欄位是編組時才算得出來的組合值，那些留成「…」並加註。 */
+  /* 技能效果值（卡片清單的「技能效果」排序用）：技能滿級（Lv4）時，說明裡所有「％」前面的分數加成取最大值；
+     有上限的（「最高可提升 m%」「上限為 x%」）算上限，也就是編組最理想時的數字。判定強化、體力恢復不是 % 的不算。 */
+  skillMax(skill) {
+    if (!skill) return 0;
+    this._skMax = this._skMax || new Map();
+    if (this._skMax.has(skill)) return this._skMax.get(skill);
+    const tpl = String(skill[0] || ''), eff = skill[1] || {};
+    let best = 0;
+    for (const m of tpl.matchAll(/\{\{([\d,]+);([vm])\}\}\s*[%％]/g)) {
+      let v = 0;
+      for (const id of m[1].split(',')) {   // {{53,103;v}}：兩個效果相加（Bloom Fes：110% ＋角色等級最多 50%）
+        const e = eff[id]; if (!e || !e.lv || !e.lv.length) continue;
+        const row = e.lv[e.lv.length - 1] || {};
+        const x = m[2] === 'm' ? (row.m != null ? row.m : e.m) : row.v;
+        if (typeof x === 'number') v += x;
+      }
+      if (v > best) best = v;
+    }
+    this._skMax.set(skill, best);
+    return best;
+  }
   skillText(skill, lv, charName) {
     const tpl = skill[0] || '', eff = skill[1] || {};
     let unresolved = false;
     const txt = String(tpl).replace(/\{\{([\d,]+);(\w+)\}\}/g, (m, ids, k) => {
       if (k === 'c') return charName || '角色';
+      if (k === 'v' && ids.includes(',')) {   // 兩個效果相加（Bloom Fes 的「最大 160%」）
+        let sum = 0, okAll = true;
+        ids.split(',').forEach(id => { const r = ((eff[id] || {}).lv || [])[lv - 1]; if (r && r.v != null) sum += r.v; else okAll = false; });
+        if (okAll) return String(sum);
+      }
+      if (k === 'r' || k === 's') { unresolved = true; return '…'; }   // 依角色等級而定
       const e = eff[ids.split(',')[0]];
       if (!e) { unresolved = true; return '…'; }
       const row = (e.lv || [])[lv - 1] || {};
@@ -7288,15 +7333,22 @@ class Component extends DCLogic {
       const q2 = pq.rest.join(' ').trim().toLowerCase();
       if (q2) all = all.filter(r => [r[7], charOf(r[1])[1], (X && X.extra[r[0]] ? X.extra[r[0]][9] : '')].some(v => String(v || '').toLowerCase().includes(q2)));
       out.cdQueryHint = pq.tags.length ? '已依關鍵字套用：' + pq.tags.join(' · ') + (q2 ? '，並搜尋「' + q2 + '」' : '') : '';
-      all = all.slice().sort((a, b) => s.cdSort === 'old' ? ((rel(a[0]) - rel(b[0])) || (a[0] - b[0])) : s.cdSort === 'id' ? (a[0] - b[0]) : ((rel(b[0]) - rel(a[0])) || (b[0] - a[0])));
+      /* 綜合力：滿等的表演＋技巧＋體力，★3／★4 再加特訓加成（卡片詳情的「滿等綜合力（特訓後）」同一個數字）。詳細資料還沒載到時是 0，排在後面 */
+      const pow = id => { const e = X && X.extra[id]; return e ? e[2] + e[3] + e[4] + e[5] + e[6] + e[7] : 0; };
+      const byPow = s.cdSort === 'pow' || s.cdSort === 'powA', bySk = s.cdSort === 'sk' || s.cdSort === 'skA';
+      const sk = id => { const e = X && X.extra[id]; return e ? Math.max(this.skillMax(X.skills[e[0]]), e[10] ? this.skillMax(X.skills[e[10]]) : 0) : 0; };   // Bloom Fes 算特訓後的技能
+      all = all.slice().sort((a, b) => s.cdSort === 'old' ? ((rel(a[0]) - rel(b[0])) || (a[0] - b[0])) : s.cdSort === 'id' ? (a[0] - b[0])
+        : s.cdSort === 'pow' ? ((pow(b[0]) - pow(a[0])) || (b[0] - a[0])) : s.cdSort === 'powA' ? (((pow(a[0]) || 1e9) - (pow(b[0]) || 1e9)) || (a[0] - b[0]))
+        : s.cdSort === 'sk' ? ((sk(b[0]) - sk(a[0])) || (pow(b[0]) - pow(a[0])) || (b[0] - a[0])) : s.cdSort === 'skA' ? (((sk(a[0]) || 1e9) - (sk(b[0]) || 1e9)) || (a[0] - b[0]))
+        : ((rel(b[0]) - rel(a[0])) || (b[0] - a[0])));
       out.cdUnitChips = [{ v: '', n: '全部團體' }].concat(this.UNIT_OF.map(u => ({ v: u, n: this.UNITS[u].n }))).map(c => Object.assign(c, chip(s.cdUnit === c.v, c.v ? this.UNITS[c.v].c : '')));
       out.cdCharChips = chars.filter(c => !s.cdUnit || this.UNIT_OF[c[2]] === s.cdUnit).map(c => Object.assign({ v: c[0], n: this.charShort(c[0]) || c[1] }, chip(s.cdChar === c[0], this.CHARA_COLOR[c[0]])));
       out.cdAttrChips = [{ v: -1, n: '全屬性' }].concat(ATTR.map((a, i) => ({ v: i, n: a[1] }))).map(c => Object.assign(c, chip(s.cdAttr === c.v, c.v >= 0 ? ATTR[c.v][2] : '')));
       out.cdRarChips = [{ v: 0, n: '全稀有度' }].concat(this.RARITY.map(r => ({ v: r[0], n: r[1] }))).map(c => Object.assign(c, chip(s.cdRar === c.v)));
       out.cdSupChips = [{ v: -1, n: '全部來源' }].concat(this.SUPPLYN.map((n, i) => ({ v: i, n }))).map(c => Object.assign(c, chip(s.cdSup === c.v, 'var(--accent-deep)')));
-      out.cdSortChips = [['new', '最新優先'], ['old', '最舊優先'], ['id', '依編號']].map(x => Object.assign({ v: x[0], n: x[1] }, chip((s.cdSort || 'new') === x[0], 'var(--accent-deep)')));
+      out.cdSortChips = [['new', '最新優先'], ['old', '最舊優先'], ['id', '依編號'], ['pow', '綜合力高→低'], ['powA', '綜合力低→高'], ['sk', '技能效果高→低'], ['skA', '技能效果低→高']].map(x => Object.assign({ v: x[0], n: x[1] }, chip((s.cdSort || 'new') === x[0], 'var(--accent-deep)')));
       this._dbNav = { kind: 'card', ids: all.map(r => r[0]) };
-      out.cdRows = page(all, 48).map(r => ({ id: r[0], name: r[7], img: this.cardImg(r[8], r[2]), sub: charOf(r[1])[1], rar: RAR[r[2]] || '', attr: ATTR[r[3]] ? ATTR[r[3]][1] : '', attrBg: ATTR[r[3]] ? ATTR[r[3]][2] : '#888', attrFg: this.fgOn(ATTR[r[3]] ? ATTR[r[3]][2] : '#888'), color: this.CHARA_COLOR[r[1]] || '#888' }));
+      out.cdRows = page(all, 48).map(r => ({ id: r[0], name: r[7], img: this.cardImg(r[8], r[2]), sub: charOf(r[1])[1] + (byPow && pow(r[0]) ? ' · ' + this.n(pow(r[0])) : '') + (bySk && sk(r[0]) ? ' · 技能最高 ' + sk(r[0]) + '%' : ''), rar: RAR[r[2]] || '', attr: ATTR[r[3]] ? ATTR[r[3]][1] : '', attrBg: ATTR[r[3]] ? ATTR[r[3]][2] : '#888', attrFg: this.fgOn(ATTR[r[3]] ? ATTR[r[3]][2] : '#888'), color: this.CHARA_COLOR[r[1]] || '#888' }));
       const r = pick('card') != null ? cards.find(x => x[0] === pick('card')) : null;
       if (r) {
         const ex = (X && X.extra[r[0]]) || null, ch = charOf(r[1]);
@@ -7320,6 +7372,7 @@ class Component extends DCLogic {
             ['表演／技巧／體力', this.n(ex[2]) + ' / ' + this.n(ex[3]) + ' / ' + this.n(ex[4]) + (bonus ? '（特訓 +' + ex[5] + ' / +' + ex[6] + ' / +' + ex[7] + '）' : '')],
             ['技能', ex[9] || ''], ['技能 Lv1', skill ? this.skillText(skill, 1, ch[1]) : ''], ['技能 Lv2', skill ? this.skillText(skill, 2, ch[1]) : ''],
             ['技能 Lv3', skill ? this.skillText(skill, 3, ch[1]) : ''], ['技能 Lv4', skill ? this.skillText(skill, 4, ch[1]) : ''],
+            ...(ex[10] && X.skills[ex[10]] ? [['特訓後技能', ex[11] || ''], ['特訓後 Lv1', this.skillText(X.skills[ex[10]], 1, ch[1])], ['特訓後 Lv4', this.skillText(X.skills[ex[10]], 4, ch[1])]] : []),
             ['招募台詞', ex[8] && ex[8] !== '-' ? ex[8] : '']].filter(x => x[1]).map(x => ({ l: x[0], v: x[1] })) : [],
           text: X ? '' : '詳細資料載入中…', colors: [], goTo: 'art', goLabel: '前往卡面下載（原圖／立繪）',
           // 特訓前後的縮圖（★3／★4 才有特訓後）
@@ -9354,7 +9407,8 @@ class Component extends DCLogic {
     if (p !== 'story' && this.state.rd) { this.stStopVoice(); pre.rd = null; }
     if (p === 'fixtures') this.loadFixtures();
     if (p === 'costumes') { this.loadCostumes(); this.loadCards(); }
-    if (p === 'cos3d') this.loadCos3d(); else if (this.c3Dispose) this.c3Dispose();   // 離開 3D 試衣間就收掉 WebGL
+    if (p === 'cos3d') this.loadCos3d(); else if (this.c3Dispose) this.c3Dispose();
+    if (p !== 'karaoke' && this._kr) { this._kr.dispose(); this._kr = null; this._krEl = null; }   // 離開練歌房就停掉音檔與 MV   // 離開 3D 試衣間就收掉 WebGL
     if (p === 'exchanges') { this.loadExchanges(); this.loadCards(); }
     if (p === 'mstalk') { this.loadMst(); this.loadFixtures(); }
     if (p === 'materials') { this.loadMats(); this.loadFixtures(); }
@@ -9481,7 +9535,7 @@ class Component extends DCLogic {
      重新整理不會掉狀態，返回鍵能回上一頁。只寫「不是預設值」的鍵，網址才不會一長串。 */
   URL_KEYS = { calc: ['ctab'], analysis: ['anaTab'], rank: ['rankTab'], collect: ['colTab', 'cq'], songs: ['sq', 'su', 'sv', 'ssort', 'songView'], gacha: ['gq', 'gt'], recap: ['recapEv', 'recapTier'], accuracy: ['accTau'],
     cards: ['dbq', 'cdUnit', 'cdChar', 'cdAttr', 'cdRar', 'cdSup', 'cdSort'], chars: ['dbq'], fixtures: ['dbq', 'fixGenre', 'fixSub', 'fixChar'], costumes: ['dbq', 'cosPart', 'cosSrc', 'cosRar', 'cosSex', 'cosChar', 'cosSort', 'cosFut'], exchanges: ['dbq', 'exCat', 'exStat'], mstalk: ['dbq', 'mstView', 'mstUnit', 'mstChar', 'mstStat', 'mstKind', 'mstOwnF'], materials: ['dbq', 'matType'], comics: ['dbq'],
-    ost: ['dbq', 'ostCat', 'ostUnit'], lives: ['dbq', 'liveType', 'liveStat'], news: ['dbq', 'newsTag', 'newsStat'], story: ['stTab', 'stEvent', 'stChar', 'stArea', 'dbq'], stickers: ['stkChar', 'stkq'],
+    ost: ['dbq', 'ostCat', 'ostUnit'], karaoke: ['krSong'], lives: ['dbq', 'liveType', 'liveStat'], news: ['dbq', 'newsTag', 'newsStat'], story: ['stTab', 'stEvent', 'stChar', 'stArea', 'dbq'], stickers: ['stkChar', 'stkq'],
     guesswho: ['qzDiff', 'qzTime'], guessjacket: ['qzDiff', 'qzOpts', 'qzTime'], car: ['g', 'car', 'carView', 'carTab', 'carStView'],
     lookup: ['luId'], profile: ['pfId', 'pfVs'], deckpro: ['rs'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort'], gachasim: ['gsGid'] };
   /* 路徑形式的網址（/songs、/recap?recapEv=183）：正式站一律用；本機 python http.server 只會給 /app.html，
@@ -11197,6 +11251,8 @@ class Component extends DCLogic {
       isStatus: s.page === 'status',
       isAndroid: s.page === 'android',
       isMacPg: s.page === 'mac',
+      isKaraoke: s.page === 'karaoke',
+      krRef: this._krRefFn || (this._krRefFn = el => this._krMount(el)),
       macPromo: s.page === 'home' && this._macPromo(),
       onMacGo: () => this.go('mac'),
       onMacClose: () => { try { localStorage.setItem('sekai-mac-off', '1'); } catch (e) {} this.setState({ discV: (this.state.discV || 0) + 1 }); },

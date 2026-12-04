@@ -1,0 +1,86 @@
+/* 練歌房歌詞翻譯（lyrics.js）的回歸測試。D1 用 node:sqlite 模擬，LRCLIB 與 AI 用假 fetch。
+   用法：node worker/test/lyrics.mjs   任何一項失敗就 exit 1。 */
+import { DatabaseSync } from 'node:sqlite';
+import { handleLyrics, lyricLines, _resetLyricsSchema } from '../src/lyrics.js';
+
+let fail = 0;
+const ok = (cond, name, extra) => { console.log((cond ? 'ok   ' : 'FAIL ') + name + (cond ? '' : '  ' + JSON.stringify(extra === undefined ? '' : extra).slice(0, 300))); if (!cond) fail++; };
+
+const sq = new DatabaseSync(':memory:');
+const norm = a => a.map(v => (v === undefined ? null : v));
+const mkStmt = (sql, args = []) => ({
+  bind: (...a) => mkStmt(sql, a),
+  first: async () => sq.prepare(sql).get(...norm(args)) ?? null,
+  all: async () => ({ results: sq.prepare(sql).all(...norm(args)) }),
+  run: async () => { const r = sq.prepare(sql).run(...norm(args)); return { meta: { changes: Number(r.changes) } }; },
+});
+const DB = { prepare: sql => mkStmt(sql) };
+_resetLyricsSchema();
+
+const SITE = 'https://project-sekai-center.com';
+const env = { DB, ANTHROPIC_API_KEY: 'test', SITE_BASE: SITE, LYRICS_CAP_DAY: '3', LYRICS_CAP_IP: '2' };
+const REC = { id: 101, syncedLyrics: '[00:01.00]セカイはまだ\n[00:03.50]始まってすらいない\n[00:05.00]\n[00:06.00]セカイはまだ\n[00:08.00]Hello world' };
+let aiCalls = 0, lastPrompt = '';
+const fakeFetch = async (u, opt) => {
+  u = String(u);
+  if (u.startsWith('https://lrclib.net/api/get/')) {
+    const id = u.split('/').pop();
+    if (id === '404') return new Response('{}', { status: 404 });
+    if (id === '999') return new Response(JSON.stringify({ id: 999, plainLyrics: '' }), { status: 200 });
+    return new Response(JSON.stringify(Object.assign({}, REC, { id: +id })), { status: 200 });
+  }
+  if (u === 'https://api.anthropic.com/v1/messages') {
+    aiCalls++; lastPrompt = JSON.parse(opt.body).messages[0].content;
+    const n = (lastPrompt.match(/^\d+\. /gm) || []).length;
+    const arr = Array.from({ length: n }, (_, i) => ['譯' + (i + 1), 'ro' + (i + 1)]);
+    return new Response(JSON.stringify({ content: [{ type: 'text', text: '```json\n' + JSON.stringify(arr) + '\n```' }] }), { status: 200 });
+  }
+  throw new Error('unexpected fetch ' + u);
+};
+const req = (id, o = {}) => new Request('https://games.project-sekai-center.com/lyrics/tr?id=' + id,
+  { method: o.method || 'GET', headers: Object.assign({ Origin: SITE, 'cf-connecting-ip': o.ip || '1.1.1.1' }, o.h || {}) });
+const call = async (id, o) => { const rq = req(id, o); const r = await handleLyrics(rq, o && o.env || env, new URL(rq.url), fakeFetch); let b = null; try { b = await r.json(); } catch (e) {} return { s: r.status, b, h: r.headers }; };
+
+/* 1. 切行規則 */
+ok(JSON.stringify(lyricLines(REC)) === JSON.stringify(['セカイはまだ', '始まってすらいない', '', 'セカイはまだ', 'Hello world']), 'LRC 時間標記拿掉、空行保留', lyricLines(REC));
+ok(JSON.stringify(lyricLines({ plainLyrics: 'a\r\nb' })) === '["a","b"]', '沒有同步歌詞時用純文字');
+
+/* 2. 第一次：抓 LRCLIB → AI 翻譯（重複的行只送一次）→ 存起來 */
+let r = await call(101);
+ok(r.s === 200 && r.b.ok && r.b.cached === false, '第一次翻譯成功', r);
+ok(aiCalls === 1 && (lastPrompt.match(/^\d+\. /gm) || []).length === 3, '重複行與空行不送給 AI（3 行）', lastPrompt);
+ok(r.b.map['セカイはまだ'][0] === '譯1' && r.b.map['Hello world'][1] === 'ro3', '用原文那一行對回翻譯與拼音', r.b.map);
+ok(r.h.get('access-control-allow-origin') === SITE, '本站來源有 CORS 標頭');
+
+/* 3. 第二次：直接用快取，不再叫 AI、可被 CDN 快取 */
+r = await call(101);
+ok(r.s === 200 && r.b.cached === true && aiCalls === 1, '快取命中不再叫 AI', r);
+ok(/max-age/.test(r.h.get('cache-control') || ''), '快取命中可以快取');
+
+/* 4. 擋掉的情況 */
+ok((await call('abc')).s === 400, 'id 不是數字回 400');
+ok((await call(101, { h: { Origin: 'https://evil.example' } })).s === 403, '別的網站來源回 403');
+ok((await call(404)).s === 404, 'LRCLIB 沒有這份歌詞回 404');
+ok((await call(999)).s === 422, '歌詞是空的回 422');
+ok((await call(102, { env: Object.assign({}, env, { ANTHROPIC_API_KEY: '' }) })).s === 503, '沒設 AI 金鑰回 503');
+
+/* 5. 上限：同一個 IP 每天 2 份（101 已用 1 份），全站每天 3 份 */
+r = await call(102); ok(r.s === 200, '同 IP 第 2 份還可以', r);
+r = await call(103); ok(r.s === 429 && r.b.error === 'cap_ip', '同 IP 第 3 份被擋', r);
+r = await call(104, { ip: '2.2.2.2' }); ok(r.s === 200, '換個 IP 還能翻（全站第 3 份）', r);
+r = await call(105, { ip: '4.4.4.4' }); ok(r.s === 429 && r.b.error === 'cap_day', '全站滿 3 份後誰都被擋', r);
+r = await call(101, { ip: '3.3.3.3' }); ok(r.s === 200 && r.b.cached, '額度用完時快取照樣能讀', r);
+
+/* 6. AI 回的行數不對：不存、回 502 */
+_resetLyricsSchema();
+const env2 = Object.assign({}, env, { LYRICS_CAP_DAY: '99', LYRICS_CAP_IP: '99' });
+const badFetch = async (u, opt) => String(u).includes('anthropic')
+  ? new Response(JSON.stringify({ content: [{ type: 'text', text: '[["只有一行","x"]]' }] }), { status: 200 })
+  : fakeFetch(u, opt);
+{ const rq = req(201); const res = await handleLyrics(rq, env2, new URL(rq.url), badFetch); const b = await res.json();
+  ok(res.status === 502 && /ai_len/.test(b.detail), 'AI 行數不對回 502', b);
+  const row = await DB.prepare('SELECT id FROM lyrics_tr WHERE id = ?').bind(201).first();
+  ok(!row, '失敗的不存進快取'); }
+
+console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
+process.exit(fail ? 1 : 0);
