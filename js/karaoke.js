@@ -64,6 +64,8 @@ const CSS = `
 .kr-off span{font:600 12px var(--font-mono,ui-monospace,monospace);min-width:52px;text-align:center}
 .kr-status{font-size:12px;color:var(--text-3)}
 .kr-lyrics{position:relative;max-height:min(62vh,560px);overflow:auto;padding:14px 16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);scroll-behavior:smooth;overscroll-behavior:contain}
+/* 正在唱的那一句一直置頂：底部留一段空白，最後幾句也能捲到最上面 */
+.kr-lyrics.pin::after{content:"";display:block;height:calc(min(62vh,560px) - 70px)}
 .kr-ln{padding:7px 10px;border-radius:10px;cursor:pointer;transition:background .2s,opacity .2s}
 .kr-ln.gap{height:10px;padding:0;cursor:default}
 .kr-ln .o{font-size:16px;font-weight:700;color:var(--ink);line-height:1.45}
@@ -88,7 +90,8 @@ const CSS = `
   .kr-pick .kr-list{max-height:260px}
   .kr-fold{display:block}
   .kr-pick.fold .kr-list,.kr-pick.fold .kr-units,.kr-pick.fold .kr-q{display:none}
-  .kr-lyrics{max-height:none}
+  .kr-lyrics{max-height:46vh}
+  .kr-lyrics.pin::after{height:calc(46vh - 70px)}
 }`;
 
 const pad = n => String(n).padStart(2, '0');
@@ -508,6 +511,8 @@ export function mountKaraoke(root, ctx) {
     sub.querySelector('.z').textContent = pref.z && t && t[0] !== (l && l.text) ? t[0] : '';
     sub.querySelector('.n').textContent = n ? n.text : '';
   };
+  let userScrollAt = 0, autoScrollAt = 0;
+  $('.kr-lyrics').addEventListener('scroll', () => { if (Date.now() - autoScrollAt > 900) userScrollAt = Date.now(); }, { passive: true });
   const idxAt = t => { let k = -1; for (let i = 0; i < lyr.lines.length; i++) { const x = lyr.lines[i]; if (x.t == null) continue; if (x.t <= t) k = i; else break; } return k; };
   function tick(force) {
     const t = P.t(), d = P.d();
@@ -521,7 +526,8 @@ export function mountKaraoke(root, ctx) {
         const els = $('.kr-lyrics').querySelectorAll('.kr-ln');
         els.forEach((e, i) => { e.classList.toggle('cur', i === k); e.classList.toggle('past', k >= 0 && i < k); });
         const el = els[k]; const box = $('.kr-lyrics');
-        if (el && box.scrollHeight > box.clientHeight) box.scrollTop = el.offsetTop - box.clientHeight * 0.38;
+        // 正在唱的那一句置頂（上面留一點空間看得到上一句的尾巴），使用者自己捲動歌詞後 4 秒內不搶
+        if (el && Date.now() - userScrollAt > 4000) { box.classList.add('pin'); box.scrollTop = Math.max(0, el.offsetTop - 10); autoScrollAt = Date.now(); }
         setSub();
       }
       karaokeWipe(t + off + WIPE_LEAD, k);
