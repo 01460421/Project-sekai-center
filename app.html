@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="stylesheet" href="./css/tokens.css?v=7362bd61ed">
 <script>/* 主題:在畫面繪製前套用已存的偏好,避免深/淺色閃爍。顯示版本（sekai-skin）不是原版就掛 skin-<版本>，這些版本不掛 tone／合鳴 */
+try{var _ua=navigator.userAgent,_de=document.documentElement;if(/iP(hone|ad|od)/.test(_ua)||(/Macintosh/.test(_ua)&&navigator.maxTouchPoints>1))_de.classList.add('os-ios');else if(/Android/.test(_ua))_de.classList.add('os-android');}catch(e){}
 try{var _t=(localStorage.getItem('sekai-theme')||localStorage.getItem('sekai-app-theme'));if(_t==='dark')document.documentElement.classList.add('theme-dark');else if(_t==='light')document.documentElement.classList.add('theme-light');
 var _k=localStorage.getItem('sekai-skin'),_s=/^(literary|stage|notebook|idol|street|park|void|track)$/.test(_k||'');if(_s){document.documentElement.classList.add('skin-'+_k);if(/^(notebook|idol|street|park|void|track)$/.test(_k))document.documentElement.classList.add('skin-sekai');}
 var _c=localStorage.getItem('sekai-tone');if(_c&&_c!=='aurora'&&!_s)document.documentElement.classList.add('tone-'+_c);
@@ -21,7 +22,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <script src="./data/stamps.js"></script>
 <!-- 主程式跟 HTML 平行下載：不必等 1 MB 的 HTML 解析完、React 載完才開始抓（dc 執行環境用 fetch 讀它，所以 as=fetch） -->
-<link rel="preload" href="./js/app.min.js?v=03d9f3353a" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=a891abbacb" as="fetch" crossorigin>
 <!-- 圖示、PWA、字型與結構化資料放在真正的 <head>：以前在 <template> 的 helmet 裡，要等 JS 跑起來才會開始抓；爬蟲也看不到 -->
 <!-- 首頁「SEKAI 二選一」入口卡的標題字：只抓用到的幾個字（幾 KB），media=print 不擋首屏 -->
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Noto+Serif+TC:wght@900&text=SEKAI%E4%BA%8C%E9%81%B8%E4%B8%80%E6%96%B0%E6%B8%AC%E9%A9%97%E9%96%8B%E5%A7%8B&display=swap">
@@ -395,6 +396,15 @@ select option, select optgroup{
 :where([role="button"]):active{scale:.985}
 .dock-bar button:active{scale:1}
 /* 底部導覽列：選取底色是一顆會滑動的膠囊（按鈕 62px＋間距 2px，--dock-i 由 js/app.js 給） */
+/* 依系統調整（html 的 os-ios／os-android 由 <head> 第一段 script 掛上）：原版外觀時，iPhone 英數字用系統的 San Francisco、中文用蘋方；
+   Android 用 Roboto＋系統中文字。只動繁中：日文、簡中、英文各有自己的字型表 */
+:root.os-ios[lang="zh-Hant-TW"]:not([class*="skin-"]){--font-sans:-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC',system-ui,sans-serif}
+:root.os-android[lang="zh-Hant-TW"]:not([class*="skin-"]){--font-sans:Roboto,'Noto Sans TC','Noto Sans CJK TC',system-ui,sans-serif}
+/* Android 按壓漣漪：js/app.js 的 _nativeFx 在按鈕上蓋一層、不動按鈕本身的樣式 */
+.sc-rip{position:fixed;z-index:9999;pointer-events:none;overflow:hidden}
+.sc-rip i{position:absolute;border-radius:50%;background:currentColor;opacity:.16;transform:scale(0);animation:scRip .5s cubic-bezier(.2,.6,.3,1) forwards}
+@keyframes scRip{60%{opacity:.16}to{transform:scale(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.sc-rip{display:none}}
 /* iPhone 的 iframe 不聽 width:100%，會照內容撐到內容那麼寬，把整頁撐寬、底部導覽列跟著偏掉；1px＋min-width 是 WebKit 的固定解法 */
 iframe[data-src]{width:1px!important;min-width:100%!important;max-width:100%}
 .dock-bar{position:relative;isolation:isolate;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -3001,6 +3011,8 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 </section>
 </sc-if>
 
+<!-- iPhone 觸覺回饋：Safari 不支援 navigator.vibrate，但點一下系統開關（input switch）會震一下；js/app.js 的 _haptic 用它 -->
+<label id="scHap" aria-hidden="true" style="position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"><input type="checkbox" switch tabindex="-1"></label>
 <!-- ========== 行動版 dock ========== -->
 <sc-if value="{{ isMobile }}">
 <!-- 外層只負責定位：不能有 transform / filter / will-change，
@@ -3749,7 +3761,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=03d9f3353a"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=a891abbacb"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>
