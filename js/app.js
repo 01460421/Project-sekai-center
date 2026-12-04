@@ -11944,7 +11944,7 @@ class Component extends DCLogic {
           })),
           secVal: s.secVal || '',
           /* 完整版伴奏搜尋進度（worker/src/ytinst.js） */
-          ytiText: (() => { const y = s.admYtInst; if (!y) return ''; return !y.hasKey ? '還沒設定 YOUTUBE_API_KEY，設好後排程每 15 分鐘自動搜 1 首（每天約 95 首）' : '已搜 ' + (y.checked || 0) + ' 首、找到 ' + (y.found || 0) + ' 首完整版伴奏；排程每 15 分鐘自動搜 1 首'; })(),
+          ytiText: (() => { const y = s.admYtInst; if (!y) return ''; return !y.hasKey ? '還沒設定 YOUTUBE_API_KEY，設好後排程每 15 分鐘自動搜 10 首（免費額度每天約 95 首，用完隔天繼續）' : '已搜 ' + (y.checked || 0) + ' 首、找到 ' + (y.found || 0) + ' 首完整版伴奏；排程每 15 分鐘自動搜 10 首（每天約 95 首）'; })(),
           ytiRows: ((s.admYtInst && s.admYtInst.recent) || []).slice(0, 8).map(x => ({ id: '#' + x.id, t: x.found ? (x.title || x.vid) + '（' + (x.ch || '') + '）' : '沒找到', fg: x.found ? 'var(--good,#1f9d63)' : 'var(--text-3)' })),
           ytiBusy: !!s.ytiBusy,
           /* 練歌房 AI 歌詞紀錄（worker/src/lyrics.js 的 lyrics_ai_log）：每次叫 AI 一筆，不限次數 */

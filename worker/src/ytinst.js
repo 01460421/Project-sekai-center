@@ -6,7 +6,7 @@ import { allowOrigin } from './cors.js';
    - 每首：search.list（100 單位）找「曲名 off vocal | instrumental | inst | カラオケ」，再 videos.list（1 單位）
      拿長度、能不能嵌入、頻道 → 標題要含曲名與伴奏字樣、不是翻奏／鋼琴版／remix、長度跟完整版差 8 秒內、可嵌入；
      跟原曲 MV 同一個頻道的優先。結果存 D1 的 yt_inst（找不到也記，30 天後再找）。
-   - 額度：免費每天 10,000 單位 ≈ 每天 95 首。排程每 15 分鐘做 1 首；額度用完（403 quotaExceeded）就停到隔天。
+   - 額度：免費每天 10,000 單位 ≈ 每天 95 首。排程每 15 分鐘做 10 首；額度用完（403 quotaExceeded）就停到隔天。
    - 前端：GET /lyrics/yt-inst 拿 { 歌曲 id: [影片 id, 秒數] }，補進沒有 i 的歌。 */
 const API = 'https://www.googleapis.com/youtube/v3';
 const INST = /off\s*-?\s*vocal|instrumental|\binst\.?\b|カラオケ|karaoke|オフボーカル|オフボ|伴奏/i;
@@ -83,7 +83,7 @@ export async function searchOne(env, song, fetchImpl = fetch) {
   return best;
 }
 
-/* 跑 n 首（排程每 15 分鐘 1 首；後台可以手動多跑幾首）。回 { done, found, left, quota } */
+/* 跑 n 首（排程每 15 分鐘 10 首；後台可以手動多跑幾首）。回 { done, found, left, quota } */
 export async function runYtInst(env, n = 1, fetchImpl = fetch) {
   if (!env.YOUTUBE_API_KEY || !env.DB) return { skipped: 'no_key' };
   await schema(env.DB);

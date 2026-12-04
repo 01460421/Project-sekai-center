@@ -473,12 +473,12 @@ export default {
        一次要 1～3 分鐘，所以單獨一個 waitUntil，不拖慢下面每分鐘的工作；租約保證同時只跑一個 */
     ctx.waitUntil(runAsrJob(env).catch(e => console.error('asrjob', e && e.message)));
     ctx.waitUntil((async () => {
-      /* 完整版伴奏搜尋：每 15 分鐘 1 首（YouTube 免費額度每天約 95 首）；額度用完就停到隔天（UTC） */
+      /* 完整版伴奏搜尋：每 15 分鐘 10 首（YouTube 免費額度每天約 95 首，所以通常幾個小時就用完）；額度用完就停到隔天（UTC） */
       if (env.YOUTUBE_API_KEY) {
         try {
           const st = await stateGet(env.DB, 'ytinst:next');
           if (!st || Date.now() >= +st.val) {
-            const r = await runYtInst(env, 1);
+            const r = await runYtInst(env, 10);
             const next = r.quota ? (Math.floor(Date.now() / 86400e3) + 1) * 86400e3 + 600e3 : Date.now() + (r.left ? 15 * 60e3 : 6 * 3600e3);
             await stateSet(env.DB, 'ytinst:next', next);
           }
