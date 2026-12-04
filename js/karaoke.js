@@ -309,7 +309,7 @@ export function mountKaraoke(root, ctx) {
   };
 
   /* ---- 即時消除人聲：人聲多半在正中間（左右聲道一樣），L−R 把它消掉；低音（也在中間）另外用低通濾波留下來 ----
-     左＝L−R＋低音、右＝R−L＋低音，保留一點立體感。音檔要能跨網域讀（sekai.best、pjsk.moe 都有開 CORS）。 */
+     左＝L−R＋低音、右＝R−L＋低音，保留一點立體感；最後再壓掉高頻的嘶嘶雜音。音檔要能跨網域讀（sekai.best、pjsk.moe 都有開 CORS）。 */
   let ac = null, acSrc = null, acIn = null, dspOn = false;
   const dsp = on => {
     if (on === dspOn && (!on || ac)) return;
@@ -323,7 +323,10 @@ export function mountKaraoke(root, ctx) {
         sp.connect(Lp, 0); sp.connect(Ln, 0); sp.connect(Rp, 1); sp.connect(Rn, 1); sp.connect(mid, 0); sp.connect(mid, 1);
         Lp.connect(sumL); Rn.connect(sumL); Rp.connect(sumR); Ln.connect(sumR);
         mid.connect(b1); b1.connect(b2); b2.connect(sumL); b2.connect(sumR);
-        sumL.connect(mg, 0, 0); sumR.connect(mg, 0, 1); mg.connect(out); out.connect(ac.destination);
+        // 降噪：L−R 會把殘響、齒音和壓縮雜訊留在高頻（嘶嘶聲）→ 5 kHz 以上先壓 6 dB，再用兩段 8 kHz 低通把更高的雜音切掉
+        const deHiss = n => { const hs = ac.createBiquadFilter(); hs.type = 'highshelf'; hs.frequency.value = 5000; hs.gain.value = -6;
+          const a = lp(8000), b = lp(8000); n.connect(hs); hs.connect(a); a.connect(b); return b; };
+        deHiss(sumL).connect(mg, 0, 0); deHiss(sumR).connect(mg, 0, 1); mg.connect(out); out.connect(ac.destination);
         acIn = sp;
       } catch (e) { ac = null; status(tr('這個瀏覽器不支援即時去人聲')); return; }
     }
