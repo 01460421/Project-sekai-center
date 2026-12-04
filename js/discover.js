@@ -74,8 +74,9 @@ const NEXT = {
   status: [['rank', '活動排名']]
 };
 // 上線 30 天內的功能（日期照更新紀錄）；點過一次 NEW 就消失
-const NEW = { exchanges: '2026/12/02', costumes: '2026/12/02', x_live2d: '2026/12/02', x_assets: '2026/12/02', story: '2026/12/02' };
+const NEW = { exchanges: '2026/12/02', costumes: '2026/12/02', x_live2d: '2026/12/02', x_assets: '2026/12/02', story: '2026/12/02', x_standby: '2026/12/04' };
 const NEW_SAY = {
+  x_standby: '全螢幕時鐘配上隨機的限定卡面，手機橫放在充電座上就是桌面時鐘。',
   exchanges: '64 個兌換所換得到什麼、要多少、限換幾次與期限，一次看完。',
   costumes: '台服一千多套服裝：全部配色、可穿角色與相關卡片。',
   x_live2d: '角色各套服裝的 Live2D 模型，視線跟著游標，可存成 PNG。',
@@ -112,7 +113,7 @@ export function discMembers() {
     discView(s) {
       const roles = this.discRoles() || [];
       const rows = (NEXT[s.page] || [])
-        .filter(([id]) => id === 'cmd' || this.PAGES[id] || (this.EXTERNAL && this.EXTERNAL[id]) || id === 'x_intro');
+        .filter(([id]) => id === 'cmd' || this.PAGES[id] || (this.EXTERNAL && this.EXTERNAL[id]) || id === 'x_intro' || id === 'x_standby');
       const nextSteps = rows.slice(0, 3).map(([id, why], i) => ({ id, why, name: this.discName(id), ix: '→ ' + String(i + 1).padStart(2, '0') }));
       // 釘選：依角色的預設清單合併（最多 6 個）；沒選角色就不顯示
       const pins = []; roles.forEach(r => { const R = ROLES.find(x => x[0] === r); if (R) R[3].forEach(id => { if (pins.length < 6 && !pins.includes(id) && this.PAGES[id]) pins.push(id); }); });

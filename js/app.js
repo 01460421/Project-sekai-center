@@ -376,11 +376,11 @@ class Component extends DCLogic {
   ];
   /* 特別專案：獨立設計的作品頁（不在 PAGES 表裡，go() 看到 x_ 前綴就直接換頁）。2.0 放進所屬家族的樞紐卡片，
      當成那個家族的「延伸」；EXTRA_FAM 是 [專案 id → 所屬家族入口]。手機「更多」選單底部照舊列一次。 */
-  EXTRA_FAM = { x_starmap: 'songs', x_soundprint: 'songs', x_theater: 'rank', x_echoes: 'guesswho', x_live2d: 'chars', x_assets: 'chars', x_intro: 'tut' };
+  EXTRA_FAM = { x_starmap: 'songs', x_soundprint: 'songs', x_theater: 'rank', x_echoes: 'guesswho', x_live2d: 'chars', x_assets: 'chars', x_intro: 'tut', x_standby: 'tut' };
   EXTRA_DESC = { x_starmap: '全曲庫化成一片星空：依 BPM、難度定數、年代與曲長探索', x_soundprint: '每首歌的音訊頻譜繞成一圈：調性、速度與聲音的指紋',
     x_theater: '活動前百名的逐場紀錄，演成一齣衝榜劇', x_echoes: '在六個 SEKAI 之間漂流的抽象網頁冒險', x_live2d: '角色各套服裝的 Live2D 模型，可縮放、存 PNG',
-    x_assets: '台服、日服遊戲素材的完整目錄，可預覽與下載', x_intro: '網站開場動畫的完整版' };
-  EXTRA_LINKS = [['x_intro', '開場動畫專場', '#ff9db4'], ['x_starmap', 'SEKAI 星圖', '#d4b673'], ['x_theater', '衝榜劇場', '#ecdcaa'], ['x_soundprint', 'SEKAI 聲紋', '#c8ab6e'], ['x_echoes', '迴響之境', '#8fa3ff'], ['x_live2d', 'Live2D 檢視器', '#ff9db4'], ['x_assets', '素材瀏覽器', '#7fb4f7']];
+    x_assets: '台服、日服遊戲素材的完整目錄，可預覽與下載', x_intro: '網站開場動畫的完整版', x_standby: '全螢幕時鐘配上隨機的限定卡面，還有活動倒數與正在播放的歌' };
+  EXTRA_LINKS = [['x_intro', '開場動畫專場', '#ff9db4'], ['x_starmap', 'SEKAI 星圖', '#d4b673'], ['x_theater', '衝榜劇場', '#ecdcaa'], ['x_soundprint', 'SEKAI 聲紋', '#c8ab6e'], ['x_echoes', '迴響之境', '#8fa3ff'], ['x_live2d', 'Live2D 檢視器', '#ff9db4'], ['x_assets', '素材瀏覽器', '#7fb4f7'], ['x_standby', '待機畫面', '#4ad1e8']];
   /* 2.0 網址（〈資訊架構與導覽〉第 5 節）：/<空間>/<家族>/<頁>；家族入口頁是 /<空間>/<家族>，空間首頁是 /<空間>，首頁是 /。
      舊網址（?page=、/songs）照樣認得，載入後換成新網址；vercel.json 另有 308 導向與分享預覽（tools/build-routes.py 從這幾張表產生）。 */
   SPACE_SLUG = ['today', 'event', 'db', 'tool', 'me'];   // 跟 NAV_SECTIONS 的順序對齊
@@ -627,7 +627,7 @@ class Component extends DCLogic {
   }
   loadDisc() {
     if (this._discP) return this._discP;
-    this._discP = import('./js/discover.js?v=6c11709327').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
+    this._discP = import('./js/discover.js?v=0f862c2ae4').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
       .catch(() => { this._discP = null; });
     return this._discP;
   }
@@ -967,7 +967,7 @@ class Component extends DCLogic {
     this.mq = window.matchMedia('(max-width: 900px)');
     this._mobileGestures();
     this._msInit();
-    this._snapInit(); this._snapRestore();
+    this._snapInit(); this._snapRestore(); this._sbIdleInit();
     this._nativeFx();
     this._initErrorGuard();
     this._teleInit();
@@ -1326,6 +1326,7 @@ class Component extends DCLogic {
     try { const h = document.querySelector('.app-head'); if (h) document.documentElement.style.setProperty('--head-h', Math.round(h.getBoundingClientRect().height) + 'px'); } catch (e) {}
   }
   _closeAll() {
+    if (this.state.standby && this._sb) { this._sb.close(); return; }   // 返回鍵／Esc 先離開待機畫面
     if (this.state.hpOpen && typeof this.hpToggle === 'function') { this.hpToggle(false); return; }   // Esc 先關客服視窗，其他開著的東西下一次再關
     if (this.state.srvMenu) this.setState({ srvMenu: false });
     if (this.state.carGuide && typeof this.carGuideClose === 'function') this.carGuideClose(false);   // 要走 carGuideClose：它還會拆監聽、擋掉還在飛的量測
@@ -1493,7 +1494,7 @@ class Component extends DCLogic {
      用畫面上的 ✕ 關掉時自己退掉那一筆，歷史不會越疊越多。從彈窗裡點去別頁：那一筆直接改成新頁（_syncUrl）。 */
   _ovOpen() {
     const s = this.state;
-    return !!(s.cmdk || s.sheet || s.dbPick || s.colPick || s.kbHelp || s.detail || s.deckPid || s.gachaGid || s.songId || s.homeCfg || s.guide || s.carPop || s.carTagMgr || s.hpOpen || s.srvMenu || s.carGuide);
+    return !!(s.standby || s.cmdk || s.sheet || s.dbPick || s.colPick || s.kbHelp || s.detail || s.deckPid || s.gachaGid || s.songId || s.homeCfg || s.guide || s.carPop || s.carTagMgr || s.hpOpen || s.srvMenu || s.carGuide);
   }
   _ovSync() {
     try {
@@ -1600,6 +1601,40 @@ class Component extends DCLogic {
       }
     }
     if (back) setTimeout(() => this._toast('已接回離開前的位置'), 900);
+  }
+  /* ---------- 待機畫面（js/standby.js，按下才載入） ---------- */
+  async openStandby() {
+    if (this._sb || this._sbOpening) return;
+    this._sbOpening = true;
+    try {
+      const [m, ci] = await Promise.all([import('./js/standby.js?v=5f35d36b11'), import(scData('cards-index.js'))]);
+      const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (id <= 26 && !names[id]) names[id] = this._introTr(n); });
+      this._sb = m.openStandby({
+        asset: this.ASSET, cards: ci.CARDS || [], names, colors: this.CHARA_COLOR, tr: x => this._introTr(x),
+        info: () => {
+          const s = this.state, e = this.eventOf(s.live), end = new Date(e.aggregate_at || e.closed_at || 0).getTime();
+          return { ev: e && e.name && end ? { name: e.name, end } : null, song: s.playerOn && s.playerCur ? { title: s.playerCur, playing: !!s.playAbn } : null };
+        },
+        onCfg: c => { this._sbIdle = +c.idle || 0; },
+        onClose: () => { this._sb = null; this._sbLast = Date.now(); this.setState({ standby: false }); }
+      });
+      this.setState({ standby: true });
+    } catch (e) { this._toast('待機畫面載入失敗'); }
+    this._sbOpening = false;
+  }
+  /* 閒置自動進入待機畫面（待機畫面的設定裡開，預設關）：沒有點、捲、打字超過設定的分鐘數，
+     而且頁面在前景、沒有開著的彈窗、沒在輸入框裡，就自動打開 */
+  _sbIdleInit() {
+    if (this._sbIdleOn) return; this._sbIdleOn = true;
+    try { this._sbIdle = +(JSON.parse(localStorage.getItem('sekai-standby') || '{}').idle || 0); } catch (e) { this._sbIdle = 0; }
+    this._sbLast = Date.now();
+    const act = () => { this._sbLast = Date.now(); };
+    ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(k => window.addEventListener(k, act, { passive: true, capture: true }));
+    setInterval(() => {
+      if (!this._sbIdle || this._sb || document.hidden || this._ovOpen()) return;
+      const a = document.activeElement; if (a && (/^(INPUT|TEXTAREA|SELECT|IFRAME)$/.test(a.tagName) || a.isContentEditable)) return;
+      if (Date.now() - this._sbLast >= this._sbIdle * 60000) this.openStandby();
+    }, 15000);
   }
   _playerStop() { this._killAudio(); this._queue = null; this._queueOrig = null; this.setState({ playerOn: false, playAbn: '', playerCur: '', playerJkt: '', playerMin: false, plOpen: false, plPos: 0, plDur: 0 }); this._msSoon(); }
   /* 系統播放器（Media Session）：手機鎖定畫面與通知列、耳機／藍牙按鍵、車機、電腦鍵盤的媒體鍵與瀏覽器的媒體控制，
@@ -9137,6 +9172,7 @@ class Component extends DCLogic {
     if (p === 'hubCom') p = 'hubMe';
     if (this.markSeen) this.markSeen(p);   // 2.0 把「社群」樞紐併進「我的」，舊網址照樣能開
     if (p === 'x_intro') { this.setState({ sheet: false, cmdk: false }); this.playIntro('show'); return; }   // 開場動畫專場：疊在目前頁面上播，不換頁（先收掉「更多」選單）
+    if (p === 'x_standby') { this.setState({ sheet: false, cmdk: false }); this.openStandby(); return; }   // 待機畫面：全螢幕疊在目前頁面上
     if (this.EXTERNAL && this.EXTERNAL[p]) { if (p === 'x_starmap') this.openStarmap(true); else location.href = this.EXTERNAL[p]; return; }
     const changed = p !== this.state.page, silent = !!(opts && opts.silent);
     this.teleTrack('pv', { p });   // 匿名統計：哪一頁被看（同頁重複不算）
@@ -9761,6 +9797,10 @@ class Component extends DCLogic {
       const sc = lvl(n, 100) || (hits(n + ' ' + p) ? 80 : hits(n + ' ' + p + ' ' + sub + ' ' + this.famLabel(p)) ? 50 : 0);
       if (sc) add(sc, { tag: '前往', tagBg: '#3f8cf3', main: n, sub, run: () => this.go(p) });
     });
+    { /* 待機畫面不是分頁（疊在目前頁面上），另外列；「時鐘」「桌布」「螢幕保護」也搜得到 */
+      const n = '待機畫面', sub = this.EXTRA_DESC.x_standby, run = () => this.go('x_standby');
+      if (q) { const sc = lvl(n, 100) || (hits(n + ' 時鐘 桌布 螢幕保護 standby clock') ? 80 : hits(sub) ? 50 : 0); if (sc) add(sc, { tag: '開啟', tagBg: '#3f8cf3', main: n, sub, run }); }
+    }
     if (q) {
       /* 玩家用語（data/aliases.js，五百多條：「摸魚」「周回」「T100」「交換所」…）→ 對應的頁面與分頁 */
       const seenA = new Set();
