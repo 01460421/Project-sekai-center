@@ -1,7 +1,7 @@
 # SEKAI 中心 Mac App
 
 AppKit 原生視窗加 WKWebView（Safari 同一套引擎），打開就是 https://project-sekai-center.com/ 。
-App 本身沒有網站內容，網站更新時不用重新發版。整個程式只有 `Sources/App.swift` 一個檔，編好約 1 MB。
+App 本身沒有網站內容，網站更新時不用重新發版。整個程式只有 `Sources/App.swift` 一個檔，編好的 DMG 不到 300 KB。
 
 ## Mac 專屬功能
 - **選單列與快捷鍵：**
