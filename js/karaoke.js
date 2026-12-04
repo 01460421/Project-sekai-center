@@ -274,14 +274,21 @@ export function mountKaraoke(root, ctx) {
     if (tok !== ytTok || closed || P !== Y) return;
     const q = { videoId: vid, startSeconds: at || 0 };
     if (yt) { if (ytOk) { play ? yt.loadVideoById(q) : yt.cueVideoById(q); Y.rate(+pref.rate || 1); } return; }
-    const el = document.createElement('div'); $('.kr-yt').innerHTML = ''; $('.kr-yt').appendChild(el);
-    /* 用一般的 www.youtube.com（不用 nocookie：部分影片在 nocookie 網域會被當成未授權嵌入），
-       origin／widget_referrer 帶本站網址，iframe 的 referrerpolicy 明確設好 —— YouTube 要拿得到來源網站才會放行嵌入（缺了會回 152／153） */
-    yt = new api.Player(el, { host: ytHost, videoId: vid, width: '100%', height: '100%',
-      playerVars: { playsinline: 1, start: Math.floor(at || 0), rel: 0, iv_load_policy: 3, cc_load_policy: 0, fs: 0, autoplay: play ? 1 : 0, enablejsapi: 1, origin: location.origin, widget_referrer: location.href },
+    /* iframe 自己建，載入「之前」就設好 referrerpolicy：app.html 全站是 <meta name="referrer" content="no-referrer">（素材站防盜連），
+       YouTube 現在嵌入一定要看得到來源網站，沒帶 Referer 就是「播放器設定錯誤」（152／153）。iframe 上的 referrerpolicy 只影響這個 iframe，
+       全站其他請求照樣不帶 Referer。用一般的 www.youtube.com，origin／widget_referrer 帶本站網址。 */
+    const qs = new URLSearchParams({ enablejsapi: '1', playsinline: '1', rel: '0', iv_load_policy: '3', cc_load_policy: '0', fs: '0',
+      autoplay: play ? '1' : '0', start: String(Math.floor(at || 0)), origin: location.origin, widget_referrer: location.href });
+    const f = document.createElement('iframe');
+    f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen; web-share');
+    f.setAttribute('allowfullscreen', ''); f.setAttribute('frameborder', '0'); f.title = 'YouTube';
+    f.src = ytHost + '/embed/' + encodeURIComponent(vid) + '?' + qs.toString();
+    $('.kr-yt').innerHTML = ''; $('.kr-yt').appendChild(f);
+    yt = new api.Player(f, {
       events: {
         onReady: () => { ytOk = true; if (closed) return;
-          try { const f = yt.getIframe(); f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin'); f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen'); } catch (e) {} const w = ytWant; if (w && w.vid !== vid) { const q2 = { videoId: w.vid, startSeconds: w.at || 0 }; w.play ? yt.loadVideoById(q2) : yt.cueVideoById(q2); } else if (w && w.play) yt.playVideo(); Y.rate(+pref.rate || 1); tick(true); },
+          const w = ytWant; if (w && w.vid !== vid) { const q2 = { videoId: w.vid, startSeconds: w.at || 0 }; w.play ? yt.loadVideoById(q2) : yt.cueVideoById(q2); } else if (w && w.play) yt.playVideo(); Y.rate(+pref.rate || 1); tick(true); },
         onStateChange: e => ytState(e.data),
         onError: e => ytFail(e && e.data),
       } });
