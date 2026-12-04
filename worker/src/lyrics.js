@@ -141,8 +141,8 @@ export async function pickAudioModel(env, fetchImpl = fetch, force) {
       .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
       .map(m => String(m.name || '').replace(/^models\//, ''))
       .filter(n => /^gemini-/.test(n) && /flash|pro/.test(n) && !/lite|image|tts|live|embed|audio-dialog|thinking-exp|computer|robotics/.test(n));
-    // 聽歌辨識要準：pro 優先（flash 常漏掉最後一段副歌），同類版本新的優先；同版本 stable（沒有 preview／exp）優先、名字短的優先
-    names.sort((a, b) => (/pro/.test(b) - /pro/.test(a)) || verOf(b) - verOf(a) || (/preview|exp/.test(a) - /preview|exp/.test(b)) || a.length - b.length);
+    // flash 優先：pro 聽一段 36 秒的片段就要 2 分鐘以上（實測逾時）；分段之後 flash 也不會漏句。同類版本新的優先；stable 優先、名字短的優先
+    names.sort((a, b) => (/flash/.test(b) - /flash/.test(a)) || verOf(b) - verOf(a) || (/preview|exp/.test(a) - /preview|exp/.test(b)) || a.length - b.length);
     const best = names.find(n => !_badAudio.has(n));
     if (best) { _audioModel = { at: Date.now(), name: best }; return best; }
   } catch (e) {}
@@ -154,7 +154,7 @@ async function geminiAudio(env, body, fetchImpl) {
     const model = await pickAudioModel(env, fetchImpl, i > 0);
     const r = await fetchImpl('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
-      body: JSON.stringify(body), signal: AbortSignal.timeout(110_000),
+      body: JSON.stringify(body), signal: AbortSignal.timeout(150_000),
     });
     const raw = await r.text();
     let d = null; try { d = JSON.parse(raw); } catch (e) {}
