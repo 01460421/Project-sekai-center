@@ -1610,7 +1610,7 @@ class Component extends DCLogic {
     if (this._sb || this._sbOpening) return;
     this._sbOpening = true;
     try {
-      const [m, ci] = await Promise.all([import('./js/standby.js?v=d9f0bea19c'), import(scData('cards-index.js'))]);
+      const [m, ci] = await Promise.all([import('./js/standby.js?v=4865e65013'), import(scData('cards-index.js'))]);
       const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (id <= 26 && !names[id]) names[id] = this._introTr(n); });
       this._sb = m.openStandby({
         asset: this.ASSET, cards: ci.CARDS || [], names, colors: this.CHARA_COLOR, tr: x => this._introTr(x),
