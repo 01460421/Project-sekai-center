@@ -1729,6 +1729,7 @@ class Component extends DCLogic {
     else a = new Audio(url);
     a.preload = 'auto'; try { a.volume = 0; } catch (e) {}
     a._st = 0; a._fi = false; a._fo = false; a._abn = abn; a._alt = false;
+    a._tok = (this._aTok = (this._aTok || 0) + 1);   // 這次載入的序號：iPhone／iPad 共用同一個 audio，舊歌晚到的 play() 失敗要認得出來、不能算到新歌頭上
     // 系統（鎖定畫面、耳機、來電）直接暫停或繼續 audio 時，播放器的狀態跟著變；淡出、曲終、換歌的暫停不算
     a.onpause = () => { if (a === this._audio && !a._fo && !a._switching && !a.ended && this.state.playAbn) this.setState({ playAbn: '' }); this._msSoon(); };
     a.onplay = () => { if (a === this._audio && !this.state.playAbn) this.setState({ playAbn: a._abn }); this._msSoon(); };
@@ -1759,7 +1760,8 @@ class Component extends DCLogic {
     /* 台服獨佔曲（如 11011 ハオ、11012 前ノハナシ）的 mp3 只在 sekai-tc-assets 桶，jp 桶 404；
        反過來 JP 曲在 tc 桶也 404。先試 jp、失敗再換 tc 桶重載一次，兩邊都沒有才算真的失敗。 */
     /* 沒有 a.error 的 error 事件是換 src 後殘留的舊事件（load() 中止舊抓取），忽略 */
-    a.onerror = () => { if (a !== this._audio || !a.error) return; if (this._altSrc(a)) return; this._audioFail(); };
+    const tok = a._tok;
+    a.onerror = () => { if (a !== this._audio || a._tok !== tok || !a.error) return; if (this._altSrc(a)) return; this._audioFail(); };
   }
   /* jp 桶 404 → 換 tc 桶再試一次（a._alt 只試一次）。onerror 與 play().catch 兩條路都走這裡：
      404 時 play() 的 promise 會先以 NotSupportedError 拒絕、那一刻 a.error 還是 null，
@@ -1767,7 +1769,8 @@ class Component extends DCLogic {
   _altSrc(a) {
     if (!a || a._alt || !/sekai-jp-assets/.test(a.src || '')) return false;
     a._alt = true; a._fi = false; a._fo = false;
-    try { a.src = a.src.replace('sekai-jp-assets', 'sekai-tc-assets'); a.load(); a.play().catch(() => { if (a === this._audio) this._audioFail(); }); } catch (e) { return false; }
+    const tok = a._tok;
+    try { a.src = a.src.replace('sekai-jp-assets', 'sekai-tc-assets'); a.load(); a.play().catch(err => { if (a === this._audio && a._tok === tok && !(err && err.name === 'AbortError')) this._audioFail(); }); } catch (e) { return false; }
     return true;
   }
   _audioFail() {   // 兩個桶都失敗：連續失敗計數，超過就停，不要把清單一路跳到底或無限重載同一首
@@ -1821,8 +1824,10 @@ class Component extends DCLogic {
     this._msSoon();
     const a = this._audio = this._newAudio(abn);
     this._wire(a);
+    const tok = a._tok;
     a.play().catch(err => {
-      if (a !== this._audio) return;
+      if (a !== this._audio || a._tok !== tok) return;                                          // 已經換歌了（iPhone／iPad 同一個 audio，只能靠序號分辨）
+      if (err && err.name === 'AbortError') return;                                             // 被換歌／暫停打斷，不是音檔壞掉：以前會被當成 404 換桶，接著連跳好幾首
       if (err && err.name === 'NotAllowedError') { this.setState({ playAbn: '' }); return; }   // 瀏覽器擋自動播放：留在清單等使用者按播放
       if (this._altSrc(a)) return;                                                             // jp 桶 404：換 tc 桶再試（不等 onerror）
       if (a.error || (err && /NotSupported|Abort/.test(err.name || ''))) return;               // 其餘載入錯誤交給 onerror，兩條路只能前進一次
