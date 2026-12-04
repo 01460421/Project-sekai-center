@@ -5221,7 +5221,7 @@ class Component extends DCLogic {
     if (!el || this._krEl === el) return;
     if (this._kr) { this._kr.dispose(); this._kr = null; }
     this._krEl = el;
-    import('./js/karaoke.js?v=18ca33297d').then(m => {
+    import('./js/karaoke.js?v=e55372b86f').then(m => {
       if (this._krEl !== el || !el.isConnected) return;
       const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (!names[id] && n !== '初音') names[id] = this._introTr(n); });
       this._kr = m.mountKaraoke(el, {
@@ -5351,7 +5351,8 @@ class Component extends DCLogic {
         this.api('/admin/secrets').catch(() => null),
         this.api('/admin/lyrics-log?limit=40').catch(() => null),
         this.api('/admin/asr-job').catch(() => null),
-      ]).then(r => { this.setState({ admSecrets: (r[5] && r[5].secrets) || null, admLyrLog: r[6] || null, admAsrJob: r[7] || null }); return r; });
+        this.api('/admin/yt-inst').catch(() => null),
+      ]).then(r => { this.setState({ admSecrets: (r[5] && r[5].secrets) || null, admLyrLog: r[6] || null, admAsrJob: r[7] || null, admYtInst: r[8] || null }); return r; });
       this.setState({ crPend: (co && co.orders) || [], admUsage: au || null });
       const auto = ((ap && ap.users) || []).filter(x => String(x.reviewed_by || '') === 'system:auto');
       this.setState({ admUsers: (u && u.users) || [], admAuto: auto,
@@ -11936,12 +11937,16 @@ class Component extends DCLogic {
           /* AI 金鑰（worker/src/secrets.js）：後台貼上就加密存 D1，Cloudflare 沒設的才會用到；這裡只看得到狀態與末四碼 */
           secRows: (s.admSecrets || []).map(x => ({
             name: x.name,
-            label: x.name === 'GEMINI_API_KEY' ? 'Gemini（AI 聽歌辨識歌詞、站內助手的 Gemini 路）' : x.name,
+            label: x.name === 'GEMINI_API_KEY' ? 'Gemini（AI 聽歌辨識歌詞、站內助手的 Gemini 路）' : x.name === 'YOUTUBE_API_KEY' ? 'YouTube Data API v3（搜完整版伴奏，讓完整版也能去人聲）' : x.name,
             status: !x.set ? '尚未設定' : x.source === 'cloudflare' ? '已設定（Cloudflare）' + (x.overridden ? '，後台存的這把不會用到' : '') : '已設定（後台，末四碼 ' + (x.last4 || '????') + '，' + (x.updated_at ? new Date(x.updated_at).toLocaleString('zh-TW', { hour12: false }) : '') + '）',
             fg: x.set ? 'var(--good,#1f9d63)' : 'var(--bad,#d0435a)',
             canDel: x.source === 'admin' || !!x.last4,
           })),
           secVal: s.secVal || '',
+          /* 完整版伴奏搜尋進度（worker/src/ytinst.js） */
+          ytiText: (() => { const y = s.admYtInst; if (!y) return ''; return !y.hasKey ? '還沒設定 YOUTUBE_API_KEY，設好後排程每 15 分鐘自動搜 1 首（每天約 95 首）' : '已搜 ' + (y.checked || 0) + ' 首、找到 ' + (y.found || 0) + ' 首完整版伴奏；排程每 15 分鐘自動搜 1 首'; })(),
+          ytiRows: ((s.admYtInst && s.admYtInst.recent) || []).slice(0, 8).map(x => ({ id: '#' + x.id, t: x.found ? (x.title || x.vid) + '（' + (x.ch || '') + '）' : '沒找到', fg: x.found ? 'var(--good,#1f9d63)' : 'var(--text-3)' })),
+          ytiBusy: !!s.ytiBusy,
           /* 練歌房 AI 歌詞紀錄（worker/src/lyrics.js 的 lyrics_ai_log）：每次叫 AI 一筆，不限次數 */
           lyrLogStats: ((s.admLyrLog && s.admLyrLog.stats) || []).map(x => ({ k: ({ asr: 'AI 辨識（遊戲版）', 'asr-yt': 'AI 辨識（完整版）', align: '自動對齊' })[x.kind] || x.kind,
             v: (x.today || 0) + ' 次', sub: '今天成功 ' + (x.today_ok || 0) + '・近 7 天 ' + (x.week || 0) + ' 次（成功 ' + (x.week_ok || 0) + '）・' + (x.users || 0) + ' 人' })),
@@ -13818,7 +13823,20 @@ class Component extends DCLogic {
           this.setState({ admSecrets: r.secrets || this.state.admSecrets, secMsg: '已刪除。' }); }
         catch (er) { this.setState({ secMsg: '刪除失敗：' + ((er && er.message) || '') }); }
       },
+      onYtiRun: async () => {
+        this.setState({ ytiBusy: true, secMsg: '搜尋中…（10 首約 1,010 單位額度）' });
+        try { const r = await this.api('/admin/yt-inst/run', { method: 'POST', body: { n: 10 } });
+          this.setState({ ytiBusy: false, admYtInst: r, secMsg: r.quota ? '今天的 YouTube 額度用完了，明天會自動繼續' : '這次搜了 ' + (r.done || 0) + ' 首、找到 ' + (r.found || 0) + ' 首，還剩 ' + (r.left || 0) + ' 首' }); }
+        catch (er) { this.setState({ ytiBusy: false, secMsg: '搜尋失敗：' + ((er && er.message) || '') }); }
+      },
       onSecTest: async (e) => {
+        if (e && e.currentTarget && e.currentTarget.dataset.name === 'YOUTUBE_API_KEY') {   // YouTube 金鑰：實際搜 1 首試試
+          this.setState({ secBusy: true, secMsg: '測試中…（用 YouTube Data API 搜 1 首）' });
+          try { const r = await this.api('/admin/yt-inst/run', { method: 'POST', body: { n: 1 } });
+            this.setState({ secBusy: false, admYtInst: r, secMsg: r.skipped ? '還沒設定 YOUTUBE_API_KEY' : r.quota ? '金鑰可以用，但今天的額度用完了' : '可以用：搜了 ' + (r.done || 0) + ' 首、找到 ' + (r.found || 0) + ' 首' }); }
+          catch (er) { this.setState({ secBusy: false, secMsg: '測試失敗：' + ((er && er.message) || '') }); }
+          return;
+        }
         this.setState({ secBusy: true, secMsg: '測試中…（呼叫一次 Gemini）' });
         try { const r = await this.api('/admin/diag/gemini');
           const c = r.call || {};

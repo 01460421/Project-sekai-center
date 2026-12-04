@@ -24,6 +24,7 @@ import { checkPipeline, pipelineStatus } from './pipeline.js';
 import { listSecrets, setSecret } from './secrets.js';
 import { aiLogReport } from './lyrics.js';
 import { asrJobReport, setAsrJobPaused } from './asrjob.js';
+import { ytInstReport, runYtInst } from './ytinst.js';
 
 /* 模型 id 與參數依 claude-api skill 查證，不是憑記憶寫的。
    Opus 5 預設就跑 adaptive thinking，不必（也不能）再給 budget_tokens；
@@ -790,6 +791,13 @@ export async function handleAdmin(req, env, url, user) {
     /* 練歌房 AI 歌詞預先辨識排程（見 asrjob.js）：進度、暫停／繼續 */
     if (p === '/admin/asr-job' && req.method === 'GET') return json(await asrJobReport(env));
     if (p === '/admin/asr-job' && req.method === 'POST') { await setAsrJobPaused(env, !!body.paused); return json(await asrJobReport(env)); }
+
+    /* 練歌房完整版伴奏搜尋（YouTube Data API，見 ytinst.js）：進度、手動多跑幾首 */
+    if (p === '/admin/yt-inst' && req.method === 'GET') return json(await ytInstReport(env));
+    if (p === '/admin/yt-inst/run' && req.method === 'POST') {
+      try { const r = await runYtInst(env, Math.max(1, Math.min(20, +body.n || 10))); return json(Object.assign({ ok: true }, r, await ytInstReport(env))); }
+      catch (e) { return json({ error: 'yt', message: String((e && e.message) || e).slice(0, 160) }, 502); }
+    }
 
     /* 練歌房 AI 歌詞紀錄（辨識／對齊，每次叫 AI 一筆） */
     if (p === '/admin/lyrics-log' && req.method === 'GET') {
