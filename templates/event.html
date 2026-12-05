@@ -12,8 +12,8 @@
           <sc-if value="{{ hasLiveArt }}"><img src="{{ liveLogo }}" referrerpolicy="no-referrer" decoding="async" alt="{{ liveName }}" style="display:block;width:min(260px,70%);max-height:66px;object-fit:contain;object-position:left;margin:8px 0 2px"></sc-if>
           <div class="se-title" style="font-size:clamp(19px,2.8vw,26px);font-weight:800;line-height:1.3;margin-top:6px">{{ liveName }}</div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:9px">
-            <span style="font-size:12px;font-weight:700;padding:3px 11px;border-radius:999px;background:rgba(255,255,255,.16)">{{ liveType }}</span>
-            <sc-if value="{{ evTypeN }}"><span style="font-size:12px;font-weight:700;padding:3px 11px;border-radius:999px;background:{{ evTypeBg }};color:{{ evTypeFg }}">{{ evTypeN }}</span></sc-if>
+            <span style="font-size:12px;font-weight:700;padding:3px 11px;border-radius:999px;background:rgba(255,255,255,.16)"><sc-if value="{{ liveTypeNic }}"><img src="{{ liveTypeNic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ liveType }}</span>
+            <sc-if value="{{ evTypeN }}"><span style="font-size:12px;font-weight:700;padding:3px 11px;border-radius:999px;background:{{ evTypeBg }};color:{{ evTypeFg }}"><sc-if value="{{ evTypeNNic }}"><img src="{{ evTypeNNic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ evTypeN }}</span></sc-if>
             <span style="font-size:12px;font-weight:600;padding:3px 11px;border-radius:999px;background:rgba(255,255,255,.1);font-family:var(--font-num)">{{ liveRange }}</span>
             <button type="button" onClick="{{ onWatchGo }}" data-k="evEnd" title="結算前 24 小時用推播／信件提醒（可改時數）" style="font-size:12px;font-weight:700;border-radius:999px;background:rgba(255,255,255,.22);color:#fff;border:0;cursor:pointer;min-height:36px;padding:6px 13px">🔔 結算前提醒我</button>
           </div>
