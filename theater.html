@@ -80,7 +80,7 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
 .brand b{font-family:var(--serif);font-weight:600;font-size:16.5px;letter-spacing:1.5px;line-height:1.05;display:block}
 .brand small{display:block;font-size:8.5px;letter-spacing:3.4px;color:var(--gold);font-weight:600;line-height:1;margin-top:4px;font-family:var(--display);text-transform:uppercase}
 .evsel{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px 0 16px;border-radius:999px;flex:0 1 auto;min-width:0}
-.evsel select{font-family:var(--serif);font-size:13.5px;font-weight:600;letter-spacing:.5px;background:transparent;color:var(--ink);border:0;outline:0;max-width:300px;min-width:0;text-overflow:ellipsis;cursor:pointer}
+.evsel select{font-family:var(--serif);font-size:13.5px;font-weight:600;letter-spacing:.5px;background:transparent;color:var(--ink);border:0;outline:0;max-width:300px;min-width:0;text-overflow:ellipsis;cursor:pointer;align-self:stretch;min-height:40px}   /* 撐滿整個膠囊高度：原本實際能點的只有 22px */
 .evsel .live{display:none;align-items:center;gap:6px;font-family:var(--display);font-size:11px;font-weight:600;letter-spacing:2.2px;color:var(--rose);text-transform:uppercase}
 .evsel .live i{width:7px;height:7px;border-radius:50%;background:var(--rose);box-shadow:0 0 10px var(--rose);animation:pulse 1.6s ease-in-out infinite}
 .evsel.on .live{display:inline-flex}
@@ -91,7 +91,8 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
 .seg button:hover{color:var(--ink)}
 .seg button[aria-pressed=true]{color:var(--gold-2)}
 .seg button[aria-pressed=true]::after{transform:scaleX(1)}
-.seg.sm button{font-family:var(--display);font-weight:600;font-size:12.5px;letter-spacing:2px;text-transform:uppercase;padding:0 11px;height:30px}
+.seg.sm button{font-family:var(--display);font-weight:600;font-size:12.5px;letter-spacing:.5px;padding:0 11px;height:36px}
+.spdc{display:none;font-family:var(--display);font-size:11.5px;font-weight:600;letter-spacing:0;white-space:nowrap}
 .seg.sm button::after{bottom:5px;left:12px;right:12px}
 .spacer{flex:1}
 
@@ -127,10 +128,10 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
 .feed{list-style:none}
 .feed li{display:grid;grid-template-columns:44px 1fr auto auto;gap:9px;align-items:center;padding:5px 4px;border-bottom:1px solid var(--hair);cursor:pointer;font-size:12.5px;transition:background .2s}
 .feed li:hover,.feed li.on{background:color-mix(in oklab,var(--gold) 9%,transparent)}
-.feed li .t{font-family:var(--display);font-size:12px;color:var(--ink-3);font-weight:600;letter-spacing:.5px}
+.feed li .t{font-family:var(--display);font-size:12px;color:var(--ink-2);font-weight:600;letter-spacing:.5px}
 .feed li .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 .feed li .d{font-family:var(--display);font-weight:600;font-size:13.5px;color:var(--gold-2);letter-spacing:.3px}
-.feed li .r{font-family:var(--display);font-size:11px;color:var(--ink-3);font-weight:600;letter-spacing:1px;min-width:34px;text-align:right}
+.feed li .r{font-family:var(--display);font-size:12px;color:var(--ink-2);font-weight:600;letter-spacing:1px;min-width:34px;text-align:right}
 .feed li .d.big{color:var(--rose)}
 .board{list-style:none}
 .board li{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center;padding:4px 4px;border-bottom:1px solid var(--hair);cursor:pointer;font-size:12.5px}
@@ -148,14 +149,14 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
 /* ===== 選手剖析（左側抽屜） ===== */
 .player{position:fixed;top:calc(var(--bar-h,56px) + 14px);left:max(16px,env(safe-area-inset-left,0px));width:392px;max-height:calc(100vh - var(--bar-h,56px) - 126px);max-height:calc(100dvh - var(--bar-h,56px) - 126px);overflow:auto;z-index:24;border-radius:10px;background:var(--glass-2);backdrop-filter:blur(22px) saturate(1.15);-webkit-backdrop-filter:blur(22px) saturate(1.15);border:1px solid var(--line-2);box-shadow:var(--shadow);padding:16px 18px 14px;transform:translateX(-18px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .45s var(--ease),opacity .35s,visibility 0s .45s;scrollbar-width:thin;outline:1px solid var(--line);outline-offset:3px}
 .player.on{transform:none;opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
-.player .close{position:absolute;top:12px;right:12px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink-2);cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2}
+.player .close{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink-2);cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2}
 .player .close:hover{color:var(--gold-2);border-color:var(--line-2)}
 .player h2{font-size:18px;padding-right:30px}
 .player .uid{font-family:var(--display);font-size:11px;color:var(--ink-3);letter-spacing:1.5px;margin-top:2px}
 .hist{display:flex;align-items:flex-end;gap:3px;height:54px;margin-top:6px;border-bottom:1px solid var(--line-2);padding-bottom:1px}
 .hist i{flex:1;background:linear-gradient(180deg,var(--gold-2),var(--gold));opacity:.85;min-height:1px;position:relative}
 .hist i:hover{opacity:1}
-.hist i::after{content:attr(data-l);position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);font-family:var(--display);font-size:9.5px;color:var(--ink-3);white-space:nowrap}
+.hist i::after{content:attr(data-l);position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);font-family:var(--display);font-size:11px;color:var(--ink-2);white-space:nowrap}
 .sess{display:block;width:100%;height:34px;margin-top:22px}
 .spark{display:block;width:100%;height:60px;margin-top:4px}
 .tiny{font-family:var(--display);font-size:11px;color:var(--ink-3);letter-spacing:1px;font-weight:600}
@@ -218,7 +219,8 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
   .brand svg{width:24px;height:24px}
   .brand b{font-size:14px;letter-spacing:1px}
   .brand small{display:none}
-  .bar .ib{order:2;width:34px;height:34px}
+  .bar .ib{order:2;width:38px;height:38px}
+  .evsel .sc{display:none}
   .bar .ib svg{width:16px;height:16px}
   .bar .spacer{order:1}
   .evsel{order:3;flex:1 1 100%;height:40px}
@@ -228,17 +230,19 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
   .legend{left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom))}
   .legend .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   .chip{height:30px;font-size:12px}
-  .panel{top:auto;right:0;left:0;bottom:0;width:auto;max-height:min(58vh,calc(100vh - var(--bar-h,56px) - 16px));max-height:min(58dvh,calc(100dvh - var(--bar-h,56px) - 16px));border-radius:12px 12px 0 0;height:min(58vh,calc(100vh - var(--bar-h,56px) - 16px));height:min(58dvh,calc(100dvh - var(--bar-h,56px) - 16px));transform:translateY(100%);transition:transform .4s var(--ease);outline:none;z-index:23;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  .panel{top:auto;right:0;left:0;bottom:0;width:auto;max-height:min(58vh,calc(100vh - var(--bar-h,56px) - 16px));max-height:min(58dvh,calc(100dvh - var(--bar-h,56px) - 16px));border-radius:12px 12px 0 0;height:min(58vh,calc(100vh - var(--bar-h,56px) - 16px));height:min(58dvh,calc(100dvh - var(--bar-h,56px) - 16px));transform:translateY(100%);bottom:calc(76px + env(safe-area-inset-bottom));max-height:min(48dvh,calc(100dvh - var(--bar-h,56px) - 96px));height:min(48dvh,calc(100dvh - var(--bar-h,56px) - 96px));border-radius:12px;transition:transform .4s var(--ease);outline:none;z-index:23;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  .panel:not(.open){transform:translateY(calc(100% + 96px))}
   .panel.open{transform:none}
   .panel::before{content:'';display:block;width:36px;height:2px;background:var(--line-2);margin:0 auto 12px}
-  .player{top:auto;left:0;right:0;bottom:0;width:auto;max-height:min(70vh,calc(100vh - var(--bar-h,56px) - 16px));max-height:min(70dvh,calc(100dvh - var(--bar-h,56px) - 16px));border-radius:12px 12px 0 0;transform:translateY(24px);outline:none;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  .player{top:auto;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom));width:auto;max-height:min(50vh,calc(100vh - var(--bar-h,56px) - 96px));max-height:min(50dvh,calc(100dvh - var(--bar-h,56px) - 96px));border-radius:12px;transform:translateY(24px);outline:none;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
   .player.on{transform:none}
   .transport{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));height:56px;gap:8px}
   .transport .ib{width:38px;height:38px}
   .tnow{min-width:0}
   .tnow b{font-size:14px}
-  .tnow small{font-size:9.5px}
+  .tnow small{font-size:10.5px}
   .speed{display:none}
+  .transport .spdc{display:inline-flex}
   .tip{display:none}
   .ogtitle{left:24px;bottom:24px}
   select,input{font-size:16px}
@@ -246,7 +250,7 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
 @media (prefers-reduced-motion:reduce){body::before{animation:none}.evsel .live i{animation:none}.loading i::after{animation:none}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
-<link rel="stylesheet" href="./css/polish.css?v=8e02b26d18">
+<link rel="stylesheet" href="./css/polish.css?v=9bfd14c259">
 </head>
 <body>
 <canvas id="stage" tabindex="0" aria-label="脈動牆：橫軸是活動時間、縱軸是名次，每一點是一局"></canvas>
@@ -258,15 +262,15 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
     <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.5" fill="none" stroke="#d4b673" stroke-opacity=".55" stroke-width=".8"/><path d="M4 16h5l2-6 3 12 3-9 2 5 2-2h7" fill="none" stroke="#ecdcaa" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></svg>
     <span><b>衝榜劇場</b><small>Border Theatre · Every Game</small></span>
   </a>
-  <label class="evsel glass" id="evsel"><span class="sc" style="font-size:10px;color:var(--gold)">Event</span><select id="ev" aria-label="活動期數"></select><span class="live"><i></i>Live</span></label>
+  <label class="evsel glass" id="evsel"><span class="sc" style="font-size:11px;color:var(--gold)">活動</span><select id="ev" aria-label="活動期數"></select><span class="live"><i></i>進行中</span></label>
   <div class="seg glass" role="group" aria-label="檢視" id="mode">
     <button type="button" data-m="wall" aria-pressed="true">脈動牆</button>
     <button type="button" data-m="rhythm" aria-pressed="false">節奏熱圖</button>
   </div>
   <span class="spacer"></span>
-  <button class="ib" id="panelBtn" type="button" title="此刻與即時紀錄" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg></button>
-  <button class="ib" id="themeBtn" type="button" title="切換夜空／象牙"><svg viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a7 7 0 0 0 10.7 10.7z"/></svg></button>
-  <button class="ib" id="helpBtn" type="button" title="這是什麼？"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.6a2.4 2.4 0 1 1 3.4 2.2c-.7.4-1 .9-1 1.7M12 17h.01"/></svg></button>
+  <button class="ib" id="panelBtn" type="button" title="此刻與即時紀錄" aria-label="此刻與即時紀錄" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg></button>
+  <button class="ib" id="themeBtn" type="button" title="切換夜空／象牙" aria-label="切換夜空／象牙"><svg viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a7 7 0 0 0 10.7 10.7z"/></svg></button>
+  <button class="ib" id="helpBtn" type="button" title="這是什麼？" aria-label="說明"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.6a2.4 2.4 0 1 1 3.4 2.2c-.7.4-1 .9-1 1.7M12 17h.01"/></svg></button>
 </header>
 
 <aside class="legend" aria-label="圖例與篩選">
@@ -284,13 +288,14 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
 <div class="transport glass">
   <button class="ib" id="playBtn" type="button" aria-label="播放／暫停"><svg class="play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><svg class="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
   <div class="seg sm speed" role="group" aria-label="速度" id="speed">
-    <button type="button" data-s="900" aria-pressed="false">15 m/s</button>
-    <button type="button" data-s="3600" aria-pressed="true">1 h/s</button>
-    <button type="button" data-s="10800" aria-pressed="false">3 h/s</button>
+    <button type="button" data-s="900" aria-pressed="false" title="回放時每秒走 15 分鐘">每秒 15 分</button>
+    <button type="button" data-s="3600" aria-pressed="true" title="回放時每秒走 1 小時">每秒 1 時</button>
+    <button type="button" data-s="10800" aria-pressed="false" title="回放時每秒走 3 小時">每秒 3 時</button>
   </div>
+  <button class="ib spdc" id="spdCyc" type="button" aria-label="播放速度：每秒 1 時" title="切換播放速度">1 時/秒</button>
   <div class="scrub" id="scrub"><canvas id="scrubCv"></canvas><span class="lbl" id="scrubL"></span><span class="lbr" id="scrubR"></span><div class="ph" id="ph"></div></div>
   <div class="tnow"><b id="tnow">—</b><small id="tday"></small></div>
-  <button class="ib" id="liveBtn" type="button" title="跟著現在" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg></button>
+  <button class="ib" id="liveBtn" type="button" title="跟著現在" aria-label="跟著現在" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg></button>
 </div>
 
 <div class="tip" id="tip"></div>
@@ -344,7 +349,7 @@ const bandOf = r => r <= 10 ? 'top' : r <= 50 ? 'mid' : 'low';
 const BIG = 40000;
 
 /* ========== 狀態 ========== */
-const S = { ev: 0, meta: null, live: false, T: 0, follow: false, playing: false, speed: 3600, mode: 'wall', sel: null, hover: -1, bands: new Set(['top', 'mid', 'low']), big: false, panelOpen: true };
+const S = { ev: 0, meta: null, live: false, T: 0, follow: false, playing: false, speed: 3600, mode: 'wall', sel: null, hover: -1, bands: new Set(['top', 'mid', 'low']), big: false, panelOpen: !mobile() };   // 手機預設收起此刻面板：開著會把脈動牆蓋到只剩前 30 名
 const G = { n: 0, u: null, t: null, d: null, r: null, users: [], gaps: [], byUser: new Map(), lastT: 0, hourHist: null };
 const view = { k: 1, tx: 0, gk: 1, gtx: 0 };
 const EVENTS = new Map();   // id → { name, start, end, chara, unit, type }
@@ -489,7 +494,7 @@ function drawTimeAxis(r, t0, t1, labelsOnly) {
     for (let h = 0; h < 24; h += stepH) {
       const tt = dayStart + h * 3600; if (tt < t0 - 3600 || tt > t1 + 3600) continue; const x = xOf(tt, r); if (x < r.x || x > r.x + r.w) continue;
       if (!labelsOnly) { ctx.strokeStyle = rgba(gold, h === 0 ? (light ? .45 : .3) : (light ? .16 : .09)); ctx.lineWidth = h === 0 ? 1 : .8; ctx.beginPath(); ctx.moveTo(Math.round(x) + .5, r.y); ctx.lineTo(Math.round(x) + .5, r.y + r.h); ctx.stroke(); }
-      if (labelsOnly && x > r.x + 4 && x < r.x + r.w - 40) { ctx.fillStyle = rgba(gold, h === 0 ? (light ? .95 : .8) : (light ? .7 : .5)); const pxDay = pxPerH * 24; const lab = h === 0 ? (pxDay >= 110 ? 'DAY ' + dayIndex(cursor) + '  ' + fmtDate(cursor) : pxDay >= 48 ? 'D' + dayIndex(cursor) : (dayIndex(cursor) % 2 ? 'D' + dayIndex(cursor) : '')) : pad2(h) + ':00'; if (lab) { ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = rgba(colors.bg, .85); ctx.strokeText(lab, x + 6, r.y + 8); ctx.fillText(lab, x + 6, r.y + 8); } }
+      if (labelsOnly && x > r.x + 4 && x < r.x + r.w - 40) { ctx.fillStyle = rgba(gold, h === 0 ? (light ? .95 : .8) : (light ? .7 : .5)); const pxDay = pxPerH * 24; const lab = h === 0 ? (pxDay >= 110 ? '第 ' + dayIndex(cursor) + ' 天  ' + fmtDate(cursor) : pxDay >= 48 ? '第' + dayIndex(cursor) + '天' : (dayIndex(cursor) % 2 ? '第' + dayIndex(cursor) + '天' : '')) : pad2(h) + ':00'; if (lab) { const fs = ctx.fillStyle, tw = ctx.measureText(lab).width; ctx.fillStyle = rgba(colors.bg, light ? .78 : .72); ctx.fillRect(x + 3, r.y + 5, tw + 7, 17); ctx.fillStyle = fs; ctx.fillText(lab, x + 6, r.y + 8); }   /* 標籤壓在最亮的前十名條帶上：先墊一塊底色，字才看得清楚 */ }
     }
   }
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
@@ -541,8 +546,8 @@ function drawWall(time) {
   drawFrame(r);
   /* 軸名 */
   if ('letterSpacing' in ctx) ctx.letterSpacing = '2.5px';
-  ctx.fillStyle = rgba(gold, light ? .95 : .8); ctx.font = '600 12px ' + FONT_DISPLAY; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText('TIME', r.x + r.w - 12, r.y + r.h - 10);
-  ctx.save(); ctx.translate(r.x - 40, r.y + r.h / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '600 11px ' + FONT_DISPLAY; ctx.fillText('RANK', 0, 0); ctx.restore();
+  ctx.fillStyle = rgba(gold, light ? .95 : .8); ctx.font = '600 12px ' + FONT_DISPLAY; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.font = '600 12px ' + FONT_SERIF; { const tw = ctx.measureText('時間').width; ctx.save(); ctx.fillStyle = rgba(colors.bg, .72); ctx.fillRect(r.x + r.w - 18 - tw, r.y + r.h - 28, tw + 12, 20); ctx.restore(); } ctx.fillText('時間', r.x + r.w - 12, r.y + r.h - 10);
+  if (r.x >= 50) { ctx.save(); ctx.translate(r.x - 40, r.y + r.h / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '600 12px ' + FONT_SERIF; ctx.fillText('名次', 0, 0); ctx.restore(); }   // 手機左邊只夠放刻度：軸名會被切一半，就不畫
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
 }
 /* 節奏熱圖：日 × 小時，整個前百名或選中的選手，時間軸之前的局 */
@@ -561,12 +566,13 @@ let rhythmCell = null;
 function drawRhythm() {
   const r = rect(); const light = root.classList.contains('light'); const gold = colors.gold;
   const g = rhythmGrid(); const rows = g.cnt.length, cols = 24;
-  const cw = (r.w - 40) / cols, ch = Math.min(46, (r.h - 24) / rows); const ox = r.x + 40, oy = r.y + 24;
+  /* 上方留給標題（24px）與小時刻度（20px），下方留給色階圖例（40px）；格子高度依可用高度算，不再只用上半部 */
+  const cw = (r.w - 48) / cols, ch = Math.min(84, (r.h - 44 - 44) / rows); const ox = r.x + 48, oy = r.y + 44;
   if ('letterSpacing' in ctx) ctx.letterSpacing = '1px';
   ctx.font = '600 11px ' + FONT_DISPLAY; ctx.fillStyle = rgba(gold, light ? .85 : .62); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
   for (let h = 0; h < 24; h += 2) ctx.fillText(pad2(h), ox + (h + .5) * cw, oy - 6);
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  for (let d = 0; d < rows; d++) { ctx.fillText('D' + (d + 1), ox - 8, oy + (d + .5) * ch); }
+  ctx.font = '600 11.5px ' + FONT_SERIF; for (let d = 0; d < rows; d++) { ctx.fillText('第' + (d + 1) + '天', ox - 8, oy + (d + .5) * ch); }
   for (let d = 0; d < rows; d++) for (let h = 0; h < 24; h++) {
     const v = g.ep[d][h]; const a = g.mx ? Math.pow(v / g.mx, .6) : 0;
     const x = ox + h * cw, y = oy + d * ch;
@@ -577,7 +583,10 @@ function drawRhythm() {
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   drawFrame(r);
   if ('letterSpacing' in ctx) ctx.letterSpacing = '2.5px';
-  ctx.fillStyle = rgba(gold, light ? .95 : .8); ctx.font = '600 12px ' + FONT_DISPLAY; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText('HOUR OF DAY  (TAIPEI)', r.x + r.w - 12, r.y + r.h - 10);
+  ctx.fillStyle = rgba(gold, light ? .95 : .8); ctx.font = '600 12px ' + FONT_DISPLAY; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.font = '600 12px ' + FONT_SERIF; ctx.fillText('每日時段（台北時間）', r.x + r.w - 12, r.y + r.h - 10);
+  /* 色階圖例：亮度代表多少活動 P */
+  { const lx = ox, ly = oy + rows * ch + 14, lw = Math.min(180, r.w * .32); const gr = ctx.createLinearGradient(lx, 0, lx + lw, 0); gr.addColorStop(0, rgba(light ? '#9a7a30' : '#ecdcaa', .08)); gr.addColorStop(1, rgba(light ? '#9a7a30' : '#ecdcaa', light ? .93 : .98)); ctx.fillStyle = gr; ctx.fillRect(lx, ly, lw, 8); ctx.strokeStyle = rgba(gold, .4); ctx.lineWidth = 1; ctx.strokeRect(lx + .5, ly + .5, lw - 1, 7);
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; ctx.font = '500 11px ' + FONT_SERIF; ctx.fillStyle = rgba(gold, light ? .9 : .78); ctx.textBaseline = 'top'; ctx.textAlign = 'left'; ctx.fillText('0', lx, ly + 11); ctx.textAlign = 'right'; ctx.fillText(g.mx ? wan(g.mx) + ' P／小時' : '—', lx + lw, ly + 11); }
   ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = '500 12px ' + FONT_SERIF; if ('letterSpacing' in ctx) ctx.letterSpacing = '1px'; ctx.fillText(S.sel != null ? userName(S.sel) + ' 的節奏' : '前百名的節奏（活動 P）', r.x + 8, r.y + 4);
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   rhythmGeom = { ox, oy, cw, ch, rows, g };
@@ -600,6 +609,7 @@ function drawScrub() {
 
 /* ========== 面板 ========== */
 const panel = $('#panel');
+if (!S.panelOpen) { panel.classList.remove('open'); $('#panelBtn').setAttribute('aria-pressed', 'false'); }
 function renderPanel() {
   if (!S.meta) return;
   const st = statsAt(S.T); const e = S.meta; const abs = e.start + S.T; const d = twDate(abs);
@@ -609,8 +619,8 @@ function renderPanel() {
   const dbE = dbEvent(e.id);
   panel.innerHTML = `
     <h2>${esc(e.name || '第 ' + e.id + ' 期')}</h2>
-    <div class="sub">第 ${e.id} 期${dbE ? ' · ' + esc(dbE.type || '') + (dbE.chara ? ' · ' + esc(dbE.chara) : '') : ''}${S.live ? ' · Live' : ''}</div>
-    <div class="when"><b>${pad2(d.h)}:${pad2(d.mi)}</b><span>Day ${day} · ${d.mo}/${d.d}</span></div>
+    <div class="sub">第 ${e.id} 期${dbE ? ' · ' + esc(dbE.type || '') + (dbE.chara && dbE.chara !== dbE.type ? ' · ' + esc(dbE.chara) : '') : ''}${S.live ? ' · 進行中' : ''}</div>
+    <div class="when"><b>${pad2(d.h)}:${pad2(d.mi)}</b><span>第 ${day} 天 · ${d.mo}/${d.d}</span></div>
     <div class="prog"><i style="width:${pct}%"></i><em style="left:${pct}%"></em></div>
     <div class="rule"></div>
     <div class="grid">
@@ -655,11 +665,11 @@ function renderPlayer() {
       <div class="cell"><i>活動 P</i><b>${wan(p.ep)}</b></div>
       <div class="cell"><i>每局平均</i><b>${num(p.avg)}</b></div>
       <div class="cell"><i>最大一局</i><b>${num(p.mx)}</b></div>
-      <div class="cell"><i>局間中位</i><b>${Math.round(p.med / 60)}<small> 分</small></b></div>
+      <div class="cell"><i>局間中位</i><b>${p.med < 60 ? Math.round(p.med) + '<small> 秒</small>' : Math.round(p.med / 60) + '<small> 分</small>'}</b></div>
       <div class="cell"><i>最拚的時段</i><b>${pad2(p.bestHour)}:00</b></div>
     </div>
     <div class="h3">每局增量分布</div>
-    <div class="hist">${p.bins.map((v, k) => `<i style="height:${Math.max(2, v / mxBin * 100)}%" data-l="${k === 9 ? '6.3萬+' : (k * .7).toFixed(1) + '萬'}" title="${v} 局"></i>`).join('')}</div>
+    <div class="hist">${p.bins.map((v, k) => `<i style="height:${Math.max(2, v / mxBin * 100)}%" data-l="${k === 9 ? '6.3萬+' : k === 0 ? '0' : k === 5 ? '3.5萬' : ''}" title="${k === 9 ? '6.3 萬以上' : (k * .7).toFixed(1) + '–' + ((k + 1) * .7).toFixed(1) + ' 萬'}：${v} 局"></i>`).join('')}</div>
     <div class="h3" style="margin-top:26px">作息分段 <span class="tiny" style="margin-left:auto">${p.sessions.length} 段 · 間隔逾 30 分鐘即分段</span></div>
     <svg class="sess" viewBox="0 0 100 28" preserveAspectRatio="none">${sess}</svg>
     <div class="note">最長連打 ${fmtDur(p.longest.b - p.longest.a)}（${p.longest.n} 局、${wan(p.longest.ep)}）${p.rest ? '，最長休息 ' + fmtDur(p.rest) + '（' + fmtDate(e.start + p.restAt) + ' ' + fmtClock(e.start + p.restAt) + ' 起）' : ''}。</div>
@@ -679,7 +689,7 @@ function renderPlayer() {
 function setT(t, silent) { S.T = Math.max(0, Math.min(S.live ? liveT() : span(), t)); onTimeChanged(silent); dirty = true; kick(); }
 let panelTimer = 0;
 function onTimeChanged(throttle) {
-  const upd = () => { $('#tnow').textContent = S.meta ? fmtDate(S.meta.start + S.T) + ' ' + fmtClock(S.meta.start + S.T) : '—'; $('#tday').textContent = 'Day ' + dayIndex(S.meta.start + S.T) + (S.live && Math.abs(S.T - liveT()) < 30 ? ' · now' : ''); $('#ph').style.left = (S.T / span() * 100) + '%'; drawScrub(); if (!mobile() || S.panelOpen) renderPanel(); if (S.sel != null && playerBox.classList.contains('on')) renderPlayer(); };
+  const upd = () => { $('#tnow').textContent = S.meta ? fmtDate(S.meta.start + S.T) + ' ' + fmtClock(S.meta.start + S.T) : '—'; $('#tday').textContent = '第 ' + dayIndex(S.meta.start + S.T) + ' 天' + (S.live && Math.abs(S.T - liveT()) < 30 ? ' · 現在' : ''); $('#ph').style.left = (S.T / span() * 100) + '%'; drawScrub(); if (!mobile() || S.panelOpen) renderPanel(); if (S.sel != null && playerBox.classList.contains('on')) renderPlayer(); };
   if (!throttle) { upd(); return; }
   if (!panelTimer) panelTimer = setTimeout(() => { panelTimer = 0; upd(); }, 180);
 }
@@ -688,7 +698,10 @@ function fitTo(t1) { const r = rect(); const k = Math.max(1, span() / Math.max(3
 function ensureVisible(t) { const r = rect(); const x = xOf(t, r); if (x > r.x + r.w * .9 || x < r.x + r.w * .1) { view.gtx = r.w * .86 - (t / span()) * r.w * view.gk; clampView(); kick(); } }
 function centerOn(t) { const r = rect(); const k = Math.max(view.gk, 4); view.gk = k; view.gtx = r.w / 2 - (t / span()) * r.w * k; kick(); }
 $('#playBtn').addEventListener('click', () => { if (!S.meta) return; if (!S.playing && S.T >= (S.live ? liveT() : span()) - 1) S.T = 0; S.playing = !S.playing; if (S.playing) { S.follow = false; $('#liveBtn').setAttribute('aria-pressed', 'false'); } updatePlay(); kick(); });
-$('#speed').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; S.speed = +b.dataset.s; $('#speed').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+const SPD = { 900: '15 分', 3600: '1 時', 10800: '3 時' };
+function setSpeed(v) { S.speed = v; $('#speed').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.s === v)); const c = $('#spdCyc'); c.textContent = SPD[v] + '/秒'; c.setAttribute('aria-label', '播放速度：每秒 ' + SPD[v]); }
+$('#speed').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; setSpeed(+b.dataset.s); });
+$('#spdCyc').addEventListener('click', () => { const ks = [900, 3600, 10800]; setSpeed(ks[(ks.indexOf(S.speed) + 1) % ks.length]); });   // 手機放不下三顆速度鈕，改一顆循環切換
 $('#liveBtn').addEventListener('click', () => { if (!S.live) { toast('這一期已經結束，沒有「現在」可以跟'); return; } S.follow = !S.follow; $('#liveBtn').setAttribute('aria-pressed', S.follow); if (S.follow) { S.playing = false; updatePlay(); setT(liveT()); } });
 /* 拖曳時間軸 */
 const scrub = $('#scrub'); let scrubbing = false;
@@ -726,7 +739,7 @@ const endPointer = e => {
   pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null;
   if (drag && !drag.moved && e.type === 'pointerup') {
     if (S.mode === 'wall') { const h = hit(e.clientX, e.clientY); clearTimeout(clickTimer); clickTimer = setTimeout(() => { clickTimer = 0; if (h >= 0) selectPlayer(G.u[h], { force: true }); else if (S.sel != null) selectPlayer(null); }, 230); }   // 等 230 毫秒確定不是雙擊
-    else { const c = rhythmHit(e.clientX, e.clientY); if (c) { setT(Math.min(S.live ? liveT() : span(), (c.g.dayStart0 - S.meta.start) + c.d * 86400 + (c.h + 1) * 3600)); } }
+    else { const c = rhythmHit(e.clientX, e.clientY); if (c) { setT(Math.min(S.live ? liveT() : span(), (c.g.dayStart0 - S.meta.start) + c.d * 86400 + (c.h + 1) * 3600)); if (e.pointerType !== 'mouse') toast('第 ' + (c.d + 1) + ' 天 ' + pad2(c.h) + ':00 · ' + num(c.g.cnt[c.d][c.h]) + ' 局 · ' + wan(c.g.ep[c.d][c.h]) + ' P'); } }
   }
   drag = null; cv.classList.remove('grab');
 };
@@ -738,7 +751,7 @@ function rhythmHit(mx, my) { const gm = rhythmGeom; if (!gm) return null; const 
 const tip = $('#tip');
 function placeTip(x, y) { const w = tip.offsetWidth, h = tip.offsetHeight; let L = x + 18, T = y + 18; if (L + w > W - 10) L = x - w - 14; if (T + h > H - 10) T = y - h - 14; tip.style.left = L + 'px'; tip.style.top = T + 'px'; }
 function showTip(i, x, y) { if (mobile()) return; tip.innerHTML = `${esc(userName(G.u[i]))}<small>${fmtDate(S.meta.start + G.t[i])} ${fmtClock(S.meta.start + G.t[i])} · +${num(G.d[i])} · 第 ${G.r[i]} 名</small>`; tip.classList.add('on'); placeTip(x, y); }
-function showTipRhythm(c, x, y) { if (mobile()) return; const n = c.g.cnt[c.d][c.h], v = c.g.ep[c.d][c.h]; tip.innerHTML = `Day ${c.d + 1} · ${pad2(c.h)}:00–${pad2((c.h + 1) % 24)}:00<small>${num(n)} 局 · ${wan(v)}${n ? ' · 每局 ' + num(v / n) : ''}</small>`; tip.classList.add('on'); placeTip(x, y); }
+function showTipRhythm(c, x, y) { if (mobile()) return; const n = c.g.cnt[c.d][c.h], v = c.g.ep[c.d][c.h]; tip.innerHTML = `第 ${c.d + 1} 天 · ${pad2(c.h)}:00–${pad2((c.h + 1) % 24)}:00<small>${num(n)} 局 · ${wan(v)}${n ? ' · 每局 ' + num(v / n) : ''}</small>`; tip.classList.add('on'); placeTip(x, y); }
 function hideTip() { tip.classList.remove('on'); }
 
 /* ========== 篩選、模式、主題、說明、鍵盤、網址 ========== */
@@ -778,6 +791,8 @@ async function openEvent(id, q) {
   S.ev = id; S.meta = EVENTS.get(id) || { id, name: '第 ' + id + ' 期', start: 0, end: 86400 }; S.sel = null; S.hover = -1; playerBox.classList.remove('on');
   S.live = Date.now() / 1000 < S.meta.end && Date.now() / 1000 >= S.meta.start; $('#evsel').classList.toggle('on', S.live);
   $('#loading').hidden = false;
+  /* 舊活動要載很久：面板先換成載入中，不要繼續顯示上一期的數字 */
+  panel.innerHTML = `<h2>${esc(S.meta.name || '第 ' + id + ' 期')}</h2><div class="note" role="status">正在載入第 ${id} 期的逐場紀錄…</div>`;
   try { await loadGames(id); } catch (e) { loadingMsg('逐場紀錄載入失敗：' + e.message); return; }
   if (!G.n) { loadingMsg('追蹤器沒有第 ' + id + ' 期的紀錄'); }
   else $('#loading').hidden = true;

@@ -27,9 +27,13 @@ export function wzMembers() {
       const jpName = s.lang === 'ja' || s.lang === 'en' || jp;   // 日文、英文介面與日服模式用日服原名
       const T = e => (jp ? e.jpT : e.twT), CT = c => (jp ? [c[2], c[3]] : [c[4], c[5]]);
       const p2 = n => String(n).padStart(2, '0');
-      const fdt = t => { const d = new Date(t); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
-      const fd = t => { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate(); };
-      const fdy = t => { const d = new Date(t); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); };
+      // 全站統一：台服顯示台服時間（UTC+8）、日服顯示日本時間（UTC+9），不跟著裝置時區跑（排程預測頁同一套）
+      const TZ = (jp ? 9 : 8) * 3600000, Z8 = t => new Date(t + TZ);
+      const fdt = t => { const d = Z8(t); return d.getUTCFullYear() + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + ' ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()); };
+      const fd = t => { const d = Z8(t); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };
+      const fmd = t => { const d = Z8(t); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + ' ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()); };
+      const fdy = t => { const d = Z8(t); return d.getUTCFullYear() + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };
+      const tzN = jp ? '日本時間' : '台服時間';
       const nm = e => (jpName || !e.tw ? e.jp : e.tw);
       const chip = on => on ? { bg: 'var(--ink-grad)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
       const evTag = e => (e.fin ? '終章' : '第 ' + e.part + ' 期');
@@ -44,7 +48,7 @@ export function wzMembers() {
       const srvN = jp ? '日服' : '台服';
       if (now < st) {
         const days = Math.ceil((st - now) / 86400000);
-        out.wzState = srvN + ' WL3 第一期「' + nm(first) + '」' + fdt(st) + ' 開跑' + (!jp && first.twOff ? '（台服已公布）' : !jp ? '（預估）' : '');
+        out.wzState = srvN + ' WL3 第一期「' + nm(first) + '」' + fdt(st) + '（' + tzN + '）開跑' + (!jp && first.twOff ? '・台服已公布' : !jp ? '・預估' : '');
         out.wzCount = '還有 ' + days + ' 天';
       } else if (curE) {
         out.wzState = '進行中：' + evTag(curE) + '「' + nm(curE) + '」' + (curC ? '第 ' + curC[0] + ' 章・' + charN(curC[1]) + '（到 ' + fdt(CT(curC)[1]) + '）' : '（到 ' + fdt(T(curE)[1]) + '）');
@@ -59,8 +63,10 @@ export function wzMembers() {
       }
       out.wzHasCount = !!out.wzCount;
       out.wzLive = !!curE;
-      out.wzRange = srvN + ' ' + fdy(st) + ' – ' + fdy(en) + (jp ? '' : '（日服 ' + fdy(first.jpT[0]) + ' – ' + fdy(last.jpT[1]) + '）');
-      out.wzTzNote = jp ? '時間是你裝置的時區。' : '時間是你裝置的時區；台服 master 還沒有的期數照「日服同一時刻加一年」推估（排程預測頁有逐期回測命中率）。';
+      // 只有台服 master 已排的期數算「已公布」，其餘是預測，講清楚
+      const offN = E.filter(e => e.twOff).length;
+      out.wzRange = srvN + ' ' + fdy(st) + ' – ' + fdy(en) + (jp ? '' : (offN >= E.length ? '（全部已公布）' : offN ? '（前 ' + offN + ' 期已公布，之後為預測：日服加一年）' : '（預測：日服加一年）') + '・日服 ' + fdy(first.jpT[0]) + ' – ' + fdy(last.jpT[1]));
+      out.wzTzNote = jp ? '時間是日本時間（UTC+9）。' : '時間是台服時間（UTC+8）；台服 master 還沒有的期數照「日服同一時刻加一年」推估，逐期回測命中率見排程預測頁。';
 
       /* ---- 重點數字 ---- */
       const ch1 = E.find(e => !e.fin) || first, fin = E.find(e => e.fin) || last;
@@ -69,7 +75,8 @@ export function wzMembers() {
         { k: '期數', v: E.length + ' 期・' + nCh + ' 章' },
         { k: '總合力上限', v: ch1.cap ? this.n(ch1.cap) : '—' },
         { k: '後排支援隊', v: Z.supN + ' 張' },
-        { k: '滿配加成', v: ch1.bAll + '%／' + fin.bAll + '%', n: '章節／終章' },
+        { k: '章節滿配', v: ch1.bAll + '%' },
+        { k: '終章滿配', v: fin.bAll + '%' },
       ];
 
       /* ---- 時程 ---- */
@@ -85,7 +92,7 @@ export function wzMembers() {
           infoPatch: JSON.stringify({ eiId: e.id }),
           chs: e.ch.filter(c => c[1]).map(c => {
             const [ca, cb] = CT(c), cOn = ca <= now && now <= cb;
-            return { n: charN(c[1]), img: this.charaSd(c[1]), no: '第 ' + c[0] + ' 章', d: fd(ca) + ' – ' + fd(cb), c: this.CHARA_COLOR[c[1]] || 'var(--border)', on: cOn, bd: cOn ? '2px solid #3ec49a' : '1px solid var(--border)' };
+            return { n: charN(c[1]), img: this.charaSd(c[1]), no: '第 ' + c[0] + ' 章', d: fmd(ca) + ' – ' + fmd(cb), c: this.CHARA_COLOR[c[1]] || 'var(--border)', on: cOn, bd: cOn ? '2px solid #3ec49a' : '1px solid var(--border)' };
           }),
           isFin: e.fin,
           finNote: e.fin ? '終章不分章節，26 位角色一起；排名報酬看你終章期間最常用的隊長是誰。' : '',
@@ -109,27 +116,31 @@ export function wzMembers() {
 
       /* ---- 日服最終榜線 ---- */
       const tiers = Z.tiers, ti = Math.max(0, tiers.indexOf(+(s.wz && s.wz.tier) || 1000));
-      out.wzTiers = tiers.map(t => Object.assign({ v: String(t), n: 'T' + t.toLocaleString() }, chip(t === tiers[ti])));
+      // 選中的分段用實心主色＋白字，並給 aria-pressed（以前只靠一點底色差）
+      out.wzTiers = tiers.map(t => Object.assign({ v: String(t), n: 'T' + t.toLocaleString(), on: t === tiers[ti] }, t === tiers[ti] ? { bg: 'var(--accent-solid)', fg: '#fff', bd: 'transparent' } : chip(false)));
       out.wzTierN = 'T' + tiers[ti].toLocaleString();
       out.wzBorders = E.map(e => ({
         tag: evTag(e), name: nm(e), main: wan((e.main || [])[ti]),
         rows: e.ch.filter(c => c[1]).map(c => ({ n: charN(c[1]), img: this.charaSd(c[1]), no: '第 ' + c[0] + ' 章', v: wan((c[6] || [])[ti]) })),
       }));
       out.wzBorders.forEach(x => { x.hasRows = x.rows.length > 0; });
-      out.wzBorderNote = '日服每一章（章節榜）與整期（總榜）的最終榜線，資料來自本站的日服榜線資料庫。台服人數與日服不同，只能當量級參考；台服開跑後即時榜線看「WL 個榜」。';
+      out.wzBorderNote = '日服每一章（章節榜）與整期（總榜）的最終榜線，資料來自本站的日服榜線資料庫。日服人數較多，台服榜線通常較低，只能當量級參考；台服歷屆數字看「WL 榜線資料庫」，開跑後即時榜線看「WL 個榜」。';
 
       /* ---- WL3 限定卡 ---- */
       const evTagById = {}; E.forEach(e => { evTagById[e.id] = evTag(e); });
       out.wzCards = Z.cards.map(c => {
         const at = (this.SM_ATTR || {})[ATTRS[c[2]]] || ['', 'var(--text-3)'];
-        return { img: this.cardImg(c[3], 4), name: (jpName || !c[5]) ? c[4] : c[5], ch: charN(c[1]), at: at[0], atC: at[1], ev: evTagById[c[6]] || '' };
+        // 台服還沒有中文名的卡只能寫日文原名，標「日服名」免得以為是錯字
+        return { id: c[0], img: this.cardImg(c[3], 4), name: (jpName || !c[5]) ? c[4] : c[5], jpOnly: !jpName && !c[5], ch: charN(c[1]), at: at[0], atC: at[1], ev: evTagById[c[6]] || '' };
       });
       out.wzCardNote = '各章的活動卡就是 WL3 限定卡：章節期間是本期活動卡（+' + ch1.ec + '%），終章 26 張一起當限定卡（每張 +' + fin.ec + '%）。下一屆 WL 時，它們在後排會再多 +20。';
 
       /* ---- 相關卡池（台服預測卡池表裡掛在 WL3 期數的池） ---- */
       const ids = new Set(E.map(e => String(e.id)));
       const pools = (s.gachas || []).filter(g => g.eid && ids.has(String(g.eid)) && /World Link/.test(g.t || ''));
-      out.wzPools = pools.map(g => ({ n: g.n || '', t: g.t || '', d: (g.s || '') + ' – ' + (g.e || ''), ch: g.ch || '', note: g.note || '', hasNote: !!g.note, patch: JSON.stringify({ gachaGid: g.id }) }));
+      // 試算表備註（「可井WL1、WL2卡片 僅會出現…」）整理成通順的句子；類型用顯示名稱
+      const poolNote = t => String(t || '').replace(/可井\s*/g, '天井可兌換 ').replace(/\s*僅會出現\s*/g, '；卡池只會出現 ').replace(/\s+/g, ' ').trim();
+      out.wzPools = pools.map(g => ({ n: g.n || '', t: this.tone(g.t).label, d: (g.s || '') + ' – ' + (g.e || ''), ch: g.ch || '', note: poolNote(g.note), hasNote: !!g.note, patch: JSON.stringify({ gachaGid: g.id }) }));
       out.wzHasPools = out.wzPools.length > 0;
       out.wzPoolNote = jp ? '' : '台服卡池是預測時間（照日服同一天加一年），目前排到 ' + ((s.gachas || []).reduce((m, g) => (g.s && g.s > m ? g.s : m), '') || '—') + ' 開始的池。';   // 用開始日：常駐池的結束日寫 2099
 

@@ -15,10 +15,11 @@
             </sc-for>
           </div>
         </sc-if>
+        <sc-if value="{{ favMstLoad }}"><div style="font-size:12px;color:var(--text-3);padding:8px 2px" role="status">讀取豆森資料…</div></sc-if>
         <sc-if value="{{ favNoTodo }}"><div class="empty">目前沒有待辦，都做完了。</div></sc-if>
       </div>
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:18px 20px;background:var(--card);box-shadow:var(--sh-sm)">
-        <div style="display:flex;align-items:center;gap:9px;margin-bottom:12px"><span class="u-whbbb7"></span><span class="u-ffc0">收藏</span><span style="font-size:12px;color:var(--text-3);font-family:var(--font-num)">{{ favN }} 項</span></div>
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:12px"><span class="u-whbbb7"></span><span class="u-ffc0">收藏</span><span style="font-size:12px;color:var(--text-3);font-family:var(--font-num)">{{ favN }} 項</span><span class="u-f1"></span><span style="font-size:11px;color:var(--text-3)">存在這台裝置；登入後隨雲端同步</span></div>
         <sc-if value="{{ favEmpty }}"><div class="empty"><b>還沒有收藏</b>在卡片、角色、家具、歌曲或卡池的詳情視窗按 ☆ 就會出現在這裡。<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px"><button type="button" class="set-btn" onClick="{{ onGo }}" data-p="cards">去逛卡片圖鑑</button><button type="button" class="set-btn" onClick="{{ onGo }}" data-p="songs">去逛歌曲</button><button type="button" class="set-btn" onClick="{{ onGo }}" data-p="gacha">去看卡池</button></div></div></sc-if>
         <sc-for list="{{ favGroups }}" as="g" hint-placeholder-count="2">
           <div style="margin-bottom:12px">
@@ -26,8 +27,8 @@
             <div style="display:flex;flex-direction:column;gap:6px">
               <sc-for list="{{ g.items }}" as="f" hint-placeholder-count="3">
                 <div style="display:flex;align-items:center;gap:6px">
-                  <button type="button" onClick="{{ onDbRelated }}" data-p="{{ f.p }}" data-patch="{{ f.patchJson }}" style="flex:1;min-width:0;text-align:left;padding:9px 13px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">★ {{ f.n }}</button>
-                  <button type="button" onClick="{{ onFavRemove }}" data-k="{{ f.k }}" aria-label="移除收藏" title="移除收藏" style="width:32px;height:34px;flex:none;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card);color:var(--text-3);font-size:12px;cursor:pointer">✕</button>
+                  <button type="button" onClick="{{ onDbRelated }}" data-p="{{ f.p }}" data-patch="{{ f.patchJson }}" title="{{ f.n }}" style="flex:1;min-width:0;min-height:36px;text-align:left;padding:9px 13px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">★ {{ f.n }}</button>
+                  <button type="button" onClick="{{ onFavRemove }}" data-k="{{ f.k }}" aria-label="移除收藏" title="移除收藏" style="width:36px;height:36px;flex:none;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card);color:var(--text-3);font-size:12px;cursor:pointer">✕</button>
                 </div>
               </sc-for>
             </div>

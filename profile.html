@@ -75,9 +75,13 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 8px;b
 @media (max-width:640px){header{padding:8px 10px}header .logo span{display:none}header h1{font-size:16px}header h1 small{display:none}main{padding:10px}.card{padding:12px}.tab{padding:7px 8px;font-size:12.5px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 :root.embed,:root.embed body{height:auto;min-height:0}:root.embed header{display:none}:root.embed body::before{display:none}:root.embed main{padding:4px 2px}:root.embed .card{box-shadow:none}
+/* 內嵌時底色透明，跟外殼的 var(--card) 卡一致（以前露出一塊米色像壞掉的框）；伺服器跟著全站走，不另放一組切換 */
+:root.embed,:root.embed body{background:transparent}:root.embed #srv{display:none}
+#err.bad{text-align:left;border:1px solid var(--bad);border-radius:12px;background:color-mix(in oklab,var(--bad) 7%,transparent);color:var(--ink-2);padding:12px 14px;margin-top:10px}#err.bad b{color:var(--bad);font-size:14px;margin-bottom:4px}#err .row{margin-top:10px}
+@media(max-width:560px){#go{flex:1 1 100%}}
 </style>
 <script src="./js/sb-fallback.js?v=b99d8bb629"></script>
-<link rel="stylesheet" href="./css/polish.css?v=8e02b26d18">
+<link rel="stylesheet" href="./css/polish.css?v=9bfd14c259">
 </head>
 <body>
 <header>
@@ -90,8 +94,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 8px;b
     <div class="row">
       <div class="seg" id="srv" role="group" aria-label="伺服器"><button data-v="tw" aria-pressed="true">台服</button><button data-v="jp" aria-pressed="false">日服</button></div>
       <input type="text" id="pid" inputmode="numeric" placeholder="Player ID（純數字）" style="flex:1;min-width:200px" aria-label="Player ID">
-      <button class="btn pri" id="go">分析</button>
       <input type="text" id="vs" inputmode="numeric" placeholder="比較對象的 ID（選填）" style="flex:1;min-width:180px" aria-label="比較對象的 Player ID">
+      <button class="btn pri" id="go">分析</button>
     </div>
     <p class="note" style="margin-top:8px">台服讀 HiSekai 的公開檔案（遊戲內「公開個人檔案」要開）；兩服都會再去 Haruki 工具箱讀公開 suite（玩家要在工具箱上傳過並允許公開 API）才有每首歌、每位角色與材料的細節。資料只在你的瀏覽器裡整理，不會上傳。</p>
     <div id="load" hidden><div class="note" id="loadT"></div><div class="prog"><i id="loadB" style="width:0"></i></div></div>
@@ -129,6 +133,7 @@ const RAR = r => r === 9 ? '生日' : '★' + r;
 const parseBig = t => JSON.parse(t.replace(/("(?:[^"\\]|\\.)*")\s*:\s*(\d{16,})(?=\s*[,}\]])/g, '$1:"$2"'));
 $('#themeBtn').onclick = () => { const d = document.documentElement.classList.toggle('dark'); try { localStorage.setItem('sekai-profile-theme', d ? 'dark' : 'light'); } catch (e) {} };
 let SRV = 'tw';
+const EMBED = document.documentElement.classList.contains('embed') && window.parent !== window;
 $('#srv').querySelectorAll('button').forEach(b => b.onclick = () => { $('#srv').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); SRV = b.dataset.v; });
 $$('.tab').forEach(t => t.onclick = () => setTab(t.dataset.t));
 function setTab(k) { $$('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.t === k))); $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + k)); }
@@ -202,15 +207,23 @@ async function loadPlayer(id, srv, label) {
 }
 async function go() {
   const id = ($('#pid').value.match(/\d{6,20}/g) || []).pop() || '', vs = ($('#vs').value.match(/\d{6,20}/g) || []).pop() || '';
-  if (!id) return toast('請填 Player ID');
-  if (state.loading) return; state.loading = true; $('#err').hidden = true; $('#go').disabled = true;
+  // 有填但格式不對（例如只有 5 位數）要分開說，不然看起來像沒填
+  if (!id) return toast($('#pid').value.trim() ? 'Player ID 是 6～20 位數字，請再確認' : '請填 Player ID');
+  if (state.loading) return; state.loading = true; $('#err').hidden = true; $('#err').classList.remove('bad'); $('#go').disabled = true;
   try {
     state.A = await loadPlayer(id, SRV, '玩家');
     state.B = vs ? await loadPlayer(vs, SRV, '比較對象').catch(e => { toast('比較對象讀不到：' + e.message); return null; }) : null;
     try { if (SRV === 'tw') localStorage.setItem('sekai-profile-last', id); } catch (e) {}
     const u = new URL(location.href); u.searchParams.set('id', id); if (vs) u.searchParams.set('vs', vs); else u.searchParams.delete('vs'); u.searchParams.set('srv', SRV); history.replaceState(null, '', u);
+    // 內嵌時通知殼層把 ID 寫進 app 網址，重新整理或分享才不會掉
+    if (EMBED) { try { parent.postMessage({ sekaiProfile: { id, vs } }, '*'); } catch (er) {} }
     render();
-  } catch (e) { $('#err').hidden = false; $('#err').innerHTML = '<b>讀不到資料</b>' + esc(e.message); $('#res').hidden = true; }
+  } catch (e) {
+    // 錯誤和引導卡不要疊在一起；附上下一步可以按的按鈕
+    const E = $('#err'); E.hidden = false; E.classList.add('bad'); $('#res').hidden = true; $('#intro').hidden = true;
+    E.innerHTML = '<b>讀不到資料</b>' + esc(e.message) + '<div class="row"><a class="btn sm" href="https://haruki.seiunx.com/upload-data" target="_blank" rel="noopener">前往 Haruki 上傳 ↗︎</a><a class="btn sm" href="https://haruki.seiunx.com/user/game-account-bindings" target="_blank" rel="noopener">開啟公開 API ↗︎</a><button class="btn sm" id="errRetry">重試</button></div>';
+    const rt = $('#errRetry'); if (rt) rt.onclick = go;
+  }
   state.loading = false; $('#go').disabled = false;
 }
 $('#go').onclick = go; $('#pid').onkeydown = e => { if (e.key === 'Enter') go(); }; $('#vs').onkeydown = e => { if (e.key === 'Enter') go(); };
@@ -229,7 +242,8 @@ function render() {
     const spec = P.power ? { label: '綜合力', big: n(P.power.total) } : { label: 'Rank', big: String(P.rank || '—') };
     import('./js/share-result.js?v=9cbf7d2ec8').then(m => m.openShareResult(Object.assign({ ov: ['帳號分析', P.srv === 'tw' ? '台服' : '日服'], kv: kv.filter(x => x[0] !== spec.label).slice(0, 3), who: P.name + ' · ID ' + P.id, file: 'profile', url: location.href, toast }, spec))).catch(() => toast('圖卡產生失敗'));
   };
-  const sh = $('#shareBtn'); if (sh) sh.onclick = () => navigator.clipboard.writeText(location.href).then(() => toast('連結已複製')).catch(() => toast('複製失敗'));
+  // 內嵌時 location.href 是沒有頂欄的 embed 版，分享前拿掉 embed 參數
+  const sh = $('#shareBtn'); if (sh) sh.onclick = () => { const u = new URL(location.href); u.searchParams.delete('embed'); navigator.clipboard.writeText(u.href).then(() => toast('連結已複製')).catch(() => toast('複製失敗')); };
 }
 function hero(P) {
   const up = P.upload ? new Date(P.upload).toLocaleString() : '';

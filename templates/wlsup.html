@@ -1,6 +1,6 @@
 <!-- isWlsup 這一頁的模板。殼層 app.html 在 isWlsup 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
-  <div class="u-a3">
+  <div class="u-a3 wls-page">
     <div class="wls-wl3"><span>WL3（日服第 202 期起）的後排加成、終章主隊加成與 33.6 萬總合力上限，可以在「WL3 計算器」一起看，台服模式也能用。</span><button type="button" class="mk-chip" onClick="{{ onGo }}" data-p="wl3pow">前往 WL3 計算器</button></div>
 
     <!-- 這一頁只回答一個問題:我的後排加成是多少。所以數字放最上面,
@@ -9,10 +9,31 @@
          三種的控制項同時攤開就是原本最亂的地方。 -->
     <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:18px 20px;background:var(--card);box-shadow:var(--sh-sm);margin-bottom:13px">
       <div style="display:flex;align-items:baseline;gap:9px;flex-wrap:wrap">
-        <span style="font-size:13px;color:var(--text-2)">{{ wlsChLabel }} 的後排加成</span>
+        <span style="font-size:13px;color:var(--text-2)">{{ wlsTitle }}</span>
         <div class="u-f1"></div>
-        <button type="button" onClick="{{ onWlsHelp }}" style="padding:3px 11px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer">{{ wlsHelpBtn }}</button>
+        <button type="button" class="set-btn set-btn-s" onClick="{{ onWlsHelp }}" aria-expanded="{{ wlsHelpOn }}">{{ wlsHelpBtn }}</button>
       </div>
+    <sc-if value="{{ wlsReady }}">
+        <!-- 章節。這是最常動的設定：放在結果卡裡、數字正上方（以前擺在終章卡下面，手機要捲兩屏） -->
+        <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:8px">
+          <sc-for list="{{ wlsChChips }}" as="c" hint-placeholder-count="5">
+            <button type="button" onClick="{{ onWlsCh }}" data-v="{{ c.v }}" style="min-height:36px;padding:6px 13px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+          </sc-for>
+          <div class="u-f1"></div>
+          <sc-if value="{{ wlsFinBtnOn }}"><button type="button" onClick="{{ onWlsEv }}" data-v="{{ wlsFinEv }}" style="padding:5px 12px;border:none;border-radius:999px;background:var(--cta);color:#fff;font-size:11px;font-weight:700;cursor:pointer">{{ wlsFinBtn }}</button></sc-if>
+          <button type="button" onClick="{{ onWlsEvOpen }}" style="padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer">{{ wlsEvBtn }}</button>
+        </div>
+        <!-- 十三期平常收起來:換屆是偶爾才做一次的事，攤開會蓋過章節 -->
+        <sc-if value="{{ wlsEvOpen }}">
+          <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px;padding:9px 10px;border-radius:var(--r-md);background:var(--card-2)">
+            <sc-for list="{{ wlsEvChips }}" as="c" hint-placeholder-count="13">
+              <button type="button" onClick="{{ onWlsEv }}" data-v="{{ c.v }}" style="padding:5px 12px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }};opacity:{{ c.op }}">{{ c.n }}</button>
+            </sc-for>
+          </div>
+        </sc-if>
+
+    </sc-if>
+
       <sc-if value="{{ wlsHas }}">
         <div style="display:flex;align-items:baseline;gap:8px;margin-top:2px">
           <span style="font-size:40px;font-weight:800;color:var(--accent-deep);line-height:1.05">{{ wlsTotal }}</span>
@@ -21,12 +42,13 @@
         <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-top:3px">{{ wlsSummary }}</div>
       </sc-if>
       <div style="font-size:12px;color:var(--accent-deep);margin-top:6px">{{ wlsMsg }}</div>
+      <sc-if value="{{ wlsErrHas }}"><button type="button" class="wp-retry" onClick="{{ onWlsRetry }}" style="margin-top:8px">{{ wlsErrMsg }}</button></sc-if>
 
       <sc-if value="{{ wlsHelpOpen }}">
         <div style="margin-top:10px;padding:10px 12px;border-radius:var(--r-md);background:var(--card-2);font-size:11px;color:var(--text-3);line-height:1.85">
           每張卡 ＝ 角色加成 ＋ 專精 ＋ 技能等級 ＋ 該章限定卡固定值，取前 {{ wlsN }} 張。資格：原生團或支援團＝本章團。<br>
           當期的 {{ wlsBanned }} 張新卡不列入（前排用）；先前各屆 WL 卡照放，且保有該屆限定 +20%。<br>
-          終章例外：不限團體；角色加成與 WL1 限定 +20% 只認主隊隊長那一位；當期 26 張 WL2 限定卡一樣留給主隊。
+          終章例外：不限團體；角色加成與 WL1 限定 +20% 只認主隊隊長那一位；當期 {{ wlsBanned }} 張 WL{{ wlsSeason }} 限定卡一樣留給主隊。
         </div>
       </sc-if>
 
@@ -50,7 +72,7 @@
       <div style="height:1px;background:var(--border);margin:12px 0 11px"></div>
 
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:11px">
-        <label style="display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--text-2)">主隊隊長的角色
+        <label style="display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px;font-size:12px;font-weight:700;color:var(--text-2)"><span style="white-space:nowrap">主隊隊長的角色</span>
           <select aria-label="主隊隊長的角色" value="{{ wlsLeader }}" onChange="{{ onWlsFin }}" data-k="wlsLeader" sc-options="{{ wlsLeaderOpts }}" style="padding:7px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:13px;min-height:38px;cursor:pointer;outline:none"></select>
         </label>
         <span class="u-fc2">支援隊的角色加成、WL1 限定卡與稱號都認這一位</span>
@@ -63,7 +85,7 @@
           <button type="button" onClick="{{ onWlsFm }}" data-i="{{ m.i }}" data-f="lim" style="padding:6px 12px;border:none;border-radius:999px;background:{{ m.limBg }};color:{{ m.limFg }};font-size:12px;font-weight:700;cursor:pointer">{{ m.limBtn }}</button>
           <select aria-label="稀有度" value="{{ m.rar }}" onChange="{{ onWlsFm }}" data-i="{{ m.i }}" data-f="rar" sc-options="{{ wlsRarOpts }}" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:var(--r-sm);background:var(--card-2);color:var(--text);font-size:12px;min-height:34px;outline:none;opacity:{{ m.rarOp }}"></select>
           <select aria-label="專精" value="{{ m.mr }}" onChange="{{ onWlsFm }}" data-i="{{ m.i }}" data-f="mr" sc-options="{{ wlsMrOpts }}" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:var(--r-sm);background:var(--card-2);color:var(--text);font-size:12px;min-height:34px;outline:none"></select>
-          <span style="flex:1;min-width:120px;font-size:11px;color:var(--text-3)">{{ m.parts }}</span>
+          <span class="wls-parts" style="flex:1;min-width:120px;font-size:11px;color:var(--text-3)">{{ m.parts }}</span>
           <span style="flex:none;font-family:var(--font-num);font-weight:800;color:var(--accent-deep);font-size:13px">{{ m.sum }}</span>
         </div>
       </sc-for>
@@ -71,7 +93,7 @@
       <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:11px">
         <div>
           <div style="font-size:11px;font-weight:700;color:var(--text-3);margin-bottom:5px">隊內有幾種屬性</div>
-          <div class="chips-scroll" style="display:flex;gap:5px;flex-wrap:wrap">
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
             <sc-for list="{{ wlsFattrChips }}" as="c" hint-placeholder-count="5">
               <button type="button" onClick="{{ onWlsFin }}" data-k="wlsFattr" data-v="{{ c.v }}" style="padding:6px 12px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
             </sc-for>
@@ -79,7 +101,7 @@
         </div>
         <sc-if value="{{ wlsFunitOn }}"><div>
           <div style="font-size:11px;font-weight:700;color:var(--text-3);margin-bottom:5px">隊內有幾個團體（VS 卡算 VIRTUAL SINGER）</div>
-          <div class="chips-scroll" style="display:flex;gap:5px;flex-wrap:wrap">
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
             <sc-for list="{{ wlsFunitChips }}" as="c" hint-placeholder-count="5">
               <button type="button" onClick="{{ onWlsFin }}" data-k="wlsFunit" data-v="{{ c.v }}" style="padding:6px 12px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
             </sc-for>
@@ -112,24 +134,6 @@
 
     <sc-if value="{{ wlsReady }}">
     <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:16px 18px;background:var(--card);box-shadow:var(--sh-sm);margin-bottom:13px">
-      <!-- 章節。這是最常動的設定，所以擺第一個、永遠展開 -->
-      <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:8px">
-        <sc-for list="{{ wlsChChips }}" as="c" hint-placeholder-count="5">
-          <button type="button" onClick="{{ onWlsCh }}" data-v="{{ c.v }}" style="padding:6px 13px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
-        </sc-for>
-        <div class="u-f1"></div>
-        <sc-if value="{{ wlsFinBtnOn }}"><button type="button" onClick="{{ onWlsEv }}" data-v="{{ wlsFinEv }}" style="padding:5px 12px;border:none;border-radius:999px;background:var(--cta);color:#fff;font-size:11px;font-weight:700;cursor:pointer">{{ wlsFinBtn }}</button></sc-if>
-        <button type="button" onClick="{{ onWlsEvOpen }}" style="padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer">{{ wlsEvBtn }}</button>
-      </div>
-      <!-- 十三期平常收起來:換屆是偶爾才做一次的事，攤開會蓋過章節 -->
-      <sc-if value="{{ wlsEvOpen }}">
-        <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px;padding:9px 10px;border-radius:var(--r-md);background:var(--card-2)">
-          <sc-for list="{{ wlsEvChips }}" as="c" hint-placeholder-count="13">
-            <button type="button" onClick="{{ onWlsEv }}" data-v="{{ c.v }}" style="padding:5px 12px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }};opacity:{{ c.op }}">{{ c.n }}</button>
-          </sc-for>
-        </div>
-      </sc-if>
-
       <div style="height:1px;background:var(--border);margin:2px 0 10px"></div>
 
       <!-- 換算方式。三選一，下面只顯示選到那一種的控制項 -->
@@ -181,9 +185,10 @@
           <div style="font-size:12px;color:var(--text-2)">上傳截圖，可分多張，自動累加去重。</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 7px 24px">
-          <label style="display:inline-flex;align-items:center;padding:7px 16px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:12px;font-weight:800;cursor:pointer">
+          <!-- input 用視覺隱藏（不是 display:none），鍵盤才 Tab 得到 -->
+          <label class="wls-file" style="position:relative;display:inline-flex;align-items:center;min-height:36px;padding:7px 16px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:12px;font-weight:800;cursor:pointer">
             {{ wlsShotBtn }}
-            <input type="file" accept="image/*" multiple="multiple" onChange="{{ onWlsShot }}" style="display:none">
+            <input type="file" accept="image/*" multiple="multiple" onChange="{{ onWlsShot }}" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">
           </label>
           <button type="button" onClick="{{ onWlsFromOwn }}" style="padding:7px 15px;border:1px solid var(--accent);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:800;cursor:pointer">{{ wlsFromOwnBtn }}</button>
         </div>

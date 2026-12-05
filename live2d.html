@@ -25,15 +25,17 @@
 <link rel="stylesheet" href="./css/tokens.css?v=7362bd61ed">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="./css/fonts.css?v=04d34c69c7">
-<link rel="stylesheet" href="./css/tool.css?v=f1b2bc2fd4">
+<link rel="stylesheet" href="./css/tool.css?v=d804642574">
 <style>
 .layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:var(--space-4);margin-top:var(--space-5)}
 @media (max-width:860px){.layout{grid-template-columns:1fr}}
 .layout>*,.side>*{min-width:0}
 .side{display:flex;flex-direction:column;gap:var(--space-3);align-self:start}
-.outfits{display:flex;flex-direction:column;max-height:52dvh;overflow:auto;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface)}
-.outfits button{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-2);text-align:left;background:none;border:0;border-bottom:1px solid var(--line);font:400 13px/20px var(--font-sans);padding:var(--space-2) var(--space-3);cursor:pointer;color:var(--text)}
-.outfits button:last-child{border-bottom:0}
+.outfits{display:flex;flex-direction:column;max-height:52dvh;overflow:auto;list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface)}
+.outfits li{border-bottom:1px solid var(--line)}
+.outfits li:last-child{border-bottom:0}
+.outfits button{width:100%;min-height:40px;display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-2);text-align:left;background:none;border:0;border-bottom:1px solid var(--line);font:400 13px/20px var(--font-sans);padding:var(--space-2) var(--space-3);cursor:pointer;color:var(--text)}
+.outfits button{border-bottom:0}
 .outfits button>span{flex:1;min-width:0;overflow-wrap:anywhere}
 .outfits button:hover{background:var(--surface-2)}
 .outfits button[aria-current="true"]{background:var(--accent-tint);color:var(--text-strong);font-weight:700;box-shadow:inset 2px 0 0 var(--accent)}
@@ -44,35 +46,40 @@
 .msg{position:absolute;left:var(--space-3);bottom:var(--space-3);max-width:calc(100% - 24px);padding:var(--space-1) var(--space-3);font:500 12px/20px var(--font-mono);color:var(--text-muted);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm)}
 .msg:empty{display:none}
 .tools{display:flex;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-3);align-items:center}
-.tools label{flex-direction:row;align-items:center;gap:6px;margin-left:var(--space-1)}
-.tools input{accent-color:var(--accent-fill);width:16px;height:16px}
+.tools label{flex-direction:row;align-items:center;gap:8px;margin-left:var(--space-1);min-height:40px;padding:0 var(--space-2);cursor:pointer}   /* 整列都能點，不只 16px 的勾選框 */
+.tools input{accent-color:var(--accent-fill);width:18px;height:18px}
+.tools .btn[disabled]{opacity:.5;cursor:not-allowed}
+/* 手機：舞台矮一點，上下留得出能捲動頁面的空間；清單也矮一點，選了服裝看得到模型 */
+@media (max-width:860px){.stage{height:min(60dvh,560px)}.outfits{max-height:30dvh}}
 </style>
-<link rel="stylesheet" href="./css/polish.css?v=8e02b26d18">
+<link rel="stylesheet" href="./css/polish.css?v=9bfd14c259">
 </head>
 <body>
 <div class="wrap">
   <div class="topbar">
-    <a class="brand" href="/"><img src="./icons/icon.svg" alt="">SEKAI 資源中心</a>
-    <nav class="links" aria-label="相關頁面"><a class="btn sm" href="/assets">素材瀏覽器</a><a class="btn sm" href="/costumes">服裝圖鑑</a><a class="btn sm" href="/app?page=chars">角色</a></nav>
+    <a class="brand" href="./app.html"><img src="./icons/icon.svg" alt="">SEKAI 資源中心</a>
+    <nav class="links" aria-label="相關頁面"><a class="btn sm" href="./assets.html">素材瀏覽器</a><a class="btn sm" href="./app.html?page=costumes">服裝圖鑑</a><a class="btn sm" href="./app.html?page=chars">角色</a></nav>
   </div>
   <header class="hero">
-    <p class="overline">TOOLS · LIVE2D VIEWER</p>
+    <p class="overline">工具・Live2D 檢視器</p>
     <h1>Live2D 檢視器</h1>
-    <p class="sub">角色各套服裝的 Live2D 模型。視線會跟著游標（手機是手指）、頭髮與衣服有物理擺動；滾輪或雙指縮放、拖曳移動，可以存成透明背景 PNG。</p>
+    <p class="sub">角色各套服裝的 Live2D 模型。視線會跟著游標（手機是手指）、頭髮與衣服有物理擺動；滾輪、雙指或「＋／－」縮放，拖曳移動（滑鼠勾著視線跟隨時按住 Shift 拖曳），可以存成透明背景 PNG。</p>
   </header>
 
   <div class="layout">
     <div class="side card">
       <div class="seg" role="group" aria-label="伺服器"><button type="button" data-srv="tw" aria-pressed="true">台服</button><button type="button" data-srv="jp" aria-pressed="false">日服</button></div>
       <label>角色<select id="chara"></select></label>
-      <label>搜尋服裝資料夾<input type="search" id="q" placeholder="例如 unit、swim、cloth"></label>
-      <div class="outfits" id="outfits" role="list"></div>
+      <label>搜尋服裝<input type="search" id="q" placeholder="例如 泳裝、unit"></label>
+      <ul class="outfits" id="outfits" aria-label="服裝"></ul>
     </div>
     <div>
       <div class="stage" id="stage"><canvas id="cv" aria-label="Live2D 模型"></canvas><p class="msg" id="msg" role="status" aria-live="polite">載入中…</p></div>
       <div class="tools">
-        <button type="button" class="btn" id="fit">置中重設</button>
-        <button type="button" class="btn primary" id="png">存成 PNG</button>
+        <button type="button" class="btn" id="zin" aria-label="放大" disabled>＋</button>
+        <button type="button" class="btn" id="zout" aria-label="縮小" disabled>－</button>
+        <button type="button" class="btn" id="fit" disabled>置中重設</button>
+        <button type="button" class="btn primary" id="png" disabled>存成 PNG</button>
         <label><input type="checkbox" id="follow" checked> 視線跟著游標</label>
       </div>
     </div>
@@ -89,14 +96,20 @@ import { LIVE2D } from './data/live2d-models.js?v=b79c734a0c';
 const ORIGIN = 'https://storage.pjsk.moe', BUCKET = { tw: 'sekai-tw-assets', jp: 'sekai-jp-assets' };
 const NAMES = ['', '星乃一歌', '天馬咲希', '望月穗波', '日野森志步', '花里實乃理', '桐谷遙', '桃井愛莉', '日野森雫', '小豆澤心羽', '白石杏', '東雲彰人', '青柳冬彌',
   '天馬司', '鳳笑夢', '草薙寧寧', '神代類', '宵崎奏', '朝比奈真冬', '東雲繪名', '曉山瑞希', '初音未來', '鏡音鈴', '鏡音連', '巡音流歌', 'MEIKO', 'KAITO'];
-const TAG = { unit: '團體服', normal: '日常', jc: '國中', culture: '文化祭', sports: '運動服', swim: '泳裝', school: '制服', live: '演出', black: '暗色', child: '童年', casual: '便服' };
+const TAG = { unit: '團體服', normal: '日常', jc: '國中', culture: '文化祭', sports: '運動服', swim: '泳裝', school: '制服', live: '演出', black: '暗色', child: '童年', casual: '便服',
+  april: '愚人節', cloth: '服裝', night: '夜', band: '樂團', idol: '偶像', street: '街頭', wonder: '奇幻', lesson: '練習', wedding: '婚紗', fancostume: '應援服', sanrio: '三麗鷗聯動', yukata: '浴衣', pajamas: '睡衣', tuxedo: '燕尾服',
+  parttime: '打工', princess: '公主', priestess: '巫女', father: '父親', mother: '母親', young: '年輕時', brother: '兄長', fan: '粉絲', stage: '舞台', partner: '搭檔', long: '長版' };
+/* 配角資料夾是「角色名＋身分」黏在一起（sub_airichild、sub_anfather_rw）：拆出角色與身分 */
+const SUBN = { airi: '愛莉', an: '杏', akito: '彰人', haruka: '遙', kanade: '奏', mafuyu: '真冬', emu: '笑夢', ena: '繪名', mizuki: '瑞希', ichika: '一歌', saki: '咲希', honami: '穗波', shiho: '志步', minori: '實乃理', shizuku: '雫', kohane: '心羽', touya: '冬彌', tsukasa: '司', nene: '寧寧', rui: '類', otori: '鳳', kotaro: '小太郎' };
+const SUBW = /(child|father|mother|young|black|brother|fan|princess)$/;
+function tagOf(p, deep = 0) { const n = (p.match(/\d+$/) || [''])[0], k = p.replace(/\d+$/, ''), sfx = n ? ' ' + n : ''; if (TAG[k]) return TAG[k] + sfx; if (SUBN[k]) return SUBN[k] + sfx; const m = deep < 3 && SUBW.exec(k); if (m && m.index) return tagOf(k.slice(0, m.index), deep + 1) + '・' + TAG[m[1]] + sfx; return p; }
 const $ = id => document.getElementById(id);
 const st = { srv: 'tw', chara: '1', q: '', cur: '' };
 
 function charaOf(name) { const m = /^(?:v2_)?(\d\d)/.exec(name); return m ? String(+m[1]) : /^clb/.test(name) ? 'clb' : 'sub'; }
 function label(name) {
-  let s = name.replace(/^v2_/, '').replace(/^\d\d[a-z]+_?/, '');
-  const parts = s.split('_').filter(Boolean).map(p => TAG[p.replace(/\d+$/, '')] ? TAG[p.replace(/\d+$/, '')] + (p.match(/\d+$/) ? ' ' + p.match(/\d+$/)[0] : '') : p);
+  let s = name.replace(/^v2_/, '').replace(/^sub_/, '').replace(/^\d\d[a-z]+_?/, '');
+  const parts = s.split('_').filter(Boolean).map(p => tagOf(p));
   return (parts.join('・') || '預設') + (/^v2_/.test(name) ? '（新版）' : '');
 }
 function list() { return (LIVE2D[st.srv] || []); }
@@ -107,11 +120,14 @@ function fillChara() {
 }
 function fillOutfits() {
   const q = st.q.toLowerCase();
-  const rows = list().filter(x => charaOf(x[0]) === st.chara && (!q || x[0].toLowerCase().includes(q)));
-  $('outfits').innerHTML = rows.map(x => `<button type="button" role="listitem" data-m="${x[0]}"${x[0] === st.cur ? ' aria-current="true"' : ''}><span>${label(x[0])}</span><small>${x[0]}</small></button>`).join('') || '<p style="padding:10px 6px;color:var(--mute);font-size:13px">沒有符合的模型。</p>';
+  /* 中文服裝名（label）也比對：清單上看到「泳裝」，打「泳裝」卻找不到很怪 */
+  const rows = list().filter(x => charaOf(x[0]) === st.chara && (!q || (x[0] + ' ' + label(x[0])).toLowerCase().includes(q)));
+  $('outfits').innerHTML = rows.map(x => `<li><button type="button" data-m="${x[0]}"${x[0] === st.cur ? ' aria-current="true"' : ''}><span>${label(x[0])}</span><small>${x[0]}</small></button></li>`).join('') || '<li style="padding:10px 12px;color:var(--text-muted);font-size:13px">沒有符合的模型。</li>';
   return rows;
 }
 
+/* Cubism Core 或 pixi-live2d-display 被擋時 PIXI.live2d 不存在：說清楚，不要永遠停在「載入中…」 */
+if (!window.PIXI || !PIXI.live2d) { $('msg').textContent = 'Live2D 元件載入失敗（可能被網路或擋廣告外掛擋下），請重新整理或稍後再試'; throw new Error('Live2D 元件未載入'); }
 const app = new PIXI.Application({ view: $('cv'), resizeTo: $('stage'), backgroundAlpha: 0, antialias: true, autoDensity: true, resolution: Math.min(2, window.devicePixelRatio || 1), preserveDrawingBuffer: true });
 const { Live2DModel } = PIXI.live2d;
 Live2DModel.registerTicker(PIXI.Ticker);
@@ -128,7 +144,7 @@ function fit() {
 async function show(name) {
   const e = list().find(x => x[0] === name); if (!e) return;
   st.cur = name; fillOutfits(); writeHash();
-  $('msg').textContent = '載入模型 ' + name + '…';
+  $('msg').textContent = '載入模型 ' + label(name) + '…';
   const dir = ORIGIN + '/' + BUCKET[st.srv] + '/live2d/model/' + e[0] + '/';
   try {
     const json = await fetch(dir + e[1]).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
@@ -137,9 +153,9 @@ async function show(name) {
     const m = await Live2DModel.from(json, { autoInteract: $('follow').checked });
     if (st.cur !== name) { m.destroy(); return; }
     if (model) { app.stage.removeChild(model); model.destroy(); }
-    model = m; app.stage.addChild(model); fit();
+    model = m; app.stage.addChild(model); fit(); ['fit', 'png', 'zin', 'zout'].forEach(id => { $(id).disabled = false; });
     $('msg').textContent = label(name) + '（' + name + '）';
-  } catch (err) { $('msg').textContent = '模型載入失敗：' + (err && err.message || err); }
+  } catch (err) { console.warn(err); $('msg').textContent = '模型載入失敗，請換一套或稍後再試'; }
 }
 function writeHash() { const h = '#' + st.srv + '/' + st.cur; if (location.hash !== h) history.replaceState(null, '', h); }
 
@@ -150,20 +166,22 @@ $('stage').addEventListener('pointermove', e => {
   if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
   if (!model) return;
   if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) model.scale.set(Math.max(0.05, model.scale.x * d / pinch)); pinch = d; return; }
-  if (drag && !$('follow').checked) model.position.set(e.clientX - drag[0], e.clientY - drag[1]);
-  else if (drag && e.shiftKey) model.position.set(e.clientX - drag[0], e.clientY - drag[1]);
+  /* 觸控沒有 Shift：單指拖曳一律移動模型（視線跟隨照樣作用）；滑鼠勾著視線跟隨時按住 Shift 才拖 */
+  if (drag && (!$('follow').checked || e.shiftKey || e.pointerType !== 'mouse')) model.position.set(e.clientX - drag[0], e.clientY - drag[1]);
 });
 const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; if (!pts.size) drag = null; };
 $('stage').addEventListener('pointerup', up); $('stage').addEventListener('pointercancel', up);
 $('stage').addEventListener('wheel', e => { if (!model) return; e.preventDefault(); model.scale.set(Math.max(0.05, model.scale.x * (e.deltaY < 0 ? 1.1 : 0.9))); }, { passive: false });
 
 $('fit').onclick = fit;
+$('zin').onclick = () => { if (model) model.scale.set(model.scale.x * 1.1); };
+$('zout').onclick = () => { if (model) model.scale.set(Math.max(0.05, model.scale.x / 1.1)); };
 $('follow').onchange = () => { if (model) { model.autoInteract = $('follow').checked; if (!$('follow').checked) model.focus(app.renderer.screen.width / 2, app.renderer.screen.height / 2); } $('msg').textContent = $('follow').checked ? '視線跟著游標（按住 Shift 拖曳可移動）' : '可以拖曳移動模型'; };
 $('png').onclick = () => { if (!model) return; app.renderer.render(app.stage); const a = document.createElement('a'); a.download = (st.cur || 'live2d') + '.png'; a.href = $('cv').toDataURL('image/png'); a.click(); };
 $('chara').onchange = () => { st.chara = $('chara').value; const r = fillOutfits(); if (r[0]) show(r[0][0]); };
 $('q').oninput = () => { st.q = $('q').value.trim(); fillOutfits(); };
 document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('[data-srv]'); if (!b || b.dataset.srv === st.srv) return; st.srv = b.dataset.srv; document.querySelectorAll('[data-srv]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); fillChara(); const r = fillOutfits(); const keep = list().find(x => x[0] === st.cur); show(keep ? st.cur : (r[0] || [])[0]); });
-$('outfits').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) show(b.dataset.m); });
+$('outfits').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; show(b.dataset.m); if (matchMedia('(max-width:860px)').matches) $('stage').scrollIntoView({ behavior: 'smooth', block: 'start' }); });   // 手機舞台在清單下面：選了就捲過去
 window.addEventListener('resize', () => setTimeout(fit, 50));
 
 const hm = /^#(tw|jp)\/(.+)$/.exec(decodeURIComponent(location.hash || ''));

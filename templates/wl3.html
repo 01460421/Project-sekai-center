@@ -1,6 +1,6 @@
 <!-- isWl3 這一頁的模板。殼層 app.html 在 isWl3 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
-  <div class="u-a3 wp wz">
+  <div class="u-a3 wp wz wz-page">
     <sc-if value="{{ wzWait }}"><div class="empty loading">WL3 專區載入中…</div></sc-if>
     <sc-if value="{{ wzErrHas }}"><button type="button" class="wp-retry" onClick="{{ onWzRetry }}">{{ wzErr }}</button></sc-if>
     <sc-if value="{{ wzOn }}">
@@ -21,7 +21,7 @@
           <a class="bp-gimg" href="img/wl3/guide-1.webp?v=7c6c14d47e" target="_blank" rel="noopener"><img src="img/wl3/guide-1-thumb.webp?v=7c6c14d47e" alt="WL3 攻略上篇" loading="lazy"><span>上篇：時程・跟 WL2 的差別・章節主隊・後排・終章・綜合力上限・開跑前準備</span></a>
           <a class="bp-gimg" href="img/wl3/guide-2.webp?v=a85a6b85be" target="_blank" rel="noopener"><img src="img/wl3/guide-2-thumb.webp?v=a85a6b85be" alt="WL3 攻略下篇" loading="lazy"><span>下篇：日服每一章的最終榜線・26 張限定卡・WL3 卡池・Q&amp;A</span></a>
         </div>
-        <div class="bp-gbtns"><a class="mk-chip" href="img/wl3/guide.jpg?v=0b06033ac5" download="WL3攻略-一頁式.jpg">下載一頁式（上下合併）</a><a class="mk-chip" href="img/wl3/guide-1.png?v=7c6c14d47e" download="WL3攻略-上篇.png">下載上篇</a><a class="mk-chip" href="img/wl3/guide-2.png?v=a85a6b85be" download="WL3攻略-下篇.png">下載下篇</a></div>
+        <div class="bp-gbtns wz-gbtns"><a class="set-btn wz-gall" href="img/wl3/guide.jpg?v=0b06033ac5" download="WL3攻略-一頁式.jpg">下載一頁式（上下合併）</a><a class="set-btn" href="img/wl3/guide-1.png?v=7c6c14d47e" download="WL3攻略-上篇.png">下載上篇</a><a class="set-btn" href="img/wl3/guide-2.png?v=a85a6b85be" download="WL3攻略-下篇.png">下載下篇</a></div>
       </div>
 
       <div class="mk-card">
@@ -33,12 +33,12 @@
           <button type="button" class="wz-tool" onClick="{{ onWzGo }}" data-p="rank" data-patch="{{ wzPRank }}"><b>WL 個榜</b><span>開跑後每一章的即時排名、榜線與配隊建議</span></button>
           <button type="button" class="wz-tool" onClick="{{ onWzGo }}" data-p="borderdb" data-patch="{{ wzPBdb }}"><b>WL 榜線資料庫</b><span>歷屆每一章的最終榜線，附交換所規劃</span></button>
           <button type="button" class="wz-tool" onClick="{{ onWzGo }}" data-p="tut" data-patch="{{ wzPTut }}"><b>WL 配隊教學</b><span>四位同團＋五色、終章怎麼配</span></button>
-          <button type="button" class="wz-tool" onClick="{{ onGo }}" data-p="sched"><b>排程預測</b><span>台服未來活動與卡池的推估時間與命中率</span></button>
         </div>
       </div>
 
       <div class="mk-card">
         <div class="mk-h"><b>時程</b><i>{{ wzTzNote }}</i></div>
+        <div style="margin:-4px 0 10px"><button type="button" class="set-btn set-btn-s" onClick="{{ onGo }}" data-p="sched">排程預測：推估時間與命中率 ›</button></div>
         <div class="wz-evs">
           <sc-for list="{{ wzEvents }}" as="e" hint-placeholder-count="6">
             <div class="wz-ev">
@@ -73,7 +73,7 @@
 
       <div class="mk-card">
         <div class="mk-h"><b>日服最終榜線</b><i>{{ wzTierN }}</i></div>
-        <div class="chips-scroll wp-chips"><sc-for list="{{ wzTiers }}" as="c" hint-placeholder-count="6"><button type="button" class="mk-chip" onClick="{{ onWzTier }}" data-v="{{ c.v }}" style="border-color:{{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div>
+        <div class="chips-scroll wp-chips"><sc-for list="{{ wzTiers }}" as="c" hint-placeholder-count="6"><button type="button" class="mk-chip" onClick="{{ onWzTier }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="border-color:{{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div>
         <div class="wz-bds">
           <sc-for list="{{ wzBorders }}" as="g" hint-placeholder-count="6">
             <div class="wz-bd">
@@ -85,13 +85,14 @@
           </sc-for>
         </div>
         <div class="wp-sub" style="margin-top:8px">{{ wzBorderNote }}</div>
+        <button type="button" class="set-btn set-btn-s" onClick="{{ onWzGo }}" data-p="borderdb" data-patch="{{ wzPBdb }}">WL 榜線資料庫 ›</button>
       </div>
 
       <div class="mk-card">
         <div class="mk-h"><b>WL3 限定卡</b><i>26 張</i></div>
         <div class="wz-cards">
           <sc-for list="{{ wzCards }}" as="c" hint-placeholder-count="26">
-            <div class="wz-card"><img src="{{ c.img }}" referrerpolicy="no-referrer" alt="" loading="lazy"><div class="wz-card-t"><b class="notranslate">{{ c.name }}</b><span>{{ c.ch }}・<em style="color:{{ c.atC }}">{{ c.at }}</em></span><span>{{ c.ev }}</span></div></div>
+            <button type="button" class="wz-card" onClick="{{ onGachaCard }}" data-id="{{ c.id }}"><img src="{{ c.img }}" referrerpolicy="no-referrer" alt="" loading="lazy"><div class="wz-card-t"><b class="notranslate">{{ c.name }}</b><sc-if value="{{ c.jpOnly }}"><small class="wz-jp">日服名</small></sc-if><span>{{ c.ch }}・<em style="color:{{ c.atC }}">{{ c.at }}</em></span><span>{{ c.ev }}</span></div></button>
           </sc-for>
         </div>
         <div class="wp-sub" style="margin-top:8px">{{ wzCardNote }}</div>

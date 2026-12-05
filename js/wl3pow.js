@@ -264,7 +264,8 @@ export function wpMembers() {
       out.wpTeams = ev[9].length > 1 ? ev[9].map((t, i) => {
         const on = JSON.stringify(t) === JSON.stringify(team);
         const diff = t.filter(id => !ev[9][0].includes(id)).map(id => WP_CHARS[D.cards[String(id)][0]]);
-        return Object.assign({ v: String(i), n: '組合 ' + (i + 1) + (i === 0 ? '（綜合力最高）' : diff.length ? '（換：' + diff.join('、') + '）' : ''), on }, chip(on));
+        // chip 只留「組合 N」，換掉的角色放 title（以前一顆 chip 244px 寬）
+        return Object.assign({ v: String(i), n: '組合 ' + (i + 1) + (i === 0 ? '・最高' : ''), title: i === 0 ? '綜合力最高' : diff.length ? '換：' + diff.join('、') : '', on }, chip(on));
       }) : [];
       out.wpHasTeams = out.wpTeams.length > 0;
 
@@ -336,11 +337,11 @@ export function wpMembers() {
         const c = p.card, at = AT(c.attr);
         const same = Object.entries(D.cards).filter(([, x]) => x[0] === c.ch && (!x[9] || x[9] <= until)).map(([id, x]) => ({ id: +id, s: x[4] + x[5] + x[6] + (WP_CANVAS[x[2]] || 0), x }))
           .sort((a, b) => (evIds.has(b.id) - evIds.has(a.id)) || b.s - a.s).slice(0, 40);
-        return { i: String(i), img: this.cardImg(c.abn, c.rar), ch: WP_CHARS[c.ch] || '#' + c.ch, at: at[0], atC: at[1], tag: c.rar === 9 ? '生日' : '★4', name: c.name,
+        return { i: String(i), no: String(i + 1), img: this.cardImg(c.abn, c.rar), ch: WP_CHARS[c.ch] || '#' + c.ch, at: at[0], atC: at[1], tag: c.rar === 9 ? '生日' : '★4', name: c.name,
           ev: evIds.has(c.id), mr: String(cfg.mr[i] != null ? cfg.mr[i] : 5), base: this.n(p.base), total: this.n(p.total),
           mrOpts: [0, 1, 2, 3, 4, 5].map(v => ({ v: String(v), n: '專精 ' + v })),
           chv: String(c.ch), chOpts: WP_CHARS.slice(1).map((n, k) => ({ v: String(k + 1), n })),
-          card: String(c.id), cardOpts: same.map(o => ({ v: String(o.id), n: (evIds.has(o.id) ? '【活動卡】' : '') + o.x[7] + '・' + this.n(o.s) + '・' + AT(o.x[1])[0] })) };
+          card: String(c.id), cardOpts: same.map(o => ({ v: String(o.id), n: o.x[7] + '・' + this.n(o.s) + '・' + AT(o.x[1])[0] + (evIds.has(o.id) ? '・活動卡' : '') })) };   // 卡名放前面，窄選單才看得到是哪張
       });
 
       /* 結果 */
@@ -456,7 +457,7 @@ export function wpMembers() {
         onWpSmr: e => this.wpSet({ smr: num(e) }),
         onWpSsl: e => this.wpSet({ ssl: num(e) }),
         onWpTitle: e => this.wpSet({ title: e.currentTarget.dataset.v !== 'off' }),
-        onWpReset: () => { const D = this._wp, lim = D.lim, area = {}, gate = {}; D.area.forEach(it => { area[it[0]] = Math.min(lim.area, it[5].length); }); WP_UNITS.forEach(u => { gate[u] = lim.gate; }); this.wpSet({ area, gate, doll: {}, rank: {}, mr: [5, 5, 5, 5, 5], msg: '已重設：區域道具與大門滿級、玩偶 0、角色等級 50、專精 5。' }); },
+        onWpReset: () => { try { if (!confirm('要把區域道具、大門、玩偶、角色等級與專精全部重設嗎？')) return; } catch (er) {} const D = this._wp, lim = D.lim, area = {}, gate = {}; D.area.forEach(it => { area[it[0]] = Math.min(lim.area, it[5].length); }); WP_UNITS.forEach(u => { gate[u] = lim.gate; }); this.wpSet({ area, gate, doll: {}, rank: {}, mr: [5, 5, 5, 5, 5], msg: '已重設：區域道具與大門滿級、玩偶 0、角色等級 50、專精 5。' }); },
       };
     },
   };

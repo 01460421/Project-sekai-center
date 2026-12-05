@@ -10,8 +10,12 @@
     <!-- 榜線分析 -->
     <sc-if value="{{ anaIsBorder }}">
       <div style="font-size:12px;color:var(--text-3);margin-bottom:9px;font-family:var(--font-num)">{{ anaMeta }}</div>
-      <div style="padding:10px 14px;border-radius:var(--r-md);background:var(--card-2);color:var(--text-2);font-size:12px;line-height:1.6;margin-bottom:8px">{{ anaMethod }}</div>
-      <div style="padding:9px 14px;border-radius:var(--r-md);background:color-mix(in oklab,#e0576a 8%,transparent);color:var(--text-2);font-size:11px;line-height:1.6;margin-bottom:12px">{{ anaBias }}</div>
+      <!-- 方法說明收進摺疊（以前兩大段色塊把走勢圖推到畫面外） -->
+      <details style="padding:9px 14px;border-radius:var(--r-md);background:var(--card-2);color:var(--text-2);font-size:12px;line-height:1.6;margin-bottom:12px">
+        <summary style="cursor:pointer;font-weight:700">預測方法與回測誤差</summary>
+        <div style="margin-top:6px">{{ anaMethod }}</div>
+        <div style="margin-top:6px;padding:8px 12px;border-radius:var(--r-sm);background:color-mix(in oklab,var(--bad) 8%,transparent)">{{ anaBias }}</div>
+      </details>
       <div class="chart-wrap" style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:16px 18px;margin-bottom:13px">
         <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px">
           <span class="u-ffc20">{{ anaChartTitle }}</span>
@@ -19,7 +23,7 @@
         </div>
         <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:11px">
           <sc-for list="{{ anaTierChips }}" as="c" hint-placeholder-count="17">
-            <button type="button" onClick="{{ onAnaTier }}" data-v="{{ c.v }}" style="padding:5px 11px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+            <button type="button" onClick="{{ onAnaTier }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-height:32px;padding:5px 11px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
           </sc-for>
           <sc-if value="{{ anaBMore }}">
             <button type="button" onClick="{{ onAnaMoreB }}" style="padding:5px 11px;border:1px dashed var(--border-2);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:11px;font-weight:700;cursor:pointer">更多 ▾</button>
@@ -37,7 +41,7 @@
         <line class="cx-line" style="opacity:0;transition:opacity .12s" x1="0" y1="0" x2="0" y2="0" stroke="var(--accent-deep)" stroke-width="1" stroke-dasharray="2 3"></line>
         <circle class="cx-dot" style="opacity:0;transition:opacity .12s" cx="0" cy="0" r="4" fill="var(--card)" stroke="var(--accent)" stroke-width="2.4"></circle>
             <sc-for list="{{ anaChartTicks }}" as="t" hint-placeholder-count="3">
-              <text x="{{ t.x }}" y="{{ anaChartH }}" fill="var(--text-3)" font-size="10" text-anchor="middle">{{ t.l }}</text>
+              <text x="{{ t.x }}" y="{{ anaChartH }}" fill="var(--text-3)" font-size="9" text-anchor="{{ t.a }}">{{ t.l }}</text>
             </sc-for>
           </svg>
           <div data-readout="border" style="min-height:17px;user-select:none;-webkit-user-select:none;font-size:12px;font-weight:700;color:var(--accent-deep);font-family:var(--font-num);opacity:0;transition:opacity .12s;margin-top:6px">—</div>
@@ -57,10 +61,11 @@
           <span>我的時速 <b class="u-cf6">{{ anaMySpeed }}</b></span>
         </div>
       </sc-if>
+      <sc-if value="{{ anaNoPid }}"><button type="button" class="set-btn" onClick="{{ onGo }}" data-p="settings" style="margin-bottom:10px">綁定 Player ID 後顯示你和每條線的差距 →</button></sc-if>
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);overflow-x:auto;min-height:{{ anaTblMin }}">
         <div style="min-width:{{ anaMinW }}">
           <div style="display:grid;grid-template-columns:{{ anaCols }};gap:8px;padding:11px 16px;border-bottom:1px solid var(--border);font-size:11px;font-weight:800;color:var(--text-3)">
-            <span>段位</span><span>目前分數</span><sc-if value="{{ anaWide }}"><span class="u-t4">實測時速</span></sc-if><sc-if value="{{ anaWide }}"><span style="text-align:center">依據</span></sc-if><span class="u-t4">預測終線</span><span class="u-t4">與我差距</span><sc-if value="{{ anaWide }}"><span class="u-t4">我需時</span></sc-if>
+            <span>段位</span><span>目前分數</span><sc-if value="{{ anaWide }}"><span class="u-t4">實測時速</span></sc-if><sc-if value="{{ anaWide }}"><span style="text-align:center">依據</span></sc-if><span class="u-t4">預測終線</span><sc-if value="{{ anaHasPid }}"><span class="u-t4">與我差距</span></sc-if><sc-if value="{{ anaWidePid }}"><span class="u-t4">我需時</span></sc-if>
           </div>
           <sc-for list="{{ anaBorderRows }}" as="b" hint-placeholder-count="17">
             <div style="display:grid;grid-template-columns:{{ anaCols }};gap:8px;padding:11px 16px;border-bottom:1px solid var(--border);font-size:13px;align-items:center">
@@ -68,9 +73,9 @@
               <span style="font-family:var(--font-num);font-weight:700;color:var(--ink)">{{ b.score }}</span>
               <sc-if value="{{ anaWide }}"><span style="text-align:right;font-family:var(--font-num);color:var(--text-2)">{{ b.speed }}</span></sc-if>
               <sc-if value="{{ anaWide }}"><span style="text-align:center"><span style="display:inline-block;padding:2px 8px;border-radius:999px;background:{{ b.srcBg }};color:{{ b.srcFg }};font-size:11px;font-weight:700">{{ b.src }}</span></span></sc-if>
-              <span style="text-align:right;font-family:var(--font-num);font-weight:800;color:var(--ink)">{{ b.proj }}<br><span style="font-size:11px;font-weight:600;color:var(--text-3)">{{ b.rng }}</span> <span title="{{ b.refTip }}" style="font-size:11px;font-weight:600;color:{{ b.refFg }};cursor:help">{{ b.ref }}</span></span>
-              <span style="text-align:right;font-family:var(--font-num);color:{{ b.gapFg }}">{{ b.gap }}</span>
-              <sc-if value="{{ anaWide }}"><span style="text-align:right;font-size:12px;color:var(--text-3)">{{ b.need }}</span></sc-if>
+              <span style="text-align:right;font-family:var(--font-num);font-weight:800;color:var(--ink)">{{ b.proj }}<br><span style="font-size:11px;font-weight:600;color:var(--text-3)">{{ b.rng }}</span><br><span title="{{ b.refTip }}" style="font-size:11px;font-weight:600;color:{{ b.refFg }};cursor:help">{{ b.ref }}</span></span>
+              <sc-if value="{{ anaHasPid }}"><span style="text-align:right;font-family:var(--font-num);color:{{ b.gapFg }}">{{ b.gap }}</span></sc-if>
+              <sc-if value="{{ anaWidePid }}"><span style="text-align:right;font-size:12px;color:var(--text-3)">{{ b.need }}</span></sc-if>
             </div>
           </sc-for>
         </div>
@@ -84,7 +89,7 @@
     <!-- 玩家分析 -->
     <sc-if value="{{ anaIsPlayer }}">
       <sc-if value="{{ anaPlayerOk }}">
-        <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:17px 19px;margin-bottom:13px">
+        <div id="ana-detail" style="scroll-margin-top:80px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:17px 19px;margin-bottom:13px">
           <div style="display:flex;align-items:baseline;gap:11px;flex-wrap:wrap;margin-bottom:13px">
             <span style="font-family:var(--font-num);font-size:20px;font-weight:800;color:var(--accent-deep)">{{ anaPRank }}</span>
             <span class="u-ffc0">{{ anaPName }}</span>
@@ -166,7 +171,7 @@
         </div>
 
         <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:17px 19px;margin-bottom:13px">
-          <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:11px">與各段榜線的距離</div>
+          <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:11px">{{ anaBorderGapTitle }}</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,168px),1fr));gap:8px">
             <sc-for list="{{ anaBorderGap }}" as="g" hint-placeholder-count="17">
               <div style="border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);padding:9px 12px;font-size:12px">
@@ -250,7 +255,7 @@
     <sc-if value="{{ anaIsHistory }}">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:17px 19px;margin-bottom:13px">
         <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
-          <input type="text" placeholder="輸入玩家 ID…" value="{{ hisInput }}" onInput="{{ onField }}" data-k="hisInput" style="flex:1;min-width:180px;padding:10px 15px;border:1.5px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text);font-size:13px;outline:none" style-focus="border-color:var(--accent)">
+          <input type="text" inputmode="numeric" enterkeyhint="search" aria-label="玩家 ID" placeholder="輸入玩家 ID…" value="{{ hisInput }}" onInput="{{ onField }}" data-k="hisInput" style="flex:1;min-width:180px;padding:10px 15px;border:1.5px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text);font-size:13px;outline:none" style-focus="border-color:var(--accent)">
           <button type="button" onClick="{{ onHisGo }}" style="padding:10px 18px;border:none;border-radius:999px;background:var(--cta);color:#fff;font-size:13px;font-weight:700;cursor:pointer">查詢</button>
           <button type="button" onClick="{{ onHisMe }}" style="padding:10px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer">查我自己</button>
         </div>
@@ -261,7 +266,7 @@
               <button type="button" onClick="{{ onHisSpan }}" data-v="{{ c.v }}" style="padding:8px 6px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }};white-space:nowrap">{{ c.n }}</button>
             </sc-for>
           </div>
-          <input type="text" placeholder="或只查某一期，例：160" value="{{ hisOnly }}" onInput="{{ onField }}" data-k="hisOnly" style="width:100%;margin-top:6px;padding:9px 15px;border:1.5px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text);font-size:13px;outline:none;box-sizing:border-box" style-focus="border-color:var(--accent)">
+          <input type="text" inputmode="numeric" enterkeyhint="search" aria-label="只查某一期（期數）" placeholder="或只查某一期，例：160" value="{{ hisOnly }}" onInput="{{ onField }}" data-k="hisOnly" style="width:100%;margin-top:6px;padding:9px 15px;border:1.5px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text);font-size:13px;outline:none;box-sizing:border-box" style-focus="border-color:var(--accent)">
         </div>
         <div style="font-size:11px;color:var(--text-3);margin-top:7px">{{ hisSpanNote }}</div>
         <div style="font-size:12px;color:var(--text-3);margin-top:9px">{{ hisMsg }}</div>

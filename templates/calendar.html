@@ -1,22 +1,44 @@
 <!-- isCalendar 這一頁的模板。殼層 app.html 在 isCalendar 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
-  <div class="u-a3">
+  <div class="u-a3 cal-page">
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px">
       <div style="font-family:var(--font-num);font-size:20px;font-weight:800;color:var(--ink);letter-spacing:.5px">{{ calTitle }}</div>
-      <div style="display:flex;gap:7px">
-        <button type="button" onClick="{{ onMonth }}" data-d="-1" style="padding:8px 15px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.94)">◀ 上月</button>
-        <button type="button" onClick="{{ onMonth }}" data-d="0" style="padding:8px 15px;border:none;border-radius:999px;background:var(--cta);color:#fff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(37,125,220,.26);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.94)">今天</button>
-        <button type="button" onClick="{{ onMonth }}" data-d="1" style="padding:8px 15px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.94)">下月 ▶</button>
-        <button type="button" onClick="{{ onIcsMonth }}" title="把這個月的卡池與活動匯出成 .ics" style="padding:8px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer">匯出 .ics</button>
-        <a href="webcal://games.project-sekai-center.com/cal/sekai.ics" title="訂閱後，手機或桌面行事曆會自動更新活動與卡池" style="padding:8px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;text-decoration:none">訂閱行事曆</a>
+      <div style="display:flex;flex-wrap:wrap;gap:7px">
+        <button type="button" class="set-btn" onClick="{{ onMonth }}" data-d="-1">◀ 上月</button>
+        <button type="button" class="set-btn set-btn-p" onClick="{{ onMonth }}" data-d="0">今天</button>
+        <button type="button" class="set-btn" onClick="{{ onMonth }}" data-d="1">下月 ▶</button>
+      </div>
+      <!-- 匯出／訂閱放第二組：手機上自己換一行，不再把五顆按鈕擠成兩行字。webcal:// Android 與 Google 日曆打不開，另給複製網址與 Google 日曆連結 -->
+      <div style="display:flex;flex-wrap:wrap;gap:7px;width:100%;justify-content:flex-end">
+        <button type="button" class="set-btn" onClick="{{ onIcsMonth }}" title="把這個月的卡池與活動匯出成 .ics">匯出 .ics</button>
+        <a class="set-btn" href="webcal://games.project-sekai-center.com/cal/sekai.ics" title="訂閱後，手機或桌面行事曆會自動更新活動與卡池" style="text-decoration:none">訂閱行事曆</a>
+        <a class="set-btn" href="https://calendar.google.com/calendar/r?cid=webcal%3A%2F%2Fgames.project-sekai-center.com%2Fcal%2Fsekai.ics" target="_blank" rel="noopener" style="text-decoration:none">加到 Google 日曆 ↗︎</a>
+        <button type="button" class="set-btn" onClick="{{ onCalCopy }}" title="https://games.project-sekai-center.com/cal/sekai.ics">複製訂閱網址</button>
       </div>
     </div>
+    <sc-if value="{{ calNoData }}">
+      <div style="margin:-4px 0 12px;padding:9px 13px;border:1px dashed var(--border-2);border-radius:var(--r-md);font-size:12px;color:var(--text-2)">{{ calNoData }}</div>
+    </sc-if>
 
-    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px">
+      <sc-if value="{{ calOffLabel }}"><span style="font-size:12px;font-weight:700;color:var(--text-2)">{{ calOffLabel }}</span><button type="button" class="set-btn set-btn-s" onClick="{{ onCalPreset }}" data-v="all">全部顯示</button></sc-if>
+      <button type="button" class="set-btn set-btn-s" onClick="{{ onCalPreset }}" data-v="gacha">只看卡池</button>
+      <button type="button" class="set-btn set-btn-s" onClick="{{ onCalPreset }}" data-v="event">只看活動</button>
+    </div>
+    <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
       <sc-for list="{{ typeLegend }}" as="t" hint-placeholder-count="7">
-        <button type="button" onClick="{{ onCalTone }}" data-v="{{ t.label }}" title="{{ t.title }}" style="font-size:11px;font-weight:700;padding:4px 12px;border:none;border-radius:999px;background:{{ t.bg }};color:{{ t.fg }};opacity:{{ t.op }};cursor:pointer">{{ t.label }}</button>
+        <button type="button" onClick="{{ onCalTone }}" data-v="{{ t.label }}" title="{{ t.title }}" aria-pressed="{{ t.on }}" style="min-height:36px;font-size:12px;font-weight:700;padding:4px 13px;border:1px solid {{ t.bd }};border-radius:999px;background:{{ t.bg }};color:{{ t.fg }};text-decoration:{{ t.deco }};cursor:pointer">{{ t.label }}</button>
       </sc-for>
     </div>
+
+    <sc-if value="{{ hasCalLong }}">
+      <div class="chips-scroll" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px;font-size:12px">
+        <span style="flex:none;font-weight:800;color:var(--text-2)">長期進行中</span>
+        <sc-for list="{{ calLong }}" as="l" hint-placeholder-count="2">
+          <span title="{{ l.range }}" style="flex:none;white-space:nowrap;padding:3px 9px;border-radius:999px;background:{{ l.bg }};color:{{ l.fg }};font-weight:700">{{ l.n }}</span>
+        </sc-for>
+      </div>
+    </sc-if>
 
     <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:16px;background:var(--card);box-shadow:var(--sh-sm)">
       <div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:1px;margin-bottom:8px">
@@ -24,7 +46,7 @@
       </div>
       <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px">
         <sc-for list="{{ calDays }}" as="d" hint-placeholder-count="35">
-          <button type="button" onClick="{{ onDay }}" data-k="{{ d.key }}" style="display:flex;flex-direction:column;gap:3px;min-height:{{ dayH }};padding:6px;border:1px solid {{ d.border }};border-radius:var(--r-md);background:{{ d.bg }};opacity:{{ d.op }};cursor:pointer;text-align:left;overflow:hidden;transition:transform .28s cubic-bezier(.32,.72,.24,1),box-shadow .28s,border-color .2s" style-hover="transform:translateY(-2px);box-shadow:var(--sh-sm)">
+          <button type="button" onClick="{{ onDay }}" data-k="{{ d.key }}" aria-label="{{ d.aria }}" aria-pressed="{{ d.sel }}" style="display:flex;flex-direction:column;gap:3px;min-height:{{ dayH }};padding:6px;border:1px solid {{ d.border }};border-radius:var(--r-md);background:{{ d.bg }};opacity:{{ d.op }};cursor:pointer;text-align:left;overflow:hidden;transition:transform .28s cubic-bezier(.32,.72,.24,1),box-shadow .28s,border-color .2s" style-hover="transform:translateY(-2px);box-shadow:var(--sh-sm)">
             <span style="font-family:var(--font-num);font-size:12px;font-weight:700;color:{{ d.numColor }}">{{ d.num }}</span>
             <sc-if value="{{ isDesktop }}">
               <sc-for list="{{ d.events }}" as="e" hint-placeholder-count="0">
@@ -37,6 +59,7 @@
                   <i style="width:6px;height:6px;border-radius:50%;background:{{ dot.fg }}"></i>
                 </sc-for>
               </span>
+              <sc-if value="{{ d.fresh }}"><span title="當天新開的項目" style="font-size:11px;font-weight:800;color:var(--accent-deep)">新 {{ d.freshN }}</span></sc-if>
             </sc-if>
             <sc-if value="{{ d.more }}">
               <span style="font-size:11px;font-weight:700;color:var(--accent-deep)">+{{ d.moreN }}</span>
@@ -46,32 +69,18 @@
       </div>
     </div>
 
-    <sc-if value="{{ hasAgenda }}">
-      <div style="margin-top:14px;border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;background:var(--card);box-shadow:var(--sh-sm)">
-        <div style="display:flex;align-items:center;gap:9px;margin-bottom:8px"><span class="u-whbbb7"></span><span class="u-ffc16">本月開始的卡池</span></div>
-        <sc-for list="{{ calAgenda }}" as="a" hint-placeholder-count="8">
-          <button type="button" onClick="{{ onDay }}" data-k="{{ a.key }}" style="display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:9px 4px;border:none;border-top:1px solid var(--border);background:transparent;cursor:pointer">
-            <span style="flex:none;width:52px;font-family:var(--font-num);font-weight:800;color:var(--ink);font-size:13px;line-height:1.3">{{ a.day }}<br><span style="font-size:11px;color:var(--text-3);font-weight:700">{{ a.w }}</span></span>
-            <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
-              <sc-for list="{{ a.items }}" as="g" hint-placeholder-count="2"><span style="display:flex;align-items:center;gap:6px;min-width:0"><span style="flex:none;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:{{ g.bg }};color:{{ g.fg }}">{{ g.t }}</span><span style="font-size:13px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ g.n }}</span></span></sc-for>
-            </span>
-          </button>
-        </sc-for>
-      </div>
-    </sc-if>
-
     <sc-if value="{{ hasDaySel }}">
-      <div style="margin-top:14px;border:1px solid var(--border);border-radius:var(--r-lg);padding:18px;background:var(--card);box-shadow:var(--sh-sm);animation:riseIn .4s cubic-bezier(.32,.72,.24,1)">
+      <div id="cal-day" role="region" aria-label="{{ daySelLabel }}" aria-live="polite" style="scroll-margin:calc(var(--head-h,56px) + 12px) 0 96px;margin-top:14px;border:1px solid var(--border);border-radius:var(--r-lg);padding:18px;background:var(--card);box-shadow:var(--sh-sm);animation:riseIn .4s cubic-bezier(.32,.72,.24,1)">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px">
           <div style="font-size:14px;font-weight:800;color:var(--ink);font-family:var(--font-num)">{{ daySelLabel }}</div>
-          <button type="button" onClick="{{ onDayClose }}" aria-label="關閉" style="width:30px;height:30px;display:grid;place-items:center;border:none;border-radius:50%;background:var(--card-2);color:var(--text-2);font-size:16px;cursor:pointer">×</button>
+          <button type="button" onClick="{{ onDayClose }}" aria-label="關閉" style="width:36px;height:36px;flex:none;display:grid;place-items:center;border:none;border-radius:50%;background:var(--card-2);color:var(--text-2);font-size:16px;cursor:pointer">×</button>
         </div>
         <div style="display:flex;flex-direction:column;gap:9px">
           <sc-for list="{{ dayEvents }}" as="e" hint-placeholder-count="2">
-            <div style="display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--bg-soft)">
+            <div role="{{ e.role }}" tabindex="{{ e.tab }}" onClick="{{ onGachaClick }}" data-gid="{{ e.gid }}" style="display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--bg-soft);cursor:{{ e.cur }}">
               <span style="width:9px;height:9px;border-radius:50%;flex:none;margin-top:7px;background:{{ e.fg }}"></span>
               <div style="min-width:0">
-                <div style="font-size:14px;font-weight:700;color:var(--ink);line-height:1.5">{{ e.n }}</div>
+                <div style="font-size:14px;font-weight:700;color:var(--ink);line-height:1.5">{{ e.n }}<sc-if value="{{ e.isGacha }}"> <span style="color:var(--text-3);font-weight:600;font-size:12px">· PU 詳情 ›</span></sc-if></div>
                 <div style="font-size:12px;color:var(--text-3);margin-top:2px;font-family:var(--font-num)">{{ e.range }} · {{ e.t }}</div>
                 <div style="font-size:12px;color:var(--text-2);margin-top:3px">{{ e.ch }}</div>
                 <div style="font-size:11px;color:var(--text-3);margin-top:3px">{{ e.note }}</div>
@@ -79,9 +88,23 @@
             </div>
           </sc-for>
           <sc-if value="{{ dayEmpty }}">
-            <div style="text-align:center;padding:20px;color:var(--text-3);font-size:13px">這天沒有卡池開放</div>
+            <div style="text-align:center;padding:20px;color:var(--text-3);font-size:13px">這天沒有任何卡池、活動或 Live（或已被上方篩選隱藏）</div>
           </sc-if>
         </div>
       </div>
     </sc-if>
+    <sc-if value="{{ hasAgenda }}">
+      <div style="margin-top:14px;border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;background:var(--card);box-shadow:var(--sh-sm)">
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:8px"><span class="u-whbbb7"></span><span class="u-ffc16">本月開始的卡池</span></div>
+        <sc-for list="{{ calAgenda }}" as="a" hint-placeholder-count="8">
+          <button type="button" onClick="{{ onDay }}" data-k="{{ a.key }}" style="display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:9px 4px;border:none;border-top:1px solid var(--border);background:transparent;cursor:pointer">
+            <span style="flex:none;width:52px;font-family:var(--font-num);font-weight:800;color:var(--ink);font-size:13px;line-height:1.3">{{ a.day }}<br><span style="font-size:11px;color:var(--text-3);font-weight:700">{{ a.w }}</span></span>
+            <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+              <sc-for list="{{ a.items }}" as="g" hint-placeholder-count="2"><span style="display:flex;align-items:center;gap:6px;min-width:0"><span style="flex:none;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:{{ g.bg }};color:{{ g.fg }}">{{ g.t }}</span><span style="font-size:13px;font-weight:700;color:var(--ink);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.4">{{ g.n }}</span></span></sc-for>
+            </span>
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+
   </div>

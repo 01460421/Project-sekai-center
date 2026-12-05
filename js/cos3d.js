@@ -341,7 +341,7 @@ export function c3Members() {
       const hit = q ? list.filter(o => o.name.toLowerCase().includes(q)) : list;
       const N = s.c3N || 60;
       const none = { id: '', name: tab === 'a' ? '不戴' : '預設', img: '', none: true };
-      const pickRow = o => ({ id: o.id, name: o.name + (o.own ? '（專屬）' : ''), img: o.img, hasImg: !!o.img, on: o.id === cur,
+      const pickRow = o => ({ id: o.id, name: o.name + (o.own ? '（專屬）' : ''), img: o.img, hasImg: !!o.img, none: !!o.none, on: o.id === cur,
         bd: o.id === cur ? 'var(--accent)' : 'var(--border)', bg: o.id === cur ? 'color-mix(in oklab,var(--accent) 12%,var(--card))' : 'var(--card)' });
       const rows = [pickRow(none)].concat(hit.slice(0, N).map(pickRow));
       const sel = cur && list.find(o => o.id === cur);
@@ -355,7 +355,9 @@ export function c3Members() {
         c3Tabs: [['b', '服裝'], ['h', '髮型'], ['a', '頭飾']].map(([v, n]) => ({ v, n: n + ' ' + opt[v].length, on: v === tab,
           bg: v === tab ? 'var(--accent-solid)' : 'var(--card-2)', fg: v === tab ? '#fff' : 'var(--text-2)' })),
         c3Rows: rows, c3More: hit.length > N, c3Colors: colors, c3HasColors: colors.length > 0,
-        c3Now: [chosen('b'), chosen('h'), chosen('a')].join(' · '),
+        c3Now: '服裝：' + chosen('b') + '｜髮型：' + chosen('h') + '｜頭飾：' + chosen('a'),   // 寫明部位，「預設 · 預設 · 不戴」看不出哪個是哪個
+        // 操作說明照輸入方式：觸控裝置沒有滾輪和右鍵
+        c3Hint: (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? '單指拖曳旋轉，雙指縮放或平移。' : '拖曳旋轉，滾輪縮放，右鍵拖曳平移。',
         c3Empty: !list.length, c3Count: hit.length,
         c3Msg: s.c3Msg || '', c3HasMsg: !!s.c3Msg, c3MsgColor: s.c3Err ? 'var(--bad)' : 'var(--text-2)',
         c3ArmsLabel: s.c3Arms === 't' ? '手臂放下' : 'T 字站姿',

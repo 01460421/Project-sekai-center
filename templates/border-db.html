@@ -14,52 +14,55 @@
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:16px 18px;margin-bottom:13px">
         <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px">
           <sc-for list="{{ bdbWLChips }}" as="c" hint-placeholder-count="2">
-            <button type="button" onClick="{{ onBdbWL }}" data-v="{{ c.v }}" style="padding:6px 14px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+            <button type="button" onClick="{{ onBdbWL }}" data-v="{{ c.v }}" style="min-height:36px;padding:6px 14px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
           </sc-for>
         </div>
 
         <div style="font-size:11px;color:var(--text-3);font-weight:800;margin-bottom:5px">段位</div>
-        <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px">
+        <!-- 段位不用橫滑：手機上預設選中的 T100 會被捲到畫面外，改成換行全部看得到 -->
+        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px">
           <sc-for list="{{ bdbTierChips }}" as="c" hint-placeholder-count="22">
-            <button type="button" onClick="{{ onBdbTier }}" data-v="{{ c.v }}" style="padding:4px 10px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }};font-family:var(--font-num)">{{ c.n }}</button>
+            <button type="button" onClick="{{ onBdbTier }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-height:32px;padding:7px 11px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }};font-family:var(--font-num)">{{ c.n }}</button>
           </sc-for>
         </div>
 
-        <div style="font-size:11px;color:var(--text-3);margin-bottom:7px">{{ bdbFilterHint }}</div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px"><span style="font-size:11px;color:var(--text-3)">{{ bdbFilterHint }}</span><sc-if value="{{ bdbAnyFilter }}"><button type="button" class="set-btn set-btn-s" onClick="{{ onBdbClear }}">清除全部篩選</button></sc-if></div>
 
+        <sc-if value="{{ bdbHasType }}">
         <div style="font-size:11px;color:var(--text-3);font-weight:800;margin-bottom:5px">活動型態</div>
         <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px">
           <sc-for list="{{ bdbTypeChips }}" as="c" hint-placeholder-count="4">
-            <button type="button" onClick="{{ onBdbFilter }}" data-k="{{ c.k }}" data-v="{{ c.v }}" style="padding:4px 11px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+            <button type="button" onClick="{{ onBdbFilter }}" data-k="{{ c.k }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-height:32px;padding:4px 11px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
           </sc-for>
         </div>
+        </sc-if>
 
         <div style="font-size:11px;color:var(--text-3);font-weight:800;margin-bottom:5px">團體</div>
         <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px">
           <sc-for list="{{ bdbUnitChips }}" as="c" hint-placeholder-count="7">
-            <button type="button" onClick="{{ onBdbFilter }}" data-k="{{ c.k }}" data-v="{{ c.v }}" style="padding:4px 11px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+            <button type="button" onClick="{{ onBdbFilter }}" data-k="{{ c.k }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-height:32px;padding:4px 11px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
           </sc-for>
         </div>
 
         <div style="font-size:11px;color:var(--text-3);font-weight:800;margin-bottom:5px">活動長度</div>
         <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px">
           <sc-for list="{{ bdbDayChips }}" as="c" hint-placeholder-count="6">
-            <button type="button" onClick="{{ onBdbFilter }}" data-k="{{ c.k }}" data-v="{{ c.v }}" style="padding:4px 11px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }};font-family:var(--font-num)">{{ c.n }}</button>
+            <button type="button" onClick="{{ onBdbFilter }}" data-k="{{ c.k }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-height:32px;padding:4px 11px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }};font-family:var(--font-num)">{{ c.n }}</button>
           </sc-for>
         </div>
 
         <div style="font-size:11px;color:var(--text-3);font-weight:800;margin-bottom:5px">Banner 角色</div>
         <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px;max-height:96px;overflow-y:auto">
           <sc-for list="{{ bdbCharaChips }}" as="c" hint-placeholder-count="27">
-            <button type="button" onClick="{{ onBdbFilter }}" data-k="{{ c.k }}" data-v="{{ c.v }}" style="padding:4px 11px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+            <button type="button" onClick="{{ onBdbFilter }}" data-k="{{ c.k }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-height:32px;padding:4px 11px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
           </sc-for>
         </div>
 
-        <sc-if value="{{ bdbAttrChips }}">
+        <sc-if value="{{ bdbHasAttr }}">
           <div style="font-size:11px;color:var(--text-3);font-weight:800;margin-bottom:5px">屬性</div>
           <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px">
             <sc-for list="{{ bdbAttrChips }}" as="c" hint-placeholder-count="6">
-              <button type="button" onClick="{{ onBdbFilter }}" data-k="{{ c.k }}" data-v="{{ c.v }}" style="padding:4px 11px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+              <button type="button" onClick="{{ onBdbFilter }}" data-k="{{ c.k }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-height:32px;padding:4px 11px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
             </sc-for>
           </div>
         </sc-if>
@@ -71,14 +74,16 @@
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:6px">
         <sc-for list="{{ bdbStats }}" as="st" hint-placeholder-count="4">
           <div style="border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);padding:9px 11px">
             <div style="font-size:11px;color:var(--text-3);font-weight:700">{{ st.l }}</div>
             <div style="font-family:var(--font-num);font-size:16px;font-weight:800;color:var(--ink);margin-top:2px">{{ st.v }}</div>
+            <sc-if value="{{ st.sub }}"><div style="font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ st.sub }}</div></sc-if>
           </div>
         </sc-for>
       </div>
+      <div style="font-size:11px;color:var(--text-3);margin-bottom:12px">{{ bdbStatNote }}</div>
 
       <div style="font-size:12px;color:var(--text-3);margin-bottom:8px;font-family:var(--font-num)">{{ bdbCount }}</div>
 
@@ -91,9 +96,9 @@
             <span class="u-t4">榜線</span>
           </div>
           <sc-for list="{{ bdbRows }}" as="r" hint-placeholder-count="20">
-            <div style="display:grid;grid-template-columns:{{ bdbCols }};gap:8px;padding:10px 15px;border-bottom:1px solid var(--border);font-size:13px;align-items:center;background:{{ r.bg }}">
+            <div role="button" tabindex="0" onClick="{{ onBdbRow }}" data-id="{{ r.id }}" title="看這一期的最終排名與各段榜線" style="display:grid;grid-template-columns:{{ bdbCols }};gap:8px;padding:10px 15px;border-bottom:1px solid var(--border);font-size:13px;align-items:center;background:{{ r.bg }};cursor:pointer">
               <span style="font-family:var(--font-num);font-weight:800;color:var(--accent-deep)"><sc-if value="{{ r.hasNo }}"><span style="display:inline-block;min-width:22px;color:var(--text-3);font-size:11px">{{ r.no }}.</span></sc-if>{{ r.rk }}</span>
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:700">{{ r.name }}</span>
+              <span style="min-width:0"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:700">{{ r.name }}</span><sc-if value="{{ isMobile }}"><span style="display:block;font-size:11px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.sub }}</span></sc-if></span>
               <sc-if value="{{ bdbWide }}">
                 <sc-if value="{{ bdbNotWL }}"><span class="u-c9">{{ r.chara }}</span></sc-if>
                 <span class="u-c9">{{ r.unit }}</span>

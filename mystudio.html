@@ -28,6 +28,13 @@
 <script>/* 主題：跟著站上的設定（sekai-theme）；這頁預設淺色，工作台看圖比較準。畫面繪製前套用，避免閃爍。 */
 try{var _t=localStorage.getItem('sekai-mystudio-theme')||localStorage.getItem('sekai-theme')||localStorage.getItem('sekai-app-theme');
 if(_t==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
+<script>/* 內嵌在 app 裡：主題一律跟外層走（以前只在載入時讀一次自己的設定，外層切深色後 iframe 還是淺色）。
+   外層切主題時會 postMessage({sekaiTheme})，其他分頁改設定則從 storage 事件得知 */
+(function(){var R=document.documentElement;if(!R.classList.contains('embed'))return;
+function ap(t){var d=t==='dark'||(t!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);R.classList.toggle('dark',!!d);}
+try{ap(localStorage.getItem('sekai-theme')||localStorage.getItem('sekai-app-theme')||'auto');}catch(e){}
+addEventListener('message',function(e){var d=e&&e.data;if(d&&typeof d.sekaiTheme==='string')ap(d.sekaiTheme);});
+addEventListener('storage',function(e){if(e.key==='sekai-theme')ap(e.newValue||'auto');});})();</script>
 <style>
 :root{
   color-scheme:light;
@@ -82,7 +89,14 @@ main{position:relative;z-index:1;max-width:1480px;margin:0 auto;padding:16px}
 .grid{display:grid;grid-template-columns:320px minmax(0,1fr) 330px;gap:14px;align-items:start}
 .grid>div{min-width:0}
 @media (max-width:1100px){.grid{grid-template-columns:300px minmax(0,1fr)}.grid>.col3{grid-column:1/-1}}
-@media (max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.grid>.col3{grid-column:auto}}
+@media (max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.grid>.col3{grid-column:auto}
+  /* 手機單欄：預覽排在「1. 來源圖片」後面，調滑桿時不用來回捲 1300px 才看得到結果 */
+  #m-pixel .col1{display:contents}#m-pixel .col1>.card{margin-top:0}#m-pixel .col1>.card:first-child{order:1}#m-pixel .col2{order:2}#m-pixel .col1>.card:not(:first-child){order:3}#m-pixel .col3{order:4}}
+/* 手機點擊範圍：按鈕與分段鈕至少 36px */
+@media (max-width:600px){.btn,.btn.sm{min-height:36px;height:auto}.seg button{min-height:36px}}
+/* 建築步驟：預設只列前 10 步（iframe 內不能捲，內捲框會跟外層搶捲動），按「顯示全部」再展開 */
+.steps.fold .step:nth-child(n+11){display:none}
+:root.embed .steps{max-height:none;overflow:visible}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 16px}
 .card+.card{margin-top:12px}
 .card h2{font-family:var(--disp);font-size:15px;font-weight:800;margin-bottom:10px;display:flex;align-items:center;gap:8px}
@@ -177,10 +191,10 @@ kbd{font-family:var(--mono);font-size:11px;padding:1px 5px;border:1px solid var(
 @media (max-width:640px){.stage{min-height:200px}header{padding:8px 10px;flex-wrap:wrap;gap:8px}header .logo span{display:none}header h1{font-size:16px}header h1 small{display:none}.tabs{order:3;width:100%;margin-left:0}.tab{flex:1;text-align:center}.card{padding:12px}.tab{padding:7px 10px;font-size:13px}main{padding:10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{header,.col1,.col3,.bar{display:none!important}.stage{box-shadow:none;border:0}}
-:root.embed,:root.embed body{height:auto;min-height:0}:root.embed header{display:none}:root.embed body::before{display:none}:root.embed main{padding:4px 2px}:root.embed .card,:root.embed .stage{box-shadow:none}
+:root.embed,:root.embed body{height:auto;min-height:0}:root.embed body{background:transparent}:root.embed header{display:none}:root.embed body::before{display:none}:root.embed main{padding:4px 2px}:root.embed .card,:root.embed .stage{box-shadow:none}
 </style>
 <script src="./js/sb-fallback.js?v=b99d8bb629"></script>
-<link rel="stylesheet" href="./css/polish.css?v=8e02b26d18">
+<link rel="stylesheet" href="./css/polish.css?v=9bfd14c259">
 </head>
 <body>
 <header>
@@ -254,7 +268,7 @@ kbd{font-family:var(--mono);font-size:11px;padding:1px 5px;border:1px solid var(
           <button class="btn sm" id="share">分享連結</button>
           <button class="btn sm pri" id="save">儲存</button>
         </div>
-        <div class="cv"><div class="empty" id="pxEmpty"><b>先放一張圖進來</b>手機截圖、角色立繪、自己畫的 LOGO 都可以。<br>轉成豆森的彩色方塊後，右邊會算出要做幾塊、要什麼材料與建造步驟。</div><canvas id="px" hidden></canvas></div>
+        <div class="cv"><div class="empty" id="pxEmpty"><b>先放一張圖進來</b>手機截圖、角色立繪、自己畫的 LOGO 都可以。<br>轉成豆森的彩色方塊後，結果區會算出要做幾塊、要什麼材料與建造步驟。</div><canvas id="px" hidden></canvas></div>
       </div>
       <div class="card" style="margin-top:12px">
         <h2>建造過程播放 <span class="n">照步驟順序一格一格放</span></h2>
@@ -269,6 +283,7 @@ kbd{font-family:var(--mono);font-size:11px;padding:1px 5px;border:1px solid var(
       </div>
     </div>
     <div class="col3">
+      <div class="card" id="pxNoRes"><h2>結果</h2><p class="help">放一張圖之後，這裡會列出要做幾塊、材料總計與建築步驟。</p></div>
       <div class="card">
         <h2>要做幾塊</h2>
         <div class="stat" id="pxStat"></div>
@@ -282,6 +297,7 @@ kbd{font-family:var(--mono);font-size:11px;padding:1px 5px;border:1px solid var(
       <div class="card">
         <h2>建築步驟 <span class="n" id="stepN"></span></h2>
         <div class="steps" id="steps" tabindex="0" aria-label="建築步驟清單"></div>
+        <button class="btn sm" id="stepsAll" hidden style="margin-top:6px;width:100%"></button>
         <div class="row" style="margin-top:8px"><button class="btn sm" id="copySteps">複製步驟表</button><span class="help">座標從左上角 (1,1) 起算；設計圖上的字母對應顏色</span></div>
       </div>
     </div>
@@ -480,8 +496,19 @@ $('#tex').onchange = e => { P.tex = e.target.checked; buildPal(); recalc(); };
 $('#whiteEmpty').onchange = e => { P.whiteEmpty = e.target.checked; recalc(); };
 $('#dither').onchange = e => { P.dither = e.target.checked; recalc(); };
 $('#br').oninput = e => { P.br = +e.target.value; $('#brV').textContent = P.br; recalc(); };
-const setAuto = on => { P.auto = on; $('#auto').checked = on; if (on) { $('#conV').textContent = '自動'; $('#satV').textContent = '自動'; } else { P.con = +$('#con').value / 100; P.sat = +$('#sat').value / 100; $('#conV').textContent = $('#con').value + '%'; $('#satV').textContent = $('#sat').value + '%'; } };
+const setAuto = on => { P.auto = on; $('#auto').checked = on; $('#con').disabled = $('#sat').disabled = on; if (on) { $('#conV').textContent = '自動'; $('#satV').textContent = '自動'; } else { P.con = +$('#con').value / 100; P.sat = +$('#sat').value / 100; $('#conV').textContent = $('#con').value + '%'; $('#satV').textContent = $('#sat').value + '%'; } };
 $('#auto').onchange = e => { setAuto(e.target.checked); recalc(); };
+// 勾「自動適配」時對比／鮮豔由程式算，滑桿設為停用並顯示算出的值；取消勾選才能拖（以前顯示「自動」，滑塊卻停在最左）
+$('#con').disabled = $('#sat').disabled = $('#auto').checked;
+/* 還沒有結果時：三張結果卡收成一張提示，匯出／複製／播放按鈕停用（以前空殼卡片與 0 / 0 播放器都能按） */
+function syncEmpty() {
+  const has = !!P.grid;
+  document.querySelectorAll('#m-pixel .col3 > .card:not(#pxNoRes)').forEach(c => { c.hidden = !has; });
+  $('#pxNoRes').hidden = has;
+  ['copyMat', 'toLayout', 'toLayoutWall', 'copySteps', 'expPng', 'expPlan', 'playBtn', 'resetBtn', 'prog'].forEach(id => { const e = $('#' + id); if (e) e.disabled = !has; });
+  if (!has) $('#progT').textContent = '放圖後可以播放建造順序';
+}
+syncEmpty();
 $('#con').oninput = e => { setAuto(false); P.con = +e.target.value / 100; $('#conV').textContent = e.target.value + '%'; recalc(); };
 $('#sat').oninput = e => { setAuto(false); P.sat = +e.target.value / 100; $('#satV').textContent = e.target.value + '%'; recalc(); };
 $('#al').oninput = e => { P.al = +e.target.value; $('#alV').textContent = P.al; recalc(); };
@@ -596,7 +623,7 @@ function recalc() {
       push(1, 0, 7 / 16); push(-1, 1, 3 / 16); push(0, 1, 5 / 16); push(1, 1, 1 / 16); }
   }
   P.grid = grid; $('#px').hidden = false; $('#pxEmpty').hidden = true;
-  buildSteps(); drawPixel(); renderCounts();
+  buildSteps(); drawPixel(); renderCounts(); syncEmpty();
 }
 function cellSide() { return P.medium === 'b1' ? 1 : 2; }
 function drawCell(x, i, j, cs, pi, style) {
@@ -629,7 +656,7 @@ function renderCounts() {
   const cnt = counts(), total = cnt.reduce((s, c) => s + c[1], 0), side = cellSide();
   $('#pxStat').innerHTML = '<div><b>' + total + '</b><span>' + (P.medium === 't2' ? '片瓷磚' : '塊方塊') + '</span></div><div><b>' + cnt.length + '</b><span>種顏色</span></div><div><b>' + (P.w * side) + '×' + (P.h * side) + '</b><span>佔地（格）</span></div>';
   $('#colorList').innerHTML = cnt.map(([pi, n]) => { const p = P.pal[pi]; return '<span class="chip" title="' + esc(p[1]) + '"><i style="background:' + p[3] + '"></i>' + CODES[pi] + ' ' + esc(p[1].replace(/^彩色(方塊|瓷磚)\//, '').replace(/\s*\d[x×]\d$/, '')) + ' ×' + n + '</span>'; }).join(' ');
-  $('#matBody').innerHTML = materials().map(([mid, q]) => '<tr><td><span class="mat">' + (matIcon(mid) ? '<img src="' + matIcon(mid) + '" alt="" loading="lazy">' : '') + esc(matName(mid)) + '</span></td><td class="num">' + q.toLocaleString() + '</td></tr>').join('') || '<tr><td colspan="2" class="dim">—</td></tr>';
+  $('#matBody').innerHTML = materials().map(([mid, q]) => '<tr><td><span class="mat">' + (matIcon(mid) ? '<img src="' + matIcon(mid) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '') + esc(matName(mid)) + '</span></td><td class="num">' + q.toLocaleString() + '</td></tr>').join('') || '<tr><td colspan="2" class="dim">—</td></tr>';
 }
 /* 步驟：逐列／逐色／由中心；每一步是「同一列同一色的連續段」，照著做不會數錯 */
 function buildSteps() {
@@ -648,6 +675,8 @@ function buildSteps() {
     lastY = s.y; d.onclick = () => { P.play.on = false; $('#playBtn').textContent = '▶ 播放'; let k = 0; for (let j = 0; j <= i; j++) k += steps[j].n; P.play.i = k; $('#prog').value = k; $('#progT').textContent = k + ' / ' + seq.length; markStep(); drawPixel(); }; frag.appendChild(d); });
   if (steps.length > 1200) { const d = document.createElement('div'); d.className = 'step dim'; d.textContent = '…還有 ' + (steps.length - 1200) + ' 步（複製步驟表看全部）'; frag.appendChild(d); }
   el.appendChild(frag);
+  const fold = steps.length > 10, ab = $('#stepsAll'); el.classList.toggle('fold', fold); ab.hidden = !fold;
+  ab.textContent = '顯示全部 ' + steps.length + ' 步'; ab.onclick = () => { const f = el.classList.toggle('fold'); ab.textContent = f ? '顯示全部 ' + steps.length + ' 步' : '只顯示前 10 步'; };
 }
 function markStep() { let k = 0, cur = -1; for (let j = 0; j < P.steps.length; j++) { k += P.steps[j].n; if (k >= P.play.i) { cur = j; break; } } $$('#steps .step').forEach(d => d.classList.toggle('cur', +d.dataset.i === cur)); const el = $('#steps .step.cur'); if (el && P.play.on) el.scrollIntoView({ block: 'nearest' }); }
 function tick(ts) {

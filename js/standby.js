@@ -91,10 +91,15 @@ const CSS = `
 .sb-ctl button,.sb-set button{min-height:38px;padding:0 16px;border:1px solid rgba(255,255,255,.24);border-radius:999px;background:rgba(8,10,18,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font:500 13px var(--sb-f);letter-spacing:.08em;cursor:pointer}
 .sb-set{position:absolute;top:max(64px,calc(env(safe-area-inset-top,0px) + 60px));right:max(14px,env(safe-area-inset-right,0px));width:min(360px,calc(100vw - 28px));max-height:calc(100vh - 90px);overflow:auto;padding:14px;border-radius:18px;background:rgba(10,14,28,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.16);font:400 13px var(--sb-f);touch-action:pan-y}
 .sb-set[hidden]{display:none}
-.sb-set h4{margin:14px 0 8px;font-size:10px;letter-spacing:.3em;text-transform:uppercase;opacity:.6;font-weight:500}
+.sb-set h4{margin:14px 0 8px;font-size:12px;letter-spacing:.12em;opacity:.78;font-weight:500}
 .sb-set h4:first-child{margin-top:0}
 .sb-row{display:flex;flex-wrap:wrap;gap:6px}
-.sb-set button{min-height:34px;padding:0 12px;font-size:13px}
+.sb-set button{min-height:38px;padding:0 12px;font-size:13px}
+.sb-set button.tg::before{content:'○ ';opacity:.7}
+.sb-set button.tg[aria-pressed="true"]::before{content:'✓ ';opacity:1}
+.sb-setx{float:right;margin:-4px -4px 0 8px;width:38px;padding:0!important;font-size:15px!important}
+.sb-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sb-hint{top:auto;bottom:max(16vh,calc(env(safe-area-inset-bottom,0px) + 110px));padding:10px 18px;border-radius:999px;background:rgba(8,10,18,.6);font-size:14px;opacity:1;white-space:nowrap;max-width:90vw;text-align:center}
 .sb-set button[aria-pressed="true"]{background:#0eb3c5;border-color:#0eb3c5;color:#0b1020}
 .sb-set select{width:100%;min-height:36px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#fff;font:400 14px var(--sb-f);padding:0 10px}
 .sb-set select option{color:#111}
@@ -102,6 +107,7 @@ const CSS = `
 .sb-msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:300 15px var(--sb-f);letter-spacing:.08em;opacity:.8}
 `;
 
+const TOG = ['sec', 'info', 'night', 'motion', 'me', 'remind', 'chime'];   // 開關型選項（可以複選），其餘是單選
 export function openStandby(o) {
   const tr = o.tr || (x => x);
   const T = (s, ...a) => { let t = tr(s); a.forEach((v, i) => { t = t.split('{' + i + '}').join(String(v)); }); return t; };
@@ -111,14 +117,15 @@ export function openStandby(o) {
   if (!document.getElementById('sb-css')) { const st = document.createElement('style'); st.id = 'sb-css'; st.textContent = CSS; document.head.appendChild(st); }
 
   const root = document.createElement('div');
-  root.className = 'sb'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', tr('待機畫面'));
+  root.className = 'sb'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', tr('待機畫面'));
+  const prevFocus = document.activeElement;
   root.innerHTML = '<img class="sb-img" alt="" decoding="async"><img class="sb-img" alt="" decoding="async"><div class="sb-dim"></div><div class="sb-shade"></div>'
     + '<div class="sb-main"><div class="sb-date"></div><div class="sb-time" aria-live="off"></div><div class="sb-rule" hidden></div><div class="sb-stats">'
       + '<div class="sb-st sb-ev" hidden><small></small><b></b><em></em></div><div class="sb-st sb-me" hidden><small></small><b></b><em></em></div><div class="sb-st sb-song" hidden><small></small><b></b><em></em></div></div></div>'
     + '<div class="sb-card"></div><div class="sb-alert" role="alert" hidden></div>'
     + '<div class="sb-play" hidden><button type="button" data-p="prev">' + ICON.prev + '</button><button type="button" data-p="toggle">' + ICON.play + '</button><button type="button" data-p="next">' + ICON.next + '</button></div>'
     + '<div class="sb-ctl"><button type="button" data-a="next"></button><button type="button" data-a="fs" hidden></button><button type="button" data-a="set"></button><button type="button" data-a="close"></button></div>'
-    + '<div class="sb-set" hidden></div><div class="sb-msg" hidden></div>';
+    + '<div class="sb-set" hidden></div><div class="sb-msg" hidden></div><div class="sb-msg sb-hint" role="status" hidden></div>';
   const $ = q => root.querySelector(q);
   const imgs = [...root.querySelectorAll('.sb-img')];
   imgs.forEach(i => { i.referrerPolicy = 'no-referrer'; });
@@ -127,6 +134,9 @@ export function openStandby(o) {
   $('.sb-ev small').textContent = tr('剩餘時間'); $('.sb-me small').textContent = tr('我的名次'); $('.sb-song small').textContent = tr('正在播放');
   $('[data-a="set"]').textContent = tr('設定');
   $('[data-a="close"]').textContent = tr('離開');
+  /* 對話框底下的網站設成 inert：Tab 不會跑到看不見的頁面上，關掉時還原 */
+  const inerted = [...document.body.children].filter(el => !el.inert && el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE');
+  inerted.forEach(el => { el.inert = true; });
   document.body.appendChild(root);
 
   /* ---- 卡面輪播 ---- */
@@ -143,11 +153,13 @@ export function openStandby(o) {
     return o.asset + '/character/member/' + c[8] + '/card_' + (trained && c[2] !== 9 ? 'after_training' : 'normal') + '.webp';
   };
   const msg = t => { const m = $('.sb-msg'); m.hidden = !t; m.textContent = t || ''; };
+  let fails = 0;   // 連續載不到幾張：素材站被擋時不要無限快速重試
   const show = (c, url) => {
     const id = ++loading;
     const im = new Image(); im.referrerPolicy = 'no-referrer'; im.decoding = 'async';
     im.onload = () => {
       if (id !== loading) return;
+      fails = 0;
       const back = imgs[1 - front];
       back.src = url; back.style.setProperty('--sb-dur', (cfg.every * (isNight() ? 3 : 1) + 4) + 's');
       back.classList.remove('on'); void back.offsetWidth; back.classList.add('on');
@@ -156,12 +168,18 @@ export function openStandby(o) {
       const tag = LIMITED.includes(c[4]) ? (FES.includes(c[4]) ? 'Fes' : tr('限定')) : '';
       $('.sb-card').innerHTML = '';
       const b = document.createElement('b'); b.textContent = c[7] || ''; $('.sb-card').appendChild(b);
-      $('.sb-card').appendChild(document.createTextNode(nm));
-      if (tag) { const s = document.createElement('span'); s.className = 'sb-tag'; s.textContent = tag; $('.sb-card').appendChild(s); }
+      /* 卡名、角色名、限定標籤：畫面上靠排版分開，複製或讀屏時用「・」隔開，不要連成一串 */
+      const sep = () => { const x = document.createElement('span'); x.className = 'sb-sr'; x.textContent = '・'; return x; };
+      if (nm) { $('.sb-card').appendChild(sep()); const n = document.createElement('span'); n.textContent = nm; $('.sb-card').appendChild(n); }
+      if (tag) { $('.sb-card').appendChild(sep()); const s = document.createElement('span'); s.className = 'sb-tag'; s.textContent = tag; $('.sb-card').appendChild(s); }
       root.style.setProperty('--sb-acc', (o.colors || {})[c[1]] || '#0eb3c5');
       msg('');
     };
-    im.onerror = () => { if (id === loading) step(1, true); };   // 這張載不到就換下一張
+    im.onerror = () => {   // 這張載不到就換下一張；連續 5 張都不行就停下來說明，照換卡間隔再試
+      if (id !== loading) return;
+      if (++fails >= 5) { fails = 0; msg(tr('卡面暫時載不到，稍後自動重試')); sched(); return; }
+      step(1, true);
+    };
     im.src = url;
   };
   const step = (dir, skip) => {
@@ -188,7 +206,7 @@ export function openStandby(o) {
   const pad = n => String(n).padStart(2, '0');
   const left = ms => {
     const m = Math.max(0, Math.floor(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
-    return d ? T('{0} 天 {1} 小時', d, h) : h ? T('{0} 小時 {1} 分', h, mm) : T('{0} 分', mm);
+    return d ? T('{0} 天 {1} 小時', d, h) : h ? T('{0} 小時 {1} 分', h, mm) : mm < 1 ? tr('不到 1 分') : T('{0} 分', mm);   // 最後一分鐘不要顯示「0 分」，像已經結束
   };
   let nf; try { nf = new Intl.NumberFormat(lang); } catch (e) { nf = { format: x => String(x) }; }
   /* 活動結束前提醒：開啟時已經過了的門檻不補報（例如剩 30 分鐘才打開，只會等 10 分鐘那次） */
@@ -218,7 +236,7 @@ export function openStandby(o) {
     if (ev) { $('.sb-ev b').textContent = left(ev.end - Date.now()); $('.sb-ev em').textContent = ev.name || tr('活動'); }
     const sg = inf.song && inf.song.title ? inf.song : null;
     $('.sb-song').hidden = !(sg && cfg.info);
-    if (sg) { $('.sb-song b').textContent = sg.title; $('.sb-song em').textContent = sg.playing ? tr('播放中') : '❚❚'; }
+    if (sg) { $('.sb-song b').textContent = sg.title; $('.sb-song em').textContent = sg.playing ? tr('播放中') : tr('已暫停'); }
     $('.sb-play').hidden = !sg;
     if (sg) { const want = sg.playing ? 'pause' : 'play', tg = $('[data-p="toggle"]'); if (tg.dataset.ic !== want) { tg.dataset.ic = want; tg.innerHTML = ICON[want]; } }
     /* 我的名次：綁定玩家 ID 才有；離上一檔差多少、領先下一檔多少 */
@@ -273,16 +291,17 @@ export function openStandby(o) {
 
   /* ---- 操作 ---- */
   let uiT = 0;
-  const ui = on => { root.classList.toggle('ui', on); root.classList.toggle('nocur', !on); clearTimeout(uiT); if (on && $('.sb-set').hidden) uiT = setTimeout(() => ui(false), 3200); };
+  /* 按鈕收起時同時設 inert：看不見的按鈕不能被 Tab 走到 */
+  const ui = on => { root.classList.toggle('ui', on); root.classList.toggle('nocur', !on); $('.sb-ctl').inert = !on; $('.sb-play').inert = !on; clearTimeout(uiT); if (on && $('.sb-set').hidden) uiT = setTimeout(() => ui(false), 3200); };
   const setPanel = () => {
     const P = $('.sb-set');
-    const chip = (k, v, label) => '<button type="button" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (String(cfg[k]) === String(v)) + '">' + label + '</button>';
+    const chip = (k, v, label) => '<button type="button" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (String(cfg[k]) === String(v)) + '"' + (TOG.includes(k) ? ' class="tg"' : '') + '>' + label + '</button>';
     const names = o.names || {};
-    P.innerHTML = '<h4>' + tr('卡面範圍') + '</h4><div class="sb-row">' + chip('pool', 'limited', tr('限定卡')) + chip('pool', 'fes', tr('Fes 限定')) + chip('pool', 'all4', tr('所有 ★4')) + '</div>'
+    P.innerHTML = '<button type="button" class="sb-setx" data-a="setx" aria-label="' + tr('關閉設定') + '">✕</button><h4>' + tr('卡面範圍') + '</h4><div class="sb-row">' + chip('pool', 'limited', tr('限定卡')) + chip('pool', 'fes', tr('Fes 限定')) + chip('pool', 'all4', tr('所有 ★4')) + '</div>'
       + '<h4>' + tr('角色') + '</h4><select data-k="ch"><option value="0">' + tr('全部角色') + '</option>' + Object.keys(names).map(id => '<option value="' + id + '"' + (+cfg.ch === +id ? ' selected' : '') + '>' + names[id] + '</option>').join('') + '</select>'
       + '<h4>' + tr('換卡間隔') + '</h4><div class="sb-row">' + chip('every', 30, T('{0} 秒', 30)) + chip('every', 60, T('{0} 分', 1)) + chip('every', 180, T('{0} 分', 3)) + chip('every', 600, T('{0} 分', 10)) + '</div>'
-      + '<h4>' + tr('省電') + '</h4><div class="sb-row">' + chip('dim', 0, tr('原亮度')) + chip('dim', 0.3, tr('調暗')) + chip('dim', 0.55, tr('更暗')) + chip('night', true, tr('夜間自動調暗')) + chip('motion', true, tr('動態卡面')) + '</div>'
-      + '<h4>' + tr('時鐘') + '</h4><div class="sb-row">' + chip('h12', false, tr('24 小時制')) + chip('h12', true, tr('12 小時制')) + chip('sec', true, tr('顯示秒數')) + chip('info', true, tr('顯示活動與歌曲')) + chip('me', true, tr('顯示我的名次')) + '</div>'
+      + '<h4>' + tr('省電') + '</h4><div class="sb-row">' + chip('dim', 0, tr('原亮度')) + chip('dim', 0.3, tr('調暗')) + chip('dim', 0.55, tr('更暗')) + '</div><div class="sb-row" style="margin-top:6px">' + chip('night', true, tr('夜間自動調暗')) + chip('motion', true, tr('動態卡面')) + '</div>'
+      + '<h4>' + tr('時鐘') + '</h4><div class="sb-row">' + chip('h12', false, tr('24 小時制')) + chip('h12', true, tr('12 小時制')) + '</div><div class="sb-row" style="margin-top:6px">' + chip('sec', true, tr('顯示秒數')) + chip('info', true, tr('顯示活動與歌曲')) + chip('me', true, tr('顯示我的名次')) + '</div>'
       + '<h4>' + tr('活動結束提醒') + '</h4><div class="sb-row">' + chip('remind', true, tr('結束前 60／10 分鐘提醒')) + chip('chime', true, tr('提示音')) + '</div>'
       + '<h4>' + tr('閒置自動進入') + '</h4><div class="sb-row">' + chip('idle', 0, tr('關閉')) + chip('idle', 1, T('{0} 分', 1)) + chip('idle', 3, T('{0} 分', 3)) + chip('idle', 5, T('{0} 分', 5)) + chip('idle', 10, T('{0} 分', 10)) + '</div>'
       + '<div class="sb-note">' + tr('待機時螢幕會保持亮著（瀏覽器支援時）；點一下畫面叫出按鈕，左右滑換卡，返回鍵或 Esc 離開。') + '</div>' + (fsOK ? '<div class="sb-note">' + tr('電腦：按 F 或右上角「全螢幕」切換全螢幕；全螢幕時按 Esc 先退出全螢幕，再按一次離開待機畫面。') + '</div>' : '')
@@ -306,7 +325,8 @@ export function openStandby(o) {
     if (b && b.dataset.a === 'next') { step(1); ui(true); return; }
     if (b && b.dataset.a === 'fs') { fsToggle(); ui(true); return; }
     if (b && b.dataset.a === 'set') { const P = $('.sb-set'); P.hidden = !P.hidden; if (!P.hidden) setPanel(); ui(true); return; }
-    if (b && b.dataset.k) { const k = b.dataset.k; applyCfg(k, b.dataset.v, ['sec', 'info', 'night', 'motion', 'me', 'remind', 'chime'].includes(k)); return; }
+    if (b && b.dataset.a === 'setx') { $('.sb-set').hidden = true; ui(true); $('[data-a="set"]').focus(); return; }
+    if (b && b.dataset.k) { const k = b.dataset.k; applyCfg(k, b.dataset.v, TOG.includes(k)); return; }
     if (e.target.closest('.sb-set')) return;
     if (!$('.sb-set').hidden) { $('.sb-set').hidden = true; ui(true); return; }
     if (!fsTried && fsOK && !document.fullscreenElement && matchMedia('(pointer: fine)').matches) { fsOn(); ui(true); return; }   // 閒置自動進入／App 捷徑開的：電腦上第一次點畫面就進全螢幕
@@ -321,7 +341,8 @@ export function openStandby(o) {
   }, { passive: true });
   root.addEventListener('mousemove', () => { if (!root.classList.contains('ui')) ui(true); });
   const onKey = e => {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!$('.sb-set').hidden) { $('.sb-set').hidden = true; ui(true); } else close(); }   // 設定開著時先關設定
+    else if (e.key === 'Tab' && !root.classList.contains('ui')) ui(true);   // 鍵盤要走到按鈕：先叫出來（解除 inert）
     else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);
     else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target && e.target.tagName === 'SELECT')) { e.preventDefault(); fsToggle(); }
   };
@@ -336,10 +357,22 @@ export function openStandby(o) {
     try { if (wentFs && document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
     root.style.transition = 'opacity .3s'; root.style.opacity = '0';
     setTimeout(() => root.remove(), 320);
+    inerted.forEach(el => { el.inert = false; });
+    try { if (prevFocus && prevFocus.focus && document.contains(prevFocus)) prevFocus.focus({ preventScroll: true }); } catch (e) {}
     if (o.onClose) o.onClose();
   }
 
   pickPool(); tick(); step(1); ui(true);
   if (!pool.length) msg(tr('沒有符合條件的卡面'));
+  /* 活動資料在開啟後才抓回來：前 10 秒每 2 秒重讀一次，不要等到下一分鐘才出現倒數 */
+  [2, 4, 6, 8, 10].forEach(s => setTimeout(() => { if (!closed && !document.hidden) tick(); }, s * 1000));
+  /* 第一次開：告訴使用者按鈕會自己收起、怎麼叫回來、怎麼換卡 */
+  try {
+    if (!localStorage.getItem('sekai-sb-hint')) {
+      localStorage.setItem('sekai-sb-hint', '1');
+      const h = $('.sb-hint'); h.textContent = matchMedia('(pointer: coarse)').matches ? tr('點一下畫面叫出按鈕・左右滑換卡') : tr('移動滑鼠叫出按鈕・← → 換卡'); h.hidden = false;
+      setTimeout(() => { h.hidden = true; }, 4000);
+    }
+  } catch (e) {}
   return { close, root };
 }

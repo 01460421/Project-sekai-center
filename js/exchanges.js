@@ -31,23 +31,40 @@ export function exMembers() {
       if (q) all = all.filter(x => hit(x[2], CAT[x[1]] || '', x[6].map(i => (i[2] || []).map(r => this.exName(r)).join(' ')).join(' ')));
       out.exCatChips = [{ v: '', n: '全部分類' }].concat(cats.map(c => ({ v: c, n: CAT[c] || c }))).map(c => Object.assign(c, chip(s.exCat === c.v)));
       out.exStatChips = [['now', '進行中與即將開始'], ['end', '已結束'], ['', '全部']].map(([v, n]) => Object.assign({ v, n }, chip((s.exStat == null ? 'now' : s.exStat) === v)));
+      // 2099 年這類是官方的佔位日期：開始日寫「未定」、結束日當常駐（以前顯示「2099/10/06 開始」）
+      const far = t => t && new Date(t * 1000).getFullYear() >= 2090;
+      const per = t => !t ? '' : far(t) ? '未定' : this.dbDate(t * 1000);
+      const endOf = x => (x[4] && !far(x[4])) ? x[4] : 0;
+      // 排序：進行中（快截止的在前，常駐最後）→ 即將開始（近的在前）→ 已結束（新的在前）
+      const SO = { now: 0, soon: 1, end: 2 };
+      all = all.slice().sort((a, b) => { const sa = this.exStatus(a, now), sb = this.exStatus(b, now); if (sa !== sb) return SO[sa] - SO[sb];
+        if (sa === 'now') return (endOf(a) || 9e12) - (endOf(b) || 9e12) || a[0] - b[0];
+        if (sa === 'soon') return a[3] - b[3] || a[0] - b[0];
+        return (b[4] || 0) - (a[4] || 0) || b[0] - a[0]; });
       this._dbNav = { kind: 'ex', ids: all.map(x => x[0]) };
-      const per = t => !t ? '' : this.dbDate(t * 1000);
+      const ST = { now: ['進行中', '#3ec49a'], soon: ['即將開始', '#e0a800'], end: ['已結束', '#8b93ac'] };
       out.exRows = page(all, 48).map(x => {
-        const st = this.exStatus(x, now);
+        const st = this.exStatus(x, now), e = endOf(x), left = st === 'now' && e ? Math.ceil((e * 1000 - now) / 86400000) : 0;
         return { id: x[0], name: x[2] || ('兌換所 #' + x[0]), cat: CAT[x[1]] || x[1], n: x[6].length + ' 項',
-          when: st === 'soon' ? per(x[3]) + ' 開始' : x[4] ? per(x[3]) + ' ～ ' + per(x[4]) : '常駐', dim: st === 'end' ? '.6' : '1' };
+          stat: ST[st][0] + (st === 'now' ? (e ? '・剩 ' + left + ' 天' : '・常駐') : ''), statBg: ST[st][1], statFg: this.fgOn(ST[st][1]),
+          when: st === 'soon' ? (far(x[3]) ? '開始日未定' : per(x[3]) + ' 開始') : e ? per(x[3]) + ' ～ ' + per(x[4]) : '常駐', dim: st === 'end' ? '.6' : '1' };
       });
       const x = d && pick('ex') != null ? d.shops.find(y => y[0] === pick('ex')) : null;
       if (x) {
         const RC = { none: '', daily: '每天重置', weekly: '每週重置', monthly: '每月重置' };
         const noRew = x[6].filter(i => !i[2]).length;
-        view = { title: x[2] || '兌換所 #' + x[0], sub: (CAT[x[1]] || x[1]) + ' · ' + (x[4] ? per(x[3]) + ' ～ ' + per(x[4]) : '常駐') + ' · ' + x[6].length + ' 項', img: '', imgRatio: '1/1', wide: true,
+        // 獎勵縮圖：素材用素材圖、卡片用卡面縮圖，其他類型沒有圖
+        const thumb = r => { if (!r) return ''; if (r[0] === 'material') return this.ASSET + '/thumbnail/material/material' + r[1] + '.webp';
+          if (r[0] === 'card') { const c = (this.state.rateCards || []).find(y => y[0] === r[1]); return c ? this.cardImg(c[8], c[2]) : ''; } return ''; };
+        // 依價格排：同一種貨幣放一起、便宜的在前（以前 1000 碎片和 5 碎片混著排）
+        const cost = i => (i[1] && i[1][0]) || [];
+        const items = x[6].slice().sort((a, b) => String(cost(a)[0] || '').localeCompare(String(cost(b)[0] || '')) || (cost(a)[1] || 0) - (cost(b)[1] || 0) || (cost(a)[2] || 0) - (cost(b)[2] || 0));
+        view = { title: x[2] || '兌換所 #' + x[0], sub: (CAT[x[1]] || x[1]) + ' · ' + (endOf(x) ? per(x[3]) + ' ～ ' + per(x[4]) : '常駐') + ' · ' + x[6].length + ' 項', img: '', imgRatio: '1/1', wide: true,
           chips: [], rows: [], colors: [],
           text: noRew ? noRew + ' 項是台服獨有、日服沒有的項目，獎勵內容官方資料沒有公開，只列價格。' : '',
-          list: x[6].map(i => ({ name: i[2] ? i[2].map(r => this.exName(r)).join('、') : '（獎勵內容未公開）', hasImg: false, img: '',
+          list: items.map(i => ({ name: i[2] ? i[2].map(r => this.exName(r)).join('、') : '（獎勵內容未公開）', hasImg: !!thumb(i[2] && i[2][0]), img: thumb(i[2] && i[2][0]),
             sub: i[1].map(c => this.exName(c)).join('＋') + (i[3] ? '・限 ' + i[3] + ' 次' : '') + (RC[i[4]] ? '・' + RC[i[4]] : '') + (i[6] && i[6] !== x[4] ? '・至 ' + per(i[6]) : '') })),
-          listTitle: '兌換項目（獎勵 ← 價格）', listGrid: false };
+          listTitle: '兌換項目（左：獎勵　右：價格，依價格排序）', listGrid: false };
       }
       return view;
     },

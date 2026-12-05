@@ -3,14 +3,15 @@
   <div class="u-a3">
     <div class="u-fcml21" style="margin:0 0 10px">輸入遊戲內的 Player ID（純數字）查任一玩家的公開資料：名稱、等級、遊玩統計與角色等級；再一鍵看他的編組與加成，或掃過去各期前百找生涯紀錄。資料：HiSekai API；玩家沒公開個人檔案就查不到。</div>
     <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
-      <input type="text" inputmode="numeric" class="lu-in" placeholder="Player ID（數字）" value="{{ luId }}" onInput="{{ onField }}" data-k="luId" onKeyDown="{{ onLuKey }}">
+      <input type="text" inputmode="numeric" enterkeyhint="search" aria-label="Player ID" class="lu-in" placeholder="Player ID（數字）" value="{{ luId }}" onInput="{{ onField }}" data-k="luId" onKeyDown="{{ onLuKey }}">
       <button type="button" class="lu-go" onClick="{{ onLuGo }}">查詢</button>
     </div>
+    <sc-if value="{{ luSelf }}"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-4px 0 12px"><button type="button" class="mk-chip" onClick="{{ onLuPick }}" data-v="{{ luSelf }}" style="min-height:36px">查我自己</button><sc-for list="{{ luRecentChips }}" as="c" hint-placeholder-count="0"><button type="button" class="mk-chip" onClick="{{ onLuPick }}" data-v="{{ c.v }}" style="min-height:36px;font-family:var(--font-num)">{{ c.v }}</button></sc-for></div></sc-if>
+    <sc-if value="{{ luNoSelfRecent }}"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-4px 0 12px"><span class="u-fc2">最近查過</span><sc-for list="{{ luRecentChips }}" as="c" hint-placeholder-count="0"><button type="button" class="mk-chip" onClick="{{ onLuPick }}" data-v="{{ c.v }}" style="min-height:36px;font-family:var(--font-num)">{{ c.v }}</button></sc-for></div></sc-if>
     <sc-if value="{{ luJp }}"><div class="u-fc2" style="margin:-4px 0 12px;line-height:1.7">日服：輸入日服的 Player ID，看這一期活動的即時名次、與上一名的差距、近一小時打了幾場與每一場的得分（Haruki 活動追蹤器，約 10～20 秒更新；只記前百與各段位線上的玩家）；在 Haruki 工具箱公開資料的玩家，另外顯示等級、角色等級與目前隊伍。查過的 ID 會記住。</div></sc-if>
     <sc-if value="{{ luLoad }}"><div class="empty loading">查詢中…</div></sc-if>
-    <sc-if value="{{ luErr }}"><div class="empty">{{ luErr }}</div></sc-if>
+    <sc-if value="{{ luAnyErr }}"><div class="empty" style="display:flex;flex-direction:column;gap:6px;align-items:center"><sc-for list="{{ luErrs }}" as="m" hint-placeholder-count="1"><div>{{ m }}</div></sc-for><sc-if value="{{ luErrCodes }}"><div style="font-size:11px;color:var(--text-3)">{{ luErrCodes }}</div></sc-if><button type="button" class="set-btn" onClick="{{ onLuGo }}">重新查詢</button></div></sc-if>
     <sc-if value="{{ luTrLoading }}"><div class="empty loading">讀取活動即時紀錄…</div></sc-if>
-    <sc-if value="{{ luTrErr }}"><div class="empty">{{ luTrErr }}</div></sc-if>
     <sc-if value="{{ luTrNot }}"><div class="empty">{{ luTrNotText }}</div></sc-if>
     <sc-if value="{{ luProfLoading }}"><div class="empty loading">讀取 Haruki 工具箱的個人檔案…</div></sc-if>
     <sc-if value="{{ luProfNoteOn }}"><div class="u-fc2" style="margin:2px 0 12px;line-height:1.7">{{ luProfNote }}</div></sc-if>

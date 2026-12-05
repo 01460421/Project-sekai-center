@@ -51,7 +51,7 @@
 .mdl-pop{position:absolute;left:58px;bottom:44px;width:90px;padding:4px;border-radius:7px;background:rgba(250,250,252,.96);box-shadow:0 6px 18px rgba(0,0,0,.28);font-size:8px;font-weight:600}
 .mdl-pop div{padding:2px 6px;border-radius:4px}.mdl-pop div:first-child{background:#3478f6;color:#fff}
 .mdl-keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 18px;margin-top:10px;font-size:13px;color:var(--text)}
-.mdl-keys div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--border)}
+.mdl-keys div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-bottom:1px dashed var(--border)}
 .mdl-keys kbd{font:600 12px var(--font-mono,ui-monospace,monospace);padding:1px 7px;border-radius:6px;border:1px solid var(--border);background:var(--bg-2,transparent);white-space:nowrap}
 @media (max-width:700px){.mdl-hero{grid-template-columns:1fr}.mdl-hero .mdl-win{display:none}.mdl-btn{width:100%;justify-content:center}}
 </style>
@@ -60,18 +60,24 @@
     <section class="mdl-hero">
       <div>
         <span class="mdl-kick">MAC APP · <span>{{ macVerLine }}</span></span>
-        <div class="mdl-h1">把資源中心<br>放進你的 Mac</div>
+        <div class="mdl-h1">把 SEKAI 中心<br>放進你的 Mac</div>
         <div class="mdl-sub">原生視窗與選單列、⌘1～5 切空間、⌘K 搜尋；關掉視窗音樂照樣播，Dock 一鍵打開待機畫面。網站更新時 App 自動跟著更新。</div>
+        <!-- 不是 Mac（手機、Windows）時主按鈕改成複製網址，DMG 下載降成次要文字連結，免得下載一個用不了的檔案 -->
+        <sc-if value="{{ macNotMac }}">
+          <button type="button" class="mdl-btn" onClick="{{ onCopyText }}" data-copy="https://project-sekai-center.com/mac" style="border:0;cursor:pointer;font-family:inherit"><span>複製網址，到 Mac 上打開<small>project-sekai-center.com/mac</small></span></button>
+        </sc-if>
+        <sc-if value="{{ macIsMac }}">
         <a class="mdl-btn" href="/download/SEKAI-Center-mac.dmg" download="SEKAI-Center-mac.dmg">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"></path></svg>
           <span>下載 Mac App<small>{{ macVerLine }} · DMG</small></span>
         </a>
+        </sc-if>
         <div class="mdl-meta"><span>macOS 12 以上</span><span>Apple 晶片＋Intel</span><span>免 App Store</span></div>
         <sc-if value="{{ macInApp }}">
           <div class="mdl-note">你現在就是用 Mac App 開的。有新版時下載新的 DMG，把 App 拖進「應用程式」取代舊的就好，資料和登入都會保留。</div>
         </sc-if>
         <sc-if value="{{ macNotMac }}">
-          <div class="mdl-note">這個 App 只能裝在 Mac。用 Mac 打開 project-sekai-center.com/mac 下載；Android 手機請到「Android App」頁。</div>
+          <div class="mdl-note">這個 App 只能裝在 Mac。用 Mac 打開 project-sekai-center.com/mac 下載；Android 手機請到「Android App」頁。<br><a href="/download/SEKAI-Center-mac.dmg" download="SEKAI-Center-mac.dmg" style="color:inherit;font-size:12px">仍要下載 DMG</a></div>
         </sc-if>
       </div>
       <div class="mdl-win" aria-hidden="true">
@@ -111,7 +117,7 @@
               <div style="padding:8px;border-radius:7px;background:#fff;line-height:1.45">已阻擋「SEKAI 中心」以保護你的 Mac。<div style="margin-top:7px;text-align:right"><span class="mdl-btn2 mdl-tap">強制打開</span></div></div>
             </div>
           </div>
-          <div><span class="mdl-n">3</span><b>第一次打開：按「強制打開」</b><p>macOS 會說無法驗證開發者：按「完成」，到「系統設定 → 隱私權與安全性」最下面按「強制打開」，輸入密碼。只要做一次。</p></div>
+          <div><span class="mdl-n">3</span><b>第一次打開：按「強制打開」</b><p>macOS 會說無法驗證開發者：按「完成」，到「系統設定 → 隱私權與安全性」最下面按「強制打開」，輸入密碼（macOS 15 以後只有這個方法）；macOS 14 以前也可以在「應用程式」裡對 App 按右鍵 →「打開」。只要做一次。</p></div>
         </div>
         <div class="mdl-step">
           <div class="mdl-mini" aria-hidden="true" style="background:linear-gradient(160deg,#3a3f9e,#14b8c8)">
@@ -127,12 +133,12 @@
     <section class="set-card">
       <div class="set-h"><b>快捷鍵</b></div>
       <div class="mdl-keys">
-        <div><span>今天／活動／圖鑑／工具／我的</span><kbd>⌘1～⌘5</kbd></div>
+        <div><span>切換五個空間</span><kbd>⌘1～⌘5</kbd></div>
         <div><span>站內搜尋</span><kbd>⌘K</kbd></div>
         <div><span>待機畫面</span><kbd>⇧⌘S</kbd></div>
         <div><span>重新載入</span><kbd>⌘R</kbd></div>
-        <div><span>放大／縮小／實際大小</span><kbd>⌘＋ ⌘－ ⌘0</kbd></div>
-        <div><span>上一頁／下一頁</span><kbd>⌘[ ⌘]</kbd></div>
+        <div><span>放大／縮小／實際大小</span><span style="white-space:nowrap"><kbd>⌘＋</kbd>／<kbd>⌘－</kbd>／<kbd>⌘0</kbd></span></div>
+        <div><span>上一頁／下一頁</span><span style="white-space:nowrap"><kbd>⌘[</kbd>／<kbd>⌘]</kbd></span></div>
         <div><span>拷貝這頁的網址</span><kbd>⇧⌘C</kbd></div>
         <div><span>用瀏覽器打開這頁</span><kbd>⌥⌘O</kbd></div>
         <div><span>全螢幕</span><kbd>⌃⌘F</kbd></div>
@@ -156,7 +162,7 @@
       <div style="display:flex;flex-direction:column;gap:12px;margin-top:8px;font-size:13px;line-height:1.7;color:var(--text)">
         <div><b style="color:var(--ink)">為什麼會說「無法驗證開發者」？</b><br>Apple 要付費的開發者帳號簽章才不會跳這個提醒，本站目前沒有。照上面第 3 步按一次「強制打開」就好，之後不會再問。macOS 14 以前也可以在 App 上按右鍵 →「打開」。</div>
         <div><b style="color:var(--ink)">安全嗎？</b><br>App 只做一件事：在原生視窗裡打開本站，用的是 Safari 同一套網頁引擎。不讀你的檔案、聯絡人或相片；只有你按下載時才會存檔到「下載」資料夾。原始碼在 GitHub 的 mac/ 資料夾，想確認下載的檔案沒被改過可以比對下面的 SHA-256。</div>
-        <div style="font-family:var(--font-mono,monospace);font-size:11px;color:var(--text-3);overflow-wrap:anywhere;line-height:1.6">DMG SHA-256: {{ macSha }}</div>
+        <div style="font-family:var(--font-mono,monospace);font-size:11px;color:var(--text-3);overflow-wrap:anywhere;line-height:1.6">DMG SHA-256: <span style="user-select:all">{{ macSha }}</span> <button type="button" class="set-btn" onClick="{{ onCopyText }}" data-copy="{{ macSha }}" style="font-family:inherit;vertical-align:middle">複製</button></div>
         <div><b style="color:var(--ink)">iPhone、iPad 可以裝嗎？</b><br>這個 App 只能裝在 Mac。iPhone、iPad 用 Safari 打開本站，點「分享」→「加入主畫面」；Android 手機請到「Android App」頁。</div>
         <div><b style="color:var(--ink)">怎麼移除？</b><br>在 Finder 的「應用程式」把 SEKAI 中心丟到垃圾桶。</div>
       </div>

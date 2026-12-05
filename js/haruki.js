@@ -1090,6 +1090,7 @@ export function hzMembers() {
     if (t === 'crank') { t = 'train'; sub = 'crank'; } else if (t === 'guide' || t === 'res') { sub = t; t = 'help'; }
     if (!this.HZ_TABS[t]) t = 'home';
     const patch = { hzTab: t };
+    if (t !== this.state.hzTab) patch.hzMsg = '';   // 上一個分頁的錯誤訊息不要帶到下一個分頁
     if (sub && t === 'train') patch.hzTrainTab = sub;
     if (sub && t === 'mys') patch.hzMysTab = sub;
     if (sub && t === 'help') patch.hzHelpTab = sub;
@@ -1271,8 +1272,13 @@ export function hzMembers() {
       onHzMysRefresh: () => this.hzMysBuild(),
       hzGuide: this.HZ_GUIDE.map((g, i) => ({ n: i + 1, t: g[0], d: g[1], links: g[2].map(l => ({ n: l[0], url: l[1] })) })),
       onHzGuide: () => this.hzSetTab('help', 'guide'),
-      onHzGo: e => { const d = e.currentTarget.dataset; this.hzSetTab(d.t, d.v || undefined); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (err) {} },
-      hzHas: !!meta, hzNone: !meta,
+      onHzGo: e => {
+        const d = e.currentTarget.dataset;
+        // 「先讀取我的資料」：匯入框在分頁上方的卡片裡，捲過去並聚焦 Player ID 欄
+        if (d.t === 'read') { const el = document.querySelector('input[data-k="hkUid"]'); if (el) { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (err) {} try { el.focus({ preventScroll: true }); } catch (err) { el.focus(); } } else { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (err) {} } return; }
+        this.hzSetTab(d.t, d.v || undefined); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (err) {}
+      },
+      hzHas: !!meta, hzNone: !meta, hzSyncName: meta ? '重新同步' : '讀取我的資料',
       hzWho: meta ? ((meta.name || '玩家') + (meta.rank ? '・等級 ' + meta.rank : '') + '・ID ' + meta.uid) : '',
       hzWhen: meta ? '本機資料同步於 ' + fmtT(meta.at) + (meta.upload ? '（遊戲資料上傳於 ' + fmtT(meta.upload) + '）' : '') : '',
       hzCanOAuth: !!cfg.clientId, hzLinked: !!(s.hkTok && (s.hkTok.access || s.hkTok.refresh)),
@@ -1300,13 +1306,14 @@ export function hzMembers() {
         hzTargetChips: [['score', ev ? '活動 PT' : '分數'], ['power', '綜合力'], ['bonus', '加成'], ['skill', '技能']].map(([v, n]) => Object.assign({ v, n }, chipOn(target === v))),
         hzDiffChips: this.HZ_DIFFS.map(v => Object.assign({ v, n: v.toUpperCase() }, chipOn(diff === v))),
         hzAlgoChips: [['ga', '基因演算法'], ['sa', '模擬退火'], ['dfs', '窮舉（慢）']].map(([v, n]) => Object.assign({ v, n }, chipOn(algo === v))),
-        hzSongOpts: [{ v: '', n: '自動挑活動效率最高的歌' }].concat((s.hzSongs || []).map(m => ({ v: String(m[0]), n: m[1] }))),
+        // 依曲名排序：原本照 master 順序，幾百首看起來像亂排
+        hzSongOpts: [{ v: '', n: '自動挑活動效率最高的歌' }].concat((s.hzSongs || []).map(m => ({ v: String(m[0]), n: m[1] })).sort((x, y) => String(x.n).localeCompare(String(y.n), 'ja'))),
         hzMusic: s.hzMusic || '',
         hzMaxLvOn: !!s.hzMaxLv, hzMaxMrOn: !!s.hzMaxMr, hzMaxSkOn: !!s.hzMaxSk,
         hzMaxLvBg: chipOn(!!s.hzMaxLv).bg, hzMaxLvFg: chipOn(!!s.hzMaxLv).fg, hzMaxMrBg: chipOn(!!s.hzMaxMr).bg, hzMaxMrFg: chipOn(!!s.hzMaxMr).fg,
         hzMaxSkBg: chipOn(!!s.hzMaxSk).bg, hzMaxSkFg: chipOn(!!s.hzMaxSk).fg,
         hzFixed: s.hzFixed || '', hzExclude: s.hzExclude || '', hzAdvOpen: !!s.hzAdv, hzAdvBtn: s.hzAdv ? '收起進階設定' : '進階設定',
-        hzBusy: !!s.hzBusy, hzIdle: !s.hzBusy, hzPhase: s.hzPhase || '', hzRunLabel: s.hzBusy ? '計算中…' : '開始組卡',
+        hzBusy: !!s.hzBusy, hzIdle: !s.hzBusy, hzPhase: s.hzPhase || '', hzRunLabel: s.hzBusy ? '計算中…' : '開始組卡', hzRunOff: !!s.hzBusy || !meta,   // 沒資料時按了只會被要求先匯入，先停用
         onHzPick: e => { const d = e.currentTarget.dataset; this.setState({ [d.k]: d.v }); },
         onHzToggle: e => { const k = e.currentTarget.dataset.k; this.setState({ [k]: !this.state[k] }); },
         onHzAdv: () => this.setState({ hzAdv: !this.state.hzAdv }),
@@ -1343,7 +1350,8 @@ export function hzMembers() {
     if (tab === 'train' && tsub === 'crank') {
       const C = s.hzCrank, open = s.hzCrankOpen, noM = !!(C && C.has && !C.missions);
       const rows = C ? C.rows.map(r => {
-        const pct = r.need > 0 ? Math.min(100, Math.round(r.curExp / r.need * 100)) : 100;
+        // need 為 0 只有「已滿級」才算 100%；沒資料時 lv 是空的，不能畫成滿格
+        const pct = r.need > 0 ? Math.min(100, Math.round(r.curExp / r.need * 100)) : (r.lv && r.maxLv && r.lv >= r.maxLv ? 100 : 0);
         const miss = r.rows.filter(x => x.nextNeed > 0).sort((a, b) => (b.nextExp || 0) - (a.nextExp || 0));
         return { cid: r.cid, name: chName[r.cid] || ('#' + r.cid), lv: r.lv || '—', exp: r.need ? r.curExp + ' / ' + r.need : (r.lv >= r.maxLv ? '已達上限' : String(r.curExp)),
           pct: pct + '%', pending: r.pending > 0 ? '可領 ' + r.pending + ' EXP，領完 Lv' + r.finalLv : '', hasPending: r.pending > 0,
@@ -1357,7 +1365,7 @@ export function hzMembers() {
         hzCrankLoading: !C, hzCrankRows: rows, hzCrankHas: !!(C && C.has), hzCrankNoUser: !!(C && !C.has),
         hzCrankNoMission: !!(C && C.has && !C.missions),
         hzCalcFrom: s.hzCalcFrom || '', hzCalcTo: s.hzCalcTo || '',
-        hzCalcOut: a != null && b != null ? 'Lv' + f + ' → Lv' + t + ' 需要 ' + (b - a) + ' EXP' : '輸入兩個等級（1～' + (((this._hzCrankM || {}).levels || []).filter(l => l.levelType === 'character').length || 175) + '）',
+        hzCalcOut: !s.hzCalcFrom || !s.hzCalcTo ? '輸入目前與目標等級' : a != null && b != null ? 'Lv' + f + ' → Lv' + t + ' 需要 ' + (b - a) + ' EXP' : '輸入兩個等級（1～' + (((this._hzCrankM || {}).levels || []).filter(l => l.levelType === 'character').length || 175) + '）',
         onHzCrankOpen: e => { const c = e.currentTarget.dataset.c; this.setState({ hzCrankOpen: String(this.state.hzCrankOpen) === c ? null : c }); },
         onHzCrankRefresh: () => this.hzCrankBuild(),
       });
@@ -1467,27 +1475,30 @@ export function hzMembers() {
     if (tab === 'home') {
       const C = s.hzCrank, T = s.hzTrain, Y = s.hzMys, now = Date.now(), tiles = [];
       const evs = s.hzEvents || [], run = evs.find(e => e[3] <= now && now <= e[4]), next = evs.filter(e => e[3] > now).sort((a, b) => a[3] - b[3])[0], ev = run || next;
-      tiles.push({ t: '組卡推薦', v: ev ? ev[1] : '任選歌曲', d: ev ? (run ? '活動進行中：找這一期分數最高的隊伍' : '下一期活動：先把隊伍準備好') : '找任何一首歌分數最高的隊伍', go: 'deck', sub: '', cta: '開始組卡' });
+      // 還沒讀資料：組卡按下去只會被要求先匯入，改成直接帶去匯入框
+      tiles.push(meta ? { t: '組卡推薦', v: ev ? ev[1] : '任選歌曲', d: ev ? (run ? '活動進行中：找這一期分數最高的隊伍' : '下一期活動：先把隊伍準備好') : '找任何一首歌分數最高的隊伍', go: 'deck', sub: '', cta: '開始組卡 →' }
+        : { t: '組卡推薦', v: '還沒讀取', d: '組卡要知道你有哪些卡，先讀取你的遊戲資料', go: 'read', sub: '', cta: '先讀取我的資料 ↑' });
       if (C && C.has) {
         const avg = C.rows.length ? Math.round(C.rows.reduce((a, r) => a + (r.lv || 0), 0) / C.rows.length) : 0, pend = C.rows.reduce((a, r) => a + (r.pending || 0), 0);
         const low = C.rows.slice().sort((a, b) => (a.lv || 0) - (b.lv || 0))[0];
-        tiles.push({ t: '角色等級', v: '平均 Lv ' + avg, d: pend ? '有 ' + pend + ' EXP 已達成還沒領' : (low ? '最低的是 ' + (chName[low.cid] || '') + '（Lv ' + (low.lv || 0) + '）' : ''), go: 'train', sub: 'crank', cta: '看角色等級' });
+        tiles.push({ t: '角色等級', v: '平均 Lv ' + avg, d: pend ? '有 ' + pend + ' EXP 已達成還沒領' : (low ? '最低的是 ' + (chName[low.cid] || '') + '（Lv ' + (low.lv || 0) + '）' : ''), go: 'train', sub: 'crank', cta: '看角色等級 →' });
       }
-      if (C && C.has) tiles.push({ t: '養成策略', v: '誰先練到 100', d: 'BFES 與理論組卡的角色優先；每位從卡面、專精、隊長、貼圖、對話、玩偶到區域道具算出最省力的路線與素材', go: 'train', sub: 'plan', cta: '看建議' });
+      if (C && C.has) tiles.push({ t: '養成策略', v: '誰先練到 100', d: 'BFES 與理論組卡的角色優先；每位從卡面、專精、隊長、貼圖、對話、玩偶到區域道具算出最省力的路線與素材', go: 'train', sub: 'plan', cta: '看建議 →' });
       if (T && T.has) {
         const un = T.chal.reduce((a, r) => a + r.unclaimed, 0), best = T.chal.reduce((m, r) => r.hs > m.hs ? r : m, { hs: 0 });
-        tiles.push({ t: '挑戰 Live', v: best.hs ? best.hs.toLocaleString() + ' 分' : '還沒打過', d: un ? '有 ' + un + ' 個分數獎勵還沒領' : (best.hs ? '最高分：' + (chName[best.cid] || '') : ''), go: 'train', sub: 'chal', cta: '看挑戰 Live' });
+        tiles.push({ t: '挑戰 Live', v: best.hs ? best.hs.toLocaleString() + ' 分' : '還沒打過', d: un ? '有 ' + un + ' 個分數獎勵還沒領' : (best.hs ? '最高分：' + (chName[best.cid] || '') : ''), go: 'train', sub: 'chal', cta: '看挑戰 Live →' });
         const u = T.power.units.slice().sort((a, b) => b.total - a.total)[0];
-        if (u) tiles.push({ t: '綜合力加成', v: (Math.round(u.total * 10) / 10) + '%', d: '最高的團體：' + (UNIT_TAG[u.u] || u.u) + '；也看區域道具升級建議', go: 'train', sub: 'power', cta: '看加成' });
+        if (u) tiles.push({ t: '綜合力加成', v: (Math.round(u.total * 10) / 10) + '%', d: '最高的團體：' + (UNIT_TAG[u.u] || u.u) + '；也看區域道具升級建議', go: 'train', sub: 'power', cta: '看加成 →' });
       }
       if (Y && Y.has) {
         const rare = Y.res.reduce((a, x) => a + x.items.filter(i => i.rare >= 2).length, 0), recs = Y.res.reduce((a, x) => a + x.items.filter(i => i.type === 'mysekai_music_record').length, 0);
-        tiles.push({ t: 'MySekai 今日資源', v: rare ? rare + ' 種稀有資源' : '沒有稀有資源', d: (recs ? '地圖上有 ' + recs + ' 張唱片；' : '') + (Y.stale ? '資料已過重置時間，重新上傳才準' : '上傳當下的地圖'), go: 'mys', sub: 'res', cta: '看今日資源' });
+        tiles.push({ t: 'MySekai 今日資源', v: rare ? rare + ' 種稀有資源' : '沒有稀有資源', d: (recs ? '地圖上有 ' + recs + ' 張唱片；' : '') + (Y.stale ? '資料已過重置時間，重新上傳才準' : '上傳當下的地圖'), go: 'mys', sub: 'res', cta: '看今日資源 →' });
         const g = Y.gates.filter(x => !x.max).sort((a, b) => b.lv - a.lv)[0];
-        if (g) tiles.push({ t: '大門升級', v: 'Lv ' + g.lv + ' → ' + (g.reach > g.lv ? 'Lv ' + g.reach : '素材不夠'), d: g.reach > g.lv ? '手上的素材可以直接升到 Lv ' + g.reach : '下一級還缺素材，看缺哪些', go: 'mys', sub: 'gate', cta: '看大門' });
-        tiles.push({ t: '唱片收集', v: Y.records.got + ' / ' + Y.records.total, d: '還差 ' + (Y.records.total - Y.records.got) + ' 張', go: 'mys', sub: 'rec', cta: '看缺哪些' });
+        if (g) tiles.push({ t: '大門升級', v: 'Lv ' + g.lv + ' → ' + (g.reach > g.lv ? 'Lv ' + g.reach : '素材不夠'), d: g.reach > g.lv ? '手上的素材可以直接升到 Lv ' + g.reach : '下一級還缺素材，看缺哪些', go: 'mys', sub: 'gate', cta: '看大門 →' });
+        tiles.push({ t: '唱片收集', v: Y.records.got + ' / ' + Y.records.total, d: '還差 ' + (Y.records.total - Y.records.got) + ' 張', go: 'mys', sub: 'rec', cta: '看缺哪些 →' });
       } else if (Y && !Y.has) {
-        tiles.push({ t: 'MySekai', v: '沒有資料', d: '在工具箱把 MySekai 也設成允許公開 API（或用授權），再按重新同步', go: 'help', sub: 'guide', cta: '看怎麼設定' });
+        tiles.push(meta ? { t: 'MySekai', v: '沒有資料', d: '在工具箱把 MySekai 也設成允許公開 API（或用授權），再按重新同步', go: 'help', sub: 'guide', cta: '看怎麼設定 →' }
+          : { t: 'MySekai', v: '還沒讀取', d: '讀取遊戲資料後，這裡會列出今日資源、大門與唱片', go: 'read', sub: '', cta: '先讀取我的資料 ↑' });
       }
       out.hzHomeTiles = tiles; out.hzHomeLoading = !!meta && !(C && T && Y);
     }

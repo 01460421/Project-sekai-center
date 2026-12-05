@@ -25,6 +25,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
 <script>try{if(new URLSearchParams(location.search).get('embed'))document.documentElement.classList.add('embed');}catch(e){}</script>
 <script>try{var _t=localStorage.getItem('sekai-namecard-theme')||localStorage.getItem('sekai-theme')||localStorage.getItem('sekai-app-theme');if(_t==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
+<script>/* 內嵌在 app 裡：主題一律跟外層走（以前只在載入時讀一次自己的設定，外層切深色後 iframe 還是淺色）。
+   外層切主題時會 postMessage({sekaiTheme})，其他分頁改設定則從 storage 事件得知 */
+(function(){var R=document.documentElement;if(!R.classList.contains('embed'))return;
+function ap(t){var d=t==='dark'||(t!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);R.classList.toggle('dark',!!d);}
+try{ap(localStorage.getItem('sekai-theme')||localStorage.getItem('sekai-app-theme')||'auto');}catch(e){}
+addEventListener('message',function(e){var d=e&&e.data;if(d&&typeof d.sekaiTheme==='string')ap(d.sekaiTheme);});
+addEventListener('storage',function(e){if(e.key==='sekai-theme')ap(e.newValue||'auto');});})();</script>
 <style>
 :root{color-scheme:light;--bg:#f3f1ea;--bg-2:#faf9f5;--bg-3:#ebe8df;--panel:#fff;--panel-2:#f7f5ef;--ink:#1f2230;--ink-2:#4b5064;--ink-3:#5c627a;
   --line:rgba(40,46,80,.12);--line-2:rgba(40,46,80,.22);--acc:#c2477a;--acc-2:#99305c;--acc-soft:rgba(194,71,122,.12);--ok:#11673f;--warn:#9a6400;--bad:#c43d50;
@@ -74,7 +81,11 @@ table.list td{padding:5px 8px;border-bottom:1px solid var(--line);font-family:va
 @media (max-width:860px){.crop,.step{grid-template-columns:1fr}}
 @media (max-width:640px){header{padding:8px 10px}header .logo span{display:none}header h1{font-size:16px}header h1 small{display:none}main{padding:10px}.card{padding:12px}.two{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-:root.embed,:root.embed body{height:auto;min-height:0}:root.embed header{display:none}:root.embed main{padding:4px 2px}:root.embed .card{box-shadow:none}
+@media (pointer:coarse){.nc-fine{display:none}}   /* 手機不能拖曳、也沒有 Ctrl+V，這段說明只在有滑鼠時顯示 */
+.tc-grp{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.chk{min-height:36px}
+input[type=range]:disabled{opacity:.4}
+:root.embed,:root.embed body{height:auto;min-height:0}:root.embed body{background:transparent}:root.embed header{display:none}:root.embed main{padding:4px 2px}:root.embed .card{box-shadow:none}
 </style>
 </head>
 <body>
@@ -87,7 +98,7 @@ table.list td{padding:5px 8px;border-bottom:1px solid var(--line);font-family:va
   <div class="card">
     <h2>1　選一張圖 <span class="n">圖片只在你的裝置上處理，不會上傳</span></h2>
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="選擇圖片（也可以拖曳或貼上）">
-      <div><b>點這裡選圖片</b><span class="dim">也可以把圖片拖進來，或直接貼上（Ctrl／⌘＋V）</span></div>
+      <div><b>點這裡選圖片</b><span class="dim nc-fine">也可以把圖片拖進來，或直接貼上（<span style="white-space:nowrap">Ctrl／⌘＋V</span>）</span></div>
       <input type="file" id="file" accept="image/*" hidden>
     </div>
     <div class="crop" id="cropBox" hidden style="margin-top:12px">
@@ -114,8 +125,9 @@ table.list td{padding:5px 8px;border-bottom:1px solid var(--line);font-family:va
   <div class="card" id="setCard" hidden>
     <h2>2　設定 <span class="n">先把圖分成平塗色塊，再用圖形的邊去貼齊色塊的邊界</span></h2>
     <div class="row" style="gap:14px;align-items:flex-end">
-      <label class="f" style="flex:1;min-width:220px">圖形數量上限：<b id="nV" class="mono">140</b> 個（遊戲一張名片最多 150 層，要留給文字等其他物件；色塊貼完會自動提早停）
-        <input type="range" id="n" min="10" max="150" step="1" value="140" aria-label="圖形數量上限"></label>
+      <label class="f" style="flex:1;min-width:220px"><span style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">圖形數量上限 <b id="nV" class="mono">140</b> 個</span>
+        <input type="range" id="n" min="10" max="150" step="1" value="140" aria-label="圖形數量上限">
+        <span class="dim" style="font-size:12px;line-height:1.5">遊戲一張名片最多 150 層，要留給文字等其他物件；色塊貼完會自動提早停。</span></label>
       <label class="f">品質
         <select id="q"><option value="1">快速</option><option value="2" selected>標準</option><option value="3">精細（較久）</option></select></label>
     </div>
@@ -208,23 +220,23 @@ table.list td{padding:5px 8px;border-bottom:1px solid var(--line);font-family:va
     <p class="note">遊戲的文字用的是 TextMeshPro，玩家發現在文字裡加 <span class="mono">&lt;…&gt;</span> 標籤可以改樣式。這是玩家試出來的、不是官方功能：不同機型可能顯示不一樣，日後也可能失效；有玩家說官方曾請大家少用，請自行斟酌。<b>圖形的透明度</b>用編輯器裡圖形本身的透明度設定就好，不需要代碼。</p>
     <div class="row" style="margin-top:10px;gap:12px;align-items:flex-end">
       <label class="f" style="flex:1;min-width:200px">文字 <input type="text" id="tcText" value="世界計畫" maxlength="60" aria-label="文字"></label>
-      <label class="chk"><input type="checkbox" id="tcUseColor" checked>顏色</label>
-      <input type="color" id="tcColor" value="#ff8fbf" aria-label="文字顏色" style="width:44px;height:32px;border:0;background:none;padding:0">
+      <span class="tc-grp"><label class="chk"><input type="checkbox" id="tcUseColor" checked>顏色</label>
+      <input type="color" id="tcColor" value="#ff8fbf" aria-label="文字顏色" style="width:44px;height:36px;border:0;background:none;padding:0"></span>
       <label class="f" style="min-width:150px">不透明度 <b id="tcAlphaV" class="mono">100%</b><input type="range" id="tcAlpha" min="0" max="100" step="5" value="100" aria-label="文字不透明度"></label>
     </div>
     <div class="row" style="margin-top:8px;gap:10px;align-items:flex-end">
-      <label class="chk"><input type="checkbox" id="tcUseSize">大小</label>
-      <label class="f" style="min-width:150px"><b id="tcSizeV" class="mono">100%</b><input type="range" id="tcSize" min="30" max="300" step="10" value="100" aria-label="文字大小"></label>
-      <label class="chk"><input type="checkbox" id="tcB">粗體</label>
+      <span class="tc-grp" style="align-items:flex-end"><label class="chk"><input type="checkbox" id="tcUseSize">大小</label>
+      <label class="f" style="min-width:150px"><b id="tcSizeV" class="mono">100%</b><input type="range" id="tcSize" min="30" max="300" step="10" value="100" aria-label="文字大小" disabled></label></span>
+      <span class="tc-grp"><label class="chk"><input type="checkbox" id="tcB">粗體</label>
       <label class="chk"><input type="checkbox" id="tcI">斜體</label>
       <label class="chk"><input type="checkbox" id="tcU">底線</label>
-      <label class="chk"><input type="checkbox" id="tcS">刪除線</label>
+      <label class="chk"><input type="checkbox" id="tcS">刪除線</label></span>
       <label class="f" style="flex-direction:row;align-items:center;gap:6px">位置 <select id="tcPos"><option value="">一般</option><option value="sub">下標（變小）</option><option value="sup">上標</option></select></label>
     </div>
     <div style="margin-top:10px"><div class="dim" style="font-size:12px;margin-bottom:4px">貼進遊戲的文字 <span id="tcLen" class="mono"></span></div><code class="tc-out" id="tcOut"></code></div>
     <div class="row" style="margin-top:8px"><button class="btn" id="tcCopy">複製代碼</button><span class="dim" style="font-size:12px">預覽只是大概的樣子，實際以遊戲內為準</span></div>
     <div class="tc-prev" id="tcPrev" style="margin-top:8px" aria-label="預覽"></div>
-    <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">代碼一覽</summary>
+    <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;padding:8px 0">代碼一覽</summary>
       <div class="lw" style="margin-top:8px"><table class="list tcref"><thead><tr><th>效果</th><th>寫法</th><th>例子</th><th>說明</th></tr></thead><tbody>
         <tr><td>文字顏色</td><td>&lt;#RRGGBB&gt;　或　&lt;color=#RRGGBB&gt;</td><td>&lt;#ff6699&gt;可愛</td><td>玩家回報可用，也有人用 &lt;color=red&gt; 這種顏色英文名</td></tr>
         <tr><td>半透明文字</td><td>&lt;#RRGGBBAA&gt;</td><td>&lt;#ffffff80&gt;淡淡的</td><td>最後兩碼是不透明度：00 看不見、80 約一半、FF 不透明</td></tr>
@@ -919,6 +931,7 @@ function tcBuild() {
   const t = $('#tcText').value, a = +$('#tcAlpha').value, sz = +$('#tcSize').value, tags = [];
   $('#tcAlphaV').textContent = a + '%'; $('#tcSizeV').textContent = sz + '%';
   const col = $('#tcColor').value.toLowerCase(), useC = $('#tcUseColor').checked;
+  $('#tcSize').disabled = !$('#tcUseSize').checked; $('#tcColor').disabled = !useC;   // 沒勾的效果，控制項停用（以前沒勾也能拖，不知道會不會生效）
   if (useC || a < 100) { const base = useC ? col : '#ffffff'; tags.push('<' + base + (a < 100 ? Math.round(a * 255 / 100).toString(16).padStart(2, '0') : '') + '>'); }
   if ($('#tcUseSize').checked && sz !== 100) tags.push('<size=' + sz + '%>');
   ['b', 'i', 'u', 's'].forEach(k => { if ($('#tc' + k.toUpperCase()).checked) tags.push('<' + k + '>'); });

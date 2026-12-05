@@ -24,12 +24,14 @@
 <link rel="stylesheet" href="./css/tokens.css?v=7362bd61ed">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="./css/fonts.css?v=04d34c69c7">
-<link rel="stylesheet" href="./css/tool.css?v=f1b2bc2fd4">
+<link rel="stylesheet" href="./css/tool.css?v=d804642574">
 <style>
 .bar{display:flex;gap:var(--space-3);flex-wrap:wrap;align-items:center;margin:var(--space-5) 0 var(--space-2)}
 .bar input[type=search]{flex:1;min-width:0;flex-basis:200px;width:auto}
 .crumb{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1);font:500 12px/20px var(--font-mono);margin:var(--space-2) 0;color:var(--text-subtle)}
-.crumb button{background:none;border:0;font:inherit;color:var(--accent-text);cursor:pointer;padding:0 2px;border-radius:var(--r-xs)}
+.crumb button{background:none;border:0;font:inherit;color:var(--accent-text);cursor:pointer;padding:8px 6px;min-height:36px;border-radius:var(--r-xs)}
+.crumb b{font-weight:600;color:var(--text-strong)}
+@media (max-width:600px){.bar input[type=search]{flex-basis:100%}}   /* 手機搜尋框獨佔一行，placeholder 才不會被截掉 */
 .crumb button:hover{background:var(--accent-tint)}
 .crumb span{color:var(--text-subtle)}
 .status{font:500 12px/20px var(--font-mono);color:var(--text-subtle);margin:var(--space-1) 0 var(--space-3)}
@@ -45,6 +47,7 @@
 .row .ic{flex:none;width:20px;text-align:center;color:var(--text-subtle);font-family:var(--font-mono)}
 .row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .sz{flex:none;font:500 12px/16px var(--font-mono);color:var(--text-subtle);font-variant-numeric:tabular-nums}
+.row .zh{flex:none;font:500 12px/16px var(--font-sans);color:var(--text-muted)}
 .more{margin-top:var(--space-3)}
 .pv{position:sticky;top:var(--space-3);align-self:start;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);padding:var(--space-4);min-height:180px}
 .pv h2{font:700 16px/24px var(--font-sans);color:var(--text-strong);word-break:break-all}
@@ -53,21 +56,21 @@
 .pv audio{width:100%}
 .pv pre{font:12px/1.6 var(--font-mono);white-space:pre-wrap;word-break:break-all;max-height:60dvh;overflow:auto;background:var(--surface-sunken);border-radius:var(--r-md);padding:var(--space-3)}
 .pv .acts{display:flex;gap:var(--space-2);margin-top:var(--space-3);flex-wrap:wrap}
-.pv .acts a{display:inline-flex;align-items:center;height:28px;padding:0 var(--space-3);border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--text-strong);font:600 12px/1 var(--font-sans);text-decoration:none}
+.pv .acts a{display:inline-flex;align-items:center;height:40px;padding:0 var(--space-3);border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--text-strong);font:600 12px/1 var(--font-sans);text-decoration:none}
 .pv .acts a:first-child{background:var(--accent-fill);border-color:transparent;color:var(--on-accent)}
 .pv .empty{padding:var(--space-6) var(--space-4)}
 </style>
 <script src="./js/sb-fallback.js?v=b99d8bb629"></script>
-<link rel="stylesheet" href="./css/polish.css?v=8e02b26d18">
+<link rel="stylesheet" href="./css/polish.css?v=9bfd14c259">
 </head>
 <body>
 <div class="wrap">
   <div class="topbar">
-    <a class="brand" href="/"><img src="./icons/icon.svg" alt="">SEKAI 資源中心</a>
-    <nav class="links" aria-label="相關頁面"><a class="btn sm" href="/live2d">Live2D 檢視器</a><a class="btn sm" href="/costumes">服裝圖鑑</a></nav>
+    <a class="brand" href="./app.html"><img src="./icons/icon.svg" alt="">SEKAI 資源中心</a>
+    <nav class="links" aria-label="相關頁面"><a class="btn sm" href="./live2d.html">Live2D 檢視器</a><a class="btn sm" href="./app.html?page=costumes">服裝圖鑑</a></nav>
   </div>
   <header class="hero">
-    <p class="overline">TOOLS · ASSET BROWSER</p>
+    <p class="overline">工具・素材瀏覽器</p>
     <h1>素材瀏覽器</h1>
     <p class="sub">世界計畫遊戲素材的完整目錄：一層一層點進資料夾，或直接搜尋檔名；圖片、音樂、影片與文字檔可以直接預覽，也能開原檔下載。</p>
   </header>
@@ -77,7 +80,7 @@
       <button type="button" data-srv="tw" aria-pressed="true">台服</button>
       <button type="button" data-srv="jp" aria-pressed="false">日服</button>
     </div>
-    <input type="search" id="q" placeholder="搜尋檔名（例如 jacket、01ichika、bgm）" aria-label="搜尋檔名" disabled>
+    <input type="search" id="q" placeholder="搜尋檔名，例如 jacket、bgm" aria-label="搜尋檔名" disabled>
   </div>
   <div class="crumb" id="crumb"></div>
   <p class="status" id="status" role="status" aria-live="polite">準備載入目錄…</p>
@@ -98,6 +101,8 @@
   var ORIGIN = 'https://storage.pjsk.moe';
   var BUCKET = { tw: 'sekai-tw-assets', jp: 'sekai-jp-assets' };
   var PAGE = 300;
+  /* 資料夾名都是遊戲內部英文：常用的幾個附上中文，新手才找得到卡面、封面在哪 */
+  var DIRZH = { 'character': '角色', 'character/member': '卡面', 'music': '歌曲', 'music/jacket': '歌曲封面', 'music/long': '完整版音源', 'live2d': 'Live2D 模型', 'event': '活動', 'gacha': '卡池', 'stamp': '貼圖', 'honor': '稱號', 'bonds_honor': '羈絆稱號', 'scenario': '劇情', 'comic': '漫畫', 'mysekai': 'MySekai', 'virtual_live': '虛擬 Live', 'thumbnail': '縮圖' };
 
   /* Web Worker：下載、解壓、解析目錄，回答「列資料夾」「搜尋」——34 MB 的 JSON 不要在主執行緒 parse */
   var workerSrc = [
@@ -142,9 +147,11 @@
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function url(path) { return ORIGIN + '/' + BUCKET[st.srv] + '/' + path.split('/').map(encodeURIComponent).join('/'); }
   function setStatus(t) { $('status').textContent = t; }
-  function writeHash() { var h = '#' + st.srv + (st.path ? '/' + st.path : ''); if (location.hash !== h) history.replaceState(null, '', h); }
+  /* 進出資料夾記進瀏覽紀錄（pushState），返回鍵才是回上一層，不會直接離開素材瀏覽器 */
+  function writeHash(push) { var h = '#' + st.srv + (st.path ? '/' + st.path : ''); if (location.hash !== h) history[push ? 'pushState' : 'replaceState'](null, '', h); }
 
   function crumb() {
+    if (st.q) { $('crumb').innerHTML = '<b>搜尋結果（全部素材）</b><span>·</span><button type="button" data-go="' + esc(st.path) + '">回到 ' + esc((st.srv === 'tw' ? '台服' : '日服') + (st.path ? '/' + st.path : '')) + '</button>'; return; }   // 搜尋是從根目錄搜全部，麵包屑不能還顯示目前資料夾
     var parts = st.path ? st.path.split('/') : [], html = '<button type="button" data-go="">' + (st.srv === 'tw' ? '台服' : '日服') + '</button>';
     parts.forEach(function (p, i) { html += '<span>/</span><button type="button" data-go="' + esc(parts.slice(0, i + 1).join('/')) + '">' + esc(p) + '</button>'; });
     $('crumb').innerHTML = html;
@@ -154,7 +161,7 @@
     if (st.path && !st.q) html += '<button type="button" class="row" data-go="' + esc(st.path.split('/').slice(0, -1).join('/')) + '"><span class="ic">↩</span><span class="nm">上一層</span></button>';
     it.forEach(function (x) {
       var full = (x.path != null ? (x.path ? x.path + '/' : '') : (st.path ? st.path + '/' : '')) + x.name;
-      if (x.dir) html += '<button type="button" class="row" data-go="' + esc(full) + '"><span class="ic">▸</span><span class="nm">' + esc(st.q ? full : x.name) + '/</span><span class="sz">' + x.n.toLocaleString() + ' 個檔</span></button>';
+      if (x.dir) html += '<button type="button" class="row" data-go="' + esc(full) + '"><span class="ic">▸</span><span class="nm">' + esc(st.q ? full : x.name) + '/</span>' + (DIRZH[full] ? '<span class="zh">' + DIRZH[full] + '</span>' : '') + '<span class="sz">' + x.n.toLocaleString() + ' 個檔</span></button>';
       else html += '<button type="button" class="row" data-file="' + esc(full) + '" data-type="' + esc(x.type) + '" data-size="' + x.size + '"' + (st.sel === full ? ' aria-current="true"' : '') + '><span class="ic">·</span><span class="nm">' + esc(st.q ? full : x.name) + '</span><span class="sz">' + kb(x.size) + '</span></button>';
     });
     $('list').innerHTML = html || '<p class="empty"><b>這裡沒有東西</b>換個資料夾，或清空搜尋。</p>';
@@ -162,12 +169,12 @@
     $('more').textContent = '顯示更多（' + st.shown + ' / ' + st.items.length + '）';
     crumb();
   }
-  async function ls(path) {
-    st.path = path; st.q = ''; $('q').value = ''; st.shown = PAGE; writeHash();
+  async function ls(path, fromHistory) {
+    var moved = path !== st.path; st.path = path; st.q = ''; $('q').value = ''; st.shown = PAGE; writeHash(moved && !fromHistory);
     try {
       var d = await ask({ op: 'ls', srv: st.srv, path: path });
       st.items = d.dirs.map(function (x) { return { dir: true, name: x.name, n: x.n }; }).concat(d.files);
-      setStatus(d.dirs.length + ' 個資料夾、' + d.files.length + ' 個檔案');
+      setStatus([d.dirs.length ? d.dirs.length + ' 個資料夾' : '', d.files.length ? d.files.length + ' 個檔案' : ''].filter(Boolean).join('、') || '空的資料夾');
     } catch (e) { st.items = []; setStatus('打不開這個資料夾：' + e.message); }
     render();
   }
@@ -175,6 +182,7 @@
   async function search(q) {
     st.q = q; st.shown = PAGE;
     if (!q) return ls(st.path);
+    if (q.length < 2) { setStatus('至少輸入 2 個字再搜尋'); return; }   // 一兩個字要走過 77 萬個檔，結果也沒意義
     setStatus('搜尋中…');
     try { var d = await ask({ op: 'search', srv: st.srv, q: q }); if (st.q !== q) return; st.items = d.hits; setStatus('找到 ' + d.hits.length + (d.hits.length >= 600 ? '+（只列前 600 個，請把關鍵字打長一點）' : '') + ' 個符合「' + q + '」'); }
     catch (e) { setStatus('搜尋失敗：' + e.message); }
@@ -189,7 +197,10 @@
     else if (/json|text/.test(type) && size < 2 * 1048576) body = '<pre id="pvtxt">載入中…</pre>';
     else body = '<p class="empty">這種檔案（' + esc(type || '未知類型') + '）不能直接預覽，可以開原檔下載。</p>';
     $('pv').innerHTML = '<h2>' + esc(name) + '</h2><p class="meta">' + esc(path) + '<br>' + esc(type) + '・' + kb(size) + '</p>' + body +
-      '<div class="acts"><a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">開原檔</a><a href="' + esc(u) + '" download="' + esc(name) + '">下載</a></div>';
+      '<div class="acts"><a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">開原檔</a><a href="' + esc(u) + '" download="' + esc(name) + '" id="pvdl">下載</a></div>';
+    /* 跨網域的 download 屬性會被瀏覽器忽略（變成開新頁）：先抓成 blob 再存；抓不到就退回開原檔 */
+    $('pvdl').addEventListener('click', function (ev) { ev.preventDefault(); var a = ev.currentTarget; a.textContent = '下載中…'; fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) { var o = URL.createObjectURL(b), t = document.createElement('a'); t.href = o; t.download = name; document.body.appendChild(t); t.click(); setTimeout(function () { URL.revokeObjectURL(o); t.remove(); }, 1500); a.textContent = '下載'; }).catch(function () { a.textContent = '下載'; window.open(u, '_blank', 'noopener'); setStatus('沒辦法直接下載，已改開原檔；手機可長按圖片或在新分頁另存'); }); });
+    if (matchMedia('(max-width:860px)').matches) $('pv').scrollIntoView({ behavior: 'smooth', block: 'start' });   // 手機預覽在三百列清單的最下面：點了要捲過去
     if ($('pvtxt')) fetch(u).then(function (r) { return r.text(); }).then(function (t) {
       var out = t; if (/json/.test(type)) { try { out = JSON.stringify(JSON.parse(t), null, 2); } catch (e) {} }
       if ($('pvtxt')) $('pvtxt').textContent = out.length > 200000 ? out.slice(0, 200000) + '\n…（太長，後面略過）' : out;
@@ -205,7 +216,7 @@
       loaded[srv] = d;
       $('q').disabled = false;
       await ls(path || '');
-      setStatus($('status').textContent + '（素材版本 ' + d.version + '，共 ' + d.files.toLocaleString() + ' 個檔）');
+      setStatus($('status').textContent + '・全部素材 ' + d.files.toLocaleString() + ' 個檔（版本 ' + d.version + '）');
     } catch (e) { setStatus('目錄載入失敗：' + e.message + '。請稍後重新整理。'); }
   }
 
@@ -217,6 +228,9 @@
     if (b.id === 'more') { st.shown += PAGE; render(); }
   });
   $('q').addEventListener('input', function (e) { clearTimeout(qTimer); var v = e.target.value.trim(); qTimer = setTimeout(function () { search(v); }, v.length < 3 ? 600 : 250); });
+  /* 返回鍵、或在同一頁改網址 hash：照 hash 換伺服器或資料夾 */
+  function fromHash() { var hh = decodeURIComponent((location.hash || '').slice(1)), mm = /^(tw|jp)(?:\/(.*))?$/.exec(hh); if (!mm || !loaded[st.srv]) return; var p = mm[2] ? mm[2].replace(/\/+$/, '') : ''; if (mm[1] !== st.srv) load(mm[1], p); else if (p !== st.path || st.q) ls(p, true); }
+  addEventListener('popstate', fromHash); addEventListener('hashchange', fromHash);
 
   var h = decodeURIComponent((location.hash || '').slice(1)), m = /^(tw|jp)(?:\/(.*))?$/.exec(h);
   if (typeof DecompressionStream === 'undefined') setStatus('這個瀏覽器不支援解壓縮（DecompressionStream），請改用新版 Chrome、Safari 或 Firefox。');

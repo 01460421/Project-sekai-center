@@ -14,7 +14,7 @@ export async function stFindRun(rows, q) {
     let lines = cache.get(ck);
     if (!lines) {
       for (const u of [].concat.apply([], this.stPaths(r.kind, r).map(x => this.stUrls(x)))) {
-        try { const res = await fetch(u); if (!res.ok) continue; lines = this.stParse(JSON.parse(await res.text()), { voiceBase: '' }, c2d || [], mobs || []); break; } catch (e) {}
+        try { const res = await fetch(u); if (!res.ok) continue; lines = this.stParse(JSON.parse(await res.text()), { voiceBase: '' }, c2d || [], mobs || []); lines.jp = this.SRV !== 'jp' && /sekai-jp-assets/.test(u); break; } catch (e) {}
       }
       lines = lines || []; cache.set(ck, lines);
     }
@@ -25,5 +25,7 @@ export async function stFindRun(rows, q) {
   const queue = list.slice(); await Promise.all([0, 1, 2, 3].map(async () => { while (queue.length) await one(queue.shift()); }));
   if (this._stFindKey !== key) return;
   const ord = new Map(list.map((r, i) => [r, i])); hits.sort((a, b) => ord.get(a.row) - ord.get(b.row) || a.i - b.i);
-  this.setState({ stFindBusy: '', stFindRes: { q, n: list.length, more: rows.length > 60, hits: hits.slice(0, 200), total: hits.length } });
+  // 台服缺文本、退回日文原文的話數：摘要裡註明（中文關鍵字搜不到它們）
+  const jp = list.filter(r => { const l = cache.get(r.kind + ':' + r.abn + ':' + r.sid); return l && l.jp; }).length;
+  this.setState({ stFindBusy: '', stFindRes: { q, n: list.length, more: rows.length > 60, hits: hits.slice(0, 200), total: hits.length, jp } });
 }

@@ -594,6 +594,8 @@
   }
   function walkText(node) {
     const txt = node.nodeValue ?? "";
+    // SVG 裡（<text>、<tspan>）不能放 HTML 的 <span>：以前插值包成 span.sc-interp，圖表座標軸的日期全部畫不出來（getBBox 0×0）
+    const inSvg = !!(node.parentNode && node.parentNode.namespaceURI === "http://www.w3.org/2000/svg");
     if (!txt.includes("{{")) {
       if (!txt.trim() && !txt.includes(" ")) return null;
       return () => txt;
@@ -630,6 +632,7 @@
           return h(getReact().Fragment, { key: i }, v);
         }
         if (v === null || typeof v === "boolean") return null;
+        if (inSvg) return String(v);
         return h("span", { key: i, className: "sc-interp" }, String(v));
       })
     );

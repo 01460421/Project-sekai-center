@@ -13,16 +13,16 @@ var _k=localStorage.getItem('sekai-skin'),_s=/^(literary|stage|notebook|idol|str
 var _c=localStorage.getItem('sekai-tone');if(_c&&_c!=='aurora'&&!_s)document.documentElement.classList.add('tone-'+_c);
 var _v=localStorage.getItem('sekai-visual');if(_v==='ensemble'&&!_s)document.documentElement.classList.add('style-ensemble');
 /* 顯示版本／合鳴的樣式拆在 css/skins.css：有用到才載（js/app.js 畫完第一次之後會把它搬到 <body> 最後，排在主樣式表後面） */
-if(_s||(_v==='ensemble')){var _l=document.createElement('link');_l.id='sc-skins';_l.rel='stylesheet';_l.href='./css/skins.css?v=b0da45eab9';document.head.appendChild(_l);}}catch(e){}</script>
+if(_s||(_v==='ensemble')){var _l=document.createElement('link');_l.id='sc-skins';_l.rel='stylesheet';_l.href='./css/skins.css?v=4d337bed19';document.head.appendChild(_l);}}catch(e){}</script>
 <script>/* 自帶 React（首頁不依賴 unpkg）：把 dc-runtime 的 CDN 網址映射到本站 vendor 檔 */
 window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js":"/vendor/react.production.min.js?v=d949f1c368","https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js":"/vendor/react-dom.production.min.js?v=35f4f974f4"};</script>
-<script src="./support.js?v=d235aa1121"></script>
+<script src="./support.js?v=f3a90bcf30"></script>
 <script>/* 資料檔網址：戳記查 data/stamps.js 的 SC_DATA_V（那個檔每次都向伺服器確認，每日資料更新只改它，主程式不用跟著換新）。
    一律組成絕對網址：js/ai.min.js 是獨立模組，'./data/…' 在它裡面會解析成 /js/data/…（404）。查不到戳記時用整點時間當版本，不會黏住一年期快取 */
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <script src="./data/stamps.js"></script>
 <!-- 主程式跟 HTML 平行下載：不必等 1 MB 的 HTML 解析完、React 載完才開始抓（dc 執行環境用 fetch 讀它，所以 as=fetch） -->
-<link rel="preload" href="./js/app.min.js?v=24600ae15f" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=0930e3eaf1" as="fetch" crossorigin>
 <!-- 圖示、PWA、字型與結構化資料放在真正的 <head>：以前在 <template> 的 helmet 裡，要等 JS 跑起來才會開始抓；爬蟲也看不到 -->
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#eef3fb" media="(prefers-color-scheme: light)">
@@ -38,7 +38,7 @@ window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?
 try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(?:\s|$)/.exec(document.documentElement.className)||[])[1]||'';if(_v){var _q=function(s,h){var e=document.querySelector(s);if(e)e.setAttribute('href',h);};_q('link[rel="icon"][type="image/svg+xml"]','./icons/icon-'+_v+'.svg');_q('link[rel="icon"][sizes="48x48"]','./icons/icon-'+_v+'-48.png');_q('link[rel="apple-touch-icon"]','./icons/icon-'+_v+'-180.png');_q('link[rel="manifest"]','./manifest-'+_v+'.webmanifest');var _m=document.querySelectorAll('meta[name="theme-color"]'),_tc={literary:['#eceef2','#0c0f1b'],stage:['#eceef1','#0a0b0d'],notebook:['#f4f1e8','#1c2622'],idol:['#fbf5fa','#140f24'],street:['#e8e5de','#0e0e10'],park:['#f3e8d0','#1a1320'],void:['#f1f1f3','#111114'],track:['#e9edef','#14181b']}[_v];if(_m[0])_m[0].content=_tc[0];if(_m[1])_m[1].content=_tc[1];}}catch(e){}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://project-sekai-center.com/#org","name":"SEKAI 資源中心","url":"https://project-sekai-center.com/","logo":{"@type":"ImageObject","url":"https://project-sekai-center.com/icons/icon-512.png","width":512,"height":512}},{"@type":"WebSite","@id":"https://project-sekai-center.com/#site","name":"Project SEKAI 資源中心","alternateName":"SEKAI 中心","url":"https://project-sekai-center.com/","publisher":{"@id":"https://project-sekai-center.com/#org"},"inLanguage":"zh-Hant-TW"}]}</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- 字型表（css/fonts.css，tools/build-fonts.py 產生）由 js/app.js 在第一次畫面出來之後才載：慢速網路下不跟主程式搶頻寬（display=swap，先用系統字型）；字型檔走 fonts.gstatic.com -->
+<!-- 字型表由 app.js 在首次畫面後才載，不搶頻寬 -->
 <noscript><link href="./css/fonts.css?v=04d34c69c7" rel="stylesheet"></noscript>
 <!-- 分享預覽（og／twitter）與標題要放在真正的 <head>：連結預覽的爬蟲不跑 JS，也不讀 <template> 內容。
      各頁的標題與預覽圖由 js/app.js 進頁後改寫這幾個標籤。 -->
@@ -55,12 +55,12 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://project-sekai-center.com/og/home.jpg?v=6820291d3e">
 <script src="./js/sb-fallback.js?v=b99d8bb629"></script>
-<link rel="stylesheet" href="./css/polish.css?v=8e02b26d18">
+<link rel="stylesheet" href="./css/polish.css?v=9bfd14c259">
 </head>
 <body>
 <!-- 介面圖示表（設計系統 2.0 的 Icons：24 格、1.5px 圓頭線、單色跟著文字色）。用法：<svg class="ico"><use href="#ic-today"></use></svg>。
      線寬用 non-scaling-stroke 固定 1.5px，縮到 16px 也不會變細。 -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ic-today" viewBox="0 0 24 24"><circle vector-effect="non-scaling-stroke" cx="12" cy="12" r="8"/><path vector-effect="non-scaling-stroke" d="M12 7v5l3 2"/></symbol><symbol id="ic-event" viewBox="0 0 24 24"><path vector-effect="non-scaling-stroke" d="M5 20V8m5 12V4m5 16v-9m5 9V6"/><path vector-effect="non-scaling-stroke" d="M3 20h18"/></symbol><symbol id="ic-db" viewBox="0 0 24 24"><rect vector-effect="non-scaling-stroke" x="4" y="4" width="7" height="7" rx="1.5"/><rect vector-effect="non-scaling-stroke" x="13" y="4" width="7" height="7" rx="1.5"/><rect vector-effect="non-scaling-stroke" x="4" y="13" width="7" height="7" rx="1.5"/><rect vector-effect="non-scaling-stroke" x="13" y="13" width="7" height="7" rx="1.5"/></symbol><symbol id="ic-tool" viewBox="0 0 24 24"><rect vector-effect="non-scaling-stroke" x="5" y="3" width="14" height="18" rx="2"/><path vector-effect="non-scaling-stroke" d="M8 7h8M8 12h2m3 0h3M8 16h2m3 0h3"/></symbol><symbol id="ic-me" viewBox="0 0 24 24"><circle vector-effect="non-scaling-stroke" cx="12" cy="8.5" r="3.5"/><path vector-effect="non-scaling-stroke" d="M5 20c1.2-3.5 3.8-5.5 7-5.5s5.8 2 7 5.5"/></symbol></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="ic-more" viewBox="0 0 24 24"><circle vector-effect="non-scaling-stroke" cx="5.5" cy="12" r="1.3"/><circle vector-effect="non-scaling-stroke" cx="12" cy="12" r="1.3"/><circle vector-effect="non-scaling-stroke" cx="18.5" cy="12" r="1.3"/></symbol><symbol id="ic-today" viewBox="0 0 24 24"><circle vector-effect="non-scaling-stroke" cx="12" cy="12" r="8"/><path vector-effect="non-scaling-stroke" d="M12 7v5l3 2"/></symbol><symbol id="ic-event" viewBox="0 0 24 24"><path vector-effect="non-scaling-stroke" d="M5 20V8m5 12V4m5 16v-9m5 9V6"/><path vector-effect="non-scaling-stroke" d="M3 20h18"/></symbol><symbol id="ic-db" viewBox="0 0 24 24"><rect vector-effect="non-scaling-stroke" x="4" y="4" width="7" height="7" rx="1.5"/><rect vector-effect="non-scaling-stroke" x="13" y="4" width="7" height="7" rx="1.5"/><rect vector-effect="non-scaling-stroke" x="4" y="13" width="7" height="7" rx="1.5"/><rect vector-effect="non-scaling-stroke" x="13" y="13" width="7" height="7" rx="1.5"/></symbol><symbol id="ic-tool" viewBox="0 0 24 24"><rect vector-effect="non-scaling-stroke" x="5" y="3" width="14" height="18" rx="2"/><path vector-effect="non-scaling-stroke" d="M8 7h8M8 12h2m3 0h3M8 16h2m3 0h3"/></symbol><symbol id="ic-me" viewBox="0 0 24 24"><circle vector-effect="non-scaling-stroke" cx="12" cy="8.5" r="3.5"/><path vector-effect="non-scaling-stroke" d="M5 20c1.2-3.5 3.8-5.5 7-5.5s5.8 2 7 5.5"/></symbol></defs></svg>
 <!-- 開機畫面：1 MB 的頁面模板與主程式下載、執行完之前，畫面不再是一片空白；js/app.js 第一次畫完就淡出移除。
      動畫只動 transform／opacity（彩色外環旋轉、六色圓點波浪、圖示輕浮），由 GPU 合成：主程式解析、執行把主執行緒卡住時也不會停格。
      內容延遲 0.12 秒才浮現：有快取時一下就載完，不會先閃一下載入畫面。
@@ -185,7 +185,7 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
   main button{min-height:32px}
   .subtab{min-height:40px;padding-top:9px;padding-bottom:9px}
   .set-mv{min-height:32px;padding:6px 11px;font-size:12px}
-  .mk-chip{min-height:34px}
+  .mk-chip{min-height:40px;min-width:40px;justify-content:center}
 }
 @media (max-width:640px){
   main [style*="font-size:9px"],main [style*="font-size:9.5px"],main [style*="font-size:10px"],main [style*="font-size:10.5px"],
@@ -292,9 +292,10 @@ input::placeholder{color:var(--text-3)}
 .moyu-ad .my-bd{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
 .moyu-ad .my-bd i{font-style:normal;color:#fff;font-size:11px;font-weight:800;letter-spacing:1px;padding:3px 8px}
 .moyu-ad .my-go{font-size:13px;font-weight:800;border-bottom:1.5px solid currentColor;padding-bottom:1px}
-@media (max-width:640px){.moyu-ad{padding:18px}.moyu-ad .my-r{align-items:flex-start}.moyu-ad .my-bd{justify-content:flex-start}}
+@media (max-width:640px){.moyu-ad{padding:18px}.moyu-ad .my-r{align-items:flex-start}.moyu-ad .my-bd{justify-content:flex-start}
+  .moyu-ad .my-h{font-size:24px}.moyu-ad .my-p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
 /* 彩蛋：首頁右上角一顆會閃的小星，通往 SEKAI 星圖 */
-.egg-star{width:30px;height:30px;flex:none;display:grid;place-items:center;border:0;background:none;cursor:pointer;color:var(--text-3);opacity:.55;animation:eggTwinkle 5.5s ease-in-out infinite;transition:opacity .3s,color .3s,transform .3s,filter .3s}
+.egg-star{width:36px;height:36px;flex:none;display:grid;place-items:center;border:0;background:none;cursor:pointer;color:var(--text-3);opacity:.55;animation:eggTwinkle 5.5s ease-in-out infinite;transition:opacity .3s,color .3s,transform .3s,filter .3s}
 .egg-star:hover,.egg-star:focus-visible{opacity:1;color:#d4b673;transform:scale(1.2);animation:none;filter:drop-shadow(0 0 6px rgba(212,182,115,.85))}
 .egg-star svg{width:15px;height:15px;fill:currentColor;display:block}
 @keyframes eggTwinkle{0%,100%{opacity:.3;transform:scale(.9)}45%{opacity:.8;transform:scale(1.06)}60%{opacity:.5}}
@@ -376,7 +377,7 @@ select option, select optgroup{
 :where(button):not(:disabled):active{scale:.96}
 :where([role="button"]):active{scale:.985}
 .dock-bar button:active{scale:1}
-/* 底部導覽列：選取底色是一顆會滑動的膠囊（按鈕 62px＋間距 2px，--dock-i 由 js/app.js 給） */
+/* 底部導覽：滑動膠囊（54px＋2px，--dock-i 由 app.js 給）；第六顆是「更多」 */
 /* 依系統調整（html 的 os-ios／os-android 由 <head> 第一段 script 掛上）：原版外觀時，iPhone 英數字用系統的 San Francisco、中文用蘋方；
    Android 用 Roboto＋系統中文字。只動繁中：日文、簡中、英文各有自己的字型表 */
 :root.os-ios[lang="zh-Hant-TW"]:not([class*="skin-"]){--font-sans:-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC',system-ui,sans-serif}
@@ -388,29 +389,33 @@ select option, select optgroup{
 @media (prefers-reduced-motion:reduce){.sc-rip{display:none}}
 /* iPhone 的 iframe 不聽 width:100%，會照內容撐到內容那麼寬，把整頁撐寬、底部導覽列跟著偏掉；1px＋min-width 是 WebKit 的固定解法 */
 iframe[data-src]{width:1px!important;min-width:100%!important;max-width:100%}
+.sv-side{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 10px;padding:9px 12px;border:1.5px solid color-mix(in oklab,var(--accent-solid) 40%,var(--border));border-radius:var(--r-md);background:color-mix(in oklab,var(--accent-solid) 10%,var(--card));color:var(--accent-deep);font-size:13px;font-weight:800;cursor:pointer;text-align:left}.side-top .sv-side{margin:-4px 0 12px}.hd-sv{height:38px;flex:none;display:inline-flex;align-items:center;gap:6px;padding:0 13px;border:1px solid color-mix(in oklab,var(--accent-solid) 40%,var(--border));border-radius:999px;background:color-mix(in oklab,var(--accent-solid) 10%,var(--card));color:var(--accent-deep);font-size:13px;font-weight:800;cursor:pointer}
 .dock-bar{position:relative;isolation:isolate;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 /* 最窄的手機（摺疊機外螢幕約 280px）：底部五顆按鈕平均分寬度、頁首收緊並藏起「複製連結」，整頁不再左右滑、導覽列兩端不出畫面 */
 /* 手機頁首：藏起「複製連結」「待機畫面」兩顆（站內搜尋與特別專案裡都找得到），頁名才不會被擠成一個字 */
 @media (max-width:600px){
   .app-head .hd-copy,.app-head .hd-sb,.app-head .hd-sv{display:none!important}
 }
+@media (max-width:820px){.sc-page{padding-bottom:calc(170px + env(safe-area-inset-bottom,0px))!important}}
 /* 手機的分頁籤：一列橫向滑動，不再折成兩行 */
 @media (max-width:640px){
   .subtabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .subtabs::-webkit-scrollbar{display:none}
   .subtabs .subtab{flex:none;white-space:nowrap}
+  /* 右緣淡出：看得出還能往右捲 */
+  .subtabs{padding-right:24px!important;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
 }
 @media (max-width:340px){
-  .dock-bar{--dbw:calc((100vw - 36px) / 5)}
+  .dock-bar{--dbw:calc((100vw - 38px) / 6)}
   .dock-bar button{width:var(--dbw)!important;flex:none!important}
   .dock-bar::before{width:var(--dbw);transform:translateX(calc(var(--dock-i,0) * (var(--dbw) + 2px)))}
   .app-head{gap:6px!important;padding-left:10px!important;padding-right:10px!important}
   .app-head .hd-copy{display:none!important}
 }
-.dock-bar::before{content:"";position:absolute;z-index:-1;top:5px;left:5px;width:62px;height:50px;border-radius:999px;background:color-mix(in oklab,var(--accent) 15%,transparent);transform:translateX(calc(var(--dock-i,0) * 64px));opacity:var(--dock-on,0);transition:transform .5s cubic-bezier(.34,1.32,.44,1),opacity .25s}
+.dock-bar::before{content:"";position:absolute;z-index:-1;top:5px;left:5px;width:54px;height:50px;border-radius:999px;background:color-mix(in oklab,var(--accent) 15%,transparent);transform:translateX(calc(var(--dock-i,0) * 56px));opacity:var(--dock-on,0);transition:transform .5s cubic-bezier(.34,1.32,.44,1),opacity .25s}
 /* 分頁籤：選到的那一顆底色用彈一下的方式長出來 */
-.subtab[aria-selected="true"]{position:relative;isolation:isolate;background:transparent!important}
-.subtab[aria-selected="true"]::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;background:var(--cta);box-shadow:0 6px 16px -8px color-mix(in oklab,var(--accent) 80%,transparent);animation:pillIn .42s cubic-bezier(.34,1.45,.5,1) both}
+.subtab:is([aria-selected="true"],[aria-current="page"]){position:relative;isolation:isolate;background:transparent!important}
+.subtab:is([aria-selected="true"],[aria-current="page"])::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;background:var(--cta);box-shadow:0 6px 16px -8px color-mix(in oklab,var(--accent) 80%,transparent);animation:pillIn .42s cubic-bezier(.34,1.45,.5,1) both}
 @keyframes pillIn{from{opacity:.3;transform:scale(.72)}}
 /* iPhone 收鍵盤後畫面沒歸位時的保底（js/app.js 的 _vvGuard()）：捲回去也沒用才會給這兩個變數，平常都是 0 */
 /* 只在 html.vv-fix 時才加 translate：平常就算是 0 也會讓元素變成定位容器，標題列裡的下拉選單會跑位 */
@@ -512,7 +517,7 @@ img.if-1{transition:opacity .4s cubic-bezier(.4,0,.2,1)}
 .bot-side-h span{font-size:12px;font-weight:600;color:var(--text-3)}
 .bot-row{display:flex;gap:9px;align-items:baseline;padding:6px 0;border-top:1px solid var(--border);font-size:13px;color:var(--text-2);line-height:1.7}
 .bot-row:first-of-type{border-top:0}
-.bot-code{flex:none;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;font-weight:700;color:var(--accent-deep);padding:1px 8px;border-radius:var(--r-sm);border:1px solid color-mix(in oklab,var(--accent) 30%,var(--border));background:color-mix(in oklab,var(--accent) 9%,var(--card));white-space:nowrap}
+.bot-code{cursor:pointer;line-height:1.6;flex:none;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;font-weight:700;color:var(--accent-deep);padding:1px 8px;border-radius:var(--r-sm);border:1px solid color-mix(in oklab,var(--accent) 30%,var(--border));background:color-mix(in oklab,var(--accent) 9%,var(--card));white-space:nowrap}
 .bot-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px;margin-top:14px}
 .bot-shot{display:block;border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;background:var(--card-2);text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}
 .bot-shot:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:var(--sh-sm)}
@@ -523,7 +528,7 @@ img.if-1{transition:opacity .4s cubic-bezier(.4,0,.2,1)}
 .bot-step-t{font-size:14px;font-weight:800;color:var(--ink);margin:8px 0 6px}
 @media (max-width:760px){
   .bot-hero{grid-template-columns:1fr}
-  .bot-hero-art{order:-1;min-height:190px}
+  .bot-hero-art{order:-1;min-height:120px;max-height:120px}
   .bot-hero-art img{object-position:left 22%;-webkit-mask-image:linear-gradient(180deg,#000 58%,transparent);mask-image:linear-gradient(180deg,#000 58%,transparent)}
   .bot-hero-in{padding:6px 18px 22px}
   .bot-h1{font-size:24px;margin-top:10px}
@@ -546,7 +551,9 @@ img.if-1{transition:opacity .4s cubic-bezier(.4,0,.2,1)}
 .car-add{width:20px;height:20px;display:inline-grid;place-items:center;padding:0;border:1px dashed var(--border-2);border-radius:999px;background:transparent;color:var(--text-3);font-size:12px;font-weight:800;cursor:pointer;line-height:1}
 .car-add:hover{color:var(--accent-deep);border-color:var(--accent)}
 /* 有滑鼠的裝置：＋ 平常收起來，滑到座位上才出現（每格都掛一顆太吵）；觸控裝置一律顯示 */
-@media (hover:hover){.car-seat{position:relative}.car-add{position:absolute;top:6px;right:6px;opacity:0;transition:opacity .15s}.car-seat:hover .car-add,.car-add:focus-visible{opacity:1}}
+@media (hover:hover){.car-seat{position:relative}.car-add{position:absolute;top:6px;right:6px;opacity:.45;transition:opacity .15s}.car-seat:hover .car-add,.car-add:focus-visible{opacity:1}}
+/* 觸控裝置：標記、＋、迷你鈕、名字按鈕放大到手指點得準 */
+@media (hover:none){.car-tag{height:auto;min-height:32px;padding:0 11px}.car-add{width:32px;height:32px}.car-mini{padding:8px 13px}.car-name{padding:8px 0;min-height:36px}}
 .car-s6{color:var(--car-s6);font-size:11px;font-weight:800}
 .car-p{font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.5px}
 .car-empty{width:100%;border:1.5px dashed var(--border-2);border-radius:var(--r-md);color:var(--text-3);font-size:13px;padding:8px 10px;text-align:center;background:transparent;cursor:pointer;font-family:inherit}
@@ -639,7 +646,8 @@ img.if-1{transition:opacity .4s cubic-bezier(.4,0,.2,1)}
 .mk-grid{display:grid;grid-template-columns:minmax(280px,380px) minmax(0,1fr);gap:14px;align-items:start}
 .mk-form{display:grid;gap:12px;min-width:0}
 .mk-side{position:sticky;top:70px;display:grid;gap:10px;min-width:0}
-@media (max-width:980px){.mk-grid{grid-template-columns:1fr}.mk-side{position:static;order:-1}}
+@media (max-width:980px){.mk-grid{grid-template-columns:1fr}.mk-side{position:static;order:-1}.mk-side[data-empty="true"]{order:0}}
+.mk-in::placeholder{color:var(--text-3);opacity:.7}
 .mk-card{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:14px}
 /* 效能：很長的頁面裡，畫面外的區塊先不算樣式、不排版、不繪製，捲到附近才算（auto 會記住算過的高度，捲動不會跳）。
    只套在確定沒有浮出元素（下拉選單、提示框、position:fixed）的列表列與區塊上：content-visibility 會裁掉超出邊界的子元素 */
@@ -663,13 +671,13 @@ img.if-1{transition:opacity .4s cubic-bezier(.4,0,.2,1)}
 .set-note{font-size:12px;color:var(--text-3);line-height:1.6;margin-top:8px}
 .set-sub{font-size:12px;font-weight:800;color:var(--text-2);margin:14px 0 4px}
 .set-lrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border)}
-.set-btn{display:inline-flex;align-items:center;padding:7px 15px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.set-btn{display:inline-flex;align-items:center;min-height:36px;padding:7px 15px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
 .set-btn-p{border-color:transparent;background:var(--cta);color:#fff}
 .set-btn-s{padding:4px 12px;font-size:11px}
 /* 後台（templates/admin-page.html）沿用設定頁的卡片與按鈕，只補幾個後台專用的小樣式 */
 .adm-tabs{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;padding:4px;margin-bottom:14px;border:1px solid var(--border);border-radius:20px;background:var(--bg-soft);max-width:100%}
 .adm-tab{padding:7px 15px;border:0;border-radius:16px;background:transparent;color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer}
-.adm-tab[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:var(--sh-xs)}
+.adm-tab[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:var(--sh-xs)}
 .adm-card{margin-bottom:13px}
 .adm-t{font-size:15px;font-weight:800;color:var(--ink);margin-bottom:8px}
 .adm-num{font:800 20px/1.25 var(--font-num);color:var(--ink)}
@@ -677,11 +685,18 @@ img.if-1{transition:opacity .4s cubic-bezier(.4,0,.2,1)}
 .adm-empty{font-size:13px;color:var(--text-3)}
 .set-btn.adm-ghost{background:transparent;border-style:dashed;color:var(--text-3)}
 .set-btn.adm-tall{min-height:38px}
+.set-btn:disabled{opacity:.4;cursor:not-allowed}
+/* 活動群組頁底部留出浮動客服鈕（56px）的空間，最後一列不會被蓋住 */
+.cal-page,.sd-page,.wz-page,.wls-page,.wp-page{padding-bottom:76px}
+.wls-file:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:640px){.wls-parts{flex-basis:100%!important;order:9}}
 .adm-in{min-height:38px;padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--bg,transparent);color:var(--text);font:inherit;font-size:13px}
 .adm-in:focus{outline:none;border-color:var(--accent-solid)}
 @media (max-width:640px){.adm-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.adm-tab{flex:none;white-space:nowrap}}
 .set-mv{padding:3px 9px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card-2);color:var(--text-2);font-size:11px;cursor:pointer}
 .set-tg{min-width:52px;font-weight:700}
+.cfg-mv{min-height:36px;min-width:36px;font-size:12px}
+.cfg-mv:disabled{opacity:.35;cursor:default}
 @media (max-width:700px){.set-k{flex:1 1 100%}.set-v,.set-seg{min-width:0;flex:1 1 100%;max-width:none}.set-card{padding:14px 15px}}
 /* 首頁的全站搜尋列（點了開 ⌘K） */
 .home-search{flex:1 1 240px;min-width:0;display:flex;align-items:center;gap:8px;height:38px;padding:0 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-3);font-size:13px;cursor:text;box-shadow:var(--sh-xs);text-align:left}
@@ -689,9 +704,27 @@ img.if-1{transition:opacity .4s cubic-bezier(.4,0,.2,1)}
 .home-search span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .home-search kbd{flex:none;font:600 11px/1 system-ui,sans-serif;padding:3px 6px;border:1px solid var(--border);border-radius:var(--r-sm);color:var(--text-3);background:var(--card-2)}
 @media (max-width:900px){.home-search kbd{display:none}}
-.mk-h{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:2px;color:var(--text-3);font-weight:700;margin-bottom:10px}
-.mk-h b{font-size:14px;letter-spacing:.3px;color:var(--text)}
-.mk-h i{margin-left:auto;font-style:normal;font-size:11px;letter-spacing:0;color:var(--text-3);font-weight:400;text-align:right}
+/* 手機：搜尋列縮短，「自訂首頁」不被擠下去；倒數靠左 */
+@media (max-width:640px){.home-search{flex-basis:140px}.se-cd{text-align:left!important;flex:1 1 100%}}
+/* 活動總覽：劇情大綱預設三行，「展開全文」才全顯示 */
+.ev-outline{margin-top:8px}
+.ev-outline summary{list-style:none;cursor:pointer;font-size:13px;color:var(--text-2);line-height:1.75}
+.ev-outline summary::-webkit-details-marker{display:none}
+.ev-outline:not([open]) .ev-ol-t{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ev-outline summary b{display:inline-block;margin-top:2px;font-size:12px;color:var(--accent-deep)}
+.ev-outline[open] summary b{display:none}
+/* 活動卡是按鈕（開卡片詳情）；卡名、加成各一行；前十名淡底 */
+.ei-card{display:flex;align-items:center;gap:7px;padding:5px 7px;border:0;border-radius:var(--r-md);background:var(--card-2);color:var(--text);text-align:left;cursor:pointer;font:inherit;min-width:0}
+.ei-card img{width:40px;height:40px;border-radius:var(--r-sm);background:var(--card);flex:none}
+.ei-cn{display:block;font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ei-cs{display:block;font-size:11px;color:var(--text-3)}
+/* 名次一行、獎勵在下：卡片窄，固定名次欄會把稱號擠成直排 */
+.ei-rw{display:flex;flex-direction:column;gap:4px;padding:6px 4px;border-top:1px solid var(--border);border-radius:var(--r-xs)}
+.ei-rk{font-family:var(--font-num);font-size:13px;font-weight:800;color:var(--ink)}
+.ei-rw > span:last-child > span{flex-wrap:wrap}
+.mk-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;letter-spacing:2px;color:var(--text-3);font-weight:700;margin-bottom:10px}
+.mk-h b{font-size:14px;letter-spacing:.3px;color:var(--text);white-space:nowrap;flex:none}
+.mk-h i{margin-left:auto;min-width:0;font-style:normal;font-size:11px;letter-spacing:0;color:var(--text-3);font-weight:400;text-align:right}
 .mk-lbl{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);margin:8px 0 4px}
 .mk-lbl i{margin-left:auto;font-style:normal;font-size:11px;color:var(--text-3)}
 .mk-in{width:100%;box-sizing:border-box;padding:9px 13px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font:inherit;font-size:14px;outline:0}
@@ -722,7 +755,7 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 
 .u-t4{text-align:right !important}
 .u-fc5{font-size:12px !important;color:var(--text-3) !important}
-.u-cf6{color:var(--ink) !important;font-family:'M PLUS Rounded 1c' !important}
+.u-cf6{color:var(--ink) !important;font-family:var(--font-num) !important}
 .u-whbbb7{width:8px !important;height:20px !important;border-radius:5px !important;background:var(--rainbow) !important;background-size:400% 100% !important}
 .u-fm8{flex:1 !important;min-width:0 !important}
 .u-c9{color:var(--text-2) !important}
@@ -755,13 +788,50 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .gs-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
 .gs-kpi{padding:9px 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);display:flex;flex-direction:column;gap:2px}
 .gs-kpi span{font-size:11px;font-weight:700;color:var(--text-3)}
-.gs-kpi b{font-family:var(--font-num);font-size:16px;font-weight:800;color:var(--accent-deep);font-variant-numeric:tabular-nums}
+.gs-kpi b{font-family:var(--font-num);font-size:22px;line-height:1.2;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
 .gs-ceil{height:8px;border-radius:999px;background:var(--card-2);overflow:hidden;border:1px solid var(--border)}
 .gs-ceil i{display:block;height:100%;background:var(--cta);transition:width .5s}
 .gs-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;max-width:960px}
 .gs-slot{text-align:center;min-width:0}
 .lvb{display:block;font-size:14px;color:var(--ink);font-family:'M PLUS Rounded 1c'}
-.dbc{padding:6px 13px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer}
+.dbc{min-height:36px;padding:6px 13px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;transition:background .14s}
+/* 圖鑑篩選列：每排標組名；手機次要的收進「更多篩選」 */
+.db-frow{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px;min-width:0}
+.db-frow>.cl-lbl,.db-fgrp>.cl-lbl{padding-top:9px;width:auto;min-width:40px}
+.db-frow>.chips-scroll{flex:1 1 0%;min-width:0}
+.db-fgrp{display:flex;align-items:flex-start;gap:6px;min-width:0}
+.db-fgrp>.chips-scroll{min-width:0}
+.db-xf-btn{display:none;align-items:center;gap:4px;min-height:40px;margin:0 0 8px;padding:6px 14px;border:1px dashed var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+@media (max-width:640px){
+  .db-xf-btn{display:inline-flex}
+  .db-xf:not(.on){display:none}
+  .db-frow>.cl-lbl,.db-fgrp>.cl-lbl{padding-top:11px}
+  .db-xf .db-fgrp{flex:1 1 100%}
+  .db-fgrp>.chips-scroll{flex:1 1 0%}
+}
+.art-dl{display:flex;align-items:center;justify-content:center;min-height:40px;padding:6px 4px;border-radius:var(--r-sm);font-size:12px;font-weight:700;text-decoration:none;text-align:center;line-height:1.3;box-sizing:border-box}
+.ch-uh{display:flex;flex-direction:column;gap:2px;margin-bottom:10px}
+.ch-uh b{font-size:16px;font-weight:800}
+.ch-uh span{font-size:12px;color:var(--text-3);line-height:1.55}
+.ch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,118px),1fr));gap:10px}
+@media (max-width:640px){.ch-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}}
+/* 手機：搜尋框右邊的計數換到下一行，placeholder 才不會被擠到截斷 */
+@media (max-width:480px){.db-search>span:last-child{flex-basis:100%}}
+.db-pick-li{display:block;min-width:0;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;background:var(--card-2);color:inherit}
+.col-honors{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,228px),1fr));gap:12px}
+@media (max-width:640px){.col-honors{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+.col-rar{position:absolute;right:4px;bottom:4px}
+.db-fut{position:absolute;left:6px;bottom:6px;padding:2px 7px;border-radius:999px;background:rgba(10,14,28,.72);color:#fff;font-size:11px;font-weight:800}
+/* 圖鑑詳情標頭的圖示鈕：36px，手機 40px（原本 30px 太小） */
+.db-pick-ib{width:36px;height:36px;padding:0}
+@media (max-width:640px){.db-pick-ib{width:40px;height:40px}.db-favl{display:none}}
+/* 圖片載不到（onImgErr）：顯示無法載入圖示，不留空灰框 */
+.img-fail{position:relative}
+/* 有首字替代的格子：圖載不到才顯示首字 */
+.fb-ini{display:none!important}
+.img-fail>.fb-ini{display:grid!important}
+.img-fail:has(>.fb-ini)::before{display:none}
+.img-fail::before{content:"";position:absolute;inset:0;margin:auto;width:34px;height:34px;max-width:50%;max-height:50%;background:var(--text-3);opacity:.5;pointer-events:none;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Ccircle cx='9' cy='10' r='1.8'/%3E%3Cpath d='M21 16l-5-5-9 9'/%3E%3Cpath d='M3 3l18 18'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Ccircle cx='9' cy='10' r='1.8'/%3E%3Cpath d='M21 16l-5-5-9 9'/%3E%3Cpath d='M3 3l18 18'/%3E%3C/svg%3E") center/contain no-repeat}
 /* 3D 試衣間（templates/cos3d.html、js/cos3d.js） */
 .c3-wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
 .c3-wrap>*{min-width:0}
@@ -776,7 +846,11 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .c3-label{font-size:12px;font-weight:800;color:var(--text-2);margin:12px 0 6px}
 .c3-side>.c3-label:first-child{margin-top:0}
 .c3-chars,.c3-cols{display:flex;flex-wrap:wrap;gap:6px}
-.c3-chars button,.c3-cols button{padding:5px 11px;border:1px solid var(--border);border-radius:999px;font-size:12px;font-weight:700;cursor:pointer}
+.c3-chars,.c3-cols{gap:8px}
+.c3-chars button,.c3-cols button{min-height:36px;padding:7px 12px;border:1px solid var(--border);border-radius:999px;font-size:12px;font-weight:700;cursor:pointer}
+.c3-tools .set-btn{min-height:40px}
+.c3-none{font-size:28px;font-weight:700;color:var(--text-3)}
+.c3-tip{display:none}
 .c3-tabs{display:flex;gap:6px;margin:14px 0 2px}
 .c3-tabs button{flex:1;padding:8px 10px;border:0;border-radius:var(--r-md);font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
 .c3-q{width:100%;margin:10px 0;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--ink);font-size:13px;box-sizing:border-box}
@@ -785,7 +859,12 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .c3-thumb{display:grid;place-items:center;aspect-ratio:1;border-radius:8px;background:var(--card-2);overflow:hidden}
 .c3-thumb img{width:100%;height:100%;object-fit:contain;display:block}
 .c3-name{font-size:11px;font-weight:700;color:var(--ink);line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.7em}
-@media (max-width:900px){.c3-wrap{grid-template-columns:1fr}.c3-stage-col{position:static}.c3-stage{height:56vh;height:56dvh}.c3-grid{max-height:none}}
+/* 手機：畫布黏頂（點清單也看得到換裝），縮到 38% 螢幕高 */
+@media (max-width:900px){.c3-wrap{grid-template-columns:1fr}.c3-stage-col{position:sticky;top:var(--head-h,58px);z-index:3;margin:0 -4px;padding:4px 4px 6px;background:var(--bg,var(--card))}.c3-stage{height:38vh;height:38dvh}.c3-grid{max-height:none}
+  .c3-stage-col .c3-hint{display:none}.c3-tools{margin-top:6px}.c3-now{margin-top:4px;font-size:12px}
+  .c3-tip{display:block;position:absolute;left:10px;top:8px;right:10px;z-index:1;font-size:11px;font-weight:700;color:var(--text-3);pointer-events:none}}
+/* 手機頁首藏 Beta 標籤（下面已有提示條） */
+@media (max-width:480px){.beta-tag{display:none!important}}
 .gs-card{position:relative;display:block;width:100%;padding:0;border-radius:var(--r-md);overflow:hidden;cursor:pointer;border:2px solid var(--gs-c);background:var(--card-2);box-shadow:0 2px 8px rgba(0,0,0,.14);transform-origin:center;font:inherit}
 .gs-card img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
 .gs-card.gs-mini{width:72px;flex:none}
@@ -824,7 +903,7 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .gc-kv b{color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
 .gc-kv .gc-big{font-family:var(--font-num);font-size:20px;color:var(--accent-deep)}
 .gc-chart{display:flex;align-items:flex-end;gap:2px;height:120px;margin-top:12px;padding:8px 10px 0;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card)}
-.gc-bar{flex:1;height:100%;display:flex;align-items:flex-end;min-width:0}
+.gc-bar{flex:1;height:100%;display:flex;align-items:flex-end;min-width:0;padding:0;border:0;background:transparent;cursor:pointer}
 .gc-bar>div{width:100%;border-radius:3px 3px 0 0;background:color-mix(in oklab,var(--accent) 70%,transparent);transition:height .2s}
 .gc-bar:last-child>div{background:#e0533a}
 .gb-tbl{margin-top:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);overflow:hidden}
@@ -859,7 +938,7 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .bp-item{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:999px;background:var(--card);border:1px solid var(--border);font-size:13px;font-weight:700;color:var(--ink)}
 .bp-item img{width:28px;height:28px;object-fit:contain}
 .bp-arrow{color:var(--text-3);font-weight:800}
-.bp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:12px}
+.bp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:12px;align-items:start}
 .bp-time{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;color:var(--text)}
 .bp-time b{font-size:11px;color:var(--text-3)}
 .bp-steps{margin:0;padding-left:20px;font-size:13px;line-height:1.75;color:var(--text)}
@@ -887,11 +966,11 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .bp-others{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .bp-o,.bp-it{display:inline-flex;align-items:center;gap:4px;padding:3px 9px 3px 3px;border-radius:999px;background:var(--card-2);font-size:12px;color:var(--text)}
 .bp-o img,.bp-it img{width:22px;height:22px;object-fit:contain}
-.bp-o b,.bp-it b{font-family:'M PLUS Rounded 1c'}
+.bp-o b,.bp-it b{font-family:var(--font-num)}
 .bp-tbl{margin-top:10px;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden}
 .bp-tr{display:grid;grid-template-columns:72px 78px minmax(0,1fr);gap:8px;padding:7px 10px;border-bottom:1px solid var(--border);align-items:center;font-size:12px}
 .bp-th{font-size:11px;font-weight:800;color:var(--text-3);background:var(--card-2)}
-.bp-req{font-weight:800;color:var(--accent-deep);font-family:'M PLUS Rounded 1c'}
+.bp-req{font-weight:800;color:var(--accent-deep);font-family:var(--font-num)}
 .bp-ok{font-style:normal;color:var(--ok);margin-left:4px}
 .bp-dew{font-family:var(--font-num);color:var(--text-2)}
 .bp-its{display:flex;flex-wrap:wrap;gap:4px}
@@ -923,7 +1002,7 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .bp-guide a.bp-gimg span{padding:7px 10px;font-size:12px;font-weight:700}
 .bp-gbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .bp-qa details{border-bottom:1px solid var(--border);padding:9px 2px}
-.bp-qa summary{cursor:pointer;font-weight:800;font-size:13px;color:var(--ink)}
+.bp-qa summary{cursor:pointer;font-weight:800;font-size:13px;color:var(--ink);padding:8px 0;line-height:1.5}
 .bp-qa p{margin:7px 0 2px;font-size:13px;line-height:1.75;color:var(--text)}
 .bp-src div{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:var(--r-md);background:var(--card-2);font-size:12px}
 .bp-src b{color:var(--ink)}
@@ -963,17 +1042,19 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .cl-card{display:flex;flex-direction:column;gap:3px;padding:0 0 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);box-shadow:var(--sh-xs);overflow:hidden;text-align:left;font:inherit;color:var(--text-2);cursor:pointer;min-width:0}
 .cl-im{position:relative;aspect-ratio:1;background:var(--card-2)}
 .cl-im img{width:100%;height:100%;object-fit:cover;display:block}
-.cl-rar{position:absolute;top:5px;left:5px;padding:2px 6px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800}
-.cl-attr{position:absolute;top:5px;right:5px;padding:2px 6px;border-radius:999px;color:var(--card);font-size:11px;font-weight:800}
+.cl-rar{position:absolute;top:5px;right:5px;padding:2px 6px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800}
+.cl-attr{position:absolute;top:5px;left:5px;padding:2px 6px;border-radius:999px;color:var(--card);font-size:11px;font-weight:800}
 .cl-nm{padding:8px 10px 0;font-size:13px;font-weight:800;color:var(--ink);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cl-ch{padding:0 10px;font-size:11px;color:var(--text-3)}
 .cl-sk{padding:4px 10px 0;display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--ink);min-width:0}
 .cl-skn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cl-sk4{padding:2px 10px 0;font-size:11px;color:var(--text-3);line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.cl-detail{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin-bottom:14px;padding:14px 16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm)}
+.cl-detail{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin-bottom:14px;padding:14px 16px;scroll-margin-top:calc(var(--head-h,58px) + 12px);border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm)}
 .cl-arts{display:grid;grid-template-columns:1fr;gap:8px;align-content:start}
 .cl-arts img{width:100%;aspect-ratio:1.78;object-fit:cover;border-radius:var(--r-md);background:var(--card-2);display:block}
 .cl-info{display:flex;flex-direction:column;gap:8px;min-width:0}
+.cl-x{position:absolute;top:10px;right:10px;z-index:1;width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer}
+.cl-title{padding-right:40px}
 .cl-title{font-size:16px;font-weight:900;color:var(--ink);line-height:1.3}
 .cl-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .cl-stats div{padding:8px 6px;border-radius:var(--r-md);background:var(--bg-soft);text-align:center;display:flex;flex-direction:column;gap:2px}
@@ -999,19 +1080,28 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .dl-now{margin-left:6px;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--cta);color:#fff;vertical-align:middle}
 .dl-type{display:inline-block;font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;white-space:nowrap}
 .dl-ch{color:var(--ink)}
-.bc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
-.bc-item{padding:14px 16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm)}
-.bc-item h4{margin:0 0 8px;font-size:14px;font-weight:800;color:var(--ink)}
-.bc-item ul{margin:0;padding-left:18px;font-size:13px;color:var(--text-2);line-height:1.8}
-.bc-h{margin:18px 0 8px;font-size:14px;font-weight:800;color:var(--ink)}
-.bc-tbl{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);overflow:hidden}
-.bc-row{display:grid;grid-template-columns:90px 1fr 1fr;gap:10px;padding:9px 14px;border-bottom:1px solid var(--border);font-size:13px;color:var(--text-2);line-height:1.5}
-.bc-row:last-child{border-bottom:none}
-.bc-row b{color:var(--ink)}
-.bc-row.head{font-size:12px;font-weight:800;color:var(--text-3);background:color-mix(in oklab,var(--card) 90%,var(--ink))}
-.bc-row.head b{color:var(--text-3)}
+.bc-list{display:flex;flex-direction:column;gap:12px}
+.bc-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:6px 0 4px;font-size:13px;color:var(--text-2)}
+.bc-meta b{color:var(--ink)}
+.bc-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,132px),1fr));gap:8px;margin-top:8px}
+.bc-card{display:flex;flex-direction:column;gap:2px;padding:0 0 8px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);overflow:hidden;text-align:left;font:inherit;color:var(--text-2);cursor:pointer;min-width:0}
+@media (max-width:640px){.bc-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}}
+.bc-im{position:relative;display:block;aspect-ratio:1;background:var(--card-2)}
+.bc-im img{width:100%;height:100%;object-fit:cover;display:block}
+.bc-im i{position:absolute;left:6px;top:6px;width:10px;height:10px;border-radius:50%;border:2px solid #fff}
+.bc-nm{padding:6px 8px 0;font-size:12px;font-weight:800;color:var(--ink);line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bc-sub{padding:0 8px;font-size:11px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bc-rate{padding:0 8px;font-family:var(--font-num);font-size:13px;color:var(--accent-deep)}
+.bc-rules{margin-top:14px;font-size:13px;color:var(--text-2);line-height:1.75}
+.bc-rules summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-size:14px;font-weight:800;color:var(--ink)}
+.bc-tbl{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}
+.bc-tbl th,.bc-tbl td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+.bc-tbl thead th{font-size:12px;color:var(--text-3)}
+.bc-tbl tbody th{color:var(--ink);white-space:nowrap}
 .dv-wrap{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);padding:8px}
-.dv-canvas{display:block}
+.dv-canvas{display:block;flex:none}
+.dv-labels{position:sticky;left:-8px;z-index:2;flex:none;width:118px;margin:-8px 0 -8px -8px;padding-left:10px;padding-right:6px;align-self:stretch;background:var(--card);box-shadow:4px 0 6px -4px rgba(0,0,0,.12)}
+@media (max-width:640px){.dv-labels{width:84px}}
 .hz-map{position:relative;width:100%;aspect-ratio:998/843;min-height:180px;background:#9fd3a8 center/100% 100% no-repeat}
 .hz-map-spawn{position:absolute;width:18px;height:18px;transform:translate(-50%,-50%);z-index:4;pointer-events:none}
 .hz-map-spawn::before,.hz-map-spawn::after{content:"";position:absolute;left:0;top:7.5px;width:18px;height:3px;background:#e11d48;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.85)}
@@ -1027,8 +1117,7 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
   .dl-row{grid-template-columns:1fr auto;grid-template-areas:"tw ty" "jp rd" "ch ch";gap:4px 10px;padding:10px 14px}
   .dl-row.head{display:none}
   .dl-tw{grid-area:tw}.dl-jp{grid-area:jp;font-size:12px;color:var(--text-3)}.dl-ty{grid-area:ty;justify-self:end}.dl-rd{grid-area:rd;justify-self:end;font-size:12px;color:var(--text-3)}.dl-ch{grid-area:ch;font-size:13px}
-  .bc-row{grid-template-columns:1fr;gap:2px}
-  .bc-row.head{display:none}
+  .bc-tbl th,.bc-tbl td{padding:7px 6px}   /* 手機：表頭照樣顯示，欄距縮小 */
 }
 /* 理論技能倍率表：表格用 div 格線（模板引擎的 sc-for 不能放進 <table>） */
 .sm-wrap{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm)}
@@ -1043,7 +1132,9 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .sm-cell:hover{background:color-mix(in oklab,var(--accent) 7%,transparent)}
 .sm-tw{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:.01em}
 .sm-jp{display:inline-flex;align-items:baseline;gap:4px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.sm-dl{font-size:11px;font-weight:800;padding:0 5px;border-radius:999px;background:color-mix(in oklab,#e0533a 14%,transparent);white-space:nowrap}
+.sm-dl{font-size:11px;font-weight:800;padding:0 5px;border-radius:999px;background:color-mix(in oklab,var(--accent) 14%,transparent);white-space:nowrap}
+/* 手機矩陣橫捲：右緣陰影提示還有欄位 */
+@media (max-width:640px){.sm-wrap{background:linear-gradient(270deg,var(--card) 40%,transparent) right center/22px 100% no-repeat local,radial-gradient(farthest-side at 100% 50%,color-mix(in oklab,var(--ink) 24%,transparent),transparent) right center/14px 100% no-repeat scroll,var(--card)}}
 .sm-deck{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .sm-im{position:relative;width:100%;max-width:96px}
 .sm-card{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;text-align:center;font-size:11px;line-height:1.35;color:var(--text-2)}
@@ -1057,7 +1148,7 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .sm-alt-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}
 .wp-intro{font-size:13px;color:var(--text-2);line-height:1.75;margin-bottom:10px}
 .wp-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin-bottom:6px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
-.wp-chips .mk-chip{flex:none}
+.wp-chips .mk-chip{flex:none;min-height:36px}
 .wp-sub{font-size:12px;color:var(--text-3);line-height:1.7;margin:4px 0 10px}
 .wp .mk-card{margin-bottom:12px}
 .wp-big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -1084,6 +1175,9 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .wp-gc.b{font-weight:900;color:var(--ink)}
 .wp-gc.s{background:var(--bg-soft);border-bottom:none}
 .wp-ref .wp-gc.l{position:sticky;left:0;background:var(--card);z-index:1}
+/* 表格橫捲時首欄固定 */
+.wp-scroll .wp-gc.l:not(.s){position:sticky;left:0;background:var(--card);z-index:1}
+.wp-scroll .wp-grid > .wp-gh:first-child{position:sticky;left:0;background:var(--card);z-index:1;align-items:flex-start}
 .wp-msg{font-size:12px;line-height:1.7;padding:8px 11px;border-radius:var(--r-md);background:color-mix(in oklab,var(--accent) 10%,transparent);color:var(--ink);margin-bottom:8px}
 .wp-now{font-size:13px;color:var(--text-2);margin:-2px 0 10px;font-variant-numeric:tabular-nums}
 .wp-now b{font-size:16px;font-weight:900}
@@ -1130,6 +1224,14 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .wz-tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}
 .wz-tool,.wz-rule,.wz-pool{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);cursor:pointer;min-width:0;font-family:inherit}
 .wz-tool b,.wz-pool b{font-size:13px;color:var(--ink);font-weight:800}
+.wz-tool{position:relative;padding-right:24px}
+.wz-tool::after{content:"›";position:absolute;inset:auto;right:10px;top:50%;translate:0 -50%;font-size:18px;font-weight:800;color:var(--text-3)}
+@media (max-width:640px){
+  .wz-tools{grid-template-columns:1fr 1fr}
+  .wz-gbtns{display:grid;grid-template-columns:1fr 1fr}
+  .wz-gbtns .wz-gall{grid-column:1/-1}
+  .wz-gbtns .set-btn{justify-content:center;white-space:normal;text-align:center}
+}
 .wz-tool span,.wz-pool span{font-size:11px;color:var(--text-3);line-height:1.5}
 .wz-pool em{font-style:normal;font-size:11px;color:var(--accent-deep);font-weight:700}
 .wz-evs{display:grid;gap:10px}
@@ -1163,7 +1265,9 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .wz-bd-r span{flex:1 1 auto;color:var(--text-2)}
 .wz-bd-r b{font-variant-numeric:tabular-nums;color:var(--ink)}
 .wz-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:6px}
-.wz-card{display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--border);border-radius:var(--r-md);min-width:0}
+.wz-card{display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--border);border-radius:var(--r-md);min-width:0;background:var(--card);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.wz-card:hover,.wz-tool:hover{background:var(--card-2)}
+.wz-jp{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;border:1px solid var(--border);font-size:11px;font-weight:600;color:var(--text-3)}
 .wz-card img{flex:none;width:44px;height:44px;border-radius:var(--r-sm);object-fit:cover;background:var(--bg-soft)}
 .wz-card-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
 .wz-card-t b{font-size:12px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1239,7 +1343,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .jn-tiers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,112px),1fr));gap:6px}
 .jn-tier{padding:8px 10px;border-radius:var(--r-md);background:var(--card-2);animation:popIn .4s cubic-bezier(.2,1.1,.35,1) both}
 .jn-tier b{display:block;font-size:11px;color:var(--text-3);font-weight:800}
-.jn-tier span{font-family:var(--font-num);font-size:16px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.jn-tier > span{font-family:var(--font-num);font-size:16px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
 .jn-top{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border);font-size:13px}
 .jn-top:first-child{border-top:0}
 .jn-rk{width:26px;height:26px;flex:none;border-radius:var(--r-sm);display:grid;place-items:center;font-size:12px;font-weight:900;font-family:'M PLUS Rounded 1c'}
@@ -1260,10 +1364,12 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .jn-res a{display:block;padding:10px 12px;border-radius:var(--r-md);background:var(--card-2);text-decoration:none;transition:transform .25s cubic-bezier(.34,1.45,.44,1),box-shadow .2s}
 .jn-res a:hover{transform:translateY(-2px);box-shadow:var(--sh-sm)}
 .jn-res b{display:block;font-size:13px;color:var(--ink)}
-.jn-res span{display:block;font-size:11px;color:var(--text-2);line-height:1.5;margin-top:2px}
+.jn-res a > span{display:block;font-size:11px;color:var(--text-2);line-height:1.5;margin-top:2px}
 @media (prefers-reduced-motion:reduce){.srv-pop,.srv-banner,.jn-tier,.jn-ga,.jn-song,.lang-hint,.srv-sw-card{animation:none}.jn-hero::after{animation:none}}
 /* ===== 線上客服（右下角對話窗，程式在 js/help.js） ===== */
-.hp-fab{position:fixed;right:16px;z-index:72;width:56px;height:56px;padding:0;border:0;border-radius:50%;cursor:pointer;color:#fff;background:linear-gradient(135deg,#22c3d6 0%,#3f8cf3 55%,#8b6cf6 100%);box-shadow:0 10px 26px -8px rgba(63,140,243,.65),0 2px 6px rgba(31,42,80,.18);display:grid;place-items:center;transition:transform .45s cubic-bezier(.34,1.56,.44,1),box-shadow .3s,bottom .35s cubic-bezier(.32,.72,.24,1);animation:hpFabIn .7s cubic-bezier(.34,1.56,.44,1) both;-webkit-tap-highlight-color:transparent}
+.hp-fab{position:fixed;right:16px;z-index:72;width:56px;height:56px;padding:0;border:0;border-radius:50%;cursor:pointer;color:#fff;background:linear-gradient(135deg,#22c3d6 0%,#3f8cf3 55%,#8b6cf6 100%);box-shadow:0 10px 26px -8px rgba(63,140,243,.65),0 2px 6px rgba(31,42,80,.18);display:grid;place-items:center;transition:transform .45s cubic-bezier(.34,1.56,.44,1),box-shadow .3s,bottom .35s cubic-bezier(.32,.72,.24,1),translate .35s cubic-bezier(.32,.72,.24,1),opacity .25s;animation:hpFabIn .7s cubic-bezier(.34,1.56,.44,1) both;-webkit-tap-highlight-color:transparent}
+/* 往下捲時收起（js/app.js 的 _initToTop 掛 html.fab-away）；面板開著時不收 */
+:root.fab-away .hp-fab:not([data-state="open"]){translate:0 calc(100% + 120px);opacity:0;pointer-events:none}
 .hp-fab:hover{transform:translateY(-3px) scale(1.06);box-shadow:0 16px 34px -10px rgba(63,140,243,.75),0 3px 8px rgba(31,42,80,.2)}
 .hp-fab:active{transform:scale(.92)}
 .hp-fab::before{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;z-index:-1;animation:hpRing 3.4s cubic-bezier(.2,.6,.3,1) infinite}
@@ -1355,7 +1461,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .hp-tool .ok{width:11px;height:11px}
 .hp-md{white-space:normal;font-size:14px;line-height:1.7}
 .hp-md p{margin:0 0 6px}.hp-md ul,.hp-md ol{margin:4px 0 6px;padding-left:18px}.hp-md table{border-collapse:collapse;font-size:12px;display:block;overflow-x:auto}.hp-md td,.hp-md th{border:1px solid var(--border);padding:3px 6px}
-.hp-sugg{flex:none;display:flex;gap:6px;overflow-x:auto;padding:8px 14px 2px;scrollbar-width:none;background:var(--card)}
+.hp-sugg{flex:none;display:flex;gap:6px;overflow-x:auto;padding:8px 28px 2px 14px;scrollbar-width:none;background:var(--card);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
 .hp-sugg::-webkit-scrollbar{display:none}
 .hp-sugg .hp-act{flex:none;animation:none}
 .hp-comp{flex:none;display:flex;align-items:flex-end;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--border)}
@@ -1786,11 +1892,11 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 /* 分頁籤：下陷的軌道，選中的那顆浮成表面＋細框；前面等寬頁序 01、02… */
 .subtab .ix{font:600 11px/1 var(--font-mono);color:var(--text-3);margin-right:6px}
 :root:not(.skin-literary):not(.skin-stage):not(.skin-sekai) .subtabs{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--border);border-radius:20px;background:var(--bg-soft);max-width:100%}
-:root:not(.skin-literary):not(.skin-stage):not(.skin-sekai) .subtab{display:inline-flex;align-items:center;height:32px;padding:0 14px;background:transparent!important;border-color:transparent!important;color:var(--text-2)!important;font-size:12px;font-weight:600}
+:root:not(.skin-literary):not(.skin-stage):not(.skin-sekai) .subtab{display:inline-flex;align-items:center;height:36px;padding:0 14px;background:transparent!important;border-color:transparent!important;color:var(--text-2)!important;font-size:12px;font-weight:600}
 :root:not(.skin-literary):not(.skin-stage):not(.skin-sekai) .subtab:hover{transform:none;box-shadow:none;color:var(--ink)!important}
-:root:not(.skin-literary):not(.skin-stage):not(.skin-sekai) .subtab[aria-selected="true"]{background:var(--card)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--border-2)}
-:root:not(.skin-literary):not(.skin-stage):not(.skin-sekai) .subtab[aria-selected="true"]::before{display:none}
-:root:not(.skin-literary):not(.skin-stage):not(.skin-sekai) .subtab[aria-selected="true"] .ix{color:var(--accent-deep)}
+:root:not(.skin-literary):not(.skin-stage):not(.skin-sekai) .subtab:is([aria-selected="true"],[aria-current="page"]){background:var(--card)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--border-2)}
+:root:not(.skin-literary):not(.skin-stage):not(.skin-sekai) .subtab:is([aria-selected="true"],[aria-current="page"])::before{display:none}
+:root:not(.skin-literary):not(.skin-stage):not(.skin-sekai) .subtab:is([aria-selected="true"],[aria-current="page"]) .ix{color:var(--accent-deep)}
 @media (pointer:coarse){:root:not(.skin-literary):not(.skin-stage):not(.skin-sekai) .subtab{height:40px}}
 /* 卡片：靜止不加陰影，靠髮絲線分層 */
 :root:not(.skin-literary):not(.skin-stage):not(.skin-sekai) :is(.set-card,.bot-card,.car-card){box-shadow:none}
@@ -1801,7 +1907,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 /* 讓功能被看見（js/discover.js）：NEW 標記、NextStep、FeatureSpotlight、角色選擇、我的釘選 */
 .new{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:var(--r-xs);background:var(--accent-solid);color:var(--on-accent);font:700 10px/1 var(--font-mono);letter-spacing:.06em;flex:none}
 /* 側欄的 NEW 改成細框小字：好幾項同時是新功能時不會一整排實心色塊 */
-.new.new-q{background:transparent;color:var(--accent-deep);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--accent-deep) 45%,transparent);font-size:9px;height:15px}
+.new.new-q{background:transparent;color:var(--accent-deep);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--accent-deep) 45%,transparent);font-size:10px;height:16px}
 .next-h{margin:28px 0 10px;font:600 11px/16px var(--font-mono);letter-spacing:.08em;color:var(--text-3)}
 .next{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px}
 .next button{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);text-align:left;cursor:pointer;font:inherit;transition:border-color .15s}
@@ -1810,6 +1916,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .spot{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card)}
 .spot b{font-size:14px;color:var(--ink)} .spot p{margin:2px 0 0;font-size:13px;line-height:20px;color:var(--text-2)}
 .spot-acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.spot-acts .set-btn{min-height:40px} .spot-acts .modal-x{width:40px;height:40px}
 .roles{display:flex;flex-wrap:wrap;gap:6px}
 /* 角色選擇改成一排小膠囊（原本四張大卡片，手機上整個首屏都被它佔走） */
 .role{display:flex;flex-direction:row;align-items:baseline;gap:6px;padding:7px 13px;border:1px solid var(--border-2);border-radius:999px;background:var(--card);text-align:left;cursor:pointer;font:inherit;color:var(--text)}
@@ -1817,6 +1924,37 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .role[aria-pressed="true"]{border-color:var(--accent-deep);background:var(--accent-tint);box-shadow:inset 0 0 0 1px var(--accent-deep)}
 .role b{font-size:14px;color:var(--ink)} .role > span{font-size:12px;line-height:16px;color:var(--text-2)}
 .nav-pins{display:flex;flex-wrap:wrap;gap:4px;padding:0 8px 8px}
+/* 側欄頂部黏住；背景不透明免得疊字 */
+.side-top{position:sticky;top:-20px;z-index:2;margin:-20px -14px 0;padding:20px 14px 0;background:color-mix(in oklab,var(--card) 88%,var(--bg))}
+/* 群組標題：左邊連到空間首頁，右邊摺疊 */
+.nav-gh{display:flex;align-items:center;gap:2px}
+.nav-gh>button{display:flex;align-items:center;gap:6px;min-height:32px;padding:6px 10px;border:none;border-radius:var(--r-md);background:transparent;color:var(--text-3);font-size:11px;font-weight:800;letter-spacing:2.4px;cursor:pointer;text-align:left;font-family:inherit}
+.nav-gh>button:first-child{flex:1;min-width:0}
+.nav-gh>button:hover{color:var(--ink)}
+.nav-gh .nav-gf{flex:none;gap:4px;min-width:36px;justify-content:flex-end;letter-spacing:0}
+.nav-tag{margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--card-2);color:var(--text-3);font-size:10px;font-weight:700;line-height:16px;flex:none}
+.nav-ext{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+.nav-ext button{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 10px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+.nav-ext button:hover{color:var(--ink);border-color:var(--border-2)}
+.nav-out{display:flex;flex-wrap:wrap;gap:0 12px}
+.nav-out a{display:inline-block;padding:6px 0;font-size:12px}
+.skip-link{position:fixed;left:12px;top:-60px;z-index:200;padding:10px 16px;border-radius:var(--r-md);background:var(--ink);color:var(--card);font-weight:800;text-decoration:none;transition:top .2s}
+.skip-link:focus{top:12px}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.sheet-ext button{min-height:36px;padding:0 12px}
+/* 樞紐頁狀態列（templates/hub.html） */
+.hub-st{flex:1 1 260px;display:flex;align-items:center;gap:10px;min-height:44px;padding:11px 16px;font:inherit;font-size:13px;color:var(--text-2);line-height:1.6;text-align:left}
+button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var(--accent-deep)} button.hub-st:hover{border-color:var(--border-2)}
+/* ⌘K 結果：描述最多 45%、標題至少 6 字；手機藏描述；藏原生清除鈕 */
+.cmdk-row{display:flex;align-items:center;gap:11px;width:100%;padding:11px 18px;border:none;cursor:pointer;text-align:left;transition:background .14s;font-family:inherit}
+.cmdk-main{flex:1 0 6em;min-width:6em;font-size:14px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmdk-sub{flex:0 1 auto;max-width:45%;min-width:0;font-size:11px;color:var(--text-3);font-family:var(--font-num);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:640px){.cmdk-sub{display:none}}
+.cmdk input[type=search]::-webkit-search-cancel-button{display:none;-webkit-appearance:none}
+.cmdk-try{display:flex;align-items:center;gap:6px;padding:8px 14px;border-bottom:1px solid var(--border);background:var(--card-2);font-size:12px;color:var(--text-3);overflow-x:auto;white-space:nowrap}
+.cmdk-try button{flex:none;min-height:32px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--ink);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+/* 桌機從樞紐頁打開「全部功能」：不要拉滿整個寬度 */
+@media (min-width:821px){.more-sheet{left:50%!important;right:auto!important;width:min(720px,calc(100vw - 40px));transform:translateX(-50%);bottom:24px!important}}
 .nav-pins button{height:26px;padding:0 10px;display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);font-size:12px;font-weight:600;color:var(--text-2);cursor:pointer;font-family:inherit}
 .nav-pins button:hover{color:var(--ink);border-color:var(--border-2)}
 /* 介面圖示（設計系統 2.0 Icons：24 格、1.5px 線、跟著文字色）：Dock 與側欄的五個空間 */
@@ -1825,9 +1963,13 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 </helmet>
 
 <div style="position:relative;z-index:1;min-height:100dvh;display:flex;align-items:stretch;font:400 14px/1.6 var(--font-sans);color:var(--text)">
+<!-- 鍵盤使用者：第一個 Tab 先給「跳到主要內容」，不用穿過整排側欄 -->
+<a class="skip-link" href="#main">跳到主要內容</a>
 
 <sc-if value="{{ isDesktop }}" hint-placeholder-val="{{ true }}">
-<aside class="side-nav" style="flex:0 0 238px;width:238px;position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;gap:4px;padding:20px 14px;overflow-y:auto;overscroll-behavior:contain;border-right:1px solid var(--border);background:color-mix(in oklab,var(--card) 62%,transparent);backdrop-filter:blur(20px)">
+<aside class="side-nav" aria-label="主選單" style="flex:0 0 238px;width:238px;position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;gap:4px;padding:20px 14px;overflow-y:auto;overscroll-behavior:contain;border-right:1px solid var(--border);background:color-mix(in oklab,var(--card) 62%,transparent);backdrop-filter:blur(20px)">
+  <!-- Logo＋搜尋黏在側欄頂端，不跟著捲走 -->
+  <div class="side-top">
   <div style="display:flex;align-items:center;gap:10px;padding:4px 8px 16px">
     <span style="width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:var(--r-sm);background:color-mix(in oklab,var(--accent) 12%,transparent)"><img data-logo-mat src="{{ logoMat }}" referrerpolicy="no-referrer" decoding="async" alt="{{ logoMatName }}" title="{{ logoMatName }}" width="128" height="128" style="width:27px;height:27px;object-fit:contain;display:block;filter:drop-shadow(0 1px 3px rgba(47,124,220,.35))"></span>
     <span style="font-size:16px;font-weight:800;color:var(--ink);letter-spacing:.3px"><em style="font-style:normal;font-family:var(--font-num);background:var(--rainbow);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent">SEKAI</em> 中心</span>
@@ -1838,8 +1980,9 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
     <span style="flex:1;text-align:left">搜尋 · 指令</span>
     <span style="font-family:var(--font-num);font-size:11px;font-weight:700;border:1px solid var(--border);border-radius:var(--r-sm);padding:1px 6px;background:var(--card-2)">⌘K</span>
   </button>
-  <!-- 問卷固定入口（搜尋框正下方）：首頁的問卷卡做過或按「之後再說」就收起來，這裡一直都在 -->
-  <button type="button" class="sv-side" onClick="{{ onSurveyStart }}" title="18 題二選一、約 2 分鐘：依回答調好設定，也把意見告訴我們" style="display:flex;align-items:center;gap:8px;width:100%;margin:-4px 0 12px;padding:9px 12px;border:1.5px solid color-mix(in oklab,var(--accent-solid) 40%,var(--border));border-radius:var(--r-md);background:color-mix(in oklab,var(--accent-solid) 10%,var(--card));color:var(--accent-deep);font-size:13px;font-weight:800;cursor:pointer;text-align:left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex:none" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17.5" rx="2.5"></rect><path d="M9 3.5h6v2.5H9z"></path><path d="M8.6 11.2l1.6 1.6 3-3"></path><path d="M8.6 16.4h6.8"></path></svg><span style="flex:1">二選一問卷</span><span style="font-size:11px;font-weight:700;color:var(--text-3)">2 分鐘</span></button>
+  <!-- 問卷固定入口（首頁問卷卡收起後也在） -->
+  <button type="button" class="sv-side" onClick="{{ onSurveyStart }}" title="18 題二選一、約 2 分鐘：依回答調好設定，也把意見告訴我們"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex:none" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17.5" rx="2.5"></rect><path d="M9 3.5h6v2.5H9z"></path><path d="M8.6 11.2l1.6 1.6 3-3"></path><path d="M8.6 16.4h6.8"></path></svg><span style="flex:1">二選一問卷</span><span style="font-size:11px;font-weight:700;color:var(--text-3)">2 分鐘</span></button>
+  </div>
 
   <sc-if value="{{ hasPins }}">
     <div class="overline" style="padding:2px 10px 6px">我的釘選</div>
@@ -1847,26 +1990,27 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
   </sc-if>
   <sc-for list="{{ navGroups }}" as="grp" hint-placeholder-count="4">
     <div style="margin-top:4px">
-      <button type="button" onClick="{{ onNavFold }}" data-g="{{ grp.label }}" aria-expanded="{{ grp.open }}" style="display:flex;align-items:center;gap:6px;width:100%;padding:8px 10px 6px;border:none;background:transparent;color:var(--text-3);font-size:11px;font-weight:800;letter-spacing:2.4px;cursor:pointer;text-align:left"><svg class="ico" aria-hidden="true" focusable="false" style="width:16px;height:16px"><use href="#ic-{{ grp.ic }}"></use></svg><span class="u-f1">{{ grp.label }}</span><span style="letter-spacing:0;font-family:var(--font-num);opacity:.8">{{ grp.count }}</span><span style="letter-spacing:0;width:12px;text-align:center">{{ grp.arrow }}</span></button>
+      <div class="nav-gh">
+        <button type="button" onClick="{{ onGo }}" data-p="{{ grp.hub }}" aria-current="{{ grp.cur }}" title="{{ grp.hubTitle }}" style="background:{{ grp.bg }};color:{{ grp.fg }}"><svg class="ico" aria-hidden="true" focusable="false" style="width:16px;height:16px"><use href="#ic-{{ grp.ic }}"></use></svg><span class="u-f1">{{ grp.label }}</span></button>
+        <button type="button" class="nav-gf" onClick="{{ onNavFold }}" data-g="{{ grp.label }}" aria-expanded="{{ grp.open }}" aria-label="{{ grp.foldLabel }}" title="{{ grp.foldLabel }}"><span aria-hidden="true" style="font-family:var(--font-num);opacity:.8">{{ grp.count }}</span><span aria-hidden="true" style="width:12px;text-align:center">{{ grp.arrow }}</span></button>
+      </div>
       <sc-for list="{{ grp.items }}" as="it" hint-placeholder-count="3">
         <button type="button" onClick="{{ onGo }}" data-p="{{ it.id }}" aria-current="{{ it.cur }}" style="display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;margin-bottom:2px;border:none;border-radius:var(--r-md);background:{{ it.bg }};color:{{ it.fg }};font-size:14px;font-weight:700;cursor:pointer;text-align:left;transition:background .2s,color .2s,transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.97)">
-          <span style="width:7px;height:7px;border-radius:50%;flex:none;background:{{ it.dot }}"></span>{{ it.name }}<sc-if value="{{ it.isNew }}"><span class="new new-q" style="margin-left:auto">NEW</span></sc-if>
+          <span style="width:7px;height:7px;border-radius:50%;flex:none;background:{{ it.dot }}"></span>{{ it.name }}<sc-if value="{{ it.tag }}"><span class="nav-tag">{{ it.tag }}</span></sc-if><sc-if value="{{ it.isNew }}"><span class="new new-q" style="margin-left:auto">NEW</span></sc-if>
         </button>
       </sc-for>
     </div>
   </sc-for>
 
   <div style="margin-top:auto;padding:12px 10px 0;border-top:1px solid var(--border);font-size:11px;color:var(--text-3);line-height:1.7">
-    <div style="display:none"><span style="font-weight:800">特別專案</span>
-      <sc-for list="{{ navExtra }}" as="x" hint-placeholder-count="3"><button type="button" onClick="{{ onGo }}" data-p="{{ x.id }}" style="border:none;background:transparent;padding:0;color:var(--text-2);font-size:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px"><span style="width:6px;height:6px;border-radius:50%;background:{{ x.dot }}"></span>{{ x.name }} ↗︎</button></sc-for>
-    </div>
-    <a href="index.html">經典長頁版 ↗︎</a><br>
-    <a href="ep-calculator.html">EP 計算器 ↗︎</a> · <a href="tutorial.html">教學大全 ↗︎</a>
+    <div class="overline" style="padding:0 0 6px">特別專案</div>
+    <div class="nav-ext"><sc-for list="{{ navExtra }}" as="x" hint-placeholder-count="3"><button type="button" onClick="{{ onGo }}" data-p="{{ x.id }}"><span aria-hidden="true" style="width:6px;height:6px;border-radius:50%;flex:none;background:{{ x.dot }}"></span>{{ x.name }}<sc-if value="{{ x.isNew }}"><span class="new new-q">NEW</span></sc-if></button></sc-for></div>
+    <div class="nav-out"><a href="index.html">經典長頁版 ↗︎</a><a href="ep-calculator.html">EP 計算器 ↗︎</a><a href="tutorial.html">教學大全 ↗︎</a></div>
   </div>
 </aside>
 </sc-if>
 
-<main style="flex:1;min-width:0;display:flex;flex-direction:column">
+<main id="main" tabindex="-1" style="flex:1;min-width:0;display:flex;flex-direction:column;outline:none">
   <div class="app-head" style="position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;padding:11px clamp(14px,3vw,32px);border-bottom:1px solid var(--border);background:color-mix(in oklab,var(--bg) 78%,transparent);backdrop-filter:blur(20px) saturate(1.6);box-shadow:inset 0 -3px 0 -0.5px transparent">
     <span class="head-rb" aria-hidden="true"></span>
     <sc-if value="{{ isMobile }}">
@@ -1877,7 +2021,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
       <div class="page-sub" style="font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ pageSub }}</div>
     </div>
     <sc-if value="{{ hasPlayer }}">
-      <button type="button" onClick="{{ onGo }}" data-p="home" style="display:flex;align-items:center;gap:8px;padding:6px 13px 6px 8px;border:1px solid var(--border);border-radius:999px;background:var(--card);cursor:pointer;box-shadow:var(--sh-xs);color:var(--text)">
+      <button type="button" onClick="{{ onPlayerChip }}" aria-label="{{ playerChipLabel }}" title="{{ playerChipLabel }}" style="display:flex;align-items:center;gap:8px;padding:6px 13px 6px 8px;border:1px solid var(--border);border-radius:999px;background:var(--card);cursor:pointer;box-shadow:var(--sh-xs);color:var(--text)">
         <span style="width:24px;height:24px;border-radius:50%;flex:none;background:var(--cta);display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800;font-family:var(--font-num)">{{ playerInitial }}</span>
         <sc-if value="{{ isDesktop }}"><span style="font-size:13px;font-weight:700;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ playerName }}</span></sc-if>
       </button>
@@ -1901,7 +2045,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
     <button type="button" class="hd-copy" onClick="{{ onCopyLink }}" title="複製這一頁的連結（含目前的篩選）" aria-label="複製連結" style="width:38px;height:38px;flex:none;display:grid;place-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.5 1.5"></path><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.5-1.5"></path></svg>
     </button>
-    <button type="button" class="hd-sv" onClick="{{ onSurveyStart }}" title="二選一問卷：18 題、約 2 分鐘" aria-label="二選一問卷" style="height:38px;flex:none;display:inline-flex;align-items:center;gap:6px;padding:0 13px;border:1px solid color-mix(in oklab,var(--accent-solid) 40%,var(--border));border-radius:999px;background:color-mix(in oklab,var(--accent-solid) 10%,var(--card));color:var(--accent-deep);font-size:13px;font-weight:800;cursor:pointer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17.5" rx="2.5"></rect><path d="M9 3.5h6v2.5H9z"></path><path d="M8.6 11.2l1.6 1.6 3-3"></path><path d="M8.6 16.4h6.8"></path></svg>問卷</button>
+    <button type="button" class="hd-sv" onClick="{{ onSurveyStart }}" title="二選一問卷：18 題、約 2 分鐘" aria-label="二選一問卷"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17.5" rx="2.5"></rect><path d="M9 3.5h6v2.5H9z"></path><path d="M8.6 11.2l1.6 1.6 3-3"></path><path d="M8.6 16.4h6.8"></path></svg>問卷</button>
     <button type="button" class="hd-sb" onClick="{{ onStandby }}" title="待機畫面：全螢幕時鐘＋隨機限定卡面" aria-label="待機畫面" style="width:38px;height:38px;flex:none;display:grid;place-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="2.5"></rect><path d="M12 8.6v3.4l2.2 1.4"></path><path d="M8.5 21h7"></path></svg>
     </button>
@@ -1929,7 +2073,11 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
   </sc-if>
   <!-- Beta 功能的免責聲明（js/app.js 的 BETA） -->
   <sc-if value="{{ betaOn }}">
-    <div class="beta-note" role="note" style="display:flex;gap:9px;align-items:flex-start;margin:0 0 14px;padding:10px 14px;border:1px solid color-mix(in oklab,#f59e0b 45%,var(--border));border-radius:var(--r-md,12px);background:color-mix(in oklab,#f59e0b 9%,var(--card));font-size:12px;line-height:1.6;color:var(--text-2)"><b style="flex:none;padding:0 7px;border-radius:999px;background:color-mix(in oklab,#f59e0b 22%,transparent);color:var(--ink);font-size:10px;font-weight:800;letter-spacing:.06em;line-height:18px">Beta</b><span>{{ betaNote }}</span></div>
+    <div class="beta-note" role="note" style="display:flex;gap:9px;align-items:flex-start;margin:0 0 14px;padding:10px 14px;border:1px solid color-mix(in oklab,#f59e0b 45%,var(--border));border-radius:var(--r-md,12px);background:color-mix(in oklab,#f59e0b 9%,var(--card));font-size:12px;line-height:1.6;color:var(--text-2)"><b style="flex:none;padding:0 7px;border-radius:999px;background:color-mix(in oklab,#f59e0b 22%,transparent);color:var(--ink);font-size:10px;font-weight:800;letter-spacing:.06em;line-height:18px">Beta</b><span style="flex:1;min-width:0">{{ betaNote }}</span><button type="button" onClick="{{ onBetaFold }}" aria-label="收起 Beta 說明" title="收起 Beta 說明" style="flex:none;min-width:36px;min-height:36px;margin:-8px -10px -8px 0;border:0;border-radius:999px;background:transparent;color:var(--text-3);font-size:13px;cursor:pointer">✕</button></div>
+  </sc-if>
+  <!-- 收起後只留一顆小按鈕，可以再展開 -->
+  <sc-if value="{{ betaFolded }}">
+    <button type="button" onClick="{{ onBetaFold }}" aria-expanded="false" style="display:inline-flex;align-items:center;gap:6px;min-height:36px;margin:0 0 10px;padding:4px 12px;border:1px solid color-mix(in oklab,#f59e0b 45%,var(--border));border-radius:999px;background:color-mix(in oklab,#f59e0b 9%,var(--card));color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer"><b style="font-size:10px;letter-spacing:.06em;color:var(--ink)">Beta</b>顯示說明</button>
   </sc-if>
 
   <!-- 二選一問卷（js/survey.js）：還沒做過就放在首頁最上面；「之後再說」一週內不再出現 -->
@@ -1980,11 +2128,11 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 
   <!-- 功能家族的分頁籤：同一個側欄入口底下的頁面在這裡切換（哪些頁算一家見 NAV_SECTIONS） -->
   <sc-if value="{{ hasSubTabs }}">
-  <div class="subtabs" role="tablist">
+  <nav class="subtabs" aria-label="本區頁面">
     <sc-for list="{{ subTabs }}" as="t" hint-placeholder-count="4">
-      <button type="button" class="subtab" role="tab" aria-selected="{{ t.on }}" onClick="{{ onGo }}" data-p="{{ t.id }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}"><span class="ix" aria-hidden="true">{{ t.ix }}</span>{{ t.name }}<sc-if value="{{ t.isNew }}"><span class="new" style="margin-left:6px">NEW</span></sc-if></button>
+      <button type="button" class="subtab" aria-current="{{ t.cur }}" onClick="{{ onGo }}" data-p="{{ t.id }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}"><span class="ix" aria-hidden="true">{{ t.ix }}</span>{{ t.name }}<sc-if value="{{ t.badge }}"><span class="new" style="margin-left:6px" aria-label="{{ t.badgeLabel }}">{{ t.badge }}</span></sc-if><sc-if value="{{ t.isNew }}"><span class="new" style="margin-left:6px">NEW</span></sc-if></button>
     </sc-for>
-  </div>
+  </nav>
   </sc-if>
 
   <sc-if value="{{ srvTwOnly }}">
@@ -2011,17 +2159,19 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
     <!-- 頂列：新功能通知膠囊（有未讀才出現）＋ 自訂首頁 -->
     <div style="order:-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:-6px">
       <sc-if value="{{ noticeOpen }}">
-        <button type="button" onClick="{{ onNoticeGo }}" style="display:inline-flex;align-items:center;gap:9px;max-width:100%;padding:7px 8px 7px 12px;border:1px solid color-mix(in oklab,var(--accent) 40%,var(--border));border-radius:999px;background:color-mix(in oklab,var(--accent) 12%,var(--card));color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs);animation:fadeIn .4s ease">
-          <span style="flex:none;padding:2px 8px;border-radius:999px;background:var(--cta);color:#fff;font-size:11px;font-weight:800;letter-spacing:.5px">新功能 {{ noticeCount }}</span>
-          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ noticeTitle }}</span>
-          <span style="flex:none;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ noticeDate }}{{ noticeMore }}</span>
-          <span role="button" tabindex="0" onClick="{{ onNoticeDismiss }}" role="button" aria-label="標為已讀" title="標為已讀" style="flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:var(--card);color:var(--text-3);font-size:11px">✕</span>
-        </button>
+        <div style="display:inline-flex;align-items:center;gap:2px;max-width:100%;min-width:0;padding:2px;border:1px solid color-mix(in oklab,var(--accent) 40%,var(--border));border-radius:999px;background:color-mix(in oklab,var(--accent) 12%,var(--card));box-shadow:var(--sh-xs);animation:fadeIn .4s ease">
+          <button type="button" onClick="{{ onNoticeGo }}" style="display:inline-flex;align-items:center;gap:9px;min-width:0;min-height:36px;padding:0 6px 0 9px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer">
+            <span style="flex:none;padding:2px 8px;border-radius:999px;background:var(--cta);color:#fff;font-size:11px;font-weight:800;letter-spacing:.5px">新功能 {{ noticeCount }}</span>
+            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ noticeTitle }}</span>
+            <sc-if value="{{ isDesktop }}"><span style="flex:none;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ noticeDate }}{{ noticeMore }}</span></sc-if>
+          </button>
+          <button type="button" onClick="{{ onNoticeDismiss }}" aria-label="標為已讀" title="標為已讀" style="flex:none;width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--card);color:var(--text-3);font-size:12px;cursor:pointer">✕</button>
+        </div>
       </sc-if>
       <!-- 全站搜尋入口：頁首的放大鏡很小、新來的人常常沒注意到；首頁直接擺一條，點了開 ⌘K 搜尋 -->
-      <button type="button" class="home-search" onClick="{{ onCmdOpen }}" aria-label="搜尋全站"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="2"></circle><path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg><span>搜尋功能、歌曲、角色、設定…（例：摸魚、T100）</span><kbd>⌘K</kbd></button>
+      <button type="button" class="home-search" onClick="{{ onCmdOpen }}" aria-label="搜尋全站"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="2"></circle><path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg><span>{{ homeSearchPh }}</span><kbd>⌘K</kbd></button>
       <button type="button" class="egg-star" onClick="{{ onStarEgg }}" title="夜空裡有一顆星在閃" aria-label="SEKAI 星圖"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .6 9.5 6.5 15.4 8 9.5 9.5 8 15.4 6.5 9.5.6 8 6.5 6.5Z"/></svg></button>
-      <button type="button" onClick="{{ onHomeCfg }}" title="自訂首頁" style="display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)">
+      <button type="button" onClick="{{ onHomeCfg }}" title="自訂首頁" style="display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap;min-height:36px;padding:7px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>自訂首頁
       </button>
     </div>
@@ -2051,10 +2201,10 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:11px">
             <span style="font-size:12px;font-weight:700;padding:3px 11px;border-radius:999px;background:rgba(255,255,255,.16)">{{ liveType }}</span>
             <span style="font-size:12px;font-weight:600;padding:3px 11px;border-radius:999px;background:rgba(255,255,255,.1);font-family:var(--font-num)">{{ liveRange }}</span>
-            <button type="button" onClick="{{ onWatchGo }}" data-k="evEnd" title="結算前 24 小時用推播／信件提醒（可改時數）" style="font-size:12px;font-weight:700;padding:3px 11px;border-radius:999px;background:rgba(255,255,255,.22);color:#fff;border:0;cursor:pointer;min-height:26px">結算前提醒我</button>
+            <button type="button" onClick="{{ onWatchGo }}" data-k="evEnd" title="結算前 24 小時用推播／信件提醒（可改時數）" style="font-size:12px;font-weight:700;padding:3px 11px;border-radius:999px;background:rgba(255,255,255,.22);color:#fff;border:0;cursor:pointer;min-height:36px;padding:6px 13px">結算前提醒我</button>
           </div>
         </div>
-        <div style="text-align:right;min-width:150px">
+        <div class="se-cd" style="text-align:right;min-width:150px">
           <div style="font-size:11px;font-weight:700;letter-spacing:2px;opacity:.75">{{ liveCdLabel }}</div>
           <sc-if value="{{ liveUrgent }}"><div style="display:inline-block;margin-bottom:3px;padding:2px 10px;border-radius:999px;background:#ff5c7a;color:#fff;font-size:11px;font-weight:800;letter-spacing:1px;animation:pulseDot 1.6s infinite">最後一天</div></sc-if>
           <div id="liveCd" style="font-family:var(--font-num);font-size:clamp(24px,3.6vw,34px);font-weight:800;letter-spacing:.5px;color:{{ liveCdColor }}">{{ liveCountdown }}</div>
@@ -2088,7 +2238,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
       <div style="font-size:12px;color:var(--text-2);line-height:1.6;margin-top:6px">{{ phaseTip }}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
         <sc-for list="{{ phaseActs }}" as="a" hint-placeholder-count="4">
-          <button type="button" onClick="{{ onDbRelated }}" data-p="{{ a.p }}" data-patch="{{ a.patchJson }}" style="padding:7px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--ink);font-size:12px;font-weight:700;cursor:pointer">{{ a.n }}</button>
+          <button type="button" onClick="{{ onDbRelated }}" data-p="{{ a.p }}" data-patch="{{ a.patchJson }}" style="min-height:36px;padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--ink);font-size:12px;font-weight:700;cursor:pointer">{{ a.n }}</button>
         </sc-for>
       </div>
     </div>
@@ -2101,7 +2251,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
       <span><span class="my-ey">活動 P 查詢</span><span class="my-h">摸魚表</span><span class="my-p">填入隊伍條件，查每首歌該打哪個難度、每小時能拿多少 P，以及最輕鬆又幾乎不虧 P 的選擇。</span></span>
       <span class="my-r">
         <span class="my-bd" aria-hidden="true"><i style="background:#3fa62a">EASY</i><i style="background:#1d93cc">NORMAL</i><i style="background:#d98a00">HARD</i><i style="background:#dc3157">EXPERT</i><i style="background:#a23bd4">MASTER</i><i style="background:linear-gradient(90deg,#f0559d,#8f56f0)">APPEND</i></span>
-        <span class="my-go">開啟摸魚表 →</span>
+        <span class="my-go">開啟摸魚表 ↗︎</span>
       </span>
     </a>
     </sc-if>
@@ -2114,23 +2264,24 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
         <span class="u-ffc0">今日摘要</span>
         <span style="font-size:12px;color:var(--text-3);font-family:var(--font-num)">{{ digestDate }}</span>
       </div>
-      <sc-if value="{{ digestEmpty }}"><div class="empty" style="padding:16px">今天沒有特別的事：沒有快結束的卡池，也沒有新公告。</div></sc-if>
+      <sc-if value="{{ digestEmpty }}"><div class="empty" style="padding:16px">今天沒有特別的事：沒有快結束的活動或卡池、生日與公告。</div></sc-if>
       <div style="display:grid;grid-template-columns:{{ twoCol }};gap:8px">
         <sc-for list="{{ digestRows }}" as="r" hint-placeholder-count="3">
           <button type="button" onClick="{{ onDbRelated }}" data-p="{{ r.p }}" data-patch="{{ r.patchJson }}" style="display:flex;align-items:flex-start;gap:10px;text-align:left;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);cursor:pointer;min-width:0">
-            <span style="flex:none;min-width:34px;text-align:center;padding:3px 7px;margin-top:1px;border-radius:999px;background:color-mix(in oklab,var(--accent) 14%,var(--card));color:var(--accent-deep);font-size:11px;font-weight:800;line-height:1.4;letter-spacing:.02em">{{ r.ic }}</span>
+            <span style="flex:none;min-width:34px;text-align:center;padding:3px 7px;margin-top:1px;border-radius:999px;background:color-mix(in oklab,var(--accent) 22%,var(--card));color:var(--ink);font-size:11px;font-weight:800;line-height:1.4;letter-spacing:.02em">{{ r.ic }}</span>
             <span style="min-width:0;flex:1"><span style="display:block;font-size:13px;font-weight:800;color:var(--ink);line-height:1.45">{{ r.t }}</span><span style="display:block;font-size:11px;color:var(--text-3);margin-top:2px;line-height:1.5">{{ r.s }}</span></span>
+            <span aria-hidden="true" style="flex:none;align-self:center;font-size:12px;color:var(--text-3)">→</span>
           </button>
         </sc-for>
       </div>
     </div>
     </sc-if>
     <sc-if value="{{ homeShow.me }}">
-    <div style="order:{{ homeOrd.me }};display:grid;grid-template-columns:{{ twoCol }};gap:14px;align-items:start">
+    <div id="home-me" style="order:{{ homeOrd.me }};display:grid;grid-template-columns:{{ twoCol }};gap:14px;align-items:start;scroll-margin-top:76px">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:20px;background:var(--card);box-shadow:var(--sh-sm)">
         <div style="display:flex;align-items:center;gap:9px;margin-bottom:14px">
           <span class="u-whbbb7"></span>
-          <span class="u-ffc0">我的排名</span><span class="u-f1"></span><button type="button" class="set-btn" onClick="{{ onShareCard }}" data-kind="rank">分享圖卡</button>
+          <span class="u-ffc0">我的排名</span><span class="u-f1"></span><sc-if value="{{ hasPlayer }}"><button type="button" class="set-btn" onClick="{{ onShareCard }}" data-kind="rank">分享圖卡</button></sc-if>
         </div>
         <sc-if value="{{ hasPlayer }}">
           <div style="font-size:20px;font-weight:800;color:var(--ink)">{{ playerName }}</div>
@@ -2174,10 +2325,11 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
         <sc-if value="{{ noPlayer }}">
           <div style="font-size:13px;color:var(--text-2);margin-bottom:12px;line-height:1.7">綁定遊戲內 Player ID，首頁就會顯示你的排名與進度（只存在這台裝置）。</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <input type="text" inputmode="numeric" placeholder="Player ID（純數字）" value="{{ pidInput }}" onInput="{{ onField }}" data-k="pidInput" onKeyDown="{{ onPidKey }}" style="flex:1;min-width:150px;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:14px;min-height:42px;outline:none" style-focus="border-color:var(--accent)">
+            <input type="text" inputmode="numeric" aria-label="Player ID" aria-describedby="home-pid-hint" placeholder="Player ID（純數字）" value="{{ pidInput }}" onInput="{{ onField }}" data-k="pidInput" onKeyDown="{{ onPidKey }}" style="flex:1;min-width:150px;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:14px;min-height:42px;outline:none" style-focus="border-color:var(--accent)">
             <button type="button" onClick="{{ onBind }}" style="padding:10px 22px;border:none;border-radius:999px;background:var(--cta);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 5px 16px rgba(37,125,220,.28);transition:transform .28s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.96)">綁定</button>
           </div>
-          <div style="font-size:12px;color:var(--lim-fg);margin-top:8px;min-height:16px">{{ playerErr }}</div>
+          <div id="home-pid-hint" style="font-size:12px;color:var(--text-3);margin-top:8px;line-height:1.6">在遊戲左上角頭像 → 個人檔案可以看到 Player ID。</div>
+          <div role="alert" style="font-size:12px;color:var(--lim-fg);margin-top:4px;min-height:16px">{{ playerErr }}</div>
         </sc-if>
       </div>
 
@@ -2186,17 +2338,17 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
         <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:18px 20px;background:var(--card);box-shadow:var(--sh-sm)">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:10px">
             <div style="display:flex;align-items:center;gap:9px"><span class="u-whbbb7"></span><span class="u-ffc0">遊戲通知</span></div>
-            <button type="button" onClick="{{ onGo }}" data-p="news" style="padding:6px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">看全部</button>
+            <button type="button" onClick="{{ onGo }}" data-p="news" style="min-height:36px;padding:6px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">看全部</button>
           </div>
           <sc-if value="{{ homeNewsLoad }}"><div style="font-size:12px;color:var(--text-3);padding:6px 0">載入公告…</div></sc-if>
           <sc-if value="{{ homeNewsErr }}"><div style="font-size:12px;color:var(--text-3);padding:6px 0">公告暫時載不到，稍後會自動重試。</div></sc-if>
           <sc-if value="{{ homeNewsEmpty }}"><div style="font-size:12px;color:var(--text-3);padding:6px 0">目前沒有進行中的公告。</div></sc-if>
           <div style="display:flex;flex-direction:column">
             <sc-for list="{{ homeNews }}" as="r" hint-placeholder-count="6">
-              <a href="{{ r.url }}" target="_blank" rel="noopener" title="{{ r.title }}" style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border);text-decoration:none;min-width:0">
+              <a href="{{ r.url }}" target="_blank" rel="noopener" title="{{ r.title }}" aria-label="{{ r.title }}（另開新分頁）" style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border);text-decoration:none;min-width:0">
                 <span style="flex:none;min-width:40px;text-align:center;padding:2px 8px;border-radius:999px;background:{{ r.tagBg }};color:{{ r.tagFg }};font-size:11px;font-weight:800">{{ r.tag }}</span>
                 <span style="flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--ink);line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.title }}</span>
-                <span style="flex:none;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ r.date }}</span>
+                <span style="flex:none;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ r.date }} <span aria-hidden="true">↗︎</span></span>
               </a>
             </sc-for>
           </div>
@@ -2204,23 +2356,23 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
         <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:18px 20px;background:var(--card);box-shadow:var(--sh-sm)">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:10px">
             <div style="display:flex;align-items:center;gap:9px"><span class="u-whbbb7"></span><span class="u-ffc0">當前主要卡池</span></div>
-            <button type="button" onClick="{{ onGo }}" data-p="gacha" style="padding:6px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">卡池列表</button>
+            <button type="button" onClick="{{ onGo }}" data-p="gacha" style="min-height:36px;padding:6px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">卡池列表</button>
           </div>
           <sc-if value="{{ homeGachaEmpty }}"><div style="font-size:12px;color:var(--text-3);padding:6px 0">目前沒有進行中的限定卡池。</div></sc-if>
           <div style="display:flex;flex-direction:column;gap:9px">
             <sc-for list="{{ homeGacha }}" as="g" hint-placeholder-count="2">
-              <div style="display:flex;gap:12px;align-items:flex-start;padding:11px 13px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card-2);min-width:0">
+              <button type="button" onClick="{{ onDbRelated }}" data-p="gacha" data-patch="{{ g.patchJson }}" style="display:flex;gap:12px;align-items:flex-start;width:100%;padding:11px 13px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card-2);min-width:0;text-align:left;color:inherit;font:inherit;cursor:pointer">
                 <div class="u-fm8">
                   <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center">
                     <span style="font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;background:{{ g.bg }};color:{{ g.fg }}">{{ g.t }}</span>
                     <sc-if value="{{ g.main }}"><span style="font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;background:var(--cta);color:#fff">{{ g.main }}</span></sc-if>
                   </div>
                   <div style="font-size:14px;font-weight:800;color:var(--ink);margin-top:6px;line-height:1.4">{{ g.n }}</div>
-                  <div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:6px"><sc-for list="{{ g.chSd }}" as="c" hint-placeholder-count="3"><img src="{{ c.img }}" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="{{ c.n }}" title="{{ c.n }}" width="128" height="128" style="width:28px;height:28px;object-fit:contain;display:block;border-radius:50%;background:color-mix(in oklab,{{ c.color }} 22%,transparent)"></sc-for></div>
+                  <sc-if value="{{ g.hasSd }}"><div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:6px"><sc-for list="{{ g.chSd }}" as="c" hint-placeholder-count="3"><img src="{{ c.img }}" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="{{ c.n }}" title="{{ c.n }}" width="128" height="128" style="width:28px;height:28px;object-fit:contain;display:block;border-radius:50%;background:color-mix(in oklab,{{ c.color }} 22%,transparent)"></sc-for></div></sc-if>
                   <div style="font-size:11px;color:var(--text-3);margin-top:5px;font-family:var(--font-num)">{{ g.range }}<sc-if value="{{ g.note }}"> · {{ g.note }}</sc-if></div>
                 </div>
                 <div style="flex:none;text-align:right;font-family:var(--font-num);font-size:13px;font-weight:800;color:{{ g.leftFg }};white-space:nowrap">{{ g.left }}</div>
-              </div>
+              </button>
             </sc-for>
           </div>
         </div>
@@ -2244,16 +2396,16 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
     <div style="order:{{ homeOrd.gacha }}">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 11px">
         <div style="display:flex;align-items:center;gap:9px"><span class="u-whbbb7"></span><span class="u-ffc0">近期卡池</span></div>
-        <button type="button" onClick="{{ onGo }}" data-p="calendar" style="padding:6px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">看日曆</button>
+        <button type="button" onClick="{{ onGo }}" data-p="calendar" style="min-height:36px;padding:6px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">看日曆</button>
       </div>
       <div style="display:grid;grid-template-columns:{{ threeCol }};gap:12px">
         <sc-for list="{{ upcoming }}" as="g" hint-placeholder-count="3">
-          <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:15px 16px;background:var(--card);box-shadow:var(--sh-xs);transition:transform .3s cubic-bezier(.32,.72,.24,1),box-shadow .3s" style-hover="transform:translateY(-3px);box-shadow:var(--sh-sm)">
+          <button type="button" onClick="{{ onDbRelated }}" data-p="gacha" data-patch="{{ g.patchJson }}" style="display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;border:1px solid var(--border);border-radius:var(--r-lg);padding:15px 16px;background:var(--card);box-shadow:var(--sh-xs);transition:transform .3s cubic-bezier(.32,.72,.24,1),box-shadow .3s" style-hover="transform:translateY(-3px);box-shadow:var(--sh-sm)">
             <span style="display:inline-block;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:{{ g.bg }};color:{{ g.fg }}">{{ g.t }}</span>
             <div style="font-size:14px;font-weight:700;color:var(--ink);margin-top:8px;line-height:1.45">{{ g.n }}</div>
-            <div style="font-size:12px;color:var(--text-3);margin-top:3px">{{ g.ch }}</div><div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:6px"><sc-for list="{{ g.chSd }}" as="c" hint-placeholder-count="3"><img src="{{ c.img }}" referrerpolicy="no-referrer" decoding="async" alt="{{ c.n }}" title="{{ c.n }}" width="128" height="128" style="width:30px;height:30px;object-fit:contain;display:block;border-radius:50%;background:color-mix(in oklab,{{ c.color }} 22%,transparent)"></sc-for></div>
+            <sc-if value="{{ g.ch }}"><div style="font-size:12px;color:var(--text-3);margin-top:3px">{{ g.ch }}</div></sc-if><sc-if value="{{ g.hasSd }}"><div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:6px"><sc-for list="{{ g.chSd }}" as="c" hint-placeholder-count="3"><img src="{{ c.img }}" referrerpolicy="no-referrer" decoding="async" alt="{{ c.n }}" title="{{ c.n }}" width="128" height="128" style="width:30px;height:30px;object-fit:contain;display:block;border-radius:50%;background:color-mix(in oklab,{{ c.color }} 22%,transparent)"></sc-for></div></sc-if>
             <div style="font-size:12px;font-weight:700;color:var(--accent-deep);font-family:var(--font-num);margin-top:7px">{{ g.when }}</div>
-          </div>
+          </button>
         </sc-for>
       </div>
     </div>
@@ -2261,15 +2413,15 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 
     <sc-if value="{{ homeShow.units }}">
     <div style="order:{{ homeOrd.units }}">
-      <div style="display:flex;align-items:center;gap:9px;margin:6px 0 11px"><span class="u-whbbb7"></span><span class="u-ffc0">團體</span></div>
+      <div style="display:flex;align-items:center;gap:9px;margin:6px 0 11px"><span class="u-whbbb7"></span><span class="u-ffc0">依團體看卡池</span></div>
       <div class="home-units" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,158px),1fr));gap:11px">
         <sc-for list="{{ unitTiles }}" as="u" hint-placeholder-count="6">
           <button type="button" onClick="{{ onUnitGo }}" data-u="{{ u.v }}" style="position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:15px 16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);cursor:pointer;text-align:left;box-shadow:var(--sh-xs);transition:transform .3s cubic-bezier(.34,1.45,.44,1),box-shadow .3s,border-color .2s" style-hover="transform:translateY(-3px);box-shadow:var(--sh-sm)" style-active="transform:scale(.97)">
             <span style="position:absolute;left:0;top:0;bottom:0;width:5px;background:{{ u.c }}"></span>
             <span style="position:absolute;right:-24px;top:-24px;width:74px;height:74px;border-radius:50%;background:{{ u.c }};opacity:.13"></span>
-            <span style="position:relative;font-size:11px;font-weight:800;letter-spacing:1.6px;color:{{ u.tc }};font-family:var(--font-num)">{{ u.jp }}</span>
+            <span style="position:relative;max-width:100%;font-size:11px;font-weight:800;letter-spacing:.4px;color:{{ u.tc }};font-family:var(--font-num);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ u.jp }}</span>
             <span style="position:relative;font-size:14px;font-weight:800;color:var(--ink);line-height:1.35">{{ u.n }}</span>
-            <span style="position:relative;font-size:11px;color:var(--text-3)">{{ u.count }} 個卡池</span>
+            <span style="position:relative;font-size:11px;color:var(--text-3)">{{ u.count }} 個卡池 →</span>
           </button>
         </sc-for>
       </div>
@@ -2295,42 +2447,42 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 
   <!-- ========== 活動總覽 ========== -->
   <sc-if value="{{ isEvent }}">
-    <sc-tpl src="templates/event.html?v=4782a0dc3f"></sc-tpl>
+    <sc-tpl src="templates/event.html?v=793249cf60"></sc-tpl>
   </sc-if>
 
   <!-- ========== 收藏與待辦 ========== -->
   <sc-if value="{{ isFavs }}">
-    <sc-tpl src="templates/favs.html?v=fa8b4123be"></sc-tpl>
+    <sc-tpl src="templates/favs.html?v=b6e1654110"></sc-tpl>
   </sc-if>
 
   <!-- ========== 日曆 ========== -->
   <sc-if value="{{ isCalendar }}">
-    <sc-tpl src="templates/calendar.html?v=7b336aea24"></sc-tpl>
+    <sc-tpl src="templates/calendar.html?v=319bd9e1c8"></sc-tpl>
   </sc-if>
 
   <!-- ========== 卡池 ========== -->
   <sc-if value="{{ isGacha }}">
-    <sc-tpl src="templates/gacha.html?v=03db821df7"></sc-tpl>
+    <sc-tpl src="templates/gacha.html?v=ba9d6f4cdd"></sc-tpl>
   </sc-if>
 
   <!-- ========== 歌曲 ========== -->
   <sc-if value="{{ isSongs }}">
-    <sc-tpl src="templates/songs.html?v=1b8dc4e2dc"></sc-tpl>
+    <sc-tpl src="templates/songs.html?v=4650cb08c4"></sc-tpl>
   </sc-if>
 
   <!-- ========== 排名 ========== -->
   <sc-if value="{{ isRank }}">
-    <sc-tpl src="templates/rank.html?v=10bb4649bb"></sc-tpl>
+    <sc-tpl src="templates/rank.html?v=4956d59c4f"></sc-tpl>
   </sc-if>
 
   <!-- ========== 計算中心 ========== -->
   <sc-if value="{{ isCalc }}">
-    <sc-tpl src="templates/calc.html?v=435f232c8a"></sc-tpl>
+    <sc-tpl src="templates/calc.html?v=a13ad1e7bb"></sc-tpl>
   </sc-if>
 
   <!-- ========== 進階計算（綜合力·組卡·跑榜，iframe 內嵌完整引擎） ========== -->
   <sc-if value="{{ isDeckPro }}">
-    <sc-tpl src="templates/deck-pro.html?v=92a6055379"></sc-tpl>
+    <sc-tpl src="templates/deck-pro.html?v=d150765328"></sc-tpl>
   </sc-if>
   <!-- 豆森工作室：獨立頁 mystudio.html 內嵌（?embed=1 隱藏它自己的頂欄、回報高度）；直接開 /mystudio 也行 -->
   <sc-if value="{{ isMystudio }}">
@@ -2338,7 +2490,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
   </sc-if>
   <!-- 帳號分析：獨立頁 profile.html 內嵌（?embed=1 隱藏它自己的頂欄、回報高度）；直接開 /profile 也行 -->
   <sc-if value="{{ isProfile }}">
-    <sc-tpl src="templates/profile.html?v=176d0ec085"></sc-tpl>
+    <sc-tpl src="templates/profile.html?v=7d5dd03f6a"></sc-tpl>
   </sc-if>
   <!-- 存石規劃：獨立頁 plan.html 內嵌（?embed=1 隱藏它自己的頂欄、回報高度）；直接開 /plan 也行 -->
   <sc-if value="{{ isPlan }}">
@@ -2356,22 +2508,22 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 
   <!-- ========== B30 產生器（iframe 內嵌完整引擎） ========== -->
   <sc-if value="{{ isB30 }}">
-    <sc-tpl src="templates/b30.html?v=15b30a4be1"></sc-tpl>
+    <sc-tpl src="templates/b30.html?v=02a896d910"></sc-tpl>
   </sc-if>
 
   <!-- ========== 教學大全 ========== -->
   <sc-if value="{{ isTut }}">
-    <sc-tpl src="templates/tut.html?v=6abf488d1c"></sc-tpl>
+    <sc-tpl src="templates/tut.html?v=acd6653139"></sc-tpl>
   </sc-if>
 
   <!-- ========== 資源 ========== -->
   <sc-if value="{{ isRes }}">
-    <sc-tpl src="templates/res.html?v=e97b5d0dce"></sc-tpl>
+    <sc-tpl src="templates/res.html?v=1125fdf973"></sc-tpl>
   </sc-if>
 
   <!-- ========== 榜線資料庫 ========== -->
   <sc-if value="{{ isBorderDB }}">
-    <sc-tpl src="templates/border-db.html?v=744deb5250"></sc-tpl>
+    <sc-tpl src="templates/border-db.html?v=addc5e1a11"></sc-tpl>
   </sc-if>
 
   <!-- ========== 我的帳號 ========== -->
@@ -2384,13 +2536,14 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
       <a href="{{ lgDiscordUrl }}" style="display:block;text-align:center;padding:12px 18px;border-radius:999px;background:#5865f2;color:#fff;font-size:14px;font-weight:800;text-decoration:none;box-shadow:var(--sh-sm);margin-bottom:10px">用 Discord 登入</a>
       <a href="{{ lgGoogleUrl }}" style="display:block;text-align:center;padding:11px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:14px;font-weight:800;text-decoration:none">用 Google 登入</a>
       <div style="display:flex;align-items:center;gap:10px;margin:18px 0 14px;font-size:12px;color:var(--text-3)"><span style="flex:1;height:1px;background:var(--border)"></span>{{ lgModeTitle }}<span style="flex:1;height:1px;background:var(--border)"></span></div>
-      <div style="display:flex;flex-direction:column;gap:10px">
-        <input class="car-in" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="帳號" value="{{ lgUser }}" onInput="{{ onField }}" onKeyDown="{{ onLgKey }}" data-k="lgUser">
+      <!-- 包成 form：Enter 與瀏覽器密碼管理器的送出都走 onSubmit -->
+      <form onSubmit="{{ onLgSubmit }}" style="display:flex;flex-direction:column;gap:10px">
+        <input class="car-in" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" aria-label="帳號" placeholder="帳號" value="{{ lgUser }}" onInput="{{ onField }}" onKeyDown="{{ onLgKey }}" data-k="lgUser">
         <sc-if value="{{ lgPwShow }}">
-          <input class="car-in" type="password" autocomplete="{{ lgPwAuto }}" maxlength="64" placeholder="{{ lgPwPh }}" value="{{ lgPass }}" onInput="{{ onField }}" onKeyDown="{{ onLgKey }}" data-k="lgPass">
+          <input class="car-in" type="password" autocomplete="{{ lgPwAuto }}" maxlength="64" aria-label="{{ lgPwPh }}" placeholder="{{ lgPwPh }}" value="{{ lgPass }}" onInput="{{ onField }}" onKeyDown="{{ onLgKey }}" data-k="lgPass">
         </sc-if>
         <sc-if value="{{ lgModeLogin }}">
-          <button type="button" onClick="{{ onLgLogin }}" style="padding:12px 18px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-sm)">{{ lgBtn }}</button>
+          <button type="submit" style="padding:12px 18px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-sm)">{{ lgBtn }}</button>
         </sc-if>
         <sc-if value="{{ lgModeQQ }}">
           <div style="font-size:12px;color:var(--text-2);line-height:1.75">先想好帳號與密碼，按下面的按鈕會拿到 6 位數驗證碼，到 QQ 群 @機器人 打 <b class="u-c11">/网页 驗證碼</b> 就完成註冊並綁定這個 QQ。</div>
@@ -2403,16 +2556,18 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
         <sc-if value="{{ lgHasMsg }}"><div role="status" style="font-size:13px;font-weight:700;color:var(--accent-deep)">{{ lgMsg }}</div></sc-if>
         <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:2px">
           <sc-for list="{{ lgLinks }}" as="l">
-            <button type="button" onClick="{{ onLgMode }}" data-v="{{ l.v }}" style="padding:4px 0;border:none;background:none;color:{{ l.fg }};font-size:13px;font-weight:800;cursor:pointer">{{ l.n }}</button>
+            <button type="button" onClick="{{ onLgMode }}" data-v="{{ l.v }}" style="min-height:36px;padding:9px 0;border:none;background:none;color:{{ l.fg }};font-size:13px;font-weight:800;cursor:pointer">{{ l.n }}</button>
           </sc-for>
         </div>
-      </div>
+      </form>
       <sc-if value="{{ lgErr }}">
         <div style="margin-top:14px;padding:11px 14px;border-radius:var(--r-md);background:color-mix(in oklab,#e0576a 10%,transparent);color:var(--text-2);font-size:12px;line-height:1.75">
           <b>連線後端時發生問題</b>（這代表登入狀態讀不到，不一定是你沒登入）：<br>
-          <code style="font-size:11px;word-break:break-all">{{ lgErr }}</code>
+          {{ lgErrText }}
+          <div style="margin-top:8px"><button type="button" class="set-btn" onClick="{{ onLgRetry }}">重試</button></div>
         </div>
       </sc-if>
+      <div style="margin-top:14px;text-align:center"><a class="set-btn" href="botdemo.html" style="text-decoration:none">先看看班表長怎樣 →</a></div>
     </div>
     <div style="font-size:12px;color:var(--text-3);line-height:1.8;text-align:center;margin-top:12px;padding:0 8px">
       Discord／Google 登入只取得名稱與頭像（Google 另含信箱，用來寄通知），不會讀取訊息或其他資料。<br>
@@ -2423,111 +2578,111 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 
   <!-- ========== 私車排班 ========== -->
   <sc-if value="{{ isCar }}">
-    <sc-tpl src="templates/car.html?v=c156352a1f"></sc-tpl>
+    <sc-tpl src="templates/car.html?v=5576ba38e7"></sc-tpl>
   </sc-if>
 
   <!-- 菜根機器人：介紹與指令清單圖 -->
   <sc-if value="{{ isBot }}">
-    <sc-tpl src="templates/bot.html?v=cd9ef91826"></sc-tpl>
+    <sc-tpl src="templates/bot.html?v=ffcfa0b2fe"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isAccount }}">
-    <sc-tpl src="templates/account.html?v=69fa749e36"></sc-tpl>
+    <sc-tpl src="templates/account.html?v=5b7dfd11af"></sc-tpl>
   </sc-if>
 
   <!-- Haruki 專區：程式在 js/haruki.js（進頁才載），組卡引擎在 js/hk-deck-worker.js。
        上方一張「我的資料」卡決定下面能不能算；分頁：組卡推薦／角色等級／資料與資源。 -->
   <sc-if value="{{ isHaruki }}">
-    <sc-tpl src="templates/haruki.html?v=6cefe9736b"></sc-tpl>
+    <sc-tpl src="templates/haruki.html?v=a83aee50dd"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isWlsup }}">
-    <sc-tpl src="templates/wlsup.html?v=25783bca2f"></sc-tpl>
+    <sc-tpl src="templates/wlsup.html?v=7226d6ef84"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isArt }}">
-    <sc-tpl src="templates/art.html?v=a19cbf54a6"></sc-tpl>
+    <sc-tpl src="templates/art.html?v=a6e2fd0044"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isCardlib }}">
-    <sc-tpl src="templates/cardlib.html?v=864a215ae7"></sc-tpl>
+    <sc-tpl src="templates/cardlib.html?v=014d874d59"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isDolls }}">
-    <sc-tpl src="templates/dolls.html?v=f9c2c706b1"></sc-tpl>
+    <sc-tpl src="templates/dolls.html?v=b789ea849b"></sc-tpl>
   </sc-if>
 
   <!-- ========== 豆森生日派對（慶典之花） ========== -->
   <sc-if value="{{ isBdayParty }}">
-    <sc-tpl src="templates/bday-party.html?v=8ddf016478"></sc-tpl>
+    <sc-tpl src="templates/bday-party.html?v=6e8fe3dadb"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isBonusCards }}">
-    <sc-tpl src="templates/bonus-cards.html?v=3af73d9979"></sc-tpl>
+    <sc-tpl src="templates/bonus-cards.html?v=f33abf8a20"></sc-tpl>
   </sc-if>
 
   <!-- ========== 樞紐頁（手機五入口） ========== -->
   <sc-if value="{{ isHub }}">
-    <sc-tpl src="templates/hub.html?v=b483ee875b"></sc-tpl>
+    <sc-tpl src="templates/hub.html?v=aa7d3f0997"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isLookup }}">
-    <sc-tpl src="templates/lookup.html?v=c8557f518a"></sc-tpl>
+    <sc-tpl src="templates/lookup.html?v=ab5ce08367"></sc-tpl>
   </sc-if>
 
   <!-- 活動資料：任一期活動的時程、加成、活動卡、排名獎勵（data/event-info.js） -->
   <!-- ========== 日服現況（日服模式的首頁也是這一頁；資料：data/jp-now.js＋Worker 日服中繼） ========== -->
   <sc-if value="{{ isJpNow }}">
-    <sc-tpl src="templates/jp-now.html?v=4a9be17a64"></sc-tpl>
+    <sc-tpl src="templates/jp-now.html?v=3d04b879e6"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isSched }}">
-    <sc-tpl src="templates/sched.html?v=05ae6dbe87"></sc-tpl>
+    <sc-tpl src="templates/sched.html?v=7d11135dd2"></sc-tpl>
   </sc-if>
   <sc-if value="{{ isEvinfo }}">
-    <sc-tpl src="templates/evinfo.html?v=b5f828b92f"></sc-tpl>
+    <sc-tpl src="templates/evinfo.html?v=abaf7fffd4"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isDistrib }}">
-    <sc-tpl src="templates/distrib.html?v=c1803fb9b0"></sc-tpl>
+    <sc-tpl src="templates/distrib.html?v=bf9bb05a2c"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isSkillMult }}">
-    <sc-tpl src="templates/skill-mult.html?v=ae109b9d2c"></sc-tpl>
+    <sc-tpl src="templates/skill-mult.html?v=2b6bbbaa67"></sc-tpl>
   </sc-if>
 
   <!-- ========== WL3 綜合力計算器（程式在 js/wl3pow.js，資料在 data/wl3-power.js） ========== -->
   <sc-if value="{{ isWl3pow }}">
-    <sc-tpl src="templates/wl3pow.html?v=627b45c523"></sc-tpl>
+    <sc-tpl src="templates/wl3pow.html?v=0e9bb3b9a7"></sc-tpl>
   </sc-if>
 
   <!-- ========== WL3 專區（程式在 js/wl3zone.js，資料在 data/wl3-zone.js） ========== -->
   <sc-if value="{{ isWl3 }}">
-    <sc-tpl src="templates/wl3.html?v=dc1f47f363"></sc-tpl>
+    <sc-tpl src="templates/wl3.html?v=652cd6645a"></sc-tpl>
   </sc-if>
 
   <!-- ========== 通知 ========== -->
   <sc-if value="{{ isQa }}">
-    <sc-tpl src="templates/qa.html?v=c9f1e19901"></sc-tpl>
+    <sc-tpl src="templates/qa.html?v=8c50af9f0f"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isNotices }}">
-    <sc-tpl src="templates/notices.html?v=541369f5c4"></sc-tpl>
+    <sc-tpl src="templates/notices.html?v=5204223218"></sc-tpl>
   </sc-if>
 
   <!-- ========== 站內助手 ========== -->
   <sc-if value="{{ isAssistant }}">
-    <sc-tpl src="templates/assistant.html?v=286e6d35dd"></sc-tpl>
+    <sc-tpl src="templates/assistant.html?v=0c029a7958"></sc-tpl>
   </sc-if>
 
   <!-- ========== 管理後台 ========== -->
   <sc-if value="{{ isAdminPage }}">
-    <sc-tpl src="templates/admin-page.html?v=f2055e6a45"></sc-tpl>
+    <sc-tpl src="templates/admin-page.html?v=8c62661485"></sc-tpl>
   </sc-if>
 
   <!-- ========== 製作與致謝 ========== -->
   <sc-if value="{{ isCredits }}">
-    <sc-tpl src="templates/credits.html?v=761849740f"></sc-tpl>
+    <sc-tpl src="templates/credits.html?v=3c51977bde"></sc-tpl>
   </sc-if>
 
 <sc-if value="{{ isSettings }}">
@@ -2565,10 +2720,10 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
           </sc-if>
           <sc-if value="{{ noPlayer }}">
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <input type="text" inputmode="numeric" placeholder="Player ID（純數字）" value="{{ pidInput }}" onInput="{{ onField }}" data-k="pidInput" onKeyDown="{{ onPidKey }}" style="flex:1;min-width:150px;padding:9px 14px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;outline:none">
+              <input type="text" inputmode="numeric" aria-label="Player ID" placeholder="Player ID（純數字）" value="{{ pidInput }}" onInput="{{ onField }}" data-k="pidInput" onKeyDown="{{ onPidKey }}" style="flex:1;min-width:150px;padding:9px 14px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;outline:none">
               <button type="button" class="set-btn set-btn-p" onClick="{{ onBind }}">綁定</button>
             </div>
-            <div style="font-size:12px;color:var(--lim-fg);min-height:16px;margin-top:4px">{{ playerErr }}</div>
+            <div role="alert" style="font-size:12px;color:var(--lim-fg);min-height:16px;margin-top:4px">{{ playerErr }}</div>
           </sc-if>
         </div>
       </div>
@@ -2576,8 +2731,8 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
         <div class="set-k">歌曲音源版本<small>試聽與播放器預設播哪一版</small></div>
         <div class="set-v">
           <div style="display:inline-flex;gap:3px;padding:4px;border:1px solid var(--border);border-radius:999px;background:var(--card-2)">
-            <button type="button" onClick="{{ onVocalPref }}" data-v="virtual" style="padding:6px 14px;border:none;border-radius:999px;background:{{ vpVBg }};color:{{ vpVFg }};font-size:12px;font-weight:800;cursor:pointer">虛擬歌手 ver.</button>
-            <button type="button" onClick="{{ onVocalPref }}" data-v="sekai" style="padding:6px 14px;border:none;border-radius:999px;background:{{ vpSBg }};color:{{ vpSFg }};font-size:12px;font-weight:800;cursor:pointer">世界 ver.</button>
+            <button type="button" onClick="{{ onVocalPref }}" data-v="virtual" aria-pressed="{{ vpVOn }}" style="padding:6px 14px;border:none;border-radius:999px;background:{{ vpVBg }};color:{{ vpVFg }};font-size:12px;font-weight:800;cursor:pointer">虛擬歌手 ver.</button>
+            <button type="button" onClick="{{ onVocalPref }}" data-v="sekai" aria-pressed="{{ vpSOn }}" style="padding:6px 14px;border:none;border-radius:999px;background:{{ vpSBg }};color:{{ vpSFg }};font-size:12px;font-weight:800;cursor:pointer">世界 ver.</button>
           </div>
         </div>
       </div>
@@ -2661,8 +2816,8 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
       <sc-for list="{{ layoutHomeRows }}" as="r" hint-placeholder-count="5">
         <div class="set-lrow">
           <span style="flex:1;font-size:13px;color:{{ r.fg }}">{{ r.name }}</span>
-          <button type="button" class="set-mv" onClick="{{ onLayoutMove }}" data-scope="home" data-id="{{ r.id }}" data-dir="up" aria-label="上移">↑</button>
-          <button type="button" class="set-mv" onClick="{{ onLayoutMove }}" data-scope="home" data-id="{{ r.id }}" data-dir="down" aria-label="下移">↓</button>
+          <button type="button" class="set-mv" onClick="{{ onLayoutMove }}" data-scope="home" data-id="{{ r.id }}" data-dir="up" aria-label="上移" disabled="{{ r.first }}">↑</button>
+          <button type="button" class="set-mv" onClick="{{ onLayoutMove }}" data-scope="home" data-id="{{ r.id }}" data-dir="down" aria-label="下移" disabled="{{ r.last }}">↓</button>
           <button type="button" class="set-mv set-tg" onClick="{{ onLayoutToggle }}" data-scope="home" data-id="{{ r.id }}" style="color:{{ r.fg }}">{{ r.btn }}</button>
         </div>
       </sc-for>
@@ -2671,8 +2826,8 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
         <div class="set-lrow">
           <span style="font-size:11px;color:var(--text-3);width:52px;flex:none">{{ r.group }}</span>
           <span style="flex:1;font-size:13px;color:{{ r.fg }}">{{ r.name }}</span>
-          <button type="button" class="set-mv" onClick="{{ onLayoutMove }}" data-scope="nav" data-id="{{ r.id }}" data-dir="up" aria-label="上移">↑</button>
-          <button type="button" class="set-mv" onClick="{{ onLayoutMove }}" data-scope="nav" data-id="{{ r.id }}" data-dir="down" aria-label="下移">↓</button>
+          <button type="button" class="set-mv" onClick="{{ onLayoutMove }}" data-scope="nav" data-id="{{ r.id }}" data-dir="up" aria-label="上移" disabled="{{ r.first }}">↑</button>
+          <button type="button" class="set-mv" onClick="{{ onLayoutMove }}" data-scope="nav" data-id="{{ r.id }}" data-dir="down" aria-label="下移" disabled="{{ r.last }}">↓</button>
           <button type="button" class="set-mv set-tg" onClick="{{ onLayoutToggle }}" data-scope="nav" data-id="{{ r.id }}" style="color:{{ r.fg }}">{{ r.btn }}</button>
         </div>
       </sc-for>
@@ -2687,8 +2842,8 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
           <button type="button" class="set-btn set-btn-p" onClick="{{ onBkExport }}">匯出備份檔</button>
           <button type="button" class="set-btn" onClick="{{ onBkCsv }}" data-v="cards">持有卡片 CSV</button>
           <button type="button" class="set-btn" onClick="{{ onBkCsv }}" data-v="favs">收藏清單 CSV</button>
-          <label class="set-btn">匯入備份檔<input type="file" accept="application/json,.json" onChange="{{ onBkPick }}" style="display:none"></label>
-          <button type="button" class="set-btn" onClick="{{ onClearLocal }}" style="color:var(--bad)">清除本機資料</button>
+          <label class="set-btn">匯入備份檔<input type="file" accept="application/json,.json" onChange="{{ onBkPick }}"></label>
+          <button type="button" class="set-btn set-danger" onClick="{{ onClearLocal }}">清除本機資料</button>
         </div>
         <sc-if value="{{ bkHasMsg }}"><div style="font-size:12px;color:var(--accent-deep);margin-top:8px">{{ bkMsg }}</div></sc-if>
       </div>
@@ -2699,13 +2854,13 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
       <div class="set-row">
         <div class="set-k">匿名使用統計<small>只記哪一頁被看、手機或桌機、來源網站、介面語言與錯誤訊息，用來決定先修哪裡；不用 cookie、不存 IP，瀏覽器開了「不要追蹤」也不會送</small></div>
         <div class="set-v" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <button type="button" class="set-btn" onClick="{{ onTeleToggle }}">{{ teleBtn }}</button>
+          <button type="button" class="set-btn" role="switch" aria-checked="{{ teleOn }}" onClick="{{ onTeleToggle }}">{{ teleBtn }}</button>
           <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="status">系統狀態</button>
         </div>
       </div>
       <div class="set-row">
         <div class="set-k">榜線回報<small>綁定 Player ID 後，看榜時把你的名次與分數匿名送到本站，幫大家補出前百以外的榜線（排名頁「分段榜線」可看）；只送期數、名次、分數，不存 ID、不存 IP</small></div>
-        <div class="set-v"><button type="button" class="set-btn" onClick="{{ onContribToggle }}">{{ contribBtn }}</button></div>
+        <div class="set-v"><button type="button" class="set-btn" role="switch" aria-checked="{{ contribOn }}" onClick="{{ onContribToggle }}">{{ contribBtn }}</button></div>
       </div>
       <div class="set-row">
         <div class="set-k">說明<small>功能引導、鍵盤快捷鍵、教學大全</small></div>
@@ -2722,27 +2877,27 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 
   <!-- ========== 活動回顧 ========== -->
   <sc-if value="{{ isRecap }}">
-    <sc-tpl src="templates/recap.html?v=6038582653"></sc-tpl>
+    <sc-tpl src="templates/recap.html?v=018a97b449"></sc-tpl>
   </sc-if>
 
   <!-- ========== 預測準確度 ========== -->
   <sc-if value="{{ isAccuracy }}">
-    <sc-tpl src="templates/accuracy.html?v=936c7ade25"></sc-tpl>
+    <sc-tpl src="templates/accuracy.html?v=2cc55ae2b2"></sc-tpl>
   </sc-if>
 
   <!-- ========== 系統狀態 ========== -->
   <sc-if value="{{ isStatus }}">
-    <sc-tpl src="templates/status.html?v=0cbd5c7aa5"></sc-tpl>
+    <sc-tpl src="templates/status.html?v=0dc0b3a863"></sc-tpl>
   </sc-if>
 
   <!-- ========== 3D 試衣間 ========== -->
   <sc-if value="{{ isCos3d }}">
-    <sc-tpl src="templates/cos3d.html?v=e6215321d8"></sc-tpl>
+    <sc-tpl src="templates/cos3d.html?v=03f193fcfd"></sc-tpl>
   </sc-if>
 
   <!-- ========== Android App 下載 ========== -->
   <sc-if value="{{ isAndroid }}">
-    <sc-tpl src="templates/android.html?v=e3d06c234d"></sc-tpl>
+    <sc-tpl src="templates/android.html?v=d3809340b3"></sc-tpl>
   </sc-if>
 
   <!-- ========== 練歌房（畫面由 js/karaoke.js 自己畫，這裡只給一個掛載點） ========== -->
@@ -2752,72 +2907,73 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 
   <!-- ========== Mac App 下載 ========== -->
   <sc-if value="{{ isMacPg }}">
-    <sc-tpl src="templates/mac.html?v=fe5b8de47d"></sc-tpl>
+    <sc-tpl src="templates/mac.html?v=fce8bbba20"></sc-tpl>
   </sc-if>
 
   <!-- ========== 抽卡模擬 ========== -->
   <sc-if value="{{ isGachaSim }}">
-    <sc-tpl src="templates/gacha-sim.html?v=e0afda9e0e"></sc-tpl>
+    <sc-tpl src="templates/gacha-sim.html?v=ef264597ac"></sc-tpl>
   </sc-if>
 
   <!-- ========== 收集室（貼圖／稱號圖鑑） ========== -->
   <sc-if value="{{ isCollect }}">
-    <sc-tpl src="templates/collect.html?v=169072e476"></sc-tpl>
+    <sc-tpl src="templates/collect.html?v=f4b083138b"></sc-tpl>
   </sc-if>
 
   <!-- ========== 圖鑑類分頁：角色／家具／素材／一格漫畫／原聲帶／虛擬 Live／遊戲公告（共用搜尋、篩選籤、顯示更多與詳情視窗） ========== -->
   <sc-if value="{{ isDbPage }}">
-    <sc-tpl src="templates/db-page.html?v=fc99594715"></sc-tpl>
+    <sc-tpl src="templates/db-page.html?v=99f210799c"></sc-tpl>
   </sc-if>
 
   <!-- ========== 小遊戲：猜角色／猜封面（共用引擎 qz） ========== -->
   <sc-if value="{{ isQuiz }}">
-    <sc-tpl src="templates/quiz.html?v=ba8bc5add0"></sc-tpl>
+    <sc-tpl src="templates/quiz.html?v=564025b265"></sc-tpl>
   </sc-if>
 
   <!-- ========== 貼圖製作器 ========== -->
   <sc-if value="{{ isStickers }}">
-    <sc-tpl src="templates/stickers.html?v=924d01b242"></sc-tpl>
+    <sc-tpl src="templates/stickers.html?v=bc2ea729bf"></sc-tpl>
   </sc-if>
 
   <!-- 樂曲追加圖產生器（程式在 js/maker.js，進頁才載） -->
   <sc-if value="{{ isSongcard }}">
-    <sc-tpl src="templates/songcard.html?v=bf960787ef"></sc-tpl>
+    <sc-tpl src="templates/songcard.html?v=5ecb6c8ee7"></sc-tpl>
   </sc-if>
 
   <!-- 譜面預覽產生器（程式在 js/maker.js，進頁才載） -->
   <sc-if value="{{ isChart }}">
-    <sc-tpl src="templates/chart.html?v=2ffc4d0f7b"></sc-tpl>
+    <sc-tpl src="templates/chart.html?v=62dbbbb92c"></sc-tpl>
   </sc-if>
 
   <!-- ========== 分析中心 ========== -->
   <sc-if value="{{ isAnalysis }}">
-    <sc-tpl src="templates/analysis.html?v=0dc274135d"></sc-tpl>
+    <sc-tpl src="templates/analysis.html?v=14777b0996"></sc-tpl>
   </sc-if>
 
   <!-- ========== 收集率 ========== -->
   <sc-if value="{{ isRate }}">
-    <sc-tpl src="templates/rate.html?v=d8e05d720b"></sc-tpl>
+    <sc-tpl src="templates/rate.html?v=7a88c43ac3"></sc-tpl>
   </sc-if>
 
   <!-- ========== 功能更新 ========== -->
   <sc-if value="{{ isWhatsNew }}">
-    <sc-tpl src="templates/whats-new.html?v=13cb660157"></sc-tpl>
+    <sc-tpl src="templates/whats-new.html?v=7872ee8a6c"></sc-tpl>
   </sc-if>
 
   <!-- 脈絡教學：依當前頁面帶出相關的教學條目 -->
   <sc-if value="{{ tutHintOn }}">
     <div style="margin-top:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);overflow:hidden">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 17px;cursor:pointer" onClick="{{ onTutHint }}">
-        <div style="display:flex;align-items:center;gap:9px;min-width:0">
+      <!-- 展開列是按鈕（可鍵盤、報讀狀態）；標題 flex:none 免得疊字 -->
+      <button type="button" aria-expanded="{{ tutHintOpen }}" aria-controls="tut-hint" style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:13px 17px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer" onClick="{{ onTutHint }}">
+        <span style="display:flex;align-items:center;gap:9px;min-width:0">
           <span style="width:7px;height:18px;border-radius:4px;background:var(--rainbow);background-size:400% 100%;flex:none"></span>
-          <span style="font-size:13px;font-weight:800;color:var(--ink);white-space:nowrap">關於這一頁</span>
-          <span style="font-size:12px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ tutHintPeek }}</span>
-        </div>
-        <span style="font-size:11px;color:var(--text-3);flex:none;transform:{{ tutHintArrow }};transition:transform .25s">▾</span>
-      </div>
+          <span style="flex:none;font-size:13px;font-weight:800;color:var(--ink);white-space:nowrap">關於這一頁</span>
+          <span style="min-width:0;font-size:12px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ tutHintPeek }}</span>
+        </span>
+        <span aria-hidden="true" style="font-size:11px;color:var(--text-3);flex:none;transform:{{ tutHintArrow }};transition:transform .25s">▾</span>
+      </button>
       <sc-if value="{{ tutHintOpen }}">
-        <div style="padding:0 17px 15px">
+        <div id="tut-hint" style="padding:0 17px 15px">
           <sc-for list="{{ tutHintRows }}" as="t" hint-placeholder-count="3">
             <div style="padding:11px 0;border-top:1px solid var(--border)">
               <div style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:5px">{{ t.q }}</div>
@@ -2958,7 +3114,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
   <div class="hp-head">
     <div class="hp-grab"></div>
     <div class="hp-hrow">
-      <div class="hp-ava"><img src="{{ hpAva }}" referrerpolicy="no-referrer" alt=""><i></i></div>
+      <div class="hp-ava"><img src="{{ hpAva }}" referrerpolicy="no-referrer" alt="" onerror="{{ onImgErr }}" data-fb="icon"><i></i></div>
       <div class="hp-ht"><b>SEKAI 線上客服</b><span>{{ hpStatus }}</span></div>
       <button type="button" class="hp-hb" onClick="{{ onHpExpand }}" title="開啟完整頁面" aria-label="開啟完整頁面"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-8 8M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"></path></svg></button>
       <button type="button" class="hp-hb" onClick="{{ onHpClose }}" title="關閉" aria-label="關閉"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
@@ -2973,7 +3129,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
   <div class="hp-body" aria-live="polite">
     <sc-for list="{{ hpBotMsgs }}" as="m" hint-placeholder-count="2">
       <div class="hp-row {{ m.cls }}">
-        <sc-if value="{{ m.bot }}"><div class="hp-mini"><img src="{{ hpAva }}" referrerpolicy="no-referrer" alt=""></div></sc-if>
+        <sc-if value="{{ m.bot }}"><div class="hp-mini"><img src="{{ hpAva }}" referrerpolicy="no-referrer" alt="" onerror="{{ onImgErr }}" data-fb="icon"></div></sc-if>
         <div class="hp-col">
           <div class="hp-bub">{{ m.text }}</div>
           <sc-if value="{{ m.hasActs }}"><div class="hp-acts"><sc-for list="{{ m.acts }}" as="a" hint-placeholder-count="3"><button type="button" class="hp-act" onClick="{{ onHpAct }}" data-k="{{ a.k }}" data-a="{{ a.a }}">{{ a.l }}</button></sc-for></div></sc-if>
@@ -2981,7 +3137,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
         </div>
       </div>
     </sc-for>
-    <sc-if value="{{ hpTyping }}"><div class="hp-row"><div class="hp-mini"><img src="{{ hpAva }}" referrerpolicy="no-referrer" alt=""></div><div class="hp-typing" aria-label="正在輸入"><span></span><span></span><span></span></div></div></sc-if>
+    <sc-if value="{{ hpTyping }}"><div class="hp-row"><div class="hp-mini"><img src="{{ hpAva }}" referrerpolicy="no-referrer" alt="" onerror="{{ onImgErr }}" data-fb="icon"></div><div class="hp-typing" aria-label="正在輸入"><span></span><span></span><span></span></div></div></sc-if>
   </div>
   <div class="hp-sugg"><sc-for list="{{ hpSugg }}" as="a" hint-placeholder-count="4"><button type="button" class="hp-act" onClick="{{ onHpAct }}" data-k="{{ a.k }}" data-a="{{ a.a }}">{{ a.l }}</button></sc-for><button type="button" class="hp-act" onClick="{{ onHpReset }}" style="color:var(--text-3);border-color:var(--border)">重新開始</button></div>
   <div class="hp-comp">
@@ -3013,9 +3169,9 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
       <sc-for list="{{ hpAiBubbles }}" as="b" hint-placeholder-count="2">
         <sc-if value="{{ b.tool }}"><div class="hp-row" style="padding-left:36px"><span class="hp-tool {{ b.cls }}"><sc-if value="{{ b.live }}"><span class="spin"></span></sc-if>{{ b.toolText }}</span></div></sc-if>
         <sc-if value="{{ b.me }}"><div class="hp-row me"><div class="hp-col"><div class="hp-bub">{{ b.text }}</div></div></div></sc-if>
-        <sc-if value="{{ b.ai }}"><div class="hp-row"><div class="hp-mini"><img src="{{ hpAva }}" referrerpolicy="no-referrer" alt=""></div><div class="hp-col"><div class="hp-bub" style="white-space:normal">{{ b.node }}</div></div></div></sc-if>
+        <sc-if value="{{ b.ai }}"><div class="hp-row"><div class="hp-mini"><img src="{{ hpAva }}" referrerpolicy="no-referrer" alt="" onerror="{{ onImgErr }}" data-fb="icon"></div><div class="hp-col"><div class="hp-bub" style="white-space:normal">{{ b.node }}</div></div></div></sc-if>
       </sc-for>
-      <sc-if value="{{ hpAiBusy }}"><div class="hp-row"><div class="hp-mini"><img src="{{ hpAva }}" referrerpolicy="no-referrer" alt=""></div><div class="hp-typing" aria-label="AI 助手思考中"><span></span><span></span><span></span></div></div></sc-if>
+      <sc-if value="{{ hpAiBusy }}"><div class="hp-row"><div class="hp-mini"><img src="{{ hpAva }}" referrerpolicy="no-referrer" alt="" onerror="{{ onImgErr }}" data-fb="icon"></div><div class="hp-typing" aria-label="AI 助手思考中"><span></span><span></span><span></span></div></div></sc-if>
       <sc-if value="{{ hpAiErr }}"><div class="hp-note" style="color:#d33">{{ hpAiErr }}</div></sc-if>
     </sc-if>
   </div>
@@ -3042,7 +3198,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
         <sc-for list="{{ hpThreadsList }}" as="t" hint-placeholder-count="3">
           <button type="button" class="hp-th" onClick="{{ onHpThOpen }}" data-id="{{ t.id }}"><span style="flex:1;min-width:0"><b>{{ t.title }}</b><small><span style="color:{{ t.stC }};font-weight:800">{{ t.st }}</span>・{{ t.ago }}<sc-if value="{{ t.by }}">・{{ t.by }}</sc-if></small></span><sc-if value="{{ t.unread }}"><i></i></sc-if></button>
         </sc-for>
-        <sc-if value="{{ hpComposeOn }}"><div class="hp-row"><div class="hp-mini"><img src="{{ hpAva }}" referrerpolicy="no-referrer" alt=""></div><div class="hp-col"><div class="hp-bub">想跟 omega 說什麼？先在下面選個分類，再描述一下狀況。會自動附上你在哪一頁，方便 omega 找問題。</div></div></div></sc-if>
+        <sc-if value="{{ hpComposeOn }}"><div class="hp-row"><div class="hp-mini"><img src="{{ hpAva }}" referrerpolicy="no-referrer" alt="" onerror="{{ onImgErr }}" data-fb="icon"></div><div class="hp-col"><div class="hp-bub">想跟 omega 說什麼？先在下面選個分類，再描述一下狀況。會自動附上你在哪一頁，方便 omega 找問題。</div></div></div></sc-if>
       </sc-if>
       <sc-if value="{{ hpInThread }}">
         <div class="hp-back"><button type="button" onClick="{{ onHpThBack }}" aria-label="返回列表"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg></button><span style="min-width:0"><b>{{ hpThTitle }}</b><small>{{ hpThSub }}</small></span></div>
@@ -3076,9 +3232,9 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
      這三個在 iOS Safari 上會把 fixed 元素變成合成層，動量捲動或
      網址列收合時就會脫鉤亂飄。視覺效果全部下放到內層。 -->
 <div class="dock" style="position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;justify-content:center;pointer-events:none">
-  <div class="dock-bar" style="display:flex;gap:2px;padding:5px;border-radius:999px;background:var(--card);border:1px solid var(--border);box-shadow:var(--sh-md);pointer-events:auto;--dock-i:{{ dockI }};--dock-on:{{ dockOn }}">
+  <div class="dock-bar" role="navigation" aria-label="空間" style="display:flex;gap:2px;padding:5px;border-radius:999px;background:var(--card);border:1px solid var(--border);box-shadow:var(--sh-md);pointer-events:auto;--dock-i:{{ dockI }};--dock-on:{{ dockOn }}">
     <sc-for list="{{ dockItems }}" as="d" hint-placeholder-count="5">
-      <button type="button" onClick="{{ onDock }}" data-p="{{ d.id }}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:62px;height:50px;border:none;border-radius:999px;background:{{ d.bg }};color:{{ d.fg }};font-size:11px;font-weight:800;letter-spacing:.6px;cursor:pointer;transition:background .25s,color .2s,transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.9)">
+      <button type="button" onClick="{{ onDock }}" data-p="{{ d.id }}" aria-current="{{ d.cur }}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:54px;height:50px;border:none;border-radius:999px;background:{{ d.bg }};color:{{ d.fg }};font-size:11px;font-weight:800;letter-spacing:.6px;cursor:pointer;transition:background .25s,color .2s,transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.9)">
         <svg class="ico" aria-hidden="true" focusable="false"><use href="#ic-{{ d.ic }}"></use></svg>{{ d.name }}
       </button>
     </sc-for>
@@ -3088,26 +3244,33 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 
 <!-- ========== 更多（行動版彈層） ========== -->
 <sc-if value="{{ sheetOpen }}">
-<div onClick="{{ onSheetClose }}" style="position:fixed;inset:0;z-index:70;background:rgba(10,14,28,.45);backdrop-filter:blur(6px);animation:fadeIn .3s ease"></div>
-<div style="position:fixed;left:10px;right:10px;bottom:10px;z-index:71;padding:12px 16px calc(18px + env(safe-area-inset-bottom,0px));border:1px solid var(--border);border-radius:var(--r-lg);background:color-mix(in oklab,var(--card) 95%,transparent);backdrop-filter:blur(24px);box-shadow:var(--sh-lg);max-height:76vh;overflow-y:auto;animation:sheetUp .5s cubic-bezier(.34,1.45,.44,1)">
-  <div style="width:38px;height:5px;border-radius:3px;background:var(--border-2);margin:2px auto 8px"></div>
-  <div style="text-align:center;font-size:11px;color:var(--text-3)">全部功能 · 長按底部欄隨時叫出</div>
+<!-- z-index 要高過浮動客服鈕（.hp-fab 72），不然客服鈕會壓在選單上 -->
+<div onClick="{{ onSheetClose }}" style="position:fixed;inset:0;z-index:79;background:rgba(10,14,28,.45);backdrop-filter:blur(6px);animation:fadeIn .3s ease"></div>
+<div class="more-sheet" role="dialog" aria-modal="true" aria-label="全部功能" style="position:fixed;left:10px;right:10px;bottom:10px;z-index:80;padding:12px 16px calc(18px + env(safe-area-inset-bottom,0px));border:1px solid var(--border);border-radius:var(--r-lg);background:color-mix(in oklab,var(--card) 95%,transparent);backdrop-filter:blur(24px);box-shadow:var(--sh-lg);max-height:76vh;overflow-y:auto;animation:sheetUp .5s cubic-bezier(.34,1.45,.44,1)">
+  <div style="display:flex;align-items:center;gap:8px;margin:2px 0 4px">
+    <span class="u-f1"></span>
+    <div style="width:38px;height:5px;border-radius:3px;background:var(--border-2)"></div>
+    <span class="u-f1" style="display:flex;justify-content:flex-end"><button type="button" class="modal-x" onClick="{{ onSheetClose }}" aria-label="關閉">✕</button></span>
+  </div>
+  <div style="text-align:center;font-size:11px;color:var(--text-3)">全部功能<sc-if value="{{ isMobile }}"> · 底部欄的「更多」或長按底部欄都能叫出</sc-if></div>
   <sc-for list="{{ navGroups }}" as="grp" hint-placeholder-count="4">
-    <button type="button" onClick="{{ onNavFold }}" data-g="{{ grp.label }}" aria-expanded="{{ grp.open }}" style="display:flex;align-items:center;gap:6px;width:100%;margin:12px 0 6px;padding:6px 4px;border:none;background:transparent;color:var(--text-3);font-size:11px;font-weight:800;letter-spacing:2.4px;cursor:pointer;text-align:left"><span class="u-f1">{{ grp.label }}</span><span style="letter-spacing:0;font-family:var(--font-num)">{{ grp.count }}</span><span style="letter-spacing:0;width:14px;text-align:center">{{ grp.arrow }}</span></button>
+    <div class="nav-gh" style="margin:12px 0 6px">
+      <button type="button" onClick="{{ onGo }}" data-p="{{ grp.hub }}" aria-current="{{ grp.cur }}" style="padding-left:4px;background:{{ grp.bg }};color:{{ grp.fg }}"><span class="u-f1">{{ grp.label }}</span><span aria-hidden="true" style="letter-spacing:0;font-weight:700">看全部 →</span></button>
+      <button type="button" class="nav-gf" onClick="{{ onNavFold }}" data-g="{{ grp.label }}" aria-expanded="{{ grp.open }}" aria-label="{{ grp.foldLabel }}"><span aria-hidden="true" style="font-family:var(--font-num)">{{ grp.count }}</span><span aria-hidden="true" style="width:14px;text-align:center">{{ grp.arrow }}</span></button>
+    </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
       <sc-for list="{{ grp.items }}" as="it" hint-placeholder-count="3">
         <button type="button" onClick="{{ onGo }}" data-p="{{ it.id }}" aria-current="{{ it.cur }}" style="display:flex;align-items:center;gap:9px;min-height:48px;padding:10px 15px;border:1px solid var(--border);border-radius:var(--r-lg);background:{{ it.bg }};color:{{ it.fg }};font-size:14px;font-weight:700;cursor:pointer;text-align:left;box-shadow:var(--sh-xs);transition:transform .2s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.96)">
-          <span style="width:8px;height:8px;border-radius:50%;flex:none;background:{{ it.dot }}"></span>{{ it.name }}
+          <span style="width:8px;height:8px;border-radius:50%;flex:none;background:{{ it.dot }}"></span>{{ it.name }}<sc-if value="{{ it.tag }}"><span class="nav-tag">{{ it.tag }}</span></sc-if>
         </button>
       </sc-for>
     </div>
   </sc-for>
   <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;color:var(--text-3);line-height:1.9">
-    <button type="button" class="sv-side" onClick="{{ onSurveyStart }}" title="18 題二選一、約 2 分鐘：依回答調好設定，也把意見告訴我們" style="display:flex;align-items:center;gap:8px;width:100%;margin:0 0 10px;padding:9px 12px;border:1.5px solid color-mix(in oklab,var(--accent-solid) 40%,var(--border));border-radius:var(--r-md);background:color-mix(in oklab,var(--accent-solid) 10%,var(--card));color:var(--accent-deep);font-size:13px;font-weight:800;cursor:pointer;text-align:left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex:none" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17.5" rx="2.5"></rect><path d="M9 3.5h6v2.5H9z"></path><path d="M8.6 11.2l1.6 1.6 3-3"></path><path d="M8.6 16.4h6.8"></path></svg><span style="flex:1">二選一問卷</span><span style="font-size:11px;font-weight:700;color:var(--text-3)">2 分鐘</span></button>
-    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:8px"><span style="font-weight:800">特別專案</span>
-      <sc-for list="{{ navExtra }}" as="x" hint-placeholder-count="3"><button type="button" onClick="{{ onGo }}" data-p="{{ x.id }}" style="border:none;background:transparent;padding:0;color:var(--text-2);font-size:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px"><span style="width:6px;height:6px;border-radius:50%;background:{{ x.dot }}"></span>{{ x.name }} ↗︎</button></sc-for>
-    </div>
-    <a href="index.html">經典長頁版 ↗︎</a> · <a href="ep-calculator.html">EP 計算器 ↗︎</a> · <a href="tutorial.html">教學大全 ↗︎</a>
+    <button type="button" class="sv-side" onClick="{{ onSurveyStart }}" title="18 題二選一、約 2 分鐘：依回答調好設定，也把意見告訴我們"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex:none" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17.5" rx="2.5"></rect><path d="M9 3.5h6v2.5H9z"></path><path d="M8.6 11.2l1.6 1.6 3-3"></path><path d="M8.6 16.4h6.8"></path></svg><span style="flex:1">二選一問卷</span><span style="font-size:11px;font-weight:700;color:var(--text-3)">2 分鐘</span></button>
+    <div style="font-weight:800;margin-bottom:6px">特別專案</div>
+    <div class="nav-ext sheet-ext"><sc-for list="{{ navExtra }}" as="x" hint-placeholder-count="3"><button type="button" onClick="{{ onGo }}" data-p="{{ x.id }}"><span aria-hidden="true" style="width:6px;height:6px;border-radius:50%;flex:none;background:{{ x.dot }}"></span>{{ x.name }}<sc-if value="{{ x.isNew }}"><span class="new new-q">NEW</span></sc-if></button></sc-for></div>
+    <div class="nav-out"><a href="index.html">經典長頁版 ↗︎</a><a href="ep-calculator.html">EP 計算器 ↗︎</a><a href="tutorial.html">教學大全 ↗︎</a></div>
   </div>
 </div>
 </sc-if>
@@ -3462,14 +3625,14 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 <!-- ========== 卡池詳情（PU 卡面/技能） ========== -->
 <sc-if value="{{ gachaOpen }}">
 <div onClick="{{ onGachaClose }}" style="position:fixed;inset:0;z-index:76;background:rgba(10,14,28,.45);backdrop-filter:blur(6px);animation:fadeIn .3s ease"></div>
-<div class="modal" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min(620px,calc(100vw - 24px));max-height:88vh;overflow-y:auto;padding:16px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:color-mix(in oklab,var(--card) 96%,transparent);backdrop-filter:blur(24px);box-shadow:var(--sh-lg);animation:popCenter .3s cubic-bezier(.34,1.4,.44,1)">
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="gi-name" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min(620px,calc(100vw - 24px));max-height:88vh;overflow-y:auto;padding:16px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:color-mix(in oklab,var(--card) 96%,transparent);backdrop-filter:blur(24px);box-shadow:var(--sh-lg);animation:popCenter .3s cubic-bezier(.34,1.4,.44,1)">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
-    <span style="font-size:16px;font-weight:800;color:var(--ink);flex:1;min-width:0">卡池 · PU 卡面/技能</span>
-    <button type="button" onClick="{{ onFav }}" data-fav="{{ gachaFavData }}" title="{{ gachaFavTitle }}" aria-label="{{ gachaFavTitle }}" style="width:30px;height:30px;flex:none;border:1px solid var(--border);border-radius:999px;background:var(--card);color:{{ gachaFavFg }};font-size:16px;cursor:pointer;line-height:1">{{ gachaFavMark }}</button>
-    <button type="button" onClick="{{ onGachaClose }}" style="width:30px;height:30px;flex:none;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:14px;cursor:pointer">✕</button>
+    <span style="font-size:16px;font-weight:800;color:var(--ink);flex:1;min-width:0">卡池・PU 卡面／技能</span>
+    <button type="button" onClick="{{ onFav }}" data-fav="{{ gachaFavData }}" title="{{ gachaFavTitle }}" aria-label="{{ gachaFavTitle }}" style="width:36px;height:36px;flex:none;border:1px solid var(--border);border-radius:999px;background:var(--card);color:{{ gachaFavFg }};font-size:16px;cursor:pointer;line-height:1">{{ gachaFavMark }}</button>
+    <button type="button" onClick="{{ onGachaClose }}" aria-label="關閉" style="width:36px;height:36px;flex:none;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:14px;cursor:pointer">✕</button>
   </div>
-  <div class="gi-name">{{ gachaInfo.name }}</div>
-  <div class="u-fc2">{{ gachaInfo.sub }}</div>
+  <div class="gi-name" id="gi-name">{{ gachaInfo.name }}</div>
+  <div class="u-fc2"><sc-if value="{{ gachaInfo.st }}"><span style="display:inline-block;margin-right:6px;padding:1px 9px;border-radius:999px;background:{{ gachaInfo.stBg }};color:{{ gachaInfo.stFg }};font-size:11px;font-weight:800">{{ gachaInfo.st }}</span></sc-if>{{ gachaInfo.sub }}</div>
   <sc-if value="{{ gachaInfo.mname }}"><div class="u-fc2">master 名稱：{{ gachaInfo.mname }}</div></sc-if>
   <sc-if value="{{ gachaInfo.loading }}"><div class="empty loading">載入 PU 卡…</div></sc-if>
   <sc-if value="{{ gachaInfo.err }}"><div class="empty">{{ gachaInfo.err }}</div></sc-if>
@@ -3488,6 +3651,11 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
     </div>
     <div class="u-fc2" style="margin-top:8px">PU ＝ 當期 rate-up 卡；技能為特訓後滿等摘要。資料：兩服 master，每天更新。</div>
   </sc-if>
+  <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+    <button type="button" class="set-btn" onClick="{{ onGachaNext }}" data-p="gachasim">抽卡模擬</button>
+    <button type="button" class="set-btn" onClick="{{ onGachaNext }}" data-p="plan">加入存石規劃</button>
+    <sc-if value="{{ gachaInfo.hasEv }}"><button type="button" class="set-btn" onClick="{{ onGachaNext }}" data-p="evinfo" data-eid="{{ gachaInfo.eid }}">{{ gachaInfo.evLabel }}</button></sc-if>
+  </div>
 </div>
 </sc-if>
 
@@ -3506,21 +3674,21 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
     </div>
     <div class="modal-acts">
       <button type="button" onClick="{{ onSongCalc }}" data-id="{{ songDetailData.id }}" title="到計算中心用這首歌算活動 P" style="flex:none;padding:6px 11px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">算活動 P →</button>
-      <button type="button" onClick="{{ onFav }}" data-fav="{{ songFavData }}" title="{{ songFavTitle }}" style="width:30px;height:30px;flex:none;border:1px solid var(--border);border-radius:999px;background:var(--card);color:{{ songFavFg }};font-size:16px;cursor:pointer;line-height:1">{{ songFavMark }}</button>
+      <button type="button" onClick="{{ onFav }}" data-fav="{{ songFavData }}" title="{{ songFavTitle }}" aria-label="{{ songFavTitle }}" style="width:36px;height:36px;flex:none;border:1px solid var(--border);border-radius:999px;background:var(--card);color:{{ songFavFg }};font-size:16px;cursor:pointer;line-height:1">{{ songFavMark }}</button>
       <button type="button" onClick="{{ onSongClose }}" class="modal-x">✕</button>
     </div>
   </div>
   <sc-if value="{{ songDetailData.hasCredits }}">
     <div style="margin:2px 0 12px;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))">
       <sc-for list="{{ songDetailData.credits }}" as="r" hint-placeholder-count="6">
-        <div style="display:flex;gap:10px;padding:7px 12px;border-bottom:1px solid var(--border);font-size:13px;line-height:1.5"><span style="flex:none;width:58px;font-weight:700;color:var(--text-3)">{{ r.l }}</span><span style="flex:1;min-width:0;color:var(--ink);overflow-wrap:anywhere">{{ r.v }}</span></div>
+        <div style="display:flex;gap:10px;padding:7px 12px;border-bottom:1px solid var(--border);font-size:13px;line-height:1.5;grid-column:{{ r.col }}"><span style="flex:none;width:58px;font-weight:700;color:var(--text-3)">{{ r.l }}</span><span style="flex:1;min-width:0;color:var(--ink);overflow-wrap:anywhere">{{ r.v }}</span></div>
       </sc-for>
     </div>
   </sc-if>
   <div class="modal-related"><span style="font-size:11px;font-weight:800;color:var(--text-3)">相關</span>
     <sc-for list="{{ songDetailData.related }}" as="r" hint-placeholder-count="2"><button type="button" onClick="{{ onDbRelated }}" data-p="{{ r.p }}" data-patch="{{ r.patchJson }}" style="padding:6px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:700;cursor:pointer">{{ r.n }} →</button></sc-for>
   </div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px;margin-bottom:13px">
+  <div style="display:grid;grid-template-columns:{{ songDetailData.diffCols }};gap:8px;margin-bottom:13px">
     <sc-for list="{{ songDetailData.diffs }}" as="d" hint-placeholder-count="5">
       <div style="border:1px solid var(--border);border-radius:var(--r-md);padding:9px 6px;text-align:center;background:var(--card-2)">
         <div style="font-size:11px;font-weight:800;letter-spacing:.4px;color:{{ d.c }}">{{ d.n }}</div>
@@ -3538,13 +3706,13 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 <!-- ========== 收集室：項目詳情 ========== -->
 <sc-if value="{{ colPickOpen }}">
 <div onClick="{{ onColClose }}" style="position:fixed;inset:0;z-index:76;background:rgba(10,14,28,.45);backdrop-filter:blur(6px);animation:fadeIn .3s ease"></div>
-<div class="modal" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min(420px,calc(100vw - 28px));max-height:86vh;overflow-y:auto;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-lg);animation:popCenter .32s cubic-bezier(.34,1.45,.44,1)">
+<div class="modal" id="colPickDlg" role="dialog" aria-modal="true" aria-labelledby="colPickTitle" tabindex="-1" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min(420px,calc(100vw - 28px));max-height:86vh;overflow-y:auto;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-lg);animation:popCenter .32s cubic-bezier(.34,1.45,.44,1)">
   <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:12px">
     <div class="u-fm8">
-      <div style="font-size:16px;font-weight:800;color:var(--ink);line-height:1.4">{{ colPickData.name }}</div>
+      <div id="colPickTitle" style="font-size:16px;font-weight:800;color:var(--ink);line-height:1.4">{{ colPickData.name }}</div>
       <div style="font-size:12px;color:var(--text-3);margin-top:3px">{{ colPickData.group }}</div>
     </div>
-    <button type="button" onClick="{{ onColClose }}" aria-label="關閉" style="width:30px;height:30px;flex:none;display:grid;place-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">
+    <button type="button" onClick="{{ onColClose }}" aria-label="關閉" class="db-pick-ib db-pick-x" style="flex:none;display:grid;place-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
     </button>
   </div>
@@ -3564,34 +3732,40 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 <!-- ========== 圖鑑詳情視窗（角色／家具／素材／一格漫畫／虛擬 Live 共用） ========== -->
 <sc-if value="{{ dbPickOpen }}">
 <div onClick="{{ onDbClose }}" style="position:fixed;inset:0;z-index:76;background:rgba(10,14,28,.45);backdrop-filter:blur(6px);animation:fadeIn .3s ease"></div>
-<div class="modal" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min({{ dbPickW }},calc(100vw - 28px));max-height:88vh;overflow-y:auto;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-lg);animation:popCenter .32s cubic-bezier(.34,1.45,.44,1)">
-  <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:12px">
+<div class="modal db-pick" id="dbPickDlg" role="dialog" aria-modal="true" aria-labelledby="dbPickTitle" tabindex="-1" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min({{ dbPickW }},calc(100vw - 28px));max-height:88vh;overflow-y:auto;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-lg);animation:popCenter .32s cubic-bezier(.34,1.45,.44,1)">
+  <div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:12px">
     <div class="u-fm8">
-      <div style="font-size:16px;font-weight:800;color:var(--ink);line-height:1.4">{{ dbPickView.title }}</div>
+      <div id="dbPickTitle" style="font-size:16px;font-weight:800;color:var(--ink);line-height:1.4">{{ dbPickView.title }}</div>
       <div style="font-size:12px;color:var(--text-3);margin-top:3px">{{ dbPickView.sub }}</div>
     </div>
-    <button type="button" onClick="{{ onFav }}" data-fav="{{ dbPickFavData }}" title="{{ dbPickFavTitle }}" aria-label="{{ dbPickFavTitle }}" style="width:30px;height:30px;flex:none;border:1px solid var(--border);border-radius:999px;background:var(--card);color:{{ dbPickFavFg }};font-size:16px;cursor:pointer;line-height:1">{{ dbPickFavMark }}</button>
+    <button type="button" onClick="{{ onFav }}" data-fav="{{ dbPickFavData }}" title="{{ dbPickFavTitle }}" aria-label="{{ dbPickFavTitle }}" class="db-pick-ib" style="flex:none;border:1px solid var(--border);border-radius:999px;background:var(--card);color:{{ dbPickFavFg }};font-size:16px;cursor:pointer;line-height:1;width:{{ dbPickFavW }};padding:{{ dbPickFavPad }};white-space:nowrap">{{ dbPickFavMark }}<sc-if value="{{ dbPickFavLbl }}"><span class="db-favl" style="font-size:12px;font-weight:700;color:var(--text-2);margin-left:4px">{{ dbPickFavLbl }}</span></sc-if></button>
     <sc-if value="{{ dbPickNav }}">
       <span style="display:inline-flex;align-items:center;gap:4px;flex:none">
-        <button type="button" onClick="{{ onDbPrev }}" aria-label="上一筆" title="上一筆（←）" style="width:30px;height:30px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">‹</button>
+        <button type="button" onClick="{{ onDbPrev }}" aria-label="上一筆" title="上一筆（←）" class="db-pick-ib" style="border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">‹</button>
         <span style="font-size:11px;color:var(--text-3);font-family:var(--font-num);min-width:44px;text-align:center">{{ dbPickPos }}</span>
-        <button type="button" onClick="{{ onDbNext }}" aria-label="下一筆" title="下一筆（→）" style="width:30px;height:30px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">›</button>
+        <button type="button" onClick="{{ onDbNext }}" aria-label="下一筆" title="下一筆（→）" class="db-pick-ib" style="border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">›</button>
       </span>
     </sc-if>
-    <button type="button" onClick="{{ onDbClose }}" aria-label="關閉" style="width:30px;height:30px;flex:none;display:grid;place-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">
+    <button type="button" onClick="{{ onDbClose }}" aria-label="關閉" class="db-pick-ib db-pick-x" style="flex:none;display:grid;place-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
     </button>
   </div>
   <sc-if value="{{ dbPickHasImg }}">
     <!-- 圖放絕對定位：外框靠 aspect-ratio 撐高、再用 max-height 夾住，圖本身不參與排版，才不會把外框撐爆蓋到下面的文字 -->
-    <div style="position:relative;overflow:hidden;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);aspect-ratio:{{ dbPickView.imgRatio }};max-height:52vh">
-      <img src="{{ dbPickView.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" alt="" style="position:absolute;inset:0;width:100%;height:100%;padding:12px;box-sizing:border-box;object-fit:contain;display:block">
+    <!-- 被 max-height 夾住時置中，右邊不留白 -->
+    <div style="position:relative;overflow:hidden;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);aspect-ratio:{{ dbPickView.imgRatio }};max-height:52vh;margin-inline:auto;max-width:{{ dbPickImgMax }}">
+      <img src="{{ dbPickView.img }}" data-alt="{{ dbPickImgAlt }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" alt="{{ dbPickView.title }}" style="position:absolute;inset:0;width:100%;height:100%;padding:{{ dbPickImgPad }};box-sizing:border-box;object-fit:{{ dbPickImgFit }};display:block">
     </div>
+    <sc-if value="{{ dbPickHasImgTabs }}">
+      <div class="chips-scroll" role="group" aria-label="卡面" style="display:flex;gap:6px;margin-top:8px">
+        <sc-for list="{{ dbPickView.imgTabs }}" as="t" hint-placeholder-count="2"><button type="button" class="dbc" onClick="{{ onCdTrained }}" data-v="{{ t.v }}" aria-pressed="{{ t.on }}" style="border:1px solid {{ t.bd }};background:{{ t.bg }};color:{{ t.fg }}">{{ t.n }}</button></sc-for>
+      </div>
+    </sc-if>
   </sc-if>
   <sc-if value="{{ dbPickHasChips }}">
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">
       <sc-for list="{{ dbPickView.chips }}" as="c" hint-placeholder-count="4">
-        <span style="font-size:11px;font-weight:700;padding:4px 11px;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</span>
+        <span style="font-size:11px;font-weight:700;padding:4px 11px;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};border:1px solid {{ c.bd }}">{{ c.n }}</span>
       </sc-for>
     </div>
   </sc-if>
@@ -3635,21 +3809,33 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
     <sc-if value="{{ dbPickListGrid }}">
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px">
         <sc-for list="{{ dbPickView.list }}" as="x" hint-placeholder-count="8">
-          <div title="{{ x.name }}" style="border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;background:var(--card-2)">
+          <!-- 有 go 的格子是按鈕（開那張卡），沒有的只是圖 -->
+          <sc-if value="{{ x.go }}">
+            <button type="button" onClick="{{ onDbRelated }}" data-p="{{ x.go }}" data-patch="{{ x.patch }}" title="{{ x.name }}" aria-label="{{ x.name }}・{{ x.sub }}" class="db-pick-li" style="padding:0;font:inherit;cursor:pointer;text-align:center">
+              <img src="{{ x.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">
+              <span style="display:block;font-size:11px;font-weight:700;color:var(--ink);padding:3px 4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ x.name }}</span>
+              <span style="display:block;font-size:11px;color:var(--text-3);padding:0 4px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ x.sub }}</span>
+            </button>
+          </sc-if>
+          <sc-if value="{{ x.noGo }}">
+          <div title="{{ x.name }}" class="db-pick-li">
             <img src="{{ x.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">
             <div style="font-size:11px;color:var(--text-3);text-align:center;padding:3px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ x.sub }}</div>
           </div>
+          </sc-if>
         </sc-for>
       </div>
     </sc-if>
     <sc-if value="{{ dbPickListRows }}">
       <div style="border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden">
         <sc-for list="{{ dbPickView.list }}" as="x" hint-placeholder-count="6">
-          <div style="display:flex;align-items:center;gap:10px;padding:7px 12px;border-bottom:1px solid var(--border)">
+          <!-- 有 go 的列（家具的製作素材）可點、到素材頁；沒有的停用 -->
+          <button type="button" onClick="{{ onDbRelated }}" data-p="{{ x.go }}" data-patch="{{ x.patch }}" disabled="{{ x.noGo }}" style="display:flex;align-items:center;gap:10px;width:100%;padding:7px 12px;border:0;border-bottom:1px solid var(--border);background:transparent;font:inherit;text-align:left;cursor:{{ x.cur }}">
             <sc-if value="{{ x.hasImg }}"><img src="{{ x.img }}" onError="{{ onImgErr }}" data-fb="hidden" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:34px;height:34px;flex:none;object-fit:contain;border-radius:var(--r-sm);background:var(--card-2)"></sc-if>
             <span style="flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ x.name }}</span>
             <span style="flex:none;font-size:12px;color:var(--text-3);font-family:var(--font-num)">{{ x.sub }}</span>
-          </div>
+            <sc-if value="{{ x.go }}"><span aria-hidden="true" style="flex:none;color:var(--text-3)">›</span></sc-if>
+          </button>
         </sc-for>
       </div>
     </sc-if>
@@ -3660,6 +3846,9 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
       <sc-for list="{{ dbPickView.related }}" as="r" hint-placeholder-count="3"><button type="button" onClick="{{ onDbRelated }}" data-p="{{ r.p }}" data-patch="{{ r.patchJson }}" style="padding:6px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:700;cursor:pointer">{{ r.n }} →</button></sc-for>
     </div>
     </sc-if>
+  <sc-if value="{{ dbPickIcs }}">
+    <button type="button" class="set-btn" onClick="{{ onLiveIcs }}" data-id="{{ dbPickIcs }}" style="margin-top:14px">匯出開演時間 .ics</button>
+  </sc-if>
   <sc-if value="{{ dbPickHasGo }}">
     <button type="button" onClick="{{ onDbGo }}" data-p="{{ dbPickGo }}" style="display:inline-block;margin-top:14px;padding:9px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer">{{ dbPickGoLabel }} →</button>
   </sc-if>
@@ -3671,8 +3860,8 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 
 <!-- ========== 自訂首頁面板：版面／資訊顯示（全站設定在「設定」頁） ========== -->
 <sc-if value="{{ homeCfgOpen }}">
-<div role="button" tabindex="0" onClick="{{ onHomeCfg }}" style="position:fixed;inset:0;z-index:76;background:rgba(10,14,28,.45);backdrop-filter:blur(6px);animation:fadeIn .3s ease"></div>
-<div class="modal" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min(560px,calc(100vw - 28px));max-height:88vh;overflow-y:auto;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs)">
+<div onClick="{{ onHomeCfg }}" aria-hidden="true" style="position:fixed;inset:0;z-index:76;background:rgba(10,14,28,.45);backdrop-filter:blur(6px);animation:fadeIn .3s ease"></div>
+<div class="modal" role="dialog" aria-modal="true" aria-label="自訂首頁" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min(560px,calc(100vw - 28px));max-height:88vh;overflow-y:auto;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs)">
   <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
     <span style="flex:1;font-size:16px;font-weight:800;color:var(--ink)">自訂首頁</span>
     <button type="button" onClick="{{ onLayoutReset }}" style="padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer;padding:4px 11px;font-size:11px">還原預設</button>
@@ -3688,10 +3877,10 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
     <div style="font-size:12px;color:var(--text-3);line-height:1.6;margin-bottom:6px">首頁區塊的順序與顯示；登入後設定會跟著帳號同步。側欄功能的順序在「設定」頁裡調。</div>
     <sc-for list="{{ layoutHomeRows }}" as="r" hint-placeholder-count="5">
       <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border)">
-        <span style="flex:1;font-size:13px;font-weight:700;color:{{ r.fg }}">{{ r.name }}</span>
-        <button type="button" onClick="{{ onLayoutMove }}" data-scope="home" data-id="{{ r.id }}" data-dir="up" aria-label="上移" style="padding:4px 10px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card-2);color:var(--text-2);font-size:11px;cursor:pointer">↑</button>
-        <button type="button" onClick="{{ onLayoutMove }}" data-scope="home" data-id="{{ r.id }}" data-dir="down" aria-label="下移" style="padding:4px 10px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card-2);color:var(--text-2);font-size:11px;cursor:pointer">↓</button>
-        <button type="button" onClick="{{ onLayoutToggle }}" data-scope="home" data-id="{{ r.id }}" style="min-width:64px;padding:4px 10px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card-2);color:{{ r.fg }};font-size:11px;font-weight:700;cursor:pointer">{{ r.btn }}</button>
+        <span style="flex:1;min-width:0;font-size:13px;font-weight:700;color:{{ r.fg }}">{{ r.name }}<sc-if value="{{ r.note }}"><span style="display:block;font-size:11px;font-weight:600;color:var(--text-3)">{{ r.note }}</span></sc-if></span>
+        <button type="button" class="set-mv cfg-mv" onClick="{{ onLayoutMove }}" data-scope="home" data-id="{{ r.id }}" data-dir="up" aria-label="上移" disabled="{{ r.first }}">↑</button>
+        <button type="button" class="set-mv cfg-mv" onClick="{{ onLayoutMove }}" data-scope="home" data-id="{{ r.id }}" data-dir="down" aria-label="下移" disabled="{{ r.last }}">↓</button>
+        <button type="button" class="set-mv set-tg cfg-mv" role="switch" aria-checked="{{ r.on }}" aria-label="{{ r.swLabel }}" onClick="{{ onLayoutToggle }}" data-scope="home" data-id="{{ r.id }}" style="min-width:64px;color:{{ r.fg }}">{{ r.btn }}</button>
       </div>
     </sc-for>
   </sc-if>
@@ -3773,7 +3962,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 </div>
 </sc-if>
 <sc-if value="{{ toastShow }}">
-<div role="status" style="position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:99;max-width:calc(100vw - 32px);padding:10px 18px;border-radius:999px;background:var(--ink);color:var(--card);font-size:13px;font-weight:700;box-shadow:var(--sh-md);animation:fadeIn .2s ease;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ toastText }}</div>
+<div role="status" style="position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:99;max-width:calc(100vw - 32px);padding:10px 18px;border-radius:999px;background:var(--ink);color:var(--card);font-size:13px;font-weight:700;box-shadow:var(--sh-md);animation:fadeIn .2s ease;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:12px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">{{ toastText }}</span><sc-if value="{{ toastUndo }}"><button type="button" onClick="{{ onToastUndo }}" style="pointer-events:auto;flex:none;min-height:32px;margin:-6px -10px -6px 0;padding:0 12px;border:0;border-radius:999px;background:color-mix(in oklab,var(--card) 18%,transparent);color:var(--card);font:inherit;font-weight:800;cursor:pointer">復原</button></sc-if></div>
 </sc-if>
 
 <!-- ========== 鍵盤快捷鍵說明（按 ? 開關） ========== -->
@@ -3796,30 +3985,32 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 <!-- ========== ⌘K 指令面板 ========== -->
 <sc-if value="{{ cmdkOpen }}">
 <div onClick="{{ onCmdClose }}" style="position:fixed;inset:0;z-index:90;background:rgba(10,14,28,.45);backdrop-filter:blur(10px) saturate(1.2);animation:fadeIn .25s ease"></div>
-<div style="position:fixed;left:50%;top:8vh;transform:translateX(-50%);z-index:91;width:min(640px,calc(100vw - 24px));max-height:78vh;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--bg-soft);box-shadow:var(--sh-lg);overflow:hidden;animation:popIn .4s cubic-bezier(.34,1.45,.44,1)">
+<div class="cmdk" role="dialog" aria-modal="true" aria-label="全站搜尋" style="position:fixed;left:50%;top:8vh;transform:translateX(-50%);z-index:91;width:min(640px,calc(100vw - 24px));max-height:78vh;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--bg-soft);box-shadow:var(--sh-lg);overflow:hidden;animation:popIn .4s cubic-bezier(.34,1.45,.44,1)">
   <div style="display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border)">
     <svg viewBox="0 0 20 20" fill="none" style="width:17px;height:17px;color:var(--text-3);flex:none"><circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="2"></circle><path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>
-    <input type="search" enterkeyhint="search" placeholder="搜尋功能、歌曲、角色、活動、設定，或玩家說法（例：摸魚、T100、深色）" value="{{ cmdq }}" onInput="{{ onCmdInput }}" onKeyDown="{{ onCmdKey }}" ref="{{ cmdRef }}" style="flex:1;border:none;outline:none;background:transparent;color:var(--text);font-size:16px;padding:4px 2px">
+    <input type="search" enterkeyhint="search" aria-label="搜尋全站" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" aria-activedescendant="{{ cmdActive }}" placeholder="{{ cmdPh }}" value="{{ cmdq }}" onInput="{{ onCmdInput }}" onKeyDown="{{ onCmdKey }}" ref="{{ cmdRef }}" style="flex:1;border:none;outline:none;background:transparent;color:var(--text);font-size:16px;padding:4px 2px">
     <button type="button" onClick="{{ onCmdClose }}" aria-label="關閉" style="width:30px;height:30px;flex:none;display:grid;place-items:center;border:none;border-radius:50%;background:var(--card-2);color:var(--text-2);font-size:16px;cursor:pointer">✕</button>
   </div>
-  <div style="padding:7px 18px;border-bottom:1px solid var(--border);background:var(--card-2);font-size:11px;color:var(--text-3)">↑↓ 選擇 · Enter 執行 · Esc 關閉　試試：<b>摸魚</b>、<b>T100</b>、<b>生日</b>、<b>深色</b>、期數（<b>150</b>）；指令：<b>ep 分數</b>、<b>加成 250</b>、<b>火 10</b></div>
-  <div style="overflow-y:auto;padding:6px 0">
+  <!-- 鍵盤提示只給桌機；手機改成可以直接點的範例晶片 -->
+  <sc-if value="{{ isDesktop }}"><div style="padding:7px 18px;border-bottom:1px solid var(--border);background:var(--card-2);font-size:11px;color:var(--text-3)">↑↓ 選擇 · Enter 執行 · Esc 關閉　試試：<b>摸魚</b>、<b>T100</b>、<b>生日</b>、<b>深色</b>、期數（<b>150</b>）；指令：<b>ep 分數</b>、<b>加成 250</b>、<b>火 10</b></div></sc-if>
+  <sc-if value="{{ isMobile }}"><div class="chips-scroll cmdk-try"><span>試試：</span><sc-for list="{{ cmdTry }}" as="t" hint-placeholder-count="4"><button type="button" onClick="{{ onCmdTry }}" data-v="{{ t }}">{{ t }}</button></sc-for></div></sc-if>
+  <div id="cmdk-list" role="listbox" aria-label="搜尋結果" style="overflow-y:auto;padding:6px 0">
     <sc-for list="{{ cmdResults }}" as="r" hint-placeholder-count="6">
-      <button type="button" onClick="{{ onCmdPick }}" data-i="{{ r.i }}" style="display:flex;align-items:center;gap:11px;width:100%;padding:11px 18px;border:none;background:{{ r.bg }};cursor:pointer;text-align:left;transition:background .14s">
+      <button type="button" id="cmdk-o{{ r.i }}" role="option" aria-selected="{{ r.sel }}" onClick="{{ onCmdPick }}" data-i="{{ r.i }}" class="cmdk-row" style="background:{{ r.bg }}">
         <span style="flex:none;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;color:#fff;background:{{ r.tagBg }}">{{ r.tag }}</span>
-        <span style="flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.main }}</span><sc-if value="{{ r.nw }}"><span class="new">NEW</span></sc-if>
-        <span style="flex:none;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ r.sub }}</span>
+        <span class="cmdk-main">{{ r.main }}</span><sc-if value="{{ r.nw }}"><span class="new">NEW</span></sc-if>
+        <span class="cmdk-sub">{{ r.sub }}</span>
       </button>
     </sc-for>
     <sc-if value="{{ cmdEmpty }}">
-      <div class="empty"><b>找不到符合的結果</b>換個關鍵字試試，例如頁面名稱、角色或歌名。</div>
+      <div class="empty"><b>找不到符合的結果</b>換個關鍵字試試，例如頁面名稱、角色或歌名；或把問題交給小幫手。<sc-if value="{{ cmdAskOn }}"><div style="margin-top:10px"><button type="button" class="set-btn set-btn-p" onClick="{{ onCmdAsk }}">{{ cmdAskLabel }}</button></div></sc-if></div>
     </sc-if>
   </div>
 </div>
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=24600ae15f"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=0930e3eaf1"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>
