@@ -181,6 +181,7 @@ export function boot(app) {
   if (APP) return; APP = app; swFill(true);
   import(new URL('/js/amp.js?v=9efd5ee686', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
   import(new URL('/js/gloss.js?v=9efe2332ef', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 術語後面的小問號（點了跳教學）
+  if (window.__atest) setTimeout(() => import(new URL('/js/audiotest.js?v=8474fdba28', location.origin).href).then(m => m.run(app)).catch(() => {}), 1500);   // 播放診斷（iPad 播不出聲時用）
 }
 
 function init() {
