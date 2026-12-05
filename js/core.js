@@ -2538,7 +2538,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         <table class="cm-skilltbl"><tbody>${lvRows||'<tr><td colspan="2">無技能資料</td></tr>'}</tbody></table>
                     </div>
                     <div style="text-align:center;margin-top:14px;">
-                        <a href="https://sekai.best/card/${c.id}" target="_blank" class="external" style="font-size:13px;">在 Sekai Viewer 查看高解析卡面 ↗</a>
+                        <a href="https://sekai.best/card/${c.id}" target="_blank" class="external" style="font-size:13px;">在 Sekai Viewer 查看高解析卡面 ↗︎</a>
                     </div>`;
                 document.getElementById('cardModal').classList.add('show');
             },
@@ -5399,7 +5399,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     ${rows.length ? `<span class="sa-cart-sum">合計 NT$${fmtNum(cost)}・${fmtNum(jew)} 石</span><button type="button" class="sa-fill" onclick="ShopAnalyzer.cartClear()">清空</button>` : '<span style="font-size:11px;color:var(--text-light);">先在官網商品卡點「＋清單」，選好後帶遊戲 ID 直達官網結帳</span>'}
                     <span class="sa-cart-role"><label for="saRoleId">遊戲 ID</label> <input id="saRoleId" type="text" inputmode="numeric" placeholder="輸入遊戲 ID" value="${this.roleId.replace(/"/g, '&quot;')}" oninput="ShopAnalyzer.setRole(this.value)">
                     <button type="button" class="sa-fill" onclick="ShopAnalyzer.copyRole()">複製</button></span>
-                    <a id="saCartGo" class="sa-cart-go" href="${this.checkoutUrl()}" target="_blank" rel="noopener"${rows.length ? '' : ` aria-disabled="true" style="opacity:.45" onclick="event.preventDefault();ShopAnalyzer._note('先在商品卡點「＋清單」')"`}>前往官網結帳${this.roleId ? '（已代入 ID）' : ''} ↗</a>
+                    <a id="saCartGo" class="sa-cart-go" href="${this.checkoutUrl()}" target="_blank" rel="noopener"${rows.length ? '' : ` aria-disabled="true" style="opacity:.45" onclick="event.preventDefault();ShopAnalyzer._note('先在商品卡點「＋清單」')"`}>前往官網結帳${this.roleId ? '（已代入 ID）' : ''} ↗︎</a>
                     <span class="sa-cart-note">官網目前不支援帶入商品，到站後請照清單勾選。</span>
                 </div>`;
             },
@@ -5512,7 +5512,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     priceHtml = `<span style="color:var(--text-light);">價格未公布</span> <button type="button" class="sa-fill" onclick="ShopAnalyzer.fillPrice('${r.id}')">自填售價</button>`;
                 }
                 const onceChk = this.onceOnly(r) && !r.exch ? `<label class="sa-owned"><input type="checkbox"${this.owned[r.id] ? ' checked' : ''} onchange="ShopAnalyzer.toggleOwned('${r.id}',this.checked)">已買過</label>` : '';
-                const webLink = r.src === 'web' ? `${this.JP ? '' : `<button type="button" class="sa-fill" onclick="ShopAnalyzer.cartAdd('${r.id}')">＋清單</button>`}<a class="sa-weblink" href="${this.WEB_SHOP}" target="_blank" rel="noopener">官網 ↗</a>` : '';
+                const webLink = r.src === 'web' ? `${this.JP ? '' : `<button type="button" class="sa-fill" onclick="ShopAnalyzer.cartAdd('${r.id}')">＋清單</button>`}<a class="sa-weblink" href="${this.WEB_SHOP}" target="_blank" rel="noopener">官網 ↗︎</a>` : '';
                 // 水晶/票券一行 + 附贈素材逐項列出(玩家要能一眼看到有哪些道具)
                 const crys = [];
                 if (r.paid) crys.push('有償水晶 ' + fmtNum(r.paid));
@@ -6625,7 +6625,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         <div class="sa-chiprow" id="b30Filters"></div>
                         <div id="b30BatchMsg" role="status" style="font-size:11.5px;color:var(--text-light);min-height:0;"></div>
                         <div id="b30List"></div>
-                        <button type="button" onclick="B30Maker.generate()" style="width:100%;margin-top:12px;padding:12px;border:none;border-radius:10px;background:var(--grad-cta);color:#fff;font-weight:800;font-size:14px;cursor:pointer;">產生 B30 圖片 ▶</button>
+                        <button type="button" onclick="B30Maker.generate()" style="width:100%;margin-top:12px;padding:12px;border:none;border-radius:10px;background:var(--grad-cta);color:#fff;font-weight:800;font-size:14px;cursor:pointer;">產生 B30 圖片 ▶︎</button>
                         <div id="b30GenMsg" style="font-size:11.5px;color:var(--text-light);margin-top:6px;"></div>
                     </div>
                     <div id="b30Out" style="margin-top:14px;"></div>

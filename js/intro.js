@@ -36,7 +36,7 @@ function shape(words, w, h, n, dpr, pal, glow) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const x = c.getContext('2d', { willReadFrequently: true });
   const big = String(words[0] || ''), small = String(words[1] || '');
-  let fs = [...big].length === 1 ? Math.min(w * .55, h * .42, 360) : Math.min(w * .24, h * (small ? .2 : .3), 190);   // ♪♥★ 這種單一符號放大
+  let fs = [...big].length === 1 ? Math.min(w * .55, h * .42, 360) : Math.min(w * .24, h * (small ? .2 : .3), 190);   // ♪♥︎★ 這種單一符號放大
   x.font = '900 ' + fs + 'px ' + FONT;
   const tw = x.measureText(big).width;
   if (tw > w * .86) { fs *= w * .86 / tw; x.font = '900 ' + fs + 'px ' + FONT; }
@@ -154,7 +154,7 @@ export function playIntro(o) {
   };
 
   // 字：第一個一定是站名；專場模式依序換到今天的主題字、音符、愛心、星星
-  const words = [o.title || ['SEKAI', '資源中心'], ['♪', ''], ['♥', ''], ['★', '']];
+  const words = [o.title || ['SEKAI', '資源中心'], ['♪', ''], ['♥︎', ''], ['★', '']];
   /* 今天的主題（生日的壽星代表色、活動名稱）：開場時資料可能還在載，炸開那一刻再讀一次 */
   let ctxDone = false;
   const applyCtx = () => {
