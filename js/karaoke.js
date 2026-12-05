@@ -15,6 +15,7 @@ const UNIT_JP = { ln: 'Leo/need', mmj: 'MORE MORE JUMP', vbs: 'Vivid BAD SQUAD',
 const CH_JP = ['', '星乃一歌', '天馬咲希', '望月穂波', '日野森志歩', '花里みのり', '桐谷遥', '桃井愛莉', '日野森雫', '小豆沢こはね', '白石杏', '東雲彰人', '青柳冬弥', '天馬司', '鳳えむ', '草薙寧々', '神代類', '宵崎奏', '朝比奈まふゆ', '東雲絵名', '暁山瑞希', '初音ミク', '鏡音リン', '鏡音レン', '巡音ルカ', 'MEIKO', 'KAITO'];
 const TYPE_ORDER = { i: 0, s: 1, v: 2, o: 2, a: 3, l: 4, f: 5, x: 6 };
 const SB = 'https://storage.sekai.best/', MR = 'https://storage.pjsk.moe/';
+const IOS = document.documentElement.classList.contains('os-ios');
 /* 歌詞整體提早 1 秒（實測 AI 辨識與 LRCLIB 的時間點普遍比聽到的晚，再加上播放裝置的輸出延遲）：換句與逐字填色都提早 LEAD 秒 */
 const LEAD = 1.0, WIPE_LEAD = 1.0;
 /* AI 分段辨識的歌詞有每句結束時間與逐詞時間（precise）：時間點準，換句只提早一點點、逐字填色幾乎不提早（只抵掉輸出延遲） */
@@ -384,7 +385,8 @@ export function mountKaraoke(root, ctx) {
   /* ---- 音檔：sekai.best 日服 → 鏡像日服 → sekai.best 台服 → 鏡像台服 ---- */
   const audioCands = abn => {
     const p = 'music/long/' + abn + '/' + abn + '.mp3';
-    return [SB + 'sekai-jp-assets/' + p, MR + 'sekai-jp-assets/' + p, SB + 'sekai-tc-assets/' + p, MR + 'sekai-tw-assets/' + p];
+    const l = [SB + 'sekai-jp-assets/' + p, MR + 'sekai-jp-assets/' + p, SB + 'sekai-tc-assets/' + p, MR + 'sekai-tw-assets/' + p];
+    return IOS ? [l[1], l[3], l[0], l[2]] : l;   // iPhone／iPad 先走鏡像（Safari 載音檔會帶本站網址，sekai.best 回 403）
   };
   audio.addEventListener('error', () => {
     if (!audio.error || audio.error.code === 1 || closed) return;
@@ -551,7 +553,7 @@ export function mountKaraoke(root, ctx) {
   };
 
   /* ---- MV ---- */
-  const mvUrl = (kind, id) => { const p = 'live/2dmode/' + (kind === 'orig' ? 'original_mv' : 'sekai_mv') + '/' + pad4(id) + '/' + pad4(id) + '.mp4'; return [SB + 'sekai-jp-assets/' + p, MR + 'sekai-jp-assets/' + p]; };
+  const mvUrl = (kind, id) => { const p = 'live/2dmode/' + (kind === 'orig' ? 'original_mv' : 'sekai_mv') + '/' + pad4(id) + '/' + pad4(id) + '.mp4'; const l = [SB + 'sekai-jp-assets/' + p, MR + 'sekai-jp-assets/' + p]; return IOS ? l.reverse() : l; };
   const pad4 = n => String(n).padStart(4, '0');
   let mvList = [];
   video.addEventListener('error', () => { const n = mvList.shift(); if (n) { video.src = n; syncVideo(true); } else showMv('none'); });
