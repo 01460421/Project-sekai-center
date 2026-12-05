@@ -13,11 +13,12 @@
           <div class="se-title" style="font-size:clamp(19px,2.8vw,26px);font-weight:800;line-height:1.3;margin-top:6px">{{ liveName }}</div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:9px">
             <span style="font-size:12px;font-weight:700;padding:3px 11px;border-radius:999px;background:rgba(255,255,255,.16)">{{ liveType }}</span>
+            <sc-if value="{{ evTypeN }}"><span style="font-size:12px;font-weight:700;padding:3px 11px;border-radius:999px;background:{{ evTypeBg }};color:{{ evTypeFg }}">{{ evTypeN }}</span></sc-if>
             <span style="font-size:12px;font-weight:600;padding:3px 11px;border-radius:999px;background:rgba(255,255,255,.1);font-family:var(--font-num)">{{ liveRange }}</span>
-            <button type="button" onClick="{{ onWatchGo }}" data-k="evEnd" title="結算前 24 小時用推播／信件提醒（可改時數）" style="font-size:12px;font-weight:700;padding:3px 11px;border-radius:999px;background:rgba(255,255,255,.22);color:#fff;border:0;cursor:pointer;min-height:26px">🔔 結算前提醒我</button>
+            <button type="button" onClick="{{ onWatchGo }}" data-k="evEnd" title="結算前 24 小時用推播／信件提醒（可改時數）" style="font-size:12px;font-weight:700;border-radius:999px;background:rgba(255,255,255,.22);color:#fff;border:0;cursor:pointer;min-height:36px;padding:6px 13px">🔔 結算前提醒我</button>
           </div>
         </div>
-        <div style="text-align:right;min-width:140px">
+        <div class="se-cd" style="text-align:right;min-width:140px">
           <div style="font-size:11px;font-weight:700;letter-spacing:2px;opacity:.75">剩餘時間</div>
           <div style="font-family:var(--font-num);font-size:clamp(22px,3.2vw,30px);font-weight:800;color:{{ liveCdColor }}">{{ liveCountdown }}</div>
           <div style="font-size:11px;opacity:.7;font-family:var(--font-num)">{{ liveProgressLabel }}</div>
@@ -25,18 +26,19 @@
       </div>
       <div style="position:relative;margin-top:14px;height:7px;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden"><div class="se-flow" style="height:100%;border-radius:999px;background:var(--rainbow);width:{{ liveProgress }}"></div></div>
     </div>
-    <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">
-      <button type="button" onClick="{{ onGo }}" data-p="rank" style="padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:12px;font-weight:700;cursor:pointer">活動排名</button>
-      <button type="button" onClick="{{ onGo }}" data-p="analysis" style="padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:12px;font-weight:700;cursor:pointer">分析中心</button>
-      <button type="button" onClick="{{ onDbRelated }}" data-p="calc" data-patch="{{ evMoyuPatch }}" style="padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:12px;font-weight:700;cursor:pointer">摸魚表</button>
-      <button type="button" onClick="{{ onGo }}" data-p="bonuscards" style="padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:12px;font-weight:700;cursor:pointer">加分卡參考</button>
-      <button type="button" onClick="{{ onGo }}" data-p="borderdb" style="padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:12px;font-weight:700;cursor:pointer">榜線資料庫</button>
-      <button type="button" onClick="{{ onIcsEvent }}" title="下載 .ics，加進手機或桌面行事曆" style="padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:12px;font-weight:700;cursor:pointer">加入行事曆</button>
-      <sc-if value="{{ evHasStory }}"><button type="button" onClick="{{ onDbRelated }}" data-p="story" data-patch="{{ evStoryPatch }}" style="padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:12px;font-weight:700;cursor:pointer">活動劇情（{{ evStoryN }}）</button></sc-if>
+    <!-- 快捷入口：用 2.0 的 .set-btn；手機改成換行（以前單列橫滑，390px 只看得到 4 顆，後 3 顆沒有提示） -->
+    <div class="ev-quick" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">
+      <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="rank">活動排名</button>
+      <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="analysis">分析中心</button>
+      <button type="button" class="set-btn" onClick="{{ onDbRelated }}" data-p="calc" data-patch="{{ evMoyuPatch }}">摸魚表</button>
+      <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="bonuscards">加分卡參考</button>
+      <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="borderdb">榜線資料庫</button>
+      <button type="button" class="set-btn" onClick="{{ onIcsEvent }}" title="下載 .ics，加進手機或桌面行事曆">📅 加入行事曆（.ics）</button>
+      <sc-if value="{{ evHasStory }}"><button type="button" class="set-btn" onClick="{{ onDbRelated }}" data-p="story" data-patch="{{ evStoryPatch }}">閱讀劇情（{{ evStoryN }}）</button></sc-if>
     </div>
     <div style="display:grid;grid-template-columns:{{ twoCol }};gap:14px;align-items:start">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:18px 20px;background:var(--card);box-shadow:var(--sh-sm)">
-        <div style="display:flex;align-items:center;gap:9px;margin-bottom:12px"><span class="u-whbbb7"></span><span class="u-ffc0">我的名次</span><span class="u-f1"></span><button type="button" class="set-btn" onClick="{{ onShareCard }}" data-kind="rank">分享圖卡</button></div>
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:12px"><span class="u-whbbb7"></span><span class="u-ffc0">我的名次</span><span class="u-f1"></span><sc-if value="{{ hasPlayer }}"><button type="button" class="set-btn" onClick="{{ onShareCard }}" data-kind="rank">分享圖卡</button></sc-if></div>
         <sc-if value="{{ hasPlayer }}">
           <div style="font-size:16px;font-weight:800;color:var(--ink)">{{ playerName }}</div>
           <div style="font-size:12px;color:var(--text-3);font-family:var(--font-num);margin-bottom:10px">ID {{ playerId }} · {{ playerRankLabel }}</div>
@@ -47,7 +49,7 @@
             </sc-for>
           </div>
         </sc-if>
-        <sc-if value="{{ noPlayer }}"><div style="font-size:13px;color:var(--text-2);line-height:1.7">在首頁綁定 Player ID，這裡會顯示你的名次、時速與周回，榜線表也會算出你和每條線的差距。</div><button type="button" onClick="{{ onGo }}" data-p="home" style="margin-top:8px;padding:7px 15px;border:none;border-radius:999px;background:var(--cta);color:#fff;font-size:12px;font-weight:800;cursor:pointer">去綁定</button></sc-if>
+        <sc-if value="{{ noPlayer }}"><div style="font-size:13px;color:var(--text-2);line-height:1.7">綁定 Player ID 後，這裡會顯示你的名次、時速與周回，榜線表也會算出你和每條線的差距。</div><button type="button" class="set-btn set-btn-p" onClick="{{ onGo }}" data-p="settings" style="margin-top:8px">綁定 Player ID</button></sc-if>
       </div>
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:18px 20px;background:var(--card);box-shadow:var(--sh-sm)">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:10px">
@@ -65,25 +67,26 @@
           </div>
         </sc-if>
         <sc-if value="{{ evHasTiers }}">
-          <div style="display:grid;grid-template-columns:auto 1fr 1fr auto;gap:6px 10px;font-size:13px;align-items:center">
-            <span style="font-size:11px;font-weight:800;color:var(--text-3)">段位</span><span style="font-size:11px;font-weight:800;color:var(--text-3)">現在</span><span style="font-size:11px;font-weight:800;color:var(--text-3)">預測終線</span><span style="font-size:11px;font-weight:800;color:var(--text-3)">我</span>
+          <div style="display:grid;grid-template-columns:{{ evTierCols }};gap:6px 10px;font-size:13px;align-items:center">
+            <span style="font-size:11px;font-weight:800;color:var(--text-3)">段位</span><span style="font-size:11px;font-weight:800;color:var(--text-3)">現在</span><span style="font-size:11px;font-weight:800;color:var(--text-3)">預測終線</span><sc-if value="{{ hasPlayer }}"><span style="font-size:11px;font-weight:800;color:var(--text-3)">我</span></sc-if>
             <sc-for list="{{ evTiers }}" as="t" hint-placeholder-count="6">
               <span style="font-weight:800;color:var(--ink);font-family:var(--font-num)">{{ t.t }}</span>
               <span style="font-family:var(--font-num);color:var(--text)">{{ t.score }}</span>
               <span style="font-family:var(--font-num);color:var(--accent-deep);font-weight:700">{{ t.proj }}<sc-if value="{{ t.range }}"><span style="display:block;font-size:11px;color:var(--text-3);font-weight:600">{{ t.range }}</span></sc-if></span>
-              <span style="font-size:12px;font-weight:700;color:{{ t.gapFg }};white-space:nowrap">{{ t.gap }}</span>
+              <sc-if value="{{ hasPlayer }}"><span style="font-size:12px;font-weight:700;color:{{ t.gapFg }};white-space:nowrap">{{ t.gap }}</span></sc-if>
             </sc-for>
           </div>
           <div style="font-size:11px;color:var(--text-3);margin-top:8px">{{ evPredNote }}</div>
+          <sc-if value="{{ noPlayer }}"><div style="font-size:11px;color:var(--text-3);margin-top:4px">綁定 Player ID 後會多一欄你和每條線的差距。</div></sc-if>
         </sc-if>
-        <sc-if value="{{ evHasTiers }}"></sc-if>
+        <sc-if value="{{ evNoTiers }}"><div class="u-fc19">榜線資料載入中，或暫時拿不到（每分鐘會自動重試）。</div></sc-if>
       </div>
     </div>
     <div style="display:grid;grid-template-columns:{{ twoCol }};gap:14px;align-items:start;margin-top:14px">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:18px 20px;background:var(--card);box-shadow:var(--sh-sm)">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:10px">
           <div style="display:flex;align-items:center;gap:9px"><span class="u-whbbb7"></span><span class="u-ffc0">當期卡池</span></div>
-          <button type="button" onClick="{{ onGo }}" data-p="gacha" style="padding:6px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">卡池列表</button>
+          <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="gacha">卡池列表</button>
         </div>
         <sc-if value="{{ evHasGachas }}">
           <div style="display:flex;flex-direction:column;gap:9px">
@@ -91,21 +94,22 @@
               <button type="button" onClick="{{ onDbRelated }}" data-p="gacha" data-patch="{{ g.patchJson }}" style="text-align:left;padding:11px 13px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card-2);cursor:pointer">
                 <span style="font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;background:{{ g.bg }};color:{{ g.fg }}">{{ g.t }}</span>
                 <div style="font-size:14px;font-weight:800;color:var(--ink);margin-top:6px;line-height:1.4">{{ g.n }}</div>
-                <div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:6px"><sc-for list="{{ g.chSd }}" as="c" hint-placeholder-count="3"><img src="{{ c.img }}" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="{{ c.n }}" title="{{ c.n }}" width="128" height="128" style="width:28px;height:28px;object-fit:contain;display:block;border-radius:50%;background:color-mix(in oklab,{{ c.color }} 22%,transparent)"></sc-for></div>
+                <div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:6px"><sc-for list="{{ g.chSd }}" as="c" hint-placeholder-count="3"><span style="display:inline-flex;align-items:center;gap:3px;padding-right:6px;border-radius:999px;background:var(--card);font-size:11px;font-weight:700;color:var(--text-2)"><img src="{{ c.img }}" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" title="{{ c.n }}" width="128" height="128" style="width:24px;height:24px;object-fit:contain;display:block;border-radius:50%;background:color-mix(in oklab,{{ c.color }} 22%,transparent)">{{ c.n }}</span></sc-for></div>
                 <div style="font-size:11px;color:var(--text-3);margin-top:5px;font-family:var(--font-num)">{{ g.range }}<sc-if value="{{ g.note }}"> · {{ g.note }}</sc-if></div>
               </button>
             </sc-for>
           </div>
         </sc-if>
-        <sc-if value="{{ evHasGachas }}"></sc-if>
+        <sc-if value="{{ evNoGachas }}"><div class="u-fc19">這期的卡池資料還沒公布，可以先到卡池列表看看。</div></sc-if>
       </div>
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:18px 20px;background:var(--card);box-shadow:var(--sh-sm)">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:10px">
           <div style="display:flex;align-items:center;gap:9px"><span class="u-whbbb7"></span><span class="u-ffc0">加分卡 <span style="font-size:12px;color:var(--text-3);font-weight:700">{{ evBonusN }}</span></span></div>
-        <sc-if value="{{ evRulesText }}"><div style="margin:-4px 0 10px;padding:9px 12px;border-radius:var(--r-md);background:color-mix(in oklab,var(--accent) 10%,transparent);font-size:12px;color:var(--text-2);line-height:1.7">{{ evRulesText }}</div></sc-if>
-          <button type="button" onClick="{{ onGo }}" data-p="bonuscards" style="padding:6px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">完整參考</button>
+          <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="bonuscards">完整參考</button>
         </div>
+        <sc-if value="{{ evRulesText }}"><div style="margin:-2px 0 10px;padding:9px 12px;border-radius:var(--r-md);background:color-mix(in oklab,var(--accent) 10%,transparent);font-size:12px;color:var(--text-2);line-height:1.7">{{ evRulesText }}</div></sc-if>
         <sc-if value="{{ evBonusLoad }}"><div class="u-fc19">載入加分卡…</div></sc-if>
+        <sc-if value="{{ evNoBonus }}"><div class="u-fc19">這期還沒有加分卡資料。</div></sc-if>
         <sc-if value="{{ evHasBonus }}">
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px">
             <sc-for list="{{ evBonus }}" as="c" hint-placeholder-count="10">
@@ -122,9 +126,9 @@
       <div style="margin-top:14px;border:1px solid var(--border);border-radius:var(--r-lg);padding:18px 20px;background:var(--card);box-shadow:var(--sh-sm)">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap">
           <div style="display:flex;align-items:center;gap:9px"><span class="u-whbbb7"></span><span class="u-ffc0">活動劇情 <span style="font-size:12px;color:var(--text-3);font-weight:700">{{ evStoryN }}</span></span></div>
-          <button type="button" onClick="{{ onDbRelated }}" data-p="story" data-patch="{{ evStoryPatch }}" style="padding:6px 14px;border:none;border-radius:999px;background:var(--cta);color:#fff;font-size:12px;font-weight:800;cursor:pointer">開始閱讀</button>
+          <button type="button" class="set-btn set-btn-p" onClick="{{ onDbRelated }}" data-p="story" data-patch="{{ evStoryPatch }}">閱讀劇情</button>
         </div>
-        <sc-if value="{{ evStoryOutline }}"><div style="font-size:13px;color:var(--text-2);line-height:1.75;margin-top:8px">{{ evStoryOutline }}</div></sc-if>
+        <sc-if value="{{ evStoryOutline }}"><details class="ev-outline"><summary><span class="ev-ol-t">{{ evStoryOutline }}</span><b>展開全文</b></summary></details></sc-if>
       </div>
     </sc-if>
     </sc-if>

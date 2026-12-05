@@ -5,7 +5,7 @@
     <sc-if value="{{ jnHasErr }}"><button type="button" onClick="{{ onJnRetry }}" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer">{{ jnErr }}</button></sc-if>
     <sc-if value="{{ jnHas }}">
     <div class="jn-hero">
-      <div class="jn-kick"><span>日服現況</span><i>{{ jnVer }}</i><sc-if value="{{ jnIsTwMode }}"><button type="button" onClick="{{ onSrvPick }}" data-v="jp" style="padding:2px 10px;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:transparent;color:#fff;font-size:11px;font-weight:800;cursor:pointer">整站切到日服 →</button></sc-if></div>
+      <div class="jn-kick"><span>日服現況</span><i>{{ jnVer }}</i><sc-if value="{{ jnIsTwMode }}"><button type="button" onClick="{{ onSrvPick }}" data-v="jp" style="min-height:32px;padding:6px 12px;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:transparent;color:#fff;font-size:11px;font-weight:800;cursor:pointer">整站切到日服 →</button></sc-if></div>
       <sc-if value="{{ jnHasCur }}">
       <div class="jn-ev">
         <img class="jn-logo" src="{{ jnCur.logo }}" referrerpolicy="no-referrer" alt="{{ jnCur.name }}" decoding="async">
@@ -15,8 +15,8 @@
           <div class="jn-meta"><span>{{ jnCur.type }}</span><span style="background:{{ jnCur.unitC }}">{{ jnCur.unit }}</span><sc-if value="{{ jnCur.hasAt }}"><span style="background:{{ jnCur.atC }}">{{ jnCur.at }}</span></sc-if></div>
           <div style="font-size:11px;opacity:.85;margin-top:8px">距離結算</div>
           <div class="jn-cd" id="jnCd">{{ jnCur.left }}</div>
-          <div class="jn-bar"><i style="width:{{ jnCur.pct }}"></i></div>
-          <div style="font-size:11px;opacity:.75;margin-top:6px">{{ jnCur.when }}</div>
+          <div class="jn-bar" role="progressbar" aria-label="活動進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ jnCur.pctN }}"><i style="width:{{ jnCur.pct }}"></i></div>
+          <div style="font-size:11px;opacity:.75;margin-top:6px">已過 {{ jnCur.pct }}・{{ jnCur.when }}</div>
         </div>
       </div>
       <sc-if value="{{ jnCur.hasWl }}"><div class="jn-wl"><sc-for list="{{ jnCur.wl }}" as="w" hint-placeholder-count="5"><span style="background:{{ w.bg }};color:{{ w.fg }}" title="{{ w.when }}"><img src="{{ w.sd }}" referrerpolicy="no-referrer" alt="" loading="lazy">{{ w.n }}</span></sc-for></div></sc-if>
@@ -34,6 +34,12 @@
       </div>
       <sc-if value="{{ jnPErr }}"><div style="font-size:12px;color:var(--bad);margin-top:6px">{{ jnPErr }}</div></sc-if>
       <div style="font-size:11px;color:var(--text-3);margin-top:8px;line-height:1.6">只存在這台裝置，台服的 Player ID 另外一格不受影響。名次來自 Haruki 活動追蹤器（約 10～20 秒更新），只記前百與各段位線上的玩家。</div>
+    </div>
+    </sc-if>
+    <sc-if value="{{ jnMeTw }}">
+    <div class="mk-card jn-me" style="margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <div style="flex:1;min-width:200px;font-size:13px;color:var(--text-2);line-height:1.6"><b style="color:var(--ink)">想看自己的日服名次？</b>整站切到日服後可以綁定日服 Player ID（和台服的 ID 分開存）。</div>
+      <button type="button" class="set-btn" onClick="{{ onSrvPick }}" data-v="jp">切到日服綁定 →</button>
     </div>
     </sc-if>
     <sc-if value="{{ jnMeOn }}">
@@ -67,10 +73,11 @@
         <div class="mk-h"><b>即時榜線</b><i>{{ jnLiveAt }}</i></div>
         <sc-if value="{{ jnLiveErr }}"><button type="button" onClick="{{ onJnLive }}" style="width:100%;padding:10px;border:1px dashed var(--border-2);border-radius:var(--r-md);background:transparent;color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">{{ jnLiveErr }}・點此重試</button></sc-if>
         <sc-if value="{{ jnHasLive }}"><div class="jn-tiers"><sc-for list="{{ jnTiers }}" as="t" hint-placeholder-count="8"><div class="jn-tier"><b>{{ t.r }}</b><span>{{ t.v }}</span></div></sc-for></div></sc-if>
-        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" class="mk-chip" onClick="{{ onGo }}" data-p="rank">完整排名 →</button><button type="button" class="mk-chip" onClick="{{ onGo }}" data-p="lookup">用 Player ID 查我的名次</button><button type="button" class="mk-chip" onClick="{{ onGo }}" data-p="sched">看日服還沒公布的活動預測</button></div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><sc-if value="{{ jnIsJpMode }}"><button type="button" class="mk-chip" onClick="{{ onGo }}" data-p="rank">完整排名 →</button><button type="button" class="mk-chip" onClick="{{ onGo }}" data-p="lookup">用 Player ID 查我的名次</button></sc-if><sc-if value="{{ jnIsTwMode }}"><button type="button" class="mk-chip" onClick="{{ onJnSrvGo }}" data-p="rank">切到日服看完整排名 →</button><button type="button" class="mk-chip" onClick="{{ onJnSrvGo }}" data-p="lookup">切到日服查我的名次</button></sc-if><button type="button" class="mk-chip" onClick="{{ onGo }}" data-p="sched">看日服還沒公布的活動預測</button></div>
       </div>
       <div class="mk-card">
         <div class="mk-h"><b>前十名</b><i>Haruki 日服追蹤器</i></div>
+        <sc-if value="{{ jnNoTop }}"><button type="button" onClick="{{ onJnLive }}" style="width:100%;padding:10px;border:1px dashed var(--border-2);border-radius:var(--r-md);background:transparent;color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">前十名暫時拿不到・點此重試</button></sc-if>
         <sc-for list="{{ jnTop }}" as="r" hint-placeholder-count="10"><div class="jn-top"><span class="jn-rk" style="background:color-mix(in oklab,{{ r.mc }} 18%,transparent);color:{{ r.mc }}">{{ r.r }}</span><span style="flex:1;min-width:0;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" class="notranslate">{{ r.n }}</span><span style="font-family:var(--font-num);font-weight:800;color:var(--text-2);font-variant-numeric:tabular-nums">{{ r.v }}</span></div></sc-for>
       </div>
     </div>
@@ -78,7 +85,7 @@
     <div class="mk-card" style="margin-bottom:14px">
       <div class="mk-h"><b>開放中的卡池</b><i>{{ jnGaN }}</i></div>
       <sc-for list="{{ jnGaOpen }}" as="g" hint-placeholder-count="6">
-        <div class="jn-ga"><img class="lg" src="{{ g.logo }}" referrerpolicy="no-referrer" loading="lazy" alt="">
+        <div class="jn-ga"><img class="lg" src="{{ g.logo }}" referrerpolicy="no-referrer" loading="lazy" alt="{{ g.name }}">
           <div style="flex:1;min-width:0">
             <div style="font-size:13px;font-weight:800;color:var(--ink);line-height:1.4" class="notranslate">{{ g.name }}</div>
             <div style="font-size:11px;color:var(--text-3);margin-top:2px">{{ g.type }}・{{ g.when }}・<b style="color:var(--accent-deep)">{{ g.left }}</b></div>
@@ -107,6 +114,12 @@
         <sc-for list="{{ jnNext }}" as="e" hint-placeholder-count="2"><div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--border)"><img src="{{ e.logo }}" referrerpolicy="no-referrer" loading="lazy" alt="" style="width:84px;height:42px;object-fit:contain;flex:none"><div style="min-width:0"><div style="font-size:13px;font-weight:800;color:var(--ink)" class="notranslate">{{ e.name }}</div><div style="font-size:11px;color:var(--text-3)">{{ e.type }}・{{ e.unit }}・{{ e.when }}・<span class="jn-soon">{{ e.soon }}</span></div></div></div></sc-for>
       </div>
       </sc-if>
+      <sc-if value="{{ jnNoNext }}">
+      <div class="mk-card"><div class="mk-h"><b>接下來的活動</b><i>日服</i></div>
+        <div style="font-size:13px;color:var(--text-2);line-height:1.6">日服還沒公布下一期。</div>
+        <button type="button" class="mk-chip" onClick="{{ onGo }}" data-p="sched" style="margin-top:8px">看活動排程預測 →</button>
+      </div>
+      </sc-if>
       <div class="mk-card"><div class="mk-h"><b>近期活動</b><i>日服</i></div>
         <sc-for list="{{ jnPast }}" as="e" hint-placeholder-count="4"><div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--border)"><img src="{{ e.logo }}" referrerpolicy="no-referrer" loading="lazy" alt="" style="width:84px;height:42px;object-fit:contain;flex:none"><div style="min-width:0"><div style="font-size:13px;font-weight:800;color:var(--ink)" class="notranslate">{{ e.name }}</div><div style="font-size:11px;color:var(--text-3)">第 {{ e.id }} 期・{{ e.type }}・{{ e.unit }}<sc-if value="{{ e.at }}">・<span style="color:{{ e.atC }};font-weight:800">{{ e.at }}</span></sc-if>・{{ e.when }}</div></div></div></sc-for>
       </div>
@@ -116,7 +129,7 @@
       <div class="mk-h"><b>日服資源</b><i>網路上整理好的日服工具與資料站</i></div>
       <sc-for list="{{ jnRes }}" as="g" hint-placeholder-count="3">
         <div style="font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.1em;margin:10px 0 6px">{{ g.cat }}</div>
-        <div class="jn-res"><sc-for list="{{ g.items }}" as="x" hint-placeholder-count="4"><a href="{{ x.u }}" target="_blank" rel="noopener noreferrer"><b>{{ x.n }} ↗︎</b><span>{{ x.d }}</span></a></sc-for></div>
+        <div class="jn-res"><sc-for list="{{ g.items }}" as="x" hint-placeholder-count="4"><a href="{{ x.u }}" target="_blank" rel="noopener noreferrer" title="另開新分頁"><b>{{ x.n }} ↗︎</b><span>{{ x.d }}</span></a></sc-for></div>
       </sc-for>
       <div style="font-size:11px;color:var(--text-3);line-height:1.6;margin-top:12px;padding:9px 11px;border-radius:var(--r-md);background:var(--card-2)">{{ jnResNote }}</div>
     </div>

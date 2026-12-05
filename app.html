@@ -16,13 +16,13 @@ var _v=localStorage.getItem('sekai-visual');if(_v==='ensemble'&&!_s)document.doc
 if(_s||(_v==='ensemble')){var _l=document.createElement('link');_l.id='sc-skins';_l.rel='stylesheet';_l.href='./css/skins.css?v=4d337bed19';document.head.appendChild(_l);}}catch(e){}</script>
 <script>/* 自帶 React（首頁不依賴 unpkg）：把 dc-runtime 的 CDN 網址映射到本站 vendor 檔 */
 window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js":"/vendor/react.production.min.js?v=d949f1c368","https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js":"/vendor/react-dom.production.min.js?v=35f4f974f4"};</script>
-<script src="./support.js?v=d235aa1121"></script>
+<script src="./support.js?v=f3a90bcf30"></script>
 <script>/* 資料檔網址：戳記查 data/stamps.js 的 SC_DATA_V（那個檔每次都向伺服器確認，每日資料更新只改它，主程式不用跟著換新）。
    一律組成絕對網址：js/ai.min.js 是獨立模組，'./data/…' 在它裡面會解析成 /js/data/…（404）。查不到戳記時用整點時間當版本，不會黏住一年期快取 */
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <script src="./data/stamps.js"></script>
 <!-- 主程式跟 HTML 平行下載：不必等 1 MB 的 HTML 解析完、React 載完才開始抓（dc 執行環境用 fetch 讀它，所以 as=fetch） -->
-<link rel="preload" href="./js/app.min.js?v=1014cf871c" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=ea32a88fd2" as="fetch" crossorigin>
 <!-- 圖示、PWA、字型與結構化資料放在真正的 <head>：以前在 <template> 的 helmet 裡，要等 JS 跑起來才會開始抓；爬蟲也看不到 -->
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#eef3fb" media="(prefers-color-scheme: light)">
@@ -695,9 +695,25 @@ img.if-1{transition:opacity .4s cubic-bezier(.4,0,.2,1)}
 @media (max-width:900px){.home-search kbd{display:none}}
 /* 手機：搜尋列縮短基準寬度，「自訂首頁」才不會被星星擠到下一行；主視覺的倒數改靠左，不再置中成一大塊 */
 @media (max-width:640px){.home-search{flex-basis:140px}.se-cd{text-align:left!important;flex:1 1 100%}}
+/* 活動總覽：劇情大綱預設三行，按「展開全文」才全部顯示（以前整段直接輸出，手機一長串） */
+.ev-outline{margin-top:8px}
+.ev-outline summary{list-style:none;cursor:pointer;font-size:13px;color:var(--text-2);line-height:1.75}
+.ev-outline summary::-webkit-details-marker{display:none}
+.ev-outline:not([open]) .ev-ol-t{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ev-outline summary b{display:inline-block;margin-top:2px;font-size:12px;color:var(--accent-deep)}
+.ev-outline[open] summary b{display:none}
+/* 活動資料：活動卡做成按鈕（點開卡片詳情），卡名與加成各一行，不再截成「・」掉到下一行；排名獎勵的前十名列淡底強調 */
+.ei-card{display:flex;align-items:center;gap:7px;padding:5px 7px;border:0;border-radius:var(--r-md);background:var(--card-2);color:var(--text);text-align:left;cursor:pointer;font:inherit;min-width:0}
+.ei-card img{width:40px;height:40px;border-radius:var(--r-sm);background:var(--card);flex:none}
+.ei-cn{display:block;font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ei-cs{display:block;font-size:11px;color:var(--text-3)}
+/* 名次獨立一行、獎勵在下面：卡片只有三欄之一寬，名次欄固定 112px 會把稱號和名稱擠成直排 */
+.ei-rw{display:flex;flex-direction:column;gap:4px;padding:6px 4px;border-top:1px solid var(--border);border-radius:var(--r-xs)}
+.ei-rk{font-family:var(--font-num);font-size:13px;font-weight:800;color:var(--ink)}
+.ei-rw > span:last-child > span{flex-wrap:wrap}
 .mk-h{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:2px;color:var(--text-3);font-weight:700;margin-bottom:10px}
-.mk-h b{font-size:14px;letter-spacing:.3px;color:var(--text)}
-.mk-h i{margin-left:auto;font-style:normal;font-size:11px;letter-spacing:0;color:var(--text-3);font-weight:400;text-align:right}
+.mk-h b{font-size:14px;letter-spacing:.3px;color:var(--text);white-space:nowrap;flex:none}
+.mk-h i{margin-left:auto;min-width:0;font-style:normal;font-size:11px;letter-spacing:0;color:var(--text-3);font-weight:400;text-align:right}
 .mk-lbl{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);margin:8px 0 4px}
 .mk-lbl i{margin-left:auto;font-style:normal;font-size:11px;color:var(--text-3)}
 .mk-in{width:100%;box-sizing:border-box;padding:9px 13px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font:inherit;font-size:14px;outline:0}
@@ -728,7 +744,7 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 
 .u-t4{text-align:right !important}
 .u-fc5{font-size:12px !important;color:var(--text-3) !important}
-.u-cf6{color:var(--ink) !important;font-family:'M PLUS Rounded 1c' !important}
+.u-cf6{color:var(--ink) !important;font-family:var(--font-num) !important}
 .u-whbbb7{width:8px !important;height:20px !important;border-radius:5px !important;background:var(--rainbow) !important;background-size:400% 100% !important}
 .u-fm8{flex:1 !important;min-width:0 !important}
 .u-c9{color:var(--text-2) !important}
@@ -1245,7 +1261,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .jn-tiers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,112px),1fr));gap:6px}
 .jn-tier{padding:8px 10px;border-radius:var(--r-md);background:var(--card-2);animation:popIn .4s cubic-bezier(.2,1.1,.35,1) both}
 .jn-tier b{display:block;font-size:11px;color:var(--text-3);font-weight:800}
-.jn-tier span{font-family:var(--font-num);font-size:16px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.jn-tier > span{font-family:var(--font-num);font-size:16px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
 .jn-top{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border);font-size:13px}
 .jn-top:first-child{border-top:0}
 .jn-rk{width:26px;height:26px;flex:none;border-radius:var(--r-sm);display:grid;place-items:center;font-size:12px;font-weight:900;font-family:'M PLUS Rounded 1c'}
@@ -1266,7 +1282,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .jn-res a{display:block;padding:10px 12px;border-radius:var(--r-md);background:var(--card-2);text-decoration:none;transition:transform .25s cubic-bezier(.34,1.45,.44,1),box-shadow .2s}
 .jn-res a:hover{transform:translateY(-2px);box-shadow:var(--sh-sm)}
 .jn-res b{display:block;font-size:13px;color:var(--ink)}
-.jn-res span{display:block;font-size:11px;color:var(--text-2);line-height:1.5;margin-top:2px}
+.jn-res a > span{display:block;font-size:11px;color:var(--text-2);line-height:1.5;margin-top:2px}
 @media (prefers-reduced-motion:reduce){.srv-pop,.srv-banner,.jn-tier,.jn-ga,.jn-song,.lang-hint,.srv-sw-card{animation:none}.jn-hero::after{animation:none}}
 /* ===== 線上客服（右下角對話窗，程式在 js/help.js） ===== */
 .hp-fab{position:fixed;right:16px;z-index:72;width:56px;height:56px;padding:0;border:0;border-radius:50%;cursor:pointer;color:#fff;background:linear-gradient(135deg,#22c3d6 0%,#3f8cf3 55%,#8b6cf6 100%);box-shadow:0 10px 26px -8px rgba(63,140,243,.65),0 2px 6px rgba(31,42,80,.18);display:grid;place-items:center;transition:transform .45s cubic-bezier(.34,1.56,.44,1),box-shadow .3s,bottom .35s cubic-bezier(.32,.72,.24,1),translate .35s cubic-bezier(.32,.72,.24,1),opacity .25s;animation:hpFabIn .7s cubic-bezier(.34,1.56,.44,1) both;-webkit-tap-highlight-color:transparent}
@@ -2342,7 +2358,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 活動總覽 ========== -->
   <sc-if value="{{ isEvent }}">
-    <sc-tpl src="templates/event.html?v=4782a0dc3f"></sc-tpl>
+    <sc-tpl src="templates/event.html?v=793249cf60"></sc-tpl>
   </sc-if>
 
   <!-- ========== 收藏與待辦 ========== -->
@@ -2367,7 +2383,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 排名 ========== -->
   <sc-if value="{{ isRank }}">
-    <sc-tpl src="templates/rank.html?v=10bb4649bb"></sc-tpl>
+    <sc-tpl src="templates/rank.html?v=4956d59c4f"></sc-tpl>
   </sc-if>
 
   <!-- ========== 計算中心 ========== -->
@@ -2418,7 +2434,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 榜線資料庫 ========== -->
   <sc-if value="{{ isBorderDB }}">
-    <sc-tpl src="templates/border-db.html?v=744deb5250"></sc-tpl>
+    <sc-tpl src="templates/border-db.html?v=addc5e1a11"></sc-tpl>
   </sc-if>
 
   <!-- ========== 我的帳號 ========== -->
@@ -2519,20 +2535,20 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isLookup }}">
-    <sc-tpl src="templates/lookup.html?v=c8557f518a"></sc-tpl>
+    <sc-tpl src="templates/lookup.html?v=ab5ce08367"></sc-tpl>
   </sc-if>
 
   <!-- 活動資料：任一期活動的時程、加成、活動卡、排名獎勵（data/event-info.js） -->
   <!-- ========== 日服現況（日服模式的首頁也是這一頁；資料：data/jp-now.js＋Worker 日服中繼） ========== -->
   <sc-if value="{{ isJpNow }}">
-    <sc-tpl src="templates/jp-now.html?v=4a9be17a64"></sc-tpl>
+    <sc-tpl src="templates/jp-now.html?v=3d04b879e6"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isSched }}">
     <sc-tpl src="templates/sched.html?v=05ae6dbe87"></sc-tpl>
   </sc-if>
   <sc-if value="{{ isEvinfo }}">
-    <sc-tpl src="templates/evinfo.html?v=b5f828b92f"></sc-tpl>
+    <sc-tpl src="templates/evinfo.html?v=abaf7fffd4"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isDistrib }}">
@@ -2769,12 +2785,12 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 活動回顧 ========== -->
   <sc-if value="{{ isRecap }}">
-    <sc-tpl src="templates/recap.html?v=6038582653"></sc-tpl>
+    <sc-tpl src="templates/recap.html?v=018a97b449"></sc-tpl>
   </sc-if>
 
   <!-- ========== 預測準確度 ========== -->
   <sc-if value="{{ isAccuracy }}">
-    <sc-tpl src="templates/accuracy.html?v=936c7ade25"></sc-tpl>
+    <sc-tpl src="templates/accuracy.html?v=2cc55ae2b2"></sc-tpl>
   </sc-if>
 
   <!-- ========== 系統狀態 ========== -->
@@ -2839,7 +2855,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 分析中心 ========== -->
   <sc-if value="{{ isAnalysis }}">
-    <sc-tpl src="templates/analysis.html?v=0dc274135d"></sc-tpl>
+    <sc-tpl src="templates/analysis.html?v=14777b0996"></sc-tpl>
   </sc-if>
 
   <!-- ========== 收集率 ========== -->
@@ -3875,7 +3891,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=1014cf871c"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=ea32a88fd2"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>
