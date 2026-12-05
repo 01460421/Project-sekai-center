@@ -138,7 +138,7 @@ const CSS = `
 .amp-pl .mo .ph{display:grid;place-items:center;color:rgba(255,255,255,.5);grid-column:1/-1;grid-row:1/-1}.amp-pl .mo .ph svg{width:40%;height:40%}
 .amp-pl b{display:block;margin-top:8px;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .amp-pl span{font-size:12px;color:rgba(255,255,255,.6)}
-.amp-pl.new .mo{border:1.5px dashed rgba(255,255,255,.4);background:none}
+.amp-pl.pnew .mo{border:1.5px dashed rgba(255,255,255,.4);background:none}
 .amp-seg{display:inline-flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.12)}
 .amp-seg button{border:0;background:none;color:rgba(255,255,255,.75);font:inherit;font-size:12.5px;font-weight:700;padding:5px 11px;border-radius:999px;cursor:pointer}
 .amp-seg button[aria-pressed="true"]{background:#fff;color:#111}
@@ -453,7 +453,7 @@ function renderLib(side) {
   side.innerHTML = `<div class="amp-h"><b>${esc(tr('我的播放清單'))}</b><span style="font-size:12px;opacity:.65">${pls.length} / ${MAX_PL}</span></div>
     <div class="amp-list"><div class="amp-plg">
       ${pls.map(p => `<button type="button" class="amp-pl" data-act="plopen" data-id="${esc(p.id)}">${mosaic(p.ids)}<b>${esc(p.name)}</b><span>${p.ids.length} ${esc(tr('首'))}</span></button>`).join('')}
-      ${pls.length < MAX_PL ? `<button type="button" class="amp-pl new" data-act="plnew"><div class="mo"><span class="ph">${IC.plus}</span></div><b>${esc(tr('新增播放清單'))}</b><span>${esc(tr('可以自己取名'))}</span></button>` : ''}
+      ${pls.length < MAX_PL ? `<button type="button" class="amp-pl pnew" data-act="plnew"><div class="mo"><span class="ph">${IC.plus}</span></div><b>${esc(tr('新增播放清單'))}</b><span>${esc(tr('可以自己取名'))}</span></button>` : ''}
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px">
       <button type="button" class="amp-btn ghost" data-act="pickplay" style="margin:0">${esc(tr('看封面選一首播放'))}</button>
