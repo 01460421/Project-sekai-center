@@ -22,7 +22,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <script src="./data/stamps.js"></script>
 <!-- 主程式跟 HTML 平行下載：不必等 1 MB 的 HTML 解析完、React 載完才開始抓（dc 執行環境用 fetch 讀它，所以 as=fetch） -->
-<link rel="preload" href="./js/app.min.js?v=7d84857d93" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=5b8dec9775" as="fetch" crossorigin>
 <!-- 圖示、PWA、字型與結構化資料放在真正的 <head>：以前在 <template> 的 helmet 裡，要等 JS 跑起來才會開始抓；爬蟲也看不到 -->
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#eef3fb" media="(prefers-color-scheme: light)">
@@ -661,6 +661,20 @@ img.if-1{transition:opacity .4s cubic-bezier(.4,0,.2,1)}
 .set-btn{display:inline-flex;align-items:center;padding:7px 15px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
 .set-btn-p{border-color:transparent;background:var(--cta);color:#fff}
 .set-btn-s{padding:4px 12px;font-size:11px}
+/* 後台（templates/admin-page.html）沿用設定頁的卡片與按鈕，只補幾個後台專用的小樣式 */
+.adm-tabs{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;padding:4px;margin-bottom:14px;border:1px solid var(--border);border-radius:20px;background:var(--bg-soft);max-width:100%}
+.adm-tab{padding:7px 15px;border:0;border-radius:16px;background:transparent;color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer}
+.adm-tab[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:var(--sh-xs)}
+.adm-card{margin-bottom:13px}
+.adm-t{font-size:15px;font-weight:800;color:var(--ink);margin-bottom:8px}
+.adm-num{font:800 20px/1.25 var(--font-num);color:var(--ink)}
+.adm-k{font-size:11px;font-weight:700;color:var(--text-3)}
+.adm-empty{font-size:13px;color:var(--text-3)}
+.set-btn.adm-ghost{background:transparent;border-style:dashed;color:var(--text-3)}
+.set-btn.adm-tall{min-height:38px}
+.adm-in{min-height:38px;padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--bg,transparent);color:var(--text);font:inherit;font-size:13px}
+.adm-in:focus{outline:none;border-color:var(--accent-solid)}
+@media (max-width:640px){.adm-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.adm-tab{flex:none;white-space:nowrap}}
 .set-mv{padding:3px 9px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card-2);color:var(--text-2);font-size:11px;cursor:pointer}
 .set-tg{min-width:52px;font-weight:700}
 @media (max-width:700px){.set-k{flex:1 1 100%}.set-v,.set-seg{min-width:0;flex:1 1 100%;max-width:none}.set-card{padding:14px 15px}}
@@ -2500,7 +2514,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 
   <!-- ========== 管理後台 ========== -->
   <sc-if value="{{ isAdminPage }}">
-    <sc-tpl src="templates/admin-page.html?v=1b785724c1"></sc-tpl>
+    <sc-tpl src="templates/admin-page.html?v=f2055e6a45"></sc-tpl>
   </sc-if>
 
   <!-- ========== 製作與致謝 ========== -->
@@ -3796,7 +3810,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=7d84857d93"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=5b8dec9775"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

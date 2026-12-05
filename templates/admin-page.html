@@ -8,11 +8,13 @@
     </sc-if>
     <sc-if value="{{ admOk }}">
       <!-- 儀表板分頁 -->
-      <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:13px">
-        <sc-for list="{{ dashTabs }}" as="t" hint-placeholder-count="5">
-          <button type="button" onClick="{{ onDashTab }}" data-v="{{ t.v }}" style="padding:7px 16px;border:1px solid {{ t.bd }};border-radius:999px;background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;cursor:pointer;box-shadow:{{ t.sh }}">{{ t.n }}</button>
-        </sc-for>
-        <button type="button" onClick="{{ onDashReload }}" style="padding:7px 14px;border:1px dashed var(--border-2);border-radius:999px;background:transparent;color:var(--text-3);font-size:12px;font-weight:700;cursor:pointer">重新整理</button>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px">
+        <div class="adm-tabs" role="tablist" aria-label="後台分頁" style="margin-bottom:0">
+          <sc-for list="{{ dashTabs }}" as="t" hint-placeholder-count="5">
+            <button type="button" onClick="{{ onDashTab }}" data-v="{{ t.v }}" class="adm-tab" aria-pressed="{{ t.on }}">{{ t.n }}</button>
+          </sc-for>
+        </div>
+        <button type="button" onClick="{{ onDashReload }}" class="set-btn adm-ghost">重新整理</button>
         <span style="font-size:12px;color:var(--bad)">{{ dashErr }}</span>
       </div>
 
@@ -21,15 +23,15 @@
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));gap:10px;margin-bottom:13px">
           <sc-for list="{{ dashCards }}" as="c" hint-placeholder-count="10">
             <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 14px;background:var(--card);box-shadow:var(--sh-xs)">
-              <div style="font-size:11px;color:var(--text-3);font-weight:700">{{ c.k }}</div>
-              <div style="font-size:20px;font-weight:800;color:var(--ink);font-family:var(--font-num);line-height:1.25">{{ c.v }}</div>
+              <div class="adm-k">{{ c.k }}</div>
+              <div class="adm-num">{{ c.v }}</div>
               <div style="font-size:11px;color:var(--text-3)">{{ c.sub }}</div>
             </div>
           </sc-for>
         </div>
 
         <sc-if value="{{ dashChartOk }}">
-          <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:15px 17px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:13px">
+          <div class="set-card adm-card">
             <div style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:4px">最近 14 天</div>
             <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:9px">
               <sc-for list="{{ dashPaths }}" as="p" hint-placeholder-count="3">
@@ -53,9 +55,9 @@
           </div>
         </sc-if>
 
-        <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:15px 17px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:13px">
-          <div style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:8px">AI 用量前幾名</div>
-          <sc-if value="{{ dashNoTop }}"><div style="font-size:13px;color:var(--text-3)">還沒有人用過。</div></sc-if>
+        <div class="set-card adm-card">
+          <div class="adm-t">AI 用量前幾名</div>
+          <sc-if value="{{ dashNoTop }}"><div class="adm-empty">還沒有人用過。</div></sc-if>
           <sc-for list="{{ dashAiTop }}" as="r" hint-placeholder-count="3">
             <div style="display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--border)">
               <span style="flex:1;font-size:13px;color:var(--text)">{{ r.name }}</span>
@@ -68,7 +70,7 @@
 
       <!-- 使用者 -->
       <sc-if value="{{ dashIsUsers }}">
-        <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:15px 17px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:13px">
+        <div class="set-card adm-card">
           <sc-for list="{{ dashUserRows }}" as="u" hint-placeholder-count="6">
             <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border)">
               <span style="flex:1;min-width:120px;font-size:13px;font-weight:700;color:var(--ink)">{{ u.name }}<span style="font-size:11px;font-weight:700;color:var(--accent-deep);margin-left:6px">{{ u.admin }}</span></span>
@@ -82,7 +84,7 @@
 
       <!-- 訂閱 -->
       <sc-if value="{{ dashIsWatches }}">
-        <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:15px 17px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:13px">
+        <div class="set-card adm-card">
           <sc-for list="{{ dashWatchRows }}" as="w" hint-placeholder-count="6">
             <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border)">
               <span style="flex:1;min-width:130px;font-size:13px;color:var(--ink)">{{ w.name }}</span>
@@ -97,7 +99,7 @@
 
       <!-- AI 稽核 -->
       <sc-if value="{{ dashIsAi }}">
-        <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:15px 17px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:13px">
+        <div class="set-card adm-card">
           <sc-for list="{{ dashAiRows }}" as="r" hint-placeholder-count="8">
             <div style="padding:8px 0;border-top:1px solid var(--border)">
               <div style="display:flex;gap:9px;align-items:baseline;flex-wrap:wrap">
@@ -114,7 +116,7 @@
 
       <!-- 系統健康 -->
       <sc-if value="{{ dashIsHealth }}">
-        <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:15px 17px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:13px">
+        <div class="set-card adm-card">
           <sc-for list="{{ dashHealth }}" as="h" hint-placeholder-count="8">
             <div style="display:flex;gap:10px;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border)">
               <span style="font-size:12px;color:var(--text-2);font-family:var(--font-num)">{{ h.k }}</span>
@@ -130,14 +132,14 @@
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-bottom:13px">
           <sc-for list="{{ teleCards }}" as="c" hint-placeholder-count="4">
             <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 14px;background:var(--card);box-shadow:var(--sh-xs)">
-              <div style="font-size:11px;color:var(--text-3);font-weight:700">{{ c.k }}</div>
-              <div style="font-size:20px;font-weight:800;color:var(--ink);font-family:var(--font-num);line-height:1.25">{{ c.v }}</div>
+              <div class="adm-k">{{ c.k }}</div>
+              <div class="adm-num">{{ c.v }}</div>
               <div style="font-size:11px;color:var(--text-3)">{{ c.sub }}</div>
             </div>
           </sc-for>
         </div>
-        <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:15px 17px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:13px">
-          <div style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:8px">每日頁面次數</div>
+        <div class="set-card adm-card">
+          <div class="adm-t">每日頁面次數</div>
           <div style="display:flex;align-items:flex-end;gap:3px;height:72px">
             <sc-for list="{{ teleDays }}" as="d" hint-placeholder-count="30">
               <div title="{{ d.tip }}" style="flex:1;height:{{ d.w }};background:var(--accent);border-radius:3px 3px 0 0;opacity:.85"></div>
@@ -147,7 +149,7 @@
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:13px;margin-bottom:13px">
           <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:15px 17px;background:var(--card);box-shadow:var(--sh-xs)">
-            <div style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:6px">頁面（近 30 天）</div>
+            <div class="adm-t">頁面（近 30 天）</div>
             <sc-for list="{{ telePages }}" as="p" hint-placeholder-count="20">
               <div style="position:relative;display:flex;gap:8px;align-items:center;padding:4px 6px;font-size:12px;border-radius:var(--r-sm);overflow:hidden">
                 <div style="position:absolute;left:0;top:0;bottom:0;width:{{ p.w }};background:color-mix(in oklab,var(--accent) 14%,transparent);border-radius:var(--r-sm)"></div>
@@ -173,9 +175,9 @@
             </sc-for>
           </div>
         </div>
-        <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:15px 17px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:13px">
-          <div style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:6px">錯誤（JS 例外與資料載入失敗，近 30 天）</div>
-          <sc-if value="{{ teleNoErr }}"><div style="font-size:13px;color:var(--text-3)">沒有收到任何錯誤。</div></sc-if>
+        <div class="set-card adm-card">
+          <div class="adm-t">錯誤（JS 例外與資料載入失敗，近 30 天）</div>
+          <sc-if value="{{ teleNoErr }}"><div class="adm-empty">沒有收到任何錯誤。</div></sc-if>
           <sc-for list="{{ teleErrors }}" as="e" hint-placeholder-count="10">
             <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--border);font-size:12px">
               <span style="flex:none;padding:1px 7px;border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:700">{{ e.kind }}</span>
@@ -194,15 +196,15 @@
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:10px;margin-bottom:13px">
         <sc-for list="{{ admStatCards }}" as="c" hint-placeholder-count="4">
           <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:13px 15px;background:var(--card);box-shadow:var(--sh-xs)">
-            <div style="font-size:11px;color:var(--text-3);font-weight:700">{{ c.k }}</div>
-            <div style="font-size:20px;font-weight:800;color:var(--ink);font-family:var(--font-num)">{{ c.v }}</div>
+            <div class="adm-k">{{ c.k }}</div>
+            <div class="adm-num">{{ c.v }}</div>
           </div>
         </sc-for>
       </div>
 
       <!-- AI 金鑰（worker/src/secrets.js）：貼上就加密存 D1，原文不再顯示；Cloudflare 上有設同名金鑰時以 Cloudflare 為準 -->
-      <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:16px 18px;margin-bottom:13px">
-        <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:4px">AI 金鑰</div>
+      <div class="set-card adm-card">
+        <div class="adm-t">AI 金鑰</div>
         <div style="font-size:12px;color:var(--text-3);line-height:1.75;margin-bottom:8px">貼上後會加密保存，之後只看得到末四碼；一分鐘內全站生效。Cloudflare 上若也設了同名金鑰，以 Cloudflare 的為準。</div>
         <sc-for list="{{ secRows }}" as="k" hint-placeholder-count="1">
           <div style="padding:9px 0;border-top:1px solid var(--border)">
@@ -212,17 +214,17 @@
               <span style="font-size:12px;font-weight:700;color:{{ k.fg }}">{{ k.status }}</span>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-              <input type="password" autocomplete="off" spellcheck="false" placeholder="貼上新的金鑰" aria-label="{{ k.name }}" value="{{ secVal }}" onInput="{{ onField }}" data-k="secVal" style="flex:1;min-width:180px;padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:38px;outline:none">
-              <button type="button" onClick="{{ onSecSave }}" data-name="{{ k.name }}" disabled="{{ secBusy }}" style="padding:8px 16px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:12px;font-weight:800;cursor:pointer;min-height:38px">儲存</button>
-              <button type="button" onClick="{{ onSecTest }}" data-name="{{ k.name }}" disabled="{{ secBusy }}" style="padding:8px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer;min-height:38px">測試</button>
-              <sc-if value="{{ k.canDel }}"><button type="button" onClick="{{ onSecDel }}" data-name="{{ k.name }}" style="padding:8px 14px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text-3);font-size:12px;font-weight:700;cursor:pointer;min-height:38px">刪除</button></sc-if>
+              <input type="password" autocomplete="off" spellcheck="false" placeholder="貼上新的金鑰" aria-label="{{ k.name }}" value="{{ secVal }}" onInput="{{ onField }}" data-k="secVal" class="adm-in" style="flex:1;min-width:180px">
+              <button type="button" onClick="{{ onSecSave }}" data-name="{{ k.name }}" disabled="{{ secBusy }}" class="set-btn set-btn-p adm-tall">儲存</button>
+              <button type="button" onClick="{{ onSecTest }}" data-name="{{ k.name }}" disabled="{{ secBusy }}" class="set-btn adm-tall">測試</button>
+              <sc-if value="{{ k.canDel }}"><button type="button" onClick="{{ onSecDel }}" data-name="{{ k.name }}" class="set-btn adm-ghost adm-tall">刪除</button></sc-if>
             </div>
           </div>
         </sc-for>
         <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border)">
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <span style="flex:1;min-width:200px;font-size:12px;color:var(--text-2)">完整版伴奏搜尋：{{ ytiText }}</span>
-            <button type="button" onClick="{{ onYtiRun }}" disabled="{{ ytiBusy }}" style="padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">立即搜 10 首</button>
+            <button type="button" onClick="{{ onYtiRun }}" disabled="{{ ytiBusy }}" class="set-btn">立即搜 10 首</button>
           </div>
           <sc-for list="{{ ytiRows }}" as="y" hint-placeholder-count="3">
             <div style="display:flex;gap:8px;font-size:11px;padding:3px 0"><span style="color:var(--text-3);font-family:var(--font-num);min-width:44px">{{ y.id }}</span><span style="color:{{ y.fg }};word-break:break-all">{{ y.t }}</span></div>
@@ -232,9 +234,9 @@
       </div>
 
       <!-- 首頁二選一問卷統計（worker/src/survey.js）：每題兩個選項的票數、最近留言 -->
-      <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:16px 18px;margin-bottom:13px">
+      <div class="set-card adm-card">
         <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px"><div style="font-size:14px;font-weight:800;color:var(--ink)">首頁問卷</div><span style="font-size:12px;color:var(--text-3)">{{ svText }}</span></div>
-        <sc-if value="{{ svNone }}"><div style="font-size:13px;color:var(--text-3)">還沒有人填。</div></sc-if>
+        <sc-if value="{{ svNone }}"><div class="adm-empty">還沒有人填。</div></sc-if>
         <sc-for list="{{ svRows }}" as="q" hint-placeholder-count="4">
           <div style="padding:7px 0;border-top:1px solid var(--border)">
             <div style="display:flex;gap:8px;align-items:baseline;font-size:12px;margin-bottom:4px"><span style="flex:none;padding:0 6px;border-radius:999px;background:var(--bg-soft);color:var(--text-3);font-size:10px;font-weight:700">{{ q.fb }}</span><span style="font-weight:700;color:var(--ink)">{{ q.q }}</span></div>
@@ -248,11 +250,11 @@
       </div>
 
       <!-- 練歌房 AI 歌詞紀錄：一般用戶也能無限辨識，每次叫 AI 都記一筆（成功、失敗都記；快取命中不記） -->
-      <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:16px 18px;margin-bottom:13px">
-        <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:8px">練歌房 AI 歌詞紀錄</div>
+      <div class="set-card adm-card">
+        <div class="adm-t">練歌房 AI 歌詞紀錄</div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;padding:10px 12px;border:1px dashed var(--border);border-radius:var(--r-md)">
           <span style="flex:1;min-width:220px;font-size:12px;color:var(--text-2)">預先辨識排程：{{ asrJobText }}</span>
-          <button type="button" onClick="{{ onAsrJobToggle }}" disabled="{{ asrJobBusy }}" style="padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">{{ asrJobBtn }}</button>
+          <button type="button" onClick="{{ onAsrJobToggle }}" disabled="{{ asrJobBusy }}" class="set-btn">{{ asrJobBtn }}</button>
         </div>
         <sc-for list="{{ asrJobFails }}" as="f" hint-placeholder-count="0">
           <div style="display:flex;gap:8px;font-size:11px;padding:2px 0"><span style="color:var(--text-3);font-family:var(--font-num);min-width:44px">{{ f.id }}</span><span style="color:var(--text-2);word-break:break-all">{{ f.t }}</span></div>
@@ -260,13 +262,13 @@
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:9px;margin-bottom:10px">
           <sc-for list="{{ lyrLogStats }}" as="c" hint-placeholder-count="3">
             <div style="border:1px solid var(--border);border-radius:var(--r-md);padding:10px 12px;background:var(--card-2)">
-              <div style="font-size:11px;color:var(--text-3);font-weight:700">{{ c.k }}・今天</div>
-              <div style="font-size:20px;font-weight:800;color:var(--ink);font-family:var(--font-num)">{{ c.v }}</div>
+              <div class="adm-k">{{ c.k }}・今天</div>
+              <div class="adm-num">{{ c.v }}</div>
               <div style="font-size:11px;color:var(--text-2)">{{ c.sub }}</div>
             </div>
           </sc-for>
         </div>
-        <sc-if value="{{ lyrLogNone }}"><div style="font-size:13px;color:var(--text-3)">還沒有紀錄。</div></sc-if>
+        <sc-if value="{{ lyrLogNone }}"><div class="adm-empty">還沒有紀錄。</div></sc-if>
         <sc-for list="{{ lyrLogRows }}" as="r" hint-placeholder-count="5">
           <div style="display:flex;gap:9px;align-items:baseline;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--border);font-size:12px">
             <span style="color:var(--text-3);font-family:var(--font-num);min-width:128px">{{ r.when }}</span>
@@ -280,7 +282,7 @@
       </div>
 
       <sc-if value="{{ auShow }}">
-        <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:16px 18px;margin-bottom:13px">
+        <div class="set-card adm-card">
           <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:10px">
             <div class="u-ffc20">AI 用量與費用</div>
             <div class="u-f1"></div>
@@ -289,8 +291,8 @@
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:9px;margin-bottom:12px">
             <sc-for list="{{ auTotals }}" as="t" hint-placeholder-count="4">
               <div style="border:1px solid var(--border);border-radius:var(--r-md);padding:10px 12px;background:var(--card-2)">
-                <div style="font-size:11px;color:var(--text-3);font-weight:700">{{ t.k }}</div>
-                <div style="font-size:20px;font-weight:800;color:var(--ink);font-family:var(--font-num)">{{ t.cost }}</div>
+                <div class="adm-k">{{ t.k }}</div>
+                <div class="adm-num">{{ t.cost }}</div>
                 <div style="font-size:11px;color:var(--text-2)">{{ t.calls }} 次・{{ t.tok }} tokens</div>
               </div>
             </sc-for>
@@ -301,7 +303,7 @@
             </sc-for>
           </div>
           <div style="font-size:11px;color:var(--text-3);margin-bottom:12px">近 14 天每日費用，滑過看數字。</div>
-          <sc-if value="{{ auNoUsers }}"><div style="font-size:13px;color:var(--text-3)">近 30 天沒有任何 AI 呼叫。</div></sc-if>
+          <sc-if value="{{ auNoUsers }}"><div class="adm-empty">近 30 天沒有任何 AI 呼叫。</div></sc-if>
           <sc-for list="{{ auUsers }}" as="u" hint-placeholder-count="3">
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border);font-size:13px">
               <div style="flex:1;min-width:140px;font-weight:800;color:var(--ink)">{{ u.name }} <span style="font-size:11px;color:var(--accent-deep)">{{ u.tag }}</span></div>
@@ -315,7 +317,7 @@
         </div>
       </sc-if>
 
-      <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:16px 18px;margin-bottom:13px">
+      <div class="set-card adm-card">
         <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:9px">待審核申請（{{ admPendingN }}）</div>
         <sc-if value="{{ admNoPending }}"><div style="font-size:13px;color:var(--text-3);padding:8px 0">目前沒有待審核的申請。</div></sc-if>
         <sc-for list="{{ admUserRows }}" as="u" hint-placeholder-count="3">
@@ -326,8 +328,8 @@
               <div class="u-fc2">{{ u.email }}　{{ u.when }}</div>
               <div style="font-size:12px;color:var(--text-2);margin-top:3px">{{ u.note }}</div>
             </div>
-            <button type="button" onClick="{{ onApprove }}" data-id="{{ u.id }}" style="padding:7px 15px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:12px;font-weight:800;cursor:pointer">核准</button>
-            <button type="button" onClick="{{ onReject }}" data-id="{{ u.id }}" style="padding:7px 15px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">拒絕</button>
+            <button type="button" onClick="{{ onApprove }}" data-id="{{ u.id }}" class="set-btn set-btn-p">核准</button>
+            <button type="button" onClick="{{ onReject }}" data-id="{{ u.id }}" class="set-btn">拒絕</button>
             <sc-if value="{{ u.hasReview }}">
               <div style="flex-basis:100%;margin-top:7px">
                 <div style="padding:10px 13px;border-radius:var(--r-md);background:var(--card-2);border:1px solid var(--border)">
@@ -348,8 +350,8 @@
       </div>
 
       <sc-if value="{{ crHasPend }}">
-        <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:16px 18px;margin-bottom:13px">
-          <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:4px">待入帳的點數訂單（{{ crPendN }}）</div>
+        <div class="set-card adm-card">
+          <div class="adm-t">待入帳的點數訂單（{{ crPendN }}）</div>
           <div style="font-size:12px;color:var(--text-3);line-height:1.75;margin-bottom:7px">
             站上不接金流，所以「錢收到了沒」只有你知道。核對到對帳碼相符的款項再按入帳。<br>
             入帳是冪等的：重複按或兩個管理員同時按，都只會加一次點數。
@@ -361,15 +363,15 @@
                 <div class="u-ffc12">{{ o.what }}</div>
                 <div class="u-fc2">{{ o.who }}　{{ o.when }}</div>
               </div>
-              <button type="button" onClick="{{ onConfirmOrder }}" data-id="{{ o.id }}" style="padding:7px 15px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:12px;font-weight:800;cursor:pointer">確認已收款，入帳</button>
+              <button type="button" onClick="{{ onConfirmOrder }}" data-id="{{ o.id }}" class="set-btn set-btn-p">確認已收款，入帳</button>
             </div>
           </sc-for>
         </div>
       </sc-if>
 
       <sc-if value="{{ admHasAuto }}">
-        <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:16px 18px;margin-bottom:13px">
-          <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:4px">自動核准，待你覆核（{{ admAutoN }}）</div>
+        <div class="set-card adm-card">
+          <div class="adm-t">自動核准，待你覆核（{{ admAutoN }}）</div>
           <div style="font-size:12px;color:var(--text-3);line-height:1.75;margin-bottom:7px">
             這些帳號通過了自動審核，但還沒有人真的看過。在你按下確認之前，它們的 AI 用量被壓在試用額度，
             所以就算自動審核誤放行了誰，損失也有上限。確認後才恢復正常額度。
@@ -381,15 +383,15 @@
                 <div class="u-ffc12">{{ u.name }}</div>
                 <div class="u-fc2">{{ u.email }}　自動核准於 {{ u.when }}</div>
               </div>
-              <button type="button" onClick="{{ onApprove }}" data-id="{{ u.id }}" style="padding:7px 15px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:12px;font-weight:800;cursor:pointer">確認（解除試用）</button>
-              <button type="button" onClick="{{ onReject }}" data-id="{{ u.id }}" style="padding:7px 15px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">撤銷</button>
+              <button type="button" onClick="{{ onApprove }}" data-id="{{ u.id }}" class="set-btn set-btn-p">確認（解除試用）</button>
+              <button type="button" onClick="{{ onReject }}" data-id="{{ u.id }}" class="set-btn">撤銷</button>
             </div>
           </sc-for>
         </div>
       </sc-if>
 
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:16px 18px">
-        <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:4px">助手在哪裡</div>
+        <div class="adm-t">助手在哪裡</div>
         <div style="font-size:12px;color:var(--text-3);line-height:1.8">
           站內助手已經移到左側的「站內助手」獨立頁面，一般已核准的使用者也能用（每日有用量上限）。
           這一頁專門放使用者審核與站台統計。
