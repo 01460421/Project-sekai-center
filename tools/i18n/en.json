@@ -14435,5 +14435,8 @@
 "預設跟客服鈕對齊": "Lines up with the help button by default",
 "iPad 播放中斷修正": "Fixed playback interruptions on iPad",
 "誤判播完時會接回原位置繼續播。": "If a song is wrongly reported as finished, it resumes where it was.",
-"誤判播完時會接回原位置繼續播": "If a song is wrongly reported as finished, it resumes where it was"
+"誤判播完時會接回原位置繼續播": "If a song is wrongly reported as finished, it resumes where it was",
+"播放器封面改高畫質": "Player covers are now high resolution",
+"歌詞不再蓋到底部按鈕，黑線也拿掉了。": "Lyrics no longer cover the bottom buttons, and the stray black line is gone.",
+"歌詞不再蓋到底部按鈕，黑線也拿掉了": "Lyrics no longer cover the bottom buttons, and the stray black line is gone"
 }
