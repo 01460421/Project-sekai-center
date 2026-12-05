@@ -14428,5 +14428,9 @@
 "這首沒有這個版本": "This song has no such version",
 "播放器可切換原版／世界版": "Player can switch original / SEKAI ver.",
 "歌名旁直接切換，立刻重播。": "Switch next to the title; it replays right away.",
-"歌名旁直接切換，立刻重播": "Switch next to the title; it replays right away"
+"歌名旁直接切換，立刻重播": "Switch next to the title; it replays right away",
+"小唱片可以拖到邊緣": "The mini disc can be dragged to an edge",
+"放開自動吸附左右邊。預設跟客服鈕對齊。": "Release to snap to the left or right edge. Lines up with the help button by default.",
+"放開自動吸附左右邊": "Release to snap to the left or right edge",
+"預設跟客服鈕對齊": "Lines up with the help button by default"
 }

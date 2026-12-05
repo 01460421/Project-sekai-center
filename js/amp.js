@@ -48,6 +48,8 @@ const CSS = `
 .amp-mini.disc.on .am-art{animation:ampSpin 9s linear infinite}
 .amp-mini.disc .am-hole{display:grid;place-items:center;position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:rgba(10,14,28,.55);color:#fff;pointer-events:none}
 .amp-mini.disc .am-hole svg{width:12px;height:12px}
+.amp-mini.disc{touch-action:none;transition:left .4s cubic-bezier(.34,1.35,.5,1),top .4s cubic-bezier(.34,1.35,.5,1),opacity .2s}
+.amp-mini.disc.drag{transition:none;cursor:grabbing;box-shadow:0 18px 40px -12px rgba(0,0,0,.45)}
 @keyframes ampSpin{to{transform:rotate(360deg)}}
 @keyframes ampDiscIn{from{transform:scale(.6);opacity:0}}
 @media (prefers-reduced-motion:reduce){.amp-mini.disc.on .am-art,.amp-mini.disc{animation:none}}
@@ -259,10 +261,63 @@ async function fetchLyrics(abn, force) {
 /* ---- 迷你播放器 ---- */
 const DISCK = 'sekai-amp-disc';
 const discOn = () => { try { return localStorage.getItem(DISCK) === '1'; } catch (e) { return false; } };
+/* 唱片的位置：預設停在客服鈕正上方、中心線對齊；可以拖，放開就吸到最近的左／右邊緣（右邊時跟客服鈕同一條中心線、自動避開它）。
+   記「哪一邊」和「離底部多遠」，換螢幕大小也站得住 */
+const DPK = 'sekai-amp-disc-pos', D = 62;
+const dpGet = () => { try { return JSON.parse(localStorage.getItem(DPK) || 'null') || {}; } catch (e) { return {}; } };
+function fabRect() {
+  const f = document.querySelector('.hp-fab'); if (!f || root().classList.contains('sw-no-hp')) return null;
+  const r = f.getBoundingClientRect(); return r.width ? r : null;
+}
+function discBounds() {
+  const dk = document.querySelector('.dock'), dr = dk && dk.getClientRects().length ? dk.getBoundingClientRect() : null;
+  return { min: 72, max: (dr ? dr.top : innerHeight) - D - 10 };
+}
+function discX(side, fr) {
+  const cx = fr ? fr.left + fr.width / 2 : innerWidth - 16 - 28;
+  return side === 'l' ? Math.max(8, Math.round(innerWidth - cx - D / 2)) : Math.round(cx - D / 2);
+}
+function placeDisc() {
+  const m = ui && ui.mini; if (!m || !m.classList.contains('disc') || m._drag) return;
+  const fr = fabRect(), pos = dpGet(), side = pos.side === 'l' ? 'l' : 'r', bd = discBounds();
+  let y = pos.b == null ? (fr ? fr.top - 14 - D : bd.max) : innerHeight - pos.b - D;
+  y = Math.max(bd.min, Math.min(bd.max, y));
+  if (side === 'r' && fr && y + D > fr.top - 10 && y < fr.bottom + 10) y = Math.max(bd.min, fr.top - 14 - D);   // 右邊別疊到客服鈕
+  const x = discX(side, fr);
+  if (m.style.left !== x + 'px' || m.style.top !== Math.round(y) + 'px') { m.style.left = x + 'px'; m.style.top = Math.round(y) + 'px'; m.style.right = 'auto'; m.style.bottom = 'auto'; }
+}
+function discDrag(m) {
+  m.addEventListener('pointerdown', e => {
+    if (!m.classList.contains('disc') || e.button > 0) return;
+    const r = m.getBoundingClientRect();
+    m._drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, x0: e.clientX, y0: e.clientY, moved: false };
+    try { m.setPointerCapture(e.pointerId); } catch (er) {}
+  });
+  m.addEventListener('pointermove', e => {
+    const d = m._drag; if (!d) return;
+    if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 6) return;
+    d.moved = true; m.classList.add('drag');
+    const bd = discBounds();
+    m.style.left = Math.max(4, Math.min(innerWidth - D - 4, e.clientX - d.dx)) + 'px';
+    m.style.top = Math.max(bd.min, Math.min(bd.max, e.clientY - d.dy)) + 'px';
+    m.style.right = 'auto'; m.style.bottom = 'auto';
+  });
+  const up = () => {
+    const d = m._drag; if (!d) return; m._drag = null; m.classList.remove('drag');
+    if (!d.moved) return;
+    m._noclick = true; setTimeout(() => { m._noclick = false; }, 400);
+    const r = m.getBoundingClientRect();
+    try { localStorage.setItem(DPK, JSON.stringify({ side: r.left + D / 2 < innerWidth / 2 ? 'l' : 'r', b: Math.round(innerHeight - r.bottom) })); } catch (er) {}
+    placeDisc();
+  };
+  m.addEventListener('pointerup', up); m.addEventListener('pointercancel', up);
+  addEventListener('resize', () => placeDisc());
+}
 function setDisc(on) {
   try { on ? localStorage.setItem(DISCK, '1') : localStorage.removeItem(DISCK); } catch (e) {}
   const m = ui && ui.mini; if (!m) return;
-  m.classList.toggle('disc', on); m.title = on ? tr('展開播放器') : ''; m.setAttribute('aria-label', tr(on ? '展開播放器' : '播放器'));
+  m.classList.toggle('disc', on);
+  if (!on) ['left', 'top', 'right', 'bottom'].forEach(k => m.style.removeProperty(k)); m.title = on ? tr('展開播放器') : ''; m.setAttribute('aria-label', tr(on ? '展開播放器' : '播放器'));
   syncMini();
 }
 function buildMini() {
@@ -272,7 +327,9 @@ function buildMini() {
     <button type="button" class="am-pp" aria-label="${esc(tr('播放'))}">${IC.play}</button><button type="button" class="am-nx" aria-label="${esc(tr('下一首'))}">${IC.next}</button>
     <button type="button" class="am-min" aria-label="${esc(tr('收成唱片'))}" title="${esc(tr('收成唱片'))}">${IC.down}</button><span class="am-hole"></span><div class="am-bar"><i></i></div>`;
   if (discOn()) m.classList.add('disc');
+  discDrag(m);
   m.addEventListener('click', e => {
+    if (m._noclick) { m._noclick = false; return; }   // 剛拖完放開，不算點一下
     if (e.target.closest('.am-pp')) { e.stopPropagation(); if (curSong() || audio()) A._plCtl('toggle'); else openFull('lib'); sync(); return; }
     if (e.target.closest('.am-nx')) { e.stopPropagation(); A._plCtl('next'); setTimeout(sync, 120); return; }
     if (e.target.closest('.am-min')) { e.stopPropagation(); setDisc(true); return; }
@@ -295,7 +352,7 @@ function syncMini() {
   const a = audio(), pct = (a && a.duration ? Math.min(100, a.currentTime / a.duration * 100) : 0);
   m.querySelector('.am-bar i').style.width = pct + '%';
   m.classList.toggle('on', on);
-  if (m.classList.contains('disc')) { m.style.setProperty('--amp-p', pct.toFixed(1) + '%'); const h = m.querySelector('.am-hole'); const ic = on ? 'pause' : 'play'; if (h.dataset.ic !== ic) { h.dataset.ic = ic; h.innerHTML = IC[ic]; } }
+  if (m.classList.contains('disc')) { placeDisc(); m.style.setProperty('--amp-p', pct.toFixed(1) + '%'); const h = m.querySelector('.am-hole'); const ic = on ? 'pause' : 'play'; if (h.dataset.ic !== ic) { h.dataset.ic = ic; h.innerHTML = IC[ic]; } }
 }
 
 /* ---- 全螢幕 ---- */
