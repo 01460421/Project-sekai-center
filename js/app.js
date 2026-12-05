@@ -5442,7 +5442,7 @@ class Component extends DCLogic {
   /* 3D 試衣間：程式 js/cos3d.js（three.js 在 vendor/three/，真的要畫才載）＋服裝表＋3D 對照表，進頁才抓 */
   loadCos3d() {
     if (this._c3P) { if (this.c3Pending) this.c3Pending(); return this._c3P; }
-    this._c3P = Promise.all([import(scData('costumes.js')), import(scData('costume3d.js')), this.c3Vals ? null : import('./js/cos3d.js?v=0c3d8ea419')]).then(([m, c, js]) => {
+    this._c3P = Promise.all([import(scData('costumes.js')), import(scData('costume3d.js')), this.c3Vals ? null : import('./js/cos3d.js?v=a87eb35e9d')]).then(([m, c, js]) => {
       if (js) Object.assign(this, js.c3Members.call(this));
       this._c3Opt = null;
       this.setState({ c3: { rows: m.COSTUMES || [], colors: m.COS_COLORS || [], map: c.C3 || {}, bt: c.C3_BT || {}, def: c.C3_DEF || {} } }, () => { this.c3Pending(); this.c3Apply(); });

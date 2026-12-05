@@ -111,8 +111,11 @@ function toon(m, name) {
   if (m.map) { m.map.colorSpace = T.SRGBColorSpace; m.map.anisotropy = 4; }
   const nm = (name || m.name || '').toLowerCase();
   const see = /ehl|highlight/.test(nm);
+  // 眼睛高光（ehl）的貼圖是「黑底白點」、整張不透明：遊戲裡用加法混色（黑＝不加），只留白點。
+  // 以前當一般半透明貼圖畫，等於在瞳孔上蓋一層黑布 → 瞳色整個看不到、只剩白點。改成加法混色，不打光（高光本來就是亮點）。
+  if (see) return new T.MeshBasicMaterial({ map: m.map || null, color: 0xffffff, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
   return new T.MeshToonMaterial({ map: m.map || null, color: m.map ? 0xffffff : (m.color || 0xffffff), gradientMap: GRAD,
-    transparent: see, alphaTest: see ? 0 : (/lash|brow|eye/.test(nm) ? 0.4 : 0), side: T.DoubleSide, depthWrite: !see });
+    alphaTest: /lash|brow|eye/.test(nm) ? 0.4 : 0, side: T.DoubleSide });
 }
 
 /* 手臂從 T 字放下（往下約 70°）：轉上臂骨架，網格跟著骨架變形 */
