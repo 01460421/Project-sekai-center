@@ -1697,7 +1697,7 @@ class Component extends DCLogic {
     }
     if (back) setTimeout(() => this._toast('已接回離開前的位置'), 900);
   }
-  /* ---------- 首頁的二選一問卷（js/survey.js，按下才載入）：18 題，依答案幫使用者調設定，答案匿名送到 Worker ---------- */
+  /* ---------- 首頁的二選一問卷（js/survey.js，按下才載入）：23 題，依答案幫使用者調設定，答案匿名送到 Worker ---------- */
   _surveyOn(s) {
     if (s.page !== 'home') return false;
     try {
@@ -1761,7 +1761,7 @@ class Component extends DCLogic {
   async openSurvey() {
     if (this._svOpen) return; this._svOpen = true;
     try {
-      const m = await import('./js/survey.js?v=fbe69c16c0');
+      const m = await import('./js/survey.js?v=e195d79a11');
       m.openSurvey({
         tr: x => this._introTr(x),
         plan: a => this._surveyPlan(a),
@@ -5594,7 +5594,7 @@ class Component extends DCLogic {
         this.api('/admin/asr-job').catch(() => null),
         this.api('/admin/yt-inst').catch(() => null),
         this.api('/admin/survey').catch(() => null),
-        import('./js/survey.js?v=fbe69c16c0').then(m => m.QUESTIONS).catch(() => []),
+        import('./js/survey.js?v=e195d79a11').then(m => m.QUESTIONS).catch(() => []),
       ]).then(r => { this._svQ = r[10] || []; this.setState({ admSecrets: (r[5] && r[5].secrets) || null, admLyrLog: r[6] || null, admAsrJob: r[7] || null, admYtInst: r[8] || null, admSurvey: (r[9] && typeof r[9].n === 'number') ? r[9] : null }); return r; });   // 問卷統計格式不對（例如回 {}）就當沒有，免得 renderVals 讀 v.dev.m 整站崩潰
       this.setState({ crPend: (co && co.orders) || [], admUsage: au || null });
       const auto = ((ap && ap.users) || []).filter(x => String(x.reviewed_by || '') === 'system:auto');
@@ -10357,7 +10357,7 @@ class Component extends DCLogic {
       });
     }
     { /* 問卷也不是分頁：打「問卷」「意見」「回饋」「建議」都找得到 */
-      const n = '二選一問卷', sub = '18 題、約 2 分鐘：依回答調好設定，也把意見告訴我們', run = () => this.go('x_survey');
+      const n = '二選一問卷', sub = '23 題、約 3 分鐘：依回答調好設定，也把意見告訴我們', run = () => this.go('x_survey');
       if (q) { const sc = lvl(n, 100) || lvl('問卷', 98) || (hits(n + ' 問卷 意見 回饋 反饋 建議 調查 survey feedback') ? 80 : 0); if (sc) add(sc, { tag: '開啟', tagBg: '#3f8cf3', main: n, sub, run }); }
     }
     if (q) {
