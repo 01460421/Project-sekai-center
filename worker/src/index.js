@@ -35,6 +35,7 @@ import { handleLyrics, handleAsr, handleAlign, handleAsrList, handleLyricsFix } 
 import { injectSecrets } from './secrets.js';
 import { runAsrJob } from './asrjob.js';
 import { handleSurvey } from './survey.js';
+import { handleSupportBot } from './supportbot.js';
 import { handleYtInst, runYtInst } from './ytinst.js';
 import { checkPipeline, pipelineStatus } from './pipeline.js';
 
@@ -438,6 +439,8 @@ export default {
     if (p.startsWith('/cal/')) return handleCal(req, env, url);
     /* 菜根機器人讀玩家授權過的 Haruki 存檔：橋接簽章，不看 cookie */
     if (p.startsWith('/api/bot/haruki/')) return handleHarukiBot(req, env, url);
+    /* 每日客服排程：讀客服留言、回覆（只認 x-support-token 金鑰，不看 cookie），見 supportbot.js */
+    if (p === '/api/bot/support' || p === '/api/bot/support/reply') return handleSupportBot(req, env, url);
     if (p.startsWith('/api/') || p === '/api') {
       const user = await currentUser(req, env);
       const r = await handleApi(req, env, url, user);
