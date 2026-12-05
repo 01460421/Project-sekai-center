@@ -14396,5 +14396,8 @@
 "播放器可依作曲家播放": "Play songs by composer",
 "列出兩首以上的作曲家。隨機播放改成真隨機。": "Lists composers with 2+ songs. Shuffle is now truly random.",
 "列出兩首以上的作曲家": "Lists composers with 2+ songs",
-"隨機播放改成真隨機": "Shuffle is now truly random"
+"隨機播放改成真隨機": "Shuffle is now truly random",
+"快速開關移到右上角": "Quick toggles moved to the top right",
+"側欄不再被占住，點按鈕才展開。": "The sidebar stays clear; tap the button to open them.",
+"側欄不再被占住，點按鈕才展開": "The sidebar stays clear; tap the button to open them"
 }
