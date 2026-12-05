@@ -712,12 +712,43 @@ function loop() {
   raf = requestAnimationFrame(() => { if (panel === 'lyr') tickLyrics(); loop(); });
 }
 
+/* 「播完了」的誤報防護（iPad Safari）：Safari 有時把播放位置直接跳到結尾，或還沒播完就丟 ended。引擎（js/app.js）兩條路都會
+   呼叫 _onEnded 換下一首，於是連跳好幾首、最後「播放一直中斷，已暫停」。這裡包住 _onEnded：
+   不是手動換歌、而且「實際播到的秒數」（引擎記的 _lastT）離這首該結束的地方還有 4 秒以上、位置又是突然跳走的（ended 或比 _lastT 多 3 秒以上），
+   就當誤報：跳回 _lastT 繼續播；同一首第 3 次換一個新的 audio 接；第 6 次才放棄跳下一首。手動換歌（按鈕、鎖定畫面）時位置是連續的，照常換。 */
+function guardEnded() {
+  if (!A || A.__endGuard || typeof A._onEnded !== 'function') return;
+  A.__endGuard = 1;
+  const orig = A._onEnded.bind(A);
+  A._onEnded = function () {
+    const a = audio();
+    try {
+      const d = a && a.duration, lt = (a && a._lastT) || 0, ct = (a && a.currentTime) || 0;
+      if (a && !a.error && isFinite(d) && d > 0) {
+        const full = A.state.plFull || a._full, end = full ? d : Math.min((a._st || 0) + ((A._AC && A._AC.clip) || 60), d);
+        const jumped = a.ended || ct - lt > 3;
+        if (jumped && end - lt > 4) {
+          const n = a._spur2 = (a._spur2 || 0) + 1;
+          try { A.teleErr && A.teleErr('audio-spur2 ' + (A._os && A._os() || 'pc') + ' n' + n + ' ' + Math.round(lt) + '/' + Math.round(ct) + '/' + Math.round(d) + (a.ended ? ' ended' : ' jump')); } catch (e) {}
+          if (n < 6) {
+            if (n === 3 && A._one && A._one() && A._cur) { A._oneEl = null; A._playSong(A._cur); const b = audio(); if (b) { b._resume = lt; b._spur2 = n; } }
+            else { a._fo = false; try { a.currentTime = lt; } catch (e) {} const p = a.play(); if (p && p.catch) p.catch(() => {}); }
+            setTimeout(() => sync(true), 120);
+            return;
+          }
+        }
+      }
+    } catch (e) {}
+    return orig();
+  };
+}
 export function mount(app) {
   if (ui) return;
   A = app;
   try { const v = localStorage.getItem(VPK); if (v === 'sekai' || v === 'virtual') { A._pref = v; A.setState({ vocalPref: v }); } } catch (e) {}
   if (!document.getElementById('amp-css')) { const st = document.createElement('style'); st.id = 'amp-css'; st.textContent = CSS; document.head.appendChild(st); }
   ui = { mini: buildMini(), full: null };
+  guardEnded();
   sync(true);
   clearInterval(poll);
   poll = setInterval(() => { if (document.hidden) return; sync(); }, 400);
