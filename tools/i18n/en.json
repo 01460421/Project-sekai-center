@@ -13127,5 +13127,8 @@
 "練歌房字幕可以加底色": "Karaoke subtitles can have a background",
 "18 題、約 2 分鐘：依你的回答調好伺服器、外觀、首頁與常用功能，也把意見匿名告訴我們": "18 questions, about 2 minutes: we tune your server, appearance, home page and favorite features from your answers, and you can share feedback anonymously",
 "側欄搜尋框下方、頁首的「問卷」按鈕、全站搜尋打「問卷」都能隨時打開": "Open it any time from the button under the sidebar search, the “Survey” button in the header, or by searching “survey”",
-"歌詞樣式多了「字幕底色」：字卡、整條色帶或不要底色，可選顏色與深淺。": "Lyrics style adds “Subtitle background”: a card, a full-width band or none, with your choice of color and strength."
+"歌詞樣式多了「字幕底色」：字卡、整條色帶或不要底色，可選顏色與深淺。": "Lyrics style adds “Subtitle background”: a card, a full-width band or none, with your choice of color and strength.",
+"AI 辨識歌詞的英文改照日式發音還原": "AI lyrics now read English sung with a Japanese accent",
+"日本歌手唱的英文改照日式發音還原成正確拼寫的英文，已辨識的歌會在背景用新規則重做。": "English sung by Japanese singers is now restored from its Japanese-accented pronunciation to correctly spelled English; songs already recognized are being redone in the background.",
+"日本歌手唱的英文改照日式發音還原成正確拼寫的英文，已辨識的歌會在背景用新規則重做": "English sung by Japanese singers is now restored from its Japanese-accented pronunciation to correctly spelled English; songs already recognized are being redone in the background"
 }

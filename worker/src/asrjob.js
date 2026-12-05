@@ -1,4 +1,4 @@
-import { asrOne } from './lyrics.js';
+import { asrOne, asrKey, ASR_V } from './lyrics.js';
 /* 練歌房 AI 歌詞預先辨識（排程）：讓 AI 把每一首的「原版（完整版 MV，YouTube）」和「遊戲版（預設的演唱版本）」都先聽一遍，
    結果存進 D1 的 lyrics_asr（跟使用者在練歌房按「AI 即時辨識」是同一個快取），之後大家打開就是秒出。
    - YouTube：不下載也不轉存，影片網址直接交給 Gemini 讀（Google 官方支援的方式），跟 lyrics.js 的 runAsr 一樣。
@@ -39,16 +39,17 @@ export async function asrTargets(env, fetchImpl = fetch) {
   for (const id of ids) {
     const vocs = (VOC[id] || []).filter(v => Array.isArray(v) && v[0] && v[1] !== 'i').sort((a, b) => (TYPE_ORDER[a[1]] ?? 9) - (TYPE_ORDER[b[1]] ?? 9));
     const g = vocs.find(v => v[1] === 's') || vocs[0];
-    if (g && /^[a-z0-9_]{3,40}$/i.test(g[0])) items.push({ song: id, key: 'v4:' + g[0], abn: g[0] });
+    if (g && /^[a-z0-9_]{3,40}$/i.test(g[0])) items.push({ song: id, key: asrKey('', g[0]), abn: g[0] });
     const m = YT[id] && YT[id].m;
-    if (m && /^[A-Za-z0-9_-]{11}$/.test(m[0])) items.push({ song: id, key: 'yt4:' + m[0], yt: m[0] });
+    if (m && /^[A-Za-z0-9_-]{11}$/.test(m[0])) items.push({ song: id, key: asrKey(m[0], ''), yt: m[0] });
   }
   _list = { at: Date.now(), items };
   return items;
 }
 
 async function state(env) {
-  const done = new Set((((await env.DB.prepare("SELECT abn FROM lyrics_asr WHERE abn LIKE 'v4:%' OR abn LIKE 'yt4:%'").all()) || {}).results || []).map(r => r.abn));
+  // 只算目前版本（ASR_V）做好的：升版本後舊版本的結果照樣給練歌房用，但排程會用新的辨識方式重做一遍
+  const done = new Set((((await env.DB.prepare("SELECT abn FROM lyrics_asr WHERE abn LIKE ? OR abn LIKE ?").bind('v' + ASR_V + ':%', 'yt' + ASR_V + ':%').all()) || {}).results || []).map(r => r.abn));
   const jobs = new Map((((await env.DB.prepare("SELECT key, tries, err, at FROM lyrics_asr_job WHERE key NOT LIKE '#%'").all()) || {}).results || []).map(r => [r.key, r]));
   return { done, jobs };
 }

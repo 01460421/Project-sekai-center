@@ -253,8 +253,10 @@ export function mp3Chunks(buf, WIN = 36, STEP = 28) {
   }
   return out;
 }
+const ENG_RULE = `英文的部分：這些是日本歌手用日式腔調唱的英文（片假名式發音：子音後面會多一個母音、r 和 l 不分、th 唱成 s 或 z、v 唱成 b，例如「ふぁいと」「どりーむ」「らぶ」）。請照日式英文的發音規則，還原成歌詞原本要唱的英文單字與句子，用正確拼寫的英文寫出來（例：聽到「ゆー あー まい どりーむ」寫成 "you are my dream"、「ふぁいと」寫成 "fight"、「えぶりばでぃ」寫成 "everybody"）。不要寫成片假名、不要硬湊成發音相近但意思不通的英文、也不要寫成羅馬拼音。挑不出是哪個字時，選最符合上下文、日本流行歌詞裡最常見的寫法。聽起來像英文、其實是日文的句子照日文寫。`;
 const chunkPrompt = (c, dur) => `這是手機音樂遊戲「Project SEKAI」一首歌（遊戲版，全長 ${Math.round(dur)} 秒）從第 ${c.start.toFixed(1)} 秒到第 ${c.end.toFixed(1)} 秒的片段，片段長 ${(c.end - c.start).toFixed(1)} 秒。
 請聽寫這個片段裡實際「唱出來」的歌詞，用原本的語言（多半是日文，照一般日文歌詞的寫法使用漢字與假名；英文照英文），不要翻譯、不要加註解。
+${ENG_RULE}
 每一句（一口氣唱完的一個樂句，約 2～8 秒）一個元素：
 - t：這句開口的時間、e：這句唱完的時間，都是從「片段開頭」算起的秒數（0 ～ ${(c.end - c.start).toFixed(1)}），到小數點後兩位，請對準實際的聲音。
 - w：把這句切成詞（日文照文節／詞，英文照單字），每個詞一組 [開口秒數, "詞"]，秒數同樣從片段開頭算；所有詞依序接起來要等於 text。
@@ -262,6 +264,7 @@ const chunkPrompt = (c, dur) => `這是手機音樂遊戲「Project SEKAI」一�
 只輸出 JSON 陣列：[{"t": 秒數, "e": 秒數, "text": "這一句歌詞", "w": [[秒數, "詞"], …]}, …]，依時間排序，不要其他文字。`;
 
 const asrPrompt = dur => `這是手機音樂遊戲「Project SEKAI」的歌曲音檔（遊戲版${dur ? '，全長 ' + Math.round(dur) + ' 秒' : '，約 2 分鐘'}）。請聽寫實際「唱出來」的歌詞，用原本的語言（多半是日文，照一般日文歌詞的寫法使用漢字與假名；英文照英文），不要翻譯、不要加註解。
+${ENG_RULE}
 每一句（通常是一口氣唱完的一個樂句，約 2～8 秒）一個元素，t 是這句開始唱的秒數（從音檔開頭算，到小數點後一位，請對準實際開口的時間）。前奏、間奏、純樂器的段落不要輸出。重複的段落（副歌等）照實際唱的次數重複輸出。
 ${dur ? '請一路聽到最後（' + Math.round(dur) + ' 秒），最後一段副歌、結尾的句子都要輸出，不要提早停。' : '請一路聽到最後，最後一段副歌、結尾的句子都要輸出。'}
 只輸出 JSON 陣列：[{"t": 秒數, "text": "這一句歌詞"}, …]，依時間排序。如果整首都是純音樂、沒有人聲，輸出 []。`;
@@ -403,6 +406,10 @@ async function ytLenFromSite(env, id, fetchImpl) {
   return len >= 60 && len <= 900 ? len : 0;
 }
 
+/* 快取鍵：v<版本>:<遊戲音檔名>／yt<版本>:<YouTube id>。改辨識方式就升版本，排程會照新版本全部重做一次 */
+export const ASR_V = 5;
+export const asrKey = (yt, abn, v = ASR_V) => yt ? 'yt' + v + ':' + yt : 'v' + v + ':' + abn;
+
 export async function handleAsr(req, env, url, fetchImpl = fetch) {
   const origin = allowOrigin(req, env);
   const h = { vary: 'Origin' };
@@ -415,8 +422,11 @@ export async function handleAsr(req, env, url, fetchImpl = fetch) {
   if (!env.DB) return json({ error: 'no_db' }, 503, h);
   await asrSchema(env.DB);
 
-  const key = yt ? 'yt4:' + yt : 'v4:' + abn;   // v4：分段辨識＋每句結束時間與逐詞時間（v1 漏最後一段副歌、v2 時間越漂越遠、v3 沒有逐詞時間，都不再使用）
-  const hit = await env.DB.prepare('SELECT lines, map FROM lyrics_asr WHERE abn = ?').bind(key).first();
+  // v5：英文照日式英文的發音還原成正確英文（ENG_RULE）。v4（分段辨識＋逐詞時間，但英文常被聽成怪字）在排程重做完之前先頂著用；
+  // v1 漏最後一段副歌、v2 時間越漂越遠、v3 沒有逐詞時間，都不再使用
+  const key = asrKey(yt, abn);
+  const hit = await env.DB.prepare('SELECT lines, map FROM lyrics_asr WHERE abn = ?').bind(key).first()
+    || await env.DB.prepare('SELECT lines, map FROM lyrics_asr WHERE abn = ?').bind(asrKey(yt, abn, 4)).first();
   if (hit) return json({ ok: true, cached: true, lines: JSON.parse(hit.lines), map: hit.map ? JSON.parse(hit.map) : null }, 200, Object.assign({ 'cache-control': 'public, max-age=86400' }, h));
 
   if (!env.GEMINI_API_KEY) return json({ error: 'no_ai' }, 503, h);
@@ -442,16 +452,16 @@ export async function handleAsrList(req, env) {
   if (req.method !== 'GET') return json({ error: 'method' }, 405, h);
   if (!env.DB) return json({ abn: [], yt: [] }, 200, h);
   await asrSchema(env.DB);
-  const rows = (await env.DB.prepare("SELECT abn FROM lyrics_asr WHERE abn LIKE 'v4:%' OR abn LIKE 'yt4:%'").all()).results || [];
-  const abn = [], yt = [];
-  for (const r of rows) { const k = String(r.abn); if (k.startsWith('v4:')) abn.push(k.slice(3)); else yt.push(k.slice(4)); }
-  return json({ abn, yt }, 200, h);
+  const rows = (await env.DB.prepare("SELECT abn FROM lyrics_asr WHERE abn LIKE 'v4:%' OR abn LIKE 'yt4:%' OR abn LIKE 'v5:%' OR abn LIKE 'yt5:%'").all()).results || [];
+  const abn = new Set(), yt = new Set();
+  for (const r of rows) { const k = String(r.abn), i = k.indexOf(':'); (k[0] === 'v' ? abn : yt).add(k.slice(i + 1)); }
+  return json({ abn: [...abn], yt: [...yt] }, 200, h);
 }
 
 /* 排程預先辨識用（見 asrjob.js）：跟使用者叫的同一套、存同一個快取鍵；已經有就不再叫 AI。回 { ok, cached, error, lines } */
 export async function asrOne(env, { yt, abn }, fetchImpl = fetch) {
   await asrSchema(env.DB);
-  const key = yt ? 'yt4:' + yt : 'v4:' + abn;
+  const key = asrKey(yt, abn);
   const hit = await env.DB.prepare('SELECT abn FROM lyrics_asr WHERE abn = ?').bind(key).first();
   if (hit) return { ok: true, cached: true };
   const t0 = Date.now(), ip = 'cron';
@@ -483,10 +493,17 @@ async function runAsr(env, { yt, abn, key, ip, now }, fetchImpl) {
   if (res.lines.length < 4) return Object.assign(fail(502, { error: 'ai', detail: 'too_few_' + res.lines.length }), { model: res.model });
 
   // 翻譯＋拼音（跟 LRCLIB 歌詞同一套）；失敗就只存原文，前端照常顯示
+  // 重新辨識（v4 → v5）時，同一句歌詞沿用舊的翻譯，只翻新出現的句子，省一半以上的翻譯費
   let map = null;
   if (env.ANTHROPIC_API_KEY) {
     const texts = [...new Set(res.lines.map(l => l.text))];
-    try { map = await translateLines(env, texts, fetchImpl); } catch (e) {}
+    let old = {};
+    try { const o = await env.DB.prepare('SELECT map FROM lyrics_asr WHERE abn = ?').bind(asrKey(yt, abn, 4)).first(); if (o && o.map) old = JSON.parse(o.map) || {}; } catch (e) {}
+    const need = texts.filter(t => !old[t]);
+    try {
+      const fresh = need.length ? await translateLines(env, need, fetchImpl) : {};
+      map = {}; for (const t of texts) if (fresh[t] || old[t]) map[t] = fresh[t] || old[t];
+    } catch (e) { const keep = texts.filter(t => old[t]); if (keep.length) { map = {}; for (const t of keep) map[t] = old[t]; } }
   }
   await env.DB.prepare('INSERT OR REPLACE INTO lyrics_asr (abn, lines, map, model, ip, created_at) VALUES (?, ?, ?, ?, ?, ?)')
     .bind(key, JSON.stringify(res.lines), map ? JSON.stringify(map) : null, res.model, ip, now).run();

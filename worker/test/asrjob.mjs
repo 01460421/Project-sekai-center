@@ -32,24 +32,24 @@ const T0 = 1_800_000_000_000;
 
 ok((await runAsrJob({ DB }, f, T0)).skipped === 'no_ai', '沒有 Gemini 金鑰就不跑');
 const items = await asrTargets(env, f);
-ok(items.map(x => x.key).join() === 'v4:0032_01,yt4:MV31aaaaaaa,v4:0030_02,yt4:MV30aaaaaaa', '清單：新歌先、遊戲版挑 SEKAI ver.、只有伴奏的歌不辨識遊戲版', items.map(x => x.key));
+ok(items.map(x => x.key).join() === 'v5:0032_01,yt5:MV31aaaaaaa,v5:0030_02,yt5:MV30aaaaaaa', '清單：新歌先、遊戲版挑 SEKAI ver.、只有伴奏的歌不辨識遊戲版', items.map(x => x.key));
 
 let r = await runAsrJob(env, f, T0);
-ok(r.key === 'v4:0032_01' && !r.ok && r.final, '沒有音檔 → 不再試', r);
+ok(r.key === 'v5:0032_01' && !r.ok && r.final, '沒有音檔 → 不再試', r);
 r = await runAsrJob(env, f, T0);
-ok(r.key === 'yt4:MV31aaaaaaa' && r.ok && sent.includes('yt:MV31aaaaaaa'), '原版：影片網址交給 Gemini 讀（不下載）', { r, sent });
-ok(!!sq.prepare("SELECT 1 FROM lyrics_asr WHERE abn = 'yt4:MV31aaaaaaa'").get(), '存進 lyrics_asr（跟練歌房同一個快取鍵）');
+ok(r.key === 'yt5:MV31aaaaaaa' && r.ok && sent.includes('yt:MV31aaaaaaa'), '原版：影片網址交給 Gemini 讀（不下載）', { r, sent });
+ok(!!sq.prepare("SELECT 1 FROM lyrics_asr WHERE abn = 'yt5:MV31aaaaaaa'").get(), '存進 lyrics_asr（跟練歌房同一個快取鍵）');
 const before = gem; r = await runAsrJob(env, f, T0);
-ok(r.key === 'v4:0030_02' && r.ok && sent[sent.length - 1] === 'audio' && gem > before, '遊戲版：聽音檔辨識', r);
+ok(r.key === 'v5:0030_02' && r.ok && sent[sent.length - 1] === 'audio' && gem > before, '遊戲版：聽音檔辨識', r);
 
 failNext = 99; r = await runAsrJob(env, f, T0); failNext = 0;
-ok(r.key === 'yt4:MV30aaaaaaa' && !r.ok && !r.final, '其他錯誤先記一次', r);
+ok(r.key === 'yt5:MV30aaaaaaa' && !r.ok && !r.final, '其他錯誤先記一次', r);
 r = await runAsrJob(env, f, T0 + 60e3);
 ok(r.idle, '失敗的 6 小時內不重試；沒有可做的就休息', r);
 r = await runAsrJob(env, f, T0 + 3600e3); ok(r.skipped === 'wait', '休息中', r);
 r = await runAsrJob(env, f, T0 + 7 * 3600e3);
-ok(r.key === 'yt4:MV30aaaaaaa' && r.ok, '時間到再試一次就成功', r);
-ok(!sq.prepare("SELECT 1 FROM lyrics_asr_job WHERE key = 'yt4:MV30aaaaaaa'").get(), '成功後清掉失敗紀錄');
+ok(r.key === 'yt5:MV30aaaaaaa' && r.ok, '時間到再試一次就成功', r);
+ok(!sq.prepare("SELECT 1 FROM lyrics_asr_job WHERE key = 'yt5:MV30aaaaaaa'").get(), '成功後清掉失敗紀錄');
 
 sq.prepare("INSERT OR REPLACE INTO lyrics_asr_job (key, song, tries, err, at) VALUES ('#lock', NULL, 0, NULL, ?)").run(T0 + 99e9);
 r = await runAsrJob(env, f, T0 + 8 * 3600e3); ok(r.skipped === 'busy', '上一輪還在跑（租約沒過期）就不疊上去', r);
@@ -57,7 +57,7 @@ sq.prepare("UPDATE lyrics_asr_job SET at = 0 WHERE key = '#lock'").run();
 await setAsrJobPaused(env, true);
 ok((await runAsrJob(env, f, T0 + 9 * 3600e3)).skipped === 'paused', '後台暫停');
 const rep = await asrJobReport(env, f);
-ok(rep.paused && rep.game.total === 2 && rep.game.done === 1 && rep.yt.total === 2 && rep.yt.done === 2 && rep.failed === 1 && rep.fails[0].key === 'v4:0032_01', '後台進度', rep);
+ok(rep.paused && rep.game.total === 2 && rep.game.done === 1 && rep.yt.total === 2 && rep.yt.done === 2 && rep.failed === 1 && rep.fails[0].key === 'v5:0032_01', '後台進度', rep);
 await setAsrJobPaused(env, false);
 ok(!(await asrJobReport(env, f)).paused, '繼續');
 const log = sq.prepare("SELECT COUNT(*) AS n FROM lyrics_ai_log WHERE ip = 'cron'").get();
