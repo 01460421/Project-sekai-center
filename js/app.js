@@ -322,7 +322,7 @@ class Component extends DCLogic {
     accuracy: ['預測準確度', '榜線終線預測的留一法回測：每一期在 25／50／75／90% 進度的預測跟官方終線差多少，對照線性外推與賽前先驗'],
     car:      ['私車排班', '菜根機器人的車隊班表：三車分開排班、報班與推手標記（Discord 或綁定 QQ 登入）'],
     bot:      ['菜根機器人', '車隊排班、查榜、點歌的機器人：Discord、QQ、網頁三邊同步，附指令清單圖'],
-    admin:    ['管理後台', '使用者審核、站台統計與 Claude 助手'],
+    admin:    ['管理後台', '使用者審核、站台統計與金鑰'],
     assistant:['站內助手', '用問的就好：榜線、卡池、編組、規劃，它會自己去查站上的資料'],
     notices:  ['通知', '偵測訂閱觸發時的站內通知'],
     qa:       ['提問所', '提問與討論串；看不用登入，發文要核准的帳號'],
@@ -1064,9 +1064,10 @@ class Component extends DCLogic {
       // 圖鑑類頁面（格狀列表、詳情面板）不自動冒泡：泡泡會蓋住右下角的卡與技能敘述；這次不算看過，之後在別頁再冒。
       // 冒出來後使用者一捲動就收起，不擋著內容
       // 工具頁（計算、產生器、小遊戲）也不冒：泡泡會蓋住表單欄位與作答按鈕
-      const gridPage = () => this.DB_PAGES.includes(this.state.page) || ['cardlib', 'art', 'skillmult', 'bonuscards', 'cos3d', 'collect', 'calc', 'deckpro', 'gachasim', 'plan', 'shop', 'b30', 'mystudio', 'namecard', 'stickers', 'songcard', 'chart', 'guesswho', 'guessjacket'].includes(this.state.page);
+      // 帳號分析、Haruki、助手這類長表單頁也不冒：泡泡會壓在說明文字或輸入列上
+      const gridPage = () => this.DB_PAGES.includes(this.state.page) || ['cardlib', 'art', 'skillmult', 'bonuscards', 'cos3d', 'collect', 'calc', 'deckpro', 'gachasim', 'plan', 'shop', 'b30', 'mystudio', 'namecard', 'stickers', 'songcard', 'chart', 'guesswho', 'guessjacket', 'profile', 'haruki', 'assistant', 'account', 'rate'].includes(this.state.page);
       if (!seen && !this.state.hpOpen) setTimeout(() => { if (!this.state.hpOpen && !this.state.guide && !gridPage()) { this.setState({ hpTip: true }); try { localStorage.setItem('sekai-hp-tip', '1'); } catch (e) {}
-        const off = () => { window.removeEventListener('scroll', off); if (this.state.hpTip) this.setState({ hpTip: false }); }; setTimeout(() => window.addEventListener('scroll', off, { passive: true }), 400); } }, 6000);
+        const off = () => { window.removeEventListener('scroll', off); if (this.state.hpTip) this.setState({ hpTip: false }); }; setTimeout(() => window.addEventListener('scroll', off, { passive: true }), 400); setTimeout(off, 6000); } }, 6000);   // 6 秒沒理它也自己收起
     }).catch(() => {}), 2500));
     idle(() => this.loadSyslog());
     idle(() => this.loadDisc());
@@ -1147,11 +1148,21 @@ class Component extends DCLogic {
         });
         return;
       }
+      // 帳號分析查完一位玩家：把 ID 寫進 app 網址（重新整理、分享才不會掉），但不要讓 iframe 因 src 變了又重抓一次
+      if (d && d.sekaiProfile && typeof d.sekaiProfile === 'object') {
+        const f = document.getElementById('profileFrame');
+        if (f && f.contentWindow === e.source) {
+          const id = String(d.sekaiProfile.id || ''), vs = String(d.sekaiProfile.vs || '');
+          if (/^\d{6,20}$/.test(id)) { this._pfHold = { id, vs, srv: this.SRV, src: f.getAttribute('src') }; this.setState({ pfId: id, pfVs: vs }); }
+        }
+        return;
+      }
       if (!d || typeof d.sekaiCalcHeight !== 'number') return;
       // gachaSimFrame 也要跟著內容長高，否則十連的第二排會被固定高度切掉
       ['deckProFrame', 'miniStudioFrame', 'deckInfoFrame', 'shopFrame', 'b30Frame', 'mystudioFrame', 'profileFrame', 'planFrame', 'namecardFrame'].forEach(id => {
         const f = document.getElementById(id);
-        if (f && f.contentWindow === e.source) f.style.height = Math.max(['deckProFrame', 'shopFrame', 'b30Frame', 'mystudioFrame', 'profileFrame', 'planFrame', 'namecardFrame'].includes(id) ? 560 : 260, d.sekaiCalcHeight + 8) + 'px';
+        // 帳號分析的空狀態只有約 260px，下限 560 會在下面留一大片空白，所以它照回報的高度走（下限 240）
+        if (f && f.contentWindow === e.source) f.style.height = Math.max(id === 'profileFrame' ? 240 : ['deckProFrame', 'shopFrame', 'b30Frame', 'mystudioFrame', 'planFrame', 'namecardFrame'].includes(id) ? 560 : 260, d.sekaiCalcHeight + 8) + 'px';
       });
     };
     window.addEventListener('message', this._frameMsg);
@@ -3586,12 +3597,23 @@ class Component extends DCLogic {
     gachasim: ['天井', '抽卡', '綠券', '卡面'],
     shop:     ['體力', '效益'],
     b30:      ['定數', '綜合力'],
-    haruki:   ['綜合力', '加成', '技能', '角色等級'],
+    haruki:   ['角色等級', '組卡', '工具箱'],   // 以前帶「技能」會抓到卡面技能種類，跟 Haruki 匯入無關
     songs:    ['定數', '難度', '譜面', 'APPEND', 'BPM'],   // 以前帶 'live'，幾乎每則都比對得到，跑出挑戰 LIVE、周回這些無關教學
-    rate:     ['卡面', '成員'],
+    rate:     ['卡是', '稀有度', '收集', '生日卡'],   // 以前用「卡面、成員」會抓到卡面技能教學，跟收集率無關
     collect:  ['卡面'],
     calendar: ['卡池', '天井', '日程'],   // 以前用「活動」會帶出活動加成、倍率這些跟日曆無關的教學
   };
+  /* 收集率批次標記：超過 20 張先確認，改完留底給「復原」 */
+  _rateBulk(on) {
+    const rows = this.rateFiltered(), N = rows.length;
+    if (!N) return;
+    if (N > 20 && !confirm((on ? '會把 ' + N + ' 張標為持有，確定嗎？' : '會把 ' + N + ' 張標為未持有，確定嗎？'))) return;
+    const o = this.ownSet(); this._rateUndo = new Set(o);
+    rows.forEach(c => on ? o.add(c[0]) : o.delete(c[0]));
+    this.ownSave();
+    const m = on ? '已把 ' + N + ' 張標為持有' : '已把 ' + N + ' 張標為未持有';
+    this.setState({ rMsg: m, rUndoMsg: m });
+  }
   /* 挑出與本頁相關、且分數最高的幾則。分數 = 關鍵字命中數,
      標題命中比內文命中重要(標題就是問題本身)。 */
   pageTutorials(page, limit) {
@@ -3731,7 +3753,7 @@ class Component extends DCLogic {
   /* ---------- Haruki 專區（延後載入，程式在 js/haruki.js；組卡引擎另在 js/hk-deck-worker.js） ---------- */
   hzLoad() {
     if (!this._hzReady) {
-      this._hzReady = import('./js/haruki.js?v=642cb19cd1').then(m => { Object.assign(this, m.hzMembers.call(this)); this.setState({ hzReady: true }); this.hzInit(); return true; })
+      this._hzReady = import('./js/haruki.js?v=c1c8656f4f').then(m => { Object.assign(this, m.hzMembers.call(this)); this.setState({ hzReady: true }); this.hzInit(); return true; })
         .catch(e => { this._hzReady = null; this._toast('Haruki 專區載入失敗，請重新整理'); throw e; });
     } else if (this.state.hzReady && this.hzInit) this.hkSuiteMeta().then(meta => this.setState({ hzMeta: meta })).catch(() => {});
     return this._hzReady;
@@ -3973,6 +3995,7 @@ class Component extends DCLogic {
     try {
       const d = await this.api('/api/me');
       this.setState({ me: d && d.user ? d.user : null, meErr: '' });
+      if (this.state.page === 'admin' && d && d.user && d.user.is_admin) { this.loadAdmin(); this.loadDash(); }   // 直接開後台時，等身分確認後才抓
       /* 把後端存著的申請內容帶回表單,並在完全沒填過時用本機綁定的 Player ID 補上 ——
          多數人早就在其他頁綁過了,不該叫他再打一次十九位數字。
          只在欄位還是空的時候補,否則使用者清空欄位會被一直塞回去。 */
@@ -4413,6 +4436,9 @@ class Component extends DCLogic {
         pwNeedUser: !!me && !me.username, pwShowUser: !!(me && me.username), pwNeedCur: !!(me && me.hasPassword),
         pwUser: s.pwUser || '', pwCur: s.pwCur || '', pwNew: s.pwNew || '', pwMsg: s.pwMsg || '',
         pwBtn: s.pwBusy ? '處理中…' : (me && me.hasPassword ? '更新密碼' : '儲存'),
+        pwBtnOff: !!s.pwBusy || String(s.pwNew || '').length < 8,   // 不到 8 字不能送
+        pwType: s.pwShow ? 'text' : 'password', pwShowOn: !!s.pwShow,
+        onPwShow: () => this.setState(st => ({ pwShow: !st.pwShow })),
       });
       return out;
     }
@@ -5214,8 +5240,8 @@ class Component extends DCLogic {
     this.setState({ qaLoad: true, qaMsg: '' });
     try {
       const d = await this.api('/api/qa?kind=' + (this.state.qaKind || 'question'));
-      this.setState({ qaList: (d && d.threads) || [], qaCanPost: !!(d && d.can_post), qaLoad: false });
-    } catch (e) { this.setState({ qaLoad: false, qaMsg: '載入失敗，請稍後再試' }); }
+      this.setState({ qaList: (d && d.threads) || [], qaCanPost: !!(d && d.can_post), qaLoad: false, qaErr: false });
+    } catch (e) { this.setState({ qaLoad: false, qaErr: true, qaMsg: '載入失敗，請稍後再試' }); }   // qaErr：列表要顯示錯誤＋重試，不能說「還沒有提問」
   }
   async openQa(id) {
     if (!id) { this.setState({ qaOpen: null, qaThread: null, qaPosts: [], qaReplyTo: null }); return; }
@@ -5298,6 +5324,7 @@ class Component extends DCLogic {
   DASH_EP = { overview: '/admin/dash/overview', users: '/admin/dash/users',
               watches: '/admin/dash/watches', ai: '/admin/dash/ai', health: '/admin/dash/health', tele: '/admin/tele?days=30' };
   async loadDash(tab) {
+    if (!this.state.me || !this.state.me.is_admin) return;   // 同 loadAdmin：確認是管理員才打 /admin/dash/*
     const t = tab || this.state.dashTab || 'overview';
     const ep = this.DASH_EP[t]; if (!ep) return;
     this.setState({ dashBusy: true, dashErr: '' });
@@ -5401,7 +5428,7 @@ class Component extends DCLogic {
     try { twa = /^android-app:\/\/com\.projectsekaicenter\.app/.test(document.referrer || '') || /[?&]src=twa/.test(location.search || ''); } catch (e) {}
     const android = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && typeof document !== 'undefined' && 'ontouchend' in document);
     const a = this.ANDROID_APK;
-    return { andInApp: android && (twa || standalone), andIOS: !android && ios, andDesk: !android && !ios,
+    return { andInApp: android && (twa || standalone), andIOS: !android && ios, andNotIOS: android || !ios, andDesk: !android && !ios,
       andVerLine: 'v' + a.ver + ' · ' + a.kb + ' KB', andSha: a.sha };
   }
 
@@ -5440,7 +5467,7 @@ class Component extends DCLogic {
   }
   macVals() {
     const m = this.MAC_APP, inApp = this._inMacApp(), mac = this._isMacDesk();
-    return { macInApp: inApp, macNotMac: !mac && !inApp,
+    return { macInApp: inApp, macNotMac: !mac && !inApp, macIsMac: mac || inApp,
       macVerLine: 'v' + m.ver + (m.kb ? ' · ' + (m.kb >= 1024 ? (m.kb / 1024).toFixed(1) + ' MB' : m.kb + ' KB') : ''), macSha: m.sha || '—' };
   }
 
@@ -5449,14 +5476,15 @@ class Component extends DCLogic {
     const ago = ms => { if (!ms) return '—'; const m = Math.max(0, Math.round((now - ms) / 60000)); return m < 1 ? '剛剛' : m < 60 ? m + ' 分鐘前' : m < 48 * 60 ? Math.round(m / 60) + ' 小時前' : Math.round(m / 1440) + ' 天前'; };
     const col = { ok: 'var(--ok)', stale: 'var(--warn)', fail: 'var(--bad)' }, txt = { ok: '正常', stale: '太久沒成功', fail: '失敗' };
     const raw = pipe.items || [];
-    const row = it => ({ label: it.label, every: it.every || '依需要', state: txt[it.state] || it.state, color: col[it.state] || 'var(--text-3)', ago: it.lastOkAt ? ago(it.lastOkAt) : '沒有成功紀錄', running: it.running ? '執行中' : '', url: it.lastUrl || 'https://github.com/01460421/Project-sekai-center/actions' });
+    const ICON = { ok: '✓', stale: '!', fail: '✕' };   // 狀態不只靠顏色：點旁加圖示
+    const row = it => ({ label: it.label, every: it.every || '依需要', state: txt[it.state] || it.state, ic: ICON[it.state] || '', color: col[it.state] || 'var(--text-3)', ago: it.lastOkAt ? ago(it.lastOkAt) : '沒有成功紀錄', running: it.running ? '執行中' : '', url: it.lastUrl || 'https://github.com/01460421/Project-sekai-center/actions' });
     const sched = raw.filter(it => it.scheduled).map(row), other = raw.filter(it => !it.scheduled).map(row);
     const trOk = !!(tr && !tr.error && tr.lastOk && now - tr.lastOk < 30 * 60000);
     const trRows = !tr ? [] : tr.error ? [{ k: '追蹤器', v: '無法取得：' + tr.error }] : [
       { k: '目前追蹤的活動', v: tr.event ? ('第 ' + tr.event.id + ' 期　' + (tr.event.name || '')) : '—' },
       { k: '上次成功抓到排名', v: ago(tr.lastOk) + (tr.src && tr.src !== 'hisekai' ? '（' + tr.src + ' 備援）' : '') },
       { k: '最近一次榜線快照', v: ago(tr.lastSnap) + '　本期共 ' + (tr.snaps || 0) + ' 筆' },
-      { k: '本期已記錄', v: (tr.games || 0) + ' 局・' + (tr.users || 0) + ' 位玩家' + (tr.gaps ? '・' + tr.gaps + ' 段中斷' : '') },
+      { k: '本期已記錄', v: this.n(tr.games || 0) + ' 局・' + this.n(tr.users || 0) + ' 位玩家' + (tr.gaps ? '・' + tr.gaps + ' 段中斷' : '') },
       { k: '連續失敗', v: String(tr.fails || 0) + (tr.snapError && tr.snapError.msg ? '　快照錯誤：' + tr.snapError.msg : '') },
     ];
     const AT = (typeof self !== 'undefined' && self.SC_DATA_AT) || {};
@@ -5464,30 +5492,35 @@ class Component extends DCLogic {
       const d = Date.parse(AT[f] + 'T00:00:00+08:00'), days = Math.max(0, Math.floor((now - d) / 86400000));
       return { f, at: AT[f], days: days === 0 ? '今天' : days + ' 天前', color: days > 30 ? 'var(--text-3)' : 'var(--ink)' };
     });
-    const probes = (s.stProbes || []).map(p => ({ name: p.name, text: p.ok ? '正常' : '異常', color: p.ok ? 'var(--ok)' : 'var(--bad)', ms: p.ms + ' ms', note: p.note || '' }));
-    const bad = sched.filter(x => x.state !== '正常').length + probes.filter(p => p.text !== '正常').length + (tr && !trOk ? 1 : 0) + (ops.error ? 1 : 0);
+    const probes = (s.stProbes || []).map(p => ({ name: p.name, text: p.ok ? '正常' : '異常', ic: p.ok ? '✓' : '✕', color: p.ok ? 'var(--ok)' : 'var(--bad)', ms: p.ms + ' ms', note: p.note || '' }));
+    const schedBad = sched.filter(x => x.state !== '正常').length, liveBad = probes.filter(p => p.text !== '正常').length + (tr && !trOk ? 1 : 0) + (ops.error ? 1 : 0);
+    const bad = schedBad + liveBad;
+    // 只有背景排程出狀況時，使用者看到的排名、榜線其實正常：用警告色並說清楚影響範圍，不要一片紅字嚇人
+    const impact = !s.stOps || !bad ? '' : liveBad ? '即時排名或榜線來源有狀況，排名頁可能暫時讀不到或比較慢。' : '排名與榜線的即時來源正常，只影響背景排程（每日資料更新、歷史快照）；站方會收到通知處理。';
     return {
       stBusy: !!s.stBusy, stErr: s.stErr || '', stHas: !!s.stOps, stHold: (!s.stOps && !s.stErr) ? 'st-hold' : '', stAt: s.stAt ? ('瀏覽器探測於 ' + ago(s.stAt)) : '',
       stCheckedAt: pipe.checkedAt ? (ago(pipe.checkedAt) + (pipe.via === 'browser' ? '，由瀏覽器直接向 GitHub 查' : '')) : '尚未檢查',
       stPipeErr: pipe.error ? ('伺服器上次向 GitHub 查詢失敗：' + pipe.error + (pipe.via === 'browser' ? '（下面是瀏覽器自己查的；站方要收到通知得在 Worker 設 GITHUB_TOKEN）' : '')) : '',
       stSched: sched, stOther: other, stOtherN: other.length, stProbes: probes, stTracker: trRows, stTrackerColor: trOk ? 'var(--ok)' : 'var(--bad)', stTrackerText: trOk ? '正常' : '異常',
-      stFiles: files, stFilesN: files.length, stSummary: s.stOps ? (bad ? ('有 ' + bad + ' 項異常') : '全部正常') : '檢查中…', stSummaryColor: bad ? 'var(--bad)' : 'var(--ok)',
+      stFiles: files, stFilesN: files.length, stSummary: s.stOps ? (bad ? ('有 ' + bad + ' 項異常') : '全部正常') : '檢查中…', stSummaryColor: liveBad ? 'var(--bad)' : bad ? 'var(--warn)' : 'var(--ok)', stImpact: impact,
       stCanPipe: !!(s.me && s.me.is_admin),
     };
   }
   /* 管理員儀表板「流量與錯誤」分頁（/admin/tele 的彙總） */
   teleVals(T) {
     const f = v => String(Math.round(Number(v) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    if (!T) return { teleNone: true, teleCards: [], teleDays: [], telePages: [], teleDims: [], teleErrors: [] };
+    // 後端回不完整（例如 {}）時不能直接讀 T.today.views，否則整站崩潰；連 today／totals 都沒有就當沒資料
+    if (!T || (!T.today && !T.totals && !Array.isArray(T.daily))) return { teleNone: true, teleCards: [], teleDays: [], telePages: [], teleDims: [], teleErrors: [] };
+    const td = T.today || {}, tt = T.totals || {};
     const d = T.daily || [], max = Math.max(1, ...d.map(x => x.views));
-    const days = d.map(x => ({ d: x.day.slice(5), w: Math.max(2, Math.round(x.views / max * 100)) + '%', tip: x.day + '　' + f(x.views) + ' 次・' + f(x.uniq) + ' 人・錯誤 ' + (x.errs + x.dats) }));
+    const days = d.map(x => ({ d: String(x.day || '').slice(5), w: Math.max(2, Math.round(x.views / max * 100)) + '%', tip: x.day + '　' + f(x.views) + ' 次・' + f(x.uniq) + ' 人・錯誤 ' + (x.errs + x.dats) }));
     const last7 = d.slice(-7).reduce((a, x) => a + x.views, 0);
     const tot = Math.max(1, (T.totals || {}).views || 0);
     const cards = [
-      { k: '今天', v: f(T.today.views), sub: f(T.today.uniq) + ' 位訪客・錯誤 ' + (T.today.errs + T.today.dats) },
+      { k: '今天', v: f(td.views), sub: f(td.uniq) + ' 位訪客・錯誤 ' + f((td.errs || 0) + (td.dats || 0)) },
       { k: '近 7 天', v: f(last7), sub: '頁面次數' },
-      { k: '近 ' + T.days + ' 天', v: f(T.totals.views), sub: f(T.totals.uniq) + ' 人次（每日不重複）' },
-      { k: 'JS 錯誤／資料失敗', v: f(T.totals.errs) + ' / ' + f(T.totals.dats), sub: '近 ' + T.days + ' 天' },
+      { k: '近 ' + (T.days || d.length) + ' 天', v: f(tt.views), sub: f(tt.uniq) + ' 人次（每日不重複）' },
+      { k: 'JS 錯誤／資料失敗', v: f(tt.errs) + ' / ' + f(tt.dats), sub: '近 ' + (T.days || d.length) + ' 天' },
     ];
     const dim = (list, name, label) => { const m = Math.max(1, ...(list || []).map(x => x.n)); return { name, rows: (list || []).map(x => ({ v: label ? (label[x.v] || x.v) : x.v, n: f(x.n), u: f(x.u), w: Math.round(x.n / m * 100) + '%' })) }; };
     const dims = [dim(T.devices, '裝置', { m: '手機', d: '桌機' }), dim(T.srv, '伺服器', { tw: '台服', jp: '日服' }), dim(T.langs, '介面語言'), dim(T.refs, '來源網站')];
@@ -5529,7 +5562,7 @@ class Component extends DCLogic {
     return r.op;
   }
   async loadAdmin() {
-    if (this.state.me === null || (this.state.me && !this.state.me.is_admin)) return;   // 不是管理員就不打 /admin/*（只會 403）
+    if (!this.state.me || !this.state.me.is_admin) return;   // 還不知道是不是管理員（/api/me 未回）或不是管理員，就不打 /admin/*（只會 403）；loadMe 回來後會再叫一次
     try {
       /* 自動核准的帳號也要撈:它們的 status 已經是 approved,不會出現在待審核清單裡,
          但仍在試用額度下、也還沒有人真的看過。不撈的話管理員在產品裡永遠找不到它們。 */
@@ -5545,7 +5578,7 @@ class Component extends DCLogic {
         this.api('/admin/yt-inst').catch(() => null),
         this.api('/admin/survey').catch(() => null),
         import('./js/survey.js?v=fbe69c16c0').then(m => m.QUESTIONS).catch(() => []),
-      ]).then(r => { this._svQ = r[10] || []; this.setState({ admSecrets: (r[5] && r[5].secrets) || null, admLyrLog: r[6] || null, admAsrJob: r[7] || null, admYtInst: r[8] || null, admSurvey: r[9] || null }); return r; });
+      ]).then(r => { this._svQ = r[10] || []; this.setState({ admSecrets: (r[5] && r[5].secrets) || null, admLyrLog: r[6] || null, admAsrJob: r[7] || null, admYtInst: r[8] || null, admSurvey: (r[9] && typeof r[9].n === 'number') ? r[9] : null }); return r; });   // 問卷統計格式不對（例如回 {}）就當沒有，免得 renderVals 讀 v.dev.m 整站崩潰
       this.setState({ crPend: (co && co.orders) || [], admUsage: au || null });
       const auto = ((ap && ap.users) || []).filter(x => String(x.reviewed_by || '') === 'system:auto');
       this.setState({ admUsers: (u && u.users) || [], admAuto: auto,
@@ -10557,7 +10590,9 @@ class Component extends DCLogic {
     this._navSpecIds = [].concat.apply([], navSpec.map(([, items]) => items.map(it => it[0])));
     const navCur = this.famOf(s.page) || s.page;   // 在子頁時側欄點亮所屬入口
     const navExtra = this.EXTRA_LINKS.map(([id, name, dot]) => ({ id, name, dot, isNew: !!(this.isNew && this.isNew(id, 14)) }));
-    const subTabs = this.famTabs(s.page).map((id, i) => ({ id, ix: String(i + 1).padStart(2, '0'), isNew: !!(this.isNew && this.isNew(id)), name: this.PAGES[id][0], on: id === s.page ? 'true' : 'false', cur: id === s.page ? 'page' : 'false',
+    // Mac App 的 NEW 只給 Mac 看（手機、Windows 裝不了，標 NEW 只會誤導）；iPad 的 UA 也寫 Macintosh，用觸控點數排除
+    const onMac = (() => { try { return /Macintosh/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1); } catch (e) { return false; } })();
+    const subTabs = this.famTabs(s.page).map((id, i) => ({ id, ix: String(i + 1).padStart(2, '0'), isNew: !!(this.isNew && this.isNew(id)) && (id !== 'mac' || onMac), name: this.PAGES[id][0], on: id === s.page ? 'true' : 'false', cur: id === s.page ? 'page' : 'false',
       badge: id === 'notices' && s.unread ? String(s.unread > 99 ? '99+' : s.unread) : '', badgeLabel: id === 'notices' && s.unread ? s.unread + ' 則未讀' : '',
       bg: id === s.page ? 'var(--cta)' : 'var(--card)', fg: id === s.page ? '#fff' : 'var(--text-2)', bd: id === s.page ? 'transparent' : 'var(--border)' }));
     /* 使用者的自訂順序與隱藏：在群組內排序（群組本身不動），首頁與帳號永遠留著 */
@@ -11103,10 +11138,10 @@ class Component extends DCLogic {
     });
     const catMeta = id => (s.tutCats || []).find(c => c.id === id) || { name: id, c: '#8b93ac' };
     // 手機先給 20 則再展開;桌機維持原本的 60 上限
-    const tutFold = s.mobile && !s.tutMore;
-    const tutCap = tutFold ? 20 : 60;
-    const tutMoreBtn = tutFold && tutAll.length > 20;
-    const tutMoreN = Math.max(0, Math.min(tutAll.length, 60) - 20);
+    // 手機先 20 則、桌機先 60 則，按「顯示其餘」就全部列出（以前桌機只到第 60 則、後面完全看不到，手機的剩餘數也算錯）
+    const tutCap = s.tutMore ? Infinity : (s.mobile ? 20 : 60);
+    const tutMoreBtn = tutAll.length > tutCap;
+    const tutMoreN = tutMoreBtn ? tutAll.length - tutCap : 0;
     const tutRows = tutAll.slice(0, tutCap).map((x, i) => {
       const key = x.cat + '::' + x.q, open = !!s.tOpen[key], cm = catMeta(x.cat);
       return {
@@ -11403,8 +11438,9 @@ class Component extends DCLogic {
       bkMsg: s.bkMsg, bkHasMsg: !!s.bkMsg,
       bkRows: this.BK_KEYS.map(([k, n]) => { let has = false; try { has = localStorage.getItem(k) != null; } catch (e) {}
         return { n, has, mark: has ? '✓' : '—', fg: has ? 'var(--accent-deep)' : 'var(--text-3)' }; }),
-      bkCount: (() => { const c = Object.keys(this.bkCollect()).length; return c + ' / ' + this.BK_KEYS.length + ' 項有資料'; })(),
-      isTut: s.page === 'tut', isRes: s.page === 'res', isWhatsNew: s.page === 'whatsnew', changelog: this.CHANGELOG.map(c => Object.assign({}, c, { date: this.famLabel(c.to) || c.date })),
+      // 「0 / 34 項有資料」讀起來像錯誤，改成直接說存了幾類
+      bkCount: (() => { const c = Object.keys(this.bkCollect()).length; return c ? '這台裝置已存 ' + c + ' 類資料' : '這台裝置目前沒有存任何資料'; })(),
+      isTut: s.page === 'tut', isRes: s.page === 'res', isWhatsNew: s.page === 'whatsnew', changelog: this.CHANGELOG.map(c => Object.assign({}, c, { fam: this.famLabel(c.to) || c.date })),   // 徽章放所屬家族（以前塞在日期欄位、用日期樣式）
       /* 豆森娃月列表（資料整理：瑞憶春希）。當月那列標色，一眼看到現在輪到誰。 */
       ...(() => {
         const now = new Date();
@@ -11642,18 +11678,19 @@ class Component extends DCLogic {
          第一句幾乎都是「改了什麼」,後面是細節與理由 —— 全部攤開的話,
          76 則加起來一萬多字,想快速看過有哪些更新反而看不到。
          細節不刪,收在展開鈕後面。 */
-      syslog: this.SYSLOG.slice(0, (s.mobile && !s.sysMore) ? 10 : this.SYSLOG.length).map(u => {
+      // 桌機也先 10 則：以前一次印 249 則，整頁 28,000px、切到這頁會卡，功能卡也被擠到最下面
+      syslog: this.SYSLOG.slice(0, !s.sysMore ? 10 : this.SYSLOG.length).map(u => {
         const pts = String(u.s || '').replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').split(/。\s*/).map(x => x.trim()).filter(Boolean);   // 純文字顯示：標籤拿掉，不要把 <b> 印出來
         const k = u.d + '|' + u.t;
         const open = !!(s.sysOpen || {})[k];
         return {
-          k, d: u.d, t: u.t,
+          k, d: u.d, t: u.t, open,
           pts: open ? pts : pts.slice(0, 1),
           hasMore: pts.length > 1,
           moreText: open ? '收合' : ('展開其餘 ' + (pts.length - 1) + ' 點'),
         };
       }),
-      sysMoreBtn: s.mobile && !s.sysMore && this.SYSLOG.length > 10,
+      sysMoreBtn: !s.sysMore && this.SYSLOG.length > 10,
       sysMoreN: Math.max(0, this.SYSLOG.length - 10),
       isCollect: s.page === 'collect', isGachaSim: s.page === 'gachasim',
       isAccount: s.page === 'account',
@@ -11668,12 +11705,13 @@ class Component extends DCLogic {
             const g = s.hkGrant;
             if (!t || !g || g.off) return { hkGrantShow: false, hkGrantOn: false, hkGrantOff: false, hkGrantBusy: false, hkGrantSince: '', hkGrantHasNote: false, hkGrantNote: '' };
             const d = g.since ? new Date(g.since * 1000) : null;
-            const note = g.nouid ? '還沒填 Player ID：先在上方或首頁綁定，才知道要授權哪個帳號。' : (g.err ? '目前查不到授權狀態：' + g.err : '');
+            const note = g.nouid ? '還沒填 Player ID：先到 設定 → Player ID 綁定，才知道要授權哪個帳號。' : (g.err ? '目前查不到授權狀態：' + g.err : '');
             return { hkGrantShow: true, hkGrantOn: !!g.granted, hkGrantOff: !g.granted && !g.nouid, hkGrantBusy: !!s.hkGrantBusy,
               hkGrantSince: d ? '已允許（自 ' + d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0') + '）' : '已允許',
               hkGrantHasNote: !!note, hkGrantNote: note };
           })(),
-          hkUidLabel: s.pid ? '會匯入 Player ID ' + s.pid + (t && /bindings:read/.test(t.scope || '') ? '（或你在 Haruki 綁定的台服帳號）' : '') : (t && /bindings:read/.test(t.scope || '') ? '會匯入你在 Haruki 綁定的台服帳號' : '還沒填 Player ID：先在上方或首頁綁定，才知道要匯入哪個帳號'),
+          hkUidLabel: s.pid ? '會匯入 Player ID ' + s.pid + (t && /bindings:read/.test(t.scope || '') ? '（或你在 Haruki 綁定的台服帳號）' : '') : (t && /bindings:read/.test(t.scope || '') ? '會匯入你在 Haruki 綁定的台服帳號' : '還沒填 Player ID：先在上方填，或到 設定 → Player ID 綁定，才知道要匯入哪個帳號'),
+          hkNoPid: !s.pid && !(t && /bindings:read/.test(t.scope || '')),   // 不知道要匯入哪個帳號時「連結 Haruki 帳號」先停用
           hkHasLast: !!L,
           hkLastText: L ? (when + ' 匯入' + (L.name ? '「' + L.name + '」' : '') + (L.rank ? '（等級 ' + L.rank + '）' : '')) : '',
           hkLastRows: L ? [
@@ -11920,7 +11958,12 @@ class Component extends DCLogic {
       isLookup: s.page === 'lookup', isDistrib: s.page === 'distrib',
       isMystudio: s.page === 'mystudio', isProfile: s.page === 'profile', isPlan: s.page === 'plan', isNamecard: s.page === 'namecard', namecardSrc: './namecard.html?embed=1',
       mystudioSrc: './mystudio.html?embed=1', planSrc: './plan.html?embed=1' + (s.pid && this.SRV !== 'jp' ? '&id=' + encodeURIComponent(s.pid) : ''),
-      profileSrc: './profile.html?embed=1' + (s.pfId || s.pid ? '&id=' + encodeURIComponent(s.pfId || s.pid) : '') + (s.pfVs ? '&vs=' + encodeURIComponent(s.pfVs) : '') + (this.SRV === 'jp' ? '&srv=jp' : ''),
+      profileSrc: (() => {
+        const h = this._pfHold;   // iframe 自己查的那位：網址跟著變，iframe 保持原 src 不重載
+        if (h && h.id === s.pfId && h.vs === (s.pfVs || '') && h.srv === this.SRV && h.src) return h.src;
+        this._pfHold = null;
+        return './profile.html?embed=1' + (s.pfId || s.pid ? '&id=' + encodeURIComponent(s.pfId || s.pid) : '') + (s.pfVs ? '&vs=' + encodeURIComponent(s.pfVs) : '') + (this.SRV === 'jp' ? '&srv=jp' : '');
+      })(),
       ...(s.page === 'skillmult' ? this.smView() : { isSkillMult: false }),
       ...(() => {
         /* 卡面下載。直連官方素材庫,本站不轉存 —— 所以這裡做的只有「把 1,249 張卡
@@ -12041,9 +12084,13 @@ class Component extends DCLogic {
             return Object.assign({ v, n }, st, { fg: on ? '#fff' : 'var(--text)' });
           }),
           qaIsList: !s.qaOpen, qaIsThread: !!s.qaOpen, qaHasThread: !!t,
-          qaLoading: !!s.qaLoad, qaNone: !s.qaLoad && !(s.qaList || []).length,
+          qaLoading: !!s.qaLoad, qaNone: !s.qaLoad && !s.qaErr && !(s.qaList || []).length,
           qaCanPost: !!s.qaCanPost, qaLoggedOut: !me,
           qaPending: !!(me && me.status !== 'approved'),
+          qaNoPerm: !!(me && me.status === 'approved' && !s.qaCanPost && !s.qaLoad && !s.qaErr),   // 已核准卻不能發文：要說原因，不能什麼都不顯示
+          qaHasMsg: !!s.qaMsg && !s.qaOpen, qaErrOn: !!s.qaErr,
+          qaPostOff: !!s.qaBusy || !String(s.qaTitle || '').trim() || !String(s.qaBody || '').trim(),
+          qaBodyCount: String(s.qaBody || '').length + ' / 4000',
           qaKindName: RN[s.qaKind || 'question'],
           qaRows: (s.qaList || []).map(x => ({
             id: x.id, title: x.title, preview: x.preview || '', author: x.author || '', when: when(x.updated_at),
@@ -12111,7 +12158,7 @@ class Component extends DCLogic {
         const LBL = { users: '新使用者', ai: 'AI 呼叫', events: '通知事件' };
         return {
           dashTabs: [['overview', '總覽'], ['tele', '流量與錯誤'], ['users', '使用者'], ['watches', '訂閱'], ['ai', 'AI 稽核'], ['health', '系統健康']]
-            .map(([v, n2]) => { const on = tab === v, st = chip(on, 'var(--cta)'); return Object.assign({ v, n: n2, on: on ? 'true' : 'false' }, st); }),
+            .map(([v, n2]) => { const on = tab === v, st = chip(on, 'var(--cta)'); return Object.assign({}, st, { v, n: n2, on: on ? 'true' : 'false' }); }),
           dashIsOverview: tab === 'overview', dashIsUsers: tab === 'users', dashIsWatches: tab === 'watches',
           dashIsAi: tab === 'ai', dashIsHealth: tab === 'health', dashIsTele: tab === 'tele',
           ...(tab === 'tele' ? this.teleVals(D.tele) : {}),
@@ -12125,6 +12172,11 @@ class Component extends DCLogic {
           dashAiTop: (ov.ai && ov.ai.top || []).map(r => ({ name: r.name, calls: this.n(r.calls),
             tok: this.n((r.tokens_in || 0) + (r.tokens_out || 0)) })),
           dashNoTop: !(ov.ai && ov.ai.top && ov.ai.top.length),
+          // 各分頁沒資料時要有空狀態（以前一片空白，看不出是載入中還是沒資料）
+          dashUsersNone: !s.dashBusy && !((D.users && D.users.users) || []).length,
+          dashWatchesNone: !s.dashBusy && !((D.watches && D.watches.watches) || []).length,
+          dashAiNone: !s.dashBusy && !((D.ai && (D.ai.log || D.ai.items || D.ai.rows)) || []).length,
+          dashHealthNone: !s.dashBusy && !Object.keys(D.health || {}).length,
           dashUserRows: ((D.users && D.users.users) || []).map(u => ({
             name: u.name || '(未命名)', email: u.email || '', status: u.status,
             statusFg: u.status === 'approved' ? 'var(--ok)' : u.status === 'pending' ? 'var(--warn)' : 'var(--bad)',
@@ -12211,6 +12263,7 @@ class Component extends DCLogic {
         });
         return {
           admDenied: me !== undefined && !isAdm,
+          admNeedLogin: me === null, admNotAdm: !!me && !isAdm,   // 已登入但不是管理員，不要再叫他登入
           admOk: isAdm,
           /* siteStats 回的是巢狀結構(users/watches/events/ai 各一包),
              所以要挑出來攤平成卡片,不能只撿「值是數字」的頂層鍵 —— 那樣會全被濾掉。 */
@@ -12224,7 +12277,7 @@ class Component extends DCLogic {
             ];
             return cards.filter(c => typeof c[1] === 'number').map(c => ({ k: c[0], v: this.n(c[1]) }));
           })(),
-          admStatErr: st && st.error ? ('統計載入失敗：' + st.error) : '',
+          admStatErr: st && st.error ? ('統計載入失敗：' + st.error) : (s.admStats && typeof s.admStats === 'object' && !Object.keys(s.admStats).length ? '統計回傳是空的（/admin/stats）' : ''),
           ...(() => {
             /* 全站 AI 用量與費用。每人一列是 30 天內的,每日長條是 14 天。 */
             const A = s.admUsage;
@@ -12238,6 +12291,7 @@ class Component extends DCLogic {
               auShow: !!A,
               auTotals: A ? W.map(([k, key]) => { const w = (A.totals || {})[key] || {};
                 return { k, calls: this.n(w.calls || 0), tok: tok(sumTok(w)), cost: usd(w.cost_usd || 0) }; }) : [],
+              auHasDays: daily.length > 0,   // 沒有每日資料時整塊不畫，不留一片空白
               auDays: daily.map(d => ({ d: String(d.d || '').slice(5), calls: this.n(d.calls || 0), cost: usd(d.cost_usd || 0),
                 w: Math.max(3, Math.round((d.cost_usd || 0) / maxCost * 100)) + '%' })),
               auUsers: ((A && A.users) || []).map(u => ({
@@ -12311,8 +12365,9 @@ class Component extends DCLogic {
             status: !x.set ? '尚未設定' : x.source === 'cloudflare' ? '已設定（Cloudflare）' + (x.overridden ? '，後台存的這把不會用到' : '') : '已設定（後台，末四碼 ' + (x.last4 || '????') + '，' + (x.updated_at ? new Date(x.updated_at).toLocaleString('zh-TW', { hour12: false }) : '') + '）',
             fg: x.set ? 'var(--good,#1f9d63)' : 'var(--bad,#d0435a)',
             canDel: x.source === 'admin' || !!x.last4,
+            val: (s.secVals || {})[x.name] || '',
           })),
-          secVal: s.secVal || '',
+          secNone: !(s.admSecrets || []).length,   // 讀不到清單時要說，不然只剩一行說明、沒有欄位
           /* 完整版伴奏搜尋進度（worker/src/ytinst.js） */
           ytiText: (() => { const y = s.admYtInst; if (!y) return ''; return !y.hasKey ? '還沒設定 YOUTUBE_API_KEY，設好後排程每 15 分鐘自動搜 10 首（免費額度每天約 95 首，用完隔天繼續）' : '已搜 ' + (y.checked || 0) + ' 首、找到 ' + (y.found || 0) + ' 首完整版伴奏；排程每 15 分鐘自動搜 10 首（每天約 95 首）'; })(),
           ytiRows: ((s.admYtInst && s.admYtInst.recent) || []).slice(0, 8).map(x => ({ id: '#' + x.id, t: x.found ? (x.title || x.vid) + '（' + (x.ch || '') + '）' : '沒找到', fg: x.found ? 'var(--good,#1f9d63)' : 'var(--text-3)' })),
@@ -12334,9 +12389,9 @@ class Component extends DCLogic {
             return (j.paused ? '已暫停・' : '') + '遊戲版 ' + j.game.done + ' / ' + j.game.total + '・原版 ' + j.yt.done + ' / ' + j.yt.total + (j.failed ? '・放棄 ' + j.failed : '')
               + (!j.paused && j.next > Date.now() ? '・' + new Date(j.next).toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit' }) + ' 繼續' : ''); })(),
           asrJobBtn: s.admAsrJob && s.admAsrJob.paused ? '繼續' : '暫停',
-          asrJobBusy: !!s.asrJobBusy || !s.admAsrJob,
+          asrJobBusy: !!s.asrJobBusy || !s.admAsrJob || !s.admAsrJob.hasKey,   // 還沒設金鑰時暫停／繼續沒有意義
           /* 首頁問卷統計（worker/src/survey.js）：每題兩個選項的票數與比例、最近留言 */
-          svText: (() => { const v = s.admSurvey; if (!v) return ''; return '近 ' + v.days + ' 天 ' + v.n + ' 份（手機 ' + (v.dev.m || 0) + '・電腦 ' + (v.dev.d || 0) + '）'; })(),
+          svText: (() => { const v = s.admSurvey; if (!v) return ''; const dv = v.dev || {}; return '近 ' + (v.days || 0) + ' 天 ' + (v.n || 0) + ' 份（手機 ' + (dv.m || 0) + '・電腦 ' + (dv.d || 0) + '）'; })(),
           svRows: (() => { const v = s.admSurvey; if (!v) return []; const Q = this._svQ || [], byId = {}; (v.q || []).forEach(x => { byId[x[0]] = x; });
             return Q.filter(q => byId[q.id]).map(q => { const x = byId[q.id], tot = (x[1] + x[2]) || 1, p0 = Math.round(x[1] / tot * 100);
               return { q: q.q, a0: q.a[0] + ' ' + x[1] + '（' + p0 + '%）', a1: q.a[1] + ' ' + x[2] + '（' + (100 - p0) + '%）', w0: p0 + '%', fb: q.k === 'fb' ? '反饋' : '設定' }; }); })(),
@@ -12382,7 +12437,7 @@ class Component extends DCLogic {
           })),
           chatNone: !(s.chatList || []).length,
           chatHas: !!(s.chatList || []).length,
-          aiEmpty: bubbles.length === 0,
+          aiEmpty: bubbles.length === 0, aiBoxMax: bubbles.length ? '52vh' : 'none',   // 還沒對話時讓頁面自己捲，不要兩層捲動
           admBusy: !!s.admBusy,
           aiErr: s.aiErr || '',
           admAsk: s.admAsk || '',
@@ -12398,7 +12453,10 @@ class Component extends DCLogic {
           acPending: !!(me && me.status !== 'approved'),
           acReady: !!(me && me.status === 'approved'),
           acPic: (me && me.picture) || '',
-          acName: (me && me.name) || '',
+          // 沒頭像時顯示名字首字圓塊（以前是破圖）；名稱依序退回帳號、Email 前綴
+          acHasPic: !!(me && me.picture), acNoPic: !(me && me.picture),
+          acName: (me && (me.name || me.display_name || me.username || String(me.email || '').split('@')[0])) || '',
+          acInitial: (Array.from(String((me && (me.name || me.display_name || me.username || me.email)) || '?'))[0] || '?').toUpperCase(),
           acEmail: (me && me.email) || '',
           acRole: me && me.is_admin ? '管理員' : '',
           acLoginUrl: ret('google'),
@@ -12428,10 +12486,12 @@ class Component extends DCLogic {
               ],
               // 站方沒設定寄信服務時要明講,否則訂閱建了卻永遠收不到信
               wMailOff: (s.caps && s.caps.mail === false),
+              // 只有 Google 登入才拿得到信箱；沒有信箱就別說會寄信
+              wMailNote: (s.caps && s.caps.mail === false) ? '條件成立時通知會出現在「通知」頁。' : (s.me && s.me.email) ? '條件成立時寄信通知你。' : '條件成立時通知會出現在「通知」頁（綁定 Google 才會寄信）。',
               pushSupported: (typeof window !== 'undefined') && 'PushManager' in window && 'serviceWorker' in navigator && 'Notification' in window,
               pushAvail: !!(s.caps && s.caps.push), pushOn: !!s.pushOn, pushBusy: !!s.pushBusy,
               pushBtn: s.pushBusy ? '處理中…' : (s.pushOn ? '關閉這台裝置的推播' : '開啟瀏覽器推播'),
-              pushHint: !(s.caps && s.caps.push) ? '站方尚未設定推播金鑰（VAPID），設定後這裡就能開。' : (s.pushOn ? '這台裝置會在偵測條件成立、有人回覆你時跳系統通知。' : '開啟後不必開著網站，條件成立時這台裝置會跳系統通知。'),
+              pushHint: !(s.caps && s.caps.push) ? (s.me && s.me.is_admin ? '站方尚未設定推播金鑰（VAPID），設定後這裡就能開。' : '瀏覽器推播尚未開放。') : (s.pushOn ? '這台裝置會在偵測條件成立、有人回覆你時跳系統通知。' : '開啟後不必開著網站，條件成立時這台裝置會跳系統通知。'),
               wKindChips: kindKeys.map(k => {
                 const on = f && f.kind === k, st = chip(on, 'var(--cta)');
                 return Object.assign({ v: k, n: K[k].label + (K[k].available === false ? '（未啟用）' : '') }, st);
@@ -12487,8 +12547,10 @@ class Component extends DCLogic {
             const mo = (U && U.month) || {};
             const allIn = (mo.tokens_in || 0) + (mo.cache_read || 0) + (mo.cache_write || 0);
             const q = s.aiQuota;
-            const quotaText = q ? (q.unlimited ? '管理員・不限次數' : ('今日操作 ' + (q.ops_used == null ? q.used : q.ops_used) + ' / ' + (q.ops_cap == null ? q.cap : q.ops_cap) + ' 次'))
-              : U ? (U.unlimited ? '管理員・不限次數' : ('今日操作 ' + used + ' / ' + cap + ' 次')) : '';
+            // 上限不知道（cap 為空）時不顯示配額，免得出現「0 / 0 次」
+            const qCap = q ? (q.ops_cap == null ? q.cap : q.ops_cap) : null;
+            const quotaText = q ? (q.unlimited ? '管理員・不限次數' : (qCap ? ('今日操作 ' + ((q.ops_used == null ? q.used : q.ops_used) || 0) + ' / ' + qCap + ' 次') : ''))
+              : U ? (U.unlimited ? '管理員・不限次數' : (cap ? ('今日操作 ' + used + ' / ' + cap + ' 次') : '')) : '';
             const resetText = U && U.reset_at ? ('台灣時間 00:00 重置') : '';
             return {
               usShow: !!U, usUnlimited: !!(U && U.unlimited), usLimited: !!(U && !U.unlimited),
@@ -12501,6 +12563,12 @@ class Component extends DCLogic {
               usCacheText: allIn ? (Math.round((mo.cache_read || 0) / allIn * 100) + '%') : '—',
               usModel: U ? (U.model || '') : '', usProbation: !!(U && U.probation),
               usPriceText: U && U.price ? ('輸入 $' + U.price[0] + '・輸出 $' + U.price[1] + '・快取讀取 $' + U.price[3] + '，每百萬 token') : '',
+              // 句子在這裡組好：缺值的段落整句不出現（以前模板直接插值，會出現「；。」「（：）」「總量  次」）
+              usAdm: !!(s.me && s.me.is_admin),
+              usNote1: '一次提問或一次截圖辨識算一次操作，中途查幾輪都算同一次' + (resetText ? '；' + resetText : '') + '。今日實際呼叫 ' + (U ? this.n(U.requests_today || 0) : '0') + ' 次。',
+              usNote2: [U && U.price ? '費用依官方定價估算（' + (U.model ? U.model + '：' : '') + '輸入 $' + U.price[0] + '・輸出 $' + U.price[1] + '・快取讀取 $' + U.price[3] + '，每百萬 token）' : '',
+                        allIn ? '近 30 天快取命中率 ' + Math.round((mo.cache_read || 0) / allIn * 100) + '%' : '',
+                        U && U.site ? '站台今日總量 ' + this.n(U.site.used) + ' / ' + this.n(U.site.cap) + ' 次' : ''].filter(Boolean).join('；').replace(/.+/, '$&。'),
               aiQuotaShow: !!quotaText, aiQuotaText: quotaText,
               // 雙路並行的開關。模板不能寫三元,文案與樣式在這裡就算完
               aiDualOn: !!s.aiDual,
@@ -12836,7 +12904,7 @@ class Component extends DCLogic {
       /* ---------- 收集率 ---------- */
       isRate: s.page === 'rate',
       rateBusy: s.rateLoad, rateHasErr: !!s.rateErr, rateErrMsg: s.rateErr,
-      rq: s.rq, rCode: s.rCode, rMsg: s.rMsg, rHasMsg: !!s.rMsg,
+      rq: s.rq, rCode: s.rCode, rMsg: s.rMsg, rHasMsg: !!s.rMsg, rHasUndo: !!(s.rMsg && s.rMsg === s.rUndoMsg && this._rateUndo), rMsgGoSet: !!s.rMsg && s.rMsg === s.rMsgGoSet,   // 只跟著產生它的那則訊息顯示
       rMissOn: s.rMiss,
       rMissChip: (() => { const st = chip(s.rMiss, 'var(--cta)'); return Object.assign({}, st, { fg: s.rMiss ? '#fff' : 'var(--text)' }); })(),
       // 手機:三排篩選 chips 收進「篩選」鈕(有套用中的條件時鈕會亮並顯示數量),統計明細也收合
@@ -12862,18 +12930,22 @@ class Component extends DCLogic {
           rateTotalPct: p.toFixed(1) + '%',
           rateTotalBar: p.toFixed(1) + '%',
           rateTotalLabel: this.n(all.have) + ' / ' + this.n(all.n) + ' 張',
+          // 0 張時分享出去只會是 0.0%，先停用並說明
+          rateShareOff: !all.have, rateShareTip: all.have ? '' : '先勾選持有的卡',
+          rpFirst: pg <= 1, rpLast: pg >= tot, rpTot: tot, rpCur: pg,
           rateUnitRows: this.UNIT_OF.map(u => {
             const g = stat.byU[u] || { n: 0, have: 0 }, q = this.pct(g.have, g.n);
             return { k: u, n: (this.UNITS[u] || {}).n || u, c: (this.UNITS[u] || {}).c || 'var(--accent)',
-                     pct: q.toFixed(1) + '%', bar: q.toFixed(1) + '%', label: g.have + '/' + g.n };
+                     pct: q.toFixed(1) + '%', bar: q.toFixed(1) + '%', label: this.n(g.have) + '/' + this.n(g.n) };
           }),
-          rateRarRows: this.RARITY.map(([code, label]) => {
+          // ★4→★1 依序排，「生日」是另一種分類，放最後才不會夾在稀有度中間被誤讀
+          rateRarRows: this.RARITY.filter(r => r[0] !== 9).concat(this.RARITY.filter(r => r[0] === 9)).map(([code, label]) => {
             const g = stat.byR[code] || { n: 0, have: 0 }, q = this.pct(g.have, g.n);
-            return { k: String(code), n: label, pct: q.toFixed(1) + '%', bar: q.toFixed(1) + '%', label: g.have + '/' + g.n };
+            return { k: String(code), n: label, pct: q.toFixed(1) + '%', bar: q.toFixed(1) + '%', label: this.n(g.have) + '/' + this.n(g.n) };
           }),
           rateUnitChips: [{ v: 'all', n: '全部', c: null }].concat(this.UNIT_OF.map(u => ({ v: u, n: (this.UNITS[u] || {}).n || u, c: (this.UNITS[u] || {}).c })))
             .map(x => { const on = s.ru === x.v, st = chip(on, x.c); return Object.assign({}, x, st, { on, fg: on ? (x.c ? (this.UNITS[x.v] || {}).t || '#fff' : '#fff') : 'var(--text)' }); }),
-          rateRarChips: [{ v: 'all', n: '全部' }].concat(this.RARITY.map(([code, label]) => ({ v: String(code), n: label })))
+          rateRarChips: [{ v: 'all', n: '全部' }].concat(this.RARITY.filter(r => r[0] !== 9).concat(this.RARITY.filter(r => r[0] === 9)).map(([code, label]) => ({ v: String(code), n: label })))   // 跟統計列同順序：★4→★1，生日最後
             .map(x => { const on = s.rr === x.v, st = chip(on, 'var(--cta)'); return Object.assign({}, x, st, { on, fg: on ? '#fff' : 'var(--text)' }); }),
           rateSupChips: [{ v: 'all', n: '全部' }].concat(this.SUPPLYN.map((nm, i) => ({ v: String(i), n: nm })))
             .map(x => { const on = s.rSup === x.v, st = chip(on, 'var(--cta)'); return Object.assign({}, x, st, { on, fg: on ? '#fff' : 'var(--text)' }); }),
@@ -12893,7 +12965,7 @@ class Component extends DCLogic {
               own: has,
               bg: has ? 'var(--card)' : 'var(--card-2)',
               op: has ? '1' : '.42',
-              bd: has ? 'var(--accent)' : 'var(--border)',
+              bd: has ? 'var(--accent-solid)' : 'var(--border)',   // 已持有用實色外框，不只靠透明度
               mark: has ? '✓' : '',
               markBg: has ? 'var(--accent)' : 'transparent',
               markFg: has ? '#fff' : 'transparent'
@@ -12958,11 +13030,13 @@ class Component extends DCLogic {
       themeChips: [['auto', '跟隨系統'], ['light', '淺色'], ['dark', '深色']].map(([v, n]) => { const on = (s.theme || 'auto') === v;
         return { v, n, on: on ? 'true' : 'false', bg: on ? 'var(--cta)' : 'var(--card-2)', fg: on ? '#fff' : 'var(--text-2)', bd: on ? 'var(--cta)' : 'var(--border)' }; }),
       setAccountBtn: s.me ? '前往我的帳號 →' : '登入 →',
-      contribBtn: this._contribOn() ? '已開啟（點一下關閉）' : '已關閉（點一下開啟）',
+      contribBtn: this._contribOn() ? '已開啟（點一下關閉）' : '已關閉（點一下開啟）', contribOn: this._contribOn() ? 'true' : 'false',
+      teleOn: (() => { try { if (localStorage.getItem('sekai-tele') === '0') return 'false'; } catch (e) {} return (navigator.doNotTrack === '1' || navigator.globalPrivacyControl) ? 'false' : 'true'; })(),   // 開關語意給報讀器
       teleBtn: (() => { try { if (localStorage.getItem('sekai-tele') === '0') return '已關閉（點一下開啟）'; } catch (e) {} return (navigator.doNotTrack === '1' || navigator.globalPrivacyControl) ? '瀏覽器已要求不要追蹤，不會送' : '開啟中（點一下關閉）'; })(),
       themeTitle: (() => { const T = { light: '淺色', dark: '深色', auto: '跟隨系統' }, cur = T[s.theme] ? s.theme : 'auto'; return '主題：目前' + T[cur] + '，按一下切到' + T[{ light: 'dark', dark: 'auto', auto: 'light' }[cur]]; })(),
       themeIsLight: s.theme === 'light', themeIsDark: s.theme === 'dark', themeIsAuto: s.theme === 'auto',
-      unitChips: [{ v: '', n: '不指定', c: 'var(--text-3)' }].concat(this.UNIT_OF.map(u => ({ v: u, n: this.UNITS[u].n, c: this.UNITS[u].c }))).map(x => Object.assign({}, x, (s.unit || '') === x.v ? { bg: 'var(--ink-grad)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' })),
+      // 「不指定」用彩虹色點，不然像空的
+      unitChips: [{ v: '', n: '不指定', c: 'linear-gradient(135deg,#4455dd,#88cc44,#ee1166,#ff9900,#884499,#33ccbb)' }].concat(this.UNIT_OF.map(u => ({ v: u, n: this.UNITS[u].n, c: this.UNITS[u].c }))).map(x => Object.assign({}, x, (s.unit || '') === x.v ? { bg: 'var(--ink-grad)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' })),
       toneChips: this.SKINS.map(x => ({ v: x.v, n: x.n, c: x.c,
         bd: s.tone === x.v ? x.c : 'var(--border)',
         bg: s.tone === x.v ? 'color-mix(in oklab,' + x.c + ' 16%,transparent)' : 'var(--card)',
@@ -12997,6 +13071,7 @@ class Component extends DCLogic {
       playerMin: s.playerMin, playerExpanded: !s.playerMin, playerPlaying: !!s.playAbn,
       playerBottom: s.mobile ? 'calc(72px + env(safe-area-inset-bottom,0px))' : '22px',
       playerSpin: s.playAbn ? 'spin 10s linear infinite' : 'none',
+      vpVOn: s.vocalPref === 'virtual' ? 'true' : 'false', vpSOn: s.vocalPref === 'virtual' ? 'false' : 'true',
       vpVBg: s.vocalPref === 'virtual' ? 'var(--cta)' : 'transparent', vpVFg: s.vocalPref === 'virtual' ? '#fff' : 'var(--text-2)',
       vpSBg: s.vocalPref === 'sekai' ? 'var(--cta)' : 'transparent', vpSFg: s.vocalPref === 'sekai' ? '#fff' : 'var(--text-2)',
       vocalNote: this._cur ? (s.vocalPref === 'sekai' && !this._cur.abnS ? '此曲無世界 ver' : (s.vocalPref === 'virtual' && !this._cur.abnV && this._cur.abnS ? '此曲僅世界 ver' : '')) : '',
@@ -13104,8 +13179,9 @@ class Component extends DCLogic {
           /* 自訂首頁面板：首列不能再上移、末列不能再下移；顯示切換改成開關（role=switch），手機預設隱藏的跑榜小窗附一句原因 */
           layoutHomeRows: ord.map((id, i) => Object.assign(row(id, nameOf[id], '', !homeShow[id], false), { first: i === 0, last: i === ord.length - 1, on: homeShow[id] ? 'true' : 'false',
             swLabel: '顯示「' + nameOf[id] + '」', note: id === 'studio' ? '手機預設隱藏（較耗流量）' : '' })),
+          // 帳號入口在側欄會依登入狀態寫成「登入」，排序清單用家族固定名稱才找得到；首末列的 ↑／↓ 停用
           layoutNavRows: navOrd.map(id => navById[id]).filter(Boolean)
-            .map(x => row(x.id, x.name, x.group, navHid.indexOf(x.id) >= 0, x.id === 'home' || x.id === 'account')),
+            .map((x, i, arr) => Object.assign(row(x.id, x.id === 'account' ? (this.famLabel('account') || x.name) : x.name, x.group, navHid.indexOf(x.id) >= 0, x.id === 'home' || x.id === 'account'), { first: i === 0, last: i === arr.length - 1 })),
         };
       })(),
       threeCol: s.mobile ? '1fr' : 'repeat(3,1fr)',
@@ -13625,7 +13701,7 @@ class Component extends DCLogic {
       spTotalRows: (() => { if (s.ctab !== 'support') return []; const sp = this.supportCalc(s); return sp.total.map(r => ({ score: r[0] >= 1e8 ? (r[0] / 1e8).toLocaleString('zh-TW') + ' 億' : this.n(r[0]), reward: r[1] })); })(),
       hasSpTotal: s.ctab === 'support' && this.supportCalc(s).total.length > 0,
       tq: s.tq, tutDoc: s.tutDoc, tutRows, tutEmpty: tutAll.length === 0 && !!(s.tutQA || []).length, tutListMin: (s.tutQA || []).length ? '0' : '80vh', tutMoreBtn, tutMoreN,
-      tutCount: (s.tutQA || []).length ? '符合 ' + tutAll.length + ' 則（全部 ' + s.tutQA.length + ' 則）' + (tutAll.length > 60 ? '，顯示前 60 則' : '') : '載入教學資料…',
+      tutCount: (s.tutQA || []).length ? '符合 ' + tutAll.length + ' 則（全部 ' + s.tutQA.length + ' 則）' + (tutAll.length > tutCap ? '，顯示前 ' + tutCap + ' 則' : '') : '載入教學資料…',
       tutCats: [{ v: 'all', n: '全部', dot: 'var(--rainbow)', count: (s.tutQA || []).length }]
         .concat((s.tutCats || []).map(c => ({ v: c.id, n: c.name, dot: c.c, count: (s.tutQA || []).filter(x => x.cat === c.id).length })))
         .map(c => {
@@ -13669,7 +13745,8 @@ class Component extends DCLogic {
           { name: 'Sekai.best', url: 'https://sekai.best/', sub: '英文綜合資料庫（卡牌、活動、歌曲）' },
           { name: 'pjsk.moe', url: 'https://pjsk.moe/zh-tw/', sub: '繁中全功能站（圖鑑、profile、劇情）' },
           { name: 'HiSekai（台服）', url: 'https://hisekai.org/tw', sub: '台服即時排名、歷史數據' },
-          { name: 'Haruki 友情連結', url: 'https://haruki.seiunx.com/friend-links', sub: '台服工具／社群友站集合' }
+          { name: 'Haruki 友情連結', url: 'https://haruki.seiunx.com/friend-links', sub: '台服工具／社群友站集合' },
+          { name: 'Sekai.best 抽卡模擬', url: 'https://sekai.best/gacha', sub: '英文・日服卡池' }
         ]},
         { label: '日服資源', items: this.JP_RES.flatMap(g => g[1]).filter(x => /sekai\.best\/eventtracker|3-3\.dev\/pjsk-predict|pjsekai\.moe|twy\.name|spica\.wiki|game8|proseka-trainer|pjsekai\.sega\.jp\/news/.test(x[1])).map(x => ({ name: x[0], url: x[1], sub: x[2] }))
           .concat([{ name: '更多日服資源 →', url: 'app.html?page=jpnow', sub: '日服現況頁底部有完整清單（官方、資料庫、Wiki、榜線、工具）' }]) },
@@ -13710,9 +13787,17 @@ class Component extends DCLogic {
           { name: '菜根機器人展示', url: 'botdemo.html', sub: 'Discord 報班、班表渲染、網頁、Google 試算表同步、共跑、提醒簽到：一分半看完，配樂隨機一首箱曲、可分享' },
           { name: '說明書', url: 'manual.html', sub: '網站使用手冊、排班系統、語音功能與排班論文：可搜尋、跳章節、下載 PDF' },
           { name: '經典長頁版', url: 'index.html', sub: '完整 23 區塊單頁' },
-          { name: '抽卡模擬器', url: 'https://sekai.best/gacha', sub: 'Sekai.best' }
+          { name: '抽卡模擬器', url: '?page=gachasim', sub: '本站抽卡模擬：台服／日服卡池、保底與機率' }   // 以前連到 sekai.best，本站明明有自己的
         ]}
-      ],
+      ].map(g => Object.assign({}, g, { items: g.items.map(it => {
+        // 站內頁（?page=…）在原分頁切換，不開新分頁；外部網站才開新分頁並標 ↗︎
+        const m = /^\??(?:app\.html)?\?page=([a-z0-9_]+)$/.exec(it.url || '');
+        return Object.assign({}, it, m ? { p: m[1], tgt: '_self', arrow: ' →' } : { p: '', tgt: '_blank', arrow: ' ↗︎' });
+      }) })),
+      // 通用複製鈕（Discord 帳號、SHA-256）：等 Promise 結果再說成功或失敗
+      onCopyText: e => { const t = e.currentTarget.dataset.copy || ''; if (!t) return;
+        try { navigator.clipboard.writeText(t).then(() => this._toast('已複製'), () => this._toast('複製失敗，請長按文字手動選取')); } catch (er) { this._toast('複製失敗，請長按文字手動選取'); } },
+      onResGo: e => { const p = e.currentTarget.dataset.p; if (!p || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); this.go(p); },
 
       /* 指令面板 */
       cmdq: s.cmdq,
@@ -14146,7 +14231,7 @@ class Component extends DCLogic {
           in1000: { kind: 'border', mode: 'my_rank_in', vals: { board: 'event', tier: 1000, uid }, name: '我擠進 T1000' },
         }[v];
         if (!P) return;
-        this.setState({ wForm: P, wBusy: (v !== 'tier1000' && !uid) ? '請先在首頁綁定 Player ID，或在下面自己填 uid' : '已帶入預設，確認後按建立' });
+        this.setState({ wForm: P, wBusy: (v !== 'tier1000' && !uid) ? '請先到 設定 → Player ID 綁定，或在下面自己填 uid' : '已帶入預設，確認後按建立' });
       },
       onWCancel: () => this.setState({ wForm: null, wBusy: '' }),
       onWKind: e => { const k = e.currentTarget.dataset.v; const K = this.state.watchKinds || {};
@@ -14265,11 +14350,12 @@ class Component extends DCLogic {
       onAccTau: e => this.setState({ accTau: e.currentTarget.dataset.v }),
       onAccEvGo: e => { const v = e.currentTarget.dataset.v; this.setState({ recapEv: v }); this.go('recap'); },
       onSecSave: async (e) => {
-        const name = (e && e.currentTarget && e.currentTarget.dataset.name) || 'GEMINI_API_KEY', value = String(this.state.secVal || '').trim();
-        if (!value) { this.setState({ secMsg: '先貼上金鑰' }); return; }
+        // 每把金鑰各有自己的輸入值（以前共用 secVal：在 A 貼上後按 B 的儲存，會把 A 的值存成 B）
+        const name = (e && e.currentTarget && e.currentTarget.dataset.name) || 'GEMINI_API_KEY', value = String((this.state.secVals || {})[name] || '').trim();
+        if (!value) { this.setState({ secMsg: '先在 ' + name + ' 這一欄貼上金鑰' }); return; }
         this.setState({ secBusy: true, secMsg: '儲存中…' });
         try { const r = await this.api('/admin/secrets', { method: 'POST', body: { name, value } });
-          this.setState({ secBusy: false, secVal: '', admSecrets: r.secrets || this.state.admSecrets, secMsg: '已加密保存，一分鐘內全站生效。可以按「測試」確認。' }); }
+          this.setState(st => ({ secBusy: false, secVals: Object.assign({}, st.secVals, { [name]: '' }), admSecrets: r.secrets || st.admSecrets, secMsg: '已加密保存，一分鐘內全站生效。可以按「測試」確認。' })); }
         catch (er) { this.setState({ secBusy: false, secMsg: '儲存失敗：' + ((er && er.message) || '') }); }
       },
       onSurveyStart: () => this.openSurvey(),
@@ -14280,6 +14366,8 @@ class Component extends DCLogic {
         try { const r = await this.api('/admin/asr-job', { method: 'POST', body: { paused: !j.paused } }); this.setState({ asrJobBusy: false, admAsrJob: r }); }
         catch (er) { this.setState({ asrJobBusy: false, secMsg: '排程設定失敗：' + ((er && er.message) || '') }); }
       },
+      onSecField: e => { const n = e.currentTarget.dataset.name, v = e.currentTarget.value; this.setState(st => ({ secVals: Object.assign({}, st.secVals, { [n]: v }) })); },
+      onAdmRetry: () => this.loadAdmin(),
       onSecDel: async (e) => {
         const name = (e && e.currentTarget && e.currentTarget.dataset.name) || 'GEMINI_API_KEY';
         if (!window.confirm('確定刪除後台存的 ' + name + '？')) return;
@@ -14318,7 +14406,7 @@ class Component extends DCLogic {
       onNoticeReload: () => this.loadNotices(),
       onAiNew: () => this.loadAi().then(() => this.newChat()).catch(() => {}),
       onChatOpen: e => { const id = e.currentTarget.dataset.id; this.loadAi().then(() => this.openChat(id)).catch(() => {}); },
-      onChatDel: e => { e.stopPropagation(); const id = e.currentTarget.dataset.id; this.loadAi().then(() => this.deleteChat(id)).catch(() => {}); },
+      onChatDel: e => { e.stopPropagation(); const id = e.currentTarget.dataset.id; if (!window.confirm('刪除這段對話？刪除後無法復原。')) return; this.loadAi().then(() => this.deleteChat(id)).catch(() => {}); },
       onAiClear: () => this.loadAi().then(() => this.newChat()).catch(() => {}),
       onApply: async () => {
         if (this.state.acApplyBusy) return;              // 後端有冷卻,連點只會換來 429
@@ -14600,8 +14688,11 @@ class Component extends DCLogic {
       onRateFil: () => this.setState(s2 => ({ rateFilOpen: !s2.rateFilOpen })),
       onRateStat: () => this.setState(s2 => ({ rateStatOpen: !s2.rateStatOpen })),
       // 只影響目前篩選出來的卡，不會誤傷其他分類
-      onRateAll: () => { const o = this.ownSet(); this.rateFiltered().forEach(c => o.add(c[0])); this.ownSave(); },
-      onRateNone: () => { const o = this.ownSet(); this.rateFiltered().forEach(c => o.delete(c[0])); this.ownSave(); },
+      // 一次改很多張時先確認，完成後留一份底給「復原」（以前「取消目前篩選」看起來像清除篩選，按下去就清掉整頁紀錄）
+      onRateAll: () => this._rateBulk(true),
+      onRateNone: () => this._rateBulk(false),
+      onRateUndo: () => { if (!this._rateUndo) return; this._own = new Set(this._rateUndo); this._rateUndo = null; this.ownSave(); this.setState({ rMsg: '已復原' }); },
+      onRatePgJump: e => { const v = parseInt(e.currentTarget.value, 10); if (v > 0) { this.setState({ rp: v }); try { window.scrollTo({ top: 0, behavior: this._smooth() }); } catch (er) {} } },
       onRateWipe: () => {
         if (!confirm('確定要清空全部持有紀錄嗎？此動作無法復原。')) return;
         this._own = new Set(); this.ownSave(); this.setState({ rMsg: '已清空全部紀錄' });
@@ -14609,7 +14700,7 @@ class Component extends DCLogic {
       // 從已綁定玩家的公開資料帶入隊伍與展示卡（API 只公開這 14 張）
       onRateSync: () => {
         const ids = ((this.state.pdata || {}).seenCards) || [];
-        if (!ids.length) { this.setState({ rMsg: '沒有可帶入的卡片，請先在首頁綁定玩家 ID' }); return; }
+        if (!ids.length) { const m = '沒有可帶入的卡片，請先到 設定 → Player ID 綁定'; this.setState({ rMsg: m, rMsgGoSet: m }); return; }
         const o = this.ownSet(); let add = 0;
         ids.forEach(id => { if (!o.has(id)) { o.add(id); add++; } });
         this.ownSave();
@@ -14618,8 +14709,10 @@ class Component extends DCLogic {
       onRateCopy: () => {
         const code = this.ownCode();
         if (!code) { this.setState({ rMsg: '目前沒有勾選任何卡片' }); return; }
-        try { navigator.clipboard.writeText(code); this.setState({ rMsg: '備份碼已複製到剪貼簿（' + code.length + ' 字元）' }); }
-        catch (e) { this.setState({ rCode: code, rMsg: '請手動複製下方欄位的備份碼' }); }
+        // writeText 被拒絕是 Promise reject，不是同步例外，要等結果才知道成功沒
+        const fail = () => this.setState({ rCode: code, rMsg: '請手動複製下方欄位的備份碼' });
+        try { navigator.clipboard.writeText(code).then(() => this.setState({ rMsg: '備份碼已複製到剪貼簿（' + code.length + ' 字元）' }), fail); }
+        catch (e) { fail(); }
       },
       onRateLoadCode: () => {
         const code = (this.state.rCode || '').trim();
@@ -14861,7 +14954,7 @@ class Component extends DCLogic {
       onPage: e => {
         const d = e.currentTarget.dataset, k = d.k, dir = +d.d;
         const colPages = Math.max(1, Math.ceil(this.colFiltered().length / 60));
-        const ratePages = Math.max(1, Math.ceil(this.rateFiltered().length / 60));
+        const ratePages = Math.max(1, Math.ceil(this.rateFiltered().length / (this.state.mobile ? 30 : 60)));   // 手機每頁 30 張，用 60 算會卡在一半頁數
         const max = k === 'gp' ? gPages : k === 'cp' ? colPages : k === 'rp' ? ratePages : sPages;
         const cur = k === 'gp' ? gp : k === 'cp' ? Math.min(this.state.cp, colPages)
                   : k === 'rp' ? Math.min(this.state.rp, ratePages) : sp;

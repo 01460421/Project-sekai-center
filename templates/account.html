@@ -8,7 +8,8 @@
     <sc-if value="{{ acPending }}">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:22px;background:var(--card);box-shadow:var(--sh-sm);margin-bottom:13px">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
-          <img alt="" src="{{ acPic }}" referrerpolicy="no-referrer" style="width:44px;height:44px;border-radius:50%;border:1px solid var(--border)" onerror="{{ onImgErr }}" data-fb="hidden">
+          <sc-if value="{{ acHasPic }}"><img alt="" src="{{ acPic }}" referrerpolicy="no-referrer" style="width:44px;height:44px;border-radius:50%;border:1px solid var(--border)" onerror="{{ onImgErr }}" data-fb="hidden"></sc-if>
+          <sc-if value="{{ acNoPic }}"><span aria-hidden="true" style="flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--ink-grad);color:#fff;font-size:18px;font-weight:800">{{ acInitial }}</span></sc-if>
           <div><div class="u-ffc0">{{ acName }}</div>
             <div class="u-fc5">{{ acEmail }}</div></div>
         </div>
@@ -78,7 +79,8 @@
     <sc-if value="{{ acReady }}">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:20px 22px;background:var(--card);box-shadow:var(--sh-sm);margin-bottom:13px">
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-          <img alt="" src="{{ acPic }}" referrerpolicy="no-referrer" style="width:48px;height:48px;border-radius:50%;border:1px solid var(--border)" onerror="{{ onImgErr }}" data-fb="hidden">
+          <sc-if value="{{ acHasPic }}"><img alt="" src="{{ acPic }}" referrerpolicy="no-referrer" style="width:48px;height:48px;border-radius:50%;border:1px solid var(--border)" onerror="{{ onImgErr }}" data-fb="hidden"></sc-if>
+          <sc-if value="{{ acNoPic }}"><span aria-hidden="true" style="flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--ink-grad);color:#fff;font-size:20px;font-weight:800">{{ acInitial }}</span></sc-if>
           <div style="flex:1;min-width:150px">
             <div style="font-size:16px;font-weight:800;color:var(--ink)">{{ acName }}<span style="font-size:11px;font-weight:700;color:var(--accent-deep);margin-left:8px">{{ acRole }}</span></div>
             <div class="u-fc5">{{ acEmail }}</div>
@@ -112,10 +114,11 @@
           <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-bottom:9px">{{ pwDesc }}</div>
           <sc-if value="{{ pwShowUser }}"><div style="font-size:13px;color:var(--text-2);margin-bottom:8px">帳號：<b class="u-c11">{{ acUsername }}</b></div></sc-if>
           <div style="display:flex;flex-direction:column;gap:8px;max-width:360px">
-            <sc-if value="{{ pwNeedUser }}"><input class="car-in" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="帳號（3～20 個英文小寫、數字或底線）" value="{{ pwUser }}" onInput="{{ onField }}" data-k="pwUser"></sc-if>
-            <sc-if value="{{ pwNeedCur }}"><input class="car-in" type="password" autocomplete="current-password" maxlength="64" placeholder="目前的密碼" value="{{ pwCur }}" onInput="{{ onField }}" data-k="pwCur"></sc-if>
-            <input class="car-in" type="password" autocomplete="new-password" maxlength="64" placeholder="新密碼（8～64 字）" value="{{ pwNew }}" onInput="{{ onField }}" data-k="pwNew">
-            <div><button type="button" onClick="{{ onPwSet }}" style="padding:9px 20px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer">{{ pwBtn }}</button></div>
+            <sc-if value="{{ pwNeedUser }}"><input class="car-in" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" aria-label="帳號" placeholder="帳號（3～20 個英文小寫、數字或底線）" value="{{ pwUser }}" onInput="{{ onField }}" data-k="pwUser"></sc-if>
+            <sc-if value="{{ pwNeedCur }}"><input class="car-in" type="password" autocomplete="current-password" maxlength="64" aria-label="目前的密碼" placeholder="目前的密碼" value="{{ pwCur }}" onInput="{{ onField }}" data-k="pwCur"></sc-if>
+            <input class="car-in" type="{{ pwType }}" autocomplete="new-password" maxlength="64" aria-label="新密碼（8～64 字）" placeholder="新密碼（8～64 字）" value="{{ pwNew }}" onInput="{{ onField }}" data-k="pwNew">
+            <label style="display:inline-flex;align-items:center;gap:6px;min-height:36px;font-size:12px;color:var(--text-2);cursor:pointer"><input type="checkbox" checked="{{ pwShowOn }}" onChange="{{ onPwShow }}"> 顯示密碼</label>
+            <div><button type="button" onClick="{{ onPwSet }}" disabled="{{ pwBtnOff }}" style="padding:9px 20px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer">{{ pwBtn }}</button></div>
           </div>
           <div role="status" style="font-size:12px;color:var(--accent-deep);margin-top:8px">{{ pwMsg }}</div>
         </div>
@@ -138,6 +141,7 @@
           <sc-if value="{{ usProbation }}">
             <div style="font-size:12px;color:#e0a000;margin-bottom:9px">帳號還在試用額度（自動核准後尚未人工覆核），管理員確認後回到一般額度。</div>
           </sc-if>
+          <sc-if value="{{ usAdm }}">
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:9px;margin-bottom:10px">
             <div style="border:1px solid var(--border);border-radius:var(--r-md);padding:10px 12px;background:var(--card-2)">
               <div style="font-size:11px;color:var(--text-3);font-weight:700">今日</div>
@@ -155,9 +159,10 @@
               <div style="font-size:11px;color:var(--text-2)">{{ usAll.calls }} 次・{{ usAll.tok }} tokens</div>
             </div>
           </div>
+          </sc-if>
           <div style="font-size:12px;color:var(--text-3);line-height:1.8">
-            一次提問或一次截圖辨識算一次操作，中途查幾輪都算同一次；{{ usResetText }}。今日實際呼叫 {{ usReqText }} 次。<br>
-            費用依官方定價估算（{{ usModel }}：{{ usPriceText }}），近 30 天快取命中率 {{ usCacheText }}。站台今日總量 {{ usSiteText }} 次。
+            {{ usNote1 }}
+            <sc-if value="{{ usAdm }}"><br>{{ usNote2 }}</sc-if>
           </div>
         </div>
       </sc-if>
@@ -247,15 +252,15 @@
           </sc-if>
           <sc-if value="{{ wNotOpen }}">
             <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px;align-items:center">
-              <span style="font-size:11px;font-weight:800;color:var(--text-3);margin-right:2px">一鍵預設</span>
+              <span style="font-size:11px;font-weight:800;color:var(--text-3);margin-right:2px">快速帶入（確認後才建立）：</span>
               <sc-for list="{{ wPresetChips }}" as="c" hint-placeholder-count="3">
-                <button type="button" onClick="{{ onWPreset }}" data-v="{{ c.v }}" title="{{ c.t }}" style="padding:6px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
+                <button type="button" onClick="{{ onWPreset }}" data-v="{{ c.v }}" title="{{ c.t }}" class="set-btn">{{ c.n }}</button>
               </sc-for>
             </div>
             <button type="button" onClick="{{ onWNew }}" style="padding:7px 16px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:12px;font-weight:800;cursor:pointer">新增訂閱</button>
           </sc-if>
         </div>
-        <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-bottom:11px">條件成立時寄信通知你。每人最多 20 條。</div>
+        <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-bottom:11px">{{ wMailNote }}每人最多 20 條。</div>
         <sc-if value="{{ pushSupported }}">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 13px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);margin-bottom:11px">
             <span style="font-size:12px;font-weight:800;color:var(--ink);flex:none">瀏覽器推播</span>
@@ -359,7 +364,7 @@
         <button type="button" onClick="{{ onHkGuide }}" style="padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:800;cursor:pointer">完整使用教學</button>
         <button type="button" onClick="{{ onHkZone }}" style="padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:800;cursor:pointer">前往 Haruki 專區</button>
         <a href="https://haruki.seiunx.com/upload-data" target="_blank" rel="noopener" style="padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;text-decoration:none">上傳遊戲資料</a>
-        <a href="https://haruki.seiunx.com/user/game-account-bindings" target="_blank" rel="noopener" style="padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;text-decoration:none">開啟允許公開API</a>
+        <a href="https://haruki.seiunx.com/user/game-account-bindings" target="_blank" rel="noopener" style="padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;text-decoration:none">開啟公開 API</a>
       </div>
       <div style="font-size:12px;color:var(--text-2);line-height:1.75">從 Haruki 工具箱讀你的台服遊戲資料，一次填好收集率的持有卡、每張卡的專精與技能等級、B30 的 FC／AP，以及豆森看過的對話與有藍圖的家具。讀取經本站 Worker 轉送（Haruki 不開放其他網站直接呼叫），不會記錄或保存你的遊戲資料。遊戲資料要先在 Haruki 工具箱上傳過一次。</div>
       <!-- 方法一：工具箱公開 API，不用登入 -->
@@ -367,7 +372,7 @@
         <div style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:4px">方法一：公開資料匯入（不用登入）</div>
         <div style="font-size:12px;color:var(--text-2);line-height:1.75">在 Haruki 工具箱上傳資料後，到工具箱的帳號設定把這個遊戲帳號的 Suite 設成「允許公開 API」（要匯入豆森再把 MySekai 也打開），回來填 Player ID 或貼上工具箱網址就能匯入。</div>
         <div style="display:flex;gap:8px;margin-top:9px;flex-wrap:wrap">
-          <input type="text" value="{{ hkUidVal }}" onInput="{{ onField }}" data-k="hkUid" placeholder="Player ID 或工具箱網址" style="flex:1;min-width:180px;padding:9px 13px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px">
+          <input type="text" value="{{ hkUidVal }}" onInput="{{ onField }}" data-k="hkUid" aria-label="Player ID 或工具箱網址" placeholder="Player ID 或工具箱網址" style="flex:1;min-width:180px;padding:9px 13px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px">
           <button type="button" onClick="{{ onHkPublic }}" disabled="{{ hkBusy }}" style="padding:9px 18px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer">{{ hkPubLabel }}</button>
           <sc-if value="{{ hkHasUndo }}"><button type="button" onClick="{{ onHkUndo }}" style="padding:9px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer">還原收集率</button></sc-if>
         </div>
@@ -378,9 +383,9 @@
         <div style="font-size:12px;color:var(--text-3);margin-top:4px;line-height:1.7">不必把資料設成公開，登入 Haruki 授權本站讀取即可。站方正在向 Team-Haruki 申請，開通後這裡會出現「連結 Haruki 帳號」按鈕。</div>
       </sc-if>
       <sc-if value="{{ hkCanLink }}">
-        <div style="font-size:12px;color:var(--text-3);margin-top:8px">{{ hkUidLabel }}</div>
+        <div style="font-size:12px;color:var(--text-3);margin-top:8px">{{ hkUidLabel }}<sc-if value="{{ hkNoPid }}"> <button type="button" onClick="{{ onGo }}" data-p="settings" style="padding:0;border:0;background:none;color:var(--accent-deep);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer">到設定綁定 →</button></sc-if></div>
         <div style="display:flex;gap:9px;margin-top:10px;flex-wrap:wrap">
-          <button type="button" onClick="{{ onHkStart }}" style="padding:10px 20px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer">連結 Haruki 帳號</button>
+          <button type="button" onClick="{{ onHkStart }}" disabled="{{ hkNoPid }}" style="padding:10px 20px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer">連結 Haruki 帳號</button>
         </div>
       </sc-if>
       <sc-if value="{{ hkLinked }}">

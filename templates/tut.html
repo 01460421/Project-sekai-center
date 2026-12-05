@@ -1,7 +1,7 @@
 <!-- isTut 這一頁的模板。殼層 app.html 在 isTut 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
   <div class="u-a3">
-    <input type="search" enterkeyhint="search" placeholder="搜尋教學（例：S6、蝦、控分、火、烤森…）" value="{{ tq }}" onInput="{{ onField }}" data-k="tq" style="width:100%;padding:12px 18px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;min-height:46px;outline:none;box-shadow:var(--sh-xs);margin-bottom:12px" style-focus="border-color:var(--accent)">
+    <input type="search" enterkeyhint="search" aria-label="搜尋教學" placeholder="搜尋教學（例：S6、蝦、控分、火、烤森…）" value="{{ tq }}" onInput="{{ onField }}" data-k="tq" style="width:100%;padding:12px 18px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;min-height:46px;outline:none;box-shadow:var(--sh-xs);margin-bottom:12px" style-focus="border-color:var(--accent)">
     <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;min-height:33px">
       <sc-for list="{{ tutCats }}" as="c" hint-placeholder-count="7">
         <button type="button" onClick="{{ onSet }}" data-k="tcat" data-v="{{ c.v }}" style="display:inline-flex;align-items:center;gap:7px;padding:7px 15px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.95)">
@@ -13,10 +13,10 @@
     <div style="display:flex;flex-direction:column;gap:9px;min-height:{{ tutListMin }}">
       <sc-for list="{{ tutRows }}" as="t" hint-placeholder-count="8">
         <div style="border:1px solid {{ t.border }};border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);overflow:hidden;transition:border-color .2s,box-shadow .3s" style-hover="box-shadow:var(--sh-sm)">
-          <button type="button" onClick="{{ onTut }}" data-i="{{ t.key }}" style="display:flex;align-items:center;gap:11px;width:100%;padding:14px 17px;border:none;background:transparent;cursor:pointer;text-align:left">
+          <button type="button" onClick="{{ onTut }}" data-i="{{ t.key }}" aria-expanded="{{ t.open }}" style="display:flex;align-items:center;gap:11px;width:100%;padding:14px 17px;border:none;background:transparent;cursor:pointer;text-align:left">
             <span style="flex:none;font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;background:{{ t.catBg }};color:{{ t.catFg }}">{{ t.cat }}</span>
             <span style="flex:1;min-width:0;font-size:14px;font-weight:700;color:var(--ink);line-height:1.5">{{ t.q }}</span>
-            <span style="flex:none;font-family:var(--font-num);font-size:16px;color:var(--text-3);transform:{{ t.arrow }};transition:transform .3s cubic-bezier(.32,.72,.24,1)">▾</span>
+            <span aria-hidden="true" style="flex:none;font-family:var(--font-num);font-size:16px;color:var(--text-3);transform:{{ t.arrow }};transition:transform .3s cubic-bezier(.32,.72,.24,1)">▾</span>
           </button>
           <sc-if value="{{ t.open }}">
             <div class="tut-a" style="padding:0 17px 16px;font-size:14px;line-height:1.9;color:var(--text-2);border-top:1px solid var(--border);padding-top:13px">{{ t.body }}</div>

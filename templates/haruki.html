@@ -23,8 +23,8 @@
             <span style="flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--ink-grad);color:#fff;font-size:12px;font-weight:800">1</span>
             <div class="u-fm8">
               <div class="u-ffc12">把遊戲資料上傳到 Haruki 工具箱</div>
-              <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin:2px 0 7px">繼承碼、檔案或 iOS 模組三種方式擇一。</div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap"><a href="https://haruki.seiunx.com/upload-data" target="_blank" rel="noopener" style="padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:800;cursor:pointer;text-decoration:none;display:inline-block">前往上傳</a><button type="button" onClick="{{ onHzGuide }}" style="padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:800;cursor:pointer;text-decoration:none;display:inline-block">看圖文教學</button></div>
+              <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin:2px 0 7px">第一次用要先在工具箱註冊、綁定並驗證你的遊戲帳號（「看圖文教學」步驟 1–2），再用繼承碼、檔案或 iOS 模組三種方式擇一上傳。</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap"><a href="https://haruki.seiunx.com/upload-data" target="_blank" rel="noopener" class="set-btn" style="min-height:40px;color:var(--accent-deep);font-weight:800;text-decoration:none">前往上傳</a><button type="button" onClick="{{ onHzGuide }}" class="set-btn" style="min-height:40px;color:var(--accent-deep);font-weight:800;text-decoration:none">看圖文教學</button></div>
             </div>
           </div>
           <div style="display:flex;gap:11px;padding:11px 0;border-top:1px solid var(--border)">
@@ -32,7 +32,7 @@
             <div class="u-fm8">
               <div class="u-ffc12">讓本站讀得到</div>
               <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin:2px 0 7px">在工具箱的遊戲帳號綁定裡，把 Suite（和 MySekai）打開「允許公開API訪問」；或直接用 Haruki 帳號授權，不必公開。</div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap"><a href="https://haruki.seiunx.com/user/game-account-bindings" target="_blank" rel="noopener" style="padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:800;cursor:pointer;text-decoration:none;display:inline-block">開啟公開 API</a><sc-if value="{{ hzCanOAuth }}"><button type="button" onClick="{{ onHzOAuth }}" style="padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:800;cursor:pointer;text-decoration:none;display:inline-block">用 Haruki 帳號授權</button></sc-if></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap"><a href="https://haruki.seiunx.com/user/game-account-bindings" target="_blank" rel="noopener" class="set-btn" style="min-height:40px;color:var(--accent-deep);font-weight:800;text-decoration:none">開啟公開 API</a><sc-if value="{{ hzCanOAuth }}"><button type="button" onClick="{{ onHzOAuth }}" class="set-btn" style="min-height:40px;color:var(--accent-deep);font-weight:800;text-decoration:none">用 Haruki 帳號授權</button></sc-if></div>
             </div>
           </div>
           <div style="display:flex;gap:11px;padding:11px 0;border-top:1px solid var(--border)">
@@ -50,23 +50,23 @@
     </div>
 
     <!-- 五大分頁：名稱＋一句用途，手機可橫滑 -->
-    <div class="chips-scroll" style="display:flex;gap:7px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px">
+    <div class="chips-scroll hz-tabs" role="tablist" aria-label="Haruki 分頁" style="display:flex;gap:7px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px">
       <sc-for list="{{ hzTabs }}" as="t" hint-placeholder-count="5">
-        <button type="button" onClick="{{ onHzTab }}" data-v="{{ t.v }}" aria-pressed="{{ t.on }}" style="flex:1 0 104px;text-align:left;padding:9px 13px;border:1px solid {{ t.bd }};border-radius:var(--r-lg);background:{{ t.bg }};color:{{ t.fg }};cursor:pointer;box-shadow:var(--sh-xs)"><span style="display:block;font-size:13px;font-weight:800">{{ t.n }}</span><span style="display:block;font-size:11px;color:{{ t.sub }};margin-top:1px;white-space:nowrap">{{ t.d }}</span></button>
+        <button type="button" role="tab" onClick="{{ onHzTab }}" data-v="{{ t.v }}" aria-selected="{{ t.on }}" style="flex:1 0 104px;text-align:left;padding:9px 13px;border:1px solid {{ t.bd }};border-radius:var(--r-lg);background:{{ t.bg }};color:{{ t.fg }};cursor:pointer;box-shadow:var(--sh-xs)"><span style="display:block;font-size:13px;font-weight:800">{{ t.n }}</span><span style="display:block;font-size:11px;color:{{ t.sub }};margin-top:1px;white-space:nowrap">{{ t.d }}</span></button>
       </sc-for>
     </div>
     <sc-if value="{{ hzHasMsg }}"><div style="margin-bottom:10px;padding:9px 12px;border-radius:var(--r-md);background:color-mix(in oklab,#ffb86b 14%,transparent);font-size:12px;color:var(--text-2);line-height:1.7">{{ hzMsg }}</div></sc-if>
 
     <!-- 總覽：每張卡片一個數字、一句說明、一顆前往按鈕 -->
     <sc-if value="{{ hzIsHome }}">
-      <sc-if value="{{ hzHomeLoading }}"><div style="font-size:12px;color:var(--text-3);padding:0 4px 8px">整理中…第一次會下載一些遊戲資料，之後就快了。</div></sc-if>
+      <sc-if value="{{ hzHomeLoading }}"><div class="empty loading" role="status" style="margin-bottom:10px">整理中…第一次會下載一些遊戲資料，之後就快了。</div></sc-if>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;margin-bottom:12px">
         <sc-for list="{{ hzHomeTiles }}" as="c" hint-placeholder-count="4">
           <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:13px 15px;background:var(--card);box-shadow:var(--sh-xs);display:flex;flex-direction:column;gap:3px">
             <div style="font-size:12px;font-weight:800;color:var(--text-3)">{{ c.t }}</div>
             <div style="font-size:20px;font-weight:800;color:var(--ink);line-height:1.3">{{ c.v }}</div>
             <div style="flex:1;font-size:12px;color:var(--text-2);line-height:1.6">{{ c.d }}</div>
-            <button type="button" onClick="{{ onHzGo }}" data-t="{{ c.go }}" data-v="{{ c.sub }}" style="align-self:flex-start;margin-top:6px;padding:6px 13px;border:none;border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:800;cursor:pointer">{{ c.cta }} →</button>
+            <button type="button" onClick="{{ onHzGo }}" data-t="{{ c.go }}" data-v="{{ c.sub }}" class="set-btn" style="align-self:flex-start;margin-top:6px;color:var(--accent-deep);font-weight:800">{{ c.cta }}</button>
           </div>
         </sc-for>
       </div>
@@ -91,25 +91,25 @@
         <div style="display:flex;align-items:baseline;gap:8px;margin-top:2px"><span style="flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--ink-grad);color:#fff;font-size:11px;font-weight:800">2</span><span class="u-ffc12">怎麼打</span><span class="u-fc2">多人、單人或自動；想衝什麼</span></div>
         <div style="display:flex;gap:14px;flex-wrap:wrap">
           <div><div style="font-size:11px;font-weight:700;color:var(--text-3);margin-bottom:5px">Live</div>
-            <div style="display:flex;gap:5px;flex-wrap:wrap"><sc-for list="{{ hzLiveChips }}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{ onHzPick }}" data-k="hzLive" data-v="{{ c.v }}" style="padding:6px 12px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button></sc-for></div></div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap"><sc-for list="{{ hzLiveChips }}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{ onHzPick }}" data-k="hzLive" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="mk-chip" style="min-height:36px;border:none;background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div></div>
           <div><div style="font-size:11px;font-weight:700;color:var(--text-3);margin-bottom:5px">目標</div>
-            <div style="display:flex;gap:5px;flex-wrap:wrap"><sc-for list="{{ hzTargetChips }}" as="c" hint-placeholder-count="4"><button type="button" onClick="{{ onHzPick }}" data-k="hzTarget" data-v="{{ c.v }}" style="padding:6px 12px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button></sc-for></div></div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap"><sc-for list="{{ hzTargetChips }}" as="c" hint-placeholder-count="4"><button type="button" onClick="{{ onHzPick }}" data-k="hzTarget" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="mk-chip" style="min-height:36px;border:none;background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div></div>
         </div>
         <div><div style="font-size:11px;font-weight:700;color:var(--text-3);margin-bottom:5px">難度</div>
-          <div style="display:flex;gap:5px;flex-wrap:wrap"><sc-for list="{{ hzDiffChips }}" as="c" hint-placeholder-count="6"><button type="button" onClick="{{ onHzPick }}" data-k="hzDiff" data-v="{{ c.v }}" style="padding:6px 11px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer">{{ c.n }}</button></sc-for></div></div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap"><sc-for list="{{ hzDiffChips }}" as="c" hint-placeholder-count="6"><button type="button" onClick="{{ onHzPick }}" data-k="hzDiff" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="mk-chip" style="min-height:36px;border:none;background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div></div>
         <div style="display:flex;align-items:baseline;gap:8px;margin-top:2px"><span style="flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--ink-grad);color:#fff;font-size:11px;font-weight:800">3</span><span class="u-ffc12">卡片假設</span><span class="u-fc2">選填：沒練滿的卡要不要當作練滿來算</span></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           <span style="font-size:11px;font-weight:700;color:var(--text-3)">當作</span>
-          <button type="button" onClick="{{ onHzToggle }}" data-k="hzMaxLv" style="padding:5px 11px;border:none;border-radius:999px;background:{{ hzMaxLvBg }};color:{{ hzMaxLvFg }};font-size:11px;font-weight:700;cursor:pointer">滿等＋讀完劇情</button>
-          <button type="button" onClick="{{ onHzToggle }}" data-k="hzMaxMr" style="padding:5px 11px;border:none;border-radius:999px;background:{{ hzMaxMrBg }};color:{{ hzMaxMrFg }};font-size:11px;font-weight:700;cursor:pointer">滿專精</button>
-          <button type="button" onClick="{{ onHzToggle }}" data-k="hzMaxSk" style="padding:5px 11px;border:none;border-radius:999px;background:{{ hzMaxSkBg }};color:{{ hzMaxSkFg }};font-size:11px;font-weight:700;cursor:pointer">滿技能</button>
+          <button type="button" onClick="{{ onHzToggle }}" data-k="hzMaxLv" role="switch" aria-checked="{{ hzMaxLvOn }}" class="mk-chip" style="min-height:36px;border:none;background:{{ hzMaxLvBg }};color:{{ hzMaxLvFg }}">滿等＋讀完劇情</button>
+          <button type="button" onClick="{{ onHzToggle }}" data-k="hzMaxMr" role="switch" aria-checked="{{ hzMaxMrOn }}" class="mk-chip" style="min-height:36px;border:none;background:{{ hzMaxMrBg }};color:{{ hzMaxMrFg }}">滿專精</button>
+          <button type="button" onClick="{{ onHzToggle }}" data-k="hzMaxSk" role="switch" aria-checked="{{ hzMaxSkOn }}" class="mk-chip" style="min-height:36px;border:none;background:{{ hzMaxSkBg }};color:{{ hzMaxSkFg }}">滿技能</button>
           <div class="u-f1"></div>
-          <button type="button" onClick="{{ onHzAdv }}" style="padding:5px 11px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer">{{ hzAdvBtn }}</button>
+          <button type="button" onClick="{{ onHzAdv }}" aria-expanded="{{ hzAdvOpen }}" class="set-btn">{{ hzAdvBtn }}</button>
         </div>
         <sc-if value="{{ hzAdvOpen }}">
           <div style="display:grid;gap:9px;padding:11px 12px;border-radius:var(--r-md);background:var(--card-2)">
             <div><div style="font-size:11px;font-weight:700;color:var(--text-3);margin-bottom:5px">演算法</div>
-              <div style="display:flex;gap:5px;flex-wrap:wrap"><sc-for list="{{ hzAlgoChips }}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{ onHzPick }}" data-k="hzAlgo" data-v="{{ c.v }}" style="padding:5px 11px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer">{{ c.n }}</button></sc-for></div></div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap"><sc-for list="{{ hzAlgoChips }}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{ onHzPick }}" data-k="hzAlgo" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="mk-chip" style="min-height:36px;border:none;background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div></div>
             <label style="display:grid;gap:5px;font-size:11px;font-weight:700;color:var(--text-3)">一定要放的卡（卡片 ID，最多 5 張，第一張當隊長）
               <input aria-label="固定卡片" value="{{ hzFixed }}" onInput="{{ onField }}" data-k="hzFixed" placeholder="例如 1201 1033" style="padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:38px;outline:none"></label>
             <label style="display:grid;gap:5px;font-size:11px;font-weight:700;color:var(--text-3)">不要用的卡（卡片 ID）
@@ -117,7 +117,8 @@
           </div>
         </sc-if>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-          <button type="button" onClick="{{ onHzRun }}" disabled="{{ hzBusy }}" style="padding:10px 22px;border:none;border-radius:var(--r-md);background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;min-height:44px">{{ hzRunLabel }}</button>
+          <button type="button" onClick="{{ onHzRun }}" disabled="{{ hzRunOff }}" style="padding:10px 22px;border:none;border-radius:var(--r-md);background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;min-height:44px">{{ hzRunLabel }}</button>
+          <sc-if value="{{ hzNone }}"><button type="button" onClick="{{ onHzGo }}" data-t="read" class="set-btn" style="color:var(--accent-deep);font-weight:800">先讀取我的資料 ↑</button></sc-if>
           <span class="u-fc5">{{ hzPhase }}</span>
         </div>
       </div>
@@ -171,14 +172,14 @@
     <sc-if value="{{ hzCrankLoading }}"><div style="font-size:12px;color:var(--text-3);padding:8px 4px">讀取角色任務資料中…</div></sc-if>
     <sc-if value="{{ hzCrankNoMission }}"><div style="margin:0 0 10px;padding:10px 12px;border-radius:var(--r-md);background:var(--card-2);border:1px solid var(--border);font-size:12px;color:var(--text-2);line-height:1.8">Haruki 的公開 API／授權目前不提供角色任務進度，這裡只能顯示各角色等級；可領 EXP 與任務明細請到工具箱看。<a href="https://haruki.seiunx.com/training/missions" target="_blank" rel="noopener" style="display:inline-block;margin-left:6px;padding:3px 11px;border-radius:999px;background:var(--card);border:1px solid var(--border);color:var(--accent-deep);font-weight:800;text-decoration:none">工具箱：角色任務</a></div></sc-if>
     <sc-if value="{{ hzCrankNoUser }}"><div style="font-size:12px;color:var(--text-3);padding:0 4px 10px">還沒有你的遊戲資料，下面只列出任務項目；讀取後會顯示各角色等級、可領的 EXP 與還差多少。</div></sc-if>
-    <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);overflow:hidden">
+    <div class="hz-crank" style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);overflow:hidden">
       <sc-for list="{{ hzCrankRows }}" as="r" hint-placeholder-count="6">
         <div style="padding:9px 13px;border-bottom:1px solid var(--border)">
           <div style="display:flex;gap:10px;align-items:center">
             <span style="flex:none;width:74px;font-size:13px;font-weight:800;color:var(--ink)">{{ r.name }}</span>
             <span style="flex:none;width:52px;font-size:12px;font-weight:800;color:var(--accent-deep)">Lv {{ r.lv }}</span>
             <div style="flex:1;min-width:60px"><div style="height:6px;border-radius:99px;background:var(--card-2);overflow:hidden"><div style="height:100%;width:{{ r.pct }};background:var(--ink-grad)"></div></div><div style="font-size:11px;color:var(--text-3);margin-top:2px">{{ r.exp }}<sc-if value="{{ r.hasPending }}">・<span class="u-cf13">{{ r.pending }}</span></sc-if></div></div>
-            <sc-if value="{{ r.canOpen }}"><button type="button" onClick="{{ onHzCrankOpen }}" data-c="{{ r.cid }}" style="flex:none;padding:5px 11px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer">{{ r.btn }}</button></sc-if>
+            <sc-if value="{{ r.canOpen }}"><button type="button" onClick="{{ onHzCrankOpen }}" data-c="{{ r.cid }}" aria-expanded="{{ r.open }}" class="set-btn" style="flex:none">{{ r.btn }}</button></sc-if>
           </div>
           <sc-if value="{{ r.open }}">
             <div style="margin-top:7px">
@@ -317,16 +318,18 @@
 
     <!-- MySekai：今日資源／來訪與天氣／大門升級／唱片收集／家具與對話（算法照 Haruki-Cloud，MIT） -->
     <sc-if value="{{ hzIsMys }}">
+    <sc-if value="{{ hzHas }}">
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:11px;align-items:center">
       <sc-for list="{{ hzMysChips }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ onHzSub }}" data-t="mys" data-v="{{ c.v }}" style="padding:6px 13px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer">{{ c.n }}</button></sc-for>
       <div class="u-f1"></div>
       <button type="button" onClick="{{ onHzMysRefresh }}" style="padding:5px 11px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text-3);font-size:11px;font-weight:700;cursor:pointer">重新整理</button>
     </div>
+    </sc-if>
     <sc-if value="{{ hzMysLoading }}"><div style="font-size:12px;color:var(--text-3);padding:8px 4px">讀取 MySekai 資料中…</div></sc-if>
     <sc-if value="{{ hzMysNone }}">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 14px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:10px">
         <div class="u-ffc14">還沒有你的 MySekai 資料</div>
-        <div style="font-size:12px;color:var(--text-2);line-height:1.8;margin-top:4px">MySekai 和一般遊戲資料是分開的：在 Haruki 工具箱上傳時一起上傳 MySekai，並在遊戲帳號綁定裡把 MySekai 也打開「允許公開API訪問」（用 Haruki 帳號授權的話不必公開），再回來按上方的「重新同步」。</div>
+        <div style="font-size:12px;color:var(--text-2);line-height:1.8;margin-top:4px">MySekai 和一般遊戲資料是分開的：在 Haruki 工具箱上傳時一起上傳 MySekai，並在遊戲帳號綁定裡把 MySekai 也打開「允許公開API訪問」（用 Haruki 帳號授權的話不必公開），再回來按上方的「{{ hzSyncName }}」。</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px"><a href="https://haruki.seiunx.com/upload-data" target="_blank" rel="noopener" style="padding:6px 13px;border-radius:999px;background:var(--card-2);border:1px solid var(--border);color:var(--accent-deep);font-size:12px;font-weight:800;text-decoration:none">前往上傳</a><a href="https://haruki.seiunx.com/user/game-account-bindings" target="_blank" rel="noopener" style="padding:6px 13px;border-radius:999px;background:var(--card-2);border:1px solid var(--border);color:var(--accent-deep);font-size:12px;font-weight:800;text-decoration:none">開啟公開 API</a></div>
       </div>
     </sc-if>
@@ -422,18 +425,20 @@
     </sc-if>
 
     <sc-if value="{{ hzIsBag }}">
+    <sc-if value="{{ hzHas }}">
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:11px;align-items:center">
       <sc-for list="{{ hzBagChips }}" as="c" hint-placeholder-count="7"><button type="button" onClick="{{ onHzSub }}" data-t="bag" data-v="{{ c.v }}" style="padding:6px 13px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer">{{ c.n }}</button></sc-for>
       <div class="u-f1"></div>
       <span style="font-size:11px;color:var(--text-3)">{{ hzBagUpload }}</span>
       <button type="button" onClick="{{ onHzBagRefresh }}" style="padding:5px 11px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text-3);font-size:11px;font-weight:700;cursor:pointer">重新整理</button>
     </div>
+    </sc-if>
     <sc-if value="{{ hzBagLoading }}"><div style="font-size:12px;color:var(--text-3);padding:8px 4px">讀取遊戲資料與 master 表中…</div></sc-if>
     <sc-if value="{{ hzBagNone }}">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 14px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:10px">
         <div class="u-ffc14">還沒有你的遊戲資料</div>
-        <div style="font-size:12px;color:var(--text-2);line-height:1.8;margin-top:4px">先在「總覽」用 Haruki 匯入一次遊戲資料，背包就會把名片、稱號、素材、活動分數、歌曲成績全部攤開。</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px"><button type="button" onClick="{{ onHzGo }}" data-t="home" style="padding:6px 13px;border-radius:999px;background:var(--ink-grad);border:none;color:#fff;font-size:12px;font-weight:800;cursor:pointer">去匯入</button></div>
+        <div style="font-size:12px;color:var(--text-2);line-height:1.8;margin-top:4px">先用上方的「讀取我的資料」匯入一次遊戲資料，背包就會把名片、稱號、素材、活動分數、歌曲成績全部攤開。</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px"><button type="button" onClick="{{ onHzGo }}" data-t="read" style="padding:6px 13px;min-height:36px;border-radius:999px;background:var(--ink-grad);border:none;color:#fff;font-size:12px;font-weight:800;cursor:pointer">去匯入</button></div>
       </div>
     </sc-if>
     <sc-if value="{{ hzBagHas }}">
@@ -588,7 +593,7 @@
           <div style="display:flex;gap:9px;align-items:baseline"><span style="flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--ink-grad);color:#fff;font-size:12px;font-weight:800">{{ g.n }}</span><span class="u-ffc14">{{ g.t }}</span></div>
           <div style="font-size:12px;color:var(--text-2);line-height:1.8;margin:5px 0 8px 31px">{{ g.d }}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-left:31px">
-            <sc-for list="{{ g.links }}" as="l" hint-placeholder-count="2"><a href="{{ l.url }}" target="_blank" rel="noopener" style="padding:6px 13px;border-radius:999px;background:var(--card-2);border:1px solid var(--border);color:var(--accent-deep);font-size:12px;font-weight:800;text-decoration:none">{{ l.n }}</a></sc-for>
+            <sc-for list="{{ g.links }}" as="l" hint-placeholder-count="2"><a href="{{ l.url }}" target="_blank" rel="noopener" class="set-btn" aria-label="{{ l.n }}（開新分頁）" style="color:var(--accent-deep);font-weight:800;text-decoration:none">{{ l.n }} ↗︎</a></sc-for>
           </div>
         </div>
       </sc-for>

@@ -5,62 +5,31 @@
       <div class="u-ffc0">所有功能一覽</div>
       <div style="font-size:12px;color:var(--text-3);margin-top:4px;line-height:1.6">本站 App 版的完整功能列表，點各卡片按鈕可直接前往該功能。</div>
     </div>
+    <!-- 功能卡排在更新紀錄前面（頁首寫的就是功能一覽）；寬螢幕排成多欄 -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px">
+      <sc-for list="{{ changelog }}" as="c" hint-placeholder-count="6">
+        <div style="padding:15px 17px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);transition:transform .25s,box-shadow .25s" style-hover="transform:translateY(-2px);box-shadow:var(--sh-sm)">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-size:11px;font-weight:700;color:var(--text-2);border:1px solid var(--border);padding:2px 9px;border-radius:999px">{{ c.fam }}</span>
+            <span class="u-ffc16">{{ c.title }}</span>
+          </div>
+          <div style="font-size:13px;color:var(--text-2);margin-top:8px;line-height:1.7">{{ c.desc }}</div>
+          <button type="button" onClick="{{ onGo }}" data-p="{{ c.to }}" style="margin-top:11px;padding:8px 16px;border:none;border-radius:999px;background:var(--cta);color:#fff;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 3px 10px rgba(37,125,220,.24)">{{ c.cta }} →</button>
+        </div>
+      </sc-for>
+    </div>
     <div class="intro-card" style="position:relative;overflow:hidden;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:radial-gradient(120% 140% at 85% 0%,#25307a 0%,#0e1336 55%,#070a18 100%);color:#eef2ff;box-shadow:var(--sh-sm)">
       <div style="position:relative;font-size:16px;font-weight:800;letter-spacing:.04em">開場動畫專場</div>
-      <div style="position:relative;font-size:12px;color:rgba(238,242,255,.72);margin-top:4px;margin-bottom:13px;line-height:1.7">六色流星匯聚、上千顆角色代表色的光粒子排出站名；角色生日那天換成壽星的顏色，活動期間帶出活動名稱與剩餘時間。每天第一次從首頁進站時自動播一次，隨時可以略過。專場模式可以一看再看：點畫面讓粒子炸開換下一個字、拖曳攪動粒子。</div>
+      <div style="position:relative;font-size:12px;color:rgba(238,242,255,.92);text-shadow:0 1px 2px rgba(0,0,0,.45);margin-top:4px;margin-bottom:13px;line-height:1.7">六色流星匯聚、上千顆角色代表色的光粒子排出站名；角色生日那天換成壽星的顏色，活動期間帶出活動名稱與剩餘時間。每天第一次從首頁進站時自動播一次，隨時可以略過。專場模式可以一看再看：點畫面讓粒子炸開換下一個字、拖曳攪動粒子。</div>
       <div style="position:relative;display:flex;flex-wrap:wrap;gap:9px">
         <button type="button" onClick="{{ onIntroPlay }}" style="padding:9px 18px;border:none;border-radius:999px;background:linear-gradient(135deg,#4455dd,#ee1166 55%,#ff9900);color:#fff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px -10px #ee1166">▶ 播放動畫專場</button>
-        <button type="button" onClick="{{ onIntroAuto }}" aria-pressed="{{ introAutoOn }}" style="padding:9px 16px;border:1px solid rgba(255,255,255,.25);border-radius:999px;background:rgba(255,255,255,.08);color:#fff;font-size:13px;font-weight:700;cursor:pointer">{{ introAutoLabel }}</button>
+        <button type="button" role="switch" onClick="{{ onIntroAuto }}" aria-checked="{{ introAutoOn }}" style="padding:9px 16px;border:1px solid rgba(255,255,255,.25);border-radius:999px;background:rgba(255,255,255,.08);color:#fff;font-size:13px;font-weight:700;cursor:pointer">{{ introAutoLabel }}</button>
       </div>
     </div>
-    <div style="padding:16px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs)">
-      <div class="u-ffc16">顯示版本</div>
-      <div style="font-size:12px;color:var(--text-3);margin-top:3px;margin-bottom:11px;line-height:1.6">原版是髮絲線分層、等寬數字與 SEKAI 青的簡潔介面；文青版換成深藍 × 香檳金、襯線標題與直角細框；舞台版把網站變成一座演唱會舞台；另外六版各是一個團體的セカイ。網站 icon 也跟著換，選擇記在這台裝置。</div>
-      <div class="skin-pick-wrap" role="radiogroup" aria-label="顯示版本">
-        <div class="skin-pick">
-        <sc-for list="{{ skinChipsBase }}" as="k" hint-placeholder-count="3">
-          <button type="button" class="skin-opt" role="radio" aria-checked="{{ k.on }}" onClick="{{ onSkin }}" data-v="{{ k.v }}" style="border-color:{{ k.bd }};box-shadow:{{ k.ring }}">
-            <span class="skin-prev skin-prev-{{ k.key }} lit-keep" aria-hidden="true"><i></i><b></b></span>
-            <span class="skin-opt-n">{{ k.n }}<small>{{ k.mark }}</small></span>
-            <span class="skin-opt-d">{{ k.d }}</span>
-          </button>
-        </sc-for>
-        </div>
-        <div class="skin-pick-cap">六個團體的セカイ</div>
-        <div class="skin-pick skin-pick-sekai">
-        <sc-for list="{{ skinChipsSekai }}" as="k" hint-placeholder-count="6">
-          <button type="button" class="skin-opt" role="radio" aria-checked="{{ k.on }}" onClick="{{ onSkin }}" data-v="{{ k.v }}" style="border-color:{{ k.bd }};box-shadow:{{ k.ring }}">
-            <span class="skin-prev skin-prev-{{ k.key }} lit-keep" aria-hidden="true"><i></i><b></b></span>
-            <span class="skin-opt-n"><i class="skin-dot" style="background:{{ k.dot }}"></i>{{ k.n }}<small>{{ k.mark }}</small></span>
-            <span class="skin-opt-d">{{ k.d }}</span>
-          </button>
-        </sc-for>
-        </div>
-        <div class="skin-pick-desc">{{ skinDesc }}</div>
-      </div>
-      <sc-if value="{{ skinIsLit }}"><div style="font-size:12px;color:var(--text-3);line-height:1.6;margin-top:8px">文青版用固定的深藍 × 香檳金配色；配色風格、合鳴與團體主題色只在原版生效，切回原版就恢復。</div></sc-if><sc-if value="{{ skinIsStage }}"><div style="font-size:12px;color:var(--text-3);line-height:1.6;margin-top:8px">舞台版的燈色跟著「團體主題色」走，就像換上那一團的應援色；配色風格與合鳴只在原版生效。</div></sc-if><sc-if value="{{ skinSekaiOn }}"><div style="font-size:12px;color:var(--text-3);line-height:1.6;margin-top:8px">{{ skinSekaiNote }}</div></sc-if>
-    </div>
-    <div style="padding:16px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs)">
-      <div class="u-ffc16">配色風格</div>
-      <div style="font-size:12px;color:var(--text-3);margin-top:3px;margin-bottom:11px;line-height:1.6">六種色調，深色與淺色模式都適用；選擇會記在這台裝置。</div>
-      <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:9px">
-        <sc-for list="{{ toneChips }}" as="t" hint-placeholder-count="6">
-          <button type="button" class="lit-off" onClick="{{ onTone }}" data-v="{{ t.v }}" style="display:inline-flex;align-items:center;gap:8px;padding:9px 15px;border:1px solid {{ t.bd }};border-radius:999px;background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:800;cursor:pointer;box-shadow:{{ t.ring }};transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.95)">
-            <span style="width:15px;height:15px;border-radius:50%;flex:none;background:{{ t.c }};box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)"></span>{{ t.n }}
-          </button>
-        </sc-for>
-      </div>
-    </div>
-    <div style="padding:16px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs)">
-      <div class="u-ffc16">視覺模式</div>
-      <div style="font-size:12px;color:var(--text-3);margin-top:3px;margin-bottom:11px;line-height:1.6">合鳴：把世界計畫六個角色團體的代表色做成會呼吸的環境光暈，首頁標題與強調條會跟著流動；預設關閉，不影響其他人看到的畫面。</div>
-      <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:9px">
-        <sc-for list="{{ vmChips }}" as="v" hint-placeholder-count="2">
-          <button type="button" class="lit-off" onClick="{{ onVisualMode }}" data-v="{{ v.v }}" style="display:inline-flex;align-items:center;gap:8px;padding:9px 15px;border:1px solid {{ v.bd }};border-radius:999px;background:{{ v.bg }};color:{{ v.fg }};font-size:13px;font-weight:800;cursor:pointer;box-shadow:{{ v.ring }};transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.95)">
-            <span style="width:15px;height:15px;border-radius:50%;flex:none;background:{{ v.c }};box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)"></span>{{ v.n }}
-          </button>
-        </sc-for>
-      </div>
+    <!-- 外觀設定只留在「設定 → 外觀」一份（以前這裡也放一份，兩邊文案不同）；這裡放捷徑 -->
+    <div class="set-card" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs)">
+      <span style="flex:1;min-width:200px;font-size:13px;color:var(--text-2);line-height:1.6"><b style="color:var(--ink)">顯示版本、配色風格、視覺模式</b>都在 設定 → 外觀 調整。</span>
+      <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="settings">到設定調整 →</button>
     </div>
     <div style="padding:16px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs)">
       <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:2px">系統更新</div>
@@ -75,7 +44,7 @@
                 <span style="display:flex;gap:6px;font-size:12px;color:var(--text-2);line-height:1.6"><span style="flex:none;color:var(--accent-deep)">・</span><span>{{ pt }}</span></span>
               </sc-for>
               <sc-if value="{{ u.hasMore }}">
-                <button type="button" onClick="{{ onSysToggle }}" data-k="{{ u.k }}" style="margin-top:2px;padding:0;border:none;background:none;color:var(--accent-deep);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit">{{ u.moreText }}</button>
+                <button type="button" onClick="{{ onSysToggle }}" data-k="{{ u.k }}" aria-expanded="{{ u.open }}" style="display:inline-flex;align-items:center;min-height:32px;margin-top:2px;padding:6px 0;border:none;background:none;color:var(--accent-deep);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit">{{ u.moreText }}</button>
               </sc-if>
             </span>
           </span>
@@ -85,14 +54,4 @@
         <button type="button" onClick="{{ onSysMore }}" style="width:100%;margin-top:9px;padding:9px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:700;cursor:pointer">顯示更早的 {{ sysMoreN }} 筆 ▾</button>
       </sc-if>
     </div>
-    <sc-for list="{{ changelog }}" as="c" hint-placeholder-count="6">
-      <div style="padding:15px 17px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);transition:transform .25s,box-shadow .25s" style-hover="transform:translateY(-2px);box-shadow:var(--sh-sm)">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <span style="font-size:11px;font-weight:800;color:var(--accent-deep);background:color-mix(in oklab,var(--accent) 14%,transparent);padding:3px 9px;border-radius:999px;font-family:var(--font-num)">{{ c.date }}</span>
-          <span class="u-ffc16">{{ c.title }}</span>
-        </div>
-        <div style="font-size:13px;color:var(--text-2);margin-top:8px;line-height:1.7">{{ c.desc }}</div>
-        <button type="button" onClick="{{ onGo }}" data-p="{{ c.to }}" style="margin-top:11px;padding:8px 16px;border:none;border-radius:999px;background:var(--cta);color:#fff;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 3px 10px rgba(37,125,220,.24)">{{ c.cta }} →</button>
-      </div>
-    </sc-for>
   </div>

@@ -9,7 +9,11 @@
         <span class="u-fc2">{{ bkCount }}</span>
       </div>
       <div style="font-size:12px;color:var(--text-3);line-height:1.6;margin-bottom:12px">所有紀錄都只存在這台裝置的瀏覽器。匯出成一個 JSON 檔就能搬到別台裝置，或在清快取前先留一份。涵蓋收集率、B30、儲值分析、玩家綁定與外觀設定。</div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,158px),1fr));gap:6px;margin-bottom:13px">
+      <!-- 34 個內部項目收進明細，預設不攤開（以前手機上佔約 800px，要捲很久才到連結）；設定頁也有同一組匯出／匯入 -->
+      <div style="font-size:12px;color:var(--text-3);margin:-6px 0 10px">設定頁的「資料與說明 → 本機資料」也是同一組備份。<button type="button" onClick="{{ onGo }}" data-p="settings" style="padding:0;border:0;background:none;color:var(--accent-deep);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer">到設定 →</button></div>
+      <details style="margin-bottom:13px">
+      <summary style="cursor:pointer;min-height:36px;display:flex;align-items:center;font-size:12px;font-weight:700;color:var(--accent-deep)">看明細 ▾</summary>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,158px),1fr));gap:6px;margin-top:8px">
         <sc-for list="{{ bkRows }}" as="b" hint-placeholder-count="15">
           <div style="display:flex;justify-content:space-between;gap:8px;padding:7px 11px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);font-size:12px">
             <span style="color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ b.n }}</span>
@@ -17,10 +21,11 @@
           </div>
         </sc-for>
       </div>
+      </details>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <button type="button" onClick="{{ onBkExport }}" style="padding:10px 18px;border:none;border-radius:999px;background:var(--cta);color:#fff;font-size:13px;font-weight:700;cursor:pointer">匯出備份檔</button>
-        <label style="padding:10px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer">
-          匯入備份檔<input type="file" accept="application/json,.json" onChange="{{ onBkPick }}" style="display:none">
+        <label class="sr-file" style="padding:10px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer">
+          匯入備份檔<input type="file" accept="application/json,.json" onChange="{{ onBkPick }}">
         </label>
       </div>
       <sc-if value="{{ bkHasMsg }}">
@@ -34,8 +39,8 @@
         <div style="display:flex;align-items:center;gap:9px;margin-bottom:11px"><span class="u-whbbb7"></span><span class="u-ffc0">{{ grp.label }}</span></div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:11px">
           <sc-for list="{{ grp.items }}" as="it" hint-placeholder-count="4">
-            <a href="{{ it.url }}" target="_blank" style="display:block;padding:15px 17px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);text-decoration:none;color:var(--text);transition:transform .3s cubic-bezier(.32,.72,.24,1),box-shadow .3s,border-color .2s" style-hover="transform:translateY(-3px);box-shadow:var(--sh-sm);border-color:var(--border-2);text-decoration:none">
-              <div class="u-ffc20">{{ it.name }} ↗︎</div>
+            <a href="{{ it.url }}" target="{{ it.tgt }}" rel="noopener" onClick="{{ onResGo }}" data-p="{{ it.p }}" style="display:block;padding:15px 17px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);text-decoration:none;color:var(--text);transition:transform .3s cubic-bezier(.32,.72,.24,1),box-shadow .3s,border-color .2s" style-hover="transform:translateY(-3px);box-shadow:var(--sh-sm);border-color:var(--border-2);text-decoration:none">
+              <div class="u-ffc20">{{ it.name }}{{ it.arrow }}</div>
               <div style="font-size:12px;color:var(--text-3);margin-top:3px;line-height:1.6">{{ it.sub }}</div>
             </a>
           </sc-for>

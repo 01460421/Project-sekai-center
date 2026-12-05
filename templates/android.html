@@ -6,7 +6,7 @@
      上半部是下載主卡（大按鈕＋手機示意圖），中間是四步安裝示意圖（用 HTML 畫的手機畫面，跟著翻譯）。 -->
 <style>
 .adl-hero{position:relative;overflow:hidden;display:grid;grid-template-columns:1fr auto;gap:28px;align-items:center;padding:clamp(22px,4vw,40px);border-radius:var(--r-xl,22px);color:#fff;
-  background:radial-gradient(120% 140% at 100% 0%,#7b6cff 0%,rgba(123,108,255,0) 55%),linear-gradient(135deg,#0b8fa3 0%,#14b8c8 45%,#3b6fe0 100%);box-shadow:0 18px 50px rgba(20,60,120,.28)}
+  background:radial-gradient(120% 140% at 100% 0%,#7b6cff 0%,rgba(123,108,255,0) 55%),linear-gradient(135deg,#086f80 0%,#0b8296 45%,#2f58c4 100%);box-shadow:0 18px 50px rgba(20,60,120,.28)}
 .adl-hero::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 1px,transparent 1px 64px);pointer-events:none}
 .adl-hero>*{position:relative;z-index:1}
 .adl-kick{display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.18);font-size:12px;font-weight:700;letter-spacing:.08em}
@@ -16,7 +16,7 @@
 .adl-btn:hover{transform:translateY(-2px)} .adl-btn:active{transform:scale(.98)}
 .adl-btn svg{width:26px;height:26px}
 .adl-btn small{display:block;font-size:11px;font-weight:700;opacity:.7;letter-spacing:.02em}
-.adl-meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:12px;opacity:.88}
+.adl-meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:12px;opacity:1;text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .adl-meta span::before{content:'✓ '}
 .adl-note{margin-top:16px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.16);font-size:13px;line-height:1.6;max-width:480px}
 /* 手機示意圖 */
@@ -66,21 +66,24 @@
     <section class="adl-hero">
       <div>
         <span class="adl-kick">ANDROID APP · <span>{{ andVerLine }}</span></span>
-        <div class="adl-h1">把資源中心<br>裝進手機</div>
+        <div class="adl-h1">把 SEKAI 中心<br>裝進手機</div>
         <div class="adl-sub">全螢幕、長按圖示直達待機畫面與活動，通知、離線瀏覽都能用。網站更新時 App 自動跟著更新，不用重裝。</div>
+        <!-- iPhone／iPad 裝不了 APK：主按鈕不給它，改在下方說明加入主畫面 -->
+        <sc-if value="{{ andNotIOS }}">
         <a class="adl-btn" href="/download/sekai-center.apk" download="SEKAI-Center.apk">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"></path></svg>
           <span>下載 APK<small>{{ andVerLine }}</small></span>
         </a>
+        </sc-if>
         <div class="adl-meta"><span>Android 7.0 以上</span><span>免 Google Play</span><span>只要網路與通知權限</span></div>
         <sc-if value="{{ andInApp }}">
           <div class="adl-note">你現在就是用 App（或已安裝的版本）開的。有新版時下載新的 APK 直接裝在上面就好，資料和登入都會保留。</div>
         </sc-if>
         <sc-if value="{{ andIOS }}">
-          <div class="adl-note">這個 App 只能裝在 Android。iPhone、iPad 請用 Safari 打開本站，點「分享」→「加入主畫面」，一樣是全螢幕。</div>
+          <div class="adl-note" style="font-size:14px">這個 App 只能裝在 Android。iPhone、iPad 請用 Safari 打開本站，點「分享」→「加入主畫面」，一樣是全螢幕。<br><a href="/download/sekai-center.apk" download="SEKAI-Center.apk" style="color:#fff;font-size:12px">仍要下載 APK（給 Android 裝置用）</a></div>
         </sc-if>
         <sc-if value="{{ andDesk }}">
-          <div class="adl-note">在電腦上？用 Android 手機打開 project-sekai-center.com/android 下載。</div>
+          <div class="adl-note">在電腦上？用 Android 手機打開 project-sekai-center.com/android 下載。<br><button type="button" class="set-btn" onClick="{{ onCopyText }}" data-copy="https://project-sekai-center.com/android" style="margin-top:8px">複製網址</button></div>
         </sc-if>
       </div>
       <div class="adl-ph" aria-hidden="true"><div class="adl-sc">
@@ -157,7 +160,7 @@
       <div style="display:flex;flex-direction:column;gap:12px;margin-top:8px;font-size:13px;line-height:1.7;color:var(--text)">
         <div><b style="color:var(--ink)">為什麼上面還是出現網址列？</b><br>App 要先跟網站核對身分，核對成功才會全螢幕。第一次開、或剛裝好沒網路時可能會先看到網址列，連上網路後把 App 關掉再開一次就好。手機的 Chrome 太舊也可能這樣，更新 Chrome 後再試。</div>
         <div><b style="color:var(--ink)">安全嗎？會讀我的資料嗎？</b><br>App 只做一件事：全螢幕打開本站。只申請「網路」和「通知」兩個權限，不讀聯絡人、相片或檔案。想確認下載的檔案沒被改過，可以比對下面的 SHA-256。</div>
-        <div style="font-family:var(--font-mono,monospace);font-size:11px;color:var(--text-3);overflow-wrap:anywhere;line-height:1.6">APK SHA-256: {{ andSha }}<br>簽章憑證 SHA-256：71:06:0A:5F:E9:4D:2B:C2:C0:A7:AE:00:47:04:D5:08:61:04:10:86:DC:81:1C:E7:7F:00:A9:7D:35:6D:33:8E</div>
+        <div style="font-family:var(--font-mono,monospace);font-size:11px;color:var(--text-3);overflow-wrap:anywhere;line-height:1.6">APK SHA-256: <span style="user-select:all">{{ andSha }}</span> <button type="button" class="set-btn" onClick="{{ onCopyText }}" data-copy="{{ andSha }}" style="font-family:inherit;vertical-align:middle">複製</button><br>簽章憑證 SHA-256：71:06:0A:5F:E9:4D:2B:C2:C0:A7:AE:00:47:04:D5:08:61:04:10:86:DC:81:1C:E7:7F:00:A9:7D:35:6D:33:8E</div>
         <div><b style="color:var(--ink)">iPhone 可以裝嗎？</b><br>不行，APK 只能裝在 Android。iPhone、iPad 用 Safari 打開本站，點下方的「分享」→「加入主畫面」，效果差不多。</div>
         <div><b style="color:var(--ink)">怎麼移除？</b><br>長按桌面上的「SEKAI 中心」圖示 →「解除安裝」。</div>
       </div>
