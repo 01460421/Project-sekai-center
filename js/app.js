@@ -7575,29 +7575,11 @@ class Component extends DCLogic {
     const d = new Date(ms), z = n => String(n).padStart(2, '0');
     return d.getFullYear() + '/' + z(d.getMonth() + 1) + '/' + z(d.getDate()) + (withTime ? ' ' + z(d.getHours()) + ':' + z(d.getMinutes()) : '');
   }
-  /* 團體、角色名稱旁邊放圖：團體用遊戲的官方團徽（img/unit/，從素材庫存下來，素材站常常 500）、角色用官方 Q 版頭像。
-     renderVals 最後對所有名稱含 unit／char 的清單（篩選鈕、膠囊）補 nic；模板在 {{ x.n }} 前面放一個 <img>。
-     只認完全相同的名稱（去掉後面的括號／數字），比對不到就不放圖。 */
-  nameIc(n) {
-    if (!this._nicMap) {
-      const m = {}, put = (k, v) => { if (k) m[String(k).trim().toLowerCase()] = v; };
-      const UN = { ln: ['Leo/need', 'LN', 'light_sound', 'レオニ'], mmj: ['MORE MORE JUMP!', 'MORE MORE JUMP！', 'MMJ', 'idol', 'モモジャン'], vbs: ['Vivid BAD SQUAD', 'VBS', 'street', 'ビビバス'],
-        wxs: ['Wonderlands×Showtime', 'ワンダーランズ×ショウタイム', 'WxS', 'WS', 'theme_park', 'ワンダショ'], n25: ['25時、Nightcord見。', '25時、ナイトコードで。', '25時', 'school_refusal', 'ニーゴ'], vs: ['VIRTUAL SINGER', 'VS', '虛擬歌手', 'バーチャル・シンガー', 'piapro'] };
-      Object.keys(UN).forEach(k => { const u = this.UNITS[k] || {}; [u.n, u.full].concat(u.keys || [], UN[k]).forEach(x => put(x, 'img/unit/' + k + '.webp')); });
-      Object.keys(this.CHARA_ID || {}).forEach(k => put(k, this.charaSd(this.CHARA_ID[k])));
-      (this.state.rateChars || []).forEach(c => put(c[1], this.charaSd(c[0])));
-      this._nicMap = m; this._nicN = (this.state.rateChars || []).length;
-    }
-    if (this._nicN !== (this.state.rateChars || []).length) { this._nicMap = null; return this.nameIc(n); }
-    const k = String(n == null ? '' : n).trim().toLowerCase();
-    return this._nicMap[k] || this._nicMap[k.replace(/[\s（(·・].*$/, '')] || '';
-  }
+  /* 名稱旁邊放圖（團徽、角色頭像、素材、稀有度、技能／活動類型、難度）：邏輯在 js/nameic.js，開站後才載；載好前照舊只有文字。
+     同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
-    for (const key in o) {
-      const v = o[key];
-      if (!Array.isArray(v) || !v.length || !/(?:^|[a-z0-9])(?:Unit|Char|Chara|Band)s?(?!t)|^(?:unit|char)|Funit/.test(key)) continue;
-      for (const it of v) if (it && typeof it === 'object' && it.nic === undefined) it.nic = this.nameIc(it.n != null ? it.n : it.name != null ? it.name : it.label);
-    }
+    if (this._nicM) return this._nicM.decorate(this, o);
+    if (!this._nicP) import('./js/gx.js?v=6429f756aa').catch(() => {}), this._nicP = import('./js/nameic.js?v=79a467d091').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {

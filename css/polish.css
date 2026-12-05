@@ -82,3 +82,5 @@ button[data-v="virtual"][aria-pressed],button[data-v="sekai"][aria-pressed]{min-
 .role[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent-solid)}
 /* 帳號頁「儲存密碼」不到 8 字時停用，要看得出來 */
 [data-k="pwNew"] ~ div > button:disabled{opacity:.45;cursor:not-allowed}
+/* 自製小圖示（img/ui/）在選中的實心按鈕上改成白色，不然同色圖形會融進底色 */
+:is([aria-pressed="true"],[aria-selected="true"]) img[src*="img/ui/"]{filter:brightness(0) invert(1)}
