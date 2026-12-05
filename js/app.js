@@ -7575,10 +7575,11 @@ class Component extends DCLogic {
     const d = new Date(ms), z = n => String(n).padStart(2, '0');
     return d.getFullYear() + '/' + z(d.getMonth() + 1) + '/' + z(d.getDate()) + (withTime ? ' ' + z(d.getHours()) + ':' + z(d.getMinutes()) : '');
   }
-  /* 名稱旁邊放圖（團徽、角色頭像、素材、稀有度、技能／活動類型、難度）：邏輯在 js/nameic.js，開站後才載；載好前照舊只有文字 */
+  /* 名稱旁邊放圖（團徽、角色頭像、素材、稀有度、技能／活動類型、難度）：邏輯在 js/nameic.js，開站後才載；載好前照舊只有文字。
+     同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) this._nicP = import('./js/nameic.js?v=79a467d091').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=6429f756aa').catch(() => {}), this._nicP = import('./js/nameic.js?v=79a467d091').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
