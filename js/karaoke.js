@@ -44,12 +44,13 @@ const CSS = `
 .kr-opts optgroup{font-weight:700}
 .kr-bg{position:absolute;inset:-10%;background-size:cover;background-position:center;filter:blur(28px) brightness(.55);transform:scale(1.1)}
 .kr-jk{position:absolute;left:50%;top:46%;width:min(42%,300px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.5);object-fit:cover}
-.kr-sub{position:absolute;left:0;right:0;bottom:0;padding:40px 5% 18px;text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.72));pointer-events:none;text-shadow:0 2px 10px rgba(0,0,0,.7)}
-.kr-sub .o{font-size:clamp(16px,3.2vw,34px);font-weight:800;line-height:1.3}
-.kr-sub .r{font-size:clamp(11px,1.6vw,17px);opacity:.85;margin-top:2px}
-.kr-sub .z{font-size:clamp(12px,1.8vw,19px);color:#9fe6ef;margin-top:2px}
-.kr-sub .n{font-size:clamp(11px,1.6vw,16px);opacity:.55;margin-top:8px}
-.kr-stage:fullscreen .kr-sub .o{font-size:clamp(24px,4.4vw,60px)}
+.kr-sub{position:absolute;left:0;right:0;bottom:0;padding:40px 5% 18px;text-align:var(--kr-sal,center);font-family:var(--kr-ff,inherit);display:flex;flex-direction:column;align-items:var(--kr-sai,center);background:linear-gradient(transparent,rgba(0,0,0,.72));pointer-events:none;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+.kr-sub .o{font-size:calc(clamp(16px,3.2vw,34px) * var(--kr-sfs,1));font-weight:var(--kr-fw,800);line-height:1.3;order:var(--kr-oo,1)}
+.kr-sub .r{font-size:calc(clamp(11px,1.6vw,17px) * var(--kr-sfs,1));opacity:.85;margin-top:2px;order:var(--kr-or,2)}
+.kr-sub .z{font-size:calc(clamp(12px,1.8vw,19px) * var(--kr-sfs,1));color:#9fe6ef;margin-top:2px;order:var(--kr-oz,3)}
+.kr-sub .n{font-size:calc(clamp(11px,1.6vw,16px) * var(--kr-sfs,1));opacity:.55;margin-top:8px;order:9}
+.kr.nonext .kr-sub .n{display:none}
+.kr-stage:fullscreen .kr-sub .o{font-size:calc(clamp(24px,4.4vw,60px) * var(--kr-sfs,1))}
 .kr-fs{position:absolute;right:10px;top:10px;width:36px;height:36px;border:0;border-radius:10px;background:rgba(0,0,0,.45);color:#fff;font-size:16px;cursor:pointer}
 .kr-title{position:absolute;left:14px;top:12px;right:56px;font-size:13px;font-weight:700;opacity:.9;text-shadow:0 1px 6px rgba(0,0,0,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kr-bar{display:flex;align-items:center;gap:10px;min-width:0}
@@ -68,22 +69,32 @@ const CSS = `
 .kr-lyrics{position:relative;max-height:min(62vh,560px);overflow:auto;padding:14px 16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);scroll-behavior:smooth;overscroll-behavior:contain}
 /* 正在唱的那一句一直置頂：底部留一段空白，最後幾句也能捲到最上面 */
 .kr-lyrics.pin::after{content:"";display:block;height:calc(min(62vh,560px) - 70px)}
-.kr-ln{padding:7px 10px;border-radius:10px;cursor:pointer;transition:background .2s,opacity .2s}
+.kr-ln{display:flex;flex-direction:column;align-items:var(--kr-ai,flex-start);padding:var(--kr-pad,7px) 10px;border-radius:10px;cursor:pointer;transition:background .2s,opacity .2s;text-align:var(--kr-al,left);font-family:var(--kr-ff,inherit)}
 .kr-ln.gap{height:10px;padding:0;cursor:default}
-.kr-ln .o{font-size:16px;font-weight:700;color:var(--ink);line-height:1.45}
-.kr-ln .r{font-size:12px;color:var(--text-3);margin-top:1px}
-.kr-ln .z{font-size:13px;color:color-mix(in oklab,var(--accent,#0b8fa3) 70%,var(--text));margin-top:1px}
-.kr-ln.past{opacity:.5}
+.kr-ln .o{font-size:calc(16px * var(--kr-fs,1));font-weight:var(--kr-fw,700);order:var(--kr-oo,1);color:var(--ink);line-height:var(--kr-lh,1.45)}
+.kr-ln .r{font-size:calc(12px * var(--kr-fs,1));order:var(--kr-or,2);color:var(--text-3);margin-top:1px}
+.kr-ln .z{font-size:calc(13px * var(--kr-fs,1));order:var(--kr-oz,3);color:color-mix(in oklab,var(--accent,#0b8fa3) 70%,var(--text));margin-top:1px}
+.kr-ln.past{opacity:var(--kr-past,.5)}
 .kr-ln.cur{background:color-mix(in oklab,var(--accent,#0b8fa3) 14%,transparent);opacity:1}
-.kr-ln.cur .o{font-size:18px}
+.kr-ln.cur .o{font-size:calc(18px * var(--kr-fs,1))}
 /* 現在唱的那一句：唱過的字填上顏色、邊界一條亮線當光標（--kp 由 tick() 每格更新） */
 .kr-ln.cur .o,.kr-sub .o.kp,.kr-ln.cur .r,.kr-sub .r.kp{background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
-.kr-ln.cur .o{background-image:linear-gradient(90deg,var(--accent-solid,#0b8fa3) calc(var(--kp,0%) - 1px),#ff5c8a calc(var(--kp,0%) - 1px),#ff5c8a var(--kp,0%),var(--ink,#1a2030) var(--kp,0%))}
+.kr-ln.cur .o{background-image:linear-gradient(90deg,var(--kr-hi,var(--accent-solid,#0b8fa3)) calc(var(--kp,0%) - 1px),var(--kr-edge,#ff5c8a) calc(var(--kp,0%) - 1px),var(--kr-edge,#ff5c8a) var(--kp,0%),var(--ink,#1a2030) var(--kp,0%))}
 /* 羅馬拼音跟著同一個進度填色（字數比例對到同一個位置） */
-.kr-ln.cur .r{background-image:linear-gradient(90deg,var(--accent-solid,#0b8fa3) calc(var(--kp,0%) - 1px),#ff5c8a calc(var(--kp,0%) - 1px),#ff5c8a var(--kp,0%),var(--text-3,#7a8094) var(--kp,0%))}
-.kr-sub .r.kp{opacity:1;background-image:linear-gradient(90deg,#7ee8f4 calc(var(--kp,0%) - 1px),#fff36b calc(var(--kp,0%) - 1px),#fff36b var(--kp,0%),rgba(255,255,255,.85) var(--kp,0%));text-shadow:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.7))}
-.kr-sub .o.kp{background-image:linear-gradient(90deg,#7ee8f4 calc(var(--kp,0%) - 1.5px),#fff36b calc(var(--kp,0%) - 1.5px),#fff36b var(--kp,0%),#fff var(--kp,0%));text-shadow:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.7))}
+.kr-ln.cur .r{background-image:linear-gradient(90deg,var(--kr-hi,var(--accent-solid,#0b8fa3)) calc(var(--kp,0%) - 1px),var(--kr-edge,#ff5c8a) calc(var(--kp,0%) - 1px),var(--kr-edge,#ff5c8a) var(--kp,0%),var(--text-3,#7a8094) var(--kp,0%))}
+.kr-sub .r.kp{opacity:1;background-image:linear-gradient(90deg,var(--kr-shi,#7ee8f4) calc(var(--kp,0%) - 1px),var(--kr-sedge,#fff36b) calc(var(--kp,0%) - 1px),var(--kr-sedge,#fff36b) var(--kp,0%),rgba(255,255,255,.85) var(--kp,0%));text-shadow:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.7))}
+.kr-sub .o.kp{background-image:linear-gradient(90deg,var(--kr-shi,#7ee8f4) calc(var(--kp,0%) - 1.5px),var(--kr-sedge,#fff36b) calc(var(--kp,0%) - 1.5px),var(--kr-sedge,#fff36b) var(--kp,0%),#fff var(--kp,0%));text-shadow:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.7))}
 .kr-ln:hover{background:var(--card-2,rgba(0,0,0,.04))}
+/* 光標的填色用百分比，要對到「字」的寬度而不是整行：每一行的原文／拼音／翻譯都只佔字的寬度 */
+.kr-ln .o,.kr-ln .r,.kr-ln .z,.kr-sub .o,.kr-sub .r,.kr-sub .z,.kr-sub .n{width:fit-content;max-width:100%}
+/* 歌詞樣式（使用者自訂）：字級、順序、對齊、光標顏色、字體、行距… 都寫成 CSS 變數掛在 .kr 上 */
+.kr-style{display:grid;gap:10px;padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);font-size:12px;color:var(--text-2)}
+.kr-style[hidden]{display:none}
+.kr-style .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.kr-style .row>b{min-width:72px;font-weight:700;color:var(--text-2)}
+.kr-style input[type=color]{width:34px;height:28px;padding:0;border:1px solid var(--border);border-radius:8px;background:none;cursor:pointer}
+.kr-sw{width:22px;height:22px;border-radius:50%;border:2px solid var(--card);box-shadow:0 0 0 1px var(--border);cursor:pointer;padding:0}
+.kr-sw.on{box-shadow:0 0 0 2px var(--ink)}
 .kr.calib .kr-ln{outline:1px dashed color-mix(in oklab,#ffb000 60%,transparent)}
 .kr-empty{padding:28px 10px;text-align:center;color:var(--text-3);font-size:13px;line-height:1.7}
 .kr-note{font-size:11px;line-height:1.6;color:var(--text-3)}
@@ -187,10 +198,12 @@ export function mountKaraoke(root, ctx) {
           <button type="button" class="kr-tg kr-nv" aria-pressed="false">${esc(tr('去人聲'))}</button>
           <button type="button" class="kr-tg" data-tg="aa" title="${esc(tr('播遊戲版時，AI 聽音檔把完整版歌詞對到遊戲版實際唱的句子與秒數'))}">${esc(tr('自動對齊'))}</button>
           <button type="button" class="kr-tg kr-ab">A–B</button>
+          <button type="button" class="kr-tg kr-stb" aria-expanded="false">${esc(tr('歌詞樣式'))}</button>
         </span>
         <span class="kr-off"><button type="button" class="kr-tg" data-off="-0.2">−0.2s</button><span class="kr-offv">±0.0s</span><button type="button" class="kr-tg" data-off="0.2">+0.2s</button><button type="button" class="kr-tg kr-cal">${esc(tr('對齊'))}</button></span>
         <span class="kr-status" role="status" aria-live="polite"></span>
       </div>
+      <div class="kr-style" hidden></div>
       <div class="kr-lyrics"><div class="kr-empty">${esc(tr('從左邊選一首歌開始。'))}</div></div>
       <div class="kr-note">${esc(tr('完整版音樂與 MV 嵌入 YouTube 上的公開影片播放；遊戲版音檔與 MV 從 sekai.best 的公開素材站載入（約 2 分鐘）。歌詞來自 LRCLIB，時間軸是完整版的，遊戲版後段可能對不上，可以用「對齊」再點正在唱的那一句；中文翻譯與羅馬拼音由 AI 產生，可能有誤。'))}</div>
     </section><div class="kr-scrim"></div></div>`;
@@ -211,6 +224,63 @@ export function mountKaraoke(root, ctx) {
     if (P === Y) Y.rate(+pref.rate || 1);
     renderLyrics();
   };
+
+  /* ---- 歌詞樣式（自訂）：存在 pref.ls，套成 .kr 上的 CSS 變數；歌詞框與畫面字幕都吃得到（全螢幕也是） ---- */
+  const LS_DEF = { fs: 1, sfs: 1, ord: 'orz', al: 'left', sal: 'center', hi: '', edge: '', font: '', bold: true, lh: 'n', past: 0.5, next: true };
+  const HI = [['', ''], ['#ff5c8a', '#ffd84d'], ['#f59e0b', '#ff5c8a'], ['#8b6cff', '#ff5c8a'], ['#1fbf75', '#ffd84d'], ['#3d8bff', '#ffd84d']];
+  const FONT = { round: "'Huninn','M PLUS Rounded 1c',system-ui,sans-serif", serif: "'Noto Serif TC','Noto Serif JP','Songti TC','Hiragino Mincho ProN','Yu Mincho',serif" };
+  const applyStyle = () => {
+    const ls = pref.ls = Object.assign({}, LS_DEF, pref.ls || {}), st = wrap.style;
+    const set = (k, v) => { if (v === '' || v == null) st.removeProperty(k); else st.setProperty(k, String(v)); };
+    set('--kr-fs', ls.fs !== 1 ? ls.fs : ''); set('--kr-sfs', ls.sfs !== 1 ? ls.sfs : '');
+    const ord = /^[orz]{3}$/.test(ls.ord) ? ls.ord : 'orz';
+    set('--kr-oo', ord.indexOf('o') + 1); set('--kr-or', ord.indexOf('r') + 1); set('--kr-oz', ord.indexOf('z') + 1);
+    set('--kr-al', ls.al === 'center' ? 'center' : ''); set('--kr-ai', ls.al === 'center' ? 'center' : '');
+    set('--kr-sal', ls.sal === 'left' ? 'left' : ''); set('--kr-sai', ls.sal === 'left' ? 'flex-start' : '');
+    const hi = /^#[0-9a-f]{6}$/i.test(ls.hi) ? ls.hi : '', edge = /^#[0-9a-f]{6}$/i.test(ls.edge) ? ls.edge : (hi ? '#ffd84d' : '');
+    set('--kr-hi', hi); set('--kr-edge', edge); set('--kr-shi', hi ? 'color-mix(in oklab,' + hi + ' 62%,#fff)' : ''); set('--kr-sedge', edge);
+    set('--kr-ff', FONT[ls.font] || '');
+    if (ls.font === 'round' && !document.getElementById('sc-fonts-rounded')) { const l = document.createElement('link'); l.id = 'sc-fonts-rounded'; l.rel = 'stylesheet'; l.href = './css/fonts-rounded.css?v=cdf38a4806'; document.head.appendChild(l); }
+    set('--kr-fw', ls.bold ? '' : '500');
+    set('--kr-pad', ls.lh === 'c' ? '3px' : ls.lh === 'w' ? '12px' : ''); set('--kr-lh', ls.lh === 'c' ? '1.3' : ls.lh === 'w' ? '1.7' : '');
+    set('--kr-past', +ls.past !== 0.5 ? +ls.past : '');
+    wrap.classList.toggle('nonext', !ls.next);
+  };
+  const renderStyle = () => {
+    const ls = pref.ls, P0 = $('.kr-style');
+    const chip = (k, v, label) => `<button type="button" class="kr-tg${String(ls[k]) === String(v) ? ' on' : ''}" data-ls="${k}" data-v="${esc(String(v))}">${esc(label)}</button>`;
+    const sz = k => chip(k, 0.85, tr('小')) + chip(k, 1, tr('標準')) + chip(k, 1.2, tr('大')) + chip(k, 1.45, tr('特大'));
+    const custom = ls.hi && !HI.some(h => h[0] === ls.hi);
+    P0.innerHTML = `<div class="row"><b>${esc(tr('歌詞字級'))}</b>${sz('fs')}</div>
+      <div class="row"><b>${esc(tr('字幕字級'))}</b>${sz('sfs')}</div>
+      <div class="row"><b>${esc(tr('排列順序'))}</b>${chip('ord', 'orz', tr('原文・拼音・翻譯'))}${chip('ord', 'ozr', tr('原文・翻譯・拼音'))}${chip('ord', 'roz', tr('拼音・原文・翻譯'))}${chip('ord', 'zor', tr('翻譯・原文・拼音'))}</div>
+      <div class="row"><b>${esc(tr('對齊'))}</b>${chip('al', 'left', tr('歌詞靠左'))}${chip('al', 'center', tr('歌詞置中'))}${chip('sal', 'center', tr('字幕置中'))}${chip('sal', 'left', tr('字幕靠左'))}</div>
+      <div class="row"><b>${esc(tr('光標顏色'))}</b>${HI.map(([c, e]) => `<button type="button" class="kr-sw${(ls.hi || '') === c ? ' on' : ''}" data-hi="${c}" data-edge="${e}" title="${esc(c ? c : tr('預設'))}" style="background:${c || 'var(--accent-solid,#0b8fa3)'}"></button>`).join('')}<label style="display:flex;align-items:center;gap:4px">${esc(tr('自訂'))} <input type="color" class="kr-hic" value="${custom ? ls.hi : '#ff5c8a'}"></label></div>
+      <div class="row"><b>${esc(tr('字體'))}</b>${chip('font', '', tr('預設'))}${chip('font', 'round', tr('圓體'))}${chip('font', 'serif', tr('明體'))}<button type="button" class="kr-tg${ls.bold ? ' on' : ''}" data-ls="bold" data-t="1">${esc(tr('粗體'))}</button></div>
+      <div class="row"><b>${esc(tr('行距'))}</b>${chip('lh', 'c', tr('緊密'))}${chip('lh', 'n', tr('標準'))}${chip('lh', 'w', tr('寬鬆'))}</div>
+      <div class="row"><b>${esc(tr('唱過的句子'))}</b>${chip('past', 1, tr('照常'))}${chip('past', 0.5, tr('淡化'))}${chip('past', 0.25, tr('更淡'))}<button type="button" class="kr-tg${ls.next ? ' on' : ''}" data-ls="next" data-t="1">${esc(tr('字幕顯示下一句'))}</button></div>
+      <div class="row"><button type="button" class="kr-tg" data-lsreset="1">${esc(tr('恢復預設'))}</button></div>`;
+  };
+  $('.kr-style').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const ls = pref.ls;
+    if (b.dataset.lsreset) pref.ls = Object.assign({}, LS_DEF);
+    else if (b.dataset.hi != null) { ls.hi = b.dataset.hi; ls.edge = b.dataset.edge; }
+    else if (b.dataset.t) ls[b.dataset.ls] = !ls[b.dataset.ls];
+    else if (b.dataset.ls) { const k = b.dataset.ls, v = b.dataset.v; ls[k] = ['fs', 'sfs', 'past'].includes(k) ? +v : v; }
+    else return;
+    savePref(); applyStyle(); renderStyle();
+  });
+  $('.kr-style').addEventListener('input', e => {
+    if (!e.target.classList.contains('kr-hic')) return;
+    pref.ls.hi = e.target.value; pref.ls.edge = '#ffd84d'; savePref(); applyStyle();
+    root.querySelectorAll('.kr-sw').forEach(x => x.classList.remove('on'));
+  });
+  $('.kr-stb').addEventListener('click', () => {
+    const P0 = $('.kr-style'), open = P0.hidden;
+    if (open) renderStyle();
+    P0.hidden = !open; $('.kr-stb').classList.toggle('on', open); $('.kr-stb').setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
 
   /* ---- 選歌清單 ---- */
   $('.kr-units').innerHTML = UNITS.map(([v, n]) => `<button type="button" class="kr-chip${v === unit ? ' on' : ''}" data-u="${v}">${esc(v ? n : tr(n))}</button>`).join('');
@@ -766,7 +836,7 @@ export function mountKaraoke(root, ctx) {
     status(''); renderList();
     if (ctx.startId && SONGS.some(s => s.id === +ctx.startId)) { select(+ctx.startId, false); fold(true); } else fold(!mobile() ? false : true);
   }).catch(() => status(tr('歌曲清單載不到，重新整理再試一次')));
-  applyPref(); updOff(); nvBtn();
+  applyStyle(); applyPref(); updOff(); nvBtn();
 
   return {
     select: id => select(+id, false),
