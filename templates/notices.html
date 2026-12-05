@@ -29,14 +29,31 @@
         </div>
       </sc-if>
 
+      <!-- 篩選與隱藏都只在前端：後端沒有刪除通知的 API，隱藏記在這台裝置（sekai-notice-hide） -->
+      <sc-if value="{{ acReadyHasEv }}">
+      <div role="group" aria-label="篩選通知" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+        <button type="button" class="set-btn {{ noticeFAllCls }}" aria-pressed="{{ noticeFAll }}" onClick="{{ onNoticeFilt }}" data-v="all" style="min-height:36px">全部</button>
+        <button type="button" class="set-btn {{ noticeFUnreadCls }}" aria-pressed="{{ noticeFUnread }}" onClick="{{ onNoticeFilt }}" data-v="unread" style="min-height:36px">只看未讀</button>
+        <sc-if value="{{ noticeHidN }}">
+          <button type="button" class="set-btn" onClick="{{ onNoticeUnhide }}" style="min-height:36px;margin-left:auto">顯示已隱藏的 {{ noticeHidN }} 則</button>
+        </sc-if>
+      </div>
+      </sc-if>
+      <sc-if value="{{ noticeFiltNone }}">
+        <div class="empty">沒有符合的通知。</div>
+      </sc-if>
+
       <sc-for list="{{ noticeRows }}" as="e" hint-placeholder-count="5">
-        <div role="button" tabindex="0" onClick="{{ onNoticeRead }}" data-id="{{ e.id }}" style="border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;background:{{ e.bg }};box-shadow:var(--sh-xs);margin-bottom:9px;cursor:pointer">
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
+        <div style="display:flex;align-items:flex-start;border:1px solid var(--border);border-radius:var(--r-lg);background:{{ e.bg }};box-shadow:var(--sh-xs);margin-bottom:9px">
+        <div role="button" tabindex="0" onClick="{{ onNoticeRead }}" data-id="{{ e.id }}" style="flex:1;min-width:0;padding:14px 4px 14px 16px;cursor:pointer">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap">
             <span aria-hidden="true" style="width:7px;height:7px;border-radius:50%;background:{{ e.dot }};flex:none"></span>
             <span style="flex:1;font-size:13px;font-weight:800;color:var(--ink)"><sc-if value="{{ e.unread }}"><span class="sr-only">未讀：</span></sc-if>{{ e.title }}</span>
             <time style="font-size:11px;color:var(--text-3);flex:none;font-family:var(--font-num)" title="{{ e.whenFull }}">{{ e.when }} · {{ e.whenFull }}</time>
           </div>
           <div style="font-size:12px;color:var(--text-2);line-height:1.75;white-space:pre-wrap">{{ e.body }}</div>
+        </div>
+        <button type="button" onClick="{{ onNoticeHide }}" data-id="{{ e.id }}" aria-label="在這台裝置隱藏這則通知" title="在這台裝置隱藏" style="flex:none;min-width:40px;min-height:40px;margin:6px 6px 0 0;border:0;border-radius:999px;background:transparent;color:var(--text-3);font-size:14px;cursor:pointer">✕</button>
         </div>
       </sc-for>
     </sc-if>
