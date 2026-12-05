@@ -172,7 +172,7 @@
     </sc-if>
     <sc-if value="{{ isBorderTab }}">
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;padding:10px 14px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card)">
-      <span style="font-size:12px;font-weight:800;color:var(--text-2)">🔔 榜線提醒</span>
+      <span style="font-size:12px;font-weight:800;color:var(--text-2)"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="flex:none;vertical-align:-2px;margin-right:5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.8h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>榜線提醒</span>
       <button type="button" class="sm-btn" style="margin:0" onClick="{{ onWatchGo }}" data-k="tier" data-v="1000">T1000 到門檻時通知我</button>
       <button type="button" class="sm-btn" style="margin:0" onClick="{{ onWatchGo }}" data-k="tier" data-v="5000">T5000 到門檻時通知我</button>
       <button type="button" class="sm-btn" style="margin:0" onClick="{{ onWatchGo }}" data-k="myOut" data-v="1000">我掉出 T1000 時通知我</button>

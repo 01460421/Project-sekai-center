@@ -3483,7 +3483,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=9a04c3b9d0';
+      el.src = './js/core.js?v=46d987f105';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -3886,7 +3886,7 @@ class Component extends DCLogic {
     /* 手動開專場時也尊重「減少動態效果」：上千顆粒子的爆炸動畫正是前庭敏感的人要避開的，先問一聲 */
     try { if (mode === 'show' && matchMedia('(prefers-reduced-motion: reduce)').matches && !confirm(tr('你的系統設定了「減少動態效果」：開場動畫有大量粒子快速移動，仍要播放嗎？'))) return Promise.resolve(null); } catch (e) {}
     this._introBusy = true;
-    return import('./js/intro.js?v=de113d4939').then(m => {
+    return import('./js/intro.js?v=c6d757fced').then(m => {
       const h = m.playIntro({
         mode, colors: Object.values(this.CHARA_COLOR), title: ['SEKAI', tr('資源中心')],
         labels: { skip: tr('略過 ✕'), off: tr('不再自動播放'), hint: this._touchOnly() ? tr('點一下畫面換下一個・拖曳攪動粒子') : tr('點擊或按 → 換下一個・拖曳滑鼠攪動粒子'), label: tr('開場動畫'), close: tr('離開 ✕') },
@@ -5492,7 +5492,7 @@ class Component extends DCLogic {
     if (!el || this._krEl === el) return;
     if (this._kr) { this._kr.dispose(); this._kr = null; }
     this._krEl = el;
-    import('./js/karaoke.js?v=8c3d3124db').then(m => {
+    import('./js/karaoke.js?v=b3b4c6864d').then(m => {
       if (this._krEl !== el || !el.isConnected) return;
       const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (!names[id] && n !== '初音') names[id] = this._introTr(n); });
       this._kr = m.mountKaraoke(el, {
@@ -7579,7 +7579,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=41514d46dd').catch(() => {}), this._nicP = import('./js/nameic.js?v=79a467d091').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=ca1957126d').catch(() => {}), this._nicP = import('./js/nameic.js?v=79a467d091').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -7734,7 +7734,7 @@ class Component extends DCLogic {
         out.rdTitle = rd.title; out.rdSub = rd.sub; out.rdKind = this.ST_KIND[rd.kind] || '';
         out.rdBusy = !rd.lines && !rd.err; out.rdErr = rd.err; out.rdHasErr = !!rd.err;
         out.rdLines = (rd.lines || []).map((l, i) => ({ i, isTalk: l.t === 'talk', isBg: l.t === 'bg', isTelop: l.t === 'telop', name: l.name || '', body: l.body || '', color: l.color || '', img: l.img || '', text: l.text || '',
-          hasVoice: !!l.voice, on: s.rdVoice === i, vbg: s.rdVoice === i ? 'var(--cta)' : 'var(--card-2)', vfg: s.rdVoice === i ? '#fff' : 'var(--text-2)', icon: s.rdVoice === i ? '❚❚' : '▶' }));
+          hasVoice: !!l.voice, on: s.rdVoice === i, vbg: s.rdVoice === i ? 'var(--cta)' : 'var(--card-2)', vfg: s.rdVoice === i ? '#fff' : 'var(--text-2)', icon: s.rdVoice === i ? '❚❚' : '▶︎' }));
         out.rdCount = rd.lines ? rd.lines.filter(l => l.t === 'talk').length + ' 句對話' : '';
         out.dbCount = ''; out.dbMore = false; out.dbEmpty = false;
         // 台服沒有文本時退到日服原文：講清楚，不要頁首寫台服、內文卻是日文
@@ -8028,12 +8028,12 @@ class Component extends DCLogic {
       out.ostCatTypeChips = out.ostCatChips.filter(c => c.v && !UCAT.has(c.n));
       const curAbn = this._cur && this._cur.abn, playing = s.playAbn;
       out.ostRows = page(all, 200).map(x => { const on = curAbn === x.abn && s.playerOn, pl = on && playing === x.abn; return { id: x.id, title: x.title, sub: catName(x.cat) + (x.unit ? ' · ' + (uName[x.unit] || '') : ''), url: x.url, cover: x.jkt,
-        bg: on ? 'color-mix(in oklab,var(--accent) 14%,var(--card))' : 'transparent', icon: pl ? '❚❚' : '▶',
+        bg: on ? 'color-mix(in oklab,var(--accent) 14%,var(--card))' : 'transparent', icon: pl ? '❚❚' : '▶︎',
         aria: (pl ? '暫停 ' : '播放 ') + x.title, pressed: pl ? 'true' : 'false' }; });   // 每列的按鈕名稱帶曲名與目前狀態，報讀器才分得出是哪首
       // 工具列顯示正在播的原聲帶曲目（以前寫死關掉，按了全部播放看不出在播哪首）
       const nowOst = this._cur && /^ost:/.test(this._cur.abn || '') && s.playerOn ? this._cur : null;
       out.ostNow = nowOst ? (nowOst.title || '') : ''; out.ostHasNow = !!nowOst;
-      out.ostAllLabel = '▶ 播放這 ' + this.n(all.length) + ' 首';
+      out.ostAllLabel = '▶︎ 播放這 ' + this.n(all.length) + ' 首';
     }
 
     if (p === 'lives') {
@@ -11260,7 +11260,7 @@ class Component extends DCLogic {
       return {
         id: x.id, title: x.title, composer: x.composer || '—', abn: ab,
         meta: [bpmTxt, lenTxt].filter(Boolean).join(' · '),
-        jpTag: !!x.jp, playIcon: on ? '⏸' : '▶', playPath: on ? 'M6 5h4v14H6z M14 5h4v14h-4z' : 'M8 5v14l11-7z',
+        jpTag: !!x.jp, playIcon: on ? '❚❚' : '▶︎', playPath: on ? 'M6 5h4v14H6z M14 5h4v14h-4z' : 'M8 5v14l11-7z',
         jacket: x.jkt ? (/^(https?:|data:)/.test(x.jkt) ? x.jkt : this.ASSET + '/thumbnail/music_jacket/' + x.jkt + '.webp') : '', playing: on,   // 原聲帶的封面已經是完整網址   // 縮圖版(約10–27KB),清單一次30張才不會爆流量
         cardBd: on ? 'var(--accent)' : 'var(--border)', gBtnBg: on ? 'var(--cta)' : 'rgba(15,20,40,.58)',
         units: x.units.map(u => ({ n: this.UNITS[u] ? this.UNITS[u].n : u, c: this.UNITS[u] ? this.UNITS[u].c : 'var(--ot-bg)', t: this.UNITS[u] ? this.UNITS[u].t : 'var(--ot-fg)' })),
@@ -13137,7 +13137,7 @@ class Component extends DCLogic {
       subTabs, hasSubTabs: subTabs.length > 1, navExtra, ...(this.discView ? this.discView(s) : this.DISC0),
       ...(() => { const on = this._surveyOn(s); return on ? { surveyOn: true, rolesOn: false, spotOn: false } : { surveyOn: false }; })(),   // 問卷卡在的時候聚光燈也先收起來，活動主視覺才不會被擠到第二屏   // 問卷還沒做：首頁先放問卷卡，角色選擇收起來（問卷裡就有）
       navGroups, dockItems, dockI: String(Math.max(0, dockIdx)), dockOn: dockIdx >= 0 ? '1' : '0', sheetOpen: s.sheet, cmdkOpen: s.cmdk, detailOpen: !!s.detail, detailData, deckOpen: !!s.deckPid, deckIsJp: this.SRV === 'jp', deckIsTw: this.SRV !== 'jp', deckJp: this.deckJpView(s), deckTitle: (String(s.deckPid||'')===String(s.pid||'') ? '我的編組' : '玩家編組') + ' · 自動計算加成', deckSrc: s.deckPid ? './index.html?embed=deck&pid=' + s.deckPid : '', gachaOpen: !!s.gachaGid, gachaInfo: this.gachaInfoView(),
-      playerOn: s.playerOn, playerCur: s.playerCur || '播放中', playerIcon: s.playAbn ? '⏸' : '▶',
+      playerOn: s.playerOn, playerCur: s.playerCur || '播放中', playerIcon: s.playAbn ? '❚❚' : '▶︎',
       playIconPath: s.playAbn ? 'M6 5h4v14H6z M14 5h4v14h-4z' : 'M8 5v14l11-7z',
       playerMin: s.playerMin, playerExpanded: !s.playerMin, playerPlaying: !!s.playAbn,
       playerBottom: s.mobile ? 'calc(72px + env(safe-area-inset-bottom,0px))' : '22px',

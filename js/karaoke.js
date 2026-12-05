@@ -216,7 +216,7 @@ export function mountKaraoke(root, ctx) {
         <button type="button" class="kr-fs" aria-label="${esc(tr('全螢幕'))}">⛶</button>
       </div>
       <div class="kr-bar">
-        <button type="button" class="kr-play" disabled aria-label="${esc(tr('播放／暫停'))}" title="${esc(tr('播放／暫停（空白鍵）'))}" aria-keyshortcuts="Space">▶</button>
+        <button type="button" class="kr-play" disabled aria-label="${esc(tr('播放／暫停'))}" title="${esc(tr('播放／暫停（空白鍵）'))}" aria-keyshortcuts="Space">▶︎</button>
         <span class="kr-time kr-t0">0:00</span><input class="kr-seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="${esc(tr('播放進度'))}"><span class="kr-time kr-t1">0:00</span>
       </div>
       <div class="kr-opts">
@@ -421,7 +421,7 @@ export function mountKaraoke(root, ctx) {
   const ytState = x => {
     if (P !== Y || closed) return;
     if (x === 1) { $('.kr-play').textContent = '❚❚'; if (ctx.onPlay) ctx.onPlay(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); }
-    else if (x === 2 || x === 0 || x === 5) { $('.kr-play').textContent = '▶'; tick(true); }
+    else if (x === 2 || x === 0 || x === 5) { $('.kr-play').textContent = '▶︎'; tick(true); }
   };
   // 影片不能嵌入（101／150）、找不到（100）：先換同一個版本的其他上傳，再換下一個完整版，都不行才換遊戲版
   let ytRetry = '';
@@ -903,10 +903,10 @@ export function mountKaraoke(root, ctx) {
 
   /* ---- 播放控制 ---- */
   audio.addEventListener('play', () => { if (P !== G) return; $('.kr-play').textContent = '❚❚'; if (ctx.onPlay) ctx.onPlay(); syncVideo(true); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); });
-  audio.addEventListener('pause', () => { if (P !== G) return; $('.kr-play').textContent = '▶'; syncVideo(false); tick(true); });
+  audio.addEventListener('pause', () => { if (P !== G) return; $('.kr-play').textContent = '▶︎'; syncVideo(false); tick(true); });
   audio.addEventListener('seeked', () => { syncVideo(true); tick(true); });
   audio.addEventListener('loadedmetadata', () => tick(true));
-  audio.addEventListener('ended', () => { if (P !== G) return; $('.kr-play').textContent = '▶'; });
+  audio.addEventListener('ended', () => { if (P !== G) return; $('.kr-play').textContent = '▶︎'; });
   const toggle = () => {
     if (P === G && !audio.src) return;
     if (!P.paused()) { P.pause(); return; }

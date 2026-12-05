@@ -116,6 +116,14 @@
     {
       "src": "sitemap.xml",
       "use": "@vercel/static"
+    },
+    {
+      "src": "apple-touch-icon.png",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "apple-touch-icon-precomposed.png",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
@@ -2423,6 +2431,14 @@
       "dest": "/favicon.ico",
       "headers": {
         "cache-control": "public, max-age=604800"
+      }
+    },
+    {
+      "src": "/(apple-touch-icon(?:-precomposed)?\\.png)",
+      "dest": "/$1",
+      "headers": {
+        "cache-control": "public, max-age=604800",
+        "content-type": "image/png"
       }
     },
     {
