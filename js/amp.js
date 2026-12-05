@@ -127,13 +127,16 @@ const CSS = `
   .amp-full.panel .amp-now{max-width:460px}}
 .amp-mctl{display:none;align-items:center;gap:6px}
 .amp-mctl img{width:52px;height:52px;border-radius:8px;object-fit:cover;flex:none}
-.amp-lyr{position:relative;flex:1;min-height:0;overflow-y:auto;padding:24vh 4px 75vh;scrollbar-width:none;-webkit-mask-image:linear-gradient(180deg,transparent,#000 9%,#000 78%,transparent);mask-image:linear-gradient(180deg,transparent,#000 9%,#000 78%,transparent)}
+/* 歌詞欄自己一層（translateZ）、行不加模糊，減少 iPad Safari 遮罩邊緣的殘影 */
+.amp-lyr{position:relative;transform:translateZ(0);flex:1;min-height:0;overflow-y:auto;padding:0 4px;scrollbar-width:none;-webkit-mask-image:linear-gradient(180deg,transparent,#000 9%,#000 78%,transparent);mask-image:linear-gradient(180deg,transparent,#000 9%,#000 78%,transparent)}
 .amp-lyr::-webkit-scrollbar{display:none}
-.amp-ln{font-size:clamp(22px,3.1vw,34px);font-weight:800;line-height:1.3;margin:0 0 22px;color:rgba(255,255,255,.32);cursor:pointer;transition:color .35s,filter .35s,transform .35s;transform-origin:left center;filter:blur(.6px)}
+/* 上下的留白放在捲動內容裡（不能用 padding：padding 不會被壓縮，加起來超過欄高就把整欄撐出框、蓋到底部按鈕） */
+.amp-lyr::before{content:"";display:block;height:24vh}.amp-lyr::after{content:"";display:block;height:70vh}
+.amp-ln{font-size:clamp(22px,3.1vw,34px);font-weight:800;line-height:1.3;margin:0 0 22px;color:rgba(255,255,255,.32);cursor:pointer;transition:color .35s,transform .35s;transform-origin:left center}
 .amp-ln small{display:block;font-size:.55em;font-weight:600;margin-top:4px;opacity:.85}
-.amp-ln.on{color:#fff;filter:none;transform:scale(1.02);animation:ampLnIn .55s cubic-bezier(.22,.9,.3,1.15) both}
+.amp-ln.on{color:#fff;transform:scale(1.02);animation:ampLnIn .55s cubic-bezier(.22,.9,.3,1.15) both}
 @keyframes ampLnIn{from{opacity:.35;transform:translateY(18px) scale(.97)}}
-.amp-ln.done{color:rgba(255,255,255,.4);filter:none;opacity:.55;transition:color .35s,opacity .5s,transform .35s}
+.amp-ln.done{color:rgba(255,255,255,.4);opacity:.55;transition:color .35s,opacity .5s,transform .35s}
 .amp-ln.gap{height:18px;margin:0}
 .amp-msg{margin:auto;max-width:420px;text-align:center;color:rgba(255,255,255,.75);font-size:15px;line-height:1.7;padding:24px}
 .amp-msg button,.amp-btn{margin-top:12px;padding:10px 18px;border:0;border-radius:999px;background:rgba(255,255,255,.92);color:#111;font:inherit;font-weight:800;cursor:pointer}
@@ -184,6 +187,8 @@ const $ = (s, r) => (r || document).querySelector(s);
 const songs = () => (A && A.state && A.state.songs) || [];
 const songById = id => songs().find(x => x.id === +id) || null;
 const jk = s => !s ? '' : s.jkt ? (/^(https?:|data:)/.test(s.jkt) ? s.jkt : A.ASSET + '/thumbnail/music_jacket/' + s.jkt + '.webp') : (A.songJacket ? A.songJacket(s.id) : '');
+/* 大封面用高畫質原圖（740px，約 100 KB）：先顯示縮圖，原圖載好再換上；原聲帶這類直接給網址的照用 */
+const jkHi = s => { if (!s) return ''; const j = s.jkt || ('jacket_s_' + String(s.id).padStart(3, '0')); return /^(https?:|data:)/.test(j) ? j : A.ASSET + '/music/jacket/' + j + '/' + j + '.webp'; };
 const curSong = () => { if (!A) return null; const q = A._queue; return (q && q[A._qIdx]) || A._cur || null; };
 const audio = () => A && A._audio;
 const playing = () => !!(A && A.state && A.state.playAbn);
@@ -665,7 +670,9 @@ function sync(force) {
   if (key !== lastKey || force) {
     const changed = key !== lastKey; lastKey = key;
     const src = s ? jk(s) : '';
-    [$('.amp-art', f), $('.amp-mctl img', f)].forEach(im => { if (src) { if (im.getAttribute('src') !== src) im.src = src; im.style.visibility = ''; } else im.style.visibility = 'hidden'; });
+    [$('.amp-art', f), $('.amp-mctl img', f)].forEach(im => { if (src) { if (changed || !im.getAttribute('src')) im.src = src; im.style.visibility = ''; } else im.style.visibility = 'hidden'; });
+    const hi = jkHi(s), big = $('.amp-art', f);
+    if (hi && hi !== src && big && big._hi !== hi) { big._hi = hi; const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.onload = () => { if (big._hi === hi) big.src = hi; }; pre.src = hi; }
     f.querySelectorAll('.amp-meta b').forEach(x => { x.textContent = s ? s.title : tr('沒有播放中的歌曲'); });
     f.querySelectorAll('.amp-meta span').forEach(x => { x.textContent = s ? subOf(s) : tr('從「我的播放清單」或歌曲頁挑歌'); });
     paletteOf(s).then(c => { if (!ui.full) return; const st = ui.full.style; ['--a0', '--a1', '--a2', '--a3', '--a4'].forEach((k, i) => st.setProperty(k, c[i] || c[1])); });
@@ -696,6 +703,7 @@ function prefetchNext() {   // 下一首的封面與歌詞先抓好（音檔本�
   const q = A._queue; if (!q || q.length < 2) return;
   const n = q[(A._qIdx + 1) % q.length]; if (!n) return;
   const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = jk(n);
+  const hi = new Image(); hi.referrerPolicy = 'no-referrer'; hi.src = jkHi(n);
   paletteOf(n);
   try { fetchLyrics(A.songAbn(n)); } catch (e) {}
 }
