@@ -94,11 +94,9 @@ export async function handleLyrics(req, env, url, fetchImpl = fetch) {
 
   if (!env.ANTHROPIC_API_KEY) return json({ error: 'no_ai' }, 503, h);
   const now = Date.now(), since = dayStart(now), ip = await ipHash(req);
-  const capDay = +env.LYRICS_CAP_DAY || 300, capIp = +env.LYRICS_CAP_IP || 30;
-  const all = await env.DB.prepare('SELECT COUNT(*) AS n FROM lyrics_tr WHERE created_at >= ?').bind(since).first();
-  if (all && all.n >= capDay) return json({ error: 'cap_day' }, 429, h);
-  const mine = await env.DB.prepare('SELECT COUNT(*) AS n FROM lyrics_tr WHERE created_at >= ? AND ip = ?').bind(since, ip).first();
-  if (mine && mine.n >= capIp) return json({ error: 'cap_ip' }, 429, h);
+  // 上限：預設不限（一般用戶也能無限翻譯，跟 AI 辨識一樣）；有設 LYRICS_CAP_DAY／LYRICS_CAP_IP 才擋。每次叫 AI 都記進 lyrics_ai_log
+  const cap = await overCap(env, 'lyrics_tr', since, ip, 'LYRICS_CAP_DAY', 'LYRICS_CAP_IP');
+  if (cap) return json({ error: cap }, 429, h);
 
   const lr = await fetchImpl(LRCLIB + id, { headers: { 'user-agent': 'project-sekai-center/1.0 (+https://project-sekai-center.com) karaoke' } });
   if (lr.status === 404) return json({ error: 'not_found' }, 404, h);
@@ -108,11 +106,17 @@ export async function handleLyrics(req, env, url, fetchImpl = fetch) {
   if (!texts.length) return json({ error: 'empty' }, 422, h);
   if (texts.length > MAX_LINES || texts.join('').length > MAX_CHARS) return json({ error: 'too_long' }, 422, h);
 
+  const t0 = Date.now(), model = env.AI_LYRICS_MODEL || MODEL;
   let map;
-  try { map = await translateLines(env, texts, fetchImpl); }
-  catch (e) { return json({ error: 'ai', detail: String((e && e.message) || e).slice(0, 80) }, 502, h); }
+  try { map = await once('tr|' + id, () => translateLines(env, texts, fetchImpl)); }
+  catch (e) {
+    const detail = String((e && e.message) || e).slice(0, 80);
+    await aiLog(env, { kind: 'tr', src: id, ok: false, detail, model, ms: Date.now() - t0, ip });
+    return json({ error: 'ai', detail }, 502, h);
+  }
   await env.DB.prepare('INSERT OR REPLACE INTO lyrics_tr (id, map, model, ip, created_at) VALUES (?, ?, ?, ?, ?)')
-    .bind(+id, JSON.stringify(map), env.AI_LYRICS_MODEL || MODEL, ip, now).run();
+    .bind(+id, JSON.stringify(map), model, ip, now).run();
+  await aiLog(env, { kind: 'tr', src: id, ok: true, lines: texts.length, model, ms: Date.now() - t0, ip });
   return json({ ok: true, cached: false, map }, 200, h);
 }
 

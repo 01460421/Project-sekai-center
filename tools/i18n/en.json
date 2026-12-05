@@ -12954,5 +12954,7 @@
 "還沒設定 YOUTUBE_API_KEY，設好後排程每 15 分鐘自動搜 10 首（免費額度每天約 95 首，用完隔天繼續）": "YOUTUBE_API_KEY isn't set yet. Once it is, the scheduler searches 10 songs every 15 min (the free quota covers about 95 a day; it resumes the next day once used up)",
 "首完整版伴奏；排程每 15 分鐘自動搜 10 首（每天約 95 首）": "full-length instrumentals; the scheduler searches 10 songs every 15 min (about 95 a day)",
 "離開全螢幕": "Exit full screen",
-"電腦：按 F 或右上角「全螢幕」切換全螢幕；全螢幕時按 Esc 先退出全螢幕，再按一次離開待機畫面。": "On a computer: press F or the Full screen button at top right to toggle full screen. In full screen, Esc first exits full screen; press it again to leave the standby screen."
+"電腦：按 F 或右上角「全螢幕」切換全螢幕；全螢幕時按 Esc 先退出全螢幕，再按一次離開待機畫面。": "On a computer: press F or the Full screen button at top right to toggle full screen. In full screen, Esc first exits full screen; press it again to leave the standby screen.",
+"AI 翻譯": "AI translation",
+"翻譯": "Translation"
 }
