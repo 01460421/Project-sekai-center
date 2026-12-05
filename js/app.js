@@ -1976,10 +1976,9 @@ class Component extends DCLogic {
     const isOst = /^ost:/.test(abn);   // 原聲帶／活動 BGM：網址另外查表，而且一律放完整版（沒有試聽片段）
     const c = this._AC, cands = this._audioCands(isOst ? (this._ostUrl[abn] || '') : 'https://storage.sekai.best/sekai-jp-assets/music/long/' + abn + '/' + abn + '.mp3'), url = cands.shift() || '';
     let a;
-    if (this._one()) { a = this._oneEl || (this._oneEl = new Audio()); a._switching = true; a.src = url; }   // 換歌期間的 pause 事件不算使用者暫停
-    else a = new Audio(url);
+    a = new Audio(url);   // iPhone／iPad 以前共用同一個 audio（為了鎖定畫面接下一首），實機上換歌後常被 Safari 誤判播完、一直跳歌；改回每首新建，跟診斷頁能播的作法一致
     a.__sbOwn = true; a._cands = cands;   // __sbOwn：js/sb-fallback.js 不要自己把網址換到鏡像（它換的鏡像沒有音檔），由 _recover 照順序換
-    a.preload = 'auto'; try { a.volume = 0; } catch (e) {}
+    a.preload = 'auto'; try { a.volume = this._one() ? 1 : 0; } catch (e) {}
     a._st = 0; a._fi = false; a._fo = false; a._lastT = 0; a._spur = 0; a._abn = abn; a._full = isOst; a._live = false; a._rec = false; a._retry = false;
     a._tok = (this._aTok = (this._aTok || 0) + 1);   // 這次載入的序號：iPhone／iPad 共用同一個 audio，舊歌晚到的 play() 失敗要認得出來、不能算到新歌頭上
     // 系統（鎖定畫面、耳機、來電）直接暫停或繼續 audio 時，播放器的狀態跟著變；淡出、曲終、換歌的暫停不算

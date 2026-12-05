@@ -14444,5 +14444,8 @@
 "顯示得比縮圖大就換原圖，小圖不動": "Covers shown larger than the thumbnail load the original; small ones stay as is",
 "iPad 連跳歌修正": "Fixed iPad skipping several songs",
 "播放位置被跳到結尾時接回原處。": "If playback jumps to the end, it resumes where it was.",
-"播放位置被跳到結尾時接回原處": "If playback jumps to the end, it resumes where it was"
+"播放位置被跳到結尾時接回原處": "If playback jumps to the end, it resumes where it was",
+"iPad 播放方式改回單純版": "iPad playback simplified",
+"每首歌獨立播放，避免一直跳歌。": "Each song plays on its own player to stop constant skipping.",
+"每首歌獨立播放，避免一直跳歌": "Each song plays on its own player to stop constant skipping"
 }
