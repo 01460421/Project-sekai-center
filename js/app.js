@@ -1980,7 +1980,7 @@ class Component extends DCLogic {
     else a = new Audio(url);
     a.__sbOwn = true; a._cands = cands;   // __sbOwn：js/sb-fallback.js 不要自己把網址換到鏡像（它換的鏡像沒有音檔），由 _recover 照順序換
     a.preload = 'auto'; try { a.volume = 0; } catch (e) {}
-    a._st = 0; a._fi = false; a._fo = false; a._re = 0; a._abn = abn; a._full = isOst; a._live = false; a._rec = false; a._retry = false;
+    a._st = 0; a._fi = false; a._fo = false; a._lastT = 0; a._spur = 0; a._abn = abn; a._full = isOst; a._live = false; a._rec = false; a._retry = false;
     a._tok = (this._aTok = (this._aTok || 0) + 1);   // 這次載入的序號：iPhone／iPad 共用同一個 audio，舊歌晚到的 play() 失敗要認得出來、不能算到新歌頭上
     // 系統（鎖定畫面、耳機、來電）直接暫停或繼續 audio 時，播放器的狀態跟著變；淡出、曲終、換歌的暫停不算
     a.onpause = () => { if (a === this._audio && !a._fo && !a._switching && !a.ended && this.state.playAbn) this.setState({ playAbn: '' }); this._msSoon(); };
@@ -1993,6 +1993,7 @@ class Component extends DCLogic {
     a.onplaying = () => { this._errRun = 0; a._switching = false; a._live = true; a._liveAt = Date.now(); if (!a._fi) { a._fi = true; this._fadeTo(a, c.vol, this.state.plFull ? 1.2 : c.fin); } };
     a.ontimeupdate = () => {
       if (a !== this._audio) return;
+      { const ct = a.currentTime || 0, lt = a._lastT || 0; if (ct >= lt && ct - lt < 3) a._lastT = ct; }   // 實際播到哪：只認一路往前走的時間（跳到結尾那種不算）
       /* 進度回報：每 400ms 才 setState 一次，播放器收合時不報（renderVals 很重，別為看不到的進度條重算） */
       const now = Date.now();
       if (now - (this._posAt || 0) > 400 && !this.state.playerMin) { this._posAt = now; this.setState({ plPos: a.currentTime || 0, plDur: a.duration || 0 }); }
@@ -2012,10 +2013,20 @@ class Component extends DCLogic {
     };
     /* 共用 audio：上一首殘留的 ended 不算。iPad Safari 在載入時跳秒，會剛出聲就丟 ended（實測：每 0.2 秒換一次歌、一直沒聲音）：
        開始出聲 2.5 秒內的 ended 當誤報，從頭重播一次；5 秒內自動換歌超過 5 次就停下來，不要無限循環 */
+    a.onseeked = () => { a._lastT = a.currentTime || 0; };   // 使用者拖進度、點歌詞跳轉：從新位置算起
     a.onended = () => {
       if (a !== this._audio || a._fo || !(a._live || !this._one())) return;
       const t = Date.now();
-      if (t - (a._liveAt || 0) < 2500 && !a._re) { a._re = 1; a._st = 0; try { a.currentTime = 0; a.play().catch(() => {}); } catch (e) {} return; }
+      /* 還沒播到尾（離結尾 4 秒以上）就丟 ended：Safari 誤報。接回實際播到的秒數，不換歌、不算進「一直中斷」；
+         同一首第 3 次就整個換一個新的 audio 再接（iPhone 共用的那個可能壞了） */
+      const d = a.duration || 0, lt = a._lastT || 0;
+      if (d && d - lt > 4 && (a._spur || 0) < 4) {
+        a._spur = (a._spur || 0) + 1;
+        this.teleErr('audio-spur ' + (this._os() || 'pc') + ' n' + a._spur + ' ' + Math.round(lt) + '/' + Math.round(d) + (/pjsk/.test(a.src) ? ' mr' : ' sb'));
+        if (a._spur >= 3 && this._one() && this._cur) { this._oneEl = null; this._playSong(this._cur); if (this._audio) { this._audio._resume = lt; this._audio._spur = a._spur; } return; }
+        try { a.currentTime = lt; a.play().catch(() => {}); } catch (e) {}
+        return;
+      }
       this._endT = (this._endT || []).filter(x => t - x < 5000).concat(t);
       if (this._endT.length > 5) { this._endT = []; try { a.pause(); } catch (e) {} this.setState({ playAbn: '' }); this._toast('播放一直中斷，已先暫停'); this.teleErr('audio-loop ' + (this._os() || 'pc')); return; }
       this._onEnded();

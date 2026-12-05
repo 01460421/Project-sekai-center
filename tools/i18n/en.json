@@ -14432,5 +14432,8 @@
 "小唱片可以拖到邊緣": "The mini disc can be dragged to an edge",
 "放開自動吸附左右邊。預設跟客服鈕對齊。": "Release to snap to the left or right edge. Lines up with the help button by default.",
 "放開自動吸附左右邊": "Release to snap to the left or right edge",
-"預設跟客服鈕對齊": "Lines up with the help button by default"
+"預設跟客服鈕對齊": "Lines up with the help button by default",
+"iPad 播放中斷修正": "Fixed playback interruptions on iPad",
+"誤判播完時會接回原位置繼續播。": "If a song is wrongly reported as finished, it resumes where it was.",
+"誤判播完時會接回原位置繼續播": "If a song is wrongly reported as finished, it resumes where it was"
 }
