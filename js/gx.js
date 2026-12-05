@@ -20,7 +20,7 @@ const CSS = `
 :root.gx.theme-dark body::after{opacity:.14}
 @media (prefers-color-scheme:dark){:root.gx:not(.theme-light) body::after{opacity:.14}}
 :root.gx .sc-page{position:relative}
-:root.gx .sc-page::before{content:"";position:absolute;top:-6px;right:-4px;width:clamp(96px,16vw,168px);aspect-ratio:1;background:var(--gx-logo) center/contain no-repeat;opacity:.07;pointer-events:none}
+:root.gx .sc-page::before{content:"";position:absolute;top:-6px;right:0;width:clamp(96px,16vw,168px);aspect-ratio:1;background:var(--gx-logo) center/contain no-repeat;opacity:.07;pointer-events:none}
 :root.gx :is(.set-btn-p,.mk-btn.p)::before{content:"";display:inline-block;width:1.05em;height:1.05em;margin-right:.42em;vertical-align:-.16em;flex:none;background:currentColor;
   -webkit-mask:var(--gx-logo) center/contain no-repeat;mask:var(--gx-logo) center/contain no-repeat}
 :root.gx .subtab:is([aria-selected="true"],[aria-current="page"]) .ix{font-size:0;display:inline-block;width:14px;height:14px;vertical-align:-2px;background:var(--gx-logo) center/contain no-repeat}
