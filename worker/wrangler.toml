@@ -49,7 +49,8 @@ AI_MODEL = "claude-opus-5"
 # 模型 id 不寫死在程式裡:Google 的命名換得比 Anthropic 勤,寫死等於埋定時炸彈。
 # 接上去之後先開 /admin/diag/gemini,它會列出這把金鑰實際看得到的模型,
 # 確認過再把 id 填到這裡。
-AI_GEMINI_MODEL = "gemini-2.5-pro"
+# AI_GEMINI_MODEL 不再指定：gemini-2.5-pro 已不開放給新金鑰（404），指定了就不會自動換；
+# 留空讓 worker 自動挑這把金鑰可用的最新型號（見 gemini.js 的 pickGeminiModel）。真的要固定再填回來。
 # 2026-09 起額度單位改成「操作」:一次提問／一次截圖辨識算一次,裡面跑幾輪都做到完。
 # 每人每日 AI_OPS_USER 次,台灣時間 00:00 重置;管理員不限。AI_OPS_AUTO 有設才生效
 # (自動核准、未人工覆核的帳號)。AI_CAP_USER／AI_CAP_ADMIN 已停用,留著只是紀錄。
