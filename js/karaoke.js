@@ -62,6 +62,7 @@ const CSS = `
 .kr-opts{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);font-size:13px;color:var(--text-2)}
 .kr-opts label{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%}
 .kr-opts select{max-width:min(260px,100%);min-width:0;min-height:32px;padding:0 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg,transparent);color:var(--text);font:inherit;font-size:13px}
+.kr-beta::after{content:'Beta';margin-left:5px;padding:0 5px;border-radius:999px;background:color-mix(in oklab,#f59e0b 22%,transparent);color:var(--ink);font-size:9px;font-weight:800;letter-spacing:.05em;vertical-align:1px}
 .kr-tg{min-height:30px;padding:0 11px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font:600 12px inherit;cursor:pointer}
 .kr-tg.on{background:color-mix(in oklab,var(--accent,#0b8fa3) 16%,var(--card));border-color:color-mix(in oklab,var(--accent,#0b8fa3) 50%,var(--border));color:var(--ink)}
 .kr-off{display:flex;align-items:center;gap:4px}
@@ -196,8 +197,8 @@ export function mountKaraoke(root, ctx) {
           <button type="button" class="kr-tg" data-tg="r">${esc(tr('羅馬拼音'))}</button>
           <button type="button" class="kr-tg" data-tg="z">${esc(tr('中文翻譯'))}</button>
           <button type="button" class="kr-tg" data-tg="sub">${esc(tr('畫面字幕'))}</button>
-          <button type="button" class="kr-tg kr-nv" aria-pressed="false">${esc(tr('去人聲'))}</button>
-          <button type="button" class="kr-tg" data-tg="aa" title="${esc(tr('播遊戲版時，AI 聽音檔把完整版歌詞對到遊戲版實際唱的句子與秒數'))}">${esc(tr('自動對齊'))}</button>
+          <button type="button" class="kr-tg kr-nv kr-beta" aria-pressed="false">${esc(tr('去人聲'))}</button>
+          <button type="button" class="kr-tg kr-beta" data-tg="aa" title="${esc(tr('播遊戲版時，AI 聽音檔把完整版歌詞對到遊戲版實際唱的句子與秒數'))}">${esc(tr('自動對齊'))}</button>
           <button type="button" class="kr-tg kr-ab">A–B</button>
           <button type="button" class="kr-tg kr-stb" aria-expanded="false">${esc(tr('歌詞樣式'))}</button>
         </span>
@@ -553,7 +554,7 @@ export function mountKaraoke(root, ctx) {
       res = r.ok ? await r.json() : [];
     } catch (e) { res = null; }
     if (tok !== findLyrics.tok || closed) return;
-    const asrOpt = `<option value="asr">${esc(tr('AI 即時辨識'))}</option>`;
+    const asrOpt = `<option value="asr">${esc(tr('AI 即時辨識'))} (Beta)</option>`;
     if (res === null) { $('.kr-lyr').innerHTML = asrOpt; $('.kr-lyr').value = 'asr'; useAsr(); return; }   // LRCLIB 連不上：直接 AI 辨識
     cands = (res || []).filter(c => c && (c.syncedLyrics || c.plainLyrics) && !c.instrumental)
       .map(c => Object.assign(c, { _sc: scoreCand(c, s, v) })).sort((a, b) => b._sc - a._sc).slice(0, 12);

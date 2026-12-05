@@ -12989,5 +12989,11 @@
 "字幕顯示下一句": "Show next line in subtitles",
 "恢復預設": "Reset to default",
 "已辨識": "Recognized",
-"AI 歌詞": "AI lyrics"
+"AI 歌詞": "AI lyrics",
+"3D 試衣間還在測試：模型即時從 sekai.best 的公開素材載入，部分服裝可能缺件、穿模或顯示異常，以遊戲內實際外觀為準": "The 3D fitting room is still in testing: models load live from sekai.best's public assets, so some outfits may have missing parts, clipping or display glitches. The in-game look is what counts",
+"練歌房還在測試：AI 辨識的歌詞、翻譯與羅馬拼音可能有誤；完整版音樂與 MV 是嵌入 YouTube 的公開影片，可能被下架或無法播放；去人聲與自動對齊的效果依歌曲而定": "The karaoke room is still in testing: AI-recognized lyrics, translations and romaji may contain mistakes; full-length music and MVs are embedded public YouTube videos that may be taken down or fail to play; vocal removal and auto-align results vary by song",
+"內容僅供練習參考，歌曲與影片版權屬原權利人": "For practice only; songs and videos belong to their rights holders",
+"站內助手還在測試：AI 的回答可能有誤或過時，榜線、卡池、活動等重要資訊請以遊戲內公告與站上資料為準。": "The site assistant is still in testing: AI answers may be wrong or outdated. For borders, gachas, events and other important info, rely on in-game announcements and the site's data.",
+"3D 試衣間還在測試：模型即時從 sekai.best 的公開素材載入，部分服裝可能缺件、穿模或顯示異常，以遊戲內實際外觀為準。": "The 3D fitting room is still in testing: models load live from sekai.best's public assets, so some outfits may have missing parts, clipping or display glitches. The in-game look is what counts.",
+"練歌房還在測試：AI 辨識的歌詞、翻譯與羅馬拼音可能有誤；完整版音樂與 MV 是嵌入 YouTube 的公開影片，可能被下架或無法播放；去人聲與自動對齊的效果依歌曲而定。內容僅供練習參考，歌曲與影片版權屬原權利人。": "The karaoke room is still in testing: AI-recognized lyrics, translations and romaji may contain mistakes; full-length music and MVs are embedded public YouTube videos that may be taken down or fail to play; vocal removal and auto-align results vary by song. For practice only; songs and videos belong to their rights holders."
 }
