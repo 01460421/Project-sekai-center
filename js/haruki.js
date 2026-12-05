@@ -1307,8 +1307,11 @@ export function hzMembers() {
         hzDiffChips: this.HZ_DIFFS.map(v => Object.assign({ v, n: v.toUpperCase() }, chipOn(diff === v))),
         hzAlgoChips: [['ga', '基因演算法'], ['sa', '模擬退火'], ['dfs', '窮舉（慢）']].map(([v, n]) => Object.assign({ v, n }, chipOn(algo === v))),
         // 依曲名排序：原本照 master 順序，幾百首看起來像亂排
-        hzSongOpts: [{ v: '', n: '自動挑活動效率最高的歌' }].concat((s.hzSongs || []).map(m => ({ v: String(m[0]), n: m[1] })).sort((x, y) => String(x.n).localeCompare(String(y.n), 'ja'))),
         hzMusic: s.hzMusic || '',
+        hzSongName: (() => { const m = s.hzMusic && (s.hzSongs || []).find(x => String(x[0]) === String(s.hzMusic)); return m ? m[1] : s.hzMusic ? '#' + s.hzMusic : '自動挑活動效率最高的歌'; })(),
+        hzSongImg: s.hzMusic ? this.songJacket(s.hzMusic) : '',
+        onHzSongPick: () => this.pickSong({ title: '選歌', value: this.state.hzMusic || '', none: '自動挑活動效率最高的歌',
+          items: (this.state.hzSongs || []).length ? this.state.hzSongs.map(m => ({ id: m[0], t: m[1] })) : undefined, onPick: id => this.setState({ hzMusic: id }) }),
         hzMaxLvOn: !!s.hzMaxLv, hzMaxMrOn: !!s.hzMaxMr, hzMaxSkOn: !!s.hzMaxSk,
         hzMaxLvBg: chipOn(!!s.hzMaxLv).bg, hzMaxLvFg: chipOn(!!s.hzMaxLv).fg, hzMaxMrBg: chipOn(!!s.hzMaxMr).bg, hzMaxMrFg: chipOn(!!s.hzMaxMr).fg,
         hzMaxSkBg: chipOn(!!s.hzMaxSk).bg, hzMaxSkFg: chipOn(!!s.hzMaxSk).fg,
