@@ -181,6 +181,7 @@ export function boot(app) {
   if (APP) return; APP = app; swFill(true);
   import(new URL('/js/amp.js?v=5e67afd25a', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
   import(new URL('/js/gloss.js?v=9efe2332ef', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 術語後面的小問號（點了跳教學）
+  import(new URL('/js/hires.js?v=18734da081', location.origin).href).then(m => m.mount()).catch(() => {});   // 放大顯示的歌曲封面換高畫質原圖
   if (window.__atest) setTimeout(() => import(new URL('/js/audiotest.js?v=2a7cd17bfa', location.origin).href).then(m => m.run(app)).catch(() => {}), 1500);   // 播放診斷（iPad 播不出聲時用）
 }
 

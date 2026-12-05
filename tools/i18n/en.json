@@ -14438,5 +14438,8 @@
 "誤判播完時會接回原位置繼續播": "If a song is wrongly reported as finished, it resumes where it was",
 "播放器封面改高畫質": "Player covers are now high resolution",
 "歌詞不再蓋到底部按鈕，黑線也拿掉了。": "Lyrics no longer cover the bottom buttons, and the stray black line is gone.",
-"歌詞不再蓋到底部按鈕，黑線也拿掉了": "Lyrics no longer cover the bottom buttons, and the stray black line is gone"
+"歌詞不再蓋到底部按鈕，黑線也拿掉了": "Lyrics no longer cover the bottom buttons, and the stray black line is gone",
+"放大的封面自動換高清": "Large covers switch to HD automatically",
+"顯示得比縮圖大就換原圖，小圖不動。": "Covers shown larger than the thumbnail load the original; small ones stay as is.",
+"顯示得比縮圖大就換原圖，小圖不動": "Covers shown larger than the thumbnail load the original; small ones stay as is"
 }
