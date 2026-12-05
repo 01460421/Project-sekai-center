@@ -14423,5 +14423,10 @@
 "收成唱片": "Shrink to disc",
 "播放器可以收成唱片": "Player can shrink into a disc",
 "右下角收成會轉的圓形唱片。": "Shrinks into a spinning disc in the corner.",
-"右下角收成會轉的圓形唱片": "Shrinks into a spinning disc in the corner"
+"右下角收成會轉的圓形唱片": "Shrinks into a spinning disc in the corner",
+"世界版": "SEKAI ver.",
+"這首沒有這個版本": "This song has no such version",
+"播放器可切換原版／世界版": "Player can switch original / SEKAI ver.",
+"歌名旁直接切換，立刻重播。": "Switch next to the title; it replays right away.",
+"歌名旁直接切換，立刻重播": "Switch next to the title; it replays right away"
 }

@@ -156,6 +156,7 @@ const CSS = `
 .amp-seg{display:inline-flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.12)}
 .amp-seg button{border:0;background:none;color:rgba(255,255,255,.75);font:inherit;font-size:12.5px;font-weight:700;padding:5px 11px;border-radius:999px;cursor:pointer}
 .amp-seg button[aria-pressed="true"]{background:#fff;color:#111}
+.amp-ver{flex:none}.amp-ver button:disabled{opacity:.35;cursor:not-allowed}.amp-ver[hidden]{display:none}
 .amp-cpq{flex:1;min-width:140px;height:34px;padding:0 12px;border:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:14px}
 .amp-cpq::placeholder{color:rgba(255,255,255,.55)}.amp-cpq:focus{outline:2px solid rgba(255,255,255,.6)}
 .amp-cpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
@@ -309,7 +310,7 @@ function openFull(p) {
     <div class="amp-body">
       <div class="amp-now">
         <img class="amp-art" alt="" referrerpolicy="no-referrer">
-        <div class="amp-meta"><div class="t"><b></b><span></span></div></div>
+        <div class="amp-meta"><div class="t"><b></b><span></span></div><div class="amp-seg amp-ver" role="group" aria-label="${esc(tr('演唱版本'))}"><button type="button" data-ver="virtual">${esc(tr('原版'))}</button><button type="button" data-ver="sekai">${esc(tr('世界版'))}</button></div></div>
         <div class="amp-prog"><input type="range" min="0" max="1000" value="0" aria-label="${esc(tr('播放進度'))}"><div class="tm"><span class="el">0:00</span><span class="rm">-0:00</span></div></div>
         <div class="amp-ctl">
           <button type="button" class="sm amp-shuf" aria-label="${esc(tr('隨機播放'))}">${IC.shuffle}</button>
@@ -357,6 +358,21 @@ function onKey(e) {
   else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const a = audio(); if (a && a.duration) { e.preventDefault(); try { a.currentTime = Math.max(0, Math.min(a.duration - 1, a.currentTime + (e.key === 'ArrowRight' ? 5 : -5))); } catch (er) {} } }
 }
 const side0 = () => (ui.full && $('.amp-side', ui.full)) || {};
+/* 原版（虛擬歌手 ver.）／世界版（セカイ ver.）：用引擎的 vocalPref，切了立刻用新版本重播目前這首；選擇記在這台瀏覽器 */
+const VPK = 'sekai-vpref';
+function syncVer(f, s) {
+  const g = $('.amp-ver', f); if (!g) return;
+  const hasV = !!(s && s.abnV), hasS = !!(s && s.abnS);
+  g.hidden = !s || !(hasV || hasS);   // 只有一個不分版本的音源就不顯示
+  const cur = (A._pref || A.state.vocalPref || 'virtual'), eff = cur === 'sekai' ? (hasS ? 'sekai' : 'virtual') : (hasV ? 'virtual' : 'sekai');
+  g.querySelectorAll('button').forEach(b => { const v = b.dataset.ver; b.setAttribute('aria-pressed', String(v === eff)); b.disabled = v === 'sekai' ? !hasS : !hasV; b.title = b.disabled ? tr('這首沒有這個版本') : ''; });
+}
+function setVer(v) {
+  try { localStorage.setItem(VPK, v); } catch (e) {}
+  const h = handlers(); if (h.onVocalPref) h.onVocalPref({ currentTarget: { dataset: { v } } });
+  const s = curSong(); if (s && !playing()) { try { A._playSong(s); } catch (e) {} }   // 暫停中切版本也直接用新版本播
+  setTimeout(() => sync(true), 120);
+}
 function handlers() { try { return A.renderVals(); } catch (e) { return {}; } }
 function onFullClick(e) {
   const b = e.target.closest('button,[data-act],.amp-ln,.amp-row,.amp-pl'); if (!b) { closeMenu(); return; }
@@ -368,6 +384,7 @@ function onFullClick(e) {
   if (b.classList.contains('amp-prev')) { A._plCtl('prev'); return setTimeout(sync, 120); }
   if (b.classList.contains('amp-shuf')) { const h = handlers(); h.onPlayerShuffle && h.onPlayerShuffle(); return setTimeout(() => { sync(true); }, 80); }
   if (b.classList.contains('amp-rep')) { const h = handlers(); h.onPlayerRepeat && h.onPlayerRepeat(); return setTimeout(() => sync(true), 80); }
+  if (b.dataset.ver) return setVer(b.dataset.ver);
   if (b.classList.contains('amp-more')) return showMore(b);
   if (b.dataset.p && b.closest('.amp-bot')) return setPanel(panel === b.dataset.p ? '' : b.dataset.p);
   if (b.classList.contains('amp-ln')) { const i = +b.dataset.i, l = lyr && lyr.lines && lyr.lines[i], a = audio(); if (l && a && isFinite(l.t)) { try { a.currentTime = Math.max(0, l.t - .05); a._fo = false; } catch (er) {} userScrollAt = 0; } return; }
@@ -603,6 +620,7 @@ function sync(force) {
       if (panel === 'queue') renderSide();
       prefetchNext();
     }
+    syncVer(f, s);
     const sh = $('.amp-shuf', f), rp = $('.amp-rep', f);
     sh.classList.toggle('on', !!A.state.plShuffle);
     const r = A.state.plRepeat || 'all';
@@ -632,6 +650,7 @@ function loop() {
 export function mount(app) {
   if (ui) return;
   A = app;
+  try { const v = localStorage.getItem(VPK); if (v === 'sekai' || v === 'virtual') { A._pref = v; A.setState({ vocalPref: v }); } } catch (e) {}
   if (!document.getElementById('amp-css')) { const st = document.createElement('style'); st.id = 'amp-css'; st.textContent = CSS; document.head.appendChild(st); }
   ui = { mini: buildMini(), full: null };
   sync(true);
