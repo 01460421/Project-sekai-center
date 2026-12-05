@@ -92,7 +92,7 @@
         <div class="mk-h"><b>WL3 限定卡</b><i>26 張</i></div>
         <div class="wz-cards">
           <sc-for list="{{ wzCards }}" as="c" hint-placeholder-count="26">
-            <button type="button" class="wz-card" onClick="{{ onGachaCard }}" data-id="{{ c.id }}"><img src="{{ c.img }}" referrerpolicy="no-referrer" alt="" loading="lazy"><div class="wz-card-t"><b class="notranslate">{{ c.name }}</b><sc-if value="{{ c.jpOnly }}"><small class="wz-jp">日服名</small></sc-if><span>{{ c.ch }}・<em style="color:{{ c.atC }}">{{ c.at }}</em></span><span>{{ c.ev }}</span></div></button>
+            <button type="button" class="wz-card" onClick="{{ onGachaCard }}" data-id="{{ c.id }}"><img src="{{ c.img }}" referrerpolicy="no-referrer" alt="" loading="lazy"><div class="wz-card-t"><b class="notranslate">{{ c.name }}</b><sc-if value="{{ c.jpOnly }}"><small class="wz-jp">日服名</small></sc-if><span>{{ c.ch }}・<sc-if value="{{ c.atIc }}"><img src="{{ c.atIc }}" alt="{{ c.at }}" title="{{ c.at }}" width="15" height="15" style="width:15px;height:15px;vertical-align:-3px"></sc-if></span><span>{{ c.ev }}</span></div></button>
           </sc-for>
         </div>
         <div class="wp-sub" style="margin-top:8px">{{ wzCardNote }}</div>

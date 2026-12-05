@@ -131,7 +131,7 @@ export function wzMembers() {
       out.wzCards = Z.cards.map(c => {
         const at = (this.SM_ATTR || {})[ATTRS[c[2]]] || ['', 'var(--text-3)'];
         // 台服還沒有中文名的卡只能寫日文原名，標「日服名」免得以為是錯字
-        return { id: c[0], img: this.cardImg(c[3], 4), name: (jpName || !c[5]) ? c[4] : c[5], jpOnly: !jpName && !c[5], ch: charN(c[1]), at: at[0], atC: at[1], ev: evTagById[c[6]] || '' };
+        return { id: c[0], img: this.cardImg(c[3], 4), name: (jpName || !c[5]) ? c[4] : c[5], jpOnly: !jpName && !c[5], ch: charN(c[1]), at: at[0], atC: at[1], atIc: this.attrIc(ATTRS[c[2]]), ev: evTagById[c[6]] || '' };
       });
       out.wzCardNote = '各章的活動卡就是 WL3 限定卡：章節期間是本期活動卡（+' + ch1.ec + '%），終章 26 張一起當限定卡（每張 +' + fin.ec + '%）。下一屆 WL 時，它們在後排會再多 +20。';
 

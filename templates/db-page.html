@@ -28,7 +28,7 @@
       <button type="button" class="db-xf-btn" onClick="{{ onDbXf }}" aria-expanded="{{ dbXf }}">{{ dbXfLabel }}</button>
       <div class="db-xf {{ dbXfCls }}">
       <div class="db-frow"><span class="cl-lbl">屬性</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
-        <sc-for list="{{ cdAttrChips }}" as="c" hint-placeholder-count="6"><button type="button" onClick="{{ onDbChip }}" data-k="cdAttr" data-v="{{ c.v }}" data-num="1" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+        <sc-for list="{{ cdAttrChips }}" as="c" hint-placeholder-count="6"><button type="button" onClick="{{ onDbChip }}" data-k="cdAttr" data-v="{{ c.v }}" data-num="1" aria-pressed="{{ c.on }}" aria-label="{{ c.n }}" title="{{ c.n }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}"><sc-if value="{{ c.ic }}"><img src="{{ c.ic }}" alt="" width="22" height="22" style="width:22px;height:22px;display:block"></sc-if>{{ c.lbl }}</button></sc-for>
       </div></div>
       <div class="db-frow"><span class="cl-lbl">稀有度</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
         <sc-for list="{{ cdRarChips }}" as="c" hint-placeholder-count="6"><button type="button" onClick="{{ onDbChip }}" data-k="cdRar" data-v="{{ c.v }}" data-num="1" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
@@ -245,7 +245,7 @@
           <div class="cv-card" role="button" tabindex="0" onClick="{{ onDbPick }}" data-kind="card" data-id="{{ c.id }}" data-num="1" title="{{ c.name }}" style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);cursor:pointer;overflow:hidden;transition:transform .18s,box-shadow .18s;border-bottom:3px solid {{ c.color }}">
             <div style="position:relative;aspect-ratio:1;background:var(--card-2)">
               <img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:100%;height:100%;object-fit:cover;display:block">
-              <span style="position:absolute;left:6px;top:6px;padding:2px 7px;border-radius:999px;background:{{ c.attrBg }};color:{{ c.attrFg }};font-size:11px;font-weight:800">{{ c.attr }}</span>
+              <sc-if value="{{ c.attrIc }}"><img src="{{ c.attrIc }}" alt="{{ c.attr }}" title="{{ c.attr }}" width="24" height="24" style="width:24px;height:24px;flex:none;position:absolute;left:5px;top:5px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))"></sc-if>
               <span style="position:absolute;right:6px;top:6px;padding:2px 7px;border-radius:999px;background:rgba(10,14,28,.6);color:#ffd94d;font-size:11px;font-weight:800">{{ c.rar }}</span>
               <sc-if value="{{ c.fut }}"><span class="db-fut">台服未上線</span></sc-if>
             </div>

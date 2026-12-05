@@ -26,7 +26,7 @@
             <div class="wp-slot">
               <img src="{{ c.img }}" referrerpolicy="no-referrer" alt="" loading="lazy">
               <div class="nm">{{ c.ch }}</div>
-              <div class="wp-tags"><span class="sm-tag" style="color:{{ c.atC }}">{{ c.at }}</span><span class="sm-tag">{{ c.tag }}</span></div>
+              <div class="wp-tags"><sc-if value="{{ c.atIc }}"><img src="{{ c.atIc }}" alt="{{ c.at }}" title="{{ c.at }}" width="20" height="20" style="width:20px;height:20px;align-self:center"></sc-if><span class="sm-tag">{{ c.tag }}</span></div>
               <select aria-label="第 {{ c.no }} 格・換角色" value="{{ c.chv }}" onChange="{{ onWpChar }}" data-i="{{ c.i }}" sc-options="{{ c.chOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
               <select aria-label="第 {{ c.no }} 格・換卡" value="{{ c.card }}" onChange="{{ onWpCard }}" data-i="{{ c.i }}" sc-options="{{ c.cardOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
               <select aria-label="第 {{ c.no }} 格・專精" value="{{ c.mr }}" onChange="{{ onWpMr }}" data-i="{{ c.i }}" sc-options="{{ c.mrOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>

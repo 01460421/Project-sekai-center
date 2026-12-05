@@ -2473,7 +2473,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                             <img loading="lazy" referrerpolicy="no-referrer" src="${this.thumb(c.ab,t)}" alt="${c.prefix}"
                                  onerror="this.onerror=null;this.src='${this.thumb(c.ab,false)}'">
                             <span class="cc-rare">${rLabel}</span>
-                            <span class="cc-attr" style="background:${aColor}">${aLabel}</span>
+                            ${aLabel ? `<img class="cc-attr" src="img/attr/${c.attr}.png" alt="${aLabel}" title="${aLabel}" style="padding:0;width:22px;height:22px;background:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))">` : ''}
                         </div>
                         <div class="cc-name">${c.prefix}</div>
                         <div class="cc-sub">${this.charName(c.characterId)}</div>
@@ -2520,7 +2520,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                             <div class="cm-prefix">${c.prefix}</div>
                             <div class="cm-char">${this.charName(c.characterId)}${unitName?`<span class="cm-unit">${unitName}</span>`:''}</div>
                             <div class="cm-badges">
-                                <span class="cm-badge" style="background:${aColor}">${aLabel}</span>
+                                ${aLabel ? `<img src="img/attr/${c.attr}.png" alt="${aLabel}" title="${aLabel}" width="24" height="24" style="vertical-align:middle">` : ''}
                                 <span class="cm-badge" style="background:#555">${rLabel}</span>
                                 <span class="cm-badge" style="background:${gColor}">${gLabel}</span>
                                 ${sup?`<span class="cm-badge" style="background:#37474f">支援：${sup}</span>`:''}
@@ -5055,7 +5055,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                             <td style="font-size:12px;">${EC_cidName(c.characterId)}</td>
                             <td style="font-size:11px;color:var(--text-light);">${c.prefix || ('#' + c.id)}</td>
                             <td style="font-size:11px;">${RAR[c.cardRarityType] || ''}</td>
-                            <td>${ATTR[c.attr] || c.attr || ''}</td>
+                            <td>${ATTR[c.attr] ? `<img src="img/attr/${c.attr}.png" alt="${c.attr}" width="22" height="22" style="display:block">` : (c.attr || '')}</td>
                             <td style="font-size:11px;">${this._skill(c.skillId, sById)}</td>
                         </tr>`).join('')}</tbody></table></div>
                         <div class="ms-break">PU＝當期 rate-up 卡。技能為該卡滿等 score-up 概要（Fes 卡另有「吸取隊友技能」機制）。資料：Sekai-World master（台服無則取日服）。</div>`;

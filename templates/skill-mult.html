@@ -7,7 +7,7 @@
     <sc-if value="{{ smReady }}">
       <div class="sm-wrap">
         <div class="sm-row head"><div class="sm-h">同團同色</div>
-          <sc-for list="{{ smAttrs }}" as="a" hint-placeholder-count="5"><div class="sm-h"><span style="width:8px;height:8px;border-radius:50%;flex:none;background:{{ a.color }}"></span>{{ a.name }}</div></sc-for>
+          <sc-for list="{{ smAttrs }}" as="a" hint-placeholder-count="5"><div class="sm-h"><img src="{{ a.ic }}" alt="" width="18" height="18" style="width:18px;height:18px;flex:none">{{ a.name }}</div></sc-for>
         </div>
         <sc-for list="{{ smRows }}" as="r" hint-placeholder-count="6">
           <div class="sm-row"><div class="sm-h"><span style="width:8px;height:8px;border-radius:50%;flex:none;background:{{ r.color }}"></span>{{ r.name }}</div>
@@ -34,7 +34,7 @@
         <div class="sm-wrap">
           <div class="sm-row one head"><div class="sm-h">同色不限團</div><div class="sm-h">台服 ／ 日服</div></div>
           <sc-for list="{{ smAttrRows }}" as="r" hint-placeholder-count="5">
-            <div class="sm-row one"><div class="sm-h"><span style="width:8px;height:8px;border-radius:50%;flex:none;background:{{ r.color }}"></span>{{ r.name }}</div>
+            <div class="sm-row one"><div class="sm-h"><img src="{{ r.ic }}" alt="" width="18" height="18" style="width:18px;height:18px;flex:none">{{ r.name }}</div>
               <button type="button" class="sm-cell" onClick="{{ onSmPick }}" data-k="{{ r.k }}" aria-label="{{ r.label }}" aria-pressed="{{ r.on }}" style="flex-direction:row;gap:12px;background:{{ r.bg }};box-shadow:{{ r.ring }}"><span class="sm-tw">{{ r.tw }}</span><span class="sm-jp" style="color:{{ r.jpColor }}">{{ r.jp }}<sc-if value="{{ r.delta }}"><span class="sm-dl">{{ r.delta }}</span></sc-if></span><sc-if value="{{ r.mine }}"><span class="sm-me">{{ r.mine }}</span></sc-if></button>
             </div>
           </sc-for>
