@@ -277,6 +277,12 @@ class Component extends DCLogic {
     if (/選角|自選角色|セレクトキャラクター/.test(h)) return '選角池';   // 5.5 週年（日服 6.4）：自選角色的招募，抽到該角色另有氣球可換
     return g.t || '其他';
   }
+  /* Beta 功能：標題旁掛「Beta」，頁首下方一行免責聲明（還在測試、結果可能有誤或隨時調整） */
+  BETA = {
+    karaoke: '練歌房還在測試：AI 辨識的歌詞、翻譯與羅馬拼音可能有誤；完整版音樂與 MV 是嵌入 YouTube 的公開影片，可能被下架或無法播放；去人聲與自動對齊的效果依歌曲而定。內容僅供練習參考，歌曲與影片版權屬原權利人。',
+    cos3d: '3D 試衣間還在測試：模型即時從 sekai.best 的公開素材載入，部分服裝可能缺件、穿模或顯示異常，以遊戲內實際外觀為準。',
+    assistant: '站內助手還在測試：AI 的回答可能有誤或過時，榜線、卡池、活動等重要資訊請以遊戲內公告與站上資料為準。',
+  };
   PAGES = {
     home:     ['首頁', '當期活動、遊戲通知、主要卡池與我的進度'],
     event:    ['活動總覽', '本期活動一頁看完：倒數、我的名次、榜線預測、當期卡池、加分卡與劇情'],
@@ -5228,7 +5234,7 @@ class Component extends DCLogic {
     if (!el || this._krEl === el) return;
     if (this._kr) { this._kr.dispose(); this._kr = null; }
     this._krEl = el;
-    import('./js/karaoke.js?v=7fd03d1ba9').then(m => {
+    import('./js/karaoke.js?v=261c0aaf6e').then(m => {
       if (this._krEl !== el || !el.isConnected) return;
       const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (!names[id] && n !== '初音') names[id] = this._introTr(n); });
       this._kr = m.mountKaraoke(el, {
@@ -12607,7 +12613,7 @@ class Component extends DCLogic {
         bg: (s.vmode || '') === x.v ? 'color-mix(in oklab,' + x.c + ' 16%,transparent)' : 'var(--card)',
         fg: (s.vmode || '') === x.v ? 'var(--accent-deep)' : 'var(--text-2)',
         ring: (s.vmode || '') === x.v ? '0 0 0 2px color-mix(in oklab,' + x.c + ' 45%,transparent)' : 'none' })),
-      pageTitle: P[0], pageSub: P[1],
+      pageTitle: P[0], pageSub: P[1], betaOn: !!this.BETA[s.page], betaNote: this.BETA[s.page] || '',
       stageHeadOn: s.page !== 'home',
       ...(() => { const hub = { hubEvent: 1, hubDb: 2, hubTool: 3, hubMe: 4, hubCom: 4 }[s.page]; const gi = hub != null ? hub : this.NAV_SECTIONS.findIndex(([, fams]) => fams.some(f => f[0] === navCur)); const flat = [].concat(...this.NAV_SECTIONS.map(([, fams]) => fams.map(f => f[0]))), ni = flat.indexOf(navCur); return { stageAct: gi >= 0 ? 'Act ' + ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][gi] : 'Encore', stageGroup: gi >= 0 ? this.NAV_SECTIONS[gi][0] : 'SEKAI', pageNo: String(ni >= 0 ? ni + 1 : Math.max(gi + 1, 0)).padStart(2, '0') }; })(),
       pageDate: (() => { const d = new Date(); return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0'); })(),
