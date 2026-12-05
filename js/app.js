@@ -11955,11 +11955,11 @@ class Component extends DCLogic {
           ytiRows: ((s.admYtInst && s.admYtInst.recent) || []).slice(0, 8).map(x => ({ id: '#' + x.id, t: x.found ? (x.title || x.vid) + '（' + (x.ch || '') + '）' : '沒找到', fg: x.found ? 'var(--good,#1f9d63)' : 'var(--text-3)' })),
           ytiBusy: !!s.ytiBusy,
           /* 練歌房 AI 歌詞紀錄（worker/src/lyrics.js 的 lyrics_ai_log）：每次叫 AI 一筆，不限次數 */
-          lyrLogStats: ((s.admLyrLog && s.admLyrLog.stats) || []).map(x => ({ k: ({ asr: 'AI 辨識（遊戲版）', 'asr-yt': 'AI 辨識（完整版）', align: '自動對齊' })[x.kind] || x.kind,
+          lyrLogStats: ((s.admLyrLog && s.admLyrLog.stats) || []).map(x => ({ k: ({ asr: 'AI 辨識（遊戲版）', 'asr-yt': 'AI 辨識（完整版）', align: '自動對齊', tr: 'AI 翻譯' })[x.kind] || x.kind,
             v: (x.today || 0) + ' 次', sub: '今天成功 ' + (x.today_ok || 0) + '・近 7 天 ' + (x.week || 0) + ' 次（成功 ' + (x.week_ok || 0) + '）・' + (x.users || 0) + ' 人' })),
           lyrLogRows: ((s.admLyrLog && s.admLyrLog.rows) || []).map(x => ({
             when: new Date(x.created_at).toLocaleString('zh-TW', { hour12: false }),
-            kind: ({ asr: '遊戲版', 'asr-yt': '完整版', align: '對齊' })[x.kind] || x.kind,
+            kind: ({ asr: '遊戲版', 'asr-yt': '完整版', align: '對齊', tr: '翻譯' })[x.kind] || x.kind,
             src: x.src, ok: x.ok ? '成功' : '失敗', fg: x.ok ? 'var(--good,#1f9d63)' : 'var(--bad,#d0435a)',
             info: (x.ok ? x.lines + ' 句' : (x.detail || '')) + '・' + Math.round((x.ms || 0) / 1000) + ' 秒' + (x.model ? '・' + x.model : ''),
             who: String(x.ip || '').slice(0, 6),

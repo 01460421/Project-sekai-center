@@ -70,6 +70,10 @@ r = await call(103); ok(r.s === 429 && r.b.error === 'cap_ip', '同 IP 第 3 份
 r = await call(104, { ip: '2.2.2.2' }); ok(r.s === 200, '換個 IP 還能翻（全站第 3 份）', r);
 r = await call(105, { ip: '4.4.4.4' }); ok(r.s === 429 && r.b.error === 'cap_day', '全站滿 3 份後誰都被擋', r);
 r = await call(101, { ip: '3.3.3.3' }); ok(r.s === 200 && r.b.cached, '額度用完時快取照樣能讀', r);
+{ const envU = Object.assign({}, env); delete envU.LYRICS_CAP_DAY; delete envU.LYRICS_CAP_IP;
+  r = await call(105, { ip: '4.4.4.4', env: envU }); ok(r.s === 200, '沒設上限（預設）：一般用戶不限次數翻譯', r);
+  const lg = sq.prepare("SELECT ok FROM lyrics_ai_log WHERE kind = 'tr' AND src = '105'").get();
+  ok(lg && lg.ok === 1, '翻譯也記進 AI 歌詞紀錄', lg); }
 
 /* 6. AI 回的行數不對：不存、回 502 */
 _resetLyricsSchema();
