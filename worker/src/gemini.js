@@ -1,3 +1,4 @@
+import { aiFetch } from './relay.js';
 /* Gemini 供應商。
 
    這支的唯一職責是「把 Gemini 講成 Anthropic 的話」。
@@ -187,7 +188,7 @@ export async function chatGemini(env, { messages, tools, system, profile }) {
      溫度求穩定,不去動模型 —— 認錯模型名稱會 404,比慢一點糟得多。 */
   if (profile === 'vision') body.generationConfig.temperature = 0;
 
-  const call = (m) => fetch(`${API}/models/${encodeURIComponent(m)}:generateContent`, {
+  const call = (m) => aiFetch(env)(`${API}/models/${encodeURIComponent(m)}:generateContent`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
     body: JSON.stringify(body),
@@ -232,7 +233,7 @@ export async function chatGemini(env, { messages, tools, system, profile }) {
    /admin/diag/gemini 會用到 —— 第一次接上時最常見的錯就是模型 id 不對。 */
 export async function listGeminiModels(env) {
   if (!hasGemini(env)) throw new Error('尚未設定 GEMINI_API_KEY');
-  const r = await fetch(`${API}/models`, {
+  const r = await aiFetch(env)(`${API}/models`, {
     headers: { 'x-goog-api-key': env.GEMINI_API_KEY },
     signal: AbortSignal.timeout(30_000),
   });

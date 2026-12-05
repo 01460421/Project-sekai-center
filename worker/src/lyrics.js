@@ -6,6 +6,7 @@
    - 模型：env.AI_LYRICS_MODEL，沒設用 claude-sonnet-5（一首約 2 千 tokens 進、3 千 tokens 出，約 US$0.03）。
    表格第一次用到時才建（CREATE TABLE IF NOT EXISTS），不用另外跑遷移。 */
 import { allowOrigin } from './cors.js';
+import { aiFetch } from './relay.js';
 
 const LRCLIB = 'https://lrclib.net/api/get/';
 const MODEL = 'claude-sonnet-5';
@@ -49,7 +50,7 @@ const SYSTEM = `你是日文歌詞的翻譯與注音助手，服務台灣的音�
 
 export async function translateLines(env, texts, fetchImpl = fetch) {
   const user = texts.map((t, i) => (i + 1) + '. ' + t).join('\n');
-  const r = await fetchImpl('https://api.anthropic.com/v1/messages', {
+  const r = await aiFetch(env, fetchImpl)('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
     body: JSON.stringify({ model: env.AI_LYRICS_MODEL || MODEL, max_tokens: 12000, system: SYSTEM,
@@ -58,7 +59,7 @@ export async function translateLines(env, texts, fetchImpl = fetch) {
   });
   const raw = await r.text();
   let d = null; try { d = JSON.parse(raw); } catch (e) {}
-  if (!r.ok) throw new Error('ai_http_' + r.status + ((d && d.error && d.error.type) ? '_' + d.error.type : ''));
+  if (!r.ok) throw new Error('ai_http_' + r.status + ((d && d.error && d.error.type) ? '_' + d.error.type : '') + ((d && d.error && d.error.message) ? ':' + String(d.error.message).slice(0, 80) : ''));
   const txt = ((d && d.content) || []).filter(b => b.type === 'text').map(b => b.text).join('');
   const i = txt.indexOf('['), j = txt.lastIndexOf(']');
   if (i < 0 || j <= i) throw new Error('ai_no_json');
@@ -141,7 +142,7 @@ export async function pickAudioModel(env, fetchImpl = fetch, force) {
   if (env.AI_ASR_MODEL) return env.AI_ASR_MODEL;
   if (!force && _audioModel.name && Date.now() - _audioModel.at < 6 * 3600e3) return _audioModel.name;
   try {
-    const r = await fetchImpl('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', { headers: { 'x-goog-api-key': env.GEMINI_API_KEY }, signal: AbortSignal.timeout(20_000) });
+    const r = await aiFetch(env, fetchImpl)('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', { headers: { 'x-goog-api-key': env.GEMINI_API_KEY }, signal: AbortSignal.timeout(20_000) });
     const d = await r.json();
     const names = ((d && d.models) || [])
       .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
@@ -162,7 +163,7 @@ async function geminiAudio(env, body, fetchImpl) {
     const model = await pickAudioModel(env, fetchImpl, picked > 0);
     let r;
     try {
-      r = await fetchImpl('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+      r = await aiFetch(env, fetchImpl)('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
         method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
         body: JSON.stringify(body), signal: AbortSignal.timeout(150_000),
       });
@@ -172,7 +173,7 @@ async function geminiAudio(env, body, fetchImpl) {
     if (r.status === 404 && picked < 3 && !env.AI_ASR_MODEL) { picked++; _badAudio.add(model); _resetAudioModel(); continue; }   // 下架／不開放：換下一個（最多換 3 次）
     // 同時送好幾段常被限流（429）或遇到暫時錯誤（5xx）：退避後重試
     if ((r.status === 429 || r.status >= 500) && i < 3) { await _sleep(2000 * (i + 1) + Math.random() * 1000); continue; }
-    if (!r.ok) throw new Error('gemini_http_' + r.status + ':' + model);
+    if (!r.ok) throw new Error('gemini_http_' + r.status + ':' + model + ((d && d.error && d.error.message) ? ':' + String(d.error.message).slice(0, 80) : ''));   // 附上 Google 的錯誤訊息，後台才看得出是哪種 400
     const c = (((d && d.candidates) || [])[0] || {}).content;
     return { text: ((c && c.parts) || []).map(p => p.text || '').join(''), model };
   }

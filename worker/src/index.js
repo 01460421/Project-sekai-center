@@ -38,6 +38,7 @@ import { handleSurvey } from './survey.js';
 import { handleSupportBot } from './supportbot.js';
 import { handleYtInst, runYtInst } from './ytinst.js';
 import { checkPipeline, pipelineStatus } from './pipeline.js';
+export { AiRelay } from './relay.js';   // AI 中繼（Durable Object，固定在美國西岸），見 relay.js
 
 const API = 'https://api.hisekai.org/tw/event/live/top100';
 const TOP_N = 100;   // API 就是回前 100 名,全收
