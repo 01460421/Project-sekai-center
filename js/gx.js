@@ -31,7 +31,15 @@ const CSS = `
 @media (min-width:901px){:root.gx .app-head::before{content:"";width:38px;height:38px;flex:none;margin-right:-2px;background:var(--gx-sd) center bottom/contain no-repeat}}
 :root.gx .empty::before{content:"";display:block;width:76px;height:61px;margin:0 auto 10px;background:var(--gx-sd2) center/contain no-repeat}
 :root.vv-gap:not(.vv-fix) :is(.dock,#appToTop,#appReloadFab,.hp-fab,.hp-tip){translate:0 var(--vv-gap,0px)}
-/* 導覽裡的快速開關（側欄、手機「更多」） */
+/* 快速開關：寬螢幕在頁首右上（按鈕＋小面板），手機在「更多」裡 */
+.hd-sw{position:relative;flex:none}
+.hsw-b{width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text-2);cursor:pointer;box-shadow:var(--sh-xs)}
+.hsw-b svg{width:17px;height:17px}.hsw-b:hover,.hd-sw.open .hsw-b{color:var(--accent-deep,var(--accent));border-color:var(--border-2,var(--border))}
+.hsw-p{display:none;position:absolute;right:0;top:calc(100% + 8px);z-index:60;width:230px}
+.hd-sw.open .hsw-p{display:block;animation:hswIn .16s ease-out}
+.hsw-p .nsw{margin:0;box-shadow:var(--sh-md,0 12px 30px -10px rgba(0,0,0,.3))}
+@keyframes hswIn{from{opacity:0;transform:translateY(-4px)}}
+@media (max-width:820px){.hd-sw{display:none}}
 .nsw{margin:2px 0 12px;padding:8px 10px 4px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card)}
 .nsw-h{font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.04em;margin:0 0 2px}
 .nsw-r{display:flex;align-items:center;gap:10px;min-height:36px;font-size:13px;font-weight:700;color:var(--text);cursor:pointer}
@@ -124,7 +132,7 @@ function vvShort() {
   check();
 }
 
-/* ---- 快速開關：播放器、術語小問號、問卷入口、線上客服鈕、團體遊戲元素（預設全開；存在這台瀏覽器） ---- */
+/* ---- 快速開關（頁首右上、手機「更多」）：播放器、術語小問號、問卷入口、線上客服鈕、團體遊戲元素（預設全開；存在這台瀏覽器） ---- */
 const SWK = 'sekai-sw';
 const SW = [['amp', '播放器'], ['gl', '術語小問號'], ['sv', '問卷入口'], ['hp', '線上客服按鈕'], ['gx', '團體遊戲元素']];
 let APP = null, AMP = null;
@@ -138,16 +146,32 @@ function swSet(k, on) {
   swApply(); swFill(true);
   if (k === 'amp' && AMP) AMP.setEnabled(on);
 }
+const SW_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>';
+function swList() {
+  return '<div class="nsw" role="group" aria-label="' + swTr('快速開關') + '"><div class="nsw-h">' + swTr('快速開關') + '</div>'
+    + SW.map(([k, n]) => '<label class="nsw-r"><span>' + swTr(n) + '</span><input type="checkbox" role="switch" data-k="' + k + '"' + (swOn(k) ? ' checked' : '') + '><i></i></label>').join('') + '</div>';
+}
+// 頁首（寬螢幕）是一顆按鈕＋點開的小面板；手機「更多」裡直接列出
 function swFill(all) {
   document.querySelectorAll(all ? '.nav-sw' : '.nav-sw:not([data-on])').forEach(box => {
+    const hd = box.classList.contains('hd-sw'), was = hd && box.classList.contains('open');
     box.setAttribute('data-on', '1');
-    box.innerHTML = '<div class="nsw" role="group" aria-label="' + swTr('快速開關') + '"><div class="nsw-h">' + swTr('快速開關') + '</div>'
-      + SW.map(([k, n]) => '<label class="nsw-r"><span>' + swTr(n) + '</span><input type="checkbox" role="switch" data-k="' + k + '"' + (swOn(k) ? ' checked' : '') + '><i></i></label>').join('') + '</div>';
+    box.innerHTML = hd ? '<button type="button" class="hsw-b" aria-haspopup="true" aria-expanded="' + was + '" title="' + swTr('快速開關') + '" aria-label="' + swTr('快速開關') + '">' + SW_IC + '</button><div class="hsw-p">' + swList() + '</div>' : swList();
   });
+}
+function swOpen(box, on) {
+  document.querySelectorAll('.hd-sw.open').forEach(b => { if (b !== box || !on) { b.classList.remove('open'); const x = b.querySelector('.hsw-b'); if (x) x.setAttribute('aria-expanded', 'false'); } });
+  if (box && on) { box.classList.add('open'); const x = box.querySelector('.hsw-b'); if (x) x.setAttribute('aria-expanded', 'true'); }
 }
 function swInit() {
   swApply(); swFill();
   document.addEventListener('change', e => { const t = e.target; if (t && t.matches && t.matches('.nav-sw input[data-k]')) swSet(t.dataset.k, t.checked); });
+  document.addEventListener('click', e => {
+    const t = e.target, b = t && t.closest && t.closest('.hsw-b');
+    if (b) { const box = b.closest('.hd-sw'); swOpen(box, !box.classList.contains('open')); return; }
+    if (!(t && t.closest && t.closest('.hsw-p'))) swOpen(null, false);   // 點面板外面就收起來
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.hd-sw.open')) { swOpen(null, false); const b = document.querySelector('.hsw-b'); if (b) b.focus(); } });
   // 側欄與「更多」是模板畫的，打開／換頁會換新的空容器：看到沒填的就補
   let q = 0;
   new MutationObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; if (document.querySelector('.nav-sw:not([data-on])')) swFill(); }); }).observe(document.body, { childList: true, subtree: true });
