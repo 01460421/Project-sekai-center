@@ -2077,6 +2077,8 @@ class Component extends DCLogic {
   }
   _bumpQ() { this.setState(st => ({ plQ: (st.plQ || 0) + 1 })); }
   _preloadNext() {   // 佇列模式：預先載入下一首，消除切歌空檔（iPhone 共用一個 audio，不預載）
+    const q0 = this._queue;   // 隨機播到最後一首：其餘重新洗牌，下一輪換新順序（不會每輪都一樣）
+    if (q0 && this.state.plShuffle && q0.length > 2 && this._qIdx === q0.length - 1) { const r = q0.slice(0, -1); for (let i = r.length - 1; i > 0; i--) { const j = this._rnd(i + 1); const t = r[i]; r[i] = r[j]; r[j] = t; } this._queue = r.concat(q0.slice(-1)); this._bumpQ(); }
     this._disposeAudio(this._nextA); this._nextA = null;
     if (this._one()) return;
     const q = this._queue; if (!q || q.length < 2) return;
@@ -2136,11 +2138,12 @@ class Component extends DCLogic {
     this._playSong(this._queue[this._qIdx]);
     this._bumpQ();
   }
+  _rnd(n) { try { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; } catch (e) { return Math.floor(Math.random() * n); } }   // 洗牌用真亂數：以前的固定公式（LCG）低位有週期，洗出來看得出規律
   _applyShuffle() {   // 目前這首留在原位，其餘洗牌
     const q = this._queue; if (!q || q.length < 3) return;
     const cur = q[this._qIdx];
     const rest = q.filter((_, i) => i !== this._qIdx);
-    for (let i = rest.length - 1; i > 0; i--) { const j = (this._shuf = ((this._shuf || 7) * 9301 + 49297) % 233280) % (i + 1); const t = rest[i]; rest[i] = rest[j]; rest[j] = t; }
+    for (let i = rest.length - 1; i > 0; i--) { const j = this._rnd(i + 1); const t = rest[i]; rest[i] = rest[j]; rest[j] = t; }
     this._queue = [cur].concat(rest); this._qIdx = 0;
   }
   _toast(msg, ms) {
@@ -2464,7 +2467,7 @@ class Component extends DCLogic {
   }
   _shuffleList(list) {   // 洗牌 → 建立連播佇列（存歌曲物件，音源版本於播放時解析）並播放
     if (!list || !list.length) return;
-    for (let i = list.length - 1; i > 0; i--) { const j = (this._shuf = ((this._shuf || 7) * 9301 + 49297) % 233280) % (i + 1); const t = list[i]; list[i] = list[j]; list[j] = t; }
+    for (let i = list.length - 1; i > 0; i--) { const j = this._rnd(i + 1); const t = list[i]; list[i] = list[j]; list[j] = t; }
     this._queue = list.slice(); this._queueOrig = list.slice(); this._qIdx = 0;
     this.setState({ playerOn: true, playerMin: false, plShuffle: true });
     this._playSong(this._queue[0]);
@@ -7579,7 +7582,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=191c15f252').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=79a467d091').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=b2064d99ea').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=79a467d091').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
