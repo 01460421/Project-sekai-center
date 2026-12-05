@@ -1,0 +1,103 @@
+/* ---------- 遊戲元素（六團版）＋防複製（js/app.js 開站後才載這支，主程式沒有預算） ----------
+   一、遊戲元素：選了「團體主題色」（<html class="unit-xx">）或六個セカイ版之一時才出現，素材都是遊戲原圖、存在本站（img/gx、img/unit）：
+       · 最底層鋪該團的官方場景背景（很淡，往下漸隱）
+       · 頁面右上角團徽浮水印、主要按鈕前面一個白色團徽、選中的分頁籤用團徽取代序號
+       · 頁首標題前、側欄底部各站一位團員的 Q 版（每次開站隨機），空白／載入中的提示上面也有一位
+       只用 CSS 偽元素，不動 React 管的節點；不選團體就完全不出現。
+   二、防複製（擋不住截圖與開發者工具，只是提高門檻、留出處）：
+       · 選取超過 60 字複製時，結尾自動附「出自 SEKAI 資源中心＋網址」
+       · 一般頁面的圖片不能右鍵另存、拖曳、iOS 長按存圖；卡面下載、製作工具這類本來就要存圖的頁面不擋，產生出來的圖（blob:／data:）也不擋 */
+
+const SKIN_UNIT = { notebook: 'ln', idol: 'mmj', street: 'vbs', park: 'wxs', void: 'n25', track: 'vs' };
+const MEMBERS = { ln: [1, 2, 3, 4], mmj: [5, 6, 7, 8], vbs: [9, 10, 11, 12], wxs: [13, 14, 15, 16], n25: [17, 18, 19, 20], vs: [21, 22, 23, 24, 25, 26] };
+const SAVE_OK = /^(art|songcard|chart|namecard|stickers|mystudio|b30|cos3d|comics|live2d|assets|costumes|profile)$/;
+const root = document.documentElement;
+
+const CSS = `
+:root.gx body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--gx-bg) center top/cover no-repeat;opacity:.1;
+  -webkit-mask-image:linear-gradient(180deg,#000 0,rgba(0,0,0,.55) 45%,transparent 85%);mask-image:linear-gradient(180deg,#000 0,rgba(0,0,0,.55) 45%,transparent 85%)}
+:root.gx.theme-dark body::after{opacity:.14}
+@media (prefers-color-scheme:dark){:root.gx:not(.theme-light) body::after{opacity:.14}}
+:root.gx .sc-page{position:relative}
+:root.gx .sc-page::before{content:"";position:absolute;top:-6px;right:-4px;width:clamp(96px,16vw,168px);aspect-ratio:1;background:var(--gx-logo) center/contain no-repeat;opacity:.07;pointer-events:none}
+:root.gx :is(.set-btn-p,.mk-btn.p)::before{content:"";display:inline-block;width:1.05em;height:1.05em;margin-right:.42em;vertical-align:-.16em;flex:none;background:currentColor;
+  -webkit-mask:var(--gx-logo) center/contain no-repeat;mask:var(--gx-logo) center/contain no-repeat}
+:root.gx .subtab:is([aria-selected="true"],[aria-current="page"]) .ix{font-size:0;display:inline-block;width:14px;height:14px;vertical-align:-2px;background:var(--gx-logo) center/contain no-repeat}
+:root.gx .side-nav::after{content:"";display:block;flex:none;height:104px;margin-top:auto;padding-top:12px;background:var(--gx-sd) center bottom/auto 96px no-repeat;
+  animation:gxBob 3.6s ease-in-out infinite;pointer-events:none}
+:root.gx .side-nav button[aria-current="page"]{position:relative}
+:root.gx .side-nav button[aria-current="page"]::after{content:"";width:16px;height:16px;margin-left:auto;flex:none;background:var(--gx-logo) center/contain no-repeat}
+:root.gx .app-head::before{content:"";width:38px;height:38px;flex:none;margin-right:-2px;background:var(--gx-sd) center bottom/contain no-repeat}
+:root.gx .empty::before{content:"";display:block;width:76px;height:61px;margin:0 auto 10px;background:var(--gx-sd2) center/contain no-repeat}
+@keyframes gxBob{50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){:root.gx .side-nav::after{animation:none}}
+@media print{:root.gx body::after,:root.gx .sc-page::before,:root.gx .side-nav::after{display:none}}
+:root.gx-nosave img:not([src^="blob:"]):not([src^="data:"]){-webkit-touch-callout:none;-webkit-user-drag:none}
+`;
+
+const pick = a => a[Math.floor(Math.random() * a.length)];
+let cur = '', sds = {};
+function unitNow() {
+  const c = root.classList;
+  for (const u of Object.keys(MEMBERS)) if (c.contains('unit-' + u)) return u;
+  for (const k of Object.keys(SKIN_UNIT)) if (c.contains('skin-' + k)) return SKIN_UNIT[k];
+  return '';
+}
+function apply() {
+  const u = unitNow();
+  if (u === cur) return;
+  cur = u;
+  if (!u) { root.classList.remove('gx'); return; }
+  if (!sds[u]) { const m = MEMBERS[u].slice(), a = pick(m); m.splice(m.indexOf(a), 1); sds[u] = [a, pick(m)]; }
+  const st = root.style;
+  st.setProperty('--gx-logo', 'url(/img/unit/' + u + '.webp)');
+  st.setProperty('--gx-bg', 'url(/img/gx/bg_' + u + '.webp)');
+  st.setProperty('--gx-sd', 'url(/img/gx/sd_' + sds[u][0] + '.webp)');
+  st.setProperty('--gx-sd2', 'url(/img/gx/sd_' + sds[u][1] + '.webp)');
+  root.classList.add('gx');
+}
+
+const page = () => {
+  try {
+    const q = new URLSearchParams(location.search).get('page');
+    return q || location.pathname.split('/').filter(Boolean).pop() || 'home';
+  } catch (e) { return 'home'; }
+};
+const saveOk = () => SAVE_OK.test(page().replace(/\.html$/, ''));
+function guardSave() { root.classList.toggle('gx-nosave', !saveOk()); }
+
+function init() {
+  if (window.__gxInit) return; window.__gxInit = 1;
+  const st = document.createElement('style'); st.id = 'gx-css'; st.textContent = CSS; document.head.appendChild(st);
+  apply(); guardSave();
+  new MutationObserver(() => { apply(); guardSave(); }).observe(root, { attributes: true, attributeFilter: ['class'] });
+  addEventListener('popstate', guardSave);
+  setInterval(guardSave, 2000);   // 站內換頁走 pushState，沒有事件可聽；兩秒對一次就夠
+
+  // 長段複製附出處；輸入框、短字串（ID、曲名）不動
+  document.addEventListener('copy', e => {
+    const t = e.target;
+    if (t && t.closest && t.closest('input,textarea,[contenteditable="true"]')) return;
+    const sel = String(document.getSelection() || '');
+    if (sel.replace(/\s/g, '').length < 60 || !e.clipboardData) return;
+    const lang = root.lang || '';
+    const tag = /^en/.test(lang) ? '— From SEKAI Center ' : /^ja/.test(lang) ? '— 出典：SEKAI 資源中心 ' : '—— 出自 SEKAI 資源中心 ';
+    e.clipboardData.setData('text/plain', sel + '\n\n' + tag + location.origin + location.pathname);
+    e.preventDefault();
+  });
+  // 一般頁面的圖片不給右鍵另存、拖曳
+  const block = e => {
+    const t = e.target;
+    if (!t || !/^(IMG|CANVAS|VIDEO|PICTURE)$/.test(t.tagName) || saveOk()) return;
+    const src = t.currentSrc || t.src || '';
+    if (/^(blob|data):/.test(src) || (t.closest && t.closest('[data-save]'))) return;
+    e.preventDefault();
+  };
+  document.addEventListener('contextmenu', block);
+  document.addEventListener('dragstart', block);
+  try {
+    console.log('%cSEKAI 資源中心', 'font:800 20px system-ui;color:#0eb3c5');
+    console.log('%c本站整理的資料、文字與工具受著作權保護，請勿整批擷取或轉載；引用請註明出處與連結。遊戲素材著作權屬 SEGA／Colorful Palette。', 'font:13px system-ui;color:#888');
+  } catch (e) {}
+}
+init();
