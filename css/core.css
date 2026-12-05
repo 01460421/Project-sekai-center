@@ -734,6 +734,15 @@
         body.embed-calc .container > section#gacha-calc,
         body.embed-calc .container > section#rank-match,
         body.embed-calc .container > section#run-studio{ display:block !important; scroll-margin-top:64px; }
+        /* 分頁：一次只顯示選到的那一個計算器（index.html 的內嵌腳本加 .embed-on） */
+        body.embed-calc.embed-tabs .container > section:not(.embed-on){ display:none !important; }
+        body.embed-calc.embed-tabs .container > section#calculator:not(.embed-on), body.embed-calc.embed-tabs .container > section#mysekai:not(.embed-on),
+        body.embed-calc.embed-tabs .container > section#event-calc:not(.embed-on), body.embed-calc.embed-tabs .container > section#gacha-calc:not(.embed-on),
+        body.embed-calc.embed-tabs .container > section#rank-match:not(.embed-on), body.embed-calc.embed-tabs .container > section#run-studio:not(.embed-on){ display:none !important; }
+        body.embed-calc .container > section.embed-on{ padding-top:6px; }
+        body.embed-calc h2 .en, body.embed-calc h3 .en{ display:none; }
+        body.embed-calc .note:empty{ display:none; }
+        body.embed-calc .embed-tabbar a[aria-current="true"]{ background:var(--primary); border-color:var(--primary); color:#fff; }
         body.embed-calc .embed-tabbar{ display:flex; position:sticky; top:0; z-index:50; gap:6px;
             padding:10px 2px; margin-bottom:8px; overflow-x:auto; background:var(--bg);
             border-bottom:1px solid var(--border); -webkit-overflow-scrolling:touch; }

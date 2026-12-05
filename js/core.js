@@ -3477,14 +3477,15 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 else if (sb > sa) { verdict = '對手勝'; color = 'var(--text-light)'; }
                 else {
                     const pa = g('rmA_p'), pb = g('rmB_p');
-                    if (pa > pb) verdict = '同分 → 我方 PERFECT 較多,我方勝';
-                    else if (pb > pa) verdict = '同分 → 對手 PERFECT 較多,對手勝';
+                    if (pa > pb) verdict = '同分 → 我方 PERFECT 較多，我方勝';
+                    else if (pb > pa) verdict = '同分 → 對手 PERFECT 較多，對手勝';
                     else verdict = '同分且 PERFECT 相同 → 再比最大連段→剩餘 Life';
                     color = 'var(--text)';
                 }
-                el.innerHTML = `<div class="label">判定分</div>
-                    <div class="value" style="color:${color};">${sa.toLocaleString()} : ${sb.toLocaleString()}</div>
-                    <div class="formula">${verdict}(P×3＋GR×2＋GD×1)</div>`;
+                el.innerHTML = `<div class="label">判定分（我方：對手）</div>
+                    <div class="value">${sa.toLocaleString()} : ${sb.toLocaleString()}</div>
+                    <div style="font-size:15px;font-weight:800;margin-top:4px">${verdict}</div>
+                    <div class="formula">PERFECT×3＋GREAT×2＋GOOD×1</div>`;
             },
             promo() {
                 const p = (+document.getElementById('rmWin').value || 0) / 100;

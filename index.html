@@ -30,7 +30,7 @@
     <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://project-sekai-center.com/#org","name":"SEKAI 資源中心","url":"https://project-sekai-center.com/","logo":{"@type":"ImageObject","url":"https://project-sekai-center.com/icons/icon-512.png","width":512,"height":512}},{"@type":"WebSite","@id":"https://project-sekai-center.com/#site","name":"Project SEKAI 資源中心","alternateName":"SEKAI 中心","url":"https://project-sekai-center.com/","publisher":{"@id":"https://project-sekai-center.com/#org"},"inLanguage":"zh-Hant-TW"}]}</script>
     <link rel="stylesheet" href="css/tokens.css?v=7362bd61ed">
     <link rel="stylesheet" href="css/fonts.css?v=04d34c69c7">
-    <link rel="stylesheet" href="css/core.css?v=4e86d3b1e3">
+    <link rel="stylesheet" href="css/core.css?v=bc16f7e728">
 <script src="./js/sb-fallback.js?v=b99d8bb629"></script>
 <link rel="stylesheet" href="./css/polish.css?v=8e02b26d18">
 </head>
@@ -945,7 +945,7 @@
         <!-- 二十、活動加成 & 活動P 計算器 -->
         <section id="event-calc">
             <h2>二十、活動加成 · 活動P 計算器 <span class="en">Event Bonus &amp; Point</span></h2>
-            <div class="note">依台服 master data 即時計算隊伍活動加成與各模式活動 P。公式經多方社群來源(Sekaipedia／xfl03 sekai-calculator／日文攻略站)交叉驗證。</div>
+            <div class="note">依台服 master data 即時計算隊伍活動加成與各模式活動 P。公式經多方社群來源（Sekaipedia／xfl03 sekai-calculator／日文攻略站）交叉驗證。</div>
             <div class="tabs">
                 <button class="tab-btn active" onclick="EventCalc.tab('ec-bonus')">隊伍加成</button>
                 <button class="tab-btn" onclick="EventCalc.tab('ec-point')">活動P效率</button>
@@ -1010,7 +1010,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="note">火倍率:0→1×、1→5、2→10、3→15、4→19、5→23、6→26、7→29、8→31、9→33、10→35。1~3 火每火 5 倍最省石;10 火時間效率最高。挑戰 Live 固定 ×120、不吃係數/加成/火。</div>
+                <div class="note">火倍率：0→1×、1→5、2→10、3→15、4→19、5→23、6→26、7→29、8→31、9→33、10→35。1~3 火每火 5 倍最省石；10 火時間效率最高。挑戰 Live 固定 ×120、不吃係數/加成/火。</div>
             </div>
 
             <div id="ec-score" class="tab-content">
@@ -1053,11 +1053,11 @@
                         </div>
                     </div>
                 </div>
-                <div class="note">分數 = ⌊(base_score ＋ Σ_i skill_score[i]×窗i技能%／100〔協力另計 FEVER×0.5〕) × 綜合力 × 4⌋。共 6 個技能窗(第 6 窗=encore/隊長);單人第 1~5 窗依站位、協力依發動順序。分數不含協力活躍加分（每人觸發一次，每次全員加房間綜合力合計的 1.5%；五人同綜合力時約 0.375×綜合力），換算活動 P 時已用 0.075×綜合力×5 補上。數值來自 music_metas 譜面模擬。</div>
+                <div class="note">分數 = ⌊(base_score ＋ Σ_i skill_score[i]×窗i技能%／100〔協力另計 FEVER×0.5〕) × 綜合力 × 4⌋。共 6 個技能窗（第 6 窗=encore/隊長）；單人第 1~5 窗依站位、協力依發動順序。分數不含協力活躍加分（每人觸發一次，每次全員加房間綜合力合計的 1.5%；五人同綜合力時約 0.375×綜合力），換算活動 P 時已用 0.075×綜合力×5 補上。數值來自 music_metas 譜面模擬。</div>
             </div>
 
             <div id="ec-power" class="tab-content">
-                <div class="note" style="margin-top:0;">完整綜合力(忠實移植 xfl03 算法):基礎三維(等級+特訓+前後篇+突破)＋角色等級加成(逐維)＋area item(逐道具、全隊同團/同色 allMatch 翻倍)。可帶入分數估算。</div>
+                <div class="note" style="margin-top:0;">完整綜合力（忠實移植 xfl03 算法）：基礎三維（等級+特訓+前後篇+突破）＋角色等級加成（逐維）＋area item（逐道具、全隊同團/同色 allMatch 翻倍）。可帶入分數估算。</div>
                 <div class="analysis-input" style="margin:8px 0;flex-wrap:wrap;gap:10px;">
                     <label style="font-size:13px;">角色等級<input type="number" id="pwCharRank" value="50" min="1" max="200" style="width:64px;margin-left:4px;" oninput="EventCalc.calcPower()"></label>
                     <label style="font-size:13px;">角色道具<select id="pwArea_char" onchange="EventCalc.calcPower()"></select></label>
@@ -1096,7 +1096,7 @@
         <!-- 二十一、抽卡期望 · 天井計算器 -->
         <section id="gacha-calc">
             <h2>二十一、抽卡期望 · 天井計算器 <span class="en">Gacha Simulator</span></h2>
-            <div class="note">機率與天井依台服(＝日服)現行值:4★ 3%、Fes 6%、指定 PU 每張 0.4%;單抽 300 水晶、300 貼紙天井(可用交換券最低 200 抽)。</div>
+            <div class="note">機率與天井依台服（＝日服）現行值：4★ 3%、Fes 6%、指定 PU 每張 0.4%；單抽 300 水晶、300 貼紙天井（可用交換券最低 200 抽）。</div>
             <div class="calculator">
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;">
                     <div class="calc-section">
@@ -1119,11 +1119,11 @@
                     </div>
                 </div>
                 <div class="chart-container" style="margin-top:14px;"><canvas id="gcChart" width="900" height="220"></canvas></div>
-                <div class="note">曲線:抽數(0→天井)對「至少中 1 張目標卡」的機率 P(N)=1−(1−p)^N;垂直線為天井。可見指定 PU 即使抽到 300 仍約 30% 摃龜,需靠天井保底。</div>
+                <div class="note">曲線：抽數（0→天井）對「至少中 1 張目標卡」的機率 P(N)=1−(1−p)^N；垂直線為天井。可見指定 PU 即使抽到 300 仍約 30% 摃龜，需靠天井保底。</div>
             </div>
 
             <h3 style="margin-top:26px;">招募點數保底 <span class="en">Gacha Bonus Point</span></h3>
-            <div class="note">抽卡累積「招募點數」,到門檻直接保底發卡,與 300 抽天井各自獨立計算。點數換算依官方資料:<b>付費水晶一抽 1 點</b>、<b>免費水晶／招募券一抽 0.5 點</b>,亦即免費抽要兩倍抽數才追平付費抽。</div>
+            <div class="note">抽卡累積「招募點數」，到門檻直接保底發卡，與 300 抽天井各自獨立計算。點數換算依官方資料：<b>付費水晶一抽 1 點</b>、<b>免費水晶／招募券一抽 0.5 點</b>，亦即免費抽要兩倍抽數才追平付費抽。</div>
             <div class="calculator">
                 <div class="gb-grid">
                     <div class="calc-section">
@@ -1145,14 +1145,14 @@
                         <div id="gbResult" style="padding:16px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-sm);min-height:150px;"></div>
                     </div>
                 </div>
-                <div class="note">常駐池為 50 點保底未持有的常駐 ★4、100 點保底該池 PU,<b>沒有自選檔</b>。四檔(150 自選常駐 ★4、200 自選 ★4)目前僅見於 Recollection Festival 這類特殊池。部分小型卡池的 50／100 只給道具而非卡片,以遊戲內卡池頁顯示為準。</div>
+                <div class="note">常駐池為 50 點保底未持有的常駐 ★4、100 點保底該池 PU,<b>沒有自選檔</b>。四檔（150 自選常駐 ★4、200 自選 ★4）目前僅見於 Recollection Festival 這類特殊池。部分小型卡池的 50／100 只給道具而非卡片，以遊戲內卡池頁顯示為準。</div>
             </div>
         </section>
 
         <!-- 二十二、排位賽計算 -->
         <section id="rank-match">
             <h2>二十二、排位賽計算 <span class="en">Rank Match</span></h2>
-            <div class="note">段位:Beginner→Bronze→Silver→Gold→Platinum→Diamond→Master(前六段各分 Class 4→1)。勝負看判定分:PERFECT+3、GREAT+2、GOOD+1、BAD/MISS±0,高者勝。同分依 PERFECT 數→最大連段→剩餘 Life。</div>
+            <div class="note">段位：Beginner→Bronze→Silver→Gold→Platinum→Diamond→Master（前六段各分 Class 4→1）。勝負看判定分：PERFECT+3、GREAT+2、GOOD+1、BAD/MISS±0，高者勝。同分依 PERFECT 數→最大連段→剩餘 Life。</div>
             <div class="tabs">
                 <button class="tab-btn active" onclick="switchTab('rm-score')">判定分對戰</button>
                 <button class="tab-btn" onclick="switchTab('rm-promo')">升段場數</button>
@@ -1193,14 +1193,14 @@
                         </div>
                     </div>
                 </div>
-                <div class="note">升級:每段/Class 需集滿 5 RP 並於該狀態勝利;勝 +1、敗 −1。另有 bonus(ALL PERFECT +20、Full Combo +10、贏上位 Class +10、Life 歸零敗 −30),滿 100 換 +1 RP(此處未計 bonus,為純勝敗估計)。2024/09 起不再降段位,只降 Class。</div>
+                <div class="note">升級：每段/Class 需集滿 5 RP 並於該狀態勝利；勝 +1、敗 −1。另有 bonus（ALL PERFECT +20、Full Combo +10、贏上位 Class +10、Life 歸零敗 −30），滿 100 換 +1 RP（此處未計 bonus，為純勝敗估計）。2024/09 起不再降段位，只降 Class。</div>
             </div>
         </section>
 
         <!-- 二十三、跑榜工作室 -->
         <section id="run-studio">
             <h2>二十三、跑榜工作室 <span class="en">Grind Studio</span></h2>
-            <div class="note">選一個活動期,自動帶出期程、加成優先的理論隊伍與當期月卡玩偶,再算協力場均分數與場均活動P。理論隊伍只以活動加成排序,未做個人卡池與技能最佳化。</div>
+            <div class="note">選一個活動期，自動帶出期程、加成優先的理論隊伍與當期月卡玩偶，再算協力場均分數與場均活動P。理論隊伍只以活動加成排序，未做個人卡池與技能最佳化。</div>
             <div class="analysis-input" style="flex-wrap:wrap;gap:10px;">
                 <label style="font-size:14px;">活動期</label>
                 <input id="rsEventSearch" type="text" inputmode="text" placeholder="輸入期數或角色名（例：153 或 志步）" oninput="RunStudio.onEventSearch(this.value)" onkeydown="if(event.key==='Enter')RunStudio.onEventSearch(this.value,true)" list="rsEventList" style="flex:1;min-width:180px;max-width:240px;padding:8px;border:1px solid var(--border);border-radius:var(--r-xs);font-size:13px;font-family:inherit;background:var(--bg);color:var(--text);">
@@ -1268,7 +1268,7 @@
                     </div>
                 </div>
             </div>
-            <div class="note">協力場均分數 ≈ ⌊(base ＋ FEVER×0.5 ＋ Σ技能窗×U/100) × 綜合力 × 4⌋,U=自己＋隊友4人÷5。<strong>隊友欄留空則以「自己」值估算</strong>;按「最佳化」會把最佳隊的隊長技能填入「自己」、隊友清空。活動P用協力式(自分÷17000＋隊友項)×(加成+100)/100×火倍率。均為估算。</div>
+            <div class="note">協力場均分數 ≈ ⌊（base ＋ FEVER×0.5 ＋ Σ技能窗×U/100） × 綜合力 × 4⌋,U=自己＋隊友4人÷5。<strong>隊友欄留空則以「自己」值估算</strong>；按「最佳化」會把最佳隊的隊長技能填入「自己」、隊友清空。活動P用協力式（自分÷17000＋隊友項）×（加成+100）/100×火倍率。均為估算。</div>
         </section>
 
         <!-- 二十四、儲值商品分析 -->
@@ -1313,7 +1313,7 @@
             <p class="omega">Ω</p>
         </footer>
     </div>
-    <script src="js/core.js?v=e86aee37cd"></script>
+    <script src="js/core.js?v=192f97d79c"></script>
     <script>
     /* 內嵌模式：SEKAI App 以 iframe 載入 index.html?embed=calc 時，注入分頁列並回報高度做自適應 */
     (function(){
@@ -1333,6 +1333,28 @@
                 });
                 var c = document.querySelector('.container');
                 if(c) c.insertBefore(bar, c.firstChild);
+                /* 一次只顯示一個計算器（原本六個全部疊成一長頁）；網址 #id 記住目前分頁，外層分享連結的 #run-studio 也照開 */
+                var ids = tabs.map(function(t){ return t[0]; });
+                var show = function(id, scroll){
+                    if(ids.indexOf(id) < 0) id = ids[0];
+                    ids.forEach(function(x){ var s = document.getElementById(x); if(s) s.classList.toggle('embed-on', x === id); });
+                    [].forEach.call(bar.querySelectorAll('a'), function(a){ a.setAttribute('aria-current', a.getAttribute('href') === '#' + id ? 'true' : 'false'); });
+                    if(scroll){ try{ window.scrollTo(0, 0); parent.postMessage({ sekaiScrollTo: 0 }, '*'); }catch(e){} }
+                };
+                bar.addEventListener('click', function(e){
+                    var a = e.target.closest && e.target.closest('a'); if(!a) return;
+                    e.preventDefault(); var id = a.getAttribute('href').slice(1);
+                    try{ history.replaceState(null, '', location.pathname + location.search + '#' + id); }catch(er){}
+                    show(id, true);
+                });
+                window.addEventListener('hashchange', function(){ show(location.hash.slice(1), true); });
+                document.body.classList.add('embed-tabs');   // 腳本有跑到才切成分頁模式（沒跑到就維持六個全部顯示）
+                show(location.hash.slice(1), false);
+                /* 標題拿掉舊版留下的編號（十、二十一、…），英文小標用 CSS 藏起來 */
+                ids.forEach(function(x){
+                    var s = document.getElementById(x); if(!s) return;
+                    [].forEach.call(s.querySelectorAll('h2, h3'), function(h){ var n = h.firstChild; if(n && n.nodeType === 3) n.nodeValue = n.nodeValue.replace(/^\s*[一二三四五六七八九十百]+、/, ''); });
+                });
             }
             if(mode === 'ministudio'){
                 var run = function(){ try{ if(typeof RunStudio !== 'undefined' && RunStudio.miniRun) RunStudio.miniRun(); }catch(e){} };
