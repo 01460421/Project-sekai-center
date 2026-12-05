@@ -415,10 +415,17 @@ class Component extends DCLogic {
   famOf(p) { const f = this._famIndex()[p]; return f ? f[0] : null; }       // 頁面所屬入口（入口頁本身也回自己）
   famLabel(p) { const f = this._famIndex()[p]; return f ? f[1] : ''; }
   /* 家族內的分頁籤：入口頁＋子頁。帳號家族的通知、助手要登入後才列，後台要管理員 */
+  /* 分頁籤橫滑（手機）：選到的那一顆捲到中間，不然像「收集室」這種排在後面的分頁進來時根本看不到。換頁後與第一次載入時各叫一次 */
+  _subtabScroll() {
+    const run = () => { try { const tb = document.querySelector('.subtabs'), on = tb && tb.querySelector('.subtab[aria-selected="true"]');
+      if (tb && on && tb.scrollWidth > tb.clientWidth + 2) { const a = tb.getBoundingClientRect(), b = on.getBoundingClientRect(); tb.scrollLeft += (b.left - a.left) - (tb.clientWidth - b.width) / 2; } } catch (e) {} };
+    requestAnimationFrame(run); setTimeout(run, 400);
+  }
   famTabs(p) {
     const f = this._famIndex()[p]; if (!f) return [];
     const me = this.state.me;
-    return [f[0]].concat(f[3]).filter(id => this.PAGES[id] && !((id === 'notices' || id === 'assistant') && !me) && !(id === 'admin' && !(me && me.is_admin)));
+    // 站內助手、通知沒登入也列出來（進去會看到登入提示，不然沒登入的人根本不知道有這些功能）；後台只給管理員，或正在後台頁時（才有選到的分頁）
+    return [f[0]].concat(f[3]).filter(id => this.PAGES[id] && !(id === 'admin' && !(me && me.is_admin) && id !== p));
   }
   hubOf(p) { const f = this.famOf(p) || p; for (const k in this.HUBS) if (this.HUBS[k].includes(f)) return k; return null; }
   /* 卡片查詢語法：搜尋框可以直接打「mmj 藍 限定 2025」這種組合，認得出的字當篩選、其餘當卡名關鍵字。
@@ -728,7 +735,7 @@ class Component extends DCLogic {
     wpReady: false, wpErr: '', wp: null,   // WL3 綜合力計算器（js/wl3pow.js）   // 製作工具（js/maker.js）：追加圖與譜面預覽的表單狀態
     hzReady: false, hzTab: 'home', hzTrainTab: 'crank', hzMysTab: 'res', hzHelpTab: 'guide', hzMeta: null, hzLive: 'multi', hzTarget: 'score', hzDiff: 'master', hzAlgo: 'ga', hzEv: '', hzMusic: '', hzWlChar: '',
     hzMaxLv: false, hzMaxMr: false, hzMaxSk: false, hzFixed: '', hzExclude: '', hzRes: null, hzCrank: null, hzCalcFrom: '', hzCalcTo: '',
-    rq: '', ru: 'all', rr: 'all', rs: 'all', rMiss: false, rp: 1,
+    rq: '', ru: 'all', rr: 'all', rSup: 'all', rMiss: false, rp: 1,   // rSup：收集率的來源篩選（不能叫 rs，跑榜工作室的分享參數已經用了）
     rateFilOpen: false, rateStatOpen: false,   // 手機:篩選列/統計明細收合
     rOwnV: 0,        // 持有清單版本號；清單存在 this._own(Set)，靠這個觸發重繪
     rCode: '', rMsg: '',
@@ -931,6 +938,7 @@ class Component extends DCLogic {
   }
 
   componentDidMount() {
+    setTimeout(() => this._subtabScroll(), 1200);   // 直接用網址開到後面的分頁時，也把選到的分頁籤捲進來
     this._bootDone(); this._imgFade(); this._vvGuard(); this._noStickyHover();
     this._mockReady = this._carMockInit();   // 只有本機開發（localhost）帶 ?carmock= 才有值；要在任何 API 呼叫之前
     this.applyProps();
@@ -3609,7 +3617,7 @@ class Component extends DCLogic {
   async loadAi() {
     if (!this._aiReady) {
       this.loadSyslog(); this.loadAliases(); this.loadChangelog();   // 助手的「找功能／更新記錄」會搜尋 SYSLOG、ALIASES 與 CHANGELOG
-      this._aiReady = import('./js/ai.min.js?v=e25bd442bb').then(m => { Object.assign(this, m.aiMembers.call(this)); this.setState({ aiReady: true }); return true; })
+      this._aiReady = import('./js/ai.min.js?v=16753826d1').then(m => { Object.assign(this, m.aiMembers.call(this)); this.setState({ aiReady: true }); return true; })
         .catch(e => { this._aiReady = null; this._toast('AI 模組載入失敗，請重新整理'); throw e; });
     }
     return this._aiReady;
@@ -5132,6 +5140,7 @@ class Component extends DCLogic {
     catch (e) { this.setState({ qaBusy: false, qaMsg: (e && e.message) || '送出失敗' }); return null; }
   }
   async loadNotices() {
+    if (this.state.me === null) return;   // 沒登入就不打（只會 401，畫面上已經是登入提示）
     try {
       const d = await this.api('/api/events?limit=50');
       this.setState({ wEvents: (d && d.events) || [], unread: (d && d.unread) || 0 });
@@ -5148,6 +5157,7 @@ class Component extends DCLogic {
   }
 
   async loadWatches() {
+    if (this.state.me === null) return;
     try {
       const [w, e] = await Promise.all([this.api('/api/watches'), this.api('/api/events?limit=30')]);
       this.setState({ watches: (w && w.watches) || [], wEvents: (e && e.events) || [] });
@@ -5427,6 +5437,7 @@ class Component extends DCLogic {
     return r.op;
   }
   async loadAdmin() {
+    if (this.state.me === null || (this.state.me && !this.state.me.is_admin)) return;   // 不是管理員就不打 /admin/*（只會 403）
     try {
       /* 自動核准的帳號也要撈:它們的 status 已經是 approved,不會出現在待審核清單裡,
          但仍在試用額度下、也還沒有人真的看過。不撈的話管理員在產品裡永遠找不到它們。 */
@@ -6511,7 +6522,7 @@ class Component extends DCLogic {
         if (u !== s.ru) return false;
       }
       if (s.rr !== 'all' && String(c[2]) !== s.rr) return false;
-      if (s.rs !== 'all' && String(c[4]) !== s.rs) return false;
+      if (s.rSup !== 'all' && String(c[4]) !== s.rSup) return false;
       if (s.rMiss && o.has(c[0])) return false;
       if (q && !((c[7] || '').toLowerCase().includes(q) || (nOf[c[1]] || '').toLowerCase().includes(q) || String(c[0]) === q)) return false;
       return true;
@@ -9576,6 +9587,8 @@ class Component extends DCLogic {
     const show = () => this.setState(Object.assign(pre, { page: p, sheet: false, cmdk: false, homeCfg: false }), () => {
       // 側欄目前頁捲進視野（側欄長到要捲的時候才有感）；桌機進圖鑑頁直接聚焦搜尋框
       try { const b = document.querySelector('button[data-p="' + p + '"]'); if (b && !this.state.mobile) b.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+      // 分頁籤橫滑（手機）：選到的那一顆捲到中間，不然像「收集室」這種排在後面的分頁進來時根本看不到
+      this._subtabScroll();
       // 聚焦要等資料載完再做：載入中→載完那次重繪會把輸入框換掉，太早聚焦會被吃掉（在 _modalSide 裡完成）
       this._focusPage = (changed && !this.state.mobile && this.DB_PAGES.includes(p) && p !== 'story') ? p : null;
     });
@@ -12559,7 +12572,7 @@ class Component extends DCLogic {
       // 手機:三排篩選 chips 收進「篩選」鈕(有套用中的條件時鈕會亮並顯示數量),統計明細也收合
       rateFilBtn: s.mobile, rateFilShow: !s.mobile || s.rateFilOpen,
       ...(() => {
-        const n = (s.ru !== 'all' ? 1 : 0) + (s.rr !== 'all' ? 1 : 0) + (s.rs !== 'all' ? 1 : 0);
+        const n = (s.ru !== 'all' ? 1 : 0) + (s.rr !== 'all' ? 1 : 0) + (s.rSup !== 'all' ? 1 : 0);
         const on = s.rateFilOpen || n > 0;
         const st = chip(on, 'var(--cta)');
         return { rFilChip: Object.assign({}, st, { fg: on ? '#fff' : 'var(--text)' }),
@@ -12593,7 +12606,7 @@ class Component extends DCLogic {
           rateRarChips: [{ v: 'all', n: '全部' }].concat(this.RARITY.map(([code, label]) => ({ v: String(code), n: label })))
             .map(x => { const on = s.rr === x.v, st = chip(on, 'var(--cta)'); return Object.assign({}, x, st, { fg: on ? '#fff' : 'var(--text)' }); }),
           rateSupChips: [{ v: 'all', n: '全部' }].concat(this.SUPPLYN.map((nm, i) => ({ v: String(i), n: nm })))
-            .map(x => { const on = s.rs === x.v, st = chip(on, 'var(--cta)'); return Object.assign({}, x, st, { fg: on ? '#fff' : 'var(--text)' }); }),
+            .map(x => { const on = s.rSup === x.v, st = chip(on, 'var(--cta)'); return Object.assign({}, x, st, { fg: on ? '#fff' : 'var(--text)' }); }),
           rateCount: rows.length ? ('符合 ' + this.n(rows.length) + ' 張（已持有 ' + rows.filter(c => own.has(c[0])).length + '）')
                                  : (s.rateLoad ? '載入中…' : '沒有符合的卡片'),
           rateEmpty: !s.rateLoad && !s.rateErr && !rows.length,
@@ -14222,7 +14235,7 @@ class Component extends DCLogic {
       },
       onRateUnit: e => this.setState({ ru: e.currentTarget.dataset.v, rp: 1 }),
       onRateRar: e => this.setState({ rr: e.currentTarget.dataset.v, rp: 1 }),
-      onRateSup: e => this.setState({ rs: e.currentTarget.dataset.v, rp: 1 }),
+      onRateSup: e => this.setState({ rSup: e.currentTarget.dataset.v, rp: 1 }),
       onRateMiss: () => this.setState(s => ({ rMiss: !s.rMiss, rp: 1 })),
       onRateFil: () => this.setState(s2 => ({ rateFilOpen: !s2.rateFilOpen })),
       onRateStat: () => this.setState(s2 => ({ rateStatOpen: !s2.rateStatOpen })),

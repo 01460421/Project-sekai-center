@@ -7873,6 +7873,7 @@ export function aiMembers() {
      好幾則訊息,每次整串重送會讓 D1 塞進大量重複內容。 */
 
   async loadChats() {
+    if (this.state.me === null) return;   // 沒登入就不打（只會 401）
     try { const d = await this.api('/api/chats'); this.setState({ chatList: (d && d.chats) || [] }); }
     catch (e) { this.setState({ chatList: [] }); }
   },
