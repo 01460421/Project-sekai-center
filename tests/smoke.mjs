@@ -15,7 +15,7 @@ const CASES = [
   ['home', /首頁|近期卡池/], ['calendar', /活動日曆/], ['gacha', /卡池/], ['songs', /共 \d+ 首/], ['calc', /共用設定|活動 P/],
   ['cards', /共 [\d,]+ 項/], ['chars', /角色圖鑑/], ['fixtures', /共 [\d,]+ 項/], ['mstalk', /已看過 \d/], ['story', /活動劇情/], ['news', /遊戲公告/], ['b30', /B30/], ['account', /登入|我的帳號/], ['event', /活動總覽/], ['favs', /收藏與待辦/], ['car', /私車排班/],
   ['skillmult', /同團同色/], ['wl3pow', /336,000/], ['wlsup', /WL 後排加成/], ['rank', /活動排名|排名與榜線/], ['haruki', /Haruki 專區/],
-  ['dolls', /本月角色|台服月份/], ['bonuscards', /加分卡組合建議/], ['distrib', /期卡池/],
+  ['dolls', /本月角色|台服月份/], ['bonuscards', /加成屬性|活動加成怎麼算/], ['distrib', /期卡池/],
   ['lookup', /Player ID/], ['cardlib', /共 [\d,]+ 張/], ['gachasim', /招募點數保底/],
   ['songcard', /片假名轉換器|樂曲追加圖/], ['chart', /譜面預覽|每欄小節數/],
   ['evinfo', /活動資料|排名獎勵|時程/],
@@ -365,7 +365,8 @@ for (const mobile of [false, true]) {
     try {
       await page.goto(BASE + '?page=' + pg, { waitUntil: 'domcontentloaded', timeout: 30000 });
       const id = pg + 'Frame';
-      await page.waitForFunction(id => { const f = document.getElementById(id); return f && f.offsetHeight > 600; }, id, { timeout: 45000 });
+      // 帳號分析的空狀態只有約 260px（外層照回報高度走、下限 240），其他頁下限 560
+      await page.waitForFunction(([id, min]) => { const f = document.getElementById(id); return f && f.offsetHeight > min; }, [id, pg === 'profile' ? 200 : 600], { timeout: 45000 });
       await page.waitForTimeout(2000);
       const h1 = await page.evaluate(id => document.getElementById(id).offsetHeight, id);
       await page.waitForTimeout(2500);
@@ -391,6 +392,8 @@ for (const mobile of [false, true]) {
     try {
       await page.goto(ORIGIN + '/theater.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
       await page.waitForFunction(() => window.__theater && window.__theater.G.n > 0 && document.querySelector('#loading').hidden, null, { timeout: 90000 });
+      // 手機的此刻面板預設收起（開著會蓋住脈動牆），先按面板鈕打開再看統計
+      if (mobile && await page.getAttribute('#panelBtn', 'aria-pressed') === 'false') await page.click('#panelBtn');
       await page.waitForTimeout(600);
       const txt = await page.evaluate(() => document.querySelector('#panel').innerText);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);

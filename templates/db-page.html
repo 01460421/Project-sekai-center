@@ -106,12 +106,6 @@
       </div></div>
       </sc-if>
     </sc-if>
-      <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
-        <sc-for list="{{ fixCharChips }}" as="c" hint-placeholder-count="26">
-          <button type="button" onClick="{{ onDbChip }}" data-k="fixChar" data-v="{{ c.v }}" data-num="1" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;transition:background .14s">{{ c.n }}</button>
-        </sc-for>
-      </div>
-    </sc-if>
     <sc-if value="{{ isMaterials }}">
       <!-- 還沒收藏家具時只佔一行，素材格子不會被推到首屏外 -->
       <sc-if value="{{ wishEmpty }}">
