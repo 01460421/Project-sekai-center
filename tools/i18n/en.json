@@ -14414,5 +14414,8 @@
 "辨識與翻譯不再被地區擋下": "Recognition and translation are no longer blocked by region",
 "播放器歌詞跟著唱到第一行": "Player lyrics now follow along at the top",
 "正在唱的那句固定在最上面。": "The line being sung stays at the top.",
-"正在唱的那句固定在最上面": "The line being sung stays at the top"
+"正在唱的那句固定在最上面": "The line being sung stays at the top",
+"播放器歌詞跟著唱往上推": "Player lyrics scroll along as you listen",
+"正在唱的那句固定在上方三分之一。": "The line being sung stays a third of the way down.",
+"正在唱的那句固定在上方三分之一": "The line being sung stays a third of the way down"
 }
