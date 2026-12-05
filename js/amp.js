@@ -112,12 +112,13 @@ const CSS = `
   .amp-full.panel .amp-now{max-width:460px}}
 .amp-mctl{display:none;align-items:center;gap:6px}
 .amp-mctl img{width:52px;height:52px;border-radius:8px;object-fit:cover;flex:none}
-.amp-lyr{flex:1;min-height:0;overflow-y:auto;padding:30vh 4px 40vh;scrollbar-width:none;-webkit-mask-image:linear-gradient(180deg,transparent,#000 12%,#000 80%,transparent);mask-image:linear-gradient(180deg,transparent,#000 12%,#000 80%,transparent)}
+.amp-lyr{position:relative;flex:1;min-height:0;overflow-y:auto;padding:14px 4px 85vh;scrollbar-width:none;-webkit-mask-image:linear-gradient(180deg,transparent,#000 14px,#000 72%,transparent);mask-image:linear-gradient(180deg,transparent,#000 14px,#000 72%,transparent)}
 .amp-lyr::-webkit-scrollbar{display:none}
 .amp-ln{font-size:clamp(22px,3.1vw,34px);font-weight:800;line-height:1.3;margin:0 0 22px;color:rgba(255,255,255,.32);cursor:pointer;transition:color .35s,filter .35s,transform .35s;transform-origin:left center;filter:blur(.6px)}
 .amp-ln small{display:block;font-size:.55em;font-weight:600;margin-top:4px;opacity:.85}
-.amp-ln.on{color:#fff;filter:none;transform:scale(1.02)}
-.amp-ln.done{color:rgba(255,255,255,.45);filter:none}
+.amp-ln.on{color:#fff;filter:none;transform:scale(1.02);animation:ampLnIn .55s cubic-bezier(.22,.9,.3,1.15) both}
+@keyframes ampLnIn{from{opacity:.35;transform:translateY(18px) scale(.97)}}
+.amp-ln.done{color:rgba(255,255,255,.4);filter:none;opacity:.55;transition:color .35s,opacity .5s,transform .35s}
 .amp-ln.gap{height:18px;margin:0}
 .amp-msg{margin:auto;max-width:420px;text-align:center;color:rgba(255,255,255,.75);font-size:15px;line-height:1.7;padding:24px}
 .amp-msg button,.amp-btn{margin-top:12px;padding:10px 18px;border:0;border-radius:999px;background:rgba(255,255,255,.92);color:#111;font:inherit;font-weight:800;cursor:pointer}
@@ -379,8 +380,19 @@ function tickLyrics(force) {
   lyrActive = k;
   const els = box.querySelectorAll('.amp-ln');
   els.forEach((el, i) => { el.classList.toggle('on', i === k); el.classList.toggle('done', i < k); });
-  const el = els[k];
-  if (el && Date.now() - userScrollAt > 3500) { box._auto = Date.now(); box.scrollTo({ top: el.offsetTop - box.clientHeight * 0.32, behavior: force ? 'auto' : 'smooth' }); }
+  // 正在唱的那句固定捲到最上面第一行（空白間奏行就對齊下一句）；使用者自己捲過 3.5 秒內不搶
+  let el = els[k]; while (el && el.classList.contains('gap') && el.nextElementSibling) el = el.nextElementSibling;
+  if (Date.now() - userScrollAt > 3500) glide(box, el ? el.offsetTop - 14 : 0, force ? 0 : 650);
+}
+// 自己做的捲動動畫（先快後慢，像 Apple Music 歌詞往上推）；瀏覽器內建的 smooth 太平、手機上還會被打斷
+function glide(box, top, ms) {
+  top = Math.max(0, Math.min(top, box.scrollHeight - box.clientHeight));
+  cancelAnimationFrame(box._gl || 0); box._auto = Date.now();
+  const from = box.scrollTop, d = top - from;
+  if (!ms || Math.abs(d) < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) { box.scrollTop = top; return; }
+  const t0 = performance.now();
+  const step = now => { const p = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - p, 3); box.scrollTop = from + d * e; box._auto = Date.now(); if (p < 1) box._gl = requestAnimationFrame(step); };
+  box._gl = requestAnimationFrame(step);
 }
 function rowHTML(s, i, extra, cur) {
   return `<div class="amp-row${cur ? ' cur' : ''}" data-act="${extra.act}" data-i="${i}" data-id="${s.id}">${jk(s) ? `<img src="${esc(jk(s))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="ph"></span>`}<div class="t"><b>${esc(s.title)}</b><span>${esc(subOf(s))}</span></div>${extra.btns || ''}</div>`;
