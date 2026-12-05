@@ -1617,14 +1617,21 @@ class Component extends DCLogic {
     if (back) setTimeout(() => this._toast('已接回離開前的位置'), 900);
   }
   /* ---------- 待機畫面（js/standby.js，按下才載入） ---------- */
-  async openStandby() {
+  async openStandby(opt) {
     if (this._sb || this._sbOpening) return;
     this._sbOpening = true;
+    /* 使用者點開的（不是閒置自動進入）：在點擊的當下就請求全螢幕，電腦版也能直接全螢幕待機；
+       等模組載完才請求，點擊的「使用者操作」可能已經過期，瀏覽器會拒絕 */
+    let fsPending = null;
+    const de = document.documentElement;
+    if (opt && opt.fs && !document.fullscreenElement && de.requestFullscreen && !de.classList.contains('os-ios')) {
+      try { fsPending = de.requestFullscreen({ navigationUI: 'hide' }).then(() => true, () => false); } catch (e) { fsPending = null; }
+    }
     try {
-      const [m, ci] = await Promise.all([import('./js/standby.js?v=4865e65013'), import(scData('cards-index.js'))]);
+      const [m, ci] = await Promise.all([import('./js/standby.js?v=ecc83ff2f1'), import(scData('cards-index.js'))]);
       const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (id <= 26 && !names[id]) names[id] = this._introTr(n); });
       this._sb = m.openStandby({
-        asset: this.ASSET, cards: ci.CARDS || [], names, colors: this.CHARA_COLOR, tr: x => this._introTr(x),
+        asset: this.ASSET, cards: ci.CARDS || [], names, colors: this.CHARA_COLOR, tr: x => this._introTr(x), fullscreen: !!fsPending, fsPending,
         info: () => {
           const s = this.state, e = this.eventOf(s.live), end = new Date(e.aggregate_at || e.closed_at || 0).getTime();
           return { ev: e && e.name && end ? { name: e.name, end } : null, song: s.playerOn && s.playerCur ? { title: s.playerCur, playing: !!s.playAbn } : null, me: this._sbMe() };
@@ -1638,7 +1645,7 @@ class Component extends DCLogic {
       const pull = () => { if (!document.hidden && this._sb && !this.state.refreshing) this.refreshLive(false); };
       if (Date.now() - (this._liveAt || 0) > 300000) pull();
       clearInterval(this._sbLive); this._sbLive = setInterval(pull, 300000);
-    } catch (e) { this._toast('待機畫面載入失敗'); }
+    } catch (e) { this._toast('待機畫面載入失敗'); if (fsPending) fsPending.then(ok => { if (ok && document.fullscreenElement) document.exitFullscreen().catch(() => {}); }); }
     this._sbOpening = false;
   }
   /* 待機畫面的「我的名次」：綁了玩家 ID 才有。上一檔／下一檔用榜線（T100、T200…）算；
@@ -9391,7 +9398,7 @@ class Component extends DCLogic {
     if (p === 'hubCom') p = 'hubMe';
     if (this.markSeen) this.markSeen(p);   // 2.0 把「社群」樞紐併進「我的」，舊網址照樣能開
     if (p === 'x_intro') { this.setState({ sheet: false, cmdk: false }); this.playIntro('show'); return; }   // 開場動畫專場：疊在目前頁面上播，不換頁（先收掉「更多」選單）
-    if (p === 'x_standby') { this.setState({ sheet: false, cmdk: false }); this.openStandby(); return; }   // 待機畫面：全螢幕疊在目前頁面上
+    if (p === 'x_standby') { this.setState({ sheet: false, cmdk: false }); this.openStandby({ fs: true }); return; }   // 待機畫面：全螢幕疊在目前頁面上
     if (this.EXTERNAL && this.EXTERNAL[p]) { if (p === 'x_starmap') this.openStarmap(true); else location.href = this.EXTERNAL[p]; return; }
     const changed = p !== this.state.page, silent = !!(opts && opts.silent);
     this.teleTrack('pv', { p });   // 匿名統計：哪一頁被看（同頁重複不算）

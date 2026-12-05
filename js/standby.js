@@ -2,7 +2,8 @@
    全螢幕的時鐘＋隨機卡面（預設只抽限定卡），慢慢放大的卡面每隔一段時間交叉淡入換一張；
    畫面上另外有日期、進行中活動的剩餘時間、正在播放的歌。手機橫放在充電座上、或電腦閒置時當成桌面時鐘用。
    - 待機時用 Wake Lock 讓螢幕不要自己暗掉（支援的瀏覽器才有：iOS 16.4+、Android Chrome、電腦 Chrome／Edge）；
-     Android 與電腦另外進全螢幕（iPhone 的 Safari 不給網頁全螢幕）。
+     Android 與電腦另外進全螢幕（iPhone 的 Safari 不給網頁全螢幕）：從選單點開就直接進；閒置自動進入或從 App 捷徑開時
+     瀏覽器不准網頁自己全螢幕（要使用者按一下），所以電腦上第一次點畫面就進全螢幕；右上角「全螢幕」按鈕或按 F 隨時切換。
    - 省電（預設）：卡面靜止不動（「動態卡面」才慢慢縮放）、不顯示秒數時時鐘一分鐘才重畫一次、
      畫面整體調暗（OLED 螢幕暗的地方幾乎不耗電）、22:00～07:00 自動再調暗並放慢換卡、切到背景時停掉換卡與時鐘。
    - 防烙印：時鐘每分鐘微微換位置。
@@ -116,7 +117,7 @@ export function openStandby(o) {
       + '<div class="sb-st sb-ev" hidden><small></small><b></b><em></em></div><div class="sb-st sb-me" hidden><small></small><b></b><em></em></div><div class="sb-st sb-song" hidden><small></small><b></b><em></em></div></div></div>'
     + '<div class="sb-card"></div><div class="sb-alert" role="alert" hidden></div>'
     + '<div class="sb-play" hidden><button type="button" data-p="prev">' + ICON.prev + '</button><button type="button" data-p="toggle">' + ICON.play + '</button><button type="button" data-p="next">' + ICON.next + '</button></div>'
-    + '<div class="sb-ctl"><button type="button" data-a="next"></button><button type="button" data-a="set"></button><button type="button" data-a="close"></button></div>'
+    + '<div class="sb-ctl"><button type="button" data-a="next"></button><button type="button" data-a="fs" hidden></button><button type="button" data-a="set"></button><button type="button" data-a="close"></button></div>'
     + '<div class="sb-set" hidden></div><div class="sb-msg" hidden></div>';
   const $ = q => root.querySelector(q);
   const imgs = [...root.querySelectorAll('.sb-img')];
@@ -251,14 +252,23 @@ export function openStandby(o) {
   };
 
   /* ---- 螢幕常亮、全螢幕 ---- */
-  let lock = null, wentFs = false;
+  let lock = null, wentFs = false, fsTried = false;
   const wake = async () => { try { if (navigator.wakeLock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); } } catch (e) { lock = null; } };
   const onVis = () => { if (document.visibilityState === 'visible') { wake(); tick(); sched(); } else { clearTimeout(tickT); clearTimeout(rotT); } };
   document.addEventListener('visibilitychange', onVis);
   wake();
+  const fsOK = !document.documentElement.classList.contains('os-ios') && !!root.requestFullscreen && document.fullscreenEnabled !== false;
+  const fsSync = () => { const b = $('[data-a="fs"]'); b.hidden = !fsOK; b.textContent = document.fullscreenElement ? tr('離開全螢幕') : tr('全螢幕'); };
+  const fsOn = () => { fsTried = true; if (!fsOK || document.fullscreenElement) return; try { root.requestFullscreen({ navigationUI: 'hide' }).then(() => { wentFs = true; if (closed) document.exitFullscreen().catch(() => {}); }).catch(() => {}); } catch (e) {} };
+  const fsToggle = () => { if (document.fullscreenElement) { fsTried = true; document.exitFullscreen().catch(() => {}); } else fsOn(); };
+  document.addEventListener('fullscreenchange', fsSync);
+  fsSync();
   try {
-    const coarse = matchMedia('(pointer: coarse)').matches, ios = document.documentElement.classList.contains('os-ios');
-    if (!ios && root.requestFullscreen && !document.fullscreenElement && (coarse || o.fullscreen)) root.requestFullscreen().then(() => { wentFs = true; }).catch(() => {});
+    const coarse = matchMedia('(pointer: coarse)').matches;
+    if (fsOK && (coarse || o.fullscreen)) {
+      if (o.fsPending) { fsTried = true; o.fsPending.then(ok => { if (ok) wentFs = true; if (ok && closed) document.exitFullscreen().catch(() => {}); fsSync(); }); }   // 站內已經在點擊當下請求了（點擊的「使用者操作」撐不過載入模組的時間）
+      else fsOn();
+    }
   } catch (e) {}
 
   /* ---- 操作 ---- */
@@ -275,7 +285,7 @@ export function openStandby(o) {
       + '<h4>' + tr('時鐘') + '</h4><div class="sb-row">' + chip('h12', false, tr('24 小時制')) + chip('h12', true, tr('12 小時制')) + chip('sec', true, tr('顯示秒數')) + chip('info', true, tr('顯示活動與歌曲')) + chip('me', true, tr('顯示我的名次')) + '</div>'
       + '<h4>' + tr('活動結束提醒') + '</h4><div class="sb-row">' + chip('remind', true, tr('結束前 60／10 分鐘提醒')) + chip('chime', true, tr('提示音')) + '</div>'
       + '<h4>' + tr('閒置自動進入') + '</h4><div class="sb-row">' + chip('idle', 0, tr('關閉')) + chip('idle', 1, T('{0} 分', 1)) + chip('idle', 3, T('{0} 分', 3)) + chip('idle', 5, T('{0} 分', 5)) + chip('idle', 10, T('{0} 分', 10)) + '</div>'
-      + '<div class="sb-note">' + tr('待機時螢幕會保持亮著（瀏覽器支援時）；點一下畫面叫出按鈕，左右滑換卡，返回鍵或 Esc 離開。') + '</div>'
+      + '<div class="sb-note">' + tr('待機時螢幕會保持亮著（瀏覽器支援時）；點一下畫面叫出按鈕，左右滑換卡，返回鍵或 Esc 離開。') + '</div>' + (fsOK ? '<div class="sb-note">' + tr('電腦：按 F 或右上角「全螢幕」切換全螢幕；全螢幕時按 Esc 先退出全螢幕，再按一次離開待機畫面。') + '</div>' : '')
       + '<div class="sb-note">' + tr('最省電的用法：維持調暗、關掉動態卡面與秒數、換卡間隔拉長；22:00～07:00 會自動更暗、換卡放慢。長時間待機建議接上充電。') + '</div>';
   };
   const applyCfg = (k, v, toggle) => {
@@ -294,10 +304,12 @@ export function openStandby(o) {
     if (b && b.dataset.p) { try { o.ctl && o.ctl(b.dataset.p); } catch (er) {} ui(true); setTimeout(tick, 350); return; }
     if (b && b.dataset.a === 'close') { close(); return; }
     if (b && b.dataset.a === 'next') { step(1); ui(true); return; }
+    if (b && b.dataset.a === 'fs') { fsToggle(); ui(true); return; }
     if (b && b.dataset.a === 'set') { const P = $('.sb-set'); P.hidden = !P.hidden; if (!P.hidden) setPanel(); ui(true); return; }
     if (b && b.dataset.k) { const k = b.dataset.k; applyCfg(k, b.dataset.v, ['sec', 'info', 'night', 'motion', 'me', 'remind', 'chime'].includes(k)); return; }
     if (e.target.closest('.sb-set')) return;
     if (!$('.sb-set').hidden) { $('.sb-set').hidden = true; ui(true); return; }
+    if (!fsTried && fsOK && !document.fullscreenElement && matchMedia('(pointer: fine)').matches) { fsOn(); ui(true); return; }   // 閒置自動進入／App 捷徑開的：電腦上第一次點畫面就進全螢幕
     ui(!root.classList.contains('ui'));
   });
   root.addEventListener('change', e => { const s = e.target; if (s.dataset && s.dataset.k === 'ch') applyCfg('ch', s.value); });
@@ -311,6 +323,7 @@ export function openStandby(o) {
   const onKey = e => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
     else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);
+    else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target && e.target.tagName === 'SELECT')) { e.preventDefault(); fsToggle(); }
   };
   document.addEventListener('keydown', onKey, true);
 
@@ -318,7 +331,7 @@ export function openStandby(o) {
     if (closed) return; closed = true;
     clearTimeout(rotT); clearTimeout(tickT); clearTimeout(uiT); clearTimeout(alertT);
     try { if (actx && actx.close) actx.close(); } catch (e) {}
-    document.removeEventListener('visibilitychange', onVis); document.removeEventListener('keydown', onKey, true);
+    document.removeEventListener('visibilitychange', onVis); document.removeEventListener('keydown', onKey, true); document.removeEventListener('fullscreenchange', fsSync);
     try { if (lock) lock.release(); } catch (e) {}
     try { if (wentFs && document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
     root.style.transition = 'opacity .3s'; root.style.opacity = '0';
