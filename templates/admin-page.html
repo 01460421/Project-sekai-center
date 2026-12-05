@@ -231,6 +231,22 @@
         <sc-if value="{{ secMsg }}"><div style="font-size:12px;color:var(--accent-deep);margin-top:6px;word-break:break-all">{{ secMsg }}</div></sc-if>
       </div>
 
+      <!-- 首頁二選一問卷統計（worker/src/survey.js）：每題兩個選項的票數、最近留言 -->
+      <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:16px 18px;margin-bottom:13px">
+        <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px"><div style="font-size:14px;font-weight:800;color:var(--ink)">首頁問卷</div><span style="font-size:12px;color:var(--text-3)">{{ svText }}</span></div>
+        <sc-if value="{{ svNone }}"><div style="font-size:13px;color:var(--text-3)">還沒有人填。</div></sc-if>
+        <sc-for list="{{ svRows }}" as="q" hint-placeholder-count="4">
+          <div style="padding:7px 0;border-top:1px solid var(--border)">
+            <div style="display:flex;gap:8px;align-items:baseline;font-size:12px;margin-bottom:4px"><span style="flex:none;padding:0 6px;border-radius:999px;background:var(--bg-soft);color:var(--text-3);font-size:10px;font-weight:700">{{ q.fb }}</span><span style="font-weight:700;color:var(--ink)">{{ q.q }}</span></div>
+            <div style="height:8px;border-radius:999px;background:color-mix(in oklab,#f59e0b 35%,var(--bg-soft));overflow:hidden"><div style="height:100%;width:{{ q.w0 }};background:var(--accent-solid)"></div></div>
+            <div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--text-2);margin-top:3px"><span>{{ q.a0 }}</span><span>{{ q.a1 }}</span></div>
+          </div>
+        </sc-for>
+        <sc-for list="{{ svNotes }}" as="n" hint-placeholder-count="0">
+          <div style="display:flex;gap:9px;padding:6px 0;border-top:1px dashed var(--border);font-size:12px"><span style="flex:none;color:var(--text-3);font-family:var(--font-num);min-width:128px">{{ n.when }}</span><span style="color:var(--text);word-break:break-word">{{ n.t }}</span></div>
+        </sc-for>
+      </div>
+
       <!-- 練歌房 AI 歌詞紀錄：一般用戶也能無限辨識，每次叫 AI 都記一筆（成功、失敗都記；快取命中不記） -->
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:16px 18px;margin-bottom:13px">
         <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:8px">練歌房 AI 歌詞紀錄</div>

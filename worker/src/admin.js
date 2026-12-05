@@ -24,6 +24,7 @@ import { checkPipeline, pipelineStatus } from './pipeline.js';
 import { listSecrets, setSecret } from './secrets.js';
 import { aiLogReport } from './lyrics.js';
 import { asrJobReport, setAsrJobPaused } from './asrjob.js';
+import { surveyReport } from './survey.js';
 import { ytInstReport, runYtInst } from './ytinst.js';
 
 /* 模型 id 與參數依 claude-api skill 查證，不是憑記憶寫的。
@@ -787,6 +788,9 @@ export async function handleAdmin(req, env, url, user) {
         models, models_error: listErr, call,
       });
     }
+
+    /* 首頁問卷統計（見 survey.js） */
+    if (p === '/admin/survey' && req.method === 'GET') return json(await surveyReport(env, Math.max(1, Math.min(365, +url.searchParams.get('days') || 90))));
 
     /* 練歌房 AI 歌詞預先辨識排程（見 asrjob.js）：進度、暫停／繼續 */
     if (p === '/admin/asr-job' && req.method === 'GET') return json(await asrJobReport(env));

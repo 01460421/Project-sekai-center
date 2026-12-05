@@ -1622,6 +1622,81 @@ class Component extends DCLogic {
     }
     if (back) setTimeout(() => this._toast('已接回離開前的位置'), 900);
   }
+  /* ---------- 首頁的二選一問卷（js/survey.js，按下才載入）：18 題，依答案幫使用者調設定，答案匿名送到 Worker ---------- */
+  _surveyOn(s) {
+    if (s.page !== 'home') return false;
+    try {
+      if (localStorage.getItem('sekai-survey-done')) return false;
+      const later = +localStorage.getItem('sekai-survey-later') || 0;
+      return Date.now() - later > 7 * 864e5;   // 「之後再說」一週內不再出現
+    } catch (e) { return false; }
+  }
+  /* 依答案列出要改的設定（只列跟目前不一樣的） */
+  _surveyPlan(a) {
+    const s = this.state, out = [], tr = x => this._introTr ? this._introTr(x) : x;
+    if (a.srv != null) { const v = a.srv ? 'jp' : 'tw'; if (v !== this.SRV) out.push({ k: 'srv', t: tr(v === 'jp' ? '伺服器切換到日服（會重新載入頁面）' : '伺服器切換到台服（會重新載入頁面）') }); }
+    if (a.theme != null) { const v = a.theme ? 'dark' : 'light'; if ((s.theme || 'auto') !== v) out.push({ k: 'theme', t: tr(v === 'dark' ? '外觀改成暗色' : '外觀改成亮色') }); }
+    if (a.skin === 1 && !(s.skin || '')) out.push({ k: 'skin', t: tr('顯示版本改成舞台版') });
+    if (a.skin === 0 && s.skin === 'stage') out.push({ k: 'skin', t: tr('顯示版本改回原版') });
+    const roles = this._surveyRoles(a);
+    if (roles.length) { const N = { run: '跑榜', collect: '收集', study: '研究', create: '創作' }; out.push({ k: 'roles', t: tr('側欄「我的釘選」放上：') + roles.map(r => tr(N[r])).join('、') }); }
+    const L = this._surveyLayout(a);
+    if (L) out.push({ k: 'home', t: L.t });
+    if (a.intro === 1 && !s.introOff) out.push({ k: 'intro', t: tr('關閉每天第一次開站的開場動畫') });
+    if (a.intro === 0 && s.introOff) out.push({ k: 'intro', t: tr('開啟每天第一次開站的開場動畫') });
+    if (a.idle === 0 && a.dev !== 0 && !(+this._sbIdle > 0)) out.push({ k: 'idle', t: tr('電腦閒置 5 分鐘自動進入待機畫面') });
+    if (a.idle === 1 && +this._sbIdle > 0) out.push({ k: 'idle', t: tr('關閉閒置自動進入待機畫面') });
+    if (a.kz != null) { let z = true; try { const p = JSON.parse(localStorage.getItem('sekai-karaoke') || '{}'); if (p && p.z === false) z = false; } catch (e) {} if (z !== !a.kz) out.push({ k: 'kz', t: tr(a.kz ? '練歌房預設只顯示原文歌詞' : '練歌房歌詞附上中文翻譯') }); }
+    return out;
+  }
+  _surveyRoles(a) {
+    const r = [];
+    if (a.run === 0) r.push('run');
+    if (a.collect === 0) r.push('collect'); else if (a.collect === 1) r.push('study');
+    if (a.create === 0) r.push('create');
+    return r;
+  }
+  /* 首頁區塊：想先看卡池就把「近期卡池」移到活動下面；用不到摸魚表就收起來；隨緣玩就收起跑榜小窗 */
+  _surveyLayout(a) {
+    const tr = x => this._introTr ? this._introTr(x) : x;
+    const cur = this.layoutOf('home'), hidden = cur.hidden.slice();
+    let order = this.layoutApply(this.HOME_BLOCKS.map(b => b[0]), 'home');
+    const say = [];
+    if (a.home === 1 && order.indexOf('gacha') > order.indexOf('hero') + 1) { order = order.filter(x => x !== 'gacha'); order.splice(order.indexOf('hero') + 1, 0, 'gacha'); say.push(tr('近期卡池移到最上面')); }
+    const hide = (id, on, t) => { const i = hidden.indexOf(id); if (on && i < 0) { hidden.push(id); say.push(t); } };
+    hide('moyu', a.moyu === 1, tr('收起摸魚表'));
+    hide('studio', a.run === 1, tr('收起當期跑榜小窗'));
+    if (!say.length) return null;
+    return { t: tr('首頁：') + say.join('、'), order, hidden };
+  }
+  _surveyApply(a, keys) {
+    const has = k => keys.includes(k);
+    if (has('theme')) { const v = a.theme ? 'dark' : 'light'; this.setState({ theme: v }); this.applyTheme(v); }
+    if (has('skin')) { const v = a.skin ? 'stage' : ''; this.setState({ skin: v }); this.applySkin(v); }
+    if (has('roles')) { try { localStorage.setItem('sekai-roles', JSON.stringify(this._surveyRoles(a))); localStorage.setItem('sekai-roles-done', '1'); } catch (e) {} }
+    if (has('home')) { const L = this._surveyLayout(a); if (L) this.layoutSave(Object.assign({}, this.state.layout || {}, { home: { order: L.order, hidden: L.hidden } })); }
+    if (has('intro')) { try { if (a.intro) localStorage.setItem('sekai-intro', 'off'); else localStorage.removeItem('sekai-intro'); } catch (e) {} this.setState({ introOff: !!a.intro }); }
+    if (has('idle')) { const idle = a.idle ? 0 : 5; try { const c = JSON.parse(localStorage.getItem('sekai-standby') || '{}') || {}; c.idle = idle; localStorage.setItem('sekai-standby', JSON.stringify(c)); } catch (e) {} this._sbIdle = idle; if (idle) this._sbIdleInit(); }
+    if (has('kz')) { try { const p = JSON.parse(localStorage.getItem('sekai-karaoke') || '{}') || {}; p.z = !a.kz; localStorage.setItem('sekai-karaoke', JSON.stringify(p)); } catch (e) {} }
+    try { localStorage.setItem('sekai-survey-done', String(Date.now())); localStorage.setItem('sekai-roles-done', '1'); } catch (e) {}
+    this.setState({ surveyV: (this.state.surveyV || 0) + 1, discV: (this.state.discV || 0) + 1 });
+    if (keys.length) this._toast(this._introTr('已依問卷調整 ' + keys.length + ' 項設定'));
+    if (has('srv')) setTimeout(() => this.setSrv(a.srv ? 'jp' : 'tw'), 600);   // 換伺服器會重新載入，放最後
+  }
+  async openSurvey() {
+    if (this._svOpen) return; this._svOpen = true;
+    try {
+      const m = await import('./js/survey.js?v=1c8bb56a92');
+      m.openSurvey({
+        tr: x => this._introTr(x),
+        plan: a => this._surveyPlan(a),
+        apply: (a, keys) => this._surveyApply(a, keys),
+        submit: p => fetch(this.GAMES_API + '/survey', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(p) }).catch(() => null),
+        onClose: () => { this._svOpen = false; },
+      });
+    } catch (e) { this._svOpen = false; this._toast('問卷載入失敗，重新整理再試一次'); }
+  }
+
   /* ---------- 待機畫面（js/standby.js，按下才載入） ---------- */
   async openStandby(opt) {
     if (this._sb || this._sbOpening) return;
@@ -5365,7 +5440,9 @@ class Component extends DCLogic {
         this.api('/admin/lyrics-log?limit=40').catch(() => null),
         this.api('/admin/asr-job').catch(() => null),
         this.api('/admin/yt-inst').catch(() => null),
-      ]).then(r => { this.setState({ admSecrets: (r[5] && r[5].secrets) || null, admLyrLog: r[6] || null, admAsrJob: r[7] || null, admYtInst: r[8] || null }); return r; });
+        this.api('/admin/survey').catch(() => null),
+        import('./js/survey.js?v=1c8bb56a92').then(m => m.QUESTIONS).catch(() => []),
+      ]).then(r => { this._svQ = r[10] || []; this.setState({ admSecrets: (r[5] && r[5].secrets) || null, admLyrLog: r[6] || null, admAsrJob: r[7] || null, admYtInst: r[8] || null, admSurvey: r[9] || null }); return r; });
       this.setState({ crPend: (co && co.orders) || [], admUsage: au || null });
       const auto = ((ap && ap.users) || []).filter(x => String(x.reviewed_by || '') === 'system:auto');
       this.setState({ admUsers: (u && u.users) || [], admAuto: auto,
@@ -11978,6 +12055,13 @@ class Component extends DCLogic {
               + (!j.paused && j.next > Date.now() ? '・' + new Date(j.next).toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit' }) + ' 繼續' : ''); })(),
           asrJobBtn: s.admAsrJob && s.admAsrJob.paused ? '繼續' : '暫停',
           asrJobBusy: !!s.asrJobBusy || !s.admAsrJob,
+          /* 首頁問卷統計（worker/src/survey.js）：每題兩個選項的票數與比例、最近留言 */
+          svText: (() => { const v = s.admSurvey; if (!v) return ''; return '近 ' + v.days + ' 天 ' + v.n + ' 份（手機 ' + (v.dev.m || 0) + '・電腦 ' + (v.dev.d || 0) + '）'; })(),
+          svRows: (() => { const v = s.admSurvey; if (!v) return []; const Q = this._svQ || [], byId = {}; (v.q || []).forEach(x => { byId[x[0]] = x; });
+            return Q.filter(q => byId[q.id]).map(q => { const x = byId[q.id], tot = (x[1] + x[2]) || 1, p0 = Math.round(x[1] / tot * 100);
+              return { q: q.q, a0: q.a[0] + ' ' + x[1] + '（' + p0 + '%）', a1: q.a[1] + ' ' + x[2] + '（' + (100 - p0) + '%）', w0: p0 + '%', fb: q.k === 'fb' ? '反饋' : '設定' }; }); })(),
+          svNotes: ((s.admSurvey && s.admSurvey.notes) || []).map(n => ({ t: n.note, when: new Date(n.at).toLocaleString('zh-TW', { hour12: false }) })),
+          svNone: !(s.admSurvey && s.admSurvey.n),
           asrJobFails: ((s.admAsrJob && s.admAsrJob.fails) || []).map(x => ({ id: '#' + x.song, t: (x.key.startsWith('yt4:') ? '原版 ' : '遊戲版 ') + x.key.replace(/^\w+:/, '') + '：' + (x.err || '') })),
           secMsg: s.secMsg || '',
           secBusy: !!s.secBusy,
@@ -12619,6 +12703,7 @@ class Component extends DCLogic {
       pageDate: (() => { const d = new Date(); return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0'); })(),
       stagePath: '/ ' + String(s.page || 'home').replace(/[A-Z]/g, c => '-' + c.toLowerCase()).toUpperCase(),
       subTabs, hasSubTabs: subTabs.length > 1, navExtra, ...(this.discView ? this.discView(s) : this.DISC0),
+      ...(() => { const on = this._surveyOn(s); return on ? { surveyOn: true, rolesOn: false } : { surveyOn: false }; })(),   // 問卷還沒做：首頁先放問卷卡，角色選擇收起來（問卷裡就有）
       navGroups, dockItems, dockI: String(Math.max(0, dockIdx)), dockOn: dockIdx >= 0 ? '1' : '0', sheetOpen: s.sheet, cmdkOpen: s.cmdk, detailOpen: !!s.detail, detailData, deckOpen: !!s.deckPid, deckIsJp: this.SRV === 'jp', deckIsTw: this.SRV !== 'jp', deckJp: this.deckJpView(s), deckTitle: (String(s.deckPid||'')===String(s.pid||'') ? '我的編組' : '玩家編組') + ' · 自動計算加成', deckSrc: s.deckPid ? './index.html?embed=deck&pid=' + s.deckPid : '', gachaOpen: !!s.gachaGid, gachaInfo: this.gachaInfoView(),
       playerOn: s.playerOn, playerCur: s.playerCur || '播放中', playerIcon: s.playAbn ? '⏸' : '▶',
       playIconPath: s.playAbn ? 'M6 5h4v14H6z M14 5h4v14h-4z' : 'M8 5v14l11-7z',
@@ -13823,6 +13908,8 @@ class Component extends DCLogic {
           this.setState({ secBusy: false, secVal: '', admSecrets: r.secrets || this.state.admSecrets, secMsg: '已加密保存，一分鐘內全站生效。可以按「測試」確認。' }); }
         catch (er) { this.setState({ secBusy: false, secMsg: '儲存失敗：' + ((er && er.message) || '') }); }
       },
+      onSurveyStart: () => this.openSurvey(),
+      onSurveyLater: () => { try { localStorage.setItem('sekai-survey-later', String(Date.now())); } catch (e) {} this.setState({ surveyV: (this.state.surveyV || 0) + 1 }); },
       onAsrJobToggle: async () => {
         const j = this.state.admAsrJob; if (!j) return;
         this.setState({ asrJobBusy: true });
