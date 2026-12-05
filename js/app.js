@@ -8862,13 +8862,10 @@ class Component extends DCLogic {
     const AT = a => this.SM_ATTR[a] || [a || '—', 'var(--text-3)'];
     const SKG = k => this.CL_GROUP[k] || [k || '—', 'var(--text-3)'];
     const cardChip = c => ({ img: c[5] ? this.cardImg(c[5], c[2]) : '', n: this.charName(c[1]) || '#' + c[1], at: AT(c[3])[0], atC: AT(c[3])[1],
-      sk: SKG(c[4])[0], skC: SKG(c[4])[1], line2: (c[2] === 9 ? '生日卡' : '★' + c[2]) + (c[4] && c[4] !== 'birthday' ? '・' + SKG(c[4])[0] : '') });
-    const charsTxt = list => {
-      const ids = [...new Set((list || []).map(x => x[0]))];
-      if (!ids.length) return '';
-      if (ids.length >= 26) return '全部 26 位角色';
-      return ids.map(i => this.charName(i) || '#' + i).join('、');
-    };
+      sk: SKG(c[4])[0], skC: SKG(c[4])[1], line2: (c[2] === 9 ? '生日卡' : '★' + c[2]) + (c[4] && c[4] !== 'birthday' ? '・' + SKG(c[4])[0] : ''),
+      p: JSON.stringify({ dbPick: { kind: 'card', id: c[0] } }) });   // 點卡片開卡片詳情（以前資訊只在 title）
+    // 加成角色改成頭像膠囊；全員加成就只寫一句，不排 26 顆
+    const charsOf = list => [...new Set((list || []).map(x => x[0]))].map(i => ({ n: this.charName(i) || '#' + i, sd: this.charaSd(i) }));
     out.jnVer = '日服 v' + (D.ver.app || '?') + '・資料版本 ' + (D.ver.data || '?');
     out.jnBuilt = '日服 master 整理於 ' + fd(D.built) + ' ' + fdt(D.built).split(' ')[1] + '・時間以你的裝置時區顯示（括號內為日本時間）';
     const evs = D.events || [];
@@ -8882,12 +8879,13 @@ class Component extends DCLogic {
         when: fdt(cur[4]) + '（' + jst(cur[4]) + '）→ ' + fdt(cur[5]) + '（' + jst(cur[5]) + '）',
         state: running ? '進行中' : '已結算・等待公布',
         left: running ? left(cur[5] - now) : '已結算', pct: Math.max(2, Math.min(100, Math.round((now - cur[4]) / (cur[5] - cur[4]) * 100))) + '%', pctN: Math.max(0, Math.min(100, Math.round((now - cur[4]) / (cur[5] - cur[4]) * 100))),
-        hasAt: !!cur[8], at: AT(cur[8])[0], atC: AT(cur[8])[1], chars: charsTxt(cur[9]), hasChars: (cur[9] || []).length > 0,
+        hasAt: !!cur[8], at: AT(cur[8])[0], atC: AT(cur[8])[1], chs: charsOf(cur[9]), hasChars: (cur[9] || []).length > 0,
         cards: (cur[10] || []).map(cardChip), hasCards: (cur[10] || []).length > 0, noCards: !(cur[10] || []).length,
         wl: (cur[11] || []).map(w => ({ n: '第 ' + w[0] + ' 章・' + (this.charName(w[1]) || '#' + w[1]), sd: this.charaSd(w[1]),
           when: fdt(w[2]) + ' – ' + fdt(w[3]), on: w[2] <= now && now < w[3], bg: (w[2] <= now && now < w[3]) ? 'var(--ink-grad)' : 'var(--card-2)', fg: (w[2] <= now && now < w[3]) ? '#fff' : 'var(--text-2)' })),
       };
       out.jnCur.hasWl = out.jnCur.wl.length > 0;
+      if (out.jnCur.chs.length > 25) { out.jnCur.chars = '全部 26 位角色'; out.jnCur.chs = []; }
     } else this._jnEnd = 0;
     out.jnHasCur = !!cur; out.jnNoCur = !cur;
     const evRow = e => ({ id: e[0], name: e[1], type: EVN[e[2]] || e[2], unit: unitName(e[3]), unitC: unitColor(e[3]), logo: this.ASSET + '/event/' + e[7] + '/logo/logo.webp',
@@ -8899,6 +8897,7 @@ class Component extends DCLogic {
     const tiers = this.bordersOf(s.jnBrd), top = this.ranksOf(s.jnLive);
     const want = [1, 2, 3, 10, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 50000, 100000];
     out.jnTiers = want.map(r => { const x = (r <= 100 ? top.find(y => y.rank === r) : null) || tiers.find(y => y.rank === r); return x && x.score != null ? { r: 'T' + this.n(r), v: this.n(x.score), top: r <= 3 } : null; }).filter(Boolean);
+    out.jnTopAt = s.jnLiveAt ? fdt(s.jnLiveAt).split(' ')[1] + ' 更新' : '';
     out.jnTop = top.slice(0, 10).map(x => ({ r: x.rank, n: x.name || '—', v: this.n(x.score), medal: x.rank <= 3, mc: ['', this.txt('#f5b301'), this.txt('#9aa5b1'), this.txt('#cd7f32')][x.rank] || 'var(--text-3)' }));
     out.jnHasLive = out.jnTiers.length > 0 || out.jnTop.length > 0;
     out.jnNoTop = !out.jnTop.length && !!(s.jnLiveErr || s.jnLiveAt);   // 抓過了卻沒有前十：給重試鈕，不留空卡
@@ -8910,10 +8909,13 @@ class Component extends DCLogic {
       when: fdt(g[3]) + ' – ' + fdt(g[4]), left: g[3] > now ? left(g[3] - now) + '後開放' : '剩 ' + left(g[4] - now),
       soon: g[3] > now, pu: (g[6] || []).filter(c => c[5]).map(cardChip), hasPu: (g[6] || []).some(c => c[5]) });
     const ga = D.gachas || [];
-    out.jnGaOpen = ga.filter(g => g[3] <= now && now < g[4]).sort((a, b) => (b[2] === 'ceil') - (a[2] === 'ceil') || a[4] - b[4]).map(gaRow);
+    const gaO = ga.filter(g => g[3] <= now && now < g[4]).sort((a, b) => (b[2] === 'ceil') - (a[2] === 'ceil') || a[4] - b[4]).map(gaRow);
     out.jnGaSoon = ga.filter(g => g[3] > now).map(gaRow);
     out.jnHasGaSoon = out.jnGaSoon.length > 0;
-    out.jnGaN = out.jnGaOpen.length + ' 個開放中' + (out.jnGaSoon.length ? '・' + out.jnGaSoon.length + ' 個即將開放' : '');
+    out.jnGaN = gaO.length + ' 個開放中' + (out.jnGaSoon.length ? '・' + out.jnGaSoon.length + ' 個即將開放' : '');
+    // 卡池常常十幾個同時開：先列限定／PU 排前面的 4 個，其餘按鈕展開
+    out.jnGaMore = !s.jnGaAll && gaO.length > 4 ? '再顯示 ' + (gaO.length - 4) + ' 個卡池 ▾' : '';
+    out.jnGaOpen = out.jnGaMore ? gaO.slice(0, 4) : gaO;
     /* 新曲：依公開時間，還沒公開的標「即將公開」 */
     out.jnSongs = (D.songs || []).slice(0, 12).map(m => ({ id: m[0], t: m[1], by: [m[2], m[3]].filter((v, i, a) => v && v !== '-' && a.indexOf(v) === i).join('／'),
       img: this.ASSET + '/music/jacket/' + m[5] + '/' + m[5] + '.webp', when: m[4] > now ? left(m[4] - now) + '後公開' : fd(m[4]), soon: m[4] > now, past: m[4] <= now }));
@@ -9852,7 +9854,7 @@ class Component extends DCLogic {
     cards: ['dbq', 'cdUnit', 'cdChar', 'cdAttr', 'cdRar', 'cdSup', 'cdSort', 'cdFut'], chars: ['dbq'], fixtures: ['dbq', 'fixGenre', 'fixSub', 'fixChar', 'fixAttr', 'fixSort'], costumes: ['dbq', 'cosPart', 'cosSrc', 'cosRar', 'cosSex', 'cosChar', 'cosSort', 'cosFut'], exchanges: ['dbq', 'exCat', 'exStat'], mstalk: ['dbq', 'mstView', 'mstUnit', 'mstChar', 'mstStat', 'mstKind', 'mstOwnF'], materials: ['dbq', 'matType'], comics: ['dbq'],
     ost: ['dbq', 'ostCat', 'ostUnit'], karaoke: ['krSong'], lives: ['dbq', 'liveType', 'liveStat'], news: ['dbq', 'newsTag', 'newsStat'], story: ['stTab', 'stEvent', 'stChar', 'stArea', 'dbq'], stickers: ['stkChar', 'stkq'],
     guesswho: ['qzDiff', 'qzTime'], guessjacket: ['qzDiff', 'qzOpts', 'qzTime'], car: ['g', 'car', 'carView', 'carTab', 'carStView'],
-    lookup: ['luId'], profile: ['pfId', 'pfVs'], deckpro: ['rs'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort', 'clFut', 'clPick'], gachasim: ['gsGid'] };
+    lookup: ['luId'], evinfo: ['eiId'], profile: ['pfId', 'pfVs'], deckpro: ['rs'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort', 'clFut', 'clPick'], gachasim: ['gsGid'] };
   /* 路徑形式的網址（/songs、/recap?recapEv=183）：正式站一律用；本機 python http.server 只會給 /app.html，
      所以主機名是 localhost／127.0.0.1 且目前在 .html 上時維持 ?page=（重新整理才不會 404）。讀網址兩種都認得。 */
   _pathMode() {
@@ -14929,15 +14931,17 @@ class Component extends DCLogic {
       onSrvClose: () => this.setState({ srvMenu: false }),
       onSrvPick: e => { const v = e.currentTarget.dataset.v; this.setSrv(v); },
       /* 日服現況在台服模式下的「完整排名／查名次」：先把整站切到日服再進那一頁，不然會打開台服的排名與查詢 */
-      onJnSrvGo: e => { const p = e.currentTarget.dataset.p; if (!p) return; if (this.SRV === 'jp') { this.go(p); return; }
+      onJnSrvGo: e => { const p = e.currentTarget.dataset.p, ei = e.currentTarget.dataset.ei; if (!p) return; if (this.SRV === 'jp') { if (ei) this.setState({ eiId: +ei, eiQ: '' }); this.go(p); return; }   // data-ei：日服現況的活動列，直接開那一期
         try { localStorage.setItem('sekai-srv', 'jp'); } catch (err) {}
-        const u = new URL(location.href); u.searchParams.set('srv', 'jp'); u.searchParams.set('page', p); this.setState({ srvSwitching: 'jp' }); setTimeout(() => location.assign(u.toString()), 260); },
+        const u = new URL(location.href); u.searchParams.set('srv', 'jp'); u.searchParams.set('page', p); if (ei) u.searchParams.set('eiId', ei); this.setState({ srvSwitching: 'jp' }); setTimeout(() => location.assign(u.toString()), 260); },
       onSrvTw: () => this.setSrv('tw'),
       onLangPick: e => { const v = e.currentTarget.dataset.v; this.setLang(v); clearTimeout(this._srvMT); this._srvMT = setTimeout(() => this.setState({ srvMenu: false }), 380); },
       onLangHintYes: () => this.setLang(this.state.langHint),
       onLangHintNo: () => this.setState({ langHint: '' }),
       onJnRetry: () => { this.setState({ jnErr: '' }); this.loadJpNow(); },
       onJnLive: () => this.jnLoadLive(),
+      // 日服新曲：歌曲清單有收錄就開歌曲詳情；剛公布、清單還沒更新的給一句提示
+      onJnSong: e => { const id = +e.currentTarget.dataset.id; this.loadSongs().then(() => { if ((this.state.songs || []).some(x => x.id === id)) { this.loadSongMeta(); this.setState({ songId: id }); } else this._toast(this.state.songLoad ? '歌曲清單載入中…' : '歌曲清單還沒收錄這首，過一兩天再來'); }); },
       onAiDual: () => this.loadAi().then(() => this.setAiDual(!this.state.aiDual)).catch(() => {}),
       onTone: e => { const v = e.currentTarget.dataset.v; this._reveal(e, () => { this.setState({ tone: v }); this.applyTone(v); }); },
       onIntroPlay: () => this.playIntro('show'),
