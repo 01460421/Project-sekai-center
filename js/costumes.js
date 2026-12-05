@@ -19,8 +19,11 @@ export function cosMembers() {
       ['body', 'head', 'hair'].forEach(k => (r[8][k] || []).forEach(v => list.push({ name: PART[k] + '・' + colName(v[0]), sub: PART[k] + ' ' + colName(v[0]).replace('原版顏色', '原色').replace('其他顏色', '配色'), img: this.cosImg(v[1]), hasImg: true })));
       (r[10] || []).forEach(e => (e[2] || []).forEach(v => list.push({ name: (this.charShort(e[0]) || '#' + e[0]) + ' 專屬' + (PART[e[1]] || e[1]), sub: (this.charShort(e[0]) || '') + ' ' + (PART[e[1]] || ''), img: this.cosImg(v[1]), hasImg: true })));
       return {
-        related: [{ n: '3D 試穿', p: 'cos3d', patch: { c3Char: (r[7].includes(this.state.cosChar) ? this.state.cosChar : r[7][0] || ((r[10] || [])[0] || [])[0] || 1), c3Pend: r[0] } }].concat(r[9].slice(0, 6).map(id => ({ n: (cardOf[id] || [])[7] ? '卡片：' + cardOf[id][7] : '卡片 #' + id, p: 'cards', patch: { dbPick: { kind: 'card', id } } }))),
-        title: r[1], sub: '服裝 #' + r[0] + ' · ' + SRC[r[4]] + '取得', img: this.cosImg((p0[0] || [])[1]), imgRatio: '1/1', wide: list.length > 8,
+        // 可穿角色不多（≤6 位）時每位給一顆「用這位 3D 試穿」，不用再去試衣間重選角色
+        related: [{ n: '3D 試穿', p: 'cos3d', patch: { c3Char: (r[7].includes(this.state.cosChar) ? this.state.cosChar : r[7][0] || ((r[10] || [])[0] || [])[0] || 1), c3Pend: r[0] } }]
+          .concat(r[7].length > 1 && r[7].length <= 6 ? r[7].filter(c => c !== (r[7].includes(this.state.cosChar) ? this.state.cosChar : r[7][0])).map(c => ({ n: (this.charShort(c) || '#' + c) + ' 試穿', p: 'cos3d', patch: { c3Char: c, c3Pend: r[0] } })) : [])
+          .concat(r[9].slice(0, 6).map(id => ({ n: (cardOf[id] || [])[7] ? '卡片：' + cardOf[id][7] : '卡片 #' + id, p: 'cards', patch: { dbPick: { kind: 'card', id } } }))),
+        title: r[1], sub: '服裝 #' + r[0] + ' · ' + (r[4] === 2 ? '其他取得（活動、兌換等，資料未細分）' : SRC[r[4]] + '取得'), img: this.cosImg((p0[0] || [])[1]), imgRatio: '1/1', wide: list.length > 8,
         chips: [{ n: r[2] ? '稀有' : '一般', bg: r[2] ? '#8a55c8' : 'var(--text-3)' }, { n: ['女性用', '男性用', '男女皆可'][this.cosSex(r)], bg: 'var(--accent-solid)' }].concat(this.cosFuture(r) ? [{ n: '台服未上線', bg: '#c94a5c' }] : [])
           .concat(['body', 'head', 'hair'].filter(k => r[8][k]).map(k => ({ n: PART[k] + ' ' + r[8][k].length + ' 色', bg: 'var(--text-3)' }))),
         rows: [{ l: '設計者', v: r[5] || '未標示' }, { l: '上線日', v: !r[6] ? '初期就有或未標示' : this.cosFuture(r) ? '尚未上線（預定 ' + this.cosPub(r) + '）' : this.cosPub(r) }, { l: '可穿角色', v: chars || '—' }]
@@ -47,14 +50,15 @@ export function cosMembers() {
         const thumb = r => { const p0 = r[8].body || r[8].head || r[8].hair || []; return this.cosImg((p0[0] || [])[1]); };
         out.cosPartChips = [['', '全部部位'], ['body', '服裝'], ['head', '頭飾'], ['hair', '髮型']].map(([v, n]) => Object.assign({ v, n }, chip(s.cosPart === v)));
         out.cosSrcChips = [[-1, '全部來源'], [0, '卡片'], [1, '商店'], [2, '其他']].map(([v, n]) => Object.assign({ v, n }, chip(s.cosSrc === v)));
-        out.cosRarChips = [[-1, '全部'], [1, '稀有'], [0, '一般']].map(([v, n]) => Object.assign({ v, n }, chip(s.cosRar === v)));
+        out.cosRarChips = [[-1, '全部稀有度'], [1, '稀有'], [0, '一般']].map(([v, n]) => Object.assign({ v, n }, chip(s.cosRar === v)));
         out.cosFutChips = [[0, '只看已上線'], [1, '含未上線（' + nFut + '）']].map(([v, n]) => Object.assign({ v, n }, chip((s.cosFut || 0) === v)));
-        out.cosSexChips = [[-1, '不限'], [0, '女性'], [1, '男性'], [2, '男女皆可']].map(([v, n]) => Object.assign({ v, n }, chip(s.cosSex === v)));
+        out.cosSexChips = [[-1, '不限性別'], [0, '女性'], [1, '男性'], [2, '男女皆可']].map(([v, n]) => Object.assign({ v, n }, chip(s.cosSex === v)));
         out.cosSortChips = [['new', '新到舊'], ['old', '舊到新'], ['id', '編號']].map(([v, n]) => Object.assign({ v, n }, chip((s.cosSort || 'new') === v)));
         out.cosCharChips = [{ v: 0, n: '全部角色' }].concat(Array.from({ length: 26 }, (_, i) => ({ v: i + 1, n: this.charShort(i + 1) || '#' + (i + 1) }))).map(c => Object.assign(c, chip(s.cosChar === c.v, c.v ? this.CHARA_COLOR[c.v] : '')));
         this._dbNav = { kind: 'cos', ids: all.map(r => r[0]) };
         out.cosRows = page(all, 48).map(r => ({ id: r[0], name: r[1], img: thumb(r),
-          sub: SRC[r[4]] + (r[2] ? ' · 稀有' : '') + (this.cosFuture(r) ? ' · 未上線' : r[6] ? ' · ' + this.cosPub(r) : '') }));
+          // 日期獨立一行：桌機 7 欄時跟來源擠在同一行會被截斷
+          sub: SRC[r[4]] + (r[2] ? ' · 稀有' : ''), date: this.cosFuture(r) ? '未上線' : r[6] ? this.cosPub(r) : '' }));
         const r = d && pick('cos') != null ? d.rows.find(x => x[0] === pick('cos')) : null;
         if (r) view = this.cosDetail(d, r, cardOf);
       return view;

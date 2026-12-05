@@ -2,16 +2,19 @@
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
   <div class="u-a3">
     <div class="u-fcml21" style="margin:0 0 10px">台服全卡片的技能資料：依稀有度、屬性、技能類型、角色篩選與搜尋，點卡片看特訓前後卡面、滿等三維與 Lv.1–4 技能效果。資料：官方 master（cards／skills），每天同步；數值是各等級的技能效果值。</div>
-    <input type="search" class="cl-search" placeholder="搜尋卡名、角色、技能名、招募語…" value="{{ clQ }}" onInput="{{ onClField }}" data-k="clQ">
+    <input type="search" class="cl-search" enterkeyhint="search" aria-label="搜尋卡片技能" placeholder="搜尋卡名、角色、技能名、招募語…" value="{{ clQ }}" onInput="{{ onClField }}" data-k="clQ">
     <sc-if value="{{ clReady }}">
-      <div class="cl-row"><span class="cl-lbl">稀有度</span><div class="chips-scroll cl-chips"><sc-for list="{{ clRarChips }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ onClChip }}" data-k="{{ c.k }}" data-v="{{ c.v }}" style="padding:5px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap">{{ c.n }}</button></sc-for></div></div>
-      <div class="cl-row"><span class="cl-lbl">屬性</span><div class="chips-scroll cl-chips"><sc-for list="{{ clAttrChips }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ onClChip }}" data-k="{{ c.k }}" data-v="{{ c.v }}" style="padding:5px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap">{{ c.n }}</button></sc-for></div></div>
-      <div class="cl-row"><span class="cl-lbl">技能</span><div class="chips-scroll cl-chips"><sc-for list="{{ clSkChips }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ onClChip }}" data-k="{{ c.k }}" data-v="{{ c.v }}" style="padding:5px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap">{{ c.n }}</button></sc-for></div></div>
-      <div class="cl-row"><span class="cl-lbl">角色</span><div class="chips-scroll cl-chips"><sc-for list="{{ clCharChips }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ onClChip }}" data-k="{{ c.k }}" data-v="{{ c.v }}" style="padding:5px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap">{{ c.n }}</button></sc-for></div></div>
-      <div class="cl-row"><span class="cl-lbl">排序</span><div class="chips-scroll cl-chips"><sc-for list="{{ clSortChips }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ onClChip }}" data-k="{{ c.k }}" data-v="{{ c.v }}" style="padding:5px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap">{{ c.n }}</button></sc-for></div></div>
+      <div class="cl-row"><span class="cl-lbl">稀有度</span><div class="chips-scroll cl-chips"><sc-for list="{{ clRarChips }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ onClChip }}" data-k="{{ c.k }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div></div>
+      <div class="cl-row"><span class="cl-lbl">屬性</span><div class="chips-scroll cl-chips"><sc-for list="{{ clAttrChips }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ onClChip }}" data-k="{{ c.k }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div></div>
+      <div class="cl-row"><span class="cl-lbl">技能</span><div class="chips-scroll cl-chips"><sc-for list="{{ clSkChips }}" as="c" hint-placeholder-count="5"><button type="button" title="{{ c.t }}" onClick="{{ onClChip }}" data-k="{{ c.k }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div></div>
+      <div class="cl-row"><span class="cl-lbl">角色</span><div class="chips-scroll cl-chips"><sc-for list="{{ clCharChips }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ onClChip }}" data-k="{{ c.k }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div></div>
+      <div class="cl-row"><span class="cl-lbl">上線</span><div class="chips-scroll cl-chips"><sc-for list="{{ clFutChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ onClChip }}" data-k="{{ c.k }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div></div>
+      <div class="cl-row"><span class="cl-lbl">排序</span><div class="chips-scroll cl-chips"><sc-for list="{{ clSortChips }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ onClChip }}" data-k="{{ c.k }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div></div>
       <div class="u-fc2" style="margin:8px 0">{{ clCount }}</div>
       <sc-if value="{{ clHasDetail }}">
-      <div class="cl-detail">
+      <div class="cl-detail" role="region" aria-label="{{ clDetail.name }}">
+        <!-- 右上角關閉（也可按 Esc）：手機面板很長，底部的「收合」要捲完才看得到 -->
+        <button type="button" class="cl-x" onClick="{{ onClClose }}" aria-label="關閉" title="關閉（Esc）"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
         <div class="cl-arts"><img src="{{ clDetail.artN }}" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="特訓前卡面" onError="{{ onImgErr }}" data-fb="opacity"><sc-if value="{{ clDetail.hasT }}"><img src="{{ clDetail.artT }}" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="特訓後卡面" onError="{{ onImgErr }}" data-fb="opacity"></sc-if></div>
         <div class="cl-info">
           <div class="cl-title">{{ clDetail.name }} <span class="sm-tag">{{ clDetail.rar }}</span> <span class="sm-tag" style="background:color-mix(in oklab,{{ clDetail.attrColor }} 16%,transparent);color:{{ clDetail.attrColor }}">{{ clDetail.attr }}</span></div>
@@ -28,8 +31,8 @@
       <sc-if value="{{ clEmpty }}"><div class="empty"><b>沒有符合條件的卡片</b>試著放寬篩選條件，或清空搜尋。</div></sc-if>
       <div class="cl-grid">
         <sc-for list="{{ clRows }}" as="c" hint-placeholder-count="12">
-          <button type="button" class="cl-card" onClick="{{ onClPick }}" data-id="{{ c.id }}" style="box-shadow:{{ c.ring }}">
-            <div class="cl-im"><img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" decoding="async" alt="" onError="{{ onImgErr }}" data-fb="opacity"><span class="cl-rar">{{ c.rar }}</span><span class="cl-attr" style="background:{{ c.attrColor }}">{{ c.attr }}</span></div>
+          <button type="button" class="cl-card" onClick="{{ onClPick }}" data-id="{{ c.id }}" aria-pressed="{{ c.on }}" style="box-shadow:{{ c.ring }}">
+            <div class="cl-im"><img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" decoding="async" alt="" onError="{{ onImgErr }}" data-fb="opacity"><span class="cl-rar">{{ c.rar }}</span><span class="cl-attr" style="background:{{ c.attrColor }}">{{ c.attr }}</span><sc-if value="{{ c.fut }}"><span class="db-fut">台服未上線</span></sc-if></div>
             <div class="cl-nm">{{ c.name }}</div>
             <div class="cl-ch">{{ c.ch }}</div>
             <div class="cl-sk"><span class="sm-tag" style="background:color-mix(in oklab,{{ c.groupColor }} 16%,transparent);color:{{ c.groupColor }}">{{ c.group }}</span><span class="cl-skn">{{ c.skName }}</span></div>
@@ -37,7 +40,7 @@
           </button>
         </sc-for>
       </div>
-      <sc-if value="{{ clMore }}"><button type="button" class="sm-btn" style="width:100%;margin-top:12px" onClick="{{ onClMore }}">再顯示 48 張</button></sc-if>
+      <sc-if value="{{ clMore }}"><button type="button" class="sm-btn" style="width:100%;margin-top:12px;min-height:40px" onClick="{{ onClMore }}">再顯示 48 張</button></sc-if>
     </sc-if>
     <sc-if value="{{ clLoading }}"><div class="empty loading">卡片資料載入中…</div></sc-if>
     <sc-if value="{{ clErr }}"><div class="empty">{{ clErr }}</div></sc-if>

@@ -4,6 +4,7 @@
     <div class="c3-wrap">
       <div class="c3-stage-col">
         <div class="c3-stage">
+          <div class="c3-tip" aria-hidden="true">{{ c3Hint }}</div>
           <sc-if value="{{ c3Ready }}"><div class="c3-cv" ref="{{ c3Ref }}"></div></sc-if>
           <sc-if value="{{ c3HasMsg }}"><div class="c3-msg" role="status" aria-live="polite" style="color:{{ c3MsgColor }}">{{ c3Msg }}</div></sc-if>
           <sc-if value="{{ c3Loading }}"><div class="c3-msg" role="status">載入中…</div></sc-if>
@@ -14,19 +15,20 @@
           <button type="button" class="set-btn" onClick="{{ onC3 }}" data-act="shot">存成圖片</button>
         </div>
         <div class="c3-now">{{ c3Now }}</div>
-        <div class="c3-hint">拖曳旋轉、滾輪或雙指縮放、右鍵或雙指拖曳平移。模型與貼圖即時從 sekai.best 的公開素材站載入，第一次每套約 5～9 MB。</div>
+        <!-- 素材來源已寫在頁首的 Beta 提示，這裡只留操作說明與流量提醒 -->
+        <div class="c3-hint">{{ c3Hint }}第一次載入每套約 5～9 MB。</div>
       </div>
 
       <div class="c3-side">
-        <div class="c3-label">角色</div>
-        <div class="c3-chars">
+        <div class="c3-label" id="c3CharLbl">角色</div>
+        <div class="c3-chars" role="group" aria-labelledby="c3CharLbl">
           <sc-for list="{{ c3Chars }}" as="c" hint-placeholder-count="26">
             <button type="button" onClick="{{ onC3 }}" data-ch="{{ c.v }}" aria-pressed="{{ c.on }}" style="border-color:{{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button>
           </sc-for>
         </div>
         <div class="c3-tabs" role="tablist">
           <sc-for list="{{ c3Tabs }}" as="t" hint-placeholder-count="3">
-            <button type="button" role="tab" aria-selected="{{ t.on }}" onClick="{{ onC3 }}" data-tab="{{ t.v }}" style="background:{{ t.bg }};color:{{ t.fg }}">{{ t.n }}</button>
+            <button type="button" role="tab" aria-selected="{{ t.on }}" aria-controls="c3Panel" onClick="{{ onC3 }}" data-tab="{{ t.v }}" style="background:{{ t.bg }};color:{{ t.fg }}">{{ t.n }}</button>
           </sc-for>
         </div>
         <sc-if value="{{ c3HasColors }}">
@@ -38,10 +40,10 @@
           </div>
         </sc-if>
         <input type="search" class="c3-q" placeholder="搜尋名稱" aria-label="搜尋名稱" value="{{ c3Q }}" onInput="{{ onC3Q }}">
-        <div class="c3-grid">
+        <div class="c3-grid" id="c3Panel" role="tabpanel">
           <sc-for list="{{ c3Rows }}" as="r" hint-placeholder-count="12">
             <button type="button" class="c3-item" onClick="{{ onC3 }}" data-pick="{{ r.id }}" aria-pressed="{{ r.on }}" title="{{ r.name }}" style="border-color:{{ r.bd }};background:{{ r.bg }}">
-              <span class="c3-thumb"><sc-if value="{{ r.hasImg }}"><img src="{{ r.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt=""></sc-if></span>
+              <span class="c3-thumb"><sc-if value="{{ r.none }}"><span class="c3-none" aria-hidden="true">↺</span></sc-if><sc-if value="{{ r.hasImg }}"><img src="{{ r.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt=""></sc-if></span>
               <span class="c3-name">{{ r.name }}</span>
             </button>
           </sc-for>

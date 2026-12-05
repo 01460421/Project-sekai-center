@@ -14,35 +14,30 @@
 
     <sc-if value="{{ isCards }}">
       <sc-if value="{{ cdQueryHint }}"><div style="font-size:12px;color:var(--accent-deep);margin-bottom:8px">{{ cdQueryHint }}</div></sc-if>
-      <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
-        <sc-for list="{{ cdUnitChips }}" as="c" hint-placeholder-count="7">
-          <button type="button" onClick="{{ onDbChip }}" data-k="cdUnit" data-v="{{ c.v }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;transition:background .14s">{{ c.n }}</button>
-        </sc-for>
-      </div>
-      <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
-        <sc-for list="{{ cdCharChips }}" as="c" hint-placeholder-count="26">
-          <button type="button" onClick="{{ onDbChip }}" data-k="cdChar" data-v="{{ c.v }}" data-num="1" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;transition:background .14s">{{ c.n }}</button>
-        </sc-for>
-      </div>
-      <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
-        <sc-for list="{{ cdAttrChips }}" as="c" hint-placeholder-count="6">
-          <button type="button" onClick="{{ onDbChip }}" data-k="cdAttr" data-v="{{ c.v }}" data-num="1" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;transition:background .14s">{{ c.n }}</button>
-        </sc-for>
-      </div>
-      <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
-        <sc-for list="{{ cdRarChips }}" as="c" hint-placeholder-count="6">
-          <button type="button" onClick="{{ onDbChip }}" data-k="cdRar" data-v="{{ c.v }}" data-num="1" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;transition:background .14s">{{ c.n }}</button>
-        </sc-for>
-      </div>
-      <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
-        <sc-for list="{{ cdSupChips }}" as="c" hint-placeholder-count="8">
-          <button type="button" onClick="{{ onDbChip }}" data-k="cdSup" data-v="{{ c.v }}" data-num="1" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;transition:background .14s">{{ c.n }}</button>
-        </sc-for>
-      </div>
-      <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
-        <sc-for list="{{ cdSortChips }}" as="c" hint-placeholder-count="3">
-          <button type="button" onClick="{{ onDbChip }}" data-k="cdSort" data-v="{{ c.v }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;transition:background .14s">{{ c.n }}</button>
-        </sc-for>
+      <!-- 每排前面標組名（同卡片技能庫的 .cl-lbl）；手機只留團體、角色兩排，其他收進「更多篩選」（dbXf），卡片才不會被擠到首屏外 -->
+      <div class="db-frow"><span class="cl-lbl">團體</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+        <sc-for list="{{ cdUnitChips }}" as="c" hint-placeholder-count="7"><button type="button" onClick="{{ onDbChip }}" data-k="cdUnit" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" title="{{ c.t }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+      </div></div>
+      <div class="db-frow"><span class="cl-lbl">角色</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+        <sc-for list="{{ cdCharChips }}" as="c" hint-placeholder-count="26"><button type="button" onClick="{{ onDbChip }}" data-k="cdChar" data-v="{{ c.v }}" data-num="1" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+      </div></div>
+      <button type="button" class="db-xf-btn" onClick="{{ onDbXf }}" aria-expanded="{{ dbXf }}">{{ dbXfLabel }}</button>
+      <div class="db-xf {{ dbXfCls }}">
+      <div class="db-frow"><span class="cl-lbl">屬性</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+        <sc-for list="{{ cdAttrChips }}" as="c" hint-placeholder-count="6"><button type="button" onClick="{{ onDbChip }}" data-k="cdAttr" data-v="{{ c.v }}" data-num="1" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+      </div></div>
+      <div class="db-frow"><span class="cl-lbl">稀有度</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+        <sc-for list="{{ cdRarChips }}" as="c" hint-placeholder-count="6"><button type="button" onClick="{{ onDbChip }}" data-k="cdRar" data-v="{{ c.v }}" data-num="1" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+      </div></div>
+      <div class="db-frow"><span class="cl-lbl">來源</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+        <sc-for list="{{ cdSupChips }}" as="c" hint-placeholder-count="8"><button type="button" onClick="{{ onDbChip }}" data-k="cdSup" data-v="{{ c.v }}" data-num="1" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+      </div></div>
+      <div class="db-frow"><span class="cl-lbl">上線</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+        <sc-for list="{{ cdFutChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ onDbChip }}" data-k="cdFut" data-v="{{ c.v }}" data-num="1" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+      </div></div>
+      <div class="db-frow"><span class="cl-lbl">排序</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+        <sc-for list="{{ cdSortChips }}" as="c" hint-placeholder-count="7"><button type="button" onClick="{{ onDbChip }}" data-k="cdSort" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+      </div></div>
       </div>
     </sc-if>
     <sc-if value="{{ isExchanges }}">
@@ -55,42 +50,32 @@
       <div style="font-size:11px;color:var(--text-3);margin:2px 0 10px">價格與期間取自台服官方資料；獎勵內容台服沒有公開，取日服同編號的兌換項目（兩服共用編號、價格一致），名稱用台服譯名。</div>
     </sc-if>
     <sc-if value="{{ isCostumes }}">
-      <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
-        <sc-for list="{{ cosPartChips }}" as="c" hint-placeholder-count="4">
-          <button type="button" onClick="{{ onDbChip }}" data-k="cosPart" data-v="{{ c.v }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button>
-        </sc-for>
-      </div>
-      <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
-        <sc-for list="{{ cosSrcChips }}" as="c" hint-placeholder-count="4">
-          <button type="button" onClick="{{ onDbChip }}" data-k="cosSrc" data-v="{{ c.v }}" data-num="1" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button>
-        </sc-for>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:14px;margin-bottom:8px">
-        <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
-          <sc-for list="{{ cosRarChips }}" as="c" hint-placeholder-count="3">
-            <button type="button" onClick="{{ onDbChip }}" data-k="cosRar" data-v="{{ c.v }}" data-num="1" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button>
-          </sc-for>
+      <!-- 同卡片圖鑑：每組標組名；手機只留部位、角色，其他收進「更多篩選」 -->
+      <div class="db-frow"><span class="cl-lbl">部位</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+        <sc-for list="{{ cosPartChips }}" as="c" hint-placeholder-count="4"><button type="button" onClick="{{ onDbChip }}" data-k="cosPart" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+      </div></div>
+      <div class="db-frow"><span class="cl-lbl">角色</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+        <sc-for list="{{ cosCharChips }}" as="c" hint-placeholder-count="27"><button type="button" onClick="{{ onDbChip }}" data-k="cosChar" data-v="{{ c.v }}" data-num="1" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+      </div></div>
+      <button type="button" class="db-xf-btn" onClick="{{ onDbXf }}" aria-expanded="{{ dbXf }}">{{ dbXfLabel }}</button>
+      <div class="db-xf {{ dbXfCls }}">
+      <div class="db-frow"><span class="cl-lbl">來源</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+        <sc-for list="{{ cosSrcChips }}" as="c" hint-placeholder-count="4"><button type="button" onClick="{{ onDbChip }}" data-k="cosSrc" data-v="{{ c.v }}" data-num="1" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+      </div></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:8px">
+          <div class="db-fgrp"><span class="cl-lbl">稀有度</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+            <sc-for list="{{ cosRarChips }}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{ onDbChip }}" data-k="cosRar" data-v="{{ c.v }}" data-num="1" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+          </div></div>
+          <div class="db-fgrp"><span class="cl-lbl">性別</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+            <sc-for list="{{ cosSexChips }}" as="c" hint-placeholder-count="4"><button type="button" onClick="{{ onDbChip }}" data-k="cosSex" data-v="{{ c.v }}" data-num="1" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+          </div></div>
+          <div class="db-fgrp"><span class="cl-lbl">上線</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+            <sc-for list="{{ cosFutChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ onDbChip }}" data-k="cosFut" data-v="{{ c.v }}" data-num="1" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+          </div></div>
+          <div class="db-fgrp"><span class="cl-lbl">排序</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+            <sc-for list="{{ cosSortChips }}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{ onDbChip }}" data-k="cosSort" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+          </div></div>
         </div>
-        <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
-          <sc-for list="{{ cosSexChips }}" as="c" hint-placeholder-count="3">
-            <button type="button" onClick="{{ onDbChip }}" data-k="cosSex" data-v="{{ c.v }}" data-num="1" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button>
-          </sc-for>
-        </div>
-        <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
-          <sc-for list="{{ cosFutChips }}" as="c" hint-placeholder-count="2">
-            <button type="button" onClick="{{ onDbChip }}" data-k="cosFut" data-v="{{ c.v }}" data-num="1" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button>
-          </sc-for>
-        </div>
-        <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
-          <sc-for list="{{ cosSortChips }}" as="c" hint-placeholder-count="3">
-            <button type="button" onClick="{{ onDbChip }}" data-k="cosSort" data-v="{{ c.v }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button>
-          </sc-for>
-        </div>
-      </div>
-      <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
-        <sc-for list="{{ cosCharChips }}" as="c" hint-placeholder-count="27">
-          <button type="button" onClick="{{ onDbChip }}" data-k="cosChar" data-v="{{ c.v }}" data-num="1" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button>
-        </sc-for>
       </div>
       <div style="font-size:11px;color:var(--text-3);margin:2px 0 10px">服裝資料整理自 Moesekai（pjsk.moe）公開的台服服裝表，每天更新；縮圖取自遊戲素材。</div>
     </sc-if>
@@ -245,6 +230,7 @@
               <img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:100%;height:100%;object-fit:cover;display:block">
               <span style="position:absolute;left:6px;top:6px;padding:2px 7px;border-radius:999px;background:{{ c.attrBg }};color:{{ c.attrFg }};font-size:11px;font-weight:800">{{ c.attr }}</span>
               <span style="position:absolute;right:6px;top:6px;padding:2px 7px;border-radius:999px;background:rgba(10,14,28,.6);color:#ffd94d;font-size:11px;font-weight:800">{{ c.rar }}</span>
+              <sc-if value="{{ c.fut }}"><span class="db-fut">台服未上線</span></sc-if>
             </div>
             <div style="padding:7px 9px 8px"><div style="font-size:12px;font-weight:700;color:var(--ink);line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.7em">{{ c.name }}</div><div style="font-size:11px;color:var(--text-3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.sub }}</div></div>
           </div>
@@ -255,20 +241,19 @@
     <!-- 角色：依團分區，點角色開檔案 -->
     <sc-if value="{{ isChars }}">
       <sc-for list="{{ charUnits }}" as="u" hint-placeholder-count="6">
-        <div style="border:1px solid var(--border);border-top:3px solid {{ u.color }};border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:14px 16px 16px;margin-bottom:12px">
-          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px">
-            <span style="font-size:16px;font-weight:800;color:{{ u.tcolor }}">{{ u.name }}</span>
-            <span style="font-size:12px;color:var(--text-3);line-height:1.55">{{ u.sentence }}</span>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,118px),1fr));gap:10px">
+        <!-- 各團分區用 2.0 的 .set-card：標題一行、介紹一行，每團排版一致 -->
+        <section class="set-card ch-unit" style="border-top:3px solid {{ u.color }};margin-bottom:12px">
+          <div class="ch-uh"><b style="color:{{ u.tcolor }}">{{ u.name }}</b><span>{{ u.sentence }}</span></div>
+          <div class="ch-grid">
             <sc-for list="{{ u.chars }}" as="c" hint-placeholder-count="6">
               <div role="button" tabindex="0" onClick="{{ onDbPick }}" data-kind="char" data-id="{{ c.id }}" data-num="1" title="{{ c.name }}" style="cursor:pointer;border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;background:color-mix(in oklab,{{ c.color }} 12%,var(--card-2));transition:transform .18s">
-                <div style="position:relative;aspect-ratio:3/4;overflow:hidden"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="position:absolute;left:6px;right:6px;top:6px;bottom:0;width:calc(100% - 12px);height:calc(100% - 6px);object-fit:contain;object-position:center bottom;display:block"></div>
+                <!-- 立繪原圖是細長的名牌圖：用 cover 對準上半身，不再在 3:4 框裡縮成中間一條 -->
+                <div style="position:relative;aspect-ratio:3/4;overflow:hidden"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 8%;display:block"></div>
                 <div style="padding:7px 8px 9px;font-size:12px;font-weight:800;color:var(--ink);text-align:center;border-top:2px solid {{ c.color }}">{{ c.name }}</div>
               </div>
             </sc-for>
           </div>
-        </div>
+        </section>
       </sc-for>
     </sc-if>
 
@@ -289,7 +274,7 @@
         <sc-for list="{{ cosRows }}" as="c" hint-placeholder-count="12">
           <div role="button" tabindex="0" onClick="{{ onDbPick }}" data-kind="cos" data-id="{{ c.id }}" data-num="1" title="{{ c.name }}" style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);cursor:pointer;overflow:hidden;transition:transform .18s,box-shadow .18s">
             <div style="aspect-ratio:1;background:var(--card-2);display:grid;place-items:center;padding:8px"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:100%;height:100%;object-fit:contain;display:block"></div>
-            <div style="padding:7px 9px 9px"><div style="font-size:12px;font-weight:700;color:var(--ink);line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.7em">{{ c.name }}</div><div style="font-size:11px;color:var(--text-3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.sub }}</div></div>
+            <div style="padding:7px 9px 9px"><div style="font-size:12px;font-weight:700;color:var(--ink);line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.7em">{{ c.name }}</div><div style="font-size:11px;color:var(--text-3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.sub }}</div><div style="font-size:11px;color:var(--text-3);font-family:var(--font-num);min-height:1.4em">{{ c.date }}</div></div>
           </div>
         </sc-for>
       </div>

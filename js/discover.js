@@ -33,7 +33,7 @@ const NEXT = {
   art: [['cards', '回到卡片圖鑑'], ['namecard', '把卡面拼成自訂名片']],
   bonuscards: [['event', '當期活動總覽'], ['deckpro', '用加成卡組隊算活動 P']],
   skillmult: [['deckpro', '照倍率組出最佳隊伍'], ['cardlib', '看每張卡的技能敘述']],
-  chars: [['cards', '這位角色的所有卡'], ['story', '他的劇情'], ['costumes', '他能穿的服裝']],
+  chars: [['cards', '角色的所有卡片'], ['story', '角色劇情'], ['costumes', '可穿的服裝']],   // 這裡還沒選角色，也不預設性別
   costumes: [['cards', '服裝對應的卡片'], ['chars', '角色圖鑑'], ['x_live2d', '看服裝的 Live2D 模型']],
   collect: [['rate', '卡片收集率'], ['evinfo', '稱號和貼圖從哪期活動拿']],
   songs: [['x_starmap', '全曲庫化成一片星空'], ['x_soundprint', '每首歌的聲音指紋'], ['chart', '把譜面攤成一張圖']],

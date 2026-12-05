@@ -2,14 +2,28 @@
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
   <div class="u-a3">
     <div style="display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:12px">
-      <div style="display:inline-flex;gap:3px;padding:4px;border:1px solid var(--border);border-radius:999px;background:var(--card-2)">
+      <!-- 分類用 2.0 的 .subtabs（有 tab 語意），不再是一堆行內樣式的按鈕 -->
+      <div class="subtabs" role="tablist" aria-label="收集室分類" style="margin:0">
         <sc-for list="{{ colTabs }}" as="t" hint-placeholder-count="2">
-          <button type="button" onClick="{{ onColTab }}" data-v="{{ t.v }}" style="padding:8px 20px;border:none;border-radius:999px;background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;cursor:pointer;box-shadow:{{ t.sh }};transition:background .3s,color .2s">{{ t.n }}</button>
+          <button type="button" class="subtab" role="tab" aria-selected="{{ t.on }}" onClick="{{ onColTab }}" data-v="{{ t.v }}">{{ t.n }}</button>
         </sc-for>
       </div>
-      <input type="search" enterkeyhint="search" placeholder="搜尋名稱、系列、取得條件…" value="{{ cq }}" onInput="{{ onField }}" data-k="cq" style="flex:1;min-width:190px;padding:11px 17px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;min-height:44px;outline:none;box-shadow:var(--sh-xs)" style-focus="border-color:var(--accent)">
+      <input type="search" enterkeyhint="search" aria-label="搜尋收集室" placeholder="搜尋名稱、系列、取得條件…" value="{{ cq }}" onInput="{{ onField }}" data-k="cq" style="flex:1;min-width:190px;padding:11px 17px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;min-height:44px;outline:none;box-shadow:var(--sh-xs)" style-focus="border-color:var(--accent)">
     </div>
-    <div style="font-size:12px;color:var(--text-3);margin-bottom:10px;font-family:var(--font-num)">{{ colCount }}</div>
+    <sc-if value="{{ colHasChar }}">
+      <div class="db-frow"><span class="cl-lbl">角色</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+        <sc-for list="{{ colCharChips }}" as="c" hint-placeholder-count="27"><button type="button" onClick="{{ onColChar }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+      </div></div>
+    </sc-if>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--text-3);margin-bottom:10px;font-family:var(--font-num)">
+      <span>{{ colCount }}</span>
+      <sc-if value="{{ colHasPager }}">
+        <span class="u-f1"></span>
+        <button type="button" class="set-btn" onClick="{{ onPage }}" data-k="cp" data-d="-1" disabled="{{ colAtFirst }}">上一頁</button>
+        <span>{{ colPageLabel }}</span>
+        <button type="button" class="set-btn" onClick="{{ onPage }}" data-k="cp" data-d="1" disabled="{{ colAtLast }}">下一頁</button>
+      </sc-if>
+    </div>
 
     <sc-if value="{{ colHasErr }}">
       <button type="button" onClick="{{ onColReload }}" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer;margin-bottom:12px">{{ colErrMsg }}</button>
@@ -34,10 +48,10 @@
     </sc-if>
 
     <sc-if value="{{ colIsHonor }}">
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,228px),1fr));gap:12px">
+      <div class="col-honors">
         <sc-for list="{{ colRows }}" as="c" hint-placeholder-count="8">
           <div role="button" tabindex="0" onClick="{{ onColPick }}" data-id="{{ c.id }}" title="{{ c.name }}" style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);cursor:pointer;padding:11px 12px;transition:transform .2s,box-shadow .2s" style-hover="transform:translateY(-3px);box-shadow:var(--sh-sm)">
-            <img src="{{ c.img }}" referrerpolicy="no-referrer" decoding="async" alt="" loading="lazy" width="380" height="80" style="width:100%;aspect-ratio:380/80;object-fit:contain;display:block;border-radius:var(--r-sm)">
+            <div style="position:relative"><img src="{{ c.img }}" referrerpolicy="no-referrer" decoding="async" alt="" loading="lazy" width="380" height="80" style="width:100%;aspect-ratio:380/80;object-fit:contain;display:block;border-radius:var(--r-sm)"><sc-if value="{{ c.hasRar }}"><span class="sm-tag col-rar">{{ c.rar }}</span></sc-if></div>
             <div style="font-size:12px;font-weight:800;color:var(--ink);margin-top:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.name }}</div>
             <div style="font-size:11px;color:var(--text-3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.sub }}</div>
           </div>
@@ -72,9 +86,12 @@
       <div class="empty">沒有符合的項目，試著清空搜尋。</div>
     </sc-if>
 
+    <!-- 只有一頁就不顯示；第一頁／最後一頁停用；用語跟卡面下載一致 -->
+    <sc-if value="{{ colHasPager }}">
     <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-top:16px">
-      <button type="button" onClick="{{ onPage }}" data-k="cp" data-d="-1" style="padding:9px 20px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)">← 上頁</button>
+      <button type="button" class="set-btn" onClick="{{ onPage }}" data-k="cp" data-d="-1" disabled="{{ colAtFirst }}">上一頁</button>
       <span style="font-size:13px;color:var(--text-3);font-family:var(--font-num);font-weight:700">{{ colPageLabel }}</span>
-      <button type="button" onClick="{{ onPage }}" data-k="cp" data-d="1" style="padding:9px 20px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)">下頁 →</button>
+      <button type="button" class="set-btn" onClick="{{ onPage }}" data-k="cp" data-d="1" disabled="{{ colAtLast }}">下一頁</button>
     </div>
+    </sc-if>
   </div>

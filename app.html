@@ -22,7 +22,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <script src="./data/stamps.js"></script>
 <!-- 主程式跟 HTML 平行下載：不必等 1 MB 的 HTML 解析完、React 載完才開始抓（dc 執行環境用 fetch 讀它，所以 as=fetch） -->
-<link rel="preload" href="./js/app.min.js?v=6a636a3d2c" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=4b307d62cb" as="fetch" crossorigin>
 <!-- 圖示、PWA、字型與結構化資料放在真正的 <head>：以前在 <template> 的 helmet 裡，要等 JS 跑起來才會開始抓；爬蟲也看不到 -->
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#eef3fb" media="(prefers-color-scheme: light)">
@@ -790,7 +790,40 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .gs-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;max-width:960px}
 .gs-slot{text-align:center;min-width:0}
 .lvb{display:block;font-size:14px;color:var(--ink);font-family:'M PLUS Rounded 1c'}
-.dbc{padding:6px 13px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer}
+.dbc{min-height:36px;padding:6px 13px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;transition:background .14s}
+/* 圖鑑篩選列（卡片圖鑑、服裝圖鑑）：每排前面標組名；手機把次要的幾排收進「更多篩選」 */
+.db-frow{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px;min-width:0}
+.db-frow>.cl-lbl,.db-fgrp>.cl-lbl{padding-top:9px;width:auto;min-width:40px}
+.db-frow>.chips-scroll{flex:1 1 0%;min-width:0}
+.db-fgrp{display:flex;align-items:flex-start;gap:6px;min-width:0}
+.db-fgrp>.chips-scroll{min-width:0}
+.db-xf-btn{display:none;align-items:center;gap:4px;min-height:40px;margin:0 0 8px;padding:6px 14px;border:1px dashed var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+@media (max-width:640px){
+  .db-xf-btn{display:inline-flex}
+  .db-xf:not(.on){display:none}
+  .db-frow>.cl-lbl,.db-fgrp>.cl-lbl{padding-top:11px}
+  .db-xf .db-fgrp{flex:1 1 100%}
+  .db-fgrp>.chips-scroll{flex:1 1 0%}
+}
+.art-dl{display:flex;align-items:center;justify-content:center;min-height:40px;padding:6px 4px;border-radius:var(--r-sm);font-size:12px;font-weight:700;text-decoration:none;text-align:center;line-height:1.3;box-sizing:border-box}
+.ch-uh{display:flex;flex-direction:column;gap:2px;margin-bottom:10px}
+.ch-uh b{font-size:16px;font-weight:800}
+.ch-uh span{font-size:12px;color:var(--text-3);line-height:1.55}
+.ch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,118px),1fr));gap:10px}
+@media (max-width:640px){.ch-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}}
+/* 手機：搜尋框右邊的計數換到下一行，placeholder 才不會被擠到截斷 */
+@media (max-width:480px){.db-search>span:last-child{flex-basis:100%}}
+.db-pick-li{display:block;min-width:0;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;background:var(--card-2);color:inherit}
+.col-honors{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,228px),1fr));gap:12px}
+@media (max-width:640px){.col-honors{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+.col-rar{position:absolute;right:4px;bottom:4px}
+.db-fut{position:absolute;left:6px;bottom:6px;padding:2px 7px;border-radius:999px;background:rgba(10,14,28,.72);color:#fff;font-size:11px;font-weight:800}
+/* 圖鑑詳情標頭的圖示鈕：36px，手機 40px（原本 30px 太小） */
+.db-pick-ib{width:36px;height:36px;padding:0}
+@media (max-width:640px){.db-pick-ib{width:40px;height:40px}}
+/* 圖片載不到（js/app.js onImgErr 的 data-fb="opacity"）：不留空灰框，顯示「圖片無法載入」的圖示 */
+.img-fail{position:relative}
+.img-fail::before{content:"";position:absolute;inset:0;margin:auto;width:34px;height:34px;max-width:50%;max-height:50%;background:var(--text-3);opacity:.5;pointer-events:none;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Ccircle cx='9' cy='10' r='1.8'/%3E%3Cpath d='M21 16l-5-5-9 9'/%3E%3Cpath d='M3 3l18 18'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Ccircle cx='9' cy='10' r='1.8'/%3E%3Cpath d='M21 16l-5-5-9 9'/%3E%3Cpath d='M3 3l18 18'/%3E%3C/svg%3E") center/contain no-repeat}
 /* 3D 試衣間（templates/cos3d.html、js/cos3d.js） */
 .c3-wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
 .c3-wrap>*{min-width:0}
@@ -805,7 +838,11 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .c3-label{font-size:12px;font-weight:800;color:var(--text-2);margin:12px 0 6px}
 .c3-side>.c3-label:first-child{margin-top:0}
 .c3-chars,.c3-cols{display:flex;flex-wrap:wrap;gap:6px}
-.c3-chars button,.c3-cols button{padding:5px 11px;border:1px solid var(--border);border-radius:999px;font-size:12px;font-weight:700;cursor:pointer}
+.c3-chars,.c3-cols{gap:8px}
+.c3-chars button,.c3-cols button{min-height:36px;padding:7px 12px;border:1px solid var(--border);border-radius:999px;font-size:12px;font-weight:700;cursor:pointer}
+.c3-tools .set-btn{min-height:40px}
+.c3-none{font-size:28px;font-weight:700;color:var(--text-3)}
+.c3-tip{display:none}
 .c3-tabs{display:flex;gap:6px;margin:14px 0 2px}
 .c3-tabs button{flex:1;padding:8px 10px;border:0;border-radius:var(--r-md);font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
 .c3-q{width:100%;margin:10px 0;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--ink);font-size:13px;box-sizing:border-box}
@@ -814,7 +851,12 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .c3-thumb{display:grid;place-items:center;aspect-ratio:1;border-radius:8px;background:var(--card-2);overflow:hidden}
 .c3-thumb img{width:100%;height:100%;object-fit:contain;display:block}
 .c3-name{font-size:11px;font-weight:700;color:var(--ink);line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.7em}
-@media (max-width:900px){.c3-wrap{grid-template-columns:1fr}.c3-stage-col{position:static}.c3-stage{height:56vh;height:56dvh}.c3-grid{max-height:none}}
+/* 手機：畫布那一欄黏在頂端（點下方清單裡的服裝也看得到換裝結果），畫布縮到約 38% 螢幕高；操作說明改成畫布左上角的小字 */
+@media (max-width:900px){.c3-wrap{grid-template-columns:1fr}.c3-stage-col{position:sticky;top:var(--head-h,58px);z-index:3;margin:0 -4px;padding:4px 4px 6px;background:var(--bg,var(--card))}.c3-stage{height:38vh;height:38dvh}.c3-grid{max-height:none}
+  .c3-stage-col .c3-hint{display:none}.c3-tools{margin-top:6px}.c3-now{margin-top:4px;font-size:12px}
+  .c3-tip{display:block;position:absolute;left:10px;top:8px;right:10px;z-index:1;font-size:11px;font-weight:700;color:var(--text-3);pointer-events:none}}
+/* 手機頁首放不下 Beta 標籤（會把標題擠成「3D 試衣間…」），下面已經有 Beta 提示條 */
+@media (max-width:480px){.beta-tag{display:none!important}}
 .gs-card{position:relative;display:block;width:100%;padding:0;border-radius:var(--r-md);overflow:hidden;cursor:pointer;border:2px solid var(--gs-c);background:var(--card-2);box-shadow:0 2px 8px rgba(0,0,0,.14);transform-origin:center;font:inherit}
 .gs-card img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
 .gs-card.gs-mini{width:72px;flex:none}
@@ -992,17 +1034,19 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .cl-card{display:flex;flex-direction:column;gap:3px;padding:0 0 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);box-shadow:var(--sh-xs);overflow:hidden;text-align:left;font:inherit;color:var(--text-2);cursor:pointer;min-width:0}
 .cl-im{position:relative;aspect-ratio:1;background:var(--card-2)}
 .cl-im img{width:100%;height:100%;object-fit:cover;display:block}
-.cl-rar{position:absolute;top:5px;left:5px;padding:2px 6px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800}
-.cl-attr{position:absolute;top:5px;right:5px;padding:2px 6px;border-radius:999px;color:var(--card);font-size:11px;font-weight:800}
+.cl-rar{position:absolute;top:5px;right:5px;padding:2px 6px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800}
+.cl-attr{position:absolute;top:5px;left:5px;padding:2px 6px;border-radius:999px;color:var(--card);font-size:11px;font-weight:800}
 .cl-nm{padding:8px 10px 0;font-size:13px;font-weight:800;color:var(--ink);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .cl-ch{padding:0 10px;font-size:11px;color:var(--text-3)}
 .cl-sk{padding:4px 10px 0;display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--ink);min-width:0}
 .cl-skn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cl-sk4{padding:2px 10px 0;font-size:11px;color:var(--text-3);line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.cl-detail{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin-bottom:14px;padding:14px 16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm)}
+.cl-detail{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin-bottom:14px;padding:14px 16px;scroll-margin-top:calc(var(--head-h,58px) + 12px);border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm)}
 .cl-arts{display:grid;grid-template-columns:1fr;gap:8px;align-content:start}
 .cl-arts img{width:100%;aspect-ratio:1.78;object-fit:cover;border-radius:var(--r-md);background:var(--card-2);display:block}
 .cl-info{display:flex;flex-direction:column;gap:8px;min-width:0}
+.cl-x{position:absolute;top:10px;right:10px;z-index:1;width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer}
+.cl-title{padding-right:40px}
 .cl-title{font-size:16px;font-weight:900;color:var(--ink);line-height:1.3}
 .cl-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .cl-stats div{padding:8px 6px;border-radius:var(--r-md);background:var(--bg-soft);text-align:center;display:flex;flex-direction:column;gap:2px}
@@ -1028,17 +1072,24 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .dl-now{margin-left:6px;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--cta);color:#fff;vertical-align:middle}
 .dl-type{display:inline-block;font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;white-space:nowrap}
 .dl-ch{color:var(--ink)}
-.bc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
-.bc-item{padding:14px 16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm)}
-.bc-item h4{margin:0 0 8px;font-size:14px;font-weight:800;color:var(--ink)}
-.bc-item ul{margin:0;padding-left:18px;font-size:13px;color:var(--text-2);line-height:1.8}
-.bc-h{margin:18px 0 8px;font-size:14px;font-weight:800;color:var(--ink)}
-.bc-tbl{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);overflow:hidden}
-.bc-row{display:grid;grid-template-columns:90px 1fr 1fr;gap:10px;padding:9px 14px;border-bottom:1px solid var(--border);font-size:13px;color:var(--text-2);line-height:1.5}
-.bc-row:last-child{border-bottom:none}
-.bc-row b{color:var(--ink)}
-.bc-row.head{font-size:12px;font-weight:800;color:var(--text-3);background:color-mix(in oklab,var(--card) 90%,var(--ink))}
-.bc-row.head b{color:var(--text-3)}
+.bc-list{display:flex;flex-direction:column;gap:12px}
+.bc-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:6px 0 4px;font-size:13px;color:var(--text-2)}
+.bc-meta b{color:var(--ink)}
+.bc-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,132px),1fr));gap:8px;margin-top:8px}
+.bc-card{display:flex;flex-direction:column;gap:2px;padding:0 0 8px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);overflow:hidden;text-align:left;font:inherit;color:var(--text-2);cursor:pointer;min-width:0}
+@media (max-width:640px){.bc-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}}
+.bc-im{position:relative;display:block;aspect-ratio:1;background:var(--card-2)}
+.bc-im img{width:100%;height:100%;object-fit:cover;display:block}
+.bc-im i{position:absolute;left:6px;top:6px;width:10px;height:10px;border-radius:50%;border:2px solid #fff}
+.bc-nm{padding:6px 8px 0;font-size:12px;font-weight:800;color:var(--ink);line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bc-sub{padding:0 8px;font-size:11px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bc-rate{padding:0 8px;font-family:var(--font-num);font-size:13px;color:var(--accent-deep)}
+.bc-rules{margin-top:14px;font-size:13px;color:var(--text-2);line-height:1.75}
+.bc-rules summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-size:14px;font-weight:800;color:var(--ink)}
+.bc-tbl{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}
+.bc-tbl th,.bc-tbl td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+.bc-tbl thead th{font-size:12px;color:var(--text-3)}
+.bc-tbl tbody th{color:var(--ink);white-space:nowrap}
 .dv-wrap{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);padding:8px}
 .dv-canvas{display:block;flex:none}
 .dv-labels{position:sticky;left:-8px;z-index:2;flex:none;width:118px;margin:-8px 0 -8px -8px;padding-left:10px;padding-right:6px;align-self:stretch;background:var(--card);box-shadow:4px 0 6px -4px rgba(0,0,0,.12)}
@@ -1058,8 +1109,7 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
   .dl-row{grid-template-columns:1fr auto;grid-template-areas:"tw ty" "jp rd" "ch ch";gap:4px 10px;padding:10px 14px}
   .dl-row.head{display:none}
   .dl-tw{grid-area:tw}.dl-jp{grid-area:jp;font-size:12px;color:var(--text-3)}.dl-ty{grid-area:ty;justify-self:end}.dl-rd{grid-area:rd;justify-self:end;font-size:12px;color:var(--text-3)}.dl-ch{grid-area:ch;font-size:13px}
-  .bc-row{grid-template-columns:1fr;gap:2px}
-  .bc-row.head{display:none}
+  .bc-tbl th,.bc-tbl td{padding:7px 6px}   /* 手機：表頭照樣顯示，欄距縮小 */
 }
 /* 理論技能倍率表：表格用 div 格線（模板引擎的 sc-for 不能放進 <table>） */
 .sm-wrap{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm)}
@@ -1074,7 +1124,9 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .sm-cell:hover{background:color-mix(in oklab,var(--accent) 7%,transparent)}
 .sm-tw{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:.01em}
 .sm-jp{display:inline-flex;align-items:baseline;gap:4px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.sm-dl{font-size:11px;font-weight:800;padding:0 5px;border-radius:999px;background:color-mix(in oklab,#e0533a 14%,transparent);white-space:nowrap}
+.sm-dl{font-size:11px;font-weight:800;padding:0 5px;border-radius:999px;background:color-mix(in oklab,var(--accent) 14%,transparent);white-space:nowrap}
+/* 手機上矩陣要橫向捲：右緣陰影提示還有欄位（捲到底時被 local 的底色蓋掉） */
+@media (max-width:640px){.sm-wrap{background:linear-gradient(270deg,var(--card) 40%,transparent) right center/22px 100% no-repeat local,radial-gradient(farthest-side at 100% 50%,color-mix(in oklab,var(--ink) 24%,transparent),transparent) right center/14px 100% no-repeat scroll,var(--card)}}
 .sm-deck{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .sm-im{position:relative;width:100%;max-width:96px}
 .sm-card{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;text-align:center;font-size:11px;line-height:1.35;color:var(--text-2)}
@@ -2534,11 +2586,11 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isArt }}">
-    <sc-tpl src="templates/art.html?v=a19cbf54a6"></sc-tpl>
+    <sc-tpl src="templates/art.html?v=a6e2fd0044"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isCardlib }}">
-    <sc-tpl src="templates/cardlib.html?v=864a215ae7"></sc-tpl>
+    <sc-tpl src="templates/cardlib.html?v=014d874d59"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isDolls }}">
@@ -2551,7 +2603,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isBonusCards }}">
-    <sc-tpl src="templates/bonus-cards.html?v=3af73d9979"></sc-tpl>
+    <sc-tpl src="templates/bonus-cards.html?v=f33abf8a20"></sc-tpl>
   </sc-if>
 
   <!-- ========== 樞紐頁（手機五入口） ========== -->
@@ -2581,7 +2633,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isSkillMult }}">
-    <sc-tpl src="templates/skill-mult.html?v=ae109b9d2c"></sc-tpl>
+    <sc-tpl src="templates/skill-mult.html?v=2b6bbbaa67"></sc-tpl>
   </sc-if>
 
   <!-- ========== WL3 綜合力計算器（程式在 js/wl3pow.js，資料在 data/wl3-power.js） ========== -->
@@ -2825,7 +2877,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 3D 試衣間 ========== -->
   <sc-if value="{{ isCos3d }}">
-    <sc-tpl src="templates/cos3d.html?v=e6215321d8"></sc-tpl>
+    <sc-tpl src="templates/cos3d.html?v=03f193fcfd"></sc-tpl>
   </sc-if>
 
   <!-- ========== Android App 下載 ========== -->
@@ -2850,12 +2902,12 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 收集室（貼圖／稱號圖鑑） ========== -->
   <sc-if value="{{ isCollect }}">
-    <sc-tpl src="templates/collect.html?v=169072e476"></sc-tpl>
+    <sc-tpl src="templates/collect.html?v=f4b083138b"></sc-tpl>
   </sc-if>
 
   <!-- ========== 圖鑑類分頁：角色／家具／素材／一格漫畫／原聲帶／虛擬 Live／遊戲公告（共用搜尋、篩選籤、顯示更多與詳情視窗） ========== -->
   <sc-if value="{{ isDbPage }}">
-    <sc-tpl src="templates/db-page.html?v=7734a7efbc"></sc-tpl>
+    <sc-tpl src="templates/db-page.html?v=894cf946e7"></sc-tpl>
   </sc-if>
 
   <!-- ========== 小遊戲：猜角色／猜封面（共用引擎 qz） ========== -->
@@ -3638,13 +3690,13 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <!-- ========== 收集室：項目詳情 ========== -->
 <sc-if value="{{ colPickOpen }}">
 <div onClick="{{ onColClose }}" style="position:fixed;inset:0;z-index:76;background:rgba(10,14,28,.45);backdrop-filter:blur(6px);animation:fadeIn .3s ease"></div>
-<div class="modal" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min(420px,calc(100vw - 28px));max-height:86vh;overflow-y:auto;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-lg);animation:popCenter .32s cubic-bezier(.34,1.45,.44,1)">
+<div class="modal" id="colPickDlg" role="dialog" aria-modal="true" aria-labelledby="colPickTitle" tabindex="-1" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min(420px,calc(100vw - 28px));max-height:86vh;overflow-y:auto;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-lg);animation:popCenter .32s cubic-bezier(.34,1.45,.44,1)">
   <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:12px">
     <div class="u-fm8">
-      <div style="font-size:16px;font-weight:800;color:var(--ink);line-height:1.4">{{ colPickData.name }}</div>
+      <div id="colPickTitle" style="font-size:16px;font-weight:800;color:var(--ink);line-height:1.4">{{ colPickData.name }}</div>
       <div style="font-size:12px;color:var(--text-3);margin-top:3px">{{ colPickData.group }}</div>
     </div>
-    <button type="button" onClick="{{ onColClose }}" aria-label="關閉" style="width:30px;height:30px;flex:none;display:grid;place-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">
+    <button type="button" onClick="{{ onColClose }}" aria-label="關閉" class="db-pick-ib db-pick-x" style="flex:none;display:grid;place-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
     </button>
   </div>
@@ -3664,29 +3716,35 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <!-- ========== 圖鑑詳情視窗（角色／家具／素材／一格漫畫／虛擬 Live 共用） ========== -->
 <sc-if value="{{ dbPickOpen }}">
 <div onClick="{{ onDbClose }}" style="position:fixed;inset:0;z-index:76;background:rgba(10,14,28,.45);backdrop-filter:blur(6px);animation:fadeIn .3s ease"></div>
-<div class="modal" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min({{ dbPickW }},calc(100vw - 28px));max-height:88vh;overflow-y:auto;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-lg);animation:popCenter .32s cubic-bezier(.34,1.45,.44,1)">
-  <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:12px">
+<div class="modal db-pick" id="dbPickDlg" role="dialog" aria-modal="true" aria-labelledby="dbPickTitle" tabindex="-1" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min({{ dbPickW }},calc(100vw - 28px));max-height:88vh;overflow-y:auto;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-lg);animation:popCenter .32s cubic-bezier(.34,1.45,.44,1)">
+  <div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:12px">
     <div class="u-fm8">
-      <div style="font-size:16px;font-weight:800;color:var(--ink);line-height:1.4">{{ dbPickView.title }}</div>
+      <div id="dbPickTitle" style="font-size:16px;font-weight:800;color:var(--ink);line-height:1.4">{{ dbPickView.title }}</div>
       <div style="font-size:12px;color:var(--text-3);margin-top:3px">{{ dbPickView.sub }}</div>
     </div>
-    <button type="button" onClick="{{ onFav }}" data-fav="{{ dbPickFavData }}" title="{{ dbPickFavTitle }}" aria-label="{{ dbPickFavTitle }}" style="width:30px;height:30px;flex:none;border:1px solid var(--border);border-radius:999px;background:var(--card);color:{{ dbPickFavFg }};font-size:16px;cursor:pointer;line-height:1">{{ dbPickFavMark }}</button>
+    <button type="button" onClick="{{ onFav }}" data-fav="{{ dbPickFavData }}" title="{{ dbPickFavTitle }}" aria-label="{{ dbPickFavTitle }}" class="db-pick-ib" style="flex:none;border:1px solid var(--border);border-radius:999px;background:var(--card);color:{{ dbPickFavFg }};font-size:16px;cursor:pointer;line-height:1">{{ dbPickFavMark }}</button>
     <sc-if value="{{ dbPickNav }}">
       <span style="display:inline-flex;align-items:center;gap:4px;flex:none">
-        <button type="button" onClick="{{ onDbPrev }}" aria-label="上一筆" title="上一筆（←）" style="width:30px;height:30px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">‹</button>
+        <button type="button" onClick="{{ onDbPrev }}" aria-label="上一筆" title="上一筆（←）" class="db-pick-ib" style="border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">‹</button>
         <span style="font-size:11px;color:var(--text-3);font-family:var(--font-num);min-width:44px;text-align:center">{{ dbPickPos }}</span>
-        <button type="button" onClick="{{ onDbNext }}" aria-label="下一筆" title="下一筆（→）" style="width:30px;height:30px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">›</button>
+        <button type="button" onClick="{{ onDbNext }}" aria-label="下一筆" title="下一筆（→）" class="db-pick-ib" style="border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">›</button>
       </span>
     </sc-if>
-    <button type="button" onClick="{{ onDbClose }}" aria-label="關閉" style="width:30px;height:30px;flex:none;display:grid;place-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">
+    <button type="button" onClick="{{ onDbClose }}" aria-label="關閉" class="db-pick-ib db-pick-x" style="flex:none;display:grid;place-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
     </button>
   </div>
   <sc-if value="{{ dbPickHasImg }}">
     <!-- 圖放絕對定位：外框靠 aspect-ratio 撐高、再用 max-height 夾住，圖本身不參與排版，才不會把外框撐爆蓋到下面的文字 -->
-    <div style="position:relative;overflow:hidden;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);aspect-ratio:{{ dbPickView.imgRatio }};max-height:52vh">
-      <img src="{{ dbPickView.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" alt="" style="position:absolute;inset:0;width:100%;height:100%;padding:12px;box-sizing:border-box;object-fit:contain;display:block">
+    <!-- margin-inline:auto：被 max-height 夾住、寬度跟著 aspect-ratio 縮時置中，不在右邊留一大塊空白 -->
+    <div style="position:relative;overflow:hidden;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);aspect-ratio:{{ dbPickView.imgRatio }};max-height:52vh;margin-inline:auto;max-width:100%">
+      <img src="{{ dbPickView.img }}" data-alt="{{ dbPickImgAlt }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" alt="{{ dbPickView.title }}" style="position:absolute;inset:0;width:100%;height:100%;padding:{{ dbPickImgPad }};box-sizing:border-box;object-fit:{{ dbPickImgFit }};display:block">
     </div>
+    <sc-if value="{{ dbPickHasImgTabs }}">
+      <div class="chips-scroll" role="group" aria-label="卡面" style="display:flex;gap:6px;margin-top:8px">
+        <sc-for list="{{ dbPickView.imgTabs }}" as="t" hint-placeholder-count="2"><button type="button" class="dbc" onClick="{{ onCdTrained }}" data-v="{{ t.v }}" aria-pressed="{{ t.on }}" style="border:1px solid {{ t.bd }};background:{{ t.bg }};color:{{ t.fg }}">{{ t.n }}</button></sc-for>
+      </div>
+    </sc-if>
   </sc-if>
   <sc-if value="{{ dbPickHasChips }}">
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">
@@ -3735,10 +3793,20 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     <sc-if value="{{ dbPickListGrid }}">
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px">
         <sc-for list="{{ dbPickView.list }}" as="x" hint-placeholder-count="8">
-          <div title="{{ x.name }}" style="border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;background:var(--card-2)">
+          <!-- 有 go 的格子（角色詳情的相關卡片）是按鈕：點了到卡片圖鑑開那張卡；沒有的（特訓前後縮圖）只是圖 -->
+          <sc-if value="{{ x.go }}">
+            <button type="button" onClick="{{ onDbRelated }}" data-p="{{ x.go }}" data-patch="{{ x.patch }}" title="{{ x.name }}" aria-label="{{ x.name }}・{{ x.sub }}" class="db-pick-li" style="padding:0;font:inherit;cursor:pointer;text-align:center">
+              <img src="{{ x.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">
+              <span style="display:block;font-size:11px;font-weight:700;color:var(--ink);padding:3px 4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ x.name }}</span>
+              <span style="display:block;font-size:11px;color:var(--text-3);padding:0 4px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ x.sub }}</span>
+            </button>
+          </sc-if>
+          <sc-if value="{{ x.noGo }}">
+          <div title="{{ x.name }}" class="db-pick-li">
             <img src="{{ x.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">
             <div style="font-size:11px;color:var(--text-3);text-align:center;padding:3px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ x.sub }}</div>
           </div>
+          </sc-if>
         </sc-for>
       </div>
     </sc-if>
@@ -3924,7 +3992,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=6a636a3d2c"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=4b307d62cb"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

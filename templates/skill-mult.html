@@ -1,7 +1,7 @@
 <!-- isSkillMult 這一頁的模板。殼層 app.html 在 isSkillMult 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
   <div class="u-a3">
-    <div style="font-size:13px;color:var(--text-3);line-height:1.75;margin-bottom:12px">每格上排是<b class="u-c11">台服當前</b>、下排是<b style="color:light-dark(#bc4631,#ff8a70)">日服最新進度</b>的理論推隊倍率（同團同色最佳五人隊）；日服比台服高就標紅並寫出差多少。點任一格看兩服各自的五張卡。<sc-if value="{{ smHasOwn }}"><b style="color:var(--ok)">第三行「我」</b>是用你在收集率勾選的持有卡算出的最佳倍率。</sc-if></div>
+    <div style="font-size:13px;color:var(--text-3);line-height:1.75;margin-bottom:12px">每格上排是<b class="u-c11">台服當前</b>、下排是<b style="color:light-dark(#bc4631,#ff8a70)">日服最新進度</b>的理論推隊倍率（同團同色最佳五人隊）；日服較高時用「↑」標出差多少。點任一格看兩服各自的五張卡。<sc-if value="{{ smHasOwn }}"><b style="color:var(--ok)">第三行「我」</b>是用你在收集率勾選的持有卡算出的最佳倍率。</sc-if></div>
     <sc-if value="{{ smLoading }}"><div class="empty loading">理論技能倍率表載入中…</div></sc-if>
     <sc-if value="{{ smErr }}"><button type="button" onClick="{{ onSmReload }}" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer">{{ smErr }}</button></sc-if>
     <sc-if value="{{ smReady }}">
@@ -12,7 +12,7 @@
         <sc-for list="{{ smRows }}" as="r" hint-placeholder-count="6">
           <div class="sm-row"><div class="sm-h"><span style="width:8px;height:8px;border-radius:50%;flex:none;background:{{ r.color }}"></span>{{ r.name }}</div>
             <sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="5">
-              <button type="button" class="sm-cell" onClick="{{ onSmPick }}" data-k="{{ c.k }}" style="background:{{ c.bg }};box-shadow:{{ c.ring }}">
+              <button type="button" class="sm-cell" onClick="{{ onSmPick }}" data-k="{{ c.k }}" aria-label="{{ c.label }}" aria-pressed="{{ c.on }}" style="background:{{ c.bg }};box-shadow:{{ c.ring }}">
                 <span class="sm-tw">{{ c.tw }}</span>
                 <span class="sm-jp" style="color:{{ c.jpColor }}">{{ c.jp }}<sc-if value="{{ c.delta }}"><span class="sm-dl">{{ c.delta }}</span></sc-if></span>
                 <sc-if value="{{ c.mine }}"><span class="sm-me">{{ c.mine }}</span></sc-if>
@@ -22,9 +22,30 @@
         </sc-for>
       </div>
 
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin-top:14px">
+        <div class="sm-wrap">
+          <div class="sm-row one head"><div class="sm-h">同團不限色</div><div class="sm-h">台服 ／ 日服</div></div>
+          <sc-for list="{{ smUnitRows }}" as="r" hint-placeholder-count="6">
+            <div class="sm-row one"><div class="sm-h"><span style="width:8px;height:8px;border-radius:50%;flex:none;background:{{ r.color }}"></span>{{ r.name }}</div>
+              <button type="button" class="sm-cell" onClick="{{ onSmPick }}" data-k="{{ r.k }}" aria-label="{{ r.label }}" aria-pressed="{{ r.on }}" style="flex-direction:row;gap:12px;background:{{ r.bg }};box-shadow:{{ r.ring }}"><span class="sm-tw">{{ r.tw }}</span><span class="sm-jp" style="color:{{ r.jpColor }}">{{ r.jp }}<sc-if value="{{ r.delta }}"><span class="sm-dl">{{ r.delta }}</span></sc-if></span><sc-if value="{{ r.mine }}"><span class="sm-me">{{ r.mine }}</span></sc-if></button>
+            </div>
+          </sc-for>
+        </div>
+        <div class="sm-wrap">
+          <div class="sm-row one head"><div class="sm-h">同色不限團</div><div class="sm-h">台服 ／ 日服</div></div>
+          <sc-for list="{{ smAttrRows }}" as="r" hint-placeholder-count="5">
+            <div class="sm-row one"><div class="sm-h"><span style="width:8px;height:8px;border-radius:50%;flex:none;background:{{ r.color }}"></span>{{ r.name }}</div>
+              <button type="button" class="sm-cell" onClick="{{ onSmPick }}" data-k="{{ r.k }}" aria-label="{{ r.label }}" aria-pressed="{{ r.on }}" style="flex-direction:row;gap:12px;background:{{ r.bg }};box-shadow:{{ r.ring }}"><span class="sm-tw">{{ r.tw }}</span><span class="sm-jp" style="color:{{ r.jpColor }}">{{ r.jp }}<sc-if value="{{ r.delta }}"><span class="sm-dl">{{ r.delta }}</span></sc-if></span><sc-if value="{{ r.mine }}"><span class="sm-me">{{ r.mine }}</span></sc-if></button>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
       <sc-if value="{{ smHasPick }}">
-      <div style="margin-top:14px;padding:14px 16px 16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm)">
-        <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:12px">
+      <!-- 詳情放在所有表格下方（點下方小表時不會把正在看的表推出畫面），點格子後自動捲到這裡；右上角可關閉 -->
+      <div id="smDetail" role="region" aria-label="{{ smPick.title }}" style="position:relative;margin-top:14px;padding:14px 16px 16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);scroll-margin-top:calc(var(--head-h,58px) + 12px)">
+        <button type="button" class="cl-x" onClick="{{ onSmClose }}" aria-label="關閉" title="關閉（Esc）"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+        <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:12px;padding-right:44px">
           <span style="font-size:16px;font-weight:900;color:var(--ink)">{{ smPick.title }}</span>
           <span class="u-fc19">隊長放第一張；每張卡下面是在這支隊伍裡的技能值</span>
         </div>
@@ -59,7 +80,7 @@
             <div class="sm-deck">
               <sc-for list="{{ smPick.jpDeck }}" as="d" hint-placeholder-count="5">
                 <div class="sm-card"><div class="sm-im"><img src="{{ d.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" alt="" loading="lazy" style="border:2px solid {{ d.color }}"><sc-if value="{{ d.lead }}"><span class="sm-tag" style="position:absolute;top:4px;left:4px;background:var(--cta);color:#fff">隊長</span></sc-if><span class="sm-no">{{ d.idx }}</span><sc-if value="{{ d.missing }}"><span class="sm-tag sm-miss">缺</span></sc-if><sc-if value="{{ d.isNew }}"><span class="sm-tag" style="position:absolute;right:4px;bottom:4px;background:#e0533a;color:#fff">台服未實裝</span></sc-if></div>
-                  <span class="nm">{{ d.name }}</span><span>{{ d.ch }}・{{ d.rar }}</span>
+                  <span class="nm" title="{{ d.full }}">{{ d.name }}</span><sc-if value="{{ d.jpOnly }}"><span class="sm-tag">台服未實裝</span></sc-if><span>{{ d.ch }}・{{ d.rar }}</span>
                   <span style="font-weight:800;color:var(--ink)">{{ d.v }}<sc-if value="{{ d.type }}"> <span class="sm-tag">{{ d.type }}</span></sc-if></span>
                 </div>
               </sc-for>
@@ -79,7 +100,7 @@
           </div>
           <div>
             <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:8px"><span class="sm-tag sm-have">我的卡</span><sc-if value="{{ smPick.mine }}"><span style="font-size:20px;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums">{{ smPick.mine.m }}</span><span class="u-fc2">{{ smPick.mine.pool }}</span></sc-if></div>
-            <sc-if value="{{ smPick.noOwn }}"><div class="empty"><b>還沒有持有卡資料</b>到「收集率」勾選你有的卡，這裡就會算你手上能組到多少，並在理論隊伍標出缺哪張、替代卡哪張你有。<br><button type="button" onClick="{{ onGo }}" data-p="rate" class="sm-btn">前往收集率</button></div></sc-if>
+            <sc-if value="{{ smPick.noOwn }}"><div class="empty"><b>還沒有持有卡資料</b>到「我的」空間的「收集率」頁勾選你有的卡，這裡就會算你手上能組到多少，並在理論隊伍標出缺哪張、替代卡哪張你有。<br><button type="button" onClick="{{ onGo }}" data-p="rate" class="sm-btn">前往收集率</button></div></sc-if>
             <sc-if value="{{ smPick.mine }}">
               <sc-if value="{{ smPick.mine.short }}"><div class="sm-alts-none" style="border:none;margin:0 0 8px;padding:0">{{ smPick.mine.shortText }}</div></sc-if>
               <sc-if value="{{ smPick.mine.empty }}"><div class="empty">你的持有卡裡沒有符合這格條件的卡。</div></sc-if>
@@ -97,25 +118,6 @@
         </div>
       </div>
       </sc-if>
-
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;margin-top:14px">
-        <div class="sm-wrap">
-          <div class="sm-row one head"><div class="sm-h">同團不限色</div><div class="sm-h">台服 ／ 日服</div></div>
-          <sc-for list="{{ smUnitRows }}" as="r" hint-placeholder-count="6">
-            <div class="sm-row one"><div class="sm-h"><span style="width:8px;height:8px;border-radius:50%;flex:none;background:{{ r.color }}"></span>{{ r.name }}</div>
-              <button type="button" class="sm-cell" onClick="{{ onSmPick }}" data-k="{{ r.k }}" style="flex-direction:row;gap:12px;background:{{ r.bg }};box-shadow:{{ r.ring }}"><span class="sm-tw">{{ r.tw }}</span><span class="sm-jp" style="color:{{ r.jpColor }}">{{ r.jp }}<sc-if value="{{ r.delta }}"><span class="sm-dl">{{ r.delta }}</span></sc-if></span><sc-if value="{{ r.mine }}"><span class="sm-me">{{ r.mine }}</span></sc-if></button>
-            </div>
-          </sc-for>
-        </div>
-        <div class="sm-wrap">
-          <div class="sm-row one head"><div class="sm-h">同色不限團</div><div class="sm-h">台服 ／ 日服</div></div>
-          <sc-for list="{{ smAttrRows }}" as="r" hint-placeholder-count="5">
-            <div class="sm-row one"><div class="sm-h"><span style="width:8px;height:8px;border-radius:50%;flex:none;background:{{ r.color }}"></span>{{ r.name }}</div>
-              <button type="button" class="sm-cell" onClick="{{ onSmPick }}" data-k="{{ r.k }}" style="flex-direction:row;gap:12px;background:{{ r.bg }};box-shadow:{{ r.ring }}"><span class="sm-tw">{{ r.tw }}</span><span class="sm-jp" style="color:{{ r.jpColor }}">{{ r.jp }}<sc-if value="{{ r.delta }}"><span class="sm-dl">{{ r.delta }}</span></sc-if></span><sc-if value="{{ r.mine }}"><span class="sm-me">{{ r.mine }}</span></sc-if></button>
-            </div>
-          </sc-for>
-        </div>
-      </div>
 
       <div style="font-size:12px;color:var(--text-3);margin-top:12px;line-height:1.75">{{ smAssume }}<br>{{ smMeta }}・數字由每天的資料更新流程從兩服 master 重算；日服那排把台服還沒有的卡一併算進去，所以可以先看到新卡進來後倍率會變成多少。</div>
     </sc-if>
