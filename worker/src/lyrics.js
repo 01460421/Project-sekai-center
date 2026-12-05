@@ -425,9 +425,17 @@ export async function handleAsr(req, env, url, fetchImpl = fetch) {
   // v5：英文照日式英文的發音還原成正確英文（ENG_RULE）。v4（分段辨識＋逐詞時間，但英文常被聽成怪字）在排程重做完之前先頂著用；
   // v1 漏最後一段副歌、v2 時間越漂越遠、v3 沒有逐詞時間，都不再使用
   const key = asrKey(yt, abn);
-  const hit = await env.DB.prepare('SELECT lines, map FROM lyrics_asr WHERE abn = ?').bind(key).first()
-    || await env.DB.prepare('SELECT lines, map FROM lyrics_asr WHERE abn = ?').bind(asrKey(yt, abn, 4)).first();
-  if (hit) return json({ ok: true, cached: true, lines: JSON.parse(hit.lines), map: hit.map ? JSON.parse(hit.map) : null }, 200, Object.assign({ 'cache-control': 'public, max-age=86400' }, h));
+  const hit = await env.DB.prepare('SELECT lines, map, model FROM lyrics_asr WHERE abn = ?').bind(key).first()
+    || await env.DB.prepare('SELECT lines, map, model FROM lyrics_asr WHERE abn = ?').bind(asrKey(yt, abn, 4)).first();
+  if (hit) {
+    // 手動修正過（管理員套用或採用了會員的修正）：回修正者的名字，練歌房顯示感謝；快取短一點，修正後很快看得到
+    let fixBy = '';
+    if (/^manual:/.test(hit.model || '')) {
+      try { const f = await env.DB.prepare("SELECT user_name FROM lyrics_fix WHERE src = ? AND status IN ('approved', 'applied') ORDER BY reviewed_at DESC, id DESC LIMIT 1").bind(key).first(); fixBy = (f && f.user_name) || ''; } catch (e) {}
+    }
+    return json(Object.assign({ ok: true, cached: true, lines: JSON.parse(hit.lines), map: hit.map ? JSON.parse(hit.map) : null }, fixBy ? { fixBy } : {}),
+      200, Object.assign({ 'cache-control': 'public, max-age=' + (/^manual:/.test(hit.model || '') ? 600 : 3600) }, h));   // 一小時：採用的修正最晚一小時大家都看得到
+  }
 
   if (!env.GEMINI_API_KEY) return json({ error: 'no_ai' }, 503, h);
   const now = Date.now(), since = dayStart(now), ip = await ipHash(req);
@@ -602,4 +610,223 @@ export async function handleAlign(req, env, url, fetchImpl = fetch) {
   await env.DB.prepare('INSERT OR REPLACE INTO lyrics_align (k, lines, model, ip, created_at) VALUES (?, ?, ?, ?, ?)')
     .bind(k, JSON.stringify(res.lines), res.model, ip, now).run();
   return done(200, { ok: true, cached: false, lines: res.lines }, res.model);
+}
+
+
+/* ---------- 手動修正歌詞（＋自動對齊）：POST /lyrics/fix、GET /lyrics/fix?src=、POST /lyrics/fix/review ----------
+   練歌房的 AI 歌詞（lyrics_asr）可以由使用者改字：
+   - 只改字（行數不變）：照原本的時間，前端把每行的 t／e 一起送來。
+   - 改字後自動對齊（行數可以變）：把改好的歌詞（照演唱順序、重複的句子也列出來）和音檔一起交給 Gemini，
+     問每一行從幾秒唱到幾秒；遊戲版用音檔、完整版直接讓 Gemini 讀 YouTube 影片。
+   要登入才能送（防洗版）。存哪裡：
+   - 管理員送的直接蓋掉 lyrics_asr（大家馬上看到，舊版本留在 lyrics_fix 當紀錄）。
+   - 一般會員送的：馬上套用在他自己的帳號（GET 回 mine，換裝置也一樣），同時進 lyrics_fix 等管理員審核
+     （審核在練歌房裡：管理員打開那首歌會看到「N 份修正建議」）；採用後公開，/lyrics/asr 回 fixBy，練歌房顯示「感謝 ○○ 修正」。
+   - 會員可以把自己的修正收回（POST /lyrics/fix/mine {act:'revert'}），回到公開版。
+   翻譯：沒改到的句子沿用原本的翻譯，只翻新句子。
+   上限：預設不限；LYRICS_FIX_CAP_DAY／LYRICS_FIX_CAP_IP 可以設。同一個帳號每天最多送 FIX_PENDING_DAY 份待審。 */
+const FIX_PENDING_DAY = 20, FIX_LINE_MAX = 200;
+let _fixSchema = null;
+export function _resetFixSchema() { _fixSchema = null; }
+function fixSchema(db) {
+  if (!_fixSchema) {
+    _fixSchema = db.prepare(`CREATE TABLE IF NOT EXISTS lyrics_fix (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, src TEXT NOT NULL, lines TEXT NOT NULL, map TEXT, prev TEXT, aligned INTEGER,
+      user_id TEXT, user_name TEXT, status TEXT NOT NULL, hidden INTEGER, ip TEXT, created_at INTEGER NOT NULL, reviewed_at INTEGER)`).run()
+      .then(() => db.prepare('CREATE INDEX IF NOT EXISTS lyrics_fix_src ON lyrics_fix(src, status)').run())
+      .catch(e => { _fixSchema = null; throw e; });
+  }
+  return _fixSchema;
+}
+/* 'abn:0030_02' / 'yt:XXXXXXXXXXX' → { abn, yt, key（目前版本的 lyrics_asr 鍵） } */
+export function parseFixSrc(s) {
+  const m = /^(abn|yt):(.+)$/.exec(String(s || ''));
+  if (!m) return null;
+  if (m[1] === 'yt') return /^[A-Za-z0-9_-]{11}$/.test(m[2]) ? { yt: m[2], abn: '', key: asrKey(m[2], '') } : null;
+  return /^[a-z0-9_]{3,40}$/i.test(m[2]) ? { yt: '', abn: m[2], key: asrKey('', m[2]) } : null;
+}
+const cleanText = t => String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, FIX_LINE_MAX);
+const num2 = v => Math.round(+v * 100) / 100;
+
+/* 對齊：歌詞已經照演唱順序排好（第 n 行就是第 n 句），只問每一行的開始／結束秒數 */
+export async function alignFixed(env, media, dur, texts, fetchImpl = fetch, extraCfg) {
+  const prompt = `這是手機音樂遊戲「Project SEKAI」的歌曲${dur ? '（全長 ' + Math.round(dur) + ' 秒，請一路聽到最後）' : '（請一路聽到最後）'}。下面是這首歌「實際唱出來」的歌詞，已經照演唱順序排好、每行有編號（同一句唱兩次就會出現兩次）。
+請邊聽邊對：每一行從第幾秒開始唱（t）、唱到第幾秒結束（e），都從音檔開頭算、到小數點後一位，請對準實際的聲音。每一行都要輸出，順序跟編號一樣。
+${ENG_RULE.replace('英文的部分：', '歌詞裡的英文：').split('。')[0]}。
+只輸出 JSON 陣列：[{"n": 行號, "t": 秒數, "e": 秒數}, …]，不要其他文字。
+
+` + texts.map((t, i) => (i + 1) + '. ' + t).join('\n');
+  const { text: s, model } = await geminiAudio(env, {
+    contents: [{ role: 'user', parts: [media, { text: prompt }] }],
+    generationConfig: Object.assign({ temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 12000 }, extraCfg || {}),
+  }, fetchImpl);
+  const i = s.indexOf('['), j = s.lastIndexOf(']');
+  if (i < 0 || j < i) throw new Error('fix_no_json');
+  let arr; try { arr = JSON.parse(s.slice(i, j + 1)); } catch (e) { throw new Error('fix_bad_json'); }
+  if (!Array.isArray(arr)) throw new Error('fix_bad_json');
+  const T = new Array(texts.length).fill(null), E = new Array(texts.length).fill(null);
+  for (const x of arr) {
+    const n = Math.round(+(x && x.n)), t = +(x && x.t), e = +(x && x.e);
+    if (!(n >= 1 && n <= texts.length) || !isFinite(t) || t < 0 || t > 1200 || T[n - 1] != null) continue;
+    T[n - 1] = t; if (isFinite(e) && e > t) E[n - 1] = e;
+  }
+  const got = T.filter(v => v != null).length;
+  if (got < Math.max(2, Math.ceil(texts.length * 0.5))) throw new Error('fix_too_few_' + got);
+  // 沒對到的行：前後兩個有對到的行之間平均分；時間要跟著行號往後走（AI 偶爾會倒退）
+  const end = dur || Math.max(...T.filter(v => v != null)) + 5;
+  for (let k = 0; k < T.length; k++) {
+    if (T[k] != null) continue;
+    let a = k - 1; while (a >= 0 && T[a] == null) a--;
+    let b = k + 1; while (b < T.length && T[b] == null) b++;
+    const ta = a >= 0 ? T[a] : 0, tb = b < T.length ? T[b] : end;
+    for (let q = a + 1; q < b; q++) T[q] = ta + (tb - ta) * (q - a) / (b - a);
+    k = b - 1;
+  }
+  for (let k = 1; k < T.length; k++) if (T[k] < T[k - 1] + 0.3) T[k] = T[k - 1] + 0.3;
+  const lines = texts.map((text, k) => {
+    const t = num2(T[k]), nx = k + 1 < T.length ? T[k + 1] : end;
+    const e = E[k] != null && E[k] > T[k] && E[k] <= nx + 0.5 ? num2(E[k]) : null;
+    return Object.assign({ t, text }, e ? { e } : {});
+  });
+  return { lines, model };
+}
+
+async function fixUser(req, env) {
+  try { const { currentUser } = await import('./auth.js'); return await currentUser(req, env); } catch (e) { return null; }
+}
+function fixCors(req, env) {
+  const origin = allowOrigin(req, env);
+  const h = { vary: 'Origin' };
+  if (origin) { h['access-control-allow-origin'] = origin; h['access-control-allow-credentials'] = 'true'; h['access-control-allow-methods'] = 'GET, POST, OPTIONS'; h['access-control-allow-headers'] = 'content-type'; }
+  return { origin, h };
+}
+async function currentMap(env, src) {
+  for (const k of [src.key, asrKey(src.yt, src.abn, 4)]) {
+    const r = await env.DB.prepare('SELECT lines, map FROM lyrics_asr WHERE abn = ?').bind(k).first();
+    if (r) { let m = {}; try { m = JSON.parse(r.map || '{}') || {}; } catch (e) {} return { lines: r.lines, map: m }; }
+  }
+  return { lines: null, map: {} };
+}
+async function writeShared(env, src, lines, map, who, now) {
+  await asrSchema(env.DB);
+  await env.DB.prepare('INSERT OR REPLACE INTO lyrics_asr (abn, lines, map, model, ip, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(src.key, JSON.stringify(lines), map && Object.keys(map).length ? JSON.stringify(map) : null, 'manual:' + who, 'fix', now).run();
+}
+
+export async function handleLyricsFix(req, env, url, fetchImpl = fetch, getUser = fixUser) {
+  const { origin, h } = fixCors(req, env);
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
+  if (!env.DB) return json({ error: 'no_db' }, 503, h);
+  await fixSchema(env.DB);
+  const review = url.pathname.endsWith('/review'), mineOp = url.pathname.endsWith('/mine');
+
+  if (req.method === 'GET' && !review && !mineOp) {
+    const src = parseFixSrc(url.searchParams.get('src'));
+    if (!src) return json({ error: 'bad_src' }, 400, h);
+    const user = await getUser(req, env);
+    if (!user) return json({ login: false, admin: false }, 200, h);
+    const out = { login: true, admin: !!user.is_admin };
+    // 自己最新的一份（還沒收回的）：套用在他的帳號上，不管審核結果
+    const m = await env.DB.prepare('SELECT id, lines, map, status, created_at FROM lyrics_fix WHERE src = ? AND user_id = ? AND (hidden IS NULL OR hidden = 0) ORDER BY id DESC LIMIT 1').bind(src.key, String(user.id)).first();
+    if (m) out.mine = { id: m.id, lines: JSON.parse(m.lines), map: m.map ? JSON.parse(m.map) : null, status: m.status, at: m.created_at };
+    if (user.is_admin) {
+      const rows = (await env.DB.prepare("SELECT id, lines, map, aligned, user_name, created_at FROM lyrics_fix WHERE src = ? AND status = 'pending' ORDER BY id DESC LIMIT 5").bind(src.key).all()).results || [];
+      out.pending = rows.map(r => ({ id: r.id, lines: JSON.parse(r.lines), map: r.map ? JSON.parse(r.map) : null, aligned: !!r.aligned, by: r.user_name || '', at: r.created_at }));
+    }
+    return json(out, 200, h);
+  }
+  if (req.method !== 'POST') return json({ error: 'method' }, 405, h);
+  if (!origin) return json({ error: 'origin' }, 403, h);
+  let body = null;
+  try { const t = await req.text(); if (t.length > 60000) return json({ error: 'too_big' }, 413, h); body = JSON.parse(t); } catch (e) { return json({ error: 'bad_json' }, 400, h); }
+  const user = await getUser(req, env), now = Date.now(), ip = await ipHash(req);
+  if (!user) return json({ error: 'login', message: '登入後才能存到帳號並送審' }, 401, h);
+
+  if (mineOp) {
+    const src = parseFixSrc(body && body.src);
+    if (!src || (body && body.act) !== 'revert') return json({ error: 'bad_req' }, 400, h);
+    await env.DB.prepare('UPDATE lyrics_fix SET hidden = 1 WHERE src = ? AND user_id = ?').bind(src.key, String(user.id)).run();
+    return json({ ok: true }, 200, h);
+  }
+
+  if (review) {
+    if (!user || !user.is_admin) return json({ error: 'not_admin' }, 403, h);
+    const id = Math.round(+(body && body.id)), act = body && body.act;
+    if (!(id > 0) || (act !== 'approve' && act !== 'reject')) return json({ error: 'bad_req' }, 400, h);
+    const row = await env.DB.prepare('SELECT id, src, lines, map, status FROM lyrics_fix WHERE id = ?').bind(id).first();
+    if (!row || row.status !== 'pending') return json({ error: 'not_found' }, 404, h);
+    if (act === 'approve') {
+      const src = parseFixSrc(row.src.replace(/^v\d+:/, 'abn:').replace(/^yt\d+:/, 'yt:'));
+      if (!src) return json({ error: 'bad_src' }, 400, h);
+      const cur = await currentMap(env, src);
+      await writeShared(env, src, JSON.parse(row.lines), row.map ? JSON.parse(row.map) : null, user.id, now);
+      await env.DB.prepare("UPDATE lyrics_fix SET status = 'approved', prev = ?, reviewed_at = ? WHERE id = ?").bind(cur.lines, now, id).run();
+    } else {
+      await env.DB.prepare("UPDATE lyrics_fix SET status = 'rejected', reviewed_at = ? WHERE id = ?").bind(now, id).run();
+    }
+    return json({ ok: true }, 200, h);
+  }
+
+  const src = parseFixSrc(body && body.src);
+  if (!src) return json({ error: 'bad_src' }, 400, h);
+  const raw = Array.isArray(body && body.lines) ? body.lines : [];
+  const items = raw.map(x => (typeof x === 'string' ? { text: x } : (x || {}))).map(x => Object.assign({}, x, { text: cleanText(x.text) })).filter(x => x.text);
+  if (items.length < 2) return json({ error: 'empty' }, 400, h);
+  if (items.length > MAX_LINES || items.reduce((n, x) => n + x.text.length, 0) > MAX_CHARS) return json({ error: 'too_long' }, 422, h);
+  const align = !!(body && body.align);
+  const cap = await overCap(env, 'lyrics_fix', dayStart(now), ip, 'LYRICS_FIX_CAP_DAY', 'LYRICS_FIX_CAP_IP');
+  if (cap) return json({ error: cap }, 429, h);
+  if (!user.is_admin) {
+    const mine = await env.DB.prepare("SELECT COUNT(*) AS n FROM lyrics_fix WHERE user_id = ? AND created_at >= ?").bind(String(user.id), dayStart(now)).first();
+    if (mine && mine.n >= FIX_PENDING_DAY) return json({ error: 'too_many' }, 429, h);
+  }
+
+  let lines, model = '';
+  const t0 = Date.now(), texts = items.map(x => x.text);
+  if (align) {
+    if (!env.GEMINI_API_KEY) return json({ error: 'no_ai' }, 503, h);
+    try {
+      if (src.yt) {
+        const len = await ytLenFromSite(env, src.yt, fetchImpl);
+        if (!len) return json({ error: 'unknown_yt' }, 404, h);
+        ({ lines, model } = await alignFixed(env, { file_data: { file_uri: 'https://www.youtube.com/watch?v=' + src.yt } }, len, texts, fetchImpl, { mediaResolution: 'MEDIA_RESOLUTION_LOW' }));
+      } else {
+        const buf = await fetchGameAudio(src.abn, fetchImpl);
+        if (!buf) return json({ error: 'no_audio' }, 404, h);
+        ({ lines, model } = await alignFixed(env, { inline_data: { mime_type: 'audio/mpeg', data: b64(buf) } }, mp3Duration(buf), texts, fetchImpl));
+      }
+    } catch (e) {
+      const detail = String((e && e.message) || e).slice(0, 80);
+      await aiLog(env, { kind: 'fix-align', src: src.key, ok: false, detail, lines: 0, model, ms: Date.now() - t0, ip });
+      return json({ error: 'ai', detail }, 502, h);
+    }
+    await aiLog(env, { kind: 'fix-align', src: src.key, ok: true, lines: lines.length, model, ms: Date.now() - t0, ip });
+  } else {
+    // 只改字：每行要有時間，而且照順序往後走
+    let last = -1;
+    lines = [];
+    for (const x of items) {
+      const t = +x.t, e = +x.e;
+      if (!isFinite(t) || t < 0 || t > 1200 || t + 0.01 < last) return json({ error: 'bad_times' }, 400, h);
+      last = t;
+      lines.push(Object.assign({ t: num2(t), text: x.text }, isFinite(e) && e > t && e <= 1200 ? { e: num2(e) } : {}));
+    }
+  }
+
+  // 翻譯：沿用原本那份的句子，只翻新出現的
+  const cur = await currentMap(env, src), old = cur.map || {};
+  const uniq = [...new Set(lines.map(l => l.text))], need = uniq.filter(t => !old[t]);
+  let map = {};
+  for (const t of uniq) if (old[t]) map[t] = old[t];
+  if (need.length && env.ANTHROPIC_API_KEY) { try { Object.assign(map, await translateLines(env, need, fetchImpl)); } catch (e) {} }
+
+  const shared = !!user.is_admin;
+  const name = String(user.name || user.discord_name || '會員').slice(0, 40);   // 不存 email
+  // 新的一份取代自己同一首舊的待審（審核的人只要看最新那份）
+  await env.DB.prepare("UPDATE lyrics_fix SET status = 'replaced' WHERE src = ? AND user_id = ? AND status = 'pending'").bind(src.key, String(user.id)).run();
+  await env.DB.prepare('INSERT INTO lyrics_fix (src, lines, map, prev, aligned, user_id, user_name, status, ip, created_at, reviewed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(src.key, JSON.stringify(lines), Object.keys(map).length ? JSON.stringify(map) : null, shared ? cur.lines : null, align ? 1 : 0,
+      String(user.id), name, shared ? 'applied' : 'pending', ip, now, shared ? now : null).run();
+  if (shared) await writeShared(env, src, lines, map, user.id, now);
+  return json({ ok: true, lines, map, shared, pending: !shared }, 200, h);
 }

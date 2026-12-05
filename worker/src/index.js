@@ -31,7 +31,7 @@ import { dueTasks, finishTask, addEvent, claimTask, reclaimStaleTasks } from './
 import { runApplyReview } from './review.js';
 import { handleTelemetry, teleMaintain, stateGet, stateSet } from './telemetry.js';
 import { handleContrib } from './contrib.js';
-import { handleLyrics, handleAsr, handleAlign, handleAsrList } from './lyrics.js';
+import { handleLyrics, handleAsr, handleAlign, handleAsrList, handleLyricsFix } from './lyrics.js';
 import { injectSecrets } from './secrets.js';
 import { runAsrJob } from './asrjob.js';
 import { handleSurvey } from './survey.js';
@@ -414,6 +414,8 @@ export default {
     if (p === '/lyrics/yt-inst') return handleYtInst(req, env);
     /* 練歌房：完整版歌詞自動對齊到遊戲版（AI 聽音檔找出唱了哪幾行、各從幾秒開始） */
     if (p === '/lyrics/align') return handleAlign(req, env, url);
+    /* 練歌房：手動修正 AI 歌詞（只改字／改字後自動對齊）；管理員直接套用，其他人送審（見 lyrics.js 的 handleLyricsFix） */
+    if (p === '/lyrics/fix' || p === '/lyrics/fix/review' || p === '/lyrics/fix/mine') return handleLyricsFix(req, env, url);
     /* 系統狀態（公開、只讀）：資料管線最近一次檢查 + 逐局追蹤器自己的狀態。給網站的「系統狀態」頁。 */
     if (p === '/ops/status') {
       if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
