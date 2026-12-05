@@ -432,6 +432,22 @@ export async function handleAsr(req, env, url, fetchImpl = fetch) {
   return json(out.body, out.status, h);
 }
 
+/* GET /lyrics/asr-list：已經辨識好的清單（練歌房的「已辨識」篩選與「AI 歌詞」標籤用）。
+   回 { abn: [遊戲音檔名…], yt: [YouTube 影片 id…] }，只有鍵、不含歌詞內容；CDN 快取 5 分鐘 */
+export async function handleAsrList(req, env) {
+  const origin = allowOrigin(req, env);
+  const h = { vary: 'Origin', 'cache-control': 'public, max-age=300' };
+  if (origin) { h['access-control-allow-origin'] = origin; h['access-control-allow-methods'] = 'GET, OPTIONS'; }
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
+  if (req.method !== 'GET') return json({ error: 'method' }, 405, h);
+  if (!env.DB) return json({ abn: [], yt: [] }, 200, h);
+  await asrSchema(env.DB);
+  const rows = (await env.DB.prepare("SELECT abn FROM lyrics_asr WHERE abn LIKE 'v4:%' OR abn LIKE 'yt4:%'").all()).results || [];
+  const abn = [], yt = [];
+  for (const r of rows) { const k = String(r.abn); if (k.startsWith('v4:')) abn.push(k.slice(3)); else yt.push(k.slice(4)); }
+  return json({ abn, yt }, 200, h);
+}
+
 /* 排程預先辨識用（見 asrjob.js）：跟使用者叫的同一套、存同一個快取鍵；已經有就不再叫 AI。回 { ok, cached, error, lines } */
 export async function asrOne(env, { yt, abn }, fetchImpl = fetch) {
   await asrSchema(env.DB);

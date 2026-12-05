@@ -33,6 +33,7 @@ const CSS = `
 .kr-song img{width:40px;height:40px;border-radius:8px;flex:none;object-fit:cover;background:var(--card-2,#eee)}
 .kr-song b{display:block;font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kr-song span{display:block;font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kr-song .kr-tag.ai{background:color-mix(in oklab,#1fbf75 20%,transparent)}
 .kr-song .kr-tag{display:inline-block;margin-left:4px;padding:0 5px;border-radius:5px;background:color-mix(in oklab,#7b6cff 18%,transparent);color:var(--text-2);font-size:10px;font-weight:700}
 .kr-more{min-height:34px;border:1px dashed var(--border);border-radius:10px;background:none;color:var(--text-2);cursor:pointer;font:inherit;font-size:12px}
 .kr-main{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -283,12 +284,21 @@ export function mountKaraoke(root, ctx) {
   });
 
   /* ---- 選歌清單 ---- */
-  $('.kr-units').innerHTML = UNITS.map(([v, n]) => `<button type="button" class="kr-chip${v === unit ? ' on' : ''}" data-u="${v}">${esc(v ? n : tr(n))}</button>`).join('');
+  /* 已辨識：AI 已經聽過的歌（遊戲版音檔名、完整版影片 id → 歌曲 id），打開就是秒出歌詞 */
+  const ASRD = new Map();   // 歌曲 id → { g: 遊戲版有, y: 完整版有 }
+  const asrMark = (id, k) => { if (!id) return; const o = ASRD.get(id) || {}; o[k] = 1; ASRD.set(id, o); };
+  const songOfAbn = abn => { for (const id in VOC) if ((VOC[id] || []).some(v => v[0] === abn)) return +id; return 0; };
+  const songOfVid = vid => { for (const id in YTD) { const y = YTD[id] || {}; if ((y.m && y.m[0] === vid) || Object.values(y.v || {}).some(e => e[0] === vid)) return +id; } return 0; };
+  const renderUnits = () => {
+    $('.kr-units').innerHTML = UNITS.map(([v, n]) => `<button type="button" class="kr-chip${v === unit ? ' on' : ''}" data-u="${v}">${esc(v ? n : tr(n))}</button>`).join('')
+      + `<button type="button" class="kr-chip${unit === 'asr' ? ' on' : ''}" data-u="asr">${esc(tr('已辨識'))}${ASRD.size ? ' ' + ASRD.size : ''}</button>`;
+  };
+  renderUnits();
   const jacket = s => s.jkt ? ctx.asset + '/thumbnail/music_jacket/' + s.jkt + '.webp' : '';
-  const flags = s => { const v = VOC[s.id] || [], y = YTD[s.id]; return (y ? '<span class="kr-tag">' + esc(tr('完整版')) + '</span>' : '') + (MVO.has(s.id) || MVS.has(s.id) || (y && y.m) ? '<span class="kr-tag">MV</span>' : '') + (v.some(x => x[1] === 'i') ? '<span class="kr-tag">' + esc(tr('伴奏')) + '</span>' : ''); };
+  const flags = s => { const v = VOC[s.id] || [], y = YTD[s.id]; return (y ? '<span class="kr-tag">' + esc(tr('完整版')) + '</span>' : '') + (MVO.has(s.id) || MVS.has(s.id) || (y && y.m) ? '<span class="kr-tag">MV</span>' : '') + (v.some(x => x[1] === 'i') ? '<span class="kr-tag">' + esc(tr('伴奏')) + '</span>' : '') + (ASRD.has(s.id) ? '<span class="kr-tag ai">' + esc(tr('AI 歌詞')) + '</span>' : ''); };
   const renderList = () => {
     const qq = query.trim().toLowerCase();
-    const rows = SONGS.filter(s => (!unit || (s.units || []).includes(unit)) && (!qq || (s.title + ' ' + (s.composer || '')).toLowerCase().includes(qq)));
+    const rows = SONGS.filter(s => (!unit || (unit === 'asr' ? ASRD.has(s.id) : (s.units || []).includes(unit))) && (!qq || (s.title + ' ' + (s.composer || '')).toLowerCase().includes(qq)));
     list.innerHTML = rows.slice(0, shown).map(s => `<button type="button" class="kr-song${cur && cur.id === s.id ? ' on' : ''}" data-id="${s.id}" role="option"><img src="${esc(jacket(s))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><div style="min-width:0"><b>${esc(s.title)}</b><span>${esc(s.composer || '')}${flags(s)}</span></div></button>`).join('')
       + (rows.length > shown ? `<button type="button" class="kr-more">${esc(tr('再顯示更多'))}（${rows.length - shown}）</button>` : '')
       + (!rows.length ? `<div class="kr-empty">${esc(tr('沒有符合的歌曲'))}</div>` : '');
@@ -611,6 +621,7 @@ export function mountKaraoke(root, ctx) {
       const ls = d.lines.map(x => Object.assign({ t: +x.t, text: String(x.text) }, x.e ? { e: +x.e } : {}, Array.isArray(x.w) && x.w.length ? { w: x.w.map(p => [+p[0], String(p[1])]) } : {}));
       lyr = { synced: true, lines: ls, asr: src.key, precise: ls.filter(x => x.w).length >= ls.length * 0.6 }; trMap = d.map || null; active = -1; loadOff();
       applyPref(); status(tr('歌詞由 AI 聽歌辨識，可能有誤'));
+      if (cur && !ASRD.has(cur.id)) { asrMark(cur.id, src.key.startsWith('yt:') ? 'y' : 'g'); renderUnits(); renderList(); }
       return;
     }
     // 網路中斷或 AI 暫時失敗（不是額度、沒開放）：自動再試一次
@@ -832,6 +843,15 @@ export function mountKaraoke(root, ctx) {
     // 完整版伴奏：VocaDB 沒登的，Worker 用 YouTube Data API 搜到的補進來（去人聲時完整版直接換播伴奏影片）
     if (ctx.api) fetch(ctx.api + '/lyrics/yt-inst').then(r => r.json()).then(d => {
       Object.entries((d && d.map) || {}).forEach(([id, v]) => { if (YTD[id] && !YTD[id].i && Array.isArray(v) && v[0]) YTD[id].i = [String(v[0]), +v[1] || 0]; });
+    }).catch(() => {});
+    if (ctx.api) fetch(ctx.api + '/lyrics/asr-list').then(r => r.json()).then(d => {
+      if (closed) return;
+      const byAbn = {}; for (const id in VOC) (VOC[id] || []).forEach(v => { byAbn[v[0]] = +id; });
+      SONGS.forEach(x => { [x.abnS, x.abnV].forEach(a => { if (a && !byAbn[a]) byAbn[a] = x.id; }); });   // 沒有演唱版本清單的歌：用歌曲索引的音檔名
+      const byVid = {}; for (const id in YTD) { const y = YTD[id] || {}; if (y.m) byVid[y.m[0]] = +id; Object.values(y.v || {}).forEach(e => { byVid[e[0]] = +id; }); }
+      ((d && d.abn) || []).forEach(a => asrMark(byAbn[a] || songOfAbn(a), 'g'));
+      ((d && d.yt) || []).forEach(v => asrMark(byVid[v] || songOfVid(v), 'y'));
+      renderUnits(); renderList();
     }).catch(() => {});
     status(''); renderList();
     if (ctx.startId && SONGS.some(s => s.id === +ctx.startId)) { select(+ctx.startId, false); fold(true); } else fold(!mobile() ? false : true);
