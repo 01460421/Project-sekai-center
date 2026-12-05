@@ -14275,5 +14275,6 @@
 "沒有符合的通知。": "No matching notifications.",
 "篩選通知": "Filter notifications",
 "顯示已隱藏的": "Show hidden",
-"顯示已隱藏的 {0} 則": "Show {0} hidden"
+"顯示已隱藏的 {0} 則": "Show {0} hidden",
+"每日客服排程金鑰（自己產生一串 32 字以上的亂碼，同一串也要存到 Claude 的排程環境）": "Daily support-job key (make up a random string of 32+ characters; save the same string in the Claude scheduled-task environment too)"
 }
