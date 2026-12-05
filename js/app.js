@@ -2118,7 +2118,7 @@ class Component extends DCLogic {
     a.play().catch(err => {
       if (a !== this._audio || a._tok !== tok) return;                                          // 已經換歌了（iPhone／iPad 同一個 audio，只能靠序號分辨）
       if (err && err.name === 'AbortError') return;                                             // 被換歌／暫停打斷，不是音檔壞掉：以前會被當成 404 換桶，接著連跳好幾首
-      if (err && err.name === 'NotAllowedError') { this.setState({ playAbn: '' }); return; }   // 瀏覽器擋自動播放：留在清單等使用者按播放
+      if (err && err.name === 'NotAllowedError') { this.setState({ playAbn: '' }); this._toast('瀏覽器擋下了播放，請再按一次播放鍵'); this.teleErr('audio-blocked ' + (this._os() || 'pc')); return; }   // 瀏覽器擋自動播放：留在清單等使用者按播放
       this._recover(a, 'play:' + ((err && err.name) || ''));                                  // 先查檔案在不在：在就重試、不在才換素材庫或跳下一首
     });
     this._preloadNext();   // 佇列模式先備好下一首
@@ -7583,7 +7583,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=af278666a6').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=79a467d091').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=91dd10c10c').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=79a467d091').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
