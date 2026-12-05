@@ -88,3 +88,11 @@ button[data-v="virtual"][aria-pressed],button[data-v="sekai"][aria-pressed]{min-
 body{font-variant-emoji:text}
 /* 手機頁首：綁了玩家 ID 之後頭像鈕也擠進來，標題只剩一個字。窄螢幕收掉深淺色鈕（設定頁和「更多」裡都有）與伺服器鈕上的語言小標，間距縮一點 */
 @media (max-width:480px){.app-head{gap:8px!important}.app-head .hd-th,.app-head .srv-btn .srv-lang{display:none!important}}
+/* 設定頁對齊設計系統：分類跳轉改成跟分頁籤同款的分段控制（以前是一排大膠囊）；「你最常做的是」改成等寬卡片（手機兩欄、寬螢幕四欄） */
+.set-toc{display:flex!important;flex-wrap:nowrap!important;align-self:flex-start;width:max-content;max-width:100%;contain:none!important;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:none!important;mask-image:none!important;gap:4px!important;padding:4px!important;border:1px solid var(--border);border-radius:20px;background:color-mix(in oklab,var(--bg-soft) 90%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.set-toc .mk-chip{min-height:34px!important;height:34px;padding:0 14px;border:0!important;border-radius:16px;background:transparent!important;color:var(--text-2)!important;font-size:13px!important;font-weight:700;box-shadow:none!important}
+.set-toc .mk-chip:hover,.set-toc .mk-chip:focus-visible{background:var(--card)!important;color:var(--ink)!important}
+.roles{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
+@media (min-width:760px){.roles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.roles .role{flex-direction:column!important;align-items:flex-start!important;gap:2px!important;border-radius:var(--r-md)!important;padding:10px 12px!important;min-width:0}
+.roles .role>span{display:block!important;font-size:11.5px!important;line-height:1.45!important;color:var(--text-3)!important;white-space:normal}
