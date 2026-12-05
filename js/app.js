@@ -2023,7 +2023,7 @@ class Component extends DCLogic {
     const m = /^https:\/\/storage\.sekai\.best\/sekai-(jp|tc)-assets\/(.+)$/.exec(url || '');
     if (!m) return url ? [url] : [];
     const other = m[1] === 'jp' ? 'tc' : 'jp', sb = r => 'https://storage.sekai.best/sekai-' + r + '-assets/' + m[2], mr = r => 'https://storage.pjsk.moe/sekai-' + (r === 'tc' ? 'tw' : 'jp') + '-assets/' + m[2];
-    let down = false; try { down = !!(window.sbFallback && window.sbFallback.down()); } catch (e) {}
+    let down = this._one(); try { down = down || !!(window.sbFallback && window.sbFallback.down()); } catch (e) {}   // iPhone／iPad 一律先走鏡像：Safari 載音檔時不管 no-referrer 照樣帶上本站網址，sekai.best 防盜連直接回 403（鏡像不擋）
     return down ? [mr(m[1]), mr(other), sb(m[1]), sb(other)] : [sb(m[1]), mr(m[1]), sb(other), mr(other)];
   }
   _altSrc(a) {   // 換下一個候選來源重載（沒有候選了回 false）
@@ -2054,6 +2054,7 @@ class Component extends DCLogic {
         try { a.src = url; a.load(); a.play().catch(err => { if (live() && !(err && /Abort|NotAllowed/.test(err.name || ''))) this._recover(a, 'retry:' + ((err && err.name) || '')); }); } catch (e) {}
         return;
       }
+      if (this._altSrc(a)) return;   // 重試還是不行：換下一個來源（檔案「在」可能只是不帶來源去查才在，播放時帶了來源被擋）
       try { a.pause(); } catch (e) {}
       this.setState({ playAbn: '' }); this._msSoon();
       this._toast('這首這次沒播起來，再按一次播放試試');
@@ -5495,7 +5496,7 @@ class Component extends DCLogic {
     if (!el || this._krEl === el) return;
     if (this._kr) { this._kr.dispose(); this._kr = null; }
     this._krEl = el;
-    import('./js/karaoke.js?v=b3b4c6864d').then(m => {
+    import('./js/karaoke.js?v=e2d33ff1d6').then(m => {
       if (this._krEl !== el || !el.isConnected) return;
       const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (!names[id] && n !== '初音') names[id] = this._introTr(n); });
       this._kr = m.mountKaraoke(el, {
