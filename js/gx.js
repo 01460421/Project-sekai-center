@@ -30,6 +30,7 @@ const CSS = `
 :root.gx .side-nav button[aria-current="page"]::after{content:"";width:16px;height:16px;margin-left:auto;flex:none;background:var(--gx-logo) center/contain no-repeat}
 @media (min-width:901px){:root.gx .app-head::before{content:"";width:38px;height:38px;flex:none;margin-right:-2px;background:var(--gx-sd) center bottom/contain no-repeat}}
 :root.gx .empty::before{content:"";display:block;width:76px;height:61px;margin:0 auto 10px;background:var(--gx-sd2) center/contain no-repeat}
+:root.vv-gap:not(.vv-fix) :is(.dock,#appToTop,#appReloadFab,.hp-fab,.hp-tip){translate:0 var(--vv-gap,0px)}
 @keyframes gxBob{50%{transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){:root.gx .side-nav::after{animation:none}}
 @media print{:root.gx body::after,:root.gx .sc-page::before,:root.gx .side-nav::after{display:none}}
@@ -75,12 +76,47 @@ const page = () => {
 const saveOk = () => SAVE_OK.test(page().replace(/\.html$/, ''));
 function guardSave() { root.classList.toggle('gx-nosave', !saveOk()); }
 
+/* iOS 收鍵盤之後，有時「版面視窗」沒長回來（比看得到的畫面矮一截），底部固定的導覽列、浮動鈕就會浮在畫面中間，
+   位置剛好是剛才鍵盤的上緣。js/app.js 的 _vvGuard 只處理畫面被平移（offsetTop）那一種，這種「變矮」它會直接放掉。
+   這裡量「看得到的底」比「版面的底」低多少，差多少就把底部元件往下補多少（用 translate，不在外層加 transform）；
+   長回來就拿掉。打字中、使用者自己放大時不動。 */
+function vvShort() {
+  const vv = window.visualViewport; if (!vv) return;
+  let t = 0;
+  const typing = () => { const a = document.activeElement; return !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || !!a.isContentEditable); };
+  const check = () => {
+    t = 0;
+    // 直接量症狀：導覽列實際的底（扣掉目前補的位移）＋它該離底部的距離，比看得到的底高出多少
+    const d = document.querySelector('.dock'), cur = parseFloat(root.style.getPropertyValue('--vv-gap')) || 0;
+    let gap;
+    if (d && d.getClientRects().length) {   // fixed 元素的 offsetParent 永遠是 null，不能拿來判斷有沒有顯示
+      const r = d.getBoundingClientRect(), b = parseFloat(getComputedStyle(d).bottom) || 0;
+      gap = Math.round(vv.offsetTop + vv.height - (r.bottom - (root.classList.contains('vv-gap') ? cur : 0) + b));
+    } else gap = Math.round(vv.offsetTop + vv.height - window.innerHeight);
+    const on = vv.scale <= 1.02 && !typing() && vv.offsetTop < 2 && gap >= 6;
+    if (on) {
+      root.style.setProperty('--vv-gap', gap + 'px');
+      if (!root.classList.contains('vv-gap')) { root.classList.add('vv-gap'); try { window.scrollBy(0, 1); window.scrollBy(0, -1); } catch (e) {} }   // 順手捲一下，多半能讓 iOS 自己把版面撐回來
+    } else if (root.classList.contains('vv-gap')) { root.classList.remove('vv-gap'); root.style.removeProperty('--vv-gap'); }
+  };
+  const soon = ms => { clearTimeout(t); t = setTimeout(check, ms || 160); };
+  vv.addEventListener('resize', () => soon());
+  vv.addEventListener('scroll', () => soon());
+  addEventListener('resize', () => soon());
+  addEventListener('scroll', () => soon(300), { passive: true });
+  addEventListener('orientationchange', () => soon(500));
+  document.addEventListener('focusout', () => { soon(350); setTimeout(check, 900); });
+  addEventListener('pageshow', () => soon());
+  check();
+}
+
 function init() {
   if (window.__gxInit) return; window.__gxInit = 1;
   const st = document.createElement('style'); st.id = 'gx-css'; st.textContent = CSS; document.head.appendChild(st);
   apply(); guardSave();
   new MutationObserver(() => { apply(); guardSave(); }).observe(root, { attributes: true, attributeFilter: ['class'] });
   addEventListener('popstate', guardSave);
+  vvShort();
   setInterval(guardSave, 2000);
   setInterval(rotate, ROTATE_MS);   // 站內換頁走 pushState，沒有事件可聽；兩秒對一次就夠
 

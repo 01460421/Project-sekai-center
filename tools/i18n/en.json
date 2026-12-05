@@ -14327,5 +14327,9 @@
 "下月 ▶︎": "Next month ▶︎",
 "加入行事曆（.ics）": "Add to calendar (.ics)",
 "榜線提醒": "Border alerts",
-"清單是空的。歌曲清單裡按 ＋ 加入，或按 ▶︎ 從那首開始接續播放。": "The list is empty. Tap ＋ in the song list to add a song, or ▶︎ to play continuously from it."
+"清單是空的。歌曲清單裡按 ＋ 加入，或按 ▶︎ 從那首開始接續播放。": "The list is empty. Tap ＋ in the song list to add a song, or ▶︎ to play continuously from it.",
+"iPhone 導覽列不再浮在中間": "iPhone nav bar no longer floats mid-screen",
+"收鍵盤後底部列會自動歸位": "The bottom bar snaps back after the keyboard closes",
+"手機頁首更精簡": "A tidier mobile header",
+"收鍵盤後底部列會自動歸位。手機頁首更精簡。": "The bottom bar snaps back after the keyboard closes, and the mobile header is tidier."
 }
