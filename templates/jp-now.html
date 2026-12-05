@@ -12,7 +12,7 @@
         <div class="jn-evt">
           <div style="font-size:11px;font-weight:800;opacity:.8">第 {{ jnCur.id }} 期・{{ jnCur.state }}</div>
           <h3>{{ jnCur.name }}</h3>
-          <div class="jn-meta"><span>{{ jnCur.type }}</span><span style="background:{{ jnCur.unitC }}">{{ jnCur.unit }}</span><sc-if value="{{ jnCur.hasAt }}"><span style="background:{{ jnCur.atC }}">{{ jnCur.at }}</span></sc-if></div>
+          <div class="jn-meta"><span>{{ jnCur.type }}</span><span style="background:{{ jnCur.unitC }}">{{ jnCur.unit }}</span><sc-if value="{{ jnCur.hasAt }}"><sc-if value="{{ jnCur.atIc }}"><img src="{{ jnCur.atIc }}" alt="{{ jnCur.at }}" title="{{ jnCur.at }}" width="24" height="24" style="width:24px;height:24px;align-self:center"></sc-if></sc-if></div>
           <div style="font-size:11px;opacity:.85;margin-top:8px">距離結算</div>
           <div class="jn-cd" id="jnCd">{{ jnCur.left }}</div>
           <div class="jn-bar" role="progressbar" aria-label="活動進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ jnCur.pctN }}"><i style="width:{{ jnCur.pct }}"></i></div>
@@ -63,7 +63,7 @@
     <div class="mk-card" style="margin-bottom:14px">
       <div class="mk-h"><b>這期的加成</b><i>日服 master</i></div>
       <sc-if value="{{ jnCur.hasChars }}"><div style="font-size:12px;color:var(--text-2);margin:2px 0 8px"><b style="color:var(--ink)">加成角色</b>　{{ jnCur.chars }}</div></sc-if>
-      <sc-if value="{{ jnCur.hasCards }}"><div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ jnCur.cards }}" as="c" hint-placeholder-count="5"><div style="display:flex;gap:6px;align-items:center;padding:3px 9px 3px 3px;border-radius:var(--r-md);background:var(--card-2);min-width:0"><img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" alt="{{ c.n }}" title="{{ c.n }}・{{ c.at }}・{{ c.sk }}" width="34" height="34" style="width:34px;height:34px;border-radius:var(--r-sm);background:var(--card);flex:none"><span style="line-height:1.3;min-width:0"><span style="display:block;font-size:11px;font-weight:800;color:var(--ink)">{{ c.n }} <span style="color:{{ c.atC }}">{{ c.at }}</span></span><span style="display:block;font-size:11px;font-weight:700;color:{{ c.skC }}">{{ c.line2 }}</span></span></div></sc-for></div></sc-if>
+      <sc-if value="{{ jnCur.hasCards }}"><div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ jnCur.cards }}" as="c" hint-placeholder-count="5"><div style="display:flex;gap:6px;align-items:center;padding:3px 9px 3px 3px;border-radius:var(--r-md);background:var(--card-2);min-width:0"><img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" alt="{{ c.n }}" title="{{ c.n }}・{{ c.at }}・{{ c.sk }}" width="34" height="34" style="width:34px;height:34px;border-radius:var(--r-sm);background:var(--card);flex:none"><span style="line-height:1.3;min-width:0"><span style="display:block;font-size:11px;font-weight:800;color:var(--ink)">{{ c.n }} <sc-if value="{{ c.atIc }}"><img src="{{ c.atIc }}" alt="{{ c.at }}" title="{{ c.at }}" width="15" height="15" style="width:15px;height:15px;vertical-align:-3px"></sc-if></span><span style="display:block;font-size:11px;font-weight:700;color:{{ c.skC }}">{{ c.line2 }}</span></span></div></sc-for></div></sc-if>
       <sc-if value="{{ jnCur.noCards }}"><div style="font-size:12px;color:var(--text-3)">這期沒有活動新卡（回顧／特別活動）</div></sc-if>
     </div>
     </sc-if>
@@ -121,7 +121,7 @@
       </div>
       </sc-if>
       <div class="mk-card"><div class="mk-h"><b>近期活動</b><i>日服</i></div>
-        <sc-for list="{{ jnPast }}" as="e" hint-placeholder-count="4"><div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--border)"><img src="{{ e.logo }}" referrerpolicy="no-referrer" loading="lazy" alt="" style="width:84px;height:42px;object-fit:contain;flex:none"><div style="min-width:0"><div style="font-size:13px;font-weight:800;color:var(--ink)" class="notranslate">{{ e.name }}</div><div style="font-size:11px;color:var(--text-3)">第 {{ e.id }} 期・{{ e.type }}・{{ e.unit }}<sc-if value="{{ e.at }}">・<span style="color:{{ e.atC }};font-weight:800">{{ e.at }}</span></sc-if>・{{ e.when }}</div></div></div></sc-for>
+        <sc-for list="{{ jnPast }}" as="e" hint-placeholder-count="4"><div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--border)"><img src="{{ e.logo }}" referrerpolicy="no-referrer" loading="lazy" alt="" style="width:84px;height:42px;object-fit:contain;flex:none"><div style="min-width:0"><div style="font-size:13px;font-weight:800;color:var(--ink)" class="notranslate">{{ e.name }}</div><div style="font-size:11px;color:var(--text-3)">第 {{ e.id }} 期・{{ e.type }}・{{ e.unit }}<sc-if value="{{ e.at }}">・<sc-if value="{{ e.atIc }}"><img src="{{ e.atIc }}" alt="{{ e.at }}" title="{{ e.at }}" width="15" height="15" style="width:15px;height:15px;vertical-align:-3px"></sc-if></sc-if>・{{ e.when }}</div></div></div></sc-for>
       </div>
     </div>
 

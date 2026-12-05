@@ -337,7 +337,7 @@ export function wpMembers() {
         const c = p.card, at = AT(c.attr);
         const same = Object.entries(D.cards).filter(([, x]) => x[0] === c.ch && (!x[9] || x[9] <= until)).map(([id, x]) => ({ id: +id, s: x[4] + x[5] + x[6] + (WP_CANVAS[x[2]] || 0), x }))
           .sort((a, b) => (evIds.has(b.id) - evIds.has(a.id)) || b.s - a.s).slice(0, 40);
-        return { i: String(i), no: String(i + 1), img: this.cardImg(c.abn, c.rar), ch: WP_CHARS[c.ch] || '#' + c.ch, at: at[0], atC: at[1], tag: c.rar === 9 ? '生日' : '★4', name: c.name,
+        return { i: String(i), no: String(i + 1), img: this.cardImg(c.abn, c.rar), ch: WP_CHARS[c.ch] || '#' + c.ch, at: at[0], atC: at[1], atIc: this.attrIc(c.attr), tag: c.rar === 9 ? '生日' : '★4', name: c.name,
           ev: evIds.has(c.id), mr: String(cfg.mr[i] != null ? cfg.mr[i] : 5), base: this.n(p.base), total: this.n(p.total),
           mrOpts: [0, 1, 2, 3, 4, 5].map(v => ({ v: String(v), n: '專精 ' + v })),
           chv: String(c.ch), chOpts: WP_CHARS.slice(1).map((n, k) => ({ v: String(k + 1), n })),
