@@ -1779,7 +1779,7 @@ class Component extends DCLogic {
       try { fsPending = de.requestFullscreen({ navigationUI: 'hide' }).then(() => true, () => false); } catch (e) { fsPending = null; }
     }
     try {
-      const [m, ci] = await Promise.all([import('./js/standby.js?v=ecc83ff2f1'), import(scData('cards-index.js'))]);
+      const [m, ci] = await Promise.all([import('./js/standby.js?v=67536b5021'), import(scData('cards-index.js'))]);
       const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (id <= 26 && !names[id]) names[id] = this._introTr(n); });
       this._sb = m.openStandby({
         asset: this.ASSET, cards: ci.CARDS || [], names, colors: this.CHARA_COLOR, tr: x => this._introTr(x), fullscreen: !!fsPending, fsPending,
@@ -3821,21 +3821,32 @@ class Component extends DCLogic {
     if (bd) { const nm = this.charShort(bd.ch) || ''; out.line = tr('今天是 ' + nm + ' 的生日'); out.accent = this.CHARA_COLOR[bd.ch]; out.words = [tr(nm), 'HAPPY BIRTHDAY']; }
     const ev = this.eventOf(s.live);
     if (ev && ev.name && this._endMs && this._endMs > Date.now()) {
-      const l = tr('「' + ev.name + '」進行中・剩 ' + this.dur(this._endMs - Date.now()));   // 名稱放「」：英日介面照句型翻、活動名換成日服原名
+      /* 剩餘時間寫成「3 天 3 小時」（跟待機畫面一樣）：「3天 3:11」的 3:11 看起來像 3 點 11 分 */
+      const ms = this._endMs - Date.now(), dd = Math.floor(ms / 86400000), hh = Math.floor(ms % 86400000 / 3600000), mi = Math.floor(ms % 3600000 / 60000);
+      const lt = dd ? tr(dd + ' 天 ' + hh + ' 小時') : hh ? tr(hh + ' 小時 ' + mi + ' 分') : mi < 1 ? tr('不到 1 分') : tr(mi + ' 分');
+      const l = tr('「' + ev.name + '」進行中・剩 ' + lt);   // 名稱放「」：英日介面照句型翻、活動名換成日服原名
       if (out.line) out.sub = l; else { out.line = l; out.words = [ev.name, tr('活動進行中')]; }
     }
     if (!out.line) out.line = d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + tr('（' + '日一二三四五六'[d.getDay()] + '）');
+    /* 沒有當天資訊時，副標題換成下一位壽星（每次都一樣的宣傳句排最後） */
+    if (!out.sub) {
+      const t0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      const nx = (s.charProfiles || []).map(b => { let t = new Date(d.getFullYear(), b.m - 1, b.d).getTime(); if (t <= t0) t = new Date(d.getFullYear() + 1, b.m - 1, b.d).getTime(); return { b, t }; }).sort((a, b) => a.t - b.t)[0];
+      if (nx && this.charShort(nx.b.ch)) out.sub = tr('下一位壽星：' + this.charShort(nx.b.ch) + '（' + nx.b.m + '/' + nx.b.d + '）');
+    }
     if (!out.sub) out.sub = tr('Project SEKAI 台服資源站・資料每日自動更新');
     return out;
   }
   playIntro(mode) {
     if (this._introBusy) return Promise.resolve(null);
-    this._introBusy = true;
     const tr = x => this._introTr(x);
-    return import('./js/intro.js?v=12eb98e2aa').then(m => {
+    /* 手動開專場時也尊重「減少動態效果」：上千顆粒子的爆炸動畫正是前庭敏感的人要避開的，先問一聲 */
+    try { if (mode === 'show' && matchMedia('(prefers-reduced-motion: reduce)').matches && !confirm(tr('你的系統設定了「減少動態效果」：開場動畫有大量粒子快速移動，仍要播放嗎？'))) return Promise.resolve(null); } catch (e) {}
+    this._introBusy = true;
+    return import('./js/intro.js?v=de113d4939').then(m => {
       const h = m.playIntro({
         mode, colors: Object.values(this.CHARA_COLOR), title: ['SEKAI', tr('資源中心')],
-        labels: { skip: tr('略過 ✕'), off: tr('不再自動播放'), hint: tr('點一下畫面換下一個・拖曳攪動粒子'), label: tr('開場動畫'), close: tr('離開 ✕') },
+        labels: { skip: tr('略過 ✕'), off: tr('不再自動播放'), hint: this._touchOnly() ? tr('點一下畫面換下一個・拖曳攪動粒子') : tr('點擊或按 → 換下一個・拖曳滑鼠攪動粒子'), label: tr('開場動畫'), close: tr('離開 ✕') },
         ctx: () => this._introCtx(),
         onOff: () => { try { localStorage.setItem('sekai-intro', 'off'); } catch (e) {} this.setState({ introOff: true }); this._toast(tr('已關閉自動播放；「特別專案」裡隨時可以再看')); },
         onClose: () => { this._introBusy = false; },
@@ -10443,7 +10454,7 @@ class Component extends DCLogic {
   ];
   NAV_OPEN_DEFAULT = ['今天', '活動', '圖鑑', '工具', '我的'];   // 五個空間、23 個家族，預設全開
   /* 側邊欄「特別專案」的外部頁面：id → 網址（星圖走流星轉場的彩蛋入口） */
-  EXTERNAL = { x_starmap: 'starmap.html', x_theater: 'theater.html', x_soundprint: 'soundprint.html', x_echoes: 'echoes.html', x_live2d: 'live2d', x_assets: 'assets' };
+  EXTERNAL = { x_starmap: 'starmap.html', x_theater: 'theater.html', x_soundprint: 'soundprint.html', x_echoes: 'echoes.html', x_live2d: 'live2d.html', x_assets: 'assets.html' };
   navOpen(label) {
     const f = this.state.navFold || {};
     if (f[label] != null) return !f[label];

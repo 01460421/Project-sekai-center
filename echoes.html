@@ -165,7 +165,7 @@ body.cur-on #cur.down{width:22px;height:22px;margin:-11px 0 0 -11px}
 .btn.pri:hover{box-shadow:0 0 24px -6px var(--acc)}
 .btn.gold{--acc:var(--xp);--acc-2:var(--xp)}
 .btn.danger{--acc:var(--bad);--acc-2:var(--bad);border-color:color-mix(in oklab,var(--bad) 40%,transparent);color:var(--bad)}
-.btn.sm{height:30px;padding:0 11px;font-size:12px;border-radius:8px}
+.btn.sm{height:36px;padding:0 11px;font-size:12px;border-radius:8px}
 .btn.lg{height:48px;padding:0 24px;font-size:14px;border-radius:12px}
 .btn[disabled]{opacity:.35;pointer-events:none}
 .btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
@@ -433,6 +433,8 @@ textarea.input{height:auto;padding:10px 12px;font-family:var(--mono);font-size:1
 #intro canvas{width:min(300px,70vw);height:min(300px,70vw)}
 #intro h1{font-family:var(--disp);font-weight:400;font-size:clamp(26px,5vw,42px);letter-spacing:.32em;text-indent:.32em}
 #intro p{color:var(--ink-2);max-width:420px;font-size:13px;line-height:1.9}
+#intro .intro-hint{font-size:12.5px;color:var(--ink-2)}
+#intro .intro-back{position:absolute;top:calc(16px + env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right,0px));text-decoration:none}
 #intro.out{animation:introout 1.1s var(--ease) forwards}
 @keyframes introout{to{opacity:0;filter:blur(14px);transform:scale(1.06);visibility:hidden}}
 
@@ -444,7 +446,11 @@ textarea.input{height:auto;padding:10px 12px;font-family:var(--mono);font-size:1
 @media (max-width:760px){
   #app{grid-template-columns:1fr;grid-template-rows:auto 1fr auto}
   #rail{grid-row:3;flex-direction:row;padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);overflow-x:auto;overflow-y:hidden;gap:2px;background:var(--panel-2)}
-  .logo,.rail-gap{display:none}
+  .rail-gap{display:none}
+  /* 手機底部列：回資源中心的 logo 留在最左邊（原本整個藏起來，唯一出口在設定 → 關於）；項目放不下時右緣淡出，看得出還能往右滑 */
+  .logo{width:34px;height:34px;margin:auto 4px auto 2px;flex:none}
+  #rail{padding-right:28px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+  .btn.sm{height:40px}
   .nav{width:auto;min-width:58px;padding:6px 6px 4px;font-size:10px;flex:none}
   .nav svg{width:20px;height:20px}
   .nav.on::before{left:22%;right:22%;top:-7px;bottom:auto;width:auto;height:2px}
@@ -472,7 +478,8 @@ textarea.input{height:auto;padding:10px 12px;font-family:var(--mono);font-size:1
   .ctrl .go{min-width:104px}
   .ctrl .btn{padding:0 12px}
   .who b{max-width:110px}
-  #toasts{bottom:calc(80px + env(safe-area-inset-bottom));right:12px;width:calc(100vw - 24px)}
+  /* 手機的提示放到頂部（狀態列下方），不要疊在底部導覽上方蓋住內容 */
+  #toasts{top:calc(64px + env(safe-area-inset-top));bottom:auto;flex-direction:column;right:12px;width:calc(100vw - 24px)}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
@@ -1531,8 +1538,8 @@ const FX = (() => {
    ===================================================================== */
 function toast(title, msg = '', color = 'var(--acc)', ms = 3600) {
   const box = $('#toasts'); const el = document.createElement('div'); el.className = 'toast'; el.style.setProperty('--tc', color);
-  el.innerHTML = `<i></i><div><b>${esc(title)}</b>${msg ? `<span class="dim2">${msg}</span>` : ''}</div><span class="pg" style="animation-duration:${ms}ms"></span>`;
-  box.appendChild(el); while (box.children.length > 5) box.firstChild.remove();
+  el.innerHTML = `<i></i><div><b>${esc(title)}</b>${msg ? `<span class="dim2">${msg}</span>` : ''}</div><button type="button" class="tx" aria-label="關閉提示" style="pointer-events:auto;margin-left:auto;align-self:flex-start;min-width:32px;min-height:32px;border:0;background:none;color:inherit;font-size:16px;cursor:pointer;opacity:.7">×</button><span class="pg" style="animation-duration:${ms}ms"></span>`;
+  box.appendChild(el); while (box.children.length > (matchMedia('(max-width:760px)').matches ? 1 : 5)) box.firstChild.remove();
   const kill = () => { el.classList.add('out'); setTimeout(() => el.remove(), 350); };
   setTimeout(kill, ms); el.addEventListener('click', kill);
 }
@@ -1551,9 +1558,9 @@ $('#modal').addEventListener('pointerdown', e => { if (e.target.id === 'modal') 
 addEventListener('keydown', e => { if (e.key === 'Escape') Modal.close(); });
 
 const Cursor = (() => {
-  const c = $('#cur'), dot = $('#cur-dot'); let x = -100, y = -100, cx = -100, cy = -100, on = false;
-  function enable(v) { on = v && FINE && !REDUCED; document.body.classList.toggle('cur-on', on); }
-  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; x = e.clientX; y = e.clientY; dot.style.transform = `translate(${x}px,${y}px)`; }, { passive: true });
+  const c = $('#cur'), dot = $('#cur-dot'); let x = -100, y = -100, cx = -100, cy = -100, on = false, moved = false;
+  function enable(v) { on = v && FINE && !REDUCED; document.body.classList.toggle('cur-on', on && moved); }
+  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; x = e.clientX; y = e.clientY; dot.style.transform = `translate(${x}px,${y}px)`; if (!moved) { moved = true; cx = x; cy = y; c.style.transform = `translate(${x}px,${y}px)`; document.body.classList.toggle('cur-on', on); } }, { passive: true });
   addEventListener('pointerover', e => { const h = e.target.closest?.('button,a,[data-act],.cell,input,select,.wnode,.tn'); c.classList.toggle('hov', !!h); });
   addEventListener('pointerdown', () => c.classList.add('down')); addEventListener('pointerup', () => c.classList.remove('down'));
   document.addEventListener('mouseleave', () => { x = y = -100; });
@@ -1697,7 +1704,7 @@ V.core = () => {
     </div>
     <div class="grid">
       <div class="card"><h3>數值<span class="r mono">${free > 0 ? `可分配 ${free}` : ''}</span></h3><div class="stats">${statRows}</div></div>
-      <div class="card"><h3>屬性點</h3><div class="pts">${PTS.map(([k, n, d]) => `<div class="pt"><small>${n}</small><b>${S.alloc[k]}</b><p>${d}</p><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm" data-act="alloc" data-arg="${k}:1" ${free < 1 ? 'disabled' : ''}>+1</button><button class="btn sm" data-act="alloc" data-arg="${k}:5" ${free < 5 ? 'disabled' : ''}>+5</button></div></div>`).join('')}</div></div>
+      <div class="card"><h3>屬性點 <small class="dim" style="font-size:12px;font-weight:400;margin-left:6px">可分配：${free} 點${free ? '' : '（升級獲得）'}</small></h3><div class="pts">${PTS.map(([k, n, d]) => `<div class="pt"><small>${n}</small><b>${S.alloc[k]}</b><p>${d}</p><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm" data-act="alloc" data-arg="${k}:1" ${free < 1 ? 'disabled title="沒有可分配的屬性點（升級獲得）"' : ''}>+1</button><button class="btn sm" data-act="alloc" data-arg="${k}:5" ${free < 5 ? 'disabled title="可分配的屬性點不到 5 點"' : ''}>+5</button></div></div>`).join('')}</div></div>
     </div>
   </div>
   <div class="grid g2" style="margin-top:16px">
@@ -2084,7 +2091,7 @@ V.exp = () => {
     <div class="grid g-core"><div class="card"><h3>出發層</h3><p class="dim2" style="font-size:12.5px;margin-bottom:12px">每打倒一個樓層 Boss，就能從下一層直接出發。建議等級：第 1 層約 Lv ${Math.round(foeLevel(w, 1))}，第 30 層約 Lv ${Math.round(foeLevel(w, 30))}。</p>
       <div class="row">${cps.map(f => `<button class="btn${f === cps[cps.length - 1] ? ' pri' : ''}" data-act="runStart" data-arg="${f}">${f}F 出發</button>`).join('')}</div></div>
       <div class="card"><h3>玩法</h3><ol class="dim2" style="font-size:12.5px;line-height:1.9;padding-left:18px">
-        <li>光環會隨著 ♩ ${w.bpm} 的節拍收縮。<b>在它碰到核心的瞬間</b>按「前進」（或空白鍵、→）。</li>
+        <li>光環會隨著 ♩ ${w.bpm} 的節拍收縮。<b>在它碰到核心的瞬間</b>按「前進」${FINE ? '（或空白鍵、→）' : ''}。</li>
         <li>Perfect 會累積順暢度（右上角的光條），越順走得越快、撿得越多。Miss 會歸零。</li>
         <li>每 10 層有一個守門的 Boss。每 5 層可以選一個和弦強化。</li>
         <li>途中會遇到事件。我們不保證任何選項是對的。</li></ol></div></div>`;
@@ -2861,10 +2868,10 @@ function frame(t) {
 }
 function intro(done) {
   const el = $('#intro'); el.hidden = false;
-  el.innerHTML = `<canvas id="intro-cv"></canvas><h1>ECHOES</h1>
+  el.innerHTML = `<a class="btn sm intro-back" href="./app.html">← 回資源中心</a><canvas id="intro-cv"></canvas><h1>ECHOES</h1>
     <p>你是一段沒有被聽見的聲音。<br>說真的，你連名字都沒有。<br>但六個 SEKAI 正在某處響著，而它們好像在等你。</p>
     <div class="row" style="justify-content:center"><input class="input" id="intro-name" maxlength="14" placeholder="無名的迴響" aria-label="你的名字" style="width:200px;text-align:center"><button class="btn pri lg" id="intro-go">開始迴響</button></div>
-    <p class="dim" style="font-size:11px">聲音會在第一次點擊後開啟。存檔只在這台裝置。</p>`;
+    <p class="intro-hint">聲音會在第一次點擊後開啟。存檔只在這台裝置。</p>`;
   miniCanvas($('#intro-cv'), () => ({ style: 'poly', v: 6, c: '#8fa3ff', seed: 7 }), .3);
   const go = () => { const v = $('#intro-name').value.trim(); if (v) S.name = v.slice(0, 14); Sound.unlock(); Sound.chord([0, 4, 7, 11, 14]); el.classList.add('out'); setTimeout(() => { el.hidden = true; el.innerHTML = ''; }, 1100); save(); done(); };
   $('#intro-go').onclick = go; $('#intro-name').onkeydown = e => { if (e.key === 'Enter') go(); };
@@ -2874,7 +2881,7 @@ function welcome(first) {
     addItem(genItem({ slot: 'inst', type: 'gt', q: 0, power: 1, mats: [], forger: 'shop' })); S.eq.inst = S.items[0].id; S.items[0].name = '只剩五條弦的吉他'; S.items[0].isNew = false;
     addMat('tonic', 3); clampVitals(); const c = calc(); S.hp = c.hp; S.mp = c.mp; save();
     setTimeout(() => toast('歡迎來到迴響之境', '先打開「雷達」，去「放學後的教室」看看吧。', 'var(--acc)', 7000), 600);
-    setTimeout(() => toast('小提示', '遠征時在光環碰到核心的瞬間按「前進」（或空白鍵）。', 'var(--xp)', 7000), 2200);
+    setTimeout(() => toast('小提示', FINE ? '遠征時在光環碰到核心的瞬間按「前進」（或空白鍵）。' : '遠征時在光環碰到核心的瞬間按「前進」。', 'var(--xp)', 7000), matchMedia('(max-width:760px)').matches ? 7800 : 2200);   // 手機一次只留一則提示：等歡迎訊息消失再出現
   } else {
     const away = now() - (S.seenAt || now());
     if (away > 6 * HOUR) toast('歡迎回來', `你離開了 ${Math.floor(away / HOUR)} 小時。${pick(['礦脈有點想你。', '市集的價格變了好幾輪。', '扭蛋機說它沒有想你。它在說謊。'])}`, 'var(--acc)', 5000);

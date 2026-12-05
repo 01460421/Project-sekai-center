@@ -43,7 +43,7 @@ input::placeholder{color:var(--text-subtle)}
 .btn.primary{background:var(--accent-fill);border-color:transparent;color:var(--on-accent)}
 .btn.ghost{border-color:transparent;background:transparent;color:var(--accent-text)}
 .btn.ghost:hover{background:var(--accent-tint)}
-.btn.sm{height:28px;padding:0 var(--space-3);font-size:12px}
+.btn.sm{height:auto;min-height:36px;padding:0 var(--space-3);font-size:12px}   /* 點擊區至少 36px（原本 28px） */
 @media (pointer:coarse){.btn,.seg button{min-height:40px}}
 
 /* 空狀態：全站同一種虛線框 */

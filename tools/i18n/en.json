@@ -13985,5 +13985,19 @@
 "顯示版本、配色風格、視覺模式": "Display version, color style and visual mode",
 "（開新分頁）": " (opens in a new tab)",
 "，每百萬 token）": ", per million tokens)",
-"，顯示前 {0} 則": ", showing the first {0}"
+"，顯示前 {0} 則": ", showing the first {0}",
+"下一位壽星：": "Next birthday: ",
+"下一位壽星：{0}": "Next birthday: {0}",
+"下一位壽星：{0}（": "Next birthday: {0} (",
+"下一位壽星：{0}（{1}": "Next birthday: {0} ({1}",
+"下一位壽星：{0}（{1}/": "Next birthday: {0} ({1}/",
+"下一位壽星：{0}（{1}/{2}": "Next birthday: {0} ({1}/{2}",
+"下一位壽星：{0}（{1}/{2}）": "Next birthday: {0} ({1}/{2})",
+"不到 1 分": "under 1 min",
+"你的系統設定了「減少動態效果」：開場動畫有大量粒子快速移動，仍要播放嗎？": "Your system is set to reduce motion. The intro has lots of fast-moving particles. Play it anyway?",
+"點擊或按 → 換下一個・拖曳滑鼠攪動粒子": "Click or press → for the next word · drag to stir the particles",
+"卡面暫時載不到，稍後自動重試": "Card art can't be loaded right now; retrying shortly",
+"關閉設定": "Close settings",
+"點一下畫面叫出按鈕・左右滑換卡": "Tap to show the buttons · swipe left/right to change cards",
+"移動滑鼠叫出按鈕・← → 換卡": "Move the mouse to show the buttons · ← → to change cards"
 }

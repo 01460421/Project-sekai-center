@@ -80,7 +80,8 @@ export function playIntro(o) {
   const show = o.mode === 'show';
   const L = Object.assign({ skip: '略過 ✕', off: '不再自動播放', hint: '點一下畫面換下一個・拖曳攪動粒子', label: '開場動畫', close: '離開 ✕' }, o.labels || {});
   const root = document.createElement('div');
-  root.id = 'sc-intro'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', L.label);
+  root.id = 'sc-intro'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', L.label);
+  const prevFocus = document.activeElement;
   root.innerHTML = '<style>' +
     '#sc-intro{position:fixed;inset:0;z-index:2147483100;touch-action:none;-webkit-user-select:none;user-select:none;animation:itIn .35s ease both}' +
     '#sc-intro canvas{position:absolute;inset:0;width:100%;height:100%;display:block}' +
@@ -89,17 +90,20 @@ export function playIntro(o) {
     '#sc-intro .it-cap b{display:block;font:800 clamp(14px,3.8vw,19px)/1.5 ' + FONT + ';letter-spacing:.06em;text-shadow:0 0 18px var(--it-acc,#3f8cf3)}' +
     '#sc-intro .it-cap span{display:block;margin-top:5px;font:600 12.5px/1.6 ' + FONT + ';color:rgba(238,242,255,.66)}' +
     '#sc-intro .it-bar{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;display:flex;gap:8px;transition:opacity .3s}' +
-    '#sc-intro .it-bar button{padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.09);color:#fff;font:700 12.5px/1.2 ' + FONT + ';cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}' +
+    '#sc-intro .it-bar button{min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.09);color:#fff;font:700 12.5px/1.2 ' + FONT + ';cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}' +
     '#sc-intro .it-bar button:hover{background:rgba(255,255,255,.18)}' +
     '#sc-intro .it-bar button:focus-visible{outline:2px solid #8fd8ff;outline-offset:2px}' +
-    '#sc-intro .it-hint{position:absolute;left:0;right:0;bottom:calc(26px + env(safe-area-inset-bottom,0px));text-align:center;color:rgba(238,242,255,.5);font:600 12px/1.5 ' + FONT + ';pointer-events:none;opacity:0;transition:opacity .8s}' +
+    '#sc-intro .it-hint{position:absolute;left:0;right:0;bottom:calc(26px + env(safe-area-inset-bottom,0px));text-align:center;color:rgba(238,242,255,.76);font:600 12.5px/1.5 ' + FONT + ';pointer-events:none;opacity:0;transition:opacity .8s}' +
     '#sc-intro .it-hint.on{opacity:1}' +
     '#sc-intro.out .it-cap,#sc-intro.out .it-bar,#sc-intro.out .it-hint{opacity:0;transition:opacity .3s}' +
     '@keyframes itIn{from{opacity:0}}' +
     '</style><canvas></canvas><div class="it-cap"><b></b><span></span></div><div class="it-hint"></div><div class="it-bar"></div>';
+  /* 底下的網站設成 inert：Tab 不會跑到被蓋住的頁面上（關掉時還原、焦點還給原本的按鈕） */
+  const inerted = [...document.body.children].filter(el => !el.inert && el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE');
+  inerted.forEach(el => { el.inert = true; });
   document.body.appendChild(root);
   const cv = root.querySelector('canvas'), cap = root.querySelector('.it-cap'), hint = root.querySelector('.it-hint'), bar = root.querySelector('.it-bar');
-  const btn = (t, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.addEventListener('click', e => { e.stopPropagation(); f(); }); bar.appendChild(b); return b; };
+  const btn = (t, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (/✕/.test(t)) b.setAttribute('aria-label', t.replace(/\s*✕\s*/g, '').trim() || t);   /* 讀屏不要念出「乘號」 */ b.addEventListener('click', e => { e.stopPropagation(); f(); }); bar.appendChild(b); return b; };
   if (!show && o.onOff) btn(L.off, () => { try { o.onOff(); } catch (e) {} finish(); });
   const skipBtn = btn(show ? L.close : L.skip, () => finish());
   hint.textContent = L.hint;
@@ -199,7 +203,11 @@ export function playIntro(o) {
   root.addEventListener('pointermove', onMove); root.addEventListener('pointerdown', onMove);
   root.addEventListener('pointerleave', onLeave); root.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') onLeave(); });
   root.addEventListener('click', onTap);
-  const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(); } };
+  const onKey = e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(); return; }
+    /* 鍵盤也能換下一個字：→、空白鍵（焦點不在按鈕上時，免得搶走按鈕的空白鍵） */
+    if (show && (e.key === 'ArrowRight' || (e.key === ' ' && !(e.target && e.target.tagName === 'BUTTON')))) { e.preventDefault(); onTap({ clientX: W / 2, clientY: H / 2 }); }
+  };
   window.addEventListener('keydown', onKey, true);
   window.addEventListener('resize', onResize);
   function onResize() { resize(); setShape(words[wi]); }
@@ -215,6 +223,8 @@ export function playIntro(o) {
     if (done) return; done = true;
     window.removeEventListener('keydown', onKey, true); window.removeEventListener('resize', onResize);
     root.remove();
+    inerted.forEach(el => { el.inert = false; });
+    try { if (prevFocus && prevFocus.focus && document.contains(prevFocus)) prevFocus.focus({ preventScroll: true }); } catch (e) {}
     try { o.onClose && o.onClose(); } catch (e) {}
     resolveDone();
   }
