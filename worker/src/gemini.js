@@ -14,7 +14,7 @@
    用 env.AI_GEMINI_MODEL 指定,沒設才退回 DEFAULT_MODEL。
    金鑰沒設就直接拋,由 /api/chat 那邊決定要不要跳過這一路。 */
 
-const DEFAULT_MODEL = 'gemini-2.5-pro';
+const DEFAULT_MODEL = 'gemini-3.8-flash';   // 只在問不到模型清單時用；2.5-pro 已不開放給新金鑰
 const MAX_TOKENS = 8000;
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 
@@ -26,7 +26,7 @@ const n = (x) => +x || 0;
 let _pick = { at: 0, name: '' };
 const _ver = (n) => +((String(n).match(/(\d+(?:\.\d+)?)/) || [0, 0])[1]);
 export function rankGeminiModels(names, prefer) {
-  const ok = names.filter((n) => /^gemini-/.test(n) && !/lite|image|tts|live|embed|audio|thinking-exp|computer|robotics/.test(n));
+  const ok = names.filter((n) => /^gemini-/.test(n) && !/^gemini-2\.5-pro/.test(n) && !/lite|image|tts|live|embed|audio|thinking-exp|computer|robotics/.test(n));   // 2.5-pro 關掉（不開放給新金鑰，挑到只會 404）
   const by = (re) => ok.filter((n) => re.test(n))
     .sort((a, b) => _ver(b) - _ver(a) || (/preview|exp/.test(a) - /preview|exp/.test(b)) || a.length - b.length);
   return prefer === 'flash' ? by(/flash/).concat(by(/pro/)) : by(/pro/).concat(by(/flash/));

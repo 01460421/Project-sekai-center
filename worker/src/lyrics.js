@@ -127,7 +127,9 @@ export async function handleLyrics(req, env, url, fetchImpl = fetch) {
    - 每個音檔只辨識一次，存 D1 的 lyrics_asr，之後誰來都直接回（可被 CDN 快取一天）。
    - 新辨識有上限：全站每天 LYRICS_ASR_CAP_DAY（預設 150）、每個 IP 每天 LYRICS_ASR_CAP_IP（預設 15）。
    - 模型：env.AI_ASR_MODEL，沒設用 gemini-2.5-flash（一首約 2 分鐘音訊，成本約 US$0.01）。沒設 GEMINI_API_KEY 回 503 no_ai。 */
-const ASR_MODEL = 'gemini-2.5-flash';
+const ASR_MODEL = 'gemini-3.8-flash';
+/* 問不到模型清單（ListModels 失敗）時依序試這幾個 flash；不用 pro（太慢會逾時，2.5-pro 還不開放給新金鑰），也不沿用助手的 AI_GEMINI_MODEL */
+const ASR_FALLBACK = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3-flash', 'gemini-2.5-flash'];
 /* 模型名稱不寫死：Google 換代很快，舊名字一下架就 404。
    有設 env.AI_ASR_MODEL 就用它；沒設就問這把金鑰看得到哪些模型（ListModels），挑版本最新的 flash
    （排除 lite／image／tts／live／embedding 這些不適合聽歌的），結果在執行個體裡記 6 小時。 */
@@ -144,13 +146,13 @@ export async function pickAudioModel(env, fetchImpl = fetch, force) {
     const names = ((d && d.models) || [])
       .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
       .map(m => String(m.name || '').replace(/^models\//, ''))
-      .filter(n => /^gemini-/.test(n) && /flash|pro/.test(n) && !/lite|image|tts|live|embed|audio-dialog|thinking-exp|computer|robotics/.test(n));
+      .filter(n => /^gemini-/.test(n) && /flash/.test(n) && !/lite|image|tts|live|embed|audio-dialog|thinking-exp|computer|robotics/.test(n));   // 只用 flash
     // flash 優先：pro 聽一段 36 秒的片段就要 2 分鐘以上（實測逾時）；分段之後 flash 也不會漏句。同類版本新的優先；stable 優先、名字短的優先
     names.sort((a, b) => (/flash/.test(b) - /flash/.test(a)) || verOf(b) - verOf(a) || (/preview|exp/.test(a) - /preview|exp/.test(b)) || a.length - b.length);
     const best = names.find(n => !_badAudio.has(n));
     if (best) { _audioModel = { at: Date.now(), name: best }; return best; }
   } catch (e) {}
-  return env.AI_GEMINI_MODEL || ASR_MODEL;
+  return ASR_FALLBACK.find(n => !_badAudio.has(n)) || ASR_MODEL;
 }
 /* 打 Gemini 的 generateContent；模型 404（下架、改名）就重新挑一次再試一次 */
 const _sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -167,7 +169,7 @@ async function geminiAudio(env, body, fetchImpl) {
     } catch (e) { if (i < 3) { await _sleep(1500); continue; } throw e; }   // 連線中斷／逾時：等一下再試
     const raw = await r.text();
     let d = null; try { d = JSON.parse(raw); } catch (e) {}
-    if (r.status === 404 && !picked && !env.AI_ASR_MODEL) { picked++; _badAudio.add(model); _resetAudioModel(); continue; }
+    if (r.status === 404 && picked < 3 && !env.AI_ASR_MODEL) { picked++; _badAudio.add(model); _resetAudioModel(); continue; }   // 下架／不開放：換下一個（最多換 3 次）
     // 同時送好幾段常被限流（429）或遇到暫時錯誤（5xx）：退避後重試
     if ((r.status === 429 || r.status >= 500) && i < 3) { await _sleep(2000 * (i + 1) + Math.random() * 1000); continue; }
     if (!r.ok) throw new Error('gemini_http_' + r.status + ':' + model);

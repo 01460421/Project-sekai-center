@@ -211,5 +211,15 @@ ok((await callL('id=102&abn=0018_01', { env: Object.assign({}, envA, { GEMINI_AP
     if ((await handleAsr(rq, envU, new URL(rq.url), many)).status !== 200) all200 = false; }
   ok(all200, '沒設上限時同一個 IP 連續辨識 6 首都可以'); }
 
+/* 13. 模型挑選：辨識只用 flash（不用 pro，2.5-pro 已不開放給新金鑰）；問不到清單時退回 flash，不沿用助手的 AI_GEMINI_MODEL */
+{ const { rankGeminiModels } = await import('../src/gemini.js');
+  const list = names => async u => String(u).includes('/v1beta/models?') ? new Response(JSON.stringify({ models: names.map(n => ({ name: 'models/' + n, supportedGenerationMethods: ['generateContent'] })) }), { status: 200 }) : new Response('', { status: 500 });
+  _resetAudioModel();
+  ok(await pickAudioModel({ GEMINI_API_KEY: 'g', AI_GEMINI_MODEL: 'gemini-2.5-pro' }, list(['gemini-2.5-pro', 'gemini-9.5-pro', 'gemini-3.8-flash']), true) === 'gemini-3.8-flash', '辨識只挑 flash，不挑 pro');
+  _resetAudioModel();
+  const down = async () => { throw new Error('net'); };
+  ok(await pickAudioModel({ GEMINI_API_KEY: 'g', AI_GEMINI_MODEL: 'gemini-2.5-pro' }, down, true) === 'gemini-3.8-flash', '問不到模型清單時退回 flash，不用 AI_GEMINI_MODEL 的 2.5-pro');
+  ok(!rankGeminiModels(['gemini-2.5-pro', 'gemini-3.8-flash']).includes('gemini-2.5-pro'), '助手自動挑模型也跳過 2.5-pro'); }
+
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);
