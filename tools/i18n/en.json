@@ -14441,5 +14441,8 @@
 "歌詞不再蓋到底部按鈕，黑線也拿掉了": "Lyrics no longer cover the bottom buttons, and the stray black line is gone",
 "放大的封面自動換高清": "Large covers switch to HD automatically",
 "顯示得比縮圖大就換原圖，小圖不動。": "Covers shown larger than the thumbnail load the original; small ones stay as is.",
-"顯示得比縮圖大就換原圖，小圖不動": "Covers shown larger than the thumbnail load the original; small ones stay as is"
+"顯示得比縮圖大就換原圖，小圖不動": "Covers shown larger than the thumbnail load the original; small ones stay as is",
+"iPad 連跳歌修正": "Fixed iPad skipping several songs",
+"播放位置被跳到結尾時接回原處。": "If playback jumps to the end, it resumes where it was.",
+"播放位置被跳到結尾時接回原處": "If playback jumps to the end, it resumes where it was"
 }
