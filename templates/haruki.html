@@ -85,9 +85,13 @@
             <select aria-label="章節" value="{{ hzWlChar }}" onChange="{{ onField }}" data-k="hzWlChar" sc-options="{{ hzWlOpts }}" style="padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:13px;min-height:40px;outline:none"></select>
           </label>
         </sc-if>
-        <label style="display:grid;gap:5px;font-size:11px;font-weight:700;color:var(--text-3)">歌曲
-          <select aria-label="歌曲" value="{{ hzMusic }}" onChange="{{ onField }}" data-k="hzMusic" sc-options="{{ hzSongOpts }}" style="padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:13px;min-height:40px;outline:none"></select>
-        </label>
+        <div style="display:grid;gap:5px;font-size:11px;font-weight:700;color:var(--text-3)">歌曲
+          <button type="button" onClick="{{ onHzSongPick }}" aria-haspopup="dialog" style="display:flex;align-items:center;gap:10px;padding:5px 8px 5px 5px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);text-align:left;cursor:pointer;min-height:46px">
+            <sc-if value="{{ hzSongImg }}"><img src="{{ hzSongImg }}" alt="" width="34" height="34" loading="lazy" referrerpolicy="no-referrer" style="width:34px;height:34px;border-radius:var(--r-sm);object-fit:cover;flex:none"></sc-if>
+            <span style="flex:1;min-width:0;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ hzSongName }}</span>
+            <span style="flex:none;font-size:11px;font-weight:800;color:var(--accent-deep)">換一首</span>
+          </button>
+        </div>
         <div style="display:flex;align-items:baseline;gap:8px;margin-top:2px"><span style="flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--ink-grad);color:#fff;font-size:11px;font-weight:800">2</span><span class="u-ffc12">怎麼打</span><span class="u-fc2">多人、單人或自動；想衝什麼</span></div>
         <div style="display:flex;gap:14px;flex-wrap:wrap">
           <div><div style="font-size:11px;font-weight:700;color:var(--text-3);margin-bottom:5px">Live</div>

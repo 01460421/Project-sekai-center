@@ -1037,7 +1037,7 @@
                             </div>
                             <div class="calc-row"><label> </label><button class="calc-btn" style="padding:4px 10px;font-size:12px;" onclick="EventCalc.scFillSkills()">全部同值(用窗1)</button></div>
                             <div class="calc-row"><label>選歌</label>
-                                <select id="scSong" onchange="EventCalc.calcScore()" style="max-width:220px;"><option value="">載入中…</option></select>
+                                <select id="scSong" onchange="EventCalc.calcScore()" style="max-width:220px;"><option value="">載入中…</option></select><button type="button" onclick="scCoverPick('scSong','選曲（分數估算）')" style="margin-left:6px;padding:6px 10px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card-2,var(--bg));color:var(--text);font-family:inherit;font-size:13px;cursor:pointer;">看封面選</button>
                             </div>
                             <div class="calc-row"><label>難度</label>
                                 <select id="scDiff" onchange="EventCalc.calcScore()">
@@ -1238,7 +1238,7 @@
                         <div class="calc-row" style="align-items:flex-start;"><label>選歌(曲庫)</label>
                             <div style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:0;">
                                 <input id="rsSongSearch" placeholder="搜尋歌名/作曲…" oninput="RunStudio.filterSongs()" style="padding:6px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg);color:var(--text);font-family:inherit;font-size:13px;max-width:100%;">
-                                <select id="rsSong" onchange="RunStudio.calc()" style="max-width:100%;"><option value="">—</option></select>
+                                <select id="rsSong" onchange="RunStudio.calc()" style="max-width:100%;"><option value="">—</option></select><button type="button" onclick="scCoverPick('rsSong','選曲')" style="align-self:flex-start;padding:6px 10px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card-2,var(--bg));color:var(--text);font-family:inherit;font-size:13px;cursor:pointer;">看封面選</button>
                             </div>
                         </div>
                         <div class="calc-row"><label>難度</label><select id="rsDiff" onchange="RunStudio.calc()"><option value="master">MASTER</option><option value="expert">EXPERT</option><option value="append">APPEND</option></select></div>
@@ -1314,7 +1314,7 @@
             <p class="omega">Ω</p>
         </footer>
     </div>
-    <script src="js/core.js?v=aca226dc47"></script>
+    <script src="js/core.js?v=78bf5ef124"></script>
     <script>
     /* 內嵌模式：SEKAI App 以 iframe 載入 index.html?embed=calc 時，注入分頁列並回報高度做自適應 */
     (function(){

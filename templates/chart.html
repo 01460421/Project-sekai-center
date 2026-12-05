@@ -18,7 +18,7 @@
             <sc-for list="{{ cpLangs }}" as="t" hint-placeholder-count="2"><button type="button" class="mk-chip" onClick="{{ onCpLang }}" data-v="{{ t.v }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}">{{ t.n }}</button></sc-for>
             <span class="mk-note" style="margin:0;align-self:center">曲名語言</span>
           </div>
-          <input class="mk-in" type="search" enterkeyhint="search" placeholder="輸入曲名搜尋（台服＋日服曲庫）…" value="{{ cpQ }}" onInput="{{ onCpQ }}" aria-label="搜尋曲名">
+          <div style="display:flex;gap:8px"><input class="mk-in" style="flex:1;min-width:0" type="search" enterkeyhint="search" placeholder="輸入曲名搜尋（台服＋日服曲庫）…" value="{{ cpQ }}" onInput="{{ onCpQ }}" aria-label="搜尋曲名"><button type="button" class="mk-btn p" onClick="{{ onCpCover }}" aria-haspopup="dialog" style="flex:none">看封面選</button></div>
           <sc-if value="{{ cpHasResults }}">
             <div class="mk-results">
               <sc-for list="{{ cpResults }}" as="r" hint-placeholder-count="4"><button type="button" onClick="{{ onCpPickSong }}" data-id="{{ r.id }}"><img src="{{ r.img }}" alt="" loading="lazy" referrerpolicy="no-referrer"><span style="min-width:0"><span class="t">{{ r.t }}</span><span class="s">{{ r.sub }}</span></span></button></sc-for>
