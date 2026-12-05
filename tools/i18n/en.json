@@ -14404,5 +14404,9 @@
 "改用不擋 Safari 的音檔來源。練歌房也一併修正。": "Audio now loads from a source that works in Safari. Karaoke room fixed too.",
 "改用不擋 Safari 的音檔來源": "Audio now loads from a source that works in Safari",
 "練歌房也一併修正": "Karaoke room fixed too",
-"瀏覽器擋下了播放，請再按一次播放鍵": "The browser blocked playback. Tap play again."
+"瀏覽器擋下了播放，請再按一次播放鍵": "The browser blocked playback. Tap play again.",
+"播放一直中斷，已先暫停": "Playback kept stopping, so it is paused for now",
+"iPad 播歌修正": "Fixed song playback on iPad",
+"不再一開始就跳到結尾。": "Songs no longer jump to the end right away.",
+"不再一開始就跳到結尾": "Songs no longer jump to the end right away"
 }
