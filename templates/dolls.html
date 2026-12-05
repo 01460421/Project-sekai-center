@@ -3,13 +3,15 @@
   <div class="u-a3">
     <div class="u-fcml21" style="margin:0 0 10px">月卡附贈玩偶的角色輪替表（台服月份）。CFES ＝ 彩色祭、普限 ＝ 普通限定。資料來源：瑞憶春希的「豆森娃月列表」，每天自動同步。</div>
     <div class="chips-scroll" style="display:flex;gap:7px;margin-bottom:12px;flex-wrap:wrap">
-      <sc-for list="{{ dollChips }}" as="c" hint-placeholder-count="7"><button type="button" onClick="{{ onDollF }}" data-v="{{ c.v }}" style="padding:6px 14px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer">{{ c.n }}</button></sc-for>
+      <sc-for list="{{ dollChips }}" as="c" hint-placeholder-count="7"><button type="button" onClick="{{ onDollF }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
     </div>
     <sc-if value="{{ dollEmpty }}"><div class="empty loading">玩偶列表載入中…</div></sc-if>
+    <sc-if value="{{ dollErr }}"><div class="empty" role="alert">{{ dollErr }}</div></sc-if>
     <div class="dl-wrap">
       <div class="dl-row head"><div class="dl-tw">台服月份</div><div class="dl-jp">日服月份</div><div class="dl-ty">卡池類型</div><div class="dl-rd">輪數</div><div class="dl-ch">本月角色</div></div>
       <sc-for list="{{ dollRows }}" as="d" hint-placeholder-count="6">
-        <div class="dl-row" style="background:{{ d.bg }}"><div class="dl-tw"><b>{{ d.tw }}</b><sc-if value="{{ d.now }}"><span class="dl-now">本月</span></sc-if></div><div class="dl-jp">日服 {{ d.jp }}</div><div class="dl-ty"><span class="dl-type" style="background:{{ d.typeBg }};color:{{ d.typeFg }}">{{ d.type }}</span></div><div class="dl-rd">{{ d.round }}</div><div class="dl-ch">{{ d.chars }}</div></div>
+        <div class="dl-row" id="{{ d.id }}" style="background:{{ d.bg }}"><div class="dl-tw"><b>{{ d.tw }}</b><sc-if value="{{ d.now }}"><span class="dl-now">本月</span></sc-if></div><div class="dl-jp">日服 {{ d.jp }}</div><div class="dl-ty"><span class="dl-type" style="background:{{ d.typeBg }};color:{{ d.typeFg }}">{{ d.type }}</span></div><div class="dl-rd">{{ d.round }}</div><div class="dl-ch">{{ d.chars }}</div></div>
       </sc-for>
+      <sc-if value="{{ dollNone }}"><div class="empty in-list">這個篩選沒有符合的月份，換一個試試</div></sc-if>
     </div>
   </div>
