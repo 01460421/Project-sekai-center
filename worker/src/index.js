@@ -31,7 +31,7 @@ import { dueTasks, finishTask, addEvent, claimTask, reclaimStaleTasks } from './
 import { runApplyReview } from './review.js';
 import { handleTelemetry, teleMaintain, stateGet, stateSet } from './telemetry.js';
 import { handleContrib } from './contrib.js';
-import { handleLyrics, handleAsr, handleAlign } from './lyrics.js';
+import { handleLyrics, handleAsr, handleAlign, handleAsrList } from './lyrics.js';
 import { injectSecrets } from './secrets.js';
 import { runAsrJob } from './asrjob.js';
 import { handleYtInst, runYtInst } from './ytinst.js';
@@ -405,6 +405,8 @@ export default {
     if (p === '/lyrics/tr') return handleLyrics(req, env, url);
     /* 練歌房：LRCLIB 沒有歌詞的歌，AI 聽遊戲版音檔辨識歌詞＋時間軸（見 lyrics.js 的 handleAsr） */
     if (p === '/lyrics/asr') return handleAsr(req, env, url);
+    /* 練歌房：已經辨識好的清單（只有音檔名／影片 id，給「已辨識」篩選用） */
+    if (p === '/lyrics/asr-list') return handleAsrList(req, env);
     /* 練歌房：完整版伴奏影片（YouTube Data API 搜到的，見 ytinst.js） */
     if (p === '/lyrics/yt-inst') return handleYtInst(req, env);
     /* 練歌房：完整版歌詞自動對齊到遊戲版（AI 聽音檔找出唱了哪幾行、各從幾秒開始） */

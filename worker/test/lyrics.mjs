@@ -1,7 +1,7 @@
 /* 練歌房歌詞翻譯（lyrics.js）的回歸測試。D1 用 node:sqlite 模擬，LRCLIB 與 AI 用假 fetch。
    用法：node worker/test/lyrics.mjs   任何一項失敗就 exit 1。 */
 import { DatabaseSync } from 'node:sqlite';
-import { handleLyrics, handleAsr, handleAlign, lyricLines, pickAudioModel, mp3Duration, mp3Chunks, timeWindows, _resetYtList, _resetLyricsSchema, _resetAsrSchema, _resetAlignSchema, _resetAudioModel } from '../src/lyrics.js';
+import { handleLyrics, handleAsr, handleAlign, handleAsrList, lyricLines, pickAudioModel, mp3Duration, mp3Chunks, timeWindows, _resetYtList, _resetLyricsSchema, _resetAsrSchema, _resetAlignSchema, _resetAudioModel } from '../src/lyrics.js';
 
 let fail = 0;
 const ok = (cond, name, extra) => { console.log((cond ? 'ok   ' : 'FAIL ') + name + (cond ? '' : '  ' + JSON.stringify(extra === undefined ? '' : extra).slice(0, 300))); if (!cond) fail++; };
@@ -210,6 +210,12 @@ ok((await callL('id=102&abn=0018_01', { env: Object.assign({}, envA, { GEMINI_AP
   for (let i = 0; i < 6; i++) { const rq = new Request('https://games.project-sekai-center.com/lyrics/asr?abn=0050_0' + i, { headers: { Origin: SITE, 'cf-connecting-ip': '6.6.6.6' } });
     if ((await handleAsr(rq, envU, new URL(rq.url), many)).status !== 200) all200 = false; }
   ok(all200, '沒設上限時同一個 IP 連續辨識 6 首都可以'); }
+
+/* 14. 已辨識清單：只回鍵（音檔名／影片 id），不含歌詞 */
+{ const rq = new Request('https://games.project-sekai-center.com/lyrics/asr-list', { headers: { Origin: SITE } });
+  const res = await handleAsrList(rq, env); const b = await res.json();
+  ok(res.status === 200 && b.abn.includes('0018_01') && Array.isArray(b.yt) && !JSON.stringify(b).includes('セカイ'), '已辨識清單：有辨識過的音檔名、不含歌詞內容', b);
+  ok(res.headers.get('access-control-allow-origin') === SITE && /max-age=300/.test(res.headers.get('cache-control') || ''), '已辨識清單：本站可讀、快取 5 分鐘'); }
 
 /* 13. 模型挑選：辨識只用 flash（不用 pro，2.5-pro 已不開放給新金鑰）；問不到清單時退回 flash，不沿用助手的 AI_GEMINI_MODEL */
 { const { rankGeminiModels } = await import('../src/gemini.js');
