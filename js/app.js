@@ -1797,6 +1797,19 @@ class Component extends DCLogic {
     } catch (e) { this._svOpen = false; this._toast('問卷載入失敗，重新整理再試一次'); }
   }
 
+  /* ---------- 封面選歌（js/songpick.js，按下才載入）：各頁選歌共用，看封面挑 ---------- */
+  async pickSong(o) {
+    try {
+      const m = await import('./js/songpick.js?v=789b88e062');
+      m.openSongPick(Object.assign({ tr: x => this._introTr(x), songs: this.state.songs }, o));
+    } catch (e) { this._toast('選歌視窗載入失敗，重新整理再試一次'); }
+  }
+  songJacket(id) {
+    if (!id) return '';
+    const x = (this.state.songs || []).find(z => z.id === +id), j = x ? x.jkt : 'jacket_s_' + String(id).padStart(3, '0');
+    return !j ? '' : /^(https?:|data:)/.test(j) ? j : this.ASSET + '/thumbnail/music_jacket/' + j + '.webp';
+  }
+
   /* ---------- 待機畫面（js/standby.js，按下才載入） ---------- */
   async openStandby(opt) {
     if (this._sb || this._sbOpening) return;
@@ -3470,7 +3483,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=aca226dc47';
+      el.src = './js/core.js?v=78bf5ef124';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -3783,7 +3796,7 @@ class Component extends DCLogic {
   /* ---------- Haruki 專區（延後載入，程式在 js/haruki.js；組卡引擎另在 js/hk-deck-worker.js） ---------- */
   hzLoad() {
     if (!this._hzReady) {
-      this._hzReady = import('./js/haruki.js?v=c1c8656f4f').then(m => { Object.assign(this, m.hzMembers.call(this)); this.setState({ hzReady: true }); this.hzInit(); return true; })
+      this._hzReady = import('./js/haruki.js?v=1d4d1cdc82').then(m => { Object.assign(this, m.hzMembers.call(this)); this.setState({ hzReady: true }); this.hzInit(); return true; })
         .catch(e => { this._hzReady = null; this._toast('Haruki 專區載入失敗，請重新整理'); throw e; });
     } else if (this.state.hzReady && this.hzInit) this.hkSuiteMeta().then(meta => this.setState({ hzMeta: meta })).catch(() => {});
     return this._hzReady;
@@ -3792,7 +3805,7 @@ class Component extends DCLogic {
   /* ---------- 製作工具：追加圖與譜面預覽（延後載入，程式在 js/maker.js） ---------- */
   mkLoad() {
     if (this._mkReady) return this._mkReady;
-    this._mkReady = import('./js/maker.js?v=64b5db0acf').then(m => { Object.assign(this, m.makerMembers.call(this)); this.mkInit(); return true; })
+    this._mkReady = import('./js/maker.js?v=0b567d2010').then(m => { Object.assign(this, m.makerMembers.call(this)); this.mkInit(); return true; })
       .catch(() => { this._mkReady = null; this.setState({ mkErr: '製作工具載入失敗，請檢查網路後按「重試」。' }); return false; });
     return this._mkReady;
   }
@@ -13629,29 +13642,12 @@ class Component extends DCLogic {
         { k: 'skill', label: '平均技能倍率', value: s.skill },
         { k: 's6', label: 'S6 倍率', value: s.s6 }
       ],
-      songPickCols: s.mobile ? '1fr' : '1fr 1.4fr',
       epq: s.epq, songKey: s.songKey,
       epEmpty: !(s.epSongs && s.epSongs.length), epMsg: s.epErr ? s.epErr : '曲庫載入中…（點此重新載入）', epCount: (s.epSongs || []).length,
       songRate: song ? song.rate : 100, songTime: song ? song.time : 0,
-      songOptions: (() => {
-        /* 這裡原本寫死 list.slice(0, 240)。曲庫 715 首的現在,那代表有 475 首
-           在下拉裡根本不存在 —— 使用者捲到底也選不到,而且沒有任何提示。
-           曲庫愈更新愈嚴重。上限拿掉,只留一個純防呆的高值。
-
-           記憶化:這個 view model 只要任何 state 變動就整個重算,而改綜合力、
-           點難度這些跟選曲清單無關的操作也會害它重建七百多個選項物件。
-           只在真正相關的三個輸入變動時才重建。 */
-        const q = this.normSong(s.epq);
-        const key = (s.epSongs || []).length + '|' + q + '|' + (song ? song.id : '');
-        if (this._songOptKey === key) return this._songOptVal;
-        let list = (s.epSongs || []);
-        if (q) list = list.filter(x => this.songHay(x).includes(q));
-        if (list.length > 2000) list = list.slice(0, 2000);
-        if (song && !list.some(x => x.id === song.id)) list = [song].concat(list);
-        this._songOptKey = key;
-        this._songOptVal = list.map(x => ({ v: x.id, n: this.songLabel(x) }));
-        return this._songOptVal;
-      })(),
+      songCur: song ? (song.tc || song.t) : '尚未選歌',
+      songSub: song ? '#' + song.id + (song.tc && song.tc !== song.t ? ' · ' + song.t : '') : '點這裡看封面挑一首',
+      songImg: song ? this.songJacket(song.id) : '',
       diffChips: this.DIFFS.map(([k, n, c]) => {
         const has = !!(song && song.d && song.d[k]), on = s.diff === k;
         const st = chip(on, c);
@@ -13759,14 +13755,6 @@ class Component extends DCLogic {
         }),
       // 曲庫首數改成實算的:這份資料從現在起每天由排程重建,寫死的數字一定會過期
       songLibCount: (s.epSongs || []).length,
-      songPickLabel: (() => {
-        const all = (s.epSongs || []).length;
-        if (!all) return '找歌（曲庫載入中）';
-        const q = this.normSong(s.epq);
-        if (!q) return '找歌（' + all + ' 首曲庫）';
-        const n = (s.epSongs || []).filter(x => this.songHay(x).includes(q)).length;
-        return n ? ('找歌（符合 ' + n + ' / ' + all + ' 首）') : '找歌（沒有符合的曲名）';
-      })(),
       calcInputTitle, calcFields,
       showModeChips: s.ctab === 'ep' || s.ctab === 'eff' || s.ctab === 'moyu' || s.ctab === 'plan',
       modeChips: [
@@ -14692,6 +14680,11 @@ class Component extends DCLogic {
       onCalcLoad: e => { const n = e.currentTarget.dataset.n, p = (this.state.calcPresets || []).find(x => x.n === n); if (!p) return; this.setState(Object.assign({ preset: '' }, p.v || {})); this._toast('已套用「' + n + '」'); },
       onCalcDel: e => { const n = e.currentTarget.dataset.n; if (!window.confirm('刪除「' + n + '」？')) return; const next = (this.state.calcPresets || []).filter(x => x.n !== n); this.setState({ calcPresets: next }); try { localStorage.setItem('sekai-calc-presets', JSON.stringify(next)); } catch (e2) {} },
       onReloadEp: () => this.loadEpSongs(true),
+      onCalcPickSong: () => {
+        const L = this.state.epSongs || [];
+        if (!L.length) { this.loadEpSongs(true); return; }
+        this.pickSong({ title: '選曲（活動 PT 係數）', value: this.state.songKey, items: L.map(x => ({ id: x.id, t: x.tc || x.t, alt: x.t, sub: 'R' + x.rate + ' · ' + x.time + 's' })), onPick: id => this.setState({ songKey: +id }) });
+      },
       onColTab: e => this.setState({ colTab: e.currentTarget.dataset.v, cp: 1, cq: '' }),
       onColChar: e => this.setState({ colChar: +e.currentTarget.dataset.v || 0, cp: 1 }),
 

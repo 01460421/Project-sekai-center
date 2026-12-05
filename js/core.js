@@ -7422,3 +7422,17 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 window._calResizeTimer = setTimeout(renderCalendar, 200);
             });
         });
+
+/* 封面選歌（js/songpick.js，跟主站共用）：舊版頁的歌曲下拉旁邊多一顆「看封面選」，選了照樣觸發 change */
+function scCoverPick(selId, title) {
+    const sel = document.getElementById(selId); if (!sel) return;
+    const rs = selId === 'rsSong' && typeof RunStudio !== 'undefined' && RunStudio._songList.length;
+    const items = rs ? RunStudio._songList.map(s => ({ id: s.id, t: s.title, sub: s.composer || '' }))
+        : Array.from(sel.options).filter(o => +o.value).map(o => ({ id: +o.value, t: o.textContent }));
+    if (!items.length) return;
+    import(new URL('js/songpick.js?v=789b88e062', document.baseURI).href).then(m => m.openSongPick({ title: title || '選歌', items, value: sel.value, onPick: id => {
+        const q = document.getElementById('rsSongSearch');
+        if (rs && q && q.value) { q.value = ''; RunStudio.filterSongs(); }
+        sel.value = id; sel.dispatchEvent(new Event('change'));
+    } })).catch(() => {});
+}
