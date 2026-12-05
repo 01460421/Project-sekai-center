@@ -14268,5 +14268,12 @@
 "例如：對最近更新的想法、想要的功能、哪裡不好用…": "e.g. thoughts on recent updates, features you want, what's hard to use…",
 "問卷加入對更新的看法": "Survey asks about recent updates",
 "新增五題，問你對最近更新的想法。": "Five new questions on what you think of recent updates.",
-"新增五題，問你對最近更新的想法": "Five new questions on what you think of recent updates"
+"新增五題，問你對最近更新的想法": "Five new questions on what you think of recent updates",
+"只看未讀": "Unread only",
+"在這台裝置隱藏": "Hide on this device",
+"在這台裝置隱藏這則通知": "Hide this notification on this device",
+"沒有符合的通知。": "No matching notifications.",
+"篩選通知": "Filter notifications",
+"顯示已隱藏的": "Show hidden",
+"顯示已隱藏的 {0} 則": "Show {0} hidden"
 }

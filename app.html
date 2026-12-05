@@ -289,10 +289,11 @@ input::placeholder{color:var(--text-3)}
 .moyu-ad .my-h{display:block;font-family:'Noto Serif TC','Songti TC','PMingLiU',serif;font-size:clamp(28px,5vw,36px);font-weight:900;line-height:1.15;letter-spacing:3px;margin-top:4px}
 .moyu-ad .my-p{display:block;font-size:13px;color:var(--text-2);line-height:1.6;margin-top:6px;max-width:440px}
 .moyu-ad .my-r{display:flex;flex-direction:column;align-items:flex-end;gap:12px}
-.moyu-ad .my-bd{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
-.moyu-ad .my-bd i{font-style:normal;color:#fff;font-size:11px;font-weight:800;letter-spacing:1px;padding:3px 8px}
+/* 難度色條接成一條細帶：分開的色塊看起來像六顆按鈕 */
+.moyu-ad .my-bd{display:flex;flex-wrap:wrap;gap:0;border-radius:4px;overflow:hidden;max-width:100%}
+.moyu-ad .my-bd i{font-style:normal;color:#fff;font-size:9.5px;font-weight:800;letter-spacing:.5px;padding:2px 6px;line-height:1.3;border-radius:0!important}
 .moyu-ad .my-go{font-size:13px;font-weight:800;border-bottom:1.5px solid currentColor;padding-bottom:1px}
-@media (max-width:640px){.moyu-ad{padding:18px}.moyu-ad .my-r{align-items:flex-start}.moyu-ad .my-bd{justify-content:flex-start}
+@media (max-width:640px){.moyu-ad{padding:18px}.moyu-ad .my-r{align-items:flex-start}.moyu-ad .my-bd{align-self:flex-start}
   .moyu-ad .my-h{font-size:24px}.moyu-ad .my-p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
 /* 彩蛋：首頁右上角一顆會閃的小星，通往 SEKAI 星圖 */
 .egg-star{width:36px;height:36px;flex:none;display:grid;place-items:center;border:0;background:none;cursor:pointer;color:var(--text-3);opacity:.55;animation:eggTwinkle 5.5s ease-in-out infinite;transition:opacity .3s,color .3s,transform .3s,filter .3s}
@@ -2071,15 +2072,6 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   <sc-if value="{{ stageHeadOn }}">
   <div class="stage-head" aria-hidden="true"><span class="stage-kick"><i>{{ stageAct }}</i><b>{{ stageGroup }}</b><i>{{ stagePath }}</i><span class="sk-no">{{ pageNo }}</span><span class="sk-date">{{ pageDate }}</span></span><span class="stage-title">{{ pageTitle }}</span><span class="stage-sub">{{ pageSub }}</span></div>
   </sc-if>
-  <!-- Beta 功能的免責聲明（js/app.js 的 BETA） -->
-  <sc-if value="{{ betaOn }}">
-    <div class="beta-note" role="note" style="display:flex;gap:9px;align-items:flex-start;margin:0 0 14px;padding:10px 14px;border:1px solid color-mix(in oklab,#f59e0b 45%,var(--border));border-radius:var(--r-md,12px);background:color-mix(in oklab,#f59e0b 9%,var(--card));font-size:12px;line-height:1.6;color:var(--text-2)"><b style="flex:none;padding:0 7px;border-radius:999px;background:color-mix(in oklab,#f59e0b 22%,transparent);color:var(--ink);font-size:10px;font-weight:800;letter-spacing:.06em;line-height:18px">Beta</b><span style="flex:1;min-width:0">{{ betaNote }}</span><button type="button" onClick="{{ onBetaFold }}" aria-label="收起 Beta 說明" title="收起 Beta 說明" style="flex:none;min-width:36px;min-height:36px;margin:-8px -10px -8px 0;border:0;border-radius:999px;background:transparent;color:var(--text-3);font-size:13px;cursor:pointer">✕</button></div>
-  </sc-if>
-  <!-- 收起後只留一顆小按鈕，可以再展開 -->
-  <sc-if value="{{ betaFolded }}">
-    <button type="button" onClick="{{ onBetaFold }}" aria-expanded="false" style="display:inline-flex;align-items:center;gap:6px;min-height:36px;margin:0 0 10px;padding:4px 12px;border:1px solid color-mix(in oklab,#f59e0b 45%,var(--border));border-radius:999px;background:color-mix(in oklab,#f59e0b 9%,var(--card));color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer"><b style="font-size:10px;letter-spacing:.06em;color:var(--ink)">Beta</b>顯示說明</button>
-  </sc-if>
-
   <!-- 二選一問卷（js/survey.js）：還沒做過就放在首頁最上面；「之後再說」一週內不再出現 -->
   <sc-if value="{{ surveyOn }}">
     <div class="sv-entry" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px;padding:16px 18px;border-radius:var(--r-lg);border:1.5px solid color-mix(in oklab,var(--accent-solid) 45%,var(--border));background:linear-gradient(120deg,color-mix(in oklab,var(--accent-solid) 14%,var(--card)),var(--card) 70%);box-shadow:var(--sh-sm)">
@@ -2133,6 +2125,14 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
       <button type="button" class="subtab" aria-current="{{ t.cur }}" onClick="{{ onGo }}" data-p="{{ t.id }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}"><span class="ix" aria-hidden="true">{{ t.ix }}</span>{{ t.name }}<sc-if value="{{ t.badge }}"><span class="new" style="margin-left:6px" aria-label="{{ t.badgeLabel }}">{{ t.badge }}</span></sc-if><sc-if value="{{ t.isNew }}"><span class="new" style="margin-left:6px">NEW</span></sc-if></button>
     </sc-for>
   </nav>
+  </sc-if>
+  <!-- Beta 免責聲明（js/app.js 的 BETA）：放在分頁籤下面，切到同家族沒有 Beta 的頁時分頁籤才不會上下跳 -->
+  <sc-if value="{{ betaOn }}">
+    <div class="beta-note" role="note" style="display:flex;gap:9px;align-items:flex-start;margin:0 0 14px;padding:10px 14px;border:1px solid color-mix(in oklab,#f59e0b 45%,var(--border));border-radius:var(--r-md,12px);background:color-mix(in oklab,#f59e0b 9%,var(--card));font-size:12px;line-height:1.6;color:var(--text-2)"><b style="flex:none;padding:0 7px;border-radius:999px;background:color-mix(in oklab,#f59e0b 22%,transparent);color:var(--ink);font-size:10px;font-weight:800;letter-spacing:.06em;line-height:18px">Beta</b><span style="flex:1;min-width:0">{{ betaNote }}</span><button type="button" onClick="{{ onBetaFold }}" aria-label="收起 Beta 說明" title="收起 Beta 說明" style="flex:none;min-width:36px;min-height:36px;margin:-8px -10px -8px 0;border:0;border-radius:999px;background:transparent;color:var(--text-3);font-size:13px;cursor:pointer">✕</button></div>
+  </sc-if>
+  <!-- 收起後只留一顆小按鈕，可以再展開 -->
+  <sc-if value="{{ betaFolded }}">
+    <button type="button" onClick="{{ onBetaFold }}" aria-expanded="false" style="display:inline-flex;align-items:center;gap:6px;min-height:36px;margin:0 0 10px;padding:4px 12px;border:1px solid color-mix(in oklab,#f59e0b 45%,var(--border));border-radius:999px;background:color-mix(in oklab,#f59e0b 9%,var(--card));color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer"><b style="font-size:10px;letter-spacing:.06em;color:var(--ink)">Beta</b>顯示說明</button>
   </sc-if>
 
   <sc-if value="{{ srvTwOnly }}">
@@ -2667,7 +2667,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isNotices }}">
-    <sc-tpl src="templates/notices.html?v=5204223218"></sc-tpl>
+    <sc-tpl src="templates/notices.html?v=eb2dd1c928"></sc-tpl>
   </sc-if>
 
   <!-- ========== 站內助手 ========== -->

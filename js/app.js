@@ -419,7 +419,14 @@ class Component extends DCLogic {
   /* 分頁籤橫滑（手機）：選到的那一顆捲到中間，不然像「收集室」這種排在後面的分頁進來時根本看不到。換頁後與第一次載入時各叫一次 */
   _subtabScroll() {
     const run = () => { try { const tb = document.querySelector('.subtabs'), on = tb && tb.querySelector('.subtab[aria-current="page"],.subtab[aria-selected="true"]');
-      if (tb && on && tb.scrollWidth > tb.clientWidth + 2) { const a = tb.getBoundingClientRect(), b = on.getBoundingClientRect(); tb.scrollLeft += (b.left - a.left) - (tb.clientWidth - b.width) / 2; } } catch (e) {} };
+      if (tb && on && tb.scrollWidth > tb.clientWidth + 2) { const a = tb.getBoundingClientRect(), b = on.getBoundingClientRect(); tb.scrollLeft += (b.left - a.left) - (tb.clientWidth - b.width) / 2; }
+      if (tb && !tb._more) {   // 右邊還有幾顆整個看不到：標成 +N（CSS 畫在右緣），點那裡往右捲；只靠淡出時第 4 顆常常完全被藏住
+        const upd = () => { const r = tb.getBoundingClientRect().right - 40, n = [...tb.querySelectorAll('.subtab')].filter(x => x.getBoundingClientRect().left > r).length;
+          if (n) tb.setAttribute('data-more', '+' + n); else tb.removeAttribute('data-more'); };
+        tb._more = upd; tb.addEventListener('scroll', () => requestAnimationFrame(upd), { passive: true });
+        tb.addEventListener('click', e => { if (e.target === tb && tb.hasAttribute('data-more') && e.clientX > tb.getBoundingClientRect().right - 48) tb.scrollBy({ left: tb.clientWidth * .7, behavior: 'smooth' }); });
+      }
+      if (tb) tb._more(); } catch (e) {} };
     requestAnimationFrame(run); setTimeout(run, 400);
   }
   famTabs(p) {
@@ -689,6 +696,7 @@ class Component extends DCLogic {
     page: 'home', mobile: (() => { try { return window.matchMedia('(max-width: 900px)').matches; } catch (e) { return false; } })(),   // 一開始就照螢幕寬決定（以前先當桌機、didMount 才改，第一次 render 會用桌機版面）
     sheet: false, detail: null, deckPid: null, gachaGid: null, songId: null, songBpm: null, playAbn: '', playerOn: false, playerCur: '', playerJkt: '', playerMin: false, plOpen: false, plRepeat: 'all', plShuffle: false, plFull: true, plPos: 0, plDur: 0, plQ: 0, plToast: '', cmdk: false, cmdq: '', cmdi: 0, tick: 0,
     gachas: [], dolls: [],
+    ntcHide: (() => { try { return JSON.parse(localStorage.getItem('sekai-notice-hide') || '[]') || []; } catch (e) { return []; } })(), ntcUnread: false,   // 通知頁：在這台裝置隱藏的通知 id（後端沒有刪除 API）、只看未讀
     betaFold: (() => { try { return JSON.parse(localStorage.getItem('sekai-beta-fold') || '[]') || []; } catch (e) { return []; } })(),   // 收起 Beta 說明的頁面（每次進頁都佔滿首屏，可以收起來，記在這台裝置）
     dollF: 'all', dvUnit: 'all',   // 月卡玩偶篩選、活動分布的團體篩選（原生頁，取代 iframe）
     dvMode: 'gacha', dvRange: 'all', dvTip: null,   // 預設「全部」：資料本來就只有一年多，選 24 個月也只畫得出那麼多   // 甘特圖：卡池／活動、時間範圍、滑過的說明
@@ -857,7 +865,13 @@ class Component extends DCLogic {
       const st = document.createElement('style');
       st.id = 'toTopKF';
       st.textContent = '@keyframes toTopPop{0%{transform:translateY(0)}35%{transform:translateY(-6px)}100%{transform:translateY(0)}}'
-        + '@media(prefers-reduced-motion:reduce){#appToTop,#appToTop>span,#appToTop svg{transition:none!important;animation:none!important}}';
+        + '@media(prefers-reduced-motion:reduce){#appToTop,#appToTop>span,#appToTop svg{transition:none!important;animation:none!important}}'
+        // 手機頁中段：客服鈕只露出右緣一角（fab-peek），不蓋表格右欄；點一下照樣打開
+        + ':root.fab-peek:not(.fab-away) .hp-fab:not([data-state="open"]):not(:focus-visible){translate:40px var(--vv-fix,0px)}'
+        + ':root.fab-peek .hp-fab::before{animation:none;opacity:0}:root.fab-peek .hp-badge{right:auto;left:-3px}'
+        // 分頁籤右邊還有幾個沒露出來：右緣釘一個「+N ›」，點了往右捲（_subtabScroll 設 data-more）
+        + '@media(max-width:640px){.subtabs[data-more]{-webkit-mask-image:none;mask-image:none;padding-right:0!important}'
+        + '.subtabs[data-more]::after{content:attr(data-more) " \\203A";content:attr(data-more) " \\203A"/"";position:sticky;right:0;flex:none;display:grid;place-items:center;min-width:44px;margin-left:-8px;padding:0 8px 0 14px;font-size:12px;font-weight:800;color:var(--text-2);background:linear-gradient(90deg,transparent,var(--bg-soft,var(--bg)) 12px);cursor:pointer}}';
       document.head.appendChild(st);
     }
     b.id = 'appToTop';
@@ -869,17 +883,26 @@ class Component extends DCLogic {
     place();
     document.body.appendChild(b);
     this._toTopEl = b;
-    let queued = false, lastY = 0;
-    const apply = () => {
-      queued = false;
-      /* 往下捲時把浮動客服鈕收起來、往上捲或回到頂端附近再出現：它固定在右下角，幾乎每一頁都會蓋住右側的內容 */
-      const y = window.scrollY, R = document.documentElement.classList;
-      if (y > lastY + 6 && y > 240) R.add('fab-away'); else if (y < lastY - 6 || y <= 240) R.remove('fab-away');
-      lastY = y;
-      const on = window.scrollY > 700;   // 約一個螢幕高才浮出來,免得一開始就擋內容
+    let queued = false, lastY = 0, idle = false, idleT = 0;
+    const R = document.documentElement.classList;
+    const show = () => {
+      // 約一個螢幕高才浮出來,免得一開始就擋內容；手機上往下捲或停下來 2.5 秒就先收起（右下角正好是表格的數字欄），往上捲再出現
+      const on = window.scrollY > 700 && !(mq.matches && (R.contains('fab-away') || idle) && document.activeElement !== b);
       b.style.opacity = on ? '1' : '0';
       b.style.visibility = on ? 'visible' : 'hidden';
       b.style.transform = on ? 'translateY(0) scale(1)' : 'translateY(14px) scale(.85)';
+    };
+    const apply = () => {
+      queued = false;
+      /* 往下捲時把浮動客服鈕收起來、往上捲或回到頂端附近再出現：它固定在右下角，幾乎每一頁都會蓋住右側的內容 */
+      const y = window.scrollY;
+      if (y > lastY + 6 && y > 240) R.add('fab-away'); else if (y < lastY - 6 || y <= 240) R.remove('fab-away');
+      lastY = y;
+      // 手機：頁首附近與頁尾留白處才整顆露出，中段只露一角
+      R.toggle('fab-peek', mq.matches && y > 240 && y + window.innerHeight < document.documentElement.scrollHeight - 160);
+      idle = false; clearTimeout(idleT);
+      if (mq.matches) idleT = setTimeout(() => { idle = true; show(); }, 2500);
+      show();
     };
     const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(apply); } };
     onScroll();   // 讀 scrollY 會逼排版：開站時延到下一幀跟正常排版一起做
@@ -1071,7 +1094,8 @@ class Component extends DCLogic {
       // 冒出來後使用者一捲動就收起，不擋著內容
       // 工具頁（計算、產生器、小遊戲）也不冒：泡泡會蓋住表單欄位與作答按鈕
       // 帳號分析、Haruki、助手這類長表單頁也不冒：泡泡會壓在說明文字或輸入列上
-      const gridPage = () => this.DB_PAGES.includes(this.state.page) || ['cardlib', 'art', 'skillmult', 'bonuscards', 'cos3d', 'collect', 'calc', 'deckpro', 'gachasim', 'plan', 'shop', 'b30', 'mystudio', 'namecard', 'stickers', 'songcard', 'chart', 'guesswho', 'guessjacket', 'profile', 'haruki', 'assistant', 'account', 'rate'].includes(this.state.page);
+      // 活動類（榜線預測、排名表、日服現況）也不冒：泡泡正好壓在右側的分數欄
+      const gridPage = () => this.DB_PAGES.includes(this.state.page) || ['event', 'evinfo', 'jpnow', 'rank', 'cardlib', 'art', 'skillmult', 'bonuscards', 'cos3d', 'collect', 'calc', 'deckpro', 'gachasim', 'plan', 'shop', 'b30', 'mystudio', 'namecard', 'stickers', 'songcard', 'chart', 'guesswho', 'guessjacket', 'profile', 'haruki', 'assistant', 'account', 'rate'].includes(this.state.page);
       if (!seen && !this.state.hpOpen) setTimeout(() => { if (!this.state.hpOpen && !this.state.guide && !gridPage()) { this.setState({ hpTip: true }); try { localStorage.setItem('sekai-hp-tip', '1'); } catch (e) {}
         const off = () => { window.removeEventListener('scroll', off); if (this.state.hpTip) this.setState({ hpTip: false }); }; setTimeout(() => window.addEventListener('scroll', off, { passive: true }), 400); setTimeout(off, 6000); } }, 6000);   // 6 秒沒理它也自己收起
     }).catch(() => {}), 2500));
@@ -12141,9 +12165,9 @@ class Component extends DCLogic {
         };
       })(),
       ...(() => {
-        const evs = s.wEvents || [];
+        const evs = s.wEvents || [], hid = (s.ntcHide || []).map(String), vis = evs.filter(e => !hid.includes(String(e.id))), shown = s.ntcUnread ? vis.filter(e => !e.read_at) : vis;
         return {
-          noticeRows: evs.map(e => ({
+          noticeRows: shown.map(e => ({
             id: e.id, title: e.title || '（無標題）',
             body: e.body || '',
             when: e.created_at ? this.ago(e.created_at * 1000) : '',
@@ -12152,7 +12176,10 @@ class Component extends DCLogic {
             bg: e.read_at ? 'var(--card)' : 'color-mix(in oklab,var(--accent) 8%,transparent)',
             dot: e.read_at ? 'transparent' : 'var(--cta)',
           })),
-          noticeNone: !evs.length,
+          noticeNone: !evs.length, acReadyHasEv: !!evs.length,
+          noticeFiltNone: !!evs.length && !shown.length,
+          noticeHidN: evs.length - vis.length,
+          noticeFAll: String(!s.ntcUnread), noticeFUnread: String(!!s.ntcUnread), noticeFAllCls: s.ntcUnread ? '' : 'set-btn-p', noticeFUnreadCls: s.ntcUnread ? 'set-btn-p' : '',
           noticeUnread: s.unread || 0,
           noticeHasUnread: (s.unread || 0) > 0,
         };
@@ -14425,6 +14452,12 @@ class Component extends DCLogic {
       },
       onNoticeRead: e => this.readNotice(e.currentTarget.dataset.id),
       onNoticeReadAll: () => this.readNotice(null),
+      onNoticeFilt: e => this.setState({ ntcUnread: e.currentTarget.dataset.v === 'unread' }),
+      // 隱藏只記在這台裝置（後端沒有刪除通知的 API），最多記 300 筆
+      onNoticeHide: e => { const id = e.currentTarget.dataset.id, next = (this.state.ntcHide || []).map(String).filter(x => x !== id).concat(id).slice(-300);
+        try { localStorage.setItem('sekai-notice-hide', JSON.stringify(next)); } catch (er) {} this.setState({ ntcHide: next });
+        const ev = (this.state.wEvents || []).find(x => String(x.id) === id); if (ev && !ev.read_at) this.readNotice(ev.id); },   // 隱藏未讀的那則順便標已讀，未讀數才不會卡著
+      onNoticeUnhide: () => { try { localStorage.removeItem('sekai-notice-hide'); } catch (er) {} this.setState({ ntcHide: [] }); },
       onNoticeReload: () => this.loadNotices(),
       onAiNew: () => this.loadAi().then(() => this.newChat()).catch(() => {}),
       onChatOpen: e => { const id = e.currentTarget.dataset.id; this.loadAi().then(() => this.openChat(id)).catch(() => {}); },
