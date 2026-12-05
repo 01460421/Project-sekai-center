@@ -7575,6 +7575,31 @@ class Component extends DCLogic {
     const d = new Date(ms), z = n => String(n).padStart(2, '0');
     return d.getFullYear() + '/' + z(d.getMonth() + 1) + '/' + z(d.getDate()) + (withTime ? ' ' + z(d.getHours()) + ':' + z(d.getMinutes()) : '');
   }
+  /* 團體、角色名稱旁邊放圖：團體用遊戲的官方團徽（img/unit/，從素材庫存下來，素材站常常 500）、角色用官方 Q 版頭像。
+     renderVals 最後對所有名稱含 unit／char 的清單（篩選鈕、膠囊）補 nic；模板在 {{ x.n }} 前面放一個 <img>。
+     只認完全相同的名稱（去掉後面的括號／數字），比對不到就不放圖。 */
+  nameIc(n) {
+    if (!this._nicMap) {
+      const m = {}, put = (k, v) => { if (k) m[String(k).trim().toLowerCase()] = v; };
+      const UN = { ln: ['Leo/need', 'LN', 'light_sound', 'レオニ'], mmj: ['MORE MORE JUMP!', 'MORE MORE JUMP！', 'MMJ', 'idol', 'モモジャン'], vbs: ['Vivid BAD SQUAD', 'VBS', 'street', 'ビビバス'],
+        wxs: ['Wonderlands×Showtime', 'ワンダーランズ×ショウタイム', 'WxS', 'WS', 'theme_park', 'ワンダショ'], n25: ['25時、Nightcord見。', '25時、ナイトコードで。', '25時', 'school_refusal', 'ニーゴ'], vs: ['VIRTUAL SINGER', 'VS', '虛擬歌手', 'バーチャル・シンガー', 'piapro'] };
+      Object.keys(UN).forEach(k => { const u = this.UNITS[k] || {}; [u.n, u.full].concat(u.keys || [], UN[k]).forEach(x => put(x, 'img/unit/' + k + '.webp')); });
+      Object.keys(this.CHARA_ID || {}).forEach(k => put(k, this.charaSd(this.CHARA_ID[k])));
+      (this.state.rateChars || []).forEach(c => put(c[1], this.charaSd(c[0])));
+      this._nicMap = m; this._nicN = (this.state.rateChars || []).length;
+    }
+    if (this._nicN !== (this.state.rateChars || []).length) { this._nicMap = null; return this.nameIc(n); }
+    const k = String(n == null ? '' : n).trim().toLowerCase();
+    return this._nicMap[k] || this._nicMap[k.replace(/[\s（(·・].*$/, '')] || '';
+  }
+  _nameIcons(o) {
+    for (const key in o) {
+      const v = o[key];
+      if (!Array.isArray(v) || !v.length || !/(?:^|[a-z0-9])(?:Unit|Char|Chara|Band)s?(?!t)|^(?:unit|char)|Funit/.test(key)) continue;
+      for (const it of v) if (it && typeof it === 'object' && it.nic === undefined) it.nic = this.nameIc(it.n != null ? it.n : it.name != null ? it.name : it.label);
+    }
+    return o;
+  }
   charShort(cid) {
     if (!this._charShort) {
       this._charShort = {};
@@ -11469,7 +11494,7 @@ class Component extends DCLogic {
       return this.eventsOn(new Date(+p[0], +p[1] - 1, +p[2])).map((e, i) => [e, i]).sort((a, b) => (this._calLong(a[0]) - this._calLong(b[0])) || (a[1] - b[1])).map(x => x[0]).map(e => Object.assign({}, e, { role: e.isGacha ? 'button' : 'group', tab: e.isGacha ? '0' : '-1', cur: e.isGacha ? 'pointer' : 'default', gid: e.gid || '' }));
     })() : [];
 
-    return {
+    return this._nameIcons({
       isDesktop, isMobile: s.mobile, rankWideCols: isDesktop && !(s.page === 'rank' && s.rankTab === 'border'),
       isHome: s.page === 'home' && this.SRV !== 'jp', ...this.jnVals(s), ...this.srvVals(s), ...(s.hpReady && this.hpVals ? this.hpVals(s) : this.hpBase(s)), isEvent: s.page === 'event', isFavs: s.page === 'favs', isCalendar: s.page === 'calendar', isGacha: s.page === 'gacha',
       isHub: !!this.HUBS[s.page], hubStatus, hubStatusGo, hubStatusAct, hubStatusLink: !!hubStatusGo, hubStatusText: !hubStatusGo, hubCards, hubCols: s.mobile ? '1fr 1fr' : 'repeat(auto-fill,minmax(min(100%,200px),1fr))',
@@ -15028,7 +15053,7 @@ class Component extends DCLogic {
         this.setState({ pid: '', pdata: null });
         try { localStorage.removeItem(this.PID_KEY); } catch (er) {}
       }
-    };
+    });
   }
 }
 
