@@ -958,6 +958,12 @@ class Component extends DCLogic {
         history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash);
         setTimeout(() => this.openStandby(), 600);
       }
+      /* ?survey=1：直接打開問卷（可以把連結貼到群組請大家填）；一樣從網址拿掉 */
+      if (u.searchParams.get('survey') === '1') {
+        u.searchParams.delete('survey');
+        history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash);
+        setTimeout(() => this.openSurvey(), 900);
+      }
     } catch (e) {}
     // 起始頁:?page= 或 /songs 這種路徑深連結優先(可直接分享某個分頁),其次元件 props
     let sp = this.props.startPage;
@@ -5449,7 +5455,7 @@ class Component extends DCLogic {
     if (!el || this._krEl === el) return;
     if (this._kr) { this._kr.dispose(); this._kr = null; }
     this._krEl = el;
-    import('./js/karaoke.js?v=eb063925b2').then(m => {
+    import('./js/karaoke.js?v=8c3d3124db').then(m => {
       if (this._krEl !== el || !el.isConnected) return;
       const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (!names[id] && n !== '初音') names[id] = this._introTr(n); });
       this._kr = m.mountKaraoke(el, {
@@ -9659,6 +9665,7 @@ class Component extends DCLogic {
     if (this.markSeen) this.markSeen(p);   // 2.0 把「社群」樞紐併進「我的」，舊網址照樣能開
     if (p === 'x_intro') { this.setState({ sheet: false, cmdk: false }); this.playIntro('show'); return; }   // 開場動畫專場：疊在目前頁面上播，不換頁（先收掉「更多」選單）
     if (p === 'x_standby') { this.setState({ sheet: false, cmdk: false }); this.openStandby({ fs: true }); return; }   // 待機畫面：全螢幕疊在目前頁面上
+    if (p === 'x_survey') { this.setState({ sheet: false, cmdk: false }); this.openSurvey(); return; }   // 二選一問卷：疊在目前頁面上，不換頁
     if (this.EXTERNAL && this.EXTERNAL[p]) { if (p === 'x_starmap') this.openStarmap(true); else location.href = this.EXTERNAL[p]; return; }
     const changed = p !== this.state.page, silent = !!(opts && opts.silent);
     this.teleTrack('pv', { p });   // 匿名統計：哪一頁被看（同頁重複不算）
@@ -10348,6 +10355,10 @@ class Component extends DCLogic {
         const d = this.EXTRA_DESC[id] || '', sc = lvl(nm, 100) || (hits(nm + ' ' + id.slice(2)) ? 80 : hits(d) ? 50 : 0);
         if (sc) add(sc, { tag: '特別專案', tagBg: '#c9a24a', main: nm, sub: d, run: () => this.go(id) });
       });
+    }
+    { /* 問卷也不是分頁：打「問卷」「意見」「回饋」「建議」都找得到 */
+      const n = '二選一問卷', sub = '18 題、約 2 分鐘：依回答調好設定，也把意見告訴我們', run = () => this.go('x_survey');
+      if (q) { const sc = lvl(n, 100) || lvl('問卷', 98) || (hits(n + ' 問卷 意見 回饋 反饋 建議 調查 survey feedback') ? 80 : 0); if (sc) add(sc, { tag: '開啟', tagBg: '#3f8cf3', main: n, sub, run }); }
     }
     if (q) {
       /* 玩家用語（data/aliases.js，五百多條：「摸魚」「周回」「T100」「交換所」…）→ 對應的頁面與分頁 */
@@ -12397,7 +12408,7 @@ class Component extends DCLogic {
           /* 預先辨識排程（worker/src/asrjob.js）：每一首的原版與遊戲版都先讓 AI 聽一遍存進資料庫 */
           asrJobText: (() => { const j = s.admAsrJob; if (!j) return '';
             if (!j.hasKey) return '還沒設定 GEMINI_API_KEY';
-            return (j.paused ? '已暫停・' : '') + '遊戲版 ' + j.game.done + ' / ' + j.game.total + '・原版 ' + j.yt.done + ' / ' + j.yt.total + (j.failed ? '・放棄 ' + j.failed : '')
+            return (j.paused ? '已暫停・' : '') + '遊戲版 ' + j.game.done + ' / ' + j.game.total + '・原版 ' + j.yt.done + ' / ' + j.yt.total + (j.redo ? '・英文多待重做 ' + j.redo : '') + (j.failed ? '・放棄 ' + j.failed : '')
               + (!j.paused && j.next > Date.now() ? '・' + new Date(j.next).toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit' }) + ' 繼續' : ''); })(),
           asrJobBtn: s.admAsrJob && s.admAsrJob.paused ? '繼續' : '暫停',
           asrJobBusy: !!s.asrJobBusy || !s.admAsrJob || !s.admAsrJob.hasKey,   // 還沒設金鑰時暫停／繼續沒有意義
@@ -12408,7 +12419,7 @@ class Component extends DCLogic {
               return { q: q.q, a0: q.a[0] + ' ' + x[1] + '（' + p0 + '%）', a1: q.a[1] + ' ' + x[2] + '（' + (100 - p0) + '%）', w0: p0 + '%', fb: q.k === 'fb' ? '反饋' : '設定' }; }); })(),
           svNotes: ((s.admSurvey && s.admSurvey.notes) || []).map(n => ({ t: n.note, when: new Date(n.at).toLocaleString('zh-TW', { hour12: false }) })),
           svNone: !(s.admSurvey && s.admSurvey.n),
-          asrJobFails: ((s.admAsrJob && s.admAsrJob.fails) || []).map(x => ({ id: '#' + x.song, t: (x.key.startsWith('yt4:') ? '原版 ' : '遊戲版 ') + x.key.replace(/^\w+:/, '') + '：' + (x.err || '') })),
+          asrJobFails: ((s.admAsrJob && s.admAsrJob.fails) || []).map(x => ({ id: '#' + x.song, t: (/^yt\d+:/.test(x.key) ? '原版 ' : '遊戲版 ') + x.key.replace(/^\w+:/, '') + '：' + (x.err || '') })),
           secMsg: s.secMsg || '',
           secBusy: !!s.secBusy,
           /* 自動核准、還沒有人覆核過的帳號。它們在試用額度下(AI 次數被壓到很低),

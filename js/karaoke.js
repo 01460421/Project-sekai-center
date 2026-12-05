@@ -52,6 +52,20 @@ const CSS = `
 .kr-sub .z{font-size:calc(clamp(12px,1.8vw,19px) * var(--kr-sfs,1));color:#9fe6ef;margin-top:2px;order:var(--kr-oz,3)}
 .kr-sub .n{font-size:calc(clamp(11px,1.6vw,16px) * var(--kr-sfs,1));opacity:.55;margin-top:8px;order:9}
 .kr.nonext .kr-sub .n{display:none}
+/* 字幕底色（歌詞樣式 → 字幕底色）：sb-none 不要底、sb-bar 整條色帶、sb-box 字幕外面一塊圓角底；顏色與透明度是 --kr-sbc */
+.kr.sb-none .kr-stage .kr-sub{background:none}
+.kr.sb-bar .kr-stage .kr-sub{background:var(--kr-sbc,rgba(0,0,0,.6));padding-top:14px;padding-bottom:14px}
+.kr.sb-box .kr-stage .kr-sub{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:92%;bottom:16px;padding:10px 24px;border-radius:16px;background:var(--kr-sbc,rgba(0,0,0,.6))}
+.kr.sb-box.sb-l .kr-stage .kr-sub{left:4%;transform:none}
+.kr.sb-box .kr-stage.yt .kr-sub,.kr.sb-bar .kr-stage.yt .kr-sub{bottom:52px}
+.kr.sb-box .kr-sub>div:empty,.kr.sb-bar .kr-sub>div:empty{display:none}
+.kr.sb-box .kr-sub:not(:has(>div:not(:empty))),.kr.sb-bar .kr-sub:not(:has(>div:not(:empty))){visibility:hidden}
+/* 淺色底（白、淺粉…）：字改深色，光標沒唱到的部分也改深色，不然白字白底看不到 */
+.kr.sb-light .kr-sub{color:#1a2030;text-shadow:none}
+.kr.sb-light .kr-sub .z{color:#0b6f80}
+.kr.sb-light .kr-sub .o.kp{background-image:linear-gradient(90deg,var(--kr-hi,#0b8fa3) calc(var(--kp,0%) - 1.5px),var(--kr-edge,#ff5c8a) calc(var(--kp,0%) - 1.5px),var(--kr-edge,#ff5c8a) var(--kp,0%),#1a2030 var(--kp,0%));filter:none}
+.kr.sb-light .kr-sub .r.kp{background-image:linear-gradient(90deg,var(--kr-hi,#0b8fa3) calc(var(--kp,0%) - 1px),var(--kr-edge,#ff5c8a) calc(var(--kp,0%) - 1px),var(--kr-edge,#ff5c8a) var(--kp,0%),#3a4566 var(--kp,0%));filter:none}
+.kr-sbc-in{width:30px;height:26px;padding:0;border:1px solid var(--border);border-radius:8px;background:none;cursor:pointer}
 .kr-stage:fullscreen .kr-sub .o{font-size:calc(clamp(24px,4.4vw,60px) * var(--kr-sfs,1))}
 .kr-fs{position:absolute;right:10px;top:10px;width:36px;height:36px;border:0;border-radius:10px;background:rgba(0,0,0,.45);color:#fff;font-size:16px;cursor:pointer}
 .kr-title{position:absolute;left:14px;top:12px;right:56px;font-size:13px;font-weight:700;opacity:.9;text-shadow:0 1px 6px rgba(0,0,0,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -101,6 +115,13 @@ const CSS = `
 /* 歌詞樣式（使用者自訂）：字級、順序、對齊、光標顏色、字體、行距… 都寫成 CSS 變數掛在 .kr 上 */
 .kr-style{display:grid;gap:10px;padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);font-size:12px;color:var(--text-2)}
 .kr-style[hidden]{display:none}
+.kr-fix{display:grid;gap:10px;padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);font-size:12px;color:var(--text-2)}
+.kr-fix[hidden]{display:none}
+.kr-fix textarea{width:100%;min-height:220px;resize:vertical;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2,var(--card));color:var(--ink);font:500 14px/1.7 inherit;box-sizing:border-box}
+.kr-fix .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.kr-fix .muted{color:var(--text-3);line-height:1.6}
+.kr-fix .pend{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border:1px dashed var(--border);border-radius:var(--r-md)}
+.kr-tg[disabled]{opacity:.5;cursor:not-allowed}
 .kr-style .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .kr-style .row>b{min-width:72px;font-weight:700;color:var(--text-2)}
 .kr-style input[type=color]{width:34px;height:28px;padding:0;border:1px solid var(--border);border-radius:8px;background:none;cursor:pointer}
@@ -212,11 +233,13 @@ export function mountKaraoke(root, ctx) {
           <button type="button" class="kr-tg kr-beta" data-tg="aa" aria-pressed="false" title="${esc(tr('播遊戲版時，AI 聽音檔把完整版歌詞對到遊戲版實際唱的句子與秒數'))}">${esc(tr('自動對齊'))}</button>
           <button type="button" class="kr-tg kr-ab" aria-pressed="false" title="${esc(tr('按一下設 A 點、再按一下設 B 點，之後在這段重複；第三下取消'))}">A–B</button>
           <button type="button" class="kr-tg kr-stb" aria-expanded="false">${esc(tr('歌詞樣式'))}</button>
+          <button type="button" class="kr-tg kr-fixb kr-beta" aria-expanded="false" title="${esc(tr('AI 歌詞有錯可以自己改：只改字或改完讓 AI 重新對時間'))}">${esc(tr('修正歌詞'))}</button>
         </span>
         <span class="kr-off"><span class="kr-offl">${esc(tr('歌詞時間'))}</span><button type="button" class="kr-tg" data-off="-0.2" aria-label="${esc(tr('歌詞提早 0.2 秒'))}">−0.2s</button><span class="kr-offv">±0.0s</span><button type="button" class="kr-tg" data-off="0.2" aria-label="${esc(tr('歌詞延後 0.2 秒'))}">+0.2s</button><button type="button" class="kr-tg kr-cal" aria-pressed="false">${esc(tr('對齊'))}</button></span>
         <span class="kr-status" role="status" aria-live="polite"></span>
       </div>
       <div class="kr-style" hidden></div>
+      <div class="kr-fix" hidden></div>
       <div class="kr-lyrics"><div class="kr-empty">${esc(tr('先選一首歌開始。'))}</div></div>
       <div class="kr-note">${esc(tr('完整版音樂與 MV 嵌入 YouTube 上的公開影片播放；遊戲版音檔與 MV 從 sekai.best 的公開素材站載入（約 2 分鐘）。歌詞來自 LRCLIB，時間軸是完整版的，遊戲版後段可能對不上，可以用「對齊」再點正在唱的那一句；中文翻譯與羅馬拼音由 AI 產生，可能有誤。'))}<br>${esc(tr('快捷鍵：空白鍵播放／暫停，← → 倒退／快轉 5 秒。'))}</div>
     </section><div class="kr-scrim"></div></div>`;
@@ -245,8 +268,9 @@ export function mountKaraoke(root, ctx) {
   };
 
   /* ---- 歌詞樣式（自訂）：存在 pref.ls，套成 .kr 上的 CSS 變數；歌詞框與畫面字幕都吃得到（全螢幕也是） ---- */
-  const LS_DEF = { fs: 1, sfs: 1, ord: 'orz', al: 'left', sal: 'center', hi: '', edge: '', font: '', bold: true, lh: 'n', past: 0.5, next: true };
+  const LS_DEF = { fs: 1, sfs: 1, ord: 'orz', al: 'left', sal: 'center', hi: '', edge: '', font: '', bold: true, lh: 'n', past: 0.5, next: true, sbg: 'grad', sbc: '#000000', sba: 0.6 };
   const HI = [['', ''], ['#ff5c8a', '#ffd84d'], ['#f59e0b', '#ff5c8a'], ['#8b6cff', '#ff5c8a'], ['#1fbf75', '#ffd84d'], ['#3d8bff', '#ffd84d']];
+  const SBC = ['#000000', '#1c2340', '#ffffff', '#0b8fa3', '#ff5c8a', '#8b6cff'];   // 字幕底色的快選色
   const FONT = { round: "'Huninn','M PLUS Rounded 1c',system-ui,sans-serif", serif: "'Noto Serif TC','Noto Serif JP','Songti TC','Hiragino Mincho ProN','Yu Mincho',serif" };
   const applyStyle = () => {
     const ls = pref.ls = Object.assign({}, LS_DEF, pref.ls || {}), st = wrap.style;
@@ -264,6 +288,13 @@ export function mountKaraoke(root, ctx) {
     set('--kr-pad', ls.lh === 'c' ? '3px' : ls.lh === 'w' ? '12px' : ''); set('--kr-lh', ls.lh === 'c' ? '1.3' : ls.lh === 'w' ? '1.7' : '');
     set('--kr-past', +ls.past !== 0.5 ? +ls.past : '');
     wrap.classList.toggle('nonext', !ls.next);
+    /* 字幕底色：顏色＋透明度轉成 rgba；預設維持原本的下緣漸層 */
+    const sbg = ['none', 'bar', 'box'].includes(ls.sbg) ? ls.sbg : 'grad', sbc = /^#[0-9a-f]{6}$/i.test(ls.sbc) ? ls.sbc : '#000000';
+    const sba = Math.min(1, Math.max(0.1, +ls.sba || 0.6)), rgb = [1, 3, 5].map(i => parseInt(sbc.slice(i, i + 2), 16));
+    ['none', 'bar', 'box'].forEach(k => wrap.classList.toggle('sb-' + k, sbg === k));
+    wrap.classList.toggle('sb-l', ls.sal === 'left');
+    wrap.classList.toggle('sb-light', (sbg === 'bar' || sbg === 'box') && sba >= 0.5 && (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255 > 0.62);
+    set('--kr-sbc', sbg === 'bar' || sbg === 'box' ? 'rgba(' + rgb.join(',') + ',' + sba + ')' : '');
   };
   const renderStyle = () => {
     const ls = pref.ls, P0 = $('.kr-style');
@@ -278,6 +309,8 @@ export function mountKaraoke(root, ctx) {
       <div class="row"><b>${esc(tr('字體'))}</b>${chip('font', '', tr('預設'))}${chip('font', 'round', tr('圓體'))}${chip('font', 'serif', tr('明體'))}<button type="button" class="kr-tg${ls.bold ? ' on' : ''}" data-ls="bold" data-t="1">${esc(tr('粗體'))}</button></div>
       <div class="row"><b>${esc(tr('行距'))}</b>${chip('lh', 'c', tr('緊密'))}${chip('lh', 'n', tr('標準'))}${chip('lh', 'w', tr('寬鬆'))}</div>
       <div class="row"><b>${esc(tr('唱過的句子'))}</b>${chip('past', 1, tr('照常'))}${chip('past', 0.5, tr('淡化'))}${chip('past', 0.25, tr('更淡'))}<button type="button" class="kr-tg${ls.next ? ' on' : ''}" data-ls="next" data-t="1">${esc(tr('字幕顯示下一句'))}</button></div>
+      <div class="row"><b>${esc(tr('字幕底色'))}</b>${chip('sbg', 'grad', tr('預設漸層'))}${chip('sbg', 'box', tr('字卡'))}${chip('sbg', 'bar', tr('整條色帶'))}${chip('sbg', 'none', tr('不要底色'))}</div>
+      ${ls.sbg === 'box' || ls.sbg === 'bar' ? `<div class="row"><b>${esc(tr('底色'))}</b>${SBC.map(c => `<button type="button" class="kr-sw${ls.sbc === c ? ' on' : ''}" data-sbc="${c}" title="${c}" style="background:${c}"></button>`).join('')}<label style="display:flex;align-items:center;gap:4px">${esc(tr('自訂'))} <input type="color" class="kr-sbc-in" value="${esc(ls.sbc || '#000000')}"></label>${chip('sba', 0.35, tr('淡'))}${chip('sba', 0.6, tr('適中'))}${chip('sba', 0.85, tr('深'))}${chip('sba', 1, tr('不透明'))}</div>` : ''}
       <div class="row"><button type="button" class="kr-tg" data-lsreset="1">${esc(tr('恢復預設'))}</button></div>`;
   };
   $('.kr-style').addEventListener('click', e => {
@@ -285,12 +318,14 @@ export function mountKaraoke(root, ctx) {
     const ls = pref.ls;
     if (b.dataset.lsreset) pref.ls = Object.assign({}, LS_DEF);
     else if (b.dataset.hi != null) { ls.hi = b.dataset.hi; ls.edge = b.dataset.edge; }
+    else if (b.dataset.sbc) ls.sbc = b.dataset.sbc;
     else if (b.dataset.t) ls[b.dataset.ls] = !ls[b.dataset.ls];
-    else if (b.dataset.ls) { const k = b.dataset.ls, v = b.dataset.v; ls[k] = ['fs', 'sfs', 'past'].includes(k) ? +v : v; }
+    else if (b.dataset.ls) { const k = b.dataset.ls, v = b.dataset.v; ls[k] = ['fs', 'sfs', 'past', 'sba'].includes(k) ? +v : v; }
     else return;
     savePref(); applyStyle(); renderStyle();
   });
   $('.kr-style').addEventListener('input', e => {
+    if (e.target.classList.contains('kr-sbc-in')) { pref.ls.sbc = e.target.value; savePref(); applyStyle(); root.querySelectorAll('[data-sbc]').forEach(x => x.classList.remove('on')); return; }
     if (!e.target.classList.contains('kr-hic')) return;
     pref.ls.hi = e.target.value; pref.ls.edge = '#ffd84d'; savePref(); applyStyle();
     root.querySelectorAll('.kr-sw').forEach(x => x.classList.remove('on'));
@@ -590,6 +625,7 @@ export function mountKaraoke(root, ctx) {
     const c = cands[i]; if (!c) return; asrTok++;
     lyr = parseLyrics(c); trMap = null; active = -1; trId = c.id; fullLyr = null; alignTok++; loadOff();
     applyPref(); loadTr(); autoAlign();
+    if (!$('.kr-fix').hidden) renderFix();
   };
   /* 自動對齊：播遊戲版時，Worker 讓 AI 聽遊戲版音檔，回「完整版歌詞實際唱了哪幾行、各從幾秒開始」（純文字歌詞也會有時間軸）。
      每份歌詞＋音檔只做一次、大家共用。換回完整版（YouTube）或關掉開關就還原 LRCLIB 原本的時間軸。 */
@@ -629,18 +665,20 @@ export function mountKaraoke(root, ctx) {
     if (P === Y && o && o.k === 'y') return { q: 'yt=' + encodeURIComponent(o.vid), key: 'yt:' + o.vid };
     const abn = asrAbn(); return abn ? { q: 'abn=' + encodeURIComponent(abn), key: abn } : null;
   };
-  const useAsr = async (fb, again) => {
+  const useAsr = async (fb, again, bust) => {
     const src = asrSrc(), tok = ++asrTok;
     lyr = { synced: false, lines: [] }; trMap = null; active = -1; trId = 'asr:' + (src ? src.key : '');
     if (!src || !ctx.api) { renderLyrics(tr('LRCLIB 還沒有這首歌的歌詞。')); return; }
     renderLyrics(tr(again ? 'AI 辨識重試中…' : 'AI 正在聽歌辨識歌詞…（第一次約 1～3 分鐘，之後大家共用）'));
     let d = {}, r = null;
-    try { r = await fetch(ctx.api + '/lyrics/asr?v=4&' + src.q); d = await r.json().catch(() => ({})); } catch (e) { r = null; }
+    try { r = await fetch(ctx.api + '/lyrics/asr?v=5&' + src.q + (bust ? '&b=' + Date.now() : '')); d = await r.json().catch(() => ({})); } catch (e) { r = null; }
     if (tok !== asrTok || closed) return;
     if (r && r.ok && d.lines && d.lines.length) {
       const ls = d.lines.map(x => Object.assign({ t: +x.t, text: String(x.text) }, x.e ? { e: +x.e } : {}, Array.isArray(x.w) && x.w.length ? { w: x.w.map(p => [+p[0], String(p[1])]) } : {}));
       lyr = { synced: true, lines: ls, asr: src.key, precise: ls.filter(x => x.w).length >= ls.length * 0.6 }; trMap = d.map || null; active = -1; loadOff();
-      applyPref(); status(tr('歌詞由 AI 聽歌辨識，可能有誤'));
+      pubLyr = { lines: ls, map: d.map || null, by: d.fixBy || '' };
+      applyPref(); status(d.fixBy ? tr('這首的歌詞由 {0} 修正過，感謝！').replace('{0}', d.fixBy) : tr('歌詞由 AI 聽歌辨識，可能有誤；有錯可以按「修正歌詞」'));
+      loadFix(src, tok);
       if (cur && !ASRD.has(cur.id)) { asrMark(cur.id, src.key.startsWith('yt:') ? 'y' : 'g'); renderUnits(); renderList(); }
       return;
     }
@@ -653,6 +691,130 @@ export function mountKaraoke(root, ctx) {
     if (fb && cands.length) { $('.kr-lyr').value = '0'; useLyrics(0); status(tr('AI 歌詞暫時不能用，先顯示 LRCLIB 的歌詞')); return; }
     renderLyrics(msg);
   };
+  /* ---- 手動修正歌詞（＋自動對齊）：只用在 AI 歌詞（lyrics_asr）。
+     登入的人：修正存在帳號上（換裝置也一樣）並送審，管理員採用後公開、練歌房顯示「感謝 ○○ 修正」；管理員改的直接公開。
+     沒登入：只存在這台瀏覽器（localStorage），不能用 AI 自動對齊。
+     「只改字」行數要一樣，沿用原本每行的時間；「自動對齊」行數可以變，交給 Worker 讓 AI 邊聽邊對時間。 ---- */
+  let fixInfo = null, pubLyr = null, fixBusy = false, fixPrev = null;
+  const FIXK = 'sekai-kr-fix';
+  const fixSrcOf = key => key ? (String(key).startsWith('yt:') ? key : 'abn:' + key) : '';
+  const localFix = key => { try { return (JSON.parse(localStorage.getItem(FIXK) || '{}') || {})[key] || null; } catch (e) { return null; } };
+  const saveLocalFix = (key, v) => {
+    try {
+      const all = JSON.parse(localStorage.getItem(FIXK) || '{}') || {};
+      if (v) all[key] = v; else delete all[key];
+      const ks = Object.keys(all).sort((a, b) => (all[b].at || 0) - (all[a].at || 0));
+      ks.slice(30).forEach(k => delete all[k]);   // 最多記 30 首
+      localStorage.setItem(FIXK, JSON.stringify(all));
+    } catch (e) {}
+  };
+  const fixApi = (path, body) => fetch(ctx.api + path, body ? { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { credentials: 'include' })
+    .then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(d.error || ('HTTP ' + r.status)), { code: d.error, status: r.status }); return d; });
+  const showFixed = (lines, map, key, msg) => {
+    const ls = lines.map(x => Object.assign({ t: +x.t, text: String(x.text) }, x.e ? { e: +x.e } : {}, Array.isArray(x.w) && x.w.length ? { w: x.w } : {}));
+    lyr = { synced: true, lines: ls, asr: key, fixed: true, precise: ls.filter(x => x.w).length >= ls.length * 0.6 };
+    trMap = Object.assign({}, trMap || {}, map || {}); active = -1; loadOff(); applyPref();
+    if (msg) status(msg);
+  };
+  const STAT = { pending: '審核中', approved: '已採用並公開', applied: '已公開', rejected: '沒有採用，只有你看得到', replaced: '審核中' };
+  const loadFix = async (src, tok) => {
+    fixInfo = null;
+    const key = src && src.key; if (!key || !ctx.api) return;
+    let info = { login: false, admin: false };
+    try { info = await fixApi('/lyrics/fix?src=' + encodeURIComponent(fixSrcOf(key))); } catch (e) {}
+    if (tok !== asrTok || closed || !lyr.asr || lyr.asr !== key) return;
+    fixInfo = info;
+    const mine = info.mine || (!info.login ? localFix(key) : null);
+    if (mine && mine.lines && mine.lines.length) {
+      const st = info.mine ? STAT[info.mine.status] || '' : '';
+      showFixed(mine.lines, mine.map, key, (info.mine ? tr('正在用你修正過的歌詞') + (st ? '（' + tr(st) + '）' : '') : tr('正在用你在這台瀏覽器修正過的歌詞')));
+    } else if (info.admin && info.pending && info.pending.length) status(tr('這首有 {0} 份歌詞修正等你審核（按「修正歌詞」）').replace('{0}', info.pending.length));
+    if (!$('.kr-fix').hidden) renderFix();
+  };
+  const renderFix = () => {
+    const P0 = $('.kr-fix');
+    if (!lyr.asr) { P0.innerHTML = `<div class="muted">${esc(tr('修正功能用在 AI 歌詞：把「歌詞版本」切到「AI 即時辨識」再修正。'))}</div>`; return; }
+    const info = fixInfo || { login: false }, login = !!info.login, mine = info.mine || (!login && localFix(lyr.asr));
+    const pend = (info.admin && info.pending) || [];
+    P0.innerHTML = `<div class="muted">${esc(tr('一行一句，照實際唱的順序；重複的副歌也要寫出來。行數沒變可以「只改字」（沿用原本的時間）；有增刪行請用「改好後自動對齊」，AI 會邊聽邊重新對時間。'))}</div>
+      <textarea class="kr-fixt" spellcheck="false" aria-label="${esc(tr('歌詞'))}">${esc(lyr.lines.map(l => l.text).join('\n'))}</textarea>
+      <div class="row"><span class="kr-fixn muted"></span></div>
+      <div class="row">
+        <button type="button" class="kr-tg" data-fx="keep">${esc(tr('只改字（保留時間）'))}</button>
+        <button type="button" class="kr-tg kr-beta" data-fx="align"${login ? '' : ' disabled'}>${esc(tr('改好後自動對齊'))}</button>
+        ${mine ? `<button type="button" class="kr-tg" data-fx="revert">${esc(tr('收回我的修正'))}</button>` : ''}
+        <button type="button" class="kr-tg" data-fx="close">${esc(tr('關閉'))}</button>
+      </div>
+      <div class="muted">${esc(login ? (info.admin ? tr('你是管理員：存檔後直接公開給所有人。') : tr('存檔後馬上套用在你的帳號，同時送給管理員審核；採用後公開給所有人，並在練歌房掛名感謝。')) : tr('沒登入：修正只存在這台瀏覽器，也不能用自動對齊。登入後會存到帳號並送審，採用後公開並掛名感謝。'))}</div>
+      ${pend.length ? `<div class="row"><b>${esc(tr('待審修正'))}</b></div>` + pend.map(p => `<div class="pend"><span>${esc(p.by || tr('會員'))} · ${p.lines.length} ${esc(tr('行'))}${p.aligned ? ' · ' + esc(tr('有自動對齊')) : ''}</span>
+        <button type="button" class="kr-tg" data-pv="${p.id}">${esc(tr('預覽'))}</button><button type="button" class="kr-tg" data-ok="${p.id}">${esc(tr('採用'))}</button><button type="button" class="kr-tg" data-no="${p.id}">${esc(tr('捨棄'))}</button></div>`).join('') : ''}`;
+    const cnt = () => { const n = $('.kr-fixt').value.split('\n').map(x => x.trim()).filter(Boolean).length, m = lyr.lines.length;
+      $('.kr-fixn').textContent = tr('{0} 行（原本 {1} 行）').replace('{0}', n).replace('{1}', m) + (n !== m ? '・' + tr('行數不一樣，請用自動對齊') : '');
+      P0.querySelector('[data-fx="keep"]').disabled = n !== m || fixBusy; };
+    $('.kr-fixt').addEventListener('input', cnt); cnt();
+  };
+  const fixErr = e => (e && e.code) === 'login' ? tr('登入後才能存到帳號並送審') : (e && e.code) === 'too_many' ? tr('今天送的修正太多了，明天再來') : (e && e.code) === 'ai' ? tr('AI 對時間沒成功，可以改用「只改字」或等一下再試') : (e && (e.code === 'cap_day' || e.code === 'cap_ip')) ? tr('今天的自動對齊額度用完了') : tr('存檔失敗，等一下再試');
+  const fixSave = async align => {
+    if (fixBusy || !lyr.asr) return;
+    const key = lyr.asr, base = lyr.lines, texts = $('.kr-fixt').value.split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    if (texts.length < 2) { status(tr('歌詞太少了')); return; }
+    const login = !!(fixInfo && fixInfo.login);
+    let body;
+    if (align) body = { src: fixSrcOf(key), align: true, lines: texts };
+    else {
+      if (texts.length !== base.length) { status(tr('行數不一樣，請用自動對齊')); return; }
+      body = { src: fixSrcOf(key), lines: base.map((l, i) => Object.assign({ t: l.t, text: texts[i] }, l.e ? { e: l.e } : {})) };
+    }
+    if (!align && !login) {   // 沒登入：只存在這台瀏覽器
+      const lines = body.lines.map((l, i) => texts[i] === base[i].text && base[i].w ? Object.assign({}, l, { w: base[i].w }) : l);
+      saveLocalFix(key, { lines, at: Date.now() });
+      showFixed(lines, null, key, tr('已套用在這台瀏覽器（登入後可以存到帳號並送審）'));
+      $('.kr-fix').hidden = true; $('.kr-fixb').classList.remove('on'); $('.kr-fixb').setAttribute('aria-expanded', 'false');
+      return;
+    }
+    fixBusy = true; renderFix();
+    status(align ? tr('AI 正在邊聽邊對時間…（約 30～90 秒）') : tr('存檔中…'));
+    try {
+      const d = await fixApi('/lyrics/fix', body);
+      if (closed || lyr.asr !== key) return;
+      // 只改字時，沒改到的句子留著逐詞時間
+      const lines = align ? d.lines : d.lines.map((l, i) => texts[i] === base[i].text && base[i].w ? Object.assign({}, l, { w: base[i].w }) : l);
+      if (fixInfo) fixInfo.mine = { lines, map: d.map, status: d.shared ? 'applied' : 'pending', at: Date.now() };
+      showFixed(lines, d.map, key, d.shared ? tr('已更新，所有人都會看到這份歌詞') : tr('已套用在你的帳號並送審；採用後會公開，並在練歌房掛名感謝'));
+      $('.kr-fix').hidden = true; $('.kr-fixb').classList.remove('on'); $('.kr-fixb').setAttribute('aria-expanded', 'false');
+    } catch (e) { status(fixErr(e)); }
+    finally { fixBusy = false; if (!$('.kr-fix').hidden) renderFix(); }
+  };
+  const fixReload = () => { const sc = asrSrc(); if (sc) useAsr(false, false, true); };   // 帶 b= 跳過瀏覽器快取，馬上看到公開版
+  $('.kr-fix').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    const fx = b.dataset.fx;
+    if (fx === 'close') { if (fixPrev) { showFixed(fixPrev.lines, fixPrev.map, lyr.asr); fixPrev = null; } $('.kr-fix').hidden = true; $('.kr-fixb').classList.remove('on'); $('.kr-fixb').setAttribute('aria-expanded', 'false'); return; }
+    if (fx === 'keep' || fx === 'align') { fixPrev = null; fixSave(fx === 'align'); return; }
+    if (fx === 'revert') {
+      const key = lyr.asr;
+      if (fixInfo && fixInfo.login) { try { await fixApi('/lyrics/fix/mine', { src: fixSrcOf(key), act: 'revert' }); } catch (er) { status(fixErr(er)); return; } }
+      saveLocalFix(key, null);
+      $('.kr-fix').hidden = true; $('.kr-fixb').classList.remove('on'); status(tr('已收回，換回公開的歌詞')); fixReload(); return;
+    }
+    const pv = b.dataset.pv, okId = b.dataset.ok, noId = b.dataset.no;
+    const p = fixInfo && (fixInfo.pending || []).find(x => String(x.id) === String(pv || okId || noId));
+    if (pv && p) { if (!fixPrev) fixPrev = { lines: lyr.lines, map: trMap }; showFixed(p.lines, p.map, lyr.asr, tr('預覽中：{0} 的修正（還沒公開）').replace('{0}', p.by || tr('會員'))); renderFix(); return; }
+    if ((okId || noId) && p) {
+      try { await fixApi('/lyrics/fix/review', { id: p.id, act: okId ? 'approve' : 'reject' }); }
+      catch (er) { status(fixErr(er)); return; }
+      fixPrev = null; status(okId ? tr('已採用並公開，會掛名感謝 {0}').replace('{0}', p.by || tr('會員')) : tr('已捨棄這份修正'));
+      if (okId) fixReload(); else { fixInfo.pending = fixInfo.pending.filter(x => x !== p); renderFix(); }
+    }
+  });
+  $('.kr-fixb').addEventListener('click', () => {
+    const P0 = $('.kr-fix'), open = P0.hidden;
+    if (open) renderFix();
+    else if (fixPrev) { showFixed(fixPrev.lines, fixPrev.map, lyr.asr); fixPrev = null; }
+    P0.hidden = !open; $('.kr-fixb').classList.toggle('on', open); $('.kr-fixb').setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) setTimeout(() => { const t = $('.kr-fixt'); if (t) t.focus(); }, 30);
+  });
+
   /* 翻譯＋拼音：Worker 每份歌詞只叫一次 AI，之後大家共用快取 */
   const loadTr = async () => {
     if (!lyr.lines.length || !(pref.r || pref.z) || !ctx.api || typeof trId !== 'number') return;   // AI 辨識的歌詞翻譯已經一起回來了

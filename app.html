@@ -22,7 +22,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <script src="./data/stamps.js"></script>
 <!-- 主程式跟 HTML 平行下載：不必等 1 MB 的 HTML 解析完、React 載完才開始抓（dc 執行環境用 fetch 讀它，所以 as=fetch） -->
-<link rel="preload" href="./js/app.min.js?v=4063da2c41" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=0930e3eaf1" as="fetch" crossorigin>
 <!-- 圖示、PWA、字型與結構化資料放在真正的 <head>：以前在 <template> 的 helmet 裡，要等 JS 跑起來才會開始抓；爬蟲也看不到 -->
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#eef3fb" media="(prefers-color-scheme: light)">
@@ -38,7 +38,7 @@ window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?
 try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(?:\s|$)/.exec(document.documentElement.className)||[])[1]||'';if(_v){var _q=function(s,h){var e=document.querySelector(s);if(e)e.setAttribute('href',h);};_q('link[rel="icon"][type="image/svg+xml"]','./icons/icon-'+_v+'.svg');_q('link[rel="icon"][sizes="48x48"]','./icons/icon-'+_v+'-48.png');_q('link[rel="apple-touch-icon"]','./icons/icon-'+_v+'-180.png');_q('link[rel="manifest"]','./manifest-'+_v+'.webmanifest');var _m=document.querySelectorAll('meta[name="theme-color"]'),_tc={literary:['#eceef2','#0c0f1b'],stage:['#eceef1','#0a0b0d'],notebook:['#f4f1e8','#1c2622'],idol:['#fbf5fa','#140f24'],street:['#e8e5de','#0e0e10'],park:['#f3e8d0','#1a1320'],void:['#f1f1f3','#111114'],track:['#e9edef','#14181b']}[_v];if(_m[0])_m[0].content=_tc[0];if(_m[1])_m[1].content=_tc[1];}}catch(e){}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://project-sekai-center.com/#org","name":"SEKAI 資源中心","url":"https://project-sekai-center.com/","logo":{"@type":"ImageObject","url":"https://project-sekai-center.com/icons/icon-512.png","width":512,"height":512}},{"@type":"WebSite","@id":"https://project-sekai-center.com/#site","name":"Project SEKAI 資源中心","alternateName":"SEKAI 中心","url":"https://project-sekai-center.com/","publisher":{"@id":"https://project-sekai-center.com/#org"},"inLanguage":"zh-Hant-TW"}]}</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- 字型表（css/fonts.css，tools/build-fonts.py 產生）由 js/app.js 在第一次畫面後才載，不跟主程式搶頻寬（display=swap） -->
+<!-- 字型表由 app.js 在首次畫面後才載，不搶頻寬 -->
 <noscript><link href="./css/fonts.css?v=04d34c69c7" rel="stylesheet"></noscript>
 <!-- 分享預覽（og／twitter）與標題要放在真正的 <head>：連結預覽的爬蟲不跑 JS，也不讀 <template> 內容。
      各頁的標題與預覽圖由 js/app.js 進頁後改寫這幾個標籤。 -->
@@ -377,7 +377,7 @@ select option, select optgroup{
 :where(button):not(:disabled):active{scale:.96}
 :where([role="button"]):active{scale:.985}
 .dock-bar button:active{scale:1}
-/* 底部導覽列：選取底色是一顆會滑動的膠囊（按鈕 54px＋間距 2px，--dock-i 由 js/app.js 給）；第六顆是「更多」（全部功能選單） */
+/* 底部導覽：滑動膠囊（54px＋2px，--dock-i 由 app.js 給）；第六顆是「更多」 */
 /* 依系統調整（html 的 os-ios／os-android 由 <head> 第一段 script 掛上）：原版外觀時，iPhone 英數字用系統的 San Francisco、中文用蘋方；
    Android 用 Roboto＋系統中文字。只動繁中：日文、簡中、英文各有自己的字型表 */
 :root.os-ios[lang="zh-Hant-TW"]:not([class*="skin-"]){--font-sans:-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC',system-ui,sans-serif}
@@ -389,11 +389,12 @@ select option, select optgroup{
 @media (prefers-reduced-motion:reduce){.sc-rip{display:none}}
 /* iPhone 的 iframe 不聽 width:100%，會照內容撐到內容那麼寬，把整頁撐寬、底部導覽列跟著偏掉；1px＋min-width 是 WebKit 的固定解法 */
 iframe[data-src]{width:1px!important;min-width:100%!important;max-width:100%}
+.sv-side{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 10px;padding:9px 12px;border:1.5px solid color-mix(in oklab,var(--accent-solid) 40%,var(--border));border-radius:var(--r-md);background:color-mix(in oklab,var(--accent-solid) 10%,var(--card));color:var(--accent-deep);font-size:13px;font-weight:800;cursor:pointer;text-align:left}.side-top .sv-side{margin:-4px 0 12px}.hd-sv{height:38px;flex:none;display:inline-flex;align-items:center;gap:6px;padding:0 13px;border:1px solid color-mix(in oklab,var(--accent-solid) 40%,var(--border));border-radius:999px;background:color-mix(in oklab,var(--accent-solid) 10%,var(--card));color:var(--accent-deep);font-size:13px;font-weight:800;cursor:pointer}
 .dock-bar{position:relative;isolation:isolate;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 /* 最窄的手機（摺疊機外螢幕約 280px）：底部五顆按鈕平均分寬度、頁首收緊並藏起「複製連結」，整頁不再左右滑、導覽列兩端不出畫面 */
 /* 手機頁首：藏起「複製連結」「待機畫面」兩顆（站內搜尋與特別專案裡都找得到），頁名才不會被擠成一個字 */
 @media (max-width:600px){
-  .app-head .hd-copy,.app-head .hd-sb{display:none!important}
+  .app-head .hd-copy,.app-head .hd-sb,.app-head .hd-sv{display:none!important}
 }
 @media (max-width:820px){.sc-page{padding-bottom:calc(170px + env(safe-area-inset-bottom,0px))!important}}
 /* 手機的分頁籤：一列橫向滑動，不再折成兩行 */
@@ -401,7 +402,7 @@ iframe[data-src]{width:1px!important;min-width:100%!important;max-width:100%}
   .subtabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .subtabs::-webkit-scrollbar{display:none}
   .subtabs .subtab{flex:none;white-space:nowrap}
-  /* 右緣淡出＋留白：看得出還能往右捲（以前「04 月卡玩偶」被切掉也沒有提示） */
+  /* 右緣淡出：看得出還能往右捲 */
   .subtabs{padding-right:24px!important;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
 }
 @media (max-width:340px){
@@ -703,21 +704,21 @@ img.if-1{transition:opacity .4s cubic-bezier(.4,0,.2,1)}
 .home-search span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .home-search kbd{flex:none;font:600 11px/1 system-ui,sans-serif;padding:3px 6px;border:1px solid var(--border);border-radius:var(--r-sm);color:var(--text-3);background:var(--card-2)}
 @media (max-width:900px){.home-search kbd{display:none}}
-/* 手機：搜尋列縮短基準寬度，「自訂首頁」才不會被星星擠到下一行；主視覺的倒數改靠左，不再置中成一大塊 */
+/* 手機：搜尋列縮短，「自訂首頁」不被擠下去；倒數靠左 */
 @media (max-width:640px){.home-search{flex-basis:140px}.se-cd{text-align:left!important;flex:1 1 100%}}
-/* 活動總覽：劇情大綱預設三行，按「展開全文」才全部顯示（以前整段直接輸出，手機一長串） */
+/* 活動總覽：劇情大綱預設三行，「展開全文」才全顯示 */
 .ev-outline{margin-top:8px}
 .ev-outline summary{list-style:none;cursor:pointer;font-size:13px;color:var(--text-2);line-height:1.75}
 .ev-outline summary::-webkit-details-marker{display:none}
 .ev-outline:not([open]) .ev-ol-t{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .ev-outline summary b{display:inline-block;margin-top:2px;font-size:12px;color:var(--accent-deep)}
 .ev-outline[open] summary b{display:none}
-/* 活動資料：活動卡做成按鈕（點開卡片詳情），卡名與加成各一行，不再截成「・」掉到下一行；排名獎勵的前十名列淡底強調 */
+/* 活動卡是按鈕（開卡片詳情）；卡名、加成各一行；前十名淡底 */
 .ei-card{display:flex;align-items:center;gap:7px;padding:5px 7px;border:0;border-radius:var(--r-md);background:var(--card-2);color:var(--text);text-align:left;cursor:pointer;font:inherit;min-width:0}
 .ei-card img{width:40px;height:40px;border-radius:var(--r-sm);background:var(--card);flex:none}
 .ei-cn{display:block;font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ei-cs{display:block;font-size:11px;color:var(--text-3)}
-/* 名次獨立一行、獎勵在下面：卡片只有三欄之一寬，名次欄固定 112px 會把稱號和名稱擠成直排 */
+/* 名次一行、獎勵在下：卡片窄，固定名次欄會把稱號擠成直排 */
 .ei-rw{display:flex;flex-direction:column;gap:4px;padding:6px 4px;border-top:1px solid var(--border);border-radius:var(--r-xs)}
 .ei-rk{font-family:var(--font-num);font-size:13px;font-weight:800;color:var(--ink)}
 .ei-rw > span:last-child > span{flex-wrap:wrap}
@@ -794,7 +795,7 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .gs-slot{text-align:center;min-width:0}
 .lvb{display:block;font-size:14px;color:var(--ink);font-family:'M PLUS Rounded 1c'}
 .dbc{min-height:36px;padding:6px 13px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;transition:background .14s}
-/* 圖鑑篩選列（卡片圖鑑、服裝圖鑑）：每排前面標組名；手機把次要的幾排收進「更多篩選」 */
+/* 圖鑑篩選列：每排標組名；手機次要的收進「更多篩選」 */
 .db-frow{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px;min-width:0}
 .db-frow>.cl-lbl,.db-fgrp>.cl-lbl{padding-top:9px;width:auto;min-width:40px}
 .db-frow>.chips-scroll{flex:1 1 0%;min-width:0}
@@ -824,9 +825,9 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 /* 圖鑑詳情標頭的圖示鈕：36px，手機 40px（原本 30px 太小） */
 .db-pick-ib{width:36px;height:36px;padding:0}
 @media (max-width:640px){.db-pick-ib{width:40px;height:40px}.db-favl{display:none}}
-/* 圖片載不到（js/app.js onImgErr 的 data-fb="opacity"）：不留空灰框，顯示「圖片無法載入」的圖示 */
+/* 圖片載不到（onImgErr）：顯示無法載入圖示，不留空灰框 */
 .img-fail{position:relative}
-/* 有文字替代（曲名／素材名首字）的格子：圖載不到才顯示首字，取代通用的破圖示 */
+/* 有首字替代的格子：圖載不到才顯示首字 */
 .fb-ini{display:none!important}
 .img-fail>.fb-ini{display:grid!important}
 .img-fail:has(>.fb-ini)::before{display:none}
@@ -858,11 +859,11 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .c3-thumb{display:grid;place-items:center;aspect-ratio:1;border-radius:8px;background:var(--card-2);overflow:hidden}
 .c3-thumb img{width:100%;height:100%;object-fit:contain;display:block}
 .c3-name{font-size:11px;font-weight:700;color:var(--ink);line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.7em}
-/* 手機：畫布那一欄黏在頂端（點下方清單裡的服裝也看得到換裝結果），畫布縮到約 38% 螢幕高；操作說明改成畫布左上角的小字 */
+/* 手機：畫布黏頂（點清單也看得到換裝），縮到 38% 螢幕高 */
 @media (max-width:900px){.c3-wrap{grid-template-columns:1fr}.c3-stage-col{position:sticky;top:var(--head-h,58px);z-index:3;margin:0 -4px;padding:4px 4px 6px;background:var(--bg,var(--card))}.c3-stage{height:38vh;height:38dvh}.c3-grid{max-height:none}
   .c3-stage-col .c3-hint{display:none}.c3-tools{margin-top:6px}.c3-now{margin-top:4px;font-size:12px}
   .c3-tip{display:block;position:absolute;left:10px;top:8px;right:10px;z-index:1;font-size:11px;font-weight:700;color:var(--text-3);pointer-events:none}}
-/* 手機頁首放不下 Beta 標籤（會把標題擠成「3D 試衣間…」），下面已經有 Beta 提示條 */
+/* 手機頁首藏 Beta 標籤（下面已有提示條） */
 @media (max-width:480px){.beta-tag{display:none!important}}
 .gs-card{position:relative;display:block;width:100%;padding:0;border-radius:var(--r-md);overflow:hidden;cursor:pointer;border:2px solid var(--gs-c);background:var(--card-2);box-shadow:0 2px 8px rgba(0,0,0,.14);transform-origin:center;font:inherit}
 .gs-card img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
@@ -1132,7 +1133,7 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .sm-tw{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:.01em}
 .sm-jp{display:inline-flex;align-items:baseline;gap:4px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sm-dl{font-size:11px;font-weight:800;padding:0 5px;border-radius:999px;background:color-mix(in oklab,var(--accent) 14%,transparent);white-space:nowrap}
-/* 手機上矩陣要橫向捲：右緣陰影提示還有欄位（捲到底時被 local 的底色蓋掉） */
+/* 手機矩陣橫捲：右緣陰影提示還有欄位 */
 @media (max-width:640px){.sm-wrap{background:linear-gradient(270deg,var(--card) 40%,transparent) right center/22px 100% no-repeat local,radial-gradient(farthest-side at 100% 50%,color-mix(in oklab,var(--ink) 24%,transparent),transparent) right center/14px 100% no-repeat scroll,var(--card)}}
 .sm-deck{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .sm-im{position:relative;width:100%;max-width:96px}
@@ -1174,7 +1175,7 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .wp-gc.b{font-weight:900;color:var(--ink)}
 .wp-gc.s{background:var(--bg-soft);border-bottom:none}
 .wp-ref .wp-gc.l{position:sticky;left:0;background:var(--card);z-index:1}
-/* 表格橫捲時首欄（角色名）固定在左邊，不然捲到右邊就不知道是哪張卡 */
+/* 表格橫捲時首欄固定 */
 .wp-scroll .wp-gc.l:not(.s){position:sticky;left:0;background:var(--card);z-index:1}
 .wp-scroll .wp-grid > .wp-gh:first-child{position:sticky;left:0;background:var(--card);z-index:1;align-items:flex-start}
 .wp-msg{font-size:12px;line-height:1.7;padding:8px 11px;border-radius:var(--r-md);background:color-mix(in oklab,var(--accent) 10%,transparent);color:var(--ink);margin-bottom:8px}
@@ -1923,7 +1924,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .role[aria-pressed="true"]{border-color:var(--accent-deep);background:var(--accent-tint);box-shadow:inset 0 0 0 1px var(--accent-deep)}
 .role b{font-size:14px;color:var(--ink)} .role > span{font-size:12px;line-height:16px;color:var(--text-2)}
 .nav-pins{display:flex;flex-wrap:wrap;gap:4px;padding:0 8px 8px}
-/* 側欄頂部黏住（Logo＋搜尋）；背景要不透明，捲過去的項目才不會疊在搜尋鈕後面 */
+/* 側欄頂部黏住；背景不透明免得疊字 */
 .side-top{position:sticky;top:-20px;z-index:2;margin:-20px -14px 0;padding:20px 14px 0;background:color-mix(in oklab,var(--card) 88%,var(--bg))}
 /* 群組標題：左邊連到空間首頁，右邊摺疊 */
 .nav-gh{display:flex;align-items:center;gap:2px}
@@ -1944,7 +1945,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 /* 樞紐頁狀態列（templates/hub.html） */
 .hub-st{flex:1 1 260px;display:flex;align-items:center;gap:10px;min-height:44px;padding:11px 16px;font:inherit;font-size:13px;color:var(--text-2);line-height:1.6;text-align:left}
 button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var(--accent-deep)} button.hub-st:hover{border-color:var(--border-2)}
-/* ⌘K 結果列：描述太長時讓描述縮（最多 45%），標題至少留 6 個字寬；手機藏描述。type=search 的原生清除鈕跟關閉鈕重複，藏掉 */
+/* ⌘K 結果：描述最多 45%、標題至少 6 字；手機藏描述；藏原生清除鈕 */
 .cmdk-row{display:flex;align-items:center;gap:11px;width:100%;padding:11px 18px;border:none;cursor:pointer;text-align:left;transition:background .14s;font-family:inherit}
 .cmdk-main{flex:1 0 6em;min-width:6em;font-size:14px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cmdk-sub{flex:0 1 auto;max-width:45%;min-width:0;font-size:11px;color:var(--text-3);font-family:var(--font-num);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1967,7 +1968,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
 <sc-if value="{{ isDesktop }}" hint-placeholder-val="{{ true }}">
 <aside class="side-nav" aria-label="主選單" style="flex:0 0 238px;width:238px;position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;gap:4px;padding:20px 14px;overflow-y:auto;overscroll-behavior:contain;border-right:1px solid var(--border);background:color-mix(in oklab,var(--card) 62%,transparent);backdrop-filter:blur(20px)">
-  <!-- 頂部 Logo＋搜尋黏在側欄頂端：點進排在下面的頁面時側欄會捲，搜尋入口不能跟著被捲走 -->
+  <!-- Logo＋搜尋黏在側欄頂端，不跟著捲走 -->
   <div class="side-top">
   <div style="display:flex;align-items:center;gap:10px;padding:4px 8px 16px">
     <span style="width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:var(--r-sm);background:color-mix(in oklab,var(--accent) 12%,transparent)"><img data-logo-mat src="{{ logoMat }}" referrerpolicy="no-referrer" decoding="async" alt="{{ logoMatName }}" title="{{ logoMatName }}" width="128" height="128" style="width:27px;height:27px;object-fit:contain;display:block;filter:drop-shadow(0 1px 3px rgba(47,124,220,.35))"></span>
@@ -1979,6 +1980,8 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     <span style="flex:1;text-align:left">搜尋 · 指令</span>
     <span style="font-family:var(--font-num);font-size:11px;font-weight:700;border:1px solid var(--border);border-radius:var(--r-sm);padding:1px 6px;background:var(--card-2)">⌘K</span>
   </button>
+  <!-- 問卷固定入口（首頁問卷卡收起後也在） -->
+  <button type="button" class="sv-side" onClick="{{ onSurveyStart }}" title="18 題二選一、約 2 分鐘：依回答調好設定，也把意見告訴我們"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex:none" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17.5" rx="2.5"></rect><path d="M9 3.5h6v2.5H9z"></path><path d="M8.6 11.2l1.6 1.6 3-3"></path><path d="M8.6 16.4h6.8"></path></svg><span style="flex:1">二選一問卷</span><span style="font-size:11px;font-weight:700;color:var(--text-3)">2 分鐘</span></button>
   </div>
 
   <sc-if value="{{ hasPins }}">
@@ -2042,6 +2045,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     <button type="button" class="hd-copy" onClick="{{ onCopyLink }}" title="複製這一頁的連結（含目前的篩選）" aria-label="複製連結" style="width:38px;height:38px;flex:none;display:grid;place-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.5 1.5"></path><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.5-1.5"></path></svg>
     </button>
+    <button type="button" class="hd-sv" onClick="{{ onSurveyStart }}" title="二選一問卷：18 題、約 2 分鐘" aria-label="二選一問卷"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17.5" rx="2.5"></rect><path d="M9 3.5h6v2.5H9z"></path><path d="M8.6 11.2l1.6 1.6 3-3"></path><path d="M8.6 16.4h6.8"></path></svg>問卷</button>
     <button type="button" class="hd-sb" onClick="{{ onStandby }}" title="待機畫面：全螢幕時鐘＋隨機限定卡面" aria-label="待機畫面" style="width:38px;height:38px;flex:none;display:grid;place-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="2.5"></rect><path d="M12 8.6v3.4l2.2 1.4"></path><path d="M8.5 21h7"></path></svg>
     </button>
@@ -2959,7 +2963,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   <!-- 脈絡教學：依當前頁面帶出相關的教學條目 -->
   <sc-if value="{{ tutHintOn }}">
     <div style="margin-top:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);overflow:hidden">
-      <!-- 展開列是真的按鈕（鍵盤可操作、報讀展開狀態）；標題 flex:none，手機上才不會被摘要擠到疊字 -->
+      <!-- 展開列是按鈕（可鍵盤、報讀狀態）；標題 flex:none 免得疊字 -->
       <button type="button" aria-expanded="{{ tutHintOpen }}" aria-controls="tut-hint" style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:13px 17px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer" onClick="{{ onTutHint }}">
         <span style="display:flex;align-items:center;gap:9px;min-width:0">
           <span style="width:7px;height:18px;border-radius:4px;background:var(--rainbow);background-size:400% 100%;flex:none"></span>
@@ -3263,6 +3267,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     </div>
   </sc-for>
   <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;color:var(--text-3);line-height:1.9">
+    <button type="button" class="sv-side" onClick="{{ onSurveyStart }}" title="18 題二選一、約 2 分鐘：依回答調好設定，也把意見告訴我們"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex:none" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17.5" rx="2.5"></rect><path d="M9 3.5h6v2.5H9z"></path><path d="M8.6 11.2l1.6 1.6 3-3"></path><path d="M8.6 16.4h6.8"></path></svg><span style="flex:1">二選一問卷</span><span style="font-size:11px;font-weight:700;color:var(--text-3)">2 分鐘</span></button>
     <div style="font-weight:800;margin-bottom:6px">特別專案</div>
     <div class="nav-ext sheet-ext"><sc-for list="{{ navExtra }}" as="x" hint-placeholder-count="3"><button type="button" onClick="{{ onGo }}" data-p="{{ x.id }}"><span aria-hidden="true" style="width:6px;height:6px;border-radius:50%;flex:none;background:{{ x.dot }}"></span>{{ x.name }}<sc-if value="{{ x.isNew }}"><span class="new new-q">NEW</span></sc-if></button></sc-for></div>
     <div class="nav-out"><a href="index.html">經典長頁版 ↗︎</a><a href="ep-calculator.html">EP 計算器 ↗︎</a><a href="tutorial.html">教學大全 ↗︎</a></div>
@@ -3747,7 +3752,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </div>
   <sc-if value="{{ dbPickHasImg }}">
     <!-- 圖放絕對定位：外框靠 aspect-ratio 撐高、再用 max-height 夾住，圖本身不參與排版，才不會把外框撐爆蓋到下面的文字 -->
-    <!-- margin-inline:auto：被 max-height 夾住、寬度跟著 aspect-ratio 縮時置中，不在右邊留一大塊空白 -->
+    <!-- 被 max-height 夾住時置中，右邊不留白 -->
     <div style="position:relative;overflow:hidden;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);aspect-ratio:{{ dbPickView.imgRatio }};max-height:52vh;margin-inline:auto;max-width:{{ dbPickImgMax }}">
       <img src="{{ dbPickView.img }}" data-alt="{{ dbPickImgAlt }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" alt="{{ dbPickView.title }}" style="position:absolute;inset:0;width:100%;height:100%;padding:{{ dbPickImgPad }};box-sizing:border-box;object-fit:{{ dbPickImgFit }};display:block">
     </div>
@@ -3804,7 +3809,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     <sc-if value="{{ dbPickListGrid }}">
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px">
         <sc-for list="{{ dbPickView.list }}" as="x" hint-placeholder-count="8">
-          <!-- 有 go 的格子（角色詳情的相關卡片）是按鈕：點了到卡片圖鑑開那張卡；沒有的（特訓前後縮圖）只是圖 -->
+          <!-- 有 go 的格子是按鈕（開那張卡），沒有的只是圖 -->
           <sc-if value="{{ x.go }}">
             <button type="button" onClick="{{ onDbRelated }}" data-p="{{ x.go }}" data-patch="{{ x.patch }}" title="{{ x.name }}" aria-label="{{ x.name }}・{{ x.sub }}" class="db-pick-li" style="padding:0;font:inherit;cursor:pointer;text-align:center">
               <img src="{{ x.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">
@@ -4005,7 +4010,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=4063da2c41"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=0930e3eaf1"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

@@ -227,5 +227,32 @@ ok((await callL('id=102&abn=0018_01', { env: Object.assign({}, envA, { GEMINI_AP
   ok(await pickAudioModel({ GEMINI_API_KEY: 'g', AI_GEMINI_MODEL: 'gemini-2.5-pro' }, down, true) === 'gemini-3.8-flash', '問不到模型清單時退回 flash，不用 AI_GEMINI_MODEL 的 2.5-pro');
   ok(!rankGeminiModels(['gemini-2.5-pro', 'gemini-3.8-flash']).includes('gemini-2.5-pro'), '助手自動挑模型也跳過 2.5-pro'); }
 
+/* 15. 英文照日式英文的發音還原（ENG_RULE）；升到 v5 後舊的 v4 結果先頂著用；重做時沿用舊翻譯、只翻新句子 */
+{ _resetAsrSchema();
+  const sq2 = sq;
+  sq2.prepare("INSERT OR REPLACE INTO lyrics_asr (abn, lines, map, model, ip, created_at) VALUES ('v4:0077_01', ?, ?, 'old', 'x', 1)").run(JSON.stringify([{ t: 1, text: '舊的歌詞' }]), JSON.stringify({ '舊的歌詞': ['舊翻譯', 'furui'] }));
+  let gem = 0;
+  const g0 = async (u, opt) => String(u).includes(':generateContent') ? (gem++, new Response('{}', { status: 500 })) : asrFetch(u, opt);
+  const rq = new Request('https://games.project-sekai-center.com/lyrics/asr?abn=0077_01', { headers: { Origin: SITE, 'cf-connecting-ip': '7.7.7.7' } });
+  const r = await (await handleAsr(rq, Object.assign({}, envA, { LYRICS_ASR_CAP_DAY: '99', LYRICS_ASR_CAP_IP: '99' }), new URL(rq.url), g0)).json();
+  ok(r.ok && r.cached && r.lines[0].text === '舊的歌詞' && gem === 0, 'v5 還沒做好時先回 v4 的結果、不叫 AI', r);
+  // 重做：送給 Gemini 的提示詞要有日式英文規則；同一句沿用 v4 的翻譯，只把新句子送去翻
+  sq2.prepare("INSERT OR REPLACE INTO lyrics_asr (abn, lines, map, model, ip, created_at) VALUES ('v4:0078_01', '[]', ?, 'old', 'x', 1)").run(JSON.stringify({ 'セカイはまだ': ['世界還沒', 'sekai wa mada'] }));
+  let prompt = '', trSent = '';
+  const g1 = async (u, opt) => {
+    u = String(u);
+    if (u.includes(':generateContent')) { const b = JSON.parse(opt.body); prompt += b.contents[0].parts.map(x => x.text || '').join(''); }
+    if (u === 'https://api.anthropic.com/v1/messages') trSent += JSON.parse(opt.body).messages[0].content;
+    return asrFetch(u, opt);
+  };
+  const { asrOne } = await import('../src/lyrics.js');
+  const o = await asrOne(Object.assign({}, envA), { abn: '0078_01' }, g1);
+  const row = sq2.prepare("SELECT map FROM lyrics_asr WHERE abn = 'v5:0078_01'").get();
+  const map = row && row.map ? JSON.parse(row.map) : {};
+  ok(/日式腔調唱的英文/.test(prompt) && /you are my dream/.test(prompt), '辨識提示詞有「日式英文還原成正確英文」的規則', prompt.slice(0, 120));
+  ok(o.ok && map['セカイはまだ'] && map['セカイはまだ'][0] === '世界還沒' && !trSent.includes('セカイはまだ') && trSent.includes('Hello world'), '重做時同一句沿用舊翻譯、只翻新句子', { o, map, trSent: trSent.slice(0, 120) });
+  const lst = await (await handleAsrList(new Request('https://games.project-sekai-center.com/lyrics/asr-list', { headers: { Origin: SITE } }), env)).json();
+  ok(lst.abn.includes('0077_01') && lst.abn.includes('0078_01') && lst.abn.filter(x => x === '0078_01').length === 1, '已辨識清單：v4、v5 都算，不重複', lst); }
+
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);
