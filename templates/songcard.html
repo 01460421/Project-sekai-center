@@ -28,10 +28,10 @@
         </div>
         <div class="mk-card">
           <div class="mk-h">03 <b>曲名與創作者</b></div>
-          <div class="mk-lbl">曲名</div><input class="mk-in" type="text" maxlength="80" placeholder="FIRE BIRD" value="{{ scTitle }}" onInput="{{ onScField }}" data-k="title">
-          <div class="mk-lbl">作詞</div><input class="mk-in" type="text" maxlength="80" placeholder="上松範康（Elements Garden）" value="{{ scLyr }}" onInput="{{ onScField }}" data-k="lyr">
-          <div class="mk-lbl">作曲</div><input class="mk-in" type="text" maxlength="80" placeholder="上松範康（Elements Garden）" value="{{ scComp }}" onInput="{{ onScField }}" data-k="comp">
-          <div class="mk-lbl">編曲</div><input class="mk-in" type="text" maxlength="80" placeholder="藤永龍太郎（Elements Garden）" value="{{ scArr }}" onInput="{{ onScField }}" data-k="arr">
+          <div class="mk-lbl">曲名</div><input class="mk-in" type="text" maxlength="80" aria-label="曲名" placeholder="例：FIRE BIRD" value="{{ scTitle }}" onInput="{{ onScField }}" data-k="title">
+          <div class="mk-lbl">作詞</div><input class="mk-in" type="text" maxlength="80" aria-label="作詞" placeholder="例：上松範康（Elements Garden）" value="{{ scLyr }}" onInput="{{ onScField }}" data-k="lyr">
+          <div class="mk-lbl">作曲</div><input class="mk-in" type="text" maxlength="80" aria-label="作曲" placeholder="例：上松範康（Elements Garden）" value="{{ scComp }}" onInput="{{ onScField }}" data-k="comp">
+          <div class="mk-lbl">編曲</div><input class="mk-in" type="text" maxlength="80" aria-label="編曲" placeholder="例：藤永龍太郎（Elements Garden）" value="{{ scArr }}" onInput="{{ onScField }}" data-k="arr">
         </div>
         <div class="mk-card">
           <div class="mk-h">04 <b>MV 與 APPEND</b></div>
@@ -41,7 +41,7 @@
         <div class="mk-card">
           <div class="mk-h">05 <b>原唱（虛擬歌手 ver.）</b></div>
           <div class="mk-lbl">演唱者<i>多位用「／」分隔，一位一行也可以</i></div>
-          <textarea class="mk-in" rows="2" placeholder="夢ノ結唱 ROSE" onInput="{{ onScField }}" data-k="vs" value="{{ scVs }}"></textarea>
+          <textarea class="mk-in" rows="2" aria-label="原唱" placeholder="例：夢ノ結唱 ROSE" onInput="{{ onScField }}" data-k="vs" value="{{ scVs }}"></textarea>
           <div class="mk-chips" style="margin-top:8px"><sc-for list="{{ scVsChips }}" as="t" hint-placeholder-count="2"><button type="button" class="mk-chip" onClick="{{ onScVsChip }}" data-n="{{ t.n }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}">{{ t.n }}</button></sc-for></div>
         </div>
         <div class="mk-card">
@@ -51,14 +51,14 @@
           <div class="mk-lbl">演唱成員<i>點選順序不影響，照角色編號排</i></div>
           <div class="mk-chips"><sc-for list="{{ scChars }}" as="t" hint-placeholder-count="26"><button type="button" class="mk-chip" onClick="{{ onScChar }}" data-v="{{ t.v }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}"><span style="width:8px;height:8px;border-radius:50%;background:{{ t.col }}"></span>{{ t.n }}</button></sc-for></div>
           <div class="mk-lbl">其他演唱者<i>客串、合作的名字，接在成員後面</i></div>
-          <input class="mk-in" type="text" maxlength="80" placeholder="例：DI:Verse" value="{{ scExtra }}" onInput="{{ onScField }}" data-k="extra">
+          <input class="mk-in" type="text" maxlength="80" aria-label="其他演唱者" placeholder="例：DI:Verse" value="{{ scExtra }}" onInput="{{ onScField }}" data-k="extra">
           <div class="mk-lbl">團體標誌<i>預設用官方標誌，也能換成自己上傳的</i></div>
           <label class="mk-drop" style="padding:9px 12px"><span><b>{{ scLogoName }}</b>透明背景的 PNG 最好。</span><input type="file" accept="image/*" onChange="{{ onScLogo }}" style="display:none"></label>
           <div class="mk-row" style="margin-top:8px"><button type="button" class="mk-btn" onClick="{{ onScLogoClear }}">清除標誌（改回官方）</button></div>
         </div>
         <div class="mk-card">
           <div class="mk-h">07 <b>片假名轉換器</b><i>羅馬拼音／平假名 → 片假名</i></div>
-          <input class="mk-in" type="text" maxlength="120" placeholder="輸入羅馬拼音或平假名，例：hatsune miku、ふぁいあ" value="{{ scKanaIn }}" onInput="{{ onScKanaIn }}">
+          <input class="mk-in" type="text" maxlength="120" aria-label="羅馬拼音或平假名" placeholder="輸入羅馬拼音或平假名，例：hatsune miku、ふぁいあ" value="{{ scKanaIn }}" onInput="{{ onScKanaIn }}">
           <div class="mk-kana" style="margin-top:8px">{{ scKanaOut }}</div>
           <div class="mk-row" style="margin-top:8px">
             <button type="button" class="mk-btn" onClick="{{ onScKanaCopy }}">複製</button>
@@ -82,8 +82,10 @@
       <div class="mk-side">
         <div class="mk-stage" onDragOver="{{ onScDragOver }}" onDragLeave="{{ onScDragLeave }}" onDrop="{{ onScDrop }}"><canvas ref="{{ scRef }}" id="mk-sc-cv" width="1920" height="1080" aria-label="樂曲追加圖預覽"></canvas></div>
         <div class="mk-row">
-          <button type="button" class="mk-btn p" onClick="{{ onScSave }}">下載 PNG</button>
-          <button type="button" class="mk-btn" onClick="{{ onScCopy }}">複製圖片</button>
+          <!-- 曲名與曲圖都還空著時停用：以前會直接下載一張「曲名 —」的空白模板 -->
+          <button type="button" class="mk-btn p" onClick="{{ onScSave }}" disabled="{{ scEmpty }}">下載 PNG</button>
+          <button type="button" class="mk-btn" onClick="{{ onScCopy }}" disabled="{{ scEmpty }}">複製圖片</button>
+          <sc-if value="{{ scEmpty }}"><span class="mk-note" style="margin:0">先選一首歌或填曲名</span></sc-if>
         </div>
         <div class="mk-note"><b style="color:var(--text-2)">怎麼用：</b>選曲會把能查到的都帶入（曲圖從素材鏡像抓、作詞曲編與演唱者讀台服／日服 master），再手動修；也可以什麼都不選、全部自己填。圖是 1920×1080，日文／繁中兩套固定文字。</div>
       </div>

@@ -1,5 +1,11 @@
 <!-- isChart 這一頁的模板。殼層 app.html 在 isChart 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <!-- 譜面圖例（只有這頁用）；空預覽不排最上面、範例 placeholder 淡色的規則在殼層 app.html -->
+  <style>
+.mk-legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--text-2)}
+.mk-legend span{display:inline-flex;align-items:center;gap:5px}
+.mk-legend i{display:inline-block;width:14px;height:10px;border-radius:3px}
+  </style>
   <div class="u-a3">
     <sc-if value="{{ mkWait }}"><div class="mk-card" style="text-align:center;color:var(--text-3);padding:40px 16px">製作工具載入中…</div></sc-if>
     <sc-if value="{{ mkErrHas }}"><div class="mk-card" style="text-align:center;padding:30px 16px"><div style="color:var(--text-2);margin-bottom:10px">{{ mkErr }}</div><button type="button" class="mk-btn p" onClick="{{ onMkRetry }}">重試</button></div></sc-if>
@@ -36,22 +42,26 @@
         <div class="mk-card">
           <div class="mk-h">04 <b>自己的譜面檔</b><i>Ched／MikuMikuWorld 匯出的 .sus</i></div>
           <label class="mk-drop"><span><b>{{ cpSusName }}</b>也可以把檔案拖到預覽圖上。畫面上的曲名用下面這格。</span><input type="file" accept=".sus,.txt,text/plain" onChange="{{ onCpSus }}" style="display:none"></label>
-          <input class="mk-in" type="text" maxlength="80" placeholder="自訂標題（上傳譜面時用）" value="{{ cpCustomTitle }}" onInput="{{ onCpCustomTitle }}" style="margin-top:8px">
+          <input class="mk-in" type="text" maxlength="80" aria-label="自訂標題" placeholder="自訂標題（上傳譜面時用）" value="{{ cpCustomTitle }}" onInput="{{ onCpCustomTitle }}" style="margin-top:8px">
         </div>
         <div class="mk-card">
           <div class="mk-h">05 <b>其他</b></div>
           <div class="mk-row"><button type="button" class="mk-btn" id="mk-cp-demo" onClick="{{ onCpDemo }}">看範例譜面</button><button type="button" class="mk-btn" onClick="{{ onCpReset }}">清除</button></div>
         </div>
       </div>
-      <div class="mk-side">
+      <div class="mk-side" data-empty="{{ cpEmptyAttr }}">
+        <!-- 還沒有譜面：用 HTML 說明＋直接放「看範例譜面」（以前提示畫在畫布上，手機只剩 6px，按鈕又藏在最後一張卡） -->
+        <sc-if value="{{ cpNoScore }}"><div class="mk-card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--text-2)"><span style="flex:1;min-width:180px">選一首歌和難度，或上傳 .sus 譜面檔，這裡就會畫出譜面。</span><button type="button" class="mk-btn p" onClick="{{ onCpDemo }}">看範例譜面</button></div></sc-if>
         <div class="mk-scroll" onDragOver="{{ onCpDragOver }}" onDragLeave="{{ onCpDragLeave }}" onDrop="{{ onCpDrop }}"><canvas ref="{{ cpRef }}" id="mk-cp-cv" width="1200" height="500" style="{{ cpCanvasStyle }}" aria-label="譜面預覽"></canvas></div>
         <div class="mk-row">
-          <button type="button" class="mk-btn p" onClick="{{ onCpPng }}">下載 PNG</button>
-          <button type="button" class="mk-btn" onClick="{{ onCpJpg }}">下載 JPG（較小）</button>
-          <button type="button" class="mk-btn" onClick="{{ onCpZoom }}">{{ cpZoomLabel }}</button>
+          <button type="button" class="mk-btn p" onClick="{{ onCpPng }}" disabled="{{ cpNoScore }}">下載 PNG</button>
+          <button type="button" class="mk-btn" onClick="{{ onCpJpg }}" disabled="{{ cpNoScore }}">下載 JPG（較小）</button>
+          <button type="button" class="mk-btn" onClick="{{ onCpZoom }}" disabled="{{ cpNoScore }}">{{ cpZoomLabel }}</button>
           <sc-if value="{{ cpBusy }}"><span class="mk-note" style="margin:0">抓譜面中…</span></sc-if>
         </div>
-        <div class="mk-note"><b style="color:var(--text-2)">怎麼看：</b>時間由下往上、一欄接一欄；藍色是點擊、黃色是關鍵（critical）、粉紅帶箭頭是滑鍵、細條是軌跡（trace）、綠色帶狀是長條（黃色帶狀是關鍵長條）、淡藍帶狀是引導線（guide）。小節線左邊是小節編號、右邊是打到那條線為止的累計 combo（含長條隱藏判定點，與官方 Notes 數一致）。</div>
+        <!-- 色塊圖例：不只用文字描述顏色 -->
+        <div class="mk-legend" aria-label="圖例"><span><i style="background:#4fc3f7"></i>點擊</span><span><i style="background:#ffd54f"></i>關鍵</span><span><i style="background:#f06292"></i>滑鍵</span><span><i style="background:#81c784"></i>長條</span><span><i style="background:#b3e5fc"></i>引導線</span><span><i style="background:#9e9e9e;height:3px"></i>軌跡</span></div>
+        <details class="mk-note"><summary style="cursor:pointer;font-weight:700;color:var(--text-2);min-height:28px">怎麼看（完整說明）</summary>時間由下往上、一欄接一欄；藍色是點擊、黃色是關鍵（critical）、粉紅帶箭頭是滑鍵、細條是軌跡（trace）、綠色帶狀是長條（黃色帶狀是關鍵長條）、淡藍帶狀是引導線（guide）。小節線左邊是小節編號、右邊是打到那條線為止的累計 combo（含長條隱藏判定點，與官方 Notes 數一致）。</details>
       </div>
     </div>
     </sc-if>

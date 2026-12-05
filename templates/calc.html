@@ -7,14 +7,22 @@
         <div style="display:flex;align-items:center;gap:9px"><span class="u-whbbb7"></span><span class="u-ffc0">共用設定</span></div>
         <div style="display:flex;flex-wrap:wrap;gap:7px">
           <sc-for list="{{ presets }}" as="p" hint-placeholder-count="3">
-            <button type="button" onClick="{{ onPreset }}" data-v="{{ p.v }}" style="padding:7px 15px;border:1px solid {{ p.bd }};border-radius:999px;background:{{ p.bg }};color:{{ p.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.95)">{{ p.n }}</button>
+            <button type="button" class="set-btn" onClick="{{ onPreset }}" data-v="{{ p.v }}" aria-pressed="{{ p.on }}" style="padding:7px 15px;border:1px solid {{ p.bd }};border-radius:999px;background:{{ p.bg }};color:{{ p.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.95)">{{ p.n }}</button>
           </sc-for>
           <sc-for list="{{ calcPresetChips }}" as="p" hint-placeholder-count="2">
-            <span style="display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card-2);overflow:hidden"><button type="button" onClick="{{ onCalcLoad }}" data-n="{{ p.n }}" title="套用我的設定" style="padding:7px 4px 7px 13px;border:none;background:transparent;color:var(--text);font-size:12px;font-weight:700;cursor:pointer">★ {{ p.n }}</button><button type="button" onClick="{{ onCalcDel }}" data-n="{{ p.n }}" aria-label="刪除設定" style="padding:7px 10px 7px 4px;border:none;background:transparent;color:var(--text-3);font-size:11px;cursor:pointer">✕</button></span>
+            <span style="display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card-2);overflow:hidden"><button type="button" onClick="{{ onCalcLoad }}" data-n="{{ p.n }}" title="套用我的設定" style="min-height:36px;padding:7px 4px 7px 13px;border:none;background:transparent;color:var(--text);font-size:12px;font-weight:700;cursor:pointer">★ {{ p.n }}</button><button type="button" onClick="{{ onCalcDel }}" data-n="{{ p.n }}" aria-label="刪除設定 {{ p.n }}" style="min-width:36px;min-height:36px;padding:0 10px 0 4px;border:none;background:transparent;color:var(--text-3);font-size:13px;cursor:pointer">✕</button></span>
           </sc-for>
-          <button type="button" onClick="{{ onCalcSave }}" style="padding:7px 13px;border:1px dashed var(--border-2);border-radius:999px;background:transparent;color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">＋ 存目前設定</button>
+          <button type="button" class="set-btn" onClick="{{ onCalcSave }}" aria-expanded="{{ calcSaveOpen }}" style="padding:7px 13px;border:1px dashed var(--border-2);border-radius:999px;background:transparent;color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">＋ 存目前設定</button>
         </div>
       </div>
+      <!-- 存設定的站內輸入列（取代 window.prompt：TWA／WebView 常被擋）；同名會先問要不要覆蓋 -->
+      <sc-if value="{{ calcSaveOpen }}">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-4px 0 12px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2)">
+          <input type="text" aria-label="設定名稱" placeholder="幫這組設定取個名字（例：週末衝榜）" maxlength="20" value="{{ calcSaveName }}" onInput="{{ onField }}" onKeyDown="{{ onCalcSaveKey }}" data-k="calcSaveName" style="flex:1;min-width:180px;padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:14px;min-height:40px;outline:none" style-focus="border-color:var(--accent)">
+          <button type="button" class="set-btn set-btn-p" onClick="{{ onCalcSaveDo }}">儲存</button>
+          <button type="button" class="set-btn" onClick="{{ onCalcSaveCancel }}">取消</button>
+        </div>
+      </sc-if>
       <div style="font-size:11px;color:var(--text-3);margin-bottom:11px;line-height:1.6">此處「技能倍率」＝<b>時效值</b>（單次全隊技能總倍率，<b>不得大於 2.88</b>）。單張卡單次技能 20%～160%，滿隊整隊上限 ×2.88。</div>
       <div style="display:grid;grid-template-columns:{{ songPickCols }};gap:10px;margin-bottom:12px">
         <label style="display:block"><span style="display:block;font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:4px">{{ songPickLabel }}</span>
@@ -25,9 +33,9 @@
           <button type="button" onClick="{{ onReloadEp }}" style="margin-top:8px;width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer">{{ epMsg }}</button>
         </sc-if>
       </div>
-      <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:13px">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:13px" role="group" aria-label="難度">
         <sc-for list="{{ diffChips }}" as="d" hint-placeholder-count="6">
-          <button type="button" onClick="{{ onSet }}" data-k="diff" data-v="{{ d.v }}" disabled="{{ d.dis }}" style="display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid {{ d.bd }};border-radius:999px;background:{{ d.bg }};color:{{ d.fg }};font-size:12px;font-weight:800;letter-spacing:.6px;cursor:{{ d.cur }};opacity:{{ d.op }};box-shadow:var(--sh-xs);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.94)">
+          <button type="button" onClick="{{ onSet }}" data-k="diff" data-v="{{ d.v }}" disabled="{{ d.dis }}" aria-pressed="{{ d.on }}" style="min-height:36px;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid {{ d.bd }};border-radius:999px;background:{{ d.bg }};color:{{ d.fg }};font-size:12px;font-weight:800;letter-spacing:.6px;cursor:{{ d.cur }};opacity:{{ d.op }};box-shadow:var(--sh-xs);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.94)">
             <span style="width:8px;height:8px;border-radius:var(--r-xs);background:{{ d.c }}"></span>{{ d.n }}<span style="font-family:var(--font-num);opacity:.75">{{ d.lv }}</span>
           </button>
         </sc-for>
@@ -39,7 +47,7 @@
         </sc-for>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:9px">
-        <button type="button" onClick="{{ onHkTeam }}" disabled="{{ hkTeamBusy }}" style="padding:6px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:800;cursor:pointer">{{ hkTeamBtn }}</button>
+        <button type="button" class="set-btn" onClick="{{ onHkTeam }}" disabled="{{ hkTeamBusy }}" style="padding:6px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:800;cursor:pointer">{{ hkTeamBtn }}</button>
         <span style="font-size:11px;color:var(--text-3);line-height:1.6">{{ hkTeamMsg }}</span>
       </div>
       <div style="display:grid;grid-template-columns:{{ twoCol }};gap:14px;margin-top:13px">
@@ -63,9 +71,10 @@
       </div>
     </div>
 
-    <div style="display:flex;gap:3px;padding:4px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);overflow-x:auto;margin-bottom:14px">
+    <!-- 計算分頁：2.0 的 .subtabs＋tab 語意（手機一列橫捲、右緣淡出看得出還能捲） -->
+    <div class="subtabs" role="tablist" aria-label="計算項目" style="margin:0 0 14px">
       <sc-for list="{{ calcTabs }}" as="t" hint-placeholder-count="5">
-        <button type="button" onClick="{{ onSet }}" data-k="ctab" data-v="{{ t.v }}" style="flex:none;padding:8px 16px;border:none;border-radius:999px;background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer;box-shadow:{{ t.sh }};transition:background .3s,color .2s">{{ t.n }}</button>
+        <button type="button" class="subtab" role="tab" aria-selected="{{ t.on }}" onClick="{{ onSet }}" data-k="ctab" data-v="{{ t.v }}">{{ t.n }}</button>
       </sc-for>
     </div>
 
@@ -94,8 +103,8 @@
         </sc-if>
         <sc-if value="{{ hasGcUpcoming }}">
           <span style="display:block;font-size:12px;font-weight:700;color:var(--text-2);margin:14px 0 6px">存到哪個卡池（點了自動填天數）</span>
-          <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
-            <sc-for list="{{ gcUpcoming }}" as="g" hint-placeholder-count="3"><button type="button" onClick="{{ onGcDays }}" data-v="{{ g.v }}" title="{{ g.full }}" style="padding:7px 12px;border:1px solid {{ g.bd }};border-radius:999px;background:{{ g.bg }};color:{{ g.fg }};font-size:12px;font-weight:700;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ g.n }}</button></sc-for>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <sc-for list="{{ gcUpcoming }}" as="g" hint-placeholder-count="3"><button type="button" onClick="{{ onGcDays }}" data-v="{{ g.v }}" aria-pressed="{{ g.on }}" style="min-height:40px;padding:8px 14px;border:1px solid {{ g.bd }};border-radius:var(--r-md);background:{{ g.bg }};color:{{ g.fg }};font-size:12px;font-weight:700;cursor:pointer;text-align:left;line-height:1.45;overflow-wrap:anywhere">{{ g.n }}</button></sc-for>
           </div>
         </sc-if>
         <sc-if value="{{ showSpChips }}">
@@ -112,9 +121,9 @@
             </sc-for>
           </div>
           <span style="display:block;font-size:12px;font-weight:700;color:var(--text-2);margin:14px 0 6px">Live 評價</span>
-          <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
             <sc-for list="{{ spRankChips }}" as="c" hint-placeholder-count="5">
-              <button type="button" onClick="{{ onSet }}" data-k="spRank" data-v="{{ c.v }}" style="padding:8px 14px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)">{{ c.n }}</button>
+              <button type="button" onClick="{{ onSet }}" data-k="spRank" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-height:36px;padding:8px 14px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)">{{ c.n }}</button>
             </sc-for>
           </div>
           <div style="font-size:12px;color:var(--text-3);margin-top:12px;line-height:1.6">{{ spDateNote }}</div>
@@ -143,10 +152,10 @@
         <sc-if value="{{ hasPlanDays }}">
           <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);overflow:hidden;margin-bottom:13px">
             <div style="padding:11px 16px;background:var(--card-2);font-size:12px;font-weight:800;color:var(--text-3);letter-spacing:.7px">逐日配速（到結算）<span style="font-weight:500;margin-left:8px">{{ planDaysNote }}</span></div>
-            <div style="display:grid;grid-template-columns:1.4fr .8fr .7fr 1fr 1.2fr;gap:8px;padding:7px 16px;font-size:11px;font-weight:700;color:var(--text-3);border-top:1px solid var(--border)"><span>日期</span><span>場數</span><span>時間</span><span>累計 EP</span><span>體力</span></div>
+            <div style="display:grid;grid-template-columns:{{ planCols }};gap:8px;padding:7px 16px;font-size:11px;font-weight:700;color:var(--text-3);border-top:1px solid var(--border)"><span>日期</span><span>場數</span><span style="display:{{ planTimeDisp }}">時間</span><span>累計 EP</span><span>體力（缺口）</span></div>
             <sc-for list="{{ planDays }}" as="d" hint-placeholder-count="7">
-              <div style="display:grid;grid-template-columns:1.4fr .8fr .7fr 1fr 1.2fr;gap:8px;padding:8px 16px;border-top:1px solid var(--border);align-items:center;font-family:var(--font-num);font-size:13px;color:{{ d.fg }}">
-                <span style="font-weight:700">{{ d.d }}</span><span style="font-weight:800">{{ d.games }}</span><span>{{ d.hrs }}</span><span>{{ d.ep }}</span><span style="color:{{ d.fg }}">{{ d.energy }}</span>
+              <div style="display:grid;grid-template-columns:{{ planCols }};gap:8px;padding:8px 16px;border-top:1px solid var(--border);align-items:center;font-family:var(--font-num);font-size:13px;color:{{ d.fg }}">
+                <span style="font-weight:700">{{ d.d }}</span><span style="font-weight:800">{{ d.games }}</span><span style="display:{{ planTimeDisp }}">{{ d.hrs }}</span><span>{{ d.ep }}</span><span style="color:{{ d.fg }};white-space:nowrap">{{ d.energy }}</span>
               </div>
             </sc-for>
           </div>
@@ -156,8 +165,8 @@
           <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);overflow:hidden">
             <div style="padding:11px 16px;background:var(--card-2);font-size:12px;font-weight:800;color:var(--text-3);letter-spacing:.7px">各火數效率比較</div>
             <sc-for list="{{ boostTable }}" as="b" hint-placeholder-count="5">
-              <div style="display:grid;grid-template-columns:60px 1fr 1fr;gap:10px;padding:9px 16px;border-top:1px solid var(--border);align-items:center;background:{{ b.rowBg }}">
-                <span style="font-family:var(--font-num);font-size:13px;font-weight:800;color:var(--ink)">火 {{ b.n }}</span>
+              <div style="display:grid;grid-template-columns:minmax(84px,auto) 1fr 1fr;gap:10px;padding:9px 16px;border-top:1px solid var(--border);align-items:center;background:{{ b.rowBg }}">
+                <span style="font-family:var(--font-num);font-size:13px;font-weight:800;color:var(--ink);white-space:nowrap">火 {{ b.n }}</span>
                 <span style="font-family:var(--font-num);font-size:13px;font-weight:700;color:var(--ink)">{{ b.ep }} EP</span>
                 <span style="text-align:right;font-family:var(--font-num);font-size:12px;color:var(--text-3)">每火 {{ b.per }}</span>
               </div>
@@ -200,7 +209,7 @@
             </div>
             <div class="chips-scroll" style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--border)">
               <sc-for list="{{ moyuSortChips }}" as="c" hint-placeholder-count="4">
-                <button type="button" onClick="{{ onSet }}" data-k="moyuSort" data-v="{{ c.v }}" style="display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 13px;border:1px solid {{ c.bd }};border-radius:var(--r-md);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">
+                <button type="button" onClick="{{ onSet }}" data-k="moyuSort" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 13px;border:1px solid {{ c.bd }};border-radius:var(--r-md);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">
                   <span>{{ c.n }}</span>
                   <span style="font-size:11px;font-weight:600;opacity:.75">{{ c.hint }}</span>
                 </button>
@@ -208,19 +217,24 @@
             </div>
             <div class="chips-scroll" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:0 16px 10px">
               <sc-for list="{{ moyuScopeChips }}" as="c" hint-placeholder-count="3">
-                <button type="button" onClick="{{ onSet }}" data-k="moyuScope" data-v="{{ c.v }}" style="padding:5px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
+                <button type="button" onClick="{{ onSet }}" data-k="moyuScope" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="padding:5px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
               </sc-for>
-              <input type="search" enterkeyhint="search" placeholder="搜尋曲名…" value="{{ moyuQ }}" onInput="{{ onField }}" data-k="moyuQ" style="flex:1;min-width:150px;padding:5px 12px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:12px;outline:none" style-focus="border-color:var(--accent)">
+            </div>
+            <!-- 搜尋框自己一行：放在橫捲晶片列裡，手機上會被遮罩切到只剩「搜尋」 -->
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:0 16px 10px">
+              <input type="search" enterkeyhint="search" aria-label="搜尋曲名" placeholder="搜尋曲名…" value="{{ moyuQ }}" onInput="{{ onField }}" data-k="moyuQ" style="flex:1 1 100%;min-width:0;padding:8px 14px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;min-height:38px;outline:none" style-focus="border-color:var(--accent)">
               <span style="font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ moyuQHint }}</span>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:0 16px 10px">
               <span style="font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.5px">自訂篩選</span>
-              <sc-for list="{{ moyuFilterChips }}" as="c" hint-placeholder-count="4">
-                <button type="button" onClick="{{ onSet }}" data-k="moyuFMode" data-v="{{ c.v }}" style="padding:5px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
-              </sc-for>
+              <div class="chips-scroll" style="display:flex;gap:6px;flex-wrap:wrap">
+                <sc-for list="{{ moyuFilterChips }}" as="c" hint-placeholder-count="4">
+                  <button type="button" onClick="{{ onSet }}" data-k="moyuFMode" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="padding:5px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
+                </sc-for>
+              </div>
               <sc-if value="{{ moyuFOn }}">
                 <span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text-2)">n =
-                  <input type="number" min="0" step="1" value="{{ moyuFN }}" onInput="{{ onField }}" data-k="moyuFN" style="width:86px;padding:5px 10px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:12px;outline:none;font-family:var(--font-num)" style-focus="border-color:var(--accent)">
+                  <input type="number" min="0" step="1" aria-label="篩選門檻 n" value="{{ moyuFN }}" onInput="{{ onField }}" data-k="moyuFN" style="width:86px;padding:5px 10px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:12px;outline:none;font-family:var(--font-num)" style-focus="border-color:var(--accent)">
                   {{ moyuFUnit }}</span>
                 <span style="font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ moyuFHint }}</span>
               </sc-if>
@@ -239,8 +253,8 @@
                     <span style="font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ r.meta }}</span>
                   </span>
                 </span>
-                <span style="text-align:right;font-family:var(--font-num);font-size:13px;font-weight:800;color:var(--ink)">{{ r.main }}</span>
-                <span style="text-align:right;font-family:var(--font-num);font-size:12px;color:var(--text-3)">{{ r.sub }}</span>
+                <span style="text-align:right;font-family:var(--font-num);font-size:13px;font-weight:800;color:var(--ink)">{{ r.main }}<span style="display:{{ rowSubIn }};font-size:11px;font-weight:600;color:var(--text-3)">{{ r.sub }}</span></span>
+                <span style="display:{{ rowSubCell }};text-align:right;font-family:var(--font-num);font-size:12px;color:var(--text-3)">{{ r.sub }}</span>
               </div>
             </sc-for>
           </div>
@@ -254,7 +268,7 @@
             </div>
             <div class="chips-scroll" style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--border)">
               <sc-for list="{{ effSortChips }}" as="c" hint-placeholder-count="3">
-                <button type="button" onClick="{{ onSet }}" data-k="effSort" data-v="{{ c.v }}" style="display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 13px;border:1px solid {{ c.bd }};border-radius:var(--r-md);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">
+                <button type="button" onClick="{{ onSet }}" data-k="effSort" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 13px;border:1px solid {{ c.bd }};border-radius:var(--r-md);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">
                   <span>{{ c.n }}</span>
                   <span style="font-size:11px;font-weight:600;opacity:.75">{{ c.hint }}</span>
                 </button>
@@ -264,8 +278,8 @@
               <div style="display:grid;grid-template-columns:{{ effCols }};gap:10px;padding:10px 16px;border-top:1px solid var(--border);align-items:center;background:{{ r.rowBg }};transition:background .18s" style-hover="background:var(--bg-soft)">
                 <span style="font-family:var(--font-num);font-size:12px;font-weight:800;color:{{ r.numColor }}">{{ r.i }}</span>
                 <span style="min-width:0"><span style="display:block;font-size:13px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.title }}</span><span style="display:block;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ r.meta }}</span></span>
-                <span style="text-align:right;font-family:var(--font-num);font-size:13px;font-weight:800;color:var(--ink)">{{ r.main }}</span>
-                <span style="text-align:right;font-family:var(--font-num);font-size:12px;color:var(--text-3)">{{ r.sub }}</span>
+                <span style="text-align:right;font-family:var(--font-num);font-size:13px;font-weight:800;color:var(--ink)">{{ r.main }}<span style="display:{{ rowSubIn }};font-size:11px;font-weight:600;color:var(--text-3)">{{ r.sub }}</span></span>
+                <span style="display:{{ rowSubCell }};text-align:right;font-family:var(--font-num);font-size:12px;color:var(--text-3)">{{ r.sub }}</span>
               </div>
             </sc-for>
           </div>
@@ -310,11 +324,11 @@
                         <span style="margin-left:auto;font-size:12px;font-weight:800;color:var(--ink);font-family:var(--font-num)">{{ p.cost }}・{{ p.games }}</span>
                       </div>
                       <sc-for list="{{ p.segs }}" as="g" hint-placeholder-count="2">
-                        <div style="display:grid;grid-template-columns:66px 52px 70px minmax(0,1fr);gap:7px;padding:6px 0;border-top:1px solid var(--border);font-size:12px;align-items:center">
-                          <span class="u-cf13">{{ g.energy }}</span>
-                          <span style="font-family:var(--font-num)">{{ g.games }}</span>
-                          <span style="text-align:right;font-family:var(--font-num);color:var(--text-2)">{{ g.per }}</span>
-                          <span style="text-align:right;font-family:var(--font-num);color:var(--ink);font-weight:700">{{ g.score }}</span>
+                        <!-- 每段自己說清楚：火數 × 局數、每局 P、分數區間；手機上分數區間換到下一行，不再斷成兩半 -->
+                        <div style="display:flex;flex-wrap:wrap;gap:3px 10px;padding:6px 0;border-top:1px solid var(--border);font-size:12px;align-items:baseline">
+                          <span class="u-cf13" style="white-space:nowrap">{{ g.energy }} × {{ g.games }}</span>
+                          <span style="font-family:var(--font-num);color:var(--text-2);white-space:nowrap">{{ g.per }}</span>
+                          <span style="margin-left:auto;text-align:right;font-family:var(--font-num);color:var(--ink);font-weight:700;white-space:nowrap">{{ g.score }}</span>
                         </div>
                       </sc-for>
                     </div>

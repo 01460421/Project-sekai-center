@@ -22,7 +22,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <script src="./data/stamps.js"></script>
 <!-- 主程式跟 HTML 平行下載：不必等 1 MB 的 HTML 解析完、React 載完才開始抓（dc 執行環境用 fetch 讀它，所以 as=fetch） -->
-<link rel="preload" href="./js/app.min.js?v=912b911caa" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=de538e99f5" as="fetch" crossorigin>
 <!-- 圖示、PWA、字型與結構化資料放在真正的 <head>：以前在 <template> 的 helmet 裡，要等 JS 跑起來才會開始抓；爬蟲也看不到 -->
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#eef3fb" media="(prefers-color-scheme: light)">
@@ -185,7 +185,7 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
   main button{min-height:32px}
   .subtab{min-height:40px;padding-top:9px;padding-bottom:9px}
   .set-mv{min-height:32px;padding:6px 11px;font-size:12px}
-  .mk-chip{min-height:36px}
+  .mk-chip{min-height:40px;min-width:40px;justify-content:center}
 }
 @media (max-width:640px){
   main [style*="font-size:9px"],main [style*="font-size:9.5px"],main [style*="font-size:10px"],main [style*="font-size:10.5px"],
@@ -645,7 +645,8 @@ img.if-1{transition:opacity .4s cubic-bezier(.4,0,.2,1)}
 .mk-grid{display:grid;grid-template-columns:minmax(280px,380px) minmax(0,1fr);gap:14px;align-items:start}
 .mk-form{display:grid;gap:12px;min-width:0}
 .mk-side{position:sticky;top:70px;display:grid;gap:10px;min-width:0}
-@media (max-width:980px){.mk-grid{grid-template-columns:1fr}.mk-side{position:static;order:-1}}
+@media (max-width:980px){.mk-grid{grid-template-columns:1fr}.mk-side{position:static;order:-1}.mk-side[data-empty="true"]{order:0}}
+.mk-in::placeholder{color:var(--text-3);opacity:.7}
 .mk-card{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:14px}
 /* 效能：很長的頁面裡，畫面外的區塊先不算樣式、不排版、不繪製，捲到附近才算（auto 會記住算過的高度，捲動不會跳）。
    只套在確定沒有浮出元素（下拉選單、提示框、position:fixed）的列表列與區塊上：content-visibility 會裁掉超出邊界的子元素 */
@@ -720,7 +721,7 @@ img.if-1{transition:opacity .4s cubic-bezier(.4,0,.2,1)}
 .ei-rw{display:flex;flex-direction:column;gap:4px;padding:6px 4px;border-top:1px solid var(--border);border-radius:var(--r-xs)}
 .ei-rk{font-family:var(--font-num);font-size:13px;font-weight:800;color:var(--ink)}
 .ei-rw > span:last-child > span{flex-wrap:wrap}
-.mk-h{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:2px;color:var(--text-3);font-weight:700;margin-bottom:10px}
+.mk-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;letter-spacing:2px;color:var(--text-3);font-weight:700;margin-bottom:10px}
 .mk-h b{font-size:14px;letter-spacing:.3px;color:var(--text);white-space:nowrap;flex:none}
 .mk-h i{margin-left:auto;min-width:0;font-style:normal;font-size:11px;letter-spacing:0;color:var(--text-3);font-weight:400;text-align:right}
 .mk-lbl{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);margin:8px 0 4px}
@@ -786,7 +787,7 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .gs-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
 .gs-kpi{padding:9px 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);display:flex;flex-direction:column;gap:2px}
 .gs-kpi span{font-size:11px;font-weight:700;color:var(--text-3)}
-.gs-kpi b{font-family:var(--font-num);font-size:16px;font-weight:800;color:var(--accent-deep);font-variant-numeric:tabular-nums}
+.gs-kpi b{font-family:var(--font-num);font-size:22px;line-height:1.2;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
 .gs-ceil{height:8px;border-radius:999px;background:var(--card-2);overflow:hidden;border:1px solid var(--border)}
 .gs-ceil i{display:block;height:100%;background:var(--cta);transition:width .5s}
 .gs-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;max-width:960px}
@@ -901,7 +902,7 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .gc-kv b{color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
 .gc-kv .gc-big{font-family:var(--font-num);font-size:20px;color:var(--accent-deep)}
 .gc-chart{display:flex;align-items:flex-end;gap:2px;height:120px;margin-top:12px;padding:8px 10px 0;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card)}
-.gc-bar{flex:1;height:100%;display:flex;align-items:flex-end;min-width:0}
+.gc-bar{flex:1;height:100%;display:flex;align-items:flex-end;min-width:0;padding:0;border:0;background:transparent;cursor:pointer}
 .gc-bar>div{width:100%;border-radius:3px 3px 0 0;background:color-mix(in oklab,var(--accent) 70%,transparent);transition:height .2s}
 .gc-bar:last-child>div{background:#e0533a}
 .gb-tbl{margin-top:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);overflow:hidden}
@@ -2472,12 +2473,12 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 計算中心 ========== -->
   <sc-if value="{{ isCalc }}">
-    <sc-tpl src="templates/calc.html?v=435f232c8a"></sc-tpl>
+    <sc-tpl src="templates/calc.html?v=a13ad1e7bb"></sc-tpl>
   </sc-if>
 
   <!-- ========== 進階計算（綜合力·組卡·跑榜，iframe 內嵌完整引擎） ========== -->
   <sc-if value="{{ isDeckPro }}">
-    <sc-tpl src="templates/deck-pro.html?v=92a6055379"></sc-tpl>
+    <sc-tpl src="templates/deck-pro.html?v=d150765328"></sc-tpl>
   </sc-if>
   <!-- 豆森工作室：獨立頁 mystudio.html 內嵌（?embed=1 隱藏它自己的頂欄、回報高度）；直接開 /mystudio 也行 -->
   <sc-if value="{{ isMystudio }}">
@@ -2503,7 +2504,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== B30 產生器（iframe 內嵌完整引擎） ========== -->
   <sc-if value="{{ isB30 }}">
-    <sc-tpl src="templates/b30.html?v=15b30a4be1"></sc-tpl>
+    <sc-tpl src="templates/b30.html?v=02a896d910"></sc-tpl>
   </sc-if>
 
   <!-- ========== 教學大全 ========== -->
@@ -2907,7 +2908,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 抽卡模擬 ========== -->
   <sc-if value="{{ isGachaSim }}">
-    <sc-tpl src="templates/gacha-sim.html?v=e0afda9e0e"></sc-tpl>
+    <sc-tpl src="templates/gacha-sim.html?v=ef264597ac"></sc-tpl>
   </sc-if>
 
   <!-- ========== 收集室（貼圖／稱號圖鑑） ========== -->
@@ -2922,22 +2923,22 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 小遊戲：猜角色／猜封面（共用引擎 qz） ========== -->
   <sc-if value="{{ isQuiz }}">
-    <sc-tpl src="templates/quiz.html?v=ba8bc5add0"></sc-tpl>
+    <sc-tpl src="templates/quiz.html?v=564025b265"></sc-tpl>
   </sc-if>
 
   <!-- ========== 貼圖製作器 ========== -->
   <sc-if value="{{ isStickers }}">
-    <sc-tpl src="templates/stickers.html?v=924d01b242"></sc-tpl>
+    <sc-tpl src="templates/stickers.html?v=bc2ea729bf"></sc-tpl>
   </sc-if>
 
   <!-- 樂曲追加圖產生器（程式在 js/maker.js，進頁才載） -->
   <sc-if value="{{ isSongcard }}">
-    <sc-tpl src="templates/songcard.html?v=bf960787ef"></sc-tpl>
+    <sc-tpl src="templates/songcard.html?v=5ecb6c8ee7"></sc-tpl>
   </sc-if>
 
   <!-- 譜面預覽產生器（程式在 js/maker.js，進頁才載） -->
   <sc-if value="{{ isChart }}">
-    <sc-tpl src="templates/chart.html?v=2ffc4d0f7b"></sc-tpl>
+    <sc-tpl src="templates/chart.html?v=62dbbbb92c"></sc-tpl>
   </sc-if>
 
   <!-- ========== 分析中心 ========== -->
@@ -4004,7 +4005,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=912b911caa"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=de538e99f5"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

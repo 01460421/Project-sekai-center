@@ -30,7 +30,7 @@
     <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://project-sekai-center.com/#org","name":"SEKAI 資源中心","url":"https://project-sekai-center.com/","logo":{"@type":"ImageObject","url":"https://project-sekai-center.com/icons/icon-512.png","width":512,"height":512}},{"@type":"WebSite","@id":"https://project-sekai-center.com/#site","name":"Project SEKAI 資源中心","alternateName":"SEKAI 中心","url":"https://project-sekai-center.com/","publisher":{"@id":"https://project-sekai-center.com/#org"},"inLanguage":"zh-Hant-TW"}]}</script>
     <link rel="stylesheet" href="css/tokens.css?v=7362bd61ed">
     <link rel="stylesheet" href="css/fonts.css?v=04d34c69c7">
-    <link rel="stylesheet" href="css/core.css?v=bc16f7e728">
+    <link rel="stylesheet" href="css/core.css?v=302a79845f">
 <script src="./js/sb-fallback.js?v=b99d8bb629"></script>
 <link rel="stylesheet" href="./css/polish.css?v=8e02b26d18">
 </head>
@@ -1096,7 +1096,7 @@
         <!-- 二十一、抽卡期望 · 天井計算器 -->
         <section id="gacha-calc">
             <h2>二十一、抽卡期望 · 天井計算器 <span class="en">Gacha Simulator</span></h2>
-            <div class="note">機率與天井依台服（＝日服）現行值：4★ 3%、Fes 6%、指定 PU 每張 0.4%；單抽 300 水晶、300 貼紙天井（可用交換券最低 200 抽）。</div>
+            <div class="note">機率與天井依台服（＝日服）現行值：4★ 3%、Fes 6%、指定 PU 每張 0.4%；單抽 300 水晶、300 貼紙天井（交換券最多抵 10 張＝100 貼紙，最少 200 抽）。</div>
             <div class="calculator">
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;">
                     <div class="calc-section">
@@ -1274,22 +1274,23 @@
         <!-- 二十四、儲值商品分析 -->
         <section id="shop-analyzer">
             <h2>二十四、儲值商品分析 <span class="en">Shop Analyzer</span></h2>
-            <div class="note">台服商城與<strong>官方網頁商店(GamePay)</strong>全商品的內容物、台幣定價與 CP 值,可依素材、通路、付款方式篩選。「智慧推薦」會在限購規則內算出<strong>最省錢的購買組合</strong>,並附官網與 App 比價。資料每日自動更新。</div>
-            <div class="sa-disclaimer">免責聲明:本站為玩家自製的非官方資源站,與 SEGA、Colorful Palette、龍成網路及 Ariel(GamePay)均無關聯。商品內容、價格與限購資訊來自遊戲主資料庫與官網商店公開介面,可能延遲或有誤,<strong>一切以遊戲內商店與官方網頁商店即時顯示為準</strong>;CP 值與推薦組合僅供參考,不構成消費建議。所有儲值付款均於官方管道完成,本站不經手任何金流、不儲存付款資訊;請自行確認遊戲 ID、金額與購買內容,量力而為、理性消費。</div>
+            <div class="note">台服商城與<strong>官方網頁商店（GamePay）</strong>全商品的內容物、台幣定價與 CP 值，可依素材、通路、付款方式篩選。「智慧推薦」會在限購規則內算出<strong>最省錢的購買組合</strong>，並附官網與 App 比價。資料每日自動更新。</div>
             <div class="shop-tabbar" id="shopTabs">
                 <button type="button" class="active" data-v="ov" onclick="ShopAnalyzer.go('ov')">商品總覽</button>
                 <button type="button" data-v="cp" onclick="ShopAnalyzer.go('cp')">CP 值排行</button>
                 <button type="button" data-v="reco" onclick="ShopAnalyzer.go('reco')">智慧推薦</button>
                 <button type="button" data-v="pass" onclick="ShopAnalyzer.go('pass')">月卡·通行證</button>
             </div>
-            <div id="shopBody"><div class="note">捲動到此區塊會自動載入商品資料…</div></div>
+            <!-- 免責聲明收成一行可展開：以前 8 行長文把主要分頁擠到手機第一個畫面以下 -->
+            <details class="sa-disclaimer"><summary>免責聲明</summary>本站為玩家自製的非官方資源站，與 SEGA、Colorful Palette、龍成網路及 Ariel（GamePay）均無關聯。商品內容、價格與限購資訊來自遊戲主資料庫與官網商店公開介面，可能延遲或有誤，<strong>一切以遊戲內商店與官方網頁商店即時顯示為準</strong>；CP 值與推薦組合僅供參考，不構成消費建議。所有儲值付款均於官方管道完成，本站不經手任何金流、不儲存付款資訊；請自行確認遊戲 ID、金額與購買內容，量力而為、理性消費。</details>
+            <div id="shopBody"><div class="note">商品資料載入中…</div></div>
         </section>
 
         <!-- 二十五、B30 產生器 -->
         <section id="b30-maker">
             <h2>二十五、B30 產生器 <span class="en">Best 30 Generator</span></h2>
-            <div class="note">依非官方難易度表定數(<a href="https://docs.google.com/spreadsheets/d/18HtlXNRxPrTMFMGfUnrLAiF3k1UjjkedSmlRX2GmLzU/" target="_blank" rel="noopener">腐食氏「プロセカ難易度表」</a>,AP 基準)算 <strong>Best 30 実効值</strong>,輸出 Unibot 風格圖卡。<strong>実効值:AP=定數、FC=定數−1</strong>,非官方算法僅供參考。台服 API 沒有逐曲成績,譜面請手動勾選或上傳選曲畫面截圖匯入;成績只存在這台瀏覽器。</div>
-            <div id="b30Body"><div class="note">捲動到此區塊會自動載入定數資料…</div></div>
+            <div class="note">定數來自非官方難易度表（<a href="https://docs.google.com/spreadsheets/d/18HtlXNRxPrTMFMGfUnrLAiF3k1UjjkedSmlRX2GmLzU/" target="_blank" rel="noopener">腐食氏「プロセカ難易度表」</a>，AP 基準）；<strong>實效值：AP＝定數、FC＝定數−1</strong>，僅供參考。台服 API 沒有逐曲成績，請手動勾選或上傳選曲截圖匯入；成績只存在這台瀏覽器。</div>
+            <div id="b30Body"><div class="note">定數資料載入中…</div></div>
         </section>
 
         <section id="mini-studio">
@@ -1313,7 +1314,7 @@
             <p class="omega">Ω</p>
         </footer>
     </div>
-    <script src="js/core.js?v=9969843b35"></script>
+    <script src="js/core.js?v=aca226dc47"></script>
     <script>
     /* 內嵌模式：SEKAI App 以 iframe 載入 index.html?embed=calc 時，注入分頁列並回報高度做自適應 */
     (function(){
@@ -1322,13 +1323,15 @@
             if(mode !== 'calc' && mode !== 'ministudio' && mode !== 'deck' && mode !== 'gacha' && mode !== 'gachasim' && mode !== 'gachacalc' && mode !== 'cardlib' && mode !== 'dolls' && mode !== 'bonuscards' && mode !== 'lookup' && mode !== 'distribution' && mode !== 'shop' && mode !== 'b30') return;
             document.body.classList.add(mode === 'ministudio' ? 'embed-ministudio' : mode === 'deck' ? 'embed-deck' : mode === 'gacha' ? 'embed-gacha' : mode === 'gachasim' ? 'embed-gachasim' : mode === 'gachacalc' ? 'embed-gachacalc' : mode === 'cardlib' ? 'embed-cardlib' : mode === 'dolls' ? 'embed-dolls' : mode === 'bonuscards' ? 'embed-bonuscards' : mode === 'lookup' ? 'embed-lookup' : mode === 'distribution' ? 'embed-distribution' : mode === 'shop' ? 'embed-shop' : mode === 'b30' ? 'embed-b30' : 'embed-calc');
             if(mode === 'calc'){
-                var tabs = [['calculator','推隊倍率'],['event-calc','加成·活動P·綜合力·組卡'],['gacha-calc','抽卡天井'],['rank-match','排位賽'],['run-studio','跑榜工作室'],['mysekai','MySekai 採集']];
+                var tabs = [['calculator','推隊倍率'],['event-calc','活動P·組卡'],['gacha-calc','抽卡天井'],['rank-match','排位賽'],['run-studio','跑榜工作室'],['mysekai','MySekai 採集']];
                 var bar = document.createElement('div');
                 bar.className = 'embed-tabbar';
+                bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', '計算器');   // tab 語意：以前只是一排連結
                 tabs.forEach(function(t){
                     var a = document.createElement('a');
                     a.href = '#' + t[0];
                     a.textContent = t[1];
+                    a.setAttribute('role', 'tab');
                     bar.appendChild(a);
                 });
                 var c = document.querySelector('.container');
@@ -1338,9 +1341,17 @@
                 var show = function(id, scroll){
                     if(ids.indexOf(id) < 0) id = ids[0];
                     ids.forEach(function(x){ var s = document.getElementById(x); if(s) s.classList.toggle('embed-on', x === id); });
-                    [].forEach.call(bar.querySelectorAll('a'), function(a){ a.setAttribute('aria-current', a.getAttribute('href') === '#' + id ? 'true' : 'false'); });
+                    [].forEach.call(bar.querySelectorAll('a'), function(a){ var on = a.getAttribute('href') === '#' + id; a.setAttribute('aria-current', on ? 'true' : 'false'); a.setAttribute('aria-selected', on ? 'true' : 'false'); });
                     if(scroll){ try{ window.scrollTo(0, 0); parent.postMessage({ sekaiScrollTo: 0 }, '*'); }catch(e){} }
+                    setTimeout(function(){ try{ postH(); }catch(e){} }, 30);   // 切到短的分頁要馬上回報新高度，外框才會跟著變矮
                 };
+                /* iframe 不能自己捲（scrolling=no、高度等於內容），position:sticky 沒有作用；改由外層回報 iframe 頂端捲出多少，
+                   分頁列用 translateY 跟著往下，模擬黏在畫面頂端 */
+                window.addEventListener('message', function(e){
+                    var d = e && e.data; if(!d || typeof d.sekaiViewTop !== 'number') return;
+                    var y = d.sekaiViewTop - bar.offsetTop, max = (c ? c.offsetHeight : 0) - bar.offsetTop - bar.offsetHeight - 40;
+                    bar.style.transform = y > 0 && max > 0 ? 'translateY(' + Math.min(max, y) + 'px)' : '';
+                });
                 bar.addEventListener('click', function(e){
                     var a = e.target.closest && e.target.closest('a'); if(!a) return;
                     e.preventDefault(); var id = a.getAttribute('href').slice(1);
@@ -1383,7 +1394,9 @@
             var last = 0;
             function postH(){
                 try{
-                    var h = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+                    /* 量 body 本身的高度：documentElement.scrollHeight 至少等於 iframe 目前的高度，用它的話外框只會變高不會變矮
+                       （從長的分頁切到 MySekai 會留下上千 px 空白） */
+                    var h = Math.ceil(document.body.getBoundingClientRect().height) || document.body.scrollHeight;
                     if(Math.abs(h - last) > 8){ last = h; parent.postMessage({ sekaiCalcHeight: h }, '*'); }
                 }catch(e){}
             }

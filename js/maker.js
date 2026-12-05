@@ -295,6 +295,7 @@ export function makerMembers() {
       scLangs: [['jp', '日文'], ['tw', '繁中']].map(([v, n]) => Object.assign({ v, n }, chip(sc.lang === v))),
       scQ: sc.q, scResults: this.mkSearch(sc.q, sc.lang), scHasResults: !!sc.q.trim(),
       scDbNote: !(s.songs || []).length ? (s.songErr || '曲庫載入中…') : s.mkDb === 2 ? '曲庫共 ' + s.songs.length + ' 首；作詞曲編與演唱者的細節抓不到，選曲只帶曲圖與曲名，其餘手填。' : s.mkDb ? '曲庫共 ' + s.songs.length + ' 首（台服 master 為主，日服補台服未實裝曲）。選一首就帶入；帶入後仍可逐項修改。' : '曲庫共 ' + s.songs.length + ' 首；作詞曲編與演唱者載入中…',
+      scEmpty: !String(sc.title || '').trim() && !this._sc.jacket,
       scTitle: sc.title, scLyr: sc.lyr, scComp: sc.comp, scArr: sc.arr, scVs: sc.vs, scExtra: sc.extra, scFoot: sc.foot,
       scJacketName: sc.jacketLabel || '點這裡選擇曲圖', scJacketHas: !!this._sc.jacket, scTaint: !!sc.tainted,
       scLogoName: sc.logoLabel || '上傳團體標誌（可選）', scLogoHas: !!this._sc.logo,
@@ -391,14 +392,17 @@ export function makerMembers() {
   },
   scExport(mode) {
     const cv = this._scCanvas; if (!cv) return;
+    if (!String(this.state.sc.title || '').trim() && !this._sc.jacket) { this._toast('先選一首歌或填曲名'); return; }
     if (this.state.sc.tainted) { this._toast('這張曲圖來自外站而且拿不到跨網域授權，無法匯出；改成上傳圖片檔就可以'); return; }
     this.scDraw();
     try {
       cv.toBlob(b => {
         if (!b) { this._toast('匯出失敗'); return; }
         if (mode === 'copy') {
-          try { navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]).then(() => this._toast('已複製到剪貼簿')).catch(() => this._toast('這個瀏覽器不支援複製圖片，改用下載')); }
-          catch (e) { this._toast('這個瀏覽器不支援複製圖片，改用下載'); }
+          // 複製失敗就真的改用下載（以前只說「改用下載」卻沒有下載）
+          const dl = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'songcard-' + (this.state.sc.title || 'untitled').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40) + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); this._toast('這個瀏覽器不支援複製圖片，已改用下載'); };
+          try { navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]).then(() => this._toast('已複製到剪貼簿')).catch(dl); }
+          catch (e) { dl(); }
           return;
         }
         const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'songcard-' + (this.state.sc.title || 'untitled').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40) + '.png'; a.click();
@@ -569,14 +573,14 @@ export function makerMembers() {
       cpLangs: [['jp', '日文'], ['tw', '繁中']].map(([v, n]) => Object.assign({ v, n }, chip(cp.lang === v))),
       cpQ: cp.q, cpResults: this.mkSearch(cp.q, cp.lang), cpHasResults: !!cp.q.trim(),
       cpDbNote: !(s.songs || []).length ? (s.songErr || '曲庫載入中…') : '曲庫共 ' + s.songs.length + ' 首（台服 master 為主，日服補台服未實裝曲）。譜面檔來自素材鏡像的官方 SUS。',
-      cpDiffHint: song ? this.mkSongTitle(song, cp.lang) : '先選一首歌',
+      cpDiffHint: song ? this.mkSongTitle(song, cp.lang) : '先選一首歌（可以先挑難度）',
       cpDiffs: DIFFS.map(d => { const lv = song && song.lv && song.lv[d], nt = song && song.nt && song.nt[d]; const has = !song || lv != null; return Object.assign({ v: d, n: d.toUpperCase(), sub: lv != null ? 'Lv.' + lv + (nt ? '・' + nt : '') : '', dis: !has, col: DIFF_COL[d] }, chip(!!song && d === C.diff && !C.custom, DIFF_COL[d])); }),
       cpWarn: cp.warn, cpHasWarn: !!cp.warn,
       cpMpc: MPC.map(n => Object.assign({ v: n, n: String(n) }, chip(cp.mpc === n))),
       cpCombo: !!cp.combo, cpBpm: !!cp.bpm, cpSkill: !!cp.skill,
       cpSusName: cp.susName || '選擇 .sus 或 .txt 譜面檔', cpCustomTitle: cp.customTitle,
       cpCanvasStyle: cp.zoom === 'zoom' ? 'width:auto;height:auto;max-width:none;display:block' : 'width:100%;height:auto;display:block', cpZoomLabel: cp.zoom === 'zoom' ? '符合視窗寬度' : '原尺寸檢視',
-      cpBusy: !!cp.busy, cpHasChart: !!C.score,
+      cpBusy: !!cp.busy, cpHasChart: !!C.score, cpNoScore: !C.score, cpEmptyAttr: C.score ? 'false' : 'true',
       onCpLang: e => { const lang = e.currentTarget.dataset.v; if (C.song) C.title = this.mkSongTitle(C.song, lang); this.cpSet({ lang }); },
       onCpQ: e => this.cpSet({ q: e.target.value }),
       onCpPickSong: e => { const id = +e.currentTarget.dataset.id, song = (this.state.songs || []).find(x => x.id === id); if (song) this.cpApplySong(song, this.state.cp.diff); },

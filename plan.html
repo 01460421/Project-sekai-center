@@ -26,6 +26,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
 <script>try{if(new URLSearchParams(location.search).get('embed'))document.documentElement.classList.add('embed');}catch(e){}</script>
 <script>try{var _t=localStorage.getItem('sekai-plan-theme')||localStorage.getItem('sekai-theme')||localStorage.getItem('sekai-app-theme');if(_t==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
+<script>/* 內嵌在 app 裡：主題一律跟外層走（以前只在載入時讀一次自己的設定，外層切深色後 iframe 還是淺色）。
+   外層切主題時會 postMessage({sekaiTheme})，其他分頁改設定則從 storage 事件得知 */
+(function(){var R=document.documentElement;if(!R.classList.contains('embed'))return;
+function ap(t){var d=t==='dark'||(t!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);R.classList.toggle('dark',!!d);}
+try{ap(localStorage.getItem('sekai-theme')||localStorage.getItem('sekai-app-theme')||'auto');}catch(e){}
+addEventListener('message',function(e){var d=e&&e.data;if(d&&typeof d.sekaiTheme==='string')ap(d.sekaiTheme);});
+addEventListener('storage',function(e){if(e.key==='sekai-theme')ap(e.newValue||'auto');});})();</script>
 <style>
 :root{color-scheme:light;--bg:#f3f1ea;--bg-2:#faf9f5;--bg-3:#ebe8df;--panel:#fff;--panel-2:#f7f5ef;--ink:#1f2230;--ink-2:#4b5064;--ink-3:#5c627a;
   --line:rgba(40,46,80,.12);--line-2:rgba(40,46,80,.22);--acc:#7a4fc0;--acc-2:#5a3596;--acc-soft:rgba(122,79,192,.12);--ok:#11673f;--warn:#9a6400;--bad:#c43d50;
@@ -64,9 +71,11 @@ svg.chart{width:100%;height:170px;display:block}
 .note{font-size:12px;color:var(--ink-3);line-height:1.7}.empty{padding:28px 16px;text-align:center;color:var(--ink-3);line-height:1.8}.empty b{display:block;color:var(--ink);font-family:var(--disp);font-size:15px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-weight:700;z-index:50;transition:all .25s var(--ease);pointer-events:none;max-width:90vw}.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 @media (max-width:760px){.g{grid-template-columns:1fr}.g .dt b{display:inline;margin-right:8px}}
+@media (max-width:600px){.btn,.btn.sm{min-height:36px;height:auto;padding:6px 12px}.seg button{min-height:36px}
+  .seg{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;padding-right:20px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 20px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 20px),transparent)}.seg button{flex:none;white-space:nowrap}}
 @media (max-width:640px){header{padding:8px 10px}header .logo span{display:none}header h1{font-size:16px}header h1 small{display:none}main{padding:10px}.card{padding:12px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-:root.embed,:root.embed body{height:auto;min-height:0}:root.embed header{display:none}:root.embed body::before{display:none}:root.embed main{padding:4px 2px}:root.embed .card{box-shadow:none}
+:root.embed,:root.embed body{height:auto;min-height:0}:root.embed body{background:transparent}:root.embed header{display:none}:root.embed body::before{display:none}:root.embed main{padding:4px 2px}:root.embed .card{box-shadow:none}
 </style>
 <script src="./js/sb-fallback.js?v=b99d8bb629"></script>
 <link rel="stylesheet" href="./css/polish.css?v=8e02b26d18">
@@ -90,9 +99,9 @@ svg.chart{width:100%;height:170px;display:block}
       <label class="f">看幾個月<select id="months"><option value="6">6</option><option value="12" selected>12</option><option value="18">18</option><option value="24">24</option></select></label>
     </div>
     <div class="row" style="margin-top:10px">
-      <input type="text" id="pid" inputmode="numeric" placeholder="Player ID（選填，標出你已有的 PU 卡）" style="flex:1;min-width:220px" aria-label="Player ID">
+      <input type="text" id="pid" inputmode="numeric" placeholder="玩家 ID（選填）" style="flex:1;min-width:180px" aria-label="玩家 ID">
       <button class="btn" id="loadOwn">讀取持卡</button>
-      <span class="dim" id="ownT"></span>
+      <span class="dim" id="ownT" style="font-size:12px">填了可以標出你已有的 PU 卡</span>
       <span style="margin-left:auto"></span>
       <button class="btn sm" id="shareImg">分享圖卡</button><button class="btn sm" id="share">分享連結</button><button class="btn sm" id="reset">清空計畫</button>
     </div>
@@ -101,7 +110,7 @@ svg.chart{width:100%;height:170px;display:block}
   <div class="card">
     <h2>總結 <span class="n" id="sumN"></span></h2>
     <div class="tiles" id="tiles"></div>
-    <svg class="chart" id="chart" viewBox="0 0 800 170" preserveAspectRatio="none" aria-label="水晶走勢"></svg>
+    <svg class="chart" id="chart" viewBox="0 0 800 170" preserveAspectRatio="xMidYMid meet" role="img" aria-label="水晶走勢"></svg>
     <div class="row" style="margin-top:6px;font-size:12px"><span class="chip"><i style="width:10px;height:10px;border-radius:3px;background:var(--acc)"></i>預估水晶（免費＋付費）</span><span class="chip"><i style="width:10px;height:10px;border-radius:3px;background:var(--bad)"></i>勾了想抽但不夠的池</span></div>
   </div>
   <div class="card">
@@ -176,12 +185,13 @@ function render() {
   const miss = S.own ? rows.filter(r => r.pu.some(c => !S.own.has(c.id))).length : null;
   SR = { ov: ['存石規劃', S.months + ' 個月'], label: S.months + ' 個月後預估', big: n(Math.max(0, Math.round(endHave))), unit: '顆', kv: [['現在可抽', n(Math.floor((S.free + S.paid) / 300) + S.ticket) + ' 抽'], ['想抽', picked.length + ' 池・' + totalPulls + ' 抽'], ['不夠的池', bad.length + ' 池']] };
   $('#sumN').textContent = S.months + ' 個月・' + rows.length + ' 池' + (evs.length ? '・' + evs.filter(e => e <= endT).length + ' 期活動入帳' : '');
-  $('#tiles').innerHTML = [['現在可抽', n(Math.floor((S.free + S.paid) / 300) + S.ticket) + ' 抽', '水晶 ' + n(S.free + S.paid) + '＋券 ' + S.ticket], [S.months + ' 個月後預估', n(Math.max(0, Math.round(endHave))) + ' 顆', '扣掉想抽的 ' + n(totalNeed) + ' 顆'], ['想抽', picked.length + ' 池', totalPulls + ' 抽・' + n(totalNeed) + ' 顆'], ['不夠的池', bad.length + ' 池', bad.length ? '第一個：' + esc(bad[0].name) + '（' + fd(bad[0].s) + '）' : '照這個計畫都夠'], ...(miss != null ? [['有缺 PU 卡的池', miss + ' 池', '持卡 ' + S.own.size + ' 張']] : [])]
+  $('#tiles').innerHTML = [['現在可抽', n(Math.floor((S.free + S.paid) / 300) + S.ticket) + ' 抽', '水晶 ' + n(S.free + S.paid) + '＋券 ' + S.ticket], [S.months + ' 個月後預估', n(Math.max(0, Math.round(endHave))) + ' 顆', '扣掉想抽的 ' + n(totalNeed) + ' 顆'], ['想抽', picked.length + ' 池', totalPulls + ' 抽・' + n(totalNeed) + ' 顆'], ['不夠的池', bad.length + ' 池', bad.length ? '第一個：' + esc(bad[0].name) + '（' + fd(bad[0].s) + '）' : picked.length ? '照這個計畫都夠' : '還沒勾想抽的池，在下方時間軸點「想抽」'], ...(miss != null ? [['有缺 PU 卡的池', miss + ' 池', '持卡 ' + S.own.size + ' 張']] : [])]
     .map(x => '<div class="tile"><span>' + x[0] + '</span><b>' + x[1] + '</b><small>' + x[2] + '</small></div>').join('');
   drawChart(rows, endT);
   const filt = S.filt, show = rows.filter(r => filt === 'all' ? true : filt === 'picked' ? r.pulls > 0 : filt === 'miss' ? (S.own && r.pu.some(c => !S.own.has(c.id))) : ['pickup', 'rerun', 'select', 'fes', 'wl', 'newyear', 'anniv', 'birthday'].includes(r.type));
   $('#listN').textContent = show.length + '／' + rows.length + ' 池';
-  $('#list').innerHTML = show.map(r => {
+  const near = show.filter(r => r.s <= now + 92 * DAY).length, lim = filt === 'picked' ? show.length : Math.max(S.lim || 0, near, Math.min(20, show.length)), rest = show.length - lim;
+  $('#list').innerHTML = show.slice(0, lim).map(r => {
     const puH = r.pu.length ? '<div class="pu">' + r.pu.map(c => { const own = S.own && S.own.has(c.id); const cd = CARD[c.id]; return '<span class="c ' + (own ? 'own' : S.own ? 'miss' : '') + '" title="' + esc((cd && cd[7]) || '') + '"><img src="' + ASSET + '/thumbnail/chara/' + c.abn + '_normal.webp" alt="" loading="lazy"><span><b>' + esc((CH[c.ch] || {}).name || '#' + c.ch) + '</b><br><span class="dim" style="font-size:10.5px">' + (c.rar === 9 ? '生日' : '★' + c.rar) + (ATTR[c.attr] ? '・' + ATTR[c.attr] : '') + (SK[c.sk] ? '・' + SK[c.sk] : '') + '</span></span></span>'; }).join('') + '</div>' : (r.meta ? '<div class="note">' + (r.meta[2] === 'event' ? '活動卡池（日服未公布，角色與屬性為推估）' : '') + '</div>' : '');
     const missN = S.own ? r.pu.filter(c => !S.own.has(c.id)).length : null;
     const ceil = r.type === 'birthday' ? 100 : 300, k = Math.max(1, r.pu.length);
@@ -190,12 +200,14 @@ function render() {
     return '<div class="g' + (r.pulls ? '' : '') + '" id="g' + r.id + '"><div class="dt"><b>' + fd(r.s) + '</b>' + Math.ceil((r.s - now) / DAY) + ' 天後<br>' + fd(r.s) + ' – ' + fd(r.e) + '</div>' +
       '<div><div class="nm">' + esc(r.name) + '</div><div class="row" style="margin-top:4px;gap:6px"><span class="chip">' + (TYPE[r.type] || r.type) + '</span>' + (LIMITED.has(r.type) ? '<span class="chip" style="background:var(--acc-soft);color:var(--acc-2)">限定</span>' : '') + '<span class="chip src-' + r.src + '">' + (r.src === 'tw' ? '官方已排' : r.src === 'pred' ? '模型預測' : '日服未公布・推估') + '</span>' + (missN != null && r.pu.length ? '<span class="chip" style="' + (missN ? 'color:var(--acc-2)' : 'color:var(--ok)') + '">' + (missN ? '缺 ' + missN + ' 張' : '全部都有') + '</span>' : '') + '</div>' + puH + '</div>' +
       '<div class="pl"><div class="row"><label class="f" style="flex-direction:row;align-items:center;gap:6px">想抽<input type="number" min="0" max="1000" value="' + r.pulls + '" data-g="' + r.id + '" class="pulls" aria-label="計畫抽數"> 抽</label></div><div class="row">' + quick + '<button class="btn sm" data-g="' + r.id + '" data-v="0">不抽</button></div>' + proj + '</div></div>';
-  }).join('') || '<div class="empty">這個篩選沒有卡池。</div>';
+  }).join('') + (rest > 0 ? '<div class="row" style="justify-content:center;padding:10px 0"><button class="btn" id="moreG">再顯示 ' + Math.min(30, rest) + ' 池（還有 ' + rest + ' 池）</button></div>' : '') || '<div class="empty">這個篩選沒有卡池。</div>';
+  if ($('#moreG')) $('#moreG').onclick = () => { S.lim = lim + 30; render(); };
   $$('#list .pulls').forEach(i => i.onchange = () => { const v = Math.max(0, +i.value || 0); if (v) S.picks[i.dataset.g] = v; else delete S.picks[i.dataset.g]; save(); render(); });
   $$('#list .btn[data-v]').forEach(b => b.onclick = () => { const v = +b.dataset.v; if (v) S.picks[b.dataset.g] = v; else delete S.picks[b.dataset.g]; save(); render(); });
 }
 function drawChart(rows, endT) {
-  const W = 800, H = 170, pad = { l: 46, r: 10, t: 12, b: 22 }; const pts = []; let spent = 0; const picks = rows.filter(r => r.pulls).sort((a, b) => a.s - b.s);
+  const W = Math.max(300, Math.round(($('#chart').clientWidth || 800))), H = 170, pad = { l: 46, r: 10, t: 12, b: 22 };
+  $('#chart').setAttribute('viewBox', '0 0 ' + W + ' ' + H); const pts = []; let spent = 0; const picks = rows.filter(r => r.pulls).sort((a, b) => a.s - b.s);
   const steps = 120; for (let i = 0; i <= steps; i++) { const t = now + (endT - now) * i / steps; while (picks.length && picks[0].s <= t) { spent += picks.shift().need; } pts.push([t, S.free + S.paid + income(t) - spent]); }
   rows.filter(r => r.pulls).forEach(r => { const before = S.free + S.paid + income(r.s) - rows.filter(x => x.pulls && x.s < r.s).reduce((s, x) => s + x.need, 0); pts.push([r.s - 1, before], [r.s, before - r.need]); });
   pts.sort((a, b) => a[0] - b[0]);
@@ -203,7 +215,9 @@ function drawChart(rows, endT) {
   let d = ''; pts.forEach((p, i) => d += (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1) + ' ');
   const span = (maxY - minY) || 1, raw = span / 4, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 5, 10].map(m => m * mag).find(v => v >= raw) || mag;
   const grid = []; for (let v = Math.ceil(minY / step) * step; v <= maxY; v += step) grid.push(v);
-  const months = []; for (let t = now; t <= endT; t += 30.5 * DAY) months.push(t);
+  const mStep = W < 500 ? Math.ceil(S.months / 4) : 1, months = []; for (let t = now; t <= endT; t += 30.5 * DAY * mStep) months.push(t);   // 窄螢幕月份標籤隔開放，不會疊在一起
+  const last = pts[pts.length - 1] || [endT, 0];
+  $('#chart').setAttribute('aria-label', '水晶走勢：現在 ' + n(Math.round(S.free + S.paid)) + ' 顆，' + S.months + ' 個月後約 ' + n(Math.round(last[1])) + ' 顆；最低 ' + n(Math.round(Math.min(...ys))) + ' 顆');
   $('#chart').innerHTML = grid.map(v => '<line x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="currentColor" stroke-opacity=".12"/><text x="' + (pad.l - 4) + '" y="' + (y(v) + 4) + '" font-size="10" text-anchor="end" fill="currentColor" fill-opacity=".6">' + (v >= 1000 ? Math.round(v / 1000) + 'k' : v) + '</text>').join('') +
     months.map(t => '<text x="' + x(t) + '" y="' + (H - 6) + '" font-size="10" text-anchor="middle" fill="currentColor" fill-opacity=".6">' + fd(t) + '</text>').join('') +
     '<line x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="currentColor" stroke-opacity=".4"/>' +
@@ -211,6 +225,7 @@ function drawChart(rows, endT) {
     rows.filter(r => r.pulls).map(r => '<circle cx="' + x(r.s) + '" cy="' + y(r.after) + '" r="4" fill="' + (r.ok ? 'var(--acc)' : 'var(--bad)') + '"><title>' + esc(r.name) + ' ' + r.pulls + ' 抽</title></circle>').join('');
 }
 render();
+let rzT; addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(render, 200); });
 window.__plan = { S, plan, render };
 if (S.pid && q.get('own') === '1') $('#loadOwn').click();
 

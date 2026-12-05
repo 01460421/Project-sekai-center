@@ -751,6 +751,8 @@
             border-radius:999px; font-size:13px; font-weight:700; text-decoration:none; color:var(--text);
             white-space:nowrap; background:var(--card); transition:transform .2s; }
         body.embed-calc .embed-tabbar a:active{ transform:scale(.94); }
+        /* 右緣淡出：看得出還能往右捲（手機上 6 個分頁只露 3 個）；sticky 在不能捲的 iframe 裡無效，改由外層回報捲動位置用 translateY 跟著走 */
+        body.embed-calc .embed-tabbar{ position:relative; padding-right:26px; -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent); will-change:transform; }
         /* ===== 內嵌小窗模式（?embed=ministudio）：首頁「當期跑榜」卡 ===== */
         #mini-studio, #deck-detail, #gacha-detail{ display:none; }
         body.embed-ministudio, body.embed-deck, body.embed-gacha, body.embed-gachasim{ padding:0 !important; margin:0 !important; background:transparent; }
@@ -820,12 +822,15 @@ body.embed-distribution .container > section#distribution > h2{ display:none !im
         body.embed-shop .container{ max-width:980px; margin:0 auto; padding:0 14px 44px; }
         body.embed-shop .container > section{ display:none !important; }
         body.embed-shop .container > section#shop-analyzer{ display:block !important; }
+        /* 外層卡片已經有標題與同一段說明：iframe 裡的舊編號大標（二十四、…SHOP ANALYZER）與說明不再重複一次 */
+        body.embed-shop #shop-analyzer > h2, body.embed-shop #shop-analyzer > .note{ display:none !important; }
         /* ===== 內嵌 B30 產生器（?embed=b30） ===== */
         body.embed-b30{ padding:0 !important; margin:0 !important; }
         body.embed-b30 #siteNav, body.embed-b30 .m-dock, body.embed-b30 .to-top, body.embed-b30 header#top, body.embed-b30 .toc, body.embed-b30 footer, body.embed-b30 .embed-tabbar{ display:none !important; }
         body.embed-b30 .container{ max-width:980px; margin:0 auto; padding:0 14px 44px; }
         body.embed-b30 .container > section{ display:none !important; }
         body.embed-b30 .container > section#b30-maker{ display:block !important; }
+        body.embed-b30 #b30-maker > h2{ display:none !important; }   /* 外層已有標題，舊編號大標（二十五、…）不再重複 */
         /* 內嵌面板（跑榜小窗／編組／卡池／抽卡模擬）需要內距，否則內容會貼到母頁卡片邊線 */
         .ms-card{ font-size:13px; color:var(--text); padding:16px 18px; }
         @media (max-width:600px){ .ms-card{ padding:13px 14px; } }
@@ -911,6 +916,16 @@ body.embed-distribution .container > section#distribution > h2{ display:none !im
         .sa-databar{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:2px 0 12px; font-size:12px; color:var(--text-light); }
         .sa-databar #saDataMsg{ color:var(--accent-deep); font-weight:700; }
         .sa-disclaimer{ margin:10px 0 4px; padding:10px 14px; border:1px dashed var(--border-strong); border-radius:var(--r-md); background:var(--card-2); font-size:11px; color:var(--text-light); line-height:1.7; }
+        details.sa-disclaimer > summary{ cursor:pointer; font-weight:700; min-height:24px; }
+        details.sa-disclaimer[open] > summary{ margin-bottom:6px; }
+        /* 手機點擊範圍：篩選晶片、補貨／加清單、官網連結至少 36px；分隔線換行後會孤零零掛在行首行尾，手機上藏起來 */
+        @media (max-width:600px){
+            .sa-chip, .sa-fill{ min-height:36px; }
+            .sa-weblink{ display:inline-flex; align-items:center; min-height:36px; padding:0 6px; }
+            .sa-owned{ min-height:36px; padding:0 4px; }
+            .sa-sep{ display:none; }
+            .b30-row{ min-height:40px; }
+        }
         .sa-cartbar{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 12px; padding:10px 14px; border:1px solid var(--border); border-radius:var(--r-md); background:var(--card); font-size:12px; }
         .sa-cartbar.has{ border-color:var(--accent); box-shadow:var(--shadow-xs); }
         .sa-cart-title{ font-weight:800; color:var(--text); }
