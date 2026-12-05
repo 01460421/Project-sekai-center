@@ -51,6 +51,20 @@ const CSS = `
 .kr-sub .z{font-size:calc(clamp(12px,1.8vw,19px) * var(--kr-sfs,1));color:#9fe6ef;margin-top:2px;order:var(--kr-oz,3)}
 .kr-sub .n{font-size:calc(clamp(11px,1.6vw,16px) * var(--kr-sfs,1));opacity:.55;margin-top:8px;order:9}
 .kr.nonext .kr-sub .n{display:none}
+/* 字幕底色（歌詞樣式 → 字幕底色）：sb-none 不要底、sb-bar 整條色帶、sb-box 字幕外面一塊圓角底；顏色與透明度是 --kr-sbc */
+.kr.sb-none .kr-stage .kr-sub{background:none}
+.kr.sb-bar .kr-stage .kr-sub{background:var(--kr-sbc,rgba(0,0,0,.6));padding-top:14px;padding-bottom:14px}
+.kr.sb-box .kr-stage .kr-sub{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:92%;bottom:16px;padding:10px 24px;border-radius:16px;background:var(--kr-sbc,rgba(0,0,0,.6))}
+.kr.sb-box.sb-l .kr-stage .kr-sub{left:4%;transform:none}
+.kr.sb-box .kr-stage.yt .kr-sub,.kr.sb-bar .kr-stage.yt .kr-sub{bottom:52px}
+.kr.sb-box .kr-sub>div:empty,.kr.sb-bar .kr-sub>div:empty{display:none}
+.kr.sb-box .kr-sub:not(:has(>div:not(:empty))),.kr.sb-bar .kr-sub:not(:has(>div:not(:empty))){visibility:hidden}
+/* 淺色底（白、淺粉…）：字改深色，光標沒唱到的部分也改深色，不然白字白底看不到 */
+.kr.sb-light .kr-sub{color:#1a2030;text-shadow:none}
+.kr.sb-light .kr-sub .z{color:#0b6f80}
+.kr.sb-light .kr-sub .o.kp{background-image:linear-gradient(90deg,var(--kr-hi,#0b8fa3) calc(var(--kp,0%) - 1.5px),var(--kr-edge,#ff5c8a) calc(var(--kp,0%) - 1.5px),var(--kr-edge,#ff5c8a) var(--kp,0%),#1a2030 var(--kp,0%));filter:none}
+.kr.sb-light .kr-sub .r.kp{background-image:linear-gradient(90deg,var(--kr-hi,#0b8fa3) calc(var(--kp,0%) - 1px),var(--kr-edge,#ff5c8a) calc(var(--kp,0%) - 1px),var(--kr-edge,#ff5c8a) var(--kp,0%),#3a4566 var(--kp,0%));filter:none}
+.kr-sbc-in{width:30px;height:26px;padding:0;border:1px solid var(--border);border-radius:8px;background:none;cursor:pointer}
 .kr-stage:fullscreen .kr-sub .o{font-size:calc(clamp(24px,4.4vw,60px) * var(--kr-sfs,1))}
 .kr-fs{position:absolute;right:10px;top:10px;width:36px;height:36px;border:0;border-radius:10px;background:rgba(0,0,0,.45);color:#fff;font-size:16px;cursor:pointer}
 .kr-title{position:absolute;left:14px;top:12px;right:56px;font-size:13px;font-weight:700;opacity:.9;text-shadow:0 1px 6px rgba(0,0,0,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -228,8 +242,9 @@ export function mountKaraoke(root, ctx) {
   };
 
   /* ---- 歌詞樣式（自訂）：存在 pref.ls，套成 .kr 上的 CSS 變數；歌詞框與畫面字幕都吃得到（全螢幕也是） ---- */
-  const LS_DEF = { fs: 1, sfs: 1, ord: 'orz', al: 'left', sal: 'center', hi: '', edge: '', font: '', bold: true, lh: 'n', past: 0.5, next: true };
+  const LS_DEF = { fs: 1, sfs: 1, ord: 'orz', al: 'left', sal: 'center', hi: '', edge: '', font: '', bold: true, lh: 'n', past: 0.5, next: true, sbg: 'grad', sbc: '#000000', sba: 0.6 };
   const HI = [['', ''], ['#ff5c8a', '#ffd84d'], ['#f59e0b', '#ff5c8a'], ['#8b6cff', '#ff5c8a'], ['#1fbf75', '#ffd84d'], ['#3d8bff', '#ffd84d']];
+  const SBC = ['#000000', '#1c2340', '#ffffff', '#0b8fa3', '#ff5c8a', '#8b6cff'];   // 字幕底色的快選色
   const FONT = { round: "'Huninn','M PLUS Rounded 1c',system-ui,sans-serif", serif: "'Noto Serif TC','Noto Serif JP','Songti TC','Hiragino Mincho ProN','Yu Mincho',serif" };
   const applyStyle = () => {
     const ls = pref.ls = Object.assign({}, LS_DEF, pref.ls || {}), st = wrap.style;
@@ -247,6 +262,13 @@ export function mountKaraoke(root, ctx) {
     set('--kr-pad', ls.lh === 'c' ? '3px' : ls.lh === 'w' ? '12px' : ''); set('--kr-lh', ls.lh === 'c' ? '1.3' : ls.lh === 'w' ? '1.7' : '');
     set('--kr-past', +ls.past !== 0.5 ? +ls.past : '');
     wrap.classList.toggle('nonext', !ls.next);
+    /* 字幕底色：顏色＋透明度轉成 rgba；預設維持原本的下緣漸層 */
+    const sbg = ['none', 'bar', 'box'].includes(ls.sbg) ? ls.sbg : 'grad', sbc = /^#[0-9a-f]{6}$/i.test(ls.sbc) ? ls.sbc : '#000000';
+    const sba = Math.min(1, Math.max(0.1, +ls.sba || 0.6)), rgb = [1, 3, 5].map(i => parseInt(sbc.slice(i, i + 2), 16));
+    ['none', 'bar', 'box'].forEach(k => wrap.classList.toggle('sb-' + k, sbg === k));
+    wrap.classList.toggle('sb-l', ls.sal === 'left');
+    wrap.classList.toggle('sb-light', (sbg === 'bar' || sbg === 'box') && sba >= 0.5 && (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255 > 0.62);
+    set('--kr-sbc', sbg === 'bar' || sbg === 'box' ? 'rgba(' + rgb.join(',') + ',' + sba + ')' : '');
   };
   const renderStyle = () => {
     const ls = pref.ls, P0 = $('.kr-style');
@@ -261,6 +283,8 @@ export function mountKaraoke(root, ctx) {
       <div class="row"><b>${esc(tr('字體'))}</b>${chip('font', '', tr('預設'))}${chip('font', 'round', tr('圓體'))}${chip('font', 'serif', tr('明體'))}<button type="button" class="kr-tg${ls.bold ? ' on' : ''}" data-ls="bold" data-t="1">${esc(tr('粗體'))}</button></div>
       <div class="row"><b>${esc(tr('行距'))}</b>${chip('lh', 'c', tr('緊密'))}${chip('lh', 'n', tr('標準'))}${chip('lh', 'w', tr('寬鬆'))}</div>
       <div class="row"><b>${esc(tr('唱過的句子'))}</b>${chip('past', 1, tr('照常'))}${chip('past', 0.5, tr('淡化'))}${chip('past', 0.25, tr('更淡'))}<button type="button" class="kr-tg${ls.next ? ' on' : ''}" data-ls="next" data-t="1">${esc(tr('字幕顯示下一句'))}</button></div>
+      <div class="row"><b>${esc(tr('字幕底色'))}</b>${chip('sbg', 'grad', tr('預設漸層'))}${chip('sbg', 'box', tr('字卡'))}${chip('sbg', 'bar', tr('整條色帶'))}${chip('sbg', 'none', tr('不要底色'))}</div>
+      ${ls.sbg === 'box' || ls.sbg === 'bar' ? `<div class="row"><b>${esc(tr('底色'))}</b>${SBC.map(c => `<button type="button" class="kr-sw${ls.sbc === c ? ' on' : ''}" data-sbc="${c}" title="${c}" style="background:${c}"></button>`).join('')}<label style="display:flex;align-items:center;gap:4px">${esc(tr('自訂'))} <input type="color" class="kr-sbc-in" value="${esc(ls.sbc || '#000000')}"></label>${chip('sba', 0.35, tr('淡'))}${chip('sba', 0.6, tr('適中'))}${chip('sba', 0.85, tr('深'))}${chip('sba', 1, tr('不透明'))}</div>` : ''}
       <div class="row"><button type="button" class="kr-tg" data-lsreset="1">${esc(tr('恢復預設'))}</button></div>`;
   };
   $('.kr-style').addEventListener('click', e => {
@@ -268,12 +292,14 @@ export function mountKaraoke(root, ctx) {
     const ls = pref.ls;
     if (b.dataset.lsreset) pref.ls = Object.assign({}, LS_DEF);
     else if (b.dataset.hi != null) { ls.hi = b.dataset.hi; ls.edge = b.dataset.edge; }
+    else if (b.dataset.sbc) ls.sbc = b.dataset.sbc;
     else if (b.dataset.t) ls[b.dataset.ls] = !ls[b.dataset.ls];
-    else if (b.dataset.ls) { const k = b.dataset.ls, v = b.dataset.v; ls[k] = ['fs', 'sfs', 'past'].includes(k) ? +v : v; }
+    else if (b.dataset.ls) { const k = b.dataset.ls, v = b.dataset.v; ls[k] = ['fs', 'sfs', 'past', 'sba'].includes(k) ? +v : v; }
     else return;
     savePref(); applyStyle(); renderStyle();
   });
   $('.kr-style').addEventListener('input', e => {
+    if (e.target.classList.contains('kr-sbc-in')) { pref.ls.sbc = e.target.value; savePref(); applyStyle(); root.querySelectorAll('[data-sbc]').forEach(x => x.classList.remove('on')); return; }
     if (!e.target.classList.contains('kr-hic')) return;
     pref.ls.hi = e.target.value; pref.ls.edge = '#ffd84d'; savePref(); applyStyle();
     root.querySelectorAll('.kr-sw').forEach(x => x.classList.remove('on'));
