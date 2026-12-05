@@ -1,10 +1,10 @@
 /* ---------- 首頁的二選一問卷（約 2～3 分鐘） ----------
-   18 題，每題兩個選項。前半是「幫你調設定」（伺服器、外觀、首頁、常用功能…），後半是給我們的反饋。
+   23 題，每題兩個選項。前半是「幫你調設定」（伺服器、外觀、首頁、常用功能…），後半是給我們的反饋。
    做完先列出「依你的回答可以幫你這樣調整」讓使用者勾選，按下才套用；答案匿名送到 Worker 的 /survey（後台看統計）。
    用法：const m = await import('./js/survey.js'); m.openSurvey({ tr, plan(a) → [{ k, t }], apply(a, keys), submit(payload) → Promise, onClose })
    這個檔只管畫面；題目怎麼對應到設定（plan／apply）寫在 js/app.js 的 _surveyPlan／_surveyApply。 */
 
-export const SURVEY_V = 1;
+export const SURVEY_V = 2;   // 2：加了 5 題「對最近更新的看法」
 // k：'cfg' 會幫你調設定、'fb' 只是反饋。hint 顯示在題目下面
 export const QUESTIONS = [
   { id: 'srv', k: 'cfg', q: '你主要玩哪一服？', a: ['台服', '日服'], hint: '首頁、活動與卡池都會顯示這一服的資料' },
@@ -24,6 +24,12 @@ export const QUESTIONS = [
   { id: 'dense', k: 'fb', q: '每一頁的資訊量？', a: ['剛剛好', '太多太雜'] },
   { id: 'next', k: 'fb', q: '最希望我們先加強哪一邊？', a: ['資料準確與修正', '更多新功能'] },
   { id: 'ai', k: 'fb', q: 'AI 功能（站內助手、歌詞辨識）？', a: ['常用', '很少用'] },
+  // 對最近更新的看法（只收反饋，不改設定）
+  { id: 'upfreq', k: 'fb', q: '最近的更新頻率？', a: ['剛剛好，繼續', '太頻繁，跟不上'] },
+  { id: 'upnote', k: 'fb', q: '更新紀錄想看多詳細？', a: ['兩句重點就好', '想看完整說明'] },
+  { id: 'upnew', k: 'fb', q: '有新功能時，要在首頁提醒你嗎？', a: ['要提醒', '不用，自己會看'] },
+  { id: 'upbeta', k: 'fb', q: 'Beta 功能（練歌房、3D 試衣間…）？', a: ['願意先試', '等穩定再用'] },
+  { id: 'upbest', k: 'fb', q: '最近的改版，整體覺得？', a: ['變好用了', '還不習慣'] },
   { id: 'rec', k: 'fb', q: '會推薦本站給朋友嗎？', a: ['會', '還不會'] },
 ];
 
@@ -133,7 +139,7 @@ export function openSurvey(o) {
       card.appendChild(list);
     } else card.appendChild(el('p', 'sv-p', tr('你目前的設定已經跟回答一致，不需要調整。')));
     card.appendChild(el('p', 'sv-p', tr('還有什麼想跟我們說的嗎？（選填，最多 300 字）')));
-    const ta = el('textarea', 'sv-note'); ta.maxLength = 300; ta.placeholder = tr('例如：想要的功能、哪裡不好用、哪裡壞掉了…'); card.appendChild(ta);
+    const ta = el('textarea', 'sv-note'); ta.maxLength = 300; ta.placeholder = tr('例如：對最近更新的想法、想要的功能、哪裡不好用…'); card.appendChild(ta);
     const acts = el('div', 'sv-acts');
     const status = el('span', 'sv-n', ''); status.style.marginRight = 'auto'; status.setAttribute('role', 'status'); acts.appendChild(status);
     const fbOnly = el('button', 'sv-btn', tr('只送出反饋')); fbOnly.type = 'button';

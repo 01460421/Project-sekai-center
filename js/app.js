@@ -1721,7 +1721,7 @@ class Component extends DCLogic {
     }
     if (back) setTimeout(() => this._toast('已接回離開前的位置'), 900);
   }
-  /* ---------- 首頁的二選一問卷（js/survey.js，按下才載入）：18 題，依答案幫使用者調設定，答案匿名送到 Worker ---------- */
+  /* ---------- 首頁的二選一問卷（js/survey.js，按下才載入）：23 題，依答案幫使用者調設定，答案匿名送到 Worker ---------- */
   _surveyOn(s) {
     if (s.page !== 'home') return false;
     try {
@@ -1785,7 +1785,7 @@ class Component extends DCLogic {
   async openSurvey() {
     if (this._svOpen) return; this._svOpen = true;
     try {
-      const m = await import('./js/survey.js?v=fbe69c16c0');
+      const m = await import('./js/survey.js?v=e195d79a11');
       m.openSurvey({
         tr: x => this._introTr(x),
         plan: a => this._surveyPlan(a),
@@ -5442,7 +5442,7 @@ class Component extends DCLogic {
   /* 3D 試衣間：程式 js/cos3d.js（three.js 在 vendor/three/，真的要畫才載）＋服裝表＋3D 對照表，進頁才抓 */
   loadCos3d() {
     if (this._c3P) { if (this.c3Pending) this.c3Pending(); return this._c3P; }
-    this._c3P = Promise.all([import(scData('costumes.js')), import(scData('costume3d.js')), this.c3Vals ? null : import('./js/cos3d.js?v=0c3d8ea419')]).then(([m, c, js]) => {
+    this._c3P = Promise.all([import(scData('costumes.js')), import(scData('costume3d.js')), this.c3Vals ? null : import('./js/cos3d.js?v=a87eb35e9d')]).then(([m, c, js]) => {
       if (js) Object.assign(this, js.c3Members.call(this));
       this._c3Opt = null;
       this.setState({ c3: { rows: m.COSTUMES || [], colors: m.COS_COLORS || [], map: c.C3 || {}, bt: c.C3_BT || {}, def: c.C3_DEF || {} } }, () => { this.c3Pending(); this.c3Apply(); });
@@ -5618,7 +5618,7 @@ class Component extends DCLogic {
         this.api('/admin/asr-job').catch(() => null),
         this.api('/admin/yt-inst').catch(() => null),
         this.api('/admin/survey').catch(() => null),
-        import('./js/survey.js?v=fbe69c16c0').then(m => m.QUESTIONS).catch(() => []),
+        import('./js/survey.js?v=e195d79a11').then(m => m.QUESTIONS).catch(() => []),
       ]).then(r => { this._svQ = r[10] || []; this.setState({ admSecrets: (r[5] && r[5].secrets) || null, admLyrLog: r[6] || null, admAsrJob: r[7] || null, admYtInst: r[8] || null, admSurvey: (r[9] && typeof r[9].n === 'number') ? r[9] : null }); return r; });   // 問卷統計格式不對（例如回 {}）就當沒有，免得 renderVals 讀 v.dev.m 整站崩潰
       this.setState({ crPend: (co && co.orders) || [], admUsage: au || null });
       const auto = ((ap && ap.users) || []).filter(x => String(x.reviewed_by || '') === 'system:auto');
@@ -10383,7 +10383,7 @@ class Component extends DCLogic {
       });
     }
     { /* 問卷也不是分頁：打「問卷」「意見」「回饋」「建議」都找得到 */
-      const n = '二選一問卷', sub = '18 題、約 2 分鐘：依回答調好設定，也把意見告訴我們', run = () => this.go('x_survey');
+      const n = '二選一問卷', sub = '23 題、約 3 分鐘：依回答調好設定，也把意見告訴我們', run = () => this.go('x_survey');
       if (q) { const sc = lvl(n, 100) || lvl('問卷', 98) || (hits(n + ' 問卷 意見 回饋 反饋 建議 調查 survey feedback') ? 80 : 0); if (sc) add(sc, { tag: '開啟', tagBg: '#3f8cf3', main: n, sub, run }); }
     }
     if (q) {
@@ -12412,7 +12412,7 @@ class Component extends DCLogic {
           /* AI 金鑰（worker/src/secrets.js）：後台貼上就加密存 D1，Cloudflare 沒設的才會用到；這裡只看得到狀態與末四碼 */
           secRows: (s.admSecrets || []).map(x => ({
             name: x.name,
-            label: x.name === 'GEMINI_API_KEY' ? 'Gemini（AI 聽歌辨識歌詞、站內助手的 Gemini 路）' : x.name === 'YOUTUBE_API_KEY' ? 'YouTube Data API v3（搜完整版伴奏，讓完整版也能去人聲）' : x.name,
+            label: x.name === 'GEMINI_API_KEY' ? 'Gemini（AI 聽歌辨識歌詞、站內助手的 Gemini 路）' : x.name === 'YOUTUBE_API_KEY' ? 'YouTube Data API v3（搜完整版伴奏，讓完整版也能去人聲）' : x.name === 'SUPPORT_BOT_TOKEN' ? '每日客服排程金鑰（自己產生一串 32 字以上的亂碼，同一串也要存到 Claude 的排程環境）' : x.name,
             status: !x.set ? '尚未設定' : x.source === 'cloudflare' ? '已設定（Cloudflare）' + (x.overridden ? '，後台存的這把不會用到' : '') : '已設定（後台，末四碼 ' + (x.last4 || '????') + '，' + (x.updated_at ? new Date(x.updated_at).toLocaleString('zh-TW', { hour12: false }) : '') + '）',
             fg: x.set ? 'var(--good,#1f9d63)' : 'var(--bad,#d0435a)',
             canDel: x.source === 'admin' || !!x.last4,

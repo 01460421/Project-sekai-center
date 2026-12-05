@@ -3,7 +3,7 @@
    - Cloudflare 上用 wrangler secret 設的同名金鑰永遠優先；後台存的只在 Cloudflare 沒設時補上。
    - 每個 Worker 執行個體最多每 60 秒讀一次 D1，改完一分鐘內全站生效。
    - 後台只看得到「有沒有設、來源、末四碼、更新時間」，原文不會再回傳給任何人。 */
-export const SECRET_NAMES = ['GEMINI_API_KEY', 'YOUTUBE_API_KEY'];
+export const SECRET_NAMES = ['GEMINI_API_KEY', 'YOUTUBE_API_KEY', 'SUPPORT_BOT_TOKEN'];   // SUPPORT_BOT_TOKEN：每日客服排程讀留言用（supportbot.js）
 const TTL = 60_000;
 let _cache = { at: 0, vals: {} }, _schema = null;
 const _inj = new WeakMap();   // env → 這個 env 上哪些金鑰是後台補進去的（區分 Cloudflare 原本就有的）
