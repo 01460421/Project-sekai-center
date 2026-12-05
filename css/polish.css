@@ -86,3 +86,5 @@ button[data-v="virtual"][aria-pressed],button[data-v="sekai"][aria-pressed]{min-
 :is([aria-pressed="true"],[aria-selected="true"]) img[src*="img/ui/"]{filter:brightness(0) invert(1)}
 /* 符號一律用文字字形：▶ ♥ ↗ 這類在 iOS 會被換成彩色 emoji */
 body{font-variant-emoji:text}
+/* 手機頁首：綁了玩家 ID 之後頭像鈕也擠進來，標題只剩一個字。窄螢幕收掉深淺色鈕（設定頁和「更多」裡都有）與伺服器鈕上的語言小標，間距縮一點 */
+@media (max-width:480px){.app-head{gap:8px!important}.app-head .hd-th,.app-head .srv-btn .srv-lang{display:none!important}}
