@@ -1980,17 +1980,17 @@ class Component extends DCLogic {
     else a = new Audio(url);
     a.__sbOwn = true; a._cands = cands;   // __sbOwn：js/sb-fallback.js 不要自己把網址換到鏡像（它換的鏡像沒有音檔），由 _recover 照順序換
     a.preload = 'auto'; try { a.volume = 0; } catch (e) {}
-    a._st = 0; a._fi = false; a._fo = false; a._abn = abn; a._full = isOst; a._live = false; a._rec = false; a._retry = false;
+    a._st = 0; a._fi = false; a._fo = false; a._re = 0; a._abn = abn; a._full = isOst; a._live = false; a._rec = false; a._retry = false;
     a._tok = (this._aTok = (this._aTok || 0) + 1);   // 這次載入的序號：iPhone／iPad 共用同一個 audio，舊歌晚到的 play() 失敗要認得出來、不能算到新歌頭上
     // 系統（鎖定畫面、耳機、來電）直接暫停或繼續 audio 時，播放器的狀態跟著變；淡出、曲終、換歌的暫停不算
     a.onpause = () => { if (a === this._audio && !a._fo && !a._switching && !a.ended && this.state.playAbn) this.setState({ playAbn: '' }); this._msSoon(); };
     a.onplay = () => { if (a === this._audio && !this.state.playAbn) this.setState({ playAbn: a._abn }); this._msSoon(); };
-    a.onloadedmetadata = () => { const st = (!this.state.plFull && !a._full && a.duration && a.duration > c.start + c.fin + c.fout + 2) ? c.start : 0; a._st = st; const at = Math.max(st, a._resume || 0); a._resume = 0; if (at) { try { a.currentTime = at; } catch (e) {} } if (a === this._audio) this.setState({ plDur: a.duration || 0 }); };   // _resume：被系統收掉重載後接回原本播到的秒數
+    a.onloadedmetadata = () => { const st = (!this._one() && !this.state.plFull && !a._full && a.duration && a.duration > c.start + c.fin + c.fout + 2) ? c.start : 0; a._st = st; const at = Math.max(st, a._resume || 0); a._resume = 0; if (at) { try { a.currentTime = at; } catch (e) {} } if (a === this._audio) this.setState({ plDur: a.duration || 0 }); };   // _resume：被系統收掉重載後接回原本播到的秒數
     return a;
   }
   _wire(a) {   // 綁定「目前曲」事件：淡入、到點淡出／交叉、結束／錯誤前進
     const c = this._AC;
-    a.onplaying = () => { this._errRun = 0; a._switching = false; a._live = true; if (!a._fi) { a._fi = true; this._fadeTo(a, c.vol, this.state.plFull ? 1.2 : c.fin); } };
+    a.onplaying = () => { this._errRun = 0; a._switching = false; a._live = true; a._liveAt = Date.now(); if (!a._fi) { a._fi = true; this._fadeTo(a, c.vol, this.state.plFull ? 1.2 : c.fin); } };
     a.ontimeupdate = () => {
       if (a !== this._audio) return;
       /* 進度回報：每 400ms 才 setState 一次，播放器收合時不報（renderVals 很重，別為看不到的進度條重算） */
@@ -2010,7 +2010,16 @@ class Component extends DCLogic {
         else this._fadeTo(a, 0, c.fout, () => { if (this._queue && ni >= 0) this._onEnded(); else { try { a.pause(); } catch (e) {} this.setState({ playAbn: '' }); } });
       }
     };
-    a.onended = () => { if (a === this._audio && !a._fo && (a._live || !this._one())) this._onEnded(); };   // 共用 audio：上一首殘留的 ended 不算
+    /* 共用 audio：上一首殘留的 ended 不算。iPad Safari 在載入時跳秒，會剛出聲就丟 ended（實測：每 0.2 秒換一次歌、一直沒聲音）：
+       開始出聲 2.5 秒內的 ended 當誤報，從頭重播一次；5 秒內自動換歌超過 5 次就停下來，不要無限循環 */
+    a.onended = () => {
+      if (a !== this._audio || a._fo || !(a._live || !this._one())) return;
+      const t = Date.now();
+      if (t - (a._liveAt || 0) < 2500 && !a._re) { a._re = 1; a._st = 0; try { a.currentTime = 0; a.play().catch(() => {}); } catch (e) {} return; }
+      this._endT = (this._endT || []).filter(x => t - x < 5000).concat(t);
+      if (this._endT.length > 5) { this._endT = []; try { a.pause(); } catch (e) {} this.setState({ playAbn: '' }); this._toast('播放一直中斷，已先暫停'); this.teleErr('audio-loop ' + (this._os() || 'pc')); return; }
+      this._onEnded();
+    };
     /* 台服獨佔曲（如 11011 ハオ、11012 前ノハナシ）的 mp3 只在 sekai-tc-assets 桶，jp 桶 404；
        反過來 JP 曲在 tc 桶也 404。先試 jp、失敗再換 tc 桶重載一次，兩邊都沒有才算真的失敗。 */
     /* 沒有 a.error 的 error 事件是換 src 後殘留的舊事件（load() 中止舊抓取），忽略 */
@@ -7583,7 +7592,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=91dd10c10c').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=79a467d091').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=58b93d8b42').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=79a467d091').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {

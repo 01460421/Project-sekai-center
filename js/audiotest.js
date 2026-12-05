@@ -16,6 +16,7 @@ export function run(app) {
     <div style="font-size:12px;color:#555;margin:6px 0 10px">依序按下面每顆按鈕，各等 5 秒，再把整頁截圖傳給我。測試曲：アイ（${abn}）</div>
     <div style="font-size:12px;background:#f6f6f6;border-radius:8px;padding:8px;word-break:break-all">${esc(navigator.userAgent)}<br>os-ios：${de.classList.contains('os-ios')}　standalone：${!!(navigator.standalone || matchMedia('(display-mode: standalone)').matches)}　referrer meta：${esc((document.querySelector('meta[name=referrer]') || {}).content || '無')}</div>
     <div data-btns style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">${SRC.map((s, i) => `<button type="button" data-i="${i}" style="padding:9px 14px;border-radius:10px;border:0;background:#0eb3c5;color:#fff;font-weight:700">${esc(s[0])}</button>`).join('')}
+      <button type="button" data-seek style="padding:9px 14px;border-radius:10px;border:0;background:#7a5cd0;color:#fff;font-weight:700">鏡像＋跳到 10 秒</button>
       <button type="button" data-eng style="padding:9px 14px;border-radius:10px;border:0;background:#111;color:#fff;font-weight:700">用站內播放器播</button>
       <button type="button" data-stop style="padding:9px 14px;border-radius:10px;border:1px solid #ccc;background:#fff">全部停止</button></div>
     <div data-log style="font:12px/1.55 ui-monospace,Menlo,monospace;white-space:pre-wrap"></div>`;
@@ -43,6 +44,15 @@ export function run(app) {
       log('播放器', '來源 ' + (a.src || '').replace(/^https:\/\/([^/]+).*$/, '$1') + '　共用 audio：' + (a === app._oneEl));
       if (!a.__atw) { a.__atw = 1; watch(a, '播放器'); }
       setTimeout(() => log('播放器', '5 秒後：' + (a.paused ? '停住' : '在播') + '　時間 ' + (a.currentTime || 0).toFixed(1) + 's　state.playAbn=' + (app.state.playAbn || '空')), 5000);
+      return;
+    }
+    if (b.hasAttribute('data-seek')) {   // 站內播放器以前的做法：一載好就跳到第 10 秒（試聽起點）
+      stopAll();
+      const a = new Audio(); els.push(a); watch(a, '跳 10 秒');
+      a.preload = 'auto'; a.src = SRC[1][1];
+      a.addEventListener('loadedmetadata', () => { try { a.currentTime = 10; log('跳 10 秒', '已設定 currentTime=10'); } catch (er) { log('跳 10 秒', '設定失敗 ' + er.message, true); } }, { once: true });
+      a.play().then(() => log('跳 10 秒', 'play() 成功')).catch(er => log('跳 10 秒', 'play() 被拒：' + (er && er.name), true));
+      setTimeout(() => log('跳 10 秒', '5 秒後：' + (a.paused ? '停住' : '在播') + '　時間 ' + (a.currentTime || 0).toFixed(1) + 's　ended=' + a.ended), 5000);
       return;
     }
     const i = +b.dataset.i; if (isNaN(i)) return;
