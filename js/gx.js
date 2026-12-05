@@ -3,7 +3,7 @@
        素材都是遊戲原圖、存在本站（img/gx、img/unit）：
        · 最底層鋪該團的官方場景背景（很淡，往下漸隱）
        · 頁面右上角團徽浮水印、主要按鈕前面一個白色團徽、選中的分頁籤用團徽取代序號
-       · 頁首標題前、側欄底部各站一位團員的 Q 版（每次開站隨機），空白／載入中的提示上面也有一位
+       · 頁首標題前（只有寬螢幕，手機頁首太擠）、側欄底部各站一位團員的 Q 版（每次開站隨機），空白／載入中的提示上面也有一位
        只用 CSS 偽元素，不動 React 管的節點。
    二、防複製（擋不住截圖與開發者工具，只是提高門檻、留出處）：
        · 選取超過 60 字複製時，結尾自動附「出自 SEKAI 資源中心＋網址」
@@ -28,7 +28,7 @@ const CSS = `
   animation:gxBob 3.6s ease-in-out infinite;pointer-events:none}
 :root.gx .side-nav button[aria-current="page"]{position:relative}
 :root.gx .side-nav button[aria-current="page"]::after{content:"";width:16px;height:16px;margin-left:auto;flex:none;background:var(--gx-logo) center/contain no-repeat}
-:root.gx .app-head::before{content:"";width:38px;height:38px;flex:none;margin-right:-2px;background:var(--gx-sd) center bottom/contain no-repeat}
+@media (min-width:901px){:root.gx .app-head::before{content:"";width:38px;height:38px;flex:none;margin-right:-2px;background:var(--gx-sd) center bottom/contain no-repeat}}
 :root.gx .empty::before{content:"";display:block;width:76px;height:61px;margin:0 auto 10px;background:var(--gx-sd2) center/contain no-repeat}
 @keyframes gxBob{50%{transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){:root.gx .side-nav::after{animation:none}}

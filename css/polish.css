@@ -84,3 +84,5 @@ button[data-v="virtual"][aria-pressed],button[data-v="sekai"][aria-pressed]{min-
 [data-k="pwNew"] ~ div > button:disabled{opacity:.45;cursor:not-allowed}
 /* 自製小圖示（img/ui/）在選中的實心按鈕上改成白色，不然同色圖形會融進底色 */
 :is([aria-pressed="true"],[aria-selected="true"]) img[src*="img/ui/"]{filter:brightness(0) invert(1)}
+/* 符號一律用文字字形：▶ ♥ ↗ 這類在 iOS 會被換成彩色 emoji */
+body{font-variant-emoji:text}
