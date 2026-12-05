@@ -38,6 +38,19 @@ const CSS = `
 .amp-mini{position:fixed;z-index:58;right:96px;bottom:24px;width:min(360px,calc(100vw - 120px));display:flex;align-items:center;gap:10px;padding:7px 8px 7px 7px;border-radius:18px;
   background:color-mix(in oklab,var(--card) 82%,transparent);border:1px solid var(--border);box-shadow:0 12px 34px -12px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);
   color:var(--text);font-family:inherit;cursor:pointer;user-select:none;-webkit-user-select:none;transition:opacity .2s}
+/* 收成圓形唱片：封面轉圈、中間圓孔放播放鍵、外圈是進度環；點一下展開回播放列 */
+.amp-mini .am-min svg{width:20px;height:20px;transform:rotate(-45deg)}
+.amp-mini .am-hole{display:none}
+.amp-mini.disc{width:62px;height:62px;padding:3px;gap:0;border-radius:50%;border:0;justify-content:center;
+  background:conic-gradient(var(--accent-solid,var(--accent)) var(--amp-p,0%),color-mix(in oklab,var(--card) 70%,transparent) 0);animation:ampDiscIn .32s cubic-bezier(.34,1.45,.44,1)}
+.amp-mini.disc>:not(.am-art):not(.am-hole){display:none!important}
+.amp-mini.disc .am-art{width:56px;height:56px;border-radius:50%;box-shadow:none}
+.amp-mini.disc.on .am-art{animation:ampSpin 9s linear infinite}
+.amp-mini.disc .am-hole{display:grid;place-items:center;position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:rgba(10,14,28,.55);color:#fff;pointer-events:none}
+.amp-mini.disc .am-hole svg{width:12px;height:12px}
+@keyframes ampSpin{to{transform:rotate(360deg)}}
+@keyframes ampDiscIn{from{transform:scale(.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.amp-mini.disc.on .am-art,.amp-mini.disc{animation:none}}
 .amp-mini .am-art{width:44px;height:44px;border-radius:10px;flex:none;object-fit:cover;background:var(--card-2);box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .amp-mini .am-ph{display:grid;place-items:center;color:var(--text-3)}.amp-mini .am-ph svg{width:22px;height:22px}
 .amp-mini .am-t{flex:1;min-width:0;line-height:1.25}
@@ -47,7 +60,7 @@ const CSS = `
 .amp-mini button svg{width:22px;height:22px}.amp-mini button:hover{background:var(--card-2)}
 .amp-mini .am-bar{position:absolute;left:14px;right:14px;bottom:2px;height:2px;border-radius:2px;background:color-mix(in oklab,var(--text) 10%,transparent);overflow:hidden}
 .amp-mini .am-bar i{display:block;height:100%;width:0;background:var(--accent-solid,var(--accent))}
-@media (max-width:820px){.amp-mini{left:12px;right:84px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+@media (max-width:820px){.amp-mini{left:12px;right:84px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}.amp-mini.disc{left:auto;width:62px}}
 :root.vv-fix .amp-mini{translate:0 var(--vv-fix,0px)}:root.vv-gap:not(.vv-fix) .amp-mini{translate:0 var(--vv-gap,0px)}
 :root.sw-no-amp .amp-mini,:root.sw-no-amp .amp-full,body.kb-open .amp-mini{display:none!important}
 :root.amp-on .pl-old{display:none!important}
@@ -243,14 +256,26 @@ async function fetchLyrics(abn, force) {
 }
 
 /* ---- 迷你播放器 ---- */
+const DISCK = 'sekai-amp-disc';
+const discOn = () => { try { return localStorage.getItem(DISCK) === '1'; } catch (e) { return false; } };
+function setDisc(on) {
+  try { on ? localStorage.setItem(DISCK, '1') : localStorage.removeItem(DISCK); } catch (e) {}
+  const m = ui && ui.mini; if (!m) return;
+  m.classList.toggle('disc', on); m.title = on ? tr('展開播放器') : ''; m.setAttribute('aria-label', tr(on ? '展開播放器' : '播放器'));
+  syncMini();
+}
 function buildMini() {
   const m = document.createElement('div');
   m.className = 'amp-mini'; m.setAttribute('role', 'region'); m.setAttribute('aria-label', tr('播放器'));
   m.innerHTML = `<span class="am-art am-ph">${IC.note}</span><div class="am-t"><b></b><span></span></div>
-    <button type="button" class="am-pp" aria-label="${esc(tr('播放'))}">${IC.play}</button><button type="button" class="am-nx" aria-label="${esc(tr('下一首'))}">${IC.next}</button><div class="am-bar"><i></i></div>`;
+    <button type="button" class="am-pp" aria-label="${esc(tr('播放'))}">${IC.play}</button><button type="button" class="am-nx" aria-label="${esc(tr('下一首'))}">${IC.next}</button>
+    <button type="button" class="am-min" aria-label="${esc(tr('收成唱片'))}" title="${esc(tr('收成唱片'))}">${IC.down}</button><span class="am-hole"></span><div class="am-bar"><i></i></div>`;
+  if (discOn()) m.classList.add('disc');
   m.addEventListener('click', e => {
     if (e.target.closest('.am-pp')) { e.stopPropagation(); if (curSong() || audio()) A._plCtl('toggle'); else openFull('lib'); sync(); return; }
     if (e.target.closest('.am-nx')) { e.stopPropagation(); A._plCtl('next'); setTimeout(sync, 120); return; }
+    if (e.target.closest('.am-min')) { e.stopPropagation(); setDisc(true); return; }
+    if (m.classList.contains('disc')) { setDisc(false); return; }   // 唱片：點一下展開回播放列
     openFull(curSong() ? '' : 'lib');
   });
   document.body.appendChild(m);
@@ -266,7 +291,10 @@ function syncMini() {
   m.querySelector('.am-t span').textContent = title ? (subOf(s) || (on ? tr('播放中') : tr('已暫停'))) : tr('點這裡選歌或打開播放清單');
   const pp = m.querySelector('.am-pp'); pp.innerHTML = on ? IC.pause : IC.play; pp.setAttribute('aria-label', tr(on ? '暫停' : '播放'));
   m.querySelector('.am-nx').style.display = (A._queue && A._queue.length > 1) ? '' : 'none';
-  const a = audio(); m.querySelector('.am-bar i').style.width = (a && a.duration ? Math.min(100, a.currentTime / a.duration * 100) : 0) + '%';
+  const a = audio(), pct = (a && a.duration ? Math.min(100, a.currentTime / a.duration * 100) : 0);
+  m.querySelector('.am-bar i').style.width = pct + '%';
+  m.classList.toggle('on', on);
+  if (m.classList.contains('disc')) { m.style.setProperty('--amp-p', pct.toFixed(1) + '%'); const h = m.querySelector('.am-hole'); const ic = on ? 'pause' : 'play'; if (h.dataset.ic !== ic) { h.dataset.ic = ic; h.innerHTML = IC[ic]; } }
 }
 
 /* ---- 全螢幕 ---- */
