@@ -1,9 +1,10 @@
 /* ---------- 遊戲元素（六團版）＋防複製（js/app.js 開站後才載這支，主程式沒有預算） ----------
-   一、遊戲元素：選了「團體主題色」（<html class="unit-xx">）或六個セカイ版之一時才出現，素材都是遊戲原圖、存在本站（img/gx、img/unit）：
+   一、遊戲元素：選了「團體主題色」（<html class="unit-xx">）或六個セカイ版之一就用那一團；沒選的隨機挑一團、每 5 分鐘換一團（文青版不加）。
+       素材都是遊戲原圖、存在本站（img/gx、img/unit）：
        · 最底層鋪該團的官方場景背景（很淡，往下漸隱）
        · 頁面右上角團徽浮水印、主要按鈕前面一個白色團徽、選中的分頁籤用團徽取代序號
        · 頁首標題前、側欄底部各站一位團員的 Q 版（每次開站隨機），空白／載入中的提示上面也有一位
-       只用 CSS 偽元素，不動 React 管的節點；不選團體就完全不出現。
+       只用 CSS 偽元素，不動 React 管的節點。
    二、防複製（擋不住截圖與開發者工具，只是提高門檻、留出處）：
        · 選取超過 60 字複製時，結尾自動附「出自 SEKAI 資源中心＋網址」
        · 一般頁面的圖片不能右鍵另存、拖曳、iOS 長按存圖；卡面下載、製作工具這類本來就要存圖的頁面不擋，產生出來的圖（blob:／data:）也不擋 */
@@ -36,12 +37,20 @@ const CSS = `
 `;
 
 const pick = a => a[Math.floor(Math.random() * a.length)];
-let cur = '', sds = {};
+const UNITS = Object.keys(MEMBERS), ROTATE_MS = 5 * 60 * 1000;
+let cur = '', sds = {}, auto = pick(UNITS);
 function unitNow() {
   const c = root.classList;
-  for (const u of Object.keys(MEMBERS)) if (c.contains('unit-' + u)) return u;
+  for (const u of UNITS) if (c.contains('unit-' + u)) return u;
   for (const k of Object.keys(SKIN_UNIT)) if (c.contains('skin-' + k)) return SKIN_UNIT[k];
-  return '';
+  return c.contains('skin-literary') ? '' : auto;   // 沒選團體：用輪播中的那一團
+}
+// 沒選團體時定時換一團（跟上一團不同）；分頁在背景時不換，回來才換
+function rotate() {
+  if (document.hidden) return;
+  auto = pick(UNITS.filter(u => u !== auto));
+  sds = {};   // 換團順便換一組團員
+  apply();
 }
 function apply() {
   const u = unitNow();
@@ -72,7 +81,8 @@ function init() {
   apply(); guardSave();
   new MutationObserver(() => { apply(); guardSave(); }).observe(root, { attributes: true, attributeFilter: ['class'] });
   addEventListener('popstate', guardSave);
-  setInterval(guardSave, 2000);   // 站內換頁走 pushState，沒有事件可聽；兩秒對一次就夠
+  setInterval(guardSave, 2000);
+  setInterval(rotate, ROTATE_MS);   // 站內換頁走 pushState，沒有事件可聽；兩秒對一次就夠
 
   // 長段複製附出處；輸入框、短字串（ID、曲名）不動
   document.addEventListener('copy', e => {
