@@ -17,6 +17,7 @@
  * 申請者要能把它寫進遊戲內自我介紹,我們才認為他真的登得進那個帳號。
  */
 
+import { aiFetch } from './relay.js';
 import {
   now, addEvent, listAdmins, getUser, uidClaimedBy,
   saveReview, autoApprove, logAdmin, aiUsedTodaySite,
@@ -193,7 +194,7 @@ async function aiJudge(env, noteText) {
       content: '<applicant_text>\n' + noteText + '\n</applicant_text>',
     }],
   };
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
+  const r = await aiFetch(env)('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
       'content-type': 'application/json',

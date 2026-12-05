@@ -15,6 +15,15 @@ class_name = "GameTracker"
 tag = "v1"
 new_sqlite_classes = ["GameTracker"]
 
+# AI 中繼：Claude／Gemini 的請求固定從美國西岸送出（香港機房會被兩家的 API 拒絕），見 src/relay.js
+[[durable_objects.bindings]]
+name = "AI_RELAY"
+class_name = "AiRelay"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["AiRelay"]
+
 # 看門狗：alarm 失敗只會重試 6 次，鏈斷了就永遠不再跑。
 # 每分鐘來敲一次，沒排程就把它重新排起來。
 [triggers]

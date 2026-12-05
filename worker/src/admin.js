@@ -9,6 +9,7 @@
    個資最小化：送進 Claude 的快照只有聚合數字與活動榜線，沒有 email、Google sub、
    Discord id，也沒有玩家 uid —— 這些欄位對「回答統計問題」毫無幫助，帶出去只是風險。 */
 
+import { aiFetch } from './relay.js';
 import { allowOrigin, corsHeaders, preflight } from './cors.js';
 import { handleDashboard } from './dashboard.js';
 import { listUsers, reviewUser, setAdmin, getUser, logAdmin, listAdminLog,
@@ -237,7 +238,7 @@ async function askClaude(env, snapshot, prompt, withFallback = true) {
     headers['anthropic-beta'] = FALLBACK_BETA;
   }
 
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
+  const r = await aiFetch(env)('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers,
     body: JSON.stringify(body),
@@ -350,7 +351,7 @@ export async function chatClaude(env, { messages, tools, system, profile }) {
         : t);
   }
 
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
+  const r = await aiFetch(env)('https://api.anthropic.com/v1/messages', {
     method: 'POST', headers, body: JSON.stringify(body),
     signal: AbortSignal.timeout(120_000),
   });
@@ -699,7 +700,7 @@ export async function handleAdmin(req, env, url, user) {
           const bd = JSON.stringify({ model: env.AI_MODEL || MODEL, max_tokens: 16,
             messages: [{ role: 'user', content: '請只回一個字：好。以下是資料：' + filler }] });
           try {
-            const r = await fetch('https://api.anthropic.com/v1/messages',
+            const r = await aiFetch(env)('https://api.anthropic.com/v1/messages',
               { method: 'POST', headers: base, body: bd, signal: AbortSignal.timeout(60000) });
             const raw = await r.text();
             let pj = null; try { pj = JSON.parse(raw); } catch (e) {}
@@ -724,7 +725,7 @@ export async function handleAdmin(req, env, url, user) {
       for (const [label, opt] of cases) {
         const bd = mkBody(opt);
         try {
-          const r = await fetch('https://api.anthropic.com/v1/messages',
+          const r = await aiFetch(env)('https://api.anthropic.com/v1/messages',
             { method: 'POST', headers: hdr, body: bd, signal: AbortSignal.timeout(30000) });
           const raw = await r.text();
           let pj = null; try { pj = JSON.parse(raw); } catch (e) {}
@@ -746,7 +747,7 @@ export async function handleAdmin(req, env, url, user) {
       const out = [];
       for (const t of trials) {
         try {
-          const r = await fetch('https://api.anthropic.com/v1/messages',
+          const r = await aiFetch(env)('https://api.anthropic.com/v1/messages',
             { method: 'POST', headers: t.headers, body, signal: AbortSignal.timeout(30000) });
           const raw = await r.text();
           let parsed = null; try { parsed = JSON.parse(raw); } catch (e) {}

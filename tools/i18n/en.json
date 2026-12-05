@@ -14408,5 +14408,8 @@
 "播放一直中斷，已先暫停": "Playback kept stopping, so it is paused for now",
 "iPad 播歌修正": "Fixed song playback on iPad",
 "不再一開始就跳到結尾。": "Songs no longer jump to the end right away.",
-"不再一開始就跳到結尾": "Songs no longer jump to the end right away"
+"不再一開始就跳到結尾": "Songs no longer jump to the end right away",
+"AI 歌詞辨識修正": "AI lyrics recognition fixed",
+"辨識與翻譯不再被地區擋下。": "Recognition and translation are no longer blocked by region.",
+"辨識與翻譯不再被地區擋下": "Recognition and translation are no longer blocked by region"
 }
