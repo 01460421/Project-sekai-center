@@ -118,7 +118,7 @@ export function helpMembers() {
     const name = me && me.name ? '，' + me.name : '';
     const where = this.state.page && this.state.page !== 'home' ? '你現在在「' + P[0] + '」。' : '';
     this.hpPush({ who: 'bot', text: hi + name + '！我是 SEKAI 小幫手。' + where + '\n想找功能、查現在的活動與榜線、或不知道從哪裡開始，直接打字問我；要算東西、做規劃可以交給 AI 助手，想跟 omega 說的話可以到「留言」。',
-      acts: this.hpCtxActs() });
+      acts: [] });   // 建議問題只放輸入框上方那一排（hpSugg），歡迎訊息不再重複一組
   },
   /* 依目前頁面給幾個常見的問題 */
   hpCtxActs() {

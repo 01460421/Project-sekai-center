@@ -4511,8 +4511,11 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     this._evId = started.length ? started[0].id : (list[0] && list[0].id);
                     this._ready = true;
                 } catch (e) {
-                    card.innerHTML = '<div class="ms-msg">當期跑榜資料載入失敗，稍後再試。</div>';
+                    // 失敗時給「重試」，並把高度回報成內容高度：首頁的 iframe 預設 480px，只剩一行錯誤字時下面會空一大片
+                    card.innerHTML = '<div class="ms-msg">當期跑榜資料載入失敗，稍後再試。 <button type="button" class="ms-retry" style="margin-left:8px;min-height:36px;padding:0 16px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font:inherit;font-weight:700;cursor:pointer">重試</button></div>';
                     this._miniDone = false;
+                    const rb = card.querySelector('.ms-retry'); if (rb) rb.onclick = () => { card.innerHTML = '<div class="ms-msg">重新載入中…</div>'; this.miniRun(); };
+                    try { if (parent !== window) parent.postMessage({ sekaiCalcHeight: Math.ceil(card.getBoundingClientRect().bottom + 24) }, '*'); } catch (e2) {}
                     return;
                 }
                 card.innerHTML = '<div class="ms-msg">計算當期最佳跑榜中…</div>';

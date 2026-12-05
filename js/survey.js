@@ -65,7 +65,9 @@ export function openSurvey(o) {
   const T = (s, ...a) => tr(s).replace(/\{(\d)\}/g, (_, i) => a[+i]);
   if (!document.getElementById('sv-css')) { const st = document.createElement('style'); st.id = 'sv-css'; st.textContent = CSS; document.head.appendChild(st); }
   const Q = QUESTIONS, ans = {};
-  let i = 0, closed = false, busy = false;
+  let i = 0, closed = false, busy = false, finished = false;
+  const prev = document.activeElement;   // 關掉後焦點回到原本按的「開始問卷」
+  const fine = (() => { try { return matchMedia('(hover:hover) and (pointer:fine)').matches; } catch (e) { return true; } })();   // 鍵盤提示只給有滑鼠鍵盤的裝置
   const root = document.createElement('div');
   root.className = 'sv'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', tr('二選一問卷'));
   root.innerHTML = '<div class="sv-card"></div>';
@@ -75,13 +77,20 @@ export function openSurvey(o) {
   const top = (frac, label) => {
     const t = el('div', 'sv-top'); const bar = el('div', 'sv-bar'); const fill = el('i'); fill.style.width = Math.round(frac * 100) + '%'; bar.appendChild(fill);
     t.appendChild(bar); if (label) t.appendChild(el('span', 'sv-n', label));
-    const x = el('button', 'sv-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', tr('關閉')); x.onclick = close; t.appendChild(x);
+    const x = el('button', 'sv-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', tr('關閉')); x.onclick = tryClose; t.appendChild(x);
     return t;
   };
   function close() {
     if (closed) return; closed = true;
     document.removeEventListener('keydown', onKey, true);
     root.remove(); if (o.onClose) o.onClose(Object.keys(ans).length >= Q.length);
+    try { if (prev && prev.isConnected && prev.focus) prev.focus({ preventScroll: true }); } catch (e) {}
+  }
+  /* ✕、Esc、點遮罩：作答到一半先確認，免得一個手滑就丟掉所有答案 */
+  function tryClose() {
+    const n = Object.keys(ans).length;
+    if (!finished && n > 0 && !window.confirm(T('離開會遺失已作答的 {0} 題，確定要離開嗎？', n))) return;
+    close();
   }
   const pick = v => {
     if (busy) return; ans[Q[i].id] = v; busy = true;
@@ -98,7 +107,7 @@ export function openSurvey(o) {
     const opts = el('div', 'sv-opts'); opts.setAttribute('role', 'group'); opts.setAttribute('aria-labelledby', 'sv-q');
     q.a.forEach((label, v) => {
       const b = el('button', 'sv-opt' + (ans[q.id] === v ? ' on' : ''), tr(label)); b.type = 'button';
-      b.appendChild(el('small', '', v ? '→ / 2' : '← / 1'));
+      if (fine) b.appendChild(el('small', '', v ? '→ / 2' : '← / 1'));
       b.onclick = () => pick(v); opts.appendChild(b);
     });
     card.appendChild(opts);
@@ -131,7 +140,9 @@ export function openSurvey(o) {
     const go = el('button', 'sv-btn p', plan.length ? tr('套用並送出') : tr('送出')); go.type = 'button';
     const send = async keys => {
       fbOnly.disabled = go.disabled = true; status.textContent = tr('送出中…');
-      try { await o.submit({ v: SURVEY_V, a: ans, note: ta.value.trim(), dev: ans.dev ? 'd' : 'm' }); } catch (e) {}
+      // 送出失敗不能假裝成功：留在這一頁、按鈕恢復，讓使用者再按一次
+      try { await o.submit({ v: SURVEY_V, a: ans, note: ta.value.trim(), dev: ans.dev ? 'd' : 'm' }); }
+      catch (e) { if (closed) return; status.textContent = tr('送出失敗，請稍後再試'); fbOnly.disabled = go.disabled = false; return; }
       done(keys);
     };
     fbOnly.onclick = () => send([]);
@@ -141,6 +152,7 @@ export function openSurvey(o) {
     card.appendChild(acts);
   }
   function done(keys) {
+    finished = true;
     card.innerHTML = '';
     card.appendChild(top(1, ''));
     card.appendChild(el('h3', 'sv-h', tr('已送出，謝謝你的回饋！')));
@@ -150,13 +162,20 @@ export function openSurvey(o) {
     acts.appendChild(ok); card.appendChild(acts); ok.focus({ preventScroll: true });
   }
   const onKey = e => {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); tryClose(); return; }
+    if (e.key === 'Tab') {   // 焦點留在問卷裡循環，不會跑到後面的頁面
+      const f = [...card.querySelectorAll('button:not([disabled]),textarea,input')]; if (!f.length) return;
+      const a = f.indexOf(document.activeElement);
+      if (e.shiftKey && a <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && (a < 0 || a === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+      return;
+    }
     if (!card.querySelector('.sv-opt') || (e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName))) return;
     if (e.key === '1' || e.key === 'ArrowLeft') { e.preventDefault(); pick(0); }
     else if (e.key === '2' || e.key === 'ArrowRight') { e.preventDefault(); pick(1); }
   };
   document.addEventListener('keydown', onKey, true);
-  root.addEventListener('click', e => { if (e.target === root) close(); });
+  root.addEventListener('click', e => { if (e.target === root) tryClose(); });
   step();
   return { close };
 }

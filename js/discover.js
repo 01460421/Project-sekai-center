@@ -5,7 +5,7 @@
 
 // 頁面 → [[目標 id, 理由], …]（x_ 開頭是特別專案，cmd 是打開 ⌘K）
 const NEXT = {
-  home: [['event', '倒數、名次與預測都在這裡'], ['plan', '下一池夠不夠吃天井'], ['favs', '收藏的卡池、歌曲與待辦清單']],
+  home: [['plan', '下一池夠不夠吃天井'], ['cards', '卡片圖鑑與技能數值'], ['tut', '教學、站內助手與社群']],   // 活動總覽在主視覺與快速前往已經出現兩次
   favs: [['home', '回到今天的總覽'], ['event', '看當期活動的進度']],
   notices: [['account', '登入狀態與同步'], ['settings', '要收哪些通知']],
   event: [['calc', '算還要打幾場才到目標'], ['rank', '看前百與各段榜線'], ['settings', '開推播，結算前不錯過']],
@@ -103,10 +103,11 @@ export function discMembers() {
       const t = new Date(d.replace(/\//g, '-') + 'T00:00:00+08:00').getTime();
       return Date.now() - t < days * 864e5;
     },
-    /* 家族有任一頁（含延伸的特別專案）是新功能，側欄那一項就標 NEW。側欄只標 14 天內的（30 天會同時亮一大排，NEW 就沒意義了） */
+    /* 家族有任一頁是新功能，側欄那一項就標 NEW。側欄只標 14 天內的（30 天會同時亮一大排，NEW 就沒意義了）。
+       延伸的特別專案不算進家族：它們不在家族的分頁籤裡，逛完家族每一頁 NEW 也消不掉；特別專案自己在側欄晶片與樞紐卡上標 NEW */
     famIsNew(fid) {
       const f = this._famIndex()[fid]; if (!f) return this.isNew(fid, 14);
-      return [f[0]].concat(f[3]).some(id => this.isNew(id, 14)) || Object.keys(this.EXTRA_FAM || {}).some(x => this.EXTRA_FAM[x] === fid && this.isNew(x, 14));
+      return [f[0]].concat(f[3]).some(id => this.isNew(id, 14));
     },
     markSeen(id) { if (!NEW[id] || this._newSeen[id]) return; this._newSeen = Object.assign({}, this._newSeen, { [id]: 1 }); ls('sekai-new-seen', this._newSeen); },
     discName(id) { return id === 'cmd' ? '全站搜尋' : (this.PAGES[id] ? this.PAGES[id][0] : ((this.EXTRA_LINKS || []).find(x => x[0] === id) || [])[1] || id); },
@@ -119,10 +120,9 @@ export function discMembers() {
       const nextSteps = rows.slice(0, 3).map(([id, why], i) => ({ id, why, name: this.discName(id), ix: '→ ' + String(i + 1).padStart(2, '0') }));
       // 釘選：依角色的預設清單合併（最多 6 個）；沒選角色就不顯示
       const pins = []; roles.forEach(r => { const R = ROLES.find(x => x[0] === r); if (R) R[3].forEach(id => { if (pins.length < 6 && !pins.includes(id) && this.PAGES[id]) pins.push(id); }); });
-      // FeatureSpotlight：首頁與空間首頁一次最多一張；關掉記住。空間首頁只挑這個空間裡的新功能
+      // FeatureSpotlight：只在首頁，一次最多一張；關掉記住。空間首頁的新功能改在樞紐卡片上標 NEW（以前同一個功能卡片一張、聚光燈又一張，手機一屏內重複）
       const off = ls('sekai-spot-off') || {};
-      const inSpace = id => { if (s.page === 'home') return true; const fam = this.EXTRA_FAM && this.EXTRA_FAM[id] || this.famOf(id); return (this.HUBS[s.page] || []).includes(fam); };
-      const spotId = (s.page === 'home' || this.HUBS[s.page]) ? Object.keys(NEW).find(id => this.isNew(id) && !off[id] && inSpace(id)) : null;
+      const spotId = s.page === 'home' ? Object.keys(NEW).find(id => this.isNew(id) && !off[id]) : null;
       const rolesOn = s.page === 'home' && !ls('sekai-roles-done');   // 按「好了」之前一直留著，可以多選
       return {
         nextSteps, hasNext: nextSteps.length > 0 && !this.HUBS[s.page],

@@ -1,10 +1,14 @@
 <!-- isNotices 這一頁的模板。殼層 app.html 在 isNotices 成立時才抓這個檔（js/app.js 的 loadTpl）。
-     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。
+     未登入時殼層的共用登入卡（lgShow）會出現在這一頁上面，這裡就不再自己放登入連結。 -->
   <div class="u-a3">
-    <sc-if value="{{ acLoggedOut }}">
-      <div class="empty">
-        通知需要登入才能使用。<br>
-        <a class="u-cf13" href="{{ acLoginUrl }}">使用 Google 帳號登入</a>
+    <sc-if value="{{ acLoading }}">
+      <div class="set-card" role="status" style="font-size:13px;color:var(--text-3)">讀取登入狀態…</div>
+    </sc-if>
+    <sc-if value="{{ acPending }}">
+      <div class="set-card" style="font-size:13px;color:var(--text-2);line-height:1.7">
+        <b style="color:var(--ink)">帳號待核准</b>　核准後才會收到通知。
+        <div style="margin-top:10px"><button type="button" class="set-btn" onClick="{{ onGo }}" data-p="account" style="min-height:36px">前往帳號頁</button></div>
       </div>
     </sc-if>
     <sc-if value="{{ acReady }}">
@@ -12,9 +16,9 @@
         <div style="font-size:13px;color:var(--text-3)">偵測訂閱的條件成立時，通知會出現在這裡。未讀 <b class="u-c18">{{ noticeUnread }}</b> 則。</div>
         <div style="display:flex;gap:8px">
           <sc-if value="{{ noticeHasUnread }}">
-            <button type="button" onClick="{{ onNoticeReadAll }}" style="padding:7px 15px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:12px;font-weight:800;cursor:pointer">全部標為已讀</button>
+            <button type="button" class="set-btn set-btn-p" onClick="{{ onNoticeReadAll }}" style="min-height:36px">全部標為已讀</button>
           </sc-if>
-          <button type="button" onClick="{{ onNoticeReload }}" style="padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">重新整理</button>
+          <button type="button" class="set-btn" onClick="{{ onNoticeReload }}" style="min-height:36px">重新整理</button>
         </div>
       </div>
 
@@ -28,9 +32,9 @@
       <sc-for list="{{ noticeRows }}" as="e" hint-placeholder-count="5">
         <div role="button" tabindex="0" onClick="{{ onNoticeRead }}" data-id="{{ e.id }}" style="border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;background:{{ e.bg }};box-shadow:var(--sh-xs);margin-bottom:9px;cursor:pointer">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
-            <span style="width:7px;height:7px;border-radius:50%;background:{{ e.dot }};flex:none"></span>
-            <span style="flex:1;font-size:13px;font-weight:800;color:var(--ink)">{{ e.title }}</span>
-            <span style="font-size:11px;color:var(--text-3);flex:none">{{ e.when }}</span>
+            <span aria-hidden="true" style="width:7px;height:7px;border-radius:50%;background:{{ e.dot }};flex:none"></span>
+            <span style="flex:1;font-size:13px;font-weight:800;color:var(--ink)"><sc-if value="{{ e.unread }}"><span class="sr-only">未讀：</span></sc-if>{{ e.title }}</span>
+            <time style="font-size:11px;color:var(--text-3);flex:none;font-family:var(--font-num)" title="{{ e.whenFull }}">{{ e.when }} · {{ e.whenFull }}</time>
           </div>
           <div style="font-size:12px;color:var(--text-2);line-height:1.75;white-space:pre-wrap">{{ e.body }}</div>
         </div>
