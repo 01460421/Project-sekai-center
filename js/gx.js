@@ -124,9 +124,9 @@ function vvShort() {
   check();
 }
 
-/* ---- 快速開關：播放器、問卷入口、線上客服鈕、團體遊戲元素（預設全開；存在這台瀏覽器） ---- */
+/* ---- 快速開關：播放器、術語小問號、問卷入口、線上客服鈕、團體遊戲元素（預設全開；存在這台瀏覽器） ---- */
 const SWK = 'sekai-sw';
-const SW = [['amp', '播放器'], ['sv', '問卷入口'], ['hp', '線上客服按鈕'], ['gx', '團體遊戲元素']];
+const SW = [['amp', '播放器'], ['gl', '術語小問號'], ['sv', '問卷入口'], ['hp', '線上客服按鈕'], ['gx', '團體遊戲元素']];
 let APP = null, AMP = null;
 const swGet = () => { try { return JSON.parse(localStorage.getItem(SWK) || '{}') || {}; } catch (e) { return {}; } };
 const swOn = k => swGet()[k] !== 0;
@@ -155,7 +155,8 @@ function swInit() {
 /* js/app.js 開站後呼叫：交給播放器（js/amp.js）掛上主程式 */
 export function boot(app) {
   if (APP) return; APP = app; swFill(true);
-  import(new URL('/js/amp.js?v=13baff228c', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
+  import(new URL('/js/amp.js?v=8c6d94fb35', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
+  import(new URL('/js/gloss.js?v=9efe2332ef', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 術語後面的小問號（點了跳教學）
 }
 
 function init() {

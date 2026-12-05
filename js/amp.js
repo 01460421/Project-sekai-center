@@ -139,6 +139,17 @@ const CSS = `
 .amp-pl b{display:block;margin-top:8px;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .amp-pl span{font-size:12px;color:rgba(255,255,255,.6)}
 .amp-pl.new .mo{border:1.5px dashed rgba(255,255,255,.4);background:none}
+.amp-seg{display:inline-flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.12)}
+.amp-seg button{border:0;background:none;color:rgba(255,255,255,.75);font:inherit;font-size:12.5px;font-weight:700;padding:5px 11px;border-radius:999px;cursor:pointer}
+.amp-seg button[aria-pressed="true"]{background:#fff;color:#111}
+.amp-cpq{flex:1;min-width:140px;height:34px;padding:0 12px;border:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:14px}
+.amp-cpq::placeholder{color:rgba(255,255,255,.55)}.amp-cpq:focus{outline:2px solid rgba(255,255,255,.6)}
+.amp-cpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
+.amp-cp{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border:0;border-radius:12px;background:rgba(255,255,255,.07);color:#fff;font:inherit;text-align:left;cursor:pointer}
+.amp-cp:hover{background:rgba(255,255,255,.14)}.amp-cp[hidden]{display:none}
+.amp-cp img{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;background:rgba(255,255,255,.12)}
+.amp-cp b{flex:1;min-width:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amp-cp span{font-size:12px;font-weight:800;color:rgba(255,255,255,.6)}
 .amp-in input[type=text]{width:100%;padding:10px 14px;border:1px solid rgba(255,255,255,.3);border-radius:12px;background:rgba(0,0,0,.25);color:#fff;font:inherit;font-size:15px;outline:none}
 .amp-in input[type=text]:focus{border-color:#fff}
 .amp-menu{position:absolute;z-index:3;min-width:230px;max-width:calc(100vw - 32px);padding:6px;border-radius:14px;background:rgba(40,40,46,.92);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:0 20px 50px -10px rgba(0,0,0,.6)}
@@ -150,7 +161,7 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.amp-full,.amp-full.closing{animation:none}.amp-aur i,.amp-aur b{animation:none!important}.amp-ln{transition:none}}
 `;
 
-let A = null, ui = null, open = false, panel = '', poll = 0, raf = 0, lastKey = '', lastPlaying = null, colors = {}, bpmMap = null, asrSet = null, lyrCache = new Map(), lyr = null, lyrActive = -1, userScrollAt = 0, plView = null, menu = null, toastT = 0;
+let A = null, ui = null, open = false, panel = '', poll = 0, raf = 0, lastKey = '', lastPlaying = null, colors = {}, bpmMap = null, asrSet = null, lyrCache = new Map(), lyr = null, lyrActive = -1, userScrollAt = 0, plView = null, cpView = null, cpSort = 'n', cpSongSort = 'old', menu = null, toastT = 0;
 const tr = x => { try { return A && A._introTr ? A._introTr(x) : x; } catch (e) { return x; } };
 const $ = (s, r) => (r || document).querySelector(s);
 const songs = () => (A && A.state && A.state.songs) || [];
@@ -260,7 +271,7 @@ function syncMini() {
 /* ---- 全螢幕 ---- */
 function openFull(p) {
   if (open) { if (p != null) setPanel(p); return; }
-  open = true; panel = p || ''; plView = null;
+  open = true; panel = p || ''; plView = null; cpView = null;
   const f = document.createElement('div');
   f.className = 'amp-full'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-modal', 'true'); f.setAttribute('aria-label', tr('正在播放'));
   f.innerHTML = `<div class="amp-aur"><i></i><i></i><i></i><i></i><b></b></div><div class="amp-shade"></div><span class="amp-grab"></span>
@@ -316,6 +327,7 @@ function onKey(e) {
   else if (e.key === ' ') { e.preventDefault(); A._plCtl('toggle'); setTimeout(sync, 60); }
   else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const a = audio(); if (a && a.duration) { e.preventDefault(); try { a.currentTime = Math.max(0, Math.min(a.duration - 1, a.currentTime + (e.key === 'ArrowRight' ? 5 : -5))); } catch (er) {} } }
 }
+const side0 = () => (ui.full && $('.amp-side', ui.full)) || {};
 function handlers() { try { return A.renderVals(); } catch (e) { return {}; } }
 function onFullClick(e) {
   const b = e.target.closest('button,[data-act],.amp-ln,.amp-row,.amp-pl'); if (!b) { closeMenu(); return; }
@@ -385,9 +397,43 @@ function mosaic(ids) {
   if (im.length < 4) return `<div class="mo one"><img src="${esc(jk(im[0]))}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>`;
   return `<div class="mo">${im.map(s => `<img src="${esc(jk(s))}" alt="" loading="lazy" referrerpolicy="no-referrer">`).join('')}</div>`;
 }
+/* 作曲家分類：同一首掛多位作曲（Giga & Mitchie M、A／B、A×B）就每位各算一首；只列 2 首以上的。
+   台服、日服各一筆的同一首（同名）只算一次，留台服那筆 */
+const CP_ONE = new Set(['Dios/シグナルP']);
+const cpNames = c => { c = String(c || '').trim(); if (!c) return []; if (CP_ONE.has(c)) return [c]; return c.split(/\s*(?:&|＆|\/|／|、|,|，|×)\s*/).map(x => x.trim()).filter(Boolean); };
+const playable = s => { try { return !!A.songAbn(s); } catch (e) { return false; } };
+function composers() {
+  const m = new Map();
+  songs().forEach(s => { if (!playable(s)) return; cpNames(s.composer).forEach(n => { const k = n.toLowerCase(); const o = m.get(k) || m.set(k, { n, list: [] }).get(k); const i = o.list.findIndex(x => x === s || x.title === s.title); if (i < 0) o.list.push(s); else if (o.list[i].jp && !s.jp) o.list[i] = s; }); });
+  const a = [...m.values()].filter(o => o.list.length >= 2);
+  return cpSort === 'n' ? a.sort((x, y) => y.list.length - x.list.length || x.n.localeCompare(y.n, 'ja')) : a.sort((x, y) => x.n.localeCompare(y.n, 'ja'));
+}
+const cpSongs = o => { const l = o.list.slice(), d = s => s.published || 0; return cpSongSort === 'title' ? l.sort((a, b) => String(a.title).localeCompare(String(b.title), 'ja')) : l.sort((a, b) => cpSongSort === 'new' ? d(b) - d(a) : d(a) - d(b)); };
+const cpFind = () => cpView && composers().find(o => o.n === cpView);
+const seg = (act, cur, opts) => `<div class="amp-seg" role="group">${opts.map(([v, n]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${v === cur}">${esc(tr(n))}</button>`).join('')}</div>`;
+function renderComposer(side) {
+  const o = cpFind();
+  if (!o) { cpView = null; return renderLib(side); }
+  const list = cpSongs(o);
+  side.innerHTML = `<div class="amp-h"><button type="button" class="amp-ib" data-act="cpback" aria-label="${esc(tr('返回'))}" style="transform:rotate(90deg)">${IC.down}</button><b>${esc(o.n)}</b><span style="font-size:12px;opacity:.65">${list.length} ${esc(tr('首'))}</span></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+      <button type="button" class="amp-btn" data-act="cpplay" style="margin:0">${esc(tr('播放'))}</button>
+      <button type="button" class="amp-btn ghost" data-act="cpshuf" style="margin:0">${esc(tr('隨機播放'))}</button>
+      ${seg('cpss', cpSongSort, [['old', '舊→新'], ['new', '新→舊'], ['title', '曲名']])}</div>
+    <div class="amp-list">${list.map((s, i) => rowHTML(s, i, { act: 'cpfrom' }, curSong() && curSong().id === s.id)).join('')}</div>`;
+}
+function composerHTML() {
+  const a = composers(); if (!a.length) return '';
+  return `<div class="amp-h" style="margin-top:22px"><b>${esc(tr('依作曲家'))}</b><span style="font-size:12px;opacity:.65">${esc(tr('{0} 位・2 首以上').replace('{0}', a.length))}</span></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+      <input type="search" class="amp-cpq" placeholder="${esc(tr('找作曲家'))}" aria-label="${esc(tr('找作曲家'))}">
+      ${seg('cps', cpSort, [['n', '曲數多'], ['az', '名稱']])}</div>
+    <div class="amp-cpl">${a.map(o => `<button type="button" class="amp-cp" data-act="cpopen" data-n="${esc(o.n)}" data-k="${esc(o.n.toLowerCase())}"><img src="${esc(jk(o.list[0]))}" alt="" loading="lazy" referrerpolicy="no-referrer"><b>${esc(o.n)}</b><span>${o.list.length}</span></button>`).join('')}</div>`;
+}
 function renderLib(side) {
   if (!songs().length) { side.innerHTML = `<div class="amp-msg">${esc(tr('曲庫載入中…'))}</div>`; Promise.resolve(A.loadSongs && A.loadSongs()).then(() => setTimeout(() => { if (open && panel === 'lib') renderSide(); }, 300)); return; }
   const pls = loadPls();
+  if (cpView) return renderComposer(side);
   if (plView) {
     const pl = pls.find(x => x.id === plView);
     if (!pl) { plView = null; return renderLib(side); }
@@ -411,7 +457,9 @@ function renderLib(side) {
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px">
       <button type="button" class="amp-btn ghost" data-act="pickplay" style="margin:0">${esc(tr('看封面選一首播放'))}</button>
-      <button type="button" class="amp-btn ghost" data-act="shufall" style="margin:0">${esc(tr('全部歌曲隨機播放'))}</button></div></div>`;
+      <button type="button" class="amp-btn ghost" data-act="shufall" style="margin:0">${esc(tr('全部歌曲隨機播放'))}</button></div>${composerHTML()}</div>`;
+  const q = $('.amp-cpq', side);
+  if (q) q.addEventListener('input', () => { const v = q.value.trim().toLowerCase(); side.querySelectorAll('.amp-cp').forEach(b => { b.hidden = !!v && !b.dataset.k.includes(v); }); });
 }
 function askName(def, cb) {
   const side = ui.full && $('.amp-side', ui.full); if (!side) return;
@@ -447,6 +495,10 @@ function doAct(act, d, el) {
   if (act === 'plback') { plView = null; return rerender(); }
   if (act === 'pickplay') return pick(tr('選一首播放'), id => { const s = songById(id); if (s) playList(songs().filter(x => x.id === s.id), 0); });
   if (act === 'shufall') return playList(songs().slice(), 0, true);
+  if (act === 'cpopen' || act === 'cpback') { cpView = act === 'cpopen' ? d.n : null; rerender(); const sd = side0(); sd.scrollTop = 0; if (sd.firstElementChild) sd.firstElementChild.scrollIntoView({ block: 'nearest' }); return; }
+  if (act === 'cps') { cpSort = d.v; return rerender(); }
+  if (act === 'cpss') { cpSongSort = d.v; return rerender(); }
+  if (/^cp(play|shuf|from)$/.test(act)) { const o = cpFind(); if (!o) return; const l = cpSongs(o); return playList(l, act === 'cpfrom' ? +d.i : 0, act === 'cpshuf'); }
   if (!pl) return;
   const list = pl.ids.map(songById).filter(Boolean);
   if (act === 'plplay') return playList(list, 0);
@@ -540,7 +592,6 @@ function loop() {
 export function mount(app) {
   if (ui) return;
   A = app;
-  if (!A._shuf) A._shuf = 1 + Math.floor(Math.random() * 233279);   // 引擎的洗牌是固定種子，不換的話每次開站洗出來都一樣
   if (!document.getElementById('amp-css')) { const st = document.createElement('style'); st.id = 'amp-css'; st.textContent = CSS; document.head.appendChild(st); }
   ui = { mini: buildMini(), full: null };
   sync(true);

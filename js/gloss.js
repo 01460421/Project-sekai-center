@@ -1,0 +1,160 @@
+/* ---------- 術語小問號：頁面上出現 S6、倍率、P1、控分…這類玩家術語，就在後面加一個小「?」，點了跳到教學大全那一則 ----------
+   js/gx.js 開站後才載這支（主程式沒有預算）。只看主內容區（.sc-page）裡的短字串：標籤、表頭、小標題、短提示；
+   長段落、按鈕、連結、輸入框裡不加。同一頁每個術語只標第一次出現的地方，一頁最多 MAX 個，免得滿版問號。
+   只在繁中介面加（術語表是繁中；簡中、英、日介面的字會被翻譯掉，對不上）。
+   不切開 React 管的文字節點，只在它後面插一個小元素：React 重畫時拿掉也沒關係，下一輪會補回來。
+   可在導覽的「快速開關」關掉（<html class="sw-no-gl">）。 */
+
+// 順序有意義：長的、比較具體的先比（「S6 倍率」要先於「S6」與「倍率」）
+const TERMS = [
+  ['S6\\s*倍率', '多少 S6 倍率建議搶 S6'],
+  ['(?<![A-Za-z0-9])S6(?![0-9])', '什麼是 S6'],
+  ['活動倍率', '活動倍率的詳細說明'],
+  ['體力倍率|火數|消耗體力', '什麼是火（體力倍率）'],
+  ['倍率', '什麼是倍率'],
+  ['(?<![A-Za-z0-9])P1(?![0-9])', '什麼是 P1'],
+  ['(?<![A-Za-z0-9])L1(?![0-9])', '什麼是 L1'],
+  ['拍蝦', '什麼是拍蝦'],
+  ['控分', '什麼是控分'],
+  ['單裝', '什麼是單裝'],
+  ['炸房|跳車', '什麼是炸房／跳車'],
+  ['雙開|多開', '什麼是雙開'],
+  ['效益曲|效率曲', '效益曲 vs 效率曲'],
+  ['色緞', '什麼是色緞'],
+  ['色牌', '什麼是色牌'],
+  ['專精', '什麼是專精'],
+  ['技能實效值|實效值|FEVER', '多人 LIVE 的分數：倍率、FEVER、活躍加分'],
+  ['綜合力', '基礎分數'],
+  ['周回', '周回是什麼'],
+  ['時速', '如何快速計算時速'],
+  ['推隊', '推隊的基本常見要素／如何養成一隻推隊'],
+  ['推車', '推車是什麼'],
+  ['跑者', '跑者是什麼'],
+  ['共跑', '共跑群和車隊差在哪'],
+  ['車隊', '車隊是什麼'],
+  ['私車', '什麼是私車'],
+  ['野房', '野房須知'],
+  ['刷隊長', '什麼是刷隊長'],
+  ['(?<![A-Za-z])[Cc]fes|七彩慶典', '什麼是七彩慶典招募（Cfes）'],
+  ['(?<![A-Za-z])[Bb]fes|絢爛慶典', '什麼是絢爛慶典招募（Bfes）'],
+  ['PU\\s*條|附贈點數', '什麼是招募附贈點數（PU 條）'],
+  ['彩譜|(?<![A-Za-z])(?:APD|APPEND|Append)(?![A-Za-z])', '什麼是彩譜（APD）'],
+  ['綠券|天井', '什麼是綠券'],
+  ['粉券', '什麼是粉券'],
+  ['綠貼紙', '什麼是綠貼紙'],
+  ['粉貼紙', '什麼是粉貼紙'],
+  ['活動加成', '什麼是活動加成'],
+  ['技能等級', '什麼是技能等級'],
+  ['角色等級', '什麼是角色等級'],
+  ['心願純結晶', '什麼是音符'],
+  ['技能升級譜', '什麼是技能升級譜'],
+  ['挑戰\\s*LIVE', '什麼是挑戰 LIVE'],
+  ['World\\s*Link|(?<![A-Za-z])WL(?![A-Za-z])', '什麼是 World Link 活動'],
+  ['應援活動', '什麼是應援活動'],
+  ['終章', '什麼是 WL2 終章'],
+  ['(?<![A-Za-z])anvo(?![A-Za-z])|Another Vocal', '什麼是 anvo'],
+  ['大分卡|判卡|奶卡|P分卡|團分卡', '卡面技能種類（四星 Lv.4）'],
+  ['排位賽', '排位賽是什麼／解鎖條件'],
+  ['段位', '段位系統與初始段位'],
+  ['月卡(?!玩偶)', '什麼是月卡'],
+].map(([re, q]) => ({ re: new RegExp(re), q }));
+
+const MAX = 10, MAXLEN = 32;
+const SKIP = 'button,a,input,textarea,select,option,svg,code,pre,script,style,[role="button"],[role="tab"],[contenteditable],.gl-q,.tut-a,[data-nogl],.amp-mini,.amp-full';
+const root = document.documentElement;
+let APP = null, used = new Map(), pageKey = '', t = 0, mo = null;
+
+const CSS = `
+.gl-q{display:inline-grid;place-items:center;width:15px;height:15px;margin:0 1px 0 4px;vertical-align:1px;border-radius:50%;
+  border:1.3px solid currentColor;color:var(--text-3,#8b93ac);font:800 9.5px/1 var(--font-num,system-ui);cursor:pointer;opacity:.8;
+  transition:color .15s,opacity .15s,transform .2s cubic-bezier(.34,1.45,.44,1);user-select:none;-webkit-user-select:none;flex:none}
+.gl-q::before{content:"?"}
+.gl-q:hover,.gl-q:focus-visible{color:var(--accent-deep,var(--accent,#0eb3c5));opacity:1;transform:scale(1.12);outline:none}
+.gl-q:focus-visible{box-shadow:0 0 0 2px var(--accent,#0eb3c5)}
+:root.sw-no-gl .gl-q{display:none}
+@media print{.gl-q{display:none}}
+`;
+
+const off = () => root.classList.contains('sw-no-gl') || /^(en|ja|zh-Hans)/.test(root.lang || '');
+const curPage = () => (APP && APP.state && APP.state.page) || '';
+
+function clear() { document.querySelectorAll('.gl-q').forEach(b => b.remove()); used = new Map(); }
+
+// 已經插好的問號：前面那段字還在、還對得上才留著
+function prune() {
+  used.forEach((b, q) => {
+    const tn = b.previousSibling;
+    const ok = b.isConnected && tn && tn.nodeType === 3 && b._tn === tn && b._re.test(tn.nodeValue || '');
+    if (!ok) { b.remove(); used.delete(q); }
+  });
+}
+
+function scan() {
+  t = 0;
+  if (!APP) return;
+  const pg = curPage();
+  if (off() || pg === 'tut') { if (used.size || document.querySelector('.gl-q')) clear(); return; }
+  if (pg !== pageKey) { clear(); pageKey = pg; }
+  prune();
+  if (used.size >= MAX) return;
+  const box = document.querySelector('.sc-page'); if (!box) return;
+  const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, {
+    acceptNode(n) {
+      const v = n.nodeValue; if (!v || v.length > MAXLEN || !/\S/.test(v)) return NodeFilter.FILTER_REJECT;
+      const p = n.parentElement; if (!p || p.closest(SKIP)) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }
+  });
+  const adds = [];
+  for (let n = w.nextNode(); n && used.size + adds.length < MAX; n = w.nextNode()) {
+    const nx = n.nextSibling; if (nx && nx.nodeType === 1 && nx.classList.contains('gl-q')) continue;
+    const v = n.nodeValue;
+    const hit = TERMS.find(x => !used.has(x.q) && !adds.some(a => a.x.q === x.q) && x.re.test(v));
+    if (!hit) continue;
+    const p = n.parentElement; if (!p.getClientRects().length) continue;   // 收起來、藏起來的不算
+    adds.push({ n, x: hit });
+  }
+  adds.forEach(({ n, x }) => {
+    const b = document.createElement('span');
+    b.className = 'gl-q'; b.setAttribute('role', 'button'); b.tabIndex = 0;
+    b.title = '看教學：' + x.q; b.setAttribute('aria-label', '看教學：' + x.q);
+    b._tn = n; b._re = x.re; b.dataset.q = x.q;
+    n.parentNode.insertBefore(b, n.nextSibling);
+    used.set(x.q, b);
+  });
+  if (mo) mo.takeRecords();   // 自己插的不要再觸發一輪
+}
+
+function go(q) {
+  if (!APP) return;
+  const qa = (APP.state && APP.state.tutQA) || [];
+  const x = qa.find(r => r.q === q);
+  try { APP.go('tut'); } catch (e) { APP.setState({ page: 'tut' }); }
+  APP.setState(x ? { tq: x.q, tcat: 'all', tOpen: { [x.cat + '::' + x.q]: 1 }, tutMore: false } : { tq: q.replace(/^什麼是\s*/, ''), tcat: 'all', tutMore: false });
+  setTimeout(() => { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} }, 60);
+}
+
+const soon = () => { if (!t) t = setTimeout(scan, 450); };
+
+export function mount(app) {
+  if (APP) return; APP = app;
+  if (!document.getElementById('gl-css')) { const st = document.createElement('style'); st.id = 'gl-css'; st.textContent = CSS; document.head.appendChild(st); }
+  const act = e => {
+    const b = e.target && e.target.closest && e.target.closest('.gl-q'); if (!b) return;
+    if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault(); e.stopPropagation();
+    go(b.dataset.q);
+  };
+  document.addEventListener('click', act, true);
+  document.addEventListener('keydown', act, true);
+  mo = new MutationObserver(recs => {
+    for (const r of recs) {
+      const el = r.target.nodeType === 1 ? r.target : r.target.parentElement;
+      if (el && el.closest && el.closest('.sc-page')) { soon(); return; }
+      if (r.type === 'childList' && [...r.addedNodes].some(n => n.nodeType === 1 && (n.classList.contains('sc-page') || (n.querySelector && n.querySelector('.sc-page'))))) { soon(); return; }
+    }
+  });
+  mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+  new MutationObserver(soon).observe(root, { attributes: true, attributeFilter: ['class', 'lang'] });
+  soon();
+}
