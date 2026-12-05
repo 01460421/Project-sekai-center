@@ -11831,7 +11831,7 @@ class Component extends DCLogic {
         const LBL = { users: '新使用者', ai: 'AI 呼叫', events: '通知事件' };
         return {
           dashTabs: [['overview', '總覽'], ['tele', '流量與錯誤'], ['users', '使用者'], ['watches', '訂閱'], ['ai', 'AI 稽核'], ['health', '系統健康']]
-            .map(([v, n2]) => { const on = tab === v, st = chip(on, 'var(--cta)'); return Object.assign({ v, n: n2 }, st); }),
+            .map(([v, n2]) => { const on = tab === v, st = chip(on, 'var(--cta)'); return Object.assign({ v, n: n2, on: on ? 'true' : 'false' }, st); }),
           dashIsOverview: tab === 'overview', dashIsUsers: tab === 'users', dashIsWatches: tab === 'watches',
           dashIsAi: tab === 'ai', dashIsHealth: tab === 'health', dashIsTele: tab === 'tele',
           ...(tab === 'tele' ? this.teleVals(D.tele) : {}),
