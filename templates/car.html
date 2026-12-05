@@ -88,7 +88,7 @@
       </sc-if>
 
       <!-- 車隊功能子分頁（CAR_TABS；設定／紀錄／系統只有管理員看得到） -->
-      <div class="car-seg" role="tablist" aria-label="車隊功能" style="display:flex;overflow-x:auto;scrollbar-width:none;margin-bottom:14px">
+      <div class="car-seg chips-scroll" role="tablist" aria-label="車隊功能" style="display:flex;overflow-x:auto;scrollbar-width:none;margin-bottom:14px">
         <sc-for list="{{ carSecTabs }}" as="t"><button type="button" role="tab" aria-selected="{{ t.sel }}" onClick="{{ onCarTab }}" data-v="{{ t.v }}" style="background:{{ t.bg }};color:{{ t.fg }};box-shadow:{{ t.sh }}">{{ t.n }}</button></sc-for>
       </div>
 
@@ -138,7 +138,7 @@
       <sc-if value="{{ carHasDates }}">
         <div class="chips-scroll" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
           <sc-for list="{{ carDates }}" as="d">
-            <button type="button" onClick="{{ onCarDate }}" data-v="{{ d.v }}" style="padding:7px 15px;border:1px solid {{ d.bd }};border-radius:999px;background:{{ d.bg }};color:{{ d.fg }};font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap">{{ d.n }}</button>
+            <button type="button" onClick="{{ onCarDate }}" data-v="{{ d.v }}" style="min-height:36px;padding:9px 15px;border:1px solid {{ d.bd }};border-radius:999px;background:{{ d.bg }};color:{{ d.fg }};font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap">{{ d.n }}</button>
           </sc-for>
         </div>
       </sc-if>

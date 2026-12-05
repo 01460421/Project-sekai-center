@@ -2,7 +2,7 @@
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
   <div class="u-a3">
     <div style="display:flex;flex-wrap:wrap;gap:9px;margin-bottom:12px">
-      <input type="search" enterkeyhint="search" placeholder="搜尋卡池名稱、角色、備註…" value="{{ gq }}" onInput="{{ onField }}" data-k="gq" style="flex:1;min-width:190px;padding:11px 17px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;min-height:44px;outline:none;box-shadow:var(--sh-xs)" style-focus="border-color:var(--accent)">
+      <input type="search" enterkeyhint="search" aria-label="搜尋卡池" placeholder="搜尋卡池、角色…" value="{{ gq }}" onInput="{{ onField }}" data-k="gq" style="flex:1;min-width:190px;padding:11px 17px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;min-height:44px;outline:none;box-shadow:var(--sh-xs)" style-focus="border-color:var(--accent)">
       <select aria-label="卡池類型" value="{{ gt }}" onChange="{{ onField }}" data-k="gt" style="padding:11px 15px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;min-height:44px;cursor:pointer;outline:none;box-shadow:var(--sh-xs)" sc-options="{{ gachaTypes }}"></select>
     </div>
     <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px">
@@ -17,7 +17,13 @@
         <button type="button" onClick="{{ onSet }}" data-k="gLive" data-v="{{ c.v }}" style="padding:7px 15px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
       </sc-for>
     </div>
-    <div style="font-size:12px;color:var(--text-3);margin-bottom:9px;font-family:var(--font-num)">{{ gachaCount }}</div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12px;color:var(--text-3);margin-bottom:9px">
+      <span style="font-family:var(--font-num)">{{ gachaCount }}</span>
+      <sc-if value="{{ gachaEvNote }}"><span>{{ gachaEvNote }}</span></sc-if>
+      <sc-if value="{{ gFiltered }}"><button type="button" class="set-btn set-btn-s" onClick="{{ onGachaClear }}">清除篩選 ✕</button></sc-if>
+      <span style="flex:1"></span>
+      <a href="#ga-dolls" class="set-btn set-btn-s" style="text-decoration:none" onClick="{{ onDollJump }}">豆森娃月列表 ↓</a>
+    </div>
 
     <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);overflow:hidden">
       <sc-if value="{{ isDesktop }}">
@@ -30,8 +36,8 @@
           <span style="font-size:12px;color:var(--text-3);font-family:var(--font-num);font-weight:700">{{ g.range }}<br><span style="font-size:11px;color:{{ g.statusFg }};font-weight:{{ g.statusW }}">{{ g.status }}</span></span>
           <span style="font-size:14px;font-weight:700;color:var(--ink);line-height:1.45">{{ g.n }}</span>
           <span><span style="display:inline-block;font-size:11px;font-weight:700;padding:2.5px 10px;border-radius:999px;background:{{ g.bg }};color:{{ g.fg }}">{{ g.t }}</span></span>
-          <span style="font-size:13px;color:var(--text-2)">{{ g.ch }}<div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:6px"><sc-for list="{{ g.chSd }}" as="c" hint-placeholder-count="3"><img src="{{ c.img }}" referrerpolicy="no-referrer" decoding="async" alt="{{ c.n }}" title="{{ c.n }}" width="128" height="128" style="width:30px;height:30px;object-fit:contain;display:block;border-radius:50%;background:color-mix(in oklab,{{ c.color }} 22%,transparent)"></sc-for></div></span>
-          <span class="u-fc5">{{ g.ev }}<button type="button" onClick="{{ onWatchGo }}" data-k="gaEnd" data-v="{{ g.n }}" title="這池結束前 24 小時提醒我" aria-label="這池結束前提醒我" style="margin-left:6px;padding:2px 7px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:11px;cursor:pointer;min-height:24px">🔔</button></span>
+          <span style="font-size:13px;color:var(--text-2)">{{ g.ch }}<div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:6px"><sc-for list="{{ g.chSd }}" as="c" hint-placeholder-count="3"><img src="{{ c.img }}" referrerpolicy="no-referrer" decoding="async" loading="lazy" onError="{{ onImgErr }}" data-fb="opacity" alt="{{ c.n }}" title="{{ c.n }}" width="128" height="128" style="width:30px;height:30px;object-fit:contain;display:block;border-radius:50%;background:color-mix(in oklab,{{ c.color }} 22%,transparent)"></sc-for></div></span>
+          <span class="u-fc5" style="display:flex;align-items:flex-start;gap:6px"><span style="flex:1;min-width:0">{{ g.ev }}</span><sc-if value="{{ g.bell }}"><button type="button" onClick="{{ onWatchGo }}" data-k="{{ g.bellK }}" data-v="{{ g.n }}" title="{{ g.bellTitle }}" aria-label="{{ g.bellAria }}" style="flex:none;position:relative;z-index:1;width:36px;height:36px;display:grid;place-items:center;padding:0;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:13px;cursor:pointer">🔔</button></sc-if></span>
         </div>
       </sc-for>
       <sc-if value="{{ gachaEmpty }}">
@@ -39,24 +45,27 @@
       </sc-if>
     </div>
 
-    <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-top:16px">
-      <button type="button" onClick="{{ onPage }}" data-k="gp" data-d="-1" style="padding:9px 20px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)">← 上頁</button>
+    <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-top:16px;flex-wrap:wrap">
+      <button type="button" class="set-btn" onClick="{{ onPage }}" data-k="gp" data-d="-1" disabled="{{ gpFirst }}">← 上頁</button>
       <span style="font-size:13px;color:var(--text-3);font-family:var(--font-num);font-weight:700">{{ gachaPageLabel }}</span>
-      <button type="button" onClick="{{ onPage }}" data-k="gp" data-d="1" style="padding:9px 20px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)">下頁 →</button>
+      <button type="button" class="set-btn" onClick="{{ onPage }}" data-k="gp" data-d="1" disabled="{{ gpLast }}">下頁 →</button>
     </div>
+    <sc-if value="{{ gpNowBtn }}">
+      <div style="text-align:center;margin-top:10px"><button type="button" class="set-btn set-btn-p" onClick="{{ onGpNow }}">跳到開放中</button></div>
+    </sc-if>
 
     <div style="font-size:12px;color:var(--text-3);margin-top:12px;line-height:1.7">卡池資料整理：<strong class="u-c9">瑞憶春希</strong>　<a class="u-cf13" href="https://docs.google.com/spreadsheets/d/1hSnDoo3MN_MexTf3hddOpq9Tyoa8qUSgffPojlFT9IM/edit?usp=sharing" target="_blank" rel="noopener">原始表格 ↗︎</a></div>
 
     <!-- 豆森娃月列表：MySekai 月卡玩偶的排程。日服先行、台服約晚 9 個月，
          所以看日服那欄就知道台服接下來會輪到誰。 -->
-    <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:17px 19px;margin-top:16px">
-      <div role="button" tabindex="0" onClick="{{ onDollFold }}" style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;cursor:pointer">
-        <div>
+    <div id="ga-dolls" style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:17px 19px;margin-top:16px;scroll-margin-top:calc(var(--head-h,56px) + 12px)">
+      <button type="button" onClick="{{ onDollFold }}" aria-expanded="{{ dollShow }}" style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:36px;padding:0;border:none;background:transparent;text-align:left;cursor:pointer;color:inherit">
+        <span>
           <span class="u-ffc16">豆森娃月列表</span>
           <span style="font-size:12px;color:var(--text-3);margin-left:8px">{{ dollSub }}</span>
-        </div>
-        <span style="flex:none;font-size:11px;color:var(--accent-deep);font-weight:700">{{ dollToggle }}</span>
-      </div>
+        </span>
+        <span style="flex:none;font-size:12px;color:var(--accent-deep);font-weight:700">{{ dollToggle }}</span>
+      </button>
       <sc-if value="{{ dollShow }}">
         <div style="font-size:12px;color:var(--text-3);margin:8px 0 11px;line-height:1.6">MySekai 每月月卡玩偶（豆森娃）的角色排程。資料整理：<strong class="u-c9">瑞憶春希</strong>。台服欄為對應的實裝月份。</div>
         <div style="overflow-x:auto">

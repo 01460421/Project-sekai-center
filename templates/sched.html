@@ -1,21 +1,24 @@
 <!-- isSched 這一頁的模板。殼層 app.html 在 isSched 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
-  <div class="u-a3">
+  <div class="u-a3 sd-page">
     <sc-if value="{{ sdLoading }}"><div class="empty loading">排程預測資料載入中…</div></sc-if>
     <sc-if value="{{ sdHasErr }}"><button type="button" onClick="{{ onSdRetry }}" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer">{{ sdErr }}</button></sc-if>
     <sc-if value="{{ sdHas }}">
     <div class="se-hero" style="position:relative;overflow:hidden;border-radius:var(--r-lg);padding:20px 22px 18px;background:var(--ink-grad);color:#fff;box-shadow:var(--sh-md);margin-bottom:14px">
       <div style="font-size:11px;font-weight:800;letter-spacing:.08em;opacity:.75">排程預測</div>
-      <div style="font-size:14px;font-weight:700;line-height:1.7;margin-top:4px">{{ sdRule }}</div>
+      <div style="font-size:14px;font-weight:700;line-height:1.7;margin-top:4px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:{{ sdRuleClamp }}">{{ sdRule }}</div>
+      <sc-if value="{{ sdRuleMore }}"><button type="button" onClick="{{ onSdHero }}" aria-expanded="{{ sdRuleOpen }}" style="margin-top:4px;min-height:32px;padding:4px 0;border:none;background:transparent;color:#fff;font-size:12px;font-weight:800;text-decoration:underline;cursor:pointer">{{ sdRuleMoreLabel }}</button></sc-if>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin-top:12px">
         <sc-for list="{{ sdStats }}" as="x" hint-placeholder-count="4"><div style="padding:9px 11px;border-radius:var(--r-md);background:rgba(255,255,255,.12)"><div style="font-size:11px;opacity:.8">{{ x.n }}</div><div style="font-size:20px;font-weight:800;font-family:var(--font-num)">{{ x.p }}</div><div style="font-size:11px;opacity:.85">命中 {{ x.v }}</div></div></sc-for>
       </div>
-      <div style="font-size:11px;opacity:.7;margin-top:10px">{{ sdBuilt }}</div>
+      <div style="font-size:12px;opacity:.85;margin-top:10px">{{ sdHitNote }}</div>
+      <div style="font-size:11px;opacity:.7;margin-top:4px">{{ sdBuilt }}</div>
     </div>
-    <div class="mk-row" style="margin-bottom:12px"><sc-for list="{{ sdTabs }}" as="c" hint-placeholder-count="4"><button type="button" class="mk-chip" style="background:{{ c.bg }};color:{{ c.fg }};border-color:{{ c.bd }}" onClick="{{ onSdTab }}" data-v="{{ c.v }}">{{ c.n }}</button></sc-for></div>
+    <!-- 內層分頁：頁很長（未來活動上萬 px），黏在頁首下方，切換不用捲回頂 -->
+    <div class="mk-row sd-tabs" role="tablist" aria-label="排程預測分頁" style="margin-bottom:12px;position:sticky;top:var(--head-h,56px);z-index:5;padding:8px 0;background:var(--bg)"><sc-for list="{{ sdTabs }}" as="c" hint-placeholder-count="4"><button type="button" role="tab" aria-selected="{{ c.on }}" class="mk-chip" style="min-height:36px;background:{{ c.bg }};color:{{ c.fg }};border-color:{{ c.bd }}" onClick="{{ onSdTab }}" data-v="{{ c.v }}">{{ c.n }}</button></sc-for></div>
     <sc-if value="{{ sdIsEv }}">
       <div class="mk-card">
-        <div class="mk-h"><b>未來活動</b><i>台服時間</i></div>
+        <div class="mk-h" style="flex-wrap:wrap"><b>未來活動</b><i>台服時間（UTC+8）・有 › 的列可以點開活動資料</i></div>
         <sc-for list="{{ sdEvents }}" as="e" hint-placeholder-count="12">
           <sc-if value="{{ e.notJp }}">
           <div class="cv-row" role="button" tabindex="0" onClick="{{ onDbRelated }}" data-p="evinfo" data-patch="{{ e.patch }}" style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border);cursor:pointer">
@@ -26,6 +29,7 @@
             <span class="u-fc2">{{ e.days }}</span>
             <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:color-mix(in oklab,var(--text-3) 10%,transparent);color:{{ e.srcC }}">{{ e.src }}</span>
             <sc-if value="{{ e.agree }}"><span style="font-size:11px;color:{{ e.agreeC }}">{{ e.agree }}</span></sc-if>
+            <span aria-hidden="true" style="font-size:16px;font-weight:800;color:var(--text-3)">›</span>
             <sc-if value="{{ e.hasInfo }}">
             <div style="flex-basis:100%;padding-left:72px;min-width:0">
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:11px;color:var(--text-2)">
@@ -58,6 +62,7 @@
           </div>
           </sc-if>
         </sc-for>
+        <sc-if value="{{ sdEvMore }}"><button type="button" onClick="{{ onSdMore }}" style="margin-top:10px;width:100%;padding:9px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:700;cursor:pointer">再顯示更多（還有 {{ sdEvMoreN }} 期）</button></sc-if>
         <div class="mk-note">{{ sdEvNote }}</div>
       </div>
     </sc-if>
@@ -65,11 +70,11 @@
       <div class="mk-card">
         <div class="mk-row" style="margin-bottom:8px"><sc-for list="{{ sdCats }}" as="c" hint-placeholder-count="8"><button type="button" class="mk-chip" style="background:{{ c.bg }};color:{{ c.fg }};border-color:{{ c.bd }}" onClick="{{ onSdCat }}" data-v="{{ c.v }}">{{ c.n }}</button></sc-for></div>
         <sc-for list="{{ sdGachas }}" as="g" hint-placeholder-count="20">
-          <div style="padding:8px 0;border-top:1px solid var(--border)">
+          <div role="{{ g.role }}" tabindex="{{ g.tab }}" onClick="{{ onGachaClick }}" data-gid="{{ g.gid }}" style="padding:8px 0;border-top:1px solid var(--border);cursor:{{ g.cur }}">
             <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap">
               <span style="font-size:13px;font-weight:800;color:var(--ink)">{{ g.n }}</span>
               <span class="u-fc2">{{ g.t }}・{{ g.cat }}</span>
-              <sc-if value="{{ g.hasEv }}"><span role="button" tabindex="0" onClick="{{ onDbRelated }}" data-p="evinfo" data-patch="{{ g.evPatch }}" style="font-size:11px;color:var(--accent-deep);font-weight:700;cursor:pointer">{{ g.ev }}</span></sc-if>
+              <sc-if value="{{ g.hasEv }}"><span role="button" tabindex="0" onClick="{{ onDbRelatedStop }}" data-p="evinfo" data-patch="{{ g.evPatch }}" style="position:relative;z-index:1;font-size:11px;color:var(--accent-deep);font-weight:700;cursor:pointer">{{ g.ev }}</span></sc-if>
               <sc-if value="{{ g.evTxt }}"><span style="font-size:11px;color:var(--text-3);font-weight:700">{{ g.evTxt }}</span></sc-if>
               <span class="u-f1"></span>
               <span style="font-size:11px;font-weight:800;color:{{ g.srcC }}">{{ g.src }}</span>
@@ -90,8 +95,8 @@
     </sc-if>
     <sc-if value="{{ sdIsBack }}">
       <div class="mk-card">
-        <div class="mk-h"><b>活動逐期回測</b><i>新到舊</i></div>
-        <div class="mk-row" style="margin-bottom:8px"><button type="button" class="mk-chip" aria-pressed="{{ sdMissOn }}" onClick="{{ onSdMiss }}">{{ sdMissBtn }}</button></div>
+        <div class="mk-h"><b>活動逐期回測</b><i>新到舊・台服時間（UTC+8）</i></div>
+        <div class="mk-row" style="margin-bottom:8px"><button type="button" class="mk-chip" aria-pressed="{{ sdMissOn }}" style="background:{{ sdMissBg }};color:{{ sdMissFg }};border-color:{{ sdMissBd }}" onClick="{{ onSdMiss }}">{{ sdMissBtn }}{{ sdMissMark }}</button></div>
         <sc-for list="{{ sdBack }}" as="r" hint-placeholder-count="20">
           <div style="padding:7px 0;border-top:1px solid var(--border)">
             <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><span style="font-size:11px;color:var(--text-3);font-family:var(--font-num);width:62px">{{ r.no }}</span><span style="font-size:13px;font-weight:800;color:var(--ink)">{{ r.n }}</span><span class="u-fc2">{{ r.t }}</span><span class="u-f1"></span><span style="font-size:12px;font-weight:800;color:{{ r.rc }}">{{ r.res }}</span></div>
@@ -103,7 +108,7 @@
       </div>
       <sc-if value="{{ sdHasJpBack }}">
       <div class="mk-card">
-        <div class="mk-h"><b>日服自身排程回測</b><i>推估日服未公布期數的依據・新到舊</i></div>
+        <div class="mk-h"><b>日服自身排程回測</b><i>推估日服未公布期數的依據・新到舊・日本時間</i></div>
         <sc-for list="{{ sdJpBack }}" as="r" hint-placeholder-count="20">
           <div style="padding:7px 0;border-top:1px solid var(--border)">
             <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><span style="font-size:11px;color:var(--text-3);font-family:var(--font-num);width:62px">{{ r.no }}</span><span style="font-size:13px;font-weight:800;color:var(--ink)">{{ r.n }}</span><span class="u-fc2">{{ r.t }}</span><span class="u-f1"></span><span style="font-size:12px;font-weight:800;color:{{ r.rc }}">{{ r.res }}</span></div>
@@ -115,7 +120,7 @@
       </div>
       </sc-if>
       <div class="mk-card">
-        <div class="mk-h"><b>卡池回測</b><i>台服 master 裡有的卡池</i></div>
+        <div class="mk-h"><b>卡池回測</b><i>台服 master 裡有的卡池・台服時間</i></div>
         <sc-for list="{{ sdGaBack }}" as="r" hint-placeholder-count="12">
           <div style="padding:6px 0;border-top:1px solid var(--border)">
             <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><span style="font-size:12px;font-weight:800;color:var(--ink)">{{ r.n }}</span><span class="u-fc2">{{ r.cat }}</span><span class="u-f1"></span><span style="font-size:12px;font-weight:800;color:{{ r.rc }}">{{ r.res }}</span></div>

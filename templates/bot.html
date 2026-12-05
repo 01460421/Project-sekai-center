@@ -11,6 +11,7 @@
           <button type="button" class="bot-cta" onClick="{{ onGo }}" data-p="car">開啟私車排班</button>
           <button type="button" class="bot-cta ghost" onClick="{{ onBotSheets }}">看指令清單圖</button>
           <a class="bot-cta ghost" href="manual.html#sched" target="_blank" rel="noopener">排班與語音說明書 ↗︎</a>
+          <a class="bot-cta ghost" href="botdemo.html">看功能展示（1 分半）</a>
         </div>
         <div class="bot-stats">
           <sc-for list="{{ botStats }}" as="st" hint-placeholder-count="4">
@@ -23,7 +24,7 @@
 
     <div class="bot-card">
       <div class="bot-h2">能做什麼</div>
-      <div class="bot-sub">從報班到結算時數，車隊管理會用到的事都在裡面。標 NEW 的是 2026 年 9 月新加的。</div>
+      <div class="bot-sub">從報班到結算時數，車隊管理會用到的事都在裡面。標 NEW 的是最近幾個月新加的。</div>
       <div class="bot-grid">
         <sc-for list="{{ botFeatures }}" as="f" hint-placeholder-count="12">
           <div class="bot-feat">
@@ -36,13 +37,13 @@
 
     <div class="bot-card">
       <div class="bot-h2">三邊怎麼用</div>
-      <div class="bot-sub">同一件事三邊都能做，挑你順手的。QQ 群 @官方機器人，或直接裸打給小號；指令用簡體。</div>
+      <div class="bot-sub">同一件事三邊都能做，挑你順手的。QQ 群 @官方機器人，或直接裸打給小號；指令用簡體。指令框點一下就能複製。</div>
       <div class="bot-grid3">
         <sc-for list="{{ botSides }}" as="sd" hint-placeholder-count="3">
           <div class="bot-side">
             <div class="bot-side-h"><i style="background:{{ sd.c }}"></i>{{ sd.n }}<span>{{ sd.s }}</span></div>
             <sc-for list="{{ sd.rows }}" as="r" hint-placeholder-count="5">
-              <div class="bot-row"><code class="bot-code">{{ r.c }}</code><span>{{ r.d }}</span></div>
+              <div class="bot-row"><button type="button" class="bot-code" onClick="{{ onBotCopy }}" data-v="{{ r.c }}" title="點一下複製" aria-label="複製指令 {{ r.c }}">{{ r.c }}</button><span>{{ r.d }}</span></div>
             </sc-for>
           </div>
         </sc-for>
@@ -71,7 +72,7 @@
             <div class="bot-step-n">{{ sp.n }}</div>
             <div class="bot-step-t">{{ sp.t }}</div>
             <sc-for list="{{ sp.rows }}" as="r" hint-placeholder-count="2">
-              <div class="bot-row"><code class="bot-code">{{ r.c }}</code><span>{{ r.d }}</span></div>
+              <div class="bot-row"><button type="button" class="bot-code" onClick="{{ onBotCopy }}" data-v="{{ r.c }}" title="點一下複製" aria-label="複製指令 {{ r.c }}">{{ r.c }}</button><span>{{ r.d }}</span></div>
             </sc-for>
             <div class="bot-feat-d">{{ sp.note }}</div>
           </div>

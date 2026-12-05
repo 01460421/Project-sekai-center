@@ -1,16 +1,16 @@
 <!-- isDistrib 這一頁的模板。殼層 app.html 在 isDistrib 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
   <div class="u-a3">
-    <div class="u-fcml21" style="margin:0 0 10px">卡池模式：各團體的普限、常駐、FES 與 WL 卡池（台服預測時間）；活動模式：每期活動依團體分列，混活與 WL 各一列（台服 master，含還沒開的）。橫軸是月份、每條橫線一期、重疊的自動分行；滑過看說明，點一條就開卡池詳情或活動資料。</div>
+    <div class="u-fcml21" style="margin:0 0 10px">{{ dvIntro }}</div>
     <div class="chips-scroll" style="display:flex;gap:7px;margin-bottom:8px;flex-wrap:wrap;align-items:center">
-      <sc-for list="{{ dvModes }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ onDvMode }}" data-v="{{ c.v }}" style="padding:6px 14px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer">{{ c.n }}</button></sc-for>
+      <sc-for list="{{ dvModes }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ onDvMode }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-height:36px;padding:6px 14px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer">{{ c.n }}</button></sc-for>
       <span style="width:1px;height:18px;background:var(--border);margin:0 2px"></span>
-      <sc-for list="{{ dvRanges }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ onDvRange }}" data-v="{{ c.v }}" style="padding:5px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button></sc-for>
+      <sc-for list="{{ dvRanges }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ onDvRange }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" disabled="{{ c.dis }}" class="mk-chip" style="min-height:36px;padding:5px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button></sc-for>
       <span class="u-f1"></span>
-      <button type="button" onClick="{{ onDvExport }}" style="padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">匯出 PNG</button>
+      <button type="button" onClick="{{ onDvExport }}" style="min-height:36px;padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">匯出 PNG</button>
     </div>
     <div class="chips-scroll" style="display:flex;gap:7px;margin-bottom:8px;flex-wrap:wrap">
-      <sc-for list="{{ dvChips }}" as="c" hint-placeholder-count="7"><button type="button" onClick="{{ onDvUnit }}" data-v="{{ c.v }}" style="padding:6px 14px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button></sc-for>
+      <sc-for list="{{ dvChips }}" as="c" hint-placeholder-count="7"><button type="button" onClick="{{ onDvUnit }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-height:36px;padding:6px 14px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button></sc-for>
     </div>
     <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px;font-size:12px;color:var(--text-2)">
       <sc-for list="{{ dvLegend }}" as="l" hint-placeholder-count="4"><span style="display:inline-flex;align-items:center;gap:5px"><span style="width:16px;height:9px;border-radius:var(--r-xs);background:{{ l.c }}"></span>{{ l.n }}</span></sc-for>
@@ -19,7 +19,10 @@
     <sc-if value="{{ dvEmpty }}"><div class="empty loading">資料載入中…</div></sc-if>
     <sc-if value="{{ dvHasErr }}"><button type="button" onClick="{{ onDvRetry }}" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer;margin-bottom:10px">{{ dvErr }}</button></sc-if>
     <sc-if value="{{ dvNone }}"><div class="empty">資料裡沒有可畫的期數。</div></sc-if>
-    <div class="dv-wrap" tabindex="0" style="position:relative"><canvas ref="{{ dvRef }}" class="dv-canvas" aria-label="活動分布甘特圖"></canvas>
+    <div class="dv-wrap" tabindex="0" aria-label="{{ dvAria }}" style="position:relative;display:flex;align-items:flex-start">
+      <!-- 列名：黏在左邊的 HTML 欄，橫向捲動時不會跟著捲走 -->
+      <div class="dv-labels" aria-hidden="true" style="padding-top:{{ dvLabelTop }}"><sc-for list="{{ dvLabels }}" as="l" hint-placeholder-count="6"><div style="height:{{ l.h }};display:flex;gap:6px;align-items:flex-start;padding-top:2px"><span style="flex:none;width:3px;height:calc(100% - 20px);min-height:14px;border-radius:2px;background:{{ l.color }}"></span><span style="font-size:12px;font-weight:800;color:var(--ink);line-height:1.25">{{ l.name }}</span></div></sc-for></div>
+      <canvas ref="{{ dvRef }}" class="dv-canvas" aria-hidden="true"></canvas>
       <sc-if value="{{ dvTipOn }}"><div style="position:absolute;left:{{ dvTipX }};top:{{ dvTipY }};z-index:3;pointer-events:none;max-width:240px;padding:7px 10px;border-radius:var(--r-sm);background:var(--card);border:1px solid var(--border);box-shadow:var(--sh-sm);font-size:12px;line-height:1.5"><div style="font-weight:800;color:var(--ink);display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:{{ dvTipColor }};flex:none"></span>{{ dvTipN }}</div><div style="color:var(--text-3);font-size:11px">{{ dvTipSub }}</div></div></sc-if>
     </div>
     <div class="u-fcml21">{{ dvMeta }}</div>

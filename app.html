@@ -22,7 +22,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <script src="./data/stamps.js"></script>
 <!-- 主程式跟 HTML 平行下載：不必等 1 MB 的 HTML 解析完、React 載完才開始抓（dc 執行環境用 fetch 讀它，所以 as=fetch） -->
-<link rel="preload" href="./js/app.min.js?v=ea32a88fd2" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=6a636a3d2c" as="fetch" crossorigin>
 <!-- 圖示、PWA、字型與結構化資料放在真正的 <head>：以前在 <template> 的 helmet 裡，要等 JS 跑起來才會開始抓；爬蟲也看不到 -->
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#eef3fb" media="(prefers-color-scheme: light)">
@@ -185,7 +185,7 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
   main button{min-height:32px}
   .subtab{min-height:40px;padding-top:9px;padding-bottom:9px}
   .set-mv{min-height:32px;padding:6px 11px;font-size:12px}
-  .mk-chip{min-height:34px}
+  .mk-chip{min-height:36px}
 }
 @media (max-width:640px){
   main [style*="font-size:9px"],main [style*="font-size:9.5px"],main [style*="font-size:10px"],main [style*="font-size:10.5px"],
@@ -514,7 +514,7 @@ img.if-1{transition:opacity .4s cubic-bezier(.4,0,.2,1)}
 .bot-side-h span{font-size:12px;font-weight:600;color:var(--text-3)}
 .bot-row{display:flex;gap:9px;align-items:baseline;padding:6px 0;border-top:1px solid var(--border);font-size:13px;color:var(--text-2);line-height:1.7}
 .bot-row:first-of-type{border-top:0}
-.bot-code{flex:none;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;font-weight:700;color:var(--accent-deep);padding:1px 8px;border-radius:var(--r-sm);border:1px solid color-mix(in oklab,var(--accent) 30%,var(--border));background:color-mix(in oklab,var(--accent) 9%,var(--card));white-space:nowrap}
+.bot-code{cursor:pointer;line-height:1.6;flex:none;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;font-weight:700;color:var(--accent-deep);padding:1px 8px;border-radius:var(--r-sm);border:1px solid color-mix(in oklab,var(--accent) 30%,var(--border));background:color-mix(in oklab,var(--accent) 9%,var(--card));white-space:nowrap}
 .bot-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px;margin-top:14px}
 .bot-shot{display:block;border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;background:var(--card-2);text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}
 .bot-shot:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:var(--sh-sm)}
@@ -525,7 +525,7 @@ img.if-1{transition:opacity .4s cubic-bezier(.4,0,.2,1)}
 .bot-step-t{font-size:14px;font-weight:800;color:var(--ink);margin:8px 0 6px}
 @media (max-width:760px){
   .bot-hero{grid-template-columns:1fr}
-  .bot-hero-art{order:-1;min-height:190px}
+  .bot-hero-art{order:-1;min-height:120px;max-height:120px}
   .bot-hero-art img{object-position:left 22%;-webkit-mask-image:linear-gradient(180deg,#000 58%,transparent);mask-image:linear-gradient(180deg,#000 58%,transparent)}
   .bot-hero-in{padding:6px 18px 22px}
   .bot-h1{font-size:24px;margin-top:10px}
@@ -548,7 +548,9 @@ img.if-1{transition:opacity .4s cubic-bezier(.4,0,.2,1)}
 .car-add{width:20px;height:20px;display:inline-grid;place-items:center;padding:0;border:1px dashed var(--border-2);border-radius:999px;background:transparent;color:var(--text-3);font-size:12px;font-weight:800;cursor:pointer;line-height:1}
 .car-add:hover{color:var(--accent-deep);border-color:var(--accent)}
 /* 有滑鼠的裝置：＋ 平常收起來，滑到座位上才出現（每格都掛一顆太吵）；觸控裝置一律顯示 */
-@media (hover:hover){.car-seat{position:relative}.car-add{position:absolute;top:6px;right:6px;opacity:0;transition:opacity .15s}.car-seat:hover .car-add,.car-add:focus-visible{opacity:1}}
+@media (hover:hover){.car-seat{position:relative}.car-add{position:absolute;top:6px;right:6px;opacity:.45;transition:opacity .15s}.car-seat:hover .car-add,.car-add:focus-visible{opacity:1}}
+/* 觸控裝置：標記、＋、迷你鈕、名字按鈕放大到手指點得準 */
+@media (hover:none){.car-tag{height:auto;min-height:32px;padding:0 11px}.car-add{width:32px;height:32px}.car-mini{padding:8px 13px}.car-name{padding:8px 0;min-height:36px}}
 .car-s6{color:var(--car-s6);font-size:11px;font-weight:800}
 .car-p{font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.5px}
 .car-empty{width:100%;border:1.5px dashed var(--border-2);border-radius:var(--r-md);color:var(--text-3);font-size:13px;padding:8px 10px;text-align:center;background:transparent;cursor:pointer;font-family:inherit}
@@ -679,6 +681,11 @@ img.if-1{transition:opacity .4s cubic-bezier(.4,0,.2,1)}
 .adm-empty{font-size:13px;color:var(--text-3)}
 .set-btn.adm-ghost{background:transparent;border-style:dashed;color:var(--text-3)}
 .set-btn.adm-tall{min-height:38px}
+.set-btn:disabled{opacity:.4;cursor:not-allowed}
+/* 活動群組頁底部留出浮動客服鈕（56px）的空間，最後一列不會被蓋住 */
+.cal-page,.sd-page,.wz-page,.wls-page,.wp-page{padding-bottom:76px}
+.wls-file:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:640px){.wls-parts{flex-basis:100%!important;order:9}}
 .adm-in{min-height:38px;padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--bg,transparent);color:var(--text);font:inherit;font-size:13px}
 .adm-in:focus{outline:none;border-color:var(--accent-solid)}
 @media (max-width:640px){.adm-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.adm-tab{flex:none;white-space:nowrap}}
@@ -1033,7 +1040,9 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .bc-row.head{font-size:12px;font-weight:800;color:var(--text-3);background:color-mix(in oklab,var(--card) 90%,var(--ink))}
 .bc-row.head b{color:var(--text-3)}
 .dv-wrap{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);padding:8px}
-.dv-canvas{display:block}
+.dv-canvas{display:block;flex:none}
+.dv-labels{position:sticky;left:-8px;z-index:2;flex:none;width:118px;margin:-8px 0 -8px -8px;padding-left:10px;padding-right:6px;align-self:stretch;background:var(--card);box-shadow:4px 0 6px -4px rgba(0,0,0,.12)}
+@media (max-width:640px){.dv-labels{width:84px}}
 .hz-map{position:relative;width:100%;aspect-ratio:998/843;min-height:180px;background:#9fd3a8 center/100% 100% no-repeat}
 .hz-map-spawn{position:absolute;width:18px;height:18px;transform:translate(-50%,-50%);z-index:4;pointer-events:none}
 .hz-map-spawn::before,.hz-map-spawn::after{content:"";position:absolute;left:0;top:7.5px;width:18px;height:3px;background:#e11d48;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.85)}
@@ -1079,7 +1088,7 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .sm-alt-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}
 .wp-intro{font-size:13px;color:var(--text-2);line-height:1.75;margin-bottom:10px}
 .wp-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin-bottom:6px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
-.wp-chips .mk-chip{flex:none}
+.wp-chips .mk-chip{flex:none;min-height:36px}
 .wp-sub{font-size:12px;color:var(--text-3);line-height:1.7;margin:4px 0 10px}
 .wp .mk-card{margin-bottom:12px}
 .wp-big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -1106,6 +1115,9 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .wp-gc.b{font-weight:900;color:var(--ink)}
 .wp-gc.s{background:var(--bg-soft);border-bottom:none}
 .wp-ref .wp-gc.l{position:sticky;left:0;background:var(--card);z-index:1}
+/* 表格橫捲時首欄（角色名）固定在左邊，不然捲到右邊就不知道是哪張卡 */
+.wp-scroll .wp-gc.l:not(.s){position:sticky;left:0;background:var(--card);z-index:1}
+.wp-scroll .wp-grid > .wp-gh:first-child{position:sticky;left:0;background:var(--card);z-index:1;align-items:flex-start}
 .wp-msg{font-size:12px;line-height:1.7;padding:8px 11px;border-radius:var(--r-md);background:color-mix(in oklab,var(--accent) 10%,transparent);color:var(--ink);margin-bottom:8px}
 .wp-now{font-size:13px;color:var(--text-2);margin:-2px 0 10px;font-variant-numeric:tabular-nums}
 .wp-now b{font-size:16px;font-weight:900}
@@ -1152,6 +1164,14 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .wz-tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}
 .wz-tool,.wz-rule,.wz-pool{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);cursor:pointer;min-width:0;font-family:inherit}
 .wz-tool b,.wz-pool b{font-size:13px;color:var(--ink);font-weight:800}
+.wz-tool{position:relative;padding-right:24px}
+.wz-tool::after{content:"›";position:absolute;inset:auto;right:10px;top:50%;translate:0 -50%;font-size:18px;font-weight:800;color:var(--text-3)}
+@media (max-width:640px){
+  .wz-tools{grid-template-columns:1fr 1fr}
+  .wz-gbtns{display:grid;grid-template-columns:1fr 1fr}
+  .wz-gbtns .wz-gall{grid-column:1/-1}
+  .wz-gbtns .set-btn{justify-content:center;white-space:normal;text-align:center}
+}
 .wz-tool span,.wz-pool span{font-size:11px;color:var(--text-3);line-height:1.5}
 .wz-pool em{font-style:normal;font-size:11px;color:var(--accent-deep);font-weight:700}
 .wz-evs{display:grid;gap:10px}
@@ -1185,7 +1205,9 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .wz-bd-r span{flex:1 1 auto;color:var(--text-2)}
 .wz-bd-r b{font-variant-numeric:tabular-nums;color:var(--ink)}
 .wz-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:6px}
-.wz-card{display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--border);border-radius:var(--r-md);min-width:0}
+.wz-card{display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--border);border-radius:var(--r-md);min-width:0;background:var(--card);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.wz-card:hover,.wz-tool:hover{background:var(--card-2)}
+.wz-jp{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;border:1px solid var(--border);font-size:11px;font-weight:600;color:var(--text-3)}
 .wz-card img{flex:none;width:44px;height:44px;border-radius:var(--r-sm);object-fit:cover;background:var(--bg-soft)}
 .wz-card-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
 .wz-card-t b{font-size:12px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2368,12 +2390,12 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 日曆 ========== -->
   <sc-if value="{{ isCalendar }}">
-    <sc-tpl src="templates/calendar.html?v=7b336aea24"></sc-tpl>
+    <sc-tpl src="templates/calendar.html?v=319bd9e1c8"></sc-tpl>
   </sc-if>
 
   <!-- ========== 卡池 ========== -->
   <sc-if value="{{ isGacha }}">
-    <sc-tpl src="templates/gacha.html?v=03db821df7"></sc-tpl>
+    <sc-tpl src="templates/gacha.html?v=ba9d6f4cdd"></sc-tpl>
   </sc-if>
 
   <!-- ========== 歌曲 ========== -->
@@ -2447,13 +2469,14 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
       <a href="{{ lgDiscordUrl }}" style="display:block;text-align:center;padding:12px 18px;border-radius:999px;background:#5865f2;color:#fff;font-size:14px;font-weight:800;text-decoration:none;box-shadow:var(--sh-sm);margin-bottom:10px">用 Discord 登入</a>
       <a href="{{ lgGoogleUrl }}" style="display:block;text-align:center;padding:11px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:14px;font-weight:800;text-decoration:none">用 Google 登入</a>
       <div style="display:flex;align-items:center;gap:10px;margin:18px 0 14px;font-size:12px;color:var(--text-3)"><span style="flex:1;height:1px;background:var(--border)"></span>{{ lgModeTitle }}<span style="flex:1;height:1px;background:var(--border)"></span></div>
-      <div style="display:flex;flex-direction:column;gap:10px">
-        <input class="car-in" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="帳號" value="{{ lgUser }}" onInput="{{ onField }}" onKeyDown="{{ onLgKey }}" data-k="lgUser">
+      <!-- 包成 form：Enter 與瀏覽器密碼管理器的送出都走 onSubmit -->
+      <form onSubmit="{{ onLgSubmit }}" style="display:flex;flex-direction:column;gap:10px">
+        <input class="car-in" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" aria-label="帳號" placeholder="帳號" value="{{ lgUser }}" onInput="{{ onField }}" onKeyDown="{{ onLgKey }}" data-k="lgUser">
         <sc-if value="{{ lgPwShow }}">
-          <input class="car-in" type="password" autocomplete="{{ lgPwAuto }}" maxlength="64" placeholder="{{ lgPwPh }}" value="{{ lgPass }}" onInput="{{ onField }}" onKeyDown="{{ onLgKey }}" data-k="lgPass">
+          <input class="car-in" type="password" autocomplete="{{ lgPwAuto }}" maxlength="64" aria-label="{{ lgPwPh }}" placeholder="{{ lgPwPh }}" value="{{ lgPass }}" onInput="{{ onField }}" onKeyDown="{{ onLgKey }}" data-k="lgPass">
         </sc-if>
         <sc-if value="{{ lgModeLogin }}">
-          <button type="button" onClick="{{ onLgLogin }}" style="padding:12px 18px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-sm)">{{ lgBtn }}</button>
+          <button type="submit" style="padding:12px 18px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-sm)">{{ lgBtn }}</button>
         </sc-if>
         <sc-if value="{{ lgModeQQ }}">
           <div style="font-size:12px;color:var(--text-2);line-height:1.75">先想好帳號與密碼，按下面的按鈕會拿到 6 位數驗證碼，到 QQ 群 @機器人 打 <b class="u-c11">/网页 驗證碼</b> 就完成註冊並綁定這個 QQ。</div>
@@ -2466,16 +2489,18 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
         <sc-if value="{{ lgHasMsg }}"><div role="status" style="font-size:13px;font-weight:700;color:var(--accent-deep)">{{ lgMsg }}</div></sc-if>
         <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:2px">
           <sc-for list="{{ lgLinks }}" as="l">
-            <button type="button" onClick="{{ onLgMode }}" data-v="{{ l.v }}" style="padding:4px 0;border:none;background:none;color:{{ l.fg }};font-size:13px;font-weight:800;cursor:pointer">{{ l.n }}</button>
+            <button type="button" onClick="{{ onLgMode }}" data-v="{{ l.v }}" style="min-height:36px;padding:9px 0;border:none;background:none;color:{{ l.fg }};font-size:13px;font-weight:800;cursor:pointer">{{ l.n }}</button>
           </sc-for>
         </div>
-      </div>
+      </form>
       <sc-if value="{{ lgErr }}">
         <div style="margin-top:14px;padding:11px 14px;border-radius:var(--r-md);background:color-mix(in oklab,#e0576a 10%,transparent);color:var(--text-2);font-size:12px;line-height:1.75">
           <b>連線後端時發生問題</b>（這代表登入狀態讀不到，不一定是你沒登入）：<br>
-          <code style="font-size:11px;word-break:break-all">{{ lgErr }}</code>
+          {{ lgErrText }}
+          <div style="margin-top:8px"><button type="button" class="set-btn" onClick="{{ onLgRetry }}">重試</button></div>
         </div>
       </sc-if>
+      <div style="margin-top:14px;text-align:center"><a class="set-btn" href="botdemo.html" style="text-decoration:none">先看看班表長怎樣 →</a></div>
     </div>
     <div style="font-size:12px;color:var(--text-3);line-height:1.8;text-align:center;margin-top:12px;padding:0 8px">
       Discord／Google 登入只取得名稱與頭像（Google 另含信箱，用來寄通知），不會讀取訊息或其他資料。<br>
@@ -2486,12 +2511,12 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 私車排班 ========== -->
   <sc-if value="{{ isCar }}">
-    <sc-tpl src="templates/car.html?v=c156352a1f"></sc-tpl>
+    <sc-tpl src="templates/car.html?v=5576ba38e7"></sc-tpl>
   </sc-if>
 
   <!-- 菜根機器人：介紹與指令清單圖 -->
   <sc-if value="{{ isBot }}">
-    <sc-tpl src="templates/bot.html?v=cd9ef91826"></sc-tpl>
+    <sc-tpl src="templates/bot.html?v=ffcfa0b2fe"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isAccount }}">
@@ -2505,7 +2530,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isWlsup }}">
-    <sc-tpl src="templates/wlsup.html?v=25783bca2f"></sc-tpl>
+    <sc-tpl src="templates/wlsup.html?v=7226d6ef84"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isArt }}">
@@ -2545,14 +2570,14 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isSched }}">
-    <sc-tpl src="templates/sched.html?v=05ae6dbe87"></sc-tpl>
+    <sc-tpl src="templates/sched.html?v=7d11135dd2"></sc-tpl>
   </sc-if>
   <sc-if value="{{ isEvinfo }}">
     <sc-tpl src="templates/evinfo.html?v=abaf7fffd4"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isDistrib }}">
-    <sc-tpl src="templates/distrib.html?v=c1803fb9b0"></sc-tpl>
+    <sc-tpl src="templates/distrib.html?v=bf9bb05a2c"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isSkillMult }}">
@@ -2561,12 +2586,12 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== WL3 綜合力計算器（程式在 js/wl3pow.js，資料在 data/wl3-power.js） ========== -->
   <sc-if value="{{ isWl3pow }}">
-    <sc-tpl src="templates/wl3pow.html?v=627b45c523"></sc-tpl>
+    <sc-tpl src="templates/wl3pow.html?v=0e9bb3b9a7"></sc-tpl>
   </sc-if>
 
   <!-- ========== WL3 專區（程式在 js/wl3zone.js，資料在 data/wl3-zone.js） ========== -->
   <sc-if value="{{ isWl3 }}">
-    <sc-tpl src="templates/wl3.html?v=dc1f47f363"></sc-tpl>
+    <sc-tpl src="templates/wl3.html?v=652cd6645a"></sc-tpl>
   </sc-if>
 
   <!-- ========== 通知 ========== -->
@@ -2830,7 +2855,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 圖鑑類分頁：角色／家具／素材／一格漫畫／原聲帶／虛擬 Live／遊戲公告（共用搜尋、篩選籤、顯示更多與詳情視窗） ========== -->
   <sc-if value="{{ isDbPage }}">
-    <sc-tpl src="templates/db-page.html?v=fc99594715"></sc-tpl>
+    <sc-tpl src="templates/db-page.html?v=7734a7efbc"></sc-tpl>
   </sc-if>
 
   <!-- ========== 小遊戲：猜角色／猜封面（共用引擎 qz） ========== -->
@@ -3532,14 +3557,14 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <!-- ========== 卡池詳情（PU 卡面/技能） ========== -->
 <sc-if value="{{ gachaOpen }}">
 <div onClick="{{ onGachaClose }}" style="position:fixed;inset:0;z-index:76;background:rgba(10,14,28,.45);backdrop-filter:blur(6px);animation:fadeIn .3s ease"></div>
-<div class="modal" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min(620px,calc(100vw - 24px));max-height:88vh;overflow-y:auto;padding:16px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:color-mix(in oklab,var(--card) 96%,transparent);backdrop-filter:blur(24px);box-shadow:var(--sh-lg);animation:popCenter .3s cubic-bezier(.34,1.4,.44,1)">
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="gi-name" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min(620px,calc(100vw - 24px));max-height:88vh;overflow-y:auto;padding:16px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:color-mix(in oklab,var(--card) 96%,transparent);backdrop-filter:blur(24px);box-shadow:var(--sh-lg);animation:popCenter .3s cubic-bezier(.34,1.4,.44,1)">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
-    <span style="font-size:16px;font-weight:800;color:var(--ink);flex:1;min-width:0">卡池 · PU 卡面/技能</span>
-    <button type="button" onClick="{{ onFav }}" data-fav="{{ gachaFavData }}" title="{{ gachaFavTitle }}" aria-label="{{ gachaFavTitle }}" style="width:30px;height:30px;flex:none;border:1px solid var(--border);border-radius:999px;background:var(--card);color:{{ gachaFavFg }};font-size:16px;cursor:pointer;line-height:1">{{ gachaFavMark }}</button>
-    <button type="button" onClick="{{ onGachaClose }}" style="width:30px;height:30px;flex:none;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:14px;cursor:pointer">✕</button>
+    <span style="font-size:16px;font-weight:800;color:var(--ink);flex:1;min-width:0">卡池・PU 卡面／技能</span>
+    <button type="button" onClick="{{ onFav }}" data-fav="{{ gachaFavData }}" title="{{ gachaFavTitle }}" aria-label="{{ gachaFavTitle }}" style="width:36px;height:36px;flex:none;border:1px solid var(--border);border-radius:999px;background:var(--card);color:{{ gachaFavFg }};font-size:16px;cursor:pointer;line-height:1">{{ gachaFavMark }}</button>
+    <button type="button" onClick="{{ onGachaClose }}" aria-label="關閉" style="width:36px;height:36px;flex:none;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:14px;cursor:pointer">✕</button>
   </div>
-  <div class="gi-name">{{ gachaInfo.name }}</div>
-  <div class="u-fc2">{{ gachaInfo.sub }}</div>
+  <div class="gi-name" id="gi-name">{{ gachaInfo.name }}</div>
+  <div class="u-fc2"><sc-if value="{{ gachaInfo.st }}"><span style="display:inline-block;margin-right:6px;padding:1px 9px;border-radius:999px;background:{{ gachaInfo.stBg }};color:{{ gachaInfo.stFg }};font-size:11px;font-weight:800">{{ gachaInfo.st }}</span></sc-if>{{ gachaInfo.sub }}</div>
   <sc-if value="{{ gachaInfo.mname }}"><div class="u-fc2">master 名稱：{{ gachaInfo.mname }}</div></sc-if>
   <sc-if value="{{ gachaInfo.loading }}"><div class="empty loading">載入 PU 卡…</div></sc-if>
   <sc-if value="{{ gachaInfo.err }}"><div class="empty">{{ gachaInfo.err }}</div></sc-if>
@@ -3558,6 +3583,11 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     </div>
     <div class="u-fc2" style="margin-top:8px">PU ＝ 當期 rate-up 卡；技能為特訓後滿等摘要。資料：兩服 master，每天更新。</div>
   </sc-if>
+  <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+    <button type="button" class="set-btn" onClick="{{ onGachaNext }}" data-p="gachasim">抽卡模擬</button>
+    <button type="button" class="set-btn" onClick="{{ onGachaNext }}" data-p="plan">加入存石規劃</button>
+    <sc-if value="{{ gachaInfo.hasEv }}"><button type="button" class="set-btn" onClick="{{ onGachaNext }}" data-p="evinfo" data-eid="{{ gachaInfo.eid }}">{{ gachaInfo.evLabel }}</button></sc-if>
+  </div>
 </div>
 </sc-if>
 
@@ -3661,7 +3691,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   <sc-if value="{{ dbPickHasChips }}">
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">
       <sc-for list="{{ dbPickView.chips }}" as="c" hint-placeholder-count="4">
-        <span style="font-size:11px;font-weight:700;padding:4px 11px;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</span>
+        <span style="font-size:11px;font-weight:700;padding:4px 11px;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};border:1px solid {{ c.bd }}">{{ c.n }}</span>
       </sc-for>
     </div>
   </sc-if>
@@ -3730,6 +3760,9 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
       <sc-for list="{{ dbPickView.related }}" as="r" hint-placeholder-count="3"><button type="button" onClick="{{ onDbRelated }}" data-p="{{ r.p }}" data-patch="{{ r.patchJson }}" style="padding:6px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:700;cursor:pointer">{{ r.n }} →</button></sc-for>
     </div>
     </sc-if>
+  <sc-if value="{{ dbPickIcs }}">
+    <button type="button" class="set-btn" onClick="{{ onLiveIcs }}" data-id="{{ dbPickIcs }}" style="margin-top:14px">匯出開演時間 .ics</button>
+  </sc-if>
   <sc-if value="{{ dbPickHasGo }}">
     <button type="button" onClick="{{ onDbGo }}" data-p="{{ dbPickGo }}" style="display:inline-block;margin-top:14px;padding:9px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer">{{ dbPickGoLabel }} →</button>
   </sc-if>
@@ -3891,7 +3924,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=ea32a88fd2"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=6a636a3d2c"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

@@ -1,12 +1,12 @@
 <!-- isWl3pow 這一頁的模板。殼層 app.html 在 isWl3pow 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
-  <div class="u-a3 wp">
+  <div class="u-a3 wp wp-page">
     <sc-if value="{{ wpWait }}"><div class="empty loading">WL3 計算器載入中…</div></sc-if>
     <sc-if value="{{ wpErrHas }}"><button type="button" class="wp-retry" onClick="{{ onWpRetry }}">{{ wpErr }}</button></sc-if>
     <sc-if value="{{ wpOn }}">
       <div class="wp-intro">WL3 每一期的總合力上限是 <b>336,000</b>，超過的綜合力不計分。選一期帶出滿配加成的隊伍，調區域道具、MySekai 大門、玩偶與角色等級，看離上限還有多遠；下面有「哪些組合碰得到上限」與「升級順序」。每一章的<b>後排支援隊加成</b>與主隊加成（章節與終章規則不同，都照 master）也在這頁一起算。</div>
       <div class="chips-scroll wp-chips">
-        <sc-for list="{{ wpEvs }}" as="c" hint-placeholder-count="6"><button type="button" class="mk-chip" onClick="{{ onWpEv }}" data-v="{{ c.v }}" style="border-color:{{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+        <sc-for list="{{ wpEvs }}" as="c" hint-placeholder-count="6"><button type="button" class="mk-chip" onClick="{{ onWpEv }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="border-color:{{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
       </div>
       <div class="wp-sub">{{ wpEvInfo }}</div>
 
@@ -20,16 +20,16 @@
 
       <div class="mk-card cv-sec">
         <div class="mk-h"><b>滿配隊伍</b><i>五張不同角色、五種顏色；每格可換角色、換卡、改專精</i></div>
-        <sc-if value="{{ wpHasTeams }}"><div class="chips-scroll wp-chips" style="margin-bottom:10px"><sc-for list="{{ wpTeams }}" as="c" hint-placeholder-count="2"><button type="button" class="mk-chip" onClick="{{ onWpTeam }}" data-v="{{ c.v }}" style="border-color:{{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div></sc-if>
+        <sc-if value="{{ wpHasTeams }}"><div class="chips-scroll wp-chips" style="margin-bottom:10px"><sc-for list="{{ wpTeams }}" as="c" hint-placeholder-count="2"><button type="button" class="mk-chip" onClick="{{ onWpTeam }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" title="{{ c.title }}" style="border-color:{{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div></sc-if>
         <div class="wp-team">
           <sc-for list="{{ wpSlots }}" as="c" hint-placeholder-count="5">
             <div class="wp-slot">
               <img src="{{ c.img }}" referrerpolicy="no-referrer" alt="" loading="lazy">
               <div class="nm">{{ c.ch }}</div>
               <div class="wp-tags"><span class="sm-tag" style="color:{{ c.atC }}">{{ c.at }}</span><span class="sm-tag">{{ c.tag }}</span></div>
-              <select aria-label="換角色" value="{{ c.chv }}" onChange="{{ onWpChar }}" data-i="{{ c.i }}" sc-options="{{ c.chOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
-              <select aria-label="換卡" value="{{ c.card }}" onChange="{{ onWpCard }}" data-i="{{ c.i }}" sc-options="{{ c.cardOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
-              <select aria-label="專精" value="{{ c.mr }}" onChange="{{ onWpMr }}" data-i="{{ c.i }}" sc-options="{{ c.mrOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
+              <select aria-label="第 {{ c.no }} 格・換角色" value="{{ c.chv }}" onChange="{{ onWpChar }}" data-i="{{ c.i }}" sc-options="{{ c.chOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
+              <select aria-label="第 {{ c.no }} 格・換卡" value="{{ c.card }}" onChange="{{ onWpCard }}" data-i="{{ c.i }}" sc-options="{{ c.cardOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
+              <select aria-label="第 {{ c.no }} 格・專精" value="{{ c.mr }}" onChange="{{ onWpMr }}" data-i="{{ c.i }}" sc-options="{{ c.mrOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
               <div class="wp-pw">{{ c.total }}</div>
             </div>
           </sc-for>
@@ -93,7 +93,7 @@
         <div class="mk-h"><b>你的狀態</b><i><button type="button" class="mk-chip" onClick="{{ onWpImport }}">從 Haruki 專區帶入</button> <button type="button" class="mk-chip" onClick="{{ onWpReset }}">重設</button></i></div>
         <div class="wp-now">目前 <b style="color:{{ wpBarC }}">{{ wpTotal }}</b> ／ {{ wpCap }}・{{ wpShortTxt }}</div>
         <sc-if value="{{ wpHasMsg }}"><div class="wp-msg">{{ wpMsg }}</div></sc-if>
-        <div class="wp-sub">上限照 WL3 當時算：區域道具 Lv20、MySekai 大門 Lv40，還沒有想いの大樹。日服是 WL3 結束後的 7.0 改版（2026/9/29）才把大門開到 Lv70、加入想いの大樹，所以這裡不算；帶入的大門超過 Lv40 也照 Lv40 算。台服目前也是這組上限。</div>
+        <details class="wp-sub"><summary style="cursor:pointer;min-height:32px">上限照 WL3 當時算：區域道具 Lv20、大門 Lv40・為什麼？</summary>還沒有想いの大樹。日服是 WL3 結束後的 7.0 改版（2026/9/29）才把大門開到 Lv70、加入想いの大樹，所以這裡不算；帶入的大門超過 Lv40 也照 Lv40 算。台服目前也是這組上限。</details>
         <div class="wp-quick">
           <select aria-label="區域道具全部設成" value="" onChange="{{ onWpAreaAll }}" sc-options="{{ wpAreaOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
           <select aria-label="大門全部設成" value="" onChange="{{ onWpGateAll }}" sc-options="{{ wpGateOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>

@@ -4,11 +4,11 @@
     <sc-if value="{{ dbShowSearch }}">
     <div class="db-search" style="display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:10px">
       <span style="position:relative;flex:1;min-width:190px;display:flex">
-        <input type="search" enterkeyhint="search" placeholder="{{ dbPlaceholder }}" value="{{ dbq }}" onInput="{{ onDbField }}" style="flex:1;min-width:0;padding:11px 40px 11px 17px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;outline:none">
+        <input type="search" enterkeyhint="search" aria-label="{{ dbPlaceholder }}" placeholder="{{ dbPlaceholder }}" value="{{ dbq }}" onInput="{{ onDbField }}" style="flex:1;min-width:0;padding:11px 40px 11px 17px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;outline:none">
         <sc-if value="{{ dbq }}"><button type="button" onClick="{{ onClearField }}" data-k="dbq" aria-label="清除搜尋" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);width:26px;height:26px;border:none;border-radius:50%;background:var(--card-2);color:var(--text-3);font-size:12px;cursor:pointer">✕</button></sc-if>
       </span>
       <sc-if value="{{ dbFiltered }}"><button type="button" onClick="{{ onDbClearFilters }}" style="padding:6px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">清除篩選 ✕</button></sc-if>
-      <span style="font-size:12px;color:var(--text-3);font-family:var(--font-num)">{{ dbCount }}<sc-if value="{{ dbBuilt }}"><span style="display:inline-block;margin-left:8px;color:var(--text-3);font-weight:600;white-space:nowrap">· {{ dbBuilt }}</span></sc-if></span>
+      <span style="font-size:12px;color:var(--text-3);font-family:var(--font-num)">{{ dbCount }}<sc-if value="{{ dbBuilt }}"><span style="display:inline-block;margin-left:4px;color:var(--text-3);font-weight:600;white-space:nowrap">・{{ dbBuilt }}</span></sc-if></span>
     </div>
     </sc-if>
 
@@ -161,12 +161,12 @@
     <sc-if value="{{ isLives }}">
       <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
         <sc-for list="{{ liveTypeChips }}" as="c" hint-placeholder-count="6">
-          <button type="button" onClick="{{ onDbChip }}" data-k="liveType" data-v="{{ c.v }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;transition:background .14s">{{ c.n }}</button>
+          <button type="button" onClick="{{ onDbChip }}" data-k="liveType" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" title="{{ c.title }}" style="min-height:36px;padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;transition:background .14s">{{ c.n }}</button>
         </sc-for>
       </div>
       <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
         <sc-for list="{{ liveStatChips }}" as="c" hint-placeholder-count="4">
-          <button type="button" onClick="{{ onDbChip }}" data-k="liveStat" data-v="{{ c.v }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;transition:background .14s">{{ c.n }}</button>
+          <button type="button" onClick="{{ onDbChip }}" data-k="liveStat" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-height:36px;padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;transition:background .14s">{{ c.n }}</button>
         </sc-for>
       </div>
     </sc-if>
@@ -215,12 +215,12 @@
     <sc-if value="{{ isNews }}">
       <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
         <sc-for list="{{ newsTagChips }}" as="c" hint-placeholder-count="7">
-          <button type="button" onClick="{{ onDbChip }}" data-k="newsTag" data-v="{{ c.v }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;transition:background .14s">{{ c.n }}</button>
+          <button type="button" onClick="{{ onDbChip }}" data-k="newsTag" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-height:36px;padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;transition:background .14s">{{ c.n }}</button>
         </sc-for>
       </div>
       <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
         <sc-for list="{{ newsStatChips }}" as="c" hint-placeholder-count="3">
-          <button type="button" onClick="{{ onDbChip }}" data-k="newsStat" data-v="{{ c.v }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;transition:background .14s">{{ c.n }}</button>
+          <button type="button" onClick="{{ onDbChip }}" data-k="newsStat" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-height:36px;padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;transition:background .14s">{{ c.n }}</button>
         </sc-for>
       </div>
     </sc-if>
@@ -423,9 +423,9 @@
     <sc-if value="{{ isNews }}">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);overflow:hidden">
         <sc-for list="{{ newsRows }}" as="r" hint-placeholder-count="12">
-          <a href="{{ r.url }}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--border);text-decoration:none;opacity:{{ r.dim }}">
+          <a href="{{ r.url }}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--border);text-decoration:none">
             <span style="flex:none;min-width:44px;text-align:center;padding:3px 9px;border-radius:999px;background:{{ r.tagBg }};color:{{ r.tagFg }};font-size:11px;font-weight:800">{{ r.tag }}</span>
-            <span style="flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--ink);line-height:1.45">{{ r.title }}</span>
+            <span style="flex:1;min-width:0;font-size:13px;font-weight:700;color:{{ r.titleC }};line-height:1.45">{{ r.title }}<sc-if value="{{ r.ended }}"> <span style="display:inline-block;padding:0 7px;border-radius:999px;background:var(--card-2);color:var(--text-3);font-size:11px;font-weight:700;border:1px solid var(--border)">已結束</span></sc-if></span>
             <span style="flex:none;font-size:11px;color:var(--text-3);font-family:var(--font-num);text-align:right;line-height:1.4">{{ r.date }}<br>{{ r.until }}</span>
           </a>
         </sc-for>
