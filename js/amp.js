@@ -1,0 +1,555 @@
+/* ---------- 播放器（Apple Music 風）：js/gx.js 開站後載入，畫面全部自己畫（原生 DOM），音訊照舊交給 js/app.js 的播放引擎 ----------
+   引擎（app.js）已經有：連續播放佇列、下一首預先載入與交叉淡入、隨機／重複、鎖定畫面與耳機按鍵（Media Session）、重新整理後接續。
+   這支只負責「看得到、摸得到」的部分：
+   · 右下角常駐的迷你播放器（沒在播也在，點了選歌）；可在導覽的「快速開關」關掉
+   · 全螢幕「正在播放」：大封面、極光背景（顏色取自封面，依歌曲 BPM 呼吸）、進度、上一首／播放／下一首、隨機、重複、完整／試聽
+   · 同步歌詞：有 AI 辨識好的歌詞就逐句亮起、自動捲動、點一句跳到那裡；有翻譯一起顯示；沒有的可以請 AI 辨識
+   · 接下來播放（佇列）：跳到、移除；把目前佇列存成清單
+   · 我的播放清單：最多 10 個、可自訂名稱，加歌（看封面選）、刪歌、上下移、整個播放／隨機播放（存在這台瀏覽器）
+   · 下一首的封面與歌詞先抓好；手機往下滑收合、Esc 收合、空白鍵播放暫停、方向鍵快轉 */
+
+const MAX_PL = 10, PLK = 'sekai-amp-pls';
+const UNIT_COL = { ln: '#4455dd', mmj: '#88cc44', vbs: '#ee6644', wxs: '#ffbb33', n25: '#aa66cc', vs: '#44cccc' };
+const UNIT_N = { ln: 'Leo/need', mmj: 'MORE MORE JUMP!', vbs: 'Vivid BAD SQUAD', wxs: 'ワンダーランズ×ショウタイム', n25: '25時、ナイトコードで。', vs: 'VIRTUAL SINGER' };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const fmt = s => (s && isFinite(s) && s > 0) ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '0:00';
+const SV = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const IC = {
+  play: SV('<path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l11.6-7.2a1 1 0 0 0 0-1.72L8.5 3.94A1 1 0 0 0 7 4.8z" fill="currentColor"/>'),
+  pause: SV('<rect x="6" y="4.5" width="4.2" height="15" rx="1.3" fill="currentColor"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3" fill="currentColor"/>'),
+  next: SV('<path d="M3.5 6.2v11.6a.9.9 0 0 0 1.4.75L12 13.6v4.2a.9.9 0 0 0 1.4.75l8.3-5.8a.9.9 0 0 0 0-1.5l-8.3-5.8a.9.9 0 0 0-1.4.75v4.2L4.9 5.45a.9.9 0 0 0-1.4.75z" fill="currentColor"/>'),
+  prev: SV('<path d="M20.5 6.2v11.6a.9.9 0 0 1-1.4.75L12 13.6v4.2a.9.9 0 0 1-1.4.75l-8.3-5.8a.9.9 0 0 1 0-1.5l8.3-5.8a.9.9 0 0 1 1.4.75v4.2l7.1-4.95a.9.9 0 0 1 1.4.75z" fill="currentColor"/>'),
+  down: SV('<path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'),
+  shuffle: SV('<path d="M3.5 7h3.2c2 0 3.2.9 4.3 2.6l2 3c1.1 1.7 2.3 2.4 4.3 2.4h3.2M17.5 4.5 20.5 7l-3 2.5M3.5 17h3.2c1.4 0 2.4-.5 3.2-1.4M13.8 8.4c.8-.9 1.8-1.4 3.2-1.4M17.5 14.5l3 2.5-3 2.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'),
+  repeat: SV('<path d="M4.5 11V9.5A2.5 2.5 0 0 1 7 7h12.5M16.5 4l3 3-3 3M19.5 13v1.5A2.5 2.5 0 0 1 17 17H4.5M7.5 20l-3-3 3-3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'),
+  lyrics: SV('<path d="M4.5 6.5h11M4.5 11h8M4.5 15.5h6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M17 18.5a2 2 0 1 1-1.9-2V9.5l4 1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>'),
+  queue: SV('<path d="M4 6.5h11M4 11h11M4 15.5h7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M15.5 14v6l4.5-3z" fill="currentColor"/>'),
+  lib: SV('<rect x="3.5" y="3.5" width="7" height="7" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M17 13.5v7M13.5 17h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
+  more: SV('<circle cx="6" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="18" cy="12" r="1.7" fill="currentColor"/>'),
+  plus: SV('<path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
+  x: SV('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
+  up: SV('<path d="M7 14l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'),
+  dn: SV('<path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'),
+  edit: SV('<path d="M4.5 19.5h4l10-10-4-4-10 10z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'),
+  note: SV('<path d="M9 17.5a2.5 2.5 0 1 1-2.5-2.5H9V5.5l9-2v11.5a2.5 2.5 0 1 1-2.5-2.5H18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'),
+};
+
+const CSS = `
+.amp-mini{position:fixed;z-index:58;right:96px;bottom:24px;width:min(360px,calc(100vw - 120px));display:flex;align-items:center;gap:10px;padding:7px 8px 7px 7px;border-radius:18px;
+  background:color-mix(in oklab,var(--card) 82%,transparent);border:1px solid var(--border);box-shadow:0 12px 34px -12px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);
+  color:var(--text);font-family:inherit;cursor:pointer;user-select:none;-webkit-user-select:none;transition:opacity .2s}
+.amp-mini .am-art{width:44px;height:44px;border-radius:10px;flex:none;object-fit:cover;background:var(--card-2);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.amp-mini .am-ph{display:grid;place-items:center;color:var(--text-3)}.amp-mini .am-ph svg{width:22px;height:22px}
+.amp-mini .am-t{flex:1;min-width:0;line-height:1.25}
+.amp-mini .am-t b{display:block;font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amp-mini .am-t span{display:block;font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amp-mini button{width:38px;height:38px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer}
+.amp-mini button svg{width:22px;height:22px}.amp-mini button:hover{background:var(--card-2)}
+.amp-mini .am-bar{position:absolute;left:14px;right:14px;bottom:2px;height:2px;border-radius:2px;background:color-mix(in oklab,var(--text) 10%,transparent);overflow:hidden}
+.amp-mini .am-bar i{display:block;height:100%;width:0;background:var(--accent-solid,var(--accent))}
+@media (max-width:820px){.amp-mini{left:12px;right:84px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+:root.vv-fix .amp-mini{translate:0 var(--vv-fix,0px)}:root.vv-gap:not(.vv-fix) .amp-mini{translate:0 var(--vv-gap,0px)}
+:root.sw-no-amp .amp-mini,:root.sw-no-amp .amp-full,body.kb-open .amp-mini{display:none!important}
+:root.amp-on .pl-old{display:none!important}
+
+.amp-full{position:fixed;inset:0;z-index:9400;color:#fff;font-family:inherit;display:flex;flex-direction:column;overflow:hidden;background:#111;
+  animation:ampUp .38s cubic-bezier(.32,.72,.24,1);touch-action:pan-y}
+.amp-full.closing{animation:ampDown .28s cubic-bezier(.4,0,.8,.4) forwards}
+@keyframes ampUp{from{transform:translateY(100%)}}@keyframes ampDown{to{transform:translateY(100%)}}
+.amp-aur{position:absolute;inset:-20%;overflow:hidden;pointer-events:none;background:var(--a0,#222)}
+.amp-aur i{position:absolute;width:70%;aspect-ratio:1;border-radius:50%;opacity:.85;mix-blend-mode:screen;will-change:transform}
+.amp-aur i:nth-child(1){left:-5%;top:-8%;background:radial-gradient(closest-side,var(--a1),transparent);animation:aD1 23s ease-in-out infinite alternate}
+.amp-aur i:nth-child(2){right:-10%;top:5%;background:radial-gradient(closest-side,var(--a2),transparent);animation:aD2 29s ease-in-out infinite alternate}
+.amp-aur i:nth-child(3){left:15%;bottom:-15%;background:radial-gradient(closest-side,var(--a3),transparent);animation:aD3 31s ease-in-out infinite alternate}
+.amp-aur i:nth-child(4){right:5%;bottom:-5%;width:55%;background:radial-gradient(closest-side,var(--a4),transparent);animation:aD4 19s ease-in-out infinite alternate}
+.amp-aur b{position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 45%,color-mix(in oklab,var(--a1) 55%,transparent),transparent);animation:aBeat var(--beat,1s) ease-in-out infinite;opacity:.0}
+.amp-full.playing .amp-aur b{opacity:1}
+.amp-full:not(.playing) .amp-aur i,.amp-full:not(.playing) .amp-aur b{animation-play-state:paused}
+@keyframes aD1{to{transform:translate(18%,14%) scale(1.25) rotate(25deg)}}@keyframes aD2{to{transform:translate(-22%,18%) scale(.85) rotate(-30deg)}}
+@keyframes aD3{to{transform:translate(12%,-20%) scale(1.3)}}@keyframes aD4{to{transform:translate(-18%,-12%) scale(1.15) rotate(40deg)}}
+@keyframes aBeat{0%,100%{transform:scale(1);opacity:.35}12%{transform:scale(1.06);opacity:.75}}
+.amp-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.42));pointer-events:none}
+.amp-in{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);max-width:1200px;width:100%;margin:0 auto;
+  padding:max(10px,env(safe-area-inset-top)) 22px max(14px,env(safe-area-inset-bottom))}
+.amp-top{display:flex;align-items:center;justify-content:space-between;height:44px}
+.amp-grab{position:absolute;left:50%;top:max(6px,env(safe-area-inset-top));width:38px;height:5px;margin-left:-19px;border-radius:3px;background:rgba(255,255,255,.4)}
+.amp-ib{width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;flex:none}
+.amp-ib svg{width:22px;height:22px}.amp-ib:hover{background:rgba(255,255,255,.22)}
+.amp-ib.on{background:#fff;color:#111}
+.amp-body{min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.amp-now{min-height:0;display:flex;flex-direction:column;justify-content:center;gap:16px;max-width:520px;width:100%;margin:0 auto}
+.amp-art{width:min(100%,46vh,440px);aspect-ratio:1;margin:0 auto;border-radius:14px;object-fit:cover;background:rgba(255,255,255,.1);box-shadow:0 24px 60px -18px rgba(0,0,0,.6);
+  transition:transform .5s cubic-bezier(.34,1.3,.44,1),box-shadow .5s}
+.amp-full:not(.playing) .amp-art{transform:scale(.86);box-shadow:0 12px 30px -14px rgba(0,0,0,.5)}
+.amp-meta{display:flex;align-items:center;gap:10px}
+.amp-meta .t{flex:1;min-width:0}
+.amp-meta b{display:block;font-size:21px;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amp-meta span{display:block;font-size:15px;color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amp-prog{display:grid;gap:5px}
+.amp-prog input{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;cursor:pointer;margin:0}
+.amp-prog input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,rgba(255,255,255,.9) var(--p,0%),rgba(255,255,255,.25) var(--p,0%))}
+.amp-prog input::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,rgba(255,255,255,.9) var(--p,0%),rgba(255,255,255,.25) var(--p,0%))}
+.amp-prog input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-4px;border-radius:50%;background:#fff;opacity:0;transition:opacity .15s}
+.amp-prog input:hover::-webkit-slider-thumb,.amp-prog input:active::-webkit-slider-thumb{opacity:1}
+.amp-prog input::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#fff}
+.amp-prog .tm{display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.65);font-variant-numeric:tabular-nums}
+.amp-ctl{display:flex;align-items:center;justify-content:space-between;padding:0 4px}
+.amp-ctl button{border:0;background:none;color:#fff;cursor:pointer;display:grid;place-items:center;border-radius:50%;transition:transform .15s,background .15s}
+.amp-ctl button:active{transform:scale(.9)}
+.amp-ctl .sm{width:42px;height:42px;color:rgba(255,255,255,.65)}.amp-ctl .sm svg{width:22px;height:22px}
+.amp-ctl .sm.on{color:#fff;background:rgba(255,255,255,.16)}.amp-ctl .sm .one{position:absolute;font-size:9px;font-weight:900;margin:12px 0 0 14px}
+.amp-ctl .md{width:58px;height:58px}.amp-ctl .md svg{width:38px;height:38px}
+.amp-ctl .lg{width:74px;height:74px}.amp-ctl .lg svg{width:50px;height:50px}
+.amp-bot{display:flex;justify-content:space-around;align-items:center;padding-top:4px}
+.amp-bot button{width:46px;height:46px;display:grid;place-items:center;border:0;border-radius:12px;background:none;color:rgba(255,255,255,.7);cursor:pointer}
+.amp-bot button svg{width:24px;height:24px}.amp-bot button.on{color:#fff;background:rgba(255,255,255,.16)}
+.amp-side{min-height:0;display:none;flex-direction:column}
+.amp-full.panel .amp-side{display:flex}
+@media (max-width:899px){.amp-full.panel .amp-now>.amp-art,.amp-full.panel .amp-now>.amp-meta,.amp-full.panel .amp-now>.amp-prog,.amp-full.panel .amp-now>.amp-ctl{display:none}
+  .amp-full.panel .amp-now{flex:none;justify-content:flex-start}.amp-full.panel .amp-body{grid-template-rows:auto minmax(0,1fr) auto}
+  .amp-full.panel .amp-mctl{display:flex}}
+@media (min-width:900px){.amp-in{padding-left:48px;padding-right:48px}.amp-full.panel .amp-body{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:48px}
+  .amp-full.panel .amp-now{max-width:460px}}
+.amp-mctl{display:none;align-items:center;gap:6px}
+.amp-mctl img{width:52px;height:52px;border-radius:8px;object-fit:cover;flex:none}
+.amp-lyr{flex:1;min-height:0;overflow-y:auto;padding:30vh 4px 40vh;scrollbar-width:none;-webkit-mask-image:linear-gradient(180deg,transparent,#000 12%,#000 80%,transparent);mask-image:linear-gradient(180deg,transparent,#000 12%,#000 80%,transparent)}
+.amp-lyr::-webkit-scrollbar{display:none}
+.amp-ln{font-size:clamp(22px,3.1vw,34px);font-weight:800;line-height:1.3;margin:0 0 22px;color:rgba(255,255,255,.32);cursor:pointer;transition:color .35s,filter .35s,transform .35s;transform-origin:left center;filter:blur(.6px)}
+.amp-ln small{display:block;font-size:.55em;font-weight:600;margin-top:4px;opacity:.85}
+.amp-ln.on{color:#fff;filter:none;transform:scale(1.02)}
+.amp-ln.done{color:rgba(255,255,255,.45);filter:none}
+.amp-ln.gap{height:18px;margin:0}
+.amp-msg{margin:auto;max-width:420px;text-align:center;color:rgba(255,255,255,.75);font-size:15px;line-height:1.7;padding:24px}
+.amp-msg button,.amp-btn{margin-top:12px;padding:10px 18px;border:0;border-radius:999px;background:rgba(255,255,255,.92);color:#111;font:inherit;font-weight:800;cursor:pointer}
+.amp-btn.ghost{background:rgba(255,255,255,.14);color:#fff}
+.amp-list{flex:1;min-height:0;overflow-y:auto;padding:6px 0 20px;scrollbar-width:thin}
+.amp-h{display:flex;align-items:center;gap:8px;margin:6px 0 10px}.amp-h b{flex:1;font-size:19px;font-weight:800}
+.amp-row{display:flex;align-items:center;gap:12px;padding:7px 8px;border-radius:12px;cursor:pointer}
+.amp-row:hover{background:rgba(255,255,255,.08)}.amp-row.cur{background:rgba(255,255,255,.16)}
+.amp-row img,.amp-row .ph{width:46px;height:46px;border-radius:8px;object-fit:cover;flex:none;background:rgba(255,255,255,.12)}
+.amp-row .t{flex:1;min-width:0}.amp-row .t b{display:block;font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amp-row .t span{display:block;font-size:12px;color:rgba(255,255,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amp-row .x{width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:rgba(255,255,255,.6);cursor:pointer;flex:none}
+.amp-row .x:hover{background:rgba(255,255,255,.14);color:#fff}.amp-row .x svg{width:18px;height:18px}
+.amp-plg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.amp-pl{border:0;background:none;color:#fff;text-align:left;cursor:pointer;padding:0;font:inherit}
+.amp-pl .mo{display:grid;grid-template-columns:1fr 1fr;aspect-ratio:1;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.12);box-shadow:0 10px 24px -14px rgba(0,0,0,.6)}
+.amp-pl .mo img{width:100%;height:100%;object-fit:cover}.amp-pl .mo.one{grid-template-columns:1fr}
+.amp-pl .mo .ph{display:grid;place-items:center;color:rgba(255,255,255,.5);grid-column:1/-1;grid-row:1/-1}.amp-pl .mo .ph svg{width:40%;height:40%}
+.amp-pl b{display:block;margin-top:8px;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amp-pl span{font-size:12px;color:rgba(255,255,255,.6)}
+.amp-pl.new .mo{border:1.5px dashed rgba(255,255,255,.4);background:none}
+.amp-in input[type=text]{width:100%;padding:10px 14px;border:1px solid rgba(255,255,255,.3);border-radius:12px;background:rgba(0,0,0,.25);color:#fff;font:inherit;font-size:15px;outline:none}
+.amp-in input[type=text]:focus{border-color:#fff}
+.amp-menu{position:absolute;z-index:3;min-width:230px;max-width:calc(100vw - 32px);padding:6px;border-radius:14px;background:rgba(40,40,46,.92);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:0 20px 50px -10px rgba(0,0,0,.6)}
+.amp-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:9px;background:none;color:#fff;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.amp-menu button:hover{background:rgba(255,255,255,.12)}.amp-menu button svg{width:18px;height:18px;flex:none}
+.amp-menu hr{border:0;border-top:1px solid rgba(255,255,255,.12);margin:4px 6px}
+.amp-menu .lbl{padding:6px 12px 2px;font-size:11.5px;color:rgba(255,255,255,.55)}
+.amp-toast{position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:10px 16px;border-radius:999px;background:rgba(0,0,0,.65);font-size:13.5px;z-index:4;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.amp-full,.amp-full.closing{animation:none}.amp-aur i,.amp-aur b{animation:none!important}.amp-ln{transition:none}}
+`;
+
+let A = null, ui = null, open = false, panel = '', poll = 0, raf = 0, lastKey = '', lastPlaying = null, colors = {}, bpmMap = null, asrSet = null, lyrCache = new Map(), lyr = null, lyrActive = -1, userScrollAt = 0, plView = null, menu = null, toastT = 0;
+const tr = x => { try { return A && A._introTr ? A._introTr(x) : x; } catch (e) { return x; } };
+const $ = (s, r) => (r || document).querySelector(s);
+const songs = () => (A && A.state && A.state.songs) || [];
+const songById = id => songs().find(x => x.id === +id) || null;
+const jk = s => !s ? '' : s.jkt ? (/^(https?:|data:)/.test(s.jkt) ? s.jkt : A.ASSET + '/thumbnail/music_jacket/' + s.jkt + '.webp') : (A.songJacket ? A.songJacket(s.id) : '');
+const curSong = () => { if (!A) return null; const q = A._queue; return (q && q[A._qIdx]) || A._cur || null; };
+const audio = () => A && A._audio;
+const playing = () => !!(A && A.state && A.state.playAbn);
+const subOf = s => !s ? '' : [(s.units || []).map(u => UNIT_N[u] || u).slice(0, 2).join(' × '), s.composer].filter(Boolean).join(' · ');
+
+/* ---- 我的播放清單（最多 10 個；存歌曲 id） ---- */
+const loadPls = () => { try { const a = JSON.parse(localStorage.getItem(PLK) || '[]'); return Array.isArray(a) ? a.slice(0, MAX_PL) : []; } catch (e) { return []; } };
+const savePls = p => { try { localStorage.setItem(PLK, JSON.stringify(p.slice(0, MAX_PL))); } catch (e) { toast(tr('存不了：瀏覽器的儲存空間被關掉了')); } };
+const newPl = name => { const p = loadPls(); if (p.length >= MAX_PL) { toast(tr('最多 10 個播放清單')); return null; } const pl = { id: 'p' + Date.now().toString(36), name: (name || '').trim().slice(0, 30) || tr('我的清單') + ' ' + (p.length + 1), ids: [] }; p.push(pl); savePls(p); return pl; };
+const addToPl = (pid, ids) => { const p = loadPls(), pl = p.find(x => x.id === pid); if (!pl) return; let n = 0; ids.forEach(id => { if (!pl.ids.includes(id)) { pl.ids.push(id); n++; } }); savePls(p); toast(n ? tr('已加入「{0}」').replace('{0}', pl.name) : tr('已經在清單裡了')); };
+
+function toast(msg) {
+  const host = open && ui && ui.full ? ui.full : null;
+  if (!host) { try { A._toast && A._toast(msg); } catch (e) {} return; }
+  let t = $('.amp-toast', host); if (!t) { t = document.createElement('div'); t.className = 'amp-toast'; host.appendChild(t); }
+  t.textContent = msg; clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 2200);
+}
+
+/* ---- 封面取色：縮到 24×24 取最鮮豔的幾種顏色當極光（封面站有開 CORS；拿不到就用團體色） ---- */
+function paletteOf(s) {
+  const key = s ? s.id : 0;
+  if (colors[key]) return Promise.resolve(colors[key]);
+  const fall = () => { const u = (s && s.units && s.units[0]) || 'vs', c = UNIT_COL[u] || '#5b6cff'; return ['#141420', c, '#3a3f8f', '#b04f9c', c]; };
+  if (!s) return Promise.resolve(fall());
+  return new Promise(res => {
+    const im = new Image(); im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer';
+    im.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 24, 24);
+        const d = g.getImageData(0, 0, 24, 24).data, px = [];
+        for (let i = 0; i < d.length; i += 4) { const r = d[i], gg = d[i + 1], b = d[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); px.push({ r, g: gg, b, s: mx ? (mx - mn) / mx : 0, v: mx / 255 }); }
+        const hex = p => '#' + [p.r, p.g, p.b].map(x => Math.round(x).toString(16).padStart(2, '0')).join('');
+        const vivid = px.filter(p => p.v > .25).sort((a, b) => (b.s * .7 + b.v * .3) - (a.s * .7 + a.v * .3));
+        const pickD = [];   // 挑彼此差得夠多的
+        for (const p of vivid) { if (pickD.every(q => Math.abs(q.r - p.r) + Math.abs(q.g - p.g) + Math.abs(q.b - p.b) > 90)) pickD.push(p); if (pickD.length >= 4) break; }
+        while (pickD.length < 4) pickD.push(vivid[pickD.length] || { r: 90, g: 90, b: 140 });
+        const avg = px.reduce((a, p) => ({ r: a.r + p.r, g: a.g + p.g, b: a.b + p.b }), { r: 0, g: 0, b: 0 }), n = px.length;
+        const base = hex({ r: avg.r / n * .35, g: avg.g / n * .35, b: avg.b / n * .35 });
+        res(colors[key] = [base].concat(pickD.map(hex)));
+      } catch (e) { res(colors[key] = fall()); }
+    };
+    im.onerror = () => res(colors[key] = fall());
+    im.src = jk(s);
+  });
+}
+async function loadBpm() {
+  if (bpmMap) return bpmMap;
+  try { const v = (self.SC_DATA_V || {})['song-bpm.js']; const m = await import(new URL('/data/song-bpm.js?v=' + (v || new Date().toISOString().slice(0, 10)), location.origin).href); bpmMap = m.SONG_BPM || {}; } catch (e) { bpmMap = {}; }
+  return bpmMap;
+}
+
+/* ---- 歌詞：只讀已經辨識好的（不花 AI 額度）；沒有的讓使用者自己按「請 AI 辨識」 ---- */
+async function asrList() {
+  if (asrSet) return asrSet;
+  try { const r = await fetch(A.GAMES_API + '/lyrics/asr-list'); const d = await r.json(); asrSet = new Set(d.abn || []); } catch (e) { asrSet = new Set(); }
+  setTimeout(() => { asrSet = null; }, 5 * 60 * 1000);
+  return asrSet;
+}
+const abnOf = s => { try { const a = audio(); return (a && a._abn && !/^ost:/.test(a._abn) ? a._abn : '') || (s ? A.songAbn(s) : ''); } catch (e) { return ''; } };
+async function fetchLyrics(abn, force) {
+  if (!abn) return { none: true };
+  if (lyrCache.has(abn) && !force) return lyrCache.get(abn);
+  const set = await asrList();
+  if (!force && !set.has(abn)) { const r = { none: true }; return r; }
+  try {
+    const r = await fetch(A.GAMES_API + '/lyrics/asr?v=5&abn=' + encodeURIComponent(abn)); const d = await r.json().catch(() => ({}));
+    if (r.ok && d.lines && d.lines.length) {
+      const out = { lines: d.lines.map(x => ({ t: +x.t, text: String(x.text || '') })), map: d.map || null, by: d.fixBy || '' };
+      lyrCache.set(abn, out); return out;
+    }
+    return { err: d.error === 'cap_day' || d.error === 'cap_ip' ? tr('今天的 AI 辨識額度用完了，明天再來') : d.error === 'no_ai' ? tr('AI 辨識目前沒有開放') : tr('AI 辨識沒成功，等一下再試') };
+  } catch (e) { return { err: tr('連不上歌詞服務') }; }
+}
+
+/* ---- 迷你播放器 ---- */
+function buildMini() {
+  const m = document.createElement('div');
+  m.className = 'amp-mini'; m.setAttribute('role', 'region'); m.setAttribute('aria-label', tr('播放器'));
+  m.innerHTML = `<span class="am-art am-ph">${IC.note}</span><div class="am-t"><b></b><span></span></div>
+    <button type="button" class="am-pp" aria-label="${esc(tr('播放'))}">${IC.play}</button><button type="button" class="am-nx" aria-label="${esc(tr('下一首'))}">${IC.next}</button><div class="am-bar"><i></i></div>`;
+  m.addEventListener('click', e => {
+    if (e.target.closest('.am-pp')) { e.stopPropagation(); if (curSong() || audio()) A._plCtl('toggle'); else openFull('lib'); sync(); return; }
+    if (e.target.closest('.am-nx')) { e.stopPropagation(); A._plCtl('next'); setTimeout(sync, 120); return; }
+    openFull(curSong() ? '' : 'lib');
+  });
+  document.body.appendChild(m);
+  return m;
+}
+function syncMini() {
+  const m = ui.mini, s = curSong(), on = playing();
+  const title = s ? s.title : (A.state.playerCur || '');
+  const art = m.querySelector('.am-art'), src = s ? jk(s) : '';
+  if (src) { if (art.tagName !== 'IMG') { const im = document.createElement('img'); im.className = 'am-art'; im.alt = ''; im.referrerPolicy = 'no-referrer'; art.replaceWith(im); } const im = m.querySelector('.am-art'); if (im.getAttribute('src') !== src) im.src = src; }
+  else if (art.tagName === 'IMG') { const ph = document.createElement('span'); ph.className = 'am-art am-ph'; ph.innerHTML = IC.note; art.replaceWith(ph); }
+  m.querySelector('.am-t b').textContent = title || tr('沒有播放中的歌曲');
+  m.querySelector('.am-t span').textContent = title ? (subOf(s) || (on ? tr('播放中') : tr('已暫停'))) : tr('點這裡選歌或打開播放清單');
+  const pp = m.querySelector('.am-pp'); pp.innerHTML = on ? IC.pause : IC.play; pp.setAttribute('aria-label', tr(on ? '暫停' : '播放'));
+  m.querySelector('.am-nx').style.display = (A._queue && A._queue.length > 1) ? '' : 'none';
+  const a = audio(); m.querySelector('.am-bar i').style.width = (a && a.duration ? Math.min(100, a.currentTime / a.duration * 100) : 0) + '%';
+}
+
+/* ---- 全螢幕 ---- */
+function openFull(p) {
+  if (open) { if (p != null) setPanel(p); return; }
+  open = true; panel = p || ''; plView = null;
+  const f = document.createElement('div');
+  f.className = 'amp-full'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-modal', 'true'); f.setAttribute('aria-label', tr('正在播放'));
+  f.innerHTML = `<div class="amp-aur"><i></i><i></i><i></i><i></i><b></b></div><div class="amp-shade"></div><span class="amp-grab"></span>
+  <div class="amp-in">
+    <div class="amp-top"><button type="button" class="amp-ib amp-close" aria-label="${esc(tr('收合'))}">${IC.down}</button><button type="button" class="amp-ib amp-more" aria-label="${esc(tr('更多'))}">${IC.more}</button></div>
+    <div class="amp-body">
+      <div class="amp-now">
+        <img class="amp-art" alt="" referrerpolicy="no-referrer">
+        <div class="amp-meta"><div class="t"><b></b><span></span></div></div>
+        <div class="amp-prog"><input type="range" min="0" max="1000" value="0" aria-label="${esc(tr('播放進度'))}"><div class="tm"><span class="el">0:00</span><span class="rm">-0:00</span></div></div>
+        <div class="amp-ctl">
+          <button type="button" class="sm amp-shuf" aria-label="${esc(tr('隨機播放'))}">${IC.shuffle}</button>
+          <button type="button" class="md amp-prev" aria-label="${esc(tr('上一首'))}">${IC.prev}</button>
+          <button type="button" class="lg amp-pp" aria-label="${esc(tr('播放'))}">${IC.play}</button>
+          <button type="button" class="md amp-next" aria-label="${esc(tr('下一首'))}">${IC.next}</button>
+          <button type="button" class="sm amp-rep" aria-label="${esc(tr('重複播放'))}">${IC.repeat}<span class="one"></span></button>
+        </div>
+        <div class="amp-mctl"><img alt="" referrerpolicy="no-referrer"><div class="amp-meta" style="flex:1;min-width:0"><div class="t"><b></b><span></span></div></div><button type="button" class="amp-ib amp-pp2">${IC.play}</button></div>
+      </div>
+      <div class="amp-side"></div>
+    </div>
+    <div class="amp-bot">
+      <button type="button" data-p="lyr" aria-label="${esc(tr('歌詞'))}" title="${esc(tr('歌詞'))}">${IC.lyrics}</button>
+      <button type="button" data-p="queue" aria-label="${esc(tr('接下來播放'))}" title="${esc(tr('接下來播放'))}">${IC.queue}</button>
+      <button type="button" data-p="lib" aria-label="${esc(tr('我的播放清單'))}" title="${esc(tr('我的播放清單'))}">${IC.lib}</button>
+    </div>
+  </div>`;
+  document.body.appendChild(f); ui.full = f;
+  const prog = $('.amp-prog input', f);
+  let dragging = false;
+  prog.addEventListener('input', () => { dragging = true; const a = audio(); if (a && a.duration) { $('.amp-prog .el', f).textContent = fmt(prog.value / 1000 * a.duration); prog.style.setProperty('--p', prog.value / 10 + '%'); } });
+  prog.addEventListener('change', () => { const a = audio(); if (a && a.duration) { try { a.currentTime = prog.value / 1000 * a.duration; a._fo = false; } catch (e) {} } dragging = false; });
+  f._dragging = () => dragging;
+  f.addEventListener('click', onFullClick);
+  // 手機：在上半部往下拉就收合
+  let y0 = null, dy = 0;
+  f.addEventListener('touchstart', e => { const t = e.target; if (t.closest('.amp-lyr,.amp-list,input,.amp-menu')) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+  f.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); f.style.transform = dy ? `translateY(${dy}px)` : ''; }, { passive: true });
+  f.addEventListener('touchend', () => { if (y0 == null) return; f.style.transform = ''; if (dy > 110) closeFull(); y0 = null; });
+  document.addEventListener('keydown', onKey, true);
+  lastKey = ''; setPanel(panel); sync(true); loop();
+}
+function closeFull() {
+  if (!open) return; open = false; closeMenu();
+  const f = ui.full; ui.full = null; cancelAnimationFrame(raf);
+  document.removeEventListener('keydown', onKey, true);
+  f.classList.add('closing'); setTimeout(() => f.remove(), 280);
+}
+function onKey(e) {
+  if (!open) return;
+  const t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && t.type !== 'range') { if (e.key === 'Escape') t.blur(); return; }
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (menu) closeMenu(); else closeFull(); }
+  else if (e.key === ' ') { e.preventDefault(); A._plCtl('toggle'); setTimeout(sync, 60); }
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const a = audio(); if (a && a.duration) { e.preventDefault(); try { a.currentTime = Math.max(0, Math.min(a.duration - 1, a.currentTime + (e.key === 'ArrowRight' ? 5 : -5))); } catch (er) {} } }
+}
+function handlers() { try { return A.renderVals(); } catch (e) { return {}; } }
+function onFullClick(e) {
+  const b = e.target.closest('button,[data-act],.amp-ln,.amp-row,.amp-pl'); if (!b) { closeMenu(); return; }
+  const f = ui.full;
+  if (menu && !b.closest('.amp-menu')) closeMenu();
+  if (b.classList.contains('amp-close')) return closeFull();
+  if (b.classList.contains('amp-pp') || b.classList.contains('amp-pp2')) { if (curSong() || audio()) A._plCtl('toggle'); else setPanel('lib'); return setTimeout(sync, 60); }
+  if (b.classList.contains('amp-next')) { A._plCtl('next'); return setTimeout(sync, 120); }
+  if (b.classList.contains('amp-prev')) { A._plCtl('prev'); return setTimeout(sync, 120); }
+  if (b.classList.contains('amp-shuf')) { const h = handlers(); h.onPlayerShuffle && h.onPlayerShuffle(); return setTimeout(() => { sync(true); }, 80); }
+  if (b.classList.contains('amp-rep')) { const h = handlers(); h.onPlayerRepeat && h.onPlayerRepeat(); return setTimeout(() => sync(true), 80); }
+  if (b.classList.contains('amp-more')) return showMore(b);
+  if (b.dataset.p && b.closest('.amp-bot')) return setPanel(panel === b.dataset.p ? '' : b.dataset.p);
+  if (b.classList.contains('amp-ln')) { const i = +b.dataset.i, l = lyr && lyr.lines && lyr.lines[i], a = audio(); if (l && a && isFinite(l.t)) { try { a.currentTime = Math.max(0, l.t - .05); a._fo = false; } catch (er) {} userScrollAt = 0; } return; }
+  const act = b.dataset.act; if (!act) return;
+  doAct(act, b.dataset, b);
+}
+function setPanel(p) {
+  panel = p || ''; const f = ui.full; if (!f) return;
+  f.classList.toggle('panel', !!panel);
+  f.querySelectorAll('.amp-bot button').forEach(x => x.classList.toggle('on', x.dataset.p === panel));
+  renderSide();
+}
+function renderSide() {
+  const f = ui.full; if (!f) return; const side = $('.amp-side', f);
+  if (panel === 'lyr') { side.innerHTML = `<div class="amp-lyr" aria-live="off"></div>`; const box = $('.amp-lyr', side); box.addEventListener('scroll', () => { if (Date.now() - (box._auto || 0) > 600) userScrollAt = Date.now(); }, { passive: true }); renderLyrics(); }
+  else if (panel === 'queue') renderQueue(side);
+  else if (panel === 'lib') renderLib(side);
+  else side.innerHTML = '';
+}
+function renderLyrics(msg) {
+  const box = ui.full && $('.amp-lyr', ui.full); if (!box) return;
+  lyrActive = -1;
+  if (msg) { box.innerHTML = `<div class="amp-msg">${msg}</div>`; return; }
+  if (!lyr) { box.innerHTML = `<div class="amp-msg">${esc(tr('歌詞載入中…'))}</div>`; return; }
+  if (lyr.none) { box.innerHTML = `<div class="amp-msg">${esc(tr('這首還沒有歌詞。'))}<br><button type="button" data-act="asr">${esc(tr('請 AI 聽歌辨識歌詞'))}</button><div style="font-size:12px;opacity:.7;margin-top:8px">${esc(tr('第一次約 1～3 分鐘，之後大家共用'))}</div></div>`; return; }
+  if (lyr.err) { box.innerHTML = `<div class="amp-msg">${esc(lyr.err)}</div>`; return; }
+  if (lyr.loading) { box.innerHTML = `<div class="amp-msg">${esc(tr('AI 正在聽歌辨識歌詞…（第一次約 1～3 分鐘，之後大家共用）'))}</div>`; return; }
+  const map = lyr.map || {};
+  box.innerHTML = lyr.lines.map((l, i) => !l.text ? `<div class="amp-ln gap" data-i="${i}"></div>` : `<div class="amp-ln" data-i="${i}">${esc(l.text)}${map[l.text] && map[l.text][0] && map[l.text][0] !== l.text ? `<small>${esc(map[l.text][0])}</small>` : ''}</div>`).join('')
+    + (lyr.by ? `<div class="amp-msg" style="font-size:12px">${esc(tr('這首的歌詞由 {0} 修正過，感謝！').replace('{0}', lyr.by))}</div>` : `<div class="amp-msg" style="font-size:12px">${esc(tr('歌詞由 AI 聽歌辨識，可能有誤'))}</div>`);
+  tickLyrics(true);
+}
+function tickLyrics(force) {
+  const box = ui.full && $('.amp-lyr', ui.full), a = audio(); if (!box || !lyr || !lyr.lines || !a) return;
+  const t = a.currentTime + 0.15; let k = -1;
+  for (let i = 0; i < lyr.lines.length; i++) { if (lyr.lines[i].t <= t) k = i; else break; }
+  if (k === lyrActive && !force) return;
+  lyrActive = k;
+  const els = box.querySelectorAll('.amp-ln');
+  els.forEach((el, i) => { el.classList.toggle('on', i === k); el.classList.toggle('done', i < k); });
+  const el = els[k];
+  if (el && Date.now() - userScrollAt > 3500) { box._auto = Date.now(); box.scrollTo({ top: el.offsetTop - box.clientHeight * 0.32, behavior: force ? 'auto' : 'smooth' }); }
+}
+function rowHTML(s, i, extra, cur) {
+  return `<div class="amp-row${cur ? ' cur' : ''}" data-act="${extra.act}" data-i="${i}" data-id="${s.id}">${jk(s) ? `<img src="${esc(jk(s))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="ph"></span>`}<div class="t"><b>${esc(s.title)}</b><span>${esc(subOf(s))}</span></div>${extra.btns || ''}</div>`;
+}
+function renderQueue(side) {
+  const q = A._queue || [], i0 = A._qIdx || 0;
+  side.innerHTML = `<div class="amp-h"><b>${esc(tr('接下來播放'))}</b>${q.length ? `<button type="button" class="amp-btn ghost" data-act="saveq" style="margin:0">${esc(tr('存成播放清單'))}</button>` : ''}</div>
+    <div class="amp-list">${q.length ? q.map((s, i) => rowHTML(s, i, { act: 'qjump', btns: i !== i0 ? `<button type="button" class="x" data-act="qrm" data-i="${i}" aria-label="${esc(tr('移除'))}">${IC.x}</button>` : '' }, i === i0)).join('') : `<div class="amp-msg">${esc(tr('佇列是空的。到「我的播放清單」或歌曲頁挑歌開始播放。'))}</div>`}</div>`;
+  const c = side.querySelector('.amp-row.cur'); if (c) c.scrollIntoView({ block: 'center' });
+}
+function mosaic(ids) {
+  const im = ids.slice(0, 4).map(songById).filter(Boolean);
+  if (!im.length) return `<div class="mo"><span class="ph">${IC.note}</span></div>`;
+  if (im.length < 4) return `<div class="mo one"><img src="${esc(jk(im[0]))}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>`;
+  return `<div class="mo">${im.map(s => `<img src="${esc(jk(s))}" alt="" loading="lazy" referrerpolicy="no-referrer">`).join('')}</div>`;
+}
+function renderLib(side) {
+  if (!songs().length) { side.innerHTML = `<div class="amp-msg">${esc(tr('曲庫載入中…'))}</div>`; Promise.resolve(A.loadSongs && A.loadSongs()).then(() => setTimeout(() => { if (open && panel === 'lib') renderSide(); }, 300)); return; }
+  const pls = loadPls();
+  if (plView) {
+    const pl = pls.find(x => x.id === plView);
+    if (!pl) { plView = null; return renderLib(side); }
+    const list = pl.ids.map(songById).filter(Boolean);
+    side.innerHTML = `<div class="amp-h"><button type="button" class="amp-ib" data-act="plback" aria-label="${esc(tr('返回'))}" style="transform:rotate(90deg)">${IC.down}</button><b>${esc(pl.name)}</b>
+        <button type="button" class="amp-ib" data-act="plren" aria-label="${esc(tr('改名'))}">${IC.edit}</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <button type="button" class="amp-btn" data-act="plplay" style="margin:0" ${list.length ? '' : 'disabled'}>${esc(tr('播放'))}</button>
+        <button type="button" class="amp-btn ghost" data-act="plshuf" style="margin:0" ${list.length ? '' : 'disabled'}>${esc(tr('隨機播放'))}</button>
+        <button type="button" class="amp-btn ghost" data-act="pladd" style="margin:0">＋ ${esc(tr('加歌'))}</button>
+        ${curSong() ? `<button type="button" class="amp-btn ghost" data-act="pladdcur" style="margin:0">${esc(tr('加入正在播放'))}</button>` : ''}
+        <button type="button" class="amp-btn ghost" data-act="pldel" style="margin:0">${esc(tr('刪除清單'))}</button></div>
+      <div class="amp-list">${list.length ? list.map((s, i) => rowHTML(s, i, { act: 'plfrom', btns: `<button type="button" class="x" data-act="plup" data-i="${i}" aria-label="${esc(tr('上移'))}">${IC.up}</button><button type="button" class="x" data-act="pldn" data-i="${i}" aria-label="${esc(tr('下移'))}">${IC.dn}</button><button type="button" class="x" data-act="plrm" data-i="${i}" aria-label="${esc(tr('移除'))}">${IC.x}</button>` }, false)).join('')
+        : `<div class="amp-msg">${esc(tr('清單是空的，按「＋ 加歌」看封面挑歌。'))}</div>`}</div>`;
+    return;
+  }
+  side.innerHTML = `<div class="amp-h"><b>${esc(tr('我的播放清單'))}</b><span style="font-size:12px;opacity:.65">${pls.length} / ${MAX_PL}</span></div>
+    <div class="amp-list"><div class="amp-plg">
+      ${pls.map(p => `<button type="button" class="amp-pl" data-act="plopen" data-id="${esc(p.id)}">${mosaic(p.ids)}<b>${esc(p.name)}</b><span>${p.ids.length} ${esc(tr('首'))}</span></button>`).join('')}
+      ${pls.length < MAX_PL ? `<button type="button" class="amp-pl new" data-act="plnew"><div class="mo"><span class="ph">${IC.plus}</span></div><b>${esc(tr('新增播放清單'))}</b><span>${esc(tr('可以自己取名'))}</span></button>` : ''}
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px">
+      <button type="button" class="amp-btn ghost" data-act="pickplay" style="margin:0">${esc(tr('看封面選一首播放'))}</button>
+      <button type="button" class="amp-btn ghost" data-act="shufall" style="margin:0">${esc(tr('全部歌曲隨機播放'))}</button></div></div>`;
+}
+function askName(def, cb) {
+  const side = ui.full && $('.amp-side', ui.full); if (!side) return;
+  const box = document.createElement('div');
+  box.className = 'amp-menu'; box.style.cssText = 'position:relative;margin-bottom:12px;max-width:none';
+  box.innerHTML = `<div class="lbl">${esc(tr('播放清單名稱'))}</div><div style="padding:6px 8px 8px"><input type="text" maxlength="30" value="${esc(def || '')}" placeholder="${esc(tr('例：通勤、練歌、ニーゴ'))}"></div>
+    <div style="display:flex;gap:8px;padding:0 8px 8px"><button type="button" class="amp-btn" data-ok style="margin:0;flex:1;justify-content:center">${esc(tr('確定'))}</button><button type="button" class="amp-btn ghost" data-no style="margin:0">${esc(tr('取消'))}</button></div>`;
+  side.prepend(box);
+  const inp = $('input', box); inp.focus(); inp.select();
+  const done = ok => { const v = inp.value.trim(); box.remove(); if (ok) cb(v); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); done(true); } if (e.key === 'Escape') { e.stopPropagation(); done(false); } });
+  box.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('[data-ok]')) done(true); else if (e.target.closest('[data-no]')) done(false); });
+}
+async function pick(title, onPick) {
+  try { const m = await import(new URL('/js/songpick.js?v=789b88e062', location.origin).href); m.openSongPick({ title, tr, songs: songs(), onPick }); } catch (e) { toast(tr('選歌視窗載入失敗')); }
+}
+function playList(list, start, shuffle) {
+  list = list.filter(s => { try { return A.songAbn(s); } catch (e) { return false; } });
+  if (!list.length) return;
+  if (shuffle) { A._shuffleList(list); }
+  else { if (A.state.plShuffle) A.setState({ plShuffle: false }); A._queueFrom(list, list[start || 0]); }
+  setTimeout(() => sync(true), 150);
+}
+function doAct(act, d, el) {
+  const pls = loadPls(), pl = plView && pls.find(x => x.id === plView);
+  const rerender = () => renderSide();
+  if (act === 'qjump') { const i = +d.i; if (A._queue && A._queue[i]) { A._qIdx = i; A._playSong(A._queue[i]); A._bumpQ(); setTimeout(() => { sync(true); }, 120); } return; }
+  if (act === 'qrm') { const h = handlers(); h.onQueueRemove && h.onQueueRemove({ currentTarget: { dataset: { i: d.i } }, stopPropagation() {} }); return setTimeout(rerender, 60); }
+  if (act === 'saveq') { if (pls.length >= MAX_PL) return toast(tr('最多 10 個播放清單')); return askName(tr('我的清單') + ' ' + (pls.length + 1), name => { const p = newPl(name); if (!p) return; addToPl(p.id, (A._queue || []).map(s => s.id)); }); }
+  if (act === 'asr') { const s = curSong(), abn = abnOf(s); lyr = { loading: true }; renderLyrics(); fetchLyrics(abn, true).then(r => { if (abnOf(curSong()) !== abn) return; lyr = r; if (r.lines) asrSet && asrSet.add(abn); renderLyrics(); }); return; }
+  if (act === 'plnew') return askName('', name => { const p = newPl(name); if (p) { plView = p.id; rerender(); } });
+  if (act === 'plopen') { plView = d.id; return rerender(); }
+  if (act === 'plback') { plView = null; return rerender(); }
+  if (act === 'pickplay') return pick(tr('選一首播放'), id => { const s = songById(id); if (s) playList(songs().filter(x => x.id === s.id), 0); });
+  if (act === 'shufall') return playList(songs().slice(), 0, true);
+  if (!pl) return;
+  const list = pl.ids.map(songById).filter(Boolean);
+  if (act === 'plplay') return playList(list, 0);
+  if (act === 'plshuf') return playList(list, 0, true);
+  if (act === 'plfrom') return playList(list, +d.i);
+  if (act === 'plren') return askName(pl.name, name => { if (!name) return; pl.name = name.slice(0, 30); savePls(pls); rerender(); });
+  if (act === 'pldel') { if (!confirm(tr('刪除「{0}」？').replace('{0}', pl.name))) return; savePls(pls.filter(x => x.id !== pl.id)); plView = null; return rerender(); }
+  if (act === 'pladd') return pick(tr('加到「{0}」').replace('{0}', pl.name), id => { addToPl(pl.id, [+id]); rerender(); });
+  if (act === 'pladdcur') { const s = curSong(); if (s) { addToPl(pl.id, [s.id]); rerender(); } return; }
+  const i = +d.i, ids = pl.ids.filter(id => songById(id));
+  if (act === 'plrm') { ids.splice(i, 1); }
+  else if (act === 'plup' && i > 0) { [ids[i - 1], ids[i]] = [ids[i], ids[i - 1]]; }
+  else if (act === 'pldn' && i < ids.length - 1) { [ids[i + 1], ids[i]] = [ids[i], ids[i + 1]]; }
+  else return;
+  pl.ids = ids; savePls(pls); rerender();
+}
+function closeMenu() { if (menu) { menu.remove(); menu = null; } }
+function showMore(btn) {
+  if (menu) return closeMenu();
+  const f = ui.full, s = curSong(), pls = loadPls();
+  menu = document.createElement('div'); menu.className = 'amp-menu';
+  const r = btn.getBoundingClientRect();
+  menu.style.top = (r.bottom + 6) + 'px'; menu.style.right = Math.max(12, innerWidth - r.right) + 'px';
+  menu.innerHTML = (s ? `<div class="lbl">${esc(tr('加入播放清單'))}</div>${pls.map(p => `<button type="button" data-m="add" data-id="${esc(p.id)}">${IC.lib}${esc(p.name)}</button>`).join('')}
+      ${pls.length < MAX_PL ? `<button type="button" data-m="addnew">${IC.plus}${esc(tr('新增清單並加入'))}</button>` : ''}<hr>` : '')
+    + `<button type="button" data-m="full">${IC.note}${esc(A.state.plFull ? tr('改成只播試聽片段') : tr('改成播完整歌曲'))}</button>`
+    + (s ? `<button type="button" data-m="detail">${IC.lyrics}${esc(tr('歌曲詳情'))}</button><button type="button" data-m="kr">${IC.lyrics}${esc(tr('到練歌房（MV、修正歌詞）'))}</button>` : '')
+    + (curSong() ? `<hr><button type="button" data-m="stop">${IC.x}${esc(tr('停止播放並清空佇列'))}</button>` : '');
+  f.appendChild(menu);
+  menu.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); const m = b.dataset.m; closeMenu();
+    if (m === 'add') addToPl(b.dataset.id, [s.id]);
+    else if (m === 'addnew') { setPanel('lib'); askName('', name => { const p = newPl(name); if (p) { addToPl(p.id, [s.id]); plView = p.id; renderSide(); } }); }
+    else if (m === 'full') { const h = handlers(); h.onPlayerFull && h.onPlayerFull(); setTimeout(() => toast(A.state.plFull ? tr('現在播完整歌曲') : tr('現在只播試聽片段')), 50); }
+    else if (m === 'detail') { closeFull(); try { A.loadSongBpm && A.loadSongBpm(); A.loadSongMeta && A.loadSongMeta(); A.setState({ songId: s.id }); } catch (er) {} }
+    else if (m === 'kr') { closeFull(); try { A.setState({ krSong: s.id }); A.go('karaoke'); } catch (er) {} }
+    else if (m === 'stop') { const h = handlers(); h.onQueueClear && h.onQueueClear(); setTimeout(() => sync(true), 80); }
+  });
+}
+
+/* ---- 同步畫面 ---- */
+function sync(force) {
+  if (!ui) return;
+  root().classList.toggle('amp-on', true);
+  syncMini();
+  if (!open || !ui.full) return;
+  const f = ui.full, s = curSong(), a = audio(), on = playing();
+  f.classList.toggle('playing', on);
+  const key = s ? s.id + '|' + abnOf(s) : '';
+  if (key !== lastKey || force) {
+    const changed = key !== lastKey; lastKey = key;
+    const src = s ? jk(s) : '';
+    [$('.amp-art', f), $('.amp-mctl img', f)].forEach(im => { if (src) { if (im.getAttribute('src') !== src) im.src = src; im.style.visibility = ''; } else im.style.visibility = 'hidden'; });
+    f.querySelectorAll('.amp-meta b').forEach(x => { x.textContent = s ? s.title : tr('沒有播放中的歌曲'); });
+    f.querySelectorAll('.amp-meta span').forEach(x => { x.textContent = s ? subOf(s) : tr('從「我的播放清單」或歌曲頁挑歌'); });
+    paletteOf(s).then(c => { if (!ui.full) return; const st = ui.full.style; ['--a0', '--a1', '--a2', '--a3', '--a4'].forEach((k, i) => st.setProperty(k, c[i] || c[1])); });
+    loadBpm().then(m => { if (!ui.full) return; const b = s && m[s.id] && m[s.id][0]; ui.full.style.setProperty('--beat', (b ? 60 / b * 2 : 1.2).toFixed(3) + 's'); });
+    if (changed) {
+      lyr = null; if (panel === 'lyr') renderLyrics();
+      const abn = abnOf(s);
+      if (s) fetchLyrics(abn).then(r => { if (key !== lastKey) return; lyr = r; if (panel === 'lyr') renderLyrics(); });
+      if (panel === 'queue') renderSide();
+      prefetchNext();
+    }
+    const sh = $('.amp-shuf', f), rp = $('.amp-rep', f);
+    sh.classList.toggle('on', !!A.state.plShuffle);
+    const r = A.state.plRepeat || 'all';
+    rp.classList.toggle('on', r !== 'off'); $('.one', rp).textContent = r === 'one' ? '1' : '';
+  }
+  const pp = $('.amp-pp', f); pp.innerHTML = on ? IC.pause : IC.play; pp.setAttribute('aria-label', tr(on ? '暫停' : '播放'));
+  $('.amp-pp2', f).innerHTML = on ? IC.pause : IC.play;
+  if (a && a.duration && isFinite(a.duration) && !f._dragging()) {
+    const p = a.currentTime / a.duration, inp = $('.amp-prog input', f);
+    inp.value = Math.round(p * 1000); inp.style.setProperty('--p', (p * 100).toFixed(2) + '%');
+    $('.amp-prog .el', f).textContent = fmt(a.currentTime); $('.amp-prog .rm', f).textContent = '-' + fmt(a.duration - a.currentTime);
+  }
+}
+const root = () => document.documentElement;
+function prefetchNext() {   // 下一首的封面與歌詞先抓好（音檔本身由引擎預載）
+  const q = A._queue; if (!q || q.length < 2) return;
+  const n = q[(A._qIdx + 1) % q.length]; if (!n) return;
+  const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = jk(n);
+  paletteOf(n);
+  try { fetchLyrics(A.songAbn(n)); } catch (e) {}
+}
+function loop() {
+  if (!open) return;
+  raf = requestAnimationFrame(() => { if (panel === 'lyr') tickLyrics(); loop(); });
+}
+
+export function mount(app) {
+  if (ui) return;
+  A = app;
+  if (!A._shuf) A._shuf = 1 + Math.floor(Math.random() * 233279);   // 引擎的洗牌是固定種子，不換的話每次開站洗出來都一樣
+  if (!document.getElementById('amp-css')) { const st = document.createElement('style'); st.id = 'amp-css'; st.textContent = CSS; document.head.appendChild(st); }
+  ui = { mini: buildMini(), full: null };
+  sync(true);
+  clearInterval(poll);
+  poll = setInterval(() => { if (document.hidden) return; sync(); }, 400);
+  window.addEventListener('sc-amp-open', e => openFull((e.detail && e.detail.p) || ''));
+}
+export function setEnabled(on) {
+  if (!ui) return;
+  if (!on) { if (open) closeFull(); try { if (playing()) A._plCtl('toggle'); } catch (e) {} }
+}
+export { openFull };
