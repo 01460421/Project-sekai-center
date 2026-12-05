@@ -12075,7 +12075,7 @@ class Component extends DCLogic {
           /* 預先辨識排程（worker/src/asrjob.js）：每一首的原版與遊戲版都先讓 AI 聽一遍存進資料庫 */
           asrJobText: (() => { const j = s.admAsrJob; if (!j) return '';
             if (!j.hasKey) return '還沒設定 GEMINI_API_KEY';
-            return (j.paused ? '已暫停・' : '') + '遊戲版 ' + j.game.done + ' / ' + j.game.total + '・原版 ' + j.yt.done + ' / ' + j.yt.total + (j.failed ? '・放棄 ' + j.failed : '')
+            return (j.paused ? '已暫停・' : '') + '遊戲版 ' + j.game.done + ' / ' + j.game.total + '・原版 ' + j.yt.done + ' / ' + j.yt.total + (j.redo ? '・英文多待重做 ' + j.redo : '') + (j.failed ? '・放棄 ' + j.failed : '')
               + (!j.paused && j.next > Date.now() ? '・' + new Date(j.next).toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit' }) + ' 繼續' : ''); })(),
           asrJobBtn: s.admAsrJob && s.admAsrJob.paused ? '繼續' : '暫停',
           asrJobBusy: !!s.asrJobBusy || !s.admAsrJob,
@@ -12086,7 +12086,7 @@ class Component extends DCLogic {
               return { q: q.q, a0: q.a[0] + ' ' + x[1] + '（' + p0 + '%）', a1: q.a[1] + ' ' + x[2] + '（' + (100 - p0) + '%）', w0: p0 + '%', fb: q.k === 'fb' ? '反饋' : '設定' }; }); })(),
           svNotes: ((s.admSurvey && s.admSurvey.notes) || []).map(n => ({ t: n.note, when: new Date(n.at).toLocaleString('zh-TW', { hour12: false }) })),
           svNone: !(s.admSurvey && s.admSurvey.n),
-          asrJobFails: ((s.admAsrJob && s.admAsrJob.fails) || []).map(x => ({ id: '#' + x.song, t: (x.key.startsWith('yt4:') ? '原版 ' : '遊戲版 ') + x.key.replace(/^\w+:/, '') + '：' + (x.err || '') })),
+          asrJobFails: ((s.admAsrJob && s.admAsrJob.fails) || []).map(x => ({ id: '#' + x.song, t: (/^yt\d+:/.test(x.key) ? '原版 ' : '遊戲版 ') + x.key.replace(/^\w+:/, '') + '：' + (x.err || '') })),
           secMsg: s.secMsg || '',
           secBusy: !!s.secBusy,
           /* 自動核准、還沒有人覆核過的帳號。它們在試用額度下(AI 次數被壓到很低),
