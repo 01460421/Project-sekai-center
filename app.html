@@ -22,7 +22,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <script src="./data/stamps.js"></script>
 <!-- 主程式跟 HTML 平行下載：不必等 1 MB 的 HTML 解析完、React 載完才開始抓（dc 執行環境用 fetch 讀它，所以 as=fetch） -->
-<link rel="preload" href="./js/app.min.js?v=380e166b4b" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=852b398bd4" as="fetch" crossorigin>
 <!-- 圖示、PWA、字型與結構化資料放在真正的 <head>：以前在 <template> 的 helmet 裡，要等 JS 跑起來才會開始抓；爬蟲也看不到 -->
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#eef3fb" media="(prefers-color-scheme: light)">
@@ -390,6 +390,16 @@ select option, select optgroup{
 iframe[data-src]{width:1px!important;min-width:100%!important;max-width:100%}
 .dock-bar{position:relative;isolation:isolate;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 /* 最窄的手機（摺疊機外螢幕約 280px）：底部五顆按鈕平均分寬度、頁首收緊並藏起「複製連結」，整頁不再左右滑、導覽列兩端不出畫面 */
+/* 手機頁首：藏起「複製連結」「待機畫面」兩顆（站內搜尋與特別專案裡都找得到），頁名才不會被擠成一個字 */
+@media (max-width:600px){
+  .app-head .hd-copy,.app-head .hd-sb{display:none!important}
+}
+/* 手機的分頁籤：一列橫向滑動，不再折成兩行 */
+@media (max-width:640px){
+  .subtabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .subtabs::-webkit-scrollbar{display:none}
+  .subtabs .subtab{flex:none;white-space:nowrap}
+}
 @media (max-width:340px){
   .dock-bar{--dbw:calc((100vw - 36px) / 5)}
   .dock-bar button{width:var(--dbw)!important;flex:none!important}
@@ -1771,6 +1781,8 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 :root:not(.skin-literary):not(.skin-stage):not(.skin-sekai) .set-btn-p{background:var(--cta);border-color:transparent;color:#fff}
 /* 讓功能被看見（js/discover.js）：NEW 標記、NextStep、FeatureSpotlight、角色選擇、我的釘選 */
 .new{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:var(--r-xs);background:var(--accent-solid);color:var(--on-accent);font:700 10px/1 var(--font-mono);letter-spacing:.06em;flex:none}
+/* 側欄的 NEW 改成細框小字：好幾項同時是新功能時不會一整排實心色塊 */
+.new.new-q{background:transparent;color:var(--accent-deep);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--accent-deep) 45%,transparent);font-size:9px;height:15px}
 .next-h{margin:28px 0 10px;font:600 11px/16px var(--font-mono);letter-spacing:.08em;color:var(--text-3)}
 .next{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px}
 .next button{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);text-align:left;cursor:pointer;font:inherit;transition:border-color .15s}
@@ -1779,11 +1791,12 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .spot{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card)}
 .spot b{font-size:14px;color:var(--ink)} .spot p{margin:2px 0 0;font-size:13px;line-height:20px;color:var(--text-2)}
 .spot-acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.roles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-@media (max-width:640px){.roles{grid-template-columns:1fr 1fr}}
-.role{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--border-2);border-radius:var(--r-md);background:var(--card);text-align:left;cursor:pointer;font:inherit;color:var(--text)}
+.roles{display:flex;flex-wrap:wrap;gap:6px}
+/* 角色選擇改成一排小膠囊（原本四張大卡片，手機上整個首屏都被它佔走） */
+.role{display:flex;flex-direction:row;align-items:baseline;gap:6px;padding:7px 13px;border:1px solid var(--border-2);border-radius:999px;background:var(--card);text-align:left;cursor:pointer;font:inherit;color:var(--text)}
+@media (max-width:640px){.role > span{display:none}}
 .role[aria-pressed="true"]{border-color:var(--accent-deep);background:var(--accent-tint);box-shadow:inset 0 0 0 1px var(--accent-deep)}
-.role b{font-size:14px;color:var(--ink)} .role span{font-size:12px;line-height:16px;color:var(--text-2)}
+.role b{font-size:14px;color:var(--ink)} .role > span{font-size:12px;line-height:16px;color:var(--text-2)}
 .nav-pins{display:flex;flex-wrap:wrap;gap:4px;padding:0 8px 8px}
 .nav-pins button{height:26px;padding:0 10px;display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);font-size:12px;font-weight:600;color:var(--text-2);cursor:pointer;font-family:inherit}
 .nav-pins button:hover{color:var(--ink);border-color:var(--border-2)}
@@ -1816,7 +1829,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
       <button type="button" onClick="{{ onNavFold }}" data-g="{{ grp.label }}" aria-expanded="{{ grp.open }}" style="display:flex;align-items:center;gap:6px;width:100%;padding:8px 10px 6px;border:none;background:transparent;color:var(--text-3);font-size:11px;font-weight:800;letter-spacing:2.4px;cursor:pointer;text-align:left"><svg class="ico" aria-hidden="true" focusable="false" style="width:16px;height:16px"><use href="#ic-{{ grp.ic }}"></use></svg><span class="u-f1">{{ grp.label }}</span><span style="letter-spacing:0;font-family:var(--font-num);opacity:.8">{{ grp.count }}</span><span style="letter-spacing:0;width:12px;text-align:center">{{ grp.arrow }}</span></button>
       <sc-for list="{{ grp.items }}" as="it" hint-placeholder-count="3">
         <button type="button" onClick="{{ onGo }}" data-p="{{ it.id }}" aria-current="{{ it.cur }}" style="display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;margin-bottom:2px;border:none;border-radius:var(--r-md);background:{{ it.bg }};color:{{ it.fg }};font-size:14px;font-weight:700;cursor:pointer;text-align:left;transition:background .2s,color .2s,transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.97)">
-          <span style="width:7px;height:7px;border-radius:50%;flex:none;background:{{ it.dot }}"></span>{{ it.name }}<sc-if value="{{ it.isNew }}"><span class="new" style="margin-left:auto">NEW</span></sc-if>
+          <span style="width:7px;height:7px;border-radius:50%;flex:none;background:{{ it.dot }}"></span>{{ it.name }}<sc-if value="{{ it.isNew }}"><span class="new new-q" style="margin-left:auto">NEW</span></sc-if>
         </button>
       </sc-for>
     </div>
@@ -3768,7 +3781,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=380e166b4b"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=852b398bd4"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

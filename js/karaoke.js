@@ -10,7 +10,7 @@
      ctx：{ asset, scData, names（角色 id→名字）, api（Worker 網址）, tr, startId, onSong(id), onPlay() } */
 
 const KEY = 'sekai-karaoke';
-const UNITS = [['', '全部'], ['vs', 'VIRTUAL SINGER'], ['ln', 'Leo/need'], ['mmj', 'MORE MORE JUMP！'], ['vbs', 'Vivid BAD SQUAD'], ['wxs', 'ワンダーランズ×ショウタイム'], ['n25', '25時、ナイトコードで。']];
+const UNITS = [['', '全部'], ['vs', 'VS'], ['ln', 'Leo/need'], ['mmj', 'MMJ'], ['vbs', 'VBS'], ['wxs', 'ワンダショ'], ['n25', 'ニーゴ']];   // 用簡稱（跟卡片圖鑑一樣），篩選列才不會折成五行
 const UNIT_JP = { ln: 'Leo/need', mmj: 'MORE MORE JUMP', vbs: 'Vivid BAD SQUAD', wxs: 'ワンダーランズ', n25: '25時' };
 const CH_JP = ['', '星乃一歌', '天馬咲希', '望月穂波', '日野森志歩', '花里みのり', '桐谷遥', '桃井愛莉', '日野森雫', '小豆沢こはね', '白石杏', '東雲彰人', '青柳冬弥', '天馬司', '鳳えむ', '草薙寧々', '神代類', '宵崎奏', '朝比奈まふゆ', '東雲絵名', '暁山瑞希', '初音ミク', '鏡音リン', '鏡音レン', '巡音ルカ', 'MEIKO', 'KAITO'];
 const TYPE_ORDER = { i: 0, s: 1, v: 2, o: 2, a: 3, l: 4, f: 5, x: 6 };

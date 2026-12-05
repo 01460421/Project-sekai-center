@@ -98,15 +98,15 @@ export function discMembers() {
   return {
     NEXT_STEPS: NEXT,
     _newSeen: ls('sekai-new-seen') || {},
-    isNew(id) {
+    isNew(id, days = 30) {
       const d = NEW[id]; if (!d || this._newSeen[id]) return false;
       const t = new Date(d.replace(/\//g, '-') + 'T00:00:00+08:00').getTime();
-      return Date.now() - t < 30 * 864e5;
+      return Date.now() - t < days * 864e5;
     },
-    /* 家族有任一頁（含延伸的特別專案）是新功能，側欄那一項就標 NEW */
+    /* 家族有任一頁（含延伸的特別專案）是新功能，側欄那一項就標 NEW。側欄只標 14 天內的（30 天會同時亮一大排，NEW 就沒意義了） */
     famIsNew(fid) {
-      const f = this._famIndex()[fid]; if (!f) return this.isNew(fid);
-      return [f[0]].concat(f[3]).some(id => this.isNew(id)) || Object.keys(this.EXTRA_FAM || {}).some(x => this.EXTRA_FAM[x] === fid && this.isNew(x));
+      const f = this._famIndex()[fid]; if (!f) return this.isNew(fid, 14);
+      return [f[0]].concat(f[3]).some(id => this.isNew(id, 14)) || Object.keys(this.EXTRA_FAM || {}).some(x => this.EXTRA_FAM[x] === fid && this.isNew(x, 14));
     },
     markSeen(id) { if (!NEW[id] || this._newSeen[id]) return; this._newSeen = Object.assign({}, this._newSeen, { [id]: 1 }); ls('sekai-new-seen', this._newSeen); },
     discName(id) { return id === 'cmd' ? '全站搜尋' : (this.PAGES[id] ? this.PAGES[id][0] : ((this.EXTRA_LINKS || []).find(x => x[0] === id) || [])[1] || id); },
