@@ -22,7 +22,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <script src="./data/stamps.js"></script>
 <!-- 主程式跟 HTML 平行下載：不必等 1 MB 的 HTML 解析完、React 載完才開始抓（dc 執行環境用 fetch 讀它，所以 as=fetch） -->
-<link rel="preload" href="./js/app.min.js?v=02527cd7c0" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=7d84857d93" as="fetch" crossorigin>
 <!-- 圖示、PWA、字型與結構化資料放在真正的 <head>：以前在 <template> 的 helmet 裡，要等 JS 跑起來才會開始抓；爬蟲也看不到 -->
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#eef3fb" media="(prefers-color-scheme: light)">
@@ -1910,6 +1910,20 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
     <div class="beta-note" role="note" style="display:flex;gap:9px;align-items:flex-start;margin:0 0 14px;padding:10px 14px;border:1px solid color-mix(in oklab,#f59e0b 45%,var(--border));border-radius:var(--r-md,12px);background:color-mix(in oklab,#f59e0b 9%,var(--card));font-size:12px;line-height:1.6;color:var(--text-2)"><b style="flex:none;padding:0 7px;border-radius:999px;background:color-mix(in oklab,#f59e0b 22%,transparent);color:var(--ink);font-size:10px;font-weight:800;letter-spacing:.06em;line-height:18px">Beta</b><span>{{ betaNote }}</span></div>
   </sc-if>
 
+  <!-- 二選一問卷（js/survey.js）：還沒做過就放在首頁最上面；「之後再說」一週內不再出現 -->
+  <sc-if value="{{ surveyOn }}">
+    <div class="sv-entry" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px;padding:16px 18px;border-radius:var(--r-lg);border:1.5px solid color-mix(in oklab,var(--accent-solid) 45%,var(--border));background:linear-gradient(120deg,color-mix(in oklab,var(--accent-solid) 14%,var(--card)),var(--card) 70%);box-shadow:var(--sh-sm)">
+      <span aria-hidden="true" style="flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--accent-solid);color:#fff;font:800 18px var(--font-num)">A/B</span>
+      <div style="flex:1;min-width:200px">
+        <div style="font-size:16px;font-weight:800;color:var(--ink)">花 2 分鐘，讓網站更合你用</div>
+        <div style="font-size:12px;line-height:1.6;color:var(--text-2);margin-top:2px">18 題二選一：幫你調好伺服器、外觀、首頁與常用功能，也告訴我們哪裡要改進。匿名，不記錄帳號。</div>
+      </div>
+      <div style="display:flex;gap:8px;flex:none">
+        <button type="button" onClick="{{ onSurveyStart }}" class="set-btn set-btn-p" style="min-height:40px;padding:0 18px">開始問卷</button>
+        <button type="button" onClick="{{ onSurveyLater }}" class="set-btn" style="min-height:40px;padding:0 14px">之後再說</button>
+      </div>
+    </div>
+  </sc-if>
   <!-- 第一次來：你最常做的是…（決定側欄「我的釘選」；設定頁可以改） -->
   <sc-if value="{{ rolesOn }}">
     <div class="spot" style="grid-template-columns:1fr;margin-bottom:16px">
@@ -2486,7 +2500,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 
   <!-- ========== 管理後台 ========== -->
   <sc-if value="{{ isAdminPage }}">
-    <sc-tpl src="templates/admin-page.html?v=a94d2c253a"></sc-tpl>
+    <sc-tpl src="templates/admin-page.html?v=1b785724c1"></sc-tpl>
   </sc-if>
 
   <!-- ========== 製作與致謝 ========== -->
@@ -2500,6 +2514,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
   <div class="set-page" style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column;gap:14px">
     <div class="set-card"><div class="overline" style="margin-bottom:8px">你最常做的是…（決定側欄「我的釘選」，可以多選）</div>
       <div class="roles"><sc-for list="{{ roleBtns }}" as="r" hint-placeholder-count="4"><button type="button" class="role" aria-pressed="{{ r.on }}" onClick="{{ onRoleToggle }}" data-v="{{ r.v }}"><b>{{ r.n }}</b><span>{{ r.d }}</span></button></sc-for></div></div>
+    <div class="set-card" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><div class="overline" style="margin-bottom:4px">二選一問卷</div><div style="font-size:12px;color:var(--text-2);line-height:1.6">18 題、約 2 分鐘：依你的回答調好伺服器、外觀、首頁與常用功能，也把意見告訴我們。</div></div><button type="button" class="set-btn set-btn-p" onClick="{{ onSurveyStart }}">做問卷</button></div>
     <div class="set-toc chips-scroll" role="navigation" aria-label="設定分類">
       <sc-for list="{{ setToc }}" as="c" hint-placeholder-count="4">
         <button type="button" class="mk-chip" onClick="{{ onSetJump }}" data-id="{{ c.id }}">{{ c.n }}</button>
@@ -3781,7 +3796,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=02527cd7c0"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=7d84857d93"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>
