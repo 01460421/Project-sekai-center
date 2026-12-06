@@ -2,36 +2,10 @@
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
   <div style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column;gap:18px">
 
-    <!-- 全站資料備份 -->
-    <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:17px 19px">
-      <div style="display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-bottom:4px">
-        <span class="u-ffc16">資料備份與轉移</span>
-        <span class="u-fc2">{{ bkCount }}</span>
-      </div>
-      <div style="font-size:12px;color:var(--text-3);line-height:1.6;margin-bottom:12px">所有紀錄都只存在這台裝置的瀏覽器。匯出成一個 JSON 檔就能搬到別台裝置，或在清快取前先留一份。涵蓋收集率、B30、儲值分析、玩家綁定與外觀設定。</div>
-      <!-- 34 個內部項目收進明細，預設不攤開（以前手機上佔約 800px，要捲很久才到連結）；設定頁也有同一組匯出／匯入 -->
-      <div style="font-size:12px;color:var(--text-3);margin:-6px 0 10px">設定頁的「資料與說明 → 本機資料」也是同一組備份。<button type="button" onClick="{{ onGo }}" data-p="settings" style="padding:0;border:0;background:none;color:var(--accent-deep);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer">到設定 →</button></div>
-      <details style="margin-bottom:13px">
-      <summary style="cursor:pointer;min-height:36px;display:flex;align-items:center;font-size:12px;font-weight:700;color:var(--accent-deep)">看明細 ▾</summary>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,158px),1fr));gap:6px;margin-top:8px">
-        <sc-for list="{{ bkRows }}" as="b" hint-placeholder-count="15">
-          <div style="display:flex;justify-content:space-between;gap:8px;padding:7px 11px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);font-size:12px">
-            <span style="color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ b.n }}</span>
-            <b style="color:{{ b.fg }}">{{ b.mark }}</b>
-          </div>
-        </sc-for>
-      </div>
-      </details>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <button type="button" onClick="{{ onBkExport }}" style="padding:10px 18px;border:none;border-radius:999px;background:var(--cta);color:#fff;font-size:13px;font-weight:700;cursor:pointer">匯出備份檔</button>
-        <label class="sr-file" style="padding:10px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer">
-          匯入備份檔<input type="file" accept="application/json,.json" onChange="{{ onBkPick }}">
-        </label>
-      </div>
-      <sc-if value="{{ bkHasMsg }}">
-        <div style="margin-top:11px;padding:10px 14px;border-radius:var(--r-md);background:color-mix(in oklab,var(--accent) 12%,transparent);color:var(--accent-deep);font-size:13px;font-weight:700">{{ bkMsg }}</div>
-      </sc-if>
-      <div style="font-size:11px;color:var(--text-3);margin-top:10px;line-height:1.6">匯入會覆蓋同名項目，其餘保留；只認得本站自己的欄位，其他一律略過。榜線快照屬於可重建的快取，不含在備份內。</div>
+    <!-- 備份工具只留在設定頁（這頁是外部連結，新手不會預期在這裡看到備份）；這裡只放一行捷徑 -->
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);font-size:13px;color:var(--text-2)">
+      <span style="flex:1;min-width:180px">要備份或搬移本站的資料？匯出／匯入在設定頁。</span>
+      <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="settings">到設定 →</button>
     </div>
 
     <sc-for list="{{ resGroups }}" as="grp" hint-placeholder-count="5">

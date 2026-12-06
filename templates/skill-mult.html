@@ -1,10 +1,17 @@
 <!-- isSkillMult 這一頁的模板。殼層 app.html 在 isSkillMult 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <style>
+/* 團名不在「/」後面折斷（Leo/need）：小表第一欄不換行、手機上寬一點 */
+.sm-row.one>.sm-h:first-child{white-space:nowrap;overflow-wrap:normal}
+.sm-swipe{display:none}
+@media (max-width:640px){.sm-row.one{grid-template-columns:116px minmax(120px,1fr)}.sm-swipe{display:flex;align-items:center;gap:6px;margin:0 2px 6px;font-size:12px;font-weight:700;color:var(--text-3)}}
+  </style>
   <div class="u-a3">
     <div style="font-size:13px;color:var(--text-3);line-height:1.75;margin-bottom:12px">每格上排是<b class="u-c11">台服當前</b>、下排是<b style="color:light-dark(#bc4631,#ff8a70)">日服最新進度</b>的理論推隊倍率（同團同色最佳五人隊）；日服較高時用「↑」標出差多少。點任一格看兩服各自的五張卡。<sc-if value="{{ smHasOwn }}"><b style="color:var(--ok)">第三行「我」</b>是用你在收集率勾選的持有卡算出的最佳倍率。</sc-if></div>
     <sc-if value="{{ smLoading }}"><div class="empty loading">理論技能倍率表載入中…</div></sc-if>
     <sc-if value="{{ smErr }}"><button type="button" onClick="{{ onSmReload }}" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer">{{ smErr }}</button></sc-if>
     <sc-if value="{{ smReady }}">
+      <div class="sm-swipe" aria-hidden="true">表格可以左右滑動，看其他屬性<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
       <div class="sm-wrap">
         <div class="sm-row head"><div class="sm-h">同團同色</div>
           <sc-for list="{{ smAttrs }}" as="a" hint-placeholder-count="5"><div class="sm-h"><img referrerpolicy="no-referrer" src="{{ a.ic }}" alt="" width="18" height="18" style="width:18px;height:18px;flex:none">{{ a.name }}</div></sc-for>

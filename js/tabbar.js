@@ -10,6 +10,7 @@
    不動 React 的節點與事件；收合狀態的點擊在列上用捕獲階段攔下來（不會傳到 React 的 onClick）。 */
 
 const SEL = '.subtabs,.adm-tabs,[data-tabbar]';
+const HS = ':is(.chips-scroll,[data-hs])';
 const ON = '[aria-selected="true"],[aria-current="page"],[aria-current="true"],[aria-pressed="true"]';
 const PHONE = '(max-width:640px)';
 const COLLAPSE_MIN = 5;   // 手機上幾顆以上才收成「目前：…」
@@ -126,10 +127,28 @@ ${I}[data-tb-g]:not([data-tb-first])::after{content:"";position:absolute;left:-1
   ${C}::after{content:attr(data-tb-sw) " \\25BE";margin-left:auto;flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 12px;font-size:13px;font-weight:800;color:var(--accent-deep);white-space:nowrap}
   ${T}[data-tb-c][data-tb-open]{padding:10px!important;border:1px solid var(--border);border-radius:var(--r-lg,16px);background:var(--card);box-shadow:var(--sh-sm)}
 }
+@media ${PHONE}{${HS}[data-more]{-webkit-mask-image:none!important;mask-image:none!important;padding-right:0!important}
+${HS}[data-more]::after{content:attr(data-more) " \\203A";position:sticky;right:0;flex:none;align-self:stretch;display:grid;place-items:center;min-width:44px;margin-left:-8px;padding:0 8px 0 14px;font-size:12px;font-weight:800;color:var(--text-2);background:linear-gradient(90deg,transparent,var(--hs-bg,var(--bg)) 12px);cursor:pointer}}
 [data-tabbar-sticky]{position:sticky;top:var(--head-h,58px);z-index:15;padding-top:6px;padding-bottom:6px;background:color-mix(in oklab,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 @media ${PHONE}{[data-tabbar-sticky]{flex-wrap:nowrap!important;align-items:flex-start!important}[data-tabbar-sticky]>[data-tb]{flex:1 1 0%!important;min-width:0}[data-tabbar-sticky]>button{flex:none;min-height:54px}}
 `;
 
+/* 橫滑列（.chips-scroll 與帶 data-hs 的列）：手機上右邊還有幾顆沒整個露出來，就在右緣釘「+N ›」（同功能家族的 .subtabs），點那裡往右捲；
+   只靠右緣淡出時，第 5 顆「＋任一 4★」常常只露半個字，看不出還能滑。底色取最近一層有底色的容器（卡片裡是卡片色） */
+function hsUpd(el) {
+  const R = el.getBoundingClientRect().right, n = el.scrollWidth > el.clientWidth + 2 ? [...el.children].filter(c => c.getBoundingClientRect().right > R - 2).length : 0;
+  setA(el, 'data-more', n ? '+' + n : null);
+}
+function hs(el) {
+  if (el._hs) return; el._hs = 1;
+  let q = 0; const u = () => { if (!q) q = requestAnimationFrame(() => { q = 0; if (el.isConnected) hsUpd(el); }); };
+  el.addEventListener('scroll', u, { passive: true });
+  try { new ResizeObserver(u).observe(el); } catch (e) {}
+  new MutationObserver(u).observe(el, { childList: true });
+  el.addEventListener('click', e => { if (e.target === el && el.hasAttribute('data-more') && e.clientX > el.getBoundingClientRect().right - 48) el.scrollBy({ left: el.clientWidth * .7, behavior: 'smooth' }); });
+  for (let p = el.parentElement; p; p = p.parentElement) { const c = getComputedStyle(p).backgroundColor; if (c && !/rgba\(.*,\s*0\)|transparent/.test(c)) { el.style.setProperty('--hs-bg', c); break; } }
+  u();
+}
 const phone = () => { try { return matchMedia(PHONE).matches; } catch (e) { return false; } };
 const items = el => [...el.children].filter(c => c.matches('button,a,[role="tab"]'));
 const kind = el => el.classList.contains('subtabs') ? 'subtabs' : el.classList.contains('adm-tabs') ? 'adm' : '';
@@ -184,7 +203,7 @@ function enhance(el) {
   });
   sync(el);
 }
-function scan() { document.querySelectorAll(SEL).forEach(enhance); }
+function scan() { document.querySelectorAll(SEL).forEach(enhance); document.querySelectorAll('.chips-scroll,[data-hs]').forEach(hs); }
 
 let on = false;
 export function mount(app) {

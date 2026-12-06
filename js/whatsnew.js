@@ -36,24 +36,7 @@ let TS = null, tsP = null;
 const s2 = x => { if (!TS || !/[㐀-鿿]/.test(x)) return x; let o = ''; for (const c of x) o += TS.get(c) || c; return o; };
 const key = x => s2(norm(x));
 
-/* 分類籤：捲動時點亮目前那一類（只動 DOM 屬性，不重畫）；手機的「目前：○○」收合條由 js/tabbar.js 跟著更新 */
-let spyOn = false, spyQ = 0;
-const headH = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--head-h')) || 58;
-const barH = () => { const b = document.querySelector('.wn-bar'); return b ? b.getBoundingClientRect().height : 0; };
-function mark(id) {
-  const box = document.querySelector('.wn-cats'); if (!box) return;
-  box.querySelectorAll('.wn-cat').forEach(b => { const y = b.dataset.c === id; if (b.getAttribute('aria-current') !== String(y)) b.setAttribute('aria-current', String(y)); });
-}
-function spy() {
-  spyQ = 0;
-  const secs = document.querySelectorAll('.wn-sec'); if (!secs.length) return;
-  const top = headH() + barH() + 24;
-  let cur = secs[0].dataset.c;
-  secs.forEach(s => { if (s.getBoundingClientRect().top <= top) cur = s.dataset.c; });
-  // 捲到底：最後一類可能永遠到不了頂端，直接點亮最後一類
-  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = secs[secs.length - 1].dataset.c;
-  mark(cur);
-}
+/* 「功能分類」篩選籤：跟更新紀錄同一種單列籤（不用收合條，免得跟上面的「本區頁面」切換列長得一樣），預設「全部」 */
 
 export function wnMembers() {
   const A = this;
@@ -61,21 +44,10 @@ export function wnMembers() {
     if (TS || tsP) return;
     tsP = import(window.scData('t2s-chars.js')).then(m => { const S = [...m.S]; TS = new Map([...m.T].map((c, i) => [c, S[i]])); A._wnK = A._upK = null; A.setState({ wnTs: 1 }); }, () => {});
   };
-  if (!spyOn) { spyOn = true; addEventListener('scroll', () => { if (!spyQ) spyQ = requestAnimationFrame(spy); }, { passive: true }); }
-  const jump = id => {
-    const el = document.getElementById('wn-' + id); if (!el) return;
-    const y = el.getBoundingClientRect().top + scrollY - headH() - barH() - 8;
-    try { scrollTo({ top: Math.max(0, y), behavior: A._smooth ? A._smooth() : 'smooth' }); } catch (e) { scrollTo(0, Math.max(0, y)); }
-    mark(id);
-  };
   // 隱藏的觸發鈕：推角專屬頁、回報問題由 js/gx.js／js/report.js 在 document 上委派 data-oshi／data-report 的點擊
   const fire = attr => { const b = document.createElement('button'); b.type = 'button'; b.hidden = true; b.setAttribute(attr, 'wn'); document.body.appendChild(b); try { b.click(); } finally { b.remove(); } };
   const H = {
-    onWnCat: e => {
-      const id = e.currentTarget.dataset.c;
-      if ((A.state.wnFold || {})[id]) A.setState(st => ({ wnFold: Object.assign({}, st.wnFold, { [id]: false }) }), () => requestAnimationFrame(() => jump(id)));
-      else jump(id);
-    },
+    onWnCat: e => { const id = e.currentTarget.dataset.c || ''; A.setState(st => ({ wnCat: id, wnFold: Object.assign({}, st.wnFold, { [id]: false }) })); },
     onWnFold: e => { const id = e.currentTarget.dataset.c; A.setState(st => ({ wnFold: Object.assign({}, st.wnFold, { [id]: !(st.wnFold || {})[id] }) })); },
     onWnGo: e => {
       const p = e.currentTarget.dataset.p;
@@ -130,27 +102,26 @@ export function wnMembers() {
       if (q) loadTS();
       if (!this._wnK || this._wnK.n !== CL || this._wnK.ts !== !!TS)
         this._wnK = { n: CL, ts: !!TS, k: CL.map(c => key([c.title, c.desc, c.cta, CAT_N[c.cat], this.famLabel(XF[c.to] || c.to), pageName(c.to)].join(' '))) };
-      const qk = q ? key(q) : '', K = this._wnK.k, fold = s.wnFold || {}, now = Date.now();
+      const qk = q ? key(q) : '', K = this._wnK.k, fold = s.wnFold || {}, now = Date.now(), pick = CAT_N[s.wnCat] ? s.wnCat : '';
       let hits = 0;
       const groups = CATS.map(([id, label, desc]) => {
         const items = [];
         CL.forEach((c, i) => {
           if ((CAT_N[c.cat] ? c.cat : 'help') !== id || (qk && !K[i].includes(qk))) return;
           const d = dayMs(c.d);
-          items.push({ k: id + i, title: c.title, desc: dot(c.desc || ''), to: c.to, cta: c.cta || '前往',
-            fam: this.famLabel(XF[c.to] || c.to) || label, isNew: !!d && now - d < NEW_DAYS * 864e5 });
+          items.push({ k: id + i, title: c.title, desc: dot(c.desc || ''), to: c.to, cta: c.cta || '前往', isNew: !!d && now - d < NEW_DAYS * 864e5 });
         });
-        hits += items.length;
+        if (!pick || pick === id) hits += items.length;
         const open = qk ? true : !fold[id];
         return { id, label, desc, n: String(items.length), has: items.length > 0, open, items: open ? items : [],
           foldLabel: (open ? '收合' : '展開') + label };
       });
       return Object.assign(base, {
-        wnCats: groups.map(g => ({ id: g.id, label: g.label, n: g.n, off: g.has ? 'false' : 'true' })),
-        wnGroups: groups.filter(g => g.has),
-        wnNone: !!qk && !hits,   // 第一次畫好（或搜尋改變分組）後點亮目前那一類
-        _wnSpy: spyQ || (spyQ = requestAnimationFrame(spy)),
-        wnMeta: qk ? fmt('找到 {0} 項，共 {1} 項功能', hits, CL.length) : fmt('共 {0} 項功能・點卡片直接前往', CL.length),
+        wnCats: [{ id: '', ic: 'grid', label: '全部', n: String(groups.reduce((a, g) => a + +g.n, 0)), off: 'false', on: String(!pick) }]
+          .concat(groups.map(g => ({ id: g.id, ic: g.id, label: g.label, n: g.n, off: g.has ? 'false' : 'true', on: String(pick === g.id) }))),
+        wnGroups: groups.filter(g => g.has && (!pick || g.id === pick)),
+        wnNone: !!qk && !hits,
+        wnMeta: qk || pick ? fmt('顯示 {0}／{1} 項功能', hits, CL.length) : fmt('共 {0} 項功能・點卡片直接前往', CL.length),
       });
     },
     /* 更新紀錄 */
@@ -187,8 +158,8 @@ export function wnMembers() {
       months.forEach(mm => { mm.n = fmt('{0} 則', mTot[mm.ym]); });
       return Object.assign(base, {
         upAreas: areas, upMonths: months,
-        upSum: fmt('顯示 {0} / {1} 則', vis.length, rows.length),
-        upMoreOn: rows.length > vis.length, upMore: fmt('看更多（還有 {0} 則）', rows.length - vis.length), upNone: !rows.length,
+        upSum: fmt('顯示 {0}／{1} 則', A.n(vis.length), A.n(rows.length)),
+        upMoreOn: rows.length > vis.length, upMore: fmt('再顯示 {0} 則', Math.min(STEP, rows.length - vis.length)), upNone: !rows.length,
       });
     },
   };
