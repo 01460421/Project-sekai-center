@@ -169,7 +169,7 @@ export function openStandby(o) {
       $('.sb-card').innerHTML = '';
       const b = document.createElement('b'); b.textContent = c[7] || ''; $('.sb-card').appendChild(b);
       /* 卡名、角色名、限定標籤：畫面上靠排版分開，複製或讀屏時用「・」隔開，不要連成一串 */
-      const sep = () => { const x = document.createElement('span'); x.className = 'sb-sr'; x.textContent = '・'; return x; };
+      const sep = () => { const x = document.createElement('span'); x.className = 'sb-sr'; x.textContent = ' · '; return x; };
       if (nm) { $('.sb-card').appendChild(sep()); const n = document.createElement('span'); n.textContent = nm; $('.sb-card').appendChild(n); }
       if (tag) { $('.sb-card').appendChild(sep()); const s = document.createElement('span'); s.className = 'sb-tag'; s.textContent = tag; $('.sb-card').appendChild(s); }
       root.style.setProperty('--sb-acc', (o.colors || {})[c[1]] || '#0eb3c5');
@@ -370,7 +370,7 @@ export function openStandby(o) {
   try {
     if (!localStorage.getItem('sekai-sb-hint')) {
       localStorage.setItem('sekai-sb-hint', '1');
-      const h = $('.sb-hint'); h.textContent = matchMedia('(pointer: coarse)').matches ? tr('點一下畫面叫出按鈕・左右滑換卡') : tr('移動滑鼠叫出按鈕・← → 換卡'); h.hidden = false;
+      const h = $('.sb-hint'); h.textContent = matchMedia('(pointer: coarse)').matches ? tr('點一下畫面叫出按鈕 · 左右滑換卡') : tr('移動滑鼠叫出按鈕 · ← → 換卡'); h.hidden = false;
       setTimeout(() => { h.hidden = true; }, 4000);
     }
   } catch (e) {}

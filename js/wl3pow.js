@@ -253,19 +253,19 @@ export function wpMembers() {
       const evRule = e => {
         const R0 = e[12] || {}, ecV = [...new Set(Object.values(R0.ec || {}))].join('／'), cbV = Math.max(0, ...Object.values(R0.cb || {}).flatMap(o => Object.values(o)));
         const sh = Object.entries(R0.shuffle || {}).sort((a, b) => a[0] - b[0]);
-        if (e[6]) return '・終章：WL3 限定卡每張 +' + ecV + '%（' + (R0.limMax == null ? '五張都算' : '最多計 ' + R0.limMax + ' 張') + '）、全角色 +' + cbV + '%、隊長是限定卡 +' + R0.lead + '%'
+        if (e[6]) return ' · 終章：WL3 限定卡每張 +' + ecV + '%（' + (R0.limMax == null ? '五張都算' : '最多計 ' + R0.limMax + ' 張') + '）、全角色 +' + cbV + '%、隊長是限定卡 +' + R0.lead + '%'
           + (sh.length ? '、隊內 ' + sh.map(x => x[0]).join('／') + ' 個團體 +' + sh.map(x => x[1]).join('／') + '%' : '');
-        return '・章節角色：' + e[7].map(c => WP_CHARS[c[1]] || '#' + c[1]).join('、') + '（+' + cbV + '%）；本期活動卡 +' + ecV + '%';
+        return ' · 章節角色：' + e[7].map(c => WP_CHARS[c[1]] || '#' + c[1]).join('、') + '（+' + cbV + '%）；本期活動卡 +' + ecV + '%';
       };
 
-      out.wpEvs = D.events.map(e => Object.assign({ v: String(e[0]), n: (e[6] ? '終章・' : '第 ' + e[0] + ' 期・') + e[1], on: e[0] === wp.ev }, chip(e[0] === wp.ev)));
-      out.wpEvInfo = '日服 ' + fd(ev[2]) + ' – ' + fd(ev[3]) + '・總合力上限 ' + this.n(ev[4]) + (ev[5] != null ? '・玩偶上限 ' + ev[5] + '%' : '')
+      out.wpEvs = D.events.map(e => Object.assign({ v: String(e[0]), n: (e[6] ? '終章 · ' : '第 ' + e[0] + ' 期 · ') + e[1], on: e[0] === wp.ev }, chip(e[0] === wp.ev)));
+      out.wpEvInfo = '日服 ' + fd(ev[2]) + ' – ' + fd(ev[3]) + ' · 總合力上限 ' + this.n(ev[4]) + (ev[5] != null ? ' · 玩偶上限 ' + ev[5] + '%' : '')
         + evRule(ev);
       out.wpTeams = ev[9].length > 1 ? ev[9].map((t, i) => {
         const on = JSON.stringify(t) === JSON.stringify(team);
         const diff = t.filter(id => !ev[9][0].includes(id)).map(id => WP_CHARS[D.cards[String(id)][0]]);
         // chip 只留「組合 N」，換掉的角色放 title（以前一顆 chip 244px 寬）
-        return Object.assign({ v: String(i), n: '組合 ' + (i + 1) + (i === 0 ? '・最高' : ''), title: i === 0 ? '綜合力最高' : diff.length ? '換：' + diff.join('、') : '', on }, chip(on));
+        return Object.assign({ v: String(i), n: '組合 ' + (i + 1) + (i === 0 ? ' · 最高' : ''), title: i === 0 ? '綜合力最高' : diff.length ? '換：' + diff.join('、') : '', on }, chip(on));
       }) : [];
       out.wpHasTeams = out.wpTeams.length > 0;
 
@@ -288,7 +288,7 @@ export function wpMembers() {
       const pct = v => (Math.round(v * 10) / 10) + '%', pl = v => (v ? '+' + pct(v) : '—');
       const RAR = { 1: '★1', 2: '★2', 3: '★3', 4: '★4', 9: '生日' };
       out.wpIsFin = fin; out.wpHasChs = !fin && chs.length > 0;
-      out.wpChs = fin ? [] : chs.map(([no, c], i) => Object.assign({ v: String(i), n: '第 ' + no + ' 章・' + (WP_CHARS[c] || '#' + c), on: i === chI }, chip(i === chI)));
+      out.wpChs = fin ? [] : chs.map(([no, c], i) => Object.assign({ v: String(i), n: '第 ' + no + ' 章 · ' + (WP_CHARS[c] || '#' + c), on: i === chI }, chip(i === chI)));
       out.wpLeads = fin ? team.map((id, i) => Object.assign({ v: String(i), n: WP_CHARS[(wpCard(D, id) || {}).ch] || '#' + id, on: i === lead }, chip(i === lead))) : [];
       out.wpSpAll = chip(!ownMode); out.wpSpOwn = chip(ownMode); out.wpSupOwn = ownMode;
       out.wpShowLv = !ownMode || ownSrc === 'rate';
@@ -301,11 +301,11 @@ export function wpMembers() {
       out.wpSupOn = !!S;
       out.wpSupTotal = S ? '+' + pct(S.total) : '—';
       out.wpSupWho = special ? (fin ? '隊長：' : '本章角色：') + (WP_CHARS[special] || '#' + special) : '';
-      out.wpSupSub = S ? (S.use.length + ' 張' + (S.short ? '（符合條件的卡只有 ' + S.use.length + ' 張，還空 ' + S.short + ' 格）' : '') + '・' + (ownMode ? '用你的卡與各自的專精、技能等級' : '全部卡都當成持有')) : '';
+      out.wpSupSub = S ? (S.use.length + ' 張' + (S.short ? '（符合條件的卡只有 ' + S.use.length + ' 張，還空 ' + S.short + ' 格）' : '') + ' · ' + (ownMode ? '用你的卡與各自的專精、技能等級' : '全部卡都當成持有')) : '';
       out.wpSupList = S ? S.use.map((r, i) => ({ n: String(i + 1), img: this.cardImg(r.abn, r.rar), name: r.name || '#' + r.id, ch: WP_CHARS[r.ch] || '#' + r.ch, rar: RAR[r.rar] || '',
         b: '+' + pct(r.bonus), mark: r.lim ? '限定卡 +20' : r.spec ? (fin ? '隊長角色' : '本章角色') : '', hasMark: r.lim || r.spec,
-        parts: '基礎 ' + r.parts.base + (r.parts.chap ? '・' + (fin ? '隊長角色' : '本章') + ' +' + r.parts.chap : '') + '・專精 ' + r.parts.mr + '・技能 ' + r.parts.sl + (r.parts.lim ? '・限定 +' + r.parts.lim : ''),
-        mrsl: ownMode ? '專精 ' + r.mr + '・技能 Lv' + r.sl : '' })) : [];
+        parts: '基礎 ' + r.parts.base + (r.parts.chap ? ' · ' + (fin ? '隊長角色' : '本章') + ' +' + r.parts.chap : '') + ' · 專精 ' + r.parts.mr + ' · 技能 ' + r.parts.sl + (r.parts.lim ? ' · 限定 +' + r.parts.lim : ''),
+        mrsl: ownMode ? '專精 ' + r.mr + ' · 技能 Lv' + r.sl : '' })) : [];
       out.wpSupNote = fin ? '終章後排不限團體；跟隊長同角色的卡多 5%，前幾屆的 WL 限定卡另加 +20%。當期活動卡要放主隊，不能放後排；只算這期結算前已推出的卡。'
         : '只收本章角色同團的卡，VS 卡要支援這團才算；本章角色的卡多 5%，前幾屆的 WL 限定卡另加 +20%。當期活動卡要放主隊，不能放後排；只算這期結算前已推出的卡。';
       /* 主隊 */
@@ -341,7 +341,7 @@ export function wpMembers() {
           ev: evIds.has(c.id), mr: String(cfg.mr[i] != null ? cfg.mr[i] : 5), base: this.n(p.base), total: this.n(p.total),
           mrOpts: [0, 1, 2, 3, 4, 5].map(v => ({ v: String(v), n: '專精 ' + v })),
           chv: String(c.ch), chOpts: WP_CHARS.slice(1).map((n, k) => ({ v: String(k + 1), n })),
-          card: String(c.id), cardOpts: same.map(o => ({ v: String(o.id), n: o.x[7] + '・' + this.n(o.s) + '・' + AT(o.x[1])[0] + (evIds.has(o.id) ? '・活動卡' : '') })) };   // 卡名放前面，窄選單才看得到是哪張
+          card: String(c.id), cardOpts: same.map(o => ({ v: String(o.id), n: o.x[7] + ' · ' + this.n(o.s) + ' · ' + AT(o.x[1])[0] + (evIds.has(o.id) ? ' · 活動卡' : '') })) };   // 卡名放前面，窄選單才看得到是哪張
       });
 
       /* 結果 */

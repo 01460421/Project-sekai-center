@@ -404,7 +404,7 @@ export function mountKaraoke(root, ctx) {
     const custom = ls.hi && !HI.some(h => h[0] === ls.hi);
     P0.innerHTML = `<div class="row"><b>${esc(tr('歌詞字級'))}</b>${sz('fs')}</div>
       <div class="row"><b>${esc(tr('字幕字級'))}</b>${sz('sfs')}</div>
-      <div class="row"><b>${esc(tr('排列順序'))}</b>${chip('ord', 'orz', tr('原文・拼音・翻譯'))}${chip('ord', 'ozr', tr('原文・翻譯・拼音'))}${chip('ord', 'roz', tr('拼音・原文・翻譯'))}${chip('ord', 'zor', tr('翻譯・原文・拼音'))}</div>
+      <div class="row"><b>${esc(tr('排列順序'))}</b>${chip('ord', 'orz', tr('原文 · 拼音 · 翻譯'))}${chip('ord', 'ozr', tr('原文 · 翻譯 · 拼音'))}${chip('ord', 'roz', tr('拼音 · 原文 · 翻譯'))}${chip('ord', 'zor', tr('翻譯 · 原文 · 拼音'))}</div>
       <div class="row"><b>${esc(tr('對齊'))}</b>${chip('al', 'left', tr('歌詞靠左'))}${chip('al', 'center', tr('歌詞置中'))}${chip('sal', 'center', tr('字幕置中'))}${chip('sal', 'left', tr('字幕靠左'))}</div>
       <div class="row"><b>${esc(tr('光標顏色'))}</b>${HI.map(([c, e]) => `<button type="button" class="kr-sw${(ls.hi || '') === c ? ' on' : ''}" data-hi="${c}" data-edge="${e}" title="${esc(c ? c : tr('預設'))}" style="background:${c || 'var(--accent-solid,#0b8fa3)'}"></button>`).join('')}<label style="display:flex;align-items:center;gap:4px">${esc(tr('自訂'))} <input type="color" class="kr-hic" value="${custom ? ls.hi : '#ff5c8a'}"></label></div>
       <div class="row"><b>${esc(tr('字體'))}</b>${chip('font', '', tr('預設'))}${chip('font', 'round', tr('圓體'))}${chip('font', 'serif', tr('明體'))}<button type="button" class="kr-tg${ls.bold ? ' on' : ''}" data-ls="bold" data-t="1">${esc(tr('粗體'))}</button></div>
@@ -737,7 +737,7 @@ export function mountKaraoke(root, ctx) {
     el.hidden = !on;
     if (!on) { el.innerHTML = ''; return; }
     const u = 'https://www.sekaipedia.org/wiki/' + encodeURIComponent(String(lyr.sp.title).replace(/ /g, '_')).replace(/%2F/g, '/');
-    el.innerHTML = `${esc(tr('歌詞資料'))}：<a href="${esc(u)}" target="_blank" rel="noopener">Sekaipedia</a>（CC BY-SA 4.0）・${esc(tr(lyr.fixed || lyr.fixBy ? '羅馬拼音、英譯與分部來自 Sekaipedia；日文歌詞的著作權屬原作者' : '原文、羅馬拼音、英譯與分部來自 Sekaipedia，時間軸由 AI 對齊；日文歌詞的著作權屬原作者'))}`;
+    el.innerHTML = `${esc(tr('歌詞資料'))}：<a href="${esc(u)}" target="_blank" rel="noopener">Sekaipedia</a>（CC BY-SA 4.0） · ${esc(tr(lyr.fixed || lyr.fixBy ? '羅馬拼音、英譯與分部來自 Sekaipedia；日文歌詞的著作權屬原作者' : '原文、羅馬拼音、英譯與分部來自 Sekaipedia，時間軸由 AI 對齊；日文歌詞的著作權屬原作者'))}`;
   }
 
   let parts = null, partsP = null;
@@ -1015,7 +1015,7 @@ export function mountKaraoke(root, ctx) {
       ${pend.length ? `<div class="row"><b>${esc(tr('待審修正'))}</b></div>` + pend.map(p => `<div class="pend"><span>${esc(p.by || tr('會員'))} · ${p.lines.length} ${esc(tr('行'))}${p.aligned ? ' · ' + esc(tr('有自動對齊')) : ''}</span>
         <button type="button" class="kr-tg" data-pv="${p.id}">${esc(tr('預覽'))}</button><button type="button" class="kr-tg" data-ok="${p.id}">${esc(tr('採用'))}</button><button type="button" class="kr-tg" data-no="${p.id}">${esc(tr('捨棄'))}</button></div>`).join('') : ''}`;
     const cnt = () => { const n = $('.kr-fixt').value.split('\n').map(x => x.trim()).filter(Boolean).length, m = lyr.lines.length;
-      $('.kr-fixn').textContent = tr('{0} 行（原本 {1} 行）').replace('{0}', n).replace('{1}', m) + (n !== m ? '・' + tr('行數不一樣，請用自動對齊') : '');
+      $('.kr-fixn').textContent = tr('{0} 行（原本 {1} 行）').replace('{0}', n).replace('{1}', m) + (n !== m ? ' · ' + tr('行數不一樣，請用自動對齊') : '');
       P0.querySelector('[data-fx="keep"]').disabled = n !== m || fixBusy; };
     $('.kr-fixt').addEventListener('input', cnt); cnt();
   };

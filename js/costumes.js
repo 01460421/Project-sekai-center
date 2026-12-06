@@ -16,7 +16,7 @@ export function cosMembers() {
       const RES = { material: '素材', coin: '金幣', jewel: '水晶', paid_jewel: '付費水晶' };
       const cost = r[11] ? r[11][0].map(x => (RES[x[0]] || x[0]) + (x[0] === 'material' ? ' #' + x[1] : '') + ' ×' + this.n(x[2])).join('、') : '';
       const list = [];
-      ['body', 'head', 'hair'].forEach(k => (r[8][k] || []).forEach(v => list.push({ name: PART[k] + '・' + colName(v[0]), sub: PART[k] + ' ' + colName(v[0]).replace('原版顏色', '原色').replace('其他顏色', '配色'), img: this.cosImg(v[1]), hasImg: true })));
+      ['body', 'head', 'hair'].forEach(k => (r[8][k] || []).forEach(v => list.push({ name: PART[k] + ' · ' + colName(v[0]), sub: PART[k] + ' ' + colName(v[0]).replace('原版顏色', '原色').replace('其他顏色', '配色'), img: this.cosImg(v[1]), hasImg: true })));
       (r[10] || []).forEach(e => (e[2] || []).forEach(v => list.push({ name: (this.charShort(e[0]) || '#' + e[0]) + ' 專屬' + (PART[e[1]] || e[1]), sub: (this.charShort(e[0]) || '') + ' ' + (PART[e[1]] || ''), img: this.cosImg(v[1]), hasImg: true })));
       return {
         // 可穿角色不多（≤6 位）時每位給一顆「用這位 3D 試穿」，不用再去試衣間重選角色

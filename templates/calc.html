@@ -289,7 +289,7 @@
 
         <sc-if value="{{ hasPlanCards }}">
           <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:16px 18px;background:var(--card);box-shadow:var(--sh-xs)">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px"><div class="u-ffc14">跑榜計畫：目標名次</div><sc-if value="{{ planCanCur }}"><button type="button" onClick="{{ onPlanCur }}" style="padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text);font-size:12px;font-weight:700;cursor:pointer">帶入我的活動P（{{ planMyScore }}）</button></sc-if></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px"><div class="u-ffc14">跑榜計畫：目標名次</div><sc-if value="{{ planCanCur }}"><button type="button" onClick="{{ onPlanCur }}" style="padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text);font-size:12px;font-weight:700;cursor:pointer">帶入我的活動 P（{{ planMyScore }}）</button></sc-if></div>
             <sc-if value="{{ planHasTiers }}"><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ planTierChips }}" as="t" hint-placeholder-count="4"><button type="button" onClick="{{ onPlanTier }}" data-v="{{ t.v }}" data-rank="{{ t.rank }}" style="padding:7px 13px;border:1px solid {{ t.bd }};border-radius:999px;background:{{ t.bg }};color:{{ t.fg }};font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font-num)">{{ t.n }}</button></sc-for></div>
             <div style="font-size:11px;color:var(--text-3);margin-top:8px;line-height:1.6">{{ planTierNote }}</div></sc-if>
             <sc-if value="{{ planNoTiers }}"><div style="font-size:12px;color:var(--text-3);line-height:1.6">目前沒有進行中的活動或榜線資料，先手動填目標活動 P。</div></sc-if>
@@ -323,7 +323,7 @@
                       <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:7px">
                         <span style="font-size:12px;font-weight:800;color:var(--accent-deep);font-family:var(--font-num)">方案 {{ p.i }}</span>
                         <span style="font-size:11px;color:var(--text-3)">{{ p.tag }}</span>
-                        <span style="margin-left:auto;font-size:12px;font-weight:800;color:var(--ink);font-family:var(--font-num)">{{ p.cost }}・{{ p.games }}</span>
+                        <span style="margin-left:auto;font-size:12px;font-weight:800;color:var(--ink);font-family:var(--font-num)">{{ p.cost }} · {{ p.games }}</span>
                       </div>
                       <sc-for list="{{ p.segs }}" as="g" hint-placeholder-count="2">
                         <!-- 每段自己說清楚：火數 × 局數、每局 P、分數區間；手機上分數區間換到下一行，不再斷成兩半 -->
@@ -336,7 +336,7 @@
                     </div>
                   </sc-for>
                 </div>
-                <div style="font-size:11px;color:var(--text-3);margin-top:6px">依省體力排序。每一段的歌曲分數只要落在該區間內，那一段的活動P 就會是列出的值。</div>
+                <div style="font-size:11px;color:var(--text-3);margin-top:6px">依省體力排序。每一段的歌曲分數只要落在該區間內，那一段的活動 P 就會是列出的值。</div>
               </sc-if>
 
               <!-- 目前加成湊不出來時：最接近且能精準命中的加成 -->

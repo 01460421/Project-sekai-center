@@ -100,15 +100,15 @@ const DICT = [
   ['伺服器與語言', 'Server and language', 'サーバーと言語'], ['這期的加成', 'This event\'s bonuses', '今回のボーナス'], ['日服 master', 'JP master', '日本版マスター'],
   ['Haruki 日服追蹤器', 'Haruki JP tracker', 'Haruki 日本版トラッカー'], ['依公開時間', 'By release date', '公開日順'], ['日服已公布', 'Announced in JP', '日本版で発表済み'],
   ['網路上整理好的日服工具與資料站', 'JP tools and data sites from the community', 'コミュニティの日本版ツールとデータサイト'], ['整站切到日服 →', 'Switch the whole site to JP →', 'サイト全体を日本版に →'],
-  ['已結算・等待公布', 'Closed · awaiting results', '集計中・結果発表待ち'], ['已結束', 'Ended', '終了'], ['日服現況載入中…', 'Loading JP status…', '日本版の現況を読み込み中…'],
+  ['已結算 · 等待公布', 'Closed · awaiting results', '集計中・結果発表待ち'], ['已結束', 'Ended', '終了'], ['日服現況載入中…', 'Loading JP status…', '日本版の現況を読み込み中…'],
   ['馬拉松', 'Marathon', 'マラソン'], ['歡樂嘉年華', 'Cheerful Carnival', 'チアフルカーニバル'], ['混活', 'Mixed', '混合'], ['限定／PU', 'Limited / Pick-up', '限定・ピックアップ'], ['一般', 'Standard', '通常'],
   ['官方', 'Official', '公式'], ['資料庫', 'Databases', 'データベース'], ['Wiki 與攻略', 'Wikis & guides', 'Wiki・攻略'], ['榜線', 'Borders', 'ボーダー'], ['開放資料', 'Open data', 'オープンデータ'],
   ['卡片', 'Cards', 'カード'], ['角色', 'Characters', 'キャラクター'], ['活動', 'Events', 'イベント'], ['卡池', 'Gacha', 'ガチャ'],
   // 線上客服
   ['SEKAI 線上客服', 'SEKAI Help', 'SEKAI サポート'], ['小幫手', 'Helper', 'ヘルパー'], ['AI 助手', 'AI Assistant', 'AI アシスタント'], ['留言', 'Messages', 'メッセージ'],
-  ['即時回覆・不用登入、不花額度', 'Instant answers · no sign-in, no quota', '即答・ログイン不要・回数制限なし'],
-  ['omega 通常一天內回覆・回覆會亮紅點', 'Replies usually within a day · you\'ll see a red dot', '通常 1 日以内に返信・返信は赤い点でお知らせ'],
-  ['AI 助手待命中・會自己查站上的資料', 'AI assistant ready · looks up site data itself', 'AI アシスタント待機中・サイトのデータを自分で調べます'],
+  ['即時回覆 · 不用登入、不花額度', 'Instant answers · no sign-in, no quota', '即答・ログイン不要・回数制限なし'],
+  ['omega 通常一天內回覆 · 回覆會亮紅點', 'Replies usually within a day · you\'ll see a red dot', '通常 1 日以内に返信・返信は赤い点でお知らせ'],
+  ['AI 助手待命中 · 會自己查站上的資料', 'AI assistant ready · looks up site data itself', 'AI アシスタント待機中・サイトのデータを自分で調べます'],
   ['登入並核准後可以使用', 'Available after sign-in and approval', 'ログインと承認後に利用できます'], ['重新開始', 'Start over', '最初から'], ['新對話', 'New chat', '新しい会話'],
   ['＋ 寫一則新留言', '+ New message', '＋ 新しいメッセージ'], ['功能建議', 'Suggestion', '機能の提案'], ['問題回報', 'Bug report', '不具合の報告'], ['資料有誤', 'Wrong data', 'データの誤り'], ['其他', 'Other', 'その他'],
   ['登入後就能問 AI 助手', 'Sign in to ask the AI assistant', 'ログインすると AI アシスタントに質問できます'], ['登入後留言給 omega', 'Sign in to message omega', 'ログインして omega にメッセージ'],
@@ -130,13 +130,13 @@ const PATTERNS = [
   [/^(.+)：第 (\d+) 天／共 (\d+) 天$/, '$1: day $2 of $3', '$1：$2日目／全$3日'], [/^今天是(.+)的生日$/, 'Today is $1’s birthday', '今日は$1の誕生日'],
   [/^(\d+) 天 (\d+) 小時$/, '$1d $2h', '$1日 $2時間'], [/^(\d+) 小時 (\d+) 分$/, '$1h $2m', '$1時間 $2分'], [/^(\d+) 分$/, '$1 min', '$1分'],
   [/^剩 (.+)$/, '$1 left', '残り $1'], [/^(.+)後開放$/, 'opens in $1', '$1後に開始'], [/^(.+)後公開$/, 'out in $1', '$1後に公開'], [/^(.+)後開始$/, 'starts in $1', '$1後に開始'],
-  [/^第 (\d+) 期・(.+)$/, 'Event $1 · $2', '第$1回・$2'], [/^第 (\d+) 期$/, 'Event $1', '第$1回'], [/^第 (\d+) 章・(.+)$/, 'Ch. $1 · $2', '第$1章・$2'],
-  [/^(\d+) 個開放中・(\d+) 個即將開放$/, '$1 open · $2 coming', '開催中 $1・予定 $2'], [/^(\d+) 個開放中$/, '$1 open', '開催中 $1'],
+  [/^第 (\d+) 期(?: · |・)(.+)$/, 'Event $1 · $2', '第$1回・$2'], [/^第 (\d+) 期$/, 'Event $1', '第$1回'], [/^第 (\d+) 章(?: · |・)(.+)$/, 'Ch. $1 · $2', '第$1章・$2'],
+  [/^(\d+) 個開放中(?: · |・)(\d+) 個即將開放$/, '$1 open · $2 coming', '開催中 $1・予定 $2'], [/^(\d+) 個開放中$/, '$1 open', '開催中 $1'],
   [/^(.+) (\d+) 人＋虛擬歌手 (\d+) 人$/, '$1 ($2) + Virtual Singers ($3)', '$1 $2人＋バーチャル・シンガー $3人'],
   [/^第(\d+)章 ([^\s，。]{1,12})$/, 'Ch. $1 $2', '第$1章 $2'],          // WL 章節選單：「第3章 天馬司」
   [/^([^\s\d]{1,5}) (\d{1,2}\/\d{1,2})$/, '$1 $2', '$1 $2'],
   [/^全部 (\d+) 位角色$/, 'All $1 characters', '全 $1 キャラ'],
-  [/^更新於 (\d+:\d{2})・每 2 分鐘重抓（追蹤器約 10～20 秒更新一次）$/, 'Updated $1 · refetched every 2 min (tracker updates every 10–20 s)', '$1 更新・2 分ごとに再取得（トラッカーは 10～20 秒ごとに更新）'],
+  [/^更新於 (\d+:\d{2})(?: · |・)每 2 分鐘重抓（追蹤器約 10～20 秒更新一次）$/, 'Updated $1 · refetched every 2 min (tracker updates every 10–20 s)', '$1 更新・2 分ごとに再取得（トラッカーは 10～20 秒ごとに更新）'],
 ];
 
 /* 簡中的補充詞：OpenCC 的 twp 詞典沒有、但大陸慣用的說法 */

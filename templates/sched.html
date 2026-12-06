@@ -18,7 +18,7 @@
     <div class="mk-row sd-tabs" role="tablist" aria-label="排程預測分頁" style="margin-bottom:12px;position:sticky;top:var(--head-h,56px);z-index:5;padding:8px 0;background:var(--bg)"><sc-for list="{{ sdTabs }}" as="c" hint-placeholder-count="4"><button type="button" role="tab" aria-selected="{{ c.on }}" class="mk-chip" style="min-height:36px;background:{{ c.bg }};color:{{ c.fg }};border-color:{{ c.bd }}" onClick="{{ onSdTab }}" data-v="{{ c.v }}">{{ c.n }}</button></sc-for></div>
     <sc-if value="{{ sdIsEv }}">
       <div class="mk-card">
-        <div class="mk-h" style="flex-wrap:wrap"><b>未來活動</b><i>台服時間（UTC+8）・有 › 的列可以點開活動資料</i></div>
+        <div class="mk-h" style="flex-wrap:wrap"><b>未來活動</b><i>台服時間（UTC+8） · 有 › 的列可以點開活動資料</i></div>
         <sc-for list="{{ sdEvents }}" as="e" hint-placeholder-count="12">
           <sc-if value="{{ e.notJp }}">
           <div class="cv-row" role="button" tabindex="0" onClick="{{ onDbRelated }}" data-p="evinfo" data-patch="{{ e.patch }}" style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border);cursor:pointer">
@@ -36,7 +36,7 @@
                 <sc-if value="{{ e.hasAt }}"><sc-if value="{{ e.atIc }}"><img referrerpolicy="no-referrer" src="{{ e.atIc }}" alt="{{ e.atN }}" title="{{ e.atN }}" width="22" height="22" style="width:22px;height:22px;vertical-align:middle"></sc-if></sc-if>
                 <span>加成：{{ e.chars }}</span>
               </div>
-              <sc-if value="{{ e.hasCards }}"><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><sc-for list="{{ e.cards }}" as="c" hint-placeholder-count="5"><div style="display:flex;gap:6px;align-items:center;padding:3px 9px 3px 3px;border-radius:var(--r-md);background:var(--card-2);min-width:0"><img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" alt="{{ c.n }}" title="{{ c.n }}・{{ c.at }}・{{ c.sk }}" width="34" height="34" style="width:34px;height:34px;border-radius:var(--r-sm);background:var(--card);flex:none"><span style="line-height:1.3;min-width:0"><span style="display:block;font-size:11px;font-weight:800;color:var(--ink)">{{ c.n }} <sc-if value="{{ c.atIc }}"><img referrerpolicy="no-referrer" src="{{ c.atIc }}" alt="{{ c.at }}" title="{{ c.at }}" width="15" height="15" style="width:15px;height:15px;vertical-align:-3px"></sc-if></span><span style="display:block;font-size:11px;font-weight:700;color:{{ c.skC }}"><sc-if value="{{ c.skNic }}"><img referrerpolicy="no-referrer" src="{{ c.skNic }}" alt="" width="14" height="14" loading="lazy" style="width:14px;height:14px;flex:none;vertical-align:-2px;margin-right:3px"></sc-if>{{ c.line2 }}</span></span></div></sc-for></div></sc-if>
+              <sc-if value="{{ e.hasCards }}"><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><sc-for list="{{ e.cards }}" as="c" hint-placeholder-count="5"><div style="display:flex;gap:6px;align-items:center;padding:3px 9px 3px 3px;border-radius:var(--r-md);background:var(--card-2);min-width:0"><img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" alt="{{ c.n }}" title="{{ c.n }} · {{ c.at }} · {{ c.sk }}" width="34" height="34" style="width:34px;height:34px;border-radius:var(--r-sm);background:var(--card);flex:none"><span style="line-height:1.3;min-width:0"><span style="display:block;font-size:11px;font-weight:800;color:var(--ink)">{{ c.n }} <sc-if value="{{ c.atIc }}"><img referrerpolicy="no-referrer" src="{{ c.atIc }}" alt="{{ c.at }}" title="{{ c.at }}" width="15" height="15" style="width:15px;height:15px;vertical-align:-3px"></sc-if></span><span style="display:block;font-size:11px;font-weight:700;color:{{ c.skC }}"><sc-if value="{{ c.skNic }}"><img referrerpolicy="no-referrer" src="{{ c.skNic }}" alt="" width="14" height="14" loading="lazy" style="width:14px;height:14px;flex:none;vertical-align:-2px;margin-right:3px"></sc-if>{{ c.line2 }}</span></span></div></sc-for></div></sc-if>
             </div>
             </sc-if>
           </div>
@@ -51,7 +51,7 @@
               <span class="u-fc2">{{ e.days }}</span>
               <span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:color-mix(in oklab,#6d28d9 10%,transparent);color:{{ e.srcC }}">{{ e.src }}</span>
             </div>
-            <div style="font-size:11px;color:var(--text-3);margin-top:2px;padding-left:72px;line-height:1.6"><sc-if value="{{ e.unitNic }}"><img src="{{ e.unitNic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ e.unit }}・{{ e.jpWhen }}</div>
+            <div style="font-size:11px;color:var(--text-3);margin-top:2px;padding-left:72px;line-height:1.6"><sc-if value="{{ e.unitNic }}"><img src="{{ e.unitNic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ e.unit }} · {{ e.jpWhen }}</div>
             <sc-if value="{{ e.hasPred }}">
             <div style="padding-left:72px;margin-top:4px;font-size:11px;color:var(--text-2);line-height:1.7">
               <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><sc-for list="{{ e.predAt }}" as="a" hint-placeholder-count="3"><span style="font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px;border:1px solid {{ a.c }};color:{{ a.c }}">{{ a.n }}</span></sc-for><span class="u-fc2">{{ e.predAtNote }}</span></div>
@@ -73,7 +73,7 @@
           <div role="{{ g.role }}" tabindex="{{ g.tab }}" onClick="{{ onGachaClick }}" data-gid="{{ g.gid }}" style="padding:8px 0;border-top:1px solid var(--border);cursor:{{ g.cur }}">
             <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap">
               <span style="font-size:13px;font-weight:800;color:var(--ink)">{{ g.n }}</span>
-              <span class="u-fc2">{{ g.t }}・{{ g.cat }}</span>
+              <span class="u-fc2">{{ g.t }} · {{ g.cat }}</span>
               <sc-if value="{{ g.hasEv }}"><span role="button" tabindex="0" onClick="{{ onDbRelatedStop }}" data-p="evinfo" data-patch="{{ g.evPatch }}" style="position:relative;z-index:1;font-size:11px;color:var(--accent-deep);font-weight:700;cursor:pointer">{{ g.ev }}</span></sc-if>
               <sc-if value="{{ g.evTxt }}"><span style="font-size:11px;color:var(--text-3);font-weight:700">{{ g.evTxt }}</span></sc-if>
               <span class="u-f1"></span>
@@ -85,7 +85,7 @@
               <sc-if value="{{ g.man }}"><span style="font-size:11px;color:{{ g.manC }}">{{ g.man }}</span></sc-if>
               <sc-if value="{{ g.jpWhen }}"><span style="font-size:11px;color:var(--text-3)">{{ g.jpWhen }}</span></sc-if>
             </div>
-            <sc-if value="{{ g.hasPu }}"><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><sc-for list="{{ g.pu }}" as="c" hint-placeholder-count="4"><div style="display:flex;gap:6px;align-items:center;padding:3px 9px 3px 3px;border-radius:var(--r-md);background:var(--card-2);min-width:0"><img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" alt="{{ c.n }}" title="{{ c.n }}・{{ c.at }}・{{ c.sk }}" width="34" height="34" style="width:34px;height:34px;border-radius:var(--r-sm);background:var(--card);flex:none"><span style="line-height:1.3;min-width:0"><span style="display:block;font-size:11px;font-weight:800;color:var(--ink)">{{ c.n }} <sc-if value="{{ c.atIc }}"><img referrerpolicy="no-referrer" src="{{ c.atIc }}" alt="{{ c.at }}" title="{{ c.at }}" width="15" height="15" style="width:15px;height:15px;vertical-align:-3px"></sc-if></span><span style="display:block;font-size:11px;font-weight:700;color:{{ c.skC }}"><sc-if value="{{ c.skNic }}"><img referrerpolicy="no-referrer" src="{{ c.skNic }}" alt="" width="14" height="14" loading="lazy" style="width:14px;height:14px;flex:none;vertical-align:-2px;margin-right:3px"></sc-if>{{ c.line2 }}</span></span></div></sc-for></div></sc-if>
+            <sc-if value="{{ g.hasPu }}"><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><sc-for list="{{ g.pu }}" as="c" hint-placeholder-count="4"><div style="display:flex;gap:6px;align-items:center;padding:3px 9px 3px 3px;border-radius:var(--r-md);background:var(--card-2);min-width:0"><img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" alt="{{ c.n }}" title="{{ c.n }} · {{ c.at }} · {{ c.sk }}" width="34" height="34" style="width:34px;height:34px;border-radius:var(--r-sm);background:var(--card);flex:none"><span style="line-height:1.3;min-width:0"><span style="display:block;font-size:11px;font-weight:800;color:var(--ink)">{{ c.n }} <sc-if value="{{ c.atIc }}"><img referrerpolicy="no-referrer" src="{{ c.atIc }}" alt="{{ c.at }}" title="{{ c.at }}" width="15" height="15" style="width:15px;height:15px;vertical-align:-3px"></sc-if></span><span style="display:block;font-size:11px;font-weight:700;color:{{ c.skC }}"><sc-if value="{{ c.skNic }}"><img referrerpolicy="no-referrer" src="{{ c.skNic }}" alt="" width="14" height="14" loading="lazy" style="width:14px;height:14px;flex:none;vertical-align:-2px;margin-right:3px"></sc-if>{{ c.line2 }}</span></span></div></sc-for></div></sc-if>
             <sc-if value="{{ g.hint }}"><div style="margin-top:4px;font-size:11px;color:#6d28d9;line-height:1.6">{{ g.hint }}</div></sc-if>
           </div>
         </sc-for>
@@ -95,12 +95,12 @@
     </sc-if>
     <sc-if value="{{ sdIsBack }}">
       <div class="mk-card">
-        <div class="mk-h"><b>活動逐期回測</b><i>新到舊・台服時間（UTC+8）</i></div>
+        <div class="mk-h"><b>活動逐期回測</b><i>新到舊 · 台服時間（UTC+8）</i></div>
         <div class="mk-row" style="margin-bottom:8px"><button type="button" class="mk-chip" aria-pressed="{{ sdMissOn }}" style="background:{{ sdMissBg }};color:{{ sdMissFg }};border-color:{{ sdMissBd }}" onClick="{{ onSdMiss }}">{{ sdMissBtn }}{{ sdMissMark }}</button></div>
         <sc-for list="{{ sdBack }}" as="r" hint-placeholder-count="20">
           <div style="padding:7px 0;border-top:1px solid var(--border)">
             <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><span style="font-size:11px;color:var(--text-3);font-family:var(--font-num);width:62px">{{ r.no }}</span><span style="font-size:13px;font-weight:800;color:var(--ink)">{{ r.n }}</span><span class="u-fc2">{{ r.t }}</span><span class="u-f1"></span><span style="font-size:12px;font-weight:800;color:{{ r.rc }}">{{ r.res }}</span></div>
-            <div style="font-size:11px;color:var(--text-3);margin-top:2px;line-height:1.7">日服 {{ r.jp }} → 預測 {{ r.pred }}・實際 {{ r.act }}・規則：{{ r.rule }}<sc-if value="{{ r.len }}">・{{ r.len }}</sc-if>{{ r.future }}</div>
+            <div style="font-size:11px;color:var(--text-3);margin-top:2px;line-height:1.7">日服 {{ r.jp }} → 預測 {{ r.pred }} · 實際 {{ r.act }} · 規則：{{ r.rule }}<sc-if value="{{ r.len }}"> · {{ r.len }}</sc-if>{{ r.future }}</div>
           </div>
         </sc-for>
         <sc-if value="{{ sdBackMore }}"><button type="button" onClick="{{ onSdMore }}" style="margin-top:10px;width:100%;padding:9px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:700;cursor:pointer">再顯示更多（還有 {{ sdBackMoreN }} 期）</button></sc-if>
@@ -108,11 +108,11 @@
       </div>
       <sc-if value="{{ sdHasJpBack }}">
       <div class="mk-card">
-        <div class="mk-h"><b>日服自身排程回測</b><i>推估日服未公布期數的依據・新到舊・日本時間</i></div>
+        <div class="mk-h"><b>日服自身排程回測</b><i>推估日服未公布期數的依據 · 新到舊 · 日本時間</i></div>
         <sc-for list="{{ sdJpBack }}" as="r" hint-placeholder-count="20">
           <div style="padding:7px 0;border-top:1px solid var(--border)">
             <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><span style="font-size:11px;color:var(--text-3);font-family:var(--font-num);width:62px">{{ r.no }}</span><span style="font-size:13px;font-weight:800;color:var(--ink)">{{ r.n }}</span><span class="u-fc2">{{ r.t }}</span><span class="u-f1"></span><span style="font-size:12px;font-weight:800;color:{{ r.rc }}">{{ r.res }}</span></div>
-            <div style="font-size:11px;color:var(--text-3);margin-top:2px;line-height:1.7">預測 {{ r.pred }}・實際 {{ r.act }}・規則：{{ r.rule }}<sc-if value="{{ r.typ }}">・<span style="color:var(--bad)">{{ r.typ }}</span></sc-if><sc-if value="{{ r.unit }}">・<sc-if value="{{ r.unitNic }}"><img src="{{ r.unitNic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ r.unit }}</sc-if></div>
+            <div style="font-size:11px;color:var(--text-3);margin-top:2px;line-height:1.7">預測 {{ r.pred }} · 實際 {{ r.act }} · 規則：{{ r.rule }}<sc-if value="{{ r.typ }}"> · <span style="color:var(--bad)">{{ r.typ }}</span></sc-if><sc-if value="{{ r.unit }}"> · <sc-if value="{{ r.unitNic }}"><img src="{{ r.unitNic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ r.unit }}</sc-if></div>
           </div>
         </sc-for>
         <sc-if value="{{ sdJpBackMore }}"><button type="button" onClick="{{ onSdMore }}" style="margin-top:10px;width:100%;padding:9px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:700;cursor:pointer">再顯示更多（還有 {{ sdJpBackMoreN }} 期）</button></sc-if>
@@ -120,11 +120,11 @@
       </div>
       </sc-if>
       <div class="mk-card">
-        <div class="mk-h"><b>卡池回測</b><i>台服 master 裡有的卡池・台服時間</i></div>
+        <div class="mk-h"><b>卡池回測</b><i>台服 master 裡有的卡池 · 台服時間</i></div>
         <sc-for list="{{ sdGaBack }}" as="r" hint-placeholder-count="12">
           <div style="padding:6px 0;border-top:1px solid var(--border)">
             <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><span style="font-size:12px;font-weight:800;color:var(--ink)">{{ r.n }}</span><span class="u-fc2">{{ r.cat }}</span><span class="u-f1"></span><span style="font-size:12px;font-weight:800;color:{{ r.rc }}">{{ r.res }}</span></div>
-            <div style="font-size:11px;color:var(--text-3);margin-top:2px">日服 {{ r.jp }} → 預測 {{ r.pred }}・實際 {{ r.act }}</div>
+            <div style="font-size:11px;color:var(--text-3);margin-top:2px">日服 {{ r.jp }} → 預測 {{ r.pred }} · 實際 {{ r.act }}</div>
           </div>
         </sc-for>
       </div>
@@ -147,7 +147,7 @@
         <sc-for list="{{ sdJpLines }}" as="l" hint-placeholder-count="4"><div style="padding:6px 0;border-top:1px solid var(--border);font-size:12px;color:var(--text-2);line-height:1.7">{{ l }}</div></sc-for>
         <div style="margin-top:10px;font-size:11px;font-weight:800;color:var(--ink)">連鎖推估的準度</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:6px;margin-top:6px">
-          <sc-for list="{{ sdChain }}" as="c" hint-placeholder-count="3"><div style="padding:8px 10px;border-radius:var(--r-md);background:var(--card-2)"><div style="font-size:12px;font-weight:800;color:var(--ink)">{{ c.k }} <span class="u-fc2">{{ c.n }}</span></div><div style="font-size:12px;color:var(--text-2);line-height:1.7">日期一天內 <b style="color:var(--accent-deep);font-family:var(--font-num)">{{ c.d1 }}</b>・三天內 <b style="font-family:var(--font-num)">{{ c.d3 }}</b>・類型 <b style="font-family:var(--font-num)">{{ c.t }}</b></div></div></sc-for>
+          <sc-for list="{{ sdChain }}" as="c" hint-placeholder-count="3"><div style="padding:8px 10px;border-radius:var(--r-md);background:var(--card-2)"><div style="font-size:12px;font-weight:800;color:var(--ink)">{{ c.k }} <span class="u-fc2">{{ c.n }}</span></div><div style="font-size:12px;color:var(--text-2);line-height:1.7">日期一天內 <b style="color:var(--accent-deep);font-family:var(--font-num)">{{ c.d1 }}</b> · 三天內 <b style="font-family:var(--font-num)">{{ c.d3 }}</b> · 類型 <b style="font-family:var(--font-num)">{{ c.t }}</b></div></div></sc-for>
         </div>
         <div style="margin-top:10px;font-size:11px;font-weight:800;color:var(--ink)">卡池各類採用的規律（最近 24 個樣本）</div>
         <sc-for list="{{ sdGaRules }}" as="r" hint-placeholder-count="10"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:5px 0;border-top:1px solid var(--border);font-size:12px;color:var(--text-2)"><span style="font-weight:800;color:var(--ink);width:80px">{{ r.n }}</span><span>{{ r.rule }}</span><span class="u-fc2">命中 {{ r.s }}</span><span class="u-f1"></span><span style="font-size:11px;font-weight:800;color:{{ r.useC }}">{{ r.use }}</span></div></sc-for>
@@ -156,7 +156,7 @@
       </sc-if>
       <div class="mk-card">
         <div class="mk-h"><b>規律以外的期數</b><i>偏差與長度差</i></div>
-        <sc-for list="{{ sdAnoms }}" as="a" hint-placeholder-count="10"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--border);font-size:12px;color:var(--text-2)"><span class="u-fc2">{{ a.k }} #{{ a.id }}</span><span style="font-weight:800;color:var(--ink)">{{ a.n }}</span><span>預測 {{ a.pred }}・實際 {{ a.act }}</span><span style="font-weight:800;color:var(--bad)">{{ a.err }}</span><span class="u-fc2">{{ a.note }}</span></div></sc-for>
+        <sc-for list="{{ sdAnoms }}" as="a" hint-placeholder-count="10"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--border);font-size:12px;color:var(--text-2)"><span class="u-fc2">{{ a.k }} #{{ a.id }}</span><span style="font-weight:800;color:var(--ink)">{{ a.n }}</span><span>預測 {{ a.pred }} · 實際 {{ a.act }}</span><span style="font-weight:800;color:var(--bad)">{{ a.err }}</span><span class="u-fc2">{{ a.note }}</span></div></sc-for>
         <div class="mk-note">做法：台服與日服的活動、卡池 id 與素材名完全相同，所以每一期都能一對一配對。對每一期，只拿它之前的期數來估延遲（四條候選規則各算一次近期命中率，挑最高的），再預測這一期並跟實際比；這樣逐期往前驗證，就不會拿未來的資料偷看。延遲歷史裡 +366 天的那幾段，正是跨過 2/29 的年份——「同一天加一年」自然吃下這個差異。卡池另依名稱分類，每一類從過去的偏差學修正量（眾數、至少兩個樣本且過半才採用）。</div>
       </div>
     </sc-if>

@@ -120,7 +120,7 @@ export function openSurvey(o) {
     const f = el('div', 'sv-foot');
     const back = el('button', 'sv-btn', tr('上一題')); back.type = 'button'; back.disabled = i === 0; back.onclick = () => { if (i > 0) { i--; step(); } };
     f.appendChild(back);
-    f.appendChild(el('span', '', tr('匿名，不會記錄你的帳號或 Player ID')));
+    f.appendChild(el('span', '', tr('匿名，不會記錄你的帳號或玩家 ID')));
     card.appendChild(f);
     const first = opts.querySelector('.sv-opt'); if (first) first.focus({ preventScroll: true });
   }

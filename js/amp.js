@@ -647,7 +647,7 @@ function renderComposer(side) {
 }
 function composerHTML() {
   const a = composers(); if (!a.length) return '';
-  return `<div class="amp-h" style="margin-top:22px"><b>${esc(tr('依作曲家'))}</b><span style="font-size:12px;opacity:.65">${esc(tr('{0} 位・2 首以上').replace('{0}', a.length))}</span></div>
+  return `<div class="amp-h" style="margin-top:22px"><b>${esc(tr('依作曲家'))}</b><span style="font-size:12px;opacity:.65">${esc(tr('{0} 位 · 2 首以上').replace('{0}', a.length))}</span></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
       <input type="search" class="amp-cpq" placeholder="${esc(tr('找作曲家'))}" aria-label="${esc(tr('找作曲家'))}">
       ${seg('cps', cpSort, [['n', '曲數多'], ['az', '名稱']])}</div>
@@ -749,7 +749,7 @@ function radioHTML() {
   const cls = k => (rs && rs.key === k ? ' on' : '') + (rdBusy === k ? ' busy' : '');
   const tile = (k, c, ic, n, d) => `<button type="button" class="amp-rd${cls(k)}" data-act="rdgo" data-k="${k}" style="--c:${c}" aria-pressed="${!!(rs && rs.key === k)}">${ic}<b>${esc(n)}</b>${d ? `<span>${esc(d)}</span>` : ''}</button>`;
   return `<div class="amp-h"><b>${esc(tr('SEKAI 電台'))}</b><button type="button" class="amp-btn ghost" data-act="rddj" aria-pressed="${dj}" style="margin:0;padding:7px 12px;display:inline-flex;align-items:center;gap:6px;font-size:13px"><span style="display:grid;width:16px;height:16px">${IC.mic}</span>${esc(tr(dj ? 'DJ 串場：開' : 'DJ 串場：關'))}</button></div>`
-    + (rs ? `<div class="amp-rnow" style="--c:${rs.color}">${IC.radio}<div class="t"><b>${esc(tr('正在收聽'))}・${esc(rs.name)}</b><span data-n>${esc(tr('已播 {0} 首').replace('{0}', rs.played))}</span></div><button type="button" class="amp-btn" data-act="rdstop">${esc(tr('停止電台'))}</button></div>` : '')
+    + (rs ? `<div class="amp-rnow" style="--c:${rs.color}">${IC.radio}<div class="t"><b>${esc(tr('正在收聽'))} · ${esc(rs.name)}</b><span data-n>${esc(tr('已播 {0} 首').replace('{0}', rs.played))}</span></div><button type="button" class="amp-btn" data-act="rdstop">${esc(tr('停止電台'))}</button></div>` : '')
     + (oshi ? `<div class="amp-rdg" style="margin-bottom:8px"><button type="button" class="amp-rd oshi${cls('o:' + oshi)}" data-act="rdgo" data-k="o:${oshi}" style="--c:${chCol(oshi)}"><img src="${esc(chImg(oshi))}" alt="" loading="lazy" referrerpolicy="no-referrer"><div><b>${esc(tr('推角電台'))}</b><span>${esc(chName(oshi))}</span></div></button></div>` : '')
     + `<div class="amp-sub" style="margin-top:4px">${esc(tr('依團體'))}</div><div class="amp-rdg">${RD_UNITS.map(u => tile('u:' + u, UNIT_COL[u], IC.radio, UNIT_N[u], '')).join('')}</div>`
     + `<div class="amp-sub">${esc(tr('依心情'))}</div><div class="amp-rdg">${Object.keys(MOOD).map(k => tile('m:' + k, MOOD[k].c, IC[MOOD[k].ic], tr(MOOD[k].n), tr(MOOD[k].d))).join('')}</div>`

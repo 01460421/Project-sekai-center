@@ -35,7 +35,7 @@
             <div style="border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);padding:10px 12px">
               <div style="font-size:12px;font-weight:800;color:var(--accent-deep);margin-bottom:4px">{{ r.n }}</div>
               <sc-for list="{{ r.pts }}" as="pt" hint-placeholder-count="2">
-                <div style="display:flex;gap:5px;font-size:12px;color:var(--text-2);line-height:1.55"><span style="flex:none;color:var(--accent-deep)">・</span><span>{{ pt }}</span></div>
+                <div style="display:flex;gap:5px;font-size:12px;color:var(--text-2);line-height:1.55"><span style="flex:none;color:var(--accent-deep)"> · </span><span>{{ pt }}</span></div>
               </sc-for>
             </div>
           </sc-for>
@@ -201,10 +201,10 @@
           </div>
         </details>
       </sc-if>
-      <sc-if value="{{ ctNone }}"><div style="font-size:12px;color:var(--text-3);line-height:1.6">這一期還沒有人回報。綁定 Player ID 的玩家看榜時會自動送一筆，人一多中間的榜線就長出來了。</div></sc-if>
+      <sc-if value="{{ ctNone }}"><div style="font-size:12px;color:var(--text-3);line-height:1.6">這一期還沒有人回報。綁定玩家 ID 的玩家看榜時會自動送一筆，人一多中間的榜線就長出來了。</div></sc-if>
       <sc-if value="{{ ctErr }}"><div style="font-size:12px;color:var(--text-3)">回報資料暫時拿不到。</div></sc-if>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:12px;color:var(--text-2)"><span>{{ ctMine }}</span><button type="button" class="set-btn" onClick="{{ onContribToggle }}">{{ contribBtn }}</button></div>
-      <div style="font-size:11px;color:var(--text-3);margin-top:6px;line-height:1.6">只送期數、名次、分數；Player ID 只用來雜湊辨識「同一個人」、每 30 分鐘一筆，不存 ID、不存 IP。</div>
+      <div style="font-size:11px;color:var(--text-3);margin-top:6px;line-height:1.6">只送期數、名次、分數；玩家 ID 只用來雜湊辨識「同一個人」、每 30 分鐘一筆，不存 ID、不存 IP。</div>
     </section>
     </sc-if>
     </sc-if>

@@ -175,7 +175,7 @@ function listDir(prefix) {
 }
 
 /* ---------------- 語音清單 ---------------- */
-const VCAT = [['bd', '生日'], ['bdo', '祝其他角色生日'], ['logbo', '登入獎勵'], ['holiday', '節日'], ['season', '季節'], ['anniv', '週年'], ['part', '主畫面互動'], ['sys', '練習・結算・特訓'], ['gacha', '招募語音'], ['etc', '其他']];
+const VCAT = [['bd', '生日'], ['bdo', '祝其他角色生日'], ['logbo', '登入獎勵'], ['holiday', '節日'], ['season', '季節'], ['anniv', '週年'], ['part', '主畫面互動'], ['sys', '練習 · 結算 · 特訓'], ['gacha', '招募語音'], ['etc', '其他']];
 const SEASON = { spring: '春', summer: '夏', autumn: '秋', winter: '冬' };
 const SYS_N = { practice: '練習', training: '特訓', result: '結算畫面', result_clear: '過關', result_allperfect: 'ALL PERFECT', result_fullcombo: 'FULL COMBO', fullcombo: 'FULL COMBO', result_failed: '失敗' };
 const VS_UNIT = { light_sound: 'Leo/need', idol: 'MMJ', street: 'VBS', theme_park: 'WxS', school_refusal: '25時', piapro: 'VS', band: 'Leo/need', night: '25時', wonder: 'WxS' };
@@ -548,7 +548,7 @@ function loadStats() {
 }
 
 /* ---- 分頁 ---- */
-const TABS = [['cards', '卡面', 'card'], ['songs', '歌曲', 'note'], ['story', '劇情', 'book'], ['voice', '語音', 'mic'], ['alarm', '鬧鐘・計時', 'clock']];
+const TABS = [['cards', '卡面', 'card'], ['songs', '歌曲', 'note'], ['story', '劇情', 'book'], ['voice', '語音', 'mic'], ['alarm', '鬧鐘 · 計時', 'clock']];
 function tabsHtml() {
   return '<div class="os-tabs" role="tablist" aria-label="' + T('推角專屬頁') + '">' + TABS.map(t => '<button type="button" role="tab" class="os-tab" data-act="tab" data-v="' + t[0] + '" aria-selected="' + (tab === t[0]) + '" aria-controls="osPane">' + IC[t[2]] + T(t[1]) + '</button>').join('') + '</div>';
 }
@@ -605,7 +605,7 @@ function lbRender() {
   const big = k => A.ASSET + '/character/member/' + c[8] + '/card_' + k + '.webp';
   const u = big(tOn ? 'after_training' : 'normal'), alt = canT ? big(tOn ? 'normal' : 'after_training') : thumbUrl(c, false);
   const st0 = D.stories && D.stories.cards && D.stories.cards[c[0]];
-  const parts = (st0 || []).map(pt => '<button type="button" class="os-btn" data-act="cardStory" data-sid="' + esc(pt[1]) + '" data-pt="' + pt[2] + '">' + IC.book + T(pt[2] === 's' ? '卡片劇情・後篇' : '卡片劇情・前篇') + '</button>').join('');
+  const parts = (st0 || []).map(pt => '<button type="button" class="os-btn" data-act="cardStory" data-sid="' + esc(pt[1]) + '" data-pt="' + pt[2] + '">' + IC.book + T(pt[2] === 's' ? '卡片劇情 · 後篇' : '卡片劇情 · 前篇') + '</button>').join('');
   const AT = ['cool', 'happy', 'mysterious', 'cute', 'pure'][c[3]], atN = (A.ATTR_ZH && A.ATTR_ZH[AT]) || '';
   b.innerHTML = '<button type="button" class="os-lb-x" data-act="lbClose" aria-label="' + T('關閉') + '">' + IC.x + '</button>'
     + '<div class="os-lb-im"><img src="' + esc(u) + '" data-fb="' + esc(alt) + '" alt="' + esc(c[7]) + '" referrerpolicy="no-referrer"></div>'
@@ -728,7 +728,7 @@ function paneStory(p) {
     const tk = (d.talks || []).filter(t => (t[2] || []).includes(id)).sort((a, b) => b[0] - a[0]);
     if (tk.length) {
       const area = {}; (d.areas || []).forEach(a => { area[a[0]] = a[1]; });
-      const rows = tk.map(t => { const others = t[2].filter(x => x !== id && x <= 26); return { kind: 'talk', sid: t[3] || t[4], sid2: t[4], abn: String(Math.floor(t[0] / 100)), title: t[2].map(x => x <= 26 ? shortName(x) : '').filter(Boolean).join('・'), sub: (area[t[1]] || '') + ' · #' + t[0], label: others.length ? tr('與') + ' ' + others.map(shortName).join('、') : tr('獨白') }; });
+      const rows = tk.map(t => { const others = t[2].filter(x => x !== id && x <= 26); return { kind: 'talk', sid: t[3] || t[4], sid2: t[4], abn: String(Math.floor(t[0] / 100)), title: t[2].map(x => x <= 26 ? shortName(x) : '').filter(Boolean).join(' · '), sub: (area[t[1]] || '') + ' · #' + t[0], label: others.length ? tr('與') + ' ' + others.map(shortName).join('、') : tr('獨白') }; });
       storyRows.talkNav = rows;
       h += '<section class="os-sec"><h3>' + IC.book + T('區域對話') + '<small>' + esc(tr(tk.length + ' 段')) + '</small></h3><div class="os-eps">' + rows.slice(0, V.storyN.talk).map((r, i) => ep('talk', i, r, r.label)).join('') + '</div>'
         + (tk.length > V.storyN.talk ? '<div class="os-more"><button type="button" class="os-btn" data-act="storyMore" data-k="talk">' + T('顯示更多') + '</button></div>' : '') + '</section>';
