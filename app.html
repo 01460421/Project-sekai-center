@@ -23,7 +23,11 @@ window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?
 <!-- defer：不擋解析，開機（DOMContentLoaded）前一定跑完 -->
 <script src="./data/stamps.js" defer></script>
 <!-- 主程式跟 HTML 平行下載：不必等 1 MB 的 HTML 解析完、React 載完才開始抓（dc 執行環境用 fetch 讀它，所以 as=fetch） -->
-<link rel="preload" href="./js/app.min.js?v=99829060a2" as="fetch" crossorigin>
+<<<<<<< HEAD
+<link rel="preload" href="./js/app.min.js?v=a3dfb342b5" as="fetch" crossorigin>
+=======
+<link rel="preload" href="./js/app.min.js?v=a3dfb342b5" as="fetch" crossorigin>
+>>>>>>> origin/main
 <!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
 <link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
 <link rel="preload" href="/vendor/react-dom.production.min.js?v=35f4f974f4" as="script">
@@ -63,7 +67,7 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://project-sekai-center.com/og/home.jpg?v=6820291d3e">
 <script src="./js/sb-fallback.js?v=2ed41e3baa" defer></script>
-<link rel="stylesheet" href="./css/polish.css?v=b680ce7de6">
+<link rel="stylesheet" href="./css/polish.css?v=deb4c49ce3">
 </head>
 <body>
 <!-- 介面圖示表（設計系統 2.0 的 Icons：24 格、1.5px 圓頭線、單色跟著文字色）。用法：<svg class="ico"><use href="#ic-today"></use></svg>。
@@ -3902,7 +3906,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     <sc-for list="{{ guideDots }}" as="d" hint-placeholder-count="4"><span style="width:{{ d.w }};height:8px;border-radius:999px;background:{{ d.bg }};transition:width .25s,background .25s"></span></sc-for>
     <span class="u-f1"></span>
     <span style="font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ guideStepLabel }}</span>
-    <button type="button" onClick="{{ onGuideClose }}" style="padding:10px 12px;border:none;background:none;color:var(--text-3);font-size:12px;font-weight:700;cursor:pointer">略過</button>
+    <button type="button" onClick="{{ onGuideClose }}" style="min-height:44px;padding:10px 12px;border:none;background:none;color:var(--text-3);font-size:12px;font-weight:700;cursor:pointer">略過</button>
   </div>
   <sc-if value="{{ guideHasKey }}"><div style="display:inline-block;margin-bottom:10px;padding:6px 14px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card-2);color:var(--ink);font-family:var(--font-num);font-size:16px;font-weight:800">{{ guideKey }}</div></sc-if>
   <div style="font-size:20px;font-weight:800;color:var(--ink);line-height:1.35">{{ guideTitle }}</div>
@@ -3997,7 +4001,11 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=99829060a2"></script>
+<<<<<<< HEAD
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=a3dfb342b5"></script>
+=======
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=a3dfb342b5"></script>
+>>>>>>> origin/main
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

@@ -309,13 +309,12 @@ iframe[data-ok]+.ifr-sk{display:none}
 
 /* 觸控 44px：手機與平板（粗指標）上，主內容區的按鈕、膠囊、下拉、摺疊標題、頁首按鈕一律至少 44px 高（全站共用這一條，不再逐頁補） */
 @media (pointer:coarse),(max-width:600px){
-  .sc-page :is(.set-btn,.mk-chip,.mk-btn,.set-mv,.subtab,.wp-retry,.wz-tool,.wz-live,select,input[type="text"],input[type="number"],input[type="search"],input:not([type])),
-  .sc-page :is(button,a)[style*="min-height:3"],
-  .sc-page :is(button,a)[style*="padding:5px"],.sc-page :is(button,a)[style*="padding:6px"],.sc-page :is(button,a)[style*="padding:7px"],
-  .app-head :is(button,.srv-btn),.home-search,.home-search~button,.more-sheet .nav-gh>button,.cmdk-try button{min-height:44px!important}
+  .sc-page :is(button,[role="button"],[role="tab"],a.set-btn,.mk-chip,select,input[type="text"],input[type="number"],input[type="search"],input:not([type])):not(.gl-q):not(.set-tg):not([aria-hidden="true"]),
+  #home-me a[href],
+  .app-head :is(button,.srv-btn),.home-search,.home-search~button,.more-sheet .nav-gh>button,.cmdk-try button,.hx-rm,.hx-go,.nsw-r,.ms-hp{min-height:44px!important}
   .app-head :is(button,.srv-btn){min-width:44px;height:auto!important}
   .sc-page summary{min-height:44px;padding-top:12px;padding-bottom:12px;box-sizing:border-box}
-  .sc-page :is(button,a)[style*="min-height:3"],.sc-page :is(a.set-btn,button.set-btn){display:inline-flex;align-items:center}
+  .sc-page :is(a.set-btn,button.set-btn){display:inline-flex;align-items:center}
   .sc-page input[type="range"]{height:44px}
   .sc-page input[type="color"]{min-width:44px;min-height:44px}
   .sc-page .u-fc2>a[target="_blank"]{display:inline-flex;align-items:center;min-height:44px}
