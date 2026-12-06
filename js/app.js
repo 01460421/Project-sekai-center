@@ -1423,12 +1423,13 @@ class Component extends DCLogic {
     for (; i < t.length; i += 3) o += ',' + t.slice(i, i + 3);
     return (neg ? '-' : '') + o;
   }
-  /* 「萬」短格式：一律一位小數、無條件捨去（4,737,561 → 473.7萬，跟遊戲內一樣不進位）；英文用 K／M、日文用「万」。
+  /* 「萬」短格式：一律一位小數、無條件捨去（4,737,561 → 473.7萬，跟遊戲內一樣不進位），一億以上改「億」兩位小數；英文用 K／M、日文用「万／億」。
      u 是單位（'/h'）：帶單位的值是 0 就顯示「—」，不寫「0/h」 */
   short(v, u) {
     v = Math.round(+v || 0); if (u && !v) return '—';
     const a = Math.abs(v), L = this.state.lang, g = v < 0 ? '-' : '';
     return (a < 1e4 ? this._comma(v) : L === 'en' ? g + (a < 1e6 ? (Math.floor(a / 100) / 10).toFixed(1) + 'K' : (Math.floor(a / 1e5) / 10).toFixed(1) + 'M')
+      : a >= 1e8 ? g + (Math.floor(a / 1e6) / 100).toFixed(2) + (L === 'ja' ? '億' : '億')   // 一億以上寫「3.33億」：「33,393.0萬」太寬，窄螢幕會撐出版面
       : g + this._comma(Math.floor(a / 1e4)) + '.' + Math.floor(a / 1e3) % 10 + (L === 'ja' ? '万' : '萬')) + (u || '');
   }
   /* 卡池名的中文排版：方括號後、中文與數字之間空一格（「[日野森雫] 生日池 2026」）。只在繁中介面改，英日介面要拿原名去對遊戲名稱詞典 */
