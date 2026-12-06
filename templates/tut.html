@@ -1,7 +1,8 @@
 <!-- isTut 這一頁的模板。殼層 app.html 在 isTut 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
   <div class="u-a3">
-    <input type="search" enterkeyhint="search" aria-label="搜尋教學" placeholder="搜尋教學（例：S6、蝦、控分、火、烤森…）" value="{{ tq }}" onInput="{{ onField }}" data-k="tq" style="width:100%;padding:12px 18px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;min-height:46px;outline:none;box-shadow:var(--sh-xs);margin-bottom:12px" style-focus="border-color:var(--accent)">
+    <input type="search" enterkeyhint="search" aria-label="搜尋教學" placeholder="搜尋教學" value="{{ tq }}" onInput="{{ onField }}" data-k="tq" aria-describedby="tutQh" style="width:100%;padding:12px 18px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;min-height:46px;outline:none;box-shadow:var(--sh-xs);margin-bottom:6px" style-focus="border-color:var(--accent)">
+    <div id="tutQh" style="font-size:12px;color:var(--text-3);margin:0 6px 12px">例：S6、蝦、控分、火、烤森</div>
     <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;min-height:33px">
       <sc-for list="{{ tutCats }}" as="c" hint-placeholder-count="7">
         <button type="button" onClick="{{ onSet }}" data-k="tcat" data-v="{{ c.v }}" style="display:inline-flex;align-items:center;gap:7px;padding:7px 15px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.95)">
@@ -9,7 +10,7 @@
         </button>
       </sc-for>
     </div>
-    <div style="font-size:12px;color:var(--text-3);margin-bottom:10px;font-family:var(--font-num)">{{ tutCount }}</div>
+    <div style="font-size:12px;color:var(--text-3);margin-bottom:10px;font-variant-numeric:tabular-nums">{{ tutCount }}</div>
     <div style="display:flex;flex-direction:column;gap:9px;min-height:{{ tutListMin }}">
       <sc-for list="{{ tutRows }}" as="t" hint-placeholder-count="8">
         <div style="border:1px solid {{ t.border }};border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);overflow:hidden;transition:border-color .2s,box-shadow .3s" style-hover="box-shadow:var(--sh-sm)">
@@ -24,7 +25,7 @@
         </div>
       </sc-for>
       <sc-if value="{{ tutMoreBtn }}">
-        <button type="button" onClick="{{ onTutMore }}" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)">顯示其餘 {{ tutMoreN }} 則 ▾</button>
+        <button type="button" onClick="{{ onTutMore }}" style="width:100%;padding:11px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)">再顯示 {{ tutMoreN }} 則</button>
       </sc-if>
       <sc-if value="{{ tutEmpty }}">
         <div class="empty"><b>找不到符合的教學條目</b>換個關鍵字，或清空搜尋看全部教學。</div>

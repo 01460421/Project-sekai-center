@@ -12,16 +12,16 @@
 .wn-x .ic{width:14px;height:14px}
 .wn-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--text-3);padding:0 4px}
 /* 分類籤：黏在頁首下面；手機一排橫滑 */
-.wn-bar{position:sticky;top:var(--head-h,58px);z-index:20;margin:0 -4px;padding:6px 4px;background:color-mix(in oklab,var(--bg) 90%,transparent);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4)}
+.wn-bar{position:sticky;top:var(--head-h,58px);z-index:20;margin:0 -4px;padding:6px 4px;background:transparent;backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4)}
 .wn-cats{display:flex;flex-wrap:wrap;gap:6px}
 .wn-cat{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:6px 13px 6px 11px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;flex:none;transition:background .15s,color .15s,border-color .15s}
 .wn-cat .ic{width:16px;height:16px}
 .wn-cat .n{font-family:var(--font-num);font-size:11px;font-weight:700;color:var(--text-3)}
 .wn-cat:hover{border-color:var(--border-2,var(--border));color:var(--ink)}
-.wn-cat[aria-current="true"]{background:var(--cta);border-color:transparent;color:#fff}
-.wn-cat[aria-current="true"] .n{color:rgba(255,255,255,.82)}
+.wn-cat[aria-pressed="true"]{background:var(--cta);border-color:transparent;color:#fff}
+.wn-cat[aria-pressed="true"] .n{color:rgba(255,255,255,.82)}
 .wn-cat[data-off="true"]{opacity:.45}
-/* 不橫滑：桌機一排換行；手機由 js/tabbar.js（data-tabbar）收成「目前：○○ 切換」，點開是全部分類的格子 */
+/* 篩選籤：桌機一排換行；手機單列橫滑（.chips-scroll，右緣有「+N」提示），不用跟「本區頁面」一樣的收合條 */
 /* 每一類：標題列可收合 */
 .wn-sec{display:flex;flex-direction:column;gap:10px}
 .wn-sh{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 12px;border:0;border-radius:var(--r-md);background:transparent;color:var(--ink);text-align:left;cursor:pointer;font-family:inherit}
@@ -41,7 +41,6 @@
 .wn-ct b{font-size:15px;font-weight:800;color:var(--ink)}
 .wn-cd{font-size:13px;line-height:1.7;color:var(--text-2)}
 .wn-cf{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:4px}
-.wn-fam{font-size:11px;font-weight:700;color:var(--text-3);border:1px solid var(--border);border-radius:999px;padding:2px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .wn-go{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:12px;font-weight:800;color:var(--accent-deep);white-space:nowrap}
 .wn-go .ic{width:14px;height:14px}
 .wn-link{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs)}
@@ -56,6 +55,7 @@
   <symbol id="wn-i-tool" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></symbol>
   <symbol id="wn-i-me" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.8 20.5a7.2 7.2 0 0 1 14.4 0"/></symbol>
   <symbol id="wn-i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.4M12 17.2h.01"/></symbol>
+  <symbol id="wn-i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/></symbol>
   <symbol id="wn-i-q" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
   <symbol id="wn-i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="wn-i-cv" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
@@ -70,11 +70,11 @@
   </div>
   <sc-if value="{{ wnReady }}">
     <div class="wn-bar">
-      <nav class="wn-cats" data-tabbar aria-label="功能分類">
-        <sc-for list="{{ wnCats }}" as="c" hint-placeholder-count="8">
-          <button type="button" class="wn-cat" onClick="{{ onWnCat }}" data-c="{{ c.id }}" data-off="{{ c.off }}"><svg class="ic" aria-hidden="true"><use href="#wn-i-{{ c.id }}"></use></svg>{{ c.label }}<span class="n">{{ c.n }}</span></button>
+      <div class="wn-cats chips-scroll" role="group" aria-label="功能分類">
+        <sc-for list="{{ wnCats }}" as="c" hint-placeholder-count="9">
+          <button type="button" class="wn-cat" onClick="{{ onWnCat }}" data-c="{{ c.id }}" data-off="{{ c.off }}" aria-pressed="{{ c.on }}"><svg class="ic" aria-hidden="true"><use href="#wn-i-{{ c.ic }}"></use></svg>{{ c.label }}<span class="n">{{ c.n }}</span></button>
         </sc-for>
-      </nav>
+      </div>
     </div>
     <div class="wn-meta">{{ wnMeta }}</div>
     <sc-if value="{{ wnNone }}"><div class="empty">找不到符合的功能。換個關鍵字試試，或到「更新紀錄」搜尋最近的改動。</div></sc-if>
@@ -89,7 +89,7 @@
               <button type="button" class="wn-card" onClick="{{ onWnGo }}" data-p="{{ c.to }}">
                 <span class="wn-ct"><b>{{ c.title }}</b><sc-if value="{{ c.isNew }}"><span class="new new-q">NEW</span></sc-if></span>
                 <span class="wn-cd">{{ c.desc }}</span>
-                <span class="wn-cf"><span class="wn-fam">{{ c.fam }}</span><span class="wn-go">{{ c.cta }}<svg class="ic" aria-hidden="true"><use href="#wn-i-go"></use></svg></span></span>
+                <span class="wn-cf"><span class="wn-go">{{ c.cta }}<svg class="ic" aria-hidden="true"><use href="#wn-i-go"></use></svg></span></span>
               </button>
             </sc-for>
           </div>
@@ -100,7 +100,7 @@
   <sc-if value="{{ wnLoading }}"><div class="empty">讀取中…</div></sc-if>
   <div class="wn-link">
     <svg class="ic" aria-hidden="true" style="color:var(--accent-deep)"><use href="#wn-i-log"></use></svg>
-    <span><b style="color:var(--ink)">想知道最近改了什麼？</b>每一次的功能新增與修正都在「更新紀錄」，可以依月份、功能區查。</span>
+    <span><b style="color:var(--ink)">想知道最近改了什麼？</b>每一次的功能新增與修正都在「更新紀錄」，可以依月份、功能分類查。</span>
     <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="updates">看更新紀錄 →</button>
   </div>
   <div class="intro-card" style="position:relative;overflow:hidden;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:radial-gradient(120% 140% at 85% 0%,#25307a 0%,#0e1336 55%,#070a18 100%);color:#eef2ff;box-shadow:var(--sh-sm)">

@@ -12,7 +12,8 @@
             <sc-for list="{{ scLangs }}" as="t" hint-placeholder-count="2"><button type="button" class="mk-chip" onClick="{{ onScLang }}" data-v="{{ t.v }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}">{{ t.n }}</button></sc-for>
             <span class="mk-note" style="margin:0;align-self:center">圖上的固定文字語言</span>
           </div>
-          <div style="display:flex;gap:8px"><input class="mk-in" style="flex:1;min-width:0" type="search" enterkeyhint="search" placeholder="輸入曲名搜尋（台服＋日服曲庫）…" value="{{ scQ }}" onInput="{{ onScQ }}" aria-label="搜尋曲名"><button type="button" class="mk-btn p" onClick="{{ onScCover }}" aria-haspopup="dialog" style="flex:none">看封面選</button></div>
+          <div style="display:flex;gap:8px"><input class="mk-in" style="flex:1;min-width:0" type="search" enterkeyhint="search" placeholder="搜尋曲名" value="{{ scQ }}" onInput="{{ onScQ }}" aria-label="搜尋曲名"><button type="button" class="mk-btn p" onClick="{{ onScCover }}" aria-haspopup="dialog" style="flex:none">看封面選</button></div>
+          <div class="mk-note" style="margin-top:4px">台服＋日服曲庫，中文、日文曲名都能搜</div>
           <sc-if value="{{ scHasResults }}">
             <div class="mk-results">
               <sc-for list="{{ scResults }}" as="r" hint-placeholder-count="4"><button type="button" onClick="{{ onScPickSong }}" data-id="{{ r.id }}"><img src="{{ r.img }}" alt="" loading="lazy" referrerpolicy="no-referrer"><span style="min-width:0"><span class="t">{{ r.t }}</span><span class="s">{{ r.sub }}</span></span></button></sc-for>

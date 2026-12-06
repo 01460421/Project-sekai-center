@@ -63,7 +63,7 @@ main{position:relative;z-index:1;max-width:1480px;margin:0 auto;padding:16px}
 .grid>div{min-width:0}
 @media (max-width:1100px){.grid{grid-template-columns:300px minmax(0,1fr)}.grid>.col3{grid-column:1/-1}}
 @media (max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.grid>.col3{grid-column:auto}
-  /* 手機單欄：預覽排在「1. 來源圖片」後面，調滑桿時不用來回捲 1300px 才看得到結果 */
+  /* 手機單欄：預覽排在「01 來源圖片」後面，調滑桿時不用來回捲 1300px 才看得到結果 */
   #m-pixel .col1{display:contents}#m-pixel .col1>.card{margin-top:0}#m-pixel .col1>.card:first-child{order:1}#m-pixel .col2{order:2}#m-pixel .col1>.card:not(:first-child){order:3}#m-pixel .col3{order:4}}
 /* 手機點擊範圍：按鈕與分段鈕至少 36px */
 @media (max-width:600px){.btn,.btn.sm{min-height:36px;height:auto}.seg button{min-height:36px}}
@@ -166,9 +166,9 @@ kbd{font-family:var(--mono);font-size:11px;padding:1px 5px;border:1px solid var(
 @media print{header,.col1,.col3,.bar{display:none!important}.stage{box-shadow:none;border:0}}
 :root.embed,:root.embed body{height:auto;min-height:0}:root.embed body{background:transparent}:root.embed header{display:none}:root.embed body::before{display:none}:root.embed main{padding:4px 2px}:root.embed .card,:root.embed .stage{box-shadow:none}
 </style>
-<link rel="stylesheet" href="./css/toolkit.css?v=6bd7d8cc8a">
+<link rel="stylesheet" href="./css/toolkit.css?v=e09817f358">
 <script src="./js/sb-fallback.js?v=2ed41e3baa"></script>
-<link rel="stylesheet" href="./css/polish.css?v=4428b67759">
+<link rel="stylesheet" href="./css/polish.css?v=e4aba7797b">
 </head>
 <body>
 <header>
@@ -188,7 +188,7 @@ kbd{font-family:var(--mono);font-size:11px;padding:1px 5px;border:1px solid var(
   <div class="grid">
     <div class="col1">
       <div class="card">
-        <h2>1. 來源圖片</h2>
+        <h2><span class="st-no">01</span>來源圖片</h2>
         <label class="drop" id="drop"><input type="file" id="file" accept="image/*"><b>拖曳、貼上或點這裡選圖</b>PNG／JPG／WebP，透明背景最適合</label>
         <img class="thumb" id="srcThumb" alt="" hidden>
         <div class="row" style="margin-top:8px">
@@ -207,7 +207,7 @@ kbd{font-family:var(--mono);font-size:11px;padding:1px 5px;border:1px solid var(
         <div id="charBox" hidden style="margin-top:8px"><select id="charSel" aria-label="角色"></select> <button class="btn sm pri" id="charGo">載入頭像</button></div>
       </div>
       <div class="card">
-        <h2>2. 媒材與尺寸</h2>
+        <h2><span class="st-no">02</span>媒材與尺寸</h2>
         <div class="seg" id="medium" role="group" aria-label="媒材">
           <button data-v="b1" aria-pressed="true">方塊 1×1</button><button data-v="b2" aria-pressed="false">方塊 2×2</button><button data-v="t2" aria-pressed="false">瓷磚 2×2（家前）</button>
         </div>
@@ -225,7 +225,7 @@ kbd{font-family:var(--mono);font-size:11px;padding:1px 5px;border:1px solid var(
         <label class="f">透明門檻 <span id="alV" class="mono">128</span><input type="range" id="al" min="1" max="255" value="128"></label>
       </div>
       <div class="card">
-        <h2>3. 可用顏色 <span class="n" id="palN"></span></h2>
+        <h2><span class="st-no">03</span>可用顏色 <span class="n" id="palN"></span></h2>
         <div class="pal" id="pal"></div>
         <div class="row" style="margin-top:8px"><button class="btn sm" id="palAll">全選</button><button class="btn sm" id="palNone">全不選</button><span class="help">沒解鎖或不想做的顏色點掉，會自動改用最接近的色</span></div>
       </div>

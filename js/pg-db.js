@@ -464,20 +464,20 @@ export function pgDbMembers() {
         const banner = x => this.ASSET + '/virtual_live/select/banner/' + x.abn + '/' + x.abn + '.webp';
         this._dbNav = { kind: 'live', ids: all.map(x => x.id) };
         out.liveRows = page(all, 24).map(x => ({ id: x.id, name: x.n, img: banner(x), type: (TY[x.ty] || [x.ty])[0], typeBg: (TY[x.ty] || ['', '#888'])[1], typeFg: this.fgOn((TY[x.ty] || ['', '#888'])[1]),
-          stat: ST[stat(x)][0], statBg: ST[stat(x)][1], statFg: this.fgOn(ST[stat(x)][1]), period: this.dbDate(x.s) + ' ～ ' + this.dbDate(x.e),
+          stat: ST[stat(x)][0], statBg: ST[stat(x)][1], statFg: this.fgOn(ST[stat(x)][1]), period: this.dbDate(x.s) + '～' + this.dbDate(x.e),
           meta: [x.sch ? x.sch[2].length + ' 場' : '', x.set.length ? x.set.length + ' 首' : '', x.ch.length ? x.ch.map(c => this.charShort(c)).filter(Boolean).slice(0, 6).join(' · ') : ''].filter(Boolean).join(' · ') }));
         const pk = pick('live');
         const x = d && pk != null ? (pk < 0 ? all.find(y => y.id === pk) : d.find(y => y.id === pk)) : null;
         if (x && x.members) {
-          view = { title: x.n, sub: this.dbDate(x.s, true) + ' ～ ' + this.dbDate(x.e, true), img: banner(x), imgRatio: '16/7', wide: true,
+          view = { title: x.n, sub: this.dbDate(x.s, true) + '～' + this.dbDate(x.e, true), img: banner(x), imgRatio: '16/7', wide: true,
             chips: [{ n: (TY[x.ty] || [x.ty])[0], bg: (TY[x.ty] || ['', '#888'])[1] }, { n: ST[stat(x)][0], bg: ST[stat(x)][1] }],
-            rows: [['場次', x.members.length + ' 場'], ['期間', this.dbDate(x.s, true) + ' ～ ' + this.dbDate(x.e, true)]], text: '',
+            rows: [['場次', x.members.length + ' 場'], ['期間', this.dbDate(x.s, true) + '～' + this.dbDate(x.e, true)]], text: '',
             list: x.members.map(m => ({ id: m.id, name: m.n, sub: this.dbDate(m.s) + (m.ch.length ? ' · ' + m.ch.map(c => this.charShort(c)).filter(Boolean).join(' · ') : ''), img: banner(m), hasImg: true })),
             listTitle: '各場（' + x.members.length + '）', listGrid: false, colors: [] };
         } else if (x) {
           const sched = x.sch ? x.sch[2].map(o => x.sch[0] + o * 60000) : [];
           const next = sched.find(t => t + (x.sch ? x.sch[1] : 0) * 60000 > now);
-          view = { title: x.n, sub: this.dbDate(x.s, true) + ' ～ ' + this.dbDate(x.e, true), img: banner(x), imgRatio: '16/7', wide: true,
+          view = { title: x.n, sub: this.dbDate(x.s, true) + '～' + this.dbDate(x.e, true), img: banner(x), imgRatio: '16/7', wide: true,
             // 角色 chip 改白底＋角色色邊框（角色色當底時有的對比只有 4:1）
             chips: [{ n: (TY[x.ty] || [x.ty])[0], bg: (TY[x.ty] || ['', '#888'])[1] }, { n: ST[stat(x)][0], bg: ST[stat(x)][1] }].concat(x.ch.map(c => ({ n: this.charShort(c) || ('#' + c), bg: 'var(--card)', fg: 'var(--ink)', bd: this.CHARA_COLOR[c] || 'var(--border)' }))),
             liveIcs: x.id,
