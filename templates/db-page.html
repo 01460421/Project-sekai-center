@@ -181,7 +181,7 @@
           <div style="margin-top:6px;height:7px;border-radius:999px;background:var(--card-2);overflow:hidden"><div style="height:100%;width:{{ mstPct }};background:var(--rainbow);background-size:400% 100%;border-radius:999px;transition:width .4s"></div></div>
           <!-- 說明收進「這是什麼？」；清除紀錄放在說明裡、用危險樣式，不再跟分享圖卡擠同一排 -->
           <details style="margin-top:6px;font-size:12px;color:var(--text-3)">
-            <summary style="display:inline-flex;align-items:center;min-height:36px;cursor:pointer;font-weight:700;color:var(--text-2)">這是什麼？<span aria-hidden="true" style="margin-left:4px">▾</span></summary>
+            <summary style="display:inline-flex;align-items:center;min-height:36px;cursor:pointer;font-weight:700;color:var(--text-2)">這是什麼？<span class="chv" aria-hidden="true" style="margin-left:4px"></span></summary>
             <div style="line-height:1.6;margin:2px 0 8px">MySekai 每則角色對話首次看完會給角色 EXP。點一下對話就勾選；切到「家具檢視」會依家具彙整還沒看的對話，標記已擁有的家具，就知道還缺什麼。紀錄只存這台裝置，可在「我的帳號 → 備份」匯出。</div>
             <button type="button" class="set-btn" onClick="{{ onMstClear }}" style="color:var(--bad);border-color:color-mix(in oklab,var(--bad) 45%,var(--border))">清除紀錄</button>
           </details>

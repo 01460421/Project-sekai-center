@@ -8,7 +8,7 @@
       <div style="font-size:11px;font-weight:800;letter-spacing:.08em;opacity:.75">排程預測</div>
       <div style="font-size:14px;font-weight:700;line-height:1.7;margin-top:4px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:{{ sdRuleClamp }}">{{ sdRule }}</div>
       <sc-if value="{{ sdRuleMore }}"><button type="button" onClick="{{ onSdHero }}" aria-expanded="{{ sdRuleOpen }}" style="margin-top:4px;min-height:32px;padding:4px 0;border:none;background:transparent;color:#fff;font-size:12px;font-weight:800;text-decoration:underline;cursor:pointer">{{ sdRuleMoreLabel }}</button></sc-if>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin-top:12px">
+      <div class="g-fill" style="margin-top:12px">
         <sc-for list="{{ sdStats }}" as="x" hint-placeholder-count="4"><div style="padding:9px 11px;border-radius:var(--r-md);background:rgba(255,255,255,.12)"><div style="font-size:11px;opacity:.8">{{ x.n }}</div><div style="font-size:20px;font-weight:800;font-family:var(--font-num)">{{ x.p }}</div><div style="font-size:11px;opacity:.85">命中 {{ x.v }}</div></div></sc-for>
       </div>
       <div style="font-size:12px;opacity:.85;margin-top:10px">{{ sdHitNote }}</div>

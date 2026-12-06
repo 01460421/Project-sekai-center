@@ -202,9 +202,9 @@ details>summary:has(.chv){list-style:none}details>summary:has(.chv)::-webkit-det
 /* 首頁「當期跑榜」小窗：iframe 載完之前疊一層骨架，不再是一大片空白格線 */
 .ifr-w{position:relative}
 .ifr-sk{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;padding:6px 2px;background:var(--card);pointer-events:none}
-.ifr-sk::before{content:attr(data-t);font-size:13px;font-weight:700;color:var(--text-3)}
+.ifr-sk>b{font-size:13px;font-weight:700;color:var(--text-3)}
 .ifr-sk i{display:block;height:44px;border-radius:var(--r-md);background:linear-gradient(90deg,var(--card-2) 25%,color-mix(in oklab,var(--card-2) 50%,var(--card)) 50%,var(--card-2) 75%);background-size:300% 100%;animation:ifrSk 1.4s ease-in-out infinite}
-.ifr-sk i:nth-child(2){width:72%}.ifr-sk i:nth-child(3){height:120px}
+.ifr-sk i:nth-of-type(2){width:72%}.ifr-sk i:nth-of-type(3){height:120px}
 @keyframes ifrSk{from{background-position:100% 0}to{background-position:0 0}}
 iframe[data-ok]+.ifr-sk{display:none}
 
@@ -253,18 +253,18 @@ iframe[data-ok]+.ifr-sk{display:none}
   :root .subtabs[data-tb]:has(>:nth-child(5))::-webkit-scrollbar{display:none}
   :root .subtabs[data-tb]>*{align-self:stretch!important;justify-content:center;text-align:center;padding-left:10px!important;padding-right:10px!important;font-size:12.5px;letter-spacing:0;white-space:nowrap!important;width:auto!important;margin:0!important;grid-column-start:auto!important}
   :root .subtabs[data-tb]>*::after{content:none!important}
-  :root .subtabs[data-tb] .ix{display:none!important}
+  :root .subtabs[data-tb][data-tb] .ix{display:none!important}
 }
 
 /* 排名頁：手機欄寬（活動 P 與 1h 均速之間至少 12px）；副標可以換到第二行，不再截掉「幾分鐘前」 */
-.cv-sub{display:block;font-size:11px;color:var(--text-3);line-height:1.35}
+.cv-sub{display:block;font-size:11px;color:var(--text-3);line-height:1.35;white-space:pre-line}
 
 /* 活動空間首頁：延伸卡（特別專案）用虛線框、另起一列，不混在 01、02… 的編號格裡；狀態列活動名單獨一行 */
-:root .hub-c[data-ext="true"]{border-style:dashed;background:transparent;box-shadow:none}
+:root .hub-c[data-ext="true"]{border-style:dashed!important;border-color:var(--border-2)!important;background:transparent!important;box-shadow:none!important}
 :root .hub-c:not([data-ext="true"])+.hub-c[data-ext="true"]{grid-column-start:1}
 .hub-st small{display:block;font-size:12px;color:var(--text-3)}
 .hub-oshi{flex-direction:column;align-items:flex-start!important;line-height:1.25}
-.hub-oshi small{font-size:12px;font-weight:600;color:var(--text-3)}
+.hub-oshi small{font-size:12px!important;font-weight:500!important;color:var(--text-3)!important}
 
 /* WL 後排加成：「說明」改成標題旁的 ⓘ；下拉選單跟「WL2・第 180 期」同一種膠囊樣式 */
 .wls-hd{display:flex;align-items:center;gap:6px}
@@ -274,9 +274,7 @@ iframe[data-ok]+.ifr-sk{display:none}
 .wls-help::after{content:"";position:absolute;inset:-4px}
 .wls-help[aria-expanded="true"]{background:var(--cta);color:#fff;border-color:transparent}
 .wls-now{font-size:12px;font-weight:700;color:var(--text-2);margin:0 0 10px}
-:root .wls-page select{-webkit-appearance:none;appearance:none;min-height:36px;padding:6px 32px 6px 14px!important;border:1px solid var(--border)!important;border-radius:999px!important;background:var(--card-2);font-size:13px!important;font-weight:700;color:var(--text);background-image:none}
-.wls-sel{position:relative;display:inline-flex}
-:root .wls-page select+.chv,.wls-sel>.chv{position:absolute;right:12px;top:50%;margin-top:-7px;pointer-events:none;color:var(--text-3)}
+:root .wls-page select{-webkit-appearance:none;appearance:none;min-height:36px;padding:6px 32px 6px 14px!important;border:1px solid var(--border)!important;border-radius:999px!important;background:var(--card-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b93ac' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 12px center/14px no-repeat!important;font-size:13px!important;font-weight:700;color:var(--text)!important}
 .wls-ev{display:inline-flex;align-items:center;gap:6px}
 
 /* WL3 專區主視覺：標題拆成主標＋副標，eyebrow 下一句話說明 World Link */
@@ -306,7 +304,8 @@ iframe[data-ok]+.ifr-sk{display:none}
 
 /* 依團體看卡池：英文團名不從字中間斷；同列卡片等高 */
 .home-units>button{min-height:118px}
-.home-units>button>span{word-break:keep-all;overflow-wrap:anywhere}
+.home-units>button>span{word-break:keep-all;overflow-wrap:normal}
+@container (min-width:880px){.home-units>button>span:nth-child(4){font-size:13px!important}}
 
 /* 觸控 44px：手機與平板（粗指標）上，主內容區的按鈕、膠囊、下拉、摺疊標題、頁首按鈕一律至少 44px 高（全站共用這一條，不再逐頁補） */
 @media (pointer:coarse),(max-width:600px){
@@ -318,6 +317,9 @@ iframe[data-ok]+.ifr-sk{display:none}
   .sc-page summary{min-height:44px;padding-top:12px;padding-bottom:12px;box-sizing:border-box}
   .sc-page :is(button,a)[style*="min-height:3"],.sc-page :is(a.set-btn,button.set-btn){display:inline-flex;align-items:center}
   .sc-page input[type="range"]{height:44px}
+  .sc-page input[type="color"]{min-width:44px;min-height:44px}
+  .sc-page .u-fc2>a[target="_blank"]{display:inline-flex;align-items:center;min-height:44px}
+  :is(.cmdk,.modal,.more-sheet,[role="dialog"]) button:is(.modal-x,[aria-label="關閉"],[aria-label="Close"],[aria-label="閉じる"]){min-width:44px;min-height:44px}
   .gl-q{position:relative}.gl-q::after{content:"";position:absolute;inset:-14px}
 }
 
@@ -331,3 +333,5 @@ iframe[data-ok]+.ifr-sk{display:none}
 
 /* 活動資料：排名獎勵的名次用一般字體、正常字距（不再是等寬加大字距） */
 :root .ei-rk{font-family:inherit;letter-spacing:0}
+.cal-add:not([open])>summary .chv{transform:none}.cal-add[open]>summary .chv{transform:rotate(180deg)}
+.wls-ev[aria-expanded="false"]>.chv{transform:none}.wls-ev[aria-expanded="true"]>.chv{transform:rotate(180deg)}
