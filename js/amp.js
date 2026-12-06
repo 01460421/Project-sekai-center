@@ -49,7 +49,7 @@ const CSS = `
   background:color-mix(in oklab,var(--card) 82%,transparent);border:1px solid var(--border);box-shadow:0 12px 34px -12px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);
   color:var(--text);font-family:inherit;cursor:pointer;user-select:none;-webkit-user-select:none;transition:opacity .2s}
 /* 收成圓形唱片：封面轉圈、中間圓孔放播放鍵、外圈是進度環；點一下展開回播放列 */
-.amp-mini .am-min svg{width:20px;height:20px;transform:rotate(-45deg)}
+.amp-mini .am-min svg{width:20px;height:20px}
 .amp-mini .am-hole{display:none}
 .amp-mini.disc{width:62px;height:62px;padding:3px;gap:0;border-radius:50%;border:0;justify-content:center;
   background:conic-gradient(var(--accent-solid,var(--accent)) var(--amp-p,0%),color-mix(in oklab,var(--card) 70%,transparent) 0);animation:ampDiscIn .32s cubic-bezier(.34,1.45,.44,1)}
@@ -75,12 +75,14 @@ const CSS = `
 @media (max-width:900px){.amp-mini{left:12px;right:84px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}.amp-mini.disc{left:auto;width:62px}}
 :root.vv-fix .amp-mini{translate:0 var(--vv-fix,0px)}:root.vv-gap:not(.vv-fix) .amp-mini{translate:0 var(--vv-gap,0px)}
 :root.sw-no-amp .amp-mini,:root.sw-no-amp .amp-full,body.kb-open .amp-mini{display:none!important}
-@media (max-width:600px){.amp-mini:not(.disc){right:12px}
+@media (max-width:600px){.amp-mini:not(.disc){right:12px}}
+/* 沒有歌（.idle）：各種寬度都收成一顆 44px 音符鈕，平板與桌機也不再佔一整條播放列蓋住表格右欄；往下捲時收起，手機頁中段只露出右緣一角 */
   .amp-mini.idle:not(.disc){left:auto;width:44px;height:44px;padding:0;gap:0;border-radius:50%;justify-content:center;box-shadow:0 2px 10px -4px rgba(0,0,0,.25);transition:opacity .2s,transform .25s}
   .amp-mini.idle:not(.disc)>:not(.am-art):not(.am-pp){display:none!important}
   .amp-mini.idle:not(.disc) .am-art{width:100%;height:100%;border-radius:50%;background:none;box-shadow:none;color:var(--text-2)}.amp-mini.idle:not(.disc) .am-ph svg{width:20px;height:20px}
   .amp-mini.idle:not(.disc) .am-pp{position:absolute;inset:-1px;width:auto;height:auto}.amp-mini.idle:not(.disc) .am-pp svg{display:none}
-  :root.fab-away .amp-mini.idle:not(.disc):not(:focus-within){opacity:0;transform:translateY(16px);pointer-events:none}}
+  :root.fab-away .amp-mini.idle:not(.disc):not(:focus-within){opacity:0;transform:translateY(16px);pointer-events:none}
+@media (max-width:600px){:root.fab-peek:not(.fab-away) .amp-mini.idle:not(.disc):not(:focus-within){translate:30px var(--vv-fix,0px);opacity:.8}}
 :root.amp-on .pl-old{display:none!important}
 
 .amp-full{position:fixed;inset:0;z-index:9400;color:#fff;font-family:inherit;display:flex;flex-direction:column;overflow:hidden;background:#111;
@@ -407,7 +409,7 @@ function buildMini() {
   m.className = 'amp-mini'; m.setAttribute('role', 'region'); m.setAttribute('aria-label', tr('播放器'));
   m.innerHTML = `<span class="am-art am-ph">${IC.note}</span><div class="am-t"><b></b><span></span></div>
     <button type="button" class="am-pp" aria-label="${esc(tr('播放'))}">${IC.play}</button><button type="button" class="am-nx" aria-label="${esc(tr('下一首'))}">${IC.next}</button>
-    <button type="button" class="am-min" aria-label="${esc(tr('收成唱片'))}" title="${esc(tr('收成唱片'))}">${IC.down}</button><span class="am-hole"></span><div class="am-bar"><i></i></div>
+    <button type="button" class="am-min" aria-label="${esc(tr('縮小播放器'))}" title="${esc(tr('縮小播放器'))}">${IC.down}</button><span class="am-hole"></span><div class="am-bar"><i></i></div>
     <span class="am-rt" hidden>${IC.radio}<span></span><button type="button" class="am-rx" aria-label="${esc(tr('停止電台'))}" title="${esc(tr('停止電台'))}">${IC.x}</button></span>`;
   if (discOn()) m.classList.add('disc');
   discDrag(m);
