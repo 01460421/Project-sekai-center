@@ -145,3 +145,9 @@ body{font-variant-emoji:text}
 .se-hero :is([style*="font-size:11px"],[style*="font-size: 11px"]){font-size:12px!important}
 /* 中文小標不加大字距（「進 行 中 的 活 動」看起來像斷字）：英日介面與舞台版的英文小標照舊 */
 :root:not([lang=en]):not([lang=ja]):not(.skin-stage) :is(.nav-gh>button,.mk-h,.moyu-ad .my-ey,.car-gh,.sei-sub,.bot-eyebrow,.wz-k,.srv-h,.skin-pick-cap,[style*="letter-spacing:2px"],[style*="letter-spacing: 2px"],[style*="letter-spacing:2.4px"],[style*="letter-spacing: 2.4px"],[style*="letter-spacing:1.5px"],[style*="letter-spacing: 1.5px"],[style*="letter-spacing:1px"],[style*="letter-spacing: 1px"]){letter-spacing:.04em!important}
+/* 引導視窗：每一步同樣高、按鈕列貼底，連按「下一步」手指不用移動 */
+.guide-dlg{display:flex!important;flex-direction:column;min-height:min(560px,calc(100dvh - max(32px,16vh)))}
+.guide-dlg>:last-child{margin-top:auto!important;padding-top:14px}
+/* 側欄搜尋：跟首頁同一句「搜尋功能、歌曲、角色」，一行放得下（⌘K 提示在首頁搜尋列與搜尋視窗裡都有） */
+.side-top>button>span:first-of-type{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-top>button>span:last-child:not(:first-of-type){display:none}
