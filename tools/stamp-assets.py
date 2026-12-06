@@ -20,13 +20,13 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-HTML = ['index.html', 'app.html', 'ep-calculator.html', 'tutorial.html', 'starmap.html', 'theater.html', 'soundprint.html', 'echoes.html', 'mystudio.html', 'profile.html', 'plan.html', 'manual.html', 'pick.html', 'ep-calc.html', 'assets.html', 'live2d.html']
+HTML = ['index.html', 'app.html', 'ep-calculator.html', 'tutorial.html', 'starmap.html', 'theater.html', 'soundprint.html', 'echoes.html', 'mystudio.html', 'profile.html', 'plan.html', 'namecard.html', 'manual.html', 'pick.html', 'ep-calc.html', 'assets.html', 'live2d.html']
 ASSET_DIRS = ['js', 'css', 'data', 'vendor']
 ASSET_FILES = ['support.js']
 # js/*.js 內部也會用 import('./data/xxx.js?v=…') 動態載入資料檔,那些戳記
 # 以前是手改的,改完資料忘記改戳記,瀏覽器就會用一年期 immutable 快取黏住舊資料。
 # 這些檔案要先被改寫,改完之後它們自己的雜湊才算得準,所以分兩輪。
-CODE = ['js/haruki.js', 'js/i18n.js', 'js/help.js', 'js/maker.js', 'js/recap.js', 'js/wl3pow.js', 'js/car.js', 'js/car.min.js', 'js/app.js', 'js/app.min.js', 'js/ai.js', 'js/ai.min.js', 'js/core.js', 'js/gsearch.js', 'js/tips.js', 'js/haptics.js', 'js/admrate.js', 'js/rate.js', 'js/gx.js', 'js/overlay.js', 'js/ytlink.js', 'js/songsearch.js', 'js/songpick.js', 'js/colframe.js', 'js/radio.js', 'js/viz.js', 'js/prefetch.js', 'js/offline.js', 'js/amp.js', 'js/gloss.js', 'js/hires.js', 'js/drama.js', 'js/karaoke.js', 'js/ktvscore.js', 'js/krparts.js', 'js/krsp.js', 'js/pet.js', 'js/oshi.js', 'js/audiotest.js', 'js/report.js', 'js/admhealth.js', 'js/whatsnew.js', 'js/tabbar.js', 'support.js']
+CODE = ['js/haruki.js', 'js/i18n.js', 'js/help.js', 'js/maker.js', 'js/recap.js', 'js/wl3pow.js', 'js/car.js', 'js/car.min.js', 'js/app.js', 'js/app.min.js', 'js/ai.js', 'js/ai.min.js', 'js/core.js', 'js/gsearch.js', 'js/tips.js', 'js/haptics.js', 'js/admrate.js', 'js/rate.js', 'js/gx.js', 'js/overlay.js', 'js/ytlink.js', 'js/songsearch.js', 'js/songpick.js', 'js/colframe.js', 'js/radio.js', 'js/viz.js', 'js/prefetch.js', 'js/offline.js', 'js/playguard.js', 'js/amp.js', 'js/gloss.js', 'js/hires.js', 'js/drama.js', 'js/karaoke.js', 'js/ktvscore.js', 'js/krparts.js', 'js/krsp.js', 'js/pet.js', 'js/oshi.js', 'js/audiotest.js', 'js/report.js', 'js/admhealth.js', 'js/whatsnew.js', 'js/tabbar.js', 'support.js']
 
 
 

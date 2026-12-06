@@ -174,3 +174,29 @@ body{font-variant-emoji:text}
 .bpm-l span+span::before{content:"・"}
 /* 詳情視窗「相關」列的連結鈕（圖鑑詳情、歌曲詳情共用；原本是三份一樣的行內樣式） */
 .rel-btn{padding:6px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:700;cursor:pointer}
+/* 歌曲詳情：創作者表與各難度格（原本是 app.html 裡的行內樣式，搬來這裡讓首屏的 app.html 小一點） */
+.sg-cr{margin:2px 0 12px;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.sg-cr>div{display:flex;gap:10px;padding:7px 12px;border-bottom:1px solid var(--border);font-size:13px;line-height:1.5}
+.sg-cr>div>span:first-child{flex:none;width:58px;font-weight:700;color:var(--text-3)}
+.sg-cr>div>span:last-child{flex:1;min-width:0;color:var(--ink);overflow-wrap:anywhere}
+.sg-df{border:1px solid var(--border);border-radius:var(--r-md);padding:9px 6px;text-align:center;background:var(--card-2)}
+.sg-df>div{font-size:11px;font-weight:800;letter-spacing:.4px}
+.sg-df>div img{width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px}
+.sg-df>b{display:block;font-size:20px;font-weight:800;color:var(--ink);font-family:var(--font-num)}
+.sg-df>span{display:block;font-size:11px;color:var(--text-3)}
+.sg-df>i{display:block;font-style:normal;font-size:11px;color:var(--accent-deep);font-weight:700}
+.sg-play{width:100%;padding:11px;border:none;border-radius:var(--r-md);background:var(--cta);color:#fff;font-weight:800;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
+.sg-play svg{display:block}
+.sg-q{width:100%;margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text-2);font-weight:800;font-size:13px;cursor:pointer}
+/* 圖鑑詳情的資料表列（多行的值照換行顯示，例如技能 Lv1–4 合不成一行時） */
+.pk-row{display:flex;gap:12px;padding:8px 12px;border-bottom:1px solid var(--border);font-size:13px;line-height:1.55}
+.pk-row>span:first-child{flex:none;width:84px;font-weight:700;color:var(--text-3)}
+.pk-row>span:last-child{flex:1;min-width:0;color:var(--ink);white-space:pre-line}
+.pk-lv{margin-top:12px;padding:11px 13px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2)}
+.pk-lv>div:first-child{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pk-lv>div:first-child>span{font-size:12px;font-weight:800;color:var(--ink);min-width:78px}
+.pk-lv input{flex:1;min-width:140px;accent-color:var(--accent)}
+.pk-lvg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px;font-size:12px;color:var(--text-3);text-align:center}
+/* 詳情的膠囊（屬性是圖示＋文字） */
+.pk-chip{display:inline-flex;align-items:center;font-size:12px;font-weight:700;padding:4px 11px;border-radius:999px;border:1px solid transparent}
+.pk-chip img{margin:-4px 3px -4px -6px}

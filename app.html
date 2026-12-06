@@ -20,9 +20,21 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 <script>/* 資料檔網址：戳記查 data/stamps.js 的 SC_DATA_V（那個檔每次都向伺服器確認，每日資料更新只改它，主程式不用跟著換新）。
    一律組成絕對網址：js/ai.min.js 是獨立模組，'./data/…' 在它裡面會解析成 /js/data/…（404）。查不到戳記時用整點時間當版本，不會黏住一年期快取 */
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
-<script src="./data/stamps.js"></script>
+<!-- defer：不擋解析，開機（DOMContentLoaded）前一定跑完 -->
+<script src="./data/stamps.js" defer></script>
 <!-- 主程式跟 HTML 平行下載：不必等 1 MB 的 HTML 解析完、React 載完才開始抓（dc 執行環境用 fetch 讀它，所以 as=fetch） -->
-<link rel="preload" href="./js/app.min.js?v=509df41d04" as="fetch" crossorigin>
+<<<<<<< HEAD
+<link rel="preload" href="./js/app.min.js?v=ca2e3caacc" as="fetch" crossorigin>
+=======
+<link rel="preload" href="./js/app.min.js?v=ca2e3caacc" as="fetch" crossorigin>
+<!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
+<link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
+<link rel="preload" href="/vendor/react-dom.production.min.js?v=35f4f974f4" as="script">
+<link rel="preconnect" href="https://api.hisekai.org" crossorigin>
+<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+<link rel="preconnect" href="https://storage.sekai.best">
+<link rel="dns-prefetch" href="https://games.project-sekai-center.com">
+>>>>>>> origin/main
 <!-- 圖示、PWA、字型與結構化資料放在真正的 <head>：以前在 <template> 的 helmet 裡，要等 JS 跑起來才會開始抓；爬蟲也看不到 -->
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#eef3fb" media="(prefers-color-scheme: light)">
@@ -54,8 +66,13 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://project-sekai-center.com/og/home.jpg?v=6820291d3e">
+<<<<<<< HEAD
 <script src="./js/sb-fallback.js?v=2ed41e3baa"></script>
-<link rel="stylesheet" href="./css/polish.css?v=fb8e88ed28">
+<link rel="stylesheet" href="./css/polish.css?v=cdd63004d2">
+=======
+<script src="./js/sb-fallback.js?v=2ed41e3baa" defer></script>
+<link rel="stylesheet" href="./css/polish.css?v=cdd63004d2">
+>>>>>>> origin/main
 </head>
 <body>
 <!-- 介面圖示表（設計系統 2.0 的 Icons：24 格、1.5px 圓頭線、單色跟著文字色）。用法：<svg class="ico"><use href="#ic-today"></use></svg>。
@@ -79,7 +96,8 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 #boot u i:nth-child(4){--c:#ff9900;animation-delay:.3s}#boot u i:nth-child(5){--c:#884499;animation-delay:.4s}#boot u i:nth-child(6){--c:#33ccbb;animation-delay:.5s}
 #boot a{visibility:hidden;font-size:13px;color:#087f8e;opacity:0;transition:opacity .3s}
 #boot.slow a{visibility:visible;opacity:1}
-@keyframes bootIn{from{opacity:0;transform:translateY(8px) scale(.97)}}
+/* .01 不是 0：FCP 不算透明度 0 起跳的內容 */
+@keyframes bootIn{from{opacity:.01;transform:translateY(8px) scale(.97)}}
 @keyframes bootSpin{to{transform:rotate(1turn)}}
 @keyframes bootGlow{50%{opacity:.45;transform:scale(.9)}}
 @keyframes bootFloat{50%{transform:translateY(-3px)}}
@@ -2170,7 +2188,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
       <span style="position:absolute;inset:0;pointer-events:none;background:radial-gradient(420px 200px at 88% -50%,rgba(120,180,255,.28),transparent 70%)"></span>
       <sc-if value="{{ hasLiveArt }}">
         <div style="position:absolute;right:0;top:0;bottom:0;width:min(50%,430px);pointer-events:none;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 38%);mask-image:linear-gradient(90deg,transparent,#000 38%)">
-          <img src="{{ liveChar }}" referrerpolicy="no-referrer" decoding="async" alt="" width="667" height="1115" style="width:100%;height:100%;object-fit:{{ liveCharFit }};object-position:{{ liveCharPos }};display:block;opacity:.92">
+          <img src="{{ liveChar }}" referrerpolicy="no-referrer" decoding="async" fetchpriority="high" alt="" width="667" height="1115" style="width:100%;height:100%;object-fit:{{ liveCharFit }};object-position:{{ liveCharPos }};display:block;opacity:.92">
           <span style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,21,42,.12),rgba(16,21,42,.5) 62%,rgba(16,21,42,.72))"></span>
         </div>
       </sc-if>
@@ -2180,7 +2198,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
             <i style="width:8px;height:8px;border-radius:50%;background:#4ade80;animation:pulseDot 2s infinite"></i>{{ liveState }}
           </div>
           <sc-if value="{{ hasLiveArt }}">
-            <img src="{{ liveLogo }}" referrerpolicy="no-referrer" decoding="async" alt="{{ liveName }}" style="display:block;width:min(290px,74%);height:74px;object-fit:contain;object-position:left;margin:10px 0 2px;filter:drop-shadow(0 2px 8px rgba(0,0,0,.35))">
+            <img src="{{ liveLogo }}" referrerpolicy="no-referrer" decoding="async" fetchpriority="high" alt="{{ liveName }}" style="display:block;width:min(290px,74%);height:74px;object-fit:contain;object-position:left;margin:10px 0 2px;filter:drop-shadow(0 2px 8px rgba(0,0,0,.35))">
           </sc-if>
           <!-- 活動資料或美術還在路上：先佔住 logo 的高度，資料到了不會把下面整片往下推 -->
           <sc-if value="{{ liveArtHold }}"><div aria-hidden="true" style="height:74px;margin:10px 0 2px"></div></sc-if>
@@ -2390,7 +2408,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
           <button type="button" onClick="{{ onDbRelated }}" data-p="gacha" data-patch="{{ g.patchJson }}" style="display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;border:1px solid var(--border);border-radius:var(--r-lg);padding:15px 16px;background:var(--card);box-shadow:var(--sh-xs);transition:transform .3s cubic-bezier(.32,.72,.24,1),box-shadow .3s" style-hover="transform:translateY(-3px);box-shadow:var(--sh-sm)">
             <span style="display:inline-block;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:{{ g.bg }};color:{{ g.fg }}">{{ g.t }}</span>
             <div style="font-size:14px;font-weight:700;color:var(--ink);margin-top:8px;line-height:1.45">{{ g.n }}</div>
-            <sc-if value="{{ g.ch }}"><div style="font-size:12px;color:var(--text-3);margin-top:3px">{{ g.ch }}</div></sc-if><sc-if value="{{ g.hasSd }}"><div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:6px"><sc-for list="{{ g.chSd }}" as="c" hint-placeholder-count="3"><img src="{{ c.img }}" referrerpolicy="no-referrer" decoding="async" alt="{{ c.n }}" title="{{ c.n }}" width="128" height="128" style="width:30px;height:30px;object-fit:contain;display:block;border-radius:50%;background:color-mix(in oklab,{{ c.color }} 22%,transparent)"></sc-for></div></sc-if>
+            <sc-if value="{{ g.ch }}"><div style="font-size:12px;color:var(--text-3);margin-top:3px">{{ g.ch }}</div></sc-if><sc-if value="{{ g.hasSd }}"><div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:6px"><sc-for list="{{ g.chSd }}" as="c" hint-placeholder-count="3"><img src="{{ c.img }}" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="{{ c.n }}" title="{{ c.n }}" width="128" height="128" style="width:30px;height:30px;object-fit:contain;display:block;border-radius:50%;background:color-mix(in oklab,{{ c.color }} 22%,transparent)"></sc-for></div></sc-if>
             <div style="font-size:12px;font-weight:700;color:var(--accent-deep);font-family:var(--font-num);margin-top:7px">{{ g.when }}</div>
           </button>
         </sc-for>
@@ -3620,8 +3638,8 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <div class="modal" role="dialog" aria-modal="true" aria-labelledby="gi-name" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min(620px,calc(100vw - 24px));max-height:88vh;overflow-y:auto;padding:16px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:color-mix(in oklab,var(--card) 96%,transparent);backdrop-filter:blur(24px);box-shadow:var(--sh-lg);animation:popCenter .3s cubic-bezier(.34,1.4,.44,1)">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
     <span style="font-size:16px;font-weight:800;color:var(--ink);flex:1;min-width:0">卡池詳情</span>
-    <button type="button" onClick="{{ onFav }}" data-fav="{{ gachaFavData }}" title="{{ gachaFavTitle }}" aria-label="{{ gachaFavTitle }}" style="width:36px;height:36px;flex:none;border:1px solid var(--border);border-radius:999px;background:var(--card);color:{{ gachaFavFg }};font-size:16px;cursor:pointer;line-height:1">{{ gachaFavMark }}</button>
-    <button type="button" onClick="{{ onGachaClose }}" aria-label="關閉" style="width:36px;height:36px;flex:none;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:14px;cursor:pointer">✕</button>
+    <button type="button" onClick="{{ onFav }}" data-fav="{{ gachaFavData }}" title="{{ gachaFavTitle }}" aria-label="{{ gachaFavTitle }}" class="db-pick-ib" style="color:{{ gachaFavFg }}">{{ gachaFavMark }}</button>
+    <button type="button" onClick="{{ onGachaClose }}" aria-label="關閉" class="db-pick-ib db-pick-x"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
   </div>
   <div class="gi-name" id="gi-name">{{ gachaInfo.name }}</div>
   <div class="u-fc2" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px"><sc-if value="{{ gachaInfo.st }}"><span style="padding:2px 10px;border-radius:999px;background:{{ gachaInfo.stBg }};color:{{ gachaInfo.stFg }};font-size:12px;font-weight:800;line-height:1.5">{{ gachaInfo.st }}</span></sc-if><span>{{ gachaInfo.sub }}</span></div>
@@ -3678,9 +3696,9 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     </div>
   </sc-if>
   <sc-if value="{{ songDetailData.hasCredits }}">
-    <div style="margin:2px 0 12px;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))">
+    <div class="sg-cr">
       <sc-for list="{{ songDetailData.credits }}" as="r" hint-placeholder-count="6">
-        <div style="display:flex;gap:10px;padding:7px 12px;border-bottom:1px solid var(--border);font-size:13px;line-height:1.5;grid-column:{{ r.col }}"><span style="flex:none;width:58px;font-weight:700;color:var(--text-3)">{{ r.l }}</span><span style="flex:1;min-width:0;color:var(--ink);overflow-wrap:anywhere">{{ r.v }}</span></div>
+        <div style="grid-column:{{ r.col }}"><span>{{ r.l }}</span><span>{{ r.v }}</span></div>
       </sc-for>
     </div>
   </sc-if>
@@ -3690,16 +3708,16 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </div>
   <div style="display:grid;grid-template-columns:{{ songDetailData.diffCols }};gap:8px;margin-bottom:13px">
     <sc-for list="{{ songDetailData.diffs }}" as="d" hint-placeholder-count="5">
-      <div style="border:1px solid var(--border);border-radius:var(--r-md);padding:9px 6px;text-align:center;background:var(--card-2)">
-        <div style="font-size:11px;font-weight:800;letter-spacing:.4px;color:{{ d.c }}"><sc-if value="{{ d.nic }}"><img src="{{ d.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ d.n }}</div>
-        <div style="font-size:20px;font-weight:800;color:var(--ink);font-family:var(--font-num)">Lv{{ d.lv }}</div>
-        <div style="font-size:11px;color:var(--text-3)">{{ d.notes }}</div>
-        <div style="font-size:11px;color:var(--accent-deep);font-weight:700">{{ d.cst }}</div>
+      <div class="sg-df">
+        <div style="color:{{ d.c }}"><sc-if value="{{ d.nic }}"><img src="{{ d.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer"></sc-if>{{ d.n }}</div>
+        <b>Lv{{ d.lv }}</b>
+        <span>{{ d.notes }}</span>
+        <i>{{ d.cst }}</i>
       </div>
     </sc-for>
   </div>
-  <button type="button" onClick="{{ onPlaySong }}" data-abn="{{ songDetailData.abn }}" style="width:100%;padding:11px;border:none;border-radius:var(--r-md);background:var(--cta);color:#fff;font-weight:800;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px"><svg style="display:block" viewBox="0 0 24 24" width="15" height="15" fill="#fff"><path d="M8 5v14l11-7z"></path></svg>播放</button>
-  <button type="button" onClick="{{ onQueueAdd }}" data-id="{{ songDetailData.id }}" style="width:100%;margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text-2);font-weight:800;font-size:13px;cursor:pointer">＋ 加入播放清單</button>
+  <button type="button" onClick="{{ onPlaySong }}" data-abn="{{ songDetailData.abn }}" class="sg-play"><svg viewBox="0 0 24 24" width="15" height="15" fill="#fff"><path d="M8 5v14l11-7z"></path></svg>播放</button>
+  <button type="button" onClick="{{ onQueueAdd }}" data-id="{{ songDetailData.id }}" class="sg-q">＋ 加入播放清單</button>
 </div>
 </sc-if>
 
@@ -3712,7 +3730,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
       <div id="colPickTitle" style="font-size:16px;font-weight:800;color:var(--ink);line-height:1.4">{{ colPickData.name }}</div>
       <div style="font-size:12px;color:var(--text-3);margin-top:3px">{{ colPickData.group }}</div>
     </div>
-    <button type="button" onClick="{{ onColClose }}" aria-label="關閉" class="db-pick-ib db-pick-x" style="flex:none;display:grid;place-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">
+    <button type="button" onClick="{{ onColClose }}" aria-label="關閉" class="db-pick-ib db-pick-x">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
     </button>
   </div>
@@ -3738,8 +3756,8 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
       <div id="dbPickTitle" style="font-size:16px;font-weight:800;color:var(--ink);line-height:1.4">{{ dbPickView.title }}</div>
       <div style="font-size:12px;color:var(--text-3);margin-top:3px">{{ dbPickView.sub }}</div>
     </div>
-    <button type="button" onClick="{{ onFav }}" data-fav="{{ dbPickFavData }}" title="{{ dbPickFavTitle }}" aria-label="{{ dbPickFavTitle }}" class="db-pick-ib" style="flex:none;border:1px solid var(--border);border-radius:999px;background:var(--card);color:{{ dbPickFavFg }};font-size:16px;cursor:pointer;line-height:1;width:{{ dbPickFavW }};padding:{{ dbPickFavPad }};white-space:nowrap">{{ dbPickFavMark }}<sc-if value="{{ dbPickFavLbl }}"><span class="db-favl" style="font-size:12px;font-weight:700;color:var(--text-2);margin-left:4px">{{ dbPickFavLbl }}</span></sc-if></button>
-    <button type="button" onClick="{{ onDbClose }}" aria-label="關閉" class="db-pick-ib db-pick-x" style="flex:none;display:grid;place-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">
+    <button type="button" onClick="{{ onFav }}" data-fav="{{ dbPickFavData }}" title="{{ dbPickFavTitle }}" aria-label="{{ dbPickFavTitle }}" class="db-pick-ib" style="color:{{ dbPickFavFg }};width:{{ dbPickFavW }};padding:{{ dbPickFavPad }};white-space:nowrap">{{ dbPickFavMark }}<sc-if value="{{ dbPickFavLbl }}"><span class="db-favl" style="font-size:12px;font-weight:700;color:var(--text-2);margin-left:4px">{{ dbPickFavLbl }}</span></sc-if></button>
+    <button type="button" onClick="{{ onDbClose }}" aria-label="關閉" class="db-pick-ib db-pick-x">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
     </button>
   </div>
@@ -3767,7 +3785,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   <sc-if value="{{ dbPickHasChips }}">
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">
       <sc-for list="{{ dbPickView.chips }}" as="c" hint-placeholder-count="4">
-        <span title="{{ c.t }}" style="display:inline-flex;align-items:center;font-size:11px;font-weight:700;padding:4px 11px;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};border:1px solid {{ c.bd }}"><sc-if value="{{ c.ic }}"><img referrerpolicy="no-referrer" src="{{ c.ic }}" alt="{{ c.t }}" width="24" height="24" style="margin:-4px 3px -4px -6px"></sc-if>{{ c.n }}</span>
+        <span title="{{ c.t }}" class="pk-chip" style="background:{{ c.bg }};color:{{ c.fg }};border-color:{{ c.bd }}"><sc-if value="{{ c.ic }}"><img referrerpolicy="no-referrer" src="{{ c.ic }}" alt="{{ c.t }}" width="24" height="24"></sc-if>{{ c.n }}</span>
       </sc-for>
     </div>
   </sc-if>
@@ -3781,20 +3799,17 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   <sc-if value="{{ dbPickHasRows }}">
     <div style="margin-top:12px;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden">
       <sc-for list="{{ dbPickView.rows }}" as="r" hint-placeholder-count="8">
-        <div style="display:flex;gap:12px;padding:8px 12px;border-bottom:1px solid var(--border);font-size:13px;line-height:1.55">
-          <span style="flex:none;width:84px;font-weight:700;color:var(--text-3)">{{ r.l }}</span>
-          <span style="flex:1;min-width:0;color:var(--ink);white-space:pre-line">{{ r.v }}</span>
-        </div>
+        <div class="pk-row"><span>{{ r.l }}</span><span>{{ r.v }}</span></div>
       </sc-for>
     </div>
   </sc-if>
   <sc-if value="{{ dbPickHasLv }}">
-    <div style="margin-top:12px;padding:11px 13px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2)">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-        <span style="font-size:12px;font-weight:800;color:var(--ink);min-width:78px">{{ dbPickLv.label }}</span>
-        <input type="range" min="1" max="{{ dbPickLv.max }}" value="{{ dbPickLv.cur }}" onInput="{{ onCardLv }}" aria-label="卡片等級" style="flex:1;min-width:140px;accent-color:var(--accent)">
+    <div class="pk-lv">
+      <div>
+        <span>{{ dbPickLv.label }}</span>
+        <input type="range" min="1" max="{{ dbPickLv.max }}" value="{{ dbPickLv.cur }}" onInput="{{ onCardLv }}" aria-label="卡片等級">
       </div>
-      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px;font-size:11px;color:var(--text-3);text-align:center">
+      <div class="pk-lvg">
         <div>表演<b class="lvb">{{ dbPickLv.perf }}</b></div>
         <div>技巧<b class="lvb">{{ dbPickLv.tech }}</b></div>
         <div>體力<b class="lvb">{{ dbPickLv.stam }}</b></div>
@@ -4014,7 +4029,11 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=509df41d04"></script>
+<<<<<<< HEAD
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=ca2e3caacc"></script>
+=======
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=ca2e3caacc"></script>
+>>>>>>> origin/main
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>
