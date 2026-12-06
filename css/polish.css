@@ -121,3 +121,9 @@ body{font-variant-emoji:text}
   /* 「更多」清單的每一格只靠髮絲線分層，不再每格一層陰影 */
   .more-sheet button[data-p][style*="box-shadow"]{box-shadow:none!important}
 }
+/* 難度選擇（計算中心、譜面預覽產生器共用）：只用字母徽章表示難度，不再另加色點；徽章載不到就整個拿掉（data-fb=hidden），
+   不留 18px＋間距的空白（文青版以前 EASY 整個往右縮） */
+.dchip-ic{width:18px;height:18px;flex:none;object-fit:contain}
+.dchip-ic[hidden]{display:none!important}
+/* 數字輸入框全站一致：靠右、等寬數字（計算中心以前靠左、抽卡模擬靠右、存石規劃靠左）；自己寫了 text-align 的不動 */
+.sc-page input[type="number"]:not([style*="text-align"]){text-align:right;font-variant-numeric:tabular-nums}

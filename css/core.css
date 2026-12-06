@@ -410,6 +410,8 @@
         .calc-section h4 { font-size:13px; color:var(--primary); margin-bottom:10px; font-weight:800; letter-spacing:.5px; }
         .calc-row { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
         .calc-row label { min-width:90px; font-size:13px; }
+        /* 步驟標題全站同一種寫法：「01 標題」，等寬序號＋粗體標題（同製作工具的 .mk-h） */
+        .st-no{ font-family:var(--font-mono,ui-monospace,monospace); font-size:12px; font-weight:700; letter-spacing:2px; color:var(--text-light,var(--text-3)); margin-right:8px; }
         .calc-row input { width:110px; }
         .member-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,108px),1fr)); gap:10px; }
         .member-item { display:flex; flex-direction:column; gap:4px; min-width:0; }

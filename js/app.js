@@ -218,7 +218,7 @@ class Component extends DCLogic {
   LV_KEY = 'sekai-cards-lv';
   // cards-index.js 的 UNITS 順序 → 站內 UNITS 的鍵
   UNIT_OF = ['ln', 'mmj', 'vbs', 'wxs', 'n25', 'vs'];
-  RARITY = [[4, '★4'], [9, '生日'], [3, '★3'], [2, '★2'], [1, '★1']];
+  RARITY = [[4, '★4'], [3, '★3'], [2, '★2'], [1, '★1'], [9, '生日']];   // 生日卡排最後，不夾在 ★4 與 ★3 中間
   SUPPLYN = ['常駐', '生日限定', '期間限定', '彩FES限定', 'BLOOMFES限定', '團體活動限定', '聯動限定'];
 
   /* 顯示版本：原版（''）以外的八個。後六個是各團體的セカイ（<html> 另外掛 skin-sekai），預設記號色 = 那一團的顏色，
@@ -3509,7 +3509,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=52cf8e53df';
+      el.src = './js/core.js?v=2eeae27051';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -7603,7 +7603,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=e197425fef').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=596b5e5cbe').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -9483,7 +9483,7 @@ class Component extends DCLogic {
       qzIsWho: kind === 'who', qzIsJacket: kind === 'jacket',
       qzSetup: !q, qzPlay: !!q && q.phase === 'play', qzResult: !!q && q.phase === 'result',
       qzDiffChips: Object.keys(this.QZ_DIFF).map(k => Object.assign({ v: k, n: this.QZ_DIFF[k][0] + '（' + this.QZ_DIFF[k][2] + '×）' }, chip(s.qzDiff === k))),
-      qzUnitChips: this.UNIT_OF.map(u => Object.assign({ v: u, n: this.UNITS[u].n }, chip((s.qzUnits || []).includes(u), this.UNITS[u].c))),
+      qzUnitChips: this.UNIT_OF.map(u => Object.assign({ v: u, n: this.UNITS[u].n, full: this.UNITS[u].full }, chip((s.qzUnits || []).includes(u), this.UNITS[u].c))),
       qzRarChips: this.RARITY.map(r => Object.assign({ v: r[0], n: r[1] }, chip((s.qzRar || []).includes(r[0])))),
       qzOptChips: [4, 6, 8, 10].map(n => Object.assign({ v: n, n: n + ' 選 1' }, chip((s.qzOpts || 6) === n))),
       qzTimeChips: [[0, '不限時'], [30, '30 秒'], [60, '60 秒'], [120, '120 秒']].map(t => Object.assign({ v: t[0], n: t[1] }, chip((s.qzTime || 0) === t[0]))),
@@ -9611,8 +9611,8 @@ class Component extends DCLogic {
       stkq: s.stkq,
       stkRows: all.slice(0, n).map(x => ({ abn: x.abn, name: x.name, img: this.ASSET + '/stamp/' + x.abn + '/' + x.abn + '.webp', bd: st.base && st.base.url && st.base.url.indexOf('/' + x.abn + '/') > -1 ? 'var(--cta)' : 'var(--border)' })),
       stkHold: s.colLoad ? '60vh' : '0',
-      stkCount: s.colLoad ? '貼圖載入中…' : (all.length ? '共 ' + this.n(all.length) + ' 張' + (n < all.length ? '，顯示前 ' + n + ' 張' : '') : (s.colErr ? '貼圖清單載入失敗' : '沒有符合的貼圖')),
-      stkMore: n < all.length, stkMoreLabel: '顯示更多（' + n + ' / ' + all.length + '）',
+      stkCount: s.colLoad ? '貼圖載入中…' : (all.length ? '顯示 ' + this.n(n) + '／' + this.n(all.length) + ' 張' : (s.colErr ? '貼圖清單載入失敗' : '沒有符合的貼圖')),
+      stkMore: n < all.length, stkMoreLabel: '再顯示 ' + Math.min(48, all.length - n) + ' 張',
       stkHasBase: !!st.base, stkBaseName: st.base ? ('底圖：' + (st.base.name || '')) : '先選一張官方貼圖，或上傳自己的圖',
       stkPreviewBg: st.bg === 'white' ? '#fff' : 'repeating-conic-gradient(var(--card-2) 0 25%,var(--card) 0 50%) 0 0/16px 16px',
       stkText: st.text || '', stkSize: st.size, stkX: st.x, stkY: st.y, stkRot: st.rot, stkSp: st.sp, stkSw: st.sw, stkColor: st.color, stkStroke: st.stroke,
@@ -13654,8 +13654,8 @@ class Component extends DCLogic {
       sharedFields: [
         { k: 'power', label: '隊伍綜合力', value: s.power },
         { k: 'bonus', label: '活動加成 %', value: s.bonus },
-        { k: 'skill', label: '平均技能倍率', value: s.skill },
-        { k: 's6', label: 'S6 倍率', value: s.s6 }
+        { k: 'skill', label: '平均技能倍率（倍）', value: s.skill },
+        { k: 's6', label: 'S6 倍率（倍）', value: s.s6 }
       ],
       epq: s.epq, songKey: s.songKey,
       epEmpty: !(s.epSongs && s.epSongs.length), epMsg: s.epErr ? s.epErr : '曲庫載入中…（點此重新載入）', epCount: (s.epSongs || []).length,
@@ -13761,7 +13761,7 @@ class Component extends DCLogic {
       spTotalRows: (() => { if (s.ctab !== 'support') return []; const sp = this.supportCalc(s); return sp.total.map(r => ({ score: r[0] >= 1e8 ? (r[0] / 1e8).toLocaleString('zh-TW') + ' 億' : this.n(r[0]), reward: r[1] })); })(),
       hasSpTotal: s.ctab === 'support' && this.supportCalc(s).total.length > 0,
       tq: s.tq, tutDoc: s.tutDoc, tutRows, tutEmpty: tutAll.length === 0 && !!(s.tutQA || []).length, tutListMin: (s.tutQA || []).length ? '0' : '80vh', tutMoreBtn, tutMoreN,
-      tutCount: (s.tutQA || []).length ? '符合 ' + tutAll.length + ' 則（全部 ' + s.tutQA.length + ' 則）' + (tutAll.length > tutCap ? '，顯示前 ' + tutCap + ' 則' : '') : '載入教學資料…',
+      tutCount: (s.tutQA || []).length ? '顯示 ' + this.n(Math.min(tutCap, tutAll.length)) + '／' + this.n(tutAll.length) + ' 則' : '載入教學資料…',
       tutCats: [{ v: 'all', n: '全部', dot: 'var(--rainbow)', count: (s.tutQA || []).length }]
         .concat((s.tutCats || []).map(c => ({ v: c.id, n: c.name, dot: c.c, count: (s.tutQA || []).filter(x => x.cat === c.id).length })))
         .map(c => {

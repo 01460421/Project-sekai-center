@@ -6567,11 +6567,11 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     el.innerHTML = `
                     <div class="calculator">
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;">
-                        <div class="calc-section"><h4>名片資料(選填)</h4>
+                        <div class="calc-section"><h4><span class="st-no">01</span>名片資料（選填）</h4>
                             <div class="calc-row"><label for="b30Pid">玩家 ID</label><input type="text" id="b30Pid" inputmode="numeric" placeholder="例如 1234567890" style="flex:1;width:auto;min-width:0;font-size:13.5px;letter-spacing:.3px;" value="${this.pid.replace(/"/g, '&quot;')}"></div>
-                            <div class="calc-row"><label>&nbsp;</label><button type="button" class="sa-fill" style="width:100%;padding:8px;" onclick="B30Maker.loadProfile()">讀取玩家名片</button></div>
+                            <div class="calc-row"><button type="button" class="sa-fill" style="width:100%;padding:8px;" onclick="B30Maker.loadProfile()">讀取玩家名片</button></div>
                             <div class="calc-row"><label for="b30Name">顯示名稱</label><input type="text" id="b30Name" placeholder="留空＝讀取的名字" style="flex:1;width:auto;min-width:0;font-size:13.5px;" value="${this.custName.replace(/"/g, '&quot;')}" oninput="B30Maker.custName=this.value;try{localStorage.setItem('sekai-b30-name',this.value)}catch(e){}"></div>
-                            <div class="calc-row"><label for="b30Hide">隱藏 ID</label><select id="b30Hide"><option value="0">顯示</option><option value="1">打碼(保密)</option></select></div>
+                            <div class="calc-row"><label for="b30Hide">ID 顯示方式</label><select id="b30Hide"><option value="0">顯示</option><option value="1">隱藏（打碼）</option></select></div>
                             <div id="b30ProfMsg" style="font-size:11.5px;color:var(--text-light);margin-top:6px;line-height:1.7;">未讀取。名片非必要,直接勾譜面也能出圖。</div>
                         </div>
                         <div class="calc-section"><h4>B30 統計</h4><div id="b30Stats"></div>
@@ -6605,7 +6605,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                             <div style="font-size:11.5px;color:var(--text-light);margin-top:8px;line-height:1.6;">勾好下方的成績後，在清單最後按「產生 B30 圖片」。</div>
                         </div>
                     </div>
-                    <div class="calc-section" style="margin-top:14px;"><h4>用截圖匯入成績<span style="font-weight:400;font-size:11px;color:var(--text-light);">　選曲畫面的曲目清單,可一次選多張</span></h4>
+                    <div class="calc-section" style="margin-top:14px;"><h4><span class="st-no">02</span>用截圖匯入成績<span style="font-weight:400;font-size:11px;color:var(--text-light);">　選曲畫面的曲目清單,可一次選多張</span></h4>
                         <div class="note" style="margin-top:0;">
                             截「選曲畫面」的曲目清單(就是每首歌下面有一排菱形符號的那個畫面),
                             FC／AP 由瀏覽器直接判讀顏色,不經過 AI 也不用等;
@@ -6621,7 +6621,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         </div>
                         <div id="b30ShotBody"></div>
                     </div>
-                    <div class="calc-section" style="margin-top:14px;"><h4>勾選你的成績<span style="font-weight:400;font-size:11px;color:var(--text-light);">　點譜面循環：無 → FC → AP；定數由高到低</span></h4>
+                    <div class="calc-section" style="margin-top:14px;"><h4><span class="st-no">03</span>勾選你的成績<span style="font-weight:400;font-size:11px;color:var(--text-light);">　點譜面循環：無 → FC → AP；定數由高到低</span></h4>
                         <div class="sa-chiprow" id="b30Filters"></div>
                         <div id="b30BatchMsg" role="status" style="font-size:11.5px;color:var(--text-light);min-height:0;"></div>
                         <div id="b30List"></div>
@@ -6861,7 +6861,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const check = p ? `<div style="font-size:11px;color:var(--text-light);margin-top:6px;">核對:你的 MASTER AP ${p.apM ?? '?'}/FC ${p.fcM ?? '?'}・APPEND AP ${p.apA ?? '?'}/FC ${p.fcA ?? '?'}(遊戲內總數,含定數表未收錄曲)</div>` : '';
                 el.innerHTML = `<div class="sa-stats" style="margin-bottom:0;">
                     <div><em>B30 実効值</em><strong>${t.length ? this.bTxt(this.b30val()) : '—'}</strong></div>
-                    <div><em>已計入</em><strong>${t.length}</strong> / 30</div>
+                    <div><em>已計入</em><strong>${t.length} / 30</strong></div>
                     <div><em>已標 AP / FC</em><strong>${ap} / ${fc}</strong></div>
                     <div><em>台服理論值</em><strong>${this.bTxt(this.theory())}</strong></div>
                 </div>${check}`;

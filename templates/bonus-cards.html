@@ -2,9 +2,7 @@
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals（bcVals）。
      每期的加成屬性、加成角色與加成卡都來自活動資料（data/event-info.js），不再是寫死的通用文字。 -->
   <div class="u-a3">
-    <div class="u-fcml21" style="margin:0 0 10px">每期活動的加成屬性、加成角色與當期加成卡（含加成 %），新的在前；{{ bcSrvNote }}。完整時程與排名獎勵看
-      <button type="button" class="sm-btn" style="margin:0 2px" onClick="{{ onGo }}" data-p="evinfo">活動資料</button>，本期即時榜線看
-      <button type="button" class="sm-btn" style="margin:0 2px" onClick="{{ onGo }}" data-p="event">活動總覽</button>。</div>
+    <div class="u-fcml21" style="margin:0 0 10px">每期活動的加成屬性、加成角色與當期加成卡（含加成 %），新的在前；{{ bcSrvNote }}。完整時程與排名獎勵看<button type="button" style="display:inline;min-height:0;padding:0;border:0;background:none;color:var(--accent-deep);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer" onClick="{{ onGo }}" data-p="evinfo">活動資料</button>，本期即時榜線看<button type="button" style="display:inline;min-height:0;padding:0;border:0;background:none;color:var(--accent-deep);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer" onClick="{{ onGo }}" data-p="event">活動總覽</button>。</div>
     <sc-if value="{{ bcLoading }}"><div class="empty loading">活動資料載入中…</div></sc-if>
     <sc-if value="{{ bcErr }}"><div class="empty">{{ bcErr }}</div></sc-if>
     <sc-if value="{{ bcHas }}">

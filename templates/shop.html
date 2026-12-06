@@ -2,9 +2,10 @@
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
   <div class="u-a3">
     <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:15px 18px;background:var(--card);box-shadow:var(--sh-sm);margin-bottom:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-      <span style="width:8px;height:24px;border-radius:5px;background:var(--rainbow);background-size:400% 100%;flex:none"></span>
+      <span style="width:8px;height:22px;border-radius:5px;background:var(--rainbow);background-size:400% 100%;flex:none;align-self:flex-start;margin-top:2px"></span>
       <div style="flex:1;min-width:220px">
-        <div class="u-ffc0">商品總覽 · CP 值排行 · 智慧推薦 · 月卡通行證</div>
+        <div class="u-ffc0">儲值分析</div>
+        <div style="font-size:12px;font-weight:700;color:var(--text-2);margin-top:2px">商品總覽 · CP 值排行 · 智慧推薦 · 月卡通行證</div>
         <sc-if value="{{ srvTw }}"><div style="font-size:12px;color:var(--text-3);margin-top:3px;line-height:1.6">台服商城 930+ 項商品的內容物與台幣定價，每日自動更新；依你的預算或目標抽數，在限購規則內算出最省錢的購買組合。</div></sc-if>
         <sc-if value="{{ srvJp }}"><div style="font-size:12px;color:var(--text-3);margin-top:3px;line-height:1.6">日服商城約 700 項商品（含官方 WEB 商店限定）的內容物與日圓定價，每日自動更新；依你的預算或目標抽數，在限購規則內算出最省錢的購買組合。</div></sc-if>
       </div>

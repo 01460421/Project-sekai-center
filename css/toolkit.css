@@ -39,6 +39,12 @@ header h1 small{color:var(--text-3);font-weight:500}
 :root.embed .card,:root.embed .stage{box-shadow:none}
 .card h2{font-family:var(--disp);font-size:15px;font-weight:800;line-height:1.4;letter-spacing:0;color:var(--ink)}
 .card h2 .n{color:var(--text-3);font-weight:500}
+/* 數字輸入框跟主站一致：靠右、等寬數字 */
+input[type="number"]:not([style*="text-align"]){text-align:right;font-variant-numeric:tabular-nums}
+/* 卡片第一層標題跟主站同一種：前面一條 8×20 的色條（主站的「共用設定」「待辦」「收藏」那種） */
+.card>h2::before{content:"";width:8px;height:20px;border-radius:5px;background:var(--rainbow,var(--accent));background-size:400% 100%;flex:none}
+/* 步驟標題全站同一種寫法：「01 標題」，等寬序號＋粗體標題（同製作工具的 .mk-h） */
+.card h2 .st-no{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:2px;color:var(--text-3)}
 .stage .bar{background:var(--card-2);border-bottom:1px solid var(--border)}
 label.f{color:var(--text-2);font-weight:600}
 
