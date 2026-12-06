@@ -135,8 +135,7 @@ ${HS}[data-more]::after{content:attr(data-more) " \\203A";position:sticky;right:
 @media ${PHONE}{[data-tabbar-sticky]{flex-wrap:nowrap!important;align-items:flex-start!important}[data-tabbar-sticky]>[data-tb]{flex:1 1 0%!important;min-width:0}[data-tabbar-sticky]>button{flex:none;min-height:54px}}
 `;
 
-/* 橫滑列（.chips-scroll 與帶 data-hs 的列）：手機上右邊還有幾顆沒整個露出來，就在右緣釘「+N ›」（同功能家族的 .subtabs），點那裡往右捲；
-   只靠右緣淡出時，第 5 顆「＋任一 4★」常常只露半個字，看不出還能滑。底色取最近一層有底色的容器（卡片裡是卡片色） */
+// 橫滑列（.chips-scroll、[data-hs]）：右邊還有幾顆沒露出來就在右緣釘「+N ›」，點了往右捲；底色取最近有底色的容器
 function hsUpd(el) {
   const R = el.getBoundingClientRect().right, n = el.scrollWidth > el.clientWidth + 2 ? [...el.children].filter(c => c.getBoundingClientRect().right > R - 2).length : 0;
   setA(el, 'data-more', n ? '+' + n : null);
