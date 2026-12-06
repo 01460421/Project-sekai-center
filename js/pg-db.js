@@ -20,7 +20,7 @@ export function pgDbMembers() {
         // 計數全站同一種寫法：「共 1,272 張・顯示 1–48」（單位照內容；以前各頁項／張／筆／個混用，斜線全半形不一）
         const N = this.n(all.length), k = this.n(Math.min(48, all.length - n)), cur = this.n(n);
         const tot = p === 'cards' ? '共 ' + N + ' 張' : p === 'costumes' ? '共 ' + N + ' 件' : '共 ' + N + ' 項';
-        out.dbCount = all.length ? [tot, n < all.length ? '顯示 1–' + cur : ''].filter(Boolean).join('・') : (busy ? '載入中…' : s.dbErr ? '' : '沒有符合的項目');   // 載入失敗時不要同時寫「沒有符合的項目」
+        out.dbCount = all.length ? [tot, n < all.length ? '顯示 1–' + cur : ''].filter(Boolean).join(' · ') : (busy ? '載入中…' : s.dbErr ? '' : '沒有符合的項目');   // 載入失敗時不要同時寫「沒有符合的項目」
         // 按鈕跟頂端計數用同一組數字：寫「再顯示幾張（目前 n / 總數）」，不再寫成已經顯示了下一批的數字
         out.dbMore = n < all.length; out.dbMoreLabel = p === 'cards' ? '再顯示 ' + k + ' 張（目前 ' + cur + ' / ' + N + '）' : p === 'costumes' ? '再顯示 ' + k + ' 件（目前 ' + cur + ' / ' + N + '）' : '再顯示 ' + k + ' 項（目前 ' + cur + ' / ' + N + '）';
         out.dbEmpty = !busy && !s.dbErr && all.length === 0;
@@ -94,7 +94,7 @@ export function pgDbMembers() {
           // 主圖用卡面原圖（1024×576）而不是 128px 縮圖放大；原圖載不到才退回縮圖（data-alt）。★3／★4 可切特訓後（cdTrained）
           const canT = r[2] === 3 || r[2] === 4, tOn = canT && !!s.cdTrained;
           // 主圖預設中尺寸（約 30–170 KB）；原圖 2520×1440 動輒 1 MB，放在「看原圖」
-        view = { related, title: this.zh(r[7]), sub: [ch[1], RAR[r[2]], '卡片 ID ' + r[0]].filter(Boolean).join('・'), img: this.cardMid(r[8], tOn), imgFull: this.ASSET + '/character/member/' + r[8] + '/card_' + (tOn ? 'after_training' : 'normal') + '.webp', imgAlt: this.cardImg(r[8], r[2]), imgRatio: '16/9', imgFit: 'cover', wide: true,
+        view = { related, title: this.zh(r[7]), sub: [ch[1], RAR[r[2]], '卡片 ID ' + r[0]].filter(Boolean).join(' · '), img: this.cardMid(r[8], tOn), imgFull: this.ASSET + '/character/member/' + r[8] + '/card_' + (tOn ? 'after_training' : 'normal') + '.webp', imgAlt: this.cardImg(r[8], r[2]), imgRatio: '16/9', imgFit: 'cover', wide: true,
             imgTabs: canT ? [[0, '特訓前'], [1, '特訓後']].map(([v, n]) => ({ v, n, on: (tOn ? 1 : 0) === v })) : [],
             chips: [{ n: ATTR[r[3]] ? ATTR[r[3]][1] : '', t: ATTR[r[3]] ? ATTR[r[3]][1] + '屬性' : '', ic: this.attrIc(r[3]), bg: 'var(--card-2)', fg: 'var(--text)', bd: 'var(--border)' }, { n: this.SUPPLYN[r[4]] || '', bg: 'var(--accent-deep)' }, { n: r[6] ? '卡池可得' : '非卡池（活動報酬等）', bg: 'var(--text-3)' }].concat(su ? [{ n: '支援團 ' + su.n, bg: su.c }] : []).concat(r[10] === 1 ? [{ n: '取得即特訓後', bg: '#c2185b' }] : []).filter(x => x.n || x.ic),
             // 三維與綜合力只放在下面的等級滑桿（預設滿等）；滑桿資料載不到時才在表格裡列
@@ -153,7 +153,7 @@ export function pgDbMembers() {
               const evStart = {}; ((s.evInfo && s.evInfo.ev) || []).forEach(r => { evStart[r[0]] = r[5]; });
               out.stEventRows = page(all, 30, true).map(e => { const rn = e[4].filter(ep => readSet.has(ep[2])).length;
                 // 開始日在未來＝台服還沒開（日期是預測）：標「台服預計」，點進去讀到的是日文原文
-              return { id: e[0], name: this.zh(e[1]) || ('活動 #' + e[0]), outline: e[3], n: [e[4].length + ' 話', rn ? '已讀 ' + rn + ' / ' + e[4].length : ''].filter(Boolean).join('・'), meta: ['第 ' + e[0] + ' 期', !evStart[e[0]] ? '' : evStart[e[0]] > Date.now() ? '台服預計 ' + this.dbDate(evStart[e[0]]) : this.dbDate(evStart[e[0]])].filter(Boolean).join('・'), img: this.ASSET + '/event/' + e[2].replace(/_story$/, '') + '/logo/logo.webp' }; });
+              return { id: e[0], name: this.zh(e[1]) || ('活動 #' + e[0]), outline: e[3], n: [e[4].length + ' 話', rn ? '已讀 ' + rn + ' / ' + e[4].length : ''].filter(Boolean).join(' · '), meta: ['第 ' + e[0] + ' 期', !evStart[e[0]] ? '' : evStart[e[0]] > Date.now() ? '台服預計 ' + this.dbDate(evStart[e[0]]) : this.dbDate(evStart[e[0]])].filter(Boolean).join(' · '), img: this.ASSET + '/event/' + e[2].replace(/_story$/, '') + '/logo/logo.webp' }; });
               out.stFindTip = '想找某句台詞？點進一期活動或切到「主線劇情」，就能在那幾話裡搜尋台詞。';
               out.stHasBack = false;
             } else {

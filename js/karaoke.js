@@ -278,7 +278,7 @@ export function mountKaraoke(root, ctx) {
       <div class="kr-sheet-h"><b>${esc(tr('選歌'))}</b><button type="button" class="kr-x" aria-label="${esc(tr('關閉'))}">✕</button></div>
       <input class="kr-q" type="search" placeholder="${esc(tr('搜尋歌名或作曲者'))}" aria-label="${esc(tr('搜尋歌名或作曲者'))}">
       <div class="kr-units"></div>
-      <div class="kr-lhd">${esc(tr('依最新加入排序'))}・${esc(tr('標籤'))}<span class="kr-tag">${esc(tr('完整版'))}</span>${esc(tr('YouTube 完整版'))}<span class="kr-tag">MV</span>${esc(tr('有 MV'))}<span class="kr-tag">${esc(tr('伴奏'))}</span>${esc(tr('有伴奏音軌'))}<span class="kr-tag ai">${esc(tr('AI 歌詞'))}</span>${esc(tr('AI 已對好時間'))}</div>
+      <div class="kr-lhd">${esc(tr('依最新加入排序'))} · ${esc(tr('標籤'))}<span class="kr-tag">${esc(tr('完整版'))}</span>${esc(tr('YouTube 完整版'))}<span class="kr-tag">MV</span>${esc(tr('有 MV'))}<span class="kr-tag">${esc(tr('伴奏'))}</span>${esc(tr('有伴奏音軌'))}<span class="kr-tag ai">${esc(tr('AI 歌詞'))}</span>${esc(tr('AI 已對好時間'))}</div>
       <div class="kr-list" role="listbox"></div>
     </aside>
     <section class="kr-main">

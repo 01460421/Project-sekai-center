@@ -22,8 +22,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <!-- defer：不擋解析，開機（DOMContentLoaded）前一定跑完 -->
 <script src="./data/stamps.js" defer></script>
-<!-- 主程式跟 HTML 平行下載：不必等 1 MB 的 HTML 解析完、React 載完才開始抓（dc 執行環境用 fetch 讀它，所以 as=fetch） -->
-<link rel="preload" href="./js/app.min.js?v=5e97de39e7" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=3e68cb740a" as="fetch" crossorigin>
 <!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
 <link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
 <link rel="preload" href="/vendor/react-dom.production.min.js?v=35f4f974f4" as="script">
@@ -31,7 +30,6 @@ window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?
 <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
 <link rel="preconnect" href="https://storage.sekai.best">
 <link rel="dns-prefetch" href="https://games.project-sekai-center.com">
-<!-- 圖示、PWA、字型與結構化資料放在真正的 <head>：以前在 <template> 的 helmet 裡，要等 JS 跑起來才會開始抓；爬蟲也看不到 -->
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#eef3fb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1428" media="(prefers-color-scheme: dark)">
@@ -63,7 +61,7 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://project-sekai-center.com/og/home.jpg?v=6820291d3e">
 <script src="./js/sb-fallback.js?v=2ed41e3baa" defer></script>
-<link rel="stylesheet" href="./css/polish.css?v=07d0907b13">
+<link rel="stylesheet" href="./css/polish.css?v=4428b67759">
 </head>
 <body>
 <!-- 介面圖示表（設計系統 2.0 的 Icons：24 格、1.5px 圓頭線、單色跟著文字色）。用法：<svg class="ico"><use href="#ic-today"></use></svg>。
@@ -2139,7 +2137,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
   <!-- 收起後只留一顆小按鈕，可以再展開 -->
   <sc-if value="{{ betaFolded }}">
-    <button type="button" onClick="{{ onBetaFold }}" aria-expanded="false" style="display:inline-flex;align-items:center;gap:6px;min-height:36px;margin:0 0 10px;padding:4px 12px;border:1px solid color-mix(in oklab,#f59e0b 45%,var(--border));border-radius:999px;background:color-mix(in oklab,#f59e0b 9%,var(--card));color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer"><b style="font-size:10px;letter-spacing:.06em;color:var(--ink)">Beta</b>測試中・詳情</button>
+    <button type="button" onClick="{{ onBetaFold }}" aria-expanded="false" style="display:inline-flex;align-items:center;gap:6px;min-height:36px;margin:0 0 10px;padding:4px 12px;border:1px solid color-mix(in oklab,#f59e0b 45%,var(--border));border-radius:999px;background:color-mix(in oklab,#f59e0b 9%,var(--card));color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer"><b style="font-size:10px;letter-spacing:.06em;color:var(--ink)">Beta</b>測試中 · 詳情</button>
   </sc-if>
 
   <sc-if value="{{ srvTwOnly }}">
@@ -2172,7 +2170,6 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
       </button>
     </div>
 
-    <!-- 首頁每個區塊都可以在「設定 → 版面」（或首頁的自訂面板）隱藏或調順序：外框是 flex column，順序靠 CSS order，顯示與否靠 sc-if -->
     <sc-if value="{{ homeShow.hero }}">
     <div class="se-hero" style="order:{{ homeOrd.hero }};position:relative;overflow:hidden;border-radius:var(--r-lg);padding:26px 26px 22px;background:var(--ink-grad);color:#fff;box-shadow:var(--sh-md)">
       <span class="se-flow" style="position:absolute;top:0;left:0;right:0;height:4px;background:var(--rainbow)"></span>
@@ -2216,7 +2213,6 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     </div>
     </sc-if>
 
-    <!-- 現在該做什麼：依活動階段（開跑前／開跑／中盤／最後衝刺／結算中／下期預告）給一句提醒與四個捷徑 -->
     <sc-if value="{{ homeShow.phase }}">
     <!-- 活動資料載入中：同樣外框的空殼佔位，資料到了換成真的內容，高度大致不變 -->
     <sc-if value="{{ phaseHold }}">
@@ -2587,11 +2583,11 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isArt }}">
-    <sc-tpl src="templates/art.html?v=fb5ab8af7b"></sc-tpl>
+    <sc-tpl src="templates/art.html?v=f1cc42fe73"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isCardlib }}">
-    <sc-tpl src="templates/cardlib.html?v=fcb9e884fa"></sc-tpl>
+    <sc-tpl src="templates/cardlib.html?v=c10c6745c3"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isDolls }}">
@@ -2908,9 +2904,8 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     <sc-tpl src="templates/collect.html?v=53bc91bf6c"></sc-tpl>
   </sc-if>
 
-  <!-- ========== 圖鑑類分頁：角色／家具／素材／一格漫畫／原聲帶／虛擬 Live／遊戲公告（共用搜尋、篩選籤、顯示更多與詳情視窗） ========== -->
   <sc-if value="{{ isDbPage }}">
-    <sc-tpl src="templates/db-page.html?v=2d9e91e532"></sc-tpl>
+    <sc-tpl src="templates/db-page.html?v=2d80f91d75"></sc-tpl>
   </sc-if>
 
   <!-- ========== 小遊戲：猜角色／猜封面（共用引擎 qz） ========== -->
@@ -3089,7 +3084,6 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
 <sc-if value="{{ srvSwitching }}"><div class="srv-switching" aria-live="polite"><div class="srv-sw-card"><span class="srv-sw-spin"></span>{{ srvSwitchTo }}</div></div></sc-if>
 <sc-if value="{{ langHintOn }}"><div class="lang-hint" translate="no" role="status"><span>{{ langHintText }}</span><button type="button" class="y" onClick="{{ onLangHintYes }}">{{ langHintYes }}</button><button type="button" onClick="{{ onLangHintNo }}">{{ langHintNo }}</button></div></sc-if>
-<!-- ========== 線上客服（右下角；程式在 js/help.js，資料：小幫手＝站內索引、AI 助手＝js/ai.js、留言＝提問所 kind=support） ========== -->
 <sc-if value="{{ hpTipOn }}">
 <div class="hp-tip" style="bottom:calc({{ hpFabBottom }} + 6px)" onClick="{{ onHpFab }}" role="status"><b>SEKAI 小幫手</b>{{ hpTipText }}<button type="button" onClick="{{ onHpTipClose }}" aria-label="關閉">×</button></div>
 </sc-if>
@@ -3656,7 +3650,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     <div style="min-width:0;flex:1">
       <div id="songDlgTitle" style="font-size:16px;font-weight:800;color:var(--ink);line-height:1.35;overflow-wrap:anywhere">{{ songDetailData.title }}</div>
       <div style="font-size:12px;color:var(--text-3);margin-top:2px">{{ songDetailData.composer }}</div>
-      <sc-if value="{{ songDetailData.jpTag }}"><div style="margin-top:4px"><span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#3f8cf3;color:#fff">日服限定・台服尚未實裝</span></div></sc-if>
+      <sc-if value="{{ songDetailData.jpTag }}"><div style="margin-top:4px"><span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#3f8cf3;color:#fff">日服限定 · 台服尚未實裝</span></div></sc-if>
       <sc-if value="{{ songDetailData.bpm }}"><div class="bpm-l"><sc-for list="{{ songDetailData.bpm }}" as="b" hint-placeholder-count="2"><span>{{ b.v }}</span></sc-for></div></sc-if>
       <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px"><sc-for list="{{ songDetailData.units }}" as="u" hint-placeholder-count="1"><span class="su-chip" style="--u:{{ u.c }}"><sc-if value="{{ u.nic }}"><img src="{{ u.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ u.n }}</span></sc-for></div>
     </div>
@@ -3739,7 +3733,6 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     </button>
   </div>
   <sc-if value="{{ dbPickHasImg }}">
-    <!-- 圖放絕對定位：外框靠 aspect-ratio 撐高、再用 max-height 夾住，圖本身不參與排版，才不會把外框撐爆蓋到下面的文字 -->
     <!-- 被 max-height 夾住時置中，右邊不留白 -->
     <div style="position:relative;overflow:hidden;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);aspect-ratio:{{ dbPickView.imgRatio }};max-height:52vh;margin-inline:auto;max-width:{{ dbPickImgMax }}">
       <img src="{{ dbPickView.img }}" data-alt="{{ dbPickImgAlt }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" alt="{{ dbPickView.title }}" style="position:absolute;inset:0;width:100%;height:100%;padding:{{ dbPickImgPad }};box-sizing:border-box;object-fit:{{ dbPickImgFit }};display:block">
@@ -3805,7 +3798,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
         <sc-for list="{{ dbPickView.list }}" as="x" hint-placeholder-count="8">
           <!-- 有 go 的格子是按鈕（開那張卡），沒有的只是圖 -->
           <sc-if value="{{ x.go }}">
-            <button type="button" onClick="{{ onDbRelated }}" data-p="{{ x.go }}" data-patch="{{ x.patch }}" title="{{ x.name }}" aria-label="{{ x.name }}・{{ x.sub }}" class="db-pick-li" style="padding:0;font:inherit;cursor:pointer;text-align:center;position:relative">
+            <button type="button" onClick="{{ onDbRelated }}" data-p="{{ x.go }}" data-patch="{{ x.patch }}" title="{{ x.name }}" aria-label="{{ x.name }} · {{ x.sub }}" class="db-pick-li" style="padding:0;font:inherit;cursor:pointer;text-align:center;position:relative">
               <img src="{{ x.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;display:block">
               <sc-if value="{{ x.fut }}"><span class="db-li-fut">未上線</span></sc-if>
               <span class="db-li-nm">{{ x.name }}</span>
@@ -4004,7 +3997,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=5e97de39e7"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=3e68cb740a"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

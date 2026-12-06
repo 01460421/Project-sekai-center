@@ -12,7 +12,7 @@
         <sc-if value="{{ dbq }}"><button type="button" onClick="{{ onClearField }}" data-k="dbq" aria-label="清除搜尋" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);width:26px;height:26px;border:none;border-radius:50%;background:var(--card-2);color:var(--text-3);font-size:12px;cursor:pointer">✕</button></sc-if>
       </span>
       <sc-if value="{{ dbFiltered }}"><button type="button" onClick="{{ onDbClearFilters }}" style="padding:6px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">清除篩選 ✕</button></sc-if>
-      <span class="db-cnt">{{ dbCount }}<sc-if value="{{ dbBuilt }}"><span style="display:inline-block;margin-left:4px;color:var(--text-3);font-weight:600;white-space:nowrap">・{{ dbBuilt }}</span></sc-if></span>
+      <span class="db-cnt">{{ dbCount }}<sc-if value="{{ dbBuilt }}"><span style="display:inline-block;margin-left:4px;color:var(--text-3);font-weight:600;white-space:nowrap"> · {{ dbBuilt }}</span></sc-if></span>
     </div>
     </sc-if>
 

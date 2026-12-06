@@ -32,7 +32,7 @@ export function clMembers() {
       out.clRows = shown.map(c => { const e = ex[c[0]] || [], g = grp(e[0]), skill = sk[e[0]]; return {
         id: c[0], name: this.zh(c[7]), ch: nmOf[c[1]] || ('#' + c[1]), img: this.cardImg(c[8], c[2]), rar: rarLabel(c[2]), attr: this.ATTR_ZH[ATTRS[c[3]]] || '', attrIc: this.attrIc(c[3]), attrColor: (this.SM_ATTR[ATTRS[c[3]]] || ['', '#8b93ac'])[1],
         group: g[0], groupColor: g[1], skName: e[9] || '', sk4: skill ? this.zh(this.skillText(skill, 4, nmOf[c[1]])) : '', ring: s.clPick === c[0] ? 'inset 0 0 0 2px var(--accent)' : 'none', fut: this.cardFut(c[0]), on: s.clPick === c[0] }; });
-      out.clCount = '共 ' + total.toLocaleString() + ' 張' + (shown.length < total ? '・顯示 1–' + shown.length.toLocaleString() : '') + (!+s.clFut && nFut ? '（另有 ' + nFut + ' 張台服未上線）' : '');
+      out.clCount = '共 ' + total.toLocaleString() + ' 張' + (shown.length < total ? ' · 顯示 1–' + shown.length.toLocaleString() : '') + (!+s.clFut && nFut ? '（另有 ' + nFut + ' 張台服未上線）' : '');
       out.clFutChips = [['0', '只看已上線'], ['1', '含未上線（' + nFut + '）']].map(([v, n]) => Object.assign(this._chip(v, n, String(+s.clFut || 0)), { k: 'clFut' }));
       out.clMore = shown.length < total; out.clEmpty = total === 0;
       const chips = (k, list, sel) => list.map(([v, n]) => Object.assign(this._chip(v, n, sel), { k }));
