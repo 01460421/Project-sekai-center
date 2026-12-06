@@ -83,6 +83,8 @@ const CSS = `
   .amp-mini.idle:not(.disc) .am-pp{position:absolute;inset:-1px;width:auto;height:auto}.amp-mini.idle:not(.disc) .am-pp svg{display:none}
   :root.fab-away .amp-mini.idle:not(.disc):not(:focus-within){opacity:0;transform:translateY(16px);pointer-events:none}
 @media (max-width:600px){:root.fab-peek:not(.fab-away) .amp-mini.idle:not(.disc):not(:focus-within){translate:30px var(--vv-fix,0px);opacity:.8}}
+@media (min-width:601px){.amp-mini.idle:not(.disc){right:22px}}
+@media (min-width:601px) and (max-width:900px){.amp-mini.idle:not(.disc){right:18px}}
 :root.amp-on .pl-old{display:none!important}
 
 .amp-full{position:fixed;inset:0;z-index:9400;color:#fff;font-family:inherit;display:flex;flex-direction:column;overflow:hidden;background:#111;
