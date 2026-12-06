@@ -735,7 +735,7 @@ function askName(def, cb) {
   box.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('[data-ok]')) done(true); else if (e.target.closest('[data-no]')) done(false); });
 }
 async function pick(title, onPick) {
-  try { const m = await import(new URL('/js/songpick.js?v=747a23dd23', location.origin).href); m.openSongPick({ title, tr, songs: songs(), onPick }); } catch (e) { toast(tr('選歌視窗載入失敗')); }
+  try { const m = await import(new URL('/js/songpick.js?v=13971cb200', location.origin).href); m.openSongPick({ title, tr, songs: songs(), onPick }); } catch (e) { toast(tr('選歌視窗載入失敗')); }
 }
 function playList(list, start, shuffle) {
   list = list.filter(s => { try { return A.songAbn(s); } catch (e) { return false; } });
