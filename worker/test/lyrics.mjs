@@ -254,5 +254,51 @@ ok((await callL('id=102&abn=0018_01', { env: Object.assign({}, envA, { GEMINI_AP
   const lst = await (await handleAsrList(new Request('https://games.project-sekai-center.com/lyrics/asr-list', { headers: { Origin: SITE } }), env)).json();
   ok(lst.abn.includes('0077_01') && lst.abn.includes('0078_01') && lst.abn.filter(x => x === '0078_01').length === 1, '已辨識清單：v4、v5 都算，不重複', lst); }
 
+/* 16. 對唱分部：歌詞從 D1 拿、peek 只查快取不叫 AI、名字對回角色 id、聽不出來（或全部人）＝全員、快取、參數檢查、上限 */
+{ const { handleParts, parseParts, textHash, _resetPartsSchema } = await import('../src/lyrics.js');
+  _resetPartsSchema(); _resetAsrSchema();
+  const L = [{ t: 1, text: 'セカイはまだ' }, { t: 3.5, text: '始まってすらいない' }, { t: 6, text: 'Hello world' }, { t: 8, text: 'ラララ' }];
+  sq.prepare("INSERT OR REPLACE INTO lyrics_asr (abn, lines, map, model, ip, created_at) VALUES ('v5:p_0002_02', ?, NULL, 'm', 'x', 1)").run(JSON.stringify(L));
+  let pCalls = 0, pPrompt = '';
+  const pf = async (u, opt) => {
+    u = String(u);
+    if (u.includes(':generateContent')) {
+      pCalls++; pPrompt = JSON.parse(opt.body).contents[0].parts.map(x => x.text || '').join('');
+      const txt = JSON.stringify([{ n: 1, s: ['初音ミク'] }, { n: 2, s: ['星乃一歌'] }, { n: 3, s: ['初音ミク', '星乃一歌'] }, { n: 4, s: ['誰か'] }, { n: 9, s: ['初音ミク'] }]);
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: txt }] } }] }), { status: 200 });
+    }
+    return asrFetch(u, opt);
+  };
+  const envP = Object.assign({}, envA, { LYRICS_PARTS_CAP_DAY: '3', LYRICS_PARTS_CAP_IP: '2' });
+  const callP = async (q, o = {}) => { const rq = new Request('https://games.project-sekai-center.com/lyrics/parts?' + q, { headers: { Origin: o.origin || SITE, 'cf-connecting-ip': o.ip || '5.5.5.5' } });
+    const r = await handleParts(rq, o.env || envP, new URL(rq.url), o.f || pf); let b = null; try { b = await r.json(); } catch (e) {} return { s: r.status, b, h: r.headers }; };
+  let r = await callP('abn=p_0002_02&who=21,1&peek=1');
+  ok(r.s === 200 && r.b.parts === null && pCalls === 0, 'peek：沒有快取就回 null、不叫 AI', r);
+  r = await callP('abn=p_0002_02&who=1,21');
+  ok(r.s === 200 && r.b.cached === false && pCalls === 1, '第一次標分部：叫一次 AI', r);
+  ok(JSON.stringify(r.b.parts.map(p => p.s)) === '[[21],[1],[],[]]', '名字對回角色 id；兩位都唱（＝全部人）與對不上的名字都當全員；不存在的行號丟掉', r.b.parts);
+  ok(r.b.parts[2].text === 'Hello world' && r.b.parts[1].t === 3.5 && r.b.h === textHash(L.map(l => l.text)), '回傳附上每句的時間與原文、歌詞雜湊', r.b);
+  ok(/初音ミク（虛擬歌手/.test(pPrompt) && /星乃一歌（女聲）/.test(pPrompt) && /^3\. \[6\.0s\] Hello world$/m.test(pPrompt) && /不要猜/.test(pPrompt), '提示詞：演唱者清單（含虛擬歌手／男女聲）、編號＋秒數的歌詞、聽不出來就全員', pPrompt.slice(0, 200));
+  r = await callP('abn=p_0002_02&who=21,1&peek=1');
+  ok(r.s === 200 && r.b.cached && r.b.parts.length === 4 && pCalls === 1, '之後 peek 直接拿到快取（角色順序不同也是同一份）', r);
+  ok((await callP('abn=../x&who=1,21')).s === 400 && (await callP('abn=p_0002_02&who=1')).s === 400 && (await callP('abn=p_0002_02&who=1,99')).s === 400 && (await callP('abn=p_0002_02&who=1,2,3,4,5,6,7')).s === 400, '參數不合法（音檔名、少於 2 位、角色 id 超出範圍、超過 6 位）回 400');
+  ok((await callP('abn=p_0002_02&who=1,21', { origin: 'https://evil.example' })).s === 403, '別的網站來源回 403');
+  r = await callP('abn=p_9999_01&who=1,21');
+  ok(r.s === 200 && r.b.parts === null && r.b.error === 'no_lyrics' && pCalls === 1, '還沒有 AI 歌詞的音檔：不叫 AI', r);
+  // 歌詞被修正（內容變了）→ 另一份分部
+  sq.prepare("UPDATE lyrics_asr SET lines = ? WHERE abn = 'v5:p_0002_02'").run(JSON.stringify(L.map((l, i) => i === 3 ? { t: 8, text: 'ラララ ラ' } : l)));
+  r = await callP('abn=p_0002_02&who=1,21&peek=1'); ok(r.s === 200 && r.b.parts === null, '歌詞改過：舊的分部不再套用', r);
+  // 上限：同一個 IP 每天 2 份
+  r = await callP('abn=p_0002_02&who=1,21'); ok(r.s === 200 && pCalls === 2, '同 IP 第 2 份還可以', r);
+  r = await callP('abn=p_0002_02&who=1,2'); ok(r.s === 429 && r.b.error === 'cap_ip' && pCalls === 2, '同 IP 第 3 份被擋（不叫 AI）', r);
+  r = await callP('abn=p_0002_02&who=1,3', { env: Object.assign({}, envP, { GEMINI_API_KEY: '' }), ip: '6.6.6.6' }); ok(r.s === 503, '沒設 Gemini 金鑰回 503', r);
+  // AI 亂回：不存、回 502
+  r = await callP('abn=p_0002_02&who=1,4', { ip: '8.8.8.8', f: async (u, opt) => String(u).includes(':generateContent') ? new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'no json' }] } }] }), { status: 200 }) : asrFetch(u, opt) });
+  ok(r.s === 502 && r.b.error === 'ai', 'AI 回的不是 JSON：502、不存', r);
+  const lg = sq.prepare("SELECT COUNT(*) AS n FROM lyrics_ai_log WHERE kind = 'parts'").get();
+  ok(lg && lg.n === 3, '每次真的叫 AI 都記進 AI 歌詞紀錄（成功 2、失敗 1）', lg);
+  let threw = ''; try { parseParts('[{"n":1,"s":["初音ミク"]}]', 4, [1, 21]); } catch (e) { threw = e.message; }
+  ok(/parts_too_few/.test(threw), '回答的行數不到一半：當作失敗', threw); }
+
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);

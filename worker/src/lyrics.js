@@ -831,3 +831,111 @@ export async function handleLyricsFix(req, env, url, fetchImpl = fetch, getUser 
   if (shared) await writeShared(env, src, lines, map, user.id, now);
   return json({ ok: true, lines, map, shared, pending: !shared }, 200, h);
 }
+
+
+/* ---------- 對唱分部：AI 依演唱者清單幫每句歌詞標「誰唱的」（GET /lyrics/parts?abn=<音檔名>&who=<角色 id,…>[&peek=1]） ----------
+   遊戲裡的歌詞沒有分部資料。這裡拿已經辨識好的 AI 歌詞（lyrics_asr，同一個音檔）＋遊戲版音檔＋這個演唱版本的角色清單，
+   問 Gemini「每一句是誰唱的」；聽不出來、或是大家一起唱的句子回空陣列（前端當成「全員」），不硬猜。
+   - 只收音檔名＋角色 id（1–26、2～6 位），歌詞由這裡自己從 D1 拿：不能被拿來標任意文字。
+   - peek=1：只查快取、絕不叫 AI（練歌房打開歌就先問一次，沒有就顯示「AI 標分部」按鈕，使用者按了才真的叫）。
+   - 每份（音檔＋角色＋歌詞內容）只做一次，存 D1 的 lyrics_parts；歌詞被修正過（內容雜湊變了）才會再做。
+   - 費用：一次 Gemini flash 聽約 2 分鐘的音檔（跟自動對齊同級），快取命中不花錢。
+   上限：全站每天 LYRICS_PARTS_CAP_DAY（預設 300）、每個 IP 每天 LYRICS_PARTS_CAP_IP（預設 30）。 */
+const PART_NAMES = ['', '星乃一歌', '天馬咲希', '望月穂波', '日野森志歩', '花里みのり', '桐谷遥', '桃井愛莉', '日野森雫', '小豆沢こはね', '白石杏', '東雲彰人', '青柳冬弥', '天馬司', '鳳えむ', '草薙寧々', '神代類', '宵崎奏', '朝比奈まふゆ', '東雲絵名', '暁山瑞希', '初音ミク', '鏡音リン', '鏡音レン', '巡音ルカ', 'MEIKO', 'KAITO'];
+const PART_MALE = new Set([11, 12, 13, 16, 23, 26]);
+let _partsSchema = null;
+export function _resetPartsSchema() { _partsSchema = null; }
+function partsSchema(db) {
+  if (!_partsSchema) {
+    _partsSchema = db.prepare(`CREATE TABLE IF NOT EXISTS lyrics_parts (
+      k TEXT PRIMARY KEY, parts TEXT NOT NULL, model TEXT, ip TEXT, created_at INTEGER NOT NULL)`).run()
+      .then(() => db.prepare('CREATE INDEX IF NOT EXISTS lyrics_parts_at ON lyrics_parts(created_at)').run())
+      .catch(e => { _partsSchema = null; throw e; });
+  }
+  return _partsSchema;
+}
+/* 歌詞內容的雜湊（FNV-1a）：歌詞改過就是另一份分部 */
+export function textHash(texts) {
+  let h = 0x811c9dc5; const s = texts.join('\n');
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(36);
+}
+export function partsPrompt(lines, who, dur) {
+  const desc = id => PART_NAMES[id] + (id >= 21 ? '（虛擬歌手：VOCALOID 合成的歌聲）' : PART_MALE.has(id) ? '（男聲）' : '（女聲）');
+  return `這是手機音樂遊戲「Project SEKAI」的歌曲音檔（遊戲版，${dur ? '全長 ' + Math.round(dur) + ' 秒' : '約 2 分鐘'}）。這個版本的演唱者有：${who.map(desc).join('、')}。
+下面是這首歌的歌詞，每行有編號和開始秒數。請邊聽邊判斷：每一行是誰唱的（可以是一位或多位）。
+規則：
+- 只有在聽得很確定時才寫名字。聲音分不出來、或是所有人一起唱，就輸出空陣列 []（代表全員）。不要猜。
+- 名字只能用上面列的這幾位，照原樣寫。
+只輸出 JSON 陣列：[{"n": 行號, "s": ["名字", …]}, …]，每一行都要有，不要其他文字。
+
+` + lines.map((l, i) => (i + 1) + '. [' + (+l.t).toFixed(1) + 's] ' + l.text).join('\n');
+}
+/* AI 的回答 → 跟歌詞一樣長的陣列，每項是角色 id 陣列（[]＝全員）。名字對不上的丟掉；全部人都列出來也當成全員 */
+export function parseParts(s, n, who) {
+  const i = s.indexOf('['), j = s.lastIndexOf(']');
+  if (i < 0 || j < i) throw new Error('parts_no_json');
+  let arr; try { arr = JSON.parse(s.slice(i, j + 1)); } catch (e) { throw new Error('parts_bad_json'); }
+  if (!Array.isArray(arr)) throw new Error('parts_bad_json');
+  const byName = new Map(who.map(id => [PART_NAMES[id], id]));
+  const out = Array.from({ length: n }, () => []);
+  let got = 0;
+  for (const x of arr) {
+    const k = Math.round(+(x && x.n)) - 1;
+    if (!(k >= 0 && k < n) || !Array.isArray(x.s)) continue;
+    const ids = [...new Set(x.s.map(v => byName.get(String(v).trim())).filter(Boolean))].sort((a, b) => a - b);
+    out[k] = ids.length >= who.length ? [] : ids;
+    got++;
+  }
+  if (got < Math.ceil(n * 0.5)) throw new Error('parts_too_few_' + got);
+  return out;
+}
+export async function handleParts(req, env, url, fetchImpl = fetch) {
+  const origin = allowOrigin(req, env);
+  const h = { vary: 'Origin' };
+  if (origin) { h['access-control-allow-origin'] = origin; h['access-control-allow-methods'] = 'GET, OPTIONS'; }
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
+  if (req.headers.get('Origin') && !origin) return json({ error: 'origin' }, 403, h);
+  if (req.method !== 'GET') return json({ error: 'method' }, 405, h);
+  const abn = url.searchParams.get('abn') || '', peek = url.searchParams.get('peek') === '1';
+  if (!/^[a-z0-9_]{3,40}$/i.test(abn)) return json({ error: 'bad_abn' }, 400, h);
+  const who = [...new Set(String(url.searchParams.get('who') || '').split(',').map(Number))].filter(n => Number.isInteger(n) && n >= 1 && n <= 26).sort((a, b) => a - b);
+  if (who.length < 2 || who.length > 6) return json({ error: 'bad_who' }, 400, h);
+  if (!env.DB) return json({ error: 'no_db' }, 503, h);
+  await asrSchema(env.DB); await partsSchema(env.DB);
+  const row = await env.DB.prepare('SELECT lines FROM lyrics_asr WHERE abn = ?').bind(asrKey('', abn)).first()
+    || await env.DB.prepare('SELECT lines FROM lyrics_asr WHERE abn = ?').bind(asrKey('', abn, 4)).first();
+  if (!row) return json({ ok: true, parts: null, error: 'no_lyrics' }, 200, h);
+  const lines = JSON.parse(row.lines || '[]').filter(l => l && l.text);
+  if (lines.length < 2 || lines.length > MAX_LINES) return json({ ok: true, parts: null, error: 'no_lyrics' }, 200, h);
+  const hash = textHash(lines.map(l => l.text)), k = abn + '|' + who.join(',') + '|' + hash;
+  const pack = parts => lines.map((l, i) => ({ t: l.t, text: l.text, s: parts[i] || [] }));
+  const hit = await env.DB.prepare('SELECT parts FROM lyrics_parts WHERE k = ?').bind(k).first();
+  if (hit) return json({ ok: true, cached: true, h: hash, parts: pack(JSON.parse(hit.parts)) }, 200, Object.assign({ 'cache-control': 'public, max-age=3600' }, h));
+  if (peek) return json({ ok: true, parts: null, h: hash }, 200, Object.assign({ 'cache-control': 'public, max-age=300' }, h));   // 只查快取：沒有就說沒有，不叫 AI
+
+  if (!env.GEMINI_API_KEY) return json({ error: 'no_ai' }, 503, h);
+  const now = Date.now(), since = dayStart(now), ip = await ipHash(req);
+  const capDay = +env.LYRICS_PARTS_CAP_DAY || 300, capIp = +env.LYRICS_PARTS_CAP_IP || 30;
+  const all = await env.DB.prepare('SELECT COUNT(*) AS n FROM lyrics_parts WHERE created_at >= ?').bind(since).first();
+  if (all && all.n >= capDay) return json({ error: 'cap_day' }, 429, h);
+  const mine = await env.DB.prepare('SELECT COUNT(*) AS n FROM lyrics_parts WHERE created_at >= ? AND ip = ?').bind(since, ip).first();
+  if (mine && mine.n >= capIp) return json({ error: 'cap_ip' }, 429, h);
+  const out = await once('parts|' + k, async () => {
+    const t0 = Date.now();
+    const done = (status, body, model) => aiLog(env, { kind: 'parts', src: abn + '|' + who.join(','), ok: status === 200, detail: body.detail || body.error, lines: lines.length, model, ms: Date.now() - t0, ip }).then(() => ({ status, body }));
+    const buf = await fetchGameAudio(abn, fetchImpl);
+    if (!buf) return { status: 404, body: { error: 'no_audio' } };
+    let parts, model = '';
+    try {
+      const r = await geminiAudio(env, {
+        contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'audio/mpeg', data: b64(buf) } }, { text: partsPrompt(lines, who, mp3Duration(buf)) }] }],
+        generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 8000 },
+      }, fetchImpl);
+      model = r.model; parts = parseParts(r.text, lines.length, who);
+    } catch (e) { return done(502, { error: 'ai', detail: String((e && e.message) || e).slice(0, 80) }, model); }
+    await env.DB.prepare('INSERT OR REPLACE INTO lyrics_parts (k, parts, model, ip, created_at) VALUES (?, ?, ?, ?, ?)').bind(k, JSON.stringify(parts), model, ip, now).run();
+    return done(200, { ok: true, cached: false, h: hash, parts: pack(parts) }, model);
+  });
+  return json(out.body, out.status, h);
+}
