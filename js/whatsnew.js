@@ -121,7 +121,7 @@ export function wnMembers() {
           .concat(groups.map(g => ({ id: g.id, ic: g.id, label: g.label, n: g.n, off: g.has ? 'false' : 'true', on: String(pick === g.id) }))),
         wnGroups: groups.filter(g => g.has && (!pick || g.id === pick)),
         wnNone: !!qk && !hits,
-        wnMeta: qk || pick ? fmt('顯示 {0}／{1} 項功能', hits, CL.length) : fmt('共 {0} 項功能・點卡片直接前往', CL.length),
+        wnMeta: qk || pick ? fmt('顯示 {0}／{1} 項功能', hits, CL.length) : fmt('共 {0} 項功能 · 點卡片直接前往', CL.length),
       });
     },
     /* 更新紀錄 */
