@@ -9,7 +9,7 @@
    · 下一首的封面與歌詞先抓好；手機往下滑收合、Esc 收合、空白鍵播放暫停、方向鍵快轉
    · SEKAI 電台（曲庫面板最上面）：依團體／角色／推角／心情無限接歌、DJ 串場；邏輯在 js/radio.js，第一次按電台才載入 */
 
-import { show as errShow } from '/js/errmsg.js?v=41fb9ec3d3';   // 錯誤提示：講清楚原因＋重試／回報（js/errmsg.js）
+import { show as errShow } from '/js/errmsg.js?v=6222251139';   // 錯誤提示：講清楚原因＋重試／回報（js/errmsg.js）
 const MAX_PL = 10, PLK = 'sekai-amp-pls';
 const UNIT_COL = { ln: '#4455dd', mmj: '#88cc44', vbs: '#ee6644', wxs: '#ffbb33', n25: '#aa66cc', vs: '#44cccc' };
 const UNIT_N = { ln: 'Leo/need', mmj: 'MORE MORE JUMP!', vbs: 'Vivid BAD SQUAD', wxs: 'ワンダーランズ×ショウタイム', n25: '25時、ナイトコードで。', vs: 'VIRTUAL SINGER' };
@@ -706,7 +706,7 @@ function oshiId() {
 }
 function radioMod() {
   if (RM) return Promise.resolve(RM);
-  return rmP || (rmP = import(new URL('/js/radio.js?v=93ebca72c4', location.origin).href).then(m => {
+  return rmP || (rmP = import(new URL('/js/radio.js?v=ce54763326', location.origin).href).then(m => {
     m.init({ A, tr, songs, playable, loadBpm, toast, UNIT_N, UNIT_COL, MOOD, dj: showDj, changed: rdChanged }); RM = m; return m;
   }).catch(e => { rmP = null; throw e; }));
 }
@@ -964,7 +964,7 @@ export function mount(app) {
   guardEnded();
   bgReuse();
   import(new URL('/js/prefetch.js?v=22ad590212', location.origin).href).then(m => m.init(A)).catch(() => {});   // 接下來幾首先抓進快取、沿用預載好的下一首（js/prefetch.js；sekai-pf=0 關掉）
-  import(new URL('/js/offline.js?v=44519d6264', location.origin).href).then(m => { m.init(A, { tr, toast, loadPls, songById }); OM = m; if (open && panel === 'lib') keepScroll(renderSide); }).catch(() => {});   // 播放清單下載到這台裝置、離線時只播下載了的歌（js/offline.js）
+  import(new URL('/js/offline.js?v=00fc255ad1', location.origin).href).then(m => { m.init(A, { tr, toast, loadPls, songById }); OM = m; if (open && panel === 'lib') keepScroll(renderSide); }).catch(() => {});   // 播放清單下載到這台裝置、離線時只播下載了的歌（js/offline.js）
   viz();
   sync(true);
   clearInterval(poll);
