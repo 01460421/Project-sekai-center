@@ -245,6 +245,8 @@ const CSS = `
 
 let A = null, ui = null, open = false, panel = '', poll = 0, raf = 0, lastKey = '', lastPlaying = null, colors = {}, bpmMap = null, asrSet = null, lyrCache = new Map(), lyr = null, lyrActive = -1, userScrollAt = 0, plView = null, cpView = null, cpSort = 'n', cpSongSort = 'old', menu = null, toastT = 0;
 const tr = x => { try { return A && A._introTr ? A._introTr(x) : x; } catch (e) { return x; } };
+/* 音樂波紋（js/viz.js）：開站就先載（引擎建 audio 前要先帶 crossOrigin），全螢幕打開才開始分析、畫 */
+let vizP = null, vizM = null; const viz = fn => { vizP = vizP || import(new URL('/js/viz.js?v=ce8eca0804', location.origin).href).then(m => { m.init(A, { tr, toast, loadBpm, curSong }); return (vizM = m); }, () => null); vizP.then(m => { try { m && fn && fn(m); } catch (e) {} }); };
 const $ = (s, r) => (r || document).querySelector(s);
 const songs = () => (A && A.state && A.state.songs) || [];
 const songById = id => songs().find(x => x.id === +id) || null;
@@ -475,11 +477,11 @@ function openFull(p) {
   f.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); f.style.transform = dy ? `translateY(${dy}px)` : ''; }, { passive: true });
   f.addEventListener('touchend', () => { if (y0 == null) return; f.style.transform = ''; if (dy > 110) closeFull(); y0 = null; });
   document.addEventListener('keydown', onKey, true);
-  lastKey = ''; setPanel(panel); sync(true); loop();
+  lastKey = ''; setPanel(panel); sync(true); loop(); viz(v => open && ui.full === f && v.open(f));
 }
 function closeFull() {
   if (!open) return; open = false; closeMenu();
-  const f = ui.full; ui.full = null; cancelAnimationFrame(raf);
+  const f = ui.full; ui.full = null; cancelAnimationFrame(raf); viz(v => v.close());
   document.removeEventListener('keydown', onKey, true);
   f.classList.add('closing'); setTimeout(() => f.remove(), 280);
 }
@@ -788,6 +790,7 @@ function showMore(btn) {
   menu.innerHTML = (s ? `<div class="lbl">${esc(tr('加入播放清單'))}</div>${pls.map(p => `<button type="button" data-m="add" data-id="${esc(p.id)}">${IC.lib}${esc(p.name)}</button>`).join('')}
       ${pls.length < MAX_PL ? `<button type="button" data-m="addnew">${IC.plus}${esc(tr('新增清單並加入'))}</button>` : ''}<hr>` : '')
     + `<button type="button" data-m="full">${IC.note}${esc(A.state.plFull ? tr('改成只播試聽片段') : tr('改成播完整歌曲'))}</button>`
+    + (vizM ? `<button type="button" data-m="viz">${SV('<path d="M3 12h2.5M7 8.5v7M10.5 5v14M14 8v8M17.5 10v4M21 12h-1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>')}${esc(tr(vizM.enabled() ? '關閉音樂波紋' : '開啟音樂波紋'))}</button>` : '')
     + (s ? `<button type="button" data-m="detail">${IC.lyrics}${esc(tr('歌曲詳情'))}</button><button type="button" data-m="kr">${IC.lyrics}${esc(tr('到練歌房（MV、修正歌詞）'))}</button>` : '')
     + (curSong() ? `<hr><button type="button" data-m="stop">${IC.x}${esc(tr('停止播放並清空佇列'))}</button>` : '');
   f.appendChild(menu);
@@ -798,6 +801,7 @@ function showMore(btn) {
     else if (m === 'full') { const h = handlers(); h.onPlayerFull && h.onPlayerFull(); setTimeout(() => toast(A.state.plFull ? tr('現在播完整歌曲') : tr('現在只播試聽片段')), 50); }
     else if (m === 'detail') { closeFull(); try { A.loadSongBpm && A.loadSongBpm(); A.loadSongMeta && A.loadSongMeta(); A.setState({ songId: s.id }); } catch (er) {} }
     else if (m === 'kr') { closeFull(); try { A.setState({ krSong: s.id }); A.go('karaoke'); } catch (er) {} }
+    else if (m === 'viz') viz(v => v.toggle());
     else if (m === 'stop') { const h = handlers(); h.onQueueClear && h.onQueueClear(); setTimeout(() => sync(true), 80); }
   });
 }
@@ -922,6 +926,7 @@ export function mount(app) {
   ui = { mini: buildMini(), full: null };
   guardEnded();
   bgReuse();
+  viz();
   sync(true);
   clearInterval(poll);
   poll = setInterval(() => { if (document.hidden) return; sync(); }, 400);
