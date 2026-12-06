@@ -282,7 +282,7 @@ function oshiInit() {
 export function boot(app) {
   if (APP) return; APP = app; swFill(true); oshiBoot();
   import(new URL('/js/amp.js?v=8cf7b1a615', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
-  import(new URL('/js/gloss.js?v=9efe2332ef', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 術語後面的小問號（點了跳教學）
+  import(new URL('/js/gloss.js?v=3fa947e6a3', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 術語後面的小問號（點了跳教學）
   import(new URL('/js/hires.js?v=18734da081', location.origin).href).then(m => m.mount()).catch(() => {});   // 放大顯示的歌曲封面換高畫質原圖
   import(new URL('/js/songsearch.js?v=65fa4d85d6', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 歌曲搜尋也比對中文譯名、英文名、暱稱與羅馬拼音
   import(new URL('/js/colframe.js?v=396d37b2a0', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 收集室邊框分頁：依活動分組＋預覽圖

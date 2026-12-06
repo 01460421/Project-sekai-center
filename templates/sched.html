@@ -157,7 +157,7 @@
       <div class="mk-card">
         <div class="mk-h"><b>規律以外的期數</b><i>偏差與長度差</i></div>
         <sc-for list="{{ sdAnoms }}" as="a" hint-placeholder-count="10"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--border);font-size:12px;color:var(--text-2)"><span class="u-fc2">{{ a.k }} #{{ a.id }}</span><span style="font-weight:800;color:var(--ink)">{{ a.n }}</span><span>預測 {{ a.pred }}・實際 {{ a.act }}</span><span style="font-weight:800;color:var(--bad)">{{ a.err }}</span><span class="u-fc2">{{ a.note }}</span></div></sc-for>
-        <div class="mk-note">{{ sdMethod }}</div>
+        <div class="mk-note">做法：台服與日服的活動、卡池 id 與素材名完全相同，所以每一期都能一對一配對。對每一期，只拿它之前的期數來估延遲（四條候選規則各算一次近期命中率，挑最高的），再預測這一期並跟實際比；這樣逐期往前驗證，就不會拿未來的資料偷看。延遲歷史裡 +366 天的那幾段，正是跨過 2/29 的年份——「同一天加一年」自然吃下這個差異。卡池另依名稱分類，每一類從過去的偏差學修正量（眾數、至少兩個樣本且過半才採用）。</div>
       </div>
     </sc-if>
     </sc-if>

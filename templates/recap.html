@@ -1,7 +1,7 @@
 <!-- isRecap 這一頁的模板。殼層 app.html 在 isRecap 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
   <div class="set-page" style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column;gap:14px">
-    <sc-if value="{{ recapIsJp }}"><div class="empty">活動回顧目前只有台服資料（公用榜線時序只記台服）。</div></sc-if>
+    <sc-if value="{{ recapIsJp }}"><div class="empty">你目前在日服模式，但活動回顧只有台服資料：公用榜線時序只記台服，所以這頁的期數、活動名稱、官方終線、歷屆對照與預測都是台服的。</div></sc-if>
     <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:7px">
       <sc-for list="{{ recapChips }}" as="c" hint-placeholder-count="6">
         <button type="button" onClick="{{ onRecapPick }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" disabled="{{ c.dis }}" title="{{ c.tip }}" class="rc-chip" style="flex:none;min-height:36px;padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">{{ c.n }}</button>

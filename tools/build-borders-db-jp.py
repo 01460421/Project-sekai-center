@@ -41,6 +41,7 @@ import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from jp_master import get_jp
+from card_facts import bonus_attr
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'data' / 'borders-db-jp.js'
@@ -67,7 +68,7 @@ CH_SHORT = {1: '一歌', 2: '咲希', 3: '穗波', 4: '志步', 5: '實乃理', 
             13: '司', 14: '笑夢', 15: '寧寧', 16: '類', 17: '奏', 18: '真冬', 19: '繪名', 20: '瑞希', 21: '未來', 22: '鈴', 23: '連', 24: '流歌',
             25: 'MEIKO', 26: 'KAITO'}
 UNIT = {'light_sound': 'L/N', 'idol': 'MMJ', 'street': 'VBS', 'theme_park': 'WXS', 'school_refusal': '25', 'piapro': 'VS'}
-ATTR = {'cute': '粉', 'cool': '藍', 'pure': '綠', 'happy': '橘', 'mysterious': '紫'}
+ATTR = {'cute': '粉', 'cool': '藍', 'pure': '綠', 'happy': '橘', 'mysterious': '紫', 'all': '全屬性'}   # all：回憶活 Memories 五屬性都算
 TYPE = {'marathon': '馬拉松', 'cheerful_carnival': '歡樂嘉年華', 'world_bloom': 'World Link'}
 _last = [0.0]
 
@@ -249,8 +250,8 @@ def main():
     attr_of, bonus_units = {}, {}
     for b in load('eventDeckBonuses') or []:
         g = gcu.get(int(b.get('gameCharacterUnitId') or 0))
-        if b.get('cardAttr') and not g:
-            attr_of[b['eventId']] = b['cardAttr']
+        if b.get('cardAttr'):
+            attr_of.setdefault(b['eventId'], set()).add(b['cardAttr'])
         if g:
             bonus_units.setdefault(b['eventId'], set()).add(('VS' if int(g['gameCharacterId']) >= 21 else UNIT.get(g.get('unit'), '')))
     chapters = {}
@@ -337,7 +338,7 @@ def main():
         eid = e['id']
         row = {'id': eid, 'name': e['name'], 'chara': chara_of(e), 'unit': unit_of(e), 'start': ymd(e['startAt']), 'end': ymd(e['aggregateAt']),
                'days': days_of(e['aggregateAt'] - e['startAt']), 'type': TYPE.get(e['eventType'], e['eventType']),
-               'attr': 'WL全屬性' if e['eventType'] == 'world_bloom' else ATTR.get(attr_of.get(eid), '')}
+               'attr': 'WL全屬性' if e['eventType'] == 'world_bloom' else ATTR.get(bonus_attr(attr_of.get(eid) or ()), '')}
         ev_rows.append(row)
         rec = cache['events'].get(str(eid)) or {}
         if rec.get('t') and not rec.get('partial'):

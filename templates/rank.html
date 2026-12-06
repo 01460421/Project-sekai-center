@@ -332,7 +332,7 @@
     <!-- 逐局紀錄查詢：被移出排名、或掉出前百的玩家在列表上點不到，這裡用名字或 ID 直接問追蹤器 -->
     <div style="margin-top:14px;padding:15px 16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs)">
       <div class="u-ffc16">逐局紀錄查詢</div>
-      <div style="font-size:12px;color:var(--text-3);margin-top:3px;line-height:1.6">用名字或玩家 ID 找本站追蹤器記到的每一場，已被移出排名的玩家也查得到；只記當時在前 100 名的場次。</div>
+      <div style="font-size:12px;color:var(--text-3);margin-top:3px;line-height:1.6">用名字或玩家 ID 找本站追蹤器記到的每一場，已被移出排名的玩家也查得到。追蹤器<b style="color:var(--text-2)">從第 176 期開始記錄</b>，只記當時在前 100 名的場次。</div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
         <input type="text" inputmode="numeric" placeholder="{{ gsxEvPh }}" aria-label="期數" value="{{ gsxEv }}" onInput="{{ onField }}" data-k="gsxEv" onKeyDown="{{ onGsxKey }}" style="width:150px;padding:9px 13px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:14px;min-height:40px;outline:none" style-focus="border-color:var(--accent)">
         <input type="search" enterkeyhint="search" placeholder="玩家名字或 ID" aria-label="玩家名字或 ID" value="{{ gsxQ }}" onInput="{{ onField }}" data-k="gsxQ" onKeyDown="{{ onGsxKey }}" style="flex:1;min-width:160px;padding:9px 13px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:14px;min-height:40px;outline:none" style-focus="border-color:var(--accent)">

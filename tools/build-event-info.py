@@ -12,8 +12,8 @@ eventExchangeSummaries（活動商店換到的卡＝活動獲取）、resourceBo
                  tk: { 技能練習券 id: 名稱 }, pf: { 頭像框 id: [邊框組名, 角色 id] } }
   道具的名稱與圖都從 master 來：稱號底圖 honor/{底圖 abn}/degree_main、名次圖 honor/{名次圖 abn}/rank_main，
   技能練習券 thumbnail/skill_practice_ticket/ticket{id}，素材 thumbnail/material/material{id}，水晶／金幣 thumbnail/common_material。
-  每期：[id, 名稱, 類型(marathon|cheerful_carnival|world_bloom), 團體, 素材名, 開始, 結算, 排名公布, 發放, 結束, 商店截止,
-        加成屬性, [[角色 id, 團體]…（加成角色）], [[卡 id, 角色, 星級, 屬性索引, 素材名, 卡名, 加成%, 隊長加成%, 來源(0 抽卡／1 活動商店)]…],
+  每期：[id, 名稱, 類型(marathon|cheerful_carnival|world_bloom), 團體（master 寫 none 時由加成角色推）, 素材名, 開始, 結算, 排名公布, 發放, 結束, 商店截止,
+        加成屬性（兩種以上為 all＝全屬性）, [[角色 id, 團體]…（加成角色）], [[卡 id, 角色, 星級, 屬性索引, 素材名, 卡名, 加成%, 隊長加成%, 來源(0 抽卡／1 活動商店)]…],
         獎勵表鍵, [[章節, 角色 id, 開始, 結算, 結束]…（WL）], [[隊伍 id, 隊伍名]…]（嘉年華）, 中場發表 1, 中場發表 2, 嘉年華主題, 虛擬 Live id]
   MASTER_SRV=jp 時改吃日服 master、輸出 data/event-info-jp.js（形狀相同）。日服 master 沒有 resourceBoxDetails.json，
   同樣的明細掛在 resourceBoxes.json（35 MB）每個箱子的 details 底下，這裡攤平成同一種列。
@@ -28,6 +28,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from tc_source import SRV, TC, srv_out, tc_json
+from card_facts import bonus_attr, bonus_unit
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'data' / srv_out('event-info.js')
@@ -147,17 +148,21 @@ def main():
     for e in sorted(events, key=lambda x: x['id']):
         eid = e['id']
         bl = bonus_of.get(eid, [])
-        attr = ''
+        # 加成屬性：出現兩種以上就是全屬性 'all'（回憶活 Memories 五屬性都算）；加成角色：有指定屬性的列也算
+        # （回憶活只有「角色＋屬性」的列，沒有單獨的角色列，以前只看單獨角色列 → 加成角色變成空的）
+        attr = bonus_attr(b.get('cardAttr') for b in bl)
         chars = []
+        members = []
         seen = set()
         for b in bl:
-            if b.get('cardAttr') and not attr:
-                attr = b['cardAttr']
             u = b.get('gameCharacterUnitId')
-            if u and not b.get('cardAttr') and u not in seen:
+            if u and u not in seen:
                 seen.add(u)
                 g = gcu_by.get(u) or {}
                 chars.append([g.get('gameCharacterId') or u, UNIT_KEY.get(g.get('unit') or '', '')])
+                members.append((g.get('gameCharacterId') or 0, g.get('unit') or ''))
+        # 團體：master 寫 none 的（一週年前的團活、回憶活）用加成角色推，扣掉虛擬歌手只剩一團就是那團的團活
+        unit = UNIT_KEY.get(bonus_unit(e.get('unit') or 'none', members, e.get('eventType') or ''), '')
         card_rows = []
         for c in sorted(cards_of.get(eid, []), key=lambda x: x['cardId']):
             cd = c_by.get(c['cardId']) or {}
@@ -168,7 +173,7 @@ def main():
               for w in sorted(wl_of.get(eid, []), key=lambda w: w.get('chapterNo') or 0) if not w.get('isSupplemental')]
         teams = [[t['id'], t.get('teamName') or ''] for t in sorted(teams_of.get(eid, []), key=lambda t: t.get('seq') or 0)]
         cs = ccs_of.get(eid) or {}
-        rows.append([eid, e.get('name') or '', e.get('eventType') or '', UNIT_KEY.get(e.get('unit') or 'none', ''), e.get('assetbundleName') or '',
+        rows.append([eid, e.get('name') or '', e.get('eventType') or '', unit, e.get('assetbundleName') or '',
                      e.get('startAt') or 0, e.get('aggregateAt') or 0, e.get('rankingAnnounceAt') or 0, e.get('distributionStartAt') or 0,
                      e.get('closedAt') or 0, e.get('distributionEndAt') or 0, attr, chars, card_rows, reward_table(e), wl, teams,
                      cs.get('midtermAnnounce1At') or 0, cs.get('midtermAnnounce2At') or 0, cs.get('theme') or '', e.get('virtualLiveId') or 0])
