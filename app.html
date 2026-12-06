@@ -20,9 +20,17 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 <script>/* 資料檔網址：戳記查 data/stamps.js 的 SC_DATA_V（那個檔每次都向伺服器確認，每日資料更新只改它，主程式不用跟著換新）。
    一律組成絕對網址：js/ai.min.js 是獨立模組，'./data/…' 在它裡面會解析成 /js/data/…（404）。查不到戳記時用整點時間當版本，不會黏住一年期快取 */
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
-<script src="./data/stamps.js"></script>
+<!-- defer：不擋解析，開機（DOMContentLoaded）前一定跑完 -->
+<script src="./data/stamps.js" defer></script>
 <!-- 主程式跟 HTML 平行下載：不必等 1 MB 的 HTML 解析完、React 載完才開始抓（dc 執行環境用 fetch 讀它，所以 as=fetch） -->
-<link rel="preload" href="./js/app.min.js?v=bd84f71b30" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=ced5b6b2e1" as="fetch" crossorigin>
+<!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
+<link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
+<link rel="preload" href="/vendor/react-dom.production.min.js?v=35f4f974f4" as="script">
+<link rel="preconnect" href="https://api.hisekai.org" crossorigin>
+<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+<link rel="preconnect" href="https://storage.sekai.best">
+<link rel="dns-prefetch" href="https://games.project-sekai-center.com">
 <!-- 圖示、PWA、字型與結構化資料放在真正的 <head>：以前在 <template> 的 helmet 裡，要等 JS 跑起來才會開始抓；爬蟲也看不到 -->
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#eef3fb" media="(prefers-color-scheme: light)">
@@ -54,7 +62,7 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://project-sekai-center.com/og/home.jpg?v=6820291d3e">
-<script src="./js/sb-fallback.js?v=2ed41e3baa"></script>
+<script src="./js/sb-fallback.js?v=2ed41e3baa" defer></script>
 <link rel="stylesheet" href="./css/polish.css?v=a34ce54c72">
 </head>
 <body>
@@ -79,7 +87,8 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 #boot u i:nth-child(4){--c:#ff9900;animation-delay:.3s}#boot u i:nth-child(5){--c:#884499;animation-delay:.4s}#boot u i:nth-child(6){--c:#33ccbb;animation-delay:.5s}
 #boot a{visibility:hidden;font-size:13px;color:#087f8e;opacity:0;transition:opacity .3s}
 #boot.slow a{visibility:visible;opacity:1}
-@keyframes bootIn{from{opacity:0;transform:translateY(8px) scale(.97)}}
+/* .01 不是 0：FCP 不算透明度 0 起跳的內容 */
+@keyframes bootIn{from{opacity:.01;transform:translateY(8px) scale(.97)}}
 @keyframes bootSpin{to{transform:rotate(1turn)}}
 @keyframes bootGlow{50%{opacity:.45;transform:scale(.9)}}
 @keyframes bootFloat{50%{transform:translateY(-3px)}}
@@ -2170,7 +2179,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
       <span style="position:absolute;inset:0;pointer-events:none;background:radial-gradient(420px 200px at 88% -50%,rgba(120,180,255,.28),transparent 70%)"></span>
       <sc-if value="{{ hasLiveArt }}">
         <div style="position:absolute;right:0;top:0;bottom:0;width:min(50%,430px);pointer-events:none;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 38%);mask-image:linear-gradient(90deg,transparent,#000 38%)">
-          <img src="{{ liveChar }}" referrerpolicy="no-referrer" decoding="async" alt="" width="667" height="1115" style="width:100%;height:100%;object-fit:{{ liveCharFit }};object-position:{{ liveCharPos }};display:block;opacity:.92">
+          <img src="{{ liveChar }}" referrerpolicy="no-referrer" decoding="async" fetchpriority="high" alt="" width="667" height="1115" style="width:100%;height:100%;object-fit:{{ liveCharFit }};object-position:{{ liveCharPos }};display:block;opacity:.92">
           <span style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,21,42,.12),rgba(16,21,42,.5) 62%,rgba(16,21,42,.72))"></span>
         </div>
       </sc-if>
@@ -2180,7 +2189,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
             <i style="width:8px;height:8px;border-radius:50%;background:#4ade80;animation:pulseDot 2s infinite"></i>{{ liveState }}
           </div>
           <sc-if value="{{ hasLiveArt }}">
-            <img src="{{ liveLogo }}" referrerpolicy="no-referrer" decoding="async" alt="{{ liveName }}" style="display:block;width:min(290px,74%);height:74px;object-fit:contain;object-position:left;margin:10px 0 2px;filter:drop-shadow(0 2px 8px rgba(0,0,0,.35))">
+            <img src="{{ liveLogo }}" referrerpolicy="no-referrer" decoding="async" fetchpriority="high" alt="{{ liveName }}" style="display:block;width:min(290px,74%);height:74px;object-fit:contain;object-position:left;margin:10px 0 2px;filter:drop-shadow(0 2px 8px rgba(0,0,0,.35))">
           </sc-if>
           <!-- 活動資料或美術還在路上：先佔住 logo 的高度，資料到了不會把下面整片往下推 -->
           <sc-if value="{{ liveArtHold }}"><div aria-hidden="true" style="height:74px;margin:10px 0 2px"></div></sc-if>
@@ -2390,7 +2399,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
           <button type="button" onClick="{{ onDbRelated }}" data-p="gacha" data-patch="{{ g.patchJson }}" style="display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;border:1px solid var(--border);border-radius:var(--r-lg);padding:15px 16px;background:var(--card);box-shadow:var(--sh-xs);transition:transform .3s cubic-bezier(.32,.72,.24,1),box-shadow .3s" style-hover="transform:translateY(-3px);box-shadow:var(--sh-sm)">
             <span style="display:inline-block;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:{{ g.bg }};color:{{ g.fg }}">{{ g.t }}</span>
             <div style="font-size:14px;font-weight:700;color:var(--ink);margin-top:8px;line-height:1.45">{{ g.n }}</div>
-            <sc-if value="{{ g.ch }}"><div style="font-size:12px;color:var(--text-3);margin-top:3px">{{ g.ch }}</div></sc-if><sc-if value="{{ g.hasSd }}"><div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:6px"><sc-for list="{{ g.chSd }}" as="c" hint-placeholder-count="3"><img src="{{ c.img }}" referrerpolicy="no-referrer" decoding="async" alt="{{ c.n }}" title="{{ c.n }}" width="128" height="128" style="width:30px;height:30px;object-fit:contain;display:block;border-radius:50%;background:color-mix(in oklab,{{ c.color }} 22%,transparent)"></sc-for></div></sc-if>
+            <sc-if value="{{ g.ch }}"><div style="font-size:12px;color:var(--text-3);margin-top:3px">{{ g.ch }}</div></sc-if><sc-if value="{{ g.hasSd }}"><div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:6px"><sc-for list="{{ g.chSd }}" as="c" hint-placeholder-count="3"><img src="{{ c.img }}" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="{{ c.n }}" title="{{ c.n }}" width="128" height="128" style="width:30px;height:30px;object-fit:contain;display:block;border-radius:50%;background:color-mix(in oklab,{{ c.color }} 22%,transparent)"></sc-for></div></sc-if>
             <div style="font-size:12px;font-weight:700;color:var(--accent-deep);font-family:var(--font-num);margin-top:7px">{{ g.when }}</div>
           </button>
         </sc-for>
@@ -4001,7 +4010,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=bd84f71b30"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=ced5b6b2e1"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

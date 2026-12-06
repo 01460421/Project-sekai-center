@@ -15552,5 +15552,9 @@
 "快速開關多了「給網站評分」，可以給 1 到 5 顆星並選最喜歡與最想改進的地方。常用的人偶爾會看到一張小卡詢問，按「之後再說」就不打擾。": "Quick settings now has \"Rate this site\": give 1 to 5 stars and pick what you like most and want improved. Regular users may occasionally see a small card asking; tap \"Later\" and it will leave you alone.",
 "Mac 版更新到 1.0.1": "Mac app updated to 1.0.1",
 "登入時不會跳出 App，站內的子網域也留在 App 裡開": "Signing in no longer leaves the app, and the site's subdomains now open inside the app",
-"登入時不會跳出 App，站內的子網域也留在 App 裡開。": "Signing in no longer leaves the app, and the site's subdomains now open inside the app."
+"登入時不會跳出 App，站內的子網域也留在 App 裡開。": "Signing in no longer leaves the app, and the site's subdomains now open inside the app.",
+"網站更快": "A faster site",
+"開站時畫面更早出現，站內換頁從約 1 秒縮短到約 0.3 秒": "The first screen appears sooner, and switching pages inside the site now takes about 0.3 seconds instead of about 1 second",
+"不影響第一眼的功能改在空閒時才載入": "Features not needed for the first view now load when the browser is idle",
+"開站時畫面更早出現，站內換頁從約 1 秒縮短到約 0.3 秒。不影響第一眼的功能改在空閒時才載入。": "The first screen appears sooner, and switching pages inside the site now takes about 0.3 seconds instead of about 1 second. Features not needed for the first view now load when the browser is idle."
 }
