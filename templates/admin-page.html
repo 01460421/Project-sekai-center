@@ -207,17 +207,138 @@
         </div>
       </sc-if>
 
-      <!-- 系統健康 -->
+      <!-- 系統健康（worker/src/dashboard.js 的 health()；值由 js/admhealth.js 的 healthVals 整理）。
+           最上面是總狀態，接著是造成異常的項目（紅）與值得注意的項目（橘），再來是各區塊明細。表格一律用 div 格線（sc-for 不能放進 <table>） -->
       <sc-if value="{{ dashIsHealth }}">
-        <div class="set-card adm-card">
-          <sc-if value="{{ dashHealthNone }}"><div class="adm-empty">沒有系統健康資料（或還沒載入成功，可按「重新整理」）。</div></sc-if>
-          <sc-for list="{{ dashHealth }}" as="h" hint-placeholder-count="8">
-            <div style="display:flex;gap:10px;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border)">
-              <span style="font-size:12px;color:var(--text-2);font-family:var(--font-num)">{{ h.k }}</span>
-              <span style="font-size:12px;color:var(--ink);font-weight:700;font-family:var(--font-num)">{{ h.v }}</span>
+        <sc-if value="{{ hLoad }}"><div class="adm-empty" style="margin-bottom:12px">載入中…</div></sc-if>
+        <sc-if value="{{ hNone }}"><div class="set-card adm-card"><div class="adm-empty">沒有系統健康資料（或還沒載入成功，可按「重新整理」）。</div></div></sc-if>
+        <sc-if value="{{ hHas }}">
+          <div role="status" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;border:1px solid {{ hColor }};border-radius:var(--r-lg);padding:14px 16px;background:{{ hHeadBg }};box-shadow:var(--sh-xs);margin-bottom:13px">
+            <span aria-hidden="true" style="flex:none;width:40px;height:40px;border-radius:50%;background:{{ hColor }};color:#fff;display:flex;align-items:center;justify-content:center;font:800 20px/1 var(--font-num)">{{ hIc }}</span>
+            <div style="flex:1 1 220px;min-width:0">
+              <div style="font-size:19px;font-weight:800;color:{{ hColor }}">{{ hHead }}</div>
+              <div style="font-size:12px;color:var(--text-2);line-height:1.6">{{ hHeadSub }}</div>
+              <sc-if value="{{ hUnknown }}"><div style="font-size:12px;color:var(--bad);line-height:1.6">Worker 回報有問題，但畫面認不出是哪一項（可能是 Worker 新增了檢查規則）；請看下方各區塊的紅色數字。</div></sc-if>
             </div>
-          </sc-for>
-        </div>
+            <div style="flex:0 1 auto;font-size:12px;color:var(--text-3);line-height:1.6">
+              <div><span>產生時間</span> <span style="color:var(--ink);font-weight:700">{{ hAgo }}</span></div>
+              <div><span translate="no" style="font-family:var(--font-num)">{{ hAt }}</span> <span>（台北時間）</span></div>
+            </div>
+          </div>
+
+          <sc-if value="{{ hHasIssues }}">
+            <div style="display:grid;gap:10px;margin-bottom:13px">
+              <sc-for list="{{ hIssues }}" as="x" hint-placeholder-count="3">
+                <div style="border:1px solid var(--border);border-left:4px solid {{ x.color }};border-radius:var(--r-lg);padding:12px 14px;background:{{ x.bg }}">
+                  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:3px">
+                    <span style="padding:1px 8px;border-radius:999px;background:{{ x.color }};color:#fff;font-size:11px;font-weight:800">{{ x.tag }}</span>
+                    <span style="font-size:14px;font-weight:800;color:var(--ink)">{{ x.title }}</span>
+                  </div>
+                  <div style="font-size:13px;color:var(--text);line-height:1.7">{{ x.what }}</div>
+                  <sc-if value="{{ x.hasDetail }}">
+                    <div style="font-size:12px;color:var(--text-2);line-height:1.6;margin-top:3px"><span>最近一筆：</span><span style="color:var(--ink);font-weight:700">{{ x.since }}</span>　<span translate="no" style="font-family:ui-monospace,monospace;overflow-wrap:anywhere">{{ x.detail }}</span></div>
+                  </sc-if>
+                  <div style="font-size:12px;color:var(--text-2);line-height:1.7;margin-top:5px"><b style="color:var(--ink)">建議：</b><span>{{ x.fix }}</span></div>
+                  <sc-if value="{{ x.hasCode }}">
+                    <pre translate="no" style="margin:6px 0 0;padding:8px 10px;border-radius:var(--r-sm);background:var(--card-2);color:var(--ink);font:12px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere">{{ x.code }}</pre>
+                  </sc-if>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+
+          <div class="set-card adm-card">
+            <div class="adm-t">排程任務</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr));gap:8px;margin-bottom:10px">
+              <sc-for list="{{ hTaskStats }}" as="c" hint-placeholder-count="5">
+                <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:9px 11px;background:var(--card)">
+                  <div class="adm-k">{{ c.k }}</div>
+                  <div class="adm-num" style="color:{{ c.color }}">{{ c.v }}</div>
+                  <div style="font-size:11px;color:var(--text-3)">{{ c.sub }}</div>
+                </div>
+              </sc-for>
+            </div>
+            <sc-if value="{{ hTasksNone }}"><div class="adm-empty">沒有失敗、執行中或卡住的任務。</div></sc-if>
+            <div role="list" aria-label="需要留意的排程任務">
+              <sc-for list="{{ hTasks }}" as="t" hint-placeholder-count="3">
+                <div role="listitem" style="padding:9px 0;border-top:1px solid var(--border)">
+                  <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap">
+                    <span style="font-size:13px;font-weight:800;color:var(--ink)">{{ t.name }}</span>
+                    <span translate="no" style="font-size:11px;color:var(--text-3);font-family:ui-monospace,monospace">{{ t.act }}</span>
+                    <span style="padding:1px 8px;border-radius:999px;border:1px solid {{ t.color }};color:{{ t.color }};font-size:11px;font-weight:700">{{ t.st }}</span>
+                    <sc-if value="{{ t.rep }}"><span style="font-size:11px;color:var(--text-3)">週期任務</span></sc-if>
+                  </div>
+                  <div style="font-size:12px;color:var(--text-2);margin-top:2px;display:flex;gap:4px 14px;flex-wrap:wrap">
+                    <span><span>上次執行</span> <b style="color:var(--ink)">{{ t.last }}</b> <span translate="no" style="color:var(--text-3);font-family:var(--font-num)">{{ t.lastAt }}</span></span>
+                    <sc-if value="{{ t.hasDue }}"><span><span>應執行於</span> <b style="color:var(--bad)">{{ t.due }}</b></span></sc-if>
+                    <span><span>嘗試次數</span> <b style="color:var(--ink);font-family:var(--font-num)">{{ t.tries }}</b></span>
+                  </div>
+                  <sc-if value="{{ t.hasErr }}"><div translate="no" style="font-size:12px;color:var(--bad);margin-top:3px;font-family:ui-monospace,monospace;overflow-wrap:anywhere;line-height:1.6">{{ t.err }}</div></sc-if>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+
+          <div class="set-card adm-card">
+            <div class="adm-t">通知與寄信</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px">
+              <sc-for list="{{ hEvents }}" as="c" hint-placeholder-count="4">
+                <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:9px 11px;background:var(--card)">
+                  <div class="adm-k">{{ c.k }}</div>
+                  <div class="adm-num" style="color:{{ c.color }}">{{ c.v }}</div>
+                  <div style="font-size:11px;color:var(--text-3)">{{ c.sub }}</div>
+                </div>
+              </sc-for>
+            </div>
+            <sc-if value="{{ hEvNote }}"><div style="font-size:12px;color:var(--text-3);margin-top:8px;line-height:1.7">沒有設定 RESEND_API_KEY，通知只在站內顯示、不寄信；「未寄出」會一直累積，這是正常的，不算異常。</div></sc-if>
+          </div>
+
+          <div class="set-card adm-card">
+            <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px"><span class="adm-t" style="margin:0">功能與金鑰</span><span style="font-size:12px;color:var(--text-3)">{{ hCapSum }}</span></div>
+            <div style="font-size:11px;color:var(--text-3);margin-bottom:8px">只顯示有沒有設定，不會顯示金鑰內容。</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px">
+              <sc-for list="{{ hCaps }}" as="c" hint-placeholder-count="10">
+                <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:9px 11px;background:var(--card);min-width:0">
+                  <div style="display:flex;gap:8px;align-items:center;justify-content:space-between">
+                    <span style="font-size:13px;font-weight:700;color:var(--ink)">{{ c.name }}</span>
+                    <span style="flex:none;padding:1px 9px;border-radius:999px;border:1px solid {{ c.color }};color:{{ c.color }};font-size:11px;font-weight:800">{{ c.ic }} {{ c.on }}</span>
+                  </div>
+                  <div translate="no" style="font-size:11px;color:var(--text-3);font-family:ui-monospace,monospace;overflow-wrap:anywhere">{{ c.key }}</div>
+                  <sc-if value="{{ c.showUse }}"><div style="font-size:12px;color:var(--warn);margin-top:3px;line-height:1.5">{{ c.use }}</div></sc-if>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+
+          <div class="set-card adm-card">
+            <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px"><span class="adm-t" style="margin:0">Migration</span><sc-if value="{{ hMigChecked }}"><span style="font-size:12px;color:var(--text-3)">{{ hMigSum }}</span></sc-if></div>
+            <sc-if value="{{ hMigOld }}"><div class="adm-empty">這版 Worker 只回報 003（排程任務表）是否存在。</div></sc-if>
+            <div role="list" aria-label="Migration">
+              <sc-for list="{{ hMigs }}" as="m" hint-placeholder-count="18">
+                <div role="listitem" style="display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:4px 8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--border);font-size:12px">
+                  <span aria-hidden="true" style="color:{{ m.color }};font-weight:800">{{ m.ic }}</span>
+                  <span style="min-width:0"><span translate="no" style="color:var(--ink);font-family:ui-monospace,monospace;overflow-wrap:anywhere">{{ m.file }}</span> <span style="color:var(--text-3)">{{ m.feat }}</span></span>
+                  <span style="color:{{ m.color }};font-weight:700;text-align:right">{{ m.st }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+
+          <div class="set-card adm-card">
+            <div class="adm-t">資料表</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px">
+              <sc-for list="{{ hTables }}" as="t" hint-placeholder-count="7">
+                <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:9px 11px;background:var(--card);min-width:0">
+                  <div class="adm-k">{{ t.label }}</div>
+                  <div class="adm-num" style="color:{{ t.color }}">{{ t.v }}</div>
+                  <div translate="no" style="font-size:11px;color:var(--text-3);font-family:ui-monospace,monospace;overflow-wrap:anywhere">{{ t.name }}</div>
+                  <sc-if value="{{ t.none }}"><div style="font-size:11px;color:var(--bad)">資料表不存在</div></sc-if>
+                </div>
+              </sc-for>
+            </div>
+            <div style="font-size:11px;color:var(--text-3);margin-top:8px">數字是列數。</div>
+          </div>
+        </sc-if>
       </sc-if>
 
       <!-- 流量與錯誤（匿名使用統計，worker/src/telemetry.js） -->

@@ -5408,6 +5408,7 @@ class Component extends DCLogic {
       const jobs = [this.api(ep + (t === 'users' ? '?limit=100' : t === 'ai' ? '?limit=50' : ''))];
       if (t === 'overview') jobs.push(this.api('/admin/dash/series?days=14').catch(() => null));
       if (t === 'tele') jobs.push(this.api('/tele/weekly?days=7').catch(e => ({ error: (e && e.message) || '載入失敗' })), this.loadAdmTele());   // 錯誤週報（worker/src/teleweekly.js）
+      if (t === 'health') jobs.push(0, this.loadAdmHealth());   // 系統健康的整理在 js/admhealth.js
       const [main, series] = await Promise.all(jobs);
       this.setState(st => ({
         dashData: Object.assign({}, st.dashData, { [t]: main }, series ? { [t === 'tele' ? 'errw' : 'series']: series } : {}),
@@ -5587,6 +5588,12 @@ class Component extends DCLogic {
   loadAdmTele() {
     return this._atMod || (this._atMod = import('./js/admtele.js?v=fd5ee4e27b').then(m => { Object.assign(this, m.admTeleMembers()); })
       .catch(e => { this._atMod = null; this.teleErr('module admtele.js：' + ((e && e.message) || ''), 'dat'); }));
+  }
+
+  /* 後台「系統健康」分頁的整理在 js/admhealth.js（同 admtele.js） */
+  loadAdmHealth() {
+    return this._ahMod || (this._ahMod = import('./js/admhealth.js?v=97773e589f').then(m => { Object.assign(this, m.admHealthMembers()); })
+      .catch(e => { this._ahMod = null; this.teleErr('module admhealth.js：' + ((e && e.message) || ''), 'dat'); }));
   }
 
   /* ===== 活動回顧（page=recap）與預測準確度（page=accuracy）：程式在 js/recap.js，進頁才載（做法同 car.js／maker.js） =====
@@ -12243,6 +12250,7 @@ class Component extends DCLogic {
           dashIsOverview: tab === 'overview', dashIsUsers: tab === 'users', dashIsWatches: tab === 'watches',
           dashIsAi: tab === 'ai', dashIsHealth: tab === 'health', dashIsTele: tab === 'tele', dashIsReports: tab === 'reports',   // 使用者回報：內容由 js/report.js 畫進 #rp-adm
           ...(tab === 'tele' ? (this.teleVals ? this.teleVals(D.tele, D.errw) : { teleNone: true, errwLoad: true }) : {}),
+          ...(tab === 'health' && this.healthVals ? this.healthVals(D.health) : { hLoad: true }),   // 系統健康：js/admhealth.js 載好之前只顯示載入中
           dashCards: cards,
           dashBusy: !!s.dashBusy, dashErr: s.dashErr || '',
           dashChartOk: !!ch,
@@ -12257,7 +12265,6 @@ class Component extends DCLogic {
           dashUsersNone: !s.dashBusy && !((D.users && D.users.users) || []).length,
           dashWatchesNone: !s.dashBusy && !((D.watches && D.watches.watches) || []).length,
           dashAiNone: !s.dashBusy && !((D.ai && (D.ai.log || D.ai.items || D.ai.rows)) || []).length,
-          dashHealthNone: !s.dashBusy && !Object.keys(D.health || {}).length,
           dashUserRows: ((D.users && D.users.users) || []).map(u => ({
             name: u.name || '(未命名)', email: u.email || '', status: u.status,
             statusFg: u.status === 'approved' ? 'var(--ok)' : u.status === 'pending' ? 'var(--warn)' : 'var(--bad)',
@@ -12273,12 +12280,6 @@ class Component extends DCLogic {
             what: String(r.prompt || r.tool || '').slice(0, 90),
             tool: r.tool || '', tokens: r.tokens_in != null ? this.n((r.tokens_in || 0) + (r.tokens_out || 0)) : '',
           })),
-          dashHealth: (() => { const h = D.health || {}; const out = [];
-            Object.keys(h).forEach(k => { const v = h[k];
-              if (v && typeof v === 'object' && !Array.isArray(v)) {
-                Object.keys(v).forEach(k2 => out.push({ k: k + '.' + k2, v: String(v[k2]) }));
-              } else out.push({ k, v: String(v) }); });
-            return out.slice(0, 40); })(),
         };
       })(),
       ...(() => {
