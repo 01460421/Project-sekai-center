@@ -90,7 +90,8 @@ const CSS = `
 .kr-opts{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);font-size:13px;color:var(--text-2)}
 .kr-opts label{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%}
 .kr-opts select{max-width:min(260px,100%);min-width:0;min-height:32px;padding:0 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg,transparent);color:var(--text);font:inherit;font-size:13px}
-.kr-beta::after{content:'Beta';display:inline-block;line-height:14px;margin-left:5px;padding:0 5px;border-radius:999px;background:color-mix(in oklab,#f59e0b 22%,transparent);color:var(--ink);font-size:9px;font-weight:800;letter-spacing:.05em;vertical-align:1px}
+/* 手機版全站有 button::after{position:absolute;inset:-6px}（放大點擊範圍），Beta 小標也是 ::after，要蓋回一般排版，不然會變成一大圈黃色 */
+.kr-tg.kr-beta::after{content:'Beta';position:static;inset:auto;display:inline-block;line-height:14px;margin-left:5px;padding:0 5px;border-radius:999px;background:color-mix(in oklab,#f59e0b 22%,transparent);color:var(--ink);font-size:9px;font-weight:800;letter-spacing:.05em;vertical-align:1px}
 .kr-tg{min-height:36px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-weight:600;font-size:12px;font-family:inherit;cursor:pointer}
 .kr-tg:disabled,.kr-opts select:disabled{opacity:.45;cursor:not-allowed}
 .kr-ktvb{display:inline-flex;align-items:center;gap:4px}.kr-ktvb svg{width:14px;height:14px;flex:none}
