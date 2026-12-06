@@ -38,7 +38,7 @@
           <div style="display:flex;gap:11px;padding:11px 0;border-top:1px solid var(--border)">
             <span style="flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--ink-grad);color:#fff;font-size:12px;font-weight:800">3</span>
             <div class="u-fm8">
-              <div class="u-ffc12">填你的 Player ID，讀取資料</div>
+              <div class="u-ffc12">填你的玩家 ID，讀取資料</div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px">
                 <input aria-label="{{ hzUidPh }}" placeholder="{{ hzUidPh }}" value="{{ hzUidIn }}" onInput="{{ onField }}" data-k="hkUid" style="flex:1 1 200px;min-width:0;padding:9px 13px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:13px;min-height:42px;outline:none">
                 <button type="button" onClick="{{ onHzSync }}" disabled="{{ hzBusyImp }}" style="padding:9px 18px;border:none;border-radius:var(--r-md);background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer;min-height:42px">讀取我的資料</button>
@@ -182,7 +182,7 @@
           <div style="display:flex;gap:10px;align-items:center">
             <span style="flex:none;width:74px;font-size:13px;font-weight:800;color:var(--ink)">{{ r.name }}</span>
             <span style="flex:none;width:52px;font-size:12px;font-weight:800;color:var(--accent-deep)">Lv {{ r.lv }}</span>
-            <div style="flex:1;min-width:60px"><div style="height:6px;border-radius:99px;background:var(--card-2);overflow:hidden"><div style="height:100%;width:{{ r.pct }};background:var(--ink-grad)"></div></div><div style="font-size:11px;color:var(--text-3);margin-top:2px">{{ r.exp }}<sc-if value="{{ r.hasPending }}">・<span class="u-cf13">{{ r.pending }}</span></sc-if></div></div>
+            <div style="flex:1;min-width:60px"><div style="height:6px;border-radius:99px;background:var(--card-2);overflow:hidden"><div style="height:100%;width:{{ r.pct }};background:var(--ink-grad)"></div></div><div style="font-size:11px;color:var(--text-3);margin-top:2px">{{ r.exp }}<sc-if value="{{ r.hasPending }}"> · <span class="u-cf13">{{ r.pending }}</span></sc-if></div></div>
             <sc-if value="{{ r.canOpen }}"><button type="button" onClick="{{ onHzCrankOpen }}" data-c="{{ r.cid }}" aria-expanded="{{ r.open }}" class="set-btn" style="flex:none">{{ r.btn }}</button></sc-if>
           </div>
           <sc-if value="{{ r.open }}">
@@ -229,7 +229,7 @@
             <span style="font-size:16px;font-weight:800;color:var(--ink)">{{ p.name }}</span>
             <span style="font-size:13px;font-weight:800;color:var(--accent-deep)">Lv {{ p.lv }}</span>
             <sc-if value="{{ p.hasBadges }}"><sc-for list="{{ p.badges }}" as="b" hint-placeholder-count="2"><span style="padding:2px 8px;border-radius:999px;background:{{ b.bg }};color:{{ b.fg }};font-size:11px;font-weight:800">{{ b.t }}</span></sc-for></sc-if>
-            <div style="flex:1;min-width:120px"><div style="height:6px;border-radius:99px;background:var(--card-2);overflow:hidden"><div style="height:100%;width:{{ p.pct }};background:var(--ink-grad)"></div></div><div style="font-size:11px;color:var(--text-3);margin-top:2px">{{ p.exp }}<sc-if value="{{ p.hasPending }}">・<span class="u-cf13">{{ p.pending }}</span></sc-if></div></div>
+            <div style="flex:1;min-width:120px"><div style="height:6px;border-radius:99px;background:var(--card-2);overflow:hidden"><div style="height:100%;width:{{ p.pct }};background:var(--ink-grad)"></div></div><div style="font-size:11px;color:var(--text-3);margin-top:2px">{{ p.exp }}<sc-if value="{{ p.hasPending }}"> · <span class="u-cf13">{{ p.pending }}</span></sc-if></div></div>
           </div>
           <div style="font-size:13px;font-weight:700;color:var(--ink);margin-top:8px;line-height:1.7">{{ p.headline }}</div>
           <sc-if value="{{ p.hasNext }}"><div style="font-size:12px;color:var(--text-2);margin-top:2px;line-height:1.7">{{ p.nextLine }}</div></sc-if>
@@ -301,7 +301,7 @@
     </sc-if>
     <sc-if value="{{ hzTChal }}">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);overflow:hidden">
-        <sc-for list="{{ hzChalRows }}" as="r" hint-placeholder-count="6"><div style="display:flex;gap:9px;align-items:baseline;padding:7px 13px;border-bottom:1px solid var(--border);font-size:12px"><span style="flex:none;width:74px;font-weight:700;color:var(--ink)">{{ r.n }}</span><span style="flex:none;font-weight:800;color:var(--accent-deep)">{{ r.hs }}</span><span style="flex:1;min-width:0;font-size:11px;color:var(--text-3)">{{ r.st }}　{{ r.next }}<sc-if value="{{ r.hasUn }}">・<span class="u-cf13">{{ r.un }}</span></sc-if></span></div></sc-for>
+        <sc-for list="{{ hzChalRows }}" as="r" hint-placeholder-count="6"><div style="display:flex;gap:9px;align-items:baseline;padding:7px 13px;border-bottom:1px solid var(--border);font-size:12px"><span style="flex:none;width:74px;font-weight:700;color:var(--ink)">{{ r.n }}</span><span style="flex:none;font-weight:800;color:var(--accent-deep)">{{ r.hs }}</span><span style="flex:1;min-width:0;font-size:11px;color:var(--text-3)">{{ r.st }}　{{ r.next }}<sc-if value="{{ r.hasUn }}"> · <span class="u-cf13">{{ r.un }}</span></sc-if></span></div></sc-for>
       </div>
     </sc-if>
     <sc-if value="{{ hzTArea }}">
@@ -454,7 +454,7 @@
             <div style="flex:1;min-width:200px">
               <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><span style="font-size:16px;font-weight:800;color:var(--ink)">{{ hzBagCard.name }}</span><span class="u-fc2">{{ hzBagCard.rank }}</span><span style="font-size:11px;color:var(--text-3);font-family:var(--font-num)">ID {{ hzBagCard.uid }}</span></div>
               <div style="font-size:12px;color:var(--text-2);line-height:1.7;margin-top:4px;white-space:pre-wrap">{{ hzBagCard.word }}</div>
-              <div style="font-size:11px;color:var(--text-3);margin-top:3px"><sc-if value="{{ hzBagCard.twitter }}">{{ hzBagCard.twitter }}・</sc-if>目前隊伍「{{ hzBagCard.deckName }}」<sc-if value="{{ hzBagCard.hasCustom }}">・自訂名片：{{ hzBagCard.custom }}</sc-if></div>
+              <div style="font-size:11px;color:var(--text-3);margin-top:3px"><sc-if value="{{ hzBagCard.twitter }}">{{ hzBagCard.twitter }} · </sc-if>目前隊伍「{{ hzBagCard.deckName }}」<sc-if value="{{ hzBagCard.hasCustom }}"> · 自訂名片：{{ hzBagCard.custom }}</sc-if></div>
             </div>
           </div>
           <sc-if value="{{ hzBagCard.hasHonors }}">
@@ -463,7 +463,7 @@
               <sc-for list="{{ hzBagCard.honors }}" as="h" hint-placeholder-count="3"><div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--r-md);background:var(--card-2);min-width:0">
                 <sc-if value="{{ h.bonds }}"><span style="display:inline-flex;align-items:center;flex:none"><img src="{{ h.c1 }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="28" height="28" style="width:28px;height:28px;border-radius:50%"><img src="{{ h.c2 }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="28" height="28" style="width:28px;height:28px;border-radius:50%;margin-left:-8px"></span></sc-if>
                 <sc-if value="{{ h.hasBg }}"><span style="position:relative;flex:none;width:114px;height:24px"><img src="{{ h.bg }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="114" height="24" style="width:114px;height:24px;object-fit:contain;border-radius:var(--r-xs)"><sc-if value="{{ h.hasRk }}"><img src="{{ h.rk }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="114" height="24" style="position:absolute;left:0;top:0;width:114px;height:24px;object-fit:contain"></sc-if></span></sc-if>
-                <span style="flex:1;min-width:0"><span style="display:block;font-size:12px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ h.name }}</span><span style="display:block;font-size:11px;color:var(--text-3)">{{ h.typeName }}・{{ h.lv }}<sc-if value="{{ h.at }}">・{{ h.at }}</sc-if><sc-if value="{{ h.word }}">・{{ h.word }}</sc-if></span></span>
+                <span style="flex:1;min-width:0"><span style="display:block;font-size:12px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ h.name }}</span><span style="display:block;font-size:11px;color:var(--text-3)">{{ h.typeName }} · {{ h.lv }}<sc-if value="{{ h.at }}"> · {{ h.at }}</sc-if><sc-if value="{{ h.word }}"> · {{ h.word }}</sc-if></span></span>
               </div></sc-for>
             </div>
           </sc-if>
@@ -486,7 +486,7 @@
             <sc-for list="{{ hzHonorRows }}" as="h" hint-placeholder-count="20"><div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--r-md);background:var(--card-2);min-width:0">
                 <sc-if value="{{ h.bonds }}"><span style="display:inline-flex;align-items:center;flex:none"><img src="{{ h.c1 }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="28" height="28" style="width:28px;height:28px;border-radius:50%"><img src="{{ h.c2 }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="28" height="28" style="width:28px;height:28px;border-radius:50%;margin-left:-8px"></span></sc-if>
                 <sc-if value="{{ h.hasBg }}"><span style="position:relative;flex:none;width:114px;height:24px"><img src="{{ h.bg }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="114" height="24" style="width:114px;height:24px;object-fit:contain;border-radius:var(--r-xs)"><sc-if value="{{ h.hasRk }}"><img src="{{ h.rk }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="114" height="24" style="position:absolute;left:0;top:0;width:114px;height:24px;object-fit:contain"></sc-if></span></sc-if>
-                <span style="flex:1;min-width:0"><span style="display:block;font-size:12px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ h.name }}</span><span style="display:block;font-size:11px;color:var(--text-3)">{{ h.typeName }}・{{ h.lv }}<sc-if value="{{ h.at }}">・{{ h.at }}</sc-if><sc-if value="{{ h.word }}">・{{ h.word }}</sc-if></span></span>
+                <span style="flex:1;min-width:0"><span style="display:block;font-size:12px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ h.name }}</span><span style="display:block;font-size:11px;color:var(--text-3)">{{ h.typeName }} · {{ h.lv }}<sc-if value="{{ h.at }}"> · {{ h.at }}</sc-if><sc-if value="{{ h.word }}"> · {{ h.word }}</sc-if></span></span>
               </div></sc-for>
           </div>
           <sc-if value="{{ hzHonorHasMore }}"><button type="button" onClick="{{ onHzHonorMore }}" style="margin-top:10px;width:100%;padding:9px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:700;cursor:pointer">再顯示更多（還有 {{ hzHonorMoreN }} 個）</button></sc-if>
@@ -494,7 +494,7 @@
         <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 14px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:10px">
           <div class="u-ffc14" style="margin-bottom:8px">羈絆稱號</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:6px">
-            <sc-for list="{{ hzBondRows }}" as="b" hint-placeholder-count="12"><div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--r-md);background:var(--card-2)"><span style="display:inline-flex;flex:none"><img src="{{ b.c1 }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="28" height="28" style="width:28px;height:28px;border-radius:50%"><img src="{{ b.c2 }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="28" height="28" style="width:28px;height:28px;border-radius:50%;margin-left:-8px"></span><span style="flex:1;min-width:0"><span style="display:block;font-size:12px;font-weight:700;color:var(--ink)">{{ b.n }}</span><span style="display:block;font-size:11px;color:var(--text-3)">{{ b.lv }}<sc-if value="{{ b.at }}">・{{ b.at }}</sc-if></span></span></div></sc-for>
+            <sc-for list="{{ hzBondRows }}" as="b" hint-placeholder-count="12"><div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--r-md);background:var(--card-2)"><span style="display:inline-flex;flex:none"><img src="{{ b.c1 }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="28" height="28" style="width:28px;height:28px;border-radius:50%"><img src="{{ b.c2 }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="28" height="28" style="width:28px;height:28px;border-radius:50%;margin-left:-8px"></span><span style="flex:1;min-width:0"><span style="display:block;font-size:12px;font-weight:700;color:var(--ink)">{{ b.n }}</span><span style="display:block;font-size:11px;color:var(--text-3)">{{ b.lv }}<sc-if value="{{ b.at }}"> · {{ b.at }}</sc-if></span></span></div></sc-for>
           </div>
         </div>
       </sc-if>
@@ -528,7 +528,7 @@
             <sc-for list="{{ hzBagEvents }}" as="e" hint-placeholder-count="8">
               <div style="padding:8px 0;border-top:1px solid var(--border)">
                 <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><span style="font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ e.no }}</span><span style="font-size:13px;font-weight:800;color:var(--ink)">{{ e.n }}</span><span class="u-fc2">{{ e.t }}</span><span class="u-f1"></span><span style="font-size:12px;font-weight:800;color:{{ e.rc }}">{{ e.rank }}</span></div>
-                <div style="font-size:11px;color:var(--text-3);margin-top:2px">{{ e.when }}・活動 P <b style="color:var(--ink);font-family:var(--font-num)">{{ e.pts }}</b></div>
+                <div style="font-size:11px;color:var(--text-3);margin-top:2px">{{ e.when }} · 活動 P <b style="color:var(--ink);font-family:var(--font-num)">{{ e.pts }}</b></div>
                 <sc-if value="{{ e.hasWl }}"><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><sc-for list="{{ e.wl }}" as="w" hint-placeholder-count="5"><span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 4px;border-radius:999px;background:var(--card-2);font-size:11px;color:var(--text-2)"><img src="{{ w.img }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="20" height="20" style="width:20px;height:20px;border-radius:50%">{{ w.n }} <b style="color:var(--ink)">{{ w.rank }}</b> {{ w.pts }}</span></sc-for></div></sc-if>
               </div>
             </sc-for>
@@ -578,7 +578,7 @@
       <!-- 原始資料 -->
       <sc-if value="{{ hzBagIsRaw }}">
         <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 14px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:10px">
-          <div class="u-fc2" style="margin-bottom:8px">{{ hzBagRawSum }}・每一列是 Haruki 給的一個區塊：筆數與第一筆的欄位名</div>
+          <div class="u-fc2" style="margin-bottom:8px">{{ hzBagRawSum }} · 每一列是 Haruki 給的一個區塊：筆數與第一筆的欄位名</div>
           <sc-for list="{{ hzBagRaw }}" as="r" hint-placeholder-count="30"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:5px 0;border-top:1px solid var(--border);font-size:12px"><span style="font-family:var(--font-num);color:var(--accent-deep);font-weight:700">{{ r.key }}</span><span style="color:var(--ink);font-weight:700">{{ r.label }}</span><span style="color:var(--text-2)">{{ r.n }}</span><span style="color:var(--text-3);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%">{{ r.sample }}</span></div></sc-for>
         </div>
       </sc-if>
@@ -629,7 +629,7 @@
       </div>
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:13px 15px;background:var(--card)">
         <div style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:4px">本站用到的 Team Haruki 開源專案</div>
-        <sc-for list="{{ hzRepos }}" as="r" hint-placeholder-count="5"><div style="padding:6px 0;border-top:1px solid var(--border)"><a href="{{ r.url }}" target="_blank" rel="noopener" style="font-size:13px;font-weight:800;color:var(--accent-deep)">{{ r.n }}</a><div style="font-size:11px;color:var(--text-3);line-height:1.7">{{ r.d }}・本站用在：{{ r.use }}</div></div></sc-for>
+        <sc-for list="{{ hzRepos }}" as="r" hint-placeholder-count="5"><div style="padding:6px 0;border-top:1px solid var(--border)"><a href="{{ r.url }}" target="_blank" rel="noopener" style="font-size:13px;font-weight:800;color:var(--accent-deep)">{{ r.n }}</a><div style="font-size:11px;color:var(--text-3);line-height:1.7">{{ r.d }} · 本站用在：{{ r.use }}</div></div></sc-for>
       </div>
     </div>
     </sc-if>

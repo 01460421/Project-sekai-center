@@ -31,7 +31,7 @@
       <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="rank">活動排名</button>
       <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="analysis">分析中心</button>
       <button type="button" class="set-btn" onClick="{{ onDbRelated }}" data-p="calc" data-patch="{{ evMoyuPatch }}">摸魚表</button>
-      <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="bonuscards">加分卡參考</button>
+      <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="bonuscards">加成卡參考</button>
       <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="borderdb">榜線資料庫</button>
       <button type="button" class="set-btn" onClick="{{ onIcsEvent }}" title="下載 .ics，加進手機或桌面行事曆"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="flex:none;vertical-align:-2px;margin-right:5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.8h17M8 3v4M16 3v4"/></svg>加入行事曆（.ics）</button>
       <sc-if value="{{ evHasStory }}"><button type="button" class="set-btn" onClick="{{ onDbRelated }}" data-p="story" data-patch="{{ evStoryPatch }}">閱讀劇情（{{ evStoryN }}）</button></sc-if>
@@ -49,9 +49,9 @@
             </sc-for>
           </div>
         </sc-if>
-        <sc-if value="{{ noPlayer }}"><div style="font-size:13px;color:var(--text-2);line-height:1.7;margin-bottom:10px">綁定 Player ID 後，這裡會顯示你的名次、時速與周回，榜線表也會算出你和每條線的差距。</div>
-          <div class="pid-bind"><input type="text" inputmode="numeric" aria-label="Player ID" aria-describedby="ev-pid-hint" placeholder="Player ID（純數字）" value="{{ pidInput }}" onInput="{{ onField }}" data-k="pidInput" onKeyDown="{{ onPidKey }}"><button type="button" onClick="{{ onBind }}">綁定</button></div>
-          <div id="ev-pid-hint" class="pid-hint">在遊戲左上角頭像 → 個人檔案可以看到 Player ID（只存在這台裝置）。</div>
+        <sc-if value="{{ noPlayer }}"><div style="font-size:13px;color:var(--text-2);line-height:1.7;margin-bottom:10px">綁定玩家 ID 後，這裡會顯示你的名次、時速與周回，榜線表也會算出你和每條線的差距。</div>
+          <div class="pid-bind"><input type="text" inputmode="numeric" aria-label="玩家 ID" aria-describedby="ev-pid-hint" placeholder="玩家 ID（純數字）" value="{{ pidInput }}" onInput="{{ onField }}" data-k="pidInput" onKeyDown="{{ onPidKey }}"><button type="button" onClick="{{ onBind }}">綁定</button></div>
+          <div id="ev-pid-hint" class="pid-hint">在遊戲左上角頭像 → 個人檔案可以看到玩家 ID（只存在這台裝置）。</div>
           <div role="alert" style="font-size:12px;color:var(--lim-fg);margin-top:4px">{{ playerErr }}</div></sc-if>
       </div>
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:18px 20px;background:var(--card);box-shadow:var(--sh-sm)">
@@ -75,12 +75,12 @@
             <sc-for list="{{ evTiers }}" as="t" hint-placeholder-count="6">
               <span style="font-weight:800;color:var(--ink);font-family:var(--font-num)">{{ t.t }}</span>
               <span style="font-family:var(--font-num);color:var(--text);text-align:right;font-variant-numeric:tabular-nums">{{ t.score }}</span>
-              <span style="font-family:var(--font-num);color:var(--accent-deep);font-weight:700;text-align:right;font-variant-numeric:tabular-nums">{{ t.proj }}<sc-if value="{{ t.range }}"><span style="display:block;font-size:11px;color:var(--text-3);font-weight:600">{{ t.range }}</span></sc-if></span>
+              <span style="font-family:var(--font-num);color:var(--accent-deep);font-weight:700;text-align:right;font-variant-numeric:tabular-nums">{{ t.proj }}<sc-if value="{{ t.range }}"><span style="display:block;font-size:12px;color:var(--text-2);font-weight:600">{{ t.range }}</span></sc-if></span>
               <sc-if value="{{ hasPlayer }}"><span style="font-size:12px;font-weight:700;color:{{ t.gapFg }};white-space:nowrap;text-align:right;font-family:var(--font-num);font-variant-numeric:tabular-nums">{{ t.gap }}</span></sc-if>
             </sc-for>
           </div>
           <div style="font-size:11px;color:var(--text-3);margin-top:8px">{{ evPredNote }}</div>
-          <sc-if value="{{ noPlayer }}"><div style="font-size:11px;color:var(--text-3);margin-top:4px">綁定 Player ID 後會多一欄你和每條線的差距。</div></sc-if>
+          <sc-if value="{{ noPlayer }}"><div style="font-size:11px;color:var(--text-3);margin-top:4px">綁定玩家 ID 後會多一欄你和每條線的差距。</div></sc-if>
         </sc-if>
         <sc-if value="{{ evNoTiers }}"><div class="u-fc19">榜線資料載入中，或暫時拿不到（每分鐘會自動重試）。</div></sc-if>
       </div>
@@ -102,12 +102,12 @@
       </div>
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:18px 20px;background:var(--card);box-shadow:var(--sh-sm)">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:10px">
-          <div style="display:flex;align-items:center;gap:9px"><span class="u-whbbb7"></span><span class="u-ffc0">加分卡 <span style="font-size:12px;color:var(--text-3);font-weight:700">{{ evBonusN }}</span></span></div>
+          <div style="display:flex;align-items:center;gap:9px"><span class="u-whbbb7"></span><span class="u-ffc0">加成卡 <span style="font-size:12px;color:var(--text-3);font-weight:700">{{ evBonusN }}</span></span></div>
           <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="bonuscards">完整參考</button>
         </div>
         <sc-if value="{{ evRulesText }}"><div style="margin:-2px 0 10px;padding:9px 12px;border-radius:var(--r-md);background:color-mix(in oklab,var(--accent) 10%,transparent);font-size:12px;color:var(--text-2);line-height:1.7">{{ evRulesText }}</div></sc-if>
-        <sc-if value="{{ evBonusLoad }}"><div class="u-fc19">載入加分卡…</div></sc-if>
-        <sc-if value="{{ evNoBonus }}"><div class="u-fc19">這期還沒有加分卡資料。</div></sc-if>
+        <sc-if value="{{ evBonusLoad }}"><div class="u-fc19">載入加成卡…</div></sc-if>
+        <sc-if value="{{ evNoBonus }}"><div class="u-fc19">這期還沒有加成卡資料。</div></sc-if>
         <sc-if value="{{ evHasBonus }}">
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px">
             <sc-for list="{{ evBonus }}" as="c" hint-placeholder-count="10">

@@ -46,7 +46,7 @@ export function exMembers() {
       out.exRows = page(all, 48).map(x => {
         const st = this.exStatus(x, now), e = endOf(x), left = st === 'now' && e ? Math.ceil((e * 1000 - now) / 86400000) : 0;
         return { id: x[0], name: x[2] || ('兌換所 #' + x[0]), cat: CAT[x[1]] || x[1], n: x[6].length + ' 項',
-          stat: ST[st][0] + (st === 'now' ? (e ? '・剩 ' + left + ' 天' : '・常駐') : ''), statBg: ST[st][1], statFg: this.fgOn(ST[st][1]),
+          stat: ST[st][0] + (st === 'now' ? (e ? ' · 剩 ' + left + ' 天' : ' · 常駐') : ''), statBg: ST[st][1], statFg: this.fgOn(ST[st][1]),
           when: st === 'soon' ? (far(x[3]) ? '開始日未定' : per(x[3]) + ' 開始') : e ? per(x[3]) + ' ～ ' + per(x[4]) : '常駐', dim: st === 'end' ? '.6' : '1' };
       });
       const x = d && pick('ex') != null ? d.shops.find(y => y[0] === pick('ex')) : null;
@@ -63,7 +63,7 @@ export function exMembers() {
           chips: [], rows: [], colors: [],
           text: noRew ? noRew + ' 項是台服獨有、日服沒有的項目，獎勵內容官方資料沒有公開，只列價格。' : '',
           list: items.map(i => ({ name: i[2] ? i[2].map(r => this.exName(r)).join('、') : '（獎勵內容未公開）', hasImg: !!thumb(i[2] && i[2][0]), img: thumb(i[2] && i[2][0]),
-            sub: i[1].map(c => this.exName(c)).join('＋') + (i[3] ? '・限 ' + i[3] + ' 次' : '') + (RC[i[4]] ? '・' + RC[i[4]] : '') + (i[6] && i[6] !== x[4] ? '・至 ' + per(i[6]) : '') })),
+            sub: i[1].map(c => this.exName(c)).join('＋') + (i[3] ? ' · 限 ' + i[3] + ' 次' : '') + (RC[i[4]] ? ' · ' + RC[i[4]] : '') + (i[6] && i[6] !== x[4] ? ' · 至 ' + per(i[6]) : '') })),
           listTitle: '兌換項目（左：獎勵　右：價格，依價格排序）', listGrid: false };
       }
       return view;

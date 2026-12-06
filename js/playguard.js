@@ -22,7 +22,7 @@
    · 統計：卡住、重載、放棄、重複前進、背景被擋重試都送匿名統計碼（teleErr，管理頁「流量與錯誤」看得到），同一則一分鐘一次。
    · 安全閥：localStorage 'sekai-pg' = '0' 時整個不裝。 */
 
-import { notice } from '/js/errmsg.js?v=cc88c45ab3';
+import { notice } from '/js/errmsg.js?v=f58e7e6853';
 
 const TICK = 1000, STALL = 8000, FROZEN = 15000, MAX_TRY = 4, WAIT = 8000, HOLD = 30000, CALM = 30000, BF_MAX = 30 * 60000, DBL = 2500;
 let A = null, H = {}, iv = 0, hold = null, bf = null, bgBlk = null, userAct = 0;

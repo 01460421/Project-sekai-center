@@ -14,7 +14,7 @@
     <sc-if value="{{ gsReady }}">
     <div class="gs-wrap">
       <div class="gs-hero"><sc-if value="{{ gsLogo }}"><img class="gs-logo" src="{{ gsLogo }}" referrerpolicy="no-referrer" decoding="async" alt="" onError="{{ onImgErr }}" data-fb="hidden"></sc-if>
-        <div style="flex:1;min-width:180px"><div class="gs-title">{{ gsName }}</div><div class="u-fc2">{{ gsId }}・{{ gsPeriod }}・{{ gsSrcNote }}</div>
+        <div style="flex:1;min-width:180px"><div class="gs-title">{{ gsName }}</div><div class="u-fc2">{{ gsId }} · {{ gsPeriod }} · {{ gsSrcNote }}</div>
           <div class="gs-pills"><sc-for list="{{ gsRates }}" as="r" hint-placeholder-count="3"><span class="gs-pill"><i class="gs-dot" style="background:{{ r.c }}"></i>{{ r.n }} {{ r.rate }}</span></sc-for><sc-if value="{{ gsHasPu }}"><span class="gs-pill" style="border-color:#f0619e;color:#f0619e"><i class="gs-dot" style="background:#f0619e"></i>{{ gsPuText }}</span></sc-if></div>
         </div></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
@@ -26,13 +26,13 @@
       </div>
       <sc-if value="{{ gsHasPu }}"><div><div class="u-fc2" style="font-weight:800;margin-bottom:6px">本期 PICK UP（點卡片到卡片技能庫看技能）</div><div style="display:flex;gap:7px;flex-wrap:wrap"><sc-for list="{{ gsPu }}" as="c" hint-placeholder-count="4"><button type="button" class="gs-card gs-mini" style="--gs-c:#f0619e" onClick="{{ onGsCard }}" data-id="{{ c.id }}" title="{{ c.name }}" aria-label="{{ c.name }}"><img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" decoding="async" alt="" onError="{{ onImgErr }}" data-fb="opacity"></button></sc-for></div></div></sc-if>
       <div class="gs-acts"><sc-for list="{{ gsBtns }}" as="b" hint-placeholder-count="2"><button type="button" class="gs-btn" style="background:{{ b.bg }};color:{{ b.fg }}" onClick="{{ onGsSpin }}" data-n="{{ b.n }}" data-guard="{{ b.guard }}" data-cost="{{ b.cost }}" data-ct="{{ b.ct }}">{{ b.label }}<sc-if value="{{ b.guardLabel }}"><span class="gs-cost">{{ b.guardLabel }}</span></sc-if><span class="gs-cost">{{ b.costLabel }}</span></button></sc-for><button type="button" class="gs-btn gs-ghost" onClick="{{ onGsReset }}">重置</button></div>
-      <div class="gs-kpis"><div class="gs-kpi"><span>已抽</span><b>{{ gsPulls }}</b></div><div class="gs-kpi"><span>消耗石</span><b>{{ gsSpent }}</b></div><div class="gs-kpi"><span>★4 種類</span><b>{{ gsGot4 }}</b></div><div class="gs-kpi"><span>PU 入手</span><b>{{ gsGotPk }}</b></div><div class="gs-kpi"><span>距天井</span><b>{{ gsCeilLeft }}</b></div><div class="gs-kpi"><span>招募點數</span><b>{{ gsBpt }}</b></div></div>
+      <div class="gs-kpis"><div class="gs-kpi"><span>已抽</span><b>{{ gsPulls }}</b></div><div class="gs-kpi"><span>已花水晶</span><b>{{ gsSpent }}</b></div><div class="gs-kpi"><span>★4 種類</span><b>{{ gsGot4 }}</b></div><div class="gs-kpi"><span>PU 入手</span><b>{{ gsGotPk }}</b></div><div class="gs-kpi"><span>距天井</span><b>{{ gsCeilLeft }}</b></div><div class="gs-kpi"><span>招募點數</span><b>{{ gsBpt }}</b></div></div>
       <div style="display:flex;justify-content:flex-end"><button type="button" class="set-btn" onClick="{{ onShareCard }}" data-kind="gachasim">分享結果</button></div>
       <div class="gs-ceil"><i style="width:{{ gsCeilPct }}"></i></div>
       <div class="u-fc2">{{ gsBptLine }}<sc-if value="{{ gsBptGot }}"><br>已領保底：{{ gsBptGot }}</sc-if></div>
       <sc-if value="{{ gsHasHist }}"><div class="gs-grid"><sc-for list="{{ gsCells }}" as="c" hint-placeholder-count="10"><div class="gs-slot"><button type="button" class="gs-card" style="--gs-c:{{ c.col }};animation:{{ c.anim }}" onClick="{{ onGsCard }}" data-id="{{ c.id }}" title="{{ c.name }}" aria-label="{{ c.name }}（{{ c.rar }}）"><img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" decoding="async" alt="" onError="{{ onImgErr }}" data-fb="opacity"><sc-if value="{{ c.pu }}"><span class="gs-pu">PICK UP</span></sc-if><sc-if value="{{ c.hi }}"><span class="gs-shine" style="animation:{{ c.shine }}"></span></sc-if></button><div class="gs-rar" style="color:{{ c.col }}">{{ c.rar }}</div><div class="gs-nm">{{ c.name }}</div></div></sc-for></div></sc-if>
       <sc-if value="{{ gsNoHist }}"><div class="u-fc2">選好卡池後按上面的按鈕開抽。每次都是即時亂數，與遊戲同一套機率模型。</div></sc-if>
-      <sc-if value="{{ gsHasStat }}"><div class="gs-stat"><div class="gs-h">抽卡統計・累計 {{ gsTot }} 抽</div><div class="u-fc2" style="margin:2px 0 4px">長條為實際出現率，直線刻度為官方公告機率</div>
+      <sc-if value="{{ gsHasStat }}"><div class="gs-stat"><div class="gs-h">抽卡統計 · 累計 {{ gsTot }} 抽</div><div class="u-fc2" style="margin:2px 0 4px">長條為實際出現率，直線刻度為官方公告機率</div>
         <sc-for list="{{ gsStat }}" as="r" hint-placeholder-count="3"><div class="gs-row"><span style="font-weight:800;color:{{ r.c }}">{{ r.n }}</span><span class="gs-bar"><i style="width:{{ r.w }};background:{{ r.c }}"></i><u style="left:{{ r.mark }}"></u></span><span class="u-t4">{{ r.got }}</span><span class="u-t4 u-fc2">{{ r.pct }} / {{ r.rate }}</span></div></sc-for>
         <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:9px;font-size:12px;color:var(--text-3)"><span>PU 抽中 <b>{{ gsPkHits }}</b> 次</span><span>平均 <b>{{ gsAvgGap }}</b> 抽出一張 ★4</span><span>已連續 <b>{{ gsSince4 }}</b> 抽沒 ★4</span></div></div></sc-if>
       <div class="u-fc2">模型：先依 gachaCardRarityRates 抽稀有度，再於該稀有度內依 gachaDetails 的 weight 加權抽卡；保底照 gachaBehaviors 的 over_rarity_3_once／over_rarity_4_once（最後一抽至少 ★3／★4）。天井以 300 抽計；招募點數付費 1 點、免費與券 0.5 點，50 點保底未持有常駐 ★4、100 點保底該池 PU（模擬器不知道你的倉庫，以本次沒抽到的代替）。<span>{{ gsScope }}</span></div>
@@ -71,7 +71,7 @@
         <div class="gc-kv"><span>可抽次數（現有水晶）</span><b>{{ gcAfford }} 抽</b></div>
         <div class="gc-kv"><span>預算內至少中 1 張</span><b class="gc-big">{{ gcPAff }}</b></div>
         <div class="gc-kv"><span>期望抽數（無天井）</span><b>{{ gcENo }} 抽 ≈ {{ gcENoCry }} 水晶</b></div>
-        <div class="gc-kv"><span>期望抽數（抽到即停・天井 {{ gcCeil }}）</span><b>{{ gcECeil }} 抽</b></div>
+        <div class="gc-kv"><span>期望抽數（抽到即停 · 天井 {{ gcCeil }}）</span><b>{{ gcECeil }} 抽</b></div>
         <div class="gc-kv"><span>目前貼紙</span><b>{{ gcStickers }} 張（可換 {{ gcVouchers }} 券）</b></div>
         <div class="gc-kv"><span>距天井保底</span><b class="gc-big">{{ gcToCeil }} 水晶</b></div>
         <div class="u-fc2">{{ gcNote }}</div>

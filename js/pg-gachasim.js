@@ -21,7 +21,7 @@ export function pgGachasimMembers() {
       (g.gachaBehaviors || []).filter(b => b.spinCount).forEach(b => {
         const key = [b.spinCount, b.costResourceType, b.costResourceQuantity, b.gachaBehaviorType].join(':'); if (seen.has(key)) return; seen.add(key);
         const gm = /over_rarity_(\d)/.exec(b.gachaBehaviorType || ''), guard = gm ? +gm[1] : 0, ct = b.costResourceType || '', qty = b.costResourceQuantity, bt = b.gachaBehaviorType || '', isJewel = /jewel/.test(ct);
-        const cost = (!ct || qty == null) ? (/once_a_week/.test(bt) ? '通行證每週免費' : /once_a_day/.test(bt) ? '通行證每日免費' : '免費') : /paid_jewel/.test(ct) ? ('付費 ' + qty + ' 石') : isJewel ? (qty + ' 石') : (qty + ' 券');
+        const cost = (!ct || qty == null) ? (/once_a_week/.test(bt) ? '通行證每週免費' : /once_a_day/.test(bt) ? '通行證每日免費' : '免費') : /paid_jewel/.test(ct) ? ('付費水晶 ' + qty + ' 顆') : isJewel ? ('水晶 ' + qty + ' 顆') : (qty + ' 張券');
         btns.push({ n: b.spinCount, guard: String(guard), cost: isJewel && qty != null ? qty : 0, ct, label: b.spinCount === 1 ? '單抽' : b.spinCount + ' 連', costLabel: cost, guardLabel: guard ? (b.spinCount === 1 ? '必出★' + guard : '保底★' + guard + '↑') : '', bg: b.spinCount === 1 ? 'var(--card)' : 'var(--cta)', fg: b.spinCount === 1 ? 'var(--ink)' : '#fff' });
       });
       const got4 = Object.keys(P.got).filter(id => { const c = cardOf[id]; return c && this.gsRank(c[2]) >= 4; }).length;
@@ -30,7 +30,7 @@ export function pgGachasimMembers() {
       const hasCeil = btns.some(b => b.n >= 10 || b.cost > 0);   // 只有免費單抽的通行證池沒有天井
       const flip = P.spinN % 2 ? 'gsFlipA' : 'gsFlipB', glow = P.spinN % 2 ? 'gsGlowA' : 'gsGlowB';   // 兩套同樣的 keyframes 輪流用，每次開抽動畫才會重播
       const cells = P.hist.map((x, i) => { const c = cardOf[x.id] || [], ri = RAR[x.r] || ['?', '#888'], hi = this.gsRank(x.r) >= 4, col = x.pu ? '#f0619e' : ri[1], dly = (i * 0.07).toFixed(2) + 's';
-        return { id: x.id, img: c[8] ? this.cardImg(c[8], c[2]) : '', name: c[7] || '', rar: ri[0] + (x.bonus ? '・' + x.bonus + ' 點保底' : ''), col, pu: x.pu, hi,
+        return { id: x.id, img: c[8] ? this.cardImg(c[8], c[2]) : '', name: c[7] || '', rar: ri[0] + (x.bonus ? ' · ' + x.bonus + ' 點保底' : ''), col, pu: x.pu, hi,
           anim: flip + ' .5s cubic-bezier(.3,1.4,.5,1) ' + dly + ' both,' + glow + ' 1.2s ease-out ' + dly + ' both', shine: hi ? ('gsShine 1s ease-out ' + (i * 0.07 + 0.35).toFixed(2) + 's both') : 'none' }; });
       const tot = P.pulls;
       const stat = P.rates.map(rt => { const ri = RAR[rt.r] || [rt.r, '#888'], got = P.tally[rt.r] || 0, pct = tot ? got / tot * 100 : 0, scale = Math.max(rt.rate * 2, pct * 1.15, 1);
@@ -46,7 +46,7 @@ export function pgGachasimMembers() {
         gsLogo: g.assetbundleName ? this.ASSET + '/gacha/' + g.assetbundleName + '/logo/logo.webp' : '',
         gsRates: P.rates.map(rt => ({ n: (RAR[rt.r] || [rt.r])[0], c: (RAR[rt.r] || ['', '#888'])[1], rate: rt.rate + '%' })),
         gsHasPu: pk.length > 0, gsPuN: pk.length, gsPuEach: puEach.toFixed(puEach > 0 && puEach < 0.1 ? 3 : 2) + '%',
-        gsPuText: 'PU ' + pk.length + ' 張' + (puEach > 0 ? '・每張 ' + puEach.toFixed(puEach < 0.1 ? 3 : 2) + '%' : ''),   // 算不出 PU 權重時不寫「每張 0.00%」
+        gsPuText: 'PU ' + pk.length + ' 張' + (puEach > 0 ? ' · 每張 ' + puEach.toFixed(puEach < 0.1 ? 3 : 2) + '%' : ''),   // 算不出 PU 權重時不寫「每張 0.00%」
         gsGidCur: String(g.id), gsPick: L.slice(0, 80).map(x => ({ v: String(x.id), n: (x.startAt ? ms(x.startAt) + '　' : '') + (x.name || ('#' + x.id)) })), gsPu: pk.map(c => ({ id: c[0], img: this.cardImg(c[8], c[2]), name: c[7] })),
         gsBtns: btns, gsOpts: L.slice(0, 60).map(x => ({ v: String(x.id), n: '#' + x.id + ' ' + (x.name || '') })),
         gsPulls: P.pulls.toLocaleString(), gsSpent: P.spent.toLocaleString(), gsGot4: got4, gsGotPk: gotPk + '/' + pk.length, gsCeilLeft: hasCeil ? ceilLeft : '—', gsBpt: P.bpt, gsCeilPct: ceilPct.toFixed(1) + '%',
@@ -94,7 +94,7 @@ export function pgGachasimMembers() {
           way: doneNow ? '—' : '付費 ' + nPaid + ' 抽（' + (nPaid * 300).toLocaleString() + ' 付費水晶）\n或免費 ' + nFree + ' 抽（' + (nFree * 300).toLocaleString() + ' 水晶）\n或 ' + nFree + ' 張券' };
       });
       return {
-        gcTargets: chip('gcTarget', [['0.004', '指定 PU ★4（0.4%）'], ['0.03', '任一 ★4・一般池（3%）'], ['0.06', '任一 ★4・Fes 池（6%）'], ['0.03b', '生日限定卡（3%）']], tv),
+        gcTargets: chip('gcTarget', [['0.004', '指定 PU ★4（0.4%）'], ['0.03', '任一 ★4 · 一般池（3%）'], ['0.06', '任一 ★4 · Fes 池（6%）'], ['0.03b', '生日限定卡（3%）']], tv),
         gcCrystal: crystal, gcPulled: pulled, gcVoucher: voucher, gcBday: bday, gcCeil: ceil,
         gcAfford: afford.toLocaleString(), gcPAff: (pAff * 100).toFixed(1) + '%', gcENo: eNo.toFixed(0), gcENoCry: Math.round(eNo * 300).toLocaleString(), gcECeil: eCeil.toFixed(1),
         gcStickers: pulled.toLocaleString(), gcVouchers: Math.floor(pulled / 10), gcToCeil: toCeil.toLocaleString(), gcNote: note, gcBars: bars, gcHalf: Math.round(ceil / 2) + ' 抽', gcBarPick: (bars[bi] || {}).t || '',

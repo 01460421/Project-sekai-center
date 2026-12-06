@@ -33,8 +33,8 @@ export function mount(app) {
       const mine = mem.filter(f => (f.cid || 0) === cid), first = mine[0] || hit[0], name = gname(first);
       return {
         id: k, name, group: name, desc: first.desc, cid,
-        pvs: mine.map(f => ({ src: thumb(f.id), alt: name + (f.cid ? '・' + cname(f.cid) : '') + (tier(f) ? '・' + tier(f) : ''), tier: tier(f) })),
-        hasAvs: cids.length > 1, hitN: hit.length, cnt: cids.length > 1 ? cids.length + ' 位角色・' + mem.length + ' 款' : mem.length > 1 ? mem.length + ' 款' : '',
+        pvs: mine.map(f => ({ src: thumb(f.id), alt: name + (f.cid ? ' · ' + cname(f.cid) : '') + (tier(f) ? ' · ' + tier(f) : ''), tier: tier(f) })),
+        hasAvs: cids.length > 1, hitN: hit.length, cnt: cids.length > 1 ? cids.length + ' 位角色 · ' + mem.length + ' 款' : mem.length > 1 ? mem.length + ' 款' : '',
         avs: cids.length > 1 ? cids.map(c => ({ g: k, c, img: c ? app.charaSd(c) : thumb(mem.find(f => !f.cid).id), who: c ? cname(c) : name,
           on: c === cid ? 'true' : 'false', bd: c === cid ? ((app.CHARA_COLOR || {})[c] || 'var(--cta)') : 'transparent' })) : []
       };
@@ -52,7 +52,7 @@ export function mount(app) {
     };
     if (s.colTab === 'frame' && o && o.colRows) {
       const g = this.colFiltered(), n = g.reduce((a, x) => a + x.hitN, 0);
-      if (g.length) o.colCount = '共 ' + g.length + ' 個活動・' + n + ' 款邊框';
+      if (g.length) o.colCount = '共 ' + g.length + ' 個活動 · ' + n + ' 款邊框';
     }
     return o;
   };

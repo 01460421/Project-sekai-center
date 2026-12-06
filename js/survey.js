@@ -23,7 +23,7 @@ export const QUESTIONS = [
   { id: 'speed', k: 'fb', q: '網站的速度？', a: ['很順', '有點慢'] },
   { id: 'dense', k: 'fb', q: '每一頁的資訊量？', a: ['剛剛好', '太多太雜'] },
   { id: 'next', k: 'fb', q: '最希望我們先加強哪一邊？', a: ['資料準確與修正', '更多新功能'] },
-  { id: 'ai', k: 'fb', q: 'AI 功能（站內助手、歌詞辨識）？', a: ['常用', '很少用'] },
+  { id: 'ai', k: 'fb', q: 'AI 功能（AI 助手、歌詞辨識）？', a: ['常用', '很少用'] },
   // 對最近更新的看法（只收反饋，不改設定）
   { id: 'upfreq', k: 'fb', q: '最近的更新頻率？', a: ['剛剛好，繼續', '太頻繁，跟不上'] },
   { id: 'upnote', k: 'fb', q: '更新紀錄想看多詳細？', a: ['兩句重點就好', '想看完整說明'] },
@@ -120,7 +120,7 @@ export function openSurvey(o) {
     const f = el('div', 'sv-foot');
     const back = el('button', 'sv-btn', tr('上一題')); back.type = 'button'; back.disabled = i === 0; back.onclick = () => { if (i > 0) { i--; step(); } };
     f.appendChild(back);
-    f.appendChild(el('span', '', tr('匿名，不會記錄你的帳號或 Player ID')));
+    f.appendChild(el('span', '', tr('匿名，不會記錄你的帳號或玩家 ID')));
     card.appendChild(f);
     const first = opts.querySelector('.sv-opt'); if (first) first.focus({ preventScroll: true });
   }

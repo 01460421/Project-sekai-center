@@ -118,7 +118,7 @@
       <sc-if value="{{ wishNotEmpty }}">
       <section class="set-card" style="margin-bottom:12px">
         <!-- 說明換到標題下一行：手機上不再被擠成窄欄 -->
-        <div class="set-h"><b>收藏家具要多少材料</b><span style="flex-basis:100%">把想做的家具加入收藏（家具圖鑑 → 詳情的 ★），這裡加總製作素材；綁定 Player ID 可對照 Haruki 的持有量</span></div>
+        <div class="set-h"><b>收藏家具要多少材料</b><span style="flex-basis:100%">把想做的家具加入收藏（家具圖鑑 → 詳情的 ★），這裡加總製作素材；綁定玩家 ID 可對照 Haruki 的持有量</span></div>
         <sc-if value="{{ wishLoading }}"><div class="empty loading">載入家具資料…</div></sc-if>
         <sc-if value="{{ hasWish }}">
           <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px"><sc-for list="{{ wishFix }}" as="f" hint-placeholder-count="4"><button type="button" class="sm-btn" style="margin:0" onClick="{{ onDbPick }}" data-kind="fix" data-id="{{ f.id }}" data-num="1">{{ f.name }}</button></sc-for></div>
@@ -279,7 +279,7 @@
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px">
         <sc-for list="{{ exRows }}" as="x" hint-placeholder-count="8">
           <div role="button" tabindex="0" onClick="{{ onDbPick }}" data-kind="ex" data-id="{{ x.id }}" data-num="1" style="padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);cursor:pointer;opacity:{{ x.dim }}">
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="padding:1px 8px;border-radius:999px;background:{{ x.statBg }};color:{{ x.statFg }};font-size:11px;font-weight:800">{{ x.stat }}</span><span style="font-size:11px;font-weight:700;color:var(--text-3)">{{ x.cat }}・{{ x.n }}</span></div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="padding:1px 8px;border-radius:999px;background:{{ x.statBg }};color:{{ x.statFg }};font-size:11px;font-weight:800">{{ x.stat }}</span><span style="font-size:11px;font-weight:700;color:var(--text-3)">{{ x.cat }} · {{ x.n }}</span></div>
             <div style="font-size:14px;font-weight:800;color:var(--ink);margin-top:2px;line-height:1.4">{{ x.name }}</div>
             <div style="font-size:12px;color:var(--text-3);margin-top:4px">{{ x.when }}</div>
           </div>
@@ -577,7 +577,7 @@
               <div style="margin-top:6px;max-height:420px;overflow:auto;border-top:1px solid var(--border)">
                 <sc-for list="{{ stFindHits }}" as="h" hint-placeholder-count="4">
                   <button type="button" onClick="{{ onStOpen }}" data-kind="{{ h.kind }}" data-sid="{{ h.sid }}" data-abn="{{ h.abn }}" data-title="{{ h.title }}" data-sub="{{ h.sub }}" data-line="{{ h.line }}" style="display:block;width:100%;text-align:left;padding:8px 4px;border:0;border-bottom:1px solid var(--border);background:none;cursor:pointer;color:var(--text)">
-                    <span style="font-size:11px;color:var(--text-3)">{{ h.label }}・{{ h.title }}</span>
+                    <span style="font-size:11px;color:var(--text-3)">{{ h.label }} · {{ h.title }}</span>
                     <span style="display:block;font-size:13px;line-height:1.6"><b style="color:var(--ink)">{{ h.name }}</b>：{{ h.body }}</span>
                   </button>
                 </sc-for>

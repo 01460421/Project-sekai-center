@@ -267,7 +267,7 @@ export function makerMembers() {
     q = String(q || '').trim().toLowerCase(); if (!q) return [];
     const songs = this.state.songs || [], db = this._mkDb;
     return songs.filter(s => { const jp = db && db.jp[s.id] ? db.jp[s.id].title : ''; return String(s.title || '').toLowerCase().includes(q) || jp.toLowerCase().includes(q) || String(s.id) === q; }).slice(0, 12)
-      .map(s => ({ id: s.id, t: this.mkSongTitle(s, lang), sub: (this.mkTwTitle(s) && this.mkTwTitle(s) !== this.mkJpTitle(s) ? this.mkTwTitle(s) + '・' : '') + '#' + s.id + (s.composer ? '・' + s.composer : ''), img: ASSET + '/music/jacket/' + s.jkt + '/' + s.jkt + '.webp', jp: !!s.jp }));
+      .map(s => ({ id: s.id, t: this.mkSongTitle(s, lang), sub: (this.mkTwTitle(s) && this.mkTwTitle(s) !== this.mkJpTitle(s) ? this.mkTwTitle(s) + ' · ' : '') + '#' + s.id + (s.composer ? ' · ' + s.composer : ''), img: ASSET + '/music/jacket/' + s.jkt + '/' + s.jkt + '.webp', jp: !!s.jp }));
   },
 
   /* ===================== 模板資料與按鈕 ===================== */
@@ -575,7 +575,7 @@ export function makerMembers() {
       cpQ: cp.q, cpResults: this.mkSearch(cp.q, cp.lang), cpHasResults: !!cp.q.trim(),
       cpDbNote: !(s.songs || []).length ? (s.songErr || '曲庫載入中…') : '曲庫共 ' + s.songs.length + ' 首（台服 master 為主，日服補台服未實裝曲）。譜面檔來自素材鏡像的官方 SUS。',
       cpDiffHint: song ? this.mkSongTitle(song, cp.lang) : '先選一首歌（可以先挑難度）',
-      cpDiffs: DIFFS.map(d => { const lv = song && song.lv && song.lv[d], nt = song && song.nt && song.nt[d]; const has = !song || lv != null; return Object.assign({ v: d, n: d.toUpperCase(), sub: lv != null ? 'Lv.' + lv + (nt ? '・' + nt : '') : '', dis: !has, col: DIFF_COL[d] }, chip(!!song && d === C.diff && !C.custom, DIFF_COL[d])); }),
+      cpDiffs: DIFFS.map(d => { const lv = song && song.lv && song.lv[d], nt = song && song.nt && song.nt[d]; const has = !song || lv != null; return Object.assign({ v: d, n: d.toUpperCase(), sub: lv != null ? 'Lv.' + lv + (nt ? ' · ' + nt : '') : '', dis: !has, col: DIFF_COL[d] }, chip(!!song && d === C.diff && !C.custom, DIFF_COL[d])); }),
       cpWarn: cp.warn, cpHasWarn: !!cp.warn,
       cpMpc: MPC.map(n => Object.assign({ v: n, n: String(n) }, chip(cp.mpc === n))),
       cpCombo: !!cp.combo, cpBpm: !!cp.bpm, cpSkill: !!cp.skill,
@@ -698,7 +698,7 @@ export function makerMembers() {
       ctx.font = font('500', 19); ctx.fillStyle = '#aab0cc'; ctx.fillText(parts.join('　·　'), tx, 158);
     }
     /* 頁尾 */
-    { const y = H - 18, a = 'project-sekai-center.com／譜面預覽產生器　·　版面參考 pjsekai.moe', b = '譜面資料 © SEGA / Colorful Palette / Crypton Future Media　·　僅供學習與交流';
+    { const y = H - 18, a = 'project-sekai-center.com／譜面預覽產生器 · 版面參考 pjsekai.moe', b = '譜面資料 © SEGA / Colorful Palette / Crypton Future Media · 僅供學習與交流';
       ctx.font = font('500', 15); ctx.fillStyle = '#7f86a6';
       const two = ctx.measureText(a).width + ctx.measureText(b).width + 40 > W - PAD * 2;
       ctx.fillText(a, PAD, two ? y - 20 : y); ctx.textAlign = 'right'; ctx.fillText(b, W - PAD, y); ctx.textAlign = 'left'; }

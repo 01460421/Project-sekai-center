@@ -14,7 +14,7 @@
       <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
         <sc-if value="{{ recapHasLogo }}"><img src="{{ recapLogo }}" referrerpolicy="no-referrer" decoding="async" alt="" style="height:54px;max-width:170px;object-fit:contain" onError="{{ onImgErr }}" data-fb="hidden"></sc-if>
         <div style="flex:1;min-width:200px">
-          <div style="font-size:12px;color:var(--text-3);font-weight:700">{{ recapNo }}・{{ recapMeta }}</div>
+          <div style="font-size:12px;color:var(--text-3);font-weight:700">{{ recapNo }} · {{ recapMeta }}</div>
           <div style="font-size:20px;font-weight:800;color:var(--ink);line-height:1.3">{{ recapTitle }}</div>
           <div style="font-size:12px;color:var(--text-2)">{{ recapRange }}<sc-if value="{{ recapLive }}">　<span style="color:var(--warn);font-weight:700">進行中：這是到目前為止的紀錄</span></sc-if></div>
         </div>
@@ -50,7 +50,7 @@
         </svg>
         <div data-readout="recap" style="min-height:17px;user-select:none;font-size:12px;font-weight:700;color:var(--accent-deep);font-family:var(--font-num);opacity:0;transition:opacity .12s"></div>
         <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text-2);margin-top:4px">
-          <span>起 <b>{{ recapCFirst }}</b></span><span>終 <b>{{ recapCLast }}</b></span><span>{{ recapCN }} 筆・{{ recapCSpanLabel }}</span><span style="color:var(--text-3)">{{ recapCAxisNote }}</span>
+          <span>起 <b>{{ recapCFirst }}</b></span><span>終 <b>{{ recapCLast }}</b></span><span>{{ recapCN }} 筆 · {{ recapCSpanLabel }}</span><span style="color:var(--text-3)">{{ recapCAxisNote }}</span>
         </div>
         <sc-if value="{{ recapCutNote }}"><div style="margin-top:6px;padding:7px 11px;border-radius:var(--r-sm);background:color-mix(in oklab,var(--warn) 12%,transparent);font-size:12px;color:var(--text-2)">{{ recapCutNote }}</div></sc-if>
         <div style="margin-top:12px;font-size:13px;font-weight:800;color:var(--ink)">每日增量</div>
@@ -73,9 +73,9 @@
     </section>
 
     <section class="set-card">
-      <div class="set-h"><b>我的這期</b><span>綁定 Player ID 後，這裡會列出你的最終名次、分數與走勢</span></div>
-      <sc-if value="{{ recapNoPid }}"><div style="font-size:13px;color:var(--text-3)">還沒綁定 Player ID。</div><button type="button" class="set-btn set-btn-p" onClick="{{ onGo }}" data-p="settings" style="margin-top:8px">綁定 Player ID</button></sc-if>
-      <sc-if value="{{ recapMeNone }}"><div style="font-size:13px;color:var(--text-3);line-height:1.7">這一期沒有你的曲線：你這期沒有進前百。想留下自己的曲線，活動期間打開本站並綁定 ID，系統會自動記錄。</div><button type="button" class="set-btn" onClick="{{ onGo }}" data-p="lookup" style="margin-top:8px">用 Player ID 查名次 →</button></sc-if>
+      <div class="set-h"><b>我的這期</b><span>綁定玩家 ID 後，這裡會列出你的最終名次、分數與走勢</span></div>
+      <sc-if value="{{ recapNoPid }}"><div style="font-size:13px;color:var(--text-3)">還沒綁定玩家 ID。</div><button type="button" class="set-btn set-btn-p" onClick="{{ onGo }}" data-p="settings" style="margin-top:8px">綁定玩家 ID</button></sc-if>
+      <sc-if value="{{ recapMeNone }}"><div style="font-size:13px;color:var(--text-3);line-height:1.7">這一期沒有你的曲線：你這期沒有進前百。想留下自己的曲線，活動期間打開本站並綁定 ID，系統會自動記錄。</div><button type="button" class="set-btn" onClick="{{ onGo }}" data-p="lookup" style="margin-top:8px">用玩家 ID 查名次 →</button></sc-if>
       <sc-if value="{{ recapMeHas }}">
         <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:baseline;margin-bottom:8px">
           <div style="font-size:20px;font-weight:800;color:var(--ink);font-family:var(--font-num)">{{ recapMeFinal }}</div>

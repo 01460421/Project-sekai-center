@@ -18,7 +18,7 @@
         <div class="cl-arts"><img src="{{ clDetail.artN }}" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="特訓前卡面" onError="{{ onImgErr }}" data-fb="opacity"><sc-if value="{{ clDetail.hasT }}"><img src="{{ clDetail.artT }}" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="特訓後卡面" onError="{{ onImgErr }}" data-fb="opacity"></sc-if></div>
         <div class="cl-info">
           <div class="cl-title">{{ clDetail.name }} <span class="sm-tag">{{ clDetail.rar }}</span> <sc-if value="{{ clDetail.attrIc }}"><img referrerpolicy="no-referrer" src="{{ clDetail.attrIc }}" alt="{{ clDetail.attr }}" title="{{ clDetail.attr }}" width="24" height="24" style="width:24px;height:24px;flex:none;vertical-align:-6px"></sc-if></div>
-          <div class="u-fc2">{{ clDetail.ch }}・{{ clDetail.supply }}・{{ clDetail.gacha }}・釋出 {{ clDetail.rel }}</div>
+          <div class="u-fc2">{{ clDetail.ch }} · {{ clDetail.supply }} · {{ clDetail.gacha }} · 釋出 {{ clDetail.rel }}</div>
           <div class="cl-stats"><div><span>表演</span><b>{{ clDetail.perf }}</b></div><div><span>技巧</span><b>{{ clDetail.tech }}</b></div><div><span>體力</span><b>{{ clDetail.stam }}</b></div><div><span>合計</span><b>{{ clDetail.total }}</b></div></div>
           <sc-if value="{{ clDetail.bonus }}"><div class="u-fc2">{{ clDetail.bonus }}（滿等含特訓）</div></sc-if>
           <sc-if value="{{ clDetail.quote }}"><div class="cl-quote">「{{ clDetail.quote }}」</div></sc-if>

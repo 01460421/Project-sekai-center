@@ -125,7 +125,7 @@ export function helpMembers() {
     const p = this.state.page, jp = this.SRV === 'jp';
     const by = {
       rank: [['現在 T100 多少', 'ask'], ['榜線預測怎麼看', 'ask']], home: [['現在的活動', 'ask'], ['現在 T1000 多少', 'ask']],
-      calc: [['跑哪首歌最快', 'ask'], ['活動P怎麼算', 'ask']], cards: [['怎麼篩選卡片', 'ask'], ['收集率在哪裡', 'ask']],
+      calc: [['跑哪首歌最快', 'ask'], ['活動 P怎麼算', 'ask']], cards: [['怎麼篩選卡片', 'ask'], ['收集率在哪裡', 'ask']],
       haruki: [['怎麼匯入 Haruki 資料', 'ask'], ['組卡推薦怎麼用', 'ask']], gacha: [['現在有哪些卡池', 'ask'], ['抽卡天井', 'ask']],
       account: [['帳號審核要多久', 'ask'], ['AI 助手怎麼用', 'ask']], jpnow: [['日服現在的活動', 'ask'], ['日服 T100', 'ask']],
     };
@@ -182,7 +182,7 @@ export function helpMembers() {
     if (/^(hi|hello|hey|嗨|哈囉|哈啰|你好|您好|安安|在嗎|在吗)/.test(n)) return { text: '嗨！想找什麼都可以直接問我，例如「現在 T1000 多少」「跑哪首最快」「怎麼匯入 Haruki」。', acts: this.hpCtxActs() };
     if (/謝謝|感謝|謝啦|thx|thanks|3q|感恩/.test(n)) return { text: '不客氣！還有其他想問的隨時找我。', acts: [] };
     if (/簡體|简体|簡中|简中|english|英文|日文|日本語|日本语|語言|语言|繁體|繁中/.test(n)) {
-      return { text: '介面語言可以在右上角的「伺服器・語言」切換，也可以直接按下面：簡體中文是整站轉換；英文與日文目前翻譯介面與主要頁面。',
+      return { text: '介面語言可以在右上角的「伺服器 · 語言」切換，也可以直接按下面：簡體中文是整站轉換；英文與日文目前翻譯介面與主要頁面。',
         acts: [['繁體中文', 'zh-TW'], ['简体中文', 'zh-CN'], ['English', 'en'], ['日本語', 'ja']].map(([l, a]) => ({ l, k: 'lang', a })) };
     }
     if (/客服|回報|回报|建議|建议|bug|錯誤|错误|壞掉|坏掉|故障|意見|意见|反映|omega|站長|站长|聯絡|联络|聯繫|联系/.test(n)) {
@@ -234,7 +234,7 @@ export function helpMembers() {
       const t = new Date(), ymd = t.getFullYear() + '/' + pad(t.getMonth() + 1) + '/' + pad(t.getDate());
       const open = (this.state.gachas || []).filter(g => g.s <= ymd && ymd <= g.e && !/常駐/.test(g.t || '')).slice(0, 6);
       if (!open.length) return { text: '卡池資料還在載入，直接看卡池列表：', acts: [{ l: '卡池列表', k: 'go', a: 'gacha' }] };
-      return { text: '台服現在開放的卡池（預測時間）：\n' + open.map(g => '・' + g.n + '（到 ' + g.e.slice(5) + '）').join('\n'), acts: [{ l: '卡池列表', k: 'go', a: 'gacha' }, { l: '抽卡模擬', k: 'go', a: 'gachasim' }] };
+      return { text: '台服現在開放的卡池（預測時間）：\n' + open.map(g => ' · ' + g.n + '（到 ' + g.e.slice(5) + '）').join('\n'), acts: [{ l: '卡池列表', k: 'go', a: 'gacha' }, { l: '抽卡模擬', k: 'go', a: 'gachasim' }] };
     }
     if (jp) {
       const D = this.hpJpData();
@@ -263,7 +263,7 @@ export function helpMembers() {
     const cur = evs.filter(e => e[4] <= now && now < e[6]).pop();
     const next = evs.filter(e => e[4] > now);
     const attr = k => (this.SM_ATTR[k] || [k || ''])[0];
-    const evLine = e => '第 ' + e[0] + ' 期「' + e[1] + '」' + (EVN[e[2]] || e[2]) + (e[8] ? '・加成' + attr(e[8]) : '');
+    const evLine = e => '第 ' + e[0] + ' 期「' + e[1] + '」' + (EVN[e[2]] || e[2]) + (e[8] ? ' · 加成' + attr(e[8]) : '');
     const curLine = e => evLine(e) + (now < e[5] ? '，' + fdt(e[5]) + ' 結算（還有 ' + this.dur(e[5] - now) + '）' : '，已結算、等待公布結果');
     const songs = (D.songs || []).slice(0, 5);
     const songLine = m => '「' + m[1] + '」' + (m[3] && m[3] !== '-' ? '（' + m[3] + '）' : '') + (m[4] > now ? '　' + fd(m[4]) + ' 公開' : '　' + fd(m[4]) + ' 已公開');
@@ -276,27 +276,27 @@ export function helpMembers() {
     const newsLine = x => fd(x.s) + (TAG[x.tag] ? '［' + TAG[x.tag] + '］' : '　') + x.t;
     if (kind === 'news') {
       if (!news.length) return { text: '日服的遊戲內公告這次沒抓到，看日服官方 NEWS：', acts: [{ l: '日服官方 NEWS', k: 'open', a: 'https://pjsekai.sega.jp/news/index.html' }].concat(ai('日服最新的公告有哪些？')) };
-      return { text: '日服最新的遊戲內公告（日文原文）：\n' + news.slice(0, 6).map(x => '・' + newsLine(x)).join('\n') + (aiOk ? '\n要中文翻譯與重點整理，交給 AI 助手。' : ''),
+      return { text: '日服最新的遊戲內公告（日文原文）：\n' + news.slice(0, 6).map(x => ' · ' + newsLine(x)).join('\n') + (aiOk ? '\n要中文翻譯與重點整理，交給 AI 助手。' : ''),
         acts: news.slice(0, 3).filter(x => x.url).map(x => ({ l: x.t.length > 18 ? x.t.slice(0, 18) + '…' : x.t, k: 'open', a: x.url })).concat(ai('幫我翻譯整理日服最新的公告')) };
     }
     if (kind === 'ver') return { text: '日服現在是 v' + (D.ver.app || '?') + '（資料版本 ' + (D.ver.data || '?') + '）。', acts: go };
     if (kind === 'songs') {
       if (!songs.length) return { text: '日服新曲的資料是空的，直接看日服現況：', acts: go };
-      return { text: '日服最近的新曲（新到舊）：\n' + songs.map(m => '・' + songLine(m)).join('\n') + '\n' + built, acts: go.concat([{ l: '樂曲資料庫', k: 'go', a: 'songs' }]) };
+      return { text: '日服最近的新曲（新到舊）：\n' + songs.map(m => ' · ' + songLine(m)).join('\n') + '\n' + built, acts: go.concat([{ l: '樂曲資料庫', k: 'go', a: 'songs' }]) };
     }
     if (kind === 'next') {
       if (!next.length) return { text: '日服 master 裡還沒排下一期活動' + (cur ? '；目前是' + curLine(cur) : '') + '。', acts: go.concat([{ l: '排程預測', k: 'go', a: 'sched' }]) };
-      return { text: '日服接下來的活動：\n' + next.slice(0, 3).map(e => '・' + evLine(e) + '，' + fdt(e[4]) + ' 開始').join('\n') + '\n更後面的日服還沒公布。' + built,
+      return { text: '日服接下來的活動：\n' + next.slice(0, 3).map(e => ' · ' + evLine(e) + '，' + fdt(e[4]) + ' 開始').join('\n') + '\n更後面的日服還沒公布。' + built,
         acts: go.concat([{ l: '排程預測', k: 'go', a: 'sched' }]) };
     }
     const g = this.hpJpGachas(true);
     const lines = [];
-    if (cur) lines.push('・活動：' + curLine(cur));
-    else lines.push('・活動：現在是活動之間的空檔');
-    if (next.length) lines.push('・下一期：' + evLine(next[0]) + '，' + fdt(next[0][4]) + ' 開始');
-    if (g) lines.push('・卡池：' + g);
-    if (songs.length) lines.push('・新曲：' + songs.slice(0, 2).map(songLine).join('、'));
-    if (news.length) lines.push('・最新公告：' + news.slice(0, 3).map(x => fd(x.s) + ' ' + x.t).join('／'));
+    if (cur) lines.push(' · 活動：' + curLine(cur));
+    else lines.push(' · 活動：現在是活動之間的空檔');
+    if (next.length) lines.push(' · 下一期：' + evLine(next[0]) + '，' + fdt(next[0][4]) + ' 開始');
+    if (g) lines.push(' · 卡池：' + g);
+    if (songs.length) lines.push(' · 新曲：' + songs.slice(0, 2).map(songLine).join('、'));
+    if (news.length) lines.push(' · 最新公告：' + news.slice(0, 3).map(x => fd(x.s) + ' ' + x.t).join('／'));
     return { text: '日服現在的狀況：\n' + lines.join('\n') + '\n' + built + (aiOk ? '\n遊戲內公告的原文與翻譯可以問 AI 助手。' : ''), acts: go.concat(ai('日服最新的公告有哪些？')) };
   },
   /* 開放中的日服卡池與 PU；short=true 回一行給總覽用 */
@@ -310,7 +310,7 @@ export function helpMembers() {
     const soon = (D.gachas || []).filter(g => g[3] > now).sort((a, b) => a[3] - b[3]);
     if (short) return ga.length ? ga.slice(0, 2).map(g => '「' + g[1] + '」到 ' + fdt(g[4])).join('、') : '';
     if (!ga.length && !soon.length) return { text: '日服現在沒有限定池開放（常駐池不列）。', acts: [{ l: '日服現況', k: 'go', a: 'jpnow' }] };
-    const row = g => '・「' + g[1] + '」' + fdt(g[3]) + ' – ' + fdt(g[4]) + (pu(g) ? '\n　PU：' + pu(g) : '');
+    const row = g => ' · 「' + g[1] + '」' + fdt(g[3]) + ' – ' + fdt(g[4]) + (pu(g) ? '\n　PU：' + pu(g) : '');
     return { text: (ga.length ? '日服開放中的卡池：\n' + ga.slice(0, 5).map(row).join('\n') : '日服現在沒有限定池開放。')
       + (soon.length ? '\n即將開放：\n' + soon.slice(0, 3).map(row).join('\n') : '') + '\n（時間是你裝置的時區）',
       acts: [{ l: '日服現況', k: 'go', a: 'jpnow' }] };
@@ -384,7 +384,7 @@ export function helpMembers() {
       return;
     }
     if (k === 'srv') { this.setSrv(a); return; }
-    if (k === 'lang') { this.setLang(a); this.hpReply({ text: a === 'zh-TW' ? '換回繁體中文了。' : '好了，換過去了。想再換可以按右上角的「伺服器・語言」。' }); return; }
+    if (k === 'lang') { this.setLang(a); this.hpReply({ text: a === 'zh-TW' ? '換回繁體中文了。' : '好了，換過去了。想再換可以按右上角的「伺服器 · 語言」。' }); return; }
     if (k === 'tab') { this.hpSetTab(a); return; }
     if (k === 'ai') { this.hpSetTab('ai'); this.hpAiSend(a); return; }
     if (k === 'url') { location.href = a; return; }
@@ -442,7 +442,7 @@ export function helpMembers() {
         const cat = (CATS.find(c => c[0] === this.state.hpNewCat) || CATS[3])[1];
         const where = (this.PAGES[this.state.page] || [''])[0];
         const title = '【' + cat + '】' + text.replace(/\s+/g, ' ').slice(0, 40);
-        const body = text + '\n\n——\n來自：' + where + (this.SRV === 'jp' ? '（日服模式）' : '') + '・' + (this.state.mobile ? '手機' : '電腦') + '・' + (navigator.language || '');
+        const body = text + '\n\n——\n來自：' + where + (this.SRV === 'jp' ? '（日服模式）' : '') + ' · ' + (this.state.mobile ? '手機' : '電腦') + ' · ' + (navigator.language || '');
         d = await this.api('/api/qa', { method: 'POST', body: { kind: 'support', title, body } });
         if (d && d.id) this.setState({ hpThread: d.id });
       }
@@ -479,10 +479,10 @@ export function helpMembers() {
       hpFabBottom: fabBottom, hpOpen: open, hpPanel: open, hpAva: this.charaSd(21), hpScrimDisplay: mob ? 'block' : 'none', hpMobOpen: mob && open, hpState: s.hpClosing ? 'closing' : (open ? 'open' : 'closed'),
       hpBadgeOn: unread > 0 && !(open && tab === 'msg'), hpBadge: unread > 9 ? '9+' : String(unread),
       hpTipOn: !!s.hpTip && !open, hpTipText: s.hpTipText || '需要幫忙嗎？找功能、查榜線，問我就好',
-      hpFabLabel: open ? '關閉線上客服' : '線上客服：小幫手、AI 助手與留言給 omega',
+      hpFabLabel: open ? '關閉小幫手' : '小幫手：快速回答、AI 助手與留言給 omega',
       hpPanelBottom: mob ? '0px' : 'calc(' + fabBottom + ' + 70px)',
-      hpStatus: tab === 'ai' ? (aiOk ? (s.admBusy ? 'AI 助手正在查資料…' : 'AI 助手待命中・會自己查站上的資料') : '登入並核准後可以使用') : tab === 'msg' ? 'omega 通常一天內回覆・回覆會亮紅點' : '即時回覆・不用登入、不花額度',
-      hpTabs: [['bot', '小幫手'], ['ai', 'AI 助手'], ['msg', '留言']].map(([v, n]) => ({ v, n, on: tab === v, cls: tab === v ? 'on' : '', dot: v === 'msg' && unread > 0 && tab !== 'msg' })),
+      hpStatus: tab === 'ai' ? (aiOk ? (s.admBusy ? 'AI 助手正在查資料…' : 'AI 助手待命中 · 會自己查站上的資料') : '登入並核准後可以使用') : tab === 'msg' ? 'omega 通常一天內回覆 · 回覆會亮紅點' : '即時回覆 · 不用登入、不花額度',
+      hpTabs: [['bot', '快速回答'], ['ai', 'AI 助手'], ['msg', '留言']].map(([v, n]) => ({ v, n, on: tab === v, cls: tab === v ? 'on' : '', dot: v === 'msg' && unread > 0 && tab !== 'msg' })),
       hpTabX: ({ bot: '0%', ai: '100%', msg: '200%' })[tab],
       hpIsBot: tab === 'bot', hpIsAi: tab === 'ai', hpIsMsg: tab === 'msg',
       hpText: s.hpText || '', hpAiText: s.hpAiText || '', hpMsgText: s.hpMsgText || '',
@@ -535,7 +535,7 @@ export function helpMembers() {
         out.hpAiBusy = !!s.admBusy && !(lastTool && lastTool.live);
         out.hpAiErr = s.aiErr || '';
         const q = s.aiQuota;
-        out.hpAiQuota = q ? (q.unlimited ? '不限次數' : '今日 ' + (q.ops_used == null ? q.used : q.ops_used) + ' / ' + (q.ops_cap == null ? q.cap : q.ops_cap) + ' 次') : '每天 20 次・00:00 重置';
+        out.hpAiQuota = q ? (q.unlimited ? '不限次數' : '今日 ' + (q.ops_used == null ? q.used : q.ops_used) + ' / ' + (q.ops_cap == null ? q.cap : q.ops_cap) + ' 次') : '每天 20 次 · 00:00 重置';
         out.hpAiStarters = ['我這期要跑到 T1000 還要多久？', '接下來兩個月該抽哪些池？', '跑哪首歌最有效率？'].map(l => ({ l, k: 'ai', a: l }));
         out.onHpAiInput = e => this.setState({ hpAiText: e.target.value });
         out.onHpAiKey = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.hpAiSend(this.state.hpAiText); } };
@@ -563,7 +563,7 @@ export function helpMembers() {
       if (s.hpThread) {
         const T = s.hpThInfo;
         out.hpThTitle = T ? T.title : '讀取中…';
-        out.hpThSub = T ? (T.solved ? '已解決' : '對話中') + '・' + this.ago(T.created_at * 1000) + '開始' : '';
+        out.hpThSub = T ? (T.solved ? '已解決' : '對話中') + ' · ' + this.ago(T.created_at * 1000) + '開始' : '';
         const first = T ? [{ k: 't', mine: !!T.mine, staff: !!T.author_admin && !T.mine, who: T.mine ? '你' : (T.author_admin ? 'omega' : (T.author || '')), text: T.body, t: this.ago(T.created_at * 1000) }] : [];
         out.hpPosts = first.concat((s.hpPosts || []).filter(p => !p.deleted).map(p => ({ k: p.id, mine: !!p.mine, staff: !!p.author_admin && !p.mine, who: p.mine ? '你' : (p.author_admin ? 'omega' : (p.author || '')), text: p.body, t: this.ago(p.created_at * 1000) })))
           .map(p => Object.assign(p, { cls: p.mine ? 'me' : 'bot', badge: p.staff }));
