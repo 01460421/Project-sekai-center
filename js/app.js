@@ -5530,7 +5530,7 @@ class Component extends DCLogic {
   }
   /* Mac App 下載頁（App 本身是 mac/ 的 AppKit＋WKWebView 外殼，DMG 在 download/SEKAI-Center-mac.dmg）。
      發新版時改這裡的版本、大小與 SHA-256（sha256sum download/SEKAI-Center-mac.dmg），見 mac/README.md */
-  MAC_APP = { ver: '1.0.0', kb: 234, sha: '63e2b7d8c69ddedf80b0f8de127b07e45d5cbe846465a454d9fd924a9f8250bd' };
+  MAC_APP = { ver: '1.0.1', kb: 234, sha: '32a8a7318eb2c27c03cda8880f39621d1d7b1cf592ffd8524ad98e72146147d7' };
   _inMacApp() {
     try { if (/SEKAICenterMac\//.test(navigator.userAgent || '') || document.documentElement.classList.contains('in-mac-app')) return true; } catch (e) {}
     return false;
