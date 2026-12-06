@@ -81,7 +81,7 @@ let APP = null, used = new Map(), pageKey = '', t = 0, mo = null;
 
 const CSS = `
 .gl-q{display:inline!important;position:relative;box-sizing:border-box!important;width:15px!important;height:15px!important;
-  min-width:15px!important;max-width:15px!important;min-height:15px!important;max-height:15px!important;padding:0 4.5px!important;
+  min-width:15px!important;max-width:15px!important;min-height:15px!important;max-height:15px!important;padding:1px 4.5px!important;
   flex:none!important;justify-self:start!important;align-self:center!important;text-align:center;white-space:nowrap;
   margin:0 1px 0 4px;color:var(--text-3,#8b93ac);font:800 9.5px/15px var(--font-num,system-ui);cursor:pointer;opacity:.8;
   transition:color .15s,opacity .15s;user-select:none;-webkit-user-select:none}
