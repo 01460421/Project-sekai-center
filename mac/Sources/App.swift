@@ -238,7 +238,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     @objc func openStandby() { go("/?standby=1") }
     @objc func openSettings() { go("/?page=settings") }
     @objc func openHelp() { go("/?page=tut") }
-    @objc func openWhatsNew() { go("/?page=whatsnew") }
+    @objc func openWhatsNew() { go("/?page=updates") }
     @objc func openMacPage() { go("/me/help/mac") }
     @objc func showMain() { show() }
     @objc func reload() { show(); web.reload() }
