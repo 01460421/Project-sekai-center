@@ -2153,18 +2153,8 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
     <!-- 舞台版的跑馬燈：當期活動與今日摘要；同一串排兩次，捲到一半剛好接上（其他版本 display:none） -->
     <div class="stage-ticker" aria-hidden="true" style="order:-2"><div class="stage-ticker-track"><sc-for list="{{ stageTicker }}" as="x" hint-placeholder-count="4"><span>{{ x }}</span></sc-for><sc-for list="{{ stageTicker }}" as="x" hint-placeholder-count="4"><span>{{ x }}</span></sc-for></div></div>
-    <!-- 頂列：新功能通知膠囊（有未讀才出現）＋ 自訂首頁 -->
+    <!-- 頂列：搜尋＋自訂首頁（新功能改由「這週新功能」卡片介紹，js/tips.js） -->
     <div style="order:-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:-6px">
-      <sc-if value="{{ noticeOpen }}">
-        <div style="display:inline-flex;align-items:center;gap:2px;max-width:100%;min-width:0;padding:2px;border:1px solid color-mix(in oklab,var(--accent) 40%,var(--border));border-radius:999px;background:color-mix(in oklab,var(--accent) 12%,var(--card));box-shadow:var(--sh-xs);animation:fadeIn .4s ease">
-          <button type="button" onClick="{{ onNoticeGo }}" style="display:inline-flex;align-items:center;gap:9px;min-width:0;min-height:36px;padding:0 6px 0 9px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer">
-            <span style="flex:none;padding:2px 8px;border-radius:999px;background:var(--cta);color:#fff;font-size:11px;font-weight:800;letter-spacing:.5px">新功能 {{ noticeCount }}</span>
-            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ noticeTitle }}</span>
-            <sc-if value="{{ isDesktop }}"><span style="flex:none;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ noticeDate }}{{ noticeMore }}</span></sc-if>
-          </button>
-          <button type="button" onClick="{{ onNoticeDismiss }}" aria-label="標為已讀" title="標為已讀" style="flex:none;width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--card);color:var(--text-3);font-size:12px;cursor:pointer">✕</button>
-        </div>
-      </sc-if>
       <!-- 全站搜尋入口：頁首的放大鏡很小、新來的人常常沒注意到；首頁直接擺一條，點了開 ⌘K 搜尋 -->
       <button type="button" class="home-search" onClick="{{ onCmdOpen }}" aria-label="搜尋全站"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="2"></circle><path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg><span>{{ homeSearchPh }}</span><kbd>⌘K</kbd></button>
       <button type="button" class="egg-star" onClick="{{ onStarEgg }}" title="夜空裡有一顆星在閃" aria-label="SEKAI 星圖"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .6 9.5 6.5 15.4 8 9.5 9.5 8 15.4 6.5 9.5.6 8 6.5 6.5Z"/></svg></button>
