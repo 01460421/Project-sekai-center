@@ -74,7 +74,7 @@ function linksOf(id, abn, fb) {
   const add = (vid, k, n) => { if (vid && !seen.has(vid)) { seen.add(vid); out.push({ u: W(vid), k, n }); } };
   add(p.d, 'd', '3DMV'); add(p.f, 'f', '2DMV'); add(p.g, 'g', '2DMV（遊戲版）'); add(p.o, 'o', '原版 MV');
   if (e.m) add(e.m[0], 'm', '原曲 MV');
-  const v = e.v || {}, vn = key => s && key === s.abnS ? 'SEKAI ver.' : s && key === s.abnV ? '虛擬歌手 ver.' : /^an_/.test(key) ? 'Another Vocal ver.' : '其他演唱版本';
+  const v = e.v || {}, vn = key => s && key === s.abnS ? 'SEKAI 版' : s && key === s.abnV ? '虛擬歌手版' : /^an_/.test(key) ? 'Another Vocal ver.' : '其他演唱版本';
   const keys = Object.keys(v).sort((a, b) => (b === abn) - (a === abn) || (s && b === s.abnS) - (s && a === s.abnS));
   keys.forEach(key => add(v[key] && v[key][0], 'v', vn(key)));
   if (!out.length) out.push({ u: searchOf(s), k: 'q', n: '搜尋' });
