@@ -274,13 +274,13 @@ function oshiBtn() {
 }
 function oshiOpen(id) {
   if (!APP) return;
-  import(new URL('/js/oshi.js?v=365d01848e', location.origin).href).then(m => m.open(APP, id)).catch(() => {});
+  import(new URL('/js/oshi.js?v=1eeea59986', location.origin).href).then(m => m.open(APP, id)).catch(() => {});
 }
 // 有排定的提醒才在開站時載 js/oshi.js（大多數人沒有，不多抓）
 function oshiBoot() {
   let s = null; try { s = JSON.parse(localStorage.getItem(OSHI_ALARM_K) || 'null'); } catch (e) {}
   if (s && ((s.tm && s.tm.end) || (s.al && s.al.on) || (s.ev && s.ev.on)))
-    import(new URL('/js/oshi.js?v=365d01848e', location.origin).href).then(m => m.resume(APP)).catch(() => {});
+    import(new URL('/js/oshi.js?v=1eeea59986', location.origin).href).then(m => m.resume(APP)).catch(() => {});
 }
 function oshiInit() {
   const css = document.createElement('style'); css.id = 'gx-oshi-css';
@@ -381,7 +381,7 @@ export function boot(app) {
   const em = import(new URL('/js/errmsg.js?v=41fb9ec3d3', location.origin).href).then(m => { m.mount(app); return m; });
   em.catch(() => {});
   later(() => import(new URL('/js/haptics.js?v=1f6bd48210', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 震動回饋：語意化（選取／開關／成功／錯誤…）、節流、設定頁「震動回饋」；app._haptic 改由它接手
-  import(new URL('/js/amp.js?v=63db84c4e5', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
+  import(new URL('/js/amp.js?v=90fd0b07f0', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
   later(() => import(new URL('/js/gloss.js?v=3fa947e6a3', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 術語後面的小問號（點了跳教學）
   later(() => import(new URL('/js/hires.js?v=18734da081', location.origin).href).then(m => m.mount()).catch(() => {}));   // 放大顯示的歌曲封面換高畫質原圖
   import(new URL('/js/songsearch.js?v=8da2a9dc4f', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 歌曲搜尋也比對中文譯名、英文名、暱稱與羅馬拼音
@@ -397,7 +397,7 @@ export function boot(app) {
     if (has()) return open();
     Promise.resolve(APP.loadSongs()).catch(() => {}).then(() => { let n = 0; const w = () => (has() || ++n > 40 || !APP.state.songLoad) ? open() : setTimeout(w, 150); w(); });
   }, true);
-  later(() => import(new URL('/js/ytlink.js?v=d5a0d2fdd5', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 全站歌曲旁的 YouTube 小連結、歌曲詳情的 YouTube 按鈕
+  later(() => import(new URL('/js/ytlink.js?v=7d2c381cbe', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 全站歌曲旁的 YouTube 小連結、歌曲詳情的 YouTube 按鈕
   // 劇情閱讀器標題列的「廣播劇」按鈕（模板上的 data-drama）：第一次按才載 js/drama.js
   document.addEventListener('click', e => {
     const b = e.target && e.target.closest && e.target.closest('[data-drama]'); if (!b) return;
@@ -407,7 +407,7 @@ export function boot(app) {
   });
   petSync();
   later(() => import(new URL('/js/report.js?v=eec86afff7', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 站內「回報問題」：表單、診斷資訊收集、後台「使用者回報」分頁
-  import(new URL('/js/tips.js?v=61a3371355', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新功能小提示（播放器曲庫、劇情閱讀器、練歌房、快速開關旁的小氣泡）＋首頁「這週新功能」卡片
+  import(new URL('/js/tips.js?v=647b6de187', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新功能小提示（播放器曲庫、劇情閱讀器、練歌房、快速開關旁的小氣泡）＋首頁「這週新功能」卡片
   import(new URL('/js/rate.js?v=8588e0f989', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 全站滿意度評分：常來的人才自動問一次（js/overlay.js 排隊、低優先）、快速開關「給網站評分」、後台「滿意度」分頁
   import(new URL('/js/tabbar.js?v=2df43ba434', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 分頁籤不再橫滑：全部列出（手機格子＋「目前：○○ 切換」收合條）、圖示、分組（.subtabs、後台分頁、data-tabbar）
 

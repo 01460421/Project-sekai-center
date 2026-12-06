@@ -1375,10 +1375,10 @@ export function mountKaraoke(root, ctx) {
     $('.kr-jk').src = jk; $('.kr-jk').referrerPolicy = 'no-referrer'; $('.kr-bg').style.backgroundImage = jk ? 'url("' + jk + '")' : '';
     $('.kr-title').textContent = s.title + (s.composer ? ' · ' + s.composer : '');
     // 演唱版本：伴奏優先（練歌用），再來 SEKAI、虛擬歌手…
-    vocs = (VOC[s.id] || [[s.abnS, 's', 'SEKAI ver.', []], [s.abnV, 'v', '虛擬歌手 ver.', []]].filter(v => v[0])).slice()
+    vocs = (VOC[s.id] || [[s.abnS, 's', 'SEKAI 版', []], [s.abnV, 'v', '虛擬歌手版', []]].filter(v => v[0])).slice()
       .sort((a, b) => (TYPE_ORDER[a[1]] ?? 9) - (TYPE_ORDER[b[1]] ?? 9));
     // 版本名統一成中文（資料裡混著「バーチャル・シンガーver.」「虛擬歌手ver.」「セカイver.」），角色名一律用 ctx.names 的中文名
-    const VN = [[/^(バーチャル・シンガー|虛擬歌手|Virtual Singer) ?ver\.$/i, '虛擬歌手 ver.'], [/^(セカイ|「世界」) ?ver\.$/, '「世界」ver.'], [/^アナザーボーカル ?ver\.$/, 'Another Vocal ver.'], [/^コネクトライブ/, 'Connect Live ']];
+    const VN = [[/^(バーチャル・シンガー|虛擬歌手|Virtual Singer) ?ver\.$/i, '虛擬歌手版'], [/^(セカイ|「世界」|SEKAI) ?ver\.$/i, 'SEKAI 版'], [/^アナザーボーカル ?ver\.$/, 'Another Vocal ver.'], [/^コネクトライブ/, 'Connect Live ']];
     const vLabel = n => { for (const [re, to] of VN) if (re.test(n)) return re.source.startsWith('^コネクト') ? n.replace(re, to).replace(/ ?ver\.$/, ' ver.') : tr(to); return n; };
     const vName = v => vLabel(String(v[2] || '')) + ((v[3] || []).length ? '：' + v[3].map(i => (ctx.names || {})[i] || CH_JP[i] || '#' + i).join('、') : '');
     // 版本清單：完整版（YouTube：原曲 MV、各演唱版本的完整音源）＋ 遊戲版（每個演唱版本）

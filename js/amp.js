@@ -12,15 +12,29 @@
 import { show as errShow } from '/js/errmsg.js?v=41fb9ec3d3';   // 錯誤提示：講清楚原因＋重試／回報（js/errmsg.js）
 const MAX_PL = 10, PLK = 'sekai-amp-pls';
 const UNIT_COL = { ln: '#4455dd', mmj: '#88cc44', vbs: '#ee6644', wxs: '#ffbb33', n25: '#aa66cc', vs: '#44cccc' };
-const UNIT_N = { ln: 'Leo/need', mmj: 'MORE MORE JUMP!', vbs: 'Vivid BAD SQUAD', wxs: 'ワンダーランズ×ショウタイム', n25: '25時、ナイトコードで。', vs: 'VIRTUAL SINGER' };
+/* 團體名稱表（全播放器只用這一份）：[短名, 正式名]。短名給電台卡片、佇列副標、迷你播放列這種小地方；正式名給標題（電台名稱、正在播放）。
+   繁中跟站上其他頁一樣取 js/app.js 的 UNITS（n／full），英文、日文各一份（介面翻譯只認中文字串，團名要自己給） */
+const UNIT_L = {
+  en: { ln: ['Leo/need', 'Leo/need'], mmj: ['MMJ', 'MORE MORE JUMP!'], vbs: ['VBS', 'Vivid BAD SQUAD'], wxs: ['WxS', 'Wonderlands×Showtime'], n25: ['N25', 'Nightcord at 25:00'], vs: ['VS', 'VIRTUAL SINGER'] },
+  ja: { ln: ['レオニ', 'Leo/need'], mmj: ['モモジャン', 'MORE MORE JUMP！'], vbs: ['ビビバス', 'Vivid BAD SQUAD'], wxs: ['ワンダショ', 'ワンダーランズ×ショウタイム'], n25: ['ニーゴ', '25時、ナイトコードで。'], vs: ['バチャシン', 'バーチャル・シンガー'] },
+};
+const unitName = (u, full) => {
+  const l = (document.documentElement.lang || '').slice(0, 2), t = UNIT_L[l] && UNIT_L[l][u];
+  if (t) return t[full ? 1 : 0];
+  const o = A && A.UNITS && A.UNITS[u];
+  return o ? (full ? o.full : o.n) : u;
+};
+/* 給 js/radio.js 的團名（電台名稱「{0} 電台」用正式名）：做成 getter，切語言後也拿到對的 */
+const UNIT_N = {}; ['ln', 'mmj', 'vbs', 'wxs', 'n25', 'vs'].forEach(u => Object.defineProperty(UNIT_N, u, { enumerable: true, get: () => unitName(u, true) }));
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = s => (s && isFinite(s) && s > 0) ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '0:00';
 const SV = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const IC = {
   play: SV('<path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l11.6-7.2a1 1 0 0 0 0-1.72L8.5 3.94A1 1 0 0 0 7 4.8z" fill="currentColor"/>'),
   pause: SV('<rect x="6" y="4.5" width="4.2" height="15" rx="1.3" fill="currentColor"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3" fill="currentColor"/>'),
-  next: SV('<path d="M3.5 6.2v11.6a.9.9 0 0 0 1.4.75L12 13.6v4.2a.9.9 0 0 0 1.4.75l8.3-5.8a.9.9 0 0 0 0-1.5l-8.3-5.8a.9.9 0 0 0-1.4.75v4.2L4.9 5.45a.9.9 0 0 0-1.4.75z" fill="currentColor"/>'),
-  prev: SV('<path d="M20.5 6.2v11.6a.9.9 0 0 1-1.4.75L12 13.6v4.2a.9.9 0 0 1-1.4.75l-8.3-5.8a.9.9 0 0 1 0-1.5l8.3-5.8a.9.9 0 0 1 1.4.75v4.2l7.1-4.95a.9.9 0 0 1 1.4.75z" fill="currentColor"/>'),
+  /* 上一首／下一首：三角形＋豎線（skip），不用雙三角（那是快退／快轉；方向鍵才是快轉 5 秒） */
+  next: SV('<path d="M4.5 5.3v13.4a1 1 0 0 0 1.53.85l10.4-6.7a1 1 0 0 0 0-1.7L6.03 4.45A1 1 0 0 0 4.5 5.3z" fill="currentColor"/><rect x="17.6" y="4.6" width="2.9" height="14.8" rx="1.3" fill="currentColor"/>'),
+  prev: SV('<path d="M19.5 5.3v13.4a1 1 0 0 1-1.53.85l-10.4-6.7a1 1 0 0 1 0-1.7l10.4-6.7A1 1 0 0 1 19.5 5.3z" fill="currentColor"/><rect x="3.5" y="4.6" width="2.9" height="14.8" rx="1.3" fill="currentColor"/>'),
   down: SV('<path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'),
   shuffle: SV('<path d="M3.5 7h3.2c2 0 3.2.9 4.3 2.6l2 3c1.1 1.7 2.3 2.4 4.3 2.4h3.2M17.5 4.5 20.5 7l-3 2.5M3.5 17h3.2c1.4 0 2.4-.5 3.2-1.4M13.8 8.4c.8-.9 1.8-1.4 3.2-1.4M17.5 14.5l3 2.5-3 2.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'),
   repeat: SV('<path d="M4.5 11V9.5A2.5 2.5 0 0 1 7 7h12.5M16.5 4l3 3-3 3M19.5 13v1.5A2.5 2.5 0 0 1 17 17H4.5M7.5 20l-3-3 3-3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'),
@@ -35,8 +49,12 @@ const IC = {
   edit: SV('<path d="M4.5 19.5h4l10-10-4-4-10 10z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'),
   radio: SV('<rect x="3" y="9" width="18" height="11.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 9l9-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15.6" cy="14.75" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6.5 13h3.5M6.5 16.5h3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
   mic: SV('<rect x="9" y="3.5" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
-  heart: SV('<path d="M12 19.5s-7.5-4.4-7.5-10a4.2 4.2 0 0 1 7.5-2.6 4.2 4.2 0 0 1 7.5 2.6c0 5.6-7.5 10-7.5 10z" fill="currentColor"/>'),
-  heartO: SV('<path d="M12 19.5s-7.5-4.4-7.5-10a4.2 4.2 0 0 1 7.5-2.6 4.2 4.2 0 0 1 7.5 2.6c0 5.6-7.5 10-7.5 10z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>'),
+  /* 收藏：跟歌曲詳情、卡片、角色的 ☆／★ 同一份資料，所以也用星號（以前是愛心，看起來像另一份清單） */
+  star: SV('<path d="M12 3.6l2.55 5.3 5.8.75-4.25 4.02 1.07 5.75L12 16.6l-5.17 2.82 1.07-5.75-4.25-4.02 5.8-.75z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'),
+  starO: SV('<path d="M12 3.6l2.55 5.3 5.8.75-4.25 4.02 1.07 5.75L12 16.6l-5.17 2.82 1.07-5.75-4.25-4.02 5.8-.75z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'),
+  /* 縮小成圓鈕：斜箭頭收進一顆圓點（以前是轉 45° 的 ⌄，看起來像「⌟」） */
+  shrink: SV('<path d="M4.5 4.5l9 9M14.2 7.6v6.6H7.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18.6" cy="18.6" r="2.6" fill="currentColor"/>'),
+  grip: SV('<path d="M5 8h14M5 12h14M5 16h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
   flame: SV('<path d="M12 3.5c.6 3-2.2 4.6-3.6 6.9A6 6 0 0 0 12 20.5a6 6 0 0 0 5.6-8.3c-.5 1.3-1.4 2-2.4 2.2.6-3.8-1-7.6-3.2-10.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'),
   sun: SV('<circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M5.6 18.4l1.6-1.6M16.8 7.2l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
   moon: SV('<path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'),
@@ -49,7 +67,7 @@ const CSS = `
   background:color-mix(in oklab,var(--card) 82%,transparent);border:1px solid var(--border);box-shadow:0 12px 34px -12px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);
   color:var(--text);font-family:inherit;cursor:pointer;user-select:none;-webkit-user-select:none;transition:opacity .2s}
 /* 收成圓形唱片：封面轉圈、中間圓孔放播放鍵、外圈是進度環；點一下展開回播放列 */
-.amp-mini .am-min svg{width:20px;height:20px;transform:rotate(-45deg)}
+.amp-mini .am-min svg{width:20px;height:20px}
 .amp-mini .am-hole{display:none}
 .amp-mini.disc{width:62px;height:62px;padding:3px;gap:0;border-radius:50%;border:0;justify-content:center;
   background:conic-gradient(var(--accent-solid,var(--accent)) var(--amp-p,0%),color-mix(in oklab,var(--card) 70%,transparent) 0);animation:ampDiscIn .32s cubic-bezier(.34,1.45,.44,1)}
@@ -68,14 +86,18 @@ const CSS = `
 .amp-mini .am-t{flex:1;min-width:0;line-height:1.25}
 .amp-mini .am-t b{display:block;font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .amp-mini .am-t span{display:block;font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.amp-mini button{width:38px;height:38px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer}
+.amp-mini button{position:relative;width:38px;height:38px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer}
+/* 觸控目標至少 44×44：外觀維持 38px，點擊區往外擴（按鈕之間留了 10px，不會互相蓋到） */
+.amp-mini button::after{content:"";position:absolute;inset:-3px;border-radius:50%}
 .amp-mini button svg{width:22px;height:22px}.amp-mini button:hover{background:var(--card-2)}
 .amp-mini .am-bar{position:absolute;left:14px;right:14px;bottom:2px;height:2px;border-radius:2px;background:color-mix(in oklab,var(--text) 10%,transparent);overflow:hidden}
 .amp-mini .am-bar i{display:block;height:100%;width:0;background:var(--accent-solid,var(--accent))}
 @media (max-width:900px){.amp-mini{left:12px;right:84px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}.amp-mini.disc{left:auto;width:62px}}
 :root.vv-fix .amp-mini{translate:0 var(--vv-fix,0px)}:root.vv-gap:not(.vv-fix) .amp-mini{translate:0 var(--vv-gap,0px)}
 :root.sw-no-amp .amp-mini,:root.sw-no-amp .amp-full,body.kb-open .amp-mini{display:none!important}
-@media (max-width:600px){.amp-mini:not(.disc){right:12px}
+@media (max-width:600px){.amp-mini:not(.disc){right:12px}}
+/* 沒有歌（沒載入、沒開電台）：手機與平板都收成一顆 44px 圓鈕，JS（placeIdle）把它疊在客服鈕正上方、間距 12px */
+@media (max-width:1180px){
   .amp-mini.idle:not(.disc){left:auto;width:44px;height:44px;padding:0;gap:0;border-radius:50%;justify-content:center;box-shadow:0 2px 10px -4px rgba(0,0,0,.25);transition:opacity .2s,transform .25s}
   .amp-mini.idle:not(.disc)>:not(.am-art):not(.am-pp){display:none!important}
   .amp-mini.idle:not(.disc) .am-art{width:100%;height:100%;border-radius:50%;background:none;box-shadow:none;color:var(--text-2)}.amp-mini.idle:not(.disc) .am-ph svg{width:20px;height:20px}
@@ -104,9 +126,9 @@ const CSS = `
   padding:max(10px,env(safe-area-inset-top)) 22px max(14px,env(safe-area-inset-bottom))}
 .amp-top{display:flex;align-items:center;justify-content:space-between;height:44px}
 .amp-grab{position:absolute;left:50%;top:max(6px,env(safe-area-inset-top));width:38px;height:5px;margin-left:-19px;border-radius:3px;background:rgba(255,255,255,.4)}
-.amp-ib{width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;flex:none}
+.amp-ib{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;flex:none}
 .amp-fav{background:transparent;color:rgba(255,255,255,.78);transition:transform .2s,color .2s}.amp-fav svg{width:24px;height:24px}.amp-fav:hover{color:#fff}
-.amp-fav[aria-pressed="true"]{color:#ff5c8a}.amp-fav.pop{animation:ampFavPop .38s cubic-bezier(.3,1.6,.5,1)}
+.amp-fav[aria-pressed="true"]{color:#ffc23d}.amp-fav.pop{animation:ampFavPop .38s cubic-bezier(.3,1.6,.5,1)}
 @keyframes ampFavPop{40%{transform:scale(1.28)}}
 @media (prefers-reduced-motion:reduce){.amp-fav.pop{animation:none}}
 .amp-ib svg{width:22px;height:22px}.amp-ib:hover{background:rgba(255,255,255,.22)}
@@ -118,49 +140,73 @@ const CSS = `
 .amp-full:not(.playing) .amp-art{transform:scale(.86);box-shadow:0 12px 30px -14px rgba(0,0,0,.5)}
 .amp-meta{display:flex;align-items:center;gap:10px}
 .amp-meta .t{flex:1;min-width:0}
-.amp-meta b{display:block;font-size:21px;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.amp-meta span{display:block;font-size:15px;color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.amp-prog{display:grid;gap:5px}
-.amp-prog input{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;cursor:pointer;margin:0}
-.amp-prog input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,rgba(255,255,255,.9) var(--p,0%),rgba(255,255,255,.25) var(--p,0%))}
-.amp-prog input::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,rgba(255,255,255,.9) var(--p,0%),rgba(255,255,255,.25) var(--p,0%))}
-.amp-prog input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-4px;border-radius:50%;background:#fff;opacity:0;transition:opacity .15s}
-.amp-prog input:hover::-webkit-slider-thumb,.amp-prog input:active::-webkit-slider-thumb{opacity:1}
-.amp-prog input::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#fff}
-.amp-prog .tm{display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.65);font-variant-numeric:tabular-nums}
+/* 歌名、歌手最多兩行（不再被版本切換擠成「ハイドアンド・…」）；迷你列（.amp-mctl）維持一行 */
+.amp-meta b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:21px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.amp-meta span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:15px;line-height:1.35;color:rgba(255,255,255,.75)}
+.amp-mctl .amp-meta b,.amp-mctl .amp-meta span{display:block;white-space:nowrap;text-overflow:ellipsis}.amp-mctl .amp-meta b{font-size:17px}.amp-mctl .amp-meta span{font-size:13px}
+.amp-prog{display:grid;gap:0}
+/* 進度條：整條 44px 高都能拖（軌道畫 4px），拖的時候圓點放大到 16px */
+.amp-prog input{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;cursor:pointer;margin:-12px 0 -8px;touch-action:none}
+.amp-prog input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,.92) var(--p,0%),rgba(255,255,255,.26) var(--p,0%))}
+.amp-prog input::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,.92) var(--p,0%),rgba(255,255,255,.26) var(--p,0%))}
+.amp-prog input::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4px;border-radius:50%;background:#fff;opacity:0;transition:opacity .15s,transform .15s}
+.amp-prog input:hover::-webkit-slider-thumb,.amp-prog input:focus-visible::-webkit-slider-thumb{opacity:1}
+.amp-prog input:active::-webkit-slider-thumb{opacity:1;transform:scale(1.34)}
+.amp-prog input::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:#fff}
+.amp-prog input:active::-moz-range-thumb{width:16px;height:16px}
+.amp-prog .tm{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:20px;font-size:12px;color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums}
+.amp-prog .tm>span{flex:none;min-width:38px}.amp-prog .tm .rm{text-align:right}
+/* 演唱版本切換：放在進度條下方、兩個時間中間（不跟歌名搶同一列） */
+.amp-prog .amp-ver{margin:2px auto 0}
+.amp-vhint{margin:8px 0 0;font-size:12px;line-height:1.5;color:rgba(255,255,255,.8);text-align:center}.amp-vhint[hidden]{display:none}
 .amp-ctl{display:flex;align-items:center;justify-content:space-between;padding:0 4px}
 .amp-ctl button{border:0;background:none;color:#fff;cursor:pointer;display:grid;place-items:center;border-radius:50%;transition:transform .15s,background .15s}
 .amp-ctl button:active{transform:scale(.9)}
-.amp-ctl .sm{width:42px;height:42px;color:rgba(255,255,255,.65)}.amp-ctl .sm svg{width:22px;height:22px}
+.amp-ctl .sm{width:44px;height:44px;color:rgba(255,255,255,.65)}.amp-ctl .sm svg{width:22px;height:22px}
 .amp-ctl .sm.on{color:#fff;background:rgba(255,255,255,.16)}.amp-ctl .sm .one{position:absolute;font-size:9px;font-weight:900;margin:12px 0 0 14px}
 .amp-ctl .md{width:58px;height:58px}.amp-ctl .md svg{width:38px;height:38px}
 .amp-ctl .lg{width:74px;height:74px}.amp-ctl .lg svg{width:50px;height:50px}
 .amp-bot{display:flex;justify-content:space-around;align-items:center;padding-top:4px}
-.amp-bot button{width:46px;height:46px;display:grid;place-items:center;border:0;border-radius:12px;background:none;color:rgba(255,255,255,.7);cursor:pointer}
-.amp-bot button svg{width:24px;height:24px}.amp-bot button.on{color:#fff;background:rgba(255,255,255,.16)}
+.amp-bot button{min-width:72px;height:52px;padding:3px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;border-radius:12px;background:none;color:rgba(255,255,255,.75);font:inherit;cursor:pointer}
+.amp-bot button span{font-size:11.5px;font-weight:700;line-height:1.2;white-space:nowrap}
+.amp-bot button svg{width:22px;height:22px}.amp-bot button.on{color:#fff;background:rgba(255,255,255,.16)}
 .amp-side{min-height:0;display:none;flex-direction:column}
 .amp-full.panel .amp-side{display:flex}
-@media (max-width:899px){.amp-full.panel .amp-now>.amp-art,.amp-full.panel .amp-now>.amp-meta,.amp-full.panel .amp-now>.amp-prog,.amp-full.panel .amp-now>.amp-ctl{display:none}
-  .amp-full.panel .amp-now{flex:none;justify-content:flex-start}.amp-full.panel .amp-body{grid-template-rows:auto minmax(0,1fr) auto}
-  .amp-full.panel .amp-mctl{display:flex}}
+/* 手機開著歌詞／佇列／清單：上面一列小封面＋歌名，下面保留可拖的進度條與上一首／播放／下一首（.amp-now 用 display:contents 把這幾塊排進 .amp-body 的格子） */
+@media (max-width:899px){.amp-full.panel .amp-now>.amp-art,.amp-full.panel .amp-now>.amp-meta,.amp-full.panel .amp-vhint,.amp-full.panel .amp-prog .amp-ver{display:none}
+  .amp-full.panel .amp-now{display:contents}.amp-full.panel .amp-pp2{display:none}
+  .amp-full.panel .amp-body{grid-template-rows:auto minmax(0,1fr) auto auto;gap:4px}
+  .amp-full.panel .amp-mctl{display:flex;order:0}.amp-full.panel .amp-side{order:1}.amp-full.panel .amp-prog{order:2;padding-top:6px}.amp-full.panel .amp-ctl{order:3}
+  .amp-full.panel .amp-ctl .md{width:48px;height:48px}.amp-full.panel .amp-ctl .md svg{width:28px;height:28px}
+  .amp-full.panel .amp-ctl .lg{width:56px;height:56px}.amp-full.panel .amp-ctl .lg svg{width:36px;height:36px}}
 @media (min-width:900px){.amp-in{padding-left:48px;padding-right:48px}.amp-full.panel .amp-body{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:48px}
   .amp-full.panel .amp-now{max-width:460px}}
-.amp-mctl{display:none;align-items:center;gap:6px}
+.amp-mctl{display:none;align-items:center;gap:10px}
 .amp-mctl img{width:52px;height:52px;border-radius:8px;object-fit:cover;flex:none}
 /* 歌詞欄自己一層（translateZ）、行不加模糊，減少 iPad Safari 遮罩邊緣的殘影 */
-.amp-lyr{position:relative;transform:translateZ(0);flex:1;min-height:0;overflow-y:auto;padding:0 4px;scrollbar-width:none;-webkit-mask-image:linear-gradient(180deg,transparent,#000 9%,#000 78%,transparent);mask-image:linear-gradient(180deg,transparent,#000 9%,#000 78%,transparent)}
+.amp-lyr{position:relative;transform:translateZ(0);flex:1;min-height:0;overflow-y:auto;padding:0 12px 0 4px;scrollbar-width:none;-webkit-mask-image:linear-gradient(180deg,transparent,#000 9%,#000 78%,transparent);mask-image:linear-gradient(180deg,transparent,#000 9%,#000 78%,transparent)}
 .amp-lyr::-webkit-scrollbar{display:none}
 /* 上下的留白放在捲動內容裡（不能用 padding：padding 不會被壓縮，加起來超過欄高就把整欄撐出框、蓋到底部按鈕） */
 .amp-lyr::before{content:"";display:block;height:24vh}.amp-lyr::after{content:"";display:block;height:70vh}
-.amp-ln{font-size:clamp(22px,3.1vw,34px);font-weight:800;line-height:1.3;margin:0 0 22px;color:rgba(255,255,255,.32);cursor:pointer;transition:color .35s,transform .35s;transform-origin:left center}
-.amp-ln small{display:block;font-size:.55em;font-weight:600;margin-top:4px;opacity:.85}
-.amp-ln.on{color:#fff;transform:scale(1.02);animation:ampLnIn .55s cubic-bezier(.22,.9,.3,1.15) both}
-@keyframes ampLnIn{from{opacity:.35;transform:translateY(18px) scale(.97)}}
-.amp-ln.done{color:rgba(255,255,255,.4);opacity:.55;transition:color .35s,opacity .5s,transform .35s}
+/* 對比：未唱 .55、唱過 .45、翻譯至少 13px 不再另外降透明度；正在唱的那句只變白，不放大（放大會切到長句最後一個字） */
+.amp-ln{font-size:clamp(22px,3.1vw,34px);font-weight:800;line-height:1.3;margin:0 0 22px;color:rgba(255,255,255,.55);cursor:pointer;transition:color .35s}
+.amp-ln small{display:block;font-size:max(13px,.55em);font-weight:600;margin-top:4px}
+.amp-ln.on{color:#fff;animation:ampLnIn .55s cubic-bezier(.22,.9,.3,1.15) both}
+@keyframes ampLnIn{from{opacity:.5;transform:translateY(14px)}}
+.amp-ln.done{color:rgba(255,255,255,.45)}
+/* 前奏：第一句還沒開始時亮一個「前奏」小標，第一句先半亮 */
+.amp-intro{display:flex;align-items:center;gap:8px;margin:0 0 22px;font-size:15px;font-weight:800;color:rgba(255,255,255,.88);letter-spacing:.06em}
+.amp-intro svg{width:18px;height:18px}.amp-intro[hidden]{display:none}
+.amp-intro .wave{display:flex;align-items:flex-end;gap:2px;height:14px}.amp-intro .wave i{display:block;width:3px;height:4px;border-radius:2px;background:currentColor;animation:ampWave 1s ease-in-out infinite}
+.amp-intro .wave i+i{animation-delay:.25s}.amp-intro .wave i+i+i{animation-delay:.5s}
+.amp-lyr.pre .amp-ln.first{color:rgba(255,255,255,.78)}
 .amp-ln.gap{height:18px;margin:0}
 .amp-msg{margin:auto;max-width:420px;text-align:center;color:rgba(255,255,255,.75);font-size:15px;line-height:1.7;padding:24px}
-.amp-msg button,.amp-btn{margin-top:12px;padding:10px 18px;border:0;border-radius:999px;background:rgba(255,255,255,.92);color:#111;font:inherit;font-weight:800;cursor:pointer}
-.amp-btn.ghost{background:rgba(255,255,255,.14);color:#fff}
+.amp-msg button,.amp-btn{min-height:44px;margin-top:12px;padding:10px 18px;border:0;border-radius:999px;background:rgba(255,255,255,.92);color:#111;font:inherit;font-weight:800;cursor:pointer}
+.amp-btn.ghost{background:rgba(255,255,255,.14);color:#fff}.amp-btn:disabled{opacity:.45;cursor:not-allowed}
+/* 播放清單命名框：「取消」「確定」各佔一半（.amp-menu button 的 width:100% 不要套到這兩顆）；確定＝實心、取消＝ghost */
+.amp-menu .amp-btn{flex:1;width:auto;justify-content:center;text-align:center;background:rgba(255,255,255,.92);color:#111}
+.amp-menu .amp-btn.ghost{background:rgba(255,255,255,.14);color:#fff}.amp-menu .amp-btn:hover{background:#fff}.amp-menu .amp-btn.ghost:hover{background:rgba(255,255,255,.22)}
 .amp-list{flex:1;min-height:0;overflow-y:auto;padding:6px 0 20px;scrollbar-width:thin}
 .amp-h{display:flex;align-items:center;gap:8px;margin:6px 0 10px}.amp-h b{flex:1;font-size:19px;font-weight:800}
 .amp-row{display:flex;align-items:center;gap:12px;padding:7px 8px;border-radius:12px;cursor:pointer}
@@ -168,8 +214,15 @@ const CSS = `
 .amp-row img,.amp-row .ph{width:46px;height:46px;border-radius:8px;object-fit:cover;flex:none;background:rgba(255,255,255,.12)}
 .amp-row .t{flex:1;min-width:0}.amp-row .t b{display:block;font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .amp-row .t span{display:block;font-size:12px;color:rgba(255,255,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.amp-row .x{width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:rgba(255,255,255,.6);cursor:pointer;flex:none}
+.amp-row .x{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:rgba(255,255,255,.65);cursor:pointer;flex:none}
 .amp-row .x:hover{background:rgba(255,255,255,.14);color:#fff}.amp-row .x svg{width:18px;height:18px}
+.amp-row .x:disabled{opacity:.25;cursor:default;background:none}
+.amp-row .acts{display:flex;flex:none;margin-right:-6px}
+/* 拖曳把手（≡）：按住拖動排序；鍵盤聚焦把手後用 ↑／↓ */
+.amp-row .hd{cursor:grab;touch-action:none;color:rgba(255,255,255,.55)}.amp-row .hd:active{cursor:grabbing}
+.amp-list.dnd .amp-row{transition:transform .18s}.amp-list.dnd .amp-row.drag{transition:none;position:relative;z-index:2;background:#2c2b3a;box-shadow:0 12px 30px -10px rgba(0,0,0,.7)}
+/* 手機：上移／下移收起來（排序用把手），列裡留歌名的寬度 */
+@media (max-width:600px){.amp-row .x.mv{display:none}}
 .amp-plg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
 .amp-pl{border:0;background:none;color:#fff;text-align:left;cursor:pointer;padding:0;font:inherit}
 .amp-pl .mo{display:grid;grid-template-columns:1fr 1fr;aspect-ratio:1;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.12);box-shadow:0 10px 24px -14px rgba(0,0,0,.6)}
@@ -179,10 +232,11 @@ const CSS = `
 .amp-pl span{font-size:12px;color:rgba(255,255,255,.6)}
 .amp-pl.pnew .mo{border:1.5px dashed rgba(255,255,255,.4);background:none}
 .amp-seg{display:inline-flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.12)}
-.amp-seg button{border:0;background:none;color:rgba(255,255,255,.75);font:inherit;font-size:12.5px;font-weight:700;padding:5px 11px;border-radius:999px;cursor:pointer}
+.amp-seg button{position:relative;border:0;background:none;color:rgba(255,255,255,.8);font:inherit;font-size:12.5px;font-weight:700;padding:5px 11px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.amp-seg button::after{content:"";position:absolute;left:0;right:0;top:-9px;bottom:-9px}
 .amp-seg button[aria-pressed="true"]{background:#fff;color:#111}
 .amp-ver{flex:none}.amp-ver button:disabled{opacity:.35;cursor:not-allowed}.amp-ver[hidden]{display:none}
-.amp-cpq{flex:1;min-width:140px;height:34px;padding:0 12px;border:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:14px}
+.amp-cpq{flex:1;min-width:140px;height:44px;padding:0 12px;border:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:14px}
 .amp-cpq::placeholder{color:rgba(255,255,255,.55)}.amp-cpq:focus{outline:2px solid rgba(255,255,255,.6)}
 .amp-cpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
 .amp-cp{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border:0;border-radius:12px;background:rgba(255,255,255,.07);color:#fff;font:inherit;text-align:left;cursor:pointer}
@@ -193,22 +247,24 @@ const CSS = `
 .amp-in input[type=text]{width:100%;padding:10px 14px;border:1px solid rgba(255,255,255,.3);border-radius:12px;background:rgba(0,0,0,.25);color:#fff;font:inherit;font-size:15px;outline:none}
 .amp-in input[type=text]:focus{border-color:#fff}
 .amp-menu{position:absolute;z-index:3;min-width:230px;max-width:calc(100vw - 32px);padding:6px;border-radius:14px;background:rgba(40,40,46,.92);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:0 20px 50px -10px rgba(0,0,0,.6)}
-.amp-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:9px;background:none;color:#fff;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.amp-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:9px;background:none;color:#fff;font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .amp-menu button:hover{background:rgba(255,255,255,.12)}.amp-menu button svg{width:18px;height:18px;flex:none}
 .amp-menu hr{border:0;border-top:1px solid rgba(255,255,255,.12);margin:4px 6px}
 .amp-menu .lbl{padding:6px 12px 2px;font-size:11.5px;color:rgba(255,255,255,.55)}
 .amp-toast{position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:10px 16px;border-radius:999px;background:rgba(0,0,0,.65);font-size:13.5px;z-index:4;pointer-events:none}
 /* ---- SEKAI 電台 ---- */
-.amp-sub{display:flex;align-items:center;gap:8px;margin:14px 0 8px;font-size:12.5px;font-weight:800;color:rgba(255,255,255,.62);letter-spacing:.04em}
-.amp-sub button{margin-left:auto;border:0;background:none;color:rgba(255,255,255,.85);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;padding:4px 8px;border-radius:8px}
-.amp-sub button:hover{background:rgba(255,255,255,.12)}
+/* 區塊標題兩層：.amp-h（SEKAI 電台、我的播放清單、依作曲家）19px；電台底下的「依團體／依心情／依角色」一律 15px 白字 */
+.amp-sub{display:flex;align-items:center;gap:8px;min-height:44px;margin:8px 0 4px;font-size:15px;font-weight:800;color:rgba(255,255,255,.92)}
+.amp-sub button{margin-left:auto;display:inline-flex;align-items:center;gap:4px;min-height:44px;border:0;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;padding:0 12px 0 16px;border-radius:999px}
+.amp-sub button svg{width:18px;height:18px}.amp-sub button:hover{background:rgba(255,255,255,.2)}
+.amp-h .n{font-size:12.5px;opacity:.75;white-space:nowrap}
 .amp-rdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
 .amp-rd{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-width:0;min-height:68px;padding:9px 10px;border:0;border-radius:14px;color:#fff;font:inherit;text-align:left;cursor:pointer;overflow:hidden;
   background:linear-gradient(135deg,color-mix(in oklab,var(--c,#5b6cff) 88%,#000),color-mix(in oklab,var(--c,#5b6cff) 40%,#111));box-shadow:0 8px 20px -14px rgba(0,0,0,.7);transition:transform .15s,opacity .2s}
 .amp-rd:active{transform:scale(.97)}
 .amp-rd svg{width:20px;height:20px;opacity:.92}
-.amp-rd b{font-size:13px;font-weight:800;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 2px rgba(0,0,0,.4)}
-.amp-rd span{font-size:11px;opacity:.85}
+.amp-rd b{font-size:13px;font-weight:800;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 2px rgba(0,0,0,.4);word-break:keep-all;overflow-wrap:normal}
+.amp-rd span{font-size:11px;opacity:.9;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .amp-rd.on{outline:2.5px solid #fff;outline-offset:-2.5px}
 .amp-rd.busy{opacity:.55;pointer-events:none}
 .amp-rd.oshi{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;min-height:0}
@@ -228,7 +284,8 @@ const CSS = `
 .amp-rtag[hidden]{display:none}
 .amp-rtag>svg{width:16px;height:16px;flex:none;color:color-mix(in oklab,var(--c,#fff) 55%,#fff)}
 .amp-rtag span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.amp-rtag button{width:26px;height:26px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;cursor:pointer}
+.amp-rtag button{position:relative;width:26px;height:26px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;cursor:pointer}
+.amp-rtag button::after{content:"";position:absolute;inset:-9px}
 .amp-rtag button svg{width:14px;height:14px}
 /* DJ 串場卡片（全螢幕播放器上方） */
 .amp-dj{position:absolute;z-index:3;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 52px);width:min(440px,calc(100% - 32px));transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px;border-radius:18px;
@@ -248,11 +305,11 @@ const CSS = `
 .amp-mini .am-rt[hidden]{display:none}
 .amp-mini .am-rt>svg{width:12px;height:12px;flex:none;color:var(--c,var(--text))}
 .amp-mini .am-rt span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.amp-mini .am-rt button{width:18px;height:18px;border-radius:50%;background:var(--card-2);color:var(--text)}
+.amp-mini .am-rt button{width:18px;height:18px;border-radius:50%;background:var(--card-2);color:var(--text)}.amp-mini .am-rt button::after{inset:-13px}
 .amp-mini .am-rt button svg{width:10px;height:10px}
 .amp-mini .am-t span.dj{color:var(--text);font-weight:700}
 @media (prefers-reduced-motion:reduce){.amp-dj,.amp-dj .wave i{animation:none}}
-@media (prefers-reduced-motion:reduce){.amp-full,.amp-full.closing{animation:none}.amp-aur i,.amp-aur b{animation:none!important}.amp-ln{transition:none}}
+@media (prefers-reduced-motion:reduce){.amp-full,.amp-full.closing{animation:none}.amp-aur i,.amp-aur b{animation:none!important}.amp-ln{transition:none}.amp-ln.on,.amp-intro .wave i{animation:none}.amp-list.dnd .amp-row{transition:none}}
 `;
 
 let OM = null;   // 離線播放清單（js/offline.js）
@@ -269,7 +326,7 @@ const jkHi = s => { if (!s) return ''; const j = s.jkt || ('jacket_s_' + String(
 const curSong = () => { if (!A) return null; const q = A._queue; return (q && q[A._qIdx]) || A._cur || null; };
 const audio = () => A && A._audio;
 const playing = () => !!(A && A.state && A.state.playAbn);
-const subOf = s => !s ? '' : [(s.units || []).map(u => UNIT_N[u] || u).slice(0, 2).join(' × '), s.composer].filter(Boolean).join(' · ');
+const subOf = (s, full) => !s ? '' : [(s.units || []).map(u => unitName(u, full)).slice(0, 2).join(' × '), s.composer].filter(Boolean).join(' · ');   // full：正在播放那一列用正式名；佇列、迷你播放列用短名
 
 /* ---- 我的播放清單（最多 10 個；存歌曲 id） ---- */
 const loadPls = () => { try { const a = JSON.parse(localStorage.getItem(PLK) || '[]'); return Array.isArray(a) ? a.slice(0, MAX_PL) : []; } catch (e) { return []; } };
@@ -402,12 +459,28 @@ function setDisc(on) {
   if (!on) ['left', 'top', 'right', 'bottom'].forEach(k => m.style.removeProperty(k)); m.title = on ? tr('展開播放器') : ''; m.setAttribute('aria-label', tr(on ? '展開播放器' : '播放器'));
   syncMini();
 }
+/* 第一次縮小成圓鈕：講一次怎麼展開、可以拖（只講一次） */
+function discHint() {
+  try { if (localStorage.getItem('sekai-amp-dhint')) return; localStorage.setItem('sekai-amp-dhint', '1'); } catch (e) { return; }
+  toast(tr('播放器縮小成圓鈕了：點一下展開，按住可以拖到別的位置'));
+}
+/* 平板與手機、沒有歌時的 44px 圓鈕：疊在客服鈕正上方、中心線對齊、間距 12px（客服鈕被關掉或量不到就照 CSS 的位置） */
+const IDLE_MQ = matchMedia('(max-width:1180px)');
+function placeIdle(m) {
+  const want = m.classList.contains('idle') && !m.classList.contains('disc') && IDLE_MQ.matches;
+  if (want && m._ip && root().classList.contains('fab-away')) return;   // 往下捲、客服鈕收起來時：圓鈕原地淡出（CSS），不跟著跑
+  const fr = want ? fabRect() : null;
+  if (!fr) { if (m._ip) { m._ip = 0; if (!m.classList.contains('disc')) ['left', 'top', 'right', 'bottom'].forEach(k => m.style.removeProperty(k)); } return; }
+  const x = Math.max(8, Math.min(innerWidth - 44 - 8, Math.round(fr.left + fr.width / 2 - 22))), y = Math.max(72, Math.round(fr.top - 12 - 44));
+  m._ip = 1;
+  if (m.style.left !== x + 'px' || m.style.top !== y + 'px') { m.style.left = x + 'px'; m.style.top = y + 'px'; m.style.right = 'auto'; m.style.bottom = 'auto'; }
+}
 function buildMini() {
   const m = document.createElement('div');
   m.className = 'amp-mini'; m.setAttribute('role', 'region'); m.setAttribute('aria-label', tr('播放器'));
   m.innerHTML = `<span class="am-art am-ph">${IC.note}</span><div class="am-t"><b></b><span></span></div>
     <button type="button" class="am-pp" aria-label="${esc(tr('播放'))}">${IC.play}</button><button type="button" class="am-nx" aria-label="${esc(tr('下一首'))}">${IC.next}</button>
-    <button type="button" class="am-min" aria-label="${esc(tr('收成唱片'))}" title="${esc(tr('收成唱片'))}">${IC.down}</button><span class="am-hole"></span><div class="am-bar"><i></i></div>
+    <button type="button" class="am-min" aria-label="${esc(tr('縮小成圓鈕'))}" title="${esc(tr('縮小成圓鈕'))}">${IC.shrink}</button><span class="am-hole"></span><div class="am-bar"><i></i></div>
     <span class="am-rt" hidden>${IC.radio}<span></span><button type="button" class="am-rx" aria-label="${esc(tr('停止電台'))}" title="${esc(tr('停止電台'))}">${IC.x}</button></span>`;
   if (discOn()) m.classList.add('disc');
   discDrag(m);
@@ -415,7 +488,7 @@ function buildMini() {
     if (m._noclick) { m._noclick = false; return; }   // 剛拖完放開，不算點一下
     if (e.target.closest('.am-pp')) { e.stopPropagation(); if (!m.classList.contains('idle') && (curSong() || audio())) A._plCtl('toggle'); else openFull('lib'); sync(); return; }
     if (e.target.closest('.am-nx')) { e.stopPropagation(); A._plCtl('next'); setTimeout(sync, 120); return; }
-    if (e.target.closest('.am-min')) { e.stopPropagation(); setDisc(true); return; }
+    if (e.target.closest('.am-min')) { e.stopPropagation(); setDisc(true); discHint(); return; }
     if (e.target.closest('.am-rx')) { e.stopPropagation(); if (RM) RM.stop(); return; }   // 電台小標籤的 ×：停止電台（歌照常播）
     if (m.classList.contains('disc')) { setDisc(false); return; }   // 唱片：點一下展開回播放列
     openFull(curSong() ? '' : 'lib');
@@ -438,7 +511,7 @@ function syncMini() {
   if (rs && rt.dataset.k !== rs.key) { rt.dataset.k = rs.key; rt.querySelector('span').textContent = rs.name; rt.title = rs.name; rt.style.setProperty('--c', rs.color || ''); }
   if (!rs) rt.dataset.k = '';
   // 手機、沒有歌（沒載入、沒開電台）：收成右下角一顆小音符鈕（.idle，樣式在 CSS 的 600px 段），點了打開曲庫
-  const idle = !title && !rs && !djMsg; m.classList.toggle('idle', idle);
+  const idle = !title && !rs && !djMsg; m.classList.toggle('idle', idle); placeIdle(m);
   const pp = m.querySelector('.am-pp'); pp.innerHTML = on ? IC.pause : IC.play; pp.setAttribute('aria-label', idle ? tr('點這裡選歌或打開播放清單') : tr(on ? '暫停' : '播放'));
   m.querySelector('.am-nx').style.display = (A._queue && A._queue.length > 1) ? '' : 'none';
   const a = audio(), pct = (a && a.duration ? Math.min(100, a.currentTime / a.duration * 100) : 0);
@@ -460,8 +533,9 @@ function openFull(p) {
     <div class="amp-body">
       <div class="amp-now">
         <img class="amp-art" alt="" referrerpolicy="no-referrer">
-        <div class="amp-meta"><div class="t"><b></b><span></span></div><button type="button" class="amp-ib amp-fav" aria-pressed="false" hidden>${IC.heartO}</button><div class="amp-seg amp-ver" role="group" aria-label="${esc(tr('演唱版本'))}"><button type="button" data-ver="virtual">${esc(tr('原版'))}</button><button type="button" data-ver="sekai">${esc(tr('世界版'))}</button></div></div>
-        <div class="amp-prog"><input type="range" min="0" max="1000" value="0" aria-label="${esc(tr('播放進度'))}"><div class="tm"><span class="el">0:00</span><span class="rm">-0:00</span></div></div>
+        <div class="amp-meta"><div class="t"><b></b><span></span></div><button type="button" class="amp-ib amp-fav" aria-pressed="false" hidden>${IC.starO}</button></div>
+        <div class="amp-prog"><input type="range" min="0" max="1000" value="0" aria-label="${esc(tr('播放進度'))}"><div class="tm"><span class="el">0:00</span><div class="amp-seg amp-ver" role="group" aria-label="${esc(tr('演唱版本'))}" title="${esc(tr(VER_TIP))}"><button type="button" data-ver="virtual">${esc(tr('虛擬歌手版'))}</button><button type="button" data-ver="sekai">${esc(tr('SEKAI 版'))}</button></div><span class="rm">-0:00</span></div>
+          <p class="amp-vhint" hidden>${esc(tr(VER_TIP))}</p></div>
         <div class="amp-ctl">
           <button type="button" class="sm amp-shuf" aria-label="${esc(tr('隨機播放'))}">${IC.shuffle}</button>
           <button type="button" class="md amp-prev" aria-label="${esc(tr('上一首'))}">${IC.prev}</button>
@@ -474,9 +548,9 @@ function openFull(p) {
       <div class="amp-side"></div>
     </div>
     <div class="amp-bot">
-      <button type="button" data-p="lyr" aria-label="${esc(tr('歌詞'))}" title="${esc(tr('歌詞'))}">${IC.lyrics}</button>
-      <button type="button" data-p="queue" aria-label="${esc(tr('接下來播放'))}" title="${esc(tr('接下來播放'))}">${IC.queue}</button>
-      <button type="button" data-p="lib" aria-label="${esc(tr('我的播放清單'))}" title="${esc(tr('我的播放清單'))}">${IC.lib}</button>
+      <button type="button" data-p="lyr" aria-pressed="false" title="${esc(tr('歌詞'))}">${IC.lyrics}<span>${esc(tr('歌詞'))}</span></button>
+      <button type="button" data-p="queue" aria-pressed="false" title="${esc(tr('接下來播放'))}">${IC.queue}<span>${esc(tr('佇列'))}</span></button>
+      <button type="button" data-p="lib" aria-pressed="false" title="${esc(tr('我的播放清單'))}">${IC.lib}<span>${esc(tr('播放清單'))}</span></button>
     </div>
   </div>`;
   document.body.appendChild(f); ui.full = f;
@@ -492,46 +566,96 @@ function openFull(p) {
   f.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); f.style.transform = dy ? `translateY(${dy}px)` : ''; }, { passive: true });
   f.addEventListener('touchend', () => { if (y0 == null) return; f.style.transform = ''; if (dy > 110) closeFull(); y0 = null; });
   document.addEventListener('keydown', onKey, true);
+  // 鍵盤／報讀器：背景整個設成 inert（點不到、Tab 不到、報讀器也讀不到），焦點移到「收合」，關掉後還給原本按的那顆
+  retFocus = document.activeElement;
+  inertEls = [...document.body.children].filter(el => el !== f && !el.inert && !/^(SCRIPT|STYLE|LINK)$/.test(el.tagName));
+  inertEls.forEach(el => { el.inert = true; });
+  try { $('.amp-close', f).focus({ preventScroll: true }); } catch (e) {}
+  histPush();
   lastKey = ''; setPanel(panel); sync(true); loop(); viz(v => open && ui.full === f && v.open(f));
 }
-function closeFull() {
-  if (!open) return; open = false; closeMenu();
+/* 返回鍵／返回手勢收起播放器：打開時多推一筆歷史（同網址、state.amp），返回只退掉這一筆；
+   用畫面上的收合、Esc、下滑收起時自己退掉那一筆，歷史不會越疊越多。
+   popstate 用捕獲階段先接：是播放器自己這一筆就擋掉，不讓 js/app.js 的返回處理（換頁、關彈窗）也跑一次 */
+let histTok = 0, histSkip = false, retFocus = null, inertEls = [], histWait = null;
+function histPush() {
+  try { histTok = Date.now(); history.pushState(Object.assign({}, history.state, { amp: histTok }), '', location.href); } catch (e) { histTok = 0; }
+}
+function onPop(e) {
+  if (histSkip) { histSkip = false; e.stopImmediatePropagation(); const w = histWait; histWait = null; if (w) w(); return; }
+  if (histTok && !(history.state && history.state.amp === histTok)) { histTok = 0; e.stopImmediatePropagation(); closeFull(true); }
+}
+/* 回傳 Promise：歷史那一筆退完才 resolve（關掉播放器後要換頁的，等它退完再換，免得 back 退到新頁那一筆） */
+function closeFull(fromPop) {
+  if (!open) return Promise.resolve(); open = false; closeMenu();
   const f = ui.full; ui.full = null; cancelAnimationFrame(raf); viz(v => v.close());
   document.removeEventListener('keydown', onKey, true);
   f.classList.add('closing'); setTimeout(() => f.remove(), 280);
+  inertEls.forEach(el => { el.inert = false; }); inertEls = [];
+  const rf = retFocus; retFocus = null;
+  try { (rf && rf.isConnected && rf !== document.body ? rf : ui.mini.querySelector('button:not([hidden])') || ui.mini).focus({ preventScroll: true }); } catch (e) {}
+  let done = Promise.resolve();
+  if (!fromPop && histTok && history.state && history.state.amp === histTok) {
+    histTok = 0; histSkip = true;
+    done = new Promise(res => { histWait = res; setTimeout(() => { if (histWait === res) { histWait = null; histSkip = false; res(); } }, 600); });
+    try { history.back(); } catch (e) { histSkip = false; histWait = null; }
+  }
+  histTok = 0;
+  return done;
+}
+/* Tab／Shift+Tab 在播放器裡循環（焦點在播放器上面另開的視窗裡時不管，例如選歌視窗） */
+function trapTab(e) {
+  const f = ui.full, ae = document.activeElement; if (!f || (ae && ae !== document.body && !f.contains(ae))) return;
+  const list = [...f.querySelectorAll('button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])')].filter(el => !el.disabled && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+  if (!list.length) return;
+  const first = list[0], last = list[list.length - 1];
+  if (e.shiftKey && (ae === first || !f.contains(ae))) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && (ae === last || !f.contains(ae))) { e.preventDefault(); first.focus(); }
 }
 function onKey(e) {
   if (!open) return;
-  const t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && t.type !== 'range') { if (e.key === 'Escape') t.blur(); return; }
+  if (e.key === 'Tab') return trapTab(e);
+  const t = e.target; if (t && t.closest && t.closest('.amp-row .hd') && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) return;   // 把手上的 ↑／↓ 是排序
+  if (t && (e.key === ' ' || e.key === 'Enter') && t.closest && t.closest('button,a[href]')) return;   // 焦點在按鈕上：空白鍵照常按下那顆按鈕
+  if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && t.type !== 'range') { if (e.key === 'Escape') t.blur(); return; }
   if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (menu) closeMenu(); else closeFull(); }
   else if (e.key === ' ') { e.preventDefault(); A._plCtl('toggle'); setTimeout(sync, 60); }
   else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const a = audio(); if (a && a.duration) { e.preventDefault(); try { a.currentTime = Math.max(0, Math.min(a.duration - 1, a.currentTime + (e.key === 'ArrowRight' ? 5 : -5))); } catch (er) {} } }
 }
 const side0 = () => (ui.full && $('.amp-side', ui.full)) || {};
-/* 原版（虛擬歌手 ver.）／世界版（セカイ ver.）：用引擎的 vocalPref，切了立刻用新版本重播目前這首；選擇記在這台瀏覽器 */
+/* 演唱版本：全站統一叫「虛擬歌手版／SEKAI 版」（設定頁、歌曲詳情、練歌房同一組名字），第一次看到時多一行說明 */
+const VER_TIP = '虛擬歌手版＝初音未來等虛擬歌手演唱；SEKAI 版＝遊戲角色一起演唱', VHK = 'sekai-amp-vhint';
+function verHint(f) {
+  const h = $('.amp-vhint', f), g = $('.amp-ver', f); if (!h || !g) return;
+  let n = 0; try { n = +localStorage.getItem(VHK) || 0; } catch (e) {}
+  if (n >= 3 || g.hidden) return;   // 前 3 次打開播放器（而且這首有分版本）才顯示
+  h.hidden = false; try { localStorage.setItem(VHK, String(n + 1)); } catch (e) {}
+}
+/* 虛擬歌手版（バーチャル・シンガー ver.）／SEKAI 版（セカイ ver.）：用引擎的 vocalPref，切了立刻用新版本重播目前這首；選擇記在這台瀏覽器 */
 const VPK = 'sekai-vpref';
 function syncVer(f, s) {
   const g = $('.amp-ver', f); if (!g) return;
   const hasV = !!(s && s.abnV), hasS = !!(s && s.abnS);
-  g.hidden = !s || !!s._rv || !(hasV || hasS);   // 只有一個不分版本的音源就不顯示；角色電台指定了那位角色唱的版本（_rv），也不給切
+  g.hidden = !s || !!s._rv || !(hasV || hasS); if (!g.hidden && !f._vh) { f._vh = 1; verHint(f); }   // 只有一個不分版本的音源就不顯示；角色電台指定了那位角色唱的版本（_rv），也不給切
   const cur = (A._pref || A.state.vocalPref || 'virtual'), eff = cur === 'sekai' ? (hasS ? 'sekai' : 'virtual') : (hasV ? 'virtual' : 'sekai');
   g.querySelectorAll('button').forEach(b => { const v = b.dataset.ver; b.setAttribute('aria-pressed', String(v === eff)); b.disabled = v === 'sekai' ? !hasS : !hasV; b.title = b.disabled ? tr('這首沒有這個版本') : ''; });
 }
 function setVer(v) {
+  try { localStorage.setItem(VHK, '9'); } catch (e) {}   // 按過就懂了，說明不再出現
   try { localStorage.setItem(VPK, v); } catch (e) {}
   const h = handlers(); if (h.onVocalPref) h.onVocalPref({ currentTarget: { dataset: { v } } });
   const s = curSong(); if (s && !playing()) { try { A._playSong(s); } catch (e) {} }   // 暫停中切版本也直接用新版本播
   setTimeout(() => sync(true), 120);
 }
 function handlers() { try { return A.renderVals(); } catch (e) { return {}; } }
-/* 愛心：把正在播放的歌加入「收藏與待辦」（跟歌曲詳情的星號同一份收藏：kind 'song'） */
+/* 星號：把正在播放的歌加入「收藏與待辦」（跟歌曲詳情的星號同一份收藏：kind 'song'） */
 function syncFav(f, s) {
   const b = $('.amp-fav', f); if (!b) return;
   if (!s || s.id == null || !A.isFav) { b.hidden = true; return; }
   const on = A.isFav('song', s.id);
   b.hidden = false;
-  if (b._on !== on) { b._on = on; b.innerHTML = on ? IC.heart : IC.heartO; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
-  const lb = tr(on ? '從收藏移除' : '加入收藏'); b.setAttribute('aria-label', lb); b.title = lb;
+  if (b._on !== on) { b._on = on; b.innerHTML = on ? IC.star : IC.starO; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  const lb = tr(on ? '從收藏移除' : '加入收藏'); b.setAttribute('aria-label', lb); b.title = lb + tr('（跟歌曲頁的星號同一份收藏）');
 }
 function toggleFavCur(b) {
   const s = curSong(); if (!s || s.id == null || !A.toggleFav) return;
@@ -560,7 +684,7 @@ function onFullClick(e) {
 function setPanel(p) {
   panel = p || ''; const f = ui.full; if (!f) return;
   f.classList.toggle('panel', !!panel);
-  f.querySelectorAll('.amp-bot button').forEach(x => x.classList.toggle('on', x.dataset.p === panel));
+  f.querySelectorAll('.amp-bot button').forEach(x => { x.classList.toggle('on', x.dataset.p === panel); x.setAttribute('aria-pressed', String(x.dataset.p === panel)); });
   renderSide();
 }
 function renderSide() {
@@ -579,7 +703,9 @@ function renderLyrics(msg) {
   if (lyr.err) { box.innerHTML = `<div class="amp-msg">${esc(lyr.err)}</div>`; return; }
   if (lyr.loading) { box.innerHTML = `<div class="amp-msg">${esc(tr('AI 正在聽歌辨識歌詞…（第一次約 1～3 分鐘，之後大家共用）'))}</div>`; return; }
   const map = lyr.map || {};
-  box.innerHTML = lyr.lines.map((l, i) => !l.text ? `<div class="amp-ln gap" data-i="${i}"></div>` : `<div class="amp-ln" data-i="${i}">${esc(l.text)}${map[l.text] && map[l.text][0] && map[l.text][0] !== l.text ? `<small>${esc(map[l.text][0])}</small>` : ''}</div>`).join('')
+  const f0 = lyr.lines.findIndex(l => l.text);
+  box.innerHTML = `<div class="amp-intro" hidden>${IC.note}${esc(tr('前奏'))}<span class="wave" aria-hidden="true"><i></i><i></i><i></i></span></div>`
+    + lyr.lines.map((l, i) => !l.text ? `<div class="amp-ln gap" data-i="${i}"></div>` : `<div class="amp-ln${i === f0 ? ' first' : ''}" data-i="${i}">${esc(l.text)}${map[l.text] && map[l.text][0] && map[l.text][0] !== l.text ? `<small>${esc(map[l.text][0])}</small>` : ''}</div>`).join('')
     + (lyr.by ? `<div class="amp-msg" style="font-size:12px">${esc(tr('這首的歌詞由 {0} 修正過，感謝！').replace('{0}', lyr.by))}</div>` : `<div class="amp-msg" style="font-size:12px">${esc(tr('歌詞由 AI 聽歌辨識，可能有誤'))}</div>`);
   tickLyrics(true);
 }
@@ -591,8 +717,11 @@ function tickLyrics(force) {
   lyrActive = k;
   const els = box.querySelectorAll('.amp-ln');
   els.forEach((el, i) => { el.classList.toggle('on', i === k); el.classList.toggle('done', i < k); });
+  // 前奏（第一句還沒開始、而且離開頭超過 1.5 秒）：亮「前奏」小標、第一句先半亮
+  const pre = k < 0 && lyr.lines.length > 0 && lyr.lines[0].t > 1.5, intro = $('.amp-intro', box);
+  box.classList.toggle('pre', pre); if (intro) intro.hidden = !pre;
   // 正在唱的那句捲到面板上方約五分之一（空白間奏行就對齊下一句）；使用者自己捲過 3.5 秒內不搶
-  let el = els[k]; while (el && el.classList.contains('gap') && el.nextElementSibling) el = el.nextElementSibling;
+  let el = pre ? intro : els[k]; while (el && el.classList.contains('gap') && el.nextElementSibling) el = el.nextElementSibling;
   if (Date.now() - userScrollAt > 3500) glide(box, el ? el.offsetTop - box.clientHeight * 0.22 : 0, force ? 0 : 650);
 }
 // 自己做的捲動動畫（先快後慢，像 Apple Music 歌詞往上推）；瀏覽器內建的 smooth 太平、手機上還會被打斷
@@ -611,8 +740,71 @@ function rowHTML(s, i, extra, cur) {
 function renderQueue(side) {
   const q = A._queue || [], i0 = A._qIdx || 0;
   side.innerHTML = `<div class="amp-h"><b>${esc(tr('接下來播放'))}</b>${q.length ? `<button type="button" class="amp-btn ghost" data-act="saveq" style="margin:0">${esc(tr('存成播放清單'))}</button>` : ''}</div>
-    <div class="amp-list">${q.length ? q.map((s, i) => rowHTML(s, i, { act: 'qjump', btns: i !== i0 ? `<button type="button" class="x" data-act="qrm" data-i="${i}" aria-label="${esc(tr('移除'))}">${IC.x}</button>` : '' }, i === i0)).join('') : `<div class="amp-msg">${esc(tr('佇列是空的。到「我的播放清單」或歌曲頁挑歌開始播放。'))}</div>`}</div>`;
+    <div class="amp-list" data-dnd="q">${q.length ? q.map((s, i) => rowHTML(s, i, { act: 'qjump', btns: `<span class="acts">${i !== i0 ? `<button type="button" class="x" data-act="qrm" data-i="${i}" aria-label="${esc(tr('移除'))}" title="${esc(tr('移除'))}">${IC.x}</button>` : ''}${q.length > 1 ? hdHTML(i) : ''}</span>` }, i === i0)).join('') : `<div class="amp-msg">${esc(tr('佇列是空的。到「我的播放清單」或歌曲頁挑歌開始播放。'))}</div>`}</div>`;
   const c = side.querySelector('.amp-row.cur'); if (c) c.scrollIntoView({ block: 'center' });
+  dnd(side);
+}
+/* ---- 拖曳排序（佇列、播放清單共用）：列右邊的 ≡ 把手，pointer events（滑鼠、觸控、觸控筆都一樣），拖到邊緣會自己捲；
+   鍵盤：聚焦把手按 ↑／↓ 一次移一格 ---- */
+const hdHTML = i => `<button type="button" class="x hd" data-i="${i}" aria-label="${esc(tr('拖曳調整順序（也可以用上下鍵）'))}" title="${esc(tr('拖曳調整順序'))}">${IC.grip}</button>`;
+function moveItem(kind, from, to) {
+  if (from === to || to < 0) return;
+  if (kind === 'q') {
+    const q = A._queue; if (!q || !q[from] || to >= q.length) return;
+    const cur = q[A._qIdx], it = q.splice(from, 1)[0]; q.splice(to, 0, it);
+    A._qIdx = Math.max(0, q.indexOf(cur));
+    if (!A.state.plShuffle) A._queueOrig = q.slice();   // 沒開隨機：原始順序也跟著改（關掉隨機時回到這個順序）
+    try { A._preloadNext && A._preloadNext(); } catch (e) {}   // 下一首換了：重新預載（引擎自己的方法，跟移除歌曲時一樣）
+    A._bumpQ && A._bumpQ();
+  } else {
+    const pls = loadPls(), pl = pls.find(x => x.id === plView); if (!pl) return;
+    const ids = pl.ids.filter(id => songById(id)); if (!ids[from] || to >= ids.length) return;
+    ids.splice(to, 0, ids.splice(from, 1)[0]); pl.ids = ids; savePls(pls);
+  }
+  keepScroll(renderSide);
+  const h = side0().querySelector && side0().querySelector(`.amp-list .hd[data-i="${to}"]`); if (h && kind === dndKey) { try { h.focus({ preventScroll: true }); } catch (e) {} }
+}
+let dndKey = '';
+function dnd(side) {
+  const list = $('.amp-list[data-dnd]', side); if (!list) return;
+  const kind = list.dataset.dnd;
+  list.addEventListener('keydown', e => {
+    const h = e.target.closest('.hd'); if (!h || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    e.preventDefault(); e.stopPropagation(); const i = +h.dataset.i; dndKey = kind; moveItem(kind, i, i + (e.key === 'ArrowUp' ? -1 : 1)); dndKey = '';
+  });
+  list.addEventListener('pointerdown', e => {
+    const h = e.target.closest('.hd'); if (!h || e.button > 0) return;
+    const row = h.closest('.amp-row'), rows = [...list.querySelectorAll('.amp-row')], from = rows.indexOf(row); if (from < 0) return;
+    e.preventDefault();
+    const lr = list.getBoundingClientRect(), y0 = e.clientY - lr.top + list.scrollTop, tops = rows.map(r => r.offsetTop), hs = rows.map(r => r.offsetHeight);
+    const mids = rows.map((r, i) => tops[i] + hs[i] / 2), rh = hs[from] + (rows[1] ? Math.abs(tops[1] - tops[0]) - hs[0] : 0);
+    let to = from, lastY = e.clientY, moved = false, scT = 0;
+    try { h.setPointerCapture(e.pointerId); } catch (er) {}
+    const paint = () => {
+      const y = lastY - list.getBoundingClientRect().top + list.scrollTop, dy = y - y0;
+      row.style.transform = `translateY(${dy}px)`;
+      const c = tops[from] + hs[from] / 2 + dy; to = from;
+      for (let i = 0; i < rows.length; i++) { if (i < from && c < mids[i]) { to = i; break; } }
+      for (let i = rows.length - 1; i > from; i--) { if (c > mids[i]) { to = i; break; } }
+      rows.forEach((r, i) => { if (i === from) return; r.style.transform = (i >= to && i < from) ? `translateY(${rh}px)` : (i <= to && i > from) ? `translateY(${-rh}px)` : ''; });
+    };
+    const auto = () => {   // 拖到清單上下緣：自己捲
+      const r = list.getBoundingClientRect(), d = lastY < r.top + 48 ? -10 : lastY > r.bottom - 48 ? 10 : 0;
+      if (d) { list.scrollTop += d; paint(); }
+      scT = requestAnimationFrame(auto);
+    };
+    const move = ev => {
+      lastY = ev.clientY;
+      if (!moved) { if (Math.abs(lastY - e.clientY) < 4) return; moved = true; list.classList.add('dnd'); row.classList.add('drag'); scT = requestAnimationFrame(auto); }
+      paint();
+    };
+    const up = () => {
+      h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
+      cancelAnimationFrame(scT); list.classList.remove('dnd'); row.classList.remove('drag'); rows.forEach(r => { r.style.transform = ''; });
+      if (moved) { h._noclick = true; moveItem(kind, from, to); }
+    };
+    h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+  });
 }
 function mosaic(ids) {
   const im = ids.slice(0, 4).map(songById).filter(Boolean);
@@ -638,7 +830,7 @@ function renderComposer(side) {
   const o = cpFind();
   if (!o) { cpView = null; return renderLib(side); }
   const list = cpSongs(o);
-  side.innerHTML = `<div class="amp-h"><button type="button" class="amp-ib" data-act="cpback" aria-label="${esc(tr('返回'))}" style="transform:rotate(90deg)">${IC.down}</button><b>${esc(o.n)}</b><span style="font-size:12px;opacity:.65">${list.length} ${esc(tr('首'))}</span></div>
+  side.innerHTML = `<div class="amp-h"><button type="button" class="amp-ib" data-act="cpback" aria-label="${esc(tr('返回'))}" style="transform:rotate(90deg)">${IC.down}</button><b>${esc(o.n)}</b><span class="n">${list.length} ${esc(tr('首'))}</span></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
       <button type="button" class="amp-btn" data-act="cpplay" style="margin:0">${esc(tr('播放'))}</button>
       <button type="button" class="amp-btn ghost" data-act="cpshuf" style="margin:0">${esc(tr('隨機播放'))}</button>
@@ -647,7 +839,7 @@ function renderComposer(side) {
 }
 function composerHTML() {
   const a = composers(); if (!a.length) return '';
-  return `<div class="amp-h" style="margin-top:22px"><b>${esc(tr('依作曲家'))}</b><span style="font-size:12px;opacity:.65">${esc(tr('{0} 位・2 首以上').replace('{0}', a.length))}</span></div>
+  return `<div class="amp-h" style="margin-top:22px"><b>${esc(tr('依作曲家'))}</b><span class="n">${esc(tr('{0} 位・2 首以上').replace('{0}', a.length))}</span></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
       <input type="search" class="amp-cpq" placeholder="${esc(tr('找作曲家'))}" aria-label="${esc(tr('找作曲家'))}">
       ${seg('cps', cpSort, [['n', '曲數多'], ['az', '名稱']])}</div>
@@ -670,12 +862,13 @@ function renderLib(side) {
         ${curSong() ? `<button type="button" class="amp-btn ghost" data-act="pladdcur" style="margin:0">${esc(tr('加入正在播放'))}</button>` : ''}
         <button type="button" class="amp-btn ghost" data-act="pldel" style="margin:0">${esc(tr('刪除清單'))}</button></div>
       <div class="amp-off"></div>
-      <div class="amp-list">${list.length ? list.map((s, i) => rowHTML(s, i, { act: 'plfrom', btns: `<button type="button" class="x" data-act="plup" data-i="${i}" aria-label="${esc(tr('上移'))}">${IC.up}</button><button type="button" class="x" data-act="pldn" data-i="${i}" aria-label="${esc(tr('下移'))}">${IC.dn}</button><button type="button" class="x" data-act="plrm" data-i="${i}" aria-label="${esc(tr('移除'))}">${IC.x}</button>` }, false)).join('')
+      <div class="amp-list" data-dnd="pl">${list.length ? list.map((s, i) => rowHTML(s, i, { act: 'plfrom', btns: `<span class="acts"><button type="button" class="x mv" data-act="plup" data-i="${i}" aria-label="${esc(tr('上移'))}" title="${esc(tr('上移'))}"${i ? '' : ' disabled'}>${IC.up}</button><button type="button" class="x mv" data-act="pldn" data-i="${i}" aria-label="${esc(tr('下移'))}" title="${esc(tr('下移'))}"${i < list.length - 1 ? '' : ' disabled'}>${IC.dn}</button><button type="button" class="x" data-act="plrm" data-i="${i}" aria-label="${esc(tr('移除'))}" title="${esc(tr('移除'))}">${IC.x}</button>${list.length > 1 ? hdHTML(i) : ''}</span>` }, false)).join('')
         : `<div class="amp-msg">${esc(tr('清單是空的，按「＋ 加歌」看封面挑歌。'))}</div>`}</div>`;
-    if (OM) OM.paint(side, pl);   // 離線下載：「下載這個清單」／進度／已可離線播放、歌曲列的已下載小標（js/offline.js）
+    if (OM) OM.paint(side, pl);
+    dnd(side);   // 離線下載：「下載這個清單」／進度／已可離線播放、歌曲列的已下載小標（js/offline.js）
     return;
   }
-  side.innerHTML = `<div class="amp-list">${radioHTML()}<div class="amp-h" style="margin-top:22px"><b>${esc(tr('我的播放清單'))}</b><span style="font-size:12px;opacity:.65">${pls.length} / ${MAX_PL}</span></div>
+  side.innerHTML = `<div class="amp-list">${radioHTML()}<div class="amp-h" style="margin-top:22px"><b>${esc(tr('我的播放清單'))}</b><span class="n">${esc(tr('已建立 {0} 個・上限 {1} 個').replace('{0}', pls.length).replace('{1}', MAX_PL))}</span></div>
     <div class="amp-plg">
       ${pls.map(p => `<button type="button" class="amp-pl" data-act="plopen" data-id="${esc(p.id)}">${mosaic(p.ids)}<b>${esc(p.name)}</b><span>${p.ids.length} ${esc(tr('首'))}</span></button>`).join('')}
       ${pls.length < MAX_PL ? `<button type="button" class="amp-pl pnew" data-act="plnew"><div class="mo"><span class="ph">${IC.plus}</span></div><b>${esc(tr('新增播放清單'))}</b><span>${esc(tr('可以自己取名'))}</span></button>` : ''}
@@ -747,13 +940,13 @@ function renderDj() {
 function radioHTML() {
   const rs = rdState(), oshi = oshiId(), dj = djPref();
   const cls = k => (rs && rs.key === k ? ' on' : '') + (rdBusy === k ? ' busy' : '');
-  const tile = (k, c, ic, n, d) => `<button type="button" class="amp-rd${cls(k)}" data-act="rdgo" data-k="${k}" style="--c:${c}" aria-pressed="${!!(rs && rs.key === k)}">${ic}<b>${esc(n)}</b>${d ? `<span>${esc(d)}</span>` : ''}</button>`;
+  const tile = (k, c, ic, n, d, lb) => `<button type="button" class="amp-rd${cls(k)}" data-act="rdgo" data-k="${k}" style="--c:${c}" aria-pressed="${!!(rs && rs.key === k)}"${lb ? ` aria-label="${esc(lb)}" title="${esc(lb)}"` : ''}>${ic}<b>${esc(n)}</b>${d ? `<span>${esc(d)}</span>` : ''}</button>`;
   return `<div class="amp-h"><b>${esc(tr('SEKAI 電台'))}</b><button type="button" class="amp-btn ghost" data-act="rddj" aria-pressed="${dj}" style="margin:0;padding:7px 12px;display:inline-flex;align-items:center;gap:6px;font-size:13px"><span style="display:grid;width:16px;height:16px">${IC.mic}</span>${esc(tr(dj ? 'DJ 串場：開' : 'DJ 串場：關'))}</button></div>`
     + (rs ? `<div class="amp-rnow" style="--c:${rs.color}">${IC.radio}<div class="t"><b>${esc(tr('正在收聽'))}・${esc(rs.name)}</b><span data-n>${esc(tr('已播 {0} 首').replace('{0}', rs.played))}</span></div><button type="button" class="amp-btn" data-act="rdstop">${esc(tr('停止電台'))}</button></div>` : '')
     + (oshi ? `<div class="amp-rdg" style="margin-bottom:8px"><button type="button" class="amp-rd oshi${cls('o:' + oshi)}" data-act="rdgo" data-k="o:${oshi}" style="--c:${chCol(oshi)}"><img src="${esc(chImg(oshi))}" alt="" loading="lazy" referrerpolicy="no-referrer"><div><b>${esc(tr('推角電台'))}</b><span>${esc(chName(oshi))}</span></div></button></div>` : '')
-    + `<div class="amp-sub" style="margin-top:4px">${esc(tr('依團體'))}</div><div class="amp-rdg">${RD_UNITS.map(u => tile('u:' + u, UNIT_COL[u], IC.radio, UNIT_N[u], '')).join('')}</div>`
+    + `<div class="amp-sub" style="margin-top:4px">${esc(tr('依團體'))}</div><div class="amp-rdg">${RD_UNITS.map(u => tile('u:' + u, UNIT_COL[u], IC.radio, unitName(u), unitName(u, true) !== unitName(u) ? unitName(u, true) : '', tr('{0} 電台').replace('{0}', unitName(u, true)))).join('')}</div>`
     + `<div class="amp-sub">${esc(tr('依心情'))}</div><div class="amp-rdg">${Object.keys(MOOD).map(k => tile('m:' + k, MOOD[k].c, IC[MOOD[k].ic], tr(MOOD[k].n), tr(MOOD[k].d))).join('')}</div>`
-    + `<div class="amp-sub">${esc(tr('依角色'))}<button type="button" data-act="rdchars" aria-expanded="${rdChars}">${esc(tr(rdChars ? '收合' : '展開'))}</button></div>`
+    + `<div class="amp-sub">${esc(tr('依角色'))}<button type="button" data-act="rdchars" aria-expanded="${rdChars}">${esc(tr(rdChars ? '收合' : '展開 26 位角色'))}${rdChars ? IC.up : IC.dn}</button></div>`
     + (rdChars ? `<div class="amp-chg">${Array.from({ length: 26 }, (_, i) => { const c = i + 1, k = 'c:' + c; return `<button type="button" class="amp-ch${cls(k)}" data-act="rdgo" data-k="${k}" style="--c:${chCol(c)}" aria-label="${esc(tr('{0} 電台').replace('{0}', chName(c)))}"><i><img src="${esc(chImg(c))}" alt="" loading="lazy" referrerpolicy="no-referrer"></i><b>${esc(chName(c))}</b></button>`; }).join('')}</div>` : '');
 }
 function askName(def, cb) {
@@ -761,7 +954,7 @@ function askName(def, cb) {
   const box = document.createElement('div');
   box.className = 'amp-menu'; box.style.cssText = 'position:relative;margin-bottom:12px;max-width:none';
   box.innerHTML = `<div class="lbl">${esc(tr('播放清單名稱'))}</div><div style="padding:6px 8px 8px"><input type="text" maxlength="30" value="${esc(def || '')}" placeholder="${esc(tr('例：通勤、練歌、ニーゴ'))}"></div>
-    <div style="display:flex;gap:8px;padding:0 8px 8px"><button type="button" class="amp-btn" data-ok style="margin:0;flex:1;justify-content:center">${esc(tr('確定'))}</button><button type="button" class="amp-btn ghost" data-no style="margin:0">${esc(tr('取消'))}</button></div>`;
+    <div style="display:flex;gap:8px;padding:0 8px 8px"><button type="button" class="amp-btn ghost" data-no style="margin:0">${esc(tr('取消'))}</button><button type="button" class="amp-btn" data-ok style="margin:0">${esc(tr('確定'))}</button></div>`;
   side.prepend(box);
   const inp = $('input', box); inp.focus(); inp.select();
   const done = ok => { const v = inp.value.trim(); box.remove(); if (ok) cb(v); };
@@ -834,11 +1027,11 @@ function showMore(btn) {
     if (m === 'add') addToPl(b.dataset.id, [s.id]);
     else if (m === 'addnew') { setPanel('lib'); askName('', name => { const p = newPl(name); if (p) { addToPl(p.id, [s.id]); plView = p.id; renderSide(); } }); }
     else if (m === 'full') { const h = handlers(); h.onPlayerFull && h.onPlayerFull(); setTimeout(() => toast(A.state.plFull ? tr('現在播完整歌曲') : tr('現在只播試聽片段')), 50); }
-    else if (m === 'detail') { closeFull(); try { A.loadSongBpm && A.loadSongBpm(); A.loadSongMeta && A.loadSongMeta(); A.setState({ songId: s.id }); } catch (er) {} }
-    else if (m === 'kr') { closeFull(); try { A.setState({ krSong: s.id }); A.go('karaoke'); } catch (er) {} }
+    else if (m === 'detail') closeFull().then(() => { try { A.loadSongBpm && A.loadSongBpm(); A.loadSongMeta && A.loadSongMeta(); A.setState({ songId: s.id }); } catch (er) {} });
+    else if (m === 'kr') closeFull().then(() => { try { A.setState({ krSong: s.id }); A.go('karaoke'); } catch (er) {} });
     else if (m === 'viz') viz(v => v.toggle());
     else if (m === 'stop') { const h = handlers(); h.onQueueClear && h.onQueueClear(); setTimeout(() => sync(true), 80); }
-    else if (m === 'yt') import(new URL('/js/ytlink.js?v=d5a0d2fdd5', location.origin).href).then(y => y.open(s, abnOf(s))).catch(() => {});   // 3DMV → 2DMV → 原版 MV → VocaDB → YouTube 搜尋（js/ytlink.js）
+    else if (m === 'yt') import(new URL('/js/ytlink.js?v=7d2c381cbe', location.origin).href).then(y => y.open(s, abnOf(s))).catch(() => {});   // 3DMV → 2DMV → 原版 MV → VocaDB → YouTube 搜尋（js/ytlink.js）
   });
 }
 
@@ -854,11 +1047,12 @@ function sync(force) {
   if (key !== lastKey || force) {
     const changed = key !== lastKey; lastKey = key;
     const src = s ? jk(s) : '';
-    [$('.amp-art', f), $('.amp-mctl img', f)].forEach(im => { if (src) { if (changed || !im.getAttribute('src')) im.src = src; im.style.visibility = ''; } else im.style.visibility = 'hidden'; });
+    [$('.amp-art', f), $('.amp-mctl img', f)].forEach(im => { if (src) { if (changed || !im.getAttribute('src')) im.src = src; im.style.visibility = ''; } else im.style.visibility = 'hidden'; });   // 迷你列沒有歌時連位置都不留（歌名不要空一格）
+    $('.amp-mctl img', f).style.display = src ? '' : 'none';
     const hi = jkHi(s), big = $('.amp-art', f);
     if (hi && hi !== src && big && big._hi !== hi) { big._hi = hi; const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.onload = () => { if (big._hi === hi) big.src = hi; }; pre.src = hi; }
     f.querySelectorAll('.amp-meta b').forEach(x => { x.textContent = s ? s.title : tr('沒有播放中的歌曲'); });
-    f.querySelectorAll('.amp-meta span').forEach(x => { x.textContent = s ? subOf(s) : tr('從「我的播放清單」或歌曲頁挑歌'); });
+    f.querySelectorAll('.amp-meta span').forEach(x => { x.textContent = s ? subOf(s, !x.closest('.amp-mctl')) : tr('從「我的播放清單」或歌曲頁挑歌'); });
     paletteOf(s).then(c => { if (!ui.full) return; const st = ui.full.style; ['--a0', '--a1', '--a2', '--a3', '--a4'].forEach((k, i) => st.setProperty(k, c[i] || c[1])); });
     loadBpm().then(m => { if (!ui.full) return; const b = s && m[s.id] && m[s.id][0]; ui.full.style.setProperty('--beat', (b ? 60 / b * 2 : 1.2).toFixed(3) + 's'); });
     if (changed) {
@@ -971,6 +1165,8 @@ export function mount(app) {
   clearInterval(poll);
   poll = setInterval(() => { if (document.hidden) return; sync(); }, 400);
   window.addEventListener('sc-amp-open', e => openFull((e.detail && e.detail.p) || ''));
+  window.addEventListener('popstate', onPop, true);
+  try { if (history.state && history.state.amp) { const st = Object.assign({}, history.state); delete st.amp; history.replaceState(st, '', location.href); } } catch (e) {}   // 重新整理前留下的播放器那一筆
 }
 export function setEnabled(on) {
   if (!ui) return;
