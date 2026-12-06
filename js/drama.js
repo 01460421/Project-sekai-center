@@ -92,6 +92,7 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.dr,.dr.closing,.dr-end{animation:none}.dr-bg,.dr-tel{transition:none}.dr-box.wait .dr-go{animation:none}}
 `;
 
+import { describe } from '/js/errmsg.js?v=44c7008bdc';   // 錯誤提示：講清楚原因（js/errmsg.js）
 const BGM_VOL = 0.3, SE_VOL = 0.7, GAP = 450, PK = 'sekai-drama', SPEEDS = [0.75, 1, 1.5];
 let A = null, ui = null, S = null, ac = null, volOK = null, lastFocus = null, watchT = 0;
 // 聲音（BGM、循環音效、單次音效、淡入淡出）跨話保留：接下一話時 BGM 不必斷
@@ -434,19 +435,25 @@ function card(html) {
   const b = e.querySelector('button'); if (b) { try { b.focus({ preventScroll: true }); } catch (er) {} }
 }
 /* 接下一話：交給閱讀器打開（同一份已讀紀錄、上下話清單），等劇本載好再從頭播 */
-function nextEp() {
-  const rd = A.state.rd, nav = rd && rd.nav, r = nav && nav.rows[nav.i + 1]; if (!r) return;
-  clearLine(); stopAll(); S.loading = true;
+let retryEp = null;   // 下一話載入失敗時記住是哪一話：「再試一次」重開同一話（不能再叫 nextEp，失敗那話已經變成目前這話，會跳過一話）
+function nextEp(again) {
+  const rd = A.state.rd, nav = rd && rd.nav, r = again ? again.r : nav && nav.rows[nav.i + 1], rows = again ? again.rows : nav && nav.rows; if (!r) return;
+  clearLine(); stopAll(); S.loading = true; retryEp = null;
   card(`<h2 style="font-size:17px;letter-spacing:1px">${esc(tr('載入下一話…'))}</h2>`);
   const old = rd, t0 = now();
-  try { A.stOpenRow(r, null, nav.rows); } catch (e) {}
+  try { A.stOpenRow(r, null, rows); } catch (e) {}
   const poll = () => {
     if (!ui || !S || !S.loading) return;
     const x = A.state.rd;
     if (x && x !== old && x.lines && x.lines.length) { start(x); return; }
-    if ((x && x !== old && x.err) || now() - t0 > 25000) {
-      S.loading = false;
-      card(`<h2 style="font-size:17px;letter-spacing:1px">${esc(tr('下一話載入失敗'))}</h2><p>${esc((x && x.err) || '')}</p><button type="button" class="dr-eb" data-a="close">${IC.x}<span>${esc(tr('關閉'))}</span></button>`);
+    const err = x && x !== old && x.err;
+    if (err || now() - t0 > 25000) {
+      S.loading = false; retryEp = { r, rows };
+      // 閱讀器的錯誤是「劇本載入失敗（HTTP 404）」這種字串：分出離線／找不到／伺服器故障／逾時，講清楚再給重試
+      const m = /（([^（）]*)）\s*$/.exec(err || ''), info = describe(err ? (m ? m[1] : err) : { name: 'TimeoutError' }, { what: '下一話的劇本', src: '劇本來源' });
+      card(`<h2 style="font-size:17px;letter-spacing:1px">${esc(info.title)}</h2><p>${esc(info.hint)}</p>`
+        + (info.retry || info.reload ? `<button type="button" class="dr-eb pri" data-a="retryep">${IC.again}<span>${esc(tr('再試一次'))}</span></button>` : '')
+        + `<button type="button" class="dr-eb" data-a="close">${IC.x}<span>${esc(tr('關閉'))}</span></button>`);
       return;
     }
     setTimeout(poll, 150);
@@ -491,6 +498,7 @@ function act(a) {
     updCtl();
   } else if (a === 'again') { S.paused = false; go(0, true); }
   else if (a === 'nextep') nextEp();
+  else if (a === 'retryep' && retryEp) nextEp(retryEp);
 }
 /* 點畫面：還在打字就先把這句顯示完，再點才下一句；上半部收起／叫回控制列 */
 function tapNext() {

@@ -13,6 +13,7 @@
        不收帳號、密碼、cookie、localStorage 的內容；送出時不帶 cookie（credentials: 'omit'）。IP 只在 Worker 端存雜湊。
    四、後台「使用者回報」分頁：模板 templates/admin-page.html 的 #rp-adm 出現時畫列表／詳細內容／標記已處理（Worker 的 /report/list、/report/<id>）。 */
 
+import { describe } from '/js/errmsg.js?v=44c7008bdc';   // 錯誤說法共用 js/errmsg.js
 const GAMES = 'https://games.project-sekai-center.com';
 const MAX_DESC = 1000, MAX_IMG = 300 * 1024, LONG = 1600, MAX_INFO = 30 * 1024;
 const SENS = /token|code|key|secret|pass|auth|session|sig|state|email|mail/i;   // 網址參數名稱像這些的，值一律不送
@@ -251,7 +252,7 @@ function closeHosts() {
   try { if (APP && APP.state && APP.state.sheet) APP.setState({ sheet: false }); } catch (e) {}
   try { if (APP && APP.state && APP.state.hpOpen && APP.hpToggle) APP.hpToggle(false); } catch (e) {}
 }
-export function open() {
+export function open(pre) {
   if (el) return;
   closeHosts();
   prevFocus = document.activeElement;
@@ -278,6 +279,7 @@ export function open() {
   document.body.appendChild(scrim); document.body.appendChild(el);
   const ta = el.querySelector('#rp-d'), go = el.querySelector('[data-a="send"]');
   ta.addEventListener('input', () => { el.querySelector('[data-n]').textContent = ta.value.length; go.disabled = busy || !ta.value.trim(); });
+  if (pre) { ta.value = String(pre).slice(0, MAX_DESC - 2) + '\n'; ta.dispatchEvent(new Event('input')); }   // 從錯誤提示卡按「回報問題」：先帶入那則錯誤（data-rp-d），使用者接著補充
   el.addEventListener('click', onClick);
   el.addEventListener('change', e => {
     const t = e.target;
@@ -380,15 +382,26 @@ async function send() {
     if (!info0) info0 = await collect();
     const info = buildInfo(info0, on);
     const body = { d: d.slice(0, MAX_DESC), contact: el.querySelector('#rp-c').value.trim().slice(0, 200), page: on.ctx ? info0.ctx.page : '', info, img: img ? img.url : '' };
-    const r = await fetch(api() + '/report', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null, to = setTimeout(() => { try { ctl && ctl.abort(); } catch (er) {} }, 25000);   // 25 秒沒回應就算逾時
+    let r;
+    try { r = await fetch(api() + '/report', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined }); }
+    catch (er) { throw (er && er.name === 'AbortError') ? Object.assign(new Error('timeout'), { name: 'TimeoutError' }) : er; }
+    finally { clearTimeout(to); }
     let j = null; try { j = await r.json(); } catch (e) {}
     if (!r.ok || !j || !j.ok) throw Object.assign(new Error((j && j.message) || ''), { st: r.status, code: j && j.error });
     done(j.id);
   } catch (e) {
     busy = false; if (!el) return;
     go.disabled = false; go.textContent = tr('送出回報');
-    msg(e.st === 429 ? (e.message || '這一小時回報太多次了，請稍後再試') : e.st ? ('送出失敗：' + (e.message || e.code || ('HTTP ' + e.st))) : '送出失敗，請檢查網路後再試');
+    msg(sendErr(e));
   }
+}
+/* 送出失敗：講清楚是離線、逾時、回報伺服器故障還是被限流；內容都還留在表單裡 */
+function sendErr(e) {
+  if (e && e.st === 429) return e.message || '這一小時回報太多次了，請稍後再試';
+  if (e && e.st >= 400 && e.st < 500 && e.message) return '送出失敗：' + e.message;   // 伺服器說明了原因（例如描述太長）就照它說
+  const i = describe(e && e.st ? e.st : e, { what: '回報', op: 'send', src: '回報伺服器', hint: e && (e.message || e.code) ? '送出失敗：' + (e.message || e.code) : '' });
+  return i.title + '。' + (i.kind === 'offline' ? i.hint : (i.kind === 'unknown' || i.kind === 'http') ? '內容還留著，稍後再送一次。' : i.hint.replace(/。.*$/, '') + '；內容還留著。');
 }
 function done(id) {
   if (!el) return;
@@ -510,7 +523,7 @@ export function mount(app) {
   try { hookAudio(app); } catch (e) {}
   document.addEventListener('click', e => {
     const t = e.target && e.target.closest && e.target.closest('[data-report]');
-    if (t) { e.preventDefault(); e.stopPropagation(); open(); return; }
+    if (t) { e.preventDefault(); e.stopPropagation(); open(t.getAttribute('data-rp-d') || ''); return; }
     adClick(e);
   }, true);
   let q = 0;

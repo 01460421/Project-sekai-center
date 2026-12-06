@@ -9,6 +9,7 @@
    · 下一首的封面與歌詞先抓好；手機往下滑收合、Esc 收合、空白鍵播放暫停、方向鍵快轉
    · SEKAI 電台（曲庫面板最上面）：依團體／角色／推角／心情無限接歌、DJ 串場；邏輯在 js/radio.js，第一次按電台才載入 */
 
+import { show as errShow } from '/js/errmsg.js?v=44c7008bdc';   // 錯誤提示：講清楚原因＋重試／回報（js/errmsg.js）
 const MAX_PL = 10, PLK = 'sekai-amp-pls';
 const UNIT_COL = { ln: '#4455dd', mmj: '#88cc44', vbs: '#ee6644', wxs: '#ffbb33', n25: '#aa66cc', vs: '#44cccc' };
 const UNIT_N = { ln: 'Leo/need', mmj: 'MORE MORE JUMP!', vbs: 'Vivid BAD SQUAD', wxs: 'ワンダーランズ×ショウタイム', n25: '25時、ナイトコードで。', vs: 'VIRTUAL SINGER' };
@@ -260,7 +261,7 @@ const subOf = s => !s ? '' : [(s.units || []).map(u => UNIT_N[u] || u).slice(0, 
 
 /* ---- 我的播放清單（最多 10 個；存歌曲 id） ---- */
 const loadPls = () => { try { const a = JSON.parse(localStorage.getItem(PLK) || '[]'); return Array.isArray(a) ? a.slice(0, MAX_PL) : []; } catch (e) { return []; } };
-const savePls = p => { try { localStorage.setItem(PLK, JSON.stringify(p.slice(0, MAX_PL))); } catch (e) { toast(tr('存不了：瀏覽器的儲存空間被關掉了')); } };
+const savePls = p => { try { localStorage.setItem(PLK, JSON.stringify(p.slice(0, MAX_PL))); } catch (e) { errShow(e, { what: '播放清單', op: 'save' }); } };
 const newPl = name => { const p = loadPls(); if (p.length >= MAX_PL) { toast(tr('最多 10 個播放清單')); return null; } const pl = { id: 'p' + Date.now().toString(36), name: (name || '').trim().slice(0, 30) || tr('我的清單') + ' ' + (p.length + 1), ids: [] }; p.push(pl); savePls(p); return pl; };
 const addToPl = (pid, ids) => { const p = loadPls(), pl = p.find(x => x.id === pid); if (!pl) return; let n = 0; ids.forEach(id => { if (!pl.ids.includes(id)) { pl.ids.push(id); n++; } }); savePls(p); toast(n ? tr('已加入「{0}」').replace('{0}', pl.name) : tr('已經在清單裡了')); };
 
@@ -672,7 +673,7 @@ function oshiId() {
 }
 function radioMod() {
   if (RM) return Promise.resolve(RM);
-  return rmP || (rmP = import(new URL('/js/radio.js?v=db185ceb0a', location.origin).href).then(m => {
+  return rmP || (rmP = import(new URL('/js/radio.js?v=6c51adb292', location.origin).href).then(m => {
     m.init({ A, tr, songs, playable, loadBpm, toast, UNIT_N, UNIT_COL, MOOD, dj: showDj, changed: rdChanged }); RM = m; return m;
   }).catch(e => { rmP = null; throw e; }));
 }
@@ -680,7 +681,7 @@ async function rdStart(key, el) {
   if (rdBusy) return;
   rdBusy = key; if (el) el.classList.add('busy');
   try { const m = await radioMod(); if (!songs().length && A.loadSongs) await A.loadSongs(); await m.start(key); }
-  catch (e) { toast(tr('電台載入失敗')); }
+  catch (e) { errShow(e, { what: '電台', module: !RM }, { onRetry: () => rdStart(key, el) }); }
   rdBusy = ''; if (el) el.classList.remove('busy');
   rdChanged();
 }
@@ -735,7 +736,7 @@ function askName(def, cb) {
   box.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('[data-ok]')) done(true); else if (e.target.closest('[data-no]')) done(false); });
 }
 async function pick(title, onPick) {
-  try { const m = await import(new URL('/js/songpick.js?v=13971cb200', location.origin).href); m.openSongPick({ title, tr, songs: songs(), onPick }); } catch (e) { toast(tr('選歌視窗載入失敗')); }
+  try { const m = await import(new URL('/js/songpick.js?v=13971cb200', location.origin).href); m.openSongPick({ title, tr, songs: songs(), onPick }); } catch (e) { errShow(e, { what: '選歌視窗', module: true }); }
 }
 function playList(list, start, shuffle) {
   list = list.filter(s => { try { return A.songAbn(s); } catch (e) { return false; } });
