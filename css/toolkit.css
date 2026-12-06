@@ -1,0 +1,111 @@
+/* 內嵌工具頁（帳號分析 profile.html、豆森工作室 mystudio.html、存石規劃 plan.html、名片拼圖 namecard.html）的外觀，對齊主站設計系統。
+   這四頁以前各帶一套米色底＋自己強調色（藍／綠／紫／粉）、圓體標題、14px 圓角與大陰影，放進 app 裡像另一個網站。
+   現在：色票一律來自 css/tokens.css（要先載），元件照主站的卡片、分段控制、按鈕、輸入框、表格、數字卡做。
+   內嵌時 js/tool-theme.js 會把外層 <html> 算好的色票（含顯示版本、配色風格、團體主題色）抄到這頁的 <html> 上，
+   所以這裡只寫舊變數名（--card、--border、--text-2、--accent-deep、--cta…），版本會覆寫的就是這些名字。
+   這個檔排在各頁 <style> 之後：同樣權重的規則這裡贏；版面（格線、欄寬、間距）仍由各頁自己決定。 */
+:root,:root.dark{
+  /* 各頁沿用的舊名字 → 設計系統 */
+  --bg-2:var(--card-2);--bg-3:var(--bg-soft);--panel:var(--card);--panel-2:var(--card-2);
+  --ink-2:var(--text-2);--ink-3:var(--text-3);
+  --line-2:color-mix(in srgb,var(--border-2) 45%,var(--border));--line-3:var(--border-2);
+  --acc:var(--accent-deep);--acc-2:var(--accent-deep);--acc-soft:color-mix(in srgb,var(--accent) 14%,transparent);
+  --ln:var(--unit-ln-text);--mmj:var(--unit-mmj-text);--vbs:var(--unit-vbs-text);--wxs:var(--unit-wxs-text);--n25:var(--unit-n25-text);--vs:var(--unit-vs-text);
+  /* 字與圓角：內嵌時 tool-theme.js 給 --tk-*（外層的字型、外框圓角、版本的控制項圓角），獨立開時用設計系統預設 */
+  --sans:var(--tk-sans,var(--font-sans));--disp:var(--tk-head,var(--sans));--mono:var(--font-num,var(--font-mono));
+  --r:var(--tk-r,var(--r-lg));--r-sm:min(var(--r),12px);--r-in:var(--tk-r-in,var(--r-md));
+  --r-ctl:var(--tk-r-ctl,var(--r-pill));--r-seg:var(--tk-r-ctl,20px);--r-seg-in:var(--tk-r-ctl,16px);
+  --shadow:var(--sh-xs)}
+
+body{font-family:var(--sans);color:var(--text);background:var(--bg)}
+a{color:var(--accent-deep)}
+.dim,.note,.help{color:var(--text-3)}.dim2{color:var(--text-2)}
+/* 獨立開的時候：主站獨立工具頁同款的淡格線底（css/tool.css），內嵌時外層已經有底 */
+:root:not(.embed) body::before{content:"";position:fixed;inset:0;z-index:0;opacity:1;pointer-events:none;background-image:linear-gradient(var(--line-grid) 1px,transparent 1px),linear-gradient(90deg,var(--line-grid) 1px,transparent 1px);background-size:24px 24px;-webkit-mask-image:linear-gradient(180deg,#000,transparent 60%);mask-image:linear-gradient(180deg,#000,transparent 60%)}
+:root.embed body::before{display:none}
+
+/* 頁首（只有獨立開才看得到） */
+header{background:color-mix(in oklab,var(--bg) 86%,transparent);border-bottom:1px solid var(--border)}
+header .logo{font-family:var(--sans);color:var(--ink)}
+header .logo img{border-radius:var(--r-sm)}
+header h1{font-family:var(--disp);font-size:17px;font-weight:800;letter-spacing:0;color:var(--ink)}
+header h1 small{color:var(--text-3);font-weight:500}
+.ib{border:1px solid var(--border);background:var(--card);color:var(--ink);box-shadow:var(--sh-xs)}
+.ib:hover{background:var(--card-2)}
+
+/* 卡片：髮絲線＋極淡陰影（同主站 .set-card） */
+.card,.stage{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh-xs)}
+.card{padding:16px 18px}
+:root.embed .card,:root.embed .stage{box-shadow:none}
+.card h2{font-family:var(--disp);font-size:15px;font-weight:800;line-height:1.4;letter-spacing:0;color:var(--ink)}
+.card h2 .n{color:var(--text-3);font-weight:500}
+.stage .bar{background:var(--card-2);border-bottom:1px solid var(--border)}
+label.f{color:var(--text-2);font-weight:600}
+
+/* 輸入框與下拉選單（同主站：淺底、髮絲線、12px 圓角） */
+input[type=text],input[type=number],select,textarea{height:38px;padding:0 12px;font-weight:500;border:1px solid var(--border);border-radius:var(--r-in);background:var(--card-2);color:var(--ink);transition:border-color .15s,background .15s}
+textarea{height:auto;padding:8px 12px}
+input[type=text]:hover,input[type=number]:hover,select:hover,textarea:hover{border-color:var(--line-2)}
+input[type=text]:focus,input[type=number]:focus,select:focus,textarea:focus{border-color:var(--accent-deep);background:var(--card)}
+input::placeholder,textarea::placeholder{color:var(--text-3);opacity:1}
+input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--accent-deep)}
+
+/* 按鈕：膠囊、髮絲線；主要按鈕用 --cta 實心白字（版本與團體主題色會換成自己的顏色，白字仍 ≥ 4.5:1） */
+a.btn{text-decoration:none}
+.btn{height:auto;min-height:36px;padding:0 15px;border:1px solid var(--border);border-radius:var(--r-ctl);background:var(--card);color:var(--ink);font-size:13px;font-weight:700;letter-spacing:0;transition:background .15s,border-color .15s,transform .15s}
+.btn:hover{background:var(--card-2);border-color:var(--line-2)}
+.btn:active{transform:translateY(1px)}
+.btn.pri,:root.dark .btn.pri{background:var(--cta);border-color:transparent;color:#fff;box-shadow:var(--sh-xs)}
+.btn.pri:hover{background:var(--cta);filter:brightness(1.1)}
+.btn.sm{min-height:32px;padding:0 12px;font-size:12px}
+.btn:disabled,.btn[disabled]{opacity:.5;filter:none;transform:none}
+.btn.pri:disabled,.btn.pri[disabled]{box-shadow:none}
+
+/* 分段控制與分頁籤：下陷的淺軌道，選中的那格浮起成卡片色（同主站頁內分頁「榜線分析／玩家分析」） */
+.seg,.tabs{gap:2px;padding:4px;border:1px solid var(--border);border-radius:var(--r-seg);background:var(--card-2)}
+.seg button,.tab{border-radius:var(--r-seg-in);color:var(--text-3);font-size:12.5px;font-weight:700;transition:background .2s,color .2s}
+.seg button{min-height:30px;padding:5px 12px}
+.seg button:hover,.tab:hover{color:var(--ink)}
+.seg button[aria-pressed="true"],.tab[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:var(--sh-xs),0 0 0 1px var(--border)}
+
+/* 數字卡（總結、玩家概況、豆森材料數） */
+.tile,.stat div{background:var(--card-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:10px 12px}
+.tile b,.stat b{font-family:var(--mono);font-weight:700;letter-spacing:-.01em;color:var(--ink);font-variant-numeric:tabular-nums}
+.tile span,.stat span{color:var(--text-3);font-size:11px;font-weight:600}
+.tile small{color:var(--text-2)}
+
+/* 標籤膠囊 */
+.chip,.src{border:1px solid var(--border);border-radius:var(--r-ctl);background:var(--card-2);color:var(--text-2);font-weight:700}
+.chk{border:1px solid var(--border);border-radius:var(--r-ctl);background:var(--card-2);color:var(--ink)}
+.chk:hover{border-color:var(--line-2)}
+
+/* 表格：等寬數字、小號粗體表頭、髮絲分隔線 */
+table th{font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.04em;border-bottom:1px solid var(--border)}
+table td{border-bottom-color:var(--border)}
+table.list th{background:var(--card);border-bottom:1px solid var(--line-2)}
+td.num,th.num,table.list td{font-family:var(--mono)}
+
+/* 清單型區塊（角色、歌曲、家具、作品、步驟）：同一組淺底與圓角 */
+.ch,.sg,.wk,.fx,.det,.pu .c{border-color:var(--border)}
+.ch,.sg,.wk,.det,.steps,.cat,.items,.lw,.cv{border-radius:var(--r-sm)}
+.ch,.sg,.wk,.det{background:var(--card-2)}
+.bar,.prog,.ch .mb{background:var(--bg-soft)}
+.prog i{background:var(--accent-deep)}
+
+/* 空狀態與上傳區：虛線框（同主站 .empty） */
+.empty{color:var(--text-3)}
+.empty b{font-family:var(--disp);color:var(--ink);font-weight:800}
+.card.empty{border-style:dashed;border-color:var(--line-2);background:var(--card);box-shadow:none}
+.drop{border:1.5px dashed var(--line-2);border-radius:var(--r-sm);background:var(--card-2);color:var(--text-2)}
+.drop:hover,.drop.on{border-color:var(--accent-deep);background:var(--acc-soft)}
+.drop b{font-family:var(--disp);color:var(--ink)}
+
+/* 錯誤訊息 */
+#err.bad{border-radius:var(--r-sm);color:var(--text-2)}
+
+/* 提示泡泡 */
+.toast{background:var(--ink);color:var(--card);border-radius:var(--r-ctl);box-shadow:var(--sh-md)}
+kbd{border-color:var(--line-2);background:var(--card-2);border-radius:var(--r-xs)}
+
+/* 手機：卡片內距同主站（14／15px）；按鈕與分段鈕的點擊範圍至少 36px（各頁原本的手機規則會被上面同權重的規則蓋掉，這裡補回來） */
+@media (max-width:640px){.card{padding:14px 15px}.btn,.btn.sm{min-height:36px}.seg button{min-height:36px}}

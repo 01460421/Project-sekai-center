@@ -303,19 +303,89 @@ function oshiInit() {
   if (oshiMq) { try { oshiMq.addEventListener('change', () => apply()); } catch (e) { try { oshiMq.addListener(() => apply()); } catch (x) {} } }
 }
 
+/* 開站減負：主程式第一次 render 就會叫 boot()，以前十幾個模組在首頁剛畫出來、活動資料剛回來的那一兩秒一起下載、執行、掃 DOM，
+   跟首頁搶主執行緒（慢手機上開機畫面因此晚收掉）。不影響第一眼畫面的（震動、術語小問號、高畫質封面、全站搜尋、
+   YouTube 小連結、回報問題）改成「瀏覽器閒下來，或使用者第一次按下／打字」才載，先到先算；每個都只載一次。
+   會改到第一次畫面內容的（浮動層、錯誤訊息、播放器、新功能卡片、分頁籤、歌曲搜尋、收集室邊框）照舊立刻載。 */
+const LATER = [];
+let laterOn = false;
+function laterRun() {
+  if (laterOn) return; laterOn = true;
+  for (const ev of ['pointerdown', 'keydown', 'touchstart']) removeEventListener(ev, laterRun, true);
+  for (const f of LATER.splice(0)) { try { f(); } catch (e) {} }
+}
+function later(f) {
+  if (laterOn) { try { f(); } catch (e) {} return; }
+  LATER.push(f);
+  if (LATER.length > 1) return;
+  for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, laterRun, { capture: true, passive: true });
+  if (window.requestIdleCallback) requestIdleCallback(laterRun, { timeout: 4000 }); else setTimeout(laterRun, 2500);
+}
+
+/* 換頁加速：頁面模板（templates/<頁>.html）以前要點下去才抓，換頁時多等一趟網路（冷開站約 0.3 秒）。
+   開站閒下來後，把畫面上看得到的入口（[data-p]）對應的模板先抓好、直接放進 dc 執行環境的模板表
+   （window.__dcTpl，跟 js/app.js 的 loadTpl 存同一個地方），之後點進那一頁不必等網路、也少一次重畫；
+   手指按下或滑鼠移到入口上時也先抓那一頁。模板網址（含 ?v= 戳記）從殼層模板原文的
+   <sc-if value="{{ isXxx }}"><sc-tpl src=…> 對出來，這裡不寫死；對不到的頁照舊進頁才抓。
+   省流量模式與 2G 不做閒置預抓（按下時的那一頁照抓），每次開站閒置預抓最多 6 個。 */
+let TPL = null;
+const tplGot = new Set();
+function tplSrc(p) {
+  if (!TPL) {
+    TPL = {};
+    try {
+      const name = typeof window.__dcRootName === 'function' ? window.__dcRootName() : 'Root';
+      const src = typeof window.__dcTemplateSource === 'function' ? String(window.__dcTemplateSource(name) || '') : '';
+      const re = /<sc-if value="\{\{\s*is([A-Za-z0-9]+)\s*\}\}"[^>]*>\s*<sc-tpl src="([^"]+)"/g;
+      let m; while ((m = re.exec(src))) TPL[m[1].toLowerCase().replace(/(?:pg|page)$/, '')] = m[2];
+    } catch (e) {}
+  }
+  const k = String(p || '').toLowerCase();
+  return TPL[k] || (/^hub/.test(k) ? TPL.hub : '') || '';
+}
+/* now：手指已經按下去、接著就是 click 換頁 —— 直接交給主程式的 loadTpl（window.__dcTplLoad），
+   換頁那次 render 要模板時拿到的是同一個請求，不會再抓一次；其他（閒置、滑鼠移過、鍵盤移到）安靜地抓、不重畫 */
+function tplWarm(p, now) {
+  const src = tplSrc(p), reg = window.__dcTpl || (window.__dcTpl = {});
+  if (!src || tplGot.has(src) || reg[src] != null) return false;
+  tplGot.add(src);
+  if (now && typeof window.__dcTplLoad === 'function') { try { window.__dcTplLoad(src); } catch (e) {} return true; }
+  fetch(src).then(r => (r.ok ? r.text() : null)).then(t => { if (t != null && reg[src] == null) reg[src] = t; }).catch(() => {});
+  return true;
+}
+function tplBoot() {
+  const intent = e => { const t = e.target && e.target.closest && e.target.closest('[data-p]'); if (t) tplWarm(t.getAttribute('data-p'), e.type === 'pointerdown'); };
+  addEventListener('pointerdown', intent, { capture: true, passive: true });
+  addEventListener('mouseover', intent, { passive: true });
+  addEventListener('focusin', intent);
+  const c = navigator.connection;
+  if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return;
+  const go = () => {
+    let n = 0;
+    for (const el of document.querySelectorAll('[data-p]')) {
+      if (n >= 6) break;
+      if (!el.getClientRects().length) continue;   // 收起來、看不到的入口不抓
+      if (tplWarm(el.getAttribute('data-p'))) n++;
+    }
+  };
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 1500));
+  setTimeout(() => idle(go, { timeout: 8000 }), 3000);
+}
+
 /* js/app.js 開站後呼叫：交給播放器（js/amp.js）掛上主程式 */
 export function boot(app) {
   if (APP) return; APP = app; swFill(true); oshiBoot();
+  try { tplBoot(); } catch (e) {}
   import(new URL('/js/overlay.js?v=f0cdfda315', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 浮動層協調：彈窗排隊（一次一個、一次造訪最多兩個）＋底部浮動元件自動錯開
   // 錯誤訊息（講清楚原因＋重試／回報）與離線提示：包住主程式的 _toast，主程式本身不加字
   const em = import(new URL('/js/errmsg.js?v=41fb9ec3d3', location.origin).href).then(m => { m.mount(app); return m; });
   em.catch(() => {});
-  import(new URL('/js/haptics.js?v=1f6bd48210', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 震動回饋：語意化（選取／開關／成功／錯誤…）、節流、設定頁「震動回饋」；app._haptic 改由它接手
+  later(() => import(new URL('/js/haptics.js?v=1f6bd48210', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 震動回饋：語意化（選取／開關／成功／錯誤…）、節流、設定頁「震動回饋」；app._haptic 改由它接手
   import(new URL('/js/amp.js?v=24d64e6d51', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
-  import(new URL('/js/gloss.js?v=3fa947e6a3', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 術語後面的小問號（點了跳教學）
-  import(new URL('/js/hires.js?v=18734da081', location.origin).href).then(m => m.mount()).catch(() => {});   // 放大顯示的歌曲封面換高畫質原圖
+  later(() => import(new URL('/js/gloss.js?v=3fa947e6a3', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 術語後面的小問號（點了跳教學）
+  later(() => import(new URL('/js/hires.js?v=18734da081', location.origin).href).then(m => m.mount()).catch(() => {}));   // 放大顯示的歌曲封面換高畫質原圖
   import(new URL('/js/songsearch.js?v=8da2a9dc4f', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 歌曲搜尋也比對中文譯名、英文名、暱稱與羅馬拼音
-  import(new URL('/js/gsearch.js?v=05488ebfa5', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 全站搜尋（頁首搜尋／⌘K）：分組、譯名、羅馬拼音、繁簡互通、最近搜尋
+  later(() => import(new URL('/js/gsearch.js?v=05488ebfa5', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 全站搜尋（頁首搜尋／⌘K）：分組、譯名、羅馬拼音、繁簡互通、最近搜尋
   import(new URL('/js/colframe.js?v=396d37b2a0', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 收集室邊框分頁：依活動分組＋預覽圖
   /* 日服現況（日服模式的首頁）的「新曲」封面：點了開那首歌的詳情。模板上是 onSongDetail（設 songId），
      但那一頁沒載曲庫、詳情視窗會是空的 —— 這裡先接手：載好曲庫再開；曲庫裡真的沒有這首就到歌曲清單用曲名搜 */
@@ -327,7 +397,7 @@ export function boot(app) {
     if (has()) return open();
     Promise.resolve(APP.loadSongs()).catch(() => {}).then(() => { let n = 0; const w = () => (has() || ++n > 40 || !APP.state.songLoad) ? open() : setTimeout(w, 150); w(); });
   }, true);
-  import(new URL('/js/ytlink.js?v=d5a0d2fdd5', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 全站歌曲旁的 YouTube 小連結、歌曲詳情的 YouTube 按鈕
+  later(() => import(new URL('/js/ytlink.js?v=d5a0d2fdd5', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 全站歌曲旁的 YouTube 小連結、歌曲詳情的 YouTube 按鈕
   // 劇情閱讀器標題列的「廣播劇」按鈕（模板上的 data-drama）：第一次按才載 js/drama.js
   document.addEventListener('click', e => {
     const b = e.target && e.target.closest && e.target.closest('[data-drama]'); if (!b) return;
@@ -336,7 +406,7 @@ export function boot(app) {
       .catch(() => { try { APP._toast(swTr('廣播劇載入失敗，請檢查網路後再試一次。')); } catch (er) {} }));
   });
   petSync();
-  import(new URL('/js/report.js?v=eec86afff7', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 站內「回報問題」：表單、診斷資訊收集、後台「使用者回報」分頁
+  later(() => import(new URL('/js/report.js?v=eec86afff7', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 站內「回報問題」：表單、診斷資訊收集、後台「使用者回報」分頁
   import(new URL('/js/tips.js?v=b9fe1d7334', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新功能小提示（播放器曲庫、劇情閱讀器、練歌房、快速開關旁的小氣泡）＋首頁「這週新功能」卡片
   import(new URL('/js/rate.js?v=8588e0f989', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 全站滿意度評分：常來的人才自動問一次（js/overlay.js 排隊、低優先）、快速開關「給網站評分」、後台「滿意度」分頁
   import(new URL('/js/tabbar.js?v=17ff20fd19', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 分頁籤不再橫滑：全部列出（手機格子＋「目前：○○ 切換」收合條）、圖示、分組（.subtabs、後台分頁、data-tabbar）
