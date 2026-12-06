@@ -7,6 +7,8 @@
    - 前端尊重「不要追蹤」（DNT／GPC）與設定頁的開關；爬蟲 UA 直接丟掉。
    - 只收白名單欄位：頁面 id、裝置（m/d）、來源主機名、介面語言、伺服器（tw/jp）、
      錯誤訊息（截 200 字）、程式版本戳。其他任何欄位一律忽略。
+   - 瀏覽器類別（ua 欄，例如 ios17-safari、android-chrome130）由 Worker 從 User-Agent 推，前端不必多送；
+     只留作業系統、瀏覽器與主版本號，完整 UA 不存。錯誤週報（teleweekly.js）拿來看哪種瀏覽器在壞。
    - POST 用 text/plain（sendBeacon 的 Blob）：不觸發 preflight，關分頁那一刻也送得出去。
 
    表結構由 Worker 自己確保（跟 push.js 一樣，部署用的 token 不一定能跑 D1 遷移），
@@ -36,6 +38,9 @@ export function ensureTeleSchema(db) {
         db.prepare('CREATE INDEX IF NOT EXISTS idx_tele_day_k ON tele_raw(day, k)'),
         db.prepare('CREATE TABLE IF NOT EXISTS ops_state (key TEXT PRIMARY KEY, val TEXT NOT NULL, t INTEGER NOT NULL)'),
       ]);
+      // 瀏覽器類別欄是後來加的：舊表補一欄（已經有了會報 duplicate column，忽略）
+      try { await db.prepare("ALTER TABLE tele_raw ADD COLUMN ua TEXT NOT NULL DEFAULT ''").run(); }
+      catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
     })().catch(e => { _schema = null; throw e; });
   }
   return _schema;
@@ -60,6 +65,33 @@ function rateOk(ip, now) {
   return r.n <= RATE_N;
 }
 export function _resetRate() { _rate.clear(); }
+
+/* 瀏覽器類別：作業系統＋瀏覽器＋主版本號，例如 ios17-safari、android-chrome130、win-edge131、mac-app。
+   iOS 上每個瀏覽器都是 WebKit，真正決定行為的是 iOS 版本，所以 iOS 記系統版本、其他記瀏覽器版本。
+   App 內建瀏覽器（LINE、Facebook／Instagram、微信）與 WebView 常有自己的毛病，另外分出來。 */
+export function uaClass(ua) {
+  const s = String(ua || '');
+  if (!s) return '';
+  const mm = re => { const m = re.exec(s); return m ? m[1] : ''; };
+  let os = /iPhone|iPad|iPod/.test(s) ? 'ios' : /Android/.test(s) ? 'android' : /Windows/.test(s) ? 'win'
+    : /CrOS/.test(s) ? 'cros' : /Macintosh|Mac OS X/.test(s) ? 'mac' : /Linux/.test(s) ? 'linux' : 'other';
+  let b = '', v = '';
+  if (/SEKAICenterMac\//.test(s)) b = 'app';
+  else if (/\bLine\//.test(s)) b = 'line';
+  else if (/FBAN|FBAV|Instagram/.test(s)) b = 'meta';
+  else if (/MicroMessenger/.test(s)) b = 'wechat';
+  else if (/EdgA?\/|EdgiOS\//.test(s)) { b = 'edge'; v = mm(/Edg(?:A|iOS)?\/(\d+)/); }
+  else if (/SamsungBrowser\//.test(s)) { b = 'samsung'; v = mm(/SamsungBrowser\/(\d+)/); }
+  else if (/OPR\/|OPiOS\//.test(s)) { b = 'opera'; v = mm(/(?:OPR|OPiOS)\/(\d+)/); }
+  else if (/Firefox\/|FxiOS\//.test(s)) { b = 'firefox'; v = mm(/(?:Firefox|FxiOS)\/(\d+)/); }
+  else if (os === 'android' && /; wv\)/.test(s)) b = 'webview';
+  else if (/CriOS\/|Chrome\//.test(s)) { b = 'chrome'; v = mm(/(?:CriOS|Chrome)\/(\d+)/); }
+  else if (/Safari\//.test(s)) { b = 'safari'; v = mm(/Version\/(\d+)/); }
+  else if (os === 'ios' && /AppleWebKit/.test(s)) b = 'webview';
+  else b = 'other';
+  if (os === 'ios') { os += mm(/OS (\d+)_/); v = ''; }
+  return (os + '-' + b + v).slice(0, 24);
+}
 
 /* 來源主機名：只留主機、去掉 www、本站自己的不算來源 */
 function refHost(v, env) {
@@ -121,12 +153,13 @@ export async function handleTelemetry(req, env, url) {
   if (!rows.length) return new Response(null, { status: 204, headers: h });
   const day = dayKey(now);
   const vh = await visitorHash(env.SESSION_SECRET, ip, ua, day);
+  const uc = uaClass(ua);
   try {
     await ensureTeleSchema(env.DB);
     const t = Math.floor(now / 1000);
     await env.DB.batch(rows.map(r => env.DB.prepare(
-      'INSERT INTO tele_raw (t, day, k, page, dev, ref, lang, srv, vh, msg, ver) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
-      .bind(t, day, r.k, r.page, r.dev, r.ref, r.lang, r.srv, vh, r.msg, r.ver)));
+      'INSERT INTO tele_raw (t, day, k, page, dev, ref, lang, srv, vh, msg, ver, ua) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(t, day, r.k, r.page, r.dev, r.ref, r.lang, r.srv, vh, r.msg, r.ver, uc)));
   } catch (e) {
     console.error('telemetry insert', e && e.message);
   }

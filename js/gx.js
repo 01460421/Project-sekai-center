@@ -151,10 +151,12 @@ function swSet(k, on) {
   if (k === 'amp' && AMP) AMP.setEnabled(on);
   if (k === 'pet') petSync();
 }
+// 「回報問題」入口（表單在 js/report.js，點了由它接手；data-report 用 document 層級的 click 委派）
+const RP_BTN = () => '<button type="button" class="nsw-oshi" data-report="sw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg><span>' + swTr('回報問題') + '</span></button>';
 const SW_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>';
 function swList() {
   return '<div class="nsw" role="group" aria-label="' + swTr('快速開關') + '"><div class="nsw-h">' + swTr('快速開關') + '</div>'
-    + SW.map(([k, n]) => '<label class="nsw-r"><span>' + swTr(n) + '</span><input type="checkbox" role="switch" data-k="' + k + '"' + (swOn(k) ? ' checked' : '') + '><i></i></label>').join('') + oshiBtn() + '</div>';
+    + SW.map(([k, n]) => '<label class="nsw-r"><span>' + swTr(n) + '</span><input type="checkbox" role="switch" data-k="' + k + '"' + (swOn(k) ? ' checked' : '') + '><i></i></label>').join('') + RP_BTN() + oshiBtn() + '</div>';
 }
 // 頁首（寬螢幕）是一顆按鈕＋點開的小面板；手機「更多」裡直接列出
 function swFill(all) {
@@ -304,6 +306,7 @@ export function boot(app) {
     import(new URL('/js/drama.js?v=5cbb59bfae', location.origin).href).then(m => m.open(APP)).catch(() => { try { APP._toast(swTr('廣播劇載入失敗，請檢查網路後再試一次。')); } catch (er) {} });
   });
   petSync();
+  import(new URL('/js/report.js?v=8b6b43dd1c', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 站內「回報問題」：表單、診斷資訊收集、後台「使用者回報」分頁
   if (window.__atest) setTimeout(() => import(new URL('/js/audiotest.js?v=2a7cd17bfa', location.origin).href).then(m => m.run(app)).catch(() => {}), 1500);   // 播放診斷（iPad 播不出聲時用）
 }
 

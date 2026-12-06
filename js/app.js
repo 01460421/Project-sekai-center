@@ -2,7 +2,6 @@ class Component extends DCLogic {
   /* 頁面模板（templates/<頁>.html）：殼層的 <sc-tpl src=…> 畫到時呼叫 window.__dcTplLoad 來抓，
      抓到存進 window.__dcTpl 再重畫一次。寫成欄位是因為要在第一次 render 之前就掛好（直接開深層網址時第一次 render 就要用到）。 */
   _tplHook = (window.__dcTplLoad = src => this.loadTpl(src));
-  BOOST = { 0:1, 1:5, 2:10, 3:15, 4:19, 5:23, 6:26, 7:29, 8:31, 9:33, 10:35 };
   API = 'https://api.hisekai.org/tw';
   /* 台服 master：2026-09 起以 Haruki 的 6.4 版為主（卡片、歌曲、活動與總合力上限都比 Sekai-World 新），
      Haruki 缺的表（configs、userInformations、mobCharacters 等）或整張是空的，逐檔退回 Sekai-World。 */
@@ -5408,9 +5407,10 @@ class Component extends DCLogic {
     try {
       const jobs = [this.api(ep + (t === 'users' ? '?limit=100' : t === 'ai' ? '?limit=50' : ''))];
       if (t === 'overview') jobs.push(this.api('/admin/dash/series?days=14').catch(() => null));
+      if (t === 'tele') jobs.push(this.api('/tele/weekly?days=7').catch(e => ({ error: (e && e.message) || '載入失敗' })), this.loadAdmTele());   // 錯誤週報（worker/src/teleweekly.js）
       const [main, series] = await Promise.all(jobs);
       this.setState(st => ({
-        dashData: Object.assign({}, st.dashData, { [t]: main }, series ? { series } : {}),
+        dashData: Object.assign({}, st.dashData, { [t]: main }, series ? { [t === 'tele' ? 'errw' : 'series']: series } : {}),
         dashBusy: false,
       }));
     } catch (e) {
@@ -5583,29 +5583,10 @@ class Component extends DCLogic {
       stCanPipe: !!(s.me && s.me.is_admin),
     };
   }
-  /* 管理員儀表板「流量與錯誤」分頁（/admin/tele 的彙總） */
-  teleVals(T) {
-    const f = v => String(Math.round(Number(v) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    // 後端回不完整（例如 {}）時不能直接讀 T.today.views，否則整站崩潰；連 today／totals 都沒有就當沒資料
-    if (!T || (!T.today && !T.totals && !Array.isArray(T.daily))) return { teleNone: true, teleCards: [], teleDays: [], telePages: [], teleDims: [], teleErrors: [] };
-    const td = T.today || {}, tt = T.totals || {};
-    const d = T.daily || [], max = Math.max(1, ...d.map(x => x.views));
-    const days = d.map(x => ({ d: String(x.day || '').slice(5), w: Math.max(2, Math.round(x.views / max * 100)) + '%', tip: x.day + '　' + f(x.views) + ' 次・' + f(x.uniq) + ' 人・錯誤 ' + (x.errs + x.dats) }));
-    const last7 = d.slice(-7).reduce((a, x) => a + x.views, 0);
-    const tot = Math.max(1, (T.totals || {}).views || 0);
-    const cards = [
-      { k: '今天', v: f(td.views), sub: f(td.uniq) + ' 位訪客・錯誤 ' + f((td.errs || 0) + (td.dats || 0)) },
-      { k: '近 7 天', v: f(last7), sub: '頁面次數' },
-      { k: '近 ' + (T.days || d.length) + ' 天', v: f(tt.views), sub: f(tt.uniq) + ' 人次（每日不重複）' },
-      { k: 'JS 錯誤／資料失敗', v: f(tt.errs) + ' / ' + f(tt.dats), sub: '近 ' + (T.days || d.length) + ' 天' },
-    ];
-    const dim = (list, name, label) => { const m = Math.max(1, ...(list || []).map(x => x.n)); return { name, rows: (list || []).map(x => ({ v: label ? (label[x.v] || x.v) : x.v, n: f(x.n), u: f(x.u), w: Math.round(x.n / m * 100) + '%' })) }; };
-    const dims = [dim(T.devices, '裝置', { m: '手機', d: '桌機' }), dim(T.srv, '伺服器', { tw: '台服', jp: '日服' }), dim(T.langs, '介面語言'), dim(T.refs, '來源網站')];
-    const pmax = Math.max(1, ...(T.pages || []).map(x => x.n));
-    const pages = (T.pages || []).map(x => ({ v: (this.PAGES[x.v] || [x.v])[0], id: x.v, n: f(x.n), u: f(x.u), pct: (x.n / tot * 100).toFixed(1) + '%', w: Math.round(x.n / pmax * 100) + '%' }));
-    const now = Date.now();
-    const errors = (T.errors || []).map(e => ({ kind: e.k === 'dat' ? '資料' : 'JS', msg: e.msg, page: e.page || '—', ver: e.ver || '—', n: f(e.n), last: this.ago ? this.ago(e.last * 1000) : Math.round((now - e.last * 1000) / 60000) + ' 分鐘前' }));
-    return { teleNone: false, teleCards: cards, teleDays: days, telePages: pages, teleDims: dims, teleErrors: errors, teleNoErr: !errors.length };
+  /* 後台「流量與錯誤」分頁（含錯誤週報）的整理在 js/admtele.js，切到這個分頁才載（做法同 recap.js） */
+  loadAdmTele() {
+    return this._atMod || (this._atMod = import('./js/admtele.js?v=fd5ee4e27b').then(m => { Object.assign(this, m.admTeleMembers()); })
+      .catch(e => { this._atMod = null; this.teleErr('module admtele.js：' + ((e && e.message) || ''), 'dat'); }));
   }
 
   /* ===== 活動回顧（page=recap）與預測準確度（page=accuracy）：程式在 js/recap.js，進頁才載（做法同 car.js／maker.js） =====
@@ -7605,7 +7586,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=c29961ddb5').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=0cc541fc3a').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -12257,11 +12238,11 @@ class Component extends DCLogic {
         const ch = se && se.days ? this.dashChart(se.days, se.series || {}, { users: '#4ad1e8', ai: '#c39df2', events: '#ff9db4' }) : null;
         const LBL = { users: '新使用者', ai: 'AI 呼叫', events: '通知事件' };
         return {
-          dashTabs: [['overview', '總覽'], ['tele', '流量與錯誤'], ['users', '使用者'], ['watches', '訂閱'], ['ai', 'AI 稽核'], ['health', '系統健康']]
+          dashTabs: [['overview', '總覽'], ['reports', '使用者回報'], ['tele', '流量與錯誤'], ['users', '使用者'], ['watches', '訂閱'], ['ai', 'AI 稽核'], ['health', '系統健康']]
             .map(([v, n2]) => { const on = tab === v, st = chip(on, 'var(--cta)'); return Object.assign({}, st, { v, n: n2, on: on ? 'true' : 'false' }); }),
           dashIsOverview: tab === 'overview', dashIsUsers: tab === 'users', dashIsWatches: tab === 'watches',
-          dashIsAi: tab === 'ai', dashIsHealth: tab === 'health', dashIsTele: tab === 'tele',
-          ...(tab === 'tele' ? this.teleVals(D.tele) : {}),
+          dashIsAi: tab === 'ai', dashIsHealth: tab === 'health', dashIsTele: tab === 'tele', dashIsReports: tab === 'reports',   // 使用者回報：內容由 js/report.js 畫進 #rp-adm
+          ...(tab === 'tele' ? (this.teleVals ? this.teleVals(D.tele, D.errw) : { teleNone: true, errwLoad: true }) : {}),
           dashCards: cards,
           dashBusy: !!s.dashBusy, dashErr: s.dashErr || '',
           dashChartOk: !!ch,

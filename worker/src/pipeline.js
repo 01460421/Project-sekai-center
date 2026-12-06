@@ -25,7 +25,7 @@ export const SCHEDULED = {
   'border-snapshot.yml': { label: '榜線快照', every: '每 30 分鐘', maxAgeH: 3 },
   'canary.yml': { label: '正式站探針', every: '每小時', maxAgeH: 3 },
 };
-const LABELS = { 'ci.yml': 'CI 測試', 'og-refresh.yml': '分享預覽圖', 'worker-deploy.yml': 'Worker 部署', 'worker-push-setup.yml': 'Worker 推播設定', 'd1-migrate.yml': 'D1 遷移', 'live-games.yml': '逐局紀錄（手動）' };
+const LABELS = { 'ci.yml': 'CI 測試', 'og-refresh.yml': '分享預覽圖', 'worker-deploy.yml': 'Worker 部署', 'worker-push-setup.yml': 'Worker 推播設定', 'd1-migrate.yml': 'D1 遷移', 'live-games.yml': '逐局紀錄（手動）', 'error-weekly.yml': '錯誤週報' };
 const BAD = new Set(['failure', 'timed_out', 'startup_failure']);
 
 export async function fetchRuns(env) {

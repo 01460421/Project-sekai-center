@@ -1,0 +1,92 @@
+name: 錯誤週報
+# 每週一早上（台北 08:37）向 Worker 拿近 7 天前端錯誤的彙整（GET /tele/weekly，worker/src/teleweekly.js），
+# 排成 Markdown（tools/error-weekly.py），開一則 Issue「錯誤週報 YYYY-Www」並加上 error-weekly 標籤；同一週重跑會更新同一則。
+# 也可以在 Actions 頁手動執行（可改天數與名次數）。
+#
+# 需要一把機器金鑰（不設也不會變紅，只會在 summary 說明沒跑）：
+#   1. 自己產生一串 32 字以上的亂碼，例如 `openssl rand -hex 24`。
+#   2. Worker 端：`cd worker && npx wrangler secret put ERROR_WEEKLY_TOKEN` 貼上，或在網站後台「系統健康 → 金鑰」的 ERROR_WEEKLY_TOKEN 貼上。
+#   3. GitHub 端：repo Settings → Secrets and variables → Actions → New repository secret，名稱 ERROR_WEEKLY_TOKEN，值是同一串。
+# 拿不到資料（金鑰沒設、金鑰不對、Worker 掛了）時這支照樣成功結束，原因寫在 job summary；開 Issue 失敗也只記警告。
+on:
+  schedule:
+    - cron: '37 0 * * 1'
+  workflow_dispatch:
+    inputs:
+      days:
+        description: '統計天數（1～30，跟前一段同樣天數比較）'
+        type: string
+        default: '7'
+      top:
+        description: '列出前幾名（1～50）'
+        type: string
+        default: '15'
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: error-weekly
+  cancel-in-progress: false
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      WORKER_BASE: https://games.project-sekai-center.com
+      ERROR_WEEKLY_TOKEN: ${{ secrets.ERROR_WEEKLY_TOKEN }}
+      DAYS: ${{ inputs.days || '7' }}
+      TOP: ${{ inputs.top || '15' }}
+      LABEL: error-weekly
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - name: 向 Worker 拿近幾天的錯誤彙整
+        id: fetch
+        run: |
+          skip() { echo "ok=0" >> "$GITHUB_OUTPUT"; { echo "## 錯誤週報：這次沒有產生"; echo; echo "$1"; } >> "$GITHUB_STEP_SUMMARY"; echo "::notice::$1"; exit 0; }
+          case "$DAYS" in ''|*[!0-9]*) DAYS=7 ;; esac
+          case "$TOP" in ''|*[!0-9]*) TOP=15 ;; esac
+          if [ -z "$ERROR_WEEKLY_TOKEN" ]; then
+            skip "還沒設定 repo secret ERROR_WEEKLY_TOKEN（設定方式見 .github/workflows/error-weekly.yml 開頭），所以沒有向 Worker 拿資料。"
+          fi
+          code=$(curl -sS -m 30 -o report.json -w '%{http_code}' -H "x-weekly-token: $ERROR_WEEKLY_TOKEN" \
+            -A "error-weekly/1.0 (+https://github.com/${{ github.repository }})" \
+            "$WORKER_BASE/tele/weekly?days=$DAYS&top=$TOP") || code="連線失敗"
+          if [ "$code" != "200" ]; then
+            detail=$(head -c 300 report.json 2>/dev/null | tr -d '\r\n')
+            case "$code" in
+              401) why="Worker 不認這把金鑰（Worker 端沒設 ERROR_WEEKLY_TOKEN，或兩邊的值不一樣）。" ;;
+              404) why="Worker 上找不到 /tele/weekly（新版 Worker 還沒部署？）。" ;;
+              *) why="Worker 回應不正常。" ;;
+            esac
+            skip "向 $WORKER_BASE/tele/weekly 拿資料失敗：HTTP $code。$why ${detail:+回應：\`$detail\`}"
+          fi
+          if ! python3 tools/error-weekly.py report.json --title > title.txt; then
+            skip "Worker 的回應不是預期的格式：\`$(head -c 300 report.json | tr -d '\r\n')\`"
+          fi
+          python3 tools/error-weekly.py report.json > body.md
+          echo "ok=1" >> "$GITHUB_OUTPUT"
+          echo "title=$(cat title.txt)" >> "$GITHUB_OUTPUT"
+          cat body.md >> "$GITHUB_STEP_SUMMARY"
+      - name: 開或更新 Issue
+        if: steps.fetch.outputs.ok == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TITLE: ${{ steps.fetch.outputs.title }}
+        run: |
+          warn() { echo "::warning::$1"; { echo; echo "> Issue 沒有開成：$1"; } >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          # 標籤：沒有就建（已經有會回 422，忽略）
+          gh api "repos/$REPO/labels" -f name="$LABEL" -f color=d73a4a -f description="每週錯誤報告（error-weekly.yml 自動開）" >/dev/null 2>&1 || true
+          num=$(gh api -X GET "repos/$REPO/issues" -f labels="$LABEL" -f state=all -f per_page=100 \
+            --jq ".[] | select(.pull_request == null and .title == env.TITLE) | .number" 2>/dev/null | head -n1) || num=""
+          if [ -n "$num" ]; then
+            gh api -X PATCH "repos/$REPO/issues/$num" -F body=@body.md >/dev/null || warn "更新 #$num 失敗（Issues 功能關了，或權限不足）。"
+            echo "已更新 #$num：$TITLE"
+            echo "> 已更新 Issue #$num" >> "$GITHUB_STEP_SUMMARY"
+          else
+            num=$(gh api "repos/$REPO/issues" -f title="$TITLE" -F body=@body.md -f "labels[]=$LABEL" --jq .number) || warn "開新 Issue 失敗（Issues 功能關了，或權限不足）。"
+            echo "已開 #$num：$TITLE"
+            echo "> 已開 Issue #$num" >> "$GITHUB_STEP_SUMMARY"
+          fi

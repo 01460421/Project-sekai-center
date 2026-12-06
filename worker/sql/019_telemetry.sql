@@ -12,7 +12,9 @@ CREATE TABLE IF NOT EXISTS tele_raw (
   srv TEXT NOT NULL DEFAULT '',  -- tw／jp
   vh TEXT NOT NULL DEFAULT '',
   msg TEXT NOT NULL DEFAULT '',  -- 錯誤訊息（截 200 字）
-  ver TEXT NOT NULL DEFAULT ''   -- 程式版本戳
+  ver TEXT NOT NULL DEFAULT '',  -- 程式版本戳
+  ua TEXT NOT NULL DEFAULT ''    -- 瀏覽器類別（Worker 從 User-Agent 推，例如 ios17-safari；完整 UA 不存）。
+                                 -- 舊表由 ensureTeleSchema 自己 ALTER TABLE 補上，不必另跑遷移
 );
 CREATE INDEX IF NOT EXISTS idx_tele_t ON tele_raw(t);
 CREATE INDEX IF NOT EXISTS idx_tele_day_k ON tele_raw(day, k);
