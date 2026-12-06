@@ -594,8 +594,6 @@
   }
   function walkText(node) {
     const txt = node.nodeValue ?? "";
-    // SVG 裡（<text>、<tspan>）不能放 HTML 的 <span>：以前插值包成 span.sc-interp，圖表座標軸的日期全部畫不出來（getBBox 0×0）
-    const inSvg = !!(node.parentNode && node.parentNode.namespaceURI === "http://www.w3.org/2000/svg");
     if (!txt.includes("{{")) {
       if (!txt.trim() && !txt.includes(" ")) return null;
       return () => txt;
@@ -632,8 +630,9 @@
           return h(getReact().Fragment, { key: i }, v);
         }
         if (v === null || typeof v === "boolean") return null;
-        if (inSvg) return String(v);
-        return h("span", { key: i, className: "sc-interp" }, String(v));
+        // 一律直接輸出文字，不再包 span.sc-interp：外層一包就會被 .gs-kpi span、.next span、.set-h span 這類後代選擇器套到，
+        // 數值與標題縮成 11–12px 灰字（例：<b>{{ n }}</b> 拿到的是說明文字的樣式）。SVG 裡本來就不能放 span
+        return String(v);
       })
     );
   }

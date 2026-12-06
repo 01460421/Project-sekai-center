@@ -378,11 +378,12 @@ export function boot(app) {
   try { tplBoot(); } catch (e) {}
   import(new URL('/js/overlay.js?v=38740f9b94', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 浮動層協調：彈窗排隊（一次一個、一次造訪最多兩個）＋底部浮動元件自動錯開
   // 錯誤訊息（講清楚原因＋重試／回報）與離線提示：包住主程式的 _toast，主程式本身不加字
-  const em = import(new URL('/js/errmsg.js?v=6222251139', location.origin).href).then(m => { m.mount(app); return m; });
+  const em = import(new URL('/js/errmsg.js?v=cc88c45ab3', location.origin).href).then(m => { m.mount(app); return m; });
   em.catch(() => {});
   later(() => import(new URL('/js/haptics.js?v=1f6bd48210', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 震動回饋：語意化（選取／開關／成功／錯誤…）、節流、設定頁「震動回饋」；app._haptic 改由它接手
-  import(new URL('/js/amp.js?v=5fb5dbd64b', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
-  later(() => import(new URL('/js/gloss.js?v=cc8dac664d', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 術語後面的小問號（點了跳教學）
+  import(new URL('/js/amp.js?v=35fec5ab3f', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
+  later(() => import(new URL('/js/gloss.js?v=fa517deb37', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 術語後面的小問號（點了跳教學）
+  import(new URL('/js/uxfix.js?v=70e9458517', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 介面細節：計算中心數字欄範圍提示、設定頁分類跳轉標出目前區段、不存在網址的提示、後台限管理員、頁首小圖示載不到時換站徽
   later(() => import(new URL('/js/hires.js?v=18734da081', location.origin).href).then(m => m.mount()).catch(() => {}));   // 放大顯示的歌曲封面換高畫質原圖
   import(new URL('/js/songsearch.js?v=8da2a9dc4f', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 歌曲搜尋也比對中文譯名、英文名、暱稱與羅馬拼音
   later(() => import(new URL('/js/gsearch.js?v=14b4d0e766', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 全站搜尋（頁首搜尋／⌘K）：分組、譯名、羅馬拼音、繁簡互通、最近搜尋

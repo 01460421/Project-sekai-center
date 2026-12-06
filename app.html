@@ -5,7 +5,7 @@
 <base href="/">   <!-- 2.0 網址有兩三層（/event/rank/borderdb），相對路徑（./js/…、data/…）一律從站根算 -->
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="stylesheet" href="./css/tokens.css?v=7362bd61ed">
+<link rel="stylesheet" href="./css/tokens.css?v=24e74c751a">
 <script>/* 主題:在畫面繪製前套用已存的偏好,避免深/淺色閃爍。顯示版本（sekai-skin）不是原版就掛 skin-<版本>，這些版本不掛 tone／合鳴 */
 try{var _ua=navigator.userAgent,_de=document.documentElement;if(/iP(hone|ad|od)/.test(_ua)||(/Macintosh/.test(_ua)&&navigator.maxTouchPoints>1))_de.classList.add('os-ios');else if(/Android/.test(_ua))_de.classList.add('os-android');if(/audiotest/.test(location.search))window.__atest=1;}catch(e){}
 try{var _t=(localStorage.getItem('sekai-theme')||localStorage.getItem('sekai-app-theme'));if(_t==='dark')document.documentElement.classList.add('theme-dark');else if(_t==='light')document.documentElement.classList.add('theme-light');
@@ -16,7 +16,7 @@ var _v=localStorage.getItem('sekai-visual');if(_v==='ensemble'&&!_s)document.doc
 if(_s||(_v==='ensemble')){var _l=document.createElement('link');_l.id='sc-skins';_l.rel='stylesheet';_l.href='./css/skins.css?v=58fac08f8d';document.head.appendChild(_l);}}catch(e){}</script>
 <script>/* 自帶 React（首頁不依賴 unpkg）：把 dc-runtime 的 CDN 網址映射到本站 vendor 檔 */
 window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js":"/vendor/react.production.min.js?v=d949f1c368","https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js":"/vendor/react-dom.production.min.js?v=35f4f974f4"};</script>
-<script src="./support.js?v=f3a90bcf30"></script>
+<script src="./support.js?v=7cc004a646"></script>
 <script>/* 資料檔網址：戳記查 data/stamps.js 的 SC_DATA_V（那個檔每次都向伺服器確認，每日資料更新只改它，主程式不用跟著換新）。
    一律組成絕對網址：js/ai.min.js 是獨立模組，'./data/…' 在它裡面會解析成 /js/data/…（404）。查不到戳記時用整點時間當版本，不會黏住一年期快取 */
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
@@ -2040,9 +2040,9 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
         <div class="srv-scrim" onClick="{{ onSrvClose }}"></div>
         <div class="srv-pop" role="dialog" aria-label="伺服器與語言">
           <div class="srv-h">伺服器</div>
-          <div class="srv-seg"><sc-for list="{{ srvOpts }}" as="o" hint-placeholder-count="2"><button type="button" onClick="{{ onSrvPick }}" data-v="{{ o.v }}" style="background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }}"><span>{{ o.n }}</span><small>{{ o.d }}</small></button></sc-for></div>
+          <div class="srv-seg"><sc-for list="{{ srvOpts }}" as="o" hint-placeholder-count="2"><button type="button" onClick="{{ onSrvPick }}" data-v="{{ o.v }}" aria-pressed="{{ o.on }}" style="background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }}"><span>{{ o.n }}</span><small>{{ o.d }}</small></button></sc-for></div>
           <div class="srv-h">語言</div>
-          <div class="srv-seg srv-seg4"><sc-for list="{{ langOpts }}" as="o" hint-placeholder-count="4"><button type="button" translate="no" onClick="{{ onLangPick }}" data-v="{{ o.v }}" style="background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }}">{{ o.n }}</button></sc-for></div>
+          <div class="srv-seg srv-seg4"><sc-for list="{{ langOpts }}" as="o" hint-placeholder-count="4"><button type="button" translate="no" onClick="{{ onLangPick }}" data-v="{{ o.v }}" aria-pressed="{{ o.on }}" style="background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }}">{{ o.n }}</button></sc-for></div>
           <div class="srv-note">切換伺服器會重新載入頁面；語言立即生效</div>
           <div class="srv-note" style="margin-top:4px">英文與日文翻譯全站介面與教學；曲名、卡名與活動名維持遊戲原文</div>
           <details class="srv-src"><summary>資料來源</summary>台服：HiSekai＋Haruki；日服：Haruki 追蹤器＋Sekai-World</details>
@@ -2473,19 +2473,19 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
   <!-- 豆森工作室：獨立頁 mystudio.html 內嵌（?embed=1 隱藏它自己的頂欄、回報高度）；直接開 /mystudio 也行 -->
   <sc-if value="{{ isMystudio }}">
-    <sc-tpl src="templates/mystudio.html?v=82f8c4ff0a"></sc-tpl>
+    <sc-tpl src="templates/mystudio.html?v=1b8ddd12d8"></sc-tpl>
   </sc-if>
   <!-- 帳號分析：獨立頁 profile.html 內嵌（?embed=1 隱藏它自己的頂欄、回報高度）；直接開 /profile 也行 -->
   <sc-if value="{{ isProfile }}">
-    <sc-tpl src="templates/profile.html?v=7d5dd03f6a"></sc-tpl>
+    <sc-tpl src="templates/profile.html?v=9776ba4721"></sc-tpl>
   </sc-if>
   <!-- 存石規劃：獨立頁 plan.html 內嵌（?embed=1 隱藏它自己的頂欄、回報高度）；直接開 /plan 也行 -->
   <sc-if value="{{ isPlan }}">
-    <sc-tpl src="templates/plan.html?v=f16ef79fcd"></sc-tpl>
+    <sc-tpl src="templates/plan.html?v=8753a6b6d3"></sc-tpl>
   </sc-if>
   <!-- 名片拼圖：獨立頁 namecard.html 內嵌（?embed=1）；直接開 /namecard 也行 -->
   <sc-if value="{{ isNamecard }}">
-    <sc-tpl src="templates/namecard.html?v=416ebb3152"></sc-tpl>
+    <sc-tpl src="templates/namecard.html?v=12ca3e15e5"></sc-tpl>
   </sc-if>
 
   <!-- ========== 儲值分析（商城 CP 值 · 智慧推薦，iframe 內嵌完整引擎） ========== -->
@@ -2554,7 +2554,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
           <div style="margin-top:8px"><button type="button" class="set-btn" onClick="{{ onLgRetry }}">重試</button></div>
         </div>
       </sc-if>
-      <div style="margin-top:14px;text-align:center"><a class="set-btn" href="botdemo.html" style="text-decoration:none">先看看班表長怎樣 →</a></div>
+      <sc-if value="{{ isCar }}"><div style="margin-top:14px;text-align:center"><a class="set-btn" href="botdemo.html" style="text-decoration:none">先看看班表長怎樣 →</a></div></sc-if>
     </div>
     <div style="font-size:12px;color:var(--text-3);line-height:1.8;text-align:center;margin-top:12px;padding:0 8px">
       Discord／Google 登入只取得名稱與頭像（Google 另含信箱，用來寄通知），不會讀取訊息或其他資料。<br>
@@ -2688,11 +2688,11 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
       <div class="set-h"><b>遊戲與資料</b><span>伺服器、語言、玩家 ID、歌曲音源</span></div>
       <div class="set-row">
         <div class="set-k">伺服器<small>切換會重新載入頁面</small></div>
-        <div class="srv-seg set-seg"><sc-for list="{{ srvOpts }}" as="o" hint-placeholder-count="2"><button type="button" onClick="{{ onSrvPick }}" data-v="{{ o.v }}" style="background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }}"><span>{{ o.n }}</span><small>{{ o.d }}</small></button></sc-for></div>
+        <div class="srv-seg set-seg"><sc-for list="{{ srvOpts }}" as="o" hint-placeholder-count="2"><button type="button" onClick="{{ onSrvPick }}" data-v="{{ o.v }}" aria-pressed="{{ o.on }}" style="background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }}"><span>{{ o.n }}</span><small>{{ o.d }}</small></button></sc-for></div>
       </div>
       <div class="set-row">
         <div class="set-k">介面語言<small>曲名、卡名與活動名維持遊戲原文</small></div>
-        <div class="srv-seg srv-seg4 set-seg"><sc-for list="{{ langOpts }}" as="o" hint-placeholder-count="4"><button type="button" translate="no" onClick="{{ onLangPick }}" data-v="{{ o.v }}" style="background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }}">{{ o.n }}</button></sc-for></div>
+        <div class="srv-seg srv-seg4 set-seg"><sc-for list="{{ langOpts }}" as="o" hint-placeholder-count="4"><button type="button" translate="no" onClick="{{ onLangPick }}" data-v="{{ o.v }}" aria-pressed="{{ o.on }}" style="background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }}">{{ o.n }}</button></sc-for></div>
       </div>
       <div class="set-row">
         <div class="set-k">玩家 ID<small>首頁、排名頁顯示你的名次與時速</small></div>
@@ -2727,7 +2727,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     <section id="set-look" class="set-card">
       <div class="set-h"><b>外觀</b><span>主題、顯示版本、配色與開場動畫</span></div>
       <div class="set-row">
-        <div class="set-k">主題<small>頁首右上的半月按鈕也能切換</small></div>
+        <div class="set-k">主題<small class="th-hint">頁首右上的半月按鈕也能切換</small></div>
         <div class="set-v chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
           <sc-for list="{{ themeChips }}" as="c" hint-placeholder-count="3">
             <button type="button" onClick="{{ onThemeSet }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="padding:7px 15px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
@@ -2763,21 +2763,21 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
         <sc-if value="{{ skinSekaiOn }}"><div class="set-note">{{ skinSekaiNote }}</div></sc-if>
       </div>
       <div class="set-row set-row-col">
-        <div class="set-k">配色風格<small>只在原版生效</small></div>
+        <div class="set-k">配色風格<small>只在原版生效</small><small class="lit-n">文青版不套用；選了會記住，切回原版就生效</small></div>
         <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
           <sc-for list="{{ toneChips }}" as="c" hint-placeholder-count="6">
-            <button type="button" class="lit-off" onClick="{{ onTone }}" data-v="{{ c.v }}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer"><span style="width:12px;height:12px;border-radius:50%;background:{{ c.c }}"></span>{{ c.n }}</button>
+            <button type="button" class="lit-off" onClick="{{ onTone }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" aria-disabled="{{ skinIsLit }}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer"><span style="width:12px;height:12px;border-radius:50%;background:{{ c.c }}"></span>{{ c.n }}</button>
           </sc-for>
           <sc-for list="{{ vmChips }}" as="c" hint-placeholder-count="2">
-            <button type="button" class="lit-off" onClick="{{ onVisualMode }}" data-v="{{ c.v }}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer"><span style="width:12px;height:12px;border-radius:50%;background:{{ c.c }}"></span>{{ c.n }}</button>
+            <button type="button" class="lit-off" onClick="{{ onVisualMode }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" aria-disabled="{{ skinIsLit }}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer"><span style="width:12px;height:12px;border-radius:50%;background:{{ c.c }}"></span>{{ c.n }}</button>
           </sc-for>
         </div>
       </div>
       <div class="set-row set-row-col">
-        <div class="set-k">團體主題色<small>強調色換成那一團的顏色</small></div>
+        <div class="set-k">團體主題色<small>強調色換成那一團的顏色</small><small class="lit-n">文青版不套用；選了會記住，切回原版就生效</small></div>
         <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
           <sc-for list="{{ unitChips }}" as="c" hint-placeholder-count="7">
-            <button type="button" class="lit-off st-on" onClick="{{ onUnitTheme }}" data-v="{{ c.v }}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer"><span style="width:10px;height:10px;border-radius:50%;background:{{ c.c }}"></span><sc-if value="{{ c.nic }}"><img src="{{ c.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ c.n }}</button>
+            <button type="button" class="lit-off st-on" onClick="{{ onUnitTheme }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" aria-disabled="{{ skinIsLit }}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer"><span style="width:10px;height:10px;border-radius:50%;background:{{ c.c }}"></span><sc-if value="{{ c.nic }}"><img src="{{ c.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ c.n }}</button>
           </sc-for>
         </div>
       </div>
@@ -2803,7 +2803,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
           <span style="flex:1;font-size:13px;color:{{ r.fg }}">{{ r.name }}</span>
           <button type="button" class="set-mv" onClick="{{ onLayoutMove }}" data-scope="home" data-id="{{ r.id }}" data-dir="up" aria-label="上移" disabled="{{ r.first }}">↑</button>
           <button type="button" class="set-mv" onClick="{{ onLayoutMove }}" data-scope="home" data-id="{{ r.id }}" data-dir="down" aria-label="下移" disabled="{{ r.last }}">↓</button>
-          <button type="button" class="set-mv set-tg" onClick="{{ onLayoutToggle }}" data-scope="home" data-id="{{ r.id }}" style="color:{{ r.fg }}">{{ r.btn }}</button>
+          <button type="button" class="set-mv set-tg" role="switch" aria-checked="{{ r.on }}" aria-disabled="{{ r.fix }}" aria-label="{{ r.swLabel }}" onClick="{{ onLayoutToggle }}" data-scope="home" data-id="{{ r.id }}" style="color:{{ r.fg }}">{{ r.btn }}</button>
         </div>
       </sc-for>
       <div class="set-sub">側欄功能</div>
@@ -2813,7 +2813,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
           <span style="flex:1;font-size:13px;color:{{ r.fg }}">{{ r.name }}</span>
           <button type="button" class="set-mv" onClick="{{ onLayoutMove }}" data-scope="nav" data-id="{{ r.id }}" data-dir="up" aria-label="上移" disabled="{{ r.first }}">↑</button>
           <button type="button" class="set-mv" onClick="{{ onLayoutMove }}" data-scope="nav" data-id="{{ r.id }}" data-dir="down" aria-label="下移" disabled="{{ r.last }}">↓</button>
-          <button type="button" class="set-mv set-tg" onClick="{{ onLayoutToggle }}" data-scope="nav" data-id="{{ r.id }}" style="color:{{ r.fg }}">{{ r.btn }}</button>
+          <button type="button" class="set-mv set-tg" role="switch" aria-checked="{{ r.on }}" aria-disabled="{{ r.fix }}" aria-label="{{ r.swLabel }}" onClick="{{ onLayoutToggle }}" data-scope="nav" data-id="{{ r.id }}" style="color:{{ r.fg }}">{{ r.btn }}</button>
         </div>
       </sc-for>
     </section>

@@ -278,6 +278,24 @@ function skipEl(el) {
   return false;
 }
 
+/* 英文：中文的字跟旁邊的粗體、連結、插值之間本來不用空格，譯成英文就黏在一起（「=Freshness(total…」「session).Only」）。
+   譯好的這一段跟前後相鄰的行內元素（或相鄰的文字）都是英數時補一個空格；後譯的那一段看得到先譯好的，所以兩邊都會補到 */
+const INLINE = /^(B|STRONG|I|EM|SPAN|A|SMALL|MARK|U|LABEL|TIME|ABBR|Q|S|SUP|SUB)$/;
+const END = /[A-Za-z0-9\u00C0-\u024F.,;:!?)\]”"%=]$/, START = /^[A-Za-z0-9\u00C0-\u024F(“"]/;
+function sib(n, dir) {
+  let x = n;
+  while (x && !x[dir]) { x = x.parentNode; if (!x || x.nodeType !== 1 || !INLINE.test(x.nodeName)) return null; }
+  const y = x && x[dir];
+  return y && (y.nodeType === 3 || (y.nodeType === 1 && INLINE.test(y.nodeName))) ? y : null;
+}
+function spaced(n, t) {
+  if (lang !== 'en' || !t || !t.trim()) return t;
+  const nx = sib(n, 'nextSibling'), pv = sib(n, 'previousSibling');
+  if (nx && END.test(t) && START.test(nx.textContent || '')) t += ' ';
+  if (pv && START.test(t) && END.test(pv.textContent || '')) t = ' ' + t;
+  return t;
+}
+
 function fixText(n, force) {
   const v = n.nodeValue;
   const mine = src.has(n) && out.get(n) === v;       // 現在的內容是我們寫的（或已處理過、沒變）
@@ -285,7 +303,8 @@ function fixText(n, force) {
   if (!mine) src.set(n, v);                          // runtime 換了內容：這就是新的原文
   const s = src.get(n);
   if (!s || !HAN.test(s) || skipEl(n.parentNode)) { out.delete(n); return; }
-  const t = tr(s);
+  let t = tr(s);
+  if (t !== s) t = spaced(n, t);
   out.set(n, t);
   if (t !== v) n.nodeValue = t;
 }

@@ -432,13 +432,12 @@ export function pgCalcMembers() {
         songImg: song ? this.songJacket(song.id) : '',
         diffChips: this.DIFFS.map(([k, n, c]) => {
           const has = !!(song && song.d && song.d[k]), on = s.diff === k;
-          const st = chip(on, c);
-          const ofg = this.fgOn(c);   // 選中時字色看底色：Easy／Normal／Hard／Append 亮底用深字，Expert／Master 用白字
-          return Object.assign({ v: k, n, c: on ? (ofg === '#fff' ? 'rgba(255,255,255,.85)' : 'rgba(27,33,64,.75)') : c, lv: has ? song.d[k][0] : '—', op: has ? '1' : '.4', dis: !has, cur: has ? 'pointer' : 'not-allowed' }, st, { fg: on ? ofg : 'var(--text)' });
+          const st = chip(on);   // 選中一律主色實心＋白字（全站同一種「選中」）；難度色只留在左邊的字母徽章
+          return Object.assign({ v: k, n, c, lv: has ? song.d[k][0] : '—', op: has ? '1' : '.4', dis: !has, cur: has ? 'pointer' : 'not-allowed' }, st, { fg: on ? '#fff' : 'var(--text)' });
         }),
         boostChips: [0, 1, 2, 3, 5, 7, 10].map(b => Object.assign({ v: b, n: b, mult: '×' + (this.EM[b] || 1) }, chip(s.energy === b, 'var(--cta)'))),
         scoreModeChips: [{ v: 'calc', n: '由綜合力推算' }, { v: 'direct', n: '直接輸入分數' }]
-          .map(m => Object.assign({}, m, chip(s.scoreMode === m.v, 'var(--ink-grad)'))),
+          .map(m => Object.assign({}, m, chip(s.scoreMode === m.v))),
         scoreHint: s.scoreMode === 'calc'
           ? '用譜面係數 × 綜合力 × 技能倍率推算分數：' + this.n(epR.score) + ' 分'
           : '直接使用你輸入的分數：' + this.n(+s.score || 0) + ' 分',
@@ -518,9 +517,9 @@ export function pgCalcMembers() {
           { v: 'support', n: '應援活動' }, { v: 'mysekai', n: 'MySekai' }, { v: 'stam', n: '體力回復' }, { v: 'rank', n: '排位賽' }, { v: 'ctrl', n: '控分速查' }
         ].map(t => Object.assign({}, t, seg(s.ctab === t.v), { on: s.ctab === t.v ? 'true' : 'false' })),
         showSpChips: s.ctab === 'support',
-        spTypeChips: this.SP_TYPES.map(([v, n]) => Object.assign({ v, n }, chip(s.spType === v, 'var(--ink-grad)'))),
+        spTypeChips: this.SP_TYPES.map(([v, n]) => Object.assign({ v, n }, chip(s.spType === v))),
         spBoostChips: (s.ctab === 'support' ? this.supportCalc(s).arr : []).map((r, i) => Object.assign({ v: i, n: i, mult: '×' + r }, chip(Math.min(+s.spBoost || 0, (this.supportCalc(s).arr.length - 1)) === i, 'var(--cta)'))),
-        spRankChips: ['S', 'A', 'B', 'C', 'D'].map(v => Object.assign({ v, n: v + ' 評價' }, chip(s.spRank === v, 'var(--ink-grad)'))),
+        spRankChips: ['S', 'A', 'B', 'C', 'D'].map(v => Object.assign({ v, n: v + ' 評價' }, chip(s.spRank === v))),
         hasSpTable: s.ctab === 'support' && this.supportCalc(s).personal.length > 0,
         spTableTitle: (() => { if (s.ctab !== 'support') return ''; const sp = this.supportCalc(s); return sp.ev ? ('第 ' + (sp.ev.n || sp.ev.id) + ' 回個人獎勵（' + this.md(new Date(sp.ev.s)) + ' – ' + this.md(new Date(sp.ev.agg)) + '）') : '個人獎勵'; })(),
         spDateNote: (() => {
@@ -547,7 +546,7 @@ export function pgCalcMembers() {
         showModeChips: s.ctab === 'ep' || s.ctab === 'eff' || s.ctab === 'moyu' || s.ctab === 'plan',
         modeChips: [
           { v: 'solo', n: '個人' }, { v: 'auto', n: '自動' }, { v: 'multi', n: '協力' }, { v: 'cheer', n: '排位對戰' }
-        ].map(m => Object.assign({}, m, chip(s.mode === m.v, 'var(--ink-grad)'))),
+        ].map(m => Object.assign({}, m, chip(s.mode === m.v))),
         showGcTarget: s.ctab === 'gacha',
         resultLabel,
         resultValue,
