@@ -242,7 +242,7 @@ export function aiMembers() {
         group_by: { type: 'string', enum: ['chara','unit','attr','type','year','none'], description: '分組維度，預設 chara。none＝不分組（只要整體統計或活動列表時用）。每組回期數、佔比、平均日數、首末期、平均間隔天數、距今天數' },
         type: { type: 'string', description: '只算某型態：馬拉松 / 歡樂嘉年華 / World Link' },
         unit: { type: 'string', description: '只算某團（完全相符）：L/N、MMJ、VBS、WXS、25、VS，「/」＝混活' },
-        attr: { type: 'string', description: '只算某屬性（完全相符）：紫、藍、橘、綠、粉，World Link 期為「WL全屬性」' },
+        attr: { type: 'string', description: '只算某屬性（完全相符）：紫、藍、橘、綠、粉，World Link 期為「WL全屬性」，回憶活（Memories）為「全屬性」' },
         chara: { type: 'string', description: '只算某角色，包含比對（填「未來」會一併抓到 VBS未來／25未來／WXS未來）' },
         from: { type: 'string', description: '起始日 YYYY/MM/DD，只算開始日在此之後' },
         to: { type: 'string', description: '結束日 YYYY/MM/DD，只算開始日在此之前' },
@@ -289,7 +289,7 @@ export function aiMembers() {
         type: { type: 'array', items: { type: 'string' }, description: '活動型態可複選，只有「馬拉松」（＝箱活）「歡樂嘉年華」（＝嘉年華）「World Link」。dataset=wl 無此維度' },
         unit: { type: 'array', items: { type: 'string' }, description: '主辦團體可複選，寫法固定：「L/N」「MMJ」「VBS」「WXS」「25」「VS」「/」(混合)' },
         days: { type: 'array', items: { type: 'number' }, description: '天數可複選且須完全相同。event 只有 6.25／7.25／8.25／9.25／10.25／12；wl 只有 2／3。給 8 會篩不到' },
-        attr: { type: 'array', items: { type: 'string' }, description: '活動加成屬性可複選：紫／藍／橘／綠／粉，WL 期為「WL全屬性」。dataset=wl 無此維度' },
+        attr: { type: 'array', items: { type: 'string' }, description: '活動加成屬性可複選：紫／藍／橘／綠／粉，WL 期為「WL全屬性」，回憶活（Memories）為「全屬性」。dataset=wl 無此維度' },
         chara: { type: 'array', items: { type: 'string' }, description: '活動主角可複選，繁中名如「寧寧」。三種未來分寫「25未來」「VBS未來」「WXS未來」' },
         round: { type: 'array', items: { type: 'string' }, description: '限 dataset=wl：「WL1」或「WL2」' },
         chapter: { type: 'array', items: { type: 'integer' }, description: '限 dataset=wl：第幾章 1～6（id 小數點後那位）' },
@@ -1664,7 +1664,7 @@ export function aiMembers() {
            全角色同一個低倍率),拿這個當判別比猜活動名稱或翻 events.json(1.3MB)可靠。 */
         const attrs = [...new Set(rows.map(x => x.cardAttr).filter(Boolean))];
         const isWL = attrs.length === 0;
-        const evAttr = attrs[0] || null;
+        const evAttr = attrs.length > 1 ? 'all' : (attrs[0] || null);   // 回憶活（Memories）五屬性都列：全屬性，不是第一列的那一種
         const bUnits = [...new Set(rows.filter(x => x.gameCharacterUnitId != null)
           .map(x => (GCU[x.gameCharacterUnitId] || {}).unit).filter(Boolean))];
         const evUnit = bUnits.length === 1 ? bUnits[0] : null;   // 只有一個團 = 箱活;多個團 = 混活
@@ -1766,7 +1766,7 @@ export function aiMembers() {
             bonus_type: (gk && gk.et) || (isWL ? 'World Link' : (evUnit ? '箱活' : '混活')),
             lead_chara: (gk && gk.ech) || (bd && bd.chara) || null,
             unit: evUnit ? unitZh(evUnit) : (gk ? (gk.u || null) : null),
-            attr: isWL ? '不分屬性' : (evAttr ? this.ATTR_ZH[evAttr] : null),
+            attr: isWL ? '不分屬性' : evAttr === 'all' ? '全屬性（五種屬性都算）' : (evAttr ? this.ATTR_ZH[evAttr] : null),
             is_world_link: isWL,
           },
           bonus_characters: Object.keys(charRate).map(Number).sort((x, y) => x - y).map(cid => ({
@@ -1939,7 +1939,7 @@ export function aiMembers() {
                           chara: a.chara || null, from: a.from || null, to: a.to || null };
         if (!rows.length) return { matched_events: 0, filters_applied: filters,
           error: '沒有符合條件的活動。可用值:type=馬拉松/歡樂嘉年華/World Link,'
-            + 'unit=L/N、MMJ、VBS、WXS、25、VS、/(混活),attr=紫/藍/橘/綠/粉/WL全屬性' };
+            + 'unit=L/N、MMJ、VBS、WXS、25、VS、/(混活),attr=紫/藍/橘/綠/粉/WL全屬性/全屬性(回憶活)' };
 
         const DAY = 86400000, now = Date.now();
         const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
@@ -1991,7 +1991,7 @@ export function aiMembers() {
           + 'avg_gap_days=(該組最後一期開始日−第一期開始日)÷(期數−1),即平均多久輪到一次(天);'
           + 'days_since_last=最後一期開始日距今幾天。share_pct=佔篩選後總期數的百分比。'
           + 'unit「/」是混活(無主打團)、「VS」是 VIRTUAL SINGER 主打;'
-          + 'World Link 期的 chara 是「World Link」、attr 是「WL全屬性」,不屬於單一角色或屬性;'
+          + 'World Link 期的 chara 是「World Link」、attr 是「WL全屬性」,不屬於單一角色或屬性;回憶活(<團名> Memories)是該團的團活、attr「全屬性」(五種屬性都算);'
           + 'chara「VBS未來/25未來/WXS未來」是初音未來穿各團服裝的混活。'
           + (out.groups ? ('groups 已按期數由多到少完整排序,回的是前 ' + out.groups.length
               + ' 組(共 ' + out.group_count + ' 組),不是取樣。') : '');

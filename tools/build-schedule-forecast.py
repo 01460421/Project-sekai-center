@@ -432,7 +432,7 @@ def card_rules(jp_ev, facts, cards):
     """逐期回測（只用之前的資料）：屬性輪替、單團活動哪位團員輪空 4★、4★ 技能出現率、生日卡屬性。
     回 (統計, 生日卡屬性預測 {角色: [候選屬性…]}, 推估要接著用的歷史狀態)。"""
     ev = [e for e in sorted(jp_ev, key=lambda x: x['startAt']) if not is_test(e.get('name')) and e['eventType'] != 'world_bloom']
-    seq = [facts[e['id']]['attr'] for e in ev if facts.get(e['id'], {}).get('attr')]
+    seq = [facts[e['id']]['attr'] for e in ev if facts.get(e['id'], {}).get('attr') in ATTR5]   # 全屬性（回憶活 'all'）不算輪替
     a = {'n': 0, 'top1': 0, 'top2': 0, 'top3': 0}
     for i in range(ATTR_SINCE, len(seq)):
         r = attr_rank(seq[:i])
@@ -593,6 +593,10 @@ def main():
         except Exception as e:
             print('cards-index-jp 讀不到：' + str(e), file=sys.stderr)
     facts = event_facts(jp_ev, edb, ecards, cf, gcu) if cf and edb else {}
+    for e in jp_ev:   # 團體：master 寫 none 但加成角色只有一團的（回憶活 Memories、一週年前的團活）算那團的團活，不算混活
+        u = (facts.get(e['id']) or {}).get('unit')
+        if u:
+            e['unit'] = u
     manual = {}
     try:
         t = (ROOT / 'data' / 'sekai-data.js').read_text(encoding='utf-8')

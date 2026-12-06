@@ -429,7 +429,7 @@ songList.forEach(s => { if (!s.composer) return; (COMPOSER[s.composer] = COMPOSE
 
 /* 活動（event-info 比較大，開始後背景載） */
 let EVP = null, EV = null;
-const loadEv = () => EVP || (EVP = import('./data/event-info.js?v=e920bbc253').then(m => {
+const loadEv = () => EVP || (EVP = import('./data/event-info.js?v=7a440b360e').then(m => {
   EV = {};
   m.EVENT_INFO.ev.forEach(e => { if (!e[4] || e[5] > NOW) return; EV[e[0]] = { id: e[0], name: String(e[1]).replace(/\s*\n\s*/g, ' '), type: e[2], abn: e[4], s: e[5], chars: [...new Set((e[12] || []).map(x => x[0]))] }; });
   return EV;

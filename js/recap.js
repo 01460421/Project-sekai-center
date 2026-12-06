@@ -5,7 +5,10 @@
    data/border-accuracy.json 的留一法預測、以及這台裝置自己記的快照（我的分數）。
    準確度資料由 tools/build-border-accuracy.py 每天產：每一期都用「沒看過它」的模型在 25／50／75／90% 進度預測，
    跟官方終線比，另附線性外推與賽前先驗兩個對照組。
-   模板在 app.html 的 isRecap／isAccuracy 兩段；按鈕的處理函式仍在 app.js 的 handlers（它們呼叫這裡的 loadRecap）。 */
+   模板在 app.html 的 isRecap／isAccuracy 兩段；按鈕的處理函式仍在 app.js 的 handlers（它們呼叫這裡的 loadRecap）。
+   公用時序（data/history）、留一法回測與群眾回報都只有台服。日服模式下全域的 BORDERS_DB 與活動資料是日服那份
+   （borders-db-jp.js、event-info-jp.js），以前直接拿來用，就變成「台服的時序配日服的官方終線、歷屆對照與日文活動名」。
+   現在日服模式另外載台服的 event-info.js 與 borders-db.js（rcTw），這頁一律用台服的名稱與數字。 */
 export function recapMembers() {
   return {
     RECAP_TIERS: [100, 500, 1000, 2000, 5000, 10000, 50000],
@@ -16,8 +19,19 @@ export function recapMembers() {
         .catch(() => { this._accP = null; this.setState({ accData: { missing: true } }); return null; });
       return this._accP;
     },
+    /* 日服模式：另外載台服的活動資料與榜線資料庫（不動全域的日服 BORDERS_DB／evInfo）。
+       borders-db.js 是 window.BORDERS_DB=… 的 script，這裡抓文字、去掉前綴當 JSON 解析 */
+    rcTw() {
+      if (this._rcTwP) return this._rcTwP;
+      const db = fetch(window.scData('borders-db.js')).then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status)))
+        .then(t => JSON.parse(t.slice(t.indexOf('window.BORDERS_DB=') + 18).trim().replace(/;\s*$/, '')));
+      const ei = import(window.scData('event-info.js')).then(m => ((m.EVENT_INFO || {}).ev || []).map(r => ({ id: r[0], name: r[1], type: r[2], unit: r[3], abn: r[4], s: r[5] })));
+      this._rcTwP = Promise.all([db.catch(() => null), ei.catch(() => [])]).then(([d, e]) => { this._rcTwDB = d; this._rcTwEi = e; this.setState({ rcTwV: Date.now() }); });
+      return this._rcTwP;
+    },
     async loadRecap(id) {
       this.loadBorderDB(); this.loadEvInfo(); this.loadAccuracy();
+      if (this.SRV === 'jp') this.rcTw();
       try {
         if (!this._histIdx) this._histIdx = await fetch(this.HIST + '/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).catch(() => []);
       } catch (e) { this._histIdx = []; }
@@ -59,8 +73,9 @@ export function recapMembers() {
     recapVals(s) {
       const h = s.recapHist, pid = s.pid;
       const ids = s.recapIds || [];
-      const DB = (typeof BORDERS_DB !== 'undefined') ? BORDERS_DB : null;
-      const ei = this.eiRows ? this.eiRows() : [];
+      const jp = this.SRV === 'jp';   // 日服模式：名稱、官方終線、歷屆都換成台服那份（見檔頭）
+      const DB = jp ? this._rcTwDB || null : (typeof BORDERS_DB !== 'undefined') ? BORDERS_DB : null;
+      const ei = jp ? this._rcTwEi || [] : this.eiRows ? this.eiRows() : [];
       const nameOf = i => { const e = ei.find(x => x.id === i) || (DB && (DB.events || []).find(x => +x.id === i)); return e ? e.name : ''; };
       const chipSt = on => on ? { bg: 'var(--ink-grad)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
       // 期數清單對照活動列表補上中間缺的期數（例：185～187 沒有公用時序），停用並說明，不要讓人以為漏掉了
@@ -83,7 +98,7 @@ export function recapMembers() {
       out.recapLogo = eiEv && eiEv.abn ? this.ASSET + '/event/' + eiEv.abn + '/logo/logo.webp' : ''; out.recapHasLogo = !!out.recapLogo;
       const rows = this.recapRows(h), last = rows.length ? rows[rows.length - 1][1] : {};
       const dbB = DB && (DB.borders || []).find(b => +b.id === id);
-      const ref = this.bdbRef(id);
+      const ref = DB ? this.bdbRef(id, DB) : null;
       const acc = s.accData && s.accData.events ? s.accData.events.find(e => +e.id === id) : null;
       const accT = spec => acc ? (acc.tiers || []).find(t => t.spec === spec) : null;
       const tiers = this.RECAP_TIERS.filter(t => (h.tiers || []).includes(t));

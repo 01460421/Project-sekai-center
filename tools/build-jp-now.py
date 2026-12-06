@@ -63,7 +63,8 @@ def main():
     ev_rows = []
     for e in past + rest:
         f = facts.get(e['id'], {'attr': '', 'chars': [], 'cards': []})
-        ev_rows.append([e['id'], e['name'], e['eventType'], e.get('unit') or '', e['startAt'], e['aggregateAt'],
+        # 團體：master 寫 none 的（回憶活 Memories、一週年前的團活）用加成角色推（card_facts.bonus_unit）；屬性兩種以上是 'all'（全屬性）
+        ev_rows.append([e['id'], e['name'], e['eventType'], f.get('unit') or e.get('unit') or '', e['startAt'], e['aggregateAt'],
                         e.get('closedAt') or e['aggregateAt'], e['assetbundleName'], f['attr'], f['chars'],
                         [c[:6] for c in f['cards']][:10], sorted(wl.get(e['id'], []))])
 

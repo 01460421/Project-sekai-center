@@ -6,12 +6,17 @@
    可在導覽的「快速開關」關掉（<html class="sw-no-gl">）。 */
 
 // 順序有意義：長的、比較具體的先比（「S6 倍率」要先於「S6」與「倍率」）
+// 第三欄（選填）是上下文：同一個詞在別處意思不一樣的，要所在區塊（最近的卡片／段落）的字也對得上才標。
+//   段位：榜線頁、回顧頁的「段位」是 T100、T500 這種名次段，跟排位賽的段位無關，只在排位賽的區塊標
+//   倍率：站上幾乎都是隊伍技能倍率，但 EP 公式的「難度倍率」不是、「火倍率」是體力倍率，改用 lookbehind 分開
+//   （專精、終章、天井這些看過站上出現的地方，意思都一致，不加限制）
+const CTX_RANKED = /排位|ランクマ|Rank\s*Match/i;
 const TERMS = [
   ['S6\\s*倍率', '多少 S6 倍率建議搶 S6'],
   ['(?<![A-Za-z0-9])S6(?![0-9])', '什麼是 S6'],
   ['活動倍率', '活動倍率的詳細說明'],
-  ['體力倍率|火數|消耗體力', '什麼是火（體力倍率）'],
-  ['倍率', '什麼是倍率'],
+  ['體力倍率|(?<!同)火倍率|火數|消耗體力', '什麼是火（體力倍率）'],
+  ['(?<!難度)倍率', '什麼是倍率'],   // 「什麼是倍率」講的是隊伍技能倍率；EP 公式的「難度倍率」不是
   ['(?<![A-Za-z0-9])P1(?![0-9])', '什麼是 P1'],
   ['(?<![A-Za-z0-9])L1(?![0-9])', '什麼是 L1'],
   ['拍蝦', '什麼是拍蝦'],
@@ -55,9 +60,17 @@ const TERMS = [
   ['(?<![A-Za-z])anvo(?![A-Za-z])|Another Vocal', '什麼是 anvo'],
   ['大分卡|判卡|奶卡|P分卡|團分卡', '卡面技能種類（四星 Lv.4）'],
   ['排位賽', '排位賽是什麼／解鎖條件'],
-  ['段位', '段位系統與初始段位'],
+  ['段位', '段位系統與初始段位', CTX_RANKED],
   ['月卡(?!玩偶)', '什麼是月卡'],
-].map(([re, q]) => ({ re: new RegExp(re), q }));
+].map(([re, q, ctx]) => ({ re: new RegExp(re), q, ctx }));
+
+// 上下文：從字的位置往外找最近的區塊（卡片、段落），看它的字有沒有 ctx 要的詞；找不到區塊就只看那個元素
+const BLOCK = 'section,article,.set-card,.mk-card,.card,[class*="card"],li,tr';
+function ctxOk(x, n) {
+  if (!x.ctx) return true;
+  const p = n.parentElement, blk = (p && p.closest(BLOCK)) || p;
+  return !!blk && x.ctx.test((blk.textContent || '').slice(0, 2000));
+}
 
 const MAX = 10, MAXLEN = 32;
 const SKIP = 'button,a,input,textarea,select,option,svg,code,pre,script,style,[role="button"],[role="tab"],[contenteditable],.gl-q,.tut-a,[data-nogl],.amp-mini,.amp-full';
@@ -65,14 +78,18 @@ const root = document.documentElement;
 let APP = null, used = new Map(), pageKey = '', t = 0, mo = null;
 
 const CSS = `
-.gl-q{display:inline-grid;place-items:center;width:15px;height:15px;margin:0 1px 0 4px;vertical-align:1px;border-radius:50%;
+.gl-q{display:inline-grid!important;place-items:center;box-sizing:border-box!important;width:15px!important;height:15px!important;
+  min-width:15px!important;max-width:15px!important;min-height:15px!important;max-height:15px!important;padding:0!important;
+  flex:none!important;justify-self:start!important;align-self:center!important;aspect-ratio:1/1;
+  margin:0 1px 0 4px;vertical-align:1px;border-radius:50%!important;
   border:1.3px solid currentColor;color:var(--text-3,#8b93ac);font:800 9.5px/1 var(--font-num,system-ui);cursor:pointer;opacity:.8;
-  transition:color .15s,opacity .15s,transform .2s cubic-bezier(.34,1.45,.44,1);user-select:none;-webkit-user-select:none;flex:none}
+  transition:color .15s,opacity .15s,transform .2s cubic-bezier(.34,1.45,.44,1);user-select:none;-webkit-user-select:none}
+/* 問號是 span：頁面上「.set-h span{flex:1;min-width:160px}」這類規則會把它撐成橫向的橢圓，上面的 !important 就是擋這個 */
 .gl-q::before{content:"?"}
 .gl-q:hover,.gl-q:focus-visible{color:var(--accent-deep,var(--accent,#0eb3c5));opacity:1;transform:scale(1.12);outline:none}
 .gl-q:focus-visible{box-shadow:0 0 0 2px var(--accent,#0eb3c5)}
-:root.sw-no-gl .gl-q{display:none}
-@media print{.gl-q{display:none}}
+:root.sw-no-gl .gl-q{display:none!important}
+@media print{.gl-q{display:none!important}}
 `;
 
 const off = () => root.classList.contains('sw-no-gl') || /^(en|ja|zh-Hans)/.test(root.lang || '');
@@ -109,7 +126,7 @@ function scan() {
   for (let n = w.nextNode(); n && used.size + adds.length < MAX; n = w.nextNode()) {
     const nx = n.nextSibling; if (nx && nx.nodeType === 1 && nx.classList.contains('gl-q')) continue;
     const v = n.nodeValue;
-    const hit = TERMS.find(x => !used.has(x.q) && !adds.some(a => a.x.q === x.q) && x.re.test(v));
+    const hit = TERMS.find(x => !used.has(x.q) && !adds.some(a => a.x.q === x.q) && x.re.test(v) && ctxOk(x, n));
     if (!hit) continue;
     const p = n.parentElement; if (!p.getClientRects().length) continue;   // 收起來、藏起來的不算
     adds.push({ n, x: hit });
