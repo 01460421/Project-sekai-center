@@ -490,7 +490,7 @@ class Component extends DCLogic {
      所以那一頁只有「載入中…」。開始換頁（go）就先載；滑鼠移到、手指碰到側欄／分頁籤／卡片的入口（data-p）時也先載。
      PM：模組 → [網址（stamp-assets 會換戳記）, 匯出的函式名, [模板（templates/<名>.html）…], [用到它的頁…]]。 */
   PM = {
-    db: ['./js/pg-db.min.js?v=ebfeaf1f0f', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
+    db: ['./js/pg-db.min.js?v=d9b142b83f', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
     bot: ['./js/pg-bot.min.js?v=806ba9f779', 'pgBotMembers', ['bot'], ['bot']],
     wlsup: ['./js/pg-wlsup.min.js?v=ba810cc784', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
     analysis: ['./js/pg-analysis.min.js?v=04c0a9281e', 'pgAnalysisMembers', ['analysis'], ['analysis']],
@@ -516,7 +516,7 @@ class Component extends DCLogic {
   }
   loadDisc() {
     if (this._discP) return this._discP;
-    this._discP = import('./js/discover.js?v=deeba9cc51').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
+    this._discP = import('./js/discover.js?v=9a77dcf84c').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
       .catch(() => { this._discP = null; });
     return this._discP;
   }
@@ -572,7 +572,7 @@ class Component extends DCLogic {
     sheet: false, detail: null, deckPid: null, gachaGid: null, songId: null, songBpm: null, playAbn: '', playerOn: false, playerCur: '', playerJkt: '', playerMin: false, plOpen: false, plRepeat: 'all', plShuffle: false, plFull: true, plPos: 0, plDur: 0, plQ: 0, plToast: '', cmdk: false, cmdq: '', cmdi: 0, tick: 0,
     gachas: [], dolls: [],
     ntcHide: (() => { try { return JSON.parse(localStorage.getItem('sekai-notice-hide') || '[]') || []; } catch (e) { return []; } })(), ntcUnread: false,   // 通知頁：在這台裝置隱藏的通知 id（後端沒有刪除 API）、只看未讀
-    betaFold: (() => { try { return JSON.parse(localStorage.getItem('sekai-beta-fold') || '[]') || []; } catch (e) { return []; } })(),   // 收起 Beta 說明的頁面（每次進頁都佔滿首屏，可以收起來，記在這台裝置）
+    betaOpen: (() => { try { return JSON.parse(localStorage.getItem('sekai-beta-open') || '[]') || []; } catch (e) { return []; } })(),   // 展開 Beta 說明的頁面：預設收成一行「Beta 測試中・詳情」，按了才展開（以前每次進頁都佔好幾行）
     dollF: 'all', dvUnit: 'all',   // 月卡玩偶篩選、活動分布的團體篩選（原生頁，取代 iframe）
     dvMode: 'gacha', dvRange: 'all', dvTip: null,   // 預設「全部」：資料本來就只有一年多，選 24 個月也只畫得出那麼多   // 甘特圖：卡池／活動、時間範圍、滑過的說明
     evInfo: null, evInfoErr: '', eiId: 0, eiQ: '',   // 活動資料（data/event-info.js）與活動資料頁選的那期
@@ -660,7 +660,7 @@ class Component extends DCLogic {
     introOff: (() => { try { return localStorage.getItem('sekai-intro') === 'off'; } catch (e) { return false; } })(),   // 開場動畫自動播放關掉了沒                        // 頁首的伺服器／語言切換器
     hpReady: false, hpOpen: false, hpClosing: false, hpTab: 'bot', hpMsgs: [], hpText: '', hpTyping: false, hpTip: false,   // 線上客服（js/help.js）
     hpAiText: '', hpThreads: null, hpThread: null, hpPosts: null, hpThInfo: null, hpMsgText: '', hpNewCat: '', hpSending: false, hpMsgErr: '', hpUnread: 0,
-    artSrv: this.SRV, jpCards: [], jpChars: [], jpLoad: false, jpErr: '',
+    jpCards: [], jpChars: [], jpLoad: false, jpErr: '',
     applyUid: '', applyLv: 0, acCheck: null, acNonce: '', acVerifyMsg: '',
     acApplyBusy: false, acVerifyBusy: false, admAuto: [],
     credits: null, crMsg: '', crBusy: false, crPend: [],
@@ -1017,14 +1017,14 @@ class Component extends DCLogic {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); this.openCmd(); return; }
       if (e.key === 'Escape') this._closeAll();
       if (e.key === 'Tab') {   // 圖鑑詳情彈窗開著時 Tab 只在彈窗裡循環，不跑到背後的列表
-        const dlg = document.getElementById('dbPickDlg') || document.getElementById('colPickDlg') || document.getElementById('guideDlg');
+        const dlg = document.getElementById('dbPickDlg') || document.getElementById('colPickDlg') || document.getElementById('songDlg') || document.getElementById('guideDlg');
         if (dlg) {
           const f = Array.from(dlg.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])')).filter(x => x.offsetParent !== null);
           if (f.length) { const i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === f.length - 1 || i < 0) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } }
         }
       }
       if (e.key === '?' && !/^(input|select|textarea)$/i.test((e.target.tagName || ''))) { e.preventDefault(); this.setState(st => ({ kbHelp: !st.kbHelp })); }
-      if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && this.state.dbPick && this._dbNav && !/^(input|select|textarea)$/i.test((e.target.tagName || ''))) { e.preventDefault(); this.dbPickStep(e.key === 'ArrowRight' ? 1 : -1); }
+      if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && ((this.state.dbPick && this._dbNav) || this.state.songId) && !/^(input|select|textarea)$/i.test((e.target.tagName || ''))) { e.preventDefault(); this.state.dbPick ? this.dbPickStep(e.key === 'ArrowRight' ? 1 : -1) : this.songStep(e.key === 'ArrowRight' ? 1 : -1); }
       if (e.key === '/' && !/^(input|select|textarea)$/i.test((e.target.tagName || ''))) { e.preventDefault(); this.openCmd(); }
     };
     document.addEventListener('keydown', this._key);
@@ -1291,11 +1291,11 @@ class Component extends DCLogic {
   }
   /* 圖鑑詳情彈窗的焦點：打開時移到關閉鈕（鍵盤／報讀器才進得去），關掉後回到原本點的那張卡；Tab 在彈窗內循環（_key） */
   _dlgFocus() {
-    const dlg = document.getElementById('dbPickDlg') || document.getElementById('colPickDlg') || document.getElementById('guideDlg');   // 收集室的貼圖／稱號詳情也一樣
+    const dlg = document.getElementById('dbPickDlg') || document.getElementById('colPickDlg') || document.getElementById('songDlg') || document.getElementById('guideDlg');   // 收集室的貼圖／稱號詳情、歌曲詳情也一樣
     if (dlg && !this._dlgOn) {
       this._dlgOn = true; const a = document.activeElement;
       this._dlgRet = a && a !== document.body && !dlg.contains(a) ? a : null;
-      const pk = this.state.dbPick, cp = this.state.colPick; this._dlgRetSel = pk ? '[data-kind="' + pk.kind + '"][data-id="' + pk.id + '"]' : cp ? '[role="button"][data-id="' + cp.id + '"]' : '';
+      const pk = this.state.dbPick, cp = this.state.colPick, sg = this.state.songId; this._dlgRetSel = pk ? '[data-kind="' + pk.kind + '"][data-id="' + pk.id + '"]' : cp ? '[role="button"][data-id="' + cp.id + '"]' : sg ? '[role="button"][data-id="' + sg + '"]' : '';
       requestAnimationFrame(() => { const x = dlg.querySelector('.db-pick-x'); if (x && !dlg.contains(document.activeElement)) x.focus({ preventScroll: true }); });
     } else if (!dlg && this._dlgOn) {
       this._dlgOn = false; let r = this._dlgRet; this._dlgRet = null;
@@ -1303,7 +1303,6 @@ class Component extends DCLogic {
       if (r && r.focus && (!document.activeElement || document.activeElement === document.body)) { try { r.focus({ preventScroll: true }); } catch (e) {} }
     }
   }
-  _artTop() { const g = document.getElementById('artGrid'); if (g) { const y = g.getBoundingClientRect().top + window.scrollY - 90; window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); } }
   _closeAll() {
     if (this.state.standby && this._sb) { this._sb.close(); return; }   // 返回鍵／Esc 先離開待機畫面
     if (this.state.hpOpen && typeof this.hpToggle === 'function') { this.hpToggle(false); return; }   // Esc 先關客服視窗，其他開著的東西下一次再關
@@ -1366,6 +1365,11 @@ class Component extends DCLogic {
       }
       if (st.ptr && s.page === 'rank' && !s.refreshing) this.refreshLive(true);
     }, { passive: true });
+  }
+  /* 歌曲詳情的上一首／下一首：照歌曲清單目前的篩選與排序（renderVals 記在 _songNav） */
+  songStep(dir) {
+    const L = this._songNav || [], i = L.indexOf(this.state.songId), j = i + dir;
+    if (i >= 0 && j >= 0 && j < L.length) this.setState({ songId: L[j] });
   }
   dbPickStep(dir) {
     const nav = this._dbNav, pk = this.state.dbPick; if (!nav || !pk || nav.kind !== pk.kind) return;
@@ -1449,6 +1453,25 @@ class Component extends DCLogic {
     return t === null ? null : new Date(t);
   }
   md(d) { return d ? (d.getMonth() + 1) + '/' + d.getDate() : ''; }
+  /* 技能 Lv1～4 合成一行：四段文字只差數字時，同一位置的數字用「／」並列（都一樣就只寫一次）：
+     「體力恢復 700／750／800／850，5 秒內僅 PERFECT 時分數提升 60／65／70／80%」。結構不同就逐行列出 */
+  lvMerge(a) {
+    const P = a.map(t => String(t || '').split(/(\d+(?:\.\d+)?)/)), p0 = P[0];
+    if (P.some(p => p.length !== p0.length || p.some((x, i) => !(i % 2) && x !== p0[i]))) return a.map(t => this.zh(t)).join('\n');
+    return this.zh(p0.map((x, i) => { if (!(i % 2)) return x; const v = P.map(p => p[i]); return v.every(y => y === v[0]) ? v[0] : v.join('／'); }).join(''));
+  }
+  /* 卡面中尺寸（member_small，約 940×530、30–170 KB）：卡片詳情預設、卡片格高解析度螢幕用；原圖（2520×1440）只在「看原圖」才載 */
+  cardMid(abn, t) { return this.ASSET + '/character/member_small/' + abn + '/card_' + (t ? 'after_training' : 'normal') + '.webp'; }
+  /* 卡池期間：列表與詳情同一種寫法「2026/09/29 – 11/24」（跨年才寫結束年份） */
+  gRange(g) { const a = String(g.s || ''), b = String(g.e || ''); return a + ' – ' + (b.slice(0, 5) === a.slice(0, 5) ? b.slice(5) : b); }
+  /* 卡池備註（試算表原文「3000有償限定一次 獲得1四星自選券(26/5/23前常駐) 獲得1…」）：依「獲得」拆成一行一項、括號改全形、中英數之間留空 */
+  gNote(t) { const l = String(t).replace(/\(/g, '（').replace(/\)/g, '）').split(/\s+(?=獲得)/).map(x => this.zh(x)); return l.length > 1 ? l.map(x => ' · ' + x).join('\n') : l[0]; }
+  /* 顯示層的中文排版（資料本身不改）：方括號改【】、中文與英數之間留四分之一空、中文之間多餘的空白拿掉；日文（有假名）照原樣 */
+  zh(t) {
+    if (typeof t !== 'string' || !t || /[\u3040-\u30ff]/.test(t)) return t;
+    return t.replace(/([A-Za-z0-9'])！/g, '$1!').replace(/([A-Za-z0-9'])？/g, '$1?').replace(/\[([^\[\]]+)\]\s*/g, '【$1】').replace(/([\u3400-\u9fff])\s+(?=[\u3400-\u9fff])/g, '$1')
+      .replace(/([\u3400-\u9fff])(?=[A-Za-z0-9])/g, '$1\u2005').replace(/([A-Za-z0-9%])(?=[\u3400-\u9fff])/g, '$1\u2005');
+  }
   ago(ts) {
     if (!ts) return '—';
     const t = new Date(ts).getTime(); if (!t) return '—';
@@ -3620,7 +3643,7 @@ class Component extends DCLogic {
   async loadAi() {
     if (!this._aiReady) {
       this.loadSyslog(); this.loadAliases(); this.loadChangelog();   // 助手的「找功能／更新記錄」會搜尋 SYSLOG、ALIASES 與 CHANGELOG
-      this._aiReady = import('./js/ai.min.js?v=21797ae356').then(m => { Object.assign(this, m.aiMembers.call(this)); this.setState({ aiReady: true }); return true; })
+      this._aiReady = import('./js/ai.min.js?v=24c285fa8d').then(m => { Object.assign(this, m.aiMembers.call(this)); this.setState({ aiReady: true }); return true; })
         .catch(e => { this._aiReady = null; this._toast('AI 模組載入失敗，請重新整理'); throw e; });
     }
     return this._aiReady;
@@ -4716,7 +4739,7 @@ class Component extends DCLogic {
     if (!el || this._krEl === el) return;
     if (this._kr) { this._kr.dispose(); this._kr = null; }
     this._krEl = el;
-    import('./js/karaoke.js?v=686b87d5bf').then(m => {
+    import('./js/karaoke.js?v=bd41e50d18').then(m => {
       if (this._krEl !== el || !el.isConnected) return;
       const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (!names[id] && n !== '初音') names[id] = this._introTr(n); });
       this._kr = m.mountKaraoke(el, {
@@ -5739,7 +5762,7 @@ class Component extends DCLogic {
   loadCostumes() {
     // 服裝圖鑑的程式（篩選、詳情）在 js/costumes.js，跟資料一起延後載入，不佔首屏
     return this.dbRun('costumes', async () => {
-      const [m, js] = await Promise.all([import(scData('costumes.js')), this.cosView ? null : import('./js/costumes.js?v=78dd37ff23')]);
+      const [m, js] = await Promise.all([import(scData('costumes.js')), this.cosView ? null : import('./js/costumes.js?v=4f68269454')]);
       if (js) Object.assign(this, js.cosMembers.call(this));
       return { rows: m.COSTUMES || [], colors: m.COS_COLORS || [] };
     });
@@ -6288,7 +6311,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=c9f5f77102').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=2691770e93').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -6483,7 +6506,7 @@ class Component extends DCLogic {
      技能分類照經典版 CardModule.SKILL_CAT（以 skillId 對照官方技能表）。 */
   CL_CAT = { 1: 'score', 2: 'score', 3: 'score', 4: 'score', 5: 'judge', 6: 'judge', 7: 'judge', 8: 'heal', 9: 'heal', 10: 'heal', 11: 'perfect', 12: 'cfes_life', 13: 'good', 14: 'birthday',
     15: 'unit', 16: 'unit', 17: 'unit', 18: 'unit', 19: 'unit', 22: 'bfes_char', 23: 'bfes_ref', 24: 'bfes_vs' };
-  CL_GROUP = { score: ['分數提升', this.txt('#4d8ef5')], judge: ['判定強化', this.txt('#1565c0')], heal: ['體力回復', this.txt('#00897b')], perfect: ['P分', this.txt('#2e7d32')], cfes_life: ['七彩血分', this.txt('#6a1b9a')], good: ['七彩 GOOD 以上', this.txt('#8e24aa')],
+  CL_GROUP = { score: ['分數提升', this.txt('#4d8ef5')], judge: ['判定強化', this.txt('#1565c0')], heal: ['體力恢復', this.txt('#00897b')], perfect: ['P分', this.txt('#2e7d32')], cfes_life: ['七彩血分', this.txt('#6a1b9a')], good: ['七彩 GOOD 以上', this.txt('#8e24aa')],
     birthday: ['生日', this.txt('#d81b60')], unit: ['團分', this.txt('#00838f')], bfes_char: ['絢爛角色', this.txt('#c62828')], bfes_ref: ['絢爛吸技', this.txt('#ad1457')], bfes_vs: ['絢爛虛擬', this.txt('#e65100')] };   // 文字安全色（txt）
 
   /* ===== 卡池詳情（原生疊層；PU 卡由 tools/build-gacha-pickups.py 建置時從兩服 master 算好） ===== */
@@ -6505,10 +6528,10 @@ class Component extends DCLogic {
     const dEnd = de ? new Date(de.getFullYear(), de.getMonth(), de.getDate() + 1).getTime() : 0, dd = ms => Math.ceil(ms / 86400000);
     const st = !ds || !de ? null : nowD < ds.getTime() ? [dd(ds.getTime() - nowD) + ' 天後開始', 'var(--text-2)', 'var(--card-2)'] : nowD < dEnd ? [de.getFullYear() >= 2090 ? '開放中 · 常駐' : '開放中 · 剩 ' + dd(dEnd - nowD) + ' 天', '#fff', 'var(--accent-solid)'] : ['已結束', 'var(--text-3)', 'var(--card-2)'];
     // 試算表的內部備註（「4.25 BFES/153期伴生」）看不懂：「N期伴生」改寫成「第 N 期伴生」，其餘的版本號碼縮寫拿掉
-    const note = g && g.note ? String(g.note).replace(/(\d+)\s*期伴生/g, '第 $1 期活動伴生').replace(/^\d+(\.\d+)+\s*/, '').replace(/\//g, ' · ') : '';
+    const note = g && g.note ? this.gNote(String(g.note).replace(/(\d+)\s*期伴生/g, '第 $1 期活動伴生').replace(/^\d+(\.\d+)+\s*/, '').replace(/\/(?!\d)|(?<!\d)\//g, '・')) : '';   // 日期（26/5/23）裡的斜線不換
     const eid = g && g.eid ? +g.eid : 0;
-    return { name: g ? g.n : ('卡池 #' + gid), sub: g ? [g.s + ' ～ ' + g.e, this.tone(g.t).label, note].filter(Boolean).join(' · ') : '',
-      st: st ? st[0] : '', stFg: st ? st[1] : '', stBg: st ? st[2] : '', hasEv: !!eid, evLabel: eid ? '第 ' + eid + ' 期活動' : '', eid: eid || '', mname: pk && pk.n && (!g || pk.n !== g.n) ? pk.n : '',
+    return { name: g ? this.zh(g.n) : ('卡池 #' + gid), sub: g ? [this.gRange(g), this.tone(g.t).label].filter(Boolean).join(' · ') : '', note,   // 備註另起一行、一項一行
+      st: st ? st[0] : '', stFg: st ? st[1] : '', stBg: st ? st[2] : '', hasEv: !!eid, evLabel: eid ? '第 ' + eid + ' 期活動' : '', eid: eid || '',
       loading: !s.gachaPk && !s.gachaPkErr, err: s.gachaPkErr ? '卡池資料載入失敗，請稍後再試。' : '', none: !!s.gachaPk && !pk, cards, n: cards.length, has: cards.length > 0, newN: cards.filter(c => c.isNew).length };
   }
 
@@ -7526,8 +7549,8 @@ class Component extends DCLogic {
       stkq: s.stkq,
       stkRows: all.slice(0, n).map(x => ({ abn: x.abn, name: x.name, img: this.ASSET + '/stamp/' + x.abn + '/' + x.abn + '.webp', bd: st.base && st.base.url && st.base.url.indexOf('/' + x.abn + '/') > -1 ? 'var(--cta)' : 'var(--border)' })),
       stkHold: s.colLoad ? '60vh' : '0',
-      stkCount: s.colLoad ? '貼圖載入中…' : (all.length ? '共 ' + this.n(all.length) + ' 張' + (n < all.length ? '，顯示前 ' + n + ' 張' : '') : (s.colErr ? '貼圖清單載入失敗' : '沒有符合的貼圖')),
-      stkMore: n < all.length, stkMoreLabel: '顯示更多（' + this.n(n) + ' / ' + this.n(all.length) + '）',
+      stkCount: s.colLoad ? '貼圖載入中…' : (all.length ? '共 ' + this.n(all.length) + ' 張' + (n < all.length ? ' · 顯示 1–' + this.n(n) : '') : (s.colErr ? '貼圖清單載入失敗' : '沒有符合的貼圖')),
+      stkMore: n < all.length, stkMoreLabel: '再顯示 ' + this.n(Math.min(48, all.length - n)) + ' 張（目前 ' + this.n(n) + ' / ' + this.n(all.length) + '）',
       stkHasBase: !!st.base, stkBaseName: st.base ? ('底圖：' + (st.base.name || '')) : '先選一張官方貼圖，或上傳自己的圖',
       stkPreviewBg: st.bg === 'white' ? '#fff' : 'repeating-conic-gradient(var(--card-2) 0 25%,var(--card) 0 50%) 0 0/16px 16px',
       stkText: st.text || '', stkSize: st.size, stkX: st.x, stkY: st.y, stkRot: st.rot, stkSp: st.sp, stkSw: st.sw, stkColor: st.color, stkStroke: st.stroke,
@@ -7707,14 +7730,14 @@ class Component extends DCLogic {
     if ((p === 'guesswho' || p === 'guessjacket') && p !== this.state.page) this.qzQuit();
     if (p === 'rate' || p === 'art') this.loadCards();
     if (p === 'skillmult') { this.loadSkillTable(); this.loadCards(); }
-    if (p === 'cardlib') { this.loadCards(); this.loadCardX(); if (!this.clView && !this._clP) this._clP = import('./js/cardlib.js?v=211bc03e2c').then(js => { Object.assign(this, js.clMembers.call(this)); this.setState({}); }).catch(() => { this._clP = null; this.setState({ rateErr: '頁面程式載入失敗，請重新整理' }); }); }   // 卡片技能庫的畫面程式延後載入（js/cardlib.js）
+    if (p === 'cardlib') { this.loadCards(); this.loadCardX(); if (!this.clView && !this._clP) this._clP = import('./js/cardlib.js?v=048244fcd2').then(js => { Object.assign(this, js.clMembers.call(this)); this.setState({}); }).catch(() => { this._clP = null; this.setState({ rateErr: '頁面程式載入失敗，請重新整理' }); }); }   // 卡片技能庫的畫面程式延後載入（js/cardlib.js）
     if (p === 'gachasim') { this.loadGachaSim(); this.loadCards(); }
     if (p === 'lookup') {
       this.loadCards();
       if (this.SRV === 'jp' && !this.state.luId) { let j = ''; try { j = localStorage.getItem('sekai-app-pid-jp') || ''; } catch (e) {} if (j) pre.luId = j; }   // 日服記住上次查的 ID
       setTimeout(() => { if (/^\d+$/.test(String(this.state.luId || '')) && !this.state.luData && !this.state.luLoad && !this.state.luTrLoad && !this.state.luTr) this.luLookup(); }, 0);
     }
-    if (p === 'art' && this.state.artSrv === 'jp') this.loadCardsJP();
+    if (p === 'art' && this.SRV === 'jp') this.loadCardsJP();
     if (p === 'art') this.loadCardX();   // 釋出日：預設新→舊排序、標出台服未上線卡，張數才跟卡片圖鑑對得起來
     if (p === 'wlsup') { this.loadCards(); this.loadWLSup(); this.loadEvList(); }
     if (p === 'analysis') { this.loadLive(); this.loadEvList(); this.loadBorderHistory(); this.loadBorderDB(); this.loadBorderModel(); this.loadAccData(); }
@@ -8627,7 +8650,8 @@ class Component extends DCLogic {
         const when = saMs && nw < saMs ? '　·　' + this.dur(saMs - nw) + '後開始' : eaMs && nw < eaMs ? '　·　剩 ' + this.dur(eaMs - nw) : eaMs ? '　·　已結算' : '';
         hubSub = (when + (pd.myRank ? '　·　我的名次 #' + this.n(pd.myRank) : '') + (pd.myScore != null ? '　·　' + this.short(pd.myScore) + ' P' : '')).replace(/^　·　/, '');
         return (saMs && nw < saMs ? '即將開始：' : eaMs && nw >= eaMs ? '' : '進行中：') + (e.name || ''); }
-      if (s.page === 'hubDb') { const b = s.built || {}; const d = b.cards || b.stories || ''; return d ? '圖鑑資料最近更新 ' + d : '卡片、歌曲、家具、劇情與 Live 圖鑑，資料每天自動重建（讀取資料版本…）'; }
+      // 圖鑑：介紹一句話，資料版本另放第二行（以前「（讀取資料版本…）」寫在句子裡、被截斷）
+      if (s.page === 'hubDb') { const b = s.built || {}; const d = b.cards || b.stories || ''; hubSub = d ? '最近更新 ' + d : ''; return '卡片、歌曲、家具、劇情與 Live 圖鑑，資料每天自動重建'; }
       if (s.page === 'hubTool') { if ((s.calcPresets || []).length) return '已存 ' + s.calcPresets.length + ' 組計算設定'; hubStatusGo = 'calc'; hubStatusAct = '到計算中心設定 →'; return '還沒存任何計算設定：計算中心可以把常用的加成、體力存成一組'; }
       if (s.page === 'hubMe' || s.page === 'hubCom') {
         if (!s.me) { hubStatusGo = 'account'; hubStatusAct = '登入'; return s.me === undefined ? '讀取登入狀態…' : '登入後可用車隊排班、提問所與 AI 助手'; }
@@ -8637,7 +8661,7 @@ class Component extends DCLogic {
     })();
     const hubCards = (this.HUBS[s.page] || []).filter(id => this.PAGES[id] && !(id === 'admin')).map(id => { const it = navItemOf[id] || (navSpec.flatMap(g => g[1]).find(x => x[0] === id)) || [id, this.PAGES[id][0], '#8b93ac']; const fam = this._famIndex()[id]; const subs = fam && fam[0] === id ? this.famTabs(id).map(x => this.PAGES[x][0]) : [];
       // 樞紐卡片：有子頁的家族列出成員頁名（比入口頁自己的描述更能看出裡面有什麼），單頁家族沿用頁面描述
-      return { id, name: this.famLabel(id) || this.PAGES[id][0], desc: subs.length > 1 ? subs.join(' · ') : this.PAGES[id][1], dot: it[2] || '#8b93ac', ix: '', ext: false, isNew: !!(this.famIsNew && this.famIsNew(id)) }; })
+      return { id, name: this.famLabel(id) || this.PAGES[id][0], desc: subs.length > 1 ? subs.join(' · ') : this.PAGES[id][1], dot: it[2] || '#8b93ac', ix: '', ext: false, isNew: !!(this.isNew && this.isNew(id, 14)) }; })   // 只有家族入口頁本身是新的才標 NEW；子頁的 NEW 標在分頁籤上（以前 6 個家族 4 個掛 NEW）
       .map((c, i) => Object.assign(c, { ix: String(i + 1).padStart(2, '0') }))
       /* 特別專案放進所屬家族所在的空間，當「延伸」卡片 */
       .concat(this.EXTRA_LINKS.filter(([id]) => (this.HUBS[s.page] || []).includes(this.EXTRA_FAM[id])).map(([id, name, dot]) => ({ id, name, desc: this.EXTRA_DESC[id] || '', dot, ix: '延伸 · ' + this.famLabel(this.EXTRA_FAM[id]), ext: true, isNew: !!(this.isNew && this.isNew(id)) })));
@@ -8823,13 +8847,14 @@ class Component extends DCLogic {
         // 已結束的不給鈴鐺；還沒開的改成「開放前提醒」
         bell: !ended, bellK: notYet ? 'gaStart' : 'gaEnd', bellTitle: notYet ? '這池開放前 24 小時提醒我' : '這池結束前 24 小時提醒我',
         bellAria: (notYet ? '開放前提醒：' : '結束前提醒：') + g.n,
-        range: this.md(this.pd(g.s)) + ' – ' + this.md(this.pd(g.e)), status: st[0], statusFg: st[1], statusW: st[0] && st[0].startsWith('進行中') ? '800' : '600',
-        n: this.gn(g.n), t: tn.label, bg: tn.bg, fg: tn.fg, ch: (g.ch || '—').replace(/, /g, '、'), chSd: this.chSdList(g.ch),
-        ev: g.eid ? ('#' + g.eid + ' ' + (g.et || '') + (g.ech ? ' · ' + g.ech : '')) : (g.note || '—')
+        range: this.gRange(g), status: st[0], statusFg: st[1], statusW: st[0] && st[0].startsWith('進行中') ? '800' : '600',
+        n: this.zh(g.n), t: tn.label, bg: tn.bg, fg: tn.fg, ch: g.ch || (s.mobile ? '' : '—'), chSd: this.chSdList(g.ch),
+        ev: g.eid ? ('#' + g.eid + ' ' + (g.et || '') + (g.ech ? ' · ' + g.ech : '')) : g.note ? this.gNote(g.note) : s.mobile ? '' : '—'   // 手機上空欄位不再單獨一行「—」
       };
     });
 
     const sAll = this.filteredSongs(), sPer = 30;
+    this._songNav = sAll.map(x => x.id);   // 歌曲詳情的上一首／下一首
     const sPages = Math.max(1, Math.ceil(sAll.length / sPer));
     const sp = Math.min(s.sp, sPages);
     const dColor = { easy: '#3fbf57', normal: '#4599e8', hard: '#f0a020', expert: '#f45c9a', master: '#8e3ce6', append: '#ee4499' };   // master 壓深一點：白字對比 4.3 → 5.3
@@ -8849,7 +8874,8 @@ class Component extends DCLogic {
         cardBd: on ? 'var(--accent)' : 'var(--border)', gBtnBg: on ? 'var(--cta)' : 'rgba(15,20,40,.58)',
         units: x.units.map(u => ({ n: this.UNITS[u] ? this.UNITS[u].n : u, c: this.UNITS[u] ? this.UNITS[u].c : 'var(--ot-bg)', t: this.UNITS[u] ? this.UNITS[u].t : 'var(--ot-fg)' })),
         // 難度徽章帶名稱（title／aria-label）與縮寫：EXPERT 與 APPEND 顏色接近，APPEND 另加白框才分得出來
-        diffs: dOrder.filter(d => x.lv[d]).map(d => ({ v: x.lv[d], c: dColor[d], fg: this.fgOn(dColor[d]), n: d.toUpperCase(), ab: dAb[d], ring: d === 'append' ? 'inset 0 0 0 1.5px #fff' : 'none' })),
+        // 固定六格（沒有 APPEND 的歌留一格空位），桌機表格每列的難度才對得齊
+        diffs: dOrder.map(d => x.lv[d] ? { v: x.lv[d], c: dColor[d], fg: this.fgOn(dColor[d]), n: d.toUpperCase(), ab: dAb[d], ring: d === 'append' ? 'inset 0 0 0 1.5px #fff' : 'none', vis: 'visible' } : { v: '', c: 'transparent', fg: '', n: '', ab: dAb[d], ring: 'none', vis: 'hidden' }),
         diffsMain: ['expert', 'master', 'append'].filter(d => x.lv[d]).map(d => ({ v: x.lv[d], c: dColor[d], fg: this.fgOn(dColor[d]), n: d.toUpperCase(), ab: dAb[d], ring: d === 'append' ? 'inset 0 0 0 1.5px #fff' : 'none' })),
         initial: String(x.title || '').trim().charAt(0)   // 封面載不到時墊在底下的曲名首字
       };
@@ -9037,7 +9063,7 @@ class Component extends DCLogic {
       .map(u => {
         const on = s.gu === u.v, c = u.v === 'all' ? null : this.UNITS[u.v].c;
         const st = chip(on, c);
-        return Object.assign({}, u, st, { dot: on ? 'rgba(255,255,255,.85)' : u.dot, fg: on ? (u.v !== 'all' && this.UNITS[u.v] ? this.UNITS[u.v].t : '#fff') : 'var(--text)' });
+        return Object.assign({}, u, st, { on, dot: on ? 'rgba(255,255,255,.85)' : u.dot, fg: on ? (u.v !== 'all' && this.UNITS[u.v] ? this.UNITS[u.v].t : '#fff') : 'var(--text)' });
       });
     const songUnitChips = [{ v: 'all', n: '全部', dot: 'var(--rainbow)' }].concat(Object.keys(this.UNITS).map(k => ({ v: k, n: this.UNITS[k].n, dot: this.UNITS[k].c })))
       .map(u => {
@@ -9235,7 +9261,7 @@ class Component extends DCLogic {
         /* 兩服共用同一套版面,只換資料來源。素材庫本來就是日服的
            (ASSET = sekai-jp-assets),所以台服卡的圖也在那裡 —— 差別只在
            「哪些卡存在」與「卡名是中文還是日文」。 */
-        const jp = s.artSrv === 'jp';
+        const jp = this.SRV === 'jp';   // 跟著頁首的伺服器
         /* 日服 master 會列出「已公布但素材還沒上架」的卡,建置時逐張確認過,
            第 10 欄為 0 就是查不到圖的 —— 放進格點只會給使用者破圖與死連結。 */
         const allJp = s.jpCards || [];
@@ -9274,22 +9300,14 @@ class Component extends DCLogic {
         const A = this.ASSET;
         return {
           artQ: s.artQ || '',
-          artTotal: rows.length, artPage: pg, artPages: pages, artAtFirst: pg <= 1, artAtLast: pg >= pages, artHasPager: pages > 1,
+          artTotal: rows.length, artCount: '共 ' + this.n(rows.length) + ' 張' + (pg < pages ? ' · 顯示 1–' + this.n(pg * per) : ''), artMore: pg < pages, artMoreLabel: '再顯示 ' + this.n(Math.min(per, rows.length - pg * per)) + ' 張（目前 ' + this.n(Math.min(rows.length, pg * per)) + ' / ' + this.n(rows.length) + '）',
           artSortChips: [['new', '新→舊'], ['old', '舊→新']].map(([v, n]) => Object.assign({ v, n }, chip((s.artSort || 'new') === v, 'var(--cta)'), { on: (s.artSort || 'new') === v })).map(x => Object.assign(x, { fg: x.on ? '#fff' : 'var(--text)' })),
           artEmpty: cards.length > 0 && rows.length === 0,
           artMsg: (jp ? s.jpErr : s.rateErr) || (cards.length ? '' : '卡片索引載入中…'),
-          artSrv: s.artSrv || 'tw',
-          artIsTw: !jp, artIsJp: jp,
-          artTwBg: jp ? 'var(--card-2)' : 'var(--cta)',
-          artTwFg: jp ? 'var(--text-2)' : '#fff',
-          artTwBd: jp ? 'var(--border)' : 'transparent',
-          artJpBg: jp ? 'var(--cta)' : 'var(--card-2)',
-          artJpFg: jp ? '#fff' : 'var(--text-2)',
-          artJpBd: jp ? 'transparent' : 'var(--border)',
           artSrvNote: jp
             ? ('日服 ' + cards.length + ' 張，含台服尚未實裝的卡（卡名為日文）'
                + (jpPending ? '　另有 ' + jpPending + ' 張已公布但素材尚未上架' : ''))
-            : ('台服 ' + (nFut ? (cards.length - nFut) + ' 張已上線＋' + nFut + ' 張預定' : cards.length + ' 張') + '（繁體中文卡名）'),
+            : ('台服 ' + (nFut ? this.n(cards.length - nFut) + ' 張已上線＋' + nFut + ' 張預定' : this.n(cards.length) + ' 張') + '（繁體中文卡名）'),
           /* 用膠囊而不是 <select>：原本的下拉在部分瀏覽器上渲染成空白小方塊
              （站主的 iPad Safari 實際遇到，三個下拉包括選項寫死在常數裡的那兩個
              全都空的）。收集率頁一直是用膠囊，那個版式在同一台裝置上是好的，
@@ -9303,20 +9321,20 @@ class Component extends DCLogic {
              但「我要看冬彌的卡」是這一頁最常見的用法，不該還要先想到用搜尋框。
              選了團之後只列那一團的角色，26 顆才不會擠成一整片；
              分組用的是原生團（uOf），所以 VS 六人固定在 Virtual Singer 底下。 */
-          artCharChips: [{ v: 'all', n: '全部角色', c: null, t: null }].concat(
+          artCharChips: [{ v: 'all', n: '全部', full: '全部', c: null, t: null }].concat(
             chars.filter(c => un === 'all' || uOf[c[0]] === un).map(c => {
               const U = this.UNITS[uOf[c[0]]] || {};
-              return { v: String(c[0]), n: c[1], c: U.c || null, t: U.t || '#fff' };
+              return { v: String(c[0]), n: this.charShort(c[0]) || c[1], full: c[1], c: U.c || null, t: U.t || '#fff' };   // 膠囊用簡稱（同卡片圖鑑），全名放 title／aria-label
             }))
             .map(x => { const on = ch === x.v, st = chip(on, x.c);
               return Object.assign({}, x, st, { on, fg: on ? (x.c ? x.t : '#fff') : 'var(--text)' }); }),
-          artRarChips: [{ v: 'all', n: '全部' }].concat(this.RARITY.map(([code, label]) => ({ v: String(code), n: label })))
+          artRarChips: [{ v: 'all', n: '全部' }].concat(this.RARITY.filter(r => r[0] !== 9).concat(this.RARITY.filter(r => r[0] === 9)).map(([code, label]) => ({ v: String(code), n: label })))   // 生日排最後，不夾在 ★4 與 ★3 中間
             .map(x => { const on = rr === x.v, st = chip(on, 'var(--cta)');
               return Object.assign({}, x, st, { on, fg: on ? '#fff' : 'var(--text)' }); }),
           artSupChips: [{ v: 'all', n: '全部' }].concat(this.SUPPLYN.map((nm, i) => ({ v: String(i), n: nm })))
             .map(x => { const on = sp === x.v, st = chip(on, 'var(--cta)');
               return Object.assign({}, x, st, { on, fg: on ? '#fff' : 'var(--text)' }); }),
-          artRows: rows.slice((pg - 1) * per, pg * per).map(c => {
+          artRows: rows.slice(0, pg * per).map(c => {   // 「再顯示」往下接（同卡片圖鑑、卡片技能庫）
             const abn = c[8], trained = (c[2] === 3 || c[2] === 4);
             return {
               id: c[0], name: c[7], chara: nOf[c[1]] || '',
@@ -9734,14 +9752,14 @@ class Component extends DCLogic {
       colTabs: [{ v: 'stamp', n: '貼圖' }, { v: 'honor', n: '稱號' }].concat((s.frames || []).length ? [{ v: 'frame', n: '邊框' }] : []).concat((s.cpShops || []).length ? [{ v: 'shop', n: '收藏 BOX' }] : []).map(t => Object.assign({}, t,
         chip(s.colTab === t.v, 'var(--cta)'), { on: s.colTab === t.v, fg: s.colTab === t.v ? '#fff' : 'var(--text)' })),
       colHasChar: s.colTab !== 'honor',
-      colCharChips: [{ v: 0, n: '全部角色' }].concat(Array.from({ length: 26 }, (_, i) => ({ v: i + 1, n: this.charShort(i + 1) || '#' + (i + 1) }))).map(c => { const on = (s.colChar || 0) === c.v, st = chip(on, c.v ? this.CHARA_COLOR[c.v] : 'var(--cta)'); return Object.assign(c, st, { on, fg: on ? (c.v ? this.fgOn(this.CHARA_COLOR[c.v] || '#888') : '#fff') : 'var(--text)' }); }),
+      colCharChips: [{ v: 0, n: '全部', full: '全部' }].concat(Array.from({ length: 26 }, (_, i) => ({ v: i + 1, n: this.charShort(i + 1) || '#' + (i + 1), full: this.charName(i + 1) }))).map(c => { const on = (s.colChar || 0) === c.v, st = chip(on, c.v ? this.CHARA_COLOR[c.v] : 'var(--cta)'); return Object.assign(c, st, { on, fg: on ? (c.v ? this.fgOn(this.CHARA_COLOR[c.v] || '#888') : '#fff') : 'var(--text)' }); }),
       colIsStamp: s.colTab === 'stamp', colIsHonor: s.colTab === 'honor', colIsFrame: s.colTab === 'frame', colIsShop: s.colTab === 'shop',
       colBusy: s.colLoad, colErrMsg: s.colErr, colHasErr: !!s.colErr, cq: s.cq,
-      colCount: (() => { const r = this.colFiltered(); return r.length ? ('共 ' + this.n(r.length) + ' 個' + ({ stamp: '貼圖', honor: '稱號', frame: '邊框', shop: '收藏 BOX' }[s.colTab] || '')) : (s.colLoad ? '載入中…' : '沒有符合的項目'); })(),
+      colCount: (() => { const r = this.colFiltered(), n = Math.min(r.length, (s.cp || 1) * 60), N = this.n(r.length), t = s.colTab; return r.length ? [t === 'stamp' ? '共 ' + N + ' 張貼圖' : t === 'frame' ? '共 ' + N + ' 個邊框' : t === 'shop' ? '共 ' + N + ' 個收藏 BOX' : '共 ' + N + ' 個稱號', n < r.length ? '顯示 1–' + this.n(n) : ''].filter(Boolean).join(' · ') : (s.colLoad ? '載入中…' : '沒有符合的項目'); })(),
       colRows: (() => {
         const all = this.colFiltered(), per = 60, tp = Math.max(1, Math.ceil(all.length / per)), cp = Math.min(s.cp, tp);
         const RL = { low: '普通', middle: '罕見', high: '稀有', highest: '最高' };
-        return all.slice((cp - 1) * per, cp * per).map(x => Object.assign({}, x, {
+        return all.slice(0, cp * per).map(x => Object.assign({}, x, {   // 同卡片圖鑑、貼圖製作器：「再顯示」往下接，不再一頁一頁換
           img: s.colTab === 'stamp' ? (this.ASSET + '/stamp/' + x.abn + '/' + x.abn + '.webp')
                                     : (this.ASSET + '/honor/' + x.abn + '/degree_main.webp'),
           accent: x.cid ? (this.CHARA_COLOR[x.cid] || 'var(--border)') : ((x.cids || [])[0] ? (this.CHARA_COLOR[x.cids[0]] || 'var(--border)') : 'var(--border)'),
@@ -9753,8 +9771,8 @@ class Component extends DCLogic {
         }));
       })(),
       colEmpty: !s.colLoad && this.colFiltered().length === 0,
-      colPageLabel: (() => { const t = Math.max(1, Math.ceil(this.colFiltered().length / 60)); return Math.min(s.cp, t) + ' / ' + t; })(),
-      ...(() => { const t = Math.max(1, Math.ceil(this.colFiltered().length / 60)), c = Math.min(s.cp, t); return { colHasPager: t > 1, colAtFirst: c <= 1, colAtLast: c >= t }; })(),   // 只有一頁就不顯示分頁器
+      colPageLabel: (() => { const a = this.colFiltered().length, n = Math.min(a, (s.cp || 1) * 60); return '再顯示 ' + this.n(Math.min(60, a - n)) + ' 項（目前 ' + this.n(n) + ' / ' + this.n(a) + '）'; })(),
+      ...(() => { const t = Math.max(1, Math.ceil(this.colFiltered().length / 60)), c = Math.min(s.cp, t); return { colMore: c < t }; })(),   // 只有一頁就不顯示分頁器
       colPickOpen: !!s.colPick,
       colPickData: s.colPick ? Object.assign({}, s.colPick, {
         img: s.colPick.kind === 'stamp' ? (this.ASSET + '/stamp/' + s.colPick.abn + '/' + s.colPick.abn + '.webp')
@@ -9792,7 +9810,7 @@ class Component extends DCLogic {
       })(),
       vmChips: [{ v: '', n: '經典', c: 'var(--text-3)' }].concat(this.VMODES).map(x => ({ v: x.v, n: x.n, c: x.c,
         on: (s.vmode || '') === x.v ? 'true' : 'false', bd: (s.vmode || '') === x.v ? 'transparent' : 'var(--border)', bg: (s.vmode || '') === x.v ? 'var(--cta)' : 'var(--card)', fg: (s.vmode || '') === x.v ? '#fff' : 'var(--text-2)', ring: 'none' })),
-      pageTitle: P[0], pageSub: P[1], betaOn: !!this.BETA[s.page] && !(s.betaFold || []).includes(s.page), betaFolded: !!this.BETA[s.page] && (s.betaFold || []).includes(s.page), betaNote: this.BETA[s.page] || '',
+      pageTitle: P[0], pageSub: P[1], betaOn: !!this.BETA[s.page] && (s.betaOpen || []).includes(s.page), betaFolded: !!this.BETA[s.page] && !(s.betaOpen || []).includes(s.page), betaNote: this.BETA[s.page] || '',
       stageHeadOn: s.page !== 'home',
       ...(() => { const hub = { hubEvent: 1, hubDb: 2, hubTool: 3, hubMe: 4, hubCom: 4 }[s.page]; const gi = hub != null ? hub : this.NAV_SECTIONS.findIndex(([, fams]) => fams.some(f => f[0] === navCur)); const flat = [].concat(...this.NAV_SECTIONS.map(([, fams]) => fams.map(f => f[0]))), ni = flat.indexOf(navCur); return { stageAct: gi >= 0 ? 'Act ' + ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][gi] : 'Encore', stageGroup: gi >= 0 ? this.NAV_SECTIONS[gi][0] : 'SEKAI', pageNo: String(ni >= 0 ? ni + 1 : Math.max(gi + 1, 0)).padStart(2, '0') }; })(),
       pageDate: (() => { const d = new Date(); return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0'); })(),
@@ -9852,12 +9870,13 @@ class Component extends DCLogic {
               .filter(r => r[1] && r[1] !== '-').map(([l, v]) => ({ l, v }))
               .map((r, i, a) => Object.assign(r, { col: i === a.length - 1 && a.length % 2 ? '1/-1' : 'auto' }));   // 單數筆時最後一筆佔滿整列，不留半格空白
           })();
+        const L = this._songNav || [], si = L.indexOf(x.id);
         return {
-          id: x.id, title: x.title, composer: x.composer || '—', abn: this.songAbn(x),
+          id: x.id, title: x.title, composer: x.composer || '—', abn: this.songAbn(x), pos: si >= 0 && L.length > 1 ? '列表第 ' + this.n(si + 1) + ' / ' + this.n(L.length) + ' 首' : '',
           jpTag: !!x.jp,
           jacket: x.jkt ? (ASSET + '/music/jacket/' + x.jkt + '/' + x.jkt + '.webp') : '',
           units: x.units.map(u => ({ n: this.UNITS[u] ? this.UNITS[u].n : u, c: this.UNITS[u] ? this.UNITS[u].c : 'var(--ot-bg)', t: this.UNITS[u] ? this.UNITS[u].t : 'var(--ot-fg)' })),
-          bpm: (() => { const b = s.songBpm && s.songBpm[x.id]; if (!b) return ''; const t = b[0] ? (b[1] === b[2] ? 'BPM ' + b[0] : 'BPM ' + b[1] + '–' + b[2] + '（主要 ' + b[0] + '）') : ''; const l = b[3] ? '歌長 ' + Math.floor(b[3] / 60) + ':' + String(b[3] % 60).padStart(2, '0') : ''; return [t, l].filter(Boolean).join(' · '); })(),
+          bpm: (() => { const b = s.songBpm && s.songBpm[x.id]; if (!b) return ''; const t = b[0] ? (b[1] === b[2] ? 'BPM ' + b[0] : 'BPM ' + b[1] + '–' + b[2] + '（主要 ' + b[0] + '）') : ''; const l = b[3] ? '歌長 ' + Math.floor(b[3] / 60) + ':' + String(b[3] % 60).padStart(2, '0') : ''; return [t, l].filter(Boolean).map(v => ({ v })); })(),
           credits, hasCredits: credits.length > 0,
           // 練歌房讀 state.krSong 當起始曲，直接帶這首過去
           related: [{ n: '到練歌房練這首', p: 'karaoke', patch: { krSong: x.id }, patchJson: JSON.stringify({ krSong: x.id }) }, { n: '虛擬 Live 場次', p: 'lives', patch: { dbq: x.title, liveType: '', liveStat: '' }, patchJson: JSON.stringify({ dbq: x.title, liveType: '', liveStat: '' }) }, { n: 'B30 產生器', p: 'b30', patch: {}, patchJson: '{}' }],
@@ -10057,11 +10076,11 @@ class Component extends DCLogic {
       // 卡池的快捷篩選:開放中 / 本期活動相關
       gLiveChips: [['all', '全部時間'], ['now', '開放中'], ['ev', '本期活動']].map(([v, n]) => {
         const on = (s.gLive || 'all') === v, st = chip(on, 'var(--cta)');
-        return Object.assign({ v, n }, st);
+        return Object.assign({ v, n, on }, st);
       }),
       gachaRows, gachaEmpty: gAll.length === 0,
-      gachaCount: '符合 ' + gAll.length + ' 筆 · 第 ' + gp + '／' + gPages + ' 頁',
-      gachaPageLabel: '第 ' + gp + '／' + gPages + ' 頁',
+      gachaCount: ['共 ' + this.n(gAll.length) + ' 個卡池', '第 ' + gp + ' / ' + gPages + ' 頁'].join(' · '),   // 計數與分頁全站同一種寫法：「共 N 單位・第 x / y 頁」或「・顯示 1–48」
+      gachaPageLabel: '第 ' + gp + ' / ' + gPages + ' 頁',
       gpFirst: gp <= 1, gpLast: gp >= gPages, gpNowBtn: gp !== gAuto && gNowIdx >= 0,
       // 「本期活動」只認有填伴生活動的卡池，生日池、有償池本來就沒有，先講清楚
       gachaEvNote: s.gLive === 'ev' ? '只列出有標伴生活動的卡池（生日池、有償池不算）' : '',
@@ -10070,8 +10089,8 @@ class Component extends DCLogic {
       /* 歌曲 */
       sq: s.sq, ssort: s.ssort, songUnitChips, songSvChips, songRows, songGrid: s.songView === 'grid', songList: s.songView !== 'grid', gridBtnBg: s.songView === 'grid' ? 'var(--cta)' : 'var(--card)', gridBtnFg: s.songView === 'grid' ? '#fff' : 'var(--text-2)', listBtnBg: s.songView !== 'grid' ? 'var(--cta)' : 'var(--card)', listBtnFg: s.songView !== 'grid' ? '#fff' : 'var(--text-2)',
       // 括號裡跟著篩選走（以前用全曲庫，選了 MMJ 還寫台服 660 首）
-      songCount: s.songs.length ? '共 ' + sAll.length + ' 首（台服 ' + sAll.filter(x => !x.jp).length + '＋日服限定 ' + sAll.filter(x => x.jp).length + '）' : '',
-      songPageLabel: sp + ' / ' + sPages, spFirst: sp <= 1, spLast: sp >= sPages, songPager: sAll.length > sPer,
+      songCount: s.songs.length ? ['共 ' + this.n(sAll.length) + ' 首（台服 ' + sAll.filter(x => !x.jp).length + '＋日服限定 ' + sAll.filter(x => x.jp).length + '）', sAll.length > sPer ? '第 ' + sp + ' / ' + sPages + ' 頁' : ''].filter(Boolean).join(' · ') : '',
+      songPageLabel: '第 ' + sp + ' / ' + sPages + ' 頁', spFirst: sp <= 1, spLast: sp >= sPages, songPager: sAll.length > sPer,
       songEmpty: !!s.songs.length && sAll.length === 0,
       songBusy: s.songLoad || (!s.songs.length && !s.songErr) || !!s.songErr,
       songStatus: s.songErr || '載入歌曲資料庫…',
@@ -10493,6 +10512,8 @@ class Component extends DCLogic {
          素材在 jp 桶 404 的（台服獨佔曲封面）先換 tc 桶再試一次，兩邊都沒有才收。 */
       onImgErr: e => {
         const im = e && e.currentTarget; if (!im) return;
+        // 有 srcset（卡片格的高解析度版）：先拿掉，載不到的是高解析度版就退回 src 的縮圖；縮圖本身也壞才照下面的鏡像規則
+        if (im.getAttribute('srcset')) { const hi = !!im.currentSrc && im.currentSrc !== im.src; im.removeAttribute('srcset'); if (hi) return; }
         if (!im.getAttribute('src')) return;   // 封面還沒決定時 src 是空字串也會觸發 error，這時不能把圖藏起來（之後 src 補上就顯示不出來）
         // js/sb-fallback.js 正在換鏡像（data-sb-fb＝原網址）：讓它換完；兩層鏡像都沒有（sb-miss）才在這裡照 data-fb 淡化／隱藏
         const viaMirror = !!im.dataset.sbFb && !im.classList.contains('sb-miss');
@@ -10503,6 +10524,7 @@ class Component extends DCLogic {
         if (!im.dataset.a && /sekai-tc-assets/.test(im.src || '')) { im.dataset.a = '1'; im.src = im.src.replace('sekai-tc-assets', 'sekai-jp-assets'); return; }
         // data-alt：原圖載不到時先退回替代圖（例：卡片詳情的大圖退回縮圖），替代圖也失敗才照 data-fb 處理
         if (im.dataset.alt && im.dataset.altTried !== '1' && im.src !== im.dataset.alt) { im.dataset.altTried = '1'; im.src = im.dataset.alt; return; }
+        if (im.dataset.cos && this.cosMiss) this.cosMiss(+im.dataset.cos);   // 服裝縮圖兩層鏡像都沒有：記下來，下次排到最後
         const fb = im.dataset.fb || 'none';
         if (fb === 'hidden') im.style.visibility = 'hidden';
         // 只調透明度會留下一個空灰框，看不出是載不到；父層加 .img-fail 顯示「圖片無法載入」的圖示（app.html）
@@ -10849,10 +10871,10 @@ class Component extends DCLogic {
       onGuidePrev: () => this.guideStep(-1),
       onGuideClose: () => this.guideClose(),
       onBetaFold: () => {
-        const p = this.state.page, cur = this.state.betaFold || [], on = cur.includes(p);
+        const p = this.state.page, cur = this.state.betaOpen || [], on = cur.includes(p);
         const next = on ? cur.filter(x => x !== p) : cur.concat([p]);
-        try { localStorage.setItem('sekai-beta-fold', JSON.stringify(next)); } catch (e) {}
-        this.setState({ betaFold: next });
+        try { localStorage.setItem('sekai-beta-open', JSON.stringify(next)); } catch (e) {}
+        this.setState({ betaOpen: next });
       },
       onGuideReset: () => { try { localStorage.removeItem('sekai-guide-hide'); } catch (e) {} this.setState({ guide: { step: 0 }, homeCfg: false }); },
       onContribToggle: () => { try { if (localStorage.getItem('sekai-contrib') === '0') localStorage.removeItem('sekai-contrib'); else localStorage.setItem('sekai-contrib', '0'); } catch (e) {} this.setState({ contribV: (s.contribV || 0) + 1 }); },
@@ -10909,16 +10931,9 @@ class Component extends DCLogic {
       onArtChar: e => this.setState({ artChar: e.currentTarget.dataset.v, artPage: 1 }),
       onArtRar: e => this.setState({ artRar: e.currentTarget.dataset.v, artPage: 1 }),
       onArtSup: e => this.setState({ artSup: e.currentTarget.dataset.v, artPage: 1 }),
-      onArtSrv: e => {
-        const v = e.currentTarget.dataset.v;
-        // 換服等於換一整份清單,篩選條件的角色 id 兩服通用但頁碼一定要歸零
-        this.setState({ artSrv: v, artPage: 1 });
-        if (v === 'jp') this.loadCardsJP();
-      },
       // 頁碼夾在 1～總頁數：原本下一頁沒有上限，在最後一頁多按幾下，上一頁就要按同樣次數才有反應。
       // 從列表下方的分頁器換頁時（data-scroll）捲回列表頂端
-      onArtPrev: e => { const sc = e && e.currentTarget && e.currentTarget.dataset.scroll; this.setState(st => ({ artPage: Math.max(1, Math.min(this._artPages || 1, +st.artPage || 1) - 1) }), () => sc && this._artTop()); },
-      onArtNext: e => { const sc = e && e.currentTarget && e.currentTarget.dataset.scroll; this.setState(st => ({ artPage: Math.min(this._artPages || 1, Math.max(1, +st.artPage || 1) + 1) }), () => sc && this._artTop()); },
+      onArtNext: () => this.setState(st => ({ artPage: Math.min(this._artPages || 1, Math.max(1, +st.artPage || 1) + 1) })),   // 「再顯示」往下接
       onArtSort: e => this.setState({ artSort: e.currentTarget.dataset.v, artPage: 1 }),
       onBuy: async e => {
         if (this.state.crBusy) return;
@@ -11096,6 +11111,7 @@ class Component extends DCLogic {
       onErrClose: () => this.setState({ errBar: false }),
       onCardLv: e => this.setState({ cardLv: +e.currentTarget.value || 0 }),
       onDbClose: () => this.setState({ dbPick: null }),
+      onSongStep: e => this.songStep(+e.currentTarget.dataset.d),
       onDbPrev: () => this.dbPickStep(-1),
       onDbNext: () => this.dbPickStep(1),
       onLiveIcs: e => {
@@ -11211,7 +11227,7 @@ class Component extends DCLogic {
         const cur = k === 'gp' ? gp : k === 'cp' ? Math.min(this.state.cp, colPages)
                   : k === 'rp' ? Math.min(this.state.rp, ratePages) : sp;
         this.setState({ [k]: Math.min(max, Math.max(1, cur + dir)) });
-        try { window.scrollTo({ top: 0, behavior: this._smooth() }); } catch (er) {}
+        if (k !== 'cp') try { window.scrollTo({ top: 0, behavior: this._smooth() }); } catch (er) {}   // 收集室是「再顯示」往下接，不捲回頂端
       },
       onMonth: e => {
         const d = +e.currentTarget.dataset.d;

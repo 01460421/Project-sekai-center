@@ -4119,7 +4119,7 @@ export function aiMembers() {
           22: 'bfes_char', 23: 'bfes_ref', 24: 'bfes_vs',
         };
         const CAT_NAME = {
-          score: '分數提升', judge: '判定強化', heal: '體力回復', perfect: 'P分',
+          score: '分數提升', judge: '判定強化', heal: '體力恢復', perfect: 'P分',
           cfes_life: '七彩血分', good: '七彩GOOD以上', birthday: '生日', unit: '團分',
           bfes_char: '絢爛角色', bfes_ref: '絢爛吸技', bfes_vs: '絢爛虛擬', other: '其他',
         };
@@ -4127,7 +4127,7 @@ export function aiMembers() {
         const CAT_ALIAS = {
           score: ['score', '分數提升', '大分', '大分卡', '一般分數加成', '普通分'],
           judge: ['judge', '判定強化', '判卡', '判分', 'bad轉perfect', '判定'],
-          heal: ['heal', '體力回復', '奶卡', '回血', '治癒', '回復', 'life'],
+          heal: ['heal', '體力恢復', '體力回復', '奶卡', '回血', '治癒', '回復', 'life'],
           perfect: ['perfect', 'p分', 'p分卡', 'perfect分數加成', 'p卡'],
           cfes_life: ['cfes_life', '七彩血分', '血分', 'cfes血分', 'cfes', '體力型'],
           good: ['good', '七彩good以上', 'good以上', 'keep', '判定保持'],
