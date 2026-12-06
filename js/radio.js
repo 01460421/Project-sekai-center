@@ -12,6 +12,7 @@
    · A.__rEnd：amp.js 的 guardEnded（誤報防護）判斷「真的播完」之後才交給這裡決定要不要先串場，誤報不會插進 DJ
    · 電台佇列裡的歌都是複本，帶 _radio＝這次電台的代號；目前這首不是電台的歌（使用者改播別的清單、清空佇列）就自動結束電台 */
 
+import { show as errShow, isOnline } from '/js/errmsg.js?v=44c7008bdc';   // 錯誤提示：講清楚原因＋重試／回報
 const HUMAN = ['ln', 'mmj', 'vbs', 'wxs', 'n25'];
 const UNIT_CH = { ln: [1, 2, 3, 4], mmj: [5, 6, 7, 8], vbs: [9, 10, 11, 12], wxs: [13, 14, 15, 16], n25: [17, 18, 19, 20], vs: [21, 22, 23, 24, 25, 26] };
 const CH_UNIT = c => c <= 4 ? 'ln' : c <= 8 ? 'mmj' : c <= 12 ? 'vbs' : c <= 16 ? 'wxs' : c <= 20 ? 'n25' : 'vs';
@@ -226,8 +227,8 @@ export async function start(key) {
   const st = station(key); if (!st) return false;
   const tok = 'r' + (++tokN) + '.' + Date.now().toString(36);
   let pool;
-  try { pool = await poolOf(st, tok); } catch (e) { X.toast(tr('電台載入失敗')); return false; }
-  if (pool.length < 3) { X.toast(tr('這個電台的歌太少，換一個試試')); return false; }
+  try { pool = await poolOf(st, tok); } catch (e) { errShow(e, { what: '電台歌單', module: true }); return false; }   // 歌單資料（BPM、演唱版本）是 data/*.js 模組
+  if (pool.length < 3) { if (!isOnline() && !X.songs().length) errShow(null, { what: '曲庫' }); else X.toast(tr('這個電台的歌太少，換一個試試')); return false; }
   djCancel();
   if (R && R.next && R.next.url) { try { URL.revokeObjectURL(R.next.url); } catch (e) {} }
   R = { key, tok, kind: st.kind, v: st.v, cid: st.cid || 0, name: st.name, color: st.color, pool, used: new Set(), played: new Set(), round: 1, next: null };

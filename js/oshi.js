@@ -10,6 +10,7 @@
    · 提醒：倒數計時器、鬧鐘、活動結束前 N 分鐘；到點播推角語音＋畫面提醒（可加系統通知）。設定存 localStorage['sekai-oshi-alarm']。
      網頁要開著才會響：背景分頁的 setTimeout 會被瀏覽器放慢，所以每 30 秒以內重排一次，回到前景（visibilitychange）時再補判一次。 */
 
+import { describe as errDescribe, box as errBox, show as errShow } from '/js/errmsg.js?v=44c7008bdc';   // 錯誤提示：講清楚原因＋重試／回報
 const OK = 'sekai-oshi', AK = 'sekai-oshi-alarm';
 const S3 = 'https://storage.sekai.best/sekai-jp-assets', MIRROR = 'https://storage.pjsk.moe/sekai-jp-assets';
 /* 生日（月, 日）：data/bday-party-jp.js 每一場生日派對的生日當天（日服 26 人齊全），寫成常數免得為了日期載整份派對資料 */
@@ -108,7 +109,7 @@ function bdayInfo(id, now) {
 function waitFor(fn, ms) {
   return new Promise(res => {
     const t0 = Date.now();
-    const tick = () => { let v = null; try { v = fn(); } catch (e) {} if (v) return res(v); if (Date.now() - t0 > (ms || 20000)) return res(null); setTimeout(tick, 150); };
+    const tick = () => { let v = null; try { v = fn(); } catch (e) {} if (v) return res(v); if (Date.now() - t0 > (ms || 20000) || (navigator.onLine === false && Date.now() - t0 > 4000)) return res(null); setTimeout(tick, 150); };   // 離線：快取裡沒有就別讓人等滿 20 秒（4 秒就放棄）
     tick();
   });
 }
@@ -248,7 +249,7 @@ function playVoice(url, done) {
   const a = new Audio(url);
   VA = a; vaUrl = url; vaDone = done || null;
   a.onended = () => { if (VA === a) stopVoice(); };
-  a.onerror = () => { if (VA === a && a.error) { stopVoice(); toast(tr('語音無法載入')); } };
+  a.onerror = () => { const er = a.error; if (VA === a && er) { stopVoice(); errShow(er, { what: '語音', src: '素材站', title: '語音檔抓不到', hint: '語音來自外部素材站，可能暫時連不上；稍後再試。' }); } };
   return a.play().then(() => true).catch(() => { if (VA === a) stopVoice(); return false; });
 }
 
@@ -566,6 +567,9 @@ function renderPane() {
   return paneAlarm(p);
 }
 const loading = s => '<div class="os-load">' + T(s || '載入中…') + '</div>';
+/* 載入失敗的空狀態：離線就說離線；否則說是哪裡抓不到，附「再試一次」（重畫這一頁）與「回報問題」 */
+const DATA_HINT = '資料來源可能暫時連不上，或網路太慢；再試一次，還是不行請回報問題。';
+const failBox = (what, ctx) => errBox(errDescribe(null, Object.assign({ what, hint: DATA_HINT }, ctx)), 'data-act="retryPane"');
 
 /* ---- 卡面 ---- */
 const RAR_N = { 1: '★1', 2: '★2', 3: '★3', 4: '★4', 9: '生日' };
@@ -576,7 +580,7 @@ function paneCards(p) {
   const id = cid;
   needCards().then(cards => {
     if (!el || tab !== 'cards' || id !== cid) return;
-    if (!cards) { p.innerHTML = '<div class="os-empty">' + T('卡片資料載入失敗，請稍後再試。') + '</div>'; return; }
+    if (!cards) { p.innerHTML = failBox('卡片資料'); return; }
     const mine = cards.filter(c => c[1] === id).sort((a, b) => b[0] - a[0]);
     const cnt = {}; mine.forEach(c => { cnt[c[2]] = (cnt[c[2]] || 0) + 1; });
     cardList = mine.filter(c => V.rar === 'all' || String(c[2]) === V.rar);
@@ -637,7 +641,7 @@ function paneSongs(p) {
   const id = cid;
   Promise.all([needSongs(), needVoc()]).then(([songs, voc]) => {
     if (!el || tab !== 'songs' || id !== cid) return;
-    if (!songs || !voc) { p.innerHTML = '<div class="os-empty">' + T('歌曲資料載入失敗，請稍後再試。') + '</div>'; return; }
+    if (!songs || !voc) { p.innerHTML = failBox('歌曲資料'); return; }
     const all = buildSongs(id, songs, voc);
     const cnt = {}; all.forEach(r => { const t = r.vs[0][1]; cnt[t] = (cnt[t] || 0) + 1; });
     songRows = V.songF === 'all' ? all : all.filter(r => r.vs.some(v => v[1] === V.songF));
@@ -678,7 +682,7 @@ function paneStory(p) {
   const id = cid;
   Promise.all([needStories(), needCards(), needEv()]).then(([d, cards, ev]) => {
     if (!el || tab !== 'story' || id !== cid) return;
-    if (!d) { p.innerHTML = '<div class="os-empty">' + T('劇情資料載入失敗，請稍後再試。') + '</div>'; return; }
+    if (!d) { p.innerHTML = failBox('劇情資料'); return; }
     let read = new Set(); try { read = A.stReadSet(); } catch (e) {}
     const name = fullName(id), u = unitOf(id);
     storyRows = {};
@@ -744,7 +748,7 @@ function paneVoice(p) {
   const id = cid;
   needCards().then(() => voices(id)).then(list => {
     if (!el || tab !== 'voice' || id !== cid) return;
-    if (!list.length) { p.innerHTML = '<div class="os-empty">' + T('語音清單載入失敗（素材站暫時連不上），請稍後再試。') + '</div>'; return; }
+    if (!list.length) { p.innerHTML = failBox('語音清單', { src: '素材站', title: '語音清單抓不到', hint: '語音目錄來自外部素材站（sekai.best 與鏡像站），兩邊現在都連不上；稍後再試，一直這樣請回報問題。' }); return; }
     const cnt = {}; list.forEach(v => { cnt[v.cat] = (cnt[v.cat] || 0) + 1; });
     const cats = VCAT.filter(c => cnt[c[0]]);
     if (!V.vcat || !cnt[V.vcat]) V.vcat = cats[0][0];
@@ -946,6 +950,7 @@ function onClick(e) {
   const a = b.dataset.act, s = loadS();
   switch (a) {
     case 'close': return close();
+    case 'retryPane': return renderPane();
     case 'pickOpen': picking = true; return render();
     case 'pickBack': picking = false; return render();
     case 'pickClear': setOshi(0); cid = 0; return close();

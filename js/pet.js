@@ -12,7 +12,7 @@
    · 開站依當地時段（早上、中午、下午、晚上、深夜）打招呼；推角生日（虛擬歌手是紀念日）當天特別問候
    · 拖曳到四個角落吸附（存 localStorage），自動避開播放器、客服鈕、手機底部導覽列、寬螢幕側欄；可收成小圓頭像，或直接關掉（等於關快速開關）
    · 分頁在背景、收起時停止繪製（30 fps 上限）；prefers-reduced-motion 時不做閒置動作；寬度 < 400 縮小；
-     元件被擋、模型載不到、不支援 WebGL 就安靜消失 */
+     元件被擋、模型載不到、不支援 WebGL 就消失，第一次時浮出提示卡說原因（js/errmsg.js） */
 
 const LIBS = [
   'https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js',
@@ -299,15 +299,25 @@ async function start() {
     run();
     greet();
     idle();
-  } catch (e) { if (g === gen) fail(); }
+  } catch (e) { if (g === gen) { why(e); fail(); } }
 }
 function dropModel() {
   if (!model) return;
   try { app.stage.removeChild(model); model.destroy(); } catch (e) {}
   model = im = P = null; layers = { body: null, face: null };
 }
-/* 出錯就安靜消失（不留空框、不報錯） */
+/* 出錯就消失（不留空框）；第一次載不起來時浮出一張提示卡說原因（不支援 WebGL／元件被擋／模型抓不到），之後同一次瀏覽不再提示 */
 function fail() { unmount(); }
+let told = false;
+function why(e) {
+  if (told) return; told = true;
+  const m = String((e && e.message) || '');
+  import(new URL('/js/errmsg.js?v=44c7008bdc', location.origin).href).then(em => {
+    if (m === 'webgl') return em.notice({ title: tr('這台裝置不支援 Live2D 桌寵'), hint: tr('桌寵要用 WebGL（瀏覽器的 3D 繪圖）；這個瀏覽器沒有開啟，可以換個瀏覽器，或在瀏覽器設定打開硬體加速。') });
+    if (/^load |^live2d$/.test(m)) return em.show(/^load /.test(m) ? 'Failed to fetch' : e, { what: 'Live2D 元件', src: 'Live2D 元件的伺服器（cubism.live2d.com、cdnjs、jsdelivr）' });
+    em.show(e, { what: '桌寵模型', src: '素材站', hint: '模型來自外部素材站，可能暫時連不上；之後重新打開「快速開關」的 Live2D 桌寵再試。' });
+  }).catch(() => {});
+}
 
 /* ---- 台詞 ---- */
 let linesP = null;
