@@ -6,7 +6,8 @@
    · 同步歌詞：有 AI 辨識好的歌詞就逐句亮起、自動捲動、點一句跳到那裡；有翻譯一起顯示；沒有的可以請 AI 辨識
    · 接下來播放（佇列）：跳到、移除；把目前佇列存成清單
    · 我的播放清單：最多 10 個、可自訂名稱，加歌（看封面選）、刪歌、上下移、整個播放／隨機播放（存在這台瀏覽器）
-   · 下一首的封面與歌詞先抓好；手機往下滑收合、Esc 收合、空白鍵播放暫停、方向鍵快轉 */
+   · 下一首的封面與歌詞先抓好；手機往下滑收合、Esc 收合、空白鍵播放暫停、方向鍵快轉
+   · SEKAI 電台（曲庫面板最上面）：依團體／角色／推角／心情無限接歌、DJ 串場；邏輯在 js/radio.js，第一次按電台才載入 */
 
 const MAX_PL = 10, PLK = 'sekai-amp-pls';
 const UNIT_COL = { ln: '#4455dd', mmj: '#88cc44', vbs: '#ee6644', wxs: '#ffbb33', n25: '#aa66cc', vs: '#44cccc' };
@@ -31,6 +32,13 @@ const IC = {
   up: SV('<path d="M7 14l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'),
   dn: SV('<path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'),
   edit: SV('<path d="M4.5 19.5h4l10-10-4-4-10 10z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'),
+  radio: SV('<rect x="3" y="9" width="18" height="11.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 9l9-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15.6" cy="14.75" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6.5 13h3.5M6.5 16.5h3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
+  mic: SV('<rect x="9" y="3.5" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
+  heart: SV('<path d="M12 19.5s-7.5-4.4-7.5-10a4.2 4.2 0 0 1 7.5-2.6 4.2 4.2 0 0 1 7.5 2.6c0 5.6-7.5 10-7.5 10z" fill="currentColor"/>'),
+  flame: SV('<path d="M12 3.5c.6 3-2.2 4.6-3.6 6.9A6 6 0 0 0 12 20.5a6 6 0 0 0 5.6-8.3c-.5 1.3-1.4 2-2.4 2.2.6-3.8-1-7.6-3.2-10.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'),
+  sun: SV('<circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M5.6 18.4l1.6-1.6M16.8 7.2l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
+  moon: SV('<path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'),
+  drop: SV('<path d="M12 3.8c3 3.6 5.5 6.9 5.5 10a5.5 5.5 0 0 1-11 0c0-3.1 2.5-6.4 5.5-10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'),
   note: SV('<path d="M9 17.5a2.5 2.5 0 1 1-2.5-2.5H9V5.5l9-2v11.5a2.5 2.5 0 1 1-2.5-2.5H18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'),
 };
 
@@ -178,6 +186,60 @@ const CSS = `
 .amp-menu hr{border:0;border-top:1px solid rgba(255,255,255,.12);margin:4px 6px}
 .amp-menu .lbl{padding:6px 12px 2px;font-size:11.5px;color:rgba(255,255,255,.55)}
 .amp-toast{position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:10px 16px;border-radius:999px;background:rgba(0,0,0,.65);font-size:13.5px;z-index:4;pointer-events:none}
+/* ---- SEKAI 電台 ---- */
+.amp-sub{display:flex;align-items:center;gap:8px;margin:14px 0 8px;font-size:12.5px;font-weight:800;color:rgba(255,255,255,.62);letter-spacing:.04em}
+.amp-sub button{margin-left:auto;border:0;background:none;color:rgba(255,255,255,.85);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;padding:4px 8px;border-radius:8px}
+.amp-sub button:hover{background:rgba(255,255,255,.12)}
+.amp-rdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.amp-rd{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-width:0;min-height:68px;padding:9px 10px;border:0;border-radius:14px;color:#fff;font:inherit;text-align:left;cursor:pointer;overflow:hidden;
+  background:linear-gradient(135deg,color-mix(in oklab,var(--c,#5b6cff) 88%,#000),color-mix(in oklab,var(--c,#5b6cff) 40%,#111));box-shadow:0 8px 20px -14px rgba(0,0,0,.7);transition:transform .15s,opacity .2s}
+.amp-rd:active{transform:scale(.97)}
+.amp-rd svg{width:20px;height:20px;opacity:.92}
+.amp-rd b{font-size:13px;font-weight:800;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.amp-rd span{font-size:11px;opacity:.85}
+.amp-rd.on{outline:2.5px solid #fff;outline-offset:-2.5px}
+.amp-rd.busy{opacity:.55;pointer-events:none}
+.amp-rd.oshi{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;min-height:0}
+.amp-rd.oshi img{width:48px;height:48px;border-radius:50%;object-fit:cover;background:rgba(255,255,255,.2);flex:none}
+.amp-rd.oshi div{min-width:0;display:grid;gap:2px}
+.amp-chg{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px}
+.amp-ch{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:6px 2px;border:0;border-radius:12px;background:none;color:#fff;font:inherit;cursor:pointer}
+.amp-ch:hover{background:rgba(255,255,255,.1)}.amp-ch.on{background:rgba(255,255,255,.2)}.amp-ch.busy{opacity:.55;pointer-events:none}
+.amp-ch i{display:block;width:44px;height:44px;border-radius:50%;overflow:hidden;background:rgba(255,255,255,.12);box-shadow:0 0 0 2px var(--c,#888)}.amp-ch img{display:block;width:100%;height:100%;object-fit:cover}
+.amp-ch b{font-size:11.5px;font-weight:700;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amp-rnow{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:12px;border-radius:14px;background:rgba(255,255,255,.1);font-size:13.5px}
+.amp-rnow>svg{width:20px;height:20px;flex:none;color:color-mix(in oklab,var(--c,#fff) 55%,#fff)}.amp-rnow .t{flex:1;min-width:0}
+.amp-rnow .t b{display:block;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.amp-rnow .t span{font-size:12px;opacity:.7}
+.amp-rnow .amp-btn{margin:0;padding:8px 14px;flex:none}
+/* 播放器頂端：目前的電台（點 × 停止電台） */
+.amp-rtag{display:flex;align-items:center;gap:6px;min-width:0;max-width:calc(100% - 104px);height:32px;padding:0 4px 0 12px;border-radius:999px;background:rgba(255,255,255,.14);font-size:13px;font-weight:700}
+.amp-rtag[hidden]{display:none}
+.amp-rtag>svg{width:16px;height:16px;flex:none;color:color-mix(in oklab,var(--c,#fff) 55%,#fff)}
+.amp-rtag span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amp-rtag button{width:26px;height:26px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;cursor:pointer}
+.amp-rtag button svg{width:14px;height:14px}
+/* DJ 串場卡片（全螢幕播放器上方） */
+.amp-dj{position:absolute;z-index:3;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 52px);width:min(440px,calc(100% - 32px));transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px;border-radius:18px;
+  background:rgba(20,20,28,.66);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 16px 40px -16px rgba(0,0,0,.7);animation:ampDjIn .45s cubic-bezier(.34,1.4,.44,1);pointer-events:none}
+.amp-dj img{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none;background:rgba(255,255,255,.15);box-shadow:0 0 0 2px var(--c,#fff)}
+.amp-dj .t{min-width:0;flex:1}
+.amp-dj .t b{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--c,#fff)}.amp-dj .t b svg{width:14px;height:14px}
+.amp-dj .t span{display:block;font-size:14.5px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+.amp-dj .wave{display:flex;gap:2px;align-items:flex-end;height:14px}.amp-dj .wave i{width:3px;height:4px;background:currentColor;border-radius:2px;animation:ampWave .8s ease-in-out infinite}
+.amp-dj .wave i:nth-child(2){animation-delay:.2s}.amp-dj .wave i:nth-child(3){animation-delay:.4s}
+/* 寬螢幕開著側欄時，卡片放在左欄（封面那欄）正上方，不蓋到右邊的清單 */
+@media (min-width:900px){.amp-full.panel .amp-dj{left:calc(48px + (100% - 144px) * .2439);width:min(440px,calc((100% - 144px) * .4878))}}
+@keyframes ampDjIn{from{opacity:0;transform:translate(-50%,-12px) scale(.96)}}
+@keyframes ampWave{0%,100%{height:4px}50%{height:14px}}
+/* 迷你播放器上的電台小標籤 */
+.amp-mini .am-rt{position:absolute;left:12px;top:-12px;display:flex;align-items:center;gap:4px;max-width:calc(100% - 24px);height:22px;padding:0 3px 0 8px;border-radius:999px;background:var(--card);border:1px solid var(--c,var(--border));color:var(--text);font-size:11px;font-weight:800;box-shadow:0 4px 12px -6px rgba(0,0,0,.4)}
+.amp-mini .am-rt[hidden]{display:none}
+.amp-mini .am-rt>svg{width:12px;height:12px;flex:none;color:var(--c,var(--text))}
+.amp-mini .am-rt span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amp-mini .am-rt button{width:18px;height:18px;border-radius:50%;background:var(--card-2);color:var(--text)}
+.amp-mini .am-rt button svg{width:10px;height:10px}
+.amp-mini .am-t span.dj{color:var(--text);font-weight:700}
+@media (prefers-reduced-motion:reduce){.amp-dj,.amp-dj .wave i{animation:none}}
 @media (prefers-reduced-motion:reduce){.amp-full,.amp-full.closing{animation:none}.amp-aur i,.amp-aur b{animation:none!important}.amp-ln{transition:none}}
 `;
 
@@ -330,7 +392,8 @@ function buildMini() {
   m.className = 'amp-mini'; m.setAttribute('role', 'region'); m.setAttribute('aria-label', tr('播放器'));
   m.innerHTML = `<span class="am-art am-ph">${IC.note}</span><div class="am-t"><b></b><span></span></div>
     <button type="button" class="am-pp" aria-label="${esc(tr('播放'))}">${IC.play}</button><button type="button" class="am-nx" aria-label="${esc(tr('下一首'))}">${IC.next}</button>
-    <button type="button" class="am-min" aria-label="${esc(tr('收成唱片'))}" title="${esc(tr('收成唱片'))}">${IC.down}</button><span class="am-hole"></span><div class="am-bar"><i></i></div>`;
+    <button type="button" class="am-min" aria-label="${esc(tr('收成唱片'))}" title="${esc(tr('收成唱片'))}">${IC.down}</button><span class="am-hole"></span><div class="am-bar"><i></i></div>
+    <span class="am-rt" hidden>${IC.radio}<span></span><button type="button" class="am-rx" aria-label="${esc(tr('停止電台'))}" title="${esc(tr('停止電台'))}">${IC.x}</button></span>`;
   if (discOn()) m.classList.add('disc');
   discDrag(m);
   m.addEventListener('click', e => {
@@ -338,6 +401,7 @@ function buildMini() {
     if (e.target.closest('.am-pp')) { e.stopPropagation(); if (curSong() || audio()) A._plCtl('toggle'); else openFull('lib'); sync(); return; }
     if (e.target.closest('.am-nx')) { e.stopPropagation(); A._plCtl('next'); setTimeout(sync, 120); return; }
     if (e.target.closest('.am-min')) { e.stopPropagation(); setDisc(true); return; }
+    if (e.target.closest('.am-rx')) { e.stopPropagation(); if (RM) RM.stop(); return; }   // 電台小標籤的 ×：停止電台（歌照常播）
     if (m.classList.contains('disc')) { setDisc(false); return; }   // 唱片：點一下展開回播放列
     openFull(curSong() ? '' : 'lib');
   });
@@ -351,7 +415,13 @@ function syncMini() {
   if (src) { if (art.tagName !== 'IMG') { const im = document.createElement('img'); im.className = 'am-art'; im.alt = ''; im.referrerPolicy = 'no-referrer'; art.replaceWith(im); } const im = m.querySelector('.am-art'); if (im.getAttribute('src') !== src) im.src = src; }
   else if (art.tagName === 'IMG') { const ph = document.createElement('span'); ph.className = 'am-art am-ph'; ph.innerHTML = IC.note; art.replaceWith(ph); }
   m.querySelector('.am-t b').textContent = title || tr('沒有播放中的歌曲');
-  m.querySelector('.am-t span').textContent = title ? (subOf(s) || (on ? tr('播放中') : tr('已暫停'))) : tr('點這裡選歌或打開播放清單');
+  const sub = m.querySelector('.am-t span');
+  sub.textContent = djMsg ? 'DJ ' + djMsg.name + '：' + djMsg.text : title ? (subOf(s) || (on ? tr('播放中') : tr('已暫停'))) : tr('點這裡選歌或打開播放清單');
+  sub.classList.toggle('dj', !!djMsg);
+  const rs = rdState(), rt = m.querySelector('.am-rt');
+  rt.hidden = !rs;
+  if (rs && rt.dataset.k !== rs.key) { rt.dataset.k = rs.key; rt.querySelector('span').textContent = rs.name; rt.title = rs.name; rt.style.setProperty('--c', rs.color || ''); }
+  if (!rs) rt.dataset.k = '';
   const pp = m.querySelector('.am-pp'); pp.innerHTML = on ? IC.pause : IC.play; pp.setAttribute('aria-label', tr(on ? '暫停' : '播放'));
   m.querySelector('.am-nx').style.display = (A._queue && A._queue.length > 1) ? '' : 'none';
   const a = audio(), pct = (a && a.duration ? Math.min(100, a.currentTime / a.duration * 100) : 0);
@@ -368,7 +438,8 @@ function openFull(p) {
   f.className = 'amp-full'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-modal', 'true'); f.setAttribute('aria-label', tr('正在播放'));
   f.innerHTML = `<div class="amp-aur"><i></i><i></i><i></i><i></i><b></b></div><div class="amp-shade"></div><span class="amp-grab"></span>
   <div class="amp-in">
-    <div class="amp-top"><button type="button" class="amp-ib amp-close" aria-label="${esc(tr('收合'))}">${IC.down}</button><button type="button" class="amp-ib amp-more" aria-label="${esc(tr('更多'))}">${IC.more}</button></div>
+    <div class="amp-top"><button type="button" class="amp-ib amp-close" aria-label="${esc(tr('收合'))}">${IC.down}</button>
+      <div class="amp-rtag" hidden>${IC.radio}<span></span><button type="button" data-act="rdstop" aria-label="${esc(tr('停止電台'))}" title="${esc(tr('停止電台'))}">${IC.x}</button></div><button type="button" class="amp-ib amp-more" aria-label="${esc(tr('更多'))}">${IC.more}</button></div>
     <div class="amp-body">
       <div class="amp-now">
         <img class="amp-art" alt="" referrerpolicy="no-referrer">
@@ -425,7 +496,7 @@ const VPK = 'sekai-vpref';
 function syncVer(f, s) {
   const g = $('.amp-ver', f); if (!g) return;
   const hasV = !!(s && s.abnV), hasS = !!(s && s.abnS);
-  g.hidden = !s || !(hasV || hasS);   // 只有一個不分版本的音源就不顯示
+  g.hidden = !s || !!s._rv || !(hasV || hasS);   // 只有一個不分版本的音源就不顯示；角色電台指定了那位角色唱的版本（_rv），也不給切
   const cur = (A._pref || A.state.vocalPref || 'virtual'), eff = cur === 'sekai' ? (hasS ? 'sekai' : 'virtual') : (hasV ? 'virtual' : 'sekai');
   g.querySelectorAll('button').forEach(b => { const v = b.dataset.ver; b.setAttribute('aria-pressed', String(v === eff)); b.disabled = v === 'sekai' ? !hasS : !hasV; b.title = b.disabled ? tr('這首沒有這個版本') : ''; });
 }
@@ -569,8 +640,8 @@ function renderLib(side) {
         : `<div class="amp-msg">${esc(tr('清單是空的，按「＋ 加歌」看封面挑歌。'))}</div>`}</div>`;
     return;
   }
-  side.innerHTML = `<div class="amp-h"><b>${esc(tr('我的播放清單'))}</b><span style="font-size:12px;opacity:.65">${pls.length} / ${MAX_PL}</span></div>
-    <div class="amp-list"><div class="amp-plg">
+  side.innerHTML = `<div class="amp-list">${radioHTML()}<div class="amp-h" style="margin-top:22px"><b>${esc(tr('我的播放清單'))}</b><span style="font-size:12px;opacity:.65">${pls.length} / ${MAX_PL}</span></div>
+    <div class="amp-plg">
       ${pls.map(p => `<button type="button" class="amp-pl" data-act="plopen" data-id="${esc(p.id)}">${mosaic(p.ids)}<b>${esc(p.name)}</b><span>${p.ids.length} ${esc(tr('首'))}</span></button>`).join('')}
       ${pls.length < MAX_PL ? `<button type="button" class="amp-pl pnew" data-act="plnew"><div class="mo"><span class="ph">${IC.plus}</span></div><b>${esc(tr('新增播放清單'))}</b><span>${esc(tr('可以自己取名'))}</span></button>` : ''}
     </div>
@@ -579,6 +650,75 @@ function renderLib(side) {
       <button type="button" class="amp-btn ghost" data-act="shufall" style="margin:0">${esc(tr('全部歌曲隨機播放'))}</button></div>${composerHTML()}</div>`;
   const q = $('.amp-cpq', side);
   if (q) q.addEventListener('input', () => { const v = q.value.trim().toLowerCase(); side.querySelectorAll('.amp-cp').forEach(b => { b.hidden = !!v && !b.dataset.k.includes(v); }); });
+}
+/* ---- SEKAI 電台：畫面在這裡，選歌、補歌、DJ 串場在 js/radio.js（第一次按電台才載入） ---- */
+const MOOD = { hype: { n: '熱血', d: '又快又燃', c: '#e8445a', ic: 'flame' }, genki: { n: '元氣', d: '明亮輕快', c: '#e89a12', ic: 'sun' }, chill: { n: '放鬆', d: '慢慢聽', c: '#2a9d92', ic: 'moon' }, cry: { n: '哭歌', d: '感傷的歌', c: '#5872e8', ic: 'drop' } };
+const RD_UNITS = ['ln', 'mmj', 'vbs', 'wxs', 'n25', 'vs'], DJK = 'sekai-radio-dj';
+let RM = null, rmP = null, rdBusy = '', rdChars = false, rdLast = '', djMsg = null, djT = 0;
+const rdState = () => { try { return RM ? RM.state() : null; } catch (e) { return null; } };
+const djPref = () => { try { return localStorage.getItem(DJK) !== '0'; } catch (e) { return true; } };
+const chImg = c => A.charaSd ? A.charaSd(c) : A.ASSET + '/character/character_sd_l/chr_sp_' + c + '.webp';
+const chName = c => tr((A.charShort && A.charShort(c)) || '#' + c);
+const chCol = c => (A.CHARA_COLOR || {})[c] || '#888';
+/* 推角：localStorage 'sekai-oshi' 存角色 id（純數字；也接受 {"id":17} 這種 JSON） */
+function oshiId() {
+  let v = null; try { v = localStorage.getItem('sekai-oshi'); } catch (e) {}
+  if (!v) return 0;
+  let n = parseInt(v, 10);
+  if (!(n >= 1)) { try { const o = JSON.parse(v); n = +(o && typeof o === 'object' ? (o.id || o.cid || o.ch || o.chara) : o); } catch (e) { n = 0; } }
+  return n >= 1 && n <= 26 ? Math.floor(n) : 0;
+}
+function radioMod() {
+  if (RM) return Promise.resolve(RM);
+  return rmP || (rmP = import(new URL('/js/radio.js?v=db185ceb0a', location.origin).href).then(m => {
+    m.init({ A, tr, songs, playable, loadBpm, toast, UNIT_N, UNIT_COL, MOOD, dj: showDj, changed: rdChanged }); RM = m; return m;
+  }).catch(e => { rmP = null; throw e; }));
+}
+async function rdStart(key, el) {
+  if (rdBusy) return;
+  rdBusy = key; if (el) el.classList.add('busy');
+  try { const m = await radioMod(); if (!songs().length && A.loadSongs) await A.loadSongs(); await m.start(key); }
+  catch (e) { toast(tr('電台載入失敗')); }
+  rdBusy = ''; if (el) el.classList.remove('busy');
+  rdChanged();
+}
+function rdChanged() {   // 電台開了／換了／停了：重畫曲庫面板的電台區；每換一首也會叫，只更新標籤與已播數
+  setTimeout(() => {
+    const st = rdState(), k = st ? st.key : '';
+    if (k !== rdLast) { rdLast = k; if (open && panel === 'lib' && !plView && !cpView) renderSide(); }
+    sync(true);
+  }, 0);
+}
+function keepScroll(fn) { const l = $('.amp-list', side0()), y = l ? l.scrollTop : 0; fn(); const n = $('.amp-list', side0()); if (n) n.scrollTop = y; }
+/* DJ 串場的卡片：全螢幕播放器上方一張卡、迷你播放器的第二行換成串場文字；ms 後自己收掉 */
+function showDj(m, ms) {
+  clearTimeout(djT); djMsg = m || null;
+  if (djMsg) djT = setTimeout(() => { djMsg = null; renderDj(); if (ui) syncMini(); }, ms || 5000);
+  renderDj(); if (ui) syncMini();
+}
+function renderDj() {
+  const f = ui && ui.full; if (!f) return;
+  let el = $('.amp-dj', f);
+  if (!djMsg) { if (el) el.remove(); return; }
+  const k = djMsg.cid + '|' + djMsg.text + '|' + (djMsg.voice ? 1 : 0);
+  if (el && el.dataset.k === k) return;
+  if (el) el.remove();
+  el = document.createElement('div'); el.className = 'amp-dj'; el.dataset.k = k; el.setAttribute('role', 'status');
+  el.style.setProperty('--c', djMsg.color || '#fff');
+  el.innerHTML = `<img src="${esc(djMsg.img)}" alt="" referrerpolicy="no-referrer"><div class="t"><b>${IC.mic}DJ ${esc(djMsg.name)}${djMsg.voice ? '<span class="wave" aria-hidden="true"><i></i><i></i><i></i></span>' : ''}</b><span>${esc(djMsg.text)}</span></div>`;
+  $('.amp-in', f).appendChild(el);
+}
+function radioHTML() {
+  const rs = rdState(), oshi = oshiId(), dj = djPref();
+  const cls = k => (rs && rs.key === k ? ' on' : '') + (rdBusy === k ? ' busy' : '');
+  const tile = (k, c, ic, n, d) => `<button type="button" class="amp-rd${cls(k)}" data-act="rdgo" data-k="${k}" style="--c:${c}" aria-pressed="${!!(rs && rs.key === k)}">${ic}<b>${esc(n)}</b>${d ? `<span>${esc(d)}</span>` : ''}</button>`;
+  return `<div class="amp-h"><b>${esc(tr('SEKAI 電台'))}</b><button type="button" class="amp-btn ghost" data-act="rddj" aria-pressed="${dj}" style="margin:0;padding:7px 12px;display:inline-flex;align-items:center;gap:6px;font-size:13px"><span style="display:grid;width:16px;height:16px">${IC.mic}</span>${esc(tr(dj ? 'DJ 串場：開' : 'DJ 串場：關'))}</button></div>`
+    + (rs ? `<div class="amp-rnow" style="--c:${rs.color}">${IC.radio}<div class="t"><b>${esc(tr('正在收聽'))}・${esc(rs.name)}</b><span data-n>${esc(tr('已播 {0} 首').replace('{0}', rs.played))}</span></div><button type="button" class="amp-btn" data-act="rdstop">${esc(tr('停止電台'))}</button></div>` : '')
+    + (oshi ? `<div class="amp-rdg" style="margin-bottom:8px"><button type="button" class="amp-rd oshi${cls('o:' + oshi)}" data-act="rdgo" data-k="o:${oshi}" style="--c:${chCol(oshi)}"><img src="${esc(chImg(oshi))}" alt="" loading="lazy" referrerpolicy="no-referrer"><div><b>${esc(tr('推角電台'))}</b><span>${esc(chName(oshi))}</span></div></button></div>` : '')
+    + `<div class="amp-sub" style="margin-top:4px">${esc(tr('依團體'))}</div><div class="amp-rdg">${RD_UNITS.map(u => tile('u:' + u, UNIT_COL[u], IC.radio, UNIT_N[u], '')).join('')}</div>`
+    + `<div class="amp-sub">${esc(tr('依心情'))}</div><div class="amp-rdg">${Object.keys(MOOD).map(k => tile('m:' + k, MOOD[k].c, IC[MOOD[k].ic], tr(MOOD[k].n), tr(MOOD[k].d))).join('')}</div>`
+    + `<div class="amp-sub">${esc(tr('依角色'))}<button type="button" data-act="rdchars" aria-expanded="${rdChars}">${esc(tr(rdChars ? '收合' : '展開'))}</button></div>`
+    + (rdChars ? `<div class="amp-chg">${Array.from({ length: 26 }, (_, i) => { const c = i + 1, k = 'c:' + c; return `<button type="button" class="amp-ch${cls(k)}" data-act="rdgo" data-k="${k}" style="--c:${chCol(c)}" aria-label="${esc(tr('{0} 電台').replace('{0}', chName(c)))}"><i><img src="${esc(chImg(c))}" alt="" loading="lazy" referrerpolicy="no-referrer"></i><b>${esc(chName(c))}</b></button>`; }).join('')}</div>` : '');
 }
 function askName(def, cb) {
   const side = ui.full && $('.amp-side', ui.full); if (!side) return;
@@ -617,6 +757,10 @@ function doAct(act, d, el) {
   if (act === 'cpopen' || act === 'cpback') { cpView = act === 'cpopen' ? d.n : null; rerender(); const sd = side0(); sd.scrollTop = 0; if (sd.firstElementChild) sd.firstElementChild.scrollIntoView({ block: 'nearest' }); return; }
   if (act === 'cps') { cpSort = d.v; return rerender(); }
   if (act === 'cpss') { cpSongSort = d.v; return rerender(); }
+  if (act === 'rdgo') return rdStart(d.k, el);
+  if (act === 'rdstop') { if (RM) RM.stop(); return; }
+  if (act === 'rddj') { const on = !djPref(); try { localStorage.setItem(DJK, on ? '1' : '0'); } catch (e) {} if (RM) RM.setDj(on); toast(tr(on ? 'DJ 串場已開啟' : 'DJ 串場已關閉')); return keepScroll(rerender); }
+  if (act === 'rdchars') { rdChars = !rdChars; return keepScroll(rerender); }
   if (/^cp(play|shuf|from)$/.test(act)) { const o = cpFind(); if (!o) return; const l = cpSongs(o); return playList(l, act === 'cpfrom' ? +d.i : 0, act === 'cpshuf'); }
   if (!pl) return;
   const list = pl.ids.map(songById).filter(Boolean);
@@ -690,6 +834,12 @@ function sync(force) {
     const r = A.state.plRepeat || 'all';
     rp.classList.toggle('on', r !== 'off'); $('.one', rp).textContent = r === 'one' ? '1' : '';
   }
+  const rs = rdState(), rt = $('.amp-rtag', f);
+  rt.hidden = !rs;
+  if (rs && rt.dataset.k !== rs.key) { rt.dataset.k = rs.key; $('span', rt).textContent = rs.name; rt.title = rs.name; rt.style.setProperty('--c', rs.color || ''); }
+  if (!rs) rt.dataset.k = '';
+  const rn = rs && f.querySelector('.amp-rnow [data-n]'); if (rn) rn.textContent = tr('已播 {0} 首').replace('{0}', rs.played);
+  if (force) renderDj();
   const pp = $('.amp-pp', f); pp.innerHTML = on ? IC.pause : IC.play; pp.setAttribute('aria-label', tr(on ? '暫停' : '播放'));
   $('.amp-pp2', f).innerHTML = on ? IC.pause : IC.play;
   if (a && a.duration && isFinite(a.duration) && !f._dragging()) {
@@ -761,7 +911,7 @@ function guardEnded() {
         }
       }
     } catch (e) {}
-    return orig();
+    return A.__rEnd ? A.__rEnd(orig) : orig();   // 真的播完／手動換歌：SEKAI 電台（js/radio.js）可以先插一段 DJ 串場再換
   };
 }
 export function mount(app) {

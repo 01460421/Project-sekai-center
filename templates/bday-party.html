@@ -25,6 +25,8 @@
           <span class="bp-arrow">→</span>
           <span class="bp-item"><sc-if value="{{ bpFlImg }}"><img src="{{ bpFlImg }}" referrerpolicy="no-referrer" alt="" loading="lazy"></sc-if><span class="notranslate">{{ bpFl }}</span></span>
         </div>
+        <!-- 推角專屬頁入口：js/gx.js 用 document 層級的 click 委派接 [data-oshi]（data-oshi-id＝直接設為推角），不寫 React onClick -->
+        <button type="button" class="mk-chip" data-oshi="1" data-oshi-id="{{ bpCid }}" style="margin-top:10px;min-height:36px">設為推角・打開推角專屬頁</button>
       </div>
     </div>
 
