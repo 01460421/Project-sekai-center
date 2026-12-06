@@ -96,13 +96,15 @@ const CSS = `
 :root.vv-fix .amp-mini{translate:0 var(--vv-fix,0px)}:root.vv-gap:not(.vv-fix) .amp-mini{translate:0 var(--vv-gap,0px)}
 :root.sw-no-amp .amp-mini,:root.sw-no-amp .amp-full,body.kb-open .amp-mini{display:none!important}
 @media (max-width:600px){.amp-mini:not(.disc){right:12px}}
-/* 沒有歌（沒載入、沒開電台）：手機與平板都收成一顆 44px 圓鈕，JS（placeIdle）把它疊在客服鈕正上方、間距 12px */
-@media (max-width:1180px){
+/* 沒有歌（.idle）：各種寬度都收成一顆 44px 音符鈕，平板與桌機也不再佔一整條播放列蓋住表格右欄；往下捲時收起，手機頁中段只露出右緣一角 */
   .amp-mini.idle:not(.disc){left:auto;width:44px;height:44px;padding:0;gap:0;border-radius:50%;justify-content:center;box-shadow:0 2px 10px -4px rgba(0,0,0,.25);transition:opacity .2s,transform .25s}
   .amp-mini.idle:not(.disc)>:not(.am-art):not(.am-pp){display:none!important}
   .amp-mini.idle:not(.disc) .am-art{width:100%;height:100%;border-radius:50%;background:none;box-shadow:none;color:var(--text-2)}.amp-mini.idle:not(.disc) .am-ph svg{width:20px;height:20px}
   .amp-mini.idle:not(.disc) .am-pp{position:absolute;inset:-1px;width:auto;height:auto}.amp-mini.idle:not(.disc) .am-pp svg{display:none}
-  :root.fab-away .amp-mini.idle:not(.disc):not(:focus-within){opacity:0;transform:translateY(16px);pointer-events:none}}
+  :root.fab-away .amp-mini.idle:not(.disc):not(:focus-within){opacity:0;transform:translateY(16px);pointer-events:none}
+@media (max-width:600px){:root.fab-peek:not(.fab-away) .amp-mini.idle:not(.disc):not(:focus-within){translate:30px var(--vv-fix,0px);opacity:.8}}
+@media (min-width:601px){.amp-mini.idle:not(.disc){right:22px}}
+@media (min-width:601px) and (max-width:900px){.amp-mini.idle:not(.disc){right:18px}}
 :root.amp-on .pl-old{display:none!important}
 
 .amp-full{position:fixed;inset:0;z-index:9400;color:#fff;font-family:inherit;display:flex;flex-direction:column;overflow:hidden;background:#111;
@@ -464,8 +466,8 @@ function discHint() {
   try { if (localStorage.getItem('sekai-amp-dhint')) return; localStorage.setItem('sekai-amp-dhint', '1'); } catch (e) { return; }
   toast(tr('播放器縮小成圓鈕了：點一下展開，按住可以拖到別的位置'));
 }
-/* 平板與手機、沒有歌時的 44px 圓鈕：疊在客服鈕正上方、中心線對齊、間距 12px（客服鈕被關掉或量不到就照 CSS 的位置） */
-const IDLE_MQ = matchMedia('(max-width:1180px)');
+/* 沒有歌時的 44px 圓鈕（各種寬度）：疊在客服鈕正上方、中心線對齊、間距 12px（客服鈕被關掉或量不到就照 CSS 的位置） */
+const IDLE_MQ = { matches: true };   // 各種寬度沒有歌時都收成圓鈕（審查 A2），都疊在客服鈕正上方
 function placeIdle(m) {
   const want = m.classList.contains('idle') && !m.classList.contains('disc') && IDLE_MQ.matches;
   if (want && m._ip && root().classList.contains('fab-away')) return;   // 往下捲、客服鈕收起來時：圓鈕原地淡出（CSS），不跟著跑

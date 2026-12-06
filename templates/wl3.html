@@ -6,10 +6,12 @@
     <sc-if value="{{ wzOn }}">
       <div class="mk-card wz-hero">
         <div class="wz-k">WORLD LINK 3</div>
+        <div class="wz-kx">World Link：分成好幾章、每章輪流主打不同角色的特殊活動</div>
         <div class="wz-st">{{ wzState }}</div>
+        <sc-if value="{{ wzStateSub }}"><div class="wz-sub">{{ wzStateSub }}</div></sc-if>
         <sc-if value="{{ wzHasCount }}"><div class="wz-cd">{{ wzCount }}</div></sc-if>
         <div class="wp-sub" style="margin-bottom:8px">{{ wzRange }}</div>
-        <div class="wz-stats">
+        <div class="wz-stats g-fill">
           <sc-for list="{{ wzStats }}" as="x" hint-placeholder-count="4"><div class="wz-stat"><span>{{ x.k }}</span><b>{{ x.v }}</b><sc-if value="{{ x.n }}"><small>{{ x.n }}</small></sc-if></div></sc-for>
         </div>
         <sc-if value="{{ wzLive }}"><button type="button" class="wz-live" onClick="{{ onWzGo }}" data-p="rank" data-patch="{{ wzPRank }}">看即時的 WL 個榜</button></sc-if>
