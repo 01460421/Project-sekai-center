@@ -15610,5 +15610,9 @@
 "WL{0}（第 {1} 期）": "WL{0} (event {1})",
 "目前顯示：{0}": "Showing: {0}",
 "WL{0}・第 {1} 期": "WL{0} · Event #{1}",
-"收起・WL{0}・第 {1} 期": "Collapse · WL{0} · Event #{1}"
+"收起・WL{0}・第 {1} 期": "Collapse · WL{0} · Event #{1}",
+"開站再快一些": "Faster first load",
+"一開站就要下載的主程式從約 274 KB 縮到約 196 KB": "The main script downloaded on first load shrank from about 274 KB to about 196 KB",
+"圖鑑、計算中心、分析中心、抽卡模擬、小遊戲與後台的程式改成進到那一頁才載，滑鼠移過或手指碰到入口時就先開始抓": "Code for the database, calculator, analysis, gacha simulator, mini-games and admin pages now loads when you open them, starting as soon as you hover or touch the link",
+"一開站就要下載的主程式從約 274 KB 縮到約 196 KB。圖鑑、計算中心、分析中心、抽卡模擬、小遊戲與後台的程式改成進到那一頁才載，滑鼠移過或手指碰到入口時就先開始抓。": "The main script downloaded on first load shrank from about 274 KB to about 196 KB. Code for the database, calculator, analysis, gacha simulator, mini-games and admin pages now loads when you open them, starting as soon as you hover or touch the link."
 }
