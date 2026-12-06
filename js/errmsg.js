@@ -394,15 +394,21 @@ function tplAgain(app, only) {
 
 /* ---------- 離線提示 ---------- */
 let offEl = null, offT = 0, offRaf = 0;
+/* 放在畫面下方（底部欄與浮動鈕的上面，js/overlay.js 算好的 --ov-bottom）：以前貼在頁首下面，正好蓋住「本區頁面」那一列的字 */
 function offPlace() {
   if (!offEl) return;
-  let top = 8, left = '';
+  let bottom = 16, left = '';
   try {
-    const h = document.querySelector('.app-head');
-    if (h && h.getClientRects().length) { const r = h.getBoundingClientRect(); if (r.bottom > 0) top = Math.round(r.bottom) + 6; left = Math.round(r.left + r.width / 2) + 'px'; }   // 寬螢幕有側欄：對齊內容欄的中間
+    const ov = parseFloat(getComputedStyle(root).getPropertyValue('--ov-bottom'));
+    const d = document.querySelector('.dock-bar');
+    if (ov > 0) bottom = Math.round(ov) + 8;
+    else if (d && d.getClientRects().length) { const r = d.getBoundingClientRect(); if (r.top < innerHeight) bottom = Math.round(innerHeight - r.top) + 10; }
+    const m = document.querySelector('.sc-page');
+    if (m && m.getClientRects().length) { const r = m.getBoundingClientRect(); left = Math.round(r.left + r.width / 2) + 'px'; }   // 寬螢幕有側欄：對齊內容欄的中間
   } catch (e) {}
   offEl.style.left = left;
-  offEl.style.top = 'calc(' + top + 'px + ' + (top === 8 ? 'env(safe-area-inset-top,0px)' : '0px') + ')';
+  offEl.style.top = 'auto';
+  offEl.style.bottom = 'calc(' + bottom + 'px + ' + (bottom === 16 ? 'env(safe-area-inset-bottom,0px)' : '0px') + ')';
 }
 function offShow(on) {
   clearTimeout(offT);
