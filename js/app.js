@@ -490,11 +490,11 @@ class Component extends DCLogic {
      所以那一頁只有「載入中…」。開始換頁（go）就先載；滑鼠移到、手指碰到側欄／分頁籤／卡片的入口（data-p）時也先載。
      PM：模組 → [網址（stamp-assets 會換戳記）, 匯出的函式名, [模板（templates/<名>.html）…], [用到它的頁…]]。 */
   PM = {
-    db: ['./js/pg-db.min.js?v=94a92e0eaa', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
-    bot: ['./js/pg-bot.min.js?v=ddf9db6ac1', 'pgBotMembers', ['bot'], ['bot']],
-    wlsup: ['./js/pg-wlsup.min.js?v=5cb465849d', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
-    analysis: ['./js/pg-analysis.min.js?v=5ccb1b1ca8', 'pgAnalysisMembers', ['analysis'], ['analysis']],
-    borderdb: ['./js/pg-borderdb.min.js?v=11a03e54cb', 'pgBorderdbMembers', ['border-db'], ['borderdb']],
+    db: ['./js/pg-db.min.js?v=ebfeaf1f0f', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
+    bot: ['./js/pg-bot.min.js?v=806ba9f779', 'pgBotMembers', ['bot'], ['bot']],
+    wlsup: ['./js/pg-wlsup.min.js?v=ba810cc784', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
+    analysis: ['./js/pg-analysis.min.js?v=04c0a9281e', 'pgAnalysisMembers', ['analysis'], ['analysis']],
+    borderdb: ['./js/pg-borderdb.min.js?v=06f1dfbcb3', 'pgBorderdbMembers', ['border-db'], ['borderdb']],
     admin: ['./js/pg-admin.min.js?v=a9ccf8048f', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
     calc: ['./js/pg-calc.min.js?v=0eea8a31fe', 'pgCalcMembers', ['calc'], ['calc']],
     gachasim: ['./js/pg-gachasim.min.js?v=ccb5d1b0bb', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
@@ -516,7 +516,7 @@ class Component extends DCLogic {
   }
   loadDisc() {
     if (this._discP) return this._discP;
-    this._discP = import('./js/discover.js?v=4623a18857').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
+    this._discP = import('./js/discover.js?v=252c49db06').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
       .catch(() => { this._discP = null; });
     return this._discP;
   }
@@ -542,7 +542,7 @@ class Component extends DCLogic {
   gpCard(g, evId) {
     const tn = this.tone(g.t), a = this.pd(g.s), b = this.pd(g.e), now = Date.now(), chSd = this.chSdList(g.ch);
     const soon = a && a.getTime() > now ? Math.ceil((a.getTime() - now) / 864e5) : 0, left = b ? Math.ceil((b.getTime() + 86399000 - now) / 864e5) : 0;
-    return { id: g.id, n: g.n, t: tn.label, bg: tn.bg, fg: tn.fg, ch: g.ch || '', chSd, hasSd: chSd.length > 0, patchJson: JSON.stringify({ gachaGid: g.id }),
+    return { id: g.id, n: this.gn(g.n), t: tn.label, bg: tn.bg, fg: tn.fg, ch: (g.ch || '').replace(/, /g, '、'), chSd, hasSd: chSd.length > 0, patchJson: JSON.stringify({ gachaGid: g.id }),
       range: (a ? this.md(a) : '') + ' – ' + (b ? this.md(b) : ''), note: g.note || '', main: evId && String(g.eid) === evId ? '本期活動池' : '',
       left: soon ? soon + ' 天後開始' : !b ? '' : left < 1 ? '已結束' : left <= 1 ? '最後一天' : '剩 ' + left + ' 天',
       leftFg: !soon && b && left <= 1 ? 'var(--bad)' : soon ? 'var(--text-3)' : 'var(--accent-deep)' };
@@ -3369,7 +3369,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=6672fdb0d5';
+      el.src = './js/core.js?v=ec5a5f27cf';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -3867,7 +3867,7 @@ class Component extends DCLogic {
   wzLoad() {
     if (this._wzReady) return this._wzReady;
     this.setState({ wzErr: '' });
-    this._wzReady = import('./js/wl3zone.js?v=8457811473').then(m => { Object.assign(this, m.wzMembers.call(this)); this._wzH = this.wzHandlers(); this.wzInit(); return true; })
+    this._wzReady = import('./js/wl3zone.js?v=6d23f62193').then(m => { Object.assign(this, m.wzMembers.call(this)); this._wzH = this.wzHandlers(); this.wzInit(); return true; })
       .catch(() => { this._wzReady = null; this.setState({ wzErr: 'WL3 專區載入失敗，請檢查網路後按「重試」。' }); return false; });
     return this._wzReady;
   }
@@ -4714,7 +4714,7 @@ class Component extends DCLogic {
     if (!el || this._krEl === el) return;
     if (this._kr) { this._kr.dispose(); this._kr = null; }
     this._krEl = el;
-    import('./js/karaoke.js?v=b44423a18f').then(m => {
+    import('./js/karaoke.js?v=686b87d5bf').then(m => {
       if (this._krEl !== el || !el.isConnected) return;
       const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (!names[id] && n !== '初音') names[id] = this._introTr(n); });
       this._kr = m.mountKaraoke(el, {
@@ -6286,7 +6286,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=755f86737c').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=23d0c949e2').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {

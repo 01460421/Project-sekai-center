@@ -870,7 +870,7 @@ function renderLib(side) {
     dnd(side);   // 離線下載：「下載這個清單」／進度／已可離線播放、歌曲列的已下載小標（js/offline.js）
     return;
   }
-  side.innerHTML = `<div class="amp-list">${radioHTML()}<div class="amp-h" style="margin-top:22px"><b>${esc(tr('我的播放清單'))}</b><span class="n">${esc(tr('已建立 {0} 個・上限 {1} 個').replace('{0}', pls.length).replace('{1}', MAX_PL))}</span></div>
+  side.innerHTML = `<div class="amp-list">${radioHTML()}<div class="amp-h" style="margin-top:22px"><b>${esc(tr('我的播放清單'))}</b><span class="n">${esc(tr('已建立 {0} 個 · 上限 {1} 個').replace('{0}', pls.length).replace('{1}', MAX_PL))}</span></div>
     <div class="amp-plg">
       ${pls.map(p => `<button type="button" class="amp-pl" data-act="plopen" data-id="${esc(p.id)}">${mosaic(p.ids)}<b>${esc(p.name)}</b><span>${p.ids.length} ${esc(tr('首'))}</span></button>`).join('')}
       ${pls.length < MAX_PL ? `<button type="button" class="amp-pl pnew" data-act="plnew"><div class="mo"><span class="ph">${IC.plus}</span></div><b>${esc(tr('新增播放清單'))}</b><span>${esc(tr('可以自己取名'))}</span></button>` : ''}

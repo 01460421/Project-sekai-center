@@ -16693,5 +16693,16 @@
 "P · 每局": "P · per game",
 "P，每天約": "P, about",
 "步，共": "of",
-"顆水晶／元 · 每 NT$1 ≈": "crystals per NT$ · NT$1 ≈"
+"顆水晶／元 · 每 NT$1 ≈": "crystals per NT$ · NT$1 ≈",
+"綁定遊戲內玩家 ID，首頁就會顯示你的排名與進度。": "Link your in-game Player ID and the home page will show your rank and progress.",
+"在遊戲左上角頭像 → 個人檔案可以看到玩家 ID（只存在這台裝置）。": "Find your Player ID via the avatar at the top left of the game → Profile (stored on this device only).",
+"綁定玩家 ID 後，下表會多一欄你和每條線的差距。": "Link your Player ID to add a column with your gap to each border.",
+"WL{0} · 第 {1} 期": "WL{0} · Event #{1}",
+"收起 · WL{0} · 第 {1} 期": "Collapse · WL{0} · Event #{1}",
+"已建立 {0} 個 · 上限 {1} 個": "{0} created · up to {1}",
+"全站用字與排版統一": "Consistent wording and typography across the site",
+"大數字一律寫「萬」（一位小數），段位寫 T1000、T1萬，剩餘時間同一種寫法，分隔點改「 · 」，數字與中文之間空一格": "Large numbers always use 萬 with one decimal, tiers read T1000 and T1萬, remaining time has one format, separators are \" · \", and there is a space between numbers and Chinese text",
+"玩家 ID、水晶、活動 P、★4、加成卡、小幫手全站同一個名字，站名統一為「SEKAI 資源中心」並改用固定站徽": "Player ID, crystals, event points, ★4, bonus cards and the helper each have one name everywhere, and the site is called SEKAI 資源中心 with a fixed logo",
+"第一次進站一次只跳一個提示，英日瀏覽器先問語言再開引導，引導改成對話框且按鈕位置固定，術語小問號多了 T100、摸魚表、豆森、推角、PU 等白話解釋，英日介面也補齊翻譯": "On a first visit only one prompt appears at a time, English and Japanese browsers are asked about language before the guide, the guide is a proper dialog with fixed buttons, the glossary explains T100, 摸魚表, MySekai, 推角 and PU, and missing English and Japanese text is translated",
+"大數字一律寫「萬」（一位小數），段位寫 T1000、T1萬，剩餘時間同一種寫法，分隔點改「 · 」，數字與中文之間空一格。玩家 ID、水晶、活動 P、★4、加成卡、小幫手全站同一個名字，站名統一為「SEKAI 資源中心」並改用固定站徽。第一次進站一次只跳一個提示，英日瀏覽器先問語言再開引導，引導改成對話框且按鈕位置固定，術語小問號多了 T100、摸魚表、豆森、推角、PU 等白話解釋，英日介面也補齊翻譯。": "Large numbers always use 萬 with one decimal, tiers read T1000 and T1萬, remaining time has one format, separators are \" · \", and there is a space between numbers and Chinese text. Player ID, crystals, event points, ★4, bonus cards and the helper each have one name everywhere, and the site is called SEKAI 資源中心 with a fixed logo. On a first visit only one prompt appears at a time, English and Japanese browsers are asked about language before the guide, the guide is a proper dialog with fixed buttons, the glossary explains T100, 摸魚表, MySekai, 推角 and PU, and missing English and Japanese text is translated."
 }

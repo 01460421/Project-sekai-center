@@ -23,7 +23,7 @@ window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?
 <!-- defer：不擋解析，開機（DOMContentLoaded）前一定跑完 -->
 <script src="./data/stamps.js" defer></script>
 <!-- 主程式跟 HTML 平行下載：不必等 1 MB 的 HTML 解析完、React 載完才開始抓（dc 執行環境用 fetch 讀它，所以 as=fetch） -->
-<link rel="preload" href="./js/app.min.js?v=c159c7a39a" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=15f5ea4ad7" as="fetch" crossorigin>
 <!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
 <link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
 <link rel="preload" href="/vendor/react-dom.production.min.js?v=35f4f974f4" as="script">
@@ -63,7 +63,7 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://project-sekai-center.com/og/home.jpg?v=6820291d3e">
 <script src="./js/sb-fallback.js?v=2ed41e3baa" defer></script>
-<link rel="stylesheet" href="./css/polish.css?v=834f247c42">
+<link rel="stylesheet" href="./css/polish.css?v=4879eccda0">
 </head>
 <body>
 <!-- 介面圖示表（設計系統 2.0 的 Icons：24 格、1.5px 圓頭線、單色跟著文字色）。用法：<svg class="ico"><use href="#ic-today"></use></svg>。
@@ -2324,9 +2324,9 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
           </div>
         </sc-if>
         <sc-if value="{{ noPlayer }}">
-          <div style="font-size:13px;color:var(--text-2);margin-bottom:12px;line-height:1.7">綁定遊戲內 Player ID，首頁就會顯示你的排名與進度。</div>
-          <div class="pid-bind"><input type="text" inputmode="numeric" aria-label="Player ID" aria-describedby="home-pid-hint" placeholder="Player ID（純數字）" value="{{ pidInput }}" onInput="{{ onField }}" data-k="pidInput" onKeyDown="{{ onPidKey }}"><button type="button" onClick="{{ onBind }}">綁定</button></div>
-          <div id="home-pid-hint" class="pid-hint">在遊戲左上角頭像 → 個人檔案可以看到 Player ID（只存在這台裝置）。</div>
+          <div style="font-size:13px;color:var(--text-2);margin-bottom:12px;line-height:1.7">綁定遊戲內玩家 ID，首頁就會顯示你的排名與進度。</div>
+          <div class="pid-bind"><input type="text" inputmode="numeric" aria-label="玩家 ID" aria-describedby="home-pid-hint" placeholder="玩家 ID（純數字）" value="{{ pidInput }}" onInput="{{ onField }}" data-k="pidInput" onKeyDown="{{ onPidKey }}"><button type="button" onClick="{{ onBind }}">綁定</button></div>
+          <div id="home-pid-hint" class="pid-hint">在遊戲左上角頭像 → 個人檔案可以看到玩家 ID（只存在這台裝置）。</div>
           <div role="alert" style="font-size:12px;color:var(--lim-fg);margin-top:4px;min-height:16px">{{ playerErr }}</div>
         </sc-if>
       </div>
@@ -2434,7 +2434,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 活動總覽 ========== -->
   <sc-if value="{{ isEvent }}">
-    <sc-tpl src="templates/event.html?v=48c8709b83"></sc-tpl>
+    <sc-tpl src="templates/event.html?v=760f99c023"></sc-tpl>
   </sc-if>
 
   <!-- ========== 收藏與待辦 ========== -->
@@ -2459,7 +2459,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 排名 ========== -->
   <sc-if value="{{ isRank }}">
-    <sc-tpl src="templates/rank.html?v=c1eb2fc3b0"></sc-tpl>
+    <sc-tpl src="templates/rank.html?v=eba88db424"></sc-tpl>
   </sc-if>
 
   <!-- ========== 計算中心 ========== -->
@@ -2583,7 +2583,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isWlsup }}">
-    <sc-tpl src="templates/wlsup.html?v=92d17bd271"></sc-tpl>
+    <sc-tpl src="templates/wlsup.html?v=3363dbb81d"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isArt }}">
@@ -2623,7 +2623,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isSched }}">
-    <sc-tpl src="templates/sched.html?v=c668e8185a"></sc-tpl>
+    <sc-tpl src="templates/sched.html?v=856317fe33"></sc-tpl>
   </sc-if>
   <sc-if value="{{ isEvinfo }}">
     <sc-tpl src="templates/evinfo.html?v=ab313d1564"></sc-tpl>
@@ -2644,7 +2644,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== WL3 專區（程式在 js/wl3zone.js，資料在 data/wl3-zone.js） ========== -->
   <sc-if value="{{ isWl3 }}">
-    <sc-tpl src="templates/wl3.html?v=b469e99ad0"></sc-tpl>
+    <sc-tpl src="templates/wl3.html?v=27b5529e32"></sc-tpl>
   </sc-if>
 
   <!-- ========== 通知 ========== -->
@@ -2910,7 +2910,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 圖鑑類分頁：角色／家具／素材／一格漫畫／原聲帶／虛擬 Live／遊戲公告（共用搜尋、篩選籤、顯示更多與詳情視窗） ========== -->
   <sc-if value="{{ isDbPage }}">
-    <sc-tpl src="templates/db-page.html?v=08521e6d62"></sc-tpl>
+    <sc-tpl src="templates/db-page.html?v=abfc6de74e"></sc-tpl>
   </sc-if>
 
   <!-- ========== 小遊戲：猜角色／猜封面（共用引擎 qz） ========== -->
@@ -2935,7 +2935,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 分析中心 ========== -->
   <sc-if value="{{ isAnalysis }}">
-    <sc-tpl src="templates/analysis.html?v=39a33378b4"></sc-tpl>
+    <sc-tpl src="templates/analysis.html?v=9aae79d546"></sc-tpl>
   </sc-if>
 
   <!-- ========== 收集率 ========== -->
@@ -3996,7 +3996,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=c159c7a39a"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=15f5ea4ad7"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>
