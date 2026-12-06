@@ -14,14 +14,14 @@ export function bpMembers() {
     /* 文字攻略（給 Discord／LINE 貼）：這一場的日程、策略與常見問題 */
     bpGuideText() {
       const v = this.bpView(this.state); if (!v.bpReady) return '';
-      const L = ['【' + v.bpWho + '的豆森生日派對・慶典之花攻略】', v.bpDew + ' → ' + v.bpFl, ''];
-      L.push('■ 時程'); v.bpTimes.forEach(t => L.push('・' + t.k + '：' + t.v));
-      L.push('', '■ 怎麼拔才不虧'); v.bpRules.forEach(r => L.push('・' + r.k + '：' + r.d));
-      L.push('', '■ 日程'); v.bpPlan.forEach(x => L.push('・' + x.t + '　' + x.k + '：' + x.d));
+      const L = ['【' + v.bpWho + '的豆森生日派對 · 慶典之花攻略】', v.bpDew + ' → ' + v.bpFl, ''];
+      L.push('■ 時程'); v.bpTimes.forEach(t => L.push(' · ' + t.k + '：' + t.v));
+      L.push('', '■ 怎麼拔才不虧'); v.bpRules.forEach(r => L.push(' · ' + r.k + '：' + r.d));
+      L.push('', '■ 日程'); v.bpPlan.forEach(x => L.push(' · ' + x.t + '　' + x.k + '：' + x.d));
       L.push('', '■ 情形對照：' + v.bpScTitle);
-      v.bpScen.forEach(r => L.push('・' + r.bon + '（' + r.n + '）：一朵 ' + r.perFl + ' 個露水；只靠自然回復可開 ' + r.nat + '；只做蛋糕 ' + r.cake + ' LIVE BONUS；做齊家具 ' + r.fxLb + ' LIVE BONUS（' + r.fxCan + '）；拿滿 ' + v.bpMaxReq + ' 朵 ' + r.mxLb + ' LIVE BONUS（' + r.mxCan + '）'));
+      v.bpScen.forEach(r => L.push(' · ' + r.bon + '（' + r.n + '）：一朵 ' + r.perFl + ' 個露水；只靠自然回復可開 ' + r.nat + '；只做蛋糕 ' + r.cake + ' LIVE BONUS；做齊家具 ' + r.fxLb + ' LIVE BONUS（' + r.fxCan + '）；拿滿 ' + v.bpMaxReq + ' 朵 ' + r.mxLb + ' LIVE BONUS（' + r.mxCan + '）'));
       L.push('（' + v.bpScNote + '）');
-      if (v.bpHasFx) { L.push('', '■ 生日家具（' + v.bpFxTotal + '）'); v.bpFxRows.forEach(r => L.push('・' + r.name + ' ' + r.costT + '（累計 ' + r.cum + '：' + r.dew + ' 個露水、' + r.lb + ' LIVE BONUS、大罐 ' + r.can + '）')); }
+      if (v.bpHasFx) { L.push('', '■ 生日家具（' + v.bpFxTotal + '）'); v.bpFxRows.forEach(r => L.push(' · ' + r.name + ' ' + r.costT + '（累計 ' + r.cum + '：' + r.dew + ' 個露水、' + r.lb + ' LIVE BONUS、大罐 ' + r.can + '）')); }
       L.push('', '■ 開滿 ' + v.bpMaxReq + ' 朵的獎勵：LIVE BONUS 飲料 ' + v.bpCanN + ' 罐、' + v.bpExpTk + '（' + v.bpExpN + ' EXP，可把一張卡從 Lv1 升到 ' + v.bpExpLv + '）、' + v.bpSklTk);
       L.push('', '■ 常見問題'); v.bpQa.forEach(x => L.push('Q：' + x.q, 'A：' + x.a, ''));
       L.push('（雙葉掉落量為社群實測；期間、加成與獎勵讀自遊戲 master）', location.origin + '/app.html?page=bdayparty');

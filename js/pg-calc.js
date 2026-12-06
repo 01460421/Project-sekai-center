@@ -65,7 +65,7 @@ export function pgCalcMembers() {
       let { calcFields, calcInputTitle, formulaNote, formulaText, planDaysNote, resultLabel, resultStats, resultSub, resultValue } = _L;
       const { epR, hours, left, modeLabels, pl, planDays, plays, song } = _L;
       if (s.ctab === 'ep') {
-        calcInputTitle = 'EP 精算參數';
+        calcInputTitle = '活動 P 精算參數';
         // 平均技能倍率／S6 倍率上面共用設定已經有一組，這裡不再放第二組（以前兩組並排，不知道該改哪一組）；
         // 分數欄只在「直接輸入分數」時出現，選「由綜合力推算」時填了也不會生效
         calcFields = (s.scoreMode === 'direct' ? [{ k: 'score', label: '分數（直接輸入）', value: s.score }] : []).concat([
@@ -75,9 +75,9 @@ export function pgCalcMembers() {
         resultValue = this.n(epR.ep);
         resultSub = modeLabels[s.mode] + ' · 加成 ' + s.bonus + '% · R' + epR.rate + ' · 體力 ' + s.energy + '（×' + epR.F + '）';
         resultStats = [
-          { l: 'EP / 分鐘', v: this.n(epR.perMin), sub: '含載入 +15s' },
-          { l: 'EP / 小時', v: this.short(epR.perHour), sub: '不間斷周回' },
-          { l: '每體力 EP', v: this.n(epR.perEnergy), sub: '省體力指標' },
+          { l: '活動 P / 分鐘', v: this.n(epR.perMin), sub: '含載入 +15s' },
+          { l: '活動 P / 小時', v: this.short(epR.perHour), sub: '不間斷周回' },
+          { l: '每體力活動 P', v: this.n(epR.perEnergy), sub: '省體力指標' },
           { l: '推算分數', v: this.short(epR.score), sub: s.scoreMode === 'direct' ? '直接輸入' : '由綜合力推算' }
         ];
         formulaText = epR.detail;
@@ -90,15 +90,15 @@ export function pgCalcMembers() {
         // 大卡跟下面排行表用同一個「歌長＋每場間隔」：以前大卡用載入 15 秒、表格用間隔 50 秒，同一首歌兩個數字對不起來
         const effCyc = epR.time + (+s.interval || 50), effPH = effCyc > 0 ? Math.round(epR.ep * 3600 / effCyc) : 0;
         resultLabel = '目前選曲效率';
-        resultValue = this.short(effPH) + ' EP/h';
+        resultValue = this.short(effPH, ' P/h');
         resultSub = (song ? song.t : '未選曲') + ' · ' + epR.time + 's ＋ 間隔 ' + (+s.interval || 50) + 's · R' + epR.rate;
         resultStats = [
-          { l: '每局 EP', v: this.n(epR.ep), sub: modeLabels[s.mode] },
-          { l: '每分 EP', v: this.n(effCyc > 0 ? Math.round(epR.ep * 60 / effCyc) : 0), sub: '含間隔' },
+          { l: '每局活動 P（EP）', v: this.n(epR.ep), sub: modeLabels[s.mode] },
+          { l: '每分鐘活動 P', v: this.n(effCyc > 0 ? Math.round(epR.ep * 60 / effCyc) : 0), sub: '含間隔' },
           { l: '每小時場次', v: (3600 / (epR.time + (+s.interval || 50))).toFixed(1), sub: '間隔 ' + s.interval + 's' },
           { l: '每小時體力', v: this.n(Math.round((+s.energy || 0) * 3600 / (epR.time + (+s.interval || 50)))), sub: '體力 ' + s.energy + '/場' }
         ];
-        formulaText = 'EP/h = 每局 EP × 3600 ÷ (歌長 + 間隔)';
+        formulaText = '每小時活動 P ＝ 每局活動 P × 3600 ÷（歌長＋間隔）';
         formulaNote = '排行依所選難度與模式重算全曲庫；間隔含結算與選歌時間，車隊常用 45–60 秒。';
       } else if (s.ctab === 'moyu') {
         calcInputTitle = '摸魚表參數';
@@ -121,19 +121,19 @@ export function pgCalcMembers() {
       } else if (s.ctab === 'plan') {
         calcInputTitle = '活動試算';
         calcFields = [
-          { k: 'goal', label: '目標 EP', value: s.goal },
-          { k: 'cur', label: '目前 EP', value: s.cur },
+          { k: 'goal', label: '目標活動 P', value: s.goal },
+          { k: 'cur', label: '目前活動 P', value: s.cur },
           { k: 'planHrs', label: '每天可玩（小時）', value: s.planHrs }
         ];
         resultLabel = '需要場次';
         resultValue = plays ? this.n(plays) : '—';
-        resultSub = '距目標 ' + this.short(left) + ' EP · 每局 ' + this.n(epR.ep) + ' EP';
+        resultSub = '距目標 ' + this.short(left) + ' P · 每局 ' + this.n(epR.ep) + ' P';
         resultStats = [
           { l: '所需時間', v: hours >= 1 ? hours.toFixed(1) + ' h' : Math.round(pl.totalMin) + ' 分', sub: '每局 ' + Math.round(epR.cycle) + 's' },
           { l: '需要體力', v: this.n(pl.totalEnergy), sub: '每場 ' + s.energy + ' 體力' },
           { l: '差引體力', v: this.n(pl.net), sub: '已扣可回復 ' + this.n(pl.recoverable) },
-          { l: '石換體約', v: this.n(pl.crystal), sub: '每 10 體 100 石' },
-          { l: '約合台幣', v: 'NT$' + this.n(pl.twd), sub: s.jRate + ' 石/元 · 每 NT$1 ≈ ' + this.n(pl.epPerTwd) + ' 活動P' }
+          { l: '水晶換體力約', v: this.n(pl.crystal), sub: '每 10 體力 100 顆水晶' },
+          { l: '約合台幣', v: 'NT$' + this.n(pl.twd), sub: s.jRate + ' 顆水晶／元 · 每 NT$1 ≈ ' + this.n(pl.epPerTwd) + ' 活動 P' }
         ];
         const pi = this.planInfo();
         if (pi.active && plays) resultStats.unshift(
@@ -156,8 +156,8 @@ export function pgCalcMembers() {
           }
           planDaysNote = '每天 ' + this.n(Math.ceil(plays / days)) + ' 場、自然回復 48 體力／天' + (canE ? '＋罐子攤 ' + this.n(Math.round(canE)) + '／天' : '') + (cap ? '；每天可玩 ' + cap + ' 小時' : '') + '。體力「缺」的天要補罐或用石。';
         }
-        formulaText = '場次 = ⌈(目標 − 目前) ÷ 每局 EP⌉；時間 = 場次 × (歌長 + ' + this.ohOf(s.mode) + 's)';
-        formulaNote = '可回復體力 = 自然回復小時×2 ＋ 大罐×10 ＋ 小罐×5 ＋ 石×10。';
+        formulaText = '場次 = ⌈(目標 − 目前) ÷ 每局活動 P⌉；時間 = 場次 × (歌長 + ' + this.ohOf(s.mode) + 's)';
+        formulaNote = '可回復體力 = 自然回復小時×2 ＋ 大罐×10 ＋ 小罐×5 ＋ 水晶×10。';
       } else if (s.ctab === 'mult') {
         calcInputTitle = '推隊倍率';
         calcFields = [
@@ -193,10 +193,10 @@ export function pgCalcMembers() {
           { l: '距天井', v: this.short(g.toCeil), sub: '水晶' },
           (+s.gcDays || 0) > 0 ? { l: '屆時水晶', v: this.short(gb.then), sub: (+s.gcDays || 0) + ' 天後 · 可抽 ' + this.n(gb.pulls) + ' 次' }
             : { l: '目前水晶', v: this.short(gb.then), sub: '可抽 ' + this.n(gb.pulls) + ' 次 · 點卡池清單自動帶入天數' },
-          { l: '天井差額', v: gb.lack ? this.short(gb.lack) : '足夠', sub: gb.lack ? ('約 NT$' + this.n(gb.twd) + '（' + s.jRate + ' 石/元）') : '不用儲值' }
+          { l: '天井差額', v: gb.lack ? this.short(gb.lack) : '足夠', sub: gb.lack ? ('約 NT$' + this.n(gb.twd) + '（' + s.jRate + ' 顆水晶／元）') : '不用儲值' }
         ];
         formulaText = 'P(N) = 1 − (1 − ' + g.p + ')^N';
-        formulaNote = g.note + '。4★ 3%、Fes 6%、指定 PU 每張 0.4%；單抽 300 水晶。';
+        formulaNote = g.note + '。★4 3%、Fes 6%、指定 PU 每張 0.4%；單抽 300 水晶。';
       } else if (s.ctab === 'support') {
         calcInputTitle = '應援活動';
         calcFields = [
@@ -266,8 +266,8 @@ export function pgCalcMembers() {
            概念與計算源自 good果汁 改良的控分表（原作 SYLVIA0x0）。 */
         calcInputTitle = '控分（反推達成方案）';
         calcFields = [
-          { k: 'ctrlNow', label: '目前活動P', value: s.ctrlNow },
-          { k: 'ctrlGoal', label: '目標活動P', value: s.ctrlGoal },
+          { k: 'ctrlNow', label: '目前活動 P', value: s.ctrlNow },
+          { k: 'ctrlGoal', label: '目標活動 P', value: s.ctrlGoal },
           { k: 'bonus', label: '活動加成 %（留原值＝就用這個加成）', value: s.bonus }
         ];
         const now = Math.max(0, +s.ctrlNow || 0), goal = Math.max(0, +s.ctrlGoal || 0);
@@ -364,12 +364,12 @@ export function pgCalcMembers() {
             ? ('目前 ' + this.n(now) + ' → 目標 ' + this.n(goal) + ' · 加成 ' + bo + '% · ' + plans.length + ' 種組合')
             : (D === 0 ? '剛好等於目標' : ('超過目標 ' + this.n(-D) + ' P')));
         resultStats = [];
-        formulaText = '單局活動P ＝ ⌊(100 ＋ ⌊歌曲分數 / 20,000⌋) × (1 ＋ 加成/100)⌋ × 火倍率';
+        formulaText = '單局活動 P ＝ ⌊(100 ＋ ⌊歌曲分數 / 20,000⌋) × (1 ＋ 加成/100)⌋ × 火倍率';
         formulaNote = (D > MAX_D
           ? '請把差額縮到 ' + this.n(MAX_D) + ' 以內再算 —— 差額大的時候直接照平常打就好，控分是為了最後精準收尾。'
-          : D <= 0 ? '把目標活動P 設得比目前高，就會列出達成方案。'
+          : D <= 0 ? '把目標活動 P 設得比目前高，就會列出達成方案。'
           : plans.length
-            ? '可以分段：不同火倍率混搭常常比單一配置更容易湊到剛好。分數只要落在該段區間內，活動P 就會命中該段的值。'
+            ? '可以分段：不同火倍率混搭常常比單一配置更容易湊到剛好。分數只要落在該段區間內，活動 P 就會命中該段的值。'
             : '這個差額用目前加成湊不出剛好的數字。下方列出最接近、且能精準命中的加成（加成可用換卡微調）。')
           + '　控分表原始資料（独りんぼエンヴィー／蝦・單人 0 體）：good果汁 改良、原作 SYLVIA0x0。';
       } else {
@@ -459,7 +459,7 @@ export function pgCalcMembers() {
         ctrlOver: !!this._ctrlOver,
         ctrlAlts: (this._ctrlAlts || []).slice(0, 6).map(x => ({
           bonus: '加成 ' + x.bonus + '%',
-          detail: (x.f === 0 ? '不用火' : '火 ' + x.f) + ' × ' + x.n + ' 局・分數 '
+          detail: (x.f === 0 ? '不用火' : '火 ' + x.f) + ' × ' + x.n + ' 局 · 分數 '
             + this.n(x.s1) + ' ～ ' + this.n(x.s2),
         })),
         ctrlHasAlts: !!(this._ctrlAlts || []).length,
@@ -491,7 +491,7 @@ export function pgCalcMembers() {
         planNoTiers: s.ctab === 'plan' && !this.planTierChips(s).length,
         planCanCur: (s.pdata || {}).myScore != null,
         planMyScore: this.short((s.pdata || {}).myScore || 0),
-        planTierNote: '點一段把「預測終線」帶入目標 EP' + ((this.planInfo().active) ? '，並依剩餘 ' + this.planInfo().daysLeft + ' 天攤成每天要打的場數。' : '。'),
+        planTierNote: '點一段把「預測終線」帶入目標活動 P' + ((this.planInfo().active) ? '，並依剩餘 ' + this.planInfo().daysLeft + ' 天攤成每天要打的場數。' : '。'),
         hasGcUpcoming: s.ctab === 'gacha' && this.gcUpcoming(s).length > 0,
         gcUpcoming: s.ctab === 'gacha' ? this.gcUpcoming(s) : [],
         calcPresetChips: (s.calcPresets || []).map(p => ({ n: p.n })),
@@ -508,11 +508,11 @@ export function pgCalcMembers() {
           { k: 'lCan', label: '大罐（×10）', value: s.lCan },
           { k: 'sCan', label: '小罐（×5）', value: s.sCan },
           { k: 'crys', label: '石換體（×10）', value: s.crys },
-          { k: 'jRate', label: '水晶 CP（石/元）', value: s.jRate }
+          { k: 'jRate', label: '水晶 CP（顆／元）', value: s.jRate }
         ],
-        planSummary: '約合 NT$' + this.n(pl.twd) + '（每 NT$1 ≈ ' + this.n(pl.epPerTwd) + ' 活動P）｜需要 ' + this.n(pl.totalEnergy) + ' 體力，可回復 ' + this.n(pl.recoverable) + '（自然 ' + (+s.natHr || 0) * 2 + '／大罐 ' + (+s.lCan || 0) * 10 + '／小罐 ' + (+s.sCan || 0) * 5 + '／石 ' + (+s.crys || 0) * 10 + '），差引 ' + this.n(pl.net) + ' 體力 ≈ ' + this.n(pl.crystal) + ' 石。',
+        planSummary: '約合 NT$' + this.n(pl.twd) + '（每 NT$1 ≈ ' + this.n(pl.epPerTwd) + ' 活動 P）｜需要 ' + this.n(pl.totalEnergy) + ' 體力，可回復 ' + this.n(pl.recoverable) + '（自然 ' + (+s.natHr || 0) * 2 + '／大罐 ' + (+s.lCan || 0) * 10 + '／小罐 ' + (+s.sCan || 0) * 5 + '／水晶 ' + (+s.crys || 0) * 10 + '），差引 ' + this.n(pl.net) + ' 體力 ≈ ' + this.n(pl.crystal) + ' 顆水晶。',
         calcTabs: [
-          { v: 'ep', n: 'EP 精算' }, { v: 'eff', n: '效率排行' }, { v: 'moyu', n: '摸魚表' }, { v: 'plan', n: '活動試算' },
+          { v: 'ep', n: '活動 P 精算' }, { v: 'eff', n: '效率排行' }, { v: 'moyu', n: '摸魚表' }, { v: 'plan', n: '活動試算' },
           { v: 'mult', n: '推隊倍率' }, { v: 'gacha', n: '抽卡天井' },
           { v: 'support', n: '應援活動' }, { v: 'mysekai', n: 'MySekai' }, { v: 'stam', n: '體力回復' }, { v: 'rank', n: '排位賽' }, { v: 'ctrl', n: '控分速查' }
         ].map(t => Object.assign({}, t, seg(s.ctab === t.v), { on: s.ctab === t.v ? 'true' : 'false' })),

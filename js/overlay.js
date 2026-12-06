@@ -48,11 +48,22 @@ const root = document.documentElement;
 let A = null, raw = null;
 
 /* ================= 一、彈窗排隊 ================= */
-const SK = 'sekai-ov', MAX = 2, GAP = 700;
-const PR = { guide: 100, lang: 90, survey: 80, roles: 40, hptip: 35, week: 31, spot: 30, app: 20 };
+const SK = 'sekai-ov', MAX = 1, GAP = 700;
+/* 一次造訪最多一個主動提示（以前兩個：引導關掉馬上又跳問卷）。例外：英日瀏覽器先問語言，選完接著開引導，算同一個「第一次來」的流程。
+   語言提示排在引導前面：英文瀏覽器的人以前先看到四步全中文的引導，關掉才問要不要切英文 */
+const PR = { lang: 110, guide: 100, survey: 80, roles: 40, hptip: 35, week: 31, spot: 30, app: 20 };
 const BLOCK = '#boot,#sc-intro,.sb[role=dialog],.oshi[role=dialog],.sv[role=dialog],.amp-full,.hp-panel,.more-sheet,.cmdk,.modal';
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; };
 const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; };
+/* 第幾次造訪（js/rate.js 記的 vis；這個分頁還沒被它算進去就 +1）。第一次來只出引導與語言提示，問卷卡、新功能提示延到下次 */
+let FIRST = null;
+function firstVisit() {
+  if (FIRST != null) return FIRST;
+  let v = 0; try { v = +(JSON.parse(ls('sekai-rate') || '{}').vis) || 0; } catch (e) {}
+  FIRST = v + (ss('sekai-rate-s') ? 0 : 1) <= 1 && !ls('sekai-guide-hide') && !ls('sekai-hp-tip') && !ls('sekai-survey-later');
+  return FIRST;
+}
+const FIRST_OK = ['guide', 'lang'];
 function sess() { try { const o = JSON.parse(ss(SK) || 'null'); if (o && Array.isArray(o.ids)) return Object.assign({ n: 0, def: [] }, o); } catch (e) {} return { n: 0, ids: [], def: [] }; }
 const sessSave = o => ss(SK, JSON.stringify(o));
 
@@ -61,7 +72,7 @@ const queue = new Map();        // id → item（還沒輪到）
 const ext = new Set();          // 使用者自己打開的（不排隊、不算數）：開著時自動提示先等
 const pend = {};                // 開站時「應該快要出現」的高優先提示：{ id: { p, until } }，在 until（performance.now）之前低優先的先等
 
-const quotaFull = id => { const s = sess(); return s.n >= MAX && !s.ids.includes(id); };
+const quotaFull = id => { const s = sess(); return (s.n >= MAX || (firstVisit() && !FIRST_OK.includes(id))) && !s.ids.includes(id); };
 // 擋住這個提示的全螢幕層：提示自己就畫在裡面的（inside，例如播放器曲庫裡的小提示）不算
 const blockedFor = (it, bl) => bl.some(el => !(it.inside && el.matches(it.inside)));
 // 誰先：情境提示（ctx）排在頁面卡片（passive）前面（使用者剛打開那個元件，卡片晚點再出也不要緊）；其他照優先順序
@@ -87,16 +98,16 @@ function pump0() {
   for (;;) {
     let it = null, wait = false;
     for (const x of queue.values()) {
-      if (blockedFor(x, bl)) { wait = true; continue; }
+      if (blockedFor(x, bl) || (x.ready && !safe(x.ready, true))) { wait = true; continue; }
       if (before(x, it)) it = x;
     }
     if (!it) { if (wait) later(600); break; }
     if (it.valid && !safe(it.valid, true)) { queue.delete(it.id); continue; }
     const w = pendHigher(it.priority);
     if (w) { later(w + 30); break; }
-    const s = sess();
-    if (!s.ids.includes(it.id)) {
-      if (s.n >= MAX) {   // 這次造訪的額度用完：延到下次
+    const s = sess(), chain = it.id === 'guide' && s.ids.length === 1 && s.ids[0] === 'lang';   // 語言提示之後的引導：同一個流程，不另算
+    if (!s.ids.includes(it.id) && !chain) {
+      if (s.n >= MAX || (firstVisit() && !FIRST_OK.includes(it.id))) {   // 這次造訪的額度用完：延到下次
         queue.delete(it.id);
         if (!s.def.includes(it.id)) { s.def.push(it.id); sessSave(s); }
         safe(it.defer);
@@ -216,7 +227,6 @@ function hookState() {
 // 開站時「快要出現」的：引導在開站約 0.9 秒、語言提示約 2.6 秒才跳，在那之前低優先的先等，免得問卷卡先出來又被收掉
 function predict() {
   const now = performance.now();
-  if (!ls('sekai-guide-hide') && ss('sekai-guide-seen') && !ss('sekai-ov-g') && !A.state.guide && now < 3500) pend.guide = { p: PR.guide, until: 3500 };
   const nav = String((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase();
   if (/^(en|ja)/.test(nav) && !ls('sekai-lang') && ls('sekai-lang-hint') && !ls('sekai-ov-lh') && !A.state.langHint && now < 6500) pend.lang = { p: PR.lang, until: 6500 };
 }
@@ -354,7 +364,7 @@ function resolve() {
 }
 let rq = 0, idleT = 0;
 function soon() { if (!rq) rq = requestAnimationFrame(() => { rq = 0; tick(); }); }
-function tick() { try { scanCards(); } catch (e) {} try { resolve(); } catch (e) {} }
+function tick() { try { scanCards(); } catch (e) {} try { resolve(); } catch (e) {} try { guideFocus(); svLater(); } catch (e) {} }
 
 // 按住唱片：先把抬高量收進它自己的 top（不然拖的時候會差一截）；桌寵開始拖之後改用 top 定位，margin-bottom 自然失效
 function pressBind() {
@@ -371,12 +381,59 @@ function pressBind() {
   addEventListener('pointermove', () => { if (held && held.classList.contains('pet') && held.classList.contains('drag') && S.pet) setVar('pet', 0); }, { passive: true, capture: true });
 }
 
+/* ================= 三、第一次進站的功能引導 =================
+   以前主程式開站 0.9 秒就自己把引導蓋上來（首頁還沒畫好、英文瀏覽器的語言提示排在後面）。現在由這裡排隊：
+   首頁主視覺畫好、開站動畫收掉之後才開；英日瀏覽器先問語言（PR.lang 較高），選完再開，引導就是選好的語言。
+   「略過」「開始使用」都等於不再顯示（以前另有一個「不再於此瀏覽器顯示」勾選框，兩個關閉方式意思重疊）。
+   四步的文案也放這裡（蓋掉主程式的 GUIDE）：觸控裝置不教 ⌘K，側欄／底部欄照 NAV_SECTIONS 現場產生，不會再寫錯入口數。 */
+const coarse = () => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return false; } };
+function guideSteps() {
+  const m = !!(A.state && A.state.mobile), secs = A.NAV_SECTIONS || [];
+  const fams = secs.reduce((n, x) => n + x[1].length, 0);
+  return [
+    { t: '歡迎來到 SEKAI 資源中心', b: '先挑一個喜歡的顯示版本，之後可在設定更換。', k: '', pick: 'skin' },
+    coarse()
+      ? { t: '搜尋什麼都從這裡開始', b: '點首頁上方的搜尋列：功能、歌曲、角色、活動期數與設定都搜得到，也聽得懂玩家的說法（摸魚、T100、交換所），還能直接輸入「ep 1500000」這種算式。', k: '' }
+      : { t: '搜尋什麼都從這裡開始', b: '點首頁上方的搜尋列，或按 ⌘K（Windows 用 Ctrl K）、鍵盤上的「/」：功能、歌曲、角色、活動期數與設定都搜得到，也聽得懂玩家的說法（摸魚、T100、交換所），還能直接輸入「ep 1500000」這種算式。', k: '⌘ K' },
+    { t: secs.length + ' 個空間：' + secs.map(x => x[0]).join('、'),
+      b: secs.map(x => x[0] + '：' + x[1].map(f => f[1]).join('、')).join('；') + '。'
+        + (m ? '共 ' + fams + ' 個入口：底部欄切換空間，「更多」裡是全部入口；點進入口後，用頁首的分頁籤切換同一類的頁面。'
+             : '共 ' + fams + ' 個入口：側欄照這幾個空間排列；點進入口後，用頁首的分頁籤切換同一類的頁面。'), k: '' },
+    { t: '把首頁變成你的', b: m
+        ? '綁定玩家 ID 之後，首頁會顯示你的名次、時速與周回；搜尋列旁的齒輪「自訂首頁」可以調整區塊順序、選要顯示哪些數字與快速入口。主題、顯示版本、語言、伺服器與備份，都在底部欄「我的」裡的「帳號與設定」。'
+        : '綁定玩家 ID 之後，首頁會顯示你的名次、時速與周回；搜尋列旁的齒輪「自訂首頁」可以調整區塊順序、選要顯示哪些數字與快速入口。主題、顯示版本、語言、伺服器與備份，都在側欄「我的」裡的「帳號與設定」。', k: '' },
+  ];
+}
+function guideBoot() {
+  try { Object.defineProperty(A, 'GUIDE', { configurable: true, get: guideSteps }); } catch (e) {}
+  if (ls('sekai-guide-hide') || ss('sekai-guide-seen') || ss('sekai-ov-g')) return;
+  const pg = A.state && A.state.page; if (pg && pg !== 'home') return;   // 深連結進其他頁不打擾
+  ss('sekai-guide-seen', '1');
+  request(Object.assign(stateItem('guide', 'guide', { step: 0 }), {
+    valid: () => !A.state.page || A.state.page === 'home',
+    // 首頁主視覺畫好、開站動畫收掉才開，不再一進站就蓋住空白畫面
+    ready: () => performance.now() > 1400 && !document.querySelector('#boot:not(.out)') && !!document.querySelector('.sc-page'),
+  }));
+}
+/* 引導是對話框：打開時焦點移進去（下一步鈕），Tab 只在框裡循環（js/app.js 的 Tab 圈住 #guideDlg）、關掉後焦點回原處 */
+let gEl = null, gBack = null;
+function guideFocus() {
+  const d = document.getElementById('guideDlg');
+  if (d === gEl) return;
+  if (d && !gEl) { gBack = document.activeElement; const b = d.querySelector('[data-guide-next]') || d; setTimeout(() => { try { b.focus({ preventScroll: true }); } catch (e) {} }, 60); }
+  if (!d && gEl && gBack && document.contains(gBack)) { try { gBack.focus({ preventScroll: true }); } catch (e) {} }
+  gEl = d;
+}
+/* 問卷入口：首頁問卷卡＋「更多」裡一處就夠。頁首與側欄的入口只在按過「之後再說」（卡片收起來）後才出現，免得一個畫面三處都在催 */
+function svLater() { root.classList.toggle('sv-later', !!ls('sekai-survey-later') && !ls('sekai-survey-done')); }
+
 export function mount(app) {
   if (A || !app || typeof app.setState !== 'function') return api;
   A = app;
   const st = document.createElement('style'); st.id = 'ov-css'; st.textContent = CSS; document.head.appendChild(st);
   predict();
   hookState();
+  guideBoot();
   try { app._overlay = api; window.sekaiOverlay = api; } catch (e) {}
   new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
   new MutationObserver(soon).observe(root, { attributes: true, attributeFilter: ['class'] });

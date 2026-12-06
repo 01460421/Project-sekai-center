@@ -43,16 +43,16 @@ const DICT = [
   ['進階計算', 'Advanced Calc', '詳細計算'], ['儲值分析', 'Shop Analysis', '課金分析'], ['教學大全', 'Guides', 'ガイド集'], ['抽卡模擬', 'Gacha Simulator', 'ガチャシミュレーター'],
   ['收集室', 'Collection Room', 'コレクションルーム'], ['收集率', 'Collection Rate', '収集率'], ['分析中心', 'Analysis', '分析センター'], ['資源連結', 'Resources', 'リンク集'],
   ['榜線資料庫', 'Border Database', 'ボーダーデータベース'], ['製作與致謝', 'Credits', 'クレジット'], ['功能介紹', 'Features', '機能紹介'], ['私車排班', 'Room Scheduling', '車シフト'],
-  ['菜根機器人', 'Caigen Bot', '菜根ボット'], ['管理後台', 'Admin', '管理画面'], ['站內助手', 'Site Assistant', 'サイトアシスタント'], ['通知', 'Notifications', '通知'],
+  ['菜根機器人', 'Caigen Bot', '菜根ボット'], ['管理後台', 'Admin', '管理画面'], ['站內助手', 'Site Assistant', 'サイトアシスタント'], ['快速回答', 'Quick answers', 'クイック回答'], ['SEKAI 小幫手', 'SEKAI Helper', 'SEKAI ヘルパー'], ['關閉小幫手', 'Close helper', 'ヘルパーを閉じる'], ['小幫手：快速回答、AI 助手與留言給 omega', 'Helper: quick answers, AI assistant and messages to omega', 'ヘルパー：クイック回答・AI アシスタント・omega へのメッセージ'], ['小幫手按鈕', 'Helper button', 'ヘルパーボタン'], ['通知', 'Notifications', '通知'],
   ['提問所', 'Q&A Board', '質問掲示板'], ['卡片技能庫', 'Card Skills', 'カードスキル一覧'], ['卡面下載', 'Card Art', 'カードイラスト'], ['WL 後排加成', 'WL Support Bonus', 'WL サポート補正'],
-  ['理論技能倍率表', 'Skill Multiplier Table', '理論スキル倍率表'], ['月卡玩偶', 'Monthly Plushies', '月パスぬいぐるみ'], ['加分卡參考', 'Bonus Cards', 'ボーナスカード'],
+  ['理論技能倍率表', 'Skill Multiplier Table', '理論スキル倍率表'], ['月卡玩偶', 'Monthly Plushies', '月パスぬいぐるみ'], ['加成卡參考', 'Bonus Cards', 'ボーナスカード'],
   ['玩家查詢', 'Player Lookup', 'プレイヤー検索'], ['活動分布', 'Event Timeline', 'イベント分布'], ['角色圖鑑', 'Characters', 'キャラクター図鑑'], ['家具圖鑑', 'Fixtures', '家具図鑑'],
   ['豆森對話', 'MySekai Talks', 'マイセカイ会話'], ['素材圖鑑', 'Materials', '素材図鑑'], ['一格漫畫', 'One-frame Comics', '1コマ漫画'], ['原聲帶', 'Soundtrack', 'サウンドトラック'],
   ['虛擬 Live', 'Virtual Lives', 'バーチャルライブ'], ['遊戲公告', 'Game News', 'ゲームのお知らせ'], ['劇情閱讀器', 'Story Reader', 'ストーリーリーダー'], ['猜角色', 'Guess the Character', 'キャラ当て'],
   ['猜封面', 'Guess the Jacket', 'ジャケット当て'], ['貼圖製作器', 'Sticker Maker', 'スタンプメーカー'], ['樂曲追加圖產生器', 'New Song Card Maker', '楽曲追加画像メーカー'], ['譜面預覽產生器', 'Chart Preview Maker', '譜面プレビューメーカー'],
   // 頁面說明
   ['當期活動、遊戲通知、主要卡池與我的進度', 'Current event, game news, featured gacha and my progress', '開催中のイベント、お知らせ、注目ガチャと自分の進捗'],
-  ['本期活動一頁看完：倒數、我的名次、榜線預測、當期卡池、加分卡與劇情', 'This event on one page: countdown, my rank, border forecast, gacha, bonus cards and story', '今回のイベントを1ページで：カウントダウン、順位、ボーダー予測、ガチャ、特効カード、ストーリー'],
+  ['本期活動一頁看完：倒數、我的名次、榜線預測、當期卡池、加成卡與劇情', 'This event on one page: countdown, my rank, border forecast, gacha, bonus cards and story', '今回のイベントを1ページで：カウントダウン、順位、ボーダー予測、ガチャ、特効カード、ストーリー'],
   ['任一期活動的時程、加成屬性與角色、活動卡（抽卡／活動商店）、排名獎勵，WL 章節與嘉年華隊伍', 'Any event: schedule, bonus attribute and characters, event cards, ranking rewards, WL chapters and Carnival teams', '任意のイベントの日程、ボーナス属性とキャラ、イベントカード、ランキング報酬、WL 章とチアフルカーニバル'],
   ['日服目前的版本、進行中的活動與即時榜線、開放中的卡池、新曲，以及網路上的日服資源', 'JP server version, current event with live borders, open gacha, new songs and community resources', '日本版のバージョン、開催中のイベントとリアルタイムボーダー、開催中のガチャ、新曲、ネット上のリソース'],
   ['切到日服時的首頁：日服版本、進行中的活動與即時榜線、開放中的卡池與新曲', 'Home in JP mode: version, current event with live borders, open gacha and new songs', '日本版モードのホーム：バージョン、開催中のイベントとボーダー、ガチャ、新曲'],
@@ -100,15 +100,15 @@ const DICT = [
   ['伺服器與語言', 'Server and language', 'サーバーと言語'], ['這期的加成', 'This event\'s bonuses', '今回のボーナス'], ['日服 master', 'JP master', '日本版マスター'],
   ['Haruki 日服追蹤器', 'Haruki JP tracker', 'Haruki 日本版トラッカー'], ['依公開時間', 'By release date', '公開日順'], ['日服已公布', 'Announced in JP', '日本版で発表済み'],
   ['網路上整理好的日服工具與資料站', 'JP tools and data sites from the community', 'コミュニティの日本版ツールとデータサイト'], ['整站切到日服 →', 'Switch the whole site to JP →', 'サイト全体を日本版に →'],
-  ['已結算・等待公布', 'Closed · awaiting results', '集計中・結果発表待ち'], ['已結束', 'Ended', '終了'], ['日服現況載入中…', 'Loading JP status…', '日本版の現況を読み込み中…'],
+  ['已結算 · 等待公布', 'Closed · awaiting results', '集計中・結果発表待ち'], ['已結束', 'Ended', '終了'], ['日服現況載入中…', 'Loading JP status…', '日本版の現況を読み込み中…'],
   ['馬拉松', 'Marathon', 'マラソン'], ['歡樂嘉年華', 'Cheerful Carnival', 'チアフルカーニバル'], ['混活', 'Mixed', '混合'], ['限定／PU', 'Limited / Pick-up', '限定・ピックアップ'], ['一般', 'Standard', '通常'],
   ['官方', 'Official', '公式'], ['資料庫', 'Databases', 'データベース'], ['Wiki 與攻略', 'Wikis & guides', 'Wiki・攻略'], ['榜線', 'Borders', 'ボーダー'], ['開放資料', 'Open data', 'オープンデータ'],
   ['卡片', 'Cards', 'カード'], ['角色', 'Characters', 'キャラクター'], ['活動', 'Events', 'イベント'], ['卡池', 'Gacha', 'ガチャ'],
   // 線上客服
   ['SEKAI 線上客服', 'SEKAI Help', 'SEKAI サポート'], ['小幫手', 'Helper', 'ヘルパー'], ['AI 助手', 'AI Assistant', 'AI アシスタント'], ['留言', 'Messages', 'メッセージ'],
-  ['即時回覆・不用登入、不花額度', 'Instant answers · no sign-in, no quota', '即答・ログイン不要・回数制限なし'],
-  ['omega 通常一天內回覆・回覆會亮紅點', 'Replies usually within a day · you\'ll see a red dot', '通常 1 日以内に返信・返信は赤い点でお知らせ'],
-  ['AI 助手待命中・會自己查站上的資料', 'AI assistant ready · looks up site data itself', 'AI アシスタント待機中・サイトのデータを自分で調べます'],
+  ['即時回覆 · 不用登入、不花額度', 'Instant answers · no sign-in, no quota', '即答・ログイン不要・回数制限なし'],
+  ['omega 通常一天內回覆 · 回覆會亮紅點', 'Replies usually within a day · you\'ll see a red dot', '通常 1 日以内に返信・返信は赤い点でお知らせ'],
+  ['AI 助手待命中 · 會自己查站上的資料', 'AI assistant ready · looks up site data itself', 'AI アシスタント待機中・サイトのデータを自分で調べます'],
   ['登入並核准後可以使用', 'Available after sign-in and approval', 'ログインと承認後に利用できます'], ['重新開始', 'Start over', '最初から'], ['新對話', 'New chat', '新しい会話'],
   ['＋ 寫一則新留言', '+ New message', '＋ 新しいメッセージ'], ['功能建議', 'Suggestion', '機能の提案'], ['問題回報', 'Bug report', '不具合の報告'], ['資料有誤', 'Wrong data', 'データの誤り'], ['其他', 'Other', 'その他'],
   ['登入後就能問 AI 助手', 'Sign in to ask the AI assistant', 'ログインすると AI アシスタントに質問できます'], ['登入後留言給 omega', 'Sign in to message omega', 'ログインして omega にメッセージ'],
@@ -125,16 +125,18 @@ const DICT = [
 
 /* 帶數字的固定句型：[正規式, English, 日本語]（$1… 照原文帶入） */
 const PATTERNS = [
-  [/^(\d+)天 (\d+:\d{2}(?::\d{2})?)$/, '$1d $2', '$1日 $2'],
+  [/^(\d+) ?天 (\d+:\d{2}(?::\d{2})?)$/, '$1d $2', '$1日 $2'],
+  [/^([\d.]+) 小時$/, '$1h', '$1時間'],
+  [/^(.+)：第 (\d+) 天／共 (\d+) 天$/, '$1: day $2 of $3', '$1：$2日目／全$3日'], [/^今天是(.+)的生日$/, 'Today is $1’s birthday', '今日は$1の誕生日'],
   [/^(\d+) 天 (\d+) 小時$/, '$1d $2h', '$1日 $2時間'], [/^(\d+) 小時 (\d+) 分$/, '$1h $2m', '$1時間 $2分'], [/^(\d+) 分$/, '$1 min', '$1分'],
   [/^剩 (.+)$/, '$1 left', '残り $1'], [/^(.+)後開放$/, 'opens in $1', '$1後に開始'], [/^(.+)後公開$/, 'out in $1', '$1後に公開'], [/^(.+)後開始$/, 'starts in $1', '$1後に開始'],
-  [/^第 (\d+) 期・(.+)$/, 'Event $1 · $2', '第$1回・$2'], [/^第 (\d+) 期$/, 'Event $1', '第$1回'], [/^第 (\d+) 章・(.+)$/, 'Ch. $1 · $2', '第$1章・$2'],
-  [/^(\d+) 個開放中・(\d+) 個即將開放$/, '$1 open · $2 coming', '開催中 $1・予定 $2'], [/^(\d+) 個開放中$/, '$1 open', '開催中 $1'],
+  [/^第 (\d+) 期(?: · |・)(.+)$/, 'Event $1 · $2', '第$1回・$2'], [/^第 (\d+) 期$/, 'Event $1', '第$1回'], [/^第 (\d+) 章(?: · |・)(.+)$/, 'Ch. $1 · $2', '第$1章・$2'],
+  [/^(\d+) 個開放中(?: · |・)(\d+) 個即將開放$/, '$1 open · $2 coming', '開催中 $1・予定 $2'], [/^(\d+) 個開放中$/, '$1 open', '開催中 $1'],
   [/^(.+) (\d+) 人＋虛擬歌手 (\d+) 人$/, '$1 ($2) + Virtual Singers ($3)', '$1 $2人＋バーチャル・シンガー $3人'],
   [/^第(\d+)章 ([^\s，。]{1,12})$/, 'Ch. $1 $2', '第$1章 $2'],          // WL 章節選單：「第3章 天馬司」
   [/^([^\s\d]{1,5}) (\d{1,2}\/\d{1,2})$/, '$1 $2', '$1 $2'],
   [/^全部 (\d+) 位角色$/, 'All $1 characters', '全 $1 キャラ'],
-  [/^更新於 (\d+:\d{2})・每 2 分鐘重抓（追蹤器約 10～20 秒更新一次）$/, 'Updated $1 · refetched every 2 min (tracker updates every 10–20 s)', '$1 更新・2 分ごとに再取得（トラッカーは 10～20 秒ごとに更新）'],
+  [/^更新於 (\d+:\d{2})(?: · |・)每 2 分鐘重抓（追蹤器約 10～20 秒更新一次）$/, 'Updated $1 · refetched every 2 min (tracker updates every 10–20 s)', '$1 更新・2 分ごとに再取得（トラッカーは 10～20 秒ごとに更新）'],
 ];
 
 /* 簡中的補充詞：OpenCC 的 twp 詞典沒有、但大陸慣用的說法 */
@@ -210,7 +212,7 @@ function bySegments(core) {
     if (k % 2 === 1) {
       const c = p.trim();
       if (c === '「' || c === '『') quoted++; else if ((c === '」' || c === '』') && quoted) quoted--;
-      return lang === 'en' && PUNCT_EN[c] != null ? PUNCT_EN[c] : p;
+      return lang === 'en' && PUNCT_EN[c] != null ? PUNCT_EN[c] : lang === 'ja' && c === '·' ? '・' : p;   // 中文介面的「 · 」在日文介面換回「・」
     }
     const c = p.trim();
     if (!c || !HAN.test(c)) return p;
@@ -327,8 +329,9 @@ function walk(root, force) {
   if (root.nodeType === 3) { fixText(root, force); return; }
   if (root.nodeType !== 1 || SKIP.test(root.nodeName)) return;
   fixAttrs(root);
+  /* 輸入框本身不翻字，但 placeholder／aria-label 要翻（以前整個略過，英文介面的「Player ID（純數字）」一直是中文括號） */
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
-    acceptNode: n => (n.nodeType === 1 && SKIP.test(n.nodeName)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    acceptNode: n => (n.nodeType === 1 && SKIP.test(n.nodeName)) ? (/^(INPUT|TEXTAREA|SELECT)$/.test(n.nodeName) && fixAttrs(n), NodeFilter.FILTER_REJECT) : NodeFilter.FILTER_ACCEPT });
   for (let n = w.nextNode(); n; n = w.nextNode()) { if (n.nodeType === 3) fixText(n, force); else fixAttrs(n); }
 }
 

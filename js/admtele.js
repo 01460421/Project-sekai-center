@@ -15,11 +15,11 @@ export function admTeleMembers() {
       if (!T || (!T.today && !T.totals && !Array.isArray(T.daily))) return Object.assign({ teleNone: true, teleCards: [], teleDays: [], telePages: [], teleDims: [], teleErrors: [] }, errw);
       const td = T.today || {}, tt = T.totals || {};
       const d = T.daily || [], max = Math.max(1, ...d.map(x => x.views));
-      const days = d.map(x => ({ d: String(x.day || '').slice(5), w: Math.max(2, Math.round(x.views / max * 100)) + '%', tip: x.day + '　' + f(x.views) + ' 次・' + f(x.uniq) + ' 人・錯誤 ' + (x.errs + x.dats) }));
+      const days = d.map(x => ({ d: String(x.day || '').slice(5), w: Math.max(2, Math.round(x.views / max * 100)) + '%', tip: x.day + '　' + f(x.views) + ' 次 · ' + f(x.uniq) + ' 人 · 錯誤 ' + (x.errs + x.dats) }));
       const last7 = d.slice(-7).reduce((a, x) => a + x.views, 0);
       const tot = Math.max(1, (T.totals || {}).views || 0);
       const cards = [
-        { k: '今天', v: f(td.views), sub: f(td.uniq) + ' 位訪客・錯誤 ' + f((td.errs || 0) + (td.dats || 0)) },
+        { k: '今天', v: f(td.views), sub: f(td.uniq) + ' 位訪客 · 錯誤 ' + f((td.errs || 0) + (td.dats || 0)) },
         { k: '近 7 天', v: f(last7), sub: '頁面次數' },
         { k: '近 ' + (T.days || d.length) + ' 天', v: f(tt.views), sub: f(tt.uniq) + ' 人次（每日不重複）' },
         { k: 'JS 錯誤／資料失敗', v: f(tt.errs) + ' / ' + f(tt.dats), sub: '近 ' + (T.days || d.length) + ' 天' },
@@ -45,7 +45,7 @@ export function admTeleMembers() {
         return {
           i: i + 1, kind: KIND[g.kind] || g.kind, sig: g.sig, id: g.id, n: f(g.n), prev: f(g.prev),
           chg: g.change === 'new' ? c[0] : (g.delta > 0 ? '+' : '') + f(g.delta) + ' ' + c[0], chgColor: c[1],
-          users: f(g.users), dev: F('手機 {0}・桌機 {1}', f(dv.m), f(dv.d)),
+          users: f(g.users), dev: F('手機 {0} · 桌機 {1}', f(dv.m), f(dv.d)),
           ua: (g.ua || []).slice(0, 3).map(x => ({ v: x.v, p: Math.round(x.n / Math.max(1, g.n) * 100) + '%' })),
           pages: (g.pages || []).slice(0, 3).map(x => ({ v: (this.PAGES && this.PAGES[x.v] || [x.v])[0], n: f(x.n) })),
           first: md(g.firstSeen) + ' ～', last: md(g.last), samples: (g.samples || []).map(s => ({ s })),
@@ -54,7 +54,7 @@ export function admTeleMembers() {
       return {
         errwOk: true, errwRows: rows, errwNone: !rows.length,
         errwTitle: F('近 {0} 天，跟前 {1} 天比', d, d),
-        errwSum: F('錯誤 {0} 次（上期 {1}，{2}）・每千次頁面 {3}（上期 {4}）・受影響 {5} 人次・{6} 種問題',
+        errwSum: F('錯誤 {0} 次（上期 {1}，{2}） · 每千次頁面 {3}（上期 {4}） · 受影響 {5} 人次 · {6} 種問題',
           f(t.n), f(t.prev), pct(t.n, t.prev), t.rate == null ? '—' : t.rate, t.ratePrev == null ? '—' : t.ratePrev, f(t.users), f(t.sigs)),
         errwGone: (W.gone || []).map(x => ({ sig: x.sig, n: f(x.prev) })), errwHasGone: !!(W.gone || []).length,
         errwTrunc: !!W.truncated,

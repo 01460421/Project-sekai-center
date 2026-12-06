@@ -37,7 +37,7 @@
       <button type="button" onClick="{{ onGo }}" data-p="event" class="mk-chip">活動總覽</button>
       <button type="button" onClick="{{ onDbRelated }}" data-p="borderdb" data-patch="{{ eiBorderPatch }}" class="mk-chip">這期榜線</button>
       <button type="button" onClick="{{ onDbRelated }}" data-p="story" data-patch="{{ eiStoryPatch }}" class="mk-chip">活動劇情</button>
-      <button type="button" onClick="{{ onGo }}" data-p="bonuscards" class="mk-chip">加分卡參考</button>
+      <button type="button" onClick="{{ onGo }}" data-p="bonuscards" class="mk-chip">加成卡參考</button>
       <button type="button" onClick="{{ onGo }}" data-p="distrib" class="mk-chip">活動分布圖</button>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:start">
@@ -75,11 +75,11 @@
         </sc-if>
       </div>
       <div class="mk-card">
-        <div class="mk-h"><b>活動卡</b><i>當期卡的加成</i></div>
+        <div class="mk-h"><b>活動卡</b><i>這期新出的卡：抽卡的加成卡與活動商店卡</i></div>
         <sc-if value="{{ eiHasGachaCards }}"><div class="mk-lbl">抽卡取得</div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:6px"><sc-for list="{{ eiGachaCards }}" as="c" hint-placeholder-count="3"><button type="button" class="ei-card" onClick="{{ onDbRelated }}" data-p="cards" data-patch="{{ c.patch }}" title="{{ c.n }}" style="border-left:3px solid {{ c.col }}"><img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="40" height="40"><span style="min-width:0"><span class="ei-cn">{{ c.n }}</span><span class="ei-cs">{{ c.rar }}・{{ c.ch }}</span><b style="display:block;font-size:11px;color:{{ c.attrColor }}">{{ c.bonus }}</b></span></button></sc-for></div></sc-if>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:6px"><sc-for list="{{ eiGachaCards }}" as="c" hint-placeholder-count="3"><button type="button" class="ei-card" onClick="{{ onDbRelated }}" data-p="cards" data-patch="{{ c.patch }}" title="{{ c.n }}" style="border-left:3px solid {{ c.col }}"><img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="40" height="40"><span style="min-width:0"><span class="ei-cn">{{ c.n }}</span><span class="ei-cs">{{ c.rar }} · {{ c.ch }}</span><b style="display:block;font-size:11px;color:{{ c.attrColor }}">{{ c.bonus }}</b></span></button></sc-for></div></sc-if>
         <sc-if value="{{ eiHasShopCards }}"><div class="mk-lbl" style="margin-top:10px">活動商店（活動 P 兌換）</div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:6px"><sc-for list="{{ eiShopCards }}" as="c" hint-placeholder-count="2"><button type="button" class="ei-card" onClick="{{ onDbRelated }}" data-p="cards" data-patch="{{ c.patch }}" title="{{ c.n }}" style="border-left:3px solid {{ c.col }}"><img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="40" height="40"><span style="min-width:0"><span class="ei-cn">{{ c.n }}</span><span class="ei-cs">{{ c.rar }}・{{ c.ch }}</span><span class="ei-cs">{{ c.bonus }}</span></span></button></sc-for></div></sc-if>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:6px"><sc-for list="{{ eiShopCards }}" as="c" hint-placeholder-count="2"><button type="button" class="ei-card" onClick="{{ onDbRelated }}" data-p="cards" data-patch="{{ c.patch }}" title="{{ c.n }}" style="border-left:3px solid {{ c.col }}"><img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="40" height="40"><span style="min-width:0"><span class="ei-cn">{{ c.n }}</span><span class="ei-cs">{{ c.rar }} · {{ c.ch }}</span><span class="ei-cs">{{ c.bonus }}</span></span></button></sc-for></div></sc-if>
         <div class="mk-note">{{ eiCardsNote }}</div>
       </div>
       <div class="mk-card">

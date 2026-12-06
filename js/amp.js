@@ -9,7 +9,7 @@
    · 下一首的封面與歌詞先抓好；手機往下滑收合、Esc 收合、空白鍵播放暫停、方向鍵快轉
    · SEKAI 電台（曲庫面板最上面）：依團體／角色／推角／心情無限接歌、DJ 串場；邏輯在 js/radio.js，第一次按電台才載入 */
 
-import { show as errShow } from '/js/errmsg.js?v=cc88c45ab3';   // 錯誤提示：講清楚原因＋重試／回報（js/errmsg.js）
+import { show as errShow } from '/js/errmsg.js?v=f58e7e6853';   // 錯誤提示：講清楚原因＋重試／回報（js/errmsg.js）
 const MAX_PL = 10, PLK = 'sekai-amp-pls';
 const UNIT_COL = { ln: '#4455dd', mmj: '#88cc44', vbs: '#ee6644', wxs: '#ffbb33', n25: '#aa66cc', vs: '#44cccc' };
 /* 團體名稱表（全播放器只用這一份）：[短名, 正式名]。短名給電台卡片、佇列副標、迷你播放列這種小地方；正式名給標題（電台名稱、正在播放）。
@@ -841,7 +841,7 @@ function renderComposer(side) {
 }
 function composerHTML() {
   const a = composers(); if (!a.length) return '';
-  return `<div class="amp-h" style="margin-top:22px"><b>${esc(tr('依作曲家'))}</b><span class="n">${esc(tr('{0} 位・2 首以上').replace('{0}', a.length))}</span></div>
+  return `<div class="amp-h" style="margin-top:22px"><b>${esc(tr('依作曲家'))}</b><span class="n">${esc(tr('{0} 位 · 2 首以上').replace('{0}', a.length))}</span></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
       <input type="search" class="amp-cpq" placeholder="${esc(tr('找作曲家'))}" aria-label="${esc(tr('找作曲家'))}">
       ${seg('cps', cpSort, [['n', '曲數多'], ['az', '名稱']])}</div>
@@ -870,7 +870,7 @@ function renderLib(side) {
     dnd(side);   // 離線下載：「下載這個清單」／進度／已可離線播放、歌曲列的已下載小標（js/offline.js）
     return;
   }
-  side.innerHTML = `<div class="amp-list">${radioHTML()}<div class="amp-h" style="margin-top:22px"><b>${esc(tr('我的播放清單'))}</b><span class="n">${esc(tr('已建立 {0} 個・上限 {1} 個').replace('{0}', pls.length).replace('{1}', MAX_PL))}</span></div>
+  side.innerHTML = `<div class="amp-list">${radioHTML()}<div class="amp-h" style="margin-top:22px"><b>${esc(tr('我的播放清單'))}</b><span class="n">${esc(tr('已建立 {0} 個 · 上限 {1} 個').replace('{0}', pls.length).replace('{1}', MAX_PL))}</span></div>
     <div class="amp-plg">
       ${pls.map(p => `<button type="button" class="amp-pl" data-act="plopen" data-id="${esc(p.id)}">${mosaic(p.ids)}<b>${esc(p.name)}</b><span>${p.ids.length} ${esc(tr('首'))}</span></button>`).join('')}
       ${pls.length < MAX_PL ? `<button type="button" class="amp-pl pnew" data-act="plnew"><div class="mo"><span class="ph">${IC.plus}</span></div><b>${esc(tr('新增播放清單'))}</b><span>${esc(tr('可以自己取名'))}</span></button>` : ''}
@@ -901,7 +901,7 @@ function oshiId() {
 }
 function radioMod() {
   if (RM) return Promise.resolve(RM);
-  return rmP || (rmP = import(new URL('/js/radio.js?v=935e8970d7', location.origin).href).then(m => {
+  return rmP || (rmP = import(new URL('/js/radio.js?v=b6b116cd51', location.origin).href).then(m => {
     m.init({ A, tr, songs, playable, loadBpm, toast, UNIT_N, UNIT_COL, MOOD, dj: showDj, changed: rdChanged }); RM = m; return m;
   }).catch(e => { rmP = null; throw e; }));
 }
@@ -944,7 +944,7 @@ function radioHTML() {
   const cls = k => (rs && rs.key === k ? ' on' : '') + (rdBusy === k ? ' busy' : '');
   const tile = (k, c, ic, n, d, lb) => `<button type="button" class="amp-rd${cls(k)}" data-act="rdgo" data-k="${k}" style="--c:${c}" aria-pressed="${!!(rs && rs.key === k)}"${lb ? ` aria-label="${esc(lb)}" title="${esc(lb)}"` : ''}>${ic}<b>${esc(n)}</b>${d ? `<span>${esc(d)}</span>` : ''}</button>`;
   return `<div class="amp-h"><b>${esc(tr('SEKAI 電台'))}</b><button type="button" class="amp-btn ghost" data-act="rddj" aria-pressed="${dj}" style="margin:0;padding:7px 12px;display:inline-flex;align-items:center;gap:6px;font-size:13px"><span style="display:grid;width:16px;height:16px">${IC.mic}</span>${esc(tr(dj ? 'DJ 串場：開' : 'DJ 串場：關'))}</button></div>`
-    + (rs ? `<div class="amp-rnow" style="--c:${rs.color}">${IC.radio}<div class="t"><b>${esc(tr('正在收聽'))}・${esc(rs.name)}</b><span data-n>${esc(tr('已播 {0} 首').replace('{0}', rs.played))}</span></div><button type="button" class="amp-btn" data-act="rdstop">${esc(tr('停止電台'))}</button></div>` : '')
+    + (rs ? `<div class="amp-rnow" style="--c:${rs.color}">${IC.radio}<div class="t"><b>${esc(tr('正在收聽'))} · ${esc(rs.name)}</b><span data-n>${esc(tr('已播 {0} 首').replace('{0}', rs.played))}</span></div><button type="button" class="amp-btn" data-act="rdstop">${esc(tr('停止電台'))}</button></div>` : '')
     + (oshi ? `<div class="amp-rdg" style="margin-bottom:8px"><button type="button" class="amp-rd oshi${cls('o:' + oshi)}" data-act="rdgo" data-k="o:${oshi}" style="--c:${chCol(oshi)}"><img src="${esc(chImg(oshi))}" alt="" loading="lazy" referrerpolicy="no-referrer"><div><b>${esc(tr('推角電台'))}</b><span>${esc(chName(oshi))}</span></div></button></div>` : '')
     + `<div class="amp-sub" style="margin-top:4px">${esc(tr('依團體'))}</div><div class="amp-rdg">${RD_UNITS.map(u => tile('u:' + u, UNIT_COL[u], IC.radio, unitName(u), unitName(u, true) !== unitName(u) ? unitName(u, true) : '', tr('{0} 電台').replace('{0}', unitName(u, true)))).join('')}</div>`
     + `<div class="amp-sub">${esc(tr('依心情'))}</div><div class="amp-rdg">${Object.keys(MOOD).map(k => tile('m:' + k, MOOD[k].c, IC[MOOD[k].ic], tr(MOOD[k].n), tr(MOOD[k].d))).join('')}</div>`
@@ -1160,8 +1160,8 @@ export function mount(app) {
   guardEnded();
   bgReuse();
   import(new URL('/js/prefetch.js?v=22ad590212', location.origin).href).then(m => m.init(A)).catch(() => {});   // 接下來幾首先抓進快取、沿用預載好的下一首（js/prefetch.js；sekai-pf=0 關掉）
-  const pg = () => import(new URL('/js/playguard.js?v=a245e0e179', location.origin).href).then(m => m.init(A, { tr })).catch(() => {});   // 卡住看門狗、斷網接續、重複前進防護、鎖定畫面控制（js/playguard.js）；在 offline.js 之後包，才會在最外層
-  import(new URL('/js/offline.js?v=44519d6264', location.origin).href).then(m => { m.init(A, { tr, toast, loadPls, songById }); OM = m; if (open && panel === 'lib') keepScroll(renderSide); pg(); }).catch(pg);   // 播放清單下載到這台裝置、離線時只播下載了的歌（js/offline.js）
+  const pg = () => import(new URL('/js/playguard.js?v=94ad412f12', location.origin).href).then(m => m.init(A, { tr })).catch(() => {});   // 卡住看門狗、斷網接續、重複前進防護、鎖定畫面控制（js/playguard.js）；在 offline.js 之後包，才會在最外層
+  import(new URL('/js/offline.js?v=00fc255ad1', location.origin).href).then(m => { m.init(A, { tr, toast, loadPls, songById }); OM = m; if (open && panel === 'lib') keepScroll(renderSide); pg(); }).catch(pg);   // 播放清單下載到這台裝置、離線時只播下載了的歌（js/offline.js）
   viz();
   sync(true);
   clearInterval(poll);

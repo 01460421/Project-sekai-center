@@ -75,17 +75,17 @@ export function pgWlsupMembers() {
              降階省下的時間換來的是不能用的結果。速度要另外想辦法。 */
           system: '你在讀一張 Project SEKAI 遊戲內「卡片一覽」的截圖。\n'
             + '每個卡片方塊上看得到這些東西：\n'
-            + '・卡面下方的稀有度標記有兩種，先分清楚是哪一種再數：\n'
+            + ' · 卡面下方的稀有度標記有兩種，先分清楚是哪一種再數：\n'
             + '　　星星（★）→ 一般卡，有幾顆就填幾（1～4）\n'
             + '　　蝴蝶結（緞帶打的結，左右各一片、中間一個結，只有一個，不是星形）→ 生日卡，填 9\n'
             + '　看到蝴蝶結就是 9，不要因為它只有一個就填 1 —— 生日卡沒有星星。\n'
-            + '・左下角「SLv.N」＝技能等級，填 N（1～4）。整格找不到 SLv. 字樣才填 1。\n'
-            + '・右下角菱形徽章裡的數字＝專精等級。**這一格沒有菱形徽章就是 0**，\n'
+            + ' · 左下角「SLv.N」＝技能等級，填 N（1～4）。整格找不到 SLv. 字樣才填 1。\n'
+            + ' · 右下角菱形徽章裡的數字＝專精等級。**這一格沒有菱形徽章就是 0**，\n'
             + '　不要因為看不到就跳過、也不要猜一個數字 —— 大多數卡本來就是 0。\n'
             + '　有徽章的話，數字就寫在菱形正中央（1～5）。\n'
-            + '・專精與技能等級直接決定加成的數值，是這張截圖最要緊的兩個數字，\n'
+            + ' · 專精與技能等級直接決定加成的數值，是這張截圖最要緊的兩個數字，\n'
             + '　每一格都要各自看清楚再填，不要因為前一格是多少就沿用。\n'
-            + '・角色＝從頭像辨認，只能填這個清單裡的名字：' + names.join('、') + '\n\n'
+            + ' · 角色＝從頭像辨認，只能填這個清單裡的名字：' + names.join('、') + '\n\n'
             + '每一格還要給它在圖片上的位置 box，用 0~1 的相對座標（x,y 是左上角，w,h 是寬高），'
             + '**要框住整個卡片方塊（含外框與下方的 SLv 條）**，不要只框臉。\n'
             + '看不清楚的那一格就不要放進來，寧可漏也不要猜 —— 猜錯會讓使用者的加成算錯。',
@@ -800,7 +800,7 @@ export function pgWlsupMembers() {
               const on = e.id === W.evId, st = chip(on, 'var(--accent)');
               const U = e.unit != null ? this.UNITS[this.UNIT_OF[e.unit]] : null;
               return Object.assign({ v: String(e.id),
-                n: 'WL' + e.season + '・第 ' + e.id + ' 期・' + (U ? U.n : '終章')
+                n: 'WL' + e.season + ' · 第 ' + e.id + ' 期 · ' + (U ? U.n : '終章')
                    + (e.started ? '' : '（未開始）'),
                 op: e.started ? '1' : '.55' }, st, { fg: on ? '#fff' : 'var(--text)' });
             }),
@@ -820,7 +820,7 @@ export function pgWlsupMembers() {
             wlsEvOpen: !!s.wlsEvOpen,
             /* 換屆是偶爾才做一次的事，平常只要看得到「現在是哪一期」就夠了。
                十三顆膠囊常駐會蓋過真正常動的章節。 */
-            wlsEvBtn: (s.wlsEvOpen ? '收起・' : '') + 'WL' + W.season + '・第 ' + W.evId + ' 期', wlsNow: 'WL' + W.season + '・第 ' + W.evId + ' 期',
+            wlsEvBtn: (s.wlsEvOpen ? '收起 · ' : '') + 'WL' + W.season + ' · 第 ' + W.evId + ' 期', wlsNow: 'WL' + W.season + ' · 第 ' + W.evId + ' 期',
             wlsFilterHint: (W.chUnit != null && this.UNITS[this.UNIT_OF[W.chUnit]])
               ? (this.UNITS[this.UNIT_OF[W.chUnit]].n + ' 這一團')
               : '本章主角所屬的團',
@@ -888,7 +888,7 @@ export function pgWlsupMembers() {
               : ('第' + W.cur.chapterNo + '章 ' + (W.special != null ? (nOf[W.special] || '') : '')),
             wlsTotal: (Math.round(W.total * 10) / 10).toString(),   // 整數就不顯示 .0
             // 標題寫明是哪一屆的規則（上面橫幅在講 WL3，這裡的 20 張、限定卡是該屆的）
-            wlsTitle: 'WL' + W.season + '・' + (W.finale ? ('終章（隊長：' + (nOf[W.leader] || '') + '）') : ('第 ' + W.cur.chapterNo + ' 章' + (W.special != null ? ' ' + (nOf[W.special] || '') : ''))) + '的後排加成',
+            wlsTitle: 'WL' + W.season + ' · ' + (W.finale ? ('終章（隊長：' + (nOf[W.leader] || '') + '）') : ('第 ' + W.cur.chapterNo + ' 章' + (W.special != null ? ' ' + (nOf[W.special] || '') : ''))) + '的後排加成',
             wlsSeason: String(W.season || ''), wlsErrHas: false, wlsErrMsg: '', wlsHelpOn: !!s.wlsHelp,
             wlsSummary: (W.finale ? '終章不限團體；與隊長同角色的卡多 5%，WL1 限定 +20% 也只認隊長那一位。' : '')
               + ('取加成最高的 ' + W.use.length + ' / ' + W.n + ' 張　候選池 ' + W.pool + ' 張'

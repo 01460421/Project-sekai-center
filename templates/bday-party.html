@@ -26,7 +26,7 @@
           <span class="bp-item"><sc-if value="{{ bpFlImg }}"><img src="{{ bpFlImg }}" referrerpolicy="no-referrer" alt="" loading="lazy"></sc-if><span class="notranslate">{{ bpFl }}</span></span>
         </div>
         <!-- 推角專屬頁入口：js/gx.js 用 document 層級的 click 委派接 [data-oshi]（data-oshi-id＝直接設為推角），不寫 React onClick -->
-        <button type="button" class="mk-chip" data-oshi="1" data-oshi-id="{{ bpCid }}" style="margin-top:10px;min-height:36px">設為推角・打開推角專屬頁</button>
+        <button type="button" class="mk-chip" data-oshi="1" data-oshi-id="{{ bpCid }}" style="margin-top:10px;min-height:36px">設為推角 · 打開推角專屬頁</button>
       </div>
     </div>
 
@@ -49,10 +49,10 @@
 
 
     <div class="mk-card" style="margin-top:12px">
-      <div class="mk-h"><b>一圖流詳細攻略</b><i>上下兩張 16:9 PNG・存圖分享</i></div>
+      <div class="mk-h"><b>一圖流詳細攻略</b><i>上下兩張 16:9 PNG · 存圖分享</i></div>
       <div class="bp-guide">
-        <a class="bp-gimg" href="img/bdayparty/guide-1.webp?v=d83f0602f5" target="_blank" rel="noopener"><img src="img/bdayparty/guide-1-thumb.webp?v=d83f0602f5" alt="豆森生日派對詳細攻略上篇" loading="lazy"><span>上篇：流程・時程・機制・加成卡・採集策略</span></a>
-        <a class="bp-gimg" href="img/bdayparty/guide-2.webp?v=e2a4c661c8" target="_blank" rel="noopener"><img src="img/bdayparty/guide-2-thumb.webp?v=e2a4c661c8" alt="豆森生日派對詳細攻略下篇" loading="lazy"><span>下篇：對照表・目標規劃・家具・獎勵・經驗值・Q&amp;A</span></a>
+        <a class="bp-gimg" href="img/bdayparty/guide-1.webp?v=d83f0602f5" target="_blank" rel="noopener"><img src="img/bdayparty/guide-1-thumb.webp?v=d83f0602f5" alt="豆森生日派對詳細攻略上篇" loading="lazy"><span>上篇：流程 · 時程 · 機制 · 加成卡 · 採集策略</span></a>
+        <a class="bp-gimg" href="img/bdayparty/guide-2.webp?v=e2a4c661c8" target="_blank" rel="noopener"><img src="img/bdayparty/guide-2-thumb.webp?v=e2a4c661c8" alt="豆森生日派對詳細攻略下篇" loading="lazy"><span>下篇：對照表 · 目標規劃 · 家具 · 獎勵 · 經驗值 · Q&amp;A</span></a>
       </div>
       <div style="font-size:13px;line-height:1.75;margin-top:10px">附遊戲畫面與實際素材圖。每一場派對的規則與數字都相同，只有往年生日卡張數不同（台服最高 +110%、日服 2026 年起 +125%）。</div>
       <div class="bp-gbtns"><a class="mk-chip" href="img/bdayparty/guide-1.png?v=d83f0602f5" download="豆森生日派對詳細攻略-上篇.png">下載上篇</a><a class="mk-chip" href="img/bdayparty/guide-2.png?v=e2a4c661c8" download="豆森生日派對詳細攻略-下篇.png">下載下篇</a><button type="button" class="mk-chip" onClick="{{ onBpCopy }}">複製文字攻略</button></div>
@@ -96,7 +96,7 @@
     </div>
 
     <div class="mk-card" style="margin-top:12px">
-      <div class="mk-h"><b>{{ bpSumTitle }}</b><i>罐子・經驗值・其他</i></div>
+      <div class="mk-h"><b>{{ bpSumTitle }}</b><i>罐子 · 經驗值 · 其他</i></div>
       <div class="bp-sum">
         <div class="bp-sumc"><sc-if value="{{ bpCanImg }}"><img src="{{ bpCanImg }}" referrerpolicy="no-referrer" alt="" loading="lazy"></sc-if><div><span>罐子（LIVE BONUS 飲料）</span><b>{{ bpCanV }}</b><em>{{ bpCanSub }}</em></div></div>
         <div class="bp-sumc"><sc-if value="{{ bpExpImg }}"><img src="{{ bpExpImg }}" referrerpolicy="no-referrer" alt="" loading="lazy"></sc-if><div><span>經驗值（練習譜）</span><b>{{ bpExpN }} EXP</b><em class="notranslate">{{ bpExpTk }}</em></div></div>
