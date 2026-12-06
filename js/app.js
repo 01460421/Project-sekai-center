@@ -2318,7 +2318,7 @@ class Component extends DCLogic {
       const t = (v.calcTabs || []).find(x => x.v === s.ctab);
       return { ov: [t ? t.n : '計算中心', ...evNo], label: v.resultLabel || '', big: v.resultValue || '—', kv: kv((v.resultStats || []).map(x => [x.l, x.v])) };
     }
-    if (kind === 'gachasim') return { ov: ['抽卡模擬', v.gsName || ''], label: '已抽', big: v.gsPulls || '0', unit: '抽', kv: kv([['★4 種類', v.gsGot4], ['PU 入手', v.gsGotPk], ['消耗石', v.gsSpent]]) };
+    if (kind === 'gachasim') return { ov: ['抽卡模擬', v.gsName || ''], label: '已抽', big: v.gsPulls || '0', unit: '抽', kv: kv([['★4 種類', v.gsGot4], ['PU 入手', v.gsGotPk], ['已花水晶', v.gsSpent]]) };
     if (kind === 'recap') {
       const ts = v.recapTiers || [], on = ts.find(x => x.on) || ts[0];
       if (!on) return null;
@@ -8520,7 +8520,7 @@ class Component extends DCLogic {
     (g.gachaBehaviors || []).filter(b => b.spinCount).forEach(b => {
       const key = [b.spinCount, b.costResourceType, b.costResourceQuantity, b.gachaBehaviorType].join(':'); if (seen.has(key)) return; seen.add(key);
       const gm = /over_rarity_(\d)/.exec(b.gachaBehaviorType || ''), guard = gm ? +gm[1] : 0, ct = b.costResourceType || '', qty = b.costResourceQuantity, bt = b.gachaBehaviorType || '', isJewel = /jewel/.test(ct);
-      const cost = (!ct || qty == null) ? (/once_a_week/.test(bt) ? '通行證每週免費' : /once_a_day/.test(bt) ? '通行證每日免費' : '免費') : /paid_jewel/.test(ct) ? ('付費 ' + qty + ' 石') : isJewel ? (qty + ' 石') : (qty + ' 券');
+      const cost = (!ct || qty == null) ? (/once_a_week/.test(bt) ? '通行證每週免費' : /once_a_day/.test(bt) ? '通行證每日免費' : '免費') : /paid_jewel/.test(ct) ? ('付費水晶 ' + qty + ' 顆') : isJewel ? ('水晶 ' + qty + ' 顆') : (qty + ' 張券');
       btns.push({ n: b.spinCount, guard: String(guard), cost: isJewel && qty != null ? qty : 0, ct, label: b.spinCount === 1 ? '單抽' : b.spinCount + ' 連', costLabel: cost, guardLabel: guard ? (b.spinCount === 1 ? '必出★' + guard : '保底★' + guard + '↑') : '', bg: b.spinCount === 1 ? 'var(--card)' : 'var(--cta)', fg: b.spinCount === 1 ? 'var(--ink)' : '#fff' });
     });
     const got4 = Object.keys(P.got).filter(id => { const c = cardOf[id]; return c && this.gsRank(c[2]) >= 4; }).length;
@@ -9597,7 +9597,7 @@ class Component extends DCLogic {
       stkRows: all.slice(0, n).map(x => ({ abn: x.abn, name: x.name, img: this.ASSET + '/stamp/' + x.abn + '/' + x.abn + '.webp', bd: st.base && st.base.url && st.base.url.indexOf('/' + x.abn + '/') > -1 ? 'var(--cta)' : 'var(--border)' })),
       stkHold: s.colLoad ? '60vh' : '0',
       stkCount: s.colLoad ? '貼圖載入中…' : (all.length ? '共 ' + this.n(all.length) + ' 張' + (n < all.length ? '，顯示前 ' + n + ' 張' : '') : (s.colErr ? '貼圖清單載入失敗' : '沒有符合的貼圖')),
-      stkMore: n < all.length, stkMoreLabel: '顯示更多（' + n + ' / ' + all.length + '）',
+      stkMore: n < all.length, stkMoreLabel: '顯示更多（' + this.n(n) + ' / ' + this.n(all.length) + '）',
       stkHasBase: !!st.base, stkBaseName: st.base ? ('底圖：' + (st.base.name || '')) : '先選一張官方貼圖，或上傳自己的圖',
       stkPreviewBg: st.bg === 'white' ? '#fff' : 'repeating-conic-gradient(var(--card-2) 0 25%,var(--card) 0 50%) 0 0/16px 16px',
       stkText: st.text || '', stkSize: st.size, stkX: st.x, stkY: st.y, stkRot: st.rot, stkSp: st.sp, stkSw: st.sw, stkColor: st.color, stkStroke: st.stroke,
@@ -10882,8 +10882,8 @@ class Component extends DCLogic {
         { l: '所需時間', v: hours >= 1 ? hours.toFixed(1) + ' h' : Math.round(pl.totalMin) + ' 分', sub: '每局 ' + Math.round(epR.cycle) + 's' },
         { l: '需要體力', v: this.n(pl.totalEnergy), sub: '每場 ' + s.energy + ' 體力' },
         { l: '差引體力', v: this.n(pl.net), sub: '已扣可回復 ' + this.n(pl.recoverable) },
-        { l: '石換體約', v: this.n(pl.crystal), sub: '每 10 體 100 石' },
-        { l: '約合台幣', v: 'NT$' + this.n(pl.twd), sub: s.jRate + ' 石/元 · 每 NT$1 ≈ ' + this.n(pl.epPerTwd) + ' 活動P' }
+        { l: '水晶換體力約', v: this.n(pl.crystal), sub: '每 10 體力 100 顆水晶' },
+        { l: '約合台幣', v: 'NT$' + this.n(pl.twd), sub: s.jRate + ' 顆水晶／元 · 每 NT$1 ≈ ' + this.n(pl.epPerTwd) + ' 活動P' }
       ];
       const pi = this.planInfo();
       if (pi.active && plays) resultStats.unshift(
@@ -10907,7 +10907,7 @@ class Component extends DCLogic {
         planDaysNote = '每天 ' + this.n(Math.ceil(plays / days)) + ' 場、自然回復 48 體力／天' + (canE ? '＋罐子攤 ' + this.n(Math.round(canE)) + '／天' : '') + (cap ? '；每天可玩 ' + cap + ' 小時' : '') + '。體力「缺」的天要補罐或用石。';
       }
       formulaText = '場次 = ⌈(目標 − 目前) ÷ 每局活動 P⌉；時間 = 場次 × (歌長 + ' + this.ohOf(s.mode) + 's)';
-      formulaNote = '可回復體力 = 自然回復小時×2 ＋ 大罐×10 ＋ 小罐×5 ＋ 石×10。';
+      formulaNote = '可回復體力 = 自然回復小時×2 ＋ 大罐×10 ＋ 小罐×5 ＋ 水晶×10。';
     } else if (s.ctab === 'mult') {
       calcInputTitle = '推隊倍率';
       calcFields = [
@@ -10943,7 +10943,7 @@ class Component extends DCLogic {
         { l: '距天井', v: this.short(g.toCeil), sub: '水晶' },
         (+s.gcDays || 0) > 0 ? { l: '屆時水晶', v: this.short(gb.then), sub: (+s.gcDays || 0) + ' 天後 · 可抽 ' + this.n(gb.pulls) + ' 次' }
           : { l: '目前水晶', v: this.short(gb.then), sub: '可抽 ' + this.n(gb.pulls) + ' 次 · 點卡池清單自動帶入天數' },
-        { l: '天井差額', v: gb.lack ? this.short(gb.lack) : '足夠', sub: gb.lack ? ('約 NT$' + this.n(gb.twd) + '（' + s.jRate + ' 石/元）') : '不用儲值' }
+        { l: '天井差額', v: gb.lack ? this.short(gb.lack) : '足夠', sub: gb.lack ? ('約 NT$' + this.n(gb.twd) + '（' + s.jRate + ' 顆水晶／元）') : '不用儲值' }
       ];
       formulaText = 'P(N) = 1 − (1 − ' + g.p + ')^N';
       formulaNote = g.note + '。4★ 3%、Fes 6%、指定 PU 每張 0.4%；單抽 300 水晶。';
@@ -13709,9 +13709,9 @@ class Component extends DCLogic {
         { k: 'lCan', label: '大罐（×10）', value: s.lCan },
         { k: 'sCan', label: '小罐（×5）', value: s.sCan },
         { k: 'crys', label: '石換體（×10）', value: s.crys },
-        { k: 'jRate', label: '水晶 CP（石/元）', value: s.jRate }
+        { k: 'jRate', label: '水晶 CP（顆／元）', value: s.jRate }
       ],
-      planSummary: '約合 NT$' + this.n(pl.twd) + '（每 NT$1 ≈ ' + this.n(pl.epPerTwd) + ' 活動P）｜需要 ' + this.n(pl.totalEnergy) + ' 體力，可回復 ' + this.n(pl.recoverable) + '（自然 ' + (+s.natHr || 0) * 2 + '／大罐 ' + (+s.lCan || 0) * 10 + '／小罐 ' + (+s.sCan || 0) * 5 + '／石 ' + (+s.crys || 0) * 10 + '），差引 ' + this.n(pl.net) + ' 體力 ≈ ' + this.n(pl.crystal) + ' 石。',
+      planSummary: '約合 NT$' + this.n(pl.twd) + '（每 NT$1 ≈ ' + this.n(pl.epPerTwd) + ' 活動P）｜需要 ' + this.n(pl.totalEnergy) + ' 體力，可回復 ' + this.n(pl.recoverable) + '（自然 ' + (+s.natHr || 0) * 2 + '／大罐 ' + (+s.lCan || 0) * 10 + '／小罐 ' + (+s.sCan || 0) * 5 + '／水晶 ' + (+s.crys || 0) * 10 + '），差引 ' + this.n(pl.net) + ' 體力 ≈ ' + this.n(pl.crystal) + ' 顆水晶。',
       calcTabs: [
         { v: 'ep', n: '活動 P 精算' }, { v: 'eff', n: '效率排行' }, { v: 'moyu', n: '摸魚表' }, { v: 'plan', n: '活動試算' },
         { v: 'mult', n: '推隊倍率' }, { v: 'gacha', n: '抽卡天井' },

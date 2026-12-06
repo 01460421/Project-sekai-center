@@ -171,22 +171,24 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
         function fmtScore(n) {
             if (n === null || n === undefined || n === '') return '-';
             n = Number(n);
-            return n >= 10000 ? (n/10000).toFixed(2)+'W' : n.toLocaleString();
+            return n >= 10000 ? wan(n) : n.toLocaleString();
         }
+        // 「萬」：全站同一種寫法（一位小數、無條件捨去，跟 js/app.js 的 short() 一樣），不再用口語的 W
+        function wan(n) { const a = Math.abs(n); return (n < 0 ? '-' : '') + Math.floor(a / 1e4).toLocaleString() + '.' + Math.floor(a / 1e3) % 10 + '萬'; }
         function fmtNum(n) { return (n||0).toLocaleString(); }
         // 時速：萬位 + /h；數值大時自動換行避免擠壓
         function fmtSpeed(n) {
             if (n === null || n === undefined || n === '') return '-';
             n = Number(n);
             if (!n) return '-';
-            return n >= 10000 ? (n/10000).toFixed(2)+'W/h' : n.toLocaleString()+'/h';
+            return n >= 10000 ? wan(n)+'/h' : n.toLocaleString()+'/h';
         }
         // 瞬時時速格式化：null=尚未計算、0=本區間無進度、>0=活躍
         function fmtInst(n) {
             if (n === null || n === undefined) return null;
             n = Number(n);
-            if (n <= 0) return '0/h';
-            return n >= 10000 ? (n/10000).toFixed(2)+'W/h' : n.toLocaleString()+'/h';
+            if (n <= 0) return '—';
+            return n >= 10000 ? wan(n)+'/h' : n.toLocaleString()+'/h';
         }
         // 相對時間（最後一次紀錄）
         function fmtAgo(d) {
@@ -289,7 +291,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+cW,y); ctx.stroke();
                     const val = maxV - ((maxV-minV)/gridN)*i;
                     ctx.fillStyle = textColor; ctx.font = '11px sans-serif'; ctx.textAlign = 'right';
-                    ctx.fillText(val>=10000?(val/10000).toFixed(1)+'W':Math.round(val).toLocaleString(), pad.l-6, y+4);
+                    ctx.fillText(val>=10000?(+(val/10000).toFixed(1)).toLocaleString()+' 萬':Math.round(val).toLocaleString(), pad.l-6, y+4);
                 }
                 const colors = ['#0eb3c5','#ff6f9c','#4d8df5','#b18cff','#3fbf7f','#ffb340','#33ccba','#8899ff'];
                 datasets.forEach((d,di) => {
