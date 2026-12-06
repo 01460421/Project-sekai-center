@@ -45,6 +45,8 @@ jobs:
         run: node tests/img-referrer.mjs
       - name: 給爬蟲看的 share/ 預覽頁與 PAGES 表一致、圖都存在、vercel.json 是合法 JSON
         run: node tests/share-pages.mjs
+      - name: vercel.json 的回應標頭不能擋到站上要用的功能（Permissions-Policy 麥克風／全螢幕…、X-Frame-Options、CSP 的外部網域；本機 http.server 沒有這些標頭測不到）
+        run: node tests/headers.mjs
       - name: 快取 Playwright 的瀏覽器
         uses: actions/cache@v4
         with:
@@ -61,6 +63,20 @@ jobs:
         run: node tests/a11y.mjs
       - name: 版面不左右溢出（全部分頁與獨立頁，280px 摺疊機外螢幕與 768px 平板）
         run: node tests/layout.mjs
+      # 用上面煙霧測試起的 8765 伺服器與已裝好的 Chromium；PR 跑精簡版（8 頁 × 4 種裝置），推上 main 跑完整版（13 頁 × 6 種裝置）
+      - name: 多裝置版面健檢（固定元素不重疊、::after 不撐大、圓形不變橢圓、不橫向捲動；觸控目標只警告）
+        env:
+          QUICK: ${{ github.event_name == 'pull_request' && '1' || '' }}
+          UX_OUT: /tmp/ux-check
+        run: node tests/ux-check.mjs
+      - name: 版面健檢失敗時上傳截圖（出問題的元素用粉紅框標出）
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ux-check-screenshots
+          path: /tmp/ux-check/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: 服務工作者的導覽快取（換 ?page= 或 /songs 路徑不重抓 app.html、尾斜線 308、離線退回；腳本自己起 8766 的伺服器）
         run: node tests/sw.mjs
       - name: 網址（2.0 的 /<空間>/<家族>/<頁> 與舊網址導向）
