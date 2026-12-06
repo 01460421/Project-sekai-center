@@ -96,3 +96,28 @@ body{font-variant-emoji:text}
 @media (min-width:760px){.roles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .roles .role{flex-direction:column!important;align-items:flex-start!important;gap:2px!important;border-radius:var(--r-md)!important;padding:10px 12px!important;min-width:0}
 .roles .role>span{display:block!important;font-size:11.5px!important;line-height:1.45!important;color:var(--text-3)!important;white-space:normal}
+/* ===== 手機減噪（≤600px；平板直放 820 與桌機不變）。底部浮動層在 js/amp.js（沒歌時迷你播放列收成小音符鈕）與 js/gx.js（客服鈕收進「更多」） ===== */
+@media (max-width:600px){
+  /* 首頁頂列：「自訂首頁」收成 44px 圖示鈕（文字留給讀屏），彩蛋星不閃、排到最後、更淡 */
+  .home-search{min-height:44px}
+  .home-search~button:not(.egg-star){width:44px;min-height:44px!important;padding:0!important;justify-content:center;gap:0!important;font-size:0!important;box-shadow:none!important}
+  .home-search~button:not(.egg-star) svg{width:18px;height:18px}
+  .home-search~.egg-star{order:1;width:44px;height:44px;margin-left:-10px;animation:none;opacity:.3}
+  /* 間距：頁面上緣、活動主視覺內距改用 tokens 的格距（舞台、樂園等版本自己的上內距較具體，照舊） */
+  .sc-page{padding-top:var(--space-4)!important}
+  .se-hero{padding:var(--space-5) var(--space-5) var(--space-4)!important}
+  /* 「這週新功能」標題旁的 NEW 跟標題講同一件事：手機上只留標題 */
+  .tw-wh .new{display:none}
+  /* 功能家族分頁籤 4 顆以內：一列等寬分段鈕（不再是兩排大格子），省掉序號圖示；5 顆以上照 js/tabbar.js 收成「目前：○○ 切換」 */
+  :root .subtabs[data-tb]:not([data-tb-c]):not(:has(>:nth-child(5))){grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;align-items:stretch}
+  :root .subtabs[data-tb]:not([data-tb-c]):not(:has(>:nth-child(5)))>*{align-self:stretch;justify-content:center;text-align:center;padding-left:4px;padding-right:4px;font-size:12.5px;letter-spacing:0}
+  :root .subtabs[data-tb]:not([data-tb-c]):not(:has(>:nth-child(5))) .ix{display:none!important}
+  /* NEW、數量小標：一律用安靜的框線版（不再是一塊塊實心色），在選中的實心分頁籤上跟著文字顏色 */
+  .new:not(.new-q){background:transparent;color:var(--accent-deep);box-shadow:inset 0 0 0 1px color-mix(in oklab,currentColor 45%,transparent)}
+  :is([aria-current="page"],[aria-current="true"],[aria-selected="true"],[data-tb-on]) .new{color:inherit}
+  /* 我的：「全部功能一覽」跟底部欄的「更多」是同一個選單，手機上不重複；「推角專屬頁」不再被撐成橢圓 */
+  .sc-page .set-btn[data-p="more"]{display:none}
+  .sc-page div:has(>.hub-st)>.set-btn{align-self:center}
+  /* 「更多」清單的每一格只靠髮絲線分層，不再每格一層陰影 */
+  .more-sheet button[data-p][style*="box-shadow"]{box-shadow:none!important}
+}

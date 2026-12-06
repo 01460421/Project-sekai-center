@@ -75,6 +75,12 @@ const CSS = `
 @media (max-width:900px){.amp-mini{left:12px;right:84px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}.amp-mini.disc{left:auto;width:62px}}
 :root.vv-fix .amp-mini{translate:0 var(--vv-fix,0px)}:root.vv-gap:not(.vv-fix) .amp-mini{translate:0 var(--vv-gap,0px)}
 :root.sw-no-amp .amp-mini,:root.sw-no-amp .amp-full,body.kb-open .amp-mini{display:none!important}
+@media (max-width:600px){.amp-mini:not(.disc){right:12px}
+  .amp-mini.idle:not(.disc){left:auto;width:44px;height:44px;padding:0;gap:0;border-radius:50%;justify-content:center;box-shadow:0 2px 10px -4px rgba(0,0,0,.25);transition:opacity .2s,transform .25s}
+  .amp-mini.idle:not(.disc)>:not(.am-art):not(.am-pp){display:none!important}
+  .amp-mini.idle:not(.disc) .am-art{width:100%;height:100%;border-radius:50%;background:none;box-shadow:none;color:var(--text-2)}.amp-mini.idle:not(.disc) .am-ph svg{width:20px;height:20px}
+  .amp-mini.idle:not(.disc) .am-pp{position:absolute;inset:-1px;width:auto;height:auto}.amp-mini.idle:not(.disc) .am-pp svg{display:none}
+  :root.fab-away .amp-mini.idle:not(.disc):not(:focus-within){opacity:0;transform:translateY(16px);pointer-events:none}}
 :root.amp-on .pl-old{display:none!important}
 
 .amp-full{position:fixed;inset:0;z-index:9400;color:#fff;font-family:inherit;display:flex;flex-direction:column;overflow:hidden;background:#111;
@@ -407,7 +413,7 @@ function buildMini() {
   discDrag(m);
   m.addEventListener('click', e => {
     if (m._noclick) { m._noclick = false; return; }   // 剛拖完放開，不算點一下
-    if (e.target.closest('.am-pp')) { e.stopPropagation(); if (curSong() || audio()) A._plCtl('toggle'); else openFull('lib'); sync(); return; }
+    if (e.target.closest('.am-pp')) { e.stopPropagation(); if (!m.classList.contains('idle') && (curSong() || audio())) A._plCtl('toggle'); else openFull('lib'); sync(); return; }
     if (e.target.closest('.am-nx')) { e.stopPropagation(); A._plCtl('next'); setTimeout(sync, 120); return; }
     if (e.target.closest('.am-min')) { e.stopPropagation(); setDisc(true); return; }
     if (e.target.closest('.am-rx')) { e.stopPropagation(); if (RM) RM.stop(); return; }   // 電台小標籤的 ×：停止電台（歌照常播）
@@ -431,7 +437,9 @@ function syncMini() {
   rt.hidden = !rs;
   if (rs && rt.dataset.k !== rs.key) { rt.dataset.k = rs.key; rt.querySelector('span').textContent = rs.name; rt.title = rs.name; rt.style.setProperty('--c', rs.color || ''); }
   if (!rs) rt.dataset.k = '';
-  const pp = m.querySelector('.am-pp'); pp.innerHTML = on ? IC.pause : IC.play; pp.setAttribute('aria-label', tr(on ? '暫停' : '播放'));
+  // 手機、沒有歌（沒載入、沒開電台）：收成右下角一顆小音符鈕（.idle，樣式在 CSS 的 600px 段），點了打開曲庫
+  const idle = !title && !rs && !djMsg; m.classList.toggle('idle', idle);
+  const pp = m.querySelector('.am-pp'); pp.innerHTML = on ? IC.pause : IC.play; pp.setAttribute('aria-label', idle ? tr('點這裡選歌或打開播放清單') : tr(on ? '暫停' : '播放'));
   m.querySelector('.am-nx').style.display = (A._queue && A._queue.length > 1) ? '' : 'none';
   const a = audio(), pct = (a && a.duration ? Math.min(100, a.currentTime / a.duration * 100) : 0);
   m.querySelector('.am-bar i').style.width = pct + '%';

@@ -52,6 +52,11 @@ const CSS = `
 .nsw-r input:focus-visible+i{outline:2px solid var(--accent);outline-offset:2px}
 :root.sw-no-sv :is(.sv-side,.hd-sv,.sv-entry){display:none!important}
 :root.sw-no-hp :is(.hp-fab,.hp-tip){display:none!important}
+.ms-hp{display:none}
+@media (max-width:600px){.hp-fab:not(:has(.hp-badge)),.hp-tip{display:none!important}
+  .ms-hp{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px 0 10px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .ms-hp svg{width:17px;height:17px;flex:none;color:var(--accent-deep,var(--accent))}
+  .ms-hp i{position:absolute;top:4px;left:22px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#ef4458;color:#fff;font-size:10px;font-weight:800;line-height:16px;font-style:normal;text-align:center}}
 @keyframes gxBob{50%{transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){:root.gx .side-nav::after{animation:none}}
 @media print{:root.gx body::after,:root.gx .sc-page::before,:root.gx .side-nav::after{display:none}}
@@ -181,7 +186,23 @@ function swInit() {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.hd-sw.open')) { swOpen(null, false); const b = document.querySelector('.hsw-b'); if (b) b.focus(); } });
   // 側欄與「更多」是模板畫的，打開／換頁會換新的空容器：看到沒填的就補
   let q = 0;
-  new MutationObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; if (document.querySelector('.nav-sw:not([data-on])')) swFill(); }); }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; if (document.querySelector('.nav-sw:not([data-on])')) swFill(); hpEntry(); }); }).observe(document.body, { childList: true, subtree: true });
+}
+/* ---- 手機的線上客服入口：浮動客服鈕在手機上收起來（上面 CSS 的 600px 段；有未讀回覆時照樣浮出來），
+   改在「更多」最上面左邊放一顆「線上客服」，點了先關「更多」再替使用者按客服鈕（客服鈕一直在 DOM 裡，只是藏起來） ---- */
+const HP_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 4c-4.7 0-8.5 3.1-8.5 7 0 2.1 1.1 3.9 2.8 5.2L5.6 20l4.1-2.1c.7.1 1.5.2 2.3.2 4.7 0 8.5-3.1 8.5-7s-3.8-7-8.5-7z"/></svg>';
+function hpEntry() {
+  const sh = document.querySelector('.more-sheet:not([data-hp])'), slot = sh && sh.querySelector('.u-f1');
+  if (!slot) return;
+  sh.setAttribute('data-hp', '1');
+  const b = document.createElement('button'), n = document.querySelector('.hp-fab .hp-badge');
+  b.type = 'button'; b.className = 'ms-hp';
+  b.innerHTML = HP_IC + '<span>' + swTr('線上客服') + '</span>' + (n ? '<i>' + n.textContent + '</i>' : '');
+  b.addEventListener('click', () => {
+    const x = sh.querySelector('.modal-x'); if (x) x.click();
+    setTimeout(() => { const f = document.querySelector('.hp-fab'); if (f) f.click(); }, 0);
+  });
+  slot.appendChild(b);
 }
 /* ---- Live2D 桌寵（js/pet.js）：快速開關「Live2D 桌寵」打開才載（預設關，Live2D 元件＋模型約 2 MB）；切換時即時掛上／拿掉 ---- */
 let PET = null, petP = null;
@@ -283,12 +304,12 @@ function oshiInit() {
 /* js/app.js 開站後呼叫：交給播放器（js/amp.js）掛上主程式 */
 export function boot(app) {
   if (APP) return; APP = app; swFill(true); oshiBoot();
-  import(new URL('/js/overlay.js?v=bb1b8d441d', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 浮動層協調：彈窗排隊（一次一個、一次造訪最多兩個）＋底部浮動元件自動錯開
+  import(new URL('/js/overlay.js?v=f0cdfda315', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 浮動層協調：彈窗排隊（一次一個、一次造訪最多兩個）＋底部浮動元件自動錯開
   // 錯誤訊息（講清楚原因＋重試／回報）與離線提示：包住主程式的 _toast，主程式本身不加字
   const em = import(new URL('/js/errmsg.js?v=41fb9ec3d3', location.origin).href).then(m => { m.mount(app); return m; });
   em.catch(() => {});
   import(new URL('/js/haptics.js?v=1f6bd48210', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 震動回饋：語意化（選取／開關／成功／錯誤…）、節流、設定頁「震動回饋」；app._haptic 改由它接手
-  import(new URL('/js/amp.js?v=166b324182', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
+  import(new URL('/js/amp.js?v=0c5449d5af', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
   import(new URL('/js/gloss.js?v=3fa947e6a3', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 術語後面的小問號（點了跳教學）
   import(new URL('/js/hires.js?v=18734da081', location.origin).href).then(m => m.mount()).catch(() => {});   // 放大顯示的歌曲封面換高畫質原圖
   import(new URL('/js/songsearch.js?v=8da2a9dc4f', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 歌曲搜尋也比對中文譯名、英文名、暱稱與羅馬拼音
@@ -314,7 +335,7 @@ export function boot(app) {
   });
   petSync();
   import(new URL('/js/report.js?v=eec86afff7', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 站內「回報問題」：表單、診斷資訊收集、後台「使用者回報」分頁
-  import(new URL('/js/tips.js?v=a56089705f', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新功能小提示（播放器曲庫、劇情閱讀器、練歌房、快速開關旁的小氣泡）＋首頁「這週新功能」卡片
+  import(new URL('/js/tips.js?v=17f68b3e75', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新功能小提示（播放器曲庫、劇情閱讀器、練歌房、快速開關旁的小氣泡）＋首頁「這週新功能」卡片
   import(new URL('/js/tabbar.js?v=6777344d39', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 分頁籤不再橫滑：全部列出（手機格子＋「目前：○○ 切換」收合條）、圖示、分組（.subtabs、後台分頁、data-tabbar）
 
   if (window.__atest) setTimeout(() => import(new URL('/js/audiotest.js?v=2a7cd17bfa', location.origin).href).then(m => m.run(app)).catch(() => {}), 1500);   // 播放診斷（iPad 播不出聲時用）
