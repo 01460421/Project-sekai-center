@@ -516,7 +516,7 @@ class Component extends DCLogic {
   }
   loadDisc() {
     if (this._discP) return this._discP;
-    this._discP = import('./js/discover.js?v=662576eaf2').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
+    this._discP = import('./js/discover.js?v=0206207d5f').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
       .catch(() => { this._discP = null; });
     return this._discP;
   }
@@ -3373,7 +3373,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=995470851d';
+      el.src = './js/core.js?v=ef2c2934e7';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -6296,7 +6296,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=7bbf615f05').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=1029f27b2f').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
