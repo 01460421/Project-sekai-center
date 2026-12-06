@@ -1,0 +1,168 @@
+<!-- isWinPg 這一頁（Windows App 下載）的模板。殼層 app.html 在 isWinPg 成立時才抓這個檔。App 本體是 windows/ 的 WinForms＋WebView2 外殼。
+     ===== WIN_APP：發新版時只改這個檔（不放 js/app.js，省首屏流量），見 windows/README.md =====
+       · 下面 .wdl 的 data-ready：0＝安裝程式還沒上架（顯示「即將推出」，不出下載連結），1＝download/SEKAI-Center-windows-setup.exe 已上架
+       · class="wdl-v" 的兩個地方：版本（例如 v1.0.0）；class="wdl-mb" 的地方：安裝程式大小（MB，KB÷1024 取一位小數）——都照 win-build Artifact 裡的 SEKAI-Center-windows.txt
+       · class="wdl-sha" 的地方：安裝程式的 SHA-256（sha256sum download/SEKAI-Center-windows-setup.exe）
+     在 Windows App 裡開（html 有 in-win-app）時改顯示「你已經在用 App」；不是 Windows 的裝置（winNot）主按鈕改成複製網址。
+     下面的 Windows 畫面示意圖都是 HTML 畫的（跟著翻譯）。 -->
+<style>
+.wdl{display:flex;flex-direction:column;gap:16px}
+.wdl-hero{position:relative;overflow:hidden;display:grid;grid-template-columns:1fr auto;gap:30px;align-items:center;padding:clamp(22px,4vw,40px);border-radius:var(--r-xl,22px);color:#fff;
+  background:radial-gradient(110% 130% at 100% 0%,#14b8c8 0%,rgba(20,184,200,0) 55%),linear-gradient(135deg,#0b2a6b 0%,#1452b8 50%,#2b7de9 100%);box-shadow:0 18px 50px rgba(20,60,140,.3)}
+.wdl-hero::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 64px);pointer-events:none}
+.wdl-hero>*{position:relative;z-index:1}
+.wdl-kick{display:inline-flex;gap:8px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.16);font-size:12px;font-weight:700;letter-spacing:.08em}
+.wdl-h1{margin:14px 0 8px;font-size:clamp(26px,4.4vw,40px);font-weight:900;line-height:1.15}
+.wdl-sub{font-size:14px;line-height:1.7;opacity:.92;max-width:470px}
+.wdl-btn{display:inline-flex;align-items:center;gap:12px;margin-top:20px;min-height:60px;padding:0 28px 0 22px;border:0;border-radius:999px;background:#fff;color:#1452b8;font:inherit;font-size:18px;font-weight:900;text-decoration:none;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:transform .15s}
+.wdl-btn:hover{transform:translateY(-2px)} .wdl-btn:active{transform:scale(.98)}
+.wdl-btn svg{width:26px;height:26px;flex:none} .wdl-btn small{display:block;font-size:11px;font-weight:700;opacity:.7}
+.wdl-btn.soon{cursor:default;background:rgba(255,255,255,.2);color:#fff;box-shadow:none}.wdl-btn.soon:hover{transform:none}
+.wdl-meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:12px;opacity:.9}
+.wdl-meta span::before{content:'✓ '}
+.wdl-note{margin-top:16px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.16);font-size:13px;line-height:1.6;max-width:480px}
+.wdl[data-ready="0"] .wdl-ok,.wdl[data-ready="1"] .wdl-soon{display:none}
+.wdl-inapp{display:none}
+:root.in-win-app .wdl-inapp{display:block}
+:root.in-win-app .wdl-get{display:none}
+/* Windows 視窗示意 */
+.wdl-win{width:300px;border-radius:8px;overflow:hidden;background:#f3f5f9;color:#1b2236;box-shadow:0 24px 60px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.18);font:9px/1.35 'Segoe UI',system-ui,sans-serif}
+.wdl-bar{display:flex;align-items:center;gap:6px;height:22px;padding:0 0 0 9px;background:#fff;border-bottom:1px solid #dfe3ec}
+.wdl-bar img{width:12px;height:12px;border-radius:3px}
+.wdl-bar b{flex:1;font-weight:600;opacity:.75;font-size:inherit;color:inherit}
+.wdl-bar i{position:relative;width:26px;height:22px;opacity:.6}
+.wdl-bar i::before,.wdl-bar i::after{content:'';position:absolute;left:9px;top:10px;width:8px;height:1px;background:currentColor}
+.wdl-bar i.mx::before{top:7px;height:7px;width:7px;background:none;border:1px solid currentColor;box-sizing:border-box}.wdl-bar i.mn::after,.wdl-bar i.mx::after{display:none}
+.wdl-bar i.cl::before{transform:rotate(45deg)}.wdl-bar i.cl::after{transform:rotate(-45deg)}
+.wdl-body{display:grid;grid-template-columns:62px 1fr;height:150px}
+.wdl-side{padding:8px 6px;border-right:1px solid #e1e4ec;background:#eef0f6}
+.wdl-side i{display:block;height:5px;margin:6px 0;border-radius:3px;background:#d3d8e4}.wdl-side i.on{background:#14b8c8}
+.wdl-main{padding:9px}
+.wdl-card{height:46px;border-radius:7px;background:linear-gradient(135deg,#0b2a6b,#2b7de9);margin-bottom:7px}
+.wdl-ln{height:6px;margin:5px 0;border-radius:3px;background:#dde1ea}.wdl-ln.s{width:60%}
+.wdl-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:12px}
+.wdl-step{display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px 12px 14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);text-align:center}
+.wdl-n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#1452b8;color:#fff;font-weight:900;font-size:13px}
+.wdl-step b{display:block;font-size:14px;color:var(--ink);margin-top:6px}
+.wdl-step p{margin:4px 0 0;font-size:12px;line-height:1.6;color:var(--text-2)}
+.wdl-mini{position:relative;width:200px;height:132px;border-radius:8px;overflow:hidden;background:#f3f5f9;color:#1b2236;box-shadow:0 10px 26px rgba(20,29,51,.22),0 0 0 1px rgba(20,29,51,.08);font:9px/1.35 'Segoe UI',system-ui,sans-serif;text-align:left}
+.wdl-mini b{font-size:inherit;color:inherit}
+.wdl-ss{position:absolute;inset:0;padding:12px;background:#1c4fa6;color:#fff}
+.wdl-ss b{display:block;font-size:12px;margin-bottom:5px}
+.wdl-ss u{text-decoration:underline;opacity:.9}
+.wdl-ss .wdl-b2{position:absolute;right:10px;bottom:10px}
+.wdl-b2{display:inline-block;padding:3px 9px;border-radius:4px;background:#fff;color:#1452b8;font-weight:700}
+.wdl-tap{position:relative}
+.wdl-tap::after{content:'';position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:rgba(255,196,0,.55);animation:wdlTap 1.6s ease-out infinite}
+@keyframes wdlTap{0%{transform:scale(.6);box-shadow:0 0 0 0 rgba(255,196,0,.6)}70%{transform:scale(1);box-shadow:0 0 0 12px rgba(255,196,0,0)}100%{box-shadow:0 0 0 0 rgba(255,196,0,0)}}
+@media (prefers-reduced-motion:reduce){.wdl-tap::after{animation:none}}
+.wdl-task{position:absolute;left:0;right:0;bottom:0;height:22px;display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:0 8px;background:rgba(240,243,250,.92);border-top:1px solid #d6dbe6}
+.wdl-task img{width:13px;height:13px;border-radius:3px}
+.wdl-pop{position:absolute;right:8px;bottom:28px;width:96px;padding:4px;border-radius:6px;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25);font-size:8px;font-weight:600}
+.wdl-pop div{padding:2px 6px;border-radius:3px}.wdl-pop div:first-child{background:#e6efff;color:#1452b8}
+.wdl-chk{display:flex;align-items:center;gap:5px;margin-top:6px}.wdl-chk::before{content:'';width:9px;height:9px;border-radius:2px;background:#1452b8;flex:none}
+.wdl-keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 18px;margin-top:10px;font-size:13px;color:var(--text)}
+.wdl-keys div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-bottom:1px dashed var(--border)}
+.wdl-keys kbd{font:600 12px var(--font-mono,ui-monospace,monospace);padding:1px 7px;border-radius:6px;border:1px solid var(--border);background:var(--bg-2,transparent);white-space:nowrap}
+@media (max-width:700px){.wdl-hero{grid-template-columns:1fr}.wdl-hero .wdl-win{display:none}.wdl-btn{width:100%;justify-content:center}}
+</style>
+  <div class="set-page wdl" data-ready="0" style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1)">
+
+    <section class="wdl-hero">
+      <div>
+        <span class="wdl-kick">WINDOWS APP · <span class="wdl-ok wdl-v">v1.0.0</span><span class="wdl-soon">即將推出</span></span>
+        <div class="wdl-h1">把 SEKAI 中心<br>放進你的電腦</div>
+        <div class="wdl-sub">獨立視窗、Ctrl+1～5 切空間、Ctrl+K 搜尋；關掉視窗音樂照樣播，通知區域一鍵打開待機畫面。下載的播放清單不會被瀏覽器清掉。網站更新時 App 自動跟著更新。</div>
+        <div class="wdl-get">
+          <sc-if value="{{ winNot }}">
+            <button type="button" class="wdl-btn" onClick="{{ onCopyText }}" data-copy="https://project-sekai-center.com/windows"><span>複製網址，到 Windows 電腦上打開<small>project-sekai-center.com/windows</small></span></button>
+          </sc-if>
+          <sc-if value="{{ winIsWin }}">
+            <a class="wdl-btn wdl-ok" href="/download/SEKAI-Center-windows-setup.exe" download="SEKAI-Center-windows-setup.exe">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"></path></svg>
+              <span>下載 Windows App<small><span class="wdl-v">v1.0.0</span> · 安裝程式 <span class="wdl-mb">—</span> MB</small></span>
+            </a>
+            <span class="wdl-btn soon wdl-soon" role="status"><span>即將推出<small>安裝程式正在準備中</small></span></span>
+          </sc-if>
+        </div>
+        <div class="wdl-meta"><span>Windows 10／11（64 位元）</span><span>免系統管理員權限</span><span>免 Microsoft Store</span></div>
+        <div class="wdl-note wdl-inapp">你現在就是用 Windows App 開的。有新版時下載新的安裝程式直接裝在上面就好，資料和登入都會保留。</div>
+        <div class="wdl-note wdl-soon wdl-get">Windows 版正在打包，好了這裡就能下載。現在也可以先用 Edge 或 Chrome 打開本站，在網址列按「安裝」，一樣是獨立視窗，下載的播放清單也不會被清掉。</div>
+        <sc-if value="{{ winNot }}">
+          <div class="wdl-note wdl-get">這個 App 只能裝在 Windows 電腦。Mac 請到「Mac App」頁，Android 手機請到「Android App」頁。</div>
+        </sc-if>
+      </div>
+      <div class="wdl-win" aria-hidden="true">
+        <div class="wdl-bar"><img src="icons/icon-192.png" alt=""><b>SEKAI 中心</b><i class="mn"></i><i class="mx"></i><i class="cl"></i></div>
+        <div class="wdl-body"><div class="wdl-side"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="wdl-main"><div class="wdl-card"></div><div class="wdl-ln"></div><div class="wdl-ln s"></div><div class="wdl-ln"></div><div class="wdl-ln s"></div></div></div>
+      </div>
+    </section>
+
+    <section class="set-card">
+      <div class="set-h"><b>怎麼安裝（約 1 分鐘）</b></div>
+      <div class="wdl-steps">
+        <div class="wdl-step">
+          <div class="wdl-mini" aria-hidden="true">
+            <div style="position:absolute;right:8px;top:10px;width:160px;padding:8px;border-radius:6px;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.18)">
+              <div style="font-weight:800;margin-bottom:6px">下載</div>
+              <div class="wdl-tap" style="display:flex;gap:6px;align-items:center"><span style="display:grid;place-items:center;width:20px;height:20px;border-radius:4px;background:#e6efff;color:#1452b8;font-weight:900;font-size:6px">EXE</span><div><b>SEKAI-Center-windows-setup.exe</b><br><span style="opacity:.6">開啟檔案</span></div></div></div>
+          </div>
+          <div><span class="wdl-n">1</span><b>下載並打開安裝程式</b><p>按「下載 Windows App」，下載完在瀏覽器的下載清單點「開啟檔案」。瀏覽器說「不常下載」時按「保留」。</p></div>
+        </div>
+        <div class="wdl-step">
+          <div class="wdl-mini" aria-hidden="true"><div class="wdl-ss"><b>Windows 已保護您的電腦</b>Microsoft Defender SmartScreen 已防止某個無法辨識的應用程式啟動。<br><u class="wdl-tap">其他資訊</u><span class="wdl-b2 wdl-tap">仍要執行</span></div></div>
+          <div><span class="wdl-n">2</span><b>出現藍色警告：仍要執行</b><p>因為還沒有付費的程式碼簽章，Windows 會跳「Windows 已保護您的電腦」：按「其他資訊」，再按「仍要執行」。只要做一次。</p></div>
+        </div>
+        <div class="wdl-step">
+          <div class="wdl-mini" aria-hidden="true"><div style="padding:12px"><div style="font-weight:800;font-size:11px;margin-bottom:6px">安裝 - SEKAI 中心</div><div class="wdl-chk">建立桌面捷徑</div><div style="position:absolute;right:10px;bottom:10px"><span class="wdl-b2 wdl-tap" style="background:#1452b8;color:#fff">安裝</span></div></div></div>
+          <div><span class="wdl-n">3</span><b>按「安裝」</b><p>不用系統管理員權限，只裝給你自己。電腦沒有網頁引擎（WebView2）時會順便裝好。</p></div>
+        </div>
+        <div class="wdl-step">
+          <div class="wdl-mini" aria-hidden="true" style="background:linear-gradient(160deg,#0b2a6b,#14b8c8)">
+            <div class="wdl-pop"><div>待機畫面</div><div>今天</div><div>活動</div><div>圖鑑</div><div>結束</div></div>
+            <div class="wdl-task"><span class="wdl-tap" style="display:inline-grid"><img src="icons/icon-192.png" alt=""></span><span style="font-size:8px;opacity:.7">12:00</span></div>
+          </div>
+          <div><span class="wdl-n">4</span><b>完成，留在通知區域</b><p>關掉視窗音樂照樣播；工作列右下角的圖示按右鍵可以打開待機畫面、各空間，或選「結束」。</p></div>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--text-3);margin-top:12px;line-height:1.6">之後有新版本時，下載新的安裝程式直接裝在上面就好，資料和登入都會保留。</div>
+    </section>
+
+    <section class="set-card">
+      <div class="set-h"><b>快捷鍵</b></div>
+      <div class="wdl-keys">
+        <div><span>切換五個空間</span><kbd>Ctrl+1～5</kbd></div>
+        <div><span>站內搜尋</span><kbd>Ctrl+K</kbd></div>
+        <div><span>待機畫面</span><kbd>Ctrl+Shift+S</kbd></div>
+        <div><span>重新載入</span><span style="white-space:nowrap"><kbd>Ctrl+R</kbd>／<kbd>F5</kbd></span></div>
+        <div><span>放大／縮小／實際大小</span><span style="white-space:nowrap"><kbd>Ctrl++</kbd>／<kbd>Ctrl+-</kbd>／<kbd>Ctrl+0</kbd></span></div>
+        <div><span>上一頁／下一頁</span><span style="white-space:nowrap"><kbd>Alt+←</kbd>／<kbd>Alt+→</kbd></span></div>
+        <div><span>全螢幕</span><kbd>F11</kbd></div>
+      </div>
+    </section>
+
+    <section class="set-card">
+      <div class="set-h"><b>Windows App 多了什麼</b></div>
+      <ul style="margin:6px 0 0;padding-left:1.4em;font-size:13px;line-height:1.75;color:var(--text)">
+        <li>獨立視窗，記住大小、位置與縮放；選單照系統語言顯示（繁中、日文、英文）。</li>
+        <li>關掉視窗音樂照樣播：視窗收到通知區域，點圖示叫回來；按右鍵選「結束」才是真的結束。</li>
+        <li>下載的播放清單存在 App 自己的資料夾，清瀏覽器資料或磁碟清理都不會動到。</li>
+        <li>站外連結用你的預設瀏覽器開；分享圖卡之類的下載會存到「下載」並在檔案總管標出來。</li>
+        <li>sekaicenter:// 連結直接用 App 開。</li>
+        <li>跟網站同一套登入、設定與收藏；網站更新時不用重裝。</li>
+      </ul>
+    </section>
+
+    <section class="set-card">
+      <div class="set-h"><b>常見問題</b></div>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-top:8px;font-size:13px;line-height:1.7;color:var(--text)">
+        <div><b style="color:var(--ink)">為什麼會跳「Windows 已保護您的電腦」？</b><br>Windows 對沒有付費程式碼簽章、下載的人還不多的程式都會這樣提醒，本站目前沒有簽章。照上面第 2 步按「其他資訊」→「仍要執行」就好，之後不會再問。</div>
+        <div><b style="color:var(--ink)">安全嗎？</b><br>App 只做一件事：在獨立視窗裡打開本站，用的是 Microsoft Edge 同一套網頁引擎。不讀你的檔案；只有你按下載時才會存檔到「下載」資料夾。原始碼在 GitHub 的 windows/ 資料夾，想確認下載的檔案沒被改過可以比對下面的 SHA-256。</div>
+        <div class="wdl-ok" style="font-family:var(--font-mono,monospace);font-size:11px;color:var(--text-3);overflow-wrap:anywhere;line-height:1.6">SHA-256: <span class="wdl-sha" style="user-select:all">—</span></div>
+        <div><b style="color:var(--ink)">下載的播放清單會不會被清掉？</b><br>不會。App 的資料放在自己的資料夾（%LOCALAPPDATA%\SEKAICenter），不跟瀏覽器共用；更新、重新安裝也都還在。解除安裝時會問要不要一起刪，預設保留。</div>
+        <div><b style="color:var(--ink)">Mac、手機可以裝嗎？</b><br>這個 App 只能裝在 Windows。Mac 請到「Mac App」頁，Android 手機請到「Android App」頁；iPhone、iPad 用 Safari 打開本站，點「分享」→「加入主畫面」。</div>
+        <div><b style="color:var(--ink)">怎麼移除？</b><br>到「設定 → 應用程式 → 已安裝的應用程式」找 SEKAI 中心，按「解除安裝」。</div>
+      </div>
+    </section>
+  </div>

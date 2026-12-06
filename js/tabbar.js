@@ -62,6 +62,7 @@ const G = {
   pulse: "<path d='M3 12h4l2.5-6 4 12 2.5-6H21'/>",
   phone: "<rect x='7' y='3' width='10' height='18' rx='2.5'/><path d='M11 17.5h2'/>",
   laptop: "<rect x='5' y='5' width='14' height='10' rx='1.5'/><path d='M3 19h18'/>",
+  desk: "<rect x='3' y='4' width='18' height='12' rx='1.5'/><path d='M9 20h6M12 16v4'/>",
 };
 /* 頁 id → 圖示（功能家族分頁籤的 data-p）；後台分頁（data-v）；更新紀錄的功能區（data-v：空＝全部、0～4＝五個空間、x＝全站） */
 const PAGE_IC = {
@@ -75,7 +76,7 @@ const PAGE_IC = {
   calc: 'calc', deckpro: 'sliders', gachasim: 'spark', plan: 'target', shop: 'cart',
   b30: 'image', mystudio: 'grid', namecard: 'card', stickers: 'image', songcard: 'image', chart: 'bars', guesswho: 'quest', guessjacket: 'quest',
   profile: 'person', rate: 'check', haruki: 'link', account: 'person', settings: 'gear', admin: 'shield',
-  tut: 'book', assistant: 'chat', qa: 'chat', whatsnew: 'grid', updates: 'hist', res: 'link', credits: 'heart', status: 'pulse', android: 'phone', mac: 'laptop',
+  tut: 'book', assistant: 'chat', qa: 'chat', whatsnew: 'grid', updates: 'hist', res: 'link', credits: 'heart', status: 'pulse', android: 'phone', mac: 'laptop', windows: 'desk',
 };
 const ADM_IC = { overview: 'grid', reports: 'flag', tele: 'pulse', users: 'users', watches: 'bell', ai: 'spark', health: 'shield' };
 const AREA_IC = { '': 'grid', 0: 'home', 1: 'flag', 2: 'card', 3: 'calc', 4: 'person', x: 'globe' };

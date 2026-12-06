@@ -5,6 +5,10 @@
      進度顯示「N / M 首・MB」，可以取消（已下載的保留）；斷網（offline 事件）時暫停、恢復連線（online）自動接著抓。
      開始前用 navigator.storage.estimate() 估空間：估計大小超過剩餘空間就先問「仍要下載？」；按下下載時呼叫 navigator.storage.persist()，
      請瀏覽器不要在空間緊時自動清掉。
+   · 會不會被清掉（persist）：Chrome／Edge 不跳詢問，自己判斷——裝成 App（網址列安裝、加到主畫面）、加了書籤、允許通知（Android App 的通知也算）、
+     常來（互動分數中等以上）就給；沒給的叫 best-effort，只有磁碟快滿時才會被清，沒有「幾天沒開就清」。Safari 才有「7 天沒開本站就清」。
+     所以：拿到就不顯示提醒；沒拿到依平台給一句建議（keepNote）。Windows／Mac App（html 的 in-win-app／in-mac-app）用自己的資料夾、
+     不跟瀏覽器共用空間，不顯示提醒。沒拿到時在 appinstalled（剛裝成 App）與下次開站（已有下載）再要一次；Firefox 的 persist() 會跳詢問，開站時不要。
    · 存放：獨立的 Cache Storage「sekai-audio-offline-v1」，鍵跟預抓一樣與音檔站無關（https://sekai-audio/music/long/<abn>/<abn>.mp3）。
      預抓那邊最多留 6 首、會自己刪，跟這裡無關；預抓的安全閥（sekai-pf=0）也只清預抓快取。
      索引（哪個清單下載了哪些鍵、每個鍵幾個位元組、什麼時候）放 localStorage「sekai-off-v1」；真正有沒有以快取為準，索引只是記帳。
@@ -94,7 +98,13 @@ export function init(app, helpers) {
   loadIdx();
   hook();
   if ('caches' in self) refresh().then(() => { gc(); repaint(); });
-  try { navigator.storage && navigator.storage.persisted && navigator.storage.persisted().then(p => { persisted = !!p; }, () => {}); } catch (e) {}
+  try {
+    navigator.storage && navigator.storage.persisted && navigator.storage.persisted().then(p => {
+      persisted = !!p;
+      if (!p && Object.keys(idx.pl).length && !/Firefox\//.test(navigator.userAgent || '')) keep(); else repaint();
+    }, () => {});
+  } catch (e) {}
+  addEventListener('appinstalled', keep);   // 剛在網址列裝成 App／加到主畫面：Chrome 這時才會給
   addEventListener('offline', () => { for (const j of jobs.values()) pause(j); repaint(); refresh().then(repaint); });
   addEventListener('online', () => { for (const j of jobs.values()) resume(j); repaint(); });
   try { navigator.serviceWorker.addEventListener('controllerchange', post); } catch (e) {}
@@ -191,6 +201,30 @@ function note(m) {
   toast(m); haptic('warning');
 }
 
+/* 請瀏覽器不要清掉（Chrome／Edge 不會跳詢問，符合條件就給；Firefox 按下載時才會問） */
+function keep() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(p => { persisted = !!p; repaint(); }, () => {}); } catch (e) {} }
+/* 沒拿到 persist 時的一句建議（拿到、還不知道、或在 Windows／Mac App 裡都不顯示） */
+export function keepNote() {
+  if (persisted !== false) return '';
+  let c, ua = '', sa = false, twa = false;
+  try { c = document.documentElement.classList; ua = navigator.userAgent || ''; sa = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return ''; }
+  if (c.contains('in-win-app') || c.contains('in-mac-app') || /SEKAICenter(Win|Mac)\//.test(ua)) return '';
+  try { twa = !!localStorage.getItem('sekai-in-twa') || /[?&]src=twa/.test(location.search); } catch (e) {}
+  if (/Android/i.test(ua)) {
+    // ; wv) 是 WebView：Android App 在沒有 Chrome 的手機改用 WebView 開（從 App 開過會記 sekai-in-twa），資料在 App 自己的資料夾；
+    // 其他 WebView 是 LINE、Facebook 之類的內建瀏覽器，關掉就可能沒了，建議改用 App
+    if (/; wv\)/.test(ua)) return twa ? tr('只有手機空間快滿時才可能被清掉') : tr('安裝 Android App 或加到主畫面，下載比較不會被清掉');
+    return twa || sa ? tr('允許本站通知，下載就不會被清掉；不然只有手機空間快滿時才可能被清掉') : tr('安裝 Android App 或加到主畫面，下載比較不會被清掉');
+  }
+  if (c.contains('os-ios')) return sa ? tr('只有手機空間快滿時才可能被清掉') : tr('Safari 太久沒開本站會清掉下載；加到主畫面比較保險');
+  if (sa) return tr('只有電腦空間快滿時才可能被清掉');
+  const win = /Windows/.test(ua), mac = /Macintosh/.test(ua);
+  // Chrome／Edge（有 userAgentData）可以在網址列安裝；Mac 的 Safari 有「7 天沒開就清」；其他（Firefox）只有磁碟快滿才清
+  if (navigator.userAgentData) return tr(win ? '在網址列按「安裝」或改用 Windows App，下載就不會被清掉' : mac ? '在網址列按「安裝」或改用 Mac App，下載就不會被清掉' : '在網址列按「安裝」把本站裝成 App，下載就不會被清掉');
+  if (mac && /Version\/[\d.]+ Safari\//.test(ua)) return tr('Safari 太久沒開本站會清掉下載；改用 Mac App 比較保險');
+  return tr(win ? '電腦空間快滿時可能被清掉；改用 Windows App 比較保險' : mac ? '電腦空間快滿時可能被清掉；改用 Mac App 比較保險' : '電腦空間快滿時瀏覽器可能清掉下載');
+}
+
 /* ---- 下載 ---- */
 const live = j => { let n = 0; for (const v of j.live.values()) n += v; return n; };
 function plBytes(keys) { let n = 0; for (const k of keys) if (have.has(k)) n += idx.sz[k] || 0; return n; }
@@ -214,7 +248,7 @@ async function start(id, force) {
     const est = Math.round(todo.length * avgSize() * 1.05), q = await quota();
     if (q && est > q.free) { pend.set(id, { est, free: q.free }); haptic('warning'); repaint(); return; }
   }
-  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(p => { persisted = !!p; repaint(); }, () => {}); } catch (e) {}
+  keep();
   const rec = idx.pl[id] = idx.pl[id] || { keys: [], at: 0, fail: [] };
   rec.keys = [...new Set(rec.keys.concat(keys.filter(k => have.has(k))))]; rec.fail = []; saveIdx();
   const j = { id, name: pl.name, total: keys.length, ok: keys.length - todo.length, bytes: plBytes(keys), fail: [], todo, live: new Map(), ctls: new Set(), stop: false, paused: !online(), wake: [], err: '' };
@@ -349,16 +383,16 @@ function html(pl) {
       `<div class="amp-offp" role="progressbar" aria-valuemin="0" aria-valuemax="${j.total}" aria-valuenow="${j.ok}"><i style="width:${pct.toFixed(1)}%"></i></div>`);
   }
   if (s.pend) return card('warn', IC.warn, tr('空間可能不夠'), [f2('這個清單約 {0} MB，瀏覽器目前約剩 {1} MB，可能下載到一半就停下來。', mb(s.pend.est), mb(s.pend.free))], btn('force', tr('仍要下載')) + btn('nope', tr('取消'), true));
-  const off = !online(), left = s.total - s.n;
+  const off = !online(), left = s.total - s.n, kn = keepNote();
   if (s.n === s.total) {
-    return card('ok', IC.ok, tr('已可離線播放'), [f2('{0} 首・{1} MB', s.total, mb(s.bytes))].concat(persisted === false ? [tr('瀏覽器空間緊或太久沒開本站時可能被清掉；加到主畫面比較保險')] : []), btn('rm', tr('移除下載'), true));
+    return card('ok', IC.ok, tr('已可離線播放'), [f2('{0} 首・{1} MB', s.total, mb(s.bytes))].concat(kn ? [kn] : []), btn('rm', tr('移除下載'), true));
   }
   if (s.rec && s.rec.keys && s.rec.keys.length && !s.n) {
     return card('warn', IC.warn, tr('下載的歌已被瀏覽器清掉'), [tr('太久沒開本站或空間不夠時，瀏覽器會自動清掉；重新下載就好')], btn('dl', tr('重新下載'), false, off) + btn('rm', tr('移除下載'), true));
   }
   if (s.rec) {
     const fail = (s.rec.fail || []).length;
-    return card('', IC.dl, f2('已下載 {0} / {1} 首', s.n, s.total), [mb(s.bytes) + ' MB' + (fail ? '・' + f1('{0} 首沒下載成功', fail) : '')].concat(off ? [tr('離線中，連上網路後才能下載')] : []),
+    return card('', IC.dl, f2('已下載 {0} / {1} 首', s.n, s.total), [mb(s.bytes) + ' MB' + (fail ? '・' + f1('{0} 首沒下載成功', fail) : '')].concat(off ? [tr('離線中，連上網路後才能下載')] : kn ? [kn] : []),
       btn('dl', f1('下載其餘 {0} 首', left), false, off) + btn('rm', tr('移除下載'), true));
   }
   return card('', IC.dl, tr('下載這個清單'), [off ? tr('離線中，連上網路後才能下載') : f1('約 {0} MB・下載後沒有網路也能播', mb(left * avgSize()))], btn('dl', tr('下載'), false, off));

@@ -9,6 +9,12 @@ App 本身沒有網站內容，網站更新時不用重新發版。
 - **通知：** 網站的通知交給 App 顯示（`DelegationService`）。Android 13 以上會跳系統的通知權限對話框。
 - **本站連結直接用 App 開：** 已設定 `autoVerify` 的 intent-filter。
 - **沒有 Chrome 的手機：** 改用 WebView 開（`FALLBACK_STRATEGY=webview`）。
+- **離線播放清單：** 下載的歌放在網站的 Cache Storage，Service Worker 離線時拿出來播。
+  - Chrome 開（一般情況）：資料跟手機上的 Chrome 共用同一份。Chrome 給不給「不要清掉」（`navigator.storage.persist()`）是自己判斷的：
+    允許本站通知（App 的通知權限會交給 Chrome，算數）、加到主畫面、常來，就會給；沒給的話只有手機空間快滿時才可能被清，不會因為幾天沒開就清。
+  - 改用 WebView 開：WebView 本來就支援 Service Worker 與 Cache Storage，資料放在 App 自己的資料夾，清除 App 資料或解除安裝才會消失。
+    WebView 不實作 `persist()`（一律回 false），網站會顯示「只有手機空間快滿時才可能被清掉」。
+  - 這兩條路都不用改 App 外殼。
 - **最低版本：** Android 7.0（minSdk 24，androidbrowserhelper 2.8 的下限）。
 
 ## 檔案
@@ -31,6 +37,33 @@ cd android && ./gradlew assembleRelease
 cp app/build/outputs/apk/release/app-release.apk ../download/sekai-center.apk
 ```
 
+## 用 GitHub Actions 編（不用在自己電腦裝 Android SDK）
+改到 `android/` 的 PR 會自動跑 `.github/workflows/android-build.yml`（也可以在 Actions 頁手動按 Run workflow）。
+產物放在該次執行的 Artifacts（`sekai-center-android`）：APK，加上一個寫著 versionName、大小（KB）、SHA-256 的文字檔。
+
+- **有設定金鑰的 secrets：** 編正式簽章的 release APK（`sekai-center.apk`），
+  並用 `apksigner verify --print-certs` 確認簽章憑證的 SHA-256 跟 `download/assetlinks.json` 的指紋一樣；不一樣就讓這次失敗。
+- **沒有（fork 來的 PR、還沒設定）：** 只編 debug APK（`sekai-center-debug-unsigned.apk`，debug 金鑰，不能拿去發版），
+  log 會寫一行警告，CI 照樣是綠的。
+- 金鑰只解到 `$RUNNER_TEMP`（不在 repo 的工作目錄），最後一步不管成功失敗都會刪掉；secrets 不會印進 log。
+
+### 要建立的 secrets（Settings → Secrets and variables → Actions → New repository secret）
+由網站管理者自己建，**金鑰與密碼不要貼到聊天、issue、PR 或任何地方**：
+
+| 名稱 | 內容 |
+|---|---|
+| `ANDROID_KEYSTORE_B64` | .jks 檔的 base64（見下面） |
+| `ANDROID_KEYSTORE_PASS` | 金鑰庫密碼 |
+| `ANDROID_KEY_ALIAS`（選填） | 金鑰別名，沒設就是 `sekai` |
+| `ANDROID_KEY_PASS`（選填） | 金鑰密碼，沒設就跟金鑰庫密碼一樣 |
+
+在自己電腦上把 .jks 轉成 base64，直接貼進 GitHub 的 secret 欄位，不要存成檔案到處放：
+
+```sh
+base64 -w0 sekai-center-release.jks          # Linux
+base64 -i sekai-center-release.jks | tr -d '\n'   # macOS
+```
+
 ## 簽章金鑰
 **簽章金鑰絕對不能放進這個 repo。**
 - 金鑰由網站管理者另外保管。弄丟了就不能再發「可以直接覆蓋安裝」的新版，所有人都得先解除安裝舊版。
@@ -39,6 +72,6 @@ cp app/build/outputs/apk/release/app-release.apk ../download/sekai-center.apk
 
 ## 發新版
 1. 把 `app/build.gradle.kts` 的 `versionCode` 加 1，`versionName` 改成新版號。
-2. 照上面的步驟編譯，複製到 `download/sekai-center.apk`。
+2. 照上面的步驟編譯（或下載 android-build 的 Artifact 裡正式簽章的 `sekai-center.apk`），複製到 `download/sekai-center.apk`。
 3. 更新 `js/app.js` 的 `ANDROID_APK`（版本、大小 KB、APK 的 SHA-256：`sha256sum download/sekai-center.apk`），
    主站「我的 → 說明與社群 → Android App」就會顯示新版資訊。

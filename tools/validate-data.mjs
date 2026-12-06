@@ -159,5 +159,15 @@ if (want('jp')) {
   const F = f.SCHED_FORECAST || {};
   ok(F.built > 1.5e12 && F.rule && F.rule.active, 'schedule-forecast：有 built 與規則', F.rule);
 }
+if (want('winapp')) {
+  // Windows App 下載頁（templates/windows.html）：data-ready 要跟 download/SEKAI-Center-windows-setup.exe 在不在一致——
+  // 檔案還沒上架就顯示「即將推出」、不出下載連結；上架了就要把 data-ready 改成 1 並填版本與 SHA-256（見 windows/README.md）
+  const t = readFileSync(path.join(ROOT, 'templates/windows.html'), 'utf8');
+  const ready = (/class="set-page wdl" data-ready="([01])"/.exec(t) || [])[1];
+  const has = existsSync(path.join(ROOT, 'download/SEKAI-Center-windows-setup.exe'));
+  ok(ready === (has ? '1' : '0'), 'winapp：data-ready 跟安裝程式在不在一致', `data-ready=${ready}，安裝程式${has ? '在' : '不在'}`);
+  if (has) ok(/class="wdl-sha"[^>]*>[0-9a-f]{64}</.test(t), 'winapp：已上架就要填 SHA-256');
+  if (has) ok(/class="wdl-mb">\d+(\.\d)?</.test(t) && /class="wdl-v">v\d+\.\d+\.\d+</.test(t), 'winapp：已上架就要填版本與大小');
+}
 console.log(fail ? `\n${n} 項中 ${fail} 項失敗` : `\n${n} 項全部通過`);
 process.exit(fail ? 1 : 0);

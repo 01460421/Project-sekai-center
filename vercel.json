@@ -1168,6 +1168,29 @@
       }
     },
     {
+      "src": "/me/help/windows",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(?:[Dd]iscordbot|[Tt]witterbot|[Ff]acebookexternalhit|line-poker|[Tt]elegram[Bb]ot|[Ll]inked[Ii]n[Bb]ot|[Ss]lackbot-[Ll]ink[Ee]xpanding|[Ww]hats[Aa]pp|[Bb]luesky [Cc]ardyb).*"
+        }
+      ],
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        }
+      ],
+      "dest": "/share/windows.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/event/schedule",
       "has": [
         {
@@ -2211,6 +2234,16 @@
       }
     },
     {
+      "src": "/download/([A-Za-z0-9_.-]+\\.exe)",
+      "dest": "/download/$1",
+      "headers": {
+        "content-type": "application/octet-stream",
+        "content-disposition": "attachment; filename=\"SEKAI-Center-windows-setup.exe\"",
+        "cache-control": "public, max-age=300",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/download/([A-Za-z0-9_.-]+\\.dmg)",
       "dest": "/download/$1",
       "headers": {
@@ -3040,6 +3073,13 @@
       "status": 308,
       "headers": {
         "Location": "/me/help/whatsnew"
+      }
+    },
+    {
+      "src": "/windows",
+      "status": 308,
+      "headers": {
+        "Location": "/me/help/windows"
       }
     },
     {
