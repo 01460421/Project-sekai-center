@@ -283,7 +283,7 @@ function oshiInit() {
 /* js/app.js 開站後呼叫：交給播放器（js/amp.js）掛上主程式 */
 export function boot(app) {
   if (APP) return; APP = app; swFill(true); oshiBoot();
-  import(new URL('/js/overlay.js?v=ff9da6b3fe', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 浮動層協調：彈窗排隊（一次一個、一次造訪最多兩個）＋底部浮動元件自動錯開
+  import(new URL('/js/overlay.js?v=bb1b8d441d', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 浮動層協調：彈窗排隊（一次一個、一次造訪最多兩個）＋底部浮動元件自動錯開
   // 錯誤訊息（講清楚原因＋重試／回報）與離線提示：包住主程式的 _toast，主程式本身不加字
   const em = import(new URL('/js/errmsg.js?v=44c7008bdc', location.origin).href).then(m => { m.mount(app); return m; });
   em.catch(() => {});
@@ -313,6 +313,7 @@ export function boot(app) {
   });
   petSync();
   import(new URL('/js/report.js?v=3f975b7070', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 站內「回報問題」：表單、診斷資訊收集、後台「使用者回報」分頁
+  import(new URL('/js/tips.js?v=230f874d88', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新功能小提示（播放器曲庫、劇情閱讀器、練歌房、快速開關旁的小氣泡）＋首頁「這週新功能」卡片
   if (window.__atest) setTimeout(() => import(new URL('/js/audiotest.js?v=2a7cd17bfa', location.origin).href).then(m => m.run(app)).catch(() => {}), 1500);   // 播放診斷（iPad 播不出聲時用）
 }
 
