@@ -1,20 +1,23 @@
 <!-- isCalendar 這一頁的模板。殼層 app.html 在 isCalendar 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
   <div class="u-a3 cal-page">
-    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px">
-      <div style="font-family:var(--font-num);font-size:20px;font-weight:800;color:var(--ink);letter-spacing:.5px">{{ calTitle }}</div>
+    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+      <div style="font-family:var(--font-num);font-size:20px;font-weight:800;color:var(--ink);letter-spacing:.5px;width:100%">{{ calTitle }}</div>
       <div style="display:flex;flex-wrap:wrap;gap:7px">
-        <button type="button" class="set-btn" onClick="{{ onMonth }}" data-d="-1">◀︎ 上月</button>
+        <button type="button" class="set-btn" onClick="{{ onMonth }}" data-d="-1"><span class="chv chv-l" aria-hidden="true"></span>上月</button>
         <button type="button" class="set-btn set-btn-p" onClick="{{ onMonth }}" data-d="0">今天</button>
-        <button type="button" class="set-btn" onClick="{{ onMonth }}" data-d="1">下月 ▶︎</button>
+        <button type="button" class="set-btn" onClick="{{ onMonth }}" data-d="1">下月<span class="chv chv-r" aria-hidden="true"></span></button>
       </div>
-      <!-- 匯出／訂閱放第二組：手機上自己換一行，不再把五顆按鈕擠成兩行字。webcal:// Android 與 Google 日曆打不開，另給複製網址與 Google 日曆連結 -->
-      <div style="display:flex;flex-wrap:wrap;gap:7px;width:100%;justify-content:flex-end">
-        <button type="button" class="set-btn" onClick="{{ onIcsMonth }}" title="把這個月的卡池與活動匯出成 .ics">匯出 .ics</button>
-        <a class="set-btn" href="webcal://games.project-sekai-center.com/cal/sekai.ics" title="訂閱後，手機或桌面行事曆會自動更新活動與卡池" style="text-decoration:none">訂閱行事曆</a>
-        <a class="set-btn" href="https://calendar.google.com/calendar/r?cid=webcal%3A%2F%2Fgames.project-sekai-center.com%2Fcal%2Fsekai.ics" target="_blank" rel="noopener" style="text-decoration:none">加到 Google 日曆 ↗︎</a>
-        <button type="button" class="set-btn" onClick="{{ onCalCopy }}" title="https://games.project-sekai-center.com/cal/sekai.ics">複製訂閱網址</button>
-      </div>
+      <!-- 匯出、訂閱、Google 日曆、複製網址做的是同一件事：合成一顆「加到行事曆」選單，跟月份切換同一列靠左。webcal:// Android 與 Google 日曆打不開，所以另給複製網址與 Google 日曆連結 -->
+      <details class="cal-add">
+        <summary class="set-btn">加到行事曆<span class="chv" aria-hidden="true"></span></summary>
+        <div class="cal-menu">
+          <a href="webcal://games.project-sekai-center.com/cal/sekai.ics" title="訂閱後，手機或桌面行事曆會自動更新活動與卡池">訂閱行事曆（自動更新）</a>
+          <a href="https://calendar.google.com/calendar/r?cid=webcal%3A%2F%2Fgames.project-sekai-center.com%2Fcal%2Fsekai.ics" target="_blank" rel="noopener">加到 Google 日曆 ↗︎</a>
+          <button type="button" onClick="{{ onCalCopy }}" title="https://games.project-sekai-center.com/cal/sekai.ics">複製訂閱網址</button>
+          <button type="button" onClick="{{ onIcsMonth }}" title="把這個月的卡池與活動匯出成 .ics">只匯出這個月（.ics）</button>
+        </div>
+      </details>
     </div>
     <sc-if value="{{ calNoData }}">
       <div style="margin:-4px 0 12px;padding:9px 13px;border:1px dashed var(--border-2);border-radius:var(--r-md);font-size:12px;color:var(--text-2)">{{ calNoData }}</div>
@@ -27,7 +30,7 @@
     </div>
     <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
       <sc-for list="{{ typeLegend }}" as="t" hint-placeholder-count="7">
-        <button type="button" onClick="{{ onCalTone }}" data-v="{{ t.label }}" title="{{ t.title }}" aria-pressed="{{ t.on }}" style="min-height:36px;font-size:12px;font-weight:700;padding:4px 13px;border:1px solid {{ t.bd }};border-radius:999px;background:{{ t.bg }};color:{{ t.fg }};text-decoration:{{ t.deco }};cursor:pointer">{{ t.label }}</button>
+        <button type="button" onClick="{{ onCalTone }}" data-v="{{ t.label }}" title="{{ t.title }}" aria-pressed="{{ t.on }}" style="min-height:36px;font-size:12px;font-weight:700;padding:4px 13px;border:1px solid {{ t.bd }};border-radius:999px;background:{{ t.bg }};color:{{ t.fg }};text-decoration:{{ t.deco }};cursor:pointer"><i class="cal-dot" aria-hidden="true"></i>{{ t.label }}</button>
       </sc-for>
     </div>
 
@@ -40,6 +43,7 @@
       </div>
     </sc-if>
 
+    <div class="cal-lg"><sc-if value="{{ isMobile }}"><span><i></i>每個點＝一個卡池或活動（顏色＝上面的種類）</span><span>新 N＝當天開始 N 項</span></sc-if><span>+N＝格子裡沒列出的還有 N 項，點日期看全部</span></div>
     <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:16px;background:var(--card);box-shadow:var(--sh-sm)">
       <div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:1px;margin-bottom:8px">
         <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>

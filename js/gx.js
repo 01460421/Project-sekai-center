@@ -21,8 +21,6 @@ const CSS = `
 @media (prefers-color-scheme:dark){:root.gx:not(.theme-light) body::after{opacity:.14}}
 :root.gx .sc-page{position:relative}
 :root.gx .sc-page::before{content:"";position:absolute;top:-6px;right:0;width:clamp(96px,16vw,168px);aspect-ratio:1;background:var(--gx-logo) center/contain no-repeat;opacity:.07;pointer-events:none}
-:root.gx :is(.set-btn-p,.mk-btn.p)::before{content:"";display:inline-block;width:1.05em;height:1.05em;margin-right:.42em;vertical-align:-.16em;flex:none;background:currentColor;
-  -webkit-mask:var(--gx-logo) center/contain no-repeat;mask:var(--gx-logo) center/contain no-repeat}
 :root.gx .subtab:is([aria-selected="true"],[aria-current="page"]) .ix{font-size:0;display:inline-block;width:14px;height:14px;vertical-align:-2px;background:var(--gx-logo) center/contain no-repeat}
 :root.gx .side-nav::after{content:"";display:block;flex:none;height:104px;margin-top:auto;padding-top:12px;background:var(--gx-sd) center bottom/auto 96px no-repeat;
   animation:gxBob 3.6s ease-in-out infinite;pointer-events:none}
@@ -40,10 +38,10 @@ const CSS = `
 .hsw-p .nsw{margin:0;box-shadow:var(--sh-md,0 12px 30px -10px rgba(0,0,0,.3))}
 @keyframes hswIn{from{opacity:0;transform:translateY(-4px)}}
 @media (max-width:820px){.hd-sw{display:none}}
-.nsw{margin:2px 0 12px;padding:8px 10px 4px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card)}
+.nsw{margin:2px 0 12px;padding:14px 16px 8px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card)}
 .nsw-h{font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.04em;margin:0 0 2px}
 .nsw-r{display:flex;align-items:center;gap:10px;min-height:36px;font-size:13px;font-weight:700;color:var(--text);cursor:pointer}
-.nsw-r span{flex:1}
+.nsw-r span{flex:1;min-width:0}.nsw-r small{display:block;font-size:12px;font-weight:500;color:var(--text-3);line-height:1.4;margin-top:1px}.nsw-r{padding:4px 0}
 .nsw-r input{position:absolute;opacity:0;width:1px;height:1px}
 .nsw-r i{position:relative;width:38px;height:22px;flex:none;border-radius:999px;background:var(--border-2,#c7cbd6);transition:background .2s}
 .nsw-r i::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s cubic-bezier(.34,1.4,.44,1)}
@@ -143,6 +141,7 @@ function vvShort() {
 /* ---- 快速開關（頁首右上、手機「更多」）：播放器、術語小問號、問卷入口、線上客服鈕、團體遊戲元素（預設全開）、Live2D 桌寵（預設關）；存在這台瀏覽器 ---- */
 const SWK = 'sekai-sw';
 const SW = [['amp', '播放器'], ['gl', '術語小問號'], ['sv', '問卷入口'], ['hp', '線上客服按鈕'], ['gx', '團體遊戲元素'], ['pet', 'Live2D 桌寵']];
+const SW_D = { amp: '右下角的音樂播放器', gl: '在玩家術語旁顯示「?」，點了看解釋', sv: '側欄與頁首的問卷按鈕', hp: '右下角的客服按鈕', gx: '背景、側欄與空白頁的團體圖案', pet: '推角待在畫面角落（約 2 MB）' };
 const SW_OFF = { pet: 1 };   // 預設關的開關：存 1 代表開（其他的是預設開、存 0 代表關）
 let APP = null, AMP = null;
 const swGet = () => { try { return JSON.parse(localStorage.getItem(SWK) || '{}') || {}; } catch (e) { return {}; } };
@@ -163,7 +162,7 @@ const RT_BTN = () => '<button type="button" class="nsw-oshi" data-rate="sw"><svg
 const SW_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>';
 function swList() {
   return '<div class="nsw" role="group" aria-label="' + swTr('快速開關') + '"><div class="nsw-h">' + swTr('快速開關') + '</div>'
-    + SW.map(([k, n]) => '<label class="nsw-r"><span>' + swTr(n) + '</span><input type="checkbox" role="switch" data-k="' + k + '"' + (swOn(k) ? ' checked' : '') + '><i></i></label>').join('') + RP_BTN() + RT_BTN() + oshiBtn() + '</div>';
+    + SW.map(([k, n]) => '<label class="nsw-r"><span>' + swTr(n) + '<small>' + swTr(SW_D[k]) + '</small></span><input type="checkbox" role="switch" data-k="' + k + '"' + (swOn(k) ? ' checked' : '') + '><i></i></label>').join('') + RP_BTN() + RT_BTN() + oshiBtn() + '</div>';
 }
 // 頁首（寬螢幕）是一顆按鈕＋點開的小面板；手機「更多」裡直接列出
 function swFill(all) {
@@ -386,7 +385,7 @@ export function boot(app) {
   import(new URL('/js/uxfix.js?v=70e9458517', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 介面細節：計算中心數字欄範圍提示、設定頁分類跳轉標出目前區段、不存在網址的提示、後台限管理員、頁首小圖示載不到時換站徽
   later(() => import(new URL('/js/hires.js?v=18734da081', location.origin).href).then(m => m.mount()).catch(() => {}));   // 放大顯示的歌曲封面換高畫質原圖
   import(new URL('/js/songsearch.js?v=8da2a9dc4f', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 歌曲搜尋也比對中文譯名、英文名、暱稱與羅馬拼音
-  later(() => import(new URL('/js/gsearch.js?v=05488ebfa5', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 全站搜尋（頁首搜尋／⌘K）：分組、譯名、羅馬拼音、繁簡互通、最近搜尋
+  later(() => import(new URL('/js/gsearch.js?v=14b4d0e766', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 全站搜尋（頁首搜尋／⌘K）：分組、譯名、羅馬拼音、繁簡互通、最近搜尋
   import(new URL('/js/colframe.js?v=396d37b2a0', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 收集室邊框分頁：依活動分組＋預覽圖
   /* 日服現況（日服模式的首頁）的「新曲」封面：點了開那首歌的詳情。模板上是 onSongDetail（設 songId），
      但那一頁沒載曲庫、詳情視窗會是空的 —— 這裡先接手：載好曲庫再開；曲庫裡真的沒有這首就到歌曲清單用曲名搜 */

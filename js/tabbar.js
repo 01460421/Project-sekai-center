@@ -125,7 +125,7 @@ ${I}[data-tb-g]:not([data-tb-first])::after{content:"";position:absolute;left:-1
   ${C}>[data-tb-on]{width:auto;flex:0 1 auto;margin:0}
   ${C}>[data-tb-on]::after{content:none!important}
   ${C}::before{content:attr(data-tb-now);flex:none;font-size:12px;font-weight:700;color:var(--text-3)}
-  ${C}::after{content:attr(data-tb-sw) " \\25BE";margin-left:auto;flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 12px;font-size:13px;font-weight:800;color:var(--accent-deep);white-space:nowrap}
+  ${C}::after{content:attr(data-tb-sw);margin-left:auto;flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 32px 0 12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b819a' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 12px center/14px no-repeat;font-size:13px;font-weight:800;color:var(--accent-deep);white-space:nowrap}
   ${T}[data-tb-c][data-tb-open]{padding:10px!important;border:1px solid var(--border);border-radius:var(--r-lg,16px);background:var(--card);box-shadow:var(--sh-sm)}
 }
 [data-tabbar-sticky]{position:sticky;top:var(--head-h,58px);z-index:15;padding-top:6px;padding-bottom:6px;background:color-mix(in oklab,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
@@ -153,7 +153,8 @@ function sync(el) {
     setA(b, 'data-tb-g', g ? tr(g) : null);
     setA(b, 'data-tb-first', g && first ? '' : null); if (g) first = false;
   });
-  const col = list.length >= COLLAPSE_MIN && list.some(b => b.hasAttribute('data-tb-on'));
+  // 功能家族的分頁籤（.subtabs）不收合：同一層導覽在手機上一律是一列分段鈕（5 顆以上橫滑，見 css/polish.css），不再 4 顆一種、5 顆另一種
+  const col = kind(el) !== 'subtabs' && list.length >= COLLAPSE_MIN && list.some(b => b.hasAttribute('data-tb-on'));
   setA(el, 'data-tb-c', col ? '' : null);
   if (!col) setA(el, 'data-tb-open', null);
   // 收合條開頭：列自己的名稱（本區頁面／功能分類／後台分頁…，aria-label 已經是目前語言），沒有就寫「目前」；同一頁有兩條時才分得出來

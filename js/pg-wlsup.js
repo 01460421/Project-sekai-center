@@ -820,8 +820,7 @@ export function pgWlsupMembers() {
             wlsEvOpen: !!s.wlsEvOpen,
             /* 換屆是偶爾才做一次的事，平常只要看得到「現在是哪一期」就夠了。
                十三顆膠囊常駐會蓋過真正常動的章節。 */
-            wlsEvBtn: (s.wlsEvOpen ? '收起・' : '') + 'WL' + W.season + '・第 ' + W.evId + ' 期'
-              + (s.wlsEvOpen ? '' : '　▾'),
+            wlsEvBtn: (s.wlsEvOpen ? '收起・' : '') + 'WL' + W.season + '・第 ' + W.evId + ' 期', wlsNow: 'WL' + W.season + '・第 ' + W.evId + ' 期',
             wlsFilterHint: (W.chUnit != null && this.UNITS[this.UNIT_OF[W.chUnit]])
               ? (this.UNITS[this.UNIT_OF[W.chUnit]].n + ' 這一團')
               : '本章主角所屬的團',
@@ -938,7 +937,7 @@ export function pgWlsupMembers() {
                   limBg: x.lim ? 'var(--cta)' : 'var(--card-2)', limFg: x.lim ? '#fff' : 'var(--text-2)',
                   rar: String(x.rar), mr: String(x.mr), rarOp: x.lim ? '.5' : '1',
                   parts: '角色 ' + x.charB + (x.limB ? '＋限定 ' + x.limB : (x.capped ? '＋限定 0（只計 ' + F.LIM_MAX + ' 張）' : '')) + '＋' + (RN2[x.rar] || '') + ' MR' + x.mr + ' ' + pc(x.rarB).replace('%', ''),
-                  sum: '＋' + pc(x.sum),
+                  sum: '+' + pc(x.sum),
                 })),
                 wlsFattrChips: [1, 2, 3, 4, 5].map(nn => { const on = nn === F.attrN, st = chip(on, 'var(--cta)');
                   return Object.assign({ v: String(nn), n: nn + ' 色 ＋' + (F.attrT[nn] || 0) + '%' }, st, { fg: on ? '#fff' : 'var(--text)' }); }),

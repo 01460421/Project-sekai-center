@@ -106,13 +106,19 @@ export function discMembers() {
     },
     /* 家族有任一頁是新功能，側欄那一項就標 NEW。側欄只標 14 天內的（30 天會同時亮一大排，NEW 就沒意義了）。
        延伸的特別專案不算進家族：它們不在家族的分頁籤裡，逛完家族每一頁 NEW 也消不掉；特別專案自己在側欄晶片與樞紐卡上標 NEW */
-    famIsNew(fid) {
-      const f = this._famIndex()[fid]; if (!f) return this.isNew(fid, 14);
-      return [f[0]].concat(f[3]).some(id => this.isNew(id, 14));
+    famIsNew(fid) { return this.famNewTop().includes(fid); },
+    // 同時最多 2 個家族標 NEW（取最新的兩個）：以前四個家族一起亮，NEW 就成了雜訊
+    famNewTop() {
+      const k = Math.floor(Date.now() / 6e4);
+      if (this._fnt && this._fnt.k === k && this._fnt.s === this._newSeen) return this._fnt.v;
+      const ts = id => this.isNew(id, 14) ? new Date(NEW[id].replace(/\//g, '-') + 'T00:00:00+08:00').getTime() : 0, fi = this._famIndex(), best = [];
+      Object.keys(fi).forEach(id => { const f = fi[id]; if (f[0] !== id) return; const t = Math.max(...[f[0]].concat(f[3]).map(ts)); if (t) best.push([id, t]); });
+      const v = best.sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
+      this._fnt = { k, s: this._newSeen, v }; return v;
     },
     markSeen(id) { if (!NEW[id] || this._newSeen[id]) return; this._newSeen = Object.assign({}, this._newSeen, { [id]: 1 }); ls('sekai-new-seen', this._newSeen); },
     discName(id) { return id === 'cmd' ? '全站搜尋' : (this.PAGES[id] ? this.PAGES[id][0] : ((this.EXTRA_LINKS || []).find(x => x[0] === id) || [])[1] || id); },
-    discNewNames() { const o = {}; Object.keys(NEW).forEach(id => { if (this.isNew(id)) o[this.discName(id)] = 1; }); return o; },
+    discNewNames() { const o = {}; Object.keys(NEW).forEach(id => { if (this.isNew(id, 14)) o[this.discName(id)] = 1; }); return o; },
     discRoles() { const r = ls('sekai-roles'); return Array.isArray(r) ? r : null; },
     discView(s) {
       const roles = this.discRoles() || [];

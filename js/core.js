@@ -4494,6 +4494,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             },
             // 實際採用的難度:基準曲用 EXPERT,退回其他歌時用 master
             _miniDiff() { return this._miniSong() === this.MINI_SONG ? this.MINI_DIFF : 'master'; },
+            // 首頁的小窗外層（app.html 的 .ifr-sk）在收到 sekaiReady 之前疊著骨架：內容真的畫好才拿掉
+            _miniReady() { try { if (parent !== window) parent.postMessage({ sekaiCalcHeight: Math.ceil(document.body.getBoundingClientRect().height), sekaiReady: 1 }, '*'); } catch (e) {} },
             async miniRun() {
                 const card = document.getElementById('msCard');
                 if (!card || this._miniDone) return;
@@ -4518,7 +4520,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     card.innerHTML = '<div class="ms-msg">當期跑榜資料載入失敗，稍後再試。 <button type="button" class="ms-retry" style="margin-left:8px;min-height:36px;padding:0 16px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font:inherit;font-weight:700;cursor:pointer">重試</button></div>';
                     this._miniDone = false;
                     const rb = card.querySelector('.ms-retry'); if (rb) rb.onclick = () => { card.innerHTML = '<div class="ms-msg">重新載入中…</div>'; this.miniRun(); };
-                    try { if (parent !== window) parent.postMessage({ sekaiCalcHeight: Math.ceil(card.getBoundingClientRect().bottom + 24) }, '*'); } catch (e2) {}
+                    try { if (parent !== window) parent.postMessage({ sekaiCalcHeight: Math.ceil(card.getBoundingClientRect().bottom + 24), sekaiReady: 1 }, '*'); } catch (e2) {}
                     return;
                 }
                 card.innerHTML = '<div class="ms-msg">計算當期最佳跑榜中…</div>';
@@ -4526,8 +4528,9 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 try {
                     src = await this._src(this._evId);   // 當期為台服，不觸發日服 master
                     r = await this._computeBest(src, src.type, { areaLv: PowerEngine.areaSpec(), charRank: 100, songId: this._miniSong(), diff: this._miniDiff(), boostN: 0 });
-                } catch (e) { card.innerHTML = '<div class="ms-msg">計算失敗，稍後再試。</div>'; return; }
+                } catch (e) { card.innerHTML = '<div class="ms-msg">計算失敗，稍後再試。</div>'; this._miniReady(); return; }
                 this._renderMiniCard(card, src, r, this._miniSong());
+                this._miniReady();
             },
             _renderMiniCard(card, src, r, songId) {
                 if (!r || !r.ok) { card.innerHTML = `<div class="ms-msg">${(r && r.reason) || '當期查無足夠加成卡。'}</div>`; return; }
