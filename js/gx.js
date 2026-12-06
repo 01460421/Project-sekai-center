@@ -287,7 +287,7 @@ export function boot(app) {
   // 錯誤訊息（講清楚原因＋重試／回報）與離線提示：包住主程式的 _toast，主程式本身不加字
   const em = import(new URL('/js/errmsg.js?v=41fb9ec3d3', location.origin).href).then(m => { m.mount(app); return m; });
   em.catch(() => {});
-  import(new URL('/js/haptics.js?v=fb57ac5bae', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 震動回饋：語意化（選取／開關／成功／錯誤…）、節流、設定頁「震動回饋」；app._haptic 改由它接手
+  import(new URL('/js/haptics.js?v=1f6bd48210', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 震動回饋：語意化（選取／開關／成功／錯誤…）、節流、設定頁「震動回饋」；app._haptic 改由它接手
   import(new URL('/js/amp.js?v=92dfbc0ff5', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
   import(new URL('/js/gloss.js?v=3fa947e6a3', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 術語後面的小問號（點了跳教學）
   import(new URL('/js/hires.js?v=18734da081', location.origin).href).then(m => m.mount()).catch(() => {});   // 放大顯示的歌曲封面換高畫質原圖

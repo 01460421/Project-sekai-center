@@ -95,18 +95,21 @@ function inGesture(win) {
   return now() - (win > 1000 ? gAct : Math.max(gAct, gDown)) <= win;
 }
 
-/* ---------- 送出：同一個工作階段裡的要求合併成最重要的一下 ---------- */
-let pend = null, pendT = 0, busyUntil = 0, busyP = -1;
+/* ---------- 送出：當下就震（不能延到 setTimeout）----------
+   iPhone 的系統開關觸覺只在使用者手勢「當下」同步點開關才會震；以前先排 setTimeout(0) 再合併，iPhone 上就整個不震了。
+   現在第一個要求立刻送出；同一下操作裡接著來的要求（40ms 內），只有比剛震的更重要才再送一次（例如收藏：開關 → 成功），
+   同級或更輕的就算併進剛剛那一下。 */
+let busyUntil = 0, busyP = -1, lastFireT = -1e9, lastFireP = -1;
 const lastBy = {}, recent = [];
 function want(type) {
   const p = P[type]; if (!p || !canHap() || !level()) return false;
   if (!inGesture(p.win)) return false;
-  if (!pend || p.p > P[pend].p) pend = type;
-  if (!pendT) pendT = setTimeout(flush, 0);
+  if (now() - lastFireT < 40 && p.p <= lastFireP) return true;
+  flush(type);
   return true;
 }
-function flush() {
-  pendT = 0; const type = pend; pend = null; if (!type) return;
+function flush(type) {
+  if (!type) return;
   const p = P[type], t = now(), lv = level(), ios = os() === 'ios';
   if (!lv) return;
   if (t < busyUntil && p.p <= busyP) return;                                   // 重的還在震：輕的不插隊
@@ -123,7 +126,7 @@ function flush() {
     try { navigator.vibrate(pat.length === 1 ? pat[0] : pat.slice()); } catch (e) { return; }
     busyUntil = t + pat.reduce((a, b) => a + b, 0);
   }
-  busyP = p.p; lastBy[type] = t; recent.push(t);
+  busyP = p.p; lastBy[type] = t; recent.push(t); lastFireT = t; lastFireP = p.p;
 }
 function iosTick() {
   try {
@@ -150,7 +153,7 @@ export const API = {
 };
 
 /* ---------- 點擊委派：依元素的語意決定震哪一種；普通連結與按鈕不震 ---------- */
-const SEG = '[role="tab"],[role="radio"],[role="option"],.srv-seg button,.car-seg button,.wp-seg2 button,.subtab';
+const SEG = '[role="tab"],[role="radio"],[role="option"],.srv-seg button,.car-seg button,.wp-seg2 button,.subtab,[data-tb]>button,[data-tb]>a';   // [data-tb]：js/tabbar.js 改版後的分頁籤（後台第二排、說明與社群…）
 const on = (el, a) => { const v = el.getAttribute(a); return v === 'true' || v === 'page'; };
 function onClick(e) {
   if (!e.isTrusted || e.defaultPrevented) return;   // 長按之後放開的那一下被 app.js 吃掉（preventDefault）：不要再震
