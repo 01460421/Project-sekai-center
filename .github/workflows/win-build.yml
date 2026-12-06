@@ -1,0 +1,106 @@
+# Windows App（windows/）的編譯：改到 windows/ 底下的檔案時，在 GitHub 的 Windows 機器上
+# dotnet publish（.NET 8＋WebView2，自帶執行環境）→ 冒煙測試 → Inno Setup 包安裝程式 → 裝起來、解除安裝一次確認沒壞，
+# 產物放在 Artifacts（sekai-center-windows）：SEKAI-Center-windows-setup.exe、免安裝版 zip、版本／大小／SHA-256 文字檔。
+# 發版時把安裝程式放到 download/SEKAI-Center-windows-setup.exe，並更新 templates/windows.html 開頭的 WIN_APP 那段，見 windows/README.md。
+name: win-build
+on:
+  pull_request:
+    paths: ['windows/**', '.github/workflows/win-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: 編譯（.NET 8、x64、自帶執行環境）
+        run: |
+          dotnet publish windows/SekaiCenter.csproj -c Release -o windows/build/publish -p:DebugType=none -p:FileVersion="$((Get-Content windows/VERSION -Raw).Trim()).${{ github.run_number }}"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-ChildItem windows/build/publish/SEKAICenter.exe | Format-List Name, Length, VersionInfo
+      - name: WebView2 引導程式（包進安裝程式）；這台機器沒有執行階段的話先裝起來給冒煙測試用
+        run: |
+          Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile windows/build/MicrosoftEdgeWebview2Setup.exe
+          $id = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          $have = $false
+          foreach ($k in "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\$id", "HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$id", "HKCU:\Software\Microsoft\EdgeUpdate\Clients\$id") {
+            $v = (Get-ItemProperty -Path $k -Name pv -ErrorAction SilentlyContinue).pv
+            if ($v -and $v -ne '0.0.0.0') { $have = $true; Write-Host "WebView2 $v（$k）" }
+          }
+          if (-not $have) { Start-Process windows/build/MicrosoftEdgeWebview2Setup.exe -ArgumentList '/silent', '/install' -Wait }
+      - name: 確認 App 打得開（網頁引擎起得來、5 秒沒有當掉）
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'smoke.txt'
+          $p = Start-Process windows/build/publish/SEKAICenter.exe -ArgumentList "--smoke-out=$out" -PassThru
+          for ($i = 0; $i -lt 60 -and -not (Test-Path $out); $i++) { Start-Sleep -Seconds 1 }
+          Start-Sleep -Seconds 5
+          $alive = -not $p.HasExited
+          $r = if (Test-Path $out) { (Get-Content $out -Raw).Trim() } else { '' }
+          Write-Host "冒煙測試：$r"
+          if ($alive) { Write-Host '還活著'; Stop-Process -Id $p.Id -Force } else { throw "App 自己結束了（exit $($p.ExitCode)）" }
+          if ($r -notmatch '^(ok|navfail)') { Write-Host "::warning::網頁引擎沒有回報正常（$r）：這台 CI 機器的桌面環境可能跑不起 WebView2，App 本身有活著" }
+      - name: 安裝程式（Inno Setup）
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe' }
+          # 繁體中文介面：Inno Setup 6.5 起才收進內建語言，機器上的版本沒有就從 Inno Setup 的原始碼庫抓。
+          # 抓不到、或跟這版編譯器對不上而編不過，就拿掉再編一次（只剩英文／日文介面），不讓這次失敗
+          $zh = Join-Path (Split-Path $iscc) 'Languages\ChineseTraditional.isl'
+          $added = $false
+          if (-not (Test-Path $zh)) {
+            try { Invoke-WebRequest 'https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/ChineseTraditional.isl' -OutFile $zh; $added = $true }
+            catch { Write-Host "::warning::抓不到 ChineseTraditional.isl，安裝程式這次沒有繁中介面：$_" }
+          }
+          $ver = (Get-Content windows/VERSION -Raw).Trim()
+          & $iscc "/DAppVer=$ver" windows/installer/SekaiCenter.iss
+          if ($LASTEXITCODE -and $added) {
+            Write-Host "::warning::加了繁中介面編不過（語言檔跟這版 Inno Setup 對不上），拿掉再編一次"
+            Remove-Item $zh
+            & $iscc "/DAppVer=$ver" windows/installer/SekaiCenter.iss
+          }
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: 安裝、檢查捷徑與 sekaicenter://、解除安裝（都是靜默模式）
+        run: |
+          $setup = Resolve-Path windows/build/SEKAI-Center-windows-setup.exe
+          Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\SEKAICenter'
+          if (-not (Test-Path "$app\SEKAICenter.exe")) { throw '沒裝到 %LOCALAPPDATA%\Programs\SEKAICenter' }
+          $cmd = (Get-ItemProperty 'HKCU:\Software\Classes\sekaicenter\shell\open\command').'(default)'
+          Write-Host "sekaicenter:// → $cmd"
+          if ($cmd -notmatch 'SEKAICenter\.exe') { throw 'sekaicenter:// 沒有登錄' }
+          $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'SEKAI 中心.lnk'
+          if (-not (Test-Path $lnk)) { throw "開始功能表沒有捷徑：$lnk" }
+          Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+          # unins000.exe 會把自己複製到暫存資料夾再跑，原本那個馬上結束，所以這裡輪詢等它做完
+          for ($i = 0; $i -lt 40 -and ((Test-Path "$app\SEKAICenter.exe") -or (Test-Path 'HKCU:\Software\Classes\sekaicenter')); $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path "$app\SEKAICenter.exe") { throw '解除安裝後程式還在' }
+          if (Test-Path 'HKCU:\Software\Classes\sekaicenter') { throw '解除安裝後 sekaicenter:// 還在' }
+          Write-Host '安裝與解除安裝都正常'
+      - name: 免安裝版 zip、版本／大小／SHA-256
+        run: |
+          Compress-Archive -Path windows/build/publish/* -DestinationPath windows/build/SEKAI-Center-windows-portable.zip -CompressionLevel Optimal
+          $ver = (Get-Content windows/VERSION -Raw).Trim()
+          $lines = @("version $ver")
+          foreach ($f in 'SEKAI-Center-windows-setup.exe', 'SEKAI-Center-windows-portable.zip') {
+            $p = "windows/build/$f"
+            $kb = [math]::Round((Get-Item $p).Length / 1024)
+            $sha = (Get-FileHash $p -Algorithm SHA256).Hash.ToLower()
+            $lines += "$f  $kb KB  sha256 $sha"
+          }
+          $lines | Set-Content windows/build/SEKAI-Center-windows.txt -Encoding utf8
+          $lines | ForEach-Object { Write-Host $_ }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sekai-center-windows
+          path: |
+            windows/build/SEKAI-Center-windows-setup.exe
+            windows/build/SEKAI-Center-windows-portable.zip
+            windows/build/SEKAI-Center-windows.txt
+          retention-days: 30

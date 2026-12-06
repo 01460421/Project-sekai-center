@@ -11,6 +11,15 @@ App 本身沒有網站內容，網站更新時不用重新發版。整個程式�
 - **關掉視窗音樂照樣播：** 視窗只是藏起來，點 Dock 圖示叫回來；⌘Q 才是結束。
 - **Dock 圖示右鍵選單：** 待機畫面、各空間。
 - **站外連結：** 交給預設瀏覽器開。
+  - `games.project-sekai-center.com` 等子網域算本站（Discord／Google 登入要從那裡開始）；已經在登入頁時點的連結也留在 App 裡，登入完才轉得回來。
+  - 1.0.0 會把登入按鈕交給瀏覽器開，App 裡登不進去；1.0.1 修好。
+- **離線播放清單：** 播放清單的「下載這個清單」在 App 裡也能用，沒網路照樣播。
+  - macOS 的 WKWebView 本來就能用 Service Worker，**不需要** App-Bound Domains：WebKit 原始碼裡 `ENABLE_APP_BOUND_DOMAINS` 只在 iOS 開，
+    Service Worker 的權限檢查在 macOS 一律通過。所以 Info.plist 不加 `WKAppBoundDomains`（在 macOS 不會生效，萬一生效反而會擋掉登入頁）。
+  - 資料存在 App 自己的網站資料（`~/Library/WebKit/com.projectsekaicenter.mac`），跟 Safari 分開。
+    WebKit 在一般 App 裡不給 `persist()`，但網站把 Mac App 當成持久儲存、不顯示「可能被清掉」的提醒：
+    App 裡只有本站一個網站，不會被別的網站擠掉；Safari 那種「7 天沒互動就清」只看有沒有點過本站，用 App 就一定有。
+    容量上限：較新的 macOS（Safari 17 那一代以後）是磁碟的 15%（WebKit 給一般 App 的預設）；更舊的 macOS 規則不同，可能比較小。
 - **下載：** 分享圖卡等存到「下載」資料夾，並在 Finder 標出來。
 - **觸控板：** 雙指左右滑是上一頁、下一頁。
 - **網址：** `sekaicenter://db/songs` 這種網址會直接在 App 裡開到對應的頁。

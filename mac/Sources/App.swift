@@ -5,12 +5,21 @@
 //   - 站外連結交給預設瀏覽器；下載（分享圖卡等）存到「下載」資料夾並在 Finder 標出來
 //   - 雙指左右滑上一頁／下一頁、記住視窗位置大小與縮放比例
 //   - sekaicenter:// 網址直接開到 App 裡對應的頁面（例如 sekaicenter://db/songs）
+// 離線播放清單（js/offline.js＋sw.js）：macOS 的 WKWebView 本來就能用 Service Worker，不需要 App-Bound Domains。
+//   WebKit 原始碼裡 ENABLE_APP_BOUND_DOMAINS 只在 iOS 開（PlatformEnableCocoa.h），Service Worker 的權限檢查
+//   （parentProcessHasServiceWorkerEntitlement）在 macOS 一律是 true；所以這裡不加 WKAppBoundDomains／limitsNavigationsToAppBoundDomains
+//  （在 macOS 是空操作，萬一哪天生效反而會擋掉 Discord／Google 登入頁）。資料存在 websiteDataStore .default()，App 專用、跟 Safari 分開。
 // 編譯見 mac/README.md（mac/build.sh，GitHub Actions 的 mac-build 也是跑它）。
 import Cocoa
 import WebKit
 
 let SITE = "https://project-sekai-center.com"
 let HOSTS: Set<String> = ["project-sekai-center.com", "www.project-sekai-center.com"]
+/// 本站（含 games. 等子網域：登入、通知 API 都在 games.project-sekai-center.com）
+func isSiteHost(_ h: String?) -> Bool {
+    guard let h = h?.lowercased() else { return false }
+    return HOSTS.contains(h) || h.hasSuffix(".project-sekai-center.com")
+}
 
 /// 介面文字：依系統語言挑繁中／日文／英文（網站本身的語言由網站設定決定）
 func L(_ zh: String, _ ja: String, _ en: String) -> String {
@@ -109,7 +118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             let path = ((u.host ?? "") + u.path).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
             let q = u.query.map { "?" + $0 } ?? ""
             target = URL(string: SITE + "/" + path + q)
-        } else if let h = u.host, HOSTS.contains(h) {
+        } else if u.scheme == "https" && isSiteHost(u.host) {
             target = u
         }
         guard let t = target else { return }
@@ -271,7 +280,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     // MARK: 網頁導覽
 
-    func isSite(_ u: URL) -> Bool { HOSTS.contains(u.host ?? "") }
+    func isSite(_ u: URL) -> Bool { isSiteHost(u.host) }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         if action.shouldPerformDownload { decisionHandler(.download); return }
@@ -281,8 +290,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             NSWorkspace.shared.open(u); decisionHandler(.cancel); return
         }
         let mainFrame = action.targetFrame?.isMainFrame ?? true
-        // 使用者點了站外連結：用預設瀏覽器開（登入之類程式自己轉址的照常在 App 裡走完）
-        if mainFrame && action.navigationType == .linkActivated && !isSite(u) {
+        // 使用者在本站點了站外連結：用預設瀏覽器開。
+        // 登入（Discord／Google）是先點到 games.project-sekai-center.com 再轉到登入頁：子網域算本站；
+        // 已經在登入頁（目前這頁不是本站）時點的連結也留在 App 裡，登入完才轉得回來（1.0.1 以前會跑到瀏覽器、App 裡登不進去）
+        if mainFrame && action.navigationType == .linkActivated && !isSite(u) && (webView.url.map({ isSite($0) }) ?? true) {
             NSWorkspace.shared.open(u); decisionHandler(.cancel); return
         }
         decisionHandler(.allow)

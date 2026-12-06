@@ -317,6 +317,7 @@ class Component extends DCLogic {
     settings: ['設定', '伺服器與語言、Player ID、歌曲音源、主題與顯示版本、首頁與側欄的版面、備份：全站的設定都在這一頁'],
     android:  ['Android App', '把資源中心裝成手機 App：全螢幕、長按圖示直達活動、圖鑑、工具，通知與離線瀏覽都能用'],
     mac:      ['Mac App', '把資源中心裝成 Mac 原生 App：選單列快捷鍵、關視窗音樂照播、Dock 直達待機畫面與各空間'],
+    windows:  ['Windows App', '把資源中心裝成 Windows App：獨立視窗與快捷鍵、關視窗音樂照播、下載的播放清單不會被清掉'],
     status:   ['系統狀態', '資料管線的執行狀況、即時排名來源是否正常、逐局追蹤器與各資料檔最近更新的日期'],
     recap:    ['活動回顧', '結算後的一期一報：最終榜線與歷屆對照、各段位走勢與每日增量、前百、你的名次曲線，以及預測準不準'],
     accuracy: ['預測準確度', '榜線終線預測的留一法回測：每一期在 25／50／75／90% 進度的預測跟官方終線差多少，對照線性外推與賽前先驗'],
@@ -381,7 +382,7 @@ class Component extends DCLogic {
     ['工具', [['calc', '計算中心', '#7fb4f7', ['deckpro']], ['gachasim', '抽卡與存石', '#c39df2', ['plan', 'shop']],
               ['b30', '製作', '#5ec9f2', ['mystudio', 'namecard', 'stickers', 'songcard', 'chart']], ['guesswho', '小遊戲', '#ffd94d', ['guessjacket']]]],
     ['我的', [['profile', '我的帳號分析', '#f0a8d0', ['rate', 'haruki']], ['account', '帳號與設定', '#8be0d0', ['settings', 'admin']],
-              ['tut', '說明與社群', '#b8e561', ['assistant', 'qa', 'whatsnew', 'updates', 'res', 'credits', 'status', 'android', 'mac']]]],
+              ['tut', '說明與社群', '#b8e561', ['assistant', 'qa', 'whatsnew', 'updates', 'res', 'credits', 'status', 'android', 'mac', 'windows']]]],
   ];
   /* 特別專案：獨立設計的作品頁（不在 PAGES 表裡，go() 看到 x_ 前綴就直接換頁）。2.0 放進所屬家族的樞紐卡片，
      當成那個家族的「延伸」；EXTRA_FAM 是 [專案 id → 所屬家族入口]。手機「更多」選單底部照舊列一次。 */
@@ -7599,7 +7600,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=cf9ca233c7').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=af8f1d4259').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -11740,6 +11741,7 @@ class Component extends DCLogic {
       isStatus: s.page === 'status',
       isAndroid: s.page === 'android',
       isMacPg: s.page === 'mac',
+      isWinPg: s.page === 'windows', winNot: s.page === 'windows' && !/Windows/.test(navigator.userAgent), winIsWin: s.page === 'windows' && /Windows/.test(navigator.userAgent),   // Windows App 下載頁（版本資訊在 templates/windows.html）
       isKaraoke: s.page === 'karaoke',
       krRef: this._krRefFn || (this._krRefFn = el => this._krMount(el)),
       macPromo: s.page === 'home' && this._macPromo(),

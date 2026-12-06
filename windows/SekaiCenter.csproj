@@ -1,0 +1,32 @@
+<!-- SEKAI 中心 Windows App：WinForms＋WebView2（Edge 同一套引擎）。編譯與發版見 windows/README.md。
+     版本號從 VERSION 讀；EnableWindowsTargeting 讓 Linux／Mac 上也能 dotnet build 檢查有沒有編譯錯誤（執行還是要 Windows）。 -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>SekaiCenter</RootNamespace>
+    <AssemblyName>SEKAICenter</AssemblyName>
+    <ApplicationIcon>AppIcon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)VERSION').Trim())</Version>
+    <Product>SEKAI 中心</Product>
+    <Company>project-sekai-center.com</Company>
+    <Copyright>SEKAI 資源中心 · project-sekai-center.com</Copyright>
+    <!-- 發佈：自帶 .NET 執行環境（使用者不用另外裝 .NET）；x64，ARM64 的 Windows 11 也能用模擬執行 -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <SatelliteResourceLanguages>zh-Hant;ja;en</SatelliteResourceLanguages>
+    <!-- WebView2 套件對 .NET 5+ 會連 WPF 的 dll 一起參考，WinForms 專案會出一個 WindowsBase 版本衝突的警告，無害 -->
+    <MSBuildWarningsAsMessages>MSB3277</MSBuildWarningsAsMessages>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4191.47" />
+  </ItemGroup>
+</Project>

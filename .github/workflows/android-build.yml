@@ -1,0 +1,93 @@
+# Android App（android/，TWA 外殼）的編譯：改到 android/ 底下的檔案時，在 GitHub 的 Ubuntu 機器上編 APK。
+# · 有設定簽章金鑰的 secrets（ANDROID_KEYSTORE_B64、ANDROID_KEYSTORE_PASS）：編正式簽章的 release APK，
+#   並確認簽章憑證的 SHA-256 跟 download/assetlinks.json 寫的指紋一樣（不一樣 App 會出現網址列，直接讓這次失敗）。
+# · 沒有（fork 來的 PR、還沒設定 secrets）：只編 debug APK（debug 金鑰、不能拿去發版），CI 照樣是綠的。
+# 金鑰只解到 $RUNNER_TEMP（不在 repo 的工作目錄裡），最後一步不管成功失敗都刪掉；secrets 不會印出來。
+# 產物放在 Artifacts（sekai-center-android）：APK 與一個寫著版本、大小（KB）、SHA-256 的文字檔。發版步驟見 android/README.md。
+name: android-build
+on:
+  pull_request:
+    paths: ['android/**', '.github/workflows/android-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_B64 != '' && secrets.ANDROID_KEYSTORE_PASS != '' }}
+      BT: '35.0.0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Android SDK（platform 36、build-tools 35）
+        run: sdkmanager --install "platforms;android-36" "build-tools;$BT" > /dev/null
+      - name: 產生圖示、捷徑、啟動畫面（tools/build-android.py）
+        run: python3 tools/build-android.py
+      - name: 還原簽章金鑰（解到 RUNNER_TEMP，不進工作目錄）
+        if: env.HAS_KEY == 'true'
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          umask 077
+          printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/sekai-release.jks"
+          echo "SEKAI_KEYSTORE=$RUNNER_TEMP/sekai-release.jks" >> "$GITHUB_ENV"
+      - name: 編譯正式簽章的 release APK
+        if: env.HAS_KEY == 'true'
+        working-directory: android
+        env:
+          SEKAI_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KP: ${{ secrets.ANDROID_KEY_PASS }}
+        run: |
+          # 別名與金鑰密碼是選填：沒設定就不要給空字串（build.gradle.kts 會用預設的 sekai 與同一組密碼）
+          if [ -n "$KA" ]; then export SEKAI_KEY_ALIAS="$KA"; fi
+          if [ -n "$KP" ]; then export SEKAI_KEY_PASS="$KP"; fi
+          ./gradlew --no-daemon assembleRelease
+          mkdir -p "$RUNNER_TEMP/dist"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/dist/sekai-center.apk"
+      - name: 確認簽章憑證跟 assetlinks.json 的指紋一樣
+        if: env.HAS_KEY == 'true'
+        run: |
+          APK="$RUNNER_TEMP/dist/sekai-center.apk"
+          "$ANDROID_HOME/build-tools/$BT/apksigner" verify --print-certs "$APK" > "$RUNNER_TEMP/certs.txt"
+          got=$(grep -m1 'certificate SHA-256 digest' "$RUNNER_TEMP/certs.txt" | sed 's/.*digest: *//' | tr -d ': ' | tr 'A-F' 'a-f')
+          want=$(python3 -c "import json;d=json.load(open('download/assetlinks.json'));print(d[0]['target']['sha256_cert_fingerprints'][0].replace(':','').lower())")
+          echo "APK 簽章憑證：$got"
+          echo "assetlinks：  $want"
+          if [ -z "$got" ] || [ "$got" != "$want" ]; then
+            echo "::error::APK 的簽章憑證跟 download/assetlinks.json 的指紋不一樣：裝起來會出現網址列。確認 ANDROID_KEYSTORE_B64 是正式金鑰，或一起更新 assetlinks.json"
+            exit 1
+          fi
+      - name: 沒有簽章金鑰：只編 debug APK
+        if: env.HAS_KEY != 'true'
+        working-directory: android
+        run: |
+          echo "::warning::沒有簽章金鑰的 secrets（fork 的 PR 或還沒設定）：這次只編 debug APK，用的是 debug 金鑰、沒有正式簽章，不能拿去發版"
+          ./gradlew --no-daemon assembleDebug
+          mkdir -p "$RUNNER_TEMP/dist"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/dist/sekai-center-debug-unsigned.apk"
+      - name: 版本、大小、SHA-256
+        run: |
+          cd "$RUNNER_TEMP/dist"
+          ver=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' "$GITHUB_WORKSPACE/android/app/build.gradle.kts")
+          code=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' "$GITHUB_WORKSPACE/android/app/build.gradle.kts")
+          {
+            echo "versionName $ver"
+            echo "versionCode $code"
+            if [ "$HAS_KEY" = "true" ]; then echo "signed release（憑證已比對 assetlinks.json）"; else echo "debug 金鑰（未正式簽章，不能發版）"; fi
+            for f in *.apk; do echo "$f  $(( ($(stat -c %s "$f") + 512) / 1024 )) KB  sha256 $(sha256sum "$f" | cut -d' ' -f1)"; done
+          } > sekai-center-android.txt
+          cat sekai-center-android.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sekai-center-android
+          path: ${{ runner.temp }}/dist/
+          retention-days: 30
+      - name: 刪掉暫存的簽章金鑰
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sekai-release.jks" "$RUNNER_TEMP/certs.txt"

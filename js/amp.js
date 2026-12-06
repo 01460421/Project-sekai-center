@@ -964,7 +964,7 @@ export function mount(app) {
   guardEnded();
   bgReuse();
   import(new URL('/js/prefetch.js?v=22ad590212', location.origin).href).then(m => m.init(A)).catch(() => {});   // 接下來幾首先抓進快取、沿用預載好的下一首（js/prefetch.js；sekai-pf=0 關掉）
-  import(new URL('/js/offline.js?v=c43f099a43', location.origin).href).then(m => { m.init(A, { tr, toast, loadPls, songById }); OM = m; if (open && panel === 'lib') keepScroll(renderSide); }).catch(() => {});   // 播放清單下載到這台裝置、離線時只播下載了的歌（js/offline.js）
+  import(new URL('/js/offline.js?v=44519d6264', location.origin).href).then(m => { m.init(A, { tr, toast, loadPls, songById }); OM = m; if (open && panel === 'lib') keepScroll(renderSide); }).catch(() => {});   // 播放清單下載到這台裝置、離線時只播下載了的歌（js/offline.js）
   viz();
   sync(true);
   clearInterval(poll);
