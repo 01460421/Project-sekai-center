@@ -928,6 +928,7 @@ export function mount(app) {
   ui = { mini: buildMini(), full: null };
   guardEnded();
   bgReuse();
+  import(new URL('/js/prefetch.js?v=22ad590212', location.origin).href).then(m => m.init(A)).catch(() => {});   // 接下來幾首先抓進快取、沿用預載好的下一首（js/prefetch.js；sekai-pf=0 關掉）
   viz();
   sync(true);
   clearInterval(poll);

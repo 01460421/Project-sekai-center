@@ -11,7 +11,9 @@
        改抓 /app.html 之後每個 ?page= 都共用同一個 HTTP 快取項，之後只剩 304。
        /、/app 在線上都是 app.html（vercel.json），一併併進 /app.html 這個鍵。
    v2 再補：網址改成路徑形式（/songs、/recap）之後，這些路徑也併進 /app.html 這個鍵；
-       不然每個分頁又會各存一份、離線也只有看過的那幾頁開得起來。 */
+       不然每個分頁又會各存一份、離線也只有看過的那幾頁開得起來。
+   音檔預抓（js/prefetch.js 整首抓進 AUDIO，鍵與音檔站無關）：只有頁面送來的清單（pf）裡有的歌，才接手兩個音檔站的 music/long/*.mp3、
+       依 Range 回 206；清單沒有就完全不碰。出錯退回原本的網路請求。頁面關掉預抓（sekai-pf=0）時送空清單並刪掉 AUDIO。 */
 const VER = 'v2';
 const STATIC_MAX = 160;   // 保險絲：同時最多留這麼多個資產
 const PAGES = 'pages-' + VER, STATIC = 'static-' + VER;
@@ -21,6 +23,10 @@ const STATIC_RE = /^\/(js|css|data|vendor|icons|tut-img|templates)\/|^\/support\
 const STANDALONE_RE = /^\/(starmap|theater|soundprint|echoes|classic|tutorial|ep-calculator|mystudio|profile|plan|namecard|ep-calc|botdemo|pick|manual|live2d|assets)$/;
 const SHELL_RE = /^\/(?:[A-Za-z0-9_]*|(?:today|event|db|tool|me)(?:\/[A-Za-z0-9_]+){1,2})$/;   // 2.0 網址：/db/cards、/event/rank/borderdb 也是殼層
 const isShell = p => SHELL_RE.test(p) && !STANDALONE_RE.test(p);
+const AUDIO = 'sekai-audio-v1', AKEY = 'https://sekai-audio/', AUDIO_RE = /^https:\/\/storage\.(?:sekai\.best|pjsk\.moe)\/[^/?#]+\/(music\/long\/([^/?#]+)\/\2\.mp3)(?:[?#]|$)/;
+let pf = new Set();   // 快取裡有的音檔鍵：SW 每次被叫醒都從快取補一次，頁面建 audio 前也會送來（訊息比音檔請求先到）
+caches.has(AUDIO).then(h => h && caches.open(AUDIO).then(c => c.keys())).then(ks => { if (ks) for (const k of ks) pf.add(k.url.slice(AKEY.length)); }).catch(() => {});
+self.addEventListener('message', e => { const d = e.data; if (d && Array.isArray(d.sekaiPf)) pf = new Set(d.sekaiPf); });
 const NO_CACHE_RE = /^\/data\/(billing|billing-jp|b30-consts|borders-db|borders-db-jp)\.js$|^\/data\/border-(model|accuracy)\.json$|^\/data\/history\//;
 
 /* 安裝時先把殼層抓一份：PAGES 裡立刻有離線可用的 app.html，HTTP 快取也先有 /app.html 這個項目，
@@ -30,11 +36,13 @@ self.addEventListener('install', e => {
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== PAGES && k !== STATIC).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== PAGES && k !== STATIC && k !== AUDIO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  const am = AUDIO_RE.exec(req.url);
+  if (am && pf.has(am[1])) { e.respondWith(audio(req, am[1]).then(r => r || fetch(req), () => fetch(req))); return; }
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (req.mode === 'navigate' || (/\.html$/.test(url.pathname) && !url.pathname.startsWith('/templates/')) || url.pathname === '/') {
@@ -62,6 +70,18 @@ self.addEventListener('fetch', e => {
     }))));
   }
 });
+/* 快取裡的整首音檔：沒有 Range 回 200 全檔；bytes=a-、a-b、-n 回 206 片段；看不懂的 Range 回 null（交給網路） */
+async function audio(req, k) {
+  const r = await caches.open(AUDIO).then(c => c.match(AKEY + k, { ignoreSearch: true, ignoreVary: true }));
+  if (!r) return null;
+  const b = await r.blob(), n = b.size, rg = req.headers.get('range'), h = { 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes' };
+  if (!rg) return new Response(b, { headers: Object.assign(h, { 'Content-Length': '' + n }) });
+  const m = /^bytes=(\d*)-(\d*)$/.exec(rg.trim());
+  if (!m || !(m[1] || m[2])) return null;
+  const s = m[1] ? +m[1] : Math.max(0, n - m[2]), t = m[1] && m[2] ? Math.min(+m[2], n - 1) : n - 1;
+  if (s >= n || s > t) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + n } });
+  return new Response(b.slice(s, t + 1), { status: 206, headers: Object.assign(h, { 'Content-Range': 'bytes ' + s + '-' + t + '/' + n, 'Content-Length': '' + (t - s + 1) }) });
+}
 /* 殼層請求：只帶路徑、同源 cookie、不跟轉址（理由見 fetch 裡的註解） */
 function shellReq(key, cache) { return new Request(key, { mode: 'same-origin', credentials: 'same-origin', redirect: 'manual', cache: cache || 'default' }); }
 /* 離線退回：殼層（/app.html）拿快取裡那份（舊鍵 /、/app 也找一下，v2 初期存過）；

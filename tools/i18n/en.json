@@ -14803,5 +14803,9 @@
 "網站設定原本擋掉麥克風，現在可以正常評分。": "A site setting was blocking the microphone; scoring now works.",
 "手機 Beta 標籤修正": "Mobile Beta tag fix",
 "練歌房 Beta 小標不再變成一大圈黃色": "Karaoke Beta tags no longer turn into a big yellow ring",
-"練歌房 Beta 小標不再變成一大圈黃色。": "Karaoke Beta tags no longer turn into a big yellow ring."
+"練歌房 Beta 小標不再變成一大圈黃色。": "Karaoke Beta tags no longer turn into a big yellow ring.",
+"換歌不用等緩衝": "No buffering wait between songs",
+"播放時先在背景下載接下來兩首": "The next two songs download in the background while playing",
+"iPhone、iPad 也適用": "Works on iPhone and iPad too",
+"播放時先在背景下載接下來兩首。iPhone、iPad 也適用。": "The next two songs download in the background while playing. Works on iPhone and iPad too."
 }
