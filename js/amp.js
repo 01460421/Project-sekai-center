@@ -344,7 +344,7 @@ function discBounds() {
 }
 function discX(side, fr) {
   const cx = fr ? fr.left + fr.width / 2 : innerWidth - 16 - 28;
-  return side === 'l' ? Math.max(8, Math.round(innerWidth - cx - D / 2)) : Math.round(cx - D / 2);
+  return side === 'l' ? Math.max(8, Math.round(innerWidth - cx - D / 2)) : Math.min(innerWidth - D - 8, Math.round(cx - D / 2));   // 手機頁中段客服鈕只露一角（fab-peek）：唱片別跟著跑出畫面
 }
 function placeDisc() {
   const m = ui && ui.mini; if (!m || !m.classList.contains('disc') || m._drag) return;
