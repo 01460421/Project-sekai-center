@@ -36,6 +36,7 @@ const IC = {
   radio: SV('<rect x="3" y="9" width="18" height="11.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 9l9-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15.6" cy="14.75" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6.5 13h3.5M6.5 16.5h3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
   mic: SV('<rect x="9" y="3.5" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
   heart: SV('<path d="M12 19.5s-7.5-4.4-7.5-10a4.2 4.2 0 0 1 7.5-2.6 4.2 4.2 0 0 1 7.5 2.6c0 5.6-7.5 10-7.5 10z" fill="currentColor"/>'),
+  heartO: SV('<path d="M12 19.5s-7.5-4.4-7.5-10a4.2 4.2 0 0 1 7.5-2.6 4.2 4.2 0 0 1 7.5 2.6c0 5.6-7.5 10-7.5 10z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>'),
   flame: SV('<path d="M12 3.5c.6 3-2.2 4.6-3.6 6.9A6 6 0 0 0 12 20.5a6 6 0 0 0 5.6-8.3c-.5 1.3-1.4 2-2.4 2.2.6-3.8-1-7.6-3.2-10.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'),
   sun: SV('<circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M5.6 18.4l1.6-1.6M16.8 7.2l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
   moon: SV('<path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'),
@@ -98,6 +99,10 @@ const CSS = `
 .amp-top{display:flex;align-items:center;justify-content:space-between;height:44px}
 .amp-grab{position:absolute;left:50%;top:max(6px,env(safe-area-inset-top));width:38px;height:5px;margin-left:-19px;border-radius:3px;background:rgba(255,255,255,.4)}
 .amp-ib{width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;flex:none}
+.amp-fav{background:transparent;color:rgba(255,255,255,.78);transition:transform .2s,color .2s}.amp-fav svg{width:24px;height:24px}.amp-fav:hover{color:#fff}
+.amp-fav[aria-pressed="true"]{color:#ff5c8a}.amp-fav.pop{animation:ampFavPop .38s cubic-bezier(.3,1.6,.5,1)}
+@keyframes ampFavPop{40%{transform:scale(1.28)}}
+@media (prefers-reduced-motion:reduce){.amp-fav.pop{animation:none}}
 .amp-ib svg{width:22px;height:22px}.amp-ib:hover{background:rgba(255,255,255,.22)}
 .amp-ib.on{background:#fff;color:#111}
 .amp-body{min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
@@ -248,7 +253,7 @@ let OM = null;   // 離線播放清單（js/offline.js）
 let A = null, ui = null, open = false, panel = '', poll = 0, raf = 0, lastKey = '', lastPlaying = null, colors = {}, bpmMap = null, asrSet = null, lyrCache = new Map(), lyr = null, lyrActive = -1, userScrollAt = 0, plView = null, cpView = null, cpSort = 'n', cpSongSort = 'old', menu = null, toastT = 0;
 const tr = x => { try { return A && A._introTr ? A._introTr(x) : x; } catch (e) { return x; } };
 /* 音樂波紋（js/viz.js）：開站就先載（引擎建 audio 前要先帶 crossOrigin），全螢幕打開才開始分析、畫 */
-let vizP = null, vizM = null; const viz = fn => { vizP = vizP || import(new URL('/js/viz.js?v=ce8eca0804', location.origin).href).then(m => { m.init(A, { tr, toast, loadBpm, curSong }); return (vizM = m); }, () => null); vizP.then(m => { try { m && fn && fn(m); } catch (e) {} }); };
+let vizP = null, vizM = null; const viz = fn => { vizP = vizP || import(new URL('/js/viz.js?v=ff2961450c', location.origin).href).then(m => { m.init(A, { tr, toast, loadBpm, curSong }); return (vizM = m); }, () => null); vizP.then(m => { try { m && fn && fn(m); } catch (e) {} }); };
 const $ = (s, r) => (r || document).querySelector(s);
 const songs = () => (A && A.state && A.state.songs) || [];
 const songById = id => songs().find(x => x.id === +id) || null;
@@ -447,7 +452,7 @@ function openFull(p) {
     <div class="amp-body">
       <div class="amp-now">
         <img class="amp-art" alt="" referrerpolicy="no-referrer">
-        <div class="amp-meta"><div class="t"><b></b><span></span></div><div class="amp-seg amp-ver" role="group" aria-label="${esc(tr('演唱版本'))}"><button type="button" data-ver="virtual">${esc(tr('原版'))}</button><button type="button" data-ver="sekai">${esc(tr('世界版'))}</button></div></div>
+        <div class="amp-meta"><div class="t"><b></b><span></span></div><button type="button" class="amp-ib amp-fav" aria-pressed="false" hidden>${IC.heartO}</button><div class="amp-seg amp-ver" role="group" aria-label="${esc(tr('演唱版本'))}"><button type="button" data-ver="virtual">${esc(tr('原版'))}</button><button type="button" data-ver="sekai">${esc(tr('世界版'))}</button></div></div>
         <div class="amp-prog"><input type="range" min="0" max="1000" value="0" aria-label="${esc(tr('播放進度'))}"><div class="tm"><span class="el">0:00</span><span class="rm">-0:00</span></div></div>
         <div class="amp-ctl">
           <button type="button" class="sm amp-shuf" aria-label="${esc(tr('隨機播放'))}">${IC.shuffle}</button>
@@ -511,6 +516,21 @@ function setVer(v) {
   setTimeout(() => sync(true), 120);
 }
 function handlers() { try { return A.renderVals(); } catch (e) { return {}; } }
+/* 愛心：把正在播放的歌加入「收藏與待辦」（跟歌曲詳情的星號同一份收藏：kind 'song'） */
+function syncFav(f, s) {
+  const b = $('.amp-fav', f); if (!b) return;
+  if (!s || s.id == null || !A.isFav) { b.hidden = true; return; }
+  const on = A.isFav('song', s.id);
+  b.hidden = false;
+  if (b._on !== on) { b._on = on; b.innerHTML = on ? IC.heart : IC.heartO; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  const lb = tr(on ? '從收藏移除' : '加入收藏'); b.setAttribute('aria-label', lb); b.title = lb;
+}
+function toggleFavCur(b) {
+  const s = curSong(); if (!s || s.id == null || !A.toggleFav) return;
+  A.toggleFav({ kind: 'song', id: s.id, name: s.title || '', p: 'songs', patch: { songId: s.id } });
+  b._on = null; syncFav(ui.full, s);
+  if (b.getAttribute('aria-pressed') === 'true') { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+}
 function onFullClick(e) {
   const b = e.target.closest('button,[data-act],.amp-ln,.amp-row,.amp-pl'); if (!b) { closeMenu(); return; }
   const f = ui.full;
@@ -521,6 +541,7 @@ function onFullClick(e) {
   if (b.classList.contains('amp-prev')) { A._plCtl('prev'); return setTimeout(sync, 120); }
   if (b.classList.contains('amp-shuf')) { const h = handlers(); h.onPlayerShuffle && h.onPlayerShuffle(); return setTimeout(() => { sync(true); }, 80); }
   if (b.classList.contains('amp-rep')) { const h = handlers(); h.onPlayerRepeat && h.onPlayerRepeat(); return setTimeout(() => sync(true), 80); }
+  if (b.classList.contains('amp-fav')) return toggleFavCur(b);
   if (b.dataset.ver) return setVer(b.dataset.ver);
   if (b.classList.contains('amp-more')) return showMore(b);
   if (b.dataset.p && b.closest('.amp-bot')) return setPanel(panel === b.dataset.p ? '' : b.dataset.p);
@@ -840,6 +861,7 @@ function sync(force) {
       prefetchNext();
     }
     syncVer(f, s);
+    syncFav(f, s);
     const sh = $('.amp-shuf', f), rp = $('.amp-rep', f);
     sh.classList.toggle('on', !!A.state.plShuffle);
     const r = A.state.plRepeat || 'all';

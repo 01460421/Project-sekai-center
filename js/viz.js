@@ -4,7 +4,10 @@
    · iPhone／iPad：不碰 crossOrigin、不接 WebAudio —— media element 接進 AudioContext 後，畫面到背景時 context 會被暫停，背景播放就斷了。
      改用歌曲 BPM（data/song-bpm.js）配播放位置算節拍相位，至少跟歌的速度、播放位置同步。接不上、讀不到資料的也退回這個模式。
    · 極光：每幀把 --pulse（節拍脈衝 0–1）、--energy（音量 0–1）寫在 .amp-aur 上，CSS 用它縮放、調亮度（取代原本依 BPM 的固定呼吸）。
-   · 波紋（canvas，顏色取自封面）：封面外圍一圈頻譜細條、每拍從封面邊緣擴散一道淡淡的波紋、底部一條流動的波形線；電腦寬螢幕波紋擴散得更遠。
+   · 波紋（canvas，顏色取自封面）：
+     - 流動色場（像 Apple Music）：幾團封面色的柔光在背景緩緩漂流、互相暈開，音量大時流得快、脹大，每拍輕輕一亮；低解析度畫完再放大，所以很柔也很省。
+     - 水波：每拍從封面後面漾出一圈，形狀從封面的圓角方形慢慢變圓、邊緣隨水流起伏、越擴越淡（不再是硬邊的方框）。
+     - 封面外圍一圈頻譜細條；底部幾層半透明的流動波浪（填色由下往上漸淡，像水面）。電腦寬螢幕波紋擴散得更遠。
    · 全螢幕關閉、分頁在背景、暫停時停掉 rAF；手機降解析度、限 30fps、波紋數量較少；減少動態效果時只留很輕微的亮度變化、不畫波紋。
    · 「⋯」選單的「音樂波紋」開關存在這台瀏覽器（預設開），關掉只收起 canvas，極光照樣跟著節奏。 */
 
@@ -31,6 +34,7 @@ const N = LOW ? 72 : 108, B = N / 2, MAXR = LOW ? 4 : 7;   // 環上細條數（
 const raw = new Float32Array(B), sp = new Float32Array(B), bm = new Float32Array(B).fill(-60);   // bm：每個頻帶近 1.5 秒的平均（dB）
 const st = { pulse: 0, kick: 0, energy: 0, avg: 0, fa: 0, h: [], vol: 0, lastBeat: -9, lastRip: -9, lastN: null, beats: 0, silent: 0, dead: false, idleT: 0 };
 let ripples = [];
+let fc = null, fg = null, flowT = 0, flowLast = 0, bloom = 0;   // 流動色場：低解析度離屏畫布、流動時間（隨音量加速）、每拍的亮光
 const tr = x => { try { return H.tr ? H.tr(x) : x; } catch (e) { return x; } };
 // 手機（iPhone／iPad／Android）一律不接 WebAudio：接了之後背景或鎖定畫面時 AudioContext 可能被暫停，背景播放會斷；手機改用 BPM 節拍
 const ios = () => { try { return !!(A._one && A._one()) || /Android|Mobi/i.test(navigator.userAgent); } catch (e) { return true; } };   // 判斷不了就當手機（最保守：不接 WebAudio）
@@ -141,7 +145,7 @@ export function open(fEl) {
 export function close() {
   cancelAnimationFrame(rafId); rafId = 0; clearInterval(wd); wd = 0;
   if (f) f.removeEventListener('pointerdown', ensureCtx);   // .vz 留著：收合動畫那 0.28 秒極光不要跳回 CSS 呼吸
-  f = cv = g = aur = art = null; ripples = []; ring = null; grad = null;
+  f = cv = g = aur = art = null; ripples = []; ring = null; grad = null; flowLast = 0;
 }
 function canvas(on) {
   if (!f) return;
@@ -216,7 +220,7 @@ function buildBands(sr) {
 }
 function beat(strength, t) {
   st.beats++; st.lastBeat = t;
-  st.kick = Math.max(st.kick, strength);
+  st.kick = Math.max(st.kick, strength); bloom = Math.max(bloom, strength);
   if (cv && !reduced() && strength >= .5 && t - st.lastRip > .3) { st.lastRip = t; ripples.push({ t: lastT, s: strength }); if (ripples.length > MAXR) ripples.shift(); }
 }
 function analyse(a, dt, t, rm) {
@@ -275,6 +279,50 @@ function synth(a, dt, t) {   // BPM 模式：節拍相位 = 播放秒數 × BPM 
   st.vol = .42 + p * .18;
 }
 
+/* ---- 流動色場：幾團封面色柔光沿各自的軌跡漂流（Lissajous），音量大時流得快、脹大；每拍 bloom 讓整片輕輕一亮。
+   畫在約 1/8 解析度的離屏畫布再放大：本身就是一片柔焦，手機也畫得動 ---- */
+const BLOBS = [[.23, .17, 0, 1.1, .62], [.19, .29, 2.1, .4, .55], [.31, .13, 4.2, 2.6, .5], [.16, .23, 1.3, 3.7, .58], [.27, .21, 5.3, 5.1, .46]];
+function flow(w, h, c, now) {
+  const dt = flowLast ? clamp((now - flowLast) / 1000, 0, .1) : 0; flowLast = now;
+  const E = st.energy, P = st.pulse;
+  flowT += dt * (.18 + E * .55 + P * .35);   // 流速：安靜時慢慢飄，副歌大聲時流得快
+  bloom *= Math.exp(-dt / .45);
+  const S = LOW ? .1 : .14, bw = Math.max(12, Math.round(w * S)), bh = Math.max(12, Math.round(h * S));
+  if (!fc) { fc = document.createElement('canvas'); fg = fc.getContext('2d'); }
+  if (fc.width !== bw || fc.height !== bh) { fc.width = bw; fc.height = bh; }
+  fg.globalCompositeOperation = 'source-over'; fg.clearRect(0, 0, bw, bh); fg.globalCompositeOperation = 'lighter';
+  const M = Math.max(bw, bh), n = LOW ? 4 : BLOBS.length;
+  for (let i = 0; i < n; i++) {
+    const [fx, fy, px, py, r] = BLOBS[i];
+    const x = bw * (.5 + .42 * Math.sin(flowT * fx * 2.2 + px) * Math.cos(flowT * .37 + i)), y = bh * (.5 + .42 * Math.cos(flowT * fy * 2.2 + py));
+    const rad = M * r * (.8 + E * .3 + P * .12 + .06 * Math.sin(flowT * 1.3 + i * 2));
+    const col = c[i % c.length], gr = fg.createRadialGradient(x, y, 0, x, y, rad);
+    gr.addColorStop(0, rgba(col, .5)); gr.addColorStop(.55, rgba(col, .2)); gr.addColorStop(1, rgba(col, 0));
+    fg.fillStyle = gr; fg.fillRect(0, 0, bw, bh);
+  }
+  g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = clamp(.28 + E * .2 + bloom * .18, 0, .6);
+  g.imageSmoothingEnabled = true; try { g.imageSmoothingQuality = 'high'; } catch (e) {}
+  g.drawImage(fc, 0, 0, w, h); g.restore();
+}
+/* ---- 水波：從封面後面漾出，形狀由封面的圓角方形（超橢圓 n≈5）慢慢變圓（n→2），邊緣隨水流起伏，越擴越寬越淡 ---- */
+function wave(rp, now, cx, cy, s, far, c) {
+  const D = 2600, k = clamp((now - rp.t) / D, 0, 1), e = 1 - Math.pow(1 - k, 2.4);
+  const half = s / 2 + 4 + e * far, ex = 5 - 3 * Math.min(1, e * 1.4), t = now / 1000, seed = rp.t % 997;
+  const wob = (.012 + e * .05) * half, M = LOW ? 48 : 72, al = rp.s * Math.pow(1 - k, 1.5);
+  g.beginPath();
+  for (let i = 0; i <= M; i++) {
+    const th = i / M * Math.PI * 2, co = Math.cos(th), si = Math.sin(th);
+    const r = half / Math.pow(Math.pow(Math.abs(co), ex) + Math.pow(Math.abs(si), ex), 1 / ex)
+      + wob * (Math.sin(th * 3 + t * 1.6 + seed) * .6 + Math.sin(th * 5 - t * 2.3 + seed * .7) * .4);
+    const x = cx + r * co, y = cy + r * si; i ? g.lineTo(x, y) : g.moveTo(x, y);
+  }
+  g.closePath();
+  const col = c[(rp.s > .8 ? 1 : 0) % c.length];
+  if (!LOW) { g.lineWidth = 22 * (1 - k) + 8; g.strokeStyle = rgba(col, al * .1); g.stroke(); }   // 外圈柔光
+  g.lineWidth = 8 * (1 - k) + 2.5; g.strokeStyle = rgba(col, al * .18); g.stroke();
+  g.lineWidth = 1.5 * (1 - k) + .6; g.strokeStyle = rgba(col, al * .62); g.stroke();   // 水波的亮邊
+}
+
 /* ---- 畫：波紋、環形頻譜、底部波形 ---- */
 function rrect(x, y, w, h, r) {
   r = Math.min(r, w / 2, h / 2);
@@ -309,19 +357,15 @@ function draw(now) {
   if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; grad = null; }
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
   const c = pal && pal.length >= 4 ? pal : [[150, 160, 255], [255, 160, 220], [140, 220, 255], [200, 170, 255]];
+  flow(w, h, c, now);
   const cr = cv.getBoundingClientRect(), ow = art && art.offsetWidth;
   const ar = ow ? art.getBoundingClientRect() : null;
   if (ar && ar.width > 40) {
     const s = ar.width, sc = s / ow, x = ar.left - cr.left, y = ar.top - cr.top, r0 = 14 * sc, cx = x + s / 2, cy = y + s / 2;
     // 波紋：每拍從封面邊緣往外擴散、漸大漸淡（電腦寬螢幕擴散得更遠，鋪到背景）
-    const far = w >= 900 ? Math.min(s * .95, 420) : Math.min(s * .45, (w - s) / 2 + 60);
-    ripples = ripples.filter(rp => now - rp.t < 1800);
-    for (const rp of ripples) {
-      const k = clamp((now - rp.t) / 1800, 0, 1), e = 1 - Math.pow(1 - k, 3), d = 6 + e * far, al = rp.s * .4 * Math.pow(1 - k, 1.6);
-      g.beginPath(); rrect(x - d, y - d, s + 2 * d, s + 2 * d, r0 + d);
-      if (!LOW) { g.lineWidth = 9 * (1 - k) + 2; g.strokeStyle = rgba(c[0], al * .16); g.stroke(); }   // 外暈（手機省掉）
-      g.lineWidth = 2 * (1 - k) + .7; g.strokeStyle = rgba(c[0], al); g.stroke();
-    }
+    const far = w >= 900 ? Math.min(s * .95, 420) : Math.min(s * .7, (w - s) / 2 + 110);   // 手機也讓水波漾到螢幕邊
+    ripples = ripples.filter(rp => now - rp.t < 2600);
+    for (const rp of ripples) wave(rp, now, cx, cy, s, far, c);
     // 環形頻譜：封面外圍一圈細條（低頻在上、高頻在下，左右鏡像）；下緣靠近歌名、兩側靠近螢幕邊，條子短一點
     const gp = 6, R = r0 + gp, key = [cx, cy, s, R].map(v => Math.round(v * 2)).join(',');
     if (key !== ringKey || !ring) { ringKey = key; ring = contour(cx, cy, s / 2 + gp, R, N); grad = null; }
@@ -341,7 +385,7 @@ function draw(now) {
       const px = ring[o] + nx * 3, py = ring[o + 1] + ny * 3;
       g.moveTo(px, py); g.lineTo(px + nx * len, py + ny * len);
     }
-    g.lineCap = 'round'; g.lineWidth = LOW ? 2 : 2.2; g.strokeStyle = grad; g.globalAlpha = .55 + st.energy * .35; g.stroke(); g.globalAlpha = 1;
+    g.lineCap = 'round'; g.lineWidth = LOW ? 1.6 : 1.8; g.strokeStyle = grad; g.globalAlpha = .3 + st.energy * .35 + st.pulse * .15;   // 頻譜細條調淡，讓流動的色場與水波當主角 g.stroke(); g.globalAlpha = 1;
   }
   // 底部流動的波形線：幾個正弦疊起來，振幅跟低／中／高頻與節拍走；兩端收細
   const y0 = h - (LOW ? 10 : 28), amp = (LOW ? 7 : 18) * (.3 + st.energy * .9 + st.pulse * .5), t = now / 1000;
@@ -349,15 +393,20 @@ function draw(now) {
   lo /= B * .2; mi /= B * .35; hi /= B * .45;
   const wk = w + '|' + palRaw;
   if (!g._wg || g._wk !== wk) { g._wk = wk; const lg = g.createLinearGradient(0, 0, w, 0); lg.addColorStop(0, rgba(c[1], 0)); lg.addColorStop(.3, rgba(c[1], 1)); lg.addColorStop(.7, rgba(c[2], 1)); lg.addColorStop(1, rgba(c[2], 0)); g._wg = lg; }
-  const step = LOW ? 12 : 8;
-  for (let L = 0; L < 2; L++) {
-    g.beginPath();
+  const step = LOW ? 12 : 8, layers = LOW ? 2 : 3;
+  for (let L = layers - 1; L >= 0; L--) {   // 由後往前：越後面的層越高、越淡、流得越慢
+    const lift = L * (LOW ? 7 : 12), sp2 = 1 - L * .22;
+    g.beginPath(); g.moveTo(0, h);
     for (let x = 0; x <= w + step; x += step) {
-      const X = Math.min(1, x / w), env = Math.sin(Math.PI * X);
-      const yy = y0 - amp * env * (lo * .6 * Math.sin(X * 5.2 + t * 1.3 + L * 1.7) + mi * .35 * Math.sin(X * 11.5 - t * 2.1 + L) + hi * .2 * Math.sin(X * 23 + t * 3.4 + L * 2.3) + .15 * Math.sin(X * 3 - t * .7));
-      x ? g.lineTo(x, yy) : g.moveTo(x, yy);
+      const X = Math.min(1, x / w), env = .35 + .65 * Math.sin(Math.PI * X);
+      const yy = y0 - lift - amp * env * (lo * .6 * Math.sin(X * 4.6 + t * 1.1 * sp2 + L * 1.7) + mi * .35 * Math.sin(X * 9.5 - t * 1.7 * sp2 + L) + hi * .2 * Math.sin(X * 19 + t * 2.6 * sp2 + L * 2.3) + .3 * Math.sin(X * 2.6 - t * .55 * sp2 + L));
+      g.lineTo(Math.min(x, w), yy);
     }
-    g.lineWidth = L ? 1 : 1.6; g.strokeStyle = g._wg; g.globalAlpha = L ? .26 : .5; g.stroke();
+    g.lineTo(w, h); g.closePath();
+    const top = y0 - lift - amp * 1.4, fg2 = g.createLinearGradient(0, top, 0, h);
+    fg2.addColorStop(0, rgba(c[(L + 1) % c.length], .0)); fg2.addColorStop(.35, rgba(c[(L + 1) % c.length], (.1 + st.energy * .08) * (1 - L * .25))); fg2.addColorStop(1, rgba(c[(L + 2) % c.length], .02));
+    g.fillStyle = fg2; g.fill();
+    if (!L) { g.lineWidth = 1.2; g.strokeStyle = g._wg; g.globalAlpha = .35 + st.pulse * .25; g.stroke(); g.globalAlpha = 1; }   // 最前面那層的水面亮線
   }
   g.globalAlpha = 1;
 }
