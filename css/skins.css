@@ -291,7 +291,7 @@
 :root.skin-stage .home-quick>button{position:relative;box-shadow:none!important}
 :root.skin-stage .home-quick>button>span:first-child{width:auto!important;height:auto!important;margin-bottom:8px!important;border-radius:0!important;background:none!important;font:600 12px/1 var(--st-mono);color:var(--accent-deep)}
 :root.skin-stage .home-quick>button>span:first-child::before{counter-increment:stq;content:counter(stq,decimal-leading-zero)}
-:root.skin-stage .home-quick>button::after{content:'\2197\FE0E';position:absolute;top:13px;right:15px;font:600 16px/1 var(--st-mono);color:var(--text-3);transition:transform .3s cubic-bezier(.34,1.45,.44,1),color .3s}
+:root.skin-stage .home-quick>button::after{content:'\2197\FE0E';position:absolute;top:13px;right:15px;bottom:auto;left:auto;font:600 16px/1 var(--st-mono);color:var(--text-3);transition:transform .3s cubic-bezier(.34,1.45,.44,1),color .3s}
 :root.skin-stage .home-quick>button:hover::after{transform:translate(3px,-3px);color:var(--sig)}
 :root.skin-stage .home-quick .u-ffc20{font-family:var(--st-disp)!important;font-weight:900!important;font-size:15px!important}
 :root.skin-stage button[style*="background: var(--cta)"],:root.skin-stage button[style*="background: var(--ink-grad)"]{transition:background-color .2s,box-shadow .2s}
