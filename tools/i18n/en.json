@@ -15397,5 +15397,16 @@
 "離線播放清單": "Offline playlists",
 "自訂播放清單可以「下載這個清單」，沒有網路也能播，下載時顯示進度、可取消": "Custom playlists can now be downloaded with \"Download this playlist\" and played without a connection, with progress and cancel",
 "離線時會跳過還沒下載的歌": "Songs not downloaded are skipped while offline",
-"自訂播放清單可以「下載這個清單」，沒有網路也能播，下載時顯示進度、可取消。離線時會跳過還沒下載的歌。": "Custom playlists can now be downloaded with \"Download this playlist\" and played without a connection, with progress and cancel. Songs not downloaded are skipped while offline."
+"自訂播放清單可以「下載這個清單」，沒有網路也能播，下載時顯示進度、可取消。離線時會跳過還沒下載的歌。": "Custom playlists can now be downloaded with \"Download this playlist\" and played without a connection, with progress and cancel. Songs not downloaded are skipped while offline.",
+"播放器波紋更有流動感": "Flowing player visuals",
+"背景多了隨音樂漂流、互相暈開的封面色柔光，水波從封面後面漾出並隨水流起伏": "Soft album-colored light now drifts and blends behind the player with the music, and ripples spread from behind the cover and sway like water",
+"背景多了隨音樂漂流、互相暈開的封面色柔光，水波從封面後面漾出並隨水流起伏。底部改成多層流動的波浪。": "Soft album-colored light now drifts and blends behind the player with the music, and ripples spread from behind the cover and sway like water. The bottom is now layered flowing waves.",
+"底部改成多層流動的波浪": "The bottom is now layered flowing waves",
+"播放器愛心收藏": "Heart to favorite in the player",
+"全螢幕播放器歌名旁多了愛心，按一下就把正在播的歌加入收藏": "A heart next to the title in the full-screen player adds the current song to your favorites",
+"全螢幕播放器歌名旁多了愛心，按一下就把正在播的歌加入收藏。": "A heart next to the title in the full-screen player adds the current song to your favorites.",
+"新增 QQ 聯絡方式": "QQ contact added",
+"製作與致謝頁加上站長的 QQ 號，可以一鍵複製": "The credits page now lists the site owner's QQ number with a copy button",
+"製作與致謝頁加上站長的 QQ 號，可以一鍵複製。": "The credits page now lists the site owner's QQ number with a copy button.",
+"複製 QQ 號": "Copy QQ number"
 }

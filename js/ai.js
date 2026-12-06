@@ -7003,7 +7003,7 @@ export function aiMembers() {
               works: w.items.map(it => ({ name: it.n, desc: it.d, url: it.u || null })),
             })),
             advisors: { role: '提供建議並實際採納', count: this.CREDIT_ADVISORS.length, names: this.CREDIT_ADVISORS },
-            contact: { who: 'Omega', discord: 'euler_formula_best', purpose: '資料有誤、想加功能、回報問題' },
+            contact: { who: 'Omega', discord: 'euler_formula_best', qq: '3975949042', purpose: '資料有誤、想加功能、回報問題' },
             copyright: '歡迎轉載,但請註明作者出處。各份資料表與教學問答的著作權均屬原作者所有,引用時請一併標註原始連結。',
             note: '本站只是把這些人的成果整合起來;有原始連結的一律以原版為準,那裡永遠比站上新。',
           };
