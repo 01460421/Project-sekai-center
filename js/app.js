@@ -490,14 +490,14 @@ class Component extends DCLogic {
      所以那一頁只有「載入中…」。開始換頁（go）就先載；滑鼠移到、手指碰到側欄／分頁籤／卡片的入口（data-p）時也先載。
      PM：模組 → [網址（stamp-assets 會換戳記）, 匯出的函式名, [模板（templates/<名>.html）…], [用到它的頁…]]。 */
   PM = {
-    db: ['./js/pg-db.min.js?v=94a92e0eaa', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
-    bot: ['./js/pg-bot.min.js?v=ddf9db6ac1', 'pgBotMembers', ['bot'], ['bot']],
-    wlsup: ['./js/pg-wlsup.min.js?v=7f9b22c039', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
-    analysis: ['./js/pg-analysis.min.js?v=4855017f14', 'pgAnalysisMembers', ['analysis'], ['analysis']],
-    borderdb: ['./js/pg-borderdb.min.js?v=11a03e54cb', 'pgBorderdbMembers', ['border-db'], ['borderdb']],
+    db: ['./js/pg-db.min.js?v=ebfeaf1f0f', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
+    bot: ['./js/pg-bot.min.js?v=e6aa9d150d', 'pgBotMembers', ['bot'], ['bot']],
+    wlsup: ['./js/pg-wlsup.min.js?v=d2cb088d4a', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
+    analysis: ['./js/pg-analysis.min.js?v=4836ef56bd', 'pgAnalysisMembers', ['analysis'], ['analysis']],
+    borderdb: ['./js/pg-borderdb.min.js?v=06f1dfbcb3', 'pgBorderdbMembers', ['border-db'], ['borderdb']],
     admin: ['./js/pg-admin.min.js?v=a9ccf8048f', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
-    calc: ['./js/pg-calc.min.js?v=436e06e7b9', 'pgCalcMembers', ['calc'], ['calc']],
-    gachasim: ['./js/pg-gachasim.min.js?v=16a23756b0', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
+    calc: ['./js/pg-calc.min.js?v=0eea8a31fe', 'pgCalcMembers', ['calc'], ['calc']],
+    gachasim: ['./js/pg-gachasim.min.js?v=ccb5d1b0bb', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
     quiz: ['./js/pg-quiz.min.js?v=df37db1a79', 'pgQuizMembers', ['quiz'], ['guesswho', 'guessjacket']],
   };
   get PM_TPL() { if (!this._pmT) { const T = this._pmT = {}; for (const k in this.PM) for (const t of this.PM[k][2]) (T[t] = T[t] || []).push(k); } return this._pmT; }
@@ -6277,7 +6277,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=82e855055e').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=8355560969').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
