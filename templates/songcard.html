@@ -39,7 +39,7 @@
           <label class="mk-lbl" style="cursor:pointer;margin-top:10px"><input type="checkbox" checked="{{ scAppend }}" onChange="{{ onScAppend }}" style="accent-color:var(--accent);width:16px;height:16px">有 APPEND 譜面</label>
         </div>
         <div class="mk-card">
-          <div class="mk-h">05 <b>原唱（虛擬歌手 ver.）</b></div>
+          <div class="mk-h">05 <b>原唱（虛擬歌手版）</b></div>
           <div class="mk-lbl">演唱者<i>多位用「／」分隔，一位一行也可以</i></div>
           <textarea class="mk-in" rows="2" aria-label="原唱" placeholder="例：夢ノ結唱 ROSE" onInput="{{ onScField }}" data-k="vs" value="{{ scVs }}"></textarea>
           <div class="mk-chips" style="margin-top:8px"><sc-for list="{{ scVsChips }}" as="t" hint-placeholder-count="2"><button type="button" class="mk-chip" onClick="{{ onScVsChip }}" data-n="{{ t.n }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}">{{ t.n }}</button></sc-for></div>

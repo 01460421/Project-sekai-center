@@ -492,8 +492,8 @@ class Component extends DCLogic {
   PM = {
     db: ['./js/pg-db.min.js?v=4f636e2f2d', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
     bot: ['./js/pg-bot.min.js?v=ddf9db6ac1', 'pgBotMembers', ['bot'], ['bot']],
-    wlsup: ['./js/pg-wlsup.min.js?v=7f9b22c039', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
-    analysis: ['./js/pg-analysis.min.js?v=4855017f14', 'pgAnalysisMembers', ['analysis'], ['analysis']],
+    wlsup: ['./js/pg-wlsup.min.js?v=5cb465849d', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
+    analysis: ['./js/pg-analysis.min.js?v=5ccb1b1ca8', 'pgAnalysisMembers', ['analysis'], ['analysis']],
     borderdb: ['./js/pg-borderdb.min.js?v=11a03e54cb', 'pgBorderdbMembers', ['border-db'], ['borderdb']],
     admin: ['./js/pg-admin.min.js?v=a9ccf8048f', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
     calc: ['./js/pg-calc.min.js?v=436e06e7b9', 'pgCalcMembers', ['calc'], ['calc']],
@@ -516,7 +516,7 @@ class Component extends DCLogic {
   }
   loadDisc() {
     if (this._discP) return this._discP;
-    this._discP = import('./js/discover.js?v=56d25da71b').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
+    this._discP = import('./js/discover.js?v=13bb7e836f').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
       .catch(() => { this._discP = null; });
     return this._discP;
   }
@@ -538,6 +538,15 @@ class Component extends DCLogic {
   // 繁中名 → characterId（取自 gameCharacters.json givenName；「初音」為常見別名 → 未來）
   CHARA_ID = { '一歌':1,'咲希':2,'穗波':3,'志步':4,'實乃理':5,'遙':6,'愛莉':7,'雫':8,'心羽':9,'杏':10,'彰人':11,'冬彌':12,'司':13,'笑夢':14,'寧寧':15,'類':16,'奏':17,'真冬':18,'繪名':19,'瑞希':20,'未來':21,'初音':21,'鈴':22,'連':23,'流歌':24,'MEIKO':25,'KAITO':26 };
   // 把「遙, 杏, 彰人」這種字串轉成 Q 版頭像清單
+  /* 卡池卡片（首頁「當前主要卡池」、活動總覽「當期卡池」共用）：類型、名稱、角色頭像＋名字、期間、剩幾天（還沒開始的寫幾天後開始） */
+  gpCard(g, evId) {
+    const tn = this.tone(g.t), a = this.pd(g.s), b = this.pd(g.e), now = Date.now(), chSd = this.chSdList(g.ch);
+    const soon = a && a.getTime() > now ? Math.ceil((a.getTime() - now) / 864e5) : 0, left = b ? Math.ceil((b.getTime() + 86399000 - now) / 864e5) : 0;
+    return { id: g.id, n: g.n, t: tn.label, bg: tn.bg, fg: tn.fg, ch: g.ch || '', chSd, hasSd: chSd.length > 0, patchJson: JSON.stringify({ gachaGid: g.id }),
+      range: (a ? this.md(a) : '') + ' – ' + (b ? this.md(b) : ''), note: g.note || '', main: evId && String(g.eid) === evId ? '本期活動池' : '',
+      left: soon ? soon + ' 天後開始' : !b ? '' : left < 1 ? '已結束' : left <= 1 ? '最後一天' : '剩 ' + left + ' 天',
+      leftFg: !soon && b && left <= 1 ? 'var(--bad)' : soon ? 'var(--text-3)' : 'var(--accent-deep)' };
+  }
   chSdList(chStr) {
     const out = [], seen = {};
     String(chStr || '').split(/[,，、\/\s]+/).forEach(nm => {
@@ -1063,7 +1072,7 @@ class Component extends DCLogic {
       ['deckProFrame', 'miniStudioFrame', 'deckInfoFrame', 'shopFrame', 'b30Frame', 'mystudioFrame', 'profileFrame', 'planFrame', 'namecardFrame'].forEach(id => {
         const f = document.getElementById(id);
         // 帳號分析的空狀態只有約 260px，下限 560 會在下面留一大片空白，所以它照回報的高度走（下限 240）
-        if (f && f.contentWindow === e.source) f.style.height = Math.max(id === 'profileFrame' ? 240 : ['deckProFrame', 'shopFrame', 'b30Frame', 'mystudioFrame', 'planFrame', 'namecardFrame'].includes(id) ? 560 : 260, d.sekaiCalcHeight + 8) + 'px';
+        if (f && f.contentWindow === e.source) d.sekaiReady && (f.dataset.ok = 1), f.style.height = Math.max(id === 'profileFrame' ? 240 : ['deckProFrame', 'shopFrame', 'b30Frame', 'mystudioFrame', 'planFrame', 'namecardFrame'].includes(id) ? 560 : 260, d.sekaiCalcHeight + 8) + 'px';
       });
     };
     window.addEventListener('message', this._frameMsg);
@@ -3390,7 +3399,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=52cf8e53df';
+      el.src = './js/core.js?v=6672fdb0d5';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -3888,7 +3897,7 @@ class Component extends DCLogic {
   wzLoad() {
     if (this._wzReady) return this._wzReady;
     this.setState({ wzErr: '' });
-    this._wzReady = import('./js/wl3zone.js?v=73a0eda2d8').then(m => { Object.assign(this, m.wzMembers.call(this)); this._wzH = this.wzHandlers(); this.wzInit(); return true; })
+    this._wzReady = import('./js/wl3zone.js?v=8457811473').then(m => { Object.assign(this, m.wzMembers.call(this)); this._wzH = this.wzHandlers(); this.wzInit(); return true; })
       .catch(() => { this._wzReady = null; this.setState({ wzErr: 'WL3 專區載入失敗，請檢查網路後按「重試」。' }); return false; });
     return this._wzReady;
   }
@@ -4410,7 +4419,7 @@ class Component extends DCLogic {
 
   /* ---------- 自訂版面 ---------- */
   // 預設順序：今日摘要排在摸魚表推廣卡前面（推廣卡在手機上比當期資訊還搶眼）；使用者自訂過的順序照舊
-  HOME_BLOCKS = [['hero', '進行中的活動'], ['phase', '現在該做什麼'], ['digest', '今日摘要'], ['moyu', '摸魚表'], ['me', '我的排名 ＋ 遊戲通知／主要卡池'], ['studio', '當期跑榜最佳化小窗'], ['gacha', '近期卡池'], ['units', '依團體看卡池'], ['quick', '快速前往']];
+  HOME_BLOCKS = [['hero', '進行中的活動'], ['phase', '現在該做什麼'], ['digest', '今日摘要'], ['moyu', '摸魚表'], ['me', '我的排名、遊戲通知、主要卡池'], ['studio', '當期跑榜最佳化小窗'], ['gacha', '近期卡池'], ['units', '依團體看卡池'], ['quick', '快速前往']];
   layoutOf(scope) { const L = (this.state.layout || {})[scope] || {}; return { order: Array.isArray(L.order) ? L.order : [], hidden: Array.isArray(L.hidden) ? L.hidden : [] }; }
   /* 依使用者設定重排：沒排到的照原本順序接在後面（新功能上線時才不會消失）。 */
   layoutApply(ids, scope) {
@@ -4740,7 +4749,7 @@ class Component extends DCLogic {
     if (!el || this._krEl === el) return;
     if (this._kr) { this._kr.dispose(); this._kr = null; }
     this._krEl = el;
-    import('./js/karaoke.js?v=d42ca0b653').then(m => {
+    import('./js/karaoke.js?v=19c5bd465e').then(m => {
       if (this._krEl !== el || !el.isConnected) return;
       const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (!names[id] && n !== '初音') names[id] = this._introTr(n); });
       this._kr = m.mountKaraoke(el, {
@@ -6200,7 +6209,7 @@ class Component extends DCLogic {
       if (v != null) spd.push({ l: '我 · ' + l, v: this.short(v) + '/h', sub: o.count != null ? o.count + ' 場' : '' }); }); }
     if (ev.id) [1000, 5000].forEach(rk => [1, 24].forEach(h => { const r = this.snapSpeedWin(ev.id, rk, h); if (r) spd.push({ l: 'T' + this.n(rk) + ' · ' + (h === 24 ? '日速' : '近 1h'), v: this.short(r.speed) + '/h', sub: '實測 ' + r.hours.toFixed(1) + 'h' }); }));
     out.evSpeed = spd; out.evHasSpeed = spd.length > 0;
-    const gs = (s.gachas || []).filter(g => id && String(g.eid) === id).map(g => { const tn = this.tone(g.t), a = this.pd(g.s), b = this.pd(g.e); return { n: g.n, t: tn.label, bg: tn.bg, fg: tn.fg, range: this.md(a) + ' – ' + this.md(b), ch: g.ch || '', chSd: this.chSdList(g.ch), note: g.note || '', patchJson: JSON.stringify({ gq: g.n, gp: 1, gt: '' }) }; });
+    const gs = (s.gachas || []).filter(g => id && String(g.eid) === id).map(g => this.gpCard(g, ''));
     out.evGachas = gs; out.evHasGachas = gs.length > 0; out.evNoGachas = !gs.length;
     const cards = s.rateCards || [], byId = {}; cards.forEach(r => { byId[r[0]] = r; });
     const bonus = (s.evCards || []).filter(x => String(x[0]) === id);
@@ -6312,7 +6321,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=1968c036fa').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=e1153d28e8').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -6898,13 +6907,13 @@ class Component extends DCLogic {
   /* 頁首的「伺服器・語言」切換器，以及日服模式下只有台服資料的頁面頂端提示 */
   srvVals(s) {
     const jp = this.SRV === 'jp', L = this.LANGS.find(x => x[0] === (s.lang || 'zh-TW')) || this.LANGS[0];
-    const seg = on => on ? { bg: 'var(--ink-grad)', fg: '#fff', sh: '0 4px 14px -6px color-mix(in oklab,var(--accent) 70%,transparent)' } : { bg: 'transparent', fg: 'var(--text-2)', sh: 'none' };
+    const seg = on => on ? { bg: 'var(--accent-solid,var(--cta))', fg: '#fff', sh: '0 4px 14px -6px color-mix(in oklab,var(--accent) 70%,transparent)' } : { bg: 'transparent', fg: 'var(--text-2)', sh: 'none' };
     const jpPages = this.SRV_JP.filter(p => this.PAGES[p] && p !== 'jpnow').map(p => ({ id: p, n: this.PAGES[p][0] }));
     return {
       srvJp: jp, srvTw: !jp, srvTag: jp ? '日服' : '台服', srvTagC: jp ? '#e5484d' : 'var(--accent)', langTag: L[2],
       srvTitle: '伺服器：' + (jp ? '日服' : '台服') + '・語言：' + L[1] + '（點擊切換）',
       srvMenu: !!s.srvMenu, srvSwitching: !!s.srvSwitching, srvSwitchTo: s.srvSwitching === 'jp' ? '正在切到日服…' : '正在切回台服…',
-      srvOpts: [['tw', '台服', '繁中 · HiSekai＋Haruki'], ['jp', '日服', 'Haruki 追蹤器＋Sekai-World']].map(([v, n, d]) => Object.assign({ v, n, d }, seg((jp ? 'jp' : 'tw') === v))),
+      srvOpts: [['tw', '台服', '台灣伺服器（繁中）'], ['jp', '日服', '日本伺服器（進度領先）']].map(([v, n, d]) => Object.assign({ v, n, d }, seg((jp ? 'jp' : 'tw') === v))),
       langOpts: this.LANGS.map(x => Object.assign({ v: x[0], n: x[1] }, seg((s.lang || 'zh-TW') === x[0]))),
       srvTwOnly: jp && this.SRV_TW_ONLY.includes(s.page),
       srvTwData: jp && !!this.SRV_TW_DATA[s.page], srvTwDataText: (jp && this.SRV_TW_DATA[s.page]) || '',
@@ -8169,7 +8178,7 @@ class Component extends DCLogic {
         border: isToday ? 'var(--accent)' : (s.daySel === key ? 'var(--border-2)' : 'var(--border)'),
         numColor: isToday ? 'var(--accent-deep)' : 'var(--text)',
         events: evs.slice(0, 3).map(e => ({ n: e.n, bg: e.bg, fg: e.fg })),
-        dots: evs.slice(0, 6).map(e => ({ fg: e.fg })),
+        dots: evs.slice(0, 3).map(e => ({ fg: e.fg })),
         more: evs.length > 3, moreN: Math.max(0, evs.length - 3)
       });
     }
@@ -8330,12 +8339,10 @@ class Component extends DCLogic {
       if (k === 'score') patch.scoreMode = 'direct';
       out.push({ tag: '指令', tagBg: '#f0619e', main: '設定' + label + ' = ' + v.toLocaleString('en-US'), sub: '前往 EP 精算', run: () => this.setState(patch) });
     }
-    if (!q) (s.recent || []).forEach(p => { if (this.PAGES[p]) out.push({ tag: '最近', tagBg: '#8b93ac', main: this.PAGES[p][0], sub: this.PAGES[p][1], run: () => this.go(p) }); });
-    /* 手機頁首藏起了「複製連結」「待機畫面」兩顆，固定放在沒打字時的清單裡 */
-    if (!q) {
-      out.push({ tag: '指令', tagBg: '#6b7894', main: '複製這頁連結', sub: '含目前的篩選，可以直接貼給別人', run: () => { this.setState({ cmdk: false }); this._copyLink(); } });
-      out.push({ tag: '開啟', tagBg: '#3f8cf3', main: '待機畫面', sub: this.EXTRA_DESC.x_standby, run: () => this.go('x_standby') });
-    }
+    /* 沒打字：最近前往 → 熱門（活動總覽、排名、卡池）→ 其他頁面；「複製這頁連結」「待機畫面」排在頁面後面 */
+    const HOT = ['event', 'rank', 'gacha'], rec = s.recent || [];
+    if (!q) rec.forEach(p => { if (this.PAGES[p]) out.push({ tag: '最近', tagBg: '#8b93ac', main: this.PAGES[p][0], sub: this.PAGES[p][1], run: () => this.go(p) }); });
+    if (!q) HOT.forEach(p => { if (!rec.includes(p)) out.push({ tag: '熱門', tagBg: '#d9822b', main: this.PAGES[p][0], sub: this.PAGES[p][1], run: () => this.go(p) }); });
     if (q && /開場|動畫|專場|粒子|intro|anim/i.test(q)) out.push({ tag: '動畫', tagBg: '#ff9db4', main: '開場動畫專場', sub: '六色流星與上千顆光粒子；點畫面換下一個字', run: () => this.playIntro('show') });
     /* 比對：全形半形、大小寫不分；打好幾個字用空白隔開時每一個都要符合（「wl 榜線」「mmj 生日」） */
     const fold = t => String(t == null ? '' : t).normalize('NFKC').toLowerCase();
@@ -8348,10 +8355,15 @@ class Component extends DCLogic {
     const lvl = (txt, hi) => { const f = fold(txt); return f === fq ? hi : f.startsWith(fq) ? hi - 8 : 0; };
     Object.keys(this.PAGES).forEach(p => {
       const [n, sub] = this.PAGES[p];
-      if (!q) { if (!(s.recent || []).includes(p)) out.push({ tag: '前往', tagBg: '#3f8cf3', main: n, sub, run: () => this.go(p) }); return; }
+      if (!q) { if (!rec.includes(p) && !HOT.includes(p)) out.push({ tag: '前往', tagBg: '#3f8cf3', main: n, sub, run: () => this.go(p) }); return; }
       const sc = lvl(n, 100) || (hits(n + ' ' + p) ? 80 : hits(n + ' ' + p + ' ' + sub + ' ' + this.famLabel(p)) ? 50 : 0);
-      if (sc) add(sc, { tag: '前往', tagBg: '#3f8cf3', main: n, sub, run: () => this.go(p) });
+      if (sc) add(sc, { tag: '前往', tagBg: '#3f8cf3', main: n, sub, k: p, run: () => this.go(p) });
     });
+    /* 手機頁首藏起了「複製連結」「待機畫面」兩顆，固定放在沒打字時的清單裡 */
+    if (!q) {
+      out.push({ tag: '指令', tagBg: '#6b7894', main: '複製這頁連結', sub: '含目前的篩選，可以直接貼給別人', run: () => { this.setState({ cmdk: false }); this._copyLink(); } });
+      out.push({ tag: '開啟', tagBg: '#3f8cf3', main: '待機畫面', sub: this.EXTRA_DESC.x_standby, run: () => this.go('x_standby') });
+    }
     { /* 待機畫面不是分頁（疊在目前頁面上），另外列；「時鐘」「桌布」「螢幕保護」也搜得到 */
       const n = '待機畫面', sub = this.EXTRA_DESC.x_standby, run = () => this.go('x_standby');
       if (q) { const sc = lvl(n, 100) || (hits(n + ' 時鐘 桌布 螢幕保護 standby clock') ? 80 : hits(sub) ? 50 : 0); if (sc) add(sc, { tag: '開啟', tagBg: '#3f8cf3', main: n, sub, run }); }
@@ -8382,7 +8394,7 @@ class Component extends DCLogic {
         const p = m[1], kv = /^([A-Za-z]\w*)=([\w-]+)$/.exec(m[2] || ''), key = name + '|' + p;
         if (seenA.has(key)) return; seenA.add(key);
         const title = String(name).replace(/[，,]\s*sort_by=[^）)]*|（sort_by=[^）]*）/g, '');
-        add(sc, { tag: '功能', tagBg: '#16a3a3', main: title, sub: '「' + this.PAGES[p][0] + '」' + (al ? '・符合「' + al + '」' : ''),
+        add(p === 'home' ? sc - 40 : sc, { tag: '功能', tagBg: '#16a3a3', k: kv ? '' : p, main: title, sub: '「' + this.PAGES[p][0] + '」' + (al ? '・符合「' + al + '」' : ''),
           run: () => { this.go(p); if (kv) this.setState({ [kv[1]]: kv[2] }); } });
       });
       /* 設定：一律帶到設定頁的那一區 */
@@ -8410,7 +8422,8 @@ class Component extends DCLogic {
       });
       ranked.sort((x, y) => y.sc - x.sc || x.i - y.i);
       const capTag = {};   // 同一類最多幾筆，免得一類把清單塞滿
-      ranked.forEach(({ r }) => { const c = capTag[r.tag] = (capTag[r.tag] || 0) + 1; if (c <= (r.tag === '前往' ? 8 : 5)) out.push(r); });
+      const seenK = new Set();   // 同一頁只留分數最高的那一列（「WL」不會出現兩個 WL3 專區）
+      ranked.forEach(({ r }) => { if (r.k) { if (seenK.has(r.k)) return; seenK.add(r.k); } const c = capTag[r.tag] = (capTag[r.tag] || 0) + 1; if (c <= (r.tag === '前往' ? 8 : 5)) out.push(r); });
     }
     this.PRESETS && Object.keys(this.PRESETS).forEach(k => {
       const p = this.PRESETS[k];
@@ -8459,7 +8472,7 @@ class Component extends DCLogic {
     ['伺服器（台服／日服）', 'set-game', '伺服器 台服 日服 jp tw server 切換'],
     ['介面語言', 'set-game', '語言 language english 英文 日文 日本語 简体 簡體 中文 翻譯'],
     ['綁定 Player ID', 'set-game', '綁定 id uid player 玩家 解除綁定 遊戲帳號'],
-    ['歌曲音源版本', 'set-game', '音源 試聽 虛擬歌手 世界 ver vocal 播放'],
+    ['歌曲音源版本', 'set-game', '音源 試聽 虛擬歌手版 SEKAI 版 世界 ver vocal 播放'],
     ['主題（淺色／深色）', 'set-look', '主題 深色 淺色 夜間 黑色 暗色 模式 dark light theme 護眼'],
     ['顯示版本', 'set-look', '顯示版本 外觀 皮膚 skin 換裝 文青 舞台 筆記本 偶像 街頭 遊樂園 虛空 賽道 セカイ'],
     ['配色風格與合鳴', 'set-look', '配色 顏色 色彩 合鳴 tone color'],
@@ -8625,7 +8638,7 @@ class Component extends DCLogic {
         fg: navCur === id ? 'var(--accent-deep)' : 'var(--text)',
         cur: navCur === id ? 'page' : 'false', isNew: !!(this.famIsNew && this.famIsNew(id))
       }));
-      return { label, ic: ['today', 'event', 'db', 'tool', 'me'][gi] || 'today', open, arrow: open ? '▾' : '▸', count: open ? '' : String(all.length), items: open ? all : all.filter(it => it.id === navCur),
+      return { label, ic: ['today', 'event', 'db', 'tool', 'me'][gi] || 'today', open, count: open ? '' : String(all.length), all, items: open ? all : all.filter(it => it.id === navCur),
         hub, cur: hubOn ? 'page' : 'false', bg: hubOn ? 'color-mix(in oklab,var(--accent) 13%,transparent)' : 'transparent', fg: hubOn ? 'var(--accent-deep)' : 'var(--text-3)',
         hubTitle: hub === 'home' ? '首頁' : label + '空間首頁', foldLabel: (open ? '摺疊' : '展開') + label + (open ? '' : '（' + all.length + ' 項）') };
     });
@@ -8641,15 +8654,17 @@ class Component extends DCLogic {
     const dockIdx = dockSpec.findIndex(d => d[0] === dockHub);
     /* 樞紐頁：狀態一句話＋子頁卡片 */
     /* 狀態列：一句話＋（有意義時）整列可點；hubStatusGo 是點了要去的頁，hubStatusAct 是右側的動作字 */
-    let hubStatusGo = '', hubStatusAct = '';
+    let hubStatusGo = '', hubStatusAct = '', hubSub = '';
     const hubStatus = (() => {
       if (s.page === 'hubEvent') { const e = this.eventOf(s.live); const pd = s.pdata || {};
         if (!e.id) return s.liveLoad ? '讀取活動資料…' : s.liveErr ? '活動資料暫時載不到，稍後自動重試' : '目前沒有進行中的活動';
         hubStatusGo = 'event'; hubStatusAct = '活動總覽 →';
         const ea = e.aggregate_at || e.closed_at || e.aggregated_at || e.end_at, eaMs = ea ? new Date(ea).getTime() : 0, sa = e.start_at || e.started_at, saMs = sa ? new Date(sa).getTime() : 0, nw = Date.now();
         const when = saMs && nw < saMs ? '　·　' + this.dur(saMs - nw) + '後開始' : eaMs && nw < eaMs ? '　·　剩 ' + this.dur(eaMs - nw) : eaMs ? '　·　已結算' : '';
-        return (saMs && nw < saMs ? '即將開始：' : eaMs && nw >= eaMs ? '' : '進行中：') + (e.name || '') + when + (pd.myRank ? '　·　我的名次 #' + this.n(pd.myRank) : '') + (pd.myScore != null ? '　·　' + this.short(pd.myScore) + ' P' : ''); }
-      if (s.page === 'hubDb') { const b = s.built || {}; const d = b.cards || b.stories || ''; return ['卡片、歌曲、家具、劇情與 Live 圖鑑，資料每天自動重建', d ? '最近更新 ' + d : ''].filter(Boolean).join('・'); }
+        hubSub = (when + (pd.myRank ? '　·　我的名次 #' + this.n(pd.myRank) : '') + (pd.myScore != null ? '　·　' + this.short(pd.myScore) + ' P' : '')).replace(/^　·　/, '');
+        return (saMs && nw < saMs ? '即將開始：' : eaMs && nw >= eaMs ? '' : '進行中：') + (e.name || ''); }
+      // 圖鑑：介紹一句話，資料版本另放第二行（以前「（讀取資料版本…）」寫在句子裡、被截斷）
+      if (s.page === 'hubDb') { const b = s.built || {}; const d = b.cards || b.stories || ''; hubSub = d ? '最近更新 ' + d : ''; return '卡片、歌曲、家具、劇情與 Live 圖鑑，資料每天自動重建'; }
       if (s.page === 'hubTool') { if ((s.calcPresets || []).length) return '已存 ' + s.calcPresets.length + ' 組計算設定'; hubStatusGo = 'calc'; hubStatusAct = '到計算中心設定 →'; return '還沒存任何計算設定：計算中心可以把常用的加成、體力存成一組'; }
       if (s.page === 'hubMe' || s.page === 'hubCom') {
         if (!s.me) { hubStatusGo = 'account'; hubStatusAct = '登入'; return s.me === undefined ? '讀取登入狀態…' : '登入後可用車隊排班、提問所與 AI 助手'; }
@@ -8729,13 +8744,7 @@ class Component extends DCLogic {
       .filter(x => x.a && x.b && x.a.getTime() <= now && x.b.getTime() + 86399000 >= now && x.g.t !== '有償池' && x.g.t !== '常駐池')
       .sort((x, y) => ((evId && String(y.g.eid) === evId ? 1 : 0) - (evId && String(x.g.eid) === evId ? 1 : 0)) || (y.a - x.a))
       .slice(0, 3)
-      .map(({ g, a, b }) => {
-        const tn = this.tone(g.t), left = Math.max(1, Math.ceil((b.getTime() + 86399000 - now) / 86400000));
-        const chSd = this.chSdList(g.ch);
-        return { id: g.id, n: g.n, t: tn.label, bg: tn.bg, fg: tn.fg, ch: g.ch || '', chSd, hasSd: chSd.length > 0, patchJson: JSON.stringify({ gachaGid: g.id }),
-          range: this.md(a) + ' – ' + this.md(b), left: left <= 1 ? '最後一天' : '剩 ' + left + ' 天', leftFg: left <= 1 ? 'var(--bad)' : 'var(--accent-deep)',
-          note: g.note || '', main: (evId && String(g.eid) === evId) ? '本期活動池' : '' };
-      });
+      .map(({ g }) => this.gpCard(g, evId));
     const NTAG = { information: ['公告', '#7fb4f7'], event: ['活動', '#ff9db4'], gacha: ['招募', '#c39df2'], music: ['樂曲', '#5ec9f2'], campaign: ['企劃', '#ffb86b'], update: ['更新', '#3ee0a8'], bug: ['問題', '#e0576a'] };
     const homeNews = (s.news || []).filter(x => x.s <= now && !(x.e && x.e < now)).slice(0, s.mobile ? 3 : 6)
       .map(x => ({ id: x.id, title: x.title, tag: (NTAG[x.tag] || [x.tag])[0], tagBg: (NTAG[x.tag] || ['', '#888'])[1], tagFg: this.fgOn((NTAG[x.tag] || ['', '#888'])[1]), date: this.dbDate(x.s), url: x.url || '#' }));
@@ -8904,7 +8913,7 @@ class Component extends DCLogic {
       seen: r.lastPlayed ? this.ago(r.lastPlayed) : '—',
       // 手機版欄位放不下，改成名字下方的小字
       subLine: ((r.stats && r.stats.h1 && r.stats.h1.count != null) ? ('近1h ' + r.stats.h1.count + ' 回') : '')
-             + (r.lastPlayed ? ((r.stats && r.stats.h1 && r.stats.h1.count != null ? ' · ' : '') + this.ago(r.lastPlayed)) : ''),
+             + (r.lastPlayed ? ((r.stats && r.stats.h1 && r.stats.h1.count != null ? '\n' : '') + this.ago(r.lastPlayed)) : ''),   // 手機分兩行（.cv-sub 是 pre-line）：窄螢幕不再截掉「幾分鐘前」
       rankColor: r.rank === 1 ? this.txt('#eab308') : r.rank === 2 ? this.txt('#94a3b8') : r.rank === 3 ? this.txt('#e28743') : 'var(--ink)',
       rowBg: s.pid && this.sameUid(r.uid, s.pid) ? 'color-mix(in oklab,var(--accent) 10%,transparent)' : 'transparent',
       canDetail: tab !== 'border' && !!(r.stats && (r.stats.h1 || r.stats.h3 || r.stats.h24)),
@@ -9093,7 +9102,7 @@ class Component extends DCLogic {
     return this._nameIcons({
       isDesktop, isMobile: s.mobile, rankWideCols: isDesktop && !(s.page === 'rank' && s.rankTab === 'border'),
       isHome: s.page === 'home' && this.SRV !== 'jp', ...this.jnVals(s), ...this.srvVals(s), ...(s.hpReady && this.hpVals ? this.hpVals(s) : this.hpBase(s)), isEvent: s.page === 'event', isFavs: s.page === 'favs', isCalendar: s.page === 'calendar', isGacha: s.page === 'gacha',
-      isHub: !!this.HUBS[s.page], hubStatus, hubStatusGo, hubStatusAct, hubStatusLink: !!hubStatusGo, hubStatusText: !hubStatusGo, hubCards, hubCols: s.mobile ? '1fr 1fr' : 'repeat(auto-fill,minmax(min(100%,200px),1fr))',
+      isHub: !!this.HUBS[s.page], hubStatus, hubSub, hubStatusGo, hubStatusAct, hubStatusLink: !!hubStatusGo, hubStatusText: !hubStatusGo, hubCards, hubCols: s.mobile ? '1fr 1fr' : 'repeat(auto-fill,minmax(min(100%,200px),1fr))',
       isSongs: s.page === 'songs', isRank: s.page === 'rank',
       gsxEv: s.gsxEv, gsxEvPh: '期數（預設 ' + (((s.live || {}).id) || '當期') + '）', gsxQ: s.gsxQ, gsxErr: s.gsxErr,
       gsxSearching: s.gsxBusy === 'search', gsxLoadingGames: s.gsxBusy === 'games',
@@ -9836,7 +9845,7 @@ class Component extends DCLogic {
       vpVOn: s.vocalPref === 'virtual' ? 'true' : 'false', vpSOn: s.vocalPref === 'virtual' ? 'false' : 'true',
       vpVBg: s.vocalPref === 'virtual' ? 'var(--cta)' : 'transparent', vpVFg: s.vocalPref === 'virtual' ? '#fff' : 'var(--text-2)',
       vpSBg: s.vocalPref === 'sekai' ? 'var(--cta)' : 'transparent', vpSFg: s.vocalPref === 'sekai' ? '#fff' : 'var(--text-2)',
-      vocalNote: this._cur ? (s.vocalPref === 'sekai' && !this._cur.abnS ? '此曲無世界 ver' : (s.vocalPref === 'virtual' && !this._cur.abnV && this._cur.abnS ? '此曲僅世界 ver' : '')) : '',
+      vocalNote: this._cur ? (s.vocalPref === 'sekai' && !this._cur.abnS ? '這首沒有 SEKAI 版' : (s.vocalPref === 'virtual' && !this._cur.abnV && this._cur.abnS ? '這首只有 SEKAI 版' : '')) : '',
       playerJktUrl: s.playerJkt ? (/^(https?:|data:)/.test(s.playerJkt) ? s.playerJkt : 'https://storage.sekai.best/sekai-jp-assets/music/jacket/' + s.playerJkt + '/' + s.playerJkt + '.webp') : '',   // 原聲帶的封面直接是網址
       playerHasQueue: !!(this._queue && this._queue.length),
       playerSub: (this._queue && this._queue.length) ? ('播放清單 ' + ((this._qIdx || 0) + 1) + '／' + this._queue.length + (s.plFull ? ' · 完整播放' : ' · 試聽片段')) : (s.plFull ? '單曲 · 完整播放' : '單曲 · 試聽片段'),
@@ -9874,7 +9883,7 @@ class Component extends DCLogic {
         const credits = (() => {
             const m = s.songMeta && s.songMeta[x.id]; if (!m) return [];
             const MV = { 3: '3D MV', 2: '2D MV', 1: '靜態圖 MV' };
-            const ver = [m[10] ? '虛擬歌手 ver.' : '', m[11] ? 'SEKAI ver.' : ''].filter(Boolean).join('、');
+            const ver = [m[10] ? '虛擬歌手版' : '', m[11] ? 'SEKAI 版' : ''].filter(Boolean).join('、');
             return [['作詞', m[4]], ['作曲', m[3]], ['編曲', m[5]], ['創作者', m[9] && m[9] !== m[3] ? m[9] : ''], ['發行日', m[2] ? m[2].replace(/-/g, '/') : ''],
               ['MV', MV[m[7]] || ''], ['演唱版本', ver], ['分類', [/w/.test(m[6] || '') ? '書き下ろし（為遊戲寫的新曲）' : '', /f/.test(m[6] || '') ? '有完整版' : ''].filter(Boolean).join('、')]]
               .filter(r => r[1] && r[1] !== '-').map(([l, v]) => ({ l, v }))
@@ -9951,7 +9960,7 @@ class Component extends DCLogic {
       ...(this.pgCalcVals ? this.pgCalcVals(s, { boostTable, calcFields, calcInputTitle, chip, effRows, effSortChips, epR, formulaNote, formulaText, modeLabels, moyuFHint, moyuFMode, moyuFilterChips, moyuRows, moyuScopeChips, moyuSort, moyuSortChips, moyuUnit, pl, planDays, planDaysNote, resultLabel, resultStats, resultSub, resultValue, seg, song }) : {}),   // 計算中心（page=calc）：js/pg-calc.js（進頁才載）
       gachaCols: s.mobile ? '1fr' : '108px minmax(0,1.5fr) 92px minmax(0,1fr) minmax(0,.9fr)',
       songCols: s.mobile ? '1fr' : '128px minmax(0,1.6fr) minmax(0,1fr) minmax(176px,auto)',   // 第一欄要放兩顆 36px 按鈕＋#id；難度欄放得下含 APPEND 的五顆徽章
-      rankCols: s.page === 'rank' && s.rankTab === 'border' ? (s.mobile ? '64px minmax(0,1fr) 84px' : '84px minmax(0,1fr) 140px') : s.mobile ? '38px minmax(0,1fr) 72px 56px' : '58px minmax(0,1fr) 122px 96px 92px 104px',   // 手機：名字欄實測只剩兩三個字，其餘欄能縮就縮
+      rankCols: s.page === 'rank' && s.rankTab === 'border' ? (s.mobile ? '64px minmax(0,1fr) 84px' : '84px minmax(0,1fr) 140px') : s.mobile ? '34px minmax(0,1fr) 72px 64px' : '58px minmax(0,1fr) 122px 96px 92px 104px',   // 手機：名字欄實測只剩兩三個字，其餘欄能縮就縮
       rowGap: s.mobile ? '4px' : '12px',
       rowPad: s.mobile ? '13px 15px' : '11px 16px',
       dayH: s.mobile ? '54px' : '92px',
@@ -10048,12 +10057,12 @@ class Component extends DCLogic {
       rateSeedN: ((s.pdata || {}).seenCards || []).length, rateSeedLabel: '把 ' + ((s.pdata || {}).seenCards || []).length + ' 張隊伍／展示卡帶入收集率',
       homeNews, homeNewsEmpty: !homeNews.length && !!s.news, homeNewsLoad: !s.news && !s.dbErr, homeNewsErr: !s.news && !!s.dbErr,
       unitTiles: [
-        ['vs', 'VIRTUAL SINGER', 'バーチャル・シンガー'],
-        ['ln', 'Leo/need', 'レオニード'],
-        ['mmj', 'MORE MORE JUMP!', 'モアモアジャンプ'],
-        ['vbs', 'Vivid BAD SQUAD', 'ビビッドバッドスクワッド'],
-        ['wxs', 'ワンダーランズ×ショウタイム', 'ワンダショ'],
-        ['n25', '25時、ナイトコードで。', 'ニーゴ']
+        ['vs', 'VIRTUAL SINGER', 'VS · 虛擬歌手'],
+        ['ln', 'Leo/need', 'LN · 樂團'],
+        ['mmj', 'MORE MORE JUMP!', 'MMJ · 偶像'],
+        ['vbs', 'Vivid BAD SQUAD', 'VBS · 街頭音樂'],
+        ['wxs', 'Wonderlands×\u200bShowtime', 'WxS · 舞台劇'],
+        ['n25', '25點，Nightcord見。', '25時 · 創作社團']
       ].map(([v, n, jp]) => ({
         v, n, jp, c: this.UNITS[v] ? this.UNITS[v].c : 'var(--accent)', tc: this.UNITS[v] ? this.txt(this.UNITS[v].c) : 'var(--accent-deep)',
         count: (s.gachas || []).filter(g => this.unitOf(g.u) === v).length
@@ -10307,7 +10316,7 @@ class Component extends DCLogic {
       trendCols: (() => { const n = (s.trend || []).length; return '78px repeat(' + Math.max(1, n) + ',minmax(58px,1fr)) 78px'; })(),
       rankRows, boardRows, rankBusy: s.liveLoad || (!boardRows.length && !s.liveLoad),
       rankStatus: (s.liveErr && navigator.onLine === false) ? '目前離線：顯示的是上次載入的排名' : (s.liveErr || (s.liveLoad ? '載入排名資料…' : '目前沒有排名資料')),
-      rankGap: s.mobile ? '8px' : '12px', rankPad: s.mobile ? '12px' : '16px', rankAv: s.mobile ? '28px' : '34px',   // 手機把間距、內距、頭像都收一點，名字欄多出約 30px
+      rankGap: '12px', rankPad: s.mobile ? '12px' : '16px', rankAv: s.mobile ? '28px' : '34px',   // 手機把間距、內距、頭像都收一點，名字欄多出約 30px
       rankScoreLabel: s.rankTab === 'wl' ? '章節 P' : s.rankTab === 'live' ? '活動 P' : '分數',
       rankExtraLabel: '1h 均速', rankNotBorder: s.rankTab !== 'border',   // 分段榜線只有段位、玩家、分數三欄（以前多三欄永遠是「—」）
       /* 重新載入按鈕的載入回饋（模板不能寫三元，全部在這裡算好）。手動：轉圈＋暫停用；
@@ -10412,13 +10421,13 @@ class Component extends DCLogic {
       /* 指令面板 */
       cmdq: s.cmdq,
       cmdResults: cmdResults.map((r, i) => ({
-        i, tag: r.tag, tagBg: r.tagBg, main: r.main, sub: r.sub, nw: !!(this.discNewNames && this.discNewNames()[r.main]), sel: i === s.cmdi ? 'true' : 'false',
+        i, tag: r.tag === '前往' ? '' : r.tag, tagBg: r.tagBg, main: r.main, sub: r.sub, nw: !!(this.discNewNames && this.discNewNames()[r.main]), sel: i === s.cmdi ? 'true' : 'false',
         bg: i === s.cmdi ? 'color-mix(in oklab,var(--accent) 8%,transparent)' : 'transparent'
       })),
       cmdEmpty: cmdResults.length === 0, cmdActive: cmdResults.length ? 'cmdk-o' + (s.cmdi || 0) : '',
       cmdAskOn: !!String(s.cmdq || '').trim(), cmdAskLabel: '問小幫手「' + String(s.cmdq || '').trim().slice(0, 30) + '」',
       cmdPh: s.mobile ? '搜尋功能、歌曲、角色…' : '搜尋功能、歌曲、角色、活動、設定，或玩家說法（例：摸魚、T100、深色）',
-      cmdTry: ['摸魚', 'T100', '生日', '深色'],
+      cmdTry: ['摸魚', 'T100', '生日', '卡池'],
       homeSearchPh: s.mobile ? '搜尋功能、歌曲、角色…' : '搜尋功能、歌曲、角色、設定…（例：摸魚、T100）',
       cmdRef: el => { if (el) this._cmdEl = el; },
 

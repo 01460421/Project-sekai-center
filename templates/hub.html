@@ -4,18 +4,18 @@
     <!-- 狀態列：有下一步可做時（看活動、看通知、登入、去設定）整列可點；「全部功能一覽」放在右側，不再擺在最底被 Dock 擋住 -->
     <div style="display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin-bottom:12px">
       <sc-if value="{{ hubStatusLink }}">
-        <button type="button" class="set-card hub-st" onClick="{{ onGo }}" data-p="{{ hubStatusGo }}"><span class="u-f1">{{ hubStatus }}</span><b>{{ hubStatusAct }}</b></button>
+        <button type="button" class="set-card hub-st" onClick="{{ onGo }}" data-p="{{ hubStatusGo }}"><span class="u-f1">{{ hubStatus }}<sc-if value="{{ hubSub }}"><small>{{ hubSub }}</small></sc-if></span><b>{{ hubStatusAct }}</b></button>
       </sc-if>
       <sc-if value="{{ hubStatusText }}">
         <div class="set-card hub-st" role="status"><span class="u-f1">{{ hubStatus }}</span></div>
       </sc-if>
       <!-- 推角專屬頁：js/gx.js 用 document 層級的 click 委派接 [data-oshi]，不寫 React onClick -->
-      <button type="button" class="set-btn" data-oshi="1" style="min-height:40px;flex:none">推角專屬頁</button>
+      <button type="button" class="set-btn hub-oshi" data-oshi="1" style="min-height:44px;flex:none">我的推角頁<small>最喜歡的角色</small></button>
       <button type="button" class="set-btn" onClick="{{ onDock }}" data-p="more" style="min-height:40px;flex:none">全部功能一覽</button>
     </div>
     <div style="display:grid;grid-template-columns:{{ hubCols }};gap:10px">
       <sc-for list="{{ hubCards }}" as="c" hint-placeholder-count="8">
-        <button type="button" onClick="{{ onGo }}" data-p="{{ c.id }}" style="display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:84px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);text-align:left;cursor:pointer;transition:transform .22s cubic-bezier(.32,.72,.24,1),box-shadow .22s" style-hover="transform:translateY(-2px);box-shadow:var(--sh-sm)">
+        <button type="button" class="hub-c" data-ext="{{ c.ext }}" onClick="{{ onGo }}" data-p="{{ c.id }}" style="display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:84px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);text-align:left;cursor:pointer;transition:transform .22s cubic-bezier(.32,.72,.24,1),box-shadow .22s" style-hover="transform:translateY(-2px);box-shadow:var(--sh-sm)">
           <span class="overline" style="font-size:11px" aria-hidden="true">{{ c.ix }}</span><span style="display:flex;align-items:center;gap:7px;font-size:14px;font-weight:800;color:var(--ink)"><span style="width:8px;height:8px;border-radius:2px;flex:none;background:{{ c.dot }}"></span>{{ c.name }}<sc-if value="{{ c.isNew }}"><span class="new">NEW</span></sc-if></span>
           <!-- 子頁名稱最多三行：兩行時「時程與卡池」「製作」「說明與社群」後面的子頁會被截掉 -->
           <span style="font-size:12px;color:var(--text-3);line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">{{ c.desc }}</span>

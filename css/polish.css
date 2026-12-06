@@ -121,6 +121,224 @@ body{font-variant-emoji:text}
   /* 「更多」清單的每一格只靠髮絲線分層，不再每格一層陰影 */
   .more-sheet button[data-p][style*="box-shadow"]{box-shadow:none!important}
 }
+
+/* ===================== 2026/12 UI 細節審查（版面與元件）=====================
+   共用元件與規則都集中在這裡（app.html 有首屏預算）：線條 chevron、提醒鈕、主視覺標籤、區塊標題、卡池卡片、格線不留孤兒格、
+   觸控 44px、說明字至少 12px。這一段不放在 @layer 裡：要蓋過 app.html 內嵌樣式，選擇器都比原本的多一層。 */
+:root{
+  --i-chv:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  --i-bell:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.8h-15z'/%3E%3Cpath d='M10 20.5a2.2 2.2 0 0 0 4 0'/%3E%3C/svg%3E");
+  --i-globe:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18'/%3E%3C/svg%3E");
+  --i-spark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linejoin='round'%3E%3Cpath d='M12 3l1.9 5.6 5.6 1.4-5.6 1.9-1.9 5.6-1.9-5.6L4.5 10l5.6-1.4z'/%3E%3C/svg%3E");
+  --i-info:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5.5M12 7.6h.01'/%3E%3C/svg%3E");
+}
+/* 展開／收合：一律 1.75 線寬的 chevron（取代 ▾ ▸ ▶ ◀ 字元）。.chv 往下；-r 往右、-l 往左、-u 往上；
+   放在 aria-expanded 的按鈕或 <summary> 裡時，收起＝往右、展開＝往下 */
+.chv{display:inline-block;width:14px;height:14px;flex:none;vertical-align:-2px;background:currentColor;-webkit-mask:var(--i-chv) center/contain no-repeat;mask:var(--i-chv) center/contain no-repeat;transition:transform .2s}
+.chv-r{transform:rotate(-90deg)}.chv-l{transform:rotate(90deg)}.chv-u{transform:rotate(180deg)}
+[aria-expanded="false"]>.chv,details:not([open])>summary .chv{transform:rotate(-90deg)}
+details>summary:has(.chv){list-style:none}details>summary:has(.chv)::-webkit-details-marker{display:none}
+
+/* 活動主視覺（首頁、活動總覽）：期數、類型、日期標籤與「結算前提醒我」同高、文字垂直置中；提醒鈕兩頁同一個元件（鈴鐺＋深底細白邊） */
+.hx-chip{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.2;background:rgba(255,255,255,.14)}
+.hx-chip img{width:18px;height:18px;flex:none;object-fit:contain}
+.hx-chip.n{font-family:var(--font-num);font-weight:600;background:rgba(255,255,255,.1)}
+.hx-rm{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid rgba(255,255,255,.5);border-radius:999px;background:rgba(16,21,42,.55);color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.hx-rm::before{content:"";width:15px;height:15px;flex:none;background:currentColor;-webkit-mask:var(--i-bell) center/contain no-repeat;mask:var(--i-bell) center/contain no-repeat}
+.hx-rm::after,.hx-go::after{content:"";position:absolute;inset:-5px -2px}
+.hx-rm:hover{background:rgba(16,21,42,.72)}
+.hx-go{position:relative;display:inline-flex;align-items:center;min-height:36px;margin-top:8px;padding:0 14px;border:1px solid rgba(255,255,255,.4);border-radius:999px;background:rgba(16,21,42,.45);color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+/* 彩蛋星：移出搜尋列（不再跟「自訂首頁」齒輪並排、像一顆停用的按鈕），改成主視覺右上角夜空裡的一顆星 */
+.se-hero .egg-star{position:absolute;z-index:2;top:2px;right:2px;width:44px;height:44px;color:#fff;opacity:.5;margin:0}
+.se-hero .egg-star svg{width:12px;height:12px}
+/* 首頁「現在該做什麼」卡：補上跟自訂面板同名的小標 */
+.ph-k{font-size:12px;font-weight:800;color:var(--text-3);margin-bottom:6px}
+
+/* 區塊標題：全站同一個元件（色條＋16px／800）——活動資料、WL 頁的 .mk-h、設定類的 .set-h、首頁「接下來你可能需要」 */
+:root .mk-h>b,:root .set-h>b{display:inline-flex;align-items:center;gap:9px;font-size:16px;font-weight:800;color:var(--ink);letter-spacing:0}
+:root .mk-h>b::before,:root .set-h>b::before,:root .next-h::before{content:"";width:8px;height:20px;flex:none;border-radius:5px;background:var(--rainbow,var(--accent));background-size:400% 100%}
+:root .next-h{display:flex;align-items:center;gap:9px;margin:28px 0 12px;font:800 16px/1.3 inherit;font-family:inherit;letter-spacing:0;color:var(--ink)}
+
+/* 首頁摸魚表入口：跟其他卡片同一套（1px 框、圓角、色條標題、內文字體），不再是粗黑框＋襯線大字 */
+:root .moyu-ad{border:1px solid var(--border);box-shadow:var(--sh-sm)}
+:root .moyu-ad .my-ey{letter-spacing:.5px;font-size:12px}
+:root .moyu-ad .my-h{display:flex;align-items:center;gap:9px;font-family:inherit;font-size:22px;font-weight:800;letter-spacing:0}
+:root .moyu-ad .my-h::before{content:"";width:8px;height:22px;flex:none;border-radius:5px;background:var(--rainbow,var(--accent));background-size:400% 100%}
+:root .moyu-ad .my-p{display:block;-webkit-line-clamp:unset;overflow:visible}
+:root .moyu-ad .my-bd i{font-size:11px;padding:3px 7px}
+:root .moyu-ad .my-go{border-bottom:0;padding:0;color:var(--accent-deep)}
+
+/* 卡池卡片：首頁「當前主要卡池」與活動總覽「當期卡池」共用（類型、名稱、角色頭像＋名字、期間、剩幾天） */
+.gp-card{display:flex;gap:12px;align-items:flex-start;width:100%;padding:11px 13px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card-2);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.gp-b{flex:1;min-width:0;display:block}
+.gp-tags{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.gp-tags>span{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px}
+.gp-tags .gp-m{font-weight:800;background:var(--cta);color:#fff}
+.gp-n{display:block;font-size:14px;font-weight:800;color:var(--ink);margin-top:6px;line-height:1.4}
+.gp-ch{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.gp-ch>span{display:inline-flex;align-items:center;gap:4px;padding-right:8px;border-radius:999px;background:var(--card);font-size:12px;font-weight:700;color:var(--text-2)}
+.gp-ch img{width:24px;height:24px;object-fit:contain;display:block;border-radius:50%}
+.gp-r{display:block;font-size:12px;color:var(--text-3);margin-top:5px;font-family:var(--font-num)}
+.gp-l{flex:none;text-align:right;font-family:var(--font-num);font-size:13px;font-weight:800;white-space:nowrap}
+
+/* 綁定 Player ID：首頁、活動總覽、分析中心同一個元件（輸入框＋「綁定」，下面同一行說明） */
+.pid-bind{display:flex;gap:8px;flex-wrap:wrap}
+.pid-bind input{flex:1;min-width:150px;min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font:inherit;font-size:14px;font-family:var(--font-num)}
+.pid-bind button{min-height:44px;padding:0 22px;border:0;border-radius:999px;background:var(--cta);color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.pid-hint{font-size:12px;color:var(--text-3);margin-top:8px;line-height:1.6}
+
+/* 統計格：最後一列不留一格孤兒——手機兩欄時奇數個的最後一格跨整列；寬一點時依個數排成 3、4、5、6 欄 */
+:has(>.g-fill){container-type:inline-size}
+:root .g-fill{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+:root .g-fill>:last-child:nth-child(odd){grid-column:1/-1}
+@container (min-width:520px){
+  :root .g-fill{grid-template-columns:repeat(var(--gc,4),minmax(0,1fr))!important}
+  :root .g-fill>:last-child:nth-child(odd){grid-column:auto}
+  :root .g-fill:is(:has(>:nth-child(3):last-child),:has(>:nth-child(6):last-child),:has(>:nth-child(9):last-child)){--gc:3}
+  :root .g-fill:has(>:nth-child(5):last-child){--gc:5}
+}
+@container (min-width:880px){:root .g-fill:has(>:nth-child(6):last-child){--gc:6}}
+
+/* 浮動鈕的位置：平板與桌機右側留一欄給客服鈕與音符鈕（沒播歌時兩顆疊在同一欄，js/amp.js），內容不再被蓋住；手機見 js/amp.js 的露一角 */
+@media (min-width:601px){:root:is(:not(.sw-no-hp),:not(.sw-no-amp)) .sc-page{padding-right:max(clamp(14px,3vw,32px),84px)!important}}
+
+/* 首頁「當期跑榜」小窗：iframe 載完之前疊一層骨架，不再是一大片空白格線 */
+.ifr-w{position:relative}
+.ifr-sk{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;padding:6px 2px;background:var(--card);pointer-events:none}
+.ifr-sk>b{font-size:13px;font-weight:700;color:var(--text-3)}
+.ifr-sk i{display:block;height:44px;border-radius:var(--r-md);background:linear-gradient(90deg,var(--card-2) 25%,color-mix(in oklab,var(--card-2) 50%,var(--card)) 50%,var(--card-2) 75%);background-size:300% 100%;animation:ifrSk 1.4s ease-in-out infinite}
+.ifr-sk i:nth-of-type(2){width:72%}.ifr-sk i:nth-of-type(3){height:120px}
+@keyframes ifrSk{from{background-position:100% 0}to{background-position:0 0}}
+iframe[data-ok]+.ifr-sk{display:none}
+
+/* 「更多」選單頂部：標題「全部功能」＋右側圓形 ×（跟搜尋視窗的 × 同款）；區塊只留「看全部 →」 */
+.ms-top{display:flex;align-items:center;gap:8px;margin:2px 0 4px}
+.ms-top>b{font-size:16px;font-weight:800;color:var(--ink)}
+.ms-top>.u-f1{display:flex;justify-content:flex-end}
+.more-sheet .modal-x{width:40px;height:40px;border:0;border-radius:50%;background:var(--card-2);font-family:inherit;font-size:16px}
+.more-sheet .nav-gh .nav-gf{display:none}
+/* 「帳號與設定」的狀態小標（未登入、N 則未讀）換到名稱下一行，名稱不再斷成「帳號與設 / 定」 */
+.more-sheet button[data-p]:has(>.nav-tag){flex-wrap:wrap;row-gap:2px;white-space:nowrap}
+.more-sheet button[data-p]>.nav-tag{order:3;flex-basis:100%;margin-left:17px;padding:0;background:none;font-size:12px;line-height:1.3;width:fit-content}
+.more-sheet button[data-p]>.new{margin-left:auto}
+
+/* 伺服器與語言面板：不透明（底下的字不再透上來）；選中的是強調色底白字；資料來源收進「資料來源」 */
+:root .srv-pop{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;max-height:calc(100dvh - 90px);overflow:auto}
+.srv-src{margin:6px 2px 0;font-size:12px;color:var(--text-3);line-height:1.6}
+.srv-src summary{display:inline-flex;align-items:center;gap:5px;min-height:32px;cursor:pointer;font-weight:700;color:var(--text-2)}
+.srv-src summary::before{content:"";width:14px;height:14px;background:currentColor;-webkit-mask:var(--i-info) center/contain no-repeat;mask:var(--i-info) center/contain no-repeat}
+:root .srv-btn .srv-lang{display:inline-flex;align-items:center;gap:3px}
+:root .srv-btn .srv-lang::before{content:"";width:11px;height:11px;background:currentColor;-webkit-mask:var(--i-globe) center/contain no-repeat;mask:var(--i-globe) center/contain no-repeat}
+
+/* 活動日曆：月份切換與「加到行事曆」選單同一列靠左；圖例說明色點、「新」與「+N」 */
+.cal-add{position:relative}
+.cal-add>summary{list-style:none;gap:6px}
+.cal-add>summary::-webkit-details-marker{display:none}
+.cal-menu{position:absolute;z-index:30;left:0;top:calc(100% + 6px);min-width:220px;display:grid;gap:2px;padding:6px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);box-shadow:var(--sh-md)}
+.cal-menu>*{display:flex;align-items:center;min-height:44px;padding:0 12px;border:0;border-radius:var(--r-sm);background:none;color:var(--text);font:inherit;font-size:13px;font-weight:700;text-align:left;text-decoration:none;cursor:pointer}
+.cal-menu>*:hover{background:var(--card-2)}
+.cal-lg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:-4px 0 10px;font-size:12px;color:var(--text-3)}
+.cal-lg i{display:inline-block;width:6px;height:6px;margin-right:4px;border-radius:50%;background:var(--text-3);vertical-align:1px}
+.cal-dot{display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:currentColor;vertical-align:1px}
+
+/* 圖表座標刻度：改用 HTML（不跟著 SVG 縮小），至少 11px、深色模式也看得到 */
+.cx-ticks{display:flex;justify-content:space-between;gap:8px;margin-top:2px;font-size:11px;color:var(--text-3);font-family:var(--font-num);font-variant-numeric:tabular-nums}
+
+/* 頁內的分段分頁（排名頁的即時排名／分段榜線…、分析中心的四個分析）：同一種樣式，手機一列等寬、不橫滑出界 */
+@media (max-width:640px){
+  :root .seg-tabs{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none!important;width:100%;overflow:visible!important}
+  :root .seg-tabs>button{min-width:0;padding:8px 4px!important;white-space:normal!important;line-height:1.25;text-align:center}
+}
+/* 功能家族分頁籤（同一層導覽）：手機上一律是一列分段鈕；5 顆以上可以橫滑，目前頁捲到中間、右緣有「+N ›」（js/app.js 的 _subtabScroll） */
+@media (max-width:640px){
+  :root .subtabs[data-tb]{display:grid!important;grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px!important;align-items:stretch}
+  :root .subtabs[data-tb]:has(>:nth-child(5)){grid-auto-columns:max-content;overflow-x:auto!important;scrollbar-width:none;overscroll-behavior-x:contain;scroll-padding-inline:24px}
+  :root .subtabs[data-tb]:has(>:nth-child(5))::-webkit-scrollbar{display:none}
+  :root .subtabs[data-tb]>*{align-self:stretch!important;justify-content:center;text-align:center;padding-left:10px!important;padding-right:10px!important;font-size:12.5px;letter-spacing:0;white-space:nowrap!important;width:auto!important;margin:0!important;grid-column-start:auto!important}
+  :root .subtabs[data-tb]>*::after{content:none!important}
+  :root .subtabs[data-tb][data-tb] .ix{display:none!important}
+}
+
+/* 排名頁：手機欄寬（活動 P 與 1h 均速之間至少 12px）；副標可以換到第二行，不再截掉「幾分鐘前」 */
+.cv-sub{display:block;font-size:11px;color:var(--text-3);line-height:1.35;white-space:pre-line}
+
+/* 活動空間首頁：延伸卡（特別專案）用虛線框、另起一列，不混在 01、02… 的編號格裡；狀態列活動名單獨一行 */
+:root .hub-c[data-ext="true"]{border-style:dashed!important;border-color:var(--border-2)!important;background:transparent!important;box-shadow:none!important}
+:root .hub-c:not([data-ext="true"])+.hub-c[data-ext="true"]{grid-column-start:1}
+.hub-st small{display:block;font-size:12px;color:var(--text-3)}
+.hub-oshi{flex-direction:column;align-items:flex-start!important;line-height:1.25}
+.hub-oshi small{font-size:12px!important;font-weight:500!important;color:var(--text-3)!important}
+
+/* WL 後排加成：「說明」改成標題旁的 ⓘ；下拉選單跟「WL2・第 180 期」同一種膠囊樣式 */
+.wls-hd{display:flex;align-items:center;gap:6px}
+.wls-hd>span{flex:1;min-width:0}
+.wls-help{width:36px;height:36px;flex:none;display:grid;place-items:center;padding:0;border:1px solid var(--border);border-radius:50%;background:var(--card-2);color:var(--text-2);cursor:pointer;position:relative}
+.wls-help::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:var(--i-info) center/contain no-repeat;mask:var(--i-info) center/contain no-repeat}
+.wls-help::after{content:"";position:absolute;inset:-4px}
+.wls-help[aria-expanded="true"]{background:var(--cta);color:#fff;border-color:transparent}
+.wls-now{font-size:12px;font-weight:700;color:var(--text-2);margin:0 0 10px}
+:root .wls-page select{-webkit-appearance:none;appearance:none;min-height:36px;padding:6px 32px 6px 14px!important;border:1px solid var(--border)!important;border-radius:999px!important;background:var(--card-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b93ac' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 12px center/14px no-repeat!important;font-size:13px!important;font-weight:700;color:var(--text)!important}
+.wls-ev{display:inline-flex;align-items:center;gap:6px}
+
+/* WL3 專區主視覺：標題拆成主標＋副標，eyebrow 下一句話說明 World Link */
+.wz-kx{font-size:12px;color:var(--text-3);margin:2px 0 6px;line-height:1.5}
+.wz-sub{font-size:13px;font-weight:700;color:var(--text-2);margin-top:2px;line-height:1.5}
+
+/* 自訂首頁、設定版面：「顯示中／已隱藏」改成開關（文字留給讀屏）；首末列的箭頭停用 */
+:root .set-tg[role="switch"]{position:relative;width:48px!important;min-width:48px!important;height:28px!important;min-height:28px!important;padding:0!important;border:0!important;border-radius:999px!important;background:var(--border-2)!important;font-size:0!important;color:transparent!important;cursor:pointer;flex:none}
+:root .set-tg[role="switch"]::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s cubic-bezier(.34,1.4,.44,1)}
+:root .set-tg[role="switch"][aria-checked="true"]{background:var(--accent-solid,var(--accent))!important}
+:root .set-tg[role="switch"][aria-checked="true"]::after{transform:translateX(20px)}
+:root .set-tg[role="switch"]::before{content:"";position:absolute;inset:-8px -4px}
+
+/* 搜尋視窗：頁面類結果不再每列掛「前往」；描述最多兩行；同一種空狀態 */
+:root .cmdk-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:11px;row-gap:1px;align-items:center}
+.cmdk-tag{grid-column:1;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;color:#fff;white-space:nowrap}
+:root .cmdk-row>.cmdk-main{grid-column:2;white-space:normal;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical}
+:root .cmdk-row>.new{grid-column:3}
+:root .cmdk-row>.cmdk-sub{display:-webkit-box;grid-column:2/-1;max-width:none;white-space:normal;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:12px;font-family:inherit;line-height:1.45}
+:root .cmdk-row:not(:has(>.cmdk-tag))>:is(.cmdk-main,.cmdk-sub){grid-column-start:1}
+:root .cmdk .empty{border-style:solid;background:var(--card);margin:6px 12px}
+.cmdk-ask::before{content:"";display:inline-block;width:1.05em;height:1.05em;margin-right:.42em;vertical-align:-.16em;background:currentColor;-webkit-mask:var(--i-spark) center/contain no-repeat;mask:var(--i-spark) center/contain no-repeat}
+:root.gx .cmdk-ask::before{-webkit-mask:var(--i-spark) center/contain no-repeat;mask:var(--i-spark) center/contain no-repeat}
+
+/* 空狀態：全站同一種實線卡片（以前預設虛線、部分版本實線，同一站兩種長相） */
+:root .empty{border-style:solid;border-color:var(--border);background:var(--card)}
+
+/* 依團體看卡池：英文團名不從字中間斷；同列卡片等高 */
+.home-units>button{min-height:118px}
+.home-units>button>span{word-break:keep-all;overflow-wrap:normal}
+@container (min-width:880px){.home-units>button>span:nth-child(4){font-size:13px!important}}
+
+/* 觸控 44px：手機與平板（粗指標）上，主內容區的按鈕、膠囊、下拉、摺疊標題、頁首按鈕一律至少 44px 高（全站共用這一條，不再逐頁補） */
+@media (pointer:coarse),(max-width:600px){
+  .sc-page :is(button,[role="button"],[role="tab"],a.set-btn,a[href][style*="border-radius: 999px"],a[href][style*="border-radius:999px"],.mk-chip,select,input[type="text"],input[type="number"],input[type="search"],input[type="password"],input[type="email"],input:not([type])):not(.gl-q):not(.set-tg):not([aria-hidden="true"]),
+  #home-me a[href],
+  .app-head :is(button,.srv-btn),.home-search,.home-search~button,.more-sheet .nav-gh>button,.cmdk-try button,.hx-rm,.hx-go,.nsw-r,.ms-hp{min-height:44px!important}
+  .app-head :is(button,.srv-btn){min-width:44px;height:auto!important}
+  .sc-page :is(button,[role="button"])[style*="border-radius: 50%"],.sc-page :is(button,[role="button"])[style*="border-radius:50%"]{min-width:44px!important}
+  .sc-page summary{min-height:44px;padding-top:12px;padding-bottom:12px;box-sizing:border-box}
+  .sc-page :is(a.set-btn,button.set-btn,a[href][style*="border-radius: 999px"]){display:inline-flex;align-items:center}
+  .se-hero .egg-star{min-width:44px}
+  .sc-page input[type="range"]{height:44px}
+  .sc-page input[type="color"]{min-width:44px;min-height:44px}
+  .sc-page .u-fc2>a[target="_blank"]{display:inline-flex;align-items:center;min-height:44px}
+  :is(.cmdk,.modal,.more-sheet,[role="dialog"]) button:is(.modal-x,[aria-label="關閉"],[aria-label="Close"],[aria-label="閉じる"]){min-width:44px;min-height:44px}
+  .gl-q{position:relative}.gl-q::after{content:"";position:absolute;inset:-14px}
+}
+
+/* 說明文字至少 12px：頁首副標、KPI 標籤、各頁的欄位提示與說明 */
+:root .app-head .page-sub{font-size:12px!important}
+:root .sc-page :is(.gs-kpi span,.wz-stat span,.wz-stat small,.mk-note,.wp-sub,.ei-note,.sm-tag,.skm-note,.sc-hint){font-size:12px}
+@media (max-width:640px){
+  :root main :is(.gs-kpi span,.wz-stat span,.wz-stat small,.srv-h,.srv-seg small,.srv-note){font-size:12px}
+}
+:root .sc-page [style*="font-size:11px"][style*="color:var(--text-3)"]{font-size:12px!important}
+
+/* 活動資料：排名獎勵的名次用一般字體、正常字距（不再是等寬加大字距） */
+:root .ei-rk{font-family:inherit;letter-spacing:0}
+.cal-add:not([open])>summary .chv{transform:none}.cal-add[open]>summary .chv{transform:rotate(180deg)}
+.wls-ev[aria-expanded="false"]>.chv{transform:none}.wls-ev[aria-expanded="true"]>.chv{transform:rotate(180deg)}
 /* ===== 圖鑑、卡池、歌曲、練歌房（審查 B） ===== */
 /* 分頁籤：名稱不斷行（「服裝圖鑑」以前一個字一行）；手機 4 顆以內的分段鈕不畫圖示（收集室以前畫成黑方塊），NEW 縮成右上角小圓點（文字留給讀屏） */
 :root .subtabs[data-tb]>.subtab{white-space:nowrap}

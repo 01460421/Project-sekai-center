@@ -8,11 +8,11 @@
          換算方式三選一,而且只顯示選到的那一種的控制項 ——
          三種的控制項同時攤開就是原本最亂的地方。 -->
     <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:18px 20px;background:var(--card);box-shadow:var(--sh-sm);margin-bottom:13px">
-      <div style="display:flex;align-items:baseline;gap:9px;flex-wrap:wrap">
+      <div class="wls-hd">
         <span style="font-size:13px;color:var(--text-2)">{{ wlsTitle }}</span>
-        <div class="u-f1"></div>
-        <button type="button" class="set-btn set-btn-s" onClick="{{ onWlsHelp }}" aria-expanded="{{ wlsHelpOn }}">{{ wlsHelpBtn }}</button>
+        <button type="button" class="wls-help" onClick="{{ onWlsHelp }}" aria-expanded="{{ wlsHelpOn }}" aria-label="{{ wlsHelpBtn }}" title="{{ wlsHelpBtn }}"></button>
       </div>
+      <sc-if value="{{ wlsReady }}"><div class="wls-now">目前顯示：{{ wlsNow }}</div></sc-if>
     <sc-if value="{{ wlsReady }}">
         <!-- 章節。這是最常動的設定：放在結果卡裡、數字正上方（以前擺在終章卡下面，手機要捲兩屏） -->
         <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:8px">
@@ -21,7 +21,7 @@
           </sc-for>
           <div class="u-f1"></div>
           <sc-if value="{{ wlsFinBtnOn }}"><button type="button" onClick="{{ onWlsEv }}" data-v="{{ wlsFinEv }}" style="padding:5px 12px;border:none;border-radius:999px;background:var(--cta);color:#fff;font-size:11px;font-weight:700;cursor:pointer">{{ wlsFinBtn }}</button></sc-if>
-          <button type="button" onClick="{{ onWlsEvOpen }}" style="padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer">{{ wlsEvBtn }}</button>
+          <button type="button" class="wls-ev" onClick="{{ onWlsEvOpen }}" aria-expanded="{{ wlsEvOpen }}" style="min-height:36px;padding:6px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text);font-size:13px;font-weight:700;cursor:pointer">{{ wlsEvBtn }}<span class="chv" aria-hidden="true"></span></button>
         </div>
         <!-- 十三期平常收起來:換屆是偶爾才做一次的事，攤開會蓋過章節 -->
         <sc-if value="{{ wlsEvOpen }}">
