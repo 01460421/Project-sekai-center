@@ -27,6 +27,48 @@ const TZ_MS = 8 * 3600 * 1000;
    所以只要有東西卡超過 10 分鐘，就不是「還沒輪到」而是真的出事了。 */
 const BACKLOG_S = 600;
 
+/* 失敗的一次性任務是終態（finishTask 標 failed 之後沒有任何路徑會把它清掉，後台也沒有刪除鈕），
+   所以 ok 只看「最近這段時間」有沒有新的失敗；更早的失敗照樣列出來，但不再讓整頁永遠是紅的。 */
+const TASK_FAIL_WINDOW_S = 86400;
+
+/* 到期超過這麼久還是 pending，就不是「這一輪還沒輪到」而是 cron 沒在跑。
+   一輪最多撈 10 筆、申請審核一筆可能跑一分鐘，所以門檻放寬到 30 分鐘，免得尖峰時誤報。 */
+const TASK_STALL_S = 1800;
+
+/* 每支 migration 用一個「跑過才會有」的表或欄位當記號，從 sqlite_master 的建表語句判斷有沒有套用。
+   auto：Worker 自己會 CREATE … IF NOT EXISTS 補上的（push.js、telemetry.js、contrib.js），沒有也不算錯。 */
+export const MIGRATIONS = [
+  { file: '002_approval.sql', table: 'users', col: 'status' },
+  { file: '003_tasks.sql', table: 'tasks' },
+  { file: '004_chats.sql', table: 'chat_messages' },
+  { file: '006_read.sql', table: 'events', col: 'read_at' },
+  { file: '007_apply_review.sql', table: 'tasks', col: 'lease_until' },
+  { file: '008_ai_credits.sql', table: 'ai_credits' },
+  { file: '009_threads.sql', table: 'posts' },
+  { file: '010_posts_via_ai.sql', table: 'posts', col: 'via_ai' },
+  { file: '011_posts_reply_to.sql', table: 'posts', col: 'reply_to' },
+  { file: '012_admin_log_usage.sql', table: 'admin_log', col: 'kind' },
+  { file: '013_ai_ops.sql', table: 'ai_ops' },
+  { file: '014_apply_ip.sql', table: 'apply_ip' },
+  { file: '015_push.sql', table: 'push_subs', auto: true },
+  { file: '016_car_accounts.sql', table: 'user_passwords' },
+  { file: '017_session_ver.sql', table: 'users', col: 'session_ver' },
+  { file: '018_haruki_grants.sql', table: 'haruki_grants' },
+  { file: '019_telemetry.sql', table: 'ops_state', auto: true },
+  { file: '020_contrib.sql', table: 'contrib_pts', auto: true },
+];
+
+/* tables：sqlite_master 的 [{name, sql}]。ALTER TABLE ADD COLUMN 會改寫存著的 CREATE TABLE 語句，
+   所以欄位也看得出來。純函式，測試直接餵假資料。 */
+export function migrationState(tables) {
+  const by = new Map((tables || []).map((r) => [String(r.name).toLowerCase(), String(r.sql || '')]));
+  return MIGRATIONS.map((m) => {
+    const sql = by.get(m.table);
+    const ok = sql != null && (!m.col || new RegExp('[\\s,("`\\[]' + m.col + '[\\s,)"`\\]]', 'i').test(sql));
+    return { file: m.file, marker: m.table + (m.col ? '.' + m.col : ''), applied: ok, auto: !!m.auto };
+  });
+}
+
 const MAX_LIST = 200;
 
 /* ---------- 小工具 ---------- */
@@ -423,11 +465,19 @@ async function aiAudit(db, url) {
 }
 
 /* 系統健康。這裡的每一段都要能在「表是空的」甚至「表還沒建」的情況下回應，
-   因為它正是拿來診斷那種狀況的端點——自己先炸掉就沒有意義了。 */
-async function health(db, env) {
+   因為它正是拿來診斷那種狀況的端點——自己先炸掉就沒有意義了。
+
+   ok 的規則（前端 js/admhealth.js 依同樣的規則把出問題的項目排到最前面）：
+   - D1 有綁上（capabilities.db）
+   - 寄信佇列沒有積壓：只在有設 RESEND_API_KEY 時才算。cron 只在有金鑰時才跑 flushMail，
+     沒設金鑰時通知本來就只在站內，未寄出的事件會一直累積——以前把它也算進積壓，ok 就永遠是 false。
+   - 最近 TASK_FAIL_WINDOW_S 內沒有失敗的排程任務（以前是「歷來」失敗筆數，一筆失敗就永遠回不來）
+   - 沒有到期很久還沒被執行的任務（cron 停了）
+   - 能檢查 migration 時，沒有缺少的 migration（Worker 會自己補的不算） */
+export async function health(db, env) {
   const t = nowSec();
 
-  const [core, extra, ev, tk] = await Promise.all([
+  const [core, extra, ev, tk, failedList, master] = await Promise.all([
     firstRow(db, `SELECT
         (SELECT COUNT(*) FROM users)     AS users,
         (SELECT COUNT(*) FROM prefs)     AS prefs,
@@ -447,26 +497,50 @@ async function health(db, env) {
       FROM events`),
 
     safe(firstRow(db, `SELECT SUM(status='failed') AS failed, SUM(status='pending') AS pending,
-        SUM(status='pending' AND run_at <= ?) AS overdue FROM tasks`, t), {}),
+        SUM(status='running') AS running,
+        SUM(status='pending' AND run_at <= ?) AS overdue,
+        SUM(status='pending' AND run_at <= ?) AS stalled,
+        SUM(status='failed' AND updated_at >= ?) AS failed_recent,
+        MAX(CASE WHEN attempts > 0 THEN updated_at END) AS last_run_at
+      FROM tasks`, t, t - TASK_STALL_S, t - TASK_FAIL_WINDOW_S), {}),
+
+    // 失敗與卡住的任務明細：錯誤訊息在 SQL 裡就截斷；params 不帶（可能含使用者 id）
+    safe(rows(db, `SELECT id, title, action, status, attempts, run_at, repeat_s, updated_at,
+          substr(last_error, 1, 200) AS last_error
+        FROM tasks
+        WHERE status = 'failed' OR status = 'running' OR (status = 'pending' AND run_at <= ?)
+        ORDER BY (status = 'failed') DESC, updated_at DESC LIMIT 8`, t - TASK_STALL_S), []),
+
+    safe(rows(db, `SELECT name, sql FROM sqlite_master WHERE type = 'table'`), null),
   ]);
 
-  const oldestUnmailed = tsOrNull(ev.oldest_unmailed);
-  const backlog = oldestUnmailed != null && (t - oldestUnmailed) > BACKLOG_S;
-
   /* 只回「有沒有設定」，永遠不回值本身——後台頁面被截圖外流的機率
-     遠高於資料庫被拖走，金鑰不該有機會出現在畫面上。 */
+     遠高於資料庫被拖走，金鑰不該有機會出現在畫面上。
+     mail 只看 RESEND_API_KEY：MAIL_FROM 沒設時 mail.js 會用預設寄件人，cron 也只看金鑰決定要不要寄。 */
   const capabilities = {
     db: !!env.DB,
     tracker: !!env.TRACKER,
-    mail: !!(env.RESEND_API_KEY && env.MAIL_FROM),
+    session: !!env.SESSION_SECRET,
+    mail: !!env.RESEND_API_KEY,
     ai: !!env.ANTHROPIC_API_KEY,
+    gemini: !!env.GEMINI_API_KEY,
     google_login: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
     discord: !!(env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET),
-    session: !!env.SESSION_SECRET,
     admin_bootstrap: !!env.ADMIN_EMAIL,
+    push: !!(env.VAPID_PUBLIC && env.VAPID_PRIVATE),
+    youtube: !!env.YOUTUBE_API_KEY,
+    github: !!env.GITHUB_TOKEN,
+    support_bot: !!env.SUPPORT_BOT_TOKEN,
+    error_weekly: !!env.ERROR_WEEKLY_TOKEN,
   };
 
-  const failedTasks = n(tk.failed);
+  const oldestUnmailed = tsOrNull(ev.oldest_unmailed);
+  const backlog = capabilities.mail && oldestUnmailed != null && (t - oldestUnmailed) > BACKLOG_S;
+
+  const migs = master ? migrationState(master) : [];
+  const missing = migs.filter((m) => !m.applied && !m.auto).map((m) => m.file);
+
+  const failedTasks = n(tk.failed), failedRecent = n(tk.failed_recent), stalled = n(tk.stalled);
   return {
     generated_at: t,
     tables: {
@@ -476,17 +550,30 @@ async function health(db, env) {
       tool_log: extra ? n(extra.tool_log) : null,
     },
     // extra 是 null 代表 003 migration 沒跑過，值得在畫面上點出來
-    migrations: { tasks_tables: !!extra },
+    migrations: { tasks_tables: !!extra, checked: !!master, missing, items: migs },
     events: {
       oldest_at: tsOrNull(ev.oldest), newest_at: tsOrNull(ev.newest),
       unmailed: n(ev.unmailed), oldest_unmailed_at: oldestUnmailed,
       oldest_unmailed_age_s: oldestUnmailed == null ? 0 : t - oldestUnmailed,
+      // 沒設 Resend 時 cron 不寄信，未寄出是正常的；前端據此改成說明而不是警告
+      mail_queue: capabilities.mail,
       backlog, backlog_threshold_s: BACKLOG_S,
       mail_failed: n(ev.mail_failed),
     },
-    tasks: { pending: n(tk.pending), failed: failedTasks, overdue: n(tk.overdue) },
+    tasks: {
+      pending: n(tk.pending), running: n(tk.running), failed: failedTasks, overdue: n(tk.overdue),
+      failed_recent: failedRecent, fail_window_s: TASK_FAIL_WINDOW_S,
+      stalled, stall_threshold_s: TASK_STALL_S,
+      last_run_at: tsOrNull(tk.last_run_at),
+      items: failedList.map((r) => ({
+        id: r.id, title: r.title || '', action: r.action, status: r.status,
+        attempts: n(r.attempts), run_at: tsOrNull(r.run_at), repeat_s: n(r.repeat_s) || null,
+        last_run_at: n(r.attempts) > 0 ? tsOrNull(r.updated_at) : null,
+        updated_at: tsOrNull(r.updated_at), error: r.last_error || '',
+      })),
+    },
     capabilities,
-    ok: capabilities.db && !backlog && failedTasks === 0,
+    ok: capabilities.db && !backlog && failedRecent === 0 && stalled === 0 && missing.length === 0,
   };
 }
 
