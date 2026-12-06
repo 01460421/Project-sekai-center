@@ -182,6 +182,12 @@ export function boot(app) {
   import(new URL('/js/amp.js?v=6417ed65bf', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
   import(new URL('/js/gloss.js?v=9efe2332ef', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 術語後面的小問號（點了跳教學）
   import(new URL('/js/hires.js?v=18734da081', location.origin).href).then(m => m.mount()).catch(() => {});   // 放大顯示的歌曲封面換高畫質原圖
+  // 劇情閱讀器標題列的「廣播劇」按鈕（模板上的 data-drama）：第一次按才載 js/drama.js
+  document.addEventListener('click', e => {
+    const b = e.target && e.target.closest && e.target.closest('[data-drama]'); if (!b) return;
+    e.preventDefault();
+    import(new URL('/js/drama.js?v=5cbb59bfae', location.origin).href).then(m => m.open(APP)).catch(() => { try { APP._toast(swTr('廣播劇載入失敗，請檢查網路後再試一次。')); } catch (er) {} });
+  });
   if (window.__atest) setTimeout(() => import(new URL('/js/audiotest.js?v=2a7cd17bfa', location.origin).href).then(m => m.run(app)).catch(() => {}), 1500);   // 播放診斷（iPad 播不出聲時用）
 }
 
