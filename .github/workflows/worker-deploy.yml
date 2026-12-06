@@ -42,6 +42,7 @@ jobs:
           node worker/test/contrib.mjs
           node worker/test/mysekai.mjs
           node worker/test/report.mjs
+          node worker/test/rate.mjs
           node worker/test/health.mjs
       - name: 部署
         working-directory: worker

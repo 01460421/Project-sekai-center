@@ -158,10 +158,12 @@ function swSet(k, on) {
 }
 // 「回報問題」入口（表單在 js/report.js，點了由它接手；data-report 用 document 層級的 click 委派）
 const RP_BTN = () => '<button type="button" class="nsw-oshi" data-report="sw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg><span>' + swTr('回報問題') + '</span></button>';
+// 「給網站評分」入口（表單在 js/rate.js，data-rate 一樣用 document 層級的 click 委派）
+const RT_BTN = () => '<button type="button" class="nsw-oshi" data-rate="sw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.5 5.2 5.7.7-4.2 3.9 1.1 5.7L12 16.3l-5.1 2.8 1.1-5.7-4.2-3.9 5.7-.7z"/></svg><span>' + swTr('給網站評分') + '</span></button>';
 const SW_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>';
 function swList() {
   return '<div class="nsw" role="group" aria-label="' + swTr('快速開關') + '"><div class="nsw-h">' + swTr('快速開關') + '</div>'
-    + SW.map(([k, n]) => '<label class="nsw-r"><span>' + swTr(n) + '</span><input type="checkbox" role="switch" data-k="' + k + '"' + (swOn(k) ? ' checked' : '') + '><i></i></label>').join('') + RP_BTN() + oshiBtn() + '</div>';
+    + SW.map(([k, n]) => '<label class="nsw-r"><span>' + swTr(n) + '</span><input type="checkbox" role="switch" data-k="' + k + '"' + (swOn(k) ? ' checked' : '') + '><i></i></label>').join('') + RP_BTN() + RT_BTN() + oshiBtn() + '</div>';
 }
 // 頁首（寬螢幕）是一顆按鈕＋點開的小面板；手機「更多」裡直接列出
 function swFill(all) {
@@ -336,7 +338,8 @@ export function boot(app) {
   petSync();
   import(new URL('/js/report.js?v=eec86afff7', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 站內「回報問題」：表單、診斷資訊收集、後台「使用者回報」分頁
   import(new URL('/js/tips.js?v=b9fe1d7334', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新功能小提示（播放器曲庫、劇情閱讀器、練歌房、快速開關旁的小氣泡）＋首頁「這週新功能」卡片
-  import(new URL('/js/tabbar.js?v=e69e843d09', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 分頁籤不再橫滑：全部列出（手機格子＋「目前：○○ 切換」收合條）、圖示、分組（.subtabs、後台分頁、data-tabbar）
+  import(new URL('/js/rate.js?v=8588e0f989', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 全站滿意度評分：常來的人才自動問一次（js/overlay.js 排隊、低優先）、快速開關「給網站評分」、後台「滿意度」分頁
+  import(new URL('/js/tabbar.js?v=2df43ba434', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 分頁籤不再橫滑：全部列出（手機格子＋「目前：○○ 切換」收合條）、圖示、分組（.subtabs、後台分頁、data-tabbar）
 
   if (window.__atest) setTimeout(() => import(new URL('/js/audiotest.js?v=2a7cd17bfa', location.origin).href).then(m => m.run(app)).catch(() => {}), 1500);   // 播放診斷（iPad 播不出聲時用）
 }

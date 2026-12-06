@@ -37,6 +37,7 @@ import { injectSecrets } from './secrets.js';
 import { runAsrJob } from './asrjob.js';
 import { handleSurvey } from './survey.js';
 import { handleReport } from './report.js';
+import { handleRate } from './rate.js';
 import { handleSupportBot } from './supportbot.js';
 import { handleYtInst, runYtInst } from './ytinst.js';
 import { checkPipeline, pipelineStatus } from './pipeline.js';
@@ -416,6 +417,8 @@ export default {
     if (p === '/survey') return handleSurvey(req, env);
     /* 站內「回報問題」：POST 收一筆（匿名、IP 只存雜湊、限流）；/report/list、/report/<id> 是管理員看的（report.js） */
     if (p === '/report' || p.startsWith('/report/')) return handleReport(req, env, url, () => currentUser(req, env));
+    /* 全站滿意度評分：POST 收一筆（匿名、cid／IP 只存雜湊、限流、30 天內以新的為準）；/rate/stats 是管理員看的統計（rate.js） */
+    if (p === '/rate' || p.startsWith('/rate/')) return handleRate(req, env, url, () => currentUser(req, env));
     /* 練歌房：已經辨識好的清單（只有音檔名／影片 id，給「已辨識」篩選用） */
     if (p === '/lyrics/asr-list') return handleAsrList(req, env);
     /* 練歌房：完整版伴奏影片（YouTube Data API 搜到的，見 ytinst.js） */
