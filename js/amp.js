@@ -244,6 +244,7 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.amp-full,.amp-full.closing{animation:none}.amp-aur i,.amp-aur b{animation:none!important}.amp-ln{transition:none}}
 `;
 
+let OM = null;   // 離線播放清單（js/offline.js）
 let A = null, ui = null, open = false, panel = '', poll = 0, raf = 0, lastKey = '', lastPlaying = null, colors = {}, bpmMap = null, asrSet = null, lyrCache = new Map(), lyr = null, lyrActive = -1, userScrollAt = 0, plView = null, cpView = null, cpSort = 'n', cpSongSort = 'old', menu = null, toastT = 0;
 const tr = x => { try { return A && A._introTr ? A._introTr(x) : x; } catch (e) { return x; } };
 /* 音樂波紋（js/viz.js）：開站就先載（引擎建 audio 前要先帶 crossOrigin），全螢幕打開才開始分析、畫 */
@@ -639,8 +640,10 @@ function renderLib(side) {
         <button type="button" class="amp-btn ghost" data-act="pladd" style="margin:0">＋ ${esc(tr('加歌'))}</button>
         ${curSong() ? `<button type="button" class="amp-btn ghost" data-act="pladdcur" style="margin:0">${esc(tr('加入正在播放'))}</button>` : ''}
         <button type="button" class="amp-btn ghost" data-act="pldel" style="margin:0">${esc(tr('刪除清單'))}</button></div>
+      <div class="amp-off"></div>
       <div class="amp-list">${list.length ? list.map((s, i) => rowHTML(s, i, { act: 'plfrom', btns: `<button type="button" class="x" data-act="plup" data-i="${i}" aria-label="${esc(tr('上移'))}">${IC.up}</button><button type="button" class="x" data-act="pldn" data-i="${i}" aria-label="${esc(tr('下移'))}">${IC.dn}</button><button type="button" class="x" data-act="plrm" data-i="${i}" aria-label="${esc(tr('移除'))}">${IC.x}</button>` }, false)).join('')
         : `<div class="amp-msg">${esc(tr('清單是空的，按「＋ 加歌」看封面挑歌。'))}</div>`}</div>`;
+    if (OM) OM.paint(side, pl);   // 離線下載：「下載這個清單」／進度／已可離線播放、歌曲列的已下載小標（js/offline.js）
     return;
   }
   side.innerHTML = `<div class="amp-list">${radioHTML()}<div class="amp-h" style="margin-top:22px"><b>${esc(tr('我的播放清單'))}</b><span style="font-size:12px;opacity:.65">${pls.length} / ${MAX_PL}</span></div>
@@ -651,6 +654,7 @@ function renderLib(side) {
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px">
       <button type="button" class="amp-btn ghost" data-act="pickplay" style="margin:0">${esc(tr('看封面選一首播放'))}</button>
       <button type="button" class="amp-btn ghost" data-act="shufall" style="margin:0">${esc(tr('全部歌曲隨機播放'))}</button></div>${composerHTML()}</div>`;
+  if (OM) OM.deco(side);
   const q = $('.amp-cpq', side);
   if (q) q.addEventListener('input', () => { const v = q.value.trim().toLowerCase(); side.querySelectorAll('.amp-cp').forEach(b => { b.hidden = !!v && !b.dataset.k.includes(v); }); });
 }
@@ -930,6 +934,7 @@ export function mount(app) {
   guardEnded();
   bgReuse();
   import(new URL('/js/prefetch.js?v=22ad590212', location.origin).href).then(m => m.init(A)).catch(() => {});   // 接下來幾首先抓進快取、沿用預載好的下一首（js/prefetch.js；sekai-pf=0 關掉）
+  import(new URL('/js/offline.js?v=c43f099a43', location.origin).href).then(m => { m.init(A, { tr, toast, loadPls, songById }); OM = m; if (open && panel === 'lib') keepScroll(renderSide); }).catch(() => {});   // 播放清單下載到這台裝置、離線時只播下載了的歌（js/offline.js）
   viz();
   sync(true);
   clearInterval(poll);
