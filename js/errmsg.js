@@ -236,6 +236,8 @@ export function notice(info, opts) {
   document.body.appendChild(el);
   notePlace(el);
   arm(ms);
+  // 震動回饋（js/haptics.js）：離線、限流、被擋、逾時算提醒，其他算錯誤；只有使用者剛操作過才會震，背景自己出錯不震
+  try { if (window.sekaiHaptic) window.sekaiHaptic.fire(/^(offline|busy|blocked|timeout)$/.test(info.kind || '') ? 'warning' : 'error'); } catch (e) {}
   return el;
 }
 export function show(err, ctx, opts) {

@@ -312,7 +312,7 @@ let told = false;
 function why(e) {
   if (told) return; told = true;
   const m = String((e && e.message) || '');
-  import(new URL('/js/errmsg.js?v=44c7008bdc', location.origin).href).then(em => {
+  import(new URL('/js/errmsg.js?v=41fb9ec3d3', location.origin).href).then(em => {
     if (m === 'webgl') return em.notice({ title: tr('這台裝置不支援 Live2D 桌寵'), hint: tr('桌寵要用 WebGL（瀏覽器的 3D 繪圖）；這個瀏覽器沒有開啟，可以換個瀏覽器，或在瀏覽器設定打開硬體加速。') });
     if (/^load |^live2d$/.test(m)) return em.show(/^load /.test(m) ? 'Failed to fetch' : e, { what: 'Live2D 元件', src: 'Live2D 元件的伺服器（cubism.live2d.com、cdnjs、jsdelivr）' });
     em.show(e, { what: '桌寵模型', src: '素材站', hint: '模型來自外部素材站，可能暫時連不上；之後重新打開「快速開關」的 Live2D 桌寵再試。' });

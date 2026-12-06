@@ -10,7 +10,7 @@
    · 提醒：倒數計時器、鬧鐘、活動結束前 N 分鐘；到點播推角語音＋畫面提醒（可加系統通知）。設定存 localStorage['sekai-oshi-alarm']。
      網頁要開著才會響：背景分頁的 setTimeout 會被瀏覽器放慢，所以每 30 秒以內重排一次，回到前景（visibilitychange）時再補判一次。 */
 
-import { describe as errDescribe, box as errBox, show as errShow } from '/js/errmsg.js?v=44c7008bdc';   // 錯誤提示：講清楚原因＋重試／回報
+import { describe as errDescribe, box as errBox, show as errShow } from '/js/errmsg.js?v=41fb9ec3d3';   // 錯誤提示：講清楚原因＋重試／回報
 const OK = 'sekai-oshi', AK = 'sekai-oshi-alarm';
 const S3 = 'https://storage.sekai.best/sekai-jp-assets', MIRROR = 'https://storage.pjsk.moe/sekai-jp-assets';
 /* 生日（月, 日）：data/bday-party-jp.js 每一場生日派對的生日當天（日服 26 人齊全），寫成常數免得為了日期載整份派對資料 */
@@ -864,7 +864,7 @@ function fire(kind, s, late, ev) {
   if (late > 90000) body += ' ' + tr('（晚了 ' + Math.round(late / 60000) + ' 分鐘：網頁在背景時瀏覽器可能延後）');
   showAlert(id, name + '：' + title, body, kind);
   pickAlarmVoice(id, s).then(u => playVoice(u, null)).then(ok => { if (ok === false && alertEl) { const b = alertEl.querySelector('[data-a="replay"]'); if (b) b.classList.add('p'); } });
-  try { if (navigator.vibrate) navigator.vibrate([220, 120, 220]); } catch (e) {}
+  try { if (window.sekaiHaptic) window.sekaiHaptic.alarm(); else if (navigator.vibrate) navigator.vibrate([220, 120, 220]); } catch (e) {}   // js/haptics.js：照「震動回饋」設定（關就不震）
   if (s.nt && typeof Notification !== 'undefined' && Notification.permission === 'granted' && (document.hidden || !document.hasFocus())) {
     try { new Notification(title, { body, icon: '/img/gx/sd_' + id + '.webp', tag: 'sekai-oshi-' + kind }); } catch (e) {}
   }

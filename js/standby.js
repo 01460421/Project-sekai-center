@@ -220,7 +220,7 @@ export function openStandby(o) {
   const remind = mins => {
     const a = $('.sb-alert'); a.textContent = T('活動將在 {0} 分鐘後結束', mins); a.hidden = false;
     root.style.setProperty('--sb-dim', '0'); chime();
-    try { if (navigator.vibrate) navigator.vibrate([200, 120, 200]); } catch (e) {}
+    try { if (window.sekaiHaptic) window.sekaiHaptic.alarm(); else if (navigator.vibrate) navigator.vibrate([200, 120, 200]); } catch (e) {}   // js/haptics.js：照「震動回饋」設定
     clearTimeout(alertT); alertT = setTimeout(() => { a.hidden = true; applyLook(); }, 30000);
   };
   let tickT = 0, lastMin = -1;
@@ -337,7 +337,7 @@ export function openStandby(o) {
   root.addEventListener('touchstart', e => { if (e.target.closest('.sb-set')) { sx = null; return; } const t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, { passive: true });
   root.addEventListener('touchend', e => {
     if (sx == null) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { step(dx < 0 ? 1 : -1); try { window.sekaiHaptic && window.sekaiHaptic.select(); } catch (er) {} }
   }, { passive: true });
   root.addEventListener('mousemove', () => { if (!root.classList.contains('ui')) ui(true); });
   const onKey = e => {
