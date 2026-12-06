@@ -32,6 +32,9 @@ if (want('songs')) {
   ok(S.every(x => x.id > 0 && x.title), 'songs-index：每首有 id 與曲名');
   ok(new Set(S.map(x => x.id)).size === S.length, 'songs-index：id 不重複');
   ok(S.every(x => x.lv && typeof x.lv === 'object'), 'songs-index：每首有難度表');
+  const A = (await mod('data/song-alias.js')).SONG_ALIAS || {}, kanaOk = v => /^[^|㐀-鿿]*(\||$)/.test(v);   // 讀音是假名（偶爾夾ヴ、！），不該有漢字
+  ok(Object.keys(A).length >= 600, 'song-alias：至少 600 首', Object.keys(A).length);
+  ok(Object.entries(A).every(([k, v]) => /^\d+$/.test(k) && typeof v === 'string' && kanaOk(v)), 'song-alias：id 是數字、第一欄是假名讀音', Object.entries(A).find(([k, v]) => !(typeof v === 'string' && kanaOk(v))));
 }
 if (want('cards')) {
   for (const f of ['data/cards-index.js', 'data/cards-index-jp.js']) {

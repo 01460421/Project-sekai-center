@@ -414,7 +414,7 @@ function syncMini() {
   const m = ui.mini, s = curSong(), on = playing();
   const title = s ? s.title : (A.state.playerCur || '');
   const art = m.querySelector('.am-art'), src = s ? jk(s) : '';
-  if (src) { if (art.tagName !== 'IMG') { const im = document.createElement('img'); im.className = 'am-art'; im.alt = ''; im.referrerPolicy = 'no-referrer'; art.replaceWith(im); } const im = m.querySelector('.am-art'); if (im.getAttribute('src') !== src) im.src = src; }
+  if (src) { if (art.tagName !== 'IMG') { const im = document.createElement('img'); im.className = 'am-art'; im.alt = ''; im.referrerPolicy = 'no-referrer'; art.replaceWith(im); } const im = m.querySelector('.am-art'); if (im.dataset.s !== src) { im.dataset.s = src; im.src = src; } }   // 比對自己設過的網址：備援（js/sb-fallback.js）把 src 換成鏡像後不要再設回去，否則會一直重載、封面閃爍
   else if (art.tagName === 'IMG') { const ph = document.createElement('span'); ph.className = 'am-art am-ph'; ph.innerHTML = IC.note; art.replaceWith(ph); }
   m.querySelector('.am-t b').textContent = title || tr('沒有播放中的歌曲');
   const sub = m.querySelector('.am-t span');
@@ -596,7 +596,7 @@ const cpNames = c => { c = String(c || '').trim(); if (!c) return []; if (CP_ONE
 const playable = s => { try { return !!A.songAbn(s); } catch (e) { return false; } };
 function composers() {
   const m = new Map();
-  songs().forEach(s => { if (!playable(s)) return; cpNames(s.composer).forEach(n => { const k = n.toLowerCase(); const o = m.get(k) || m.set(k, { n, list: [] }).get(k); const i = o.list.findIndex(x => x === s || x.title === s.title); if (i < 0) o.list.push(s); else if (o.list[i].jp && !s.jp) o.list[i] = s; }); });
+  songs().forEach(s => { if (!playable(s)) return; cpNames(s.composer).forEach(n => { if (/^(?:[-－—―?？]+|未知|不明|unknown)?$/i.test(n)) return; const k = n.toLowerCase(); const o = m.get(k) || m.set(k, { n, list: [] }).get(k); const i = o.list.findIndex(x => x === s || x.title === s.title); if (i < 0) o.list.push(s); else if (o.list[i].jp && !s.jp) o.list[i] = s; }); });
   const a = [...m.values()].filter(o => o.list.length >= 2);
   return cpSort === 'n' ? a.sort((x, y) => y.list.length - x.list.length || x.n.localeCompare(y.n, 'ja')) : a.sort((x, y) => x.n.localeCompare(y.n, 'ja'));
 }
@@ -735,7 +735,7 @@ function askName(def, cb) {
   box.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('[data-ok]')) done(true); else if (e.target.closest('[data-no]')) done(false); });
 }
 async function pick(title, onPick) {
-  try { const m = await import(new URL('/js/songpick.js?v=789b88e062', location.origin).href); m.openSongPick({ title, tr, songs: songs(), onPick }); } catch (e) { toast(tr('選歌視窗載入失敗')); }
+  try { const m = await import(new URL('/js/songpick.js?v=747a23dd23', location.origin).href); m.openSongPick({ title, tr, songs: songs(), onPick }); } catch (e) { toast(tr('選歌視窗載入失敗')); }
 }
 function playList(list, start, shuffle) {
   list = list.filter(s => { try { return A.songAbn(s); } catch (e) { return false; } });
@@ -792,6 +792,7 @@ function showMore(btn) {
     + `<button type="button" data-m="full">${IC.note}${esc(A.state.plFull ? tr('改成只播試聽片段') : tr('改成播完整歌曲'))}</button>`
     + (vizM ? `<button type="button" data-m="viz">${SV('<path d="M3 12h2.5M7 8.5v7M10.5 5v14M14 8v8M17.5 10v4M21 12h-1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>')}${esc(tr(vizM.enabled() ? '關閉音樂波紋' : '開啟音樂波紋'))}</button>` : '')
     + (s ? `<button type="button" data-m="detail">${IC.lyrics}${esc(tr('歌曲詳情'))}</button><button type="button" data-m="kr">${IC.lyrics}${esc(tr('到練歌房（MV、修正歌詞）'))}</button>` : '')
+    + (s ? `<button type="button" data-m="yt">${SV('<rect x="2.5" y="5.5" width="19" height="13" rx="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.2 9.2v5.6l4.8-2.8z" fill="currentColor"/>')}${esc(tr('在 YouTube 觀看'))}</button>` : '')
     + (curSong() ? `<hr><button type="button" data-m="stop">${IC.x}${esc(tr('停止播放並清空佇列'))}</button>` : '');
   f.appendChild(menu);
   menu.addEventListener('click', e => {
@@ -803,6 +804,7 @@ function showMore(btn) {
     else if (m === 'kr') { closeFull(); try { A.setState({ krSong: s.id }); A.go('karaoke'); } catch (er) {} }
     else if (m === 'viz') viz(v => v.toggle());
     else if (m === 'stop') { const h = handlers(); h.onQueueClear && h.onQueueClear(); setTimeout(() => sync(true), 80); }
+    else if (m === 'yt') import(new URL('/js/ytlink.js?v=d5a0d2fdd5', location.origin).href).then(y => y.open(s, abnOf(s))).catch(() => {});   // 3DMV → 2DMV → 原版 MV → VocaDB → YouTube 搜尋（js/ytlink.js）
   });
 }
 

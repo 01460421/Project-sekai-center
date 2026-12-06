@@ -3,7 +3,8 @@
    items：[{ id, t, sub }]，省略＝整個曲庫。封面、團體、上線日從 data/songs-index.js 對。
    songs：已載入的曲庫（state.songs）可以直接給，省一次載入。
    none：給字串就多一格「不指定」，選了 onPick('')。最近選過的歌記在 localStorage。
-   主站（app.js）與舊版頁（core.js）都用這支，所以只用原生 DOM，樣式自己帶。 */
+   主站（app.js）與舊版頁（core.js）都用這支，所以只用原生 DOM，樣式自己帶。
+   搜尋除了曲名、作曲者、編號，也比對中文譯名、英文名、暱稱與羅馬拼音（js/songsearch.js）。 */
 
 const ASSET = 'https://storage.sekai.best/sekai-jp-assets/thumbnail/music_jacket/';
 const UNITS = [['ln', 'Leo/need', '#4455dd'], ['mmj', 'MMJ', '#88cc44'], ['vbs', 'VBS', '#ee6644'], ['wxs', 'WxS', '#ffbb33'], ['n25', '25時', '#aa66cc'], ['vs', 'VS', '#44cccc']];
@@ -76,7 +77,7 @@ export async function openSongPick(o) {
   ov.className = 'spk-ov';
   ov.innerHTML = `<div class="spk" role="dialog" aria-modal="true" aria-label="${esc(tr(o.title || '選歌'))}">
     <div class="spk-hd"><h2>${esc(tr(o.title || '選歌'))} <small></small></h2><button type="button" class="spk-x" aria-label="${esc(tr('關閉'))}">×</button></div>
-    <div class="spk-tools"><input class="spk-q" type="search" enterkeyhint="search" placeholder="${esc(tr('搜尋曲名、作曲者或編號…'))}" aria-label="${esc(tr('搜尋曲名'))}">
+    <div class="spk-tools"><input class="spk-q" type="search" enterkeyhint="search" placeholder="${esc(tr('搜尋曲名、譯名、羅馬拼音或作曲者…'))}" aria-label="${esc(tr('搜尋曲名'))}">
       <select class="spk-sort" aria-label="${esc(tr('排序'))}"><option value="new">${esc(tr('新歌在前'))}</option><option value="old">${esc(tr('舊歌在前'))}</option><option value="name">${esc(tr('依曲名'))}</option></select></div>
     <div class="spk-units" role="group" aria-label="${esc(tr('團體'))}"></div>
     <div class="spk-body"><div class="spk-loading spk-empty">${esc(tr('曲庫載入中…'))}</div></div></div>`;
@@ -97,6 +98,8 @@ export async function openSongPick(o) {
   ov.addEventListener('click', e => { if (e.target === ov) close(); });
   ov.querySelector('.spk-x').addEventListener('click', () => close());
 
+  let SS = null;
+  import(new URL('/js/songsearch.js?v=65fa4d85d6', location.origin).href).then(m => { SS = m; try { if (!done && q.value) render(); } catch (e) {} }).catch(() => {});   // 曲庫還沒載好（render 還沒定義）時打的字，載好後 render() 會一起算
   const idx = (o.songs && o.songs.length ? o.songs : null) || await loadIndex();
   if (done) return;
   const meta = new Map(idx.map(x => [x.id, x]));
@@ -105,7 +108,7 @@ export async function openSongPick(o) {
   const list = src.map((it, i) => {
     const m = meta.get(+it.id) || {};
     const t = it.t || m.title || ('#' + it.id);
-    return { id: it.id, t, sub: it.sub != null ? it.sub : (m.composer || ''), units: m.units || [], pub: m.published || 0, jp: m.jp, img: jacketOf(it.id, meta.get(+it.id)), hay: norm(t + ' ' + (it.alt || '') + ' ' + (m.title || '') + ' ' + (m.composer || '') + ' #' + it.id + ' ' + it.id), i };
+    return { id: it.id, t, sub: it.sub != null ? it.sub : (m.composer || ''), units: m.units || [], pub: m.published || 0, jp: m.jp, img: jacketOf(it.id, meta.get(+it.id)), hay: norm(t + ' ' + (it.alt || '') + ' ' + (m.title || '') + ' ' + (m.composer || '') + ' #' + it.id + ' ' + it.id), base: t + ' ' + (it.alt || '') + ' ' + (m.title || '') + ' ' + (m.composer || ''), i };
   });
   const tile = (x, small) => {
     const b = document.createElement('button');
@@ -157,7 +160,10 @@ export async function openSongPick(o) {
   let shown = [];
   const render = () => {
     const k = norm(q.value), sort = sortSel.value;
-    shown = list.filter(x => (!k || x.hay.includes(k)) && (!unit || x.units.includes(unit)));
+    // 中文譯名、英文名、暱稱、羅馬拼音：js/songsearch.js 比對（別名資料第一次有人打字才載，載好再重畫一次）
+    if (k && SS && !SS.loaded()) SS.ready().then(r => { if (r && !done) render(); });
+    const qq = k && SS ? SS.query(q.value) : null;
+    shown = list.filter(x => (!k || x.hay.includes(k) || (qq && SS.match(SS.prep(x.id, x.base), qq))) && (!unit || x.units.includes(unit)));
     if (sort === 'name') shown.sort((a, b) => a.t.localeCompare(b.t, 'ja'));
     else if (list.some(x => x.pub)) shown.sort((a, b) => sort === 'old' ? (a.pub - b.pub) || (a.id - b.id) : (b.pub - a.pub) || (b.id - a.id));
     else shown.sort((a, b) => a.i - b.i);

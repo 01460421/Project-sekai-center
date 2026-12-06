@@ -59,12 +59,26 @@
       </div>
     </sc-if>
 
+    <!-- 邊框：一個活動一張卡（js/colframe.js 分組）；目前角色的各款預覽並排，底下小頭像切換角色 -->
     <sc-if value="{{ colIsFrame }}">
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px">
-        <sc-for list="{{ colRows }}" as="c" hint-placeholder-count="8">
-          <div style="border:1px solid var(--border);border-left:4px solid {{ c.accent }};border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:12px 14px">
-            <div class="u-ffc12">{{ c.name }}</div>
-            <div style="font-size:12px;color:var(--text-2);margin-top:5px;line-height:1.6">{{ c.desc }}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px">
+        <sc-for list="{{ colRows }}" as="c" hint-placeholder-count="2">
+          <div style="border:1px solid var(--border);border-left:4px solid {{ c.accent }};border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:12px 14px;min-width:0">
+            <div style="display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-start">
+              <div style="display:flex;gap:8px;flex:none">
+                <sc-for list="{{ c.pvs }}" as="v" hint-placeholder-count="2"><div style="width:88px;text-align:center"><div style="width:88px;height:88px;border-radius:var(--r-md);background:var(--card-2);overflow:hidden"><img src="{{ v.src }}" alt="{{ v.alt }}" title="{{ v.alt }}" referrerpolicy="no-referrer" decoding="async" loading="lazy" width="128" height="128" style="width:88px;height:88px;object-fit:contain;display:block"></div><sc-if value="{{ v.tier }}"><div style="font-size:11px;font-weight:800;color:var(--text-3);margin-top:3px;font-family:var(--font-num)">{{ v.tier }}</div></sc-if></div></sc-for>
+              </div>
+              <div style="flex:1 1 170px;min-width:0">
+                <div class="u-ffc12">{{ c.name }}</div>
+                <sc-if value="{{ c.cnt }}"><div style="margin-top:4px;font-size:11px;font-weight:700;color:var(--text-3)">{{ c.cnt }}</div></sc-if>
+                <div style="font-size:12px;color:var(--text-2);margin-top:5px;line-height:1.6">{{ c.desc }}</div>
+              </div>
+            </div>
+            <sc-if value="{{ c.hasAvs }}">
+              <div role="group" aria-label="切換預覽的角色" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:10px">
+                <sc-for list="{{ c.avs }}" as="a" hint-placeholder-count="26"><button type="button" onClick="{{ onColFrame }}" data-g="{{ a.g }}" data-c="{{ a.c }}" aria-pressed="{{ a.on }}" aria-label="{{ a.who }}" title="{{ a.who }}" style="width:36px;height:36px;padding:2px;border:2px solid {{ a.bd }};border-radius:50%;background:var(--card-2);cursor:pointer;flex:none"><img src="{{ a.img }}" alt="" referrerpolicy="no-referrer" decoding="async" loading="lazy" width="28" height="28" style="width:28px;height:28px;object-fit:contain;display:block;border-radius:50%"></button></sc-for>
+              </div>
+            </sc-if>
           </div>
         </sc-for>
       </div>
