@@ -15565,5 +15565,13 @@
 "管理後台只有管理員能進入": "The admin console is for admins only",
 "文青版不套用；選了會記住，切回原版就生效": "Not applied in the Literary version; your choice is saved and takes effect when you switch back to Classic",
 "登入後可以訂閱榜線、卡池與活動提醒，站內通知也會集中在這裡。": "Sign in to subscribe to border, gacha and event alerts; site notifications are collected here too.",
-"登入後玩家 ID、持卡勾選、編組設定會存到雲端跨裝置共用，也能訂閱榜線與卡池提醒、跟車隊一起排班（私車排班）。": "Sign in to keep your Player ID, owned cards and team setups in the cloud across devices, subscribe to border and gacha alerts, and schedule runs with your room (private rooms)."
+"登入後玩家 ID、持卡勾選、編組設定會存到雲端跨裝置共用，也能訂閱榜線與卡池提醒、跟車隊一起排班（私車排班）。": "Sign in to keep your Player ID, owned cards and team setups in the cloud across devices, subscribe to border and gacha alerts, and schedule runs with your room (private rooms).",
+"帳號分析、豆森工作室、存石規劃、名片拼圖改成全站同一套樣子": "Account analysis, MySekai studio, crystal planner and name-card puzzle now match the rest of the site",
+"這四頁原本各自一套米色配色和按鈕，現在跟主站用同樣的顏色、字體、按鈕和卡片": "These four pages used their own beige colours and buttons; they now share the site's colours, fonts, buttons and cards",
+"在站內開時也會跟著深淺色和顯示版本一起換": "Inside the site they also follow dark mode and the chosen display style",
+"這四頁原本各自一套米色配色和按鈕，現在跟主站用同樣的顏色、字體、按鈕和卡片。在站內開時也會跟著深淺色和顯示版本一起換。": "These four pages used their own beige colours and buttons; they now share the site's colours, fonts, buttons and cards. Inside the site they also follow dark mode and the chosen display style.",
+"網站更快": "A faster site",
+"開站時畫面更早出現，站內換頁從約 1 秒縮短到約 0.3 秒": "The first screen appears sooner, and switching pages inside the site now takes about 0.3 seconds instead of about 1 second",
+"不影響第一眼的功能改在空閒時才載入": "Features not needed for the first view now load when the browser is idle",
+"開站時畫面更早出現，站內換頁從約 1 秒縮短到約 0.3 秒。不影響第一眼的功能改在空閒時才載入。": "The first screen appears sooner, and switching pages inside the site now takes about 0.3 seconds instead of about 1 second. Features not needed for the first view now load when the browser is idle."
 }
