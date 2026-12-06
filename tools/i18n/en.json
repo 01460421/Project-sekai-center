@@ -15552,5 +15552,13 @@
 "快速開關多了「給網站評分」，可以給 1 到 5 顆星並選最喜歡與最想改進的地方。常用的人偶爾會看到一張小卡詢問，按「之後再說」就不打擾。": "Quick settings now has \"Rate this site\": give 1 to 5 stars and pick what you like most and want improved. Regular users may occasionally see a small card asking; tap \"Later\" and it will leave you alone.",
 "Mac 版更新到 1.0.1": "Mac app updated to 1.0.1",
 "登入時不會跳出 App，站內的子網域也留在 App 裡開": "Signing in no longer leaves the app, and the site's subdomains now open inside the app",
-"登入時不會跳出 App，站內的子網域也留在 App 裡開。": "Signing in no longer leaves the app, and the site's subdomains now open inside the app."
+"登入時不會跳出 App，站內的子網域也留在 App 裡開。": "Signing in no longer leaves the app, and the site's subdomains now open inside the app.",
+"播放一直卡住，已先暫停": "Playback kept stalling, so it’s paused for now",
+"網路太慢或不穩，音檔一直載不下來。網路穩定後按「再試一次」，會從剛才的位置接著播。": "Your connection is too slow or unstable, so the audio kept failing to load. Once it’s stable, tap “Try again” to continue from where it stopped.",
+"網路太慢或不穩，音檔一直載不下來。": "Your connection is too slow or unstable, so the audio kept failing to load.",
+"網路穩定後按「再試一次」，會從剛才的位置接著播。": "Once it’s stable, tap “Try again” to continue from where it stopped.",
+"音樂播放更穩定": "More stable music playback",
+"網路斷斷續續或切到背景時，播放卡住會自動接回原來的位置": "When the connection drops or the app goes to the background, stalled playback now resumes from where it stopped",
+"一直卡住時改用備用來源重試，同樣從剛才的秒數接著播，不會從頭開始": "If it stays stuck, it retries from a backup source and still continues from the same point instead of restarting",
+"網路斷斷續續或切到背景時，播放卡住會自動接回原來的位置。一直卡住時改用備用來源重試，同樣從剛才的秒數接著播，不會從頭開始。": "When the connection drops or the app goes to the background, stalled playback now resumes from where it stopped. If it stays stuck, it retries from a backup source and still continues from the same point instead of restarting."
 }
