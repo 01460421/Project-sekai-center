@@ -1,0 +1,49 @@
+name: Sekaipedia 歌詞更新
+
+# 練歌房的歌詞資料（原文、羅馬拼音、英譯、分部）來自 Sekaipedia（www.sekaipedia.org，CC BY-SA 4.0）。
+# 每週抓一次最新的歌曲頁，重建 data/sp-index.js 與 data/sp-lyrics/<歌曲 id>.json，有變動才提交。
+# 來源依序試（tools/fetch-sekaipedia.py）：MediaWiki API → 被擋（403／防機器人頁）就改用 archive.org 上 Miraheze 的官方備份
+# （不做任何繞過）→ 都沒有更新的來源就什麼都不改、正常結束，不讓 workflow 變紅。
+# 抓回來的原始 XML 只放在 runner 的暫存資料夾，不提交（Vercel 會公開整個 repo）。
+on:
+  schedule:
+    - cron: '23 18 * * 3'   # 每週三 18:23 UTC ≈ 台北週四 02:23（錯開每日的曲庫排程）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sekaipedia-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # 抓不到不算失敗：腳本自己會試完三種來源，沒有新資料就輸出 found=false
+      - name: 抓 Sekaipedia
+        id: fetch
+        run: python3 tools/fetch-sekaipedia.py --out "$RUNNER_TEMP/sekaipedia/sekaipedia.xml"
+
+      - name: 重建練歌房歌詞資料
+        if: steps.fetch.outputs.found == 'true'
+        run: python3 tools/build-sekaipedia.py --src "${{ steps.fetch.outputs.path }}"
+
+      # 全站 YouTube 連結（data/song-videos.js）也讀同一份 Sekaipedia 來源：腳本存在才跑（參數是 XML 路徑），失敗不影響歌詞資料
+      - name: 重建歌曲影片連結（tools/build-song-videos.py）
+        if: steps.fetch.outputs.found == 'true' && hashFiles('tools/build-song-videos.py') != ''
+        env:
+          SEKAIPEDIA_XML: ${{ steps.fetch.outputs.path }}
+        run: python3 tools/build-song-videos.py "$SEKAIPEDIA_XML" || echo "歌曲影片連結更新失敗，本輪略過"
+
+      # 只提交解析後的資料（tools/commit-data.sh：先驗資料結構、rebase 到最新 main 後才重算版本戳）。
+      # 同事的腳本寫到 data/ 的檔案也一起提交：用 git 列出這一輪 data/ 底下有變動的檔
+      - name: 提交變更
+        if: steps.fetch.outputs.found == 'true'
+        run: |
+          extra=$(git status --porcelain -- data | awk '{print $2}' | grep -v -E '^data/(sp-index\.js|sp-lyrics/)' || true)
+          bash tools/commit-data.sh "Sekaipedia 歌詞資料 $(date -u '+%Y-%m-%d')（${{ steps.fetch.outputs.src }}）" data/sp-index.js data/sp-lyrics $extra
