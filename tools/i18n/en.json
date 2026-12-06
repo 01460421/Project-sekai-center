@@ -15356,5 +15356,8 @@
 "功能介紹與更新紀錄分開": "Feature guide and changelog split",
 "功能介紹依八大類列出、可搜尋，更新紀錄另成一頁並依月份分組": "Feature guide is now searchable and grouped into eight categories; the changelog has its own page grouped by month",
 "分頁籤不再左右滑，全部列出，手機選完自動收起": "Tab bars no longer scroll sideways; every tab is shown and collapses after you pick one on phones",
-"功能介紹依八大類列出、可搜尋，更新紀錄另成一頁並依月份分組。分頁籤不再左右滑，全部列出，手機選完自動收起。": "Feature guide is now searchable and grouped into eight categories; the changelog has its own page grouped by month. Tab bars no longer scroll sideways; every tab is shown and collapses after you pick one on phones."
+"功能介紹依八大類列出、可搜尋，更新紀錄另成一頁並依月份分組。分頁籤不再左右滑，全部列出，手機選完自動收起。": "Feature guide is now searchable and grouped into eight categories; the changelog has its own page grouped by month. Tab bars no longer scroll sideways; every tab is shown and collapses after you pick one on phones.",
+"iPhone 震動修正": "iPhone haptics fixed",
+"上一版改動讓 iPhone 不震了，現在恢復，按下當下就震": "The previous update stopped haptics on iPhone; they are back and fire the moment you tap",
+"上一版改動讓 iPhone 不震了，現在恢復，按下當下就震。": "The previous update stopped haptics on iPhone; they are back and fire the moment you tap."
 }
