@@ -170,6 +170,8 @@ function stateItem(id, k, val) {
       }
     },
     defer() { if (unseen[id]) unseen[id](); },
+    // 小幫手泡泡指著客服鈕：客服鈕沒顯示（手機收進「更多」、快速開關關掉）就不出，也不佔這次造訪的額度
+    valid: id === 'hptip' ? () => { const f = document.querySelector('.hp-fab'); return !f || f.getClientRects().length > 0; } : null,
   };
 }
 function filter(u) {
