@@ -33,7 +33,7 @@
      templates/songs.html    input[data-k="sq"]（歌曲搜尋框）、[data-yt-song] > a（js/ytlink.js 放的 YouTube 小圖示）
      app.html      .sc-page（首頁卡片的容器）、.spot／.new／.set-btn／.modal-x 的樣式、.more-sheet（手機「更多」） */
 
-const OV_URL = '/js/overlay.js?v=f0cdfda315', AMP_URL = '/js/amp.js?v=90fd0b07f0';
+const OV_URL = '/js/overlay.js?v=f0cdfda315', AMP_URL = '/js/amp.js?v=789a03aba2';
 const K_SEEN = 'sekai-tips-seen', K_USED = 'sekai-tips-used', K_OFF = 'sekai-tips-off', K_WKX = 'sekai-tips-wkx';
 const PRIO = 25, DAYS = 14, WK_MAX = 4, SEEN_MS = 2500;
 const root = document.documentElement;
@@ -188,8 +188,10 @@ function showTip(t) {
     if (go) { markUsed(t.id); if (tg || !t.find) try { t.try(tg); } catch (er) {} }
   });
   tip.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeTip(true); } });
-  document.body.appendChild(ring); document.body.appendChild(tip);
-  Object.assign(cur, { shown: true, el: tip, ring, lost: 0, seenT: setTimeout(() => { if (cur && cur.t === t) markSeen(t.id); }, SEEN_MS) });
+  // 快速開關裡的提示（Live2D 桌寵等）：直接在那一列下面展開，不浮在其他開關上面
+  const inl = !!el.closest('.nsw');
+  if (inl) { tip.classList.add('inl'); el.after(tip); } else { document.body.appendChild(ring); document.body.appendChild(tip); }
+  Object.assign(cur, { shown: true, el: tip, ring, inl, lost: 0, seenT: setTimeout(() => { if (cur && cur.t === t) markSeen(t.id); }, SEEN_MS) });
   place(el);
   requestAnimationFrame(() => tip.classList.add('in'));
   loop();
@@ -210,7 +212,7 @@ function loop() {
     if (!cur.lost) cur.lost = performance.now();
     else if (performance.now() - cur.lost > 250) return closeTip(false);
     cur.el.style.visibility = cur.ring.style.visibility = 'hidden';
-  } else { cur.lost = 0; cur.el.style.visibility = cur.ring.style.visibility = ''; place(el); }
+  } else { cur.lost = 0; cur.el.style.visibility = cur.ring.style.visibility = ''; if (!cur.inl) place(el); else if (el.nextElementSibling !== cur.el) el.after(cur.el); }
   cur.raf = requestAnimationFrame(loop);
 }
 function place(el) {
@@ -340,6 +342,8 @@ const CSS = `
 .tw-tip{position:fixed;left:0;top:0;z-index:9450;box-sizing:border-box;padding:12px 14px 12px;border:1.5px solid color-mix(in oklab,var(--accent-solid,#0b8fa3) 55%,var(--border));border-radius:14px;
   background:var(--card);color:var(--text);box-shadow:0 14px 34px -12px rgba(10,14,28,.45),0 2px 6px rgba(10,14,28,.12);font-size:13px;line-height:1.6;opacity:0;will-change:transform}
 .tw-tip.in{opacity:1;transition:opacity .18s ease-out}
+.tw-tip.inl{position:relative;z-index:auto;transform:none!important;width:auto!important;margin:4px 0 8px;box-shadow:none}
+.tw-tip.inl .tw-ar{top:-7.5px;left:22px;border-right:0;border-bottom:0;border-radius:3px 0 0 0}
 .tw-tip .tw-ar{position:absolute;left:calc(var(--ax,50%) - 7px);width:12px;height:12px;background:var(--card);border:1.5px solid color-mix(in oklab,var(--accent-solid,#0b8fa3) 55%,var(--border));transform:rotate(45deg)}
 .tw-tip[data-side="b"] .tw-ar{top:-7.5px;border-right:0;border-bottom:0;border-radius:3px 0 0 0}
 .tw-tip[data-side="t"] .tw-ar{bottom:-7.5px;border-left:0;border-top:0;border-radius:0 0 3px 0}
