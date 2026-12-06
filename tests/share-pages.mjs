@@ -8,7 +8,7 @@ const bad = [];
 const src = readFileSync('js/app.js', 'utf8');
 const block = src.slice(src.indexOf('  PAGES = {'));
 const body = block.slice(0, block.indexOf('\n  };'));
-const pages = [...body.matchAll(/^\s{4}(\w+):\s*\['([^']*)',\s*'([^']*)'/gm)].map(m => ({ k: m[1], t: m[2], d: m[3] }));
+const pages = [...body.matchAll(/^\s{4}(\w+):\s*\['([^']*)',\s*'([^']*)'/gm)].map(m => ({ k: m[1], t: m[2], d: m[3] })).filter(p => !['admin', 'hubCom'].includes(p.k));   // 同 tools/build-og.mjs 的 NO_SHARE
 if (!pages.length) { console.error('PAGES 表解析不到任何頁面'); process.exit(1); }
 
 const files = existsSync('share') ? readdirSync('share').filter(f => f.endsWith('.html')) : [];

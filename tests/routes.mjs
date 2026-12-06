@@ -26,7 +26,7 @@ const srcs = new Set(routes.filter(x => x.has).map(x => x.src));
 const redir = {}; routes.filter(x => x.status === 308).forEach(x => { redir[x.src] = x.headers.Location; });
 for (const [id, path] of Object.entries(map)) {
   if (path === '/') continue;
-  if (!srcs.has(path)) bad(`${path} 沒有分享預覽路由`);
+  if (!srcs.has(path) && !['admin', 'hubCom'].includes(id)) bad(`${path} 沒有分享預覽路由`);   // 後台不做分享預覽（tools/build-og.mjs 的 NO_SHARE）
   if (redir['/' + id] && redir['/' + id] !== path) bad(`/${id} 導到 ${redir['/' + id]}，應該是 ${path}`);
 }
 

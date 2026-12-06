@@ -922,6 +922,7 @@ body.embed-distribution .container > section#distribution > h2{ display:none !im
         .sa-itemchips span{ padding:1px 8px; border-radius:999px; background:var(--card-2); border:1px solid var(--border); color:var(--text); font-size:11px; }
         .sa-databar{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:2px 0 12px; font-size:12px; color:var(--text-light); }
         .sa-databar #saDataMsg{ color:var(--accent-deep); font-weight:700; }
+        .sa-stale{ margin:-4px 0 12px; padding:8px 12px; border:1px solid color-mix(in oklab,var(--warn,#b45309) 45%,transparent); border-radius:10px; background:color-mix(in oklab,var(--warn,#b45309) 12%,var(--card,#fff)); color:var(--text); font-size:12.5px; line-height:1.6; }
         .sa-disclaimer{ margin:10px 0 4px; padding:10px 14px; border:1px dashed var(--border-strong); border-radius:var(--r-md); background:var(--card-2); font-size:11px; color:var(--text-light); line-height:1.7; }
         details.sa-disclaimer > summary{ cursor:pointer; font-weight:700; min-height:24px; }
         details.sa-disclaimer[open] > summary{ margin-bottom:6px; }

@@ -15,7 +15,9 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const src = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
 const block = src.slice(src.indexOf('  PAGES = {'));
 const body = block.slice(0, block.indexOf('\n  };'));
-const pages = [...body.matchAll(/^\s{4}(\w+):\s*\['([^']*)',\s*'([^']*)'/gm)].map(m => ({ k: m[1], t: m[2], d: m[3] }));
+// 不做分享預覽的頁：管理後台（只有管理員進得去，不該有公開預覽）、hubCom（舊的「社群」樞紐，網址直接換成 hubMe，跟「我的」是同一頁）
+const NO_SHARE = ['admin', 'hubCom'];
+const pages = [...body.matchAll(/^\s{4}(\w+):\s*\['([^']*)',\s*'([^']*)'/gm)].map(m => ({ k: m[1], t: m[2], d: m[3] })).filter(p => !NO_SHARE.includes(p.k));
 if (!pages.length) { console.error('PAGES 表解析不到任何頁面'); process.exit(1); }
 
 // 分享圖卡左上的等寬標註「空間 / 家族」（2.0 ShareCard）：由 tools/build-routes.py --labels 給

@@ -5354,7 +5354,10 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 if (!this.D()) { el.innerHTML = '<div class="note">載入商品資料…</div>'; return; }
                 const bt = this.D().builtAt;
                 const bd = bt ? new Date(bt) : null;
-                const bar = `<div class="sa-databar">資料時間:${bd ? `${bd.getMonth() + 1}/${bd.getDate()} ${String(bd.getHours()).padStart(2, '0')}:${String(bd.getMinutes()).padStart(2, '0')}` : '—'}${this.JP ? '(日服資料每日自動更新)' : '(限時/活動商品約每小時自動更新)'}<button type="button" class="sa-fill" onclick="ShopAnalyzer.refresh(true)">↻ 立即更新</button><span id="saDataMsg"></span></div><div id="saCart"></div>`;
+                // 資料超過 24 小時沒更新（排程失敗、伺服器沒重建）就明講，不然「約每小時更新」會讓人以為價格是最新的
+                const age = bd ? Date.now() - bd.getTime() : 0;
+                const stale = age > 864e5 ? `<div class="sa-stale" role="status">資料已 ${Math.floor(age / 864e5)} 天沒更新，價格與限時商品可能有變；可以按「↻ 立即更新」再抓一次。</div>` : '';
+                const bar = `<div class="sa-databar">資料時間：${bd ? `${bd.getMonth() + 1}/${bd.getDate()} ${String(bd.getHours()).padStart(2, '0')}:${String(bd.getMinutes()).padStart(2, '0')}` : '—'}${this.JP ? '（日服資料每日自動更新）' : '（限時／活動商品約每小時更新）'}<button type="button" class="sa-fill" onclick="ShopAnalyzer.refresh(true)">↻ 立即更新</button><span id="saDataMsg"></span></div>${stale}<div id="saCart"></div>`;
                 if (this.view === 'ov') { el.innerHTML = bar + '<div id="shopChips"></div><div id="shopList"></div>'; this.renderChips(); this.renderList(); }
                 else {
                     const box = document.createElement('div');
@@ -6185,14 +6188,14 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 try { localStorage.setItem('sekai-b30-fmt', this.fmt); } catch (e) {}
                 this.renderStats(); this.renderList();
                 const msg = document.getElementById('b30GenMsg');
-                if (msg) msg.textContent = '定數格式已切換,重按「產生」即可套用到圖片。';
+                if (msg) msg.textContent = '定數格式已切換，重按「產生」即可套用到圖片。';
             },
             setEx(v) {
                 this.ex = v === '39s' ? '39s' : 'lv';
                 try { localStorage.setItem('sekai-b30-ex', this.ex); } catch (e) {}
                 this.renderStats(); this.renderList();
                 const msg = document.getElementById('b30GenMsg');
-                if (msg) msg.textContent = this.ex === '39s' ? 'EXPERT 改用 39s 定數表(含日服先行的紅譜),重按「產生」即可套用到圖片。' : 'EXPERT 改回遊戲等級 .0(只用腐食表),重按「產生」即可套用到圖片。';
+                if (msg) msg.textContent = this.ex === '39s' ? 'EXPERT 改用 39s 定數表（含日服先行的紅譜），重按「產生」即可套用到圖片。' : 'EXPERT 改回遊戲等級 .0（只用腐食表），重按「產生」即可套用到圖片。';
             },
             setDec(v) {
                 const n = parseInt(v, 10);
@@ -6200,7 +6203,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 try { localStorage.setItem('sekai-b30-dec', String(this.dec)); } catch (e) {}
                 this.renderStats(); this.renderList();
                 const msg = document.getElementById('b30GenMsg');
-                if (msg) msg.textContent = '小數位數已切換,重按「產生」即可套用到圖片。';
+                if (msg) msg.textContent = '小數位數已切換，重按「產生」即可套用到圖片。';
             },
 
             /* ---------- 截圖辨識 ---------- */
@@ -6315,7 +6318,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const d = await r.json().catch(() => null);
                 if (!r.ok) {
                     if (r.status === 403 || (d && d.error === 'not_signed_in')) {
-                        throw new Error('請先在本站登入(首頁右上角)再用截圖辨識。成績符號的判讀不需要登入,但曲名要透過站上的 AI 代理。');
+                        throw new Error('請先在本站登入（首頁右上角）再用截圖辨識。成績符號的判讀不需要登入，但曲名要透過站上的 AI 代理。');
                     }
                     throw new Error((d && d.message) || ('HTTP ' + r.status));
                 }
@@ -6350,9 +6353,9 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 // 一次十張。超過的不默默丟掉,要講清楚哪幾張沒處理。
                 let over = 0;
                 if (list.length > this.SHOT_MAX) { over = list.length - this.SHOT_MAX; list = list.slice(0, this.SHOT_MAX); }
-                if (!this.D()) { this.shot.err = '定數資料還沒載入,請稍候再試。'; this.renderShot(); return; }
+                if (!this.D()) { this.shot.err = '定數資料還沒載入，請稍候再試。'; this.renderShot(); return; }
                 this.shot = { busy: true, msg: '讀取中…', rows: (this.shot && this.shot.rows) || [], err: '' };
-                if (over) this.shot.err = '一次最多 ' + this.SHOT_MAX + ' 張,這次只處理前 ' + this.SHOT_MAX + ' 張,其餘 ' + over + ' 張請分批再傳。';
+                if (over) this.shot.err = '一次最多 ' + this.SHOT_MAX + ' 張，這次只處理前 ' + this.SHOT_MAX + ' 張，其餘 ' + over + ' 張請分批再傳。';
                 this.renderShot();
                 try {
                     const op = await this.shotOp();
@@ -6377,16 +6380,16 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         const det = B30Shot.read(draw, img.naturalWidth);
                         if (!det.rows.length) {
                             this.shot.err = det.reason === 'too-small'
-                                ? '截圖太小,成績符號已經糊掉了。請用原始解析度的截圖,不要先縮圖。'
-                                : '這張圖裡找不到成績符號那一排。請截「選曲畫面」的曲目清單,不要只截單曲面板。';
+                                ? '截圖太小，成績符號已經糊掉了。請用原始解析度的截圖，不要先縮圖。'
+                                : '這張圖裡找不到成績符號那一排。請截「選曲畫面」的曲目清單，不要只截單曲面板。';
                             continue;
                         }
-                        this.shot.msg = pre + '讀到 ' + det.rows.length + ' 列,辨識曲名…'; this.renderShot();
+                        this.shot.msg = pre + '讀到 ' + det.rows.length + ' 列，辨識曲名…'; this.renderShot();
                         const b64 = this.shotB64(img);
-                        if (!b64) throw new Error('圖片轉檔失敗,請換一張圖片');
+                        if (!b64) throw new Error('圖片轉檔失敗，請換一張圖片');
                         const got = await this.shotTitles(b64, op);
                         const songs = got.songs, alt = got.alt;
-                        if (!songs || !songs.length) throw new Error('曲名辨識沒有回傳結果,請換一張更清楚的截圖');
+                        if (!songs || !songs.length) throw new Error('曲名辨識沒有回傳結果，請換一張更清楚的截圖');
                         const H = img.naturalHeight;
                         /* 把 AI 給的曲名配到前端自己算出來的列上。
                            數量一樣就照順序配 —— 兩邊都是由上而下,順序比座標可靠,
@@ -6431,7 +6434,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         if (seen[k]) return false; seen[k] = 1; return true;
                     }).reverse();
                     this.shot.msg = this.shot.rows.length
-                        ? '辨識完成,共 ' + this.shot.rows.length + ' 首。確認後按「套用」寫進成績。' : '';
+                        ? '辨識完成，共 ' + this.shot.rows.length + ' 首。確認後按「套用」寫進成績。' : '';
                 } catch (e) {
                     this.shot.err = (e && e.message) || '辨識失敗';
                 } finally {
@@ -6465,7 +6468,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 });
                 this.save(); this.renderStats(); this.renderList();
                 this.shot.msg = '已寫入 ' + n + ' 筆成績'
-                    + (skip ? '(略過 ' + skip + ' 筆:定數表裡沒有該難度)' : '') + '。';
+                    + (skip ? '（略過 ' + skip + ' 筆：定數表裡沒有該難度）' : '') + '。';
                 this.renderShot();
             },
             renderShot() {
@@ -6482,7 +6485,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 else if (S.msg) h += '<div class="note" style="margin-top:0;">' + esc(S.msg) + '</div>';
                 if (S.rows.length) {
                     if (!this._shotOpts) {
-                        const D = this.D(), seen = {}, out = ['<option value="">(不寫入)</option>'];
+                        const D = this.D(), seen = {}, out = ['<option value="">（不寫入）</option>'];
                         if (D) D.charts.forEach(c => {
                             if (seen[c.id]) return; seen[c.id] = 1;
                             out.push('<option value="' + c.id + '">' + esc(this.name(c)) + '</option>');
@@ -6499,9 +6502,9 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         h += '<tr' + (bad ? ' style="background:color-mix(in oklab,var(--primary) 7%,transparent)"' : '') + '>'
                           + '<td><input type="checkbox" ' + (r.use ? 'checked' : '') + ' onchange="B30Maker.shotToggle(' + i + ')"></td>'
                           + '<td style="font-size:12px;">' + esc(r.title)
-                          + (r.dis ? '<div style="font-size:10.5px;color:var(--primary);">另一路讀成:' + esc(r.dis) + '</div>' : '')
-                          + (bad ? '<div style="font-size:10.5px;color:var(--primary);">曲庫裡找不到,請手動指定</div>'
-                                 : (r.score < 0.92 ? '<div style="font-size:10.5px;color:var(--text-light);">相似度 ' + (r.score * 100).toFixed(0) + '%,請確認</div>' : ''))
+                          + (r.dis ? '<div style="font-size:10.5px;color:var(--primary);">另一路讀成：' + esc(r.dis) + '</div>' : '')
+                          + (bad ? '<div style="font-size:10.5px;color:var(--primary);">曲庫裡找不到，請手動指定</div>'
+                                 : (r.score < 0.92 ? '<div style="font-size:10.5px;color:var(--text-light);">相似度 ' + (r.score * 100).toFixed(0) + '%，請確認</div>' : ''))
                           + '</td>'
                           + '<td><select style="max-width:190px;font-size:12px;" onchange="B30Maker.shotSet(' + i + ', this.value)">' + sel + '</select></td>'
                           + '<td style="' + CL[r.of.expert] + '">' + L[r.of.expert] + '</td>'
@@ -6512,7 +6515,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                        + '<div class="sa-chiprow" style="margin-top:9px;">'
                        + '<button type="button" class="sa-chip" onclick="B30Maker.shotApply()">套用勾選的成績</button>'
                        + '<button type="button" class="sa-chip" onclick="B30Maker.shotClear()">清空辨識結果</button>'
-                       + '<span style="font-size:11px;color:var(--text-light);">只有 FC／AP 會寫入;「通關」與「—」不會動到既有紀錄。</span>'
+                       + '<span style="font-size:11px;color:var(--text-light);">只有 FC／AP 會寫入；「通關」與「—」不會動到既有紀錄。</span>'
                        + '</div>';
                 }
                 el.innerHTML = h;
@@ -6533,7 +6536,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 // 舊版時間桶會讓瀏覽器黏著改版前的檔案,改用固定 URL 交給 HTTP 驗證
                 s.src = 'data/b30-consts.js';
                 s.onload = () => { this._loaded = true; this._loading = false; this.render(); };
-                s.onerror = () => { this._loading = false; const el = document.getElementById('b30Body'); if (el) el.innerHTML = '<div class="note">定數資料載入失敗,請重新整理再試。</div>'; };
+                s.onerror = () => { this._loading = false; const el = document.getElementById('b30Body'); if (el) el.innerHTML = '<div class="note">定數資料載入失敗，請重新整理再試。</div>'; };
                 document.head.appendChild(s);
             },
             D() { return (typeof B30_CONSTS !== 'undefined') ? B30_CONSTS : null; },
@@ -6546,7 +6549,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 try { localStorage.setItem('sekai-b30-zh', this.zh ? '1' : '0'); } catch (e) {}
                 this.renderList();
                 const msg = document.getElementById('b30GenMsg');
-                if (msg) msg.textContent = '曲名語言已切換,重按「產生」即可套用到圖片。';
+                if (msg) msg.textContent = '曲名語言已切換，重按「產生」即可套用到圖片。';
             },
             eff(c, m) { const b = this.cval(c); return m === 2 ? b : m === 1 ? b - 1 : 0; },
             top30() {
@@ -6575,28 +6578,28 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                             <div class="calc-row"><button type="button" class="sa-fill" style="width:100%;padding:8px;" onclick="B30Maker.loadProfile()">讀取玩家名片</button></div>
                             <div class="calc-row"><label for="b30Name">顯示名稱</label><input type="text" id="b30Name" placeholder="留空＝讀取的名字" style="flex:1;width:auto;min-width:0;font-size:13.5px;" value="${this.custName.replace(/"/g, '&quot;')}" oninput="B30Maker.custName=this.value;try{localStorage.setItem('sekai-b30-name',this.value)}catch(e){}"></div>
                             <div class="calc-row"><label for="b30Hide">ID 顯示方式</label><select id="b30Hide"><option value="0">顯示</option><option value="1">隱藏（打碼）</option></select></div>
-                            <div id="b30ProfMsg" style="font-size:11.5px;color:var(--text-light);margin-top:6px;line-height:1.7;">未讀取。名片非必要,直接勾譜面也能出圖。</div>
+                            <div id="b30ProfMsg" style="font-size:11.5px;color:var(--text-light);margin-top:6px;line-height:1.7;">未讀取。名片非必要，直接勾譜面也能出圖。</div>
                         </div>
                         <div class="calc-section"><h4>B30 統計</h4><div id="b30Stats"></div>
                             <div class="calc-row" style="margin-top:8px;"><label>曲名語言</label><select id="b30Zh" onchange="B30Maker.setZh(this.value==='1')">
-                                <option value="1"${this.zh ? ' selected' : ''}>中文譯名(無譯名用原名)</option>
+                                <option value="1"${this.zh ? ' selected' : ''}>中文譯名（無譯名用原名）</option>
                                 <option value="0"${!this.zh ? ' selected' : ''}>日文原名</option>
                             </select></div>
                             <div class="calc-row"><label>定數「+」格式</label><select id="b30Fmt" onchange="B30Maker.setFmt(this.value)">
-                                <option value="plus"${this.fmt !== 'num' ? ' selected' : ''}>符號表示(34.9+、34.9++)</option>
-                                <option value="num"${this.fmt === 'num' ? ' selected' : ''}>數值計算(+=+0.05、++≈+0.1)</option>
+                                <option value="plus"${this.fmt !== 'num' ? ' selected' : ''}>符號表示（34.9+、34.9++）</option>
+                                <option value="num"${this.fmt === 'num' ? ' selected' : ''}>數值計算（+=+0.05、++≈+0.1）</option>
                             </select></div>
-                            <div style="font-size:.8em;opacity:.72;margin:-2px 0 8px;line-height:1.6">難易度表新表記會自動換算:官方加入「XX+」等級後,表上的細分記號「+」改寫成「#」,XX+羅馬數字 N＝XX.(N−1)。例:32+VI#＝32.5+、32+VI＝32.5、32+X##＝32.9++。</div>
+                            <div style="font-size:.8em;opacity:.72;margin:-2px 0 8px;line-height:1.6">難易度表新表記會自動換算：官方加入「XX+」等級後，表上的細分記號「+」改寫成「#」，XX+羅馬數字 N＝XX.(N−1)。例：32+VI#＝32.5+、32+VI＝32.5、32+X##＝32.9++。</div>
                             <div class="calc-row"><label>小數位數</label><select id="b30Dec" onchange="B30Maker.setDec(this.value)">
-                                <option value="0"${this.dec === 0 ? ' selected' : ''}>0 位(35)</option>
-                                <option value="1"${this.dec === 1 ? ' selected' : ''}>1 位(35.1)</option>
-                                <option value="2"${this.dec === 2 ? ' selected' : ''}>2 位(35.12)</option>
-                                <option value="3"${this.dec === 3 ? ' selected' : ''}>3 位(35.123)</option>
-                                <option value="4"${this.dec === 4 ? ' selected' : ''}>4 位(35.1234)</option>
+                                <option value="0"${this.dec === 0 ? ' selected' : ''}>0 位（35）</option>
+                                <option value="1"${this.dec === 1 ? ' selected' : ''}>1 位（35.1）</option>
+                                <option value="2"${this.dec === 2 ? ' selected' : ''}>2 位（35.12）</option>
+                                <option value="3"${this.dec === 3 ? ' selected' : ''}>3 位（35.123）</option>
+                                <option value="4"${this.dec === 4 ? ' selected' : ''}>4 位（35.1234）</option>
                             </select></div>
-                            <div class="calc-row"><label>紅譜(EXPERT)定數</label><select id="b30Ex" onchange="B30Maker.setEx(this.value)">
-                                <option value="lv"${this.ex !== '39s' ? ' selected' : ''}>只用腐食表(EXPERT 以遊戲等級 .0 計)</option>
-                                <option value="39s"${this.ex === '39s' ? ' selected' : ''}>採用 39s 定數表(Unibot／pjskb30 系 B30 用)</option>
+                            <div class="calc-row"><label>紅譜（EXPERT）定數</label><select id="b30Ex" onchange="B30Maker.setEx(this.value)">
+                                <option value="lv"${this.ex !== '39s' ? ' selected' : ''}>只用腐食表（EXPERT 以遊戲等級 .0 計）</option>
+                                <option value="39s"${this.ex === '39s' ? ' selected' : ''}>採用 39s 定數表（Unibot／pjskb30 系 B30 用）</option>
                             </select></div>
                             <div class="sa-chiprow" style="margin-top:8px;">
                                 <span style="font-size:11px;color:var(--text-light);">換裝置備份（含收集率／儲值設定）：</span>
@@ -6608,19 +6611,19 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                             <div style="font-size:11.5px;color:var(--text-light);margin-top:8px;line-height:1.6;">勾好下方的成績後，在清單最後按「產生 B30 圖片」。</div>
                         </div>
                     </div>
-                    <div class="calc-section" style="margin-top:14px;"><h4><span class="st-no">02</span>用截圖匯入成績<span style="font-weight:400;font-size:11px;color:var(--text-light);">　選曲畫面的曲目清單,可一次選多張</span></h4>
+                    <div class="calc-section" style="margin-top:14px;"><h4><span class="st-no">02</span>用截圖匯入成績<span style="font-weight:400;font-size:11px;color:var(--text-light);">　選曲畫面的曲目清單，可一次選多張</span></h4>
                         <div class="note" style="margin-top:0;">
-                            截「選曲畫面」的曲目清單(就是每首歌下面有一排菱形符號的那個畫面),
-                            FC／AP 由瀏覽器直接判讀顏色,不經過 AI 也不用等;
+                            截「選曲畫面」的曲目清單（就是每首歌下面有一排菱形符號的那個畫面），
+                            FC／AP 由瀏覽器直接判讀顏色，不經過 AI 也不用等；
                             <strong>曲名</strong>則需要登入後透過站上的 AI 代理辨識。
-                            由左而右是 綠(EASY)藍(NORMAL)黃(HARD)紅(EXPERT)紫(MASTER)彩(APPEND),
+                            由左而右是 綠（EASY）藍（NORMAL）黃（HARD）紅（EXPERT）紫（MASTER）彩（APPEND），
                             粉色是 FC、彩虹是 AP —— B30 只用得到 EXPERT／MASTER／APPEND 三格。
-                            <strong>請用原始解析度的截圖</strong>,先縮過的圖符號會糊掉。辨識結果一定會先列出來讓你確認,不會直接寫進成績。
+                            <strong>請用原始解析度的截圖</strong>，先縮過的圖符號會糊掉。辨識結果一定會先列出來讓你確認，不會直接寫進成績。
                         </div>
                         <div class="sa-chiprow" style="margin-top:8px;">
                             <button type="button" class="sa-chip" onclick="document.getElementById('b30ShotFile').click()">選擇截圖…</button>
                             <input type="file" id="b30ShotFile" accept="image/*" multiple style="display:none" onchange="B30Maker.shotFiles(this.files);this.value=''">
-                            <span style="font-size:11px;color:var(--text-light);">一次最多 10 張,也可以直接 Ctrl/⌘+V 貼上截圖</span>
+                            <span style="font-size:11px;color:var(--text-light);">一次最多 10 張，也可以直接 Ctrl/⌘+V 貼上截圖</span>
                         </div>
                         <div id="b30ShotBody"></div>
                     </div>
@@ -6691,18 +6694,18 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const el = document.getElementById('b30List'); if (!el) return;
                 const rows = this.filtered();
                 const show = rows.slice(0, this.shown);
-                el.innerHTML = `<div class="note" style="margin:8px 0;">符合 ${rows.length} 譜面(MASTER ${this.D().charts.filter(c => c.d === 'master').length}+APPEND ${this.D().charts.filter(c => c.d === 'append').length}+EXPERT ${this.D().charts.filter(c => c.d === 'expert').length},含日服限定 ${this.D().charts.filter(c => c.jp).length})</div>
+                el.innerHTML = `<div class="note" style="margin:8px 0;">符合 ${rows.length} 譜面（MASTER ${this.D().charts.filter(c => c.d === 'master').length}+APPEND ${this.D().charts.filter(c => c.d === 'append').length}+EXPERT ${this.D().charts.filter(c => c.d === 'expert').length}，含日服限定 ${this.D().charts.filter(c => c.jp).length}）</div>
                     <div class="b30-rows">${show.map(c => this.rowHtml(c)).join('')}</div>
-                    ${rows.length > this.shown ? `<button type="button" class="sa-more" onclick="B30Maker.shown+=120;B30Maker.renderList()">顯示更多(還有 ${rows.length - this.shown})</button>` : ''}`;
+                    ${rows.length > this.shown ? `<button type="button" class="sa-more" onclick="B30Maker.shown+=120;B30Maker.renderList()">顯示更多（還有 ${rows.length - this.shown}）</button>` : ''}`;
             },
             rowHtml(c) {
                 const k = this.key(c), m = this.marks[k] | 0;
                 // 讀螢幕軟體要知道目前狀態與點了會怎樣（以前只有右邊的「—／FC／AP」字跟底色）
                 const lbl = (String(c.tc || c.t || '') + ' ' + ({ master: 'MASTER', append: 'APPEND', expert: 'EXPERT' }[c.d] || c.d) + ' ' + c.lv + '，目前 ' + (m === 2 ? 'AP' : m === 1 ? 'FC' : '未標記') + '，點一下切換').replace(/"/g, '&quot;');
                 return `<button type="button" class="b30-row st${m}" id="b30r_${k}" aria-label="${lbl}" onclick="B30Maker.cycle('${k}')">
-                    <span class="b30-const${c.e ? ' est' : this.xon(c) ? ' x39' : ''}"${c.e ? ' title="難易度表未收錄(日服未實裝),以遊戲內等級+0.5 推估"' : this.xon(c) ? ' title="39s 定數表的紅譜定數(非官方);關掉開關就以遊戲等級 .0 計"' : ''}>${this.cTxt(c)}${c.e ? '<i>推估</i>' : this.xon(c) ? '<i>39s</i>' : ''}</span>
+                    <span class="b30-const${c.e ? ' est' : this.xon(c) ? ' x39' : ''}"${c.e ? ' title="難易度表未收錄（日服未實裝），以遊戲內等級+0.5 推估"' : this.xon(c) ? ' title="39s 定數表的紅譜定數（非官方）；關掉開關就以遊戲等級 .0 計"' : ''}>${this.cTxt(c)}${c.e ? '<i>推估</i>' : this.xon(c) ? '<i>39s</i>' : ''}</span>
                     <span class="b30-diff ${c.d}">${{ master: 'MAS', append: 'APD', expert: 'EXP' }[c.d] || c.d} ${c.lv}</span>
-                    ${c.jp ? '<span class="b30-jp" title="日服限定,台服未實裝">日服</span>' : ''}
+                    ${c.jp ? '<span class="b30-jp" title="日服限定，台服未實裝">日服</span>' : ''}
                     <span class="b30-title" title="${(c.tc ? c.tc + ' / ' : '') + c.t}">${this.name(c)}</span>
                     <span class="b30-st">${m === 2 ? 'AP' : m === 1 ? 'FC' : '—'}</span>
                 </button>`;
@@ -6724,7 +6727,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 if (m > 0) {
                     // 預設範圍是「台+日服」,直接全標會把台服玩不到的日服曲也標進去
                     const jpN = rows.filter(c => c.jp).length;
-                    if (jpN && !confirm('目前範圍含 ' + jpN + ' 張日服限定譜面(台服玩不到),要一起標記嗎?\n只想標台服的話,先按上方「僅台服」再全標。')) return;
+                    if (jpN && !confirm('目前範圍含 ' + jpN + ' 張日服限定譜面（台服玩不到），要一起標記嗎？\n只想標台服的話，先按上方「僅台服」再全標。')) return;
                 }
                 const before = JSON.stringify(this.marks);
                 rows.forEach(c => { const k = this.key(c); if (m === 0) delete this.marks[k]; else this.marks[k] = m; });
@@ -6788,7 +6791,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 a.download = `sekai中心_備份_${new Date().toISOString().slice(0, 10)}.json`;
                 document.body.appendChild(a); a.click();
                 setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-                this._b30note(`已匯出全站資料(${data.summary})`);
+                this._b30note(`已匯出全站資料（${data.summary}）`);
             },
             importJson(file, mode) {
                 if (!file) return;
@@ -6809,7 +6812,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         if (!keys.length) throw new Error('備份檔沒有可用的資料');
                         if (mode !== 'merge') {
                             const cur = Object.keys(this._bkCollect()).length;
-                            if (cur && !confirm(`覆蓋這台裝置現有的 ${cur} 項資料,改用備份檔的 ${keys.length} 項?\n\n備份檔內容:${d.summary || this._bkSummary(store)}`)) return;
+                            if (cur && !confirm(`覆蓋這台裝置現有的 ${cur} 項資料，改用備份檔的 ${keys.length} 項？\n\n備份檔內容：${d.summary || this._bkSummary(store)}`)) return;
                         }
                         let done = 0;
                         keys.forEach(k => {
@@ -6844,9 +6847,9 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         const pe = document.getElementById('b30Pid'); if (pe) pe.value = this.pid;
                         const ne = document.getElementById('b30Name'); if (ne) ne.value = this.custName;
                         this.renderStats(); this.renderList();
-                        this._b30note(`已${mode === 'merge' ? '合併' : '匯入'} ${done} 項資料(${d.summary || this._bkSummary(store)});收集率等其他頁面請重新整理後生效`);
+                        this._b30note(`已${mode === 'merge' ? '合併' : '匯入'} ${done} 項資料（${d.summary || this._bkSummary(store)}）；收集率等其他頁面請重新整理後生效`);
                     } catch (e) {
-                        this._b30note('匯入失敗:' + (e && e.message || e));
+                        this._b30note('匯入失敗：' + (e && e.message || e));
                     }
                 };
                 fr.readAsText(file);
@@ -6861,7 +6864,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 let ap = 0, fc = 0;
                 Object.keys(this.marks).forEach(k => { if (this.marks[k] === 2) ap++; else if (this.marks[k] === 1) fc++; });
                 const p = this.prof;
-                const check = p ? `<div style="font-size:11px;color:var(--text-light);margin-top:6px;">核對:你的 MASTER AP ${p.apM ?? '?'}/FC ${p.fcM ?? '?'}・APPEND AP ${p.apA ?? '?'}/FC ${p.fcA ?? '?'}(遊戲內總數,含定數表未收錄曲)</div>` : '';
+                const check = p ? `<div style="font-size:11px;color:var(--text-light);margin-top:6px;">核對：你的 MASTER AP ${p.apM ?? '?'}/FC ${p.fcM ?? '?'}・APPEND AP ${p.apA ?? '?'}/FC ${p.fcA ?? '?'}（遊戲內總數，含定數表未收錄曲）</div>` : '';
                 el.innerHTML = `<div class="sa-stats" style="margin-bottom:0;">
                     <div><em>B30 実効值</em><strong>${t.length ? this.bTxt(this.b30val()) : '—'}</strong></div>
                     <div><em>已計入</em><strong>${t.length} / 30</strong></div>
@@ -6898,11 +6901,11 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         apM: (clear.master || {}).allPerfect, fcM: (clear.master || {}).fullCombo,
                         apA: (clear.append || {}).allPerfect, fcA: (clear.append || {}).fullCombo,
                     };
-                    if (msg) msg.innerHTML = `讀到:<strong>${this.prof.name}</strong>(Rank ${this.prof.rank ?? '?'})。名片將使用此資料;AP/FC 總數已列於統計供核對。`;
+                    if (msg) msg.innerHTML = `讀到：<strong>${this.prof.name}</strong>（Rank ${this.prof.rank ?? '?'}）。名片將使用此資料；AP/FC 總數已列於統計供核對。`;
                     this.renderStats();
                 } catch (e) {
                     this.prof = null;
-                    if (msg) msg.textContent = '讀取失敗:' + (e && e.message || e) + '(仍可手動填顯示名稱出圖)';
+                    if (msg) msg.textContent = '讀取失敗：' + (e && e.message || e) + '（仍可手動填顯示名稱出圖）';
                 }
             },
 
@@ -7165,12 +7168,12 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 // ---- 輸出 ----
                 const out = document.getElementById('b30Out');
                 cv.toBlob(blob => {
-                    if (!blob || !out) { if (msg) msg.textContent = '輸出失敗(封面跨域?),請重試。'; return; }
+                    if (!blob || !out) { if (msg) msg.textContent = '輸出失敗（封面跨域？），請重試。'; return; }
                     const url = URL.createObjectURL(blob);
                     const fn = `b30_${(hide ? 'player' : (this.pid || 'player'))}_${new Date().toISOString().slice(0, 10)}.png`;
                     out.innerHTML = `<div class="sa-chiprow" style="margin-bottom:8px;">
                         <a class="sa-cart-go" href="${url}" download="${fn}">下載 PNG(${(blob.size / 1048576).toFixed(1)} MB)</a>
-                        <span style="font-size:11px;color:var(--text-light);">手機也可長按圖片存檔;圖為 ${W * S}×${H * S}</span></div>
+                        <span style="font-size:11px;color:var(--text-light);">手機也可長按圖片存檔；圖為 ${W * S}×${H * S}</span></div>
                         <img src="${url}" alt="B30" referrerpolicy="no-referrer" style="width:100%;max-width:760px;border:1px solid var(--border);border-radius:14px;display:block;">`;
                     if (msg) msg.textContent = '完成!';
                     out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

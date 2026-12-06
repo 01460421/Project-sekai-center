@@ -1,7 +1,7 @@
 /* ---------- 術語小問號：頁面上出現 S6、倍率、P1、控分…這類玩家術語，就在後面加一個小「?」，點了跳到教學大全那一則 ----------
    js/gx.js 開站後才載這支（主程式沒有預算）。只看主內容區（.sc-page）裡的短字串：標籤、表頭、小標題、短提示；
    長段落、按鈕、連結、輸入框裡不加。同一頁每個術語只標第一次出現的地方，一頁最多 MAX 個，免得滿版問號。
-   只在繁中介面加（術語表是繁中；簡中、英、日介面的字會被翻譯掉，對不上）。
+   術語表是繁中；英、日介面另把每個術語用介面詞典（APP._introTr）翻成當地的寫法再比（Team power、総合力…），簡中介面不加。
    不切開 React 管的文字節點，只在它後面插一個小元素：React 重畫時拿掉也沒關係，下一輪會補回來。
    可在導覽的「快速開關」關掉（<html class="sw-no-gl">）。 */
 
@@ -81,20 +81,19 @@ let APP = null, used = new Map(), pageKey = '', t = 0, mo = null;
 
 const CSS = `
 .gl-q{display:inline!important;position:relative;box-sizing:border-box!important;width:15px!important;height:15px!important;
-  min-width:15px!important;max-width:15px!important;min-height:15px!important;max-height:15px!important;padding:1px 4.5px!important;
+  min-width:15px!important;max-width:15px!important;min-height:15px!important;max-height:15px!important;padding:0 3.2px!important;
   flex:none!important;justify-self:start!important;align-self:center!important;text-align:center;white-space:nowrap;
-  margin:0 1px 0 4px;color:var(--text-3,#8b93ac);font:800 9.5px/15px var(--font-num,system-ui);cursor:pointer;opacity:.8;
+  margin:0 1px 0 4px;border:1.3px solid currentColor;border-radius:50%!important;color:var(--text-3,#8b93ac);font:800 9.5px/15px var(--font-num,system-ui);cursor:pointer;opacity:.8;
   transition:color .15s,opacity .15s;user-select:none;-webkit-user-select:none}
-.gl-q::after{content:"";position:absolute;left:50%;top:50%;width:15px;height:15px;box-sizing:border-box;transform:translate(-50%,-50%);border:1.3px solid currentColor;border-radius:50%;transition:transform .2s cubic-bezier(.34,1.45,.44,1)}
 /* 問號是 span：頁面上「.set-h span{flex:1;min-width:160px}」這類規則會把它撐成橫向的橢圓，上面的 !important 就是擋這個。
-   display:inline＋「?」是一般文字（圓框畫在 ::after）：「?」前面不能斷行，標題折行時不會單獨掉到下一行 */
+   display:inline＋「?」是一般文字（圓框是 inline 的邊框）：「?」前面不能斷行，標題折行時不會單獨掉到下一行 */
 .gl-q::before{content:"?"}
+.gl-q::after{content:"";position:absolute;inset:-15px;border-radius:50%}
 .gl-q:hover,.gl-q:focus-visible{color:var(--accent-deep,var(--accent,#0eb3c5));opacity:1;outline:none}
-.gl-q:hover::after,.gl-q:focus-visible::after{transform:translate(-50%,-50%) scale(1.12)}
-.gl-q:focus-visible::after{box-shadow:0 0 0 2px var(--accent,#0eb3c5)}
+.gl-q:focus-visible{box-shadow:0 0 0 2px var(--accent,#0eb3c5)}
 :root.sw-no-gl .gl-q:not(.fh-q){display:none!important}
 @media print{.gl-q{display:none!important}}
-.gl-q.fh-q{border:0!important;background:none!important;border-radius:0!important;box-shadow:none!important;appearance:none;-webkit-appearance:none}
+.gl-q.fh-q{background:none!important;appearance:none;-webkit-appearance:none}
 .fh-t{display:block;margin:3px 0 2px;font-size:12px;font-weight:500;line-height:1.6;color:var(--text-3,#8b93ac)}
 .fh-t[hidden]{display:none}
 `;
@@ -152,7 +151,28 @@ function fields() {
   });
 }
 
-const off = () => root.classList.contains('sw-no-gl') || /^(en|ja|zh-Hans)/.test(root.lang || '');
+const off = () => root.classList.contains('sw-no-gl') || /^zh-(Hans|CN)/i.test(root.lang || '');
+
+/* 英、日介面：畫面上的字已經被翻掉，繁中的式子對不上。每個術語把式子裡的純中文寫法丟給介面詞典翻，
+   翻得出來就加進式子（英文前後不能接字母，Team power 不會比到 Teams）；S6、P1、WL 這類英數寫法原本就比得到。詞典還沒載好時不記住，下一輪再算 */
+let LT = null, LTlang = '';
+const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function terms() {
+  const l = root.lang || '';
+  if (!/^(en|ja)/.test(l)) return TERMS;
+  if (LT && LTlang === l) return LT;
+  const en = /^en/.test(l), tr = x => { try { return APP && APP._introTr ? APP._introTr(x) : x; } catch (e) { return x; } };
+  let any = false;
+  const out = TERMS.map(x => {
+    const alts = x.re.source.replace(/\\s\*/g, ' ').replace(/\(\?<?[!=][^)]*\)/g, '').split('|').filter(a => /[\u3400-\u9fff]/.test(a) && !/[\\[\]()?*+]/.test(a));
+    const loc = [...new Set(alts.map(a => { const t = tr(a); return t && t !== a && t.length < 40 ? t.trim() : ''; }).filter(Boolean))];
+    if (!loc.length) return x;
+    any = true;
+    return Object.assign({}, x, { re: new RegExp(x.re.source + '|' + loc.map(t => en ? '(?<![A-Za-z])' + esc(t) + '(?![A-Za-z])' : esc(t)).join('|')) });
+  });
+  if (any) { LT = out; LTlang = l; }
+  return out;
+}
 const curPage = () => (APP && APP.state && APP.state.page) || '';
 
 function clear() { document.querySelectorAll('.gl-q:not(.fh-q)').forEach(b => b.remove()); used = new Map(); }
@@ -176,9 +196,10 @@ function scan() {
   prune();
   if (used.size >= MAX) return;
   const box = document.querySelector('.sc-page'); if (!box) return;
+  const TT = terms(), maxLen = /^en/.test(root.lang || '') ? MAXLEN * 2 : MAXLEN;   // 英文同一個標籤字數多一倍
   const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, {
     acceptNode(n) {
-      const v = n.nodeValue; if (!v || v.length > MAXLEN || !/\S/.test(v)) return NodeFilter.FILTER_REJECT;
+      const v = n.nodeValue; if (!v || v.length > maxLen || !/\S/.test(v)) return NodeFilter.FILTER_REJECT;
       const p = n.parentElement; if (!p || p.closest(SKIP)) return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT;
     }
@@ -187,7 +208,7 @@ function scan() {
   for (let n = w.nextNode(); n && used.size + adds.length < MAX; n = w.nextNode()) {
     const nx = n.nextSibling; if (nx && nx.nodeType === 1 && nx.classList.contains('gl-q')) continue;
     const v = n.nodeValue;
-    const hit = TERMS.find(x => !used.has(x.q) && !adds.some(a => a.x.q === x.q) && x.re.test(v) && ctxOk(x, n));
+    const hit = TT.find(x => !used.has(x.q) && !adds.some(a => a.x.q === x.q) && x.re.test(v) && ctxOk(x, n));
     if (!hit) continue;
     const p = n.parentElement; if (!p.getClientRects().length) continue;   // 收起來、藏起來的不算
     // 一列一列重複的清單（活動資料的排名獎勵）：問號只標在第一列會像漏標，改放在該區的標題旁

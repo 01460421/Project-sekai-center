@@ -80,6 +80,8 @@ const PAGE_IC = {
   tut: 'book', assistant: 'chat', qa: 'chat', whatsnew: 'grid', updates: 'hist', res: 'link', credits: 'heart', status: 'pulse', android: 'phone', mac: 'laptop', windows: 'desk',
 };
 const ADM_IC = { overview: 'grid', reports: 'flag', rating: 'star', tele: 'pulse', users: 'users', watches: 'bell', ai: 'spark', health: 'shield' };
+/* 計算中心的「計算項目」分頁籤（.subtabs 但用 data-k="ctab"＋data-v，不是 data-p）：以前沒對到圖示，::before 畫成一塊實心方塊 */
+const CALC_IC = { ep: 'calc', eff: 'bars', moyu: 'clock', plan: 'target', mult: 'users', gacha: 'spark', support: 'mega', mysekai: 'cube', stam: 'pulse', rank: 'trophy', ctrl: 'sliders' };
 const AREA_IC = { '': 'grid', 0: 'home', 1: 'flag', 2: 'card', 3: 'calc', 4: 'person', x: 'globe' };
 /* 分組：{第一顆的 id: 小標題}，同一組在模板裡本來就連續排；只有超過 6 顆的列才分 */
 const GROUPS = {
@@ -103,7 +105,7 @@ const C = `${T}[data-tb-c]:not([data-tb-open])`;   // 手機收合中
    · 後台的分頁列（data-tabbar-sticky）黏在頁首下面；手機上「重新整理」排在收合條右邊 */
 const STYLE = `
 :root{${Object.keys(G).map(g => `--tbi-${g}:${svg(g)}`).join(';')}}
-${icRules('.subtabs[data-tb]', PAGE_IC, 'data-p')}${icRules('.adm-tabs[data-tb]', ADM_IC, 'data-v')}${icRules('.up-areas[data-tb]', AREA_IC, 'data-v')}
+${icRules('.subtabs[data-tb]', PAGE_IC, 'data-p')}${icRules('.subtabs[data-tb]', CALC_IC, 'data-k="ctab"][data-v')}${icRules('.adm-tabs[data-tb]', ADM_IC, 'data-v')}${icRules('.up-areas[data-tb]', AREA_IC, 'data-v')}
 ${T}{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;gap:8px;padding-right:0!important;-webkit-mask-image:none!important;mask-image:none!important;contain:none!important}
 ${I}{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:44px;flex:none;white-space:normal;text-align:left;line-height:1.3}
 ${I}[data-tb-ic]::before{content:"";width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:var(--tb-ic) center/contain no-repeat;mask:var(--tb-ic) center/contain no-repeat}
@@ -164,7 +166,8 @@ function sync(el) {
     setA(b, 'data-tb-on', on ? '' : null);
     if (tab) setA(b, 'aria-current', on ? 'true' : null);   // 後台的 role=tab：選中那顆也標 aria-current（判斷選中只看 aria-selected，不然會被自己標的卡住）
     // 圖示畫在 ::before；模板自己畫了圖示的（功能介紹的分類籤）不再加；功能家族分頁籤的 ::before 是各版本選中底色，改畫在原本的序號 .ix 上
-    setA(b, 'data-tb-ic', b.querySelector('svg') || b.querySelector('.ix') ? null : '');
+    // 沒有對應圖示的（新加的分頁、別的列）不加：--tb-ic 沒定義時遮罩無效，::before 會變成一塊 18px 的實心方塊（列印成黑塊）
+    setA(b, 'data-tb-ic', b.querySelector('svg') || b.querySelector('.ix') || !getComputedStyle(b).getPropertyValue('--tb-ic').trim() ? null : '');
     const g = grp && grp[idOf(b)];
     setA(b, 'data-tb-g', g ? tr(g) : null);
     setA(b, 'data-tb-first', g && first ? '' : null); if (g) first = false;
