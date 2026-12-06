@@ -253,7 +253,7 @@ let OM = null;   // 離線播放清單（js/offline.js）
 let A = null, ui = null, open = false, panel = '', poll = 0, raf = 0, lastKey = '', lastPlaying = null, colors = {}, bpmMap = null, asrSet = null, lyrCache = new Map(), lyr = null, lyrActive = -1, userScrollAt = 0, plView = null, cpView = null, cpSort = 'n', cpSongSort = 'old', menu = null, toastT = 0;
 const tr = x => { try { return A && A._introTr ? A._introTr(x) : x; } catch (e) { return x; } };
 /* 音樂波紋（js/viz.js）：開站就先載（引擎建 audio 前要先帶 crossOrigin），全螢幕打開才開始分析、畫 */
-let vizP = null, vizM = null; const viz = fn => { vizP = vizP || import(new URL('/js/viz.js?v=ff2961450c', location.origin).href).then(m => { m.init(A, { tr, toast, loadBpm, curSong }); return (vizM = m); }, () => null); vizP.then(m => { try { m && fn && fn(m); } catch (e) {} }); };
+let vizP = null, vizM = null; const viz = fn => { vizP = vizP || import(new URL('/js/viz.js?v=0a941646d9', location.origin).href).then(m => { m.init(A, { tr, toast, loadBpm, curSong }); return (vizM = m); }, () => null); vizP.then(m => { try { m && fn && fn(m); } catch (e) {} }); };
 const $ = (s, r) => (r || document).querySelector(s);
 const songs = () => (A && A.state && A.state.songs) || [];
 const songById = id => songs().find(x => x.id === +id) || null;
