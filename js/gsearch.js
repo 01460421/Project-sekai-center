@@ -1,0 +1,482 @@
+/* ---------- 全站搜尋（頁首搜尋／⌘K 指令面板）：js/gx.js 開站後才載這支，主程式沒有預算 ----------
+   為什麼：原本的指令面板只用「全形半形、大小寫不分的包含比對」找日文曲名、角色正式名、首頁載過的活動，
+   搜「lost」「goukoku」「告訴你的世界」「ick」「電台」都找不到東西；卡片與劇情根本不在搜尋範圍裡。
+   做法：包住 js/app.js 的 buildCmd()（指令面板每次 render 都會叫它產生結果列），原本的結果照算，
+   再把「頁面與功能、歌曲、角色、卡片、活動、劇情」換成這裡的比對，依類別分組排好交回去 —— 主程式一行不改（js/gx.js 只多一行載入）：
+   · 結果列還是主程式模板畫的那幾顆按鈕（↑↓ 選擇、Enter 開啟、點擊都沿用原本的行為），
+     分組標題與「看更多」的樣子只靠這裡加的 data-* 屬性＋CSS（不插節點，不跟 React 搶 DOM）：
+     組標題是第一列的 ::before（button::after 已被全站拿去放大觸控範圍，不能用），圖示是把標籤膠囊換成 SVG 遮罩
+   · 比對：大小寫、全形半形、片假名平假名、常見標點都不分；繁體簡體互通（data/t2s-chars.js 逐字轉簡體再比）；
+     歌曲用 js/songsearch.js（中文譯名、英文名、暱稱、羅馬拼音）；角色另有日文名、英文名與圈內簡稱（ick、mfy…）
+   · 排序（同一組內）：完全符合 40 ＞ 開頭符合 30 ＞ 包含 20 ＞ 別名／羅馬拼音／附屬欄位命中 11–14；
+     例外：卡片的角色、稀有度、屬性是「篩選字」，完全符合給 24（搜 ick、4星 列出一歌、四星的卡）；多個關鍵字分散命中 15（都完全符合 24）；
+     活動期數完全符合 45；頁面的關鍵字（電台、推角…）完全符合 35。同分時卡片與活動新的在前，其他照資料順序
+   · 組的順序：先看每組第一名落在哪一級（完全／開頭／包含／別名），同一級再照固定順序
+     （指令永遠最上面，接著歌曲、角色、卡片、活動、劇情、頁面與功能、卡池、選曲、教學、預設）：搜 188 先看到活動、搜 lost 先看到歌曲
+   · 每組前 5 筆，超過的話最後一列是「看更多」：有對應頁面的帶著搜尋字跳過去，沒有的就在面板裡展開
+   · 最近搜尋：開了某一筆結果就記下搜尋字（localStorage 'sekai-gs-recent'，最多 8 筆），沒打字時列在最上面，可清除
+   · 資料都是站上既有的索引，第一次打字才載：歌曲別名＋繁簡表（songsearch 那兩份）、卡片索引、劇情目錄（含活動名）、
+     另一個伺服器的榜線資料庫只取活動名（台服看得到日文活動名、日服看得到台服譯名；兩服期數一致）
+   · 效能：連續打字時 debounce（90ms 內又打字就先沿用上一份結果），每次比對用 performance.now() 量，
+     結果放在 window.__gsPerf（last／max／avg／n；base＝主程式原本那份、own＝這裡的比對、parts＝各組耗時，毫秒）；按 Enter 時若還在等，就立刻算好再交給原本的 Enter 處理 */
+
+const DEB = 90, RK = 'sekai-gs-recent', RMAX = 8, CAP = 5;
+const SS_URL = '/js/songsearch.js?v=8da2a9dc4f';
+let APP = null, SS = null, AL = null, TS = null, CARDS = null, CHARAS = null, ST = null, EVALT = null;
+let ver = 0, loading = false, stLoading = false;
+const perf = { last: 0, max: 0, avg: 0, n: 0 };
+
+/* ---------- 正規化（同 js/songsearch.js 的規則，這支自己帶一份，資料還沒載完也能比） ---------- */
+const PUNCT = /[\s　・·'’"“”!！?？.,，、。:：;；~〜～\-‐–—_()（）[\]［］「」『』【】#＃]/g;
+const HAN = /[㐀-鿿]/;
+const kata2hira = s => s.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+function norm(t) {
+  let x = String(t == null ? '' : t);
+  try { x = x.normalize('NFKC'); } catch (e) {}
+  return kata2hira(x.toLowerCase()).replace(PUNCT, '');
+}
+const toS = x => { if (!TS || !x || !HAN.test(x)) return ''; let o = ''; for (const c of x) o += TS.get(c) || c; return o; };
+const loose = r => (SS && SS.loose ? SS.loose(r) : String(r || ''));
+const F = t => { const n = norm(t); return [n, toS(n)]; };   // 一個欄位：[正規化, 簡體版（沒有漢字就是空字串）]
+
+/* ---------- 比對與計分 ---------- */
+function mkQ(raw) {
+  let nf = String(raw || '').trim();
+  try { nf = nf.normalize('NFKC'); } catch (e) {}
+  const toks = nf.split(/\s+/).map(norm).filter(Boolean);
+  const k = toks.join('');
+  const m = /^(?:第|#|ev|event)?\s*(\d{1,4})\s*(?:期)?$/i.exec(nf);
+  return { raw: String(raw || '').trim(), k, t: toS(k), toks: toks.map(x => [x, toS(x), /^[a-z0-9]{2,}$/.test(x) ? loose(x) : '']), r: /^[a-z0-9]{2,}$/.test(k) ? loose(k) : '', ev: m ? +m[1] : 0, one: k.length === 1 && !HAN.test(k) };
+}
+// 一個欄位對整串關鍵字：4 完全符合、3 開頭、2 包含、0 沒有（單一個英數／假名只認完全與開頭，免得一個字母命中一大片）
+function lv(f, Q) {
+  const n = f[0], s = f[1];
+  if (!n) return 0;
+  if (n === Q.k || (Q.t && s && s === Q.t)) return 4;
+  if (n.startsWith(Q.k) || (Q.t && s && s.startsWith(Q.t))) return 3;
+  if (!Q.one && (n.includes(Q.k) || (Q.t && s && s.includes(Q.t)))) return 2;
+  return 0;
+}
+const tokIn = (f, tk) => f[0].includes(tk[0]) || (!!tk[1] && !!f[1] && f[1].includes(tk[1]));
+/* it = { p: 主要名稱欄位, k: 關鍵字欄位, s: 附屬欄位, r: 寬鬆羅馬拼音 } → 分數（0＝不符合） */
+function score(it, Q) {
+  // 先用全部欄位接起來的字串快速排除（大部分項目一次 includes 就知道不符合），符合的才逐欄計分
+  if (it._a == null) { const all = [].concat(it.p, it.k || [], it.s || []); it._a = all.map(f => f[0]).join('\u0001'); it._as = all.map(f => f[1]).join('\u0001'); it._r = (it.r || []).join('\u0001'); }
+  if (Q.toks.length === 1) { if (!it._a.includes(Q.k) && !(Q.t && it._as.includes(Q.t)) && !(Q.r && it._r && it._r.includes(Q.r))) return 0; }
+  else if (!Q.toks.every(tk => it._a.includes(tk[0]) || (!!tk[1] && it._as.includes(tk[1])) || (!!it._r && !!tk[2] && it._r.includes(tk[2])))) return 0;
+  let b = 0;
+  for (const f of it.p) { const l = lv(f, Q); if (l * 10 > b) b = l * 10; }
+  if (b) return b;
+  if (it.k) for (const f of it.k) { const l = lv(f, Q); const v = l === 4 ? 35 : l === 3 ? 25 : l === 2 ? 16 : 0; if (v > b) b = v; }
+  if (b) return b;
+  if (it.s) for (const f of it.s) { const l = lv(f, Q); const v = l === 4 && it.x ? 24 : l ? 10 + l : 0; if (v > b) b = v; }
+  if (!b && Q.r && Q.r.length >= 2 && it.r && it.r.some(x => x.includes(Q.r))) b = 11;
+  if (b) return b;
+  if (Q.toks.length > 1) {   // 「ick 4星」：每個關鍵字各自命中某個欄位
+    const all = [].concat(it.p, it.k || [], it.s || []);
+    if (Q.toks.every(tk => all.some(f => tokIn(f, tk)) || (it.r && !!tk[2] && it.r.some(x => x.includes(tk[2])))))
+      return it.x && Q.toks.every(tk => all.some(f => f[0] === tk[0] || (!!tk[1] && f[1] === tk[1]))) ? 24 : 15;
+  }
+  return 0;
+}
+
+/* ---------- 角色：中日英名＋圈內簡稱（主程式的 CHARA_ID／Q_CHAR 也併進來） ---------- */
+const CH = {
+  1: ['星乃一歌', 'ほしのいちか', 'Ichika Hoshino', 'ick|一歌|いっちゃん'], 2: ['天馬咲希', 'てんまさき', 'Saki Tenma', '咲希'], 3: ['望月穂波', 'もちづきほなみ', 'Honami Mochizuki', 'hnm|穗波'],
+  4: ['日野森志歩', 'ひのもりしほ', 'Shiho Hinomori', 'shh|志步'], 5: ['花里みのり', 'はなさとみのり', 'Minori Hanasato', 'mnr|實乃理'], 6: ['桐谷遥', 'きりたにはるか', 'Haruka Kiritani', 'hrk|遙'],
+  7: ['桃井愛莉', 'ももいあいり', 'Airi Momoi', '愛莉'], 8: ['日野森雫', 'ひのもりしずく', 'Shizuku Hinomori', 'szk|雫'], 9: ['小豆沢こはね', 'あずさわこはね', 'Kohane Azusawa', 'khn|心羽'],
+  10: ['白石杏', 'しらいしあん', 'An Shiraishi', '杏'], 11: ['東雲彰人', 'しののめあきと', 'Akito Shinonome', 'akt|彰人'], 12: ['青柳冬弥', 'あおやぎとうや', 'Toya Aoyagi', 'touya|冬彌'],
+  13: ['天馬司', 'てんまつかさ', 'Tsukasa Tenma', 'tks|司'], 14: ['鳳えむ', 'おおとりえむ', 'Emu Otori', '笑夢'], 15: ['草薙寧々', 'くさなぎねね', 'Nene Kusanagi', '寧寧'],
+  16: ['神代類', 'かみしろるい', 'Rui Kamishiro', '類'], 17: ['宵崎奏', 'よいさきかなで', 'Kanade Yoisaki', 'knd|奏'], 18: ['朝比奈まふゆ', 'あさひなまふゆ', 'Mafuyu Asahina', 'mfy|真冬'],
+  19: ['東雲絵名', 'しののめえな', 'Ena Shinonome', '繪名'], 20: ['暁山瑞希', 'あきやまみずき', 'Mizuki Akiyama', 'mzk|瑞希'], 21: ['初音ミク', 'はつねみく', 'Hatsune Miku', '初音未來|未來|初音|miku'],
+  22: ['鏡音リン', 'かがみねりん', 'Kagamine Rin', '鈴|rin'], 23: ['鏡音レン', 'かがみねれん', 'Kagamine Len', '連|len'], 24: ['巡音ルカ', 'めぐりねるか', 'Megurine Luka', '流歌|luka'],
+  25: ['MEIKO', 'めいこ', 'MEIKO', ''], 26: ['KAITO', 'かいと', 'KAITO', '']
+};
+const ATTR_L = ['帥氣 藍 cool 酷', '快樂 橘 黃 happy', '神秘 紫 mysterious', '可愛 粉 紅 cute', '純真 純潔 綠 pure'];
+const ATTR_N = ['帥氣', '快樂', '神秘', '可愛', '純真'];
+const RAR_L = { 1: '★1 1星 一星', 2: '★2 2星 二星', 3: '★3 3星 三星', 4: '★4 4星 四星 4★', 9: '生日 生日卡 birthday bd' };
+const RAR_N = { 1: '★1', 2: '★2', 3: '★3', 4: '★4', 9: '生日' };
+
+/* ---------- 資料：第一次打字才載 ---------- */
+const srvJp = () => !!(APP && APP.SRV === 'jp');
+const dataUrl = f => (window.scData ? window.scData(f) : new URL('/data/' + f + '?v=' + (((self.SC_DATA_V || {})[f]) || 't'), location.origin).href);
+/* 資料到了：受影響的索引標成過期，稍後（不在打字的那一次 render 裡）重建好再重畫；重建前照用舊的，沒有舊的才當場建 */
+const STALE = new Set();
+let pbT = 0;
+const refresh = () => { try { if (APP && APP.state && APP.state.cmdk && String(APP.state.cmdq || '').trim()) APP.setState({ gsV: ++ver }); } catch (e) {} };
+function bump(keys) {
+  ver++;
+  if (!keys) return refresh();
+  (keys === '*' ? ['pg', 'ch', 'cd', 'sg', 'ev', 'st'] : keys.split(' ')).forEach(k => STALE.add(k));
+  if (!pbT) pbT = setTimeout(prebuild, 16);
+}
+function prebuild() {
+  pbT = 0;
+  try {
+    const t = performance.now();
+    STALE.forEach(k => { delete IX[k]; }); STALE.clear(); IX.sgSrc = null;
+    pageIx(); charIx(); cardIx(); songIx(); evIx(); stIx();
+    // 歌曲的羅馬拼音與別名鍵（js/songsearch.js 的 prep 有快取）也先算好，第一次打字就不用等
+    if (SS && AL) (APP.state.songs || []).forEach(x => SS.prep(x.id, x.title + ' ' + (x.composer || '')));
+    perf.build = +(performance.now() - t).toFixed(1);
+  } catch (e) {}
+  ver++; refresh();
+}
+function load() {
+  if (loading) return; loading = true;
+  import(new URL(SS_URL, location.origin).href).then(m => { SS = m; bump('ch cd sg'); return m.ready(); }).then(al => { AL = al || {}; bump('sg'); }).catch(() => {});
+  import(dataUrl('t2s-chars.js')).then(m => { const S = [...m.S]; TS = new Map([...m.T].map((c, i) => [c, S[i]])); bump('*'); }).catch(() => {});
+  import(dataUrl(srvJp() ? 'cards-index-jp.js' : 'cards-index.js')).then(m => {
+    CARDS = (m.CARDS || []).filter(c => c[8] && c[9] !== 0); CHARAS = m.CHARAS || []; bump('ch cd');
+  }).catch(() => {});
+  try { if (APP.state && !(APP.state.songs || []).length && APP.loadSongs) APP.loadSongs(); } catch (e) {}
+  // 劇情目錄最大（約 95 KB gzip），晚一點、跟另一服的活動名一起抓
+  setTimeout(() => {
+    if (stLoading) return; stLoading = true;
+    import(dataUrl(srvJp() ? 'stories-index-jp.js' : 'stories-index.js')).then(m => { ST = { events: m.ST_EVENTS || [], units: m.ST_UNITS || [], special: m.ST_SPECIAL || [] }; bump('ev st'); }).catch(() => { stLoading = false; });
+    /* 另一服的活動名：榜線資料庫是設定 window.BORDERS_DB 的一般腳本，主程式自己會載本服那份 —— 這裡只當文字抓、挑出 events 那一段，不碰全域 */
+    fetch(dataUrl(srvJp() ? 'borders-db.js' : 'borders-db-jp.js')).then(r => r.ok ? r.text() : '').then(t => {
+      const i = t.indexOf('"events":'), j = i < 0 ? -1 : t.indexOf('],"borders"', i);
+      if (j < 0) return;
+      const m = new Map(); JSON.parse(t.slice(i + 9, j + 1)).forEach(e => { if (e && e.id) m.set(+e.id, String(e.name || '')); });
+      EVALT = m; bump('ev');
+    }).catch(() => {});
+  }, 30);
+}
+
+/* ---------- 索引（資料一變就重建；打字時只做字串比對） ---------- */
+let IX = {};
+function charIx() {
+  if (IX.ch) return IX.ch;
+  const A = APP, names = {};
+  const add = (cid, n) => { if (!n) return; (names[cid] = names[cid] || new Set()).add(String(n)); };
+  Object.keys(CH).forEach(cid => { const c = CH[cid]; add(cid, c[0]); add(cid, c[1]); add(cid, c[2]); add(cid, c[2].split(' ').reverse().join(' ')); add(cid, c[2].split(' ')[0]); c[3].split('|').forEach(x => add(cid, x)); });
+  (CHARAS || A.state.rateChars || []).forEach(c => add(c[0], c[1]));
+  Object.keys(A.CHARA_ID || {}).forEach(n => add(A.CHARA_ID[n], n));
+  Object.keys(A.Q_CHAR || {}).forEach(n => add(A.Q_CHAR[n], n));
+  const out = [];
+  for (let cid = 1; cid <= 26; cid++) {
+    const set = names[cid] || new Set(), c = CH[cid];
+    const full = ((CHARAS || A.state.rateChars || []).find(x => x[0] === cid) || [])[1] || (A.charShort && A.charShort(cid)) || c[0];
+    const fs = [...set].map(F);
+    out.push({ cid, full, jp: c[0], en: c[2], unit: ((CHARAS || []).find(x => x[0] === cid) || [])[2], p: fs, s: [], r: [loose(norm(c[2])), loose(norm(c[2].split(' ').reverse().join('')))] });
+  }
+  return (IX.ch = out);
+}
+function cardIx() {
+  if (IX.cd || !CARDS) return IX.cd || null;
+  const ch = {}; charIx().forEach(c => { ch[c.cid] = c; });
+  const attr = ATTR_L.map(x => x.split(' ').map(F)), rar = {}; Object.keys(RAR_L).forEach(k => { rar[k] = RAR_L[k].split(' ').map(F); });
+  return (IX.cd = CARDS.map(c => { const C = ch[c[1]]; return { c, ch: C, x: 1, p: [F(c[7])], s: (C ? C.p : []).concat(attr[c[3]] || [], rar[c[2]] || []), r: C ? C.r : null }; }));
+}
+function songIx() {
+  const songs = APP.state.songs || [];
+  if (IX.sg && IX.sgSrc === songs) return IX.sg;
+  IX.sgSrc = songs;
+  return (IX.sg = songs.map(x => {
+    const a = (AL && AL[x.id]) || '', i = a.indexOf('|'), names = i < 0 ? [] : a.slice(i + 1).split('|');
+    const p = [F(x.title)], s = names.map(F).concat(x.composer ? [F(x.composer)] : []);
+    return { x, b: x.title + ' ' + (x.composer || ''), tp: { p }, ta: { p: [], s } };
+  }));
+}
+function evIx() {
+  if (IX.ev || !ST) return IX.ev || null;
+  return (IX.ev = ST.events.map(e => { const alt = EVALT && EVALT.get(e[0]); return { e, alt: alt && alt !== e[1] ? alt : '', p: [F(e[1])].concat(alt ? [F(alt)] : []), s: [] }; }));
+}
+function stIx() {
+  if (IX.st || !ST) return IX.st || null;
+  const out = [], U = { light_sound: 'ln', idol: 'mmj', street: 'vbs', theme_park: 'wxs', school_refusal: 'n25', piapro: 'vs' };
+  ST.events.forEach(e => e[4].forEach(ep => out.push({ k: 'event', e, ep, title: ep[1], p: [F(ep[1])] })));
+  ST.units.forEach(u => u[1].forEach(c => c[3].forEach(ep => out.push({ k: 'unit', unit: U[u[0]] || 'vs', c, ep, title: ep[1], p: [F(ep[1])] }))));
+  ST.special.forEach(sp => sp[3].forEach(ep => out.push({ k: 'special', sp, ep, title: ep[1], p: [F(ep[1])] })));
+  return (IX.st = out);
+}
+/* 頁面與功能：主程式的 PAGES、特別專案，加上不是分頁的功能（電台、推角專屬頁、回報問題、播放器） */
+const EXTRA = [
+  ['SEKAI 電台', '依團體、角色、推角或心情無限接歌，換歌之間有 DJ 串場', '電台 radio 推角電台 角色電台 心情電台 dj 串場 接歌', 'radio'],
+  ['推角專屬頁', '推角的卡面、歌曲、劇情、生日倒數與語音，還有推角語音鬧鐘', '推角 推し oshi 本命 鬧鐘 計時器 語音 主題色', 'oshi'],
+  ['回報問題', '資料有誤、功能壞掉或想給建議：附上截圖與診斷資訊送出', '回報 問題 bug 錯誤 壞掉 反映 意見 建議 回饋 report feedback', 'report'],
+  ['音樂播放器', '站內播放器的曲庫：播放清單、看封面選歌、全部歌曲隨機播放', '播放器 音樂 聽歌 曲庫 播放清單 player music playlist', 'lib']
+];
+function pageIx() {
+  if (IX.pg) return IX.pg;
+  const A = APP, out = [];
+  Object.keys(A.PAGES || {}).forEach(p => {
+    if (p === 'hubCom') return;   // 舊的「社群」樞紐，已併進「我的」
+    const [n, sub] = A.PAGES[p], fam = A.famLabel ? A.famLabel(p) : '';
+    out.push({ kind: 'page', id: p, n, sub, p: [F(n)], k: [F(p)].concat(fam && fam !== n ? [F(fam)] : []), s: [F(sub)] });
+  });
+  (A.EXTRA_LINKS || []).forEach(([id, n]) => { if (id === 'x_standby') return; const d = (A.EXTRA_DESC || {})[id] || ''; out.push({ kind: 'extra', id, n, sub: d, p: [F(n)], k: [F(id.slice(2))], s: [F(d)] }); });
+  EXTRA.forEach(([n, sub, kw, act]) => out.push({ kind: 'act', id: act, n, sub, p: [F(n)], k: kw.split(' ').map(F), s: [F(sub)] }));
+  return (IX.pg = out);
+}
+
+/* ---------- 動作 ---------- */
+function clickData(attr) {   // gx.js／report.js 用 document 層級的 click 委派接 data-oshi／data-report：造一顆隱形按鈕點下去
+  const b = document.createElement('button'); b.type = 'button'; b.setAttribute(attr, attr === 'data-oshi' ? '1' : 'gsearch'); b.style.cssText = 'position:fixed;left:-9999px;top:0';
+  document.body.appendChild(b); try { b.click(); } finally { b.remove(); }
+}
+function act(id) {
+  const A = APP; A.setState({ cmdk: false });
+  if (id === 'radio' || id === 'lib') { setTimeout(() => { try { window.dispatchEvent(new CustomEvent('sc-amp-open', { detail: { p: 'lib' } })); } catch (e) {} }, 60); return; }
+  setTimeout(() => clickData(id === 'oshi' ? 'data-oshi' : 'data-report'), 60);
+}
+function openSong(id) {
+  const A = APP;
+  try { A.loadSongBpm && A.loadSongBpm(); A.loadSongMeta && A.loadSongMeta(); } catch (e) {}
+  A.setState({ songId: id, cmdk: false });
+}
+function openStory(it) {
+  const A = APP, ep = it.ep;
+  if (it.k === 'event') { A.go('story', { patch: { stTab: 'event', stEvent: it.e[0] } }); setTimeout(() => A.stOpenRow({ kind: 'event', sid: ep[2], abn: it.e[2], title: ep[1], sub: it.e[1] + ' 第 ' + ep[0] + ' 話' }), 0); }
+  else if (it.k === 'unit') { A.go('story', { patch: { stTab: 'unit', stEvent: 0 } }); setTimeout(() => A.stOpenRow({ kind: 'unit', sid: ep[2], abn: it.c[1], title: ep[1], sub: ((A.UNITS[it.unit] || {}).n || '') + ' ' + ep[0] }), 0); }
+  else { A.go('story', { patch: { stTab: 'special', stEvent: 0 } }); setTimeout(() => A.stOpenRow({ kind: 'special', sid: ep[2], abn: it.sp[2], title: ep[1], sub: it.sp[1] || '特別劇情' }), 0); }
+}
+
+/* ---------- 最近搜尋 ---------- */
+function recentGet() { try { const a = JSON.parse(localStorage.getItem(RK) || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string' && x).slice(0, RMAX) : []; } catch (e) { return []; } }
+function recentAdd(q) {
+  q = String(q || '').trim().slice(0, 60); if (!q) return;
+  const k = norm(q), a = [q].concat(recentGet().filter(x => norm(x) !== k)).slice(0, RMAX);
+  try { localStorage.setItem(RK, JSON.stringify(a)); } catch (e) {}
+}
+function recentClear() { try { localStorage.removeItem(RK); } catch (e) {} }
+function setQ(v) {
+  const A = APP; A.setState({ cmdq: v, cmdi: 0 });
+  const el = A._cmdEl; if (el) { el.value = v; try { el.focus(); } catch (e) {} }
+}
+
+/* ---------- 組結果 ---------- */
+const G = {   // 組：[標題, 固定順序]
+  cmd: ['指令', 0], song: ['歌曲', 1], char: ['角色', 2], card: ['卡片', 3], ev: ['活動', 4], story: ['劇情', 5], page: ['頁面與功能', 6],
+  gacha: ['卡池', 7], epsong: ['選曲', 8], tut: ['教學', 9], preset: ['預設', 10], other: ['其他', 11]
+};
+const PAGE_TAGS = new Set(['開啟', '特別專案', '工具', '彩蛋', '展示', '動畫', '功能', '設定']);
+const DROP_TAGS = new Set(['前往', '角色', '歌曲', '活動']);
+const TAG_G = { '指令': 'cmd', '卡池': 'gacha', '選曲': 'epsong', '教學': 'tut', '預設': 'preset' };
+function moreTarget(g, q, list) {
+  const A = APP;
+  if (g === 'song') return () => A.go('songs', { patch: { sq: q, sp: 1 } });
+  if (g === 'card') return () => A.go('cards', { patch: { dbq: q } });
+  if (g === 'char') return () => A.go('chars', { patch: { dbq: q } });
+  if (g === 'ev') return () => A.go('evinfo', { patch: { eiQ: q } });
+  if (g === 'gacha') return () => A.go('gacha', { patch: { gq: q, gp: 1 } });
+  if (g === 'tut') return () => A.go('tut', { patch: { tq: q, tcat: 'all' } });
+  if (g === 'epsong') return () => A.go('calc', { patch: { ctab: 'ep', epq: q } });
+  if (g === 'story') {
+    // 主線／特別劇情的列表會用搜尋字篩標題；活動劇情的列表篩的是活動名與大綱，篩不到就直接打開第一筆那一期
+    const top = list[0] && list[0].it, unit = list.filter(x => x.it.k === 'unit').length, sp = list.filter(x => x.it.k === 'special').length, ev = list.length - unit - sp;
+    if (unit >= ev && unit >= sp) return () => A.go('story', { patch: { stTab: 'unit', stEvent: 0, dbq: q } });
+    if (sp > ev) return () => A.go('story', { patch: { stTab: 'special', stEvent: 0, dbq: q } });
+    const nq = A.normSong ? A.normSong(q) : q.toLowerCase();
+    const evHit = (ST ? ST.events : []).some(e => (A.normSong ? A.normSong(e[1] + ' ' + e[3]) : (e[1] + e[3]).toLowerCase()).includes(nq));
+    return () => A.go('story', { patch: evHit || !top || top.k !== 'event' ? { stTab: 'event', stEvent: 0, dbq: q } : { stTab: 'event', stEvent: top.e[0], dbq: '' } });
+  }
+  return null;   // 沒有對應頁面：在面板裡展開
+}
+const MORE_DEST = { song: '歌曲清單', card: '卡片圖鑑', char: '角色圖鑑', ev: '活動資料', story: '劇情閱讀器', gacha: '卡池列表', tut: '教學大全', epsong: '計算中心' };
+
+const ROW = {
+  page: it => ({ tag: it.kind === 'page' ? '前往' : it.kind === 'extra' ? '特別專案' : '功能', tagBg: it.kind === 'page' ? '#3f8cf3' : it.kind === 'extra' ? '#c9a24a' : '#16a3a3', main: it.n, sub: it.sub,
+    run: it.kind === 'act' ? () => act(it.id) : () => APP.go(it.id) }),
+  song: x => ({ tag: '歌曲', tagBg: '#8a5cd0', main: x.title, sub: (x.composer || '') + (x.jp ? '・日服' : ''), run: () => openSong(x.id) }),
+  char: it => { const A = APP, u = A.UNIT_OF && it.unit != null ? A.UNIT_OF[it.unit] : '', un = u && A.UNITS[u] ? A.UNITS[u].n : '';
+    return { tag: '角色', tagBg: '#e2618f', main: it.full, sub: [it.jp !== it.full ? it.jp : '', it.en, un, '角色圖鑑'].filter(Boolean).join('・'), run: () => A.go('chars', { patch: { dbPick: { kind: 'char', id: it.cid } } }) }; },
+  card: it => { const c = it.c; return { tag: '卡片', tagBg: '#2f7fd8', main: c[7], sub: [RAR_N[c[2]] || '', it.ch ? it.ch.full : '', ATTR_N[c[3]] || ''].filter(Boolean).join('・'), run: () => APP.go('cards', { patch: { dbPick: { kind: 'card', id: c[0] } } }) }; },
+  ev: it => { const e = it.e; return { tag: '活動', tagBg: '#d9822b', main: e[1] || ('第 ' + e[0] + ' 期'), sub: ['第 ' + e[0] + ' 期', it.alt, '活動資料'].filter(Boolean).join('・'), run: () => { APP.setState({ eiId: e[0], eiQ: '' }); APP.go('evinfo'); } }; },
+  story: it => ({ tag: '劇情', tagBg: '#6b6fd6', main: it.title, run: () => openStory(it),
+    sub: it.k === 'event' ? '活動劇情・' + it.e[1] + '・第 ' + it.ep[0] + ' 話' : it.k === 'unit' ? '主線劇情・' + ((APP.UNITS[it.unit] || {}).n || '') + '・' + it.ep[0] : '特別劇情' + (it.sp[1] ? '・' + it.sp[1] : '') })
+};
+let expanded = new Set(), expQ = '';
+function compute(app, orig, q) {
+  const t0 = performance.now();
+  const A = app, s = A.state, Q = mkQ(q);
+  if (expQ !== Q.k) { expanded = new Set(); expQ = Q.k; }
+  const base = orig.call(A);
+  const t1 = performance.now(); perf.base = +(t1 - t0).toFixed(2);
+  pageIx(); charIx(); cardIx(); songIx(); evIx(); stIx(); perf.inl = +(performance.now() - t1).toFixed(2);   // 索引通常早就建好（prebuild），這裡幾乎是 0
+  if (!Q.k) return base;   // 只打了標點或空白
+  const groups = {}, PT = {}; let tl = performance.now();
+  const lap = k => { const t = performance.now(); PT[k] = +(t - tl).toFixed(1); tl = t; };
+  const put = (g, sc, r, it) => { const L = groups[g] || (groups[g] = []); L.push({ sc, r, it, i: L.length }); };   // r：現成的列，或 (it) => 列
+  // 1) 主程式原本的結果：指令、卡池、選曲、教學、預設照舊；功能／設定／特別專案併進「頁面與功能」；頁面、角色、歌曲、活動改用這裡的
+  const seenMain = new Set();
+  base.forEach((r, i) => {
+    if (DROP_TAGS.has(r.tag)) return;
+    if (PAGE_TAGS.has(r.tag)) {
+      if (seenMain.has(r.main)) return; seenMain.add(r.main);
+      const al = /符合「([^」]*)」/.exec(r.sub || ''), alk = al ? norm(al[1]) : '';
+      put('page', score({ p: [F(r.main)] }, Q) || (alk && (alk === Q.k || (Q.t && toS(alk) === Q.t)) ? 35 : 11), r); return;
+    }
+    put(TAG_G[r.tag] || 'other', TAG_G[r.tag] === 'cmd' ? 50 - i / 100 : 15 - i / 1000, r);
+  });
+  lap('b');
+  // 2) 頁面與功能
+  pageIx().forEach(it => {
+    if (seenMain.has(it.n)) return;
+    const sc = score(it, Q); if (!sc) return;
+    seenMain.add(it.n);
+    put('page', sc, ROW.page, it);
+  });
+  lap('p');
+  // 3) 歌曲（js/songsearch.js 的比對：譯名、英文名、暱稱、羅馬拼音）
+  const qq = SS ? SS.query(q) : null;
+  songIx().forEach(it => {
+    const x = it.x; let sc = score(it.tp, Q);
+    if (!sc) sc = score(it.ta, Q) || (SS && SS.hit(x.id, it.b, qq) ? 11 : 0);
+    if (sc) put('song', sc, ROW.song, x);
+  });
+  lap('s');
+  // 4) 角色
+  charIx().forEach(it => { const sc = score(it, Q); if (sc) put('char', sc, ROW.char, it); });
+  lap('c');
+  // 5) 卡片：卡名、角色（含簡稱、英文名）、稀有度、屬性
+  const cd = cardIx();
+  if (cd) cd.forEach(it => { const sc = score(it, Q); if (sc) put('card', sc + it.c[0] / 1e6, ROW.card, it); });
+  lap('d');
+  // 6) 活動：期數、台服名、日服名
+  const ev = evIx();
+  if (ev) ev.forEach(it => { const sc = Q.ev && Q.ev === it.e[0] ? 45 : score(it, Q); if (sc) put('ev', sc + it.e[0] / 1e5, ROW.ev, it); });
+  lap('e');
+  // 7) 劇情：活動劇情每一話、主線、特別劇情的標題
+  const st = stIx();
+  if (st) st.forEach(it => { const sc = score(it, Q); if (sc) put('story', sc, ROW.story, it); });
+  lap('t');
+  // 8) 排序、分組、截斷、看更多
+  const keys = Object.keys(groups).filter(g => groups[g].length);
+  keys.forEach(g => groups[g].sort((a, b) => b.sc - a.sc || a.i - b.i));
+  const lvOf = g => Math.min(4, Math.floor(groups[g][0].sc / 10));
+  keys.sort((a, b) => (a === 'cmd' ? -1 : b === 'cmd' ? 1 : 0) || lvOf(b) - lvOf(a) || G[a][1] - G[b][1]);
+  const out = [];
+  keys.forEach(g => {
+    const L = groups[g], n = L.length, open = expanded.has(g), lim = open ? 40 : CAP;
+    L.slice(0, lim).forEach((x, j) => { const r = typeof x.r === 'function' ? x.r(x.it) : x.r; if (j === 0) { r._gh = G[g][0]; r._gn = n; } r._g = g; out.push(r); });
+    if (n > CAP) {
+      const go = moreTarget(g, Q.raw, L);
+      if (go) out.push({ tag: '看更多', tagBg: '#8b93ac', main: '看更多（共 ' + n + ' 筆）', sub: '到' + MORE_DEST[g] + '看全部', run: go, _g: g, _gm: 1 });
+      else out.push({ tag: '看更多', tagBg: '#8b93ac', main: open ? '收起' : '看更多（共 ' + n + ' 筆）', sub: open ? '' : '在這裡展開', run: () => { if (open) expanded.delete(g); else expanded.add(g); bump(''); }, _g: g, _gm: 1, _keep: 1 });
+    }
+  });
+  // 開了某一筆就記進最近搜尋（展開／收起不算）
+  out.forEach(r => { if (r._keep || r._wrapped) return; const run = r.run; r._wrapped = 1; r.run = () => { recentAdd(Q.raw); return run(); }; });
+  lap('o'); perf.parts = PT;   // 各段耗時（b 原本結果整理、p 頁面、s 歌曲、c 角色、d 卡片、e 活動、t 劇情、o 排序輸出）
+  const t2 = performance.now(), ms = t2 - t0;
+  perf.own = +(t2 - t1).toFixed(2); perf.rows = out.length; perf.q = Q.raw;
+  perf.last = +ms.toFixed(2); perf.max = Math.max(perf.max, perf.last); perf.ownMax = Math.max(perf.ownMax || 0, perf.own);
+  perf.avg = +((perf.avg * perf.n + ms) / (perf.n + 1)).toFixed(2); perf.n++;
+  (perf.list = perf.list || []).push(perf.base + '+' + perf.own + (perf.inl > 1 ? '(ix ' + perf.inl + ')' : '')); if (perf.list.length > 40) perf.list.shift();   // 主程式原本那份＋這裡的比對（毫秒）
+  return out;
+}
+function emptyView(base) {
+  const rec = recentGet();
+  if (!rec.length) return base;
+  const out = rec.map((t, i) => ({ tag: '最近搜尋', tagBg: '#8b93ac', main: t, sub: '再搜一次', run: () => setQ(t), _gh: i === 0 ? '最近搜尋' : '', _gn: 0, _gk: 'recent' }));
+  out.push({ tag: '清除', tagBg: '#8b93ac', main: '清除最近搜尋', sub: '', run: () => { recentClear(); bump(''); try { APP.setState({ gsV: ver }); } catch (e) {} }, _gm: 1, _gk: 'clear' });
+  if (base[0]) base[0]._gh = base[0].tag === '最近' ? '最近前往' : '建議';
+  return out.concat(base);
+}
+
+/* ---------- 包住主程式 ---------- */
+let cur = { key: null, out: null, q: null }, seenQ = '', seenAt = 0, burst = false, pendT = 0;
+const depsOf = (s, q) => [q, ver, s.songs, s.evList, s.gachas, s.epSongs, s.tutQA, s.aliasV, s.recent, s.rateChars];
+const same = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]);
+function flush() {
+  if (!pendT) return; clearTimeout(pendT); pendT = 0; burst = false;
+  try { const out = APP.buildCmd(); APP._cmd = out.map(r => (r.tagFg = APP.fgOn(r.tagBg), r)); } catch (e) {}
+}
+function wrap(app) {
+  const orig = app.buildCmd;
+  app.buildCmd = function () {
+    const s = this.state, q = String(s.cmdq || '').trim();
+    if (!s.cmdk) return orig.call(this);
+    if (!q) { const deps = depsOf(s, ''); if (cur.q === '' && same(cur.key, deps)) return cur.out; const o = emptyView(orig.call(this)); cur = { key: deps, out: o, q: '' }; attach(); return o; }
+    load();
+    const deps = depsOf(s, q);
+    if (same(cur.key, deps)) return cur.out;
+    const t = performance.now();
+    if (q !== seenQ) { burst = t - seenAt < DEB; seenQ = q; seenAt = t; }
+    if (burst && cur.out && cur.q && cur.q !== q) {   // 連續打字：先沿用上一份，停手 DEB 毫秒後再算
+      clearTimeout(pendT); pendT = setTimeout(() => { pendT = 0; burst = false; try { this.setState({ gsV: ++ver }); } catch (e) {} }, DEB);
+      return cur.out;
+    }
+    let out;
+    try { out = compute(this, orig, q); } catch (e) { out = orig.call(this); }
+    cur = { key: depsOf(s, q), out, q };
+    attach();
+    return out;
+  };
+  const oc = app.openCmd;
+  if (typeof oc === 'function') app.openCmd = function () { const r = oc.apply(this, arguments); attach(); return r; };
+  // Enter 時如果還在 debounce：立刻算好，原本的 Enter（onCmdKey 讀 this._cmd）就會開到正確的那一筆
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && pendT && e.target && e.target.closest && e.target.closest('.cmdk')) flush(); }, true);
+}
+
+/* ---------- 分組標題、看更多、鍵盤選取時捲動：只加屬性，不動節點 ---------- */
+let mo = null, moEl = null, raf = 0, lastSel = -1;
+const tr = x => { try { return APP && APP._introTr ? APP._introTr(x) : x; } catch (e) { return x; } };
+function decorate() {
+  raf = 0;
+  const list = document.getElementById('cmdk-list'); if (!list) return;
+  const rows = list.querySelectorAll('.cmdk-row'), C = APP._cmd || [];
+  let sel = -1;
+  rows.forEach(b => {
+    const i = +b.getAttribute('data-i'), r = C[i];
+    const gh = r && r._gh ? tr(r._gh) + (r._gn ? ' · ' + r._gn : '') : '';
+    if (gh) { if (b.getAttribute('data-gh') !== gh) b.setAttribute('data-gh', gh); } else if (b.hasAttribute('data-gh')) b.removeAttribute('data-gh');
+    const gk = r ? (r._gk || (r._gm ? 'more' : '')) : '';
+    if (gk) { if (b.getAttribute('data-gk') !== gk) b.setAttribute('data-gk', gk); } else if (b.hasAttribute('data-gk')) b.removeAttribute('data-gk');
+    if (b.getAttribute('aria-selected') === 'true') sel = i;
+  });
+  if (sel !== lastSel) {
+    lastSel = sel;
+    const el = sel >= 0 && document.getElementById('cmdk-o' + sel);
+    if (el) { const lr = list.getBoundingClientRect(), r = el.getBoundingClientRect(), pad = el.hasAttribute('data-gh') ? 26 : 4;
+      if (sel === 0) list.scrollTop = 0; else if (r.top - pad < lr.top) list.scrollTop -= lr.top - r.top + pad; else if (r.bottom > lr.bottom) list.scrollTop += r.bottom - lr.bottom + 4; }
+  }
+}
+const sched = () => { if (!raf) raf = requestAnimationFrame(decorate); };
+function attach() {
+  requestAnimationFrame(() => {
+    const list = document.getElementById('cmdk-list');
+    if (list && list !== moEl) {
+      if (mo) mo.disconnect();
+      moEl = list; lastSel = -1;
+      mo = new MutationObserver(sched);
+      mo.observe(list, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-selected', 'data-i'] });
+    }
+    sched();
+  });
+}
+
+const IC = (d, sw) => 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="' + (sw || 2) + '" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>') + '")';
+const CSS = `
+.cmdk>div:not(#cmdk-list){flex-shrink:0}
+.cmdk #cmdk-list{flex:1 1 auto;min-height:0}
+#cmdk-list .cmdk-row[data-gh]{position:relative;margin-top:28px}
+#cmdk-list .cmdk-row[data-gh]:first-child{margin-top:22px}
+#cmdk-list .cmdk-row[data-gh]::before{content:attr(data-gh);position:absolute;left:18px;right:18px;top:-21px;font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--text-3);pointer-events:none;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--border);padding-bottom:3px}
+#cmdk-list .cmdk-row[data-gk]>span:first-child{font-size:0!important;padding:0!important;width:16px;height:16px;border-radius:0!important;background:var(--text-3)!important;
+  -webkit-mask:var(--gs-ic) center/contain no-repeat;mask:var(--gs-ic) center/contain no-repeat}
+#cmdk-list .cmdk-row[data-gk=more]{padding-top:8px;padding-bottom:8px}
+#cmdk-list .cmdk-row[data-gk=more] .cmdk-main{font-size:13px;color:var(--accent-deep,var(--accent))}
+#cmdk-list .cmdk-row[data-gk=more]>span:first-child{background:var(--accent-deep,var(--accent))!important;--gs-ic:${IC('<path d="M5 12h14M13 6l6 6-6 6"/>')}}
+#cmdk-list .cmdk-row[data-gk=recent]>span:first-child{--gs-ic:${IC('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>')}}
+#cmdk-list .cmdk-row[data-gk=clear]>span:first-child{--gs-ic:${IC('<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>')}}
+#cmdk-list .cmdk-row[data-gk=clear] .cmdk-main{font-size:13px;color:var(--text-2);font-weight:700}
+@media (max-width:640px){
+  #cmdk-list .cmdk-row{flex-wrap:wrap;row-gap:2px;padding:10px 14px;min-height:48px}
+  #cmdk-list .cmdk-row .cmdk-main{flex:1 1 0}
+  #cmdk-list .cmdk-row .cmdk-sub{display:block;flex:1 0 100%;max-width:none;order:5;padding-left:0}
+  #cmdk-list .cmdk-row[data-gh]::before{left:14px;right:14px}
+  #cmdk-list .cmdk-row[data-gk] .cmdk-sub:empty{display:none}
+}`;
+
+export function mount(app) {
+  if (!app || app.__gsOn || typeof app.buildCmd !== 'function') return;
+  app.__gsOn = true; APP = app;
+  window.__gsPerf = perf;
+  if (!document.getElementById('gs-css')) { const st = document.createElement('style'); st.id = 'gs-css'; st.textContent = CSS; document.head.appendChild(st); }
+  wrap(app);
+  if (app.state && app.state.cmdk) { try { app.setState({ gsV: ++ver }); } catch (e) {} }
+}
