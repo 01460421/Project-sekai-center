@@ -281,9 +281,22 @@ function oshiInit() {
 /* js/app.js 開站後呼叫：交給播放器（js/amp.js）掛上主程式 */
 export function boot(app) {
   if (APP) return; APP = app; swFill(true); oshiBoot();
-  import(new URL('/js/amp.js?v=3dca47c110', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
+  import(new URL('/js/amp.js?v=8cf7b1a615', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
   import(new URL('/js/gloss.js?v=9efe2332ef', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 術語後面的小問號（點了跳教學）
   import(new URL('/js/hires.js?v=18734da081', location.origin).href).then(m => m.mount()).catch(() => {});   // 放大顯示的歌曲封面換高畫質原圖
+  import(new URL('/js/songsearch.js?v=65fa4d85d6', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 歌曲搜尋也比對中文譯名、英文名、暱稱與羅馬拼音
+  import(new URL('/js/colframe.js?v=396d37b2a0', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 收集室邊框分頁：依活動分組＋預覽圖
+  /* 日服現況（日服模式的首頁）的「新曲」封面：點了開那首歌的詳情。模板上是 onSongDetail（設 songId），
+     但那一頁沒載曲庫、詳情視窗會是空的 —— 這裡先接手：載好曲庫再開；曲庫裡真的沒有這首就到歌曲清單用曲名搜 */
+  document.addEventListener('click', e => {
+    const el = e.target && e.target.closest && e.target.closest('.jn-song[data-id]'); if (!el || !APP || e.target.closest('a')) return;   // 封面上的 YouTube 小連結照常開
+    e.stopPropagation(); e.preventDefault();
+    const id = +el.dataset.id, t = el.getAttribute('data-t') || '', has = () => (APP.state.songs || []).some(x => x.id === id);
+    const open = () => { if (has()) { try { APP.loadSongBpm(); APP.loadSongMeta(); } catch (er) {} APP.setState({ songId: id }); } else { APP.go('songs'); APP.setState({ sq: t, sp: 1 }); } };
+    if (has()) return open();
+    Promise.resolve(APP.loadSongs()).catch(() => {}).then(() => { let n = 0; const w = () => (has() || ++n > 40 || !APP.state.songLoad) ? open() : setTimeout(w, 150); w(); });
+  }, true);
+  import(new URL('/js/ytlink.js?v=d5a0d2fdd5', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 全站歌曲旁的 YouTube 小連結、歌曲詳情的 YouTube 按鈕
   // 劇情閱讀器標題列的「廣播劇」按鈕（模板上的 data-drama）：第一次按才載 js/drama.js
   document.addEventListener('click', e => {
     const b = e.target && e.target.closest && e.target.closest('[data-drama]'); if (!b) return;

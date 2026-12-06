@@ -344,6 +344,7 @@
               <span style="position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,14,28,.35);color:#fff;font-size:13px">{{ r.icon }}</span>
             </button>
             <div class="u-fm8"><div style="font-size:14px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.title }}</div><div style="font-size:11px;color:var(--text-3);margin-top:2px">{{ r.sub }}</div></div>
+            <span data-yt-q="{{ r.title }}" style="display:contents"></span>
             <a href="{{ r.url }}" target="_blank" rel="noopener" download aria-label="下載 mp3：{{ r.title }}" title="下載 mp3（跨站檔案可能改成在新分頁開啟）" style="flex:none;display:inline-flex;align-items:center;min-height:36px;font-size:12px;font-weight:700;color:var(--text-2);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:6px 12px">下載</a>
           </div>
         </sc-for>

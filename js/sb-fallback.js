@@ -4,7 +4,8 @@
    ・確認 sekai.best 真的連不上（探測請求失敗，或同一頁連續 3 張失敗）→ 之後新出現的圖直接改走鏡像，
      不再先撞一次 sekai.best；記在 sessionStorage 10 分鐘
    ・fetch() 抓 sekai.best 的 JSON／劇本也一樣：失敗就改抓鏡像（鏡像有開 CORS）
-   ・台服素材（sekai-tc-assets）也對到鏡像的同一個路徑：歌曲封面、卡面兩服是同一張圖；台服獨有的圖鏡像沒有就藏起來 */
+   ・台服素材（sekai-tc-assets）也對到鏡像的同一個路徑：歌曲封面、卡面兩服是同一張圖；台服獨有的圖鏡像沒有就藏起來
+   ・角色 Q 版小頭像鏡像沒有：改用本站 img/gx/sd_<角色>.webp */
 (function () {
   var HOST = 'https://storage.sekai.best/';
   var FROMS = [HOST + 'sekai-jp-assets/', HOST + 'sekai-tc-assets/'];
@@ -21,8 +22,13 @@
   function markDown() {
     try { sessionStorage.setItem(KEY, String(Date.now())); } catch (e) {}
   }
+  // 角色 Q 版小頭像（character_sd_l/chr_sp_1～26）兩個鏡像都沒有，但站上 img/gx/ 存了同一批圖：直接換成本站的，
+  // 不再藏起來（以前收集室、卡片圖鑑的角色篩選鈕在 sekai.best 連不上時，頭像位置會空一大塊）
+  var SD = /\/character\/character_sd_l\/chr_sp_(\d+)\.webp(?:[?#].*)?$/;
   function alt(u) {
     if (typeof u !== 'string') return '';
+    var sd = SD.exec(u);
+    if (sd && +sd[1] >= 1 && +sd[1] <= 26 && (u.indexOf(FROMS[0]) === 0 || u.indexOf(FROMS[1]) === 0)) return '/img/gx/sd_' + sd[1] + '.webp';
     for (var i = 0; i < FROMS.length; i++) if (u.indexOf(FROMS[i]) === 0) return TO + u.slice(FROMS[i].length);
     return '';
   }

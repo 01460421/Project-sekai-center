@@ -1800,7 +1800,7 @@ class Component extends DCLogic {
   /* ---------- 封面選歌（js/songpick.js，按下才載入）：各頁選歌共用，看封面挑 ---------- */
   async pickSong(o) {
     try {
-      const m = await import('./js/songpick.js?v=789b88e062');
+      const m = await import('./js/songpick.js?v=747a23dd23');
       m.openSongPick(Object.assign({ tr: x => this._introTr(x), songs: this.state.songs }, o));
     } catch (e) { this._toast('選歌視窗載入失敗，重新整理再試一次'); }
   }
@@ -3506,7 +3506,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=6adc7c7e2b';
+      el.src = './js/core.js?v=6b3c561552';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -7602,7 +7602,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=1824c50291').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=79a467d091').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=00d84cb95e').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=79a467d091').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -9833,7 +9833,7 @@ class Component extends DCLogic {
     if (p === 'status') this.loadStatus();
     if (p === 'recap') setTimeout(() => this.loadRecap(), 0);   // 等網址帶來的 recapEv 先套上
     if (p === 'accuracy') this.loadAccuracy();
-    const show = () => this.setState(Object.assign(pre, { page: p, sheet: false, cmdk: false, homeCfg: false }), () => {
+    const show = () => this.setState(Object.assign(pre, { page: p, sheet: false, cmdk: false, homeCfg: false }, opts && opts.patch), () => {
       // 側欄目前頁捲進視野（側欄長到要捲的時候才有感）；桌機進圖鑑頁直接聚焦搜尋框
       // 只捲側欄自己，而且要扣掉黏在頂端的 Logo＋搜尋列；以前用 scrollIntoView 會連帶把頂部捲出視野
       try { const nav = !this.state.mobile && document.querySelector('.side-nav'), b = nav && nav.querySelector('button[data-p="' + (this.famOf(p) || p) + '"]');
@@ -10460,7 +10460,7 @@ class Component extends DCLogic {
         if (seenC.has(cid) || !hits(nm)) return;
         seenC.add(cid);
         const short = this.charShort(cid);
-        add(lvl(nm, 96) || 70, { tag: '角色', tagBg: '#e2618f', main: nm, sub: (short && short !== nm ? short + '・' : '') + '角色圖鑑', run: () => { this.go('chars'); this.setState({ dbPick: { kind: 'char', id: cid } }); } });
+        add(lvl(nm, 96) || 70, { tag: '角色', tagBg: '#e2618f', main: nm, sub: (short && short !== nm ? short + '・' : '') + '角色圖鑑', run: () => this.go('chars', { patch: { dbPick: { kind: 'char', id: cid } } }) });
       });
       /* 歌曲：曲名或作曲者（歌曲清單用 data/songs-index.js，打開搜尋時就先載好） */
       (s.songs || []).filter(x => hits(x.title + ' ' + (x.composer || ''))).slice(0, 6).forEach(x => {
@@ -14070,7 +14070,7 @@ class Component extends DCLogic {
       onSdCat: e => this.setState({ schedCat: e.currentTarget.dataset.v, schedMore: 0 }),
       onSdMore: () => this.setState({ schedMore: (+this.state.schedMore || 0) + 1 }),
       // 卡池列整列可點開 PU 詳情；列裡的「第 N 期」連結不要連帶觸發
-      onDbRelatedStop: e => { e.stopPropagation && e.stopPropagation(); const d = e.currentTarget.dataset; let patch = {}; try { patch = JSON.parse(d.patch || '{}'); } catch (er) {} this.setState({ dbPick: null, songId: null, gachaGid: null }); this.go(d.p); this.setState(Object.assign({ dbN: 48 }, patch)); },
+      onDbRelatedStop: e => { e.stopPropagation && e.stopPropagation(); const d = e.currentTarget.dataset; let patch = {}; try { patch = JSON.parse(d.patch || '{}'); } catch (er) {} this.setState({ dbPick: null, songId: null, gachaGid: null }); this.go(d.p, { patch: Object.assign({ dbN: 48 }, patch) }); },
       onSdHero: () => this.setState({ schedHero: !this.state.schedHero }),
       onSdMiss: () => this.setState({ schedMiss: !this.state.schedMiss, schedMore: 0 }),
       onSdRetry: () => { this._schedP = null; this.setState({ schedErr: '' }); this.loadSched(); },
@@ -14859,7 +14859,8 @@ class Component extends DCLogic {
       onBcMore: () => this.setState(st => ({ bcN: (st.bcN || 8) + 8 })),
       onCdTrained: e => this.setState({ cdTrained: e.currentTarget.dataset.v === '1' }),
       onReload: () => { try { location.reload(); } catch (e) {} },
-      /* 相關連結：關掉目前的視窗、換頁、再套篩選（go() 進圖鑑頁會先清掉搜尋，所以 patch 要在它之後） */
+      /* 相關連結：關掉目前的視窗、換頁、再套篩選。patch 交給 go() 併進換頁那一筆 setState（排在清掉搜尋與 dbPick 之後）：
+         以前是 go() 之後再 setState，但有換頁轉場（View Transitions）時 go() 的換頁晚一拍才套用，會把剛設好的 dbPick 清掉 → 點相關卡片只到卡片圖鑑、沒開那張卡 */
       // 榜線資料庫的列：點了直接看那一期的歷代排名（最終前百＋各段榜線）
       onBdbRow: e => { const id = e.currentTarget.dataset.id; if (!id) return; this.go('rank'); this.setState({ rankTab: 'past', pastEv: id, pastQuery: '' }); this.loadEvList(); this.loadPast(id); },
       onBdbClear: () => this.setState({ bdbType: [], bdbUnit: [], bdbDays: [], bdbAttr: [], bdbChara: [] }),
@@ -14867,8 +14868,7 @@ class Component extends DCLogic {
         const d = e.currentTarget.dataset; let patch = {};
         try { patch = JSON.parse(d.patch || '{}'); } catch (er) {}
         this.setState({ dbPick: null, songId: null, gachaGid: null });
-        this.go(d.p);
-        this.setState(Object.assign({ dbN: 48 }, patch));
+        this.go(d.p, { patch: Object.assign({ dbN: 48 }, patch) });
       },
       onErrClose: () => this.setState({ errBar: false }),
       onDbPick: e => { const d = e.currentTarget.dataset; this.setState({ dbPick: { kind: d.kind, id: d.num ? +d.id : d.id } }); if (d.kind === 'card') { this.loadCardParams(); this.setState({ cardLv: 0 }); if (this.SRV !== 'jp') { this.loadEvInfo(); this.loadCostumes(); } } if (d.kind === 'char') this.loadCardX(); },   // 角色詳情的相關卡片要釋出日排序、標未上線
