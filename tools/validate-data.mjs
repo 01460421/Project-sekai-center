@@ -2,7 +2,7 @@
 // 為什麼：榜線模型曾因 WL 終章的 character: null 靜靜壞掉五週，卡面指紋停在 #1271 幾個月——
 // 建置腳本「跑完」不代表「產出對」。這裡只檢查形狀與基本數量（不是內容對不對），壞了就非零結束。
 // 用法：node tools/validate-data.mjs            全部檢查
-//       node tools/validate-data.mjs history   只檢查某一組（stamps／songs／cards／events／borders／model／accuracy／history／syslog／i18n／jp）
+//       node tools/validate-data.mjs history   只檢查某一組（stamps／songs／cards／events／borders／model／accuracy／history／syslog／changelog／i18n／jp）
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
@@ -132,6 +132,15 @@ if (want('syslog')) {
   ok(S.length >= 100, 'syslog：至少 100 則', S.length);
   ok(S.every(u => /^\d{4}\/\d\d\/\d\d$/.test(u.d) && u.t && u.s), 'syslog：每則有日期、標題、內容');
   ok(S.every((u, i) => !i || u.d <= S[i - 1].d), 'syslog：日期由新到舊');
+}
+if (want('changelog')) {
+  // 功能介紹頁的功能卡（js/whatsnew.js 依 cat 分組）：每張都要有分類、標題、說明與要去的頁
+  const C = (await mod('data/changelog.js')).CHANGELOG || [];
+  const CATS = ['event', 'rank', 'db', 'song', 'karaoke', 'tool', 'me', 'help'];
+  ok(C.length >= 40, 'changelog：至少 40 張功能卡', C.length);
+  ok(C.every(c => CATS.includes(c.cat)), 'changelog：每張都有 cat（' + CATS.join('／') + '）', C.filter(c => !CATS.includes(c.cat)).map(c => c.title));
+  ok(C.every(c => c.title && c.desc && c.to && c.cta), 'changelog：每張有標題、說明、to、cta', C.filter(c => !(c.title && c.desc && c.to && c.cta)).map(c => c.title));
+  ok(C.every(c => !c.d || /^\d{4}\/\d\d\/\d\d$/.test(c.d)), 'changelog：上線日 d 是 YYYY/MM/DD');
 }
 if (want('i18n')) {
   for (const f of ['data/i18n-en.js', 'data/i18n-ja.js']) {

@@ -1,0 +1,91 @@
+<!-- isUpdates（更新紀錄）這一頁的模板。殼層 app.html 在 isUpdates 成立時才抓這個檔（js/app.js 的 loadTpl）。
+     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>）；值來自 js/whatsnew.js 的 wnLog()（進頁才載），資料是 data/syslog.js。
+     以前放在功能介紹頁的下半部，2026/12 拆成獨立一頁。 -->
+<style>
+.up{display:flex;flex-direction:column;gap:12px;animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1)}
+.up .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.up-q{position:relative;display:flex;align-items:center}
+.up-q>.ic{position:absolute;left:15px;color:var(--text-3);pointer-events:none}
+.up-q input{flex:1;min-width:0;min-height:46px;padding:11px 44px 11px 42px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;outline:none;box-shadow:var(--sh-xs)}
+.up-q input:focus{border-color:var(--accent)}
+.up-x{position:absolute;right:8px;width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--card-2);color:var(--text-3);cursor:pointer}
+.up-x .ic{width:14px;height:14px}
+.up-fl{display:flex;align-items:center;gap:8px;min-width:0}
+.up-fl>.lbl{flex:none;font-size:12px;font-weight:700;color:var(--text-3)}
+.up-areas{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.up-a{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;flex:none}
+.up-a .n{font-family:var(--font-num);font-size:11px;color:var(--text-3)}
+.up-a[aria-pressed="true"]{background:var(--cta);border-color:transparent;color:#fff}
+.up-a[aria-pressed="true"] .n{color:rgba(255,255,255,.82)}
+/* 不橫滑：手機由 js/tabbar.js（data-tabbar）收成「目前：○○ 切換」，點開是全部功能區的格子 */
+@media (max-width:640px){.up-fl>.lbl{display:none}.up-areas{flex:1}}
+.up-sum{font-size:12px;color:var(--text-3);padding:0 4px}
+.up-mon{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs)}
+/* 月份標題黏在頁首下面：長長一串往下捲時知道自己在哪個月 */
+.up-mh{position:sticky;top:var(--head-h,58px);z-index:5;display:flex;align-items:baseline;gap:10px;margin:0;padding:12px 18px 10px;border-bottom:1px solid var(--border);border-radius:var(--r-lg) var(--r-lg) 0 0;background:color-mix(in oklab,var(--card) 94%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:15px;font-weight:800;color:var(--ink)}
+.up-mh .n{font-size:12px;font-weight:700;color:var(--text-3)}
+.up-list{list-style:none;margin:0;padding:2px 18px 6px}
+.up-it{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;padding:11px 0;border-top:1px solid var(--border)}
+.up-it:first-child{border-top:0}
+.up-it[data-same="true"]{border-top-style:dashed}
+.up-d{font-family:var(--font-num);font-size:12px;font-weight:800;color:var(--accent-deep);padding-top:2px}
+.up-it[data-same="true"] .up-d{visibility:hidden}
+.up-t{font-size:14px;font-weight:800;color:var(--ink);line-height:1.5}
+.up-s{margin-top:3px;font-size:13px;line-height:1.7;color:var(--text-2)}
+.up-go{display:inline-flex;align-items:center;gap:4px;min-height:32px;margin-top:6px;padding:4px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}
+.up-go:hover{border-color:var(--accent)}
+.up-go .ic{width:13px;height:13px}
+.up-more{width:100%;min-height:44px;padding:10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:800;cursor:pointer;font-family:inherit}
+@media (max-width:520px){.up-list{padding:2px 14px 6px}.up-mh{padding:11px 14px 9px}.up-it{grid-template-columns:44px minmax(0,1fr);gap:10px}}
+.up-link{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs)}
+.up-link span{flex:1;min-width:180px;font-size:13px;color:var(--text-2);line-height:1.6}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="up-i-q" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="up-i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="up-i-go" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="up-i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/></symbol>
+</svg>
+<div class="up">
+  <div class="up-q">
+    <svg class="ic" aria-hidden="true"><use href="#up-i-q"></use></svg>
+    <input type="search" enterkeyhint="search" aria-label="搜尋更新紀錄" placeholder="搜尋更新（例：播放器、練歌房）" value="{{ upQ }}" onInput="{{ onField }}" data-k="upQ">
+    <sc-if value="{{ upQ }}"><button type="button" class="up-x" onClick="{{ onClearField }}" data-k="upQ" aria-label="清除搜尋"><svg class="ic" aria-hidden="true"><use href="#up-i-x"></use></svg></button></sc-if>
+  </div>
+  <sc-if value="{{ upReady }}">
+    <div class="up-fl">
+      <span class="lbl">功能區</span>
+      <div class="up-areas" data-tabbar role="group" aria-label="功能區">
+        <sc-for list="{{ upAreas }}" as="a" hint-placeholder-count="7">
+          <button type="button" class="up-a" onClick="{{ onUpArea }}" data-v="{{ a.v }}" aria-pressed="{{ a.on }}">{{ a.label }}<span class="n">{{ a.n }}</span></button>
+        </sc-for>
+      </div>
+    </div>
+    <div class="up-sum">{{ upSum }}</div>
+    <sc-if value="{{ upNone }}"><div class="empty">找不到符合的更新紀錄，換個關鍵字或功能區試試。</div></sc-if>
+    <sc-for list="{{ upMonths }}" as="m" hint-placeholder-count="2">
+      <section class="up-mon" aria-label="{{ m.label }}">
+        <h2 class="up-mh">{{ m.label }}<span class="n">{{ m.n }}</span></h2>
+        <ol class="up-list">
+          <sc-for list="{{ m.items }}" as="u" hint-placeholder-count="6">
+            <li class="up-it" data-same="{{ u.same }}">
+              <span class="up-d">{{ u.day }}</span>
+              <div>
+                <div class="up-t">{{ u.t }}</div>
+                <div class="up-s">{{ u.s }}</div>
+                <sc-if value="{{ u.go }}"><button type="button" class="up-go" onClick="{{ onGo }}" data-p="{{ u.to }}"><span>前往</span><span>{{ u.pn }}</span><svg class="ic" aria-hidden="true"><use href="#up-i-go"></use></svg></button></sc-if>
+              </div>
+            </li>
+          </sc-for>
+        </ol>
+      </section>
+    </sc-for>
+    <sc-if value="{{ upMoreOn }}"><button type="button" class="up-more" onClick="{{ onUpMore }}">{{ upMore }}</button></sc-if>
+  </sc-if>
+  <sc-if value="{{ wnLoading }}"><div class="empty">讀取中…</div></sc-if>
+  <div class="up-link">
+    <svg class="ic" aria-hidden="true" style="color:var(--accent-deep)"><use href="#up-i-grid"></use></svg>
+    <span><b style="color:var(--ink)">找某個功能在哪裡？</b>「功能介紹」依分類列出全站功能，點了直接前往。</span>
+    <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="whatsnew">所有功能一覽 →</button>
+  </div>
+</div>

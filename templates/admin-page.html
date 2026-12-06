@@ -9,7 +9,7 @@
     </sc-if>
     <sc-if value="{{ admOk }}">
       <!-- 儀表板分頁 -->
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px">
+      <div data-tabbar-sticky style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px">
         <div class="adm-tabs chips-scroll" role="tablist" aria-label="後台分頁" style="margin-bottom:0">
           <sc-for list="{{ dashTabs }}" as="t" hint-placeholder-count="5">
             <button type="button" role="tab" onClick="{{ onDashTab }}" data-v="{{ t.v }}" class="adm-tab" aria-selected="{{ t.on }}">{{ t.n }}</button>

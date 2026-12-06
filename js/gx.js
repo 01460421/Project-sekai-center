@@ -314,6 +314,7 @@ export function boot(app) {
   petSync();
   import(new URL('/js/report.js?v=3f975b7070', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 站內「回報問題」：表單、診斷資訊收集、後台「使用者回報」分頁
   import(new URL('/js/tips.js?v=230f874d88', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新功能小提示（播放器曲庫、劇情閱讀器、練歌房、快速開關旁的小氣泡）＋首頁「這週新功能」卡片
+  import(new URL('/js/tabbar.js?v=6777344d39', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 分頁籤不再橫滑：全部列出（手機格子＋「目前：○○ 切換」收合條）、圖示、分組（.subtabs、後台分頁、data-tabbar）
   if (window.__atest) setTimeout(() => import(new URL('/js/audiotest.js?v=2a7cd17bfa', location.origin).href).then(m => m.run(app)).catch(() => {}), 1500);   // 播放診斷（iPad 播不出聲時用）
 }
 

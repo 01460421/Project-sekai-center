@@ -50,7 +50,7 @@ await ctx.addInitScript(() => { try { localStorage.setItem('sekai-intro', 'off')
 const p = await ctx.newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
 const name = id => (src.match(new RegExp('^\\s{4}' + id + ':\\s*\\[\'([^\']*)\'', 'm')) || [])[1];
-const sample = ['songs', 'borderdb', 'hubDb', 'calendar', 'exchanges', 'profile', 'tut', 'deckpro', 'favs'];
+const sample = ['songs', 'borderdb', 'hubDb', 'calendar', 'exchanges', 'profile', 'tut', 'deckpro', 'favs', 'whatsnew', 'updates'];
 for (const id of sample) {
   await p.goto(BASE + map[id], { waitUntil: 'load' }); await p.waitForTimeout(2500);
   const t = await p.title(), path = new URL(p.url()).pathname;
@@ -62,7 +62,14 @@ for (const [old, id] of [['/songs', 'songs'], ['/borderdb', 'borderdb'], ['/cost
   const path = new URL(p.url()).pathname;
   if (path !== map[id]) bad(`舊網址 ${old} 載入後是 ${path}，應該換成 ${map[id]}`);
 }
+// 更新紀錄以前在功能介紹頁的下半部：舊連結（#log、?tab=log）要開到新的更新紀錄頁
+for (const old of ['/me/help/whatsnew#log', '/app.html?page=whatsnew&tab=log']) {
+  await p.goto(BASE + old, { waitUntil: 'load' }); await p.waitForTimeout(2500);
+  const t = await p.title(), u = new URL(p.url());
+  if (!t.includes(name('updates'))) bad(`舊網址 ${old} 的標題是「${t}」，應該開到「${name('updates')}」`);
+  if (u.pathname.startsWith('/me/') && u.pathname !== map.updates) bad(`舊網址 ${old} 載入後是 ${u.pathname}，應該換成 ${map.updates}`);
+}
 if (errs.length) bad('JS 錯誤：' + errs.slice(0, 3).join(' | '));
 await b.close();
-console.log((fail ? 'FAIL' : 'ok  ') + ` 網址：${Object.keys(map).length} 頁、${Object.keys(redir).length} 條舊網址導向、瀏覽器抽測 ${sample.length + 3} 個路徑`);
+console.log((fail ? 'FAIL' : 'ok  ') + ` 網址：${Object.keys(map).length} 頁、${Object.keys(redir).length} 條舊網址導向、瀏覽器抽測 ${sample.length + 5} 個路徑`);
 process.exit(fail ? 1 : 0);

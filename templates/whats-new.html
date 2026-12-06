@@ -1,57 +1,119 @@
-<!-- isWhatsNew 這一頁的模板。殼層 app.html 在 isWhatsNew 成立時才抓這個檔（js/app.js 的 loadTpl）。
-     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
-  <div style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column;gap:13px">
-    <div style="padding:16px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:linear-gradient(135deg,color-mix(in oklab,var(--accent) 12%,var(--card)),var(--card));box-shadow:var(--sh-xs)">
-      <div class="u-ffc0">所有功能一覽</div>
-      <div style="font-size:12px;color:var(--text-3);margin-top:4px;line-height:1.6">本站 App 版的完整功能列表，點各卡片按鈕可直接前往該功能。</div>
+<!-- isWhatsNew（功能介紹）這一頁的模板。殼層 app.html 在 isWhatsNew 成立時才抓這個檔（js/app.js 的 loadTpl）。
+     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>）；功能卡的值來自 js/whatsnew.js 的 wnFeat()（進頁才載），
+     更新紀錄拆到 templates/updates.html（page=updates）。 -->
+<style>
+.wn{display:flex;flex-direction:column;gap:12px;animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1)}
+.wn .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wn-q{position:relative;display:flex;align-items:center}
+.wn-q>.ic{position:absolute;left:15px;color:var(--text-3);pointer-events:none}
+.wn-q input{flex:1;min-width:0;min-height:46px;padding:11px 44px 11px 42px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;outline:none;box-shadow:var(--sh-xs)}
+.wn-q input:focus{border-color:var(--accent)}
+.wn-x{position:absolute;right:8px;width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--card-2);color:var(--text-3);cursor:pointer}
+.wn-x .ic{width:14px;height:14px}
+.wn-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--text-3);padding:0 4px}
+/* 分類籤：黏在頁首下面；手機一排橫滑 */
+.wn-bar{position:sticky;top:var(--head-h,58px);z-index:20;margin:0 -4px;padding:6px 4px;background:color-mix(in oklab,var(--bg) 90%,transparent);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4)}
+.wn-cats{display:flex;flex-wrap:wrap;gap:6px}
+.wn-cat{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:6px 13px 6px 11px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;flex:none;transition:background .15s,color .15s,border-color .15s}
+.wn-cat .ic{width:16px;height:16px}
+.wn-cat .n{font-family:var(--font-num);font-size:11px;font-weight:700;color:var(--text-3)}
+.wn-cat:hover{border-color:var(--border-2,var(--border));color:var(--ink)}
+.wn-cat[aria-current="true"]{background:var(--cta);border-color:transparent;color:#fff}
+.wn-cat[aria-current="true"] .n{color:rgba(255,255,255,.82)}
+.wn-cat[data-off="true"]{opacity:.45}
+/* 不橫滑：桌機一排換行；手機由 js/tabbar.js（data-tabbar）收成「目前：○○ 切換」，點開是全部分類的格子 */
+/* 每一類：標題列可收合 */
+.wn-sec{display:flex;flex-direction:column;gap:10px}
+.wn-sh{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 12px;border:0;border-radius:var(--r-md);background:transparent;color:var(--ink);text-align:left;cursor:pointer;font-family:inherit}
+.wn-sh:hover{background:color-mix(in oklab,var(--accent) 7%,transparent)}
+.wn-sh .ic{width:20px;height:20px;color:var(--accent-deep)}
+.wn-sh b{font-size:16px;font-weight:800;white-space:nowrap}
+.wn-sh .n{font-family:var(--font-num);font-size:12px;font-weight:700;color:var(--text-3);border:1px solid var(--border);border-radius:999px;padding:1px 8px}
+.wn-sh .d{flex:1;min-width:0;font-size:12px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wn-sh .cv{width:18px;height:18px;color:var(--text-3);transition:transform .2s}
+.wn-sh[aria-expanded="false"] .cv{transform:rotate(-90deg)}
+@media (max-width:520px){.wn-sh .d{display:none}.wn-sh .cv{margin-left:auto}}
+.wn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px}
+.wn-card{display:flex;flex-direction:column;gap:7px;min-width:0;padding:14px 16px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);color:var(--text);text-align:left;cursor:pointer;font-family:inherit;transition:transform .22s,box-shadow .22s,border-color .22s}
+.wn-card:hover{transform:translateY(-2px);box-shadow:var(--sh-sm);border-color:var(--border-2,var(--border))}
+.wn-card:active{transform:scale(.985)}
+.wn-ct{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wn-ct b{font-size:15px;font-weight:800;color:var(--ink)}
+.wn-cd{font-size:13px;line-height:1.7;color:var(--text-2)}
+.wn-cf{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:4px}
+.wn-fam{font-size:11px;font-weight:700;color:var(--text-3);border:1px solid var(--border);border-radius:999px;padding:2px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.wn-go{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:12px;font-weight:800;color:var(--accent-deep);white-space:nowrap}
+.wn-go .ic{width:14px;height:14px}
+.wn-link{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs)}
+.wn-link span{flex:1;min-width:180px;font-size:13px;color:var(--text-2);line-height:1.6}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="wn-i-event" viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 4h11.5l-2.2 4.2 2.2 4.3H5"/></symbol>
+  <symbol id="wn-i-rank" viewBox="0 0 24 24"><path d="M6 20v-8M12 20V5M18 20v-5M3.5 20h17"/></symbol>
+  <symbol id="wn-i-db" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/></symbol>
+  <symbol id="wn-i-song" viewBox="0 0 24 24"><path d="M9 18V5.5l11-2.5v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+  <symbol id="wn-i-karaoke" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></symbol>
+  <symbol id="wn-i-tool" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></symbol>
+  <symbol id="wn-i-me" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.8 20.5a7.2 7.2 0 0 1 14.4 0"/></symbol>
+  <symbol id="wn-i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.4M12 17.2h.01"/></symbol>
+  <symbol id="wn-i-q" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="wn-i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="wn-i-cv" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="wn-i-go" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="wn-i-log" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></symbol>
+</svg>
+<div class="wn">
+  <div class="wn-q">
+    <svg class="ic" aria-hidden="true"><use href="#wn-i-q"></use></svg>
+    <input type="search" enterkeyhint="search" aria-label="搜尋功能" placeholder="搜尋功能（例：電台、練歌、榜線）" value="{{ wnQ }}" onInput="{{ onField }}" data-k="wnQ">
+    <sc-if value="{{ wnQ }}"><button type="button" class="wn-x" onClick="{{ onClearField }}" data-k="wnQ" aria-label="清除搜尋"><svg class="ic" aria-hidden="true"><use href="#wn-i-x"></use></svg></button></sc-if>
+  </div>
+  <sc-if value="{{ wnReady }}">
+    <div class="wn-bar">
+      <nav class="wn-cats" data-tabbar aria-label="功能分類">
+        <sc-for list="{{ wnCats }}" as="c" hint-placeholder-count="8">
+          <button type="button" class="wn-cat" onClick="{{ onWnCat }}" data-c="{{ c.id }}" data-off="{{ c.off }}"><svg class="ic" aria-hidden="true"><use href="#wn-i-{{ c.id }}"></use></svg>{{ c.label }}<span class="n">{{ c.n }}</span></button>
+        </sc-for>
+      </nav>
     </div>
-    <!-- 功能卡排在更新紀錄前面（頁首寫的就是功能一覽）；寬螢幕排成多欄 -->
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px">
-      <sc-for list="{{ changelog }}" as="c" hint-placeholder-count="6">
-        <div style="padding:15px 17px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);transition:transform .25s,box-shadow .25s" style-hover="transform:translateY(-2px);box-shadow:var(--sh-sm)">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span style="font-size:11px;font-weight:700;color:var(--text-2);border:1px solid var(--border);padding:2px 9px;border-radius:999px">{{ c.fam }}</span>
-            <span class="u-ffc16">{{ c.title }}</span>
+    <div class="wn-meta">{{ wnMeta }}</div>
+    <sc-if value="{{ wnNone }}"><div class="empty">找不到符合的功能。換個關鍵字試試，或到「更新紀錄」搜尋最近的改動。</div></sc-if>
+    <sc-for list="{{ wnGroups }}" as="g" hint-placeholder-count="8">
+      <section class="wn-sec" id="wn-{{ g.id }}" data-c="{{ g.id }}" aria-label="{{ g.label }}">
+        <button type="button" class="wn-sh" onClick="{{ onWnFold }}" data-c="{{ g.id }}" aria-expanded="{{ g.open }}" aria-label="{{ g.foldLabel }}">
+          <svg class="ic" aria-hidden="true"><use href="#wn-i-{{ g.id }}"></use></svg><b>{{ g.label }}</b><span class="n">{{ g.n }}</span><span class="d">{{ g.desc }}</span><svg class="ic cv" aria-hidden="true"><use href="#wn-i-cv"></use></svg>
+        </button>
+        <sc-if value="{{ g.open }}">
+          <div class="wn-grid">
+            <sc-for list="{{ g.items }}" as="c" hint-placeholder-count="6">
+              <button type="button" class="wn-card" onClick="{{ onWnGo }}" data-p="{{ c.to }}">
+                <span class="wn-ct"><b>{{ c.title }}</b><sc-if value="{{ c.isNew }}"><span class="new new-q">NEW</span></sc-if></span>
+                <span class="wn-cd">{{ c.desc }}</span>
+                <span class="wn-cf"><span class="wn-fam">{{ c.fam }}</span><span class="wn-go">{{ c.cta }}<svg class="ic" aria-hidden="true"><use href="#wn-i-go"></use></svg></span></span>
+              </button>
+            </sc-for>
           </div>
-          <div style="font-size:13px;color:var(--text-2);margin-top:8px;line-height:1.7">{{ c.desc }}</div>
-          <button type="button" onClick="{{ onGo }}" data-p="{{ c.to }}" style="margin-top:11px;padding:8px 16px;border:none;border-radius:999px;background:var(--cta);color:#fff;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 3px 10px rgba(37,125,220,.24)">{{ c.cta }} →</button>
-        </div>
-      </sc-for>
-    </div>
-    <div class="intro-card" style="position:relative;overflow:hidden;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:radial-gradient(120% 140% at 85% 0%,#25307a 0%,#0e1336 55%,#070a18 100%);color:#eef2ff;box-shadow:var(--sh-sm)">
-      <div style="position:relative;font-size:16px;font-weight:800;letter-spacing:.04em">開場動畫專場</div>
-      <div style="position:relative;font-size:12px;color:rgba(238,242,255,.92);text-shadow:0 1px 2px rgba(0,0,0,.45);margin-top:4px;margin-bottom:13px;line-height:1.7">六色流星匯聚、上千顆角色代表色的光粒子排出站名；角色生日那天換成壽星的顏色，活動期間帶出活動名稱與剩餘時間。每天第一次從首頁進站時自動播一次，隨時可以略過。專場模式可以一看再看：點畫面讓粒子炸開換下一個字、拖曳攪動粒子。</div>
-      <div style="position:relative;display:flex;flex-wrap:wrap;gap:9px">
-        <button type="button" onClick="{{ onIntroPlay }}" style="padding:9px 18px;border:none;border-radius:999px;background:linear-gradient(135deg,#4455dd,#ee1166 55%,#ff9900);color:#fff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px -10px #ee1166">▶︎ 播放動畫專場</button>
-        <button type="button" role="switch" onClick="{{ onIntroAuto }}" aria-checked="{{ introAutoOn }}" style="padding:9px 16px;border:1px solid rgba(255,255,255,.25);border-radius:999px;background:rgba(255,255,255,.08);color:#fff;font-size:13px;font-weight:700;cursor:pointer">{{ introAutoLabel }}</button>
-      </div>
-    </div>
-    <!-- 外觀設定只留在「設定 → 外觀」一份（以前這裡也放一份，兩邊文案不同）；這裡放捷徑 -->
-    <div class="set-card" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs)">
-      <span style="flex:1;min-width:200px;font-size:13px;color:var(--text-2);line-height:1.6"><b style="color:var(--ink)">顯示版本、配色風格、視覺模式</b>都在 設定 → 外觀 調整。</span>
-      <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="settings">到設定調整 →</button>
-    </div>
-    <div style="padding:16px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs)">
-      <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:2px">系統更新</div>
-      <div style="font-size:12px;color:var(--text-3);margin-bottom:12px;line-height:1.6">近期的功能新增與修正紀錄。</div>
-      <sc-for list="{{ syslog }}" as="u" hint-placeholder-count="6">
-        <div style="display:flex;gap:11px;padding:9px 0;border-top:1px solid var(--border)">
-          <span style="flex:none;font-size:11px;font-weight:800;color:var(--accent-deep);font-family:var(--font-num);padding-top:2px;min-width:74px">{{ u.d }}</span>
-          <span style="min-width:0">
-            <span style="display:block;font-size:13px;font-weight:800;color:var(--ink)">{{ u.t }}</span>
-            <span style="display:block;margin-top:3px">
-              <sc-for list="{{ u.pts }}" as="pt" hint-placeholder-count="2">
-                <span style="display:flex;gap:6px;font-size:12px;color:var(--text-2);line-height:1.6"><span style="flex:none;color:var(--accent-deep)">・</span><span>{{ pt }}</span></span>
-              </sc-for>
-              <sc-if value="{{ u.hasMore }}">
-                <button type="button" onClick="{{ onSysToggle }}" data-k="{{ u.k }}" aria-expanded="{{ u.open }}" style="display:inline-flex;align-items:center;min-height:32px;margin-top:2px;padding:6px 0;border:none;background:none;color:var(--accent-deep);font-size:11px;font-weight:700;cursor:pointer;font-family:inherit">{{ u.moreText }}</button>
-              </sc-if>
-            </span>
-          </span>
-        </div>
-      </sc-for>
-      <sc-if value="{{ sysMoreBtn }}">
-        <button type="button" onClick="{{ onSysMore }}" style="width:100%;margin-top:9px;padding:9px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:700;cursor:pointer">顯示更早的 {{ sysMoreN }} 筆 ▾</button>
-      </sc-if>
+        </sc-if>
+      </section>
+    </sc-for>
+  </sc-if>
+  <sc-if value="{{ wnLoading }}"><div class="empty">讀取中…</div></sc-if>
+  <div class="wn-link">
+    <svg class="ic" aria-hidden="true" style="color:var(--accent-deep)"><use href="#wn-i-log"></use></svg>
+    <span><b style="color:var(--ink)">想知道最近改了什麼？</b>每一次的功能新增與修正都在「更新紀錄」，可以依月份、功能區查。</span>
+    <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="updates">看更新紀錄 →</button>
+  </div>
+  <div class="intro-card" style="position:relative;overflow:hidden;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:radial-gradient(120% 140% at 85% 0%,#25307a 0%,#0e1336 55%,#070a18 100%);color:#eef2ff;box-shadow:var(--sh-sm)">
+    <div style="position:relative;font-size:16px;font-weight:800;letter-spacing:.04em">開場動畫專場</div>
+    <div style="position:relative;font-size:12px;color:rgba(238,242,255,.92);text-shadow:0 1px 2px rgba(0,0,0,.45);margin-top:4px;margin-bottom:13px;line-height:1.7">六色流星匯聚、上千顆角色代表色的光粒子排出站名；角色生日那天換成壽星的顏色，活動期間帶出活動名稱與剩餘時間。每天第一次從首頁進站時自動播一次，隨時可以略過。專場模式可以一看再看：點畫面讓粒子炸開換下一個字、拖曳攪動粒子。</div>
+    <div style="position:relative;display:flex;flex-wrap:wrap;gap:9px">
+      <button type="button" onClick="{{ onIntroPlay }}" style="padding:9px 18px;border:none;border-radius:999px;background:linear-gradient(135deg,#4455dd,#ee1166 55%,#ff9900);color:#fff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px -10px #ee1166">▶︎ 播放動畫專場</button>
+      <button type="button" role="switch" onClick="{{ onIntroAuto }}" aria-checked="{{ introAutoOn }}" style="padding:9px 16px;border:1px solid rgba(255,255,255,.25);border-radius:999px;background:rgba(255,255,255,.08);color:#fff;font-size:13px;font-weight:700;cursor:pointer">{{ introAutoLabel }}</button>
     </div>
   </div>
+  <!-- 外觀設定只留在「設定 → 外觀」一份；這裡放捷徑 -->
+  <div class="set-card" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs)">
+    <span style="flex:1;min-width:200px;font-size:13px;color:var(--text-2);line-height:1.6"><b style="color:var(--ink)">顯示版本、配色風格、視覺模式</b>都在 設定 → 外觀 調整。</span>
+    <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="settings">到設定調整 →</button>
+  </div>
+</div>
