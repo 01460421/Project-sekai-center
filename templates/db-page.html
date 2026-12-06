@@ -450,6 +450,8 @@
               <div style="font-size:16px;font-weight:800;color:var(--ink);line-height:1.4">{{ rdTitle }}</div>
               <div style="font-size:12px;color:var(--text-3);margin-top:2px">{{ rdSub }}<span style="margin-left:8px">{{ rdCount }}</span></div>
             </div>
+            <!-- 廣播劇：全螢幕自動演出（js/gx.js 接 data-drama 的點擊，第一次按才載 js/drama.js） -->
+            <sc-if value="{{ rdCount }}"><button type="button" data-drama="1" aria-label="廣播劇模式：自動播放這一話" title="廣播劇模式：自動播放這一話" style="flex:none;align-self:center;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:7px 15px 7px 12px;border:0;border-radius:999px;background:var(--cta);color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="flex:none"><path d="M7 4.8v14.4a1 1 0 0 0 1.5.86l11.6-7.2a1 1 0 0 0 0-1.72L8.5 3.94A1 1 0 0 0 7 4.8z" fill="currentColor"></path></svg>廣播劇</button></sc-if>
           </div>
           <sc-if value="{{ rdJpNote }}"><div role="note" style="margin-bottom:10px;padding:9px 13px;border:1px solid color-mix(in oklab,#f59e0b 45%,var(--border));border-radius:var(--r-md);background:color-mix(in oklab,#f59e0b 9%,var(--card));color:var(--text-2);font-size:12px;line-height:1.6">{{ rdJpNote }}</div></sc-if>
           <sc-if value="{{ rdHasErr }}"><div style="padding:14px;border:1px solid var(--border);border-radius:var(--r-md);background:color-mix(in oklab,#e0576a 10%,var(--card));color:var(--text-2);font-size:13px;line-height:1.6">{{ rdErr }}<br><span class="u-c10">這段劇情可能還沒在素材庫上架，或台服尚未實裝。</span></div></sc-if>
