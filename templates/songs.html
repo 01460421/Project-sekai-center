@@ -3,11 +3,11 @@
   <div class="u-a3">
     <div style="display:flex;flex-wrap:wrap;gap:9px;margin-bottom:12px">
       <span style="position:relative;flex:1;min-width:190px;display:flex">
-      <input type="search" enterkeyhint="search" aria-label="搜尋曲名、譯名、羅馬拼音、作曲者" placeholder="搜尋曲名、譯名、羅馬拼音、作曲者…" value="{{ sq }}" onInput="{{ onField }}" data-k="sq" style="flex:1;min-width:0;padding:11px 40px 11px 17px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;min-height:44px;outline:none;box-shadow:var(--sh-xs)" style-focus="border-color:var(--accent)">
+      <input type="search" enterkeyhint="search" aria-label="搜尋曲名、譯名、羅馬拼音、作曲者" placeholder="曲名／譯名／羅馬拼音" value="{{ sq }}" onInput="{{ onField }}" data-k="sq" style="flex:1;min-width:0;padding:11px 36px 11px 14px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;min-height:44px;outline:none;box-shadow:var(--sh-xs)" style-focus="border-color:var(--accent)">
         <sc-if value="{{ sq }}"><button type="button" onClick="{{ onClearField }}" data-k="sq" aria-label="清除搜尋" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:none;border-radius:50%;background:var(--card-2);color:var(--text-3);font-size:12px;cursor:pointer">✕</button></sc-if>
       </span>
       <select aria-label="排序" value="{{ ssort }}" onChange="{{ onField }}" data-k="ssort" style="padding:11px 15px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;min-height:44px;cursor:pointer;outline:none;box-shadow:var(--sh-xs)">
-        <option value="id">ID 由小到大</option><option value="new">最新加入</option><option value="master">難度 高→低</option><option value="masterAsc">難度 低→高</option><option value="bpm">BPM 高→低</option><option value="bpmAsc">BPM 低→高</option><option value="len">歌長 長→短</option><option value="lenAsc">歌長 短→長</option>
+        <option value="id">依實裝順序</option><option value="new">最新加入</option><option value="master">難度 高→低</option><option value="masterAsc">難度 低→高</option><option value="bpm">BPM 高→低</option><option value="bpmAsc">BPM 低→高</option><option value="len">歌長 長→短</option><option value="lenAsc">歌長 短→長</option>
       </select>
       <button type="button" class="set-btn set-btn-p" onClick="{{ onShuffleAll }}" title="隨機連續播放全曲庫" style="min-height:44px;font-size:13px;font-weight:800">隨機播放</button>
       <div role="group" aria-label="檢視方式" style="display:inline-flex;gap:3px;padding:4px;border:1px solid var(--border);border-radius:999px;background:var(--card-2)">
@@ -17,23 +17,27 @@
     </div>
     <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px">
       <sc-for list="{{ songUnitChips }}" as="u" hint-placeholder-count="7">
-        <button type="button" onClick="{{ onSet }}" data-k="su" data-v="{{ u.v }}" aria-pressed="{{ u.on }}" title="{{ u.full }}" style="display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:7px 15px;border:1px solid {{ u.bd }};border-radius:999px;background:{{ u.bg }};color:{{ u.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.95)">
+        <button type="button" onClick="{{ onSet }}" data-k="su" data-v="{{ u.v }}" aria-pressed="{{ u.on }}" class="dbc" title="{{ u.full }}" style="display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:7px 15px;border:1px solid {{ u.bd }};border-radius:999px;background:{{ u.bg }};color:{{ u.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.95)">
           <span style="width:8px;height:8px;border-radius:50%;background:{{ u.dot }}"></span><sc-if value="{{ u.nic }}"><img src="{{ u.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ u.n }}
         </button>
       </sc-for>
     </div>
     <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px">
       <sc-for list="{{ songSvChips }}" as="u" hint-placeholder-count="3">
-        <button type="button" onClick="{{ onSet }}" data-k="sv" data-v="{{ u.v }}" aria-pressed="{{ u.on }}" style="min-height:36px;padding:6px 13px;border:1px solid {{ u.bd }};border-radius:999px;background:{{ u.bg }};color:{{ u.fg }};font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">{{ u.n }}</button>
+        <button type="button" onClick="{{ onSet }}" data-k="sv" data-v="{{ u.v }}" aria-pressed="{{ u.on }}" class="dbc" style="min-height:36px;padding:6px 13px;border:1px solid {{ u.bd }};border-radius:999px;background:{{ u.bg }};color:{{ u.fg }};font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">{{ u.n }}</button>
       </sc-for>
     </div>
-    <div style="font-size:12px;color:var(--text-3);margin-bottom:9px;font-family:var(--font-num)">{{ songCount }}</div>
+    <div class="db-cnt" style="margin-bottom:6px">{{ songCount }}</div>
+    <!-- 難度圖例：每格只有顏色＋等級，第一次看不知道是哪個難度；APPEND 是另一套玩法（多指、可滑動）的譜面，等級另外算，所以排在 MASTER 後面、數字可能比較小 -->
+    <sc-if value="{{ songList }}">
+    <div class="sd-legend" aria-hidden="true"><span style="--c:#3fbf57">EA EASY</span><span style="--c:#4599e8">NO NORMAL</span><span style="--c:#f0a020">HA HARD</span><span style="--c:#f45c9a">EX EXPERT</span><span style="--c:#8e3ce6">MA MASTER</span><span class="ap" style="--c:#ee4499">AP APPEND</span><small>APPEND（白框）是另一套多指玩法的譜面，等級另計，所以排在 MASTER 後面</small></div>
+    </sc-if>
 
     <sc-if value="{{ songList }}">
     <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);overflow:hidden">
       <sc-if value="{{ isDesktop }}">
         <div style="display:grid;grid-template-columns:{{ songCols }};gap:12px;padding:11px 16px;background:var(--card-2);font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.7px">
-          <span>ID</span><span>曲名</span><span>團體</span><span>難度</span>
+          <span>ID</span><span>曲名</span><span>團體</span><span class="sd-head"><b>EA</b><b>NO</b><b>HA</b><b>EX</b><b>MA</b><b>AP</b></span>
         </div>
       </sc-if>
       <sc-for list="{{ songRows }}" as="s" hint-placeholder-count="8">
@@ -43,12 +47,12 @@
           <span style="display:flex;flex-wrap:wrap;gap:4px">
             <sc-if value="{{ s.jpTag }}"><span title="日服限定，台服尚未實裝" style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#3f8cf3;color:#fff">日服</span></sc-if>
             <sc-for list="{{ s.units }}" as="u" hint-placeholder-count="1">
-              <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:{{ u.c }};color:{{ u.t }}"><sc-if value="{{ u.nic }}"><img src="{{ u.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ u.n }}</span>
+              <span class="su-chip" style="--u:{{ u.c }}"><sc-if value="{{ u.nic }}"><img src="{{ u.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ u.n }}</span>
             </sc-for>
           </span>
           <span style="display:flex;flex-wrap:nowrap;gap:3px">
             <sc-for list="{{ s.diffs }}" as="d" hint-placeholder-count="3">
-              <span title="{{ d.n }}" aria-label="{{ d.n }} {{ d.v }}" style="min-width:24px;box-shadow:{{ d.ring }};text-align:center;font-size:11px;font-weight:800;padding:2px 5px;border-radius:var(--r-sm);color:{{ d.fg }};font-family:var(--font-num);background:{{ d.c }}">{{ d.v }}</span>
+              <span class="sd-cell" title="{{ d.n }}" aria-label="{{ d.n }} {{ d.v }}" style="box-shadow:{{ d.ring }};color:{{ d.fg }};background:{{ d.c }};visibility:{{ d.vis }}">{{ d.v }}</span>
             </sc-for>
             <span data-yt-song="{{ s.id }}" data-yt-k="end" style="display:contents"></span>
           </span>
@@ -100,7 +104,7 @@
     <sc-if value="{{ songPager }}">
     <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-top:16px">
       <button type="button" class="set-btn" onClick="{{ onPage }}" data-k="sp" data-d="-1" disabled="{{ spFirst }}" aria-label="上一頁" style="min-height:40px;padding:9px 20px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)">← 上頁</button>
-      <span style="font-size:13px;color:var(--text-3);font-family:var(--font-num);font-weight:700">{{ songPageLabel }}</span>
+      <span class="db-cnt" style="font-size:13px!important;font-weight:700">{{ songPageLabel }}</span>
       <button type="button" class="set-btn" onClick="{{ onPage }}" data-k="sp" data-d="1" disabled="{{ spLast }}" aria-label="下一頁" style="min-height:40px;padding:9px 20px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)">下頁 →</button>
     </div>
     </sc-if>

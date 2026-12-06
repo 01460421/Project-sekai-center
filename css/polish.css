@@ -372,3 +372,82 @@ iframe[data-ok]+.ifr-sk{display:none}
 :root .ei-rk{font-family:inherit;letter-spacing:0}
 .cal-add:not([open])>summary .chv{transform:none}.cal-add[open]>summary .chv{transform:rotate(180deg)}
 .wls-ev[aria-expanded="false"]>.chv{transform:none}.wls-ev[aria-expanded="true"]>.chv{transform:rotate(180deg)}
+/* ===== 圖鑑、卡池、歌曲、練歌房（審查 B） ===== */
+/* 分頁籤：名稱不斷行（「服裝圖鑑」以前一個字一行）；手機 4 顆以內的分段鈕不畫圖示（收集室以前畫成黑方塊），NEW 縮成右上角小圓點（文字留給讀屏） */
+:root .subtabs[data-tb]>.subtab{white-space:nowrap}
+@media (max-width:640px){:root .subtabs[data-tb][data-tb-open]>.subtab{white-space:normal}}
+@media (max-width:600px){
+  :root .subtabs[data-tb]:not([data-tb-c]):not(:has(>:nth-child(5)))>*{position:relative}
+  :root .subtabs[data-tb]:not([data-tb-c]):not(:has(>:nth-child(5)))>[data-tb-ic]::before{display:none}
+  :root .subtabs[data-tb]:not([data-tb-c]) .new:not([aria-label]){position:absolute;top:6px;right:6px;width:7px;height:7px;min-width:0;padding:0;margin:0!important;font-size:0;border-radius:50%;background:var(--accent-solid);box-shadow:none}
+  :root .subtabs[data-tb]:not([data-tb-c]) [data-tb-on] .new:not([aria-label]){background:currentColor}
+}
+/* 篩選膠囊（.dbc）的「選中」全站同一個樣子：主色實心、白字（以前各頁深藍、青色、淺底框線、團色各一套） */
+:root .dbc{display:inline-flex;align-items:center;gap:4px}
+:root .dbc[aria-pressed="true"]{background:var(--cta)!important;border-color:var(--cta)!important;color:#fff!important}
+:root .dbc[aria-pressed="true"] img[src*="img/ui/"]{filter:brightness(0) invert(1)}
+/* 計數列：句子用內文字型，數字等寬（以前整句等寬字型、11px） */
+.db-cnt{font-family:inherit!important;font-size:12px!important;color:var(--text-3);font-variant-numeric:tabular-nums}
+/* 手機圖鑑的黏性搜尋列：滿版半透明底＋模糊＋下緣細線（以前是一塊直角、顏色不同的底，左右看得到卡片從底下捲過） */
+@media (max-width:640px){
+  :root .db-search{margin-inline:calc(-1 * var(--db-gut,14px));padding:8px var(--db-gut,14px) 6px;background:color-mix(in oklab,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+}
+/* 服裝圖鑑：縮圖載不到時寫「縮圖尚未提供」＋衣服圖示，不畫破圖符號 */
+.cos-na{display:none;grid-area:1/1;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-3);text-align:center;line-height:1.4}
+.cos-th.img-fail::before{display:none}
+.cos-th.img-fail>.cos-na{display:flex}
+/* 圖鑑／歌曲詳情視窗：標頭只留收藏與關閉（44px）；上一筆／下一筆與「列表第 n / N 張」放在圖下面 */
+:root .db-pick-ib{width:44px;height:44px;display:grid;place-items:center;flex:none;padding:0;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer;font-size:16px;line-height:1}
+.db-nav{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px}
+.db-nav .db-pick-ib{font-size:20px}
+.db-nav .db-cnt{min-width:7em;text-align:center}
+.db-full{position:absolute;right:8px;bottom:8px;padding:6px 12px;border-radius:999px;background:rgba(10,14,28,.66);color:#fff;font-size:12px;font-weight:700;text-decoration:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.db-full:hover{background:rgba(10,14,28,.82)}
+/* 歌曲清單與歌曲詳情的團體膠囊：淡底深字＋團色框（以前是團色實心底，VS 的青色音符圖示畫在青色底上看不見） */
+.su-chip{display:inline-flex;align-items:center;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in oklab,var(--u) 16%,var(--card));color:var(--ink);border:1px solid color-mix(in oklab,var(--u) 55%,transparent);white-space:nowrap}
+/* 難度：固定六格等寬（沒有 APPEND 的留空位），桌機表頭標出每一格是哪個難度 */
+.sd-cell{flex:none;width:28px;box-sizing:border-box;text-align:center;font-size:12px;font-weight:800;padding:2px 0;border-radius:var(--r-sm);font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.sd-head{display:flex;gap:3px}
+.sd-head b{flex:none;width:28px;text-align:center;font-weight:800}
+.sd-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 10px;font-size:12px;color:var(--text-3)}
+.sd-legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.sd-legend span::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
+.sd-legend .ap::before{box-shadow:inset 0 0 0 1.5px #fff,0 0 0 1px var(--c)}
+.sd-legend small{flex-basis:100%;font-size:12px;line-height:1.5}
+/* 桌機歌曲表格：團體欄靠左、上緣對齊 */
+.song-row>span:nth-child(3){justify-content:flex-start;align-self:start;align-items:flex-start}
+/* 詳情視窗的卡片小格：卡名最多兩行（以前一行就截成「能幫上忙的…」）；台服未上線是右上角的角標 */
+.db-li-nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em;font-size:12px;font-weight:700;line-height:1.35;color:var(--ink);padding:3px 4px 0;overflow-wrap:anywhere}
+.db-li-fut{position:absolute;top:4px;right:4px;padding:2px 7px;border-radius:999px;background:rgba(10,14,28,.74);color:#fff;font-size:11px;font-weight:800;line-height:1.4}
+/* 歌曲詳情：BPM 與歌長各自不斷行（以前「BPM 150 ·」和「歌長 2:03」被拆在兩行，中點掛在行尾） */
+.bpm-l{font-size:12px;color:var(--text-2);margin-top:3px;font-variant-numeric:tabular-nums}
+.bpm-l span{white-space:nowrap}
+.bpm-l span+span::before{content:"・"}
+/* 詳情視窗「相關」列的連結鈕（圖鑑詳情、歌曲詳情共用；原本是三份一樣的行內樣式） */
+.rel-btn{padding:6px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:700;cursor:pointer}
+/* 歌曲詳情：創作者表與各難度格（原本是 app.html 裡的行內樣式，搬來這裡讓首屏的 app.html 小一點） */
+.sg-cr{margin:2px 0 12px;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.sg-cr>div{display:flex;gap:10px;padding:7px 12px;border-bottom:1px solid var(--border);font-size:13px;line-height:1.5}
+.sg-cr>div>span:first-child{flex:none;width:58px;font-weight:700;color:var(--text-3)}
+.sg-cr>div>span:last-child{flex:1;min-width:0;color:var(--ink);overflow-wrap:anywhere}
+.sg-df{border:1px solid var(--border);border-radius:var(--r-md);padding:9px 6px;text-align:center;background:var(--card-2)}
+.sg-df>div{font-size:11px;font-weight:800;letter-spacing:.4px}
+.sg-df>div img{width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px}
+.sg-df>b{display:block;font-size:20px;font-weight:800;color:var(--ink);font-family:var(--font-num)}
+.sg-df>span{display:block;font-size:11px;color:var(--text-3)}
+.sg-df>i{display:block;font-style:normal;font-size:11px;color:var(--accent-deep);font-weight:700}
+.sg-play{width:100%;padding:11px;border:none;border-radius:var(--r-md);background:var(--cta);color:#fff;font-weight:800;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
+.sg-play svg{display:block}
+.sg-q{width:100%;margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text-2);font-weight:800;font-size:13px;cursor:pointer}
+/* 圖鑑詳情的資料表列（多行的值照換行顯示，例如技能 Lv1–4 合不成一行時） */
+.pk-row{display:flex;gap:12px;padding:8px 12px;border-bottom:1px solid var(--border);font-size:13px;line-height:1.55}
+.pk-row>span:first-child{flex:none;width:84px;font-weight:700;color:var(--text-3)}
+.pk-row>span:last-child{flex:1;min-width:0;color:var(--ink);white-space:pre-line}
+.pk-lv{margin-top:12px;padding:11px 13px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2)}
+.pk-lv>div:first-child{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pk-lv>div:first-child>span{font-size:12px;font-weight:800;color:var(--ink);min-width:78px}
+.pk-lv input{flex:1;min-width:140px;accent-color:var(--accent)}
+.pk-lvg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px;font-size:12px;color:var(--text-3);text-align:center}
+/* 詳情的膠囊（屬性是圖示＋文字） */
+.pk-chip{display:inline-flex;align-items:center;font-size:12px;font-weight:700;padding:4px 11px;border-radius:999px;border:1px solid transparent}
+.pk-chip img{margin:-4px 3px -4px -6px}
