@@ -92,7 +92,7 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.dr,.dr.closing,.dr-end{animation:none}.dr-bg,.dr-tel{transition:none}.dr-box.wait .dr-go{animation:none}}
 `;
 
-import { describe } from '/js/errmsg.js?v=6222251139';   // 錯誤提示：講清楚原因（js/errmsg.js）
+import { describe } from '/js/errmsg.js?v=f58e7e6853';   // 錯誤提示：講清楚原因（js/errmsg.js）
 const BGM_VOL = 0.3, SE_VOL = 0.7, GAP = 450, PK = 'sekai-drama', SPEEDS = [0.75, 1, 1.5];
 let A = null, ui = null, S = null, ac = null, volOK = null, lastFocus = null, watchT = 0;
 // 聲音（BGM、循環音效、單次音效、淡入淡出）跨話保留：接下一話時 BGM 不必斷
