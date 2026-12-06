@@ -283,7 +283,8 @@ function oshiInit() {
 /* js/app.js 開站後呼叫：交給播放器（js/amp.js）掛上主程式 */
 export function boot(app) {
   if (APP) return; APP = app; swFill(true); oshiBoot();
-  import(new URL('/js/amp.js?v=04cf743d17', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
+  import(new URL('/js/overlay.js?v=ff9da6b3fe', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 浮動層協調：彈窗排隊（一次一個、一次造訪最多兩個）＋底部浮動元件自動錯開
+  import(new URL('/js/amp.js?v=e7a5d7e6b8', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
   import(new URL('/js/gloss.js?v=3fa947e6a3', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 術語後面的小問號（點了跳教學）
   import(new URL('/js/hires.js?v=18734da081', location.origin).href).then(m => m.mount()).catch(() => {});   // 放大顯示的歌曲封面換高畫質原圖
   import(new URL('/js/songsearch.js?v=8da2a9dc4f', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 歌曲搜尋也比對中文譯名、英文名、暱稱與羅馬拼音

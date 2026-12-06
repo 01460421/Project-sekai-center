@@ -55,8 +55,6 @@ const OVERLAP_ALLOW = [
 // a. 已知待修（真的問題，不是誤報）：照樣印出來但不擋 CI，修好後請把那一行刪掉，之後再犯就會擋。
 //    [選擇器 A, 選擇器 B, 頁面正規式, 說明]
 const OVERLAP_KNOWN = [
-  ['#appReloadFab', '.amp-mini', /^rank$/, '2026-12 基準：排名頁捲過 420px 浮出的「重新載入」圓鈕（js/app.js _initReloadFab，left:16px; bottom:80px）手機／iPad 直放疊在迷你播放列左端（left:12px; bottom:84px），而且蓋在上面'],
-  ['#appReloadFab', '.side-nav', /^rank$/, '2026-12 基準：同一顆鈕在寬螢幕（≥900px）是 left:16px; bottom:20px，落在左側欄 .side-nav 的底部上'],
 ];
 // b. 互動元素的偽元素：[選擇器（元素）, 偽元素, 理由]
 const PSEUDO_ALLOW = [

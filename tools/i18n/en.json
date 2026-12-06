@@ -14874,5 +14874,9 @@
 "綁定的玩家 ID（預設不帶）": "Linked player ID (off by default)",
 "站內回報問題": "Report a problem on the site",
 "快速開關、更多選單與客服面板都能回報，可附截圖": "Report from Quick switches, the More menu or the support panel, with an optional screenshot",
-"快速開關、更多選單與客服面板都能回報，可附截圖。": "Report from Quick switches, the More menu or the support panel, with an optional screenshot."
+"快速開關、更多選單與客服面板都能回報，可附截圖。": "Report from Quick switches, the More menu or the support panel, with an optional screenshot.",
+"彈窗不再同時跳出": "Pop-ups no longer stack up",
+"提示一次只出一個": "Only one prompt shows at a time",
+"播放列、客服鈕、桌寵等會自動錯開不重疊": "The player bar, support button and desktop pet shift so they never overlap",
+"提示一次只出一個。播放列、客服鈕、桌寵等會自動錯開不重疊。": "Only one prompt shows at a time. The player bar, support button and desktop pet shift so they never overlap."
 }
