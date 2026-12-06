@@ -55,7 +55,14 @@ const CSS = `
 .kr-sub .kp-s{order:0;display:flex;flex-wrap:wrap;justify-content:inherit;gap:4px 10px;font-size:calc(clamp(10px,1.4vw,14px) * var(--kr-sfs,1));font-weight:700;margin-bottom:4px;opacity:.9}
 .kr-sub .kp-s span{display:inline-flex;align-items:center;gap:4px}
 .kr-sub .kp-s i{width:9px;height:9px;border-radius:50%;background:var(--c)}
-.kr-sub.kp-other .o,.kr-sub.kp-other .r{opacity:.45}`;
+.kr-sub.kp-other .o,.kr-sub.kp-other .r{opacity:.45}
+/* 手機：分部面板精簡（角色自動換行、不用左右滑）＋一行說明，歌詞框才不會被擠到第一個畫面外面；編輯分部時照常展開 */
+@media (max-width:860px){
+  .kp-box{gap:6px;padding:8px 10px}
+  .kp-box>.kp-row:first-child{flex-wrap:wrap;gap:6px}
+  .kp-box>.kp-row:first-child>*{flex:none}
+  .kp-box>.kp-info{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}`;
 
 export function createParts(o) {
   const tr = o.tr || (x => x), host = o.host;
