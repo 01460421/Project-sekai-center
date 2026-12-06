@@ -36,7 +36,8 @@ const TASK_FAIL_WINDOW_S = 86400;
 const TASK_STALL_S = 1800;
 
 /* 每支 migration 用一個「跑過才會有」的表或欄位當記號，從 sqlite_master 的建表語句判斷有沒有套用。
-   auto：Worker 自己會 CREATE … IF NOT EXISTS 補上的（push.js、telemetry.js、contrib.js），沒有也不算錯。 */
+   auto：Worker 自己會 CREATE … IF NOT EXISTS 補上的（push.js、telemetry.js、contrib.js），沒有也不算錯。
+   沒有 migration 檔、完全由模組第一次用到時自己建的表（reports、survey_resp、site_rating…）不列在這裡，也就不會被當成缺 migration。 */
 export const MIGRATIONS = [
   { file: '002_approval.sql', table: 'users', col: 'status' },
   { file: '003_tasks.sql', table: 'tasks' },

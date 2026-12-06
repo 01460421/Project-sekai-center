@@ -21,6 +21,8 @@
       <sc-if value="{{ dashBusy }}"><div class="empty loading" role="status" style="margin-bottom:12px">載入中…</div></sc-if>
       <!-- 使用者回報（站內「回報問題」，Worker 的 /report/*）：列表、詳細內容與標記已處理都由 js/report.js 畫進 #rp-adm，主程式沒有預算 -->
       <sc-if value="{{ dashIsReports }}"><div class="set-card adm-card"><div id="rp-adm"></div></div></sc-if>
+      <!-- 網站滿意度（全站評分，Worker 的 /rate/stats）：平均、分布、每週趨勢、最喜歡／最想改進、留言都由 js/admrate.js 畫進 #rt-adm -->
+      <sc-if value="{{ dashIsRating }}"><div class="set-card adm-card"><div id="rt-adm"></div></div></sc-if>
       <!-- 待審核最重要，放在總覽最上方；其他區塊依分頁顯示，不再每個分頁底下都接同一串 -->
       <sc-if value="{{ dashIsOverview }}">
       <div class="set-card adm-card">

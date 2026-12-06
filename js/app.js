@@ -7600,7 +7600,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=af8f1d4259').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=db31af3240').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -12237,10 +12237,11 @@ class Component extends DCLogic {
         const ch = se && se.days ? this.dashChart(se.days, se.series || {}, { users: '#4ad1e8', ai: '#c39df2', events: '#ff9db4' }) : null;
         const LBL = { users: '新使用者', ai: 'AI 呼叫', events: '通知事件' };
         return {
-          dashTabs: [['overview', '總覽'], ['reports', '使用者回報'], ['tele', '流量與錯誤'], ['users', '使用者'], ['watches', '訂閱'], ['ai', 'AI 稽核'], ['health', '系統健康']]
+          dashTabs: [['overview', '總覽'], ['reports', '使用者回報'], ['rating', '滿意度'], ['tele', '流量與錯誤'], ['users', '使用者'], ['watches', '訂閱'], ['ai', 'AI 稽核'], ['health', '系統健康']]
             .map(([v, n2]) => { const on = tab === v, st = chip(on, 'var(--cta)'); return Object.assign({}, st, { v, n: n2, on: on ? 'true' : 'false' }); }),
           dashIsOverview: tab === 'overview', dashIsUsers: tab === 'users', dashIsWatches: tab === 'watches',
           dashIsAi: tab === 'ai', dashIsHealth: tab === 'health', dashIsTele: tab === 'tele', dashIsReports: tab === 'reports',   // 使用者回報：內容由 js/report.js 畫進 #rp-adm
+          dashIsRating: tab === 'rating',   // 網站滿意度：內容由 js/admrate.js（js/rate.js 載的）畫進 #rt-adm
           ...(tab === 'tele' ? (this.teleVals ? this.teleVals(D.tele, D.errw) : { teleNone: true, errwLoad: true }) : {}),
           ...(tab === 'health' && this.healthVals ? this.healthVals(D.health) : { hLoad: true }),   // 系統健康：js/admhealth.js 載好之前只顯示載入中
           dashCards: cards,

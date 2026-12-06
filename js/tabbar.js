@@ -78,7 +78,7 @@ const PAGE_IC = {
   profile: 'person', rate: 'check', haruki: 'link', account: 'person', settings: 'gear', admin: 'shield',
   tut: 'book', assistant: 'chat', qa: 'chat', whatsnew: 'grid', updates: 'hist', res: 'link', credits: 'heart', status: 'pulse', android: 'phone', mac: 'laptop', windows: 'desk',
 };
-const ADM_IC = { overview: 'grid', reports: 'flag', tele: 'pulse', users: 'users', watches: 'bell', ai: 'spark', health: 'shield' };
+const ADM_IC = { overview: 'grid', reports: 'flag', rating: 'star', tele: 'pulse', users: 'users', watches: 'bell', ai: 'spark', health: 'shield' };
 const AREA_IC = { '': 'grid', 0: 'home', 1: 'flag', 2: 'card', 3: 'calc', 4: 'person', x: 'globe' };
 /* 分組：{第一顆的 id: 小標題}，同一組在模板裡本來就連續排；只有超過 6 顆的列才分 */
 const GROUPS = {
