@@ -1477,7 +1477,7 @@ class Component extends DCLogic {
       t0 = { x: t.clientX, y: t.clientY, modal: el, top: (window.scrollY || 0) <= 0, ptr: false };
       // 長按歌曲列 550ms → 加入播放清單（等同按 ＋），有震動就震一下
       const row = e.target && e.target.closest ? e.target.closest('.song-row') : null;
-      if (row) t0.lp = setTimeout(() => { const b = row.querySelector('button[data-id]'); if (b) { b.click(); try { navigator.vibrate && navigator.vibrate(12); } catch (er) {} } t0 = null; }, 550);
+      if (row) t0.lp = setTimeout(() => { const b = row.querySelector('button[data-id]'); if (b) { this._haptic(12); b.click(); } t0 = null; }, 550);
       // 長按底部欄（任何位置）450ms → 叫出完整功能選單；放開時那一下點擊吃掉，免得順便換頁或把選單關掉
       const dock = e.target && e.target.closest ? e.target.closest('.dock-bar') : null;
       if (dock) t0.lp = setTimeout(() => { t0 = null; this._dockEat = Date.now(); this._haptic(15); this.setState({ sheet: true, cmdk: false }); }, 450);
@@ -1821,7 +1821,7 @@ class Component extends DCLogic {
       try { fsPending = de.requestFullscreen({ navigationUI: 'hide' }).then(() => true, () => false); } catch (e) { fsPending = null; }
     }
     try {
-      const [m, ci] = await Promise.all([import('./js/standby.js?v=67536b5021'), import(scData('cards-index.js'))]);
+      const [m, ci] = await Promise.all([import('./js/standby.js?v=6b18544b08'), import(scData('cards-index.js'))]);
       const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (id <= 26 && !names[id]) names[id] = this._introTr(n); });
       this._sb = m.openStandby({
         asset: this.ASSET, cards: ci.CARDS || [], names, colors: this.CHARA_COLOR, tr: x => this._introTr(x), fullscreen: !!fsPending, fsPending,
@@ -7599,7 +7599,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=4c59a20805').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=15a9f6e837').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
