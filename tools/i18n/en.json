@@ -14698,5 +14698,14 @@
 "播放器跟著節奏律動": "Player pulses to the beat",
 "極光隨鼓點起伏，封面外圍有頻譜與波紋": "The aurora moves with the beat, with a spectrum and ripples around the cover",
 "可在「⋯」選單關掉": "Turn it off from the \"⋯\" menu",
-"極光隨鼓點起伏，封面外圍有頻譜與波紋。可在「⋯」選單關掉。": "The aurora moves with the beat, with a spectrum and ripples around the cover. Turn it off from the \"⋯\" menu."
+"極光隨鼓點起伏，封面外圍有頻譜與波紋。可在「⋯」選單關掉。": "The aurora moves with the beat, with a spectrum and ripples around the cover. Turn it off from the \"⋯\" menu.",
+"藍牙耳機的麥克風會讓音質變差、斷斷續續，已改用裝置內建的麥克風": "The Bluetooth headset mic makes audio choppy and low quality, so the device's built-in mic is used instead",
+"正在用藍牙耳機的麥克風：音樂可能變差或斷斷續續，建議改用有線耳機": "Using the Bluetooth headset mic: music may sound worse or choppy; wired headphones are recommended",
+"卡拉 OK 換行填色修正": "Karaoke line-wrap fill fix",
+"一句折成兩行時，先填完第一行再接第二行": "When a line wraps, the fill finishes the first row before the second",
+"一句折成兩行時，先填完第一行再接第二行。": "When a line wraps, the fill finishes the first row before the second.",
+"唱歌評分不再卡頓": "Singing score no longer stutters",
+"分析與畫面更省資源": "Analysis and drawing use fewer resources",
+"iPad 接藍牙耳機時改用內建麥克風": "On iPad with Bluetooth headphones, the built-in mic is used",
+"分析與畫面更省資源。iPad 接藍牙耳機時改用內建麥克風。": "Analysis and drawing use fewer resources. On iPad with Bluetooth headphones, the built-in mic is used."
 }
