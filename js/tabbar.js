@@ -63,6 +63,7 @@ const G = {
   phone: "<rect x='7' y='3' width='10' height='18' rx='2.5'/><path d='M11 17.5h2'/>",
   laptop: "<rect x='5' y='5' width='14' height='10' rx='1.5'/><path d='M3 19h18'/>",
   desk: "<rect x='3' y='4' width='18' height='12' rx='1.5'/><path d='M9 20h6M12 16v4'/>",
+  frame: "<rect x='3.5' y='3.5' width='17' height='17' rx='2.5'/><rect x='7.5' y='7.5' width='9' height='9' rx='1'/>",
 };
 /* 頁 id → 圖示（功能家族分頁籤的 data-p）；後台分頁（data-v）；更新紀錄的功能區（data-v：空＝全部、0～4＝五個空間、x＝全站） */
 const PAGE_IC = {
@@ -78,6 +79,8 @@ const PAGE_IC = {
   profile: 'person', rate: 'check', haruki: 'link', account: 'person', settings: 'gear', admin: 'shield',
   tut: 'book', assistant: 'chat', qa: 'chat', whatsnew: 'grid', updates: 'hist', res: 'link', credits: 'heart', status: 'pulse', android: 'phone', mac: 'laptop', windows: 'desk',
 };
+/* 收集室的分類籤（data-v）：貼圖、稱號、邊框、收藏 BOX */
+const COL_IC = { stamp: 'image', honor: 'trophy', frame: 'frame', shop: 'box' };
 const ADM_IC = { overview: 'grid', reports: 'flag', rating: 'star', tele: 'pulse', users: 'users', watches: 'bell', ai: 'spark', health: 'shield' };
 const AREA_IC = { '': 'grid', 0: 'home', 1: 'flag', 2: 'card', 3: 'calc', 4: 'person', x: 'globe' };
 /* 分組：{第一顆的 id: 小標題}，同一組在模板裡本來就連續排；只有超過 6 顆的列才分 */
@@ -102,7 +105,7 @@ const C = `${T}[data-tb-c]:not([data-tb-open])`;   // 手機收合中
    · 後台的分頁列（data-tabbar-sticky）黏在頁首下面；手機上「重新整理」排在收合條右邊 */
 const STYLE = `
 :root{${Object.keys(G).map(g => `--tbi-${g}:${svg(g)}`).join(';')}}
-${icRules('.subtabs[data-tb]', PAGE_IC, 'data-p')}${icRules('.adm-tabs[data-tb]', ADM_IC, 'data-v')}${icRules('.up-areas[data-tb]', AREA_IC, 'data-v')}
+${icRules('.subtabs[data-tb]', PAGE_IC, 'data-p')}${icRules('.subtabs[data-tb]', COL_IC, 'data-v')}${icRules('.adm-tabs[data-tb]', ADM_IC, 'data-v')}${icRules('.up-areas[data-tb]', AREA_IC, 'data-v')}
 ${T}{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;gap:8px;padding-right:0!important;-webkit-mask-image:none!important;mask-image:none!important;contain:none!important}
 ${I}{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:44px;flex:none;white-space:normal;text-align:left;line-height:1.3}
 ${I}[data-tb-ic]::before{content:"";width:18px;height:18px;flex:none;background:currentColor;-webkit-mask:var(--tb-ic) center/contain no-repeat;mask:var(--tb-ic) center/contain no-repeat}

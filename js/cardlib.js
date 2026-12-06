@@ -3,7 +3,7 @@
 export function clMembers() {
   return {
     /* 技能分類簡稱的完整說明：放在篩選膠囊的 title，簡稱（P分、絢爛吸技…）看不懂時滑過去或報讀器聽得到 */
-    CL_GROUP_TIP: { score: '分數提升：一段時間內分數提升', judge: '判定強化：一段時間內較低的判定也算 PERFECT，並提升分數', heal: '體力回復：回復體力並提升分數', perfect: 'P分：只有 PERFECT 時分數提升', cfes_life: '七彩血分：Colorful FES 卡，體力越多分數提升越多',
+    CL_GROUP_TIP: { score: '分數提升：一段時間內分數提升', judge: '判定強化：一段時間內較低的判定也算 PERFECT，並提升分數', heal: '體力恢復：恢復體力並提升分數', perfect: 'P分：只有 PERFECT 時分數提升', cfes_life: '七彩血分：Colorful FES 卡，體力越多分數提升越多',
       good: '七彩 GOOD 以上：Colorful FES 卡，GOOD 以上轉為 PERFECT 並提升分數', birthday: '生日：生日卡專屬技能', unit: '團分：依隊伍裡同團成員人數提升分數', bfes_char: '絢爛角色：Bloom FES 卡，依隊伍組成提升分數', bfes_ref: '絢爛吸技：Bloom FES 卡，參照隊伍其他成員的技能效果', bfes_vs: '絢爛虛擬：Bloom FES 虛擬歌手卡的技能' },
     clView() {
       const s = this.state, cards = s.rateCards || [], chars = s.rateChars || [], X = s.cardX;
@@ -30,16 +30,16 @@ export function clMembers() {
       const total = rows.length, shown = rows.slice(0, s.clN || 48);
       const rarLabel = r => r === 9 ? '生日' : '★' + r;
       out.clRows = shown.map(c => { const e = ex[c[0]] || [], g = grp(e[0]), skill = sk[e[0]]; return {
-        id: c[0], name: c[7], ch: nmOf[c[1]] || ('#' + c[1]), img: this.cardImg(c[8], c[2]), rar: rarLabel(c[2]), attr: this.ATTR_ZH[ATTRS[c[3]]] || '', attrIc: this.attrIc(c[3]), attrColor: (this.SM_ATTR[ATTRS[c[3]]] || ['', '#8b93ac'])[1],
-        group: g[0], groupColor: g[1], skName: e[9] || '', sk4: skill ? this.skillText(skill, 4, nmOf[c[1]]) : '', ring: s.clPick === c[0] ? 'inset 0 0 0 2px var(--accent)' : 'none', fut: this.cardFut(c[0]), on: s.clPick === c[0] }; });
-      out.clCount = '共 ' + total.toLocaleString() + ' 張' + (shown.length < total ? '，顯示前 ' + shown.length + ' 張' : '') + (!+s.clFut && nFut ? '（另有 ' + nFut + ' 張台服未上線）' : '');
+        id: c[0], name: this.zh(c[7]), ch: nmOf[c[1]] || ('#' + c[1]), img: this.cardImg(c[8], c[2]), rar: rarLabel(c[2]), attr: this.ATTR_ZH[ATTRS[c[3]]] || '', attrIc: this.attrIc(c[3]), attrColor: (this.SM_ATTR[ATTRS[c[3]]] || ['', '#8b93ac'])[1],
+        group: g[0], groupColor: g[1], skName: e[9] || '', sk4: skill ? this.zh(this.skillText(skill, 4, nmOf[c[1]])) : '', ring: s.clPick === c[0] ? 'inset 0 0 0 2px var(--accent)' : 'none', fut: this.cardFut(c[0]), on: s.clPick === c[0] }; });
+      out.clCount = '共 ' + total.toLocaleString() + ' 張' + (shown.length < total ? '・顯示 1–' + shown.length.toLocaleString() : '') + (!+s.clFut && nFut ? '（另有 ' + nFut + ' 張台服未上線）' : '');
       out.clFutChips = [['0', '只看已上線'], ['1', '含未上線（' + nFut + '）']].map(([v, n]) => Object.assign(this._chip(v, n, String(+s.clFut || 0)), { k: 'clFut' }));
       out.clMore = shown.length < total; out.clEmpty = total === 0;
       const chips = (k, list, sel) => list.map(([v, n]) => Object.assign(this._chip(v, n, sel), { k }));
       out.clRarChips = chips('clRar', [['all', '全部'], ['4', '★4'], ['3', '★3'], ['2', '★2'], ['1', '★1'], ['9', '生日']], String(s.clRar));
-      out.clAttrChips = chips('clAttr', [['all', '全部']].concat(ATTRS.map(x => [x, this.ATTR_ZH[x]])), s.clAttr).map(c => Object.assign(c, { ic: this.attrIc(c.v), lbl: this.attrIc(c.v) ? '' : c.n }));
+      out.clAttrChips = chips('clAttr', [['all', '全部']].concat(ATTRS.map(x => [x, this.ATTR_ZH[x]])), s.clAttr).map(c => Object.assign(c, { ic: this.attrIc(c.v), lbl: c.n }));   // 圖示＋文字
       out.clSkChips = chips('clSk', [['all', '全部']].concat(Object.keys(this.CL_GROUP).map(k => [k, this.CL_GROUP[k][0]])), s.clSk).map(c => Object.assign(c, { t: this.CL_GROUP_TIP[c.v] || '' }));
-      out.clCharChips = chips('clChar', [['all', '全部']].concat(chars.map(c => [String(c[0]), c[1]])), String(s.clChar));
+      out.clCharChips = chips('clChar', [['all', '全部']].concat(chars.map(c => [String(c[0]), this.charShort(c[0]) || c[1]])), String(s.clChar)).map(c => Object.assign(c, { full: c.v === 'all' ? c.n : nmOf[c.v] || c.n }));   // 膠囊用簡稱（同卡片圖鑑），全名放 title／aria-label
       out.clSortChips = chips('clSort', [['new', '新→舊'], ['old', '舊→新'], ['power', '綜合力高→低'], ['char', '依角色']], s.clSort);
       // 選中的卡不在目前的篩選結果裡（例：搜尋換了、結果 0 張）就不顯示詳情，不讓無關的詳情把空狀態推到下面
       const pc = s.clPick != null && rows.some(c => c[0] === s.clPick) ? cards.find(c => c[0] === s.clPick) : null;
@@ -52,7 +52,7 @@ export function clMembers() {
           rel: (rd ? rd.getFullYear() + '/' + String(rd.getMonth() + 1).padStart(2, '0') + '/' + String(rd.getDate()).padStart(2, '0') : '—') + (this.cardFut(pc[0]) ? '（台服尚未上線）' : ''),
           artN: art(false), artT: trained ? art(true) : '', hasT: trained, perf: n(e[2]), tech: n(e[3]), stam: n(e[4]), total: n((e[2] || 0) + (e[3] || 0) + (e[4] || 0)),
           bonus: e[5] ? '特訓後三維各 +' + e[5] + '／+' + e[6] + '／+' + e[7] : '', quote: e[8] && e[8] !== '-' ? e[8] : '', skName: e[9] || '', group: g[0], groupColor: g[1],
-          lv: skill ? [1, 2, 3, 4].map(l => ({ l: 'Lv.' + l, t: this.skillText(skill, l, nmOf[pc[1]]) })) : [] };
+          lv: skill ? [{ l: 'Lv.1–4', t: this.lvMerge([1, 2, 3, 4].map(l => this.skillText(skill, l, nmOf[pc[1]]))) }] : [] };   // 四級只差數字：合成一行
       }
       out.clHasDetail = !!out.clDetail;
       return out;
