@@ -26,7 +26,7 @@ ASSET_FILES = ['support.js']
 # js/*.js 內部也會用 import('./data/xxx.js?v=…') 動態載入資料檔,那些戳記
 # 以前是手改的,改完資料忘記改戳記,瀏覽器就會用一年期 immutable 快取黏住舊資料。
 # 這些檔案要先被改寫,改完之後它們自己的雜湊才算得準,所以分兩輪。
-CODE = ['js/haruki.js', 'js/i18n.js', 'js/help.js', 'js/maker.js', 'js/recap.js', 'js/wl3pow.js', 'js/car.js', 'js/car.min.js', 'js/app.js', 'js/app.min.js', 'js/ai.js', 'js/ai.min.js', 'js/core.js', 'js/gx.js', 'js/amp.js', 'js/gloss.js', 'js/hires.js', 'js/drama.js', 'js/karaoke.js', 'js/ktvscore.js', 'js/audiotest.js', 'support.js']
+CODE = ['js/haruki.js', 'js/i18n.js', 'js/help.js', 'js/maker.js', 'js/recap.js', 'js/wl3pow.js', 'js/car.js', 'js/car.min.js', 'js/app.js', 'js/app.min.js', 'js/ai.js', 'js/ai.min.js', 'js/core.js', 'js/gx.js', 'js/radio.js', 'js/amp.js', 'js/gloss.js', 'js/hires.js', 'js/drama.js', 'js/karaoke.js', 'js/ktvscore.js', 'js/pet.js', 'js/oshi.js', 'js/audiotest.js', 'support.js']
 
 
 STAMPS = 'data/stamps.js'
@@ -144,8 +144,15 @@ def main():
     stamps_changed = not st_path.is_file() or st_path.read_text(encoding='utf-8') != st_new
     if stamps_changed and not check_only:
         st_path.write_text(st_new, encoding='utf-8')
-    data_assets = collect(['data', 'css', 'vendor', 'js'])
-    code_changed = [f for f in CODE if restamp(ROOT / f, data_assets, only_existing=True, dry=check_only)]
+    # 程式碼檔之間會一層套一層引用（js/radio.js ← js/amp.js ← js/gx.js ← js/app.js），每一輪只能往上傳一層，
+    # 所以重複到沒有檔案再變為止（--check 不改檔，跑一輪就好）
+    code_changed = []
+    for _ in range(8):
+        data_assets = collect(['data', 'css', 'vendor', 'js'])
+        ch = [f for f in CODE if restamp(ROOT / f, data_assets, only_existing=True, dry=check_only)]
+        code_changed += [f for f in ch if f not in code_changed]
+        if check_only or not ch:
+            break
 
     # 第二輪:所有資源(含剛被改過的程式碼檔)的戳記寫進 HTML。
     assets = collect()

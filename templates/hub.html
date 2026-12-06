@@ -9,6 +9,8 @@
       <sc-if value="{{ hubStatusText }}">
         <div class="set-card hub-st" role="status"><span class="u-f1">{{ hubStatus }}</span></div>
       </sc-if>
+      <!-- 推角專屬頁：js/gx.js 用 document 層級的 click 委派接 [data-oshi]，不寫 React onClick -->
+      <button type="button" class="set-btn" data-oshi="1" style="min-height:40px;flex:none">推角專屬頁</button>
       <button type="button" class="set-btn" onClick="{{ onDock }}" data-p="more" style="min-height:40px;flex:none">全部功能一覽</button>
     </div>
     <div style="display:grid;grid-template-columns:{{ hubCols }};gap:10px">

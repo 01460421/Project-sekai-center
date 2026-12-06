@@ -76,16 +76,19 @@ function rotate() {
   apply();
 }
 function apply() {
-  const u = unitNow();
-  if (u === cur) return;
-  cur = u;
+  const u0 = unitNow(), o = u0 ? oshiId() : 0, u = o ? oshiUnit(o) : u0;   // 有推角：團徽／背景改用推角所屬團（見下方「推角主題」）
+  const key = u + (o ? ':' + o + ':' + (oshiDark() ? 'd' : 'l') : '');
+  if (key === cur) return;
+  cur = key;
+  oshiPaint(o);
   if (!u) { root.classList.remove('gx'); return; }
   if (!sds[u]) { const m = MEMBERS[u].slice(), a = pick(m); m.splice(m.indexOf(a), 1); sds[u] = [a, pick(m)]; }
+  const sd = o ? [o, o] : sds[u];   // 推角：側欄與空白狀態的 Q 版都固定是推角
   const st = root.style;
   st.setProperty('--gx-logo', 'url(/img/unit/' + u + '.webp)');
   st.setProperty('--gx-bg', 'url(/img/gx/bg_' + u + '.webp)');
-  st.setProperty('--gx-sd', 'url(/img/gx/sd_' + sds[u][0] + '.webp)');
-  st.setProperty('--gx-sd2', 'url(/img/gx/sd_' + sds[u][1] + '.webp)');
+  st.setProperty('--gx-sd', 'url(/img/gx/sd_' + sd[0] + '.webp)');
+  st.setProperty('--gx-sd2', 'url(/img/gx/sd_' + sd[1] + '.webp)');
   root.classList.add('gx');
 }
 
@@ -132,24 +135,26 @@ function vvShort() {
   check();
 }
 
-/* ---- 快速開關（頁首右上、手機「更多」）：播放器、術語小問號、問卷入口、線上客服鈕、團體遊戲元素（預設全開；存在這台瀏覽器） ---- */
+/* ---- 快速開關（頁首右上、手機「更多」）：播放器、術語小問號、問卷入口、線上客服鈕、團體遊戲元素（預設全開）、Live2D 桌寵（預設關）；存在這台瀏覽器 ---- */
 const SWK = 'sekai-sw';
-const SW = [['amp', '播放器'], ['gl', '術語小問號'], ['sv', '問卷入口'], ['hp', '線上客服按鈕'], ['gx', '團體遊戲元素']];
+const SW = [['amp', '播放器'], ['gl', '術語小問號'], ['sv', '問卷入口'], ['hp', '線上客服按鈕'], ['gx', '團體遊戲元素'], ['pet', 'Live2D 桌寵']];
+const SW_OFF = { pet: 1 };   // 預設關的開關：存 1 代表開（其他的是預設開、存 0 代表關）
 let APP = null, AMP = null;
 const swGet = () => { try { return JSON.parse(localStorage.getItem(SWK) || '{}') || {}; } catch (e) { return {}; } };
-const swOn = k => swGet()[k] !== 0;
+const swOn = k => SW_OFF[k] ? swGet()[k] === 1 : swGet()[k] !== 0;
 const swTr = x => { try { return APP && APP._introTr ? APP._introTr(x) : x; } catch (e) { return x; } };
 function swApply() { SW.forEach(([k]) => root.classList.toggle('sw-no-' + k, !swOn(k))); }
 function swSet(k, on) {
-  const s = swGet(); if (on) delete s[k]; else s[k] = 0;
+  const s = swGet(); if (SW_OFF[k]) { if (on) s[k] = 1; else delete s[k]; } else if (on) delete s[k]; else s[k] = 0;
   try { localStorage.setItem(SWK, JSON.stringify(s)); } catch (e) {}
   swApply(); swFill(true);
   if (k === 'amp' && AMP) AMP.setEnabled(on);
+  if (k === 'pet') petSync();
 }
 const SW_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>';
 function swList() {
   return '<div class="nsw" role="group" aria-label="' + swTr('快速開關') + '"><div class="nsw-h">' + swTr('快速開關') + '</div>'
-    + SW.map(([k, n]) => '<label class="nsw-r"><span>' + swTr(n) + '</span><input type="checkbox" role="switch" data-k="' + k + '"' + (swOn(k) ? ' checked' : '') + '><i></i></label>').join('') + '</div>';
+    + SW.map(([k, n]) => '<label class="nsw-r"><span>' + swTr(n) + '</span><input type="checkbox" role="switch" data-k="' + k + '"' + (swOn(k) ? ' checked' : '') + '><i></i></label>').join('') + oshiBtn() + '</div>';
 }
 // 頁首（寬螢幕）是一顆按鈕＋點開的小面板；手機「更多」裡直接列出
 function swFill(all) {
@@ -176,10 +181,107 @@ function swInit() {
   let q = 0;
   new MutationObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; if (document.querySelector('.nav-sw:not([data-on])')) swFill(); }); }).observe(document.body, { childList: true, subtree: true });
 }
+/* ---- Live2D 桌寵（js/pet.js）：快速開關「Live2D 桌寵」打開才載（預設關，Live2D 元件＋模型約 2 MB）；切換時即時掛上／拿掉 ---- */
+let PET = null, petP = null;
+function petSync() {
+  if (!APP) return;
+  const on = swOn('pet');
+  if (PET) { if (on) PET.mount(APP, { onClose: () => swSet('pet', false) }); else PET.unmount(); return; }
+  if (on && !petP) petP = import(new URL('/js/pet.js?v=abe7ac37f8', location.origin).href).then(m => { PET = m; petSync(); }).catch(() => { petP = null; });
+}
+/* ---------- 推角主題＋推角專屬頁入口（推角存在 localStorage['sekai-oshi']＝角色 id；頁面本體在 js/oshi.js，點了才載） ----------
+   · 有選推角、而且快速開關的「團體遊戲元素」開著：側欄與空白狀態的 Q 版固定是推角，團徽／背景用推角所屬團，
+     主色 --accent 系列換成推角代表色。代表色常常很淺（鈴、連、實乃理…），照淺色／深色主題各自調深淺：
+     文字用的 --accent-deep 對底色至少 4.5:1、白字按鈕（--cta）至少 4.5:1、深色主題的 --accent 對卡片底至少 4.5:1。
+     關掉遊戲元素（或文青版）就整套一起拿掉，回到原本的團體主題色。
+   · 入口：任何帶 data-oshi 的元素（模板裡的按鈕、快速開關面板最下面的「推角專屬頁」）點了就載 js/oshi.js；
+     data-oshi-id＝角色 id 時直接把那位設成推角。模板不用寫 React onClick，這裡用 document 層級的 click 委派接。
+   · 開站時若有還沒響的計時器／鬧鐘／活動提醒，就先把 js/oshi.js 載進來排程（語音提醒只在網頁開著時有效）。 */
+const OSHI_K = 'sekai-oshi', OSHI_ALARM_K = 'sekai-oshi-alarm';
+const OSHI_COL = { 1:'#33aaee',2:'#ffdd44',3:'#ee6666',4:'#bbdd22',5:'#ffccaa',6:'#99ccff',7:'#ffaacc',8:'#99eedd',9:'#ff6699',10:'#00bbdd',11:'#ff7722',12:'#0077dd',13:'#ffbb00',14:'#ff66bb',15:'#33dd99',16:'#bb88ee',17:'#bb6688',18:'#8888cc',19:'#ccaa88',20:'#ddaacc',21:'#33ccbb',22:'#ffcc11',23:'#ffee11',24:'#ffbbcc',25:'#dd4444',26:'#3366cc' };   // 同 js/app.js 的 CHARA_COLOR（這支比主程式早跑，先自帶一份）
+const OSHI_VARS = ['--accent', '--accent-deep', '--accent-text', '--accent-fill', '--accent-solid', '--cta', '--grad-cta', '--accent-tint', '--rainbow', '--sig'];
+function oshiId() { try { const v = +localStorage.getItem(OSHI_K); return v >= 1 && v <= 26 ? Math.floor(v) : 0; } catch (e) { return 0; } }
+const oshiUnit = id => id <= 4 ? 'ln' : id <= 8 ? 'mmj' : id <= 12 ? 'vbs' : id <= 16 ? 'wxs' : id <= 20 ? 'n25' : 'vs';
+const oshiMq = (() => { try { return matchMedia('(prefers-color-scheme: dark)'); } catch (e) { return null; } })();
+function oshiDark() {
+  const c = root.classList, t = root.getAttribute('data-theme');
+  if (c.contains('theme-dark') || c.contains('dark') || t === 'dark') return true;
+  if (c.contains('theme-light') || t === 'light') return false;
+  return !!(oshiMq && oshiMq.matches);
+}
+// 顏色小工具：WCAG 相對亮度與對比，往黑或往白一點一點混，直到對比夠
+const ocRgb = h => { const x = parseInt(String(h).replace('#', ''), 16); return [x >> 16 & 255, x >> 8 & 255, x & 255]; };
+const ocHex = a => '#' + a.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+const ocLum = a => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(a[0]) + 0.7152 * f(a[1]) + 0.0722 * f(a[2]); };
+const ocCon = (a, b) => { const x = ocLum(a), y = ocLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const ocMix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+function ocFit(hex, ref, want, toWhite) {
+  const c = ocRgb(hex), r = ocRgb(ref), to = toWhite ? [255, 255, 255] : [0, 0, 0];
+  for (let t = 0; t <= 1.0001; t += 0.02) { const m = ocMix(c, to, t); if (ocCon(m, r) >= want) return ocHex(m); }
+  return ocHex(to);
+}
+// 主程式每次更新都會把 inline 的 --accent 拿掉（js/app.js 的 applyProps），所以寫成一段樣式表（!important 蓋過團體主題色與各版本的配色）
+let oshiCss = null;
+function oshiPaint(id) {
+  if (!oshiCss) { oshiCss = document.createElement('style'); oshiCss.id = 'gx-oshi-theme'; document.head.appendChild(oshiCss); }
+  if (!id) { if (oshiCss.textContent) oshiCss.textContent = ''; return; }
+  const c = OSHI_COL[id] || '#33ccbb', dark = oshiDark(), v = {};
+  if (dark) {   // 深色：卡片底 #172034（--card-2，比 --card 亮一點，算最差的情況）
+    v['--accent'] = ocFit(c, '#172034', 4.5, true);
+    v['--accent-deep'] = v['--accent-text'] = ocFit(c, '#172034', 6.5, true);
+    v['--accent-fill'] = v['--accent-solid'] = v['--accent'];   // 深色主題的實心色用原色配深字（同 tokens.css）
+    v['--cta'] = v['--grad-cta'] = ocFit(c, '#ffffff', 4.6, false);
+    v['--accent-tint'] = ocHex(ocMix(ocRgb(c), ocRgb('#0e1629'), 0.78));
+  } else {      // 淺色：頁面底 #f2f3f7
+    v['--accent'] = ocFit(c, '#ffffff', 3, false);
+    v['--accent-deep'] = v['--accent-text'] = ocFit(c, '#f2f3f7', 4.8, false);
+    v['--accent-fill'] = v['--accent-solid'] = v['--cta'] = v['--grad-cta'] = ocFit(c, '#ffffff', 4.6, false);
+    v['--accent-tint'] = ocHex(ocMix(ocRgb(c), [255, 255, 255], 0.84));
+  }
+  v['--sig'] = v['--accent'];
+  v['--rainbow'] = 'linear-gradient(90deg,' + [c, v['--accent'], v['--accent-deep'], v['--accent'], c].join(',') + ')';
+  oshiCss.textContent = ':root{' + OSHI_VARS.map(k => k + ':' + v[k] + '!important').join(';') + '}';
+}
+const OSHI_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.2s-7.2-4.3-7.2-9.6A4.1 4.1 0 0 1 12 8.1a4.1 4.1 0 0 1 7.2 2.5c0 5.3-7.2 9.6-7.2 9.6z"/></svg>';
+function oshiBtn() {
+  const o = oshiId();
+  return '<button type="button" class="nsw-oshi" data-oshi="1">' + (o ? '<img src="/img/gx/sd_' + o + '.webp" alt="" width="26" height="26">' : OSHI_IC) + '<span>' + swTr('推角專屬頁') + '</span></button>';
+}
+function oshiOpen(id) {
+  if (!APP) return;
+  import(new URL('/js/oshi.js?v=e82b197b70', location.origin).href).then(m => m.open(APP, id)).catch(() => {});
+}
+// 有排定的提醒才在開站時載 js/oshi.js（大多數人沒有，不多抓）
+function oshiBoot() {
+  let s = null; try { s = JSON.parse(localStorage.getItem(OSHI_ALARM_K) || 'null'); } catch (e) {}
+  if (s && ((s.tm && s.tm.end) || (s.al && s.al.on) || (s.ev && s.ev.on)))
+    import(new URL('/js/oshi.js?v=e82b197b70', location.origin).href).then(m => m.resume(APP)).catch(() => {});
+}
+function oshiInit() {
+  const css = document.createElement('style'); css.id = 'gx-oshi-css';
+  css.textContent = '.nsw-oshi{display:flex;align-items:center;gap:8px;width:calc(100% + 20px);margin:4px -10px 0;padding:8px 10px;min-height:40px;border:0;border-top:1px solid var(--border);border-radius:0 0 var(--r-md) var(--r-md);background:transparent;color:var(--accent-deep,var(--accent));font:inherit;font-size:13px;font-weight:800;text-align:left;cursor:pointer}'
+    + '.nsw-oshi:hover{background:color-mix(in oklab,var(--accent) 9%,transparent)}.nsw-oshi svg{width:18px;height:18px;flex:none}.nsw-oshi img{width:26px;height:26px;flex:none;object-fit:contain;margin:-4px 0}.nsw-oshi span{flex:1}'
+    + '.nsw-oshi:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}';
+  document.head.appendChild(css);
+  document.addEventListener('click', e => {
+    const t = e.target && e.target.closest && e.target.closest('[data-oshi]');
+    if (!t) return;
+    e.preventDefault();
+    swOpen(null, false);
+    try { if (APP && APP.state && APP.state.sheet) APP.setState({ sheet: false }); } catch (x) {}   // 手機「更多」裡點的：先收起來
+    oshiOpen(+t.getAttribute('data-oshi-id') || 0);
+  });
+  // 推角換了（本頁或別的分頁）：重算主題、更新快速開關面板上的 Q 版
+  const re = () => { cur = null; apply(); swFill(true); };
+  addEventListener('sekai-oshi', re);
+  addEventListener('storage', e => { if (e.key === OSHI_K) re(); });
+  if (oshiMq) { try { oshiMq.addEventListener('change', () => apply()); } catch (e) { try { oshiMq.addListener(() => apply()); } catch (x) {} } }
+}
+
 /* js/app.js 開站後呼叫：交給播放器（js/amp.js）掛上主程式 */
 export function boot(app) {
-  if (APP) return; APP = app; swFill(true);
-  import(new URL('/js/amp.js?v=30bb1b2cbc', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
+  if (APP) return; APP = app; swFill(true); oshiBoot();
+  import(new URL('/js/amp.js?v=936dcfb4af', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
   import(new URL('/js/gloss.js?v=9efe2332ef', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 術語後面的小問號（點了跳教學）
   import(new URL('/js/hires.js?v=18734da081', location.origin).href).then(m => m.mount()).catch(() => {});   // 放大顯示的歌曲封面換高畫質原圖
   // 劇情閱讀器標題列的「廣播劇」按鈕（模板上的 data-drama）：第一次按才載 js/drama.js
@@ -188,13 +290,14 @@ export function boot(app) {
     e.preventDefault();
     import(new URL('/js/drama.js?v=5cbb59bfae', location.origin).href).then(m => m.open(APP)).catch(() => { try { APP._toast(swTr('廣播劇載入失敗，請檢查網路後再試一次。')); } catch (er) {} });
   });
+  petSync();
   if (window.__atest) setTimeout(() => import(new URL('/js/audiotest.js?v=2a7cd17bfa', location.origin).href).then(m => m.run(app)).catch(() => {}), 1500);   // 播放診斷（iPad 播不出聲時用）
 }
 
 function init() {
   if (window.__gxInit) return; window.__gxInit = 1;
   const st = document.createElement('style'); st.id = 'gx-css'; st.textContent = CSS; document.head.appendChild(st);
-  swInit(); apply(); guardSave();
+  swInit(); oshiInit(); apply(); guardSave();
   new MutationObserver(() => { apply(); guardSave(); }).observe(root, { attributes: true, attributeFilter: ['class'] });
   addEventListener('popstate', guardSave);
   vvShort();
