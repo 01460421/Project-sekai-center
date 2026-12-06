@@ -316,6 +316,7 @@ iframe[data-ok]+.ifr-sk{display:none}
   #home-me a[href],
   .app-head :is(button,.srv-btn),.home-search,.home-search~button,.more-sheet .nav-gh>button,.cmdk-try button,.hx-rm,.hx-go,.nsw-r,.ms-hp{min-height:44px!important}
   .app-head :is(button,.srv-btn){min-width:44px;height:auto!important}
+  .sc-page :is(button,[role="button"])[style*="border-radius: 50%"],.sc-page :is(button,[role="button"])[style*="border-radius:50%"]{min-width:44px!important}
   .sc-page summary{min-height:44px;padding-top:12px;padding-bottom:12px;box-sizing:border-box}
   .sc-page :is(a.set-btn,button.set-btn,a[href][style*="border-radius: 999px"]){display:inline-flex;align-items:center}
   .se-hero .egg-star{min-width:44px}
