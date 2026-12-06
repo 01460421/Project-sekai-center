@@ -25,6 +25,24 @@ if (want('stamps')) {
   ok(Object.values(V).every(v => /^[0-9a-f]{10}$/.test(v)), 'stamps：戳記是 10 碼十六進位');
   ok(files.every(f => /^\d{4}-\d\d-\d\d$/.test(AT[f] || '')), 'stamps：每個檔都有最近變動日（SC_DATA_AT）', files.filter(f => !AT[f]));
 }
+if (want('sekaipedia') && existsSync(path.join(ROOT, 'data/sp-index.js'))) {
+  // 練歌房的 Sekaipedia 歌詞（tools/build-sekaipedia.py）：索引的每一首都要有檔、雜湊對得上、格式對、有出處
+  const m = await mod('data/sp-index.js');
+  const ids = Object.keys(m.SP || {});
+  ok(ids.length >= 300, 'sp-index：至少 300 首', ids.length);
+  ok(m.SP_SRC && /CC BY-SA/.test(m.SP_SRC.license || '') && /^\d{4}-\d\d-\d\d$/.test(m.SP_SRC.date || ''), 'sp-index：有授權與資料日期', JSON.stringify(m.SP_SRC));
+  const { createHash } = await import('node:crypto');
+  const bad = [];
+  for (const id of ids) {
+    const f = path.join(ROOT, 'data/sp-lyrics', id + '.json');
+    if (!existsSync(f)) { bad.push(id + ' 沒檔'); continue; }
+    const raw = readFileSync(f), h = createHash('sha256').update(raw).digest('hex').slice(0, 8);
+    if (h !== m.SP[id]) { bad.push(id + ' 雜湊'); continue; }
+    let d; try { d = JSON.parse(raw); } catch (e) { bad.push(id + ' JSON'); continue; }
+    if (!/Sekaipedia/.test(d.src || '') || !d.t || !Array.isArray(d.b) || !d.b.length || !d.b.every(b => Array.isArray(b.l) && b.l.length && b.l.every(l => typeof l[0] === 'string' && (l[3] == null || (Array.isArray(l[3]) && l[3].every(x => x >= 1 && x <= 26)))))) bad.push(id + ' 格式');
+  }
+  ok(!bad.length, 'sp-lyrics：每首都有檔、雜湊與索引一致、格式正確', bad.slice(0, 8).join('、'));
+}
 if (want('songs')) {
   const m = await mod('data/songs-index.js');
   const S = m.SONGS || [];

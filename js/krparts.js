@@ -1,7 +1,7 @@
 /* ---------- 練歌房：對唱分部（js/karaoke.js 在「這個演唱版本有 2 位以上歌手」時才載入） ----------
    每句歌詞依演唱角色上色（角色代表色；多人同唱的句子是分段的彩色直條），使用者選「我唱誰」之後：
    自己的句子高亮、其他人的句子變淡，唱歌評分（js/ktvscore.js）只算自己的句子（其他句不計分、也不算 Miss）。
-   分部資料（遊戲歌詞本身沒有分部）：
+   分部資料（遊戲歌詞本身沒有分部）：優先順序 自己標的 > Sekaipedia 的標註（js/krsp.js 對齊後每句帶 p）> AI 推測。
    - AI 推測：Worker 的 /lyrics/parts（worker/src/lyrics.js 的 handleParts）讓 Gemini 邊聽遊戲版音檔、依這個版本的歌手清單標每句是誰唱的，
      聽不出來或大家一起唱的句子回空陣列＝「全員」，不硬猜。打開歌只用 peek=1 查快取（不叫 AI），使用者按「AI 標分部」才真的叫，結果大家共用。
    - 自己標：「編輯分部」→ 選角色（可多選）→ 點歌詞套用；存在這台瀏覽器（localStorage），蓋過 AI 的結果，可以匯出成 JSON 或重設。
@@ -60,7 +60,7 @@ const CSS = `
 export function createParts(o) {
   const tr = o.tr || (x => x), host = o.host;
   if (!document.getElementById('kp-css')) { const st = document.createElement('style'); st.id = 'kp-css'; st.textContent = CSS; document.head.appendChild(st); }
-  let cx = null, sig = '', ai = null, man = {}, sel = new Set(), edit = false, brush = new Set(), busy = false, note = '', tok = 0, disposed = false;
+  let cx = null, sig = '', ai = null, spP = null, man = {}, sel = new Set(), edit = false, brush = new Set(), busy = false, note = '', tok = 0, disposed = false;
   const name = id => (o.names && o.names[id]) || ('#' + id);
   const lk = i => i + '|' + ((cx && cx.lines[i] && cx.lines[i].text) || '');
   /* ---- localStorage：{ m: { 歌詞來源鍵: { at, p: { "行號|原文": [角色…] } } }, s: { 歌詞來源鍵: [我唱的角色…] } } ---- */
@@ -77,7 +77,7 @@ export function createParts(o) {
     } catch (e) {}
   };
   /* 第 i 句是誰唱的：自己標的 > AI 推測；null 或 []＝全員 */
-  const partOf = i => { const k = lk(i); if (Object.prototype.hasOwnProperty.call(man, k)) return man[k]; return ai ? ai[i] : null; };
+  const partOf = i => { const k = lk(i); if (Object.prototype.hasOwnProperty.call(man, k)) return man[k]; if (spP) return spP[i] || null; return ai ? ai[i] : null; };
   const solo = ids => !!(ids && ids.length && cx && ids.length < cx.chars.length);
   const mine = i => { if (!cx || !sel.size) return true; const ids = partOf(i); return !solo(ids) || ids.some(x => sel.has(x)); };
 
@@ -88,16 +88,17 @@ export function createParts(o) {
     const n = cx.lines.length, mk = cx.lines.filter((l, i) => l.text && Object.prototype.hasOwnProperty.call(man, lk(i))).length;
     const known = cx.lines.filter((l, i) => l.text && solo(partOf(i))).length;
     let s;
-    if (ai && mk) s = tr('分部：AI 推測，加上你自己改的 {0} 句').replace('{0}', mk);
+    if (spP) s = tr('分部：Sekaipedia 的標註；有錯可以按「編輯分部」改') + (mk ? '・' + tr('你自己改了 {0} 句').replace('{0}', mk) : '');
+    else if (ai && mk) s = tr('分部：AI 推測，加上你自己改的 {0} 句').replace('{0}', mk);
     else if (ai) s = tr('分部：AI 聽歌推測，可能有誤；有錯可以按「編輯分部」改');
     else if (mk) s = tr('分部：你自己標的 {0} 句（存在這台瀏覽器）').replace('{0}', mk);
     else s = tr('還沒有分部資料，每句都當作全員；可以按「編輯分部」自己標');
-    if (ai || mk) s += '・' + tr('沒標到的 {0} 句當作全員').replace('{0}', n - known);
+    if (spP || ai || mk) s += '・' + tr('沒標到的 {0} 句當作全員').replace('{0}', n - known);
     return esc(s);
   };
   const render = () => {
     if (!cx) { host.hidden = true; host.innerHTML = ''; return; }
-    const canAi = !!(o.api && cx.abn && !ai);
+    const canAi = !!(o.api && cx.abn && !ai && !spP);   // 有 Sekaipedia 的分部就不必叫 AI
     host.innerHTML = `<div class="kp-box" role="group" aria-label="${esc(tr('對唱分部'))}">
       <div class="kp-row"><span class="kp-l">${esc(tr('我唱'))}</span>${cx.chars.map(id => chip(id, sel.has(id), 'data-me')).join('')}
         <button type="button" class="kp-chip all${sel.size ? '' : ' on'}" data-me="0" aria-pressed="${sel.size ? 'false' : 'true'}"><i></i>${esc(tr('全部都唱'))}</button>
@@ -125,7 +126,7 @@ export function createParts(o) {
   const exportJson = () => {
     const singers = i => { const ids = partOf(i); return solo(ids) ? ids.map(name) : [tr('全員')]; };
     const data = { title: cx.title || '', source: cx.key, singers: cx.chars.map(id => ({ id, name: name(id) })),
-      lines: cx.lines.map((l, i) => l.text ? { t: l.t, text: l.text, singers: singers(i), by: Object.prototype.hasOwnProperty.call(man, lk(i)) ? 'me' : ai && ai[i] ? 'ai' : '' } : null).filter(Boolean) };
+      lines: cx.lines.map((l, i) => l.text ? { t: l.t, text: l.text, singers: singers(i), by: Object.prototype.hasOwnProperty.call(man, lk(i)) ? 'me' : spP && spP[i] ? 'sekaipedia' : ai && ai[i] ? 'ai' : '' } : null).filter(Boolean) };
     try {
       const u = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' })), el = document.createElement('a');
       el.href = u; el.download = 'sekai-parts-' + String(cx.key).replace(/[^\w-]+/g, '_').slice(0, 40) + '.json'; document.body.appendChild(el); el.click(); el.remove();
@@ -163,7 +164,8 @@ export function createParts(o) {
       const d = load(); man = (d.m && d.m[cx.key] && d.m[cx.key].p) || {};
       sel = new Set(((d.s && d.s[cx.key]) || []).filter(id => cx.chars.includes(id)));
       ai = null; note = ''; busy = false; brush = new Set();
-      render(); api.decorate(); peek();
+      spP = c.sp && c.sp.some(x => x && x.length) ? c.sp.map(x => (x && x.length ? x : null)) : null;
+      render(); api.decorate(); if (!spP && !c.noPeek) peek();
     },
     decorate() {
       const box = o.box; if (!box) return;

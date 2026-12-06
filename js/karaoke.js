@@ -6,6 +6,8 @@
    - 遊戲版：MV 影片沒有聲音、長度跟 music/long 的音檔一樣，音檔是主時鐘，影片跟著 play／pause／seek，誤差超過 0.3 秒就拉回來。
    - LRCLIB 的時間軸是完整版的：完整版直接對得上；遊戲版大約只有前段對得上，可以 ±0.2 秒微調（調過會記在這首歌上），或按「對齊」再點正在唱的那一句。
    - 練習用：0.75／0.85／1 倍速、A–B 段落重複、字幕疊在畫面上（全螢幕就是 KTV）。
+   - Sekaipedia 歌詞：data/sp-index.js＋data/sp-lyrics/<id>.json（tools/build-sekaipedia.py 產生，CC BY-SA 4.0），js/krsp.js 用 AI 時間軸對齊；
+     優先順序：使用者修正 > Sekaipedia > AI 辨識。歌詞框下方標出處並連回原頁。
    - 對唱分部：js/krparts.js（這個版本有 2 位以上歌手才載）；每句依角色上色、選「我唱誰」，評分只算自己的句子。
    - 唱歌評分（遊戲版）：js/ktvscore.js，按了才載；跟去人聲共用同一個音訊圖（ensureGraph），這裡只負責按鈕、交出 AudioContext／tap／歌詞時間、開始與停止。
    用法：const m = await import('./js/karaoke.js'); const h = m.mountKaraoke(el, ctx); … h.dispose()
@@ -118,7 +120,11 @@ const CSS = `
 .kr-sub .o.kp{text-shadow:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.7))}.kr-sub .o.kp>.t{background-image:linear-gradient(90deg,var(--kr-shi,#7ee8f4) calc(var(--kp,0%) - 1.5px),var(--kr-sedge,#fff36b) calc(var(--kp,0%) - 1.5px),var(--kr-sedge,#fff36b) var(--kp,0%),#fff var(--kp,0%))}
 .kr-ln:hover{background:var(--card-2,rgba(0,0,0,.04))}
 /* 光標的填色用百分比，要對到「字」的寬度而不是整行：每一行的原文／拼音／翻譯都只佔字的寬度 */
-.kr-ln .o,.kr-ln .r,.kr-ln .z,.kr-sub .o,.kr-sub .r,.kr-sub .z,.kr-sub .n{width:fit-content;max-width:100%}
+.kr-ln .e{font-size:calc(12px * var(--kr-fs,1));order:4;color:var(--text-3);margin-top:1px;font-style:italic}
+.kr-sub .e{font-size:calc(clamp(11px,1.6vw,16px) * var(--kr-sfs,1));color:#ffe2b8;margin-top:2px;order:4}
+.kr.sb-light .kr-sub .e{color:#7a4a10}
+.kr-credit{font-size:11px;line-height:1.6;color:var(--text-3)}.kr-credit[hidden]{display:none}.kr-credit a{color:inherit;text-decoration:underline}
+.kr-ln .o,.kr-ln .r,.kr-ln .z,.kr-ln .e,.kr-sub .o,.kr-sub .r,.kr-sub .z,.kr-sub .e,.kr-sub .n{width:fit-content;max-width:100%}
 /* 歌詞樣式（使用者自訂）：字級、順序、對齊、光標顏色、字體、行距… 都寫成 CSS 變數掛在 .kr 上 */
 .kr-style{display:grid;gap:10px;padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);font-size:12px;color:var(--text-2)}
 .kr-style[hidden]{display:none}
@@ -200,7 +206,7 @@ export function parseLyrics(rec) {
 export function mountKaraoke(root, ctx) {
   const tr = ctx.tr || (x => x);
   if (!document.getElementById('kr-css')) { const st = document.createElement('style'); st.id = 'kr-css'; st.textContent = CSS; document.head.appendChild(st); }
-  let pref = { o: true, r: true, z: true, sub: true, mv: 'orig', rate: 1, aa: true };
+  let pref = { o: true, r: true, z: true, en: false, sub: true, mv: 'orig', rate: 1, aa: true };
   try { pref = Object.assign(pref, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
   const savePref = () => { try { localStorage.setItem(KEY, JSON.stringify(pref)); } catch (e) {} };
 
@@ -218,7 +224,7 @@ export function mountKaraoke(root, ctx) {
         <video class="kr-mv kr-hide" muted playsinline preload="auto"></video>
         <div class="kr-yt kr-hide"></div>
         <div class="kr-title"></div>
-        <div class="kr-sub"><div class="o"></div><div class="r"></div><div class="z"></div><div class="n"></div></div>
+        <div class="kr-sub"><div class="o"></div><div class="r"></div><div class="z"></div><div class="e"></div><div class="n"></div></div>
         <button type="button" class="kr-start">${esc(tr('先選一首歌'))}</button>
         <button type="button" class="kr-fs" aria-label="${esc(tr('全螢幕'))}">⛶</button>
       </div>
@@ -235,6 +241,7 @@ export function mountKaraoke(root, ctx) {
           <button type="button" class="kr-tg" data-tg="o" aria-pressed="false">${esc(tr('原文'))}</button>
           <button type="button" class="kr-tg" data-tg="r" aria-pressed="false">${esc(tr('羅馬拼音'))}</button>
           <button type="button" class="kr-tg" data-tg="z" aria-pressed="false">${esc(tr('中文翻譯'))}</button>
+          <button type="button" class="kr-tg kr-ent" data-tg="en" aria-pressed="false" hidden>${esc(tr('英文翻譯'))}</button>
           <button type="button" class="kr-tg" data-tg="sub" aria-pressed="false">${esc(tr('畫面字幕'))}</button>
           <button type="button" class="kr-tg kr-nv kr-beta" aria-pressed="false">${esc(tr('去人聲'))}</button>
           <button type="button" class="kr-tg kr-ktvb kr-beta" aria-pressed="false" aria-disabled="false">${MIC_SVG}${esc(tr('唱歌評分'))}</button>
@@ -251,6 +258,7 @@ export function mountKaraoke(root, ctx) {
       <div class="kr-parts" hidden></div>
       <div class="kr-ktv" hidden></div>
       <div class="kr-lyrics"><div class="kr-empty">${esc(tr('先選一首歌開始。'))}</div></div>
+      <div class="kr-credit" hidden></div>
       <div class="kr-note">${esc(tr('完整版音樂與 MV 嵌入 YouTube 上的公開影片播放；遊戲版音檔與 MV 從 sekai.best 的公開素材站載入（約 2 分鐘）。歌詞來自 LRCLIB，時間軸是完整版的，遊戲版後段可能對不上，可以用「對齊」再點正在唱的那一句；中文翻譯與羅馬拼音由 AI 產生，可能有誤。'))}<br>${esc(tr('快捷鍵：空白鍵播放／暫停，← → 倒退／快轉 5 秒。'))}</div>
     </section><div class="kr-scrim"></div></div>`;
   const $ = q => root.querySelector(q);
@@ -359,9 +367,18 @@ export function mountKaraoke(root, ctx) {
   renderUnits();
   const jacket = s => s.jkt ? ctx.asset + '/thumbnail/music_jacket/' + s.jkt + '.webp' : '';
   const flags = s => { const v = VOC[s.id] || [], y = YTD[s.id]; return (y ? '<span class="kr-tag">' + esc(tr('完整版')) + '</span>' : '') + (MVO.has(s.id) || MVS.has(s.id) || (y && y.m) ? '<span class="kr-tag">MV</span>' : '') + (v.some(x => x[1] === 'i') ? '<span class="kr-tag">' + esc(tr('伴奏')) + '</span>' : '') + (ASRD.has(s.id) ? '<span class="kr-tag ai">' + esc(tr('AI 歌詞')) + '</span>' : ''); };
+  /* 搜尋也比對中文譯名、英文名、暱稱與羅馬拼音（js/songsearch.js，第一次打字才載；別名資料載好再重畫一次）。模組還沒到就照舊只比曲名與作曲者 */
+  let SS = null, ssP = null;
+  const ssLoad = () => {
+    if (!ssP) ssP = import(new URL('/js/songsearch.js?v=65fa4d85d6', location.origin).href).then(m => { SS = m; if (!closed && query.trim()) renderList(); }).catch(() => { ssP = null; });
+    return ssP;
+  };
   const renderList = () => {
     const qq = query.trim().toLowerCase();
-    const rows = SONGS.filter(s => (!unit || (unit === 'asr' ? ASRD.has(s.id) : (s.units || []).includes(unit))) && (!qq || (s.title + ' ' + (s.composer || '')).toLowerCase().includes(qq)));
+    if (qq && !SS) ssLoad();
+    if (qq && SS && !SS.loaded()) SS.ready().then(r => { if (r && !closed && query.trim()) renderList(); });
+    const sq = qq && SS ? SS.query(query) : null;
+    const rows = SONGS.filter(s => (!unit || (unit === 'asr' ? ASRD.has(s.id) : (s.units || []).includes(unit))) && (!qq || (sq ? SS.hit(s.id, s.title + ' ' + (s.composer || ''), sq) : (s.title + ' ' + (s.composer || '')).toLowerCase().includes(qq))));
     list.innerHTML = rows.slice(0, shown).map(s => `<button type="button" class="kr-song${cur && cur.id === s.id ? ' on' : ''}" data-id="${s.id}" role="option"><img src="${esc(jacket(s))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><div style="min-width:0"><b>${esc(s.title)}</b><span>${esc(s.composer || '')}${flags(s)}</span></div></button>`).join('')
       // 寫清楚這次多載幾首、還剩幾首（以前「再顯示更多（679）」像是一次載 679 首）
       + (rows.length > shown ? `<button type="button" class="kr-more">${esc(tr('再顯示'))} ${Math.min(120, rows.length - shown)} ${esc(tr('首'))}（${esc(tr('還有'))} ${rows.length - shown} ${esc(tr('首'))}）</button>` : '')
@@ -588,6 +605,42 @@ export function mountKaraoke(root, ctx) {
      麥克風與 AudioContext.resume 都在點擊當下做（iPhone 一定要在使用者操作裡）；評分模組接在 ensureGraph 的 tap 後面。 ---- */
   /* ---- 對唱分部（js/krparts.js）：這個演唱版本有 2 位以上歌手、而且有歌詞時才載入；只有一位就不顯示 ----
      歌手清單：AI 歌詞是哪個遊戲音檔辨識的，就用那個版本的角色（播伴奏時歌詞來自人聲版）；其他情況用目前選的版本。 */
+  /* ---- Sekaipedia 歌詞（data/sp-index.js 索引＋data/sp-lyrics/<歌曲 id>.json，打開那首才載；js/krsp.js 用 AI 時間軸對齊） ----
+     AI 歌詞（或使用者修正過的歌詞）載好之後才對：有 Sekaipedia 資料就換成人工校對的原文＋羅馬拼音＋英譯＋分部，
+     時間借 AI 的；對不上的句子保留 AI 的。使用者修正過（自己的修正或公開的修正）就不改字，只貼分部／拼音／英譯。 */
+  let spIdx = null, spMod = null, spIdxV = null;
+  const spCache = new Map();
+  const spIndex = () => spIdx || (spIdx = import(ctx.scData('sp-index.js')).then(m => { spIdxV = m.SP || {}; return m; }).catch(() => ({})));
+  const spLoad = async id => {
+    const ix = await spIndex(), h = ix.SP && ix.SP[id];
+    if (!h) return null;
+    if (!spCache.has(id)) spCache.set(id, fetch('./data/sp-lyrics/' + id + '.json?v=' + h).then(r => (r.ok ? r.json() : null)).catch(() => null));
+    return spCache.get(id);
+  };
+  async function spSync() {
+    const base = lyr, id = cur && cur.id;
+    if (!base.asr || !id || base.sp || !base.lines.length) return;
+    const sp = await spLoad(id);
+    if (!sp || closed || lyr !== base) return;
+    let m;
+    try { m = await (spMod || (spMod = import(new URL('/js/krsp.js?v=58f737eff0', location.origin).href))); } catch (e) { spMod = null; return; }
+    if (closed || lyr !== base) return;
+    const v = vocs.find(x => x[0] === base.asr) || (opts[optI] && opts[optI].v) || [];
+    const r = m.merge({ sp, ai: base.lines, chars: partsChars(), vtype: v[1] || '', zh: trMap, mode: base.fixed || base.fixBy ? 'annotate' : 'replace' });
+    if (!r || closed || lyr !== base) return;
+    lyr = Object.assign({}, base, { lines: r.lines, sp: { title: sp.t, block: r.block } });
+    active = -1; renderLyrics();
+  }
+  /* 出處：用到 Sekaipedia 的資料就在歌詞框下面標明，連回那首的頁面；有英譯才顯示「英文翻譯」開關 */
+  function spCredit() {
+    const el = $('.kr-credit'), on = !!(lyr.sp && lyr.lines.length);
+    $('.kr-ent').hidden = !lyr.lines.some(l => l.en);
+    el.hidden = !on;
+    if (!on) { el.innerHTML = ''; return; }
+    const u = 'https://www.sekaipedia.org/wiki/' + encodeURIComponent(String(lyr.sp.title).replace(/ /g, '_')).replace(/%2F/g, '/');
+    el.innerHTML = `${esc(tr('歌詞資料'))}：<a href="${esc(u)}" target="_blank" rel="noopener">Sekaipedia</a>（CC BY-SA 4.0）・${esc(tr(lyr.fixed || lyr.fixBy ? '羅馬拼音、英譯與分部來自 Sekaipedia；日文歌詞的著作權屬原作者' : '原文、羅馬拼音、英譯與分部來自 Sekaipedia，時間軸由 AI 對齊；日文歌詞的著作權屬原作者'))}`;
+  }
+
   let parts = null, partsP = null;
   const partsChars = () => {
     const a = lyr.asr && !String(lyr.asr).startsWith('yt:') ? lyr.asr : '';
@@ -598,9 +651,11 @@ export function mountKaraoke(root, ctx) {
     const chars = partsChars(), ok = lyr.lines.length && chars.length >= 2 && !closed;
     if (!ok) { if (parts) parts.set(null); return; }
     const c = { key: (lyr.asr ? 'a:' + lyr.asr : lyr.aligned ? 'l:' + lyr.aligned : 'r:' + trId) + '|' + chars.slice().sort((a, b) => a - b).join(','),
-      abn: lyr.asr && !String(lyr.asr).startsWith('yt:') ? lyr.asr : '', chars, lines: lyr.lines, title: cur ? cur.title : '' };
+      abn: lyr.asr && !String(lyr.asr).startsWith('yt:') ? lyr.asr : '', chars, lines: lyr.lines, title: cur ? cur.title : '',
+      sp: lyr.sp ? lyr.lines.map(l => (l.p ? l.p.filter(x => chars.includes(x)) : null)) : null,
+      noPeek: !lyr.sp && !!(lyr.asr && cur && spIdxV && spIdxV[cur.id]) };   // 這首有 Sekaipedia 資料：等它對好就有分部，不必先去問 AI 分部的快取   // Sekaipedia 的分部（團名展開的成員跟這個版本的歌手取交集）
     if (parts) { parts.set(c); parts.decorate(); return; }
-    (partsP || (partsP = import(new URL('/js/krparts.js?v=367ab8e323', location.origin).href))).then(m => {
+    (partsP || (partsP = import(new URL('/js/krparts.js?v=5f48e32f54', location.origin).href))).then(m => {
       if (closed) return;
       if (!parts) parts = m.createParts({ host: $('.kr-parts'), box: $('.kr-lyrics'), tr, api: ctx.api, names: ctx.names, onChange: () => setSub() });
       partsSync();
@@ -784,10 +839,10 @@ export function mountKaraoke(root, ctx) {
     if (tok !== asrTok || closed) return;
     if (r && r.ok && d.lines && d.lines.length) {
       const ls = d.lines.map(x => Object.assign({ t: +x.t, text: String(x.text) }, x.e ? { e: +x.e } : {}, Array.isArray(x.w) && x.w.length ? { w: x.w.map(p => [+p[0], String(p[1])]) } : {}));
-      lyr = { synced: true, lines: ls, asr: src.key, precise: ls.filter(x => x.w).length >= ls.length * 0.6 }; trMap = d.map || null; active = -1; loadOff();
+      lyr = { synced: true, lines: ls, asr: src.key, fixBy: d.fixBy || '', precise: ls.filter(x => x.w).length >= ls.length * 0.6 }; trMap = d.map || null; active = -1; loadOff();
       pubLyr = { lines: ls, map: d.map || null, by: d.fixBy || '' };
       applyPref(); status(d.fixBy ? tr('這首的歌詞由 {0} 修正過，感謝！').replace('{0}', d.fixBy) : tr('歌詞由 AI 聽歌辨識，可能有誤；有錯可以按「修正歌詞」'));
-      loadFix(src, tok);
+      loadFix(src, tok); spSync();
       if (cur && !ASRD.has(cur.id)) { asrMark(cur.id, src.key.startsWith('yt:') ? 'y' : 'g'); renderUnits(); renderList(); }
       return;
     }
@@ -824,6 +879,7 @@ export function mountKaraoke(root, ctx) {
     lyr = { synced: true, lines: ls, asr: key, fixed: true, precise: ls.filter(x => x.w).length >= ls.length * 0.6 };
     trMap = Object.assign({}, trMap || {}, map || {}); active = -1; loadOff(); applyPref();
     if (msg) status(msg);
+    spSync();   // 修正過的歌詞不改字，只從 Sekaipedia 貼分部／拼音／英譯
   };
   const STAT = { pending: '審核中', approved: '已採用並公開', applied: '已公開', rejected: '沒有採用，只有你看得到', replaced: '審核中' };
   const loadFix = async (src, tok) => {
@@ -938,15 +994,18 @@ export function mountKaraoke(root, ctx) {
     } catch (e) { if (id === trId) status(tr('翻譯暫時失敗，原文照常顯示')); }
   };
 
+  /* 一句的拼音與中文：Sekaipedia 的句子自己帶（l.ro；l.zh 是對到的 AI 句子的翻譯，空字串＝同一句 AI 已經放在前一句），其他照翻譯表 */
+  const lineTr = l => { const t = trMap && trMap[l.text]; return { ro: l.ro || (t && t[1]) || '', zh: l.zh != null ? l.zh : ((t && t[0]) || '') }; };
   const lineHTML = (l, i) => {
     if (!l.text) return `<div class="kr-ln gap" data-i="${i}"></div>`;
-    const t = trMap && trMap[l.text];
-    return `<div class="kr-ln" data-i="${i}">${pref.o ? `<div class="o"><span class="t">${esc(l.text)}</span></div>` : ''}${pref.r && t && t[1] && t[1] !== l.text ? `<div class="r"><span class="t">${esc(t[1])}</span></div>` : ''}${pref.z && t && t[0] && t[0] !== l.text ? `<div class="z">${esc(t[0])}</div>` : ''}</div>`;
+    const { ro, zh } = lineTr(l);
+    return `<div class="kr-ln" data-i="${i}">${pref.o ? `<div class="o"><span class="t">${esc(l.text)}</span></div>` : ''}${pref.r && ro && ro !== l.text ? `<div class="r"><span class="t">${esc(ro)}</span></div>` : ''}${pref.z && zh && zh !== l.text ? `<div class="z">${esc(zh)}</div>` : ''}${pref.en && l.en ? `<div class="e">${esc(l.en)}</div>` : ''}</div>`;
   };
   const renderLyrics = msg => {
     const box = $('.kr-lyrics');
-    if (msg || !lyr.lines.length) { box.innerHTML = `<div class="kr-empty">${esc(msg || (cur ? tr('沒有歌詞') : tr('先選一首歌開始。')))}</div>`; setSub(); partsSync(); return; }
+    if (msg || !lyr.lines.length) { box.innerHTML = `<div class="kr-empty">${esc(msg || (cur ? tr('沒有歌詞') : tr('先選一首歌開始。')))}</div>`; setSub(); spCredit(); partsSync(); return; }
     box.innerHTML = lyr.lines.map(lineHTML).join('');
+    spCredit();
     partsSync();   // 對唱分部：重畫之後再上色
     active = -1; tick(true);
   };
@@ -959,10 +1018,11 @@ export function mountKaraoke(root, ctx) {
   };
   const setSub = () => {
     const sub = $('.kr-sub'); const l = lyr.lines[active], n = lyr.lines.slice(active + 1).find(x => x.text);
-    const t = l && trMap && trMap[l.text];
+    const t = l ? lineTr(l) : { ro: '', zh: '' };
     subText(sub.querySelector('.o'), l ? l.text : '');
-    subText(sub.querySelector('.r'), pref.r && t && t[1] !== (l && l.text) ? t[1] : '');
-    sub.querySelector('.z').textContent = pref.z && t && t[0] !== (l && l.text) ? t[0] : '';
+    subText(sub.querySelector('.r'), pref.r && t.ro && t.ro !== l.text ? t.ro : '');
+    sub.querySelector('.z').textContent = pref.z && t.zh && t.zh !== l.text ? t.zh : '';
+    sub.querySelector('.e').textContent = pref.en && l && l.en ? l.en : '';
     sub.querySelector('.n').textContent = n ? n.text : '';
     if (parts) parts.sub(l && l.text ? active : -1, sub);
   };
@@ -1139,6 +1199,7 @@ export function mountKaraoke(root, ctx) {
     cands = []; trId = 0; alignTok++; fullLyr = null;   // 先清掉上一首的歌詞，免得 useOpt 拿舊歌詞去對新歌
     effK = ''; if (opts[oi]) { $('.kr-voc').value = String(oi); useOpt(oi, false, true); }
     findLyrics(s, opts[oi] ? opts[oi].v : null);
+    spIndex();   // Sekaipedia 歌詞索引（約 12 KB，練歌房只載一次）
     if (user && ctx.onSong) ctx.onSong(s.id);
   }
 
