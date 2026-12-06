@@ -2940,9 +2940,12 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     <sc-tpl src="templates/rate.html?v=242ac2ef64"></sc-tpl>
   </sc-if>
 
-  <!-- ========== 功能更新 ========== -->
+  <!-- ========== 功能介紹／更新紀錄 ========== -->
   <sc-if value="{{ isWhatsNew }}">
     <sc-tpl src="templates/whats-new.html?v=c59de4733e"></sc-tpl>
+  </sc-if>
+  <sc-if value="{{ isUpdates }}">
+    <sc-tpl src="templates/updates.html?v=50510e5faa"></sc-tpl>
   </sc-if>
 
   <!-- 脈絡教學：依當前頁面帶出相關的教學條目 -->
