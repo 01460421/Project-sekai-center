@@ -27,7 +27,7 @@ export function pgAnalysisMembers() {
         // 手機四個分頁排 2×2 網格；桌機一橫排。膠囊圓角只在單排時用，
         // 換行時 999px 會讓第二排凸出去對不齊。
         anaTabDisp: s.mobile ? 'grid' : 'inline-flex',
-        anaTabCols: s.mobile ? 'repeat(2,minmax(0,1fr))' : 'none',
+        anaTabCols: s.mobile ? 'repeat(4,minmax(0,1fr))' : 'none',
         anaTabRad: s.mobile ? '17px' : '999px',
         anaTabBtnRad: s.mobile ? '13px' : '999px',
         anaSpdCols: s.mobile ? '72px repeat(3,minmax(0,1fr))' : '96px repeat(4,minmax(0,1fr))',

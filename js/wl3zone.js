@@ -46,9 +46,11 @@ export function wzMembers() {
       const curE = E.find(e => T(e)[0] <= now && now <= T(e)[1]);
       const curC = curE ? curE.ch.find(c => CT(c)[0] <= now && now <= CT(c)[1] && c[1]) : null;
       const srvN = jp ? '日服' : '台服';
+      out.wzStateSub = '';   // 主標太長會斷成三行：日期、時區、是否公布放副標
       if (now < st) {
         const days = Math.ceil((st - now) / 86400000);
-        out.wzState = srvN + ' WL3 第一期「' + nm(first) + '」' + fdt(st) + '（' + tzN + '）開跑' + (!jp && first.twOff ? '・台服已公布' : !jp ? '・預估' : '');
+        out.wzState = srvN + ' WL3 第一期：' + nm(first);
+        out.wzStateSub = fdt(st) + ' 開跑（' + tzN + '）' + (!jp && first.twOff ? '・已公布' : !jp ? '・預估' : '');
         out.wzCount = '還有 ' + days + ' 天';
       } else if (curE) {
         out.wzState = '進行中：' + evTag(curE) + '「' + nm(curE) + '」' + (curC ? '第 ' + curC[0] + ' 章・' + charN(curC[1]) + '（到 ' + fdt(CT(curC)[1]) + '）' : '（到 ' + fdt(T(curE)[1]) + '）');

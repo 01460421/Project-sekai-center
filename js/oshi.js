@@ -618,7 +618,7 @@ function lbRender() {
 }
 
 /* ---- 歌曲 ---- */
-const VT = { s: '「世界」ver.', a: 'Another Vocal', v: '虛擬歌手 ver.', o: '原曲', l: '連線演唱會', f: '愚人節' };
+const VT = { s: 'SEKAI 版', a: 'Another Vocal', v: '虛擬歌手版', o: '原曲', l: '連線演唱會', f: '愚人節' };
 const VT_ORDER = { s: 0, a: 1, v: 2, o: 3, l: 4, f: 5 };
 let songRows = [];
 function buildSongs(id, songs, voc) {

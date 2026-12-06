@@ -161,7 +161,7 @@ function clear() { document.querySelectorAll('.gl-q:not(.fh-q)').forEach(b => b.
 function prune() {
   used.forEach((b, q) => {
     const tn = b.previousSibling;
-    const ok = b.isConnected && tn && tn.nodeType === 3 && b._tn === tn && b._re.test(tn.nodeValue || '');
+    const ok = b.isConnected && (b._hd ? b._hd.isConnected && b.parentNode === b._hd : tn && tn.nodeType === 3 && b._tn === tn && b._re.test(tn.nodeValue || ''));
     if (!ok) { b.remove(); used.delete(q); }
   });
 }
@@ -190,14 +190,17 @@ function scan() {
     const hit = TERMS.find(x => !used.has(x.q) && !adds.some(a => a.x.q === x.q) && x.re.test(v) && ctxOk(x, n));
     if (!hit) continue;
     const p = n.parentElement; if (!p.getClientRects().length) continue;   // 收起來、藏起來的不算
-    adds.push({ n, x: hit });
+    // 一列一列重複的清單（活動資料的排名獎勵）：問號只標在第一列會像漏標，改放在該區的標題旁
+    const row = p.closest('.ei-rw'), hd = row && row.closest('.mk-card') && row.closest('.mk-card').querySelector('.mk-h>b');
+    if (row && (!hd || hd.querySelector('.gl-q'))) continue;
+    adds.push({ n, x: hit, hd });
   }
-  adds.forEach(({ n, x }) => {
+  adds.forEach(({ n, x, hd }) => {
     const b = document.createElement('span');
     b.className = 'gl-q'; b.setAttribute('role', 'button'); b.tabIndex = 0;
     b.title = '看教學：' + x.q; b.setAttribute('aria-label', '看教學：' + x.q);
     b._tn = n; b._re = x.re; b.dataset.q = x.q;
-    n.parentNode.insertBefore(b, n.nextSibling);
+    if (hd) { b._hd = hd; hd.appendChild(b); } else n.parentNode.insertBefore(b, n.nextSibling);
     used.set(x.q, b);
   });
   if (mo) mo.takeRecords();   // 自己插的不要再觸發一輪

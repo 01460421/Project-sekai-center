@@ -2,7 +2,7 @@
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
   <div class="u-a3">
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
-      <div style="display:inline-flex;gap:3px;padding:4px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);max-width:100%;overflow-x:auto;flex:0 1 auto">
+      <div class="seg-tabs" style="display:inline-flex;gap:3px;padding:4px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);max-width:100%;overflow-x:auto;flex:0 1 auto">
         <sc-for list="{{ rankTabs }}" as="t" hint-placeholder-count="2">
           <button type="button" onClick="{{ onRankTab }}" data-v="{{ t.v }}" style="flex:none;white-space:nowrap;padding:8px 15px;border:none;border-radius:999px;background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;cursor:pointer;box-shadow:{{ t.sh }};transition:background .3s,color .2s">{{ t.n }}</button>
         </sc-for>
@@ -26,7 +26,7 @@
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:14px 16px;margin-bottom:13px">
         <div role="button" tabindex="0" onClick="{{ onWlRule }}" style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;cursor:pointer">
           <div style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:3px">本章配隊規則</div>
-          <sc-if value="{{ wlRuleFold }}"><span style="font-size:11px;color:var(--accent-deep);font-weight:700">展開 ▾</span></sc-if>
+          <sc-if value="{{ wlRuleFold }}"><span style="font-size:12px;color:var(--accent-deep);font-weight:700">展開 <span class="chv" aria-hidden="true"></span></span></sc-if>
         </div>
         <sc-if value="{{ wlRuleShow }}">
         <div style="font-size:11px;color:var(--text-3);margin-bottom:10px">取自教學大全「World Link 怎麼配隊伍」</div>
@@ -111,10 +111,8 @@
               <path d="{{ wlChartLine }}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"></path>
               <line class="cx-line" style="opacity:0;transition:opacity .12s" x1="0" y1="0" x2="0" y2="0" stroke="var(--accent-deep)" stroke-width="1" stroke-dasharray="2 3"></line>
               <circle class="cx-dot" style="opacity:0;transition:opacity .12s" cx="0" cy="0" r="4" fill="var(--card)" stroke="var(--accent)" stroke-width="2.4"></circle>
-              <sc-for list="{{ wlChartTicks }}" as="t" hint-placeholder-count="3">
-                <text x="{{ t.x }}" y="{{ wlChartH }}" fill="var(--text-3)" font-size="9" text-anchor="{{ t.a }}">{{ t.l }}</text>
-              </sc-for>
             </svg>
+            <div class="cx-ticks" aria-hidden="true"><sc-for list="{{ wlChartTicks }}" as="t" hint-placeholder-count="3"><span>{{ t.l }}</span></sc-for></div>
             <div data-readout="wl" style="min-height:17px;user-select:none;-webkit-user-select:none;font-size:12px;font-weight:700;color:var(--accent-deep);font-family:var(--font-num);opacity:0;transition:opacity .12s;margin-top:6px">—</div>
             <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text-2);margin-top:8px">
               <span>起 <b class="u-cf6">{{ wlChartFirst }}</b></span>
@@ -137,7 +135,7 @@
     <sc-if value="{{ isBoardTab }}">
     <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);overflow:hidden">
       <div style="display:grid;grid-template-columns:{{ rankCols }};gap:{{ rankGap }};padding:11px {{ rankPad }};background:var(--card-2);font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.7px">
-        <span>#</span><span>玩家<sc-if value="{{ rankNotBorder }}"> <span title="15 分鐘內有成績" style="font-weight:600;letter-spacing:0;color:#34c77b">●</span><sc-if value="{{ isDesktop }}"><span style="font-weight:600;letter-spacing:0"> 15 分鐘內有成績</span></sc-if></sc-if></span><span class="u-t4">{{ rankScoreLabel }}</span><sc-if value="{{ rankNotBorder }}"><span class="u-t4">{{ rankExtraLabel }}</span></sc-if>
+        <span>#</span><span>玩家<sc-if value="{{ rankNotBorder }}"> <span title="15 分鐘內有成績" aria-hidden="true" style="font-weight:600;letter-spacing:0;color:#34c77b">●</span><span style="font-weight:600;letter-spacing:0"> 15 分鐘內有成績</span></sc-if></span><span class="u-t4">{{ rankScoreLabel }}</span><sc-if value="{{ rankNotBorder }}"><span class="u-t4">{{ rankExtraLabel }}</span></sc-if>
         <sc-if value="{{ rankWideCols }}"><span class="u-t4">近1h周回</span><span class="u-t4">最後更新</span></sc-if>
       </div>
       <sc-for list="{{ boardRows }}" as="r" hint-placeholder-count="10">
@@ -150,7 +148,7 @@
             </span>
             <span style="min-width:0;flex:1">
               <span style="display:block;font-size:13px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span>
-              <sc-if value="{{ isMobile }}"><span style="display:block;font-size:11px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.subLine }}</span></sc-if>
+              <sc-if value="{{ isMobile }}"><span class="cv-sub">{{ r.subLine }}</span></sc-if>
             </span>
           </span>
           <span style="text-align:right;font-family:var(--font-num);font-size:14px;font-weight:800;color:var(--ink)">{{ r.score }}</span>

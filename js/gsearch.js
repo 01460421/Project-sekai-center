@@ -306,6 +306,8 @@ function compute(app, orig, q) {
     if (PAGE_TAGS.has(r.tag)) {
       if (seenMain.has(r.main)) return; seenMain.add(r.main);
       const al = /符合「([^」]*)」/.exec(r.sub || ''), alk = al ? norm(al[1]) : '';
+      // 玩家用語指到「首頁」的（活動型態、首頁區塊…）：搜「WL」時不該排在 WL 的頁面前面
+      if (/^「首頁」/.test(r.sub || '')) { put('page', 11, r); return; }
       put('page', score({ p: [F(r.main)] }, Q) || (alk && (alk === Q.k || (Q.t && toS(alk) === Q.t)) ? 35 : 11), r); return;
     }
     put(TAG_G[r.tag] || 'other', TAG_G[r.tag] === 'cmd' ? 50 - i / 100 : 15 - i / 1000, r);
