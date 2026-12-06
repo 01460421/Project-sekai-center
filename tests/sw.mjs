@@ -7,6 +7,7 @@
 // 流程：開 ?page=home 等 SW 啟用 → 開 ?page=calendar、?page=songs、/?page=event：文件要由 SW 回應、伺服器只看到 /app.html 的 304
 //       → 開 /songs（路徑形式）：也要由 SW 回應、落在 /songs 且長出歌曲頁 → 開 /songs/：308 不能 ERR_FAILED，最後要落在 /songs（或殼層換成的新網址 /db/songs）
 //       → 離線開 ?page=event 與 /recap 仍要開得起來、沒看過的 starmap.html 要回離線頁。
+// 另外：升版時 v2 的快取搬進 v3；音檔先查離線下載（sekai-audio-offline-v1）再查預抓（sekai-audio-v1），Range 回 206，SW 重新叫醒後也一樣。
 import { createRequire } from 'node:module';
 import http from 'node:http';
 import { spawnSync } from 'node:child_process';
@@ -77,6 +78,10 @@ const since = () => log.length;
 const htmlHits = from => log.slice(from).filter(r => /^\/(app\.html|app)?(\?|$)/.test(r.url));
 
 try {
+  // 0) 升版搬家：先在還沒有 SW 的頁面放一個 v2 的資產快取，SW 啟用後要搬進 v3、v2 刪掉（升版不重抓、離線也還開得起來）
+  await page.goto(BASE + '/robots.txt', { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.evaluate(() => caches.open('static-v2').then(c => c.put(location.origin + '/js/old-test.js?v=1', new Response('/*old*/', { headers: { 'Content-Type': 'text/javascript' } }))));
+
   // 1) 第一次：還沒有 SW，正常載入並註冊；等到 SW 啟用且接管這個分頁
   const t0 = since();
   await page.goto(BASE + '/app.html?page=home', { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -138,6 +143,59 @@ try {
       } catch (e) { why = e.message.slice(0, 120); }
       report(p + ' 尾斜線 308 跟得過去', why);
     }
+  }
+
+  {
+    const c = await page.evaluate(async () => ({ keys: await caches.keys(), moved: !!(await caches.open('static-v3').then(x => x.match(location.origin + '/js/old-test.js?v=1'))) }));
+    report('升版：v2 快取搬進 v3、v2 刪掉', c.moved && !c.keys.includes('static-v2') && c.keys.includes('pages-v3') ? '' : JSON.stringify(c));
+  }
+
+  // 3.5) 音檔：離線下載（sekai-audio-offline-v1）優先於預抓（sekai-audio-v1），兩邊都依 Range 回 206；
+  //      SW 被收掉重新叫醒時，頁面還沒送清單也要從離線快取補回來（iPhone Safari 一定要 206）
+  {
+    const out = await page.evaluate(async () => {
+      const K = 'https://sekai-audio/', k1 = 'music/long/swt_0001/swt_0001.mp3', k2 = 'music/long/swt_0002/swt_0002.mp3', N = 10000;
+      const bytes = (n, add) => { const u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = (i + add) % 251; return u; };
+      const off = await caches.open('sekai-audio-offline-v1'), pf = await caches.open('sekai-audio-v1');
+      await off.put(K + k1, new Response(bytes(N, 0), { headers: { 'Content-Type': 'audio/mpeg' } }));   // 離線那份：第 i 個位元組是 i % 251
+      await pf.put(K + k1, new Response(bytes(N, 7), { headers: { 'Content-Type': 'audio/mpeg' } }));    // 預抓那份：(i + 7) % 251，分得出是誰回的
+      await off.put(K + k2, new Response(bytes(N, 0), { headers: { 'Content-Type': 'audio/mpeg' } }));
+      const sw = navigator.serviceWorker.controller;
+      sw.postMessage({ sekaiPf: [k1] }); sw.postMessage({ sekaiOff: [k1, k2] });
+      await new Promise(r => setTimeout(r, 200));
+      const res = [];
+      const chk = async (name, url, range, s, e, add) => {
+        let r, buf; try { r = await fetch(url, range ? { headers: { Range: range } } : {}); buf = new Uint8Array(await r.arrayBuffer()); } catch (er) { res.push({ name, err: String(er) }); return; }
+        let ok = buf.length === e - s + 1;
+        for (let i = 0; ok && i < buf.length; i++) if (buf[i] !== (s + i + add) % 251) ok = false;
+        res.push({ name, status: r.status, cr: r.headers.get('content-range'), len: buf.length, ok });
+      };
+      const u1 = 'https://storage.pjsk.moe/sekai-jp-assets/' + k1, u1b = 'https://storage.sekai.best/sekai-tc-assets/' + k1, u2 = 'https://storage.sekai.best/sekai-jp-assets/' + k2;
+      await chk('offline-first full', u1, '', 0, N - 1, 0);
+      await chk('offline-first 0-', u1, 'bytes=0-', 0, N - 1, 0);
+      await chk('offline-first mid', u1b, 'bytes=100-199', 100, 199, 0);
+      await chk('offline-first suffix', u1, 'bytes=-500', N - 500, N - 1, 0);
+      await chk('offline-only range', u2, 'bytes=9000-', 9000, N - 1, 0);
+      sw.postMessage({ sekaiOff: [k2] });   // k1 不在離線清單了：改由預抓那份回
+      await new Promise(r => setTimeout(r, 200));
+      await chk('prefetch-fallback range', u1, 'bytes=10-19', 10, 19, 7);
+      return res;
+    });
+    for (const r of out) report('音檔 ' + r.name, r.err || (!r.ok ? JSON.stringify(r) : (r.name.endsWith('full') ? r.status === 200 : r.status === 206) ? '' : '狀態碼不對：' + JSON.stringify(r)));
+    // SW 被收掉：清單只活在記憶體，重新叫醒時要先從離線快取補回來（這裡不送 sekaiOff）
+    let why = '';
+    try {
+      await cdp.send('ServiceWorker.enable'); await cdp.send('ServiceWorker.stopAllWorkers');
+      await new Promise(r => setTimeout(r, 500));
+      const r = await page.evaluate(async () => {
+        const res = await fetch('https://storage.pjsk.moe/sekai-jp-assets/music/long/swt_0002/swt_0002.mp3', { headers: { Range: 'bytes=0-1' } });
+        const b = new Uint8Array(await res.arrayBuffer());
+        return { status: res.status, cr: res.headers.get('content-range'), b: [...b] };
+      });
+      if (r.status !== 206 || r.cr !== 'bytes 0-1/10000' || r.b.join() !== '0,1') why = JSON.stringify(r);
+    } catch (e) { why = e.message.slice(0, 160); }
+    report('SW 重新叫醒後仍從離線快取回 206', why);
+    await page.evaluate(async () => { await caches.delete('sekai-audio-offline-v1'); await caches.delete('sekai-audio-v1'); const c = navigator.serviceWorker.controller; if (c) { c.postMessage({ sekaiPf: [] }); c.postMessage({ sekaiOff: [] }); } });
   }
 
   // 4) 離線：殼層從 PAGES 快取來、資產從 STATIC 來；沒看過的獨立頁要回離線頁而不是首頁殼
