@@ -2746,7 +2746,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
             </button>
           </sc-for>
           </div>
-          <div class="skin-pick-cap">六個團體的セカイ</div>
+          <div class="skin-pick-cap">六個團體主題</div>
           <div class="skin-pick skin-pick-sekai">
           <sc-for list="{{ skinChipsSekai }}" as="k" hint-placeholder-count="6">
             <button type="button" class="skin-opt" role="radio" aria-checked="{{ k.on }}" onClick="{{ onSkin }}" data-v="{{ k.v }}" style="border-color:{{ k.bd }};box-shadow:{{ k.ring }}">
@@ -3900,18 +3900,17 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 </div>
 </sc-if>
 
-<!-- ========== 功能引導（第一次進站；可勾「不再於此瀏覽器顯示」） ========== -->
+<!-- ========== 功能引導（第一次進站，js/overlay.js 排隊打開；略過＝不再顯示） ========== -->
 <sc-if value="{{ guideOpen }}">
 <div style="position:fixed;inset:0;z-index:95;background:rgba(10,14,28,.5);backdrop-filter:blur(8px);animation:fadeIn .3s ease"></div>
-<div style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:96;width:min(440px,calc(100vw - 28px));padding:22px 22px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-md);animation:fadeIn .35s ease">
+<div id="guideDlg" class="guide-dlg" role="dialog" aria-modal="true" aria-labelledby="guideT" style="position:fixed;left:50%;top:max(16px,8vh);transform:translateX(-50%);z-index:96;width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - max(32px,16vh));overflow:auto;padding:22px 22px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-md);animation:fadeIn .35s ease">
   <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
-    <sc-for list="{{ guideDots }}" as="d" hint-placeholder-count="4"><span style="width:{{ d.w }};height:8px;border-radius:999px;background:{{ d.bg }};transition:width .25s,background .25s"></span></sc-for>
+    <span role="img" aria-label="{{ guideStepLabel }}" style="display:flex;gap:8px"><sc-for list="{{ guideDots }}" as="d" hint-placeholder-count="4"><span style="width:{{ d.w }};height:8px;border-radius:999px;background:{{ d.bg }};transition:width .25s,background .25s"></span></sc-for></span>
     <span class="u-f1"></span>
-    <span style="font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ guideStepLabel }}</span>
-    <button type="button" onClick="{{ onGuideClose }}" style="padding:3px 10px;border:none;background:none;color:var(--text-3);font-size:12px;font-weight:700;cursor:pointer">略過</button>
+    <button type="button" onClick="{{ onGuideClose }}" style="min-height:44px;padding:10px 12px;border:none;background:none;color:var(--text-3);font-size:12px;font-weight:700;cursor:pointer">略過</button>
   </div>
   <sc-if value="{{ guideHasKey }}"><div style="display:inline-block;margin-bottom:10px;padding:6px 14px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card-2);color:var(--ink);font-family:var(--font-num);font-size:16px;font-weight:800">{{ guideKey }}</div></sc-if>
-  <div style="font-size:20px;font-weight:800;color:var(--ink);line-height:1.35">{{ guideTitle }}</div>
+  <div id="guideT" style="font-size:20px;font-weight:800;color:var(--ink);line-height:1.35">{{ guideTitle }}</div>
   <div style="font-size:14px;color:var(--text-2);line-height:1.8;margin-top:10px;min-height:88px">{{ guideBody }}</div>
   <sc-if value="{{ guideIsPick }}">
   <div class="skin-pick-wrap compact" role="radiogroup" aria-label="顯示版本">
@@ -3924,7 +3923,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
       </button>
     </sc-for>
     </div>
-    <div class="skin-pick-cap">六個團體的セカイ</div>
+    <div class="skin-pick-cap">六個團體主題</div>
     <div class="skin-pick skin-pick-sekai">
     <sc-for list="{{ skinChipsSekai }}" as="k" hint-placeholder-count="6">
       <button type="button" class="skin-opt" role="radio" aria-checked="{{ k.on }}" onClick="{{ onSkin }}" data-v="{{ k.v }}" style="border-color:{{ k.bd }};box-shadow:{{ k.ring }}">
@@ -3937,10 +3936,9 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     <div class="skin-pick-desc">{{ skinDesc }}</div>
   </div>
   </sc-if>
-  <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--text-3);cursor:pointer"><input type="checkbox" checked="{{ guideHideChecked }}" onChange="{{ onGuideHide }}" style="accent-color:var(--accent)">不再於此瀏覽器顯示</label>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
-    <button type="button" onClick="{{ onGuidePrev }}" style="padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer;opacity:{{ guidePrevOpacity }}">← 上一步</button>
-    <button type="button" onClick="{{ onGuideNext }}" style="padding:8px 20px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:var(--sh-xs)">{{ guideNextLabel }}</button>
+    <button type="button" class="guide-prev" disabled="{{ guideIsFirst }}" onClick="{{ onGuidePrev }}" style="padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">← 上一步</button>
+    <button type="button" data-guide-next onClick="{{ onGuideNext }}" style="padding:8px 20px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:var(--sh-xs)">{{ guideNextLabel }}</button>
   </div>
 </div>
 </sc-if>

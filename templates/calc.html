@@ -154,7 +154,7 @@
         <sc-if value="{{ hasPlanDays }}">
           <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);overflow:hidden;margin-bottom:13px">
             <div style="padding:11px 16px;background:var(--card-2);font-size:12px;font-weight:800;color:var(--text-3);letter-spacing:.7px">逐日配速（到結算）<span style="font-weight:500;margin-left:8px">{{ planDaysNote }}</span></div>
-            <div style="display:grid;grid-template-columns:{{ planCols }};gap:8px;padding:7px 16px;font-size:11px;font-weight:700;color:var(--text-3);border-top:1px solid var(--border)"><span>日期</span><span>場數</span><span style="display:{{ planTimeDisp }}">時間</span><span>累計 EP</span><span>體力（缺口）</span></div>
+            <div style="display:grid;grid-template-columns:{{ planCols }};gap:8px;padding:7px 16px;font-size:11px;font-weight:700;color:var(--text-3);border-top:1px solid var(--border)"><span>日期</span><span>場數</span><span style="display:{{ planTimeDisp }}">時間</span><span>累計活動 P</span><span>體力（缺口）</span></div>
             <sc-for list="{{ planDays }}" as="d" hint-placeholder-count="7">
               <div style="display:grid;grid-template-columns:{{ planCols }};gap:8px;padding:8px 16px;border-top:1px solid var(--border);align-items:center;font-family:var(--font-num);font-size:13px;color:{{ d.fg }}">
                 <span style="font-weight:700">{{ d.d }}</span><span style="font-weight:800">{{ d.games }}</span><span style="display:{{ planTimeDisp }}">{{ d.hrs }}</span><span>{{ d.ep }}</span><span style="color:{{ d.fg }};white-space:nowrap">{{ d.energy }}</span>
@@ -169,7 +169,7 @@
             <sc-for list="{{ boostTable }}" as="b" hint-placeholder-count="5">
               <div style="display:grid;grid-template-columns:minmax(84px,auto) 1fr 1fr;gap:10px;padding:9px 16px;border-top:1px solid var(--border);align-items:center;background:{{ b.rowBg }}">
                 <span style="font-family:var(--font-num);font-size:13px;font-weight:800;color:var(--ink);white-space:nowrap">火 {{ b.n }}</span>
-                <span style="font-family:var(--font-num);font-size:13px;font-weight:700;color:var(--ink)">{{ b.ep }} EP</span>
+                <span style="font-family:var(--font-num);font-size:13px;font-weight:700;color:var(--ink)">{{ b.ep }} P</span>
                 <span style="text-align:right;font-family:var(--font-num);font-size:12px;color:var(--text-3)">每火 {{ b.per }}</span>
               </div>
             </sc-for>
@@ -292,7 +292,7 @@
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px"><div class="u-ffc14">跑榜計畫：目標名次</div><sc-if value="{{ planCanCur }}"><button type="button" onClick="{{ onPlanCur }}" style="padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text);font-size:12px;font-weight:700;cursor:pointer">帶入我的活動P（{{ planMyScore }}）</button></sc-if></div>
             <sc-if value="{{ planHasTiers }}"><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ planTierChips }}" as="t" hint-placeholder-count="4"><button type="button" onClick="{{ onPlanTier }}" data-v="{{ t.v }}" data-rank="{{ t.rank }}" style="padding:7px 13px;border:1px solid {{ t.bd }};border-radius:999px;background:{{ t.bg }};color:{{ t.fg }};font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font-num)">{{ t.n }}</button></sc-for></div>
             <div style="font-size:11px;color:var(--text-3);margin-top:8px;line-height:1.6">{{ planTierNote }}</div></sc-if>
-            <sc-if value="{{ planNoTiers }}"><div style="font-size:12px;color:var(--text-3);line-height:1.6">目前沒有進行中的活動或榜線資料，先手動填目標 EP。</div></sc-if>
+            <sc-if value="{{ planNoTiers }}"><div style="font-size:12px;color:var(--text-3);line-height:1.6">目前沒有進行中的活動或榜線資料，先手動填目標活動 P。</div></sc-if>
           </div>
           <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:16px 18px;background:var(--card);box-shadow:var(--sh-xs)">
             <div style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:11px">體力來源（差引計算）</div>

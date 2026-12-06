@@ -125,7 +125,9 @@ const DICT = [
 
 /* 帶數字的固定句型：[正規式, English, 日本語]（$1… 照原文帶入） */
 const PATTERNS = [
-  [/^(\d+)天 (\d+:\d{2}(?::\d{2})?)$/, '$1d $2', '$1日 $2'],
+  [/^(\d+) ?天 (\d+:\d{2}(?::\d{2})?)$/, '$1d $2', '$1日 $2'],
+  [/^([\d.]+) 小時$/, '$1h', '$1時間'],
+  [/^(.+)：第 (\d+) 天／共 (\d+) 天$/, '$1: day $2 of $3', '$1：$2日目／全$3日'], [/^今天是(.+)的生日$/, 'Today is $1’s birthday', '今日は$1の誕生日'],
   [/^(\d+) 天 (\d+) 小時$/, '$1d $2h', '$1日 $2時間'], [/^(\d+) 小時 (\d+) 分$/, '$1h $2m', '$1時間 $2分'], [/^(\d+) 分$/, '$1 min', '$1分'],
   [/^剩 (.+)$/, '$1 left', '残り $1'], [/^(.+)後開放$/, 'opens in $1', '$1後に開始'], [/^(.+)後公開$/, 'out in $1', '$1後に公開'], [/^(.+)後開始$/, 'starts in $1', '$1後に開始'],
   [/^第 (\d+) 期・(.+)$/, 'Event $1 · $2', '第$1回・$2'], [/^第 (\d+) 期$/, 'Event $1', '第$1回'], [/^第 (\d+) 章・(.+)$/, 'Ch. $1 · $2', '第$1章・$2'],
@@ -210,7 +212,7 @@ function bySegments(core) {
     if (k % 2 === 1) {
       const c = p.trim();
       if (c === '「' || c === '『') quoted++; else if ((c === '」' || c === '』') && quoted) quoted--;
-      return lang === 'en' && PUNCT_EN[c] != null ? PUNCT_EN[c] : p;
+      return lang === 'en' && PUNCT_EN[c] != null ? PUNCT_EN[c] : lang === 'ja' && c === '·' ? '・' : p;   // 中文介面的「 · 」在日文介面換回「・」
     }
     const c = p.trim();
     if (!c || !HAN.test(c)) return p;
@@ -308,8 +310,9 @@ function walk(root, force) {
   if (root.nodeType === 3) { fixText(root, force); return; }
   if (root.nodeType !== 1 || SKIP.test(root.nodeName)) return;
   fixAttrs(root);
+  /* 輸入框本身不翻字，但 placeholder／aria-label 要翻（以前整個略過，英文介面的「Player ID（純數字）」一直是中文括號） */
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
-    acceptNode: n => (n.nodeType === 1 && SKIP.test(n.nodeName)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    acceptNode: n => (n.nodeType === 1 && SKIP.test(n.nodeName)) ? (/^(INPUT|TEXTAREA|SELECT)$/.test(n.nodeName) && fixAttrs(n), NodeFilter.FILTER_REJECT) : NodeFilter.FILTER_ACCEPT });
   for (let n = w.nextNode(); n; n = w.nextNode()) { if (n.nodeType === 3) fixText(n, force); else fixAttrs(n); }
 }
 
