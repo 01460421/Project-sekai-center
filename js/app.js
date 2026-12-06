@@ -10805,7 +10805,7 @@ class Component extends DCLogic {
       });
     const NTAG = { information: ['公告', '#7fb4f7'], event: ['活動', '#ff9db4'], gacha: ['招募', '#c39df2'], music: ['樂曲', '#5ec9f2'], campaign: ['企劃', '#ffb86b'], update: ['更新', '#3ee0a8'], bug: ['問題', '#e0576a'] };
     const homeNews = (s.news || []).filter(x => x.s <= now && !(x.e && x.e < now)).slice(0, s.mobile ? 3 : 6)
-      .map(x => ({ id: x.id, title: x.title, tag: (NTAG[x.tag] || [x.tag])[0], tagBg: (NTAG[x.tag] || ['', '#888'])[1], tagFg: this.fgOn((NTAG[x.tag] || ['', '#888'])[1]), date: this.dbDate(x.s), url: x.url || '#' }));
+      .map(x => ({ id: x.id, title: x.title, tag: (NTAG[x.tag] || [x.tag])[0], tagBg: (NTAG[x.tag] || ['', '#888'])[1], tagFg: this.fgOn((NTAG[x.tag] || ['', '#888'])[1]), date: this.md(new Date(x.s)), url: x.url || '#' }));   // 日期跟全站一樣寫 12/4
 
     /* 計算結果 */
     const epR = this.epResult(), pl = this.plan(), goal = +s.goal || 0, cur = +s.cur || 0;
@@ -13843,7 +13843,7 @@ class Component extends DCLogic {
       cmdAskOn: !!String(s.cmdq || '').trim(), cmdAskLabel: '問小幫手「' + String(s.cmdq || '').trim().slice(0, 30) + '」',
       cmdPh: s.mobile ? '搜尋功能、歌曲、角色…' : '搜尋功能、歌曲、角色、活動、設定，或玩家說法（例：摸魚、T100、深色）',
       cmdTry: ['摸魚', 'T100', '生日', '深色'],
-      homeSearchPh: s.mobile ? '搜尋功能、歌曲、角色…' : '搜尋功能、歌曲、角色、設定…（例：摸魚、T100）',
+      homeSearchPh: '搜尋功能、歌曲、角色',   // 首頁、側欄同一句（英文只寫 Search，窄螢幕才不會被截斷）
       cmdRef: el => { if (el) this._cmdEl = el; },
 
       /* 事件 */
