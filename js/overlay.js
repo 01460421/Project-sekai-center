@@ -4,7 +4,8 @@
 
    一、彈窗排隊（「要使用者處理的」視窗或提示）
      · 同時間只顯示一個；前一個關掉（或使用者完成）隔 0.7 秒才出下一個。
-     · 優先順序：歡迎引導（100）> 語言提示（90）> 首頁問卷入口（80）> 其他提示（角色選擇 40、小幫手泡泡 35、新功能 30、App 推薦 20）。
+     · 優先順序：歡迎引導（100）> 語言提示（90）> 首頁問卷入口（80）> 其他提示（角色選擇 40、小幫手泡泡 35、這週新功能 31、新功能 30、新功能小提示 25、App 推薦 20）。
+     · 情境提示（ctx，js/tips.js 的新功能小提示）是使用者剛打開某個元件才出的：排在頁面卡片前面，正在顯示的卡片先收起來、之後放回來。
      · 同一次造訪（sessionStorage，一個分頁一次）自動跳出的最多 2 個，其他延到下次：
        語言提示、小幫手泡泡原本跳過就記「看過了」，延後的會把那個記號拿掉，下次開站才會再出。
      · 使用者自己點開的（設定頁的「重看引導」等）不排隊、不算數；開著的時候自動提示先等。
@@ -12,7 +13,8 @@
      接法：
        · 引導（state.guide）、語言提示（state.langHint）、小幫手泡泡（state.hpTip）：包住主程式的 setState，
          計時器自動打開的那一下先攔下來排隊，輪到了再替它打開；關掉（值變回空）就換下一個。
-       · 首頁上的卡片（.sv-entry 問卷、.spot 角色選擇／新功能／App 推薦）：在 DOM 上加 data-ov-hold 先藏起來，輪到才露出；
+       · 首頁上的卡片（.sv-entry 問卷、.spot 角色選擇／新功能／App 推薦、.tw-week 這週新功能）：在 DOM 上加 data-ov-hold 先藏起來，輪到才露出；
+         「這週新功能」在的時候，舊的單張新功能卡不排隊（js/tips.js 也會把它藏起來），免得首頁同時兩張新功能卡；
          卡片從 DOM 消失（按了、關了、換頁）就算處理完。快速開關關掉的問卷入口不算。
      給之後的「新功能小提示」用：
        import(new URL('/js/overlay.js', location.origin).href)   // 版本戳記由 tools/stamp-assets.py 補；或用 APP._overlay、window.sekaiOverlay
@@ -24,6 +26,8 @@
          defer() { ... },          // 選填：這次造訪額度用完、延到下次時呼叫（例如把「看過了」的記號拿掉）
          valid() { return true },  // 選填：輪到時再問一次還要不要出（例如已經換頁了就回 false）
          passive: false,           // 選填：true＝頁面裡的卡片這類可以被更優先的提示暫時收起、之後再放回來
+         ctx: false,               // 選填：true＝情境提示（使用者剛打開的元件旁邊的小提示）：排在頁面卡片前面
+         inside: '.amp-full',      // 選填：提示畫在這個全螢幕層裡面（播放器、手機「更多」）：它開著不算擋住這個提示
        });
        // 使用者關掉或完成時一定要呼叫，下一個才會出來：
        h.done();                   // 或 overlay.done('tip-xxx')；還沒輪到就不要了用 h.cancel()
@@ -45,7 +49,7 @@ let A = null, raw = null;
 
 /* ================= 一、彈窗排隊 ================= */
 const SK = 'sekai-ov', MAX = 2, GAP = 700;
-const PR = { guide: 100, lang: 90, survey: 80, roles: 40, hptip: 35, spot: 30, app: 20 };
+const PR = { guide: 100, lang: 90, survey: 80, roles: 40, hptip: 35, week: 31, spot: 30, app: 20 };
 const BLOCK = '#boot,#sc-intro,.sb[role=dialog],.oshi[role=dialog],.sv[role=dialog],.amp-full,.hp-panel,.more-sheet,.cmdk,.modal';
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; };
 const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; };
@@ -58,7 +62,10 @@ const ext = new Set();          // 使用者自己打開的（不排隊、不算
 const pend = {};                // 開站時「應該快要出現」的高優先提示：{ id: { p, until } }，在 until（performance.now）之前低優先的先等
 
 const quotaFull = id => { const s = sess(); return s.n >= MAX && !s.ids.includes(id); };
-const blocked = () => ext.size > 0 || !!document.querySelector(BLOCK);
+// 擋住這個提示的全螢幕層：提示自己就畫在裡面的（inside，例如播放器曲庫裡的小提示）不算
+const blockedFor = (it, bl) => bl.some(el => !(it.inside && el.matches(it.inside)));
+// 誰先：情境提示（ctx）排在頁面卡片（passive）前面（使用者剛打開那個元件，卡片晚點再出也不要緊）；其他照優先順序
+const before = (x, it) => !it || (x.ctx && it.passive) || (!(it.ctx && x.passive) && x.priority > it.priority);
 function pendHigher(p) {
   const now = performance.now(); let wait = 0;
   for (const k of Object.keys(pend)) {
@@ -75,11 +82,15 @@ function pump0() {
   if (active) return;
   const now = Date.now();
   if (now < gapUntil) return later(gapUntil - now);
-  if (blocked()) return later(600);
+  if (ext.size > 0) return later(600);
+  const bl = [...document.querySelectorAll(BLOCK)];
   for (;;) {
-    let it = null;
-    for (const x of queue.values()) if (!it || x.priority > it.priority) it = x;
-    if (!it) break;
+    let it = null, wait = false;
+    for (const x of queue.values()) {
+      if (blockedFor(x, bl)) { wait = true; continue; }
+      if (before(x, it)) it = x;
+    }
+    if (!it) { if (wait) later(600); break; }
     if (it.valid && !safe(it.valid, true)) { queue.delete(it.id); continue; }
     const w = pendHigher(it.priority);
     if (w) { later(w + 30); break; }
@@ -109,8 +120,8 @@ export function request(o) {
   if ((active && active.id === it.id) || queue.has(it.id)) return h;
   if (sess().def.includes(it.id)) { safe(it.defer); return h; }   // 這次造訪已經延到下次了
   queue.set(it.id, it);
-  // 正在顯示的是頁面卡片（passive），新來的是更優先的提示：卡片先收起來回去排隊（這次不算數）
-  if (active && active.passive && !it.passive && it.priority > active.priority) {
+  // 正在顯示的是頁面卡片（passive），新來的是更優先的提示、或使用者剛打開的元件旁的情境提示（ctx）：卡片先收起來回去排隊（這次不算數）
+  if (active && active.passive && !it.passive && (it.priority > active.priority || it.ctx)) {
     const a = active; active = null;
     safe(a.hide);
     if (a.counted) { const s = sess(); s.n = Math.max(0, s.n - 1); s.ids = s.ids.filter(x => x !== a.id); sessSave(s); a.counted = false; }
@@ -212,7 +223,8 @@ function predict() {
 const CARDS = [
   { id: 'survey', sel: '.sc-page .sv-entry', off: () => root.classList.contains('sw-no-sv') },
   { id: 'roles', sel: '.sc-page .spot', has: '.roles' },
-  { id: 'spot', sel: '.sc-page .spot', has: '.new' },
+  { id: 'week', sel: '.sc-page > .tw-week' },   // 「這週新功能」（js/tips.js 畫的）：在的時候取代舊的單張新功能卡
+  { id: 'spot', sel: '.sc-page .spot:not(.tw-week)', has: '.new', off: () => !!document.querySelector('.sc-page > .tw-week') },
   { id: 'app', sel: '.sc-page .spot', has: 'img[src*="icon-192"]' },
 ];
 const cardEls = {};
@@ -227,7 +239,7 @@ function syncHold() {
     const el = cardEls[c.id]; if (!el) continue;
     const mine = active && active.id === c.id, p = PR[c.id];
     // 有別的提示正在顯示、排在前面（含開站時快要跳出來的引導／語言提示）、或這次額度用完：先藏起來，免得出來又被收掉
-    const ahead = [...queue.values()].some(x => x.id !== c.id && x.priority > p) || pendHigher(p) > 0;
+    const ahead = [...queue.values()].some(x => x.id !== c.id && (x.priority > p || x.ctx)) || pendHigher(p) > 0;
     hold(el, !mine && (!!active || ahead || sess().def.includes(c.id) || quotaFull(c.id)));
   }
 }
