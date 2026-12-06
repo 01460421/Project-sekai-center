@@ -716,6 +716,28 @@ function loop() {
    呼叫 _onEnded 換下一首，於是連跳好幾首、最後「播放一直中斷，已暫停」。這裡包住 _onEnded：
    不是手動換歌、而且「實際播到的秒數」（引擎記的 _lastT）離這首該結束的地方還有 4 秒以上、位置又是突然跳走的（ended 或比 _lastT 多 3 秒以上），
    就當誤報：跳回 _lastT 繼續播；同一首第 3 次換一個新的 audio 接；第 6 次才放棄跳下一首。手動換歌（按鈕、鎖定畫面）時位置是連續的，照常換。 */
+/* 背景播放（iPhone／iPad）：前景每首新建 audio（實測最穩）；但 Safari 在背景／鎖定畫面不讓「新建的」audio 出聲，
+   所以畫面在背景時換歌，改成沿用正在播的那個 audio、只換音檔（播完在 ended 裡接著播，背景也放行）。回到前景後的下一首又改回新建。
+   做法：包住引擎的 _playAbnDirect，背景時把目前的 audio 記成 _oneEl（引擎換歌時就不會把它丟掉）；再包住 _newAudio，
+   有 _oneEl 時把「new Audio(網址)」換成「沿用 _oneEl、改 src」。 */
+function bgReuse() {
+  if (!A || A.__bgReuse || typeof A._newAudio !== 'function' || typeof A._playAbnDirect !== 'function') return;
+  A.__bgReuse = 1;
+  const ios = () => { try { return !!(A._one && A._one()); } catch (e) { return false; } };
+  const play = A._playAbnDirect.bind(A), mk = A._newAudio.bind(A);
+  A._playAbnDirect = function (...x) {
+    const a = A._audio;
+    A._oneEl = ios() && document.hidden && a && !a.error ? a : null;
+    return play(...x);
+  };
+  A._newAudio = function (abn) {
+    const el = A._oneEl;
+    if (!el || !ios()) return mk(abn);
+    const Real = window.Audio;
+    window.Audio = function (url) { el._switching = true; el.src = url; return el; };   // 只在這一次呼叫裡換掉
+    try { return mk(abn); } finally { window.Audio = Real; }
+  };
+}
 function guardEnded() {
   if (!A || A.__endGuard || typeof A._onEnded !== 'function') return;
   A.__endGuard = 1;
@@ -731,7 +753,7 @@ function guardEnded() {
           const n = a._spur2 = (a._spur2 || 0) + 1;
           try { A.teleErr && A.teleErr('audio-spur2 ' + (A._os && A._os() || 'pc') + ' n' + n + ' ' + Math.round(lt) + '/' + Math.round(ct) + '/' + Math.round(d) + (a.ended ? ' ended' : ' jump')); } catch (e) {}
           if (n < 6) {
-            if (n === 3 && A._one && A._one() && A._cur) { A._oneEl = null; A._playSong(A._cur); const b = audio(); if (b) { b._resume = lt; b._spur2 = n; } }
+            if (n === 3 && A._one && A._one() && A._cur && !document.hidden) { A._oneEl = null; A._playSong(A._cur); const b = audio(); if (b) { b._resume = lt; b._spur2 = n; } }
             else { a._fo = false; try { a.currentTime = lt; } catch (e) {} const p = a.play(); if (p && p.catch) p.catch(() => {}); }
             setTimeout(() => sync(true), 120);
             return;
@@ -749,6 +771,7 @@ export function mount(app) {
   if (!document.getElementById('amp-css')) { const st = document.createElement('style'); st.id = 'amp-css'; st.textContent = CSS; document.head.appendChild(st); }
   ui = { mini: buildMini(), full: null };
   guardEnded();
+  bgReuse();
   sync(true);
   clearInterval(poll);
   poll = setInterval(() => { if (document.hidden) return; sync(); }, 400);
