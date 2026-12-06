@@ -14447,5 +14447,8 @@
 "播放位置被跳到結尾時接回原處": "If playback jumps to the end, it resumes where it was",
 "iPad 播放方式改回單純版": "iPad playback simplified",
 "每首歌獨立播放，避免一直跳歌。": "Each song plays on its own player to stop constant skipping.",
-"每首歌獨立播放，避免一直跳歌": "Each song plays on its own player to stop constant skipping"
+"每首歌獨立播放，避免一直跳歌": "Each song plays on its own player to stop constant skipping",
+"iPhone／iPad 背景連續播放": "Background playback on iPhone / iPad",
+"鎖定畫面或切到別的 App 也會接下一首。": "The next song keeps playing on the lock screen or in other apps.",
+"鎖定畫面或切到別的 App 也會接下一首": "The next song keeps playing on the lock screen or in other apps"
 }
