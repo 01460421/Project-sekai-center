@@ -167,18 +167,14 @@ function sync(el) {
     const tab = b.getAttribute('role') === 'tab', on = tab ? b.getAttribute('aria-selected') === 'true' : b.matches(ON);
     setA(b, 'data-tb-on', on ? '' : null);
     if (tab) setA(b, 'aria-current', on ? 'true' : null);   // 後台的 role=tab：選中那顆也標 aria-current（判斷選中只看 aria-selected，不然會被自己標的卡住）
-    // 圖示畫在 ::before；模板自己畫了圖示的（功能介紹的分類籤）不再加；功能家族分頁籤的 ::before 是各版本選中底色，改畫在原本的序號 .ix 上
-    // 沒有對應圖示的（新加的分頁、別的列）不加：--tb-ic 沒定義時遮罩無效，::before 會變成一塊 18px 的實心方塊（列印成黑塊）
     setA(b, 'data-tb-ic', b.querySelector('svg') || b.querySelector('.ix') || !getComputedStyle(b).getPropertyValue('--tb-ic').trim() ? null : '');
     const g = grp && grp[idOf(b)];
     setA(b, 'data-tb-g', g ? tr(g) : null);
     setA(b, 'data-tb-first', g && first ? '' : null); if (g) first = false;
   });
-  // 功能家族的分頁籤（.subtabs）不收合：同一層導覽在手機上一律是一列分段鈕（5 顆以上橫滑，見 css/polish.css），不再 4 顆一種、5 顆另一種
   const col = kind(el) !== 'subtabs' && list.length >= COLLAPSE_MIN && list.some(b => b.hasAttribute('data-tb-on'));
   setA(el, 'data-tb-c', col ? '' : null);
   if (!col) setA(el, 'data-tb-open', null);
-  // 收合條開頭：列自己的名稱（本區頁面／功能分類／後台分頁…，aria-label 已經是目前語言），沒有就寫「目前」；同一頁有兩條時才分得出來
   const lb = el.getAttribute('aria-label');
   setA(el, 'data-tb-now', lb ? lb + (/^(zh|ja)/i.test(document.documentElement.lang || 'zh') ? '：' : ': ') : tr('目前：'));
   setA(el, 'data-tb-sw', tr('切換'));
