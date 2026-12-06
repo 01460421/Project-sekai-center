@@ -1,14 +1,14 @@
 /* ---------- 練歌房：KTV 即時唱歌評分（js/karaoke.js 按「唱歌評分」才載入） ----------
    麥克風（你的聲音）與遊戲版音檔（原曲主唱）各自即時偵測音高，轉成 MIDI 半音比對，不分八度。
-   - 你的聲音：麥克風 → 高通 70 Hz／低通 1.4 kHz → AnalyserNode → 每 30ms 取 2048 點 → 降取樣到約 16 kHz → YIN（80–1100 Hz）＋信心值＋音量閘門（會跟著環境噪音調）
+   - 你的聲音：麥克風 → 高通 70 Hz／低通 1.4 kHz → AnalyserNode → 每 30ms 取 2048 點 → 降取樣到約 16 kHz → YIN（80–1100 Hz）＋信心值 ≥0.6＋音量閘門（會跟著環境噪音調，最低 −52 dBFS）
    - 原曲主唱：跟去人聲共用同一個 MediaElementSource（karaoke.js 的 ensureGraph 留了一個分析用的 tap），左右聲道各接一個 AnalyserNode，不接喇叭、不影響播放。
      主唱多半在正中間：4096 點 FFT 後逐頻帶算中央 M=(L+R)/2 與兩側 S=(L−R)/2，|S|² 佔比大的頻帶壓掉（頻譜相減，等於「中央聲道再減掉 side」），
      只留 150–1600 Hz（帶通）→ 反 FFT → YIN（基頻 100–1100 Hz）；信心不夠或太小聲的幀當作「原曲這時沒在唱」。
      帶通上緣放到 1.6 kHz 是為了留住高音的第二諧波：同一首歌兩個演唱版本（編曲不同）抓出來的旋律，一致率從 1.1 kHz 的 71% 升到 81%。
    - 比對：差值折到 ±6 半音（不分八度）；你的每一幀延後 0.15 秒，跟前 0.3 秒～後 0.15 秒的原曲比、取最接近的
      （抵掉喇叭／耳機、麥克風的延遲與跟唱的反應時間）。
-   - 計分單位是「音符」：原曲主唱連續有聲、又在某句歌詞時間內的一段（最長 0.5 秒、原曲音高跳超過 1.5 半音就切），一段一個判定：
-     你有出聲的幀佔 35% 以上才算有唱，取誤差中位數 ≤0.5 半音 Perfect、≤1 Great、≤2 Good，其他（或沒唱）Miss。
+   - 計分單位是「音符」：原曲主唱連續有聲、又在某句歌詞時間內的一段（最長 0.36 秒、原曲音高跳超過 1.5 半音就切），一段一個判定：
+     你有出聲的幀佔 25% 以上才算有唱，取誤差中位數 ≤0.5 半音 Perfect、≤1 Great、≤2 Good，其他（或沒唱）Miss。
    - 總分 = 70% 音準（Perfect 1、Great 0.85、Good 0.6、Miss 0 的平均）＋ 30% 參與度（有唱的音符比例）；S ≥ 90、A ≥ 80、B ≥ 65、C 其他。
    用法（js/karaoke.js）：
      const m = await import(...); const s = m.createScorer({ host, tr, ac, tap, audio, lineAt, song, onState, onRetry, onAgain });
@@ -96,12 +96,13 @@ export function makeMicTracker(sr) {
     let e = 0;
     for (let i = 0; i < n; i++) { let s = 0; for (let k = 0; k < D; k++) s += buf[i * D + k]; s /= D; x[i] = s; e += s * s; }
     const rms = Math.sqrt(e / n);
-    // 環境噪音：安靜時往下追得快、有聲音時只很慢地往上（一直唱也不會把自己當噪音），閘門＝噪音的 2.5 倍，夾在 −46～−34 dBFS
+    // 環境噪音：安靜時往下追得快、有聲音時只很慢地往上（一直唱也不會把自己當噪音），閘門＝噪音的 2 倍，夾在 −52～−37 dBFS
+    // （2026/12 調靈敏：原本 −46 dBFS 以下整個不算，手機離遠一點或小聲唱就收不到）
     floor = rms < floor ? floor * 0.8 + rms * 0.2 : floor * 0.9995 + rms * 0.0005;
-    const gate = Math.min(0.02, Math.max(0.005, floor * 2.5));
+    const gate = Math.min(0.014, Math.max(0.0025, floor * 2));
     if (rms < gate) return { midi: null, conf: 0, rms, voiced: false };
     const p = yin(x, n, fs, 80, 1100, 0.15, d);
-    const ok = p && p.conf >= 0.7 && p.f >= 80 && p.f <= 1100;
+    const ok = p && p.conf >= 0.6 && p.f >= 80 && p.f <= 1100;   // 信心 0.7→0.6：氣音、轉音、滑音也收得到（白噪音的信心遠低於 0.3，不會誤判）
     return { midi: ok ? hzToMidi(p.f) : null, conf: p ? p.conf : 0, rms, voiced: !!ok };
   };
 }
@@ -329,7 +330,7 @@ export function createScorer(o) {
   const closeNote = () => {
     const nt = note; note = null;
     if (!nt || nt.n < 2 || nt.last - nt.t0 < 0.09) return;   // 不到 0.1 秒的碎片不算
-    const sung = nt.errs.length / nt.n >= 0.35, j = sung ? judgeOf(median(nt.errs)) : 'miss';
+    const sung = nt.errs.length / nt.n >= 0.25, j = sung ? judgeOf(median(nt.errs)) : 'miss';   // 有出聲的幀 35%→25% 就算有唱（換氣、咬字的空檔不會整個音符算 Miss）
     cnt[j]++; if (sung) cnt.sung++;
     if (j === 'miss') combo = 0; else { combo++; if (combo > maxCombo) maxCombo = combo; pop(j); }
     updHud();
@@ -348,7 +349,7 @@ export function createScorer(o) {
       if (!note) note = { t0: f.t, n: 0, errs: [], refs: [], last: f.t };
       note.n++; note.refs.push(f.ref); note.last = f.t;
       if (f.err != null) note.errs.push(f.err);
-      if (f.t - note.t0 >= 0.5) closeNote();
+      if (f.t - note.t0 >= 0.36) closeNote();   // 一個音符最長 0.5→0.36 秒：判定跳出來更快、長音也會分段給回饋
     } else if (note && f.t - note.last > Math.max(0.09, hop * 1.6)) closeNote();
   };
   /* 分析迴圈：setTimeout 自己排（不會像 setInterval 在忙的時候疊起來），量每次耗時，太久就放慢 */
