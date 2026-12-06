@@ -311,7 +311,8 @@ class Component extends DCLogic {
     res:      ['資源連結', '官方、資訊站、社群、Wiki 與工具'],
     borderdb: ['榜線資料庫', '歷期榜線交叉篩選與各段位排行'],
     credits:  ['製作與致謝', '共同作者、合作夥伴與感謝名單'],
-    whatsnew: ['功能介紹', '本站所有功能一覽與快速前往'],
+    whatsnew: ['功能介紹', '本站所有功能一覽：依分類瀏覽或搜尋，點了直接前往'],
+    updates:  ['更新紀錄', '網站每一次的功能新增與修正：依月份分組，可搜尋、依功能區篩選'],
     account:  ['我的帳號', '登入後雲端同步設定，並管理偵測訂閱與通知'],
     settings: ['設定', '伺服器與語言、Player ID、歌曲音源、主題與顯示版本、首頁與側欄的版面、備份：全站的設定都在這一頁'],
     android:  ['Android App', '把資源中心裝成手機 App：全螢幕、長按圖示直達活動、圖鑑、工具，通知與離線瀏覽都能用'],
@@ -380,7 +381,7 @@ class Component extends DCLogic {
     ['工具', [['calc', '計算中心', '#7fb4f7', ['deckpro']], ['gachasim', '抽卡與存石', '#c39df2', ['plan', 'shop']],
               ['b30', '製作', '#5ec9f2', ['mystudio', 'namecard', 'stickers', 'songcard', 'chart']], ['guesswho', '小遊戲', '#ffd94d', ['guessjacket']]]],
     ['我的', [['profile', '我的帳號分析', '#f0a8d0', ['rate', 'haruki']], ['account', '帳號與設定', '#8be0d0', ['settings', 'admin']],
-              ['tut', '說明與社群', '#b8e561', ['assistant', 'qa', 'whatsnew', 'res', 'credits', 'status', 'android', 'mac']]]],
+              ['tut', '說明與社群', '#b8e561', ['assistant', 'qa', 'whatsnew', 'updates', 'res', 'credits', 'status', 'android', 'mac']]]],
   ];
   /* 特別專案：獨立設計的作品頁（不在 PAGES 表裡，go() 看到 x_ 前綴就直接換頁）。2.0 放進所屬家族的樞紐卡片，
      當成那個家族的「延伸」；EXTRA_FAM 是 [專案 id → 所屬家族入口]。手機「更多」選單底部照舊列一次。 */
@@ -621,7 +622,7 @@ class Component extends DCLogic {
   ];
   /* 試打看看的範例籌碼 */
   CMD_TRY_EX = ['h20-24', 'h20-22,23-24 明天', 'r20-24 同車', 'x20-24', 't100', 'e1-10', '140b', 'c21', 'pc 9876543 15000000', '%小明 h3.80', 'myid 12345678', '/h 20-24 2车'];
-  /* 功能一覽（更新紀錄頁上半部的卡片）：只有更新紀錄頁用到，放在 data/changelog.js，進那一頁才載（跟 data/syslog.js 一樣），不佔首屏 */
+  /* 功能一覽（功能介紹頁的卡片，站內助手也會搜）：放在 data/changelog.js，進那一頁才載（跟 data/syslog.js 一樣），不佔首屏 */
   CHANGELOG = [];
   loadChangelog() {
     if (this._clP) return this._clP;
@@ -649,7 +650,7 @@ class Component extends DCLogic {
   }
   loadDisc() {
     if (this._discP) return this._discP;
-    this._discP = import('./js/discover.js?v=b87760fbad').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
+    this._discP = import('./js/discover.js?v=99487ed834').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
       .catch(() => { this._discP = null; });
     return this._discP;
   }
@@ -750,7 +751,7 @@ class Component extends DCLogic {
     rCode: '', rMsg: '',
     /* 分析中心 */
     anaTab: 'border', anaUid: '', anaQ: '', hist: null, anaTier: 100,
-    anaMoreB: false, sysMore: false,   // 手機:榜線段位/系統更新漸進展開
+    anaMoreB: false,   // 手機:榜線段位漸進展開
     /* 逐局紀錄(Cloudflare Worker 每 15 秒採樣,只有前 100 名有) */
     gamesUid: '', gamesRows: null, gamesLoad: false, gamesErr: '',
     gsxEv: '', gsxQ: '', gsxBusy: '', gsxErr: '', gsxUsers: null, gsxPick: null, gsxRows: null, gsxGaps: [], gsxStart: 0, gsxEvName: '',
@@ -789,7 +790,6 @@ class Component extends DCLogic {
     acApplyBusy: false, acVerifyBusy: false, admAuto: [],
     credits: null, crMsg: '', crBusy: false, crPend: [],
     usage: null, admUsage: null, aiQuota: null,
-    sysOpen: {},
     wForm: null, admUsers: [], admStats: null, admAsk: '', admReply: '', admBusy: false, admMsg: '',
     aiMsgs: [], aiErr: '', watchKinds: null, caps: {}, acSyncMsg: '',
     // 雙路並行:同一題同時問 Claude 與 Gemini。預設關,開了成本大約翻倍
@@ -3785,7 +3785,7 @@ class Component extends DCLogic {
   async loadAi() {
     if (!this._aiReady) {
       this.loadSyslog(); this.loadAliases(); this.loadChangelog();   // 助手的「找功能／更新記錄」會搜尋 SYSLOG、ALIASES 與 CHANGELOG
-      this._aiReady = import('./js/ai.min.js?v=2cb162909f').then(m => { Object.assign(this, m.aiMembers.call(this)); this.setState({ aiReady: true }); return true; })
+      this._aiReady = import('./js/ai.min.js?v=61c3bf9f31').then(m => { Object.assign(this, m.aiMembers.call(this)); this.setState({ aiReady: true }); return true; })
         .catch(e => { this._aiReady = null; this._toast('AI 模組載入失敗，請重新整理'); throw e; });
     }
     return this._aiReady;
@@ -5607,6 +5607,12 @@ class Component extends DCLogic {
     return this._rcMod;
   }
   loadRecap(...a) { return this.loadRecapMod().then(ok => ok && this.loadRecap(...a)); }
+  /* 功能介紹（page=whatsnew）與更新紀錄（page=updates）：畫面整理在 js/whatsnew.js，進頁才載（做法同 recap.js） */
+  loadWn() {
+    this.loadSyslog(); this.loadChangelog();
+    return this._wnMod || (this._wnMod = import('./js/whatsnew.js?v=db6cdbd15c').then(m => { Object.assign(this, m.wnMembers.call(this)); this.setState({ wnMod: 1 }); })
+      .catch(e => { this._wnMod = null; this.teleErr('module whatsnew.js：' + ((e && e.message) || ''), 'dat'); }));
+  }
   loadAccuracy(...a) { return this.loadRecapMod().then(ok => ok && this.loadAccuracy(...a)); }
   /* 點數（beta）。beta 沒開時後端會回 enabled:false,前端據此整塊不顯示 ——
      不要用「有沒有拿到資料」判斷,那樣連線失敗會被誤當成功能關閉。 */
@@ -7593,7 +7599,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=2bf5fe4b96').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=15a9f6e837').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -9822,7 +9828,7 @@ class Component extends DCLogic {
     if (p === 'account') { this.hkLoadCfg(); if (this.state.hkTok && !this.state.hkGrant) this.hkGrantLoad().catch(() => {}); }
     if (p === 'haruki') { this.hzLoad().catch(() => {}); }
     if (p === 'calendar') this.loadSongs();
-    if (p === 'whatsnew') { this.loadSyslog(); this.loadChangelog(); }
+    if (p === 'whatsnew' || p === 'updates') this.loadWn();
     if (p === 'status') this.loadStatus();
     if (p === 'recap') setTimeout(() => this.loadRecap(), 0);   // 等網址帶來的 recapEv 先套上
     if (p === 'accuracy') this.loadAccuracy();
@@ -9956,6 +9962,7 @@ class Component extends DCLogic {
       const q = new URLSearchParams(location.search); let pg = q.get('page');
       if (!pg) pg = this.pageOfPath(location.pathname);   // /db/songs、/event/rank/borderdb，以及舊的 /songs 形式
       if (pg === 'hubCom') pg = 'hubMe';   // 舊的「社群」樞紐網址
+      if (pg === 'whatsnew' && /log|upd|sys|hist/i.test(location.hash + (q.get('tab') || ''))) pg = 'updates';   // 更新紀錄以前在功能介紹頁下半部（#log、?tab=log 之類的舊連結）
       if (!pg || !this.PAGES[pg]) return patch;
       patch.page = pg;
       const pk = q.get('pick'); if (pk && this.DB_PAGES.includes(pg)) { const [kind, id] = pk.split(':'); if (kind && id) patch.dbPick = { kind, id: /^\d+$/.test(id) ? +id : id }; }
@@ -11524,7 +11531,7 @@ class Component extends DCLogic {
         return { n, has, mark: has ? '✓' : '—', fg: has ? 'var(--accent-deep)' : 'var(--text-3)' }; }),
       // 「0 / 34 項有資料」讀起來像錯誤，改成直接說存了幾類
       bkCount: (() => { const c = Object.keys(this.bkCollect()).length; return c ? '這台裝置已存 ' + c + ' 類資料' : '這台裝置目前沒有存任何資料'; })(),
-      isTut: s.page === 'tut', isRes: s.page === 'res', isWhatsNew: s.page === 'whatsnew', changelog: this.CHANGELOG.map(c => Object.assign({}, c, { fam: this.famLabel(c.to) || c.date })),   // 徽章放所屬家族（以前塞在日期欄位、用日期樣式）
+      isTut: s.page === 'tut', isRes: s.page === 'res',
       /* 豆森娃月列表（資料整理：瑞憶春希）。當月那列標色，一眼看到現在輪到誰。 */
       ...(() => {
         const now = new Date();
@@ -11759,24 +11766,7 @@ class Component extends DCLogic {
           { target: it.u ? '_blank' : '', arrow: it.u ? ' ↗︎' : '', u: it.u || 'javascript:void 0' })),
       })),
       // 手機先列 10 筆更新紀錄,更早的收進展開鈕(目前 40+ 筆全列會撐爆頁面)
-      /* 敘述依句號切成條列,但**預設只顯示第一句**。
-         第一句幾乎都是「改了什麼」,後面是細節與理由 —— 全部攤開的話,
-         76 則加起來一萬多字,想快速看過有哪些更新反而看不到。
-         細節不刪,收在展開鈕後面。 */
-      // 桌機也先 10 則：以前一次印 249 則，整頁 28,000px、切到這頁會卡，功能卡也被擠到最下面
-      syslog: this.SYSLOG.slice(0, !s.sysMore ? 10 : this.SYSLOG.length).map(u => {
-        const pts = String(u.s || '').replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').split(/。\s*/).map(x => x.trim()).filter(Boolean);   // 純文字顯示：標籤拿掉，不要把 <b> 印出來
-        const k = u.d + '|' + u.t;
-        const open = !!(s.sysOpen || {})[k];
-        return {
-          k, d: u.d, t: u.t, open,
-          pts: open ? pts : pts.slice(0, 1),
-          hasMore: pts.length > 1,
-          moreText: open ? '收合' : ('展開其餘 ' + (pts.length - 1) + ' 點'),
-        };
-      }),
-      sysMoreBtn: !s.sysMore && this.SYSLOG.length > 10,
-      sysMoreN: Math.max(0, this.SYSLOG.length - 10),
+      isWhatsNew: s.page === 'whatsnew', isUpdates: s.page === 'updates', ...(this.wnVals ? this.wnVals(s) : { wnLoading: true }),   // 功能介紹／更新紀錄：js/whatsnew.js（進頁才載）
       isCollect: s.page === 'collect', isGachaSim: s.page === 'gachasim',
       isAccount: s.page === 'account',
       ...(() => {
@@ -14376,7 +14366,7 @@ class Component extends DCLogic {
       onClearField: e => { const k = e.currentTarget.dataset.k; const patch = { [k]: '' }; if (k === 'sq') patch.sp = 1; if (k === 'gq') patch.gp = 0; if (k === 'cq') patch.cp = 1; if (k === 'dbq') patch.dbN = 48; this.setState(patch); },
       onDbClearFilters: () => { const p = this.state.page, patch = { dbq: '', dbN: 48 }; (this.URL_KEYS[p] || []).forEach(k => { if (k !== 'cdSort' && k !== 'stTab') patch[k] = (this._urlDefaults || {})[k]; }); this.setState(patch); },
       /* 首頁：通知膠囊、自訂面板、功能引導 */
-      onNoticeGo: () => { this.markLogSeen(); this.go('whatsnew'); },
+      onNoticeGo: () => { this.markLogSeen(); this.go('updates'); },
       onNoticeDismiss: e => { e.stopPropagation(); this.markLogSeen(); },
       onHomeCfg: () => this.setState(st => ({ homeCfg: !st.homeCfg })),
       onHkStart: () => this.hkStart(), onHkImport: () => this.hkImport(), onHkUndo: () => this.hkUndoCards(), onHkPublic: () => this.hkImport('public'),
@@ -14622,10 +14612,6 @@ class Component extends DCLogic {
       onArtPrev: e => { const sc = e && e.currentTarget && e.currentTarget.dataset.scroll; this.setState(st => ({ artPage: Math.max(1, Math.min(this._artPages || 1, +st.artPage || 1) - 1) }), () => sc && this._artTop()); },
       onArtNext: e => { const sc = e && e.currentTarget && e.currentTarget.dataset.scroll; this.setState(st => ({ artPage: Math.min(this._artPages || 1, Math.max(1, +st.artPage || 1) + 1) }), () => sc && this._artTop()); },
       onArtSort: e => this.setState({ artSort: e.currentTarget.dataset.v, artPage: 1 }),
-      onSysToggle: e => {
-        const k = e.currentTarget.dataset.k;
-        this.setState(st => ({ sysOpen: Object.assign({}, st.sysOpen, { [k]: !(st.sysOpen || {})[k] }) }));
-      },
       onBuy: async e => {
         if (this.state.crBusy) return;
         const plan = e.currentTarget.dataset.plan;
@@ -14719,7 +14705,6 @@ class Component extends DCLogic {
       onAnaTab: e => this.setState({ anaTab: e.currentTarget.dataset.v }),
       onAnaTier: e => this.setState({ anaTier: +e.currentTarget.dataset.v }),
       onAnaMoreB: () => this.setState({ anaMoreB: true }),
-      onSysMore: () => this.setState({ sysMore: true }),
       // 詳情卡在挑選清單上方：選完自動捲上去，不然點了像沒反應
       onAnaPick: e => this.setState({ anaUid: e.currentTarget.dataset.uid, anaQ: '' }, () => setTimeout(() => { const el = document.getElementById('ana-detail'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30)),
       onAnaMe: () => { if (!this.state.pid) { this._toast('請先到設定綁定 Player ID'); return; } this.setState({ anaUid: this.state.pid }, () => setTimeout(() => { const el = document.getElementById('ana-detail'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30)); },

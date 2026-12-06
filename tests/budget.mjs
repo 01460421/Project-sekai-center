@@ -21,6 +21,8 @@ const BUDGET = [
   ['js/car.min.js', 72, '車隊（進頁才載）；2026/12 加了多開（雙開／三開）編輯與排位，+0.6 KB'],
   ['js/maker.js', 60, '製作工具（進頁才載）'],
   ['js/recap.js', 12, '活動回顧與預測準確度（進頁才載）'],
+  ['js/whatsnew.js', 7, '功能介紹與更新紀錄（進頁才載）'],
+  ['js/tabbar.js', 9, '分頁籤選單：不橫滑、手機格子＋收合條、圖示與分組（js/gx.js 開站後載）'],
   ['sw.js', 6, 'Service worker'],
   ['data/stamps.js', 8, '資料檔戳記（每次開站都抓）'],
   ['data/songs-index.js', 40, '歌曲索引（歌曲頁）'],

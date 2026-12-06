@@ -28,9 +28,10 @@ const PAGES = [
   ['home', '首頁'], ['event', '活動總覽'], ['rank', '排名'], ['borderdb', '榜線資料庫'], ['songs', '歌曲'],
   ['karaoke', '練歌房'], ['cards', '卡片'], ['chars', '角色'], ['story', '劇情'], ['hubTool', '工具中心'], ['hubMe', '我的'],
   ['settings', '設定'], ['recap', '活動回顧（.set-h 標題列的說明文字裡有術語問號）'],
+  ['whatsnew', '功能介紹（黏著的分類籤、手機收合條）'], ['updates', '更新紀錄（黏著的月份標題）'],
 ];
 // 精簡版（PR）：每種版面各留代表頁，含練歌房（Beta 小標）、活動回顧（術語問號在 flex 標題列裡）、排名（捲動後浮出的按鈕）
-const QUICK_PAGES = ['home', 'event', 'rank', 'songs', 'karaoke', 'cards', 'hubMe', 'recap'];
+const QUICK_PAGES = ['home', 'event', 'rank', 'songs', 'karaoke', 'cards', 'hubMe', 'recap', 'whatsnew'];
 
 // ---------- 裝置（自己寫死，不吃 Playwright 版本裡的 devices 表：iPhone SE 在那邊是 320px 的初代） ----------
 const UA_IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
