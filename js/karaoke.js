@@ -6,6 +6,7 @@
    - 遊戲版：MV 影片沒有聲音、長度跟 music/long 的音檔一樣，音檔是主時鐘，影片跟著 play／pause／seek，誤差超過 0.3 秒就拉回來。
    - LRCLIB 的時間軸是完整版的：完整版直接對得上；遊戲版大約只有前段對得上，可以 ±0.2 秒微調（調過會記在這首歌上），或按「對齊」再點正在唱的那一句。
    - 練習用：0.75／0.85／1 倍速、A–B 段落重複、字幕疊在畫面上（全螢幕就是 KTV）。
+   - 對唱分部：js/krparts.js（這個版本有 2 位以上歌手才載）；每句依角色上色、選「我唱誰」，評分只算自己的句子。
    - 唱歌評分（遊戲版）：js/ktvscore.js，按了才載；跟去人聲共用同一個音訊圖（ensureGraph），這裡只負責按鈕、交出 AudioContext／tap／歌詞時間、開始與停止。
    用法：const m = await import('./js/karaoke.js'); const h = m.mountKaraoke(el, ctx); … h.dispose()
      ctx：{ asset, scData, names（角色 id→名字）, api（Worker 網址）, tr, startId, onSong(id), onPlay() } */
@@ -247,6 +248,7 @@ export function mountKaraoke(root, ctx) {
       </div>
       <div class="kr-style" hidden></div>
       <div class="kr-fix" hidden></div>
+      <div class="kr-parts" hidden></div>
       <div class="kr-ktv" hidden></div>
       <div class="kr-lyrics"><div class="kr-empty">${esc(tr('先選一首歌開始。'))}</div></div>
       <div class="kr-note">${esc(tr('完整版音樂與 MV 嵌入 YouTube 上的公開影片播放；遊戲版音檔與 MV 從 sekai.best 的公開素材站載入（約 2 分鐘）。歌詞來自 LRCLIB，時間軸是完整版的，遊戲版後段可能對不上，可以用「對齊」再點正在唱的那一句；中文翻譯與羅馬拼音由 AI 產生，可能有誤。'))}<br>${esc(tr('快捷鍵：空白鍵播放／暫停，← → 倒退／快轉 5 秒。'))}</div>
@@ -533,6 +535,7 @@ export function mountKaraoke(root, ctx) {
     if (ktvOn && P === Y && ktv) ktv.stop('auto');   // 換成 YouTube 版：評分做不下去，先結算
     ktvBtn();
     if (e.kv) status(tr('評分要比對原曲人聲：先改播有人聲的版本，並即時消除人聲'));
+    partsSync();
     // AI 歌詞跟著來源換：完整版辨識那部影片、遊戲版辨識遊戲音檔（各自快取，換過一次之後就是秒開）；LRCLIB 歌詞：遊戲版自動對齊、完整版還原
     if (lyr.asr) { const sc = asrSrc(); if (sc && sc.key !== lyr.asr) useAsr(true); }
     else if (e.k === 'y') unAlign();
@@ -583,6 +586,27 @@ export function mountKaraoke(root, ctx) {
 
   /* ---- 唱歌評分（js/ktvscore.js，按了才載）：只有遊戲版音源能評（YouTube 是 iframe，拿不到音訊）。
      麥克風與 AudioContext.resume 都在點擊當下做（iPhone 一定要在使用者操作裡）；評分模組接在 ensureGraph 的 tap 後面。 ---- */
+  /* ---- 對唱分部（js/krparts.js）：這個演唱版本有 2 位以上歌手、而且有歌詞時才載入；只有一位就不顯示 ----
+     歌手清單：AI 歌詞是哪個遊戲音檔辨識的，就用那個版本的角色（播伴奏時歌詞來自人聲版）；其他情況用目前選的版本。 */
+  let parts = null, partsP = null;
+  const partsChars = () => {
+    const a = lyr.asr && !String(lyr.asr).startsWith('yt:') ? lyr.asr : '';
+    const v = (a && vocs.find(x => x[0] === a)) || (opts[optI] && opts[optI].v);
+    return v ? [...new Set((v[3] || []).filter(n => n >= 1 && n <= 26))] : [];
+  };
+  function partsSync() {
+    const chars = partsChars(), ok = lyr.lines.length && chars.length >= 2 && !closed;
+    if (!ok) { if (parts) parts.set(null); return; }
+    const c = { key: (lyr.asr ? 'a:' + lyr.asr : lyr.aligned ? 'l:' + lyr.aligned : 'r:' + trId) + '|' + chars.slice().sort((a, b) => a - b).join(','),
+      abn: lyr.asr && !String(lyr.asr).startsWith('yt:') ? lyr.asr : '', chars, lines: lyr.lines, title: cur ? cur.title : '' };
+    if (parts) { parts.set(c); parts.decorate(); return; }
+    (partsP || (partsP = import(new URL('/js/krparts.js?v=367ab8e323', location.origin).href))).then(m => {
+      if (closed) return;
+      if (!parts) parts = m.createParts({ host: $('.kr-parts'), box: $('.kr-lyrics'), tr, api: ctx.api, names: ctx.names, onChange: () => setSub() });
+      partsSync();
+    }).catch(e => { console.warn('[parts]', e); partsP = null; });
+  }
+
   let ktv = null, ktvP = null, ktvOn = false, ktvMapped = false;
   const KTV_MIC = { audio: { echoCancellation: !IOS, noiseSuppression: false, autoGainControl: false } };   // iPhone／iPad 不開回音消除：會切到通話語音處理，音樂變小聲、卡頓（見 js/ktvscore.js）
   // 評分模組在滑鼠移上去／手指按下時就先開始載，點下去的那一刻不用再等下載
@@ -598,6 +622,7 @@ export function mountKaraoke(root, ctx) {
     if (!lyr.synced || !lyr.lines.length) return { i: -1 };
     const lt = t + off, k = idxAt(lt + 0.25), l = lyr.lines[k];
     if (!l || l.t == null || !l.text) return null;
+    if (parts && !parts.mine(k)) return null;   // 對唱分部：別人的句子不計分（也不算 Miss）
     const nx = lyr.lines.slice(k + 1).find(x => x.t != null && x.t > l.t);
     const end = l.e || Math.min(nx ? nx.t : l.t + 8, l.t + Math.max(2, l.text.length * 0.5 + 1));
     return lt <= end + 0.5 ? { i: k, t0: l.t - off, t1: end - off } : null;
@@ -920,8 +945,9 @@ export function mountKaraoke(root, ctx) {
   };
   const renderLyrics = msg => {
     const box = $('.kr-lyrics');
-    if (msg || !lyr.lines.length) { box.innerHTML = `<div class="kr-empty">${esc(msg || (cur ? tr('沒有歌詞') : tr('先選一首歌開始。')))}</div>`; setSub(); return; }
+    if (msg || !lyr.lines.length) { box.innerHTML = `<div class="kr-empty">${esc(msg || (cur ? tr('沒有歌詞') : tr('先選一首歌開始。')))}</div>`; setSub(); partsSync(); return; }
     box.innerHTML = lyr.lines.map(lineHTML).join('');
+    partsSync();   // 對唱分部：重畫之後再上色
     active = -1; tick(true);
   };
   /* 字幕的原文／拼音包在 <span class="t"> 裡（填色要放在行內元素上才會一行一行跑）；沒字就整個清空，:empty 的樣式才判斷得到 */
@@ -938,6 +964,7 @@ export function mountKaraoke(root, ctx) {
     subText(sub.querySelector('.r'), pref.r && t && t[1] !== (l && l.text) ? t[1] : '');
     sub.querySelector('.z').textContent = pref.z && t && t[0] !== (l && l.text) ? t[0] : '';
     sub.querySelector('.n').textContent = n ? n.text : '';
+    if (parts) parts.sub(l && l.text ? active : -1, sub);
   };
   let userScrollAt = 0, autoScrollAt = 0;
   $('.kr-lyrics').addEventListener('scroll', () => { if (Date.now() - autoScrollAt > 900) userScrollAt = Date.now(); }, { passive: true });
@@ -1049,7 +1076,9 @@ export function mountKaraoke(root, ctx) {
   });
   $('.kr-lyrics').addEventListener('click', e => {
     const el = e.target.closest('.kr-ln[data-i]'); if (!el) return;
-    const l = lyr.lines[+el.dataset.i]; if (!l || l.t == null) return;
+    const l = lyr.lines[+el.dataset.i];
+    if (l && parts && parts.click(+el.dataset.i)) return;   // 編輯分部中：點歌詞是套用角色，不跳播放位置
+    if (!l || l.t == null) return;
     if (calib) { off = Math.round((l.t - P.t() - LEAD) * 10) / 10; updOff(); saveOff(); calib = false; wrap.classList.remove('calib'); $('.kr-cal').classList.remove('on'); status(''); tick(true); return; }
     P.seek(Math.max(0, l.t - off)); if (P.paused()) toggle();
   });
@@ -1144,7 +1173,8 @@ export function mountKaraoke(root, ctx) {
       try { if (wrap.classList.contains('picking')) document.documentElement.style.overflow = ''; document.documentElement.classList.remove('kr-picking'); } catch (e) {}
       closed = true; cancelAnimationFrame(raf); clearInterval(ytPoll); ytTok++;
       try { if (yt && yt.destroy) yt.destroy(); } catch (e) {}
-      try { if (ktv) ktv.dispose(); } catch (e) {}   // 離開練歌房：釋放麥克風、斷開評分節點
+      try { if (ktv) ktv.dispose(); } catch (e) {}
+      try { if (parts) parts.dispose(); } catch (e) {}   // 離開練歌房：釋放麥克風、斷開評分節點
       try { if (ac) ac.close(); } catch (e) {}
       document.removeEventListener('keydown', onKey);
       try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (e) {}
