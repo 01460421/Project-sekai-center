@@ -1896,7 +1896,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -1908,7 +1908,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -1920,7 +1920,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -1932,7 +1932,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -1944,7 +1944,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -1956,7 +1956,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -1968,7 +1968,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -1980,7 +1980,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -1992,7 +1992,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2004,7 +2004,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2016,7 +2016,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2028,7 +2028,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2040,7 +2040,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2052,7 +2052,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2064,7 +2064,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2076,7 +2076,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2088,7 +2088,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2100,7 +2100,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2112,7 +2112,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2124,7 +2124,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2136,7 +2136,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2148,7 +2148,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2160,7 +2160,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2172,7 +2172,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2214,7 +2214,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2226,7 +2226,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2238,7 +2238,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2250,7 +2250,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2262,7 +2262,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2274,7 +2274,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2295,7 +2295,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2307,7 +2307,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2319,7 +2319,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -2331,7 +2331,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -3047,7 +3047,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
@@ -3066,7 +3066,7 @@
         "cache-control": "public, max-age=0, must-revalidate",
         "x-content-type-options": "nosniff",
         "referrer-policy": "strict-origin-when-cross-origin",
-        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
       }
