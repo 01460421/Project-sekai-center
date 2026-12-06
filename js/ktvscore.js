@@ -15,9 +15,21 @@
      s.start(getUserMedia 的 promise)：開始（麥克風要在點擊當下請求，所以 promise 由 karaoke.js 在 click 裡先叫）
      s.stop(true) 結算（'auto'＝唱太短就不出成績直接收掉；false＝直接收掉）；s.reset() 換歌重算；s.dispose() 收掉（釋放麥克風、斷開節點）
      lineAt(t)：音檔第 t 秒在不在某句歌詞裡（null＝不在；沒有時間軸的歌詞回 { i: -1 } 當作都算）
-     song()：{ title, ver, jackets: [封面網址…] }（分享圖用） */
+     song()：{ title, ver, jackets: [封面網址…] }（分享圖用）
+   卡頓對策（2026/12，iPad＋AirPods 回報「評分開啟時會卡頓」）：
+   - iPhone／iPad 關掉 echoCancellation（會啟用系統的通話語音處理，音樂被壓小聲、可能斷斷續續；本來就建議戴耳機）
+   - 麥克風是藍牙耳機（AirPods…）的：藍牙會從高音質（A2DP）切到通話模式（HFP）→ 改用裝置內建麥克風重開一次
+   - 分析用 setTimeout 自己排程，單次耗時變長就自動降頻（30→40→60ms）；軌道 30fps、拿掉 shadowBlur、手機 DPR 上限 1.5、看不到就不畫 */
 
-export const MIC = { audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } };
+const IOS = typeof document !== 'undefined' && document.documentElement.classList.contains('os-ios');
+/* 麥克風條件：iPhone／iPad 不開 echoCancellation（會切到通話用的語音處理：音樂變小聲、卡頓） */
+export const micConstraints = ios => ({ echoCancellation: !ios, noiseSuppression: false, autoGainControl: false });
+export const MIC = { audio: micConstraints(IOS) };
+/* 藍牙耳機的麥克風（AirPods…）／裝置內建麥克風的名字 */
+export const BT_RE = /airpods|bluetooth|藍牙|藍芽|beats|buds|headset|hands-?free|wireless|耳機|ワイヤレス|イヤホン/i;
+export const BUILTIN_RE = /iphone|ipad|built-?in|內建|内蔵|internal|macbook|default/i;
+/* 從裝置清單挑內建麥克風：名字像內建、而且不像藍牙 */
+export const pickBuiltIn = devs => (devs || []).find(d => d && d.kind === 'audioinput' && d.deviceId && BUILTIN_RE.test(d.label || '') && !BT_RE.test(d.label || '')) || null;
 export const hzToMidi = f => 69 + 12 * Math.log2(f / 440);
 export const midiToHz = m => 440 * Math.pow(2, (m - 69) / 12);
 /* 兩個音差幾個半音（不分八度）：折到 −6～+6 */
@@ -95,16 +107,20 @@ export function makeMicTracker(sr) {
 
 /* ---- 原曲主唱：左右聲道各一幀（4096 點）→ 中央聲道頻譜相減＋150–1600 Hz 帶通 → YIN ---- */
 export function makeRefTracker(sr, N = 4096) {
-  const fft = makeFFT(N), D = decim(sr), fs = sr / D, H = N / 2, q = N / 4;
+  /* 反 FFT 只需要 1.6 kHz 以下的頻帶：直接做 N/R 點的小反 FFT，出來就是降取樣後的訊號（R＝4：48k→12k、44.1k→11k），
+     比整段 4096 點反轉換再降取樣省下大半運算，YIN 的點數也少一半（iPad 上評分卡頓的對策之一） */
+  let R = 1; while (sr / (R * 2) >= 11000 && R < 8) R *= 2;
+  const M = N / R, fs = sr / R, fft = makeFFT(N), ifft = makeFFT(M), q = M / 4, n = M / 2;
   const hann = new Float64Array(N); for (let i = 0; i < N; i++) hann[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1));
-  const re = new Float64Array(N), im = new Float64Array(N), yr = new Float64Array(N), yi = new Float64Array(N);
-  const n = Math.floor(H / D), x = new Float32Array(n), d = new Float32Array(512);
+  const re = new Float64Array(N), im = new Float64Array(N), yr = new Float64Array(M), yi = new Float64Array(M);
+  const x = new Float32Array(n), d = new Float32Array(512);
   const kLo = Math.ceil(150 * N / sr), kHi = Math.floor(1600 * N / sr), EDGE = 3, ALPHA = 1.4;
-  return (L, R) => {
+  return (L, Rt) => {
     let eL = 0, eR = 0;
-    for (let i = 0; i < N; i++) { eL += L[i] * L[i]; eR += R[i] * R[i]; }
-    if (eR < 1e-9 && eL > 1e-7) R = L;   // 單聲道音檔（分離器第二聲道是靜音）：整首都當中央
-    for (let i = 0; i < N; i++) { re[i] = L[i] * hann[i]; im[i] = R[i] * hann[i]; yr[i] = 0; yi[i] = 0; }
+    for (let i = 0; i < N; i++) { eL += L[i] * L[i]; eR += Rt[i] * Rt[i]; }
+    if (eR < 1e-9 && eL > 1e-7) Rt = L;   // 單聲道音檔（分離器第二聲道是靜音）：整首都當中央
+    for (let i = 0; i < N; i++) { re[i] = L[i] * hann[i]; im[i] = Rt[i] * hann[i]; }
+    yr.fill(0); yi.fill(0);
     fft(re, im, false);   // 一次 FFT 同時算左右：z = L + iR
     let eBand = 0, eKeep = 0;
     for (let k = kLo; k <= kHi; k++) {
@@ -115,12 +131,12 @@ export function makeRefTracker(sr, N = 4096) {
       let w = m2 > 1e-14 ? Math.max(0, 1 - ALPHA * s2 / m2) : 0;
       const edge = Math.min(k - kLo + 1, kHi - k + 1); if (edge < EDGE) w *= edge / EDGE;   // 頻帶邊緣淡出，不要切得太硬
       eBand += m2 + s2; eKeep += w * w * m2;
-      yr[k] = w * Mr; yi[k] = w * Mi; yr[N - k] = w * Mr; yi[N - k] = -w * Mi;
+      yr[k] = w * Mr; yi[k] = w * Mi; yr[M - k] = w * Mr; yi[M - k] = -w * Mi;
     }
-    fft(yr, yi, true);
-    // 只用中間一半（窗函數 ≥ 0.5 的地方），除回窗函數還原振幅，再降取樣
+    ifft(yr, yi, true);
+    // 只用中間一半（窗函數 ≥ 0.5 的地方），除回窗函數還原振幅（小反 FFT 的 1/M 換回 1/N：再除 R）
     let e = 0;
-    for (let i = 0; i < n; i++) { let s = 0; for (let k = 0; k < D; k++) { const j = q + i * D + k; s += yr[j] / hann[j]; } s /= D; x[i] = s; e += s * s; }
+    for (let i = 0; i < n; i++) { const j = q + i, v = yr[j] / R / hann[j * R]; x[i] = v; e += v * v; }
     const rms = Math.sqrt(e / n), share = eBand > 0 ? eKeep / eBand : 0;
     if (rms < 0.004 || share < 0.12) return { midi: null, conf: 0, rms, share, voiced: false };
     const p = yin(x, n, fs, 100, 1100, 0.2, d);
@@ -174,12 +190,33 @@ const CSS = `
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const LABEL = { perfect: 'Perfect', great: 'Great', good: 'Good', miss: 'Miss' };
 const HOP = 0.03, DELAY = 0.15, WIN_BACK = 0.3, KEEP = 7;
+/* 分析間隔：單次 frame() 的耗時（指數平均）超過就放慢；降頻後音符的判斷改用秒數，不靠幀數 */
+export const hopFor = (cost, cur) => cost > 9 ? 0.06 : cost > 5 ? Math.max(cur, 0.04) : cost < 2.5 ? HOP : cur;
+const DRAW_MS = 33;   // 軌道最多 30fps
 const median = a => { const b = a.slice().sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+
+/* iPhone／iPad 接著 AirPods 時，網頁開麥克風預設用耳機上的麥克風 → 藍牙切到通話模式（HFP），音樂變差、斷斷續續。
+   拿到權限之後才看得到裝置名字：現在用的是藍牙麥克風、清單裡又有內建麥克風，就指定內建的重開一次（不會再跳權限）。
+   回 { s: 要用的串流, switched: 換成的裝置名, bt: 還是藍牙（沒有內建可換） } */
+export async function preferBuiltIn(s, md = typeof navigator !== 'undefined' ? navigator.mediaDevices : null) {
+  try {
+    const t = s.getAudioTracks()[0]; if (!t || !md || !md.enumerateDevices) return { s };
+    const devs = await md.enumerateDevices(), set = (t.getSettings && t.getSettings()) || {};
+    const curDev = devs.find(d => d.kind === 'audioinput' && d.deviceId && d.deviceId === set.deviceId);
+    const label = t.label || (curDev && curDev.label) || '';
+    if (!BT_RE.test(label)) return { s };
+    const bi = pickBuiltIn(devs);
+    if (!bi) return { s, bt: true };
+    const s2 = await md.getUserMedia({ audio: Object.assign(micConstraints(IOS), { deviceId: { exact: bi.deviceId } }) });
+    try { s.getTracks().forEach(x => x.stop()); } catch (e) {}
+    return { s: s2, switched: bi.label };
+  } catch (e) { return { s }; }
+}
 
 export function createScorer(o) {
   const tr = o.tr || (x => x), host = o.host, ac = o.ac, audio = o.audio;
   if (!document.getElementById('ktv-css')) { const st = document.createElement('style'); st.id = 'ktv-css'; st.textContent = CSS; document.head.appendChild(st); }
-  let on = false, disposed = false, stream = null, nodes = [], timer = 0, raf = 0, tok = 0;
+  let on = false, disposed = false, stream = null, nodes = [], timer = 0, raf = 0, tok = 0, hop = HOP, cost = 0, lastDraw = 0, visible = true, io = null;
   let anL = null, anR = null, anM = null, bufL = null, bufR = null, bufM = null, refT = null, micT = null;
   let frames = [], note = null, cnt = null, combo = 0, maxCombo = 0, lastT = null, cY = 67, lvl = 0, shareP = null, shareUrl = '';
   const resetStats = () => { frames = []; note = null; cnt = { perfect: 0, great: 0, good: 0, miss: 0, sung: 0 }; combo = 0; maxCombo = 0; lastT = null; };
@@ -199,7 +236,8 @@ export function createScorer(o) {
     els = { cv: host.querySelector('canvas'), score: host.querySelector('.ktv-score'), combo: host.querySelector('.ktv-combo'), pop: host.querySelector('.ktv-pop'),
       msg: host.querySelector('.ktv-msg'), lv: host.querySelector('.ktv-lv i') };
   };
-  const msg = t => { if (els.msg) els.msg.textContent = t || ''; };
+  const msg = t => { t = t || ''; if (els.msg && els.msg._t !== t) { els.msg._t = t; els.msg.textContent = t; } };
+  const hint = t => { const h = host.querySelector('.ktv-hint'); if (h) h.textContent = t; };
   const showErr = text => {
     show(`<div class="ktv-err"><div>${esc(text)}</div><button type="button" class="ktv-btn" data-k="close">${esc(tr('關閉'))}</button></div>`);
   };
@@ -218,15 +256,16 @@ export function createScorer(o) {
     clearTimeout(popT); popT = setTimeout(() => { if (els.pop === p) p.classList.remove('go'); }, 720);
   };
   const updHud = () => {
-    if (els.score) els.score.innerHTML = Math.round(totalOf(cnt)) + `<small>${esc(tr('分'))}</small>`;
-    if (els.combo) els.combo.innerHTML = combo >= 3 ? `<b>${combo}</b>Combo` : '';
+    const sc = Math.round(totalOf(cnt)), cb = combo >= 3 ? combo : 0;
+    if (els.score && els.score._v !== sc) { els.score._v = sc; els.score.innerHTML = sc + `<small>${esc(tr('分'))}</small>`; }
+    if (els.combo && els.combo._v !== cb) { els.combo._v = cb; els.combo.innerHTML = cb ? `<b>${cb}</b>Combo` : ''; }
   };
 
   /* ---- 音高軌道（canvas）：原曲旋律＝淡色短條（在歌詞時間內、會計分的比較亮），你的音高＝亮色線＋目前位置的圓點 ---- */
   let cw = 0, ch = 0;
   const draw = () => {
     const cv = els.cv; if (!cv || !cv.isConnected) return;
-    const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(IOS || matchMedia('(pointer:coarse)').matches ? 1.5 : 2, window.devicePixelRatio || 1);   // 手機／平板 1.5 倍就夠清楚，少畫一半像素
     if (!W || !H) return;
     if (W !== cw || H !== ch) { cw = W; ch = H; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
@@ -238,7 +277,7 @@ export function createScorer(o) {
       g.fillStyle = m % 12 === 0 ? 'rgba(255,255,255,.11)' : 'rgba(255,255,255,.05)'; g.fillRect(0, Math.round(yOf(m)), W, 1);
     }
     g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(xNow, 0, 1.5, H);
-    const bw = Math.max(2, HOP * pps + 0.8);
+    const bw = Math.max(2, hop * pps + 0.8);
     for (const f of frames) {
       if (f.rd == null) continue;
       const x = xNow - (now - f.t) * pps; if (x < -bw || x > W) continue;
@@ -262,16 +301,25 @@ export function createScorer(o) {
     line(f => f.err != null && f.err <= 1, '#ffd84d', 3);
     const last = frames[frames.length - 1];
     if (last && last.ud != null && now - last.t < 0.12) {
-      const y = yOf(last.ud); g.save(); g.shadowColor = '#ff5c8a'; g.shadowBlur = 12; g.fillStyle = '#fff';
-      g.beginPath(); g.arc(xNow, y, 5, 0, Math.PI * 2); g.fill(); g.restore();
+      // 光暈不用 shadowBlur（iOS 的 canvas 陰影很貴，會掉幀）：先畫一圈半透明的大圓
+      const y = yOf(last.ud); g.fillStyle = 'rgba(255,92,138,.35)'; g.beginPath(); g.arc(xNow, y, 9, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(xNow, y, 5, 0, Math.PI * 2); g.fill();
     }
   };
-  const loop = () => { draw(); if (els.lv) els.lv.style.width = Math.round(lvl * 100) + '%'; if (on && !disposed) raf = requestAnimationFrame(loop); };
+  /* 重畫最多 30fps；軌道捲出畫面或分頁在背景就不畫 */
+  const loop = ts => {
+    if (!on || disposed) return;
+    raf = requestAnimationFrame(loop);
+    if (!visible || document.hidden || ts - lastDraw < DRAW_MS - 2) return;
+    lastDraw = ts; draw();
+    const w = Math.round(lvl * 20) * 5;   // 音量條 5% 一格，沒變就不寫 DOM
+    if (els.lv && els.lv._w !== w) { els.lv._w = w; els.lv.style.width = w + '%'; }
+  };
 
   /* ---- 判定：一個音符一個判定 ---- */
   const closeNote = () => {
     const nt = note; note = null;
-    if (!nt || nt.n < 4) return;   // 不到 0.12 秒的碎片不算
+    if (!nt || nt.n < 2 || nt.last - nt.t0 < 0.09) return;   // 不到 0.1 秒的碎片不算
     const sung = nt.errs.length / nt.n >= 0.35, j = sung ? judgeOf(median(nt.errs)) : 'miss';
     cnt[j]++; if (sung) cnt.sung++;
     if (j === 'miss') combo = 0; else { combo++; if (combo > maxCombo) maxCombo = combo; pop(j); }
@@ -287,15 +335,24 @@ export function createScorer(o) {
       f.err = best;
     }
     if (f.sc) {
-      if (note && note.refs.length >= 4 && Math.abs(f.ref - median(note.refs)) > 1.5) closeNote();
+      if (note && f.t - note.t0 >= 0.1 && Math.abs(f.ref - median(note.refs)) > 1.5) closeNote();
       if (!note) note = { t0: f.t, n: 0, errs: [], refs: [], last: f.t };
       note.n++; note.refs.push(f.ref); note.last = f.t;
       if (f.err != null) note.errs.push(f.err);
       if (f.t - note.t0 >= 0.5) closeNote();
-    } else if (note && f.t - note.last > 0.09) closeNote();
+    } else if (note && f.t - note.last > Math.max(0.09, hop * 1.6)) closeNote();
+  };
+  /* 分析迴圈：setTimeout 自己排（不會像 setInterval 在忙的時候疊起來），量每次耗時，太久就放慢 */
+  const tick = () => {
+    if (!on || disposed) return;
+    const t0 = performance.now();
+    try { frame(); } catch (e) {}
+    const ms = performance.now() - t0;
+    cost = cost ? cost * 0.9 + ms * 0.1 : ms;
+    hop = hopFor(cost, hop);
+    timer = setTimeout(tick, Math.max(10, hop * 1000 - ms));
   };
   const frame = () => {
-    if (!on || disposed) return;
     anM.getFloatTimeDomainData(bufM);
     const mic = micT(bufM);
     lvl = Math.min(1, Math.max(0, (20 * Math.log10(mic.rms + 1e-9) + 60) / 50));   // −60～−10 dBFS 對到 0～1
@@ -440,6 +497,11 @@ export function createScorer(o) {
       try { s = await (micP || (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia(MIC) : Promise.reject(Object.assign(new Error('no gum'), { name: 'NotSupportedError' })))); }
       catch (e) { if (my === tok && !disposed) { showErr(errText(e)); if (o.onState) o.onState(false); } return false; }
       if (my !== tok || disposed) { try { s.getTracks().forEach(t => t.stop()); } catch (e) {} return false; }
+      const sw = await preferBuiltIn(s);
+      if (my !== tok || disposed) { try { sw.s.getTracks().forEach(t => t.stop()); } catch (e) {} return false; }
+      s = sw.s;
+      if (sw.switched) hint(tr('藍牙耳機的麥克風會讓音質變差、斷斷續續，已改用裝置內建的麥克風'));
+      else if (sw.bt) hint(tr('正在用藍牙耳機的麥克風：音樂可能變差或斷斷續續，建議改用有線耳機'));
       try {
         stream = s;
         const sink = ac.createGain(); sink.gain.value = 0; sink.connect(ac.destination);   // 分析節點接一個靜音的出口：保證每個瀏覽器都會持續處理（不會出聲）
@@ -453,8 +515,15 @@ export function createScorer(o) {
         bufM = new Float32Array(2048); bufL = new Float32Array(4096); bufR = new Float32Array(4096);
         micT = makeMicTracker(ac.sampleRate); refT = makeRefTracker(ac.sampleRate, 4096);
       } catch (e) { unlink(); showErr(tr('這個瀏覽器不支援即時評分')); if (o.onState) o.onState(false); return false; }
+      // 開麥克風後硬體取樣率可能跟著變（iOS 常見）：跟 AudioContext 不一樣時，暫停再恢復一次讓輸出重新對上（不一樣的話記在 console，方便實機查）
+      try {
+        const tsr = (s.getAudioTracks()[0].getSettings() || {}).sampleRate;
+        if (tsr && Math.abs(tsr - ac.sampleRate) > 1) { console.info('[ktv] 麥克風 ' + tsr + ' Hz／AudioContext ' + ac.sampleRate + ' Hz'); if (IOS && ac.state === 'running') ac.suspend().then(() => ac.resume()).catch(() => {}); }
+      } catch (e) {}
       if (ac.state !== 'running') ac.resume().catch(() => {});
-      on = true; msg(''); timer = setInterval(frame, HOP * 1000); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+      on = true; msg(''); hop = HOP; cost = 0; lastDraw = 0;
+      clearTimeout(timer); timer = setTimeout(tick, HOP * 1000); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+      try { io = new IntersectionObserver(es => { visible = es.some(x => x.isIntersecting); }); io.observe(els.cv); } catch (e) { visible = true; }
       if (o.onState) o.onState(true);
       return true;
     },
@@ -462,7 +531,7 @@ export function createScorer(o) {
     stop(showResult) {
       tok++;
       const was = on;
-      on = false; clearInterval(timer); cancelAnimationFrame(raf);
+      on = false; clearTimeout(timer); cancelAnimationFrame(raf); if (io) { io.disconnect(); io = null; } visible = true;
       if (was) { for (let i = 0; i < frames.length; i++) if (!frames[i].done) evalFrame(frames[i], i); closeNote(); }
       unlink();
       if (o.onState && was) o.onState(false);

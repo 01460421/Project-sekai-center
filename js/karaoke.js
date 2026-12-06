@@ -66,8 +66,8 @@ const CSS = `
 /* 淺色底（白、淺粉…）：字改深色，光標沒唱到的部分也改深色，不然白字白底看不到 */
 .kr.sb-light .kr-sub{color:#1a2030;text-shadow:none}
 .kr.sb-light .kr-sub .z{color:#0b6f80}
-.kr.sb-light .kr-sub .o.kp{background-image:linear-gradient(90deg,var(--kr-hi,#0b8fa3) calc(var(--kp,0%) - 1.5px),var(--kr-edge,#ff5c8a) calc(var(--kp,0%) - 1.5px),var(--kr-edge,#ff5c8a) var(--kp,0%),#1a2030 var(--kp,0%));filter:none}
-.kr.sb-light .kr-sub .r.kp{background-image:linear-gradient(90deg,var(--kr-hi,#0b8fa3) calc(var(--kp,0%) - 1px),var(--kr-edge,#ff5c8a) calc(var(--kp,0%) - 1px),var(--kr-edge,#ff5c8a) var(--kp,0%),#3a4566 var(--kp,0%));filter:none}
+.kr.sb-light .kr-sub .o.kp{filter:none}.kr.sb-light .kr-sub .o.kp>.t{background-image:linear-gradient(90deg,var(--kr-hi,#0b8fa3) calc(var(--kp,0%) - 1.5px),var(--kr-edge,#ff5c8a) calc(var(--kp,0%) - 1.5px),var(--kr-edge,#ff5c8a) var(--kp,0%),#1a2030 var(--kp,0%))}
+.kr.sb-light .kr-sub .r.kp{filter:none}.kr.sb-light .kr-sub .r.kp>.t{background-image:linear-gradient(90deg,var(--kr-hi,#0b8fa3) calc(var(--kp,0%) - 1px),var(--kr-edge,#ff5c8a) calc(var(--kp,0%) - 1px),var(--kr-edge,#ff5c8a) var(--kp,0%),#3a4566 var(--kp,0%))}
 .kr-sbc-in{width:30px;height:26px;padding:0;border:1px solid var(--border);border-radius:8px;background:none;cursor:pointer}
 .kr-stage:fullscreen .kr-sub .o{font-size:calc(clamp(24px,4.4vw,60px) * var(--kr-sfs,1))}
 .kr-fs{position:absolute;right:10px;top:10px;width:36px;height:36px;border:0;border-radius:10px;background:rgba(0,0,0,.45);color:#fff;font-size:16px;cursor:pointer}
@@ -108,12 +108,13 @@ const CSS = `
 .kr-ln.cur{background:color-mix(in oklab,var(--accent,#0b8fa3) 14%,transparent);opacity:1}
 .kr-ln.cur .o{font-size:calc(18px * var(--kr-fs,1))}
 /* 現在唱的那一句：唱過的字填上顏色、邊界一條亮線當光標（--kp 由 tick() 每格更新） */
-.kr-ln.cur .o,.kr-sub .o.kp,.kr-ln.cur .r,.kr-sub .r.kp{background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
-.kr-ln.cur .o{background-image:linear-gradient(90deg,var(--kr-hi,var(--accent-solid,#0b8fa3)) calc(var(--kp,0%) - 1px),var(--kr-edge,#ff5c8a) calc(var(--kp,0%) - 1px),var(--kr-edge,#ff5c8a) var(--kp,0%),var(--ink,#1a2030) var(--kp,0%))}
+/* 填色放在行內的 <span class="t">：一句折成兩行時，行內元素的背景是接成一條再切到各行（box-decoration-break:slice），先跑完第一行才接第二行（以前放在區塊上，兩行同時跑） */
+.kr-ln.cur .o>.t,.kr-sub .o.kp>.t,.kr-ln.cur .r>.t,.kr-sub .r.kp>.t{background-repeat:no-repeat;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;-webkit-box-decoration-break:slice;box-decoration-break:slice}
+.kr-ln.cur .o>.t{background-image:linear-gradient(90deg,var(--kr-hi,var(--accent-solid,#0b8fa3)) calc(var(--kp,0%) - 1px),var(--kr-edge,#ff5c8a) calc(var(--kp,0%) - 1px),var(--kr-edge,#ff5c8a) var(--kp,0%),var(--ink,#1a2030) var(--kp,0%))}
 /* 羅馬拼音跟著同一個進度填色（字數比例對到同一個位置） */
-.kr-ln.cur .r{background-image:linear-gradient(90deg,var(--kr-hi,var(--accent-solid,#0b8fa3)) calc(var(--kp,0%) - 1px),var(--kr-edge,#ff5c8a) calc(var(--kp,0%) - 1px),var(--kr-edge,#ff5c8a) var(--kp,0%),var(--text-3,#7a8094) var(--kp,0%))}
-.kr-sub .r.kp{opacity:1;background-image:linear-gradient(90deg,var(--kr-shi,#7ee8f4) calc(var(--kp,0%) - 1px),var(--kr-sedge,#fff36b) calc(var(--kp,0%) - 1px),var(--kr-sedge,#fff36b) var(--kp,0%),rgba(255,255,255,.85) var(--kp,0%));text-shadow:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.7))}
-.kr-sub .o.kp{background-image:linear-gradient(90deg,var(--kr-shi,#7ee8f4) calc(var(--kp,0%) - 1.5px),var(--kr-sedge,#fff36b) calc(var(--kp,0%) - 1.5px),var(--kr-sedge,#fff36b) var(--kp,0%),#fff var(--kp,0%));text-shadow:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.7))}
+.kr-ln.cur .r>.t{background-image:linear-gradient(90deg,var(--kr-hi,var(--accent-solid,#0b8fa3)) calc(var(--kp,0%) - 1px),var(--kr-edge,#ff5c8a) calc(var(--kp,0%) - 1px),var(--kr-edge,#ff5c8a) var(--kp,0%),var(--text-3,#7a8094) var(--kp,0%))}
+.kr-sub .r.kp{opacity:1;text-shadow:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.7))}.kr-sub .r.kp>.t{background-image:linear-gradient(90deg,var(--kr-shi,#7ee8f4) calc(var(--kp,0%) - 1px),var(--kr-sedge,#fff36b) calc(var(--kp,0%) - 1px),var(--kr-sedge,#fff36b) var(--kp,0%),rgba(255,255,255,.85) var(--kp,0%))}
+.kr-sub .o.kp{text-shadow:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.7))}.kr-sub .o.kp>.t{background-image:linear-gradient(90deg,var(--kr-shi,#7ee8f4) calc(var(--kp,0%) - 1.5px),var(--kr-sedge,#fff36b) calc(var(--kp,0%) - 1.5px),var(--kr-sedge,#fff36b) var(--kp,0%),#fff var(--kp,0%))}
 .kr-ln:hover{background:var(--card-2,rgba(0,0,0,.04))}
 /* 光標的填色用百分比，要對到「字」的寬度而不是整行：每一行的原文／拼音／翻譯都只佔字的寬度 */
 .kr-ln .o,.kr-ln .r,.kr-ln .z,.kr-sub .o,.kr-sub .r,.kr-sub .z,.kr-sub .n{width:fit-content;max-width:100%}
@@ -554,7 +555,8 @@ export function mountKaraoke(root, ctx) {
     if (!ac) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
       try {
-        ac = new AC(); acSrc = ac.createMediaElementSource(audio);
+        try { ac = IOS ? new AC({ latencyHint: 'playback' }) : new AC(); } catch (e) { ac = new AC(); }   // iPhone／iPad：用比較大的輸出緩衝，忙的時候比較不會斷音
+        acSrc = ac.createMediaElementSource(audio);
         const sp = ac.createChannelSplitter(2), mg = ac.createChannelMerger(2), g = (v) => { const n = ac.createGain(); n.gain.value = v; return n; };
         const lp = (f) => { const n = ac.createBiquadFilter(); n.type = 'lowpass'; n.frequency.value = f; n.Q.value = 0.7; return n; };
         const Lp = g(1), Ln = g(-1), Rp = g(1), Rn = g(-1), mid = g(0.5), b1 = lp(160), b2 = lp(160), out = g(1.35), sumL = g(1), sumR = g(1);
@@ -582,7 +584,9 @@ export function mountKaraoke(root, ctx) {
   /* ---- 唱歌評分（js/ktvscore.js，按了才載）：只有遊戲版音源能評（YouTube 是 iframe，拿不到音訊）。
      麥克風與 AudioContext.resume 都在點擊當下做（iPhone 一定要在使用者操作裡）；評分模組接在 ensureGraph 的 tap 後面。 ---- */
   let ktv = null, ktvP = null, ktvOn = false, ktvMapped = false;
-  const KTV_MIC = { audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } };
+  const KTV_MIC = { audio: { echoCancellation: !IOS, noiseSuppression: false, autoGainControl: false } };   // iPhone／iPad 不開回音消除：會切到通話語音處理，音樂變小聲、卡頓（見 js/ktvscore.js）
+  // 評分模組在滑鼠移上去／手指按下時就先開始載，點下去的那一刻不用再等下載
+  const ktvLoad = () => ktvP || (ktvP = import(new URL('/js/ktvscore.js?v=07f87dad89', location.origin).href));
   const ktvBtn = () => {
     const b = $('.kr-ktvb'), yt = P === Y;
     b.classList.toggle('on', ktvOn); b.setAttribute('aria-pressed', ktvOn ? 'true' : 'false');
@@ -617,12 +621,13 @@ export function mountKaraoke(root, ctx) {
     if (again) { try { audio.currentTime = 0; } catch (e) {} }   // 再唱一次：從頭播
     if (!ktvMapped) { const e = effOpt(opts[optI]); if (e && e.kv) useOpt(optI, !audio.paused, true, true); }   // 正在播伴奏：換成人聲版＋即時去人聲
     if (again && audio.paused) toggle();   // 在點擊裡叫 play，iPhone 才放行
-    (ktvP || (ktvP = import(new URL('/js/ktvscore.js?v=40f519fe4d', location.origin).href))).then(m => {
+    ktvLoad().then(m => {
       if (closed || !ktvOn) { drop(); return; }
       if (!ktv) ktv = m.createScorer({ host: $('.kr-ktv'), tr, ac, tap: acTap, audio, lineAt, song: ktvSong, onState: v => { if (v) { ktvOn = true; ktvBtn(); } else ktvOff(); }, onRetry: () => ktvStart(true) });
       return ktv.start(mic);
     }).catch(e => { console.warn('[ktv]', e); ktvP = null; drop(); ktvOff(); $('.kr-ktv').hidden = true; status(tr('評分功能載入失敗，重新整理再試一次')); });
   };
+  ['pointerenter', 'pointerdown', 'focus'].forEach(ev => $('.kr-ktvb').addEventListener(ev, () => { if (P === G && cur) ktvLoad().catch(() => { ktvP = null; }); }, { once: true, passive: true }));
   $('.kr-ktvb').addEventListener('click', () => {
     if (ktvOn) { if (ktv) ktv.stop('auto'); ktvOff(); return; }   // 關掉評分：唱夠了就出成績，太短就直接收掉
     if (P === Y) { status(tr('評分需要遊戲版音源：把「演唱版本」換成遊戲版就能評分')); return; }
@@ -911,7 +916,7 @@ export function mountKaraoke(root, ctx) {
   const lineHTML = (l, i) => {
     if (!l.text) return `<div class="kr-ln gap" data-i="${i}"></div>`;
     const t = trMap && trMap[l.text];
-    return `<div class="kr-ln" data-i="${i}">${pref.o ? `<div class="o">${esc(l.text)}</div>` : ''}${pref.r && t && t[1] && t[1] !== l.text ? `<div class="r">${esc(t[1])}</div>` : ''}${pref.z && t && t[0] && t[0] !== l.text ? `<div class="z">${esc(t[0])}</div>` : ''}</div>`;
+    return `<div class="kr-ln" data-i="${i}">${pref.o ? `<div class="o"><span class="t">${esc(l.text)}</span></div>` : ''}${pref.r && t && t[1] && t[1] !== l.text ? `<div class="r"><span class="t">${esc(t[1])}</span></div>` : ''}${pref.z && t && t[0] && t[0] !== l.text ? `<div class="z">${esc(t[0])}</div>` : ''}</div>`;
   };
   const renderLyrics = msg => {
     const box = $('.kr-lyrics');
@@ -919,11 +924,18 @@ export function mountKaraoke(root, ctx) {
     box.innerHTML = lyr.lines.map(lineHTML).join('');
     active = -1; tick(true);
   };
+  /* 字幕的原文／拼音包在 <span class="t"> 裡（填色要放在行內元素上才會一行一行跑）；沒字就整個清空，:empty 的樣式才判斷得到 */
+  const subText = (el, txt) => {
+    if (!txt) { if (el.firstChild) el.textContent = ''; return; }
+    let sp = el.firstElementChild;
+    if (!sp || el.childNodes.length !== 1) { el.textContent = ''; sp = document.createElement('span'); sp.className = 't'; el.appendChild(sp); }
+    if (sp.textContent !== txt) sp.textContent = txt;
+  };
   const setSub = () => {
     const sub = $('.kr-sub'); const l = lyr.lines[active], n = lyr.lines.slice(active + 1).find(x => x.text);
     const t = l && trMap && trMap[l.text];
-    sub.querySelector('.o').textContent = l ? l.text : '';
-    sub.querySelector('.r').textContent = pref.r && t && t[1] !== (l && l.text) ? t[1] : '';
+    subText(sub.querySelector('.o'), l ? l.text : '');
+    subText(sub.querySelector('.r'), pref.r && t && t[1] !== (l && l.text) ? t[1] : '');
     sub.querySelector('.z').textContent = pref.z && t && t[0] !== (l && l.text) ? t[0] : '';
     sub.querySelector('.n').textContent = n ? n.text : '';
   };
