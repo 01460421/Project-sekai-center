@@ -23,9 +23,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      # ubuntu-latest 已內建 Android SDK（$ANDROID_HOME）；android-actions/setup-android@v3 會去裝已停用的 'tools' 套件而失敗，所以直接用內建的 sdkmanager
       - name: Android SDK（platform 36、build-tools 35）
-        run: sdkmanager --install "platforms;android-36" "build-tools;$BT" > /dev/null
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;$BT" > /dev/null
       - name: 產生圖示、捷徑、啟動畫面（tools/build-android.py）
         run: python3 tools/build-android.py
       - name: 還原簽章金鑰（解到 RUNNER_TEMP，不進工作目錄）
