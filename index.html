@@ -30,7 +30,7 @@
     <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://project-sekai-center.com/#org","name":"SEKAI 資源中心","url":"https://project-sekai-center.com/","logo":{"@type":"ImageObject","url":"https://project-sekai-center.com/icons/icon-512.png","width":512,"height":512}},{"@type":"WebSite","@id":"https://project-sekai-center.com/#site","name":"Project SEKAI 資源中心","alternateName":"SEKAI 中心","url":"https://project-sekai-center.com/","publisher":{"@id":"https://project-sekai-center.com/#org"},"inLanguage":"zh-Hant-TW"}]}</script>
     <link rel="stylesheet" href="css/tokens.css?v=24e74c751a">
     <link rel="stylesheet" href="css/fonts.css?v=04d34c69c7">
-    <link rel="stylesheet" href="css/core.css?v=94eb9224e1">
+    <link rel="stylesheet" href="css/core.css?v=7ddd6090d8">
 <script src="./js/sb-fallback.js?v=2ed41e3baa"></script>
 <link rel="stylesheet" href="./css/polish.css?v=07d0907b13">
 </head>
@@ -1352,7 +1352,11 @@
                     var y = d.sekaiViewTop - bar.offsetTop, max = (c ? c.offsetHeight : 0) - bar.offsetTop - bar.offsetHeight - 40;
                     bar.style.transform = y > 0 && max > 0 ? 'translateY(' + Math.min(max, y) + 'px)' : '';
                 });
+                var more = function(){ var R = bar.getBoundingClientRect().right, n = bar.scrollWidth > bar.clientWidth + 2 ? [].filter.call(bar.children, function(x){ return x.getBoundingClientRect().right > R - 2; }).length : 0;
+                    if(n) bar.setAttribute('data-more', '+' + n); else bar.removeAttribute('data-more'); };
+                bar.addEventListener('scroll', more, { passive:true }); window.addEventListener('resize', more); setTimeout(more, 60);
                 bar.addEventListener('click', function(e){
+                    if(e.target === bar && bar.hasAttribute('data-more') && e.clientX > bar.getBoundingClientRect().right - 48){ bar.scrollBy({ left: bar.clientWidth * .7, behavior:'smooth' }); return; }
                     var a = e.target.closest && e.target.closest('a'); if(!a) return;
                     e.preventDefault(); var id = a.getAttribute('href').slice(1);
                     try{ history.replaceState(null, '', location.pathname + location.search + '#' + id); }catch(er){}

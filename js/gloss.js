@@ -16,6 +16,7 @@ const TERMS = [
   ['(?<![A-Za-z0-9])S6(?![0-9])', '什麼是 S6'],
   ['活動倍率', '活動倍率的詳細說明'],
   ['體力倍率|(?<!同)火倍率|火數|消耗體力', '什麼是火（體力倍率）'],
+  ['時效值', '什麼是倍率'],
   ['(?<!難度)倍率', '什麼是倍率'],   // 「什麼是倍率」講的是隊伍技能倍率；EP 公式的「難度倍率」不是
   ['(?<![A-Za-z0-9])P1(?![0-9])', '什麼是 P1'],
   ['(?<![A-Za-z0-9])L1(?![0-9])', '什麼是 L1'],
@@ -31,6 +32,7 @@ const TERMS = [
   ['技能實效值|實效值|FEVER', '多人 LIVE 的分數：倍率、FEVER、活躍加分'],
   ['綜合力', '基礎分數'],
   ['周回', '周回是什麼'],
+  ['摸魚表', '我應該在野房選什麼歌'],
   ['時速', '如何快速計算時速'],
   ['推隊', '推隊的基本常見要素／如何養成一隻推隊'],
   ['推車', '推車是什麼'],
@@ -90,23 +92,79 @@ const root = document.documentElement;
 let APP = null, used = new Map(), pageKey = '', t = 0, mo = null;
 
 const CSS = `
-.gl-q{display:inline-grid!important;place-items:center;box-sizing:border-box!important;width:15px!important;height:15px!important;
-  min-width:15px!important;max-width:15px!important;min-height:15px!important;max-height:15px!important;padding:0!important;
-  flex:none!important;justify-self:start!important;align-self:center!important;aspect-ratio:1/1;
-  margin:0 1px 0 4px;vertical-align:1px;border-radius:50%!important;position:relative;
-  border:1.3px solid currentColor;color:var(--text-3,#8b93ac);font:800 9.5px/1 var(--font-num,system-ui);cursor:pointer;opacity:.8;
-  transition:color .15s,opacity .15s,transform .2s cubic-bezier(.34,1.45,.44,1);user-select:none;-webkit-user-select:none}
-/* 問號是 span：頁面上「.set-h span{flex:1;min-width:160px}」這類規則會把它撐成橫向的橢圓，上面的 !important 就是擋這個 */
+.gl-q{display:inline!important;position:relative;box-sizing:border-box!important;width:15px!important;height:15px!important;
+  min-width:15px!important;max-width:15px!important;min-height:15px!important;max-height:15px!important;padding:0 3.2px!important;
+  flex:none!important;justify-self:start!important;align-self:center!important;text-align:center;white-space:nowrap;
+  margin:0 1px 0 4px;border:1.3px solid currentColor;border-radius:50%!important;color:var(--text-3,#8b93ac);font:800 9.5px/15px var(--font-num,system-ui);cursor:pointer;opacity:.8;
+  transition:color .15s,opacity .15s;user-select:none;-webkit-user-select:none}
+/* 問號是 span：頁面上「.set-h span{flex:1;min-width:160px}」這類規則會把它撐成橫向的橢圓，上面的 !important 就是擋這個。
+   display:inline＋「?」是一般文字（圓框是 inline 的邊框）：「?」前面不能斷行，標題折行時不會單獨掉到下一行 */
 .gl-q::before{content:"?"}
 .gl-pop{position:fixed;z-index:120;max-width:min(300px,calc(100vw - 24px));padding:10px 12px;border:1px solid var(--border,#d7dbe6);border-radius:12px;
   background:var(--card,#fff);color:var(--text,#222);box-shadow:0 12px 30px -10px rgba(0,0,0,.35);font-size:13px;line-height:1.6;font-weight:600}
 .gl-pop button{display:inline-flex;align-items:center;min-height:32px;margin-top:6px;padding:0 10px;border:1px solid var(--border,#d7dbe6);border-radius:999px;background:var(--card-2,#f4f5f9);color:var(--accent-deep,#087f8e);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 .gl-q::after{content:"";position:absolute;inset:-15px;border-radius:50%}
-.gl-q:hover,.gl-q:focus-visible{color:var(--accent-deep,var(--accent,#0eb3c5));opacity:1;transform:scale(1.12);outline:none}
+.gl-q:hover,.gl-q:focus-visible{color:var(--accent-deep,var(--accent,#0eb3c5));opacity:1;outline:none}
 .gl-q:focus-visible{box-shadow:0 0 0 2px var(--accent,#0eb3c5)}
-:root.sw-no-gl .gl-q{display:none!important}
+:root.sw-no-gl .gl-q:not(.fh-q){display:none!important}
 @media print{.gl-q{display:none!important}}
+.gl-q.fh-q{background:none!important;appearance:none;-webkit-appearance:none}
+.fh-t{display:block;margin:3px 0 2px;font-size:12px;font-weight:500;line-height:1.6;color:var(--text-3,#8b93ac)}
+.fh-t[hidden]{display:none}
 `;
+
+/* 計算中心每一個數字輸入框的標籤後面都放「?」：點了在標籤下面展開一句說明（填什麼、單位、範圍）。
+   用輸入框的 data-k 對 FH；跟術語問號不同，這個不分介面語言都加（說明文字由 js/i18n.js 照詞典翻），快速開關關掉術語問號也照樣留著。
+   標籤本身標 data-nogl，術語問號就不會在同一個標籤再加一個 */
+const FH = {
+  power: '隊伍綜合力：編隊畫面顯示的總合力，例：250000（整數）',
+  bonus: '活動加成：這期活動的加成合計，單位是 %，例：250 代表 +250%',
+  skill: '平均技能倍率：一次技能發動時全隊加總的倍率（倍數，不是 %），範圍 1.0～2.88；不知道就用「進階計算 → 推隊倍率」算',
+  s6: 'S6 倍率：第 6 次技能（多人 LIVE 最後一次，全員一起發動）的倍率，倍數，範圍 1.0～2.88',
+  score: '分數：一場打完的分數，直接填就不用綜合力推算',
+  life: '結束剩餘 Life：排位對戰打完時剩下的 Life，影響活動 P；其他模式不用填',
+  interval: '每場間隔：一場從選歌到下一場開始要幾秒（含載入），例：150',
+  moyuLimit: '顯示筆數：表格最多列幾首歌',
+  goal: '目標 EP：這期想衝到的活動 P 總數',
+  cur: '目前 EP：現在已經有的活動 P',
+  planHrs: '每天可玩：每天大約能打幾小時，可以有小數，例：2.5',
+  leader: '隊長 %：隊長那張卡的技能加分，單位 %，例：115 代表 +115%（單卡，跟上面整隊的「倍」不同）',
+  m1: '隊員 %：這張卡的技能加分，單位 %，範圍 20～160',
+  m2: '隊員 %：這張卡的技能加分，單位 %，範圍 20～160',
+  m3: '隊員 %：這張卡的技能加分，單位 %，範圍 20～160',
+  m4: '隊員 %：這張卡的技能加分，單位 %，範圍 20～160',
+  gcC: '持有水晶：付費加免費的合計',
+  gcP: '已抽次數：這個卡池已經抽了幾抽（一抽一張貼紙）',
+  gcV: '持有交換券：可以抵天井貼紙的券，一張抵 10 抽',
+  gcDaily: '每天約存水晶：每天平均能拿到多少水晶',
+  gcDays: '距目標卡池天數：離想抽的池還有幾天',
+  spPlays: '每天打幾場：應援活動期間每天大約打幾場',
+  spCur: '目前應援點數：活動畫面上目前的應援點數',
+  stCur: '目前體力：遊戲裡的 Live Bonus（體力）現在有幾點',
+  stMax: '上限：體力自然回復的上限，一般是 10',
+  stTarget: '想回到幾點：要等體力回到多少',
+  msFever: '體力倍率：豆森每次採集用的倍率，橘色體力 5、藍色體力 1',
+  msStam: '消費體力總量：這段時間總共要花掉多少體力',
+  ctrlNow: '目前活動P：控分前現在的活動 P',
+  ctrlGoal: '目標活動P：想停在的活動 P（例：整數或生日數字）',
+  natHr: '自然回復：這段時間有幾小時（每 30 分鐘回 1 點）',
+  lCan: '大罐：打算用幾罐大罐，一罐回 10 點',
+  sCan: '小罐：打算用幾罐小罐，一罐回 5 點',
+  crys: '石換體：打算用水晶換幾次體力，一次 10 點',
+  jRate: '水晶 CP：一塊錢大約換幾顆水晶，用來換算花費'
+};
+function fields() {
+  document.querySelectorAll('.sc-page label input[data-k]').forEach(inp => {
+    const h = FH[inp.dataset.k], lb = inp.closest('label'), t = lb && lb.firstElementChild;
+    if (!h || !t || t === inp || t.querySelector('.fh-q')) return;
+    t.setAttribute('data-nogl', '');
+    const b = document.createElement('button'), p = document.createElement('span');
+    b.type = 'button'; b.className = 'gl-q fh-q'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', '說明');
+    p.className = 'fh-t'; p.hidden = true; p.textContent = h;
+    b.onclick = e => { e.preventDefault(); e.stopPropagation(); p.hidden = !p.hidden; b.setAttribute('aria-expanded', String(!p.hidden)); };
+    t.append(b, p);
+  });
+}
 
 const off = () => root.classList.contains('sw-no-gl') || /^zh-(Hans|CN)/i.test(root.lang || '');
 
@@ -132,7 +190,7 @@ function terms() {
 }
 const curPage = () => (APP && APP.state && APP.state.page) || '';
 
-function clear() { document.querySelectorAll('.gl-q').forEach(b => b.remove()); used = new Map(); }
+function clear() { document.querySelectorAll('.gl-q:not(.fh-q)').forEach(b => b.remove()); used = new Map(); }
 
 // 已經插好的問號：前面那段字還在、還對得上才留著
 function prune() {
@@ -146,8 +204,9 @@ function prune() {
 function scan() {
   t = 0;
   if (!APP) return;
+  try { fields(); } catch (e) {}
   const pg = curPage();
-  if (off() || pg === 'tut') { if (used.size || document.querySelector('.gl-q')) clear(); return; }
+  if (off() || pg === 'tut') { if (used.size || document.querySelector('.gl-q:not(.fh-q)')) clear(); return; }
   if (pg !== pageKey) { clear(); pageKey = pg; }
   prune();
   if (used.size >= MAX) return;
@@ -214,7 +273,7 @@ export function mount(app) {
   if (!document.getElementById('gl-css')) { const st = document.createElement('style'); st.id = 'gl-css'; st.textContent = CSS; document.head.appendChild(st); }
   const act = e => {
     if (pop && (e.type === 'click' ? !pop.contains(e.target) : e.key === 'Escape')) popClose();
-    const b = e.target && e.target.closest && e.target.closest('.gl-q'); if (!b) return;
+    const b = e.target && e.target.closest && e.target.closest('.gl-q:not(.fh-q)'); if (!b) return;
     if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault(); e.stopPropagation();
     if (!popOpen(b)) go(b.dataset.q);

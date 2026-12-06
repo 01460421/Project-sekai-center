@@ -420,8 +420,8 @@ export function pgCalcMembers() {
         sharedFields: [
           { k: 'power', label: '隊伍綜合力', value: s.power },
           { k: 'bonus', label: '活動加成 %', value: s.bonus },
-          { k: 'skill', label: '平均技能倍率', value: s.skill },
-          { k: 's6', label: 'S6 倍率', value: s.s6 }
+          { k: 'skill', label: '平均技能倍率（倍）', value: s.skill },
+          { k: 's6', label: 'S6 倍率（倍）', value: s.s6 }
         ],
         epEmpty: !(s.epSongs && s.epSongs.length),
         epMsg: s.epErr ? s.epErr : '曲庫載入中…（點此重新載入）',
@@ -521,7 +521,7 @@ export function pgCalcMembers() {
         spBoostChips: (s.ctab === 'support' ? this.supportCalc(s).arr : []).map((r, i) => Object.assign({ v: i, n: i, mult: '×' + r }, chip(Math.min(+s.spBoost || 0, (this.supportCalc(s).arr.length - 1)) === i, 'var(--cta)'))),
         spRankChips: ['S', 'A', 'B', 'C', 'D'].map(v => Object.assign({ v, n: v + ' 評價' }, chip(s.spRank === v))),
         hasSpTable: s.ctab === 'support' && this.supportCalc(s).personal.length > 0,
-        spTableTitle: (() => { if (s.ctab !== 'support') return ''; const sp = this.supportCalc(s); return sp.ev ? ('第 ' + (sp.ev.n || sp.ev.id) + ' 回個人獎勵（' + this.md(new Date(sp.ev.s)) + ' – ' + this.md(new Date(sp.ev.agg)) + '）') : '個人獎勵'; })(),
+        spTableTitle: (() => { if (s.ctab !== 'support') return ''; const sp = this.supportCalc(s); return sp.ev ? ('第 ' + (sp.ev.n || sp.ev.id) + ' 回個人獎勵（' + this.dr(new Date(sp.ev.s), new Date(sp.ev.agg)) + '）') : '個人獎勵'; })(),
         spDateNote: (() => {
           if (s.ctab !== 'support') return '';
           const sp = this.supportCalc(s), ev = sp.ev;
@@ -530,7 +530,7 @@ export function pgCalcMembers() {
           if (sp.phase === 'on') return '進行中：' + this.md(new Date(ev.agg)) + ' ' + new Date(ev.agg).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) + ' 結算（剩 ' + this.dur(ev.agg - Date.now()) + '），獎勵領取到 ' + this.md(new Date(ev.c)) + '。';
           if (sp.phase === 'closing') return '已結算，獎勵領取到 ' + this.md(new Date(ev.c)) + '。';
           // 實際資料跟推測分開寫：推測那段標明「推測」
-          return '上一場 ' + this.md(new Date(ev.s)) + ' – ' + this.md(new Date(ev.agg)) + '。（推測）近年大約在一月底～二月與九月底～十月各一場；下一場進 master 後日曆與這頁會自動更新。';
+          return '上一場 ' + this.dr(new Date(ev.s), new Date(ev.agg)) + '。（推測）近年大約在一月底～二月與九月底～十月各一場；下一場進 master 後日曆與這頁會自動更新。';
         })(),
         spRows: (() => {
           if (s.ctab !== 'support') return [];

@@ -78,7 +78,7 @@ table.list td{padding:5px 8px;border-bottom:1px solid var(--border);font-family:
 input[type=range]:disabled{opacity:.4}
 :root.embed,:root.embed body{height:auto;min-height:0}:root.embed body{background:transparent}:root.embed header{display:none}:root.embed main{padding:4px 2px}:root.embed .card{box-shadow:none}
 </style>
-<link rel="stylesheet" href="./css/toolkit.css?v=6bd7d8cc8a">
+<link rel="stylesheet" href="./css/toolkit.css?v=e09817f358">
 </head>
 <body>
 <header>
@@ -88,7 +88,7 @@ input[type=range]:disabled{opacity:.4}
 </header>
 <main>
   <div class="card">
-    <h2>1　選一張圖 <span class="n">圖片只在你的裝置上處理，不會上傳</span></h2>
+    <h2><span class="st-no">01</span>選一張圖 <span class="n">圖片只在你的裝置上處理，不會上傳</span></h2>
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="選擇圖片（也可以拖曳或貼上）">
       <div><b>點這裡選圖片</b><span class="dim nc-fine">也可以把圖片拖進來，或直接貼上（<span style="white-space:nowrap">Ctrl／⌘＋V</span>）</span></div>
       <input type="file" id="file" accept="image/*" hidden>
@@ -115,7 +115,7 @@ input[type=range]:disabled{opacity:.4}
   </div>
 
   <div class="card" id="setCard" hidden>
-    <h2>2　設定 <span class="n">先把圖分成平塗色塊，再用圖形的邊去貼齊色塊的邊界</span></h2>
+    <h2><span class="st-no">02</span>設定 <span class="n">先把圖分成平塗色塊，再用圖形的邊去貼齊色塊的邊界</span></h2>
     <div class="row" style="gap:14px;align-items:flex-end">
       <label class="f" style="flex:1;min-width:220px"><span style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">圖形數量上限 <b id="nV" class="mono">140</b> 個</span>
         <input type="range" id="n" min="10" max="150" step="1" value="140" aria-label="圖形數量上限">
@@ -166,7 +166,7 @@ input[type=range]:disabled{opacity:.4}
   </div>
 
   <div class="card" id="resCard" hidden>
-    <h2>3　拼圖步驟 <span class="n" id="resN"></span></h2>
+    <h2><span class="st-no">03</span>拼圖步驟 <span class="n" id="resN"></span></h2>
     <div class="tiles" id="tiles" style="margin-bottom:12px"></div>
     <div class="step">
       <div>

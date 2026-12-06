@@ -410,6 +410,8 @@
         .calc-section h4 { font-size:13px; color:var(--primary); margin-bottom:10px; font-weight:800; letter-spacing:.5px; }
         .calc-row { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
         .calc-row label { min-width:90px; font-size:13px; }
+        /* 步驟標題全站同一種寫法：「01 標題」，等寬序號＋粗體標題（同製作工具的 .mk-h） */
+        .st-no{ font-family:var(--font-mono,ui-monospace,monospace); font-size:12px; font-weight:700; letter-spacing:2px; color:var(--text-light,var(--text-3)); margin-right:8px; }
         .calc-row input { width:110px; }
         .member-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,108px),1fr)); gap:10px; }
         .member-item { display:flex; flex-direction:column; gap:4px; min-width:0; }
@@ -753,6 +755,11 @@
         body.embed-calc .embed-tabbar a:active{ transform:scale(.94); }
         /* 右緣淡出：看得出還能往右捲（手機上 6 個分頁只露 3 個）；sticky 在不能捲的 iframe 裡無效，改由外層回報捲動位置用 translateY 跟著走 */
         body.embed-calc .embed-tabbar{ position:relative; padding-right:26px; -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent); will-change:transform; }
+        /* 右邊還有幾個分頁沒整個露出來：右緣釘「+N ›」（同主站分頁籤），點那裡往右捲；只靠淡出時「排位賽」只露半個字 */
+        body.embed-calc .embed-tabbar[data-more]{ -webkit-mask-image:none; mask-image:none; padding-right:0; }
+        body.embed-calc .embed-tabbar[data-more]::after{ content:attr(data-more) " \203A"; position:sticky; right:0; flex:none; display:grid; place-items:center;
+            min-width:44px; margin-left:-8px; padding:0 8px 0 14px; font-size:12px; font-weight:800; color:var(--text-2,var(--text));
+            background:linear-gradient(90deg,transparent,var(--bg) 12px); cursor:pointer; }
         /* ===== 內嵌小窗模式（?embed=ministudio）：首頁「當期跑榜」卡 ===== */
         #mini-studio, #deck-detail, #gacha-detail{ display:none; }
         body.embed-ministudio, body.embed-deck, body.embed-gacha, body.embed-gachasim{ padding:0 !important; margin:0 !important; background:transparent; }

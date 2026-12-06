@@ -9,7 +9,6 @@ export function bcMembers() {
       const rows = this.eiRows(), out = { bcLoading: !rows.length && !s.evInfoErr, bcErr: rows.length ? '' : (s.evInfoErr || ''), bcHas: rows.length > 0, bcEvs: [], bcMore: false };
       if (!rows.length) return out;
       const now = Date.now(), cur = this.eiAuto(rows), ATTRS = ['cool', 'happy', 'mysterious', 'cute', 'pure'];
-      const fd = ms => { if (!ms) return '—'; const t = new Date(ms); return t.getFullYear() + '/' + (t.getMonth() + 1) + '/' + t.getDate(); };
       // 台服資料會先放好幾期未來活動：只列已開始的、本期與下一期，從新到舊
       const nextUp = rows.filter(e => e.s > now).sort((a, b) => a.s - b.s)[0];
       const list = rows.filter(e => e.s <= now || e.id === cur.id || e === nextUp).slice().sort((a, b) => b.s - a.s);
@@ -18,7 +17,7 @@ export function bcMembers() {
         const A = this.SM_ATTR[e.attr], T = this.DV_EV_TYPES[e.type] || [e.type, '#8b93ac'];
         const cards = e.cards.filter(c => +c[6] > 0).slice().sort((a, b) => (b[6] - a[6]) || (b[2] - a[2]) || (a[0] - b[0]));
         const phase = now < e.s ? '未開始' : now < e.a ? '進行中' : '';
-        return { id: e.id, name: e.name, no: '第 ' + e.id + ' 期', type: T[0], typeBg: T[1], typeFg: this.fgOn(T[1]), range: fd(e.s) + ' – ' + fd(e.a), phase, hasPhase: !!phase,
+        return { id: e.id, name: e.name, no: '第 ' + e.id + ' 期', type: T[0], typeBg: T[1], typeFg: this.fgOn(T[1]), range: this.dr(e.s, e.a, 1), phase, hasPhase: !!phase,
           attr: A ? A[0] : '', attrColor: A ? A[1] : '#8b93ac', attrIc: this.attrIc(e.attr), hasAttr: !!A,
           chars: Array.from(new Set(e.chars.map(([cid]) => cid))).map(cid => this.charShort(cid) || this.charName(cid) || '#' + cid).join('、'), hasChars: e.chars.length > 0,   // WL 的虛擬歌手會按團各列一次，名字只寫一次
           cards: cards.map(c => ({ id: c[0], img: c[4] ? this.cardImg(c[4], c[2]) : '', n: c[5] || ('#' + c[0]), ch: this.charShort(c[1]) || this.charName(c[1]) || '', rar: c[2] === 9 ? '生日' : '★' + c[2],

@@ -17,7 +17,7 @@
 .up-a .n{font-family:var(--font-num);font-size:11px;color:var(--text-3)}
 .up-a[aria-pressed="true"]{background:var(--cta);border-color:transparent;color:#fff}
 .up-a[aria-pressed="true"] .n{color:rgba(255,255,255,.82)}
-/* 不橫滑：手機由 js/tabbar.js（data-tabbar）收成「目前：○○ 切換」，點開是全部功能區的格子 */
+/* 篩選籤：手機單列橫滑（.chips-scroll，右緣有「+N」提示），跟功能介紹同一種 */
 @media (max-width:640px){.up-fl>.lbl{display:none}.up-areas{flex:1}}
 .up-sum{font-size:12px;color:var(--text-3);padding:0 4px}
 .up-mon{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs)}
@@ -54,15 +54,15 @@
   </div>
   <sc-if value="{{ upReady }}">
     <div class="up-fl">
-      <span class="lbl">功能區</span>
-      <div class="up-areas" data-tabbar role="group" aria-label="功能區">
+      <span class="lbl">功能分類</span>
+      <div class="up-areas chips-scroll" role="group" aria-label="功能分類">
         <sc-for list="{{ upAreas }}" as="a" hint-placeholder-count="7">
           <button type="button" class="up-a" onClick="{{ onUpArea }}" data-v="{{ a.v }}" aria-pressed="{{ a.on }}">{{ a.label }}<span class="n">{{ a.n }}</span></button>
         </sc-for>
       </div>
     </div>
     <div class="up-sum">{{ upSum }}</div>
-    <sc-if value="{{ upNone }}"><div class="empty">找不到符合的更新紀錄，換個關鍵字或功能區試試。</div></sc-if>
+    <sc-if value="{{ upNone }}"><div class="empty">找不到符合的更新紀錄，換個關鍵字或功能分類試試。</div></sc-if>
     <sc-for list="{{ upMonths }}" as="m" hint-placeholder-count="2">
       <section class="up-mon" aria-label="{{ m.label }}">
         <h2 class="up-mh">{{ m.label }}<span class="n">{{ m.n }}</span></h2>

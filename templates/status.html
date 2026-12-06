@@ -19,7 +19,7 @@
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--border);font-size:13px">
           <span style="width:9px;height:9px;border-radius:50%;background:{{ p.color }};flex:none"></span>
           <span style="flex:1;min-width:160px;color:var(--ink);font-weight:700">{{ p.name }}</span>
-          <span style="color:var(--text-3);font-family:var(--font-num)">{{ p.ms }}</span>
+          <span style="color:var(--text-3);font-variant-numeric:tabular-nums">{{ p.ms }}</span>
           <span style="color:{{ p.color }};font-weight:700"><span aria-hidden="true">{{ p.ic }} </span>{{ p.text }}</span>
           <span style="color:var(--text-3)">{{ p.note }}</span>
         </div>
@@ -31,7 +31,7 @@
       <sc-for list="{{ stTracker }}" as="r" hint-placeholder-count="5">
         <div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--border);font-size:13px">
           <span style="color:var(--text-2)">{{ r.k }}</span>
-          <span style="color:var(--ink);font-weight:700;font-family:var(--font-num)">{{ r.v }}</span>
+          <span style="color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums">{{ r.v }}</span>
         </div>
       </sc-for>
     </section>
@@ -42,8 +42,8 @@
       <sc-for list="{{ stSched }}" as="w" hint-placeholder-count="5">
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--border);font-size:13px">
           <span style="width:9px;height:9px;border-radius:50%;background:{{ w.color }};flex:none"></span>
-          <span style="flex:1;min-width:160px;color:var(--ink);font-weight:700">{{ w.label }} <span style="font-size:11px;color:var(--text-3);font-weight:400">{{ w.every }}</span></span>
-          <span style="color:var(--text-3)">上次成功 {{ w.ago }}</span>
+          <span style="flex:1;min-width:160px;color:var(--ink);font-weight:700">{{ w.label }} <span style="font-size:11px;color:var(--text-3);font-weight:400;white-space:nowrap">{{ w.every }}</span></span>
+          <span style="color:var(--text-3)"><sc-if value="{{ w.ago }}">上次成功 {{ w.ago }}</sc-if><sc-if value="{{ w.never }}">尚未成功過</sc-if></span>
           <span style="color:{{ w.color }};font-weight:700"><span aria-hidden="true">{{ w.ic }} </span>{{ w.state }}</span>
           <span style="color:var(--accent-deep)">{{ w.running }}</span>
           <a href="{{ w.url }}" target="_blank" rel="noopener" aria-label="{{ w.label }} 的執行紀錄（開新分頁）" style="display:inline-flex;align-items:center;min-height:32px;font-size:12px;color:var(--text-3)">紀錄 ↗︎</a>
@@ -55,7 +55,7 @@
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--border);font-size:12px">
             <span style="width:8px;height:8px;border-radius:50%;background:{{ w.color }};flex:none"></span>
             <span style="flex:1;min-width:160px;color:var(--text-2);font-weight:700">{{ w.label }}</span>
-            <span style="color:var(--text-3)">上次成功 {{ w.ago }}</span>
+            <span style="color:var(--text-3)"><sc-if value="{{ w.ago }}">上次成功 {{ w.ago }}</sc-if><sc-if value="{{ w.never }}">尚未成功過</sc-if></span>
             <span style="color:{{ w.color }};font-weight:700"><span aria-hidden="true">{{ w.ic }} </span>{{ w.state }}</span>
             <a href="{{ w.url }}" target="_blank" rel="noopener" aria-label="{{ w.label }} 的執行紀錄（開新分頁）" style="display:inline-flex;align-items:center;min-height:32px;font-size:12px;color:var(--text-3)">紀錄 ↗︎</a>
           </div>
@@ -69,7 +69,7 @@
         <sc-for list="{{ stFiles }}" as="f" hint-placeholder-count="12">
           <div style="display:flex;gap:8px;justify-content:space-between;padding:4px 0;border-top:1px solid var(--border);font-size:12px">
             <span style="color:{{ f.color }};font-family:var(--font-num);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ f.f }}</span>
-            <span style="color:var(--text-3);flex:none">{{ f.at }}　{{ f.days }}</span>
+            <span style="color:var(--text-3);flex:none;font-variant-numeric:tabular-nums;white-space:nowrap">{{ f.at }}　{{ f.days }}</span>
           </div>
         </sc-for>
       </div>
