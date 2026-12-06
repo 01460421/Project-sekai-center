@@ -62,7 +62,7 @@ const CSS = `
 .amp-mini button svg{width:22px;height:22px}.amp-mini button:hover{background:var(--card-2)}
 .amp-mini .am-bar{position:absolute;left:14px;right:14px;bottom:2px;height:2px;border-radius:2px;background:color-mix(in oklab,var(--text) 10%,transparent);overflow:hidden}
 .amp-mini .am-bar i{display:block;height:100%;width:0;background:var(--accent-solid,var(--accent))}
-@media (max-width:820px){.amp-mini{left:12px;right:84px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}.amp-mini.disc{left:auto;width:62px}}
+@media (max-width:900px){.amp-mini{left:12px;right:84px;width:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}.amp-mini.disc{left:auto;width:62px}}
 :root.vv-fix .amp-mini{translate:0 var(--vv-fix,0px)}:root.vv-gap:not(.vv-fix) .amp-mini{translate:0 var(--vv-gap,0px)}
 :root.sw-no-amp .amp-mini,:root.sw-no-amp .amp-full,body.kb-open .amp-mini{display:none!important}
 :root.amp-on .pl-old{display:none!important}
