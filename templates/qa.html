@@ -69,7 +69,7 @@
           <div style="font-size:11px;color:var(--text-3);margin:4px 0 10px">{{ qaT.author }}　{{ qaT.when }}</div>
           <div style="font-size:13px;color:var(--text);line-height:1.8;white-space:pre-wrap;word-break:break-word">{{ qaT.body }}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">
-            <sc-if value="{{ qaT.canAsk }}"><button type="button" onClick="{{ onQaAsk }}" class="set-btn" style="border:none;background:var(--ink-grad);color:#fff;font-weight:800">請站內助手回答</button></sc-if>
+            <sc-if value="{{ qaT.canAsk }}"><button type="button" onClick="{{ onQaAsk }}" class="set-btn" style="border:none;background:var(--ink-grad);color:#fff;font-weight:800">請 AI 助手回答</button></sc-if>
             <sc-if value="{{ qaT.canSolve }}"><button type="button" onClick="{{ onQaSolve }}" class="set-btn" style="border-color:var(--accent);color:var(--accent-deep)">{{ qaT.solveBtn }}</button></sc-if>
             <sc-if value="{{ qaT.canLock }}"><button type="button" onClick="{{ onQaLock }}" class="set-btn">{{ qaT.lockBtn }}</button></sc-if>
             <sc-if value="{{ qaT.canDelete }}"><button type="button" onClick="{{ onQaDelete }}" class="set-btn" style="margin-left:auto;color:var(--bad)">刪除主題</button></sc-if>
@@ -81,7 +81,7 @@
             <div style="display:flex;align-items:center;gap:8px">
               <span style="font-size:12px;font-weight:700;color:var(--text-2)">{{ p.author }}</span>
               <sc-if value="{{ p.isAdmin }}"><span style="padding:1px 6px;border-radius:999px;background:var(--accent-deep);color:#fff;font-size:11px;font-weight:800">管理員</span></sc-if>
-              <sc-if value="{{ p.viaAi }}"><span style="padding:1px 6px;border-radius:999px;background:#8a72c8;color:#fff;font-size:11px;font-weight:800">站內助手回答</span></sc-if>
+              <sc-if value="{{ p.viaAi }}"><span style="padding:1px 6px;border-radius:999px;background:#8a72c8;color:#fff;font-size:11px;font-weight:800">AI 助手回答</span></sc-if>
               <span class="u-fc2">{{ p.when }}</span>
               <div class="u-f1"></div>
               <sc-if value="{{ p.canReply }}"><button type="button" onClick="{{ onQaReplyTo }}" data-pid="{{ p.id }}" data-author="{{ p.author }}" data-excerpt="{{ p.excerpt }}" style="min-height:32px;padding:2px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer">回覆</button></sc-if>

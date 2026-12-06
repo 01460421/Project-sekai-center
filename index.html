@@ -40,7 +40,7 @@
         <div class="nav-capsule">
             <a class="nav-brand" href="#top" aria-label="回到頂端"><span class="nav-logo" aria-hidden="true"></span><span class="nav-title"><em>SEKAI</em>資源中心</span></a>
             <div class="nav-groups">
-                <div class="nav-group"><button type="button">資料<svg class="chev" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="nav-drop"><a href="#calendar">活動日曆</a><a href="#event-tracking">活動排名</a><a href="#gacha">卡池列表</a><a href="#cardlib">卡庫</a><a href="#dolls">月卡玩偶</a><a href="#bonus-cards">加分卡</a><a href="#songs">歌曲清單</a></div></div>
+                <div class="nav-group"><button type="button">資料<svg class="chev" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="nav-drop"><a href="#calendar">活動日曆</a><a href="#event-tracking">活動排名</a><a href="#gacha">卡池列表</a><a href="#cardlib">卡庫</a><a href="#dolls">月卡玩偶</a><a href="#bonus-cards">加成卡</a><a href="#songs">歌曲清單</a></div></div>
                 <div class="nav-group"><button type="button">分析<svg class="chev" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="nav-drop"><a href="#analysis">榜線分析</a><a href="#player-lookup">玩家查詢</a><a href="#distribution">活動分布</a><a href="#shop-analyzer">儲值分析</a></div></div>
                 <div class="nav-group"><button type="button">計算<svg class="chev" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="nav-drop"><a href="#calculator">推隊倍率</a><a href="#event-calc">加成／活動P</a><a href="#gacha-calc">抽卡天井</a><a href="#rank-match">排位賽</a><a href="#run-studio">跑榜工作室</a><a href="#b30-maker">B30 產生器</a><a href="#mysekai">MySekai</a><a href="#ep-calc">EP 計算器</a></div></div>
                 <div class="nav-group"><button type="button">資源<svg class="chev" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="nav-drop"><a href="#official">官方資源</a><a href="#info">資訊站</a><a href="#community">討論社群</a><a href="#wiki">Wiki 百科</a><a href="#tools">實用工具</a><a href="#tutorial">教學大全</a></div></div>
@@ -53,7 +53,7 @@
         <div class="nav-sheet-overlay" id="navSheetOverlay" onclick="NavUI.closeSheet()"></div>
         <div class="nav-sheet" id="navSheet" role="dialog" aria-modal="true" aria-label="全站選單">
             <div class="sheet-grab"></div>
-            <div class="ns-label">資料</div><div class="ns-links"><a href="#calendar">活動日曆</a><a href="#event-tracking">活動排名</a><a href="#gacha">卡池列表</a><a href="#cardlib">卡庫</a><a href="#dolls">月卡玩偶</a><a href="#bonus-cards">加分卡</a><a href="#songs">歌曲清單</a></div>
+            <div class="ns-label">資料</div><div class="ns-links"><a href="#calendar">活動日曆</a><a href="#event-tracking">活動排名</a><a href="#gacha">卡池列表</a><a href="#cardlib">卡庫</a><a href="#dolls">月卡玩偶</a><a href="#bonus-cards">加成卡</a><a href="#songs">歌曲清單</a></div>
             <div class="ns-label">分析</div><div class="ns-links"><a href="#analysis">榜線分析</a><a href="#player-lookup">玩家查詢</a><a href="#distribution">活動分布</a><a href="#shop-analyzer">儲值分析</a></div>
             <div class="ns-label">計算</div><div class="ns-links"><a href="#calculator">推隊倍率</a><a href="#event-calc">加成／活動P</a><a href="#gacha-calc">抽卡天井</a><a href="#rank-match">排位賽</a><a href="#run-studio">跑榜工作室</a><a href="#b30-maker">B30 產生器</a><a href="#mysekai">MySekai</a><a href="#ep-calc">EP 計算器</a></div>
             <div class="ns-label">資源</div><div class="ns-links"><a href="#official">官方資源</a><a href="#info">資訊站</a><a href="#community">討論社群</a><a href="#wiki">Wiki 百科</a><a href="#tools">實用工具</a><a href="#tutorial">教學大全</a></div>
@@ -109,7 +109,7 @@
                     <option value="#gacha">卡池列表</option>
                     <option value="#cardlib">卡片技能查詢（卡庫）</option>
                     <option value="#dolls">月卡玩偶列表</option>
-                    <option value="#bonus-cards">加分卡參考</option>
+                    <option value="#bonus-cards">加成卡參考</option>
                     <option value="#songs">歌曲清單</option>
                 </optgroup>
                 <optgroup label="分析">
@@ -334,10 +334,10 @@
             </div>
         </section>
 
-        <!-- 五、加分卡參考 -->
+        <!-- 五、加成卡參考 -->
         <section id="bonus-cards">
-            <h2>五、加分卡參考 <span class="en">Bonus Card Guide</span></h2>
-            <div class="note">各活動類型的加分卡組成說明。每期活動的具體加分卡以官方公告為準。</div>
+            <h2>五、加成卡參考 <span class="en">Bonus Card Guide</span></h2>
+            <div class="note">各活動類型的加成卡組成說明。每期活動的具體加成卡以官方公告為準。</div>
 
             <div class="bonus-card-grid">
                 <div class="bonus-card-item">
@@ -346,7 +346,7 @@
                         <li>主角色 BFES 卡（Bloom FES 限定）</li>
                         <li>主角色 CFES 卡（彩色祭限定）</li>
                         <li>主角色相關 V 家 CFES 卡</li>
-                        <li>通常為 5 張加分卡</li>
+                        <li>通常為 5 張加成卡</li>
                     </ul>
                 </div>
                 <div class="bonus-card-item">
@@ -355,7 +355,7 @@
                         <li>本期主推角色 CFES 卡</li>
                         <li>主推角色歷代 CFES 卡</li>
                         <li>對應 V 家 CFES 卡</li>
-                        <li>通常為 6–8 張加分卡</li>
+                        <li>通常為 6–8 張加成卡</li>
                     </ul>
                 </div>
                 <div class="bonus-card-item">
@@ -386,7 +386,7 @@
                     </ul>
                 </div>
                 <div class="bonus-card-item">
-                    <h4>加分卡組合建議</h4>
+                    <h4>加成卡組合建議</h4>
                     <ul>
                         <li>核心：3 張最新普限 + 2 張 V 家</li>
                         <li>FES 期：換入對應 FES 卡</li>
@@ -410,7 +410,7 @@
                         </tbody>
                     </table>
                 </div>
-                <p style="font-size:12px;color:var(--text-light);margin-top:8px;">具體各期加分卡名稱請參閱：<a href="https://sekai.best/card" target="_blank" class="external">Sekai.best 卡牌資料庫</a>或 HiSekai 活動頁面。</p>
+                <p style="font-size:12px;color:var(--text-light);margin-top:8px;">具體各期加成卡名稱請參閱：<a href="https://sekai.best/card" target="_blank" class="external">Sekai.best 卡牌資料庫</a>或 HiSekai 活動頁面。</p>
             </div>
         </section>
 

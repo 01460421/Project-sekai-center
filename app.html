@@ -1969,7 +1969,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   <div class="side-top">
   <div style="display:flex;align-items:center;gap:10px;padding:4px 8px 16px">
     <span style="width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:var(--r-sm);background:color-mix(in oklab,var(--accent) 12%,transparent)"><img data-logo-mat src="{{ logoMat }}" referrerpolicy="no-referrer" decoding="async" alt="{{ logoMatName }}" title="{{ logoMatName }}" width="128" height="128" style="width:27px;height:27px;object-fit:contain;display:block;filter:drop-shadow(0 1px 3px rgba(47,124,220,.35))"></span>
-    <span style="font-size:16px;font-weight:800;color:var(--ink);letter-spacing:.3px"><em style="font-style:normal;font-family:var(--font-num);background:var(--rainbow);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent">SEKAI</em> 中心</span>
+    <span style="font-size:16px;font-weight:800;color:var(--ink);letter-spacing:.3px"><em style="font-style:normal;font-family:var(--font-num);background:var(--rainbow);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent">SEKAI</em> 資源中心</span>
   </div>
 
   <button type="button" onClick="{{ onCmdOpen }}" style="display:flex;align-items:center;gap:9px;width:100%;margin-bottom:12px;padding:10px 13px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text-3);font-size:13px;font-weight:600;cursor:pointer;box-shadow:var(--sh-xs);transition:border-color .2s,transform .25s cubic-bezier(.34,1.45,.44,1)" style-hover="border-color:var(--border-2);color:var(--text)" style-active="transform:scale(.97)">
@@ -3101,12 +3101,12 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <sc-if value="{{ hpPanel }}">
 <div class="hp-scrim" data-state="{{ hpState }}" onClick="{{ onHpClose }}" style="display:{{ hpScrimDisplay }}"></div>
 <sc-if value="{{ hpMobOpen }}"><style>.dock{display:none!important}body{overflow:hidden}</style></sc-if>
-<section class="hp-panel" data-state="{{ hpState }}" style="bottom:{{ hpPanelBottom }}" role="dialog" aria-label="線上客服">
+<section class="hp-panel" data-state="{{ hpState }}" style="bottom:{{ hpPanelBottom }}" role="dialog" aria-label="小幫手">
   <div class="hp-head">
     <div class="hp-grab"></div>
     <div class="hp-hrow">
       <div class="hp-ava"><img src="{{ hpAva }}" referrerpolicy="no-referrer" alt="" onerror="{{ onImgErr }}" data-fb="icon"><i></i></div>
-      <div class="hp-ht"><b>SEKAI 線上客服</b><span>{{ hpStatus }}</span></div>
+      <div class="hp-ht"><b>SEKAI 小幫手</b><span>{{ hpStatus }}</span></div>
       <button type="button" class="hp-hb" data-report="hp" title="回報問題" aria-label="回報問題"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h11l-1.5 4L16 12H5"></path></svg></button>
       <button type="button" class="hp-hb" onClick="{{ onHpExpand }}" title="開啟完整頁面" aria-label="開啟完整頁面"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-8 8M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"></path></svg></button>
       <button type="button" class="hp-hb" onClick="{{ onHpClose }}" title="關閉" aria-label="關閉"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>

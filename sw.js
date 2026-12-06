@@ -106,7 +106,7 @@ function offline(origin, path) {
   }));
 }
 function offlinePage() {
-  const html = '<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>目前離線 · SEKAI 中心</title>'
+  const html = '<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>目前離線 · SEKAI 資源中心</title>'
     + '<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:16px/1.6 system-ui,-apple-system,"Noto Sans TC",sans-serif;background:#0f1117;color:#e6e8ef}main{max-width:28em;padding:24px}h1{font-size:1.4em;margin:0 0 .4em}p{margin:.4em 0;color:#aab0c0}button,a{display:inline-block;margin:12px 8px 0 0;padding:8px 18px;border-radius:8px;border:1px solid #3b4260;background:#1b1f2e;color:#e6e8ef;font:inherit;text-decoration:none;cursor:pointer}</style></head>'
     + '<body><main><h1>目前離線</h1><p>這一頁還沒有存在這台裝置裡，連上網路之後再試一次。</p><p>已經看過的主站頁面離線也開得起來。</p>'
     + '<button onclick="location.reload()">重試</button><a href="/app.html">回主站</a></main></body></html>';
@@ -127,7 +127,7 @@ async function prune(cache, url) {
 const API = 'https://games.project-sekai-center.com';
 self.addEventListener('push', e => {
   e.waitUntil((async () => {
-    let title = 'SEKAI 中心', body = '有新的通知，點開查看。', n = 1;
+    let title = 'SEKAI 資源中心', body = '有新的通知，點開查看。', n = 1;
     try {
       const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 5000);
       const r = await fetch(API + '/api/events?limit=3', { credentials: 'include', signal: ctl.signal });

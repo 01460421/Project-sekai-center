@@ -116,7 +116,7 @@ class Component extends DCLogic {
     comics: '遊戲內小提示的一格漫畫（日服原版）',
     rate: '日服卡片勾選，即時算出各團與各稀有度的收集進度',
     songs: '日服全曲：台服曲加上日服限定曲，BPM／歌長來自社長 bot',
-    event: '日服這一期一頁看完：倒數、我的名次（綁定日服 ID）、榜線、當期卡池、加分卡與劇情',
+    event: '日服這一期一頁看完：倒數、我的名次（綁定日服 ID）、榜線、當期卡池、加成卡與劇情',
     evinfo: '日服任一期活動的時程、加成屬性與角色、活動卡、排名獎勵，WL 章節與嘉年華隊伍（日服 master）',
     calendar: '日服的卡池、活動、虛擬 Live 與豆森活動日曆（日本時間）',
     gacha: '日服卡池列表：近兩年的卡池與 PU 卡（日服 master，日本時間）',
@@ -281,16 +281,16 @@ class Component extends DCLogic {
   BETA = {
     karaoke: '練歌房還在測試：AI 辨識的歌詞、翻譯與羅馬拼音可能有誤；完整版音樂與 MV 是嵌入 YouTube 的公開影片，可能被下架或無法播放；去人聲與自動對齊的效果依歌曲而定。內容僅供練習參考，歌曲與影片版權屬原權利人。',
     cos3d: '3D 試衣間還在測試：模型即時從 sekai.best 的公開素材載入，部分服裝可能缺件、穿模或顯示異常，以遊戲內實際外觀為準。',
-    assistant: '站內助手還在測試：AI 的回答可能有誤或過時，榜線、卡池、活動等重要資訊請以遊戲內公告與站上資料為準。',
+    assistant: 'AI 助手還在測試：AI 的回答可能有誤或過時，榜線、卡池、活動等重要資訊請以遊戲內公告與站上資料為準。',
   };
   PAGES = {
     home:     ['首頁', '當期活動、遊戲通知、主要卡池與我的進度'],
-    event:    ['活動總覽', '本期活動一頁看完：倒數、我的名次、榜線預測、當期卡池、加分卡與劇情'],
+    event:    ['活動總覽', '本期活動一頁看完：倒數、我的名次、榜線預測、當期卡池、加成卡與劇情'],
     evinfo:   ['活動資料', '任一期活動的時程、加成屬性與角色、活動卡（抽卡／活動商店）、排名獎勵，WL 章節與嘉年華隊伍'],
     jpnow:    ['日服現況', '日服目前的版本、進行中的活動與即時榜線、開放中的卡池、新曲，以及網路上的日服資源'],
     sched:    ['排程預測', '台服照日服同一天加一年、日服照自己的年度排程：未來活動與卡池的預測時間（含日服還沒公布的），逐期回測命中率與延遲歷史'],
     favs:     ['收藏與待辦', '星號收藏的卡片、角色、家具、歌曲與卡池，加上還沒做完的事：跑榜目標、豆森缺的家具、未讀通知'],
-    calendar: ['活動日曆', '卡池開放期間（台服預測時間）'],
+    calendar: ['卡池與活動日曆', '卡池開放期間（台服預測時間）'],
     gacha:    ['卡池列表', '台服預測卡池 235 筆，資料至 2027/6'],
     songs:    ['歌曲清單', '台服全曲（Haruki 台服 master）＋日服未實裝曲（Sekai-World 日服 master），BPM／歌長來自社長 bot'],
     rank:     ['活動排名', '即時排名與分段榜線（HiSekai API）'],
@@ -324,7 +324,7 @@ class Component extends DCLogic {
     car:      ['私車排班', '菜根機器人的車隊班表：三車分開排班、報班與推手標記（Discord 或綁定 QQ 登入）'],
     bot:      ['菜根機器人', '車隊排班、查榜、點歌的機器人：Discord、QQ、網頁三邊同步，附指令清單圖'],
     admin:    ['管理後台', '使用者審核、站台統計與金鑰'],
-    assistant:['站內助手', '用問的就好：榜線、卡池、編組、規劃，它會自己去查站上的資料'],
+    assistant:['AI 助手', '用問的就好：榜線、卡池、編組、規劃，它會自己去查站上的資料'],
     notices:  ['通知', '偵測訂閱觸發時的站內通知'],
     qa:       ['提問所', '提問與討論串；看不用登入，發文要核准的帳號'],
     cardlib:  ['卡片技能庫', '逐張卡的技能敘述與各等級數值（官方 master 資料）'],
@@ -335,7 +335,7 @@ class Component extends DCLogic {
     wl3pow:   ['WL3 計算器', 'WL3 全部期數：綜合力怎麼碰到 33.6 萬上限（區域道具、MySekai 大門、玩偶），加上每一章的後排支援隊加成與終章主隊加成'],
     dolls:    ['月卡玩偶', '豆森娃月列表與輪替'],
     bdayparty:['豆森生日派對', '慶典之花的流程與時程、露水與加成卡計算、累計獎勵（LIVE BONUS 飲料、練習譜 EXP）與生日家具'],
-    bonuscards:['加分卡參考', '各期活動的加成屬性、角色與加成卡'],
+    bonuscards:['加成卡參考', '各期活動的加成屬性、角色與加成卡'],
     lookup:   ['玩家查詢', '用 ID 查任一玩家的公開資料與編組'],
     distrib:  ['活動分布', '歷屆卡池與活動的時間分布甘特圖：可切卡池／活動、範圍，滑過看說明、點條開詳情'],
     cards:    ['卡片圖鑑', '台服全部卡片：依團體、角色、屬性、稀有度、來源篩選，看滿等數值、技能與釋出日'],
@@ -664,7 +664,7 @@ class Component extends DCLogic {
   EM = { 0:1, 1:5, 2:10, 3:15, 4:20, 5:25, 6:27, 7:29, 8:31, 9:33, 10:35 };
   // 每局額外耗時(秒):協力/排位要配對＋等待全員＋結算,遠比個人長
   ASSET = 'https://storage.sekai.best/sekai-jp-assets';
-  // 站徽輪換用：52 種常駐素材（皆已實測有圖），每次載入隨機起點、之後依序輪換
+  // 52 種常駐素材（皆已實測有圖）：js/nameic.js 在素材名稱旁放圖用（站徽改成固定的 icons/icon.svg）
   MATS = [{"id":1,"n":"可愛碎片"},{"id":2,"n":"帥氣碎片"},{"id":3,"n":"純真碎片"},{"id":4,"n":"快樂碎片"},{"id":5,"n":"神秘碎片"},{"id":6,"n":"可愛寶石"},{"id":7,"n":"帥氣寶石"},{"id":8,"n":"純真寶石"},{"id":9,"n":"快樂寶石"},{"id":10,"n":"神秘寶石"},{"id":11,"n":"魔法布"},{"id":12,"n":"魔法線"},{"id":13,"n":"音樂卡"},{"id":14,"n":"奇蹟寶石"},{"id":15,"n":"心願碎片"},{"id":16,"n":"心願純結晶"},{"id":17,"n":"不可思議的種子"},{"id":57,"n":"祈願水滴"},{"id":89,"n":"白色花瓣"},{"id":90,"n":"藍色花瓣"},{"id":91,"n":"綠色花瓣"},{"id":92,"n":"紅色花瓣"},{"id":93,"n":"橘色花瓣"},{"id":94,"n":"紫色花瓣"},{"id":95,"n":"白色幸運之花"},{"id":96,"n":"藍色幸運之花"},{"id":97,"n":"綠色幸運之花"},{"id":98,"n":"紅色幸運之花"},{"id":99,"n":"橘色幸運之花"},{"id":100,"n":"紫色幸運之花"},{"id":127,"n":"Leo/need的心願碎片"},{"id":128,"n":"MORE MORE JUMP！的心願碎片"},{"id":129,"n":"Vivid BAD SQUAD的心願碎片"},{"id":130,"n":"Wonderlands×Showtime的心願碎片"},{"id":131,"n":"25點，Nightcord見。的心願碎片"},{"id":132,"n":"虛擬歌手的心願碎片"},{"id":159,"n":"Leo/need的心願純結晶"},{"id":160,"n":"MORE MORE JUMP！的心願純結晶"},{"id":161,"n":"Vivid BAD SQUAD的心願純結晶"},{"id":162,"n":"Wonderlands×Showtime的心願純結晶"},{"id":163,"n":"25點，Nightcord見。的心願純結晶"},{"id":164,"n":"虛擬歌手的心願純結晶"},{"id":166,"n":"百變幸運之花"},{"id":168,"n":"七彩記憶"},{"id":170,"n":"世界碎片"},{"id":173,"n":"電子雞碎片"},{"id":200,"n":"紅色旋律水滴"},{"id":201,"n":"藍色旋律水滴"},{"id":202,"n":"紫色旋律水滴"},{"id":203,"n":"彩虹旋律水滴"},{"id":204,"n":"彩虹旋律"},{"id":211,"n":"金牌"}];
 
   // 官方角色代表色（gameCharacterUnits.json colorCode）
@@ -1056,14 +1056,6 @@ class Component extends DCLogic {
     this.setState({ unit: savedUnit });
     this.applyUnit(savedUnit);
     import(scData('card-chara.js')).then(m => this.setState({ cardChara: m.CARD_CHARA || null })).catch(() => {});
-    // 站徽每 8 秒換一種常駐素材：直接改 <img data-logo-mat>，不走 setState（以前每 8 秒讓整站 renderVals＋上千個節點重算一次）；
-    // 索引記在 this._matIdx，重繪時 renderVals 讀同一個值，不會把圖寫回舊素材
-    this._matTimer = setInterval(() => {
-      if (this.state.skin) return;
-      this._matIdx = ((this._matIdx || 0) + 1) % this.MATS.length;
-      const m = this.MATS[this._matIdx];
-      document.querySelectorAll('img[data-logo-mat]').forEach(im => { im.src = this.ASSET + '/thumbnail/material/material' + m.id + '.webp'; im.alt = im.title = m.n; });
-    }, 8000);
     const onDark = () => { if (this.state.theme === 'auto') this.applyTheme('auto'); };
     this.mqDark.addEventListener ? this.mqDark.addEventListener('change', onDark) : this.mqDark.addListener(onDark);
     window.addEventListener('resize', () => { if (this.state.page === 'distrib') { clearTimeout(this._dvT); this._dvT = setTimeout(() => this.dvDraw(), 80); } });
@@ -2279,7 +2271,7 @@ class Component extends DCLogic {
     const esc = t => String(t || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, m => '\\' + m);
     const utc = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
     const day = ms => { const x = new Date(ms); return x.getFullYear() + String(x.getMonth() + 1).padStart(2, '0') + String(x.getDate()).padStart(2, '0'); };
-    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SEKAI 中心//TW', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:SEKAI 中心'];
+    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SEKAI 資源中心//TW', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:SEKAI 資源中心'];
     items.forEach(it => {
       L.push('BEGIN:VEVENT', 'UID:' + it.uid + '@project-sekai-center.com', 'DTSTAMP:' + utc(Date.now()));
       if (it.allDay) L.push('DTSTART;VALUE=DATE:' + day(it.start), 'DTEND;VALUE=DATE:' + day(it.end));
@@ -3816,7 +3808,7 @@ class Component extends DCLogic {
   hpBase(s) {
     const mob = !!s.mobile;
     const fabBottom = mob ? (s.playerOn ? 'calc(150px + env(safe-area-inset-bottom,0px))' : 'calc(84px + env(safe-area-inset-bottom,0px))') : (s.playerOn ? '100px' : '22px');
-    return { hpFabBottom: fabBottom, hpOpen: false, hpPanel: false, hpState: 'closed', hpBadgeOn: false, hpTipOn: false, hpFabLabel: '線上客服：小幫手、AI 助手與留言給 omega', hpAva: this.charaSd(21) };
+    return { hpFabBottom: fabBottom, hpOpen: false, hpPanel: false, hpState: 'closed', hpBadgeOn: false, hpTipOn: false, hpFabLabel: '小幫手：快速回答、AI 助手與留言給 omega', hpAva: this.charaSd(21) };
   }
   /* ---------- Haruki 專區（延後載入，程式在 js/haruki.js；組卡引擎另在 js/hk-deck-worker.js） ---------- */
   hzLoad() {
@@ -4599,7 +4591,7 @@ class Component extends DCLogic {
      所以跟版面一樣會存本機並跟著帳號同步。快速前往預設六個，其餘頁面預設隱藏：
      第一次改動時先把「預設之外的全部」寫進 hidden，之後才是單純的切換。 */
   QUICK_DEFAULT = ['event', 'rank', 'calendar', 'calc', 'cards', 'songs'];   // 只能是側欄入口（家族入口頁）
-  QUICK_SUB = { calc: '一套設定通吃所有計算', rank: 'T100 與分段榜線', gacha: '235 筆台服預測', songs: '難度與團體篩選', calendar: '本月卡池一目瞭然', res: '官方・社群・工具' };
+  QUICK_SUB = { calc: '一套設定通吃所有計算', rank: 'T100 與分段榜線', gacha: '235 筆台服預測', songs: '難度與團體篩選', calendar: '本月卡池與活動一目瞭然', res: '官方、社群與工具' };
   quickAll() { return (this._navSpecIds || []).filter(id => !['home', 'account', 'notices', 'assistant', 'admin', 'settings'].includes(id)); }
   quickShown() {
     const L = (this.state.layout || {}).quick;
@@ -7464,7 +7456,7 @@ class Component extends DCLogic {
     const cards = s.rateCards || [], byId = {}; cards.forEach(r => { byId[r[0]] = r; });
     const bonus = (s.evCards || []).filter(x => String(x[0]) === id);
     out.evBonus = bonus.map(x => { const r = byId[x[1]]; return r ? { id: r[0], name: r[7], img: this.cardImg(r[8], r[2]), rate: (+x[2] ? '+' + x[2] + '%' : '無加成') + (x[3] ? '（隊長+' + x[3] + '）' : ''), ch: this.charShort(r[1]) || '', rateN: +x[2] || 0 } : null; }).filter(Boolean).sort((a, b) => b.rateN - a.rateN).slice(0, 40);
-    out.evHasBonus = out.evBonus.length > 0; out.evBonusLoad = !s.evCards || !cards.length; out.evBonusN = bonus.filter(x => +x[2] > 0).length ? bonus.filter(x => +x[2] > 0).length + ' 張' : '';   // 只數有加成的（活動商店卡 +0% 不算）
+    out.evHasBonus = out.evBonus.length > 0; out.evBonusLoad = !s.evCards || !cards.length; { const nb = bonus.filter(x => +x[2] > 0).length, n0 = bonus.length - nb; out.evBonusN = nb ? nb + ' 張' + (n0 ? '＋活動商店卡 ' + n0 + ' 張' : '') : ''; }   // 有加成的與活動商店卡（+0%）分開數，跟下面排出來的張數對得上
     out.evNoBonus = !out.evBonusLoad && !out.evHasBonus;
     // 6.0 規則（結局章節）:有規則表才顯示。技能上限照表：台服 300＝+200%（等於不設限）、日服 240
     const R = s.evRulesAll || null, eid = +id;
@@ -9870,10 +9862,6 @@ class Component extends DCLogic {
     }
   }
   /* 平滑捲動只在使用者沒選「減少動態效果」、動畫不是「精簡」時用（這兩種情況下平滑捲動本身就是動態） */
-  _mat() {   // 站徽目前的常駐素材（隨機起點，避免每次都從碎片開始；之後由 componentDidMount 的計時器輪換）
-    if (this._matIdx == null) this._matIdx = Math.floor(Math.random() * this.MATS.length);
-    return this.MATS[this._matIdx % this.MATS.length] || this.MATS[0];
-  }
   _smooth() {
     try { if (this.props.motion === 'subtle' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return 'auto'; } catch (e) {}
     return 'smooth';
@@ -10768,23 +10756,23 @@ class Component extends DCLogic {
       if (!ev.id || (!startMs && !endMs)) return null;   // 沒活動資料就不猜
       const A = (n, p, patch) => ({ n, p, patchJson: JSON.stringify(patch || {}) });
       const nextEv = (s.evList || []).filter(e => e.start_at && new Date(e.start_at).getTime() > now).sort((a, b) => new Date(a.start_at) - new Date(b.start_at))[0] || null;
-      const preActs = [A('活動加分卡', 'event'), A('當期卡池', 'gacha'), A('體力回復試算', 'calc', { ctab: 'stam' }), A('上期回顧', 'recap')];
+      const preActs = [A('活動加成卡', 'event'), A('當期卡池', 'gacha'), A('體力回復試算', 'calc', { ctab: 'stam' }), A('上期回顧', 'recap')];
       if (startMs && now < startMs) return { k: 'pre', label: '開跑前', tone: '#3f8cf3', title: '距開始 ' + this.dur(startMs - now) + '　·　' + hhmm(startMs) + ' 開跑',
-        tip: '先看加分卡與卡池，把隊伍組好；開跑前把體力回滿、卡池要抽的先抽，開跑第一天就能上速度。', acts: preActs };
+        tip: '先看加成卡與卡池，把隊伍組好；開跑前把體力回滿、卡池要抽的先抽，開跑第一天就能上速度。', acts: preActs };
       if (endMs && now >= endMs) {
         const annDone = annMs ? now >= annMs : now >= endMs + 600000;
         if (nextEv) { const ns = new Date(nextEv.start_at).getTime();
           return { k: 'next', label: '下期預告', tone: '#9a63d8', title: (nextEv.name || '下期活動') + '　·　' + hhmm(ns) + ' 開始（' + this.dur(ns - now) + '）',
-            tip: '結算後的空檔：領獎、補豆森素材、算下期抽卡預算；下期加分卡公布後再組隊。', acts: [A('最終榜線', 'rank', { rankTab: 'border' }), A('上期回顧', 'recap', { recapEv: String(ev.id || '') }), A('抽卡預算', 'calc', { ctab: 'gacha' }), A('活動日曆', 'calendar')] }; }
+            tip: '結算後的空檔：領獎、補豆森素材、算下期抽卡預算；下期加成卡公布後再組隊。', acts: [A('最終榜線', 'rank', { rankTab: 'border' }), A('上期回顧', 'recap', { recapEv: String(ev.id || '') }), A('抽卡預算', 'calc', { ctab: 'gacha' }), A('活動日曆', 'calendar')] }; }
         return { k: 'post', label: annDone ? '已結算' : '結算中', tone: '#8b93ac', title: annDone ? '名次已公布，可以領獎了' : '結算後約 10 分鐘公布最終名次',
           tip: '看最終榜線與自己的名次曲線，順手存一張分享圖；下期時間出來會顯示在這裡。', acts: [A('最終榜線', 'rank', { rankTab: 'border' }), A('上期回顧', 'recap', { recapEv: String(ev.id || '') }), A('收藏與待辦', 'favs'), A('活動日曆', 'calendar')] };
       }
       if (endMs && endMs - now < 86400000) return { k: 'final', label: '最後衝刺', tone: '#ff5c7a', title: '剩 ' + this.dur(endMs - now) + '　·　' + hhmm(endMs) + ' 結算',
-        tip: '最後一天榜線通常再漲一到兩成：盯目標分段的時速，別等結算前一小時才補分；結算前 10 分鐘的場次可能算不進去。', acts: [A('分段榜線', 'rank', { rankTab: 'border' }), A('摸魚表', 'calc', { ctab: 'moyu' }), A('跑榜工作室', 'deckpro'), A('活動試算', 'calc', { ctab: 'plan' })] };
+        tip: '最後一天榜線通常再漲一到兩成：盯目標分段的時速，別等結算前一小時才補分；結算前 10 分鐘的場次可能算不進去。', acts: [A('分段榜線', 'rank', { rankTab: 'border' }), A('效率排行', 'calc', { ctab: 'eff' }), A('跑榜工作室', 'deckpro'), A('活動試算', 'calc', { ctab: 'plan' })] };
       if (prog < 0.3) return { k: 'early', label: '開跑階段', tone: '#0eb3c5', title: '已過 ' + Math.round(prog * 100) + '%　·　先定目標與每天要打的場數',
-        tip: '用活動試算把目標分段換算成每天場數，效率排行挑歌；前段榜線還沒定型，不用急著追。', acts: [A('活動試算', 'calc', { ctab: 'plan' }), A('活動加分卡', 'event'), A('效率排行', 'calc', { ctab: 'eff' }), A('榜線走勢', 'rank')] };
+        tip: '用活動試算把目標分段換算成每天場數，效率排行挑歌；前段榜線還沒定型，不用急著追。', acts: [A('活動試算', 'calc', { ctab: 'plan' }), A('活動加成卡', 'event'), A('效率排行', 'calc', { ctab: 'eff' }), A('榜線走勢', 'rank')] };
       return { k: 'mid', label: '中盤', tone: '#f0a020', title: '已過 ' + Math.round(prog * 100) + '%　·　對照榜線調整節奏',
-        tip: '中盤榜線最準：看終線預測決定要加速還是摸魚，體力別攢到最後一天。', acts: [A('分段榜線', 'rank', { rankTab: 'border' }), A('摸魚表', 'calc', { ctab: 'moyu' }), A('分析中心', 'analysis'), A('活動試算', 'calc', { ctab: 'plan' })] };
+        tip: '中盤榜線最準：看終線預測決定要加速還是摸魚，體力別攢到最後一天。', acts: [A('分段榜線', 'rank', { rankTab: 'border' }), A('效率排行', 'calc', { ctab: 'eff' }), A('分析中心', 'analysis'), A('活動試算', 'calc', { ctab: 'plan' })] };
     })();
 
     /* 近期卡池：以前是「沒結束的依開始日升冪取 3」，結果永遠是最早開、一路開到年底的長期池，即將開放的擠不進來。
@@ -13094,8 +13082,8 @@ class Component extends DCLogic {
                                         : (this.ASSET + '/honor/' + s.colPick.abn + '/degree_main.webp'),
         rarityLabel: { low: '普通', middle: '罕見', high: '稀有', highest: '最高' }[s.colPick.rarity] || (s.colPick.rarity || '—')
       }) : null,
-      logoMat: s.skin ? './icons/icon-' + s.skin + '.svg' : this.ASSET + '/thumbnail/material/material' + this._mat().id + '.webp',
-      logoMatName: s.skin ? 'SEKAI 資源中心' : this._mat().n,
+      logoMat: s.skin ? './icons/icon-' + s.skin + '.svg' : './icons/icon.svg',   // 固定站徽（以前每次隨機一張素材圖，靠第三方 CDN，常常空白好幾秒）
+      logoMatName: 'SEKAI 資源中心',
       themeLabel: { light: '淺色', dark: '深色', auto: '跟隨系統' }[s.theme] || '跟隨系統',
       /* 設定頁 */
       isSettings: s.page === 'settings',
@@ -13238,7 +13226,7 @@ class Component extends DCLogic {
           cfgTabs: [['layout', '版面'], ['info', '資訊顯示']].map(([v, n]) => Object.assign({ v, n }, chip((s.homeCfgTab || 'layout') === v))),
           cfgIsLayout: (s.homeCfgTab || 'layout') !== 'info', cfgIsInfo: s.homeCfgTab === 'info',
           statChips: STAT_NAMES.map(([k, n]) => Object.assign({ v: k, n }, chip(!statHid.includes(k)))),
-          quickChips: this.quickAll().map(id => Object.assign({ v: id, n: (this.PAGES[id] || [id])[0] }, chip(quickOn.has(id)))),
+          quickChips: this.quickAll().map(id => Object.assign({ v: id, n: this.famLabel(id) || (this.PAGES[id] || [id])[0] }, chip(quickOn.has(id)))),
           quickOnCount: quickOn.size,
           /* 功能引導 */
           guideOpen: !!gs, guideTitle: gs ? gs.t : '', guideBody: gs ? gs.b : '', guideKey: gs ? gs.k : '', guideHasKey: !!(gs && gs.k),
@@ -13368,7 +13356,7 @@ class Component extends DCLogic {
       })),
       quickLinks: (() => {
         const dot = {}; navSpec.forEach(([, items]) => items.forEach(([id, , c]) => { dot[id] = c; }));
-        return this.quickShown().map(id => ({ id, name: (this.PAGES[id] || [id])[0], sub: this.QUICK_SUB[id] || String((this.PAGES[id] || ['', ''])[1]).split(/[：:，,（(]/)[0].slice(0, 16), dot: dot[id] || 'var(--accent)' }));
+        return this.quickShown().map(id => ({ id, name: this.famLabel(id) || (this.PAGES[id] || [id])[0], sub: this.QUICK_SUB[id] || String((this.PAGES[id] || ['', ''])[1]).split(/[：:，,（(]/)[0].slice(0, 16), dot: dot[id] || 'var(--accent)' }));
       })(),
 
       /* 日曆 */

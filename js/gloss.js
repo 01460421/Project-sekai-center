@@ -10,7 +10,7 @@
 //   段位：榜線頁、回顧頁的「段位」是 T100、T500 這種名次段，跟排位賽的段位無關，只在排位賽的區塊標
 //   倍率：站上幾乎都是隊伍技能倍率，但 EP 公式的「難度倍率」不是、「火倍率」是體力倍率，改用 lookbehind 分開
 //   （專精、終章、天井這些看過站上出現的地方，意思都一致，不加限制）
-const CTX_RANKED = /排位|ランクマ|Rank\s*Match/i;
+const CTX_RANKED = /排位|ランクマ|Rank\s*Match/i, CTX_WL = /WL|World\s*Link|支援|章/i;
 const TERMS = [
   ['S6\\s*倍率', '多少 S6 倍率建議搶 S6'],
   ['(?<![A-Za-z0-9])S6(?![0-9])', '什麼是 S6'],
@@ -62,7 +62,18 @@ const TERMS = [
   ['排位賽', '排位賽是什麼／解鎖條件'],
   ['段位', '段位系統與初始段位', CTX_RANKED],
   ['月卡(?!玩偶)', '什麼是月卡'],
-].map(([re, q, ctx]) => ({ re: new RegExp(re), q, ctx }));
+  // 下面這些教學大全沒有專門一則：第四欄是一句白話解釋，點「?」先跳出小卡（有對應教學的再附「看教學」）
+  ['(?<![A-Za-z0-9])T(?:\\d{2,5}|\\d{1,2}萬)(?![0-9])', '', null, 'T100＝活動排名第 100 名的分數（榜線）；T1000、T1萬以此類推'],
+  ['摸魚表', '', null, '摸魚表：每首歌每個難度每小時能拿多少活動 P，挑最輕鬆又幾乎不虧的打法'],
+  ['豆森|烤森', '什麼是烤森', null, '豆森（烤森）＝MySekai：遊戲裡可以採集素材、做家具、佈置的個人空間'],
+  ['推角', '', null, '推角＝你最喜歡的角色'],
+  ['後排', '', CTX_WL, 'World Link 的後排（支援隊伍）：不上場，但依角色給活動 P 加成'],
+  ['滿配', '', null, '滿配＝該拿的加成全部拿滿的配置'],
+  ['一圖流', '', null, '一圖流＝把重點整理成一張圖'],
+  ['(?<![A-Za-z])PU(?![A-Za-z\\s]*條)', '', null, 'PU＝Pick Up：卡池裡機率提升的卡'],
+  ['虛擬歌手|(?<![A-Za-z])VS(?![A-Za-z])', '', null, '虛擬歌手（VS）＝初音未來、鏡音鈴、鏡音連、巡音流歌、MEIKO、KAITO'],
+  ['場均', '', null, '場均＝每一場平均拿到的活動 P'],
+].map(([re, q, ctx, d]) => ({ re: new RegExp(re), q: q || d, tut: !!q, ctx, d }));
 
 // 上下文：從字的位置往外找最近的區塊（卡片、段落），看它的字有沒有 ctx 要的詞；找不到區塊就只看那個元素
 const BLOCK = 'section,article,.set-card,.mk-card,.card,[class*="card"],li,tr';
@@ -86,6 +97,9 @@ const CSS = `
   transition:color .15s,opacity .15s,transform .2s cubic-bezier(.34,1.45,.44,1);user-select:none;-webkit-user-select:none}
 /* 問號是 span：頁面上「.set-h span{flex:1;min-width:160px}」這類規則會把它撐成橫向的橢圓，上面的 !important 就是擋這個 */
 .gl-q::before{content:"?"}
+.gl-pop{position:fixed;z-index:120;max-width:min(300px,calc(100vw - 24px));padding:10px 12px;border:1px solid var(--border,#d7dbe6);border-radius:12px;
+  background:var(--card,#fff);color:var(--text,#222);box-shadow:0 12px 30px -10px rgba(0,0,0,.35);font-size:13px;line-height:1.6;font-weight:600}
+.gl-pop button{display:inline-flex;align-items:center;min-height:32px;margin-top:6px;padding:0 10px;border:1px solid var(--border,#d7dbe6);border-radius:999px;background:var(--card-2,#f4f5f9);color:var(--accent-deep,#087f8e);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 .gl-q:hover,.gl-q:focus-visible{color:var(--accent-deep,var(--accent,#0eb3c5));opacity:1;transform:scale(1.12);outline:none}
 .gl-q:focus-visible{box-shadow:0 0 0 2px var(--accent,#0eb3c5)}
 :root.sw-no-gl .gl-q{display:none!important}
@@ -134,7 +148,7 @@ function scan() {
   adds.forEach(({ n, x }) => {
     const b = document.createElement('span');
     b.className = 'gl-q'; b.setAttribute('role', 'button'); b.tabIndex = 0;
-    b.title = '看教學：' + x.q; b.setAttribute('aria-label', '看教學：' + x.q);
+    b.title = x.d || '看教學：' + x.q; b.setAttribute('aria-label', x.d ? '解釋：' + x.d : '看教學：' + x.q);
     b._tn = n; b._re = x.re; b.dataset.q = x.q;
     n.parentNode.insertBefore(b, n.nextSibling);
     used.set(x.q, b);
@@ -142,6 +156,21 @@ function scan() {
   if (mo) mo.takeRecords();   // 自己插的不要再觸發一輪
 }
 
+/* 白話解釋的小卡：點「?」跳出、點別處或 Esc 收起；有對應教學的附「看教學」 */
+let pop = null;
+function popClose() { if (pop) { pop.remove(); pop = null; } }
+function popOpen(b) {
+  popClose();
+  const x = TERMS.find(t => t.q === b.dataset.q); if (!x || !x.d) return false;
+  pop = document.createElement('div'); pop.className = 'gl-pop'; pop.setAttribute('role', 'tooltip');
+  pop.textContent = x.d;
+  if (x.tut) { const g = document.createElement('button'); g.type = 'button'; g.textContent = '看教學 →'; g.onclick = e => { e.stopPropagation(); popClose(); go(x.q); }; pop.appendChild(document.createElement('br')); pop.appendChild(g); }
+  document.body.appendChild(pop);
+  const r = b.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+  pop.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + 'px';
+  pop.style.top = (r.bottom + 8 + h > innerHeight - 8 ? Math.max(8, r.top - h - 8) : r.bottom + 8) + 'px';
+  return true;
+}
 function go(q) {
   if (!APP) return;
   const qa = (APP.state && APP.state.tutQA) || [];
@@ -157,10 +186,11 @@ export function mount(app) {
   if (APP) return; APP = app;
   if (!document.getElementById('gl-css')) { const st = document.createElement('style'); st.id = 'gl-css'; st.textContent = CSS; document.head.appendChild(st); }
   const act = e => {
+    if (pop && (e.type === 'click' ? !pop.contains(e.target) : e.key === 'Escape')) popClose();
     const b = e.target && e.target.closest && e.target.closest('.gl-q'); if (!b) return;
     if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault(); e.stopPropagation();
-    go(b.dataset.q);
+    if (!popOpen(b)) go(b.dataset.q);
   };
   document.addEventListener('click', act, true);
   document.addEventListener('keydown', act, true);

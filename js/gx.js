@@ -142,7 +142,9 @@ function vvShort() {
 
 /* ---- 快速開關（頁首右上、手機「更多」）：播放器、術語小問號、問卷入口、線上客服鈕、團體遊戲元素（預設全開）、Live2D 桌寵（預設關）；存在這台瀏覽器 ---- */
 const SWK = 'sekai-sw';
-const SW = [['amp', '播放器'], ['gl', '術語小問號'], ['sv', '問卷入口'], ['hp', '線上客服按鈕'], ['gx', '團體遊戲元素'], ['pet', 'Live2D 桌寵']];
+const SW = [['amp', '播放器'], ['gl', '術語小問號'], ['sv', '問卷入口'], ['hp', '小幫手按鈕'], ['gx', '團體遊戲元素'], ['pet', 'Live2D 桌寵']];
+// 每個開關做什麼（滑過／長按看得到；「術語小問號」「團體遊戲元素」這種名字新手看不懂）
+const SW_D = { amp: '右下角的音樂播放列', gl: '在玩家術語（S6、控分、周回…）旁加一個「?」，點了看解釋', sv: '頁首與首頁的二選一問卷入口', hp: '右下角的小幫手（快速回答、AI 助手、留言）', gx: '依你選的團體在背景、標題旁放團徽與 Q 版角色', pet: '在畫面角落放一隻會動的 Live2D 角色' };
 const SW_OFF = { pet: 1 };   // 預設關的開關：存 1 代表開（其他的是預設開、存 0 代表關）
 let APP = null, AMP = null;
 const swGet = () => { try { return JSON.parse(localStorage.getItem(SWK) || '{}') || {}; } catch (e) { return {}; } };
@@ -163,7 +165,7 @@ const RT_BTN = () => '<button type="button" class="nsw-oshi" data-rate="sw"><svg
 const SW_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>';
 function swList() {
   return '<div class="nsw" role="group" aria-label="' + swTr('快速開關') + '"><div class="nsw-h">' + swTr('快速開關') + '</div>'
-    + SW.map(([k, n]) => '<label class="nsw-r"><span>' + swTr(n) + '</span><input type="checkbox" role="switch" data-k="' + k + '"' + (swOn(k) ? ' checked' : '') + '><i></i></label>').join('') + RP_BTN() + RT_BTN() + oshiBtn() + '</div>';
+    + SW.map(([k, n]) => '<label class="nsw-r" title="' + swTr(SW_D[k] || '') + '"><span>' + swTr(n) + '</span><input type="checkbox" role="switch" data-k="' + k + '"' + (swOn(k) ? ' checked' : '') + '><i></i></label>').join('') + RP_BTN() + RT_BTN() + oshiBtn() + '</div>';
 }
 // 頁首（寬螢幕）是一顆按鈕＋點開的小面板；手機「更多」裡直接列出
 function swFill(all) {
@@ -199,7 +201,7 @@ function hpEntry() {
   sh.setAttribute('data-hp', '1');
   const b = document.createElement('button'), n = document.querySelector('.hp-fab .hp-badge');
   b.type = 'button'; b.className = 'ms-hp';
-  b.innerHTML = HP_IC + '<span>' + swTr('線上客服') + '</span>' + (n ? '<i>' + n.textContent + '</i>' : '');
+  b.innerHTML = HP_IC + '<span>' + swTr('小幫手') + '</span>' + (n ? '<i>' + n.textContent + '</i>' : '');
   b.addEventListener('click', () => {
     const x = sh.querySelector('.modal-x'); if (x) x.click();
     setTimeout(() => { const f = document.querySelector('.hp-fab'); if (f) f.click(); }, 0);
