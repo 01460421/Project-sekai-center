@@ -3,13 +3,16 @@
    - 別名與讀音在 data/song-alias.js（tools/build-song-alias.py 每日產生，約 24 KB gzip）：第一次真的有人搜尋才載
    - 羅馬拼音用讀音（平假名）即時算：ろすとわんのごうこく → rosutowannogoukoku；
      比對時兩邊都做寬鬆化（ou→o、si→shi、tu→tsu…），goukoku／gokoku、shi／si 都搜得到
-   - 大小寫、全形半形、空白與常見標點都不分；片假名與平假名不分
+   - 大小寫、全形半形、空白與常見標點都不分；片假名與平假名不分；繁體簡體不分（data/t2s-chars.js 逐字轉簡體再比）
    用的地方：歌曲清單（mount 包住 js/app.js 的 _filteredSongs）、摸魚表與指令面板的曲名比對（包住 songHay）、
    封面選歌 js/songpick.js（各頁選歌、播放器「看封面選一首播放」都走它）自己 import 這支。
    js/gx.js 開站後載（主程式沒有預算）。 */
 
 const PUNCT = /[\s　・·'’"“”!！?？.,，、。:：;；~〜～\-‐–—_()（）[\]［］「」『』【】]/g;
-let AL = null, alP = null, ver = 0;
+let AL = null, alP = null, ver = 0, TS = null;
+/* 正體→簡體（逐字）：兩邊都轉成簡體再比，繁體輸入也找得到只有簡體譯名的歌，反之亦然。只在含漢字時才算 */
+const HAN = /[\u3400-\u9fff]/;
+const toS = x => { if (!TS || !HAN.test(x)) return ''; let o = ''; for (const c of x) o += TS.get(c) || c; return o; };
 const cache = new Map();
 
 /* 片假名 → 平假名（ヴ 也轉成 ゔ） */
@@ -54,8 +57,11 @@ export function ready() {
   if (AL) return Promise.resolve(AL);
   if (!alP) {
     const v = (self.SC_DATA_V || {})['song-alias.js'] || new Date().toISOString().slice(0, 10);
-    alP = import(new URL('../data/song-alias.js?v=' + v, import.meta.url).href)
-      .then(m => { AL = m.SONG_ALIAS || {}; cache.clear(); ver++; return AL; })
+    // 繁簡對照（data/t2s-chars.js，約 14 KB gzip）一起載：載不到就只是少了繁簡互通，不影響別名
+    const tv = (self.SC_DATA_V || {})['t2s-chars.js'] || v;
+    const tsP = import(new URL('../data/t2s-chars.js?v=' + tv, import.meta.url).href).then(m => { const S = [...m.S]; TS = new Map([...m.T].map((c, i) => [c, S[i]])); }, () => {});
+    alP = Promise.all([import(new URL('../data/song-alias.js?v=' + v, import.meta.url).href), tsP])
+      .then(([m]) => { AL = m.SONG_ALIAS || {}; cache.clear(); ver++; return AL; })
       .catch(() => { alP = null; return null; });
   }
   return alP;
@@ -68,15 +74,15 @@ export function prep(id, base) {
   const ck = id + '\u0001' + base, hit = cache.get(ck); if (hit) return hit;
   const a = aliasOf(id), i = a.indexOf('|'), kana = i < 0 ? a : a.slice(0, i), names = i < 0 ? '' : a.slice(i + 1);
   const rom = romaji(kana || norm(base));   // 沒有讀音就用曲名裡的假名
-  const k = { h: norm(base + ' ' + names + ' ' + kana), r: loose(rom), s: rom.replace(/[^a-z0-9]/g, '') };
+  const h = norm(base + ' ' + names + ' ' + kana), k = { h, r: loose(rom), s: rom.replace(/[^a-z0-9]/g, ''), t: toS(h) };
   cache.set(ck, k);
   return k;
 }
 export function query(q) {
   const k = norm(q);
-  return { k, r: /^[a-z0-9]+$/.test(k) ? loose(k) : '' };
+  return { k, r: /^[a-z0-9]+$/.test(k) ? loose(k) : '', t: toS(k) };
 }
-export const match = (key, qq) => !qq.k || key.h.includes(qq.k) || (!!qq.r && qq.r.length >= 2 && (key.r.includes(qq.r) || key.s.includes(qq.k)));
+export const match = (key, qq) => !qq.k || key.h.includes(qq.k) || (!!qq.t && !!key.t && key.t.includes(qq.t)) || (!!qq.r && qq.r.length >= 2 && (key.r.includes(qq.r) || key.s.includes(qq.k)));
 export const hit = (id, base, q) => match(prep(id, base), typeof q === 'string' ? query(q) : q);
 
 /* ---- 掛到主程式 ---- */
