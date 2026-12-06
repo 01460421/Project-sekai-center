@@ -118,7 +118,9 @@ export function discMembers() {
       const roles = this.discRoles() || [];
       const rows = (NEXT[s.page] || [])
         .filter(([id]) => id === 'cmd' || this.PAGES[id] || (this.EXTERNAL && this.EXTERNAL[id]) || id === 'x_intro' || id === 'x_standby');
-      const nextSteps = rows.slice(0, 3).map(([id, why], i) => ({ id, why, name: this.discName(id), ix: '→ ' + String(i + 1).padStart(2, '0') }));
+      // 說明跟標題一樣（NEXT 表只寫了頁名，例：「歌曲清單／歌曲清單」）就改用那一頁自己的一句話介紹；也沒有就留空（CSS 不畫空的那一行）
+      const nextSteps = rows.slice(0, 3).map(([id, why], i) => { const name = this.discName(id), d = this.PAGES[id] ? this.PAGES[id][1] || '' : '';
+        return { id, why: why && why !== name ? why : (d !== name ? d : ''), name, ix: '→ ' + String(i + 1).padStart(2, '0') }; });
       // 釘選：依角色的預設清單合併（最多 6 個）；沒選角色就不顯示
       const pins = []; roles.forEach(r => { const R = ROLES.find(x => x[0] === r); if (R) R[3].forEach(id => { if (pins.length < 6 && !pins.includes(id) && this.PAGES[id]) pins.push(id); }); });
       // FeatureSpotlight：只在首頁，一次最多一張；關掉記住。空間首頁的新功能改在樞紐卡片上標 NEW（以前同一個功能卡片一張、聚光燈又一張，手機一屏內重複）

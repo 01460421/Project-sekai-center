@@ -94,7 +94,7 @@ class Component extends DCLogic {
     this.setState({ lang: v, langHint: '' });
     if (v === 'zh-TW' && !this._i18n) return;
     try {
-      if (!this._i18n) this._i18n = await import('./js/i18n.js?v=7d3cd63a23');
+      if (!this._i18n) this._i18n = await import('./js/i18n.js?v=3bc07eccc5');
       /* 英文、日文的全站詞典（各約一兩百 KB）只有選了那個語言才下載 */
       const DICTS = { en: () => import(scData('i18n-en.js')), ja: () => import(scData('i18n-ja.js')) };
       let dict = null;
@@ -643,7 +643,7 @@ class Component extends DCLogic {
     P[src] = fetch(src).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
       .then(t => { reg[src] = t; }, () => {
         /* 沒抓到（多半是離線）：先放一句說明，30 秒後允許下一次 render 再試 */
-        reg[src] = '<div class="empty">這一頁的內容沒有載到，可能是網路斷了；連上網路後重新整理一次。</div>';
+        reg[src] = '<div class="empty">這一頁的內容沒有載到，可能是網路斷了；連上網路後重新整理一次。<div style="margin-top:12px"><button type="button" class="set-btn" data-em-reload="1">重新整理</button></div></div>';   // 按鈕由 js/errmsg.js 接
         setTimeout(() => { delete P[src]; delete reg[src]; }, 30000);
       })
       .then(() => this.setState({ tplV: (this.state.tplV || 0) + 1 }));
@@ -651,7 +651,7 @@ class Component extends DCLogic {
   }
   loadDisc() {
     if (this._discP) return this._discP;
-    this._discP = import('./js/discover.js?v=99487ed834').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
+    this._discP = import('./js/discover.js?v=662576eaf2').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
       .catch(() => { this._discP = null; });
     return this._discP;
   }
@@ -3506,7 +3506,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=52cf8e53df';
+      el.src = './js/core.js?v=995470851d';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -4448,7 +4448,7 @@ class Component extends DCLogic {
     const isCar = s.page === 'car', isAcc = s.page === 'account', isNtc = s.page === 'notices', me = s.me, api = this.GAMES_API;
     const back = isCar ? ('/app.html?page=car' + (s.g ? '&g=' + encodeURIComponent(s.g) : '')) : isNtc ? '/app.html?page=notices' : '/app.html?page=account';
     const segOn = on => on ? { bg: 'var(--card)', fg: 'var(--ink)', sh: 'var(--sh-xs)' } : { bg: 'transparent', fg: 'var(--text-2)', sh: 'none' };
-    const pill = on => on ? { bg: 'var(--ink-grad)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
+    const pill = on => on ? { bg: 'var(--cta)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
     const q = s.lgQQ;
     const qLeft = q ? Math.max(0, Math.ceil((q.exp - (q.now || Date.now())) / 1000)) : 0;
     const out = {
@@ -4458,14 +4458,15 @@ class Component extends DCLogic {
       lgShow: (isCar || isAcc || isNtc) && (me === null || (isCar && !!me && s.carNeed === 'login')),
       lgTitle: isCar ? '登入以使用私車排班' : isNtc ? '登入以查看站內通知' : '登入以同步你的資料',
       lgDesc: isCar ? '車隊頁只顯示你所在車隊的班表。Discord 車隊用 Discord 登入；QQ 車隊用綁定過 QQ 的帳號密碼登入。'
-        : '登入後遊戲 uid、持卡勾選、編組設定會存到雲端跨裝置共用，也能使用偵測訂閱與私車排班。',
+        : isNtc ? '登入後可以訂閱榜線、卡池與活動提醒，站內通知也會集中在這裡。'   // 通知頁只講通知，不提車隊
+        : '登入後玩家 ID、持卡勾選、編組設定會存到雲端跨裝置共用，也能訂閱榜線與卡池提醒、跟車隊一起排班（私車排班）。',
       lgDiscordUrl: api + '/auth/discord?r=' + encodeURIComponent(back),
       lgGoogleUrl: api + '/auth/google?r=' + encodeURIComponent(back),
       lgModeLogin: (s.lgMode || 'login') === 'login', lgModeQQ: s.lgMode === 'qqreg', lgModeReset: s.lgMode === 'reset',
       lgModeTitle: s.lgMode === 'qqreg' ? 'QQ 車隊：用 QQ 註冊' : s.lgMode === 'reset' ? '忘記密碼' : '或用帳號密碼',
       lgPwShow: s.lgMode !== 'reset', lgPwAuto: s.lgMode === 'qqreg' ? 'new-password' : 'current-password',
       lgPwPh: s.lgMode === 'qqreg' ? '設定密碼（8～64 字）' : '密碼',
-      lgLinks: ((s.lgMode || 'login') === 'login' ? [['qqreg', 'QQ 車隊？用 QQ 註冊'], ['reset', '忘記密碼']]
+      lgLinks: ((s.lgMode || 'login') === 'login' ? (isCar ? [['qqreg', 'QQ 車隊？用 QQ 註冊'], ['reset', '忘記密碼']] : [['reset', '忘記密碼']])   // QQ 註冊只在車隊頁提
         : [['login', '← 回到帳號密碼登入'], s.lgMode === 'qqreg' ? ['reset', '忘記密碼'] : ['qqreg', '用 QQ 註冊']])
         .map(([v, n], i) => ({ v, n, fg: i === 0 ? 'var(--accent-deep)' : 'var(--text-3)' })),
       lgUser: s.lgUser || '', lgPass: s.lgPass || '', lgMsg: s.lgMsg || '', lgHasMsg: !!s.lgMsg,
@@ -7600,7 +7601,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=db31af3240').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=6464a15826').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -8869,7 +8870,7 @@ class Component extends DCLogic {
   /* 頁首的「伺服器・語言」切換器，以及日服模式下只有台服資料的頁面頂端提示 */
   srvVals(s) {
     const jp = this.SRV === 'jp', L = this.LANGS.find(x => x[0] === (s.lang || 'zh-TW')) || this.LANGS[0];
-    const seg = on => on ? { bg: 'var(--ink-grad)', fg: '#fff', sh: '0 4px 14px -6px color-mix(in oklab,var(--accent) 70%,transparent)' } : { bg: 'transparent', fg: 'var(--text-2)', sh: 'none' };
+    const seg = on => on ? { on: 'true', bg: 'var(--cta)', fg: '#fff', sh: '0 4px 14px -6px color-mix(in oklab,var(--accent) 70%,transparent)' } : { on: 'false', bg: 'transparent', fg: 'var(--text-2)', sh: 'none' };
     const jpPages = this.SRV_JP.filter(p => this.PAGES[p] && p !== 'jpnow').map(p => ({ id: p, n: this.PAGES[p][0] }));
     return {
       srvJp: jp, srvTw: !jp, srvTag: jp ? '日服' : '台服', srvTagC: jp ? '#e5484d' : 'var(--accent)', langTag: L[2],
@@ -8986,7 +8987,7 @@ class Component extends DCLogic {
     const D = s.sched, out = { sdLoading: !D && !s.schedErr, sdErr: s.schedErr || '', sdHasErr: !!s.schedErr && !D, sdHas: !!D };
     if (!D) return out;
     const R = D.rule, tab = s.schedTab || 'ev', now = Date.now(), more = +s.schedMore || 0;
-    const chip = on => on ? { bg: 'var(--ink-grad)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
+    const chip = on => on ? { bg: 'var(--cta)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
     // 標題寫「台服時間」：一律用 UTC+8 格式化（仿 fj/fjt），不再跟著裝置時區跑
     const hm = t => { const d = new Date(t + 8 * 3600000); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
     const fd = t => { const d = new Date(t + 8 * 3600000); return d.getUTCFullYear() + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };
@@ -9133,7 +9134,7 @@ class Component extends DCLogic {
     const idx = rows.indexOf(ev), prev = rows[idx - 1], next = rows[idx + 1];
     const f = ms => { if (!ms) return '—'; const t = new Date(ms); return (t.getMonth() + 1) + '/' + t.getDate() + ' ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'); };
     const fd = ms => { if (!ms) return '—'; const t = new Date(ms); return t.getFullYear() + '/' + (t.getMonth() + 1) + '/' + t.getDate(); };
-    const chip = (on, c) => on ? { bg: c || 'var(--ink-grad)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
+    const chip = (on, c) => on ? { bg: c || 'var(--cta)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
     out.eiId = ev.id; out.eiName = ev.name; out.eiNo = '第 ' + ev.id + ' 期';
     out.eiType = (this.DV_EV_TYPES[ev.type] || [ev.type])[0]; out.eiTypeColor = (this.DV_EV_TYPES[ev.type] || ['', '#8b93ac'])[1]; out.eiTypeFg = this.fgOn(out.eiTypeColor);
     out.eiUnit = ev.unit ? this.UNITS[ev.unit].n : (ev.type === 'world_bloom' ? 'World Link' : '混活');
@@ -10665,7 +10666,7 @@ class Component extends DCLogic {
     const P = (this.SRV === 'jp' && this.SRV_SUB[s.page]) ? [P0[0], this.SRV_SUB[s.page]] : P0;
     const isDesktop = !s.mobile;
     const chip = (on, c) => on   // on 給 aria-pressed：選中狀態不只靠底色
-      ? { on: true, bg: c || 'var(--ink-grad)', fg: '#fff', bd: 'transparent', sh: 'var(--sh-sm)' }
+      ? { on: true, bg: c || 'var(--cta)', fg: '#fff', bd: 'transparent', sh: 'var(--sh-sm)' }
       : { on: false, bg: 'var(--card)', fg: 'var(--text)', bd: 'var(--border)', sh: 'none' };
     const seg = on => on ? { bg: 'var(--card)', fg: 'var(--ink)', sh: 'var(--sh-sm)' } : { bg: 'transparent', fg: 'var(--text-3)', sh: 'none' };
 
@@ -11190,14 +11191,14 @@ class Component extends DCLogic {
     });
     const MOYU_SCOPES = [['all', '五選一＋彩譜'], ['five', '只看五選一'], ['append', '只看彩譜']];
     const moyuScopeChips = MOYU_SCOPES.map(([v, n2]) => {
-      const on = (s.moyuScope || 'all') === v, st = chip(on, 'var(--ink-grad)');
+      const on = (s.moyuScope || 'all') === v, st = chip(on);
       return Object.assign({ v, n: n2 }, st);
     });
     const moyuAll = s.ctab === 'moyu' ? this.moyuRanking(moyuSort, +s.moyuLimit || 40) : [];
     const MOYU_FILTERS = [['none', '不篩選'], ['top', '前 n%'], ['gap', '與最高差 ≤ n%'], ['min', '≥ n']];
     const moyuFMode = s.moyuFMode || 'none';
     const moyuFilterChips = MOYU_FILTERS.map(([v, n2]) => {
-      const on = moyuFMode === v, st = chip(on, 'var(--ink-grad)');
+      const on = moyuFMode === v, st = chip(on);
       return Object.assign({ v, n: n2 }, st);
     });
     const moyuUnit = moyuSort === 'score' ? '分' : moyuSort === 'eph' ? 'P/h' : moyuSort === 'epe' ? 'P/體力' : 'P';
@@ -12095,10 +12096,10 @@ class Component extends DCLogic {
           artMsg: (jp ? s.jpErr : s.rateErr) || (cards.length ? '' : '卡片索引載入中…'),
           artSrv: s.artSrv || 'tw',
           artIsTw: !jp, artIsJp: jp,
-          artTwBg: jp ? 'var(--card-2)' : 'var(--ink-grad)',
+          artTwBg: jp ? 'var(--card-2)' : 'var(--cta)',
           artTwFg: jp ? 'var(--text-2)' : '#fff',
           artTwBd: jp ? 'var(--border)' : 'transparent',
-          artJpBg: jp ? 'var(--ink-grad)' : 'var(--card-2)',
+          artJpBg: jp ? 'var(--cta)' : 'var(--card-2)',
           artJpFg: jp ? '#fff' : 'var(--text-2)',
           artJpBd: jp ? 'transparent' : 'var(--border)',
           artSrvNote: jp
@@ -13111,12 +13112,9 @@ class Component extends DCLogic {
       themeTitle: (() => { const T = { light: '淺色', dark: '深色', auto: '跟隨系統' }, cur = T[s.theme] ? s.theme : 'auto'; return '主題：目前' + T[cur] + '，按一下切到' + T[{ light: 'dark', dark: 'auto', auto: 'light' }[cur]]; })(),
       themeIsLight: s.theme === 'light', themeIsDark: s.theme === 'dark', themeIsAuto: s.theme === 'auto',
       // 「不指定」用彩虹色點，不然像空的
-      unitChips: [{ v: '', n: '不指定', c: 'linear-gradient(135deg,#4455dd,#88cc44,#ee1166,#ff9900,#884499,#33ccbb)' }].concat(this.UNIT_OF.map(u => ({ v: u, n: this.UNITS[u].n, c: this.UNITS[u].c }))).map(x => Object.assign({}, x, (s.unit || '') === x.v ? { bg: 'var(--ink-grad)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' })),
+      unitChips: [{ v: '', n: '不指定', c: 'linear-gradient(135deg,#4455dd,#88cc44,#ee1166,#ff9900,#884499,#33ccbb)' }].concat(this.UNIT_OF.map(u => ({ v: u, n: this.UNITS[u].n, c: this.UNITS[u].c }))).map(x => Object.assign({}, x, (s.unit || '') === x.v ? { on: 'true', bg: 'var(--cta)', fg: '#fff', bd: 'transparent' } : { on: 'false', bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' })),
       toneChips: this.SKINS.map(x => ({ v: x.v, n: x.n, c: x.c,
-        bd: s.tone === x.v ? x.c : 'var(--border)',
-        bg: s.tone === x.v ? 'color-mix(in oklab,' + x.c + ' 16%,transparent)' : 'var(--card)',
-        fg: s.tone === x.v ? 'var(--accent-deep)' : 'var(--text-2)',
-        ring: s.tone === x.v ? '0 0 0 2px color-mix(in oklab,' + x.c + ' 45%,transparent)' : 'none' })),
+        on: s.tone === x.v ? 'true' : 'false', bd: s.tone === x.v ? 'transparent' : 'var(--border)', bg: s.tone === x.v ? 'var(--cta)' : 'var(--card)', fg: s.tone === x.v ? '#fff' : 'var(--text-2)', ring: 'none' })),
       skinIsLit: s.skin === 'literary', skinIsStage: s.skin === 'stage',
       skinSekaiOn: !!this.SKIN_SEKAI[s.skin], skinSekaiNote: this.SKIN_NOTE[s.skin] || '',
       skinDesc: (this.SKIN_VERS.find(x => x.v === (s.skin || '')) || this.SKIN_VERS[0]).d,
@@ -13124,15 +13122,12 @@ class Component extends DCLogic {
         const all = this.SKIN_VERS.map(x => {
           const on = (s.skin || '') === x.v, u = this.UNITS[this.SKIN_SEKAI[x.v]];
           return { v: x.v, n: x.n, d: x.d, key: x.v || 'classic', on: on ? 'true' : 'false', mark: on ? '✓ 使用中' : '', dot: u ? u.c : 'transparent',
-            bd: on ? 'var(--accent)' : 'var(--border)', ring: on ? '0 0 0 3px color-mix(in oklab,var(--accent) 22%,transparent)' : 'none' };
+            bd: on ? 'var(--cta)' : 'var(--border)', ring: on ? '0 0 0 1px var(--cta)' : 'none' };
         });
         return { skinChips: all, skinChipsBase: all.filter(x => !this.SKIN_SEKAI[x.v]), skinChipsSekai: all.filter(x => this.SKIN_SEKAI[x.v]) };
       })(),
       vmChips: [{ v: '', n: '經典', c: 'var(--text-3)' }].concat(this.VMODES).map(x => ({ v: x.v, n: x.n, c: x.c,
-        bd: (s.vmode || '') === x.v ? x.c : 'var(--border)',
-        bg: (s.vmode || '') === x.v ? 'color-mix(in oklab,' + x.c + ' 16%,transparent)' : 'var(--card)',
-        fg: (s.vmode || '') === x.v ? 'var(--accent-deep)' : 'var(--text-2)',
-        ring: (s.vmode || '') === x.v ? '0 0 0 2px color-mix(in oklab,' + x.c + ' 45%,transparent)' : 'none' })),
+        on: (s.vmode || '') === x.v ? 'true' : 'false', bd: (s.vmode || '') === x.v ? 'transparent' : 'var(--border)', bg: (s.vmode || '') === x.v ? 'var(--cta)' : 'var(--card)', fg: (s.vmode || '') === x.v ? '#fff' : 'var(--text-2)', ring: 'none' })),
       pageTitle: P[0], pageSub: P[1], betaOn: !!this.BETA[s.page] && !(s.betaFold || []).includes(s.page), betaFolded: !!this.BETA[s.page] && (s.betaFold || []).includes(s.page), betaNote: this.BETA[s.page] || '',
       stageHeadOn: s.page !== 'home',
       ...(() => { const hub = { hubEvent: 1, hubDb: 2, hubTool: 3, hubMe: 4, hubCom: 4 }[s.page]; const gi = hub != null ? hub : this.NAV_SECTIONS.findIndex(([, fams]) => fams.some(f => f[0] === navCur)); const flat = [].concat(...this.NAV_SECTIONS.map(([, fams]) => fams.map(f => f[0]))), ni = flat.indexOf(navCur); return { stageAct: gi >= 0 ? 'Act ' + ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][gi] : 'Encore', stageGroup: gi >= 0 ? this.NAV_SECTIONS[gi][0] : 'SEKAI', pageNo: String(ni >= 0 ? ni + 1 : Math.max(gi + 1, 0)).padStart(2, '0') }; })(),
@@ -13223,7 +13218,7 @@ class Component extends DCLogic {
         const navOrd = this.layoutApply(navAll.map(x => x.id), 'nav'), navHid = this.layoutOf('nav').hidden;
         const navById = {}; navAll.forEach(x => { navById[x.id] = x; });
         const row = (id, name, group, hidden, fixed) => ({ id, name, group: group || '', fg: hidden ? 'var(--text-3)' : 'var(--text)',
-          btn: fixed ? '固定' : (hidden ? '已隱藏' : '顯示中') });
+          btn: fixed ? '固定' : (hidden ? '已隱藏' : '顯示中'), on: hidden ? 'false' : 'true', swLabel: '顯示「' + name + '」', fix: fixed ? 'true' : 'false' });   // 顯示切換是開關（role=switch），不是狀態字
         const STAT_NAMES = [['rank', '本期名次'], ['score', '活動P·累計'], ['last', '活動P·上局'], ['speed', '時速·近1h'], ['r1h', '周回·近1h'], ['r24h', '周回·近24h'], ['avg', '場均·近1h'], ['power', '總綜合力']];
         const statHid = this.layoutOf('stats').hidden, quickOn = new Set(this.quickShown());
         const chip = on => ({ bg: on ? 'var(--cta)' : 'var(--card-2)', fg: on ? '#fff' : 'var(--text-2)', bd: on ? 'var(--cta)' : 'var(--border)' });
@@ -13663,13 +13658,12 @@ class Component extends DCLogic {
       songImg: song ? this.songJacket(song.id) : '',
       diffChips: this.DIFFS.map(([k, n, c]) => {
         const has = !!(song && song.d && song.d[k]), on = s.diff === k;
-        const st = chip(on, c);
-        const ofg = this.fgOn(c);   // 選中時字色看底色：Easy／Normal／Hard／Append 亮底用深字，Expert／Master 用白字
-        return Object.assign({ v: k, n, c: on ? (ofg === '#fff' ? 'rgba(255,255,255,.85)' : 'rgba(27,33,64,.75)') : c, lv: has ? song.d[k][0] : '—', op: has ? '1' : '.4', dis: !has, cur: has ? 'pointer' : 'not-allowed' }, st, { fg: on ? ofg : 'var(--text)' });
+        const st = chip(on);   // 選中一律主色實心＋白字（全站同一種「選中」）；難度色只留在左邊的字母徽章
+        return Object.assign({ v: k, n, c, lv: has ? song.d[k][0] : '—', op: has ? '1' : '.4', dis: !has, cur: has ? 'pointer' : 'not-allowed' }, st, { fg: on ? '#fff' : 'var(--text)' });
       }),
       boostChips: [0, 1, 2, 3, 5, 7, 10].map(b => Object.assign({ v: b, n: b, mult: '×' + (this.EM[b] || 1) }, chip(s.energy === b, 'var(--cta)'))),
       scoreModeChips: [{ v: 'calc', n: '由綜合力推算' }, { v: 'direct', n: '直接輸入分數' }]
-        .map(m => Object.assign({}, m, chip(s.scoreMode === m.v, 'var(--ink-grad)'))),
+        .map(m => Object.assign({}, m, chip(s.scoreMode === m.v))),
       scoreHint: s.scoreMode === 'calc'
         ? '用譜面係數 × 綜合力 × 技能倍率推算分數：' + this.n(epR.score) + ' 分'
         : '直接使用你輸入的分數：' + this.n(+s.score || 0) + ' 分',
@@ -13734,9 +13728,9 @@ class Component extends DCLogic {
         { v: 'support', n: '應援活動' }, { v: 'mysekai', n: 'MySekai' }, { v: 'stam', n: '體力回復' }, { v: 'rank', n: '排位賽' }, { v: 'ctrl', n: '控分速查' }
       ].map(t => Object.assign({}, t, seg(s.ctab === t.v), { on: s.ctab === t.v ? 'true' : 'false' })),
       showSpChips: s.ctab === 'support',
-      spTypeChips: this.SP_TYPES.map(([v, n]) => Object.assign({ v, n }, chip(s.spType === v, 'var(--ink-grad)'))),
+      spTypeChips: this.SP_TYPES.map(([v, n]) => Object.assign({ v, n }, chip(s.spType === v))),
       spBoostChips: (s.ctab === 'support' ? this.supportCalc(s).arr : []).map((r, i) => Object.assign({ v: i, n: i, mult: '×' + r }, chip(Math.min(+s.spBoost || 0, (this.supportCalc(s).arr.length - 1)) === i, 'var(--cta)'))),
-      spRankChips: ['S', 'A', 'B', 'C', 'D'].map(v => Object.assign({ v, n: v + ' 評價' }, chip(s.spRank === v, 'var(--ink-grad)'))),
+      spRankChips: ['S', 'A', 'B', 'C', 'D'].map(v => Object.assign({ v, n: v + ' 評價' }, chip(s.spRank === v))),
       hasSpTable: s.ctab === 'support' && this.supportCalc(s).personal.length > 0,
       spTableTitle: (() => { if (s.ctab !== 'support') return ''; const sp = this.supportCalc(s); return sp.ev ? ('第 ' + (sp.ev.n || sp.ev.id) + ' 回個人獎勵（' + this.md(new Date(sp.ev.s)) + ' – ' + this.md(new Date(sp.ev.agg)) + '）') : '個人獎勵'; })(),
       spDateNote: (() => {
@@ -13772,13 +13766,13 @@ class Component extends DCLogic {
       showModeChips: s.ctab === 'ep' || s.ctab === 'eff' || s.ctab === 'moyu' || s.ctab === 'plan',
       modeChips: [
         { v: 'solo', n: '個人' }, { v: 'auto', n: '自動' }, { v: 'multi', n: '協力' }, { v: 'cheer', n: '排位對戰' }
-      ].map(m => Object.assign({}, m, chip(s.mode === m.v, 'var(--ink-grad)'))),
+      ].map(m => Object.assign({}, m, chip(s.mode === m.v))),
       showGcTarget: s.ctab === 'gacha',
       gcTargets: [
         { v: '0.004', n: '指定 PU 4★（0.4%）' }, { v: '0.03', n: '任一 4★・一般池（3%）' },
         { v: '0.06', n: '任一 4★・Fes 池（6%）' }, { v: '0.03b', n: '生日限定卡（3%）' },
         { v: '0.002', n: '自選二段卡・WL 支援池（0.2%）' }
-      ].map(t => Object.assign({}, t, chip(s.gcT === t.v, 'var(--ink-grad)'))),
+      ].map(t => Object.assign({}, t, chip(s.gcT === t.v))),
       resultLabel, resultValue, resultSub, resultStats, planDays, hasPlanDays: planDays.length > 0, planDaysNote,
       hasBoostTable: s.ctab === 'ep', boostTable,
       showFormula: this.props.showFormulas !== false, formulaText, formulaNote,

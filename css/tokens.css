@@ -1,6 +1,7 @@
 /* SEKAI 資源中心 設計系統 2.0 的色票（design system 匯出的 tokens.css，改成本站的主題選擇器），加上舊變數名稱的相容層。
    深色：:root.theme-dark（App）、:root.dark（經典版 index.html）、[data-theme="dark"]（獨立工具頁）；
-   <html data-auto-theme> 的頁面在沒選淺色時跟著系統深色。九個顯示版本（skin-*）照舊覆寫舊名字（--card、--text-2…），所以舊樣式照常跟著版本變。
+   <html data-auto-theme> 的頁面在沒選淺色時跟著系統深色；這條的權重壓到跟 :root.theme-dark 一樣（:where），
+   不然系統深色時它（0,4,0）會蓋過顯示版本的深色色票（:root.skin-literary.theme-dark 是 0,3,0），文青、舞台版的按鈕與結果卡變回青色。九個顯示版本（skin-*）照舊覆寫舊名字（--card、--text-2…），所以舊樣式照常跟著版本變。
    新樣式盡量寫舊名字（版本會覆寫）；只有舊系統沒有的（--surface-inverse、--accent-tint、--focus、--line-grid、--font-mono…）才用新名字。 */
 :root{
 --bg:var(--navy-50);--surface:var(--navy-0);--surface-2:var(--navy-25);--surface-sunken:var(--navy-75);
@@ -74,7 +75,7 @@ color-scheme:light}
 --tag-neutral-fg:var(--navy-300);--sh-1:0 1px 2px rgba(0,0,0,.4);--sh-2:0 2px 6px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.5);--sh-3:0 8px 20px rgba(0,0,0,.5), 0 28px 70px rgba(0,0,0,.6);
 
 color-scheme:dark}
-@media (prefers-color-scheme:dark){:root[data-auto-theme]:not(.theme-light):not([data-theme="light"]){
+@media (prefers-color-scheme:dark){:root:where([data-auto-theme]):not(.theme-light):where(:not([data-theme="light"])){
 --bg:var(--navy-950);--surface:var(--navy-925);--surface-2:var(--navy-900);--surface-sunken:var(--navy-975);
 --surface-inverse:var(--navy-75);--text-inverse:var(--navy-900);--text-strong:var(--navy-25);--text:var(--navy-200);
 --text-muted:var(--navy-300);--text-subtle:var(--navy-400);--line:var(--navy-800);--line-grid:var(--navy-850);
@@ -113,8 +114,8 @@ color-scheme:dark}}
 --other-bg:var(--tag-neutral-bg);--font-num:var(--font-mono);--accent-solid:var(--accent-fill);--cta:var(--accent-fill);--grad-cta:var(--accent-fill);
 --ink-grad:var(--surface-inverse);--grad-ink:var(--surface-inverse);--rainbow:var(--accent);}
 :root.theme-dark,:root.dark,:root[data-theme="dark"]{--cta:#0b7f8a;--grad-cta:#0b7f8a;--accent-solid:var(--accent);--ink-grad:#1b2440;--grad-ink:#1b2440;}
-@media (prefers-color-scheme:dark){:root[data-auto-theme]:not(.theme-light):not([data-theme="light"]){--cta:#0b7f8a;--grad-cta:#0b7f8a;--accent-solid:var(--accent);--ink-grad:#1b2440;--grad-ink:#1b2440;}}
+@media (prefers-color-scheme:dark){:root:where([data-auto-theme]):not(.theme-light):where(:not([data-theme="light"])){--cta:#0b7f8a;--grad-cta:#0b7f8a;--accent-solid:var(--accent);--ink-grad:#1b2440;--grad-ink:#1b2440;}}
 /* 團體主題色、配色風格與顯示版本會換 --accent：實心按鈕跟著換（同色相壓暗到白字 4.5:1 以上；深色主題的 accent-fill 用原色配深字） */
 :root[class*="unit-"],:root[class*="tone-"],:root[class*="skin-"]{--accent-fill:color-mix(in srgb,var(--accent) 58%,#000);--cta:color-mix(in srgb,var(--accent) 58%,#000)}
 :root.theme-dark[class*="unit-"],:root.theme-dark[class*="tone-"],:root.theme-dark[class*="skin-"],:root.dark[class*="unit-"],:root.dark[class*="tone-"],:root.dark[class*="skin-"],:root[data-theme="dark"][class*="unit-"],:root[data-theme="dark"][class*="tone-"],:root[data-theme="dark"][class*="skin-"]{--accent-fill:var(--accent)}
-@media (prefers-color-scheme:dark){:root[data-auto-theme]:not(.theme-light):not([data-theme="light"])[class*="unit-"],:root[data-auto-theme]:not(.theme-light):not([data-theme="light"])[class*="tone-"],:root[data-auto-theme]:not(.theme-light):not([data-theme="light"])[class*="skin-"]{--accent-fill:var(--accent)}}
+@media (prefers-color-scheme:dark){:root:where([data-auto-theme]):not(.theme-light):where(:not([data-theme="light"]))[class*="unit-"],:root:where([data-auto-theme]):not(.theme-light):where(:not([data-theme="light"]))[class*="tone-"],:root:where([data-auto-theme]):not(.theme-light):where(:not([data-theme="light"]))[class*="skin-"]{--accent-fill:var(--accent)}}
