@@ -48,7 +48,7 @@ export function pgBorderdbMembers() {
               // 這屆沒有的章節仍列出來（原表就有），但標灰並註明不計入總需求
               dim: /章節/.test(sec.title) && chapters
                 && secs.slice(0, si + 1).filter(x => /章節/.test(x.title)).length > chapters,
-              sub: sec.items.length + ' 項・' + this.n(sec.items.reduce((a, it) => a + (it.cost || 0) * (it.max || 0), 0)) + ' 徽章' + (sec.mult ? '／章，共 ' + this.n(sec.items.reduce((a, it) => a + (it.cost || 0) * (it.max || 0), 0) * sec.mult) + ' 徽章' : ''),
+              sub: sec.items.length + ' 項 · ' + this.n(sec.items.reduce((a, it) => a + (it.cost || 0) * (it.max || 0), 0)) + ' 徽章' + (sec.mult ? '／章，共 ' + this.n(sec.items.reduce((a, it) => a + (it.cost || 0) * (it.max || 0), 0) * sec.mult) + ' 徽章' : ''),
               op: (!sec.mult && /章節/.test(sec.title) && chapters
                 && arr.slice(0, si + 1).filter(x => /章節/.test(x.title)).length > chapters) ? '.42' : '1',
               items: sec.items.map(it => ({
@@ -121,7 +121,7 @@ export function pgBorderdbMembers() {
             bdbWLChips: [{ v: '0', n: '整期榜' }, { v: '1', n: 'WL 章節榜' }]
               .map(x => Object.assign({}, x, chip((s.bdbWL ? '1' : '0') === x.v, 'var(--cta)'),
                 { fg: (s.bdbWL ? '1' : '0') === x.v ? '#fff' : 'var(--text)' })),
-            bdbTierChips: tiers.map(t => Object.assign({ v: String(t), n: 'T' + this.n(t), on: +s.bdbTier === t ? 'true' : 'false' },
+            bdbTierChips: tiers.map(t => Object.assign({ v: String(t), n: this.tier(t), on: +s.bdbTier === t ? 'true' : 'false' },
               chip(+s.bdbTier === t, 'var(--cta)'), { fg: +s.bdbTier === t ? '#fff' : 'var(--text)' })),
             bdbTypeChips: mkChips(uniq(rows0, 'type'), s.bdbType, 'bdbType'), bdbTypeL: isWL ? '第幾屆' : '活動型態',
             bdbUnitChips: mkChips(uniq(rows0, 'unit'), s.bdbUnit, 'bdbUnit', unitN),
@@ -139,9 +139,9 @@ export function pgBorderdbMembers() {
                 { fg: s.bdbSort === x.v ? '#fff' : 'var(--text)' })),
             bdbStats: [
               { l: '符合期數', v: this.n(hit.length), sub: '' },
-              { l: 'T' + this.n(+s.bdbTier) + ' 平均', v: this.short(avg), sub: scores.length + ' 期簡單平均' },
-              { l: '最高', v: mxR ? this.short(val(mxR)) : '—', sub: mxR ? '#' + mxR.id + (mxR.days ? '・' + mxR.days + ' 天' : '') : '' },
-              { l: '最低', v: mnR ? this.short(val(mnR)) : '—', sub: mnR ? '#' + mnR.id + (mnR.days ? '・' + mnR.days + ' 天' : '') : '' },
+              { l: this.tier(+s.bdbTier) + ' 平均', v: this.short(avg), sub: scores.length + ' 期簡單平均' },
+              { l: '最高', v: mxR ? this.short(val(mxR)) : '—', sub: mxR ? '#' + mxR.id + (mxR.days ? ' · ' + mxR.days + ' 天' : '') : '' },
+              { l: '最低', v: mnR ? this.short(val(mnR)) : '—', sub: mnR ? '#' + mnR.id + (mnR.days ? ' · ' + mnR.days + ' 天' : '') : '' },
             ],
             bdbStatNote: '統計依目前篩選' + ((!isWL && !fType.length) ? '，沒選型態時不含 World Link' : '') + '；活動長度差很多，建議先選長度再看平均。',
             bdbNotWL: !isWL,   // WL 時活動欄已寫「WL1 角色」,再開一欄角色是重複的
@@ -162,7 +162,7 @@ export function pgBorderdbMembers() {
               chara: isWL ? (r.round || '—') : (r.chara || '—'),
               unit: unitN(r.unit || '—'), id: String(parseInt(r.id, 10) || ''),
               days: r.days ? r.days + ' 天' : '—', type: r.type || '—',
-              sub: [r.days ? r.days + ' 天' : '', unitN(r.unit || ''), isWL ? '' : (r.chara || '')].filter(Boolean).join('・'),   // 手機收掉的欄位改成名字下的小字
+              sub: [r.days ? r.days + ' 天' : '', unitN(r.unit || ''), isWL ? '' : (r.chara || '')].filter(Boolean).join(' · '),   // 手機收掉的欄位改成名字下的小字
               score: val(r) ? this.n(val(r)) : '—',
               bg: i % 2 ? 'transparent' : 'color-mix(in oklab,var(--accent) 3%,transparent)',
             })),

@@ -55,7 +55,7 @@
       </div>
       <sc-if value="{{ anaHasMe }}">
         <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--text-2);margin-bottom:11px">
-          <span>我的活動P <b class="u-cf6">{{ anaMyScore }}</b></span>
+          <span>我的活動 P <b class="u-cf6">{{ anaMyScore }}</b></span>
           <span>我的時速 <b class="u-cf6">{{ anaMySpeed }}</b></span>
         </div>
       </sc-if>
@@ -147,7 +147,7 @@
             </div>
 
             <sc-if value="{{ anaPHasScore }}">
-              <div style="font-size:14px;font-weight:800;color:var(--ink);margin:16px 0 9px;padding-top:13px;border-top:1px solid var(--border)">活動P 走勢</div>
+              <div style="font-size:14px;font-weight:800;color:var(--ink);margin:16px 0 9px;padding-top:13px;border-top:1px solid var(--border)">活動 P 走勢</div>
               <svg data-chart="pscore" viewBox="0 0 {{ anaPScW }} {{ anaPScH }}" style="width:100%;height:auto;display:block;overflow:visible;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none">
                 <line x1="{{ anaPScGX1 }}" y1="{{ anaPScGHi }}" x2="{{ anaPScGX2 }}" y2="{{ anaPScGHi }}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"></line>
                 <line x1="{{ anaPScGX1 }}" y1="{{ anaPScGLo }}" x2="{{ anaPScGX2 }}" y2="{{ anaPScGLo }}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"></line>

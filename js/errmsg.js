@@ -282,7 +282,7 @@ const TOAST = {
   '待機畫面載入失敗': MOD('待機畫面'),
   'AI 模組載入失敗，請重新整理': MOD('AI 助手'),
   'Haruki 專區載入失敗，請重新整理': MOD('Haruki 專區'),
-  '客服視窗載入失敗，請重新整理': MOD('線上客服'),
+  '客服視窗載入失敗，請重新整理': MOD('小幫手'),
 };
 const TOAST_RE = [
   [/^發生錯誤：([\s\S]*)$/, () => ({ info: { title: tr('頁面程式出錯了'), hint: tr('重新整理通常就好；一直發生請回報問題。'), reload: true, report: true } })],

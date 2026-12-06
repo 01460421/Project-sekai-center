@@ -18,10 +18,10 @@
       </div>
 
       <div class="mk-card">
-        <div class="mk-h"><b>一圖流攻略</b><i>上下兩張 16:9・存圖分享</i></div>
+        <div class="mk-h"><b>一圖流攻略</b><i>上下兩張 16:9 · 存圖分享</i></div>
         <div class="bp-guide">
-          <a class="bp-gimg" href="img/wl3/guide-1.webp?v=7c6c14d47e" target="_blank" rel="noopener"><img src="img/wl3/guide-1-thumb.webp?v=7c6c14d47e" alt="WL3 攻略上篇" loading="lazy"><span>上篇：時程・跟 WL2 的差別・章節主隊・後排・終章・綜合力上限・開跑前準備</span></a>
-          <a class="bp-gimg" href="img/wl3/guide-2.webp?v=a85a6b85be" target="_blank" rel="noopener"><img src="img/wl3/guide-2-thumb.webp?v=a85a6b85be" alt="WL3 攻略下篇" loading="lazy"><span>下篇：日服每一章的最終榜線・26 張限定卡・WL3 卡池・Q&amp;A</span></a>
+          <a class="bp-gimg" href="img/wl3/guide-1.webp?v=7c6c14d47e" target="_blank" rel="noopener"><img src="img/wl3/guide-1-thumb.webp?v=7c6c14d47e" alt="WL3 攻略上篇" loading="lazy"><span>上篇：時程 · 跟 WL2 的差別 · 章節主隊 · 後排 · 終章 · 綜合力上限 · 開跑前準備</span></a>
+          <a class="bp-gimg" href="img/wl3/guide-2.webp?v=a85a6b85be" target="_blank" rel="noopener"><img src="img/wl3/guide-2-thumb.webp?v=a85a6b85be" alt="WL3 攻略下篇" loading="lazy"><span>下篇：日服每一章的最終榜線 · 26 張限定卡 · WL3 卡池 · Q&amp;A</span></a>
         </div>
         <div class="bp-gbtns wz-gbtns"><a class="set-btn wz-gall" href="img/wl3/guide.jpg?v=0b06033ac5" download="WL3攻略-一頁式.jpg">下載一頁式（上下合併）</a><a class="set-btn" href="img/wl3/guide-1.png?v=7c6c14d47e" download="WL3攻略-上篇.png">下載上篇</a><a class="set-btn" href="img/wl3/guide-2.png?v=a85a6b85be" download="WL3攻略-下篇.png">下載下篇</a></div>
       </div>
@@ -94,7 +94,7 @@
         <div class="mk-h"><b>WL3 限定卡</b><i>26 張</i></div>
         <div class="wz-cards">
           <sc-for list="{{ wzCards }}" as="c" hint-placeholder-count="26">
-            <button type="button" class="wz-card" onClick="{{ onGachaCard }}" data-id="{{ c.id }}"><img src="{{ c.img }}" referrerpolicy="no-referrer" alt="" loading="lazy"><div class="wz-card-t"><b class="notranslate">{{ c.name }}</b><sc-if value="{{ c.jpOnly }}"><small class="wz-jp">日服名</small></sc-if><span>{{ c.ch }}・<sc-if value="{{ c.atIc }}"><img referrerpolicy="no-referrer" src="{{ c.atIc }}" alt="{{ c.at }}" title="{{ c.at }}" width="15" height="15" style="width:15px;height:15px;vertical-align:-3px"></sc-if></span><span>{{ c.ev }}</span></div></button>
+            <button type="button" class="wz-card" onClick="{{ onGachaCard }}" data-id="{{ c.id }}"><img src="{{ c.img }}" referrerpolicy="no-referrer" alt="" loading="lazy"><div class="wz-card-t"><b class="notranslate">{{ c.name }}</b><sc-if value="{{ c.jpOnly }}"><small class="wz-jp">日服名</small></sc-if><span>{{ c.ch }} · <sc-if value="{{ c.atIc }}"><img referrerpolicy="no-referrer" src="{{ c.atIc }}" alt="{{ c.at }}" title="{{ c.at }}" width="15" height="15" style="width:15px;height:15px;vertical-align:-3px"></sc-if></span><span>{{ c.ev }}</span></div></button>
           </sc-for>
         </div>
         <div class="wp-sub" style="margin-top:8px">{{ wzCardNote }}</div>
@@ -105,7 +105,7 @@
         <div class="mk-h"><b>WL3 卡池</b><i>{{ wzPoolNote }}</i></div>
         <div class="wz-pools">
           <sc-for list="{{ wzPools }}" as="g" hint-placeholder-count="4">
-            <button type="button" class="wz-pool" onClick="{{ onWzGo }}" data-p="gacha" data-patch="{{ g.patch }}"><b>{{ g.n }}</b><span>{{ g.t }}・{{ g.d }}</span><span>{{ g.ch }}</span><sc-if value="{{ g.hasNote }}"><em>{{ g.note }}</em></sc-if></button>
+            <button type="button" class="wz-pool" onClick="{{ onWzGo }}" data-p="gacha" data-patch="{{ g.patch }}"><b>{{ g.n }}</b><span>{{ g.t }} · {{ g.d }}</span><span>{{ g.ch }}</span><sc-if value="{{ g.hasNote }}"><em>{{ g.note }}</em></sc-if></button>
           </sc-for>
         </div>
       </div>

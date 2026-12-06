@@ -93,7 +93,7 @@ export function recapMembers() {
       const type = eiEv ? (this.DV_EV_TYPES[eiEv.type] || [eiEv.type])[0] : (dbEv ? dbEv.type : '');
       const unit = eiEv ? (eiEv.unit ? this.UNITS[eiEv.unit].n : (eiEv.type === 'world_bloom' ? 'World Link' : '混活')) : (dbEv ? dbEv.unit : '');
       const fd = ms => { const t = new Date(ms); return (t.getFullYear() !== new Date().getFullYear() ? t.getFullYear() + '/' : '') + (t.getMonth() + 1) + '/' + t.getDate() + ' ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'); };   // 不是今年的期數補上年份
-      out.recapTitle = h.name || ('第 ' + id + ' 期'); out.recapNo = '第 ' + id + ' 期'; out.recapMeta = [type, unit, days.toFixed(2) + ' 天'].filter(Boolean).join('・');
+      out.recapTitle = h.name || ('第 ' + id + ' 期'); out.recapNo = '第 ' + id + ' 期'; out.recapMeta = [type, unit, days.toFixed(2) + ' 天'].filter(Boolean).join(' · ');
       out.recapRange = fd(st) + ' – ' + fd(en); out.recapEnded = en + 3600e3 < now; out.recapLive = !out.recapEnded;
       out.recapLogo = eiEv && eiEv.abn ? this.ASSET + '/event/' + eiEv.abn + '/logo/logo.webp' : ''; out.recapHasLogo = !!out.recapLogo;
       const rows = this.recapRows(h), last = rows.length ? rows[rows.length - 1][1] : {};
@@ -111,7 +111,7 @@ export function recapMembers() {
         const r = ref && ref.by[t];
         const a = accT('T' + t), p50 = a && a.at && a.at['0.5'];
         // 沒有官方值時用最後快照：加「≈」、灰色斜體，跟官方終線分開
-        return { t: 'T' + this.n(t), final: fin ? (official ? '' : '≈') + this.n(fin) : '—', finalFg: official ? 'var(--ink)' : 'var(--text-2)', finalFs: official ? 'normal' : 'italic', src: official ? '官方' : (fin ? '最後快照' : ''),
+        return { t: this.tier(t), final: fin ? (official ? '' : '≈') + this.n(fin) : '—', finalFg: official ? 'var(--ink)' : 'var(--text-2)', finalFs: official ? 'normal' : 'italic', src: official ? '官方' : (fin ? '最後快照' : ''),
           // 比歷屆高只代表比較競爭，不是壞事：用中性的強調色，不用紅綠
           ref: r ? this.short(r.med) : '—', refPct: r && fin ? pct(fin, r.med) : '', refColor: r && fin ? (fin >= r.med ? 'var(--accent-deep)' : 'var(--text-2)') : 'var(--text-3)',
           pred: p50 ? this.short(p50.pred) : '—', predErr: p50 && fin ? pct(p50.pred, fin) : '', on: +s.recapTier === t, v: String(t), ...chipSt(+s.recapTier === t) };
@@ -120,7 +120,7 @@ export function recapMembers() {
       out.recapAccNote = acc ? '預測：活動進行到 50% 時、沒看過這一期的模型給的終線' : '預測：這一期還沒有留一法回測資料';
       // 走勢圖與每日增量（選定段位）
       const tier = tiers.includes(+s.recapTier) ? +s.recapTier : (tiers.includes(1000) ? 1000 : tiers[0]);
-      out.recapTierName = 'T' + this.n(tier);
+      out.recapTierName = this.tier(tier);
       const list = rows.map(r => r[1][tier] != null ? [r[0], r[1][tier]] : null).filter(Boolean);
       out.recapChartOk = list.length >= 2;
       if (out.recapChartOk) {
@@ -138,7 +138,7 @@ export function recapMembers() {
           bars.push(a != null && b != null ? b - a : null); hrs.push(Math.max(0, (d1 - d0) / 3600e3));
         }
         const mx = Math.max(1, ...bars.filter(x => x != null));
-        const gl = g => s.mobile ? (g >= 10000 ? Math.round(g / 10000) + 'W' : this.n(g)) : this.short(g);   // 手機欄窄：不帶小數，單位 W 才不會被切掉
+        const gl = g => this.short(g);   // 全站同一種「萬」寫法（一位小數）
         out.recapDays = bars.map((g, d) => ({ d: (hrs[d] < 23.5 ? '第 ' + (d + 1) + ' 天（' + hrs[d].toFixed(1) + ' 小時）' : '第 ' + (d + 1) + ' 天'), g: g == null ? '—' : gl(g), w: g == null ? '2%' : Math.max(2, Math.round(g / mx * 100)) + '%', tip: g == null ? '沒有紀錄' : this.n(g) }));
         // 最後一天常常不滿 24 小時：換算成日速再跟整天的平均比；紀錄中斷時不下結論
         const full = bars.map((g, d) => (g != null && hrs[d] >= 23.5) ? g : null).filter(x => x != null);
@@ -192,7 +192,7 @@ export function recapMembers() {
       out.recapAccHead = taus.map(t => Math.round(t * 100) + '%');
       const specs = ['T100', 'T500', 'T1000', 'T2000', 'T5000', 'T10000', 'R1', 'R10', 'R50'];
       out.recapAcc = !acc ? [] : specs.map(sp => { const rec = (sp[0] === 'R' ? acc.ranks : acc.tiers || []).find(x => x.spec === sp); if (!rec) return null;
-        return { spec: sp[0] === 'R' ? '第 ' + sp.slice(1) + ' 名' : 'T' + this.n(+sp.slice(1)), final: this.short(rec.final), cells: taus.map(t => { const p = rec.at && rec.at[String(t)]; if (!p) return { v: '—', e: '', color: 'var(--text-3)' };
+        return { spec: sp[0] === 'R' ? '第 ' + sp.slice(1) + ' 名' : this.tier(+sp.slice(1)), final: this.short(rec.final), cells: taus.map(t => { const p = rec.at && rec.at[String(t)]; if (!p) return { v: '—', e: '', color: 'var(--text-3)' };
           const e = p.pred / rec.final - 1; return { v: this.short(p.pred), e: (e >= 0 ? '+' : '') + (e * 100).toFixed(1) + '%', color: Math.abs(e) < 0.05 ? 'var(--ok)' : Math.abs(e) < 0.15 ? 'var(--warn)' : 'var(--bad)' }; }) }; }).filter(Boolean);
       out.recapShareUrl = this._linkTo('recap', { recapEv: String(id) });
       return out;
@@ -212,7 +212,7 @@ export function recapMembers() {
       const lvl = v => v == null ? { color: 'var(--ink)', mark: '' } : v < 0.05 ? { color: 'var(--ok)', mark: '● ' } : v < 0.15 ? { color: 'var(--warn)', mark: '▲ ' } : { color: 'var(--bad)', mark: '■ ' };
       const nEv = (D.events || []).length, cv = all.cover != null ? Math.round(all.cover * 100) : null;
       out.accCards = [
-        Object.assign({ k: '模型（中位誤差）', v: pct(all.medAPE), sub: nEv + ' 期・' + (all.n || 0) + ' 個預測（主榜各段位）' }, lvl(all.medAPE)),
+        Object.assign({ k: '模型（中位誤差）', v: pct(all.medAPE), sub: nEv + ' 期 · ' + (all.n || 0) + ' 個預測（主榜各段位）' }, lvl(all.medAPE)),
         Object.assign({ k: '線性外推', v: pct(all.linMedAPE), sub: '照當時平均速度推到結束' }, lvl(all.linMedAPE)),
         Object.assign({ k: '賽前先驗', v: pct(all.priorMedAPE), sub: '同型態歷屆終線的加權平均' }, lvl(all.priorMedAPE)),
         { k: 'P10～P90 涵蓋率', v: cv != null ? cv + '%' : '—', sub: cv == null ? '理想值 80%' : cv === 80 ? '剛好是理想值 80%' : '理想值 80%，' + (cv < 80 ? '低 ' + (80 - cv) : '高 ' + (cv - 80)) + ' 個百分點', color: cv == null ? 'var(--ink)' : Math.abs(cv - 80) <= 5 ? 'var(--ok)' : Math.abs(cv - 80) <= 15 ? 'var(--warn)' : 'var(--bad)', mark: '' },
@@ -225,7 +225,7 @@ export function recapMembers() {
       out.accEvents = (D.events || []).slice().sort((a, b) => b.id - a.id).map(e => {
         const cell = sp => { const rec = (e.tiers || []).find(x => x.spec === sp); const p = rec && rec.at && rec.at[tau]; if (!rec || !p) return { v: '—', e: '', color: 'var(--text-3)' };
           const err = p.pred / rec.final - 1; return { v: this.short(p.pred) + ' / ' + this.short(rec.final), e: (err >= 0 ? '+' : '') + (err * 100).toFixed(1) + '%', color: Math.abs(err) < 0.05 ? 'var(--ok)' : Math.abs(err) < 0.15 ? 'var(--warn)' : 'var(--bad)' }; };
-        const r = { id: e.id, name: e.name || ('第 ' + e.id + ' 期'), meta: [e.type, e.unit, e.days ? e.days + ' 天' : ''].filter(Boolean).join('・'), c100: cell('T100'), c1000: cell('T1000'), c5000: cell('T5000'), c10000: cell('T10000') };
+        const r = { id: e.id, name: e.name || ('第 ' + e.id + ' 期'), meta: [e.type, e.unit, e.days ? e.days + ' 天' : ''].filter(Boolean).join(' · '), c100: cell('T100'), c1000: cell('T1000'), c5000: cell('T5000'), c10000: cell('T10000') };
         r.none = [r.c100, r.c1000, r.c5000, r.c10000].every(c => c.v === '—') ? '這期沒有官方終線，或快照不足以回測' : '';
         return r;
       });

@@ -146,17 +146,17 @@
             <div style="border:1px solid var(--border);border-radius:var(--r-md);padding:10px 12px;background:var(--card-2)">
               <div style="font-size:11px;color:var(--text-3);font-weight:700">今日</div>
               <div style="font-size:20px;font-weight:800;color:var(--ink);font-family:var(--font-num)">{{ usToday.cost }}</div>
-              <div style="font-size:11px;color:var(--text-2)">{{ usToday.calls }} 次・{{ usToday.tok }} tokens</div>
+              <div style="font-size:11px;color:var(--text-2)">{{ usToday.calls }} 次 · {{ usToday.tok }} tokens</div>
             </div>
             <div style="border:1px solid var(--border);border-radius:var(--r-md);padding:10px 12px;background:var(--card-2)">
               <div style="font-size:11px;color:var(--text-3);font-weight:700">近 30 天</div>
               <div style="font-size:20px;font-weight:800;color:var(--ink);font-family:var(--font-num)">{{ usMonth.cost }}</div>
-              <div style="font-size:11px;color:var(--text-2)">{{ usMonth.calls }} 次・{{ usMonth.tok }} tokens</div>
+              <div style="font-size:11px;color:var(--text-2)">{{ usMonth.calls }} 次 · {{ usMonth.tok }} tokens</div>
             </div>
             <div style="border:1px solid var(--border);border-radius:var(--r-md);padding:10px 12px;background:var(--card-2)">
               <div style="font-size:11px;color:var(--text-3);font-weight:700">累計</div>
               <div style="font-size:20px;font-weight:800;color:var(--ink);font-family:var(--font-num)">{{ usAll.cost }}</div>
-              <div style="font-size:11px;color:var(--text-2)">{{ usAll.calls }} 次・{{ usAll.tok }} tokens</div>
+              <div style="font-size:11px;color:var(--text-2)">{{ usAll.calls }} 次 · {{ usAll.tok }} tokens</div>
             </div>
           </div>
           </sc-if>
@@ -234,7 +234,7 @@
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:17px 19px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:13px">
         <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:4px">雲端同步</div>
         <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-bottom:11px">
-          會同步遊戲 uid、持卡勾選、編組與偏好設定。載入時只會補上本機沒有的項目，不會蓋掉你當下正在改的東西。
+          會同步玩家 ID、持卡勾選、編組與偏好設定。載入時只會補上本機沒有的項目，不會蓋掉你當下正在改的東西。
         </div>
         <div style="display:flex;gap:9px;flex-wrap:wrap">
           <button type="button" onClick="{{ onPush }}" style="padding:9px 18px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer">上傳這台裝置的設定</button>
@@ -370,9 +370,9 @@
       <!-- 方法一：工具箱公開 API，不用登入 -->
       <div style="margin-top:12px;padding:12px 15px;border-radius:var(--r-md);background:var(--card-2);border:1px solid var(--border)">
         <div style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:4px">方法一：公開資料匯入（不用登入）</div>
-        <div style="font-size:12px;color:var(--text-2);line-height:1.75">在 Haruki 工具箱上傳資料後，到工具箱的帳號設定把這個遊戲帳號的 Suite 設成「允許公開 API」（要匯入豆森再把 MySekai 也打開），回來填 Player ID 或貼上工具箱網址就能匯入。</div>
+        <div style="font-size:12px;color:var(--text-2);line-height:1.75">在 Haruki 工具箱上傳資料後，到工具箱的帳號設定把這個遊戲帳號的 Suite 設成「允許公開 API」（要匯入豆森再把 MySekai 也打開），回來填玩家 ID 或貼上工具箱網址就能匯入。</div>
         <div style="display:flex;gap:8px;margin-top:9px;flex-wrap:wrap">
-          <input type="text" value="{{ hkUidVal }}" onInput="{{ onField }}" data-k="hkUid" aria-label="Player ID 或工具箱網址" placeholder="Player ID 或工具箱網址" style="flex:1;min-width:180px;padding:9px 13px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px">
+          <input type="text" value="{{ hkUidVal }}" onInput="{{ onField }}" data-k="hkUid" aria-label="玩家 ID 或工具箱網址" placeholder="玩家 ID 或工具箱網址" style="flex:1;min-width:180px;padding:9px 13px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px">
           <button type="button" onClick="{{ onHkPublic }}" disabled="{{ hkBusy }}" style="padding:9px 18px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer">{{ hkPubLabel }}</button>
           <sc-if value="{{ hkHasUndo }}"><button type="button" onClick="{{ onHkUndo }}" style="padding:9px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer">還原收集率</button></sc-if>
         </div>
@@ -401,7 +401,7 @@
               <span style="font-size:13px;font-weight:800;color:var(--ink)">讓菜根機器人也能讀取</span>
               <sc-if value="{{ hkGrantOn }}"><span style="font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;background:color-mix(in oklab,#22c55e 18%,var(--card));color:var(--ok)">{{ hkGrantSince }}</span></sc-if>
             </div>
-            <div style="font-size:12px;color:var(--text-2);line-height:1.75;margin-top:4px">開啟後，Discord 的 /豆森 與 QQ 的 烤森 指令可以直接讀你上傳到 Haruki 的存檔（不必在 Haruki 打開公開 API）。授權存在本站，可隨時撤銷。機器人端要先用 /成員 綁定id（Discord）或 /绑定（QQ）綁同一個遊戲 ID，機器人才知道要讀誰的。</div>
+            <div style="font-size:12px;color:var(--text-2);line-height:1.75;margin-top:4px">開啟後，Discord 的 /豆森 與 QQ 的 烤森 指令可以直接讀你上傳到 Haruki 的存檔（不必在 Haruki 打開公開 API）。授權存在本站，可隨時撤銷。機器人端要先用 /成員 綁定id（Discord）或 /绑定（QQ）綁同一個玩家 ID，機器人才知道要讀誰的。</div>
             <sc-if value="{{ hkGrantHasNote }}"><div style="font-size:12px;color:var(--text-3);margin-top:6px;line-height:1.6">{{ hkGrantNote }}</div></sc-if>
             <div style="display:flex;gap:8px;margin-top:9px;flex-wrap:wrap">
               <sc-if value="{{ hkGrantOff }}"><button type="button" onClick="{{ onHkGrantSet }}" disabled="{{ hkGrantBusy }}" style="padding:9px 18px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer">允許機器人讀取</button></sc-if>

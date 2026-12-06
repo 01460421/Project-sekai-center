@@ -379,23 +379,23 @@ function html(pl) {
   if (s.job) {
     const j = s.job, by = j.bytes + live(j), pct = Math.min(100, (j.ok + (live(j) ? .5 : 0)) / Math.max(1, j.total) * 100);
     return card('', j.paused ? IC.wait : IC.dl, j.paused ? tr('已暫停：等待網路連線') : f2('下載中 {0} / {1} 首', j.ok, j.total),
-      [j.paused ? f2('已下載 {0} / {1} 首・恢復連線後自動繼續', j.ok, j.total) : mb(by) + ' MB'], btn('cancel', tr('取消'), true),
+      [j.paused ? f2('已下載 {0} / {1} 首 · 恢復連線後自動繼續', j.ok, j.total) : mb(by) + ' MB'], btn('cancel', tr('取消'), true),
       `<div class="amp-offp" role="progressbar" aria-valuemin="0" aria-valuemax="${j.total}" aria-valuenow="${j.ok}"><i style="width:${pct.toFixed(1)}%"></i></div>`);
   }
   if (s.pend) return card('warn', IC.warn, tr('空間可能不夠'), [f2('這個清單約 {0} MB，瀏覽器目前約剩 {1} MB，可能下載到一半就停下來。', mb(s.pend.est), mb(s.pend.free))], btn('force', tr('仍要下載')) + btn('nope', tr('取消'), true));
   const off = !online(), left = s.total - s.n, kn = keepNote();
   if (s.n === s.total) {
-    return card('ok', IC.ok, tr('已可離線播放'), [f2('{0} 首・{1} MB', s.total, mb(s.bytes))].concat(kn ? [kn] : []), btn('rm', tr('移除下載'), true));
+    return card('ok', IC.ok, tr('已可離線播放'), [f2('{0} 首 · {1} MB', s.total, mb(s.bytes))].concat(kn ? [kn] : []), btn('rm', tr('移除下載'), true));
   }
   if (s.rec && s.rec.keys && s.rec.keys.length && !s.n) {
     return card('warn', IC.warn, tr('下載的歌已被瀏覽器清掉'), [tr('太久沒開本站或空間不夠時，瀏覽器會自動清掉；重新下載就好')], btn('dl', tr('重新下載'), false, off) + btn('rm', tr('移除下載'), true));
   }
   if (s.rec) {
     const fail = (s.rec.fail || []).length;
-    return card('', IC.dl, f2('已下載 {0} / {1} 首', s.n, s.total), [mb(s.bytes) + ' MB' + (fail ? '・' + f1('{0} 首沒下載成功', fail) : '')].concat(off ? [tr('離線中，連上網路後才能下載')] : kn ? [kn] : []),
+    return card('', IC.dl, f2('已下載 {0} / {1} 首', s.n, s.total), [mb(s.bytes) + ' MB' + (fail ? ' · ' + f1('{0} 首沒下載成功', fail) : '')].concat(off ? [tr('離線中，連上網路後才能下載')] : kn ? [kn] : []),
       btn('dl', f1('下載其餘 {0} 首', left), false, off) + btn('rm', tr('移除下載'), true));
   }
-  return card('', IC.dl, tr('下載這個清單'), [off ? tr('離線中，連上網路後才能下載') : f1('約 {0} MB・下載後沒有網路也能播', mb(left * avgSize()))], btn('dl', tr('下載'), false, off));
+  return card('', IC.dl, tr('下載這個清單'), [off ? tr('離線中，連上網路後才能下載') : f1('約 {0} MB · 下載後沒有網路也能播', mb(left * avgSize()))], btn('dl', tr('下載'), false, off));
 }
 /* amp.js 畫清單頁時呼叫：side 裡的 .amp-off 換成目前的狀態，歌曲列加上「已下載」小標 */
 export function paint(side, pl) {

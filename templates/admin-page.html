@@ -378,7 +378,7 @@
                       <span style="padding:1px 7px;border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:700;margin-right:5px">{{ r.kind }}</span>
                       <span translate="no" style="color:var(--ink);font-family:ui-monospace,monospace;overflow-wrap:anywhere">{{ r.sig }}</span>
                       <details style="margin-top:3px;color:var(--text-3);font-size:11px">
-                        <summary style="cursor:pointer">原始訊息範例・分組 {{ r.id }}</summary>
+                        <summary style="cursor:pointer">原始訊息範例 · 分組 {{ r.id }}</summary>
                         <sc-for list="{{ r.samples }}" as="x" hint-placeholder-count="3"><div translate="no" style="font-family:ui-monospace,monospace;overflow-wrap:anywhere;padding:2px 0">{{ x.s }}</div></sc-for>
                       </details>
                     </span>
@@ -450,7 +450,7 @@
             <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--border);font-size:12px">
               <span style="flex:none;padding:1px 7px;border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:700">{{ e.kind }}</span>
               <span style="flex:1;min-width:220px;color:var(--ink);font-family:ui-monospace,monospace;word-break:break-all">{{ e.msg }}</span>
-              <span style="color:var(--text-3);font-size:11px">{{ e.page }}・{{ e.ver }}</span>
+              <span style="color:var(--text-3);font-size:11px">{{ e.page }} · {{ e.ver }}</span>
               <span style="color:var(--ink);font-weight:800;font-family:var(--font-num)">{{ e.n }} 次</span>
               <span style="color:var(--text-3);font-size:11px">最近 {{ e.last }}</span>
             </div>
@@ -520,7 +520,7 @@
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:9px;margin-bottom:10px">
           <sc-for list="{{ lyrLogStats }}" as="c" hint-placeholder-count="3">
             <div style="border:1px solid var(--border);border-radius:var(--r-md);padding:10px 12px;background:var(--card-2)">
-              <div class="adm-k">{{ c.k }}・今天</div>
+              <div class="adm-k">{{ c.k }} · 今天</div>
               <div class="adm-num">{{ c.v }}</div>
               <div style="font-size:11px;color:var(--text-2)">{{ c.sub }}</div>
             </div>
@@ -552,7 +552,7 @@
               <div style="border:1px solid var(--border);border-radius:var(--r-md);padding:10px 12px;background:var(--card-2)">
                 <div class="adm-k">{{ t.k }}</div>
                 <div class="adm-num">{{ t.cost }}</div>
-                <div style="font-size:11px;color:var(--text-2)">{{ t.calls }} 次・{{ t.tok }} tokens</div>
+                <div style="font-size:11px;color:var(--text-2)">{{ t.calls }} 次 · {{ t.tok }} tokens</div>
               </div>
             </sc-for>
           </div>
@@ -579,7 +579,7 @@
       </sc-if>
       </sc-if>
       <sc-if value="{{ dashIsOverview }}">
-      <div class="set-card adm-card" style="font-size:12px;color:var(--text-3);line-height:1.8">站內助手在「說明與社群 → 站內助手」，一般已核准的使用者也能用（每日有用量上限）。<button type="button" onClick="{{ onGo }}" data-p="assistant" class="set-btn" style="margin-left:6px">前往站內助手 →</button></div>
+      <div class="set-card adm-card" style="font-size:12px;color:var(--text-3);line-height:1.8">AI 助手在「說明與社群 → AI 助手」，一般已核准的使用者也能用（每日有用量上限）。<button type="button" onClick="{{ onGo }}" data-p="assistant" class="set-btn" style="margin-left:6px">前往站內助手 →</button></div>
       </sc-if>
     </sc-if>
   </div>

@@ -140,8 +140,9 @@ function vvShort() {
 
 /* ---- 快速開關（頁首右上、手機「更多」）：播放器、術語小問號、問卷入口、線上客服鈕、團體遊戲元素（預設全開）、Live2D 桌寵（預設關）；存在這台瀏覽器 ---- */
 const SWK = 'sekai-sw';
-const SW = [['amp', '播放器'], ['gl', '術語小問號'], ['sv', '問卷入口'], ['hp', '線上客服按鈕'], ['gx', '團體遊戲元素'], ['pet', 'Live2D 桌寵']];
-const SW_D = { amp: '右下角的音樂播放器', gl: '在玩家術語旁顯示「?」，點了看解釋', sv: '側欄與頁首的問卷按鈕', hp: '右下角的客服按鈕', gx: '背景、側欄與空白頁的團體圖案', pet: '推角待在畫面角落（約 2 MB）' };
+const SW = [['amp', '播放器'], ['gl', '術語小問號'], ['sv', '問卷入口'], ['hp', '小幫手按鈕'], ['gx', '團體遊戲元素'], ['pet', 'Live2D 桌寵']];
+// 每個開關做什麼（滑過／長按看得到；「術語小問號」「團體遊戲元素」這種名字新手看不懂）
+const SW_D = { amp: '右下角的音樂播放列', gl: '在玩家術語（S6、控分、周回…）旁加一個「?」，點了看解釋', sv: '頁首與首頁的二選一問卷入口', hp: '右下角的小幫手（快速回答、AI 助手、留言）', gx: '依你選的團體在背景、標題旁放團徽與 Q 版角色', pet: '在畫面角落放一隻會動的 Live2D 角色' };
 const SW_OFF = { pet: 1 };   // 預設關的開關：存 1 代表開（其他的是預設開、存 0 代表關）
 let APP = null, AMP = null;
 const swGet = () => { try { return JSON.parse(localStorage.getItem(SWK) || '{}') || {}; } catch (e) { return {}; } };
@@ -198,7 +199,7 @@ function hpEntry() {
   sh.setAttribute('data-hp', '1');
   const b = document.createElement('button'), n = document.querySelector('.hp-fab .hp-badge');
   b.type = 'button'; b.className = 'ms-hp';
-  b.innerHTML = HP_IC + '<span>' + swTr('線上客服') + '</span>' + (n ? '<i>' + n.textContent + '</i>' : '');
+  b.innerHTML = HP_IC + '<span>' + swTr('小幫手') + '</span>' + (n ? '<i>' + n.textContent + '</i>' : '');
   b.addEventListener('click', () => {
     const x = sh.querySelector('.modal-x'); if (x) x.click();
     setTimeout(() => { const f = document.querySelector('.hp-fab'); if (f) f.click(); }, 0);
@@ -211,7 +212,7 @@ function petSync() {
   if (!APP) return;
   const on = swOn('pet');
   if (PET) { if (on) PET.mount(APP, { onClose: () => swSet('pet', false) }); else PET.unmount(); return; }
-  if (on && !petP) petP = import(new URL('/js/pet.js?v=81fb307aa6', location.origin).href).then(m => { PET = m; petSync(); }).catch(() => { petP = null; });
+  if (on && !petP) petP = import(new URL('/js/pet.js?v=ac218e21a2', location.origin).href).then(m => { PET = m; petSync(); }).catch(() => { petP = null; });
 }
 /* ---------- 推角主題＋推角專屬頁入口（推角存在 localStorage['sekai-oshi']＝角色 id；頁面本體在 js/oshi.js，點了才載） ----------
    · 有選推角、而且快速開關的「團體遊戲元素」開著：側欄與空白狀態的 Q 版固定是推角，團徽／背景用推角所屬團，
@@ -375,9 +376,9 @@ function tplBoot() {
 export function boot(app) {
   if (APP) return; APP = app; swFill(true); oshiBoot();
   try { tplBoot(); } catch (e) {}
-  import(new URL('/js/overlay.js?v=f0cdfda315', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 浮動層協調：彈窗排隊（一次一個、一次造訪最多兩個）＋底部浮動元件自動錯開
+  import(new URL('/js/overlay.js?v=38740f9b94', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 浮動層協調：彈窗排隊（一次一個、一次造訪最多兩個）＋底部浮動元件自動錯開
   // 錯誤訊息（講清楚原因＋重試／回報）與離線提示：包住主程式的 _toast，主程式本身不加字
-  const em = import(new URL('/js/errmsg.js?v=41fb9ec3d3', location.origin).href).then(m => { m.mount(app); return m; });
+  const em = import(new URL('/js/errmsg.js?v=6222251139', location.origin).href).then(m => { m.mount(app); return m; });
   em.catch(() => {});
   later(() => import(new URL('/js/haptics.js?v=1f6bd48210', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 震動回饋：語意化（選取／開關／成功／錯誤…）、節流、設定頁「震動回饋」；app._haptic 改由它接手
   import(new URL('/js/amp.js?v=789a03aba2', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
@@ -401,7 +402,7 @@ export function boot(app) {
   document.addEventListener('click', e => {
     const b = e.target && e.target.closest && e.target.closest('[data-drama]'); if (!b) return;
     e.preventDefault();
-    import(new URL('/js/drama.js?v=49fd66cac9', location.origin).href).then(m => m.open(APP)).catch(e => em.then(m => m.show(e, { what: '廣播劇', module: true }))
+    import(new URL('/js/drama.js?v=bab110f2fe', location.origin).href).then(m => m.open(APP)).catch(e => em.then(m => m.show(e, { what: '廣播劇', module: true }))
       .catch(() => { try { APP._toast(swTr('廣播劇載入失敗，請檢查網路後再試一次。')); } catch (er) {} }));
   });
   petSync();

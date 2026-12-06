@@ -171,22 +171,24 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
         function fmtScore(n) {
             if (n === null || n === undefined || n === '') return '-';
             n = Number(n);
-            return n >= 10000 ? (n/10000).toFixed(2)+'W' : n.toLocaleString();
+            return n >= 10000 ? wan(n) : n.toLocaleString();
         }
+        // 「萬」：全站同一種寫法（一位小數、無條件捨去，跟 js/app.js 的 short() 一樣），不再用口語的 W
+        function wan(n) { const a = Math.abs(n); return (n < 0 ? '-' : '') + Math.floor(a / 1e4).toLocaleString() + '.' + Math.floor(a / 1e3) % 10 + '萬'; }
         function fmtNum(n) { return (n||0).toLocaleString(); }
         // 時速：萬位 + /h；數值大時自動換行避免擠壓
         function fmtSpeed(n) {
             if (n === null || n === undefined || n === '') return '-';
             n = Number(n);
             if (!n) return '-';
-            return n >= 10000 ? (n/10000).toFixed(2)+'W/h' : n.toLocaleString()+'/h';
+            return n >= 10000 ? wan(n)+'/h' : n.toLocaleString()+'/h';
         }
         // 瞬時時速格式化：null=尚未計算、0=本區間無進度、>0=活躍
         function fmtInst(n) {
             if (n === null || n === undefined) return null;
             n = Number(n);
-            if (n <= 0) return '0/h';
-            return n >= 10000 ? (n/10000).toFixed(2)+'W/h' : n.toLocaleString()+'/h';
+            if (n <= 0) return '—';
+            return n >= 10000 ? wan(n)+'/h' : n.toLocaleString()+'/h';
         }
         // 相對時間（最後一次紀錄）
         function fmtAgo(d) {
@@ -289,7 +291,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+cW,y); ctx.stroke();
                     const val = maxV - ((maxV-minV)/gridN)*i;
                     ctx.fillStyle = textColor; ctx.font = '11px sans-serif'; ctx.textAlign = 'right';
-                    ctx.fillText(val>=10000?(val/10000).toFixed(1)+'W':Math.round(val).toLocaleString(), pad.l-6, y+4);
+                    ctx.fillText(val>=10000?(+(val/10000).toFixed(1)).toLocaleString()+' 萬':Math.round(val).toLocaleString(), pad.l-6, y+4);
                 }
                 const colors = ['#0eb3c5','#ff6f9c','#4d8df5','#b18cff','#3fbf7f','#ffb340','#33ccba','#8899ff'];
                 datasets.forEach((d,di) => {
@@ -1097,7 +1099,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 window._liveRankings = v.rankings;   // 供玩家細節彈層查用
                 document.getElementById('rankingBody').innerHTML = this._rankRowsHtml(v.rankings);
                 const lbl = document.getElementById('liveRankViewLabel');
-                if (lbl) lbl.textContent = viewKey==='total' ? '活動總合排名' : `${v.label}・個別角色榜`;
+                if (lbl) lbl.textContent = viewKey==='total' ? '活動總合排名' : `${v.label} · 個別角色榜`;
             },
 
             renderLive(top, brd) {
@@ -1155,7 +1157,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 // 改用下拉後，舊容器僅在「是 WL 但個榜尚未開放」時顯示提示
                 const liveWlEl = document.getElementById('wl-chapter-tabs-live');
                 if (liveWlEl) liveWlEl.innerHTML = (isWL && !this.hasWLData(wlChapters))
-                    ? '<div style="font-size:13px;color:var(--text-light);padding:10px 0;">World Link 活動・個別角色榜尚未開放或暫無資料</div>' : '';
+                    ? '<div style="font-size:13px;color:var(--text-light);padding:10px 0;">World Link 活動 · 個別角色榜尚未開放或暫無資料</div>' : '';
 
                 const stats = document.getElementById('eventStats');
                 const statBorders = this.extractBorders(brd);   // 榜線資料含 T500/T1000 等百名以外分數
@@ -1283,7 +1285,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 if (borderWlEl) {
                     borderWlEl.innerHTML = '';
                     if (this.hasWLData(wlBorder)) this.renderWLChapterTabs(wlBorder,'wl-chapter-tabs-border',true);
-                    else if (isWL) borderWlEl.innerHTML = '<div style="font-size:13px;color:var(--text-light);padding:10px 0;">World Link 活動・個別角色章節榜線尚未開放或暫無資料</div>';
+                    else if (isWL) borderWlEl.innerHTML = '<div style="font-size:13px;color:var(--text-light);padding:10px 0;">World Link 活動 · 個別角色章節榜線尚未開放或暫無資料</div>';
                 }
             },
 
@@ -1814,7 +1816,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             async lookup() {
                 const id = document.getElementById('playerIdInput').value.trim();
                 if (!id) { alert('請輸入玩家 ID'); return; }
-                if (!/^\d+$/.test(id)) { alert('Player ID 應為純數字'); return; }
+                if (!/^\d+$/.test(id)) { alert('玩家 ID 應為純數字'); return; }
                 const el = document.getElementById('playerResult');
                 el.innerHTML = '<div class="event-loading">查詢中...</div>';
                 try {
@@ -2069,7 +2071,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         <div class="value" style="font-size:28px">${fmtNum(perStamina)}</div>
                     </div>
                     <div style="margin-top:10px;font-size:13px;line-height:1.9;">
-                        木/石/音色(1體力):<strong>${fmtNum(perStamina)}</strong> P/個<br>
+                        木/石/音色(1 體力):<strong>${fmtNum(perStamina)}</strong> P/個<br>
                         發光草叢/木桶(0.5):<strong>${fmtNum(Math.round(perStamina*0.5))}</strong> P/個　植物/寶箱(0.2):<strong>${fmtNum(Math.round(perStamina*0.2))}</strong> P/個<br>
                         雙葉每本:<strong>${fmtNum(b*100-1)}</strong> P<br>
                         消費 ${stamina} 體力合計:<strong>${fmtNum(total)}</strong> P
@@ -2333,9 +2335,9 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     theme_park:'Wonderlands×Showtime', school_refusal:'25時、ナイトコードで', piapro:'VIRTUAL SINGER' },
             // skillId → {分類群組, 顯示標籤}（已對照官方技能表分頁驗證）
             SKILL_CAT: {
-                1:['score','分數提升 1★'], 2:['score','分數提升 2★'], 3:['score','分數提升 3★'], 4:['score','分數提升 4★'],
-                5:['judge','判定強化 2★'], 6:['judge','判定強化 3★'], 7:['judge','判定強化 4★'],
-                8:['heal','體力回復 2★'], 9:['heal','體力回復 3★'], 10:['heal','體力回復 4★'],
+                1:['score','分數提升 ★1'], 2:['score','分數提升 ★2'], 3:['score','分數提升 ★3'], 4:['score','分數提升 ★4'],
+                5:['judge','判定強化 ★2'], 6:['judge','判定強化 ★3'], 7:['judge','判定強化 ★4'],
+                8:['heal','體力回復 ★2'], 9:['heal','體力回復 ★3'], 10:['heal','體力回復 ★4'],
                 11:['perfect','P分（完美）'], 12:['cfes_life','血分（七彩）'], 13:['good','good以上（七彩）'],
                 14:['birthday','生日'],
                 15:['unit','團分'], 16:['unit','團分'], 17:['unit','團分'], 18:['unit','團分'], 19:['unit','團分'],
@@ -2885,9 +2887,9 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 if (type === 'normal') return '常駐';
                 if (type === 'colorful_festival_limited') return 'カラフェス限定・僅Fes池/天井';
                 if (type === 'bloom_festival_limited') return 'ブルフェス限定・僅Fes池/天井';
-                if (type === 'birthday') return '生日限定' + (next ? `(復刻≈${fmt(next)}${star})` : '・每年生日');
+                if (type === 'birthday') return '生日限定' + (next ? `(復刻≈${fmt(next)}${star})` : ' · 每年生日');
                 const t = { term_limited: '期間限定', unit_event_limited: '活動限定', collaboration_limited: '聯動限定' }[type] || '限定';
-                return t + (next ? `(復刻≈${fmt(next)}${star})` : '・尚無排定');
+                return t + (next ? `(復刻≈${fmt(next)}${star})` : ' · 尚無排定');
             }
         };
 
@@ -3151,7 +3153,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 el.innerHTML = `<div style="font-size:26px;font-weight:700;color:var(--primary);">${score.toLocaleString()} <span style="font-size:13px;font-weight:400;color:var(--text-light);">分 / 局</span></div>
                     <div style="margin-top:8px;font-size:12px;color:var(--text-light);">分數倍率 ${mult.toFixed(3)}（base ${meta.base_score.toFixed(2)}${fever ? ` ＋FEVER ${fever.toFixed(2)}` : ''} ＋技能 ${skillPart.toFixed(2)}）× 綜合力 ${P.toLocaleString()} × 4</div>
                     ${mode === 'multi' ? `<div style="margin-top:6px;font-size:12px;color:var(--text-light);">另有活躍加分約 ${Math.floor(0.015 * 5 * P * 5).toLocaleString()}（五人同綜合力估：每人觸發一次、每次全員加房間綜合力合計 1.5%），換算活動 P 時已計入。</div>` : ''}
-                    <div style="margin-top:6px;font-size:12px;">難度 ${diff.toUpperCase()}・${mode === 'multi' ? '協力' : '單人'}・R=${meta.event_rate}・6窗權重 [${arr.map(w => w.toFixed(3)).join(', ')}]</div>`;
+                    <div style="margin-top:6px;font-size:12px;">難度 ${diff.toUpperCase()} · ${mode === 'multi' ? '協力' : '單人'} · R=${meta.event_rate} · 6 窗權重 [${arr.map(w => w.toFixed(3)).join(', ')}]</div>`;
             },
             scFillSkills() { const v = document.getElementById('scS1').value; for (let i = 2; i <= 6; i++) document.getElementById('scS' + i).value = v; this.calcScore(); },
             scoreToPoint() {
@@ -3338,7 +3340,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const b = document.getElementById('pwBreak');
                 if (b) b.textContent = `基礎表現力 ${sumBase.toLocaleString()}（每張≈${Math.round(sumBase / (per.length || 5)).toLocaleString()}，含前後篇 ${sumEpi.toLocaleString()}、畫布 ${sumCanvas.toLocaleString()}） ＋ 角色等級 ${sumChar.toLocaleString()} ＋ area item ${sumArea.toLocaleString()} ＋ 豆森 ${sumMy.toLocaleString()}`;
                 const note = document.getElementById('pwNote');
-                if (note) note.textContent = `區域道具分三類設等級：台服目前角色道具最高 Lv17，團體與屬性道具 Lv15（master 已有到 Lv20，可以自己改來試算）;豆森=大門(滿4%)+玩偶(一套1%);全隊同團或同色時 area 道具 allMatch 翻倍。滿編最高約 39-42 萬。`;
+                if (note) note.textContent = `區域道具分三類設等級：台服目前角色道具最高 Lv17，團體與屬性道具 Lv15（master 已有到 Lv20，可以自己改來試算）;豆森=大門(滿 4%)+玩偶(一套 1%);全隊同團或同色時 area 道具 allMatch 翻倍。滿編最高約 39-42 萬。`;
             },
             powerToScore() {
                 const e = document.getElementById('scPower'); if (e) e.value = this._lastPower || 0;
@@ -3408,7 +3410,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     可抽次數(現有水晶):<strong>${affordable}</strong> 抽<br>
                     預算內至少中 1 張:<strong style="color:var(--primary);font-size:16px;">${(pAfford * 100).toFixed(1)}%</strong><br>
                     期望抽數(無天井):<strong>${eNo.toFixed(0)}</strong> 抽 ≈ ${Math.round(eNo * 300).toLocaleString()} 水晶<br>
-                    期望抽數(抽到即停・天井${ceil}):<strong>${eCeil.toFixed(1)}</strong> 抽<br>
+                    期望抽數(抽到即停 · 天井${ceil}):<strong>${eCeil.toFixed(1)}</strong> 抽<br>
                     目前貼紙:<strong>${pulled}</strong> 張(可換 ${Math.floor(pulled / 10)} 券)<br>
                     距天井保底:<strong style="color:var(--primary);">${toCeil.toLocaleString()}</strong> 水晶<br>
                     <span style="font-size:11px;color:var(--text-light);">${ceilNote}</span></div>`;
@@ -3562,7 +3564,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     this._jpEvLoaded = true;
                     const sel = document.getElementById('rsEvent');
                     if (sel && jpFuture.length && !sel.querySelector('optgroup[label^="日服"]')) {
-                        sel.insertAdjacentHTML('beforeend', '<optgroup label="日服(台服約1年後)">' + jpFuture.map(e => `<option value="${e.id}">#${e.id} ${e.name}</option>`).join('') + '</optgroup>');
+                        sel.insertAdjacentHTML('beforeend', '<optgroup label="日服(台服約 1年後)">' + jpFuture.map(e => `<option value="${e.id}">#${e.id} ${e.name}</option>`).join('') + '</optgroup>');
                         this._fillEventList();
                     }
                 } catch (e) {} finally { this._jpEvLoading = false; }
@@ -3866,7 +3868,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                             + `<br>台服預估上線:<strong style="color:var(--primary);">${fmt(shift(s))} ～ ${fmt(shift(en))}</strong>（日服 +365 天推估；數據取自日服 master）`;
                     } else {
                         info.innerHTML = `類型:<strong>${typeName}</strong>　期程:${fmt(s)} ～ ${fmt(en)}（約 ${days} 天）　`
-                            + (doll ? `當期月卡玩偶(娃):第 ${doll.round} 輪 ${doll.type}${doll.chars ? '・' + doll.chars : ''}` : '無對應月卡資料');
+                            + (doll ? `當期月卡玩偶(娃):第 ${doll.round} 輪 ${doll.type}${doll.chars ? ' · ' + doll.chars : ''}` : '無對應月卡資料');
                     }
                 }
                 const mode = (document.querySelector('input[name=rsMode]:checked') || {}).value || 'bonus';
@@ -3960,7 +3962,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         limOver = Math.max(0, limited.length - cap) * fin.limRate;
                         let bestL = null;
                         (limited.length ? limited : ranked).forEach(x => { const v = fin.forLeader(x.c.characterId, ids); if (!bestL || v > bestL.v) bestL = { x, v }; });
-                        if (bestL) { support = bestL.v; leaderBonus = bestL.x.special > 0 ? fin.leaderRate : 0; label = '終章・隊長 ' + EC_cidName(bestL.x.c.characterId); }
+                        if (bestL) { support = bestL.v; leaderBonus = bestL.x.special > 0 ? fin.leaderRate : 0; label = '終章 · 隊長 ' + EC_cidName(bestL.x.c.characterId); }
                     }
                     wlInfo = { colors: pick.colors, attrBonus: pick.attrBonus, support, hasSup: !!(supB || fin), label, finale: !!fin, leaderBonus, limOver, unitBonus, limCap: (lim && lim.memberLimit) || 5,
                                sameUnit: !!pick.sameUnit, skill: pick.skill > 0 ? Math.round(pick.skill * 10) / 10 : 0 };
@@ -4396,7 +4398,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     const support = fin ? (best.finSup || 0) : (supB ? supB.forDeck(tc.map(c => c.id)) : 0);
                     const leaderCard = (fin && best.leaderIdx != null) ? tc[best.leaderIdx] : null;
                     wl = { colors, attrBonus, support, hasSup: !!(supB || fin),
-                           label: fin ? ('終章・隊長 ' + (leaderCard ? EC_cidName(leaderCard.characterId) : '')) : (supB ? supB.label : ''),
+                           label: fin ? ('終章 · 隊長 ' + (leaderCard ? EC_cidName(leaderCard.characterId) : '')) : (supB ? supB.label : ''),
                            finale: !!fin, leaderId: leaderCard ? leaderCard.id : null, leaderBonus: fin ? (best.leaderBonus || 0) : 0, unitBonus: fin ? (best.unitB || 0) : 0,
                            skillCap: lim.skillCap, dollPct: lim.dollPct, memberLimit: fin ? finLimit : null, powerCap: lim.powerCap, hasShuffle: !!(fin && lim.shuffle),
                            cardSum: Math.round((best.bonus - attrBonus - support - (fin ? (best.leaderBonus || 0) + (best.unitB || 0) : 0)) * 10) / 10 };
@@ -4416,7 +4418,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const r = await this._computeBest(src, type, { mateSkill, areaLv, charRank: +document.getElementById('rsCharRank').value || 100, songId: +document.getElementById('rsSong').value || 0, diff: (document.getElementById('rsDiff') || {}).value || 'master', boostN: +document.getElementById('rsBoost').value || 0 });
                 if (noteEl) noteEl.textContent = this._poolNote
                     ? ('候選 ' + this._poolNote + '（來源:收集率頁的勾選）')
-                    : '未勾選時用全部★4計算(理論最強)';
+                    : '未勾選時用全部★4 計算(理論最強)';
                 if (!r.ok) { teamEl.innerHTML = `<div class="note">${r.reason}</div>`; return; }
                 const { chosen, best, totalBonus, obj: bestObj, useEP } = r;
                 const bi = document.getElementById('rsBonus'); if (bi) bi.value = Math.round(totalBonus);
@@ -4433,7 +4435,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     <thead><tr><th>#</th><th>角色</th><th>卡名</th><th>取得/復刻</th><th>加成</th><th>技能%</th><th>綜合力</th></tr></thead>
                     <tbody>${chosen.map((x, i) => `<tr><td>${i + 1}</td><td>${EC_cidName(x.c.characterId)}</td><td style="font-size:12px;">${x.c.prefix || ('#' + x.c.id)}</td><td style="font-size:10px;color:var(--text-light);">${x.special ? '<span style="color:var(--primary);">當期特效</span>' : RerunModule.label(x.c.id)}</td><td class="score">＋${x.bonus}%</td><td class="score">${best.skills[i]}%</td><td class="score">${best.pw.per[i].total.toLocaleString()}</td></tr>`).join('')}</tbody>
                     </table></div>
-                    <div class="calc-result" style="margin-top:8px;"><div class="label">最佳隊(前 20 候選窮舉,${useEP ? '目標=協力場均活動P' : '目標=綜合力×加成'})</div><div class="value" style="font-size:20px;">${useEP ? '場均活動P ' + Math.round(bestObj).toLocaleString() : '綜合力 ' + best.pw.total.toLocaleString()}</div><div class="formula">綜合力 ${best.pw.total.toLocaleString()}・加成 ＋${totalBonus}%${useEP ? '・已依技能逐卡最佳化(含Fes角色等級/同團技能)' : ''};已帶入下方</div>${r.wl ? `<div class="formula">WL 分解:逐卡 ＋${r.wl.cardSum}%・異色(${r.wl.colors}色)＋${r.wl.attrBonus}%・${r.wl.finale ? `隊長 ＋${r.wl.leaderBonus}%・` : ''}${r.wl.hasShuffle ? `混團 ＋${r.wl.unitBonus}%・` : ''}${r.wl.hasSup ? `支援隊伍(理論滿配,以${r.wl.label}為主)＋${r.wl.support}%——合計已含支援,別再手動加` : '支援隊伍未估(終章或章節資料缺):合計未含支援,請自行加上'}</div>` : ''}</div>
+                    <div class="calc-result" style="margin-top:8px;"><div class="label">最佳隊(前 20 候選窮舉,${useEP ? '目標=協力場均活動 P' : '目標=綜合力×加成'})</div><div class="value" style="font-size:20px;">${useEP ? '場均活動 P ' + Math.round(bestObj).toLocaleString() : '綜合力 ' + best.pw.total.toLocaleString()}</div><div class="formula">綜合力 ${best.pw.total.toLocaleString()} · 加成 ＋${totalBonus}%${useEP ? ' · 已依技能逐卡最佳化(含Fes角色等級/同團技能)' : ''};已帶入下方</div>${r.wl ? `<div class="formula">WL 分解:逐卡 ＋${r.wl.cardSum}% · 異色(${r.wl.colors}色)＋${r.wl.attrBonus}% · ${r.wl.finale ? `隊長 ＋${r.wl.leaderBonus}% · ` : ''}${r.wl.hasShuffle ? `混團 ＋${r.wl.unitBonus}% · ` : ''}${r.wl.hasSup ? `支援隊伍(理論滿配,以${r.wl.label}為主)＋${r.wl.support}%——合計已含支援,別再手動加` : '支援隊伍未估(終章或章節資料缺):合計未含支援,請自行加上'}</div>` : ''}</div>
                     <div class="note" style="margin-top:4px;">假設：全卡持有、MR5、滿級、SL4、區域道具 ${PowerEngine.areaLabel(areaLv)}、角色等級 100；協力隊友倍率${mateSkill ? '＝隊友欄位平均 ' + Math.round(mateSkill) + '%' : '取我方五張平均（隊友欄位留空）'}。${r.wl ? (r.wl.finale ? ('　WL 終章：每一隊五個隊長人選各算一次（隊長是 WL 限定卡 ＋' + r.wl.leaderBonus + '%、支援隊跟隊長角色走）；' + (r.wl.memberLimit >= 5 ? '限定卡五張都算' : '限定卡最多計 ' + r.wl.memberLimit + ' 張') + (r.wl.hasShuffle ? '；混團加成照隊內團體數（VS 卡算 VIRTUAL SINGER）' : '') + '；稱號 ＋50% 未計，有的話自己加。技能上限' + (r.wl.skillCap != null ? ' ＋' + r.wl.skillCap + '%' : '無') + '、玩偶綜合力上限 ' + (r.wl.dollPct != null ? r.wl.dollPct + '%' : '無') + '（皆讀 master）。') : '　WL：已按異色數加成最佳化，支援隊伍以本章主角、MR5/SL4 估算。') : ''}${r.wl && r.wl.powerCap ? '　總合力上限 ' + r.wl.powerCap.toLocaleString() + '（讀 master eventTotalPowerLimits，超過的部分不計分）。' : ''}${useEP ? '' : '　未選歌：退回 綜合力×加成。'}</div>`;
             },
             calc() {
@@ -4473,9 +4475,9 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const gamesPerHour = Math.floor(3600 / perGameSec);
                 const epPerHour = epPerGame * gamesPerHour;
                 el.innerHTML = `
-                    <div style="font-size:12px;color:var(--text-light);margin-bottom:6px;">6 次發動(5人＋第6次 encore=${encore})、每次全員得(發動者＋其他4人÷5);平均有效 <strong>${avgU.toFixed(0)}%</strong></div>
+                    <div style="font-size:12px;color:var(--text-light);margin-bottom:6px;">6 次發動(5 人＋第 6 次 encore=${encore})、每次全員得(發動者＋其他 4 人÷5);平均有效 <strong>${avgU.toFixed(0)}%</strong></div>
                     <div style="font-size:22px;font-weight:700;color:var(--primary);">${score.toLocaleString()} <span style="font-size:12px;font-weight:400;color:var(--text-light);">場均分數</span></div>
-                    <div style="margin-top:8px;font-size:14px;">場均活動P:<strong>${epPerGame.toLocaleString()}</strong>(火 ${boostN}、加成 ${B}%、R${R})</div>
+                    <div style="margin-top:8px;font-size:14px;">場均活動 P:<strong>${epPerGame.toLocaleString()}</strong>(火 ${boostN}、加成 ${B}%、R${R})</div>
                     <div style="margin-top:6px;font-size:12px;color:var(--text-light);">每局約 ${perGameSec}s → 每小時約 ${gamesPerHour} 局 ≈ <strong>${epPerHour.toLocaleString()}</strong> P/時</div>`;
             },
             // ===== 首頁精簡跑榜小窗（?embed=ministudio）：當期活動自動最佳化活動P =====
@@ -4557,7 +4559,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 card.innerHTML = `
                     <div class="ms-top">
                         <div class="ms-ev"><span class="ms-type">${typeName}</span><span class="ms-evname">${evName}</span></div>
-                        <div class="ms-sub">最佳化活動P・區域道具 ${PowerEngine.areaLabel(r.areaLv)}・角色等級滿(+5%)・MySekai +${PowerEngine.MYSEKAI_DEF}%（門4＋玩偶${PowerEngine.DOLL_DEF}）・全卡 MR5 滿級・協力隊友倍率取我方平均（混團/混色 area 不翻倍）</div>
+                        <div class="ms-sub">最佳化活動 P · 區域道具 ${PowerEngine.areaLabel(r.areaLv)} · 角色等級滿(+5%) · MySekai +${PowerEngine.MYSEKAI_DEF}%（門 4＋玩偶${PowerEngine.DOLL_DEF}） · 全卡 MR5 滿級 · 協力隊友倍率取我方平均（混團/混色 area 不翻倍）</div>
                     </div>
                     <div class="ms-thumbs">${chosen.map(x => `<div class="ms-th"><img loading="lazy" referrerpolicy="no-referrer" src="${thumb(x.c)}" onerror="this.style.opacity=.15"><span>${EC_cidName(x.c.characterId)}</span><i>＋${x.bonus}%</i></div>`).join('')}</div>
                     <div class="ms-kvs">
@@ -4566,15 +4568,15 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         <div class="ms-kv"><span>跑隊倍率</span><b>×${teamMult.toFixed(2)}</b></div>
                     </div>
                     <div class="ms-break">綜合力＝基礎表現力 ${sB.toLocaleString()}（每張≈${Math.round(sB / (per.length || 5)).toLocaleString()}，含前後篇 ${sEpi.toLocaleString()}＋畫布 ${sCv.toLocaleString()}）　＋角色等級 ${pct(sC)}%　＋區域道具 ${pct(sA)}%　＋豆森 ${pct(sM)}%</div>
-                    ${r.wl ? `<div class="ms-break">World Link：異色(${r.wl.colors}色)＋${r.wl.attrBonus}%${r.wl.finale ? `・隊長＋${r.wl.leaderBonus}%` : ''}${r.wl.hasShuffle ? `・混團＋${r.wl.unitBonus}%` : ''}${r.wl.hasSup ? `・支援隊伍(理論滿配,${r.wl.label})＋${r.wl.support}%` : '・支援隊伍未估(未含在下方數字內)'}，已含在活動加成內</div>` : ''}
+                    ${r.wl ? `<div class="ms-break">World Link：異色(${r.wl.colors}色)＋${r.wl.attrBonus}%${r.wl.finale ? ` · 隊長＋${r.wl.leaderBonus}%` : ''}${r.wl.hasShuffle ? ` · 混團＋${r.wl.unitBonus}%` : ''}${r.wl.hasSup ? ` · 支援隊伍(理論滿配,${r.wl.label})＋${r.wl.support}%` : ' · 支援隊伍未估(未含在下方數字內)'}，已含在活動加成內</div>` : ''}
                     ${useEP ? `<div class="ms-ep">
-                        <div class="ms-ep-title">場均活動P　<span>歌：${songName}</span></div>
+                        <div class="ms-ep-title">場均活動 P　<span>歌：${songName}</span></div>
                         <div class="ms-ep-grid">
                             <div><span>火 0</span><b>${ep(EC_BOOST[0])}</b></div>
                             <div><span>火 1</span><b>${ep(EC_BOOST[1])}</b></div>
                             <div><span>火 10</span><b>${ep(EC_BOOST[10])}</b></div>
                         </div>
-                    </div>` : `<div class="ms-ep"><div class="ms-ep-title">綜合力目標（曲庫/music_metas 未載入，暫無法算活動P）</div></div>`}
+                    </div>` : `<div class="ms-ep"><div class="ms-ep-title">綜合力目標（曲庫/music_metas 未載入，暫無法算活動 P）</div></div>`}
                     <a class="ms-more" href="#" onclick="try{parent.postMessage({sekaiGoto:'deckpro'},'*')}catch(e){}return false;">開完整跑榜工作室（可換活動/歌/自訂）→</a>`;
             }
         };
@@ -4625,7 +4627,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     const evName = (src.ev && src.ev.name) || ('#' + evId);
                     el.innerHTML = `
                         <div class="ms-top"><div class="ms-ev"><span class="ms-type">${((profile.user||{}).name)||'玩家編組'}</span><span class="ms-evname">${ud.name || '隊伍'}</span></div>
-                        <div class="ms-sub">當期活動：${evName}　・依實際等級／突破／專精精算</div></div>
+                        <div class="ms-sub">當期活動：${evName} · 依實際等級／突破／專精精算</div></div>
                         <div class="ms-thumbs">${members.map(m => `<div class="ms-th"><img loading="lazy" referrerpolicy="no-referrer" src="${thumb(m.c, m.trained)}" onerror="this.style.opacity=.15"><span>${EC_cidName(m.c.characterId)}</span><i>＋${m.bonus.per}%</i></div>`).join('')}</div>
                         <div class="ms-kvs"><div class="ms-kv"><span>綜合力（讀取）</span><b>${readPower != null ? readPower.toLocaleString() : '—'}</b></div><div class="ms-kv"><span>當期活動加成</span><b>＋${totalBonus}%</b></div>${isWL ? `<div class="ms-kv"><span>含 WL 異色（${wlColors}色${missN ? '，僅 ' + members.length + ' 張' : ''}）</span><b>＋${wlA}%</b></div>` : ''}</div>
                         ${missN ? `<div class="ms-msg" style="margin:6px 0;">有 ${missN} 張卡不在本站卡表(通常是剛實裝的新卡),下列只算得到 ${members.length} 張${isWL ? ',異色色數與加成會低估' : ''}。</div>` : ''}
@@ -4917,7 +4919,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         <div class="gs-pills">
                           ${P.rates.map(rt => { const ri = RAR[rt.cardRarityType] || { n: rt.cardRarityType, c: '#888' };
                             return `<span class="gs-pill"><i class="gs-dot" style="background:${ri.c}"></i>${ri.n} ${rt.rate}%</span>`; }).join('')}
-                          ${pk.length ? `<span class="gs-pill" style="border-color:#f0619e;color:#f0619e"><i class="gs-dot" style="background:#f0619e"></i>PU ${pk.length} 張・每張 ${puEach.toFixed(2)}%</span>` : ''}
+                          ${pk.length ? `<span class="gs-pill" style="border-color:#f0619e;color:#f0619e"><i class="gs-dot" style="background:#f0619e"></i>PU ${pk.length} 張 · 每張 ${puEach.toFixed(2)}%</span>` : ''}
                         </div>
                       </div>
                     </div></div>
@@ -4971,7 +4973,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                       : '<div class="note" style="margin:0;">選好卡池後按上面的按鈕開抽。每次都是即時亂數，與遊戲同一套機率模型。</div>'}
 
                     ${tot ? `<div class="gs-stat">
-                      <div style="font-size:12.5px;font-weight:800;color:var(--primary);">抽卡統計・累計 ${tot} 抽</div>
+                      <div style="font-size:12.5px;font-weight:800;color:var(--primary);">抽卡統計 · 累計 ${tot} 抽</div>
                       <div style="font-size:11px;color:var(--text-light);margin:2px 0 4px;">長條為實際出現率，直線刻度為官方公告機率</div>
                       ${statRows}
                       <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:9px;font-size:12px;color:var(--text-light);">
@@ -5032,7 +5034,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 if (unit) parts.push('同團每人+' + unit + '%');
                 if (rank) parts.push('角色等級+' + rank + '%');
                 if (life) parts.push('回血' + life);
-                return parts.join('・') || '技能';
+                return parts.join(' · ') || '技能';
             },
             async run() {
                 const el = document.getElementById('gachaDetailCard'); if (!el) return;
@@ -5051,7 +5053,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     const thumb = c => `${ASSET}/thumbnail/chara/${c.assetbundleName}_${(c.cardRarityType === 'rarity_4' || c.cardRarityType === 'rarity_3') ? 'after_training' : 'normal'}.webp`;
                     el.innerHTML = `
                         <div class="ms-top"><div class="ms-ev"><span class="ms-type">卡池</span><span class="ms-evname">${g.name || ('#' + gid)}</span></div>
-                        <div class="ms-sub">PU ${pickups.length} 張・卡面/星級/屬性/技能</div></div>
+                        <div class="ms-sub">PU ${pickups.length} 張 · 卡面/星級/屬性/技能</div></div>
                         <div class="table-wrapper"><table><thead><tr><th>卡面</th><th>角色</th><th>卡名</th><th>星</th><th>屬</th><th>技能</th></tr></thead>
                         <tbody>${pickups.map(c => `<tr>
                             <td><img loading="lazy" referrerpolicy="no-referrer" src="${thumb(c)}" style="width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--border);display:block;" onerror="this.style.opacity=.15"></td>
@@ -5383,8 +5385,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             },
             checkoutUrl() { return this.WEB_SHOP + (this.roleId ? '?role_id=' + encodeURIComponent(this.roleId) : ''); },
             copyRole() {
-                if (!this.roleId) { this._note('請先輸入遊戲 ID'); return; }
-                try { navigator.clipboard.writeText(this.roleId).then(() => this._note('已複製遊戲 ID')); } catch (e) { this._note('複製失敗'); }
+                if (!this.roleId) { this._note('請先輸入玩家 ID'); return; }
+                try { navigator.clipboard.writeText(this.roleId).then(() => this._note('已複製玩家 ID')); } catch (e) { this._note('複製失敗'); }
             },
             cartAddPlan() {
                 (this._planWeb || []).forEach(x => this.cartAdd(x[0], x[1]));
@@ -5399,8 +5401,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 el.innerHTML = `<div class="sa-cartbar${rows.length ? ' has' : ''}">
                     <span class="sa-cart-title">官網選購清單${rows.length ? `（${rows.length} 項）` : ''}</span>
                     ${rows.map(x => `<span class="sa-cartitem">${x.r.n}${x.n > 1 ? '×' + x.n : ''}<button type="button" onclick="ShopAnalyzer.cartDel('${x.r.id}')" aria-label="移除">✕</button></span>`).join('')}
-                    ${rows.length ? `<span class="sa-cart-sum">合計 NT$${fmtNum(cost)}・${fmtNum(jew)} 石</span><button type="button" class="sa-fill" onclick="ShopAnalyzer.cartClear()">清空</button>` : '<span style="font-size:11px;color:var(--text-light);">先在官網商品卡點「＋清單」，選好後帶遊戲 ID 直達官網結帳</span>'}
-                    <span class="sa-cart-role"><label for="saRoleId">遊戲 ID</label> <input id="saRoleId" type="text" inputmode="numeric" placeholder="輸入遊戲 ID" value="${this.roleId.replace(/"/g, '&quot;')}" oninput="ShopAnalyzer.setRole(this.value)">
+                    ${rows.length ? `<span class="sa-cart-sum">合計 NT$${fmtNum(cost)} · ${fmtNum(jew)} 石</span><button type="button" class="sa-fill" onclick="ShopAnalyzer.cartClear()">清空</button>` : '<span style="font-size:11px;color:var(--text-light);">先在官網商品卡點「＋清單」，選好後帶玩家 ID 直達官網結帳</span>'}
+                    <span class="sa-cart-role"><label for="saRoleId">玩家 ID</label> <input id="saRoleId" type="text" inputmode="numeric" placeholder="輸入玩家 ID" value="${this.roleId.replace(/"/g, '&quot;')}" oninput="ShopAnalyzer.setRole(this.value)">
                     <button type="button" class="sa-fill" onclick="ShopAnalyzer.copyRole()">複製</button></span>
                     <a id="saCartGo" class="sa-cart-go" href="${this.checkoutUrl()}" target="_blank" rel="noopener"${rows.length ? '' : ` aria-disabled="true" style="opacity:.45" onclick="event.preventDefault();ShopAnalyzer._note('先在商品卡點「＋清單」')"`}>前往官網結帳${this.roleId ? '（已代入 ID）' : ''} ↗︎</a>
                     <span class="sa-cart-note">官網目前不支援帶入商品，到站後請照清單勾選。</span>
@@ -5496,7 +5498,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 rows = rows.slice().sort((a, b) => key(a) - key(b));
                 const total = rows.length;
                 rows = rows.slice(0, this.shown);
-                el.innerHTML = `<div class="note" style="margin:10px 0;">符合條件 <strong>${total}</strong> 項(全部 ${this.D().items.length} 項)・CP 基準:常駐最佳 <strong>${base.toFixed(2)} 石/${this.YUAN}</strong></div>
+                el.innerHTML = `<div class="note" style="margin:10px 0;">符合條件 <strong>${total}</strong> 項(全部 ${this.D().items.length} 項) · CP 基準:常駐最佳 <strong>${base.toFixed(2)} 石/${this.YUAN}</strong></div>
                     <div class="sa-grid">${rows.map(r => this.itemCard(r, base)).join('')}</div>
                     ${total > this.shown ? `<button type="button" class="sa-more" onclick="ShopAnalyzer.shown+=60;ShopAnalyzer.renderList()">顯示更多(還有 ${total - this.shown} 項)</button>` : ''}`;
             },
@@ -5509,7 +5511,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     priceHtml = `${p === 0 ? '<strong>免費</strong>' : `${this.CUR} <strong>${fmtNum(p)}</strong>`}${this.isOv(r) ? ' <em class="sa-ov" title="master 僅佔位價,此為自填">自填</em>' : ''}`;
                     if (j > 0 && p > 0) {   // 日服官方商店有 0 円的免費禮包
                         const rate = j / p, pct = Math.round((rate / base - 1) * 100);
-                        rateHtml = `<span class="sa-rate${rate >= base * 1.35 ? ' hot' : rate >= base ? ' good' : ''}">${rate.toFixed(2)} 石/${this.YUAN}${pct ? `・${pct > 999 ? '極高' : (pct > 0 ? '+' : '') + pct + '%'}` : ''}</span>`;
+                        rateHtml = `<span class="sa-rate${rate >= base * 1.35 ? ' hot' : rate >= base ? ' good' : ''}">${rate.toFixed(2)} 石/${this.YUAN}${pct ? ` · ${pct > 999 ? '極高' : (pct > 0 ? '+' : '') + pct + '%'}` : ''}</span>`;
                     }
                 } else {
                     priceHtml = `<span style="color:var(--text-light);">價格未公布</span> <button type="button" class="sa-fill" onclick="ShopAnalyzer.fillPrice('${r.id}')">自填售價</button>`;
@@ -5532,7 +5534,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     <div class="sa-price">${priceHtml}${rateHtml}</div>
                     <div class="sa-cont">${crys.join(' ＋ ') || (chips ? '' : '—')}</div>
                     ${chips ? `<div class="sa-itemchips">${chips}</div>` : ''}
-                    <div class="sa-meta">${this.limTxt(r)}・${this.periodTxt(r)}${webLink}${onceChk}</div>
+                    <div class="sa-meta">${this.limTxt(r)} · ${this.periodTxt(r)}${webLink}${onceChk}</div>
                 </div>`;
             },
             fillPrice(id) {
@@ -5575,8 +5577,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     const ar = a ? (a.paid + a.free) / a.price : null;
                     const extra = this.itemsOf(w).map(c => c[2] + '×' + fmtNum(c[1])).join('、');
                     return `<tr><td style="font-size:13px;">${w.n.replace('官網專屬', '')}<span style="color:var(--text-light);font-size:11px;">(${fmtNum(paid)} 有償)</span></td>
-                        <td>${a ? `NT$${fmtNum(a.price)}・${ar.toFixed(2)}` : '—'}</td>
-                        <td><strong>NT$${fmtNum(w.price)}</strong>・<strong>${wr.toFixed(2)}</strong></td>
+                        <td>${a ? `NT$${fmtNum(a.price)} · ${ar.toFixed(2)}` : '—'}</td>
+                        <td><strong>NT$${fmtNum(w.price)}</strong> · <strong>${wr.toFixed(2)}</strong></td>
                         <td style="font-size:12px;">+無償 ${fmtNum(w.free)}${extra ? '＋' + extra : ''}</td>
                         <td>${ar ? `<span class="sa-rate good">+${Math.round((wr / ar - 1) * 100)}%</span>` : '<span class="sa-rate hot">官網限定</span>'}</td>
                         <td style="font-size:11px;">${this.limTxt(w)}</td></tr>`;
@@ -5593,12 +5595,12 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         <td>${mp ? (w.price < mp ? `<span class="sa-rate hot">省 NT$${fmtNum(mp - w.price)}</span>` : w.price === mp ? '<span class="sa-rate good">同價多送</span>' : `<span class="sa-rate">貴 NT$${fmtNum(w.price - mp)}</span>`) : '<span class="sa-rate good">官網已知價</span>'}</td></tr>`;
                 }).join('');
                 el.innerHTML = `<div class="note">目前販售中、${this.JP ? '已知日圓價的商品依「每 1 円可得水晶數」' : '已知台幣價的商品依「每 1 元台幣可得水晶數」'}排序(票券${this.incTicket ? '已' : '未'}以 300 石/抽折算、道具${this.incMat ? '已' : '未'}以商店價折算、月卡含每日領取)。<strong>基準線:App 常駐最佳 ${base.toFixed(2)} 石/${this.YUAN}</strong>——高於基準的都比單純買常駐大包划算。</div>
-                    ${this.incMat ? `<details class="note" style="margin-top:-4px;"><summary style="cursor:pointer;font-weight:700;">道具怎麼折算成石?(${this.matRates().length} 種)</summary><div style="margin-top:7px;line-height:1.8;">單價不是我們訂的,是從商品資料反推:遊戲開過「只裝一種道具」的有償水晶包,那個價就是它對該道具的標價;同一道具有多個檔位取最低價。這些包多半是限時特惠,所以折算出來的是<strong>商店賣價,不等於道具的實用價值</strong>${this.JP ? '。' : '——例如心願碎片 4 石/個,但拿去交換所換虛擬硬幣只值 0.8 石/個。'}想看純水晶的排名,把上方「道具以商店價折算」取消勾選。<div style="margin-top:6px;">${this.matRates().map(x => `<div>・${x.n} <strong>${(+x.per.toFixed(3))}</strong> 石/個 <span style="color:var(--text-light);">← ${x.srcN}</span></div>`).join('')}</div>${this.matDropped().length ? `<div style="margin-top:6px;color:var(--text-light);">未折算(當 0 石):${this.matDropped().join('、')}——小包單價含便利溢價,外推到大量會嚴重高估${this.JP ? '' : ',例如技能練習卷軸只有 2 個裝的檔位,照算會讓一個免費組合包「值」NT$4,500'}。其餘沒有純道具包可參照的內容物同樣不計價,所以這裡的石數是<strong>低估</strong>。</div>` : ''}</div></details>` : ''}
+                    ${this.incMat ? `<details class="note" style="margin-top:-4px;"><summary style="cursor:pointer;font-weight:700;">道具怎麼折算成石?(${this.matRates().length} 種)</summary><div style="margin-top:7px;line-height:1.8;">單價不是我們訂的,是從商品資料反推:遊戲開過「只裝一種道具」的有償水晶包,那個價就是它對該道具的標價;同一道具有多個檔位取最低價。這些包多半是限時特惠,所以折算出來的是<strong>商店賣價,不等於道具的實用價值</strong>${this.JP ? '。' : '——例如心願碎片 4 石/個,但拿去交換所換虛擬硬幣只值 0.8 石/個。'}想看純水晶的排名,把上方「道具以商店價折算」取消勾選。<div style="margin-top:6px;">${this.matRates().map(x => `<div> · ${x.n} <strong>${(+x.per.toFixed(3))}</strong> 石/個 <span style="color:var(--text-light);">← ${x.srcN}</span></div>`).join('')}</div>${this.matDropped().length ? `<div style="margin-top:6px;color:var(--text-light);">未折算(當 0 石):${this.matDropped().join('、')}——小包單價含便利溢價,外推到大量會嚴重高估${this.JP ? '' : ',例如技能練習卷軸只有 2 個裝的檔位,照算會讓一個免費組合包「值」NT$4,500'}。其餘沒有純道具包可參照的內容物同樣不計價,所以這裡的石數是<strong>低估</strong>。</div>` : ''}</div></details>` : ''}
                     <div class="sa-bars">${rows.map((x, i) => `
                         <div class="sa-barrow">
                             <div class="sa-barlabel">${i + 1}. ${x.r.n}${x.r.src === 'web' ? ' <span class="sa-tag web">官網</span>' : ''}${this.isOv(x.r) ? ' <em class="sa-ov">自填</em>' : ''}</div>
                             <div class="sa-bartrack"><div class="sa-barfill${x.rate >= base ? '' : ' below'}" style="width:${Math.min(100, x.rate / mx * 100).toFixed(1)}%"></div><span class="sa-basemark" style="left:${Math.min(100, base / mx * 100).toFixed(1)}%"></span></div>
-                            <div class="sa-barval"><strong>${x.rate.toFixed(2)}</strong> 石/${this.YUAN}・${this.CUR}${fmtNum(x.p)}・${fmtNum(x.j)} 石・${this.limTxt(x.r)}</div>
+                            <div class="sa-barval"><strong>${x.rate.toFixed(2)}</strong> 石/${this.YUAN} · ${this.CUR}${fmtNum(x.p)} · ${fmtNum(x.j)} 石 · ${this.limTxt(x.r)}</div>
                         </div>`).join('')}</div>
                     ${this.JP ? '' : `<h4 style="margin:18px 0 8px;">官網商店 vs App 商店比價</h4>
                     <div class="note" style="margin-top:0;">台服官方網頁商店(<a href="${this.WEB_SHOP}" target="_blank" rel="noopener">gamepay.ariel.com.tw</a>,MyCard/信用卡付款)同價位的水晶包<strong>多送免費水晶</strong>,大額檔位還附心願碎片;K/P 是官網限定大包。石與道具直接進遊戲帳號。</div>
@@ -5862,11 +5864,11 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     return `<div class="sa-pass">
                         <div class="sa-head"><span class="sa-name">${r.n}</span><span class="sa-verdict${verdict[1]}">${verdict[0]}</span></div>
                         <div class="sa-price">${p ? `${this.CUR} <strong>${fmtNum(p)}</strong>${this.isOv(r) ? ' <em class="sa-ov">自填</em>' : ''}` : `<span style="color:var(--text-light);">價格未公布</span> <button type="button" class="sa-fill" onclick="ShopAnalyzer.fillPrice(${r.id})">自填售價</button>`}
-                        ${rate ? `<span class="sa-rate${verdict[1]}">${rate.toFixed(2)} 石/${this.YUAN}・${Math.round((rate / base - 1) * 100) > 0 ? '+' : ''}${Math.round((rate / base - 1) * 100)}% vs 基準</span>` : ''}</div>
+                        ${rate ? `<span class="sa-rate${verdict[1]}">${rate.toFixed(2)} 石/${this.YUAN} · ${Math.round((rate / base - 1) * 100) > 0 ? '+' : ''}${Math.round((rate / base - 1) * 100)}% vs 基準</span>` : ''}</div>
                         <div class="sa-cont">立即入手:${r.paid ? `有償 ${fmtNum(r.paid)} 石` : ''}${r.free ? ` 無償 ${fmtNum(r.free)} 石` : ''}${pj ? `<br>每日領取:共 ${fmtNum(pj)} 無償石(分天入帳)` : ''}${(r.c || []).concat(r.bc || []).filter(c => ['ticket'].indexOf(c[0]) < 0 && c[0].indexOf('pass') < 0 && c[0] !== 'colorful_pass' && c[0] !== 'colorful_pass_v2').map(c => `<br>附:${c[2]}×${fmtNum(c[1])}`).join('')}</div>
                         ${perks.length ? `<div class="sa-perks">${perks.map(x => `<span>${x}</span>`).join('')}</div>` : ''}
                         ${r.d ? `<div class="sa-desc">官方說明:${r.d.replace(/\n/g, ' / ')}</div>` : ''}
-                        <div class="sa-meta">${this.limTxt(r)}・${this.periodTxt(r)}</div>
+                        <div class="sa-meta">${this.limTxt(r)} · ${this.periodTxt(r)}</div>
                     </div>`;
                 };
                 el.innerHTML = `<div class="note">月卡與通行證的「每日領取」已攤提合計;<strong>石/${this.YUAN}高於基準(${base.toFixed(2)})就比買水晶包划算</strong>。任務通行證的任務獎勵軌(升級水晶/限定服裝)不在票面內,實際價值更高。${this.JP ? '' : `月卡類 master 常只有佔位價,請自填商店實售價——或直接參考標「官網」的<strong>兌換券版</strong>(官網買券、遊戲內兌換,價格已知還多送水晶)。`}</div>
@@ -6290,10 +6292,10 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     system: '你在讀一張 Project SEKAI(世界計畫)遊戲內「選曲畫面」的截圖。\n'
                         + '畫面左側是曲目清單,每一列有封面縮圖、曲名,曲名下方有一排成績符號。\n'
                         + '請由上而下,把每一列的「曲名」抄下來。\n'
-                        + '・曲名照畫面上的原文抄,通常是日文;不要翻譯、不要補字、不要猜。\n'
-                        + '・被裁切到只剩半行、或被其他元素蓋住而讀不全的那一列就不要放進來。\n'
-                        + '・右側如果有被放大的單曲預覽面板,那是同一首歌的重複顯示,不要另外列一筆。\n'
-                        + '・每一列還要給 y:那一列在整張圖上的垂直中心,用 0~1 的相對值。\n'
+                        + ' · 曲名照畫面上的原文抄,通常是日文;不要翻譯、不要補字、不要猜。\n'
+                        + ' · 被裁切到只剩半行、或被其他元素蓋住而讀不全的那一列就不要放進來。\n'
+                        + ' · 右側如果有被放大的單曲預覽面板,那是同一首歌的重複顯示,不要另外列一筆。\n'
+                        + ' · 每一列還要給 y:那一列在整張圖上的垂直中心,用 0~1 的相對值。\n'
                         + '　這個數字用來跟前端自己算出來的位置對齊,務必照實填。',
                     messages: [{ role: 'user', content: [
                         { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } },
@@ -6749,7 +6751,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             BK_LABEL: {
                 'sekai-b30-marks': 'B30 成績', 'sekai-cards-own': '收集率持有卡', 'sekai-shop-owned': '儲值已買過',
                 'sekai-shop-price-ov': '儲值自填售價', 'sekai-shop-webcart': '官網選購清單', 'sekai-app-pid': '玩家 ID',
-                'sekai-app-goal': '目標活動P', 'sekai-app-cur': '目前活動P', 'sekai-b30-name': 'B30 顯示名稱',
+                'sekai-app-goal': '目標活動 P', 'sekai-app-cur': '目前活動 P', 'sekai-b30-name': 'B30 顯示名稱',
                 'sekai-b30-ex': 'B30 紅譜定數來源',
             },
             _bkCollect() {
@@ -6861,7 +6863,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 let ap = 0, fc = 0;
                 Object.keys(this.marks).forEach(k => { if (this.marks[k] === 2) ap++; else if (this.marks[k] === 1) fc++; });
                 const p = this.prof;
-                const check = p ? `<div style="font-size:11px;color:var(--text-light);margin-top:6px;">核對:你的 MASTER AP ${p.apM ?? '?'}/FC ${p.fcM ?? '?'}・APPEND AP ${p.apA ?? '?'}/FC ${p.fcA ?? '?'}(遊戲內總數,含定數表未收錄曲)</div>` : '';
+                const check = p ? `<div style="font-size:11px;color:var(--text-light);margin-top:6px;">核對:你的 MASTER AP ${p.apM ?? '?'}/FC ${p.fcM ?? '?'} · APPEND AP ${p.apA ?? '?'}/FC ${p.fcA ?? '?'}(遊戲內總數,含定數表未收錄曲)</div>` : '';
                 el.innerHTML = `<div class="sa-stats" style="margin-bottom:0;">
                     <div><em>B30 実効值</em><strong>${t.length ? this.bTxt(this.b30val()) : '—'}</strong></div>
                     <div><em>已計入</em><strong>${t.length}</strong> / 30</div>
@@ -7038,7 +7040,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 let apN = 0, fcN = 0;
                 Object.keys(this.marks).forEach(k => { if (this.marks[k] === 2) apN++; else if (this.marks[k] === 1) fcN++; });
                 ctx.fillStyle = '#8b93ac'; ctx.font = '600 14px ' + FB;
-                ctx.fillText(`AP ${apN}・FC ${fcN}`, TX + 210, 169);
+                ctx.fillText(`AP ${apN} · FC ${fcN}`, TX + 210, 169);
                 ctx.fillText(new Date().toISOString().slice(0, 10), TX + 210, 191);
 
                 // ---- B30 徽章卡(彩虹頂帶+漸層數字,右緣對齊卡格 1047) ----
@@ -7064,7 +7066,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 ctx.fillText(bv, CX, 148, 360);
                 ctx.restore();
                 ctx.fillStyle = '#8b93ac'; ctx.font = '600 14px ' + FB;
-                ctx.fillText(`計入 ${t30.length}/30・理論值 ${this.bTxt(this.theory())}`, CX, 210);
+                ctx.fillText(`計入 ${t30.length}/30 · 理論值 ${this.bTxt(this.theory())}`, CX, 210);
                 ctx.fillText(this.fmt === 'num' ? '定數+=+0.05、++≈+0.1(排序居次);FC=定數−1' : '実効值=AP:定數/FC:定數−1', CX, 234);
                 ctx.textAlign = 'left';
 
@@ -7145,9 +7147,9 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 // 紅譜開關開著才多一行署名(第五行 y=1810,畫布高 1900 放得下);關著時 EXPERT 是本站的「等級 .0」規則,不另外署名
                 const xline = this.ex === '39s' && (this.D() || {}).xsource ? ['EXPERT 定數:' + this.D().xsource + '(英語圈社群表,Unibot／pjskb30 系 B30 採用,非官方)'] : [];
                 foot([
-                    '定數:腐食氏「プロセカAP難易度表」' + tbl + '(非官方,可能變動)' + (built ? '・取得於 ' + built : ''),
+                    '定數:腐食氏「プロセカAP難易度表」' + tbl + '(非官方,可能變動)' + (built ? ' · 取得於 ' + built : ''),
                     '曲目/譜面:Sekai-World sekai-master-db-diff(日)、Team-Haruki haruki-sekai-tc-master(台);中文譯名:Sekai Viewer 社群 i18n',
-                    '封面/頭像:storage.sekai.best・版面還原自 Unibot(MIT / Watagashi_uni)',
+                    '封面/頭像:storage.sekai.best · 版面還原自 Unibot(MIT / Watagashi_uni)',
                     '実効值:AP=定數、FC=定數−1,分母固定 30。非官方算法,僅供參考娛樂。'
                 ].concat(xline), 53, 1726, 21, 'left');
 
@@ -7204,7 +7206,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 ['#calendar','活動日曆'],['#event-tracking','活動排名追蹤'],['#gacha','卡池列表'],
                 ['#dolls','月卡玩偶列表'],['#bonus-cards','加分卡參考'],['#analysis','榜線分析'],
                 ['#player-lookup','玩家查詢'],['#distribution','活動分布甘特圖'],['#songs','歌曲清單'],
-                ['#calculator','推隊倍率計算器'],['#event-calc','活動加成 活動P 分數 綜合力 WL支援計算器'],['#gacha-calc','抽卡期望 天井計算器'],
+                ['#calculator','推隊倍率計算器'],['#event-calc','活動加成 活動 P 分數 綜合力 WL支援計算器'],['#gacha-calc','抽卡期望 天井計算器'],
                 ['#rank-match','排位賽 判定分 升段'],['#shop-analyzer','儲值商品分析 水晶包 月卡 CP值 智慧推薦'],['#b30-maker','B30 產生器 実効值 定數 best30'],['#mysekai','MySekai 採集計算機'],['#official','官方資源'],
                 ['#info','資訊站'],['#community','討論社群'],['#wiki','Wiki 百科'],['#tools','實用工具'],['#ep-calc','EP 計算器']
             ],

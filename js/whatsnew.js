@@ -150,7 +150,7 @@ export function wnMembers() {
         wnGroups: groups.filter(g => g.has),
         wnNone: !!qk && !hits,   // 第一次畫好（或搜尋改變分組）後點亮目前那一類
         _wnSpy: spyQ || (spyQ = requestAnimationFrame(spy)),
-        wnMeta: qk ? fmt('找到 {0} 項，共 {1} 項功能', hits, CL.length) : fmt('共 {0} 項功能・點卡片直接前往', CL.length),
+        wnMeta: qk ? fmt('找到 {0} 項，共 {1} 項功能', hits, CL.length) : fmt('共 {0} 項功能 · 點卡片直接前往', CL.length),
       });
     },
     /* 更新紀錄 */

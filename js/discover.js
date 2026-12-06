@@ -5,7 +5,7 @@
 
 // 頁面 → [[目標 id, 理由], …]（x_ 開頭是特別專案，cmd 是打開 ⌘K）
 const NEXT = {
-  home: [['plan', '下一池夠不夠吃天井'], ['cards', '卡片圖鑑與技能數值'], ['tut', '教學、站內助手與社群']],   // 活動總覽在主視覺與快速前往已經出現兩次
+  home: [['plan', '下一池夠不夠吃天井'], ['cards', '依團體、屬性與技能篩選每一張卡'], ['tut', '教學、AI 助手與社群'], ['gachasim', '抽之前先模擬機率'], ['collect', '勾選持有的卡，看收集進度'], ['res', '官方、社群與工具']],   // 首頁：已經在「快速前往」的入口不再重複列（見 discView）
   favs: [['home', '回到今天的總覽'], ['event', '看當期活動的進度']],
   notices: [['account', '登入狀態與同步'], ['settings', '要收哪些通知']],
   event: [['calc', '算還要打幾場才到目標'], ['rank', '看前百與各段榜線'], ['settings', '開推播，結算前不錯過']],
@@ -65,9 +65,9 @@ const NEXT = {
   account: [['settings', '外觀、伺服器與通知'], ['notices', '站內通知']],
   settings: [['account', '我的帳號'], ['updates', '最近上線了什麼']],
   admin: [['status', '系統狀態']],
-  tut: [['assistant', '直接問站內助手'], ['calc', '計算中心']],
+  tut: [['assistant', '直接問 AI 助手'], ['calc', '計算中心']],
   assistant: [['tut', '教學大全'], ['cmd', '全站搜尋（⌘K）']],
-  qa: [['tut', '教學大全'], ['assistant', '站內助手']],
+  qa: [['tut', '教學大全'], ['assistant', 'AI 助手']],
   whatsnew: [['updates', '最近上線了什麼'], ['cmd', '全站搜尋（⌘K）']],
   updates: [['whatsnew', '所有功能一覽'], ['home', '回到今天']],
   res: [['credits', '製作與致謝'], ['jpnow', '日服現況']],
@@ -122,8 +122,10 @@ export function discMembers() {
     discRoles() { const r = ls('sekai-roles'); return Array.isArray(r) ? r : null; },
     discView(s) {
       const roles = this.discRoles() || [];
+      const quick = s.page === 'home' && this.quickShown ? new Set(this.quickShown()) : null;   // 首頁的快速前往已經列了的不再推一次
       const rows = (NEXT[s.page] || [])
-        .filter(([id]) => id === 'cmd' || this.PAGES[id] || (this.EXTERNAL && this.EXTERNAL[id]) || id === 'x_intro' || id === 'x_standby');
+        .filter(([id]) => id === 'cmd' || this.PAGES[id] || (this.EXTERNAL && this.EXTERNAL[id]) || id === 'x_intro' || id === 'x_standby')
+        .filter(([id]) => !quick || !(quick.has(id) || (this.famOf && quick.has(this.famOf(id)))));
       const nextSteps = rows.slice(0, 3).map(([id, why], i) => ({ id, why, name: this.discName(id), ix: '→ ' + String(i + 1).padStart(2, '0') }));
       // 釘選：依角色的預設清單合併（最多 6 個）；沒選角色就不顯示
       const pins = []; roles.forEach(r => { const R = ROLES.find(x => x[0] === r); if (R) R[3].forEach(id => { if (pins.length < 6 && !pins.includes(id) && this.PAGES[id]) pins.push(id); }); });

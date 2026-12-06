@@ -83,15 +83,15 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 8px;b
 <body>
 <header>
   <a class="logo" href="./app.html" title="回到 SEKAI 資源中心" aria-label="回到 SEKAI 資源中心"><img src="./icons/icon-180.png" alt=""><span>資源中心</span></a>
-  <h1>帳號分析<small>角色・FC／AP・挑戰 Live・持卡・豆森</small></h1>
+  <h1>帳號分析<small>角色 · FC／AP · 挑戰 Live · 持卡 · 豆森</small></h1>
   <button class="ib" id="themeBtn" title="切換深淺色" aria-label="切換深淺色">◐</button>
 </header>
 <main>
   <div class="card">
     <div class="row">
       <div class="seg" id="srv" role="group" aria-label="伺服器"><button data-v="tw" aria-pressed="true">台服</button><button data-v="jp" aria-pressed="false">日服</button></div>
-      <input type="text" id="pid" inputmode="numeric" placeholder="Player ID（純數字）" style="flex:1;min-width:200px" aria-label="Player ID">
-      <input type="text" id="vs" inputmode="numeric" placeholder="比較對象的 ID（選填）" style="flex:1;min-width:180px" aria-label="比較對象的 Player ID">
+      <input type="text" id="pid" inputmode="numeric" placeholder="玩家 ID（純數字）" style="flex:1;min-width:200px" aria-label="玩家 ID">
+      <input type="text" id="vs" inputmode="numeric" placeholder="比較對象的玩家 ID（選填）" style="flex:1;min-width:180px" aria-label="比較對象的玩家 ID">
       <button class="btn pri" id="go">分析</button>
     </div>
     <p class="note" style="margin-top:8px">台服讀 HiSekai 的公開檔案（遊戲內「公開個人檔案」要開）；兩服都會再去 Haruki 工具箱讀公開 suite（玩家要在工具箱上傳過並允許公開 API）才有每首歌、每位角色與材料的細節。資料只在你的瀏覽器裡整理，不會上傳。</p>
@@ -105,7 +105,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 8px;b
     </div>
     <div class="pane on" id="p-ov"></div><div class="pane" id="p-ch"></div><div class="pane" id="p-sg"></div><div class="pane" id="p-cl"></div><div class="pane" id="p-cd"></div><div class="pane" id="p-ms"></div><div class="pane" id="p-vs"></div>
   </div>
-  <div class="card empty" id="intro"><b>填 Player ID 開始</b>自己的 ID 在遊戲右上角選單 → 個人檔案；查別人也可以，只讀公開資料。</div>
+  <div class="card empty" id="intro"><b>填玩家 ID 開始</b>自己的 ID 在遊戲右上角選單 → 個人檔案；查別人也可以，只讀公開資料。</div>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module">
@@ -122,7 +122,7 @@ let toastT; const toast = m => { const t = $('#toast'); t.textContent = m; t.cla
 const DIFFS = ['easy', 'normal', 'hard', 'expert', 'master', 'append'], DN = { easy: 'EASY', normal: 'NORMAL', hard: 'HARD', expert: 'EXPERT', master: 'MASTER', append: 'APPEND' };
 const UNIT = { ln: 'Leo/need', mmj: 'MORE MORE JUMP!', vbs: 'Vivid BAD SQUAD', wxs: 'Wonderlands×Showtime', n25: '25時，Nightcord見。', vs: 'VIRTUAL SINGER' };
 const CH = {}; CHARS.forEach(c => CH[c[0]] = { id: c[0], name: c[1], unit: c[2], color: c[3] });
-// 角色列表（角色等級、挑戰 Live、4★ 收集率）用官方 Q 版小人（同 js/app.js 的 charaSd），以前用的 character_select 是立繪裁切，圓框裡只看得到一角
+// 角色列表（角色等級、挑戰 Live、★4 收集率）用官方 Q 版小人（同 js/app.js 的 charaSd），以前用的 character_select 是立繪裁切，圓框裡只看得到一角
 const charImg = id => ASSET + '/character/character_sd_l/chr_sp_' + id + '.webp';
 const CONST = {}; try { (window.B30_CONSTS.charts || []).forEach(c => CONST[c.id + ':' + c.d] = c.c); } catch (e) {}
 const SONG = {}; SONGS.forEach(s => SONG[s.id] = s);
@@ -206,7 +206,7 @@ async function loadPlayer(id, srv, label) {
 async function go() {
   const id = ($('#pid').value.match(/\d{6,20}/g) || []).pop() || '', vs = ($('#vs').value.match(/\d{6,20}/g) || []).pop() || '';
   // 有填但格式不對（例如只有 5 位數）要分開說，不然看起來像沒填
-  if (!id) return toast($('#pid').value.trim() ? 'Player ID 是 6～20 位數字，請再確認' : '請填 Player ID');
+  if (!id) return toast($('#pid').value.trim() ? '玩家 ID 是 6～20 位數字，請再確認' : '請填玩家 ID');
   if (state.loading) return; state.loading = true; $('#err').hidden = true; $('#err').classList.remove('bad'); $('#go').disabled = true;
   try {
     state.A = await loadPlayer(id, SRV, '玩家');
@@ -245,7 +245,7 @@ function render() {
 }
 function hero(P) {
   const up = P.upload ? new Date(P.upload).toLocaleString() : '';
-  return '<div class="hero"><div style="flex:1;min-width:0"><div class="nm">' + esc(P.name) + '</div><div class="id">ID ' + esc(P.id) + (P.rank ? '・Rank ' + P.rank : '') + (P.twitter ? '・@' + esc(P.twitter) : '') + '</div>' + (P.word ? '<div class="dim2" style="font-size:12px;margin-top:4px">' + esc(P.word) + '</div>' : '') + '</div>' +
+  return '<div class="hero"><div style="flex:1;min-width:0"><div class="nm">' + esc(P.name) + '</div><div class="id">ID ' + esc(P.id) + (P.rank ? ' · Rank ' + P.rank : '') + (P.twitter ? ' · @' + esc(P.twitter) : '') + '</div>' + (P.word ? '<div class="dim2" style="font-size:12px;margin-top:4px">' + esc(P.word) + '</div>' : '') + '</div>' +
     '<div class="row"><span class="src ' + (P.hs ? 'ok' : 'no') + '" title="' + esc(P.hsErr || '') + '">' + (P.srv === 'tw' ? (P.hs ? '✓ HiSekai 公開檔案' : '✗ HiSekai') : '日服') + '</span><span class="src ' + (P.hk ? 'ok' : 'no') + '" title="' + esc(P.hkErr || '') + '">' + (P.hk ? '✓ Haruki suite' + (up ? '（' + up + ' 上傳）' : '') : '✗ Haruki suite') + '</span></div>' +
     '<div class="row"><button class="btn sm" id="copySum">複製摘要</button><button class="btn sm" id="shareImg">分享圖卡</button><button class="btn sm" id="shareBtn">分享連結</button><a class="btn sm" href="./app.html?page=lookup&luId=' + esc(P.id) + '">玩家查詢頁</a></div></div>' +
     (!P.hk ? '<p class="note" style="margin-top:8px">沒有 Haruki 公開 suite：歌曲、卡片、豆森材料與每位角色的挑戰分數需要它。玩家在 <a href="https://haruki.seiunx.com/" target="_blank" rel="noopener">Haruki 工具箱</a> 上傳遊戲資料並把 suite 設成「允許公開 API」後再查一次。</p>' : '');
@@ -276,7 +276,7 @@ function charsPane(P) {
   const max = Math.max(...list.map(c => c.rank)), units = {}; list.forEach(c => { (units[c.unit] = units[c.unit] || []).push(c.rank); });
   const uavg = Object.keys(units).map(u => ({ u, avg: units[u].reduce((a, b) => a + b, 0) / units[u].length, n: units[u].length })).sort((a, b) => b.avg - a.avg);
   const low = list.slice(-5).reverse();
-  return '<div class="card"><h2>角色等級 <span class="n">平均 ' + P.avgRank.toFixed(1) + '・最高 ' + max + '・最低 ' + list[list.length - 1].rank + '</span></h2><div class="tiles" style="margin-bottom:10px">' + uavg.map(x => '<div class="tile" style="border-left:4px solid var(--' + x.u + ')"><span>' + esc(UNIT[x.u] || x.u) + '</span><b>' + x.avg.toFixed(1) + '</b><small>' + x.n + ' 位平均</small></div>').join('') + '</div>' +
+  return '<div class="card"><h2>角色等級 <span class="n">平均 ' + P.avgRank.toFixed(1) + ' · 最高 ' + max + ' · 最低 ' + list[list.length - 1].rank + '</span></h2><div class="tiles" style="margin-bottom:10px">' + uavg.map(x => '<div class="tile" style="border-left:4px solid var(--' + x.u + ')"><span>' + esc(UNIT[x.u] || x.u) + '</span><b>' + x.avg.toFixed(1) + '</b><small>' + x.n + ' 位平均</small></div>').join('') + '</div>' +
     '<div class="chars">' + list.map(c => '<div class="ch"><img src="' + charImg(c.id) + '" alt="" loading="lazy"><div><b>' + esc(c.name) + '</b><div class="mb"><i style="width:' + (c.rank / max * 100) + '%;background:' + c.color + '"></i></div></div><div style="text-align:right"><span class="rk">' + c.rank + '</span>' + (c.exp != null ? '<small>EXP ' + n(c.exp) + '</small>' : '') + '</div></div>').join('') + '</div>' +
     '<p class="note" style="margin-top:10px">最低的五位：' + low.map(c => esc(c.name) + '（' + c.rank + '）').join('、') + '。角色等級每升一級綜合力加成就多一點，也是「不抽卡也能漲」的來源；多打這幾位的卡（任何難度都算）最有感。</p></div>';
 }
@@ -291,9 +291,9 @@ function songsPane(P) {
     const fcMax = Math.max(0, ...rows.filter(x => x.r >= 1).map(x => x.lv)), apMax = Math.max(0, ...rows.filter(x => x.r >= 2).map(x => x.lv));
     const hardestFC = rows.filter(x => x.r >= 1).sort((a, b) => key(b) - key(a)).slice(0, 6), hardestAP = rows.filter(x => x.r >= 2).sort((a, b) => key(b) - key(a)).slice(0, 6);
     const lvs = {}; rows.forEach(x => { const l = lvs[x.lv] = lvs[x.lv] || { t: 0, c: 0, fc: 0, ap: 0 }; l.t++; if (x.r >= 0) l.c++; if (x.r >= 1) l.fc++; if (x.r >= 2) l.ap++; });
-    const card = x => '<div class="sg"><img src="' + ASSET + '/music/jacket/' + x.s.jkt + '/' + x.s.jkt + '.webp" alt="" loading="lazy"><div style="min-width:0"><div class="t">' + esc(x.s.title) + '</div><div class="s">Lv ' + x.lv + (x.c != null ? '・定數 ' + x.c.toFixed(1) : '') + (x.r === -2 ? '・沒打過' : x.r === -1 ? '・未通關' : x.r === 0 ? '・已通關' : x.r === 1 ? '・FC' : '・AP') + (x.hs ? '・' + n(x.hs) : '') + '</div></div></div>';
+    const card = x => '<div class="sg"><img src="' + ASSET + '/music/jacket/' + x.s.jkt + '/' + x.s.jkt + '.webp" alt="" loading="lazy"><div style="min-width:0"><div class="t">' + esc(x.s.title) + '</div><div class="s">Lv ' + x.lv + (x.c != null ? ' · 定數 ' + x.c.toFixed(1) : '') + (x.r === -2 ? ' · 沒打過' : x.r === -1 ? ' · 未通關' : x.r === 0 ? ' · 已通關' : x.r === 1 ? ' · FC' : ' · AP') + (x.hs ? ' · ' + n(x.hs) : '') + '</div></div></div>';
     h += '<div data-d="' + d + '"' + (i === 1 ? '' : ' hidden') + '>' +
-      '<div class="card"><h2 class="d-' + d + '">' + DN[d] + ' <span class="n">' + rows.length + ' 首・FC ' + rows.filter(x => x.r >= 1).length + '・AP ' + rows.filter(x => x.r >= 2).length + '・最高 FC Lv ' + fcMax + '・最高 AP Lv ' + apMax + '</span></h2>' +
+      '<div class="card"><h2 class="d-' + d + '">' + DN[d] + ' <span class="n">' + rows.length + ' 首 · FC ' + rows.filter(x => x.r >= 1).length + ' · AP ' + rows.filter(x => x.r >= 2).length + ' · 最高 FC Lv ' + fcMax + ' · 最高 AP Lv ' + apMax + '</span></h2>' +
       '<table><thead><tr><th>等級</th><th class="num">曲數</th><th class="num">通關</th><th class="num">FC</th><th class="num">AP</th><th>FC 率</th></tr></thead><tbody>' + Object.keys(lvs).sort((a, b) => a - b).map(l => { const x = lvs[l]; return '<tr><td class="mono">Lv ' + l + '</td><td class="num">' + x.t + '</td><td class="num">' + x.c + '</td><td class="num">' + x.fc + '</td><td class="num">' + x.ap + '</td><td><div class="bar" style="height:7px;min-width:80px"><i style="width:' + (x.fc / x.t * 100) + '%;background:var(--acc)"></i><i style="width:' + (x.ap / x.t * 100) + '%;background:#c060c0;margin-left:-' + (x.ap / x.t * 100) + '%"></i></div></td></tr>'; }).join('') + '</tbody></table></div>' +
       '<div class="two"><div class="card"><h2>最容易補的下一首 FC <span class="n">' + rows.filter(x => x.r < 1 && x.un).length + ' 首還沒 FC</span></h2>' + (nextFC.length ? '<div class="songs">' + nextFC.map(card).join('') + '</div>' : '<p class="dim">全部 FC 了！</p>') + '</div>' +
       '<div class="card"><h2>最容易補的下一首 AP <span class="n">' + rows.filter(x => x.r === 1).length + ' 首 FC 但還沒 AP</span></h2>' + (nextAP.length ? '<div class="songs">' + nextAP.map(card).join('') + '</div>' : '<p class="dim">沒有「FC 但未 AP」的曲子。</p>') + '</div></div>' +
@@ -307,7 +307,7 @@ function chalPane(P) {
   const rows = ids.map(id => ({ id, name: CH[id].name, color: CH[id].color, score: (per[id] || {}).score || 0, done: (per[id] || {}).done || 0, total: CHAL_STAGES[id] || 0 })).sort((a, b) => b.score - a.score || b.done - a.done);
   const max = Math.max(1, ...rows.map(r => r.score)), sum = rows.reduce((s, r) => s + r.score, 0), doneSum = rows.reduce((s, r) => s + r.done, 0), totSum = rows.reduce((s, r) => s + r.total, 0);
   const hasScore = rows.some(r => r.score);
-  return '<div class="card"><h2>挑戰 Live <span class="n">' + (P.chal.best ? '最高 ' + n(P.chal.best.score) + '（' + esc((CH[P.chal.best.id] || {}).name || '') + '）・' : '') + (hasScore ? '26 位合計 ' + n(sum) + '・' : '') + '關卡 ' + n(doneSum) + '／' + n(totSum) + '</span></h2>' +
+  return '<div class="card"><h2>挑戰 Live <span class="n">' + (P.chal.best ? '最高 ' + n(P.chal.best.score) + '（' + esc((CH[P.chal.best.id] || {}).name || '') + '） · ' : '') + (hasScore ? '26 位合計 ' + n(sum) + ' · ' : '') + '關卡 ' + n(doneSum) + '／' + n(totSum) + '</span></h2>' +
     (hasScore ? '' : '<p class="note" style="margin-bottom:8px">每位角色的分數要有 Haruki 公開 suite；這裡先用公開檔案裡的關卡進度。</p>') +
     '<div class="chars">' + rows.map(r => '<div class="ch"><img src="' + charImg(r.id) + '" alt="" loading="lazy"><div><b>' + esc(r.name) + '</b><div class="mb"><i style="width:' + (r.score / max * 100) + '%;background:' + r.color + '"></i></div><small>關卡 ' + r.done + (r.total ? '／' + r.total : '') + '</small></div><div style="text-align:right"><span class="rk" style="font-size:14px">' + (r.score ? n(r.score) : '—') + '</span></div></div>').join('') + '</div>' +
     '<p class="note" style="margin-top:10px">挑戰 Live 每位角色每天一次，分數只跟該角色的卡與技能有關；關卡獎勵（水晶、素材）是固定的，進度落後的角色先推關最划算。</p></div>';
@@ -320,13 +320,13 @@ function cardsPane(P) {
   const four = {}; avail.filter(c => c[2] === 4).forEach(c => { const f = four[c[1]] = four[c[1]] || { t: 0, o: 0 }; f.t++; if (own.has(c[0])) f.o++; });
   const chRows = Object.keys(four).map(id => ({ id: +id, name: (CH[id] || {}).name || id, color: (CH[id] || {}).color || '#888', o: four[id].o, t: four[id].t })).sort((a, b) => (b.o / b.t) - (a.o / a.t) || b.o - a.o);
   return '<div class="card"><h2>卡片 <span class="n">持有 ' + n(P.cards.length) + '／' + n(avail.length) + '（' + pct(P.cards.length, avail.length) + '）</span></h2><div class="tiles">' + [4, 3, 9, 2, 1].filter(r => tot[r]).map(r => '<div class="tile"><span>' + RAR(r) + '</span><b>' + n(byR[r] || 0) + '<span style="font-size:12px"> ／' + n(tot[r]) + '</span></b><small>' + pct(byR[r] || 0, tot[r]) + '</small></div>').join('') + '<div class="tile"><span>專精 5</span><b>' + n(mr5) + '</b><small>專精合計 ' + n(mrSum) + '</small></div><div class="tile"><span>已特訓</span><b>' + n(tr) + '</b></div></div></div>' +
-    '<div class="card"><h2>各角色 4★ 收集率</h2><div class="chars">' + chRows.map(r => '<div class="ch"><img src="' + charImg(r.id) + '" alt="" loading="lazy"><div><b>' + esc(r.name) + '</b><div class="mb"><i style="width:' + (r.o / r.t * 100) + '%;background:' + r.color + '"></i></div></div><div style="text-align:right"><span class="rk" style="font-size:15px">' + r.o + '<span class="dim" style="font-size:11px">／' + r.t + '</span></span></div></div>').join('') + '</div></div>';
+    '<div class="card"><h2>各角色 ★4 收集率</h2><div class="chars">' + chRows.map(r => '<div class="ch"><img src="' + charImg(r.id) + '" alt="" loading="lazy"><div><b>' + esc(r.name) + '</b><div class="mb"><i style="width:' + (r.o / r.t * 100) + '%;background:' + r.color + '"></i></div></div><div style="text-align:right"><span class="rk" style="font-size:15px">' + r.o + '<span class="dim" style="font-size:11px">／' + r.t + '</span></span></div></div>').join('') + '</div></div>';
 }
 function matsPane(P) {
   if (!P.mats) return '<div class="card empty"><b>需要 Haruki 公開 suite</b>豆森材料庫存在那裡。</div>';
   const rows = P.mats.map(m => { const f = FIX_MATS[m.id] || ['素材 #' + m.id, '', '']; return { id: m.id, name: f[0], icon: f[1], rar: f[2], q: m.q, at: m.at }; }).sort((a, b) => b.q - a.q);
   const grp = {}; rows.forEach(r => (grp[r.rar] = grp[r.rar] || []).push(r));
-  return '<div class="card"><h2>豆森材料 <span class="n">' + rows.length + ' 種・<a href="./mystudio.html">豆森工作室</a> 算像素畫要多少</span></h2><table><thead><tr><th>素材</th><th class="num">庫存</th><th>最近取得</th></tr></thead><tbody>' + rows.map(r => '<tr><td><span class="mat">' + (r.icon ? '<img src="' + ASSET + '/mysekai/thumbnail/material/' + r.icon + '.webp" alt="" loading="lazy">' : '') + esc(r.name) + '</span></td><td class="num">' + n(r.q) + '</td><td class="dim" style="font-size:11px">' + (r.at ? new Date(r.at).toLocaleDateString() : '—') + '</td></tr>').join('') + '</tbody></table></div>';
+  return '<div class="card"><h2>豆森材料 <span class="n">' + rows.length + ' 種 · <a href="./mystudio.html">豆森工作室</a> 算像素畫要多少</span></h2><table><thead><tr><th>素材</th><th class="num">庫存</th><th>最近取得</th></tr></thead><tbody>' + rows.map(r => '<tr><td><span class="mat">' + (r.icon ? '<img src="' + ASSET + '/mysekai/thumbnail/material/' + r.icon + '.webp" alt="" loading="lazy">' : '') + esc(r.name) + '</span></td><td class="num">' + n(r.q) + '</td><td class="dim" style="font-size:11px">' + (r.at ? new Date(r.at).toLocaleDateString() : '—') + '</td></tr>').join('') + '</tbody></table></div>';
 }
 const METRICS = [
   ['玩家等級', P => P.rank], ['綜合力', P => P.power && P.power.total], ['卡片基礎綜合力', P => P.power && P.power.basic], ['區域道具加成', P => P.power && P.power.area], ['角色等級加成', P => P.power && P.power.charRank],

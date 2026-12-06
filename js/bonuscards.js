@@ -23,7 +23,7 @@ export function bcMembers() {
           chars: Array.from(new Set(e.chars.map(([cid]) => cid))).map(cid => this.charShort(cid) || this.charName(cid) || '#' + cid).join('、'), hasChars: e.chars.length > 0,   // WL 的虛擬歌手會按團各列一次，名字只寫一次
           cards: cards.map(c => ({ id: c[0], img: c[4] ? this.cardImg(c[4], c[2]) : '', n: c[5] || ('#' + c[0]), ch: this.charShort(c[1]) || this.charName(c[1]) || '', rar: c[2] === 9 ? '生日' : '★' + c[2],
             attrColor: (this.SM_ATTR[ATTRS[c[3]]] || ['', '#8b93ac'])[1], attrIc: this.attrIc(c[3]), at: this.ATTR_ZH[ATTRS[c[3]]] || '', rate: '+' + c[6] + '%' + (c[7] ? '（隊長 +' + c[7] + '%）' : ''), src: c[8] ? '活動商店' : '卡池',
-            label: (c[5] || '#' + c[0]) + '・' + (this.charName(c[1]) || '') + '・加成 +' + c[6] + '%', patch: JSON.stringify({ dbPick: { kind: 'card', id: c[0] } }) })),
+            label: (c[5] || '#' + c[0]) + ' · ' + (this.charName(c[1]) || '') + ' · 加成 +' + c[6] + '%', patch: JSON.stringify({ dbPick: { kind: 'card', id: c[0] } }) })),
           hasCards: cards.length > 0, noCards: !cards.length, patch: JSON.stringify({ eiId: e.id }) };
       });
       out.bcMore = n < list.length; out.bcMoreLabel = '再顯示 ' + Math.min(8, list.length - n) + ' 期（目前 ' + n + '／' + list.length + '）';

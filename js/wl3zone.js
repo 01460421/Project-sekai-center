@@ -50,10 +50,10 @@ export function wzMembers() {
       if (now < st) {
         const days = Math.ceil((st - now) / 86400000);
         out.wzState = srvN + ' WL3 第一期：' + nm(first);
-        out.wzStateSub = fdt(st) + ' 開跑（' + tzN + '）' + (!jp && first.twOff ? '・已公布' : !jp ? '・預估' : '');
+        out.wzStateSub = fdt(st) + ' 開跑（' + tzN + '）' + (!jp && first.twOff ? ' · 已公布' : !jp ? ' · 預估' : '');
         out.wzCount = '還有 ' + days + ' 天';
       } else if (curE) {
-        out.wzState = '進行中：' + evTag(curE) + '「' + nm(curE) + '」' + (curC ? '第 ' + curC[0] + ' 章・' + charN(curC[1]) + '（到 ' + fdt(CT(curC)[1]) + '）' : '（到 ' + fdt(T(curE)[1]) + '）');
+        out.wzState = '進行中：' + evTag(curE) + '「' + nm(curE) + '」' + (curC ? '第 ' + curC[0] + ' 章 · ' + charN(curC[1]) + '（到 ' + fdt(CT(curC)[1]) + '）' : '（到 ' + fdt(T(curE)[1]) + '）');
         out.wzCount = '';
       } else if (now > en) {
         out.wzState = srvN + ' WL3 已在 ' + fdy(en) + ' 全部結束；下面是完整的時程、榜線與限定卡。';
@@ -67,14 +67,14 @@ export function wzMembers() {
       out.wzLive = !!curE;
       // 只有台服 master 已排的期數算「已公布」，其餘是預測，講清楚
       const offN = E.filter(e => e.twOff).length;
-      out.wzRange = srvN + ' ' + fdy(st) + ' – ' + fdy(en) + (jp ? '' : (offN >= E.length ? '（全部已公布）' : offN ? '（前 ' + offN + ' 期已公布，之後為預測：日服加一年）' : '（預測：日服加一年）') + '・日服 ' + fdy(first.jpT[0]) + ' – ' + fdy(last.jpT[1]));
+      out.wzRange = srvN + ' ' + fdy(st) + ' – ' + fdy(en) + (jp ? '' : (offN >= E.length ? '（全部已公布）' : offN ? '（前 ' + offN + ' 期已公布，之後為預測：日服加一年）' : '（預測：日服加一年）') + ' · 日服 ' + fdy(first.jpT[0]) + ' – ' + fdy(last.jpT[1]));
       out.wzTzNote = jp ? '時間是日本時間（UTC+9）。' : '時間是台服時間（UTC+8）；台服 master 還沒有的期數照「日服同一時刻加一年」推估，逐期回測命中率見排程預測頁。';
 
       /* ---- 重點數字 ---- */
       const ch1 = E.find(e => !e.fin) || first, fin = E.find(e => e.fin) || last;
       const nCh = E.reduce((a, e) => a + e.ch.filter(c => c[1]).length, 0);
       out.wzStats = [
-        { k: '期數', v: E.length + ' 期・' + nCh + ' 章' },
+        { k: '期數', v: E.length + ' 期 · ' + nCh + ' 章' },
         { k: '總合力上限', v: ch1.cap ? this.n(ch1.cap) : '—' },
         { k: '後排支援隊', v: Z.supN + ' 張' },
         { k: '章節滿配', v: ch1.bAll + '%' },
@@ -112,7 +112,7 @@ export function wzMembers() {
         { k: '終章：主隊', v: '+' + fin.bMain + '%', n: 'WL3 限定卡每張 +' + fin.ec + '%（' + (fin.limMax == null ? '五張都算' : '最多計 ' + fin.limMax + ' 張') + '）、全角色 +' + fin.cb + '%、五色 +125%'
           + (shu.length ? '、混團 ' + shu.map(x => x[0]).join('／') + ' 團 +' + shu.map(x => x[1]).join('／') + '%（WL3 新增，VS 卡算 VIRTUAL SINGER）' : '')
           + '、隊長是限定卡 +' + fin.lead + '%、主稱號 +' + fin.title + '%。', p: 'wl3pow' },
-        { k: '終章：上限', v: (fin.skill != null ? '技能 +' + fin.skill + '%' : '') + (fin.doll != null ? '・玩偶 ' + fin.doll + '%' : ''), n: '終章期間單張卡的技能效果最多 +' + (fin.skill != null ? fin.skill : '—') + '%，MySekai 玩偶給的綜合力最多 ' + (fin.doll != null ? fin.doll : '—') + '%（平常 10%）。跑榜工作室的最佳化已經套用。', p: 'deckpro' },
+        { k: '終章：上限', v: (fin.skill != null ? '技能 +' + fin.skill + '%' : '') + (fin.doll != null ? ' · 玩偶 ' + fin.doll + '%' : ''), n: '終章期間單張卡的技能效果最多 +' + (fin.skill != null ? fin.skill : '—') + '%，MySekai 玩偶給的綜合力最多 ' + (fin.doll != null ? fin.doll : '—') + '%（平常 10%）。跑榜工作室的最佳化已經套用。', p: 'deckpro' },
         { k: '滿配合計', v: ch1.bAll + '%／' + fin.bAll + '%', n: '章節 ' + ch1.bMain + '＋' + ch1.bSup + '；終章 ' + fin.bMain + '＋' + fin.bSup + '（含主稱號）。', p: 'wl3pow' },
       ];
 

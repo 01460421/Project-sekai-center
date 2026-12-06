@@ -784,13 +784,13 @@ export function hzMembers() {
   HZ_GUIDE: [
     ['註冊 Haruki 工具箱帳號', '工具箱是 Team Haruki 的 Project SEKAI 資料服務；先註冊並登入。',
       [['註冊', 'https://haruki.seiunx.com/user/register'], ['登入', 'https://haruki.seiunx.com/user/login'], ['工具箱首頁', 'https://haruki.seiunx.com']]],
-    ['綁定並驗證台服帳號', '在「遊戲帳號綁定」新增台服（tw）的 Player ID，照指示把驗證碼貼進遊戲內的個性簽名，回主頁存好後再按驗證。已驗證的綁定才能授權給其他網站讀資料。',
+    ['綁定並驗證台服帳號', '在「遊戲帳號綁定」新增台服（tw）的玩家 ID，照指示把驗證碼貼進遊戲內的個性簽名，回主頁存好後再按驗證。已驗證的綁定才能授權給其他網站讀資料。',
       [['遊戲帳號綁定', 'https://haruki.seiunx.com/user/game-account-bindings']]],
     ['上傳遊戲資料（三選一）', '把你的遊戲資料（Suite，另可含 MySekai）上傳到工具箱；之後資料有變動再上傳一次，這裡按「重新同步」就會拿到新的。繼承碼上傳會讓工具箱用繼承碼代為登入，請自行評估。',
       [['繼承碼上傳', 'https://haruki.seiunx.com/upload-data?tab=inherit'], ['檔案上傳', 'https://haruki.seiunx.com/upload-data?tab=file'], ['iOS 模組上傳', 'https://haruki.seiunx.com/upload-data?tab=ios']]],
     ['自動上傳：iOS 模組與 HarukiProxy', '玩遊戲時自動上傳，資料最即時。iOS／iPadOS 在工具箱上傳頁的「iOS模組」分頁照指示設定；Android／Windows 用 HarukiProxy。',
       [['iOS 模組設定（工具箱）', 'https://haruki.seiunx.com/upload-data?tab=ios'], ['HarukiProxy 教程（Android／Windows）', 'https://neo.haruki.seiunx.com/haruki-proxy/']]],
-    ['開放給本站讀取（二選一）', '方法一：在遊戲帳號綁定裡，把 Suite 的「允許公開API訪問」打開（MySekai 選填），回本站填 Player ID 即可，不必登入。方法二：用 Haruki 帳號授權本站（不必公開），在「我的帳號」按「連結 Haruki 帳號」。',
+    ['開放給本站讀取（二選一）', '方法一：在遊戲帳號綁定裡，把 Suite 的「允許公開API訪問」打開（MySekai 選填），回本站填玩家 ID 即可，不必登入。方法二：用 Haruki 帳號授權本站（不必公開），在「我的帳號」按「連結 Haruki 帳號」。',
       [['開啟允許公開API訪問', 'https://haruki.seiunx.com/user/game-account-bindings']]],
     ['管理或撤銷授權', '不想讓本站再讀你的資料：在工具箱的「OAuth 授權」撤銷，或在本站「我的帳號」按「解除連結」；公開 API 則回綁定頁關掉。',
       [['OAuth 授權管理', 'https://haruki.seiunx.com/user/oauth-authorizations'], ['帳號設定', 'https://haruki.seiunx.com/user/settings']]],
@@ -1242,7 +1242,7 @@ export function hzMembers() {
     if (k === 'skill') tips.push('技能升級用技能升級譜（活動兌換所、商店），數量有限；★1～3 需要的技能 EXP 少，先補標準類的次數，★4 的留給組卡真的會用到的卡。');
     if (k === 'misc') {
       tips.push('這一群加起來實務上大概只值 1～2 級：貼圖靠角色等級與挑戰 Live 獎勵、服裝靠活動與卡池附贈、台詞靠多抽多用、Another Vocal 用虛擬幣換、區域道具要大量金幣與不可思議的種子，Lv10→11 還要祈願水滴解鎖上限（角色道具 5、團體／類型道具 15、虛擬歌手 6、初音未來每個世界 1；有月卡每月最多約 33 顆），Lv16 起要夢想水晶球（活動前 10,000 名，或轉換機祈願水滴 15＋硬幣 100 萬換 1 顆）、家具與無框畫要豆森素材。順手做就好，不要為了它們花資源。');
-      if (x.chal) tips.push('挑戰 Live：' + (x.chal.hs ? '最高分 ' + x.chal.hs.toLocaleString() : '還沒打過') + (x.chal.stage ? '・關卡 ' + x.chal.stage : '') + (x.chal.next ? '・下個分數獎勵 ' + x.chal.next.toLocaleString() + ' 分' : '・分數獎勵已全拿') + (x.chal.unclaimed ? '・有 ' + x.chal.unclaimed + ' 個獎勵還沒領' : '') + '。');
+      if (x.chal) tips.push('挑戰 Live：' + (x.chal.hs ? '最高分 ' + x.chal.hs.toLocaleString() : '還沒打過') + (x.chal.stage ? ' · 關卡 ' + x.chal.stage : '') + (x.chal.next ? ' · 下個分數獎勵 ' + x.chal.next.toLocaleString() + ' 分' : ' · 分數獎勵已全拿') + (x.chal.unclaimed ? ' · 有 ' + x.chal.unclaimed + ' 個獎勵還沒領' : '') + '。');
       if (x.dolls && x.dolls.length) tips.push('月卡玩偶：' + x.dolls.map(dl => dl.tw + ' ' + dl.type + (dl.round ? ' 輪 ' + dl.round : '') + (dl.now ? '（本月）' : '')).join('、') + ' 有' + name + '的玩偶（S／M／L 各算一件帶標籤的家具，也會觸發專屬對話）。');
     }
     return tips;
@@ -1254,7 +1254,7 @@ export function hzMembers() {
     const tsub = s.hzTrainTab || 'crank', msub = s.hzMysTab || 'res', hsub = s.hzHelpTab || 'guide';
     const chipOn = on => on ? { bg: 'var(--ink-grad)', fg: '#fff' } : { bg: 'var(--card-2)', fg: 'var(--text-2)' };
     /* 五大分頁：每個都附一句「這裡做什麼」，選中的那顆實心 */
-    const tabs = [['home', '總覽', '一眼看完'], ['deck', '組卡', '活動最佳隊伍'], ['train', '養成', '等級・加成・挑戰'], ['mys', 'MySekai', '資源・大門・唱片'], ['bag', '背包', '名片・稱號・資源・跑榜'], ['help', '說明', '教學與資源']]
+    const tabs = [['home', '總覽', '一眼看完'], ['deck', '組卡', '活動最佳隊伍'], ['train', '養成', '等級 · 加成 · 挑戰'], ['mys', 'MySekai', '資源 · 大門 · 唱片'], ['bag', '背包', '名片 · 稱號 · 資源 · 跑榜'], ['help', '說明', '教學與資源']]
       .map(([v, n, d]) => Object.assign({ v, n, d, on: tab === v, sub: tab === v ? 'rgba(255,255,255,.8)' : 'var(--text-3)', bd: tab === v ? 'transparent' : 'var(--border)' }, chipOn(tab === v)));
     const subChips = (list, cur) => list.map(([v, n]) => Object.assign({ v, n }, chipOn(cur === v)));
     const fmtT = t => { if (!t) return ''; const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
@@ -1279,10 +1279,10 @@ export function hzMembers() {
         this.hzSetTab(d.t, d.v || undefined); try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (err) {}
       },
       hzHas: !!meta, hzNone: !meta, hzSyncName: meta ? '重新同步' : '讀取我的資料',
-      hzWho: meta ? ((meta.name || '玩家') + (meta.rank ? '・等級 ' + meta.rank : '') + '・ID ' + meta.uid) : '',
+      hzWho: meta ? ((meta.name || '玩家') + (meta.rank ? ' · 等級 ' + meta.rank : '') + ' · ID ' + meta.uid) : '',
       hzWhen: meta ? '本機資料同步於 ' + fmtT(meta.at) + (meta.upload ? '（遊戲資料上傳於 ' + fmtT(meta.upload) + '）' : '') : '',
       hzCanOAuth: !!cfg.clientId, hzLinked: !!(s.hkTok && (s.hkTok.access || s.hkTok.refresh)),
-      hzUidIn: s.hkUid || (this.SRV === 'jp' ? '' : s.pid) || '', hzUidPh: (this.SRV === 'jp' ? '日服' : '台服') + ' Player ID 或工具箱網址', hzBusyImp: !!s.hkBusy, hzImpMsg: s.hkMsg || '',
+      hzUidIn: s.hkUid || (this.SRV === 'jp' ? '' : s.pid) || '', hzUidPh: (this.SRV === 'jp' ? '日服' : '台服') + ' 玩家 ID 或工具箱網址', hzBusyImp: !!s.hkBusy, hzImpMsg: s.hkMsg || '',
       hzMsg: s.hzMsg || '', hzHasMsg: !!s.hzMsg,
       onHzTab: e => this.hzSetTab(e.currentTarget.dataset.v),
       /* 資料新鮮度：遊戲資料上傳超過 24 小時就提醒重新上傳 */
@@ -1300,7 +1300,7 @@ export function hzMembers() {
       Object.assign(out, {
         hzEvOpts: [{ v: '', n: '不指定活動（只看分數與綜合力）' }].concat(evs.map(e => ({ v: String(e[0]), n: '#' + e[0] + ' ' + e[1] + '（' + (TYPE[e[2]] || e[2]) + '）' }))),
         hzEv: s.hzEv || '', hzIsWl: wl.length > 0,
-        hzWlOpts: wl.map(w => ({ v: String(w.gameCharacterId), n: '第 ' + w.chapterNo + ' 章・' + (chName[w.gameCharacterId] || '#' + w.gameCharacterId) })),
+        hzWlOpts: wl.map(w => ({ v: String(w.gameCharacterId), n: '第 ' + w.chapterNo + ' 章 · ' + (chName[w.gameCharacterId] || '#' + w.gameCharacterId) })),
         hzWlChar: s.hzWlChar || String((wl.find(w => w.chapterStartAt <= Date.now() && Date.now() <= w.aggregateAt) || wl[0] || {}).gameCharacterId || ''),
         hzLiveChips: [['multi', '多人'], ['solo', '單人'], ['auto', '自動']].map(([v, n]) => Object.assign({ v, n }, chipOn(live === v))),
         hzTargetChips: [['score', ev ? '活動 PT' : '分數'], ['power', '綜合力'], ['bonus', '加成'], ['skill', '技能']].map(([v, n]) => Object.assign({ v, n }, chipOn(target === v))),
@@ -1330,12 +1330,12 @@ export function hzMembers() {
           i, label: label || ('第 ' + (i + 1) + ' 名'),
           main: (Math.round(headline * 10) / 10).toLocaleString() + (unitOf[target] || ''),
           sub: [pt && ev ? '分數 ' + (d.live_score || 0).toLocaleString() : '', '綜合力 ' + (d.total_power || 0).toLocaleString(), ev ? '加成 ' + (Math.round((d.event_bonus_rate || 0) * 10) / 10) + '%' : '',
-            live === 'multi' ? '實效 ' + (Math.round((d.multi_live_score_up || 0) * 10) / 10) + '%' : ''].filter(Boolean).join('・'),
+            live === 'multi' ? '實效 ' + (Math.round((d.multi_live_score_up || 0) * 10) / 10) + '%' : ''].filter(Boolean).join(' · '),
           cards: (d.cards || []).map((c, k) => {
             const x = cards[c.card_id];
             return { id: c.card_id, img: x ? this.hzThumb(x[8], c.default_image === 'special_training' || (c.after_training && c.default_image !== 'original')) : '',
-              lead: k === 0, name: x ? (chName[x[1]] || '') + '・' + x[7] : '#' + c.card_id,
-              badge: 'Lv' + c.level + '・MR' + c.master_rank + '・SL' + c.skill_level + (ev ? '・+' + (Math.round((c.event_bonus_rate || 0) * 10) / 10) + '%' : '') };
+              lead: k === 0, name: x ? (chName[x[1]] || '') + ' · ' + x[7] : '#' + c.card_id,
+              badge: 'Lv' + c.level + ' · MR' + c.master_rank + ' · SL' + c.skill_level + (ev ? ' · +' + (Math.round((c.event_bonus_rate || 0) * 10) / 10) + '%' : '') };
           }),
         };
       };
@@ -1344,7 +1344,7 @@ export function hzMembers() {
       Object.assign(out, {
         hzHasRes: !!(R && decks.length), hzEmptyRes: !!(R && !decks.length),
         hzDecks: decks, hzHasCur: !!curRow, hzCur: curRow ? [curRow] : [],
-        hzResNote: R ? ((R.musicTitle ? '歌曲：' + R.musicTitle + '（' + String(R.diff || '').toUpperCase() + '）・' : '') + '搜尋 ' + Math.round(R.cost_ms || 0) + ' ms，總耗時 ' + ((R.ms || 0) / 1000).toFixed(1) + ' 秒') : '',
+        hzResNote: R ? ((R.musicTitle ? '歌曲：' + R.musicTitle + '（' + String(R.diff || '').toUpperCase() + '） · ' : '') + '搜尋 ' + Math.round(R.cost_ms || 0) + ' ms，總耗時 ' + ((R.ms || 0) / 1000).toFixed(1) + ' 秒') : '',
         hzSongRank: R && R.songs ? R.songs.slice(0, 8).map((m, i) => ({ i: i + 1, t: m.title || ('#' + m.music_id), d: String(m.difficulty || '').toUpperCase(),
           v: m.event_point != null ? Math.round(m.event_point).toLocaleString() + ' PT' : Math.round(m.live_score || 0).toLocaleString() + ' 分' })) : [],
         hzHasSongRank: !!(R && R.songs && R.songs.length),
@@ -1384,17 +1384,17 @@ export function hzMembers() {
         if (!r.mats || !r.mats.length) return '';
         const nm = m => (r.mys ? NM.mys[m.id] : NM.mat[m.id]) || ('素材 #' + m.id);
         const parts = r.mats.map(m => nm(m) + '×' + m.n.toLocaleString() + (m.have != null && m.lack > 0 ? '（缺 ' + m.lack.toLocaleString() + '）' : ''));
-        return '素材：' + parts.join('、') + (r.afford === true ? '・足夠' : '') + (r.est ? '（以最便宜的卡估）' : '') + (r.short > 0 ? '；持有的卡／可做的家具不夠做到門檻' : '')
+        return '素材：' + parts.join('、') + (r.afford === true ? ' · 足夠' : '') + (r.est ? '（以最便宜的卡估）' : '') + (r.short > 0 ? '；持有的卡／可做的家具不夠做到門檻' : '')
           + (/^master_rank/.test(r.type) ? '（心願碎片可用角色或團體專用碎片代替）' : '') + (r.picks && r.picks.length ? '　對象：' + r.picks.slice(0, 3).join('、') : '');
       };
       const cards = sel.map(cid => plans[cid]).filter(Boolean).map(p => {
         const x = p.extra || {}, name = chName[p.cid] || ('#' + p.cid), pct = p.need > 0 ? Math.min(100, Math.round(p.curExp / p.need * 100)) : 100;
         const steps = p.steps.slice(0, 6).map((st, i) => ({ i: String(i + 1), t: fill(st), a: aspectName[st.aspect] || '', p: (st.ex ? '累計 ' : '') + st.cur + ' / ' + st.nextNeed + '，還差 ' + st.remain, e: '+' + st.nextExp + ' EXP', src: SRC[st.src] || '', hasSrc: !!SRC[st.src], m: matTxt(st), hasM: !!matTxt(st), mFg: st.afford === false ? 'var(--accent-deep)' : 'var(--text-3)' }));
         const aspects = HZ_PLAN_ASPECTS.map(a => ({ k: a.k, n: a.n, note: a.note || '', hasNote: !!a.note,
-          rows: p.rows.filter(r => a.types.includes(r.type)).map(r => ({ t: fill(r), p: r.known ? ((r.ex ? '累計 ' : '') + r.cur + (r.nextNeed > 0 ? ' / ' + r.nextNeed : '・已做完')) : '進度未知', e: r.nextNeed > 0 ? '+' + r.nextExp + ' EXP' : '', src: SRC[r.src] || '', hasSrc: !!SRC[r.src], fg: r.known ? 'var(--text-2)' : 'var(--text-3)', m: matTxt(r), hasM: !!matTxt(r), mFg: r.afford === false ? 'var(--accent-deep)' : 'var(--text-3)' })),
+          rows: p.rows.filter(r => a.types.includes(r.type)).map(r => ({ t: fill(r), p: r.known ? ((r.ex ? '累計 ' : '') + r.cur + (r.nextNeed > 0 ? ' / ' + r.nextNeed : ' · 已做完')) : '進度未知', e: r.nextNeed > 0 ? '+' + r.nextExp + ' EXP' : '', src: SRC[r.src] || '', hasSrc: !!SRC[r.src], fg: r.known ? 'var(--text-2)' : 'var(--text-3)', m: matTxt(r), hasM: !!matTxt(r), mFg: r.afford === false ? 'var(--accent-deep)' : 'var(--text-3)' })),
           tips: this.hzPlanTips(a.k, p, x, name).map(t => ({ t })) }));
         const c = x.chal, R = p.route || {}, T = R.target || target;
-        const matsTotal = (R.mats || []).length ? '素材合計：' + R.mats.map(m => ((m.mys ? NM.mys[m.id] : NM.mat[m.id]) || ('素材 #' + m.id)) + '×' + m.n.toLocaleString() + (m.have != null && m.lack > 0 ? '（缺 ' + m.lack.toLocaleString() + '）' : '')).join('、') + ((R.mats || []).every(m => m.have != null) ? ((R.mats || []).some(m => m.lack > 0) ? '' : '・都夠') : '') : '';
+        const matsTotal = (R.mats || []).length ? '素材合計：' + R.mats.map(m => ((m.mys ? NM.mys[m.id] : NM.mat[m.id]) || ('素材 #' + m.id)) + '×' + m.n.toLocaleString() + (m.have != null && m.lack > 0 ? '（缺 ' + m.lack.toLocaleString() + '）' : '')).join('、') + ((R.mats || []).every(m => m.have != null) ? ((R.mats || []).some(m => m.lack > 0) ? '' : ' · 都夠') : '') : '';
         let nk = 0, nexp = 0; if (p.toLevel && p.toLevel.left > 0) for (const st of (R.rows || [])) { nexp += st.exp; nk++; if (nexp >= p.toLevel.left) break; }
         const nextLine = !p.toLevel ? '' : p.toLevel.left <= 0 ? '下一級：把已達成的任務領一領就升到 Lv' + (p.lv + 1) + '。' : (nk && nexp >= p.toLevel.left) ? '下一級：做完路線前 ' + nk + ' 項（+' + nexp + ' EXP）就升到 Lv' + (p.lv + 1) + '。' : '下一級還差 ' + p.toLevel.left + ' EXP。';
         const headline = !(P && P.has) ? '讀取遊戲資料後才有你的進度；下面先列各面向的門檻與建議。'
@@ -1416,7 +1416,7 @@ export function hzMembers() {
           gachaRows, hasGacha: gachaRows.length > 0, gachaNote,
           aiBusy: !!(A && A.busy), aiBtn: A && A.busy ? '助手思考中…（約 20～60 秒）' : '問 AI 完整策略（含抽卡）', aiNote: meOk ? '用掉一次 AI 額度；會把上面的資料和卡池、活動一起交給站內助手' : 'AI 建議要登入且帳號已核准才能用',
           aiHas: !!(A && A.text), aiHtml: A && A.text ? React.createElement('div', { dangerouslySetInnerHTML: { __html: this.mdLite(A.text) } }) : null, aiErr: (A && A.err) || '',
-          chal: c ? ('挑戰 Live：' + (c.hs ? '最高分 ' + c.hs.toLocaleString() : '還沒打過') + (c.stage ? '・關卡 ' + c.stage : '') + (c.next ? '・下個獎勵 ' + c.next.toLocaleString() + ' 分' : '・獎勵已全拿') + (c.unclaimed ? '・' + c.unclaimed + ' 個獎勵沒領' : '')) : '',
+          chal: c ? ('挑戰 Live：' + (c.hs ? '最高分 ' + c.hs.toLocaleString() : '還沒打過') + (c.stage ? ' · 關卡 ' + c.stage : '') + (c.next ? ' · 下個獎勵 ' + c.next.toLocaleString() + ' 分' : ' · 獎勵已全拿') + (c.unclaimed ? ' · ' + c.unclaimed + ' 個獎勵沒領' : '')) : '',
           hasChal: !!c, unknown: P && P.has && !p.hasMission && p.unknown ? p.unknown + ' 項任務的進度公開 API 沒給（標「未知」），數字請到工具箱看；標「推算」的是從持卡、區域道具、家具算的。' : '', hasUnknown: !!(P && P.has && !p.hasMission && p.unknown) };
       });
       const rank = ((P && P.rank) || []).slice(0, 8).map((r, i) => ({ i: String(i + 1), cid: String(r.cid), n: chName[r.cid] || ('#' + r.cid), lv: 'Lv ' + r.lv,
@@ -1448,7 +1448,7 @@ export function hzMembers() {
       if (T && sub === 'leader') {
         const L = T.leaders;
         out.hzLeaderNote = '一般隊長次數上限 ' + L.maxPlay.toLocaleString() + '；EX 等級封頂需累計 ' + L.maxEx.toLocaleString() + ' 次';
-        out.hzLeaderRows = L.rows.map(r => ({ n: nm(r.cid), play: r.play.toLocaleString(), ex: 'EX Lv' + r.exLv + '・' + r.exCount.toLocaleString(), w: (L.maxPlay ? Math.min(100, Math.round(r.play / L.maxPlay * 100)) : 0) + '%' }));
+        out.hzLeaderRows = L.rows.map(r => ({ n: nm(r.cid), play: r.play.toLocaleString(), ex: 'EX Lv' + r.exLv + ' · ' + r.exCount.toLocaleString(), w: (L.maxPlay ? Math.min(100, Math.round(r.play / L.maxPlay * 100)) : 0) + '%' }));
       }
       if (T && sub === 'bond') {
         out.hzBondNote = T.bonds.rows.length ? '共 ' + T.bonds.rows.length + ' 組，羈絆等級上限 ' + T.bonds.maxLv : '還沒有羈絆資料';
@@ -1456,8 +1456,8 @@ export function hzMembers() {
       }
       if (T && sub === 'power') {
         const P = T.power;
-        out.hzPowChars = P.chars.slice().sort((a, b) => b.total - a.total || a.cid - b.cid).map(c => ({ n: nm(c.cid), v: pct(c.total), d: '區域 ' + pct(c.area) + '・等級 ' + pct(c.rank) + (c.fix ? '・家具 ' + pct(c.fix) : '') }));
-        out.hzPowUnits = P.units.map(u => ({ n: UN[u.u] || u.u, v: pct(u.total), d: '區域 ' + pct(u.area) + (u.gate ? '・大門 ' + pct(u.gate) : '') }));
+        out.hzPowChars = P.chars.slice().sort((a, b) => b.total - a.total || a.cid - b.cid).map(c => ({ n: nm(c.cid), v: pct(c.total), d: '區域 ' + pct(c.area) + ' · 等級 ' + pct(c.rank) + (c.fix ? ' · 家具 ' + pct(c.fix) : '') }));
+        out.hzPowUnits = P.units.map(u => ({ n: UN[u.u] || u.u, v: pct(u.total), d: '區域 ' + pct(u.area) + (u.gate ? ' · 大門 ' + pct(u.gate) : '') }));
         out.hzPowAttrs = P.attrs.map(a => ({ n: AT[a.a] || a.a, v: pct(a.total), d: '區域道具' }));
       }
       if (T && sub === 'chal') {
@@ -1468,7 +1468,7 @@ export function hzMembers() {
         out.hzAreaBusy = !!s.hzAreaBusy; out.hzAreaBtn = s.hzAreaBusy ? '計算中…' : (A ? '重新計算' : '依目前隊伍算最划算的升級');
         out.hzAreaHas = !!(A && A.length); out.hzAreaEmpty = !!(A && !A.length);
         out.hzAreaRows = (A || []).slice(0, 20).map((x, i) => ({ i: i + 1, n: (areaName[x.area_item_id] || ('道具 #' + x.area_item_id)) + ' → Lv' + x.next_level,
-          c: [(x.cost && x.cost.coin ? x.cost.coin.toLocaleString() + ' 金幣' : ''), (x.cost && x.cost.seed ? x.cost.seed + ' 不可思議的種子' : ''), (x.cost && x.cost.szk ? x.cost.szk + ' 祈願水滴' : '')].filter(Boolean).join('・'),
+          c: [(x.cost && x.cost.coin ? x.cost.coin.toLocaleString() + ' 金幣' : ''), (x.cost && x.cost.seed ? x.cost.seed + ' 不可思議的種子' : ''), (x.cost && x.cost.szk ? x.cost.szk + ' 祈願水滴' : '')].filter(Boolean).join(' · '),
           v: '+' + Math.round(x.power || 0).toLocaleString() + ' 綜合力' }));
         out.onHzAreaRun = () => this.hzAreaRun();
       }
@@ -1546,7 +1546,7 @@ export function hzMembers() {
             });
             const sp = hzMapPos(mp.site, 0, 0);
             return { n: (site[mp.site] || {}).name || ('場所 ' + mp.site), img: 'img/mysekai/site-' + mp.site + '.webp', spL: sp.l, spT: sp.t,
-              cnt: mp.points.length + ' 個採集點・' + mp.points.filter(p => p.left > 0).length + ' 個還有資源', marks, empty: !marks.length };
+              cnt: mp.points.length + ' 個採集點 · ' + mp.points.filter(p => p.left > 0).length + ' 個還有資源', marks, empty: !marks.length };
           });
           out.hzMysHasMaps = out.hzMysMaps.length > 0;
           out.onHzMapAll = () => this.setState({ hzMapAll: !this.state.hzMapAll });
@@ -1585,7 +1585,7 @@ export function hzMembers() {
       out.onHzBagRefresh = () => { this._hzBagP = null; this.setState({ hzBag: null, hzBagRanks: null }, () => this.hzBagBuild()); };
       if (Y && Y.has) {
         const dt = t => { if (!t) return ''; const d = new Date(t); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); };
-        const honorView = h => ({ name: h.group && h.group !== h.name ? h.group + '・' + h.name : h.name, lv: 'Lv.' + h.level + (h.max > 1 ? '／' + h.max : ''), at: dt(h.at), typeName: h.typeName,
+        const honorView = h => ({ name: h.group && h.group !== h.name ? h.group + ' · ' + h.name : h.name, lv: 'Lv.' + h.level + (h.max > 1 ? '／' + h.max : ''), at: dt(h.at), typeName: h.typeName,
           bg: h.bg ? A + '/honor/' + h.bg + '/degree_main.webp' : '', rk: h.rank ? A + '/honor/' + h.rank + '/rank_main.webp' : '', hasBg: !!h.bg, hasRk: !!h.rank, bonds: !!h.bonds, word: h.word || '',
           c1: h.c1 ? this.charaSd(h.c1) : '', c2: h.c2 ? this.charaSd(h.c2) : '' });
         ['card', 'honor', 'res', 'event', 'music', 'stat', 'raw'].forEach(k => { out['hzBagIs' + k.charAt(0).toUpperCase() + k.slice(1)] = bsub === k; });
@@ -1593,7 +1593,7 @@ export function hzMembers() {
         out.hzBagUpload = P.upload ? '資料時間 ' + fmtT(P.upload > 1e12 ? P.upload : P.upload * 1000) : '';
         if (bsub === 'card') {
           out.hzBagCard = { name: P.name || '（暱稱不在公開資料裡）', rank: P.rank ? 'Rank ' + P.rank : '', uid: P.uid, word: P.word || '（沒有自我介紹）', twitter: P.twitter ? '@' + P.twitter : '', img: lc ? this.cardImg(lc[8], lc[2]) : '', hasImg: !!lc, deckName: P.deckName,
-            custom: P.custom.join('、'), hasCustom: P.custom.length > 0, frames: P.frames.map(f => ({ n: f.name + (f.chara ? '・' + (chName[f.chara] || '#' + f.chara) : ''), img: f.chara ? this.charaSd(f.chara) : '', status: f.status === 'first' ? '使用中' : '' })), hasFrames: P.frames.length > 0,
+            custom: P.custom.join('、'), hasCustom: P.custom.length > 0, frames: P.frames.map(f => ({ n: f.name + (f.chara ? ' · ' + (chName[f.chara] || '#' + f.chara) : ''), img: f.chara ? this.charaSd(f.chara) : '', status: f.status === 'first' ? '使用中' : '' })), hasFrames: P.frames.length > 0,
             honors: P.honors.map(honorView), hasHonors: P.honors.length > 0, hasMoney: !!P.money,
             money: P.money ? [['付費水晶', P.money.charged], ['免費水晶', P.money.free], ['金幣', P.money.coin], ['虛擬幣', P.money.vcoin]].map(([n, v]) => ({ n, v: this.n(v) })) : [],
             tiles: [['卡片', this.n(P.cards)], ['稱號', this.n(P.honorsN)], ['羈絆稱號', this.n(P.bondsN)], ['最高角色等級', this.n(P.charaMax)]].map(([n, v]) => ({ n, v })) };
@@ -1604,7 +1604,7 @@ export function hzMembers() {
           out.hzHonorTypes = types.map(([v, n, c]) => Object.assign({ v, n: n + ' ' + c }, chipOn(typ === v)));
           const list = Hs.list.filter(h => typ === 'all' || (h.type || 'other') === typ);
           out.hzHonorRows = list.slice(0, more).map(honorView); out.hzHonorMoreN = list.length - more; out.hzHonorHasMore = list.length > more;
-          out.hzHonorSum = '持有 ' + this.n(Hs.list.length) + ' 個稱號（master 共 ' + this.n(Hs.total) + '）・羈絆稱號 ' + this.n(Hs.bonds.length) + '／' + this.n(Hs.bondsTotal);
+          out.hzHonorSum = '持有 ' + this.n(Hs.list.length) + ' 個稱號（master 共 ' + this.n(Hs.total) + '） · 羈絆稱號 ' + this.n(Hs.bonds.length) + '／' + this.n(Hs.bondsTotal);
           out.hzBondRows = Hs.bonds.map(b => ({ n: b.name, lv: 'Lv.' + b.level + (b.max > 1 ? '／' + b.max : ''), at: dt(b.at), c1: b.c1 ? this.charaSd(b.c1) : '', c2: b.c2 ? this.charaSd(b.c2) : '' }));
           out.onHzHonorType = e => this.setState({ hzHonorType: e.currentTarget.dataset.v, hzHonorMore: 80 });
           out.onHzHonorMore = () => this.setState({ hzHonorMore: (+this.state.hzHonorMore || 80) + 120 });
@@ -1615,7 +1615,7 @@ export function hzMembers() {
           out.hzBagMoney = P.money ? [['付費水晶', P.money.charged], ['免費水晶', P.money.free], ['金幣', P.money.coin], ['虛擬幣', P.money.vcoin]].map(([n, v]) => ({ n, v: this.n(v) })) : [];
           out.hzBagMats = R.mats.map(g => ({ n: g.name, cnt: g.n + ' 種', items: g.items.map(it => ({ n: it.name, q: '×' + this.n(it.q), img: A + '/thumbnail/material/material' + it.id + '.webp' })) }));
           out.hzBagMys = R.mys.map(it => ({ n: it.name, q: '×' + this.n(it.q), img: it.icon ? A + '/mysekai/thumbnail/material/' + it.icon + '.webp' : '', c: it.rare === 2 ? '#7c3aed' : it.rare === 1 ? '#dc2626' : 'var(--text-2)', w: it.rare ? 800 : 600 }));
-          out.hzBagHasMys = R.mys.length > 0; out.hzBagResSum = '素材 ' + this.n(R.matN) + ' 種・豆森素材 ' + this.n(R.mysN) + ' 種';
+          out.hzBagHasMys = R.mys.length > 0; out.hzBagResSum = '素材 ' + this.n(R.matN) + ' 種 · 豆森素材 ' + this.n(R.mysN) + ' 種';
         }
         if (bsub === 'event') {
           const Ev = Y.events, RK = s.hzBagRanks || {};

@@ -1495,7 +1495,7 @@
             <sc-if value="{{ carFBgShow }}">
               <div class="car-card" style="margin-bottom:12px;overflow:hidden">
                 <button type="button" onClick="{{ onCarFSetSec }}" data-sec="__bgimg" aria-expanded="{{ carFBgExp }}" style="display:flex;align-items:center;gap:10px;width:100%;padding:14px 18px;border:none;background:transparent;color:var(--ink);cursor:pointer;font-family:inherit;text-align:left">
-                  <span style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:14px;font-weight:800">班表插畫</span><span style="padding:1px 9px;border-radius:999px;background:color-mix(in oklab,var(--accent) 12%,var(--card));color:var(--accent-deep);font-size:11px;font-weight:800;white-space:nowrap">美圖背景・多張輪換</span></span>
+                  <span style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:14px;font-weight:800">班表插畫</span><span style="padding:1px 9px;border-radius:999px;background:color-mix(in oklab,var(--accent) 12%,var(--card));color:var(--accent-deep);font-size:11px;font-weight:800;white-space:nowrap">美圖背景 · 多張輪換</span></span>
                   <span style="flex:none;font-size:12px;font-weight:700;color:var(--text-3)">{{ carFBgSum }} {{ carFBgArrow }}</span>
                 </button>
                 <sc-if value="{{ carFBgOpen }}">
@@ -1808,7 +1808,7 @@
                         <span style="font-size:13px;font-weight:800;color:var(--accent-deep)">排班規則摘要</span>
                         <span style="font-size:11px;font-weight:700;color:var(--text-3)">依目前設定 · {{ g.sumTag }}</span>
                       </div>
-                      <sc-for list="{{ g.sum }}" as="t"><div style="display:flex;gap:6px;font-size:13px;line-height:1.7;color:var(--text-2);overflow-wrap:anywhere"><span style="flex:none;color:var(--accent-deep)">・</span><span style="min-width:0">{{ t.t }}</span></div></sc-for>
+                      <sc-for list="{{ g.sum }}" as="t"><div style="display:flex;gap:6px;font-size:13px;line-height:1.7;color:var(--text-2);overflow-wrap:anywhere"><span style="flex:none;color:var(--accent-deep)"> · </span><span style="min-width:0">{{ t.t }}</span></div></sc-for>
                     </div>
                   </sc-if>
                   <sc-for list="{{ g.rows }}" as="r">

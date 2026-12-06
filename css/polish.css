@@ -122,7 +122,8 @@ body{font-variant-emoji:text}
   .more-sheet button[data-p][style*="box-shadow"]{box-shadow:none!important}
 }
 
-/* ===================== 2026/12 UI 細節審查（版面與元件）=====================
+/* ===================== 2026/12 UI 細節審查（版面與元件）==============
+
    共用元件與規則都集中在這裡（app.html 有首屏預算）：線條 chevron、提醒鈕、主視覺標籤、區塊標題、卡池卡片、格線不留孤兒格、
    觸控 44px、說明字至少 12px。這一段不放在 @layer 裡：要蓋過 app.html 內嵌樣式，選擇器都比原本的多一層。 */
 :root{
@@ -339,3 +340,34 @@ iframe[data-ok]+.ifr-sk{display:none}
 :root .ei-rk{font-family:inherit;letter-spacing:0}
 .cal-add:not([open])>summary .chv{transform:none}.cal-add[open]>summary .chv{transform:rotate(180deg)}
 .wls-ev[aria-expanded="false"]>.chv{transform:none}.wls-ev[aria-expanded="true"]>.chv{transform:rotate(180deg)}
+=======
+/* ===== 用字與排版一致（UI 細節審查 A 組）===== */
+/* 等寬字只給數字：--font-num 以前整串套 JetBrains Mono，「World Link」「第 188 期」「78% elapsed」的英文字母也被拉成等寬、字距很鬆。
+   這個字族只涵蓋數字與數字符號（unicode-range），字母、中文自動落回內文字體；文青、舞台等版本自己的 --font-num 不受影響 */
+@font-face{font-family:'Num Mono';font-style:normal;font-weight:400 800;font-display:swap;src:url(https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPxDcwg.woff2) format('woff2');unicode-range:U+0025,U+002B-002F,U+0030-003A,U+2212}
+:root{--font-num:'Num Mono',var(--font-sans,system-ui),sans-serif}
+/* 英日介面的底部欄：字距歸零、不換行（短字在 js/app.js 的 dockL） */
+:root:is([lang=en],[lang=ja]) .dock-bar button{letter-spacing:0!important;white-space:nowrap}
+/* 引導第一步沒有「上一步」：按鈕停用並收起（佔位留著，按鈕列不跳） */
+.guide-prev[disabled]{visibility:hidden}
+/* 問卷入口：頁首與側欄只在按過「之後再說」後出現（js/overlay.js 掛 .sv-later），平常首頁卡片＋「更多」一處就夠 */
+:root:not(.sv-later) :is(.hd-sv,.side-nav .sv-side){display:none!important}
+/* 遊戲通知標題是遊戲原文：只在英日介面說明一句 */
+:root:not([lang=en]):not([lang=ja]) .hn-src{display:none}
+/* 開站畫面的站徽與站名一開始就看得到（以前淡入，0.3 秒時整頁只有底色） */
+#boot>div{animation:none!important}
+/* 語言提示：手機滿寬（左右 16px），按鈕不斷行 */
+.lang-hint button{white-space:nowrap;min-height:40px}
+@media (max-width:900px){.lang-hint{left:16px!important;right:16px;max-width:none!important;flex-wrap:wrap;row-gap:8px}.lang-hint>span{flex:1 1 100%}.lang-hint button{flex:1}}
+/* 字級下限：輔助資訊至少 11px（難度色條、NEW 小標以前 9.5～10px）；首頁主視覺的小字 12px */
+.sc-page :is([style*="font-size:9px"],[style*="font-size: 9px"],[style*="font-size:9.5px"],[style*="font-size: 9.5px"],[style*="font-size:10px"],[style*="font-size: 10px"],[style*="font-size:10.5px"],[style*="font-size: 10.5px"]):not([aria-hidden="true"] *){font-size:11px!important}
+.moyu-ad .my-bd i,.nav-tag,.new.new-q,.skin-opt-n small{font-size:11px!important}
+.se-hero :is([style*="font-size:11px"],[style*="font-size: 11px"]){font-size:12px!important}
+/* 中文小標不加大字距（「進 行 中 的 活 動」看起來像斷字）：英日介面與舞台版的英文小標照舊 */
+:root:not([lang=en]):not([lang=ja]):not(.skin-stage) :is(.nav-gh>button,.mk-h,.moyu-ad .my-ey,.car-gh,.sei-sub,.bot-eyebrow,.wz-k,.srv-h,.skin-pick-cap,[style*="letter-spacing:2px"],[style*="letter-spacing: 2px"],[style*="letter-spacing:2.4px"],[style*="letter-spacing: 2.4px"],[style*="letter-spacing:1.5px"],[style*="letter-spacing: 1.5px"],[style*="letter-spacing:1px"],[style*="letter-spacing: 1px"]){letter-spacing:.04em!important}
+/* 引導視窗：每一步同樣高、按鈕列貼底，連按「下一步」手指不用移動 */
+.guide-dlg{display:flex!important;flex-direction:column;min-height:min(560px,calc(100dvh - max(32px,16vh)))}
+.guide-dlg>:last-child{margin-top:auto!important;padding-top:14px}
+/* 側欄搜尋：跟首頁同一句「搜尋功能、歌曲、角色」，一行放得下（⌘K 提示在首頁搜尋列與搜尋視窗裡都有） */
+.side-top>button>span:first-of-type{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-top>button>span:last-child:not(:first-of-type){display:none}
