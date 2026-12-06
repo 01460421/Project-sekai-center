@@ -71,6 +71,8 @@ AI_OPS_USER = "20"
 # Workers 的出口 IP 是共用的，偶爾會被別人用光；用 `wrangler secret put GITHUB_TOKEN` 放一把只讀 public repo 的
 # fine-grained token（不需要任何權限勾選）就穩了。拿不到時沿用上一次的結果，不會誤報。
 # 匿名使用統計（src/telemetry.js）：/t 收、/admin/tele 看；原始列 90 天後自動刪。
+# 錯誤週報（src/teleweekly.js）：GET /tele/weekly?days=7，管理員登入或帶 x-weekly-token。給 GitHub Actions 用的金鑰
+# `wrangler secret put ERROR_WEEKLY_TOKEN`（或在網站後台「金鑰」貼上），同一串存成 repo secret ERROR_WEEKLY_TOKEN。
 
 # Haruki（Team-Haruki）串接，見 src/haruki.js：
 # - HARUKI_API_BASE：公開 API 的台服根路徑（HiSekai 掛掉時的排名備援）。

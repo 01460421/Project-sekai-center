@@ -30,11 +30,13 @@ import { handleHaruki, handleHarukiBot, harukiLive } from './haruki.js';
 import { dueTasks, finishTask, addEvent, claimTask, reclaimStaleTasks } from './db.js';
 import { runApplyReview } from './review.js';
 import { handleTelemetry, teleMaintain, stateGet, stateSet } from './telemetry.js';
+import { handleTeleWeekly } from './teleweekly.js';
 import { handleContrib } from './contrib.js';
 import { handleLyrics, handleAsr, handleAlign, handleAsrList, handleLyricsFix, handleParts } from './lyrics.js';
 import { injectSecrets } from './secrets.js';
 import { runAsrJob } from './asrjob.js';
 import { handleSurvey } from './survey.js';
+import { handleReport } from './report.js';
 import { handleSupportBot } from './supportbot.js';
 import { handleYtInst, runYtInst } from './ytinst.js';
 import { checkPipeline, pipelineStatus } from './pipeline.js';
@@ -402,6 +404,8 @@ export default {
     }
     /* 匿名使用統計與前端錯誤回報：不帶 cookie、text/plain、只收本站 Origin（telemetry.js） */
     if (p === '/t') return handleTelemetry(req, env, url);
+    /* 錯誤週報：/t 收到的前端錯誤正規化後分組（管理員登入或 x-weekly-token 機器金鑰，見 teleweekly.js） */
+    if (p === '/tele/weekly') return handleTeleWeekly(req, env, url, () => currentUser(req, env));
     /* 玩家榜線回報（群眾榜線）：POST 收一筆、GET 給這一期每個人最新的點（contrib.js） */
     if (p === '/contrib') return handleContrib(req, env, url);
     /* 練歌房：歌詞的繁中翻譯＋羅馬拼音（LRCLIB 的歌詞 id → AI 翻一次、存 D1，見 lyrics.js） */
@@ -410,6 +414,8 @@ export default {
     if (p === '/lyrics/asr') return handleAsr(req, env, url);
     /* 首頁的二選一問卷：匿名收答案（survey.js） */
     if (p === '/survey') return handleSurvey(req, env);
+    /* 站內「回報問題」：POST 收一筆（匿名、IP 只存雜湊、限流）；/report/list、/report/<id> 是管理員看的（report.js） */
+    if (p === '/report' || p.startsWith('/report/')) return handleReport(req, env, url, () => currentUser(req, env));
     /* 練歌房：已經辨識好的清單（只有音檔名／影片 id，給「已辨識」篩選用） */
     if (p === '/lyrics/asr-list') return handleAsrList(req, env);
     /* 練歌房：完整版伴奏影片（YouTube Data API 搜到的，見 ytinst.js） */
