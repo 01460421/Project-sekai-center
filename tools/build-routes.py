@@ -41,6 +41,10 @@ def tables():
     return nav, spaces, hubs, slug, pages
 
 
+# 不做分享預覽的頁（同 tools/build-og.mjs）：管理後台不該有公開預覽，爬蟲照一般頁面拿 app.html
+NO_SHARE = ('admin', 'hubCom')
+
+
 def paths():
     """{頁 id: 新路徑}，跟 js/app.js 的 pathOf() 同一套規則"""
     nav, spaces, hubs, slug, pages = tables()
@@ -82,6 +86,8 @@ def main():
     share = []
     by_path = {}
     for p, path in P.items():
+        if p in NO_SHARE:
+            continue
         if path != '/' and path != '/' + p:
             by_path[path] = p
     for path, p in sorted(by_path.items(), key=lambda x: -len(x[0])):

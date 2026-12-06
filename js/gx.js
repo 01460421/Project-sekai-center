@@ -212,7 +212,7 @@ function petSync() {
   if (!APP) return;
   const on = swOn('pet');
   if (PET) { if (on) PET.mount(APP, { onClose: () => swSet('pet', false) }); else PET.unmount(); return; }
-  if (on && !petP) petP = import(new URL('/js/pet.js?v=81fb307aa6', location.origin).href).then(m => { PET = m; petSync(); }).catch(() => { petP = null; });
+  if (on && !petP) petP = import(new URL('/js/pet.js?v=9f59698b66', location.origin).href).then(m => { PET = m; petSync(); }).catch(() => { petP = null; });
 }
 /* ---------- 推角主題＋推角專屬頁入口（推角存在 localStorage['sekai-oshi']＝角色 id；頁面本體在 js/oshi.js，點了才載） ----------
    · 有選推角、而且快速開關的「團體遊戲元素」開著：側欄與空白狀態的 Q 版固定是推角，團徽／背景用推角所屬團，
@@ -378,11 +378,12 @@ export function boot(app) {
   try { tplBoot(); } catch (e) {}
   import(new URL('/js/overlay.js?v=f0cdfda315', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 浮動層協調：彈窗排隊（一次一個、一次造訪最多兩個）＋底部浮動元件自動錯開
   // 錯誤訊息（講清楚原因＋重試／回報）與離線提示：包住主程式的 _toast，主程式本身不加字
-  const em = import(new URL('/js/errmsg.js?v=41fb9ec3d3', location.origin).href).then(m => { m.mount(app); return m; });
+  const em = import(new URL('/js/errmsg.js?v=cc88c45ab3', location.origin).href).then(m => { m.mount(app); return m; });
   em.catch(() => {});
   later(() => import(new URL('/js/haptics.js?v=1f6bd48210', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 震動回饋：語意化（選取／開關／成功／錯誤…）、節流、設定頁「震動回饋」；app._haptic 改由它接手
-  import(new URL('/js/amp.js?v=90fd0b07f0', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
-  later(() => import(new URL('/js/gloss.js?v=3fa947e6a3', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 術語後面的小問號（點了跳教學）
+  import(new URL('/js/amp.js?v=b708a302cc', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
+  later(() => import(new URL('/js/gloss.js?v=1f5c6b527c', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 術語後面的小問號（點了跳教學）
+  import(new URL('/js/uxfix.js?v=70e9458517', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 介面細節：計算中心數字欄範圍提示、設定頁分類跳轉標出目前區段、不存在網址的提示、後台限管理員、頁首小圖示載不到時換站徽
   later(() => import(new URL('/js/hires.js?v=18734da081', location.origin).href).then(m => m.mount()).catch(() => {}));   // 放大顯示的歌曲封面換高畫質原圖
   import(new URL('/js/songsearch.js?v=8da2a9dc4f', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 歌曲搜尋也比對中文譯名、英文名、暱稱與羅馬拼音
   later(() => import(new URL('/js/gsearch.js?v=05488ebfa5', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 全站搜尋（頁首搜尋／⌘K）：分組、譯名、羅馬拼音、繁簡互通、最近搜尋
@@ -402,7 +403,7 @@ export function boot(app) {
   document.addEventListener('click', e => {
     const b = e.target && e.target.closest && e.target.closest('[data-drama]'); if (!b) return;
     e.preventDefault();
-    import(new URL('/js/drama.js?v=49fd66cac9', location.origin).href).then(m => m.open(APP)).catch(e => em.then(m => m.show(e, { what: '廣播劇', module: true }))
+    import(new URL('/js/drama.js?v=92ad35e98f', location.origin).href).then(m => m.open(APP)).catch(e => em.then(m => m.show(e, { what: '廣播劇', module: true }))
       .catch(() => { try { APP._toast(swTr('廣播劇載入失敗，請檢查網路後再試一次。')); } catch (er) {} }));
   });
   petSync();

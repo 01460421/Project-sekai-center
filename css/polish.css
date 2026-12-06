@@ -90,8 +90,10 @@ body{font-variant-emoji:text}
 @media (max-width:480px){.app-head{gap:8px!important}.app-head .hd-th,.app-head .srv-btn .srv-lang{display:none!important}}
 /* 設定頁對齊設計系統：分類跳轉改成跟分頁籤同款的分段控制（以前是一排大膠囊）；「你最常做的是」改成等寬卡片（手機兩欄、寬螢幕四欄） */
 .set-toc{display:flex!important;flex-wrap:nowrap!important;align-self:flex-start;width:max-content;max-width:100%;contain:none!important;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:none!important;mask-image:none!important;gap:4px!important;padding:4px!important;border:1px solid var(--border);border-radius:20px;background:color-mix(in oklab,var(--bg-soft) 90%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-.set-toc .mk-chip{min-height:34px!important;height:34px;padding:0 14px;border:0!important;border-radius:16px;background:transparent!important;color:var(--text-2)!important;font-size:13px!important;font-weight:700;box-shadow:none!important}
+.set-toc .mk-chip{min-height:44px!important;height:44px;padding:0 14px;border:0!important;border-radius:16px;background:transparent!important;color:var(--text-2)!important;font-size:13px!important;font-weight:700;box-shadow:none!important}
 .set-toc .mk-chip:hover,.set-toc .mk-chip:focus-visible{background:var(--card)!important;color:var(--ink)!important}
+/* 捲到哪一段，那一顆就是選中（js/uxfix.js 標 aria-current）；選中樣式跟全站一樣：主色實心＋白字 */
+.set-toc .mk-chip[aria-current="true"]{background:var(--cta)!important;color:#fff!important}
 .roles{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
 @media (min-width:760px){.roles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .roles .role{flex-direction:column!important;align-items:flex-start!important;gap:2px!important;border-radius:var(--r-md)!important;padding:10px 12px!important;min-width:0}
@@ -120,4 +122,35 @@ body{font-variant-emoji:text}
   .sc-page div:has(>.hub-st)>.set-btn{align-self:center}
   /* 「更多」清單的每一格只靠髮絲線分層，不再每格一層陰影 */
   .more-sheet button[data-p][style*="box-shadow"]{box-shadow:none!important}
+}
+
+/* ===== 第三輪 UI 審查（工具／我的／說明）===== */
+/* 設定 → 主題：手機頁首沒有半月按鈕（上面 ≤480px 收掉了），「頁首右上的半月按鈕也能切換」只在有按鈕時顯示 */
+@media (max-width:480px){.th-hint{display:none!important}}
+/* 文青版不套用配色風格與團體主題色：那兩列多一行說明（只在文青版出現） */
+.lit-n{display:none!important}:root.skin-literary .lit-n{display:block!important}
+/* 選中的難度：整顆主色實心，難度色留在左邊的字母徽章（白底襯著，不被上面「選中時小圖示反白」那條改成白色） */
+[data-k="diff"][aria-pressed="true"] img{filter:none!important;background:#fff;border-radius:5px}
+/* 抽卡模擬按鈕裡的小標（付費 1500 石、保底★3↑）：不再半透明，深色主題也有 4.5:1 */
+.gs-btn .gs-cost{opacity:1;color:var(--text-2)}
+/* 「接下來你可能需要」：沒有說明就不畫那一行 */
+.next span:empty{display:none}
+/* 設定 → 版面：↑↓ 與顯示開關至少 44px（app.html 的觸控規則是 32px，要比它具體）；顯示切換畫成開關（role=switch） */
+.set-lrow .set-mv{min-height:44px;min-width:44px}
+.set-tg[role="switch"]{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.set-tg[role="switch"]::before{content:"";flex:none;width:28px;height:16px;border-radius:999px;transition:background-color .2s,background-position .2s;
+  background:radial-gradient(circle,#fff 0 5px,transparent 5.5px) 2px 50%/16px 16px no-repeat,var(--border-2)}
+.set-tg[role="switch"][aria-checked="true"]::before{background:radial-gradient(circle,#fff 0 5px,transparent 5.5px) 12px 50%/16px 16px no-repeat,var(--cta)}
+.set-tg[aria-disabled="true"]{opacity:.6;cursor:default}
+/* 日文介面：長音「ー」與小假名不放到行首（「ボーダ／ー」「楽曲ボ／ーカル」）；短標籤整個詞不拆，真的放不下才斷 */
+:root:lang(ja) body{line-break:strict}
+:root:lang(ja) :is(.set-k,.set-h b,.set-sub,button,label){word-break:keep-all;overflow-wrap:anywhere}
+/* 列印：頁首按鈕、側欄、底部欄、播放器、客服鈕、跳到主要內容、「接下來你可能需要」都不印；白底黑字、去陰影；分頁籤的線條圖示不印 */
+@media print{
+  .skip-link,.side-nav,.app-head button,.app-head .srv-wrap,.dock,.dock-bar,.more-sheet,.amp-mini,.amp-full,.amp-toast,.amp-dj,.hp-fab,.next-h,.next,.toast,.rt,.rt-scrim,.pet,.ux-404,[data-tabbar-sticky]>button{display:none!important}
+  html,body{background:#fff!important;color:#000!important}
+  .app-head,[data-tabbar-sticky],.set-toc{position:static!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .sc-page{padding:0!important;max-width:none!important}
+  *,*::before,*::after{box-shadow:none!important;text-shadow:none!important}
+  :is(.subtabs,.adm-tabs,[data-tabbar])[data-tb]>[data-tb-ic]::before,:root .subtabs[data-tb] .ix{display:none!important}
 }
