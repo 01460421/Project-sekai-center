@@ -33,7 +33,7 @@
      templates/songs.html    input[data-k="sq"]（歌曲搜尋框）、[data-yt-song] > a（js/ytlink.js 放的 YouTube 小圖示）
      app.html      .sc-page（首頁卡片的容器）、.spot／.new／.set-btn／.modal-x 的樣式、.more-sheet（手機「更多」） */
 
-const OV_URL = '/js/overlay.js?v=38740f9b94', AMP_URL = '/js/amp.js?v=9b73f86b80';
+const OV_URL = '/js/overlay.js?v=f0cdfda315', AMP_URL = '/js/amp.js?v=63db84c4e5';
 const K_SEEN = 'sekai-tips-seen', K_USED = 'sekai-tips-used', K_OFF = 'sekai-tips-off', K_WKX = 'sekai-tips-wkx';
 const PRIO = 25, DAYS = 14, WK_MAX = 4, SEEN_MS = 2500;
 const root = document.documentElement;

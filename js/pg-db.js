@@ -1,0 +1,730 @@
+/* ---------- 頁面模組：圖鑑類分頁（DB_PAGES：卡片、角色、服裝、兌換、家具、豆森對話、素材、漫畫、OST、Live、公告、劇情） ----------
+   從 js/app.js 搬出來（做法見 app.js 的 PM／loadPm）：dbVals（各頁的列表與詳情視窗 dbPick*）、只有這幾頁用的小工具，
+   以及 templates/db-page.html 的處理函式。載入後 Object.assign 到 App 實例上，方法裡的 this 就是 App。
+   詳情視窗（dbPick*）的模板在 app.html，但只在圖鑑類分頁打開，模組還沒到之前 dbPickOpen 是空的、視窗不會出現。 */
+export function pgDbMembers() {
+  return {
+    dbVals(s) {
+      const p = s.page;
+      if (!this.DB_PAGES.includes(p)) return {};
+      const q = this.normSong(s.dbq || '');
+      const hit = (...f) => !q || this.normSong(f.join(' ')).includes(q);
+      const chip = (on, c) => ({ on: !!on, bg: on ? (c || 'var(--cta)') : 'var(--card-2)', fg: on ? '#fff' : 'var(--text-2)', bd: on ? (c || 'var(--cta)') : 'var(--border)' });   // on 給 aria-pressed，選中狀態不只靠底色
+      const busy = s.dbLoad === this.DB_KEY[p];
+      const PH = { cards: '搜尋卡名、角色、技能名…', story: '搜尋劇情標題、活動、角色…', chars: '搜尋角色名、假名、英文…', fixtures: '搜尋家具名、標籤、說明…', costumes: '搜尋服裝名、設計者、卡名…', exchanges: '搜尋兌換所或獎勵…', mstalk: '搜尋角色、家具名、條件…', materials: '搜尋素材名、說明…', comics: '搜尋漫畫標題（只比對標題文字）…', ost: '搜尋曲名…', lives: '搜尋 Live 名稱、歌單曲名…', news: '搜尋公告標題…' };
+      const out = { dbShowSearch: true, dbq: s.dbq, dbPlaceholder: PH[p] || '搜尋…', dbBusy: busy, dbHasErr: !!s.dbErr, dbErrMsg: s.dbErr, dbMore: false, dbMoreLabel: '', dbEmpty: false, dbCount: busy ? '載入中…' : '' };
+      let view = null;
+      const page = (all, per, own) => {
+        // own：劇情各頁籤用自己的每頁筆數（30／40／60），「再顯示」照樣每次多 48；其他頁維持 dbN（預設 48）
+        const n = Math.min(all.length, own ? (per || 48) + Math.max(0, (s.dbN || 48) - 48) : (s.dbN || per || 48));
+        out.dbCount = all.length ? ('共 ' + this.n(all.length) + ' 項' + (n < all.length ? '，顯示前 ' + this.n(n) + ' 項' : '')) : (busy ? '載入中…' : s.dbErr ? '' : '沒有符合的項目');   // 載入失敗時不要同時寫「沒有符合的項目」
+        // 按鈕跟頂端計數用同一組數字：寫「再顯示幾項（目前 n／總數）」，不再寫成已經顯示了下一批的數字
+        out.dbMore = n < all.length; out.dbMoreLabel = '再顯示 ' + this.n(Math.min(48, all.length - n)) + ' 項（目前 ' + this.n(n) + '／' + this.n(all.length) + '）';
+        out.dbEmpty = !busy && !s.dbErr && all.length === 0;
+        return all.slice(0, n);
+      };
+      const pick = kind => (s.dbPick && s.dbPick.kind === kind) ? s.dbPick.id : null;
+
+      if (p === 'cards') {
+        const X = s.cardX, cards = s.rateCards || [], chars = s.rateChars || [];
+        const ATTR = [['cool', '帥氣', this.txt('#4d8ef5')], ['happy', '快樂', this.txt('#ffaa1c')], ['mysterious', '神秘', this.txt('#9d62d8')], ['cute', '可愛', this.txt('#ff6ba0')], ['pure', '純真', this.txt('#7fcf3f')]];   // 順序照 cards-index 的 ATTRS；文字安全色
+        const RAR = { 1: '★1', 2: '★2', 3: '★3', 4: '★4', 9: '生日' };
+        const charOf = id => chars.find(c => c[0] === id) || [id, '#' + id, 5];
+        let all = cards.filter(r => r[8]);
+        if (s.cdUnit) all = all.filter(r => this.UNIT_OF[charOf(r[1])[2]] === s.cdUnit);
+        if (s.cdChar) all = all.filter(r => r[1] === s.cdChar);
+        if (s.cdAttr >= 0) all = all.filter(r => r[3] === s.cdAttr);
+        if (s.cdRar) all = all.filter(r => r[2] === s.cdRar);
+        if (s.cdSup >= 0) all = all.filter(r => r[4] === s.cdSup);
+        const rel = id => (X && X.extra[id] ? X.extra[id][1] : 0);
+        // 查詢語法：認得出的字當篩選，剩下的才是卡名關鍵字
+        const pq = this.parseCardQuery(s.dbq || '');
+        if (pq.unit) all = all.filter(r => this.UNIT_OF[charOf(r[1])[2]] === pq.unit || (r[5] >= 0 && this.UNIT_OF[r[5]] === pq.unit));
+        if (pq.chars.length) all = all.filter(r => pq.chars.includes(r[1]));
+        if (pq.attr != null) all = all.filter(r => r[3] === pq.attr);
+        if (pq.rar) all = all.filter(r => r[2] === pq.rar);
+        if (pq.sup) all = all.filter(r => pq.sup.includes(r[4]));
+        if (pq.year) all = all.filter(r => rel(r[0]) && new Date(rel(r[0]) * 1000).getFullYear() === pq.year);
+        const q2 = pq.rest.join(' ').trim().toLowerCase();
+        if (q2) all = all.filter(r => [r[7], charOf(r[1])[1], (X && X.extra[r[0]] ? X.extra[r[0]][9] : '')].some(v => String(v || '').toLowerCase().includes(q2)));
+        // 預設只看已上線：台服卡表會先放好幾十張預定卡，「最新優先」第一排就全是還沒出的卡
+        const nFut = all.filter(r => this.cardFut(r[0])).length;
+        if (!s.cdFut) all = all.filter(r => !this.cardFut(r[0]));
+        out.cdFutChips = [[0, '只看已上線'], [1, '含未上線（' + nFut + '）']].map(([v, n]) => Object.assign({ v, n }, chip((s.cdFut || 0) === v, 'var(--accent-deep)')));
+        out.cdQueryHint = pq.tags.length ? '已依關鍵字套用：' + pq.tags.join(' · ') + (q2 ? '，並搜尋「' + q2 + '」' : '') : '';
+        /* 綜合力：滿等的表演＋技巧＋體力，★3／★4 再加特訓加成（卡片詳情的「滿等綜合力（特訓後）」同一個數字）。詳細資料還沒載到時是 0，排在後面 */
+        const pow = id => { const e = X && X.extra[id]; return e ? e[2] + e[3] + e[4] + e[5] + e[6] + e[7] : 0; };
+        const byPow = s.cdSort === 'pow' || s.cdSort === 'powA', bySk = s.cdSort === 'sk' || s.cdSort === 'skA';
+        const sk = id => { const e = X && X.extra[id]; return e ? Math.max(this.skillMax(X.skills[e[0]]), e[10] ? this.skillMax(X.skills[e[10]]) : 0) : 0; };   // Bloom Fes 算特訓後的技能
+        all = all.slice().sort((a, b) => s.cdSort === 'old' ? ((rel(a[0]) - rel(b[0])) || (a[0] - b[0])) : s.cdSort === 'id' ? (a[0] - b[0])
+          : s.cdSort === 'pow' ? ((pow(b[0]) - pow(a[0])) || (b[0] - a[0])) : s.cdSort === 'powA' ? (((pow(a[0]) || 1e9) - (pow(b[0]) || 1e9)) || (a[0] - b[0]))
+          : s.cdSort === 'sk' ? ((sk(b[0]) - sk(a[0])) || (pow(b[0]) - pow(a[0])) || (b[0] - a[0])) : s.cdSort === 'skA' ? (((sk(a[0]) || 1e9) - (sk(b[0]) || 1e9)) || (a[0] - b[0]))
+          : ((rel(b[0]) - rel(a[0])) || (b[0] - a[0])));
+        out.cdUnitChips = [{ v: '', n: '全部團體', t: '' }].concat(this.UNIT_OF.map(u => ({ v: u, n: this.UNITS[u].n, t: this.UNITS[u].full || this.UNITS[u].n }))).map(c => Object.assign(c, chip(s.cdUnit === c.v, c.v ? this.UNITS[c.v].c : '')));
+        out.cdCharChips = chars.filter(c => !s.cdUnit || this.UNIT_OF[c[2]] === s.cdUnit).map(c => Object.assign({ v: c[0], n: this.charShort(c[0]) || c[1] }, chip(s.cdChar === c[0], this.CHARA_COLOR[c[0]])));
+        out.cdAttrChips = [{ v: -1, n: '全屬性', lbl: '全屬性' }].concat(ATTR.map((a, i) => ({ v: i, n: a[1], lbl: '', ic: this.attrIc(i) }))).map(c => Object.assign(c, chip(s.cdAttr === c.v, c.v >= 0 ? ATTR[c.v][2] : '')));
+        out.cdRarChips = [{ v: 0, n: '全稀有度' }].concat(this.RARITY.map(r => ({ v: r[0], n: r[1] }))).map(c => Object.assign(c, chip(s.cdRar === c.v)));
+        out.cdSupChips = [{ v: -1, n: '全部來源' }].concat(this.SUPPLYN.map((n, i) => ({ v: i, n }))).map(c => Object.assign(c, chip(s.cdSup === c.v, 'var(--accent-deep)')));
+        out.cdSortChips = [['new', '最新優先'], ['old', '最舊優先'], ['id', '依編號'], ['pow', '綜合力高→低'], ['powA', '綜合力低→高'], ['sk', '技能效果高→低'], ['skA', '技能效果低→高']].map(x => Object.assign({ v: x[0], n: x[1] }, chip((s.cdSort || 'new') === x[0], 'var(--accent-deep)')));
+        this._dbNav = { kind: 'card', ids: all.map(r => r[0]) };
+        out.cdRows = page(all, 48).map(r => ({ id: r[0], name: r[7], fut: this.cardFut(r[0]), img: this.cardImg(r[8], r[2]), sub: charOf(r[1])[1] + (byPow && pow(r[0]) ? ' · ' + this.n(pow(r[0])) : '') + (bySk && sk(r[0]) ? ' · 技能最高 ' + sk(r[0]) + '%' : ''), rar: RAR[r[2]] || '', attr: ATTR[r[3]] ? ATTR[r[3]][1] : '', attrIc: this.attrIc(r[3]), attrBg: ATTR[r[3]] ? ATTR[r[3]][2] : '#888', attrFg: this.fgOn(ATTR[r[3]] ? ATTR[r[3]][2] : '#888'), color: this.CHARA_COLOR[r[1]] || '#888' }));
+        if (!s.cdFut && nFut && out.dbCount && all.length) out.dbCount += '（另有 ' + nFut + ' 張台服未上線）';
+        const r = pick('card') != null ? cards.find(x => x[0] === pick('card')) : null;
+        if (r) {
+          const ex = (X && X.extra[r[0]]) || null, ch = charOf(r[1]);
+          const tot = ex ? ex[2] + ex[3] + ex[4] : 0, bonus = ex ? ex[5] + ex[6] + ex[7] : 0;
+          const skill = ex && X.skills[ex[0]] ? X.skills[ex[0]] : null;
+          const su = r[5] >= 0 ? this.UNITS[this.UNIT_OF[r[5]]] : null;
+          // 相關：同角色且與釋出日相近（±3 天）的卡池、卡片劇情、角色圖鑑
+          const relMs = ex && ex[1] ? ex[1] * 1000 : 0, cs = this.charShort(r[1]);
+          const relG = (s.gachas || []).filter(g => { const a = this.pd(g.s); return relMs && a && cs && String(g.ch || '').includes(cs) && Math.abs(a.getTime() - relMs) <= 3 * 864e5; }).slice(0, 2);
+          // 這張卡出現在哪期活動（活動卡清單）、附帶哪套服裝（服裝圖鑑）：資料載到了才列
+          const EI = s.evInfo && s.evInfo.ev ? s.evInfo.ev.filter(e => (e[13] || []).some(c => (Array.isArray(c) ? c[0] : c) === r[0])).slice(0, 2) : [];
+          const COS = s.costumes ? s.costumes.rows.filter(c => c[9].includes(r[0])).slice(0, 3) : [];
+          const related = relG.map(g => ({ n: '卡池：' + g.n, p: 'gacha', patch: { gq: g.n, gp: 1, gt: '' } }))
+            .concat(EI.map(e => ({ n: '活動：' + e[1], p: 'evinfo', patch: { eiId: e[0] } })))
+            .concat(COS.map(c => ({ n: '服裝：' + c[1], p: 'costumes', patch: { dbPick: { kind: 'cos', id: c[0] } } })))
+            .concat([{ n: '卡片劇情', p: 'story', patch: { stTab: 'card', stChar: r[1], dbq: r[7] } }, { n: '角色：' + ch[1], p: 'chars', patch: { dbPick: { kind: 'char', id: r[1] } } }]);
+          // 主圖用卡面原圖（1024×576）而不是 128px 縮圖放大；原圖載不到才退回縮圖（data-alt）。★3／★4 可切特訓後（cdTrained）
+          const canT = r[2] === 3 || r[2] === 4, tOn = canT && !!s.cdTrained;
+          view = { related, title: r[7], sub: ch[1] + ' · ' + (RAR[r[2]] || '') + ' · #' + r[0], img: this.ASSET + '/character/member/' + r[8] + '/card_' + (tOn ? 'after_training' : 'normal') + '.webp', imgAlt: this.cardImg(r[8], r[2]), imgRatio: '16/9', imgFit: 'cover', wide: true,
+            imgTabs: canT ? [[0, '特訓前'], [1, '特訓後']].map(([v, n]) => ({ v, n, on: (tOn ? 1 : 0) === v })) : [],
+            chips: [{ n: '', t: ATTR[r[3]] ? ATTR[r[3]][1] + '屬性' : '', ic: this.attrIc(r[3]), bg: 'transparent', fg: 'var(--text)', bd: 'transparent' }, { n: this.SUPPLYN[r[4]] || '', bg: 'var(--accent-deep)' }, { n: r[6] ? '卡池可得' : '非卡池（活動報酬等）', bg: 'var(--text-3)' }].concat(su ? [{ n: '支援團 ' + su.n, bg: su.c }] : []).concat(r[10] === 1 ? [{ n: '取得即特訓後', bg: '#c2185b' }] : []).filter(x => x.n || x.ic),
+            rows: ex ? [['釋出日', ex[1] ? this.dbDate(ex[1] * 1000) + (ex[1] * 1000 > Date.now() ? '（台服尚未上線）' : '') : ''],
+              ['滿等綜合力', this.n(tot) + (bonus ? '（特訓後 ' + this.n(tot + bonus) + '）' : '')],
+              ['表演／技巧／體力', this.n(ex[2]) + ' / ' + this.n(ex[3]) + ' / ' + this.n(ex[4]) + (bonus ? '（特訓 +' + ex[5] + ' / +' + ex[6] + ' / +' + ex[7] + '）' : '')],
+              ['技能', ex[9] || ''], ['技能 Lv1', skill ? this.skillText(skill, 1, ch[1]) : ''], ['技能 Lv2', skill ? this.skillText(skill, 2, ch[1]) : ''],
+              ['技能 Lv3', skill ? this.skillText(skill, 3, ch[1]) : ''], ['技能 Lv4', skill ? this.skillText(skill, 4, ch[1]) : ''],
+              ...(ex[10] && X.skills[ex[10]] ? [['特訓後技能', ex[11] || ''], ['特訓後 Lv1', this.skillText(X.skills[ex[10]], 1, ch[1])], ['特訓後 Lv4', this.skillText(X.skills[ex[10]], 4, ch[1])]] : []),
+              ['招募台詞', ex[8] && ex[8] !== '-' ? ex[8] : '']].filter(x => x[1]).map(x => ({ l: x[0], v: x[1] })) : [],
+            text: X ? '' : '詳細資料載入中…', colors: [], goTo: 'art', goLabel: '前往卡面下載（原圖／立繪）',
+            // 特訓前後的縮圖（★3／★4 才有特訓後）
+            list: (r[2] === 3 || r[2] === 4) ? [{ name: '特訓前', sub: '特訓前', img: this.ASSET + '/thumbnail/chara/' + r[8] + '_normal.webp', hasImg: true }, { name: '特訓後', sub: '特訓後', img: this.ASSET + '/thumbnail/chara/' + r[8] + '_after_training.webp', hasImg: true }] : [],
+            listTitle: (r[2] === 3 || r[2] === 4) ? '特訓前後' : '', listGrid: true,
+            // 等級滑桿：任一等級的三項數值與綜合力（特訓加成另計）
+            lv: (() => {
+              const P = s.cardParams && s.cardParams[r[0]]; if (!P) return null;
+              const L = P.map(x => this.cardParamList(x)), n = Math.max(...L.map(a => a.length)); if (!n) return null;
+              const lv = Math.min(n, Math.max(1, s.cardLv || n)), v = L.map(a => a[Math.min(lv, a.length) - 1] || 0), sum = v[0] + v[1] + v[2];
+              return { max: n, cur: lv, label: 'Lv ' + lv + ' / ' + n, perf: this.n(v[0]), tech: this.n(v[1]), stam: this.n(v[2]), total: this.n(sum),
+                trained: bonus ? '特訓後綜合力 ' + this.n(sum + bonus) + '（三項各 +' + this.n(ex[5]) + '）' : '' };
+            })() };
+        }
+      }
+
+      if (p === 'story') {
+        const d = s.stories, rd = s.rd;
+        Object.assign(out, { stEventRows: [], stEpRows: [], stCardRows: [], stTalkRows: [], stSelfRows: [], stCharChips: [], stAreaChips: [], stHasBack: false, stBackLabel: '', stOutline: '', rdLines: [], rdTitle: '', rdSub: '', rdKind: '', rdBusy: false, rdErr: '', rdHasErr: false, rdCount: '' });
+        const TABS = [['event', '活動劇情'], ['unit', '主線劇情'], ['card', '卡片劇情'], ['talk', '區域對話'], ['self', '個人劇情'], ['special', '特別劇情']];
+        out.stTabs = TABS.map(t => Object.assign({ v: t[0], n: t[1] }, chip(s.stTab === t[0])));
+        // 個人劇情也留著搜尋框（篩角色名），切分頁時版面不會跳
+        out.rdOpen = !!rd; out.rdClosed = !rd; out.dbShowSearch = !rd;
+        const readSet = this.stReadSet();
+        this._stNav = null;   // 閱讀器的上一話／下一話：目前列表的完整清單
+        ['event', 'unit', 'card', 'talk', 'self', 'special'].forEach(k => { out['stIs' + k[0].toUpperCase() + k.slice(1)] = !rd && s.stTab === k; });
+        if (rd) {
+          out.rdTitle = rd.title; out.rdSub = rd.sub; out.rdKind = this.ST_KIND[rd.kind] || '';
+          out.rdBusy = !rd.lines && !rd.err; out.rdErr = rd.err; out.rdHasErr = !!rd.err;
+          out.rdLines = (rd.lines || []).map((l, i) => ({ i, isTalk: l.t === 'talk', isBg: l.t === 'bg', isTelop: l.t === 'telop', name: l.name || '', body: l.body || '', color: l.color || '', img: l.img || '', text: l.text || '',
+            hasVoice: !!l.voice, on: s.rdVoice === i, vbg: s.rdVoice === i ? 'var(--cta)' : 'var(--card-2)', vfg: s.rdVoice === i ? '#fff' : 'var(--text-2)', icon: s.rdVoice === i ? '❚❚' : '▶︎' }));
+          out.rdCount = rd.lines ? rd.lines.filter(l => l.t === 'talk').length + ' 句對話' : '';
+          out.dbCount = ''; out.dbMore = false; out.dbEmpty = false;
+          // 台服沒有文本時退到日服原文：講清楚，不要頁首寫台服、內文卻是日文
+          out.rdJpNote = rd.lines && rd.jp ? '台服文本暫缺，顯示日文原文' : '';
+          out.rdLines.forEach(l => { l.hl = rd.focus === l.i ? 'color-mix(in oklab,var(--accent) 16%,transparent)' : 'transparent'; });
+          const nav = rd.nav, ni = nav ? nav.i : -1;
+          out.rdHasPrev = ni > 0; out.rdHasNext = !!nav && ni >= 0 && ni < nav.rows.length - 1;
+          out.rdPrevLabel = out.rdHasPrev ? '← 上一話：' + (nav.rows[ni - 1].label || '') : '';
+          out.rdNextLabel = out.rdHasNext ? '下一話 →：' + (nav.rows[ni + 1].label || '') : '';
+          out.rdHasNav = out.rdHasPrev || out.rdHasNext;
+        } else if (d) {
+          const chars = s.rateChars || [];
+          if (s.stTab === 'event') {
+            if (!s.stEvent) {
+              const all = d.events.filter(e => hit(e[1], e[3]));
+              // 期數與開始日期（event-info 的第 6 欄）；讀過的話數
+              const evStart = {}; ((s.evInfo && s.evInfo.ev) || []).forEach(r => { evStart[r[0]] = r[5]; });
+              out.stEventRows = page(all, 30, true).map(e => { const rn = e[4].filter(ep => readSet.has(ep[2])).length;
+                return { id: e[0], name: e[1] || ('活動 #' + e[0]), outline: e[3], n: e[4].length + ' 話' + (rn ? ' · 已讀 ' + rn + '／' + e[4].length : ''), meta: '第 ' + e[0] + ' 期' + (evStart[e[0]] ? ' · ' + this.dbDate(evStart[e[0]]) : ''), img: this.ASSET + '/event/' + e[2].replace(/_story$/, '') + '/logo/logo.webp' }; });
+              out.stFindTip = '想找某句台詞？點進一期活動或切到「主線劇情」，就能在那幾話裡搜尋台詞。';
+              out.stHasBack = false;
+            } else {
+              const e = d.events.find(x => x[0] === s.stEvent);
+              out.stHasBack = true; out.stBackLabel = e ? e[1] : '';
+              out.stOutline = e ? e[3] : '';
+              out.stEpRows = e ? e[4].map(ep => ({ label: '第 ' + ep[0] + ' 話', title: ep[1], kind: 'event', sid: ep[2], abn: e[2], sub: e[1] + ' 第 ' + ep[0] + ' 話' })) : [];
+              this._stNav = out.stEpRows; out.stEpAll = out.stEpRows;
+              out.dbCount = e ? e[4].length + ' 話' : ''; out.dbMore = false; out.dbEmpty = !e;
+            }
+          }
+          if (s.stTab === 'unit') {
+            const rows = [];
+            d.units.forEach(u => { const key = { light_sound: 'ln', idol: 'mmj', street: 'vbs', theme_park: 'wxs', school_refusal: 'n25', piapro: 'vs' }[u[0]] || 'vs';
+              u[1].forEach(c => c[3].forEach(ep => rows.push({ unit: this.UNITS[key].n, color: this.UNITS[key].c, label: ep[0], title: ep[1], kind: 'unit', sid: ep[2], abn: c[1], sub: this.UNITS[key].n + ' ' + ep[0] }))); });
+            const all = rows.filter(r => hit(r.title, r.unit, r.label));
+            out.stEpRows = page(all, 60, true);
+            this._stNav = all; out.stEpAll = all;   // 台詞搜尋與上一話／下一話用完整清單，不用分頁後的
+          }
+          if (s.stTab === 'card') {
+            out.stCharChips = [{ v: 0, n: '全部角色' }].concat(chars.map(c => ({ v: c[0], n: this.charShort(c[0]) || c[1] }))).map(c => Object.assign(c, chip(s.stChar === c.v, c.v ? this.CHARA_COLOR[c.v] : '')));
+            const cards = (s.rateCards || []).filter(r => d.cards[r[0]] && (!s.stChar || r[1] === s.stChar) && hit(r[7]));
+            const RAR = { 1: '★1', 2: '★2', 3: '★3', 4: '★4', 9: '生日' };
+            // 按鈕一律寫前篇／後篇（資料裡有 200 筆標題是日文「サイドストーリー（前編）」，以前直接拿來當按鈕文字）
+            const ptSub = pt => (pt[0] && !/^サイドストーリー/.test(pt[0])) ? pt[0] : (pt[2] === 's' ? '支線劇情（後篇）' : '支線劇情（前篇）');
+            out.stCardRows = page(cards.slice().sort((a, b) => b[0] - a[0]), 40, true).map(r => ({ id: r[0], name: r[7], sub: (chars.find(c => c[0] === r[1]) || [])[1] + ' · ' + (RAR[r[2]] || ''), img: this.cardImg(r[8], r[2]), abn: r[8],
+              parts: d.cards[r[0]].map(pt => ({ label: (pt[2] === 's' ? '後篇' : '前篇') + (readSet.has(pt[1]) ? ' ✓' : ''), kind: 'card', sid: pt[1], abn: r[8], title: r[7], sub: ptSub(pt) })) }));
+          }
+          if (s.stTab === 'talk') {
+            const used = new Set(d.talks.map(t => t[1]));
+            // 同名區域（各團版的「教室的『世界』」等）合併成一顆籤，分「現實區域／各個世界」兩排
+            const byName = {}; d.areas.filter(a => used.has(a[0])).forEach(a => { (byName[a[1]] = byName[a[1]] || { v: a[0], n: a[1], ty: a[2], ids: [] }).ids.push(a[0]); });
+            const groups = Object.values(byName), selG = groups.find(g => g.ids.includes(s.stArea)), selIds = selG ? selG.ids : [];
+            const mk = g => Object.assign({ v: g.v, n: g.n }, chip(!!selG && selG.v === g.v));
+            out.stAreaChips = [Object.assign({ v: 0, n: '全部區域' }, chip(!s.stArea))].concat(groups.filter(g => g.ty !== 'spirit_world').map(mk));
+            out.stAreaChips2 = groups.filter(g => g.ty === 'spirit_world').map(mk); out.stHasArea2 = out.stAreaChips2.length > 0;
+            const areaName = id => (d.areas.find(a => a[0] === id) || [])[1] || '';
+            /* 角色 id 是 character2d 編號：26 以後是各團版虛擬歌手與路人，用 character2ds 對回本尊，路人用 mobCharacters 的名字（以前顯示「#283」） */
+            if (!this._c2d && !this._stC2dP) this._stC2dP = Promise.all([this.dbGet('character2ds').catch(() => []), this.dbGet('mobCharacters').catch(() => [])]).then(([c2, mb]) => { this._c2d = c2 || []; this._mobs = this._mobs || mb || []; this.setState({ stC2dAt: Date.now() }); });
+            const c2 = {}; (this._c2d || []).forEach(c => { c2[c.id] = c; }); const mobN = {}; (this._mobs || []).forEach(m => { mobN[m.id] = m.name; });
+            const tcid = c => { const x = c2[c]; return x ? (x.characterType === 'game_character' ? x.characterId : 0) : (c <= 26 ? c : 0); };
+            const tName = c => { const x = c2[c], g = tcid(c); return (g && this.charShort(g)) || (x && x.characterType !== 'game_character' && mobN[x.characterId]) || this.charShort(c) || ('#' + c); };
+            const all = d.talks.filter(t => (!s.stArea || selIds.includes(t[1])) && (!q || hit(t[2].map(c => tName(c)).join(' '), areaName(t[1]))));
+            out.stTalkRows = page(all.slice().sort((a, b) => b[0] - a[0]), 40, true).map(t => ({ id: t[0], chars: t[2].map(c => { const col = this.CHARA_COLOR[tcid(c)] || '#8b93ac'; return { n: tName(c), c: col, fg: this.fgOn(col) }; }), area: areaName(t[1]), kind: 'talk', sid: t[3] || t[4], sid2: t[4], abn: String(Math.floor(t[0] / 100)), title: t[2].map(c => tName(c)).join(' · '), sub: areaName(t[1]) + ' · #' + t[0] }));
+          }
+          if (s.stTab === 'self') {
+            out.stSelfRows = chars.filter(c => d.self[c[0]] && hit(c[1], this.charShort(c[0]) || '')).map(c => ({ id: c[0], name: c[1], aria: c[1] + ' 的個人劇情', color: this.CHARA_COLOR[c[0]] || '#888', img: this.ASSET + '/character/character_select/chr_tl_' + c[0] + '.webp', kind: 'self', sid: d.self[c[0]], abn: '', title: c[1] + ' 的個人劇情', sub: '個人劇情' }));
+            out.dbCount = ''; out.dbMore = false; out.dbEmpty = !out.stSelfRows.length;
+          }
+          if (s.stTab === 'special') {
+            const rows = [];
+            d.special.forEach(sp => sp[3].forEach(ep => rows.push({ label: (sp[1] || ('特別劇情 #' + sp[0])) + ' · ' + ep[0], title: ep[1], kind: 'special', sid: ep[2], abn: sp[2], sub: sp[1] || ('特別劇情 #' + sp[0]) })));
+            const all = rows.filter(r => hit(r.title, r.label));
+            out.stEpRows = page(all, 60, true); this._stNav = all;
+          }
+          // 讀過的話打勾
+          (out.stEpRows || []).forEach(r => { r.read = readSet.has(r.sid) ? '✓' : ''; r.readLbl = r.read ? '已讀' : ''; });
+        }
+      }
+
+      if (p === 'chars') {
+        const d = s.chars;
+        const list = d ? d.list.filter(c => hit(c.name, c.ruby, c.en)) : [];
+        out.charUnits = d ? d.units.map(u => ({ key: u.key, name: u.name, color: u.color, tcolor: this.txt(u.color), sentence: u.sentence,
+          chars: list.filter(c => c.unit === u.key).map(c => ({ id: c.id, name: c.name, color: c.color, img: this.ASSET + '/character/character_select/chr_tl_' + c.id + '.webp' })) }))
+          .filter(u => u.chars.length) : [];
+        // 上下筆與「21 / 26」照畫面上的順序（依團分區），不是角色編號的順序
+        this._dbNav = { kind: 'char', ids: out.charUnits.reduce((a, u) => a.concat(u.chars.map(c => c.id)), []) };
+        out.dbCount = d ? ('共 ' + list.length + ' 位角色') : (busy ? '載入中…' : '');
+        out.dbEmpty = !!d && list.length === 0;
+        const c = d && pick('char') != null ? d.list.find(x => x.id === pick('char')) : null;
+        if (c) {
+          const u = d.units.find(x => x.key === c.unit) || {}, pr = c.p || {};
+          /* 相關卡片：新→舊（有釋出日用釋出日，沒有用編號），標出台服未上線；每格可點（到卡片圖鑑開詳情），只列最新 12 張，其餘到卡片圖鑑看 */
+          const X = s.cardX, relOf = r => (X && X.extra && X.extra[r[0]] ? X.extra[r[0]][1] : 0) || 0;
+          const allC = (s.rateCards || []).filter(r => r[1] === c.id).sort((a, b) => (relOf(b) - relOf(a)) || (b[0] - a[0]));
+          const cards = allC.slice(0, 12).map(r => ({ id: r[0], name: r[7], sub: (this.RARITY.find(x => x[0] === r[2]) || ['', ''])[1] + (this.cardFut(r[0]) ? ' · 未上線' : ''), img: this.cardImg(r[8], r[2]), hasImg: true,
+            go: 'cards', patch: JSON.stringify({ dbPick: { kind: 'card', id: r[0] } }) }));
+          // 角色資料裡的年級等欄位混著全形英數與日文長音（「２ーA」）：轉成半形，英數之間的「ー」換成「-」
+          const half = v => v == null ? v : String(v).replace(/[Ａ-Ｚａ-ｚ０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0)).replace(/([0-9A-Za-z])[ー－](?=[0-9A-Za-z])/g, '$1-');
+          const intro = pr.introduction ? String(pr.introduction).trim().replace(/([^。！？!?…」』）)])$/, '$1。') : '';   // 介紹結尾少了句號就補上
+          view = { related: [{ n: '豆森對話', p: 'mstalk', patch: { mstChar: c.id, mstUnit: '', mstView: 'talk' } }, { n: '卡片劇情', p: 'story', patch: { stTab: 'card', stChar: c.id } }, { n: '相關卡池', p: 'gacha', patch: { gq: c.name, gp: 1, gt: '' } }].concat(allC.length ? [{ n: '全部 ' + allC.length + ' 張卡片', p: 'cards', patch: { cdChar: c.id, cdUnit: '', cdFut: 1 } }] : []),
+            title: c.name, sub: [c.ruby, c.en].filter(Boolean).join(' · '), img: this.ASSET + '/character/character_select/chr_tl_' + c.id + '.webp', imgRatio: '3/4', wide: true,
+            chips: [{ n: u.name || c.unit, bg: u.color || c.color }].concat(c.gender === 'female' ? [{ n: '女', bg: 'var(--text-3)' }] : c.gender === 'male' ? [{ n: '男', bg: 'var(--text-3)' }] : []),
+            rows: [['聲優', pr.characterVoice], ['生日', pr.birthday], ['身高', pr.height], ['學校', pr.school], ['年級', half(pr.schoolYear)], ['興趣', pr.hobby], ['特技', pr.specialSkill], ['喜歡的食物', pr.favoriteFood], ['討厭的食物', pr.hatedFood], ['不擅長', pr.weak]].filter(r => r[1]).map(r => ({ l: r[0], v: r[1] })),
+            text: intro, list: cards, listTitle: cards.length ? '相關卡片（最新 ' + cards.length + '／' + allC.length + ' 張）' : (s.rateLoad ? '卡片載入中…' : ''), listGrid: true, colors: [] };
+        }
+      }
+
+      if (p === 'fixtures') {
+        const d = s.fixtures;
+        const tagName = id => (d && d.tags[id] ? d.tags[id][0] : '');
+        const genreOf = id => ((d ? d.genres.find(g => g[0] === id) : null) || [])[1] || '';
+        const subOf = id => ((d ? d.subs.find(g => g[0] === id) : null) || [])[1] || '';
+        const charTags = d ? Object.keys(d.tags).filter(k => d.tags[k][1] === 'game_character').map(k => ({ id: +k, name: d.tags[k][0], cid: d.tags[k][2] })).sort((a, b) => a.cid - b.cid) : [];
+        let all = d ? d.rows : [];
+        if (s.fixGenre) all = all.filter(r => r[2] === s.fixGenre);
+        if (s.fixSub) all = all.filter(r => r[3] === s.fixSub);
+        if (s.fixChar) all = all.filter(r => r[4].includes(s.fixChar));
+        // 資料裡就有的屬性做成篩選：r[12] 可自己做、r[13] 生日派對家具、r[14] 不用藍圖
+        if (s.fixAttr === 'craft') all = all.filter(r => r[10].length || r[12]); else if (s.fixAttr === 'bday') all = all.filter(r => r[13]); else if (s.fixAttr === 'free') all = all.filter(r => r[14]);
+        if (q) all = all.filter(r => hit(r[1], r[8], r[4].map(tagName).join(' ')));
+        if (s.fixSort === 'new') all = all.slice().sort((a, b) => b[0] - a[0]);
+        else if (s.fixSort === 'size') all = all.slice().sort((a, b) => (b[5][0] * b[5][1] * Math.max(1, b[5][2])) - (a[5][0] * a[5][1] * Math.max(1, a[5][2])) || a[0] - b[0]);
+        const img = r => this.fixImg(r);
+        const usedG = new Set((d ? d.rows : []).map(r => r[2]));
+        out.fixGenreChips = [{ v: 0, n: '全部' }].concat(d ? d.genres.filter(g => g[0] !== 1 && usedG.has(g[0])).map(g => ({ v: g[0], n: g[1] })) : []).map(g => Object.assign(g, chip(s.fixGenre === g.v)));
+        const usedS = new Set((d ? d.rows : []).filter(r => !s.fixGenre || r[2] === s.fixGenre).map(r => r[3]));
+        out.fixSubChips = (d && s.fixGenre) ? [{ v: 0, n: '全部子分類' }].concat(d.subs.filter(g => g[0] !== 1 && usedS.has(g[0])).map(g => ({ v: g[0], n: g[1] }))).map(g => Object.assign(g, chip(s.fixSub === g.v, 'var(--accent-deep)'))) : [];
+        out.fixHasSub = out.fixSubChips.length > 1;
+        out.fixCharChips = [Object.assign({ v: 0, n: '全部角色' }, chip(!s.fixChar))].concat(charTags.map(t => Object.assign({ v: t.id, n: this.charShort(t.cid) || t.name }, chip(s.fixChar === t.id, this.CHARA_COLOR[t.cid]))));
+        out.fixAttrChips = [['', '全部'], ['craft', '可自己做'], ['bday', '生日派對家具'], ['free', '不用藍圖']].map(([v, n]) => Object.assign({ v, n }, chip((s.fixAttr || '') === v, 'var(--accent-deep)')));
+        out.fixSortChips = [['', '預設順序'], ['new', '最新'], ['size', '尺寸大→小']].map(([v, n]) => Object.assign({ v, n }, chip((s.fixSort || '') === v, 'var(--accent-deep)')));
+        // 角色籤 27 顆，預設收起來（選了角色時才展開），家具格子不會被推到第四行之後
+        const fcSel = charTags.find(t => t.id === s.fixChar);
+        out.fixCharOpen = !!(s.fixCharOpen || s.fixChar);
+        out.fixCharBtn = (out.fixCharOpen ? '收起角色篩選 ▴' : '依角色篩選 ▾') + (fcSel ? '（' + (this.charShort(fcSel.cid) || fcSel.name) + '）' : '');
+        this._dbNav = { kind: 'fix', ids: all.map(r => r[0]) };
+        // 牆壁／地板這類貼圖沒有格數，尺寸全 0 就不顯示
+        // 卡片寫「分類・子分類」，跟上面的分類籤用同一套詞（以前只寫子分類「建築物」，籤叫「家」對不起來）
+        out.fixRows = page(all, 48).map(r => { const g = genreOf(r[2]), sb = subOf(r[3]); return { id: r[0], name: r[1], img: img(r), sub: (g && sb && sb !== g ? g + ' · ' + sb : (sb || g || '')) + (r[5].some(v => v > 0) ? ' · ' + r[5][0] + '×' + r[5][1] + '×' + r[5][2] : '') }; });
+        const r = d && pick('fix') != null ? d.rows.find(x => x[0] === pick('fix')) : null;
+        if (r) view = this.fixDetail(d, r);
+      }
+
+      if (p === 'costumes' && this.cosView) view = this.cosView(s, out, { q, hit, chip, page, pick }) || view;
+      if (p === 'exchanges' && this.exView) view = this.exView(s, out, { q, hit, chip, page, pick }) || view;
+
+      if (p === 'mstalk') {
+        const d = s.mst, F = s.fixtures, done = s.mstDone || {}, own = s.mstOwn || {};
+        const fixMap = {}; if (F) F.rows.forEach(r => { fixMap[r[0]] = r; });
+        const fixName = id => (fixMap[id] || [])[1] || ('家具 #' + id);
+        const N = d ? d.names : {};
+        const condText = c => c[0] === 'f' ? fixName(c[1]) : c[0] === 's' ? '看過劇情：' + ((N.s || {})[c[1]] || '#' + c[1]) : c[0] === 'p' ? '天氣：' + ((N.p || {})[c[1]] || '#' + c[1]) : c[0] === 'v' ? '來訪 ' + c[1] + ' 次' : (c[0] + ' ' + c[1]);
+        const UNIT_CHARS = { ln: [1, 2, 3, 4], mmj: [5, 6, 7, 8], vbs: [9, 10, 11, 12], wxs: [13, 14, 15, 16], n25: [17, 18, 19, 20], vs: [21, 22, 23, 24, 25, 26] };
+        const unitOfChar = cid => Object.keys(UNIT_CHARS).find(u => UNIT_CHARS[u].includes(cid)) || '';
+        const KINDS = [['', '全部條件'], ['f', '需要家具'], ['s', '需要劇情'], ['p', '天氣現象'], ['v', '來訪次數']];
+        const rows0 = d ? d.rows : [];
+        let all = rows0;
+        if (s.mstUnit) all = all.filter(r => r[1].some(c => unitOfChar(c) === s.mstUnit));
+        if (s.mstChar) all = all.filter(r => r[1].includes(s.mstChar));
+        if (s.mstKind) all = all.filter(r => r[2].some(c => c[0] === s.mstKind));
+        if (s.mstStat === 'todo') all = all.filter(r => !done[r[0]]); else if (s.mstStat === 'done') all = all.filter(r => !!done[r[0]]);
+        if (q) all = all.filter(r => hit(r[1].map(c => this.charShort(c)).join(' '), r[2].map(condText).join(' ')));
+        this._mstFiltered = all;   // 「全部勾完」只勾目前篩選範圍內的
+        // 篩選籤
+        out.mstViewChips = [{ v: 'talk', n: '對話清單' }, { v: 'fix', n: '家具檢視' }].map(c => Object.assign(c, chip((s.mstView || 'talk') === c.v)));
+        out.mstUnitChips = [{ v: '', n: '全部團體' }].concat(this.UNIT_OF.map(u => ({ v: u, n: this.UNITS[u].n }))).map(c => Object.assign(c, chip(s.mstUnit === c.v, c.v ? this.UNITS[c.v].c : '')));
+        const charIds = s.mstUnit ? UNIT_CHARS[s.mstUnit] : [].concat.apply([], this.UNIT_OF.map(u => UNIT_CHARS[u]));
+        out.mstCharChips = [{ v: 0, n: '全部角色' }].concat(charIds.map(c => ({ v: c, n: this.charShort(c) || ('#' + c) }))).map(c => Object.assign(c, chip(s.mstChar === c.v, c.v ? this.CHARA_COLOR[c.v] : '')));
+        out.mstStatChips = [{ v: '', n: '全部' }, { v: 'todo', n: '還沒看' }, { v: 'done', n: '已看過' }].map(c => Object.assign(c, chip(s.mstStat === c.v, 'var(--accent-deep)')));
+        out.mstKindChips = KINDS.map(([v, n]) => Object.assign({ v, n }, chip(s.mstKind === v, 'var(--accent-deep)')));
+        out.mstIsTalk = (s.mstView || 'talk') !== 'fix'; out.mstIsFix = !out.mstIsTalk;
+        // 進度
+        const doneN = rows0.filter(r => done[r[0]]).length, fDone = all.filter(r => done[r[0]]).length;
+        out.mstTotal = this.n(rows0.length); out.mstDoneN = this.n(doneN);
+        out.mstPct = rows0.length ? Math.round(doneN * 100 / rows0.length) + '%' : '0%';
+        out.mstFiltered = all.length !== rows0.length ? '（篩選中：' + this.n(fDone) + ' / ' + this.n(all.length) + '）' : '';
+        const charChip = c => ({ id: c, n: this.charShort(c) || ('#' + c), c: this.CHARA_COLOR[c] || '#888', img: this.ASSET + '/character/character_sd_l/chr_sp_' + c + '.webp' });
+        if (out.mstIsTalk) {
+          out.mstRows = page(all, 60).map(r => {
+            const dn = !!done[r[0]];
+            return { id: r[0], done: dn, checked: dn ? 'true' : 'false', mark: dn ? '✓' : '', ckLabel: '已看過：' + r[1].map(c => this.charShort(c) || ('#' + c)).join(' · '), chars: r[1].map(charChip), names: r[1].map(c => this.charShort(c) || ('#' + c)).join(' · '),
+              conds: r[2].map(c => ({ t: condText(c), isFix: c[0] === 'f', notFix: c[0] !== 'f', fid: c[0] === 'f' ? c[1] : 0, own: c[0] === 'f' && !!own[c[1]], ownTag: c[0] === 'f' ? (own[c[1]] ? '已擁有' : '未擁有') : '', ownFg: own[c[1]] ? 'var(--accent-deep)' : 'var(--lim-fg)', img: c[0] === 'f' && fixMap[c[1]] ? this.fixImg(fixMap[c[1]]) : '' })),
+              bg: dn ? 'color-mix(in oklab,var(--accent) 9%,var(--card))' : 'var(--card)', op: dn ? '.66' : '1',
+              boxBg: dn ? 'var(--cta)' : 'var(--card-2)', boxFg: dn ? '#fff' : 'transparent', boxBd: dn ? 'var(--cta)' : 'var(--border-2)' };
+          });
+          out.mstFixRows = [];
+        } else {
+          // 家具檢視：依「解鎖條件」彙整還沒看完的對話；家具以外的條件各自成一列
+          const g = {};
+          all.forEach(r => r[2].forEach(c => {
+            const key = c[0] + ':' + c[1]; const e = g[key] || (g[key] = { key, kind: c[0], fid: c[0] === 'f' ? c[1] : 0, total: 0, todo: 0, chars: {} });
+            e.total++; if (!done[r[0]]) { e.todo++; r[1].forEach(cid => { e.chars[cid] = 1; }); }
+          }));
+          let list = Object.values(g);
+          if (s.mstOwnF === 'no') list = list.filter(e => e.kind !== 'f' || !own[e.fid]); else if (s.mstOwnF === 'yes') list = list.filter(e => e.kind === 'f' && own[e.fid]);
+          // 還沒看完的在前；家具在前（非家具的條件沒辦法靠製作完成）；未擁有在前；缺越多越前
+          list.sort((a, b) => ((b.todo > 0) - (a.todo > 0)) || ((a.kind === 'f' ? 0 : 1) - (b.kind === 'f' ? 0 : 1)) || ((a.kind === 'f' && own[a.fid] ? 1 : 0) - (b.kind === 'f' && own[b.fid] ? 1 : 0)) || (b.todo - a.todo) || (a.fid - b.fid));
+          out.mstOwnChips = [{ v: '', n: '全部家具' }, { v: 'no', n: '未擁有' }, { v: 'yes', n: '已擁有' }].map(c => Object.assign(c, chip(s.mstOwnF === c.v, 'var(--accent-deep)')));
+          const freeBp = this.freeBpSet();
+          const lack = list.filter(e => e.kind === 'f' && e.todo > 0 && !own[e.fid] && !freeBp.has(e.fid));
+          out.mstFixSummary = d ? ('還缺 ' + this.n(lack.length) + ' 件家具（可解鎖 ' + this.n(lack.reduce((a, e) => a + e.todo, 0)) + ' 則對話）') : '';
+          this._dbNav = { kind: 'fix', ids: list.filter(e => e.kind === 'f').map(e => e.fid) };
+          out.mstFixRows = page(list, 40).map(e => {
+            const r = e.kind === 'f' ? fixMap[e.fid] : null, isOwn = e.kind === 'f' && !!own[e.fid], clear = e.todo === 0;
+            const cost = r ? r[10].map(x => { const m = (F && F.mats[x[0]]) || ['素材 #' + x[0], '', '']; return { id: x[0], n: m[0], q: '×' + x[1], img: m[1] ? this.ASSET + '/mysekai/thumbnail/material/' + m[1] + '.webp' : '' }; }) : [];
+            return { key: e.key, fid: e.fid, isFix: e.kind === 'f', name: e.kind === 'f' ? fixName(e.fid) : condText([e.kind, e.fid === 0 ? e.key.split(':')[1] : e.fid]).replace(/^(看過劇情|天氣)：/, '$1 · '),
+              img: r ? this.fixImg(r) : '', hasImg: !!r,
+              todo: e.todo, total: e.total, count: clear ? '全部看完（' + e.total + ' 則）' : '還有 ' + e.todo + ' / ' + e.total + ' 則',
+              countFg: clear ? 'var(--accent-deep)' : 'var(--ink)',
+              chars: Object.keys(e.chars).map(Number).sort((a, b) => a - b).slice(0, 10).map(charChip), more: Object.keys(e.chars).length > 10 ? '＋' + (Object.keys(e.chars).length - 10) : '',
+              isOwn, ownBtn: isOwn ? '已擁有 ✓' : '標記已擁有', ownBg: isOwn ? 'var(--cta)' : 'var(--card-2)', ownFg: isOwn ? '#fff' : 'var(--text-2)', ownBd: isOwn ? 'var(--cta)' : 'var(--border)',
+              allBtn: clear ? '取消全部勾選' : '全部勾完', cost, hasCost: cost.length > 0, noCraft: !!r && !r[10].length && !r[12] ? '無法自行製作（活動、任務或商店取得）' : '',
+              op: clear ? '.6' : '1' };
+          });
+          out.mstRows = [];
+        }
+        const r = F && pick('fix') != null ? fixMap[pick('fix')] : null;
+        if (r) view = this.fixDetail(F, r);
+      }
+
+      if (p === 'materials') {
+        const d = s.mats;
+        /* 收藏的家具（收藏與待辦頁的 ★）當願望清單：把製作素材加總，讀了 Haruki 公開 suite 的持有量就標缺多少 */
+        const F = s.fixtures, favFix = (s.favs || []).filter(f => f.kind === 'fix');
+        out.wishN = favFix.length; out.wishEmpty = !favFix.length; out.wishLoading = !!favFix.length && !F;
+        if (F && favFix.length) {
+          const byId = {}; (F.rows || []).forEach(r => { byId[r[0]] = r; });
+          const tot = new Map(); favFix.forEach(f => { const r = byId[+f.id]; if (r) (r[10] || []).forEach(([m, q]) => tot.set(m, (tot.get(m) || 0) + q)); });
+          const have = s.myMats || null;
+          out.wishRows = [...tot.entries()].sort((a, b) => b[1] - a[1]).map(([m, q]) => { const mm = (F.mats || {})[m] || ['素材 #' + m, '', '']; const h = have ? (have[m] || 0) : null;
+            return { name: mm[0], img: mm[1] ? this.ASSET + '/mysekai/thumbnail/material/' + mm[1] + '.webp' : '', need: this.n(q), have: h != null ? this.n(h) : '—', lack: h == null ? '' : h < q ? '缺 ' + this.n(q - h) : '夠', lackFg: h != null && h < q ? 'var(--bad)' : 'var(--ok)' }; });
+          out.wishFix = favFix.map(f => { const r = byId[+f.id]; return { id: f.id, name: (r && r[1]) || f.n || ('#' + f.id) }; });
+          out.wishLack = have ? out.wishRows.filter(r => r.lack.startsWith('缺')).length : null;
+        }
+        out.hasWish = !!(out.wishRows && out.wishRows.length); out.myMatsMsg = s.myMatsMsg || ''; out.myMatsBusy = !!s.myMatsBusy; out.myMatsBtn = s.myMatsBusy ? '讀取中…' : (s.myMats ? '重新讀取持有量' : '讀取持有量（Haruki）');
+        const TYPES = [['', '全部'], ['common', '一般素材'], ['master_lesson', '專精課程'], ['music', '樂曲'], ['character_rank_exp_ticket', '角色經驗'], ['card_ticket', '卡片券'], ['web_ticket', '網頁券'], ['vocal_card_ticket', '歌唱券'], ['mysekai', 'MySekai'], ['other', '其他']];
+        const known = new Set(TYPES.map(t => t[0]).filter(Boolean));
+        const typeOf = x => known.has(x.type) ? x.type : 'other';
+        const label = x => (TYPES.find(t => t[0] === typeOf(x)) || [])[1] || '';
+        let all = d || [];
+        if (s.matType) all = all.filter(x => typeOf(x) === s.matType);
+        if (q) all = all.filter(x => hit(x.name, x.desc));
+        const usedT = new Set((d || []).map(typeOf));
+        out.matTypeChips = TYPES.filter(t => !t[0] || usedT.has(t[0])).map(t => Object.assign({ v: t[0], n: t[1] }, chip(s.matType === t[0])));
+        const RAR = { 1: '★', 2: '★★', 3: '★★★', 4: '★★★★' };
+        this._dbNav = { kind: 'mat', ids: all.map(x => x.id) };
+        out.wishNotEmpty = !out.wishEmpty;
+        out.matRows = page(all, 60).map(x => ({ id: x.id, name: x.name, img: x.img, initial: String(x.name || '').trim().charAt(0), sub: x.type === 'mysekai' ? ('MySekai ' + (RAR[x.rarity] || '')) : label(x) }));
+        const x = d && pick('mat') != null ? d.find(y => y.id === pick('mat')) : null;
+        if (x) {
+          // 用途與取得：MySekai 素材列出用到它的家具（可點開家具詳情）；其他素材連到兌換所用素材名搜
+          const kid = x.type === 'mysekai' ? +String(x.id).slice(1) : 0;
+          const uses = kid && F ? (F.rows || []).filter(r => (r[10] || []).some(m => m[0] === kid)) : [];
+          const useList = uses.slice(0, 30).map(r => ({ id: r[0], name: r[1], sub: '×' + ((r[10].find(m => m[0] === kid) || [])[1] || ''), img: this.fixImg(r), hasImg: true, go: 'fixtures', patch: JSON.stringify({ dbPick: { kind: 'fix', id: r[0] } }) }));
+          view = { title: x.name, sub: x.type === 'mysekai' ? 'MySekai 素材' + (x.rarity ? ' · ' + RAR[x.rarity] : '') : label(x), img: x.img, imgRatio: '1/1', imgMax: '160px', wide: false, chips: [], rows: [], text: x.desc,
+            list: useList, listTitle: kid ? (uses.length ? '用到的家具（' + uses.length + ' 件' + (uses.length > 30 ? '，列前 30 件' : '') + '）' : (F ? '沒有家具用到這個素材' : '')) : '', listGrid: false, colors: [],
+            related: kid ? [] : [{ n: '去哪裡換', p: 'exchanges', patch: { dbq: x.name, exStat: '', exCat: '' } }] };
+        }
+      }
+
+      if (p === 'comics') {
+        const d = s.comics;
+        let all = d || [];
+        if (q) all = all.filter(x => hit(x.title));
+        // 台服桶有翻譯版；沒有的話 onImgErr 會自動換日服桶
+        const img = x => (this.SRV === 'jp' ? this.ASSET : this.ASSET.replace('sekai-jp-assets', 'sekai-tc-assets')) + '/comic/one_frame/' + x.abn + '.webp';
+        this._dbNav = { kind: 'comic', ids: all.map(x => x.id) };
+        out.comicRows = page(all, 24).map(x => ({ id: x.id, title: x.title, img: img(x), sub: '#' + x.id + (x.rank > 1 ? ' · Rank ' + x.rank + ' 起' : '') }));
+        const x = d && pick('comic') != null ? d.find(y => y.id === pick('comic')) : null;
+        if (x) view = { title: x.title, sub: '一格漫畫 #' + x.id, img: img(x), imgRatio: '4/3', wide: true, chips: [], rows: [], text: '', list: [], listTitle: '', colors: [], link: img(x), linkLabel: '開啟原圖 ↗︎' };
+      }
+
+      if (p === 'ost') {
+        const d = s.ost;
+        let all = d ? d.rows : [];
+        if (s.ostCat) all = all.filter(x => x.cat === s.ostCat);
+        if (s.ostCat === this.OST_EV && s.ostUnit) all = all.filter(x => x.unit === s.ostUnit);
+        if (q) all = all.filter(x => hit(x.title));
+        const catName = id => ((d ? d.cats.find(c => c.id === id) : null) || {}).name || '';
+        const uName = {}; this.OST_UNIT.forEach(([k, n]) => { uName[k] = n; });
+        const evRows = d ? d.rows.filter(x => x.cat === this.OST_EV) : [], uUsed = new Set(evRows.map(x => x.unit));
+        out.ostIsEv = s.ostCat === this.OST_EV;
+        out.ostUnitChips = [{ v: '', n: '全部團體' }].concat(this.OST_UNIT.filter(([k]) => uUsed.has(k)).map(([k, n]) => ({ v: k, n }))).map(c => Object.assign(c, chip((s.ostUnit || '') === c.v)));
+        out.ostCount = all.length;
+        const used = new Set((d ? d.rows : []).map(x => x.cat));
+        out.ostCatChips = [{ v: 0, n: '全部' }].concat(d ? d.cats.filter(c => used.has(c.id)).map(c => ({ v: c.id, n: c.name })) : []).map(c => Object.assign(c, chip(s.ostCat === c.v)));
+        // 團體與來源類型拆成兩排（以前 15 顆擠一排，桌機折兩行、手機要捲很遠）；兩排共用同一個 ostCat
+        const UCAT = new Set(['團體綜合'].concat(this.OST_UNIT.map(u => u[1])));
+        out.ostCatUnitChips = out.ostCatChips.filter(c => !c.v || UCAT.has(c.n));
+        out.ostCatTypeChips = out.ostCatChips.filter(c => c.v && !UCAT.has(c.n));
+        const curAbn = this._cur && this._cur.abn, playing = s.playAbn;
+        out.ostRows = page(all, 200).map(x => { const on = curAbn === x.abn && s.playerOn, pl = on && playing === x.abn; return { id: x.id, title: x.title, sub: catName(x.cat) + (x.unit ? ' · ' + (uName[x.unit] || '') : ''), url: x.url, cover: x.jkt,
+          bg: on ? 'color-mix(in oklab,var(--accent) 14%,var(--card))' : 'transparent', icon: pl ? '❚❚' : '▶︎',
+          aria: (pl ? '暫停 ' : '播放 ') + x.title, pressed: pl ? 'true' : 'false' }; });   // 每列的按鈕名稱帶曲名與目前狀態，報讀器才分得出是哪首
+        // 工具列顯示正在播的原聲帶曲目（以前寫死關掉，按了全部播放看不出在播哪首）
+        const nowOst = this._cur && /^ost:/.test(this._cur.abn || '') && s.playerOn ? this._cur : null;
+        out.ostNow = nowOst ? (nowOst.title || '') : ''; out.ostHasNow = !!nowOst;
+        out.ostAllLabel = '▶︎ 播放這 ' + this.n(all.length) + ' 首';
+      }
+
+      if (p === 'lives') {
+        const d = s.lives, now = Date.now();
+        const TY = { normal: ['一般', '#5ec9f2'], cheerful_carnival: ['歡樂嘉年華', '#ffb86b'], virtual_message: ['虛擬留言', '#c39df2'], beginner: ['新手', '#8bc34a'], streaming: ['直播', '#ff9db4'], archive: ['回顧', '#9aa9ff'], connect_live: ['連線 Live', '#ff8fb0'] };
+        const stat = x => x.s > now ? 'up' : (x.e && x.e < now) ? 'end' : 'on';
+        const ST = { on: ['進行中', '#3ec49a'], up: ['即將開始', '#e0a800'], end: ['已結束', '#8b93ac'] };
+        let all = d || [];
+        // 6.0 起同一組的 Live（五週年特別留言 26 場）合併成一列，id 用負的群組 id；搜尋時仍逐場找
+        const G = this._liveGroups || [];
+        // 搜尋時也保留群組（以前一輸入就拆成 26 張卡），群組卡標「符合 N 場」
+        const liveHit = x => hit(x.n, x.set.map(y => y[1]).join(' '));
+        if (G.length) {
+          const byG = {}; all.forEach(x => { if (x.g && (!q || liveHit(x))) (byG[x.g] = byG[x.g] || []).push(x); });
+          all = all.filter(x => !x.g).concat(G.filter(g => byG[g[0]]).map(g => { const ms = byG[g[0]]; return { id: -g[0], grp: g[0], gq: !!q, ty: ms[0].ty, n: g[1] + (q ? '（符合 ' + ms.length + ' 場）' : '（' + ms.length + ' 場）'), abn: ms[0].abn, s: g[2] || Math.min.apply(null, ms.map(x => x.s)), e: g[3] || Math.max.apply(null, ms.map(x => x.e)), sch: null, set: [], ch: [...new Set([].concat.apply([], ms.map(x => x.ch)))], members: ms }; }));
+        }
+        // 預設排序：進行中 → 即將開始（近到遠）→ 已結束（新到舊）；以前新到舊，最前面是一年後的生日 Live
+        const SO = { on: 0, up: 1, end: 2 };
+        all = all.slice().sort((a, b) => { const sa = stat(a), sb = stat(b); if (sa !== sb) return SO[sa] - SO[sb]; return sa === 'up' ? ((a.s || 0) - (b.s || 0)) : (((b.s || 0) - (a.s || 0)) || (b.id - a.id)); });
+        if (s.liveType) all = all.filter(x => x.ty === s.liveType);
+        if (s.liveStat) all = all.filter(x => stat(x) === s.liveStat);
+        if (q) all = all.filter(x => x.gq || liveHit(x));
+        const usedT = new Set((d || []).map(x => x.ty));
+        const TYT = { normal: '一般的虛擬 Live', cheerful_carnival: '歡樂嘉年華期間的對戰 Live', virtual_message: '虛擬留言＝可以留言互動的特別 Live', beginner: '給新玩家的入門 Live', streaming: '直播形式的特別 Live', archive: '回顧＝過去 Live 的重播', connect_live: '連動演唱會' };
+        out.liveTypeChips = [{ v: '', n: '全部' }].concat(Object.keys(TY).filter(k => usedT.has(k)).map(k => ({ v: k, n: TY[k][0] }))).map(c => Object.assign(c, chip(s.liveType === c.v), { on: s.liveType === c.v, title: TYT[c.v] || '' }));
+        out.liveStatChips = [{ v: '', n: '全部時間' }, { v: 'on', n: '進行中' }, { v: 'up', n: '即將開始' }, { v: 'end', n: '已結束' }].map(c => Object.assign(c, chip(s.liveStat === c.v, 'var(--accent-deep)'), { on: s.liveStat === c.v }));
+        const banner = x => this.ASSET + '/virtual_live/select/banner/' + x.abn + '/' + x.abn + '.webp';
+        this._dbNav = { kind: 'live', ids: all.map(x => x.id) };
+        out.liveRows = page(all, 24).map(x => ({ id: x.id, name: x.n, img: banner(x), type: (TY[x.ty] || [x.ty])[0], typeBg: (TY[x.ty] || ['', '#888'])[1], typeFg: this.fgOn((TY[x.ty] || ['', '#888'])[1]),
+          stat: ST[stat(x)][0], statBg: ST[stat(x)][1], statFg: this.fgOn(ST[stat(x)][1]), period: this.dbDate(x.s) + ' ～ ' + this.dbDate(x.e),
+          meta: [x.sch ? x.sch[2].length + ' 場' : '', x.set.length ? x.set.length + ' 首' : '', x.ch.length ? x.ch.map(c => this.charShort(c)).filter(Boolean).slice(0, 6).join(' · ') : ''].filter(Boolean).join(' · ') }));
+        const pk = pick('live');
+        const x = d && pk != null ? (pk < 0 ? all.find(y => y.id === pk) : d.find(y => y.id === pk)) : null;
+        if (x && x.members) {
+          view = { title: x.n, sub: this.dbDate(x.s, true) + ' ～ ' + this.dbDate(x.e, true), img: banner(x), imgRatio: '16/7', wide: true,
+            chips: [{ n: (TY[x.ty] || [x.ty])[0], bg: (TY[x.ty] || ['', '#888'])[1] }, { n: ST[stat(x)][0], bg: ST[stat(x)][1] }],
+            rows: [['場次', x.members.length + ' 場'], ['期間', this.dbDate(x.s, true) + ' ～ ' + this.dbDate(x.e, true)]], text: '',
+            list: x.members.map(m => ({ id: m.id, name: m.n, sub: this.dbDate(m.s) + (m.ch.length ? ' · ' + m.ch.map(c => this.charShort(c)).filter(Boolean).join(' · ') : ''), img: banner(m), hasImg: true })),
+            listTitle: '各場（' + x.members.length + '）', listGrid: false, colors: [] };
+        } else if (x) {
+          const sched = x.sch ? x.sch[2].map(o => x.sch[0] + o * 60000) : [];
+          const next = sched.find(t => t + (x.sch ? x.sch[1] : 0) * 60000 > now);
+          view = { title: x.n, sub: this.dbDate(x.s, true) + ' ～ ' + this.dbDate(x.e, true), img: banner(x), imgRatio: '16/7', wide: true,
+            // 角色 chip 改白底＋角色色邊框（角色色當底時有的對比只有 4:1）
+            chips: [{ n: (TY[x.ty] || [x.ty])[0], bg: (TY[x.ty] || ['', '#888'])[1] }, { n: ST[stat(x)][0], bg: ST[stat(x)][1] }].concat(x.ch.map(c => ({ n: this.charShort(c) || ('#' + c), bg: 'var(--card)', fg: 'var(--ink)', bd: this.CHARA_COLOR[c] || 'var(--border)' }))),
+            liveIcs: x.id,
+            // 還沒開始時「下一場」就是首場，不重複列
+            rows: [['場次', sched.length ? sched.length + ' 場，每場 ' + x.sch[1] + ' 分鐘' : '—'], ['首場', sched.length ? this.dbDate(sched[0], true) : ''], ['末場', sched.length ? this.dbDate(sched[sched.length - 1], true) : ''], ['下一場', next && stat(x) !== 'up' ? this.dbDate(next, true) : '']].filter(r => r[1]).map(r => ({ l: r[0], v: r[1] })),
+            text: '', list: x.set.map((y, i) => ({ id: y[0], name: y[1], sub: 'M' + (i + 1), img: y[2] ? this.ASSET + '/music/jacket/' + y[2] + '/' + y[2] + '.webp' : '', hasImg: !!y[2] })),
+            listTitle: x.set.length ? '歌單（' + x.set.length + ' 首）' : '', listGrid: false, colors: [] };
+        }
+      }
+
+      if (p === 'news') {
+        const d = s.news, now = Date.now();
+        const TAG = { information: ['公告', '#7fb4f7'], event: ['活動', '#ff9db4'], gacha: ['招募', '#c39df2'], music: ['樂曲', '#5ec9f2'], campaign: ['企劃', '#ffb86b'], update: ['更新', '#3ee0a8'], bug: ['問題', '#e0576a'] };
+        const stat = x => x.s > now ? 'up' : (x.e && x.e < now) ? 'end' : 'on';
+        let all = d || [];
+        if (s.newsTag) all = all.filter(x => x.tag === s.newsTag);
+        if (s.newsStat) all = all.filter(x => stat(x) === s.newsStat);
+        if (q) all = all.filter(x => hit(x.title));
+        const used = new Set((d || []).map(x => x.tag));
+        out.newsTagChips = [{ v: '', n: '全部' }].concat(Object.keys(TAG).filter(k => used.has(k)).map(k => ({ v: k, n: TAG[k][0] }))).map(c => Object.assign(c, chip(s.newsTag === c.v)));
+        // 狀態是看公告的顯示期限（不是活動期間）：「進行中」改叫「仍在公告中」，補上「即將開始」
+        out.newsStatChips = [{ v: '', n: '全部時間' }, { v: 'up', n: '即將開始' }, { v: 'on', n: '仍在公告中' }, { v: 'end', n: '已結束' }].map(c => Object.assign(c, chip(s.newsStat === c.v, 'var(--accent-deep)'), { on: s.newsStat === c.v }));
+        out.newsRows = page(all, 40).map(x => ({ id: x.id, title: x.title, tag: (TAG[x.tag] || [x.tag])[0], tagBg: (TAG[x.tag] || ['', '#888'])[1], tagFg: this.fgOn((TAG[x.tag] || ['', '#888'])[1]),
+          // endAt 是公告的下架日，不是活動期間；已結束改成淡字＋小徽章，不再整列降透明度
+          date: this.dbDate(x.s), until: (x.e && x.e < 4e12) ? '公告到 ' + this.dbDate(x.e) : '', url: x.url || '#', ended: stat(x) === 'end', titleC: stat(x) === 'end' ? 'var(--text-3)' : 'var(--ink)' }));
+      }
+
+      // 劇情閱讀器的台詞搜尋：一期活動的各話、或主線列出的各話
+      if (p === 'story') {
+        // 搜尋用完整清單（主線以前只搜分頁後的 48 話）
+        const rows = out.stEpAll || out.stEpRows || [], R = s.stFindRes, ok = !s.rd && rows.length > 0 && (s.stTab === 'event' ? !!s.stEvent : s.stTab === 'unit');
+        this._stFindRows = rows;
+        Object.assign(out, { stCanFind: ok, stFindQ: s.stFindQ || '', stFindLabel: '在這 ' + Math.min(rows.length, 60) + ' 話裡找台詞', stFindBusy: s.stFindBusy || '',
+          stFindTip: !s.rd && s.stTab === 'event' && !s.stEvent ? (out.stFindTip || '') : '',
+          stFindHas: !!(R && ok), stFindSum: R ? (R.total ? '找到 ' + R.total + ' 句有「' + R.q + '」' + (R.total > 200 ? '（只列前 200 句）' : '') : '這幾話沒有「' + R.q + '」') + (R.more ? '；只搜了前 60 話' : '') + (R.jp ? '；其中 ' + R.jp + ' 話台服文本暫缺、是日文原文，中文關鍵字搜不到' : '') : '',
+          stFindHits: R ? R.hits.map(h => ({ kind: h.row.kind, sid: h.row.sid, abn: h.row.abn, title: h.row.title, sub: h.row.sub, label: h.row.label, name: h.name, line: h.i, body: h.body.length > 120 ? h.body.slice(0, 120) + '…' : h.body })) : [] });
+      }
+      // 有非預設的篩選就給「清除篩選」（搜尋字串與排序不算）
+      // 點進一期活動（stEvent）、切換豆森檢視（mstView）是導覽不是篩選，不給「清除篩選」
+      const fk = (this.URL_KEYS[p] || []).filter(k => k !== 'dbq' && k !== 'cdSort' && k !== 'stTab' && k !== 'stEvent' && k !== 'mstView');
+      out.dbFiltered = fk.some(k => String(s[k] == null ? '' : s[k]) !== String((this._urlDefaults || {})[k] == null ? '' : this._urlDefaults[k]));
+      // 手機的「更多篩選」：收起來時把套用中的篩選數寫在按鈕上，才不會忘了還有條件
+      const xfN = p === 'cards' ? [s.cdAttr >= 0, !!s.cdRar, s.cdSup >= 0, !!s.cdFut, (s.cdSort || 'new') !== 'new'].filter(Boolean).length
+        : p === 'costumes' ? [s.cosSrc >= 0, s.cosRar >= 0, s.cosSex >= 0, !!s.cosFut, (s.cosSort || 'new') !== 'new'].filter(Boolean).length
+        : p === 'mstalk' ? [!!s.mstStat, !!s.mstKind, !!s.mstOwnF].filter(Boolean).length : 0;
+      out.dbXf = !!s.dbXf; out.dbXfCls = s.dbXf ? 'on' : ''; out.dbXfLabel = (s.dbXf ? '收合篩選' : '更多篩選') + (xfN ? '（已套用 ' + xfN + ' 項）' : '') + (s.dbXf ? ' ▴' : ' ▾');
+      out.dbPickNav = !!(view && this._dbNav && s.dbPick && this._dbNav.kind === s.dbPick.kind && this._dbNav.ids.length > 1);
+      out.dbPickPos = out.dbPickNav ? (this._dbNav.ids.indexOf(s.dbPick.id) + 1) + ' / ' + this._dbNav.ids.length : '';
+      out.dbPickOpen = !!view;
+      view = view || { title: '', sub: '', img: '', imgRatio: '1/1', wide: false, chips: [], rows: [], text: '', list: [], listTitle: '', colors: [] };
+      view.chips = (view.chips || []).map(c => Object.assign({ fg: this.fgOn(c.bg), bd: 'transparent' }, c));
+      out.dbPickIcs = view.liveIcs || '';   // Live 詳情：匯出開演時間到行事曆
+      view.related = (view.related || []).map(r => Object.assign({ patchJson: JSON.stringify(r.patch || {}) }, r));
+      view.list = (view.list || []).map(x => Object.assign({ go: '', patch: '', noGo: !x.go, cur: x.go ? 'pointer' : 'default' }, x));
+      out.dbPickHasRelated = view.related.length > 0;
+      out.dbPickView = view;
+      const FAV_PAGE = { card: 'cards', char: 'chars', cos: 'costumes', fix: 'fixtures', mat: 'materials', comic: 'comics', live: 'lives' };
+      const pk = s.dbPick || {};
+      Object.assign(out, this.favOut('dbPick', pk.kind || '', pk.id != null ? pk.id : null, view.title, FAV_PAGE[pk.kind] || s.page, pk.kind ? { dbPick: { kind: pk.kind, id: pk.id } } : null));
+      // 家具：只有星號看不出收藏有什麼用，按鈕寫明「收藏（算材料）」
+      out.dbPickFavLbl = view.favLbl ? (out.dbPickFavMark === '★' ? '已收藏' : '收藏（算材料）') : '';
+      if (view.favLbl) out.dbPickFavTitle = out.dbPickFavMark === '★' ? '從收藏移除' : '加入收藏：素材頁會加總收藏家具的製作材料';
+      out.dbPickFavW = view.favLbl ? 'auto' : ''; out.dbPickFavPad = view.favLbl ? '0 12px' : '';
+      out.dbPickImgMax = view.imgMax || '100%';
+      out.dbPickW = view.wide ? '680px' : '440px';
+      out.dbPickImgAlt = view.imgAlt || ''; out.dbPickImgFit = view.imgFit || 'contain'; out.dbPickImgPad = view.imgFit === 'cover' ? '0' : '12px';
+      view.imgTabs = (view.imgTabs || []).map(t => Object.assign(t, chip(t.on))); out.dbPickHasImgTabs = view.imgTabs.length > 0;
+      out.dbPickHasImg = !!view.img; out.dbPickHasChips = view.chips.length > 0; out.dbPickHasRows = view.rows.length > 0;
+      out.dbPickHasText = !!view.text; out.dbPickHasList = view.list.length > 0 || !!view.listTitle; out.dbPickHasColors = (view.colors || []).length > 0;
+      out.dbPickHasLink = !!view.link; out.dbPickLink = view.link || '#'; out.dbPickLinkLabel = view.linkLabel || '';
+      out.dbPickListGrid = !!view.listGrid; out.dbPickListRows = !view.listGrid;
+      out.dbPickHasLv = !!view.lv; out.dbPickLv = view.lv || { max: 1, cur: 1, label: '', perf: '', tech: '', stam: '', total: '', trained: '' };
+      out.dbPickHasGo = !!view.goTo; out.dbPickGo = view.goTo || ''; out.dbPickGoLabel = view.goLabel || '';
+      const BUILT_OF = { lives: 'lives', fixtures: 'fixtures', mstalk: 'mst', story: 'stories' };
+      const bd = (s.built || {})[BUILT_OF[p]];
+      // 公告其實是讀 GitHub 上的台服 master 快照，不是即時；載入失敗時不顯示
+      out.dbBuilt = s.dbErr ? '' : bd ? '資料 ' + String(bd).slice(5, 10).replace(/^0/, '').replace('-0', '/').replace('-', '/') + ' 更新' : p === 'news' ? '台服 master 快照' : (p === 'materials' || p === 'comics' ? '資料即時' : '')   // 角色資料是建置時的靜態檔，不寫「資料即時」;
+      out.dbSkel = busy ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => ({ i })) : [];
+      return out;
+    },
+    /* 家具詳情視窗的資料：家具圖鑑與豆森對話共用 */
+    fixDetail(d, r) {
+      const tagName = id => (d.tags[id] ? d.tags[id][0] : '');
+      const genreOf = id => (d.genres.find(g => g[0] === id) || [])[1] || '';
+      const subOf = id => (d.subs.find(g => g[0] === id) || [])[1] || '';
+      const SITE = { any: '室內外皆可放', room: '只能放室內', home: '只能放室外' };
+      return { related: [{ n: '會觸發的角色對話', p: 'mstalk', patch: { mstView: 'fix', dbq: r[1] } }, { n: '到素材頁算材料', p: 'materials', patch: { matType: 'mysekai', dbq: '' } }],
+        favLbl: true,   // 收藏鈕帶文字：收藏的家具會在素材頁加總製作材料
+        title: r[1], sub: genreOf(r[2]) + (subOf(r[3]) ? ' › ' + subOf(r[3]) : '') + ' · #' + r[0], img: this.fixImg(r), imgRatio: '1/1', wide: false,
+        chips: r[4].map(tagName).filter(Boolean).map(n => ({ n, bg: 'var(--text-3)' })).concat([{ n: '尺寸 ' + r[5].join('×'), bg: 'var(--accent-deep)' }, { n: SITE[r[11]] || r[11], bg: 'var(--accent-deep)' }]).concat(r[13] ? [{ n: '生日派對家具', bg: '#e0508a' }] : []).concat(r[14] ? [{ n: '不用持有藍圖也能做', bg: '#2e7d32' }] : []),
+        rows: [], text: r[8] || '', colors: (r[9] || []).map(c => ({ c })),
+        // 每列可點：到素材頁打開那個素材（素材頁的 MySekai 素材 id 是 'k'＋編號）
+        list: r[10].map(x => { const m = d.mats[x[0]] || ['素材 #' + x[0], '', '']; return { id: x[0], name: m[0], sub: '×' + x[1], img: m[1] ? this.ASSET + '/mysekai/thumbnail/material/' + m[1] + '.webp' : '', hasImg: !!m[1], go: 'materials', patch: JSON.stringify({ matType: 'mysekai', dbq: '', dbPick: { kind: 'mat', id: 'k' + x[0] } }) }; }),
+        listTitle: r[10].length ? '製作所需素材' : (r[12] ? '' : '無法自行製作（活動、任務或商店取得）'), listGrid: false };
+    },
+    parseCardQuery(q) {
+      const out = { unit: null, chars: [], attr: null, rar: null, sup: null, year: null, rest: [], tags: [] };
+      const now = new Date().getFullYear();
+      String(q || '').split(/\s+/).filter(Boolean).forEach(raw => {
+        const tk = raw.toLowerCase();
+        if (this.Q_UNIT[tk] != null) { out.unit = this.Q_UNIT[tk]; out.tags.push(this.UNITS[out.unit].n); return; }
+        if (this.Q_CHAR[tk] != null) { out.chars.push(this.Q_CHAR[tk]); out.tags.push(this.charShort(this.Q_CHAR[tk]) || raw); return; }
+        if (this.CHARA_ID[raw] != null) { out.chars.push(this.CHARA_ID[raw]); out.tags.push(raw); return; }
+        if (this.Q_ATTR[tk] != null) { out.attr = this.Q_ATTR[tk]; out.tags.push(['帥氣', '快樂', '神秘', '可愛', '純真'][out.attr]); return; }
+        if (this.Q_RAR[tk] != null) { out.rar = this.Q_RAR[tk]; out.tags.push(out.rar === 9 ? '生日卡' : '★' + out.rar); return; }
+        if (this.Q_SUP[tk] != null) { out.sup = this.Q_SUP[tk]; out.tags.push(raw); return; }
+        const ym = /^(20\d\d)年?$/.exec(tk); if (ym) { out.year = +ym[1]; out.tags.push(ym[1] + ' 年'); return; }
+        if (tk === '今年') { out.year = now; out.tags.push(now + ' 年'); return; }
+        if (tk === '去年') { out.year = now - 1; out.tags.push((now - 1) + ' 年'); return; }
+        out.rest.push(raw);
+      });
+      return out;
+    },
+    ostToggle(id, shuffle) {
+      const d = this.state.ost; if (!d) return;
+      const list = this.ostList(); if (!list.length) return;
+      const t = id ? list.find(x => x.id === id) || d.rows.find(x => x.id === id) : list[shuffle ? Math.floor(Math.random() * list.length) : 0];
+      if (!t) return;
+      if (this._audio && this.state.playAbn === t.abn) { this._audio.pause(); this.setState({ playAbn: '' }); return; }   // 同一首：暫停
+      if (this._audio && !this.state.playAbn && this._cur && this._cur.abn === t.abn) { this._plCtl('toggle'); return; }   // 暫停中的同一首：繼續
+      let q = list.includes(t) ? list.slice() : [t];
+      if (shuffle) { const r = q.filter(x => x !== t); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } q = [t].concat(r); }   // 隨機播放：第一首也是隨機挑的
+      this._queue = q; this._queueOrig = q.slice(); this._qIdx = q.indexOf(t);
+      this.setState({ playerOn: true, playerMin: this.state.mobile ? true : this.state.playerMin });
+      this._playSong(t); this._bumpQ && this._bumpQ();
+    },
+    /* 技能敘述：master 的樣板長 {{效果id;欄位}}，d=秒數、v=數值、e=同團加成、m=加成上限、c=角色名；
+       少數技能（體力連動、角色等級連動、隨機成員）的欄位是編組時才算得出來的組合值，那些留成「…」並加註。 */
+    /* 技能效果值（卡片清單的「技能效果」排序用）：技能滿級（Lv4）時，說明裡所有「％」前面的分數加成取最大值；
+       有上限的（「最高可提升 m%」「上限為 x%」）算上限，也就是編組最理想時的數字。判定強化、體力恢復不是 % 的不算。 */
+    skillMax(skill) {
+      if (!skill) return 0;
+      this._skMax = this._skMax || new Map();
+      if (this._skMax.has(skill)) return this._skMax.get(skill);
+      const tpl = String(skill[0] || ''), eff = skill[1] || {};
+      let best = 0;
+      for (const m of tpl.matchAll(/\{\{([\d,]+);([vm])\}\}\s*[%％]/g)) {
+        let v = 0;
+        for (const id of m[1].split(',')) {   // {{53,103;v}}：兩個效果相加（Bloom Fes：110% ＋角色等級最多 50%）
+          const e = eff[id]; if (!e || !e.lv || !e.lv.length) continue;
+          const row = e.lv[e.lv.length - 1] || {};
+          const x = m[2] === 'm' ? (row.m != null ? row.m : e.m) : row.v;
+          if (typeof x === 'number') v += x;
+        }
+        if (v > best) best = v;
+      }
+      this._skMax.set(skill, best);
+      return best;
+    },
+    stVoice(i) {
+      const rd = this.state.rd; if (!rd || !rd.lines) return;
+      const ln = rd.lines[i]; if (!ln || !ln.voice) return;
+      if (this.state.rdVoice === i) { this.stStopVoice(); return; }
+      this.stStopVoice();
+      try { this._killAudio(); this.setState({ playAbn: '' }); } catch (e) {}
+      const a = new Audio(ln.voice);
+      a.onended = () => { if (a === this._stA) this.setState({ rdVoice: -1 }); };
+      a.onerror = () => { if (a === this._stA && a.error) { this._stA = null; this.setState({ rdVoice: -1 }); this._toast('語音無法載入'); } };
+      this._stA = a; this.setState({ rdVoice: i });
+      a.play().catch(() => { if (a === this._stA) { this._stA = null; this.setState({ rdVoice: -1 }); this._toast('語音無法播放'); } });
+    },
+    /* 原聲帶播放：獨立於歌曲播放器（那邊有交叉淡入淡出與佇列，BGM 不需要），同時只有一條在響 */
+    /* 原聲帶改用主播放器：點哪一首，就把目前篩選出來的整個清單排進佇列從那首開始播（鎖定畫面、連續播放、上下首都跟歌曲一樣） */
+    ostList() {
+      const s = this.state, d = s.ost; if (!d) return [];
+      let all = d.rows;
+      if (s.ostCat) all = all.filter(x => x.cat === s.ostCat);
+      if (s.ostCat === this.OST_EV && s.ostUnit) all = all.filter(x => x.unit === s.ostUnit);
+      const q = (s.dbq || '').trim().toLowerCase(); if (q) all = all.filter(x => (x.title || '').toLowerCase().includes(q));
+      return all;
+    },
+    /* 卡片查詢語法：搜尋框可以直接打「mmj 藍 限定 2025」這種組合，認得出的字當篩選、其餘當卡名關鍵字。
+       團體：ln／mmj／vbs／ws／25／vs（含中日文別名）；角色：站內短名與常見羅馬拼音／縮寫；
+       屬性：紅藍綠黃紫或 cute／cool／pure／happy／mysterious；稀有度：4／四星／★4／生日；
+       來源：限定／常駐／fes／期間限定／聯動；年份：2025／2025年／今年／去年 */
+    Q_UNIT: { ln: 'ln', leo: 'ln', leoneed: 'ln', 'leo/need': 'ln', mmj: 'mmj', more: 'mmj', morejump: 'mmj', vbs: 'vbs', vivid: 'vbs', vividbad: 'vbs', ws: 'wxs', wxs: 'wxs', wonder: 'wxs', wonderlands: 'wxs', 'ワンダショ': 'wxs', 'ニーゴ': 'n25', '25': 'n25', n25: 'n25', '25時': 'n25', niigo: 'n25', nightcord: 'n25', vs: 'vs', virtual: 'vs', 'v家': 'vs', 'vsinger': 'vs' },
+    cardParamList(str) {
+      if (!str) return [];
+      const i = str.indexOf(':'), out = [+str.slice(0, i)];
+      str.slice(i + 1).split(',').filter(Boolean).forEach(part => { const [d, n] = part.split('x'); for (let k = 0; k < (+n || 1); k++) out.push(out[out.length - 1] + +d); });
+      return out;
+    },
+    /* 卡片各等級數值（data/card-params.js；tools/build-card-params.py 的「Lv1 值:差值[x次數],…」） */
+    loadCardParams() {
+      if (this.state.cardParams || this._cpP) return this._cpP;
+      this._cpP = import(scData(this.SRV === 'jp' ? 'card-params-jp.js' : 'card-params.js')).then(m => this.setState({ cardParams: m.CARD_PARAMS || {} })).catch(() => { this._cpP = null; });
+      return this._cpP;
+    },
+    /* 台詞搜尋的程式在 js/story-find.js，第一次按搜尋才載 */
+    stFindRun(rows, q) {
+      return (this._stFindMod || (this._stFindMod = import('./js/story-find.js?v=d53435acb9').catch(e => { this._stFindMod = null; throw e; })))
+        .then(m => m.stFindRun.call(this, rows, q)).catch(() => this.setState({ stFindBusy: '台詞搜尋載入失敗，請檢查網路後再試一次。' }));
+    },
+    Q_SUP: { '限定': [2, 3, 4, 5, 6], limited: [2, 3, 4, 5, 6], '常駐': [0], normal: [0], fes: [3, 4], 'フェス': [3, 4], '彩fes': [3], 'bfes': [4], '花fes': [4], '期間限定': [2], '聯動': [6], collab: [6], '團限': [5], '團體限定': [5] },
+    // 團名跟歌曲頁、練歌房統一用同一套短名（全名在 UNITS[k].full）
+    OST_UNIT: [['ln', 'Leo/need', '#4455dd'], ['mmj', 'MMJ', '#88dd44'], ['vbs', 'VBS', '#ee1166'], ['wxs', 'WxS', '#ff9900'], ['n25', '25時', '#884499'], ['vs', 'VS', '#33ccbb'], ['mix', '混合活動', '#7a86a8']],
+    Q_ATTR: { '紅': 3, red: 3, cute: 3, '可愛': 3, '藍': 0, blue: 0, cool: 0, '帥氣': 0, '綠': 4, green: 4, pure: 4, '純真': 4, '黃': 1, yellow: 1, happy: 1, '快樂': 1, '紫': 2, purple: 2, mysterious: 2, '神秘': 2 },
+    Q_RAR: { '4': 4, '四星': 4, '★4': 4, '4星': 4, '3': 3, '三星': 3, '★3': 3, '3星': 3, '2': 2, '二星': 2, '★2': 2, '1': 1, '一星': 1, '★1': 1, '生日': 9, bd: 9, birthday: 9, '生日卡': 9 },
+    ostStop() { this._playerStop(); },
+    pgDbVals(s, _L) {
+      return {
+        ...this.dbVals(s),
+        onLoadMyMats: async () => {
+          const id = String(this.state.pid || '').trim(); if (!/^\d{6,20}$/.test(id)) { this.setState({ myMatsMsg: '先在首頁綁定台服玩家 ID（要在 Haruki 工具箱上傳過並開公開 API）' }); return; }
+          if (this.state.myMatsBusy) return; this.setState({ myMatsBusy: true, myMatsMsg: '讀取 Haruki 公開 suite…（約 8 MB）' });
+          try { const u = this.hkNormalize(await this.hkPublic('suite', id, 'tw'), id); const m = {}; (u.userMysekaiMaterials || []).forEach(x => { m[+x.mysekaiMaterialId] = +x.quantity || 0; });
+            this.setState({ myMats: m, myMatsBusy: false, myMatsMsg: '持有量已更新（' + Object.keys(m).length + ' 種）' }); }
+          catch (e2) { this.setState({ myMatsBusy: false, myMatsMsg: '讀不到：' + (e2.message === 'not_public' ? '沒有公開 suite' : (e2.message || '')) }); }
+        },
+        onDbClearFilters: () => { const p = this.state.page, patch = { dbq: '', dbN: 48 }; (this.URL_KEYS[p] || []).forEach(k => { if (k !== 'cdSort' && k !== 'stTab') patch[k] = (this._urlDefaults || {})[k]; }); this.setState(patch); },
+        /* 圖鑑類分頁共用：搜尋、篩選籤、顯示更多、詳情 */
+        onDbField: e => this.setState({ dbq: e.target.value, dbN: 48 }),
+        onDbChip: e => { const d = e.currentTarget.dataset; const patch = { [d.k]: d.num ? +d.v : d.v, dbN: 48 }; if (d.k === 'fixGenre') patch.fixSub = 0; if (d.k === 'cdUnit') patch.cdChar = 0; if (d.k === 'mstUnit') patch.mstChar = 0; this.setState(patch); },
+        onDbMore: () => this.setState(st => ({ dbN: (st.dbN || 48) + 48 })),
+        onDbXf: () => this.setState(st => ({ dbXf: !st.dbXf })),
+        onDbPick: e => { const d = e.currentTarget.dataset; this.setState({ dbPick: { kind: d.kind, id: d.num ? +d.id : d.id } }); if (d.kind === 'card') { this.loadCardParams(); this.setState({ cardLv: 0 }); if (this.SRV !== 'jp') { this.loadEvInfo(); this.loadCostumes(); } } if (d.kind === 'char') this.loadCardX(); },   // 角色詳情的相關卡片要釋出日排序、標未上線
+        /* 豆森對話：勾選／家具擁有紀錄 */
+        onMstToggle: e => { const id = +e.currentTarget.dataset.id, d = Object.assign({}, this.state.mstDone || {}); if (d[id]) delete d[id]; else d[id] = 1; this.mstSave('mstDone', 'sekai-mst-done', d); },
+        onMstOwn: e => { e.stopPropagation(); const id = +e.currentTarget.dataset.id, o = Object.assign({}, this.state.mstOwn || {}); if (o[id]) delete o[id]; else o[id] = 1; this.mstSave('mstOwn', 'sekai-mst-own', o); },
+        onMstFix: e => { e.stopPropagation(); this.setState({ dbPick: { kind: 'fix', id: +e.currentTarget.dataset.id } }); },
+        onMstDoneAll: e => {
+          e.stopPropagation();
+          const key = e.currentTarget.dataset.key, d = this.state.mst; if (!d || !key) return;
+          const [k, v] = key.split(':'), done = Object.assign({}, this.state.mstDone || {});
+          const ids = (this._mstFiltered || d.rows).filter(r => r[2].some(c => c[0] === k && String(c[1]) === v)).map(r => r[0]);
+          const allDone = ids.every(i => done[i]), before = Object.assign({}, this.state.mstDone || {});
+          ids.forEach(i => { if (allDone) delete done[i]; else done[i] = 1; });
+          this.mstSave('mstDone', 'sekai-mst-done', done);
+          // 一次改很多則，給 5 秒「復原」
+          this._toastUndo(allDone ? '已取消 ' + ids.length + ' 則的勾選' : '已勾選 ' + ids.length + ' 則對話', () => this.mstSave('mstDone', 'sekai-mst-done', before));
+        },
+        onMstClear: () => { if (!confirm('清除這台裝置上「豆森對話」的全部勾選與家具擁有紀錄？')) return; this.mstSave('mstDone', 'sekai-mst-done', {}); this.mstSave('mstOwn', 'sekai-mst-own', {}); this._toast('已清除'); },
+        /* 劇情閱讀器 */
+        onStTab: e => this.setState({ stTab: e.currentTarget.dataset.v, stEvent: 0, dbq: '', dbN: 48, stFindRes: null }),
+        onStFindInput: e => this.setState({ stFindQ: e.currentTarget.value }),
+        onStFindGo: () => this.stFindRun(this._stFindRows || [], this.state.stFindQ),
+        onStFindKey: e => { if (e.key === 'Enter') { const v = e.currentTarget.value; this.setState({ stFindQ: v }); this.stFindRun(this._stFindRows || [], v); } },
+        onStEvent: e => this.setState({ stEvent: +e.currentTarget.dataset.id, dbq: '', stFindRes: null }),
+        onStBack: () => this.setState({ stEvent: 0 }),
+        onStOpen: e => {
+          const d = e.currentTarget.dataset, k = d.kind;
+          /* 劇本在 storage.sekai.best 是 .asset（內容是 JSON），不是 .json —— 2026-09-17 用 GitHub Runner 實測：
+             event_story/{abn}/scenario/{sid}.asset、character/member/{abn}/{sid}.asset、scenario/profile/{sid}.asset 都是 200，
+             同路徑換 .json 一律 404。目錄不加 _rip。 */
+          this.stOpenRow({ kind: k, sid: d.sid, sid2: d.sid2, abn: d.abn, title: d.title, sub: d.sub }, d.line);
+        },
+        // 閱讀器底部的上一話／下一話
+        onRdStep: e => { const rd = this.state.rd, nav = rd && rd.nav; if (!nav) return; const r = nav.rows[nav.i + (+e.currentTarget.dataset.d)]; if (r) this.stOpenRow(r, null, nav.rows); },
+        onRdClose: () => { this.stStopVoice(); this.setState({ rd: null }); },
+        onRdVoice: e => this.stVoice(+e.currentTarget.dataset.i),
+        onDbReload: () => { const p = this.state.page, k = this.DB_KEY[p]; if (!k) return; this.setState({ dbErr: '', [k]: null }, () => this.go(p)); },
+        onOstPlay: e => this.ostToggle(+e.currentTarget.dataset.id),
+        onOstAll: e => this.ostToggle(0, e.currentTarget.dataset.v === 'shuffle'),
+        onOstStop: () => this.ostStop(),
+        onFixCharTog: () => this.setState(st => ({ fixCharOpen: !(st.fixCharOpen || st.fixChar) })),
+      };
+    },
+  };
+}
