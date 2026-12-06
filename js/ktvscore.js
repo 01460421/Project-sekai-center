@@ -11,7 +11,8 @@
      你有出聲的幀佔 35% 以上才算有唱，取誤差中位數 ≤0.5 半音 Perfect、≤1 Great、≤2 Good，其他（或沒唱）Miss。
    - 總分 = 70% 音準（Perfect 1、Great 0.85、Good 0.6、Miss 0 的平均）＋ 30% 參與度（有唱的音符比例）；S ≥ 90、A ≥ 80、B ≥ 65、C 其他。
    用法（js/karaoke.js）：
-     const m = await import(...); const s = m.createScorer({ host, tr, ac, tap, audio, lineAt, song, onState, onRetry });
+     const m = await import(...); const s = m.createScorer({ host, tr, ac, tap, audio, lineAt, song, onState, onRetry, onAgain });
+     onAgain()：錯誤畫面的「再試一次」（重新要麥克風，不從頭播）；沒給就用 onRetry
      s.start(getUserMedia 的 promise)：開始（麥克風要在點擊當下請求，所以 promise 由 karaoke.js 在 click 裡先叫）
      s.stop(true) 結算（'auto'＝唱太短就不出成績直接收掉；false＝直接收掉）；s.reset() 換歌重算；s.dispose() 收掉（釋放麥克風、斷開節點）
      lineAt(t)：音檔第 t 秒在不在某句歌詞裡（null＝不在；沒有時間軸的歌詞回 { i: -1 } 當作都算）
@@ -166,6 +167,10 @@ const CSS = `
 .ktv-btn.pri{background:var(--accent-solid,#0b8fa3);border-color:transparent;color:#fff}
 .ktv-btn:disabled{opacity:.5;cursor:default}
 .ktv-err{padding:14px;border:1px solid var(--border);border-radius:var(--r-lg,16px);background:var(--card);font-size:13px;line-height:1.7;color:var(--text-2);display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.ktv-err b{color:var(--ink);font-size:14px}
+.ktv-err ol{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:4px}
+.ktv-err .ktv-why{font-size:11px;color:var(--text-3)}
+.ktv-btn svg{width:13px;height:13px;vertical-align:-2px;margin-right:4px}
 .ktv-res{display:flex;flex-direction:column;gap:12px;padding:14px;border:1px solid var(--border);border-radius:var(--r-lg,16px);background:var(--card)}
 .ktv-top{display:flex;align-items:center;gap:14px;min-width:0}
 .ktv-rank{flex:none;width:68px;height:68px;border-radius:18px;display:grid;place-items:center;font:900 40px/1 var(--font-num,var(--font-mono,ui-monospace,monospace));color:#fff;background:linear-gradient(135deg,#8b6cff,#ff5c8a);box-shadow:0 8px 20px rgba(139,108,255,.35)}
@@ -238,8 +243,11 @@ export function createScorer(o) {
   };
   const msg = t => { t = t || ''; if (els.msg && els.msg._t !== t) { els.msg._t = t; els.msg.textContent = t; } };
   const hint = t => { const h = host.querySelector('.ktv-hint'); if (h) h.textContent = t; };
+  /* text：一句話；或 { t: 標題, s: [步驟…], acts: ['again'（再試一次）, 'report'（回報問題，站上的 [data-report] 委派）], why: 錯誤名稱（給回報用） } */
   const showErr = text => {
-    show(`<div class="ktv-err"><div>${esc(text)}</div><button type="button" class="ktv-btn" data-k="close">${esc(tr('關閉'))}</button></div>`);
+    const x = typeof text === 'string' ? { t: text } : text, acts = x.acts || [];
+    show(`<div class="ktv-err" role="alert"><div>${x.s ? '<b>' + esc(x.t) + '</b>' : esc(x.t)}</div>${x.s && x.s.length ? '<ol>' + x.s.map(v => '<li>' + esc(v) + '</li>').join('') + '</ol>' : ''}${x.why ? `<div class="ktv-why">${esc(tr('錯誤代碼'))}：${esc(x.why)}</div>` : ''}
+      <div class="ktv-acts">${acts.includes('again') ? `<button type="button" class="ktv-btn pri" data-k="again">${esc(tr('再試一次'))}</button>` : ''}${acts.includes('report') ? `<button type="button" class="ktv-btn" data-report="ktv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg>${esc(tr('回報問題'))}</button>` : ''}<button type="button" class="ktv-btn" data-k="close">${esc(tr('關閉'))}</button></div></div>`);
   };
   host.addEventListener('click', e => {
     const b = e.target.closest('[data-k]'); if (!b || b.disabled) return;
@@ -247,6 +255,7 @@ export function createScorer(o) {
     if (k === 'stop') api.stop(true);
     else if (k === 'close') { if (on) api.stop(false); close(); }
     else if (k === 'retry') { if (o.onRetry) o.onRetry(); }
+    else if (k === 'again') { close(); if (o.onAgain) o.onAgain(); else if (o.onRetry) o.onRetry(); }
     else if (k === 'share') doShare(b);
   });
   let popT = 0;
@@ -478,13 +487,58 @@ export function createScorer(o) {
     if (stream) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} stream = null; }
     anL = anR = anM = null;
   };
-  const errText = e => {
-    const n = e && e.name;
-    if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError') return tr('沒有拿到麥克風權限，沒辦法評分。要評分的話，請在瀏覽器網址列旁的權限設定允許這個網站使用麥克風，再按一次「唱歌評分」。');
-    if (n === 'NotFoundError' || n === 'DevicesNotFoundError' || n === 'OverconstrainedError') return tr('找不到麥克風：接上麥克風或耳麥後再試一次。');
-    if (n === 'NotReadableError' || n === 'TrackStartError') return tr('麥克風被其他程式占用中，關掉其他正在錄音的程式後再試一次。');
-    if (n === 'NotSupportedError' || n === 'TypeError') return tr('這個瀏覽器不能使用麥克風（需要 HTTPS 與較新的瀏覽器）。');
-    return tr('麥克風開不起來，等一下再試一次。');
+  /* 麥克風開不起來：依真正原因給處理方法（權限被拒／被網站權限政策擋／App 內建瀏覽器／不是 HTTPS／找不到裝置／被占用…），
+     權限被拒再分 iPhone／Android／電腦各自去哪裡打開。權限狀態用 Permissions API 查（查不到就當作不知道） */
+  const errText = async e => {
+    const n = (e && e.name) || '', m = String((e && e.message) || ''), ua = navigator.userAgent || '';
+    const os = IOS ? 'ios' : /Android/i.test(ua) ? 'android' : 'desktop', mac = /Macintosh|Mac OS X/.test(ua) && os === 'desktop';
+    const inApp = /\bLine\/|FBAN|FBAV|Instagram|MicroMessenger|KAKAOTALK|Threads|Twitter|; wv\)/i.test(ua);
+    const why = n ? n + (m ? '：' + m.slice(0, 80) : '') : m.slice(0, 80);
+    let policy = false, framed = false, perm = '';
+    try { const fp = document.permissionsPolicy || document.featurePolicy; policy = !!(fp && fp.allowsFeature && !fp.allowsFeature('microphone')); } catch (er) {}
+    try { framed = window.top !== window.self; } catch (er) { framed = true; }
+    if (/^(NotAllowedError|SecurityError|PermissionDeniedError)$/.test(n)) { try { perm = (await navigator.permissions.query({ name: 'microphone' })).state || ''; } catch (er) {} }
+    const R = (t, s, acts) => ({ t, s, acts, why });
+    if (typeof isSecureContext === 'boolean' && !isSecureContext) return R(tr('麥克風只能在安全連線（https://）下使用'), [tr('請改用 https:// 開頭的本站網址開啟，再按一次「唱歌評分」。')], ['report']);
+    if (/^(NotAllowedError|SecurityError|PermissionDeniedError)$/.test(n) || !n) {
+      if (policy) return R(tr('網站的權限設定擋下了麥克風，不是你的裝置或瀏覽器的問題'), [tr('這是網站設定（Permissions-Policy）的問題，請按「回報問題」告訴我們，我們會盡快修正。')], ['report']);
+      if (framed) return R(tr('本站被嵌在別的網頁裡，麥克風被擋下'), [tr('請直接開啟本站網址（不要從別的網頁裡開），再按一次「唱歌評分」。')], ['report']);
+      if (inApp) return R(tr('App 內建的瀏覽器（LINE、Instagram、Facebook…）不讓網頁用麥克風'), [tr('點右上角的選單，選「用預設瀏覽器開啟」或「在 Safari／Chrome 開啟」。'), tr('在 Safari／Chrome 打開本站後，再按一次「唱歌評分」。')], []);
+    }
+    if (/^(NotAllowedError|PermissionDeniedError)$/.test(n) || (n === 'SecurityError' && perm === 'denied')) {
+      const sys = /system/i.test(m);   // Chrome：作業系統層級沒給瀏覽器麥克風權限（Permission denied by system）
+      if (sys && os === 'desktop') return R(tr('電腦的系統設定沒有讓瀏覽器使用麥克風'), mac
+        ? [tr('打開「系統設定」→「隱私權與安全性」→「麥克風」，把你用的瀏覽器打開。'), tr('完全結束瀏覽器再重新打開，回到這頁按一次「唱歌評分」。')]
+        : [tr('打開 Windows「設定」→「隱私權與安全性」→「麥克風」，打開「麥克風存取」和「讓應用程式存取您的麥克風」。'), tr('重新打開瀏覽器，回到這頁按一次「唱歌評分」。')], ['again']);
+      if (perm === 'prompt' && !sys) return R(tr('剛剛沒有允許麥克風'), [tr('再按一次「唱歌評分」，跳出詢問時選「允許」。'), tr('評分只在你的裝置上即時比對音高，不會錄音、也不會上傳。')], ['again']);
+      const steps = os === 'ios' ? [
+        tr('Safari：點網址列左邊的「大小」圖示（aA）→「網站設定」→「麥克風」改成「允許」。'),
+        tr('或到 iPhone／iPad 的「設定」→「App」→「Safari」→「麥克風」改成「詢問」或「允許」（iOS 17 以前是「設定」→「Safari」）。用 Chrome 的話是「設定」→「Chrome」→ 打開「麥克風」。'),
+        tr('回到這頁重新整理，再按一次「唱歌評分」。'),
+      ] : os === 'android' ? [
+        tr('Chrome：點網址列左邊的圖示（調整圖示或鎖頭）→「權限」→「麥克風」改成「允許」。'),
+        tr('還是不行的話：手機「設定」→「應用程式」→「Chrome」→「權限」→「麥克風」改成「使用應用程式時允許」。'),
+        tr('回到這頁重新整理，再按一次「唱歌評分」。'),
+      ] : [
+        tr('Chrome／Edge：點網址列左邊的圖示（調整圖示或鎖頭）→「網站設定」或「權限」→「麥克風」改成「允許」。'),
+        mac ? tr('Mac 的 Safari：選單列「Safari」→「設定」→「網站」→「麥克風」，把本站改成「允許」。') : tr('Firefox：點網址列左邊的權限圖示，把「使用麥克風」的封鎖拿掉。'),
+        tr('重新整理這頁，再按一次「唱歌評分」。'),
+      ];
+      return R(tr('麥克風權限被拒絕了，沒辦法評分'), steps, ['again']);
+    }
+    if (n === 'NotFoundError' || n === 'DevicesNotFoundError') return R(tr('找不到麥克風'), os === 'desktop'
+      ? [tr('接上麥克風或有麥克風的耳機。'), tr('確認系統有選到輸入裝置：Windows「設定」→「系統」→「音效」→「輸入」；Mac「系統設定」→「聲音」→「輸入」。'), tr('接好之後按「再試一次」。')]
+      : [tr('拔掉再插回耳機，或拔掉耳機改用手機內建的麥克風。'), tr('接好之後按「再試一次」。')], ['again', 'report']);
+    if (n === 'NotReadableError' || n === 'TrackStartError') return R(tr('麥克風被別的程式占用，或暫時開不起來'), [
+      tr('結束通話、視訊會議（LINE、Discord、Meet、Teams…）或其他正在錄音的 App。'),
+      tr('關掉其他也在用麥克風的分頁。'),
+      os === 'desktop' ? tr('拔掉再插回麥克風／耳機，然後按「再試一次」。') : tr('還是不行就重新開啟瀏覽器，然後按「再試一次」。'),
+    ], ['again', 'report']);
+    if (n === 'OverconstrainedError' || n === 'ConstraintNotSatisfiedError') return R(tr('這支麥克風不支援評分需要的設定'), [tr('換一支麥克風或耳麥，然後按「再試一次」。')], ['again', 'report']);
+    if (n === 'AbortError') return R(tr('麥克風啟動被中斷了'), [tr('按「再試一次」。如果剛好有來電或切換了耳機，等它結束再試。')], ['again', 'report']);
+    if (inApp) return R(tr('App 內建的瀏覽器（LINE、Instagram、Facebook…）不讓網頁用麥克風'), [tr('點右上角的選單，選「用預設瀏覽器開啟」或「在 Safari／Chrome 開啟」。'), tr('在 Safari／Chrome 打開本站後，再按一次「唱歌評分」。')], []);
+    if (n === 'NotSupportedError' || n === 'TypeError') return R(tr('這個瀏覽器不能使用麥克風'), [tr('請改用最新版的 Safari、Chrome、Edge 或 Firefox。'), os === 'ios' ? tr('iPhone／iPad 要 iOS 14.3 以上；請到「設定」→「一般」→「軟體更新」更新系統。') : tr('瀏覽器太舊的話，先更新到最新版。')], ['report']);
+    return R(tr('麥克風開不起來'), [tr('等一下按「再試一次」。'), tr('一直不行的話請按「回報問題」，我們會附上錯誤代碼幫你查。')], ['again', 'report']);
   };
   const api = {
     get on() { return on; },
@@ -495,7 +549,10 @@ export function createScorer(o) {
       resetStats(); result = null; shareP = null; renderTrack(); msg(tr('等待麥克風權限…')); updHud();
       let s;
       try { s = await (micP || (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia(MIC) : Promise.reject(Object.assign(new Error('no gum'), { name: 'NotSupportedError' })))); }
-      catch (e) { if (my === tok && !disposed) { showErr(errText(e)); if (o.onState) o.onState(false); } return false; }
+      catch (e) {
+        if (my === tok && !disposed) { if (o.onState) o.onState(false); let x; try { x = await errText(e); } catch (er) { x = tr('麥克風開不起來，等一下再試一次。'); } if (my === tok && !disposed) showErr(x); }
+        return false;
+      }
       if (my !== tok || disposed) { try { s.getTracks().forEach(t => t.stop()); } catch (e) {} return false; }
       const sw = await preferBuiltIn(s);
       if (my !== tok || disposed) { try { sw.s.getTracks().forEach(t => t.stop()); } catch (e) {} return false; }
