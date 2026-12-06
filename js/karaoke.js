@@ -6,6 +6,7 @@
    - 遊戲版：MV 影片沒有聲音、長度跟 music/long 的音檔一樣，音檔是主時鐘，影片跟著 play／pause／seek，誤差超過 0.3 秒就拉回來。
    - LRCLIB 的時間軸是完整版的：完整版直接對得上；遊戲版大約只有前段對得上，可以 ±0.2 秒微調（調過會記在這首歌上），或按「對齊」再點正在唱的那一句。
    - 練習用：0.75／0.85／1 倍速、A–B 段落重複、字幕疊在畫面上（全螢幕就是 KTV）。
+   - 唱歌評分（遊戲版）：js/ktvscore.js，按了才載；跟去人聲共用同一個音訊圖（ensureGraph），這裡只負責按鈕、交出 AudioContext／tap／歌詞時間、開始與停止。
    用法：const m = await import('./js/karaoke.js'); const h = m.mountKaraoke(el, ctx); … h.dispose()
      ctx：{ asset, scData, names（角色 id→名字）, api（Worker 網址）, tr, startId, onSong(id), onPlay() } */
 
@@ -20,6 +21,7 @@ const IOS = document.documentElement.classList.contains('os-ios');
 const LEAD = 1.0, WIPE_LEAD = 1.0;
 /* AI 分段辨識的歌詞有每句結束時間與逐詞時間（precise）：時間點準，換句只提早一點點、逐字填色幾乎不提早（只抵掉輸出延遲） */
 const P_LEAD = 0.35, P_WIPE = 0.08;
+const MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>';
 
 const CSS = `
 .kr{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
@@ -88,6 +90,8 @@ const CSS = `
 .kr-beta::after{content:'Beta';display:inline-block;line-height:14px;margin-left:5px;padding:0 5px;border-radius:999px;background:color-mix(in oklab,#f59e0b 22%,transparent);color:var(--ink);font-size:9px;font-weight:800;letter-spacing:.05em;vertical-align:1px}
 .kr-tg{min-height:36px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-weight:600;font-size:12px;font-family:inherit;cursor:pointer}
 .kr-tg:disabled,.kr-opts select:disabled{opacity:.45;cursor:not-allowed}
+.kr-ktvb{display:inline-flex;align-items:center;gap:4px}.kr-ktvb svg{width:14px;height:14px;flex:none}
+.kr-tg.kr-dis{opacity:.45;cursor:not-allowed}
 .kr-tg.on{background:color-mix(in oklab,var(--accent,#0b8fa3) 16%,var(--card));border-color:color-mix(in oklab,var(--accent,#0b8fa3) 50%,var(--border));color:var(--ink)}
 .kr-off{display:flex;align-items:center;flex-wrap:wrap;gap:4px;max-width:100%}
 .kr-off span{font:600 12px var(--font-mono,ui-monospace,monospace);min-width:52px;text-align:center}
@@ -231,6 +235,7 @@ export function mountKaraoke(root, ctx) {
           <button type="button" class="kr-tg" data-tg="z" aria-pressed="false">${esc(tr('中文翻譯'))}</button>
           <button type="button" class="kr-tg" data-tg="sub" aria-pressed="false">${esc(tr('畫面字幕'))}</button>
           <button type="button" class="kr-tg kr-nv kr-beta" aria-pressed="false">${esc(tr('去人聲'))}</button>
+          <button type="button" class="kr-tg kr-ktvb kr-beta" aria-pressed="false" aria-disabled="false">${MIC_SVG}${esc(tr('唱歌評分'))}</button>
           <button type="button" class="kr-tg kr-beta" data-tg="aa" aria-pressed="false" title="${esc(tr('播遊戲版時，AI 聽音檔把完整版歌詞對到遊戲版實際唱的句子與秒數'))}">${esc(tr('自動對齊'))}</button>
           <button type="button" class="kr-tg kr-ab" aria-pressed="false" title="${esc(tr('按一下設 A 點、再按一下設 B 點，之後在這段重複；第三下取消'))}">A–B</button>
           <button type="button" class="kr-tg kr-stb" aria-expanded="false">${esc(tr('歌詞樣式'))}</button>
@@ -241,6 +246,7 @@ export function mountKaraoke(root, ctx) {
       </div>
       <div class="kr-style" hidden></div>
       <div class="kr-fix" hidden></div>
+      <div class="kr-ktv" hidden></div>
       <div class="kr-lyrics"><div class="kr-empty">${esc(tr('先選一首歌開始。'))}</div></div>
       <div class="kr-note">${esc(tr('完整版音樂與 MV 嵌入 YouTube 上的公開影片播放；遊戲版音檔與 MV 從 sekai.best 的公開素材站載入（約 2 分鐘）。歌詞來自 LRCLIB，時間軸是完整版的，遊戲版後段可能對不上，可以用「對齊」再點正在唱的那一句；中文翻譯與羅馬拼音由 AI 產生，可能有誤。'))}<br>${esc(tr('快捷鍵：空白鍵播放／暫停，← → 倒退／快轉 5 秒。'))}</div>
     </section><div class="kr-scrim"></div></div>`;
@@ -481,7 +487,16 @@ export function mountKaraoke(root, ctx) {
   /* 去人聲模式：選的版本 → 實際播的來源
      完整版：有完整版伴奏影片（YT.i）就播它；沒有就換遊戲版（官方伴奏 > 即時消除人聲）
      遊戲版：這首有官方伴奏（Inst.）就換過去；沒有就在原本的音檔上即時消除中央人聲（Web Audio） */
+  /* 唱歌評分要比對原曲主唱：實際要播的是伴奏（官方伴奏，或自己選了 Inst.）時，評分期間改播有人聲的版本＋即時去人聲（聽起來一樣是伴奏） */
   const effOpt = o => {
+    const e = effOpt0(o);
+    if (ktvOn && e && e.k === 'g' && e.v && e.v[1] === 'i') {
+      const g = opts.find(x => x.k === 'g' && x.v[1] === 's') || opts.find(x => x.k === 'g' && x.v[1] !== 'i');
+      if (g) return Object.assign({}, g, { how: 'dsp', kv: 1 });
+    }
+    return e;
+  };
+  const effOpt0 = o => {
     if (!pref.novoc || !o) return o;
     const gi = opts.find(x => x.k === 'g' && x.v[1] === 'i');
     if (o.k === 'y') {
@@ -513,7 +528,10 @@ export function mountKaraoke(root, ctx) {
       if (key !== effK || !audio.src) loadAudio(e.abn, sameLen || (prevG && !quiet && !keepT) ? t0 : 0, play);
       dsp(e.how === 'dsp');
     }
-    effK = key;
+    effK = key; ktvMapped = !!e.kv;
+    if (ktvOn && P === Y && ktv) ktv.stop('auto');   // 換成 YouTube 版：評分做不下去，先結算
+    ktvBtn();
+    if (e.kv) status(tr('評分要比對原曲人聲：先改播有人聲的版本，並即時消除人聲'));
     // AI 歌詞跟著來源換：完整版辨識那部影片、遊戲版辨識遊戲音檔（各自快取，換過一次之後就是秒開）；LRCLIB 歌詞：遊戲版自動對齊、完整版還原
     if (lyr.asr) { const sc = asrSrc(); if (sc && sc.key !== lyr.asr) useAsr(true); }
     else if (e.k === 'y') unAlign();
@@ -524,13 +542,17 @@ export function mountKaraoke(root, ctx) {
     tick(true);
   };
 
-  /* ---- 即時消除人聲：人聲多半在正中間（左右聲道一樣），L−R 把它消掉；低音（也在中間）另外用低通濾波留下來 ----
+  /* ---- 音訊圖（Web Audio）：一個 <audio> 只能 createMediaElementSource 一次，去人聲與唱歌評分共用同一個 source ----
+     source ─┬─ dry（原音，增益 1／0）──────────────┐
+             ├─ wet（增益 0／1）→ 去人聲濾波 → out ─┴→ 喇叭
+             └─ tap → （唱歌評分 js/ktvscore.js 自己接分析節點，不接喇叭）
+     去人聲只切 dry／wet 的增益，評分只動 tap 後面，兩邊互不影響播放輸出。第一次要用到才建（建了之後音樂改走 Web Audio 出聲）。
+     即時消除人聲：人聲多半在正中間（左右聲道一樣），L−R 把它消掉；低音（也在中間）另外用低通濾波留下來；
      左＝L−R＋低音、右＝R−L＋低音，保留一點立體感；最後再壓掉高頻的嘶嘶雜音。音檔要能跨網域讀（sekai.best、pjsk.moe 都有開 CORS）。 */
-  let ac = null, acSrc = null, acIn = null, dspOn = false;
-  const dsp = on => {
-    if (on === dspOn && (!on || ac)) return;
-    if (on && !ac) {
-      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) { status(tr('這個瀏覽器不支援即時去人聲')); return; }
+  let ac = null, acSrc = null, acDry = null, acWet = null, acTap = null, dspOn = false;
+  const ensureGraph = () => {
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
       try {
         ac = new AC(); acSrc = ac.createMediaElementSource(audio);
         const sp = ac.createChannelSplitter(2), mg = ac.createChannelMerger(2), g = (v) => { const n = ac.createGain(); n.gain.value = v; return n; };
@@ -543,14 +565,69 @@ export function mountKaraoke(root, ctx) {
         const deHiss = n => { const hs = ac.createBiquadFilter(); hs.type = 'highshelf'; hs.frequency.value = 5000; hs.gain.value = -6;
           const a = lp(8000), b = lp(8000); n.connect(hs); hs.connect(a); a.connect(b); return b; };
         deHiss(sumL).connect(mg, 0, 0); deHiss(sumR).connect(mg, 0, 1); mg.connect(out); out.connect(ac.destination);
-        acIn = sp;
-      } catch (e) { ac = null; status(tr('這個瀏覽器不支援即時去人聲')); return; }
+        acDry = g(1); acWet = g(0); acTap = g(1);
+        acSrc.connect(acDry); acDry.connect(ac.destination); acSrc.connect(acWet); acWet.connect(sp); acSrc.connect(acTap);
+      } catch (e) { try { if (ac) ac.close(); } catch (er) {} ac = null; return null; }
     }
-    if (!ac) return;
-    if (ac.state === 'suspended') ac.resume().catch(() => {});
-    try { acSrc.disconnect(); } catch (e) {}
-    acSrc.connect(on ? acIn : ac.destination); dspOn = on;
+    if (ac.state !== 'running') ac.resume().catch(() => {});   // iPhone：要在點擊裡 resume 才會出聲
+    return ac;
   };
+  const dsp = on => {
+    if (on === dspOn && (!on || ac)) return;
+    if (on && !ensureGraph()) { status(tr('這個瀏覽器不支援即時去人聲')); return; }
+    if (!ac) return;
+    acDry.gain.value = on ? 0 : 1; acWet.gain.value = on ? 1 : 0; dspOn = on;
+  };
+
+  /* ---- 唱歌評分（js/ktvscore.js，按了才載）：只有遊戲版音源能評（YouTube 是 iframe，拿不到音訊）。
+     麥克風與 AudioContext.resume 都在點擊當下做（iPhone 一定要在使用者操作裡）；評分模組接在 ensureGraph 的 tap 後面。 ---- */
+  let ktv = null, ktvP = null, ktvOn = false, ktvMapped = false;
+  const KTV_MIC = { audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } };
+  const ktvBtn = () => {
+    const b = $('.kr-ktvb'), yt = P === Y;
+    b.classList.toggle('on', ktvOn); b.setAttribute('aria-pressed', ktvOn ? 'true' : 'false');
+    b.classList.toggle('kr-dis', yt); b.setAttribute('aria-disabled', yt ? 'true' : 'false');
+    b.title = tr(yt ? '評分需要遊戲版音源：把「演唱版本」換成遊戲版就能評分' : '跟著唱，麥克風即時比對你和原曲主唱的音高，唱完給分數');
+  };
+  /* 音檔第 t 秒在不在某一句歌詞裡（歌詞時間要加上微調 off；句首提早 0.25 秒、句尾放寬 0.5 秒）；沒有時間軸的歌詞回 { i: -1 }＝都算 */
+  const lineAt = t => {
+    if (!lyr.synced || !lyr.lines.length) return { i: -1 };
+    const lt = t + off, k = idxAt(lt + 0.25), l = lyr.lines[k];
+    if (!l || l.t == null || !l.text) return null;
+    const nx = lyr.lines.slice(k + 1).find(x => x.t != null && x.t > l.t);
+    const end = l.e || Math.min(nx ? nx.t : l.t + 8, l.t + Math.max(2, l.text.length * 0.5 + 1));
+    return lt <= end + 0.5 ? { i: k, t0: l.t - off, t1: end - off } : null;
+  };
+  const ktvSong = () => {
+    const o = opts[optI], p = cur && cur.jkt ? 'music/jacket/' + cur.jkt + '/' + cur.jkt + '.webp' : '';
+    const js = p ? [ctx.asset + '/' + p, MR + 'sekai-jp-assets/' + p] : [];
+    return { title: cur ? cur.title : '', ver: o ? o.name : '', jackets: IOS ? js.reverse() : js };
+  };
+  // 評分結束：評分期間換成人聲版的，換回原本選的伴奏
+  const ktvOff = () => { ktvOn = false; ktvBtn(); if (ktvMapped && optI >= 0 && P === G && !closed) useOpt(optI, !audio.paused, true, true); };
+  const ktvStart = again => {
+    if (P !== G || !cur || !audio.src) return;
+    if (!opts.some(x => x.k === 'g' && x.v[1] !== 'i')) { status(tr('這首只有伴奏版，沒有原唱可以比對，不能評分')); return; }
+    if (!ensureGraph()) { status(tr('這個瀏覽器不支援即時評分')); return; }
+    const gum = navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
+    const mic = gum ? navigator.mediaDevices.getUserMedia(KTV_MIC) : Promise.reject(Object.assign(new Error('no getUserMedia'), { name: 'NotSupportedError' }));
+    mic.catch(() => {});
+    const drop = () => mic.then(s => s.getTracks().forEach(x => x.stop())).catch(() => {});
+    ktvOn = true; ktvBtn();
+    if (again) { try { audio.currentTime = 0; } catch (e) {} }   // 再唱一次：從頭播
+    if (!ktvMapped) { const e = effOpt(opts[optI]); if (e && e.kv) useOpt(optI, !audio.paused, true, true); }   // 正在播伴奏：換成人聲版＋即時去人聲
+    if (again && audio.paused) toggle();   // 在點擊裡叫 play，iPhone 才放行
+    (ktvP || (ktvP = import(new URL('/js/ktvscore.js?v=40f519fe4d', location.origin).href))).then(m => {
+      if (closed || !ktvOn) { drop(); return; }
+      if (!ktv) ktv = m.createScorer({ host: $('.kr-ktv'), tr, ac, tap: acTap, audio, lineAt, song: ktvSong, onState: v => { if (v) { ktvOn = true; ktvBtn(); } else ktvOff(); }, onRetry: () => ktvStart(true) });
+      return ktv.start(mic);
+    }).catch(e => { console.warn('[ktv]', e); ktvP = null; drop(); ktvOff(); $('.kr-ktv').hidden = true; status(tr('評分功能載入失敗，重新整理再試一次')); });
+  };
+  $('.kr-ktvb').addEventListener('click', () => {
+    if (ktvOn) { if (ktv) ktv.stop('auto'); ktvOff(); return; }   // 關掉評分：唱夠了就出成績，太短就直接收掉
+    if (P === Y) { status(tr('評分需要遊戲版音源：把「演唱版本」換成遊戲版就能評分')); return; }
+    ktvStart(false);
+  });
 
   /* ---- MV ---- */
   const mvUrl = (kind, id) => { const p = 'live/2dmode/' + (kind === 'orig' ? 'original_mv' : 'sekai_mv') + '/' + pad4(id) + '/' + pad4(id) + '.mp4'; const l = [SB + 'sekai-jp-assets/' + p, MR + 'sekai-jp-assets/' + p]; return IOS ? l.reverse() : l; };
@@ -908,7 +985,7 @@ export function mountKaraoke(root, ctx) {
   audio.addEventListener('pause', () => { if (P !== G) return; $('.kr-play').textContent = '▶︎'; syncVideo(false); tick(true); });
   audio.addEventListener('seeked', () => { syncVideo(true); tick(true); });
   audio.addEventListener('loadedmetadata', () => tick(true));
-  audio.addEventListener('ended', () => { if (P !== G) return; $('.kr-play').textContent = '▶︎'; });
+  audio.addEventListener('ended', () => { if (P !== G) return; $('.kr-play').textContent = '▶︎'; if (ktv && ktvOn) ktv.stop(true); });   // 唱完：結算
   const toggle = () => {
     if (P === G && !audio.src) return;
     if (!P.paused()) { P.pause(); return; }
@@ -986,6 +1063,7 @@ export function mountKaraoke(root, ctx) {
   /* ---- 選一首歌 ---- */
   function select(id, user) {
     const s = SONGS.find(x => x.id === id); if (!s) return;
+    if (ktv && cur && cur.id !== id) ktv.reset();   // 換歌：評分歸零（麥克風繼續開著）
     cur = s; ab = null; $('.kr-ab').classList.remove('on'); $('.kr-ab').textContent = 'A–B'; $('.kr-ab').setAttribute('aria-pressed', 'false');
     setReady(true);
     P.pause();
@@ -1045,7 +1123,7 @@ export function mountKaraoke(root, ctx) {
     status(''); renderList();
     if (ctx.startId && SONGS.some(s => s.id === +ctx.startId)) { select(+ctx.startId, false); fold(true); } else fold(!mobile() ? false : true);
   }).catch(() => status(tr('歌曲清單載不到，重新整理再試一次')));
-  applyStyle(); applyPref(); updOff(); nvBtn();
+  applyStyle(); applyPref(); updOff(); nvBtn(); ktvBtn();
 
   return {
     select: id => select(+id, false),
@@ -1054,6 +1132,7 @@ export function mountKaraoke(root, ctx) {
       try { if (wrap.classList.contains('picking')) document.documentElement.style.overflow = ''; document.documentElement.classList.remove('kr-picking'); } catch (e) {}
       closed = true; cancelAnimationFrame(raf); clearInterval(ytPoll); ytTok++;
       try { if (yt && yt.destroy) yt.destroy(); } catch (e) {}
+      try { if (ktv) ktv.dispose(); } catch (e) {}   // 離開練歌房：釋放麥克風、斷開評分節點
       try { if (ac) ac.close(); } catch (e) {}
       document.removeEventListener('keydown', onKey);
       try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (e) {}
