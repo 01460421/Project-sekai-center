@@ -11134,7 +11134,7 @@ class Component extends DCLogic {
       onKbHelp: () => this.setState(st => ({ kbHelp: !st.kbHelp })),
       /* 貼圖製作器 */
       stkRef: el => { if (el) { this._stkCanvas = el; this.stkDraw(); if (this._stkHook) this._stkHook(); } },
-      onStkCl: e => { const a = e.currentTarget.dataset.a, v = e.target.value; import(new URL('/js/stkclean.min.js?v=41775951ad', location.origin).href).then(m => m.run(this, a, v)).catch(() => this._toast('去字工具載入失敗，請重新整理')); },
+      onStkCl: e => { const a = e.currentTarget.dataset.a, v = e.target.value; import(new URL('/js/stkclean.min.js?v=846bfd233f', location.origin).href).then(m => m.run(this, a, v)).catch(() => this._toast('去字工具載入失敗，請重新整理')); },
       onStkTab: e => this.setState({ stkTab: e.currentTarget.dataset.v }),
       onStkChar: e => { const v = +e.currentTarget.dataset.v; this.setState({ stkChar: v === this.state.stkChar ? 0 : v, stkN: 48 }); },
       onStkQ: e => this.setState({ stkq: e.target.value, stkN: 48 }),
