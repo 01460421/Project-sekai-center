@@ -23,7 +23,7 @@
      都是「包一層、呼叫原本的」；這裡也一樣，誰先誰後都行。 */
 
 const OCN = 'sekai-audio-offline-v1', PCN = 'sekai-audio-v1', KEY = 'https://sekai-audio/', IDX = 'sekai-off-v1';
-const RE = /^https?:\/\/(?:storage\.(?:sekai\.best|pjsk\.moe)\/[^/?#]+|[^/?#]+\/audio)\/(music\/long\/([^/?#]+)\/\2\.mp3)(?:[?#]|$)/;
+const RE = /^https:\/\/(?:storage\.(?:sekai\.best|pjsk\.moe)\/[^/?#]+|[^/?#]+\/audio)\/(music\/long\/([^/?#]+)\/\2\.mp3)(?:[?#]|$)/;
 const AVG = 5 * 1048576;   // 還沒下載過任何一首時，用來估清單大小的每首平均（完整版 mp3 大約 3～6 MB）
 const SV = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const IC = {

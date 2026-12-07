@@ -1159,9 +1159,9 @@ export function mount(app) {
   ui = { mini: buildMini(), full: null };
   guardEnded();
   bgReuse();
-  import(new URL('/js/prefetch.js?v=fd875e9ef2', location.origin).href).then(m => m.init(A)).catch(() => {});   // 接下來幾首先抓進快取、沿用預載好的下一首（js/prefetch.js；sekai-pf=0 關掉）
+  import(new URL('/js/prefetch.js?v=9265340a91', location.origin).href).then(m => m.init(A)).catch(() => {});   // 接下來幾首先抓進快取、沿用預載好的下一首（js/prefetch.js；sekai-pf=0 關掉）
   const pg = () => import(new URL('/js/playguard.js?v=94ad412f12', location.origin).href).then(m => m.init(A, { tr })).catch(() => {});   // 卡住看門狗、斷網接續、重複前進防護、鎖定畫面控制（js/playguard.js）；在 offline.js 之後包，才會在最外層
-  import(new URL('/js/offline.js?v=691525411e', location.origin).href).then(m => { m.init(A, { tr, toast, loadPls, songById }); OM = m; if (open && panel === 'lib') keepScroll(renderSide); pg(); }).catch(pg);   // 播放清單下載到這台裝置、離線時只播下載了的歌（js/offline.js）
+  import(new URL('/js/offline.js?v=08b5f62f4d', location.origin).href).then(m => { m.init(A, { tr, toast, loadPls, songById }); OM = m; if (open && panel === 'lib') keepScroll(renderSide); pg(); }).catch(pg);   // 播放清單下載到這台裝置、離線時只播下載了的歌（js/offline.js）
   viz();
   sync(true);
   clearInterval(poll);
