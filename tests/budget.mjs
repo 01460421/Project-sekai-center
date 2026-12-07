@@ -31,6 +31,7 @@ const BUDGET = [
   ['js/pg-admin.min.js', 9, '頁面模組：後台儀表板與 AI 助手頁的畫面（進頁才載）'],
   ['js/pg-calc.min.js', 14, '頁面模組：計算中心各分頁的結果、表格與處理函式（進頁才載）'],
   ['js/pg-gachasim.min.js', 6, '頁面模組：抽卡模擬與保底計算（進頁才載）'],
+  ['js/stkclean.min.js', 6, '貼圖製作器的「去掉原本的字」與擦除／修補筆刷（按了才載）'],
   ['js/pg-quiz.min.js', 4, '頁面模組：小遊戲猜角色／猜封面（進頁才載）'],
   ['js/pg-teampower.min.js', 9, '頁面模組：組隊綜合力與倍率的畫面整理與處理函式（進頁才載）'],
   ['js/teampow.js', 6, '組隊綜合力與倍率的算式（純函式、不壓縮，tests/teampower.mjs 直接 import；js/pg-teampower.js 進頁才載，tests/teampower.mjs 也用）'],

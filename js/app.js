@@ -7482,7 +7482,7 @@ class Component extends DCLogic {
      字型走站上已載入的 Huninn／M PLUS Rounded 1c，不另外下載字型檔。 */
   STK_FONTS = [['Huninn', '粉圓'], ['M PLUS Rounded 1c', 'M PLUS Rounded'], ['sans-serif', '系統字型']];
   stkSetBase(base, color) {
-    this._stkImg = null;
+    this._stkImg = null; this._stkW = null; this._stkHist = [];   // 換底圖：去字的編輯（js/stkclean.js）跟著清掉
     const im = new Image();
     if (base.kind === 'stamp') im.crossOrigin = 'anonymous';   // 要進 canvas 再匯出，CDN 圖得帶 CORS
     im.onload = () => { if (this.state.stk.base === base) { this._stkImg = im; this.stkDraw(); } };
@@ -7491,11 +7491,11 @@ class Component extends DCLogic {
     const patch = { base };
     if (color) patch.color = color;
     if (!this.state.stk.text) patch.text = base.kind === 'stamp' ? '' : '';
-    this.setState({ stk: Object.assign({}, this.state.stk, patch) });
+    this.setState({ stk: Object.assign({}, this.state.stk, patch), stkCl: { size: (this.state.stkCl || {}).size || 16 } });
   }
   stkDraw() {
-    const cv = this._stkCanvas, st = this.state.stk, im = this._stkImg; if (!cv || !st) return;
-    const iw = im ? (im.naturalWidth || 296) : 296, ih = im ? (im.naturalHeight || 256) : 256;
+    const cv = this._stkCanvas, st = this.state.stk, im = this._stkW || this._stkImg; if (!cv || !st) return;   // _stkW：去過字／用筆刷改過的底圖
+    const iw = im ? (im.naturalWidth || im.width || 296) : 296, ih = im ? (im.naturalHeight || im.height || 256) : 256;
     const k = Math.min(1, 800 / Math.max(iw, ih)), w = Math.round(iw * k) || 296, h = Math.round(ih * k) || 256;
     if (cv.width !== w) cv.width = w;
     if (cv.height !== h) cv.height = h;
@@ -7556,6 +7556,8 @@ class Component extends DCLogic {
       stkq: s.stkq,
       stkRows: all.slice(0, n).map(x => ({ abn: x.abn, name: x.name, img: this.ASSET + '/stamp/' + x.abn + '/' + x.abn + '.webp', bd: st.base && st.base.url && st.base.url.indexOf('/' + x.abn + '/') > -1 ? 'var(--cta)' : 'var(--border)' })),
       stkHold: s.colLoad ? '60vh' : '0',
+      // 去掉原本的字＋手動筆刷（程式在 js/stkclean.js，按了才載）
+      stkCl: (c => ({ on: !!st.base, busy: !!c.busy, tools: !!c.tools, size: c.size || 16, noUndo: !c.n, ta: c.mode ? 'none' : 'auto', cur: c.mode ? 'crosshair' : 'default', e: Object.assign(chip(c.mode === 'erase'), { on: String(c.mode === 'erase') }), h: Object.assign(chip(c.mode === 'heal'), { on: String(c.mode === 'heal') }), auto: c.busy ? '處理中…' : '去掉原本的字', tl: c.tools ? '收起筆刷' : '手動擦除／修補' }))(s.stkCl || {}),
       stkCount: s.colLoad ? '貼圖載入中…' : (all.length ? '共 ' + this.n(all.length) + ' 張' + (n < all.length ? ' · 顯示 1–' + this.n(n) : '') : (s.colErr ? '貼圖清單載入失敗' : '沒有符合的貼圖')),
       stkMore: n < all.length, stkMoreLabel: '再顯示 ' + this.n(Math.min(48, all.length - n)) + ' 張（目前 ' + this.n(n) + ' / ' + this.n(all.length) + '）',
       stkHasBase: !!st.base, stkBaseName: st.base ? ('底圖：' + (st.base.name || '')) : '先選一張官方貼圖，或上傳自己的圖',
@@ -11131,7 +11133,8 @@ class Component extends DCLogic {
       onDbGo: e => { const p = e.currentTarget.dataset.p; this.setState({ dbPick: null }); if (p) this.go(p); },
       onKbHelp: () => this.setState(st => ({ kbHelp: !st.kbHelp })),
       /* 貼圖製作器 */
-      stkRef: el => { if (el) { this._stkCanvas = el; this.stkDraw(); } },
+      stkRef: el => { if (el) { this._stkCanvas = el; this.stkDraw(); if (this._stkHook) this._stkHook(); } },
+      onStkCl: e => { const a = e.currentTarget.dataset.a, v = e.target.value; import(new URL('/js/stkclean.min.js?v=41775951ad', location.origin).href).then(m => m.run(this, a, v)).catch(() => this._toast('去字工具載入失敗，請重新整理')); },
       onStkTab: e => this.setState({ stkTab: e.currentTarget.dataset.v }),
       onStkChar: e => { const v = +e.currentTarget.dataset.v; this.setState({ stkChar: v === this.state.stkChar ? 0 : v, stkN: 48 }); },
       onStkQ: e => this.setState({ stkq: e.target.value, stkN: 48 }),
