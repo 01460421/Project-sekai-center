@@ -66,7 +66,7 @@
 .wdl-keys kbd{font:600 12px var(--font-mono,ui-monospace,monospace);padding:1px 7px;border-radius:6px;border:1px solid var(--border);background:var(--bg-2,transparent);white-space:nowrap}
 @media (max-width:700px){.wdl-hero{grid-template-columns:1fr}.wdl-hero .wdl-win{display:none}.wdl-btn{width:100%;justify-content:center}}
 </style>
-  <div class="set-page wdl" data-ready="0" style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1)">
+  <div class="set-page wdl" data-ready="1" style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1)">
 
     <section class="wdl-hero">
       <div>
@@ -80,7 +80,7 @@
           <sc-if value="{{ winIsWin }}">
             <a class="wdl-btn wdl-ok" href="/download/SEKAI-Center-windows-setup.exe" download="SEKAI-Center-windows-setup.exe">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"></path></svg>
-              <span>下載 Windows App<small><span class="wdl-v">v1.0.0</span> · 安裝程式 <span class="wdl-mb">—</span> MB</small></span>
+              <span>下載 Windows App<small><span class="wdl-v">v1.0.0</span> · 安裝程式 <span class="wdl-mb">48.3</span> MB</small></span>
             </a>
             <span class="wdl-btn soon wdl-soon" role="status"><span>即將推出<small>安裝程式正在準備中</small></span></span>
           </sc-if>
@@ -159,7 +159,7 @@
       <div style="display:flex;flex-direction:column;gap:12px;margin-top:8px;font-size:13px;line-height:1.7;color:var(--text)">
         <div><b style="color:var(--ink)">為什麼會跳「Windows 已保護您的電腦」？</b><br>Windows 對沒有付費程式碼簽章、下載的人還不多的程式都會這樣提醒，本站目前沒有簽章。照上面第 2 步按「其他資訊」→「仍要執行」就好，之後不會再問。</div>
         <div><b style="color:var(--ink)">安全嗎？</b><br>App 只做一件事：在獨立視窗裡打開本站，用的是 Microsoft Edge 同一套網頁引擎。不讀你的檔案；只有你按下載時才會存檔到「下載」資料夾。原始碼在 GitHub 的 windows/ 資料夾，想確認下載的檔案沒被改過可以比對下面的 SHA-256。</div>
-        <div class="wdl-ok" style="font-family:var(--font-mono,monospace);font-size:11px;color:var(--text-3);overflow-wrap:anywhere;line-height:1.6">SHA-256: <span class="wdl-sha" style="user-select:all">—</span></div>
+        <div class="wdl-ok" style="font-family:var(--font-mono,monospace);font-size:11px;color:var(--text-3);overflow-wrap:anywhere;line-height:1.6">SHA-256: <span class="wdl-sha" style="user-select:all">a3350da13a1574e68dc33273bbb157fc91e37a6d979efa8166bd73a1ee510cbd</span></div>
         <div><b style="color:var(--ink)">下載的播放清單會不會被清掉？</b><br>不會。App 的資料放在自己的資料夾（%LOCALAPPDATA%\SEKAICenter），不跟瀏覽器共用；更新、重新安裝也都還在。解除安裝時會問要不要一起刪，預設保留。</div>
         <div><b style="color:var(--ink)">Mac、手機可以裝嗎？</b><br>這個 App 只能裝在 Windows。Mac 請到「Mac App」頁，Android 手機請到「Android App」頁；iPhone、iPad 用 Safari 打開本站，點「分享」→「加入主畫面」。</div>
         <div><b style="color:var(--ink)">怎麼移除？</b><br>到「設定 → 應用程式 → 已安裝的應用程式」找 SEKAI 中心，按「解除安裝」。</div>
