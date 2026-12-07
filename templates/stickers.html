@@ -37,8 +37,31 @@
 
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:14px">
         <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:{{ stkPreviewBg }};display:grid;place-items:center;padding:10px;min-height:220px">
-          <canvas ref="{{ stkRef }}" width="296" height="256" style="max-width:100%;max-height:400px;display:block"></canvas>
+          <canvas ref="{{ stkRef }}" width="296" height="256" style="max-width:100%;max-height:400px;display:block;touch-action:{{ stkCl.ta }};cursor:{{ stkCl.cur }}"></canvas>
         </div>
+        <!-- 去掉原本的字（js/stkclean.js 按了才載）：官方貼圖的字是畫死在圖上的，自動找出來挖掉／補掉；不準就用下面的筆刷 -->
+        <sc-if value="{{ stkCl.on }}">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px">
+            <button type="button" onClick="{{ onStkCl }}" data-a="auto" disabled="{{ stkCl.busy }}" style="min-height:40px;padding:9px 20px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-xs)">{{ stkCl.auto }}</button>
+            <button type="button" onClick="{{ onStkCl }}" data-a="tools" aria-expanded="{{ stkCl.tools }}" style="min-height:40px;padding:8px 16px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer">{{ stkCl.tl }}</button>
+          </div>
+          <sc-if value="{{ stkCl.tools }}">
+            <div style="margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2)">
+              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                <button type="button" onClick="{{ onStkCl }}" data-a="erase" aria-pressed="{{ stkCl.e.on }}" style="min-height:36px;padding:6px 14px;border:1px solid {{ stkCl.e.bd }};border-radius:999px;background:{{ stkCl.e.bg }};color:{{ stkCl.e.fg }};font-size:13px;font-weight:700;cursor:pointer">擦除</button>
+                <button type="button" onClick="{{ onStkCl }}" data-a="heal" aria-pressed="{{ stkCl.h.on }}" style="min-height:36px;padding:6px 14px;border:1px solid {{ stkCl.h.bd }};border-radius:999px;background:{{ stkCl.h.bg }};color:{{ stkCl.h.fg }};font-size:13px;font-weight:700;cursor:pointer">修補</button>
+                <button type="button" onClick="{{ onStkCl }}" data-a="undo" disabled="{{ stkCl.noUndo }}" style="min-height:36px;padding:6px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer">復原</button>
+                <button type="button" onClick="{{ onStkCl }}" data-a="reset" style="min-height:36px;padding:6px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer">還原原圖</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
+                <span style="width:44px;flex:none;font-size:12px;font-weight:700;color:var(--text-3)">筆刷</span>
+                <input type="range" min="4" max="60" step="1" value="{{ stkCl.size }}" onInput="{{ onStkCl }}" data-a="size" aria-label="筆刷大小" style="flex:1;accent-color:var(--accent)">
+                <span style="width:34px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkCl.size }}px</span>
+              </div>
+              <div style="font-size:11px;color:var(--text-3);line-height:1.6;margin-top:6px">選「擦除」或「修補」後直接在上面的圖上塗：擦除會變透明，修補會用周圍的顏色補上。</div>
+            </div>
+          </sc-if>
+        </sc-if>
         <div style="font-size:12px;color:var(--text-3);margin:6px 0 10px">{{ stkBaseName }}</div>
         <textarea rows="2" aria-label="貼圖文字" placeholder="輸入文字（可換行）" value="{{ stkText }}" onInput="{{ onStkField }}" data-k="text" style="width:100%;box-sizing:border-box;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:14px;font-family:inherit;resize:vertical;outline:none"></textarea>
         <div style="display:grid;gap:8px;margin-top:10px">
