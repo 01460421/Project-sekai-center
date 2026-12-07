@@ -16,7 +16,7 @@
      都是「包一層、呼叫原本的」；這裡也一樣，誰先誰後都行。只有沿用 _nextA 時不往內呼叫 _newAudio（元素是預載時建的，crossOrigin 當時已經設好）。 */
 
 const CN = 'sekai-audio-v1', KEY = 'https://sekai-audio/', MAX = 6, LRU = 'sekai-pf-lru', ERR = 'sekai-pf-err';
-const RE = /^https:\/\/storage\.(?:sekai\.best|pjsk\.moe)\/[^/?#]+\/(music\/long\/([^/?#]+)\/\2\.mp3)(?:[?#]|$)/;
+const RE = /^https?:\/\/(?:storage\.(?:sekai\.best|pjsk\.moe)\/[^/?#]+|[^/?#]+\/audio)\/(music\/long\/([^/?#]+)\/\2\.mp3)(?:[?#]|$)/;
 let A = null, timer = 0, gen = 0, pre = false, take = null, known = [], hooked = false;
 const jobs = new Map(), bad = new Map();   // 鍵 → { ctl, p }；抓不到的鍵 → 時間（10 分鐘內不再試）
 const st = { done: 0, fail: 0, reuse: 0, abort: 0 };

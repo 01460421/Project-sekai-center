@@ -12,7 +12,7 @@
        /、/app 在線上都是 app.html（vercel.json），一併併進 /app.html 這個鍵。
    v2 再補：網址改成路徑形式（/songs、/recap）之後，這些路徑也併進 /app.html 這個鍵；
        不然每個分頁又會各存一份、離線也只有看過的那幾頁開得起來。
-   音檔預抓（js/prefetch.js 整首抓進 AUDIO，鍵與音檔站無關）：只有頁面送來的清單（pf）裡有的歌，才接手兩個音檔站的 music/long/*.mp3、
+   音檔預抓（js/prefetch.js 整首抓進 AUDIO，鍵與音檔站無關）：只有頁面送來的清單（pf）裡有的歌，才接手兩個音檔站（和本站自存的 audio/music/long/）的 music/long/*.mp3、
        依 Range 回 206；清單沒有就完全不碰。出錯退回原本的網路請求。頁面關掉預抓（sekai-pf=0）時送空清單並刪掉 AUDIO。
    v3：音檔先查離線下載（OFFLINE，js/offline.js）再查 AUDIO；v2 快取搬進 v3。 */
 const VER = 'v3';
@@ -24,7 +24,7 @@ const STATIC_RE = /^\/(js|css|data|vendor|icons|tut-img|templates)\/|^\/support\
 const STANDALONE_RE = /^\/(starmap|theater|soundprint|echoes|classic|tutorial|ep-calculator|mystudio|profile|plan|namecard|ep-calc|botdemo|pick|manual|live2d|assets)$/;
 const SHELL_RE = /^\/(?:[A-Za-z0-9_]*|(?:today|event|db|tool|me)(?:\/[A-Za-z0-9_]+){1,2})$/;   // 2.0 網址：/db/cards、/event/rank/borderdb 也是殼層
 const isShell = p => SHELL_RE.test(p) && !STANDALONE_RE.test(p);
-const AUDIO = 'sekai-audio-v1', AKEY = 'https://sekai-audio/', AUDIO_RE = /^https:\/\/storage\.(?:sekai\.best|pjsk\.moe)\/[^/?#]+\/(music\/long\/([^/?#]+)\/\2\.mp3)(?:[?#]|$)/;
+const AUDIO = 'sekai-audio-v1', AKEY = 'https://sekai-audio/', AUDIO_RE = /^https?:\/\/(?:storage\.(?:sekai\.best|pjsk\.moe)\/[^/?#]+|[^/?#]+\/audio)\/(music\/long\/([^/?#]+)\/\2\.mp3)(?:[?#]|$)/;
 let pf = new Set();   // 快取裡有的音檔鍵：SW 每次被叫醒都從快取補一次，頁面建 audio 前也會送來（訊息比音檔請求先到）
 caches.has(AUDIO).then(h => h && caches.open(AUDIO).then(c => c.keys())).then(ks => { if (ks) for (const k of ks) pf.add(k.url.slice(AKEY.length)); }).catch(() => {});
 const OFFLINE = 'sekai-audio-offline-v1';

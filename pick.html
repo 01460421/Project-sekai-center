@@ -267,7 +267,7 @@ h1,h2,.t,.n{font-feature-settings:'palt','kern';text-wrap:balance;line-break:str
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
-<script src="./js/sb-fallback.js?v=2ed41e3baa"></script>
+<script src="./js/sb-fallback.js?v=19ac35331d"></script>
 <link rel="stylesheet" href="./css/polish.css?v=e4aba7797b">
 </head>
 <body>
@@ -288,6 +288,7 @@ import { CARDS, CHARAS } from './data/cards-index.js?v=9a2befa6cf';
 /* ========== 基本資料 ========== */
 const A = 'https://storage.sekai.best/sekai-jp-assets';
 const AUDIO = ['https://storage.sekai.best/sekai-jp-assets/music/long/', 'https://storage.sekai.best/sekai-tc-assets/music/long/'];
+const audioUrl = (b, abn) => { try { const o = window.sbFallback && window.sbFallback.localAudio && window.sbFallback.localAudio(abn); if (o) return o; } catch (e) {} return AUDIO[b] + abn + '/' + abn + '.mp3'; };   // 素材站沒有音檔、本站自存的歌先用本站的檔（js/sb-fallback.js 的 LOCAL_AUDIO）
 const SITE = 'https://project-sekai-center.com/';
 const NOW = Date.now();
 const UNITS = ['ln', 'mmj', 'vbs', 'wxs', 'n25', 'vs'];
@@ -609,7 +610,7 @@ function playClip(key, abns, btn) {
   if (!abns || !abns.length) { toast('這首沒有音源'); return; }
   const a = new Audio(); P.a = a; P.key = key; a.preload = 'auto'; a.volume = 0;
   let ai = 0, bucket = 0;
-  const src = () => { const abn = abns[ai]; a.src = AUDIO[bucket] + abn + '/' + abn + '.mp3'; a.load(); };
+  const src = () => { const abn = abns[ai]; a.src = audioUrl(bucket, abn); a.load(); };
   a.onerror = () => { if (P.a !== a) return; if (bucket === 0) { bucket = 1; src(); return; } if (ai < abns.length - 1) { ai++; bucket = 0; src(); return; } stopAudio(); toast('音源載入失敗'); };
   a.onloadedmetadata = () => { if (P.a !== a) return; const d = a.duration || 0; const st = d > 40 ? Math.min(Math.max(d * .3, 18), Math.max(0, d - 20)) : 0; P.end = Math.min(d || 1e9, st + 15); try { a.currentTime = st; } catch (e) {} };
   a.oncanplay = () => { if (P.a !== a || !a.paused) return; a.play().then(() => { if (P.a === a) fade(a, .85, .6); }).catch(() => { if (P.a === a) { stopAudio(); toast('瀏覽器擋住了自動播放，再按一次'); } }); };

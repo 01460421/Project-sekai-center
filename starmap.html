@@ -330,7 +330,7 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
 }
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
-<script src="./js/sb-fallback.js?v=2ed41e3baa"></script>
+<script src="./js/sb-fallback.js?v=19ac35331d"></script>
 <link rel="stylesheet" href="./css/polish.css?v=e4aba7797b">
 </head>
 <body>
@@ -894,6 +894,7 @@ function renderPanel(s) {
    與站上曲庫頁同一個音源（全曲版），第 10 秒起 60 秒、淡入淡出 3 秒；帶 Referer 會被擋，整頁已是 no-referrer。
    先以 crossOrigin 載入好接分析器（正式站有 CORS 標頭），不行就退回一般載入（只少了隨音量呼吸）；日服桶沒有再試台服桶。 */
 const AUDIO = ['https://storage.sekai.best/sekai-jp-assets/music/long/', 'https://storage.sekai.best/sekai-tc-assets/music/long/'];
+const audioUrl = (b, abn) => { try { const o = window.sbFallback && window.sbFallback.localAudio && window.sbFallback.localAudio(abn); if (o) return o; } catch (e) {} return AUDIO[b] + abn + '/' + abn + '.mp3'; };   // 素材站沒有音檔、本站自存的歌先用本站的檔（js/sb-fallback.js 的 LOCAL_AUDIO）
 const PV = { start: 10, clip: 60, fin: 3, fout: 3, vol: .88 };
 let vocalPref = 'virtual'; try { vocalPref = localStorage.getItem('sekai-starmap-vocal') || 'virtual'; } catch (e) {}
 const P = { a: null, star: null, abn: '', state: 'idle', radio: false, hist: [], actx: null, an: null, buf: null, level: 0, fade: 0, startAt: 0, endAt: 0 };
@@ -924,7 +925,7 @@ function playStar(s, opts = {}) {
   P.star = s; P.abn = abn; P.state = 'loading'; P.level = 0; P.startAt = 0; P.endAt = PV.clip;
   const a = new Audio(); P.a = a; a.preload = 'auto'; a.volume = 0;
   let bucket = 0, cors = true;
-  const load = () => { if (cors) a.crossOrigin = 'anonymous'; else a.removeAttribute('crossorigin'); a.src = AUDIO[bucket] + abn + '/' + abn + '.mp3'; a.load(); };
+  const load = () => { if (cors) a.crossOrigin = 'anonymous'; else a.removeAttribute('crossorigin'); a.src = audioUrl(bucket, abn); a.load(); };
   a.onerror = () => { if (P.a !== a) return; if (cors) { cors = false; load(); return; } if (bucket === 0) { bucket = 1; cors = true; load(); return; } P.a = null; P.state = 'idle'; toast('音源載入失敗'); updateNp(); if (P.radio) setTimeout(radioNext, 600); };
   a.onloadedmetadata = () => { if (P.a !== a) return; const st = a.duration > PV.start + PV.clip + 4 ? PV.start : 0; P.startAt = st; P.endAt = Math.min(a.duration || 1e9, st + PV.clip); try { a.currentTime = st; } catch (e) {} };
   a.oncanplay = () => { if (P.a !== a || P.state !== 'loading') return; if (P.startAt && a.currentTime < P.startAt - 1) { try { a.currentTime = P.startAt; } catch (e) {} }

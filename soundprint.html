@@ -279,7 +279,7 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
   .panel,.sh,.ib,.btn,.tip,.toast,.seg button::after,.center{transition:none}
 }
 </style>
-<script src="./js/sb-fallback.js?v=2ed41e3baa"></script>
+<script src="./js/sb-fallback.js?v=19ac35331d"></script>
 <link rel="stylesheet" href="./css/polish.css?v=e4aba7797b">
 </head>
 <body>
@@ -374,6 +374,7 @@ const TC_THUMB = 'https://storage.sekai.best/sekai-tc-assets/thumbnail/music_jac
 const JP_JACKET = 'https://storage.sekai.best/sekai-jp-assets/music/jacket/';
 const TC_JACKET = 'https://storage.sekai.best/sekai-tc-assets/music/jacket/';
 const AUDIO = ['https://storage.sekai.best/sekai-jp-assets/music/long/', 'https://storage.sekai.best/sekai-tc-assets/music/long/'];
+const audioUrl = (b, abn) => { try { const o = window.sbFallback && window.sbFallback.localAudio && window.sbFallback.localAudio(abn); if (o) return o; } catch (e) {} return AUDIO[b] + abn + '/' + abn + '.mp3'; };   // 素材站沒有音檔、本站自存的歌先用本站的檔（js/sb-fallback.js 的 LOCAL_AUDIO）
 const PV = { fin: 3, fout: 3, vol: .88 };   // 整首播放：淡入淡出各 3 秒；點環上一處或段落就從那裡一路播到底
 const NOTE = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX'];
@@ -602,7 +603,7 @@ async function openSong(song, opts = {}) {
   let buf = null;
   for (let bucket = 0; bucket < AUDIO.length && !buf; bucket++) {
     try {
-      const res = await fetch(AUDIO[bucket] + abn + '/' + abn + '.mp3', { mode: 'cors', signal: ctrl.signal });
+      const res = await fetch(audioUrl(bucket, abn), { mode: 'cors', signal: ctrl.signal });
       if (!res.ok) throw new Error('http ' + res.status);
       const total = +res.headers.get('content-length') || 0;
       if (res.body && total) {
@@ -906,7 +907,7 @@ function playAt(start, clip) {
   const off = e.offset || 0; P.song = song; P.state = 'loading'; P.startAt = start + off; P.endAt = start + off + clip;
   const a = new Audio(); P.a = a; a.preload = 'auto'; a.volume = 0;
   let bucket = 0, cors = true;
-  const load = () => { if (cors) a.crossOrigin = 'anonymous'; else a.removeAttribute('crossorigin'); P.cors = cors; a.src = AUDIO[bucket] + abn + '/' + abn + '.mp3'; a.load(); };
+  const load = () => { if (cors) a.crossOrigin = 'anonymous'; else a.removeAttribute('crossorigin'); P.cors = cors; a.src = audioUrl(bucket, abn); a.load(); };
   a.onerror = () => { if (P.a !== a) return; if (cors) { cors = false; load(); return; } if (bucket === 0) { bucket = 1; cors = true; load(); return; } P.a = null; P.state = 'idle'; toast('音源載入失敗'); syncPlayBtn(); };
   a.onloadedmetadata = () => { if (P.a !== a) return; P.endAt = Math.min(a.duration || 1e9, P.endAt); try { a.currentTime = P.startAt; } catch (e) {} };
   a.oncanplay = () => { if (P.a !== a || P.state !== 'loading') return; if (P.startAt && a.currentTime < P.startAt - 1) { try { a.currentTime = P.startAt; } catch (e) {} }
