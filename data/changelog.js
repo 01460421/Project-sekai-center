@@ -63,6 +63,7 @@ export const CHANGELOG = [
   { cat: 'tool', title: 'B30 產生器', desc: '勾選或上傳截圖匯入 FC/AP，依非官方定數算 Best 30 実効值，輸出 Unibot 風格圖卡。', to: 'b30', cta: '前往 B30 產生器' },
   { cat: 'tool', title: '豆森工作室', desc: '圖片轉彩色方塊像素畫：材料、步驟、設計圖、建造播放；等距 3D 家具擺設模擬（照遊戲場地格數、可堆疊）；角色生日看板', to: 'mystudio', cta: '前往豆森工作室' },
   { cat: 'tool', title: '名片拼圖', desc: '上傳任何圖片，自動拆成自訂名片能用的圖形：每一步的形狀、位置、大小、角度、顏色與透明度，照著一層層疊就能拼出來', to: 'namecard', cta: '前往名片拼圖' },
+  { cat: 'tool', title: '桌布專區', desc: '選一張卡面，套上縱書、雜誌封面、水彩、星夜、畫廊或團體主題六種設計，可調色調、文字與卡面位置，下載 1920×1080 到 4K、超寬螢幕與手機直式的 PNG 桌布', to: 'wallpaper', cta: '前往桌布專區', d: '2026/12/07' },
   { cat: 'tool', title: '貼圖製作器', desc: '官方貼圖或自己的圖加上文字，匯出 PNG 或直接複製。', to: 'stickers', cta: '前往貼圖製作器' },
   { cat: 'tool', title: '樂曲追加圖產生器', desc: '官方風格的「樂曲追加決定」圖：選曲自動帶入曲圖、作詞曲編、MV、APPEND 與演唱陣容，1920×1080 PNG。', to: 'songcard', cta: '前往追加圖產生器' },
   { cat: 'tool', title: '譜面預覽產生器', desc: '整首譜面攤成一張直欄式的圖：官方譜面檔直接畫，附每小節 combo、BPM 與技能點，也能上傳自己的 SUS。', to: 'chart', cta: '前往譜面預覽' },

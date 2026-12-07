@@ -3,7 +3,7 @@
 // 補了翻譯讓數字變少時，請把 MAX 往下調（只能往下）。
 // 用法：node tests/i18n-gap.mjs
 import { spawnSync } from 'node:child_process';
-const MAX = 267;
+const MAX = 260;
 const r = spawnSync('python3', ['tools/build-i18n.py', '--missing'], { encoding: 'utf8', maxBuffer: 64 << 20 });
 if (r.status !== 0) { console.error(r.stderr || '--missing 失敗'); process.exit(1); }
 let miss;
