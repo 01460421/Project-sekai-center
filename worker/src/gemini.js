@@ -196,7 +196,7 @@ export async function chatGemini(env, { messages, tools, system, profile }) {
   });
   let r = await call(model);
   // 模型下架、改名或不開放給這把金鑰（404）：記下來、重新挑下一個再試，最多換 3 次（有指定 AI_GEMINI_MODEL 就不換，照實報錯）
-  for (let i = 0; i < 3 && r.status === 404 && !env.AI_GEMINI_MODEL; i++) {
+  for (let i = 0; i < 3 && (r.status === 404 || r.status === 403) && !env.AI_GEMINI_MODEL; i++) {   // 403：這把金鑰沒有這個型號的權限（預覽版常見），換下一個
     _bad.add(model);
     const again = await pickGeminiModel(env, true);
     if (!again || again === model || _bad.has(again)) break;
