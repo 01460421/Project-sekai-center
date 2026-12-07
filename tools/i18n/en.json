@@ -17290,5 +17290,10 @@
 "底圖還沒載入好，請稍候再試": "The base image is still loading. Try again in a moment.",
 "沒找到可以自動去掉的字（整張都是字、或字跟角色黏在一起），可以用擦除或修補筆刷手動處理": "No text could be removed automatically (the whole image is text, or the text is stuck to the character). Use the Erase or Repair brush instead.",
 "這張圖不能編輯（圖片來源不允許跨域使用）": "This image cannot be edited (its source does not allow cross-origin use).",
-"這張圖沒有透明背景，自動去字只適用官方貼圖這類透明底的圖；請用擦除或修補筆刷手動處理": "This image has no transparent background. Automatic removal only works on transparent images like the official stamps; use the Erase or Repair brush instead."
+"這張圖沒有透明背景，自動去字只適用官方貼圖這類透明底的圖；請用擦除或修補筆刷手動處理": "This image has no transparent background. Automatic removal only works on transparent images like the official stamps; use the Erase or Repair brush instead.",
+"貼圖製作器：一鍵去掉原本的字": "Sticker maker: remove the original text in one click",
+"選好官方貼圖後按「去掉原本的字」，自動找出圖上的字並去掉；字在透明背景就挖掉，壓在角色上就用周圍顏色補上": "Pick a stamp and press 「去掉原本的字」: the text is found and removed automatically — cut out over transparent areas, filled from surrounding colours over the character",
+"沒去乾淨的地方可用「手動擦除／修補」筆刷，可調大小、復原、還原原圖，手機觸控也能用": "Use the manual erase / repair brushes for leftovers, with size, undo and restore; works with touch",
+"去完字照常加自己的文字、下載或複製；圖片只在瀏覽器處理，不會上傳": "Then add your own text, download or copy as usual; images are processed only in your browser",
+"選好官方貼圖後按「去掉原本的字」，自動找出圖上的字並去掉；字在透明背景就挖掉，壓在角色上就用周圍顏色補上。沒去乾淨的地方可用「手動擦除／修補」筆刷，可調大小、復原、還原原圖，手機觸控也能用。去完字照常加自己的文字、下載或複製；圖片只在瀏覽器處理，不會上傳。": "Pick a stamp and press 「去掉原本的字」: the text is found and removed automatically — cut out over transparent areas, filled from surrounding colours over the character. Use the manual erase / repair brushes for leftovers, with size, undo and restore; works with touch. Then add your own text, download or copy as usual; images are processed only in your browser."
 }
