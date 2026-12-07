@@ -9299,6 +9299,7 @@
 "複製這一頁的連結（含目前的篩選）": "Copy link to this page (with current filters)",
 "複製這行": "Copy this line",
 "複製連結": "Copy link",
+"分享／複製連結": "Share / copy link",
 "複製配對碼": "Copy pairing code",
 "要中文翻譯與重點整理，交給 AI 助手。": "For a translation and summary, ask the AI assistant.",
 "要以哪邊為準？": "Which side wins?",
@@ -17307,5 +17308,8 @@
 "在「羅馬拼音」旁打開「平假名」，原文的漢字上方會標出平假名讀音。歌詞框、畫面字幕與 KTV 全螢幕都看得到，逐句亮起、逐字填色與對唱分部照常運作。讀音由每句羅馬拼音推算並對齊原文，打開時才載入；對不準的句子寧可不標。": "Turn on 「平假名」 next to romaji to show hiragana readings above kanji in the original lyrics. Works in the lyrics box, on-video subtitles and KTV fullscreen, with line highlighting, wipe and duet colouring. Readings are derived from each line's romaji and aligned to the original, loaded only when enabled; uncertain lines are left unmarked.",
 "練歌房：可以只顯示平假名": "Karaoke: hiragana-only lyrics",
 "「平假名」旁多了「只有平假名」：整句改成平假名，漢字換成讀音，歌詞框、畫面字幕與 KTV 都適用": "New 「只有平假名」 next to 「平假名」: the whole line is shown in hiragana with kanji replaced by readings, in the lyrics box, subtitles and KTV",
-"「平假名」旁多了「只有平假名」：整句改成平假名，漢字換成讀音，歌詞框、畫面字幕與 KTV 都適用。": "New 「只有平假名」 next to 「平假名」: the whole line is shown in hiragana with kanji replaced by readings, in the lyrics box, subtitles and KTV."
+"「平假名」旁多了「只有平假名」：整句改成平假名，漢字換成讀音，歌詞框、畫面字幕與 KTV 都適用。": "New 「只有平假名」 next to 「平假名」: the whole line is shown in hiragana with kanji replaced by readings, in the lyrics box, subtitles and KTV.",
+"手機版頁首加回分享鈕": "Share button is back in the phone header",
+"手機頁首右上多了分享圖示，按下去叫出系統分享選單（LINE、Discord、複製連結…），連結含目前的篩選": "The phone header now has a share icon that opens your system share sheet; the link keeps your current filters",
+"手機頁首右上多了分享圖示，按下去叫出系統分享選單（LINE、Discord、複製連結…），連結含目前的篩選。": "The phone header now has a share icon that opens your system share sheet; the link keeps your current filters."
 }
