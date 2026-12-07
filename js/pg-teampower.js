@@ -184,7 +184,7 @@ export function pgTeampowerMembers() {
       out.tpAreaGroups = KIND.map(([k, n, note]) => ({ n, note, rows: P.area.filter(it => it[3] === k && rel.has(it[0])).map(it => {
         const lv = cfg.area[it[0]];
         const gain = R.per.reduce((a, p) => a + (p ? (p.items.find(x => x[0] === it[0]) || [0, 0])[1] : 0), 0);
-        return { id: String(it[0]), name: it[1], where: it[2] + ' · ' + tgt(it), lv: String(lv), opts: lvOpts(it[5].length), pct: lv && gain ? '+' + (Math.round(gain * 100) / 100) + '%' : '—' };
+        return { id: String(it[0]), name: it[1], where: it[2] + ' · ' + tgt(it), img: it[10] ? this.ASSET + '/thumbnail/areaitem/' + it[10] + '.webp' : '', atIc: it[3] === 'attr' ? this.attrIc(it[4]) : '', lv: String(lv), opts: lvOpts(it[5].length), pct: lv && gain ? '+' + (Math.round(gain * 100) / 100) + '%' : '—' };
       }) })).filter(g => g.rows.length);
       out.tpHasArea = out.tpAreaGroups.length > 0;
       const amax = Math.max(0, ...P.area.map(it => it[5].length)), gmax = Math.max(0, ...P.gates.map(g => g[3].length));

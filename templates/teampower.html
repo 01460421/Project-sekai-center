@@ -30,6 +30,7 @@
 .tp-card{display:flex;gap:10px;align-items:flex-start;min-width:0}
 .tp-face{flex:none;width:76px;height:76px;padding:0;border:0;border-radius:var(--r-md);background:var(--bg-soft);cursor:pointer;overflow:hidden}
 .tp-face img{display:block;width:100%;height:100%;object-fit:cover}
+.tp-ai{position:relative;flex:none;width:40px;height:40px;border-radius:var(--r-sm,8px);background:var(--bg-soft);display:grid;place-items:center}.tp-ai img{width:36px;height:36px;object-fit:contain}.tp-ai img.tp-ai-a{position:absolute;right:-4px;bottom:-4px;width:16px;height:16px}
 .tp-ci{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .tp-ci b{font-size:14px;font-weight:800;color:var(--ink);line-height:1.4;overflow-wrap:anywhere}
 .tp-ci>span{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:12px;color:var(--text-2)}
@@ -174,7 +175,7 @@
         <sc-for list="{{ tpAreaGroups }}" as="g" hint-placeholder-count="4">
           <div class="wp-grp"><div class="wp-grp-h"><b>{{ g.n }}</b><span>{{ g.note }}</span></div>
             <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="5">
-              <div class="wp-item"><div class="wp-item-t"><b>{{ r.name }}</b><span>{{ r.where }}</span></div><span class="wp-item-p">{{ r.pct }}</span>
+              <div class="wp-item"><sc-if value="{{ r.img }}"><span class="tp-ai"><img src="{{ r.img }}" alt="" width="40" height="40" loading="lazy" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="hidden"><sc-if value="{{ r.atIc }}"><img class="tp-ai-a" src="{{ r.atIc }}" alt="" width="16" height="16" referrerpolicy="no-referrer"></sc-if></span></sc-if><div class="wp-item-t"><b>{{ r.name }}</b><span>{{ r.where }}</span></div><span class="wp-item-p">{{ r.pct }}</span>
                 <select class="tp-sel" aria-label="{{ r.name }} · 等級" value="{{ r.lv }}" onChange="{{ onTpArea }}" data-id="{{ r.id }}" sc-options="{{ r.opts }}"></select></div>
             </sc-for>
           </div>

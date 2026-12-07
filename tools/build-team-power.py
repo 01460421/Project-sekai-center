@@ -10,7 +10,7 @@
     rankMax: 角色等級上限（master 有到幾級）
     gates:   [[大門 id, 團體, 名稱, [Lv1 的 %, …]], …]   MySekai 大門（有等級表的才列；VS 卡吃五扇裡最高的那扇）
     doll:    [S, M, L]                         一隻玩偶給那位角色多少 %（mysekaiFixtureGameCharacterGroupPerformanceBonuses ÷ 10）
-    area:    [[id, 名稱, 區域, 種類, 目標, [每級 %], [全隊同團／同色時每級 %], [混團時另加的每級 %], 日服原名, 日服區域名], …]
+    area:    [[id, 名稱, 區域, 種類, 目標, [每級 %], [全隊同團／同色時每級 %], [混團時另加的每級 %], 日服原名, 日服區域名, 道具圖名], …]
                種類 char／unit／vs／attr／tree，跟 data/wl3-power.js 同一個形狀（js/teampow.js 的 tpItemPct 照這個算）
     mr:      {稀有度: [[MR0 三維], [MR1 累計], …, [MR5]]}   稀有度 1～4、9＝生日
     ep:      {稀有度: [[前篇三維], [後篇三維]]}, noEp: [沒有前後篇的卡號]   （前後篇的加值同稀有度都一樣，2026/12 兩服皆然）
@@ -143,7 +143,7 @@ def build(srv, M, tw_names):
         an = area_name.get(a['areaId'], '')
         nm, tn = tw_names['item'].get(a['id']) or a['name'], tw_names['area'].get(a['areaId']) or an
         area.append([a['id'], nm, tn, kind, target, seq(it['b']), seq(it['a']), seq(it['m']) if it['m'] else [],
-                     '' if a['name'] == nm else a['name'], '' if an == tn else an])
+                     '' if a['name'] == nm else a['name'], '' if an == tn else an, a.get('assetbundleName') or ''])   # 最後一欄：道具圖（thumbnail/areaitem/<名>.webp）
 
     # 專精：每稀有度 MR0～5 的累計三維
     mr = {}
