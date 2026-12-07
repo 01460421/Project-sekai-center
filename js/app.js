@@ -1947,7 +1947,9 @@ class Component extends DCLogic {
     if (!m) return url ? [url] : [];
     const other = m[1] === 'jp' ? 'tc' : 'jp', sb = r => 'https://storage.sekai.best/sekai-' + r + '-assets/' + m[2], mr = r => 'https://storage.pjsk.moe/sekai-' + (r === 'tc' ? 'tw' : 'jp') + '-assets/' + m[2];
     let down = this._one(); try { down = down || !!(window.sbFallback && window.sbFallback.down()); } catch (e) {}   // iPhone／iPad 一律先走鏡像：Safari 載音檔時不管 no-referrer 照樣帶上本站網址，sekai.best 防盜連直接回 403（鏡像不擋）
-    return down ? [mr(m[1]), mr(other), sb(m[1]), sb(other)] : [sb(m[1]), mr(m[1]), sb(other), mr(other)];
+    const l = down ? [mr(m[1]), mr(other), sb(m[1]), sb(other)] : [sb(m[1]), mr(m[1]), sb(other), mr(other)];
+    let own = ''; try { const a = /^music\/long\/([^/]+)\//.exec(m[2]); own = a && window.sbFallback && window.sbFallback.localAudio ? window.sbFallback.localAudio(a[1]) : ''; } catch (e) {}
+    return own ? [own].concat(l) : l;   // 素材站沒有音檔、本站自存的歌（js/sb-fallback.js 的 LOCAL_AUDIO）：先放本站的檔
   }
   _altSrc(a) {   // 換下一個候選來源重載（沒有候選了回 false）
     const n = a && a._cands && a._cands.shift();
@@ -4746,7 +4748,7 @@ class Component extends DCLogic {
     if (!el || this._krEl === el) return;
     if (this._kr) { this._kr.dispose(); this._kr = null; }
     this._krEl = el;
-    import('./js/karaoke.js?v=2dd9d602de').then(m => {
+    import('./js/karaoke.js?v=15c5362a34').then(m => {
       if (this._krEl !== el || !el.isConnected) return;
       const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (!names[id] && n !== '初音') names[id] = this._introTr(n); });
       this._kr = m.mountKaraoke(el, {
@@ -6318,7 +6320,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=2452532d1e').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=3bf5fc6802').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {

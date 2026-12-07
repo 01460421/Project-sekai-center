@@ -88,7 +88,7 @@ function themeNow() {
 function appVer() { const sc = document.querySelector('script[src*="app.min.js"],script[src*="app.js"]'); const m = sc && /[?&]v=([0-9a-f]+)/.exec(sc.getAttribute('src') || ''); return m ? m[1] : ''; }
 function pfStats() {
   /* 跟 js/amp.js 載的是同一個網址（同一份模組），所以 stats() 讀得到播放器那邊累積的數字；播放器沒開過就是一份空的 */
-  return import(new URL('/js/prefetch.js?v=22ad590212', location.origin).href).then(m => (m && typeof m.stats === 'function' ? m.stats() : null)).catch(() => null);
+  return import(new URL('/js/prefetch.js?v=9265340a91', location.origin).href).then(m => (m && typeof m.stats === 'function' ? m.stats() : null)).catch(() => null);
 }
 async function collect() {
   const s = (APP && APP.state) || {}, q = {};

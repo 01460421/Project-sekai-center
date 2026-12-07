@@ -518,7 +518,9 @@ export function mountKaraoke(root, ctx) {
   const audioCands = abn => {
     const p = 'music/long/' + abn + '/' + abn + '.mp3';
     const l = [SB + 'sekai-jp-assets/' + p, MR + 'sekai-jp-assets/' + p, SB + 'sekai-tc-assets/' + p, MR + 'sekai-tw-assets/' + p];
-    return IOS ? [l[1], l[3], l[0], l[2]] : l;   // iPhone／iPad 先走鏡像（Safari 載音檔會帶本站網址，sekai.best 回 403）
+    const r = IOS ? [l[1], l[3], l[0], l[2]] : l;   // iPhone／iPad 先走鏡像（Safari 載音檔會帶本站網址，sekai.best 回 403）
+    let own = ''; try { own = (window.sbFallback && window.sbFallback.localAudio && window.sbFallback.localAudio(abn)) || ''; } catch (e) {}
+    return own ? [own].concat(r) : r;   // 素材站沒有、本站自存的音檔（js/sb-fallback.js 的 LOCAL_AUDIO）先試
   };
   audio.addEventListener('error', () => {
     if (!audio.error || audio.error.code === 1 || closed) return;

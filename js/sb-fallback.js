@@ -154,6 +154,15 @@
     A.prototype = _Audio.prototype;
     window.Audio = A;
   }
-  // 給站內播放器用：sekai.best 是否已判定掛了、標記掛了、音檔在鏡像的網址
-  window.sbFallback = { down: down, markDown: markDown, media: alt2 };
+  /* 本站自存的完整版音源（audio/music/long/<名>/<名>.mp3）：兩個素材站都沒有音檔的歌，由站長補上。
+     路徑跟素材站的 music/long 一樣；播放器、練歌房、星圖、聲紋、選歌頁都先查這裡，有就直接用本站的檔。 */
+  var LOCAL_AUDIO = {
+    vs_0241_01: 1, se_0241_01: 1,   // アサガオの散る頃に：バーチャル・シンガー ver.／セカイ ver.
+    vs_0290_01: 1, se_0290_01: 1    // どんな結末がお望みだい？：バーチャル・シンガー ver.／セカイ ver.
+  };
+  function localAudio(abn) {
+    return abn && LOCAL_AUDIO.hasOwnProperty(abn) ? location.origin + '/audio/music/long/' + abn + '/' + abn + '.mp3' : '';
+  }
+  // 給站內播放器用：sekai.best 是否已判定掛了、標記掛了、音檔在鏡像的網址、本站自存的音檔網址
+  window.sbFallback = { down: down, markDown: markDown, media: alt2, localAudio: localAudio };
 })();

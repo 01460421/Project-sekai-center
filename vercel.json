@@ -46,6 +46,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "audio/**",
+      "use": "@vercel/static"
+    },
+    {
       "src": "favicon.ico",
       "use": "@vercel/static"
     },
@@ -2460,6 +2464,13 @@
     {
       "src": "/unit-img/(.*)",
       "dest": "/unit-img/$1",
+      "headers": {
+        "cache-control": "public, max-age=604800"
+      }
+    },
+    {
+      "src": "/audio/(.*)",
+      "dest": "/audio/$1",
       "headers": {
         "cache-control": "public, max-age=604800"
       }
