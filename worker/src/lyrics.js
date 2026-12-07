@@ -170,7 +170,7 @@ async function geminiAudio(env, body, fetchImpl) {
     } catch (e) { if (i < 3) { await _sleep(1500); continue; } throw e; }   // 連線中斷／逾時：等一下再試
     const raw = await r.text();
     let d = null; try { d = JSON.parse(raw); } catch (e) {}
-    if (r.status === 404 && picked < 3 && !env.AI_ASR_MODEL) { picked++; _badAudio.add(model); _resetAudioModel(); continue; }   // 下架／不開放：換下一個（最多換 3 次）
+    if ((r.status === 404 || r.status === 403) && picked < 3 && !env.AI_ASR_MODEL) { picked++; _badAudio.add(model); _resetAudioModel(); continue; }   // 下架／不開放（404），或這把金鑰沒有這個型號的權限（403，例如預覽版限付費方案）：換下一個（最多換 3 次）
     // 同時送好幾段常被限流（429）或遇到暫時錯誤（5xx）：退避後重試
     if ((r.status === 429 || r.status >= 500) && i < 3) { await _sleep(2000 * (i + 1) + Math.random() * 1000); continue; }
     if (!r.ok) throw new Error('gemini_http_' + r.status + ':' + model + ((d && d.error && d.error.message) ? ':' + String(d.error.message).slice(0, 80) : ''));   // 附上 Google 的錯誤訊息，後台才看得出是哪種 400

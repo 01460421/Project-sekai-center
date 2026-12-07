@@ -152,6 +152,17 @@ ok((await callL('id=102&abn=0018_01', { env: Object.assign({}, envA, { GEMINI_AP
   ok(r.s === 200 && tries.join() === 'gemini-9-flash,gemini-8-flash', '模型 404 → 重新挑模型再試一次', { s: r.s, tries });
   ok(await pickAudioModel({ AI_ASR_MODEL: 'x-model', GEMINI_API_KEY: 'g' }) === 'x-model', '有設 AI_ASR_MODEL 就照用'); }
 
+/* 9b. 模型沒有權限（403 PERMISSION_DENIED，例如預覽版限付費方案）也換下一個，不要直接失敗 */
+{ _resetAudioModel(); let tries = [], listed = 0;
+  const f403 = async (u, opt) => { u = String(u);
+    if (u.includes('/v1beta/models?')) { listed++; return new Response(JSON.stringify({ models: [{ name: 'models/' + (listed === 1 ? 'gemini-7.7-flash' : 'gemini-7-flash'), supportedGenerationMethods: ['generateContent'] }] }), { status: 200 }); }
+    if (u.includes(':generateContent')) { const m = u.split('/models/')[1].split(':')[0]; tries.push(m);
+      if (m === 'gemini-7.7-flash') return new Response('{"error":{"code":403,"message":"The caller does not have permission","status":"PERMISSION_DENIED"}}', { status: 403 });
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '[{"t":1,"text":"a"},{"t":2,"text":"b"},{"t":3,"text":"c"},{"t":4,"text":"d"}]' }] } }] }), { status: 200 }); }
+    return asrFetch(u, opt); };
+  r = await callA('abn=0031_01', { f: f403 });
+  ok(r.s === 200 && tries.join() === 'gemini-7.7-flash,gemini-7-flash', '模型 403（沒有權限）→ 換下一個模型再試', { s: r.s, tries }); }
+
 /* 10. 分段辨識：合成 70 秒的 MP3（128kbps／44.1kHz 空白音框）→ 切成 3 段（0–36、28–64、56–70）；
    每段回「相對片段開頭」的秒數 → 換成絕對秒數、每段只收自己擁有的區間、接縫重複的同一句去掉 */
 { const FR = 417, n = Math.ceil(70 * 44100 / 1152), mp3 = new Uint8Array(FR * n);
