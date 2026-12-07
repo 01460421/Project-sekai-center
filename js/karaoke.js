@@ -169,6 +169,10 @@ const CSS = `
 .kr-sub .e{font-size:calc(clamp(11px,1.6vw,16px) * var(--kr-sfs,1));color:#ffe2b8;margin-top:2px;order:4}
 .kr.sb-light .kr-sub .e{color:#7a4a10}
 .kr-credit{font-size:11px;line-height:1.6;color:var(--text-3)}.kr-credit[hidden]{display:none}.kr-credit a{color:inherit;text-decoration:underline}
+/* 平假名（js/krkana.js）：漢字上方的讀音；行距加大放得下，讀音不跟著填色（字色寫死，不吃 .t 的透明字） */
+.kr.kana .kr-ln .o{line-height:max(2.05,var(--kr-lh,1.45))}.kr.kana .kr-sub .o{line-height:1.75}
+.kr-ln .o rt,.kr-sub .o rt{font-size:.5em;font-weight:600;letter-spacing:0;-webkit-text-fill-color:var(--text-2,#555);color:var(--text-2,#555);filter:none}
+.kr-sub .o rt{-webkit-text-fill-color:rgba(255,255,255,.92);color:rgba(255,255,255,.92)}.kr.sb-light .kr-sub .o rt{-webkit-text-fill-color:#3a4566;color:#3a4566}
 .kr-ln .o,.kr-ln .r,.kr-ln .z,.kr-ln .e,.kr-sub .o,.kr-sub .r,.kr-sub .z,.kr-sub .e,.kr-sub .n{width:fit-content;max-width:100%}
 /* 歌詞樣式（使用者自訂）：字級、順序、對齊、光標顏色、字體、行距… 都寫成 CSS 變數掛在 .kr 上 */
 .kr-style{display:grid;gap:10px;padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);font-size:12px;color:var(--text-2)}
@@ -268,7 +272,7 @@ export function parseLyrics(rec) {
 export function mountKaraoke(root, ctx) {
   const tr = ctx.tr || (x => x);
   if (!document.getElementById('kr-css')) { const st = document.createElement('style'); st.id = 'kr-css'; st.textContent = CSS; document.head.appendChild(st); }
-  let pref = { o: true, r: true, z: true, en: false, sub: true, mv: 'orig', rate: 1, aa: true };
+  let pref = { o: true, r: true, z: true, k: false, en: false, sub: true, mv: 'orig', rate: 1, aa: true };
   try { pref = Object.assign(pref, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
   const savePref = () => { try { localStorage.setItem(KEY, JSON.stringify(pref)); } catch (e) {} };
 
@@ -317,6 +321,7 @@ export function mountKaraoke(root, ctx) {
         <div class="kr-tgs">
           <button type="button" class="kr-tg" data-tg="o" aria-pressed="false">${esc(tr('原文'))}</button>
           <button type="button" class="kr-tg" data-tg="r" aria-pressed="false">${esc(tr('羅馬拼音'))}</button>
+          <button type="button" class="kr-tg" data-tg="k" aria-pressed="false" title="${esc(tr('在原文的漢字上方標平假名讀音（由羅馬拼音推算）'))}">${esc(tr('平假名'))}</button>
           <button type="button" class="kr-tg" data-tg="z" aria-pressed="false">${esc(tr('中文翻譯'))}</button>
           <button type="button" class="kr-tg" data-tg="sub" aria-pressed="false">${esc(tr('畫面字幕'))}</button>
           <button type="button" class="kr-tg kr-nv kr-beta" aria-pressed="false">${esc(tr('去人聲'))}</button>
@@ -1100,7 +1105,7 @@ export function mountKaraoke(root, ctx) {
 
   /* 翻譯＋拼音：Worker 每份歌詞只叫一次 AI，之後大家共用快取 */
   const loadTr = async () => {
-    if (!lyr.lines.length || !(pref.r || pref.z) || !ctx.api || typeof trId !== 'number') return;   // AI 辨識的歌詞翻譯已經一起回來了
+    if (!lyr.lines.length || !(pref.r || pref.z || pref.k) || !ctx.api || typeof trId !== 'number') return;   // AI 辨識的歌詞翻譯已經一起回來了
     const id = trId;
     status(tr('翻譯與拼音準備中…（第一次約 20～40 秒）'));
     try {
@@ -1114,13 +1119,18 @@ export function mountKaraoke(root, ctx) {
 
   /* 一句的拼音與中文：Sekaipedia 的句子自己帶（l.ro；l.zh 是對到的 AI 句子的翻譯，空字串＝同一句 AI 已經放在前一句），其他照翻譯表 */
   const lineTr = l => { const t = trMap && trMap[l.text]; return { ro: l.ro || (t && t[1]) || '', zh: l.zh != null ? l.zh : ((t && t[0]) || '') }; };
+  /* 平假名：js/krkana.js 打開時才載；用這句的羅馬拼音推出漢字讀音，對不上就不標（回 ''） */
+  let kana = null, kanaP = null;
+  const kanaLoad = () => kanaP || (kanaP = import(new URL('/js/krkana.js?v=2c5255ec43', location.origin).href).then(m => { kana = m; if (!closed && pref.k) renderLyrics(); }).catch(() => { kanaP = null; }));
+  const kanaHTML = (l, ro) => (pref.k && kana && l && l.text ? kana.ruby(l.text, ro) : '');
   const lineHTML = (l, i) => {
     if (!l.text) return `<div class="kr-ln gap" data-i="${i}"></div>`;
     const { ro, zh } = lineTr(l);
-    return `<div class="kr-ln" data-i="${i}">${pref.o ? `<div class="o"><span class="t">${esc(l.text)}</span></div>` : ''}${pref.r && ro && ro !== l.text ? `<div class="r"><span class="t">${esc(ro)}</span></div>` : ''}${pref.z && zh && zh !== l.text ? `<div class="z">${esc(zh)}</div>` : ''}${pref.en && l.en ? `<div class="e">${esc(l.en)}</div>` : ''}</div>`;
+    return `<div class="kr-ln" data-i="${i}">${pref.o ? `<div class="o"><span class="t">${kanaHTML(l, ro) || esc(l.text)}</span></div>` : ''}${pref.r && ro && ro !== l.text ? `<div class="r"><span class="t">${esc(ro)}</span></div>` : ''}${pref.z && zh && zh !== l.text ? `<div class="z">${esc(zh)}</div>` : ''}${pref.en && l.en ? `<div class="e">${esc(l.en)}</div>` : ''}</div>`;
   };
   const renderLyrics = msg => {
     const box = $('.kr-lyrics');
+    wrap.classList.toggle('kana', !!pref.k); if (pref.k && !kana) kanaLoad();
     if (msg || !lyr.lines.length) { box.innerHTML = `<div class="kr-empty">${esc(msg || (cur ? tr('沒有歌詞') : tr('先選一首歌開始。')))}</div>`; setSub(); spCredit(); partsSync(); return; }
     box.innerHTML = lyr.lines.map(lineHTML).join('');
     spCredit();
@@ -1128,16 +1138,16 @@ export function mountKaraoke(root, ctx) {
     active = -1; tick(true);
   };
   /* 字幕的原文／拼音包在 <span class="t"> 裡（填色要放在行內元素上才會一行一行跑）；沒字就整個清空，:empty 的樣式才判斷得到 */
-  const subText = (el, txt) => {
+  const subText = (el, txt, html) => {
     if (!txt) { if (el.firstChild) el.textContent = ''; return; }
     let sp = el.firstElementChild;
     if (!sp || el.childNodes.length !== 1) { el.textContent = ''; sp = document.createElement('span'); sp.className = 't'; el.appendChild(sp); }
-    if (sp.textContent !== txt) sp.textContent = txt;
+    if (html) { if (sp.innerHTML !== html) sp.innerHTML = html; } else if (sp.textContent !== txt || sp.firstElementChild) sp.textContent = txt;
   };
   const setSub = () => {
     const sub = $('.kr-sub'); const l = lyr.lines[active], n = lyr.lines.slice(active + 1).find(x => x.text);
     const t = l ? lineTr(l) : { ro: '', zh: '' };
-    subText(sub.querySelector('.o'), l ? l.text : '');
+    subText(sub.querySelector('.o'), l ? l.text : '', l ? kanaHTML(l, t.ro) : '');
     subText(sub.querySelector('.r'), pref.r && t.ro && t.ro !== l.text ? t.ro : '');
     sub.querySelector('.z').textContent = pref.z && t.zh && t.zh !== l.text ? t.zh : '';
     sub.querySelector('.e').textContent = pref.en && l && l.en ? l.en : '';
@@ -1231,9 +1241,10 @@ export function mountKaraoke(root, ctx) {
     pref[b.dataset.tg] = !pref[b.dataset.tg];
     if (b.dataset.tg !== 'aa') pref.ptouch = true;   // 手動改過：哪一組快速組合都不像時顯示「自訂」
     if (!pref.o && !pref.r && !pref.z) pref.o = true;   // 至少留一種（自動對齊不算）
+    if (b.dataset.tg === 'k' && pref.k) pref.o = true;   // 平假名標在原文上
     savePref();
     if (b.dataset.tg === 'aa') { if (pref.aa) autoAlign(); else unAlign(); }
-    applyPref(); if (!trMap && (pref.r || pref.z)) loadTr();
+    applyPref(); if (!trMap && (pref.r || pref.z || pref.k)) loadTr();
   }));
   const updOff = () => { $('.kr-offv').textContent = (off >= 0 ? '+' : '') + off.toFixed(1) + 's'; };
   /* 調過的偏移記在「這份歌詞＋這個音檔」上，下次打開同一首不用再調（最多記 300 首） */
@@ -1309,7 +1320,7 @@ export function mountKaraoke(root, ctx) {
     Object.assign(pref, p); savePref();
     status('');
     if (nv) { nvBtn(); if (optI >= 0) useOpt(optI, !P.paused(), true, true); }
-    applyPref(); if (!trMap && (pref.r || pref.z)) loadTr();
+    applyPref(); if (!trMap && (pref.r || pref.z || pref.k)) loadTr();
     if (k === 'prac') status(tr('練習：速度調成 0.75 倍，難的段落可以按「A–B」重複'));
     else if (k === 'ktv') ktvScreen();
   };
