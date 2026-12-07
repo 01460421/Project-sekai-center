@@ -17311,5 +17311,10 @@
 "「平假名」旁多了「只有平假名」：整句改成平假名，漢字換成讀音，歌詞框、畫面字幕與 KTV 都適用。": "New 「只有平假名」 next to 「平假名」: the whole line is shown in hiragana with kanji replaced by readings, in the lyrics box, subtitles and KTV.",
 "手機版頁首加回分享鈕": "Share button is back in the phone header",
 "手機頁首右上多了分享圖示，按下去叫出系統分享選單（LINE、Discord、複製連結…），連結含目前的篩選": "The phone header now has a share icon that opens your system share sheet; the link keeps your current filters",
-"手機頁首右上多了分享圖示，按下去叫出系統分享選單（LINE、Discord、複製連結…），連結含目前的篩選。": "The phone header now has a share icon that opens your system share sheet; the link keeps your current filters."
+"手機頁首右上多了分享圖示，按下去叫出系統分享選單（LINE、Discord、複製連結…），連結含目前的篩選。": "The phone header now has a share icon that opens your system share sheet; the link keeps your current filters.",
+"貼圖去字大幅改良": "Sticker text removal greatly improved",
+"字壓在頭髮上時，改從附近完好的頭髮與線稿拼補，髮絲與輪廓線自然接續，不再糊成一團": "Where text covered hair, the gap is now rebuilt from nearby hair and line art, so strands and outlines continue instead of smearing",
+"新邊緣重新描上深色線與貼圖白邊，殘留白線與碎塊一併清掉，旁邊的效果線與裝飾會保留": "New edges get the dark line and white sticker border back; leftover white lines and fragments are cleaned, nearby effect lines and decorations are kept",
+"手動「修補」筆刷也改用新補法": "The manual repair brush uses the new fill too",
+"字壓在頭髮上時，改從附近完好的頭髮與線稿拼補，髮絲與輪廓線自然接續，不再糊成一團。新邊緣重新描上深色線與貼圖白邊，殘留白線與碎塊一併清掉，旁邊的效果線與裝飾會保留。手動「修補」筆刷也改用新補法。": "Where text covered hair, the gap is now rebuilt from nearby hair and line art, so strands and outlines continue instead of smearing. New edges get the dark line and white sticker border back; leftover white lines and fragments are cleaned, nearby effect lines and decorations are kept. The manual repair brush uses the new fill too."
 }
