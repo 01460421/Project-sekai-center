@@ -158,7 +158,7 @@ class Component extends DCLogic {
     ['sekai-shop-owned', '儲值分析：已購買'], ['sekai-shop-price-ov', '儲值分析：自填價格'],
     ['sekai-shop-roleid', '儲值分析：官網 role_id'], ['sekai-shop-webcart', '儲值分析：選購清單'],
     ['sekai-shop-owned-jp', '儲值分析：已購買（日服）'], ['sekai-shop-price-ov-jp', '儲值分析：自填價格（日服）'],
-    ['sekai-base-ep', 'EP 計算器設定'], ['sekai-teampower', '組隊綜合力：隊伍與加成'], ['sekai-wallpaper', '桌布專區：上次的卡、設計與尺寸'], ['sekai-cards-lv', '收集率：專精與技能等級'], ['sekai-hk-asset', 'Haruki 專區：素材節點'], ['sekai-theme', '主題'], ['sekai-tone', '配色風格'], ['sekai-visual', '視覺模式'], ['sekai-skin', '顯示版本'], ['sekai-unit', '團體主題色'], ['sekai-srv', '伺服器（台服／日服）'], ['sekai-lang', '介面語言']
+    ['sekai-base-ep', 'EP 計算器設定'], ['sekai-teampower', '組隊綜合力：隊伍與加成'], ['sekai-wallpaper', '桌布專區：上次的設定與自己存的組合'], ['sekai-cards-lv', '收集率：專精與技能等級'], ['sekai-hk-asset', 'Haruki 專區：素材節點'], ['sekai-theme', '主題'], ['sekai-tone', '配色風格'], ['sekai-visual', '視覺模式'], ['sekai-skin', '顯示版本'], ['sekai-unit', '團體主題色'], ['sekai-srv', '伺服器（台服／日服）'], ['sekai-lang', '介面語言']
   ];
   bkCollect() {
     const d = {};
@@ -359,7 +359,7 @@ class Component extends DCLogic {
     guesswho: ['猜角色', '看一小塊卡面猜是誰：十題一局，限時模式下猜得越快分數越高'],
     guessjacket:['猜封面', '看一小塊曲繪猜歌名：十題一局，可調選項數與難度'],
     stickers: ['貼圖製作器', '官方貼圖或自己的圖加上文字，匯出 PNG 或直接複製'],
-    wallpaper:['桌布專區', '選一張卡面，套上縱書、雜誌封面、水彩、星夜、畫廊或團體主題的設計，下載電腦與手機桌布（最高 4K）'],
+    wallpaper:['桌布專區', '選一張卡面（台服或日服卡），套上縱書、水彩、霓虹、漫畫、月曆等十二種設計，自己調文字、配色與畫面，下載電腦與手機桌布（最高 4K）'],
     songcard: ['樂曲追加圖產生器', '官方風格的「樂曲追加決定」圖：選曲自動帶入曲圖、創作者、MV、APPEND 與演唱陣容，附片假名轉換器'],
     chart:    ['譜面預覽產生器', '整首譜面攤成一張直欄式的圖：官方譜面檔直接畫，附每小節 combo、BPM 與技能點'],
     hubEvent: ['活動', '跑榜的人最常待的地方：活動總覽、排名與榜線、時程與卡池、World Link、車隊'],
@@ -502,7 +502,7 @@ class Component extends DCLogic {
     gachasim: ['./js/pg-gachasim.min.js?v=d428922964', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
     quiz: ['./js/pg-quiz.min.js?v=f1143484e5', 'pgQuizMembers', ['quiz'], ['guesswho', 'guessjacket']],
     teampower: ['./js/pg-teampower.min.js?v=9679813042', 'pgTeampowerMembers', ['teampower'], ['teampower']],
-    wallpaper: ['./js/pg-wallpaper.min.js?v=e1076c5d37', 'pgWallpaperMembers', ['wallpaper'], ['wallpaper']],
+    wallpaper: ['./js/pg-wallpaper.min.js?v=a22e1503fb', 'pgWallpaperMembers', ['wallpaper'], ['wallpaper']],
   };
   get PM_TPL() { if (!this._pmT) { const T = this._pmT = {}; for (const k in this.PM) for (const t of this.PM[k][2]) (T[t] = T[t] || []).push(k); } return this._pmT; }
   pmOf(p) { return Object.keys(this.PM).filter(k => this.PM[k][3].includes(p)); }
@@ -520,7 +520,7 @@ class Component extends DCLogic {
   }
   loadDisc() {
     if (this._discP) return this._discP;
-    this._discP = import('./js/discover.js?v=3002f9a009').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
+    this._discP = import('./js/discover.js?v=324cddda1b').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
       .catch(() => { this._discP = null; });
     return this._discP;
   }
@@ -7846,7 +7846,7 @@ class Component extends DCLogic {
     cards: ['dbq', 'cdUnit', 'cdChar', 'cdAttr', 'cdRar', 'cdSup', 'cdSort', 'cdFut'], chars: ['dbq'], fixtures: ['dbq', 'fixGenre', 'fixSub', 'fixChar', 'fixAttr', 'fixSort'], costumes: ['dbq', 'cosPart', 'cosSrc', 'cosRar', 'cosSex', 'cosChar', 'cosSort', 'cosFut'], exchanges: ['dbq', 'exCat', 'exStat'], mstalk: ['dbq', 'mstView', 'mstUnit', 'mstChar', 'mstStat', 'mstKind', 'mstOwnF'], materials: ['dbq', 'matType'], comics: ['dbq'],
     ost: ['dbq', 'ostCat', 'ostUnit'], karaoke: ['krSong'], lives: ['dbq', 'liveType', 'liveStat'], news: ['dbq', 'newsTag', 'newsStat'], story: ['stTab', 'stEvent', 'stChar', 'stArea', 'dbq'], stickers: ['stkChar', 'stkq'],
     guesswho: ['qzDiff', 'qzTime'], guessjacket: ['qzDiff', 'qzOpts', 'qzTime'], car: ['g', 'car', 'carView', 'carTab', 'carStView'],
-    lookup: ['luId'], profile: ['pfId', 'pfVs'], deckpro: ['rs'], teampower: ['tpq'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort', 'clFut', 'clPick'], gachasim: ['gsGid'] };
+    lookup: ['luId'], profile: ['pfId', 'pfVs'], deckpro: ['rs'], teampower: ['tpq'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort', 'clFut', 'clPick'], gachasim: ['gsGid'], wallpaper: ['bzs'] };
   /* 路徑形式的網址（/songs、/recap?recapEv=183）：正式站一律用；本機 python http.server 只會給 /app.html，
      所以主機名是 localhost／127.0.0.1 且目前在 .html 上時維持 ?page=（重新整理才不會 404）。讀網址兩種都認得。 */
   _pathMode() {
