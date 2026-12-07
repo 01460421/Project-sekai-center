@@ -322,6 +322,7 @@ export function mountKaraoke(root, ctx) {
           <button type="button" class="kr-tg" data-tg="o" aria-pressed="false">${esc(tr('原文'))}</button>
           <button type="button" class="kr-tg" data-tg="r" aria-pressed="false">${esc(tr('羅馬拼音'))}</button>
           <button type="button" class="kr-tg" data-tg="k" aria-pressed="false" title="${esc(tr('在原文的漢字上方標平假名讀音（由羅馬拼音推算）'))}">${esc(tr('平假名'))}</button>
+          <button type="button" class="kr-tg" data-tg="ko" aria-pressed="false" title="${esc(tr('整句只顯示平假名（漢字換成讀音）'))}">${esc(tr('只有平假名'))}</button>
           <button type="button" class="kr-tg" data-tg="z" aria-pressed="false">${esc(tr('中文翻譯'))}</button>
           <button type="button" class="kr-tg" data-tg="sub" aria-pressed="false">${esc(tr('畫面字幕'))}</button>
           <button type="button" class="kr-tg kr-nv kr-beta" aria-pressed="false">${esc(tr('去人聲'))}</button>
@@ -1121,8 +1122,8 @@ export function mountKaraoke(root, ctx) {
   const lineTr = l => { const t = trMap && trMap[l.text]; return { ro: l.ro || (t && t[1]) || '', zh: l.zh != null ? l.zh : ((t && t[0]) || '') }; };
   /* 平假名：js/krkana.js 打開時才載；用這句的羅馬拼音推出漢字讀音，對不上就不標（回 ''） */
   let kana = null, kanaP = null;
-  const kanaLoad = () => kanaP || (kanaP = import(new URL('/js/krkana.js?v=2c5255ec43', location.origin).href).then(m => { kana = m; if (!closed && pref.k) renderLyrics(); }).catch(() => { kanaP = null; }));
-  const kanaHTML = (l, ro) => (pref.k && kana && l && l.text ? kana.ruby(l.text, ro) : '');
+  const kanaLoad = () => kanaP || (kanaP = import(new URL('/js/krkana.js?v=21686c4a6d', location.origin).href).then(m => { kana = m; if (!closed && pref.k) renderLyrics(); }).catch(() => { kanaP = null; }));
+  const kanaHTML = (l, ro) => (pref.k && kana && l && l.text ? (pref.ko ? kana.plain(l.text, ro) : kana.ruby(l.text, ro)) : '');   // ko＝只有平假名（漢字換成讀音）
   const lineHTML = (l, i) => {
     if (!l.text) return `<div class="kr-ln gap" data-i="${i}"></div>`;
     const { ro, zh } = lineTr(l);
@@ -1130,7 +1131,7 @@ export function mountKaraoke(root, ctx) {
   };
   const renderLyrics = msg => {
     const box = $('.kr-lyrics');
-    wrap.classList.toggle('kana', !!pref.k); if (pref.k && !kana) kanaLoad();
+    wrap.classList.toggle('kana', !!pref.k && !pref.ko); if (pref.k && !kana) kanaLoad();
     if (msg || !lyr.lines.length) { box.innerHTML = `<div class="kr-empty">${esc(msg || (cur ? tr('沒有歌詞') : tr('先選一首歌開始。')))}</div>`; setSub(); spCredit(); partsSync(); return; }
     box.innerHTML = lyr.lines.map(lineHTML).join('');
     spCredit();
@@ -1242,6 +1243,8 @@ export function mountKaraoke(root, ctx) {
     if (b.dataset.tg !== 'aa') pref.ptouch = true;   // 手動改過：哪一組快速組合都不像時顯示「自訂」
     if (!pref.o && !pref.r && !pref.z) pref.o = true;   // 至少留一種（自動對齊不算）
     if (b.dataset.tg === 'k' && pref.k) pref.o = true;   // 平假名標在原文上
+    if (b.dataset.tg === 'ko' && pref.ko) pref.k = pref.o = true;   // 只有平假名：也是畫在原文那一行
+    if (b.dataset.tg === 'k' && !pref.k) pref.ko = false;
     savePref();
     if (b.dataset.tg === 'aa') { if (pref.aa) autoAlign(); else unAlign(); }
     applyPref(); if (!trMap && (pref.r || pref.z || pref.k)) loadTr();

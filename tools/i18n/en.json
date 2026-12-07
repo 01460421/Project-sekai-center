@@ -17277,6 +17277,8 @@
 "選卡可切換台服或日服卡，台服還沒有的新卡也能做成桌布": "The card picker switches between TW and JP cards, so JP-only new cards work too",
 "新增極簡留白、拍立得、霓虹、復古海報、漫畫分格、月曆六種設計，拍立得與漫畫可放 2～3 張卡。原本六種重新排版：卡面滿版、字放小，避開桌面圖示、工作列、手機時鐘與 Dock。可選桌面圖示在左（Windows）或右（macOS）、手機鎖定畫面或主畫面，預覽可顯示圖示示意。進階：改文字、換字型與字級、選強調色，調縮放、翻轉、亮度、對比、飽和、模糊、遮罩、裝飾、顆粒與暗角。可用自己的圖（不會上傳）、自訂尺寸、存成組合、一鍵隨機、複製分享連結。選卡可切換台服或日服卡，台服還沒有的新卡也能做成桌布。": "Six new designs: minimal, polaroid, neon, retro poster, manga panels and calendar; polaroid and manga take 2–3 cards. The original six were reworked for real use: full-bleed art, smaller text, clear of desktop icons, taskbar, phone clock and dock. Choose icons on the left (Windows) or right (macOS), phone lock or home screen, and preview with icon guides. Advanced: edit text, font and size, accent colour, plus zoom, mirror, brightness, contrast, saturation, blur, overlay, decoration, grain and vignette. Use your own image (never uploaded), custom sizes, saved presets, randomize and shareable links. The card picker switches between TW and JP cards, so JP-only new cards work too.",
 "平假名": "Hiragana",
+"只有平假名": "Hiragana only",
+"整句只顯示平假名（漢字換成讀音）": "Show the whole line in hiragana only (kanji replaced by readings)",
 "在原文的漢字上方標平假名讀音（由羅馬拼音推算）": "Show hiragana readings above the kanji in the original lyrics (derived from the romaji)",
 "去掉原本的字": "Remove original text",
 "手動擦除／修補": "Erase / repair by hand",
@@ -17302,5 +17304,8 @@
 "在「羅馬拼音」旁打開「平假名」，原文的漢字上方會標出平假名讀音": "Turn on 「平假名」 next to romaji to show hiragana readings above kanji in the original lyrics",
 "歌詞框、畫面字幕與 KTV 全螢幕都看得到，逐句亮起、逐字填色與對唱分部照常運作": "Works in the lyrics box, on-video subtitles and KTV fullscreen, with line highlighting, wipe and duet colouring",
 "讀音由每句羅馬拼音推算並對齊原文，打開時才載入；對不準的句子寧可不標": "Readings are derived from each line's romaji and aligned to the original, loaded only when enabled; uncertain lines are left unmarked",
-"在「羅馬拼音」旁打開「平假名」，原文的漢字上方會標出平假名讀音。歌詞框、畫面字幕與 KTV 全螢幕都看得到，逐句亮起、逐字填色與對唱分部照常運作。讀音由每句羅馬拼音推算並對齊原文，打開時才載入；對不準的句子寧可不標。": "Turn on 「平假名」 next to romaji to show hiragana readings above kanji in the original lyrics. Works in the lyrics box, on-video subtitles and KTV fullscreen, with line highlighting, wipe and duet colouring. Readings are derived from each line's romaji and aligned to the original, loaded only when enabled; uncertain lines are left unmarked."
+"在「羅馬拼音」旁打開「平假名」，原文的漢字上方會標出平假名讀音。歌詞框、畫面字幕與 KTV 全螢幕都看得到，逐句亮起、逐字填色與對唱分部照常運作。讀音由每句羅馬拼音推算並對齊原文，打開時才載入；對不準的句子寧可不標。": "Turn on 「平假名」 next to romaji to show hiragana readings above kanji in the original lyrics. Works in the lyrics box, on-video subtitles and KTV fullscreen, with line highlighting, wipe and duet colouring. Readings are derived from each line's romaji and aligned to the original, loaded only when enabled; uncertain lines are left unmarked.",
+"練歌房：可以只顯示平假名": "Karaoke: hiragana-only lyrics",
+"「平假名」旁多了「只有平假名」：整句改成平假名，漢字換成讀音，歌詞框、畫面字幕與 KTV 都適用": "New 「只有平假名」 next to 「平假名」: the whole line is shown in hiragana with kanji replaced by readings, in the lyrics box, subtitles and KTV",
+"「平假名」旁多了「只有平假名」：整句改成平假名，漢字換成讀音，歌詞框、畫面字幕與 KTV 都適用。": "New 「只有平假名」 next to 「平假名」: the whole line is shown in hiragana with kanji replaced by readings, in the lyrics box, subtitles and KTV."
 }
