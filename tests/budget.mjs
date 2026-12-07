@@ -34,6 +34,8 @@ const BUDGET = [
   ['js/pg-quiz.min.js', 4, '頁面模組：小遊戲猜角色／猜封面（進頁才載）'],
   ['js/pg-teampower.min.js', 9, '頁面模組：組隊綜合力與倍率的畫面整理與處理函式（進頁才載）'],
   ['js/teampow.js', 6, '組隊綜合力與倍率的算式（純函式、不壓縮，tests/teampower.mjs 直接 import；js/pg-teampower.js 進頁才載，tests/teampower.mjs 也用）'],
+  ['js/pg-wallpaper.min.js', 7, '頁面模組：桌布專區的選卡、設定與下載（進頁才載）'],
+  ['js/wallart.min.js', 15, '桌布專區的繪圖引擎：六種設計、直排、紙紋與光斑（js/pg-wallpaper.js 進頁才載）'],
   ['data/team-power.js', 6, '組隊綜合力與倍率的加成表（台服；日服 team-power-jp.js 同形狀，進頁才載）'],
   ['js/playguard.js', 9, '播放守門員：卡住看門狗、斷網接續、重複前進防護、鎖定畫面控制（js/amp.js 掛上播放器時載）'],
   ['js/tabbar.js', 9, '分頁籤選單：不橫滑、手機格子＋收合條、圖示與分組（js/gx.js 開站後載）'],

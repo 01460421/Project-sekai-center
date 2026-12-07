@@ -24,6 +24,7 @@ TARGETS = [
     (ROOT / 'js' / 'app.js', ROOT / 'js' / 'app.min.js', False),
     (ROOT / 'js' / 'ai.js', ROOT / 'js' / 'ai.min.js', True),
     (ROOT / 'js' / 'car.js', ROOT / 'js' / 'car.min.js', True),
+    (ROOT / 'js' / 'wallart.js', ROOT / 'js' / 'wallart.min.js', True),   # 桌布專區的繪圖引擎（js/pg-wallpaper.js 進頁才載）
 ]
 # 頁面模組（js/pg-*.js，app.js 的 PM／loadPm 進頁才載）：一樣壓成 .min.js，換頁時少下載、少解析
 TARGETS += [(p, p.with_name(p.stem + '.min.js'), True) for p in sorted((ROOT / 'js').glob('pg-*.js')) if not p.name.endswith('.min.js')]

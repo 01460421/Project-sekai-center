@@ -30,7 +30,7 @@ const NEXT = {
   bot: [['car', '私車排班'], ['tut', '教學大全']],
   cards: [['cardlib', '每張卡的技能逐級數值'], ['art', '下載卡面原圖'], ['rate', '勾選你有的卡']],
   cardlib: [['skillmult', '理論技能倍率一覽'], ['deckpro', '用技能組出最強隊伍']],
-  art: [['cards', '回到卡片圖鑑'], ['namecard', '把卡面拼成自訂名片']],
+  art: [['cards', '回到卡片圖鑑'], ['wallpaper', '把卡面做成電腦與手機桌布'], ['namecard', '把卡面拼成自訂名片']],
   bonuscards: [['event', '當期活動總覽'], ['deckpro', '用加成卡組隊算活動 P']],
   skillmult: [['deckpro', '照倍率組出最佳隊伍'], ['cardlib', '看每張卡的技能敘述']],
   chars: [['cards', '角色的所有卡片'], ['story', '角色劇情'], ['costumes', '可穿的服裝']],   // 這裡還沒選角色，也不預設性別
@@ -56,6 +56,7 @@ const NEXT = {
   namecard: [['art', '下載卡面原圖'], ['stickers', '貼圖製作器']],
   b30: [['profile', '帳號分析'], ['songs', '歌曲清單']],
   stickers: [['collect', '收集室的貼圖'], ['namecard', '名片拼圖']],
+  wallpaper: [['art', '卡面原圖直接下載'], ['x_standby', '全螢幕待機畫面'], ['stickers', '貼圖製作器']],
   songcard: [['songs', '歌曲清單'], ['chart', '譜面預覽產生器']],
   chart: [['songs', '歌曲清單'], ['songcard', '樂曲追加圖產生器']],
   guesswho: [['chars', '角色圖鑑'], ['guessjacket', '換猜封面']],
@@ -76,8 +77,9 @@ const NEXT = {
   status: [['rank', '活動排名']]
 };
 // 上線 30 天內的功能（日期照更新紀錄）；點過一次 NEW 就消失
-const NEW = { exchanges: '2026/12/02', costumes: '2026/12/02', x_live2d: '2026/12/02', x_assets: '2026/12/02', story: '2026/12/02', x_standby: '2026/12/04', mac: '2026/12/04', karaoke: '2026/12/04' };
+const NEW = { exchanges: '2026/12/02', costumes: '2026/12/02', x_live2d: '2026/12/02', x_assets: '2026/12/02', story: '2026/12/02', x_standby: '2026/12/04', mac: '2026/12/04', karaoke: '2026/12/04', wallpaper: '2026/12/07' };
 const NEW_SAY = {
+  wallpaper: '把喜歡的卡面做成電腦或手機桌布：縱書、雜誌封面、水彩、星夜、畫廊與團體主題六種設計，最高 4K。',
   x_standby: '全螢幕時鐘配上隨機的限定卡面，手機橫放在充電座上就是桌面時鐘。',
   karaoke: '選一首歌跟著唱：所有演唱版本、MV、逐句歌詞，還有中文翻譯與羅馬拼音。',
   mac: 'Mac 原生 App：選單列快捷鍵、關掉視窗音樂照樣播，Dock 一鍵打開待機畫面。',
