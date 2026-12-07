@@ -4,6 +4,7 @@
    2. 原文切成「漢字串」與「假名字」，假名當錨點，跟拼音轉出來的平假名做編輯距離對齊（DP）：
       假名對假名（は＝わ、へ＝え、を＝お、づ＝ず、ぢ＝じ、ー＝任何母音也算對），漢字串吃掉中間的平假名＝它的讀音；
    3. 對不太上（錯太多）的句子就不標，寧可不顯示也不要標錯。整句沒有漢字（全假名、英文）也不標。
+   匯出 plain(text, ro)：整句只用平假名（漢字換成讀音；對不上時退回整句拼音轉的平假名）。
    匯出 ruby(text, ro)：回傳 HTML（漢字串包 <ruby>…<rt>讀音</rt></ruby>，其他字照原樣跳脫）或 ''（不標）。 */
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -130,4 +131,15 @@ export function ruby(text, ro) {
   if (cache.size > 3000) cache.clear();
   cache.set(key, html);
   return html;
+}
+
+/* 只有平假名：漢字換成讀音（ruby 的 rt）；對不上就用整句羅馬拼音轉的平假名；原文本來就沒有漢字則照原文（片假名也轉平假名） */
+export function plain(text, ro) {
+  text = String(text || '');
+  const kanji = /[㐀-鿿豈-﫿々〆]/.test(text);
+  if (!kanji) return /[ァ-ヺ]/.test(text) ? esc([...text].map(H).join('')) : '';
+  const r = ruby(text, ro);
+  if (r) return r.replace(/<ruby>[^<]*<rt>([^<]*)<\/rt><\/ruby>/g, '$1').replace(/[ァ-ヺ]/g, H);
+  const h = ro ? roKana(ro, text).h : '';
+  return h ? esc(h) : '';
 }
