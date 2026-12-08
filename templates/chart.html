@@ -5,6 +5,14 @@
 .mk-legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--text-2)}
 .mk-legend span{display:inline-flex;align-items:center;gap:5px}
 .mk-legend i{display:inline-block;width:14px;height:10px;border-radius:3px}
+.mk-view{align-items:center;gap:8px 14px}
+.mk-zoom{display:inline-flex;align-items:center;gap:6px}
+.mk-zoom .mk-btn{min-width:40px;padding-left:0;padding-right:0}
+.mk-zoom output{min-width:44px;text-align:center;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text-2)}
+.mk-bar{display:inline-flex;align-items:center;gap:6px;margin:0}
+.mk-bar label{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--text-2);white-space:nowrap}
+.mk-bar .mk-in{width:72px}
+.mk-scroll{cursor:grab;max-height:calc(100vh - 230px)}
   </style>
   <div class="u-a3">
     <sc-if value="{{ mkWait }}"><div class="mk-card" style="text-align:center;color:var(--text-3);padding:40px 16px">製作工具載入中…</div></sc-if>
@@ -53,11 +61,18 @@
       <div class="mk-side" data-empty="{{ cpEmptyAttr }}">
         <!-- 還沒有譜面：用 HTML 說明＋直接放「看範例譜面」（以前提示畫在畫布上，手機只剩 6px，按鈕又藏在最後一張卡） -->
         <sc-if value="{{ cpNoScore }}"><div class="mk-card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--text-2)"><span style="flex:1;min-width:180px">選一首歌和難度，或上傳 .sus 譜面檔，這裡就會畫出譜面。</span><button type="button" class="mk-btn p" onClick="{{ onCpDemo }}">看範例譜面</button></div></sc-if>
+        <!-- 檢視：預設「閱讀」（整欄放進畫面、左右捲動），可縮放、拖曳、跳到第 N 小節 -->
+        <sc-if value="{{ cpHasChart }}">
+        <div class="mk-row mk-view">
+          <span class="mk-chips"><sc-for list="{{ cpViews }}" as="t" hint-placeholder-count="2"><button type="button" class="mk-chip" onClick="{{ onCpView }}" data-v="{{ t.v }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}">{{ t.n }}</button></sc-for></span>
+          <span class="mk-zoom"><button type="button" class="mk-btn" onClick="{{ onCpZoomStep }}" data-d="-1" aria-label="縮小">−</button><output aria-live="polite">{{ cpZoomTxt }}</output><button type="button" class="mk-btn" onClick="{{ onCpZoomStep }}" data-d="1" aria-label="放大">＋</button></span>
+          <form class="mk-bar" onSubmit="{{ onCpGo }}"><label>跳到第 <input class="mk-in" type="number" inputmode="numeric" min="1" max="{{ cpBarMax }}" value="{{ cpBar }}" onInput="{{ onCpBar }}" aria-label="小節號碼"> 小節</label><button type="submit" class="mk-btn">前往</button></form>
+        </div>
+        </sc-if>
         <div class="mk-scroll" onDragOver="{{ onCpDragOver }}" onDragLeave="{{ onCpDragLeave }}" onDrop="{{ onCpDrop }}"><canvas ref="{{ cpRef }}" id="mk-cp-cv" width="1200" height="500" style="{{ cpCanvasStyle }}" aria-label="譜面預覽"></canvas></div>
         <div class="mk-row">
           <button type="button" class="mk-btn p" onClick="{{ onCpPng }}" disabled="{{ cpNoScore }}">下載 PNG</button>
           <button type="button" class="mk-btn" onClick="{{ onCpJpg }}" disabled="{{ cpNoScore }}">下載 JPG（較小）</button>
-          <button type="button" class="mk-btn" onClick="{{ onCpZoom }}" disabled="{{ cpNoScore }}">{{ cpZoomLabel }}</button>
           <sc-if value="{{ cpBusy }}"><span class="mk-note" style="margin:0">抓譜面中…</span></sc-if>
         </div>
         <!-- 色塊圖例：不只用文字描述顏色 -->

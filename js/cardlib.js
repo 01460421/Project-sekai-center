@@ -6,7 +6,7 @@ export function clMembers() {
     CL_GROUP_TIP: { score: '分數提升：一段時間內分數提升', judge: '判定強化：一段時間內較低的判定也算 PERFECT，並提升分數', heal: '體力恢復：恢復體力並提升分數', perfect: 'P分：只有 PERFECT 時分數提升', cfes_life: '七彩血分：Colorful FES 卡，體力越多分數提升越多',
       good: '七彩 GOOD 以上：Colorful FES 卡，GOOD 以上轉為 PERFECT 並提升分數', birthday: '生日：生日卡專屬技能', unit: '團分：依隊伍裡同團成員人數提升分數', bfes_char: '絢爛角色：Bloom FES 卡，依隊伍組成提升分數', bfes_ref: '絢爛吸技：Bloom FES 卡，參照隊伍其他成員的技能效果', bfes_vs: '絢爛虛擬：Bloom FES 虛擬歌手卡的技能' },
     clView() {
-      const s = this.state, cards = s.rateCards || [], chars = s.rateChars || [], X = s.cardX;
+      const s = this.state, cards = s.rateCards || [], chars = (s.rateChars || []).map(c => [c[0], this.charName(c[0]), c[2]]), X = s.cardX;   // 日服模式的人名照設定
       const ready = cards.length > 0 && !!X;
       const out = { clReady: ready, clLoading: !ready && !s.dbErr && !s.rateErr, clErr: ready ? '' : (s.dbErr || s.rateErr || ''), clQ: s.clQ || '' };
       if (!ready) return out;
@@ -39,7 +39,7 @@ export function clMembers() {
       out.clRarChips = chips('clRar', [['all', '全部'], ['4', '★4'], ['3', '★3'], ['2', '★2'], ['1', '★1'], ['9', '生日']], String(s.clRar));
       out.clAttrChips = chips('clAttr', [['all', '全部']].concat(ATTRS.map(x => [x, this.ATTR_ZH[x]])), s.clAttr).map(c => Object.assign(c, { ic: this.attrIc(c.v), lbl: c.n }));   // 圖示＋文字
       out.clSkChips = chips('clSk', [['all', '全部']].concat(Object.keys(this.CL_GROUP).map(k => [k, this.CL_GROUP[k][0]])), s.clSk).map(c => Object.assign(c, { t: this.CL_GROUP_TIP[c.v] || '' }));
-      out.clCharChips = chips('clChar', [['all', '全部']].concat(chars.map(c => [String(c[0]), this.charShort(c[0]) || c[1]])), String(s.clChar)).map(c => Object.assign(c, { full: c.v === 'all' ? c.n : nmOf[c.v] || c.n }));   // 膠囊用簡稱（同卡片圖鑑），全名放 title／aria-label
+      out.clCharChips = chips('clChar', [['all', '全部']].concat(chars.map(c => [String(c[0]), this.chS(c[0]) || c[1]])), String(s.clChar)).map(c => Object.assign(c, { full: c.v === 'all' ? c.n : this.chTip(+c.v) }));   // 膠囊用簡稱（同卡片圖鑑），全名放 title／aria-label
       out.clSortChips = chips('clSort', [['new', '新→舊'], ['old', '舊→新'], ['power', '綜合力高→低'], ['char', '依角色']], s.clSort);
       // 選中的卡不在目前的篩選結果裡（例：搜尋換了、結果 0 張）就不顯示詳情，不讓無關的詳情把空狀態推到下面
       const pc = s.clPick != null && rows.some(c => c[0] === s.clPick) ? cards.find(c => c[0] === s.clPick) : null;
@@ -48,7 +48,7 @@ export function clMembers() {
         const art = t => this.ASSET + '/character/member/' + pc[8] + '/card_' + (t ? 'after_training' : 'normal') + '.webp';
         const rd = e[1] ? new Date(e[1] * 1000) : null, n = v => (v || 0).toLocaleString();
         out.clDetail = { id: pc[0], name: pc[7], ch: nmOf[pc[1]] || '', rar: rarLabel(pc[2]), attr: this.ATTR_ZH[ATTRS[pc[3]]] || '', attrIc: this.attrIc(pc[3]), attrColor: (this.SM_ATTR[ATTRS[pc[3]]] || ['', '#8b93ac'])[1],
-          supply: this.SUPPLYN[pc[4]] || '', gacha: pc[6] ? '卡池可得' : '非卡池取得',
+          supply: pc[4] || pc[6] ? this.SUPPLYN[pc[4]] || '' : '', gacha: pc[6] ? '卡池可得' : '非卡池取得',
           rel: (rd ? rd.getFullYear() + '/' + String(rd.getMonth() + 1).padStart(2, '0') + '/' + String(rd.getDate()).padStart(2, '0') : '—') + (this.cardFut(pc[0]) ? '（台服尚未上線）' : ''),
           artN: art(false), artT: trained ? art(true) : '', hasT: trained, perf: n(e[2]), tech: n(e[3]), stam: n(e[4]), total: n((e[2] || 0) + (e[3] || 0) + (e[4] || 0)),
           bonus: e[5] ? '特訓後三維各 +' + e[5] + '／+' + e[6] + '／+' + e[7] : '', quote: e[8] && e[8] !== '-' ? e[8] : '', skName: e[9] || '', group: g[0], groupColor: g[1],
