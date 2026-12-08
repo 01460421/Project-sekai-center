@@ -42,7 +42,7 @@ database_name = "pjsk-users"
 database_id = "63ad1759-8919-4ed5-aa88-0b4c31e347ae"
 
 # 非機密設定。機密（GOOGLE_CLIENT_SECRET / DISCORD_CLIENT_SECRET / VAPID_PUBLIC / VAPID_PRIVATE /
-# RESEND_API_KEY / ANTHROPIC_API_KEY / GEMINI_API_KEY / SESSION_SECRET）一律用
+# RESEND_API_KEY / GMAIL_CLIENT_ID / GMAIL_CLIENT_SECRET / GMAIL_REFRESH_TOKEN / ANTHROPIC_API_KEY / GEMINI_API_KEY / SESSION_SECRET）一律用
 # `wrangler secret put <NAME>`，不要寫進這個檔案（它會進 git）。
 [vars]
 SITE_BASE = "https://project-sekai-center.com"
@@ -94,6 +94,7 @@ HARUKI_OAUTH_SCOPES = "offline_access bindings:read game-data:read"
 AI_CAP_USER = "400"
 AI_CAP_ADMIN = "2000"
 AI_CAP_SITE = "1500"
+# Resend 的寄件者（只有 Gmail 沒設齊時才用 Resend）。Gmail 的寄件地址是 GMAIL_SENDER（secret 或在這裡加一行），見 SETUP.md「Email 通知（Gmail）」
 MAIL_FROM = "SEKAI 資源中心 <noreply@project-sekai-center.com>"
 
 # 私車排班頁（/car/api/*）代理的目的地：菜根機器人的網頁 API（Cloudflare 固定隧道）。

@@ -123,6 +123,49 @@
           <div role="status" style="font-size:12px;color:var(--accent-deep);margin-top:8px">{{ pwMsg }}</div>
         </div>
       </div>
+
+      <!-- Email 通知（值與處理函式在 js/mailset.js；後端 worker/src/mailprefs.js）。站方沒接寄信服務時整張卡不顯示，
+           改由下方「偵測訂閱」的 wMailOff 說明不會寄 Email -->
+      <sc-if value="{{ msReady }}">
+        <div id="ac-mail" style="border:1px solid var(--border);border-radius:var(--r-lg);padding:17px 19px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:13px;scroll-margin-top:70px">
+          <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:4px">Email 通知</div>
+          <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-bottom:11px">偵測訂閱、排程提醒成立時，除了站內「通知」頁，也可以寄一封信給你。每封信都附一鍵取消連結；信箱只用來寄通知，不會顯示給其他人。</div>
+          <div role="status" style="display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:var(--r-md);background:var(--card-2);margin-bottom:11px">
+            <span aria-hidden="true" style="flex:none;width:9px;height:9px;border-radius:50%;background:{{ msDot }}"></span>
+            <span style="min-width:0;flex:1;font-size:13px;font-weight:700;color:var(--ink);overflow-wrap:anywhere"><span>{{ msStatus }}</span> <span translate="no" style="font-family:var(--font-num)">{{ msAddr }}</span></span>
+          </div>
+          <sc-if value="{{ msHas }}">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:11px">
+              <button type="button" onClick="{{ onMsToggle }}" disabled="{{ msBusy }}" style="padding:8px 16px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:12px;font-weight:800;cursor:pointer">{{ msToggleTxt }}</button>
+              <sc-if value="{{ msCanEdit }}"><button type="button" onClick="{{ onMsEdit }}" style="padding:8px 16px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">換一個信箱</button></sc-if>
+              <button type="button" onClick="{{ onMsRemove }}" disabled="{{ msBusy }}" style="padding:8px 14px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--bad);font-size:12px;font-weight:700;cursor:pointer">移除信箱</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{ msHasCats }}">
+            <div style="font-size:12px;font-weight:800;color:var(--text-2);margin-bottom:6px">要寄哪些通知</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:11px">
+              <sc-for list="{{ msCats }}" as="c" hint-placeholder-count="4">
+                <button type="button" onClick="{{ onMsCat }}" data-k="{{ c.k }}" aria-pressed="{{ c.pressed }}" disabled="{{ msBusy }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.mark }}{{ c.n }}</button>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ msUseG }}">
+            <div style="margin-bottom:11px"><button type="button" onClick="{{ onMsGoogle }}" disabled="{{ msBusy }}" style="padding:8px 16px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;max-width:100%;overflow-wrap:anywhere;text-align:left"><span>用 Google 信箱</span> <span translate="no">{{ msGAddr }}</span></button><span style="font-size:11px;color:var(--text-3);margin-left:8px">Google 已驗證過，不必收驗證信</span></div>
+          </sc-if>
+          <sc-if value="{{ msEditing }}">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-width:520px">
+              <input class="car-in" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" aria-label="通知信箱" placeholder="you@example.com" value="{{ msIn }}" onInput="{{ onMsInput }}" style="flex:1 1 220px;min-width:0">
+              <button type="button" onClick="{{ onMsSend }}" disabled="{{ msBusy }}" style="flex:none;padding:9px 18px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer">{{ msSendTxt }}</button>
+              <sc-if value="{{ msCanCancel }}"><button type="button" onClick="{{ onMsCancel }}" style="flex:none;padding:9px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">取消</button></sc-if>
+            </div>
+            <div style="font-size:11px;color:var(--text-3);line-height:1.7;margin-top:5px">會先寄一封驗證信，點信裡的連結確認後才開始寄通知。</div>
+          </sc-if>
+          <sc-if value="{{ msPending }}">
+            <div style="padding:9px 12px;border-radius:var(--r-md);background:color-mix(in oklab,#ffb86b 14%,transparent);color:var(--text-2);font-size:12px;line-height:1.7;margin-top:10px"><span>驗證信已寄到</span> <b translate="no" style="overflow-wrap:anywhere">{{ msPendAddr }}</b><span>。請在 24 小時內點信裡的連結並按「確認」；沒收到可以看看垃圾信匣。</span></div>
+          </sc-if>
+          <div role="status" style="font-size:12px;color:var(--accent-deep);margin-top:8px">{{ msMsg }}</div>
+        </div>
+      </sc-if>
     </sc-if>
 
     <sc-if value="{{ acReady }}">
