@@ -97,13 +97,14 @@ class Component extends DCLogic {
     this.setState({ lang: v, langHint: '' });
     if (v === 'zh-TW' && !this._i18n) return;
     try {
-      if (!this._i18n) this._i18n = await import('./js/i18n.js?v=c64423bbad');
+      if (!this._i18n) this._i18n = await import('./js/i18n.js?v=92a89b7be1');
       /* 英文、日文的全站詞典（各約一兩百 KB）只有選了那個語言才下載 */
       const DICTS = { en: () => import(scData('i18n-en.js')), ja: () => import(scData('i18n-ja.js')) };
       let dict = null;
       if (DICTS[v]) { try { dict = (await DICTS[v]()).I18N || null; } catch (e) { dict = null; } }
       await this._i18n.applyLang(v, dict);
       try { const w = this._wantTitle; if (w) document.title = this._i18n.tr(w); } catch (e) {}
+      this.setState({ i18nV: v + Date.now() });   // 資料層的翻譯（技能敘述、卡池名、角色介紹）要等詞典到了再重畫一次
     } catch (e) { this._toast('翻譯模組載入失敗，請稍後再試'); }
   }
   /* 日服模式下換掉頁首說明（原本寫的是台服來源） */
@@ -492,14 +493,14 @@ class Component extends DCLogic {
      所以那一頁只有「載入中…」。開始換頁（go）就先載；滑鼠移到、手指碰到側欄／分頁籤／卡片的入口（data-p）時也先載。
      PM：模組 → [網址（stamp-assets 會換戳記）, 匯出的函式名, [模板（templates/<名>.html）…], [用到它的頁…]]。 */
   PM = {
-    db: ['./js/pg-db.min.js?v=9c45d481d3', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
+    db: ['./js/pg-db.min.js?v=fad5510879', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
     bot: ['./js/pg-bot.min.js?v=806ba9f779', 'pgBotMembers', ['bot'], ['bot']],
     wlsup: ['./js/pg-wlsup.min.js?v=ba810cc784', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
     analysis: ['./js/pg-analysis.min.js?v=5328f58533', 'pgAnalysisMembers', ['analysis'], ['analysis']],
     borderdb: ['./js/pg-borderdb.min.js?v=06f1dfbcb3', 'pgBorderdbMembers', ['border-db'], ['borderdb']],
     admin: ['./js/pg-admin.min.js?v=a9ccf8048f', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
-    calc: ['./js/pg-calc.min.js?v=2d77192e2c', 'pgCalcMembers', ['calc'], ['calc']],
-    gachasim: ['./js/pg-gachasim.min.js?v=1c03dbb019', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
+    calc: ['./js/pg-calc.min.js?v=66e39ef162', 'pgCalcMembers', ['calc'], ['calc']],
+    gachasim: ['./js/pg-gachasim.min.js?v=e8af4e4282', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
     quiz: ['./js/pg-quiz.min.js?v=f1143484e5', 'pgQuizMembers', ['quiz'], ['guesswho', 'guessjacket']],
     teampower: ['./js/pg-teampower.min.js?v=9679813042', 'pgTeampowerMembers', ['teampower'], ['teampower']],
     wallpaper: ['./js/pg-wallpaper.min.js?v=a22e1503fb', 'pgWallpaperMembers', ['wallpaper'], ['wallpaper']],
@@ -1497,7 +1498,8 @@ class Component extends DCLogic {
   lvMerge(a) {
     const P = a.map(t => String(t || '').split(/(\d+(?:\.\d+)?)/)), p0 = P[0];
     if (P.some(p => p.length !== p0.length || p.some((x, i) => !(i % 2) && x !== p0[i]))) return a.map(t => this.zh(t)).join('\n');
-    return this.zh(p0.map((x, i) => { if (!(i % 2)) return x; const v = P.map(p => p[i]); return v.every(y => y === v[0]) ? v[0] : v.join('／'); }).join(''));
+    const sep = this.state.lang === 'en' ? '/' : '／';   // 英文介面用半形斜線（250/300/350/400）
+    return this.zh(p0.map((x, i) => { if (!(i % 2)) return x; const v = P.map(p => p[i]); return v.every(y => y === v[0]) ? v[0] : v.join(sep); }).join(''));
   }
   /* 卡面中尺寸（member_small，約 940×530、30–170 KB）：卡片詳情預設、卡片格高解析度螢幕用；原圖（2520×1440）只在「看原圖」才載 */
   cardMid(abn, t) { return this.ASSET + '/character/member_small/' + abn + '/card_' + (t ? 'after_training' : 'normal') + '.webp'; }
@@ -1506,8 +1508,13 @@ class Component extends DCLogic {
   /* 卡池備註（試算表原文「3000有償限定一次 獲得1四星自選券(26/5/23前常駐) 獲得1…」）：依「獲得」拆成一行一項、括號改全形、中英數之間留空 */
   gNote(t) { const l = String(t).replace(/\(/g, '（').replace(/\)/g, '）').split(/\s+(?=獲得)/).map(x => this.zh(x)); return l.length > 1 ? l.map(x => ' · ' + x).join('\n') : l[0]; }
   /* 顯示層的中文排版（資料本身不改）：方括號改【】、中文與英數之間留四分之一空、中文之間多餘的空白拿掉；日文（有假名）照原樣 */
+  /* \u82f1\u65e5\u4ecb\u9762\uff1a\u5728\u8cc7\u6599\u5c64\u5148\u7ffb\uff08js/i18n.js \u7684\u8a5e\u5178\uff09\uff1b\u7e41\u4e2d\u3001\u7c21\u4e2d\u539f\u6a23\u4ea4\u56de\u3002\u4e32\u63a5\u6210\u4e00\u6bb5\u4e4b\u524d\u5148\u7ffb\uff0cDOM \u4e0a\u6574\u6bb5\u5c31\u5c0d\u4e0d\u4e0a\u8a5e\u5178\u4e86 */
+  tl(t) { return this._i18n && /^(en|ja)$/.test(this.state.lang) && typeof t === 'string' ? this._i18n.tr(t) : t; }
   zh(t) {
-    if (typeof t !== 'string' || !t || /[\u3040-\u30ff]/.test(t)) return t;
+    if (typeof t !== 'string' || !t) return t;
+    /* \u82f1\u65e5\u4ecb\u9762\uff1a\u5148\u7528\u539f\u6587\u67e5\u8a5e\u5178\uff08\u5361\u540d\u3001\u5361\u6c60\u540d\u7684\u9375\u662f master \u539f\u6587\uff1b\u6392\u7248\u904e\u7684\u3010\u3011\u8207\u7d30\u7a7a\u767d\u5c31\u5c0d\u4e0d\u4e0a\u4e86\uff09\uff0c\u67e5\u5230\u5c31\u76f4\u63a5\u7528\u8b6f\u540d */
+    const r = this.tl(t); if (r !== t) return r;
+    if (/[\u3040-\u30ff]/.test(t)) return t;
     return t.replace(/([A-Za-z0-9'])！/g, '$1!').replace(/([A-Za-z0-9'])？/g, '$1?').replace(/\[([^\[\]]+)\]\s*/g, '【$1】').replace(/([\u3400-\u9fff])\s+(?=[\u3400-\u9fff])/g, '$1')
       .replace(/([\u3400-\u9fff])(?=[A-Za-z0-9])/g, '$1\u2005').replace(/([A-Za-z0-9%])(?=[\u3400-\u9fff])/g, '$1\u2005');
   }
@@ -4016,7 +4023,7 @@ class Component extends DCLogic {
   wzLoad() {
     if (this._wzReady) return this._wzReady;
     this.setState({ wzErr: '' });
-    this._wzReady = import('./js/wl3zone.js?v=6d23f62193').then(m => { Object.assign(this, m.wzMembers.call(this)); this._wzH = this.wzHandlers(); this.wzInit(); return true; })
+    this._wzReady = import('./js/wl3zone.js?v=9b1758bd99').then(m => { Object.assign(this, m.wzMembers.call(this)); this._wzH = this.wzHandlers(); this.wzInit(); return true; })
       .catch(() => { this._wzReady = null; this.setState({ wzErr: 'WL3 專區載入失敗，請檢查網路後按「重試」。' }); return false; });
     return this._wzReady;
   }
@@ -5818,7 +5825,10 @@ class Component extends DCLogic {
   fmt(t, ...a) { return String(t).replace(/\{(\d)\}/g, (_, i) => a[i]); }
   cardFut(id) { const X = this.state.cardX, e = X && X.extra && X.extra[id]; return !!(e && e[1] && e[1] * 1000 > Date.now()); }
   skillText(skill, lv, charName) {
-    const tpl = skill[0] || '', eff = skill[1] || {};
+    /* 英日介面：技能敘述是固定的幾種樣板，整個樣板（含 {{效果id;v}}）在 tools/i18n 有譯文，數值照樣填進去 */
+    const I = this._i18n && /^(en|ja)$/.test(this.state.lang) ? this._i18n : null, eff = skill[1] || {};
+    const tpl = I ? I.tr(skill[0] || '') : (skill[0] || '');
+    if (I && charName) charName = I.tr(charName);
     let unresolved = false;
     const txt = String(tpl).replace(/\{\{([\d,]+);(\w+)\}\}/g, (m, ids, k) => {
       if (k === 'c') return charName || '角色';
@@ -5837,7 +5847,8 @@ class Component extends DCLogic {
       if (k === 'm' && e.m != null) return String(e.m);
       unresolved = true; return '…';
     }).replace(/\n/g, ' ').replace(/([，。、；：])\s+/g, '$1');   // 範本換行轉空白後，全形標點後面不留半形空白（「體力恢復700， 5秒內…」）
-    return txt + (unresolved ? '（「…」的數值依編組或狀態而定）' : '');
+    const note = '（「…」的數值依編組或狀態而定）';
+    return txt + (unresolved ? (I ? (this.state.lang === 'en' ? ' ' : '') + I.tr(note) : note) : '');
   }
   /* ---------- 劇情閱讀器 ----------
      目錄從 data/stories-index.js 來（每日排程壓好），劇本本文從素材 CDN 抓：
@@ -6432,10 +6443,13 @@ class Component extends DCLogic {
     out.evRateSeedN = ((s.pdata || {}).seenCards || []).length;
     return out;
   }
+  /* 台服 master 自己混進的簡體字（「回响点数」「[欢迎回来]★4成员自选」）：讀進來就換成正體，英日詞典也用正體當鍵（tools/build-i18n-official.py 同一張表） */
+  TC_FIX = [['回响点数', '回響點數'], ['欢迎回来', '歡迎回來'], ['成员自选', '成員自選']];
+  tcFix(t) { t = String(t || ''); this.TC_FIX.forEach(([a, b]) => { if (t.includes(a)) t = t.split(a).join(b); }); return t; }
   loadMats() {
     return this.dbRun('mats', async () => {
       const [a, b] = await Promise.all([this.dbGet('materials'), this.dbGet('mysekaiMaterials')]);
-      const rows = (a || []).map(x => ({ id: 'm' + x.id, name: x.name || '', desc: x.flavorText || '', type: x.materialType || 'common',
+      const rows = (a || []).map(x => ({ id: 'm' + x.id, name: this.tcFix(x.name), desc: x.flavorText || '', type: x.materialType || 'common',
         img: this.ASSET + '/thumbnail/material/material' + x.id + '.webp', seq: x.seq || x.id }))
         .concat((b || []).map(x => ({ id: 'k' + x.id, name: x.name || '', desc: x.description || '', type: 'mysekai',
           rarity: +String(x.mysekaiMaterialRarityType || '').replace(/\D/g, '') || 0,
@@ -6516,7 +6530,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=909bbc9f32').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=523eaa122b').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=5c5bba37d8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -8885,7 +8899,7 @@ class Component extends DCLogic {
     const now = Date.now(), chip = on => ({ bg: on ? 'var(--cta)' : 'var(--card-2)', fg: on ? '#fff' : 'var(--text-2)', bd: on ? 'var(--cta)' : 'var(--border)' });
     return (s.gachas || []).filter(g => g.s && this.pd(g.s).getTime() > now).sort((a, b) => this.pd(a.s) - this.pd(b.s)).slice(0, 6)
       // 直向清單顯示全名（以前橫捲晶片切成 15 字＋…，全名只放在手機看不到的 title）
-      .map(g => { const days = Math.max(1, Math.ceil((this.pd(g.s).getTime() - now) / 86400000)); const nm = String(g.n || '卡池'); return Object.assign({ v: days, full: nm + '（' + this.md(this.pd(g.s)) + '）', n: nm + ' · ' + this.md(this.pd(g.s)) + ' · ' + days + ' 天後', on: +s.gcDays === days }, chip(+s.gcDays === days)); });
+      .map(g => { const days = Math.max(1, Math.ceil((this.pd(g.s).getTime() - now) / 86400000)); const nm = String(g.n || '卡池'); return Object.assign({ v: days, full: this.tl(nm) + '（' + this.md(this.pd(g.s)) + '）', n: this.tl(nm) + ' · ' + this.md(this.pd(g.s)) + ' · ' + this.tl(days + ' 天後'), on: +s.gcDays === days }, chip(+s.gcDays === days)); });
   }
   applyPreset(k) {
     const p = this.PRESETS[k]; if (!p) return;
@@ -9018,7 +9032,7 @@ class Component extends DCLogic {
       if (endMs && now >= endMs) {
         const annDone = annMs ? now >= annMs : now >= endMs + 600000;
         if (nextEv) { const ns = new Date(nextEv.start_at).getTime();
-          return { k: 'next', label: '下期預告', tone: '#9a63d8', title: (nextEv.name || '下期活動') + '　·　' + hhmm(ns) + ' 開始（' + this.dur(ns - now) + '）',
+          return { k: 'next', label: '下期預告', tone: '#9a63d8', title: this.tl(nextEv.name || '下期活動') + (s.lang === 'en' ? ' · ' : '　·　') + this.tl(hhmm(ns) + ' 開始（' + this.dur(ns - now) + '）'),   // 英日介面：活動名與時間分開翻（活動名裡的「，」會把整段切壞）
             tip: '結算後的空檔：領獎、補豆森素材、算下期抽卡預算；下期加成卡公布後再組隊。', acts: [A('最終榜線', 'rank', { rankTab: 'border' }), A('上期回顧', 'recap', { recapEv: String(ev.id || '') }), A('抽卡預算', 'calc', { ctab: 'gacha' }), A('活動日曆', 'calendar')] }; }
         return { k: 'post', label: annDone ? '已結算' : '結算中', tone: '#8b93ac', title: annDone ? '名次已公布，可以領獎了' : '結算後約 10 分鐘公布最終名次',
           tip: '看最終榜線與自己的名次曲線，順手存一張分享圖；下期時間出來會顯示在這裡。', acts: [A('最終榜線', 'rank', { rankTab: 'border' }), A('上期回顧', 'recap', { recapEv: String(ev.id || '') }), A('收藏與待辦', 'favs'), A('活動日曆', 'calendar')] };
@@ -9042,7 +9056,7 @@ class Component extends DCLogic {
         const tn = this.tone(g.t), started = a.getTime() <= now, chSd = this.chSdList(g.ch);
         return {
           gid: String(g.id || ''), n: this.gn(g.n), t: tn.label, bg: tn.bg, fg: tn.fg, ch: (g.ch || '').replace(/, /g, '、'), chSd, hasSd: chSd.length > 0, patchJson: JSON.stringify({ gachaGid: g.id }),
-          when: started ? '進行中 · 至 ' + this.md(b) : this.md(a) + ' 開始（' + Math.max(1, Math.ceil((a.getTime() - now) / 86400000)) + ' 天後）'
+          when: this.tl(started ? '進行中 · 至 ' + this.md(b) : this.md(a) + ' 開始（' + Math.max(1, Math.ceil((a.getTime() - now) / 86400000)) + ' 天後）')
         };
       });
 
@@ -9766,7 +9780,7 @@ class Component extends DCLogic {
           tutHintOn: rows.length > 0,
           tutHintOpen: open,
           tutHintArrow: open ? 'rotate(180deg)' : 'none',
-          tutHintPeek: open ? '' : rows.map(r => r.q).slice(0, 2).join('　·　'),
+          tutHintPeek: open ? '' : rows.map(r => this.tl(r.q)).slice(0, 2).join(this.state.lang === 'en' ? ' · ' : '　·　'),
           tutHintMore: Math.max(0, (s.tutQA || []).length - rows.length),
           tutHintRows: rows.map(r => ({
             q: r.q,

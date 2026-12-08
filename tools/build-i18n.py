@@ -17,6 +17,9 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / 'tools' / 'i18n'
 HAN = re.compile(r'[\u3400-\u9fff]')
+PH = re.compile(r'\{\d+\}')
+LIT = re.compile(r'\d|\u300c|\u300e')
+TOK = re.compile(r'\{(\d+)\}|\u300c([^\u300c\u300d]*)\u300d|\u300e([^\u300e\u300f]*)\u300f|\d+(?:[.,:/]\d+)*')   # \u8ddf js/i18n.js look() \u7684\u63db\u6cd5\u540c\u4e00\u5957\uff08\u5148\u8a8d {n}\uff0c\u518d\u8a8d\u300c\u300d\u8207\u6578\u5b57\uff09
 
 
 def fnv(s):
@@ -50,6 +53,57 @@ def build(lang):
             raise SystemExit(f'雜湊碰撞：{seen[key]!r} 與 {k!r}，請改寫其中一條')
         seen[key] = k
         out[key] = str(tr).strip()
+    # 句型鍵裡混著寫死的數字或「」（「{0} 抽：至少中 1 張 {1}%」）：執行時 js/i18n.js 會把畫面上「每一個」數字與「」都換成 {n}
+    # （300 抽：至少中 1 張 70.0% → {0} 抽：至少中 {1} 張 {2}%），這種鍵永遠對不上。另外收一條照執行時規則重新編號的版本，
+    # 譯文裡的 {n} 跟著改號，寫死的數字在譯文裡照原樣留著（它在原文裡本來就是那個數字）
+    for zh, tr in src.items():
+        k = zh.strip()
+        if not k or not tr or not str(tr).strip() or not PH.search(k) or not LIT.search(PH.sub('', k)):
+            continue
+        n, remap = [0], {}
+        def sub(m):
+            i = n[0]; n[0] += 1
+            if m.group(1) is not None:
+                remap[m.group(1)] = str(i)
+                return '{%d}' % i
+            q = m.group(2) if m.group(2) is not None else m.group(3)
+            if q is not None:
+                inner = re.fullmatch(r'\{(\d+)\}', q)
+                if inner:
+                    remap[inner.group(1)] = str(i)
+                return ('「{%d}」' if m.group(2) is not None else '『{%d}』') % i
+            return '{%d}' % i
+        k2 = TOK.sub(sub, k)
+        if k2 == k or k2 in src:
+            continue
+        key = b36(fnv(k2))
+        if key in seen:
+            continue
+        seen[key] = k2
+        out[key] = re.sub(r'\{(\d+)\}', lambda m: '{' + remap.get(m.group(1), m.group(1)) + '}', str(tr).strip())
+    # 要上網抓 master 才對得起來的名稱（tools/build-i18n-official.py）：素材的官方英文名／日服名蓋過人手翻譯（over），
+    # 卡池的日服原名只補人手翻譯沒有的（fill）
+    net = SRC / 'names-net.json'
+    if net.exists():
+        nd = json.loads(net.read_text(encoding='utf-8'))
+        for zh, tr in nd.get('over', {}).get(lang, {}).items():
+            k = zh.strip()
+            if not k or not tr:
+                continue
+            key = b36(fnv(k))
+            if key in seen and seen[key] != k:
+                continue
+            seen[key] = k
+            out[key] = tr.strip()
+        for zh, tr in nd.get('fill', {}).get(lang, {}).items():
+            k = zh.strip()
+            if not k or not tr or k in src:
+                continue
+            key = b36(fnv(k))
+            if key in seen:
+                continue
+            seen[key] = k
+            out[key] = tr.strip()
     # 遊戲內容名稱（卡、活動、家具）：台服名 → 日服原名，由 tools/build-i18n-names.py 產生。
     # 人手寫的翻譯優先；雜湊撞到別條就略過這個名稱（名稱少一條沒關係，不能蓋掉介面翻譯）
     names = SRC / 'names.json'

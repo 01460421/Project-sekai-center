@@ -10,6 +10,7 @@
   技能名   data/cards-extra.js ／ data/cards-extra-jp.js（卡片技能庫與卡片頁的技能名稱）
   活動     data/event-info.js ／ data/event-info-jp.js
   家具     data/fixtures-index.js ／ data/fixtures-index-jp.js（家具名、大類、小類）
+  虛擬Live data/lives-index.js ／ data/lives-index-jp.js（名稱裡的年份換成台服的：台服晚日服一年）
 
 tools/build-i18n.py 會把這份併進兩個語言檔，但人手寫的翻譯優先：同一個鍵兩邊都有時用 en.json／ja.json 的。
 單一個字的名稱不收（「床」「花」這種很容易撞到介面上的其他字）。
@@ -78,6 +79,16 @@ def main():
         add(n, fb.get(i), 'fixture')
     n_fx = len(pairs) - n_card - n_ev
 
+    # 虛擬 Live（時程頁的「… AFTER LIVE」「HAPPY BIRTHDAY LIVE 繪名 2027」）：id 兩服共用；台服晚一年，名稱裡的年份換成台服的
+    lv_tw = {x['id']: x['n'] for x in const('lives-index.js', 'LIVES')}
+    lv_jp = {x['id']: x['n'] for x in const('lives-index-jp.js', 'LIVES')}
+    for i, n in lv_tw.items():
+        j = lv_jp.get(i)
+        if j:
+            yt, yj = re.findall(r'20\d\d', n), re.findall(r'20\d\d', j)
+            add(n, re.sub(r'20\d\d', yt[0], j) if len(yt) == 1 and len(set(yj)) == 1 else j, 'live')
+    n_lv = len(pairs) - n_card - n_ev - n_fx
+
     out = {k: v[0] for k, v in sorted(pairs.items()) if v[0]}
     if len(out) < 1000:
         raise SystemExit(f'只對到 {len(out)} 條，資料不對，不覆寫')
@@ -86,7 +97,7 @@ def main():
         print('names.json 沒有變化')
         return 0
     OUT.write_text(text, encoding='utf-8')
-    print(f'寫出 {OUT.name}：{len(out)} 條（卡名與技能名 {n_card}、活動 {n_ev}、家具與分類 {n_fx}，略過對到兩個日服名的 {len(pairs) - len(out)} 條）')
+    print(f'寫出 {OUT.name}：{len(out)} 條（卡名與技能名 {n_card}、活動 {n_ev}、家具與分類 {n_fx}、虛擬 Live {n_lv}，略過對到兩個日服名的 {len(pairs) - len(out)} 條）')
     return 0
 
 

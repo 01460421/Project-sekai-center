@@ -4,6 +4,30 @@
    詳情視窗（dbPick*）的模板在 app.html，但只在圖鑑類分頁打開，模組還沒到之前 dbPickOpen 是空的、視窗不會出現。 */
 export function pgDbMembers() {
   return {
+    /* 英日介面的角色與團體介紹：用英文服／日服 master 的官方文字（台服 master 只有中文）。
+       回傳 null 表示還在抓或不需要（繁中、簡中，或日服模式的日文本來就是日服 master）；抓到後 setState 重畫 */
+    charLoc(lang) {
+      const L = lang === 'en' || (lang === 'ja' && this.SRV !== 'jp') ? lang : '';
+      if (!L) return null;
+      const c = this._charLoc || (this._charLoc = {});
+      if (L in c) return c[L];
+      c[L] = null;
+      const base = L === 'en' ? 'https://raw.githubusercontent.com/Sekai-World/sekai-master-db-en-diff/main' : this.JP_MASTER;
+      const j = f => fetch(base + '/' + f + '.json').then(r => r.ok ? r.json() : []);
+      Promise.all([j('characterProfiles'), j('unitProfiles')]).then(([pf, up]) => {
+        const prof = {}, unit = {};
+        (pf || []).forEach(x => { prof[x.characterId] = x; });
+        (up || []).forEach(u => { unit[u.unit] = u.profileSentence || ''; });
+        c[L] = { prof, unit }; this.setState({ charLocV: Date.now() });
+      }).catch(() => { delete c[L]; });
+      return null;
+    },
+    /* 生日「8月11日」照介面語言排：英文 Aug 11、日文 8月11日 */
+    bdayFmt(v, lang) {
+      const m = /(\d+)月(\d+)日/.exec(v || '');
+      if (!m || !/^(en|ja)$/.test(lang)) return v;
+      try { return new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(Date.UTC(2000, +m[1] - 1, +m[2])); } catch (e) { return v; }
+    },
     dbVals(s) {
       const p = s.page;
       if (!this.DB_PAGES.includes(p)) return {};
@@ -233,7 +257,8 @@ export function pgDbMembers() {
       if (p === 'chars') {
         const d = s.chars;
         const list = d ? d.list.filter(c => hit(c.name, c.ruby, c.en)) : [];
-        out.charUnits = d ? d.units.map(u => ({ key: u.key, name: u.name, color: u.color, tcolor: this.txt(u.color), sentence: u.sentence,
+        const loc = this.charLoc(s.lang);
+        out.charUnits = d ? d.units.map(u => ({ key: u.key, name: u.name, color: u.color, tcolor: this.txt(u.color), sentence: (loc && loc.unit[u.key]) || u.sentence,
           chars: list.filter(c => c.unit === u.key).map(c => ({ id: c.id, name: c.name, color: c.color, img: this.ASSET + '/character/character_select/chr_tl_' + c.id + '.webp' })) }))
           .filter(u => u.chars.length) : [];
         // 上下筆與「21 / 26」照畫面上的順序（依團分區），不是角色編號的順序
@@ -242,7 +267,7 @@ export function pgDbMembers() {
         out.dbEmpty = !!d && list.length === 0;
         const c = d && pick('char') != null ? d.list.find(x => x.id === pick('char')) : null;
         if (c) {
-          const u = d.units.find(x => x.key === c.unit) || {}, pr = c.p || {};
+          const u = d.units.find(x => x.key === c.unit) || {}, pr = Object.assign({}, c.p, loc && loc.prof[c.id], { birthday: this.bdayFmt((c.p || {}).birthday, s.lang) });
           /* 相關卡片：新→舊（有釋出日用釋出日，沒有用編號），標出台服未上線；每格可點（到卡片圖鑑開詳情），只列最新 12 張，其餘到卡片圖鑑看 */
           const X = s.cardX, relOf = r => (X && X.extra && X.extra[r[0]] ? X.extra[r[0]][1] : 0) || 0;
           const allC = (s.rateCards || []).filter(r => r[1] === c.id).sort((a, b) => (relOf(b) - relOf(a)) || (b[0] - a[0]));
@@ -250,7 +275,7 @@ export function pgDbMembers() {
             go: 'cards', patch: JSON.stringify({ dbPick: { kind: 'card', id: r[0] } }) }));
           // 角色資料裡的年級等欄位混著全形英數與日文長音（「２ーA」）：轉成半形，英數之間的「ー」換成「-」
           const half = v => v == null ? v : String(v).replace(/[Ａ-Ｚａ-ｚ０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0)).replace(/([0-9A-Za-z])[ー－](?=[0-9A-Za-z])/g, '$1-');
-          const intro = pr.introduction ? String(pr.introduction).trim().replace(/([^。！？!?…」』）)])$/, '$1。') : '';   // 介紹結尾少了句號就補上
+          const intro = pr.introduction ? String(pr.introduction).trim().replace(/([^。！？!?.…」』）)])$/, '$1。') : '';   // 介紹結尾少了句號就補上
           view = { related: [{ n: '豆森對話', p: 'mstalk', patch: { mstChar: c.id, mstUnit: '', mstView: 'talk' } }, { n: '卡片劇情', p: 'story', patch: { stTab: 'card', stChar: c.id } }, { n: '相關卡池', p: 'gacha', patch: { gq: c.name, gp: 1, gt: '' } }].concat(allC.length ? [{ n: '全部 ' + allC.length + ' 張卡片', p: 'cards', patch: { cdChar: c.id, cdUnit: '', cdFut: 1 } }] : []),
             title: c.name, sub: [c.ruby, c.en].filter(Boolean).join(' · '), img: this.ASSET + '/character/character_select/chr_tl_' + c.id + '.webp', imgRatio: '3/4', wide: true,
             chips: [{ n: u.name || c.unit, bg: u.color || c.color }],
@@ -400,7 +425,7 @@ export function pgDbMembers() {
         const RAR = { 1: '★', 2: '★★', 3: '★★★', 4: '★★★★' };
         this._dbNav = { kind: 'mat', ids: all.map(x => x.id) };
         out.wishNotEmpty = !out.wishEmpty;
-        out.matRows = page(all, 60).map(x => ({ id: x.id, name: x.name, img: x.img, initial: String(x.name || '').trim().charAt(0), sub: x.type === 'mysekai' ? ('MySekai ' + (RAR[x.rarity] || '')) : label(x) }));
+        out.matRows = page(all, 60).map(x => ({ id: x.id, name: x.name, img: x.img, initial: String(this.tl(x.name) || '').trim().charAt(0), sub: x.type === 'mysekai' ? ('MySekai ' + (RAR[x.rarity] || '')) : label(x) }));
         const x = d && pick('mat') != null ? d.find(y => y.id === pick('mat')) : null;
         if (x) {
           // 用途與取得：MySekai 素材列出用到它的家具（可點開家具詳情）；其他素材連到兌換所用素材名搜

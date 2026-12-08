@@ -9,7 +9,7 @@
    app.js 的 setLang() 動態載入這支並呼叫 applyLang()；語言存在 localStorage 'sekai-lang'。 */
 
 const ATTRS = ['placeholder', 'title', 'aria-label'];
-const SKIP = /^(SCRIPT|STYLE|TEXTAREA|CODE|PRE|NOSCRIPT|svg|SVG|INPUT|SELECT|OPTION)$/;
+const SKIP = /^(SCRIPT|STYLE|TEXTAREA|CODE|PRE|NOSCRIPT|svg|SVG|INPUT)$/;   // 下拉選單的選項有 value 才翻（沒有 value 時選項文字就是值，換了會選不到），見 skipEl
 const HAN = /[㐀-鿿]/;
 
 let lang = 'zh-TW', cnConv = null, mo = null, busy = false;
@@ -85,7 +85,7 @@ const DICT = [
   ['切換伺服器會重新載入頁面；語言立即生效', 'Switching server reloads the page; language applies instantly', 'サーバー切替でページを再読み込み、言語はすぐ反映されます'],
   ['英文與日文目前翻譯介面與主要頁面，其餘內容維持中文', 'English covers the interface and main pages; other content stays in Chinese', '日本語はインターフェースと主要ページのみ対応、その他は中国語のままです'],
   ['英文與日文已翻譯大部分介面與教學，其餘持續補齊；曲名、卡名與活動名維持遊戲原文', 'Most of the interface and guides are translated, the rest is on the way; song, card and event names stay in the original', 'インターフェースとガイドの大部分を翻訳済み（残りも順次対応）。曲名・カード名・イベント名は原文のままです'],
-  ['英文與日文翻譯全站介面與教學；曲名、卡名與活動名維持遊戲原文', 'English and Japanese cover the whole interface and guides; song, card and event names stay in the original', '英語・日本語はサイト全体のインターフェースとガイドに対応。曲名・カード名・イベント名は原文のままです'],
+  ['英文與日文翻譯全站介面與教學；曲名、卡名與活動名維持遊戲原文', 'Interface and guides are in English. Game text from the TW server (story summaries, card quotes, notices) stays in Traditional Chinese, marked “TW text”; song, card, event and gacha names use the Japanese originals', 'インターフェースとガイドは日本語に対応。台湾版のゲーム内テキスト（ストーリー概要・セリフ・お知らせ）は繁体字中国語のまま「台湾版テキスト」と表示。曲名・カード名・イベント名・ガチャ名は日本版の原名です'],
   ['這一頁目前只有台服資料', 'This page only has TW data for now', 'このページは今のところ台湾版のデータのみです'],
   ['切回台服', 'Switch to TW', '台湾版に戻す'], ['日服可以看：', 'Available for JP:', '日本版で見られるページ：'],
   ['複製連結', 'Copy link', 'リンクをコピー'], ['重新整理', 'Refresh', '更新'], ['載入中…', 'Loading…', '読み込み中…'], ['顯示更多', 'Show more', 'もっと見る'],
@@ -216,7 +216,7 @@ function bySegments(core) {
     }
     const c = p.trim();
     if (!c || !HAN.test(c)) return p;
-    if (quoted) return p;              // 「」裡是卡池名、活動名這類遊戲原文，照原樣留著
+    if (quoted) { const x = exact(c); return x != null ? p.replace(c, x) : p; }   // 「」裡是卡池名、活動名這類遊戲原文：名稱對照（日服原名）有就換，沒有照原樣留著
     const t = look(c);
     if (t == null) { any = null; return p; }
     if (any !== null) any = true;
@@ -264,14 +264,20 @@ export function tr(text) {
   }
   if (hit == null) hit = bySentences(core);
   if (hit == null) hit = bySegments(core);
+  if (hit != null && lang === 'en') hit = one(hit);
   if (memo.size > 4000) memo.clear();
   memo.set(core, hit);
   return hit == null ? text : text.replace(core, hit);
 }
 
+/* 英文單複數：句型是「{0} tickets」這種寫法，數字填 1 時改成單數（1 ticket、1 day、in 1 day） */
+const SING = { stories: 'story', entries: 'entry', copies: 'copy' };
+const NOUN = /(^|[^\d.,/:-])1 (tickets|cards|pulls|days|hours|minutes|seconds|weeks|months|years|plays|games|songs|events|items|points|characters|members|crystals|times|stories|episodes|players|gachas|costumes|results|rooms|votes|stamps|chapters|units|copies|fixtures|records|entries|runs|draws|spins|parts|tiers|ranks|levels|images|pages|links|notes|lines|rows|answers|questions|teams)\b/g;
+function one(t) { return t.indexOf('1 ') < 0 ? t : t.replace(NOUN, (m, a, w) => a + '1 ' + (SING[w] || w.slice(0, -1))); }
+
 function skipEl(el) {
   for (let e = el; e && e.nodeType === 1; e = e.parentNode) {
-    if (SKIP.test(e.nodeName) || e.isContentEditable) return true;
+    if (SKIP.test(e.nodeName) || e.isContentEditable || (e.nodeName === 'OPTION' && !e.hasAttribute('value'))) return true;
     if (e.getAttribute('translate') === 'no' || (e.classList && e.classList.contains('notranslate'))) return true;
     if (e === document.body) break;
   }
@@ -302,14 +308,48 @@ function fixText(n, force) {
   if (mine && !force) return;
   if (!mine) src.set(n, v);                          // runtime 換了內容：這就是新的原文
   const s = src.get(n);
-  if (!s || !HAN.test(s) || skipEl(n.parentNode)) { out.delete(n); return; }
+  if (!s || !HAN.test(s) || skipEl(n.parentNode)) { out.delete(n); twMark(n.parentNode, false); return; }
   let t = tr(s);
   if (t !== s) t = spaced(n, t);
   out.set(n, t);
   if (t !== v) n.nodeValue = t;
+  twMark(n.parentNode, t === s && lang !== 'zh-CN' && isProse(s));
+}
+
+/* 翻不到的整段中文（劇情摘要、卡片台詞、公告這類台服遊戲文字）：英日介面在段落前面標一個小小的「TW text」（放前面：摘要常被截成兩行，放後面會被切掉），
+   讓人知道這段是台服原文、不是漏翻。只標像句子的長段（玩家暱稱這類短字不標） */
+const TW_MARK = { en: 'TW text', ja: '台湾版テキスト' };
+function isProse(s) {
+  if (/[\u3040-\u30ff]/.test(s)) return false;          // 有假名的是日文原文（曲名、日服資料）
+  const h = (s.match(/[㐀-鿿]/g) || []).length;
+  return h >= 20 || (h >= 5 && /[。！？…」』]\s*$/.test(s));
+}
+function twMark(el, on) {
+  if (!el || el.nodeType !== 1 || el.nodeName === 'OPTION' || el.nodeName === 'TITLE') return;
+  if (on && TW_MARK[lang]) {
+    if (el.getAttribute('data-twtext') !== TW_MARK[lang]) el.setAttribute('data-twtext', TW_MARK[lang]);
+    if (!document.getElementById('i18n-tw-css')) {
+      const st = document.createElement('style'); st.id = 'i18n-tw-css';
+      st.textContent = '[data-twtext]::before{content:attr(data-twtext);display:inline-block;margin-right:6px;padding:0 5px;border:1px solid var(--border,#ccc);border-radius:4px;font-size:10px;line-height:15px;font-weight:600;color:var(--text-3,#888);vertical-align:1px;white-space:nowrap;text-indent:0;-webkit-line-clamp:none}';
+      document.head.appendChild(st);
+    }
+  } else if (el.hasAttribute('data-twtext')) el.removeAttribute('data-twtext');
+}
+
+/* 舊版獨立頁（只有中文）：英日介面的站內入口改指向新版對應頁；經典長頁版就是現在的首頁，入口直接藏起來。切回中文時還原 */
+const LEGACY = { 'index.html': '', 'ep-calculator.html': '/tool/calc', 'tutorial.html': '/me/help' };
+function legacyLink(el) {
+  const o = el.getAttribute('data-legacy-href') || el.getAttribute('href') || '';
+  const to = LEGACY[o.replace(/^\.?\//, '')];
+  if (to == null) return;
+  if (lang === 'en' || lang === 'ja') {
+    if (!el.hasAttribute('data-legacy-href')) el.setAttribute('data-legacy-href', o);
+    if (to) el.setAttribute('href', to); else el.hidden = true;
+  } else if (el.hasAttribute('data-legacy-href')) { el.setAttribute('href', o); el.hidden = false; el.removeAttribute('data-legacy-href'); }
 }
 
 function fixAttrs(el) {
+  if (el.nodeName === 'A') legacyLink(el);
   if (!el.getAttribute || skipEl(el.parentNode || el)) return;
   let rec = asrc.get(el);
   for (const a of ATTRS) {
@@ -331,7 +371,7 @@ function walk(root, force) {
   fixAttrs(root);
   /* 輸入框本身不翻字，但 placeholder／aria-label 要翻（以前整個略過，英文介面的「Player ID（純數字）」一直是中文括號） */
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
-    acceptNode: n => (n.nodeType === 1 && SKIP.test(n.nodeName)) ? (/^(INPUT|TEXTAREA|SELECT)$/.test(n.nodeName) && fixAttrs(n), NodeFilter.FILTER_REJECT) : NodeFilter.FILTER_ACCEPT });
+    acceptNode: n => (n.nodeType === 1 && SKIP.test(n.nodeName)) ? (/^(INPUT|TEXTAREA)$/.test(n.nodeName) && fixAttrs(n), NodeFilter.FILTER_REJECT) : NodeFilter.FILTER_ACCEPT });
   for (let n = w.nextNode(); n; n = w.nextNode()) { if (n.nodeType === 3) fixText(n, force); else fixAttrs(n); }
 }
 
