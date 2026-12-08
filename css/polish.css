@@ -353,7 +353,7 @@ iframe[data-ok]+.ifr-sk{display:none}
 @media (pointer:coarse),(max-width:600px){
   .sc-page :is(button,[role="button"],[role="tab"],a.set-btn,a[href][style*="border-radius: 999px"],a[href][style*="border-radius:999px"],.mk-chip,select,input[type="text"],input[type="number"],input[type="search"],input[type="password"],input[type="email"],input:not([type])):not(.gl-q):not(.set-tg):not([aria-hidden="true"]),
   #home-me a[href],
-  .app-head :is(button,.srv-btn),.home-search,.home-search~button,.more-sheet .nav-gh>button,.cmdk-try button,.hx-rm,.hx-go,.nsw-r,.ms-hp{min-height:44px!important}
+  .app-head :is(button,.srv-btn),.home-search,.home-search~button,.more-sheet .nav-gh>:is(button,a),.cmdk-try button,.hx-rm,.hx-go,.nsw-r,.ms-hp{min-height:44px!important}
   .app-head :is(button,.srv-btn){min-width:44px;height:auto!important}
   .sc-page :is(button,[role="button"])[style*="border-radius: 50%"],.sc-page :is(button,[role="button"])[style*="border-radius:50%"]{min-width:44px!important}
   .sc-page summary{min-height:44px;padding-top:12px;padding-bottom:12px;box-sizing:border-box}
@@ -464,7 +464,7 @@ iframe[data-ok]+.ifr-sk{display:none}
 @font-face{font-family:'Num Mono';font-style:normal;font-weight:400 800;font-display:swap;src:url(https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPxDcwg.woff2) format('woff2');unicode-range:U+0025,U+002B-002F,U+0030-003A,U+2212}
 :root{--font-num:'Num Mono',var(--font-sans,system-ui),sans-serif}
 /* 英日介面的底部欄：字距歸零、不換行（短字在 js/app.js 的 dockL） */
-:root:is([lang=en],[lang=ja]) .dock-bar button{letter-spacing:0!important;white-space:nowrap}
+:root:is([lang=en],[lang=ja]) .dock-bar :is(button,a){letter-spacing:0!important;white-space:nowrap}
 /* 引導第一步沒有「上一步」：按鈕停用並收起（佔位留著，按鈕列不跳） */
 .guide-prev[disabled]{visibility:hidden}
 /* 問卷入口：頁首與側欄只在按過「之後再說」後出現（js/overlay.js 掛 .sv-later），平常首頁卡片＋「更多」一處就夠 */
@@ -481,10 +481,17 @@ iframe[data-ok]+.ifr-sk{display:none}
 .moyu-ad .my-bd i,.nav-tag,.new.new-q,.skin-opt-n small{font-size:11px!important}
 .se-hero :is([style*="font-size:11px"],[style*="font-size: 11px"]){font-size:12px!important}
 /* 中文小標不加大字距（「進 行 中 的 活 動」看起來像斷字）：英日介面與舞台版的英文小標照舊 */
-:root:not([lang=en]):not([lang=ja]):not(.skin-stage) :is(.nav-gh>button,.mk-h,.moyu-ad .my-ey,.car-gh,.sei-sub,.bot-eyebrow,.wz-k,.srv-h,.skin-pick-cap,[style*="letter-spacing:2px"],[style*="letter-spacing: 2px"],[style*="letter-spacing:2.4px"],[style*="letter-spacing: 2.4px"],[style*="letter-spacing:1.5px"],[style*="letter-spacing: 1.5px"],[style*="letter-spacing:1px"],[style*="letter-spacing: 1px"]){letter-spacing:.04em!important}
+:root:not([lang=en]):not([lang=ja]):not(.skin-stage) :is(.nav-gh>:is(button,a),.mk-h,.moyu-ad .my-ey,.car-gh,.sei-sub,.bot-eyebrow,.wz-k,.srv-h,.skin-pick-cap,[style*="letter-spacing:2px"],[style*="letter-spacing: 2px"],[style*="letter-spacing:2.4px"],[style*="letter-spacing: 2.4px"],[style*="letter-spacing:1.5px"],[style*="letter-spacing: 1.5px"],[style*="letter-spacing:1px"],[style*="letter-spacing: 1px"]){letter-spacing:.04em!important}
 /* 引導視窗：每一步同樣高、按鈕列貼底，連按「下一步」手指不用移動 */
 .guide-dlg{display:flex!important;flex-direction:column;min-height:min(560px,calc(100dvh - max(32px,16vh)))}
 .guide-dlg>:last-child{margin-top:auto!important;padding-top:14px}
 /* 側欄搜尋：跟首頁同一句「搜尋功能、歌曲、角色」，一行放得下（⌘K 提示在首頁搜尋列與搜尋視窗裡都有） */
 .side-top>button>span:first-of-type{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .side-top>button>span:last-child:not(:first-of-type){display:none}
+/* 側欄與底部導覽改成 <a href>（Ctrl／中鍵開新分頁、右鍵複製連結）：不要連結底線、點按不閃藍框 */
+.side-nav a[data-p],.dock-bar a[data-p]{text-decoration:none!important;-webkit-tap-highlight-color:transparent}
+/* 首頁主視覺：資料到之前的「載入中」骨架先撐到資料到齊後的高度（手機 390px 實測：骨架 381、活動進行中 421、窄螢幕 465），
+   資料進來只換內容、不再把下面整排往下推（手機首頁 CLS 以前 0.3）。只管原版；其他顯示版本的字體、間距不同，維持原樣 */
+@media (max-width:640px){:root:not([class*="skin-"]) .se-hero{min-height:421px}}
+@media (max-width:380px){:root:not([class*="skin-"]) .se-hero{min-height:465px}}
+@media (max-width:400px){.sc-page div[aria-hidden="true"]:has(>.ph-k){min-height:229px}}

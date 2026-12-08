@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<!-- 不存在的網址（vercel.json 最後一條，HTTP 404）：以前一律回 app.html 再默默落回首頁（soft 404）。
+     這頁不載主程式，只給搜尋框（送到首頁的 ?q=，主站打開搜尋面板並帶入）、上一層與熱門入口。 -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>找不到這個頁面 · SEKAI 資源中心</title>
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#eef3fb;--card:#fff;--text:#1d2440;--text-2:#4b5574;--line:#d9e0ee;--accent:#0b7f8c;--accent-bg:#e2f4f6;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1428;--card:#171d36;--text:#e8ebf5;--text-2:#a9b1c9;--line:#2b3355;--accent:#5fd3df;--accent-bg:#14323b}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:min(12vh,96px) 16px 48px;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+main{width:100%;max-width:560px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:22px;color:var(--text);text-decoration:none;font-weight:800}
+.top img{width:30px;height:30px}
+.k{font:800 13px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;color:var(--accent)}
+h1{margin:8px 0 6px;font-size:clamp(22px,5vw,28px);line-height:1.3}
+p{margin:0 0 6px;color:var(--text-2)}
+code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;color:var(--text)}
+form{display:flex;gap:8px;margin:20px 0 8px}
+input{flex:1;min-width:0;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:inherit}
+button{min-height:44px;padding:0 18px;border:0;border-radius:12px;background:var(--accent);color:var(--bg);font:inherit;font-weight:800;cursor:pointer}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#up{margin:14px 0 0}
+#up a{color:var(--accent);font-weight:700}
+h2{margin:28px 0 10px;font-size:14px;letter-spacing:.06em;color:var(--text-2)}
+ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+li a{display:flex;flex-direction:column;min-height:44px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);text-decoration:none;font-weight:700}
+li a span{font-size:12px;font-weight:500;color:var(--text-2)}
+li a:hover{border-color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+  <a class="top" href="/"><img src="/icons/icon.svg" alt="" width="30" height="30">SEKAI 資源中心</a>
+  <div class="k">404</div>
+  <h1>找不到這個頁面</h1>
+  <p>網址可能打錯了，或這一頁已經改名、移除。<code id="path"></code></p>
+  <form action="/" method="get" role="search">
+    <label for="q" style="position:absolute;left:-9999px">搜尋全站</label>
+    <input id="q" name="q" type="search" placeholder="搜尋功能、歌曲、角色、活動" autocomplete="off" enterkeyhint="search">
+    <button type="submit">搜尋</button>
+  </form>
+  <p id="up" hidden>你是不是要找：<a href="/"></a></p>
+  <h2>熱門入口</h2>
+  <ul>
+    <li><a href="/">首頁<span>當期活動、倒數與今日摘要</span></a></li>
+    <li><a href="/event/rank">即時排名<span>前百名與榜線</span></a></li>
+    <li><a href="/event/schedule">活動日曆<span>活動、卡池與生日</span></a></li>
+    <li><a href="/db/cards">卡片圖鑑<span>篩選團體、角色、屬性</span></a></li>
+    <li><a href="/db/songs">歌曲清單<span>難度、定數與試聽</span></a></li>
+    <li><a href="/tool/calc">活動試算<span>活動 P 與摸魚</span></a></li>
+    <li><a href="/db/story">劇情閱讀<span>活動與角色劇情</span></a></li>
+    <li><a href="/me/help">說明與教學<span>常見問題與更新紀錄</span></a></li>
+  </ul>
+</main>
+<script>
+(function () {
+  var p = location.pathname;
+  document.getElementById('path').textContent = p.length > 80 ? p.slice(0, 80) + '…' : p;
+  // 上一層：/db/cards/99999 → /db/cards；只對主站的五個空間給建議（其他網址的上一層多半也不存在）
+  var seg = p.split('/').filter(Boolean);
+  if (seg.length > 1 && /^(today|event|db|tool|me)$/.test(seg[0])) {
+    var up = '/' + seg.slice(0, Math.min(seg.length - 1, 2)).join('/');
+    var box = document.getElementById('up'), a = box.querySelector('a');
+    a.href = up; a.textContent = location.host + up; box.hidden = false;
+  }
+})();
+</script>
+</body>
+</html>

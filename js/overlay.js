@@ -404,6 +404,8 @@ function guideSteps() {
         : '綁定玩家 ID 之後，首頁會顯示你的名次、時速與周回；搜尋列旁的齒輪「自訂首頁」可以調整區塊順序、選要顯示哪些數字與快速入口。主題、顯示版本、語言、伺服器與備份，都在側欄「我的」裡的「帳號與設定」。', k: '' },
   ];
 }
+let lastIn = 0;   // 最後一次使用者操作（performance.now）：引導只在使用者停手時才出來
+['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(t => addEventListener(t, () => { lastIn = performance.now(); }, { passive: true, capture: true }));
 function guideBoot() {
   try { Object.defineProperty(A, 'GUIDE', { configurable: true, get: guideSteps }); } catch (e) {}
   if (ls('sekai-guide-hide') || ss('sekai-guide-seen') || ss('sekai-ov-g')) return;
@@ -411,8 +413,9 @@ function guideBoot() {
   ss('sekai-guide-seen', '1');
   request(Object.assign(stateItem('guide', 'guide', { step: 0 }), {
     valid: () => !A.state.page || A.state.page === 'home',
-    // 首頁主視覺畫好、開站動畫收掉才開，不再一進站就蓋住空白畫面
-    ready: () => performance.now() > 1400 && !document.querySelector('#boot:not(.out)') && !!document.querySelector('.sc-page'),
+    // 首頁主視覺畫好、開站動畫收掉才開，不再一進站就蓋住空白畫面；
+    // 而且要使用者停手 2.5 秒（沒有點、按鍵、捲動）才開：以前畫面能點了才突然蓋上全螢幕遮罩，正要點側欄的那一下被吃掉
+    ready: () => performance.now() > 1400 && performance.now() - lastIn > 2500 && !document.querySelector('#boot:not(.out)') && !!document.querySelector('.sc-page'),
   }));
 }
 /* 引導是對話框：打開時焦點移進去（下一步鈕），Tab 只在框裡循環（js/app.js 的 Tab 圈住 #guideDlg）、關掉後焦點回原處 */

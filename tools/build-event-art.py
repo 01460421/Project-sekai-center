@@ -4,7 +4,10 @@
 網站首頁的活動主視覺（logo、角色圖）要用 assetbundleName，HiSekai 只給 id／名稱。以前前端每次開站都去抓
 master 的 events.json（台服 1.5 MB）只為了這兩個欄位；這裡先抽好，一期約 40 bytes，整份幾 KB。
 
-  EVART = {活動id: [assetbundleName, eventType], ...}
+  EVART = {活動id: [assetbundleName, eventType, 開始時間（Unix 秒）], ...}
+
+開始時間給首頁預載主視覺用：主程式拿到這個小檔就能先猜出當期活動、預載角色立繪（LCP 元素），
+不用等活動 API 回來、畫面畫好才開始抓圖。
 
 用法：
     python3 tools/build-event-art.py                  # 台服
@@ -24,7 +27,7 @@ OUT = ROOT / 'data' / srv_out('event-art.js')
 
 def main():
     events = tc_json(f'{TC}/events.json') or []
-    art = {str(e['id']): [e.get('assetbundleName') or '', e.get('eventType') or '']
+    art = {str(e['id']): [e.get('assetbundleName') or '', e.get('eventType') or '', int((e.get('startAt') or 0) // 1000)]
            for e in sorted(events, key=lambda e: e.get('id') or 0) if e.get('id') is not None}
     if not art:
         print('events.json 沒有資料，不更新', file=sys.stderr)

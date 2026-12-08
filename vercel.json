@@ -160,18 +160,23 @@
       }
     },
     {
-      "src": "/(?<pg>[A-Za-z0-9_]+)",
+      "src": "/(?:app(?:\\.html)?)?",
       "has": [
         {
-          "type": "header",
-          "key": "user-agent",
-          "value": ".*(?:[Dd]iscordbot|[Tt]witterbot|[Ff]acebookexternalhit|line-poker|[Tt]elegram[Bb]ot|[Ll]inked[Ii]n[Bb]ot|[Ss]lackbot-[Ll]ink[Ee]xpanding|[Ww]hats[Aa]pp|[Bb]luesky [Cc]ardyb).*"
+          "type": "query",
+          "key": "page",
+          "value": "(?<pg>[A-Za-z0-9_]+)"
         }
       ],
       "missing": [
         {
           "type": "query",
           "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/$pg.html",
@@ -206,6 +211,27 @@
       }
     },
     {
+      "src": "/event/schedule/distrib",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/distrib.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/tool/play/guessjacket",
       "has": [
         {
@@ -218,6 +244,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/guessjacket.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/tool/play/guessjacket",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/guessjacket.html",
@@ -252,6 +299,27 @@
       }
     },
     {
+      "src": "/event/schedule/gacha",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/gacha.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/event/schedule/sched",
       "has": [
         {
@@ -264,6 +332,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/sched.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/event/schedule/sched",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/sched.html",
@@ -298,6 +387,27 @@
       }
     },
     {
+      "src": "/event/schedule/lives",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/lives.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/db/mysekai/bdayparty",
       "has": [
         {
@@ -310,6 +420,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/bdayparty.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/db/mysekai/bdayparty",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/bdayparty.html",
@@ -344,6 +475,27 @@
       }
     },
     {
+      "src": "/event/rank/borderdb",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/borderdb.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/event/rank/analysis",
       "has": [
         {
@@ -356,6 +508,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/analysis.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/event/rank/analysis",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/analysis.html",
@@ -390,6 +563,27 @@
       }
     },
     {
+      "src": "/event/rank/accuracy",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/accuracy.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/event/schedule/news",
       "has": [
         {
@@ -402,6 +596,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/news.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/event/schedule/news",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/news.html",
@@ -436,6 +651,27 @@
       }
     },
     {
+      "src": "/db/cards/bonuscards",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/bonuscards.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/tool/calc/teampower",
       "has": [
         {
@@ -448,6 +684,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/teampower.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/tool/calc/teampower",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/teampower.html",
@@ -482,6 +739,27 @@
       }
     },
     {
+      "src": "/tool/make/wallpaper",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/wallpaper.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/me/account/settings",
       "has": [
         {
@@ -494,6 +772,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/settings.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/me/account/settings",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/settings.html",
@@ -528,6 +827,27 @@
       }
     },
     {
+      "src": "/today/favs/notices",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/notices.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/event/event/evinfo",
       "has": [
         {
@@ -540,6 +860,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/evinfo.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/event/event/evinfo",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/evinfo.html",
@@ -574,6 +915,27 @@
       }
     },
     {
+      "src": "/db/cards/skillmult",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/skillmult.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/db/items/exchanges",
       "has": [
         {
@@ -586,6 +948,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/exchanges.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/db/items/exchanges",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/exchanges.html",
@@ -620,6 +1003,27 @@
       }
     },
     {
+      "src": "/tool/make/mystudio",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/mystudio.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/tool/make/namecard",
       "has": [
         {
@@ -632,6 +1036,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/namecard.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/tool/make/namecard",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/namecard.html",
@@ -666,6 +1091,27 @@
       }
     },
     {
+      "src": "/tool/make/stickers",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/stickers.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/tool/make/songcard",
       "has": [
         {
@@ -678,6 +1124,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/songcard.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/tool/make/songcard",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/songcard.html",
@@ -712,6 +1179,27 @@
       }
     },
     {
+      "src": "/event/event/recap",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/recap.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/event/event/jpnow",
       "has": [
         {
@@ -724,6 +1212,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/jpnow.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/event/event/jpnow",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/jpnow.html",
@@ -758,6 +1267,27 @@
       }
     },
     {
+      "src": "/event/rank/lookup",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/lookup.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/db/chars/costumes",
       "has": [
         {
@@ -770,6 +1300,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/costumes.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/db/chars/costumes",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/costumes.html",
@@ -804,6 +1355,27 @@
       }
     },
     {
+      "src": "/db/mysekai/mstalk",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/mstalk.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/tool/calc/deckpro",
       "has": [
         {
@@ -816,6 +1388,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/deckpro.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/tool/calc/deckpro",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/deckpro.html",
@@ -850,6 +1443,27 @@
       }
     },
     {
+      "src": "/me/profile/haruki",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/haruki.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/me/help/assistant",
       "has": [
         {
@@ -862,6 +1476,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/assistant.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/me/help/assistant",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/assistant.html",
@@ -896,6 +1531,27 @@
       }
     },
     {
+      "src": "/db/cards/cardlib",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/cardlib.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/db/chars/collect",
       "has": [
         {
@@ -908,6 +1564,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/collect.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/db/chars/collect",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/collect.html",
@@ -942,6 +1619,27 @@
       }
     },
     {
+      "src": "/db/songs/karaoke",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/karaoke.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/db/mysekai/dolls",
       "has": [
         {
@@ -954,6 +1652,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/dolls.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/db/mysekai/dolls",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/dolls.html",
@@ -988,6 +1707,27 @@
       }
     },
     {
+      "src": "/me/help/whatsnew",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/whatsnew.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/event/wl/wl3pow",
       "has": [
         {
@@ -1000,6 +1740,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/wl3pow.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/event/wl/wl3pow",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/wl3pow.html",
@@ -1034,6 +1795,27 @@
       }
     },
     {
+      "src": "/db/story/comics",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/comics.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/tool/gacha/plan",
       "has": [
         {
@@ -1046,6 +1828,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/plan.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/tool/gacha/plan",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/plan.html",
@@ -1080,6 +1883,27 @@
       }
     },
     {
+      "src": "/tool/gacha/shop",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/shop.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/tool/make/chart",
       "has": [
         {
@@ -1092,6 +1916,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/chart.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/tool/make/chart",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/chart.html",
@@ -1126,6 +1971,27 @@
       }
     },
     {
+      "src": "/me/profile/rate",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/rate.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/me/help/updates",
       "has": [
         {
@@ -1138,6 +2004,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/updates.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/me/help/updates",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/updates.html",
@@ -1172,6 +2059,27 @@
       }
     },
     {
+      "src": "/me/help/credits",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/credits.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/me/help/android",
       "has": [
         {
@@ -1184,6 +2092,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/android.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/me/help/android",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/android.html",
@@ -1218,6 +2147,27 @@
       }
     },
     {
+      "src": "/me/help/windows",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/windows.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/event/schedule",
       "has": [
         {
@@ -1230,6 +2180,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/calendar.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/event/schedule",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/calendar.html",
@@ -1264,6 +2235,27 @@
       }
     },
     {
+      "src": "/event/wl/wlsup",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/wlsup.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/db/chars/cos3d",
       "has": [
         {
@@ -1276,6 +2268,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/cos3d.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/db/chars/cos3d",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/cos3d.html",
@@ -1310,6 +2323,27 @@
       }
     },
     {
+      "src": "/me/help/status",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/status.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/event/car/bot",
       "has": [
         {
@@ -1322,6 +2356,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/bot.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/event/car/bot",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/bot.html",
@@ -1356,6 +2411,27 @@
       }
     },
     {
+      "src": "/db/cards/art",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/art.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/db/songs/ost",
       "has": [
         {
@@ -1368,6 +2444,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/ost.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/db/songs/ost",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/ost.html",
@@ -1402,6 +2499,27 @@
       }
     },
     {
+      "src": "/event/event",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/event.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/me/help/res",
       "has": [
         {
@@ -1414,6 +2532,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/res.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/me/help/res",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/res.html",
@@ -1448,6 +2587,27 @@
       }
     },
     {
+      "src": "/me/help/mac",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/mac.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/today/favs",
       "has": [
         {
@@ -1460,6 +2620,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/favs.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/today/favs",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/favs.html",
@@ -1494,6 +2675,27 @@
       }
     },
     {
+      "src": "/event/rank",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/rank.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/db/mysekai",
       "has": [
         {
@@ -1506,6 +2708,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/fixtures.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/db/mysekai",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/fixtures.html",
@@ -1540,6 +2763,27 @@
       }
     },
     {
+      "src": "/tool/gacha",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/gachasim.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/me/profile",
       "has": [
         {
@@ -1552,6 +2796,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/profile.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/me/profile",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/profile.html",
@@ -1586,6 +2851,27 @@
       }
     },
     {
+      "src": "/me/account",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/account.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/me/help/qa",
       "has": [
         {
@@ -1598,6 +2884,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/qa.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/me/help/qa",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/qa.html",
@@ -1632,6 +2939,27 @@
       }
     },
     {
+      "src": "/event/car",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/car.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/tool/calc",
       "has": [
         {
@@ -1644,6 +2972,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/calc.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/tool/calc",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/calc.html",
@@ -1678,6 +3027,27 @@
       }
     },
     {
+      "src": "/tool/make",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/b30.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/tool/play",
       "has": [
         {
@@ -1690,6 +3060,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/guesswho.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/tool/play",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/guesswho.html",
@@ -1724,6 +3115,27 @@
       }
     },
     {
+      "src": "/event/wl",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/wl3.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/db/cards",
       "has": [
         {
@@ -1736,6 +3148,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/cards.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/db/cards",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/cards.html",
@@ -1770,6 +3203,27 @@
       }
     },
     {
+      "src": "/db/chars",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/chars.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/db/songs",
       "has": [
         {
@@ -1782,6 +3236,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/songs.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/db/songs",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/songs.html",
@@ -1816,6 +3291,27 @@
       }
     },
     {
+      "src": "/db/story",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/story.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/db/items",
       "has": [
         {
@@ -1828,6 +3324,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/materials.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/db/items",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/materials.html",
@@ -1862,6 +3379,27 @@
       }
     },
     {
+      "src": "/me/help",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/tut.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/event",
       "has": [
         {
@@ -1874,6 +3412,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/hubEvent.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/event",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/hubEvent.html",
@@ -1908,6 +3467,27 @@
       }
     },
     {
+      "src": "/tool",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/hubTool.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/db",
       "has": [
         {
@@ -1920,6 +3500,27 @@
         {
           "type": "query",
           "key": "s"
+        }
+      ],
+      "dest": "/share/hubDb.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/db",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
         }
       ],
       "dest": "/share/hubDb.html",
@@ -1946,6 +3547,71 @@
         }
       ],
       "dest": "/share/hubMe.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/me",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/hubMe.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/(?<pg>[A-Za-z0-9_]+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(?:[Dd]iscordbot|[Tt]witterbot|[Ff]acebookexternalhit|line-poker|[Tt]elegram[Bb]ot|[Ll]inked[Ii]n[Bb]ot|[Ss]lackbot-[Ll]ink[Ee]xpanding|[Ww]hats[Aa]pp|[Bb]luesky [Cc]ardyb).*"
+        }
+      ],
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        }
+      ],
+      "dest": "/share/$pg.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/(?<pg>[A-Za-z0-9_]+)",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/$pg.html",
       "check": true,
       "headers": {
         "cache-control": "private, no-store",
@@ -3178,7 +4844,14 @@
       }
     },
     {
-      "src": "/(.*)",
+      "src": "/((?:today|event|db|tool|me)(?:/[A-Za-z0-9_]+){1,2})/",
+      "status": 308,
+      "headers": {
+        "Location": "/$1"
+      }
+    },
+    {
+      "src": "/today(?:/(?:favs(?:/(?:notices))?))?",
       "dest": "/app.html",
       "headers": {
         "cache-control": "public, max-age=0, must-revalidate",
@@ -3187,6 +4860,76 @@
         "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
         "x-frame-options": "SAMEORIGIN",
         "x-robots-tag": "noai, noimageai"
+      }
+    },
+    {
+      "src": "/event(?:/(?:schedule(?:/(?:distrib|gacha|lives|sched|news))?|rank(?:/(?:accuracy|analysis|borderdb|lookup))?|event(?:/(?:evinfo|jpnow|recap))?|wl(?:/(?:wl3pow|wlsup))?|car(?:/(?:bot))?))?",
+      "dest": "/app.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noai, noimageai"
+      }
+    },
+    {
+      "src": "/db(?:/(?:cards(?:/(?:bonuscards|skillmult|cardlib|art))?|mysekai(?:/(?:bdayparty|mstalk|dolls))?|chars(?:/(?:costumes|collect|cos3d))?|songs(?:/(?:karaoke|ost))?|items(?:/(?:exchanges))?|story(?:/(?:comics))?))?",
+      "dest": "/app.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noai, noimageai"
+      }
+    },
+    {
+      "src": "/tool(?:/(?:make(?:/(?:wallpaper|mystudio|namecard|songcard|stickers|chart))?|calc(?:/(?:teampower|deckpro))?|play(?:/(?:guessjacket))?|gacha(?:/(?:plan|shop))?))?",
+      "dest": "/app.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noai, noimageai"
+      }
+    },
+    {
+      "src": "/me(?:/(?:help(?:/(?:assistant|whatsnew|android|credits|updates|windows|status|mac|res|qa))?|account(?:/(?:settings|admin))?|profile(?:/(?:haruki|rate))?))?",
+      "dest": "/app.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noai, noimageai"
+      }
+    },
+    {
+      "src": "/(?:hubCom|home)",
+      "dest": "/app.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "camera=(), microphone=(self), geolocation=(), payment=()",
+        "x-frame-options": "SAMEORIGIN",
+        "x-robots-tag": "noai, noimageai"
+      }
+    },
+    {
+      "src": "/(.*)",
+      "status": 404,
+      "dest": "/404.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "x-robots-tag": "noindex"
       }
     }
   ]

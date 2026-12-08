@@ -17389,5 +17389,8 @@
 "在「我的帳號」的「Email 通知」設定信箱：Google 登入的信箱一鍵採用，其他信箱點驗證信確認後才會寄": "Set an address under 「Email 通知」 in My Account: Google-login addresses apply in one click, others after confirming the verification mail",
 "偵測訂閱與排程提醒可以寄到信箱，可選要收哪些類別；預設關閉": "Watch alerts and schedule reminders can be emailed, per category; off by default",
 "每封信都附一鍵取消連結，不必登入": "Every mail has a one-click unsubscribe link, no login needed",
-"在「我的帳號」的「Email 通知」設定信箱：Google 登入的信箱一鍵採用，其他信箱點驗證信確認後才會寄。偵測訂閱與排程提醒可以寄到信箱，可選要收哪些類別；預設關閉。每封信都附一鍵取消連結，不必登入。": "Set an address under 「Email 通知」 in My Account: Google-login addresses apply in one click, others after confirming the verification mail. Watch alerts and schedule reminders can be emailed, per category; off by default. Every mail has a one-click unsubscribe link, no login needed."
+"在「我的帳號」的「Email 通知」設定信箱：Google 登入的信箱一鍵採用，其他信箱點驗證信確認後才會寄。偵測訂閱與排程提醒可以寄到信箱，可選要收哪些類別；預設關閉。每封信都附一鍵取消連結，不必登入。": "Set an address under 「Email 通知」 in My Account: Google-login addresses apply in one click, others after confirming the verification mail. Watch alerts and schedule reminders can be emailed, per category; off by default. Every mail has a one-click unsubscribe link, no login needed.",
+"目前離線：這份資料還沒存到這台裝置，連上網路後會自動載入。點此重試": "You're offline and this data isn't saved on this device yet. It will load automatically once you're back online. Tap to retry",
+"連線不穩，資料沒有載到。點此重試": "The connection is unstable and the data didn't load. Tap to retry",
+"連線不穩，資料沒有載到，2 秒後自動重試…": "The connection is unstable and the data didn't load. Retrying in 2 seconds…"
 }

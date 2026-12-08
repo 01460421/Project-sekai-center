@@ -141,7 +141,7 @@ export function discMembers() {
       return {
         // 歌曲清單還在載入時先不放「接下來你可能需要」：列表晚到會把它往下推（CLS 0.3）
         nextSteps, hasNext: nextSteps.length > 0 && !this.HUBS[s.page] && !(s.page === 'songs' && !(s.songs || []).length),
-        navPins: pins.map(id => ({ id, name: this.famLabel(id) && this.famOf(id) === id ? this.famLabel(id) : this.PAGES[id][0] })), hasPins: pins.length > 0,
+        navPins: pins.map(id => ({ id, href: this._navHref ? this._navHref(id) : '#', name: this.famLabel(id) && this.famOf(id) === id ? this.famLabel(id) : this.PAGES[id][0] })), hasPins: pins.length > 0,
         spotOn: !!spotId && !rolesOn, spot: spotId ? { id: spotId, name: this.discName(spotId), say: NEW_SAY[spotId] || '' } : { id: '', name: '', say: '' },
         rolesOn, roleBtns: ROLES.map(([v, n, d]) => ({ v, n, d, on: roles.includes(v) ? 'true' : 'false' })),
         onNextGo: e => { const p = e.currentTarget.dataset.p; if (p === 'cmd') this.openCmd(); else this.go(p); },

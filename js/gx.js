@@ -24,8 +24,8 @@ const CSS = `
 :root.gx .subtab:is([aria-selected="true"],[aria-current="page"]) .ix{font-size:0;display:inline-block;width:14px;height:14px;vertical-align:-2px;background:var(--gx-logo) center/contain no-repeat}
 :root.gx .side-nav::after{content:"";display:block;flex:none;height:104px;margin-top:auto;padding-top:12px;background:var(--gx-sd) center bottom/auto 96px no-repeat;
   animation:gxBob 3.6s ease-in-out infinite;pointer-events:none}
-:root.gx .side-nav button[aria-current="page"]{position:relative}
-:root.gx .side-nav button[aria-current="page"]::after{content:"";width:16px;height:16px;margin-left:auto;flex:none;background:var(--gx-logo) center/contain no-repeat}
+:root.gx .side-nav :is(button,a:where([data-p]))[aria-current="page"]{position:relative}
+:root.gx .side-nav :is(button,a:where([data-p]))[aria-current="page"]::after{content:"";width:16px;height:16px;margin-left:auto;flex:none;background:var(--gx-logo) center/contain no-repeat}
 @media (min-width:901px){:root.gx .app-head::before{content:"";width:38px;height:38px;flex:none;margin-right:-2px;background:var(--gx-sd) center bottom/contain no-repeat}}
 :root.gx .empty::before{content:"";display:block;width:76px;height:61px;margin:0 auto 10px;background:var(--gx-sd2) center/contain no-repeat}
 :root.vv-gap:not(.vv-fix) :is(.dock,#appToTop,#appReloadFab,.hp-fab,.hp-tip){translate:0 var(--vv-gap,0px)}
@@ -376,7 +376,7 @@ function tplBoot() {
 export function boot(app) {
   if (APP) return; APP = app; swFill(true); oshiBoot();
   try { tplBoot(); } catch (e) {}
-  import(new URL('/js/overlay.js?v=38740f9b94', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 浮動層協調：彈窗排隊（一次一個、一次造訪最多兩個）＋底部浮動元件自動錯開
+  import(new URL('/js/overlay.js?v=6bb891e725', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 浮動層協調：彈窗排隊（一次一個、一次造訪最多兩個）＋底部浮動元件自動錯開
   // 錯誤訊息（講清楚原因＋重試／回報）與離線提示：包住主程式的 _toast，主程式本身不加字
   const em = import(new URL('/js/errmsg.js?v=f58e7e6853', location.origin).href).then(m => { m.mount(app); return m; });
   em.catch(() => {});
@@ -408,8 +408,8 @@ export function boot(app) {
   });
   petSync();
   later(() => import(new URL('/js/report.js?v=138de902cc', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 站內「回報問題」：表單、診斷資訊收集、後台「使用者回報」分頁
-  import(new URL('/js/tips.js?v=fa6f149e59', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新功能小提示（播放器曲庫、劇情閱讀器、練歌房、快速開關旁的小氣泡）＋首頁「這週新功能」卡片
-  import(new URL('/js/rate.js?v=c293dc5a98', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 全站滿意度評分：常來的人才自動問一次（js/overlay.js 排隊、低優先）、快速開關「給網站評分」、後台「滿意度」分頁
+  import(new URL('/js/tips.js?v=c0cff1105a', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新功能小提示（播放器曲庫、劇情閱讀器、練歌房、快速開關旁的小氣泡）＋首頁「這週新功能」卡片
+  import(new URL('/js/rate.js?v=f7b0daa2c0', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 全站滿意度評分：常來的人才自動問一次（js/overlay.js 排隊、低優先）、快速開關「給網站評分」、後台「滿意度」分頁
   import(new URL('/js/tabbar.js?v=94bc07bb3e', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 分頁籤不再橫滑：全部列出（手機格子＋「目前：○○ 切換」收合條）、圖示、分組（.subtabs、後台分頁、data-tabbar）
 
   if (window.__atest) setTimeout(() => import(new URL('/js/audiotest.js?v=2a7cd17bfa', location.origin).href).then(m => m.run(app)).catch(() => {}), 1500);   // 播放診斷（iPad 播不出聲時用）

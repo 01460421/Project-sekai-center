@@ -60,8 +60,10 @@ if (vc) {
     if (r.check !== true) bad.push('vercel.json：share 路由要 check:true，檔案不存在時才會落回原路由');
     if (isPath ? !/\(\?<pg>/.test(r.src || '') : !(r.has || []).some(h => h.type === 'query' && h.key === 'page' && /\(\?<pg>/.test(h.value || ''))) bad.push('vercel.json：share 路由要把頁名抓進命名群組 pg（query page 或 src 路徑）');
     const ua = (r.has || []).find(h => h.type === 'header' && h.key === 'user-agent');
-    if (!ua) bad.push('vercel.json：share 路由的 has 要有 user-agent 條件（不然一般瀏覽器也會拿到 share 頁）');
-    else if (/googlebot/i.test(ua.value)) bad.push('vercel.json：share 路由不該放 Googlebot');
+    // 另一種：missing 的 user-agent 是 Mozilla（curl、wget 這類不是瀏覽器的才拿 share 頁；瀏覽器、冒充瀏覽器的爬蟲 UA 都有 Mozilla）
+    const notBrowser = (r.missing || []).some(m => m.type === 'header' && m.key === 'user-agent' && /Mozilla/.test(m.value || ''));
+    if (!ua && !notBrowser) bad.push('vercel.json：share 路由的 has 要有 user-agent 條件，或 missing 一般瀏覽器的 UA（不然一般瀏覽器也會拿到 share 頁）');
+    else if (ua && /googlebot/i.test(ua.value)) bad.push('vercel.json：share 路由不該放 Googlebot');
     if (first >= 0 && si > first) bad.push('vercel.json：share 路由要放在 "/"、"/app"、"/app.html" 之前');
     if (!(r.missing || []).some(m => m.type === 'query' && m.key === 's')) bad.push('vercel.json：share 路由要有 missing query s（share 頁的 meta refresh 帶 s=1 回主站，沒有這條會無限迴圈）');
     if (!/no-store/.test((r.headers || {})['cache-control'] || '')) bad.push('vercel.json：share 路由（依 UA 改寫）要 no-store，免得 CDN 把爬蟲那份快取給真人');
