@@ -163,6 +163,7 @@ jobs:
       # 新卡、新家具每週都有，人手寫的 en.json／ja.json 跟不上。內容沒變就不寫檔；失敗只略過。
       - name: 重建英日介面的名稱對照
         run: |
+          python3 tools/build-i18n-official.py || echo "素材、卡池名稱對照（要抓英文服與日服 master）更新失敗,本輪沿用上一版"
           python3 tools/build-i18n-names.py && python3 tools/build-i18n.py || echo "名稱對照更新失敗,本輪略過"
 
       - name: 重建 sitemap（只在分頁有增減時變動）
@@ -173,4 +174,4 @@ jobs:
       # main 的戳記檢查因此變紅（2026-09-28 那次蓋掉了 data-built.js、support-events.js 的戳記）。
       # build-db-index.py 也寫 mysekai-events.js、support-events.js、data-built.js，以前漏在清單外（每天產生後被丟掉），一起補上。
       - name: 提交變更
-        run: bash tools/commit-data.sh "曲庫資料 $(date -u '+%Y-%m-%d')" data/ep-songs.js data/ep-song-windows.js data/song-bpm.js data/song-meta.js data/songs-index.js data/song-alias.js data/karaoke-index.js data/karaoke-yt.js css/fonts.css css/fonts-rounded.css data/lives-index.js data/fixtures-index.js data/stories-index.js data/mysekai-talks-index.js data/mysekai-events.js data/support-events.js data/data-built.js data/lives-index-jp.js data/fixtures-index-jp.js data/stories-index-jp.js data/mysekai-studio.js data/mysekai-talks-index-jp.js data/mysekai-events-jp.js data/support-events-jp.js data/data-built-jp.js data/cards-index.js data/cards-index-jp.js data/card-sigs.js data/cards-extra.js data/cards-extra-jp.js data/bday-party.js data/bday-party-jp.js data/event-art.js data/event-art-jp.js data/costumes.js data/costume3d.js data/card-params.js data/card-params-jp.js data/team-power.js data/team-power-jp.js data/live2d-models.js data/pet-lines.js data/sticker-ja.js data/exchanges.js tools/i18n/names.json data/i18n-en.js data/i18n-ja.js sitemap.xml
+        run: bash tools/commit-data.sh "曲庫資料 $(date -u '+%Y-%m-%d')" data/ep-songs.js data/ep-song-windows.js data/song-bpm.js data/song-meta.js data/songs-index.js data/song-alias.js data/karaoke-index.js data/karaoke-yt.js tools/i18n/names-net.json css/fonts.css css/fonts-rounded.css data/lives-index.js data/fixtures-index.js data/stories-index.js data/mysekai-talks-index.js data/mysekai-events.js data/support-events.js data/data-built.js data/lives-index-jp.js data/fixtures-index-jp.js data/stories-index-jp.js data/mysekai-studio.js data/mysekai-talks-index-jp.js data/mysekai-events-jp.js data/support-events-jp.js data/data-built-jp.js data/cards-index.js data/cards-index-jp.js data/card-sigs.js data/cards-extra.js data/cards-extra-jp.js data/bday-party.js data/bday-party-jp.js data/event-art.js data/event-art-jp.js data/costumes.js data/costume3d.js data/card-params.js data/card-params-jp.js data/team-power.js data/team-power-jp.js data/live2d-models.js data/pet-lines.js data/sticker-ja.js data/exchanges.js tools/i18n/names.json data/i18n-en.js data/i18n-ja.js sitemap.xml

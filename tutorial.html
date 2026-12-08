@@ -136,6 +136,8 @@
 <link rel="stylesheet" href="./css/polish.css?v=19859b513c">
 </head>
 <body>
+<script>/* 英日介面的人點進舊頁：頂部提示這頁只有中文，附新版對應頁的連結（站內入口在英日介面已由 js/i18n.js 改指向新版）；嵌在站內的 iframe（?embed=）不顯示 */
+(function(){try{if(window.top!==window||/[?&]embed=/.test(location.search))return;var q=new URLSearchParams(location.search).get('lang'),l=q||localStorage.getItem('sekai-lang')||'';if(!l&&/^(en|ja)/i.test(navigator.language||''))l=navigator.language.slice(0,2).toLowerCase();if(l!=='en'&&l!=='ja')return;var to='/me/help',d=document.createElement('div');d.setAttribute('role','note');d.setAttribute('lang',l);d.style.cssText='position:relative;z-index:9999;padding:10px 16px;background:#1f2a44;color:#fff;font:14px/1.5 system-ui,sans-serif;text-align:center';d.innerHTML=l==='ja'?'このページは旧版で、中国語のみです。<a href="'+to+'?lang=ja" style="color:#9fd0ff;font-weight:700">新しい版を日本語で開く →</a>':'English is not available on this legacy page. <a href="'+to+'?lang=en" style="color:#9fd0ff;font-weight:700">Open the new version in English →</a>';document.body.insertBefore(d,document.body.firstChild);}catch(e){}})();</script>
 <nav>
     <span class="nav-home">教學大全</span>
     <a class="nav-link" href="#c-basic">基礎</a>
