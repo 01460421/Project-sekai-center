@@ -12,6 +12,7 @@
 import { aiFetch } from './relay.js';
 import { allowOrigin, corsHeaders, preflight } from './cors.js';
 import { handleDashboard } from './dashboard.js';
+import { sendMail, renderTest, mailTransport, mailStatus, ensureMailSchema, cleanEmail, unsubUrl, maskEmail } from './mail.js';
 import { listUsers, reviewUser, setAdmin, getUser, logAdmin, listAdminLog,
   logTool,
   listToolLog,
@@ -87,7 +88,7 @@ async function siteStats(db, env) {
     firstRow(db, `SELECT COUNT(*) AS total,
         SUM(created_at >= ?)         AS last_7d,
         SUM(mailed_at IS NULL AND no_mail = 0) AS unmailed,
-        SUM(mail_error IS NOT NULL)  AS mail_failed
+        SUM(mail_error IS NOT NULL AND mail_error NOT LIKE 'skip:%') AS mail_failed
       FROM events`, d7),
     firstRow(db, `SELECT COUNT(*) AS total, SUM(created_at >= ?) AS last_7d,
         SUM(tokens_in) AS tokens_in, SUM(tokens_out) AS tokens_out
@@ -818,6 +819,26 @@ export async function handleAdmin(req, env, url, user) {
       if (r.error) return json({ error: r.error, message: r.error === 'bad_value' ? '金鑰格式不對（10～400 字、不能有空白）' : r.error === 'no_session_secret' ? 'Worker 沒有 SESSION_SECRET，無法加密保存' : '不支援這個名稱' }, 400);
       await logAdmin(db, user.id, (body.value ? '設定 ' : '刪除 ') + body.name, '', 0, 0, { kind: 'secret' }).catch(() => {});
       return json({ ok: true, secrets: await listSecrets(env) });
+    }
+
+    /* 寄信狀態與「寄測試信給我」。收件人是管理員自己：先用「我的帳號」設定並驗證過的通知信箱，
+       沒有就用 Google 登入的信箱。測試信也算進每日額度。 */
+    if (p === '/admin/mail' && req.method === 'GET') return json({ mail: await mailStatus(env) });
+    if (p === '/admin/mail/test' && req.method === 'POST') {
+      const tr = mailTransport(env);
+      if (!tr) return json({ error: 'mail_off', message: '還沒設定寄信服務（GMAIL_* 或 RESEND_API_KEY）' }, 400);
+      await ensureMailSchema(db);
+      const mp = await db.prepare('SELECT email, verified_at FROM mail_prefs WHERE user_id = ?').bind(user.id).first();
+      const to = (mp && mp.verified_at && cleanEmail(mp.email)) || (user.google_sub ? cleanEmail(user.email) : '');
+      if (!to) return json({ error: 'no_address', message: '你的帳號沒有已驗證的信箱：先到「我的帳號」設定通知信箱。' }, 400);
+      let unsub = '';
+      try { unsub = await unsubUrl(env, user.id); } catch (e) { unsub = ''; }
+      const m = renderTest(env, tr, unsub);
+      const r = await sendMail(env, { to, subject: m.subject, html: m.html, text: m.text,
+        headers: unsub ? { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : undefined });
+      await logAdmin(db, user.id, '寄測試信', r.ok ? 'ok' : String(r.message || r.code).slice(0, 200), 0, 0, { kind: 'mail' }).catch(() => {});
+      if (!r.ok) return json({ error: 'send_failed', message: String(r.message || r.code || '寄送失敗').slice(0, 300), mail: await mailStatus(env) }, 502);
+      return json({ ok: true, to: maskEmail(to), transport: tr, mail: await mailStatus(env) });
     }
 
     if (p === '/admin/tasks' && req.method === 'GET') {

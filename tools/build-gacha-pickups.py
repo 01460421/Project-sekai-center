@@ -13,6 +13,7 @@ MASTER_SRV=jp 時改照 data/gachas-jp.js（tools/build-gachas-jp.py 產生的�
     python3 tools/build-gachas-jp.py && MASTER_SRV=jp python3 tools/build-gacha-pickups.py    # 日服版
     python3 tools/stamp-assets.py
 """
+import datetime
 import json
 import pathlib
 import re
@@ -63,6 +64,35 @@ def skill_summary(sk):
     return '・'.join(parts)
 
 
+# 台服 master 偶爾混進簡體字的卡池名（「[欢迎回来]★4成员自选Step-up招募」）：用常見簡體字對照表轉繁體。
+# 不用 OpenCC：它會把繁體名也改掉（「花里」→「花裏」、「周年」→「週年」）。表裡只放繁體不會出現的簡體字；
+# js/app.js 的 S2T 是同一張表（抽卡模擬在瀏覽器直接讀台服 master）。
+S2T = dict(zip('欢来员选择个们为这时间动乐团礼纪会场复满开发对环战声队际组级经验请让说语读写词刚还没虽从热门单买卖岁节庆运势钟终给绝专属优华丽梦镜铃连绘飞风长东车问闻听见观现实宝贝贵红绿蓝黄轻传达远进过园岛线条页题颜预顶顺须领头',
+               '歡來員選擇個們為這時間動樂團禮紀會場復滿開發對環戰聲隊際組級經驗請讓說語讀寫詞剛還沒雖從熱門單買賣歲節慶運勢鐘終給絕專屬優華麗夢鏡鈴連繪飛風長東車問聞聽見觀現實寶貝貴紅綠藍黃輕傳達遠進過園島線條頁題顏預頂順須領頭'))
+KANA = re.compile(r'[\u3040-\u30ff]')
+
+
+def zh_name(n):
+    """中文卡池名正規化（台服列表與台服 master 名稱都過一次）：簡體轉繁體、日文漢字「穂」改「穗」、
+    【】改成遊戲內的 []、中文旁邊的半形括號改全形（「福財護符招募(大)」→「福財護符招募（大）」）。
+    有假名的是日文原名（還沒有台服名稱的未來池），整串照原樣。"""
+    n = str(n or '')
+    if KANA.search(n):
+        return n
+    n = ''.join(S2T.get(ch, ch) for ch in n).replace('穂', '穗').replace('【', '[').replace('】', ']')
+    return re.sub(r'(?<=[\u3400-\u9fff])\(([^()]*)\)', r'（\1）', n)
+
+
+def same_day(s, ms, tol=3):
+    """表上的開始日（台灣時間 YYYY/MM/DD）跟 master 的 startAt（毫秒）差不到 tol 天才算同一期。"""
+    try:
+        y, mo, d = (int(x) for x in str(s).split('/'))
+        t = datetime.datetime(y, mo, d, tzinfo=datetime.timezone(datetime.timedelta(hours=8))).timestamp()
+        return abs(t - (ms or 0) / 1000) <= tol * 86400
+    except Exception:
+        return False
+
+
 def main():
     src = LIST.read_text(encoding='utf-8')
     m = re.search(r'export const GACHAS\s*=\s*(\[.*?\]);', src, re.S)
@@ -74,6 +104,7 @@ def main():
     else:
         jp_g, jp_c, jp_s = get_jp('gachas.json'), get_jp('cards.json'), get_jp('skills.json')
     g_by = {g['id']: g for g in jp_g}; g_by.update({g['id']: g for g in tw_g})
+    tw_by0 = {g['id']: g for g in tw_g}
     c_tw = {c['id']: c for c in tw_c}; c_jp = {c['id']: c for c in jp_c}
     s_by = {s['id']: s for s in jp_s}; s_by.update({s['id']: s for s in tw_s})
     out = {}
@@ -99,7 +130,29 @@ def main():
             if cid not in c_tw:
                 row.append(1)   # 台服還沒有
             cards.append(row)
-        out[gid] = {'n': mg.get('name', ''), 'cards': cards}
+        out[gid] = {'n': zh_name(mg.get('name', '')) if SRV != 'jp' and mg is tw_by0.get(int(gid)) else mg.get('name', ''), 'cards': cards}
+    if SRV != 'jp':
+        # 台服列表的卡池名：人工整理表（n）先正規化；台服 master 有這期就把官方名稱記在 mn（前端拿它當主名稱），
+        # 日服 master 的原名記在 jn（當副標，跟主名稱一樣就不記）。只動 GACHAS 這一段，DOLLS 等其他資料不碰。
+        tw_by = {g['id']: g for g in tw_g}
+        jp_by = {g['id']: g for g in jp_g}
+        for g in gachas:
+            g['n'] = zh_name(g.get('n', ''))
+            gid = str(g.get('id', ''))
+            tw, jp = (tw_by.get(int(gid)), jp_by.get(int(gid))) if gid.isdigit() else (None, None)
+            if tw and not same_day(g.get('s'), tw.get('startAt')):
+                tw = jp = None   # 表上的 id 填錯（例如 2026 新春那列填了 2027 新春的 878）：日期對不上就不套名稱
+            mn = zh_name(tw.get('name', '')) if tw else ''
+            jn = (jp or {}).get('name', '')
+            g.pop('mn', None); g.pop('jn', None)
+            if mn:
+                g['mn'] = mn
+            if jn and jn != (mn or g['n']):
+                g['jn'] = jn
+        new_src = src[:m.start(1)] + json.dumps(gachas, ensure_ascii=False) + src[m.end(1):]
+        if new_src != src:
+            LIST.write_text(new_src, encoding='utf-8')
+            print(f'更新 {LIST.name} 的卡池名稱（正規化＋台服 master 名稱 {sum(1 for g in gachas if g.get("mn"))} 期）')
     body = json.dumps(out, ensure_ascii=False, separators=(',', ':'))
     if SRV == 'jp':
         head = '/* 由 tools/build-gacha-pickups.py 產生,勿手改。日服卡池（data/gachas-jp.js）id → PU 卡:[卡id, 角色, 星級(9=生日), 屬性索引, 素材名, 卡名, 技能摘要] */\n'
