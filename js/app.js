@@ -411,6 +411,21 @@ class Component extends DCLogic {
     const base = '/' + this.SPACE_SLUG[gi] + '/' + (this.FAM_SLUG[fid] || fid);
     return p === fid ? base : base + '/' + p;
   }
+  /* 側欄、底部導覽的 <a href>：Ctrl／中鍵開新分頁、右鍵複製連結、爬蟲也找得到各頁；一般點擊由 onGo／onDock 攔下來走站內換頁 */
+  _navHref(p) {
+    if (this.EXTERNAL[p]) return '/' + this.EXTERNAL[p];
+    if (/^x_|^more$/.test(p)) return '#';
+    const jp = this.SRV === 'jp';
+    return this._pathMode() ? this.pathOf(p) + (jp ? '?srv=jp' : '') : location.pathname + '?page=' + p + (jp ? '&srv=jp' : '');
+  }
+  /* 一般左鍵點 <a>：攔下來走站內換頁；按著 Ctrl／⌘／Shift／Alt 或不是左鍵就交給瀏覽器（開新分頁、新視窗） */
+  _navClick(e) {
+    const a = e.currentTarget;
+    if (!a || a.tagName !== 'A') return true;
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || (e.button || 0) !== 0) return false;
+    if (e.preventDefault) e.preventDefault();
+    return true;
+  }
   pageOfPath(path) {
     const seg = String(path || '').split('/').filter(Boolean); if (!seg.length) return null;
     const gi = this.SPACE_SLUG.indexOf(seg[0]);
@@ -522,7 +537,7 @@ class Component extends DCLogic {
   }
   loadDisc() {
     if (this._discP) return this._discP;
-    this._discP = import('./js/discover.js?v=543d9e24a5').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
+    this._discP = import('./js/discover.js?v=27ff91730b').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
       .catch(() => { this._discP = null; });
     return this._discP;
   }
@@ -856,6 +871,8 @@ class Component extends DCLogic {
   }
 
   componentDidMount() {
+    try { const h = JSON.parse(localStorage.getItem('sekai-hero') || 'null'); if (h && h.e > Date.now() && this.SRV !== 'jp') this._heroGuess = h.u; } catch (e) {}
+    if ((this._readUrl().page || 'home') === 'home') this.loadEventArt();   // 首頁主視覺（LCP）的素材名稱：第一件事就抓，抓到馬上預載角色立繪
     setTimeout(() => this._subtabScroll(), 1200);   // 直接用網址開到後面的分頁時，也把選到的分頁籤捲進來
     this._bootDone(); this._imgFade(); this._vvGuard(); this._noStickyHover();
     this._mockReady = this._carMockInit();   // 只有本機開發（localhost）帶 ?carmock= 才有值；要在任何 API 呼叫之前
@@ -895,9 +912,11 @@ class Component extends DCLogic {
     const up = this._readUrl();
     if (up.page) sp = up.page;
     this._authErrFromUrl();
+    // ?q=…（404 頁的搜尋框、搜尋引擎的站內搜尋）：開站就打開搜尋面板並帶入關鍵字
+    try { const q0 = new URLSearchParams(location.search).get('q'); if (q0) setTimeout(() => { this.openCmd(); this.setState({ cmdq: q0.slice(0, 80) }); }, 400); } catch (e) {}
     // go() 會在換頁時清掉圖鑑類的搜尋，所以網址帶來的值要排在 go() 之後套
     // 這個執行環境的 setState 是同步的：先 setState({page}) 再 go()，go() 就看不出「換了頁」（最近前往、聚焦搜尋都靠它）
-    if (sp && this.PAGES[sp]) { this.go(sp, { silent: true }); delete up.page; if (Object.keys(up).length) this.setState(up); }
+    if (sp && this.PAGES[sp]) { this.go(sp, { silent: true }); delete up.page; if (Object.keys(up).length) this.setState(up); if (up.songId) { this.loadSongBpm(); this.loadSongMeta(); } }
     // 首頁右半的遊戲通知要公告資料；延後一點抓，先讓活動與排名先畫出來
     if (this.state.page === 'home') this._idle(() => { if (this.state.page === 'home') this.loadNews(); });
     // 返回鍵：照網址把分頁與篩選還原，不再另推一筆歷史
@@ -907,7 +926,7 @@ class Component extends DCLogic {
       const u = this._readUrl(); const pg = u.page || 'home'; delete u.page;
       const sv = (this._scrollPos || {})[pg];
       this.go(pg, { silent: true, keepScroll: !!sv });
-      if (Object.keys(u).length) this.setState(u);
+      if (Object.keys(u).length) this.setState(u); if (u.songId) { this.loadSongBpm(); this.loadSongMeta(); }
       // 還原離開時的捲動位置與已載入的筆數（資料是非同步的，多試一次）
       if (sv) { if (sv.dbN && this.DB_PAGES.includes(pg)) this.setState({ dbN: sv.dbN }); [60, 450].forEach(ms => setTimeout(() => { try { window.scrollTo({ top: sv.y }); } catch (e) {} }, ms)); }
     };
@@ -1604,7 +1623,7 @@ class Component extends DCLogic {
     }, { passive: true, capture: true });
     // 底部導覽列、分頁籤、開關、主要按鈕：輕震一下
     document.addEventListener('click', e => {
-      const el = e.target && e.target.closest ? e.target.closest('.dock-bar button, [role="tab"], [role="switch"], input[type="checkbox"], .set-btn, [aria-pressed]') : null;
+      const el = e.target && e.target.closest ? e.target.closest('.dock-bar [data-p], [role="tab"], [role="switch"], input[type="checkbox"], .set-btn, [aria-pressed]') : null;
       if (el && !(el.closest && el.closest('#scHap'))) this._haptic(8);
     }, true);
   }
@@ -1670,6 +1689,16 @@ class Component extends DCLogic {
     try {
       if (localStorage.getItem('sekai-survey-done')) return false;
       const later = +localStorage.getItem('sekai-survey-later') || 0;
+      /* 這次造訪不會讓它出來的就一開始不畫（js/overlay.js：第一次來只出引導、一次造訪只出一個提示、英日瀏覽器先等語言提示）：
+         以前先畫在首頁最上面，開站兩三秒後才被收掉，整頁往上跳 190px（手機 CLS 0.2），等輪到又跳回來 */
+      if (this._svGate == null) {
+        let v = 0; try { v = +(JSON.parse(localStorage.getItem('sekai-rate') || '{}').vis) || 0; } catch (e) {}
+        const ss = k => sessionStorage.getItem(k), o = JSON.parse(ss('sekai-ov') || 'null') || {}, nav = String(navigator.language || '').toLowerCase();
+        this._svGate = !(v + (ss('sekai-rate-s') ? 0 : 1) <= 1 && !localStorage.getItem('sekai-guide-hide') && !localStorage.getItem('sekai-hp-tip') && !later)
+          && !(o.def || []).includes('survey') && !((o.n || 0) >= 1 && !(o.ids || []).includes('survey'))
+          && !(/^(en|ja)/.test(nav) && !localStorage.getItem('sekai-lang') && !localStorage.getItem('sekai-ov-lh'));
+      }
+      if (!this._svGate) return false;
       return Date.now() - later > 7 * 864e5;   // 「之後再說」一週內不再出現
     } catch (e) { return false; }
   }
@@ -2342,7 +2371,7 @@ class Component extends DCLogic {
   _skinCss() {
     if (!/(?:^|\s)(?:skin-|style-ensemble)/.test(document.documentElement.className)) return;
     let l = document.getElementById('sc-skins');
-    if (!l) { l = document.createElement('link'); l.id = 'sc-skins'; l.rel = 'stylesheet'; l.href = './css/skins.css?v=58fac08f8d'; }
+    if (!l) { l = document.createElement('link'); l.id = 'sc-skins'; l.rel = 'stylesheet'; l.href = './css/skins.css?v=3986081d51'; }
     if (l.parentNode !== document.body || l.nextElementSibling) document.body.appendChild(l);
   }
   // 分頁 icon、主畫面 icon 與 PWA manifest 跟著版本（開站時由 app.html 頁首的小腳本先換一次）；各版的檔名都是 icon-<版本>…
@@ -5778,9 +5807,16 @@ class Component extends DCLogic {
      不是正式期數，讀進來就濾掉（建置端 tools/build-event-info.py、build-jp-now.py 用同一套判斷） */
   isTestEv(e) { return !!e && (/テスト|\btest\b/i.test(e.name || '') || /test/.test(e.assetbundleName || e.assetbundle_name || '')); }
   /* 台服 master 的單一檔：先 Haruki，404／網路錯誤／空陣列就改抓 Sekai-World 同名檔；兩邊都失敗才丟錯 */
+  /* Haruki TC 沒有的表（2026/12 逐一確認 404）：直接抓 Sekai-World，不再每次開站先撞一個 404。
+     兩邊都 404 的表（例如台服還沒有的 eventShuffleUnitBonuses）記一天，期間不再請求，直接當成沒有這張表 */
+  TDB_SW_ONLY = ['userInformations.json', 'mobCharacters.json'];
   tdbJson(file) {
-    const sw = () => fetch(this.TDB_SW + '/' + file).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
-    return fetch(this.TDB + '/' + file).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    const NK = 'sekai-404:' + file;
+    try { if (Date.now() - (+localStorage.getItem(NK) || 0) < 864e5) return Promise.reject(new Error('HTTP 404')); } catch (e) {}
+    let h404 = this.TDB_SW_ONLY.includes(file);   // 兩邊都明確回 404 才記（網路斷掉不算）
+    const sw = () => fetch(this.TDB_SW + '/' + file).then(r => { if (r.status === 404 && h404) try { localStorage.setItem(NK, '' + Date.now()); } catch (e) {} if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    if (h404) return sw();
+    return fetch(this.TDB + '/' + file).then(r => { h404 = r.status === 404; if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(d => (Array.isArray(d) && !d.length) ? sw().catch(() => d) : d, () => sw());
   }
   async dbRun(key, task, retried) {
@@ -5790,13 +5826,22 @@ class Component extends DCLogic {
       const v = await task();
       this.setState({ [key]: v, dbLoad: '' });
     } catch (e) {
-      const why = (e && e.message) || '原因不明';
+      /* 給人看的說明，不再把原始錯誤（Failed to fetch dynamically imported module: https://…）整串貼出來：
+         離線就說離線、等連上網路自動重載；連線錯誤說連線不穩；其他只留 HTTP 狀態碼 */
+      const raw = String((e && e.message) || ''), code = (/HTTP \d+/.exec(raw) || [])[0];
+      if (navigator.onLine === false) {
+        this.setState({ dbLoad: '', dbErr: '目前離線：這份資料還沒存到這台裝置，連上網路後會自動載入。點此重試' });
+        const on = () => { removeEventListener('online', on); if (!this.state[key] && this.state.dbErr) this.dbRun(key, task, true); };
+        addEventListener('online', on);
+        return;
+      }
+      const net = !code && /fetch|network|load failed|import/i.test(raw);
       if (!retried) {   // 行動網路瞬斷很常見：先自己重試一次，再把錯誤交給使用者
-        this.setState({ dbLoad: '', dbErr: '資料載入失敗（' + why + '），2 秒後自動重試…' });
+        this.setState({ dbLoad: '', dbErr: net ? '連線不穩，資料沒有載到，2 秒後自動重試…' : '資料載入失敗（' + (code || '原因不明') + '），2 秒後自動重試…' });
         setTimeout(() => { if (!this.state[key] && this.state.dbErr) this.dbRun(key, task, true); }, 2000);
         return;
       }
-      this.setState({ dbLoad: '', dbErr: '資料載入失敗（' + why + '），點此重試' });
+      this.setState({ dbLoad: '', dbErr: net ? '連線不穩，資料沒有載到。點此重試' : '資料載入失敗（' + (code || '原因不明') + '），點此重試' });
     }
   }
   loadChars() {
@@ -5975,7 +6020,7 @@ class Component extends DCLogic {
   /* 兌換所總覽：程式 js/exchanges.js＋資料 data/exchanges.js，進頁才載 */
   loadExchanges() {
     return this.dbRun('exch', async () => {
-      const [m, js] = await Promise.all([import(scData('exchanges.js')), this.exView ? null : import('./js/exchanges.js?v=d3ca7c3c8f')]);
+      const [m, js] = await Promise.all([import(scData('exchanges.js')), this.exView ? null : import('./js/exchanges.js?v=caec3ac942')]);
       if (js) Object.assign(this, js.exMembers.call(this));
       return { shops: m.EX_SHOPS || [], names: m.EX_NAMES || {} };
     });
@@ -6443,14 +6488,18 @@ class Component extends DCLogic {
     out.evRateSeedN = ((s.pdata || {}).seenCards || []).length;
     return out;
   }
+  /* 素材縮圖：台服獨有的素材（id ≥ 1000：通行證交換券、派對徽章、回響點數、劇場版交換幣…）日服素材庫與兩個鏡像都沒有圖
+     （2026/12 逐一確認 404），以前三個來源各撞一次 404 後留一個空框；直接給統一的素材佔位圖。其他的照舊，載不到由 js/sb-fallback.js 換鏡像、最後一樣換佔位圖 */
+  MAT_PH = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='6' width='52' height='52' rx='14' fill='%238b93ac' fill-opacity='.16'/%3E%3Cpath d='M21 27l11-9 11 9-11 19z' fill='none' stroke='%238b93ac' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M21 27h22' stroke='%238b93ac' stroke-width='3'/%3E%3C/svg%3E";
+  matImg(id) { return +id >= 1000 ? this.MAT_PH : this.ASSET + '/thumbnail/material/material' + id + '.webp'; }
   /* 台服 master 自己混進的簡體字（「回响点数」「[欢迎回来]★4成员自选」）：讀進來就換成正體，英日詞典也用正體當鍵（tools/build-i18n-official.py 同一張表） */
   TC_FIX = [['回响点数', '回響點數'], ['欢迎回来', '歡迎回來'], ['成员自选', '成員自選']];
   tcFix(t) { t = String(t || ''); this.TC_FIX.forEach(([a, b]) => { if (t.includes(a)) t = t.split(a).join(b); }); return t; }
   loadMats() {
     return this.dbRun('mats', async () => {
       const [a, b] = await Promise.all([this.dbGet('materials'), this.dbGet('mysekaiMaterials')]);
-      const rows = (a || []).map(x => ({ id: 'm' + x.id, name: this.tcFix(x.name), desc: x.flavorText || '', type: x.materialType || 'common',
-        img: this.ASSET + '/thumbnail/material/material' + x.id + '.webp', seq: x.seq || x.id }))
+      const rows = (a || []).map(x => ({ id: 'm' + x.id, name: this.tcFix(x.name), desc: this.tcFix(x.flavorText), type: x.materialType || 'common',
+        img: this.matImg(x.id), seq: x.seq || x.id }))
         .concat((b || []).map(x => ({ id: 'k' + x.id, name: x.name || '', desc: x.description || '', type: 'mysekai',
           rarity: +String(x.mysekaiMaterialRarityType || '').replace(/\D/g, '') || 0,
           img: this.ASSET + '/mysekai/thumbnail/material/' + x.iconAssetbundleName + '.webp', seq: 1e6 + (x.seq || x.id) })));
@@ -6530,7 +6579,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=523eaa122b').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=5c5bba37d8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=a98cb6057f').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=5c5bba37d8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -7472,7 +7521,7 @@ class Component extends DCLogic {
       if (t === 'jewel') return { n: '水晶', img: AS + '/thumbnail/common_material/jewel.webp', thumb: true, q: x };
       if (t === 'coin') return { n: '金幣', img: AS + '/thumbnail/common_material/coin.webp', thumb: true, q: x };
       if (t === 'skill_practice_ticket') return { n: tk[id] || ('技能升級譜 #' + id), img: AS + '/thumbnail/skill_practice_ticket/ticket' + id + '.webp', thumb: true, q: x };
-      if (t === 'material') return { n: mn[id] || ('素材 #' + id), img: AS + '/thumbnail/material/material' + id + '.webp', thumb: true, q: x };
+      if (t === 'material') return { n: mn[id] || ('素材 #' + id), img: this.matImg(id), thumb: true, q: x };
       if (t === 'player_frame') { const f = pf[id] || []; return { n: (f[0] || '頭像框') + (f[1] ? ' · ' + (this.charName(f[1]) || '#' + f[1]) : ''), img: f[1] ? this.charaSd(f[1]) : '', thumb: !!f[1], q: '' }; }
       return { n: t + ' #' + id, img: '', thumb: false, q: x }; };
     out.eiRewards = tiers.map(t => ({ rank: t[0] === t[1] ? '第 ' + this.n(t[0]) + ' 名' : this.n(t[0]) + ' – ' + this.n(t[1]) + ' 名', top: t[1] <= 10, bg: t[1] <= 10 ? 'color-mix(in oklab,var(--accent) 7%,transparent)' : 'transparent', items: t[2].map(itemOf) }));
@@ -7918,9 +7967,20 @@ class Component extends DCLogic {
     this._evArtLoading = true;
     /* 先用每日建好的小檔（data/event-art(-jp).js，幾 KB）；以前每次開站都抓整份 master events.json（台服 1.5 MB） */
     (this.SRV === 'jp' ? import(scData('event-art-jp.js')) : import(scData('event-art.js'))).then(mod => {
-      const m = {}, ty = {};
-      Object.entries(mod.EVART || {}).forEach(([id, [abn, t]]) => { if (abn) m[id] = abn; if (t) ty[id] = t; });
+      const m = {}, ty = {}, now = Date.now() / 1000; let cur = null, nxt = 0;
+      Object.entries(mod.EVART || {}).forEach(([id, [abn, t, st]]) => { if (abn) m[id] = abn; if (t) ty[id] = t;
+        if (st && st <= now && (!cur || st > cur[2])) cur = [abn, t, st]; else if (st > now && (!nxt || st < nxt)) nxt = st; });
       if (!Object.keys(m).length) throw new Error('empty');
+      /* 首頁主視覺的角色立繪是 LCP：照開始時間先猜當期活動、馬上預載（以前要等活動 API 回來、首頁畫好才開始抓，慢速手機晚 3～4 秒），
+         也記進 localStorage，下次 app.html 的 <head> 一解析就能預載（到下一期開始前有效） */
+      if (cur && cur[0] && this.SRV !== 'jp') {
+        const u = this.ASSET + '/event/' + cur[0] + (cur[1] === 'world_bloom' ? '/screen/bg.webp' : '/screen/character.webp');
+        try { localStorage.setItem('sekai-hero', JSON.stringify({ u, e: (nxt || now + 864e3) * 1000 })); } catch (e) {}
+        this._heroGuess = u;
+        if (this.state.page === 'home' && !document.querySelector('link[rel=preload][href="' + u + '"]')) {
+          const l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = u; l.fetchPriority = 'high'; document.head.appendChild(l);
+        }
+      }
       this.setState({ evArt: m, evType: ty });
     }).catch(() => this.srvJson('events.json').then(list => {
       const m = {};
@@ -8100,7 +8160,7 @@ class Component extends DCLogic {
     const show = () => this.setState(Object.assign(pre, { page: p, sheet: false, cmdk: false, homeCfg: false }, opts && opts.patch), () => {
       // 側欄目前頁捲進視野（側欄長到要捲的時候才有感）；桌機進圖鑑頁直接聚焦搜尋框
       // 只捲側欄自己，而且要扣掉黏在頂端的 Logo＋搜尋列；以前用 scrollIntoView 會連帶把頂部捲出視野
-      try { const nav = !this.state.mobile && document.querySelector('.side-nav'), b = nav && nav.querySelector('button[data-p="' + (this.famOf(p) || p) + '"]');
+      try { const nav = !this.state.mobile && document.querySelector('.side-nav'), b = nav && nav.querySelector('[data-p="' + (this.famOf(p) || p) + '"]');
         if (b) { const nr = nav.getBoundingClientRect(), br = b.getBoundingClientRect(), top = nr.top + ((nav.querySelector('.side-top') || {}).offsetHeight || 0) + 8;
           if (br.top < top) nav.scrollTop -= top - br.top; else if (br.bottom > nr.bottom - 8) nav.scrollTop += br.bottom - nr.bottom + 8; } } catch (e) {}
       // 分頁籤橫滑（手機）：選到的那一顆捲到中間，不然像「收集室」這種排在後面的分頁進來時根本看不到
@@ -8173,6 +8233,7 @@ class Component extends DCLogic {
     if (!pathMode) q.set('page', s.page);
     if (this.SRV === 'jp') q.set('srv', 'jp');          // 分享出去的連結也停在日服
     if (s.dbPick && this.DB_PAGES.includes(s.page)) q.set('pick', s.dbPick.kind + ':' + s.dbPick.id);   // 圖鑑詳情也能分享
+    else if (s.songId && s.page === 'songs') q.set('pick', 'song:' + s.songId);   // 歌曲詳情跟卡片一樣：網址帶 ?pick=song:<id>，重新整理、分享都開同一首
     (this.URL_KEYS[s.page] || []).forEach(k => {
       const v = s[k], d = (this._urlDefaults || {})[k];
       if (v === undefined || v === null || String(v) === '' || String(v) === String(d === undefined || d === null ? '' : d)) return;
@@ -8230,6 +8291,7 @@ class Component extends DCLogic {
       if (!pg || !this.PAGES[pg]) return patch;
       patch.page = pg;
       const pk = q.get('pick'); if (pk && this.DB_PAGES.includes(pg)) { const [kind, id] = pk.split(':'); if (kind && id) patch.dbPick = { kind, id: /^\d+$/.test(id) ? +id : id }; }
+      else if (pk && pg === 'songs') { const m = /^(?:song|music):(\d+)$/.exec(pk); if (m) patch.songId = +m[1]; }   // ?pick=song:1（也認 music:1）
       (this.URL_KEYS[pg] || []).forEach(k => { if (!q.has(k)) return; const d = (this._urlDefaults || {})[k], raw = q.get(k); patch[k] = typeof d === 'number' || k === 'clPick' || k === 'songId' ? (isFinite(+raw) ? +raw : d) : raw; });
       const sg = +q.get('song'); if (sg > 0) { if (pg === 'chart') this._cpWant = { id: sg, diff: q.get('diff') || 'master' }; if (pg === 'b30') patch.b30Song = sg; }   // clPick 預設是 null，但存的是卡片編號（數字）
     } catch (e) {}
@@ -8931,7 +8993,7 @@ class Component extends DCLogic {
     })]);
     this._navSpecIds = [].concat.apply([], navSpec.map(([, items]) => items.map(it => it[0])));
     const navCur = this.famOf(s.page) || s.page;   // 在子頁時側欄點亮所屬入口
-    const navExtra = this.EXTRA_LINKS.map(([id, name, dot]) => ({ id, name, dot, isNew: !!(this.isNew && this.isNew(id, 14)) }));
+    const navExtra = this.EXTRA_LINKS.map(([id, name, dot]) => ({ id, name, dot, href: this._navHref(id), isNew: !!(this.isNew && this.isNew(id, 14)) }));
     // Mac App 的 NEW 只給 Mac 看（手機、Windows 裝不了，標 NEW 只會誤導）；iPad 的 UA 也寫 Macintosh，用觸控點數排除
     const onMac = (() => { try { return /Macintosh/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1); } catch (e) { return false; } })();
     const subTabs = this.famTabs(s.page).map((id, i) => ({ id, ix: String(i + 1).padStart(2, '0'), isNew: !!(this.isNew && this.isNew(id)) && (id !== 'mac' || onMac), name: this.PAGES[id][0], on: id === s.page ? 'true' : 'false', cur: id === s.page ? 'page' : 'false',
@@ -8951,13 +9013,13 @@ class Component extends DCLogic {
          目前頁在收起的群組裡時仍顯示那一項，才知道自己在哪。摺疊狀態記本機。 */
       const open = this.navOpen(label);
       const all = items.map(([id, name, dot, tag]) => ({
-        id, name, dot, tag: tag || '',
+        id, name, dot, tag: tag || '', href: this._navHref(id),
         bg: navCur === id ? 'color-mix(in oklab,var(--accent) 13%,transparent)' : 'transparent',
         fg: navCur === id ? 'var(--accent-deep)' : 'var(--text)',
         cur: navCur === id ? 'page' : 'false', isNew: !!(this.famIsNew && this.famIsNew(id))
       }));
       return { label, ic: ['today', 'event', 'db', 'tool', 'me'][gi] || 'today', open, count: open ? '' : String(all.length), all, items: open ? all : all.filter(it => it.id === navCur),
-        hub, cur: hubOn ? 'page' : 'false', bg: hubOn ? 'color-mix(in oklab,var(--accent) 13%,transparent)' : 'transparent', fg: hubOn ? 'var(--accent-deep)' : 'var(--text-3)',
+        hub, hubHref: this._navHref(hub), cur: hubOn ? 'page' : 'false', bg: hubOn ? 'color-mix(in oklab,var(--accent) 13%,transparent)' : 'transparent', fg: hubOn ? 'var(--accent-deep)' : 'var(--text-3)',
         hubTitle: hub === 'home' ? '首頁' : label + '空間首頁', foldLabel: (open ? '摺疊' : '展開') + label + (open ? '' : '（' + all.length + ' 項）') };
     });
     // 第六顆「更多」打開全部功能選單：以前只能長按 Dock 叫出，畫面上看不到入口
@@ -8967,7 +9029,7 @@ class Component extends DCLogic {
     /* 英日的底部欄用短字（全站詞典的「Database」「マイページ」「もっと見る」塞不進 54px，會從字中間斷行） */
     const dockL = { en: ['Today', 'Events', 'Library', 'Tools', 'Me', 'Music', 'More'], ja: ['今日', 'イベント', '図鑑', 'ツール', 'マイ', '音楽', 'その他'] }[s.lang];
     const dockItems = dockSpec.map(([id, name, dot], i) => ({
-      id, name: dockL ? dockL[i] : name, dot, ic: DOCK_IC[id] || 'today', cur: dockHub === id ? 'page' : 'false',
+      id, name: dockL ? dockL[i] : name, dot, ic: DOCK_IC[id] || 'today', cur: dockHub === id ? 'page' : 'false', href: this._navHref(id), role: id === 'more' ? 'button' : 'link',
       bg: 'transparent',    // 選取底色改由 .dock-bar::before 的滑動膠囊畫（見 app.html），換分頁時從舊位置滑過去
       fg: dockHub === id ? 'var(--accent-deep)' : 'var(--text-2)'
     }));
@@ -10337,11 +10399,12 @@ class Component extends DCLogic {
       // 改用該期的團體宣傳圖 screen/bg。
       liveChar: (ev.id != null && s.evArt[ev.id])
         ? (this.ASSET + '/event/' + s.evArt[ev.id] + ((s.evType || {})[ev.id] === 'world_bloom' ? '/screen/bg.webp' : '/screen/character.webp'))
-        : '',
+        : (ev.id == null && this._heroGuess) || '',
       // cover 滿版裁切;WL 的 bg 是橫式主視覺,焦點在中央
       liveCharFit: 'cover',
       liveCharPos: ((s.evType || {})[ev.id] === 'world_bloom') ? 'center 30%' : 'center 12%',
-      hasLiveArt: !!(ev.id != null && s.evArt[ev.id]),
+      hasLiveArt: !!(ev.id != null && s.evArt[ev.id]) || (ev.id == null && !!this._heroGuess),   // 活動 API 還沒回來：先用猜到的當期立繪（已預載）畫右半，LCP 不用等 API
+      hasLiveLogo: !!(ev.id != null && s.evArt[ev.id]),
       liveArtHold: !(ev.id != null && s.evArt[ev.id]) && (!!s.liveLoad || (ev.id != null && !Object.keys(s.evArt || {}).length && !!this._evArtLoading)),
       planHint: s.pid ? this.planHintText() : '',
       hasPlayer: !!s.pid, noPlayer: !s.pid, pidInput: s.pidInput, playerErr: s.pErr,
@@ -10804,7 +10867,7 @@ class Component extends DCLogic {
       cmdRef: el => { if (el) this._cmdEl = el; },
 
       /* 事件 */
-      onGo: e => { const p = e.currentTarget.dataset.p; if (p) this.go(p); },
+      onGo: e => { if (!this._navClick(e)) return; const p = e.currentTarget.dataset.p; if (p) this.go(p); },
       // 詳情面板在所有表格下方：點了把面板捲進畫面（下方小表點了不會被往下推），關閉時捲回原本那格
       onSmPick: e => { const k = e.currentTarget.dataset.k || '', open = this.state.smPick !== k; this.setState({ smPick: open ? k : '' }, () => { const el = open && document.getElementById('smDetail'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }); },
       onSmClose: () => { const k = this.state.smPick; this.setState({ smPick: '' }, () => { const c = k && document.querySelector('.sm-cell[data-k="' + k + '"]'); if (c) { c.scrollIntoView({ block: 'center' }); c.focus({ preventScroll: true }); } }); },
@@ -11111,6 +11174,7 @@ class Component extends DCLogic {
       onPlayerMin: () => this.setState(st => ({ playerMin: !st.playerMin })),
       onPlayerStop: () => this._playerStop(),
       onDock: e => {
+        if (!this._navClick(e)) return;
         const p = e.currentTarget.dataset.p;
         if (p === 'more') this.setState(st => ({ sheet: !st.sheet }));
         else if (p === 'music') { const m = document.querySelector('.amp-mini'); if (m) m.click(); }   // 跟點迷你播放器一樣：有歌就展開、沒歌打開曲庫

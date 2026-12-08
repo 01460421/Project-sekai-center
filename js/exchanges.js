@@ -54,7 +54,7 @@ export function exMembers() {
         const RC = { none: '', daily: '每天重置', weekly: '每週重置', monthly: '每月重置' };
         const noRew = x[6].filter(i => !i[2]).length;
         // 獎勵縮圖：素材用素材圖、卡片用卡面縮圖，其他類型沒有圖
-        const thumb = r => { if (!r) return ''; if (r[0] === 'material') return this.ASSET + '/thumbnail/material/material' + r[1] + '.webp';
+        const thumb = r => { if (!r) return ''; if (r[0] === 'material') return this.matImg(r[1]);
           if (r[0] === 'card') { const c = (this.state.rateCards || []).find(y => y[0] === r[1]); return c ? this.cardImg(c[8], c[2]) : ''; } return ''; };
         // 依價格排：同一種貨幣放一起、便宜的在前（以前 1000 碎片和 5 碎片混著排）
         const cost = i => (i[1] && i[1][0]) || [];

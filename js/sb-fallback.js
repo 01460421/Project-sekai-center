@@ -74,6 +74,12 @@
     (document.head || document.documentElement).appendChild(st);
   } catch (e) {}
 
+  // 三個來源都沒有的圖：一般藏起來；素材縮圖（圖鑑、交換所、背包）換成統一的素材佔位圖，不留一個空框（同 js/app.js 的 MAT_PH）
+  var MAT_PH = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='6' width='52' height='52' rx='14' fill='%238b93ac' fill-opacity='.16'/%3E%3Cpath d='M21 27l11-9 11 9-11 19z' fill='none' stroke='%238b93ac' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M21 27h22' stroke='%238b93ac' stroke-width='3'/%3E%3C/svg%3E";
+  function miss(t) {
+    if (/\/thumbnail\/material\//.test(t.getAttribute('data-sb-fb') || '')) { t.setAttribute('src', MAT_PH); return; }
+    t.classList.add('sb-miss');
+  }
   document.addEventListener('error', function (e) {
     var t = e.target;
     if (!t || !t.tagName || !/^(IMG|SOURCE|AUDIO|VIDEO)$/.test(t.tagName) || t.__sbOwn) return;
@@ -81,11 +87,11 @@
     if (t.tagName === 'IMG' && s0.indexOf(TO) === 0 && t.getAttribute('data-sb-fb')) {
       var a2 = alt2(t.getAttribute('data-sb-fb'));
       if (a2) { t.setAttribute('src', a2); return; }
-      t.classList.add('sb-miss');
+      miss(t);
       return;
     }
     if (t.tagName === 'IMG' && t.getAttribute('data-sb-fb') && (s0.indexOf(TO2[0]) === 0 || s0.indexOf(TO2[1]) === 0)) {
-      t.classList.add('sb-miss');   // 兩層鏡像都沒有：藏起來
+      miss(t);   // 兩層鏡像都沒有：藏起來（素材縮圖換統一佔位圖）
       return;
     }
     if (!alt(s0)) return;

@@ -74,9 +74,67 @@ def labels():
     return out
 
 
+UA_KEY = 'user-agent'
+NOT_BROWSER = {'type': 'header', 'key': UA_KEY, 'value': '.*Mozilla.*'}
+
+
+def _is_ua_has(h):
+    return h.get('type') == 'header' and h.get('key') == UA_KEY
+
+
+def plain_twin(r):
+    """分享預覽路由的「非瀏覽器」版：UA 裡沒有 Mozilla 的（curl、wget、各種 HTTP 函式庫、不跑 JS 的小爬蟲）也拿 share/<頁>.html。
+    瀏覽器（含 Discord／LINE 這些冒充瀏覽器的爬蟲，它們由原本的 has 條件接）UA 都有 Mozilla，不受影響。"""
+    t = json.loads(json.dumps(r))
+    t['has'] = [h for h in t.get('has', []) if not _is_ua_has(h)]
+    if not t['has']:
+        del t['has']
+    t['missing'] = [m for m in t.get('missing', []) if not _is_ua_has(m)] + [dict(NOT_BROWSER)]
+    return t
+
+
+def _alt(xs):
+    return '(?:' + '|'.join(sorted(xs, key=lambda x: (-len(x), x))) + ')'
+
+
+def app_routes(P, page_ids, legacy_skip, headers):
+    """主站認得的網址 → app.html（其他一律 404，見 main）。
+    每個空間一條：/<空間>、/<空間>/<家族>、/<空間>/<家族>/<家族裡的頁>，不認得的子路徑（/db/cards/99999）不算；
+    另外一條是舊的 /<頁>（大多已經 308 到新路徑，剩下沒導的照舊開 app.html）。"""
+    tree = {}
+    for path in P.values():
+        seg = path.strip('/').split('/') if path != '/' else []
+        if not seg:
+            continue
+        fam = tree.setdefault(seg[0], {})
+        if len(seg) >= 2:
+            fam.setdefault(seg[1], set())
+        if len(seg) == 3:
+            fam[seg[1]].add(seg[2])
+    out = []
+    for sp in SPACES_RE.split('|'):
+        fams = tree.get(sp, {})
+        parts = [f + ('(?:/' + _alt(kids) + ')?' if kids else '') for f, kids in fams.items()]
+        src = '/' + sp + ('(?:/' + _alt(parts) + ')?' if parts else '')
+        out.append({'src': src, 'dest': '/app.html', 'headers': dict(headers)})
+    legacy = sorted(p for p in page_ids if p not in legacy_skip)
+    if legacy:
+        out.append({'src': '/' + _alt(legacy), 'dest': '/app.html', 'headers': dict(headers)})
+    return out
+
+
+NOT_FOUND = {'src': '/(.*)', 'status': 404, 'dest': '/404.html',
+             'headers': {'cache-control': 'public, max-age=0, must-revalidate', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex'}}
+SLASH_DEEP = {'src': '/((?:' + SPACES_RE + ')(?:/[A-Za-z0-9_]+){1,2})/', 'status': 308, 'headers': {'Location': '/$1'}}
+
+
 def main():
     d = json.loads(VERCEL.read_text(encoding='utf-8'))
     routes = d['routes']
+    # 上一輪產生的「非瀏覽器」分享預覽、主站路徑白名單、深層尾斜線導向先拿掉，下面重產
+    routes = [r for r in routes if not any(_is_ua_has(m) for m in r.get('missing', []))]
+    routes = [r for r in routes if not (r.get('dest') == '/app.html' and re.match('/(?:' + SPACES_RE + r'|\(\?:)', r.get('src', '')) and r.get('src') != '/(?:app(?:\\.html)?)?')]
+    routes = [r for r in routes if r.get('src') != SLASH_DEEP['src']]
     bot = next(r for r in routes if r.get('src') == '/(?<pg>[A-Za-z0-9_]+)' and r.get('has'))
     standalone = {m.group(1) for r in routes for m in [re.fullmatch(r'/([a-z0-9-]+)', r.get('src', ''))] if m and r.get('dest', '').endswith('.html')}
     gen = lambda r: (r.get('has') and re.match('/(?:' + SPACES_RE + ')(?:/|$)', r.get('src', ''))) or (r.get('status') == 308 and re.match('/(?:' + SPACES_RE + ')(?:/|$)', r.get('headers', {}).get('Location', '')))
@@ -96,13 +154,29 @@ def main():
     # 2. 舊網址導向
     redir = [{'src': '/' + p, 'status': 308, 'headers': {'Location': path}} for p, path in sorted(P.items())
              if path not in ('/', '/' + p) and p not in standalone and p not in SPACES_RE.split('|')]   # /event 現在是「活動」空間首頁，不導
-    i = routes.index(next(r for r in routes if r.get('src') == '/share/(.*)'))
+    # 放在通用的 /(?<pg>…) 爬蟲路由前面：/event、/db 這種空間首頁要拿 hubEvent／hubDb 的預覽，不是被通用那條當成 /<頁> 拿到同名頁
+    i = routes.index(bot)
     routes[i:i] = share
     j = routes.index(next(r for r in routes if r.get('src') == '/(?:%7[Bb]|\\{).*'))
     routes[j:j] = redir
+    # 3. 非瀏覽器（curl 之類）也拿得到每頁自己的 title／og：每條爬蟲分享路由後面接一條「UA 沒有 Mozilla」的雙胞胎
+    out = []
+    for r in routes:
+        out.append(r)
+        if any(_is_ua_has(h) for h in r.get('has', [])) and str(r.get('dest', '')).startswith('/share/'):
+            out.append(plain_twin(r))
+    routes = out
+    # 4. 不存在的網址回真的 404（以前最後一條 /(.*) 一律給 app.html，打錯網址也是 200、默默落回首頁）：
+    #    主站認得的路徑列成白名單給 app.html，其餘走 404.html。深層路徑的尾斜線（/db/cards/）308 拿掉。
+    last = next(r for r in reversed(routes) if r.get('src') == '/(.*)')
+    shell = next((r for r in routes if r.get('src') == '/' and r.get('dest') == '/app.html'), None) or last
+    k = routes.index(last)
+    legacy_skip = set(standalone) | {r['src'][1:] for r in routes if r.get('status') == 308 and re.fullmatch(r'/\w+', r.get('src', ''))}
+    page_ids = set(tables()[4]) | {'home'}
+    routes[k:k + 1] = [SLASH_DEEP] + app_routes(P, page_ids, legacy_skip, shell.get('headers', {})) + [dict(NOT_FOUND)]
     d['routes'] = routes
     VERCEL.write_text(json.dumps(d, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    print(f'vercel.json：{len(share)} 條分享預覽、{len(redir)} 條舊網址導向（{len(P)} 頁）')
+    print(f'vercel.json：{len(share)} 條分享預覽（另有非瀏覽器版）、{len(redir)} 條舊網址導向、主站白名單 {len(SPACES_RE.split("|")) + 1} 條（{len(P)} 頁），其餘 404')
 
 
 if __name__ == '__main__':

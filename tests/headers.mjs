@@ -59,12 +59,14 @@ const RESOURCES = [
 const LINK_ONLY = /^(?:www\.w3\.org|schema\.org|github\.com|docs\.google\.com|x\.com|twitter\.com|www\.facebook\.com|www\.reddit\.com|discord\.gg|www\.ptt\.cc|forum\.gamer\.com\.tw|.*\.fandom\.com|gamerch\.com|game8\.jp|pjsekai\.sega\.jp|sekai\.best|pjsk\.moe|(?:neo\.)?haruki\.seiunx\.com|calendar\.google\.com|gemini\.google\.com|forms\.gle|project-sekai-center\.vercel\.app|www\.tw-pjsekai\.com|www\.bilibili\.com|note\.com|project-sekai-center\.com|.*sekaipedia\.org|twy\.name|3-3\.dev|pjsekai\.com|spica\.wiki|proseka-trainer\.com|project-sekai\.com|pjsekai\.moe|keisan\.site|hisekai\.org|rilaksekai\.com|gamepay\.ariel\.com\.tw|sekai-audio)$/;
 
 // ---------- Vercel 路由模擬 ----------
+const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 function resolve(routes, url, depth = 0) {
   const u = new URL(url, 'https://example.test');
   const headers = {};
   for (const r of routes) {
     if (r.handle || !r.src) continue;
     if (r.has && r.has.length) continue;   // 這幾條只給爬蟲（User-Agent 條件），一般瀏覽器不會中
+    if (r.missing && r.missing.some(c => c.type === 'header' && c.key === 'user-agent' && new RegExp('^' + c.value + '$').test(BROWSER_UA))) continue;   // 「UA 沒有 Mozilla」才中的（curl 之類拿分享預覽頁）：瀏覽器不會中
     let m; try { m = new RegExp('^' + r.src + '$').exec(u.pathname); } catch (e) { continue; }
     if (!m) continue;
     if (r.missing && r.missing.some(c => c.type === 'query' && u.searchParams.has(c.key))) continue;

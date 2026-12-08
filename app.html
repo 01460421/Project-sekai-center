@@ -13,7 +13,9 @@ var _k=localStorage.getItem('sekai-skin'),_s=/^(literary|stage|notebook|idol|str
 var _c=localStorage.getItem('sekai-tone');if(_c&&_c!=='aurora'&&!_s)document.documentElement.classList.add('tone-'+_c);
 var _v=localStorage.getItem('sekai-visual');if(_v==='ensemble'&&!_s)document.documentElement.classList.add('style-ensemble');
 /* 顯示版本／合鳴的樣式拆在 css/skins.css：有用到才載（js/app.js 畫完第一次之後會把它搬到 <body> 最後，排在主樣式表後面） */
-if(_s||(_v==='ensemble')){var _l=document.createElement('link');_l.id='sc-skins';_l.rel='stylesheet';_l.href='./css/skins.css?v=58fac08f8d';document.head.appendChild(_l);}}catch(e){}</script>
+if(_s||(_v==='ensemble')){var _l=document.createElement('link');_l.id='sc-skins';_l.rel='stylesheet';_l.href='./css/skins.css?v=3986081d51';document.head.appendChild(_l);}}catch(e){}
+/* 首頁主視覺立繪（LCP）：js/app.js 記下的當期網址，解析到這裡就預載 */
+try{var _h=JSON.parse(localStorage.getItem('sekai-hero'));if(_h&&_h.e>Date.now()&&/^\/(app(\.html)?)?$/.test(location.pathname)&&!/page=(?!home)|srv=jp/.test(location.search)&&localStorage.getItem('sekai-srv')!=='jp'){_l=document.createElement('link');_l.rel='preload';_l.as='image';_l.href=_h.u;_l.fetchPriority='high';document.head.appendChild(_l);}}catch(e){}</script>
 <script>/* 自帶 React（首頁不依賴 unpkg）：把 dc-runtime 的 CDN 網址映射到本站 vendor 檔 */
 window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js":"/vendor/react.production.min.js?v=d949f1c368","https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js":"/vendor/react-dom.production.min.js?v=35f4f974f4"};</script>
 <script src="./support.js?v=8b482c7e05"></script>
@@ -22,7 +24,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <!-- defer：不擋解析，開機（DOMContentLoaded）前一定跑完 -->
 <script src="./data/stamps.js" defer></script>
-<link rel="preload" href="./js/app.min.js?v=ebe06eef54" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=5caf1dd23f" as="fetch" crossorigin>
 <!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
 <link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
 <link rel="preload" href="/vendor/react-dom.production.min.js?v=35f4f974f4" as="script">
@@ -60,8 +62,8 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://project-sekai-center.com/og/home.jpg?v=6820291d3e">
-<script src="./js/sb-fallback.js?v=19ac35331d" defer></script>
-<link rel="stylesheet" href="./css/polish.css?v=71bcba17d7">
+<script src="./js/sb-fallback.js?v=5498834576" defer></script>
+<link rel="stylesheet" href="./css/polish.css?v=8379467b1b">
 </head>
 <body>
 <!-- 介面圖示表（設計系統 2.0 的 Icons：24 格、1.5px 圓頭線、單色跟著文字色）。用法：<svg class="ico"><use href="#ic-today"></use></svg>。
@@ -370,7 +372,7 @@ select option, select optgroup{
 :where(button,[role="button"]){transition:scale .18s cubic-bezier(.3,.7,.4,1)}
 :where(button):not(:disabled):active{scale:.96}
 :where([role="button"]):active{scale:.985}
-.dock-bar button:active{scale:1}
+.dock-bar :is(button,a):active{scale:1}
 /* 底部導覽：滑動膠囊（54px＋2px，--dock-i 由 app.js 給）；第六顆是「更多」 */
 /* 依系統調整（html 的 os-ios／os-android 由 <head> 第一段 script 掛上）：原版外觀時，iPhone 英數字用系統的 San Francisco、中文用蘋方；
    Android 用 Roboto＋系統中文字。只動繁中：日文、簡中、英文各有自己的字型表 */
@@ -402,7 +404,7 @@ iframe[data-src]{width:1px!important;min-width:100%!important;max-width:100%}
 }
 @media (max-width:340px){
   .dock-bar{--dbw:calc((100vw - 38px) / 6)}
-  .dock-bar button{width:var(--dbw)!important;flex:none!important}
+  .dock-bar :is(button,a){width:var(--dbw)!important;flex:none!important}
   .dock-bar::before{width:var(--dbw);transform:translateX(calc(var(--dock-i,0) * (var(--dbw) + 2px)))}
   .app-head{gap:6px!important;padding-left:10px!important;padding-right:10px!important}
   .app-head .hd-copy{display:none!important}
@@ -1836,14 +1838,14 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .side-top{position:sticky;top:-20px;z-index:2;margin:-20px -14px 0;padding:20px 14px 0;background:color-mix(in oklab,var(--card) 88%,var(--bg))}
 /* 群組標題：左邊連到空間首頁，右邊摺疊 */
 .nav-gh{display:flex;align-items:center;gap:2px}
-.nav-gh>button{display:flex;align-items:center;gap:6px;min-height:32px;padding:6px 10px;border:none;border-radius:var(--r-md);background:transparent;color:var(--text-3);font-size:11px;font-weight:800;letter-spacing:2.4px;cursor:pointer;text-align:left;font-family:inherit}
-.nav-gh>button:first-child{flex:1;min-width:0}
-.nav-gh>button:hover{color:var(--ink)}
+.nav-gh>:is(button,a){display:flex;align-items:center;gap:6px;min-height:32px;padding:6px 10px;border:none;border-radius:var(--r-md);background:transparent;color:var(--text-3);font-size:11px;font-weight:800;letter-spacing:2.4px;cursor:pointer;text-align:left;font-family:inherit}
+.nav-gh>:is(button,a):first-child{flex:1;min-width:0}
+.nav-gh>:is(button,a):hover{color:var(--ink)}
 .nav-gh .nav-gf{flex:none;gap:4px;min-width:36px;justify-content:flex-end;letter-spacing:0}
 .nav-tag{margin-left:6px;padding:1px 6px;border-radius:999px;background:var(--card-2);color:var(--text-3);font-size:10px;font-weight:700;line-height:16px;flex:none}
 .nav-ext{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
-.nav-ext button{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 10px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
-.nav-ext button:hover{color:var(--ink);border-color:var(--border-2)}
+.nav-ext :is(button,a){display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 10px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+.nav-ext :is(button,a):hover{color:var(--ink);border-color:var(--border-2)}
 .nav-out{display:flex;flex-wrap:wrap;gap:0 12px}
 .nav-out a{display:inline-block;padding:6px 0;font-size:12px}
 .skip-link{position:fixed;left:12px;top:-60px;z-index:200;padding:10px 16px;border-radius:var(--r-md);background:var(--ink);color:var(--card);font-weight:800;text-decoration:none;transition:top .2s}
@@ -1863,8 +1865,8 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 .cmdk-try button{flex:none;min-height:32px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--ink);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
 /* 桌機從樞紐頁打開「全部功能」：不要拉滿整個寬度 */
 @media (min-width:821px){.more-sheet{left:50%!important;right:auto!important;width:min(720px,calc(100vw - 40px));transform:translateX(-50%);bottom:24px!important}}
-.nav-pins button{height:26px;padding:0 10px;display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);font-size:12px;font-weight:600;color:var(--text-2);cursor:pointer;font-family:inherit}
-.nav-pins button:hover{color:var(--ink);border-color:var(--border-2)}
+.nav-pins :is(button,a){height:26px;padding:0 10px;display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);font-size:12px;font-weight:600;color:var(--text-2);cursor:pointer;font-family:inherit}
+.nav-pins :is(button,a):hover{color:var(--ink);border-color:var(--border-2)}
 /* 介面圖示（設計系統 2.0 Icons：24 格、1.5px 線、跟著文字色）：Dock 與側欄的五個空間 */
 .ico{display:block;flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
 </style>
@@ -1894,25 +1896,25 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <sc-if value="{{ hasPins }}">
     <div class="overline" style="padding:2px 10px 6px">我的釘選</div>
-    <div class="nav-pins"><sc-for list="{{ navPins }}" as="pn" hint-placeholder-count="4"><button type="button" onClick="{{ onGo }}" data-p="{{ pn.id }}">{{ pn.name }}</button></sc-for></div>
+    <div class="nav-pins"><sc-for list="{{ navPins }}" as="pn" hint-placeholder-count="4"><a href="{{ pn.href }}" onClick="{{ onGo }}" data-p="{{ pn.id }}">{{ pn.name }}</a></sc-for></div>
   </sc-if>
   <sc-for list="{{ navGroups }}" as="grp" hint-placeholder-count="4">
     <div style="margin-top:4px">
       <div class="nav-gh">
-        <button type="button" onClick="{{ onGo }}" data-p="{{ grp.hub }}" aria-current="{{ grp.cur }}" title="{{ grp.hubTitle }}" style="background:{{ grp.bg }};color:{{ grp.fg }}"><svg class="ico" aria-hidden="true" focusable="false" style="width:16px;height:16px"><use href="#ic-{{ grp.ic }}"></use></svg><span class="u-f1">{{ grp.label }}</span></button>
+        <a href="{{ grp.hubHref }}" onClick="{{ onGo }}" data-p="{{ grp.hub }}" aria-current="{{ grp.cur }}" title="{{ grp.hubTitle }}" style="background:{{ grp.bg }};color:{{ grp.fg }}"><svg class="ico" aria-hidden="true" focusable="false" style="width:16px;height:16px"><use href="#ic-{{ grp.ic }}"></use></svg><span class="u-f1">{{ grp.label }}</span></a>
         <button type="button" class="nav-gf" onClick="{{ onNavFold }}" data-g="{{ grp.label }}" aria-expanded="{{ grp.open }}" aria-label="{{ grp.foldLabel }}" title="{{ grp.foldLabel }}"><span aria-hidden="true" style="font-family:var(--font-num);opacity:.8">{{ grp.count }}</span><span class="chv" aria-hidden="true"></span></button>
       </div>
       <sc-for list="{{ grp.items }}" as="it" hint-placeholder-count="3">
-        <button type="button" onClick="{{ onGo }}" data-p="{{ it.id }}" aria-current="{{ it.cur }}" style="display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;margin-bottom:2px;border:none;border-radius:var(--r-md);background:{{ it.bg }};color:{{ it.fg }};font-size:14px;font-weight:700;cursor:pointer;text-align:left;transition:background .2s,color .2s,transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.97)">
+        <a href="{{ it.href }}" onClick="{{ onGo }}" data-p="{{ it.id }}" aria-current="{{ it.cur }}" style="display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;margin-bottom:2px;border:none;border-radius:var(--r-md);background:{{ it.bg }};color:{{ it.fg }};font-size:14px;font-weight:700;cursor:pointer;text-align:left;transition:background .2s,color .2s,transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.97)">
           <span style="width:7px;height:7px;border-radius:50%;flex:none;background:{{ it.dot }}"></span>{{ it.name }}<sc-if value="{{ it.tag }}"><span class="nav-tag">{{ it.tag }}</span></sc-if><sc-if value="{{ it.isNew }}"><span class="new new-q" style="margin-left:auto">NEW</span></sc-if>
-        </button>
+        </a>
       </sc-for>
     </div>
   </sc-for>
 
   <div style="margin-top:auto;padding:12px 10px 0;border-top:1px solid var(--border);font-size:11px;color:var(--text-3);line-height:1.7">
     <div class="overline" style="padding:0 0 6px">特別專案</div>
-    <div class="nav-ext"><sc-for list="{{ navExtra }}" as="x" hint-placeholder-count="3"><button type="button" onClick="{{ onGo }}" data-p="{{ x.id }}"><span aria-hidden="true" style="width:6px;height:6px;border-radius:50%;flex:none;background:{{ x.dot }}"></span>{{ x.name }}<sc-if value="{{ x.isNew }}"><span class="new new-q">NEW</span></sc-if></button></sc-for></div>
+    <div class="nav-ext"><sc-for list="{{ navExtra }}" as="x" hint-placeholder-count="3"><a href="{{ x.href }}" onClick="{{ onGo }}" data-p="{{ x.id }}"><span aria-hidden="true" style="width:6px;height:6px;border-radius:50%;flex:none;background:{{ x.dot }}"></span>{{ x.name }}<sc-if value="{{ x.isNew }}"><span class="new new-q">NEW</span></sc-if></a></sc-for></div>
     <div class="nav-out"><a href="index.html">經典長頁版 ↗︎</a><a href="ep-calculator.html">EP 計算器 ↗︎</a><a href="tutorial.html">教學大全 ↗︎</a></div>
   </div>
 </aside>
@@ -2092,7 +2094,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
           <div style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:2.2px;opacity:.85">
             <i style="width:8px;height:8px;border-radius:50%;background:#4ade80;animation:pulseDot 2s infinite"></i>{{ liveState }}
           </div>
-          <sc-if value="{{ hasLiveArt }}">
+          <sc-if value="{{ hasLiveLogo }}">
             <img src="{{ liveLogo }}" referrerpolicy="no-referrer" decoding="async" fetchpriority="high" alt="{{ liveName }}" style="display:block;width:min(290px,74%);height:74px;object-fit:contain;object-position:left;margin:10px 0 2px;filter:drop-shadow(0 2px 8px rgba(0,0,0,.35))">
           </sc-if>
           <!-- 活動資料或美術還在路上：先佔住 logo 的高度，資料到了不會把下面整片往下推 -->
@@ -3134,9 +3136,9 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <div class="dock" style="position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;justify-content:center;pointer-events:none">
   <div class="dock-bar" role="navigation" aria-label="空間" style="display:flex;gap:2px;padding:5px;border-radius:999px;background:var(--card);border:1px solid var(--border);box-shadow:var(--sh-md);pointer-events:auto;--dock-i:{{ dockI }};--dock-on:{{ dockOn }}">
     <sc-for list="{{ dockItems }}" as="d" hint-placeholder-count="5">
-      <button type="button" translate="no" onClick="{{ onDock }}" data-p="{{ d.id }}" aria-current="{{ d.cur }}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:54px;height:50px;border:none;border-radius:999px;background:{{ d.bg }};color:{{ d.fg }};font-size:11px;font-weight:800;letter-spacing:.6px;cursor:pointer;transition:background .25s,color .2s,transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.9)">
+      <a href="{{ d.href }}" role="{{ d.role }}" translate="no" onClick="{{ onDock }}" data-p="{{ d.id }}" aria-current="{{ d.cur }}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:54px;height:50px;border:none;border-radius:999px;background:{{ d.bg }};color:{{ d.fg }};font-size:11px;font-weight:800;letter-spacing:.6px;cursor:pointer;transition:background .25s,color .2s,transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.9)">
         <svg class="ico" aria-hidden="true" focusable="false"><use href="#ic-{{ d.ic }}"></use></svg>{{ d.name }}
-      </button>
+      </a>
     </sc-for>
   </div>
 </div>
@@ -3921,7 +3923,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=ebe06eef54"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=5caf1dd23f"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

@@ -403,6 +403,8 @@ function guideSteps() {
         + '搜尋列旁的齒輪「自訂首頁」可以調整首頁區塊；主題、語言、伺服器與備份都在「我的」裡的「帳號與設定」。' },
   ];
 }
+let lastIn = 0;   // 最後一次使用者操作（performance.now）：引導只在使用者停手時才出來
+['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(t => addEventListener(t, () => { lastIn = performance.now(); }, { passive: true, capture: true }));
 let gTouch = 0;
 function guideBoot() {
   ['keydown', 'pointerdown'].forEach(ev => addEventListener(ev, () => { gTouch = Date.now(); }, { capture: true, passive: true }));
@@ -415,7 +417,7 @@ function guideBoot() {
     valid: () => at != null || !A.state.page || A.state.page === 'home',
     // 首頁主視覺畫好、開站動畫收掉才開，不再一進站就蓋住空白畫面
     // 使用者已經在用（Tab、點擊、打字）就不搶焦點：焦點還在某個元素上、或 6 秒內有操作，都先等；換到別頁就不開了
-    ready: () => performance.now() > 1400 && !document.querySelector('#boot:not(.out)') && !!document.querySelector('.sc-page') && Date.now() - gTouch > 6000 && (!document.activeElement || document.activeElement === document.body || document.activeElement.id === 'main'),
+    ready: () => performance.now() > 1400 && performance.now() - lastIn > 2500 && !document.querySelector('#boot:not(.out)') && !!document.querySelector('.sc-page') && Date.now() - gTouch > 6000 && (!document.activeElement || document.activeElement === document.body || document.activeElement.id === 'main'),
   }));
 }
 /* 引導是對話框：打開時焦點移進去（下一步鈕），Tab 只在框裡循環（js/app.js 的 Tab 圈住 #guideDlg）、關掉後焦點回原處

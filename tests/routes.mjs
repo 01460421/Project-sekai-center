@@ -30,6 +30,52 @@ for (const [id, path] of Object.entries(map)) {
   if (redir['/' + id] && redir['/' + id] !== path) bad(`/${id} 導到 ${redir['/' + id]}，應該是 ${path}`);
 }
 
+// 2a. 照 Vercel 的規則（由上往下、has／missing、308 跟著走）算出：瀏覽器開每個新路徑都拿 app.html；curl（UA 沒有 Mozilla）
+//     與 Discord 拿各頁的 share/<頁>.html（有自己的 title／og）；不存在的網址回 404.html（以前一律 200 落回首頁）；舊網址照舊 308
+{
+  const UA = { browser: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', curl: 'curl/8.5.0', discord: 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)' };
+  const cond = (c, u, ua) => {
+    if (c.type === 'query') { if (!u.searchParams.has(c.key)) return null; const v = u.searchParams.get(c.key); if (!c.value) return {}; const m = new RegExp('^' + c.value + '$').exec(v); return m ? (m.groups || {}) : null; }
+    if (c.type === 'header' && c.key === 'user-agent') { if (!c.value) return {}; const m = new RegExp('^' + c.value + '$').exec(ua); return m ? (m.groups || {}) : null; }
+    return null;
+  };
+  const sim = (url, ua, depth = 0) => {
+    const u = new URL(url, 'https://x.test');
+    for (const rt of routes) {
+      if (!rt.src) continue;
+      const m = new RegExp('^' + rt.src + '$').exec(u.pathname); if (!m) continue;
+      const g = Object.assign({}, m.groups || {}); let ok = true;
+      for (const c of rt.has || []) { const r2 = cond(c, u, ua); if (!r2) { ok = false; break; } Object.assign(g, r2); }
+      if (ok && (rt.missing || []).some(c => cond(c, u, ua))) ok = false;
+      if (!ok) continue;
+      if (rt.status === 308 && depth < 4) return sim(rt.headers.Location.replace(/\$(\d)/g, (_, i) => m[i] || ''), ua, depth + 1);
+      const dest = (rt.dest || u.pathname).replace(/\$(\d)/g, (_, i) => m[i] || '').replace(/\$([A-Za-z]\w*)/g, (_, k) => g[k] || '');
+      if (rt.check && dest.startsWith('/share/') && !existsSync(dest.slice(1))) continue;
+      return { status: rt.status || 200, dest, path: u.pathname };
+    }
+    return { status: 200, dest: u.pathname, path: u.pathname };
+  };
+  for (const [id, path] of Object.entries(map)) {
+    const b = sim(path, UA.browser);
+    if (b.dest !== '/app.html' || b.status !== 200) bad(`瀏覽器開 ${path} 拿到 ${b.status} ${b.dest}，應該是 app.html`);
+    if (path === '/' || ['admin', 'hubCom'].includes(id)) continue;
+    for (const k of ['curl', 'discord']) { const c = sim(path, UA[k]); if (c.dest !== '/share/' + id + '.html') bad(`${k} 開 ${path} 拿到 ${c.dest}，應該是 share/${id}.html（每頁自己的 title／og）`); }
+  }
+  for (const p of ['/nonexistent-xyz', '/db/cards/99999', '/event/rank/foo/1', '/db/nope', '/foo-bar/baz']) {
+    const r = sim(p, UA.browser);
+    if (r.status !== 404 || r.dest !== '/404.html') bad(`不存在的 ${p} 拿到 ${r.status} ${r.dest}，應該是 404 404.html`);
+  }
+  for (const [p, want] of [['/songs', '/db/songs'], ['/borderdb', '/event/rank/borderdb'], ['/db/cards/', '/db/cards'], ['/rank/', '/event/rank']]) {
+    const r = sim(p, UA.browser);
+    if (r.path !== want || r.dest !== '/app.html') bad(`舊網址 ${p} 應該 308 到 ${want}（拿到 ${r.path} → ${r.dest}）`);
+  }
+  for (const p of ['/', '/app.html', '/starmap', '/profile', '/share/cards.html', '/js/app.min.js', '/404.html']) {
+    const r = sim(p, UA.browser);
+    if (r.status === 404 && p !== '/404.html') bad(`${p} 被當成不存在（404）`);
+  }
+  if (!existsSync('404.html')) bad('少了 404.html');
+}
+
 // 2b. 部署清單：vercel.json 用 builds 列出要上線的檔案，沒列到的資料夾在正式站全部 404
 //     （2026/12 拆出 templates/ 時漏列，每一頁都顯示「內容沒有載到」）
 {
