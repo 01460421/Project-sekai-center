@@ -17384,5 +17384,10 @@
 "請先設定並驗證信箱。": "Set and verify an address first.",
 "今天寄出的驗證信太多了，請明天再試。": "Too many confirmation emails today. Please try again tomorrow.",
 "寄信服務暫時忙碌，請稍後再試。": "The mail service is busy. Please try again later.",
-"驗證信寄不出去，請確認地址是否正確。": "The confirmation email couldn't be sent. Please check the address."
+"驗證信寄不出去，請確認地址是否正確。": "The confirmation email couldn't be sent. Please check the address.",
+"新增 Email 通知（Gmail）": "Email notifications (via Gmail)",
+"在「我的帳號」的「Email 通知」設定信箱：Google 登入的信箱一鍵採用，其他信箱點驗證信確認後才會寄": "Set an address under 「Email 通知」 in My Account: Google-login addresses apply in one click, others after confirming the verification mail",
+"偵測訂閱與排程提醒可以寄到信箱，可選要收哪些類別；預設關閉": "Watch alerts and schedule reminders can be emailed, per category; off by default",
+"每封信都附一鍵取消連結，不必登入": "Every mail has a one-click unsubscribe link, no login needed",
+"在「我的帳號」的「Email 通知」設定信箱：Google 登入的信箱一鍵採用，其他信箱點驗證信確認後才會寄。偵測訂閱與排程提醒可以寄到信箱，可選要收哪些類別；預設關閉。每封信都附一鍵取消連結，不必登入。": "Set an address under 「Email 通知」 in My Account: Google-login addresses apply in one click, others after confirming the verification mail. Watch alerts and schedule reminders can be emailed, per category; off by default. Every mail has a one-click unsubscribe link, no login needed."
 }
