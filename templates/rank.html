@@ -133,6 +133,7 @@
     </sc-if>
 
     <sc-if value="{{ isBoardTab }}">
+    <sc-if value="{{ rankSettleNote }}"><div class="rk-settle" role="status">{{ rankSettleNote }}</div></sc-if>
     <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);overflow:hidden">
       <div style="display:grid;grid-template-columns:{{ rankCols }};gap:{{ rankGap }};padding:11px {{ rankPad }};background:var(--card-2);font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.7px">
         <span>#</span><span>玩家<sc-if value="{{ rankActLeg }}"> <span title="15 分鐘內有成績" aria-hidden="true" style="font-weight:600;letter-spacing:0;color:#34c77b">●</span><span style="font-weight:600;letter-spacing:0"> 15 分鐘內有成績</span></sc-if></span><span class="u-t4">{{ rankScoreLabel }}</span><sc-if value="{{ rankNotBorder }}"><span class="u-t4">{{ rankExtraLabel }}</span></sc-if>
@@ -175,11 +176,11 @@
       <button type="button" class="sm-btn" style="margin:0" onClick="{{ onWatchGo }}" data-k="tier" data-v="1000">T1000 到門檻時通知我</button>
       <button type="button" class="sm-btn" style="margin:0" onClick="{{ onWatchGo }}" data-k="tier" data-v="5000">T5000 到門檻時通知我</button>
       <button type="button" class="sm-btn" style="margin:0" onClick="{{ onWatchGo }}" data-k="myOut" data-v="1000">我掉出 T1000 時通知我</button>
-      <button type="button" class="sm-btn" style="margin:0" onClick="{{ onWatchGo }}" data-k="evEnd">結算前 24 小時提醒我</button>
+      <button type="button" class="sm-btn" style="margin:0" onClick="{{ onWatchGo }}" data-k="{{ liveRmK }}" title="{{ liveRmTitle }}">{{ liveRmLabel }}</button>
       <span class="u-fc2" style="font-size:11px">登入後可用推播或信件；門檻與時數到帳號頁再改</span>
     </div>
     <section class="set-card" style="margin-top:12px">
-      <div class="set-h"><b>玩家回報的榜線</b><span>官方只給 T100～T50000 這幾條；中間的名次由看榜的玩家匿名回報補上</span></div>
+      <div class="set-h"><b>玩家回報的榜線</b><span>官方只給 T100～T10萬 這十幾條；中間的名次由看榜的玩家匿名回報補上</span></div>
       <sc-if value="{{ ctHas }}">
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:12px">
           <span style="padding:4px 11px;border-radius:999px;background:var(--card-2);border:1px solid var(--border);color:var(--text-2)">回報 {{ ctPlayers }} 人</span>
@@ -221,6 +222,7 @@
         </button>
       </div>
       <div style="font-size:13px;color:var(--text-2);margin-bottom:12px"><b class="u-c11">{{ pastTitle }}</b><span style="color:var(--text-3);font-family:var(--font-num)">　{{ pastRange }}</span></div>
+      <sc-if value="{{ pastLiveNote }}"><div class="rk-settle" role="status">{{ pastLiveNote }}</div></sc-if>
     <sc-if value="{{ pastWl }}">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:14px 16px;margin:12px 0">
         <div style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:9px">World Link 各章榜線</div>
@@ -283,7 +285,7 @@
         </div>
       </div>
       <sc-if value="{{ pastEmpty }}">
-        <div class="empty"><b>這一期沒有可查的排名資料</b>可能是太早的期數，資料來源沒有收錄。換一期試試。</div>
+        <div class="empty"><b>{{ pastEmptyT }}</b>{{ pastEmptyB }}<sc-if value="{{ pastEmptyLive }}"><button type="button" class="set-btn" style="margin:10px auto 0;display:flex" onClick="{{ onRankTab }}" data-v="live">看即時排名 →</button></sc-if></div>
       </sc-if>
     </sc-if>
 

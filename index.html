@@ -32,7 +32,7 @@
     <link rel="stylesheet" href="css/fonts.css?v=04d34c69c7">
     <link rel="stylesheet" href="css/core.css?v=7ddd6090d8">
 <script src="./js/sb-fallback.js?v=19ac35331d"></script>
-<link rel="stylesheet" href="./css/polish.css?v=e4aba7797b">
+<link rel="stylesheet" href="./css/polish.css?v=ddc00b2a77">
 </head>
 <body>
     <script>try{var _e=new URLSearchParams(location.search).get('embed');if(_e==='calc')document.body.classList.add('embed-calc');else if(_e==='ministudio')document.body.classList.add('embed-ministudio');else if(_e==='deck')document.body.classList.add('embed-deck');else if(_e==='gacha')document.body.classList.add('embed-gacha');else if(_e==='gachasim')document.body.classList.add('embed-gachasim');else if(_e==='gachacalc')document.body.classList.add('embed-gachacalc');else if(_e==='cardlib')document.body.classList.add('embed-cardlib');else if(_e==='dolls')document.body.classList.add('embed-dolls');else if(_e==='bonuscards')document.body.classList.add('embed-bonuscards');else if(_e==='lookup')document.body.classList.add('embed-lookup');else if(_e==='distribution')document.body.classList.add('embed-distribution');else if(_e==='shop')document.body.classList.add('embed-shop');else if(_e==='b30')document.body.classList.add('embed-b30');}catch(e){}</script>
@@ -702,7 +702,7 @@
         <!-- 十、推隊倍率計算器 -->
         <section id="calculator">
             <h2>十、推隊倍率計算器 <span class="en">Team Multiplier</span></h2>
-            <div class="note">公式：<code>[隊長% + 100% + (隊員%總和÷5)] ÷ 100%</code>　單人單卡技能：<strong>下限 20%</strong> ～ <strong>上限 160%</strong>；整隊倍率上限約 <strong>288%</strong>。</div>
+            <div class="note">公式：<code>[隊長% + 100% + (隊員%總和÷5)] ÷ 100%</code>　單人單卡技能：<strong>下限 20%</strong> ～ <strong>上限 160%</strong>；實效值（隊長% ＋ 隊員%總和÷5，計算中心共用設定填的就是這個）上限 <strong>288%</strong>，所以推隊倍率最高約 <strong>×3.88</strong>。</div>
             <div class="calculator">
                 <div class="calc-section">
                     <h4>隊長技能</h4>
@@ -723,7 +723,7 @@
                 <div class="calc-result">
                     <div class="label">推隊倍率</div>
                     <div class="value" id="resultValue">×3.03</div>
-                    <div class="formula" id="resultFormula">[115+100+(110×4)÷5]÷100=3.03</div>
+                    <div class="formula" id="resultFormula">[115+100+(110+110+110+110)÷5]÷100=3.03（實效值 203%）</div>
                 </div>
             </div>
         </section>
@@ -1314,7 +1314,7 @@
             <p class="omega">Ω</p>
         </footer>
     </div>
-    <script src="js/core.js?v=eec8e4968b"></script>
+    <script src="js/core.js?v=e01a542d50"></script>
     <script>
     /* 內嵌模式：SEKAI App 以 iframe 載入 index.html?embed=calc 時，注入分頁列並回報高度做自適應 */
     (function(){

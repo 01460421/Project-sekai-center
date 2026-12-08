@@ -15,11 +15,12 @@
             <span class="hx-chip"><sc-if value="{{ liveTypeNic }}"><img src="{{ liveTypeNic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer"></sc-if>{{ liveType }}</span>
             <sc-if value="{{ evTypeN }}"><span class="hx-chip" style="background:{{ evTypeBg }};color:{{ evTypeFg }}"><sc-if value="{{ evTypeNNic }}"><img src="{{ evTypeNNic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="filter:brightness(0);opacity:.7"></sc-if>{{ evTypeN }}</span></sc-if>
             <span class="hx-chip n">{{ liveRange }}</span>
-            <button type="button" class="hx-rm" onClick="{{ onWatchGo }}" data-k="evEnd" title="結算前 24 小時用推播／信件提醒（可改時數）">結算前提醒我</button>
+            <button type="button" class="hx-rm" onClick="{{ onWatchGo }}" data-k="{{ liveRmK }}" title="{{ liveRmTitle }}">{{ liveRmLabel }}</button>
           </div>
+          <sc-if value="{{ liveNext }}"><div class="hx-next">{{ liveNext }}</div></sc-if>
         </div>
         <div class="se-cd" style="text-align:right;min-width:140px">
-          <div style="font-size:11px;font-weight:700;letter-spacing:2px;opacity:.75">剩餘時間</div>
+          <div style="font-size:11px;font-weight:700;letter-spacing:2px;opacity:.75">{{ liveCdLabel }}</div>
           <div style="font-family:var(--font-num);font-size:clamp(22px,3.2vw,30px);font-weight:800;color:{{ liveCdColor }}">{{ liveCountdown }}</div>
           <div style="font-size:11px;opacity:.7;font-family:var(--font-num)">{{ liveProgressLabel }}</div>
         </div>
@@ -56,7 +57,7 @@
       </div>
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:18px 20px;background:var(--card);box-shadow:var(--sh-sm)">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:10px">
-          <div style="display:flex;align-items:center;gap:9px"><span class="u-whbbb7"></span><span class="u-ffc0">榜線與終線預測</span></div>
+          <div style="display:flex;align-items:center;gap:9px"><span class="u-whbbb7"></span><span class="u-ffc0">{{ evTierHead }}</span></div>
         </div>
         <sc-if value="{{ evHasSpeed }}">
           <div class="g-fill" style="margin-bottom:12px">
@@ -71,7 +72,7 @@
         </sc-if>
         <sc-if value="{{ evHasTiers }}">
           <div style="display:grid;grid-template-columns:{{ evTierCols }};gap:6px 10px;font-size:13px;align-items:center">
-            <span style="font-size:11px;font-weight:800;color:var(--text-3)">段位</span><span style="font-size:11px;font-weight:800;color:var(--text-3);text-align:right">現在</span><span style="font-size:11px;font-weight:800;color:var(--text-3);text-align:right">預測終線</span><sc-if value="{{ hasPlayer }}"><span style="font-size:11px;font-weight:800;color:var(--text-3);text-align:right">我</span></sc-if>
+            <span style="font-size:11px;font-weight:800;color:var(--text-3)">段位</span><span style="font-size:11px;font-weight:800;color:var(--text-3);text-align:right">{{ evColNow }}</span><span style="font-size:11px;font-weight:800;color:var(--text-3);text-align:right">{{ evColProj }}</span><sc-if value="{{ hasPlayer }}"><span style="font-size:11px;font-weight:800;color:var(--text-3);text-align:right">我</span></sc-if>
             <sc-for list="{{ evTiers }}" as="t" hint-placeholder-count="6">
               <span style="font-weight:800;color:var(--ink);font-family:var(--font-num)">{{ t.t }}</span>
               <span style="font-family:var(--font-num);color:var(--text);text-align:right;font-variant-numeric:tabular-nums">{{ t.score }}</span>
