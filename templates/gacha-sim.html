@@ -96,7 +96,7 @@
       <div class="gc-chart" role="img" aria-label="{{ gcChartAria }}"><sc-for list="{{ gcBars }}" as="b" hint-placeholder-count="20"><div class="gc-bar" style="opacity:{{ b.op }}"><div style="height:{{ b.h }}%"></div></div></sc-for></div></div>
     <div class="gc-xax" aria-hidden="true"><span>0 抽</span><span>{{ gcHalf }}</span><span>{{ gcCeil }} 抽</span></div>
     <label class="gc-rng"><span class="u-fc2">抽數</span><input type="range" min="0" max="{{ gcBarMax }}" step="1" value="{{ gcBarI }}" onInput="{{ onField }}" data-k="gcBarI" data-num="1" aria-label="選抽數看至少中 1 張的機率" aria-valuetext="{{ gcBarPick }}"></label>
-    <div class="u-fcml21" style="margin-top:6px"><b style="color:var(--ink)">{{ gcBarPick }}</b>　曲線：抽數（0 → 天井 {{ gcCeil }}）對「至少中 1 張目標卡」的機率 P(N) = 1 − (1 − p)^N，拖曳滑桿看數值。指定 PU 就算抽滿 300 仍約三成摃龜，靠的是天井。</div>
+    <div class="u-fcml21" style="margin-top:6px"><b style="color:var(--ink)">{{ gcBarPick }}</b>　{{ gcCurveNote }}</div>
 
     <div style="display:flex;align-items:center;gap:9px;margin:22px 0 11px"><span class="u-whbbb7"></span><span class="u-ffc0">招募點數保底</span></div>
     <div class="u-fcml21" style="margin:0 0 10px">抽卡累積「招募點數」，到門檻直接保底發卡，與 300 抽天井各自獨立。付費水晶一抽 1 點、免費水晶與招募券一抽 0.5 點（官方 master 資料）。常駐池只有 50／100 兩檔、沒有自選；四檔含自選的是 Recollection Festival 型；限定自選池的自選範圍含常駐 ★4。</div>

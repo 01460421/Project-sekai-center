@@ -23,6 +23,9 @@
         <div class="db-frow"><span class="cl-lbl">取得</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
           <sc-for list="{{ artSupChips }}" as="c" hint-placeholder-count="8"><button type="button" onClick="{{ onArtSup }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
         </div></div>
+        <sc-if value="{{ artFutShow }}"><div class="db-frow"><span class="cl-lbl">上線</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+          <sc-for list="{{ artFutChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ onArtSort }}" data-k="{{ c.k }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+        </div></div></sc-if>
         <div class="db-frow"><span class="cl-lbl">排序</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
           <sc-for list="{{ artSortChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ onArtSort }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
         </div></div>

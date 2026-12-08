@@ -404,6 +404,10 @@ iframe[data-ok]+.ifr-sk{display:none}
 .cos-na{display:none;grid-area:1/1;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-3);text-align:center;line-height:1.4}
 .cos-th.img-fail::before{display:none}
 .cos-th.img-fail>.cos-na{display:flex}
+/* 縮圖還在載（或換鏡像中）：格子中間先放淡淡的衣服圖示，不留一整格空白；載到就蓋過去，兩層鏡像都沒有時上面那條換成「縮圖尚未提供」 */
+.cos-th{position:relative}
+.cos-th>img{position:relative;z-index:1}
+.cos-th::before{content:"";position:absolute;inset:0;margin:auto;width:30px;height:30px;background:var(--text-3);opacity:.35;pointer-events:none;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3.5L4 6l1.5 4.5L8 9.5v11h8v-11l2.5 1L20 6l-5-2.5a3 3 0 0 1-6 0z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3.5L4 6l1.5 4.5L8 9.5v11h8v-11l2.5 1L20 6l-5-2.5a3 3 0 0 1-6 0z'/%3E%3C/svg%3E") center/contain no-repeat}
 /* 圖鑑／歌曲詳情視窗：標頭只留收藏與關閉（44px）；上一筆／下一筆與「列表第 n / N 張」放在圖下面 */
 :root .db-pick-ib{width:44px;height:44px;display:grid;place-items:center;flex:none;padding:0;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer;font-size:16px;line-height:1}
 .db-nav{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px}
@@ -696,6 +700,30 @@ html.nb-home .hm-rank{display:none}
   :root .guide-dlg :is([style*="min-height:88px"],[style*="min-height: 88px"]){min-height:0!important}
   :root .guide-dlg>:last-child{position:sticky;bottom:0;margin-top:8px!important;padding:10px 0 12px;background:var(--card)}
 }
+/* 卡片圖鑑每張卡的「已持有」勾選（跟收集率、存石規劃同一份 sekai-cards-own） */
+.cd-own{position:absolute;right:5px;bottom:5px;display:inline-flex;align-items:center;gap:3px;min-height:28px;padding:3px 8px 3px 6px;border:1px solid rgba(255,255,255,.55);border-radius:999px;background:rgba(10,14,28,.6);color:rgba(255,255,255,.9);font:800 11px/1 inherit;cursor:pointer}
+.cd-own svg{opacity:.45}
+.cd-own[aria-pressed="true"]{background:var(--accent-solid,var(--accent));border-color:transparent;color:#fff}
+.cd-own[aria-pressed="true"] svg{opacity:1}
+.cd-own:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* 劇情閱讀器：主線劇情的團體分組、活動劇情的「台服尚未開放」摺疊鈕 */
+.st-ug{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);overflow:hidden;margin-top:10px}
+.st-ugh{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 14px;border:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.st-ugh img{width:28px;height:28px;flex:none;object-fit:contain}
+.st-ugn{flex:1;min-width:0;font-size:14px;font-weight:800}
+.st-ugm{flex:none;font-size:12px;color:var(--text-3);font-weight:700}
+.st-fut{display:block;width:100%;margin:0 0 10px;min-height:44px;padding:10px 14px;border:1px dashed var(--border-2);border-radius:var(--r-lg);background:var(--card-2);color:var(--text-2);font:inherit;font-size:13px;font-weight:800;text-align:left;cursor:pointer}
+/* 手機／平板（有底部導覽，≤900px）：播放器的入口收進底部導覽的「音樂」，沒在播歌時不再有浮在內容上的音符鈕
+   （以前壓在日曆週六欄、抽卡的十連鈕上）。播放器沒載入或被快速開關關掉時，導覽的「音樂」也不出現。 */
+.dock-bar [data-p="music"]{display:none!important}
+:root.amp-on:not(.sw-no-amp) .dock-bar [data-p="music"]{display:flex!important}
+@media (max-width:900px){:root.amp-on:not(.sw-no-amp) .amp-mini.idle:not(.disc){display:none!important}}
+/* 七顆時每顆平分寬度（最寬 54px），選取膠囊跟著同一個寬度滑 */
+:root.amp-on:not(.sw-no-amp) .dock-bar{--dbw:min(54px,calc((100vw - 38px) / 7))}
+:root.amp-on:not(.sw-no-amp) .dock-bar button{width:var(--dbw)!important;flex:none!important}
+:root.amp-on:not(.sw-no-amp) .dock-bar::before{width:var(--dbw);transform:translateX(calc(var(--dock-i,0) * (var(--dbw) + 2px)))}
+/* 桌機：「回到頂端」浮出時（跟沒播歌的音符鈕同一格，客服鈕正上方），音符鈕往上讓一格，不疊在一起 */
+:root.totop-on .amp-mini.idle:not(.disc){margin-top:-56px}
 /* 側欄與底部導覽改成 <a href>（Ctrl／中鍵開新分頁、右鍵複製連結）：不要連結底線、點按不閃藍框 */
 .side-nav a[data-p],.dock-bar a[data-p]{text-decoration:none!important;-webkit-tap-highlight-color:transparent}
 /* 首頁主視覺：資料到之前的「載入中」骨架先撐到資料到齊後的高度（手機 390px 實測：骨架 381、活動進行中 421、窄螢幕 465），

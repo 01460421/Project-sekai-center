@@ -21,7 +21,7 @@ export function wzMembers() {
     },
     wzVals(s) {
       if (!s.wzReady || !this._wz) return { wzOn: false };
-      const key = (s.lang || '') + this.SRV + JSON.stringify(s.wz) + (s.gachas || []).length + Math.floor(Date.now() / 60000);
+      const key = (s.lang || '') + (s.i18nV || '') + this.SRV + JSON.stringify(s.wz) + (s.gachas || []).length + Math.floor(Date.now() / 60000);
       if (this._wzKey === key && this._wzOut) return this._wzOut;
       const Z = this._wz, jp = this.SRV === 'jp', now = Date.now(), out = { wzOn: true };
       const jpName = s.lang === 'ja' || s.lang === 'en' || jp;   // 日文、英文介面與日服模式用日服原名
@@ -49,7 +49,7 @@ export function wzMembers() {
       out.wzStateSub = '';   // 主標太長會斷成三行：日期、時區、是否公布放副標
       if (now < st) {
         const days = Math.ceil((st - now) / 86400000);
-        out.wzState = srvN + ' WL3 第一期：' + nm(first);
+        out.wzState = this.tl(srvN + ' WL3 第一期') + (this.state.lang === 'en' ? ': ' : '：') + this.tl(nm(first));   // 英日介面：前綴與活動名分開翻（活動名換日服原名）
         out.wzStateSub = fdt(st) + ' 開跑（' + tzN + '）' + (!jp && first.twOff ? ' · 已公布' : !jp ? ' · 預估' : '');
         out.wzCount = '還有 ' + days + ' 天';
       } else if (curE) {

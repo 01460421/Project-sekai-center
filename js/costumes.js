@@ -9,12 +9,13 @@ export function cosMembers() {
     cosFuture(r) { return r[6] && r[6] * 1000 > Date.now(); },
     /* 縮圖兩層鏡像都沒有的服裝（通常是剛上的新衣服）：記在本機 3 天，預設排序排到最後，不讓第一排全是空格 */
     cosMissSet() {
-      if (!this._cosMiss) { let o = {}; try { o = JSON.parse(localStorage.getItem('sekai-cos-miss') || '{}') || {}; } catch (e) {} const t = Date.now() - 3 * 864e5; this._cosMiss = new Set(Object.keys(o).filter(k => o[k] > t).map(Number)); }
+      if (!this._cosMiss) { let o = {}; try { o = JSON.parse(localStorage.getItem('sekai-cos-miss2') || '{}') || {}; } catch (e) {} const t = Date.now() - 3 * 864e5; this._cosMiss = new Set(Object.keys(o).filter(k => o[k] > t).map(Number)); }
       return this._cosMiss;
     },
     cosMiss(id) {
       const m = this.cosMissSet(); if (!id || m.has(id)) return; m.add(id);
-      try { const o = JSON.parse(localStorage.getItem('sekai-cos-miss') || '{}') || {}; o[id] = Date.now(); localStorage.setItem('sekai-cos-miss', JSON.stringify(o)); } catch (e) {}
+      if (this.state.cosImgOk) { clearTimeout(this._cosMissT); this._cosMissT = setTimeout(() => this.setState({}), 300); }   // 「只看有縮圖」開著：載不到的那張從格子拿掉
+      try { const o = JSON.parse(localStorage.getItem('sekai-cos-miss2') || '{}') || {}; o[id] = Date.now(); localStorage.setItem('sekai-cos-miss2', JSON.stringify(o)); } catch (e) {}
     },
     cosPub(r) { return !r[6] ? '' : r[6] > 3.5e9 ? '未定' : this.dbDate(r[6] * 1000); },
     cosDetail(d, r, cardOf) {
@@ -54,6 +55,9 @@ export function cosMembers() {
         const nFut = all.filter(r => this.cosFuture(r)).length;
         if (!s.cosFut) all = all.filter(r => !this.cosFuture(r));
         if (s.cosChar) all = all.filter(r => r[7].includes(s.cosChar));
+        const hasTh = r => { const p0 = r[8].body || r[8].head || r[8].hair || []; return !!(p0[0] && p0[0][1]) && !this.cosMissSet().has(r[0]); };
+        const nNoTh = all.filter(r => !hasTh(r)).length;
+        if (s.cosImgOk) all = all.filter(hasTh);   // 只看有縮圖：沒有素材名的、這台裝置確認過兩層鏡像都沒有的不列
         if (q) all = all.filter(r => hit(r[1], r[5], r[9].map(id => (cardOf[id] || [])[7] || '').join(' ')));
         all = all.slice().sort(s.cosSort === 'old' ? (a, b) => (a[6] || 9e9) - (b[6] || 9e9) || a[0] - b[0] : s.cosSort === 'id' ? (a, b) => a[0] - b[0] : (a, b) => (b[6] || 0) - (a[6] || 0) || b[0] - a[0]);
         if ((s.cosSort || 'new') === 'new') { const M = this.cosMissSet(); if (M.size) all = all.filter(r => !M.has(r[0])).concat(all.filter(r => M.has(r[0]))); }
@@ -62,6 +66,7 @@ export function cosMembers() {
         out.cosSrcChips = [[-1, '全部'], [0, '卡片'], [1, '商店'], [2, '其他']].map(([v, n]) => Object.assign({ v, n }, chip(s.cosSrc === v)));
         out.cosRarChips = [[-1, '全部'], [1, '稀有'], [0, '一般']].map(([v, n]) => Object.assign({ v, n }, chip(s.cosRar === v)));
         out.cosFutChips = [[0, '只看已上線'], [1, '含未上線（' + nFut + '）']].map(([v, n]) => Object.assign({ v, n }, chip((s.cosFut || 0) === v)));
+        out.cosImgChips = [[0, '全部'], [1, '只看有縮圖' + (nNoTh && !s.cosImgOk ? this.fmt('（隱藏 {0}）', nNoTh) : '')]].map(([v, n]) => Object.assign({ v, n }, chip((s.cosImgOk || 0) === v)));
         out.cosSexChips = [[-1, '全部'], [0, '女性'], [1, '男性'], [2, '男女皆可']].map(([v, n]) => Object.assign({ v, n }, chip(s.cosSex === v)));
         out.cosSortChips = [['new', '新到舊'], ['old', '舊到新'], ['id', '編號']].map(([v, n]) => Object.assign({ v, n }, chip((s.cosSort || 'new') === v)));
         out.cosCharChips = [{ v: 0, n: '全部', full: '全部' }].concat(Array.from({ length: 26 }, (_, i) => ({ v: i + 1, n: this.charShort(i + 1) || '#' + (i + 1), full: this.charName(i + 1) }))).map(c => Object.assign(c, chip(s.cosChar === c.v, c.v ? this.CHARA_COLOR[c.v] : '')));
