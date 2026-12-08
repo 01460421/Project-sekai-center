@@ -70,7 +70,7 @@ export function aiMembers() {
         difficulty: { type: 'string', enum: ['E', 'N', 'H', 'X', 'M', 'A'], description: 'X＝EXPERT、M＝MASTER、A＝APPEND' },
         power: { type: 'number', description: '隊伍綜合力（如 250000）' },
         bonus: { type: 'number', description: '活動加成 %（250＝+250%）' },
-        skill: { type: 'number', description: '平均技能倍率（如 2.5），可由 calc_skill_multiplier 算' },
+        skill: { type: 'number', description: '實效值（如 2.03，上限 2.88），可由 calc_skill_multiplier 算；不是推隊倍率' },
         s6: { type: 'number', description: '第 6 技能欄（S6）倍率' },
         energy: { type: 'integer', description: '吃幾火 0～10（0＝不吃火）' },
         life: { type: 'number', description: '結束時剩餘 Life，僅 cheer 用到' },
@@ -91,7 +91,7 @@ export function aiMembers() {
         interval: { type: 'number', description: '每場間隔秒數（選曲／配對／結算），預設 50' },
         sort_by: { type: 'string', enum: ['eph', 'ep', 'score'], description: '預設 eph。eph＝每小時活動P（時間有限，偏短曲／效率曲）；ep＝單局活動P（體力有限，偏長曲／效益曲）；score＝單局分數，與活動倍率無關' } } } },
     { name: 'calc_skill_multiplier',
-      description: '由隊長與 4 位隊員的技能加成 % 算「平均技能倍率」，即 calc_event_points／song_efficiency 的 skill 參數。隊長全額、隊員總和 ÷5。',
+      description: '由隊長與 4 位隊員的技能加成 % 算「實效值」（＝(隊長% ＋ 隊員總和% ÷ 5) ÷ 100，例 2.03，上限 2.88），即 calc_event_points／song_efficiency 的 skill 參數；另附推隊倍率（實效值 ＋ 1，只用來比較隊伍，不要餵給 skill）。',
       input_schema: { type: 'object', properties: {
         leader: { type: 'number', description: '隊長技能加成 %（如 115）' },
         members: { type: 'array', items: { type: 'number' }, description: '4 位隊員技能加成 %，如 [110,110,110,110]' } } } },
@@ -896,11 +896,12 @@ export function aiMembers() {
         while (m.length < 4) m.push(0);
         const sum = m.reduce((x, y) => x + y, 0);
         // 與 mult() 同式：隊長全額、隊員總和 ÷ 5
-        const mu = (leader + 100 + sum / 5) / 100;
+        // 實效值 ＝ (隊長% ＋ 隊員總和% ÷ 5) ÷ 100：calcSongScore 的 skill 吃的是這個（例 2.03），推隊倍率（＋1，例 3.03）只是比較隊伍用的
+        const eff = (leader + sum / 5) / 100;
         return {
           leader_pct: leader, member_pcts: m, member_sum_pct: sum,
-          skill_multiplier: +mu.toFixed(4),
-          note: '公式：[隊長% ＋ 100 ＋ (隊員總和% ÷ 5)] ÷ 100。這個值就是 calc_event_points／song_efficiency 的 skill 參數。',
+          skill: +Math.min(eff, 2.88).toFixed(4), skill_multiplier: +Math.min(eff, 2.88).toFixed(4), team_multiplier: +(eff + 1).toFixed(4),
+          note: '實效值 ＝ (隊長% ＋ 隊員總和% ÷ 5) ÷ 100（上限 2.88），這個值（skill）就是 calc_event_points／song_efficiency 的 skill 參數；team_multiplier（推隊倍率 ＝ 實效值 ＋ 1）只用來比較隊伍，不要當 skill。',
         };
       }
 
@@ -6325,7 +6326,7 @@ export function aiMembers() {
         const mult = idx => {
           const lead = rows[idx].effective_pct;
           const sum = rows.reduce((s, r, j) => s + (j === idx ? 0 : r.effective_pct), 0);
-          return +((lead + 100 + sum / 5) / 100).toFixed(4);
+          return +Math.min((lead + sum / 5) / 100, 2.88).toFixed(4);   // 實效值（calcSongScore 的 skill），不含 ＋1
         };
         const skillMult = mult(0);
         // 第一張不是技能最高的那張時，值得提醒 —— 第 6 窗(encore)吃的是隊長，換人站頭排就多一截
@@ -6342,7 +6343,7 @@ export function aiMembers() {
           assumptions: { skill_levels: sls, char_ranks: crs, trained: trs },
           note: '有效% ＝ 基礎% ＋ 角色等級加成(每 2 級 +1%，滿 100 級 +50%) ＋ 團分加成'
             + '(除自己外每 1 位同團 +e%，5 張全同團再 +e%) ＋ 混團加成(每多 1 種外團) ＋ 花前吸取值；'
-            + '平均技能倍率 ＝ [隊長% ＋ 100 ＋ (其餘四張總和 ÷ 5)] ÷ 100，與 calc_skill_multiplier 同式，'
+            + '實效值 ＝ (隊長% ＋ 其餘四張總和 ÷ 5) ÷ 100（上限 2.88），與 calc_skill_multiplier 同式，'
             + '可直接餵給 calc_event_points／song_efficiency 的 skill 與 s6（第 6 窗 encore 就是隊長再發動一次）。'
             + ' coop_window_pct ＝ 協力場一次隊長發動全員實得(1.8×隊長%，四位隊友假設與你同倍率)。'
             + ' 專精(MR)不影響技能%，只影響綜合力與活動加成，所以 master_ranks 只回聲不參與計算。',
