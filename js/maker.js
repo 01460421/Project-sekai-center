@@ -39,11 +39,12 @@ export function makerMembers() {
   const DIFFS = ['easy', 'normal', 'hard', 'expert', 'master', 'append'];
   const DIFF_COL = { easy: '#5bd15b', normal: '#4aa8ff', hard: '#ffb340', expert: '#ff5a7a', master: '#c95cff', append: '#ff7fc0' };
   const MPC = [4, 6, 8, 10, 12, 16];
+  const ZMIN = 0.2, ZMAX = 1.6;   // 譜面檢視的縮放範圍（相對畫布像素；1＝原尺寸）
   const chName = (id, lang) => { const c = CH[id - 1]; return c ? (lang === 'tw' ? c[2] : c[1]) : ''; };
   const unitOfChar = id => (CH[id - 1] || [])[3] || '';
   const mulberry = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const SC_DEF = () => ({ lang: 'jp', title: '', lyr: '', comp: '', arr: '', mv: '3d', append: false, vs: '', unit: '', chars: [], extra: '', foot: FOOT, seed: 7, bg: 'img', q: '', jacketLabel: '', logoLabel: '', tainted: false, songId: 0, imgV: 0 });
-  const CP_DEF = () => ({ lang: 'jp', mpc: 8, combo: true, bpm: true, skill: true, zoom: 'fit', songId: 0, diff: 'master', q: '', warn: '', susName: '', customTitle: '', v: 0, busy: false });
+  const CP_DEF = () => ({ lang: 'jp', mpc: 8, combo: true, bpm: true, skill: true, zoom: 'read', bar: '', songId: 0, diff: 'master', q: '', warn: '', susName: '', customTitle: '', v: 0, busy: false });
 
   /* ===================== SUS 解析（照 Ched／Sekai 的慣例） =====================
      #mmm02: 小節拍數；#BPMzz: 速度定義、#mmm08: 變速點；#mmm1x: 單點（x=軌道 hex，資料兩字一組＝種類＋寬度）；
@@ -216,9 +217,12 @@ export function makerMembers() {
     const sc = SC_DEF(), cp = CP_DEF();
     try { const d = JSON.parse(localStorage.getItem('sekai-songcard-v1') || 'null'); if (d && typeof d === 'object') { ['lang', 'title', 'lyr', 'comp', 'arr', 'mv', 'vs', 'unit', 'extra', 'foot', 'bg'].forEach(k => { if (typeof d[k] === 'string') sc[k] = d[k]; }); if (typeof d.append === 'boolean') sc.append = d.append; if (Array.isArray(d.chars)) sc.chars = d.chars.filter(x => Number.isInteger(x) && x >= 1 && x <= 26); if (Number.isInteger(d.seed)) sc.seed = d.seed; } } catch (e) {}
     if (!LBL[sc.lang]) sc.lang = 'jp'; if (!['3d', '2d', 'none'].includes(sc.mv)) sc.mv = '3d'; if (sc.unit && !UNITS[sc.unit]) sc.unit = ''; if (sc.bg !== 'draw') sc.bg = 'img';
-    try { const d = JSON.parse(localStorage.getItem('sekai-chart-v1') || 'null'); if (d && typeof d === 'object') { if (d.lang === 'tw' || d.lang === 'jp') cp.lang = d.lang; if (MPC.includes(d.mpc)) cp.mpc = d.mpc; ['combo', 'bpm', 'skill'].forEach(k => { if (typeof d[k] === 'boolean') cp[k] = d[k]; }); if (d.zoom === 'zoom') cp.zoom = 'zoom'; if (Number.isInteger(d.songId)) cp.songId = d.songId; if (DIFFS.includes(d.diff)) cp.diff = d.diff; } } catch (e) {}
+    try { const d = JSON.parse(localStorage.getItem('sekai-chart-v1') || 'null'); if (d && typeof d === 'object') { if (d.lang === 'tw' || d.lang === 'jp') cp.lang = d.lang; if (MPC.includes(d.mpc)) cp.mpc = d.mpc; ['combo', 'bpm', 'skill'].forEach(k => { if (typeof d[k] === 'boolean') cp[k] = d[k]; }); if (d.zoom === 'zoom') cp.zoom = 1; else if (d.zoom === 'fit' || (d.zoom >= ZMIN && d.zoom <= ZMAX)) cp.zoom = d.zoom; if (Number.isInteger(d.songId)) cp.songId = d.songId; if (DIFFS.includes(d.diff)) cp.diff = d.diff; } } catch (e) {}
     this._sc = { jacket: null, logo: null, bg: null, bgReady: false, units: {}, song: null };
-    this._cp = { score: null, chart: null, song: null, diff: '', level: 0, title: '', artist: '', jacket: null, custom: false, officialNotes: 0, req: 0, drawKey: '' };
+    this._cp = { score: null, chart: null, song: null, diff: '', level: 0, title: '', artist: '', jacket: null, custom: false, officialNotes: 0, req: 0, drawKey: '', cvW: 0, cvH: 0, mpos: [], hl: -1 };
+    // 從歌曲詳情或網址（?song=ID&diff=xxx）帶來的歌：蓋過上次記住的那首
+    const want = this._cpWant; this._cpWant = null;
+    if (want && want.id) { cp.songId = want.id; if (DIFFS.includes(want.diff)) cp.diff = want.diff; }
     const bg = new Image(); bg.onload = () => { this._sc.bgReady = true; this.scRedraw(); }; bg.src = 'unit-img/songcard-bg.webp'; this._sc.bg = bg;
     if (!this._mkPaste) {
       this._mkPaste = e => {
@@ -580,7 +584,15 @@ export function makerMembers() {
       cpMpc: MPC.map(n => Object.assign({ v: n, n: String(n) }, chip(cp.mpc === n))),
       cpCombo: !!cp.combo, cpBpm: !!cp.bpm, cpSkill: !!cp.skill,
       cpSusName: cp.susName || '選擇 .sus 或 .txt 譜面檔', cpCustomTitle: cp.customTitle,
-      cpCanvasStyle: cp.zoom === 'zoom' ? 'width:auto;height:auto;max-width:none;display:block' : 'width:100%;height:auto;display:block', cpZoomLabel: cp.zoom === 'zoom' ? '符合視窗寬度' : '原尺寸檢視',
+      // 檢視：全覽＝整張縮到框寬；閱讀（預設）＝整欄高度放進畫面、左右捲動；數字＝自訂縮放（1＝原尺寸）。可以拖曳平移、Ctrl＋滾輪縮放
+      cpCanvasStyle: cp.zoom === 'fit' || !C.cvW || !C.score ? 'width:100%;height:auto;display:block' : 'width:' + Math.round(C.cvW * this.cpScale()) + 'px;height:auto;max-width:none;display:block',
+      cpZoomTxt: cp.zoom === 'fit' ? '全覽' : Math.round(this.cpScale() * 100) + '%',
+      cpViews: [['fit', '全覽'], ['read', '閱讀']].map(([v, n]) => Object.assign({ v, n }, chip(cp.zoom === v))),
+      cpBar: cp.bar, cpBarMax: C.score ? String(C.score.measures.length) : '',
+      onCpView: e => this.cpSet({ zoom: e.currentTarget.dataset.v }),
+      onCpZoomStep: e => this.cpZoomBy(+e.currentTarget.dataset.d),
+      onCpBar: e => this.cpSet({ bar: e.target.value }),
+      onCpGo: e => { if (e.preventDefault) e.preventDefault(); this.cpJump(+this.state.cp.bar); },
       cpBusy: !!cp.busy, cpHasChart: !!C.score, cpNoScore: !C.score, cpEmptyAttr: C.score ? 'false' : 'true',
       onCpLang: e => { const lang = e.currentTarget.dataset.v; if (C.song) C.title = this.mkSongTitle(C.song, lang); this.cpSet({ lang }); },
       onCpQ: e => this.cpSet({ q: e.target.value }),
@@ -589,7 +601,6 @@ export function makerMembers() {
       onCpDiff: e => { const d = e.currentTarget.dataset.v; if (C.song) this.cpApplySong(C.song, d); else this.cpSet({ diff: d }); },
       onCpMpc: e => this.cpSet({ mpc: +e.currentTarget.dataset.v }),
       onCpToggle: e => { const d = e.currentTarget.dataset; this.cpSet({ [d.k]: !!e.target.checked }); },
-      onCpZoom: () => this.cpSet({ zoom: this.state.cp.zoom === 'zoom' ? 'fit' : 'zoom' }),
       onCpCustomTitle: e => { const v = e.target.value; if (C.custom) C.title = v.trim() || (C.score && C.score.meta.TITLE) || '自訂譜面'; this.cpSet({ customTitle: v }); },
       onCpSus: e => { const f = e.target.files && e.target.files[0]; if (f) this.cpReadFile(f); e.target.value = ''; },
       onCpDragOver: e => { e.preventDefault(); e.currentTarget.style.outline = '3px solid var(--accent)'; },
@@ -599,8 +610,49 @@ export function makerMembers() {
       onCpReset: () => { Object.assign(C, { score: null, chart: null, song: null, jacket: null, custom: false, diff: '', level: 0, officialNotes: 0, drawKey: '' }); this.cpSet({ songId: 0, q: '', warn: '', susName: '', v: this.state.cp.v + 1 }); },
       onCpPng: () => this.cpExport('image/png'),
       onCpJpg: () => this.cpExport('image/jpeg'),
-      cpRef: el => { if (el && el !== this._cpCanvas) { this._cpCanvas = el; C.drawKey = ''; this.cpRedraw(); } },
+      cpRef: el => { if (el && el !== this._cpCanvas) { this._cpCanvas = el; C.drawKey = ''; this.cpRedraw(); this.cpPan(el.parentElement); } },
     };
+  },
+  /* 閱讀模式的縮放：整欄（每欄 mpc 小節）的高度放進捲動框，最小 30%；自訂縮放就照數字 */
+  cpScale() {
+    const z = (this.state.cp || {}).zoom, C = this._cp;
+    if (typeof z === 'number') return z;
+    if (!C.cvH) return 1;
+    const box = Math.max(300, (window.innerHeight || 800) - 250);
+    return Math.max(0.3, Math.min(1, box / C.cvH));
+  },
+  cpZoomBy(d) {
+    const z = Math.max(ZMIN, Math.min(ZMAX, Math.round((this.cpScale() * (d > 0 ? 1.25 : 0.8)) * 100) / 100));
+    this.cpSet({ zoom: z });
+  },
+  /* 拖曳平移（滑鼠；手指本來就能捲）與 Ctrl／⌘＋滾輪縮放 */
+  cpPan(box) {
+    if (!box || box._pan) return; box._pan = 1;
+    let d = null;
+    box.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0) return; d = { x: e.clientX, y: e.clientY, l: box.scrollLeft, t: box.scrollTop }; box.style.cursor = 'grabbing'; });
+    window.addEventListener('pointermove', e => { if (!d) return; box.scrollLeft = d.l - (e.clientX - d.x); box.scrollTop = d.t - (e.clientY - d.y); });
+    window.addEventListener('pointerup', () => { if (d) { d = null; box.style.cursor = ''; } });
+    box.addEventListener('wheel', e => { if (!(e.ctrlKey || e.metaKey) || !this._cp.score) return; e.preventDefault(); this.cpZoomBy(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+  },
+  /* 跳到第 N 小節：捲到那一欄、那一小節，並把那一小節標亮一下 */
+  cpJump(n) {
+    const C = this._cp, m = C.mpos[n - 1];
+    if (!C.score) { this._toast('還沒有譜面'); return; }
+    if (!m) { this._toast('這張譜只有 ' + C.score.measures.length + ' 小節'); return; }
+    const go = () => requestAnimationFrame(() => {
+      const cv = this._cpCanvas, box = cv && cv.parentElement; if (!box) return;
+      const f = cv.getBoundingClientRect().width / cv.width;
+      box.scrollLeft = Math.max(0, m.x * f - 40); box.scrollTop = Math.max(0, m.y * f - box.clientHeight * 0.6);
+      try { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+    });
+    C.hl = n - 1; C.drawKey = ''; clearTimeout(this._cpHl); this._cpHl = setTimeout(() => { C.hl = -1; C.drawKey = ''; this.cpRedraw(); }, 4000);
+    if (this.state.cp.zoom === 'fit') this.cpSet({ zoom: 'read' }); else this.cpRedraw();
+    setTimeout(go, 80);
+  },
+  /* 歌曲詳情的「看譜面」、網址的 ?song=：工具已經載好時直接換歌（還沒載好由 mkInit 接手） */
+  cpTake() {
+    const w = this._cpWant; if (!w || !w.id) return; this._cpWant = null;
+    this.loadSongs().then(() => { const song = (this.state.songs || []).find(x => x.id === w.id); if (song) this.cpApplySong(song, w.diff); else this._toast('找不到這首歌'); });
   },
   cpReadFile(f) {
     const rd = new FileReader();
@@ -654,6 +706,7 @@ export function makerMembers() {
     const fitText = (t, maxW, px, min, w, fam) => { for (let s = px; s >= min; s--) { ctx.font = font(w, s, fam); if (ctx.measureText(t).width <= maxW) return s; } return min; };
     const sc = C.score, ch = C.chart;
     if (!sc) {
+      C.cvW = C.cvH = 0; C.mpos = [];
       cv.width = 1200; cv.height = 500; ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = '#171a2b'; ctx.fillRect(0, 0, 1200, 500);
       ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -669,6 +722,9 @@ export function makerMembers() {
     const SC = Math.min(1, Math.sqrt(16e6 / (W * H)));
     cv.width = Math.round(W * SC); cv.height = Math.round(H * SC);
     ctx.setTransform(SC, 0, 0, SC, 0, 0);
+    // 記下畫布大小（閱讀模式的縮放要用）與每小節的位置（跳到第 N 小節用）；大小變了就重算一次樣式
+    if (C.cvW !== cv.width || C.cvH !== cv.height) { C.cvW = cv.width; C.cvH = cv.height; setTimeout(() => this.setState({ cpDim: cv.width + 'x' + cv.height }), 0); }
+    C.mpos = [];
     const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#191c30'); g.addColorStop(1, '#141726');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     /* 標頭 */
@@ -711,6 +767,8 @@ export function makerMembers() {
       for (let l = 1; l < NL; l++) { ctx.beginPath(); ctx.moveTo(lx + l * LW + .5, colTop); ctx.lineTo(lx + l * LW + .5, bottom); ctx.stroke(); }
       ctx.font = font('700', 13); ctx.textBaseline = 'alphabetic';
       for (const m of col.ms) {
+        C.mpos[m.m] = { x: x * SC, y: y(m.start + m.len) * SC };
+        if (C.hl === m.m) { ctx.fillStyle = 'rgba(255,209,102,.22)'; ctx.fillRect(lx - 4, y(m.start + m.len), laneW + 8, m.len * k); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.strokeRect(lx - 4, y(m.start + m.len), laneW + 8, m.len * k); ctx.lineWidth = 1; }
         const beats = Math.max(1, Math.round(m.len / sc.tpb));
         for (let b = 0; b < beats; b++) {
           const ty = Math.round(y(m.start + b * sc.tpb)) + .5;

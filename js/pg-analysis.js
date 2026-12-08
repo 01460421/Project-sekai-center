@@ -55,8 +55,9 @@ export function pgAnalysisMembers() {
           const hm = h => h >= 24 ? (Math.floor(h / 24) + ' 天 ' + Math.round(h % 24) + ' 小時') : (h >= 1 ? h.toFixed(1) + ' 小時' : Math.round(h * 60) + ' 分');
           return {
             anaReady: true, anaWait: false, anaTblMin: '0',
-            anaLeft: this.dur(ck.leftH * 36e5), anaFrac: Math.round(ck.frac * 100) + '%',
-            anaMeta: '第 ' + ck.id + ' 期 · 已過 ' + Math.round(ck.frac * 100) + '% · 剩 ' + this.dur(ck.leftH * 36e5),
+            anaLeft: ck.leftH > 0 ? this.dur(ck.leftH * 36e5) : '已結算', anaFrac: Math.round(ck.frac * 100) + '%',
+            // 結算後不寫「已過 100% · 剩 已結束」
+            anaMeta: '第 ' + ck.id + ' 期 · ' + (ck.leftH > 0 ? '已過 {0}% · 剩 {1}'.replace('{0}', Math.round(ck.frac * 100)).replace('{1}', this.dur(ck.leftH * 36e5)) : '已結算'),
             anaMethod: (B.useModel
               ? ('預測來自回測過的模型：以台灣時刻、距結算時數與開跑時數的速率剖面推進度，再依進度集成 24h／6h 實測、歷史先驗與上一段位（' + B.snapN + ' 筆快照；小字為 P10～P90 區間）')
               : (B.rows.some(r => r.measured)

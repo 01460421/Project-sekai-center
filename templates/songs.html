@@ -7,7 +7,7 @@
         <sc-if value="{{ sq }}"><button type="button" onClick="{{ onClearField }}" data-k="sq" aria-label="清除搜尋" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:none;border-radius:50%;background:var(--card-2);color:var(--text-3);font-size:12px;cursor:pointer">✕</button></sc-if>
       </span>
       <select aria-label="排序" value="{{ ssort }}" onChange="{{ onField }}" data-k="ssort" style="padding:11px 15px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;min-height:44px;cursor:pointer;outline:none;box-shadow:var(--sh-xs)">
-        <option value="id">依實裝順序</option><option value="new">最新加入</option><option value="master">難度 高→低</option><option value="masterAsc">難度 低→高</option><option value="bpm">BPM 高→低</option><option value="bpmAsc">BPM 低→高</option><option value="len">歌長 長→短</option><option value="lenAsc">歌長 短→長</option>
+        <option value="id">依實裝順序</option><option value="new">最新加入</option><option value="master">MASTER 等級 高→低</option><option value="masterAsc">MASTER 等級 低→高</option><option value="append">APPEND 等級 高→低</option><option value="appendAsc">APPEND 等級 低→高</option><option value="mc">MASTER 定數 高→低</option><option value="mcAsc">MASTER 定數 低→高</option><option value="bpm">BPM 高→低</option><option value="bpmAsc">BPM 低→高</option><option value="len">歌長 長→短</option><option value="lenAsc">歌長 短→長</option>
       </select>
       <button type="button" class="set-btn set-btn-p" onClick="{{ onShuffleAll }}" title="隨機連續播放全曲庫" style="min-height:44px;font-size:13px;font-weight:800">隨機播放</button>
       <div role="group" aria-label="檢視方式" style="display:inline-flex;gap:3px;padding:4px;border:1px solid var(--border);border-radius:999px;background:var(--card-2)">
@@ -27,6 +27,14 @@
         <button type="button" onClick="{{ onSet }}" data-k="sv" data-v="{{ u.v }}" aria-pressed="{{ u.on }}" class="dbc" style="min-height:36px;padding:6px 13px;border:1px solid {{ u.bd }};border-radius:999px;background:{{ u.bg }};color:{{ u.fg }};font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">{{ u.n }}</button>
       </sc-for>
     </div>
+    <!-- 難度別＋等級範圍＋定數範圍（寫進網址）；曲名語言跟 B30 共用同一個偏好 -->
+    <div class="sf-row" role="group" aria-label="難度與定數篩選">
+      <span class="sf-seg"><sc-for list="{{ sdfChips }}" as="u" hint-placeholder-count="4"><button type="button" onClick="{{ onSet }}" data-k="sdf" data-v="{{ u.v }}" aria-pressed="{{ u.on }}">{{ u.n }}</button></sc-for></span>
+      <label>等級 <input type="number" inputmode="numeric" min="1" max="40" placeholder="最低" aria-label="等級最低" value="{{ slv0 }}" onInput="{{ onField }}" data-k="slv0">～<input type="number" inputmode="numeric" min="1" max="40" placeholder="最高" aria-label="等級最高" value="{{ slv1 }}" onInput="{{ onField }}" data-k="slv1"></label>
+      <label>定數 <input type="number" inputmode="decimal" step="0.1" min="1" max="40" placeholder="最低" aria-label="定數最低" value="{{ sc0 }}" onInput="{{ onField }}" data-k="sc0">～<input type="number" inputmode="decimal" step="0.1" min="1" max="40" placeholder="最高" aria-label="定數最高" value="{{ sc1 }}" onInput="{{ onField }}" data-k="sc1"></label>
+      <sc-if value="{{ songFiltOn }}"><button type="button" class="sf-x" onClick="{{ onSongFiltClear }}">清除篩選</button></sc-if>
+      <span class="sf-seg" role="group" aria-label="曲名語言（跟 B30 共用）" title="曲名語言（跟 B30 共用）"><sc-for list="{{ songZhChips }}" as="u" hint-placeholder-count="2"><button type="button" onClick="{{ onSongZh }}" data-v="{{ u.v }}" aria-pressed="{{ u.on }}">{{ u.n }}</button></sc-for></span>
+    </div>
     <div class="db-cnt" style="margin-bottom:6px">{{ songCount }}</div>
     <!-- 難度圖例：每格只有顏色＋等級，第一次看不知道是哪個難度；APPEND 是另一套玩法（多指、可滑動）的譜面，等級另外算，所以排在 MASTER 後面、數字可能比較小 -->
     <sc-if value="{{ songList }}">
@@ -37,13 +45,13 @@
     <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);overflow:hidden">
       <sc-if value="{{ isDesktop }}">
         <div style="display:grid;grid-template-columns:{{ songCols }};gap:12px;padding:11px 16px;background:var(--card-2);font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.7px">
-          <span>ID</span><span>曲名</span><span>團體</span><span class="sd-head"><b>EA</b><b>NO</b><b>HA</b><b>EX</b><b>MA</b><b>AP</b></span>
+          <span>ID</span><span>曲名</span><span>團體</span><span class="sd-head"><b>EA</b><b>NO</b><b>HA</b><b>EX</b><button type="button" onClick="{{ onSongSortCol }}" data-v="master" aria-pressed="{{ maSortOn }}" title="依 MASTER 等級排序（再點一次反轉）">MA{{ maSortMark }}</button><button type="button" onClick="{{ onSongSortCol }}" data-v="append" aria-pressed="{{ apSortOn }}" title="依 APPEND 等級排序（再點一次反轉）">AP{{ apSortMark }}</button></span>
         </div>
       </sc-if>
       <sc-for list="{{ songRows }}" as="s" hint-placeholder-count="8">
         <div class="song-row" style="display:grid;grid-template-columns:{{ songCols }};gap:{{ rowGap }};padding:{{ rowPad }};border-top:1px solid var(--border);align-items:center;transition:background .18s" style-hover="background:var(--bg-soft)">
           <span style="font-size:12px;color:var(--text-3);font-family:var(--font-num);font-weight:700;display:flex;align-items:center;gap:6px;min-width:0"><button type="button" onClick="{{ onPlaySong }}" data-abn="{{ s.abn }}" title="試聽" aria-label="試聽 {{ s.title }}" style="width:36px;height:36px;flex:none;border:none;border-radius:50%;background:var(--card-2);color:var(--accent-deep);cursor:pointer;display:inline-flex;align-items:center;justify-content:center"><svg style="display:block" viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="{{ s.playPath }}"></path></svg></button><button type="button" onClick="{{ onQueueAdd }}" data-id="{{ s.id }}" title="加入播放清單" aria-label="加入播放清單：{{ s.title }}" style="width:36px;height:36px;flex:none;border:1px solid var(--border);border-radius:50%;background:var(--card);color:var(--text-2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:16px;line-height:1;padding:0">＋</button><span style="white-space:nowrap">#{{ s.id }}</span></span>
-          <span role="button" tabindex="0" onClick="{{ onSongDetail }}" data-id="{{ s.id }}" title="看詳情（難度/封面）" style="min-width:0;cursor:pointer"><span style="display:block;font-size:14px;font-weight:700;color:var(--ink);line-height:1.4">{{ s.title }}</span><span style="display:block;font-size:11px;color:var(--text-3)">{{ s.composer }}</span><sc-if value="{{ s.meta }}"><span style="display:block;font-size:11px;color:var(--text-3);font-family:var(--font-num);margin-top:1px">{{ s.meta }}</span></sc-if></span>
+          <span role="button" tabindex="0" onClick="{{ onSongDetail }}" data-id="{{ s.id }}" title="看詳情（難度/封面）" style="min-width:0;cursor:pointer"><span style="display:block;font-size:14px;font-weight:700;color:var(--ink);line-height:1.4">{{ s.title }}</span><sc-if value="{{ s.jpSub }}"><span lang="ja" style="display:block;font-size:12px;color:var(--text-2)">{{ s.jpSub }}</span></sc-if><span style="display:block;font-size:11px;color:var(--text-3)">{{ s.composer }}</span><sc-if value="{{ s.meta }}"><span style="display:block;font-size:11px;color:var(--text-3);font-family:var(--font-num);margin-top:1px">{{ s.meta }}</span></sc-if></span>
           <span style="display:flex;flex-wrap:wrap;gap:4px">
             <sc-if value="{{ s.jpTag }}"><span title="日服限定，台服尚未實裝" style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#3f8cf3;color:#fff">日服</span></sc-if>
             <sc-for list="{{ s.units }}" as="u" hint-placeholder-count="1">
