@@ -242,9 +242,28 @@ export async function createViewer(host, onStatus) {
     show,
     reset: frame,
     setArms(down) { armsDown = !!down; if (root) { relaxArms(root.userData.body, armsDown); need = true; } },
-    shot(name) {
+    /* 存成圖片：scale＝輸出倍率（相對畫面上的 CSS 尺寸），bg＝底色（空字串＝透明）。
+       離屏用較高的 pixelRatio 重畫一張（畫布的 CSS 尺寸不變），toBlob 在呼叫當下就複製好畫面，接著馬上換回原本的解析度；
+       最長邊不超過 4096 與顯示卡上限（太大手機、平板會記憶體不足當掉），太大就自動降倍率。回傳實際輸出的寬高 */
+    shot(name, o = {}) {
+      if (!root) return Promise.resolve(null);   // 模型還沒載好：不存空白圖
+      const v = renderer.getSize(new T.Vector2()), pr0 = renderer.getPixelRatio(), gl = renderer.getContext();
+      const lim = Math.min(4096, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 4096, (gl.getParameter(gl.MAX_VIEWPORT_DIMS) || [4096])[0]);
+      const pr = Math.max(0.5, Math.min(+o.scale || pr0, lim / Math.max(v.x, v.y, 1)));
+      renderer.setPixelRatio(pr); renderer.setSize(v.x, v.y, false);
       renderer.render(scene, cam);
-      cv.toBlob(b => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (name || 'sekai-3d') + '.png'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }, 'image/png');
+      let out = cv;
+      if (o.bg) { out = document.createElement('canvas'); out.width = cv.width; out.height = cv.height; const x = out.getContext('2d'); x.fillStyle = o.bg; x.fillRect(0, 0, out.width, out.height); x.drawImage(cv, 0, 0); }
+      const W = out.width, H = out.height;
+      return new Promise(res => {
+        out.toBlob(b => {
+          if (!b) { res(null); return; }
+          const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (name || 'sekai-3d') + '.png'; document.body.appendChild(a); a.click();
+          setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+          res({ w: W, h: H });
+        }, 'image/png');
+        renderer.setPixelRatio(pr0); renderer.setSize(v.x, v.y, false); need = true;
+      });
     },
     move(el) { if (el && cv.parentNode !== el) { el.appendChild(cv); host = el; if (ro) { ro.disconnect(); ro.observe(el); } size(); } },
     host: () => host,
@@ -321,6 +340,16 @@ export function c3Members() {
       const k = JSON.stringify(spec); if (k === this._c3Last) return; this._c3Last = k;
       v.show(spec);
     },
+    /* 存成圖片：檔名「角色-服裝-日期-倍率.png」，倍率與底色照「存成圖片」旁的兩個選單 */
+    c3Shot() {
+      const s = this.state, v = this._c3V; if (!v) return;
+      const ch = s.c3Char || 1, opt = this.c3Options(ch), b = s.c3Body && opt.b.find(x => x.id === s.c3Body);
+      const nm = this.charName(ch), who = nm && nm[0] !== '#' ? nm : (this.charShort(ch) || 'chara' + ch);
+      const d = new Date(), ymd = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+      const sc = +s.c3Scale || 2;
+      const file = [who, b ? b.name : '預設服裝', ymd].join('-').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 80) + '-' + sc + 'x';
+      v.shot(file, { scale: sc, bg: s.c3Bg === 'w' ? '#ffffff' : s.c3Bg === 'g' ? '#00b140' : '' }).then(r => this._toast(r ? '已存成 ' + r.w + '×' + r.h + ' PNG' : '模型還在載入，載完再存'));
+    },
     c3Click(e) {
       const d = e.currentTarget.dataset, s = this.state, patch = {};
       if (d.ch) { const ch = +d.ch; Object.assign(patch, { c3Char: ch, c3Body: '', c3Hair: '', c3Acc: '', c3BodyCol: 0, c3HairCol: 0, c3AccCol: 0, c3N: 60 }); }
@@ -331,7 +360,7 @@ export function c3Members() {
       } else if (d.col != null) patch[{ b: 'c3BodyCol', h: 'c3HairCol', a: 'c3AccCol' }[s.c3Tab || 'b']] = +d.col;
       else if (d.act === 'reset') { this._c3V && this._c3V.reset(); return; }
       else if (d.act === 'arms') { const t = s.c3Arms === 't' ? '' : 't'; this._c3V && this._c3V.setArms(t !== 't'); this.setState({ c3Arms: t }); return; }
-      else if (d.act === 'shot') { const ch = s.c3Char || 1; this._c3V && this._c3V.shot('sekai-3d-' + (this.charShort(ch) || ch)); return; }
+      else if (d.act === 'shot') { this.c3Shot(); return; }
       else if (d.act === 'more') patch.c3N = (s.c3N || 60) + 60;
       this.setState(patch, () => this.c3Apply());
     },
@@ -365,6 +394,9 @@ export function c3Members() {
         c3Msg: s.c3Msg || '', c3HasMsg: !!s.c3Msg, c3MsgColor: s.c3Err ? 'var(--bad)' : 'var(--text-2)',
         c3ArmsLabel: s.c3Arms === 't' ? '手臂放下' : 'T 字站姿',
         c3Q: s.c3Q || '',
+        c3Scale: String(s.c3Scale || 2), c3Bg: s.c3Bg || '',
+        c3ScaleOpts: [['1', '1x（畫面大小）'], ['2', '2x'], ['4', '4x']].map(([v, n]) => ({ v, n })),
+        c3BgOpts: [['', '透明背景'], ['w', '白色背景'], ['g', '綠幕']].map(([v, n]) => ({ v, n })),
         onC3: this._onC3 || (this._onC3 = e => this.c3Click(e)),
         onC3Q: this._onC3Q || (this._onC3Q = e => this.setState({ c3Q: e.target.value, c3N: 60 })),
       };
