@@ -403,7 +403,9 @@ function guideSteps() {
         + '搜尋列旁的齒輪「自訂首頁」可以調整首頁區塊；主題、語言、伺服器與備份都在「我的」裡的「帳號與設定」。' },
   ];
 }
+let gTouch = 0;
 function guideBoot() {
+  ['keydown', 'pointerdown'].forEach(ev => addEventListener(ev, () => { gTouch = Date.now(); }, { capture: true, passive: true }));
   try { Object.defineProperty(A, 'GUIDE', { configurable: true, get: guideSteps }); } catch (e) {}
   const at = ls('sekai-guide-at'); ls('sekai-guide-at', null);   // 引導或語言提示裡換了伺服器、重新載入：從這一步接著
   if (at == null && (ls('sekai-guide-hide') || ss('sekai-guide-seen') || ss('sekai-ov-g'))) return;
@@ -412,15 +414,17 @@ function guideBoot() {
   request(Object.assign(stateItem('guide', 'guide', { step: Math.max(0, Math.min(2, +at || 0)) }), {
     valid: () => at != null || !A.state.page || A.state.page === 'home',
     // 首頁主視覺畫好、開站動畫收掉才開，不再一進站就蓋住空白畫面
-    ready: () => performance.now() > 1400 && !document.querySelector('#boot:not(.out)') && !!document.querySelector('.sc-page'),
+    // 使用者已經在用（Tab、點擊、打字）就不搶焦點：焦點還在某個元素上、或 6 秒內有操作，都先等；換到別頁就不開了
+    ready: () => performance.now() > 1400 && !document.querySelector('#boot:not(.out)') && !!document.querySelector('.sc-page') && Date.now() - gTouch > 6000 && (!document.activeElement || document.activeElement === document.body || document.activeElement.id === 'main'),
   }));
 }
-/* 引導是對話框：打開時焦點移進去（下一步鈕），Tab 只在框裡循環（js/app.js 的 Tab 圈住 #guideDlg）、關掉後焦點回原處 */
+/* 引導是對話框：打開時焦點移進去（下一步鈕），Tab 只在框裡循環（js/app.js 的 Tab 圈住 #guideDlg）、關掉後焦點回原處
+   （原本沒有焦點就回到 #main，下一個 Tab 從主要內容開始） */
 let gEl = null, gBack = null;
 function guideFocus() {
   const d = document.getElementById('guideDlg');
   if (d === gEl) return;
-  if (d && !gEl) { gBack = document.activeElement; const b = d.querySelector('[data-guide-next]') || d; setTimeout(() => { try { b.focus({ preventScroll: true }); } catch (e) {} }, 60); }
+  if (d && !gEl) { gBack = document.activeElement; if (!gBack || gBack === document.body) gBack = document.getElementById('main'); const b = d.querySelector('[data-guide-next]') || d; setTimeout(() => { try { b.focus({ preventScroll: true }); } catch (e) {} }, 60); }
   if (!d && gEl && gBack && document.contains(gBack)) { try { gBack.focus({ preventScroll: true }); } catch (e) {} }
   gEl = d;
 }

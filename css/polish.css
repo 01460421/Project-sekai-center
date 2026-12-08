@@ -657,3 +657,42 @@ html.nb-home .hm-rank{display:none}
 .rd-fs[aria-pressed="true"]{background:var(--cta);color:#fff}
 .rd-ln{flex:none;display:grid;place-items:center;width:28px;height:36px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--text-3);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
 .rd-ln:hover,.rd-ln:focus-visible{background:var(--card-2);color:var(--accent-deep)}
+
+/* ===== 無障礙（鍵盤、放大、低視力）：殼層共用 =====
+   · 「跳到主要內容」一聚焦就出現在畫面左上（不等轉場），焦點框加粗；按下的處理在 js/app.js（<base href="/"> 會把 #main 解析成首頁）
+   · 頁首頁名是 h1（js/a11y.js 換頁後把焦點移到這裡），外觀照舊；各版本的標題字型不套到頁首 */
+.skip-link:is(:focus,:focus-visible){top:12px!important;transition:none!important;outline:3px solid var(--accent-solid,#076d76)!important;outline-offset:2px;box-shadow:0 0 0 6px var(--card,#fff)}
+:root #pgH1{font-family:inherit!important;font-weight:800!important;letter-spacing:.3px!important;text-wrap:nowrap}
+#pgH1:focus{outline:none}
+#pgH1:focus-visible,#main:focus-visible #pgH1{outline:2px solid var(--accent-solid,#076d76);outline-offset:2px;border-radius:4px}
+.a11y-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* 最小字級 12px：殼層與各頁的 11px 以下小字（側欄群組、NEW、標籤、稀有度、說明小字）一律 12px；寫在 inline style 的也蓋過去 */
+:root :is(#main,.side-nav,.dock,.more-sheet) :is([style*="font-size:9px"],[style*="font-size:9.5px"],[style*="font-size:10px"],[style*="font-size:10.5px"],[style*="font-size:11px"],[style*="font-size:11.5px"],[style*="font-size: 9px"],[style*="font-size: 9.5px"],[style*="font-size: 10px"],[style*="font-size: 10.5px"],[style*="font-size: 11px"],[style*="font-size: 11.5px"],[style*=" 10px/"],[style*=" 11px/"]),
+:root :is(.overline,.nav-tag,.new,.new-q,.u-fc2,.su-chip,.gs-cost,.gs-pill,.srv-lang,.next-h,.gc-yax,.gc-xax,.side-nav .nav-gf,.nav-gh button,.my-bd i,.gp-tags span,.home-search kbd,.subtab .ix){font-size:12px!important}
+/* 抽卡模擬器：按鈕上的小標籤（保底、花費）對比至少 4.5:1；深色（10 連）按鈕上是白字＋暗底，白色按鈕上是深灰字 */
+.gs-btn .gs-cost{color:var(--text-2);background:var(--bg-soft,rgba(0,0,0,.06))}
+.gs-btn[style*="--cta"] .gs-cost{color:#fff!important;background:rgba(0,0,0,.24)!important}
+.gs-pill:is([style*="#f0619e"],[style*="240, 97, 158"]){color:color-mix(in oklab,#f0619e 50%,var(--ink))!important}
+/* 矮視窗（200% 放大的筆電 640×400、手機橫放）：頁首不黏、底部導覽貼底變扁、浮動鈕收起，至少留六成高度給內容 */
+@media (max-height:480px){
+  :root .app-head{position:relative!important;padding-top:6px!important;padding-bottom:6px!important}
+  :root .app-head .page-sub{display:none}
+  :root .db-search{position:static!important}
+  :root .dock{bottom:0!important}
+  :root .dock-bar{border-radius:14px 14px 0 0!important;padding:2px 4px!important;box-shadow:0 -1px 0 var(--border)!important}
+  :root .dock-bar::before{display:none}
+  :root .dock-bar button{flex-direction:row!important;width:auto!important;min-width:44px;height:40px!important;padding:0 10px!important;gap:5px!important}
+  :root .dock-bar button .ico{width:18px;height:18px}
+  :root .dock-bar button:is([aria-current="page"],[aria-current="true"]){box-shadow:inset 0 -3px 0 var(--accent-solid,#076d76)!important;border-radius:6px!important}
+  :root .sc-page{padding-bottom:calc(56px + env(safe-area-inset-bottom,0px))!important}
+  :root :is(#appToTop,.hp-fab,.hp-tip,.amp-mini.idle){display:none!important}
+  :root .lang-hint{bottom:50px!important}
+  :root .amp-mini:not(.idle){left:auto!important;top:auto!important;right:6px!important;bottom:2px!important;width:42px!important;height:42px!important;padding:2px!important;gap:0!important;border-radius:50%!important;z-index:61}
+  :root .amp-mini:not(.idle)>:not(.am-art){display:none!important}
+  :root .amp-mini:not(.idle) .am-art{width:38px!important;height:38px!important;border-radius:50%!important}
+  /* 歡迎導覽：不留預留的空白，「上一步／下一步」黏在框底 */
+  :root .guide-dlg{top:8px!important;min-height:0!important;max-height:calc(100dvh - 16px)!important;padding:14px 16px 0!important}
+  :root .guide-dlg>*{flex-shrink:0}
+  :root .guide-dlg :is([style*="min-height:88px"],[style*="min-height: 88px"]){min-height:0!important}
+  :root .guide-dlg>:last-child{position:sticky;bottom:0;margin-top:8px!important;padding:10px 0 12px;background:var(--card)}
+}

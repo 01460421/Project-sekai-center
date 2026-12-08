@@ -80,7 +80,7 @@
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:11px">
         <sc-for list="{{ sharedFields }}" as="f" hint-placeholder-count="4">
           <label style="display:block"><span style="display:block;font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:4px">{{ f.label }}</span>
-            <input type="number" value="{{ f.value }}" onInput="{{ onField }}" data-k="{{ f.k }}" data-num="1" data-pct="{{ f.pct }}" style="width:100%;padding:9px 13px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:14px;min-height:42px;outline:none;font-family:var(--font-num);font-weight:700" style-focus="border-color:var(--accent)"></label>
+            <input type="number" aria-label="{{ f.label }}" value="{{ f.value }}" onInput="{{ onField }}" data-k="{{ f.k }}" data-num="1" data-pct="{{ f.pct }}" style="width:100%;padding:9px 13px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:14px;min-height:42px;outline:none;font-family:var(--font-num);font-weight:700" style-focus="border-color:var(--accent)"></label>
         </sc-for>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:9px">
@@ -120,7 +120,7 @@
         <div style="display:flex;align-items:center;gap:9px;margin-bottom:13px"><span class="u-whbbb7"></span><span class="u-ffc0">{{ calcInputTitle }}</span></div>
         <sc-for list="{{ calcFields }}" as="f" hint-placeholder-count="4">
           <label style="display:block;margin-bottom:11px"><span style="display:block;font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:4px">{{ f.label }}</span>
-            <input type="number" value="{{ f.value }}" onInput="{{ onField }}" data-k="{{ f.k }}" data-num="1" style="width:100%;padding:9px 13px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:14px;min-height:42px;outline:none;font-family:var(--font-num);font-weight:700" style-focus="border-color:var(--accent)"></label>
+            <input type="number" aria-label="{{ f.label }}" value="{{ f.value }}" onInput="{{ onField }}" data-k="{{ f.k }}" data-num="1" style="width:100%;padding:9px 13px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:14px;min-height:42px;outline:none;font-family:var(--font-num);font-weight:700" style-focus="border-color:var(--accent)"></label>
         </sc-for>
         <sc-if value="{{ showModeChips }}">
           <span style="display:block;font-size:12px;font-weight:700;color:var(--text-2);margin:4px 0 6px">演出模式</span>
@@ -348,7 +348,7 @@
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:10px">
               <sc-for list="{{ planFields }}" as="f" hint-placeholder-count="4">
                 <label style="display:block"><span style="display:block;font-size:11px;font-weight:700;color:var(--text-2);margin-bottom:4px">{{ f.label }}</span>
-                  <input type="number" value="{{ f.value }}" onInput="{{ onField }}" data-k="{{ f.k }}" data-num="1" style="width:100%;padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:14px;min-height:40px;outline:none;font-family:var(--font-num);font-weight:700" style-focus="border-color:var(--accent)"></label>
+                  <input type="number" aria-label="{{ f.label }}" value="{{ f.value }}" onInput="{{ onField }}" data-k="{{ f.k }}" data-num="1" style="width:100%;padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:14px;min-height:40px;outline:none;font-family:var(--font-num);font-weight:700" style-focus="border-color:var(--accent)"></label>
               </sc-for>
             </div>
             <div style="font-size:12px;color:var(--text-2);margin-top:11px;line-height:1.8">{{ planSummary }}</div>
