@@ -385,34 +385,34 @@ function pressBind() {
    以前主程式開站 0.9 秒就自己把引導蓋上來（首頁還沒畫好、英文瀏覽器的語言提示排在後面）。現在由這裡排隊：
    首頁主視覺畫好、開站動畫收掉之後才開；英日瀏覽器先問語言（PR.lang 較高），選完再開，引導就是選好的語言。
    「略過」「開始使用」都等於不再顯示（以前另有一個「不再於此瀏覽器顯示」勾選框，兩個關閉方式意思重疊）。
-   四步的文案也放這裡（蓋掉主程式的 GUIDE）：觸控裝置不教 ⌘K，側欄／底部欄照 NAV_SECTIONS 現場產生，不會再寫錯入口數。 */
+   步驟的文案也放這裡（蓋掉主程式的 GUIDE）：觸控裝置不教 ⌘K，側欄／底部欄照 NAV_SECTIONS 現場產生，不會再寫錯入口數。
+   三步：① 玩哪一服（台服／日服）＋我是新手／我在衝榜 ② 顯示版本 ③ 搜尋、空間與自訂首頁（以前分成三步，每步只有兩三行字、下面空一大片）。
+   第一步選了另一服：按「下一步」時才切（會重新載入），主程式記下 sekai-guide-at，載入後這裡從第 2 步接著開。 */
 const coarse = () => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return false; } };
 function guideSteps() {
   const m = !!(A.state && A.state.mobile), secs = A.NAV_SECTIONS || [];
   const fams = secs.reduce((n, x) => n + x[1].length, 0);
   return [
-    { t: '歡迎來到 SEKAI 資源中心', b: '先挑一個喜歡的顯示版本，之後可在設定更換。', k: '', pick: 'skin' },
-    coarse()
-      ? { t: '搜尋什麼都從這裡開始', b: '點首頁上方的搜尋列：功能、歌曲、角色、活動期數與設定都搜得到，也聽得懂玩家的說法（摸魚、T100、交換所），還能直接輸入「ep 1500000」這種算式。', k: '' }
-      : { t: '搜尋什麼都從這裡開始', b: '點首頁上方的搜尋列，或按 ⌘K（Windows 用 Ctrl K）、鍵盤上的「/」：功能、歌曲、角色、活動期數與設定都搜得到，也聽得懂玩家的說法（摸魚、T100、交換所），還能直接輸入「ep 1500000」這種算式。', k: '⌘ K' },
-    { t: secs.length + ' 個空間：' + secs.map(x => x[0]).join('、'),
-      b: secs.map(x => x[0] + '：' + x[1].map(f => f[1]).join('、')).join('；') + '。'
-        + (m ? '共 ' + fams + ' 個入口：底部欄切換空間，「更多」裡是全部入口；點進入口後，用頁首的分頁籤切換同一類的頁面。'
-             : '共 ' + fams + ' 個入口：側欄照這幾個空間排列；點進入口後，用頁首的分頁籤切換同一類的頁面。'), k: '' },
-    { t: '把首頁變成你的', b: m
-        ? '綁定玩家 ID 之後，首頁會顯示你的名次、時速與周回；搜尋列旁的齒輪「自訂首頁」可以調整區塊順序、選要顯示哪些數字與快速入口。主題、顯示版本、語言、伺服器與備份，都在底部欄「我的」裡的「帳號與設定」。'
-        : '綁定玩家 ID 之後，首頁會顯示你的名次、時速與周回；搜尋列旁的齒輪「自訂首頁」可以調整區塊順序、選要顯示哪些數字與快速入口。主題、顯示版本、語言、伺服器與備份，都在側欄「我的」裡的「帳號與設定」。', k: '' },
+    { t: '歡迎來到 SEKAI 資源中心', b: '你玩哪一服？台服與日服的活動、卡池和榜線都不一樣；日服的進度大約領先台服一年（日服現在的活動，台服大概一年後才開）。之後可以在頁首的「台服／日服」切換。', k: '', pick: 'srv' },
+    { t: '挑一個喜歡的顯示版本', b: '整個網站的外觀，之後可在設定更換。', k: '', pick: 'skin' },
+    { t: '搜尋什麼都從這裡開始', k: coarse() ? '' : '⌘ K',
+      b: (coarse() ? '點首頁上方的搜尋列' : '點首頁上方的搜尋列，或按 ⌘K（Windows 用 Ctrl K）、鍵盤上的「/」')
+        + '：功能、歌曲、角色、活動期數都搜得到，也能直接問「怎麼變強」「該抽哪個」。'
+        + '全站分成 ' + secs.length + ' 個空間（' + secs.map(x => x[0]).join('、') + '）、共 ' + fams + ' 個入口，'
+        + (m ? '底部欄切換空間，「更多」裡是全部入口。' : '側欄照這幾個空間排列。')
+        + '搜尋列旁的齒輪「自訂首頁」可以調整首頁區塊；主題、語言、伺服器與備份都在「我的」裡的「帳號與設定」。' },
   ];
 }
 let gTouch = 0;
 function guideBoot() {
   ['keydown', 'pointerdown'].forEach(ev => addEventListener(ev, () => { gTouch = Date.now(); }, { capture: true, passive: true }));
   try { Object.defineProperty(A, 'GUIDE', { configurable: true, get: guideSteps }); } catch (e) {}
-  if (ls('sekai-guide-hide') || ss('sekai-guide-seen') || ss('sekai-ov-g')) return;
-  const pg = A.state && A.state.page; if (pg && pg !== 'home') return;   // 深連結進其他頁不打擾
+  const at = ls('sekai-guide-at'); ls('sekai-guide-at', null);   // 引導或語言提示裡換了伺服器、重新載入：從這一步接著
+  if (at == null && (ls('sekai-guide-hide') || ss('sekai-guide-seen') || ss('sekai-ov-g'))) return;
+  const pg = A.state && A.state.page; if (at == null && pg && pg !== 'home') return;   // 深連結進其他頁不打擾
   ss('sekai-guide-seen', '1');
-  request(Object.assign(stateItem('guide', 'guide', { step: 0 }), {
-    valid: () => !A.state.page || A.state.page === 'home',
+  request(Object.assign(stateItem('guide', 'guide', { step: Math.max(0, Math.min(2, +at || 0)) }), {
+    valid: () => at != null || !A.state.page || A.state.page === 'home',
     // 首頁主視覺畫好、開站動畫收掉才開，不再一進站就蓋住空白畫面
     // 使用者已經在用（Tab、點擊、打字）就不搶焦點：焦點還在某個元素上、或 6 秒內有操作，都先等；換到別頁就不開了
     ready: () => performance.now() > 1400 && !document.querySelector('#boot:not(.out)') && !!document.querySelector('.sc-page') && Date.now() - gTouch > 6000 && (!document.activeElement || document.activeElement === document.body || document.activeElement.id === 'main'),

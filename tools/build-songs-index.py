@@ -11,7 +11,8 @@
   日服 master（Sekai-World sekai-master-db-diff）補台服還沒實裝的曲目，標 jp:1。
   units：各版本演唱角色所屬團體（依 musicVocals 出現順序、去重）；
   lv／nt：各難度的等級與 Notes 數；abnV＝虛擬歌手版（original_song 也算）、abnS＝SEKAI 版、abn＝abnV||abnS||任一版本。
-輸出：export const SONGS = [{ id, title, composer, published, units, lv, nt, abn, abnV, abnS, jkt, jp? }]、export const BUILT
+jpp：台服曲在日服的上線時間（日服 musics.publishedAt；日服沒有這首就不放）。日服模式的「最新加入」照這個排，跟首頁日服新曲區同一個來源。
+輸出：export const SONGS = [{ id, title, composer, published, units, lv, nt, abn, abnV, abnS, jkt, jp?, jpp? }]、export const BUILT
 內容沒變就不寫檔。重跑：python3 tools/build-songs-index.py && python3 tools/stamp-assets.py
 """
 import datetime
@@ -99,8 +100,11 @@ def compact(songs):
             return a
         dflt = 'jacket_s_%03d' % s['id']
         anyabn = s['abn'] if not (s['abnV'] or s['abnS']) else ''
-        rows.append([s['id'], s['title'], s['composer'], s['published'], ','.join(s['units']), arr(s['lv']), arr(s['nt']),
-                     s['abnV'], s['abnS'], anyabn, '' if s['jkt'] == dflt else (s['jkt'] or None), 1 if s.get('jp') else 0])
+        row = [s['id'], s['title'], s['composer'], s['published'], ','.join(s['units']), arr(s['lv']), arr(s['nt']),
+               s['abnV'], s['abnS'], anyabn, '' if s['jkt'] == dflt else (s['jkt'] or None), 1 if s.get('jp') else 0]
+        if s.get('jpp'):
+            row.append(s['jpp'] // 3600000)   # 日服上線時間（小時，省位元組；前端乘回毫秒）
+        rows.append(row)
     return rows
 
 
@@ -115,6 +119,10 @@ def main():
         print(f'曲目數不對（台服 {len(ms)}、日服 {len(jms)}），不更新', file=sys.stderr)
         return 0
     tw = build(ms, md, mv, 0)
+    jpub = {x['id']: x.get('publishedAt') or 0 for x in jms}
+    for x in tw:
+        if jpub.get(x['id']):
+            x['jpp'] = jpub[x['id']]
     have = {x['id'] for x in tw}
     songs = tw + build([x for x in jms if x['id'] not in have], jmd, jmv, 1)
     rows = compact(songs)
@@ -126,7 +134,7 @@ def main():
           f'const R = [\n{body}\n];\n'
           "export const SONGS = R.map(r => { const o = { id: r[0], title: r[1], composer: r[2], published: r[3], units: r[4] ? r[4].split(',') : [],\n"
           "  lv: L(r[5]), nt: L(r[6]), abn: r[7] || r[8] || r[9], abnV: r[7], abnS: r[8], jkt: r[10] === null ? '' : (r[10] || 'jacket_s_' + String(r[0]).padStart(3, '0')) };\n"
-          '  if (r[11]) o.jp = 1; return o; });\n')
+          '  if (r[11]) o.jp = 1; if (r[12]) o.jpp = r[12] * 3600000; return o; });\n')
     old = OUT.read_text(encoding='utf-8') if OUT.is_file() else ''
     strip = lambda t: '\n'.join(l for l in t.split('\n') if not l.startswith('export const BUILT'))
     if strip(old) == js.rstrip('\n') + '\n' or strip(old) == js:
