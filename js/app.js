@@ -158,7 +158,7 @@ class Component extends DCLogic {
     ['sekai-shop-owned', '儲值分析：已購買'], ['sekai-shop-price-ov', '儲值分析：自填價格'],
     ['sekai-shop-roleid', '儲值分析：官網 role_id'], ['sekai-shop-webcart', '儲值分析：選購清單'],
     ['sekai-shop-owned-jp', '儲值分析：已購買（日服）'], ['sekai-shop-price-ov-jp', '儲值分析：自填價格（日服）'],
-    ['sekai-base-ep', 'EP 計算器設定'], ['sekai-teampower', '組隊綜合力：隊伍與加成'], ['sekai-wallpaper', '桌布專區：上次的設定與自己存的組合'], ['sekai-cards-lv', '收集率：專精與技能等級'], ['sekai-hk-asset', 'Haruki 專區：素材節點'], ['sekai-theme', '主題'], ['sekai-tone', '配色風格'], ['sekai-visual', '視覺模式'], ['sekai-skin', '顯示版本'], ['sekai-unit', '團體主題色'], ['sekai-srv', '伺服器（台服／日服）'], ['sekai-lang', '介面語言']
+    ['sekai-base-ep', 'EP 計算器設定'], ['sekai-teampower', '組隊綜合力：隊伍與加成'], ['sekai-wallpaper', '桌布專區：上次的設定與自己存的組合'], ['sekai-cards-lv', '收集率：專精與技能等級'], ['sekai-hk-asset', 'Haruki 專區：素材節點'], ['sekai-theme', '主題'], ['sekai-tone', '配色風格'], ['sekai-visual', '視覺模式'], ['sekai-skin', '顯示版本'], ['sekai-unit', '團體主題色'], ['sekai-srv', '伺服器（台服／日服）'], ['sekai-home-mode', '首頁模式（新手／衝榜）'], ['sekai-lang', '介面語言']
   ];
   bkCollect() {
     const d = {};
@@ -307,7 +307,7 @@ class Component extends DCLogic {
     shop:     ['儲值分析', '商城全商品 CP 值 · 月卡通行證攤提 · 智慧推薦最省錢購買組合'],
     b30:      ['B30 產生器', 'Best 30 實效值圖卡（Unibot 風格版面），可下載 PNG'],
     haruki:   ['Haruki 專區', '用你在 Haruki 工具箱的遊戲資料：活動最佳組卡、角色等級 EXP，以及 master、素材與 API 資源'],
-    tut:      ['教學大全', '123 則問答：養成、車隊、衝榜與音遊練習'],
+    tut:      ['教學大全', '第一週新手入門＋123 則問答：養成、車隊、衝榜與音遊練習'],
     gachasim: ['抽卡模擬', '依官方機率模型模擬抽卡（可選期數與卡池）'],
     collect:  ['收集室', '貼圖、稱號、邊框與收藏 BOX 圖鑑（台服主資料庫 · 官方素材）'],
     rate:     ['收集率', '卡片圖鑑勾選，即時算出各團與各稀有度的收集進度'],
@@ -520,7 +520,7 @@ class Component extends DCLogic {
   }
   loadDisc() {
     if (this._discP) return this._discP;
-    this._discP = import('./js/discover.js?v=324cddda1b').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
+    this._discP = import('./js/discover.js?v=543d9e24a5').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
       .catch(() => { this._discP = null; });
     return this._discP;
   }
@@ -603,7 +603,9 @@ class Component extends DCLogic {
     /* 首頁：通知膠囊看過到哪一天、自訂面板（版面／資訊顯示／資料）、功能引導 */
     seenLog: (() => { try { return localStorage.getItem('sekai-seen-log') || ''; } catch (e) { return ''; } })(),
     homeCfg: false, homeCfgTab: 'layout',
-    guide: null,
+    guide: null, guideSrv: '',
+    // 首頁模式：'new' 新手（收起榜線、摸魚表，改放今天可以做的 3 件事）、'run' 衝榜；沒選過＝衝榜（照舊）
+    homeMode: (() => { let v = ''; try { v = localStorage.getItem('sekai-home-mode') || ''; } catch (e) {} try { document.documentElement.classList.toggle('nb-home', v === 'new'); } catch (e) {} return v; })(),
     toast: '', errBar: false, built: null, evCards: null, evRulesAll: null,
     visits: (() => { try { return JSON.parse(localStorage.getItem('sekai-visits') || '{}') || {}; } catch (e) { return {}; } })(),           // 全站提示（右下角短暫浮出）
     favs: (() => { try { const v = JSON.parse(localStorage.getItem('sekai-fav') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } })(),
@@ -4486,6 +4488,7 @@ class Component extends DCLogic {
   GUIDE = [];
   guideStep(dir) {
     const g = this.state.guide; if (!g) return;
+    if (dir > 0 && this._guideSrvGo(g.step + 1)) return;
     const n = g.step + dir;
     if (n >= this.GUIDE.length) { this.guideClose(); return; }
     this.setState({ guide: { step: Math.max(0, n) } });
@@ -4493,6 +4496,28 @@ class Component extends DCLogic {
   guideClose() {
     try { localStorage.setItem('sekai-guide-hide', '1'); } catch (e) {}   // 略過、看完都算看過（不再另有勾選框）
     this.setState({ guide: null });
+    this._guideSrvGo(-1);
+  }
+  _guideSrvGo(at) {   // 引導或語言提示裡選了另一個伺服器：記下重新載入後要從第幾步接著（-1＝不再開引導），再切
+    const v = this.state.guideSrv;
+    if (!v || v === this.SRV) return false;
+    try { if (at >= 0) localStorage.setItem('sekai-guide-at', String(at)); } catch (e) {}
+    this.setSrv(v); return true;
+  }
+  setHomeMode(v) {
+    v = v === 'new' ? 'new' : 'run';
+    try { localStorage.setItem('sekai-home-mode', v); } catch (e) {}
+    try { document.documentElement.classList.toggle('nb-home', v === 'new'); } catch (e) {}
+    this.setState({ homeMode: v });
+  }
+  /* 新手模式的「現在該做什麼」：不看活動階段，固定給今天可以做的 3 件事與新手入門 */
+  nbPhase(evOn) {
+    const A = (n, p, patch) => ({ n, p, patchJson: JSON.stringify(patch || {}) });
+    return { k: 'new', label: '新手', tone: '#2fbf8f', title: '今天可以做的 3 件事', tip: '看不懂術語？先讀「新手入門」：遊戲在玩什麼、怎麼變強、水晶該存還是抽。',
+      list: [{ t: '把火（LIVE BONUS）用掉', s: evOn ? '火每 30 分鐘回 1 個，最多 10 個，滿了就浪費；現在有活動，打任何歌都能累積活動 P 換獎勵。' : '火每 30 分鐘回 1 個，最多 10 個，滿了就浪費；隨便打幾首歌用掉。' },
+        { t: '打一次挑戰 LIVE', s: '每天 1 次（凌晨 4:00 重置），蓋章拿免費水晶，也是升角色等級的主要方法。' },
+        { t: '看看現在的卡池', s: '喜歡的角色出限定卡再抽；不然先存水晶，等每 3 個月一次、★4 機率加倍的 Fes。' }],
+      acts: [A('新手入門', 'tut', { tcat: 'newbie', tq: '' }), A('活動總覽', 'event'), A('當期卡池', 'gacha'), A('角色圖鑑', 'chars')] };
   }
 
   /* 首頁通知膠囊：更新紀錄裡「比上次看過的日期新」的那幾則 */
@@ -6320,7 +6345,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=3bf5fc6802').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=db1d8cb10f').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -6919,6 +6944,7 @@ class Component extends DCLogic {
       srvTwOnlyPages: jpPages.slice(0, 8),
       langHintOn: !!s.langHint, langHintText: s.langHint === 'ja' ? 'このサイトを日本語で表示しますか？' : 'View this site in English?',
       langHintYes: s.langHint === 'ja' ? '日本語にする' : 'Switch to English', langHintNo: s.langHint === 'ja' ? 'このまま' : 'Keep Chinese',
+      langHintSrv: s.langHint === 'ja' ? 'サーバー' : 'Server', langSrvChips: [['tw', s.langHint === 'ja' ? '台湾版' : 'Taiwan'], ['jp', s.langHint === 'ja' ? '日本版' : 'Japan']].map(([v, n]) => ({ v, n, on: String((s.guideSrv || this.SRV) === v) })),
     };
   }
   jnVals(s) {
@@ -7850,7 +7876,7 @@ class Component extends DCLogic {
     cards: ['dbq', 'cdUnit', 'cdChar', 'cdAttr', 'cdRar', 'cdSup', 'cdSort', 'cdFut'], chars: ['dbq'], fixtures: ['dbq', 'fixGenre', 'fixSub', 'fixChar', 'fixAttr', 'fixSort'], costumes: ['dbq', 'cosPart', 'cosSrc', 'cosRar', 'cosSex', 'cosChar', 'cosSort', 'cosFut'], exchanges: ['dbq', 'exCat', 'exStat'], mstalk: ['dbq', 'mstView', 'mstUnit', 'mstChar', 'mstStat', 'mstKind', 'mstOwnF'], materials: ['dbq', 'matType'], comics: ['dbq'],
     ost: ['dbq', 'ostCat', 'ostUnit'], karaoke: ['krSong'], lives: ['dbq', 'liveType', 'liveStat'], news: ['dbq', 'newsTag', 'newsStat'], story: ['stTab', 'stEvent', 'stChar', 'stArea', 'dbq'], stickers: ['stkChar', 'stkq'],
     guesswho: ['qzDiff', 'qzTime'], guessjacket: ['qzDiff', 'qzOpts', 'qzTime'], car: ['g', 'car', 'carView', 'carTab', 'carStView'],
-    lookup: ['luId'], profile: ['pfId', 'pfVs'], deckpro: ['rs'], teampower: ['tpq'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort', 'clFut', 'clPick'], gachasim: ['gsGid'], wallpaper: ['bzs'] };
+    lookup: ['luId'], profile: ['pfId', 'pfVs'], deckpro: ['rs'], teampower: ['tpq'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort', 'clFut', 'clPick'], gachasim: ['gsGid'], wallpaper: ['bzs'], tut: ['tcat'] };
   /* 路徑形式的網址（/songs、/recap?recapEv=183）：正式站一律用；本機 python http.server 只會給 /app.html，
      所以主機名是 localhost／127.0.0.1 且目前在 .html 上時維持 ?page=（重新整理才不會 404）。讀網址兩種都認得。 */
   _pathMode() {
@@ -8430,7 +8456,7 @@ class Component extends DCLogic {
     if (q) {
       // 彩蛋：只有打到相關的字才會浮出來
       if (/存石|存水晶|水晶規劃|要不要抽|抽不抽|未來卡池|規劃|plan/i.test(q)) out.unshift({ tag: '工具', tagBg: '#7a4fc0', main: '存石規劃', sub: '未來一年每一池的 PU 卡與持卡對照，水晶收支推算到每池能存幾抽', run: () => this.go('plan') });
-      if (/帳號分析|分析帳號|我的帳號|角色等級|平均等級|收集率|FC|AP|挑戰|profile/i.test(q)) out.unshift({ tag: '工具', tagBg: '#2f6fb5', main: '帳號分析', sub: '綜合力拆解、各難度 FC／AP、角色等級、挑戰 Live、最容易補的下一首、收集率、豆森材料、兩帳號比較', run: () => this.go('profile') });
+      if (/帳號分析|分析帳號|我的帳號|角色等級|平均等級|收集率|挑戰|profile|\b(fc|ap)\b/i.test(q)) out.unshift({ tag: '工具', tagBg: '#2f6fb5', main: '帳號分析', sub: '綜合力拆解、各難度 FC／AP、角色等級、挑戰 Live、最容易補的下一首、收集率、豆森材料、兩帳號比較', run: () => this.go('profile') });
       if (/名片|自訂名片|拼圖|色塊|namecard/i.test(q)) out.unshift({ tag: '工具', tagBg: '#c2477a', main: '名片拼圖', sub: '上傳圖片，自動拆成自訂名片能用的圖形與拼圖步驟', run: () => this.go('namecard') });
     if (/摸魚|摸魚表|哪個難度|活動P|活動 P|每小時|ep-calc/i.test(q)) out.unshift({ tag: '工具', tagBg: '#111111', main: '摸魚表', sub: '活動 P 查詢：每首歌該打哪個難度、最輕鬆又幾乎不虧 P 的選擇', run: () => { location.href = './ep-calc'; } });
     if (/菜根|機器人|bot|排班系統|展示|demo/i.test(q)) out.unshift({ tag: '展示', tagBg: '#5b7cff', main: '菜根機器人展示', sub: 'Discord × 網頁 × Google 試算表，一分半看完', run: () => { location.href = './botdemo.html'; } });
@@ -8698,7 +8724,7 @@ class Component extends DCLogic {
 
     const hhmm = ms => { const d = new Date(ms); return this.md(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
     /* 首頁依活動階段給建議：開跑前／開跑／中盤／最後衝刺／結算中／下期預告，各配四個捷徑 */
-    const phase = (() => {
+    const phase = s.homeMode === 'new' ? this.nbPhase(!!(ev.id && startMs && endMs && now >= startMs && now < endMs)) : (() => {
       if (!ev.id || (!startMs && !endMs)) return null;   // 沒活動資料就不猜
       const A = (n, p, patch) => ({ n, p, patchJson: JSON.stringify(patch || {}) });
       const nextEv = (s.evList || []).filter(e => e.start_at && new Date(e.start_at).getTime() > now).sort((a, b) => new Date(a.start_at) - new Date(b.start_at))[0] || null;
@@ -8830,7 +8856,8 @@ class Component extends DCLogic {
     const tutMoreBtn = tutAll.length > tutCap;
     const tutMoreN = tutMoreBtn ? tutAll.length - tutCap : 0;
     const tutRows = tutAll.slice(0, tutCap).map((x, i) => {
-      const key = x.cat + '::' + x.q, open = !!s.tOpen[key], cm = catMeta(x.cat);
+      // 「第一週新手」是一篇入門文章：點那個分類時預設全部展開（tOpen 記 0＝使用者收起來）
+      const key = x.cat + '::' + x.q, open = s.tOpen[key] != null ? !!s.tOpen[key] : (x.cat === 'newbie' && s.tcat === 'newbie' && !tq), cm = catMeta(x.cat);
       return {
         key, q: x.q, cat: cm.name, open,
         catBg: cm.c, catFg: '#15203a',
@@ -9907,6 +9934,7 @@ class Component extends DCLogic {
         ids.forEach(id => { homeOrd[id] = ord.indexOf(id); homeShow[id] = hid.indexOf(id) < 0; });
         // 手機預設不放 480px 高的跑榜小窗；使用者在自訂首頁按「顯示」才記進 mobileShow
         if (s.mobile && !(((s.layout || {}).home || {}).mobileShow || []).includes('studio')) homeShow.studio = false;
+        if (s.homeMode === 'new') { homeShow.moyu = false; homeShow.studio = false; }
         const nameOf = {}; this.HOME_BLOCKS.forEach(([id, n]) => { nameOf[id] = n; });
         const navAll = []; navSpec.filter(g => !/^常用/.test(g[0])).forEach(([label, items]) => items.forEach(([id, name]) => navAll.push({ id, name, group: label })));
         const navOrd = this.layoutApply(navAll.map(x => x.id), 'nav'), navHid = this.layoutOf('nav').hidden;
@@ -9937,7 +9965,9 @@ class Component extends DCLogic {
           guideDots: this.GUIDE.map((_, i) => ({ bg: g && i === g.step ? 'var(--accent)' : 'var(--border-2)', w: g && i === g.step ? '22px' : '8px' })),
           guideIsFirst: !!g && g.step === 0, guideIsLast: !!g && g.step === this.GUIDE.length - 1,
           guideNextLabel: g && g.step === this.GUIDE.length - 1 ? '開始使用' : '下一步 →',
-          guideIsPick: !!(gs && gs.pick === 'skin'),
+          guideIsPick: !!(gs && gs.pick === 'skin'), guideIsSrv: !!(gs && gs.pick === 'srv'),
+          guideSrvChips: [['tw', '台服', '繁中服'], ['jp', '日服', '進度約領先台服一年']].map(([v, n, d]) => ({ v, n, d, on: String((s.guideSrv || this.SRV) === v) })),
+          homeModes: [['new', '我是新手', '首頁先給今天能做的事與新手入門'], ['run', '我在衝榜', '首頁照舊：榜線、時速、摸魚表']].map(([v, n, d]) => ({ v, n, d, on: String((s.homeMode || 'run') === v) })),
           /* 自訂首頁面板：首列不能再上移、末列不能再下移；顯示切換改成開關（role=switch），手機預設隱藏的跑榜小窗附一句原因 */
           layoutHomeRows: ord.map((id, i) => Object.assign(row(id, nameOf[id], '', !homeShow[id], false), { first: i === 0, last: i === ord.length - 1, on: homeShow[id] ? 'true' : 'false',
             swLabel: '顯示「' + nameOf[id] + '」', note: id === 'studio' ? '手機預設隱藏（較耗流量）' : '' })),
@@ -9967,7 +9997,7 @@ class Component extends DCLogic {
       liveRange: startMs && endMs ? this.dr(new Date(startMs), new Date(endMs)) : '—',
       liveCountdown: (startMs && now < startMs) ? this.dur(startMs - now) : (endMs && now >= endMs) ? hhmm(endMs) : (endMs ? this.dur(endMs - now) : '—'),
       liveCdLabel: (startMs && now < startMs) ? '距開始' : (endMs && now >= endMs) ? '結算時間' : '剩餘時間',
-      phaseOn: !!phase, phaseHold: !phase && !!s.liveLoad, phaseLabel: phase ? phase.label : '', phaseTone: phase ? phase.tone : 'var(--accent)', phaseFg: phase ? this.fgOn(phase.tone) : '#fff', phaseTitle: phase ? phase.title : '', phaseTip: phase ? phase.tip : '', phaseActs: phase ? phase.acts : [],
+      phaseOn: !!phase, phaseHold: !phase && !!s.liveLoad, phaseList: (phase && phase.list) || [], phaseHasList: !!(phase && phase.list), phaseLabel: phase ? phase.label : '', phaseTone: phase ? phase.tone : 'var(--accent)', phaseFg: phase ? this.fgOn(phase.tone) : '#fff', phaseTitle: phase ? phase.title : '', phaseTip: phase ? phase.tip : '', phaseActs: phase ? phase.acts : [],
       liveUrgent: !!(endMs && endMs > now && endMs - now < 86400000), liveCdColor: (endMs && endMs > now && endMs - now < 86400000) ? '#ffb4c2' : '#fff',
       liveProgress: (prog * 100).toFixed(1) + '%',
       liveAnnounce: annLabel, liveHasAnnounce: !!annLabel,
@@ -10881,6 +10911,8 @@ class Component extends DCLogic {
       onGuideNext: () => this.guideStep(1),
       onGuidePrev: () => this.guideStep(-1),
       onGuideClose: () => this.guideClose(),
+      onGuideSrv: e => this.setState({ guideSrv: e.currentTarget.dataset.v }),
+      onHomeMode: e => this.setHomeMode(e.currentTarget.dataset.v),
       onBetaFold: () => {
         const p = this.state.page, cur = this.state.betaOpen || [], on = cur.includes(p);
         const next = on ? cur.filter(x => x !== p) : cur.concat([p]);
@@ -11160,8 +11192,8 @@ class Component extends DCLogic {
         const u = new URL(location.href); u.searchParams.set('srv', 'jp'); u.searchParams.set('page', p); this.setState({ srvSwitching: 'jp' }); setTimeout(() => location.assign(u.toString()), 260); },
       onSrvTw: () => this.setSrv('tw'),
       onLangPick: e => { const v = e.currentTarget.dataset.v; this.setLang(v); clearTimeout(this._srvMT); this._srvMT = setTimeout(() => this.setState({ srvMenu: false }), 380); },
-      onLangHintYes: () => this.setLang(this.state.langHint),
-      onLangHintNo: () => this.setState({ langHint: '' }),
+      onLangHintYes: () => this.setLang(this.state.langHint).then(() => this._guideSrvGo(0)),
+      onLangHintNo: () => { this.setState({ langHint: '' }); this._guideSrvGo(0); },
       onJnRetry: () => { this.setState({ jnErr: '' }); this.loadJpNow(); },
       onJnLive: () => this.jnLoadLive(),
       onTone: e => { const v = e.currentTarget.dataset.v; this._reveal(e, () => { this.setState({ tone: v }); this.applyTone(v); }); },
@@ -11223,10 +11255,10 @@ class Component extends DCLogic {
       onSkin: e => { const d = e.currentTarget.dataset.v, v = this.SKIN_KEYS.includes(d) ? d : ''; if (v === (this.state.skin || '')) return; this._reveal(e, () => { this.setState({ skin: v }); this.applySkin(v); }); },
       onVisualMode: e => { const v = e.currentTarget.dataset.v; const next = this.state.vmode === v ? '' : v; this.setState({ vmode: next }); this.applyVisualMode(next); },
       onTut: e => {
-        const k = e.currentTarget.dataset.i;
+        const k = e.currentTarget.dataset.i, was = e.currentTarget.getAttribute('aria-expanded') === 'true';
         this.setState(st => {
           const m = Object.assign({}, st.tOpen);
-          if (m[k]) delete m[k]; else m[k] = 1;
+          m[k] = was ? 0 : 1;
           return { tOpen: m };
         });
       },

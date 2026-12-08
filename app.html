@@ -22,7 +22,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <!-- defer：不擋解析，開機（DOMContentLoaded）前一定跑完 -->
 <script src="./data/stamps.js" defer></script>
-<link rel="preload" href="./js/app.min.js?v=358b040f2d" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=e73757cfc0" as="fetch" crossorigin>
 <!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
 <link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
 <link rel="preload" href="/vendor/react-dom.production.min.js?v=35f4f974f4" as="script">
@@ -61,7 +61,7 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://project-sekai-center.com/og/home.jpg?v=6820291d3e">
 <script src="./js/sb-fallback.js?v=19ac35331d" defer></script>
-<link rel="stylesheet" href="./css/polish.css?v=e4aba7797b">
+<link rel="stylesheet" href="./css/polish.css?v=ef24b63a4e">
 </head>
 <body>
 <!-- 介面圖示表（設計系統 2.0 的 Icons：24 格、1.5px 圓頭線、單色跟著文字色）。用法：<svg class="ico"><use href="#ic-today"></use></svg>。
@@ -1325,10 +1325,6 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .srv-b-t b{display:block;font-size:13px;color:var(--ink)}
 .srv-b-t button{margin:3px 4px 0 0;padding:2px 9px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer}
 .srv-b-go{padding:8px 14px;border:0;border-radius:var(--r-md);background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer}
-.lang-hint{position:fixed;left:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:120;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 104px);padding:10px 12px 10px 14px;border-radius:var(--r-lg);background:var(--card);border:1px solid var(--border);box-shadow:var(--sh-md);font-size:13px;font-weight:700;color:var(--ink);animation:popIn .4s cubic-bezier(.2,1.2,.35,1)}
-.lang-hint button{padding:6px 11px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:800;cursor:pointer}
-.lang-hint button.y{border:0;background:var(--cta);color:#fff}
-@media (max-width:900px){.lang-hint{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
 .jn-hero{position:relative;overflow:hidden;border-radius:var(--r-lg);padding:20px 22px;background:linear-gradient(135deg,#2b1f47 0%,#3e2d6b 45%,#b0365d 100%);color:#fff;box-shadow:var(--sh-md);margin-bottom:14px}
 .jn-hero::after{content:"";position:absolute;inset:auto -40px -60px auto;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.18),transparent 70%);animation:hbFloat 9s ease-in-out infinite;pointer-events:none}
 .jn-kick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;font-weight:800;letter-spacing:.08em;opacity:.85}
@@ -2227,11 +2223,12 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     </sc-if>
     <sc-if value="{{ phaseOn }}">
     <div style="order:{{ homeOrd.phase }};border:1px solid var(--border);border-left:5px solid {{ phaseTone }};border-radius:var(--r-lg);padding:14px 18px;background:var(--card);box-shadow:var(--sh-sm)">
-      <div class="ph-k">現在該做什麼</div>
+      <div class="ph-k">現在該做什麼<span class="hm-mode" role="group" aria-label="首頁模式"><sc-for list="{{ homeModes }}" as="m" hint-placeholder-count="2"><button type="button" aria-pressed="{{ m.on }}" onClick="{{ onHomeMode }}" data-v="{{ m.v }}">{{ m.n }}</button></sc-for></span></div>
       <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap">
         <span style="font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;background:{{ phaseTone }};color:{{ phaseFg }};letter-spacing:.5px">{{ phaseLabel }}</span>
         <span class="u-ffc20">{{ phaseTitle }}</span>
       </div>
+      <sc-if value="{{ phaseHasList }}"><ol class="ph-ls"><sc-for list="{{ phaseList }}" as="t" hint-placeholder-count="3"><li><b>{{ t.t }}</b><span>{{ t.s }}</span></li></sc-for></ol></sc-if>
       <div style="font-size:12px;color:var(--text-2);line-height:1.6;margin-top:6px">{{ phaseTip }}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
         <sc-for list="{{ phaseActs }}" as="a" hint-placeholder-count="4">
@@ -2277,7 +2274,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     <div id="home-me" style="order:{{ homeOrd.me }};display:grid;grid-template-columns:{{ twoCol }};gap:14px;align-items:start;scroll-margin-top:76px">
       <!-- 左欄：我的排名＋遊戲通知；右欄：當前主要卡池（桌機兩欄高度才接近，不會左邊結束後空一大片） -->
       <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
-      <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:20px;background:var(--card);box-shadow:var(--sh-sm)">
+      <div class="hm-rank" style="border:1px solid var(--border);border-radius:var(--r-lg);padding:20px;background:var(--card);box-shadow:var(--sh-sm)">
         <div style="display:flex;align-items:center;gap:9px;margin-bottom:14px">
           <span class="u-whbbb7"></span>
           <span class="u-ffc0">我的排名</span><span class="u-f1"></span><sc-if value="{{ hasPlayer }}"><button type="button" class="set-btn" onClick="{{ onShareCard }}" data-kind="rank">分享圖卡</button></sc-if>
@@ -2498,7 +2495,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 教學大全 ========== -->
   <sc-if value="{{ isTut }}">
-    <sc-tpl src="templates/tut.html?v=6e68af7404"></sc-tpl>
+    <sc-tpl src="templates/tut.html?v=0ce072f04a"></sc-tpl>
   </sc-if>
 
   <!-- ========== 資源 ========== -->
@@ -3087,7 +3084,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 </sc-if>
 
 <sc-if value="{{ srvSwitching }}"><div class="srv-switching" aria-live="polite"><div class="srv-sw-card"><span class="srv-sw-spin"></span>{{ srvSwitchTo }}</div></div></sc-if>
-<sc-if value="{{ langHintOn }}"><div class="lang-hint" translate="no" role="status"><span>{{ langHintText }}</span><button type="button" class="y" onClick="{{ onLangHintYes }}">{{ langHintYes }}</button><button type="button" onClick="{{ onLangHintNo }}">{{ langHintNo }}</button></div></sc-if>
+<sc-if value="{{ langHintOn }}"><div class="lang-hint" translate="no" role="status"><span>{{ langHintText }}</span><button type="button" class="y" onClick="{{ onLangHintYes }}">{{ langHintYes }}</button><button type="button" onClick="{{ onLangHintNo }}">{{ langHintNo }}</button><span class="lh-srv" role="radiogroup" aria-label="{{ langHintSrv }}">{{ langHintSrv }}<sc-for list="{{ langSrvChips }}" as="k" hint-placeholder-count="2"><button type="button" role="radio" aria-checked="{{ k.on }}" onClick="{{ onGuideSrv }}" data-v="{{ k.v }}">{{ k.n }}</button></sc-for></span></div></sc-if>
 <sc-if value="{{ hpTipOn }}">
 <div class="hp-tip" style="bottom:calc({{ hpFabBottom }} + 6px)" onClick="{{ onHpFab }}" role="status"><b>SEKAI 小幫手</b>{{ hpTipText }}<button type="button" onClick="{{ onHpTipClose }}" aria-label="關閉">×</button></div>
 </sc-if>
@@ -3902,16 +3899,16 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
 <!-- ========== 功能引導（第一次進站，js/overlay.js 排隊打開；略過＝不再顯示） ========== -->
 <sc-if value="{{ guideOpen }}">
-<div style="position:fixed;inset:0;z-index:95;background:rgba(10,14,28,.5);backdrop-filter:blur(8px);animation:fadeIn .3s ease"></div>
-<div id="guideDlg" class="guide-dlg" role="dialog" aria-modal="true" aria-labelledby="guideT" style="position:fixed;left:50%;top:max(16px,8vh);transform:translateX(-50%);z-index:96;width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - max(32px,16vh));overflow:auto;padding:22px 22px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-md);animation:fadeIn .35s ease">
+<div class="guide-bg"></div>
+<div id="guideDlg" class="guide-dlg" role="dialog" aria-modal="true" aria-labelledby="guideT">
   <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
     <span role="img" aria-label="{{ guideStepLabel }}" style="display:flex;gap:8px"><sc-for list="{{ guideDots }}" as="d" hint-placeholder-count="4"><span style="width:{{ d.w }};height:8px;border-radius:999px;background:{{ d.bg }};transition:width .25s,background .25s"></span></sc-for></span>
     <span class="u-f1"></span>
-    <button type="button" onClick="{{ onGuideClose }}" style="min-height:44px;padding:10px 12px;border:none;background:none;color:var(--text-3);font-size:12px;font-weight:700;cursor:pointer">略過</button>
+    <button type="button" class="guide-skip" onClick="{{ onGuideClose }}">略過</button>
   </div>
   <sc-if value="{{ guideHasKey }}"><div style="display:inline-block;margin-bottom:10px;padding:6px 14px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card-2);color:var(--ink);font-family:var(--font-num);font-size:16px;font-weight:800">{{ guideKey }}</div></sc-if>
-  <div id="guideT" style="font-size:20px;font-weight:800;color:var(--ink);line-height:1.35">{{ guideTitle }}</div>
-  <div style="font-size:14px;color:var(--text-2);line-height:1.8;margin-top:10px;min-height:88px">{{ guideBody }}</div>
+  <div id="guideT" class="guide-t">{{ guideTitle }}</div>
+  <div class="guide-b">{{ guideBody }}</div>
   <sc-if value="{{ guideIsPick }}">
   <div class="skin-pick-wrap compact" role="radiogroup" aria-label="顯示版本">
     <div class="skin-pick">
@@ -3936,9 +3933,14 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     <div class="skin-pick-desc">{{ skinDesc }}</div>
   </div>
   </sc-if>
+  <sc-if value="{{ guideIsSrv }}">
+  <div class="g-pick" role="radiogroup" aria-label="伺服器"><sc-for list="{{ guideSrvChips }}" as="k" hint-placeholder-count="2"><button type="button" role="radio" aria-checked="{{ k.on }}" onClick="{{ onGuideSrv }}" data-v="{{ k.v }}"><b>{{ k.n }}</b><span>{{ k.d }}</span></button></sc-for></div>
+  <div class="g-cap">你是？首頁會照這個調整，之後在首頁「現在該做什麼」也能切換</div>
+  <div class="g-pick" role="radiogroup" aria-label="首頁模式"><sc-for list="{{ homeModes }}" as="k" hint-placeholder-count="2"><button type="button" role="radio" aria-checked="{{ k.on }}" onClick="{{ onHomeMode }}" data-v="{{ k.v }}"><b>{{ k.n }}</b><span>{{ k.d }}</span></button></sc-for></div>
+  </sc-if>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
-    <button type="button" class="guide-prev" disabled="{{ guideIsFirst }}" onClick="{{ onGuidePrev }}" style="padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">← 上一步</button>
-    <button type="button" data-guide-next onClick="{{ onGuideNext }}" style="padding:8px 20px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:var(--sh-xs)">{{ guideNextLabel }}</button>
+    <button type="button" class="guide-prev" disabled="{{ guideIsFirst }}" onClick="{{ onGuidePrev }}">← 上一步</button>
+    <button type="button" class="guide-next" data-guide-next onClick="{{ onGuideNext }}">{{ guideNextLabel }}</button>
   </div>
 </div>
 </sc-if>
@@ -4001,7 +4003,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=358b040f2d"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=e73757cfc0"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>
