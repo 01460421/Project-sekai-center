@@ -6531,7 +6531,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 try { this.pid = localStorage.getItem('sekai-app-pid') || ''; } catch (e) {}
                 try { this.custName = localStorage.getItem('sekai-b30-name') || ''; } catch (e) {}
                 try { this.fmt = localStorage.getItem('sekai-b30-fmt') === 'num' ? 'num' : 'plus'; } catch (e) {}
-                try { this.zh = localStorage.getItem('sekai-b30-zh') !== '0'; } catch (e) {}
+                // 曲名語言跟歌曲清單共用 sekai-b30-zh(預設日文原名,兩頁才對得起來;選過「中文譯名」的照舊)
+                try { this.zh = localStorage.getItem('sekai-b30-zh') === '1'; } catch (e) {}
                 try { const d = parseInt(localStorage.getItem('sekai-b30-dec'), 10); if (d >= 0 && d <= 4) this.dec = d; } catch (e) {}
                 try { this.ex = localStorage.getItem('sekai-b30-ex') === '39s' ? '39s' : 'lv'; } catch (e) {}
                 const s = document.createElement('script');
@@ -6544,9 +6545,11 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             },
             D() { return (typeof B30_CONSTS !== 'undefined') ? B30_CONSTS : null; },
             key(c) { return c.d[0] + c.id; },
-            // 曲名:有社群中文譯名就用,否則日文原名(台服 master 曲名本身就是日文)
+            // 曲名:有社群中文譯名就用,否則日文原名(台服 master 曲名本身就是日文)。譯名在 tools/build-b30.py 已一律轉繁體
             name(c) { return (this.zh && c.tc) ? c.tc : c.t; },
-            zh: true,
+            // 每列第二行小字:另一種曲名(顯示譯名時是日文原名,顯示原名時是譯名),兩頁、兩種語言都對得上
+            sub(c) { return c.tc ? (this.name(c) === c.t ? c.tc : c.t) : ''; },
+            zh: false,
             setZh(on) {
                 this.zh = !!on;
                 try { localStorage.setItem('sekai-b30-zh', this.zh ? '1' : '0'); } catch (e) {}
@@ -6641,6 +6644,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     </div>`;
                 }
                 this.renderFilters(); this.renderStats(); this.renderList(); this.renderShot();
+                this.goWant();
                 /* 貼上截圖。只在 B30 區塊真的存在時才收,免得在其他頁面誤攔剪貼簿。
                    綁一次就好,render() 每次被呼叫都綁會疊出一堆 handler。 */
                 if (!this._pasteBound) {
@@ -6674,6 +6678,22 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     <button type="button" class="sa-chip" onclick="B30Maker.batch(1)">全標 FC</button>
                     <button type="button" class="sa-chip" onclick="B30Maker.batch(0)">清除範圍</button>`;
             },
+            /* 歌曲詳情的「B30 產生器」帶 ?song=ID 過來:清掉篩選、展開到那首,標亮它的 EXP／MAS／APD 列並捲過去
+               (內嵌在 app 裡時 iframe 不能自己捲,請外層捲到那一列) */
+            want: 0,
+            goWant() {
+                if (this._wantDone) return; this._wantDone = true;
+                let id = 0; try { id = parseInt(new URLSearchParams(location.search).get('song'), 10) || 0; } catch (e) {}
+                if (!id || !this.D().charts.some(c => c.id === id)) return;
+                this.want = id; this.F = { q: '', d: 'all', band: 'all', sv: 'all' };
+                const rows = this.filtered(), i = rows.findIndex(c => c.id === id);
+                this.shown = Math.max(80, i + 20);
+                this.renderFilters(); this.renderList();
+                const el = document.querySelector('.b30-row.hl'); if (!el) return;
+                setTimeout(() => {
+                    try { if (window.top !== window) parent.postMessage({ sekaiScrollTo: el.getBoundingClientRect().top + window.scrollY - 120 }, '*'); else el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+                }, 300);
+            },
             setF(k, v) { this.F[k] = v; this.shown = 80; this.renderFilters(); this.renderList(); },
             filtered() {
                 const F = this.F, q = F.q.toLowerCase();
@@ -6705,11 +6725,11 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const k = this.key(c), m = this.marks[k] | 0;
                 // 讀螢幕軟體要知道目前狀態與點了會怎樣（以前只有右邊的「—／FC／AP」字跟底色）
                 const lbl = (String(c.tc || c.t || '') + ' ' + ({ master: 'MASTER', append: 'APPEND', expert: 'EXPERT' }[c.d] || c.d) + ' ' + c.lv + '，目前 ' + (m === 2 ? 'AP' : m === 1 ? 'FC' : '未標記') + '，點一下切換').replace(/"/g, '&quot;');
-                return `<button type="button" class="b30-row st${m}" id="b30r_${k}" aria-label="${lbl}" onclick="B30Maker.cycle('${k}')">
+                return `<button type="button" class="b30-row st${m}${c.id === this.want ? ' hl' : ''}" id="b30r_${k}" aria-label="${lbl}" onclick="B30Maker.cycle('${k}')">
                     <span class="b30-const${c.e ? ' est' : this.xon(c) ? ' x39' : ''}"${c.e ? ' title="難易度表未收錄（日服未實裝），以遊戲內等級+0.5 推估"' : this.xon(c) ? ' title="39s 定數表的紅譜定數（非官方）；關掉開關就以遊戲等級 .0 計"' : ''}>${this.cTxt(c)}${c.e ? '<i>推估</i>' : this.xon(c) ? '<i>39s</i>' : ''}</span>
                     <span class="b30-diff ${c.d}">${{ master: 'MAS', append: 'APD', expert: 'EXP' }[c.d] || c.d} ${c.lv}</span>
                     ${c.jp ? '<span class="b30-jp" title="日服限定，台服未實裝">日服</span>' : ''}
-                    <span class="b30-title" title="${(c.tc ? c.tc + ' / ' : '') + c.t}">${this.name(c)}</span>
+                    <span class="b30-title" title="${(c.tc ? c.tc + ' / ' : '') + c.t}">${this.name(c)}${this.sub(c) ? `<small${this.name(c) === c.t ? '' : ' lang="ja"'}>${this.sub(c)}</small>` : ''}</span>
                     <span class="b30-st">${m === 2 ? 'AP' : m === 1 ? 'FC' : '—'}</span>
                 </button>`;
             },
