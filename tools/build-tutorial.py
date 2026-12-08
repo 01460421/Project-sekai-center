@@ -7,6 +7,9 @@ WL 輔助團體…）多半被縮成一句話，圖片只留「前往文檔查�
 
 用法：
     python3 tools/build-tutorial.py <解壓後的 教學/ 目錄>
+    python3 tools/build-tutorial.py --site      # 只重新套用站上編修（tools/tutorial_site.py：第一週新手、分類搬移、改寫）
+
+每次重建都會套用 tools/tutorial_site.py，並把那些段落的英日譯文補進 tools/i18n/en.json、ja.json（已有的不覆蓋）。
 
 圖片請先轉好：
     cwebp -q 78 -resize 1000 0 教學/images/imageN.png -o tut-img/imageN.webp
@@ -80,7 +83,43 @@ def clean(frag):
     return frag.strip()
 
 
+def write_out(cats, qa):
+    """套用站上編修、寫出 data/tutorial-data.js，補英日譯文"""
+    import tutorial_site
+    cats, qa = tutorial_site.apply(cats, qa)
+    out = ROOT / 'data' / 'tutorial-data.js'
+    body = ('// 教學大全：由 tools/build-tutorial.py 從教學原檔產生，勿手改（站上的編修在 tools/tutorial_site.py）\n'
+            f'export const TUT_CATS = {json.dumps(cats, ensure_ascii=False)};\n'
+            f'export const TUT_QA = {json.dumps(qa, ensure_ascii=False)};\n')
+    out.write_text(body, encoding='utf-8')
+    pairs = tutorial_site.pairs()
+    for i, lang in ((1, 'en'), (2, 'ja')):
+        f = ROOT / 'tools' / 'i18n' / f'{lang}.json'
+        d = json.loads(f.read_text(encoding='utf-8'))
+        n = 0
+        for p in pairs:
+            if p[0] not in d:
+                d[p[0]] = p[i]
+                n += 1
+        if n:
+            f.write_text('{\n' + ',\n'.join(json.dumps(k, ensure_ascii=False) + ': ' + json.dumps(v, ensure_ascii=False) for k, v in d.items()) + '\n}\n', encoding='utf-8')
+            print(f'  {lang}.json 補 {n} 條')
+    return out, qa
+
+
+def site_only():
+    out = ROOT / 'data' / 'tutorial-data.js'
+    t = out.read_text(encoding='utf-8')
+    cats = json.loads(re.search(r'TUT_CATS = (\[.*?\]);', t, re.S).group(1))
+    qa = json.loads(re.search(r'TUT_QA = (\[.*?\]);\n', t, re.S).group(1))
+    out, qa = write_out(cats, qa)
+    print(f'寫出 {out.relative_to(ROOT)}：{len(qa)} 則')
+    return 0
+
+
 def main():
+    if '--site' in sys.argv:
+        return site_only()
     if len(sys.argv) < 2:
         print(__doc__, file=sys.stderr)
         return 1
@@ -139,10 +178,7 @@ def main():
     print(f'  合併:既有 {len(old)} 則,內文升級 {upgraded} 則,新增 {added} 則')
 
     cats = [{'id': c, 'name': n, 'c': col} for c, n, col, _ in CATS]
-    body = ('// 教學大全：由 tools/build-tutorial.py 從教學原檔產生，勿手改\n'
-            f'export const TUT_CATS = {json.dumps(cats, ensure_ascii=False)};\n'
-            f'export const TUT_QA = {json.dumps(qa, ensure_ascii=False)};\n')
-    out.write_text(body, encoding='utf-8')
+    out, qa = write_out(cats, qa)
 
     from collections import Counter
     print(f'寫出 {out.relative_to(ROOT)}  {out.stat().st_size / 1024:.0f} KB')

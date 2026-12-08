@@ -485,11 +485,45 @@ iframe[data-ok]+.ifr-sk{display:none}
 /* 中文小標不加大字距（「進 行 中 的 活 動」看起來像斷字）：英日介面與舞台版的英文小標照舊 */
 :root:not([lang=en]):not([lang=ja]):not(.skin-stage) :is(.nav-gh>button,.mk-h,.moyu-ad .my-ey,.car-gh,.sei-sub,.bot-eyebrow,.wz-k,.srv-h,.skin-pick-cap,[style*="letter-spacing:2px"],[style*="letter-spacing: 2px"],[style*="letter-spacing:2.4px"],[style*="letter-spacing: 2.4px"],[style*="letter-spacing:1.5px"],[style*="letter-spacing: 1.5px"],[style*="letter-spacing:1px"],[style*="letter-spacing: 1px"]){letter-spacing:.04em!important}
 /* 引導視窗：每一步同樣高、按鈕列貼底，連按「下一步」手指不用移動 */
-.guide-dlg{display:flex!important;flex-direction:column;min-height:min(560px,calc(100dvh - max(32px,16vh)))}
+/* 功能引導（app.html #guideDlg）：樣式從行內搬來這裡。以前固定 560px 高、每一步下面空一大片；改成三步之後照內容長高 */
+.guide-bg{position:fixed;inset:0;z-index:95;background:rgba(10,14,28,.5);backdrop-filter:blur(8px);animation:fadeIn .3s ease}
+.guide-dlg{position:fixed;left:50%;top:max(16px,8vh);transform:translateX(-50%);z-index:96;width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - max(32px,16vh));overflow:auto;padding:22px 22px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-md);animation:fadeIn .35s ease;display:flex!important;flex-direction:column}
+.guide-skip{min-height:44px;padding:10px 12px;border:none;background:none;color:var(--text-3);font-size:12px;font-weight:700;cursor:pointer}
+.guide-t{font-size:20px;font-weight:800;color:var(--ink);line-height:1.35}
+.guide-b{font-size:14px;color:var(--text-2);line-height:1.8;margin-top:10px}
+.guide-prev{padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer}
+.guide-next{padding:8px 20px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:var(--sh-xs)}
+/* 引導第一步：玩哪一服、我是新手／我在衝榜（兩欄大按鈕） */
+.g-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.g-pick button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:64px;padding:11px 13px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.g-pick button b{font-size:15px;font-weight:800}
+.g-pick button span{font-size:12px;color:var(--text-3);line-height:1.45}
+.g-pick button[aria-checked="true"]{border-color:var(--accent);background:color-mix(in oklab,var(--accent) 10%,var(--card));box-shadow:0 0 0 1px var(--accent)}
+.g-cap{margin-top:14px;font-size:12px;font-weight:700;color:var(--text-3)}
+/* 首頁「現在該做什麼」：右上角的新手／衝榜切換、新手模式的 3 件事 */
+.ph-k{display:flex;align-items:center;gap:8px}
+.hm-mode{margin-left:auto;display:inline-flex;padding:2px;border:1px solid var(--border);border-radius:999px;background:var(--card-2)}
+.hm-mode button{min-height:30px;padding:4px 11px;border:0;border-radius:999px;background:none;color:var(--text-2);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.hm-mode button[aria-pressed="true"]{background:var(--cta);color:#fff}
+.ph-ls{margin:10px 0 2px;padding:0;list-style:none;counter-reset:ph;display:grid;gap:8px}
+.ph-ls li{counter-increment:ph;display:grid;grid-template-columns:24px 1fr;column-gap:10px;font-size:12px;line-height:1.6;color:var(--text-2)}
+.ph-ls li::before{content:counter(ph);grid-row:span 2;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:color-mix(in oklab,#2fbf8f 18%,var(--card));color:var(--ink);font-family:var(--font-num);font-size:12px;font-weight:800}
+.ph-ls b{font-size:14px;color:var(--ink)}
+html.nb-home .hm-rank{display:none}
+/* 語言提示（英日瀏覽器）：樣式從 app.html 搬來；第二列問伺服器 */
+.lang-hint{position:fixed;left:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:120;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 104px);padding:10px 12px 10px 14px;border-radius:var(--r-lg);background:var(--card);border:1px solid var(--border);box-shadow:var(--sh-md);font-size:13px;font-weight:700;color:var(--ink);animation:popIn .4s cubic-bezier(.2,1.2,.35,1)}
+.lang-hint button{padding:6px 11px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:800;cursor:pointer}
+.lang-hint button.y{border:0;background:var(--cta);color:#fff}
+@media (max-width:900px){.lang-hint{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+.lang-hint{flex-wrap:wrap}
+.lh-srv{flex-basis:100%;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-3)}
+.lang-hint .lh-srv button{padding:4px 10px}
+.lang-hint .lh-srv button[aria-checked="true"]{border-color:var(--accent);color:var(--ink);background:color-mix(in oklab,var(--accent) 12%,var(--card))}
 .guide-dlg>:last-child{margin-top:auto!important;padding-top:14px}
 /* 側欄搜尋：跟首頁同一句「搜尋功能、歌曲、角色」，一行放得下（⌘K 提示在首頁搜尋列與搜尋視窗裡都有） */
 .side-top>button>span:first-of-type{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .side-top>button>span:last-child:not(:first-of-type){display:none}
+.guide-dlg .skin-pick-wrap{margin-top:12px}
 /* 卡池：類型標籤點了跳的白話說明（js/app.js 的 _gTip）、卡池詳情底下的「這類池是什麼＋新手建議」 */
 .gtip-pop{position:fixed;z-index:120;padding:9px 12px;border:1px solid var(--border-2,var(--border));border-radius:var(--r-md,10px);background:var(--card);color:var(--ink);font-size:13px;line-height:1.6;box-shadow:var(--sh-lg);pointer-events:none}
 .gtip-pop[hidden]{display:none}

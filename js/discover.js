@@ -3,9 +3,9 @@
    開站後瀏覽器閒下來才由 js/app.js 的 loadDisc() 載入（不佔首屏），用 discMembers.call(app) 混進元件（同 js/costumes.js）。
    「下一步」照〈功能適配〉每頁的「下一步」欄，不隨機推薦；理由寫成一句白話。 */
 
-// 頁面 → [[目標 id, 理由], …]（x_ 開頭是特別專案，cmd 是打開 ⌘K）
+// 頁面 → [[目標 id, 理由], …]（x_ 開頭是特別專案，cmd 是打開 ⌘K，newbie 是教學大全的「第一週新手」）
 const NEXT = {
-  home: [['plan', '下一池夠不夠吃天井'], ['cards', '依團體、屬性與技能篩選每一張卡'], ['tut', '教學、AI 助手與社群'], ['gachasim', '抽之前先模擬機率'], ['collect', '勾選持有的卡，看收集進度'], ['res', '官方、社群與工具']],   // 首頁：已經在「快速前往」的入口不再重複列（見 discView）
+  home: [['newbie', '剛入坑？怎麼變強、該抽哪種池、每天該做什麼'], ['plan', '下一池夠不夠吃天井'], ['cards', '依團體、屬性與技能篩選每一張卡'], ['tut', '教學、AI 助手與社群'], ['gachasim', '抽之前先模擬機率'], ['collect', '勾選持有的卡，看收集進度'], ['res', '官方、社群與工具']],   // 首頁：已經在「快速前往」的入口不再重複列（見 discView）
   favs: [['home', '回到今天的總覽'], ['event', '看當期活動的進度']],
   notices: [['account', '登入狀態與同步'], ['settings', '要收哪些通知']],
   event: [['calc', '算還要打幾場才到目標'], ['rank', '看前百與各段榜線'], ['settings', '開推播，結算前不錯過']],
@@ -18,7 +18,7 @@ const NEXT = {
   accuracy: [['analysis', '看即時的節奏分析'], ['sched', '排程預測也有命中率']],
   lookup: [['profile', '看自己的帳號分析'], ['rank', '回到活動排名']],
   calendar: [['gacha', '每一池的詳細內容'], ['plan', '把想抽的池加進存石規劃']],
-  gacha: [['plan', '這一池夠不夠吃天井'], ['gachasim', '用官方機率試抽看看'], ['cards', '池裡的卡片詳情']],
+  gacha: [['newbie', '限定、Fes、生日池差在哪，該抽哪一種'], ['plan', '這一池夠不夠吃天井'], ['gachasim', '用官方機率試抽看看'], ['cards', '池裡的卡片詳情']],
   sched: [['plan', '照預測排好存石計畫'], ['gacha', '已經公布的卡池'], ['accuracy', '預測準不準']],
   distrib: [['gacha', '回到卡池列表'], ['sched', '接下來的排程預測']],
   news: [['notices', '站內通知'], ['event', '當期活動總覽']],
@@ -67,7 +67,7 @@ const NEXT = {
   account: [['settings', '外觀、伺服器與通知'], ['notices', '站內通知']],
   settings: [['account', '我的帳號'], ['updates', '最近上線了什麼']],
   admin: [['status', '系統狀態']],
-  tut: [['assistant', '直接問 AI 助手'], ['calc', '計算中心']],
+  tut: [['newbie', '第一週新手：從頭看一次'], ['assistant', '直接問 AI 助手'], ['calc', '計算中心']],
   assistant: [['tut', '教學大全'], ['cmd', '全站搜尋（⌘K）']],
   qa: [['tut', '教學大全'], ['assistant', 'AI 助手']],
   whatsnew: [['updates', '最近上線了什麼'], ['cmd', '全站搜尋（⌘K）']],
@@ -120,15 +120,16 @@ export function discMembers() {
       this._fnt = { k, s: this._newSeen, v }; return v;
     },
     markSeen(id) { if (!NEW[id] || this._newSeen[id]) return; this._newSeen = Object.assign({}, this._newSeen, { [id]: 1 }); ls('sekai-new-seen', this._newSeen); },
-    discName(id) { return id === 'cmd' ? '全站搜尋' : (this.PAGES[id] ? this.PAGES[id][0] : ((this.EXTRA_LINKS || []).find(x => x[0] === id) || [])[1] || id); },
+    discName(id) { return id === 'cmd' ? '全站搜尋' : id === 'newbie' ? '新手入門' : (this.PAGES[id] ? this.PAGES[id][0] : ((this.EXTRA_LINKS || []).find(x => x[0] === id) || [])[1] || id); },
     discNewNames() { const o = {}; Object.keys(NEW).forEach(id => { if (this.isNew(id, 14)) o[this.discName(id)] = 1; }); return o; },
     discRoles() { const r = ls('sekai-roles'); return Array.isArray(r) ? r : null; },
     discView(s) {
       const roles = this.discRoles() || [];
       const quick = s.page === 'home' && this.quickShown ? new Set(this.quickShown()) : null;   // 首頁的快速前往已經列了的不再推一次
       const rows = (NEXT[s.page] || [])
-        .filter(([id]) => id === 'cmd' || this.PAGES[id] || (this.EXTERNAL && this.EXTERNAL[id]) || id === 'x_intro' || id === 'x_standby')
-        .filter(([id]) => !quick || !(quick.has(id) || (this.famOf && quick.has(this.famOf(id)))));
+        .filter(([id]) => id === 'cmd' || id === 'newbie' || this.PAGES[id] || (this.EXTERNAL && this.EXTERNAL[id]) || id === 'x_intro' || id === 'x_standby')
+        .filter(([id]) => !quick || !(quick.has(id) || (this.famOf && quick.has(this.famOf(id)))))
+        .filter(([id]) => !(id === 'newbie' && s.page === 'tut' && s.tcat === 'newbie'));
       // 說明跟標題一樣（NEXT 表只寫了頁名，例：「歌曲清單／歌曲清單」）就改用那一頁自己的一句話介紹；也沒有就留空（CSS 不畫空的那一行）
       const nextSteps = rows.slice(0, 3).map(([id, why], i) => { const name = this.discName(id), d = this.PAGES[id] ? this.PAGES[id][1] || '' : '';
         return { id, why: why && why !== name ? why : (d !== name ? d : ''), name, ix: '→ ' + String(i + 1).padStart(2, '0') }; });
@@ -144,7 +145,7 @@ export function discMembers() {
         navPins: pins.map(id => ({ id, name: this.famLabel(id) && this.famOf(id) === id ? this.famLabel(id) : this.PAGES[id][0] })), hasPins: pins.length > 0,
         spotOn: !!spotId && !rolesOn, spot: spotId ? { id: spotId, name: this.discName(spotId), say: NEW_SAY[spotId] || '' } : { id: '', name: '', say: '' },
         rolesOn, roleBtns: ROLES.map(([v, n, d]) => ({ v, n, d, on: roles.includes(v) ? 'true' : 'false' })),
-        onNextGo: e => { const p = e.currentTarget.dataset.p; if (p === 'cmd') this.openCmd(); else this.go(p); },
+        onNextGo: e => { const p = e.currentTarget.dataset.p; if (p === 'cmd') this.openCmd(); else if (p === 'newbie') this.go('tut', { patch: { tcat: 'newbie', tq: '', tOpen: {}, tutMore: false } }); else this.go(p); },
         onRoleToggle: e => { const v = e.currentTarget.dataset.v; const cur = this.discRoles() || []; ls('sekai-roles', cur.includes(v) ? cur.filter(x => x !== v) : cur.concat(v)); this.setState({ discV: (this.state.discV || 0) + 1 }); },
         onRoleSkip: () => { ls('sekai-roles-done', 1); if (!this.discRoles()) ls('sekai-roles', []); this.setState({ discV: (this.state.discV || 0) + 1 }); },
         onSpotClose: () => { if (spotId) { ls('sekai-spot-off', Object.assign({}, off, { [spotId]: 1 })); this.markSeen(spotId); } this.setState({ discV: (this.state.discV || 0) + 1 }); },

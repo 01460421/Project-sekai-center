@@ -2,7 +2,7 @@
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
   <div class="u-a3">
     <input type="search" enterkeyhint="search" aria-label="搜尋教學" placeholder="搜尋教學" value="{{ tq }}" onInput="{{ onField }}" data-k="tq" aria-describedby="tutQh" style="width:100%;padding:12px 18px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;min-height:46px;outline:none;box-shadow:var(--sh-xs);margin-bottom:6px" style-focus="border-color:var(--accent)">
-    <div id="tutQh" style="font-size:12px;color:var(--text-3);margin:0 6px 12px">例：S6、蝦、控分、火、烤森</div>
+    <div id="tutQh" style="font-size:12px;color:var(--text-3);margin:0 6px 12px">例：變強、水晶、火、S6、烤森</div>
     <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;min-height:33px">
       <sc-for list="{{ tutCats }}" as="c" hint-placeholder-count="7">
         <button type="button" onClick="{{ onSet }}" data-k="tcat" data-v="{{ c.v }}" style="display:inline-flex;align-items:center;gap:7px;padding:7px 15px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.95)">
