@@ -408,7 +408,10 @@ const DPK = 'sekai-amp-disc-pos', D = 62;
 const dpGet = () => { try { return JSON.parse(localStorage.getItem(DPK) || 'null') || {}; } catch (e) { return {}; } };
 function fabRect() {
   const f = document.querySelector('.hp-fab'); if (!f || root().classList.contains('sw-no-hp')) return null;
-  const r = f.getBoundingClientRect(); return r.width ? r : null;
+  /* 用版面位置（offset*），不用 getBoundingClientRect：客服鈕收起／露一角時有 translate、進場有 scale 動畫，
+     那時量到的是移動中的位置，音符鈕會被擺到客服鈕原本的位置、跟「回到頂端」疊在一起 */
+  const w = f.offsetWidth, h = f.offsetHeight; if (!w) return null;
+  return { left: f.offsetLeft, top: f.offsetTop, width: w, height: h, right: f.offsetLeft + w, bottom: f.offsetTop + h };
 }
 function discBounds() {
   const dk = document.querySelector('.dock'), dr = dk && dk.getClientRects().length ? dk.getBoundingClientRect() : null;

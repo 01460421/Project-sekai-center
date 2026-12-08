@@ -72,7 +72,7 @@ svg.chart{width:100%;height:170px;display:block}
 </style>
 <link rel="stylesheet" href="./css/toolkit.css?v=e09817f358">
 <script src="./js/sb-fallback.js?v=19ac35331d"></script>
-<link rel="stylesheet" href="./css/polish.css?v=19859b513c">
+<link rel="stylesheet" href="./css/polish.css?v=71bcba17d7">
 </head>
 <body>
 <header>
@@ -161,10 +161,14 @@ $('#loadOwn').onclick = async () => {
   $('#ownT').textContent = '讀取 Haruki 公開 suite…'; $('#loadOwn').disabled = true;
   try { const r = await fetch(GAMES + '/haruki/public/tw/suite/' + id); if (!r.ok) throw new Error(r.status === 404 ? '沒有公開 suite（要在 Haruki 工具箱上傳並開公開 API）' : 'HTTP ' + r.status);
     const t = await r.text(); const p = JSON.parse(t.replace(/("(?:[^"\\]|\\.)*")\s*:\s*(\d{16,})(?=\s*[,}\]])/g, '$1:"$2"')); const u = p && p.updatedData !== undefined ? p.updatedData : p;
-    S.own = new Set((u.userCards || []).map(c => +c.cardId)); S.pid = id; save(); $('#ownT').textContent = '持卡 ' + S.own.size + ' 張'; render(); }
+    S.own = new Set((u.userCards || []).map(c => +c.cardId)); S.pid = id; save(); ownPut(S.own); $('#ownT').textContent = '持卡 ' + S.own.size + ' 張（已同步到收集率）'; render(); }
   catch (e) { $('#ownT').textContent = '讀不到：' + e.message; }
   $('#loadOwn').disabled = false;
 };
+/* 持卡跟收集率、卡片圖鑑共用同一份 localStorage（sekai-cards-own：卡片 id 的 bitmap → base64，格式同 js/app.js 的 ownCode）。
+   這裡讀到的就先用；按「讀取持卡」後寫回去（舊的留在 sekai-cards-own-prev，收集率頁可以還原） */
+function ownPut(set) { try { let m = 0; set.forEach(i => { if (i > m) m = i; }); const b = new Uint8Array((m >> 3) + 1); set.forEach(i => { b[i >> 3] |= 1 << (i & 7); }); localStorage.setItem('sekai-cards-own-prev', localStorage.getItem('sekai-cards-own') || ''); localStorage.setItem('sekai-cards-own', m ? btoa(String.fromCharCode(...b)) : ''); } catch (e) {} }
+if (!S.own) { try { const c = atob(localStorage.getItem('sekai-cards-own') || ''), o = new Set(); for (let i = 0; i < c.length; i++) for (let k = 0; k < 8; k++) if (c.charCodeAt(i) & (1 << k)) o.add((i << 3) + k); if (o.size) { S.own = o; $('#ownT').textContent = '持卡 ' + o.size + ' 張（跟收集率同一份）'; } } catch (e) {} }
 /* ===== 核心：收入模型與每池的可用水晶 ===== */
 const DAY = 86400e3, now = Date.now();
 const evs = (F.evFuture || []).map(r => r[3]).filter(t => t > now).sort((a, b) => a - b);   // 每期活動開始時當作入帳

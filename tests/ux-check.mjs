@@ -267,7 +267,9 @@ for (const d of devs) {
         await page.goto(`${BASE}/app.html?page=${pg}`, { waitUntil: 'domcontentloaded', timeout: 30000 });
         await page.waitForFunction(() => document.querySelector('.sc-page, main') && document.body.innerText.length > 200, null, { timeout: 30000 }).catch(() => {});
         // 迷你播放列：開站後 js/amp.js 自己掛上（沒歌時顯示「沒有播放中的歌曲」）；沒出現就用全站事件開一次播放器再收起來
-        let mini = await page.waitForSelector('.amp-mini', { state: 'visible', timeout: 8000 }).then(() => true, () => false);
+        // 有底部導覽（≤900px）時，沒播歌的播放器入口是導覽裡的「音樂」，浮動的音符鈕不出現（不壓內容）：看到「音樂」就算有入口
+        let mini = await page.waitForSelector('.amp-mini, .dock-bar [data-p="music"]', { state: 'visible', timeout: 8000 }).then(() => true, () => false);
+        const viaDock = mini && await page.evaluate(() => { const b = document.querySelector('.dock-bar [data-p="music"]'); return !!b && b.offsetWidth > 0; });
         if (!mini) {
           await page.evaluate(() => window.dispatchEvent(new CustomEvent('sc-amp-open', { detail: { p: 'lib' } })));
           await page.waitForTimeout(600);
@@ -290,7 +292,7 @@ for (const d of devs) {
           for (const k of r2.known) if (!res.known.find(x => x.msg === k.msg)) res.known.push({ ...k, msg: k.msg + '（捲到一半時）' });
           if (fresh.length) res.shot2 = await shoot('-scrolled');
         }
-        if (!res.info.mini && !(await page.evaluate(() => document.documentElement.classList.contains('sw-no-amp')))) res.warns.push({ key: '迷你播放列', msg: '找不到迷你播放列 .amp-mini，重疊檢查沒涵蓋到它' });
+        if (!res.info.mini && !viaDock && !(await page.evaluate(() => document.documentElement.classList.contains('sw-no-amp')))) res.warns.push({ key: '迷你播放列', msg: '找不到迷你播放列 .amp-mini，重疊檢查沒涵蓋到它' });
       } catch (e) { err = e.message.split('\n')[0].slice(0, 160); }
       runs++;
       if (err) { fails++; console.log(`FAIL ${tag} — 載入失敗：${err}`); }

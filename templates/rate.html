@@ -9,6 +9,7 @@
         <div style="font-size:13px;color:var(--text-2);font-weight:700">{{ rateTotalLabel }}</div>
         <span class="u-f1"></span><button type="button" class="set-btn" onClick="{{ onShareCard }}" data-kind="rate" disabled="{{ rateShareOff }}" title="{{ rateShareTip }}">分享圖卡</button>
       </div>
+      <sc-if value="{{ rateAnyLabel }}"><div class="u-fc2" style="margin-top:4px">{{ rateAnyLabel }}</div></sc-if>
       <div style="height:10px;border-radius:999px;background:var(--card-2);overflow:hidden;margin-top:12px">
         <div style="height:100%;width:{{ rateTotalBar }};background:var(--grad-cta);border-radius:999px;transition:width .45s cubic-bezier(.32,.72,.24,1)"></div>
       </div>
@@ -42,10 +43,21 @@
       </sc-if>
     </div>
 
+    <!-- 用玩家 ID 讀持卡（Haruki 公開 suite；跟存石規劃、卡片圖鑑的「已持有」同一份紀錄） -->
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:11px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card)">
+      <label for="rIdIn" style="flex-basis:100%;font-size:13px;font-weight:800;color:var(--ink)">用玩家 ID 讀取持卡</label>
+      <input id="rIdIn" type="text" inputmode="numeric" autocomplete="off" placeholder="玩家 ID 或 Haruki 工具箱網址" value="{{ rIdVal }}" onInput="{{ onField }}" data-k="rId" style="flex:1;min-width:170px;padding:9px 15px;border:1.5px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text);font-size:13px;min-height:40px;outline:none" style-focus="border-color:var(--accent)">
+      <button type="button" onClick="{{ onRateFromId }}" disabled="{{ rIdBusy }}" style="padding:9px 16px;border:none;border-radius:999px;background:var(--cta);color:#fff;font-size:13px;font-weight:700;cursor:pointer;min-height:40px">{{ rIdBtn }}</button>
+      <div class="u-fc2" style="flex-basis:100%">讀 Haruki 工具箱的公開資料（要先在工具箱上傳並開「公開 API」），會取代目前的勾選，可按「復原」退回；存石規劃與卡片圖鑑的「已持有」用同一份。</div>
+    </div>
+
     <!-- 工具列 -->
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:11px">
       <input type="search" enterkeyhint="search" placeholder="搜尋卡名、角色、卡片 ID…" value="{{ rq }}" onInput="{{ onField }}" data-k="rq" style="flex:1;min-width:190px;padding:11px 17px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;min-height:44px;outline:none;box-shadow:var(--sh-xs)" style-focus="border-color:var(--accent)">
       <button type="button" onClick="{{ onRateMiss }}" style="padding:10px 18px;border:none;border-radius:999px;background:{{ rMissChip.bg }};color:{{ rMissChip.fg }};font-size:13px;font-weight:700;cursor:pointer;box-shadow:{{ rMissChip.sh }};min-height:44px">只看未持有</button>
+      <sc-if value="{{ rFutShow }}">
+        <button type="button" onClick="{{ onRateFut }}" aria-pressed="{{ rFut }}" title="台服預定卡要不要算進收集率" style="padding:10px 18px;border:none;border-radius:999px;background:{{ rFutChip.bg }};color:{{ rFutChip.fg }};font-size:13px;font-weight:700;cursor:pointer;box-shadow:{{ rFutChip.sh }};min-height:44px">{{ rFutLabel }}</button>
+      </sc-if>
       <sc-if value="{{ rateFilBtn }}">
         <button type="button" onClick="{{ onRateFil }}" style="padding:10px 18px;border:none;border-radius:999px;background:{{ rFilChip.bg }};color:{{ rFilChip.fg }};font-size:13px;font-weight:700;cursor:pointer;box-shadow:{{ rFilChip.sh }};min-height:44px">{{ rFilLabel }}</button>
       </sc-if>
