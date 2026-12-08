@@ -32,6 +32,8 @@ function build(app) {
   Object.keys(UN).forEach(k => { const u = (app.UNITS || {})[k] || {}; [u.n, u.full].concat(u.keys || [], UN[k]).forEach(x => put(x, 'img/unit/' + k + '.webp')); });
   Object.keys(app.CHARA_ID || {}).forEach(k => put(k, app.charaSd(app.CHARA_ID[k])));
   (s.rateChars || []).forEach(c => put(c[1], app.charaSd(c[0])));
+  // 日服模式的人名（日文簡稱、兩服全名）：設定成日文原名時篩選鈕寫「こはね」，也要有頭像
+  [app.CH_JA_S, app.CH_JA, app.CH_TW].forEach(L => (L || []).forEach((n, i) => { if (i) put(n, app.charaSd(i)); }));
   return m;
 }
 export function nameIc(app, n, unit) {

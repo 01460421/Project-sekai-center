@@ -268,6 +268,31 @@ def merge_pin(sheet, pin, online_ver=0):
     return merged, f'EMERALD {ver} プロセカAP難易度表'
 
 
+def zh_titles(tw, cn):
+    """中文譯名(B30 曲名、星圖、歌曲清單共用):網站是繁中,不能出現簡體字。
+    繁中社群譯名優先;只有簡中譯名的曲目用 OpenCC(簡→繁,台灣用字)轉成繁體。
+    沒裝 OpenCC(pip install opencc-python-reimplemented)時,只有簡中的曲目不給譯名 → 前端顯示日文原名;
+    繁中譯名也過一次轉換,因為社群繁中檔偶爾混了簡體字(「火花 -重制版-」)。"""
+    try:
+        from opencc import OpenCC
+        cc = OpenCC('s2tw').convert
+    except Exception:
+        cc = None
+        print('沒有 OpenCC:只有簡中譯名的曲目改顯示日文原名')
+    out = {}
+    for src, conv in ((cn, True), (tw, False)):
+        for k, v in (src or {}).items():
+            v = (v or '').strip()
+            if not v:
+                continue
+            if cc:
+                v = cc(v)
+            elif conv:
+                continue
+            out[int(k)] = v
+    return out
+
+
 def main():
     sheet, online_ver = load_online()
     sheet, source = merge_pin(sheet, load_pin(), online_ver)
@@ -275,14 +300,12 @@ def main():
     jp_diffs = get(f'{JP}/musicDifficulties.json')
     tc_musics = get(f'{TC}/musics.json')
     tc_diffs = get(f'{TC}/musicDifficulties.json')
-    # 中文譯名:繁中優先、簡中補缺(皆為社群翻譯);抓不到就全部保留日文
+    # 中文譯名:繁中優先、簡中補缺(皆為社群翻譯,簡中一律轉繁體,見 zh_titles);抓不到就全部保留日文
     zh = {}
     try:
-        cn = get(f'{I18N}/zh-CN/music_titles.json')
-        tw = get(f'{I18N}/zh-TW/music_titles.json')
-        zh = {int(k): v for k, v in cn.items() if v}
-        zh.update({int(k): v for k, v in tw.items() if v})
+        zh = zh_titles(get(f'{I18N}/zh-TW/music_titles.json'), get(f'{I18N}/zh-CN/music_titles.json'))
     except Exception as ex:
+        zh = {}
         print(f'譯名抓取失敗({ex}),曲名保留日文')
 
     # 同名曲要保留全部候選:「初音ミクの激唱」JP 有 id 131(MAS)與 388(APD)兩筆,

@@ -186,6 +186,8 @@ details>summary:has(.chv){list-style:none}details>summary:has(.chv)::-webkit-det
 .hx-rm::before{content:"";width:15px;height:15px;flex:none;background:currentColor;-webkit-mask:var(--i-bell) center/contain no-repeat;mask:var(--i-bell) center/contain no-repeat}
 .hx-rm::after,.hx-go::after{content:"";position:absolute;inset:-5px -2px}
 .hx-rm:hover{background:rgba(16,21,42,.72)}
+.rk-settle{margin-bottom:10px;padding:9px 14px;border:1px solid color-mix(in oklab,var(--accent) 35%,var(--border));border-radius:var(--r-md);background:color-mix(in oklab,var(--accent) 9%,var(--card));color:var(--text);font-size:13px;font-weight:700;line-height:1.55}
+.hx-next{display:inline-block;margin-top:9px;padding:5px 12px;border-radius:var(--r-md,10px);background:rgba(16,21,42,.55);font-size:13px;font-weight:800;line-height:1.5;text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .hx-go{position:relative;display:inline-flex;align-items:center;min-height:36px;margin-top:8px;padding:0 14px;border:1px solid rgba(255,255,255,.4);border-radius:999px;background:rgba(16,21,42,.45);color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 /* 彩蛋星：移出搜尋列（不再跟「自訂首頁」齒輪並排、像一顆停用的按鈕），改成主視覺右上角夜空裡的一顆星 */
 .se-hero .egg-star{position:absolute;z-index:2;top:2px;right:2px;width:44px;height:44px;color:#fff;opacity:.5;margin:0}
@@ -414,7 +416,19 @@ iframe[data-ok]+.ifr-sk{display:none}
 /* 難度：固定六格等寬（沒有 APPEND 的留空位），桌機表頭標出每一格是哪個難度 */
 .sd-cell{flex:none;width:28px;box-sizing:border-box;text-align:center;font-size:12px;font-weight:800;padding:2px 0;border-radius:var(--r-sm);font-family:var(--font-num);font-variant-numeric:tabular-nums}
 .sd-head{display:flex;gap:3px}
-.sd-head b{flex:none;width:28px;text-align:center;font-weight:800}
+.sd-head b,.sd-head button{flex:none;width:28px;text-align:center;font-weight:800}
+/* 表頭 MA／AP 可以點：依該欄排序（↓ 高→低、↑ 低→高） */
+.sd-head button{padding:0;border:0;border-radius:var(--r-xs);background:none;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;white-space:nowrap;text-decoration:underline dotted;text-underline-offset:3px}
+.sd-head button[aria-pressed="true"]{color:var(--accent-deep);text-decoration:none}
+/* 歌曲清單：難度別＋等級／定數範圍＋曲名語言 */
+.sf-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 12px;font-size:12px;font-weight:700;color:var(--text-2)}
+.sf-row label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.sf-row input{width:64px;min-height:36px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card);color:var(--text);font:inherit;font-family:var(--font-num)}
+.sf-seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--border);border-radius:999px;background:var(--card-2)}
+.sf-seg button{min-height:32px;padding:4px 11px;border:0;border-radius:999px;background:none;color:var(--text-2);font:inherit;cursor:pointer;white-space:nowrap}
+.sf-seg button[aria-pressed="true"]{background:var(--cta);color:#fff}
+@media (max-width:600px){.sf-row{gap:8px 10px}.sf-row input{width:50px;padding:6px}}
+.sf-x{min-height:32px;padding:4px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font:inherit;cursor:pointer}
 .sd-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 10px;font-size:12px;color:var(--text-3)}
 .sd-legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .sd-legend span::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
@@ -442,6 +456,13 @@ iframe[data-ok]+.ifr-sk{display:none}
 .sg-df>b{display:block;font-size:20px;font-weight:800;color:var(--ink);font-family:var(--font-num)}
 .sg-df>span{display:block;font-size:11px;color:var(--text-3)}
 .sg-df>i{display:block;font-style:normal;font-size:11px;color:var(--accent-deep);font-weight:700}
+/* 難度格點了開譜面預覽；沒有定數寫「定數未收錄」（淡色），推估／＝等級另加小標 */
+.sg-df[role="button"]{cursor:pointer;transition:border-color .15s,background .15s}
+.sg-df[role="button"]:hover,.sg-df[role="button"]:focus-visible{border-color:var(--accent);background:var(--card)}
+.sg-df>i[data-miss="true"]{color:var(--text-3);font-weight:600}
+.sg-df>i em{display:inline-block;margin-left:3px;padding:0 4px;border-radius:4px;background:color-mix(in oklab,var(--accent) 14%,transparent);font-style:normal;font-size:10px;font-weight:800}
+.sg-src{margin:-4px 0 12px;font-size:12px;line-height:1.6;color:var(--text-3)}
+.sg-src button{width:20px;height:20px;margin-left:4px;padding:0;border:1px solid var(--border);border-radius:50%;background:var(--card-2);color:var(--accent-deep);font-size:11px;font-weight:800;line-height:1;cursor:pointer;vertical-align:1px}
 .sg-play{width:100%;padding:11px;border:none;border-radius:var(--r-md);background:var(--cta);color:#fff;font-weight:800;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
 .sg-play svg{display:block}
 .sg-q{width:100%;margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text-2);font-weight:800;font-size:13px;cursor:pointer}
@@ -483,11 +504,198 @@ iframe[data-ok]+.ifr-sk{display:none}
 /* 中文小標不加大字距（「進 行 中 的 活 動」看起來像斷字）：英日介面與舞台版的英文小標照舊 */
 :root:not([lang=en]):not([lang=ja]):not(.skin-stage) :is(.nav-gh>:is(button,a),.mk-h,.moyu-ad .my-ey,.car-gh,.sei-sub,.bot-eyebrow,.wz-k,.srv-h,.skin-pick-cap,[style*="letter-spacing:2px"],[style*="letter-spacing: 2px"],[style*="letter-spacing:2.4px"],[style*="letter-spacing: 2.4px"],[style*="letter-spacing:1.5px"],[style*="letter-spacing: 1.5px"],[style*="letter-spacing:1px"],[style*="letter-spacing: 1px"]){letter-spacing:.04em!important}
 /* 引導視窗：每一步同樣高、按鈕列貼底，連按「下一步」手指不用移動 */
-.guide-dlg{display:flex!important;flex-direction:column;min-height:min(560px,calc(100dvh - max(32px,16vh)))}
+/* 功能引導（app.html #guideDlg）：樣式從行內搬來這裡。以前固定 560px 高、每一步下面空一大片；改成三步之後照內容長高 */
+.guide-bg{position:fixed;inset:0;z-index:95;background:rgba(10,14,28,.5);backdrop-filter:blur(8px);animation:fadeIn .3s ease}
+.guide-dlg{position:fixed;left:50%;top:max(16px,8vh);transform:translateX(-50%);z-index:96;width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - max(32px,16vh));overflow:auto;padding:22px 22px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-md);animation:fadeIn .35s ease;display:flex!important;flex-direction:column}
+.guide-skip{min-height:44px;padding:10px 12px;border:none;background:none;color:var(--text-3);font-size:12px;font-weight:700;cursor:pointer}
+.guide-t{font-size:20px;font-weight:800;color:var(--ink);line-height:1.35}
+.guide-b{font-size:14px;color:var(--text-2);line-height:1.8;margin-top:10px}
+.guide-prev{padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer}
+.guide-next{padding:8px 20px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:var(--sh-xs)}
+/* 引導第一步：玩哪一服、我是新手／我在衝榜（兩欄大按鈕） */
+.g-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.g-pick button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:64px;padding:11px 13px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.g-pick button b{font-size:15px;font-weight:800}
+.g-pick button span{font-size:12px;color:var(--text-3);line-height:1.45}
+.g-pick button[aria-checked="true"]{border-color:var(--accent);background:color-mix(in oklab,var(--accent) 10%,var(--card));box-shadow:0 0 0 1px var(--accent)}
+.g-cap{margin-top:14px;font-size:12px;font-weight:700;color:var(--text-3)}
+/* 首頁「現在該做什麼」：右上角的新手／衝榜切換、新手模式的 3 件事 */
+.ph-k{display:flex;align-items:center;gap:8px}
+.hm-mode{margin-left:auto;display:inline-flex;padding:2px;border:1px solid var(--border);border-radius:999px;background:var(--card-2)}
+.hm-mode button{min-height:30px;padding:4px 11px;border:0;border-radius:999px;background:none;color:var(--text-2);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.hm-mode button[aria-pressed="true"]{background:var(--cta);color:#fff}
+.ph-ls{margin:10px 0 2px;padding:0;list-style:none;counter-reset:ph;display:grid;gap:8px}
+.ph-ls li{counter-increment:ph;display:grid;grid-template-columns:24px 1fr;column-gap:10px;font-size:12px;line-height:1.6;color:var(--text-2)}
+.ph-ls li::before{content:counter(ph);grid-row:span 2;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:color-mix(in oklab,#2fbf8f 18%,var(--card));color:var(--ink);font-family:var(--font-num);font-size:12px;font-weight:800}
+.ph-ls b{font-size:14px;color:var(--ink)}
+html.nb-home .hm-rank{display:none}
+/* 語言提示（英日瀏覽器）：樣式從 app.html 搬來；第二列問伺服器 */
+.lang-hint{position:fixed;left:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:120;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 104px);padding:10px 12px 10px 14px;border-radius:var(--r-lg);background:var(--card);border:1px solid var(--border);box-shadow:var(--sh-md);font-size:13px;font-weight:700;color:var(--ink);animation:popIn .4s cubic-bezier(.2,1.2,.35,1)}
+.lang-hint button{padding:6px 11px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:800;cursor:pointer}
+.lang-hint button.y{border:0;background:var(--cta);color:#fff}
+@media (max-width:900px){.lang-hint{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+.lang-hint{flex-wrap:wrap}
+.lh-srv{flex-basis:100%;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-3)}
+.lang-hint .lh-srv button{padding:4px 10px}
+.lang-hint .lh-srv button[aria-checked="true"]{border-color:var(--accent);color:var(--ink);background:color-mix(in oklab,var(--accent) 12%,var(--card))}
 .guide-dlg>:last-child{margin-top:auto!important;padding-top:14px}
 /* 側欄搜尋：跟首頁同一句「搜尋功能、歌曲、角色」，一行放得下（⌘K 提示在首頁搜尋列與搜尋視窗裡都有） */
 .side-top>button>span:first-of-type{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .side-top>button>span:last-child:not(:first-of-type){display:none}
+.guide-dlg .skin-pick-wrap{margin-top:12px}
+/* 卡池：類型標籤點了跳的白話說明（js/app.js 的 _gTip）、卡池詳情底下的「這類池是什麼＋新手建議」 */
+.gtip-pop{position:fixed;z-index:120;padding:9px 12px;border:1px solid var(--border-2,var(--border));border-radius:var(--r-md,10px);background:var(--card);color:var(--ink);font-size:13px;line-height:1.6;box-shadow:var(--sh-lg);pointer-events:none}
+.gtip-pop[hidden]{display:none}
+.gtag,.gp-tags>span:first-child,button[data-gid]>span:first-child{cursor:help}
+.gtag{font:inherit;font-size:11px;font-weight:700;padding:2.5px 10px;border:0;border-radius:999px;text-decoration:underline dotted;text-underline-offset:3px}
+.gi-tip{margin-top:10px;padding:9px 12px;border-radius:var(--r-md,10px);background:var(--card-2);color:var(--text-2);font-size:13px;line-height:1.7;white-space:pre-line}
+.mr-h{font-size:11px;font-weight:800;color:var(--text-3)}
+.sg-dg{display:grid;gap:8px;margin-bottom:13px}
+.sg-jp{font-size:12px;color:var(--text-2)}
+/* 從 app.html 搬來（非首屏：教學、搜尋結果、加成表、精靈、日服、收藏統計） */
+.tut-a table{border-collapse:collapse;margin:10px 0;font-size:13px;display:block;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.tut-a table>tbody,.tut-a table>thead{display:table;min-width:100%}
+.tut-a td,.tut-a th{border:1px solid var(--border);padding:6px 11px;text-align:center;color:var(--text);white-space:nowrap}
+.tut-a tr:first-child td,.tut-a th{background:var(--card-2);font-weight:800;color:var(--ink)}
+.tut-a td p{margin:0}
+.tut-a ul,.tut-a ol{margin:8px 0 8px 20px;padding:0}
+.tut-a li{margin:3px 0}
+.tut-a p{margin:7px 0}
+.tut-a a{color:var(--accent-deep);font-weight:700}
+.tut-a img{max-width:100%;height:auto;border-radius:var(--r-sm);display:block;margin:8px 0}
+.mk-results{display:grid;gap:2px;margin-top:6px;max-height:300px;overflow:auto;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);padding:4px}
+.mk-results button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 8px;border:0;background:none;border-radius:var(--r-sm);cursor:pointer;color:var(--text)}
+.mk-results button:hover{background:color-mix(in oklab,var(--accent) 14%,transparent)}
+.mk-results img{width:36px;height:36px;object-fit:cover;flex:none;border-radius:var(--r-sm);background:var(--card)}
+.mk-results .t{font-size:13px;font-weight:700;line-height:1.3;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mk-results .s{font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cl-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.cl-stats div{padding:8px 6px;border-radius:var(--r-md);background:var(--bg-soft);text-align:center;display:flex;flex-direction:column;gap:2px}
+.cl-stats span{font-size:11px;font-weight:700;color:var(--text-3)}
+.cl-stats b{font-family:var(--font-num);font-size:16px;font-weight:800;color:var(--accent-deep)}
+.bc-tbl{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}
+.bc-tbl th,.bc-tbl td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+.bc-tbl thead th{font-size:12px;color:var(--text-3)}
+.bc-tbl tbody th{color:var(--ink);white-space:nowrap}
+.wz-hero{background:linear-gradient(135deg,color-mix(in oklab,#3f8cff 14%,var(--card)),color-mix(in oklab,#ff9db4 12%,var(--card)))}
+.wz-k{font-size:11px;font-weight:900;letter-spacing:.18em;color:var(--accent-deep)}
+.wz-st{font-size:16px;font-weight:900;color:var(--ink);line-height:1.55;margin-top:4px}
+.wz-cd{font-size:24px;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:2px}
+.wz-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr));gap:6px}
+.wz-stat{display:flex;flex-direction:column;padding:7px 10px;border-radius:var(--r-md);background:var(--card);border:1px solid var(--border);min-width:0}
+.wz-stat span{font-size:11px;color:var(--text-3);font-weight:700}
+.wz-stat b{font-size:16px;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums}
+.wz-stat small{font-size:11px;color:var(--text-3)}
+.wz-live,.wz-more{margin-top:10px;padding:8px 14px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer}
+.wz-more{background:var(--card-2);color:var(--accent-deep);border:1px solid var(--border);font-size:12px;padding:6px 12px;margin-top:8px}
+.wz-tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:8px}
+.wz-tool,.wz-rule,.wz-pool{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);cursor:pointer;min-width:0;font-family:inherit}
+.wz-tool b,.wz-pool b{font-size:13px;color:var(--ink);font-weight:800}
+.wz-tool{position:relative;padding-right:24px}
+.wz-tool::after{content:"›";position:absolute;inset:auto;right:10px;top:50%;translate:0 -50%;font-size:18px;font-weight:800;color:var(--text-3)}
+.wz-tool span,.wz-pool span{font-size:11px;color:var(--text-3);line-height:1.5}
+.wz-pool em{font-style:normal;font-size:11px;color:var(--accent-deep);font-weight:700}
+.wz-evs{display:grid;gap:10px}
+.wz-ev{border:1px solid var(--border);border-radius:var(--r-md);padding:10px 12px}
+.wz-ev-h{display:flex;align-items:flex-start;gap:10px}
+.wz-ev-h img{flex:none;width:96px;height:48px;object-fit:contain}
+.wz-ev-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.wz-ev-t b{font-size:14px;color:var(--ink);font-weight:900}
+.wz-ev-t small{font-size:11px;color:var(--text-3)}
+.wz-tag{align-self:flex-start;font-size:11px;font-weight:800;color:var(--accent-deep);background:color-mix(in oklab,var(--accent) 12%,transparent);border-radius:999px;padding:1px 8px}
+.wz-when{font-size:12px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.wz-when em{font-style:normal;font-weight:800;color:var(--ink)}
+.wz-ev-st{flex:none;font-size:12px;font-weight:800}
+.wz-chs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-top:8px}
+.wz-ch{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 4px;border-radius:var(--r-md);text-align:center;min-width:0}
+.wz-ch img{width:44px;height:44px;border-radius:50%;object-fit:cover}
+.wz-ch b{font-size:12px;color:var(--ink)}
+.wz-ch span{font-size:11px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.wz-rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px}
+.wz-rule-k{font-size:11px;font-weight:800;color:var(--text-3)}
+.wz-rule b{font-size:20px;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums}
+.wz-rule-n{font-size:12px;color:var(--text-2);line-height:1.6}
+.wz-bds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:8px}
+.wz-bd{border:1px solid var(--border);border-radius:var(--r-md);padding:8px 10px}
+.wz-bd-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.wz-bd-h b{font-size:13px;color:var(--ink);flex:1 1 auto;min-width:0}
+.wz-bd-m{font-size:13px;font-weight:900;color:var(--accent-deep);font-variant-numeric:tabular-nums}
+.wz-bd-m small{font-size:11px;color:var(--text-3);font-weight:700;margin-right:4px}
+.wz-bd-r{display:flex;align-items:center;gap:8px;padding:3px 0;border-top:1px dashed var(--border);font-size:12px}
+.wz-bd-r img{width:26px;height:26px;border-radius:50%;object-fit:cover;background:var(--bg-soft)}
+.wz-bd-r span{flex:1 1 auto;color:var(--text-2)}
+.wz-bd-r b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.wz-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:6px}
+.wz-card{display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--border);border-radius:var(--r-md);min-width:0;background:var(--card);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.wz-card:hover,.wz-tool:hover{background:var(--card-2)}
+.wz-jp{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;border:1px solid var(--border);font-size:11px;font-weight:600;color:var(--text-3)}
+.wz-card img{flex:none;width:44px;height:44px;border-radius:var(--r-sm);object-fit:cover;background:var(--bg-soft)}
+.wz-card-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.wz-card-t b{font-size:12px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wz-card-t span{font-size:11px;color:var(--text-3)}
+.wz-card-t em{font-style:normal;font-weight:700}
+.wz-pools{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:8px}
+.jn-songs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,118px),1fr));gap:10px}
+.jn-song{min-width:0;animation:popIn .45s cubic-bezier(.2,1.1,.35,1) both}
+.jn-song img{width:100%;aspect-ratio:1;border-radius:var(--r-md);object-fit:cover;background:var(--card-2);box-shadow:var(--sh-sm);transition:transform .35s cubic-bezier(.34,1.45,.44,1)}
+.jn-song:hover img{transform:translateY(-3px) scale(1.03)}
+.jn-song b{display:block;font-size:12px;color:var(--ink);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jn-song span{display:block;font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jn-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+.jn-res a{display:block;padding:10px 12px;border-radius:var(--r-md);background:var(--card-2);text-decoration:none;transition:transform .25s cubic-bezier(.34,1.45,.44,1),box-shadow .2s}
+.jn-res a:hover{transform:translateY(-2px);box-shadow:var(--sh-sm)}
+.jn-res b{display:block;font-size:13px;color:var(--ink)}
+.jn-res a > span{display:block;font-size:11px;color:var(--text-2);line-height:1.5;margin-top:2px}
+/* 劇情閱讀器：台服未上線徽章、防劇透開關、字級（小中大）、複製這一句的連結 */
+.st-fut{display:inline-block;padding:1px 7px;border-radius:999px;background:color-mix(in oklab,#e0576a 14%,var(--card));color:light-dark(#a3283b,#ffb3bd);border:1px solid color-mix(in oklab,#e0576a 40%,var(--border));font-size:11px;font-weight:800;line-height:1.5;vertical-align:1px;white-space:nowrap}
+.st-futsw{display:inline-flex;align-items:center;gap:8px;min-height:36px;margin:0 0 10px;padding:6px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.st-sw{position:relative;flex:none;width:30px;height:18px;border-radius:999px;background:var(--border-2);transition:background .15s}
+.st-sw::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
+.st-futsw[aria-pressed="true"] .st-sw{background:var(--cta)}
+.st-futsw[aria-pressed="true"] .st-sw::after{transform:translateX(12px)}
+.rd-fs{min-width:34px;min-height:36px;padding:0 8px;border:0;background:var(--card-2);color:var(--text-2);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.rd-fs[aria-pressed="true"]{background:var(--cta);color:#fff}
+.rd-ln{flex:none;display:grid;place-items:center;width:28px;height:36px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--text-3);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.rd-ln:hover,.rd-ln:focus-visible{background:var(--card-2);color:var(--accent-deep)}
+
+/* ===== 無障礙（鍵盤、放大、低視力）：殼層共用 =====
+   · 「跳到主要內容」一聚焦就出現在畫面左上（不等轉場），焦點框加粗；按下的處理在 js/app.js（<base href="/"> 會把 #main 解析成首頁）
+   · 頁首頁名是 h1（js/a11y.js 換頁後把焦點移到這裡），外觀照舊；各版本的標題字型不套到頁首 */
+.skip-link:is(:focus,:focus-visible){top:12px!important;transition:none!important;outline:3px solid var(--accent-solid,#076d76)!important;outline-offset:2px;box-shadow:0 0 0 6px var(--card,#fff)}
+:root #pgH1{font-family:inherit!important;font-weight:800!important;letter-spacing:.3px!important;text-wrap:nowrap}
+#pgH1:focus{outline:none}
+#pgH1:focus-visible,#main:focus-visible #pgH1{outline:2px solid var(--accent-solid,#076d76);outline-offset:2px;border-radius:4px}
+.a11y-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* 最小字級 12px：殼層與各頁的 11px 以下小字（側欄群組、NEW、標籤、稀有度、說明小字）一律 12px；寫在 inline style 的也蓋過去 */
+:root :is(#main,.side-nav,.dock,.more-sheet) :is([style*="font-size:9px"],[style*="font-size:9.5px"],[style*="font-size:10px"],[style*="font-size:10.5px"],[style*="font-size:11px"],[style*="font-size:11.5px"],[style*="font-size: 9px"],[style*="font-size: 9.5px"],[style*="font-size: 10px"],[style*="font-size: 10.5px"],[style*="font-size: 11px"],[style*="font-size: 11.5px"],[style*=" 10px/"],[style*=" 11px/"]),
+:root :is(.overline,.nav-tag,.new,.new-q,.u-fc2,.su-chip,.gs-cost,.gs-pill,.srv-lang,.next-h,.gc-yax,.gc-xax,.side-nav .nav-gf,.nav-gh button,.my-bd i,.gp-tags span,.home-search kbd,.subtab .ix){font-size:12px!important}
+/* 抽卡模擬器：按鈕上的小標籤（保底、花費）對比至少 4.5:1；深色（10 連）按鈕上是白字＋暗底，白色按鈕上是深灰字 */
+.gs-btn .gs-cost{color:var(--text-2);background:var(--bg-soft,rgba(0,0,0,.06))}
+.gs-btn[style*="--cta"] .gs-cost{color:#fff!important;background:rgba(0,0,0,.24)!important}
+.gs-pill:is([style*="#f0619e"],[style*="240, 97, 158"]){color:color-mix(in oklab,#f0619e 50%,var(--ink))!important}
+/* 矮視窗（200% 放大的筆電 640×400、手機橫放）：頁首不黏、底部導覽貼底變扁、浮動鈕收起，至少留六成高度給內容 */
+@media (max-height:480px){
+  :root .app-head{position:relative!important;padding-top:6px!important;padding-bottom:6px!important}
+  :root .app-head .page-sub{display:none}
+  :root .db-search{position:static!important}
+  :root .dock{bottom:0!important}
+  :root .dock-bar{border-radius:14px 14px 0 0!important;padding:2px 4px!important;box-shadow:0 -1px 0 var(--border)!important}
+  :root .dock-bar::before{display:none}
+  :root .dock-bar button{flex-direction:row!important;width:auto!important;min-width:44px;height:40px!important;padding:0 10px!important;gap:5px!important}
+  :root .dock-bar button .ico{width:18px;height:18px}
+  :root .dock-bar button:is([aria-current="page"],[aria-current="true"]){box-shadow:inset 0 -3px 0 var(--accent-solid,#076d76)!important;border-radius:6px!important}
+  :root .sc-page{padding-bottom:calc(56px + env(safe-area-inset-bottom,0px))!important}
+  :root :is(#appToTop,.hp-fab,.hp-tip,.amp-mini.idle){display:none!important}
+  :root .lang-hint{bottom:50px!important}
+  :root .amp-mini:not(.idle){left:auto!important;top:auto!important;right:6px!important;bottom:2px!important;width:42px!important;height:42px!important;padding:2px!important;gap:0!important;border-radius:50%!important;z-index:61}
+  :root .amp-mini:not(.idle)>:not(.am-art){display:none!important}
+  :root .amp-mini:not(.idle) .am-art{width:38px!important;height:38px!important;border-radius:50%!important}
+  /* 歡迎導覽：不留預留的空白，「上一步／下一步」黏在框底 */
+  :root .guide-dlg{top:8px!important;min-height:0!important;max-height:calc(100dvh - 16px)!important;padding:14px 16px 0!important}
+  :root .guide-dlg>*{flex-shrink:0}
+  :root .guide-dlg :is([style*="min-height:88px"],[style*="min-height: 88px"]){min-height:0!important}
+  :root .guide-dlg>:last-child{position:sticky;bottom:0;margin-top:8px!important;padding:10px 0 12px;background:var(--card)}
+}
 /* 側欄與底部導覽改成 <a href>（Ctrl／中鍵開新分頁、右鍵複製連結）：不要連結底線、點按不閃藍框 */
 .side-nav a[data-p],.dock-bar a[data-p]{text-decoration:none!important;-webkit-tap-highlight-color:transparent}
 /* 首頁主視覺：資料到之前的「載入中」骨架先撐到資料到齊後的高度（手機 390px 實測：骨架 381、活動進行中 421、窄螢幕 465），

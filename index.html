@@ -702,7 +702,7 @@
         <!-- 十、推隊倍率計算器 -->
         <section id="calculator">
             <h2>十、推隊倍率計算器 <span class="en">Team Multiplier</span></h2>
-            <div class="note">公式：<code>[隊長% + 100% + (隊員%總和÷5)] ÷ 100%</code>　單人單卡技能：<strong>下限 20%</strong> ～ <strong>上限 160%</strong>；整隊倍率上限約 <strong>288%</strong>。</div>
+            <div class="note">公式：<code>[隊長% + 100% + (隊員%總和÷5)] ÷ 100%</code>　單人單卡技能：<strong>下限 20%</strong> ～ <strong>上限 160%</strong>；實效值（隊長% ＋ 隊員%總和÷5，計算中心共用設定填的就是這個）上限 <strong>288%</strong>，所以推隊倍率最高約 <strong>×3.88</strong>。</div>
             <div class="calculator">
                 <div class="calc-section">
                     <h4>隊長技能</h4>
@@ -723,7 +723,7 @@
                 <div class="calc-result">
                     <div class="label">推隊倍率</div>
                     <div class="value" id="resultValue">×3.03</div>
-                    <div class="formula" id="resultFormula">[115+100+(110×4)÷5]÷100=3.03</div>
+                    <div class="formula" id="resultFormula">[115+100+(110+110+110+110)÷5]÷100=3.03（實效值 203%）</div>
                 </div>
             </div>
         </section>
@@ -1314,7 +1314,7 @@
             <p class="omega">Ω</p>
         </footer>
     </div>
-    <script src="js/core.js?v=eec8e4968b"></script>
+    <script src="js/core.js?v=522569db24"></script>
     <script>
     /* 內嵌模式：SEKAI App 以 iframe 載入 index.html?embed=calc 時，注入分頁列並回報高度做自適應 */
     (function(){
