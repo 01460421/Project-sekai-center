@@ -67,7 +67,7 @@ class Component extends DCLogic {
   SRV_JP = ['jpnow', 'wl3', 'wl3pow', 'news', 'rank', 'analysis', 'shop', 'borderdb', 'lookup', 'wlsup', 'collect', 'event', 'evinfo', 'calendar', 'gacha', 'lives', 'story', 'distrib', 'bonuscards', 'fixtures', 'mstalk', 'cardlib', 'cards', 'chars', 'materials', 'comics', 'ost', 'songs', 'sched', 'haruki', 'rate', 'art', 'skillmult', 'dolls', 'gachasim', 'bdayparty', 'teampower', 'wallpaper'];
   SRV_TW_ONLY = [];
   /* 日服模式照樣能用、但資料是台服的頁面：頁首提示一行，不擋也不跳走（日服的曲庫係數與譜面定數還沒有自己的版本） */
-  SRV_TW_DATA = { calc: '活動 P 計算用的是台服曲庫與係數：日服獨有或較新的歌可能還沒有。', b30: 'B30 的譜面定數是台服的：日服獨有或較新的譜面可能還沒有。' };
+  SRV_TW_DATA = { b30: 'B30 的譜面定數是台服的：日服獨有或較新的譜面可能還沒有。' };
   /* 介面語言：繁中是原文；其他三種由 js/i18n.js 在 DOM 上換字（簡中用 OpenCC 全站轉，英日用介面詞典）。
      網址 ?lang= 或上次的選擇；第一次來、瀏覽器是簡中就直接用簡中，英日只跳一次提示不自動換。 */
   LANGS = [['zh-TW', '繁體中文', '繁'], ['zh-CN', '简体中文', '简'], ['en', 'English', 'EN'], ['ja', '日本語', '日']];
@@ -498,7 +498,7 @@ class Component extends DCLogic {
     analysis: ['./js/pg-analysis.min.js?v=5328f58533', 'pgAnalysisMembers', ['analysis'], ['analysis']],
     borderdb: ['./js/pg-borderdb.min.js?v=06f1dfbcb3', 'pgBorderdbMembers', ['border-db'], ['borderdb']],
     admin: ['./js/pg-admin.min.js?v=a9ccf8048f', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
-    calc: ['./js/pg-calc.min.js?v=9b19319864', 'pgCalcMembers', ['calc'], ['calc']],
+    calc: ['./js/pg-calc.min.js?v=2d77192e2c', 'pgCalcMembers', ['calc'], ['calc']],
     gachasim: ['./js/pg-gachasim.min.js?v=1c03dbb019', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
     quiz: ['./js/pg-quiz.min.js?v=f1143484e5', 'pgQuizMembers', ['quiz'], ['guesswho', 'guessjacket']],
     teampower: ['./js/pg-teampower.min.js?v=9679813042', 'pgTeampowerMembers', ['teampower'], ['teampower']],
@@ -561,8 +561,10 @@ class Component extends DCLogic {
     });
     return out;
   }
-  OH = { solo: 15, auto: 15, multi: 45, cheer: 45 };
-  ohOf(mode) { const v = this.OH[mode]; return v == null ? 15 : v; }
+  /* 每場間隔（秒）：歌長以外的時間（載入、結算、選歌／配對）。以前活動 P 精算與活動試算用依模式的固定值（單人 15、協力 45），
+     效率排行與摸魚表另用可改的 50 秒，三個分頁同一首歌的時數對不起來；現在全部讀共用設定的同一個值。ohOf 留著給 js/ai.js 用 */
+  ivOf() { const v = +this.state.interval; return isFinite(v) && v >= 0 ? Math.min(600, v) : 50; }
+  ohOf() { return this.ivOf(); }
   DIFFS = [['E','EASY','#54ba54'],['N','NORMAL','#42abd4'],['H','HARD','#eba041'],['X','EXPERT','#c94a5c'],['M','MASTER','#8a55c8'],['A','APPEND','#f0619e']];
   DIFF_NAME = {E:'EASY',N:'NORMAL',H:'HARD',X:'EXPERT',M:'MASTER',A:'APPEND'};
   DIFF_COLOR = {E:'#54ba54',N:'#42abd4',H:'#eba041',X:'#e0576a',M:'#8a50d6',A:'#f0619e'};
@@ -609,6 +611,8 @@ class Component extends DCLogic {
     favs: (() => { try { const v = JSON.parse(localStorage.getItem('sekai-fav') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } })(),
     calcPresets: (() => { try { const v = JSON.parse(localStorage.getItem('sekai-calc-presets') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } })(),
     planTier: 0, planHrs: 3, gcDaily: 100, gcDays: 0,
+    calcAdv: (() => { try { return localStorage.getItem('sekai-calc-adv') === '1'; } catch (e) { return false; } })(),   // 計算中心：false＝簡易模式（只問綜合力與目標）
+    ctrlMode: '', ctrlNoLow: 1,   // 控分速查：單人／協力（空＝跟著共用設定的演出模式）、排除 50 萬分以下的方案
     spType: 'multi_open', spBoost: 10, spRank: 'S', spPlays: 20, spCur: 0, supEvents: null,   // 應援活動試算
     calOff: (() => { try { return JSON.parse(localStorage.getItem('sekai-cal-off') || '{}') || {}; } catch (e) { return {}; } })(), loginBonus: null, charProfiles: null, consts: null,   // 日曆分類開關、登入活動、角色生日、定數
     navFold: (() => { try { return JSON.parse(localStorage.getItem('sekai-nav-fold') || '{}') || {}; } catch (e) { return {}; } })(),   // 側欄群組摺疊（1=收起）
@@ -3498,7 +3502,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=eec8e4968b';
+      el.src = './js/core.js?v=e01a542d50';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -6431,7 +6435,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=3bf5fc6802').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=2422d66696').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -8133,7 +8137,7 @@ class Component extends DCLogic {
     const rate = song ? song.rate : (+s.rate || 100), time = song ? song.time : 100;
     const score = this.scoreNow(song), F = this.EM[s.energy] || 1;
     const ep = this.calcEPValue(s.mode, score, rate, +s.bonus || 0, F, +s.power || 0, +s.life || 0);
-    const cycle = time + this.ohOf(s.mode);
+    const cycle = time + this.ivOf();
     const modeName = { solo: 'Solo/Auto', auto: 'Solo/Auto', multi: 'Multi', cheer: 'Cheer' }[s.mode];
     const detail = (s.mode === 'solo' || s.mode === 'auto')
       ? '⌊(100 + ⌊' + this.n(score) + '/20000⌋) × ' + rate + '/100 × ' + ((+s.bonus || 0) / 100 + 1).toFixed(2) + '⌋ × ' + F
@@ -8155,7 +8159,7 @@ class Component extends DCLogic {
        score（單局分數）  → 想衝分數／B30 時該打哪首
      分數本來就算出來了,以前只是沒回傳。 */
   effRanking(sortBy, limit) {
-    const s = this.state, F = this.EM[s.energy] || 1, iv = +s.interval || 50;
+    const s = this.state, F = this.EM[s.energy] || 1, iv = this.ivOf();
     const key = sortBy || s.effSort || 'eph';
     const rows = [];
     (s.epSongs || []).forEach(song => {
@@ -8184,7 +8188,7 @@ class Component extends DCLogic {
      每小時 P 只是每局 P 乘上一個同樣的常數,所以不論用哪個排序,
      五個難度裡勝出的都是同一個。挑的時候固定用 ep,語意才對得上「最高PT」。 */
   moyuRanking(sortBy, limit, useFilter) {
-    const s = this.state, F = this.EM[s.energy] || 1, iv = +s.interval || 50;
+    const s = this.state, F = this.EM[s.energy] || 1, iv = this.ivOf();
     const key = sortBy || s.moyuSort || 'ep';
     const scope = s.moyuScope || 'all';
     const FIVE = ['E', 'N', 'H', 'X', 'M'];
@@ -10890,7 +10894,10 @@ class Component extends DCLogic {
       onField: e => {
         const d = e.currentTarget.dataset, v = d.num ? (e.target.value === '' ? 0 : +e.target.value) : e.target.value;
         const patch = { [d.k]: v };
-        if ((d.k === 'skill' || d.k === 's6') && v > 2.88) patch[d.k] = 2.88;   // 技能倍率＝時效值，上限 2.88
+        if (d.pct && typeof v === 'number') patch[d.k] = v / 100;   // 實效值欄位以 % 顯示，狀態仍存倍數（2.03＝203%）
+        /* 計算中心的共用數字：超出範圍直接夾回（提示在 js/uxfix.js 的 RULES，範圍兩邊要一致），不拿無效值繼續算 */
+        const CL = { power: [0, 500000], bonus: [0, 1000], skill: [0, 2.88], s6: [0, 2.88], life: [0, 1000], interval: [0, 600] }[d.k];
+        if (CL && this.state.page === 'calc' && typeof patch[d.k] === 'number') patch[d.k] = Math.max(CL[0], Math.min(CL[1], patch[d.k]));
         if (d.k === 'wlsMR' || d.k === 'wlsSL') { const lo = d.k === 'wlsMR' ? 0 : 1, hi = d.k === 'wlsMR' ? 5 : 4; if (e.target.value !== '' && (v < lo || v > hi)) { patch[d.k] = Math.max(lo, Math.min(hi, Math.round(v) || lo)); this._toast((d.k === 'wlsMR' ? '專精' : '技能等級') + '只能是 ' + lo + '～' + hi); } }
         if (d.k === 'gq' || d.k === 'gt') patch.gp = 0;
         if (d.k === 'sq' || d.k === 'ssort') patch.sp = 1;
@@ -10912,6 +10919,7 @@ class Component extends DCLogic {
         if (d.k === 'gu' || d.k === 'gLive') patch.gp = 0;   // 換篩選要回自動頁（第一個沒結束的）,否則會停在空白頁
         if (d.k === 'su' || d.k === 'sv') patch.sp = 1;
         if (d.k === 'tcat') patch.tutMore = false;
+        if (d.k === 'ctab' && this.state.page === 'calc' && !this.state.calcAdv) patch.calcAdv = true;   // 簡易模式下從分頁籤換頁：這次就留在進階
         this.setState(patch);
         if (d.k === 'ctab') {
           const bar = e.currentTarget.closest && e.currentTarget.closest('[role="tablist"]');
