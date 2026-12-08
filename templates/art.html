@@ -4,7 +4,7 @@
     <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);padding:18px 20px;margin-bottom:13px">
       <div style="font-size:16px;font-weight:800;color:var(--ink);margin-bottom:4px">超高清卡面下載</div>
       <div style="font-size:12px;color:var(--text-3);line-height:1.8;margin-bottom:11px">
-        直連官方素材庫原始檔，點按鈕會在新分頁開啟原圖，再長按（手機）或按右鍵（電腦）另存。全解析度 PNG 每張約 3–4 MB，去背立繪約 150 KB。
+        直連官方素材庫原始檔，按按鈕直接下載（檔名「角色-卡名-特訓前後-卡號.png」）；勾選卡片左上角可以一次打包成 ZIP。全解析度 PNG 每張約 3–4 MB，去背立繪約 150 KB。下載不了時會改在新分頁開原圖，再長按或右鍵另存。
       </div>
       <!-- 資料來源跟著頁首的伺服器切換（以前這裡另有一組台服／日服，跟頁首重複） -->
       <div class="u-fc2" style="margin-bottom:10px">{{ artSrvNote }}<span aria-hidden="true"> · </span><span>跟著頁首的伺服器切換</span></div>
@@ -34,6 +34,14 @@
         <span class="db-cnt">{{ artCount }}</span>
       </div>
       <div style="font-size:12px;color:var(--accent-deep);margin-top:8px">{{ artMsg }}</div>
+      <!-- 批次下載：勾選卡片 → 打包成 ZIP（js/artdl.js；JSZip 載不到就逐張下載） -->
+      <div class="art-batch" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);font-size:12px;color:var(--text-2)">
+        <span style="font-weight:700">{{ artSelLabel }}</span>
+        <button type="button" class="set-btn" onClick="{{ onArtAct }}" data-act="all">全選目前顯示的</button>
+        <sc-if value="{{ artHasSel }}"><button type="button" class="set-btn" onClick="{{ onArtAct }}" data-act="none">清除選取</button></sc-if>
+        <select aria-label="要下載哪些圖" value="{{ artKinds }}" onChange="{{ onField }}" data-k="artKinds" sc-options="{{ artKindOpts }}" style="min-height:40px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font:inherit;font-size:13px"></select>
+        <button type="button" class="set-btn" onClick="{{ onArtAct }}" data-act="zip" style="opacity:{{ artZipOp }};font-weight:800">{{ artZipLabel }}</button>
+      </div>
     </div>
 
     <sc-if value="{{ artEmpty }}">
@@ -45,6 +53,8 @@
         <div style="border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);box-shadow:var(--sh-xs);overflow:hidden">
           <div style="position:relative;aspect-ratio:1;background:var(--card-2)">
             <img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:100%;height:100%;object-fit:cover;display:block">
+            <!-- 勾選後可一次打包下載 -->
+            <label class="art-pick" title="勾選，一次打包下載" style="position:absolute;top:0;left:0;display:flex;align-items:center;justify-content:center;width:44px;height:44px;cursor:pointer"><input type="checkbox" checked="{{ c.sel }}" onChange="{{ onArtSel }}" data-id="{{ c.id }}" aria-label="勾選 {{ c.name }}" style="width:20px;height:20px;margin:0;accent-color:var(--cta);cursor:pointer;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))"></label>
             <div style="position:absolute;top:5px;right:5px;padding:2px 6px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800">{{ c.rar }}</div>
             <sc-if value="{{ c.fut }}"><span class="db-fut">台服未上線</span></sc-if>
           </div>
@@ -52,13 +62,13 @@
             <div style="font-size:11px;color:var(--text-3);line-height:1.3">{{ c.chara }}　{{ c.sup }}</div>
             <div style="font-size:11px;font-weight:800;color:var(--ink);line-height:1.35;margin:2px 0 6px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.7em">{{ c.name }}</div>
             <div style="display:flex;flex-direction:column;gap:4px">
-              <a href="{{ c.normal }}" target="_blank" rel="noopener noreferrer" class="art-dl" title="在新分頁開啟原圖（約 3–4 MB），長按或右鍵另存" style="background:var(--ink-grad);color:#fff;font-weight:800">開啟特訓前原圖</a>
+              <a href="{{ c.normal }}" target="_blank" rel="noopener noreferrer" class="art-dl" onClick="{{ onArtDl }}" data-f="{{ c.fN }}" title="直接下載原圖（約 3–4 MB），檔名含角色、卡名與卡號" style="background:var(--ink-grad);color:#fff;font-weight:800">下載特訓前原圖</a>
               <sc-if value="{{ c.hasTrained }}">
-                <a href="{{ c.trained }}" target="_blank" rel="noopener noreferrer" class="art-dl" title="在新分頁開啟原圖（約 3–4 MB），長按或右鍵另存" style="background:var(--ink-grad);color:#fff;font-weight:800">開啟特訓後原圖</a>
+                <a href="{{ c.trained }}" target="_blank" rel="noopener noreferrer" class="art-dl" onClick="{{ onArtDl }}" data-f="{{ c.fT }}" title="直接下載原圖（約 3–4 MB），檔名含角色、卡名與卡號" style="background:var(--ink-grad);color:#fff;font-weight:800">下載特訓後原圖</a>
               </sc-if>
-              <a href="{{ c.cutout }}" target="_blank" rel="noopener noreferrer" class="art-dl" style="border:1px solid var(--border);background:var(--card-2);color:var(--text-2)">去背立繪{{ c.cutLbl }}</a>
+              <a href="{{ c.cutout }}" target="_blank" rel="noopener noreferrer" class="art-dl" onClick="{{ onArtDl }}" data-f="{{ c.fC }}" style="border:1px solid var(--border);background:var(--card-2);color:var(--text-2)">去背立繪{{ c.cutLbl }}</a>
               <sc-if value="{{ c.hasTrained }}">
-                <a href="{{ c.cutoutT }}" target="_blank" rel="noopener noreferrer" class="art-dl" style="border:1px solid var(--border);background:var(--card-2);color:var(--text-2)">去背立繪（特訓後）</a>
+                <a href="{{ c.cutoutT }}" target="_blank" rel="noopener noreferrer" class="art-dl" onClick="{{ onArtDl }}" data-f="{{ c.fCT }}" style="border:1px solid var(--border);background:var(--card-2);color:var(--text-2)">去背立繪（特訓後）</a>
               </sc-if>
             </div>
           </div>

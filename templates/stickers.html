@@ -68,17 +68,17 @@
           <div style="display:flex;align-items:center;gap:10px">
             <span style="width:44px;flex:none;font-size:12px;font-weight:700;color:var(--text-3)">大小</span>
             <input type="range" min="4" max="40" step="1" value="{{ stkSize }}" onInput="{{ onStkField }}" data-k="size" data-num="1" aria-label="大小" style="flex:1;accent-color:var(--accent)">
-            <span style="width:34px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkSize }}px</span>
+            <span title="字高是圖片寬度的百分比；後面是實際像素（太長放不下時會自動縮小）" style="width:72px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkSizeLbl }}</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
             <span style="width:44px;flex:none;font-size:12px;font-weight:700;color:var(--text-3)">橫向</span>
             <input type="range" min="0" max="100" step="1" value="{{ stkX }}" onInput="{{ onStkField }}" data-k="x" data-num="1" aria-label="橫向位置" style="flex:1;accent-color:var(--accent)">
-            <span style="width:34px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkX }}%</span>
+            <span style="width:34px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkXLbl }}</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
             <span style="width:44px;flex:none;font-size:12px;font-weight:700;color:var(--text-3)">縱向</span>
             <input type="range" min="0" max="100" step="1" value="{{ stkY }}" onInput="{{ onStkField }}" data-k="y" data-num="1" aria-label="縱向位置" style="flex:1;accent-color:var(--accent)">
-            <span style="width:34px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkY }}%</span>
+            <span style="width:34px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkYLbl }}</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
             <span style="width:44px;flex:none;font-size:12px;font-weight:700;color:var(--text-3)">旋轉</span>
@@ -88,12 +88,12 @@
           <div style="display:flex;align-items:center;gap:10px">
             <span style="width:44px;flex:none;font-size:12px;font-weight:700;color:var(--text-3)">字距</span>
             <input type="range" min="-10" max="40" step="1" value="{{ stkSp }}" onInput="{{ onStkField }}" data-k="sp" data-num="1" aria-label="字距" style="flex:1;accent-color:var(--accent)">
-            <span style="width:34px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkSp }}px</span>
+            <span style="width:34px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkSpLbl }}</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
             <span style="width:44px;flex:none;font-size:12px;font-weight:700;color:var(--text-3)">描邊</span>
             <input type="range" min="0" max="20" step="1" value="{{ stkSw }}" onInput="{{ onStkField }}" data-k="sw" data-num="1" aria-label="描邊" style="flex:1;accent-color:var(--accent)">
-            <span style="width:34px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkSw }}px</span>
+            <span style="width:34px;flex:none;text-align:right;font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ stkSwLbl }}</span>
           </div>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px">
