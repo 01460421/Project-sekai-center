@@ -495,7 +495,7 @@ class Component extends DCLogic {
     db: ['./js/pg-db.min.js?v=ae304b3020', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
     bot: ['./js/pg-bot.min.js?v=806ba9f779', 'pgBotMembers', ['bot'], ['bot']],
     wlsup: ['./js/pg-wlsup.min.js?v=ba810cc784', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
-    analysis: ['./js/pg-analysis.min.js?v=04c0a9281e', 'pgAnalysisMembers', ['analysis'], ['analysis']],
+    analysis: ['./js/pg-analysis.min.js?v=5328f58533', 'pgAnalysisMembers', ['analysis'], ['analysis']],
     borderdb: ['./js/pg-borderdb.min.js?v=06f1dfbcb3', 'pgBorderdbMembers', ['border-db'], ['borderdb']],
     admin: ['./js/pg-admin.min.js?v=a9ccf8048f', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
     calc: ['./js/pg-calc.min.js?v=9b19319864', 'pgCalcMembers', ['calc'], ['calc']],
@@ -2576,6 +2576,26 @@ class Component extends DCLogic {
     out.partial = true;
     return out;
   }
+  /* 結算後到官方終線公布前（約 10 分鐘），HiSekai 的段位榜線只剩 T100，其他段整個清空：分段榜線、活動總覽的終線表
+     都只剩一列，看起來像壞掉。這段時間用結算前最後一筆快照（公用時序＋本機）補回各段，標 _snap（快照時間）；
+     快照也沒有的段標 _wait（畫面寫「等待官方公布」）。官方段位一回來就原樣用官方的。結果帶 _settle。 */
+  SETTLE_TIERS = [100, 200, 300, 400, 500, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 10000, 20000, 40000, 60000, 80000, 100000];
+  settleFill(brd, top) {
+    try {
+      const ev = this.eventOf(top || brd), end = new Date(ev.aggregate_at || ev.closed_at || 0).getTime();
+      if (this.SRV === 'jp' || ev.id == null || !end || Date.now() < end) return brd;
+      if (this.bordersOf(brd).some(t => t.rank !== 100 && !t.snapAt)) return brd;   // 官方段位已經回來
+      const snaps = this.snapList(ev.id).filter(x => x[0] <= end + 60000 && (x[1] || []).filter(t => t[1] != null).length > 1);
+      const last = snaps[snaps.length - 1], at = {};
+      if (last) last[1].forEach(([r, v]) => { if (v != null) at[r] = v; });
+      const raw = ((brd && (brd.player_border_rankings || brd.borderRankings)) || []).filter(r => r && Number(r.rank) === 100 && !r._snap);
+      const ranks = this.SETTLE_TIERS.concat(Object.keys(at).map(Number)).filter((r, i, a) => a.indexOf(r) === i).sort((a, b) => a - b);
+      const rows = ranks.map(r => r === 100 && raw[0] ? raw[0] : at[r] != null ? { rank: r, score: at[r], name: '', _snap: last[0] } : { rank: r, score: 0, name: '', _wait: 1 });
+      const out = Object.assign({}, brd || this.bordersFromTop(top) || {}, { player_border_rankings: rows, _settle: last ? last[0] : -1 });
+      delete out.borderRankings;
+      return out;
+    } catch (e) { return brd; }
+  }
 
   /* 榜線的「第 100 名」那一階直接取前百榜的第 100 名，其他段位照舊。
      HiSekai 的榜線端點更新比前百慢（2026-09-30 第 181 期：前百第 100 名 1,490,668、榜線 T100 還停在 1,484,280），
@@ -2691,16 +2711,17 @@ class Component extends DCLogic {
       if (topR.status !== 'fulfilled') throw topR.reason;
       const top = topR.value;
       // 榜線的 T100 直接取前百第 100 名（同一輪已經抓到前百，不多打請求）；下游的顯示、快照、分析、預測都吃合併後的這份
-      const brd = brdR.status === 'fulfilled' && brdR.value ? this.t100Merge(brdR.value, top) : this.bordersFromTop(top);
+      const brd = this.settleFill(brdR.status === 'fulfilled' && brdR.value ? this.t100Merge(brdR.value, top) : this.bordersFromTop(top), top);
       this.setState({ live: top, borders: brd, liveLoad: false, liveErr: '', liveStaleAt: (top && top._stale_at) || 0,
         liveSrc: (top && top._stale_at) ? 'stale' : (top && top.via === 'tracker') ? 'tracker' : ((top && top.source === 'exmeaning') || (brd && brd.source === 'exmeaning')) ? 'exm' : ((top && top.source === 'haruki') || (brd && brd.source === 'haruki')) ? 'haruki' : 'hisekai' });
       if (this.state.pid) { if (this.SRV === 'jp') this.loadPlayerJp(this.state.pid); else this.matchMyRank(top); }
-      this.snapPush(top, brd);
+      if (!(brd && brd._settle)) this.snapPush(top, brd);   // 結算後補的快照段不再記成新的一筆
       if (this.state.page === 'rank') this.loadContrib();   // 群眾榜線：跟著每分鐘的輪詢（Worker 端快取 60 秒，前端也 60 秒內不重抓）
       // 公用快照要等 live 出來才知道期數。切頁時 live 常常還沒回,那次的
       // loadBorderHistory 會因為拿不到 ev.id 直接放棄,所以這裡補一次;
       // 它自己有 _histFor 去重,重複呼叫不會多打。只有用得到的頁才抓（約 500 KB，以前 28 頁都抓）。
       if (this._histWanted()) this.loadBorderHistory();
+      else if (brd && brd._settle) setTimeout(() => this.loadBorderHistory(), 0);   // 結算後空檔要靠公用時序補各段（等 live 寫進 state 才知道期數）
     } catch (e) {
       this.setState({ liveLoad: false, liveErr: '排名資料暫時無法載入' });
     }
@@ -2743,20 +2764,37 @@ class Component extends DCLogic {
     })();
     return this._evListPromise;
   }
+  pastOpen() {
+    this.loadEvList().then(list => {
+      const id = this.state.pastEv || String(((list || []).find(x => new Date(x.aggregate_at || x.closed_at || x.start_at).getTime() <= Date.now()) || (list || [])[0] || {}).id || '');
+      if (id) this.loadPast(id);
+    });
+  }
   async loadPast(id) {
     id = String(id || this.state.pastEv || '');
     if (!id) return;
     if (this._pastKey === id) return;
     this._pastKey = id;
-    this.setState({ pastLoad: true, pastErr: '', pastTop: null, pastBrd: null });
+    this.setState({ pastLoad: true, pastErr: '', pastTop: null, pastBrd: null, pastLive: false });
     try {
-      const [t, b] = await Promise.all([
+      let [t, b] = await Promise.all([
         this.apiFetch('/event/' + id + '/top100').catch(() => null),
         this.apiFetch('/event/' + id + '/border').catch(() => null)
       ]);
       if (this._pastKey !== id) return;   // 期間又切了別期
+      /* 剛結算的那期：HiSekai 用期數查的端點要過好幾個小時才有資料（#188 結算後 9 小時還是空陣列），
+         即時端點卻已經是最終前百與榜線 → 期數對得上就先拿即時的（pastLive，畫面註明來源） */
+      let fromLive = false;
+      if (!this.ranksOf(t).length && !this.bordersOf(b).length && this.SRV !== 'jp') {
+        const lt = this.state.live && String(this.eventOf(this.state.live).id) === id ? this.state.live : await this.apiFetch('/event/live/top100').catch(() => null);
+        if (this._pastKey !== id) return;
+        if (lt && String(this.eventOf(lt).id) === id && this.ranksOf(lt).length) {
+          const lb = lt === this.state.live ? this.state.borders : await this.apiFetch('/event/live/border').catch(() => null);
+          t = lt; b = this.settleFill(this.t100Merge(lb, lt) || this.bordersFromTop(lt), lt); fromLive = true;
+        }
+      }
       // 預設期數就是當期，所以這裡也會查到進行中的活動：T100 同樣取前百第 100 名（已結算的期數兩邊相同）
-      this.setState({ pastTop: t, pastBrd: this.t100Merge(b, t), pastLoad: false, pastErr: (t || b) ? '' : '這一期查不到資料' });
+      this.setState({ pastTop: t, pastBrd: fromLive ? b : this.t100Merge(b, t), pastLive: fromLive, pastLoad: false, pastErr: (t || b) ? '' : '這一期查不到資料' });
     } catch (e) {
       if (this._pastKey === id) this.setState({ pastLoad: false, pastErr: '歷代資料載入失敗' });
     }
@@ -2784,7 +2822,8 @@ class Component extends DCLogic {
         this.mergeSnaps(d, rec.snaps);
       }
       // 換了資料就把單調修復的快取一起清掉,否則會沿用舊快照修出來的結果
-      if (d && Array.isArray(d.samples)) { this._snapCache = null; this._histFixId = null; this._wlFixKey = null; this.setState({ hist: d }); }
+      if (d && Array.isArray(d.samples)) { this._snapCache = null; this._histFixId = null; this._wlFixKey = null;
+        this.setState({ hist: d }, () => { const b = this.state.borders; if (b && b._settle) this.setState({ borders: this.settleFill(b, this.state.live) }); }); }
     } catch (e) {}
   }
   /* 把 Worker 的快照 [秒, [[名次,分數]…], [前百分數…], [[章,角色,開始,結算,[[名次,分數]…]]…]] 接到 data/history 的格式後面：
@@ -3429,6 +3468,7 @@ class Component extends DCLogic {
       uid: String(r.user_id != null ? r.user_id : r.userId != null ? r.userId : prof.id != null ? prof.id : r.id || ''),
       stats: { h1: r.last_1h_stats || null, h3: r.last_3h_stats || null, h24: r.last_24h_stats || null },
       lastPlayed: r.last_played_at || null,
+      snapAt: r._snap || 0, wait: !!r._wait,   // settleFill：結算前快照補的段／還沒有分數的段
       cardId: (r.last_player_info && r.last_player_info.card && r.last_player_info.card.id)
               || (Array.isArray(r.userCard) ? r.userCard[0] : null) || null
     };
@@ -5208,11 +5248,12 @@ class Component extends DCLogic {
     const a = d.player_top_100_rankings || d.top_100_player_rankings || d.player_rankings || d.rankings || d.ranking || [];
     return Array.isArray(a) ? a.map(x => this.normRank(x)).filter(x => x.rank) : [];
   }
-  bordersOf(d) {
+  bordersOf(d, keepWait) {
     if (!d) return [];
     // 現時榜線用 player_border_rankings；歷代活動的 /event/{id}/border 用 borderRankings
     const a = d.player_border_rankings || d.borderRankings || d.player_borders || d.border_rankings || d.borders || [];
-    return Array.isArray(a) ? a.map(x => this.normRank(x)).filter(x => x.rank) : [];
+    // 「等待官方公布」的空段（settleFill）只有分段榜線表要列出來，算速度、預測的地方不能把它當 0 分
+    return Array.isArray(a) ? a.map(x => this.normRank(x)).filter(x => x.rank && (keepWait || !x.wait)) : [];
   }
   eventOf(d) { return (d && (d.event || d.event_data)) || d || {}; }
 
@@ -6253,23 +6294,30 @@ class Component extends DCLogic {
     const ev = this.eventOf(s.live), id = ev.id != null ? String(ev.id) : '';
     const out = { evHas: !!id, evNoData: !id && !s.liveLoad, evLoading: !id && !!s.liveLoad };
     let ba = null; try { ba = this.borderAnalysis(); } catch (e) {}
-    const tiers = ba ? ba.rows : this.bordersOf(s.borders).map(t => ({ rank: t.rank, score: t.score }));
+    /* 結算後：表頭改「最終榜線」，每段標官方或結算前快照（settleFill），不再顯示預測與時速 */
+    const endMs = new Date(ev.aggregate_at || ev.closed_at || 0).getTime(), ended = !!(endMs && Date.now() >= endMs), snapAt = (s.borders && s.borders._settle) || 0;
+    const tiers = ended ? this.bordersOf(s.borders, true).map(t => Object.assign({}, (ba && ba.rows.find(r => r.rank === t.rank)) || {}, t))
+      : ba ? ba.rows : this.bordersOf(s.borders).map(t => ({ rank: t.rank, score: t.score }));
     const want = [100, 500, 1000, 2000, 5000, 10000, 20000, 50000];
+    const hm = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    out.evTierHead = ended ? '最終榜線' : '榜線與終線預測'; out.evColNow = ended ? '最終' : '現在'; out.evColProj = ended ? '來源' : '預測終線';
     out.evTiers = tiers.filter(t => want.includes(t.rank)).map(t => ({
-      t: this.tier(t.rank), score: this.short(t.score), proj: t.proj != null ? this.short(t.proj) : '—',
-      range: (t.lo != null && t.hi != null) ? this.short(t.lo) + '～' + this.short(t.hi) : '',
+      t: this.tier(t.rank), score: t.wait ? '—' : this.short(t.score),
+      proj: ended ? (t.wait ? '等待官方公布' : t.snapAt ? '快照 ' + hm(t.snapAt) : '官方') : t.proj != null ? this.short(t.proj) : '—',
+      range: !ended && (t.lo != null && t.hi != null) ? this.short(t.lo) + '～' + this.short(t.hi) : '',
       gap: t.gap != null ? (t.gap > 0 ? '差 ' + this.short(t.gap) : '領先 ' + this.short(-t.gap)) : '',
       gapFg: (t.gap != null && t.gap > 0) ? 'var(--lim-fg)' : 'var(--accent-deep)' }));
     out.evHasTiers = out.evTiers.length > 0; out.evNoTiers = !out.evHasTiers;
     out.evTierCols = s.pid ? 'auto 1fr 1fr auto' : 'auto 1fr 1fr';   // 沒綁定時不留一整欄空白的「我」
     { const et = (s.evType || {})[id], T = this.DV_EV_TYPES[et]; out.evTypeN = T ? T[0] : ''; out.evTypeBg = T ? T[1] : ''; out.evTypeFg = T ? this.fgOn(T[1]) : '#fff'; }
-    out.evPredNote = ba ? (ba.useModel ? '終線預測：速率剖面模型' + this.accErrNote() : '終線預測：實測時速線性外推') : '';
+    out.evPredNote = ended ? (snapAt > 0 ? '結算前最後快照（{0}），官方終線公布後更新'.replace('{0}', hm(snapAt)) : snapAt ? '結算前的快照還沒載到，官方終線公布後更新' : '官方公布的最終榜線')
+      : ba ? (ba.useModel ? '終線預測：速率剖面模型' + this.accErrNote() : '終線預測：實測時速線性外推') : '';
     // 時速／日速籤：我（前百有 API 的 1h/3h/24h 統計）與 T1000／T5000（快照差分）
     const spd = [], meRow = s.pid ? this.ranksOf(s.live).find(r => this.sameUid(r.uid, s.pid)) : null;
-    if (meRow) { const st = meRow.stats || {}; [['h1', '近 1 小時', 1], ['h3', '近 3 小時', 3], ['h24', '日速（24 小時）', 24]].forEach(([k, l, hrs]) => { const o = st[k]; if (!o) return;
+    if (meRow && !ended) { const st = meRow.stats || {}; [['h1', '近 1 小時', 1], ['h3', '近 3 小時', 3], ['h24', '日速（24 小時）', 24]].forEach(([k, l, hrs]) => { const o = st[k]; if (!o) return;
       const v = o.speed != null ? o.speed : (o.count != null && o.average != null ? o.count * o.average / hrs : null);
       if (v != null) spd.push({ l: '我 · ' + l, v: this.short(v, '/h'), sub: o.count != null ? o.count + ' 場' : '' }); }); }
-    if (ev.id) [1000, 5000].forEach(rk => [1, 24].forEach(h => { const r = this.snapSpeedWin(ev.id, rk, h); if (r) spd.push({ l: this.tier(rk) + ' · ' + (h === 24 ? '日速' : '近 1 小時'), v: this.short(r.speed, '/h'), sub: '實測 ' + r.hours.toFixed(1) + 'h' }); }));
+    if (ev.id && !ended) [1000, 5000].forEach(rk => [1, 24].forEach(h => { const r = this.snapSpeedWin(ev.id, rk, h); if (r) spd.push({ l: this.tier(rk) + ' · ' + (h === 24 ? '日速' : '近 1 小時'), v: this.short(r.speed, '/h'), sub: '實測 ' + r.hours.toFixed(1) + 'h' }); }));
     out.evSpeed = spd; out.evHasSpeed = spd.length > 0;
     const gs = (s.gachas || []).filter(g => id && String(g.eid) === id).map(g => this.gpCard(g, ''));
     out.evGachas = gs; out.evHasGachas = gs.length > 0; out.evNoGachas = !gs.length;
@@ -7778,7 +7826,7 @@ class Component extends DCLogic {
     if (p === 'borderdb') this.loadBorderDB();   // 卡片索引供 WL 五色檢查/建議編組(75KB,有重複載入保護)
     if (p === 'songs') { this.loadSongs(true); this.loadSongBpm(); this.loadConsts(); }
     if (p === 'calc' || p === 'deckpro') this.loadEpSongs();
-    if (p === 'rank') setTimeout(() => this.loadContrib(), 0);   // 群眾榜線（分段榜線分頁用）
+    if (p === 'rank') setTimeout(() => { this.loadContrib(); if (this.state.rankTab === 'past' && !this._pastKey) this.pastOpen(); }, 0);   // 群眾榜線（分段榜線分頁用）；直接開 ?rankTab=past 也要載歷代資料
     if (p !== 'deckpro' && this.state.rs) pre.rs = '';   // 分享連結帶來的設定只在這一次進頁有效
     if (p === 'collect') this.loadCollect();
     if (p === 'chars') { this.loadChars(); this.loadCards(); }
@@ -7848,7 +7896,7 @@ class Component extends DCLogic {
       try { localStorage.setItem('sekai-recent', JSON.stringify(recent)); localStorage.setItem('sekai-visits', JSON.stringify(visits)); } catch (e) {}
       Object.assign(pre, { recent, visits });
     }
-    if (p === 'event') { this.loadStories(); this.loadCards(); this.loadEventCards(); this.loadBorderModel(); this.loadBorderDB(); this.loadAccData(); }   // 跟分析中心用同一個模型，終線預測才不會兩頁差很多
+    if (p === 'event') { this.loadStories(); this.loadCards(); this.loadEventCards(); this.loadBorderModel(); this.loadBorderDB(); this.loadAccData(); this.loadEvList(); }   // 跟分析中心用同一個模型，終線預測才不會兩頁差很多；活動清單給結算後的 hero 預告下一期
     if (p === 'evinfo') { this.loadEvInfo(); this.loadCards(); this.loadGachaPk(); }
     if (p === 'bonuscards') { this.loadEvInfo(); if (!this.bcVals && !this._bcP) this._bcP = import('./js/bonuscards.js?v=d3c1880831').then(js => { Object.assign(this, js.bcMembers.call(this)); this.setState({}); }).catch(() => { this._bcP = null; this.setState({ evInfoErr: '頁面程式載入失敗，請重新整理' }); }); }   // 加分卡參考的畫面程式延後載入（js/bonuscards.js）
     if (p === 'sched') { this.loadSched(); this.loadCards(); }
@@ -8771,15 +8819,17 @@ class Component extends DCLogic {
     let prog = 0;
     if (startMs && endMs && endMs > startMs) prog = Math.max(0, Math.min(1, (now - startMs) / (endMs - startMs)));
     const myRanks = this.ranksOf(s.live);
-    const myBorders = this.bordersOf(s.borders);
+    const myBorders = this.bordersOf(s.borders, true);
     const pd = s.pdata || {};
 
     const hhmm = ms => { const d = new Date(ms); return this.md(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    /* 結算後到下期開始之間：首頁與活動總覽的 hero 直接預告下一期，提醒鈕改成「下期開始提醒我」 */
+    const liveEnded = !!(endMs && now >= endMs);
+    const nextEv = (s.evList || []).filter(e => e.start_at && new Date(e.start_at).getTime() > now).sort((a, b) => new Date(a.start_at) - new Date(b.start_at))[0] || null;
     /* 首頁依活動階段給建議：開跑前／開跑／中盤／最後衝刺／結算中／下期預告，各配四個捷徑 */
     const phase = (() => {
       if (!ev.id || (!startMs && !endMs)) return null;   // 沒活動資料就不猜
       const A = (n, p, patch) => ({ n, p, patchJson: JSON.stringify(patch || {}) });
-      const nextEv = (s.evList || []).filter(e => e.start_at && new Date(e.start_at).getTime() > now).sort((a, b) => new Date(a.start_at) - new Date(b.start_at))[0] || null;
       const preActs = [A('活動加成卡', 'event'), A('當期卡池', 'gacha'), A('體力回復試算', 'calc', { ctab: 'stam' }), A('上期回顧', 'recap')];
       if (startMs && now < startMs) return { k: 'pre', label: '開跑前', tone: '#3f8cf3', title: '距開始 ' + this.dur(startMs - now) + '　·　' + hhmm(startMs) + ' 開跑',
         tip: '先看加成卡與卡池，把隊伍組好；開跑前把體力回滿、卡池要抽的先抽，開跑第一天就能上速度。', acts: preActs };
@@ -8981,7 +9031,7 @@ class Component extends DCLogic {
       return {
       i: idx,
       rank: tab === 'border' ? this.tier(r.rank) : '#' + r.rank,
-      name: r.name, score: s.mobile ? this.short(r.score) : this.n(r.score),   // 手機用 15554W 這種短格式，省下的寬度給名字
+      name: r.wait ? '—' : r.snapAt ? '結算前快照' : r.name, score: r.wait ? '等待官方公布' : s.mobile ? this.short(r.score) : this.n(r.score),   // 手機用 15554W 這種短格式，省下的寬度給名字
       extra: r.speed1h != null ? this.short(r.speed1h, '/h') : '—',
       hasAv: !!cid, avatar: cid ? this.charaSd(cid) : '',
       avatarBg: cid ? 'color-mix(in oklab,' + (this.CHARA_COLOR[cid] || '#888') + ' 22%,transparent)' : 'var(--card-2)',
@@ -10047,7 +10097,9 @@ class Component extends DCLogic {
       liveType: ev.id != null ? '第 ' + ev.id + ' 期' : '—',
       liveRange: startMs && endMs ? this.dr(new Date(startMs), new Date(endMs)) : '—',
       liveCountdown: (startMs && now < startMs) ? this.dur(startMs - now) : (endMs && now >= endMs) ? hhmm(endMs) : (endMs ? this.dur(endMs - now) : '—'),
-      liveCdLabel: (startMs && now < startMs) ? '距開始' : (endMs && now >= endMs) ? '結算時間' : '剩餘時間',
+      liveCdLabel: (startMs && now < startMs) ? '距開始' : liveEnded ? '結算時間' : '剩餘時間',
+      liveRmK: liveEnded ? 'evStart' : 'evEnd', liveRmLabel: liveEnded ? '下期開始提醒我' : '結算前提醒我', liveRmTitle: liveEnded ? '下期活動開始前 1 小時用推播／信件提醒（可改時數）' : '結算前 24 小時用推播／信件提醒（可改時數）',
+      liveNext: liveEnded && nextEv ? '下期：「{0}」{1} 開始'.replace('{0}', nextEv.name || '#' + nextEv.id).replace('{1}', hhmm(new Date(nextEv.start_at).getTime())) : '',
       phaseOn: !!phase, phaseHold: !phase && !!s.liveLoad, phaseLabel: phase ? phase.label : '', phaseTone: phase ? phase.tone : 'var(--accent)', phaseFg: phase ? this.fgOn(phase.tone) : '#fff', phaseTitle: phase ? phase.title : '', phaseTip: phase ? phase.tip : '', phaseActs: phase ? phase.acts : [],
       liveUrgent: !!(endMs && endMs > now && endMs - now < 86400000), liveCdColor: (endMs && endMs > now && endMs - now < 86400000) ? '#ffb4c2' : '#fff',
       liveProgress: (prog * 100).toFixed(1) + '%',
@@ -10356,9 +10408,19 @@ class Component extends DCLogic {
         return rows.map((r, i) => ({ i, rank: '#' + r.rank, name: r.name, score: this.n(r.score),
           rankColor: r.rank === 1 ? this.txt('#eab308') : r.rank === 2 ? this.txt('#94a3b8') : r.rank === 3 ? this.txt('#e28743') : 'var(--ink)' }));
       })(),
-      pastBrdRows: this.bordersOf(s.pastBrd).slice().sort((a, b) => a.rank - b.rank)
-        .map(r => ({ rank: this.tier(r.rank), score: this.n(r.score), name: r.name || '—' })),
+      pastBrdRows: this.bordersOf(s.pastBrd, true).slice().sort((a, b) => a.rank - b.rank)
+        .map(r => ({ rank: this.tier(r.rank), score: r.wait ? '等待官方公布' : this.n(r.score), name: r.snapAt ? '結算前快照' : r.name || '—' })),
       pastEmpty: !s.pastLoad && !this.ranksOf(s.pastTop).length && !this.bordersOf(s.pastBrd).length,
+      /* 查不到資料時依期數說原因：最新一期是「還在整理」（附即時排名的連結），真的很早的期數才說來源沒收錄 */
+      ...(() => {
+        const list = s.evList || [], id = +s.pastEv, e = list.find(x => +x.id === id), t = Date.now();
+        const lastDone = Math.max(0, ...list.filter(x => new Date(x.aggregate_at || x.closed_at || x.start_at).getTime() <= t).map(x => +x.id));
+        const notYet = !!(e && e.start_at && new Date(e.start_at).getTime() > t), recent = !!e && !notYet && id >= lastDone;
+        return { pastEmptyT: notYet ? '這一期還沒開始' : recent ? '結算資料整理中…' : '這一期沒有可查的排名資料',
+          pastEmptyB: notYet ? '開始後這裡會顯示即時的前 100 名與榜線。' : recent ? '歷代資料要結算後幾個小時才會補上，最終前百請先看即時排名。'
+            : id < lastDone - 30 ? '可能是太早的期數，資料來源沒有收錄。換一期試試。' : '資料來源暫時沒有這一期的資料，稍後再試或換一期。',
+          pastEmptyLive: recent, pastLiveNote: s.pastLive ? '歷代資料還在整理，先顯示即時排名的最終資料（結算後幾個小時會換成歷代資料）。' : '' };
+      })(),
       /* 榜線趨勢：名次階級 × 最近數期 */
       trendBusy: s.trendLoad, trendErrMsg: s.trendErr, trendHasErr: !!s.trendErr,
       trendProg: s.trendProg,
@@ -10399,7 +10461,12 @@ class Component extends DCLogic {
       refreshOp: s.refreshing ? '.72' : '1',
       refreshCur: s.refreshing ? 'wait' : 'pointer',
       autoDotBg: (s.autoSync || s.refreshing) ? 'var(--accent)' : '#34c77b',
-      autoLabel: (s.autoSync || s.refreshing) ? '更新中' : '每 60 秒自動更新', rankAutoOn: s.rankTab === 'live' || s.rankTab === 'border' || s.rankTab === 'wl',   // 歷代與趨勢分頁不會自動更新，不顯示
+      autoLabel: (s.autoSync || s.refreshing) ? '更新中' : !liveEnded ? '每 60 秒自動更新' : s.borders && s.borders._settle ? '已結算 · 每 60 秒檢查官方終線' : '已結算 · 最終排名',
+      /* 結算後：即時排名標明是最終前百；分段榜線在官方終線公布前標出用的是哪一筆快照 */
+      rankSettleNote: !liveEnded ? '' : s.rankTab === 'live' ? '已結算 · 這是最終前 100 名（{0} 結算）'.replace('{0}', hhmm(endMs).slice(6))
+        : !(s.rankTab === 'border' && s.borders && s.borders._settle) ? '' : s.borders._settle < 0 ? '結算前的快照還沒載到，官方終線公布後更新'
+        : (annMs && annMs > now ? '結算前最後快照（{0}），官方終線 {1} 公布後更新' : '結算前最後快照（{0}），官方終線公布後更新').replace('{0}', hhmm(s.borders._settle).slice(6)).replace('{1}', annMs ? hhmm(annMs).slice(6) : ''),
+      rankAutoOn: s.rankTab === 'live' || s.rankTab === 'border' || s.rankTab === 'wl',   // 歷代與趨勢分頁不會自動更新，不顯示
 
       onHkGuide: () => { if (this.state.hzReady && this.hzSetTab) this.hzSetTab('help', 'guide'); else this.setState({ hzTabReq: 'help', hzTabReqSub: 'guide' }); this.go('haruki'); },
       onHkZone: () => this.go('haruki'),
@@ -10863,6 +10930,7 @@ class Component extends DCLogic {
         const d = e.currentTarget.dataset, k = d.k, v = d.v || '', uid = this.state.pid || '';
         const P = {
           evEnd: { kind: 'schedule', mode: 'event_end', vals: { what: 'event_end', before_h: 24, end_kind: 'aggregate' }, name: '活動結算前 24 小時' },
+          evStart: { kind: 'schedule', mode: 'event_start', vals: { what: 'event_start', before_h: 1 }, name: '下期活動開始前 1 小時' },
           gaEnd: { kind: 'schedule', mode: 'gacha_end', vals: { what: 'gacha_end', before_h: 24, filter: v }, name: (v ? v + ' · ' : '') + '卡池結束前 24 小時' },
           gaStart: { kind: 'schedule', mode: 'gacha_start', vals: { what: 'gacha_start', before_h: 24, filter: v }, name: (v ? v + ' · ' : '') + '卡池開放前 24 小時' },
           tier: { kind: 'border', mode: 'tier_score', vals: { board: 'event', tier: +v || 1000, op: 'gte', value: 3000000 }, name: 'T' + (+v || 1000) + ' 榜線到門檻' },
@@ -11150,10 +11218,7 @@ class Component extends DCLogic {
         const v = e.currentTarget.dataset.v;
         this.setState({ rankTab: v });
         // 用 loadEvList 回傳的清單決定要載哪一期，不讀剛 setState 的 this.state（可能還沒生效）
-        if (v === 'past') this.loadEvList().then(list => {
-          const id = this.state.pastEv || String(((list || []).find(x => new Date(x.aggregate_at || x.closed_at || x.start_at).getTime() <= Date.now()) || (list || [])[0] || {}).id || '');
-          if (id) this.loadPast(id);
-        });
+        if (v === 'past') this.pastOpen();
         else if (v === 'trend') this.loadTrend();
       },
       onPastEv: e => { const v = e.target.value; this.setState({ pastEv: v }); this.loadPast(v); },
