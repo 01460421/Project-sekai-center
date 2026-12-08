@@ -25,7 +25,9 @@ jobs:
         run: python3 tools/build-billing.py
 
       - name: 重建 data/b30-consts.js(定數表)
-        run: python3 tools/build-b30.py || echo "定數表更新失敗,本輪略過"
+        run: |
+          python3 -c 'import opencc' 2>/dev/null || pip3 install --quiet opencc-python-reimplemented || true   # 簡中譯名轉繁體(沒裝就改顯示日文原名)
+          python3 tools/build-b30.py || echo "定數表更新失敗,本輪略過"
 
       # good果汁的榜線/交換所表格、瑞憶春希的豆森娃月列表:上游更新後這裡跟著同步。
       # 兩支都是「內容沒變就不寫檔」,所以多數日子不會產生提交。
