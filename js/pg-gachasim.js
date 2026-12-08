@@ -40,7 +40,7 @@ export function pgGachasimMembers() {
       // 日服的池照日服其他頁的慣例用日本時間（UTC+9）的日期，台服用裝置時區
       const ms = t => { const d = new Date(jp ? t + 9 * 3600000 : t), f = jp ? 'getUTC' : 'get'; return d[f + 'FullYear']() + '/' + String(d[f + 'Month']() + 1).padStart(2, '0') + '/' + String(d[f + 'Date']()).padStart(2, '0'); };
       Object.assign(out, {
-        gsName: g.name || ('#' + g.id), gsId: '#' + g.id, gsPeriod: g.startAt ? ms(g.startAt) + (g.endAt && g.endAt < 4e12 ? '～' + ms(g.endAt).slice(ms(g.endAt).slice(0, 5) === ms(g.startAt).slice(0, 5) ? 5 : 0) : ' 起') + (jp ? '（日本時間）' : '') : '',
+        gsName: this.tl(g.name) || ('#' + g.id), /* 英日介面：卡池名換成日服原名（tools/build-i18n-official.py），不再「英文名＋招募」 */ gsId: '#' + g.id, gsPeriod: g.startAt ? ms(g.startAt) + (g.endAt && g.endAt < 4e12 ? '～' + ms(g.endAt).slice(ms(g.endAt).slice(0, 5) === ms(g.startAt).slice(0, 5) ? 5 : 0) : ' 起') + (jp ? '（日本時間）' : '') : '',
         gsSrcNote: jp ? '機率與卡池皆取自日服官方 master' : '機率與卡池皆取自台服官方 master',
         gsPh: jp ? '打編號或名稱後按 Enter 或「前往」；可找日服近 13 個月的池' : '打編號或名稱後按 Enter 或「前往」；可找台服 master 內的池',
         gsScope: jp ? '日服收錄近 13 個月內結束的池，加上進行中與已排好的池；夢幻選秀（ドリームピック）與 WL 支援池的自選不模擬，同一稀有度照池內權重抽。' : '只能模擬台服已實裝的池，台服還沒開的預測卡池不行。',
@@ -48,8 +48,8 @@ export function pgGachasimMembers() {
         gsRates: P.rates.map(rt => ({ n: (RAR[rt.r] || [rt.r])[0], c: (RAR[rt.r] || ['', '#888'])[1], rate: rt.rate + '%' })),
         gsHasPu: pk.length > 0, gsPuN: pk.length, gsPuEach: puEach.toFixed(puEach > 0 && puEach < 0.1 ? 3 : 2) + '%',
         gsPuText: 'PU ' + pk.length + ' 張' + (puEach > 0 ? ' · 每張 ' + puEach.toFixed(puEach < 0.1 ? 3 : 2) + '%' : ''),   // 算不出 PU 權重時不寫「每張 0.00%」
-        gsGidCur: String(g.id), gsPick: L.slice(0, 80).map(x => ({ v: String(x.id), n: (x.startAt ? ms(x.startAt) + '　' : '') + (x.name || ('#' + x.id)) })), gsPu: pk.map(c => ({ id: c[0], img: this.cardImg(c[8], c[2]), name: c[7] })),
-        gsBtns: btns, gsOpts: L.slice(0, 60).map(x => ({ v: String(x.id), n: '#' + x.id + ' ' + (x.name || '') })),
+        gsGidCur: String(g.id), gsPick: L.slice(0, 80).map(x => ({ v: String(x.id), n: (x.startAt ? ms(x.startAt) + '　' : '') + (this.tl(x.name) || ('#' + x.id)) })), gsPu: pk.map(c => ({ id: c[0], img: this.cardImg(c[8], c[2]), name: c[7] })),
+        gsBtns: btns, gsOpts: L.slice(0, 60).map(x => ({ v: String(x.id), n: '#' + x.id + ' ' + (this.tl(x.name) || '') })),
         gsPulls: P.pulls.toLocaleString(), gsSpent: P.spent.toLocaleString(), gsGot4: got4, gsGotPk: gotPk + '/' + pk.length, gsCeilLeft: hasCeil ? ceilLeft : '—', gsBpt: P.bpt, gsCeilPct: ceilPct.toFixed(1) + '%',
         gsBptLine: nx ? ('招募點數 ' + P.bpt + '，距 ' + nx[0] + ' 點（' + nx[1] + '）還差 ' + (Math.round((nx[0] - P.bpt) * 10) / 10) + ' 點') : ('招募點數 ' + P.bpt + '，兩檔保底都已達成'),
         gsBptGot: P.bptGot.map(b => b.need + ' 點 → ' + ((cardOf[b.id] || [])[7] || '★4')).join('　'),
@@ -97,6 +97,8 @@ export function pgGachasimMembers() {
       return {
         gcTargets: chip('gcTarget', [['0.004', '指定 PU ★4（0.4%）'], ['0.03', '任一 ★4 · 一般池（3%）'], ['0.06', '任一 ★4 · Fes 池（6%）'], ['0.03b', '生日限定卡（3%）']], tv),
         gcCrystal: crystal, gcPulled: pulled, gcVoucher: voucher, gcBday: bday, gcCeil: ceil,
+        // 曲線說明整句一個文字節點（以前天井數字是插值，切成三段，英日詞典對不上）
+        gcCurveNote: '曲線：抽數（0 → 天井 ' + ceil + '）對「至少中 1 張目標卡」的機率 P(N) = 1 − (1 − p)^N，拖曳滑桿看數值。指定 PU 就算抽滿 300 仍約三成摃龜，靠的是天井。',
         gcAfford: afford.toLocaleString(), gcPAff: (pAff * 100).toFixed(1) + '%', gcENo: eNo.toFixed(0), gcENoCry: Math.round(eNo * 300).toLocaleString(), gcECeil: eCeil.toFixed(1),
         gcStickers: pulled.toLocaleString(), gcVouchers: Math.floor(pulled / 10), gcToCeil: toCeil.toLocaleString(), gcNote: note, gcBars: bars, gcHalf: Math.round(ceil / 2) + ' 抽', gcBarPick: (bars[bi] || {}).t || '', gcBarI: bi, gcBarMax: bars.length - 1,
         gcChartAria: '至少中 1 張的機率曲線：' + ceil + ' 抽時 ' + (bars[bars.length - 1] || {}).h + '%，' + Math.round(ceil / 2) + ' 抽時約 ' + ((1 - Math.pow(1 - p, Math.round(ceil / 2))) * 100).toFixed(1) + '%',

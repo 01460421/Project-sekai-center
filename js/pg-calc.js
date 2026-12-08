@@ -427,8 +427,9 @@ export function pgCalcMembers() {
         epMsg: s.epErr ? s.epErr : '曲庫載入中…（點此重新載入）',
         songRate: song ? song.rate : 100,
         songTime: song ? song.time : 0,
-        songCur: song ? (song.tc || song.t) : '尚未選歌',
-        songSub: song ? '#' + song.id + (song.tc && song.tc !== song.t ? ' · ' + song.t : '') : '點這裡看封面挑一首',
+        // 英日介面曲名一律用日文原名（台服中文譯名對英日玩家沒有意義），跟歌曲清單一致
+        songCur: song ? (this.state.lang === 'en' || this.state.lang === 'ja' ? song.t : (song.tc || song.t)) : '尚未選歌',
+        songSub: song ? '#' + song.id + (song.tc && song.tc !== song.t && !(this.state.lang === 'en' || this.state.lang === 'ja') ? ' · ' + song.t : '') : '點這裡看封面挑一首',
         songImg: song ? this.songJacket(song.id) : '',
         diffChips: this.DIFFS.map(([k, n, c]) => {
           const has = !!(song && song.d && song.d[k]), on = s.diff === k;
@@ -576,7 +577,7 @@ export function pgCalcMembers() {
         onCalcPickSong: () => {
           const L = this.state.epSongs || [];
           if (!L.length) { this.loadEpSongs(true); return; }
-          this.pickSong({ title: '選曲（活動 PT 係數）', value: this.state.songKey, items: L.map(x => ({ id: x.id, t: x.tc || x.t, alt: x.t, sub: 'R' + x.rate + ' · ' + x.time + 's' })), onPick: id => this.setState({ songKey: +id }) });
+          this.pickSong({ title: '選曲（活動 PT 係數）', value: this.state.songKey, items: L.map(x => ({ id: x.id, t: (/^(en|ja)$/.test(this.state.lang) ? '' : x.tc) || x.t, alt: x.t, sub: 'R' + x.rate + ' · ' + x.time + 's' })), onPick: id => this.setState({ songKey: +id }) });
         },
       };
     },

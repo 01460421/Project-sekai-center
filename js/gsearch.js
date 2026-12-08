@@ -198,14 +198,34 @@ const EXTRA = [
   ['回報問題', '資料有誤、功能壞掉或想給建議：附上截圖與診斷資訊送出', '回報 問題 bug 錯誤 壞掉 反映 意見 建議 回饋 report feedback', 'report'],
   ['音樂播放器', '站內播放器的曲庫：播放清單、看封面選歌、全部歌曲隨機播放', '播放器 音樂 聽歌 曲庫 播放清單 player music playlist', 'lib']
 ];
+/* 英文的頁名別名與常用說法（海外玩家用英文找功能：event points、gacha simulator、B30、border…）；用「|」分詞組，詞組內的空白比對時會拿掉。
+   英日介面另外把頁名與說明的譯文（js/i18n.js 的 tr）也加進關鍵字 */
+const EN_KW = {
+  home: 'home|dashboard', event: 'event overview|current event|event|countdown', evinfo: 'event info|event details|rewards|event bonus', jpnow: 'jp now|japan server|jp server',
+  sched: 'schedule forecast|prediction|future events|upcoming', favs: 'favorites|favourites|to do|todo|bookmarks', calendar: 'calendar|schedule|timeline|gacha calendar',
+  gacha: 'gacha list|banners|banner list|gacha', songs: 'songs|song list|music|charts|difficulty', rank: 'ranking|rankings|border|borders|tier|cutoff|leaderboard|t100|top 100|live ranking',
+  calc: 'calculator|calculator hub|event points|ep|ep calculator|event point calculator|efficiency|energy|fire|pity calculator|spark', deckpro: 'advanced calculator|deck optimizer|deck builder|team builder|score calculator',
+  teampower: 'team power|talent|team multiplier', plan: 'saving plan|crystal plan|gem plan|budget', shop: 'shop|top up|cash shop|value', b30: 'b30|best 30|best30|rating|b30 generator',
+  tut: 'guides|guide|tutorial|faq|help|beginner|beginners guide', gachasim: 'gacha simulator|gacha sim|pull simulator|simulator|pity|spark|rate up', collect: 'collection|stickers|titles',
+  rate: 'collection rate|completion', analysis: 'analysis|analysis hub|border prediction|prediction', borderdb: 'border database|border history|past borders', lookup: 'player lookup|lookup|player id|profile lookup',
+  cards: 'cards|card list|card database', cardlib: 'skill list|card skills|skills', art: 'card art|artwork|download art', chars: 'characters|character|character profiles|birthdays',
+  costumes: 'costumes|outfits', fixtures: 'mysekai|furniture|fixtures', materials: 'materials|items|material list', exchanges: 'exchange|exchanges|exchange shop',
+  story: 'story|stories|story reader|event story', comics: 'comics|tips', news: 'news|notices|announcements', wl3: 'world link|wl3|wl', wl3pow: 'wl3 calculator|world link calculator',
+  wlsup: 'world link support|support bonus|wl support', car: 'team rooms|rooms|car|runners|filling', settings: 'settings|language|options', account: 'account|login|sign in',
+  profile: 'my profile|profile|account analysis', karaoke: 'karaoke|sing', wallpaper: 'wallpaper|wallpapers', stickers: 'stickers|sticker maker', guesswho: 'guess who|quiz|mini games',
+  status: 'status|system status', updates: 'changelog|updates|update log', whatsnew: 'features|what is new|whats new', assistant: 'ai assistant|assistant|ask ai', skillmult: 'skill multiplier|team multiplier table'
+};
 function pageIx() {
-  if (IX.pg) return IX.pg;
-  const A = APP, out = [];
+  const A = APP, L = (A.state && A.state.lang) || '', I = /^(en|ja)$/.test(L) && A._i18n ? A._i18n : null;
+  if (IX.pg && IX.pgL === L) return IX.pg;
+  const out = [];
+  const trs = t => { const x = I && t ? I.tr(t) : ''; return x && x !== t ? [F(x)] : []; };
   Object.keys(A.PAGES || {}).forEach(p => {
     if (p === 'hubCom') return;   // 舊的「社群」樞紐，已併進「我的」
     const [n, sub] = A.PAGES[p], fam = A.famLabel ? A.famLabel(p) : '';
-    out.push({ kind: 'page', id: p, n, sub, p: [F(n)], k: [F(p)].concat(fam && fam !== n ? [F(fam)] : []), s: [F(sub)] });
+    out.push({ kind: 'page', id: p, n, sub, p: [F(n)].concat(trs(n)), k: [F(p)].concat(fam && fam !== n ? [F(fam)].concat(trs(fam)) : [], (EN_KW[p] || '').split('|').filter(Boolean).map(F)), s: [F(sub)].concat(trs(sub)) });
   });
+  IX.pgL = L;
   (A.EXTRA_LINKS || []).forEach(([id, n]) => { if (id === 'x_standby') return; const d = (A.EXTRA_DESC || {})[id] || ''; out.push({ kind: 'extra', id, n, sub: d, p: [F(n)], k: [F(id.slice(2))], s: [F(d)] }); });
   EXTRA.forEach(([n, sub, kw, act]) => out.push({ kind: 'act', id: act, n, sub, p: [F(n)], k: kw.split(' ').map(F), s: [F(sub)] }));
   return (IX.pg = out);
