@@ -15,25 +15,88 @@
 
 尚未設定（功能會顯示為未啟用，不影響其他部分）：
 
-- [ ] **Resend** — 沒有它，訂閱條件會照常判定並記錄，但不會真的寄出 Email
+- [ ] **Email 通知（Gmail API 或 Resend）** — 沒有它，訂閱條件會照常判定並記錄、站內與推播照常，但不會寄 Email（設定見下方「Email 通知（Gmail）」）
 - [ ] **Discord OAuth** — 綁定按鈕會回報未設定；車隊房間偵測本來就還沒有資料源
 
 ---
 
-## 下一步：Resend（寄信）
+## Email 通知（Gmail）
 
+沒設定時：通知只出現在站內「通知」頁（加上瀏覽器推播），「我的帳號」會寫明不寄 Email。
+設定好之後，使用者可以在「我的帳號 → 偵測訂閱 → Email 通知」設定信箱（Google 登入的信箱免驗證，
+其他人要點驗證信）、選類別，每封信都有一鍵退訂。後台「系統健康」會顯示寄信方式、今日寄出、最近錯誤，
+並有「寄測試信給我」。
 
+寄信順序：**Gmail API（四項都設了）→ Resend（有 `RESEND_API_KEY`）→ 不寄**。
 
-MailChannels 的 Workers 免費方案已於 2024 年終止，Cloudflare 官方現在推薦 Resend。
-免費額度 3000 封/月、100 封/日。
+### 1. 準備一個寄信用的 Gmail 帳號
 
-1. <https://resend.com> 註冊，Domains 加入 `project-sekai-center.com`
-   並照它給的 DNS 記錄完成驗證（沒驗證過的網域寄不出去）。
-2. ```bash
-   npx wrangler secret put RESEND_API_KEY
-   ```
-寄件者位址由 `wrangler.toml` 的 `MAIL_FROM` 指定，要跟驗證過的網域一致。
+建議另外開一個專用帳號（例如 `sekai.center.notify@gmail.com`），不要用自己的私人信箱：
+寄件地址會公開給所有收信人，而且被檢舉成垃圾信時影響的是這個帳號。
+注意：
 
+- 一般 Gmail 帳號**一天約 500 封**（滾動 24 小時）。程式預設每天最多寄 450 封（驗證信、測試信也算），
+  另外每人每天最多 30 封通知信；超過的當天不補寄。Google Workspace 帳號上限較高，可用 `MAIL_DAILY_CAP` 調高（例如 1800）。
+- 從個人 Gmail 寄大量通知**可能被收件端歸到垃圾信**。請使用者把寄件地址加入聯絡人可以改善；
+  量大或要穩定投遞，改用有自己網域（SPF／DKIM）的寄信服務（例如 Resend，見最下面）。
+
+### 2. Google Cloud：建立 OAuth 用戶端、啟用 Gmail API
+
+1. 用**寄信那個 Gmail 帳號**登入 <https://console.cloud.google.com/>，建立一個專案（例如 `sekai-mail`）。
+2. 「API 和服務 → 程式庫」搜尋 **Gmail API** → 啟用。
+3. 「API 和服務 → OAuth 同意畫面」：User Type 選「外部」，填應用程式名稱與支援信箱；
+   範圍（Scopes）加入 `https://www.googleapis.com/auth/gmail.send`（只能寄信，讀不到信箱內容）；
+   測試使用者加入寄信帳號自己。
+4. **把發布狀態改成「正式版（In production）」**。停在「測試中」的話，refresh token **7 天就會失效**，
+   之後每封信都會回 `invalid_grant`。只有自己在用、不必送 Google 審核：授權時會出現「Google 尚未驗證這個應用程式」，
+   按「進階 → 前往（不安全）」繼續即可。
+5. 「API 和服務 → 憑證 → 建立憑證 → OAuth 用戶端 ID」：
+   應用程式類型選 **網頁應用程式**，「已授權的重新導向 URI」加入 `https://developers.google.com/oauthplayground`。
+   記下 **用戶端 ID** 與 **用戶端密鑰**。
+
+### 3. 用 OAuth Playground 取得 refresh token
+
+1. 開 <https://developers.google.com/oauthplayground>，右上角齒輪 → 勾 **Use your own OAuth credentials**，
+   貼上剛才的用戶端 ID／密鑰。
+2. 左邊 Step 1 最下面的輸入框填 `https://www.googleapis.com/auth/gmail.send` → Authorize APIs，
+   用**寄信那個 Gmail 帳號**登入並同意。
+3. Step 2 按 **Exchange authorization code for tokens**，複製 **Refresh token**（`1//` 開頭）。
+4. 做完可以回齒輪把自己的憑證取消勾選；refresh token 只要不撤銷、不改密碼就會一直有效。
+
+### 4. 存進 Worker（機密不要寫進 wrangler.toml）
+
+```bash
+cd worker
+npx wrangler secret put GMAIL_CLIENT_ID        # xxxx.apps.googleusercontent.com
+npx wrangler secret put GMAIL_CLIENT_SECRET    # GOCSPX-…
+npx wrangler secret put GMAIL_REFRESH_TOKEN    # 1//…
+npx wrangler secret put GMAIL_SENDER           # 寄信的 Gmail 地址，例如 sekai.center.notify@gmail.com
+```
+
+不想開終端機也可以：網站後台 →「金鑰」區塊貼上同名的四項（加密存 D1，Cloudflare 上用 wrangler 設的優先）。
+`GMAIL_SENDER` 不是機密，也可以改寫在 `wrangler.toml` 的 `[vars]`。寄件人顯示名稱固定是「SEKAI 資源中心」。
+
+選用：`MAIL_DAILY_CAP`（`[vars]`，每日上限，預設 Gmail 450／Resend 95）。
+
+不需要跑 migration：`mail_prefs` 表由 Worker 第一次用到時自己建立。
+
+### 5. 確認
+
+1. 後台 →「系統健康」→「通知與寄信」：寄信方式應顯示 **Gmail API**。
+2. 先到「我的帳號」把自己的通知信箱設好（Google 登入的直接按「用這個信箱」），
+   再回後台按 **寄測試信給我**。
+3. 失敗時「最近錯誤」會寫原因：
+   - `invalid_grant`：refresh token 失效（同意畫面還在測試中、改了密碼、在 Google 帳號的「第三方存取」移除了）→ 重做第 3 步。
+   - `invalid_client`：用戶端 ID／密鑰貼錯。
+   - `insufficientPermissions`：授權時沒有勾 `gmail.send` 範圍。
+   - `dailyLimitExceeded`／`rateLimitExceeded`：今天的額度用完，程式會自動退避、隔天再寄。
+
+設定錯誤或額度用完時，程式會暫停寄信一段時間（最多 60 分鐘，設定錯誤 30 分鐘），通知照樣留在站內。
+
+### 退路：Resend（有自己網域時）
+
+Gmail 四項沒設齊才會用 Resend。<https://resend.com> 註冊 → Domains 加入 `project-sekai-center.com`
+並完成 DNS 驗證 → `npx wrangler secret put RESEND_API_KEY`。寄件者由 `wrangler.toml` 的 `MAIL_FROM` 指定。
 
 ---
 

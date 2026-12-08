@@ -292,7 +292,27 @@
                 </div>
               </sc-for>
             </div>
-            <sc-if value="{{ hEvNote }}"><div style="font-size:12px;color:var(--text-3);margin-top:8px;line-height:1.7">沒有設定 RESEND_API_KEY，通知只在站內顯示、不寄信；「未寄出」會一直累積，這是正常的，不算異常。</div></sc-if>
+            <sc-if value="{{ hEvNote }}"><div style="font-size:12px;color:var(--text-3);margin-top:8px;line-height:1.7">沒有設定寄信服務（Gmail 或 Resend），通知只在站內顯示、不寄信；「未寄出」會一直累積，這是正常的，不算異常。</div></sc-if>
+            <!-- 寄信狀態（worker/src/mail.js 的 mailStatus）與「寄測試信給我」（POST /admin/mail/test） -->
+            <sc-if value="{{ hMail }}">
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px;margin-top:10px">
+                <sc-for list="{{ hMailRows }}" as="c" hint-placeholder-count="4">
+                  <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:9px 11px;background:var(--card);min-width:0">
+                    <div class="adm-k">{{ c.k }}</div>
+                    <div class="adm-num" style="color:{{ c.color }};overflow-wrap:anywhere">{{ c.v }}</div>
+                    <div translate="no" style="font-size:11px;color:var(--text-3);overflow-wrap:anywhere">{{ c.sub }}</div>
+                  </div>
+                </sc-for>
+              </div>
+              <sc-if value="{{ hMailMissing }}"><div style="font-size:12px;color:var(--warn);margin-top:8px;line-height:1.6"><span>Gmail 還缺：</span><span translate="no" style="font-family:ui-monospace,monospace;overflow-wrap:anywhere">{{ hMailMissTxt }}</span></div></sc-if>
+              <sc-if value="{{ hMailPause }}"><div style="font-size:12px;color:var(--warn);margin-top:8px;line-height:1.6">{{ hMailPauseTxt }}</div></sc-if>
+              <sc-if value="{{ hMailErr }}"><div style="font-size:12px;color:var(--text-2);margin-top:8px;line-height:1.6"><span>最近錯誤</span>（<span>{{ hMailErrAgo }}</span>）：<span translate="no" style="color:var(--bad);font-family:ui-monospace,monospace;overflow-wrap:anywhere">{{ hMailErrTxt }}</span></div></sc-if>
+              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px">
+                <button type="button" class="set-btn" onClick="{{ onMailTest }}" disabled="{{ hMailBusy }}">{{ hMailTestTxt }}</button>
+                <span role="status" style="font-size:12px;color:var(--text-2);line-height:1.6;overflow-wrap:anywhere">{{ hMailMsg }}</span>
+              </div>
+              <div style="font-size:11px;color:var(--text-3);margin-top:5px;line-height:1.6">寄到你在「我的帳號」設定的通知信箱（沒有就用 Google 登入的信箱）。設定步驟見 worker/SETUP.md 的「Email 通知（Gmail）」。</div>
+            </sc-if>
           </div>
 
           <div class="set-card adm-card">

@@ -3940,6 +3940,7 @@ class Component extends DCLogic {
     try {
       const d = await this.api('/api/me');
       this.setState({ me: d && d.user ? d.user : null, meErr: '' });
+      if (this.state.page === 'account' && d && d.user) this.loadMailSet(1);
       if (this.state.page === 'admin' && d && d.user && d.user.is_admin) { this.loadAdmin(); this.loadDash(); }   // 直接開後台時，等身分確認後才抓
       /* 把後端存著的申請內容帶回表單,並在完全沒填過時用本機綁定的 Player ID 補上 ——
          多數人早就在其他頁綁過了,不該叫他再打一次十九位數字。
@@ -4822,9 +4823,15 @@ class Component extends DCLogic {
       .catch(e => { this._atMod = null; this.teleErr('module admtele.js：' + ((e && e.message) || ''), 'dat'); }));
   }
 
+  /* 「我的帳號」的 Email 通知設定在 js/mailset.js（進頁才載，同 admhealth.js）；載好就抓 /api/mail */
+  loadMailSet(force) {
+    if (!force && !this.state.me) return;
+    (this._msMod || (this._msMod = import('./js/mailset.js?v=e557de3b47').then(m => { Object.assign(this, m.mailSetMembers()); })
+      .catch(e => { this._msMod = null; this.teleErr('module mailset.js：' + ((e && e.message) || ''), 'dat'); }))).then(() => this.loadMailData && this.loadMailData());
+  }
   /* 後台「系統健康」分頁的整理在 js/admhealth.js（同 admtele.js） */
   loadAdmHealth() {
-    return this._ahMod || (this._ahMod = import('./js/admhealth.js?v=97773e589f').then(m => { Object.assign(this, m.admHealthMembers()); })
+    return this._ahMod || (this._ahMod = import('./js/admhealth.js?v=2707bd6338').then(m => { Object.assign(this, m.admHealthMembers()); })
       .catch(e => { this._ahMod = null; this.teleErr('module admhealth.js：' + ((e && e.message) || ''), 'dat'); }));
   }
 
@@ -7754,7 +7761,7 @@ class Component extends DCLogic {
     if (p === 'analysis') { this.loadLive(); this.loadEvList(); this.loadBorderHistory(); this.loadBorderDB(); this.loadBorderModel(); this.loadAccData(); }
     if (p === 'rank' || p === 'assistant') { this.loadBorderModel(); this.loadBorderDB(); }
     if (p === 'account' || p === 'admin' || p === 'assistant') { if (this.state.me === undefined) this.loadMe(); }
-    if (p === 'account') { this.loadWatchKinds(); this.loadWatches(); }
+    if (p === 'account') { this.loadWatchKinds(); this.loadWatches(); this.loadMailSet(); }
     if (p === 'assistant') this.loadAi().then(() => this.loadChats()).catch(() => {});
     if (p === 'notices') this.loadNotices();
     if (p === 'car') this.loadCar().then(ok => ok && this.carLoad());
@@ -9488,8 +9495,9 @@ class Component extends DCLogic {
               ],
               // 站方沒設定寄信服務時要明講,否則訂閱建了卻永遠收不到信
               wMailOff: (s.caps && s.caps.mail === false),
-              // 只有 Google 登入才拿得到信箱；沒有信箱就別說會寄信
-              wMailNote: (s.caps && s.caps.mail === false) ? '條件成立時通知會出現在「通知」頁。' : (s.me && s.me.email) ? '條件成立時寄信通知你。' : '條件成立時通知會出現在「通知」頁（綁定 Google 才會寄信）。',
+              // 寄不寄信看「Email 通知」卡（js/mailset.js）的設定：開了才說會寄
+              wMailNote: (s.caps && s.caps.mail === false) ? '條件成立時通知會出現在「通知」頁。' : (s.mailSet && s.mailSet.enabled) ? '條件成立時通知會出現在「通知」頁，也會寄 Email。' : '條件成立時通知會出現在「通知」頁；想收 Email 請在上方「Email 通知」設定信箱。',
+              ...(this.mailVals ? this.mailVals(s) : { msLoading: true }),
               pushSupported: (typeof window !== 'undefined') && 'PushManager' in window && 'serviceWorker' in navigator && 'Notification' in window,
               pushAvail: !!(s.caps && s.caps.push), pushOn: !!s.pushOn, pushBusy: !!s.pushBusy,
               pushBtn: s.pushBusy ? '處理中…' : (s.pushOn ? '關閉這台裝置的推播' : '開啟瀏覽器推播'),
@@ -9524,8 +9532,9 @@ class Component extends DCLogic {
               wEmpty: !(s.watches || []).length,
               wEventRows: (s.wEvents || []).slice(0, 10).map(e => ({
                 title: e.title || '', when: e.created_at ? this.ago(e.created_at * 1000) : '',
-                mailed: e.mailed_at ? '已寄出' : (e.mail_error ? '寄信失敗' : '待寄出'),
-                mailedFg: e.mailed_at ? 'var(--ok)' : (e.mail_error ? 'var(--bad)' : 'var(--text-3)'),
+                // mail_error 是 skip:… 表示刻意不寄（沒開 Email、類別關掉…），sending 是寄送中（見 worker/src/mail.js）
+                mailed: /^skip:/.test(e.mail_error || '') ? '僅站內' : e.mail_error === 'sending' ? '寄送中' : e.mail_error ? '寄信失敗' : e.mailed_at ? '已寄出' : (s.mailSet && s.mailSet.enabled) ? '待寄出' : '僅站內',
+                mailedFg: /^skip:|^sending$/.test(e.mail_error || '') ? 'var(--text-3)' : e.mail_error ? 'var(--bad)' : e.mailed_at ? 'var(--ok)' : 'var(--text-3)',
               })),
               wNoEvents: !(s.wEvents || []).length,
             };
