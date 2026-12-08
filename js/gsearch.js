@@ -193,9 +193,20 @@ function evIx() {
   if (IX.ev || !ST) return IX.ev || null;
   return (IX.ev = ST.events.map(e => { const alt = EVALT && EVALT.get(e[0]); return { e, alt: alt && alt !== e[1] ? alt : '', p: [F(e[1])].concat(alt ? [F(alt)] : []), s: [] }; }));
 }
+/* 劇情閱讀器裡不是「某一話」的入口：角色生日一覽、活動時間線，以及每位角色的個人劇情／卡片劇情／區域對話／主演活動
+   （搜「雫」「Shizuku」也會出現劇情組；搜「生日」「時間線」找得到那兩個分頁）。不用等劇情目錄載完 */
+const ST_TABS = [['bday', '角色生日一覽', '26 位角色的生日（依月份）、倒數，連到生日卡、生日卡劇情與生日池', '生日 生日一覽 生日月曆 月曆 birthday bday 誕生日 生日倒數'],
+  ['line', '活動劇情時間線', '活動劇情由舊到新排好，可依團體篩選（箱活／混活）', '時間線 時間軸 時序 timeline 年表 舊到新 從第一期 活動順序 劇情順序']];
+const CH_ST = [['self', '的個人劇情'], ['card', '的卡片劇情'], ['talk', '的區域對話'], ['ev', '主演的活動劇情']];
+function stTabIx() {
+  if (IX.stt) return IX.stt;
+  const out = ST_TABS.map(([tab, n, sub, kw]) => ({ t: 'tab', tab, title: n, sub, p: [F(n)], s: kw.split(' ').map(F) }));
+  charIx().forEach(C => { if (C.cid > 26) return; CH_ST.forEach(([w, t]) => out.push({ t: 'ch', w, cid: C.cid, title: C.full + ' ' + t, p: C.p, r: C.r })); });
+  return (IX.stt = out);
+}
 function stIx() {
-  if (IX.st || !ST) return IX.st || null;
-  const out = [], U = { light_sound: 'ln', idol: 'mmj', street: 'vbs', theme_park: 'wxs', school_refusal: 'n25', piapro: 'vs' };
+  if (IX.st || !ST) return IX.st || stTabIx();
+  const out = stTabIx().slice(), U = { light_sound: 'ln', idol: 'mmj', street: 'vbs', theme_park: 'wxs', school_refusal: 'n25', piapro: 'vs' };
   ST.events.forEach(e => e[4].forEach(ep => out.push({ k: 'event', e, ep, title: ep[1], p: [F(ep[1])] })));
   ST.units.forEach(u => u[1].forEach(c => c[3].forEach(ep => out.push({ k: 'unit', unit: U[u[0]] || 'vs', c, ep, title: ep[1], p: [F(ep[1])] }))));
   ST.special.forEach(sp => sp[3].forEach(ep => out.push({ k: 'special', sp, ep, title: ep[1], p: [F(ep[1])] })));
@@ -281,6 +292,15 @@ function openSong(id) {
 }
 function openStory(it) {
   const A = APP, ep = it.ep;
+  if (it.t === 'tab') { A.go('story', { patch: { stTab: it.tab, stEvent: 0, dbq: '', stEp: '', stL: -1 } }); return; }
+  if (it.t === 'ch') {
+    const sh = (A.charShort && A.charShort(it.cid)) || '';
+    if (it.w === 'self') { A.go('story', { patch: { stTab: 'self', stEvent: 0, dbq: '' } }); setTimeout(() => { const d = A.state.stories, sid = d && d.self[it.cid]; if (sid) A.stOpenRow({ kind: 'self', sid, abn: '', title: (it.title || '').replace(/ 的個人劇情$/, '') + ' 的個人劇情', sub: '個人劇情' }); }, 0); }
+    else if (it.w === 'card') A.go('story', { patch: { stTab: 'card', stChar: it.cid, stEvent: 0, dbq: '' } });
+    else if (it.w === 'talk') A.go('story', { patch: { stTab: 'talk', stTk: String(it.cid), stArea: 0, stEvent: 0, dbq: '' } });
+    else A.go('story', { patch: { stTab: 'event', stEvent: 0, dbq: sh } });
+    return;
+  }
   if (it.k === 'event') { A.go('story', { patch: { stTab: 'event', stEvent: it.e[0] } }); setTimeout(() => A.stOpenRow({ kind: 'event', sid: ep[2], abn: it.e[2], title: ep[1], sub: it.e[1] + ' 第 ' + ep[0] + ' 話' }), 0); }
   else if (it.k === 'unit') { A.go('story', { patch: { stTab: 'unit', stEvent: 0 } }); setTimeout(() => A.stOpenRow({ kind: 'unit', sid: ep[2], abn: it.c[1], title: ep[1], sub: ((A.UNITS[it.unit] || {}).n || '') + ' ' + ep[0] }), 0); }
   else { A.go('story', { patch: { stTab: 'special', stEvent: 0 } }); setTimeout(() => A.stOpenRow({ kind: 'special', sid: ep[2], abn: it.sp[2], title: ep[1], sub: it.sp[1] || '特別劇情' }), 0); }
@@ -338,7 +358,7 @@ const ROW = {
   card: it => { const c = it.c; return { tag: '卡片', tagBg: '#2f7fd8', main: c[7], sub: [RAR_N[c[2]] || '', it.ch ? it.ch.full : '', ATTR_N[c[3]] || ''].filter(Boolean).join('・'), run: () => APP.go('cards', { patch: { dbPick: { kind: 'card', id: c[0] } } }) }; },
   ev: it => { const e = it.e; return { tag: '活動', tagBg: '#d9822b', main: e[1] || ('第 ' + e[0] + ' 期'), sub: ['第 ' + e[0] + ' 期', it.alt, '活動資料'].filter(Boolean).join('・'), run: () => { APP.setState({ eiId: e[0], eiQ: '' }); APP.go('evinfo'); } }; },
   story: it => ({ tag: '劇情', tagBg: '#6b6fd6', main: it.title, run: () => openStory(it),
-    sub: it.k === 'event' ? '活動劇情・' + it.e[1] + '・第 ' + it.ep[0] + ' 話' : it.k === 'unit' ? '主線劇情・' + ((APP.UNITS[it.unit] || {}).n || '') + '・' + it.ep[0] : '特別劇情' + (it.sp[1] ? '・' + it.sp[1] : '') })
+    sub: it.t === 'tab' ? '劇情閱讀器・' + it.sub : it.t === 'ch' ? '劇情閱讀器' : it.k === 'event' ? '活動劇情・' + it.e[1] + '・第 ' + it.ep[0] + ' 話' : it.k === 'unit' ? '主線劇情・' + ((APP.UNITS[it.unit] || {}).n || '') + '・' + it.ep[0] : '特別劇情' + (it.sp[1] ? '・' + it.sp[1] : '') })
 };
 let expanded = new Set(), expQ = '';
 function compute(app, orig, q) {
@@ -400,7 +420,7 @@ function compute(app, orig, q) {
   lap('e');
   // 7) 劇情：活動劇情每一話、主線、特別劇情的標題
   const st = stIx();
-  if (st) st.forEach(it => { const sc = score(it, Q); if (sc) put('story', sc, ROW.story, it); });
+  if (st) st.forEach(it => { let sc = score(it, Q); if (sc && it.t === 'ch') sc = Math.min(sc, 29); if (sc) put('story', sc, ROW.story, it); });
   lap('t');
   // 8) 排序、分組、截斷、看更多
   const keys = Object.keys(groups).filter(g => groups[g].length);
