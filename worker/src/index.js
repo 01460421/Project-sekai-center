@@ -23,7 +23,8 @@ import { handleCar } from './car.js';
 import { handleApi } from './api.js';
 import { handleAdmin } from './admin.js';
 import { runWatches } from './watch.js';
-import { flushMail } from './mail.js';
+import { flushMail, mailTransport } from './mail.js';
+import { handleMailPublic } from './mailprefs.js';
 import { flushPush, pushEnabled } from './push.js';
 import { handleCal } from './cal.js';
 import { handleHaruki, handleHarukiBot, harukiLive } from './haruki.js';
@@ -409,6 +410,8 @@ export default {
     if (p === '/tele/weekly') return handleTeleWeekly(req, env, url, () => currentUser(req, env));
     /* 玩家榜線回報（群眾榜線）：POST 收一筆、GET 給這一期每個人最新的點（contrib.js） */
     if (p === '/contrib') return handleContrib(req, env, url);
+    /* 通知信裡的免登入連結：確認信箱、一鍵取消 Email 通知（含 Gmail 的 List-Unsubscribe-Post，見 mailprefs.js） */
+    if (p === '/mail/verify' || p === '/mail/unsub') return handleMailPublic(req, env, url);
     /* 練歌房：歌詞的繁中翻譯＋羅馬拼音（LRCLIB 的歌詞 id → AI 翻一次、存 D1，見 lyrics.js） */
     if (p === '/lyrics/tr') return handleLyrics(req, env, url);
     /* 練歌房：LRCLIB 沒有歌詞的歌，AI 聽遊戲版音檔辨識歌詞＋時間軸（見 lyrics.js 的 handleAsr） */
@@ -508,9 +511,9 @@ export default {
       }
       try { await runWatches(env); } catch (e) { console.error('runWatches', e && e.message); }
       try { await runDueTasks(env); } catch (e) { console.error('runDueTasks', e && e.message); }
-      /* 通知改成站內為主:沒設定 Resend 就不必每分鐘撈一次待寄清單。
-         事件寫進 events 的當下使用者在網站上就看得到了,寄信是額外的。 */
-      if (env.RESEND_API_KEY) {
+      /* 通知改成站內為主:沒設定寄信服務（Gmail 或 Resend）就不必每分鐘撈一次待寄清單。
+         事件寫進 events 的當下使用者在網站上就看得到了,寄信是額外的（見 mail.js）。 */
+      if (mailTransport(env)) {
         try { await flushMail(env); } catch (e) { console.error('flushMail', e && e.message); }
       }
       /* 瀏覽器推播：有設 VAPID 金鑰才跑；一人一輪只叮一次 */
