@@ -17,6 +17,10 @@
    · 最近搜尋：開了某一筆結果就記下搜尋字（localStorage 'sekai-gs-recent'，最多 8 筆），沒打字時列在最上面，可清除
    · 資料都是站上既有的索引，第一次打字才載：歌曲別名＋繁簡表（songsearch 那兩份）、卡片索引、劇情目錄（含活動名）、
      另一個伺服器的榜線資料庫只取活動名（台服看得到日文活動名、日服看得到台服譯名；兩服期數一致）
+   · 口語問題與音遊術語（INTENT）：「怎麼變強」「新手」「該抽哪個」直接給教學大全的「第一週新手」；AP、FC、定數、APD、B30 給 B30 產生器、
+     依難度排的歌曲清單與相關教學 —— 這一組永遠排第一（以前搜「怎麼變強」0 筆，搜「AP」先給 Android App）
+   · 短英文縮寫（2～3 個英數字，AP、FC、ick）只認完全符合與開頭符合，不做「包含」：AP 不再配到 Android App、Happy Birthday
+   · 找不到任何結果：不只剩要登入的「問小幫手」，另外列新手入門、教學大全搜這個字與熱門入口
    · 效能：連續打字時 debounce（90ms 內又打字就先沿用上一份結果），每次比對用 performance.now() 量，
      結果放在 window.__gsPerf（last／max／avg／n；base＝主程式原本那份、own＝這裡的比對、parts＝各組耗時，毫秒）；按 Enter 時若還在等，就立刻算好再交給原本的 Enter 處理 */
 
@@ -46,7 +50,13 @@ function mkQ(raw) {
   const toks = nf.split(/\s+/).map(norm).filter(Boolean);
   const k = toks.join('');
   const m = /^(?:第|#|ev|event)?\s*(\d{1,4})\s*(?:期)?$/i.exec(nf);
-  return { raw: String(raw || '').trim(), k, t: toS(k), toks: toks.map(x => [x, toS(x), /^[a-z0-9]{2,}$/.test(x) ? loose(x) : '']), r: /^[a-z0-9]{2,}$/.test(k) ? loose(k) : '', ev: m ? +m[1] : 0, one: k.length === 1 && !HAN.test(k) };
+  return { raw: String(raw || '').trim(), k, t: toS(k), toks: toks.map(x => [x, toS(x), /^[a-z0-9]{2,}$/.test(x) ? loose(x) : '']), r: /^[a-z0-9]{2,}$/.test(k) ? loose(k) : '', ev: m ? +m[1] : 0, one: k.length === 1 && !HAN.test(k),
+    sa: /^[a-z0-9]{2,3}$/.test(k) && /[a-z]/.test(k) };   // 短英文縮寫（AP、FC、ick）：不做「包含」比對
+}
+// 短縮寫在原文裡是不是一個完整的字（「Android App」裡的 ap 不算，「AP／FC」的 AP 算）
+function wordIn(t, Q) {
+  let x = String(t == null ? '' : t); try { x = x.normalize('NFKC'); } catch (e) {}
+  return new RegExp('(^|[^a-z0-9])' + Q.k + '([^a-z0-9]|$)', 'i').test(x);
 }
 // 一個欄位對整串關鍵字：4 完全符合、3 開頭、2 包含、0 沒有（單一個英數／假名只認完全與開頭，免得一個字母命中一大片）
 function lv(f, Q) {
@@ -54,7 +64,7 @@ function lv(f, Q) {
   if (!n) return 0;
   if (n === Q.k || (Q.t && s && s === Q.t)) return 4;
   if (n.startsWith(Q.k) || (Q.t && s && s.startsWith(Q.t))) return 3;
-  if (!Q.one && (n.includes(Q.k) || (Q.t && s && s.includes(Q.t)))) return 2;
+  if (!Q.one && !Q.sa && (n.includes(Q.k) || (Q.t && s && s.includes(Q.t)))) return 2;
   return 0;
 }
 const tokIn = (f, tk) => f[0].includes(tk[0]) || (!!tk[1] && !!f[1] && f[1].includes(tk[1]));
@@ -70,7 +80,7 @@ function score(it, Q) {
   if (it.k) for (const f of it.k) { const l = lv(f, Q); const v = l === 4 ? 35 : l === 3 ? 25 : l === 2 ? 16 : 0; if (v > b) b = v; }
   if (b) return b;
   if (it.s) for (const f of it.s) { const l = lv(f, Q); const v = l === 4 && it.x ? 24 : l ? 10 + l : 0; if (v > b) b = v; }
-  if (!b && Q.r && Q.r.length >= 2 && it.r && it.r.some(x => x.includes(Q.r))) b = 11;
+  if (!b && Q.r && Q.r.length >= 2 && it.r && it.r.some(x => Q.sa ? x === Q.r || x.startsWith(Q.r) : x.includes(Q.r))) b = 11;
   if (b) return b;
   if (Q.toks.length > 1) {   // 「ick 4星」：每個關鍵字各自命中某個欄位
     const all = [].concat(it.p, it.k || [], it.s || []);
@@ -183,9 +193,20 @@ function evIx() {
   if (IX.ev || !ST) return IX.ev || null;
   return (IX.ev = ST.events.map(e => { const alt = EVALT && EVALT.get(e[0]); return { e, alt: alt && alt !== e[1] ? alt : '', p: [F(e[1])].concat(alt ? [F(alt)] : []), s: [] }; }));
 }
+/* 劇情閱讀器裡不是「某一話」的入口：角色生日一覽、活動時間線，以及每位角色的個人劇情／卡片劇情／區域對話／主演活動
+   （搜「雫」「Shizuku」也會出現劇情組；搜「生日」「時間線」找得到那兩個分頁）。不用等劇情目錄載完 */
+const ST_TABS = [['bday', '角色生日一覽', '26 位角色的生日（依月份）、倒數，連到生日卡、生日卡劇情與生日池', '生日 生日一覽 生日月曆 月曆 birthday bday 誕生日 生日倒數'],
+  ['line', '活動劇情時間線', '活動劇情由舊到新排好，可依團體篩選（箱活／混活）', '時間線 時間軸 時序 timeline 年表 舊到新 從第一期 活動順序 劇情順序']];
+const CH_ST = [['self', '的個人劇情'], ['card', '的卡片劇情'], ['talk', '的區域對話'], ['ev', '主演的活動劇情']];
+function stTabIx() {
+  if (IX.stt) return IX.stt;
+  const out = ST_TABS.map(([tab, n, sub, kw]) => ({ t: 'tab', tab, title: n, sub, p: [F(n)], s: kw.split(' ').map(F) }));
+  charIx().forEach(C => { if (C.cid > 26) return; CH_ST.forEach(([w, t]) => out.push({ t: 'ch', w, cid: C.cid, title: C.full + ' ' + t, p: C.p, r: C.r })); });
+  return (IX.stt = out);
+}
 function stIx() {
-  if (IX.st || !ST) return IX.st || null;
-  const out = [], U = { light_sound: 'ln', idol: 'mmj', street: 'vbs', theme_park: 'wxs', school_refusal: 'n25', piapro: 'vs' };
+  if (IX.st || !ST) return IX.st || stTabIx();
+  const out = stTabIx().slice(), U = { light_sound: 'ln', idol: 'mmj', street: 'vbs', theme_park: 'wxs', school_refusal: 'n25', piapro: 'vs' };
   ST.events.forEach(e => e[4].forEach(ep => out.push({ k: 'event', e, ep, title: ep[1], p: [F(ep[1])] })));
   ST.units.forEach(u => u[1].forEach(c => c[3].forEach(ep => out.push({ k: 'unit', unit: U[u[0]] || 'vs', c, ep, title: ep[1], p: [F(ep[1])] }))));
   ST.special.forEach(sp => sp[3].forEach(ep => out.push({ k: 'special', sp, ep, title: ep[1], p: [F(ep[1])] })));
@@ -211,6 +232,49 @@ function pageIx() {
   return (IX.pg = out);
 }
 
+/* ---------- 口語問題與音遊術語：直接給答案頁（永遠排第一） ---------- */
+// 教學大全的「第一週新手」：打開那個分類（預設整篇展開），有指定題目就捲到那一題
+function tutScroll(key, n) {
+  setTimeout(() => {
+    const b = document.querySelector('[data-i="' + (window.CSS && CSS.escape ? CSS.escape(key) : key) + '"]');
+    if (b) { try { b.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { b.scrollIntoView(); } } else if ((n || 0) < 20) tutScroll(key, (n || 0) + 1);
+  }, 150);
+}
+const NB = q => () => { APP.go('tut', { patch: { tcat: 'newbie', tq: '', tOpen: {}, tutMore: false } }); if (q) tutScroll('newbie::' + q); };
+const TUT = (q, cat) => () => APP.go('tut', { patch: { tq: q, tcat: 'all', tOpen: { [cat + '::' + q]: 1 } } });
+const GO = (p, patch) => () => APP.go(p, patch ? { patch } : undefined);
+const SONGS_LV = ['歌曲清單（依難度排）', '依 MASTER 難度由高到低，點開歌曲看每個難度的定數', GO('songs', { ssort: 'master', sp: 1 })];
+const B30 = ['B30 產生器', '用 AP（All Perfect）／FC（Full Combo）成績與譜面定數，算出 Best 30 實效值圖卡', GO('b30')];
+const INTENT = [
+  ['新手 新人 萌新 入坑 剛入坑 新玩家 怎麼玩 入門 新手入門 新手教學 新手指南 新手攻略 變強 怎麼變強 如何變強 要怎麼變強 提升綜合力 綜合力怎麼提升 beginner newbie', [
+    ['新手入門', '第一週新手：遊戲在玩什麼、怎麼變強、每天該做什麼、火與水晶怎麼用', NB('')],
+    ['怎麼變強（綜合力是什麼）', '新手入門：練卡片等級、特訓、讀卡面劇情、區域道具、專精與技能等級', NB('怎麼變強（綜合力是什麼）')]]],
+  ['該抽哪個 抽哪個 抽哪池 該抽哪池 抽哪一池 抽哪個池 要不要抽 該不該抽 抽不抽 值不值得抽 卡池建議 抽卡建議 存石還是抽 水晶該存還是抽 哪個池', [
+    ['該抽哪種池', '新手入門：限定、Fes、生日、常駐差在哪，喜歡的角色再抽', NB('該抽哪種池')],
+    ['水晶該存還是抽', '新手入門：天井要幾抽、為什麼很多人存水晶等 Fes', NB('水晶該存還是抽')],
+    ['存石規劃', '未來一年每一池的 PU 卡，水晶收支推算到每池能存幾抽', GO('plan')]]],
+  ['每天該做什麼 每天要做什麼 每日 日常 每天做什麼', [['每天該做什麼', '新手入門：登入、挑戰 LIVE、把火用掉、參加活動', NB('每天該做什麼')]]],
+  ['火怎麼用 體力怎麼用 火是什麼 體力是什麼 livebonus', [['體力（火）怎麼用', '新手入門：每 30 分鐘回 1 個、燒幾個火倍率多少', NB('體力（火）怎麼用')]]],
+  ['名詞 術語 用語 黑話 名詞解釋 看不懂', [['名詞小辭典', '新手入門：PU、天井、火、綜合力、專精、榜線…一句話解釋', NB('名詞小辭典')]]],
+  ['ap fc allperfect fullcombo 全p 全連', [B30,
+    ['帳號分析', '填玩家 ID：各難度的 FC／AP 數、最容易補的下一首', GO('profile')],
+    ['La. 的初心者練習清單', '教學大全・音遊練習：從 FC 到 AP 的練習曲', TUT('La. 的初心者練習清單', 'rhythm')]]],
+  ['b30 best30 b39 實效值', [B30, SONGS_LV]],
+  ['定數 難度定數 譜面定數 constant', [SONGS_LV, B30]],
+  ['apd append 彩譜', [['什麼是彩譜（APD）', '教學大全：APPEND 難度是什麼、要幾指', TUT('什麼是彩譜（APD）', 'basic')], SONGS_LV, B30]],
+];
+let INTENT_IX = null;
+function intents(Q) {
+  if (!INTENT_IX) INTENT_IX = INTENT.map(([keys, rows]) => [keys.split(' ').map(norm).filter(Boolean), rows]);
+  const out = [], seen = new Set();
+  INTENT_IX.forEach(([keys, rows]) => {
+    // 英數字只認完全符合；中文詞可以包在稍長的問句裡（「我該抽哪個」），但不吃長句（「新手限定池」不算「新手」）
+    if (!keys.some(k => Q.k === k || (HAN.test(k) && k.length >= 2 && Q.k.includes(k) && Q.k.length <= k.length + 2))) return;
+    rows.forEach(r => { if (!seen.has(r[0])) { seen.add(r[0]); out.push(r); } });
+  });
+  return out;
+}
+
 /* ---------- 動作 ---------- */
 function clickData(attr) {   // gx.js／report.js 用 document 層級的 click 委派接 data-oshi／data-report：造一顆隱形按鈕點下去
   const b = document.createElement('button'); b.type = 'button'; b.setAttribute(attr, attr === 'data-oshi' ? '1' : 'gsearch'); b.style.cssText = 'position:fixed;left:-9999px;top:0';
@@ -228,6 +292,15 @@ function openSong(id) {
 }
 function openStory(it) {
   const A = APP, ep = it.ep;
+  if (it.t === 'tab') { A.go('story', { patch: { stTab: it.tab, stEvent: 0, dbq: '', stEp: '', stL: -1 } }); return; }
+  if (it.t === 'ch') {
+    const sh = (A.charShort && A.charShort(it.cid)) || '';
+    if (it.w === 'self') { A.go('story', { patch: { stTab: 'self', stEvent: 0, dbq: '' } }); setTimeout(() => { const d = A.state.stories, sid = d && d.self[it.cid]; if (sid) A.stOpenRow({ kind: 'self', sid, abn: '', title: (it.title || '').replace(/ 的個人劇情$/, '') + ' 的個人劇情', sub: '個人劇情' }); }, 0); }
+    else if (it.w === 'card') A.go('story', { patch: { stTab: 'card', stChar: it.cid, stEvent: 0, dbq: '' } });
+    else if (it.w === 'talk') A.go('story', { patch: { stTab: 'talk', stTk: String(it.cid), stArea: 0, stEvent: 0, dbq: '' } });
+    else A.go('story', { patch: { stTab: 'event', stEvent: 0, dbq: sh } });
+    return;
+  }
   if (it.k === 'event') { A.go('story', { patch: { stTab: 'event', stEvent: it.e[0] } }); setTimeout(() => A.stOpenRow({ kind: 'event', sid: ep[2], abn: it.e[2], title: ep[1], sub: it.e[1] + ' 第 ' + ep[0] + ' 話' }), 0); }
   else if (it.k === 'unit') { A.go('story', { patch: { stTab: 'unit', stEvent: 0 } }); setTimeout(() => A.stOpenRow({ kind: 'unit', sid: ep[2], abn: it.c[1], title: ep[1], sub: ((A.UNITS[it.unit] || {}).n || '') + ' ' + ep[0] }), 0); }
   else { A.go('story', { patch: { stTab: 'special', stEvent: 0 } }); setTimeout(() => A.stOpenRow({ kind: 'special', sid: ep[2], abn: it.sp[2], title: ep[1], sub: it.sp[1] || '特別劇情' }), 0); }
@@ -248,7 +321,7 @@ function setQ(v) {
 
 /* ---------- 組結果 ---------- */
 const G = {   // 組：[標題, 固定順序]
-  cmd: ['指令', 0], song: ['歌曲', 1], char: ['角色', 2], card: ['卡片', 3], ev: ['活動', 4], story: ['劇情', 5], page: ['頁面與功能', 6],
+  guide: ['建議', -1], cmd: ['指令', 0], song: ['歌曲', 1], char: ['角色', 2], card: ['卡片', 3], ev: ['活動', 4], story: ['劇情', 5], page: ['頁面與功能', 6],
   gacha: ['卡池', 7], epsong: ['選曲', 8], tut: ['教學', 9], preset: ['預設', 10], other: ['其他', 11]
 };
 const PAGE_TAGS = new Set(['開啟', '特別專案', '工具', '彩蛋', '展示', '動畫', '功能', '設定']);
@@ -285,7 +358,7 @@ const ROW = {
   card: it => { const c = it.c; return { tag: '卡片', tagBg: '#2f7fd8', main: c[7], sub: [RAR_N[c[2]] || '', it.ch ? it.ch.full : '', ATTR_N[c[3]] || ''].filter(Boolean).join('・'), run: () => APP.go('cards', { patch: { dbPick: { kind: 'card', id: c[0] } } }) }; },
   ev: it => { const e = it.e; return { tag: '活動', tagBg: '#d9822b', main: e[1] || ('第 ' + e[0] + ' 期'), sub: ['第 ' + e[0] + ' 期', it.alt, '活動資料'].filter(Boolean).join('・'), run: () => { APP.setState({ eiId: e[0], eiQ: '' }); APP.go('evinfo'); } }; },
   story: it => ({ tag: '劇情', tagBg: '#6b6fd6', main: it.title, run: () => openStory(it),
-    sub: it.k === 'event' ? '活動劇情・' + it.e[1] + '・第 ' + it.ep[0] + ' 話' : it.k === 'unit' ? '主線劇情・' + ((APP.UNITS[it.unit] || {}).n || '') + '・' + it.ep[0] : '特別劇情' + (it.sp[1] ? '・' + it.sp[1] : '') })
+    sub: it.t === 'tab' ? '劇情閱讀器・' + it.sub : it.t === 'ch' ? '劇情閱讀器' : it.k === 'event' ? '活動劇情・' + it.e[1] + '・第 ' + it.ep[0] + ' 話' : it.k === 'unit' ? '主線劇情・' + ((APP.UNITS[it.unit] || {}).n || '') + '・' + it.ep[0] : '特別劇情' + (it.sp[1] ? '・' + it.sp[1] : '') })
 };
 let expanded = new Set(), expQ = '';
 function compute(app, orig, q) {
@@ -301,8 +374,13 @@ function compute(app, orig, q) {
   const put = (g, sc, r, it) => { const L = groups[g] || (groups[g] = []); L.push({ sc, r, it, i: L.length }); };   // r：現成的列，或 (it) => 列
   // 1) 主程式原本的結果：指令、卡池、選曲、教學、預設照舊；功能／設定／特別專案併進「頁面與功能」；頁面、角色、歌曲、活動改用這裡的
   const seenMain = new Set();
+  // 0) 口語問題與音遊術語：答案頁排第一；也是頁面的（B30 產生器、存石規劃）下面就不再列一次
+  intents(Q).forEach(([main, sub, run], i) => { seenMain.add(main); put('guide', 60 - i / 100, { tag: '建議', tagBg: '#2fbf8f', main, sub, run }); });
+  const tutKw = {}; if (Q.sa) (s.tutQA || []).forEach(x => { tutKw[x.q] = x.q + ' ' + (x.kw || ''); });
   base.forEach((r, i) => {
     if (DROP_TAGS.has(r.tag)) return;
+    // 短英文縮寫：主程式是「包含」比對（AP 配到 Android App），這裡只留真的有這個字的
+    if (Q.sa && r.tag !== '指令' && !wordIn(r.main + ' ' + (r.sub || '') + ' ' + (r.tag === '教學' ? tutKw[r.main] || '' : ''), Q)) return;
     if (PAGE_TAGS.has(r.tag)) {
       if (seenMain.has(r.main)) return; seenMain.add(r.main);
       const al = /符合「([^」]*)」/.exec(r.sub || ''), alk = al ? norm(al[1]) : '';
@@ -325,7 +403,7 @@ function compute(app, orig, q) {
   const qq = SS ? SS.query(q) : null;
   songIx().forEach(it => {
     const x = it.x; let sc = score(it.tp, Q);
-    if (!sc) sc = score(it.ta, Q) || (SS && SS.hit(x.id, it.b, qq) ? 11 : 0);
+    if (!sc) sc = score(it.ta, Q) || (!Q.sa && SS && SS.hit(x.id, it.b, qq) ? 11 : 0);
     if (sc) put('song', sc, ROW.song, x);
   });
   lap('s');
@@ -342,14 +420,15 @@ function compute(app, orig, q) {
   lap('e');
   // 7) 劇情：活動劇情每一話、主線、特別劇情的標題
   const st = stIx();
-  if (st) st.forEach(it => { const sc = score(it, Q); if (sc) put('story', sc, ROW.story, it); });
+  if (st) st.forEach(it => { let sc = score(it, Q); if (sc && it.t === 'ch') sc = Math.min(sc, 29); if (sc) put('story', sc, ROW.story, it); });
   lap('t');
   // 8) 排序、分組、截斷、看更多
   const keys = Object.keys(groups).filter(g => groups[g].length);
   keys.forEach(g => groups[g].sort((a, b) => b.sc - a.sc || a.i - b.i));
   const lvOf = g => Math.min(4, Math.floor(groups[g][0].sc / 10));
-  keys.sort((a, b) => (a === 'cmd' ? -1 : b === 'cmd' ? 1 : 0) || lvOf(b) - lvOf(a) || G[a][1] - G[b][1]);
-  const out = [];
+  const top = g => g === 'guide' ? 2 : g === 'cmd' ? 1 : 0;
+  keys.sort((a, b) => top(b) - top(a) || lvOf(b) - lvOf(a) || G[a][1] - G[b][1]);
+  let out = [];
   keys.forEach(g => {
     const L = groups[g], n = L.length, open = expanded.has(g), lim = open ? 40 : CAP;
     L.slice(0, lim).forEach((x, j) => { const r = typeof x.r === 'function' ? x.r(x.it) : x.r; if (j === 0) { r._gh = G[g][0]; r._gn = n; } r._g = g; out.push(r); });
@@ -359,6 +438,7 @@ function compute(app, orig, q) {
       else out.push({ tag: '看更多', tagBg: '#8b93ac', main: open ? '收起' : '看更多（共 ' + n + ' 筆）', sub: open ? '' : '在這裡展開', run: () => { if (open) expanded.delete(g); else expanded.add(g); bump(''); }, _g: g, _gm: 1, _keep: 1 });
     }
   });
+  if (!out.length) out = notFound(Q);
   // 開了某一筆就記進最近搜尋（展開／收起不算）
   out.forEach(r => { if (r._keep || r._wrapped) return; const run = r.run; r._wrapped = 1; r.run = () => { recentAdd(Q.raw); return run(); }; });
   lap('o'); perf.parts = PT;   // 各段耗時（b 原本結果整理、p 頁面、s 歌曲、c 角色、d 卡片、e 活動、t 劇情、o 排序輸出）
@@ -367,6 +447,17 @@ function compute(app, orig, q) {
   perf.last = +ms.toFixed(2); perf.max = Math.max(perf.max, perf.last); perf.ownMax = Math.max(perf.ownMax || 0, perf.own);
   perf.avg = +((perf.avg * perf.n + ms) / (perf.n + 1)).toFixed(2); perf.n++;
   (perf.list = perf.list || []).push(perf.base + '+' + perf.own + (perf.inl > 1 ? '(ix ' + perf.inl + ')' : '')); if (perf.list.length > 40) perf.list.shift();   // 主程式原本那份＋這裡的比對（毫秒）
+  return out;
+}
+/* 一筆都沒有：以前只剩一顆要登入的「問小幫手」。改列新手入門、教學大全搜這個字、熱門入口，問小幫手放在中間 */
+function notFound(Q) {
+  const A = APP, q = Q.raw.slice(0, 30), P = id => (A.PAGES || {})[id] || [id, ''];
+  const out = [
+    { tag: '新手', tagBg: '#2fbf8f', main: '新手入門', sub: '怎麼變強、該抽哪種池、每天該做什麼，用白話講一次', run: NB('') },
+    { tag: '教學', tagBg: '#b8e561', main: '到教學大全搜「' + q + '」', sub: '教學大全', run: () => A.go('tut', { patch: { tq: q, tcat: 'all' } }) },
+    { tag: '小幫手', tagBg: '#6b7894', main: '問小幫手「' + q + '」', sub: '登入後可以用', run: () => A._cmdAsk() }
+  ].concat(['event', 'gacha', 'songs'].map(id => ({ tag: '熱門', tagBg: '#d9822b', main: P(id)[0], sub: P(id)[1], run: () => A.go(id) })));
+  out[0]._gh = '找不到符合的結果，可以先看這些'; out[0]._gn = 0;
   return out;
 }
 function emptyView(base) {

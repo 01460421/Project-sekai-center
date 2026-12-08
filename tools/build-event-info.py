@@ -24,6 +24,7 @@ eventExchangeSummaries（活動商店換到的卡＝活動獲取）、resourceBo
 """
 import json
 import pathlib
+import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -147,6 +148,10 @@ def main():
     rows = []
     for e in sorted(events, key=lambda x: x['id']):
         eid = e['id']
+        # 日服 master 混有測試活動（例：第3回チアフルカーニバルイベントテストイベント，素材名 event_cheerfutest*）：
+        # 不是正式期數，列進來會出現在近期活動、加成卡參考與期數判斷裡。跟 build-gachas-jp.py 等同一套判斷
+        if re.search(r'テスト|\btest\b', e.get('name') or '', re.I) or 'test' in (e.get('assetbundleName') or ''):
+            continue
         bl = bonus_of.get(eid, [])
         # 加成屬性：出現兩種以上就是全屬性 'all'（回憶活 Memories 五屬性都算）；加成角色：有指定屬性的列也算
         # （回憶活只有「角色＋屬性」的列，沒有單獨的角色列，以前只看單獨角色列 → 加成角色變成空的）

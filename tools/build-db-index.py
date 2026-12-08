@@ -171,6 +171,14 @@ def build_fixtures():
 
 
 # ---------------------------------------------------------------- 劇情目錄
+TEST_TITLE = __import__('re').compile(r'測試|测试|テスト|\btest\b', __import__('re').I)
+
+
+def is_test(title):
+    """營運留在 master 裡的內部測試條目（標題含「測試／テスト／test」）。"""
+    return bool(title and TEST_TITLE.search(str(title)))
+
+
 def build_stories():
     """劇情閱讀器只需要「有哪些章節、每章的 scenarioId 與素材路徑」；劇本本文另外從素材 CDN 抓。
     eventStories 587 KB、cardEpisodes 1.1 MB、actionSets 876 KB 都是為了報酬／解鎖條件才那麼大。"""
@@ -182,6 +190,11 @@ def build_stories():
     areas = get(f'{TC}/areas.json')
     specials = get(f'{TC}/specialStories.json')
     profiles = get(f'{TC}/characterProfiles.json')
+    try:   # 區域對話的解鎖條件（「觀看『○○』第8章」）；抓不到就不給，前端照樣能列
+        conds = {c['id']: c for c in get(f'{TC}/releaseConditions.json')}
+    except Exception as e:  # noqa: BLE001
+        print('releaseConditions 抓不到,區域對話不附解鎖來源:', e)
+        conds = {}
 
     st_events = []
     for st in sorted(ev_st, key=lambda x: -x['eventId']):
@@ -207,11 +220,23 @@ def build_stories():
         st_cards.setdefault(e['cardId'], []).append(['' if title == DEFAULT_TITLE.get(part) else title, e.get('scenarioId') or '', part[:1]])
     st_areas = [[a['id'], a.get('name') or '', a.get('areaType') or ''] for a in sorted(areas, key=lambda x: x['id'])]
     # 劇本檔名在鏡像站用 scenarioId（areatalk_…），舊資料只有 scriptId（as_…）；兩個都存，前端一個抓不到換另一個
-    st_talks = [[a['id'], a.get('areaId') or 0, a.get('characterIds') or [], a.get('scenarioId') or '', a.get('scriptId') or '']
+    # 第 6 欄：解鎖條件 id（ST_TALK_COND 查句子）；沒有條件（releaseConditionType=none）或查不到時是 0
+    talk_cond = {}
+
+    def cond_of(a):
+        c = conds.get(a.get('releaseConditionId') or 0)
+        if not c or (c.get('releaseConditionType') or 'none') == 'none' or not c.get('sentence'):
+            return 0
+        talk_cond[c['id']] = c['sentence'].strip()
+        return c['id']
+    st_talks = [[a['id'], a.get('areaId') or 0, a.get('characterIds') or [], a.get('scenarioId') or '', a.get('scriptId') or '', cond_of(a)]
                 for a in sorted(action_sets, key=lambda x: x['id']) if a.get('scenarioId') or a.get('scriptId')]
     st_special = []
     for sp in sorted(specials, key=lambda x: x['id']):
-        eps = sorted(sp.get('episodes') or [], key=lambda e: e.get('episodeNo') or 0)
+        # 營運的內部測試資料（「遷移測試用劇情_聯動的『世界』」）不是給玩家看的：不進目錄，列表與全站搜尋都看不到
+        eps = sorted([e for e in (sp.get('episodes') or []) if not is_test(e.get('title'))], key=lambda e: e.get('episodeNo') or 0)
+        if not eps or is_test(sp.get('title')):
+            continue
         st_special.append([sp['id'], sp.get('title') or '', sp.get('assetbundleName') or '',
                            [[e.get('episodeNo') or 0, e.get('title') or '', e.get('scenarioId') or '', e.get('assetbundleName') or ''] for e in eps]])
     st_self = {pf['characterId']: pf.get('scenarioId') or '' for pf in profiles if pf.get('scenarioId')}
@@ -222,11 +247,12 @@ def build_stories():
             'export const ST_AREAS=' + dump(st_areas) + ';\n'
             'export const ST_TALKS=' + dump(st_talks) + ';\n'
             'export const ST_SPECIAL=' + dump(st_special) + ';\n'
-            'export const ST_SELF=' + dump(st_self) + ';\n')
+            'export const ST_SELF=' + dump(st_self) + ';\n'
+            'export const ST_TALK_COND=' + dump({str(k): v for k, v in sorted(talk_cond.items())}) + ';\n')
     header = ('/* 由 tools/build-db-index.py 產生,勿手改。'
               ' ST_EVENTS=[活動id,名稱,劇情素材名,大綱,[[話數,標題,scenarioId]]] ST_UNITS=[[團,[[章,章素材名,章名,[[話標籤,標題,scenarioId]]]]]]'
-              ' ST_CARDS={卡id:[[標題(空=預設的「支線劇情（前篇／後篇）」),scenarioId,f/s]]} ST_AREAS=[[區域id,名稱,類型]] ST_TALKS=[[對話id,區域id,[角色id],scenarioId,scriptId]]'
-              ' ST_SPECIAL=[[id,標題,素材名,[[話數,標題,scenarioId,話素材名]]]] ST_SELF={角色id:scenarioId} */\n')
+              ' ST_CARDS={卡id:[[標題(空=預設的「支線劇情（前篇／後篇）」),scenarioId,f/s]]} ST_AREAS=[[區域id,名稱,類型]] ST_TALKS=[[對話id,區域id,[角色id],scenarioId,scriptId,解鎖條件id(0=無)]]'
+              ' ST_SPECIAL=[[id,標題,素材名,[[話數,標題,scenarioId,話素材名]]]] ST_SELF={角色id:scenarioId} ST_TALK_COND={解鎖條件id:句子} */\n')
     print(f'劇情目錄:活動 {len(st_events)}、主線章 {sum(len(u[1]) for u in st_units)}、卡片 {len(st_cards)}、區域對話 {len(st_talks)}、特別 {len(st_special)}、個人 {len(st_self)}')
     return write_if_changed(OUT_ST, header, body)
 

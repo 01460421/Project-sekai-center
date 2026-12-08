@@ -41,12 +41,16 @@ jobs:
         run: node worker/test/stale.mjs
       - name: 後台系統健康（ok 判斷、migration 偵測、金鑰只回有無；D1 用 node:sqlite 模擬）
         run: node worker/test/health.mjs
+      - name: Email 通知（Gmail API／Resend 選擇、RFC 2822 與標題編碼、驗證與退訂連結、不重寄；D1 用 node:sqlite 模擬、Google 用假 fetch）
+        run: node worker/test/mail.mjs
       - name: Haruki 專區的純函式（角色任務 EXP、目前隊伍、compact 展開）
         run: node tests/haruki-zone.mjs
       - name: 壓縮檔與戳記是否過期（不改檔，過期就失敗）
         run: python3 tools/stamp-assets.py --check
       - name: 外站圖片都要帶 referrerpolicy（素材庫對帶 Referer 的請求回 403）
         run: node tests/img-referrer.mjs
+      - name: 動態 import('…') 的目標檔要存在（pg-*.js 這類真正的 module 寫 './js/x.js' 會變成 /js/js/x.js 404）
+        run: node tests/dyn-import.mjs
       - name: 給爬蟲看的 share/ 預覽頁與 PAGES 表一致、圖都存在、vercel.json 是合法 JSON
         run: node tests/share-pages.mjs
       - name: vercel.json 的回應標頭不能擋到站上要用的功能（Permissions-Policy 麥克風／全螢幕…、X-Frame-Options、CSP 的外部網域；本機 http.server 沒有這些標頭測不到）
