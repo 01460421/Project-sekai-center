@@ -44,6 +44,7 @@ const BUDGET = [
   ['js/tabbar.js', 9, '分頁籤選單：不橫滑、手機格子＋收合條、圖示與分組（js/gx.js 開站後載）'],
   ['js/rate.js', 14, '全站滿意度評分：自動詢問的小卡、評分表單（js/gx.js 開站後載）'],
   ['js/admrate.js', 6, '後台「滿意度」分頁的統計（只有管理員打開那個分頁才載）'],
+  ['js/mailset.js', 3, '「我的帳號」的 Email 通知設定（進「我的帳號」才載）'],
   ['sw.js', 6, 'Service worker'],
   ['data/stamps.js', 8, '資料檔戳記（每次開站都抓）'],
   ['data/songs-index.js', 40, '歌曲索引（歌曲頁）'],

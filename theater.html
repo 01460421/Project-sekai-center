@@ -250,7 +250,7 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
 @media (prefers-reduced-motion:reduce){body::before{animation:none}.evsel .live i{animation:none}.loading i::after{animation:none}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
-<link rel="stylesheet" href="./css/polish.css?v=4864121675">
+<link rel="stylesheet" href="./css/polish.css?v=997b339e14">
 </head>
 <body>
 <canvas id="stage" tabindex="0" aria-label="脈動牆：橫軸是活動時間、縱軸是名次，每一點是一局"></canvas>
@@ -337,7 +337,9 @@ const rgba = (c, a) => { const [r, g, b] = hex2rgb(c); return `rgba(${r},${g},${
 const num = n => Math.round(n).toLocaleString('en-US');
 const wan = n => n >= 1e8 ? (n / 1e8).toFixed(2) + ' 億' : n >= 1e4 ? (n / 1e4).toFixed(n >= 1e6 ? 0 : 1) + ' 萬' : num(n);
 const pad2 = n => String(n).padStart(2, '0');
-const twDate = sec => { const d = new Date((sec + TW) * 1000); return { y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes(), s: d.getUTCSeconds(), day: d.getUTCDay() }; };
+/* 時刻一律照看的人所在時區顯示，跟主站（首頁「結算時間」、排名頁）同一套。以前固定加 8 小時：資料本身已是 UTC 時間戳，
+   不在台灣時區的人（瀏覽器 UTC）主站寫 12:59 結算、這裡卻寫 20:59。只有分享圖（OG，伺服器端截圖）固定用台灣時間。 */
+const twDate = sec => { const d = new Date((sec + (OG ? TW : 0)) * 1000), L = !OG; return { y: L ? d.getFullYear() : d.getUTCFullYear(), mo: (L ? d.getMonth() : d.getUTCMonth()) + 1, d: L ? d.getDate() : d.getUTCDate(), h: L ? d.getHours() : d.getUTCHours(), mi: L ? d.getMinutes() : d.getUTCMinutes(), s: L ? d.getSeconds() : d.getUTCSeconds(), day: L ? d.getDay() : d.getUTCDay() }; };
 const fmtClock = sec => { const d = twDate(sec); return pad2(d.h) + ':' + pad2(d.mi); };
 const fmtDate = sec => { const d = twDate(sec); return d.mo + '/' + d.d; };
 const twMidnight = sec => { const d = twDate(sec); return sec - (d.h * 3600 + d.mi * 60 + d.s); };
@@ -619,7 +621,7 @@ function renderPanel() {
   const dbE = dbEvent(e.id);
   panel.innerHTML = `
     <h2>${esc(e.name || '第 ' + e.id + ' 期')}</h2>
-    <div class="sub">第 ${e.id} 期${dbE ? ' · ' + esc(dbE.type || '') + (dbE.chara && dbE.chara !== dbE.type ? ' · ' + esc(dbE.chara) : '') : ''}${S.live ? ' · 進行中' : ''}</div>
+    <div class="sub">第 ${e.id} 期${dbE ? ' · ' + esc(dbE.type || '') + (dbE.chara && dbE.chara !== dbE.type ? ' · ' + esc(dbE.chara) : '') : ''}${S.live ? ' · 進行中' : e.end && e.end <= Date.now() / 1000 ? ' · 已結算' : ''}</div>
     <div class="when"><b>${pad2(d.h)}:${pad2(d.mi)}</b><span>第 ${day} 天 · ${d.mo}/${d.d}</span></div>
     <div class="prog"><i style="width:${pct}%"></i><em style="left:${pct}%"></em></div>
     <div class="rule"></div>
@@ -831,7 +833,9 @@ if (document.fonts && document.fonts.load) Promise.all(['600 12px "Cormorant Gar
   const ids = []; for (let id = Math.max(176, curId - 8); id <= curId; id++) ids.push(id);
   const avail = await Promise.all(ids.map(id => fetchJson(GAMES + '/games?ev=' + id + '&uidx=-1').then(d => (d.users || []).length > 0).catch(() => false)));
   const list = ids.filter((id, i) => avail[i]);
-  const sel = $('#ev'); sel.innerHTML = list.slice().reverse().map(id => { const e = EVENTS.get(id) || {}; return `<option value="${id}">第 ${id} 期 · ${esc(e.name || '')}${id === curId ? '（進行中）' : ''}</option>`; }).join('');
+  /* 「進行中」跟首頁同一個判斷：現在還沒到 aggregate_at（結算時間）。以前看追蹤器 /status 的期數，結算後到下期開始前一直寫進行中 */
+  const nowS = Date.now() / 1000, tag = e => e.start > nowS ? '（未開始）' : e.end > nowS ? '（進行中）' : '（已結算）';
+  const sel = $('#ev'); sel.innerHTML = list.slice().reverse().map(id => { const e = EVENTS.get(id) || {}; return `<option value="${id}">第 ${id} 期 · ${esc(e.name || '')}${id === curId && e.end ? tag(e) : ''}</option>`; }).join('');
   if (!list.length) { loadingMsg('追蹤器目前沒有任何逐場紀錄'); return; }
   const want = +q.get('e'); const id = list.includes(want) ? want : list[list.length - 1]; sel.value = id;
   if (q.get('m') === 'rhythm') setMode('rhythm');

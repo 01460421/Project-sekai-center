@@ -32,6 +32,8 @@ import {
   addEvent, aiUsageRows, aiOpsToday, createOp, touchOp, twDayStart,
   addPushSub, deletePushSub, countPushSubs } from './db.js';
 import { pushEnabled, ensurePushSchema } from './push.js';
+import { mailTransport } from './mail.js';
+import { handleMailApi } from './mailprefs.js';
 import { cleanDesignBody, buildDesignMessages, parseDesign } from './mysekai.js';
 import { sanitizeNote, fetchProfile, makeNonce, wordHasNonce, approveOnExists } from './review.js';
 
@@ -412,10 +414,10 @@ export async function handleApi(req, env, url, user) {
        前端不必跟著改。不需要核准就能看,讓人先知道能訂什麼再決定要不要申請。 */
     if (p === '/api/watch-kinds') {
       if (m !== 'GET') return out({ error: 'method_not_allowed' }, 405);
-      /* 一併回報站方的能力狀態：沒設定 Resend 就寄不出信,訂閱會建立成功但
+      /* 一併回報站方的能力狀態：沒設定寄信服務（Gmail 或 Resend）就寄不出信,訂閱會建立成功但
          沒有人收得到通知。與其讓使用者等一封永遠不來的信,不如在介面上講明。 */
       return out({ kinds: WATCH_KINDS, capabilities: {
-        mail: !!env.RESEND_API_KEY,
+        mail: !!mailTransport(env),
         ai: !!env.ANTHROPIC_API_KEY,
         discord: !!env.DISCORD_CLIENT_ID,
         push: pushEnabled(env),
@@ -439,6 +441,9 @@ export async function handleApi(req, env, url, user) {
       return await withNewSession(env, await bumpSessionVer(env.DB, user.id),
         async fresh => out({ ok: true, user: Object.assign(shapeUser(fresh), await loginMethods(env, fresh)) }));
     }
+
+    /* ---------- Email 通知設定（任何登入的帳號都能設；見 mailprefs.js） ---------- */
+    if (p === '/api/mail' || p.startsWith('/api/mail/')) return await handleMailApi(req, env, url, user, out, readJson);
 
     /* ---------- QQ 解綁（依群 id；同一個群的身分一起解除） ---------- */
     if (p === '/api/qq/unlink') {

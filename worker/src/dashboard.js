@@ -16,6 +16,7 @@
 
 import { corsHeaders, preflight } from './cors.js';
 import { WATCH_KINDS } from './watch.js';
+import { mailTransport, mailStatus } from './mail.js';
 
 /* 台北時區。「今日」對台服玩家來說是 UTC+8 的今日，用 UTC 分日會讓每天早上八點前
    的資料被算到前一天去。JS 這邊的位移量與 SQL 裡的 '+8 hours' 必須永遠一致，
@@ -183,7 +184,7 @@ async function overview(db) {
         SUM(date(created_at,'unixepoch','+8 hours') = date('now','+8 hours')) AS today,
         SUM(created_at >= ?)        AS last_7d,
         SUM(mailed_at IS NULL)      AS unmailed,
-        SUM(mail_error IS NOT NULL AND mail_error <> '') AS failed
+        SUM(mail_error IS NOT NULL AND mail_error <> '' AND mail_error NOT LIKE 'skip:%') AS failed
       FROM events`, d7),
 
     firstRow(db, `SELECT COUNT(*) AS total,
@@ -470,7 +471,7 @@ async function aiAudit(db, url) {
 
    ok 的規則（前端 js/admhealth.js 依同樣的規則把出問題的項目排到最前面）：
    - D1 有綁上（capabilities.db）
-   - 寄信佇列沒有積壓：只在有設 RESEND_API_KEY 時才算。cron 只在有金鑰時才跑 flushMail，
+   - 寄信佇列沒有積壓：只在有設寄信服務（Gmail 或 Resend）時才算。cron 只在有設時才跑 flushMail，
      沒設金鑰時通知本來就只在站內，未寄出的事件會一直累積——以前把它也算進積壓，ok 就永遠是 false。
    - 最近 TASK_FAIL_WINDOW_S 內沒有失敗的排程任務（以前是「歷來」失敗筆數，一筆失敗就永遠回不來）
    - 沒有到期很久還沒被執行的任務（cron 停了）
@@ -494,7 +495,7 @@ export async function health(db, env) {
     firstRow(db, `SELECT MIN(created_at) AS oldest, MAX(created_at) AS newest,
         SUM(mailed_at IS NULL AND no_mail = 0) AS unmailed,
         MIN(CASE WHEN mailed_at IS NULL AND no_mail = 0 THEN created_at END) AS oldest_unmailed,
-        SUM(mail_error IS NOT NULL AND mail_error <> '') AS mail_failed
+        SUM(mail_error IS NOT NULL AND mail_error <> '' AND mail_error NOT LIKE 'skip:%') AS mail_failed
       FROM events`),
 
     safe(firstRow(db, `SELECT SUM(status='failed') AS failed, SUM(status='pending') AS pending,
@@ -517,12 +518,13 @@ export async function health(db, env) {
 
   /* 只回「有沒有設定」，永遠不回值本身——後台頁面被截圖外流的機率
      遠高於資料庫被拖走，金鑰不該有機會出現在畫面上。
-     mail 只看 RESEND_API_KEY：MAIL_FROM 沒設時 mail.js 會用預設寄件人，cron 也只看金鑰決定要不要寄。 */
+     mail：有沒有可用的寄信方式（Gmail API 四項都設了，或有 RESEND_API_KEY），跟 cron 決定要不要寄的條件一樣。 */
   const capabilities = {
     db: !!env.DB,
     tracker: !!env.TRACKER,
     session: !!env.SESSION_SECRET,
-    mail: !!env.RESEND_API_KEY,
+    mail: !!mailTransport(env),
+    gmail: mailTransport(env) === 'gmail',
     ai: !!env.ANTHROPIC_API_KEY,
     gemini: !!env.GEMINI_API_KEY,
     google_login: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
@@ -574,6 +576,8 @@ export async function health(db, env) {
       })),
     },
     capabilities,
+    // 寄信方式、今日寄出、最近錯誤（mail.js 的 mailStatus；只回名稱與遮罩過的寄件地址，不回金鑰）
+    mail: await mailStatus(Object.assign({}, env, { DB: db })).catch(() => null),
     ok: capabilities.db && !backlog && failedRecent === 0 && stalled === 0 && missing.length === 0,
   };
 }

@@ -2315,7 +2315,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             const m=[1,2,3,4].map(i=>+(document.getElementById('member'+i)?.value)||0);
             const mult = (leader + 100 + m.reduce((a,b)=>a+b,0)/5) / 100;
             document.getElementById('resultValue').textContent = '×' + mult.toFixed(2);
-            document.getElementById('resultFormula').textContent = `[${leader}+100+(${m.join('+')}÷5)÷100=${mult.toFixed(2)}`;
+            // 括號要跟實際算法一致：隊員四張先加總再 ÷5，整個方括號再 ÷100；實效值（共用設定填的那個 %）＝推隊倍率 − 100%
+            document.getElementById('resultFormula').textContent = `[${leader}+100+(${m.join('+')})÷5]÷100=${mult.toFixed(2)}（實效值 ${Math.round((mult - 1) * 1000) / 10}%）`;
         }
 
         // ========== 初始化 ==========

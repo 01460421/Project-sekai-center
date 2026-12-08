@@ -29,16 +29,15 @@ img[data-logo-mat]:not([data-ok]){background:url(${LOGO}) center/contain no-repe
 `;
 
 /* ---------- 計算中心的數字欄 ---------- */
-// [最小, 最大, 間隔, 鍵盤]：綜合力目前頂標隊伍約 35 萬；活動加成含 WL、角色加成也不會破千；技能倍率＝時效值，1～2.88
-const RULES = { power: [0, 400000, 1, 'numeric'], bonus: [0, 1000, 1, 'numeric'], skill: [1, 2.88, 0.01, 'decimal'], s6: [1, 2.88, 0.01, 'decimal'], life: [0, 1000, 1, 'numeric'] };
-const CLAMPED = { skill: 1, s6: 1 };   // 這兩欄主程式會夾到上限（js/app.js 的 onField），其他欄照算、只提醒
+// [最小, 最大, 間隔, 鍵盤]：綜合力目前頂標隊伍約 35～40 萬（留到 50 萬）；活動加成含 WL、角色加成也不會破千；
+// 實效值以 % 填（203＝203%），上限 288%；每場間隔 0～600 秒。超出範圍主程式會夾回（js/app.js 的 onField，範圍要跟這裡一致），這裡講清楚夾成多少
+const RULES = { power: [0, 500000, 1, 'numeric'], bonus: [0, 1000, 1, 'numeric'], skill: [0, 288, 1, 'decimal'], s6: [0, 288, 1, 'decimal'], life: [0, 1000, 1, 'numeric'], interval: [0, 600, 1, 'numeric'] };
 function noteFor(inp) {
   const k = inp.dataset.k, r = RULES[k], raw = inp.value;
   if (raw === '') return tr('空白會以 0 計算');
   const v = +raw;
   if (!isFinite(v)) return '';
-  if (v > r[1]) return CLAMPED[k] ? fill('已依上限 {0} 計算', r[1]) : fill('超過常見範圍（上限約 {0}），請確認有沒有多打一個 0', r[1].toLocaleString());
-  if (v < r[0]) return fill('不能小於 {0}', r[0]);
+  if (v > r[1] || v < r[0]) return fill('需介於 {0}～{1}，已以 {2} 計算', r[0].toLocaleString(), r[1].toLocaleString(), (v > r[1] ? r[1] : r[0]).toLocaleString());
   return '';
 }
 function showNote(inp) {
@@ -48,7 +47,7 @@ function showNote(inp) {
   if (!el) { el = document.createElement('small'); el.className = 'fg-note'; el.setAttribute('role', 'status'); el.id = 'fg-' + inp.dataset.k; inp.insertAdjacentElement('afterend', el); }
   if (el.textContent !== msg) el.textContent = msg;
   inp.setAttribute('aria-describedby', el.id);
-  inp.setAttribute('aria-invalid', /上限|小於|超過|limit|exceed|less/i.test(msg) ? 'true' : 'false');
+  inp.setAttribute('aria-invalid', /介於|上限|小於|超過|between|limit|exceed|less|範囲|以上/i.test(msg) ? 'true' : 'false');
 }
 function guardInputs() {
   if (page() !== 'calc') return;
