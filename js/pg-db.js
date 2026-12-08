@@ -72,7 +72,9 @@ export function pgDbMembers() {
         out.cdSortChips = [['new', '最新優先'], ['old', '最舊優先'], ['id', '依編號'], ['pow', '綜合力高→低'], ['powA', '綜合力低→高'], ['sk', '技能效果高→低'], ['skA', '技能效果低→高']].map(x => Object.assign({ v: x[0], n: x[1] }, chip((s.cdSort || 'new') === x[0], 'var(--accent-deep)')));
         this._dbNav = { kind: 'card', ids: all.map(r => r[0]) };
         // srcset：縮圖只有 128px，2x 以上螢幕改用中尺寸卡面
-      out.cdRows = page(all, 48).map(r => ({ id: r[0], name: this.zh(r[7]), fut: this.cardFut(r[0]), img: this.cardImg(r[8], r[2]), srcset: this.cardImg(r[8], r[2]) + ' 1x, ' + this.cardMid(r[8], r[2] === 3 || r[2] === 4) + ' 2x', sub: charOf(r[1])[1] + (byPow && pow(r[0]) ? ' · ' + this.n(pow(r[0])) : '') + (bySk && sk(r[0]) ? ' · 技能最高 ' + sk(r[0]) + '%' : ''), rar: RAR[r[2]] || '', attr: ATTR[r[3]] ? ATTR[r[3]][1] : '', attrIc: this.attrIc(r[3]), attrBg: ATTR[r[3]] ? ATTR[r[3]][2] : '#888', attrFg: this.fgOn(ATTR[r[3]] ? ATTR[r[3]][2] : '#888'), color: this.CHARA_COLOR[r[1]] || '#888' }));
+      if (!this._own) this.ownLoad();   // 「已持有」跟收集率、存石規劃同一份（sekai-cards-own）
+      const own = this.ownSet();
+      out.cdRows = page(all, 48).map(r => ({ id: r[0], own: own.has(r[0]), ownLbl: (own.has(r[0]) ? '取消已持有：' : '標為已持有：') + this.zh(r[7]), name: this.zh(r[7]), fut: this.cardFut(r[0]), img: this.cardImg(r[8], r[2]), srcset: this.cardImg(r[8], r[2]) + ' 1x, ' + this.cardMid(r[8], r[2] === 3 || r[2] === 4) + ' 2x', sub: charOf(r[1])[1] + (byPow && pow(r[0]) ? ' · ' + this.n(pow(r[0])) : '') + (bySk && sk(r[0]) ? ' · 技能最高 ' + sk(r[0]) + '%' : ''), rar: RAR[r[2]] || '', attr: ATTR[r[3]] ? ATTR[r[3]][1] : '', attrIc: this.attrIc(r[3]), attrBg: ATTR[r[3]] ? ATTR[r[3]][2] : '#888', attrFg: this.fgOn(ATTR[r[3]] ? ATTR[r[3]][2] : '#888'), color: this.CHARA_COLOR[r[1]] || '#888' }));
         if (!s.cdFut && nFut && out.dbCount && all.length) out.dbCount += '（另有 ' + nFut + ' 張台服未上線）';
         const r = pick('card') != null ? cards.find(x => x[0] === pick('card')) : null;
         if (r) {
@@ -121,7 +123,7 @@ export function pgDbMembers() {
 
       if (p === 'story') {
         const d = s.stories, rd = s.rd;
-        Object.assign(out, { stEventRows: [], stEpRows: [], stCardRows: [], stTalkRows: [], stSelfRows: [], stCharChips: [], stAreaChips: [], stHasBack: false, stBackLabel: '', stOutline: '', rdLines: [], rdTitle: '', rdSub: '', rdKind: '', rdBusy: false, rdErr: '', rdHasErr: false, rdCount: '' });
+        Object.assign(out, { stEpBox: s.stTab !== 'unit', stEventRows: [], stFutRows: [], stFutHas: false, stUnitGroups: [], stEpRows: [], stCardRows: [], stTalkRows: [], stSelfRows: [], stCharChips: [], stAreaChips: [], stHasBack: false, stBackLabel: '', stOutline: '', rdLines: [], rdTitle: '', rdSub: '', rdKind: '', rdBusy: false, rdErr: '', rdHasErr: false, rdCount: '' });
         const TABS = [['event', '活動劇情'], ['unit', '主線劇情'], ['card', '卡片劇情'], ['talk', '區域對話'], ['self', '個人劇情'], ['special', '特別劇情']];
         out.stTabs = TABS.map(t => Object.assign({ v: t[0], n: t[1] }, chip(s.stTab === t[0])));
         // 個人劇情也留著搜尋框（篩角色名），切分頁時版面不會跳
@@ -148,12 +150,21 @@ export function pgDbMembers() {
           const chars = s.rateChars || [];
           if (s.stTab === 'event') {
             if (!s.stEvent) {
-              const all = d.events.filter(e => hit(e[1], e[3]));
+              const all0 = d.events.filter(e => hit(e[1], e[3]));
               // 期數與開始日期（event-info 的第 6 欄）；讀過的話數
               const evStart = {}; ((s.evInfo && s.evInfo.ev) || []).forEach(r => { evStart[r[0]] = r[5]; });
-              out.stEventRows = page(all, 30, true).map(e => { const rn = e[4].filter(ep => readSet.has(ep[2])).length;
+              /* 台服還沒開的期數（開始日在未來，日期是預測）是劇透：預設列表從台服最新已開那期開始，
+                 未來的收進下面「台服尚未開放（劇透注意）」摺疊區（日服模式沒有這個問題，不分） */
+              const futEv = e => this.SRV !== 'jp' && evStart[e[0]] > Date.now();
+              const all = all0.filter(e => !futEv(e)), fut = all0.filter(futEv).sort((a, b) => (evStart[a[0]] - evStart[b[0]]) || (a[0] - b[0]));
+              const evRow = e => { const rn = e[4].filter(ep => readSet.has(ep[2])).length;
                 // 開始日在未來＝台服還沒開（日期是預測）：標「台服預計」，點進去讀到的是日文原文
-              return { id: e[0], name: this.zh(e[1]) || ('活動 #' + e[0]), outline: e[3], n: [e[4].length + ' 話', rn ? '已讀 ' + rn + ' / ' + e[4].length : ''].filter(Boolean).join(' · '), meta: ['第 ' + e[0] + ' 期', !evStart[e[0]] ? '' : evStart[e[0]] > Date.now() ? '台服預計 ' + this.dbDate(evStart[e[0]]) : this.dbDate(evStart[e[0]])].filter(Boolean).join(' · '), img: this.ASSET + '/event/' + e[2].replace(/_story$/, '') + '/logo/logo.webp' }; });
+              return { id: e[0], name: this.zh(e[1]) || ('活動 #' + e[0]), outline: e[3], n: [e[4].length + ' 話', rn ? '已讀 ' + rn + ' / ' + e[4].length : ''].filter(Boolean).join(' · '), meta: ['第 ' + e[0] + ' 期', !evStart[e[0]] ? '' : evStart[e[0]] > Date.now() ? '台服預計 ' + this.dbDate(evStart[e[0]]) : this.dbDate(evStart[e[0]])].filter(Boolean).join(' · '), img: this.ASSET + '/event/' + e[2].replace(/_story$/, '') + '/logo/logo.webp' }; };
+              out.stEventRows = page(all, 30, true).map(evRow);
+              out.stFutHas = fut.length > 0; out.stFutOpen = !!s.stFutOpen;
+              out.stFutLabel = this.fmt('台服尚未開放（劇透注意）· {0} 期', fut.length) + (s.stFutOpen ? ' ▴' : ' ▾');
+              out.stFutRows = s.stFutOpen ? fut.map(evRow) : [];
+              if (!all.length && fut.length) { out.dbEmpty = false; out.dbCount = this.fmt('台服已開的期數沒有符合的，另有 {0} 期在上方「台服尚未開放」', fut.length); }
               out.stFindTip = '想找某句台詞？點進一期活動或切到「主線劇情」，就能在那幾話裡搜尋台詞。';
               out.stHasBack = false;
             } else {
@@ -168,10 +179,18 @@ export function pgDbMembers() {
           if (s.stTab === 'unit') {
             const rows = [];
             d.units.forEach(u => { const key = { light_sound: 'ln', idol: 'mmj', street: 'vbs', theme_park: 'wxs', school_refusal: 'n25', piapro: 'vs' }[u[0]] || 'vs';
-              u[1].forEach(c => c[3].forEach(ep => rows.push({ unit: this.UNITS[key].n, color: this.UNITS[key].c, label: ep[0], title: ep[1], kind: 'unit', sid: ep[2], abn: c[1], sub: this.UNITS[key].n + ' ' + ep[0] }))); });
+              u[1].forEach(c => c[3].forEach(ep => rows.push({ uk: key, unit: this.UNITS[key].n, color: this.UNITS[key].c, label: ep[0], title: ep[1], kind: 'unit', sid: ep[2], abn: c[1], sub: this.UNITS[key].n + ' ' + ep[0] }))); });
             const all = rows.filter(r => hit(r.title, r.unit, r.label));
-            out.stEpRows = page(all, 60, true);
             this._stNav = all; out.stEpAll = all;   // 台詞搜尋與上一話／下一話用完整清單，不用分頁後的
+            /* 依團體分組（團徽＋團名，可摺疊）：以前是一串「第1章 …」不知道哪幾章是哪一團。預設收合，點開自己喜歡的團；有搜尋字時有結果的團自動展開 */
+            const op = s.stUnitOpen || {};
+            out.stUnitGroups = this.UNIT_OF.map(k => {
+              const U = this.UNITS[k] || {}, rs = all.filter(r => r.uk === k), rn = rs.filter(r => readSet.has(r.sid)).length, open = q ? rs.length > 0 : !!op[k];
+              rs.forEach(r => { r.read = readSet.has(r.sid) ? '✓' : ''; r.readLbl = r.read ? '已讀' : ''; });
+              return { k, name: U.full || U.n || k, color: U.c || 'var(--accent)', logo: 'img/unit/' + k + '.webp', open, rows: open ? rs : [], meta: rs.length + ' 話' + (rn ? ' · 已讀 ' + rn : ''), mark: open ? '▴' : '▾' };
+            }).filter(g => g.rows.length || !q && all.some(r => r.uk === g.k));
+            const opRows = [].concat(...out.stUnitGroups.map(g => g.rows)); if (opRows.length) out.stEpAll = opRows;   // 台詞搜尋：有展開的團就搜那幾團
+            out.dbCount = all.length ? this.fmt('共 {0} 話 · 點團名展開', this.n(all.length)) : out.dbCount; out.dbMore = false; out.dbEmpty = !all.length;
           }
           if (s.stTab === 'card') {
             out.stCharChips = [{ v: 0, n: '全部角色' }].concat(chars.map(c => ({ v: c[0], n: this.charShort(c[0]) || c[1] }))).map(c => Object.assign(c, chip(s.stChar === c.v, c.v ? this.CHARA_COLOR[c.v] : '')));
@@ -521,7 +540,7 @@ export function pgDbMembers() {
       out.dbFiltered = fk.some(k => String(s[k] == null ? '' : s[k]) !== String((this._urlDefaults || {})[k] == null ? '' : this._urlDefaults[k]));
       // 手機的「更多篩選」：收起來時把套用中的篩選數寫在按鈕上，才不會忘了還有條件
       const xfN = p === 'cards' ? [s.cdAttr >= 0, !!s.cdRar, s.cdSup >= 0, !!s.cdFut, (s.cdSort || 'new') !== 'new'].filter(Boolean).length
-        : p === 'costumes' ? [s.cosSrc >= 0, s.cosRar >= 0, s.cosSex >= 0, !!s.cosFut, (s.cosSort || 'new') !== 'new'].filter(Boolean).length
+        : p === 'costumes' ? [s.cosSrc >= 0, s.cosRar >= 0, s.cosSex >= 0, !!s.cosFut, !!s.cosImgOk, (s.cosSort || 'new') !== 'new'].filter(Boolean).length
         : p === 'mstalk' ? [!!s.mstStat, !!s.mstKind, !!s.mstOwnF].filter(Boolean).length : 0;
       out.dbXf = !!s.dbXf; out.dbXfCls = s.dbXf ? 'on' : ''; out.dbXfLabel = (s.dbXf ? '收合篩選' : '更多篩選') + (xfN ? '（已套用 ' + xfN + ' 項）' : '') + (s.dbXf ? ' ▴' : ' ▾');
       out.dbPickNav = !!(view && this._dbNav && s.dbPick && this._dbNav.kind === s.dbPick.kind && this._dbNav.ids.length > 1);
@@ -694,6 +713,7 @@ export function pgDbMembers() {
         onDbChip: e => { const d = e.currentTarget.dataset; const patch = { [d.k]: d.num ? +d.v : d.v, dbN: 48 }; if (d.k === 'fixGenre') patch.fixSub = 0; if (d.k === 'cdUnit') patch.cdChar = 0; if (d.k === 'mstUnit') patch.mstChar = 0; this.setState(patch); },
         onDbMore: () => this.setState(st => ({ dbN: (st.dbN || 48) + 48 })),
         onDbXf: () => this.setState(st => ({ dbXf: !st.dbXf })),
+        onCdOwn: e => { e.stopPropagation(); const id = +e.currentTarget.dataset.id, o = this.ownSet(); if (!id) return; if (o.has(id)) o.delete(id); else o.add(id); this.ownSave(); },
         onDbPick: e => { const d = e.currentTarget.dataset; this.setState({ dbPick: { kind: d.kind, id: d.num ? +d.id : d.id } }); if (d.kind === 'card') { this.loadCardParams(); this.setState({ cardLv: 0 }); if (this.SRV !== 'jp') { this.loadEvInfo(); this.loadCostumes(); } } if (d.kind === 'char') this.loadCardX(); },   // 角色詳情的相關卡片要釋出日排序、標未上線
         /* 豆森對話：勾選／家具擁有紀錄 */
         onMstToggle: e => { const id = +e.currentTarget.dataset.id, d = Object.assign({}, this.state.mstDone || {}); if (d[id]) delete d[id]; else d[id] = 1; this.mstSave('mstDone', 'sekai-mst-done', d); },
@@ -718,6 +738,8 @@ export function pgDbMembers() {
         onStFindKey: e => { if (e.key === 'Enter') { const v = e.currentTarget.value; this.setState({ stFindQ: v }); this.stFindRun(this._stFindRows || [], v); } },
         onStEvent: e => this.setState({ stEvent: +e.currentTarget.dataset.id, dbq: '', stFindRes: null }),
         onStBack: () => this.setState({ stEvent: 0 }),
+        onStFut: () => this.setState(s2 => ({ stFutOpen: !s2.stFutOpen })),
+        onStUnit: e => { const k = e.currentTarget.dataset.k; this.setState(s2 => ({ stUnitOpen: Object.assign({}, s2.stUnitOpen, { [k]: !(s2.stUnitOpen || {})[k] }) })); },
         onStOpen: e => {
           const d = e.currentTarget.dataset, k = d.kind;
           /* 劇本在 storage.sekai.best 是 .asset（內容是 JSON），不是 .json —— 2026-09-17 用 GitHub Runner 實測：
