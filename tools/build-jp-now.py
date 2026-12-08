@@ -4,7 +4,7 @@
 日服 master 的 gachas.json 有 49 MB、cards.json 34 MB，不可能讓瀏覽器直接抓，所以每天在 CI 先算好一份小檔：
   JP_NOW = { built, ver, events, gachas, songs }
     ver     日服版本（versions.json：appVersion、dataVersion）
-    events  每列 [id, 名稱, 類型, 團, 開始, 結算, 結束, 素材名, 加成屬性, [[角色, 團]…], [[卡 id, 角色, 稀有度, 屬性, 技能, 素材名]…], [[章, 角色, 開始, 結束]…]]
+    events  每列 [id, 名稱, 類型, 團, 開始, 結算, 結束, 素材名, 加成屬性, [[角色, 團]…], [[卡 id, 角色, 稀有度, 屬性, 技能, 素材名, 卡面額外加成%]…], [[章, 角色, 開始, 結束]…]]
             最近結束的 4 期＋進行中＋master 裡已經排好的未來活動
     gachas  每列 [id, 名稱, 池型, 開始, 結束, 素材名, [[卡 id, 角色, 稀有度, 屬性, 技能, 素材名]…]]
             還沒結束（含 3 天內剛結束）且 60 天內會開的池；常駐池（開 400 天以上）與測試池不列
@@ -49,7 +49,10 @@ def main():
     cards = load('cards')
     musics = load('musics')
     cf = card_facts(cards)
-    facts = event_facts(events, load('eventDeckBonuses'), load('eventCards'), cf, load('gameCharacterUnits'))
+    ev_cards = load('eventCards')
+    facts = event_facts(events, load('eventDeckBonuses'), ev_cards, cf, load('gameCharacterUnits'))
+    # 活動卡的卡面額外加成（eventCards.bonusRate）：首頁「這期的加成」跟活動總覽用同一套說法（卡面額外 +N%／無卡面額外，角色＋屬性另計）
+    rate = {(x['eventId'], x['cardId']): x.get('bonusRate') or 0 for x in ev_cards or []}
     wl = {}
     for w in load('worldBlooms') or []:
         if w.get('gameCharacterId'):
@@ -57,7 +60,9 @@ def main():
                                                     int(w.get('chapterStartAt') or 0), int(w.get('chapterEndAt') or 0)])
     card6 = lambda cid: [cid] + [cf[cid][i] for i in (0, 1, 2, 3, 4)] if cid in cf else None
 
-    evs = sorted(events, key=lambda e: e['startAt'])
+    # 測試活動（名稱含テスト、素材名含 test）不是正式期數，不列進近期活動（以前第 224 期的嘉年華測試活動被當成正式活動）
+    evs = sorted((e for e in events if not (re.search(r'テスト|\btest\b', e.get('name') or '', re.I) or 'test' in (e.get('assetbundleName') or ''))),
+                 key=lambda e: e['startAt'])
     past = [e for e in evs if e.get('closedAt', e['aggregateAt']) < now][-EV_PAST:]
     rest = [e for e in evs if e.get('closedAt', e['aggregateAt']) >= now]
     ev_rows = []
@@ -66,7 +71,7 @@ def main():
         # 團體：master 寫 none 的（回憶活 Memories、一週年前的團活）用加成角色推（card_facts.bonus_unit）；屬性兩種以上是 'all'（全屬性）
         ev_rows.append([e['id'], e['name'], e['eventType'], f.get('unit') or e.get('unit') or '', e['startAt'], e['aggregateAt'],
                         e.get('closedAt') or e['aggregateAt'], e['assetbundleName'], f['attr'], f['chars'],
-                        [c[:6] for c in f['cards']][:10], sorted(wl.get(e['id'], []))])
+                        [c[:6] + [rate.get((e['id'], c[0]), 0)] for c in f['cards']][:10], sorted(wl.get(e['id'], []))])
 
     ga_rows = []
     for g in sorted(gachas, key=lambda g: (g['startAt'], g['id'])):

@@ -24,7 +24,9 @@ export function pgGachasimMembers() {
         const cost = (!ct || qty == null) ? (/once_a_week/.test(bt) ? '通行證每週免費' : /once_a_day/.test(bt) ? '通行證每日免費' : '免費') : /paid_jewel/.test(ct) ? ('付費水晶 ' + qty + ' 顆') : isJewel ? ('水晶 ' + qty + ' 顆') : (qty + ' 券');
         btns.push({ g: (!ct || qty == null) ? 0 : /paid_jewel/.test(ct) ? 1 : isJewel ? 2 : 3, col: b.spinCount === 1 ? '1' : '2', n: b.spinCount, guard: String(guard), cost: isJewel && qty != null ? qty : 0, ct, label: b.spinCount === 1 ? '單抽' : b.spinCount + ' 連', costLabel: cost, guardLabel: guard ? (b.spinCount === 1 ? '必出★' + guard : '保底★' + guard + '↑') : '', bg: b.spinCount === 1 ? 'var(--card)' : 'var(--cta)', fg: b.spinCount === 1 ? 'var(--ink)' : '#fff' });
       });
-      btns.sort((a, b) => a.g - b.g || a.n - b.n);   // 同一種貨幣排一列：左單抽、右 10 連
+      // 同一種貨幣排一列：左單抽、右 10 連。一般水晶那列放最上面：手機第一屏就看得到最常按的「水晶 10 連」，不會被底部導覽擋住
+      const GO = [1, 2, 0, 3];
+      btns.sort((a, b) => GO[a.g] - GO[b.g] || a.n - b.n);
     const got4 = Object.keys(P.got).filter(id => { const c = cardOf[id]; return c && this.gsRank(c[2]) >= 4; }).length;
       const gotPk = Object.keys(P.got).filter(id => P.pick.has(+id)).length;
       const ceil = 300, ceilLeft = Math.max(0, ceil - P.pulls), ceilPct = Math.min(100, P.pulls / ceil * 100);
@@ -38,17 +40,24 @@ export function pgGachasimMembers() {
         return { n: ri[0], c: ri[1], got, pct: pct.toFixed(2) + '%', rate: rt.rate + '%', w: Math.min(100, pct / scale * 100).toFixed(1) + '%', mark: Math.min(100, rt.rate / scale * 100).toFixed(1) + '%' }; });
       const nx = this.GS_BPT.find(t => P.bpt < t[0]);
       // 日服的池照日服其他頁的慣例用日本時間（UTC+9）的日期，台服用裝置時區
+      const now = Date.now(), ph = this.gsPhase(g, now), PH = ['開放中', '尚未開放', '已結束'];
       const ms = t => { const d = new Date(jp ? t + 9 * 3600000 : t), f = jp ? 'getUTC' : 'get'; return d[f + 'FullYear']() + '/' + String(d[f + 'Month']() + 1).padStart(2, '0') + '/' + String(d[f + 'Date']()).padStart(2, '0'); };
       Object.assign(out, {
-        gsName: this.tl(g.name) || ('#' + g.id), /* 英日介面：卡池名換成日服原名（tools/build-i18n-official.py），不再「英文名＋招募」 */ gsId: '#' + g.id, gsPeriod: g.startAt ? ms(g.startAt) + (g.endAt && g.endAt < 4e12 ? '～' + ms(g.endAt).slice(ms(g.endAt).slice(0, 5) === ms(g.startAt).slice(0, 5) ? 5 : 0) : ' 起') + (jp ? '（日本時間）' : '') : '',
+        gsName: this.tl(g.name) || ('#' + g.id), gsId: '#' + g.id, gsPeriod: g.startAt ? ms(g.startAt) + (g.endAt && g.endAt < 4e12 ? '～' + ms(g.endAt).slice(ms(g.endAt).slice(0, 5) === ms(g.startAt).slice(0, 5) ? 5 : 0) : ' 起') + (jp ? '（日本時間）' : '') + ' · ' + PH[ph] : '',
         gsSrcNote: jp ? '機率與卡池皆取自日服官方 master' : '機率與卡池皆取自台服官方 master',
         gsPh: jp ? '打編號或名稱後按 Enter 或「前往」；可找日服近 13 個月的池' : '打編號或名稱後按 Enter 或「前往」；可找台服 master 內的池',
-        gsScope: jp ? '日服收錄近 13 個月內結束的池，加上進行中與已排好的池；夢幻選秀（ドリームピック）與 WL 支援池的自選不模擬，同一稀有度照池內權重抽。' : '只能模擬台服已實裝的池，台服還沒開的預測卡池不行。',
+        gsScope: jp ? '日服收錄近 13 個月內結束的池，加上進行中與已排好的池；夢幻選秀（ドリームピック）與 WL 支援池的自選不模擬，同一稀有度照池內權重抽。' : '可選的是台服 master 裡已經有資料的池：開放中、已結束，以及官方已排好、標著「尚未開放」的池；卡池列表裡只有日服資料的預測卡池不能模擬。',
         gsLogo: g.assetbundleName ? this.ASSET + '/gacha/' + g.assetbundleName + '/logo/logo.webp' : '',
         gsRates: P.rates.map(rt => ({ n: (RAR[rt.r] || [rt.r])[0], c: (RAR[rt.r] || ['', '#888'])[1], rate: rt.rate + '%' })),
         gsHasPu: pk.length > 0, gsPuN: pk.length, gsPuEach: puEach.toFixed(puEach > 0 && puEach < 0.1 ? 3 : 2) + '%',
-        gsPuText: 'PU ' + pk.length + ' 張' + (puEach > 0 ? ' · 每張 ' + puEach.toFixed(puEach < 0.1 ? 3 : 2) + '%' : ''),   // 算不出 PU 權重時不寫「每張 0.00%」
-        gsGidCur: String(g.id), gsPick: L.slice(0, 80).map(x => ({ v: String(x.id), n: (x.startAt ? ms(x.startAt) + '　' : '') + (this.tl(x.name) || ('#' + x.id)) })), gsPu: pk.map(c => ({ id: c[0], img: this.cardImg(c[8], c[2]), name: c[7] })),
+        gsPuText: '機率提升（PU）' + pk.length + ' 張' + (puEach > 0 ? ' · 每張 ' + puEach.toFixed(puEach < 0.1 ? 3 : 2) + '%' : ''),   // 算不出 PU 權重時不寫「每張 0.00%」
+        // 下拉選單分三組：開放中（最快結束的在前，常駐排最後）、即將開放（最近要開的在前，標「尚未開放」）、已結束（新到舊）
+        gsGidCur: String(g.id), gsPick: (() => {
+          const G = [[], [], []]; L.forEach(x => G[this.gsPhase(x, now)].push(x));
+          G[0].sort((a, b) => a.endAt - b.endAt); G[1].sort((a, b) => a.startAt - b.startAt);
+          const opt = (x, i) => ({ v: String(x.id), n: (x.startAt ? ms(x.startAt) + '　' : '') + (this.tl(x.name) || ('#' + x.id)) + (i === 1 ? '（尚未開放）' : '') });
+          return G.map((xs, i) => ({ g: ['開放中', '即將開放', '已結束'][i], o: (i === 2 ? xs.slice(0, Math.max(20, 80 - G[0].length - G[1].length)) : xs).map(x => opt(x, i)) })).filter(x => x.o.length);
+        })(), gsPu: pk.map(c => ({ id: c[0], img: this.cardImg(c[8], c[2]), name: c[7] })),
         gsBtns: btns, gsOpts: L.slice(0, 60).map(x => ({ v: String(x.id), n: '#' + x.id + ' ' + (this.tl(x.name) || '') })),
         gsPulls: P.pulls.toLocaleString(), gsSpent: P.spent.toLocaleString(), gsGot4: got4, gsGotPk: gotPk + '/' + pk.length, gsCeilLeft: hasCeil ? ceilLeft : '—', gsBpt: P.bpt, gsCeilPct: ceilPct.toFixed(1) + '%',
         gsBptLine: nx ? ('招募點數 ' + P.bpt + '，距 ' + nx[0] + ' 點（' + nx[1] + '）還差 ' + (Math.round((nx[0] - P.bpt) * 10) / 10) + ' 點') : ('招募點數 ' + P.bpt + '，兩檔保底都已達成'),
