@@ -3,7 +3,7 @@
    方法裡的 this 就是 App。只有管理員會用到，所以不放在主程式（app.min.js）裡。
    模板在 templates/admin-page.html 的 dashIsHealth 那一段（sc-for 不能放進 <table>，一律用 div 格線）。
 
-   ok 的規則跟 Worker 一致（改一邊要改另一邊）：D1 有綁、寄信佇列沒積壓（只在有設 RESEND_API_KEY 時才算）、
+   ok 的規則跟 Worker 一致（改一邊要改另一邊）：D1 有綁、寄信佇列沒積壓（只在有設寄信服務 Gmail／Resend 時才算）、
    最近 24 小時沒有失敗的排程任務、沒有到期 30 分鐘還沒跑的任務、能檢查時沒有缺 migration。
    造成 ok:false 的項目用紅色排在最前面；其餘值得注意但不影響 ok 的用橘色。
    翻譯：整句用 F('…{0}…', n) 組，句子裡只放數字（js/i18n.js 會把數字換成 {n} 再查詞典）；名稱、錯誤訊息另放一格、不翻。 */
@@ -27,7 +27,8 @@ const CAPS = {
   tracker: ['逐局追蹤器', 'TRACKER（Durable Object）', '排名逐局追蹤與看門狗停擺'],
   ai: ['AI 金鑰（Claude）', 'ANTHROPIC_API_KEY', '站內 AI 助手、管理員提問、申請自動審核都無法使用'],
   gemini: ['AI 金鑰（Gemini）', 'GEMINI_API_KEY', '練歌房歌詞翻譯與 AI 歌詞辨識停用'],
-  mail: ['寄信（Resend）', 'RESEND_API_KEY', '通知只在站內顯示、不寄信（站內照常）'],
+  mail: ['寄信（Gmail 或 Resend）', 'GMAIL_*／RESEND_API_KEY', '通知只在站內顯示、不寄信（站內照常）'],
+  gmail: ['Gmail API 寄信', 'GMAIL_CLIENT_ID／GMAIL_CLIENT_SECRET／GMAIL_REFRESH_TOKEN／GMAIL_SENDER', '寄信改用 Resend；兩個都沒有就不寄（站內照常）'],
   push: ['瀏覽器推播', 'VAPID_PUBLIC／VAPID_PRIVATE', '不會有瀏覽器推播通知'],
   google_login: ['Google 登入', 'GOOGLE_CLIENT_ID／GOOGLE_CLIENT_SECRET', '不能用 Google 帳號登入'],
   discord: ['Discord 登入', 'DISCORD_CLIENT_ID／DISCORD_CLIENT_SECRET', '不能用 Discord 登入或綁定（車隊房間偵測要用）'],
@@ -67,7 +68,7 @@ export function admHealthMembers() {
       // 等很久時改用小時（整句分兩種寫法，翻譯詞典才對得上）
       const age = E.oldest_unmailed_age_s || 0, longWait = age >= 7200, waitN = longWait ? Math.round(age / 3600) : Math.round(age / 60);
       if (E.backlog) add(true, '通知信寄送卡住', F(longWait ? '最舊一封未寄出的通知已經等了 {0} 小時（門檻 {1} 分鐘），目前共 {2} 封未寄出。' : '最舊一封未寄出的通知已經等了 {0} 分鐘（門檻 {1} 分鐘），目前共 {2} 封未寄出。', waitN, Math.round((E.backlog_threshold_s || 600) / 60), E.unmailed || 0),
-        '到 Resend 後台看額度是否用完、寄件網域是否仍為已驗證；Cloudflare 的 Worker 日誌搜尋 flushMail 看錯誤。暫時不想寄信可以刪掉 RESEND_API_KEY，通知會只留在站內，這一項就不再算異常。');
+        '看下方「通知與寄信」的最近錯誤（Gmail 的 refresh token 失效、額度用完，或 Resend 的寄件網域沒驗證）；Cloudflare 的 Worker 日誌搜尋 flushMail 看錯誤。暫時不想寄信可以刪掉寄信金鑰，通知會只留在站內，這一項就不再算異常。');
       if (K.failed_recent > 0) {
         const f = items.find(x => x.status === 'failed');
         add(true, '排程任務最近失敗', F('最近 {0} 小時內有 {1} 筆排程任務失敗。失敗的一次性任務不會自動重跑。', hrs, K.failed_recent),
@@ -78,7 +79,11 @@ export function admHealthMembers() {
         '到 Cloudflare 後台 Workers → Triggers 確認 Cron（* * * * *）還在、最近一次執行有沒有錯誤；worker/wrangler.toml 的 [triggers] 要有 crons。重新部署 Worker 通常就會恢復。');
 
       if (M.checked === false) add(false, '無法檢查 migration', 'Worker 讀不到資料表結構（sqlite_master），所以這次沒有比對 migration；不影響整體狀態。', '可在 worker/ 目錄用 wrangler d1 execute 查 sqlite_master 手動確認。');
-      if (E.mail_failed > 0) add(false, '有通知寄送失敗', F('累計 {0} 封通知寄不出去（已放棄重寄）。', E.mail_failed), '常見原因是使用者沒有 email 或寄件網域未驗證；原因寫在 events 表的 mail_error 欄。');
+      if (E.mail_failed > 0) add(false, '有通知寄送失敗', F('累計 {0} 封通知寄不出去（已放棄重寄）。', E.mail_failed), '常見原因是收件地址被退回；原因寫在 events 表的 mail_error 欄。沒開 Email 或類別關掉而沒寄的不算在這裡。');
+      const ML = h.mail || null;
+      if (ML && ML.last_err && (!ML.last_ok_at || ML.last_err_at > ML.last_ok_at)) add(false, '最近一次寄信失敗', ML.backoff_until ? '寄信暫停中，時間到會自動再試；通知照樣留在站內。' : '下一封通知會照常再試。',
+        '看錯誤訊息：invalid_grant 是 Gmail 的 refresh token 失效（OAuth 同意畫面要設成正式版，重做 worker/SETUP.md 的第 3 步）；dailyLimitExceeded／rateLimitExceeded 是額度用完，會自動退避。',
+        { detail: ML.last_err, hasDetail: true, since: ago(ML.last_err_at) });
       if (C.session === false) add(false, '沒有設定 SESSION_SECRET', '沒有人能登入，後台存的金鑰也無法加密保存。', '用 wrangler secret put SESSION_SECRET 設一組夠長的亂數後重新部署。');
       if (C.ai === false) add(false, '沒有設定 AI 金鑰', '站內 AI 助手、管理員提問與申請自動審核都無法使用；申請自動審核的排程會一直失敗。', '用 wrangler secret put ANTHROPIC_API_KEY 設定。');
       if (C.tracker === false) add(false, '沒有綁定逐局追蹤器', '排名逐局追蹤與看門狗不會運作。', '確認 worker/wrangler.toml 的 durable_objects 綁定 TRACKER 後重新部署。');
@@ -126,8 +131,34 @@ export function admHealthMembers() {
       });
       const capOn = caps.filter(c => c.on === '有').length;
 
+      /* ---- 寄信狀態（worker/src/mail.js 的 mailStatus）與「寄測試信給我」 ---- */
+      const TR = { gmail: 'Gmail API', resend: 'Resend', none: '未設定' };
+      const mail = ML ? [
+        { k: '寄信方式', v: TR[ML.transport] || ML.transport, sub: ML.sender || (ML.transport === 'none' ? '通知只在站內顯示' : ''), color: ML.transport === 'none' ? WARN : 'var(--ink)' },
+        { k: '今日寄出', v: num(ML.sent_today) + (ML.daily_cap ? ' / ' + num(ML.daily_cap) : ''), sub: '台灣時間 00:00 重置', color: ML.daily_cap && ML.sent_today >= ML.daily_cap ? BAD : 'var(--ink)' },
+        { k: '開啟 Email 的人', v: num(ML.users_on), sub: '信箱已驗證', color: 'var(--ink)' },
+        { k: '最近寄出', v: ML.last_ok_at ? ago(ML.last_ok_at) : '—', sub: tpe(ML.last_ok_at), color: 'var(--ink)' },
+      ] : [];
+      const tbusy = !!this.state.mailTestBusy;
+
       return {
         hLoad: false, hNone: false, hHas: true,
+        hMail: !!ML, hMailRows: mail,
+        hMailErr: !!(ML && ML.last_err), hMailErrTxt: (ML && ML.last_err) || '', hMailErrAgo: ML ? ago(ML.last_err_at) : '',
+        hMailPause: !!(ML && ML.backoff_until), hMailPauseTxt: ML && ML.backoff_until ? F('寄信暫停中，約 {0} 分鐘後自動再試。', Math.max(1, Math.round((ML.backoff_until - Date.now() / 1000) / 60))) : '',
+        hMailMissing: !!(ML && ML.gmail_missing && ML.gmail_missing.length), hMailMissTxt: ML && ML.gmail_missing ? ML.gmail_missing.join('、') : '',
+        hMailTestTxt: tbusy ? '寄送中…' : '寄測試信給我',
+        hMailBusy: tbusy || !(ML && ML.transport !== 'none'), hMailMsg: this.state.mailTestMsg || '',
+        onMailTest: async () => {
+          if (this.state.mailTestBusy) return;
+          this.setState({ mailTestBusy: true, mailTestMsg: '' });
+          try {
+            const r = await this.api('/admin/mail/test', { method: 'POST', body: {} });
+            this.setState({ mailTestMsg: r && r.ok ? '已寄出測試信，請到信箱查看（也看看垃圾信匣）。' : '寄送失敗' });
+          } catch (e) {
+            this.setState({ mailTestMsg: ((e && e.data && e.data.message) || (e && e.message) || '寄送失敗') });
+          } finally { this.setState({ mailTestBusy: false }); this.loadDash('health'); }
+        },
         hOk: !!h.ok, hBad: !h.ok,
         hHead: h.ok ? '系統正常' : '有問題',
         hHeadSub: h.ok ? (amber ? F('所有影響狀態的檢查都通過；另有 {0} 項值得注意（橘色）。', amber) : '所有檢查都通過。')
