@@ -29,7 +29,7 @@ export function pgDbMembers() {
       const pick = kind => (s.dbPick && s.dbPick.kind === kind) ? s.dbPick.id : null;
 
       if (p === 'cards') {
-        const X = s.cardX, cards = s.rateCards || [], chars = s.rateChars || [];
+        const X = s.cardX, cards = s.rateCards || [], chars = (s.rateChars || []).map(c => [c[0], this.charName(c[0]), c[2]]);   // 日服模式的人名照設定（日文原名／台服譯名）
         const ATTR = [['cool', '帥氣', this.txt('#4d8ef5')], ['happy', '快樂', this.txt('#ffaa1c')], ['mysterious', '神秘', this.txt('#9d62d8')], ['cute', '可愛', this.txt('#ff6ba0')], ['pure', '純真', this.txt('#7fcf3f')]];   // 順序照 cards-index 的 ATTRS；文字安全色
         const RAR = { 1: '★1', 2: '★2', 3: '★3', 4: '★4', 9: '生日' };
         const charOf = id => chars.find(c => c[0] === id) || [id, '#' + id, 5];
@@ -64,7 +64,7 @@ export function pgDbMembers() {
           : s.cdSort === 'sk' ? ((sk(b[0]) - sk(a[0])) || (pow(b[0]) - pow(a[0])) || (b[0] - a[0])) : s.cdSort === 'skA' ? (((sk(a[0]) || 1e9) - (sk(b[0]) || 1e9)) || (a[0] - b[0]))
           : ((rel(b[0]) - rel(a[0])) || (b[0] - a[0])));
         out.cdUnitChips = [{ v: '', n: '全部', t: '' }].concat(this.UNIT_OF.map(u => ({ v: u, n: this.UNITS[u].n, t: this.UNITS[u].full || this.UNITS[u].n }))).map(c => Object.assign(c, chip(s.cdUnit === c.v, c.v ? this.UNITS[c.v].c : '')));
-        out.cdCharChips = chars.filter(c => !s.cdUnit || this.UNIT_OF[c[2]] === s.cdUnit).map(c => Object.assign({ v: c[0], n: this.charShort(c[0]) || c[1], full: c[1] }, chip(s.cdChar === c[0], this.CHARA_COLOR[c[0]])));
+        out.cdCharChips = chars.filter(c => !s.cdUnit || this.UNIT_OF[c[2]] === s.cdUnit).map(c => Object.assign({ v: c[0], n: this.chS(c[0]) || c[1], full: this.chTip(c[0]) }, chip(s.cdChar === c[0], this.CHARA_COLOR[c[0]])));
         // 屬性膠囊：圖示＋文字（新手看不出綠芽、紫月各是哪個屬性）
       out.cdAttrChips = [{ v: -1, n: '全部', lbl: '全部' }].concat(ATTR.map((a, i) => ({ v: i, n: a[1], lbl: a[1], ic: this.attrIc(i) }))).map(c => Object.assign(c, chip(s.cdAttr === c.v, c.v >= 0 ? ATTR[c.v][2] : '')));
         out.cdRarChips = [{ v: 0, n: '全部' }].concat(this.RARITY.map(r => ({ v: r[0], n: r[1] }))).map(c => Object.assign(c, chip(s.cdRar === c.v)));
@@ -96,7 +96,7 @@ export function pgDbMembers() {
           // 主圖預設中尺寸（約 30–170 KB）；原圖 2520×1440 動輒 1 MB，放在「看原圖」
         view = { related, title: this.zh(r[7]), sub: [ch[1], RAR[r[2]], '卡片 ID ' + r[0]].filter(Boolean).join(' · '), img: this.cardMid(r[8], tOn), imgFull: this.ASSET + '/character/member/' + r[8] + '/card_' + (tOn ? 'after_training' : 'normal') + '.webp', imgAlt: this.cardImg(r[8], r[2]), imgRatio: '16/9', imgFit: 'cover', wide: true,
             imgTabs: canT ? [[0, '特訓前'], [1, '特訓後']].map(([v, n]) => ({ v, n, on: (tOn ? 1 : 0) === v })) : [],
-            chips: [{ n: ATTR[r[3]] ? ATTR[r[3]][1] : '', t: ATTR[r[3]] ? ATTR[r[3]][1] + '屬性' : '', ic: this.attrIc(r[3]), bg: 'var(--card-2)', fg: 'var(--text)', bd: 'var(--border)' }, { n: this.SUPPLYN[r[4]] || '', bg: 'var(--accent-deep)' }, { n: r[6] ? '卡池可得' : '非卡池（活動報酬等）', bg: 'var(--text-3)' }].concat(su ? [{ n: '支援團 ' + su.n, bg: su.c }] : []).concat(r[10] === 1 ? [{ n: '取得即特訓後', bg: '#c2185b' }] : []).filter(x => x.n || x.ic),
+            chips: [{ n: ATTR[r[3]] ? ATTR[r[3]][1] : '', t: ATTR[r[3]] ? ATTR[r[3]][1] + '屬性' : '', ic: this.attrIc(r[3]), bg: 'var(--card-2)', fg: 'var(--text)', bd: 'var(--border)' }, { n: r[4] || r[6] ? this.SUPPLYN[r[4]] || '' : '', bg: 'var(--accent-deep)' }, { n: r[6] ? '卡池可得' : '非卡池（活動報酬等）', bg: 'var(--text-3)' }].concat(su ? [{ n: '支援團 ' + su.n, bg: su.c }] : []).concat(r[10] === 1 ? [{ n: '取得即特訓後', bg: '#c2185b' }] : []).filter(x => x.n || x.ic),
             // 三維與綜合力只放在下面的等級滑桿（預設滿等）；滑桿資料載不到時才在表格裡列
             rows: ex ? [['釋出日', ex[1] ? this.dbDate(ex[1] * 1000) + (ex[1] * 1000 > Date.now() ? '（台服尚未上線）' : '') : ''],
               ...(s.cardParams && s.cardParams[r[0]] ? [] : [['滿等綜合力', this.n(tot) + (bonus ? '（特訓後 ' + this.n(tot + bonus) + '）' : '')],

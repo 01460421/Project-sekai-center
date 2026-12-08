@@ -106,12 +106,13 @@
           <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="bonuscards">完整參考</button>
         </div>
         <sc-if value="{{ evRulesText }}"><div style="margin:-2px 0 10px;padding:9px 12px;border-radius:var(--r-md);background:color-mix(in oklab,var(--accent) 10%,transparent);font-size:12px;color:var(--text-2);line-height:1.7">{{ evRulesText }}</div></sc-if>
+        <sc-if value="{{ evHasBonus }}"><div style="font-size:11px;color:var(--text-3);line-height:1.6;margin:-4px 0 8px">% 是卡面額外加成，角色＋屬性加成另計；+0% 的卡（活動商店卡）只是沒有卡面額外，角色／屬性符合照算。</div></sc-if>
         <sc-if value="{{ evBonusLoad }}"><div class="u-fc19">載入加成卡…</div></sc-if>
         <sc-if value="{{ evNoBonus }}"><div class="u-fc19">這期還沒有加成卡資料。</div></sc-if>
         <sc-if value="{{ evHasBonus }}">
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px">
             <sc-for list="{{ evBonus }}" as="c" hint-placeholder-count="10">
-              <div role="button" tabindex="0" onClick="{{ onDbRelated }}" data-p="cards" data-patch='{"dbPick":{"kind":"card","id":{{ c.id }}}}' title="{{ c.name }}" style="cursor:pointer;text-align:center">
+              <div role="button" tabindex="0" onClick="{{ onDbRelated }}" data-p="cards" data-patch='{"dbPick":{"kind":"card","id":{{ c.id }}}}' title="{{ c.name }} · {{ c.rateT }}" style="cursor:pointer;text-align:center">
                 <div style="position:relative;aspect-ratio:1;border-radius:var(--r-md);overflow:hidden;background:var(--card-2)"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="{{ c.name }}" style="width:100%;height:100%;object-fit:cover;display:block"><span style="position:absolute;right:3px;bottom:3px;padding:1px 6px;border-radius:999px;background:var(--ink);color:var(--card);font-size:11px;font-weight:800;font-family:var(--font-num)">{{ c.rate }}</span></div>
                 <div style="font-size:11px;color:var(--text-2);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.ch }}</div>
               </div>
