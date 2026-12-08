@@ -158,7 +158,7 @@ class Component extends DCLogic {
     ['sekai-shop-owned', '儲值分析：已購買'], ['sekai-shop-price-ov', '儲值分析：自填價格'],
     ['sekai-shop-roleid', '儲值分析：官網 role_id'], ['sekai-shop-webcart', '儲值分析：選購清單'],
     ['sekai-shop-owned-jp', '儲值分析：已購買（日服）'], ['sekai-shop-price-ov-jp', '儲值分析：自填價格（日服）'],
-    ['sekai-base-ep', 'EP 計算器設定'], ['sekai-teampower', '組隊綜合力：隊伍與加成'], ['sekai-wallpaper', '桌布專區：上次的設定與自己存的組合'], ['sekai-cards-lv', '收集率：專精與技能等級'], ['sekai-hk-asset', 'Haruki 專區：素材節點'], ['sekai-theme', '主題'], ['sekai-tone', '配色風格'], ['sekai-visual', '視覺模式'], ['sekai-skin', '顯示版本'], ['sekai-unit', '團體主題色'], ['sekai-srv', '伺服器（台服／日服）'], ['sekai-lang', '介面語言']
+    ['sekai-base-ep', 'EP 計算器設定'], ['sekai-teampower', '組隊綜合力：隊伍與加成'], ['sekai-wallpaper', '桌布專區：上次的設定與自己存的組合'], ['sekai-cards-lv', '收集率：專精與技能等級'], ['sekai-hk-asset', 'Haruki 專區：素材節點'], ['sekai-theme', '主題'], ['sekai-tone', '配色風格'], ['sekai-visual', '視覺模式'], ['sekai-skin', '顯示版本'], ['sekai-unit', '團體主題色'], ['sekai-srv', '伺服器（台服／日服）'], ['sekai-jpnm', '日服模式的人名寫法'], ['sekai-lang', '介面語言']
   ];
   bkCollect() {
     const d = {};
@@ -492,7 +492,7 @@ class Component extends DCLogic {
      所以那一頁只有「載入中…」。開始換頁（go）就先載；滑鼠移到、手指碰到側欄／分頁籤／卡片的入口（data-p）時也先載。
      PM：模組 → [網址（stamp-assets 會換戳記）, 匯出的函式名, [模板（templates/<名>.html）…], [用到它的頁…]]。 */
   PM = {
-    db: ['./js/pg-db.min.js?v=ae304b3020', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
+    db: ['./js/pg-db.min.js?v=3964dc5fa9', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
     bot: ['./js/pg-bot.min.js?v=806ba9f779', 'pgBotMembers', ['bot'], ['bot']],
     wlsup: ['./js/pg-wlsup.min.js?v=ba810cc784', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
     analysis: ['./js/pg-analysis.min.js?v=5328f58533', 'pgAnalysisMembers', ['analysis'], ['analysis']],
@@ -557,7 +557,7 @@ class Component extends DCLogic {
       const n = nm.trim(); if (!n) return;
       const id = this.CHARA_ID[n]; if (!id || seen[id]) return;
       seen[id] = 1;
-      out.push({ id, n, img: this.charaSd(id), color: this.CHARA_COLOR[id] || 'var(--border)' });
+      out.push({ id, n: this.chS(id) || n, img: this.charaSd(id), color: this.CHARA_COLOR[id] || 'var(--border)' });   // 顯示照日服人名設定
     });
     return out;
   }
@@ -582,7 +582,7 @@ class Component extends DCLogic {
     dollF: 'all', dvUnit: 'all',   // 月卡玩偶篩選、活動分布的團體篩選（原生頁，取代 iframe）
     dvMode: 'gacha', dvRange: 'all', dvTip: null,   // 預設「全部」：資料本來就只有一年多，選 24 個月也只畫得出那麼多   // 甘特圖：卡池／活動、時間範圍、滑過的說明
     evInfo: null, evInfoErr: '', eiId: 0, eiQ: '',   // 活動資料（data/event-info.js）與活動資料頁選的那期
-    sched: null, schedErr: '', schedTab: 'ev', schedCat: 'all', schedMore: 0, schedMiss: false,   // 排程預測（data/schedule-forecast.js）
+    sched: null, schedErr: '', schedTab: '', schedCat: 'all', schedMore: 0, schedMiss: false,   // 排程預測（data/schedule-forecast.js）
     luId: '', luLoad: false, luErr: '', luData: null,   // 玩家查詢（原生頁）
     rs: '',   // 進階計算（跑榜工作室）分享連結帶來的設定：base64url JSON，原封不動轉給內嵌的 index.html?embed=calc
     luTr: null, luTrLoad: false, luTrErr: '', luTrId: '',
@@ -2754,7 +2754,7 @@ class Component extends DCLogic {
     this._evListPromise = (async () => {
       try {
         const l = await this.apiFetch('/event/list');
-        const list = (Array.isArray(l) ? l : []).slice().sort((a, b) => b.id - a.id);
+        const list = (Array.isArray(l) ? l : []).filter(e => !this.isTestEv(e)).sort((a, b) => b.id - a.id);
         if (!list.length) throw new Error('empty');
         // 歷代活動預設最近一期「已結算」的（進行中的那期還不是最終前百）
         const cur = list.find(e => new Date(e.aggregate_at || e.closed_at || e.start_at).getTime() <= Date.now());
@@ -5695,10 +5695,14 @@ class Component extends DCLogic {
   }
   dbGet(name) {
     if (this.SRV === 'jp' && this.JP_DB_FILES.includes(name)) {
-      return fetch(this.JP_MASTER + '/' + name + '.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+      return fetch(this.JP_MASTER + '/' + name + '.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(d => name === 'events' && Array.isArray(d) ? d.filter(e => !this.isTestEv(e)) : d);
     }
     return this.tdbJson(name + '.json');
   }
+  /* 日服 master／日服中繼的活動清單混有測試活動（第3回チアフルカーニバルイベントテストイベント，素材名 event_cheerfutest*）：
+     不是正式期數，讀進來就濾掉（建置端 tools/build-event-info.py、build-jp-now.py 用同一套判斷） */
+  isTestEv(e) { return !!e && (/テスト|\btest\b/i.test(e.name || '') || /test/.test(e.assetbundleName || e.assetbundle_name || '')); }
   /* 台服 master 的單一檔：先 Haruki，404／網路錯誤／空陣列就改抓 Sekai-World 同名檔；兩邊都失敗才丟錯 */
   tdbJson(file) {
     const sw = () => fetch(this.TDB_SW + '/' + file).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
@@ -6327,8 +6331,8 @@ class Component extends DCLogic {
     out.evGachas = gs; out.evHasGachas = gs.length > 0; out.evNoGachas = !gs.length;
     const cards = s.rateCards || [], byId = {}; cards.forEach(r => { byId[r[0]] = r; });
     const bonus = (s.evCards || []).filter(x => String(x[0]) === id);
-    out.evBonus = bonus.map(x => { const r = byId[x[1]]; return r ? { id: r[0], name: r[7], img: this.cardImg(r[8], r[2]), rate: (+x[2] ? '+' + x[2] + '%' : '無加成') + (x[3] ? '（隊長+' + x[3] + '）' : ''), ch: this.charShort(r[1]) || '', rateN: +x[2] || 0 } : null; }).filter(Boolean).sort((a, b) => b.rateN - a.rateN).slice(0, 40);
-    out.evHasBonus = out.evBonus.length > 0; out.evBonusLoad = !s.evCards || !cards.length; { const nb = bonus.filter(x => +x[2] > 0).length, n0 = bonus.length - nb; out.evBonusN = nb ? nb + ' 張' + (n0 ? '＋活動商店卡 ' + n0 + ' 張' : '') : ''; }   // 有加成的與活動商店卡（+0%）分開數，跟下面排出來的張數對得上
+    out.evBonus = bonus.map(x => { const r = byId[x[1]]; return r ? { id: r[0], name: r[7], img: this.cardImg(r[8], r[2]), rate: '+' + (+x[2] || 0) + '%' + (x[3] ? '（隊長+' + x[3] + '）' : ''), rateT: this.evBonusTxt(x[2]), ch: this.chS(r[1]) || '', rateN: +x[2] || 0 } : null; }).filter(Boolean).sort((a, b) => b.rateN - a.rateN).slice(0, 40);
+    out.evHasBonus = out.evBonus.length > 0; out.evBonusLoad = !s.evCards || !cards.length; { const nb = bonus.filter(x => +x[2] > 0).length, n0 = bonus.length - nb; out.evBonusN = nb ? '卡面額外 ' + nb + ' 張' + (n0 ? '＋無卡面額外 ' + n0 + ' 張' : '') : ''; }   // 有加成的與活動商店卡（+0%）分開數，跟下面排出來的張數對得上
     out.evNoBonus = !out.evBonusLoad && !out.evHasBonus;
     // 6.0 規則（結局章節）:有規則表才顯示。技能上限照表：台服 300＝+200%（等於不設限）、日服 240
     const R = s.evRulesAll || null, eid = +id;
@@ -6435,7 +6439,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=2422d66696').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=2422d66696').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=5c5bba37d8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -6463,7 +6467,25 @@ class Component extends DCLogic {
      master 兩期的寫法不同：日服第 180 期 240（含本體 100% 的倍率，＝+140%）、第 218 期 140（技能效果本身，＝+140%）。
      現在的技能最低也有 +100%，「200 以下當倍率」會把每張卡都砍到 +100% 以下，跟官方「一部スコアUPスキル」對不上，所以 200 是分界。 */
   skillCapOf(row) { const v = row ? +row.scoreUpRateLimit : 0; return v ? (v > 200 ? v - 100 : v) : null; }
-  charName(cid) { const c = (this.state.rateChars || []).find(x => x[0] === cid); return c ? c[1] : ('#' + cid); }
+  /* 日服模式的人名：「日文原名／台服譯名」（伺服器彈窗與設定頁切換，存 sekai-jpnm；預設日文原名）。
+     charName（全名）、chS（膠囊用簡稱）照這個設定，chAlt 是另一種寫法（放 title，滑鼠移上去看）。台服模式一律台服譯名，跟以前一樣。
+     以前日服模式首頁寫「小豆沢こはね」、加成卡參考與卡片篩選寫「心羽」（charShort 只有台服簡稱），同一頁兩種寫法。 */
+  // 名單用 | 分隔：tools/build-i18n.py 不會把整串當成要翻譯的字串
+  JPNM = (() => { try { return localStorage.getItem('sekai-jpnm') === 'tw' ? 'tw' : 'ja'; } catch (e) { return 'ja'; } })();
+  CH_JA = '-|星乃一歌|天馬咲希|望月穂波|日野森志歩|花里みのり|桐谷遥|桃井愛莉|日野森雫|小豆沢こはね|白石杏|東雲彰人|青柳冬弥|天馬司|鳳えむ|草薙寧々|神代類|宵崎奏|朝比奈まふゆ|東雲絵名|暁山瑞希|初音ミク|鏡音リン|鏡音レン|巡音ルカ|MEIKO|KAITO'.split('|');
+  CH_JA_S = '-|一歌|咲希|穂波|志歩|みのり|遥|愛莉|雫|こはね|杏|彰人|冬弥|司|えむ|寧々|類|奏|まふゆ|絵名|瑞希|ミク|リン|レン|ルカ|MEIKO|KAITO'.split('|');
+  CH_TW = '-|星乃一歌|天馬咲希|望月穗波|日野森志步|花里實乃理|桐谷遙|桃井愛莉|日野森雫|小豆澤心羽|白石杏|東雲彰人|青柳冬彌|天馬司|鳳笑夢|草薙寧寧|神代類|宵崎奏|朝比奈真冬|東雲繪名|曉山瑞希|初音未來|鏡音鈴|鏡音連|巡音流歌|MEIKO|KAITO'.split('|');
+  charName(cid) {
+    if (this.SRV === 'jp' && cid > 0 && this.CH_TW[cid]) return (this.JPNM === 'tw' ? this.CH_TW : this.CH_JA)[cid];
+    const c = (this.state.rateChars || []).find(x => x[0] === cid); return c ? c[1] : ('#' + cid);
+  }
+  /* 活動卡的加成說法（首頁日服現況、活動總覽、活動資料頁共用）：bonusRate 是「卡面額外」的 %，角色＋屬性加成另計；
+     0 的卡（活動商店卡）只是沒有卡面額外，角色／屬性符合照樣加——以前寫「無加成」，看起來像帶了沒用 */
+  evBonusTxt(r) { return +r ? '卡面額外 +' + r + '%' : '無卡面額外（角色／屬性照算）'; }
+  chS(cid) { return this.SRV === 'jp' && this.JPNM !== 'tw' ? this.CH_JA_S[cid] || '' : this.charShort(cid); }
+  chAlt(cid) { return this.SRV === 'jp' && cid > 0 ? (this.JPNM === 'tw' ? this.CH_JA : this.CH_TW)[cid] || '' : ''; }
+  chTip(cid) { const a = this.chAlt(cid); return this.charName(cid) + (a ? '（' + a + '）' : ''); }
+  setJpNm(v) { this.JPNM = v === 'tw' ? 'tw' : 'ja'; try { localStorage.setItem('sekai-jpnm', this.JPNM); } catch (e) {} this.setState({ jpNm: this.JPNM }); }
 
   /* ===== 豆森生日派對（慶典之花）：流程、露水計算、加成卡與累計獎勵 =====
      資料：tools/build-bday-party.py → data/bday-party(-jp).js（期間、露水與花、加成卡、每朵 pt、累計獎勵箱都從 master 來）。
@@ -7044,6 +7066,7 @@ class Component extends DCLogic {
       srvMenu: !!s.srvMenu, srvSwitching: !!s.srvSwitching, srvSwitchTo: s.srvSwitching === 'jp' ? '正在切到日服…' : '正在切回台服…',
       srvOpts: [['tw', '台服', '台灣伺服器（繁中）'], ['jp', '日服', '日本伺服器（進度領先）']].map(([v, n, d]) => Object.assign({ v, n, d }, seg((jp ? 'jp' : 'tw') === v))),
       langOpts: this.LANGS.map(x => Object.assign({ v: x[0], n: x[1] }, seg((s.lang || 'zh-TW') === x[0]))),
+      jpNmOpts: jp ? [['ja', '日文原名', '小豆沢こはね'], ['tw', '台服譯名', '小豆澤心羽']].map(([v, n, d]) => Object.assign({ v, n, d }, seg(this.JPNM === v))) : [],
       srvTwOnly: jp && this.SRV_TW_ONLY.includes(s.page),
       srvTwData: jp && !!this.SRV_TW_DATA[s.page], srvTwDataText: (jp && this.SRV_TW_DATA[s.page]) || '',
       srvTwOnlyPages: jpPages.slice(0, 8),
@@ -7069,8 +7092,8 @@ class Component extends DCLogic {
     const unitColor = u => ((this.UNITS[UK[u] || u] || {}).c) || 'var(--accent)';
     const AT = a => this.SM_ATTR[a] || [a || '—', 'var(--text-3)'];
     const SKG = k => this.CL_GROUP[k] || [k || '—', 'var(--text-3)'];
-    const cardChip = c => ({ img: c[5] ? this.cardImg(c[5], c[2]) : '', n: this.charName(c[1]) || '#' + c[1], at: AT(c[3])[0], atC: AT(c[3])[1], atIc: this.attrIc(c[3]),
-      sk: SKG(c[4])[0], skC: SKG(c[4])[1], line2: (c[2] === 9 ? '生日卡' : '★' + c[2]) + (c[4] && c[4] !== 'birthday' ? ' · ' + SKG(c[4])[0] : '') });
+    const cardChip = c => ({ img: c[5] ? this.cardImg(c[5], c[2]) : '', n: this.charName(c[1]) || '#' + c[1], nt: this.chTip(c[1]), at: AT(c[3])[0], atC: AT(c[3])[1], atIc: this.attrIc(c[3]),
+      sk: SKG(c[4])[0], skC: SKG(c[4])[1], line2: (c[2] === 9 ? '生日卡' : '★' + c[2]) + (c[4] && c[4] !== 'birthday' ? ' · ' + SKG(c[4])[0] : ''), bn: c.length > 6 ? this.evBonusTxt(c[6]) : '' });
     const charsTxt = list => {
       const ids = [...new Set((list || []).map(x => x[0]))];
       if (!ids.length) return '';
@@ -7090,7 +7113,7 @@ class Component extends DCLogic {
         when: fdt(cur[4]) + '（' + jst(cur[4]) + '）→ ' + fdt(cur[5]) + '（' + jst(cur[5]) + '）',
         state: running ? '進行中' : '已結算 · 等待公布',
         left: running ? left(cur[5] - now) : '已結算', pct: Math.max(2, Math.min(100, Math.round((now - cur[4]) / (cur[5] - cur[4]) * 100))) + '%', pctN: Math.max(0, Math.min(100, Math.round((now - cur[4]) / (cur[5] - cur[4]) * 100))),
-        hasAt: !!cur[8], at: AT(cur[8])[0], atC: AT(cur[8])[1], atIc: this.attrIc(cur[8]), chars: charsTxt(cur[9]), hasChars: (cur[9] || []).length > 0,
+        hasAt: !!cur[8], at: AT(cur[8])[0], atC: AT(cur[8])[1], atIc: this.attrIc(cur[8]), chars: charsTxt(cur[9]), charsTip: [...new Set((cur[9] || []).map(x => x[0]))].map(i => this.chAlt(i)).filter(Boolean).join('、'), hasChars: (cur[9] || []).length > 0,
         cards: (cur[10] || []).map(cardChip), hasCards: (cur[10] || []).length > 0, noCards: !(cur[10] || []).length,
         wl: (cur[11] || []).map(w => ({ n: '第 ' + w[0] + ' 章 · ' + (this.charName(w[1]) || '#' + w[1]), sd: this.charaSd(w[1]),
           when: fdt(w[2]) + '～' + fdt(w[3]), on: w[2] <= now && now < w[3], bg: (w[2] <= now && now < w[3]) ? 'var(--ink-grad)' : 'var(--card-2)', fg: (w[2] <= now && now < w[3]) ? '#fff' : 'var(--text-2)' })),
@@ -7152,7 +7175,8 @@ class Component extends DCLogic {
     if (s.page !== 'sched') return {};
     const D = s.sched, out = { sdLoading: !D && !s.schedErr, sdErr: s.schedErr || '', sdHasErr: !!s.schedErr && !D, sdHas: !!D };
     if (!D) return out;
-    const R = D.rule, tab = s.schedTab || 'ev', now = Date.now(), more = +s.schedMore || 0;
+    // 日服模式預設「日服未公布」（日本時間），台服的未來活動／卡池退成後面的分頁；台服模式這個分頁排在卡池後面
+    const jpm = this.SRV === 'jp', R = D.rule, tab = s.schedTab || (jpm ? 'jp' : 'ev'), now = Date.now(), more = +s.schedMore || 0;
     const chip = on => on ? { bg: 'var(--cta)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
     // 標題寫「台服時間」：一律用 UTC+8 格式化（仿 fj/fjt），不再跟著裝置時區跑
     const hm = t => { const d = new Date(t + 8 * 3600000); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
@@ -7173,7 +7197,7 @@ class Component extends DCLogic {
     const SKG = k => this.CL_GROUP[k] || [k || '—', 'var(--text-3)'];
     const UK = { light_sound: 'ln', idol: 'mmj', street: 'vbs', theme_park: 'wxs', school_refusal: 'n25', piapro: 'vs' };
     const unitName = u => ((this.UNITS[UK[u] || u] || {}).n) || u;
-    const cardChip = c => ({ img: c.abn ? this.cardImg(c.abn, c.rar) : '', n: this.charName(c.ch) || '#' + c.ch, at: AT(c.at)[0], atC: AT(c.at)[1], atIc: this.attrIc(c.at),
+    const cardChip = c => ({ img: c.abn ? this.cardImg(c.abn, c.rar) : '', n: this.charName(c.ch) || '#' + c.ch, nt: this.chTip(c.ch), at: AT(c.at)[0], atC: AT(c.at)[1], atIc: this.attrIc(c.at),
       sk: SKG(c.sk)[0], skC: SKG(c.sk)[1], rar: c.rar === 9 ? '生日卡' : '★' + c.rar, line2: c.rar === 9 && c.sk === 'birthday' ? '生日卡' : (c.rar === 9 ? '生日卡' : '★' + c.rar) + ' · ' + SKG(c.sk)[0] });
     const charsTxt = list => {
       const ids = [...new Set((list || []).map(x => x[0]))];
@@ -7184,26 +7208,28 @@ class Component extends DCLogic {
     };
     const unitChars = k => { const L = Object.keys(UK).find(x => UK[x] === k); return L && k !== 'vs' ? unitName(L) + ' 4 人＋虛擬歌手 6 人' : ''; };
     const CR = J.cards || {}, CA = CR.attr || {};
-    out.sdTabs = [['ev', '未來活動'], ['ga', '未來卡池'], ['back', '逐期回測'], ['rule', '延遲與規律']].map(([v, n]) => Object.assign({ v, n, on: tab === v }, chip(tab === v)));
+    out.sdTabs = (jpm ? [['jp', '日服未公布（日本時間）'], ['ev', '台服未來活動'], ['ga', '台服未來卡池']] : [['ev', '未來活動'], ['ga', '未來卡池'], ['jp', '日服未公布']]).concat([['back', '逐期回測'], ['rule', '延遲與規律']]).map(([v, n]) => Object.assign({ v, n, on: tab === v }, chip(tab === v)));
     out.sdHitNote = '命中＝與實際開始時間差 1 小時內（日服推估差 1 天內）。';
     out.sdRuleClamp = s.mobile && !s.schedHero ? '2' : 'none'; out.sdRuleMore = !!s.mobile; out.sdRuleOpen = !!s.schedHero; out.sdRuleMoreLabel = s.schedHero ? '收合' : '展開說明';
-    out.sdIsEv = tab === 'ev'; out.sdIsGa = tab === 'ga'; out.sdIsBack = tab === 'back'; out.sdIsRule = tab === 'rule';
+    out.sdIsEv = tab === 'ev' || tab === 'jp'; out.sdIsGa = tab === 'ga'; out.sdIsBack = tab === 'back'; out.sdIsRule = tab === 'rule';
     out.sdRule = '台服＝日服同一天、同一個當地時刻再加一年（活動 15:00、World Link 20:00；卡池 12:00、生日池 00:00）。現在用的規則：' + (R.activeName || '') + '，延遲 ' + Math.floor(R.lagHours / 24) + ' 天 ' + Math.round(R.lagHours % 24) + ' 小時。' + (J.n ? '日服還沒公布的期數，另外用日服自己的年度規律往後推估' + (J.horizonDays >= 360 ? '一年' : J.horizonDays + ' 天') + '，再換成台服時間。' : '');
     out.sdStats = [['已結算活動', R.evHit + '／' + R.evN, pct(R.evHit, R.evN)], ['最近 30 期', R.ev30Hit + '／' + R.ev30N, pct(R.ev30Hit, R.ev30N)], ['官方已排的未來活動', R.schedHit + '／' + R.schedN, pct(R.schedHit, R.schedN)], ['卡池', R.gaHit + '／' + R.gaN, pct(R.gaHit, R.gaN)]].concat(J.n ? [['日服下一期（推估）', J.hit + '／' + J.n, pct(J.hit, J.n)]] : []).map(([n, v, p]) => ({ n, v, p }));
     out.sdBuilt = '資料時間 ' + fd(D.built) + ' · 日服 master 到第 ' + R.jpLatestEvent + ' 期、台服 master 到第 ' + R.twLatestEvent + ' 期';
-    if (tab === 'ev') {
-      const EF = D.evFuture || [], elim = 30 + more * 30;   // 78 期一次全畫（每期帶卡圖）太重，跟卡池分頁一樣分批
+    if (tab === 'ev' || tab === 'jp') {
+      const isJ = tab === 'jp', EF = (D.evFuture || []).filter(r => !isJ || r[6] === 'jp'), elim = 30 + more * 30;   // 78 期一次全畫（每期帶卡圖）太重，跟卡池分頁一樣分批
       out.sdEvMore = EF.length > elim; out.sdEvMoreN = EF.length - elim;
-      out.sdEvents = EF.slice(0, elim).map(r => ({ id: r[0], n: r[6] === 'jp' ? '（日服未公布）' + (EVN[r[2]] || r[2]) + ' · 推估' : r[1], t: EVN[r[2]] || r[2], when: fdt(r[3]) + '～' + fdt(r[4]), src: (SRC[r[6]] || SRC.pred)[0], srcC: (SRC[r[6]] || SRC.pred)[1],
-        agree: r[6] === 'tw' ? (r[8] ? '模型一致' : '與模型不同') : '', agreeC: r[8] ? 'var(--text-3)' : '#dc2626', days: days(r[3]), patch: JSON.stringify({ eiId: r[0] }), isTw: r[6] === 'tw', isJp: r[6] === 'jp', notJp: r[6] !== 'jp',
-        jpWhen: r[6] === 'jp' ? '日服推估 ' + fjt(r[9]) + '（' + (r[13] || '') + '）' : '', unit: r[6] === 'jp' ? (r[2] === 'world_bloom' ? 'World Link' + (r[10] && r[10] !== 'none' ? ' · ' + (UN[r[10]] || r[10]) : ' · 跨團') : '團體候選：' + (UN[r[10]] || r[10]) + '、' + (UN[r[11]] || r[11]) + '（最久沒輪到的團；混活約 ' + (r[12] || 0) + '%）') : '',
+      out.sdEvH = isJ ? '日服還沒公布的期數' : '未來活動'; out.sdEvSub = isJ ? '日本時間（UTC+9）· 照日服自己的年度規律推估' : '台服時間（UTC+8） · 有 › 的列可以點開活動資料';
+      // 日服分頁：時間用日服推估的開始（r[9]），長度照同一期的台服換算（兩服同一期活動一樣長）
+      out.sdEvents = EF.slice(0, elim).map(r => ({ id: r[0], n: r[6] === 'jp' ? '（日服未公布）' + (EVN[r[2]] || r[2]) + ' · 推估' : r[1], t: EVN[r[2]] || r[2], when: isJ ? fjt(r[9]) + '～' + fjt(r[9] + r[4] - r[3]) : fdt(r[3]) + '～' + fdt(r[4]), src: (SRC[r[6]] || SRC.pred)[0], srcC: (SRC[r[6]] || SRC.pred)[1],
+        agree: r[6] === 'tw' ? (r[8] ? '模型一致' : '與模型不同') : '', agreeC: r[8] ? 'var(--text-3)' : '#dc2626', days: days(isJ ? r[9] : r[3]), patch: JSON.stringify({ eiId: r[0] }), isTw: r[6] === 'tw', isJp: r[6] === 'jp', notJp: r[6] !== 'jp',
+        jpWhen: r[6] !== 'jp' ? '' : isJ ? '推估規則：' + (r[13] || '') : '日服推估 ' + fjt(r[9]) + '（' + (r[13] || '') + '）', unit: r[6] === 'jp' ? (r[2] === 'world_bloom' ? 'World Link' + (r[10] && r[10] !== 'none' ? ' · ' + (UN[r[10]] || r[10]) : ' · 跨團') : '團體候選：' + (UN[r[10]] || r[10]) + '、' + (UN[r[11]] || r[11]) + '（最久沒輪到的團；混活約 ' + (r[12] || 0) + '%）') : '',
         ...(() => {
           /* 已知期數：日服 master 的加成屬性、加成角色、活動卡；推估期數：屬性候選、加成角色（照第一候選團）、4★ 可能輪空 */
           const info = r[6] !== 'jp' ? (D.evInfo || {})[String(r[0])] : null;
           if (info) {
             const cards = (info[2] || []).map(c => cardChip({ ch: c[1], rar: c[2], at: c[3], sk: c[4], abn: c[5] }));
             return { hasInfo: true, hasPred: false, atN: info[0] ? AT(info[0])[0] : '', atC: AT(info[0])[1], atIc: info[0] ? this.attrIc(info[0]) : '', hasAt: !!info[0],
-              chars: charsTxt(info[1]), cards, hasCards: cards.length > 0 };
+              chars: charsTxt(info[1]), charsTip: [...new Set((info[1] || []).map(x => x[0]))].map(i => this.chAlt(i)).filter(Boolean).join('、'), cards, hasCards: cards.length > 0 };
           }
           if (r[6] === 'jp' && r[2] !== 'world_bloom' && Array.isArray(r[14]) && r[14].length) {
             const at = r[14].map(a => ({ n: AT(a)[0], c: AT(a)[1] }));
@@ -7339,7 +7365,7 @@ class Component extends DCLogic {
     const rar = r => r === 9 ? '生日' : '★' + r;
     const card = c => ({ id: c[0], img: c[4] ? this.cardImg(c[4], c[2]) : '', n: c[5] || ('#' + c[0]), ch: this.charName(c[1]) || '', rar: rar(c[2]), attrColor: (this.SM_ATTR[['cool', 'happy', 'mysterious', 'cute', 'pure'][c[3]]] || ['', '#8b93ac'])[1],
       patch: JSON.stringify({ dbPick: { kind: 'card', id: c[0] } }),
-      bonus: c[6] ? '+' + c[6] + '%' + (c[7] ? '（隊長 +' + c[7] + '%）' : '') : '無加成', col: this.CHARA_COLOR[c[1]] || 'var(--border)' });
+      bonus: c[6] ? this.evBonusTxt(c[6]) + (c[7] ? '（隊長 +' + c[7] + '%）' : '') : this.evBonusTxt(0), col: this.CHARA_COLOR[c[1]] || 'var(--border)' });
     out.eiGachaCards = ev.cards.filter(c => !c[8]).map(card); out.eiShopCards = ev.cards.filter(c => c[8]).map(card);
     out.eiHasGachaCards = out.eiGachaCards.length > 0; out.eiHasShopCards = out.eiShopCards.length > 0;
     out.eiCardsNote = ev.cards.length ? '抽卡取得的是當期卡池的 ★4（WL 為各章節角色卡），活動商店的 ★3／★2 用活動 P 兌換（排名獎勵不送卡）。' : '這期還沒有活動卡資料。';
@@ -7871,7 +7897,7 @@ class Component extends DCLogic {
     if ((p === 'guesswho' || p === 'guessjacket') && p !== this.state.page) this.qzQuit();
     if (p === 'rate' || p === 'art') this.loadCards();
     if (p === 'skillmult') { this.loadSkillTable(); this.loadCards(); }
-    if (p === 'cardlib') { this.loadCards(); this.loadCardX(); if (!this.clView && !this._clP) this._clP = import('./js/cardlib.js?v=048244fcd2').then(js => { Object.assign(this, js.clMembers.call(this)); this.setState({}); }).catch(() => { this._clP = null; this.setState({ rateErr: '頁面程式載入失敗，請重新整理' }); }); }   // 卡片技能庫的畫面程式延後載入（js/cardlib.js）
+    if (p === 'cardlib') { this.loadCards(); this.loadCardX(); if (!this.clView && !this._clP) this._clP = import('./js/cardlib.js?v=05425867c4').then(js => { Object.assign(this, js.clMembers.call(this)); this.setState({}); }).catch(() => { this._clP = null; this.setState({ rateErr: '頁面程式載入失敗，請重新整理' }); }); }   // 卡片技能庫的畫面程式延後載入（js/cardlib.js）
     if (p === 'gachasim') { this.loadGachaSim(); this.loadCards(); }
     if (p === 'lookup') {
       this.loadCards();
@@ -7902,7 +7928,7 @@ class Component extends DCLogic {
     }
     if (p === 'event') { this.loadStories(); this.loadCards(); this.loadEventCards(); this.loadBorderModel(); this.loadBorderDB(); this.loadAccData(); this.loadEvList(); }   // 跟分析中心用同一個模型，終線預測才不會兩頁差很多；活動清單給結算後的 hero 預告下一期
     if (p === 'evinfo') { this.loadEvInfo(); this.loadCards(); this.loadGachaPk(); }
-    if (p === 'bonuscards') { this.loadEvInfo(); if (!this.bcVals && !this._bcP) this._bcP = import('./js/bonuscards.js?v=d3c1880831').then(js => { Object.assign(this, js.bcMembers.call(this)); this.setState({}); }).catch(() => { this._bcP = null; this.setState({ evInfoErr: '頁面程式載入失敗，請重新整理' }); }); }   // 加分卡參考的畫面程式延後載入（js/bonuscards.js）
+    if (p === 'bonuscards') { this.loadEvInfo(); if (!this.bcVals && !this._bcP) this._bcP = import('./js/bonuscards.js?v=da4fcdacc8').then(js => { Object.assign(this, js.bcMembers.call(this)); this.setState({}); }).catch(() => { this._bcP = null; this.setState({ evInfoErr: '頁面程式載入失敗，請重新整理' }); }); }   // 加分卡參考的畫面程式延後載入（js/bonuscards.js）
     if (p === 'sched') { this.loadSched(); this.loadCards(); }
     if (p === 'distrib' && this.state.dvMode === 'event') this.loadEvInfo();
     if (p === 'favs') { this.loadMst(); this.loadFixtures(); }
@@ -9038,7 +9064,8 @@ class Component extends DCLogic {
       name: r.wait ? '—' : r.snapAt ? '結算前快照' : r.name, score: r.wait ? '等待官方公布' : s.mobile ? this.short(r.score) : this.n(r.score),   // 手機用 15554W 這種短格式，省下的寬度給名字
       extra: r.speed1h != null ? this.short(r.speed1h, '/h') : '—',
       hasAv: !!cid, avatar: cid ? this.charaSd(cid) : '',
-      avatarBg: cid ? 'color-mix(in oklab,' + (this.CHARA_COLOR[cid] || '#888') + ' 22%,transparent)' : 'var(--card-2)',
+      avatarBg: cid ? 'color-mix(in oklab,' + (this.CHARA_COLOR[cid] || '#888') + ' 22%,transparent)' : r.rank <= 3 ? 'color-mix(in oklab,' + ['#eab308', '#94a3b8', '#e28743'][r.rank - 1] + ' 45%,transparent)' : 'var(--card-2)',   // 拿不到代表卡：前三名用名次色塊
+      avTitle: cid ? '代表卡角色：' + this.charName(cid) : '',
       active: !!(r.lastPlayed && (Date.now() - new Date(r.lastPlayed).getTime()) < 15 * 60000),
       rounds: (r.stats && r.stats.h1 && r.stats.h1.count != null) ? r.stats.h1.count + ' 場' : '—',
       seen: r.lastPlayed ? this.ago(r.lastPlayed) : '—',
@@ -9231,7 +9258,7 @@ class Component extends DCLogic {
     })() : [];
 
     return this._nameIcons({
-      isDesktop, isMobile: s.mobile, rankWideCols: isDesktop && !(s.page === 'rank' && s.rankTab === 'border'),
+      isDesktop, isMobile: s.mobile, rankWideCols: isDesktop && !(s.page === 'rank' && s.rankTab === 'border') && this.SRV !== 'jp',   // 日服追蹤器沒有近 1 小時場數與最後上分時間，整欄都會是「—」：不畫
       isHome: s.page === 'home' && this.SRV !== 'jp', ...this.jnVals(s), ...this.srvVals(s), ...(s.hpReady && this.hpVals ? this.hpVals(s) : this.hpBase(s)), isEvent: s.page === 'event', isFavs: s.page === 'favs', isCalendar: s.page === 'calendar', isGacha: s.page === 'gacha',
       isHub: !!this.HUBS[s.page], hubStatus, hubSub, hubStatusGo, hubStatusAct, hubStatusLink: !!hubStatusGo, hubStatusText: !hubStatusGo, hubCards, hubCols: s.mobile ? '1fr 1fr' : 'repeat(auto-fill,minmax(min(100%,320px),1fr))',
       isSongs: s.page === 'songs', isRank: s.page === 'rank',
@@ -10085,7 +10112,7 @@ class Component extends DCLogic {
       ...(this.pgCalcVals ? this.pgCalcVals(s, { boostTable, calcFields, calcInputTitle, chip, effRows, effSortChips, epR, formulaNote, formulaText, modeLabels, moyuFHint, moyuFMode, moyuFilterChips, moyuRows, moyuScopeChips, moyuSort, moyuSortChips, moyuUnit, pl, planDays, planDaysNote, resultLabel, resultStats, resultSub, resultValue, seg, song }) : {}),   // 計算中心（page=calc）：js/pg-calc.js（進頁才載）
       gachaCols: s.mobile ? '1fr' : '108px minmax(0,1.5fr) 92px minmax(0,1fr) minmax(0,.9fr)',
       songCols: s.mobile ? '1fr' : '128px minmax(0,1.6fr) minmax(0,1fr) minmax(176px,auto)',   // 第一欄要放兩顆 36px 按鈕＋#id；難度欄放得下含 APPEND 的五顆徽章
-      rankCols: s.page === 'rank' && s.rankTab === 'border' ? (s.mobile ? '64px minmax(0,1fr) 84px' : '84px minmax(0,1fr) 140px') : s.mobile ? '34px minmax(0,1fr) 72px 64px' : '58px minmax(0,1fr) 122px 96px 92px 104px',   // 手機：名字欄實測只剩兩三個字，其餘欄能縮就縮
+      rankCols: s.page === 'rank' && s.rankTab === 'border' ? (s.mobile ? '64px minmax(0,1fr) 84px' : '84px minmax(0,1fr) 140px') : s.mobile ? '34px minmax(0,1fr) 72px 64px' : this.SRV === 'jp' ? '58px minmax(0,1fr) 122px 96px' : '58px minmax(0,1fr) 122px 96px 92px 104px',   // 手機：名字欄實測只剩兩三個字，其餘欄能縮就縮
       rowGap: s.mobile ? '4px' : '12px',
       rowPad: s.mobile ? '13px 15px' : '11px 16px',
       dayH: s.mobile ? '54px' : '92px',
@@ -10455,7 +10482,8 @@ class Component extends DCLogic {
       rankStatus: (s.liveErr && navigator.onLine === false) ? '目前離線：顯示的是上次載入的排名' : (s.liveErr || (s.liveLoad ? '載入排名資料…' : '目前沒有排名資料')),
       rankGap: '12px', rankPad: s.mobile ? '12px' : '16px', rankAv: s.mobile ? '28px' : '34px',   // 手機把間距、內距、頭像都收一點，名字欄多出約 30px
       rankScoreLabel: s.rankTab === 'wl' ? '章節 P' : s.rankTab === 'live' ? '活動 P' : '分數',
-      rankExtraLabel: '1 小時均速', rankNotBorder: s.rankTab !== 'border',   // 分段榜線只有段位、玩家、分數三欄（以前多三欄永遠是「—」）
+      rankExtraLabel: '1 小時均速', rankNotBorder: s.rankTab !== 'border', rankActLeg: s.rankTab !== 'border' && this.SRV !== 'jp',
+      rankJpNote: this.SRV === 'jp' && s.rankTab !== 'border' ? '日服追蹤器不提供近 1 小時場數與最後上分時間，日服模式不列這兩欄。頭像是玩家代表卡的角色；前排多半帶同一張強卡，所以頭像常常一樣。' : '',   // 分段榜線只有段位、玩家、分數三欄（以前多三欄永遠是「—」）
       /* 重新載入按鈕的載入回饋（模板不能寫三元，全部在這裡算好）。手動：轉圈＋暫停用；
          自動：只讓綠點換色、文字變「更新中」。prefers-reduced-motion 會把 spin 關掉，
          所以文字與透明度是必要的非動態回饋。 */
@@ -11313,6 +11341,7 @@ class Component extends DCLogic {
         try { localStorage.setItem('sekai-srv', 'jp'); } catch (err) {}
         const u = new URL(location.href); u.searchParams.set('srv', 'jp'); u.searchParams.set('page', p); this.setState({ srvSwitching: 'jp' }); setTimeout(() => location.assign(u.toString()), 260); },
       onSrvTw: () => this.setSrv('tw'),
+      onJpNm: e => this.setJpNm(e.currentTarget.dataset.v),
       onLangPick: e => { const v = e.currentTarget.dataset.v; this.setLang(v); clearTimeout(this._srvMT); this._srvMT = setTimeout(() => this.setState({ srvMenu: false }), 380); },
       onLangHintYes: () => this.setLang(this.state.langHint),
       onLangHintNo: () => this.setState({ langHint: '' }),
