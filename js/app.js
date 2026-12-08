@@ -894,6 +894,8 @@ class Component extends DCLogic {
       if (sv) { if (sv.dbN && this.DB_PAGES.includes(pg)) this.setState({ dbN: sv.dbN }); [60, 450].forEach(ms => setTimeout(() => { try { window.scrollTo({ top: sv.y }); } catch (e) {} }, ms)); }
     };
     window.addEventListener('popstate', this._pop);
+    // 「跳到主要內容」：<base href="/"> 會把 #main 解析成首頁網址，交給瀏覽器會整頁跳回首頁；這裡直接把焦點移到 #main（tabindex=-1）
+    document.addEventListener('click', e => { const a = e.target && e.target.closest && e.target.closest('a[href="#main"]'); const m = a && document.getElementById('main'); if (!m) return; e.preventDefault(); try { m.focus({ preventScroll: true }); m.scrollIntoView({ block: 'start' }); } catch (er) {} }, true);
     // 功能引導：第一次進站由 js/overlay.js 排隊打開（首頁畫好、語言提示之後）
     // 開站就問一次「我是誰」——導覽列要知道是不是管理員才決定顯不顯示後台入口
     this.loadMe();
@@ -6327,7 +6329,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=3bf5fc6802').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=82a95a62ee').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=ac7a999509').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {

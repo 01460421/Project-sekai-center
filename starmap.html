@@ -53,8 +53,10 @@ if(_t==='light')document.documentElement.classList.add('light');if(_q.get('og'))
 html,body{height:100%;overflow:hidden}
 body{font-family:var(--serif);background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
 button{font:inherit;color:inherit}
-:focus-visible{outline:1.5px solid var(--gold);outline-offset:2px}
-#sky:focus-visible{outline-offset:-3px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* 星圖畫布與搜尋框的焦點框（下面的 #sky／.search input 寫了 outline:none，這裡用 id 層級＋!important 蓋過去） */
+#sky:focus-visible{outline:2px solid var(--gold)!important;outline-offset:-3px}
+.search:focus-within{outline:2px solid var(--gold);outline-offset:2px}
 a{color:var(--gold-2)}
 /* 星雲：六團顏色的雲氣，極慢地飄 */
 body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;opacity:var(--halo);filter:blur(34px);
@@ -331,7 +333,7 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 <script src="./js/sb-fallback.js?v=19ac35331d"></script>
-<link rel="stylesheet" href="./css/polish.css?v=e4aba7797b">
+<link rel="stylesheet" href="./css/polish.css?v=52ad293f58">
 </head>
 <body>
 <canvas id="sky" tabindex="0" aria-label="歌曲星圖：每一顆星是一首歌，用搜尋框或星表鍵盤操作"></canvas>
