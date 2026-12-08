@@ -2,6 +2,7 @@
    深淺色：<html data-auto-theme> 跟著系統，或跟著主站存的 sekai-theme（頁首的小 script 會掛 theme-dark／theme-light）。
    頁面自己的版面寫在各頁的 <style>。 */
 *{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}   /* .btn 的 display:inline-flex 會蓋過 hidden（素材瀏覽器只有 5 筆時還露出「顯示更多」） */
 body{background:var(--bg);color:var(--text);font:400 14px/22px var(--font-sans);min-height:100dvh;-webkit-font-smoothing:antialiased}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(var(--line-grid) 1px,transparent 1px),linear-gradient(90deg,var(--line-grid) 1px,transparent 1px);background-size:24px 24px;-webkit-mask-image:linear-gradient(180deg,#000,transparent 60%);mask-image:linear-gradient(180deg,#000,transparent 60%)}
 a{color:var(--accent-text)}
@@ -15,6 +16,18 @@ a{color:var(--accent-text)}
 .brand{display:inline-flex;align-items:center;gap:var(--space-2);text-decoration:none;color:var(--text-strong);font-weight:700;font-size:14px}
 .brand img{width:28px;height:28px;border-radius:var(--r-sm)}
 .links{display:flex;gap:var(--space-2);flex-wrap:wrap}
+/* 統一的站台列（Live2D 檢視器、素材瀏覽器）：回主站、主站常用頁、伺服器（跟主站共用 sekai-srv）、全站搜尋（送到主站的搜尋面板）。
+   電腦黏在頂端，捲到哪都回得去；手機排成三行（品牌＋伺服器／連結橫滑／搜尋），不黏，免得吃掉一大塊畫面 */
+.sitebar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:var(--space-2) var(--space-3);flex-wrap:wrap;margin:calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-4);padding:var(--space-2) var(--space-4);background:color-mix(in oklab,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.sitebar .brand{margin-right:auto}
+.sitebar .back{font-weight:700}
+.sitebar .links{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.sitebar .links::-webkit-scrollbar{display:none}
+.sitebar .links a{flex:none}
+.sitebar .links a[aria-current="page"]{background:var(--accent-tint);border-color:var(--accent);color:var(--text-strong)}
+.sitebar form{display:flex;flex:0 1 220px;min-width:0}
+.sitebar form input{width:100%;height:32px}
+@media (max-width:760px){.sitebar{position:static;margin:0 0 var(--space-4);padding:var(--space-2) 0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}.sitebar .links{order:3;flex:1 1 100%}.sitebar form{order:4;flex:1 1 100%}}
 
 /* 頁首：等寬區段標註＋大標，底下一條髮絲線 */
 .hero{padding:var(--space-6) 0 var(--space-5);border-bottom:1px solid var(--line)}

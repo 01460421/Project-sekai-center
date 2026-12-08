@@ -13,6 +13,9 @@
           <button type="button" class="set-btn" onClick="{{ onC3 }}" data-act="reset">重設視角</button>
           <button type="button" class="set-btn" onClick="{{ onC3 }}" data-act="arms">{{ c3ArmsLabel }}</button>
           <button type="button" class="set-btn" onClick="{{ onC3 }}" data-act="shot">存成圖片</button>
+          <!-- 輸出倍率（離屏重畫成 2x／4x）與底色（透明／白／綠幕） -->
+          <select class="c3-sel" style="min-height:40px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font:inherit;font-size:13px" aria-label="輸出倍率" value="{{ c3Scale }}" onChange="{{ onField }}" data-k="c3Scale" sc-options="{{ c3ScaleOpts }}"></select>
+          <select class="c3-sel" style="min-height:40px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font:inherit;font-size:13px" aria-label="圖片背景" value="{{ c3Bg }}" onChange="{{ onField }}" data-k="c3Bg" sc-options="{{ c3BgOpts }}"></select>
         </div>
         <div class="c3-now">{{ c3Now }}</div>
         <!-- 素材來源已寫在頁首的 Beta 提示，這裡只留操作說明與流量提醒 -->

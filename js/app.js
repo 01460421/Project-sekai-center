@@ -878,6 +878,13 @@ class Component extends DCLogic {
         history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash);
         setTimeout(() => this.openSurvey(), 900);
       }
+      /* ?search=1&q=…：直接打開全站搜尋面板並帶入關鍵字（Live2D 檢視器、素材瀏覽器頂端的搜尋框送過來的） */
+      if (u.searchParams.get('search') === '1') {
+        const q = (u.searchParams.get('q') || '').slice(0, 80);
+        u.searchParams.delete('search'); u.searchParams.delete('q');
+        history.replaceState(history.state, '', u.pathname + (u.search || '') + u.hash);
+        setTimeout(() => { this.openCmd(); if (q) setTimeout(() => { this.setState({ cmdq: q, cmdi: 0 }); if (this._cmdEl) this._cmdEl.value = q; }, 80); }, 500);
+      }
     } catch (e) {}
     // 起始頁:?page= 或 /songs 這種路徑深連結優先(可直接分享某個分頁),其次元件 props
     let sp = this.props.startPage;
@@ -4850,7 +4857,7 @@ class Component extends DCLogic {
   /* 3D 試衣間：程式 js/cos3d.js（three.js 在 vendor/three/，真的要畫才載）＋服裝表＋3D 對照表，進頁才抓 */
   loadCos3d() {
     if (this._c3P) { if (this.c3Pending) this.c3Pending(); return this._c3P; }
-    this._c3P = Promise.all([import(scData('costumes.js')), import(scData('costume3d.js')), this.c3Vals ? null : import('./js/cos3d.js?v=a87eb35e9d')]).then(([m, c, js]) => {
+    this._c3P = Promise.all([import(scData('costumes.js')), import(scData('costume3d.js')), this.c3Vals ? null : import('./js/cos3d.js?v=59a74584d5')]).then(([m, c, js]) => {
       if (js) Object.assign(this, js.c3Members.call(this));
       this._c3Opt = null;
       this.setState({ c3: { rows: m.COSTUMES || [], colors: m.COS_COLORS || [], map: c.C3 || {}, bt: c.C3_BT || {}, def: c.C3_DEF || {} } }, () => { this.c3Pending(); this.c3Apply(); });
@@ -7694,13 +7701,22 @@ class Component extends DCLogic {
      字型走站上已載入的 Huninn／M PLUS Rounded 1c，不另外下載字型檔。 */
   STK_FONTS = [['Huninn', '粉圓'], ['M PLUS Rounded 1c', 'M PLUS Rounded'], ['sans-serif', '系統字型']];
   stkSetBase(base, color) {
-    this._stkImg = null; this._stkW = null; this._stkHist = [];   // 換底圖：去字的編輯（js/stkclean.js）跟著清掉
+    this._stkImg = null; this._stkW = null; this._stkHist = []; this._stkCov = null;   // 換底圖：去字的編輯（js/stkclean.js）跟著清掉
     const im = new Image();
     if (base.kind === 'stamp') im.crossOrigin = 'anonymous';   // 要進 canvas 再匯出，CDN 圖得帶 CORS
-    im.onload = () => { if (this.state.stk.base === base) { this._stkImg = im; this.stkDraw(); } };
+    im.onload = () => {
+      if (this.state.stk.base !== base) return;
+      this._stkImg = im;
+      /* 底圖縮成 64×64 的「有沒有東西」格子（積分圖）：文字預設放在最空的地方，不蓋住原本的字與角色 */
+      this._stkCov = null;
+      try { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data, S = new Float32Array(65 * 65);
+        for (let r = 0; r < 64; r++) for (let i = 0; i < 64; i++) S[(r + 1) * 65 + i + 1] = (d[(r * 64 + i) * 4 + 3] > 40 ? 1 : 0) + S[r * 65 + i + 1] + S[(r + 1) * 65 + i] - S[r * 65 + i];
+        this._stkCov = S; } catch (e) {}
+      this.stkDraw();
+    };
     im.onerror = () => { if (this.state.stk.base === base) this._toast('圖片載入失敗'); };
     im.src = base.url;
-    const patch = { base };
+    const patch = { base, auto: true };   // 換底圖：文字位置重新自動找空白處
     if (color) patch.color = color;
     if (!this.state.stk.text) patch.text = base.kind === 'stamp' ? '' : '';
     this.setState({ stk: Object.assign({}, this.state.stk, patch), stkCl: { size: (this.state.stkCl || {}).size || 16 } });
@@ -7715,12 +7731,47 @@ class Component extends DCLogic {
     ctx.clearRect(0, 0, w, h);
     if (st.bg === 'white') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); }
     if (im) { try { ctx.drawImage(im, 0, 0, w, h); } catch (e) {} }
+    this._stkCw = w;
     const text = String(st.text || ''); if (!text.trim()) return;
-    const lines = text.split('\n'), fontPx = Math.max(6, w * (+st.size || 16) / 100);
+    const lines = text.split('\n');
+    let fontPx = Math.max(6, w * (+st.size || 16) / 100);
+    /* 不被裁切：字（含描邊、旋轉後）比畫布寬就整體縮小到放得下，中心點再夾在畫布內（以前長句左邊第一個字會被切掉一半） */
+    const rad = (+st.rot || 0) * Math.PI / 180, cos = Math.abs(Math.cos(rad)), sin = Math.abs(Math.sin(rad));
+    const fontOf = px => '800 ' + px + 'px "' + (st.font || 'Huninn') + '", "M PLUS Rounded 1c", sans-serif';
+    const boxOf = px => {
+      ctx.font = fontOf(px); try { ctx.letterSpacing = (px * (+st.sp || 0) / 100) + 'px'; } catch (e) {}
+      const tw = Math.max(...lines.map(l => ctx.measureText(l).width)) + px * (+st.sw || 0) / 50, th = lines.length * px * 1.15;
+      return [tw * cos + th * sin, tw * sin + th * cos];
+    };
+    let [bw, bh] = boxOf(fontPx);
+    const fit = Math.min(1, w * 0.96 / bw, h * 0.96 / bh);
+    if (fit < 1) { fontPx = Math.max(6, fontPx * fit); [bw, bh] = boxOf(fontPx); }
+    /* 預設位置自動避開原本的字與角色：在 64×64 格子上把文字框滑過每個位置，找蓋到最少東西的地方；
+       原尺寸怎麼放都會蓋到時，最多縮到 60% 再找（縮越多扣越多分）。使用者動過橫向／縱向就照他的 */
+    let cx = w * (+st.x || 0) / 100, cy = h * (+st.y || 0) / 100;
+    if (st.auto !== false && this._stkCov) {
+      const S = this._stkCov, sum = (x, y, a, b) => S[(y + b) * 65 + x + a] - S[y * 65 + x + a] - S[(y + b) * 65 + x] + S[y * 65 + x];
+      let best = null;
+      for (const k of [1, 0.85, 0.72, 0.6]) {
+        const fp = Math.max(6, fontPx * k), [w1, h1] = k === 1 ? [bw, bh] : boxOf(fp), gw = Math.min(64, Math.ceil(w1 / w * 64)), gh = Math.min(64, Math.ceil(h1 / h * 64));
+        for (let y = 0; y + gh <= 64; y++) for (let x = 0; x + gw <= 64; x++) {
+          const mx = (x + gw / 2) / 64, my = (y + gh / 2) / 64, v = sum(x, y, gw, gh) / (gw * gh) + Math.abs(mx - 0.5) * 0.03 - Math.abs(my - 0.5) * 0.02 + (1 - k) * 0.25;   // 同樣空時偏向水平置中、上下兩端
+          if (!best || v < best.v - 1e-6) best = { v, fp, w1, h1, cx: mx * w, cy: my * h };
+        }
+        if (best && best.v < 0.05) break;
+      }
+      if (best) {
+        fontPx = best.fp; bw = best.w1; bh = best.h1; cx = best.cx; cy = best.cy;
+        const x = Math.round(cx / w * 100), y = Math.round(cy / h * 100);
+        if (x !== st.x || y !== st.y) setTimeout(() => { const s2 = this.state.stk; if (s2 === st) this.setState({ stk: Object.assign({}, s2, { x, y }) }); }, 0);
+      }
+    }
+    cx = Math.min(Math.max(cx, bw / 2 + w * 0.02), w - bw / 2 - w * 0.02);
+    cy = Math.min(Math.max(cy, bh / 2 + h * 0.02), h - bh / 2 - h * 0.02);
     ctx.save();
-    ctx.translate(w * (+st.x || 0) / 100, h * (+st.y || 0) / 100);
-    ctx.rotate((+st.rot || 0) * Math.PI / 180);
-    ctx.font = '800 ' + fontPx + 'px "' + (st.font || 'Huninn') + '", "M PLUS Rounded 1c", sans-serif';
+    ctx.translate(bw < w ? cx : w / 2, bh < h ? cy : h / 2);
+    ctx.rotate(rad);
+    ctx.font = fontOf(fontPx);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     try { ctx.letterSpacing = (fontPx * (+st.sp || 0) / 100) + 'px'; } catch (e) {}
     const lw = fontPx * (+st.sw || 0) / 50;
@@ -7749,6 +7800,13 @@ class Component extends DCLogic {
       }, 'image/png');
     } catch (e) { this._toast('匯出失敗：圖片來源不允許跨域使用'); }
   }
+  stkJa() {
+    if (this._stkJa) return this._stkJa;
+    if (!this._stkJaP) this._stkJaP = Promise.all([import(scData('sticker-ja.js')), import(new URL('/js/songsearch.js?v=8da2a9dc4f', location.origin).href)])
+      .then(([d, ss]) => { this._stkJa = { ja: d.STICKER_JA || {}, ss, k: {} }; this.setState({ stkJaV: 1 }); })
+      .catch(() => { setTimeout(() => { this._stkJaP = null; }, 30000); });
+    return null;
+  }
   stkVals(s) {
     if (s.page !== 'stickers') return {};
     const st = s.stk || {};
@@ -7756,7 +7814,14 @@ class Component extends DCLogic {
     const q = this.normSong(s.stkq || '');
     let all = (s.stamps || []);
     if (s.stkChar) all = all.filter(x => x.cid === s.stkChar);
-    if (q) all = all.filter(x => this.normSong(x.name + ' ' + x.desc).includes(q));
+    /* 日文台詞（data/sticker-ja.js，日服 master 的貼圖名）與羅馬拼音也比對：打 ありがとう、よろしく、arigatou 都找得到。
+       台詞轉平假名與拼音用 js/songsearch.js 的 norm／romaji／loose（長音、訓令式寫法不同也對得上）；第一次打字才載 */
+    const J = q && this.stkJa();
+    if (q) {
+      const qn = J ? J.ss.norm(s.stkq) : '', ql = J && /^[a-z\s'-]+$/i.test(s.stkq.trim()) ? J.ss.loose(s.stkq.toLowerCase()) : '';
+      const jk = x => J.k[x.abn] || (J.k[x.abn] = (n => [n, J.ss.loose(J.ss.romaji(n))])(J.ss.norm(J.ja[x.abn] || '')));
+      all = all.filter(x => this.normSong(x.name + ' ' + x.desc).includes(q) || (J && ((qn && jk(x)[0].includes(qn)) || (ql.length >= 2 && jk(x)[1].includes(ql)))));
+    }
     const n = Math.min(all.length, s.stkN || 48);
     // 畫布跟著狀態重畫：排在這一輪 render 之後
     clearTimeout(this._stkD); this._stkD = setTimeout(() => this.stkDraw(), 30);
@@ -7770,11 +7835,11 @@ class Component extends DCLogic {
       stkHold: s.colLoad ? '60vh' : '0',
       // 去掉原本的字＋手動筆刷（程式在 js/stkclean.js，按了才載）
       stkCl: (c => ({ on: !!st.base, busy: !!c.busy, tools: !!c.tools, size: c.size || 16, noUndo: !c.n, ta: c.mode ? 'none' : 'auto', cur: c.mode ? 'crosshair' : 'default', e: Object.assign(chip(c.mode === 'erase'), { on: String(c.mode === 'erase') }), h: Object.assign(chip(c.mode === 'heal'), { on: String(c.mode === 'heal') }), auto: c.busy ? '處理中…' : '去掉原本的字', tl: c.tools ? '收起筆刷' : '手動擦除／修補' }))(s.stkCl || {}),
-      stkCount: s.colLoad ? '貼圖載入中…' : (all.length ? '共 ' + this.n(all.length) + ' 張' + (n < all.length ? ' · 顯示 1–' + this.n(n) : '') : (s.colErr ? '貼圖清單載入失敗' : '沒有符合的貼圖')),
+      stkCount: s.colLoad ? '貼圖載入中…' : (all.length ? '共 ' + this.n(all.length) + ' 張' + (n < all.length ? ' · 顯示 1–' + this.n(n) : '') : (s.colErr ? '貼圖清單載入失敗' : q && !J ? '搜尋日文台詞中…' : '沒有符合的貼圖，可以試試中文或日文台詞（例如 謝謝、ありがとう、arigatou）')),
       stkMore: n < all.length, stkMoreLabel: '再顯示 ' + this.n(Math.min(48, all.length - n)) + ' 張（目前 ' + this.n(n) + ' / ' + this.n(all.length) + '）',
       stkHasBase: !!st.base, stkBaseName: st.base ? ('底圖：' + (st.base.name || '')) : '先選一張官方貼圖，或上傳自己的圖',
       stkPreviewBg: st.bg === 'white' ? '#fff' : 'repeating-conic-gradient(var(--card-2) 0 25%,var(--card) 0 50%) 0 0/16px 16px',
-      stkText: st.text || '', stkSize: st.size, stkX: st.x, stkY: st.y, stkRot: st.rot, stkSp: st.sp, stkSw: st.sw, stkColor: st.color, stkStroke: st.stroke,
+      stkText: st.text || '', stkSize: st.size, stkSizeLbl: (+st.size || 16) + '%' + (this._stkCw ? '・' + Math.round(this._stkCw * (+st.size || 16) / 100) + 'px' : ''), stkX: st.x, stkY: st.y, stkSpLbl: Math.round((this._stkCw || 296) * (+st.size || 16) / 100 * (+st.sp || 0) / 100) + 'px', stkSwLbl: Math.round((this._stkCw || 296) * (+st.size || 16) / 100 * (+st.sw || 0) / 50) + 'px', stkXLbl: st.auto !== false && st.base ? '自動' : st.x + '%', stkYLbl: st.auto !== false && st.base ? '自動' : st.y + '%', stkRot: st.rot, stkSp: st.sp, stkSw: st.sw, stkColor: st.color, stkStroke: st.stroke,
       stkFontChips: this.STK_FONTS.map(f => Object.assign({ v: f[0], n: f[1] }, chip(st.font === f[0]))),
       stkBgLabel: st.bg === 'white' ? '背景：白色' : '背景：透明',
     };
@@ -9579,9 +9644,19 @@ class Component extends DCLogic {
           artSupChips: [{ v: 'all', n: '全部' }].concat(this.SUPPLYN.map((nm, i) => ({ v: String(i), n: nm })))
             .map(x => { const on = sp === x.v, st = chip(on, 'var(--cta)');
               return Object.assign({}, x, st, { on, fg: on ? '#fff' : 'var(--text)' }); }),
+          /* 勾選多張一次打包（js/artdl.js）：artSel＝{卡號: true}；檔名、網址記在 _artMeta，篩選換了也還找得到 */
+          ...(() => { const n = Object.keys(s.artSel || {}).length, k = s.artKinds || 'card';
+            return { artSelN: n, artHasSel: n > 0, artSelLabel: n ? '已選 {0} 張'.replace('{0}', n) : '勾選卡片左上角，可一次打包下載', artBusy: s.artBusy || '',
+              artZipLabel: s.artBusy || (n ? '下載選取的 {0} 張（ZIP）'.replace('{0}', n) : '下載選取（ZIP）'), artZipOp: n && !s.artBusy ? '1' : '.5',
+              artKinds: k, artKindOpts: [['card', '原圖（特訓前＋後）'], ['normal', '只要特訓前原圖'], ['all', '原圖＋去背立繪']].map(([v, n]) => ({ v, n })) }; })(),
           artRows: rows.slice(0, pg * per).map(c => {   // 「再顯示」往下接（同卡片圖鑑、卡片技能庫）
             const abn = c[8], trained = (c[2] === 3 || c[2] === 4);
+            const fn = t => [nOf[c[1]] || '', c[7], t, c[0]].join('-').replace(/[\\/:*?"<>|\s]+/g, '_') + '.png';   // 角色-卡名-特訓前後-卡號.png
+            const meta = (this._artMeta = this._artMeta || {})[c[0]] = {
+              card: [[A + '/character/member/' + abn + '/card_normal.png', fn('特訓前')]].concat(trained ? [[A + '/character/member/' + abn + '/card_after_training.png', fn('特訓後')]] : []),
+              cut: [[A + '/character/member_cutout/' + abn + '/normal.png', fn('去背立繪' + (trained ? '特訓前' : ''))]].concat(trained ? [[A + '/character/member_cutout/' + abn + '/after_training.png', fn('去背立繪特訓後')]] : []) };
             return {
+              sel: !!(s.artSel || {})[c[0]], fN: meta.card[0][1], fT: trained ? meta.card[1][1] : '', fC: meta.cut[0][1], fCT: trained ? meta.cut[1][1] : '',
               id: c[0], name: c[7], chara: nOf[c[1]] || '',
               rar: (this.RARITY.find(r => r[0] === c[2]) || [0, '?'])[1],
               sup: this.SUPPLYN[c[4]] || '',
@@ -11228,6 +11303,29 @@ class Component extends DCLogic {
       // 從列表下方的分頁器換頁時（data-scroll）捲回列表頂端
       onArtNext: () => this.setState(st => ({ artPage: Math.min(this._artPages || 1, Math.max(1, +st.artPage || 1) + 1) })),   // 「再顯示」往下接
       onArtSort: e => this.setState({ artSort: e.currentTarget.dataset.v, artPage: 1 }),
+      /* 卡面下載：按鈕直接存檔（js/artdl.js 按了才載），勾選多張打包成 ZIP */
+      onArtDl: e => {
+        const a = e.currentTarget, f = a.dataset.f; if (!f || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;   // Ctrl／中鍵照舊開新分頁
+        e.preventDefault(); const t = a.textContent; a.textContent = '下載中…';
+        import(new URL('/js/artdl.js?v=7b129625d1', location.origin).href).then(m => m.one(a.href, f)).then(ok => { a.textContent = t; this._toast(ok ? '已下載 ' + f : '沒辦法直接下載，已改在新分頁開原圖（長按或右鍵另存）'); })
+          .catch(() => { a.textContent = t; window.open(a.href, '_blank', 'noopener,noreferrer'); });
+      },
+      onArtSel: e => { const id = +e.currentTarget.dataset.id, sel = Object.assign({}, this.state.artSel); if (sel[id]) delete sel[id]; else sel[id] = true; this.setState({ artSel: sel }); },
+      onArtAct: e => {
+        const act = e.currentTarget.dataset.act, s = this.state;
+        if (act === 'none') return this.setState({ artSel: {} });
+        if (act === 'all') { const sel = Object.assign({}, s.artSel); document.querySelectorAll('#artGrid [data-id]').forEach(x => { sel[+x.dataset.id] = true; }); return this.setState({ artSel: sel }); }
+        if (act !== 'zip' || s.artBusy) return;
+        const ids = Object.keys(s.artSel || {}), k = s.artKinds || 'card', M = this._artMeta || {};
+        const items = [].concat(...ids.map(id => { const m = M[id]; if (!m) return []; return k === 'normal' ? m.card.slice(0, 1) : k === 'all' ? m.card.concat(m.cut) : m.card; }));
+        if (!items.length) { this._toast('先勾選要下載的卡'); return; }
+        const d = new Date(), zip = 'SEKAI-cards-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-' + ids.length + '.zip';
+        this.setState({ artBusy: '準備中…' });
+        import(new URL('/js/artdl.js?v=7b129625d1', location.origin).href)
+          .then(m => m.many(items, zip, (n, all) => this.setState({ artBusy: '下載中 {0} / {1}…'.replace('{0}', n).replace('{1}', all) })))
+          .then(r => { this.setState({ artBusy: '' }); this._toast(r.ok ? (r.zip ? '已打包 {0} 張成 {1}'.replace('{1}', zip) : '已下載 {0} 張').replace('{0}', r.ok) + (r.fails.length ? '，{0} 張抓不到（素材站可能還沒有）'.replace('{0}', r.fails.length) : '') : '一張都抓不到，請稍後再試'); })
+          .catch(() => { this.setState({ artBusy: '' }); this._toast('打包失敗，請稍後再試'); });
+      },
       onBuy: async e => {
         if (this.state.crBusy) return;
         const plan = e.currentTarget.dataset.plan;
@@ -11423,7 +11521,7 @@ class Component extends DCLogic {
       onStkPick: e => { const abn = e.currentTarget.dataset.abn, x = (this.state.stamps || []).find(y => y.abn === abn); if (!x) return;
         this.stkSetBase({ kind: 'stamp', url: this.ASSET + '/stamp/' + abn + '/' + abn + '.webp', name: x.name }, this.CHARA_COLOR[x.cid] || ''); },
       onStkUpload: e => { const f = e.target.files && e.target.files[0]; if (!f) return; this.stkSetBase({ kind: 'upload', url: URL.createObjectURL(f), name: f.name }); e.target.value = ''; },
-      onStkField: e => { const d = e.currentTarget.dataset, v = d.num ? +e.target.value : e.target.value; this.setState({ stk: Object.assign({}, this.state.stk, { [d.k]: v }) }); },
+      onStkField: e => { const d = e.currentTarget.dataset, v = d.num ? +e.target.value : e.target.value; this.setState({ stk: Object.assign({}, this.state.stk, { [d.k]: v }, d.k === 'x' || d.k === 'y' ? { auto: false } : null) }); },   // 動過位置就不再自動避開
       onStkFont: e => this.setState({ stk: Object.assign({}, this.state.stk, { font: e.currentTarget.dataset.v }) }),
       onStkBg: () => this.setState({ stk: Object.assign({}, this.state.stk, { bg: this.state.stk.bg === 'white' ? 'transparent' : 'white' }) }),
       onStkSave: () => this.stkExport('save'),
