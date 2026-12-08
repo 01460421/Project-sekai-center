@@ -499,7 +499,7 @@ class Component extends DCLogic {
     borderdb: ['./js/pg-borderdb.min.js?v=06f1dfbcb3', 'pgBorderdbMembers', ['border-db'], ['borderdb']],
     admin: ['./js/pg-admin.min.js?v=a9ccf8048f', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
     calc: ['./js/pg-calc.min.js?v=9b19319864', 'pgCalcMembers', ['calc'], ['calc']],
-    gachasim: ['./js/pg-gachasim.min.js?v=d428922964', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
+    gachasim: ['./js/pg-gachasim.min.js?v=1c03dbb019', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
     quiz: ['./js/pg-quiz.min.js?v=f1143484e5', 'pgQuizMembers', ['quiz'], ['guesswho', 'guessjacket']],
     teampower: ['./js/pg-teampower.min.js?v=9679813042', 'pgTeampowerMembers', ['teampower'], ['teampower']],
     wallpaper: ['./js/pg-wallpaper.min.js?v=a22e1503fb', 'pgWallpaperMembers', ['wallpaper'], ['wallpaper']],
@@ -894,6 +894,7 @@ class Component extends DCLogic {
       if (sv) { if (sv.dbN && this.DB_PAGES.includes(pg)) this.setState({ dbN: sv.dbN }); [60, 450].forEach(ms => setTimeout(() => { try { window.scrollTo({ top: sv.y }); } catch (e) {} }, ms)); }
     };
     window.addEventListener('popstate', this._pop);
+    document.addEventListener('click', e => this._gTipClick(e), true);   // 卡池類型標籤的白話說明
     // 功能引導：第一次進站由 js/overlay.js 排隊打開（首頁畫好、語言提示之後）
     // 開站就問一次「我是誰」——導覽列要知道是不是管理員才決定顯不顯示後台入口
     this.loadMe();
@@ -947,7 +948,9 @@ class Component extends DCLogic {
       .then(async m => {
         let G = m.GACHAS || [];
         if (this.SRV === 'jp') { try { G = (await import(scData('gachas-jp.js'))).GACHAS || []; } catch (e) { G = []; } }   // 日服：日服 master 整理的卡池列表（日本時間）
-        this.setState({ gachas: G.map(g => Object.assign({}, g, { t: this.gachaTone(g) })), dolls: this.fixDolls(m.DOLLS || []), dollErr: (m.DOLLS || []).length ? '' : '玩偶資料是空的' });
+        // 台服：台服 master 有這期就用官方名稱（mn）當主名稱，表上原本的名稱（常是還沒中文名時填的日文）留給搜尋；名稱一律過 gNorm
+        const tw = this.SRV !== 'jp';
+        this.setState({ gachas: G.map(g => Object.assign({}, g, { t: this.gachaTone(g), n: tw ? this.gNorm(g.mn || g.n) : g.n, tn: g.n })), dolls: this.fixDolls(m.DOLLS || []), dollErr: (m.DOLLS || []).length ? '' : '玩偶資料是空的' });
       })
       .catch(() => this.setState({ dollErr: '玩偶資料載入失敗，重新整理再試一次' }));   // 以前失敗也一直顯示「載入中」
     /* ep-songs（95 KB）只有計算中心與進階計算用得到，go() 進那兩頁時會載，
@@ -1441,6 +1444,16 @@ class Component extends DCLogic {
       : g + this._comma(Math.floor(a / 1e4)) + '.' + Math.floor(a / 1e3) % 10 + (L === 'ja' ? '万' : '萬')) + (u || '');
   }
   /* 卡池名的中文排版：方括號後、中文與數字之間空一格（「[日野森雫] 生日池 2026」）。只在繁中介面改，英日介面要拿原名去對遊戲名稱詞典 */
+  /* 中文卡池名正規化（tools/build-gacha-pickups.py 的 zh_name 同一套，資料檔已經過一次，這裡防人工表新加的列）：
+     簡體轉繁體（S2T 常見字表）、「穂」改「穗」、【】改遊戲內的 []、中文後面的半形括號改全形。有假名的日文原名照舊 */
+  // 簡→繁對照（兩兩一組：簡、繁；最後一組是日文漢字「穂」→「穗」）。寫成正規式常值只拿 source：介面翻譯的字串掃描不會把它當成要翻的字
+  S2T = /欢歡来來员員选選择擇个個们們为為这這时時间間动動乐樂团團礼禮纪紀会會场場复復满滿开開发發对對环環战戰声聲队隊际際组組级級经經验驗请請让讓说說语語读讀写寫词詞刚剛还還没沒虽雖从從热熱门門单單买買卖賣岁歲节節庆慶运運势勢钟鐘终終给給绝絕专專属屬优優华華丽麗梦夢镜鏡铃鈴连連绘繪飞飛风風长長东東车車问問闻聞听聽见見观觀现現实實宝寶贝貝贵貴红紅绿綠蓝藍黄黃轻輕传傳达達远遠进進过過园園岛島线線条條页頁题題颜顏预預顶頂顺順须須领領头頭穂穗/.source;
+  gNorm(n) {
+    if (!n || /[\u3040-\u30ff]/.test(n)) return n;
+    const m = this.S2T;
+    return String(n).replace(/[^\x00-\u33ff]/g, c => { const i = m.indexOf(c); return i < 0 || i % 2 ? c : m[i + 1]; }).replace(/【/g, '[').replace(/】/g, ']').replace(/([\u3400-\u9fff])\(([^()]*)\)/g, '$1（$2）');
+  }
+
   gn(n) { return n && this.state.lang === 'zh-TW' ? String(n).replace(/\](?=\S)/g, '] ').replace(/([\u3400-\u9fff])(?=\d)|(\d)(?=[\u3400-\u9fff])(?![年月日萬])/g, '$1$2 ') : n; }
   /* 段位名：T100、T1000、T1萬、T10萬（不加千分位；英文 T10K、日文 T1万） */
   tier(r) { r = +r; const L = this.state.lang; return 'T' + (r >= 1e4 && !(r % 1e4) ? (L === 'en' ? r / 1e3 + 'K' : r / 1e4 + (L === 'ja' ? '万' : '萬')) : r); }
@@ -2405,6 +2418,49 @@ class Component extends DCLogic {
     const d = Math.floor(ms / 86400000), h = Math.floor(ms % 86400000 / 3600000),
           m = Math.floor(ms % 3600000 / 60000), s = Math.floor(ms % 60000 / 1000);
     return d > 0 ? d + ' 天 ' + h + ':' + String(m).padStart(2, '0') : h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }
+  /* 卡池類型的白話說明與新手建議（鍵是 TONES 的顯示名稱）：類型標籤點了跳說明（_gTip），卡池詳情底下也寫一次 */
+  GTIP = {
+    '限定池': ['限定池：這期的機率提升卡只在這段期間抽得到，錯過要等復刻，通常隔一年以上。', '新手建議：喜歡這幾位角色再抽，不然建議把水晶存到 FES 池（★4 機率是平常的兩倍）。'],
+    'FES 池': ['FES 池：★4 機率是平常的兩倍（6%），還有只在 FES 才抽得到的限定卡，錯過要等下一次 FES。', '新手建議：★4 機率加倍又有限定卡，是新手最值得花水晶的池。'],
+    '生日池': ['生日池：角色生日前後開放，出的是生日限定卡（不是 ★4），天井 100 抽，一年只有一次。', '新手建議：生日卡主要是收藏，對分數幫助不大；推的角色再抽，不然先存水晶。'],
+    '復刻池': ['復刻池：以前的限定卡再開一次，可以補抽當初錯過的卡。', '新手建議：有特別想補的限定卡再抽，不然先存水晶。'],
+    '常駐池': ['常駐池：這期的機率提升卡之後會留在一般招募裡，錯過了以後也抽得到。', '新手建議：不急著抽；除非很想要這幾張卡，建議把水晶存到限定池或 FES 池。'],
+    '有償池': ['有償池：只能用付費水晶（花錢買的）抽，通常有次數限制。', '新手建議：要花錢，不必勉強；免費水晶抽不了這池。'],
+    '免費池': ['免費池：不花水晶的免費招募，期間內每天記得抽。', '新手建議：免費的，每天上線順手抽完。'],
+    '禮物池': ['禮物池：用付費水晶買的禮物包，內容固定或必中，屬於付費商品。', '新手建議：要花錢，看清楚內容再決定。'],
+    '新手池': ['新手池：新手或回歸玩家專屬的招募，通常有折扣或自選 ★4。', '新手建議：很划算，有水晶就優先抽這池。'],
+    '選角池': ['選角池：可以自己指定角色的招募，抽到指定的角色另有獎勵。', '新手建議：先選你最喜歡的角色。'],
+    'WL 池': ['WL 池：World Link 活動期間的限定池，機率提升卡只在這段期間抽得到。', '新手建議：喜歡這幾位角色再抽，不然先存水晶。'],
+    'WL 支援': ['WL 支援：World Link 活動配套的招募，抽到的卡跟活動加成有關。', '新手建議：有在跑這期 World Link 再考慮。'],
+    '其他': ['其他：不屬於上面分類的招募（例如必中券、活動配套池），內容看卡池詳情。', '']
+  };
+  /* 點類型標籤（首頁卡池卡片、近期卡池、卡池列表）：在標籤下方跳一句白話說明，不開卡池詳情。
+     首頁卡片整張是按鈕，所以在捕獲階段先攔下來；別處點一下、捲動、Esc、7 秒後收起 */
+  _gTipClick(e) {
+    const p = this._gtp, cl = s => e.target && e.target.closest ? e.target.closest(s) : null;
+    let el = cl('.gtag,.gp-tags>span:first-child,button[data-gid]>span:first-child');
+    // 手機上卡片與列表列的 ::after 往外擴大點擊範圍，點擊目標會是整張卡或整列：改用點擊座標判斷有沒有點在類型標籤上（鍵盤觸發的 click 座標是 0，不會誤中）
+    const b = !el && cl('[data-gid]'), c = b && (b.querySelector('.gtag,.gp-tags>span:first-child') || (b.matches('button') ? b.firstElementChild : null));
+    if (c && e.clientX) { const r = c.getBoundingClientRect(); if (e.clientX >= r.left - 4 && e.clientX <= r.right + 4 && e.clientY >= r.top - 4 && e.clientY <= r.bottom + 4) el = c; }
+    const t = el && this.GTIP[(el.textContent || '').trim()];
+    if (!t) { if (p && !p.hidden && !p.contains(e.target)) p.hidden = true; return; }
+    e.preventDefault(); e.stopPropagation();
+    this._gTip(el, t[0]);
+  }
+  _gTip(el, txt) {
+    let p = this._gtp;
+    if (!p) {
+      p = this._gtp = document.createElement('div'); p.className = 'gtip-pop'; p.setAttribute('role', 'status'); document.body.appendChild(p);
+      const off = () => { p.hidden = true; };
+      window.addEventListener('scroll', off, { passive: true }); document.addEventListener('keydown', ev => { if (ev.key === 'Escape') off(); });
+    }
+    if (!p.hidden && p._for === el) { p.hidden = true; return; }   // 再點同一個標籤就收起
+    p._for = el; p.textContent = txt; p.hidden = false;
+    const r = el.getBoundingClientRect(), w = Math.min(300, innerWidth - 24);
+    p.style.width = w + 'px'; p.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + 'px';
+    const h = p.offsetHeight; p.style.top = (r.bottom + 6 + h > innerHeight - 8 ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+    clearTimeout(this._gtpT); this._gtpT = setTimeout(() => { p.hidden = true; }, 7000);
   }
   tone(t) {
     const f = this.TONES.find(x => x[0] === t) || ['', 'ot', t || '其他'];
@@ -6539,7 +6595,8 @@ class Component extends DCLogic {
     // 試算表的內部備註（「4.25 BFES/153期伴生」）看不懂：「N期伴生」改寫成「第 N 期伴生」，其餘的版本號碼縮寫拿掉
     const note = g && g.note ? this.gNote(String(g.note).replace(/(\d+)\s*期伴生/g, '第 $1 期活動伴生').replace(/^\d+(\.\d+)+\s*/, '').replace(/\/(?!\d)|(?<!\d)\//g, '・')) : '';   // 日期（26/5/23）裡的斜線不換
     const eid = g && g.eid ? +g.eid : 0;
-    return { name: g ? this.zh(g.n) : ('卡池 #' + gid), sub: g ? [this.gRange(g), this.tone(g.t).label].filter(Boolean).join(' · ') : '', note,   // 備註另起一行、一項一行
+    const tip = g ? (this.GTIP[this.tone(g.t).label] || []).filter(Boolean).join('\n') : '';   // 這類池是什麼＋新手建議
+    return { name: g ? this.gn(g.n) : ('卡池 #' + gid), jn: g && g.jn && g.jn !== g.n ? g.jn : '', tip, sub: g ? [this.gRange(g), this.tone(g.t).label].filter(Boolean).join(' · ') : '', note,   // 備註另起一行、一項一行；jn＝日文原名（副標）
       st: st ? st[0] : '', stFg: st ? st[1] : '', stBg: st ? st[2] : '', hasEv: !!eid, evLabel: eid ? '第 ' + eid + ' 期活動' : '', eid: eid || '',
       loading: !s.gachaPk && !s.gachaPkErr, err: s.gachaPkErr ? '卡池資料載入失敗，請稍後再試。' : '', none: !!s.gachaPk && !pk, cards, n: cards.length, has: cards.length > 0, newN: cards.filter(c => c.isNew).length };
   }
@@ -6559,6 +6616,7 @@ class Component extends DCLogic {
     }
     this._gsP = this.tdbJson('gachas.json').then(list => {
       const ok = byStart((list || []).filter(g => (g.gachaDetails || []).length && (g.gachaCardRarityRates || []).length));
+      ok.forEach(g => { if (g.name) g.name = this.gNorm(g.name); });   // 台服 master 偶爾有簡體名（「[欢迎回来]★4成员自选Step-up招募」）
       this.setState({ gsList: ok, gsErr: ok.length ? '' : '台服 master 裡沒有可模擬的卡池。' });
     }).catch(() => { this._gsP = null; this.setState({ gsErr: '卡池資料載入失敗，請稍後再試。' }); });
     return this._gsP;
@@ -6600,8 +6658,21 @@ class Component extends DCLogic {
     if (this._gsCardsFor !== base) { const have = new Set(base.map(c => c[0])); this._gsCardsAll = base.concat(x.filter(c => !have.has(c[0]))); this._gsCardsFor = base; }
     return this._gsCardsAll;
   }
-  // 沒指定時預設停在最新一個「有十連」的一般池：日服最新的常常是カラフルパスガチャ（通行證池，只有每週免費單抽、沒有 PU 權重）
-  gsCurrent() { const s = this.state, L = s.gsList || []; if (!L.length) return null; return L.find(g => String(g.id) === String(s.gsGid)) || L.find(g => (g.gachaBehaviors || []).some(b => b.spinCount === 10)) || L[0]; }
+  // 沒指定時預設停在「現在開放中的主要卡池」（gsDefault）；以前停在開始日最新的池，台服 master 會先收兩個月後才開的池
+  gsCurrent() { const s = this.state, L = s.gsList || []; if (!L.length) return null; return L.find(g => String(g.id) === String(s.gsGid)) || this.gsDefault(L); }
+  /* 預設卡池：開放中、有十連的池裡，先挑有機率提升（PU）的一般池，其次生日池、只收付費水晶的池；同一級挑最快結束的。
+     日服最新的常常是カラフルパスガチャ（通行證池，只有每週免費單抽、沒有 PU），沒有十連的不選。都沒有就退回最新一個有十連的池 */
+  gsDefault(L) {
+    if (this._gsDefL === L) return this._gsDef;
+    const now = Date.now(), ten = g => (g.gachaBehaviors || []).some(b => b.spinCount === 10);
+    const rank = g => ((g.gachaPickups || []).length ? 0 : 4) + ((g.gachaCardRarityRates || []).some(r => r.cardRarityType === 'rarity_birthday' && r.rate > 0) ? 2 : 0)
+      + ((g.gachaBehaviors || []).filter(b => b.spinCount === 10).every(b => /paid/.test(b.costResourceType || '')) ? 3 : 0);
+    const open = L.filter(g => ten(g) && g.startAt <= now && now < g.endAt && g.endAt < 3.8e12).sort((a, b) => rank(a) - rank(b) || a.endAt - b.endAt);
+    this._gsDefL = L; this._gsDef = open[0] || L.find(g => ten(g) && g.startAt <= now) || L.find(ten) || L[0];
+    return this._gsDef;
+  }
+  /* 卡池的開放狀態：0 開放中、1 即將開放、2 已結束（抽卡模擬的下拉選單分組用） */
+  gsPhase(g, now) { return g.startAt > now ? 1 : g.endAt && g.endAt <= now ? 2 : 0; }
   gsRank(r) { return r === 9 ? 4 : r; }
   gsReset(g) {
     g = g || this.gsCurrent(); if (!g) return null;
@@ -8270,7 +8341,7 @@ class Component extends DCLogic {
         if (!ck || !g.eid || +g.eid !== +ck.id) return false;
       }
       if (!q) return true;
-      return ((g.n || '') + (g.ch || '') + (g.note || '') + (g.t || '')).toLowerCase().includes(q);
+      return ((g.n || '') + (g.tn || '') + (g.jn || '') + (g.ch || '') + (g.note || '') + (g.t || '')).toLowerCase().includes(q);
     });
   }
   filteredSongs() {
@@ -8438,7 +8509,7 @@ class Component extends DCLogic {
       if (/星圖|星空|星座|天文|彩蛋|starmap|songscape/i.test(q)) out.unshift({ tag: '彩蛋', tagBg: '#c9a24a', main: 'SEKAI 星圖', sub: '全曲庫的天文圖鑑：七百多首歌化成一片星空', run: () => this.openStarmap(true) });
       if (/迴響|冒險|遊戲|記者會|公關|echoes|rpg|game/i.test(q)) out.unshift({ tag: '特別專案', tagBg: '#c9a24a', main: '迴響之境 ECHOES', sub: '在六個 SEKAI 之間漂流的抽象冒險：踩拍前進、調音鍛造、危機記者會', run: () => { location.href = 'echoes.html'; } });
       if (/聲紋|傅立葉|頻譜|soundprint|fourier|spectr/i.test(q)) out.unshift({ tag: '特別專案', tagBg: '#c9a24a', main: 'SEKAI 聲紋', sub: '每一首歌的傅立葉肖像：真正的短時傅立葉轉換畫成極座標聲紋', run: () => { location.href = 'soundprint.html'; } });
-      (this.state.gachas || []).filter(g => hits((g.n || '') + ' ' + (g.ch || ''))).slice(0, 6).forEach(g => {
+      (this.state.gachas || []).filter(g => hits((g.n || '') + ' ' + (g.tn || '') + ' ' + (g.jn || '') + ' ' + (g.ch || ''))).slice(0, 6).forEach(g => {
         out.push({ tag: '卡池', tagBg: '#b07500', main: g.n, sub: this.dr(this.pd(g.s), this.pd(g.e)), run: () => this.setState({ page: 'gacha', gq: g.n, gp: 1, cmdk: false }) });
       });
       /* 指令面板的曲目搜尋跟共用設定用同一支正規化:原本只比對日文原名,
@@ -8731,7 +8802,7 @@ class Component extends DCLogic {
       .map(({ g, a, b }) => {
         const tn = this.tone(g.t), started = a.getTime() <= now, chSd = this.chSdList(g.ch);
         return {
-          n: this.gn(g.n), t: tn.label, bg: tn.bg, fg: tn.fg, ch: (g.ch || '').replace(/, /g, '、'), chSd, hasSd: chSd.length > 0, patchJson: JSON.stringify({ gachaGid: g.id }),
+          gid: String(g.id || ''), n: this.gn(g.n), t: tn.label, bg: tn.bg, fg: tn.fg, ch: (g.ch || '').replace(/, /g, '、'), chSd, hasSd: chSd.length > 0, patchJson: JSON.stringify({ gachaGid: g.id }),
           when: started ? '進行中 · 至 ' + this.md(b) : this.md(a) + ' 開始（' + Math.max(1, Math.ceil((a.getTime() - now) / 86400000)) + ' 天後）'
         };
       });
@@ -8843,7 +8914,8 @@ class Component extends DCLogic {
     /* 卡池 / 歌曲 */
     const gAll = this.filteredGachas(), gPer = 25;
     const gPages = Math.max(1, Math.ceil(gAll.length / gPer));
-    const gNowIdx = (() => { const now = Date.now(); return gAll.findIndex(g => { const b = this.pd(g.e); return b && b.getTime() + 86400000 > now; }); })();
+    // 自動頁停在第一個「開放中、不是常駐（結束日寫 2099）」的池：以前只看沒結束，9 月開的常駐必中池一路開到 2099，會停在一堆已結束的舊頁
+    const gNowIdx = (() => { const now = Date.now(), open = g => { const b = this.pd(g.e); return b && b.getTime() + 86400000 > now && b.getFullYear() < 2090; }, i = gAll.findIndex(open); return i < 0 ? gAll.findIndex(g => { const b = this.pd(g.e); return b && b.getTime() + 86400000 > now; }) : i; })();
     const gAuto = gNowIdx < 0 ? gPages : Math.floor(gNowIdx / gPer) + 1;
     const gp = Math.min(s.gp || gAuto, gPages);
     const gachaRows = gAll.slice((gp - 1) * gPer, gp * gPer).map(g => {
@@ -8859,7 +8931,7 @@ class Component extends DCLogic {
         bell: !ended, bellK: notYet ? 'gaStart' : 'gaEnd', bellTitle: notYet ? '這池開放前 24 小時提醒我' : '這池結束前 24 小時提醒我',
         bellAria: (notYet ? '開放前提醒：' : '結束前提醒：') + g.n,
         range: this.gRange(g), status: st[0], statusFg: st[1], statusW: st[0] && st[0].startsWith('進行中') ? '800' : '600',
-        n: this.zh(g.n), t: tn.label, bg: tn.bg, fg: tn.fg, ch: g.ch || (s.mobile ? '' : '—'), chSd: this.chSdList(g.ch),
+        n: this.gn(g.n), jn: g.jn && g.jn !== g.n ? g.jn : '', t: tn.label, bg: tn.bg, fg: tn.fg, ch: g.ch || (s.mobile ? '' : '—'), chSd: this.chSdList(g.ch),
         ev: g.eid ? ('#' + g.eid + ' ' + (g.et || '') + (g.ech ? ' · ' + g.ech : '')) : g.note ? this.gNote(g.note) : s.mobile ? '' : '—'   // 手機上空欄位不再單獨一行「—」
       };
     });
