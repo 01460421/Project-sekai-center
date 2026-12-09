@@ -39,6 +39,7 @@
       </div>
 
       <div class="mk-card">
+        <details class="mt-fold mt-h" open="{{ isDesktop }}"><summary><span>時程</span><small>每一章的角色與日期</small></summary>
         <div class="mk-h"><b>時程</b><i>{{ wzTzNote }}</i></div>
         <div style="margin:-4px 0 10px"><button type="button" class="set-btn set-btn-s" onClick="{{ onGo }}" data-p="sched">排程預測：推估時間與命中率 ›</button></div>
         <div class="wz-evs">
@@ -62,18 +63,22 @@
             </div>
           </sc-for>
         </div>
+        </details>
       </div>
 
       <div class="mk-card">
+        <details class="mt-fold mt-h" open="{{ isDesktop }}"><summary><span>規則與滿配加成</span><small>上限、主隊、後排</small></summary>
         <div class="mk-h"><b>規則與滿配加成</b><i>數字取自日服 master</i></div>
         <div class="wz-rules">
           <sc-for list="{{ wzRules }}" as="r" hint-placeholder-count="6">
             <button type="button" class="wz-rule" onClick="{{ onGo }}" data-p="{{ r.p }}"><span class="wz-rule-k">{{ r.k }}</span><b>{{ r.v }}</b><span class="wz-rule-n">{{ r.n }}</span></button>
           </sc-for>
         </div>
+        </details>
       </div>
 
       <div class="mk-card">
+        <details class="mt-fold mt-h" open="{{ isDesktop }}"><summary><span>日服最終榜線</span><small>每一章的終線</small></summary>
         <div class="mk-h"><b>日服最終榜線</b><i>{{ wzTierN }}</i></div>
         <div class="chips-scroll wp-chips"><sc-for list="{{ wzTiers }}" as="c" hint-placeholder-count="6"><button type="button" class="mk-chip" onClick="{{ onWzTier }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="border-color:{{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div>
         <div class="wz-bds">
@@ -88,9 +93,11 @@
         </div>
         <div class="wp-sub" style="margin-top:8px">{{ wzBorderNote }}</div>
         <button type="button" class="set-btn set-btn-s" onClick="{{ onWzGo }}" data-p="borderdb" data-patch="{{ wzPBdb }}">WL 榜線資料庫 ›</button>
+        </details>
       </div>
 
       <div class="mk-card">
+        <details class="mt-fold mt-h" open="{{ isDesktop }}"><summary><span>WL3 限定卡</span><small>26 張</small></summary>
         <div class="mk-h"><b>WL3 限定卡</b><i>26 張</i></div>
         <div class="wz-cards">
           <sc-for list="{{ wzCards }}" as="c" hint-placeholder-count="26">
@@ -98,16 +105,19 @@
           </sc-for>
         </div>
         <div class="wp-sub" style="margin-top:8px">{{ wzCardNote }}</div>
+        </details>
       </div>
 
       <sc-if value="{{ wzHasPools }}">
       <div class="mk-card">
+        <details class="mt-fold mt-h" open="{{ isDesktop }}"><summary><span>WL3 卡池</span></summary>
         <div class="mk-h"><b>WL3 卡池</b><i>{{ wzPoolNote }}</i></div>
         <div class="wz-pools">
           <sc-for list="{{ wzPools }}" as="g" hint-placeholder-count="4">
             <button type="button" class="wz-pool" onClick="{{ onWzGo }}" data-p="gacha" data-patch="{{ g.patch }}"><b>{{ g.n }}</b><span>{{ g.t }} · {{ g.d }}</span><span>{{ g.ch }}</span><sc-if value="{{ g.hasNote }}"><em>{{ g.note }}</em></sc-if></button>
           </sc-for>
         </div>
+        </details>
       </div>
       </sc-if>
     </sc-if>

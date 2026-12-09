@@ -4,7 +4,9 @@
     <sc-if value="{{ wpWait }}"><div class="empty loading">WL3 計算器載入中…</div></sc-if>
     <sc-if value="{{ wpErrHas }}"><button type="button" class="wp-retry" onClick="{{ onWpRetry }}">{{ wpErr }}</button></sc-if>
     <sc-if value="{{ wpOn }}">
+      <details class="mt-fold mt-intro" open="{{ isDesktop }}"><summary><span>說明</span><small>上限 336,000 怎麼算、這頁有哪些表</small></summary>
       <div class="wp-intro">WL3 每一期的總合力上限是 <b>336,000</b>，超過的綜合力不計分。選一期帶出滿配加成的隊伍，調區域道具、MySekai 大門、玩偶與角色等級，看離上限還有多遠；下面有「哪些組合碰得到上限」與「升級順序」。每一章的<b>後排支援隊加成</b>與主隊加成（章節與終章規則不同，都照 master）也在這頁一起算。</div>
+      </details>
       <div class="chips-scroll wp-chips">
         <sc-for list="{{ wpEvs }}" as="c" hint-placeholder-count="6"><button type="button" class="mk-chip" onClick="{{ onWpEv }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="border-color:{{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
       </div>
@@ -69,16 +71,19 @@
         <sc-if value="{{ wpSupOn }}">
           <div class="wp-big"><span class="wp-num">{{ wpSupTotal }}</span><span class="wp-of">後排加成</span></div>
           <div class="wp-sub"><span>{{ wpSupSub }}</span> · <span>{{ wpSupWho }}</span></div>
+          <details class="mt-fold" open="{{ isDesktop }}"><summary><span>後排 25 張明細</span></summary>
           <div class="wp-sup">
             <sc-for list="{{ wpSupList }}" as="r" hint-placeholder-count="25">
               <div class="wp-sc"><i>{{ r.n }}</i><img src="{{ r.img }}" referrerpolicy="no-referrer" alt="" loading="lazy"><div class="wp-sc-t"><b class="notranslate">{{ r.name }}</b><span>{{ r.ch }} · {{ r.rar }}<sc-if value="{{ r.hasMark }}"> · <em>{{ r.mark }}</em></sc-if></span><span>{{ r.parts }}</span><sc-if value="{{ wpSupOwn }}"><span>{{ r.mrsl }}</span></sc-if></div><b class="wp-sc-b">{{ r.b }}</b></div>
             </sc-for>
           </div>
           <div class="wp-sub" style="margin-top:8px">{{ wpSupNote }}</div>
+          </details>
         </sc-if>
       </div>
 
       <div class="mk-card cv-sec">
+        <details class="mt-fold mt-h" open="{{ isDesktop }}"><summary><span>每張卡的綜合力</span><small>明細表</small></summary>
         <div class="mk-h"><b>每張卡的綜合力</b><i>基礎＝滿級＋特訓＋前後篇＋專精＋畫布</i></div>
         <div class="wp-scroll" tabindex="0"><div class="wp-grid" style="grid-template-columns:minmax(76px,1.2fr) repeat(5,minmax(64px,1fr))">
           <div class="wp-gh">角色</div><div class="wp-gh">基礎</div><div class="wp-gh">角色等級</div><div class="wp-gh">區域道具</div><div class="wp-gh">大門＋玩偶</div><div class="wp-gh">合計</div>
@@ -87,6 +92,7 @@
           </sc-for>
           <div class="wp-gc l s">全隊</div><div class="wp-gc s">{{ wpSum.base }}</div><div class="wp-gc s">{{ wpSum.rank }}</div><div class="wp-gc s">{{ wpSum.area }}</div><div class="wp-gc s">{{ wpSum.my }}</div><div class="wp-gc b s">{{ wpSum.total }}</div>
         </div></div>
+        </details>
       </div>
 
       <div class="mk-card cv-sec">
@@ -126,6 +132,7 @@
       </div>
 
       <div class="mk-card cv-sec">
+        <details class="mt-fold mt-h" open="{{ isDesktop }}"><summary><span>哪些組合碰得到上限</span><small>區域道具×大門對照</small></summary>
         <div class="mk-h"><b>哪些組合碰得到上限</b><i>綠底＝達標</i></div>
         <div class="wp-sub">{{ wpMxNote }}</div>
         <div class="wp-scroll" tabindex="0"><div class="wp-grid" style="{{ wpMxGrid }}">
@@ -138,6 +145,7 @@
           <div class="wp-gc l s">最低等級</div>
           <sc-for list="{{ wpMxMin }}" as="c" hint-placeholder-count="9"><div class="wp-gc b s">{{ c.v }}</div></sc-for>
         </div></div>
+        </details>
       </div>
 
       <sc-if value="{{ wpNotOk }}">
@@ -155,6 +163,7 @@
       </sc-if>
 
       <div class="mk-card cv-sec">
+        <details class="mt-fold mt-h" open="{{ isDesktop }}"><summary><span>區域道具各等級加成</span><small>參考表</small></summary>
         <div class="mk-h"><b>區域道具各等級加成</b><i>
           <button type="button" class="mk-chip" onClick="{{ onWpRef }}" data-v="team">這隊用得到的</button>
           <button type="button" class="mk-chip" onClick="{{ onWpRef }}" data-v="all">全部</button></i></div>
@@ -167,6 +176,7 @@
           </sc-for>
         </div></div>
         <div class="wp-sub">{{ wpRefNote }}</div>
+        </details>
       </div>
     </sc-if>
   </div>

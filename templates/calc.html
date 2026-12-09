@@ -57,7 +57,9 @@
           <button type="button" class="set-btn" onClick="{{ onCalcSaveCancel }}">取消</button>
         </div>
       </sc-if>
+      <details class="mt-fold" open="{{ isDesktop }}"><summary><span>說明</span><small>實效值、推隊倍率是什麼</small></summary>
       <div style="font-size:11px;color:var(--text-3);margin-bottom:11px;line-height:1.6"><b>實效值</b>＝隊長技能% ＋ 其他 4 張技能% 合計 ÷ 5（例：115 ＋ 440 ÷ 5 ＝ 203%），<b>上限 288%</b>；單張卡技能 20%～160%。「推隊倍率」分頁的 ×3.03 是 1 ＋ 實效值，算好可一鍵帶入。</div>
+      </details>
       <sc-if value="{{ calcSrvNote }}"><div style="font-size:11px;color:var(--text-3);margin:-6px 0 11px;line-height:1.6">{{ calcSrvNote }}</div></sc-if>
       <div style="margin-bottom:12px">
         <span style="display:block;font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:4px">選曲 · 曲目係數 {{ songRate }} · {{ songTime }}s</span>
@@ -209,8 +211,9 @@
         </sc-if>
 
         <sc-if value="{{ hasBoostTable }}">
-          <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);overflow:hidden">
-            <div style="padding:11px 16px;background:var(--card-2);font-size:12px;font-weight:800;color:var(--text-3);letter-spacing:.7px">各火數效率比較</div>
+          <details class="mt-fold mt-box" open="{{ isDesktop }}"><summary><span>各火數效率比較</span><small>每局與每火的活動 P</small></summary>
+          <div class="mt-in" style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);overflow:hidden">
+            <div class="mt-dkonly" style="padding:11px 16px;background:var(--card-2);font-size:12px;font-weight:800;color:var(--text-3);letter-spacing:.7px">各火數效率比較</div>
             <!-- 表頭三欄：火數｜每局 EP｜每火 EP；兩個數字欄都靠右、等寬數字，空值一律「—」 -->
             <div style="display:grid;grid-template-columns:minmax(84px,auto) 1fr 1fr;gap:10px;padding:7px 16px;border-top:1px solid var(--border);font-size:11px;font-weight:800;color:var(--text-3)">
               <span>火數</span><span style="text-align:right">每局 EP</span><span style="text-align:right">每火 EP</span>
@@ -223,6 +226,7 @@
               </div>
             </sc-for>
           </div>
+          </details>
         </sc-if>
 
         <sc-if value="{{ hasSpTable }}">

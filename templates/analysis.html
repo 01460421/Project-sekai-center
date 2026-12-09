@@ -74,7 +74,7 @@
               <span style="font-family:var(--font-num);font-weight:700;color:var(--ink)">{{ b.score }}</span>
               <sc-if value="{{ anaWide }}"><span style="text-align:right;font-family:var(--font-num);color:var(--text-2)">{{ b.speed }}</span></sc-if>
               <sc-if value="{{ anaWide }}"><span style="text-align:center"><span style="display:inline-block;padding:2px 8px;border-radius:999px;background:{{ b.srcBg }};color:{{ b.srcFg }};font-size:11px;font-weight:700">{{ b.src }}</span></span></sc-if>
-              <span style="text-align:right;font-family:var(--font-num);font-weight:800;color:var(--ink)">{{ b.proj }}<br><span style="font-size:11px;font-weight:600;color:var(--text-3)">{{ b.rng }}</span><br><span title="{{ b.refTip }}" style="font-size:11px;font-weight:600;color:{{ b.refFg }};cursor:help">{{ b.ref }}</span></span>
+              <span style="text-align:right;font-family:var(--font-num);font-weight:800;color:var(--ink)">{{ b.proj }}<span style="display:block;font-size:11px;font-weight:600;color:var(--text-3)">{{ b.rng }}</span><span title="{{ b.refTip }}" style="display:block;font-size:11px;font-weight:600;color:{{ b.refFg }};cursor:help">{{ b.ref }}</span></span>
               <sc-if value="{{ anaHasPid }}"><span style="text-align:right;font-family:var(--font-num);color:{{ b.gapFg }}">{{ b.gap }}</span></sc-if>
               <sc-if value="{{ anaWidePid }}"><span style="text-align:right;font-size:12px;color:var(--text-3)">{{ b.need }}</span></sc-if>
             </div>

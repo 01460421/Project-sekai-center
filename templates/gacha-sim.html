@@ -20,9 +20,11 @@
 .gs-help{flex:1 1 100%;font-size:12px;color:var(--text-3);line-height:1.6}
   </style>
   <div class="u-a3">
+    <sc-if value="{{ gsTabsOn }}"><div class="mt-tabs" role="tablist" aria-label="抽卡工具"><sc-for list="{{ gsTabs }}" as="t" hint-placeholder-count="3"><button type="button" role="tab" aria-selected="{{ t.on }}" onClick="{{ onGsTab }}" data-v="{{ t.v }}">{{ t.n }}</button></sc-for></div></sc-if>
     <sc-if value="{{ gsLoading }}"><div class="empty loading hold">{{ gsLoadText }}</div></sc-if>
     <!-- 載入失敗要有重試入口：以前只有一行字，整個模擬器消失也沒辦法再觸發載入 -->
     <sc-if value="{{ gsErr }}"><div class="empty">{{ gsErr }}<div style="margin-top:10px"><button type="button" class="set-btn" onClick="{{ onGsRetry }}">重試</button></div></div></sc-if>
+    <sc-if value="{{ gsShowSim }}">
     <sc-if value="{{ gsReady }}">
     <div class="gs-wrap">
       <div class="gs-hero"><sc-if value="{{ gsLogo }}"><img class="gs-logo" src="{{ gsLogo }}" referrerpolicy="no-referrer" decoding="async" alt="" onError="{{ onImgErr }}" data-fb="hidden"></sc-if>
@@ -48,8 +50,10 @@
       <sc-if value="{{ gsHasStat }}"><div class="gs-stat"><div class="gs-h">抽卡統計 · 累計 {{ gsTot }} 抽</div><div class="u-fc2" style="margin:2px 0 4px">長條為實際出現率，直線刻度為官方公告機率</div>
         <sc-for list="{{ gsStat }}" as="r" hint-placeholder-count="3"><div class="gs-row"><span style="font-weight:800;color:{{ r.c }}">{{ r.n }}</span><span class="gs-bar"><i style="width:{{ r.w }};background:{{ r.c }}"></i><u style="left:{{ r.mark }}"></u></span><span class="u-t4">{{ r.got }}</span><span class="u-t4 u-fc2">{{ r.pct }} / {{ r.rate }}</span></div></sc-for>
         <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:9px;font-size:12px;color:var(--text-3)"><span>PU 抽中 <b>{{ gsPkHits }}</b> 次</span><span>平均 <b>{{ gsAvgGap }}</b> 抽出一張 ★4</span><span>已連續 <b>{{ gsSince4 }}</b> 抽沒 ★4</span></div></div></sc-if>
+      <details class="mt-fold" open="{{ isDesktop }}"><summary><span>說明</span><small>怎麼抽、保底與天井</small></summary>
       <div class="u-fc2">怎麼抽：先抽稀有度，再依每張卡的權重抽出是哪一張；10 連的最後一抽保底 ★3 以上（有的池保底 ★4）。天井以 300 抽計；招募點數付費一抽 1 點、免費與券 0.5 點，50 點保底一張還沒有的常駐 ★4、100 點保底該池 PU（模擬器不知道你的倉庫，以本次沒抽到的代替）。<span>{{ gsScope }}</span></div>
       <details class="gs-tech"><summary>技術細節</summary><div>資料取自官方 master：稀有度機率是 gachaCardRarityRates，卡片權重是 gachaDetails 的 weight，10 連保底是 gachaBehaviors 的 over_rarity_3_once／over_rarity_4_once。</div></details>
+      </details>
     </div>
     </sc-if>
     <!-- 抽卡紀錄與歐非指數（js/mine.js；存在這台裝置） -->
@@ -90,7 +94,9 @@
       </sc-if>
     </div>
     </sc-if>
+    </sc-if>
 
+    <sc-if value="{{ gsShowExp }}">
     <div style="display:flex;align-items:center;gap:9px;margin:22px 0 11px"><span class="u-whbbb7"></span><span class="u-ffc0">抽卡期望 · 天井</span></div>
     <div class="u-fcml21" style="margin:0 0 10px">機率與天井依台服、日服現行值（兩服相同）：★4 3%、Fes 6%、指定 PU 每張 0.4%；單抽 300 水晶、300 貼紙天井（交換券最多抵 10 張＝100 貼紙，最少 200 抽）、生日池 100 抽。</div>
     <div class="gc-grid">
@@ -111,7 +117,9 @@
     <div class="gc-xax" aria-hidden="true"><span>0 抽</span><span>{{ gcHalf }}</span><span>{{ gcCeil }} 抽</span></div>
     <label class="gc-rng"><span class="u-fc2">抽數</span><input type="range" min="0" max="{{ gcBarMax }}" step="1" value="{{ gcBarI }}" onInput="{{ onField }}" data-k="gcBarI" data-num="1" aria-label="選抽數看至少中 1 張的機率" aria-valuetext="{{ gcBarPick }}"></label>
     <div class="u-fcml21" style="margin-top:6px"><b style="color:var(--ink)">{{ gcBarPick }}</b>　{{ gcCurveNote }}</div>
+    </sc-if>
 
+    <sc-if value="{{ gsShowBpt }}">
     <div style="display:flex;align-items:center;gap:9px;margin:22px 0 11px"><span class="u-whbbb7"></span><span class="u-ffc0">招募點數保底</span></div>
     <div class="u-fcml21" style="margin:0 0 10px">抽卡累積「招募點數」，到門檻直接保底發卡，與 300 抽天井各自獨立。付費水晶一抽 1 點、免費水晶與招募券一抽 0.5 點（官方 master 資料）。常駐池只有 50／100 兩檔、沒有自選；四檔含自選的是 Recollection Festival 型；限定自選池的自選範圍含常駐 ★4。</div>
     <div class="gc-grid">
@@ -129,4 +137,5 @@
         <div class="gb-row"><b>{{ r.need }}</b><span>{{ r.rew }}</span><span style="color:{{ r.color }};font-weight:700">{{ r.state }}</span><span class="u-fc2" style="white-space:pre-line">{{ r.way }}</span></div>
       </sc-for>
     </div>
+    </sc-if>
   </div>

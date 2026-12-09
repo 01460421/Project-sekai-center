@@ -34,9 +34,16 @@ export function carMembers() {
       let msg = String(code);
       if (code === 'need_login') msg = '請先登入';
       else if (code === 'need_identity') msg = '這個帳號還沒綁定 Discord 或 QQ';
-      // 機器人回的不是 JSON 時 Worker 會換成這兩種；代碼不給使用者看，只顯示 Worker 附的說明
-      else if (code === 'bot_not_updated') msg = String((d && d.message) || '車隊機器人尚未更新或不支援這個功能');
-      else if (code === 'bot_bad_response') msg = String((d && d.message) || '車隊機器人回應異常，請稍後再試');
+      // 機器人那端的問題（worker/src/car.js 分類）：代碼不給使用者看，換成白話說明＋上游狀態碼；botSide 讓頁面加「請站長確認」提示
+      else if (/^bot_(timeout|unreachable|gateway_error|not_updated|bad_response)$/.test(code)) {
+        const up = d && +d.upstream ? +d.upstream : 0;
+        msg = code === 'bot_timeout' ? '網站連得到車隊機器人，但它超過 20 秒沒有回應（逾時）'
+          : code === 'bot_unreachable' ? '網站連不上車隊機器人（連線失敗）'
+          : code === 'bot_gateway_error' ? '機器人前面的通道或主機回了錯誤頁（HTTP ' + up + '）'
+          : code === 'bot_not_updated' ? '車隊機器人還沒更新到支援這個功能的版本（HTTP 404）'
+          : '車隊機器人回應格式不正確（HTTP ' + up + '）';
+        throw Object.assign(new Error(msg), { status: r.status, code, data: d, botSide: true });
+      }
       // 只有 need_login 才是「沒登入」；其他 401 是網站和機器人之間的簽章被拒（密鑰不符、時鐘差太多、重送），再登入一次也沒用
       else if (r.status === 401) msg = '車隊機器人驗證失敗，請通知管理員（' + String(code).slice(0, 40) + '）';
       else if (r.status >= 502 && r.status <= 504) msg = '菜根機器人暫時連不上，請稍後再試';
@@ -146,7 +153,7 @@ export function carMembers() {
       if (g) this.carGuideAuto();   // 第一次進車隊頁：跳設定引導（看 sekai-car-guide-hide；同一分頁只跳一次）
     } catch (e) {
       const need = e.code === 'need_identity' ? 'identity' : e.code === 'need_login' ? 'login' : '';
-      this.setState({ carMe: null, carNeed: need, carErr: need ? '' : e.message });
+      this.setState({ carMe: null, carNeed: need, carErr: need ? '' : e.message, carErrBot: !need && !!(e && e.botSide) });
     } finally { this._carLoading = false; this.setState({ carBusy: false }); }
   },
 
@@ -4065,6 +4072,7 @@ export function carMembers() {
       carIdDiscordUrl: api + '/auth/discord?r=' + encodeURIComponent('/app.html?page=car'),
       carLogoutUrl: api + '/auth/logout?r=' + encodeURIComponent('/app.html?page=car'),   // 登出後留在車隊頁（顯示登入卡）
       carErr: (!!me && !s.carNeed && s.carErr) ? s.carErr : '',
+      carErrBot: !!(me && !s.carNeed && s.carErr && s.carErrBot),
       carNoGuild: !!cm && !guilds.length,
       carReady: !!cm && !!gd,
       carCtx: gd ? (String(gd.name || '車隊') + ' · ' + (roleTxt[(st && st.role) || gd.role] || '成員') + (via ? ' · ' + via + ' 已登入' : '')

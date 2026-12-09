@@ -68,6 +68,11 @@ function fakeBot(path, headers) {
   if (path.startsWith('/api/htmlecho')) return { status: 404, ct: 'text/html; charset=utf-8', body: '<html><body>not found: ' + decodeURIComponent(path) + '</body></html>' };
   if (path.startsWith('/api/html200')) return { status: 200, ct: 'text/html', body: '<script>alert(1)</script>' };
   if (path.startsWith('/api/plain404')) return { status: 404, ct: 'text/plain; charset=utf-8', body: '404: Not Found' };
+  if (path.startsWith('/api/gw502')) return { status: 502, ct: 'text/html; charset=UTF-8', body: '<html><title>502 Bad Gateway</title><script>x</script></html>' };
+  if (path.startsWith('/api/gw530')) return { status: 530, ct: 'text/html', body: '<html>error code: 1033 <script>y</script></html>' };
+  if (path.startsWith('/api/svc503')) return { status: 503, ct: 'text/plain', body: 'Service Unavailable' };
+  if (path.startsWith('/api/hang')) return { throw: 'TimeoutError' };
+  if (path.startsWith('/api/refused')) return { throw: 'TypeError' };
   return { status: 200, ct: 'application/json', body: JSON.stringify({ path, hdrs: headers }) };
 }
 let discordMe = null, googleProf = null;
@@ -91,6 +96,8 @@ if (!HTTP) {
     if (s.startsWith('https://bot.test/')) {
       const h = {}; new Headers(init && init.headers).forEach((v, k) => { h[k] = v; });
       const r = fakeBot(s.slice('https://bot.test'.length), h);
+      if (r.throw === 'TimeoutError') throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+      if (r.throw) throw new TypeError('fetch failed');
       return new Response(r.body, { status: r.status, headers: { 'content-type': r.ct } });
     }
     return realFetch(u, init);
@@ -355,6 +362,20 @@ reset();
   ok('機器人回 200 text/html → 502 JSON', r2.status === 502 && /application\/json/.test(r2.h.get('content-type')) && !/script/.test(r2.text), { s: r2.status, t: r2.text });
   const r3 = await send('GET', '/car/api/plain404', { cookie: V.cookie, origin: null });
   ok('aiohttp 純文字 404（機器人還沒更新）→ JSON 404 bot_not_updated', r3.status === 404 && r3.j.error === 'bot_not_updated', r3.j);
+  ok('404 附上游狀態碼', r3.j.upstream === 404, r3.j);
+  const g1 = await send('GET', '/car/api/gw502', { cookie: V.cookie, origin: null });
+  ok('通道回 502 錯誤頁 → 502 bot_gateway_error、附 upstream 502、不回顯內容', g1.status === 502 && g1.j.error === 'bot_gateway_error' && g1.j.upstream === 502 && !/script|Bad Gateway/i.test(g1.text) && /application\/json/.test(g1.h.get('content-type')), g1.text);
+  const g2 = await send('GET', '/car/api/gw530', { cookie: V.cookie, origin: null });
+  ok('Cloudflare 530（通道沒在跑）→ bot_gateway_error upstream 530', g2.status === 502 && g2.j.error === 'bot_gateway_error' && g2.j.upstream === 530 && !/1033|script/.test(g2.text), g2.text);
+  const g3 = await send('GET', '/car/api/svc503', { cookie: V.cookie, origin: null });
+  ok('主機回純文字 503 → bot_gateway_error upstream 503', g3.status === 502 && g3.j.error === 'bot_gateway_error' && g3.j.upstream === 503, g3.j);
+  ok('200 非 JSON 仍是 bot_bad_response（附 upstream 200）', r2.j.error === 'bot_bad_response' && r2.j.upstream === 200, r2.j);
+  if (!HTTP) {
+    const t1 = await send('GET', '/car/api/hang', { cookie: V.cookie, origin: null });
+    ok('機器人逾時 → 504 bot_timeout', t1.status === 504 && t1.j.error === 'bot_timeout', t1.j);
+    const t2 = await send('GET', '/car/api/refused', { cookie: V.cookie, origin: null });
+    ok('連線失敗 → 502 bot_unreachable', t2.status === 502 && t2.j.error === 'bot_unreachable', t2.j);
+  }
   const r4 = await send('GET', '/car/api/car/me', { cookie: V.cookie, origin: null });
   ok('正常 JSON 照轉,仍帶 nosniff/CSP', r4.status === 200 && r4.j.path === '/api/car/me' && r4.h.get('x-content-type-options') === 'nosniff');
   const r5 = await send('GET', '/car/api/state?gid=1', { cookie: V.cookie, origin: null, headers: { 'Sec-Fetch-Site': 'cross-site' } });

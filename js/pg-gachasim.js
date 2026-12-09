@@ -136,9 +136,16 @@ export function pgGachasimMembers() {
        日服的 gachas.json 有 49 MB，改讀 data/gachasim-jp.js（tools/build-gachasim-jp.py 每天壓好的近 13 個月卡池），
        由 gsJpDecode 解回台服 master 同形狀的物件；卡片索引還沒收的新卡（通常就是 PU）由那份檔案的 cards 補上（gsCards）。 */
     GS_RAR: { 1: ['★1', '#9aa5c5'], 2: ['★2', '#5bb8e8'], 3: ['★3', '#f0a020'], 4: ['★4', '#f0619e'], 9: ['生日', '#c07ae8'] },
+    /* 手機：模擬抽卡、天井期望、招募點數保底三個工具用分頁籤分開，一次只顯示一個；桌機三個照舊一起列 */
+    gsTabV(s) {
+      const t = ['exp', 'bpt'].includes(s.gsTab) ? s.gsTab : 'sim', all = !s.mobile;
+      return { gsTabs: [['sim', '模擬抽卡'], ['exp', '天井期望'], ['bpt', '招募點數']].map(([v, n]) => ({ v, n, on: t === v })),
+        gsShowSim: all || t === 'sim', gsShowExp: all || t === 'exp', gsShowBpt: all || t === 'bpt', gsTabsOn: !all };
+    },
     pgGachasimVals(s, _L) {
       return {
-        ...(s.page === 'gachasim' ? Object.assign(this.gcView(), this.gsView()) : {}),
+        ...(s.page === 'gachasim' ? Object.assign(this.gcView(), this.gsView(), this.gsTabV(s)) : {}),
+        onGsTab: e => this.setState({ gsTab: e.currentTarget.dataset.v }),
         onGcChip: e => { const d = e.currentTarget.dataset; this.setState({ [d.k]: d.v, gcBarI: null }); },
           onGsRetry: () => { this._gsP = null; this.setState({ gsErr: '', gsList: null }); this.loadGachaSim(); },
         onGsSpin: e => { const d = e.currentTarget.dataset; this.gsDoSpin(+d.n || 1, +d.guard || 0, +d.cost || 0, d.ct || ''); },

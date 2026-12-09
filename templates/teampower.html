@@ -116,6 +116,8 @@
                     <div class="tp-acts"><sc-if value="{{ c.notLead }}"><button type="button" class="set-btn" onClick="{{ onTpLead }}" data-i="{{ c.i }}">設為隊長</button></sc-if><button type="button" class="set-btn" onClick="{{ onTpRemove }}" data-i="{{ c.i }}">移除</button></div>
                   </div>
                 </div>
+                <div class="tp-out"><div><small>綜合力</small><b>{{ c.power }}</b></div><div><small>技能</small><b>{{ c.skill }}</b></div></div>
+                <details class="mt-fold tp-adj" open="{{ isDesktop }}"><summary><span>調整</span><small>{{ c.adj }}</small></summary>
                 <div class="tp-tgs">
                   <sc-if value="{{ c.canTr }}"><button type="button" class="tp-tg" onClick="{{ onTpTog }}" data-i="{{ c.i }}" data-k="tr" aria-pressed="{{ c.trOn }}">特訓</button></sc-if>
                   <button type="button" class="tp-tg" onClick="{{ onTpTog }}" data-i="{{ c.i }}" data-k="ep" aria-pressed="{{ c.epOn }}">前後篇</button>
@@ -129,9 +131,9 @@
                   <sc-for list="{{ c.sls }}" as="b" hint-placeholder-count="4"><button type="button" onClick="{{ onTpSl }}" data-i="{{ c.i }}" data-v="{{ b.v }}" aria-pressed="{{ b.on }}">{{ b.v }}</button></sc-for>
                 </div></div>
                 <label class="tp-row"><span class="tp-lb">卡片等級</span><select class="tp-sel" value="{{ c.lv }}" onChange="{{ onTpLv }}" data-i="{{ c.i }}" sc-options="{{ c.lvOpts }}"></select></label>
-                <div class="tp-out"><div><small>綜合力</small><b>{{ c.power }}</b></div><div><small>技能</small><b>{{ c.skill }}</b></div></div>
                 <div class="tp-parts">{{ c.parts }}</div>
                 <sc-if value="{{ c.skText }}"><div class="tp-sk"><b class="notranslate">{{ c.skName }}</b> · {{ c.skText }}<sc-if value="{{ c.hasSkBits }}"><em>在這隊：{{ c.skBits }}</em></sc-if></div></sc-if>
+                </details>
               </sc-if>
             </div>
           </sc-for>
@@ -165,6 +167,7 @@
           <select class="tp-sel" aria-label="隊上角色的玩偶全部設成" value="" onChange="{{ onTpDollAll }}" sc-options="{{ tpDollAll }}"></select>
           <select class="tp-sel" aria-label="隊上角色等級全部設成" value="" onChange="{{ onTpRankAll }}" sc-options="{{ tpRankAll }}"></select>
         </div>
+        <details class="mt-fold mt-dk" open="{{ isDesktop }}"><summary><span>逐項調整</span><small>角色等級、區域道具、大門、玩偶</small></summary>
         <sc-if value="{{ tpHasChars }}">
           <div class="wp-grp"><div class="wp-grp-h"><b>角色等級</b><span>{{ tpRankNote }}</span></div>
             <sc-for list="{{ tpRanks }}" as="r" hint-placeholder-count="5">
@@ -192,10 +195,12 @@
             </sc-for>
           </div>
         </sc-if>
+        </details>
       </div>
 
       <sc-if value="{{ tpHasRows }}">
       <div class="mk-card">
+        <details class="mt-fold mt-dk mt-h" open="{{ isDesktop }}"><summary><span>每張卡的綜合力</span><small>明細表</small></summary>
         <div class="mk-h"><b>每張卡的綜合力</b><i>基礎＝該等級三維＋特訓＋前後篇＋專精＋畫布</i></div>
         <div class="wp-scroll" tabindex="0" role="region" aria-label="每張卡的綜合力"><div class="wp-grid" style="grid-template-columns:minmax(84px,1.2fr) repeat(6,minmax(66px,1fr))">
           <div class="wp-gh">角色</div><div class="wp-gh">基礎</div><div class="wp-gh">角色等級</div><div class="wp-gh">區域道具</div><div class="wp-gh">大門＋玩偶</div><div class="wp-gh">合計</div><div class="wp-gh">技能</div>
@@ -205,6 +210,7 @@
           <div class="wp-gc l s">全隊</div><div class="wp-gc s">{{ tpSum.base }}</div><div class="wp-gc s">{{ tpSum.rank }}</div><div class="wp-gc s">{{ tpSum.area }}</div><div class="wp-gc s">{{ tpSum.my }}</div><div class="wp-gc b s">{{ tpSum.total }}</div><div class="wp-gc s">{{ tpSum.sk }}</div>
         </div></div>
         <div class="wp-sub" style="margin-top:8px">技能欄是這張卡在這支隊伍裡的技能實效值（團分、混團、吸技都照隊友算）；全隊那格是實效值＝隊長＋其他四張合計 × 0.2，推隊倍率＝1＋實效值 ÷ 100。</div>
+        </details>
       </div>
       </sc-if>
       <div class="wp-sub">{{ tpSrc }}；算式跟進階計算、WL3 計算器、理論技能倍率表同一套。</div>

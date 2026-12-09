@@ -5439,17 +5439,11 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     .filter(m => F.mats.indexOf(m[0]) < 0)
                     .map(m => `<option value="${String(m[0]).replace(/"/g, '&quot;')}">${m[0][0] === '_' ? m[1] : m[0] + '(' + m[1] + ')'}</option>`).join('');
                 const matChips = F.mats.map(v => `<button type="button" class="sa-chip on" onclick="ShopAnalyzer.delMat(this.dataset.m)" data-m="${String(v).replace(/"/g, '&quot;')}" title="點擊移除">${matName(v)} ✕</button>`).join('');
+                const nF = (F.cat !== 'all') + (F.src !== 'all') + (F.avail !== 'now') + (F.pay !== 'all') + F.mats.length;
+                // 手機：搜尋＋排序一列，其他篩選收進「篩選」（展開狀態記在 _fOpen，換條件重畫時不會又收起來）；桌機 CSS 一律展開
                 el.innerHTML = `
-                    <div class="sa-chiprow">${chip('cat', 'all', '全部')}${chip('cat', 'jewel', '水晶包')}${chip('cat', 'set', '優惠組合')}${chip('cat', 'pass', '通行證')}${chip('cat', 'costume', '裝扮')}
-                        ${hasWeb ? `<span class="sa-sep"></span>${chip('src', 'all', '全部通路')}${chip('src', 'app', 'App 商店')}${chip('src', 'web', '官網商店')}` : ''}</div>
-                    <div class="sa-chiprow">${chip('avail', 'now', '販售中')}${chip('avail', 'soon', '即將開賣')}${chip('avail', 'ended', '已結束')}${chip('avail', 'all', '全部期間')}
-                        <span class="sa-sep"></span>${chip('pay', 'all', '不限付款')}${chip('pay', 'money', this.JP ? '日圓' : '台幣')}${chip('pay', 'exch', '有償水晶兌換')}</div>
-                    <div class="sa-chiprow">
+                    <div class="sa-chiprow sa-top">
                         <input type="text" class="sa-q" aria-label="搜尋商品" placeholder="搜尋商品名或內容物（如：${this.JP ? '想いのカケラ' : '心願碎片'}）…" value="${F.q.replace(/"/g, '&quot;')}" oninput="ShopAnalyzer.setQ(this.value)">
-                        <select class="sa-sort" aria-label="含有素材" onchange="if(this.value)ShopAnalyzer.addMat(this.value)" title="可多選：挑出含這些素材的商品（符合任一即列出）">
-                            <option value="">＋含有素材(可多選)…</option>${matOpts}
-                        </select>
-                        ${matChips}
                         <select class="sa-sort" aria-label="排序方式" onchange="ShopAnalyzer.setF('sort',this.value)">
                             <option value="cp"${F.sort === 'cp' ? ' selected' : ''}>CP 值高→低</option>
                             <option value="priceAsc"${F.sort === 'priceAsc' ? ' selected' : ''}>價格低→高</option>
@@ -5457,9 +5451,20 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                             <option value="end"${F.sort === 'end' ? ' selected' : ''}>結束時間近→遠</option>
                             <option value="new"${F.sort === 'new' ? ' selected' : ''}>上架新→舊</option>
                         </select>
+                    </div>
+                    <details class="sa-fold"${this._fOpen || window.innerWidth > 760 ? ' open' : ''} ontoggle="ShopAnalyzer._fOpen=this.open"><summary>篩選${nF ? '（' + nF + '）' : ''}</summary>
+                    <div class="sa-chiprow">${chip('cat', 'all', '全部')}${chip('cat', 'jewel', '水晶包')}${chip('cat', 'set', '優惠組合')}${chip('cat', 'pass', '通行證')}${chip('cat', 'costume', '裝扮')}
+                        ${hasWeb ? `<span class="sa-sep"></span>${chip('src', 'all', '全部通路')}${chip('src', 'app', 'App 商店')}${chip('src', 'web', '官網商店')}` : ''}</div>
+                    <div class="sa-chiprow">${chip('avail', 'now', '販售中')}${chip('avail', 'soon', '即將開賣')}${chip('avail', 'ended', '已結束')}${chip('avail', 'all', '全部期間')}
+                        <span class="sa-sep"></span>${chip('pay', 'all', '不限付款')}${chip('pay', 'money', this.JP ? '日圓' : '台幣')}${chip('pay', 'exch', '有償水晶兌換')}</div>
+                    <div class="sa-chiprow">
+                        <select class="sa-sort" aria-label="含有素材" onchange="if(this.value)ShopAnalyzer.addMat(this.value)" title="可多選：挑出含這些素材的商品（符合任一即列出）">
+                            <option value="">＋含有素材(可多選)…</option>${matOpts}
+                        </select>
+                        ${matChips}
                         <label class="sa-tgl"><input type="checkbox"${this.incTicket ? ' checked' : ''} onchange="ShopAnalyzer.incTicket=this.checked;ShopAnalyzer.renderList()">票券以 300 石/抽折算</label>
                         <label class="sa-tgl" title="${this.matIndexTxt()}"><input type="checkbox"${this.incMat ? ' checked' : ''} onchange="ShopAnalyzer.incMat=this.checked;ShopAnalyzer.renderList()">道具以商店價折算</label>
-                    </div>`;
+                    </div></details>`;
             },
             filtered() {
                 const F = this.F, q = F.q.toLowerCase();
@@ -6591,17 +6596,20 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 if (!el || !this.D()) return;
                 if (!this._built) {
                     this._built = true;
+                    // 手機：名片（選填）、圖卡顯示設定、截圖說明預設收起；桌機一律展開
+                    const wide = window.innerWidth > 760 ? ' open' : '';
                     el.innerHTML = `
                     <div class="calculator">
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;">
-                        <div class="calc-section"><h4><span class="st-no">01</span>名片資料（選填）</h4>
+                        <details class="calc-section b30-fold b30-sec"${wide}><summary><span class="st-no">01</span>名片資料（選填）</summary>
                             <div class="calc-row"><label for="b30Pid">玩家 ID</label><input type="text" id="b30Pid" inputmode="numeric" placeholder="例如 1234567890" style="flex:1;width:auto;min-width:0;font-size:13.5px;letter-spacing:.3px;" value="${this.pid.replace(/"/g, '&quot;')}"></div>
                             <div class="calc-row"><button type="button" class="sa-fill" style="width:100%;padding:8px;" onclick="B30Maker.loadProfile()">讀取玩家名片</button></div>
                             <div class="calc-row"><label for="b30Name">顯示名稱</label><input type="text" id="b30Name" placeholder="留空＝讀取的名字" style="flex:1;width:auto;min-width:0;font-size:13.5px;" value="${this.custName.replace(/"/g, '&quot;')}" oninput="B30Maker.custName=this.value;try{localStorage.setItem('sekai-b30-name',this.value)}catch(e){}"></div>
                             <div class="calc-row"><label for="b30Hide">ID 顯示方式</label><select id="b30Hide"><option value="0">顯示</option><option value="1">隱藏（打碼）</option></select></div>
                             <div id="b30ProfMsg" style="font-size:11.5px;color:var(--text-light);margin-top:6px;line-height:1.7;">未讀取。名片非必要，直接勾譜面也能出圖。</div>
-                        </div>
+                        </details>
                         <div class="calc-section"><h4>B30 統計</h4><div id="b30Stats"></div>
+                            <details class="b30-fold"${wide}><summary>圖卡顯示設定與備份</summary>
                             <div class="calc-row" style="margin-top:8px;"><label>曲名語言</label><select id="b30Zh" onchange="B30Maker.setZh(this.value==='1')">
                                 <option value="1"${this.zh ? ' selected' : ''}>中文譯名（無譯名用原名）</option>
                                 <option value="0"${!this.zh ? ' selected' : ''}>日文原名</option>
@@ -6634,10 +6642,12 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                                 <button type="button" class="sa-chip" onclick="document.getElementById('b30File').dataset.mode='replace';document.getElementById('b30File').click()">匯入（覆蓋）</button>
                                 <input type="file" id="b30File" accept="application/json,.json" style="display:none" onchange="B30Maker.importJson(this.files[0], this.dataset.mode);this.value=''">
                             </div>
+                            </details>
                             <div style="font-size:11.5px;color:var(--text-light);margin-top:8px;line-height:1.6;">勾好下方的成績後，在清單最後按「產生 B30 圖片」。</div>
                         </div>
                     </div>
                     <div class="calc-section" style="margin-top:14px;"><h4><span class="st-no">02</span>用截圖匯入成績<span style="font-weight:400;font-size:11px;color:var(--text-light);">　選曲畫面的曲目清單，可一次選多張</span></h4>
+                        <details class="b30-fold"${wide}><summary>截圖怎麼截、怎麼判讀</summary>
                         <div class="note" style="margin-top:0;">
                             截「選曲畫面」的曲目清單（就是每首歌下面有一排菱形符號的那個畫面），
                             FC／AP 由瀏覽器直接判讀顏色，不經過 AI 也不用等；
@@ -6645,7 +6655,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                             由左而右是 綠（EASY）藍（NORMAL）黃（HARD）紅（EXPERT）紫（MASTER）彩（APPEND），
                             粉色是 FC、彩虹是 AP —— B30 只用得到 EXPERT／MASTER／APPEND 三格。
                             <strong>請用原始解析度的截圖</strong>，先縮過的圖符號會糊掉。辨識結果一定會先列出來讓你確認，不會直接寫進成績。
-                        </div>
+                        </div></details>
                         <div class="sa-chiprow" style="margin-top:8px;">
                             <button type="button" class="sa-chip" onclick="document.getElementById('b30ShotFile').click()">選擇截圖…</button>
                             <input type="file" id="b30ShotFile" accept="image/*" multiple style="display:none" onchange="B30Maker.shotFiles(this.files);this.value=''">

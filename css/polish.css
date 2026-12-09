@@ -835,6 +835,87 @@ span[aria-label="QQ"]{background:#0a78ad!important}
 .twp-w{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-align:right;font-size:11px;color:var(--text-3)}.twp-w b{font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}.twp-w i{font-style:normal;font-weight:700;font-size:10px}
 .twp-more{display:block;width:100%;margin-top:12px;min-height:40px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer}
 .twp-late{margin-top:16px}.twp-late summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--ink)}
+/* mt:begin */
+/* 手機精簡（工具與活動組）：mt-fold＝手機預設收起、桌機（>900px）一律展開且不顯示摺疊列；open 由模板的 {{ isDesktop }} 決定 */
+details.mt-fold>summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 2px;cursor:pointer;list-style:none;font-size:14px;font-weight:800;color:var(--ink);-webkit-tap-highlight-color:transparent}
+details.mt-fold>summary::-webkit-details-marker{display:none}
+details.mt-fold>summary small{flex:1;min-width:0;font-size:13px;font-weight:600;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details.mt-fold>summary::after{content:"";flex:none;width:7px;height:7px;margin:0 6px 3px auto;border-right:2px solid var(--text-3);border-bottom:2px solid var(--text-3);transform:rotate(45deg);transition:transform .15s}
+details.mt-fold[open]>summary::after{transform:rotate(-135deg);margin-bottom:-3px}
+details.mt-fold>summary:focus-visible{outline:2px solid var(--cta);outline-offset:2px;border-radius:8px}
+details.mt-fold.mt-box{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);padding:2px 14px;margin-bottom:12px}
+details.mt-fold.mt-box[open]{padding-bottom:12px}
+@media (max-width:900px){.mt-dkonly{display:none}details.mt-fold.mt-hh>.mk-h{display:none}.mt-box .mt-in{border:0!important;box-shadow:none!important;border-radius:0!important;margin:0 -14px}details.mt-fold.mt-h>.mk-h>b{display:none}details.mt-fold.mt-h>.mk-h{margin-top:0}}
+@media (min-width:901px){details.mt-fold>summary{display:none}details.mt-fold.mt-box{border:0;background:none;padding:0;margin:0}}
+@media (max-width:900px){
+.tp-adj{border-top:1px dashed var(--border)}
+.tp-adj[open]{display:flex;flex-direction:column;gap:9px}
+.tp-adj>summary span{flex:none}
+.tp-slot{gap:7px}
+.tp-out{border-top:0;padding-top:2px}
+}
+/* 預測準確度「逐期」：手機每一期一張卡，四條段位排成 2×2，數字不再擠成重疊的四欄 */
+@media (max-width:600px){
+.acc-ev{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px 12px!important;font-size:13px!important;overflow:visible!important;align-items:start!important}
+.acc-ev>div:not([data-l]){display:none}
+.acc-ev>button{grid-column:1/-1!important;margin-top:8px;padding-top:10px!important;border-top:1px solid var(--border)!important}
+.acc-ev>button:first-of-type{border-top:0!important;margin-top:0}
+.acc-ev>[data-l]{min-width:0;overflow-wrap:anywhere}
+.acc-ev>[data-l]::before{content:attr(data-l);display:block;font-size:12px;font-weight:800;color:var(--text-3)}
+}
+/* 內嵌工具（儲值分析、B30、進階計算）的頁首卡：手機只留標題、一句副標與「新分頁開啟」，長說明收掉 */
+@media (max-width:600px){.mt-desc{display:none}}
+/* 「更多」：手機只露常用的 3 顆，其他收進來；桌機照舊排在同一列 */
+.mt-more-in{display:flex;flex-wrap:wrap;gap:6px}
+@media (max-width:900px){
+.ev-quick{flex-wrap:nowrap!important}
+.ev-quick>.set-btn{flex:1 1 0;min-width:0;min-height:44px;padding:0 6px;justify-content:center;white-space:nowrap}
+details.mt-more{position:relative;flex:none}
+details.mt-more>summary{min-height:44px;border:1px solid var(--border);border-radius:999px;background:var(--card);font-size:13px;padding:0 12px}
+details.mt-more>summary::after{margin:0 0 3px 2px}
+details.mt-more[open]>summary::after{margin:0 0 -3px 2px}
+details.mt-more .mt-more-in{position:absolute;right:0;top:calc(100% + 6px);z-index:20;flex-direction:column;align-items:stretch;min-width:180px;padding:8px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-md,0 8px 24px rgba(0,0,0,.15))}
+details.mt-more .mt-more-in>.set-btn{min-height:44px;justify-content:flex-start}
+}
+/* 手機分頁籤：同一頁的多個工具一次只顯示一個（抽卡模擬等） */
+.mt-tabs{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--border)}
+.mt-tabs>button{flex:1 1 0;min-width:0;min-height:44px;padding:0 6px;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:none;color:var(--text-2);font:inherit;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mt-tabs>button[aria-selected=true]{border-bottom-color:var(--cta);color:var(--ink)}
+/* js/race.js 的次要工具卡：手機收成標題列（.rc-min），點標題展開 */
+.rc-card>.rc-h[role=button]{cursor:pointer;min-height:44px;align-items:center;flex-wrap:nowrap;margin:-6px 0}
+.rc-card>.rc-h[role=button]>b{flex:1;min-width:0}
+.rc-card:not(.rc-min)>.rc-h[role=button]{flex-wrap:wrap}
+.rc-card:not(.rc-min)>.rc-h[role=button]>.rc-sub{order:3;flex-basis:100%}
+.rc-card>.rc-h[role=button]::after{content:"";flex:none;width:7px;height:7px;margin:0 4px 3px auto;border-right:2px solid var(--text-3);border-bottom:2px solid var(--text-3);transform:rotate(45deg)}
+.rc-card>.rc-h[aria-expanded=true]::after{transform:rotate(-135deg);margin-bottom:-3px}
+.rc-card.rc-min>:not(.rc-h){display:none!important}
+.rc-card.rc-min>.rc-h .rc-sub{display:none}
+/* 即時排名：手機三欄（名次／玩家／活動 P），1 小時均速疊在活動 P 下面，數字不再斷成兩行 */
+@media (max-width:900px){
+.rk-grid:has(>:nth-child(4)){row-gap:0!important;align-items:center}
+.rk-grid:has(>:nth-child(4))>:nth-child(-n+2){grid-row:1/3}
+.rk-grid>:nth-child(3){white-space:nowrap}
+.rk-grid>:nth-child(4){grid-column:3;grid-row:2;white-space:nowrap}
+.rk-grid .cv-sub{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+.car-boterr{margin:-4px 0 14px;padding:9px 12px;border-radius:var(--r-md);background:color-mix(in oklab,var(--warn,#c98a00) 13%,transparent);color:var(--ink);font-size:13px;line-height:1.7;font-weight:600}
+/* 車隊試算：手機把五列表格改成五張小卡（位置＋每局 P 一行、三個輸入一行），不用橫捲；race.js 的樣式後載，選擇器要多一層 */
+@media (max-width:600px){
+.rc-t.rc-crew thead{display:none}
+.rc-t.rc-crew,.rc-t.rc-crew tbody{display:block}
+.rc-t.rc-crew tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px;padding:10px 0;border-top:1px solid var(--border)}
+.rc-t.rc-crew td{display:block;border:0;padding:0;text-align:left;min-width:0}
+.rc-t.rc-crew td.rc-l{grid-column:1/3;display:flex;align-items:baseline;gap:8px;font-weight:800}
+.rc-t.rc-crew td.rc-l small{display:inline;font-size:13px;font-weight:600}
+.rc-t.rc-crew td[data-ep]{grid-row:1;grid-column:3;text-align:right;font-weight:800}
+.rc-t.rc-crew td[data-l]::before{content:attr(data-l);display:block;margin-bottom:3px;font-size:12px;font-weight:700;color:var(--text-3);font-family:var(--font-ui,inherit)}
+.rc-t.rc-crew td[data-ep]::before{display:inline;margin-right:6px}
+.rc-t.rc-crew input.rc-sel{width:100%;height:44px;padding:0 8px;text-align:right}
+.rc-card .rc-row:has(>.rc-f){display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rc-card .rc-row .rc-f input,.rc-card .rc-row .rc-f select{width:100%;height:44px}
+.rc-card .rc-kpi span,.rc-card .rc-kpi small,.rc-card .rc-t th,.rc-card .rc-t td small{font-size:12px}
+}
+/* mt:end */
 /* ===== 精簡模式（html.cmp；手機預設開，js/app.js 的 compactOn／_cmpPost） =====
    首頁：主要資訊區（目前活動＋倒數）→ 3 個捷徑 → 「其他區塊」摺疊列；頂欄只留伺服器與搜尋（分享等收進「更多」）；
    樞紐頁改一欄清單、說明一行；提示一次一個（js/overlay.js 排隊）。 */

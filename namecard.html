@@ -72,7 +72,14 @@ table.list td{padding:5px 8px;border-bottom:1px solid var(--border);font-family:
 @media (max-width:860px){.crop,.step{grid-template-columns:1fr}}
 @media (max-width:640px){header{padding:8px 10px}header .logo span{display:none}header h1{font-size:16px}header h1 small{display:none}main{padding:10px}.card{padding:12px}.two{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-@media (pointer:coarse){.nc-fine{display:none}}   /* 手機不能拖曳、也沒有 Ctrl+V，這段說明只在有滑鼠時顯示 */
+@media (pointer:coarse){.nc-fine{display:none}}
+/* 手機精簡：「文字代碼」與「在遊戲裡怎麼拼」是次要的，手機預設收成一列標題（桌機由腳本展開、摺疊列看起來跟原本的標題一樣） */
+details.nc-fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px}
+details.nc-fold>summary::-webkit-details-marker{display:none}
+details.nc-fold>summary h2{flex:1;min-width:0;margin:0}
+details.nc-fold>summary::after{content:"";flex:none;width:7px;height:7px;border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3);transform:rotate(45deg);margin:0 4px 3px}
+details.nc-fold[open]>summary{margin-bottom:10px}
+details.nc-fold[open]>summary::after{transform:rotate(-135deg);margin-bottom:-3px}   /* 手機不能拖曳、也沒有 Ctrl+V，這段說明只在有滑鼠時顯示 */
 .tc-grp{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .sw-b{width:28px;height:28px;border-radius:8px;border:1px solid var(--line-2);cursor:pointer;flex:none}.sw-b[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:1px}
 .chk{min-height:36px}
@@ -227,8 +234,8 @@ input[type=range]:disabled{opacity:.4}
     </details>
   </div>
 
-  <div class="card" id="tcCard">
-    <h2>文字代碼 <span class="n">名片的文字圖層可以加顏色、透明度、大小等代碼</span></h2>
+  <div class="card" id="tcCard"><details class="nc-fold">
+    <summary><h2>文字代碼 <span class="n">名片的文字圖層可以加顏色、透明度、大小等代碼</span></h2></summary>
     <p class="note">遊戲的文字用的是 TextMeshPro，玩家發現在文字裡加 <span class="mono">&lt;…&gt;</span> 標籤可以改樣式。這是玩家試出來的、不是官方功能：不同機型可能顯示不一樣，日後也可能失效；有玩家說官方曾請大家少用，請自行斟酌。<b>圖形的透明度</b>用編輯器裡圖形本身的透明度設定就好，不需要代碼。</p>
     <div class="row" style="margin-top:10px;gap:12px;align-items:flex-end">
       <label class="f" style="flex:1;min-width:200px">文字 <input type="text" id="tcText" value="世界計畫" maxlength="60" aria-label="文字"></label>
@@ -263,10 +270,10 @@ input[type=range]:disabled{opacity:.4}
       </tbody></table></div>
       <p class="note" style="margin-top:6px">標籤後面不用關掉（不用寫 &lt;/b&gt;），到文字結尾自動結束，可以省字數。文字圖層有字數上限（玩家說 50 字），代碼算不算在內沒有確定，上面的字數兩種都列給你。</p>
     </details>
-  </div>
+  </details></div>
 
-  <div class="card">
-    <h2>在遊戲裡怎麼拼</h2>
+  <div class="card"><details class="nc-fold">
+    <summary><h2>在遊戲裡怎麼拼</h2></summary>
     <ol class="note">
       <li>進入個人檔案（名片）的自訂編輯，用工具列的「圖形」新增圖形。照<b>第 1 步到最後一步的順序</b>加，後加的會蓋在前面上面（第 1 步是蓋滿全版的底色）。</li>
       <li>很多圖形會故意比看到的大、伸到別的色塊底下：那是要讓後面的圖形蓋住、只留下乾淨的邊（像先放整顆眼珠，再用眼皮蓋掉上半）。不要因為看起來太大就縮小。</li>
@@ -275,8 +282,9 @@ input[type=range]:disabled{opacity:.4}
       <li>不用每一步都完美：前面的大塊決定整體，後面的小塊補細節；差一點通常看不出來。</li>
       <li>遊戲裡如果沒有某種圖形、不能旋轉或不能單獨拉長寬，回到第 2 步把那個選項關掉再拆一次。打開「左圖改看色塊分區」可以看到程式把圖分成哪些色塊：該分開的黏在一起就加顏色數，雜碎太多就把細節調粗。</li>
     </ol>
-  </div>
+  </details></div>
 </main>
+<script>if (innerWidth > 760) document.querySelectorAll('details.nc-fold').forEach(function (d) { d.open = true; });</script>
 <div class="toast" id="toast" role="status"></div>
 
 <script type="text/plain" id="wk">

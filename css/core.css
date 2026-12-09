@@ -926,6 +926,30 @@ body.embed-distribution .container > section#distribution > h2{ display:none !im
         .sa-disclaimer{ margin:10px 0 4px; padding:10px 14px; border:1px dashed var(--border-strong); border-radius:var(--r-md); background:var(--card-2); font-size:11px; color:var(--text-light); line-height:1.7; }
         details.sa-disclaimer > summary{ cursor:pointer; font-weight:700; min-height:24px; }
         details.sa-disclaimer[open] > summary{ margin-bottom:6px; }
+        /* B30：名片（選填）、圖卡顯示設定、截圖說明在手機預設收起（js/core.js 的 B30Maker 依寬度決定 open） */
+        .b30-fold > summary{ display:flex; align-items:center; gap:6px; min-height:44px; cursor:pointer; list-style:none; font-size:14px; font-weight:800; color:var(--text); }
+        .b30-fold > summary::-webkit-details-marker{ display:none; }
+        .b30-fold > summary::after{ content:""; width:7px; height:7px; margin:0 6px 3px auto; border-right:2px solid var(--text-light,var(--text-3)); border-bottom:2px solid var(--text-light,var(--text-3)); transform:rotate(45deg); }
+        .b30-fold[open] > summary::after{ transform:rotate(-135deg); margin-bottom:-3px; }
+        .b30-sec > summary{ font-size:13px; color:var(--primary); letter-spacing:.5px; }
+        @media (min-width:761px){
+            .b30-fold:not(.b30-sec) > summary{ display:none; }
+            .b30-sec > summary{ min-height:0; margin-bottom:10px; pointer-events:none; }
+            .b30-sec > summary::after{ display:none; }
+        }
+        /* 儲值分析的篩選：桌機照舊全部攤開；手機只留搜尋＋排序，其他收進「篩選（n）」 */
+        .sa-fold > summary{ display:none; }
+        @media (max-width:760px){
+            .sa-top .sa-q{ flex:1 1 100%; min-height:44px; font-size:14px; }
+            .sa-top .sa-sort{ flex:1 1 auto; min-height:44px; }
+            .sa-fold{ margin-bottom:8px; }
+            .sa-fold > summary{ display:flex; align-items:center; gap:8px; min-height:44px; padding:0 14px; border:1px solid var(--border); border-radius:999px; background:var(--card); font-size:14px; font-weight:800; color:var(--text); cursor:pointer; list-style:none; }
+            .sa-fold > summary::-webkit-details-marker{ display:none; }
+            .sa-fold > summary::after{ content:""; width:7px; height:7px; margin:0 0 3px auto; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(45deg); }
+            .sa-fold[open] > summary{ margin-bottom:10px; }
+            .sa-fold[open] > summary::after{ transform:rotate(-135deg); margin-bottom:-3px; }
+            .sa-chip{ font-size:13px; }
+        }
         /* 手機點擊範圍：篩選晶片、補貨／加清單、官網連結至少 36px；分隔線換行後會孤零零掛在行首行尾，手機上藏起來 */
         @media (max-width:600px){
             .sa-chip, .sa-fill{ min-height:36px; }

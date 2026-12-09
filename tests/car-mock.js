@@ -5,6 +5,7 @@
 //       member＝一般成員　qq＝只有 QQ 身分的成員　qqadmin＝兩個 QQ 車隊的管理員（測群名）　noid＝已登入但沒綁 Discord／QQ　down＝機器人連不上
 //       badsig＝已登入，但機器人拒絕網站的簽章（/car/api/* 回 401 bad_signature，不是 need_login）
 //       botold＝已登入，但機器人還沒更新（Worker 把非 JSON 的 404 換成 {error:'bot_not_updated', message}）
+//       gw530＝機器人前面的通道回錯誤頁（Worker 回 bot_gateway_error、upstream 530）　timeout＝機器人逾時（bot_timeout）
 // QQ 驗證碼跟正式 Worker 一樣兩段式：第 2 次輪詢起回 stage:'confirm'（QQ 已送碼、等確認碼），第 4 次才 done。
 //   帳號名填 taken（註冊）→ 作廢 reason username_taken；填 contested（重設）→ 作廢 reason contested
 // QQ 忘記密碼重設成功時，跟正式 Worker 一樣順便登入（之後變成 qq 模式）
@@ -144,7 +145,7 @@ export function install(BASE, mode0) {
     if (mode === 'out') return null;
     const u = { id: 7, name: mode === 'qq' ? 'QQ 玩家' : '菜根', picture: '', email: mode === 'admin' ? 'demo@example.com' : null, status: 'approved', is_admin: false,
       username: mode === 'member' || mode === 'qq' ? 'demo' : null, hasPassword: mode === 'member' || mode === 'qq',
-      discord: (mode === 'admin' || mode === 'sched' || mode === 'member' || mode === 'down' || mode === 'badsig' || mode === 'botold') ? { id: '123', name: '菜根#0001' } : null,
+      discord: (mode === 'admin' || mode === 'sched' || mode === 'member' || mode === 'down' || mode === 'badsig' || mode === 'botold' || mode === 'gw530' || mode === 'timeout') ? { id: '123', name: '菜根#0001' } : null,
       qq: mode === 'qq' ? [{ g: 'GROUPOPENID1234567', n: 'QQ 玩家' }] : [] };
     return u;
   };
@@ -185,7 +186,9 @@ export function install(BASE, mode0) {
     if (mode === 'noid') return J({ error: 'need_identity' }, 403);
     if (mode === 'down') return J({ error: 'bad_gateway' }, 502);
     if (mode === 'badsig') return J({ ok: false, error: 'bad_signature', why: 'bad_mac' }, 401);
-    if (mode === 'botold') return J({ error: 'bot_not_updated', message: '車隊機器人尚未更新或不支援這個功能' }, 404);
+    if (mode === 'botold') return J({ error: 'bot_not_updated', message: '車隊機器人尚未更新或不支援這個功能', upstream: 404 }, 404);
+    if (mode === 'gw530') return J({ error: 'bot_gateway_error', message: '車隊機器人的主機或通道回了錯誤頁（530）', upstream: 530 }, 502);
+    if (mode === 'timeout') return J({ error: 'bot_timeout', message: '車隊機器人沒有在時間內回應（逾時）' }, 504);
     const rest = path.slice('/car/api'.length);
     const role0 = mode === 'admin' ? 'admin' : mode === 'sched' ? 'scheduler' : 'member';    // sched＝排班身份組
     /* qqadmin＝兩個 QQ 車隊的管理員：/car/me 照正式 Worker（carnames.js）的樣子回——沒取名的自動編號、取過的帶 name_set */

@@ -26,6 +26,7 @@
           </sc-for>
         </div>
 
+        <details class="mt-fold" open="{{ isDesktop }}"><summary><span>篩選</span><small>{{ bdbFoldSum }}</small></summary>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px"><span style="font-size:11px;color:var(--text-3)">{{ bdbFilterHint }}</span><sc-if value="{{ bdbAnyFilter }}"><button type="button" class="set-btn set-btn-s" onClick="{{ onBdbClear }}">清除全部篩選</button></sc-if></div>
 
         <sc-if value="{{ bdbHasType }}">
@@ -66,6 +67,7 @@
             </sc-for>
           </div>
         </sc-if>
+        </details>
 
         <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:5px;padding-top:9px;border-top:1px solid var(--border)">
           <sc-for list="{{ bdbSortChips }}" as="c" hint-placeholder-count="2">
