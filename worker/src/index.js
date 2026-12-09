@@ -405,7 +405,7 @@ export default {
       if (r) return r;
     }
     /* 匿名使用統計與前端錯誤回報：不帶 cookie、text/plain、只收本站 Origin（telemetry.js） */
-    if (p === '/t') return handleTelemetry(req, env, url);
+    if (p === '/t' || p === '/t/vitals') return handleTelemetry(req, env, url);   // /t/vitals：公開的 Web Vitals 彙總（說明頁）
     /* 錯誤週報：/t 收到的前端錯誤正規化後分組（管理員登入或 x-weekly-token 機器金鑰，見 teleweekly.js） */
     if (p === '/tele/weekly') return handleTeleWeekly(req, env, url, () => currentUser(req, env));
     /* 玩家榜線回報（群眾榜線）：POST 收一筆、GET 給這一期每個人最新的點（contrib.js） */

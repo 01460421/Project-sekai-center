@@ -28,6 +28,48 @@ export function pgDbMembers() {
       if (!m || !/^(en|ja)$/.test(lang)) return v;
       try { return new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(Date.UTC(2000, +m[1] - 1, +m[2])); } catch (e) { return v; }
     },
+    /* ===== 卡片列表的分段渲染（1,300 張以上全部展開時） =====
+       以前「再顯示」一路按到底（或捲到底自動載入）就是 1,300 個卡片節點，之後每一次重畫（點「已持有」、捲動時頁首變化、計時器）
+       都要重建全部：實測（tests 外的量測，見 PR 說明）展開那一下主執行緒 11 秒、點一下「已持有」到畫面更新 3.4 秒、捲到底 220 秒。
+       現在超過 144 張就只畫「畫面上下各一個螢幕高」範圍內的那幾排，其餘用格線容器的 padding 撐住原本的高度，
+       捲動條長度、位置、返回鍵還原的捲動位置都跟全部畫出來一樣。捲動超過半個緩衝區才換一段（setState 一次）。
+       代價：還沒捲到的卡不在 DOM 裡，瀏覽器的「頁內搜尋」找不到 —— 用上方搜尋框（卡名、角色、技能都搜得到）。 */
+    cdWin(n) {
+      const g = typeof document !== 'undefined' && document.getElementById('cdGrid'), all = { a: 0, b: n, padT: 0, padB: 0 };
+      if (n <= 144 || !g) { this._cdW = null; return all; }
+      let cols = 1, rowH = this._cdRowH || 0;
+      try {
+        cols = Math.max(1, getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length);
+        const t = g.querySelector('.cv-card'), gap = parseFloat(getComputedStyle(g).rowGap) || 0;
+        if (t && t.offsetHeight) rowH = this._cdRowH = t.offsetHeight + gap;
+      } catch (e) {}
+      if (!rowH) return all;
+      const rows = Math.ceil(n / cols), top = g.getBoundingClientRect().top, vh = innerHeight || 800;
+      const buf = Math.max(3, Math.ceil(vh / rowH));
+      const r0 = Math.max(0, Math.floor(-top / rowH)), r1 = Math.min(rows, Math.ceil((vh - top) / rowH));
+      const a = Math.max(0, Math.min(r0, rows) - buf), b = Math.min(rows, Math.max(r1, 0) + buf);
+      this._cdW = { a, b, rows, cols, rowH, buf, n };
+      this._cdScrollOn();
+      return { a: a * cols, b: Math.min(n, b * cols), padT: Math.round(a * rowH), padB: Math.max(0, Math.round((rows - b) * rowH)) };
+    },
+    /* 捲動、改視窗大小時看要不要換一段：目前畫的範圍離畫面邊緣剩不到半個緩衝區才重畫 */
+    _cdScrollOn() {
+      if (this._cdOn) return;
+      this._cdOn = true;
+      let q = 0;
+      const chk = () => {
+        q = 0;
+        const W = this._cdW, g = document.getElementById('cdGrid');
+        if (!W || !g || this.state.page !== 'cards') return;
+        const top = g.getBoundingClientRect().top, vh = innerHeight || 800;
+        const r0 = Math.floor(-top / W.rowH), r1 = Math.ceil((vh - top) / W.rowH), half = Math.max(1, Math.floor(W.buf / 2));
+        const cols = Math.max(1, getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length);
+        if (cols !== W.cols || (W.a > 0 && r0 - W.a < half) || (W.b < W.rows && W.b - r1 < half)) this.setState({ cdWinV: (this.state.cdWinV || 0) + 1 });
+      };
+      const on = () => { if (!q) q = requestAnimationFrame(chk); };
+      addEventListener('scroll', on, { passive: true });
+      addEventListener('resize', on);
+    },
     dbVals(s) {
       const p = s.page;
       if (!this.DB_PAGES.includes(p)) return {};
@@ -83,10 +125,13 @@ export function pgDbMembers() {
         const pow = id => { const e = X && X.extra[id]; return e ? e[2] + e[3] + e[4] + e[5] + e[6] + e[7] : 0; };
         const byPow = s.cdSort === 'pow' || s.cdSort === 'powA', bySk = s.cdSort === 'sk' || s.cdSort === 'skA';
         const sk = id => { const e = X && X.extra[id]; return e ? Math.max(this.skillMax(X.skills[e[0]]), e[10] ? this.skillMax(X.skills[e[10]]) : 0) : 0; };   // Bloom Fes 算特訓後的技能
-        all = all.slice().sort((a, b) => s.cdSort === 'old' ? ((rel(a[0]) - rel(b[0])) || (a[0] - b[0])) : s.cdSort === 'id' ? (a[0] - b[0])
+        /* 排序結果記起來：篩選條件與資料沒變就沿用（綜合力、技能排序每次比較都要重算，1,300 張排一次要幾十毫秒；
+           以前點一下「已持有」、捲動造成的重畫都會整份重排）。key 是篩選用到的值，資料用陣列本身（換資料就是新陣列） */
+        const sk0 = [cards, X, s.cdUnit, s.cdChar, s.cdAttr, s.cdRar, s.cdSup, s.dbq, s.cdSort, s.cdFut, all.length, this.SRV], SM = this._cdSort;
+        if (SM && SM.k.every((v, i) => v === sk0[i])) all = SM.all; else all = (this._cdSort = { k: sk0, all: all.slice().sort((a, b) => s.cdSort === 'old' ? ((rel(a[0]) - rel(b[0])) || (a[0] - b[0])) : s.cdSort === 'id' ? (a[0] - b[0])
           : s.cdSort === 'pow' ? ((pow(b[0]) - pow(a[0])) || (b[0] - a[0])) : s.cdSort === 'powA' ? (((pow(a[0]) || 1e9) - (pow(b[0]) || 1e9)) || (a[0] - b[0]))
           : s.cdSort === 'sk' ? ((sk(b[0]) - sk(a[0])) || (pow(b[0]) - pow(a[0])) || (b[0] - a[0])) : s.cdSort === 'skA' ? (((sk(a[0]) || 1e9) - (sk(b[0]) || 1e9)) || (a[0] - b[0]))
-          : ((rel(b[0]) - rel(a[0])) || (b[0] - a[0])));
+          : ((rel(b[0]) - rel(a[0])) || (b[0] - a[0]))) }).all;
         out.cdUnitChips = [{ v: '', n: '全部', t: '' }].concat(this.UNIT_OF.map(u => ({ v: u, n: this.UNITS[u].n, t: this.UNITS[u].full || this.UNITS[u].n }))).map(c => Object.assign(c, chip(s.cdUnit === c.v, c.v ? this.UNITS[c.v].c : '')));
         out.cdCharChips = chars.filter(c => !s.cdUnit || this.UNIT_OF[c[2]] === s.cdUnit).map(c => Object.assign({ v: c[0], n: this.chS(c[0]) || c[1], full: this.chTip(c[0]) }, chip(s.cdChar === c[0], this.CHARA_COLOR[c[0]])));
         // 屬性膠囊：圖示＋文字（新手看不出綠芽、紫月各是哪個屬性）
@@ -98,7 +143,10 @@ export function pgDbMembers() {
         // srcset：縮圖只有 128px，2x 以上螢幕改用中尺寸卡面
       if (!this._own) this.ownLoad();   // 「已持有」跟收集率、存石規劃同一份（sekai-cards-own）
       const own = this.ownSet();
-      out.cdRows = page(all, 48).map(r => ({ id: r[0], own: own.has(r[0]), ownLbl: (own.has(r[0]) ? '取消已持有：' : '標為已持有：') + this.zh(r[7]), name: this.zh(r[7]), fut: this.cardFut(r[0]), img: this.cardImg(r[8], r[2]), srcset: this.cardImg(r[8], r[2]) + ' 1x, ' + this.cardMid(r[8], r[2] === 3 || r[2] === 4) + ' 2x', sub: charOf(r[1])[1] + (byPow && pow(r[0]) ? ' · ' + this.n(pow(r[0])) : '') + (bySk && sk(r[0]) ? ' · 技能最高 ' + sk(r[0]) + '%' : ''), rar: RAR[r[2]] || '', attr: ATTR[r[3]] ? ATTR[r[3]][1] : '', attrIc: this.attrIc(r[3]), attrBg: ATTR[r[3]] ? ATTR[r[3]][2] : '#888', attrFg: this.fgOn(ATTR[r[3]] ? ATTR[r[3]][2] : '#888'), color: this.CHARA_COLOR[r[1]] || '#888' }));
+      // 分段渲染：展開超過 144 張後只畫畫面附近幾排，上下用 padding 撐出原本的高度（cdWin），捲動時換一段
+      const shown = page(all, 48), win = this.cdWin(shown.length);
+      out.cdPadT = win.padT + 'px'; out.cdPadB = win.padB + 'px';
+      out.cdRows = shown.slice(win.a, win.b).map(r => ({ id: r[0], own: own.has(r[0]), ownLbl: (own.has(r[0]) ? '取消已持有：' : '標為已持有：') + this.zh(r[7]), name: this.zh(r[7]), fut: this.cardFut(r[0]), img: this.cardImg(r[8], r[2]), srcset: this.cardImg(r[8], r[2]) + ' 1x, ' + this.cardMid(r[8], r[2] === 3 || r[2] === 4) + ' 2x', sub: charOf(r[1])[1] + (byPow && pow(r[0]) ? ' · ' + this.n(pow(r[0])) : '') + (bySk && sk(r[0]) ? ' · 技能最高 ' + sk(r[0]) + '%' : ''), rar: RAR[r[2]] || '', attr: ATTR[r[3]] ? ATTR[r[3]][1] : '', attrIc: this.attrIc(r[3]), attrBg: ATTR[r[3]] ? ATTR[r[3]][2] : '#888', attrFg: this.fgOn(ATTR[r[3]] ? ATTR[r[3]][2] : '#888'), color: this.CHARA_COLOR[r[1]] || '#888' }));
         if (!s.cdFut && nFut && out.dbCount && all.length) out.dbCount += '（另有 ' + nFut + ' 張台服未上線）';
         const r = pick('card') != null ? cards.find(x => x[0] === pick('card')) : null;
         if (r) {

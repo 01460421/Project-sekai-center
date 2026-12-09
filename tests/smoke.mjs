@@ -353,7 +353,10 @@ for (const mobile of [false, true]) {
 
 // 主站內嵌的獨立頁（?page=mystudio／profile／plan／namecard → iframe ?embed=1）：高度要收斂。
 // 以前 html{height:100%} + 回報 documentElement.scrollHeight（永遠 ≥ 視窗高）+ 外層 +8px，回報一次長一次，幾秒就長到幾萬 px。
-// 桌機開一次：等 iframe 長出來後隔 2.5 秒再量，兩次差不能超過 40px（存石規劃本來就一萬多 px，所以只看有沒有繼續長）。
+// 桌機開一次。等的是「條件」不是固定秒數：iframe 一開始是模板給的佔位高度（86vh≈774px／帳號分析 420px），
+// 裡面的頁面載完資料、第一次回報高度（外層掛上 data-sized）之前量到的只是佔位，CI 機器慢時第一次量到佔位、
+// 第二次量到真高度就誤判成「不收斂」。所以先等到收過回報、而且連續 2 秒高度不變（最多 45 秒，一直長就逾時＝不收斂），
+// 再隔 2.5 秒量一次，兩次差不能超過 40px（存石規劃本來就七千多 px，所以只看有沒有繼續長）。
 {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await ctx.addInitScript(() => { try { localStorage.setItem('sekai-guide-hide', '1'); } catch (e) {} });
@@ -366,13 +369,18 @@ for (const mobile of [false, true]) {
       await page.goto(BASE + '?page=' + pg, { waitUntil: 'domcontentloaded', timeout: 30000 });
       const id = pg + 'Frame';
       // 帳號分析的空狀態只有約 260px（外層照回報高度走、下限 240），其他頁下限 560
-      await page.waitForFunction(([id, min]) => { const f = document.getElementById(id); return f && f.offsetHeight > min; }, [id, pg === 'profile' ? 200 : 600], { timeout: 45000 });
-      await page.waitForTimeout(2000);
+      await page.waitForFunction(([id, min]) => {
+        const f = document.getElementById(id), w = window.__embedSettle || (window.__embedSettle = { h: -1, t: 0 });
+        if (!f || !f.dataset.sized || f.offsetHeight <= min) return false;
+        const now = performance.now();
+        if (f.offsetHeight !== w.h) { w.h = f.offsetHeight; w.t = now; return false; }
+        return now - w.t >= 2000;
+      }, [id, pg === 'profile' ? 200 : 540], { timeout: 45000, polling: 250 });
       const h1 = await page.evaluate(id => document.getElementById(id).offsetHeight, id);
       await page.waitForTimeout(2500);
       const h2 = await page.evaluate(id => document.getElementById(id).offsetHeight, id);
       ok = !errors.length && Math.abs(h2 - h1) <= 40; why = errors[0] || (ok ? '' : 'iframe 高度不收斂：' + h1 + ' → ' + h2);
-    } catch (e) { why = e.message.slice(0, 120); }
+    } catch (e) { why = /Timeout/.test(e.message) ? '45 秒內高度沒有穩定 2 秒（一直在長，或裡面的頁面沒回報高度）' : e.message.slice(0, 120); }
     console.log((ok ? 'ok  ' : 'FAIL') + ' desktop embed-' + pg + (why ? ' — ' + why : ''));
     if (!ok) fail++;
     await page.close();
