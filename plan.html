@@ -62,6 +62,20 @@ svg.chart{width:100%;height:170px;display:block}
 .note{font-size:12px;color:var(--ink-3);line-height:1.7}.empty{padding:28px 16px;text-align:center;color:var(--ink-3);line-height:1.8}.empty b{display:block;color:var(--ink);font-family:var(--disp);font-size:15px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-weight:700;z-index:50;transition:all .25s var(--ease);pointer-events:none;max-width:90vw}.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 @media (max-width:760px){.g{grid-template-columns:1fr}.g .dt b{display:inline;margin-right:8px}}
+/* 手機精簡：總結（大數字）排到最上面；資源只露四個必填，其他收進「活動收入、持卡與分享」；每池的快速抽數改成一個下拉 */
+details.adv>summary{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:6px;cursor:pointer;list-style:none;font-size:14px;font-weight:700;color:var(--acc-2)}
+details.adv>summary::-webkit-details-marker{display:none}
+details.adv>summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-bottom:3px}
+details.adv[open]>summary::after{transform:rotate(-135deg);margin:0 0 -3px}
+.qsel{display:none}
+@media (min-width:761px){details.adv>summary{display:none}}
+@media (max-width:760px){
+main{display:flex;flex-direction:column}.card.sum{order:-1}
+#resMain{display:grid;grid-template-columns:1fr 1fr;gap:8px}#resMain input{width:100%;height:44px}
+details.adv>div.row:first-of-type{display:grid;grid-template-columns:1fr 1fr;gap:8px}details.adv>div.row:first-of-type input,details.adv>div.row:first-of-type select{width:100%;height:44px}
+.pl .qbtn{display:none}.qsel{display:block;flex:1;min-width:0;height:44px}.pl input[type=number]{height:44px;width:88px}
+.g{gap:6px}.chip{font-size:12px}
+}
 @media (max-width:600px){.btn,.btn.sm{min-height:36px;height:auto;padding:6px 12px}.seg button{min-height:36px}
   .seg{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;padding-right:20px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 20px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 20px),transparent)}.seg button{flex:none;white-space:nowrap}
   .seg[data-more]{-webkit-mask-image:none;mask-image:none;padding-right:3px}
@@ -72,7 +86,7 @@ svg.chart{width:100%;height:170px;display:block}
 </style>
 <link rel="stylesheet" href="./css/toolkit.css?v=e09817f358">
 <script src="./js/sb-fallback.js?v=ee9225cf17"></script>
-<link rel="stylesheet" href="./css/polish.css?v=6dc09e6f66">
+<link rel="stylesheet" href="./css/polish.css?v=a514d1ddc4">
 </head>
 <body>
 <header>
@@ -83,11 +97,14 @@ svg.chart{width:100%;height:170px;display:block}
 <main>
   <div class="card">
     <h2>你的資源 <span class="n">都存在這台裝置；改了會立刻重算</span></h2>
-    <div class="row">
+    <div class="row" id="resMain">
       <label class="f">免費水晶<input type="number" id="free" min="0" step="100" value="0"></label>
       <label class="f">付費水晶<input type="number" id="paid" min="0" step="100" value="0"></label>
       <label class="f">招募券（張）<input type="number" id="ticket" min="0" value="0"></label>
       <label class="f">每日收入（顆）<input type="number" id="perDay" min="0" value="40"></label>
+    </div>
+    <details class="adv" id="resAdv"><summary>活動收入、持卡與分享</summary>
+    <div class="row">
       <label class="f">我的排名檔位<select id="evTier" aria-describedby="evTierN"><option value="">自己填每期收入</option></select></label>
       <label class="f" id="evOtherF" hidden>排名以外的活動收入（顆）<input type="number" id="evOther" min="0" step="100" value="0"></label>
       <label class="f">每期活動收入（顆）<input type="number" id="perEv" min="0" step="100" value="1500"></label>
@@ -103,8 +120,9 @@ svg.chart{width:100%;height:170px;display:block}
     </div>
     <p class="note" id="evTierN" style="margin-top:8px" hidden></p>
     <p class="note" style="margin-top:8px">收入是概估的預設值（每日任務、挑戰 Live、登入、每期活動獎勵），照你自己的習慣改。一抽 300 顆；一般池 300 抽天井、生日池 100 抽；指定 PU 每張 0.4%。卡池時間是「日服同一天加一年」的預測（<a href="./app.html?page=sched">排程預測</a> 的命中率在那裡看），官方已公布的會標綠。</p>
+    </details>
   </div>
-  <div class="card">
+  <div class="card sum">
     <h2>總結 <span class="n" id="sumN"></span></h2>
     <div class="tiles" id="tiles"></div>
     <svg class="chart" id="chart" viewBox="0 0 800 170" preserveAspectRatio="xMidYMid meet" role="img" aria-label="水晶走勢"></svg>
@@ -125,6 +143,7 @@ import { CHARS } from './data/mysekai-studio.js?v=f8371d5a3f';
 import { CARDS } from './data/cards-index.js?v=9a2befa6cf';
 const ASSET = 'https://storage.sekai.best/sekai-jp-assets', GAMES = 'https://games.project-sekai-center.com';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+if (innerWidth > 760) $('#resAdv').open = true;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const n = v => v == null ? '—' : Number(v).toLocaleString();
 let toastT; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); };
@@ -242,13 +261,15 @@ function render() {
     const missN = S.own ? r.pu.filter(c => !S.own.has(c.id)).length : null;
     const ceil = r.type === 'birthday' ? 100 : 300, k = Math.max(1, r.pu.length);
     const proj = '<div class="proj">到這天預估有 <b>' + n(Math.max(0, Math.round(r.have))) + '</b> 顆＝可抽 <b>' + n(r.afford) + '</b> 抽' + (r.pulls ? '<br>計畫 ' + r.pulls + ' 抽要 ' + n(r.need) + ' 顆：<b class="' + (r.ok ? 'ok' : 'bad') + '">' + (r.ok ? '夠，抽完剩 ' + n(Math.max(0, Math.round(r.after))) : '差 ' + n(Math.round(-r.after))) + '</b>' + (r.pu.length ? '<br>至少中 1 張指定 PU：' + (pOne(r.pulls) * 100).toFixed(1) + '%' + (k > 1 ? ' · 任一 PU ' + (pOne(r.pulls, k) * 100).toFixed(1) + '%' : '') : '') + (r.pulls >= ceil ? '<br><b class="ok">已到天井，可換 PU 卡</b>' : '') : '') + '</div>';
+    const qsel = '<select class="qsel" data-g="' + r.id + '" aria-label="快速設定抽數"><option value="">快速設定…</option>' + [10, 50, 100, ceil].map(v => '<option value="' + v + '">' + (v === ceil ? '天井 ' + v : v + ' 抽') + '</option>').join('') + '<option value="0">不抽</option></select>';
     const quick = [10, 50, 100, ceil].map(v => '<button class="btn sm" data-g="' + r.id + '" data-v="' + v + '">' + (v === ceil ? '天井 ' + v : v) + '</button>').join('');
     return '<div class="g' + (r.pulls ? '' : '') + '" id="g' + r.id + '"><div class="dt"><b>' + fd(r.s) + '</b>' + Math.ceil((r.s - now) / DAY) + ' 天後<br>' + fr(r.s, r.e) + '</div>' +
       '<div><div class="nm">' + esc(r.name) + '</div><div class="row" style="margin-top:4px;gap:6px"><span class="chip">' + (TYPE[r.type] || r.type) + '</span>' + (LIMITED.has(r.type) ? '<span class="chip" style="background:var(--acc-soft);color:var(--acc-2)">限定</span>' : '') + '<span class="chip src-' + r.src + '">' + (r.src === 'tw' ? '官方已排' : r.src === 'pred' ? '模型預測' : '日服未公布 · 推估') + '</span>' + (missN != null && r.pu.length ? '<span class="chip" style="' + (missN ? 'color:var(--acc-2)' : 'color:var(--ok)') + '">' + (missN ? '缺 ' + missN + ' 張' : '全部都有') + '</span>' : '') + '</div>' + puH + '</div>' +
-      '<div class="pl"><div class="row"><label class="f" style="flex-direction:row;align-items:center;gap:6px">想抽<input type="number" min="0" max="1000" value="' + r.pulls + '" data-g="' + r.id + '" class="pulls" aria-label="計畫抽數"> 抽</label></div><div class="row">' + quick + '<button class="btn sm" data-g="' + r.id + '" data-v="0">不抽</button></div>' + proj + '</div></div>';
+      '<div class="pl"><div class="row"><label class="f" style="flex-direction:row;align-items:center;gap:6px">想抽<input type="number" min="0" max="1000" value="' + r.pulls + '" data-g="' + r.id + '" class="pulls" aria-label="計畫抽數"> 抽</label>' + qsel + '</div><div class="row qbtn">' + quick + '<button class="btn sm" data-g="' + r.id + '" data-v="0">不抽</button></div>' + proj + '</div></div>';
   }).join('') + (rest > 0 ? '<div class="row" style="justify-content:center;padding:10px 0"><button class="btn" id="moreG">再顯示 ' + Math.min(30, rest) + ' 池（還有 ' + rest + ' 池）</button></div>' : '') || '<div class="empty">這個篩選沒有卡池。</div>';
   if ($('#moreG')) $('#moreG').onclick = () => { S.lim = lim + 30; render(); };
   $$('#list .pulls').forEach(i => i.onchange = () => { const v = Math.max(0, +i.value || 0); if (v) S.picks[i.dataset.g] = v; else delete S.picks[i.dataset.g]; save(); render(); });
+  $$('#list .qsel').forEach(q => q.onchange = () => { if (q.value === '') return; const v = +q.value; if (v) S.picks[q.dataset.g] = v; else delete S.picks[q.dataset.g]; save(); render(); });
   $$('#list .btn[data-v]').forEach(b => b.onclick = () => { const v = +b.dataset.v; if (v) S.picks[b.dataset.g] = v; else delete S.picks[b.dataset.g]; save(); render(); });
 }
 function drawChart(rows, endT) {

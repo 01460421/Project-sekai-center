@@ -88,9 +88,17 @@ const pageRoot = () => document.querySelector('.sc-page > .u-a3');
 function card(wrap, key, build, upd) {
   if (!wrap) return;
   let el = wrap.querySelector(':scope > [data-rc="' + key + '"]');
-  if (!el) { el = document.createElement('section'); el.className = 'rc-card'; el.dataset.rc = key; wrap.appendChild(el); try { build(el); } catch (e) { el.textContent = ''; } }
+  if (!el) { el = document.createElement('section'); el.className = 'rc-card'; el.dataset.rc = key; wrap.appendChild(el); try { build(el); } catch (e) { el.textContent = ''; } if (FOLD.test(key) && innerWidth <= 900) fold(el); }
   try { upd && upd(el); } catch (e) {}
   el._seen = tickN;
+}
+/* 手機：次要工具卡預設只留標題列，點標題展開（主要結果與輸入不收） */
+const FOLD = /^(pins|ovl|remind|goal|gap|exp)$/;
+function fold(el) {
+  const h = $(el, '.rc-h'); if (!h) return;
+  el.classList.add('rc-min'); h.setAttribute('role', 'button'); h.tabIndex = 0; h.setAttribute('aria-expanded', 'false');
+  const t = e => { if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); h.setAttribute('aria-expanded', String(!el.classList.toggle('rc-min'))); };
+  h.addEventListener('click', t); h.addEventListener('keydown', t);
 }
 function sweep(wrap) { if (wrap) [...wrap.children].forEach(c => { if (c._seen !== tickN) c.remove(); }); }
 const $ = (el, q) => el.querySelector(q);
@@ -560,15 +568,15 @@ const SEATS = ['P1', 'P2', 'P3', 'P4', 'P5'];
 function buildCrew(el) {
   const saved = lsGet('sekai-race-crew', null), s = S();
   const def = SEATS.map(() => ({ p: +s.power || 250000, b: +s.bonus || 250, e: Math.round((+s.skill || 2.5) * 100) }));
-  const M = Array.isArray(saved && saved.m) && saved.m.length === 5 ? saved.m : def;
+  const M = Array.isArray(saved && saved.m) && saved.m.length === 5 ? saved.m : def, L = [tr('綜合力'), tr('活動加成 %'), tr('實效值 %'), tr('每局 P')];
   el.innerHTML = `<div class="rc-h"><b>${esc(tr('車隊試算'))}</b><span class="rc-sub" data-k="song"></span></div>
     <div class="rc-sub">${esc(tr('填每位成員的綜合力、活動加成與實效值，算整車每局活動 P、時速，再依目標反推要排幾班。不用登入。'))}</div>
-    <div class="rc-tw"><table class="rc-t"><thead><tr><th>${esc(tr('位置'))}</th><th>${esc(tr('綜合力'))}</th><th>${esc(tr('活動加成 %'))}</th><th>${esc(tr('實效值 %'))}</th><th>${esc(tr('每局 P'))}</th></tr></thead><tbody>
+    <div class="rc-tw"><table class="rc-t rc-crew"><thead><tr><th>${esc(tr('位置'))}</th><th>${esc(L[0])}</th><th>${esc(L[1])}</th><th>${esc(L[2])}</th><th>${esc(L[3])}</th></tr></thead><tbody>
     ${M.map((m, i) => `<tr><td class="rc-l">${SEATS[i]}<small>${esc(i === 0 ? tr('跑者') : i === 1 ? tr('S6 位') : tr('推手'))}</small></td>
-      <td><input class="rc-sel rc-in rc-inp" inputmode="numeric" data-m="${i}" data-f="p" value="${esc(m.p)}" aria-label="${esc(SEATS[i] + ' ' + tr('綜合力'))}"></td>
-      <td><input class="rc-sel rc-in" inputmode="decimal" data-m="${i}" data-f="b" value="${esc(m.b)}" aria-label="${esc(SEATS[i] + ' ' + tr('活動加成 %'))}"></td>
-      <td><input class="rc-sel rc-in" inputmode="decimal" data-m="${i}" data-f="e" value="${esc(m.e)}" aria-label="${esc(SEATS[i] + ' ' + tr('實效值 %'))}"></td>
-      <td data-ep="${i}">—</td></tr>`).join('')}
+      <td data-l="${esc(L[0])}"><input class="rc-sel rc-in rc-inp" inputmode="numeric" data-m="${i}" data-f="p" value="${esc(m.p)}" aria-label="${esc(SEATS[i] + ' ' + L[0])}"></td>
+      <td data-l="${esc(L[1])}"><input class="rc-sel rc-in" inputmode="decimal" data-m="${i}" data-f="b" value="${esc(m.b)}" aria-label="${esc(SEATS[i] + ' ' + L[1])}"></td>
+      <td data-l="${esc(L[2])}"><input class="rc-sel rc-in" inputmode="decimal" data-m="${i}" data-f="e" value="${esc(m.e)}" aria-label="${esc(SEATS[i] + ' ' + L[2])}"></td>
+      <td data-ep="${i}" data-l="${esc(L[3])}">—</td></tr>`).join('')}
     </tbody></table></div>
     <div class="rc-row"><label class="rc-f">${esc(tr('吃幾火'))}<select data-k="fire">${[0, 1, 2, 3, 5, 7, 10].map(f => `<option value="${f}"${f === (saved && saved.fire != null ? saved.fire : 3) ? ' selected' : ''}>${f}</option>`).join('')}</select></label>
       <label class="rc-f">${esc(tr('跑者目前 P'))}<input inputmode="numeric" data-k="cur" value="${esc(saved && saved.cur || '')}"></label>

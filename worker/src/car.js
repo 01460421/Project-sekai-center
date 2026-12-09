@@ -68,6 +68,25 @@ export async function identityOf(env, user) {
   };
 }
 
+/* 機器人那端出錯時分清楚是哪一種,前端照 error 顯示對應說明（js/car.js 的 BOT_ERR）：
+   - bot_timeout       連得上但 20 秒沒回（機器人卡住、通道很慢）→ 504
+   - bot_unreachable   連線失敗（DNS、拒絕連線、TLS）→ 502
+   - bot_gateway_error 通道（Cloudflare Tunnel 等）或主機回了錯誤頁（502／530／503…）→ 502,附 upstream 狀態碼
+   - bot_not_updated   機器人回純文字 404：還沒更新到有這條路由的版本 → 404
+   - bot_bad_response  回 2xx 但不是 JSON（少見）→ 502,附 upstream
+   一律不回顯上游內容（見檔頭：避免反射 HTML 變成 XSS）。 */
+function isTimeout(e) { return !!e && (e.name === 'TimeoutError' || e.name === 'AbortError'); }
+function fetchFail(e) {
+  return isTimeout(e)
+    ? { error: 'bot_timeout', message: '車隊機器人沒有在時間內回應（逾時）' }
+    : { error: 'bot_unreachable', message: '車隊機器人目前連不上（連線失敗）' };
+}
+function badUpstream(st) {
+  const s = Number(st) || 0;
+  if (s >= 400) return { error: 'bot_gateway_error', message: '車隊機器人的主機或通道回了錯誤頁（' + s + '）', upstream: s };
+  return { error: 'bot_bad_response', message: '車隊機器人回應格式不正確', upstream: s };
+}
+
 export async function handleCar(req, env, url) {
   const p = url.pathname;
   if (p === '/car/qqbind') return qqBind(req, env, url);
@@ -131,7 +150,7 @@ async function proxy(req, env, url) {
     });
   } catch (e) {
     console.error('car proxy upstream', e && e.message);
-    return out({ error: 'bot_unreachable', message: '車隊機器人目前連不上，請稍後再試' }, 502);
+    return out(fetchFail(e), isTimeout(e) ? 504 : 502);
   }
   // 機器人的回應原樣回給前端（狀態碼＋JSON body）,但不讓它的 Set-Cookie／轉址／非 JSON 內容穿過來
   const drop = async () => { try { if (up.body) await up.body.cancel(); } catch (e) {} };
@@ -142,8 +161,8 @@ async function proxy(req, env, url) {
     await drop();
     /* 最常見的情況：機器人還沒更新到驗簽模式,/api/car/me 之類的新路由不存在,aiohttp 回純文字 404。
        保留狀態碼讓前端判斷,內容換成我們自己的 JSON（不回顯機器人給的任何字）。 */
-    if (up.status === 404) return out({ error: 'bot_not_updated', message: '車隊機器人尚未更新或不支援這個功能' }, 404);
-    return out({ error: 'bot_bad_response', message: '車隊機器人回應格式不正確，請稍後再試' }, 502);
+    if (up.status === 404) return out({ error: 'bot_not_updated', message: '車隊機器人尚未更新或不支援這個功能', upstream: 404 }, 404);
+    return out(badUpstream(up.status), 502);
   }
   const rh = new Headers(corsHeaders(req, env));
   for (const [k, v] of Object.entries(HARDEN)) rh.set(k, v);
@@ -181,9 +200,13 @@ async function groupNameRoute(req, env, { ident, user, secret, base, out }) {
   let me = null;
   try {
     const r = await fetch(base + pathq, { method: 'GET', headers: h, redirect: 'manual', signal: AbortSignal.timeout(PROXY_TIMEOUT) });
-    if (!r.ok || !JSON_CT.test(r.headers.get('content-type') || '')) { try { if (r.body) await r.body.cancel(); } catch (e) {} return out({ error: 'bot_unreachable', message: '車隊機器人目前連不上，請稍後再試' }, 502); }
+    if (!r.ok || !JSON_CT.test(r.headers.get('content-type') || '')) {
+      try { if (r.body) await r.body.cancel(); } catch (e) {}
+      if (r.status === 404) return out({ error: 'bot_not_updated', message: '車隊機器人尚未更新或不支援這個功能', upstream: 404 }, 404);
+      return out(badUpstream(r.status), 502);
+    }
     me = await r.json();
-  } catch (e) { return out({ error: 'bot_unreachable', message: '車隊機器人目前連不上，請稍後再試' }, 502); }
+  } catch (e) { return out(fetchFail(e), isTimeout(e) ? 504 : 502); }
   const g = (me && Array.isArray(me.guilds) ? me.guilds : []).find(x => x && String(x.gid) === gid);
   if (!g) return out({ error: 'not_member', message: '你不在這個車隊' }, 403);
   if (g.role !== 'admin') return out({ error: 'not_admin', message: '只有車隊管理員可以設定群名' }, 403);

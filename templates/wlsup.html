@@ -123,12 +123,14 @@
         </sc-for>
       </div>
 
+      <details class="mt-fold" open="{{ isDesktop }}"><summary><span>終章須知</span><small>主隊、技能上限、玩偶與控分</small></summary>
       <div style="margin-top:12px;padding:11px 13px;border-radius:var(--r-md);background:var(--card-2)">
-        <div style="font-size:12px;font-weight:800;color:var(--ink);margin-bottom:4px">終章須知</div>
+        <div class="mt-dkonly" style="font-size:12px;font-weight:800;color:var(--ink);margin-bottom:4px">終章須知</div>
         <sc-for list="{{ wlsFinNotes }}" as="t" hint-placeholder-count="6">
           <div style="display:flex;gap:6px;font-size:11px;color:var(--text-2);line-height:1.75"><span style="flex:none;color:var(--accent-deep)"> · </span><span>{{ t }}</span></div>
         </sc-for>
       </div>
+      </details>
     </div>
     </sc-if>
 
@@ -223,7 +225,8 @@
     </sc-if>
 
     <sc-if value="{{ wlsHas }}">
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:9px">
+      <details class="mt-fold mt-box" open="{{ isDesktop }}"><summary><span>支援隊每張卡</span><small>卡面、專精與加成</small></summary>
+      <div class="wls-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:9px">
         <sc-for list="{{ wlsRows }}" as="c" hint-placeholder-count="12">
           <div style="border:1px solid {{ c.bd }};border-radius:var(--r-md);background:var(--card);box-shadow:var(--sh-xs);overflow:hidden">
             <div style="position:relative;aspect-ratio:1;background:var(--card-2)">
@@ -240,6 +243,7 @@
           </div>
         </sc-for>
       </div>
+      </details>
     </sc-if>
 
     <sc-if value="{{ wlsHasScan }}">

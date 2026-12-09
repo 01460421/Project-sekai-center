@@ -455,7 +455,7 @@ export function boot(app) {
   later(() => import(new URL('/js/vitals.js?v=876250177e', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // Web Vitals（LCP／CLS／INP）匿名回報到 /t，後台與說明頁看中位數與 p75
 
   /* 衝榜與活動工具（時速監控、目標線、控分精準 P、持卡組隊、車隊試算與班表匯出…）：進到這幾頁才載 js/race.min.js */
-  const raceTry = () => { if (!/^(rank|analysis|event|calc|car)$/.test((app.state && app.state.page) || '')) return false; import(new URL('/js/race.min.js?v=508d898610', location.origin).href).then(m => m.mount(app)).catch(() => {}); return true; };
+  const raceTry = () => { if (!/^(rank|analysis|event|calc|car)$/.test((app.state && app.state.page) || '')) return false; import(new URL('/js/race.min.js?v=e0bdd82193', location.origin).href).then(m => m.mount(app)).catch(() => {}); return true; };
   if (!raceTry()) { const iv = setInterval(() => { if (raceTry()) clearInterval(iv); }, 1500); }
   if (window.__atest) setTimeout(() => import(new URL('/js/audiotest.js?v=2a7cd17bfa', location.origin).href).then(m => m.run(app)).catch(() => {}), 1500);   // 播放診斷（iPad 播不出聲時用）
 }

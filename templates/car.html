@@ -32,6 +32,9 @@
       <div class="car-card" style="max-width:560px;margin:10px auto 0;padding:22px">
         <div style="font-size:16px;font-weight:800;color:var(--ink);margin-bottom:6px">車隊資料讀取失敗</div>
         <div style="font-size:13px;color:var(--text-2);line-height:1.8;margin-bottom:12px">{{ carErr }}</div>
+        <sc-if value="{{ carErrBot }}">
+          <div class="car-boterr">這是機器人主機那邊的問題，不是你的網路或帳號。請站長確認機器人與通道（Tunnel）是否在跑；恢復後按「重試」即可。</div>
+        </sc-if>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <button type="button" onClick="{{ onCarReload }}" class="car-btn">重試</button>
           <a href="{{ carLogoutUrl }}" class="car-btn" style="background:var(--card);text-decoration:none;display:inline-block;line-height:normal">登出</a>

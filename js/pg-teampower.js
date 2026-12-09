@@ -151,6 +151,7 @@ export function pgTeampowerMembers() {
           canTr, trOn: p.trained, trNote: c.auto ? '取得即特訓' : '', epOn: !!x.ep, cvOn: !!x.cv,
           mrs: [0, 1, 2, 3, 4, 5].map(v => ({ v: String(v), on: (+x.mr || 0) === v })), sls: [1, 2, 3, 4].map(v => ({ v: String(v), on: sl === v })),
           lv: String(x.lv && +x.lv < top ? +x.lv : 0), lvOpts: [{ v: '0', n: fm('滿級 Lv{0}', top) }].concat(Array.from({ length: top - 1 }, (_, k) => ({ v: String(top - 1 - k), n: 'Lv' + (top - 1 - k) }))),
+          adj: [p.trained ? '特訓' : '', fm('專精 {0}', +x.mr || 0), fm('技能 Lv{0}', sl), x.lv && +x.lv < top ? 'Lv' + x.lv : fm('滿級 Lv{0}', top)].filter(Boolean).join(' · '),
           power: this.n(p.total), skill: sv ? pct(sv.v) : '—', skBits: skBits.join(' · '), hasSkBits: skBits.length > 0,
           parts: fm('基礎 {0} · 角色等級 +{1} · 區域道具 +{2} · 大門 +{3} · 玩偶 +{4}', this.n(p.base), this.n(p.rankB), this.n(p.areaB), this.n(p.gateB), this.n(p.dollB)),
           skName: (p.trained && c.sk2 ? (D.X[c.id] || [])[11] : (D.X[c.id] || [])[9]) || '', skText: sk ? this.skillText(sk, sl, nm(c.ch)) : '' });

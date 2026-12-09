@@ -133,6 +133,7 @@ export function pgBorderdbMembers() {
             // 只剩「全部」或只有一個選項的篩選列整列不顯示（WL 模式的屬性、型態）
             bdbHasType: uniq(rows0, 'type').length > 1, bdbHasAttr: !isWL && uniq(rows0, 'attr').length > 1,
             bdbAnyFilter: (fType.length + fUnit.length + fDays.length + fAttr.length + fChara.length) > 0,
+            bdbFoldSum: (fType.length + fUnit.length + fDays.length + fAttr.length + fChara.length) ? '已選 {0} 個'.replace('{0}', fType.length + fUnit.length + fDays.length + fAttr.length + fChara.length) : '',
             bdbFilterHint: (fType.length + fUnit.length + fDays.length + fAttr.length + fChara.length)
               ? '各欄可複選，同欄任一符合即算；「全部」清除該欄' : '各欄可複選（點多個條件）',
             bdbSortChips: [{ v: 'id', n: '依期數' }, { v: 'score', n: '依分數排行' }]

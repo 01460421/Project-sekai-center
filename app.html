@@ -26,7 +26,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <!-- defer：不擋解析，開機（DOMContentLoaded）前一定跑完 -->
 <script src="./data/stamps.js" defer></script>
-<link rel="preload" href="./js/app.min.js?v=53e6806af3" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=a92c2e147b" as="fetch" crossorigin>
 <!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
 <link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
 <link rel="preload" href="/vendor/react-dom.production.min.js?v=35f4f974f4" as="script">
@@ -65,7 +65,7 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://project-sekai-center.com/og/home.jpg?v=6820291d3e">
 <script src="./js/sb-fallback.js?v=ee9225cf17" defer></script>
-<link rel="stylesheet" href="./css/polish.css?v=6dc09e6f66">
+<link rel="stylesheet" href="./css/polish.css?v=a514d1ddc4">
 </head>
 <body>
 <!-- 介面圖示表（設計系統 2.0 的 Icons：24 格、1.5px 圓頭線、單色跟著文字色）。用法：<svg class="ico"><use href="#ic-today"></use></svg>。
@@ -2342,7 +2342,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 活動總覽 ========== -->
   <sc-if value="{{ isEvent }}">
-    <sc-tpl src="templates/event.html?v=905200663f"></sc-tpl>
+    <sc-tpl src="templates/event.html?v=413bce1f03"></sc-tpl>
   </sc-if>
 
   <!-- ========== 收藏與待辦 ========== -->
@@ -2367,17 +2367,17 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 排名 ========== -->
   <sc-if value="{{ isRank }}">
-    <sc-tpl src="templates/rank.html?v=e6333aed03"></sc-tpl>
+    <sc-tpl src="templates/rank.html?v=7432e35319"></sc-tpl>
   </sc-if>
 
   <!-- ========== 計算中心 ========== -->
   <sc-if value="{{ isCalc }}">
-    <sc-tpl src="templates/calc.html?v=81959b5ea2"></sc-tpl>
+    <sc-tpl src="templates/calc.html?v=d315a7f3df"></sc-tpl>
   </sc-if>
 
   <!-- ========== 進階計算（綜合力 · 組卡 · 跑榜，iframe 內嵌完整引擎） ========== -->
   <sc-if value="{{ isDeckPro }}">
-    <sc-tpl src="templates/deck-pro.html?v=a83d2fc7c2"></sc-tpl>
+    <sc-tpl src="templates/deck-pro.html?v=a52e55542f"></sc-tpl>
   </sc-if>
   <!-- 豆森工作室：獨立頁 mystudio.html 內嵌（?embed=1 隱藏它自己的頂欄、回報高度）；直接開 /mystudio 也行 -->
   <sc-if value="{{ isMystudio }}">
@@ -2398,12 +2398,12 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 儲值分析（商城 CP 值 · 智慧推薦，iframe 內嵌完整引擎） ========== -->
   <sc-if value="{{ isShop }}">
-    <sc-tpl src="templates/shop.html?v=39258188f2"></sc-tpl>
+    <sc-tpl src="templates/shop.html?v=d05a4cbdfc"></sc-tpl>
   </sc-if>
 
   <!-- ========== B30 產生器（iframe 內嵌完整引擎） ========== -->
   <sc-if value="{{ isB30 }}">
-    <sc-tpl src="templates/b30.html?v=9a11481ae0"></sc-tpl>
+    <sc-tpl src="templates/b30.html?v=de29f51a17"></sc-tpl>
   </sc-if>
 
   <!-- ========== 教學大全 ========== -->
@@ -2418,7 +2418,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 榜線資料庫 ========== -->
   <sc-if value="{{ isBorderDB }}">
-    <sc-tpl src="templates/border-db.html?v=946e6c6c05"></sc-tpl>
+    <sc-tpl src="templates/border-db.html?v=cff2541260"></sc-tpl>
   </sc-if>
 
   <!-- ========== 我的帳號 ========== -->
@@ -2427,7 +2427,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 私車排班 ========== -->
   <sc-if value="{{ isCar }}">
-    <sc-tpl src="templates/car.html?v=e82221325a"></sc-tpl>
+    <sc-tpl src="templates/car.html?v=69d94cb7c6"></sc-tpl>
   </sc-if>
 
   <!-- 菜根機器人：介紹與指令清單圖 -->
@@ -2445,7 +2445,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isWlsup }}">
-    <sc-tpl src="templates/wlsup.html?v=3363dbb81d"></sc-tpl>
+    <sc-tpl src="templates/wlsup.html?v=b2dfa965c0"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isArt }}">
@@ -2501,12 +2501,12 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== WL3 綜合力計算器（程式在 js/wl3pow.js，資料在 data/wl3-power.js） ========== -->
   <sc-if value="{{ isWl3pow }}">
-    <sc-tpl src="templates/wl3pow.html?v=e14280424d"></sc-tpl>
+    <sc-tpl src="templates/wl3pow.html?v=33a336fa57"></sc-tpl>
   </sc-if>
 
   <!-- ========== WL3 專區（程式在 js/wl3zone.js，資料在 data/wl3-zone.js） ========== -->
   <sc-if value="{{ isWl3 }}">
-    <sc-tpl src="templates/wl3.html?v=27b5529e32"></sc-tpl>
+    <sc-tpl src="templates/wl3.html?v=81d9a2c2e5"></sc-tpl>
   </sc-if>
 
   <!-- ========== 通知 ========== -->
@@ -2543,7 +2543,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 預測準確度 ========== -->
   <sc-if value="{{ isAccuracy }}">
-    <sc-tpl src="templates/accuracy.html?v=2cc55ae2b2"></sc-tpl>
+    <sc-tpl src="templates/accuracy.html?v=122884f6a3"></sc-tpl>
   </sc-if>
 
   <!-- ========== 系統狀態 ========== -->
@@ -2574,12 +2574,12 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     <sc-tpl src="templates/windows.html?v=c3e397eca1"></sc-tpl>
   </sc-if>
 
-  <sc-if value="{{ isTeamPower }}"><sc-tpl src="templates/teampower.html?v=eceb213e7a"></sc-tpl></sc-if>
+  <sc-if value="{{ isTeamPower }}"><sc-tpl src="templates/teampower.html?v=674a11e1ee"></sc-tpl></sc-if>
   <sc-if value="{{ isWallpaper }}"><sc-tpl src="templates/wallpaper.html?v=76ad02f606"></sc-tpl></sc-if>
   <sc-if value="{{ isTwpend }}"><sc-tpl src="templates/twpend.html?v=8ec182f2cf"></sc-tpl></sc-if>
   <!-- ========== 抽卡模擬 ========== -->
   <sc-if value="{{ isGachaSim }}">
-    <sc-tpl src="templates/gacha-sim.html?v=83751ae433"></sc-tpl>
+    <sc-tpl src="templates/gacha-sim.html?v=4cb9dbc08d"></sc-tpl>
   </sc-if>
 
   <!-- ========== 收集室（貼圖／稱號圖鑑） ========== -->
@@ -2603,7 +2603,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- 樂曲追加圖產生器（程式在 js/maker.js，進頁才載） -->
   <sc-if value="{{ isSongcard }}">
-    <sc-tpl src="templates/songcard.html?v=ab242c0262"></sc-tpl>
+    <sc-tpl src="templates/songcard.html?v=6c78491111"></sc-tpl>
   </sc-if>
 
   <!-- 譜面預覽產生器（程式在 js/maker.js，進頁才載） -->
@@ -2614,7 +2614,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 分析中心 ========== -->
   <sc-if value="{{ isAnalysis }}">
-    <sc-tpl src="templates/analysis.html?v=9aae79d546"></sc-tpl>
+    <sc-tpl src="templates/analysis.html?v=06466b6882"></sc-tpl>
   </sc-if>
 
   <!-- ========== 收集率 ========== -->
@@ -2761,7 +2761,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <sc-if value="{{ cmdkOpen }}"><sc-tpl src="templates/m-cmdk.html?v=d5ddba7ae3"></sc-tpl></sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=53e6806af3"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=a92c2e147b"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

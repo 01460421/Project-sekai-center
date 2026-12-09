@@ -16,7 +16,7 @@ const CASES = [
   ['cards', /共 [\d,]+ 張/], ['chars', /角色圖鑑/], ['fixtures', /共 [\d,]+ 項/], ['mstalk', /已看過 \d/], ['story', /活動劇情/], ['news', /遊戲公告/], ['b30', /B30/], ['account', /登入|我的帳號/], ['event', /活動總覽/], ['favs', /收藏與待辦/], ['car', /私車排班/],
   ['skillmult', /同團同色/], ['wl3pow', /336,000/], ['wlsup', /WL 後排加成/], ['rank', /活動排名|排名與榜線/], ['haruki', /Haruki 專區/],
   ['dolls', /本月角色|台服月份/], ['bonuscards', /加成屬性|活動加成怎麼算/], ['distrib', /期卡池/],
-  ['lookup', /玩家 ID|Player ID/], ['cardlib', /共 [\d,]+ 張/], ['gachasim', /招募點數保底/], ['teampower', /隊伍綜合力/], ['wallpaper', /桌布|設計/],
+  ['lookup', /玩家 ID|Player ID/], ['cardlib', /共 [\d,]+ 張/], ['gachasim', /招募點數保底|天井期望/], ['teampower', /隊伍綜合力/], ['wallpaper', /桌布|設計/],
   ['songcard', /片假名轉換器|樂曲追加圖/], ['chart', /譜面預覽|每欄小節數/], ['chartsim', /範例譜面|音符速度/],
   ['evinfo', /活動資料|排名獎勵|時程/],
   ['sched', /排程預測|逐期回測|未來活動/],
@@ -151,7 +151,10 @@ for (const mobile of [false, true]) {
     try {
       await page.goto(ORIGIN + '/plan.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
       await page.waitForFunction(() => window.__plan && document.querySelectorAll('#list .g').length > 5, null, { timeout: 30000 });
-      await page.fill('#free', '30000'); await page.click('#list .g .btn[data-v="300"]'); await page.waitForTimeout(200);
+      // 手機的快速抽數是一個下拉（10／50／100／天井／不抽），桌機是一排按鈕
+      await page.fill('#free', '30000');
+      if (mobile) await page.selectOption('#list .g .qsel >> nth=0', '300'); else await page.click('#list .g .btn[data-v="300"]');
+      await page.waitForTimeout(200);
       const r = await page.evaluate(() => ({ rows: document.querySelectorAll('#list .g').length, picks: Object.keys(window.__plan.S.picks).length, circles: document.querySelectorAll('#chart circle').length, tiles: document.querySelectorAll('#tiles .tile').length }));
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
       ok = !errors.length && r.rows > 5 && r.picks === 1 && r.circles === 1 && r.tiles >= 4 && !(mobile && overflow);
@@ -190,7 +193,8 @@ for (const mobile of [false, true]) {
       const r = await page.evaluate(() => { const R = window.__namecard.S.res; return { n: R.shapes.length, sim: R.sim, regions: R.regions, opaque: R.shapes.every(s => s.al === 1), rows: document.querySelectorAll('#tb tr').length, det: document.querySelector('#det').textContent, first: window.__namecard.lines()[1] || '' }; });
       await page.click('#first'); await page.click('#next');
       const k = await page.evaluate(() => window.__namecard.S.k);
-      // 文字代碼產生器：半透明 50% → 色碼後面接 80
+      // 文字代碼產生器：半透明 50% → 色碼後面接 80（手機預設收成一列標題，先點開）
+      if (mobile) await page.click('#tcCard summary');
       await page.fill('#tcText', 'AB'); await page.fill('#tcAlpha', '50'); await page.dispatchEvent('#tcAlpha', 'input');
       const tc = await page.textContent('#tcOut');
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
@@ -607,8 +611,23 @@ for (const mobile of [false, true]) {
   // 8) 機器人還沒更新（bot_not_updated）：顯示說明文字，不顯示錯誤代碼
   await run('bot_not_updated 顯示說明', async page => {
     await page.goto(BASE + '?page=car&carmock=botold', { waitUntil: 'domcontentloaded', timeout: 30000 });
-    await page.waitForFunction(() => /車隊機器人尚未更新或不支援這個功能/.test(document.body.innerText), null, { timeout: 30000 });
+    await page.waitForFunction(() => /車隊機器人還沒更新到支援這個功能的版本/.test(document.body.innerText), null, { timeout: 30000 });
     if (/bot_not_updated/.test(await txt(page))) return '畫面出現錯誤代碼';
+    if (!/請站長確認機器人與通道/.test(await txt(page))) return '沒有說明是機器人主機那邊的問題';
+  });
+  // 機器人前面的通道回錯誤頁（Cloudflare 530）、機器人逾時：分開說明、附狀態碼、留重試，不出現錯誤代碼
+  await run('bot_gateway_error／bot_timeout 分開說明', async page => {
+    await page.goto(BASE + '?page=car&carmock=gw530', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.waitForFunction(() => /通道或主機回了錯誤頁（HTTP 530）/.test(document.body.innerText), null, { timeout: 30000 });
+    let t = await txt(page);
+    if (/bot_gateway_error|格式不正確/.test(t)) return '530 被說成格式不正確或出現代碼';
+    if (!/請站長確認機器人與通道/.test(t)) return '沒有說明是機器人主機那邊的問題';
+    if (!(await page.$('button:has-text("重試")'))) return '沒有重試按鈕';
+    await page.evaluate(() => sessionStorage.setItem('sekai-carmock', 'timeout'));
+    await page.goto(BASE + '?page=car&carmock=timeout', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.waitForFunction(() => /超過 20 秒沒有回應（逾時）/.test(document.body.innerText), null, { timeout: 30000 });
+    t = await txt(page);
+    if (/bot_timeout/.test(t)) return '畫面出現錯誤代碼';
   });
   // QQ 車隊群名：沒取名的自動編號（分得出兩隊）、不外露 qqg_ 代碼；管理員取名後切換清單立刻變新名字
   await run('QQ 車隊群名', async page => {

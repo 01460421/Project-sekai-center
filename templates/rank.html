@@ -135,12 +135,12 @@
     <sc-if value="{{ isBoardTab }}">
     <sc-if value="{{ rankSettleNote }}"><div class="rk-settle" role="status">{{ rankSettleNote }}</div></sc-if>
     <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);overflow:hidden">
-      <div style="display:grid;grid-template-columns:{{ rankCols }};gap:{{ rankGap }};padding:11px {{ rankPad }};background:var(--card-2);font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.7px">
+      <div class="rk-grid" style="display:grid;grid-template-columns:{{ rankCols }};gap:{{ rankGap }};padding:11px {{ rankPad }};background:var(--card-2);font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.7px">
         <span>#</span><span>玩家<sc-if value="{{ rankActLeg }}"> <span title="15 分鐘內有成績" aria-hidden="true" style="font-weight:600;letter-spacing:0;color:#34c77b">●</span><span style="font-weight:600;letter-spacing:0"> 15 分鐘內有成績</span></sc-if></span><span class="u-t4">{{ rankScoreLabel }}</span><sc-if value="{{ rankNotBorder }}"><span class="u-t4">{{ rankExtraLabel }}</span></sc-if>
         <sc-if value="{{ rankWideCols }}"><span class="u-t4">近 1 小時場數</span><span class="u-t4">最後更新</span></sc-if>
       </div>
       <sc-for list="{{ boardRows }}" as="r" hint-placeholder-count="10">
-        <div class="cv-brow" role="{{ r.role }}" tabindex="{{ r.tabi }}" onClick="{{ onRankClick }}" data-i="{{ r.i }}" style="display:grid;grid-template-columns:{{ rankCols }};gap:{{ rankGap }};padding:10px {{ rankPad }};border-top:1px solid var(--border);align-items:center;background:{{ r.rowBg }};transition:background .18s;cursor:{{ r.cur }}" style-hover="background:var(--bg-soft)">
+        <div class="cv-brow rk-grid" role="{{ r.role }}" tabindex="{{ r.tabi }}" onClick="{{ onRankClick }}" data-i="{{ r.i }}" style="display:grid;grid-template-columns:{{ rankCols }};gap:{{ rankGap }};padding:10px {{ rankPad }};border-top:1px solid var(--border);align-items:center;background:{{ r.rowBg }};transition:background .18s;cursor:{{ r.cur }}" style-hover="background:var(--bg-soft)">
           <span style="font-family:var(--font-num);font-size:14px;font-weight:800;color:{{ r.rankColor }}">{{ r.rank }}</span>
           <span style="min-width:0;display:flex;align-items:center;gap:9px">
             <span title="{{ r.avTitle }}" style="position:relative;width:{{ rankAv }};height:{{ rankAv }};flex:none;border-radius:50%;background:{{ r.avatarBg }};display:grid;place-items:center;overflow:hidden">
