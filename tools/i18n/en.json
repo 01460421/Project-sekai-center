@@ -18555,5 +18555,8 @@
 "日服限定": "JP only",
 "B30 推薦、練習清單、睡眠定時": "B30 picks, practice list, sleep timer",
 "B30 推薦下一首並自動帶入 AP，播放器有睡眠定時，播放清單可分享": "B30 suggests what to AP next and imports results; the player has a sleep timer and shareable playlists",
-"B30 推薦下一首並自動帶入 AP，播放器有睡眠定時，播放清單可分享。": "B30 suggests what to AP next and imports results; the player has a sleep timer and shareable playlists."
+"B30 推薦下一首並自動帶入 AP，播放器有睡眠定時，播放清單可分享。": "B30 suggests what to AP next and imports results; the player has a sleep timer and shareable playlists.",
+"台服尚未實裝、一鍵翻譯": "Not-yet-on-TW list, one-tap translate",
+"新增台服尚未實裝總覽，英日介面可一鍵翻譯台服原文，翻譯全部補齊": "New list of JP content not yet on TW; TW-only text can be translated in one tap; all UI strings translated",
+"新增台服尚未實裝總覽，英日介面可一鍵翻譯台服原文，翻譯全部補齊。": "New list of JP content not yet on TW; TW-only text can be translated in one tap; all UI strings translated."
 }
