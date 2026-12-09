@@ -107,7 +107,7 @@
 
     <div class="mk-card" style="margin-bottom:14px">
       <div class="mk-h"><b>新曲</b><i>依公開時間 · 點封面看詳情</i></div>
-      <div class="jn-songs"><sc-for list="{{ jnSongs }}" as="m" hint-placeholder-count="8"><div class="jn-song" role="button" tabindex="0" onClick="{{ onSongDetail }}" data-id="{{ m.id }}" data-t="{{ m.t }}" title="看歌曲詳情" style="cursor:pointer"><img src="{{ m.img }}" referrerpolicy="no-referrer" loading="lazy" alt="{{ m.t }}"><b class="notranslate" title="{{ m.t }}">{{ m.t }}</b><span class="notranslate">{{ m.by }}</span><sc-if value="{{ m.soon }}"><span class="jn-soon">{{ m.when }}</span></sc-if><sc-if value="{{ m.past }}"><span>{{ m.when }}</span></sc-if><span data-yt-song="{{ m.id }}" data-yt-t="{{ m.t }}" data-yt-k="ov" style="display:contents"></span></div></sc-for></div>
+      <div class="jn-songs"><sc-for list="{{ jnSongs }}" as="m" hint-placeholder-count="8"><div class="jn-song" onClick="{{ onSongDetail }}" data-id="{{ m.id }}" data-t="{{ m.t }}" title="看歌曲詳情" style="cursor:pointer"><img src="{{ m.img }}" referrerpolicy="no-referrer" loading="lazy" alt=""><button type="button" class="rb notranslate" aria-haspopup="dialog" data-id="{{ m.id }}" title="{{ m.t }}" style="font-weight:800">{{ m.t }}</button><span class="notranslate">{{ m.by }}</span><sc-if value="{{ m.soon }}"><span class="jn-soon">{{ m.when }}</span></sc-if><sc-if value="{{ m.past }}"><span>{{ m.when }}</span></sc-if><span data-yt-song="{{ m.id }}" data-yt-t="{{ m.t }}" data-yt-k="ov" style="display:contents"></span></div></sc-for></div>
     </div>
 
     <div class="jn-grid">

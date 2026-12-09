@@ -68,7 +68,7 @@ export function bpMembers() {
         const c = this.cardById(id), on = ownMap[id] != null ? !!ownMap[id] : owned.has(id);
         if (on) bonusSum += rate;
         return { id, rate: '+' + rate + '%', on, onS: on ? '1' : '0', name: c ? c[7] : '#' + id, img: c ? this.cardImg(c[8], c[2]) : '', hasImg: !!c, isNew: rate >= 50,
-          bd: on ? 'var(--cta)' : 'var(--border)', bg: on ? 'color-mix(in oklab,var(--cta) 12%,var(--card))' : 'var(--card)', op: on ? '1' : '.6', pressed: on ? 'true' : 'false' };   // 沒勾的淡一點，選與沒選看得出差別
+          bd: on ? 'var(--cta)' : 'var(--border)', bg: on ? 'color-mix(in oklab,var(--cta) 12%,var(--card))' : 'var(--card)', op: '1', pressed: on ? 'true' : 'false' };   // 沒勾的淡一點，選與沒選看得出差別
       });
       const pt = this.BP_PT * (100 + bonusSum) / 100;
       const dewBad = s.bpDew !== '' && s.bpDew != null && +s.bpDew < 0;   // 輸入負數要提示，不要默默當 0

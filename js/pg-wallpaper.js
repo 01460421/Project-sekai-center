@@ -356,12 +356,12 @@ export function pgWallpaperMembers() {
         onBzCenter: () => this.bzSet({ fx: 0.5, fy: 0.3, z: 100 }),
         onBzAdv: () => this.setState({ bzAdv: !this.state.bzAdv }),
         onBzTxt: e => this.bzSet({ t: Object.assign({}, this.state.bz.t, { [d(e).k]: val(e).slice(0, 80) }) }),
-        onBzTxtReset: () => this.bzSet({ t: {} }),
+        onBzTxtReset: () => { const t0 = (this.state.bz || {}).t || {}; this.bzSet({ t: {} }); this._toastUndo('文字已恢復預設', () => this.bzSet({ t: t0 }), 8000); },
         onBzFont: e => this.bzSet({ fo: d(e).v }),
         onBzAcc: e => this.bzSet({ ac: d(e).v }),
         onBzAccPick: e => this.bzSet({ ac: String(val(e)).toLowerCase() }),
         onBzSl: e => this.bzSet({ [d(e).k]: Math.round(+val(e)) }),
-        onBzSlReset: () => { const p = {}; SL.forEach(([k, , , , v]) => { p[k] = v; }); this.bzSet(p); },
+        onBzSlReset: () => { const p = {}, b = {}, bz = this.state.bz || {}; SL.forEach(([k, , , , v]) => { p[k] = v; b[k] = bz[k]; }); this.bzSet(p); this._toastUndo('已恢復預設', () => this.bzSet(b), 8000); },
         onBzMir: e => this.bzSet({ mir: +d(e).v ? 1 : 0 }),
         onBzUp: e => {
           const f = e.currentTarget.files && e.currentTarget.files[0]; if (!f) return;

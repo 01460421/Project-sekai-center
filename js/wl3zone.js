@@ -119,7 +119,7 @@ export function wzMembers() {
       /* ---- 日服最終榜線 ---- */
       const tiers = Z.tiers, ti = Math.max(0, tiers.indexOf(+(s.wz && s.wz.tier) || 1000));
       // 選中的分段用實心主色＋白字，並給 aria-pressed（以前只靠一點底色差）
-      out.wzTiers = tiers.map(t => Object.assign({ v: String(t), n: 'T' + t.toLocaleString(), on: t === tiers[ti] }, t === tiers[ti] ? { bg: 'var(--accent-solid)', fg: '#fff', bd: 'transparent' } : chip(false)));
+      out.wzTiers = tiers.map(t => Object.assign({ v: String(t), n: 'T' + t.toLocaleString(), on: t === tiers[ti] }, t === tiers[ti] ? { bg: 'var(--accent-solid)', fg: 'var(--on-accent)', bd: 'transparent' } : chip(false)));
       out.wzTierN = 'T' + tiers[ti].toLocaleString();
       out.wzBorders = E.map(e => ({
         tag: evTag(e), name: nm(e), main: wan((e.main || [])[ti]),

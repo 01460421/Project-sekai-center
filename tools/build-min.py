@@ -30,6 +30,7 @@ TARGETS = [
     (ROOT / 'js' / 'chartsim.js', ROOT / 'js' / 'chartsim.min.js', True),   # 全模擬譜面預覽的引擎（js/pg-chartsim.js 進頁才載）
     (ROOT / 'js' / 'mine.js', ROOT / 'js' / 'mine.min.js', True),   # 收藏延伸（js/gx.js 開站後載）
     (ROOT / 'js' / 'social.js', ROOT / 'js' / 'social.min.js', True),   # 設定跨裝置同步、公開個人頁、年度回顧（登入核准或進「我的帳號」才載）
+    (ROOT / 'js' / 'race.js', ROOT / 'js' / 'race.min.js', True),   # 衝榜與活動工具：時速監控、目標線、控分精準 P、持卡組隊、車隊試算與班表匯出（js/gx.js 進相關頁才載）
 ]
 # 頁面模組（js/pg-*.js，app.js 的 PM／loadPm 進頁才載）：一樣壓成 .min.js，換頁時少下載、少解析
 TARGETS += [(p, p.with_name(p.stem + '.min.js'), True) for p in sorted((ROOT / 'js').glob('pg-*.js')) if not p.name.endswith('.min.js')]

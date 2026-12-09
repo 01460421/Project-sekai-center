@@ -472,7 +472,7 @@ function build() {
   el.addEventListener('error', e => {   // 圖片載不到：卡圖換另一版、其他的淡掉（error 不冒泡，用捕獲）
     const t = e.target; if (!t || t.tagName !== 'IMG') return;
     const fb = t.getAttribute('data-fb');
-    if (fb) { t.removeAttribute('data-fb'); t.src = fb; } else t.style.opacity = '0';
+    if (fb) { t.removeAttribute('data-fb'); t.src = fb; } else if (window.__imgPh) window.__imgPh(t); else t.style.opacity = '0';   // 全站統一佔位圖
   }, true);
   document.addEventListener('keydown', onKey);
   setTimeout(() => { const b = el && el.querySelector('[data-act="close"]'); if (b) b.focus(); }, 30);

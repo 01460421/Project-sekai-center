@@ -43,6 +43,7 @@ jobs:
           node worker/test/mysekai.mjs
           node worker/test/report.mjs
           node worker/test/rate.mjs
+          node worker/test/watch-sched.mjs
           node worker/test/health.mjs
           node worker/test/social.mjs
           node worker/test/tr.mjs
