@@ -1200,6 +1200,50 @@
       }
     },
     {
+      "src": "/tool/make/chartsim",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(?:[Dd]iscordbot|[Tt]witterbot|[Ff]acebookexternalhit|line-poker|[Tt]elegram[Bb]ot|[Ll]inked[Ii]n[Bb]ot|[Ss]lackbot-[Ll]ink[Ee]xpanding|[Ww]hats[Aa]pp|[Bb]luesky [Cc]ardyb).*"
+        }
+      ],
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        }
+      ],
+      "dest": "/share/chartsim.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/tool/make/chartsim",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/chartsim.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/event/event/recap",
       "has": [
         {
@@ -4484,6 +4528,13 @@
       }
     },
     {
+      "src": "/chartsim",
+      "status": 308,
+      "headers": {
+        "Location": "/tool/make/chartsim"
+      }
+    },
+    {
       "src": "/collect",
       "status": 308,
       "headers": {
@@ -4938,7 +4989,7 @@
       }
     },
     {
-      "src": "/tool(?:/(?:make(?:/(?:wallpaper|mystudio|namecard|songcard|stickers|chart))?|calc(?:/(?:teampower|deckpro))?|play(?:/(?:guessjacket))?|gacha(?:/(?:plan|shop))?))?",
+      "src": "/tool(?:/(?:make(?:/(?:wallpaper|chartsim|mystudio|namecard|songcard|stickers|chart))?|calc(?:/(?:teampower|deckpro))?|play(?:/(?:guessjacket))?|gacha(?:/(?:plan|shop))?))?",
       "dest": "/app.html",
       "headers": {
         "cache-control": "public, max-age=0, must-revalidate",

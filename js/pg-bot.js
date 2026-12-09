@@ -412,6 +412,26 @@ export function pgBotMembers() {
       this.btStopTimer();
       this._btT = setTimeout(() => { this._btT = null; if (this.state.page !== 'bot') return; fn(); }, ms);
     },
+    /* 說明書（manual.html，本文在 tools/manual/）裡跟機器人有關的段落：介紹頁直接連到那一節 */
+    BOT_DOCS: [
+      { t: '指令速查表', d: '排班相關指令一張表看完', h: 'manual.html#sched-sA' },
+      { t: '指令與網站頁面對照', d: '每個查詢指令在網站上對應哪一頁', h: 'manual.html#sched-sB' },
+      { t: '報班與取消', d: '文字快捷、斜線指令、跨午夜的寫法', h: 'manual.html#sched-s3' },
+      { t: '建車檢查表（車房、房號頻道）', d: '新車隊第一次設定、簽到需要的頻道', h: 'manual.html#sched-s5-1' },
+      { t: '簽到、提醒與通知', d: '整點前提醒、簽到面板與鴿班', h: 'manual.html#sched-s6' },
+      { t: '網站車隊頁', d: '登入與身分、班表分頁、管理員工具', h: 'manual.html#sched-s8' },
+      { t: '語音指令', d: '在語音頻道直接說「幫我報班 20 到 24」', h: 'manual.html#voice-s6' },
+    ],
+    /* 查詢指令 → 網站上看得更完整的那一頁（跟說明書附錄 B 同一份對照） */
+    BOT_LINKS: [
+      { c: 't100　e50　/排名 100', d: '即時名次與分數', n: '活動排名', p: 'rank' },
+      { c: 'm　/我的', d: '自己的名次與時速', n: '玩家查詢', p: 'lookup' },
+      { c: 'b　140b　/榜线 140', d: '分段榜線、過往期數的終線', n: '榜線資料庫', p: 'borderdb' },
+      { c: 'c21　wl21', d: 'World Link 角色章節榜', n: 'WL3 專區', p: 'wl3' },
+      { c: 'pt1　/色段', d: '前段玩家的節奏', n: '分析中心', p: 'analysis' },
+      { c: 'pc 當前 目標　pcm', d: '控分', n: '計算中心・控分速查', p: 'calc', q: 'ctab=ctrl' },
+      { c: '房號（QQ 小號）', d: '群名改成「房號-原名」', n: '私車排班・共用車房', p: 'car' },
+    ],
     BOT_STATS: [{ k: '三邊', v: 'Discord、QQ、網頁同一張班表' }, { k: '三車', v: '同一群平行排班' }, { k: '快捷', v: '打 h20-24 就報班' }, { k: '手機', v: '網頁排班手機也能用' }],
     btRM() { try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } },
     BOT_SHEETS: [['淺藍', '淺色'], ['粉紫', '淺色'], ['灰藍', '淺色'], ['暖橘', '淺色'], ['草綠', '淺色'], ['糖果粉', '淺色'], ['薰衣草', '淺色'], ['夜色', '深色']],
@@ -426,6 +446,8 @@ export function pgBotMembers() {
         botFeatures: this.BOT_FEATURES,
         botSides: this.BOT_SIDES,
         botSteps: this.BOT_STEPS,
+        botDocs: this.BOT_DOCS,
+        botLinks: this.BOT_LINKS.map(x => ({ c: x.c, d: x.d, n: x.n, p: x.q ? '' : x.p, full: !!x.q, href: '?page=' + x.p + (x.q ? '&' + x.q : '') })),   // 要帶分頁參數的（控分）用一般連結整頁開
         botSheetNote: '最近更新：' + this.BOT_SHEET_DATE + '，補上遊戲情報推播、同車／多開、排班規則、班表插畫圖庫、試算表三方合併。',
         botSheets: this.BOT_SHEETS.map((g, i) => ({
           n: '卡面 ' + (i + 1), tone: g[1], alt: '菜根機器人指令清單，卡面 ' + (i + 1) + '（' + g[0] + '）',

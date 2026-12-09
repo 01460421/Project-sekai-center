@@ -2267,7 +2267,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
           <sc-if value="{{ homeGachaEmpty }}"><div style="font-size:12px;color:var(--text-3);padding:6px 0">目前沒有進行中的限定卡池。</div></sc-if>
           <div style="display:flex;flex-direction:column;gap:9px">
             <sc-for list="{{ homeGacha }}" as="g" hint-placeholder-count="2">
-              <button type="button" class="gp-card" onClick="{{ onGachaClick }}" data-gid="{{ g.id }}"><span class="gp-b"><span class="gp-tags"><span style="background:{{ g.bg }};color:{{ g.fg }}">{{ g.t }}</span><sc-if value="{{ g.main }}"><span class="gp-m">{{ g.main }}</span></sc-if></span><span class="gp-n">{{ g.n }}</span><sc-if value="{{ g.hasSd }}"><span class="gp-ch"><sc-for list="{{ g.chSd }}" as="c" hint-placeholder-count="3"><span><img src="{{ c.img }}" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" width="128" height="128" style="background:color-mix(in oklab,{{ c.color }} 22%,transparent)">{{ c.n }}</span></sc-for></span></sc-if><span class="gp-r">{{ g.range }}<sc-if value="{{ g.note }}"> · {{ g.note }}</sc-if></span></span><span class="gp-l" style="color:{{ g.leftFg }}">{{ g.left }}</span></button>
+              <button type="button" class="gp-card" onClick="{{ onGachaClick }}" data-gid="{{ g.id }}"><span class="gp-b"><span class="gp-tags"><span style="background:{{ g.bg }};color:{{ g.fg }}">{{ g.t }}</span><sc-if value="{{ g.main }}"><span class="gp-m">{{ g.main }}</span></sc-if><sc-if value="{{ g.own }}"><span class="gp-own">{{ g.own }}</span></sc-if></span><span class="gp-n">{{ g.n }}</span><sc-if value="{{ g.hasSd }}"><span class="gp-ch"><sc-for list="{{ g.chSd }}" as="c" hint-placeholder-count="3"><span><img src="{{ c.img }}" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" width="128" height="128" style="background:color-mix(in oklab,{{ c.color }} 22%,transparent)">{{ c.n }}</span></sc-for></span></sc-if><span class="gp-r">{{ g.range }}<sc-if value="{{ g.note }}"> · {{ g.note }}</sc-if></span></span><span class="gp-l" style="color:{{ g.leftFg }}">{{ g.left }}</span></button>
             </sc-for>
           </div>
         </div>
@@ -2427,16 +2427,16 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 私車排班 ========== -->
   <sc-if value="{{ isCar }}">
-    <sc-tpl src="templates/car.html?v=0259fe1326"></sc-tpl>
+    <sc-tpl src="templates/car.html?v=e82221325a"></sc-tpl>
   </sc-if>
 
   <!-- 菜根機器人：介紹與指令清單圖 -->
   <sc-if value="{{ isBot }}">
-    <sc-tpl src="templates/bot.html?v=ffcfa0b2fe"></sc-tpl>
+    <sc-tpl src="templates/bot.html?v=dd1ba92908"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isAccount }}">
-    <sc-tpl src="templates/account.html?v=3635addaea"></sc-tpl>
+    <sc-tpl src="templates/account.html?v=8a97844cb4"></sc-tpl>
   </sc-if>
 
   <!-- Haruki 專區：程式在 js/haruki.js，組卡引擎在 js/hk-deck-worker.js -->
@@ -2449,7 +2449,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isArt }}">
-    <sc-tpl src="templates/art.html?v=2cd51a6feb"></sc-tpl>
+    <sc-tpl src="templates/art.html?v=2d07a0c38b"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isCardlib }}">
@@ -2525,7 +2525,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 管理後台 ========== -->
   <sc-if value="{{ isAdminPage }}">
-    <sc-tpl src="templates/admin-page.html?v=487376367f"></sc-tpl>
+    <sc-tpl src="templates/admin-page.html?v=3840ef29b7"></sc-tpl>
   </sc-if>
 
   <!-- ========== 製作與致謝 ========== -->
@@ -2538,7 +2538,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 活動回顧 ========== -->
   <sc-if value="{{ isRecap }}">
-    <sc-tpl src="templates/recap.html?v=32d908adbc"></sc-tpl>
+    <sc-tpl src="templates/recap.html?v=42600b3661"></sc-tpl>
   </sc-if>
 
   <!-- ========== 預測準確度 ========== -->
@@ -2579,7 +2579,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   <sc-if value="{{ isTwpend }}"><sc-tpl src="templates/twpend.html?v=8ec182f2cf"></sc-tpl></sc-if>
   <!-- ========== 抽卡模擬 ========== -->
   <sc-if value="{{ isGachaSim }}">
-    <sc-tpl src="templates/gacha-sim.html?v=4d7a2cc500"></sc-tpl>
+    <sc-tpl src="templates/gacha-sim.html?v=83751ae433"></sc-tpl>
   </sc-if>
 
   <!-- ========== 收集室（貼圖／稱號圖鑑） ========== -->
@@ -2608,8 +2608,9 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- 譜面預覽產生器（程式在 js/maker.js，進頁才載） -->
   <sc-if value="{{ isChart }}">
-    <sc-tpl src="templates/chart.html?v=9c14e756ae"></sc-tpl>
+    <sc-tpl src="templates/chart.html?v=0f88edf1d4"></sc-tpl>
   </sc-if>
+  <sc-if value="{{ isChartSim }}"><sc-tpl src="templates/chartsim.html?v=a63a72eb07"></sc-tpl></sc-if>
 
   <!-- ========== 分析中心 ========== -->
   <sc-if value="{{ isAnalysis }}">
@@ -2618,7 +2619,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 收集率 ========== -->
   <sc-if value="{{ isRate }}">
-    <sc-tpl src="templates/rate.html?v=35ccb9bc20"></sc-tpl>
+    <sc-tpl src="templates/rate.html?v=dd16e02831"></sc-tpl>
   </sc-if>
 
   <!-- ========== 功能介紹／更新紀錄 ========== -->
@@ -2723,7 +2724,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <sc-if value="{{ deckOpen }}"><sc-tpl src="templates/m-deck.html?v=d4adf20e73"></sc-tpl></sc-if>
 
 <!-- ========== 卡池詳情（PU 卡面/技能） ========== -->
-<sc-if value="{{ gachaOpen }}"><sc-tpl src="templates/m-gacha.html?v=b099de0fc8"></sc-tpl></sc-if>
+<sc-if value="{{ gachaOpen }}"><sc-tpl src="templates/m-gacha.html?v=5ebfb0b108"></sc-tpl></sc-if>
 
 <!-- ========== 歌曲詳情（封面＋各難度） ========== -->
 <sc-if value="{{ songOpen }}"><sc-tpl src="templates/m-song.html?v=cadc87e7e4"></sc-tpl></sc-if>

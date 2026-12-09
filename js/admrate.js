@@ -122,11 +122,19 @@ function areaBars(obj, keys) {
   const total = rows.reduce((a, r) => a + r[1], 0);
   return bars(rows, total);
 }
+/* 使用者勾了「附上目前頁面狀態」：網址（可以直接點開重現）、設定與畫面尺寸 */
+function stLine(st) {
+  if (!st || typeof st !== 'object') return '';
+  const qs = st.q ? Object.keys(st.q).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(st.q[k])).join('&') : '';
+  const url = st.path ? location.origin + st.path + (qs ? '?' + qs : '') : '';
+  const bits = [st.srv === 'jp' ? '日服' : st.srv ? '台服' : '', st.lang, st.theme, st.skin, st.vw ? st.vw + '×' + st.vh : '', st.dpr ? '@' + st.dpr + 'x' : '', st.sw ? fill('螢幕 {0}', st.sw + '×' + st.sh) : '', st.pwa ? 'PWA' : '', st.ver ? 'v' + st.ver : ''].filter(Boolean);
+  return `<div class="ra-cm" style="margin-top:4px">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener" translate="no" style="overflow-wrap:anywhere">${esc(st.path + (qs ? '?' + qs : ''))}</a>` : ''}<span translate="no">${esc(bits.join(' · '))}</span></div>`;
+}
 function comment(c) {
   const tag = (k, cls) => `<span class="ra-tag ${cls}">${esc(LABELS[k] || k)}</span>`;
   const lk = (c.likes || []).map(k => tag(k, 'lk')).join(''), im = (c.improves || []).map(k => tag(k, '')).join('');
   return `<div class="ra-c"><div class="ra-cm"><span class="ra-st" aria-label="${esc(fill('{0} 顆星', c.stars))}">${STAR}${c.stars}</span><span>${esc(fmt(c.at))}</span>${c.page ? `<span translate="no">${esc(c.page)}</span>` : ''}${c.plat ? `<span>${esc(PLAT[c.plat] || c.plat)}</span>` : ''}${c.lang ? `<span translate="no">${esc(c.lang)}</span>` : ''}</div>
-    <div class="ra-ct" translate="no">${esc(c.comment)}</div>
+    <div class="ra-ct" translate="no">${esc(c.comment)}</div>${stLine(c.st)}
     ${lk ? `<div class="ra-tags"><span class="ra-cm">${T.lk}</span>${lk}</div>` : ''}${im ? `<div class="ra-tags" style="margin-top:3px"><span class="ra-cm">${T.im}</span>${im}</div>` : ''}</div>`;
 }
 function render() {
