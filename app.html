@@ -26,7 +26,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <!-- defer：不擋解析，開機（DOMContentLoaded）前一定跑完 -->
 <script src="./data/stamps.js" defer></script>
-<link rel="preload" href="./js/app.min.js?v=a92c2e147b" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=c1b1d71d0e" as="fetch" crossorigin>
 <!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
 <link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
 <link rel="preload" href="/vendor/react-dom.production.min.js?v=35f4f974f4" as="script">
@@ -65,7 +65,7 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://project-sekai-center.com/og/home.jpg?v=6820291d3e">
 <script src="./js/sb-fallback.js?v=ee9225cf17" defer></script>
-<link rel="stylesheet" href="./css/polish.css?v=a514d1ddc4">
+<link rel="stylesheet" href="./css/polish.css?v=c43e0ac3cc">
 </head>
 <body>
 <!-- 介面圖示表（設計系統 2.0 的 Icons：24 格、1.5px 圓頭線、單色跟著文字色）。用法：<svg class="ico"><use href="#ic-today"></use></svg>。
@@ -1933,7 +1933,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
       <div class="page-sub" style="font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ pageSub }}</div>
     </div>
     <sc-if value="{{ hasPlayer }}">
-      <button type="button" onClick="{{ onPlayerChip }}" aria-label="{{ playerChipLabel }}" title="{{ playerChipLabel }}" style="display:flex;align-items:center;gap:8px;padding:6px 13px 6px 8px;border:1px solid var(--border);border-radius:999px;background:var(--card);cursor:pointer;box-shadow:var(--sh-xs);color:var(--text)">
+      <button type="button" class="hd-pl" onClick="{{ onPlayerChip }}" aria-label="{{ playerChipLabel }}" title="{{ playerChipLabel }}" style="display:flex;align-items:center;gap:8px;padding:6px 13px 6px 8px;border:1px solid var(--border);border-radius:999px;background:var(--card);cursor:pointer;box-shadow:var(--sh-xs);color:var(--text)">
         <span style="width:24px;height:24px;border-radius:50%;flex:none;background:var(--cta);display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800;font-family:var(--font-num)">{{ playerInitial }}</span>
         <sc-if value="{{ isDesktop }}"><span style="font-size:13px;font-weight:700;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ playerName }}</span></sc-if>
       </button>
@@ -2072,7 +2072,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     <!-- 舞台版的跑馬燈：當期活動與今日摘要；同一串排兩次，捲到一半剛好接上（其他版本 display:none） -->
     <div class="stage-ticker" aria-hidden="true" style="order:-2"><div class="stage-ticker-track"><sc-for list="{{ stageTicker }}" as="x" hint-placeholder-count="4"><span>{{ x }}</span></sc-for><sc-for list="{{ stageTicker }}" as="x" hint-placeholder-count="4"><span>{{ x }}</span></sc-for></div></div>
     <!-- 頂列：搜尋＋自訂首頁（新功能改由「這週新功能」卡片介紹，js/tips.js） -->
-    <div style="order:-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:-6px">
+    <div class="home-top" style="order:-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:-6px">
       <!-- 全站搜尋入口：頁首的放大鏡很小、新來的人常常沒注意到；首頁直接擺一條，點了開 ⌘K 搜尋 -->
       <button type="button" class="home-search" onClick="{{ onCmdOpen }}" aria-label="搜尋全站"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="2"></circle><path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg><span>{{ homeSearchPh }}</span><kbd>⌘K</kbd></button>
       <button type="button" onClick="{{ onHomeCfg }}" title="自訂首頁" style="display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap;min-height:36px;padding:7px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)">
@@ -2097,10 +2097,10 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
             <i style="width:8px;height:8px;border-radius:50%;background:#4ade80;animation:pulseDot 2s infinite"></i>{{ liveState }}
           </div>
           <sc-if value="{{ hasLiveLogo }}">
-            <img src="{{ liveLogo }}" referrerpolicy="no-referrer" decoding="async" fetchpriority="high" alt="{{ liveName }}" style="display:block;width:min(290px,74%);height:74px;object-fit:contain;object-position:left;margin:10px 0 2px;filter:drop-shadow(0 2px 8px rgba(0,0,0,.35))">
+            <img class="hx-logo" src="{{ liveLogo }}" referrerpolicy="no-referrer" decoding="async" fetchpriority="high" alt="{{ liveName }}" style="display:block;width:min(290px,74%);height:74px;object-fit:contain;object-position:left;margin:10px 0 2px;filter:drop-shadow(0 2px 8px rgba(0,0,0,.35))">
           </sc-if>
           <!-- 活動資料或美術還在路上：先佔住 logo 的高度，資料到了不會把下面整片往下推 -->
-          <sc-if value="{{ liveArtHold }}"><div aria-hidden="true" style="height:74px;margin:10px 0 2px"></div></sc-if>
+          <sc-if value="{{ liveArtHold }}"><div class="hx-logo" aria-hidden="true" style="height:74px;margin:10px 0 2px"></div></sc-if>
           <div class="se-title" style="font-size:clamp(21px,3.2vw,29px);font-weight:800;line-height:1.25;margin-top:9px">{{ liveName }}</div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:11px">
             <span class="hx-chip"><sc-if value="{{ liveTypeNic }}"><img src="{{ liveTypeNic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer"></sc-if>{{ liveType }}</span>
@@ -2124,6 +2124,13 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     </div>
     </sc-if>
 
+    <!-- 精簡模式（手機預設）：主要資訊區下面只放 3 個捷徑，其他區塊收在「其他區塊」裡（js/app.js 的 _cmpPost） -->
+    <sc-if value="{{ cmpHome }}">
+    <div class="cmp-bar" style="order:1">
+      <nav class="cmp-short" aria-label="捷徑"><sc-for list="{{ cmpShort }}" as="q" hint-placeholder-count="3"><button type="button" onClick="{{ onGo }}" data-p="{{ q.id }}"><i style="background:{{ q.dot }}"></i><span>{{ q.name }}</span></button></sc-for></nav>
+      <div class="cmp-fold"><sc-if value="{{ cmpHasMore }}"><button type="button" class="cmp-more" onClick="{{ onHomeMore }}" aria-expanded="{{ cmpMoreOpen }}">{{ cmpMoreLabel }}<span class="chv" aria-hidden="true"></span></button></sc-if><button type="button" class="cmp-cfg" onClick="{{ onHomeCfg }}">自訂首頁</button></div>
+    </div>
+    </sc-if>
     <sc-if value="{{ homeShow.phase }}">
     <!-- 活動資料載入中：同樣外框的空殼佔位，資料到了換成真的內容，高度大致不變 -->
     <sc-if value="{{ phaseHold }}">
@@ -2471,7 +2478,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 樞紐頁（手機五入口） ========== -->
   <sc-if value="{{ isHub }}">
-    <sc-tpl src="templates/hub.html?v=0657e7cbb7"></sc-tpl>
+    <sc-tpl src="templates/hub.html?v=c06fbec2e4"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isLookup }}">
@@ -2706,7 +2713,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 </sc-if>
 
 <!-- ========== 更多（行動版彈層） ========== -->
-<sc-if value="{{ sheetOpen }}"><sc-tpl src="templates/m-more.html?v=9150643129"></sc-tpl></sc-if>
+<sc-if value="{{ sheetOpen }}"><sc-tpl src="templates/m-more.html?v=783e039113"></sc-tpl></sc-if>
 
 <!-- ========== 排名詳情（點排名列） ========== -->
 <sc-if value="{{ detailOpen }}"><sc-tpl src="templates/m-detail.html?v=eecab23234"></sc-tpl></sc-if>
@@ -2736,7 +2743,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <sc-if value="{{ dbPickOpen }}"><sc-tpl src="templates/m-dbpick.html?v=875923e1e1"></sc-tpl></sc-if>
 
 <!-- ========== 自訂首頁面板：版面／資訊顯示（全站設定在「設定」頁） ========== -->
-<sc-if value="{{ homeCfgOpen }}"><sc-tpl src="templates/m-homecfg.html?v=b32748b5e1"></sc-tpl></sc-if>
+<sc-if value="{{ homeCfgOpen }}"><sc-tpl src="templates/m-homecfg.html?v=2a3d93b7fe"></sc-tpl></sc-if>
 
 <!-- ========== 功能引導（第一次進站，js/overlay.js 排隊打開；略過＝不再顯示） ========== -->
 <sc-if value="{{ guideOpen }}"><sc-tpl src="templates/m-guide.html?v=46e213c13d"></sc-tpl></sc-if>
@@ -2761,7 +2768,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <sc-if value="{{ cmdkOpen }}"><sc-tpl src="templates/m-cmdk.html?v=d5ddba7ae3"></sc-tpl></sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=a92c2e147b"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=c1b1d71d0e"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

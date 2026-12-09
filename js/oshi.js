@@ -1,6 +1,11 @@
 /* ---------- 推角專屬頁＋語音鬧鐘／計時器：js/gx.js 點到 [data-oshi] 才載入，畫面全部自己畫（原生 DOM），不佔首屏 ----------
    推角存在 localStorage['sekai-oshi']（角色 id 字串；桌寵等其他功能也讀這個鍵），換推角時發 window 事件 'sekai-oshi'（detail.id）。
-   全螢幕覆蓋頁，一頁整理那位角色的：
+   全螢幕覆蓋頁「我的推角」，可以選一到五位推角（localStorage['sekai-oshi-list']＝角色 id 陣列，第一位＝主推＝'sekai-oshi'），一頁整理：
+   · 總覽（預設分頁）：推角的近期／即將的卡池與活動（主演、加成）倒數、生日倒數、最新卡、持有率（持卡 app.ownSet()）、
+     個人劇情／卡片劇情／區域對話的閱讀進度（劇情閱讀器的已讀紀錄）、相關歌曲；推角主題色開關；推角提醒（接「我的帳號」的偵測訂閱，
+     推播／Email 照帳號的通知設定，後端 worker/src/watch.js 的 schedule：gacha_start＋ch、bday、event_start＋chara，預設關）；
+     分享圖（js/oshi-share.js，Canvas 自繪，按了才載）
+   以下分頁看「目前選中的那一位」（多位時頂部的頭像可以切換）：
    · 卡面：所有卡（主程式的卡片索引 rateCards），可切特訓前後，點卡看大圖、聽招募語音、開卡片劇情
    · 歌曲：有參與演唱的版本（data/karaoke-index.js 的 VOC：每首的演唱版本與歌手），用主播放器播放／隨機播放（強制播推角唱的那個版本）
    · 劇情：個人劇情、主線、推角有活動卡的活動劇情、卡片劇情、區域對話；點了交給主程式的劇情閱讀器（stOpenRow）
@@ -45,6 +50,8 @@ const IC = {
   prev: SV('<path d="M15 6l-6 6 6 6"' + st(2.2) + '/>'),
   next: SV('<path d="M9 6l6 6-6 6"' + st(2.2) + '/>'),
   heart: SV('<path d="M12 20.2s-7.2-4.3-7.2-9.6A4.1 4.1 0 0 1 12 8.1a4.1 4.1 0 0 1 7.2 2.5c0 5.3-7.2 9.6-7.2 9.6z"' + st(1.9) + '/>'),
+  grid: SV('<rect x="4" y="4" width="7" height="7" rx="1.6"' + st(1.8) + '/><rect x="13" y="4" width="7" height="7" rx="1.6"' + st(1.8) + '/><rect x="4" y="13" width="7" height="7" rx="1.6"' + st(1.8) + '/><rect x="13" y="13" width="7" height="7" rx="1.6"' + st(1.8) + '/>'),
+  share: SV('<path d="M12 15V4M8 8l4-4 4 4M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"' + st(1.9) + '/>'),
 };
 
 let A = null;   // 主程式元件（js/app.js）
@@ -53,6 +60,20 @@ const T = s => esc(tr(s));
 
 /* ---------------- 推角設定 ---------------- */
 export function getOshi() { try { const v = +localStorage.getItem(OK); return v >= 1 && v <= 26 ? Math.floor(v) : 0; } catch (e) { return 0; } }
+/* 多位推角：'sekai-oshi-list'（id 陣列，最多 5 位）；第一位同步寫回 'sekai-oshi'，其他功能（桌寵、電台、結算提醒、週報）照舊只讀主推 */
+const LK = 'sekai-oshi-list', OSHI_MAX = 5;
+export function getList() {
+  const p = getOshi(); let l = [];
+  try { l = JSON.parse(localStorage.getItem(LK) || '[]'); } catch (e) {}
+  l = (Array.isArray(l) ? l : []).map(Number).filter(v => v >= 1 && v <= 26);
+  if (p) l = [p].concat(l.filter(v => v !== p)); else l = [];   // 主推被別的地方清掉＝整串清掉
+  return [...new Set(l)].slice(0, OSHI_MAX);
+}
+function setList(ids) {
+  ids = [...new Set((ids || []).map(Number).filter(v => v >= 1 && v <= 26))].slice(0, OSHI_MAX);
+  try { if (ids.length) localStorage.setItem(LK, JSON.stringify(ids)); else localStorage.removeItem(LK); } catch (e) {}
+  setOshi(ids[0] || 0);
+}
 function setOshi(id) {
   id = +id || 0;
   try { if (id) localStorage.setItem(OK, String(id)); else localStorage.removeItem(OK); } catch (e) {}
@@ -94,6 +115,13 @@ function paintVars(node, c) {
   const s = solid(c, pageDark());
   node.style.setProperty('--oc', c); node.style.setProperty('--oc-on0', onColor(c));
   node.style.setProperty('--oc-s', s); node.style.setProperty('--oc-on', onColor(s));
+  node.style.setProperty('--oc-t', textOn(c, pageDark()));
+}
+/* 代表色當文字用（標籤、倒數、連結）：對最深的淺色底（卡片底、淡色底）至少 4.6:1（WCAG AA），淺色主題往黑混、深色往白混 */
+function textOn(hex, dark) {
+  const c = rgb(hex), ref = rgb(dark ? '#1f2a44' : '#e6e9f0'), to = dark ? 255 : 0;
+  for (let t = 0; t <= 1.0001; t += 0.03) { const m = c.map(v => v + (to - v) * t); if (con(m, ref) >= 4.6) return '#' + m.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); }
+  return dark ? '#ffffff' : '#000000';
 }
 
 /* ---------------- 生日 ---------------- */
@@ -415,12 +443,83 @@ html.oshi-open,html.oshi-open body{overflow:hidden}
 .os-alert button{min-height:34px;padding:0 12px;border:1px solid var(--border);border-radius:10px;background:var(--card-2);color:var(--text);font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
 .os-alert button.p{background:var(--oc-s);border-color:transparent;color:var(--oc-on)}
 @keyframes osAlert{from{opacity:0;transform:translate(-50%,30px) scale(.94)}}
+.os-focus{display:flex;gap:6px;margin:0 0 10px;overflow-x:auto;scrollbar-width:none}
+.os-focus::-webkit-scrollbar{display:none}
+.os-focus button{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:44px;padding:0 12px 0 4px;border:1px solid var(--border);border-radius:999px;background:var(--card);font-size:13px;font-weight:800;color:var(--text-2);cursor:pointer}
+.os-focus button img{width:34px;height:34px;object-fit:contain;border-radius:50%;background:color-mix(in oklab,var(--c) 22%,var(--card-2))}
+.os-focus button small{font-size:11px;font-weight:700;color:var(--text-3)}
+.os-focus button[aria-pressed="true"]{border-color:var(--c);background:color-mix(in oklab,var(--c) 14%,var(--card));color:var(--text)}
+.os-pk{position:relative}
+.os-pk em{position:absolute;top:4px;right:4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--oc-s);color:var(--oc-on);font-size:11px;font-style:normal;font-weight:900;line-height:20px}
+.os-pbar{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 -4px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border:1px solid var(--oc-line);border-radius:16px;background:color-mix(in oklab,var(--card) 94%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 10px 28px -14px rgba(0,0,0,.4)}
+.os-pbar span{flex:1;min-width:140px;font-size:13px;font-weight:700;color:var(--text-2)}
+.os-pbar .os-btn{min-height:44px}
+.os-fold{margin:0 0 10px;border:1px solid var(--border);border-radius:16px;background:var(--card);overflow:hidden}
+.os-fold>summary{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;cursor:pointer;list-style:none;font-size:14.5px;font-weight:900}
+.os-fold>summary::-webkit-details-marker{display:none}
+.os-fold>summary>svg:first-child{color:var(--oc-t)}
+.os-fold>summary span{flex:none}
+.os-fold>summary small{flex:1;min-width:0;text-align:right;font-size:12.5px;font-weight:700;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.os-fold>summary>svg:last-child{width:16px;height:16px;color:var(--text-3);transition:transform .18s}
+.os-fold[open]>summary>svg:last-child{transform:rotate(90deg)}
+.os-fold>summary:focus-visible{outline:2px solid var(--oc-t);outline-offset:-2px}
+.os-fb{padding:0 12px 12px}
+.os-fb>.os-load,.os-fb>.os-empty{padding:16px 8px}
+.os-tls{display:flex;flex-direction:column;gap:8px}
+.os-tl{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 10px;border:1px solid var(--border);border-radius:14px;background:var(--card-2);text-align:left;min-width:0}
+button.os-tl{cursor:pointer}
+button.os-tl:hover{border-color:var(--oc-line)}
+.os-tl>img.logo{width:64px;height:32px;flex:none;object-fit:contain}
+.os-tl .sds{display:flex;flex:none;width:64px;justify-content:center}
+.os-tl .sds img{width:34px;height:34px;object-fit:contain;border-radius:50%;background:color-mix(in oklab,var(--c) 22%,var(--card));margin-left:-10px;border:2px solid var(--card-2)}
+.os-tl .sds img:first-child{margin-left:0}
+.os-tl .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.os-tl .t b{font-size:13.5px;font-weight:800;line-height:1.35;color:var(--text);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.os-tl .t>span:last-child{font-size:12px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.os-tl .tg{align-self:flex-start;font-size:11.5px;font-weight:800;color:var(--text-2)}
+.os-tl .tg.ld{color:var(--oc-t)}
+.os-cd{flex:none;max-width:42%;text-align:right;font-size:12.5px;font-weight:800;color:var(--text-2);font-variant-numeric:tabular-nums;line-height:1.3}
+.os-cd.on{color:var(--oc-t)}
+.os-pcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px}
+.os-pc{padding:12px;border:1px solid var(--border);border-top:3px solid var(--c);border-radius:14px;background:var(--card-2);min-width:0}
+.os-pc .hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.os-pc .hd img{width:42px;height:42px;flex:none;object-fit:contain;border-radius:50%;background:color-mix(in oklab,var(--c) 22%,var(--card))}
+.os-pc .hd b{display:block;font-size:14.5px;font-weight:900}
+.os-pc .hd small{display:block;font-size:12.5px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.os-pc .nw{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 8px;margin-bottom:8px;border:1px solid var(--border);border-radius:12px;background:var(--card);text-align:left;cursor:pointer}
+.os-pc .nw img{width:44px;height:44px;flex:none;border-radius:8px;object-fit:cover;background:var(--card-2)}
+.os-pc .nw span{flex:1;min-width:0}
+.os-pc .nw small{display:block;font-size:11.5px;font-weight:700;color:var(--text-3)}
+.os-pc .nw b{display:block;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.os-pc .nw svg{color:var(--text-3)}
+.os-pc .bars{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.os-pc .bars li{display:grid;grid-template-columns:5.2em 1fr auto;align-items:center;gap:8px;font-size:13px;min-height:22px}
+.os-pc .bars li span{color:var(--text-2);font-weight:700}
+.os-pc .bars li i{height:7px;border-radius:99px;background:color-mix(in oklab,var(--text) 10%,transparent);position:relative;overflow:hidden}
+.os-pc .bars li i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--p);border-radius:inherit;background:var(--oc-s)}
+.os-pc .bars li b{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right;min-width:4.5em}
+.os-pc .bars li .os-lnk{grid-column:2/4;justify-self:start}
+.os-lnk{display:inline;min-height:0;padding:0;border:0;background:none;color:var(--oc-t);font:inherit;font-size:13px;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.os-fb h4{margin:14px 0 4px;font-size:13px;font-weight:900;color:var(--text-2)}
+.os-fb .os-sw{align-items:flex-start;min-height:48px;padding:6px 0}
+.os-fb .os-sw i{margin-top:2px}
+.os-fb .os-sw span{display:flex;flex-direction:column;gap:2px;font-size:14px;font-weight:800}
+.os-fb .os-sw small{font-size:12.5px;font-weight:600;color:var(--text-3);line-height:1.5}
+.os-fb .os-sw input:disabled+i{opacity:.45}
+.os-shv{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(8,10,18,.78);animation:oshiIn .18s ease-out}
+.os-shv[hidden]{display:none}
+.os-shc{display:flex;flex-direction:column;gap:12px;max-width:min(440px,100%);max-height:100%;padding:14px;border-radius:18px;background:var(--card)}
+.os-shc img{display:block;min-height:0;max-width:100%;max-height:calc(100dvh - 150px);object-fit:contain;border-radius:12px}
+.os-shc a.os-btn{text-decoration:none;min-height:44px}
+.os-shc .os-btn{min-height:44px}
+@media (min-width:900px){.os-tls{display:grid;grid-template-columns:1fr 1fr}}
 @media (max-width:560px){
   .os-hero{flex-direction:column;padding:14px}
   .os-art{position:absolute;right:10px;top:10px;width:84px;opacity:.95}
   .os-ht{padding-right:92px}
   .os-bd{margin-right:-92px}
   .os-wrap{padding:12px 12px calc(40px + env(safe-area-inset-bottom))}
+  .os-stats{display:none}
   .os-tabs{margin:12px -12px 10px;padding:8px 12px}
 }
 @media (max-width:340px){
@@ -428,7 +527,7 @@ html.oshi-open,html.oshi-open body{overflow:hidden}
   .os-top .os-btn span{display:none}
   .os-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media (prefers-reduced-motion:reduce){.oshi,.os-lb,.os-alert,.os-alert img,.os-conf i{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.oshi,.os-lb,.os-alert,.os-alert img,.os-conf i,.os-shv{animation:none!important}.os-fold>summary>svg:last-child{transition:none}}
 `;
 function ensureCss() {
   if (document.getElementById('oshi-css')) return;
@@ -436,8 +535,8 @@ function ensureCss() {
 }
 
 /* ---------------- 覆蓋頁 ---------------- */
-let el = null, prevFocus = null, cid = 0, picking = false, tab = 'cards', uiT = 0;
-const V = { trained: false, rar: 'all', cardN: 60, songF: 'all', songN: 80, vcat: '', lb: -1, storyN: { card: 12, ev: 8, talk: 24 }, open: {} };
+let el = null, prevFocus = null, cid = 0, picking = false, tab = 'ov', uiT = 0, pickSel = [];
+const V = { tlN: 6, fold: {}, trained: false, rar: 'all', cardN: 60, songF: 'all', songN: 80, vcat: '', lb: -1, storyN: { card: 12, ev: 8, talk: 24 }, open: {} };
 let toastT = 0;
 function toast(msg, act) {
   if (!el) return;
@@ -450,9 +549,9 @@ function toast(msg, act) {
 export function open(app, id) {
   A = app || A; if (!A) return;
   ensureCss();
-  if (id) setOshi(id);
+  if (id) { const l = getList(); setList([+id].concat(l.filter(v => v !== +id))); }   // data-oshi-id：設成主推，其他推角留著
   cid = getOshi();
-  picking = !cid;
+  picking = !cid; pickSel = getList();
   if (!el) build();
   render();
   startUi();
@@ -461,14 +560,16 @@ export function open(app, id) {
 function build() {
   prevFocus = document.activeElement;
   el = document.createElement('div');
-  el.className = 'oshi'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', tr('推角專屬頁'));
-  el.innerHTML = '<div class="os-top"><button type="button" class="os-ib" data-act="close" aria-label="' + T('關閉') + '" title="' + T('關閉') + '">' + IC.x + '</button><b>' + T('推角專屬頁') + '</b>'
+  el.className = 'oshi'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', tr('我的推角'));
+  el.innerHTML = '<div class="os-top"><button type="button" class="os-ib" data-act="close" aria-label="' + T('關閉') + '" title="' + T('關閉') + '">' + IC.x + '</button><b>' + T('我的推角') + '</b>'
+    + '<button type="button" class="os-ib" data-act="share" aria-label="' + T('存成分享圖') + '" title="' + T('存成分享圖') + '">' + IC.share + '</button>'
     + '<button type="button" class="os-btn" data-act="pickOpen">' + IC.swap + '<span>' + T('換推角') + '</span></button></div>'
     + '<div class="os-body"><div class="os-wrap"></div></div><div class="os-lb" hidden></div><div class="os-toast" role="status" aria-live="polite"></div>';
   document.body.appendChild(el);
   document.documentElement.classList.add('oshi-open');
   el.addEventListener('click', onClick);
   el.addEventListener('change', onChange);
+  el.addEventListener('toggle', e => { const d = e.target; if (d && d.dataset && d.dataset.f) V.fold[d.dataset.f] = d.open; }, true);
   el.addEventListener('error', e => {   // 圖片載不到：卡圖換另一版、其他的淡掉（error 不冒泡，用捕獲）
     const t = e.target; if (!t || t.tagName !== 'IMG') return;
     const fb = t.getAttribute('data-fb');
@@ -482,13 +583,15 @@ function close() {
   stopVoice();
   document.removeEventListener('keydown', onKey);
   el.remove(); el = null;
+  if (shUrl) { URL.revokeObjectURL(shUrl); shUrl = ''; }
   document.documentElement.classList.remove('oshi-open');
   clearInterval(uiT); uiT = 0;
   try { if (prevFocus && prevFocus.focus) prevFocus.focus(); } catch (e) {}
 }
 function onKey(e) {
   if (!el) return;
-  if (e.key === 'Escape') { e.preventDefault(); if (V.lb >= 0) lbClose(); else if (picking && cid) { picking = false; render(); } else close(); return; }
+  const sv = el.querySelector('.os-shv');
+  if (e.key === 'Escape') { e.preventDefault(); if (sv && !sv.hidden) shareClose(); else if (V.lb >= 0) lbClose(); else if (picking && cid) { picking = false; render(); } else close(); return; }
   if (V.lb >= 0 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); lbStep(e.key === 'ArrowLeft' ? -1 : 1); }
 }
 
@@ -496,23 +599,33 @@ function render() {
   if (!el) return;
   const c = color(cid || 21);
   paintVars(el, c);
-  const sw = el.querySelector('[data-act="pickOpen"]'); if (sw) sw.hidden = picking && !cid;
+  const sw = el.querySelector('[data-act="pickOpen"]'); if (sw) sw.hidden = picking;
+  const sh = el.querySelector('[data-act="share"]'); if (sh) sh.hidden = picking || !cid;
   const w = el.querySelector('.os-wrap');
   if (picking) { w.innerHTML = pickHtml(); return; }
-  w.innerHTML = heroHtml() + tabsHtml() + '<div class="os-pane" role="tabpanel" id="osPane"></div>';
+  if (!getList().includes(cid)) cid = getOshi();
+  w.innerHTML = focusHtml() + heroHtml() + tabsHtml() + '<div class="os-pane" role="tabpanel" id="osPane"></div>';
   renderPane();
   loadStats();
 }
 
 /* ---- 選推角 ---- */
+/* 選推角：點一下加入／移除（最多 5 位），第一位是主推（主題色、桌寵、電台用這位）；按「完成」才存 */
 function pickHtml() {
-  let h = '<div class="os-pick"><div><h2 style="margin:0 0 4px;font-size:20px;font-weight:900">' + T('選一位推角') + '</h2><p class="os-note">' + T('選好之後，全站的 Q 版、團徽與主色會換成推角的（快速開關的「團體遊戲元素」關掉就一起關）。設定只存在這台裝置。') + '</p></div>';
+  let h = '<div class="os-pick"><div><h2 style="margin:0 0 4px;font-size:20px;font-weight:900">' + T('選推角') + '</h2><p class="os-note">' + T('可以選 1～5 位，第一位是主推（全站主題色跟著主推）。設定只存在這台裝置。') + '</p></div>';
   UNITS.forEach(u => {
     const ids = []; for (let i = 1; i <= 26; i++) if (unitOf(i) === u) ids.push(i);
-    h += '<section><h3>' + T(UNIT_N[u]) + '</h3><div class="os-pg">' + ids.map(i => '<button type="button" class="os-pk" data-act="pick" data-id="' + i + '" aria-pressed="' + (i === cid) + '" style="--c:' + color(i) + '"><img src="' + sdLocal(i) + '" alt="" loading="lazy">' + esc(shortName(i)) + '</button>').join('') + '</div></section>';
+    h += '<section><h3>' + T(UNIT_N[u]) + '</h3><div class="os-pg">' + ids.map(i => { const k = pickSel.indexOf(i); return '<button type="button" class="os-pk" data-act="pick" data-id="' + i + '" aria-pressed="' + (k >= 0) + '" style="--c:' + color(i) + '">' + (k >= 0 ? '<em aria-hidden="true">' + (k ? k + 1 : T('主推')) + '</em>' : '') + '<img src="' + sdLocal(i) + '" alt="" loading="lazy">' + esc(shortName(i)) + '</button>'; }).join('') + '</div></section>';
   });
-  if (cid) h += '<div class="os-line"><button type="button" class="os-btn" data-act="pickBack">' + T('返回') + '</button><button type="button" class="os-btn" data-act="pickClear">' + T('不設定推角') + '</button></div>';
+  h += '<div class="os-pbar"><span>' + esc(pickSel.length ? A.fmt(tr('已選 {0} 位'), pickSel.length) + '：' + pickSel.map(shortName).join('、') : tr('還沒有選')) + '</span>'
+    + (cid ? '<button type="button" class="os-btn" data-act="pickBack">' + T('取消') + '</button>' : '')
+    + '<button type="button" class="os-btn p" data-act="pickDone">' + T(pickSel.length || !cid ? '完成' : '不設定推角') + '</button></div>';
   return h + '</div>';
+}
+/* 多位推角：頂部頭像列，點了切換下面各分頁看的是哪一位 */
+function focusHtml() {
+  const l = getList(); if (l.length < 2) return '';
+  return '<div class="os-focus" role="group" aria-label="' + T('切換推角') + '">' + l.map((i, k) => '<button type="button" data-act="focus" data-id="' + i + '" aria-pressed="' + (i === cid) + '" style="--c:' + color(i) + '"><img src="' + sdLocal(i) + '" alt="" loading="lazy">' + esc(shortName(i)) + (k ? '' : '<small>' + T('主推') + '</small>') + '</button>').join('') + '</div>';
 }
 
 /* ---- 頂部：立繪、名字、生日倒數 ---- */
@@ -548,9 +661,9 @@ function loadStats() {
 }
 
 /* ---- 分頁 ---- */
-const TABS = [['cards', '卡面', 'card'], ['songs', '歌曲', 'note'], ['story', '劇情', 'book'], ['voice', '語音', 'mic'], ['alarm', '鬧鐘 · 計時', 'clock']];
+const TABS = [['ov', '總覽', 'grid'], ['cards', '卡面', 'card'], ['songs', '歌曲', 'note'], ['story', '劇情', 'book'], ['voice', '語音', 'mic'], ['alarm', '鬧鐘 · 計時', 'clock']];
 function tabsHtml() {
-  return '<div class="os-tabs" role="tablist" aria-label="' + T('推角專屬頁') + '">' + TABS.map(t => '<button type="button" role="tab" class="os-tab" data-act="tab" data-v="' + t[0] + '" aria-selected="' + (tab === t[0]) + '" aria-controls="osPane">' + IC[t[2]] + T(t[1]) + '</button>').join('') + '</div>';
+  return '<div class="os-tabs" role="tablist" aria-label="' + T('我的推角') + '">' + TABS.map(t => '<button type="button" role="tab" class="os-tab" data-act="tab" data-v="' + t[0] + '" aria-selected="' + (tab === t[0]) + '" aria-controls="osPane">' + IC[t[2]] + T(t[1]) + '</button>').join('') + '</div>';
 }
 function setTab(v) {
   tab = v;
@@ -560,6 +673,7 @@ function setTab(v) {
 function pane() { return el && el.querySelector('#osPane'); }
 function renderPane() {
   const p = pane(); if (!p) return;
+  if (tab === 'ov') return paneOv(p);
   if (tab === 'cards') return paneCards(p);
   if (tab === 'songs') return paneSongs(p);
   if (tab === 'story') return paneStory(p);
@@ -935,13 +1049,258 @@ function paneAlarm(p) {
 function startUi() {
   clearInterval(uiT);
   uiT = setInterval(() => {
-    if (!el || document.hidden || tab !== 'alarm') return;
+    if (!el || document.hidden) return;
+    if (tab === 'ov') return cdTick();
+    if (tab !== 'alarm') return;
     const s = loadS(), now = Date.now(), t = el.querySelector('#osTm');
     if (t && s.tm.end) t.textContent = mmss(s.tm.end - now);
     const e = curEvent(), x = el.querySelector('#osEvLeft');
     if (x && e) x.textContent = tr('還有 ' + dhm(e.end - now));
   }, 1000);
 }
+
+/* ---- 總覽：卡池／活動倒數、生日、最新卡、持有率、劇情進度、相關歌曲、主題色、推角提醒 ----
+   手機一次只講一件事：每一段是可摺疊的卡片，手機預設只展開「接下來」；桌機全部展開。 */
+const DAY = 864e5;
+const F = (t, ...a) => A.fmt(tr(t), ...a);
+const SEP = /[,，、\/\s]+/;
+const chIds = str => { const C = A.CHARA_ID || {}; return [...new Set(String(str || '').split(SEP).map(x => C[x.trim()]).filter(Boolean))]; };
+const chKeys = id => { const C = A.CHARA_ID || {}; return Object.keys(C).filter(k => C[k] === id); };
+function left(ms) {   // 倒數：一天以上寫天＋小時，一天內寫小時＋分
+  ms = Math.max(0, ms); const d = Math.floor(ms / DAY), h = Math.floor(ms % DAY / 36e5), m = Math.floor(ms % 36e5 / 6e4);
+  return d ? F('{0} 天 {1} 小時', d, h) : h ? F('{0} 小時 {1} 分', h, m) : F('{0} 分', Math.max(1, m));
+}
+function cdText(a, b, now) { return now < a ? F('{0}後開始', left(a - now)) : now < b ? F('剩 {0}', left(b - now)) : tr('已結束'); }
+const isWide = () => { try { return matchMedia('(min-width:720px)').matches; } catch (e) { return false; } };
+
+/* 卡池＋活動＋生日排成一條時間線（多位推角一起看）；正在進行的排前面，再來是即將開始的 */
+function timeline(ids, ev, now) {
+  const set = new Set(ids), gachas = (A.state && A.state.gachas) || [], out = [];
+  const lead = {};   // 活動主角：卡池表的 ech（同期活動的主角簡稱；WL 寫團名，對不到角色就略過）
+  gachas.forEach(g => { const c = (A.CHARA_ID || {})[String(g.ech || '').trim()]; if (c && +g.eid) lead[+g.eid] = c; });
+  const gs = [], es = [];
+  gachas.forEach(g => {
+    const who = chIds(g.ch).filter(c => set.has(c)); if (!who.length) return;
+    const a = A.pd(g.s), b = A.pd(g.e); if (!a || !b || b.getFullYear() >= 2090) return;   // 常駐池不算
+    gs.push({ k: 'g', id: g.id, s: a.getTime(), e: b.getTime() + DAY, who, n: A.gn ? A.gn(g.n) : g.n, tag: g.t || tr('卡池') });
+  });
+  ((ev && ev.ev) || []).forEach(r => {
+    const ld = lead[r[0]] && set.has(lead[r[0]]) ? [lead[r[0]]] : [];
+    const bon = [...new Set((r[12] || []).map(x => x[0]).concat((r[15] || []).map(x => x[1])))].filter(c => set.has(c));
+    if (!ld.length && !bon.length) return;
+    es.push({ k: 'e', id: r[0], s: r[5], e: r[6], who: [...new Set(ld.concat(bon))], n: r[1], abn: r[4], tag: ld.length ? tr('主演') : tr('加成角色') });
+  });
+  const pick = list => {
+    const live = list.filter(x => x.e > now && x.s < now + 180 * DAY);
+    if (live.length) return live;
+    const past = list.filter(x => x.e <= now).sort((a, b) => b.e - a.e)[0];   // 近期沒有：放最近結束的那一個，標「已結束」
+    return past ? [past] : [];
+  };
+  out.push(...pick(gs), ...pick(es));
+  ids.forEach(id => { const b = bdayInfo(id, now); if (b && b.days <= 60) { const s = new Date(new Date(now).getFullYear(), new Date(now).getMonth(), new Date(now).getDate() + b.days).getTime(); out.push({ k: 'b', id, s, e: s + DAY, who: [id], n: F('{0}的生日', shortName(id)), tag: tr('生日') }); } });
+  const rank = x => x.e <= now ? 2 : x.s <= now ? 0 : 1;
+  return out.sort((a, b) => rank(a) - rank(b) || (rank(a) ? a.s - b.s : a.e - b.e));
+}
+function tlRow(x, now) {
+  const ic = x.k === 'e' && x.abn ? '<img class="logo" src="' + esc(A.ASSET + '/event/' + x.abn + '/logo/logo.webp') + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
+    : '<span class="sds">' + x.who.slice(0, 3).map(i => '<img src="' + sdLocal(i) + '" alt="" loading="lazy" style="--c:' + color(i) + '">').join('') + '</span>';
+  const sub = (x.k === 'b' ? A.md(new Date(x.s)) : A.md(new Date(x.s)) + '～' + A.md(new Date(x.e - 1))) + (x.k === 'b' ? '' : ' · ' + x.who.map(shortName).join('、'));
+  const inner = ic + '<span class="t"><span class="tg' + (x.k === 'e' && x.tag === tr('主演') ? ' ld' : '') + '">' + esc(x.k === 'g' ? tr(x.tag) : x.tag) + '</span><b>' + esc(x.n) + '</b><span>' + esc(sub) + '</span></span>'
+    + '<span class="os-cd' + (x.s <= now && now < x.e ? ' on' : '') + '" data-a="' + x.s + '" data-b="' + x.e + '">' + esc(cdText(x.s, x.e, now)) + '</span>';
+  return x.k === 'b' ? '<div class="os-tl">' + inner + '</div>' : '<button type="button" class="os-tl" data-act="ovGo" data-k="' + x.k + '" data-id="' + esc(x.id) + '">' + inner + '</button>';
+}
+
+/* 每位推角的摘要：生日、最新卡、持有率、劇情閱讀進度（分享圖也用這一份） */
+function summ(id, cards, sto, now) {
+  const r = { id, name: fullName(id), short: shortName(id), unit: unitOf(id), color: color(id), b: bdayInfo(id, now) };
+  if (cards) {
+    const fut = c => { try { return !!(A.cardFut && A.cardFut(c[0])); } catch (e) { return false; } };
+    const mine = cards.filter(c => c[1] === id && !fut(c)).sort((a, b) => b[0] - a[0]);
+    let O = null; try { if (!A._own || !A._oshiOwn) { A._oshiOwn = 1; A.ownLoad(); } O = A.ownSet(); } catch (e) {}
+    r.n = mine.length; r.has = O && O.size ? mine.filter(c => O.has(c[0])).length : -1;
+    r.card = mine[0] || null;
+  }
+  if (sto) {
+    let read = new Set(); try { read = A.stReadSet(); } catch (e) {}
+    const cnt = sids => [sids.filter(x => read.has(x)).length, sids.length];
+    r.self = sto.self && sto.self[id] ? cnt([sto.self[id]]) : null;
+    const cs = []; (cards || []).forEach(c => { if (c[1] === id && sto.cards && sto.cards[c[0]]) sto.cards[c[0]].forEach(pt => cs.push(pt[1])); });
+    r.cardSt = cs.length ? cnt(cs) : null;
+    const tk = (sto.talks || []).filter(t => (t[2] || []).includes(id)).map(t => t[3] || t[4]).filter(Boolean);
+    r.talk = tk.length ? cnt(tk) : null;
+  }
+  return r;
+}
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+function barRow(label, v, extra) {
+  if (!v) return '';
+  return '<li><span>' + T(label) + '</span><i style="--p:' + pct(v[0], v[1]) + '%"></i><b>' + v[0] + '/' + v[1] + '</b>' + (extra || '') + '</li>';
+}
+function progHtml(r) {
+  const b = r.b;
+  let h = '<div class="os-pc" style="--c:' + r.color + '"><div class="hd"><img src="' + sdLocal(r.id) + '" alt="" loading="lazy"><div><b class="notranslate">' + esc(r.name) + '</b><small>'
+    + esc(b ? (b.today ? tr('今天生日！') : F('生日 {0}/{1} · 還有 {2} 天', b.m, b.d, b.days)) : '') + '</small></div></div>';
+  if (r.card) h += '<button type="button" class="nw" data-act="ovGo" data-k="card" data-id="' + r.id + '"><img src="' + esc(thumbUrl(r.card, false)) + '" alt="" loading="lazy" referrerpolicy="no-referrer"><span><small>' + T('最新卡') + '</small><b>' + esc(r.card[7]) + '</b></span>' + IC.chev + '</button>';
+  h += '<ul class="bars">';
+  if (r.n != null) h += r.has >= 0 ? barRow('持有', [r.has, r.n]) : '<li><span>' + T('持有') + '</span><button type="button" class="os-lnk" data-act="ovGo" data-k="own">' + T('還沒有持卡紀錄，去登記') + '</button></li>';
+  h += barRow('個人劇情', r.self) + barRow('卡片劇情', r.cardSt) + barRow('區域對話', r.talk);
+  return h + '</ul></div>';
+}
+
+/* 推角主題：'sekai-oshi-theme'＝'0' 時關（js/gx.js 照這個決定要不要換主色）；預設開 */
+const TK = 'sekai-oshi-theme';
+export function themeOn() { try { return localStorage.getItem(TK) !== '0'; } catch (e) { return true; } }
+function themeToggle(inp) {
+  try { if (inp.checked) localStorage.removeItem(TK); else localStorage.setItem(TK, '0'); } catch (e) {}
+  try { window.dispatchEvent(new CustomEvent('sekai-oshi', { detail: { id: String(getOshi()) } })); } catch (e) {}   // js/gx.js 收到就重算主題
+  setTimeout(() => { const s = el && el.querySelector('#osSet'); if (s) s.innerHTML = setHtml(); }, 80);
+}
+const themeLive = () => { const s = document.getElementById('gx-oshi-theme'); return !!(s && s.textContent); };
+
+/* 推角提醒：「我的帳號」的偵測訂閱（schedule），params 帶 oshi:1 認得是這裡開的；推播／Email 照帳號的通知設定 */
+const RMD = [['gacha_start', '卡池開放', '推角 UP 的卡池開放前一天'], ['bday', '生日', '推角生日的前一天'], ['event_start', '活動開始', '推角是加成角色的活動開始前一天']];
+const wParams = w => { try { return typeof w.params === 'string' ? JSON.parse(w.params) : (w.params || {}); } catch (e) { return {}; } };
+const rmdFind = what => ((A.state && A.state.watches) || []).find(w => w.kind === 'schedule' && +wParams(w).oshi === 1 && wParams(w).what === what);
+function rmdParams(what) {
+  const l = getList(), p = { what, before_h: 24, oshi: 1 };
+  if (what === 'gacha_start') p.ch = [...new Set([].concat(...l.map(chKeys)))].join(',');
+  else p.chara = l.join(',');
+  return p;
+}
+const rmdName = what => tr('推角提醒') + '：' + tr(RMD.find(r => r[0] === what)[1]) + '（' + getList().map(shortName).join('、') + '）';
+async function rmdToggle(inp) {
+  const what = inp.dataset.w, w = rmdFind(what), on = inp.checked;
+  inp.disabled = true;
+  try {
+    if (!on && w) await A.api('/api/watches?id=' + encodeURIComponent(w.id), { method: 'DELETE' });
+    else if (on && !w) await A.api('/api/watches', { method: 'POST', body: { kind: 'schedule', name: rmdName(what), params: rmdParams(what), cooldown_s: 300 } });
+    await A.loadWatches();
+    toast(tr(on ? '已開啟：照「我的帳號」的通知設定用推播或 Email 通知' : '已關閉這項提醒'));
+  } catch (er) {
+    inp.checked = !on;
+    toast(tr(/watch_limit/.test((er && er.message) || '') ? '訂閱已達上限（20 個），先到「我的帳號」刪掉用不到的' : '設定失敗，請稍後再試'));
+  }
+  inp.disabled = false;
+}
+/* 推角換了：已經開著的推角提醒跟著換對象（全部清掉推角就一起刪） */
+async function rmdSync() {
+  if (!A || !A.state || !A.state.me || !A._oshiWok) return;
+  const l = getList();
+  for (const [what] of RMD) {
+    const w = rmdFind(what); if (!w) continue;
+    try {
+      if (!l.length) { await A.api('/api/watches?id=' + encodeURIComponent(w.id), { method: 'DELETE' }); continue; }
+      const p = rmdParams(what), q = wParams(w);
+      if (p.ch !== q.ch || p.chara !== q.chara) await A.api('/api/watches?id=' + encodeURIComponent(w.id), { method: 'PATCH', body: { params: p, name: rmdName(what) } });
+    } catch (e) {}
+  }
+  try { await A.loadWatches(); } catch (e) {}
+}
+function setHtml() {
+  const on = themeOn(), me = A.state && A.state.me;
+  let h = '<label class="os-sw"><input type="checkbox" data-ch="theme"' + (on ? ' checked' : '') + '><i></i><span>' + T('推角主題色') + '<small>' + T(on && !themeLive() ? '要先打開快速開關的「團體遊戲元素」才會套用' : '全站主色、Q 版與團徽換成主推的；文字對比照 WCAG AA 自動調深淺') + '</small></span></label>';
+  h += '<h4>' + T('推角提醒') + '</h4>';
+  if (me === null) return h + '<p class="os-note">' + T('登入後可以在卡池開放、生日、活動開始前一天收到推播或 Email。') + '</p><button type="button" class="os-btn" data-act="login">' + T('登入') + '</button>';
+  if (!me || !A._oshiWok) {   // 訂閱清單這次開站還沒抓過：抓完再畫開關（不然全部看起來是關的）
+    if (me && !A._oshiW) { A._oshiW = 1; Promise.resolve(A.loadWatches()).then(() => { A._oshiWok = 1; const s = el && el.querySelector('#osSet'); if (s) s.innerHTML = setHtml(); }, () => { A._oshiW = 0; }); }
+    return h + loading();
+  }
+  const jp = A.SRV === 'jp';
+  h += RMD.map(r => { const dis = jp && r[0] !== 'bday'; return '<label class="os-sw"><input type="checkbox" data-ch="rmd" data-w="' + r[0] + '"' + (rmdFind(r[0]) ? ' checked' : '') + (dis ? ' disabled' : '') + '><i></i><span>' + T(r[1]) + '<small>' + T(dis ? '日服的卡池與活動提醒還沒有接上，目前只支援台服' : r[2]) + '</small></span></label>'; }).join('');
+  return h + '<p class="os-note" style="margin:6px 0 0">' + T('預設都是關的。推播或 Email 照「我的帳號」的通知設定送；換推角時已開的提醒會跟著換。') + ' <button type="button" class="os-lnk" data-act="login">' + T('通知設定') + '</button></p>';
+}
+
+/* 分段（可摺疊）：key、標題、圖示、內容 id */
+function fold(k, title, ic, body, openDef) {
+  const open = V.fold[k] != null ? V.fold[k] : openDef;
+  return '<details class="os-fold" data-f="' + k + '"' + (open ? ' open' : '') + '><summary>' + IC[ic] + '<span>' + T(title) + '</span><small id="osF_' + k + '"></small>' + IC.chev + '</summary><div class="os-fb" id="' + body + '">' + loading() + '</div></details>';
+}
+let ovSongs = [];
+function paneOv(p) {
+  const ids = getList(), wide = isWide();
+  if (!V.fold) V.fold = {};
+  p.innerHTML = fold('tl', '接下來', 'clock', 'osTl', true) + fold('pg', '收藏與劇情進度', 'card', 'osPg', wide)
+    + fold('sg', '相關歌曲', 'note', 'osSg', wide) + fold('st', '主題色與提醒', 'bell', 'osSet', false);
+  const now = Date.now(), alive = () => el && tab === 'ov' && ids.join() === getList().join();
+  const $ = id => el.querySelector('#' + id), sm = (k, t) => { const x = $('osF_' + k); if (x) x.textContent = t; };
+  $('osSet').innerHTML = setHtml();
+  sm('st', T(themeOn() ? '主題色開' : '主題色關'));
+  needEv().then(ev => {
+    if (!alive()) return;
+    const all = timeline(ids, ev, now), b = $('osTl');
+    const n = all.filter(x => x.e > now).length;
+    sm('tl', n ? F('{0} 項', n) : '');
+    b.innerHTML = all.length ? '<div class="os-tls">' + all.slice(0, V.tlN).map(x => tlRow(x, now)).join('') + '</div>'
+      + (all.length > V.tlN ? '<div class="os-more"><button type="button" class="os-btn" data-act="ovMore">' + T('顯示更多') + '</button></div>' : '')
+      : '<div class="os-empty">' + T('最近沒有推角的卡池、活動或生日') + '</div>';
+  });
+  Promise.all([needCards(), needStories()]).then(([cards, sto]) => {
+    if (!alive()) return;
+    if (!cards && !sto) { $('osPg').innerHTML = failBox('卡片與劇情資料'); return; }
+    const rs = ids.map(id => summ(id, cards, sto, now));
+    const ownN = rs.filter(r => r.has >= 0);
+    sm('pg', ownN.length ? F('持有 {0}%', pct(ownN.reduce((a, r) => a + r.has, 0), ownN.reduce((a, r) => a + r.n, 0))) : '');
+    $('osPg').innerHTML = '<div class="os-pcs">' + rs.map(progHtml).join('') + '</div>';
+  });
+  Promise.all([needSongs(), needVoc()]).then(([songs, voc]) => {
+    if (!alive()) return;
+    if (!songs || !voc) { $('osSg').innerHTML = failBox('歌曲資料'); return; }
+    const by = {};
+    ids.forEach(id => buildSongs(id, songs, voc).forEach(r => { const o = by[r.s.id] || (by[r.s.id] = { s: r.s, vs: r.vs, sel: 0, who: [] }); o.who.push(id); }));
+    const rows = Object.values(by).sort((a, b) => (b.s.published || 0) - (a.s.published || 0) || b.s.id - a.s.id);
+    ovSongs = rows.slice(0, 5);
+    sm('sg', F('{0} 首', rows.length));
+    const jk = s => A.ASSET + '/music/jacket/' + s.jkt + '/' + s.jkt + '.webp';
+    $('osSg').innerHTML = rows.length ? '<div class="os-songs">' + ovSongs.map((r, i) => '<div class="os-song"><img src="' + esc(jk(r.s)) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><div class="t"><b>' + esc(r.s.title) + '</b><span>' + esc(r.who.map(shortName).join('、') + ' · ' + tr(VT[r.vs[0][1]] || r.vs[0][2])) + '</span></div><button type="button" class="os-play" data-act="ovSong" data-i="' + i + '" aria-label="' + esc(tr('播放') + ' ' + r.s.title) + '">' + IC.play + '</button></div>').join('') + '</div>'
+      + '<div class="os-more"><button type="button" class="os-btn" data-act="tab" data-v="songs">' + esc(F('看{0}的全部歌曲', shortName(cid))) + '</button></div>'
+      : '<div class="os-empty">' + T('沒有符合的歌曲') + '</div>';
+  });
+}
+function ovGo(b) {
+  const k = b.dataset.k, id = b.dataset.id;
+  if (k === 'card') { cid = +id; tab = 'cards'; V.rar = 'all'; render(); const t = el && el.querySelector('.os-tabs'); if (t) t.scrollIntoView({ block: 'start' }); return; }
+  close();
+  try {
+    if (k === 'g') A.go('gacha', { patch: { gachaGid: id } });
+    else if (k === 'e') A.go('evinfo', { patch: { eiId: +id, eiQ: '' } });
+    else if (k === 'own') A.go('rate');
+  } catch (e) {}
+}
+/* 倒數每秒對一次（只改有變的字） */
+function cdTick() {
+  if (!el || tab !== 'ov') return;
+  const now = Date.now();
+  el.querySelectorAll('.os-cd[data-a]').forEach(x => { const t = cdText(+x.dataset.a, +x.dataset.b, now); if (x.textContent !== t) x.textContent = t; });
+}
+
+/* ---- 分享圖（js/oshi-share.js 自繪 Canvas，按了才載） ---- */
+let shUrl = '';
+function shareOpen() {
+  const ids = getList(); if (!ids.length || !el) return;
+  const box = el.querySelector('.os-shv') || el.appendChild(Object.assign(document.createElement('div'), { className: 'os-shv' }));
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', tr('分享圖'));
+  box.innerHTML = '<div class="os-shc">' + loading('分享圖產生中…') + '</div>';
+  box.hidden = false;
+  const now = Date.now();
+  Promise.all([needCards(), needStories(), needEv()]).then(([cards, sto, ev]) => {
+    const rs = ids.map(id => summ(id, cards, sto, now)), tl = timeline(ids, ev, now).filter(x => x.e > now);
+    rs.forEach(r => { const x = tl.find(t => t.k !== 'b' && t.who.includes(r.id)); const dd = x ? Math.floor((now < x.s ? x.s - now : x.e - now) / DAY) : 0; r.next = x ? { n: x.n, tag: x.k === 'g' ? tr(x.tag) : x.tag, cd: dd ? F(now < x.s ? '{0} 天後開始' : '剩 {0} 天', dd) : cdText(x.s, x.e, now) } : null; });
+    return import(new URL('/js/oshi-share.js?v=6b549699f6', location.origin).href).then(m => m.make({ rs, tr, F, unitName: u => tr(UNIT_N[u]), asset: A.ASSET, dark: pageDark() }));
+  }).then(blob => {
+    if (!el || box.hidden) return;
+    if (shUrl) URL.revokeObjectURL(shUrl);
+    shUrl = URL.createObjectURL(blob);
+    const file = typeof File === 'function' ? new File([blob], 'oshi.png', { type: 'image/png' }) : null;
+    const canShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
+    box._file = file;
+    box.innerHTML = '<div class="os-shc"><img src="' + shUrl + '" alt="' + T('我的推角分享圖') + '"><div class="os-line" style="justify-content:center">'
+      + '<a class="os-btn p" href="' + shUrl + '" download="oshi.png">' + T('下載圖片') + '</a>'
+      + (canShare ? '<button type="button" class="os-btn" data-act="shareSend">' + IC.share + T('分享') + '</button>' : '')
+      + '<button type="button" class="os-btn" data-act="shareClose">' + T('關閉') + '</button></div></div>';
+    const a = box.querySelector('a'); if (a) a.focus();
+  }).catch(() => { if (el && !box.hidden) box.innerHTML = '<div class="os-shc"><div class="os-empty">' + T('分享圖產生失敗，請稍後再試') + '</div><div class="os-line" style="justify-content:center"><button type="button" class="os-btn" data-act="shareClose">' + T('關閉') + '</button></div></div>'; });
+}
+function shareClose() { const b = el && el.querySelector('.os-shv'); if (b) { b.hidden = true; b.innerHTML = ''; } const s = el && el.querySelector('[data-act="share"]'); if (s) s.focus(); }
 
 /* ---------------- 事件 ---------------- */
 function onClick(e) {
@@ -951,15 +1310,42 @@ function onClick(e) {
   switch (a) {
     case 'close': return close();
     case 'retryPane': return renderPane();
-    case 'pickOpen': picking = true; return render();
+    case 'pickOpen': picking = true; pickSel = getList(); return render();
     case 'pickBack': picking = false; return render();
-    case 'pickClear': setOshi(0); cid = 0; return close();
+    case 'pickClear': setList([]); cid = 0; return close();
     case 'pick': {
-      const id = +b.dataset.id; setOshi(id); cid = id; picking = false;
-      V.lb = -1; V.cardN = 60; V.songN = 80; V.vcat = ''; V.rar = 'all'; V.songF = 'all'; vSel = null; stopVoice();
-      render(); const body = el.querySelector('.os-body'); if (body) body.scrollTop = 0;
-      return toast(tr('已設為推角：') + shortName(id));
+      const id = +b.dataset.id, k = pickSel.indexOf(id);
+      if (k >= 0) pickSel.splice(k, 1);
+      else if (pickSel.length >= OSHI_MAX) return toast(A.fmt(tr('最多選 {0} 位'), OSHI_MAX));
+      else pickSel.push(id);
+      const sc = el.querySelector('.os-body'), y = sc ? sc.scrollTop : 0;
+      render(); if (sc) sc.scrollTop = y;
+      const nb = el.querySelector('.os-pk[data-id="' + id + '"]'); if (nb) nb.focus();
+      return;
     }
+    case 'pickDone': {
+      if (!pickSel.length) { setList([]); cid = 0; return close(); }
+      const old = getList().join(), first = !cid;
+      setList(pickSel); picking = false;
+      if (!pickSel.includes(cid) || first) cid = pickSel[0];
+      V.lb = -1; V.cardN = 60; V.songN = 80; V.vcat = ''; V.rar = 'all'; V.songF = 'all'; vSel = null; stopVoice();
+      if (first) tab = 'ov';
+      render(); const body = el.querySelector('.os-body'); if (body) body.scrollTop = 0;
+      if (old !== pickSel.join()) { rmdSync(); toast(tr('已設為推角：') + pickSel.map(shortName).join('、')); }
+      return;
+    }
+    case 'focus': {
+      const id = +b.dataset.id; if (id === cid) return;
+      cid = id; V.lb = -1; V.cardN = 60; V.songN = 80; V.vcat = ''; V.rar = 'all'; V.songF = 'all'; vSel = null; stopVoice();
+      return render();
+    }
+    case 'share': return shareOpen();
+    case 'ovGo': return ovGo(b);
+    case 'ovMore': V.tlN += 8; return paneOv(pane());
+    case 'ovSong': { const list = ovSongs.map(x => songFor(x)); return playSongs(list, list[+b.dataset.i]); }
+    case 'shareClose': return shareClose();
+    case 'shareSend': { const f = b.closest('.os-shv')._file; try { navigator.share({ files: [f], title: tr('我的推角') }).catch(() => {}); } catch (x) {} return; }
+    case 'login': close(); try { A.go('account'); } catch (x) {} return;
     case 'tab': return setTab(b.dataset.v);
     case 'bdVoice': {
       const id = cid;
@@ -1028,6 +1414,8 @@ function onClick(e) {
 }
 function onChange(e) {
   const t = e.target, k = t && t.dataset && t.dataset.ch; if (!k) return;
+  if (k === 'theme') return themeToggle(t);
+  if (k === 'rmd') return rmdToggle(t);
   const s = loadS();
   if (k === 'tmMin') { s.tm.min = Math.max(1, Math.min(600, Math.round(+t.value) || 25)); saveS(s); return renderPane(); }
   if (k === 'tmLab') { s.tm.lab = String(t.value || '').slice(0, 40); return saveS(s); }

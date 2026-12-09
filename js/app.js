@@ -6661,7 +6661,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=8b4c24a0e7').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=5c5bba37d8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=0f7cb8200a').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=5c5bba37d8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -9098,7 +9098,27 @@ class Component extends DCLogic {
     try { localStorage.setItem('sekai-app-goal', String(p.goal)); } catch (e) {}
   }
 
-  renderVals() {
+  /* 精簡模式（手機預設開）：設定存在 layout.compact（跟著版面一起存本機、登入後同步雲端）；沒設過＝手機開、桌機關 */
+  compactOn(s) { const c = ((s || this.state).layout || {}).compact; return c === true || (c !== false && !!(s || this.state).mobile); }
+  setCompact(on) { this.layoutSave(Object.assign({}, this.state.layout || {}, { compact: !!on })); }
+  /* 精簡模式的首頁：一個主要資訊區（目前活動＋倒數）＋最多 3 個捷徑，其他區塊收進「其他區塊」，按了才展開 */
+  _cmpPost(v) {
+    const s = this.state, on = this.compactOn(s), de = document.documentElement;
+    if (de.classList.contains('cmp') !== on) de.classList.toggle('cmp', on);
+    v.cmpOn = on ? 'true' : 'false'; v.cmpState = on ? '開' : '關';
+    v.cmpHome = false;
+    if (!v.isHome || !on) return v;
+    const ids = this.HOME_BLOCKS.map(b => b[0]), show = v.homeShow || {}, ord = v.homeOrd || {};
+    const vis = ids.filter(id => show[id]).sort((a, b) => ord[a] - ord[b]);
+    const main = show.hero ? 'hero' : vis[0], open = !!s.homeMore, hs = {}, ho = {};
+    ids.forEach(id => { hs[id] = !!show[id] && (id === main || open); ho[id] = id === main ? 0 : 2 + vis.indexOf(id); });
+    const n = vis.filter(id => id !== main).length;
+    return Object.assign(v, { homeShow: hs, homeOrd: ho, cmpHome: true, cmpShort: (v.quickLinks || []).slice(0, 3), cmpHasMore: n > 0,
+      cmpMoreOpen: open ? 'true' : 'false', cmpMoreLabel: open ? '收起其他區塊' : '其他區塊（' + n + '）' },
+      open ? {} : { tutHintOn: false, hasNext: false });
+  }
+  renderVals() { const v = this.renderVals0(); try { return this._cmpPost(v); } catch (e) { return v; } }
+  renderVals0() {
     const s = this.state, P0 = (this.SRV === 'jp' && s.page === 'home') ? ['日服現況', '切到日服時的首頁：日服版本、進行中的活動與即時榜線、開放中的卡池與新曲'] : (this.PAGES[s.page] || this.PAGES.home);
     const P = (this.SRV === 'jp' && this.SRV_SUB[s.page]) ? [P0[0], this.SRV_SUB[s.page]] : P0;
     const isDesktop = !s.mobile;
@@ -9182,10 +9202,12 @@ class Component extends DCLogic {
     })();
     const hubCards = (this.HUBS[s.page] || []).filter(id => this.PAGES[id] && !(id === 'admin')).map(id => { const it = navItemOf[id] || (navSpec.flatMap(g => g[1]).find(x => x[0] === id)) || [id, this.PAGES[id][0], '#8b93ac']; const fam = this._famIndex()[id]; const sub = fam && fam[0] === id ? this.famTabs(id) : [], subs = sub.map(x => this.PAGES[x][0]);
       // 樞紐卡片：有子頁的家族列出成員頁名（比入口頁自己的描述更能看出裡面有什麼），單頁家族沿用頁面描述
-      return { id, name: this.famLabel(id) || this.PAGES[id][0], desc: subs.length > 1 ? (s.mobile ? subs.join(' · ') : '') : this.PAGES[id][1], subs: s.mobile || sub.length < 2 ? [] : sub.map(x => ({ id: x, n: this.PAGES[x][0], d: this.PAGES[x][1] })), hasSubs: !s.mobile && sub.length > 1, dot: it[2] || '#8b93ac', ix: '', ext: false, isNew: !!(this.famIsNew && this.famIsNew(id)) }; })
+      // 精簡模式（手機）：說明縮成一行 —— 子頁只列前 3 個＋「等 N 項」，單頁家族只留描述的第一句
+      const cmp = s.mobile && this.compactOn(s), d1 = String(this.PAGES[id][1] || '').split(/[：:，,。；（(]/)[0];
+      return { id, name: this.famLabel(id) || this.PAGES[id][0], desc: subs.length > 1 ? (s.mobile ? (cmp && subs.length > 3 ? subs.slice(0, 3).join(' · ') + ' 等 ' + subs.length + ' 項' : subs.join(' · ')) : '') : (cmp ? d1 : this.PAGES[id][1]), subs: s.mobile || sub.length < 2 ? [] : sub.map(x => ({ id: x, n: this.PAGES[x][0], d: this.PAGES[x][1] })), hasSubs: !s.mobile && sub.length > 1, dot: it[2] || '#8b93ac', ix: '', ext: false, isNew: !!(this.famIsNew && this.famIsNew(id)) }; })
       .map((c, i) => Object.assign(c, { ix: String(i + 1).padStart(2, '0') }))
       /* 特別專案放進所屬家族所在的空間，當「延伸」卡片 */
-      .concat(this.EXTRA_LINKS.filter(([id]) => (this.HUBS[s.page] || []).includes(this.EXTRA_FAM[id])).map(([id, name, dot]) => ({ id, name, desc: this.EXTRA_DESC[id] || '', dot, ix: '延伸 · ' + this.famLabel(this.EXTRA_FAM[id]), ext: true, isNew: !!(this.isNew && this.isNew(id)) })));
+      .concat(this.EXTRA_LINKS.filter(([id]) => (this.HUBS[s.page] || []).includes(this.EXTRA_FAM[id])).map(([id, name, dot]) => ({ id, name, desc: s.mobile && this.compactOn(s) ? String(this.EXTRA_DESC[id] || '').split(/[：:，,。；]/)[0] : (this.EXTRA_DESC[id] || ''), dot, ix: '延伸 · ' + this.famLabel(this.EXTRA_FAM[id]), ext: true, isNew: !!(this.isNew && this.isNew(id)) })));
 
     /* 首頁：活動 */
     const ev = this.eventOf(s.live);
@@ -9619,7 +9641,10 @@ class Component extends DCLogic {
     return this._nameIcons({
       isDesktop, isMobile: s.mobile, rankWideCols: isDesktop && !(s.page === 'rank' && s.rankTab === 'border') && this.SRV !== 'jp',   // 日服追蹤器沒有近 1 小時場數與最後上分時間，整欄都會是「—」：不畫
       isHome: s.page === 'home' && this.SRV !== 'jp', ...this.jnVals(s), ...this.srvVals(s), ...(s.hpReady && this.hpVals ? this.hpVals(s) : this.hpBase(s)), isEvent: s.page === 'event', isFavs: s.page === 'favs', isCalendar: s.page === 'calendar', isGacha: s.page === 'gacha',
-      isHub: !!this.HUBS[s.page], hubStatus, hubSub, hubStatusGo, hubStatusAct, hubStatusLink: !!hubStatusGo, hubStatusText: !hubStatusGo, hubCards, hubCols: s.mobile ? '1fr 1fr' : 'repeat(auto-fill,minmax(min(100%,320px),1fr))',
+      isHub: !!this.HUBS[s.page], hubStatus, hubSub, hubStatusGo, hubStatusAct, hubStatusLink: !!hubStatusGo, hubStatusText: !hubStatusGo,
+      // 本空間的家族與「延伸」特別專案分兩組列，延伸另起一個小標；精簡模式的手機改一欄清單
+      hubCards: hubCards.filter(c => !c.ext), hubExt: hubCards.filter(c => c.ext), hubHasExt: hubCards.some(c => c.ext),
+      hubCols: s.mobile ? (this.compactOn(s) ? '1fr' : '1fr 1fr') : 'repeat(auto-fill,minmax(min(100%,320px),1fr))',
       isSongs: s.page === 'songs', isRank: s.page === 'rank',
       gsxEv: s.gsxEv, gsxEvPh: '期數（預設 ' + (((s.live || {}).id) || '當期') + '）', gsxQ: s.gsxQ, gsxErr: s.gsxErr,
       gsxSearching: s.gsxBusy === 'search', gsxLoadingGames: s.gsxBusy === 'games',
@@ -11313,7 +11338,7 @@ class Component extends DCLogic {
         if (!this._navClick(e)) return;
         const p = e.currentTarget.dataset.p;
         if (p === 'more') this.setState(st => ({ sheet: !st.sheet }));
-        else if (p === 'music') { const m = document.querySelector('.amp-mini'); if (m) m.click(); }   // 跟點迷你播放器一樣：有歌就展開、沒歌打開曲庫
+        else if (p === 'music') { if (this.state.sheet) this.setState({ sheet: false }); const m = document.querySelector('.amp-mini'); if (m) m.click(); }   // 跟點迷你播放器一樣：有歌就展開、沒歌打開曲庫
         else this.go(p);
       },
       onSheetClose: () => this.setState({ sheet: false }),
@@ -11468,6 +11493,8 @@ class Component extends DCLogic {
       onNoticeGo: () => { this.markLogSeen(); this.go('updates'); },
       onNoticeDismiss: e => { e.stopPropagation(); this.markLogSeen(); },
       onHomeCfg: () => this.setState(st => ({ homeCfg: !st.homeCfg })),
+      onHomeMore: () => this.setState(st => ({ homeMore: !st.homeMore })),
+      onCmpToggle: () => this.setCompact(!this.compactOn()),
       onHkStart: () => this.hkStart(), onHkImport: () => this.hkImport(), onHkUndo: () => this.hkUndoCards(), onHkPublic: () => this.hkImport('public'),
       onHkDisconnect: () => { if (confirm('解除 Haruki 連結？匯入過的資料會留在這台裝置上。')) this.hkDisconnect(); },
       onHkGrantSet: () => this.hkGrantSet(),

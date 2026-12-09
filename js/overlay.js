@@ -51,7 +51,7 @@ let A = null, raw = null;
 const SK = 'sekai-ov', MAX = 1, GAP = 700;
 /* 一次造訪最多一個主動提示（以前兩個：引導關掉馬上又跳問卷）。例外：英日瀏覽器先問語言，選完接著開引導，算同一個「第一次來」的流程。
    語言提示排在引導前面：英文瀏覽器的人以前先看到四步全中文的引導，關掉才問要不要切英文 */
-const PR = { lang: 110, guide: 100, survey: 80, roles: 40, hptip: 35, week: 31, spot: 30, app: 20 };
+const PR = { lang: 110, guide: 100, ann: 95, survey: 80, roles: 40, hptip: 35, last: 33, week: 31, spot: 30, app: 20 };
 const BLOCK = '#boot,#sc-intro,.sb[role=dialog],.oshi[role=dialog],.sv[role=dialog],.amp-full,.hp-panel,.more-sheet,.cmdk,.modal';
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; };
 const ss = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; };
@@ -106,7 +106,7 @@ function pump0() {
     const w = pendHigher(it.priority);
     if (w) { later(w + 30); break; }
     const s = sess(), chain = it.id === 'guide' && s.ids.length === 1 && s.ids[0] === 'lang';   // 語言提示之後的引導：同一個流程，不另算
-    if (!s.ids.includes(it.id) && !chain) {
+    if (!s.ids.includes(it.id) && !chain && !it.free) {
       if (s.n >= MAX || (firstVisit() && !FIRST_OK.includes(it.id))) {   // 這次造訪的額度用完：延到下次
         queue.delete(it.id);
         if (!s.def.includes(it.id)) { s.def.push(it.id); sessSave(s); }
@@ -129,7 +129,7 @@ export function request(o) {
   const it = Object.assign({ priority: 10, passive: false }, o, { counted: false });
   const h = { done: () => done(it.id), cancel: () => cancel(it.id) };
   if ((active && active.id === it.id) || queue.has(it.id)) return h;
-  if (sess().def.includes(it.id)) { safe(it.defer); return h; }   // 這次造訪已經延到下次了
+  if (!it.free && sess().def.includes(it.id)) { safe(it.defer); return h; }   // 這次造訪已經延到下次了
   queue.set(it.id, it);
   // 正在顯示的是頁面卡片（passive），新來的是更優先的提示、或使用者剛打開的元件旁的情境提示（ctx）：卡片先收起來回去排隊（這次不算數）
   if (active && active.passive && !it.passive && (it.priority > active.priority || it.ctx)) {
@@ -233,6 +233,11 @@ function predict() {
 
 /* ---- 首頁的卡片：問卷入口、角色選擇、新功能、App 推薦 ---- */
 const CARDS = [
+  // 精簡模式（html.cmp，手機預設）：站內公告橫幅（js/siteann.js）與「你上次看到這裡」（js/guide.js）也排進同一列隊，畫面上同時只有一個提示。
+  // free：不算這次造訪的額度、也不延到下次 —— 只是排隊等前一個關掉
+  { id: 'ann', sel: '.sc-page > .sa-bar', free: true, off: () => !root.classList.contains('cmp') },
+  // （同一輪掃到的卡片照這個表的順序排隊，所以優先的放前面）
+  { id: 'last', sel: '.sc-page .gd-last', free: true, off: () => !root.classList.contains('cmp') },
   { id: 'survey', sel: '.sc-page .sv-entry', off: () => root.classList.contains('sw-no-sv') },
   { id: 'roles', sel: '.sc-page .spot', has: '.roles' },
   { id: 'week', sel: '.sc-page > .tw-week' },   // 「這週新功能」（js/tips.js 畫的）：在的時候取代舊的單張新功能卡
@@ -252,7 +257,7 @@ function syncHold() {
     const mine = active && active.id === c.id, p = PR[c.id];
     // 有別的提示正在顯示、排在前面（含開站時快要跳出來的引導／語言提示）、或這次額度用完：先藏起來，免得出來又被收掉
     const ahead = [...queue.values()].some(x => x.id !== c.id && (x.priority > p || x.ctx)) || pendHigher(p) > 0;
-    hold(el, !mine && (!!active || ahead || sess().def.includes(c.id) || quotaFull(c.id)));
+    hold(el, !mine && (!!active || ahead || (!c.free && (sess().def.includes(c.id) || quotaFull(c.id)))));
   }
 }
 function scanCards() {
@@ -263,7 +268,7 @@ function scanCards() {
     cardEls[c.id] = el;
     if (!el) { if (active && active.id === c.id) done(c.id); else queue.delete(c.id); continue; }
     if (active && active.id === c.id) continue;   // 換了一個新節點，但還是同一張卡
-    request({ id: c.id, priority: PR[c.id], passive: true, show: () => hold(cardEls[c.id], false), hide: () => hold(cardEls[c.id], true), valid: () => !!cardEls[c.id] && document.contains(cardEls[c.id]) });
+    request({ id: c.id, priority: PR[c.id], passive: true, free: !!c.free, show: () => hold(cardEls[c.id], false), hide: () => hold(cardEls[c.id], true), valid: () => !!cardEls[c.id] && document.contains(cardEls[c.id]) });
   }
   syncHold();
 }
