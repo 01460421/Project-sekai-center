@@ -36,7 +36,7 @@ jobs:
       - name: Worker 的 QQ 車隊群名（清洗、自動編號、存取；D1 用 node:sqlite 模擬）
         run: node worker/test/carnames.mjs
       - name: Worker 的練歌房歌詞翻譯（快取、額度、只收 LRCLIB id；D1 用 node:sqlite 模擬、AI 用假 fetch）
-        run: node worker/test/lyrics.mjs && node worker/test/secrets.mjs && node worker/test/asrjob.mjs && node worker/test/ytinst.mjs && node worker/test/survey.mjs && node worker/test/rate.mjs && node worker/test/lyricsfix.mjs && node worker/test/supportbot.mjs && node worker/test/social.mjs
+        run: node worker/test/lyrics.mjs && node worker/test/secrets.mjs && node worker/test/asrjob.mjs && node worker/test/ytinst.mjs && node worker/test/survey.mjs && node worker/test/rate.mjs && node worker/test/lyricsfix.mjs && node worker/test/supportbot.mjs && node worker/test/tr.mjs && node worker/test/social.mjs
       - name: 排名代理「最後一份好資料」
         run: node worker/test/stale.mjs
       - name: 後台系統健康（ok 判斷、migration 偵測、金鑰只回有無；D1 用 node:sqlite 模擬）

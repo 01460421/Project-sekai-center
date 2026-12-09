@@ -19,6 +19,7 @@
 import { runWeeklyDigest } from './weekly.js';
 import { handleAnnPublic } from './ann.js';
 import { handlePubPublic } from './pub.js';
+import { handleTr } from './tr.js';
 import { goodBody, staleSave, staleLoad } from './stale.js';
 import { handleAuth, currentUser } from './auth.js';
 import { handleAccounts } from './accounts.js';
@@ -425,6 +426,8 @@ export default {
     if (p === '/ann') return handleAnnPublic(req, env);
     /* 公開個人頁：本人按「公開」才有的快照（持卡、B30、推角），見 pub.js */
     if (p.startsWith('/u/')) return handlePubPublic(req, env, url);
+    /* 英日介面的「翻譯這段」：翻不到的整段中文（台服遊戲文字）按了才交給 AI 翻，結果存 D1、有速率限制（tr.js） */
+    if (p === '/tr') return handleTr(req, env);
     /* 站內「回報問題」：POST 收一筆（匿名、IP 只存雜湊、限流）；/report/list、/report/<id> 是管理員看的（report.js） */
     if (p === '/report' || p.startsWith('/report/')) return handleReport(req, env, url, () => currentUser(req, env));
     /* 全站滿意度評分：POST 收一筆（匿名、cid／IP 只存雜湊、限流、30 天內以新的為準）；/rate/stats 是管理員看的統計（rate.js） */
