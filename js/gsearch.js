@@ -223,7 +223,7 @@ const EXTRA = [
    英日介面另外把頁名與說明的譯文（js/i18n.js 的 tr）也加進關鍵字 */
 const EN_KW = {
   home: 'home|dashboard', event: 'event overview|current event|event|countdown', evinfo: 'event info|event details|rewards|event bonus', jpnow: 'jp now|japan server|jp server',
-  sched: 'schedule forecast|prediction|future events|upcoming', favs: 'favorites|favourites|to do|todo|bookmarks', calendar: 'calendar|schedule|timeline|gacha calendar',
+  sched: 'schedule forecast|prediction|future events|upcoming', twpend: 'not yet in tw|jp only|coming to tw|upcoming songs|upcoming cards', favs: 'favorites|favourites|to do|todo|bookmarks', calendar: 'calendar|schedule|timeline|gacha calendar',
   gacha: 'gacha list|banners|banner list|gacha', songs: 'songs|song list|music|charts|difficulty', rank: 'ranking|rankings|border|borders|tier|cutoff|leaderboard|t100|top 100|live ranking',
   calc: 'calculator|calculator hub|event points|ep|ep calculator|event point calculator|efficiency|energy|fire|pity calculator|spark', deckpro: 'advanced calculator|deck optimizer|deck builder|team builder|score calculator',
   teampower: 'team power|talent|team multiplier', plan: 'saving plan|crystal plan|gem plan|budget', shop: 'shop|top up|cash shop|value', b30: 'b30|best 30|best30|rating|b30 generator',
