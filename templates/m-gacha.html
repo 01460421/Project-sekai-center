@@ -1,0 +1,38 @@
+<!-- 卡池詳情（PU 卡面／技能）：從殼層 app.html 搬出來（首屏用不到），打開時才畫；js/gx.js 開站閒下來後先抓好。
+     值與處理函式照舊在 js/app.js 的 renderVals。 -->
+<div onClick="{{ onGachaClose }}" style="position:fixed;inset:0;z-index:76;background:rgba(10,14,28,.45);backdrop-filter:blur(6px);animation:fadeIn .3s ease"></div>
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="gi-name" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min(620px,calc(100vw - 24px));max-height:88vh;overflow-y:auto;padding:16px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:color-mix(in oklab,var(--card) 96%,transparent);backdrop-filter:blur(24px);box-shadow:var(--sh-lg);animation:popCenter .3s cubic-bezier(.34,1.4,.44,1)">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+    <span style="font-size:16px;font-weight:800;color:var(--ink);flex:1;min-width:0">卡池詳情</span>
+    <button type="button" onClick="{{ onFav }}" data-fav="{{ gachaFavData }}" title="{{ gachaFavTitle }}" aria-label="{{ gachaFavTitle }}" class="db-pick-ib" style="color:{{ gachaFavFg }}">{{ gachaFavMark }}</button>
+    <button type="button" onClick="{{ onPickLink }}" class="db-pick-ib" aria-label="複製此項連結" title="複製此項連結"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"></path><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"></path></svg></button>
+    <button type="button" onClick="{{ onGachaClose }}" aria-label="關閉" class="db-pick-ib db-pick-x"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+  </div>
+  <div class="gi-name" id="gi-name">{{ gachaInfo.name }}</div>
+  <sc-if value="{{ gachaInfo.jn }}"><div class="u-fc2" lang="ja">{{ gachaInfo.jn }}</div></sc-if>
+  <div class="u-fc2" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px"><sc-if value="{{ gachaInfo.st }}"><span style="padding:2px 10px;border-radius:999px;background:{{ gachaInfo.stBg }};color:{{ gachaInfo.stFg }};font-size:12px;font-weight:800;line-height:1.5">{{ gachaInfo.st }}</span></sc-if><span>{{ gachaInfo.sub }}</span></div>
+  <sc-if value="{{ gachaInfo.note }}"><div class="u-fc2" style="white-space:pre-line;line-height:1.65;margin-top:4px">{{ gachaInfo.note }}</div></sc-if>
+  <sc-if value="{{ gachaInfo.loading }}"><div class="empty loading">載入 PU 卡…</div></sc-if>
+  <sc-if value="{{ gachaInfo.err }}"><div class="empty">{{ gachaInfo.err }}</div></sc-if>
+  <sc-if value="{{ gachaInfo.none }}"><div class="empty">查無這期卡池的 master 資料（可能太新，等每天的資料更新）。</div></sc-if>
+  <sc-if value="{{ gachaInfo.has }}">
+    <div class="u-fc2" style="margin:10px 0 6px">機率提升（PU）{{ gachaInfo.n }} 張 · 點卡片到卡片技能庫看 Lv.1–4 技能</div>
+    <div class="gi-list">
+      <sc-for list="{{ gachaInfo.cards }}" as="c" hint-placeholder-count="4">
+        <button type="button" class="gi-card" onClick="{{ onGachaCard }}" data-id="{{ c.id }}">
+          <img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" decoding="async" alt="" onError="{{ onImgErr }}" data-fb="opacity" style="border:2px solid {{ c.color }}">
+          <div class="gi-t"><div class="gi-nm">{{ c.name }}<sc-if value="{{ c.isNew }}"> <span class="sm-tag" style="background:#e0533a;color:#fff">台服未實裝</span></sc-if></div>
+            <div class="u-fc2" style="display:flex;align-items:center;gap:4px">{{ c.ch }} · {{ c.rar }}<sc-if value="{{ c.attrIc }}"><img referrerpolicy="no-referrer" src="{{ c.attrIc }}" alt="{{ c.attr }}" title="{{ c.attr }}" width="16" height="16"></sc-if></div>
+            <div class="gi-sk">{{ c.skill }}</div></div>
+        </button>
+      </sc-for>
+    </div>
+    <div class="u-fc2" style="margin-top:8px">機率提升（PU）：這期特別調高抽中機率的卡。技能寫的是卡片練到最高等、完成特訓（卡片進化）之後的效果。資料取自遊戲官方資料，每天更新。</div>
+  </sc-if>
+  <sc-if value="{{ gachaInfo.tip }}"><div class="gi-tip">{{ gachaInfo.tip }}</div></sc-if>
+  <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+    <button type="button" class="set-btn" onClick="{{ onGachaNext }}" data-p="gachasim">抽卡模擬</button>
+    <button type="button" class="set-btn" onClick="{{ onGachaNext }}" data-p="plan">加入存石規劃</button>
+    <sc-if value="{{ gachaInfo.hasEv }}"><button type="button" class="set-btn" onClick="{{ onGachaNext }}" data-p="evinfo" data-eid="{{ gachaInfo.eid }}">{{ gachaInfo.evLabel }}</button></sc-if>
+  </div>
+</div>

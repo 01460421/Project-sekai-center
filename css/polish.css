@@ -722,8 +722,6 @@ html.nb-home .hm-rank{display:none}
 :root.amp-on:not(.sw-no-amp) .dock-bar{--dbw:min(54px,calc((100vw - 38px) / 7))}
 :root.amp-on:not(.sw-no-amp) .dock-bar :is(button,a){width:var(--dbw)!important;min-width:0!important;flex:none!important}
 :root.amp-on:not(.sw-no-amp) .dock-bar::before{width:var(--dbw);transform:translateX(calc(var(--dock-i,0) * (var(--dbw) + 2px)))}
-/* 桌機：「回到頂端」浮出時（跟沒播歌的音符鈕同一格，客服鈕正上方），音符鈕往上讓一格，不疊在一起 */
-:root.totop-on .amp-mini.idle:not(.disc){margin-top:-56px}
 /* 側欄與底部導覽改成 <a href>（Ctrl／中鍵開新分頁、右鍵複製連結）：不要連結底線、點按不閃藍框 */
 .side-nav a[data-p],.dock-bar a[data-p]{text-decoration:none!important;-webkit-tap-highlight-color:transparent}
 /* 首頁主視覺：資料到之前的「載入中」骨架先撐到資料到齊後的高度（手機 390px 實測：骨架 381、活動進行中 421、窄螢幕 465），

@@ -212,7 +212,7 @@ function petSync() {
   if (!APP) return;
   const on = swOn('pet');
   if (PET) { if (on) PET.mount(APP, { onClose: () => swSet('pet', false) }); else PET.unmount(); return; }
-  if (on && !petP) petP = import(new URL('/js/pet.js?v=4d5e75a009', location.origin).href).then(m => { PET = m; petSync(); }).catch(() => { petP = null; });
+  if (on && !petP) petP = import(new URL('/js/pet.js?v=915ab1bd85', location.origin).href).then(m => { PET = m; petSync(); }).catch(() => { petP = null; });
 }
 /* ---------- 推角主題＋推角專屬頁入口（推角存在 localStorage['sekai-oshi']＝角色 id；頁面本體在 js/oshi.js，點了才載） ----------
    · 有選推角、而且快速開關的「團體遊戲元素」開著：側欄與空白狀態的 Q 版固定是推角，團徽／背景用推角所屬團，
@@ -274,13 +274,13 @@ function oshiBtn() {
 }
 function oshiOpen(id) {
   if (!APP) return;
-  import(new URL('/js/oshi.js?v=cf90333f9b', location.origin).href).then(m => m.open(APP, id)).catch(() => {});
+  import(new URL('/js/oshi.js?v=a091e054b0', location.origin).href).then(m => m.open(APP, id)).catch(() => {});
 }
 // 有排定的提醒才在開站時載 js/oshi.js（大多數人沒有，不多抓）
 function oshiBoot() {
   let s = null; try { s = JSON.parse(localStorage.getItem(OSHI_ALARM_K) || 'null'); } catch (e) {}
   if (s && ((s.tm && s.tm.end) || (s.al && s.al.on) || (s.ev && s.ev.on)))
-    import(new URL('/js/oshi.js?v=cf90333f9b', location.origin).href).then(m => m.resume(APP)).catch(() => {});
+    import(new URL('/js/oshi.js?v=a091e054b0', location.origin).href).then(m => m.resume(APP)).catch(() => {});
 }
 function oshiInit() {
   const css = document.createElement('style'); css.id = 'gx-oshi-css';
@@ -370,18 +370,36 @@ function tplBoot() {
   };
   const idle = window.requestIdleCallback || (f => setTimeout(f, 1500));
   setTimeout(() => idle(go, { timeout: 8000 }), 3000);
+  setTimeout(() => idle(modalWarm, { timeout: 10000 }), 4500);
+}
+/* 彈窗的模板（templates/m-*.html：歌曲／圖鑑／卡池詳情、⌘K、小幫手面板、手機「更多」…）：2026/12 從殼層 app.html 搬出來，
+   首屏少了約 23 KB（gzip）。點開時才抓會先閃一下「載入中」，所以開站閒下來後全部先抓好（合計約 25 KB，省流量模式不抓） */
+function modalWarm() {
+  try {
+    const name = typeof window.__dcRootName === 'function' ? window.__dcRootName() : 'Root';
+    const src = typeof window.__dcTemplateSource === 'function' ? String(window.__dcTemplateSource(name) || '') : '';
+    const reg = window.__dcTpl || (window.__dcTpl = {}), re = /<sc-tpl src="(templates\/m-[\w-]+\.html\?v=[0-9a-f]+)"/g;
+    let m; while ((m = re.exec(src))) {
+      const u = m[1];
+      if (tplGot.has(u) || reg[u] != null) continue;
+      tplGot.add(u);
+      fetch(u).then(r => (r.ok ? r.text() : null)).then(t => { if (t != null && reg[u] == null) reg[u] = t; }).catch(() => {});
+    }
+  } catch (e) {}
 }
 
 /* js/app.js 開站後呼叫：交給播放器（js/amp.js）掛上主程式 */
 export function boot(app) {
-  if (APP) return; APP = app; swFill(true); oshiBoot();
+  if (APP) return; APP = app;
+  if (window.name === 'sekai-offrec') return;   // 「下載整個圖鑑」在畫面外開的 iframe（js/offdex.js）：只要頁面自己抓資料，不掛播放器、桌寵、問卷這些
+  swFill(true); oshiBoot();
   try { tplBoot(); } catch (e) {}
-  import(new URL('/js/overlay.js?v=809585359e', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 浮動層協調：彈窗排隊（一次一個、一次造訪最多兩個）＋底部浮動元件自動錯開
+  import(new URL('/js/overlay.js?v=c3c529617b', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 浮動層協調：彈窗排隊（一次一個、一次造訪最多兩個）＋底部浮動元件自動錯開
   // 錯誤訊息（講清楚原因＋重試／回報）與離線提示：包住主程式的 _toast，主程式本身不加字
-  const em = import(new URL('/js/errmsg.js?v=f58e7e6853', location.origin).href).then(m => { m.mount(app); return m; });
+  const em = import(new URL('/js/errmsg.js?v=5baf6c99d4', location.origin).href).then(m => { m.mount(app); return m; });
   em.catch(() => {});
   later(() => import(new URL('/js/haptics.js?v=1f6bd48210', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 震動回饋：語意化（選取／開關／成功／錯誤…）、節流、設定頁「震動回饋」；app._haptic 改由它接手
-  import(new URL('/js/amp.js?v=bc4ca7e78e', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
+  import(new URL('/js/amp.js?v=e145dbc5ea', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
   later(() => import(new URL('/js/gloss.js?v=9efeb09511', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 術語後面的小問號（點了跳教學）
   import(new URL('/js/uxfix.js?v=80dc7087d2', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 介面細節：計算中心數字欄範圍提示、設定頁分類跳轉標出目前區段、不存在網址的提示、後台限管理員、頁首小圖示載不到時換站徽
   later(() => import(new URL('/js/hires.js?v=18734da081', location.origin).href).then(m => m.mount()).catch(() => {}));   // 放大顯示的歌曲封面換高畫質原圖
@@ -399,19 +417,28 @@ export function boot(app) {
     Promise.resolve(APP.loadSongs()).catch(() => {}).then(() => { let n = 0; const w = () => (has() || ++n > 40 || !APP.state.songLoad) ? open() : setTimeout(w, 150); w(); });
   }, true);
   later(() => import(new URL('/js/ytlink.js?v=7d2c381cbe', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 全站歌曲旁的 YouTube 小連結、歌曲詳情的 YouTube 按鈕
+  // 離線使用面板（設定頁「離線使用」、離線提示上的「哪些頁可以用」都帶 data-offdex）：按了才載 js/offdex.js
+  document.addEventListener('click', e => {
+    const b = e.target && e.target.closest && e.target.closest('[data-offdex]'); if (!b) return;
+    e.preventDefault();
+    import(new URL('/js/offdex.js?v=a40ecb7038', location.origin).href).then(m => m.open(APP)).catch(() => { try { APP._toast(swTr('目前離線，這個功能還沒存到這台裝置')); } catch (er) {} });
+  });
   // 劇情閱讀器標題列的「廣播劇」按鈕（模板上的 data-drama）：第一次按才載 js/drama.js
   document.addEventListener('click', e => {
     const b = e.target && e.target.closest && e.target.closest('[data-drama]'); if (!b) return;
     e.preventDefault();
-    import(new URL('/js/drama.js?v=ac5edc03bb', location.origin).href).then(m => m.open(APP)).catch(e => em.then(m => m.show(e, { what: '廣播劇', module: true }))
+    import(new URL('/js/drama.js?v=8a49f95755', location.origin).href).then(m => m.open(APP)).catch(e => em.then(m => m.show(e, { what: '廣播劇', module: true }))
       .catch(() => { try { APP._toast(swTr('廣播劇載入失敗，請檢查網路後再試一次。')); } catch (er) {} }));
   });
   petSync();
-  later(() => import(new URL('/js/report.js?v=138de902cc', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 站內「回報問題」：表單、診斷資訊收集、後台「使用者回報」分頁
-  import(new URL('/js/tips.js?v=6e62df4be9', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新功能小提示（播放器曲庫、劇情閱讀器、練歌房、快速開關旁的小氣泡）＋首頁「這週新功能」卡片
-  import(new URL('/js/rate.js?v=4c299c96be', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 全站滿意度評分：常來的人才自動問一次（js/overlay.js 排隊、低優先）、快速開關「給網站評分」、後台「滿意度」分頁
+  later(() => import(new URL('/js/report.js?v=bae0229f3b', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 站內「回報問題」：表單、診斷資訊收集、後台「使用者回報」分頁
+  import(new URL('/js/tips.js?v=ed11e17f0e', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新功能小提示（播放器曲庫、劇情閱讀器、練歌房、快速開關旁的小氣泡）＋首頁「這週新功能」卡片
+  import(new URL('/js/rate.js?v=32a54bd124', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 全站滿意度評分：常來的人才自動問一次（js/overlay.js 排隊、低優先）、快速開關「給網站評分」、後台「滿意度」分頁
   import(new URL('/js/a11y.js?v=465395bdd4', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 無障礙：換頁後焦點移到頁名 h1＋aria-live 念頁名、側欄方向鍵移動（一個 Tab 停點）、區塊標題標成第 2 層標題
   import(new URL('/js/tabbar.js?v=3c9aefac1b', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 分頁籤不再橫滑：全部列出（手機格子＋「目前：○○ 切換」收合條）、圖示、分組（.subtabs、後台分頁、data-tabbar）
+
+  later(() => import(new URL('/js/swup.js?v=19082681d2', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 有新版本（sw.js 換了）：底部浮出「點一下重新整理」
+  later(() => import(new URL('/js/vitals.js?v=876250177e', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // Web Vitals（LCP／CLS／INP）匿名回報到 /t，後台與說明頁看中位數與 p75
 
   if (window.__atest) setTimeout(() => import(new URL('/js/audiotest.js?v=2a7cd17bfa', location.origin).href).then(m => m.run(app)).catch(() => {}), 1500);   // 播放診斷（iPad 播不出聲時用）
 }

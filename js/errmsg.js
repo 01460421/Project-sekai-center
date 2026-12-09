@@ -180,6 +180,7 @@ const CSS = `
 .em-off span{overflow:hidden;text-overflow:ellipsis}
 .em-off.mini span.l{display:none}
 .em-off:not(.mini) span.s{display:none}
+.em-off button{pointer-events:auto;margin:-3px -6px -3px 2px;min-height:30px;padding:0 11px;border:0;border-radius:999px;background:color-mix(in oklab,var(--card,#fff) 20%,transparent);color:inherit;font:inherit;cursor:pointer}
 @keyframes emIn{from{opacity:0;translate:0 6px}}
 @media (prefers-reduced-motion:reduce){.em-note,.em-off{animation:none}}
 @media print{.em-note,.em-off{display:none}}
@@ -420,7 +421,8 @@ function offShow(on) {
       document.body.appendChild(offEl);
     }
     offEl.classList.remove('ok', 'mini');
-    offEl.innerHTML = '<i aria-hidden="true"></i><span class="l">' + esc(tr('目前離線，部分資料可能是舊的')) + '</span><span class="s">' + esc(tr('離線中')) + '</span>';
+    // 「哪些頁可以用」：js/gx.js 接 data-offdex，打開 js/offdex.js 的離線面板（看過的頁＋已下載的圖鑑）
+    offEl.innerHTML = '<i aria-hidden="true"></i><span class="l">' + esc(tr('目前離線，部分資料可能是舊的')) + '</span><span class="s">' + esc(tr('離線中')) + '</span><button type="button" data-offdex="1">' + esc(tr('哪些頁可以用')) + '</button>';
     offPlace();
     offT = setTimeout(() => { if (offEl) offEl.classList.add('mini'); }, 10000);   // 十秒後縮成小標，少擋一點畫面
     return;

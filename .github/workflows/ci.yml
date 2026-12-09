@@ -101,6 +101,8 @@ jobs:
         run: node tests/wl3pow.mjs
       - name: 組隊綜合力與倍率（加成表形狀、綜合力跟 WL3 計算器逐隊對帳、團分／推隊倍率）
         run: node tests/teampower.mjs
+      - name: Live2D 動作解碼（檢視器與桌寵共用的 js/l2dclip.js：CRC32、三種 AnimationClip 曲線）
+        run: node tests/l2dclip.mjs
   # 伺服器機器人（bot/）：核心與功能不依賴 discord.js，測試不必 npm install、不需要 token
   bot:
     runs-on: ubuntu-latest

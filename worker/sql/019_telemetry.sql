@@ -4,7 +4,7 @@
 CREATE TABLE IF NOT EXISTS tele_raw (
   t INTEGER NOT NULL,            -- 秒
   day TEXT NOT NULL,             -- 台北日期 YYYY-MM-DD
-  k TEXT NOT NULL,               -- pv（頁面）／err（JS 錯誤）／dat（資料載入失敗）
+  k TEXT NOT NULL,               -- pv（頁面）／err（JS 錯誤）／dat（資料載入失敗）／wv（Web Vitals，msg 是指標名）
   page TEXT NOT NULL DEFAULT '',
   dev TEXT NOT NULL DEFAULT '',  -- m／d
   ref TEXT NOT NULL DEFAULT '',  -- 來源主機名（本站不算）
@@ -13,8 +13,9 @@ CREATE TABLE IF NOT EXISTS tele_raw (
   vh TEXT NOT NULL DEFAULT '',
   msg TEXT NOT NULL DEFAULT '',  -- 錯誤訊息（截 200 字）
   ver TEXT NOT NULL DEFAULT '',  -- 程式版本戳
-  ua TEXT NOT NULL DEFAULT ''    -- 瀏覽器類別（Worker 從 User-Agent 推，例如 ios17-safari；完整 UA 不存）。
-                                 -- 舊表由 ensureTeleSchema 自己 ALTER TABLE 補上，不必另跑遷移
+  ua TEXT NOT NULL DEFAULT '',   -- 瀏覽器類別（Worker 從 User-Agent 推，例如 ios17-safari；完整 UA 不存）。
+  val REAL                       -- Web Vitals 的數值（k='wv'：LCP／INP 毫秒、CLS 無單位）
+                                 -- ua、val 是後來加的：舊表由 ensureTeleSchema 自己 ALTER TABLE 補上，不必另跑遷移
 );
 CREATE INDEX IF NOT EXISTS idx_tele_t ON tele_raw(t);
 CREATE INDEX IF NOT EXISTS idx_tele_day_k ON tele_raw(day, k);
