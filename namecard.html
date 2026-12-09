@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/tokens.css?v=24e74c751a">
+<link rel="stylesheet" href="./css/tokens.css?v=befbba70e6">
 <script>try{if(new URLSearchParams(location.search).get('embed'))document.documentElement.classList.add('embed');}catch(e){}</script>
 <script>try{var _t=localStorage.getItem('sekai-namecard-theme')||localStorage.getItem('sekai-theme')||localStorage.getItem('sekai-app-theme');if(_t==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
 <script src="./js/tool-theme.js?v=8e9842c539"></script>
@@ -74,6 +74,7 @@ table.list td{padding:5px 8px;border-bottom:1px solid var(--border);font-family:
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media (pointer:coarse){.nc-fine{display:none}}   /* 手機不能拖曳、也沒有 Ctrl+V，這段說明只在有滑鼠時顯示 */
 .tc-grp{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sw-b{width:28px;height:28px;border-radius:8px;border:1px solid var(--line-2);cursor:pointer;flex:none}.sw-b[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:1px}
 .chk{min-height:36px}
 input[type=range]:disabled{opacity:.4}
 :root.embed,:root.embed body{height:auto;min-height:0}:root.embed body{background:transparent}:root.embed header{display:none}:root.embed main{padding:4px 2px}:root.embed .card{box-shadow:none}
@@ -108,6 +109,25 @@ input[type=range]:disabled{opacity:.4}
             <option value="0">照原圖比例</option>
           </select>
         </label>
+        <!-- 排版模板與背景：圖放在名片的哪一塊、其他地方鋪什麼底色（拆解時一起算進去，第一步的底色會跟著變） -->
+        <label class="f" style="margin-top:10px">排版
+          <select id="lay">
+            <option value="full" selected>滿版</option>
+            <option value="left">圖在左半，右邊留白</option>
+            <option value="right">圖在右半，左邊留白</option>
+            <option value="center">圖在中間，兩側留白</option>
+            <option value="frame">四周留邊框</option>
+            <option value="lt">圖在左側三分之一</option>
+          </select>
+        </label>
+        <div class="f" style="margin-top:10px">背景
+          <div class="row" style="gap:6px" role="group" aria-label="背景顏色">
+            <input type="color" id="bgc" value="#ffffff" aria-label="自選背景顏色" style="width:40px;height:32px;padding:0;border:1px solid var(--line-2);border-radius:8px;background:none;cursor:pointer">
+            <button class="sw-b" type="button" data-bg="#ffffff" title="白" style="background:#ffffff"></button><button class="sw-b" type="button" data-bg="#1d1f2e" title="深藍黑" style="background:#1d1f2e"></button><button class="sw-b" type="button" data-bg="#ffd6e6" title="粉紅" style="background:#ffd6e6"></button><button class="sw-b" type="button" data-bg="#cfe8ff" title="淺藍" style="background:#cfe8ff"></button><button class="sw-b" type="button" data-bg="#fff3c4" title="米黃" style="background:#fff3c4"></button><button class="btn sm" type="button" id="bgAuto" title="用圖片邊緣最常見的顏色">取圖片邊緣色</button>
+          </div>
+          <span class="dim" style="font-size:11.5px">透明的地方與留白處都會鋪這個顏色</span>
+        </div>
+        <div class="cv" style="margin-top:8px"><canvas id="layCv" width="450" height="200" aria-label="名片排版預覽"></canvas></div>
         <label class="f" style="margin-top:10px">縮放 <input type="range" id="zoom" min="1" max="4" step="0.01" value="1" aria-label="縮放"></label>
         <div class="row" style="margin-top:10px"><button class="btn sm" id="fit">置中</button><button class="btn sm" id="chg">換一張</button></div>
       </div>
@@ -694,9 +714,21 @@ $('#chg').onclick = () => $('#file').click();
 $('#drop').addEventListener('drop', e => loadFile(e.dataTransfer.files[0]));
 document.addEventListener('paste', e => { const it = [...(e.clipboardData || {}).items || []].find(i => i.type.startsWith('image/')); if (it) loadFile(it.getAsFile()); });
 function aspectOf() { const v = +$('#aspect').value; return v || (S.img ? S.img.naturalWidth / S.img.naturalHeight : 2.25); }
+/* 排版模板：圖在名片裡佔的那一塊 [左, 上, 寬, 高]（名片寬高的比例）；裁切框的長寬比跟著這一塊 */
+const LAY = { full: [0, 0, 1, 1], left: [0, 0, 0.5, 1], right: [0.5, 0, 0.5, 1], center: [0.22, 0, 0.56, 1], frame: [0.07, 0.1, 0.86, 0.8], lt: [0, 0, 0.36, 1] };
+function layOf() { return LAY[$('#lay').value] || LAY.full; }
+function slotAr() { const L = layOf(); return aspectOf() * L[2] / L[3]; }
+function bgOf() { return /^#[0-9a-f]{6}$/i.test($('#bgc').value) ? $('#bgc').value : '#ffffff'; }
+/* 整張名片：底色＋圖放進那一塊（cx＝目標畫布） */
+function paintCard(cx, W, H, r) { const L = layOf(); cx.fillStyle = bgOf(); cx.fillRect(0, 0, W, H); cx.imageSmoothingQuality = 'high'; cx.drawImage(S.img, r.x, r.y, r.w, r.h, L[0] * W, L[1] * H, L[2] * W, L[3] * H); }
+function drawLay() {
+  if (!S.img) return; const cv = $('#layCv'), W = 450, H = Math.round(W / aspectOf()); cv.width = W; cv.height = H;
+  paintCard(cv.getContext('2d'), W, H, cropRect());
+  document.querySelectorAll('.sw-b').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.bg.toLowerCase() === bgOf().toLowerCase())));
+}
 /* 裁切框（原圖座標）：長寬比固定，縮放 zoom，中心 cx/cy（0～1） */
 function cropRect() {
-  const iw = S.img.naturalWidth, ih = S.img.naturalHeight, ar = aspectOf();
+  const iw = S.img.naturalWidth, ih = S.img.naturalHeight, ar = slotAr();
   let w = iw, h = iw / ar; if (h > ih) { h = ih; w = ih * ar; }
   w /= S.zoom; h /= S.zoom;
   let x = S.cx * iw - w / 2, y = S.cy * ih - h / 2; x = Math.max(0, Math.min(iw - w, x)); y = Math.max(0, Math.min(ih - h, y));
@@ -713,9 +745,23 @@ function drawCrop() {
   x.fillStyle = 'rgba(15,17,23,.55)'; x.beginPath(); x.rect(0, 0, CW, CH); x.rect(ox + r.x * sc, oy + r.y * sc, r.w * sc, r.h * sc); x.fill('evenodd');
   x.strokeStyle = '#fff'; x.lineWidth = 2; x.setLineDash([6, 4]); x.strokeRect(ox + r.x * sc + 1, oy + r.y * sc + 1, r.w * sc - 2, r.h * sc - 2); x.setLineDash([]);
   S._cropMap = { sc, ox, oy };
+  drawLay();
   if (!$('#impBox').hidden) impDraw();
 }
 $('#aspect').onchange = drawCrop;
+$('#lay').onchange = drawCrop;
+$('#bgc').oninput = drawLay;
+document.querySelectorAll('.sw-b').forEach(b => { b.onclick = () => { $('#bgc').value = b.dataset.bg; drawLay(); }; });
+/* 取圖片邊緣色：裁切框四邊一圈像素裡最常見的顏色（量化到 16 階，透明的不算） */
+$('#bgAuto').onclick = () => {
+  if (!S.img) return; const r = cropRect(), c = document.createElement('canvas'), N = 64; c.width = N; c.height = N;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(S.img, r.x, r.y, r.w, r.h, 0, 0, N, N);
+  const d = x.getImageData(0, 0, N, N).data, cnt = new Map();
+  for (let i = 0; i < N; i++) for (const [px, py] of [[i, 0], [i, N - 1], [0, i], [N - 1, i]]) { const k = (py * N + px) * 4; if (d[k + 3] < 128) continue; const q = ((d[k] >> 4) << 8) | ((d[k + 1] >> 4) << 4) | (d[k + 2] >> 4); cnt.set(q, (cnt.get(q) || 0) + 1); }
+  if (!cnt.size) return toast('圖片邊緣是透明的，請自己選顏色');
+  const q = [...cnt].sort((a, b) => b[1] - a[1])[0][0], h = v => ((v << 4) | 8).toString(16).padStart(2, '0');
+  $('#bgc').value = '#' + h(q >> 8) + h((q >> 4) & 15) + h(q & 15); drawLay();
+};
 $('#zoom').oninput = e => { S.zoom = +e.target.value; drawCrop(); };
 $('#fit').onclick = () => { S.zoom = 1; S.cx = 0.5; S.cy = 0.5; $('#zoom').value = 1; drawCrop(); };
 (() => { let drag = null; const cv = $('#cropCv');
@@ -749,7 +795,7 @@ $('#impClear').onclick = () => impReset();
 // 把裁切範圍內的遮罩縮到工作解析度 → 0/1 陣列（沒畫就不送）
 function impMask(r, w, h) {
   if (!S.imp || !S.impUsed) return null; const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true });
-  x.drawImage(S.imp, r.x * S.impK, r.y * S.impK, r.w * S.impK, r.h * S.impK, 0, 0, w, h);
+  const L = layOf(); x.drawImage(S.imp, r.x * S.impK, r.y * S.impK, r.w * S.impK, r.h * S.impK, L[0] * w, L[1] * h, L[2] * w, L[3] * h);   // 重點只在圖那一塊
   const d = x.getImageData(0, 0, w, h).data, m = new Uint8Array(w * h); let any = 0; for (let i = 0; i < w * h; i++) if (d[i * 4 + 3] > 40) { m[i] = 1; any++; }
   return any ? m : null;
 }
@@ -765,10 +811,10 @@ $('#go').onclick = () => {
   const st = settings(); if (!st.types.length) return toast('至少要勾一種圖形');
   const ar = aspectOf(), [w, h] = workRes(st.q, ar), r = cropRect();
   const off = document.createElement('canvas'); off.width = w; off.height = h; const ox = off.getContext('2d', { willReadFrequently: true });
-  ox.fillStyle = '#fff'; ox.fillRect(0, 0, w, h); ox.imageSmoothingQuality = 'high'; ox.drawImage(S.img, r.x, r.y, r.w, r.h, 0, 0, w, h);
+  paintCard(ox, w, h, r);
   const px = ox.getImageData(0, 0, w, h).data;
   const big = document.createElement('canvas'), BW = 1200, BH = Math.round(BW / ar); big.width = BW; big.height = BH;
-  const bx = big.getContext('2d'); bx.fillStyle = '#fff'; bx.fillRect(0, 0, BW, BH); bx.imageSmoothingQuality = 'high'; bx.drawImage(S.img, r.x, r.y, r.w, r.h, 0, 0, BW, BH);
+  paintCard(big.getContext('2d'), BW, BH, r);
   S.tgt = big; S.tgtUrl = (() => { const t = document.createElement('canvas'), tw = Math.min(480, BW); t.width = tw; t.height = Math.round(tw / ar); t.getContext('2d').drawImage(big, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.82); })();
   if (S.worker) S.worker.terminate();
   const blob = new Blob([$('#wk').textContent], { type: 'text/javascript' });

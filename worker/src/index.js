@@ -16,6 +16,9 @@
  *   所以另外掛一個每分鐘的 Cron Trigger，只做「沒排程就補排」這一件事。
  */
 
+import { runWeeklyDigest } from './weekly.js';
+import { handleAnnPublic } from './ann.js';
+import { handlePubPublic } from './pub.js';
 import { handleTr } from './tr.js';
 import { goodBody, staleSave, staleLoad } from './stale.js';
 import { handleAuth, currentUser } from './auth.js';
@@ -28,6 +31,7 @@ import { flushMail, mailTransport } from './mail.js';
 import { handleMailPublic } from './mailprefs.js';
 import { flushPush, pushEnabled } from './push.js';
 import { handleCal } from './cal.js';
+import { handleWallpaper } from './wallpaper.js';
 import { handleHaruki, handleHarukiBot, harukiLive } from './haruki.js';
 import { dueTasks, finishTask, addEvent, claimTask, reclaimStaleTasks } from './db.js';
 import { runApplyReview } from './review.js';
@@ -419,6 +423,10 @@ export default {
     if (p === '/lyrics/asr') return handleAsr(req, env, url);
     /* 首頁的二選一問卷：匿名收答案（survey.js） */
     if (p === '/survey') return handleSurvey(req, env);
+    /* 站內公告：公開、只讀、邊緣快取 60 秒；前端依伺服器與語言篩選（ann.js） */
+    if (p === '/ann') return handleAnnPublic(req, env);
+    /* 公開個人頁：本人按「公開」才有的快照（持卡、B30、推角），見 pub.js */
+    if (p.startsWith('/u/')) return handlePubPublic(req, env, url);
     /* 英日介面的「翻譯這段」：翻不到的整段中文（台服遊戲文字）按了才交給 AI 翻，結果存 D1、有速率限制（tr.js） */
     if (p === '/tr') return handleTr(req, env);
     /* 站內「回報問題」：POST 收一筆（匿名、IP 只存雜湊、限流）；/report/list、/report/<id> 是管理員看的（report.js） */
@@ -455,6 +463,8 @@ export default {
     if (p.startsWith('/haruki/')) return handleHaruki(req, env, url);
     /* 行事曆訂閱源：公開、只讀、邊緣快取一小時 */
     if (p.startsWith('/cal/')) return handleCal(req, env, url);
+    /* 桌布專區「每天換一張」：今天的卡面原圖（302）與 JSON，公開、只讀、快取到台北午夜（見 wallpaper.js） */
+    if (p.startsWith('/wallpaper/')) return handleWallpaper(req, env, url);
     /* 菜根機器人讀玩家授權過的 Haruki 存檔：橋接簽章，不看 cookie */
     if (p.startsWith('/api/bot/haruki/')) return handleHarukiBot(req, env, url);
     /* 每日客服排程：讀客服留言、回覆（只認 x-support-token 金鑰，不看 cookie），見 supportbot.js */
@@ -518,6 +528,8 @@ export default {
          事件寫進 events 的當下使用者在網站上就看得到了,寄信是額外的（見 mail.js）。 */
       if (mailTransport(env)) {
         try { await flushMail(env); } catch (e) { console.error('flushMail', e && e.message); }
+        /* 每週摘要信：只有勾了的人、週一 10:00 起寄、每日有上限（見 weekly.js） */
+        try { await runWeeklyDigest(env); } catch (e) { console.error('weekly', e && e.message); }
       }
       /* 瀏覽器推播：有設 VAPID 金鑰才跑；一人一輪只叮一次 */
       if (pushEnabled(env)) {

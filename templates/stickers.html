@@ -106,7 +106,13 @@
             <button type="button" onClick="{{ onStkFont }}" data-v="{{ c.v }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
           </sc-for>
         </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+        <!-- 輸出尺寸：LINE、Discord 上架規格（js/stkexp.js，選了才載）；原尺寸＝畫面上的大小 -->
+        <label style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;font-size:12px;font-weight:700;color:var(--text-3)">輸出尺寸
+          <select value="{{ stkOut }}" onChange="{{ onField }}" data-k="stkOut" style="min-height:36px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font:inherit;font-size:13px;font-weight:500;max-width:100%">
+            <option value="">原尺寸</option><option value="line">LINE 貼圖（最大 370×320）</option><option value="linemain">LINE 主要圖片（240×240）</option><option value="linetab">LINE 聊天室標籤（96×74）</option><option value="lineemoji">LINE 表情貼（180×180）</option><option value="dcsticker">Discord 貼圖（320×320）</option><option value="dcemoji">Discord 表情符號（128×128）</option>
+          </select></label>
+        <div style="font-size:11.5px;color:var(--text-3);line-height:1.6;margin-top:4px">選了規格會自動裁掉透明空白、等比縮進框內並留邊（LINE 長寬湊成偶數）；超過檔案大小上限會提醒。規格以 LINE Creators Market、Discord 的官方說明為準。依官方二次創作規範，遊戲裡的官方圖片（含官方貼圖）只能個人使用，不能上架販售或做成同人作品；LINE 規格是給你自己畫的貼圖用的。</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
           <!-- 還沒選底圖時停用（以前按了才跳「先選一張底圖」） -->
           <button type="button" onClick="{{ onStkSave }}" disabled="{{ stkNoBase }}" style="padding:10px 22px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-xs);opacity:{{ stkBtnOp }}">下載 PNG</button>
           <button type="button" onClick="{{ onStkCopy }}" disabled="{{ stkNoBase }}" style="opacity:{{ stkBtnOp }};padding:9px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer">複製到剪貼簿</button>

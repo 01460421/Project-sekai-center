@@ -149,7 +149,7 @@
             </span>
             <span style="min-width:0;flex:1">
               <span style="display:block;font-size:13px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span>
-              <sc-if value="{{ isMobile }}"><span class="cv-sub">{{ r.subLine }}</span></sc-if>
+              <sc-if value="{{ r.hasSub }}"><span class="cv-sub">{{ r.subLine }}</span></sc-if>
             </span>
           </span>
           <span style="text-align:right;font-family:var(--font-num);font-size:14px;font-weight:800;color:var(--ink)">{{ r.score }}</span>

@@ -98,6 +98,7 @@ html.cs-gaming body>*:not(.csg-layer){visibility:hidden!important}
 .csg-layer{--sat:var(--csg-sat,env(safe-area-inset-top,0px));--sar:var(--csg-sar,env(safe-area-inset-right,0px));--sab:var(--csg-sab,env(safe-area-inset-bottom,0px));--sal:var(--csg-sal,env(safe-area-inset-left,0px));position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:2147483600;background:#000;visibility:visible!important;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 .csg-layer:fullscreen{width:100%;height:100%}
 .csg-safe{position:absolute;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:var(--sat) var(--sar) var(--sab) var(--sal)}
+.csg-layer [hidden]{display:none!important}
 .csg-layer .cs-stage{position:absolute;inset:0;border:0;border-radius:0;box-shadow:none;background:#000}
 .csg-layer .cs-cv{position:absolute;inset:0;width:100%;height:100%}
 .csg-layer .cs-bar{position:absolute;left:0;right:0;bottom:0;padding:10px max(10px,var(--sar)) max(8px,var(--sab)) max(10px,var(--sal));background:color-mix(in srgb,var(--card) 88%,transparent);transition:opacity .25s,transform .25s}
@@ -113,7 +114,7 @@ html.cs-gaming body>*:not(.csg-layer){visibility:hidden!important}
 .csg-pause::after{content:"";position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(#7ff0ff calc(var(--p)*1turn),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));opacity:0}
 .csg-pause.hold::after{opacity:1;animation:csgHold .5s linear forwards}
 @keyframes csgHold{from{background:conic-gradient(#7ff0ff 0turn,transparent 0)}to{background:conic-gradient(#7ff0ff 1turn,transparent 0)}}
-.csg-tip{position:absolute;top:calc(60px + var(--sat));right:calc(4px + var(--sar));width:54px;text-align:center;font:700 11.5px/1.2 system-ui,sans-serif;color:rgba(255,255,255,.65);pointer-events:none;animation:csgFade 4s forwards}
+.csg-tip{position:absolute;top:calc(58px + var(--sat));right:calc(4px + var(--sar));width:54px;text-align:center;font:700 11.5px/1.2 system-ui,sans-serif;color:rgba(255,255,255,.65);pointer-events:none;animation:csgFade 4s forwards}
 @keyframes csgFade{0%,70%{opacity:1}100%{opacity:0}}
 .csg-menu,.csg-res{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:var(--sat) var(--sar) var(--sab) var(--sal);background:rgba(4,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .csg-menu[hidden],.csg-res[hidden]{display:none}

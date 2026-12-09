@@ -882,7 +882,7 @@ export function mountChartSim(root, ctx) {
       const mi = measureAt(now), bpm = D.T.bpmAt(Math.max(0, now)), hs = D.T.hsAt(D.main, now);
       const lines = [fmt(Math.max(0, now)) + ' / ' + fmt(D.last), 'BAR ' + (mi + 1) + ' / ' + D.measures.length, 'BPM ' + Math.round(bpm * 10) / 10 + (Object.keys(D.T.groups).length ? '  HS ×' + (Math.abs(hs) >= 100 ? '∞' : (Math.round(hs * 100) / 100)) : ''), (S.rate !== 1 ? S.rate + '×  ' : '') + (S.mirror ? 'MIRROR  ' : '') + (st.A != null || st.B != null ? 'A-B' + (S.loop ? ' LOOP' : '') : '')];
       c.font = '600 ' + Math.round(11.5 * u) + 'px ' + MONO; c.textAlign = 'right'; c.fillStyle = 'rgba(255,255,255,.82)';
-      const rx = W - 10 * u - G.sa.r - (st.game ? 58 * u : 0), ty = 20 * u + G.sa.t; lines.forEach((t, i) => { if (t) c.fillText(t, rx, ty + i * 16 * u); });
+      const rx = W - 10 * u - G.sa.r, ty = 20 * u + G.sa.t, iy = ty + (st.game ? 66 * u : 0); lines.forEach((t, i) => { if (t) c.fillText(t, rx, iy + i * 16 * u); });   // 遊玩中右上角是暫停鈕：資訊往下排
       c.textAlign = 'left'; c.font = '700 ' + Math.round(12.5 * u) + 'px ' + FONT; c.fillStyle = '#fff';
       const room = S.score && S.auto ? (W - Math.min(W * .5, 420 * u)) / 2 - 40 * u : W * .55; const tk = st.title + '|' + Math.round(room) + '|' + c.font; if (st.ttlK !== tk) { let ttl = st.title; while (ttl.length > 2 && c.measureText(ttl).width > room) ttl = ttl.slice(0, -2) + '…'; st.ttlK = tk; st.ttl = ttl; } c.fillText(st.ttl, 10 * u + G.sa.l, ty);
       c.font = '700 ' + Math.round(10.5 * u) + 'px ' + FONT; c.fillStyle = DIFF_COL[st.diff] || '#b9c2dd'; c.fillText((st.diff ? st.diff.toUpperCase() : 'CUSTOM') + (st.level ? ' ' + st.level : '') + '  ·  ' + D.total + ' NOTES', 10 * u + G.sa.l, ty + 16 * u);

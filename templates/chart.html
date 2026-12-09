@@ -71,6 +71,9 @@
         </sc-if>
         <div class="mk-scroll" onDragOver="{{ onCpDragOver }}" onDragLeave="{{ onCpDragLeave }}" onDrop="{{ onCpDrop }}"><canvas ref="{{ cpRef }}" id="mk-cp-cv" width="1200" height="500" style="{{ cpCanvasStyle }}" aria-label="譜面預覽"></canvas></div>
         <div class="mk-row">
+          <!-- 輸出倍率與透明背景（透明只拿掉外圍底色、JPG 不支援透明）：js/maker.js 的 cpExport 另開畫布重畫 -->
+          <label class="mk-note" style="margin:0;display:inline-flex;align-items:center;gap:6px">倍率 <select value="{{ cpExs }}" onChange="{{ onCpExs }}" aria-label="輸出倍率" style="min-height:36px;padding:0 8px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font:inherit"><option value="1">1x</option><option value="2">2x（高解析）</option></select></label>
+          <label class="mk-note" style="margin:0;display:inline-flex;align-items:center;gap:6px;min-height:36px;cursor:pointer"><input type="checkbox" checked="{{ cpExt }}" onChange="{{ onCpToggle }}" data-k="ext" style="width:18px;height:18px;accent-color:var(--accent)"> 透明背景（PNG）</label>
           <button type="button" class="mk-btn p" onClick="{{ onCpPng }}" disabled="{{ cpNoScore }}">下載 PNG</button>
           <button type="button" class="mk-btn" onClick="{{ onCpJpg }}" disabled="{{ cpNoScore }}">下載 JPG（較小）</button>
           <button type="button" class="mk-btn" onClick="{{ onCpSim }}" disabled="{{ cpNoScore }}">模擬播放 →</button>

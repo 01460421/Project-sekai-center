@@ -250,7 +250,7 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
 @media (prefers-reduced-motion:reduce){body::before{animation:none}.evsel .live i{animation:none}.loading i::after{animation:none}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
-<link rel="stylesheet" href="./css/polish.css?v=f2d876c54f">
+<link rel="stylesheet" href="./css/polish.css?v=08df7b6b59">
 </head>
 <body>
 <canvas id="stage" tabindex="0" aria-label="脈動牆：橫軸是活動時間、縱軸是名次，每一點是一局"></canvas>
@@ -337,10 +337,12 @@ const rgba = (c, a) => { const [r, g, b] = hex2rgb(c); return `rgba(${r},${g},${
 const num = n => Math.round(n).toLocaleString('en-US');
 const wan = n => n >= 1e8 ? (n / 1e8).toFixed(2) + ' 億' : n >= 1e4 ? (n / 1e4).toFixed(n >= 1e6 ? 0 : 1) + ' 萬' : num(n);
 const pad2 = n => String(n).padStart(2, '0');
-/* 時刻一律照看的人所在時區顯示，跟主站（首頁「結算時間」、排名頁）同一套。以前固定加 8 小時：資料本身已是 UTC 時間戳，
-   不在台灣時區的人（瀏覽器 UTC）主站寫 12:59 結算、這裡卻寫 20:59。只有分享圖（OG，伺服器端截圖）固定用台灣時間。 */
-const twDate = sec => { const d = new Date((sec + (OG ? TW : 0)) * 1000), L = !OG; return { y: L ? d.getFullYear() : d.getUTCFullYear(), mo: (L ? d.getMonth() : d.getUTCMonth()) + 1, d: L ? d.getDate() : d.getUTCDate(), h: L ? d.getHours() : d.getUTCHours(), mi: L ? d.getMinutes() : d.getUTCMinutes(), s: L ? d.getSeconds() : d.getUTCSeconds(), day: L ? d.getDay() : d.getUTCDay() }; };
+/* 時刻一律用台服時間（UTC+8），跟主站的排名頁、遊戲內公告、車隊講的時間同一套（主站 js/app.js 的 srvT）；
+   裝置不在 UTC+8 時，文字裡的時刻在括號附本地時間（fmtClockL），時間軸與熱度圖這類圖面只標台服時間。 */
+const twDate = sec => { const d = new Date((sec + TW) * 1000); return { y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes(), s: d.getUTCSeconds(), day: d.getUTCDay() }; };
 const fmtClock = sec => { const d = twDate(sec); return pad2(d.h) + ':' + pad2(d.mi); };
+const LOCAL_TW = -new Date().getTimezoneOffset() === 480 || OG;
+const fmtClockL = sec => { const c = fmtClock(sec); if (LOCAL_TW) return c; const d = new Date(sec * 1000); return c + '（本地 ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + '）'; };
 const fmtDate = sec => { const d = twDate(sec); return d.mo + '/' + d.d; };
 const twMidnight = sec => { const d = twDate(sec); return sec - (d.h * 3600 + d.mi * 60 + d.s); };
 const dayIndex = abs => Math.floor((twMidnight(abs) - twMidnight(S.meta.start)) / 86400) + 1;
@@ -622,7 +624,7 @@ function renderPanel() {
   panel.innerHTML = `
     <h2>${esc(e.name || '第 ' + e.id + ' 期')}</h2>
     <div class="sub">第 ${e.id} 期${dbE ? ' · ' + esc(dbE.type || '') + (dbE.chara && dbE.chara !== dbE.type ? ' · ' + esc(dbE.chara) : '') : ''}${S.live ? ' · 進行中' : e.end && e.end <= Date.now() / 1000 ? ' · 已結算' : ''}</div>
-    <div class="when"><b>${pad2(d.h)}:${pad2(d.mi)}</b><span>第 ${day} 天 · ${d.mo}/${d.d}</span></div>
+    <div class="when"><b>${pad2(d.h)}:${pad2(d.mi)}</b><span>第 ${day} 天 · ${d.mo}/${d.d}${LOCAL_TW ? '' : ' · 台服時間（UTC+8）'}</span></div>
     <div class="prog"><i style="width:${pct}%"></i><em style="left:${pct}%"></em></div>
     <div class="rule"></div>
     <div class="grid">
@@ -634,12 +636,12 @@ function renderPanel() {
       <div class="cell"><i>近一小時</i><b>${num(st.g1h)}</b><small>局</small></div>
     </div>
     <div class="h3">最新幾局</div>
-    <ul class="feed">${feed.map(i => `<li data-u="${G.u[i]}" class="${S.sel === G.u[i] ? 'on' : ''}"><span class="t">${fmtClock(e.start + G.t[i])}</span><span class="n">${esc(userName(G.u[i]))}</span><span class="d${G.d[i] >= BIG ? ' big' : ''}">+${num(G.d[i])}</span><span class="r">#${G.r[i]}</span></li>`).join('') || '<li><span class="t">—</span><span class="n">還沒有紀錄</span></li>'}</ul>
+    <ul class="feed">${feed.map(i => `<li data-u="${G.u[i]}" class="${S.sel === G.u[i] ? 'on' : ''}"><span class="t" title="${esc(LOCAL_TW ? '台服時間' : '台服時間 ' + fmtClockL(e.start + G.t[i]))}">${fmtClock(e.start + G.t[i])}</span><span class="n">${esc(userName(G.u[i]))}</span><span class="d${G.d[i] >= BIG ? ' big' : ''}">+${num(G.d[i])}</span><span class="r">#${G.r[i]}</span></li>`).join('') || '<li><span class="t">—</span><span class="n">還沒有紀錄</span></li>'}</ul>
     <div class="h3">近 24 小時最勤</div>
     <ul class="board">${st.busiest.map(([u, n], k) => `<li data-u="${u}" class="${S.sel === u ? 'on' : ''}"><span class="k">${k + 1}</span><span class="n">${esc(userName(u))}</span><span class="v">${num(n)}<small>局</small></span></li>`).join('')}</ul>
     <div class="h3">近 24 小時最猛</div>
     <ul class="board">${st.strongest.map(([u, v], k) => `<li data-u="${u}" class="${S.sel === u ? 'on' : ''}"><span class="k">${k + 1}</span><span class="n">${esc(userName(u))}</span><span class="v">${wan(v)}</span></li>`).join('')}</ul>
-    ${st.big >= 0 ? `<div class="note">近 24 小時最大的一局：${esc(userName(G.u[st.big]))} 在 ${fmtClock(e.start + G.t[st.big])} 的 +${num(G.d[st.big])}（當時第 ${G.r[st.big]} 名）。</div>` : ''}`;
+    ${st.big >= 0 ? `<div class="note">近 24 小時最大的一局：${esc(userName(G.u[st.big]))} 在 ${fmtClockL(e.start + G.t[st.big])} 的 +${num(G.d[st.big])}（當時第 ${G.r[st.big]} 名）。</div>` : ''}`;
 }
 panel.addEventListener('click', e => { const li = e.target.closest('[data-u]'); if (!li) return; selectPlayer(+li.dataset.u); });
 
@@ -674,7 +676,7 @@ function renderPlayer() {
     <div class="hist">${p.bins.map((v, k) => `<i style="height:${Math.max(2, v / mxBin * 100)}%" data-l="${k === 9 ? '6.3萬+' : k === 0 ? '0' : k === 5 ? '3.5萬' : ''}" title="${k === 9 ? '6.3 萬以上' : (k * .7).toFixed(1) + '–' + ((k + 1) * .7).toFixed(1) + ' 萬'}：${v} 局"></i>`).join('')}</div>
     <div class="h3" style="margin-top:26px">作息分段 <span class="tiny" style="margin-left:auto">${p.sessions.length} 段 · 間隔逾 30 分鐘即分段</span></div>
     <svg class="sess" viewBox="0 0 100 28" preserveAspectRatio="none">${sess}</svg>
-    <div class="note">最長連打 ${fmtDur(p.longest.b - p.longest.a)}（${p.longest.n} 局、${wan(p.longest.ep)}）${p.rest ? '，最長休息 ' + fmtDur(p.rest) + '（' + fmtDate(e.start + p.restAt) + ' ' + fmtClock(e.start + p.restAt) + ' 起）' : ''}。</div>
+    <div class="note">最長連打 ${fmtDur(p.longest.b - p.longest.a)}（${p.longest.n} 局、${wan(p.longest.ep)}）${p.rest ? '，最長休息 ' + fmtDur(p.rest) + '（' + fmtDate(e.start + p.restAt) + ' ' + fmtClockL(e.start + p.restAt) + ' 起）' : ''}。</div>
     <div class="h3">名次軌跡</div>
     <svg class="spark" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 0H100M0 50H100M0 100H100" stroke="${rgba(colors.gold, .25)}" stroke-width=".4" fill="none"/><path d="${path}" fill="none" stroke="${colors['gold-2']}" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>
     <div class="tiny" style="display:flex;justify-content:space-between;margin-top:4px"><span>${fmtDate(e.start + first)} ${fmtClock(e.start + first)}</span><span>第 1 名在上</span><span>${fmtDate(e.start + last)} ${fmtClock(e.start + last)}</span></div>
@@ -691,7 +693,7 @@ function renderPlayer() {
 function setT(t, silent) { S.T = Math.max(0, Math.min(S.live ? liveT() : span(), t)); onTimeChanged(silent); dirty = true; kick(); }
 let panelTimer = 0;
 function onTimeChanged(throttle) {
-  const upd = () => { $('#tnow').textContent = S.meta ? fmtDate(S.meta.start + S.T) + ' ' + fmtClock(S.meta.start + S.T) : '—'; $('#tday').textContent = '第 ' + dayIndex(S.meta.start + S.T) + ' 天' + (S.live && Math.abs(S.T - liveT()) < 30 ? ' · 現在' : ''); $('#ph').style.left = (S.T / span() * 100) + '%'; drawScrub(); if (!mobile() || S.panelOpen) renderPanel(); if (S.sel != null && playerBox.classList.contains('on')) renderPlayer(); };
+  const upd = () => { $('#tnow').textContent = S.meta ? fmtDate(S.meta.start + S.T) + ' ' + fmtClockL(S.meta.start + S.T) : '—'; $('#tday').textContent = '第 ' + dayIndex(S.meta.start + S.T) + ' 天' + (S.live && Math.abs(S.T - liveT()) < 30 ? ' · 現在' : ''); $('#ph').style.left = (S.T / span() * 100) + '%'; drawScrub(); if (!mobile() || S.panelOpen) renderPanel(); if (S.sel != null && playerBox.classList.contains('on')) renderPlayer(); };
   if (!throttle) { upd(); return; }
   if (!panelTimer) panelTimer = setTimeout(() => { panelTimer = 0; upd(); }, 180);
 }
@@ -752,7 +754,7 @@ cv.addEventListener('dblclick', e => { e.preventDefault(); clearTimeout(clickTim
 function rhythmHit(mx, my) { const gm = rhythmGeom; if (!gm) return null; const h = Math.floor((mx - gm.ox) / gm.cw), d = Math.floor((my - gm.oy) / gm.ch); if (h < 0 || h >= 24 || d < 0 || d >= gm.rows) return null; return { d, h, g: gm.g }; }
 const tip = $('#tip');
 function placeTip(x, y) { const w = tip.offsetWidth, h = tip.offsetHeight; let L = x + 18, T = y + 18; if (L + w > W - 10) L = x - w - 14; if (T + h > H - 10) T = y - h - 14; tip.style.left = L + 'px'; tip.style.top = T + 'px'; }
-function showTip(i, x, y) { if (mobile()) return; tip.innerHTML = `${esc(userName(G.u[i]))}<small>${fmtDate(S.meta.start + G.t[i])} ${fmtClock(S.meta.start + G.t[i])} · +${num(G.d[i])} · 第 ${G.r[i]} 名</small>`; tip.classList.add('on'); placeTip(x, y); }
+function showTip(i, x, y) { if (mobile()) return; tip.innerHTML = `${esc(userName(G.u[i]))}<small>${fmtDate(S.meta.start + G.t[i])} ${fmtClockL(S.meta.start + G.t[i])} · +${num(G.d[i])} · 第 ${G.r[i]} 名</small>`; tip.classList.add('on'); placeTip(x, y); }
 function showTipRhythm(c, x, y) { if (mobile()) return; const n = c.g.cnt[c.d][c.h], v = c.g.ep[c.d][c.h]; tip.innerHTML = `第 ${c.d + 1} 天 · ${pad2(c.h)}:00–${pad2((c.h + 1) % 24)}:00<small>${num(n)} 局 · ${wan(v)}${n ? ' · 每局 ' + num(v / n) : ''}</small>`; tip.classList.add('on'); placeTip(x, y); }
 function hideTip() { tip.classList.remove('on'); }
 

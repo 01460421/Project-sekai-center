@@ -1005,7 +1005,13 @@ function doAct(act, d, el) {
   if (act === 'plshuf') return playList(list, 0, true);
   if (act === 'plfrom') return playList(list, +d.i);
   if (act === 'plren') return askName(pl.name, name => { if (!name) return; pl.name = name.slice(0, 30); savePls(pls); rerender(); });
-  if (act === 'pldel') { if (!confirm(tr('刪除「{0}」？').replace('{0}', pl.name))) return; savePls(pls.filter(x => x.id !== pl.id)); plView = null; return rerender(); }
+  if (act === 'pldel') {
+    if (!confirm(tr('刪除「{0}」？').replace('{0}', pl.name))) return;
+    const before = pls.map(x => Object.assign({}, x, { ids: x.ids.slice() }));   // 刪掉後幾秒內可以按提示上的「復原」
+    savePls(pls.filter(x => x.id !== pl.id)); plView = null; rerender();
+    if (A && A._toastUndo) A._toastUndo(tr('已刪除「{0}」').replace('{0}', pl.name), () => { savePls(before); plView = pl.id; rerender(); }, 8000);
+    return;
+  }
   if (act === 'pladd') return pick(tr('加到「{0}」').replace('{0}', pl.name), id => { addToPl(pl.id, [+id]); rerender(); });
   if (act === 'pladdcur') { const s = curSong(); if (s) { addToPl(pl.id, [s.id]); rerender(); } return; }
   const i = +d.i, ids = pl.ids.filter(id => songById(id));

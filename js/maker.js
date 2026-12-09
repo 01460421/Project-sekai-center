@@ -224,7 +224,7 @@ export function makerMembers() {
       onScShuffle: () => this.scSet({ bg: 'draw', seed: (this.state.sc.seed * 31 + 7) % 100000 }),
       onScBgImg: () => this.scSet({ bg: 'img' }),
       onScSample: () => this.scSample(),
-      onScReset: () => { this._sc.jacket = null; this._sc.logo = null; this._sc.song = null; this.scSet(Object.assign(SC_DEF(), { lang: this.state.sc.lang, imgV: this.state.sc.imgV + 1 })); },
+      onScReset: () => { const k = { j: this._sc.jacket, l: this._sc.logo, s: this._sc.song }, prev = this.state.sc; setTimeout(() => this._toastUndo('已全部重設', () => { Object.assign(this._sc, { jacket: k.j, logo: k.l, song: k.s }); this.scSet(Object.assign({}, prev, { imgV: this.state.sc.imgV + 1 })); }, 8000), 0); this._sc.jacket = null; this._sc.logo = null; this._sc.song = null; this.scSet(Object.assign(SC_DEF(), { lang: this.state.sc.lang, imgV: this.state.sc.imgV + 1 })); },
       onScSave: () => this.scExport('save'),
       onScCopy: () => this.scExport('copy'),
       onScDragOver: e => { e.preventDefault(); e.currentTarget.style.outline = '3px solid var(--accent)'; },
@@ -503,6 +503,8 @@ export function makerMembers() {
       onCpDemo: () => this.cpDemo(),
       onCpReset: () => { Object.assign(C, { score: null, chart: null, song: null, jacket: null, custom: false, diff: '', level: 0, officialNotes: 0, drawKey: '' }); this.cpSet({ songId: 0, q: '', warn: '', susName: '', v: this.state.cp.v + 1 }); },
       onCpPng: () => this.cpExport('image/png'),
+      cpExs: String(cp.exs || 1), cpExt: !!cp.ext,
+      onCpExs: e => this.cpSet({ exs: +e.target.value }),
       // 同一份譜面到「全模擬譜面預覽」即時播放（自己上傳的譜面把原文交過去）
       onCpSim: () => { if (C.custom && C.text) this._csPend = { text: C.text, title: C.title }; this.go('chartsim', { patch: { csSong: C.song && !C.custom ? C.song.id : 0, csDiff: C.song && !C.custom ? C.diff : '' } }); },
       onCpJpg: () => this.cpExport('image/jpeg'),
@@ -587,10 +589,16 @@ export function makerMembers() {
     C.drawKey = ''; this.cpRedraw(); return true;
   },
   cpDemo() { this.cpLoadSus(DEMO, { title: '範例譜面', artist: 'SEKAI 資源中心', diff: 'master' }); this.cpSet({ q: '', susName: '' }); this._toast('這是手寫的小段範例，各種音符都有一個'); },
+  /* 匯出：另開一張畫布照目前設定重畫（倍率 cp.exs＝1／2；cp.ext＝透明背景，只拿掉外圍底色，譜面欄本身保留深色才看得清楚；JPG 沒有透明） */
   cpExport(type) {
-    const cv = this._cpCanvas, C = this._cp; if (!cv || !C.score) { this._toast('還沒有譜面'); return; }
-    const name = (C.song ? 'chart-' + C.song.id + '-' + C.diff : 'chart-' + (C.title || 'custom').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40)) + (type === 'image/jpeg' ? '.jpg' : '.png');
-    try { cv.toBlob(b => { if (!b) { this._toast('匯出失敗'); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); this._toast('已下載 ' + name); }, type, .92); }
+    const C = this._cp, cp = this.state.cp; if (!this._cpCanvas || !C.score) { this._toast('還沒有譜面'); return; }
+    const jpg = type === 'image/jpeg', sc = +cp.exs === 2 ? 2 : 1, tr = !jpg && !!cp.ext;
+    const name = (C.song ? 'chart-' + C.song.id + '-' + C.diff : 'chart-' + (C.title || 'custom').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40)) + (sc > 1 ? '-2x' : '') + (tr ? '-transparent' : '') + (jpg ? '.jpg' : '.png');
+    const cv = document.createElement('canvas'), keep = this._cpCanvas, mpos = C.mpos;
+    this._cpCanvas = cv; C.exp = { s: sc, tr };
+    try { this.cpRender(); } finally { this._cpCanvas = keep; C.exp = null; C.mpos = mpos; }
+    const short = sc > 1 && cv.width < (C.cvW || 0) * 1.9;   // 太大被縮回去（瀏覽器畫布面積上限）
+    try { cv.toBlob(b => { if (!b) { this._toast('匯出失敗（圖太大，試試 1x 或 JPG）'); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); this._toast(short ? '譜面太長，已縮到瀏覽器能畫的最大尺寸：{0}×{1}'.replace('{0}', cv.width).replace('{1}', cv.height) : '已下載 ' + name, 3600); cv.width = cv.height = 0; }, type, .92); }
     catch (e) { this._toast('匯出失敗'); }
   },
 
@@ -615,14 +623,16 @@ export function makerMembers() {
     for (let i = 0; i < ms.length; i += cp.mpc) { const part = ms.slice(i, i + cp.mpc); cols.push({ ms: part, t0: part[0].start, t1: part[part.length - 1].start + part[part.length - 1].len }); }
     const span = Math.max(...cols.map(c => c.t1 - c.t0)), colH = span * BH / sc.tpb, CW = GL + NL * LW + GR, laneW = NL * LW, k = BH / sc.tpb;
     const W = PAD * 2 + cols.length * CW + (cols.length - 1) * GAP, H = HEAD + 18 + colH + 30 + FOOT_H;
-    const SC = Math.min(1, Math.sqrt(16e6 / (W * H)));
+    /* 匯出（C.exp）時照倍率放大；面積上限：iOS 約 16M 像素，其他瀏覽器放寬到 64M、單邊 32000 */
+    const X = C.exp, ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const SC = X ? Math.min(X.s, Math.sqrt((ios ? 16e6 : 64e6) / (W * H)), 32000 / W, 32000 / H) : Math.min(1, Math.sqrt(16e6 / (W * H)));
     cv.width = Math.round(W * SC); cv.height = Math.round(H * SC);
     ctx.setTransform(SC, 0, 0, SC, 0, 0);
     // 記下畫布大小（閱讀模式的縮放要用）與每小節的位置（跳到第 N 小節用）；大小變了就重算一次樣式
-    if (C.cvW !== cv.width || C.cvH !== cv.height) { C.cvW = cv.width; C.cvH = cv.height; setTimeout(() => this.setState({ cpDim: cv.width + 'x' + cv.height }), 0); }
+    if (!X && (C.cvW !== cv.width || C.cvH !== cv.height)) { C.cvW = cv.width; C.cvH = cv.height; setTimeout(() => this.setState({ cpDim: cv.width + 'x' + cv.height }), 0); }
     C.mpos = [];
     const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#191c30'); g.addColorStop(1, '#141726');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    if (!(X && X.tr)) { ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
     /* 標頭 */
     { const jx = PAD, jy = 22, js = 130;
       rr(jx, jy, js, js, 12); ctx.fillStyle = '#2a2f4a'; ctx.fill();

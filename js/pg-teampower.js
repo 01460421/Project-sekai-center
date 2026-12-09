@@ -255,7 +255,9 @@ export function pgTeampowerMembers() {
         },
         onTpReset: () => {
           try { if (!confirm('要清空五格的卡，並把區域道具、大門、玩偶、角色等級改回預設嗎？')) return; } catch (er) {}
+          const prev = t();
           this.tpSet({ slots: [null, null, null, null, null], area: {}, gate: {}, doll: {}, rank: {} }, { tpPick: -1, tpMsg: '' });
+          this._toastUndo('已清空隊伍與加成設定', () => this.tpSet({ slots: prev.slots, area: prev.area, gate: prev.gate, doll: prev.doll, rank: prev.rank }), 8000);
         },
       });
     },

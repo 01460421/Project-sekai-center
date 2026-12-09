@@ -11,8 +11,10 @@
         </div>
         <div class="c3-tools">
           <button type="button" class="set-btn" onClick="{{ onC3 }}" data-act="reset">重設視角</button>
-          <button type="button" class="set-btn" onClick="{{ onC3 }}" data-act="arms">{{ c3ArmsLabel }}</button>
+          <!-- 姿勢：轉手臂骨架（js/cos3d.js 的 POSES）；三視圖：正、側、背三張排成一張 PNG，倍率與底色照旁邊兩個選單 -->
+          <select class="c3-sel" style="min-height:40px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font:inherit;font-size:13px" aria-label="姿勢" value="{{ c3Pose }}" onChange="{{ onC3Pose }}" sc-options="{{ c3PoseOpts }}"></select>
           <button type="button" class="set-btn" onClick="{{ onC3 }}" data-act="shot">存成圖片</button>
+          <button type="button" class="set-btn" onClick="{{ onC3 }}" data-act="sheet" title="正面、側面、背面三張排成一張 PNG">存三視圖</button>
           <!-- 輸出倍率（離屏重畫成 2x／4x）與底色（透明／白／綠幕） -->
           <select class="c3-sel" style="min-height:40px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font:inherit;font-size:13px" aria-label="輸出倍率" value="{{ c3Scale }}" onChange="{{ onField }}" data-k="c3Scale" sc-options="{{ c3ScaleOpts }}"></select>
           <select class="c3-sel" style="min-height:40px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font:inherit;font-size:13px" aria-label="圖片背景" value="{{ c3Bg }}" onChange="{{ onField }}" data-k="c3Bg" sc-options="{{ c3BgOpts }}"></select>

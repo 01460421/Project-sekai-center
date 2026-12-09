@@ -78,6 +78,10 @@ npx wrangler secret put GMAIL_SENDER           # 寄信的 Gmail 地址，例如
 
 選用：`MAIL_DAILY_CAP`（`[vars]`，每日上限，預設 Gmail 450／Resend 95）。
 
+每週摘要信（`src/weekly.js`）：使用者在「我的帳號 → 提醒設定」另外勾了「每週摘要」才寄（預設不勾），台灣時間週一 10:00 起寄、每人每週一封，週一寄不完就週二、週三接著寄。
+每天最多 `MAIL_WEEKLY_CAP` 封（`[vars]`，預設 100），而且全站當天已寄的數量要比 `MAIL_DAILY_CAP` 少 60 封以上才寄，留給偵測通知與驗證信。
+客服回覆的 Email 也一樣要本人另外勾「客服回覆」才寄（`mail_prefs.opt_in`）。
+
 不需要跑 migration：`mail_prefs` 表由 Worker 第一次用到時自己建立。
 
 ### 5. 確認
