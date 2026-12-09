@@ -64,7 +64,7 @@ class Component extends DCLogic {
               ['Team-Haruki', 'https://github.com/Team-Haruki', '日服 master 收集、API 代理與劇情播放器等開源專案']]],
   ];
   JP_RES_NOTE = '要讀帳號資料的個人化功能（Haruki、Moesekai 的「我的卡」等）需要透過代理或抓包模組上傳，使用前請先看遊戲使用條款。官方 2026/4/27 公告：5/5 起使用非官方製譜 App 可能被禁止參加官方大賽與活動。';
-  SRV_JP = ['jpnow', 'wl3', 'wl3pow', 'news', 'rank', 'analysis', 'shop', 'borderdb', 'lookup', 'wlsup', 'collect', 'event', 'evinfo', 'calendar', 'gacha', 'lives', 'story', 'distrib', 'bonuscards', 'fixtures', 'mstalk', 'cardlib', 'cards', 'chars', 'materials', 'comics', 'ost', 'songs', 'sched', 'haruki', 'rate', 'art', 'skillmult', 'dolls', 'gachasim', 'bdayparty', 'teampower', 'wallpaper'];
+  SRV_JP = ['jpnow', 'wl3', 'wl3pow', 'news', 'rank', 'analysis', 'shop', 'borderdb', 'lookup', 'wlsup', 'collect', 'event', 'evinfo', 'calendar', 'gacha', 'lives', 'story', 'distrib', 'bonuscards', 'fixtures', 'mstalk', 'cardlib', 'cards', 'chars', 'materials', 'comics', 'ost', 'songs', 'sched', 'haruki', 'rate', 'art', 'skillmult', 'dolls', 'gachasim', 'bdayparty', 'teampower', 'wallpaper', 'twpend'];
   SRV_TW_ONLY = [];
   /* 日服模式照樣能用、但資料是台服的頁面：頁首提示一行，不擋也不跳走（日服的曲庫係數與譜面定數還沒有自己的版本） */
   SRV_TW_DATA = { b30: 'B30 的譜面定數是台服的：日服獨有或較新的譜面可能還沒有。' };
@@ -97,7 +97,7 @@ class Component extends DCLogic {
     this.setState({ lang: v, langHint: '' });
     if (v === 'zh-TW' && !this._i18n) return;
     try {
-      if (!this._i18n) this._i18n = await import('./js/i18n.js?v=92a89b7be1');
+      if (!this._i18n) this._i18n = await import('./js/i18n.js?v=6ade3b887a');
       /* 英文、日文的全站詞典（各約一兩百 KB）只有選了那個語言才下載 */
       const DICTS = { en: () => import(scData('i18n-en.js')), ja: () => import(scData('i18n-ja.js')) };
       let dict = null;
@@ -292,6 +292,7 @@ class Component extends DCLogic {
     event:    ['活動總覽', '本期活動一頁看完：倒數、我的名次、榜線預測、當期卡池、加成卡與劇情'],
     evinfo:   ['活動資料', '任一期活動的時程、加成屬性與角色、活動卡（抽卡／活動商店）、排名獎勵，WL 章節與嘉年華隊伍'],
     jpnow:    ['日服現況', '日服目前的版本、進行中的活動與即時榜線、開放中的卡池、新曲，以及網路上的日服資源'],
+    twpend:   ['台服尚未實裝', '日服已有、台服還沒有的歌曲、卡片與活動（含活動劇情），依預測的台服上線時間排序：台服已排定、排程預測或日服加一年'],
     sched:    ['排程預測', '台服照日服同一天加一年、日服照自己的年度排程：未來活動與卡池的預測時間（含日服還沒公布的），逐期回測命中率與延遲歷史'],
     favs:     ['收藏與待辦', '星號收藏的卡片、角色、家具、歌曲與卡池，加上還沒做完的事：跑榜目標、豆森缺的家具、未讀通知'],
     calendar: ['卡池與活動日曆', '卡池開放期間（台服預測時間）'],
@@ -382,7 +383,7 @@ class Component extends DCLogic {
   NAV_SECTIONS = [
     ['今天', [['home', '首頁', '#4ad1e8', []], ['favs', '收藏與待辦', '#ffd94d', ['notices']]]],
     ['活動', [['event', '活動總覽', '#ff9db4', ['evinfo', 'recap', 'jpnow']], ['rank', '排名與榜線', '#ffc46b', ['borderdb', 'analysis', 'accuracy', 'lookup']],
-              ['calendar', '時程與卡池', '#3ee0a8', ['gacha', 'sched', 'distrib', 'news', 'lives']], ['wl3', 'World Link', '#3f8cff', ['wl3pow', 'wlsup']], ['car', '車隊', '#9aa9ff', ['bot']]]],
+              ['calendar', '時程與卡池', '#3ee0a8', ['gacha', 'sched', 'twpend', 'distrib', 'news', 'lives']], ['wl3', 'World Link', '#3f8cff', ['wl3pow', 'wlsup']], ['car', '車隊', '#9aa9ff', ['bot']]]],
     ['圖鑑', [['cards', '卡片', '#7fb4f7', ['cardlib', 'art', 'bonuscards', 'skillmult']], ['chars', '角色與服裝', '#ff9db4', ['costumes', 'cos3d', 'collect']],
               ['songs', '歌曲', '#c39df2', ['ost', 'karaoke']], ['story', '劇情與漫畫', '#9aa9ff', ['comics']], ['fixtures', '豆森 MySekai', '#b8e561', ['mstalk', 'bdayparty', 'dolls']], ['materials', '素材與兌換', '#ffc46b', ['exchanges']]]],
     ['工具', [['calc', '計算中心', '#7fb4f7', ['deckpro', 'teampower']], ['gachasim', '抽卡與存石', '#c39df2', ['plan', 'shop']],
@@ -514,12 +515,13 @@ class Component extends DCLogic {
     analysis: ['./js/pg-analysis.min.js?v=5328f58533', 'pgAnalysisMembers', ['analysis'], ['analysis']],
     borderdb: ['./js/pg-borderdb.min.js?v=06f1dfbcb3', 'pgBorderdbMembers', ['border-db'], ['borderdb']],
     admin: ['./js/pg-admin.min.js?v=a9ccf8048f', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
-    calc: ['./js/pg-calc.min.js?v=66e39ef162', 'pgCalcMembers', ['calc'], ['calc']],
+    calc: ['./js/pg-calc.min.js?v=7a39c166ee', 'pgCalcMembers', ['calc'], ['calc']],
     gachasim: ['./js/pg-gachasim.min.js?v=e8af4e4282', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
     quiz: ['./js/pg-quiz.min.js?v=f1143484e5', 'pgQuizMembers', ['quiz'], ['guesswho', 'guessjacket']],
     teampower: ['./js/pg-teampower.min.js?v=9679813042', 'pgTeampowerMembers', ['teampower'], ['teampower']],
     wallpaper: ['./js/pg-wallpaper.min.js?v=a22e1503fb', 'pgWallpaperMembers', ['wallpaper'], ['wallpaper']],
     songs: ['./js/pg-songs.min.js?v=98a2566d58', 'pgSongsMembers', ['song-more'], ['songs']],   // 歌曲清單的常用篩選、練習清單、英文介面的英文曲名；歌曲詳情的同作曲家／同團（模板 song-more 等它，歌曲清單不擋）
+    twpend: ['./js/pg-twpend.min.js?v=68c92f884b', 'pgTwpendMembers', ['twpend'], ['twpend']],
     story: ['./js/pg-story.min.js?v=5a77c97704', 'pgStoryMembers', [], ['story']],   // 劇情閱讀器的時間線、生日一覽、區域對話預覽、分享網址（模板跟圖鑑共用 db-page，不擋模板）
   };
   get PM_TPL() { if (!this._pmT) { const T = this._pmT = {}; for (const k in this.PM) for (const t of this.PM[k][2]) (T[t] = T[t] || []).push(k); } return this._pmT; }
@@ -538,7 +540,7 @@ class Component extends DCLogic {
   }
   loadDisc() {
     if (this._discP) return this._discP;
-    this._discP = import('./js/discover.js?v=27ff91730b').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
+    this._discP = import('./js/discover.js?v=cbf82ff390').then(m => { Object.assign(this, m.discMembers.call(this)); this.setState({ discV: (this.state.discV || 0) + 1 }); })
       .catch(() => { this._discP = null; });
     return this._discP;
   }
@@ -3839,7 +3841,7 @@ class Component extends DCLogic {
   /* ---------- Haruki 專區（延後載入，程式在 js/haruki.js；組卡引擎另在 js/hk-deck-worker.js） ---------- */
   hzLoad() {
     if (!this._hzReady) {
-      this._hzReady = import('./js/haruki.js?v=67d88adcc6').then(m => { Object.assign(this, m.hzMembers.call(this)); this.setState({ hzReady: true }); this.hzInit(); return true; })
+      this._hzReady = import('./js/haruki.js?v=210a366ab6').then(m => { Object.assign(this, m.hzMembers.call(this)); this.setState({ hzReady: true }); this.hzInit(); return true; })
         .catch(e => { this._hzReady = null; this._toast('Haruki 專區載入失敗，請重新整理'); throw e; });
     } else if (this.state.hzReady && this.hzInit) this.hkSuiteMeta().then(meta => this.setState({ hzMeta: meta })).catch(() => {});
     return this._hzReady;
@@ -6582,7 +6584,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=ea5deb03d9').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=5c5bba37d8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=fb951136b2').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=5c5bba37d8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -7282,7 +7284,7 @@ class Component extends DCLogic {
     out.jnLiveAt = s.jnLiveAt ? '更新於 ' + fdt(s.jnLiveAt).split(' ')[1] + ' · 每 2 分鐘重抓（追蹤器約 10～20 秒更新一次）' : '讀取中…';
     /* 卡池：開放中與即將開放（常駐池建置時已排除） */
     const gaRow = g => ({ id: g[0], name: g[1], type: GTN[g[2]] || g[2], logo: this.ASSET + '/gacha/' + g[5] + '/logo/logo.webp',
-      when: fdt(g[3]) + '～' + fdt(g[4]), left: g[3] > now ? left(g[3] - now) + '後開放' : '剩 ' + left(g[4] - now),
+      when: fdt(g[3]) + '（' + jst(g[3]) + '）～' + fdt(g[4]) + '（' + jst(g[4]) + '）', left: g[3] > now ? left(g[3] - now) + '後開放' : '剩 ' + left(g[4] - now),
       soon: g[3] > now, pu: (g[6] || []).filter(c => c[5]).map(cardChip), hasPu: (g[6] || []).some(c => c[5]) });
     const ga = D.gachas || [];
     out.jnGaOpen = ga.filter(g => g[3] <= now && now < g[4]).sort((a, b) => (b[2] === 'ceil') - (a[2] === 'ceil') || a[4] - b[4]).map(gaRow);
@@ -9590,6 +9592,7 @@ class Component extends DCLogic {
       isWhatsNew: s.page === 'whatsnew', isUpdates: s.page === 'updates', ...(this.wnVals ? this.wnVals(s) : { wnLoading: true }),   // 功能介紹／更新紀錄：js/whatsnew.js（進頁才載）
       isCollect: s.page === 'collect', isGachaSim: s.page === 'gachasim',
       isTeamPower: s.page === 'teampower', ...(this.pgTeampowerVals ? this.pgTeampowerVals(s) : {}),
+      isTwpend: s.page === 'twpend', ...(this.pgTwpendVals ? this.pgTwpendVals(s) : {}),   // 台服尚未實裝（page=twpend）：js/pg-twpend.js（進頁才載）
       isWallpaper: s.page === 'wallpaper', ...(this.pgWallpaperVals ? this.pgWallpaperVals(s) : {}),   // 桌布專區（page=wallpaper）：js/pg-wallpaper.js（進頁才載），畫法在 js/wallart.js   // 組隊綜合力與倍率（page=teampower）：js/pg-teampower.js（進頁才載）
       isAccount: s.page === 'account',
       ...(() => {
