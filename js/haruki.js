@@ -906,7 +906,16 @@ export function hzMembers() {
   /* 計算中心「從 Haruki 帶入目前隊伍」：用引擎算遊戲裡目前那一隊在進行中活動的綜合力、加成與實效技能。
      日服的編組詳情（別人的公開資料）也走這裡：帶 suite 與 key 進來，不碰專區匯入的那份 */
   async hzTeamStats(live, suiteArg, key) {
-    const suite = suiteArg || await this.hzSuite().catch(() => null);
+    let suite = suiteArg || await this.hzSuite().catch(() => null);
+    /* 這台瀏覽器還沒在 Haruki 專區匯入：改讀目前伺服器（台服或日服）綁定的 Player ID 在工具箱的公開資料 */
+    if (!suiteArg && (!suite || !Array.isArray(suite.userCards))) {
+      const uid = this.hkUidFrom(this.state.pid), sv = this.SRV === 'jp' ? '日服' : '台服';
+      if (!/^\d{6,20}$/.test(uid)) throw new Error(this.fmt('先在 Haruki 專區匯入，或在設定綁定你的{0}玩家 ID（工具箱要開啟公開 API）', sv));
+      this.setState({ hkTeamMsg: this.fmt('向 Haruki 讀取{0} {1} 的公開資料…', sv, uid) });
+      try { suite = this.hkNormalize(await this.hkPublic('suite', uid, this.SRV), uid); }
+      catch (e) { throw new Error(e && e.message === 'not_public' ? this.fmt('Haruki 沒有{0} {1} 的公開資料：先在 Haruki 專區匯入，或在工具箱把這個帳號設成「允許公開 API」', sv, uid) : this.fmt('讀取失敗：{0}', (e && e.message) || '原因不明')); }
+      key = 'pub:' + this.SRV + ':' + uid + ':' + (suite.upload_time || suite.uploadTime || '');
+    }
     if (!suite || !Array.isArray(suite.userCards)) throw new Error('先在 Haruki 專區或我的帳號讀取你的遊戲資料');
     const cur = hzCurrentDeck(suite);
     if (cur.length !== 5) throw new Error('遊戲資料裡找不到目前隊伍');

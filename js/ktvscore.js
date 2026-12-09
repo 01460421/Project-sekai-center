@@ -154,6 +154,9 @@ const CSS = `
 .ktv-track canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ktv-score{position:absolute;right:10px;top:6px;font:800 22px/1 var(--font-num,var(--font-mono,ui-monospace,monospace));text-shadow:0 2px 8px rgba(0,0,0,.6);pointer-events:none}
 .ktv-score small{font-size:11px;font-weight:700;opacity:.7;margin-left:2px}
+.ktv-pb{position:absolute;left:10px;top:8px;font:700 11px/1.2 var(--font-num,var(--font-mono,ui-monospace,monospace));color:#fff;opacity:.75;text-shadow:0 1px 4px rgba(0,0,0,.6);pointer-events:none}
+.ktv-best{margin-top:6px;font-size:12.5px;font-weight:700;color:var(--text-2)}
+.ktv-best.new{color:#e2a400}
 .ktv-combo{position:absolute;left:10px;top:7px;font-weight:800;font-size:12px;letter-spacing:.04em;color:#ffd84d;text-shadow:0 2px 8px rgba(0,0,0,.6);pointer-events:none}
 .ktv-combo b{font-size:20px;margin-right:3px;font-family:var(--font-num,var(--font-mono,ui-monospace,monospace))}
 .ktv-pop{position:absolute;top:30px;left:78%;transform:translateX(-50%);font-weight:900;font-size:17px;font-style:italic;letter-spacing:.03em;white-space:nowrap;pointer-events:none;opacity:0;text-shadow:0 2px 10px rgba(0,0,0,.65)}
@@ -219,6 +222,17 @@ export async function preferBuiltIn(s, md = typeof navigator !== 'undefined' ? n
   } catch (e) { return { s }; }
 }
 
+/* 歷史最佳分數：每首歌（曲目 id＋演唱版本）各留最高的一次，存在這台瀏覽器（localStorage sekai-ktv-best） */
+const BK = 'sekai-ktv-best';
+const bestAll = () => { try { const v = JSON.parse(localStorage.getItem(BK) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } };
+const bestKey = s => s && (s.id || s.title) ? (s.id || s.title) + '|' + (s.ver || '') : '';
+export function bestOf(s) { const k = bestKey(s); return k ? bestAll()[k] || null : null; }
+export function bestSave(s, r) {
+  const k = bestKey(s); if (!k) return { prev: null, isNew: false };
+  const all = bestAll(), prev = all[k] || null, isNew = !prev || r.score > prev.score;
+  if (isNew) { all[k] = { score: r.score, rank: r.rank, at: Date.now() }; try { localStorage.setItem(BK, JSON.stringify(all)); } catch (e) {} }
+  return { prev, isNew };
+}
 export function createScorer(o) {
   const tr = o.tr || (x => x), host = o.host, ac = o.ac, audio = o.audio;
   if (!document.getElementById('ktv-css')) { const st = document.createElement('style'); st.id = 'ktv-css'; st.textContent = CSS; document.head.appendChild(st); }
@@ -235,7 +249,7 @@ export function createScorer(o) {
   const renderTrack = () => {
     show(`<div class="ktv">
       <div class="ktv-track"><canvas aria-hidden="true"></canvas>
-        <div class="ktv-combo"></div><div class="ktv-score" aria-live="off">0<small>${esc(tr('分'))}</small></div>
+        <div class="ktv-combo"></div><div class="ktv-score" aria-live="off">0<small>${esc(tr('分'))}</small></div>${(() => { const b = bestOf(o.song ? o.song() : null); return b ? `<div class="ktv-pb">${esc(tr('最佳 {0}').replace('{0}', b.score))}</div>` : ''; })()}
         <div class="ktv-pop" aria-hidden="true"></div><div class="ktv-msg"></div></div>
       <div class="ktv-bar"><span class="ktv-lv" title="${esc(tr('麥克風音量'))}"><i></i></span><span class="ktv-hint">${esc(tr('建議戴耳機，不然麥克風會收到喇叭的聲音'))}</span>
         <button type="button" class="ktv-btn" data-k="stop">${esc(tr('結束並結算'))}</button></div></div>`);
@@ -393,13 +407,19 @@ export function createScorer(o) {
   /* ---- 結算 ---- */
   const COMMENT = { S: '完美！這首你就是主唱', A: '很穩！再練幾次就能衝 S', B: '不錯喔，音準再抓緊一點會更好', C: '多聽幾遍原曲、跟著哼，會越唱越準' };
   let result = null;
+  const bestHtml = r => {
+    if (!r.best) return '';
+    const p = r.best.prev, d = p ? new Date(p.at) : null, when = d ? (d.getMonth() + 1) + '/' + d.getDate() : '';
+    if (r.best.isNew) return `<div class="ktv-best new">${esc(p ? tr('新紀錄！之前最佳 {0} 分（{1}）').replace('{0}', p.score).replace('{1}', when) : tr('第一次唱這首，已記下最佳分數'))}</div>`;
+    return `<div class="ktv-best">${esc(tr('歷史最佳 {0} 分（{1}，{2}）').replace('{0}', p.score).replace('{1}', p.rank).replace('{2}', when))}</div>`;
+  };
   const renderResult = () => {
     const r = result, s = o.song ? o.song() : {};
     const n = r.c.perfect + r.c.great + r.c.good + r.c.miss, part = n ? Math.round(100 * r.c.sung / n) : 0;
     const cmt = part < 35 ? tr('大部分時間沒聽到你的聲音：麥克風靠近一點、大聲唱出來') : tr(COMMENT[r.rank]);
     show(`<div class="ktv-res" role="region" aria-label="${esc(tr('唱歌評分結果'))}">
       <div class="ktv-top"><div class="ktv-rank r-${r.rank}" aria-label="${esc(tr('評級'))} ${r.rank}">${r.rank}</div>
-        <div class="ktv-sum"><div class="ktv-song">${esc(s.title || '')}${s.ver ? ' · ' + esc(s.ver) : ''}</div><div class="ktv-total">${r.score}<small>${esc(tr('分'))}</small></div><div class="ktv-cmt">${esc(cmt)}</div></div></div>
+        <div class="ktv-sum"><div class="ktv-song">${esc(s.title || '')}${s.ver ? ' · ' + esc(s.ver) : ''}</div><div class="ktv-total">${r.score}<small>${esc(tr('分'))}</small></div><div class="ktv-cmt">${esc(cmt)}</div>${bestHtml(r)}</div></div>
       <div class="ktv-stats">
         <div><b>${r.c.perfect}</b><span>Perfect</span></div><div><b>${r.c.great}</b><span>Great</span></div><div><b>${r.c.good}</b><span>Good</span></div><div><b>${r.c.miss}</b><span>Miss</span></div>
         <div><b>${r.maxCombo}</b><span>${esc(tr('最高連擊'))}</span></div><div><b>${part}%</b><span>${esc(tr('參與度'))}</span></div></div>
@@ -597,6 +617,7 @@ export function createScorer(o) {
       if (showResult && was && n >= 8) {
         const score = Math.round(totalOf(cnt));
         result = { score, rank: rankOf(score), c: Object.assign({}, cnt), maxCombo };
+        try { result.best = bestSave(o.song ? o.song() : null, result); } catch (e) {}
         renderResult();
       } else if (showResult === true && was) showErr(tr('唱的時間太短，這次不計分。播放歌曲、跟著歌詞唱，唱完或按「結束並結算」就會出成績。'));
       else close();

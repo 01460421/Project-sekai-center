@@ -113,6 +113,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 tools/build-jp-now.py || echo "日服現況重算失敗,本輪略過"
+      # 「台服尚未實裝」總覽：日服有、台服還沒有的歌曲／卡片／活動與預測台服上線時間（讀上面重算好的排程預測；日服 master 同一份快取）
+      - name: 台服尚未實裝(data/tw-pending.js)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/build-tw-pending.py || echo "台服尚未實裝清單重算失敗,本輪略過"
       # WL3 綜合力計算器：各期總合力上限、滿配候選隊、卡片三維、區域道具每級加成（日服 master 同一份快取；台服上限讀 Haruki 台服 master）
       - name: WL3 綜合力計算器資料(data/wl3-power.js)
         env:
@@ -139,7 +144,7 @@ jobs:
       # 只提交資料檔；版本戳在 rebase 到最新 main 之後才重算（見 tools/commit-data.sh），
       # 取樣期間 main 有新提交也不會在 app.html / app.min.js 上撞衝突。
       - name: 提交變更
-        run: bash tools/commit-data.sh "商城/定數資料 $(date -u '+%Y-%m-%d')" data/billing.js data/b30-consts.js data/borders-db.js data/sekai-data.js data/border-model.json data/border-accuracy.json tools/border_model/finals.json data/skill-table.js data/gacha-pickups.js data/event-info.js data/schedule-forecast.js data/jp-now.js data/gachas-jp.js data/gacha-pickups-jp.js data/event-info-jp.js data/billing-jp.js data/borders-db-jp.js tools/border_model/jp-finals.json data/gachasim-jp.js data/wl3-power.js data/wl3-zone.js data/card-chara.js
+        run: bash tools/commit-data.sh "商城/定數資料 $(date -u '+%Y-%m-%d')" data/billing.js data/b30-consts.js data/borders-db.js data/sekai-data.js data/border-model.json data/border-accuracy.json tools/border_model/finals.json data/skill-table.js data/gacha-pickups.js data/event-info.js data/schedule-forecast.js data/jp-now.js data/tw-pending.js data/gachas-jp.js data/gacha-pickups-jp.js data/event-info-jp.js data/billing-jp.js data/borders-db-jp.js tools/border_model/jp-finals.json data/gachasim-jp.js data/wl3-power.js data/wl3-zone.js data/card-chara.js
 
       # 上面「重擬榜線預測模型」失敗的話,其他資料都已照常提交了,這裡才把 job 弄成紅的,摘要頁也看得到原因。
       - name: 榜線模型重擬失敗就讓 job 變紅
