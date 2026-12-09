@@ -124,48 +124,71 @@
         </div>
       </div>
 
-      <!-- Email 通知（值與處理函式在 js/mailset.js；後端 worker/src/mailprefs.js）。站方沒接寄信服務時整張卡不顯示，
-           改由下方「偵測訂閱」的 wMailOff 說明不會寄 Email -->
-      <sc-if value="{{ msReady }}">
-        <div id="ac-mail" style="border:1px solid var(--border);border-radius:var(--r-lg);padding:17px 19px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:13px;scroll-margin-top:70px">
-          <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:4px">Email 通知</div>
-          <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-bottom:11px">偵測訂閱、排程提醒成立時，除了站內「通知」頁，也可以寄一封信給你。每封信都附一鍵取消連結；信箱只用來寄通知，不會顯示給其他人。</div>
-          <div role="status" style="display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:var(--r-md);background:var(--card-2);margin-bottom:11px">
-            <span aria-hidden="true" style="flex:none;width:9px;height:9px;border-radius:50%;background:{{ msDot }}"></span>
-            <span style="min-width:0;flex:1;font-size:13px;font-weight:700;color:var(--ink);overflow-wrap:anywhere"><span>{{ msStatus }}</span> <span translate="no" style="font-family:var(--font-num)">{{ msAddr }}</span></span>
+      <!-- 提醒設定：瀏覽器推播與 Email 共用同一張卡（推播的值與處理函式在 js/app.js 的 push*／onPushToggle，
+           Email 的在 js/mailset.js；後端 worker/src/mailprefs.js）。站方沒接寄信服務時 Email 那段改成一句說明。 -->
+      <div id="ac-mail" class="rm-card" style="border:1px solid var(--border);border-radius:var(--r-lg);padding:17px 19px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:13px;scroll-margin-top:70px">
+        <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:4px">提醒設定</div>
+        <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-bottom:11px">偵測訂閱、排程提醒與客服回覆一定會出現在站內「通知」頁；要不要另外推到這台裝置、寄到信箱，都在這裡一次設定。</div>
+        <sc-if value="{{ rmPush }}">
+          <div class="rm-sec">
+            <div class="rm-h">瀏覽器推播<span>這台裝置</span></div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <span style="flex:1;min-width:160px;font-size:12px;color:var(--text-3);line-height:1.6">{{ pushHint }}</span>
+              <sc-if value="{{ pushAvail }}"><button type="button" onClick="{{ onPushToggle }}" style="padding:6px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;flex:none">{{ pushBtn }}</button></sc-if>
+            </div>
           </div>
-          <sc-if value="{{ msHas }}">
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:11px">
-              <button type="button" onClick="{{ onMsToggle }}" disabled="{{ msBusy }}" style="padding:8px 16px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:12px;font-weight:800;cursor:pointer">{{ msToggleTxt }}</button>
-              <sc-if value="{{ msCanEdit }}"><button type="button" onClick="{{ onMsEdit }}" style="padding:8px 16px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">換一個信箱</button></sc-if>
-              <button type="button" onClick="{{ onMsRemove }}" disabled="{{ msBusy }}" style="padding:8px 14px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--bad);font-size:12px;font-weight:700;cursor:pointer">移除信箱</button>
+        </sc-if>
+        <div class="rm-sec">
+          <div class="rm-h">Email<span>所有裝置共用</span></div>
+          <sc-if value="{{ msLoading }}"><div style="font-size:12px;color:var(--text-3)">讀取中…</div></sc-if>
+          <sc-if value="{{ msOff }}"><div style="font-size:12px;color:var(--text-2);line-height:1.7">站方目前沒有接寄信服務，所以<b>不會另外寄 Email</b>；通知照常出現在「通知」頁，推播也不受影響。</div></sc-if>
+          <sc-if value="{{ msReady }}">
+          <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-bottom:9px">每封信都附一鍵取消連結；信箱只用來寄通知，不會顯示給其他人。</div>
+            <div role="status" style="display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:var(--r-md);background:var(--card-2);margin-bottom:11px">
+              <span aria-hidden="true" style="flex:none;width:9px;height:9px;border-radius:50%;background:{{ msDot }}"></span>
+              <span style="min-width:0;flex:1;font-size:13px;font-weight:700;color:var(--ink);overflow-wrap:anywhere"><span>{{ msStatus }}</span> <span translate="no" style="font-family:var(--font-num)">{{ msAddr }}</span></span>
             </div>
+            <sc-if value="{{ msHas }}">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:11px">
+                <button type="button" onClick="{{ onMsToggle }}" disabled="{{ msBusy }}" style="padding:8px 16px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:12px;font-weight:800;cursor:pointer">{{ msToggleTxt }}</button>
+                <sc-if value="{{ msCanEdit }}"><button type="button" onClick="{{ onMsEdit }}" style="padding:8px 16px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">換一個信箱</button></sc-if>
+                <button type="button" onClick="{{ onMsRemove }}" disabled="{{ msBusy }}" style="padding:8px 14px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--bad);font-size:12px;font-weight:700;cursor:pointer">移除信箱</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{ msHasCats }}">
+              <div style="font-size:12px;font-weight:800;color:var(--text-2);margin-bottom:6px">要寄哪些通知</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:11px">
+                <sc-for list="{{ msCats }}" as="c" hint-placeholder-count="4">
+                  <button type="button" onClick="{{ onMsCat }}" data-k="{{ c.k }}" aria-pressed="{{ c.pressed }}" disabled="{{ msBusy }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.mark }}{{ c.n }}</button>
+                </sc-for>
+              </div>
+            </sc-if>
+            <sc-if value="{{ msUseG }}">
+              <div style="margin-bottom:11px"><button type="button" onClick="{{ onMsGoogle }}" disabled="{{ msBusy }}" style="padding:8px 16px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;max-width:100%;overflow-wrap:anywhere;text-align:left"><span>用 Google 信箱</span> <span translate="no">{{ msGAddr }}</span></button><span style="font-size:11px;color:var(--text-3);margin-left:8px">Google 已驗證過，不必收驗證信</span></div>
+            </sc-if>
+            <sc-if value="{{ msEditing }}">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-width:520px">
+                <input class="car-in" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" aria-label="通知信箱" placeholder="you@example.com" value="{{ msIn }}" onInput="{{ onMsInput }}" style="flex:1 1 220px;min-width:0">
+                <button type="button" onClick="{{ onMsSend }}" disabled="{{ msBusy }}" style="flex:none;padding:9px 18px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer">{{ msSendTxt }}</button>
+                <sc-if value="{{ msCanCancel }}"><button type="button" onClick="{{ onMsCancel }}" style="flex:none;padding:9px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">取消</button></sc-if>
+              </div>
+              <div style="font-size:11px;color:var(--text-3);line-height:1.7;margin-top:5px">會先寄一封驗證信，點信裡的連結確認後才開始寄通知。</div>
+            </sc-if>
+            <sc-if value="{{ msPending }}">
+              <div style="padding:9px 12px;border-radius:var(--r-md);background:color-mix(in oklab,#ffb86b 14%,transparent);color:var(--text-2);font-size:12px;line-height:1.7;margin-top:10px"><span>驗證信已寄到</span> <b translate="no" style="overflow-wrap:anywhere">{{ msPendAddr }}</b><span>。請在 24 小時內點信裡的連結並按「確認」；沒收到可以看看垃圾信匣。</span></div>
+            </sc-if>
           </sc-if>
-          <sc-if value="{{ msHasCats }}">
-            <div style="font-size:12px;font-weight:800;color:var(--text-2);margin-bottom:6px">要寄哪些通知</div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:11px">
-              <sc-for list="{{ msCats }}" as="c" hint-placeholder-count="4">
-                <button type="button" onClick="{{ onMsCat }}" data-k="{{ c.k }}" aria-pressed="{{ c.pressed }}" disabled="{{ msBusy }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.mark }}{{ c.n }}</button>
-              </sc-for>
-            </div>
-          </sc-if>
-          <sc-if value="{{ msUseG }}">
-            <div style="margin-bottom:11px"><button type="button" onClick="{{ onMsGoogle }}" disabled="{{ msBusy }}" style="padding:8px 16px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;max-width:100%;overflow-wrap:anywhere;text-align:left"><span>用 Google 信箱</span> <span translate="no">{{ msGAddr }}</span></button><span style="font-size:11px;color:var(--text-3);margin-left:8px">Google 已驗證過，不必收驗證信</span></div>
-          </sc-if>
-          <sc-if value="{{ msEditing }}">
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-width:520px">
-              <input class="car-in" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" aria-label="通知信箱" placeholder="you@example.com" value="{{ msIn }}" onInput="{{ onMsInput }}" style="flex:1 1 220px;min-width:0">
-              <button type="button" onClick="{{ onMsSend }}" disabled="{{ msBusy }}" style="flex:none;padding:9px 18px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer">{{ msSendTxt }}</button>
-              <sc-if value="{{ msCanCancel }}"><button type="button" onClick="{{ onMsCancel }}" style="flex:none;padding:9px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">取消</button></sc-if>
-            </div>
-            <div style="font-size:11px;color:var(--text-3);line-height:1.7;margin-top:5px">會先寄一封驗證信，點信裡的連結確認後才開始寄通知。</div>
-          </sc-if>
-          <sc-if value="{{ msPending }}">
-            <div style="padding:9px 12px;border-radius:var(--r-md);background:color-mix(in oklab,#ffb86b 14%,transparent);color:var(--text-2);font-size:12px;line-height:1.7;margin-top:10px"><span>驗證信已寄到</span> <b translate="no" style="overflow-wrap:anywhere">{{ msPendAddr }}</b><span>。請在 24 小時內點信裡的連結並按「確認」；沒收到可以看看垃圾信匣。</span></div>
-          </sc-if>
-          <div role="status" style="font-size:12px;color:var(--accent-deep);margin-top:8px">{{ msMsg }}</div>
         </div>
-      </sc-if>
+        <sc-if value="{{ msOptShow }}">
+          <div class="rm-sec">
+            <div class="rm-h">另外同意才寄的信<span>預設不寄</span></div>
+            <sc-for list="{{ msOpts }}" as="o" hint-placeholder-count="2">
+              <label class="rm-opt"><input type="checkbox" checked="{{ o.on }}" onChange="{{ onMsOpt }}" data-k="{{ o.k }}" disabled="{{ msBusy }}"><span><b>{{ o.n }}</b><small>{{ o.d }}</small></span></label>
+            </sc-for>
+          </div>
+        </sc-if>
+        <div role="status" style="font-size:12px;color:var(--accent-deep);margin-top:8px">{{ msMsg }}</div>
+      </div>
     </sc-if>
 
     <sc-if value="{{ acReady }}">
@@ -273,17 +296,62 @@
         </div>
       </sc-if>
 
-      <!-- 雲端同步 -->
-      <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:17px 19px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:13px">
-        <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:4px">雲端同步</div>
-        <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-bottom:11px">
-          會同步玩家 ID、持卡勾選、編組與偏好設定。載入時只會補上本機沒有的項目，不會蓋掉你當下正在改的東西。
+      <!-- 設定同步（js/social.js 的 socVals；後端 /api/prefs/sync）：登入後自動同步，衝突以較新的為準，可以只關這台裝置 -->
+      <div id="ac-sync" style="border:1px solid var(--border);border-radius:var(--r-lg);padding:17px 19px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:13px;scroll-margin-top:70px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px">
+          <span style="font-size:14px;font-weight:800;color:var(--ink)">設定同步</span>
+          <button type="button" onClick="{{ onSyAuto }}" aria-pressed="{{ syAuto }}" class="set-btn" style="min-height:34px">{{ syAutoTxt }}</button>
         </div>
+        <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-bottom:9px">
+          玩家 ID、持卡勾選、B30 成績、推角、收藏、編組與計算設定會跟著帳號走：這台改了幾秒後上傳，其他裝置打開網站就換成新的；兩邊都改過時<b>以比較晚改的為準</b>。主題、配色、伺服器與語言是每台裝置自己的，不同步。
+        </div>
+        <div role="status" style="font-size:12px;color:var(--text-2);margin-bottom:10px">{{ syState }}</div>
         <div style="display:flex;gap:9px;flex-wrap:wrap">
-          <button type="button" onClick="{{ onPush }}" style="padding:9px 18px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer">上傳這台裝置的設定</button>
-          <button type="button" onClick="{{ onPull }}" style="padding:9px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer">從雲端載入</button>
+          <button type="button" onClick="{{ onSyNow }}" style="padding:9px 18px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer">立刻同步</button>
+          <button type="button" onClick="{{ onSyUp }}" style="padding:9px 16px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer">只上傳這台的設定</button>
+          <button type="button" onClick="{{ onPull }}" style="padding:9px 16px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer">只補上雲端有、這台沒有的</button>
+          <sc-if value="{{ syHasBak }}"><button type="button" onClick="{{ onSyRestore }}" style="padding:9px 16px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer">{{ syBakTxt }}</button></sc-if>
         </div>
-        <div style="font-size:12px;color:var(--accent-deep);margin-top:9px">{{ acSyncMsg }}</div>
+        <div role="status" style="font-size:12px;color:var(--accent-deep);margin-top:9px">{{ acSyncMsg }}</div>
+      </div>
+
+      <!-- 公開個人頁（js/social.js；後端 worker/src/pub.js）：預設不公開，本人按了才產生網址 -->
+      <div id="ac-pub" style="border:1px solid var(--border);border-radius:var(--r-lg);padding:17px 19px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:13px;scroll-margin-top:70px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px">
+          <span style="font-size:14px;font-weight:800;color:var(--ink)">公開個人頁</span>
+          <span class="pb-badge" data-on="{{ pbOn }}">{{ pbBadge }}</span>
+        </div>
+        <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-bottom:11px">把持卡、B30、推角做成一頁可以分享的網址。<b>預設不公開</b>；只會放下面勾選的項目與顯示名稱，不放玩家 ID、帳號或信箱。內容是按下當時的快照，隨時可以取消公開。</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+          <sc-for list="{{ pbOpts }}" as="o" hint-placeholder-count="3">
+            <label class="rm-opt pb-opt"><input type="checkbox" checked="{{ o.on }}" onChange="{{ onPbOpt }}" data-k="{{ o.k }}"><span><b>{{ o.n }}</b><small>{{ o.d }}</small></span></label>
+          </sc-for>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;max-width:520px">
+          <input class="car-in" type="text" maxlength="24" aria-label="公開頁的顯示名稱" placeholder="{{ pbNamePh }}" value="{{ pbName }}" onInput="{{ onPbName }}" style="flex:1 1 200px;min-width:0">
+        </div>
+        <sc-if value="{{ pbOn }}">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;border-radius:var(--r-md);background:var(--card-2);margin-bottom:10px">
+            <a href="{{ pbUrl }}" target="_blank" rel="noopener" translate="no" style="flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--accent-deep);overflow-wrap:anywhere">{{ pbUrl }}</a>
+            <span style="font-size:11px;color:var(--text-3)">{{ pbWhen }}</span>
+          </div>
+        </sc-if>
+        <div style="display:flex;gap:9px;flex-wrap:wrap">
+          <button type="button" onClick="{{ onPbPublish }}" disabled="{{ pbBusy }}" style="padding:9px 18px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer">{{ pbBtn }}</button>
+          <sc-if value="{{ pbOn }}"><button type="button" onClick="{{ onPbCopy }}" style="padding:9px 16px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer">複製連結</button></sc-if>
+          <button type="button" onClick="{{ onPbImg }}" style="padding:9px 16px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer">下載分享圖</button>
+          <sc-if value="{{ pbOn }}"><button type="button" onClick="{{ onPbOffBtn }}" disabled="{{ pbBusy }}" style="padding:9px 14px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--bad);font-size:13px;font-weight:700;cursor:pointer">取消公開</button></sc-if>
+        </div>
+        <div role="status" style="font-size:12px;color:var(--accent-deep);margin-top:9px">{{ pbMsg }}</div>
+      </div>
+
+      <!-- 年度回顧（js/social.js 的 yrOpen）：用 Haruki 存檔與這台裝置的名次快照算，拿不到的項目不顯示 -->
+      <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:17px 19px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:13px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <div style="flex:1 1 240px;min-width:0">
+          <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:4px">年度回顧</div>
+          <div style="font-size:12px;color:var(--text-3);line-height:1.7">今年跑了幾期、活動 P 合計、AP 幾首，可以存成一張圖分享。用 Haruki 匯入的存檔與這台裝置記過的名次計算，拿不到的項目不顯示。</div>
+        </div>
+        <button type="button" onClick="{{ onYrOpen }}" style="flex:none;padding:9px 18px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer">看我的年度回顧</button>
       </div>
 
       <!-- 偵測訂閱 -->
@@ -304,18 +372,7 @@
           </sc-if>
         </div>
         <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-bottom:11px">{{ wMailNote }}每人最多 20 條。</div>
-        <sc-if value="{{ pushSupported }}">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 13px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);margin-bottom:11px">
-            <span style="font-size:12px;font-weight:800;color:var(--ink);flex:none">瀏覽器推播</span>
-            <span style="flex:1;min-width:160px;font-size:12px;color:var(--text-3);line-height:1.6">{{ pushHint }}</span>
-            <sc-if value="{{ pushAvail }}"><button type="button" onClick="{{ onPushToggle }}" style="padding:6px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;flex:none">{{ pushBtn }}</button></sc-if>
-          </div>
-        </sc-if>
-        <sc-if value="{{ wMailOff }}">
-          <div style="padding:10px 13px;border-radius:var(--r-md);background:color-mix(in oklab,#ffb86b 14%,transparent);color:var(--text-2);font-size:12px;line-height:1.75;margin-bottom:11px">
-            通知會直接出現在左側的「通知」頁（未讀會顯示數字），不需要另外設定。站方目前沒有接寄信服務，所以<b>不會另外寄 Email</b>——訂閱與判定都照常運作。
-          </div>
-        </sc-if>
+        <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin:-4px 0 11px">推播與 Email 在上面的 <a href="#ac-mail" style="color:var(--accent-deep);font-weight:700">提醒設定</a> 一起設定。</div>
 
         <sc-if value="{{ wOpen }}">
           <div style="border:1px dashed var(--border-2);border-radius:var(--r-lg);padding:14px;background:var(--card-2);margin-bottom:12px">

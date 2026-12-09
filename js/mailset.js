@@ -1,17 +1,24 @@
 /* ---------- 「我的帳號」的 Email 通知設定 ----------
    後端是 worker/src/mailprefs.js（/api/mail*）。做法同 js/admhealth.js：匯出一個回傳成員物件的函式，
    進「我的帳號」時 loadMailSet() 動態載入後 Object.assign 到 App 上（方法裡的 this 就是 App）。
-   模板在 templates/account.html 的「Email 通知」卡片（ms* 開頭的值）。
+   模板在 templates/account.html 的「提醒設定」卡片（ms*／rm* 開頭的值；推播列沿用 app.js 的 push*）。
    - 站方沒接寄信服務（Gmail／Resend）：只顯示說明，通知照樣在站內「通知」頁。
    - Google 登入的信箱免驗證，一鍵採用；其他地址寄驗證信，點信裡的連結確認後才會開始寄。
    - 每封信都有一鍵取消連結；地址只回給本人，不會給其他使用者看到。 */
 const F = (s, ...a) => s.replace(/\{(\d)\}/g, (_, i) => a[i]);
+/* 另外同意才寄的信：說明寄什麼、什麼時候寄 */
+const OPT_D = {
+  support: '管理員回覆你的客服留言時寄一封信，內容包含回覆的前 200 字。',
+  weekly: '每週一上午寄一封：本週的活動、卡池，以及你的推角接下來四週的卡池與活動（推角要在網站設定，並開著設定同步）。',
+};
 
 export function mailSetMembers() {
   return {
     async loadMailData() {
       try { const d = await this.api('/api/mail'); this.setState({ mailSet: (d && d.mail) || null, msErr: false }); }
       catch (e) { this.setState({ msErr: true }); }
+      /* 從通知頁或信裡的「調整提醒設定」連過來（#ac-mail）：資料到了再捲到提醒設定卡 */
+      try { if (/^#ac-mail$/.test(location.hash) && !this._msJumped) { this._msJumped = 1; setTimeout(() => { const el = document.getElementById('ac-mail'); if (el) el.scrollIntoView({ block: 'start' }); }, 300); } } catch (e) {}
     },
     async mailPost(path, body, okMsg) {
       if (this.state.msBusy) return;
@@ -30,6 +37,8 @@ export function mailSetMembers() {
       const on = !!(M && M.enabled), has = !!(M && M.email), ready = !!(M && M.ready);
       const g = (M && M.google_email) || '';
       const off = (M && M.off) || [];
+      const opt = (M && M.opt_in) || [];
+      const me = s.me;
       const editing = !!s.msEdit || (ready && !has);
       return {
         msLoading: !M && !s.msErr, msLoadErr: !M && !!s.msErr,
@@ -54,6 +63,16 @@ export function mailSetMembers() {
           return { k: c.k, n: c.n, pressed: yes ? 'true' : 'false', bd: yes ? 'var(--cta)' : 'var(--border)', bg: yes ? 'color-mix(in oklab,var(--cta) 12%,var(--card))' : 'var(--card)', fg: yes ? 'var(--ink)' : 'var(--text-3)', mark: yes ? '✓ ' : '' };
         }) : [],
         msHasCats: on && !!((M && M.cats) || []).length,
+        /* 推播列：瀏覽器支援、帳號已核准才顯示（/api/push 要核准） */
+        rmPush: !!(me && me.status === 'approved') && typeof window !== 'undefined' && 'PushManager' in window && 'serviceWorker' in navigator && 'Notification' in window,
+        /* 要另外勾選才寄的信（客服回覆、每週摘要）：Email 開著才有意義 */
+        msOptShow: on && !!((M && M.optins) || []).length,
+        msOpts: on ? ((M && M.optins) || []).map(o => ({ k: o.k, n: o.n, on: opt.indexOf(o.k) >= 0, d: OPT_D[o.k] || '' })) : [],
+        onMsOpt: e => {
+          const k = e.currentTarget.dataset.k, cur = opt.slice(), i = cur.indexOf(k);
+          if (i >= 0) cur.splice(i, 1); else cur.push(k);
+          this.mailPost('settings', { opt_in: cur }, d => ((d && d.mail && d.mail.opt_in) || []).indexOf(k) >= 0 ? '已開啟，之後會寄這類信。' : '已關閉這類信。');
+        },
         msMsg: s.msMsg || '',
         onMsInput: e => this.setState({ msEmailIn: e.currentTarget.value }),
         onMsEdit: () => this.setState({ msEdit: true, msMsg: '' }),

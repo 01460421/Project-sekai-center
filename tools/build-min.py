@@ -29,6 +29,7 @@ TARGETS = [
     (ROOT / 'js' / 'stkclean.js', ROOT / 'js' / 'stkclean.min.js', True),   # 貼圖製作器的「去掉原本的字」與筆刷（按了才載）
     (ROOT / 'js' / 'chartsim.js', ROOT / 'js' / 'chartsim.min.js', True),   # 全模擬譜面預覽的引擎（js/pg-chartsim.js 進頁才載）
     (ROOT / 'js' / 'mine.js', ROOT / 'js' / 'mine.min.js', True),   # 收藏延伸（js/gx.js 開站後載）
+    (ROOT / 'js' / 'social.js', ROOT / 'js' / 'social.min.js', True),   # 設定跨裝置同步、公開個人頁、年度回顧（登入核准或進「我的帳號」才載）
 ]
 # 頁面模組（js/pg-*.js，app.js 的 PM／loadPm 進頁才載）：一樣壓成 .min.js，換頁時少下載、少解析
 TARGETS += [(p, p.with_name(p.stem + '.min.js'), True) for p in sorted((ROOT / 'js').glob('pg-*.js')) if not p.name.endswith('.min.js')]

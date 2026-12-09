@@ -118,7 +118,12 @@ def build_doc(doc, body, mode):
     body = re.sub(r'<sup class="fn">(\d+)</sup>',
                   lambda m: f'<sup class="fn" id="{did}-fnr{m.group(1)}"><a href="#{did}-fn{m.group(1)}" aria-label="註 {m.group(1)}">{m.group(1)}</a></sup>', body)
 
-    # 4. 內文自動連結
+    # 4. 本文自己寫的站內連結（<a class="xpage" href="app.html?…">，要帶分頁參數時用）：列印版換成絕對網址、站上版開新分頁
+    ext = '' if mode == 'print' else ' target="_blank" rel="noopener"'
+    body = re.sub(r'<a class="xpage" href="(app\.html\?[^"]+)">',
+                  lambda m: f'<a class="xpage" href="{esc(href_page(_html.unescape(m.group(1)), mode))}"{ext}>', body)
+
+    # 5. 內文自動連結
     body = linkify(body, did, ids, mode)
     return body, toc
 
