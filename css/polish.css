@@ -835,6 +835,47 @@ span[aria-label="QQ"]{background:#0a78ad!important}
 .twp-w{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-align:right;font-size:11px;color:var(--text-3)}.twp-w b{font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}.twp-w i{font-style:normal;font-weight:700;font-size:10px}
 .twp-more{display:block;width:100%;margin-top:12px;min-height:40px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer}
 .twp-late{margin-top:16px}.twp-late summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--ink)}
+/* ===== 精簡模式（html.cmp；手機預設開，js/app.js 的 compactOn／_cmpPost） =====
+   首頁：主要資訊區（目前活動＋倒數）→ 3 個捷徑 → 「其他區塊」摺疊列；頂欄只留伺服器與搜尋（分享等收進「更多」）；
+   樞紐頁改一欄清單、說明一行；提示一次一個（js/overlay.js 排隊）。 */
+.cmp-bar{display:flex;flex-direction:column;gap:10px}
+.cmp-short{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cmp-short button{display:flex;align-items:center;gap:7px;min-width:0;min-height:48px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:800;text-align:left;cursor:pointer;box-shadow:var(--sh-xs)}
+.cmp-short i{width:8px;height:8px;border-radius:50%;flex:none}
+.cmp-short span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmp-fold{display:flex;gap:8px}
+.cmp-more{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 14px;border:1px dashed var(--border-2);border-radius:var(--r-md);background:transparent;color:var(--text-2);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.cmp-cfg{flex:none;min-height:44px;padding:8px 14px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text-2);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.cmp-cfg:only-child{flex:1}
+.ms-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 2px}
+.ms-acts button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:44px;padding:6px 4px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text-2);font:inherit;font-size:13px;font-weight:700;cursor:pointer;line-height:1.2;white-space:nowrap}
+.ms-acts svg{width:16px;height:16px;flex:none}
+.ms-acts small{font-size:13px;color:var(--text-3)}
+.ms-acts [aria-checked="true"]{border-color:color-mix(in oklab,var(--accent) 55%,var(--border));color:var(--accent-deep);background:color-mix(in oklab,var(--accent) 10%,var(--card))}
+.ms-acts [aria-checked="true"] small{color:inherit}
+.cfg-cmp{display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2)}
+.cfg-cmp b{display:block;font-size:14px;color:var(--ink)}
+.cfg-cmp small{display:block;margin-top:2px;font-size:13px;line-height:1.5;color:var(--text-3)}
+.cfg-drag{flex:none;width:30px;height:44px;display:grid;place-items:center;margin-left:-6px;color:var(--text-3);cursor:grab;touch-action:none}
+.cfg-drag svg{width:16px;height:16px}
+.cfg-row.cfg-dragging{position:relative;z-index:2;background:var(--card);box-shadow:var(--sh-md);border-radius:var(--r-md)}
+.cfg-row.cfg-dragging .cfg-drag{cursor:grabbing}
+.hub-gh{margin:18px 2px 8px;font-size:13px;font-weight:800;letter-spacing:.06em;color:var(--text-3)}
+@media (max-width:900px){
+  html.cmp .home-top{display:none!important}
+  html.cmp .app-head .hd-copy,html.cmp .app-head .hd-pl{display:none!important}
+  html.cmp .se-hero{padding:18px 18px 16px!important}
+  html.cmp .se-hero .hx-logo{display:none!important}
+  html.cmp .hub-c .overline{display:none}
+  html.cmp .hub-ch{position:relative;min-height:0;gap:2px;padding:12px 40px 12px 14px}
+  html.cmp .hub-ch::after{content:"";position:absolute;inset:50% 18px auto auto;width:8px;height:8px;border:solid var(--text-3);border-width:2px 2px 0 0;border-radius:0;background:none;transform:translateY(-50%) rotate(45deg);pointer-events:none}
+  html.cmp .hub-ch>span:last-of-type{display:block;max-width:100%;font-size:13px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html.cmp .hub-all{display:none!important}
+  html.cmp .hub-oshi{flex:1 1 auto;flex-direction:row;justify-content:center;align-items:center}
+  html.cmp .hub-oshi small{display:none}
+  html.cmp .hub-gh{margin-top:14px}
+  html.cmp:not(:has(.amp-mini:not(.idle))) .dock-bar [data-p="music"]{display:none!important}
+}
 /* ---------- 手機精簡：圖鑑與內容（js/mobdb.js 管開關與計數；這裡先把版面排好，模組還沒載也不跳版） ----------
    篩選：模板把每頁的篩選列包進 .mf-sheet，手機改成搜尋列旁一顆「篩選」鈕＋底部面板（顯示已套用幾個、一鍵清除）；桌機照舊攤開。
    .mf-c＝面板也包住搜尋列裡的排序／類型選單：桌機用 display:contents 讓它們照舊排在搜尋框旁 */
