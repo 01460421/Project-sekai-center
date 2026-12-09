@@ -297,7 +297,7 @@ export function mountChartSim(root, ctx) {
   const wrap = mk('div', 'cs'); wrap.setAttribute('data-nogl', '');   // 站上的名詞問號（js/gloss.js）不要插進模擬器
   wrap.innerHTML =
     '<div class="mk-card cs-pick">' +
-      '<div class="cs-pick-row"><input class="mk-in cs-q" type="search" enterkeyhint="search" placeholder="搜尋曲名（中文、日文或編號）" aria-label="搜尋曲名">' +
+      '<div class="cs-pick-row"><input class="mk-in cs-q" type="search" enterkeyhint="search" placeholder="搜尋曲名（中文、日文、編號或 29+）" aria-label="搜尋曲名">' +
       '<button type="button" class="mk-btn p cs-cover" aria-haspopup="dialog">看封面選</button>' +
       '<label class="mk-btn cs-file">上傳 SUS<input type="file" accept=".sus,.txt,text/plain" hidden></label>' +
       '<label class="mk-btn cs-afile">自己的音檔<input type="file" accept="audio/*" hidden></label>' +
@@ -345,8 +345,15 @@ export function mountChartSim(root, ctx) {
 
   /* ---------- 選曲 ---------- */
   const qIn = $('.cs-q'), resEl = $('.cs-results');
+  /* 官方等級（含「+」，日服 v7.2.0 新制；js/offlv.js，跟歌曲清單共用 sekai-olv）：難度鈕顯示 29+；搜尋打「29+」找官方等級 29+ 的譜面 */
+  let OL = null, olOn = false; try { olOn = localStorage.getItem('sekai-olv') === '1'; } catch (e) {}
+  const olLoad = () => OL ? Promise.resolve(OL) : import(new URL('/js/offlv.js?v=b3373d08e9', location.origin).href).then(m => m.load().then(() => (OL = m)));
+  const lvTxt = (s, d) => olOn && OL ? OL.get(s.id, d, s.lv[d]) : s.lv[d];
+  if (olOn) olLoad().then(() => { renderDiffs(); if (st.song) { st.level = lvTxt(st.song, st.diff); renderInfo(); dirty.bg = true; } }).catch(() => {});
   const search = q => {
     q = String(q || '').trim().toLowerCase(); if (!q) return [];
+    if (OL && OL.isQuery(q)) { const k = OL.parse(q); return (ctx.songs() || []).filter(s => DIFFS.some(d => s.lv && s.lv[d] != null && OL.key(OL.get(s.id, d, s.lv[d])) === k)).slice(0, 30); }
+    if (/^(?:lv\.?\s*)?\d{1,2}\s*[+＋]$/i.test(q)) { olLoad().then(() => qIn.dispatchEvent(new Event('input'))).catch(() => {}); return []; }
     return (ctx.songs() || []).filter(s => String(s.title || '').toLowerCase().includes(q) || String(ctx.jpTitle(s.id) || '').toLowerCase().includes(q) || String(s.id) === q).slice(0, 12);
   };
   qIn.addEventListener('input', () => {
@@ -356,7 +363,7 @@ export function mountChartSim(root, ctx) {
       const jp = ctx.jpTitle(s.id), img = s.jkt ? ctx.asset + '/music/jacket/' + s.jkt + '/' + s.jkt + '.webp' : '';
       b.innerHTML = '<img alt="" loading="lazy" referrerpolicy="no-referrer"><span style="min-width:0"><span class="t" translate="no"></span><span class="s" translate="no"></span></span>';
       if (img) b.querySelector('img').src = img; else b.querySelector('img').remove();
-      b.querySelector('.t').textContent = s.title; b.querySelector('.s').textContent = (jp && jp !== s.title ? jp + ' · ' : '') + '#' + s.id;
+      b.querySelector('.t').textContent = s.title; b.querySelector('.s').textContent = (jp && jp !== s.title ? jp + ' · ' : '') + '#' + s.id + (OL && OL.isQuery(qIn.value) ? ' · ' + DIFFS.filter(d => s.lv && s.lv[d] != null && OL.key(OL.get(s.id, d, s.lv[d])) === OL.parse(qIn.value)).map(d => d.toUpperCase() + ' ' + OL.get(s.id, d, s.lv[d])).join(' / ') : '');
       b.addEventListener('click', () => { qIn.value = ''; resEl.hidden = true; loadSong(s, st.diff || 'master'); });
       resEl.appendChild(b);
     }
@@ -376,8 +383,12 @@ export function mountChartSim(root, ctx) {
     for (const d of DIFFS) {
       const lv = s.lv && s.lv[d]; if (lv == null) continue;
       const b = mk('button', 'mk-chip cs-diff' + (d === st.diff ? ' on' : '')); b.type = 'button'; b.style.setProperty('--dc', DIFF_COL[d]);
-      b.innerHTML = '<b>' + d.toUpperCase() + '</b> <small>Lv.' + lv + '</small>'; b.addEventListener('click', () => loadSong(s, d)); diffsEl.appendChild(b);
+      b.innerHTML = '<b>' + d.toUpperCase() + '</b> <small>Lv.' + lvTxt(s, d) + '</small>'; b.addEventListener('click', () => loadSong(s, d)); diffsEl.appendChild(b);
     }
+    const t = mk('button', 'mk-chip cs-ol' + (olOn ? ' on' : '')); t.type = 'button'; t.setAttribute('aria-pressed', String(olOn)); t.textContent = '官方等級（含 +，日服新制）';
+    t.title = '改顯示日服新制的官方等級（含 +）；跟定數（小數）不同';
+    t.addEventListener('click', () => { olOn = !olOn; try { localStorage.setItem('sekai-olv', olOn ? '1' : '0'); } catch (e) {} (olOn ? olLoad() : Promise.resolve()).then(() => { renderDiffs(); if (st.song) { st.level = lvTxt(st.song, st.diff); renderInfo(); dirty.bg = true; } }).catch(() => {}); });
+    diffsEl.appendChild(t);
   }
   function renderInfo() {
     const D = st.D;
@@ -396,7 +407,7 @@ export function mountChartSim(root, ctx) {
     if (!avail.length) { ctx.toast('這首沒有難度資料'); return; }
     if (!avail.includes(diff)) diff = avail.includes('master') ? 'master' : avail[avail.length - 1];
     const my = ++st.req; pause();
-    Object.assign(st, { song, diff, level: song.lv[diff], title: song.title, custom: false, loading: '讀取譜面中…', err: '' });
+    Object.assign(st, { song, diff, level: lvTxt(song, diff), title: song.title, custom: false, loading: '讀取譜面中…', err: '' });
     renderDiffs(); renderInfo(); ctx.onSong(song.id, diff);
     const pad = String(song.id).padStart(4, '0'), urls = ctx.cands(ctx.asset + '/music/music_score/' + pad + '_01/' + diff + '.txt');
     let text = '';
@@ -1059,7 +1070,7 @@ export function mountChartSim(root, ctx) {
 
   /* ---------- 遊玩模式（js/csplay.js，關掉 AUTO 時預先載） ---------- */
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=aa00299d24', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=cc28bca4b5', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
     lanesAt, hitFx, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },

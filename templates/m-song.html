@@ -42,12 +42,14 @@
     <sc-for list="{{ songDetailData.diffs }}" as="d" hint-placeholder-count="5">
       <div class="sg-df" role="button" tabindex="0" onClick="{{ onSongChart }}" data-id="{{ songDetailData.id }}" data-d="{{ d.k }}" title="{{ d.tip }}">
         <div style="color:{{ d.c }}"><sc-if value="{{ d.nic }}"><img src="{{ d.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer"></sc-if>{{ d.n }}</div>
-        <b>Lv{{ d.lv }}</b>
+        <b>Lv{{ d.lv }}</b><sc-if value="{{ d.olTag }}"><small class="ol-tag">{{ d.olTag }}</small></sc-if>
         <span>{{ d.notes }}</span>
         <i data-miss="{{ d.cMiss }}">{{ d.cst }}<sc-if value="{{ d.cTag }}"><em>{{ d.cTag }}</em></sc-if></i>
       </div>
     </sc-for>
   </div>
+  <div class="ol-row"><button type="button" class="ol-tg" onClick="{{ onOlv }}" aria-pressed="{{ olvOn }}" title="改顯示日服新制的官方等級（含 +）；跟定數（小數）不同">官方等級（含 +，日服新制）</button></div>
+  <sc-if value="{{ olvNote }}"><p class="ol-note">{{ olvNote }}</p></sc-if>
   <sc-if value="{{ songDetailData.cstSrc }}"><p class="sg-src">{{ songDetailData.cstSrc }} <span lang="ja">{{ songDetailData.cstName }}</span><button type="button" onClick="{{ onDbRelated }}" data-p="b30" data-patch="{}" aria-label="定數說明（B30 產生器）">?</button></p></sc-if>
   <button type="button" onClick="{{ onPlaySong }}" data-abn="{{ songDetailData.abn }}" class="sg-play"><svg viewBox="0 0 24 24" width="15" height="15" fill="#fff"><path d="M8 5v14l11-7z"></path></svg>播放</button>
   <button type="button" onClick="{{ onQueueAdd }}" data-id="{{ songDetailData.id }}" class="sg-q">＋ 加入播放清單</button>

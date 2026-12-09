@@ -8,7 +8,7 @@
    renderVals 只留一行 this.wnVals(s)；主程式（app.min.js）不帶這些。
    搜尋用 js/songsearch.js 的 norm（大小寫、全半形、平片假名、空白標點都不分），再把兩邊轉成簡體比（data/t2s-chars.js，
    第一次真的有人打字才載），繁體簡體互通。 */
-import { norm } from '/js/songsearch.js?v=8da2a9dc4f';
+import { norm } from '/js/songsearch.js?v=88fe3f1118';
 
 // [cat id, 分類名, 一句話]；順序就是分類籤與分組的順序（data/changelog.js 的 cat 照這張）
 const CATS = [

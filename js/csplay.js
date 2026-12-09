@@ -77,7 +77,7 @@ function buildItems(D) {
 }
 /* 計分器：每判一顆加一次；也用來算「這隊全 Perfect」的理論分（評級用） */
 function scorer(D, team, plan, level, sumW) {
-  const lf = 1 + (Math.max(5, level || 5) - 5) * .005, k = team.power * 4 / (sumW || 1);
+  const lf = 1 + (Math.max(5, parseFloat(level) || 5) - 5) * .005, /* 等級可能是「29+」這種字串（日服新制官方等級） */ k = team.power * 4 / (sumW || 1);
   const o = { raw: 0, combo: 0, curve: [], plan, lf,
     skillAt: t => { for (const p of plan) if (t >= p.t0 && t < p.t1) return p; return null; },
     add(it, g) {
