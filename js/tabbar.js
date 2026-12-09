@@ -70,7 +70,7 @@ const G = {
 const PAGE_IC = {
   home: 'home', favs: 'star', notices: 'bell', event: 'flag', evinfo: 'info', recap: 'hist', jpnow: 'globe',
   rank: 'trophy', borderdb: 'db', analysis: 'line', accuracy: 'target', lookup: 'search',
-  calendar: 'cal', gacha: 'spark', sched: 'clock', distrib: 'bars', news: 'mega', lives: 'play',
+  calendar: 'cal', gacha: 'spark', sched: 'clock', twpend: 'clock', distrib: 'bars', news: 'mega', lives: 'play',
   wl3: 'link', wl3pow: 'calc', wlsup: 'users', car: 'car', bot: 'chat',
   cards: 'card', cardlib: 'book', art: 'image', bonuscards: 'star', skillmult: 'bars',
   chars: 'person', costumes: 'shirt', cos3d: 'cube', collect: 'box', songs: 'music', ost: 'phones', karaoke: 'mic',
