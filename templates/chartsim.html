@@ -1,0 +1,108 @@
+<!-- isChartSim 這一頁（全模擬譜面預覽）的模板。殼層 app.html 在 isChartSim 成立時才抓這個檔；頁面模組 js/pg-chartsim.js 到了才放出來（tplGate）。
+     畫面（選曲、播放畫面、控制列、設定面板）由 js/chartsim.js 自己建在 csRef 這個掛載點裡；這裡只放掛載點、樣式與說明。 -->
+  <style>
+.cs{display:grid;gap:12px;min-width:0}
+.cs-pick{display:grid;gap:8px;margin:0}
+.cs-pick-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cs-pick-row .cs-q{flex:1 1 220px;min-width:0;min-height:40px}
+.cs-pick-row .mk-btn{min-height:40px;display:inline-flex;align-items:center}
+.cs-results{margin-top:0}
+.cs [hidden]{display:none!important}
+.cs button[disabled]{opacity:.45;cursor:not-allowed}
+.cs-diffs:empty{display:none}
+.cs-diff{min-height:36px;background:var(--card-2);color:var(--text-2);border-color:var(--border)}
+.cs-diff small{font-weight:600;opacity:.8}
+.cs-diff.on{background:var(--dc);border-color:transparent;color:#fff}
+.cs-info{font-size:13px;color:var(--text-2);line-height:1.6}
+.cs-info b{color:var(--text);font-weight:800}
+.cs-astate{margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--card-2);border:1px solid var(--border);font-size:11.5px;color:var(--text-3);white-space:nowrap}
+.cs-body{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start}
+.cs-stagecol{display:grid;gap:8px;min-width:0}
+.cs-stage{position:relative;border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;background:#070b1c;box-shadow:var(--sh-xs);outline:0;--cs-dens:#5ec9f2}
+.cs-stage:focus-visible{box-shadow:0 0 0 3px var(--focus)}
+.cs-cv{display:block;width:100%;height:clamp(340px,calc(100vh - 250px),800px);touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none}
+.cs-big{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;border:2px solid rgba(255,255,255,.75);background:rgba(8,14,34,.55);color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.cs-big svg{width:34px;height:34px;margin-left:4px}
+.cs-big[hidden]{display:none}
+.cs-msg{position:absolute;left:0;right:0;top:20%;text-align:center;color:rgba(255,255,255,.8);font-size:15px;font-weight:700;pointer-events:none;padding:0 16px}
+.cs-recdot{position:absolute;left:10px;top:50px;display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font:700 12px/1.4 var(--font-mono,monospace);pointer-events:none}
+.cs-recdot i{width:9px;height:9px;border-radius:50%;background:#ff3b5c;animation:csBlink 1s steps(2) infinite}
+@keyframes csBlink{50%{opacity:.25}}
+.cs-bar{display:grid;gap:8px;padding:10px 10px 8px;background:var(--card);border-top:1px solid var(--border)}
+.cs-seek{display:block;width:100%;height:24px;cursor:pointer;touch-action:none;border-radius:6px}
+.cs-ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cs-ib,.cs-tb{min-width:40px;height:40px;padding:0 10px;border-radius:999px;border:1px solid var(--border);background:var(--card-2);color:var(--text);display:inline-flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;font:800 12px/1 var(--font-sans,inherit);letter-spacing:.04em}
+.cs-ib{padding:0}
+.cs-ib:hover,.cs-tb:hover{border-color:var(--line-strong,var(--border))}
+.cs-play{width:48px;height:48px;background:var(--accent-fill);color:var(--on-accent);border-color:transparent}
+.cs-tb.on,.cs-ib.on{background:var(--accent-tint);color:var(--accent-text);border-color:var(--accent)}
+.cs-recb.on{background:#ff3b5c;color:#fff;border-color:transparent}
+.cs-time{font:600 13px/1 var(--font-mono,monospace);font-variant-numeric:tabular-nums;color:var(--text-2);padding:0 6px;white-space:nowrap}
+.cs-goto{display:inline-flex;align-items:center;gap:4px;margin:0}
+.cs-goto label{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-2)}
+.cs-goto .mk-in{width:66px;min-height:36px;padding:6px 8px}
+.cs-go{min-width:40px;height:36px}
+.cs-rate{width:auto;min-height:36px;padding:6px 8px;font-weight:700}
+.cs-sp{flex:1}
+.cs-keys{font-size:12px;color:var(--text-3);line-height:1.6}
+.cs-stage:fullscreen,.cs-stage.cs-fake{display:flex;flex-direction:column;border-radius:0;border:0;width:100%;height:100%}
+.cs-stage.cs-fake{position:fixed;inset:0;z-index:2000}
+.cs-stage:fullscreen .cs-cv,.cs-stage.cs-fake .cs-cv{flex:1 1 auto;height:0;min-height:0}
+.cs-stage:fullscreen .cs-bar,.cs-stage.cs-fake .cs-bar{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.cs-panel{margin:0;padding:10px 12px;position:sticky;top:70px;max-height:calc(100vh - 86px);display:flex;flex-direction:column;min-width:0}
+.cs-tabs{display:flex;flex-wrap:wrap;gap:4px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.cs-tab{padding:6px 9px;min-height:34px;border-radius:999px;border:1px solid transparent;background:none;color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer}
+.cs-tab.on{background:var(--accent-fill);color:var(--on-accent)}
+.cs-pane{overflow:auto;min-height:0;padding:4px 2px 8px;scrollbar-width:thin}
+.cs-sec{margin:14px 0 2px;font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--text-3);text-transform:uppercase}
+.cs-row{display:grid;grid-template-columns:7.4em minmax(0,1fr);align-items:center;gap:2px 10px;padding:7px 0;border-bottom:1px dashed var(--border);font-size:13px;color:var(--text)}
+.cs-l{font-weight:700;color:var(--text-2);line-height:1.35}
+.cs-h{grid-column:2;font-size:11.5px;color:var(--text-3);line-height:1.45}
+.cs-rg{display:flex;align-items:center;gap:8px;min-width:0}
+.cs-rg input{flex:1;min-width:0;accent-color:var(--accent-fill,var(--accent));height:28px}
+.cs-rg output{min-width:4.2em;text-align:right;font:600 12px/1 var(--font-mono,monospace);color:var(--text-2)}
+.cs-ck input{justify-self:start;width:20px;height:20px;accent-color:var(--accent-fill,var(--accent))}
+.cs-colr input{justify-self:start;width:52px;height:30px;padding:0;border:1px solid var(--border);border-radius:8px;background:none;cursor:pointer}
+.cs-row-chips{grid-template-columns:7.4em minmax(0,1fr)}
+.cs-chips .mk-chip{min-height:34px;background:var(--card-2);color:var(--text-2)}
+.cs-chips .mk-chip.on{background:var(--accent-fill);color:var(--on-accent);border-color:transparent}
+.cs-btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cs-ab .cs-abv{font:600 12px/1.4 var(--font-mono,monospace);color:var(--text-2)}
+.cs-ab .cs-btns,.cs-jump .cs-btns{grid-column:1/-1}
+.cs-jump .mk-in{width:90px;min-height:36px;padding:6px 8px}
+.cs-pane>.mk-btn{margin-top:8px}
+.cs-cal{padding:8px 0;border-bottom:1px dashed var(--border)}
+.cs-calt{min-width:88px}
+.cs-ta{min-height:80px;margin-top:8px;font:12px/1.5 var(--font-mono,monospace)}
+.cs-help{margin-top:0}
+.cs-help summary{cursor:pointer;font-weight:700;color:var(--text-2);min-height:28px}
+.cs-help ul{margin:6px 0 0;padding-left:18px}
+@media (max-width:1100px){.cs-body{grid-template-columns:minmax(0,1fr) 300px}}
+@media (max-width:900px){
+  .cs-body{grid-template-columns:minmax(0,1fr)}
+  .cs-panel{position:static;max-height:none}
+  .cs-pane{overflow:visible}
+  .cs-cv{height:min(64vh,560px)}
+  .cs-time{order:3}
+  .cs-keys{display:none}
+}
+@media (max-width:520px){
+  .cs-ctl{gap:5px}
+  .cs-ib,.cs-tb{min-width:38px;height:38px}
+  .cs-goto span{display:none}
+  .cs-row{grid-template-columns:6.4em minmax(0,1fr)}
+}
+  </style>
+  <div class="u-a3 cs-page">
+    <div ref="{{ csRef }}" class="cs-mount" style="min-height:60vh"></div>
+    <details class="mk-note cs-help">
+      <summary>說明：模擬怎麼算、哪些地方跟遊戲不同</summary>
+      <ul>
+        <li>譜面直接讀官方譜面檔（SUS），跟「譜面預覽產生器」用同一套解析：一般、金色、Flick（方向）、Trace、長押與中繼點、曲線長押、Guide、隱形中繼、BPM 變化與 hi-speed 變速都照譜面畫。</li>
+        <li>音樂與譜面的對齊照 musics.json 的開頭留白（fillerSec）；聽起來早或晚時用「音效」分頁的延遲校正（有校正小工具）。</li>
+        <li>變速播放用瀏覽器內建的保持音高，0.25 倍時音質會變粗；沒有音源的歌（或自己上傳的 SUS）用譜面時鐘，可開節拍器。</li>
+        <li>分數條是自動演奏的示意（判定數 ÷ 總 Notes × 100 萬），不是遊戲的實際算分。</li>
+        <li>所有畫面、音效都是本站自己畫、自己合成的，沒有使用遊戲的圖片或音效。譜面資料 © SEGA / Colorful Palette / Crypton Future Media。</li>
+      </ul>
+    </details>
+  </div>
