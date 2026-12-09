@@ -139,7 +139,7 @@ export function init(B) {
   }
   function rowHtml(c, right) {
     const m = B.marks[B.key(c)] | 0;
-    return `<div class="bp-row"><span class="bp-c">${esc(B.cTxt(c))}</span><span class="bp-d ${c.d}">${DAB[c.d] || c.d} ${c.lv}</span>
+    return `<div class="bp-row"><span class="bp-c">${esc(B.cTxt(c))}</span><span class="bp-d ${c.d}">${DAB[c.d] || c.d} ${esc(B.lvT ? B.lvT(c) : c.lv)}</span>
       <span class="bp-t" title="${esc((c.tc ? c.tc + ' / ' : '') + c.t)}">${esc(B.name(c))}<small>${m === 2 ? '已 AP' : m === 1 ? '已 FC，還沒 AP' : '還沒 FC'}${c.jp ? ' · 日服限定' : ''}</small></span>${right}</div>`;
   }
   function renderRec() {

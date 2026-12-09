@@ -53,6 +53,14 @@ if (want('songs')) {
   const A = (await mod('data/song-alias.js')).SONG_ALIAS || {}, kanaOk = v => /^[^|㐀-鿿]*(\||$)/.test(v);   // 讀音是假名（偶爾夾ヴ、！），不該有漢字
   ok(Object.keys(A).length >= 600, 'song-alias：至少 600 首', Object.keys(A).length);
   ok(Object.entries(A).every(([k, v]) => /^\d+$/.test(k) && typeof v === 'string' && kanaOk(v)), 'song-alias：id 是數字、第一欄是假名讀音', Object.entries(A).find(([k, v]) => !(typeof v === 'string' && kanaOk(v))));
+  // 日服官方等級新制（data/official-levels-jp.js，手整理）：每首都在曲庫、難度存在、值是「數字」或「數字+」，「+」只在 MASTER／APPEND，PREV 跟新等級數字不同
+  const O = await mod('data/official-levels-jp.js'), OL = O.OFFICIAL_LV || {}, ids = new Set(S.map(x => x.id)), badO = [];
+  for (const [id, o] of Object.entries(OL)) for (const [d, v] of Object.entries(o)) {
+    if (!ids.has(+id) || !/^(expert|master|append)$/.test(d) || !/^\d{1,2}\+?$/.test(v) || (d === 'expert' && /\+/.test(v))) badO.push(id + ':' + d + '=' + v);
+  }
+  for (const [id, o] of Object.entries(O.PREV || {})) for (const [d, v] of Object.entries(o)) if (!OL[id] || OL[id][d] == null || parseInt(OL[id][d], 10) === v) badO.push('PREV ' + id + ':' + d);
+  ok(Object.keys(OL).length >= 250 && !badO.length, 'official-levels-jp：曲目在曲庫、難度與格式正確', badO.slice(0, 8).join('、') || Object.keys(OL).length);
+  ok(O.META && /^https:\/\/pjsekai\.sega\.jp\//.test(O.META.src || '') && /^\d{4}-\d\d-\d\dT/.test(O.META.announced || ''), 'official-levels-jp：有官方來源與公告時間');
 }
 if (want('cards')) {
   for (const f of ['data/cards-index.js', 'data/cards-index-jp.js']) {

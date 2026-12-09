@@ -426,6 +426,12 @@ iframe[data-ok]+.ifr-sk{display:none}
 .sd-head button[aria-pressed="true"]{color:var(--accent-deep);text-decoration:none}
 /* 歌曲清單：難度別＋等級／定數範圍＋曲名語言 */
 .sf-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 12px;font-size:12px;font-weight:700;color:var(--text-2)}
+.sd-cell.p{font-size:11px;letter-spacing:-.6px;line-height:19.2px}
+.ol-tg{min-height:34px;padding:4px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.ol-tg[aria-pressed="true"]{background:var(--cta);border-color:var(--cta);color:#fff}
+.ol-note{margin:-4px 0 12px;font-size:12px;line-height:1.6;color:var(--text-3)}
+.ol-row{margin:0 0 8px}
+.sg-df>small.ol-tag{display:block;font-size:10px;font-weight:800;color:var(--accent-deep);margin:-2px 0 2px}
 .sf-row label{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .sf-row input{width:64px;min-height:36px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card);color:var(--text);font:inherit;font-family:var(--font-num)}
 .sf-seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--border);border-radius:999px;background:var(--card-2)}
