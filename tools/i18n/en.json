@@ -18627,5 +18627,8 @@
 "新增台服尚未實裝總覽，英日介面可一鍵翻譯台服原文，翻譯全部補齊。": "New list of JP content not yet on TW; TW-only text can be translated in one tap; all UI strings translated.",
 "全劇情台詞搜尋、書籤": "Search all story lines, bookmarks",
 "一次搜全部劇情台詞，閱讀器有書籤、行距與底色設定，列表顯示閱讀進度": "Search lines across all stories; the reader has bookmarks, spacing and background options, and lists show progress",
-"一次搜全部劇情台詞，閱讀器有書籤、行距與底色設定，列表顯示閱讀進度。": "Search lines across all stories; the reader has bookmarks, spacing and background options, and lists show progress."
+"一次搜全部劇情台詞，閱讀器有書籤、行距與底色設定，列表顯示閱讀進度。": "Search lines across all stories; the reader has bookmarks, spacing and background options, and lists show progress.",
+"底部欄對齊": "Bottom bar alignment",
+"開啟音樂鍵時，手機底部欄的選中底色不再偏移": "With the music tab on, the bottom bar highlight no longer drifts on phones",
+"開啟音樂鍵時，手機底部欄的選中底色不再偏移。": "With the music tab on, the bottom bar highlight no longer drifts on phones."
 }
