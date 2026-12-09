@@ -232,6 +232,50 @@
       }
     },
     {
+      "src": "/event/schedule/twpend",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(?:[Dd]iscordbot|[Tt]witterbot|[Ff]acebookexternalhit|line-poker|[Tt]elegram[Bb]ot|[Ll]inked[Ii]n[Bb]ot|[Ss]lackbot-[Ll]ink[Ee]xpanding|[Ww]hats[Aa]pp|[Bb]luesky [Cc]ardyb).*"
+        }
+      ],
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        }
+      ],
+      "dest": "/share/twpend.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/event/schedule/twpend",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/twpend.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/tool/play/guessjacket",
       "has": [
         {
@@ -4820,6 +4864,13 @@
       }
     },
     {
+      "src": "/twpend",
+      "status": 308,
+      "headers": {
+        "Location": "/event/schedule/twpend"
+      }
+    },
+    {
       "src": "/updates",
       "status": 308,
       "headers": {
@@ -4914,7 +4965,7 @@
       }
     },
     {
-      "src": "/event(?:/(?:schedule(?:/(?:distrib|gacha|lives|sched|news))?|rank(?:/(?:accuracy|analysis|borderdb|lookup))?|event(?:/(?:evinfo|jpnow|recap))?|wl(?:/(?:wl3pow|wlsup))?|car(?:/(?:bot))?))?",
+      "src": "/event(?:/(?:schedule(?:/(?:distrib|twpend|gacha|lives|sched|news))?|rank(?:/(?:accuracy|analysis|borderdb|lookup))?|event(?:/(?:evinfo|jpnow|recap))?|wl(?:/(?:wl3pow|wlsup))?|car(?:/(?:bot))?))?",
       "dest": "/app.html",
       "headers": {
         "cache-control": "public, max-age=0, must-revalidate",

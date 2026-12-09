@@ -789,7 +789,7 @@ export function mountKaraoke(root, ctx) {
   let ktv = null, ktvP = null, ktvOn = false, ktvMapped = false;
   const KTV_MIC = { audio: { echoCancellation: !IOS, noiseSuppression: false, autoGainControl: false } };   // iPhone／iPad 不開回音消除：會切到通話語音處理，音樂變小聲、卡頓（見 js/ktvscore.js）
   // 評分模組在滑鼠移上去／手指按下時就先開始載，點下去的那一刻不用再等下載
-  const ktvLoad = () => ktvP || (ktvP = import(new URL('/js/ktvscore.js?v=399f60b179', location.origin).href));
+  const ktvLoad = () => ktvP || (ktvP = import(new URL('/js/ktvscore.js?v=3dacd13e60', location.origin).href));
   const ktvBtn = () => {
     const b = $('.kr-ktvb'), yt = P === Y;
     b.classList.toggle('on', ktvOn); b.setAttribute('aria-pressed', ktvOn ? 'true' : 'false');
@@ -809,7 +809,7 @@ export function mountKaraoke(root, ctx) {
   const ktvSong = () => {
     const o = opts[optI], p = cur && cur.jkt ? 'music/jacket/' + cur.jkt + '/' + cur.jkt + '.webp' : '';
     const js = p ? [ctx.asset + '/' + p, MR + 'sekai-jp-assets/' + p] : [];
-    return { title: cur ? cur.title : '', ver: o ? o.name : '', jackets: IOS ? js.reverse() : js };
+    return { id: cur ? cur.id : 0, title: cur ? cur.title : '', ver: o ? o.name : '', jackets: IOS ? js.reverse() : js };   // id：歷史最佳分數用（js/ktvscore.js）
   };
   // 評分結束：評分期間換成人聲版的，換回原本選的伴奏
   const ktvOff = () => { ktvOn = false; ktvBtn(); if (ktvMapped && optI >= 0 && P === G && !closed) useOpt(optI, !audio.paused, true, true); };

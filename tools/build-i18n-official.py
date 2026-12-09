@@ -6,6 +6,8 @@
       （「志步的慶典之花」照「穗波的慶典之花 → Honami's Celebration Flower」），其餘用下面 EN_HAND 手寫的。
       素材名是「物品名」不是作品名，英文介面直接用官方英文（Cute Charm、Wish Piece）；這一類蓋過 en.json 的人手翻譯，
       以前人手翻的「Cute Piece／Pure shard」大小寫與用詞不一致。
+  英文服官方名  活動、卡名、曲名、卡池（台服名與日服原名都對）→ 英文服（Global）master 同一個 id 的名稱，英文介面用（fill）。
+      英文服還沒有的維持日服原名（names.json）；英文服的名稱裡有漢字的不收（那是沒翻的日文）。
   卡池名  台服名（data/sekai-data.js 的 GACHAS 與台服 master gachas.json）→ 日服原名（兩服卡池 id 共用）。
       英文與日文介面都用日服原名（站上活動名、卡名的慣例，見 tools/build-i18n-names.py）；台服比日服晚一年，
       名稱裡的年份（[2026新春]、HAPPY BIRTHDAY 2026）換成台服的年份，不然台服 2026 的池會寫成 2025。
@@ -170,6 +172,32 @@ def gachas(fill):
     return n
 
 
+def en_titles(fill):
+    """英文介面用英文服（Global）的官方名稱：活動、卡名（prefix）、曲名、卡池。
+    兩服 id 共用，所以台服名與日服原名都對到英文服同一個 id 的名稱；英文服還沒有的（英文服也比日服晚）維持日服原名（names.json）。
+    放在 fill：人手寫的翻譯優先，但排在 names.json 的日服原名前面。回傳 {類別: 筆數}"""
+    n = {}
+    for f, key in (('events', 'name'), ('cards', 'prefix'), ('musics', 'title'), ('gachas', 'name')):
+        en = {x['id']: (x.get(key) or '').strip() for x in get(EDB + '/' + f + '.json')}
+        srcs = [tc_json(TC + '/' + f + '.json'), get_jp(f + '.json')]
+        c = 0
+        for rows in srcs:
+            for x in rows:
+                t, e = tcfix((x.get(key) or '').strip()), en.get(x['id'])
+                if not e or len(t) < 2 or not HAN.search(t) or t == e or HAN.search(e):
+                    continue
+                if f == 'gachas':
+                    yt, ye = YEAR.findall(t), YEAR.findall(e)
+                    if len(yt) == 1 and len(set(ye)) == 1:
+                        e = YEAR.sub(yt[0], e)     # 台服晚一年：名稱裡的年份換成台服的
+                if t in fill['en'] and fill['en'][t] != e and f != 'gachas':
+                    continue
+                fill['en'][t] = e
+                c += 1
+        n[f] = c
+    return n
+
+
 def main():
     over, fill = {'en': {}, 'ja': {}}, {'en': {}, 'ja': {}}
     try:
@@ -185,6 +213,7 @@ def main():
                 chars[x['firstName'] + x['givenName']] = e['givenName']   # 「初音未來的慶典之花」「皇家珍愛氣球（巡音流歌）」寫全名
         a = materials(over, chars)
         b = gachas(fill)
+        en_n = en_titles(fill)
     except Exception as e:
         print(f'抓取失敗（{e}），names-net.json 維持上一版')
         return 0
@@ -196,7 +225,7 @@ def main():
         print('names-net.json 沒有變化')
     else:
         OUT.write_text(text, encoding='utf-8')
-        print(f'寫出 {OUT.name}：素材英文名 官方 {a[0]}、照句型 {a[1]}、手寫 {a[2]}；卡池日服名 {b}')
+        print(f'寫出 {OUT.name}：素材英文名 官方 {a[0]}、照句型 {a[1]}、手寫 {a[2]}；卡池日服名 {b}；英文服官方名 {en_n}')
     if a[3]:
         print('還沒有英文名的素材（補進 EN_HAND）：' + '、'.join(a[3]))
     return 0

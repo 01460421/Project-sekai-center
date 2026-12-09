@@ -720,7 +720,7 @@ html.nb-home .hm-rank{display:none}
 @media (max-width:900px){:root.amp-on:not(.sw-no-amp) .amp-mini.idle:not(.disc){display:none!important}}
 /* 七顆時每顆平分寬度（最寬 54px），選取膠囊跟著同一個寬度滑 */
 :root.amp-on:not(.sw-no-amp) .dock-bar{--dbw:min(54px,calc((100vw - 38px) / 7))}
-:root.amp-on:not(.sw-no-amp) .dock-bar button{width:var(--dbw)!important;flex:none!important}
+:root.amp-on:not(.sw-no-amp) .dock-bar :is(button,a){width:var(--dbw)!important;min-width:0!important;flex:none!important}
 :root.amp-on:not(.sw-no-amp) .dock-bar::before{width:var(--dbw);transform:translateX(calc(var(--dock-i,0) * (var(--dbw) + 2px)))}
 /* 桌機：「回到頂端」浮出時（跟沒播歌的音符鈕同一格，客服鈕正上方），音符鈕往上讓一格，不疊在一起 */
 :root.totop-on .amp-mini.idle:not(.disc){margin-top:-56px}
@@ -731,3 +731,19 @@ html.nb-home .hm-rank{display:none}
 @media (max-width:640px){:root:not([class*="skin-"]) .se-hero{min-height:421px}}
 @media (max-width:380px){:root:not([class*="skin-"]) .se-hero{min-height:465px}}
 @media (max-width:400px){.sc-page div[aria-hidden="true"]:has(>.ph-k){min-height:229px}}
+/* 台服尚未實裝（templates/twpend.html）：依預測的台服月份分組的清單 */
+.twp-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.twp-kinds{display:flex;flex-wrap:wrap;gap:6px}
+.twp-kinds button{min-height:36px;padding:6px 13px;border:1px solid;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer}
+.twp-bar input{flex:1 1 200px;min-width:0;min-height:36px;padding:6px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:13px}
+.twp-m{display:flex;align-items:baseline;gap:8px;margin:18px 2px 8px}.twp-m b{font-size:15px;font-weight:800;color:var(--ink)}.twp-m i{font-style:normal;font-size:11px;color:var(--text-3)}
+.twp-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:8px}
+@media (max-width:640px){.twp-list{grid-template-columns:1fr}}
+.twp-row{display:flex;align-items:center;gap:10px;min-width:0;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card)}
+.twp-img{flex:none;width:52px;height:52px;border-radius:8px;object-fit:cover;background:var(--card-2)}.twp-img.wide{width:84px;object-fit:contain}
+.twp-tx{flex:1;min-width:0}.twp-t{font-size:13px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.twp-tag{display:inline-block;margin-right:6px;padding:0 5px;border:1px solid var(--border);border-radius:4px;font-size:10px;line-height:15px;font-weight:700;color:var(--text-3);vertical-align:1px}
+.twp-s{font-size:11px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.twp-s img{width:14px;height:14px;vertical-align:-3px;margin-right:3px}
+.twp-w{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-align:right;font-size:11px;color:var(--text-3)}.twp-w b{font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}.twp-w i{font-style:normal;font-weight:700;font-size:10px}
+.twp-more{display:block;width:100%;margin-top:12px;min-height:40px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer}
+.twp-late{margin-top:16px}.twp-late summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--ink)}

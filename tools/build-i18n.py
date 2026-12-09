@@ -171,7 +171,11 @@ def strings():
 def main():
     if '--missing' in sys.argv:
         have = set(json.loads((SRC / 'en.json').read_text(encoding='utf-8'))) & set(json.loads((SRC / 'ja.json').read_text(encoding='utf-8')))
-        miss = sorted(s for s in strings() if s not in have)
+        allstr = strings()
+        miss = sorted(s for s in allstr if s not in have)
+        # I18N_HAVE_OUT＝檔名：另外寫出「站上有、詞典也有」的字串（tests/i18n-gap.mjs 用來認出已翻好的長句拆出來的串接片段）
+        if __import__('os').environ.get('I18N_HAVE_OUT'):
+            pathlib.Path(__import__('os').environ['I18N_HAVE_OUT']).write_text(json.dumps(sorted(s for s in allstr if s in have), ensure_ascii=False), encoding='utf-8')
         print(json.dumps(miss, ensure_ascii=False, indent=1))
         print(f'缺 {len(miss)} 條', file=sys.stderr)
         return 0
