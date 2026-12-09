@@ -24,7 +24,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <!-- defer：不擋解析，開機（DOMContentLoaded）前一定跑完 -->
 <script src="./data/stamps.js" defer></script>
-<link rel="preload" href="./js/app.min.js?v=387d7bfee9" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=311c843944" as="fetch" crossorigin>
 <!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
 <link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
 <link rel="preload" href="/vendor/react-dom.production.min.js?v=35f4f974f4" as="script">
@@ -2360,7 +2360,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 歌曲 ========== -->
   <sc-if value="{{ isSongs }}">
-    <sc-tpl src="templates/songs.html?v=2b234fc294"></sc-tpl>
+    <sc-tpl src="templates/songs.html?v=ffd1c6a255"></sc-tpl>
   </sc-if>
 
   <!-- ========== 排名 ========== -->
@@ -3567,7 +3567,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     <img alt="" src="{{ songDetailData.jacket }}" referrerpolicy="no-referrer" onerror="{{ onImgErr }}" data-fb="opacity" style="width:88px;height:88px;flex:none;border-radius:var(--r-md);object-fit:cover;border:1px solid var(--border)">
     <div style="min-width:0;flex:1">
       <div id="songDlgTitle" style="font-size:16px;font-weight:800;color:var(--ink);line-height:1.35;overflow-wrap:anywhere">{{ songDetailData.title }}</div>
-      <sc-if value="{{ songDetailData.jpSub }}"><div lang="ja" class="sg-jp">{{ songDetailData.jpSub }}</div></sc-if>
+      <sc-if value="{{ songDetailData.jpSub }}"><div lang="{{ songDetailData.subLang }}" class="sg-jp">{{ songDetailData.jpSub }}</div></sc-if>
       <div style="font-size:12px;color:var(--text-3);margin-top:2px">{{ songDetailData.composer }}</div>
       <sc-if value="{{ songDetailData.jpTag }}"><div style="margin-top:4px"><span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#3f8cf3;color:#fff">日服限定 · 台服尚未實裝</span></div></sc-if>
       <sc-if value="{{ songDetailData.bpm }}"><div class="bpm-l"><sc-for list="{{ songDetailData.bpm }}" as="b" hint-placeholder-count="2"><span>{{ b.v }}</span></sc-for></div></sc-if>
@@ -3610,6 +3610,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   <sc-if value="{{ songDetailData.cstSrc }}"><p class="sg-src">{{ songDetailData.cstSrc }} <span lang="ja">{{ songDetailData.cstName }}</span><button type="button" onClick="{{ onDbRelated }}" data-p="b30" data-patch="{}" aria-label="定數說明（B30 產生器）">?</button></p></sc-if>
   <button type="button" onClick="{{ onPlaySong }}" data-abn="{{ songDetailData.abn }}" class="sg-play"><svg viewBox="0 0 24 24" width="15" height="15" fill="#fff"><path d="M8 5v14l11-7z"></path></svg>播放</button>
   <button type="button" onClick="{{ onQueueAdd }}" data-id="{{ songDetailData.id }}" class="sg-q">＋ 加入播放清單</button>
+  <sc-tpl src="templates/song-more.html?v=34b4d22d83"></sc-tpl>
 </div>
 </sc-if>
 
@@ -3923,7 +3924,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=387d7bfee9"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=311c843944"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

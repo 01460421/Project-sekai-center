@@ -1,0 +1,15 @@
+<!-- 歌曲詳情的「同作曲家、同團的其他歌」與「加入練習清單」。殼層 app.html 的歌曲詳情用 <sc-tpl> 抓這個檔，
+     值都來自 js/pg-songs.js 的 sgMoreVals（模組載好之前這段不顯示）。 -->
+<sc-if value="{{ sgMore }}">
+<div class="sg-more">
+  <sc-if value="{{ sgMore.hasMaster }}"><button type="button" class="sg-prb" onClick="{{ onSgPracSong }}" data-id="{{ sgMore.id }}" aria-pressed="{{ sgMore.pracOn }}"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M5 4h11l3 3v13H5z M9 4v5h6V4 M8 13h8 M8 16.5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path></svg>{{ sgMore.pracLbl }}</button></sc-if>
+  <sc-if value="{{ sgMore.compOn }}">
+    <h4>同作曲家的歌 <small lang="ja">{{ sgMore.compName }}</small><button type="button" onClick="{{ onDbRelated }}" data-p="songs" data-patch="{{ sgMore.compPatch }}">在歌曲清單看全部 →</button></h4>
+    <div class="sg-rail"><sc-for list="{{ sgMore.comp }}" as="y" hint-placeholder-count="4"><button type="button" onClick="{{ onSongDetail }}" data-id="{{ y.id }}" title="{{ y.tip }}"><img alt="" src="{{ y.jk }}" loading="lazy" referrerpolicy="no-referrer" onerror="{{ onImgErr }}" data-fb="opacity"><span>{{ y.t }}</span></button></sc-for></div>
+  </sc-if>
+  <sc-if value="{{ sgMore.unitOn }}">
+    <h4>同團的其他歌 <small>{{ sgMore.unitName }}</small><button type="button" onClick="{{ onDbRelated }}" data-p="songs" data-patch="{{ sgMore.unitPatch }}">在歌曲清單看全部 →</button></h4>
+    <div class="sg-rail"><sc-for list="{{ sgMore.unit }}" as="y" hint-placeholder-count="4"><button type="button" onClick="{{ onSongDetail }}" data-id="{{ y.id }}" title="{{ y.tip }}"><img alt="" src="{{ y.jk }}" loading="lazy" referrerpolicy="no-referrer" onerror="{{ onImgErr }}" data-fb="opacity"><span>{{ y.t }}</span></button></sc-for></div>
+  </sc-if>
+</div>
+</sc-if>
