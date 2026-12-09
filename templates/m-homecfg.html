@@ -14,9 +14,15 @@
   </div>
 
   <sc-if value="{{ cfgIsLayout }}">
-    <div style="font-size:12px;color:var(--text-3);line-height:1.6;margin-bottom:6px">首頁區塊的順序與顯示；登入後設定會跟著帳號同步。側欄功能的順序在「設定」頁裡調。</div>
+    <!-- 精簡模式：手機預設開；首頁只留主要資訊區＋3 個捷徑，其他收進「其他區塊」，提示一次只出一個 -->
+    <div class="cfg-cmp">
+      <span class="u-f1"><b>精簡模式</b><small>首頁只留目前活動＋3 個捷徑，其他區塊收起來；手機預設開啟</small></span>
+      <button type="button" class="set-mv set-tg cfg-mv" role="switch" aria-checked="{{ cmpOn }}" aria-label="精簡模式" onClick="{{ onCmpToggle }}" style="min-width:64px">{{ cmpState }}</button>
+    </div>
+    <div style="font-size:12px;color:var(--text-3);line-height:1.6;margin-bottom:6px">按住左邊的把手拖曳、或用 ↑↓ 調整順序，開關決定要不要顯示；存在這台裝置，登入後跟著帳號同步。</div>
     <sc-for list="{{ layoutHomeRows }}" as="r" hint-placeholder-count="5">
-      <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border)">
+      <div class="cfg-row" data-id="{{ r.id }}" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border)">
+        <span class="cfg-drag" data-id="{{ r.id }}" title="按住拖曳排序" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg></span>
         <span style="flex:1;min-width:0;font-size:13px;font-weight:700;color:{{ r.fg }}">{{ r.name }}<sc-if value="{{ r.note }}"><span style="display:block;font-size:11px;font-weight:600;color:var(--text-3)">{{ r.note }}</span></sc-if></span>
         <button type="button" class="set-mv cfg-mv" onClick="{{ onLayoutMove }}" data-scope="home" data-id="{{ r.id }}" data-dir="up" aria-label="上移" disabled="{{ r.first }}">↑</button>
         <button type="button" class="set-mv cfg-mv" onClick="{{ onLayoutMove }}" data-scope="home" data-id="{{ r.id }}" data-dir="down" aria-label="下移" disabled="{{ r.last }}">↓</button>
