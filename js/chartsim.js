@@ -1,0 +1,1173 @@
+/* ---------- 全模擬譜面預覽（page=chartsim，/tool/make/chartsim）的引擎 ----------
+   官方譜面（SUS，跟譜面預覽產生器同一份、同一套解析：js/sus.js）即時播成落下式的 12 軌畫面，跟歌曲音源同步。
+   畫面、音效、介面全部自己畫（Canvas 2D／內嵌 SVG／WebAudio 合成），不用遊戲的圖與音效素材。
+   ・時鐘：有音源時以 <audio> 的 currentTime 為主（平滑後每格推算，誤差超過 80ms 才硬對齊）；沒有音源就用 performance.now() 走純譜面時鐘。
+     譜面時間 0 ＝ 第 0 小節開頭，等於音檔的 fillerSec 秒（musics.json；音檔開頭的留白）。延遲校正（offset）只移動畫面，不移動聲音。
+   ・變速：BPM 變化（tick→秒）與 hi-speed 時間線（#TIL，每個音符跟自己的時間線走）：位置＝(縮放後時間 − 現在的縮放後時間) ÷ 落下時間。
+   ・繪圖：背景＋軌道＋判定線烘成一張快取畫布；音符用每種顏色烘一次的九宮格精靈圖（三次 drawImage 一個），長押身體每格依時間取樣成多邊形。
+   ・打擊音、節拍器：WebAudio 自己合成的短音（五套），依音訊時鐘預排 120ms 內要響的音。錄影：canvas.captureStream＋MediaRecorder，
+     音樂（CORS 載入的音檔才接得進 WebAudio）與打擊音一起錄。
+   用法：const m = await import('/js/chartsim.min.js'); const h = m.mountChartSim(el, ctx); h.dispose()
+     ctx：{ asset, songs(), loadSongs(), pickSong(cb), songAbn(song), cands(url), filler(id), jpTitle(id), toast(msg), onPlay(), onSong(id, diff), start: { id, diff } } */
+import { parseSus, buildChart, EASE, DEMO } from '/js/sus.js?v=a1cc268502';
+
+const KEY = 'sekai-chartsim-v1', KEY_IMG = 'sekai-chartsim-img';
+const DIFFS = ['easy', 'normal', 'hard', 'expert', 'master', 'append'];
+const DIFF_COL = { easy: '#5bd15b', normal: '#4aa8ff', hard: '#ffb340', expert: '#ff5a7a', master: '#c95cff', append: '#ff7fc0' };
+const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+const FONT = 'Archivo,"Noto Sans TC","PingFang TC",system-ui,sans-serif';
+const MONO = '"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace';
+
+/* ===================== 設定：預設值與每一項的範圍（存 localStorage、可匯出匯入） ===================== */
+const COLORS = { tap: '#4fd6ff', crit: '#ffcc3d', flick: '#ff5c9d', slide: '#3fe0a4', trace: '#b9f3ff', tick: '#eafff6', guide: '#7fb2ff', guideCrit: '#ffd76a',
+  body: '#3fe0a4', bodyCrit: '#ffcc3d', sim: '#ffffff', judge: '#7ff0ff', lane: '#9fb4ff', stage: '#070b1c', fx: '#9ff6ff', outline: '#ffffff', bg1: '#0b1230', bg2: '#3a1f5c' };
+const DEF = {
+  speed: 10, laneW: 80, persp: 70, judgeY: 84, topY: 5, mirror: false, hidden: 0, sudden: 0,
+  theme: 'capsule', noteH: 100, sTap: 100, sCrit: 100, sFlick: 100, sSlide: 100, sTrace: 100, sTick: 100, sArrow: 100,
+  outline: true, outW: 15, bodyA: 50, guideA: 40, simLine: true, simW: 100,
+  col: Object.assign({}, COLORS),
+  bg: 'jacket', bgAng: 160, bgBlur: 30, bgDim: 42,
+  laneStyle: 'solid', laneA: 30, laneEvery: 1, stageA: 72, stageEdge: true, judgeW: 100, judgeGlow: true,
+  auto: true, fx: true, fxAmt: 100, fxColor: 'note', laneFlash: true, holdFx: true, combo: true, score: true,
+  showBpm: true, showBar: true, showBarNo: true, showBeat: true, showSkill: false, showInfo: true, showFps: false,
+  hit: 'click', hitVol: 70, tickSnd: true, flickSnd: true, musVol: 80, metro: false, metVol: 60, offset: 0,
+  fps: 60, dpr: 0, rate: 1, preroll: 1, loop: false,
+};
+/* [鍵, 最小, 最大]（數字）；列舉；布林。匯入或讀回時照這張表檢查，壞值換回預設 */
+const NUM = { speed: [1, 12], laneW: [30, 100], persp: [0, 95], judgeY: [50, 95], topY: [0, 40], hidden: [0, 70], sudden: [0, 70], noteH: [40, 220],
+  sTap: [40, 200], sCrit: [40, 200], sFlick: [40, 200], sSlide: [40, 200], sTrace: [40, 200], sTick: [40, 200], sArrow: [40, 220], outW: [0, 60],
+  bodyA: [0, 100], guideA: [0, 100], simW: [20, 300], bgAng: [0, 360], bgBlur: [0, 80], bgDim: [0, 100], laneA: [0, 100], laneEvery: [1, 4], stageA: [0, 100],
+  judgeW: [20, 400], fxAmt: [0, 200], hitVol: [0, 100], musVol: [0, 100], metVol: [0, 100], offset: [-400, 400], fps: [0, 240], dpr: [0, 3], rate: [0.25, 2], preroll: [0, 4] };
+const ENUM = { theme: ['capsule', 'prism', 'neon', 'flat'], bg: ['jacket', 'solid', 'grad', 'image', 'theme'], laneStyle: ['solid', 'dashed', 'glow', 'none'],
+  fxColor: ['note', 'custom'], hit: ['click', 'wood', 'synth', 'bell', 'soft', 'off'] };
+const HEX = /^#[0-9a-f]{6}$/i;
+function clean(raw) {
+  const S = JSON.parse(JSON.stringify(DEF));
+  if (!raw || typeof raw !== 'object') return S;
+  for (const k in DEF) {
+    const v = raw[k];
+    if (v === undefined) continue;
+    if (k === 'col') { if (v && typeof v === 'object') for (const c in COLORS) if (typeof v[c] === 'string' && HEX.test(v[c])) S.col[c] = v[c].toLowerCase(); continue; }
+    if (NUM[k]) { const n = +v; if (isFinite(n)) S[k] = Math.min(NUM[k][1], Math.max(NUM[k][0], n)); }
+    else if (ENUM[k]) { if (ENUM[k].includes(v)) S[k] = v; }
+    else if (typeof DEF[k] === 'boolean') { if (typeof v === 'boolean') S[k] = v; }
+  }
+  return S;
+}
+/* 快速組合：一次換一整組外觀 */
+const PRESETS = {
+  def: ['預設', {}],
+  neon: ['霓虹夜', { theme: 'neon', bg: 'grad', laneStyle: 'glow', laneA: 45, stageA: 55, col: { bg1: '#05010f', bg2: '#2b0b4a', tap: '#38e8ff', crit: '#ffe14d', flick: '#ff3fb4', slide: '#4dffb8', body: '#4dffb8', lane: '#c77dff', judge: '#ff7af5', fx: '#ff9cf5' }, fxColor: 'custom' }],
+  clear: ['清爽', { theme: 'flat', bg: 'theme', laneStyle: 'dashed', laneA: 25, stageA: 40, outline: false, bodyA: 40, judgeGlow: false, col: { stage: '#101830', tap: '#3db8ff', slide: '#2fcf8a', body: '#2fcf8a' } }],
+  hc: ['高對比', { theme: 'flat', bg: 'solid', stageA: 100, laneA: 60, outW: 30, noteH: 120, bgDim: 100, col: { bg1: '#000000', stage: '#000000', tap: '#00d0ff', crit: '#ffe600', flick: '#ff2d6f', slide: '#00ff8c', body: '#00ff8c', lane: '#ffffff', judge: '#ffffff', outline: '#ffffff' } }],
+  zen: ['極簡', { theme: 'prism', fx: false, combo: false, score: false, laneFlash: false, holdFx: false, showBeat: false, showBarNo: false, laneStyle: 'none', stageEdge: true }],
+};
+
+/* ===================== 小工具 ===================== */
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const rgb = hex => { const n = parseInt(String(hex).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const rgba = (hex, a) => { const c = rgb(hex); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; };
+const mix = (hex, to, t) => { const a = rgb(hex), b = rgb(to); return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const F = (s, ...a) => s.replace(/\{(\d)\}/g, (m, i) => a[i]);   // 句子整句寫成一個字串（{0} 填值），js/i18n.js 才能整句翻譯
+const fmt = s => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+const bs = (arr, v, get) => { let lo = 0, hi = arr.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (get(arr[mid]) <= v) lo = mid + 1; else hi = mid; } return lo; };   // 第一個 > v 的位置
+const mk = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const svg = d => '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">' + d + '</svg>';
+const IC = {
+  play: svg('<path d="M8 5v14l11-7z"/>'), pause: svg('<path d="M7 5h4v14H7zm6 0h4v14h-4z"/>'),
+  prev: svg('<path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/>'), next: svg('<path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/>'),
+  start: svg('<path d="M6 6h2v12H6zM20 6v12l-9-6z"/>'), full: svg('<path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/>'),
+  shot: svg('<path d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4zm3 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/>'),
+  rec: svg('<circle cx="12" cy="12" r="7"/>'), stop: svg('<rect x="6" y="6" width="12" height="12" rx="2"/>'),
+  loop: svg('<path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/>'),
+};
+
+/* ===================== 時間：tick ↔ 秒、hi-speed 縮放時間 ===================== */
+function makeTiming(sc) {
+  const tpb = sc.tpb, segs = [];
+  const list = sc.bpms.slice().sort((a, b) => a.tick - b.tick);
+  segs.push({ tick: 0, sec: 0, bpm: list[0].bpm });
+  for (const b of list) {
+    const last = segs[segs.length - 1];
+    if (b.tick <= last.tick) { last.bpm = b.bpm; continue; }
+    segs.push({ tick: b.tick, sec: last.sec + (b.tick - last.tick) / tpb * 60 / last.bpm, bpm: b.bpm });
+  }
+  const t2s = tick => { const i = Math.max(0, bs(segs, tick, s => s.tick) - 1), s = segs[i]; return s.sec + (tick - s.tick) / tpb * 60 / s.bpm; };
+  const s2t = sec => { const i = Math.max(0, bs(segs, sec, s => s.sec) - 1), s = segs[i]; return s.tick + (sec - s.sec) * s.bpm / 60 * tpb; };
+  const bpmAt = sec => segs[Math.max(0, bs(segs, sec, s => s.sec) - 1)].bpm;
+  /* hi-speed：每條時間線 [{ s: 秒, v: 縮放後時間, k: 倍率 }]；第一個變速點之前倍率 1（縮放後時間＝實際時間） */
+  const groups = {};
+  for (const g in (sc.til || {})) {
+    const E = [];
+    for (const e of sc.til[g]) { const s = t2s(e.tick); if (!E.length) E.push({ s, v: s, k: e.speed }); else { const p = E[E.length - 1]; E.push({ s, v: p.v + (s - p.s) * p.k, k: e.speed }); } }
+    groups[g] = E;
+  }
+  const scaled = (g, t) => { const E = groups[g]; if (!E || !E.length || t < E[0].s) return t; const e = E[bs(E, t, x => x.s) - 1]; return e.v + (t - e.s) * e.k; };
+  const hsAt = (g, t) => { const E = groups[g]; if (!E || !E.length || t < E[0].s) return 1; return E[bs(E, t, x => x.s) - 1].k; };
+  return { t2s, s2t, bpmAt, scaled, hsAt, groups, segs };
+}
+
+/* ===================== 譜面 → 模擬用的資料 ===================== */
+function prepare(sc) {
+  const ch = buildChart(sc), T = makeTiming(sc);
+  const main = Object.keys(T.groups)[0] || '00';
+  const notes = [], hits = [], sims = new Map(), slides = [];
+  const addSim = (tick, hs, u) => { const k = Math.round(tick) + '|' + hs; const a = sims.get(k); if (a) a.us.push(u); else sims.set(k, { tick, hs, us: [u] }); };
+  const kindOf = (o, slide) => o.flick ? 'flick' : o.trace ? 'trace' : slide ? 'slide' : 'tap';
+  for (const s of ch.singles) {
+    const t = T.t2s(s.tick), u = s.lane - 2, k = kindOf(s, false);
+    notes.push({ t, s: T.scaled(s.hs, t), g: s.hs, u, w: s.width, k, c: s.critical, dir: s.flick });
+    hits.push({ t, u, w: s.width, k, c: s.critical, dir: s.flick });
+    addSim(s.tick, s.hs, u + s.width / 2);
+  }
+  for (const o of ch.slides) {
+    const J = o.joints.map(j => ({ tick: j.tick, t: T.t2s(j.tick), u: j.lane - 2, w: j.width, e: EASE[j.ease] || EASE.linear, g: j.hs || '00' }));
+    const sl = { active: o.active, c: o.critical, J, t0: J[0].t, t1: J[J.length - 1].t, g: J[0].g };
+    slides.push(sl);
+    if (!o.active) continue;
+    for (const c of o.conns) {
+      const t = T.t2s(c.tick);
+      if (c.type === 'start' || c.type === 'end') {
+        const k = kindOf(c, true), u = c.lane - 2;
+        notes.push({ t, s: T.scaled(c.hs, t), g: c.hs, u, w: c.width, k, c: c.critical, dir: c.flick || null, sl: c.type === 'start' ? sl : null });
+        hits.push({ t, u, w: c.width, k: c.type === 'end' && !c.flick && !c.trace ? 'end' : k, c: c.critical, dir: c.flick || null });
+        addSim(c.tick, c.hs, u + c.width / 2);
+      } else if (c.type === 'tick' || c.type === 'attach') {
+        const pos = lanesAt(sl, c.tick);
+        notes.push({ t, s: T.scaled(c.hs, t), g: c.hs, u: pos[0], w: pos[1] - pos[0], k: 'tick', c: c.critical });
+        hits.push({ t, u: pos[0], w: pos[1] - pos[0], k: 'tick', c: c.critical });
+      }
+    }
+  }
+  const simList = [];
+  for (const v of sims.values()) if (v.us.length > 1) { const t = T.t2s(v.tick); simList.push({ t, s: T.scaled(v.hs, t), g: v.hs, a: Math.min(...v.us), b: Math.max(...v.us) }); }
+  notes.sort((a, b) => a.t - b.t); hits.sort((a, b) => a.t - b.t); slides.sort((a, b) => a.t0 - b.t0);
+  const judged = ch.judged.map(T.t2s);
+  /* 小節線、拍點線、BPM 變化與技能點（依主時間線） */
+  const lines = [];
+  for (const m of sc.measures) {
+    const beats = Math.max(1, Math.round(m.len / sc.tpb));
+    for (let b = 0; b < beats; b++) { const t = T.t2s(m.start + b * m.len / beats); lines.push({ t, s: T.scaled(main, t), bar: b === 0, m: m.m }); }
+  }
+  const bpmMarks = sc.bpms.map(b => { const t = T.t2s(b.tick); return { t, s: T.scaled(main, t), bpm: b.bpm }; });
+  const skills = ch.skills.map(tk => { const t = T.t2s(tk); return { t, s: T.scaled(main, t) }; });
+  const measures = sc.measures.map(m => ({ m: m.m, t: T.t2s(m.start) }));
+  const last = Math.max(notes.length ? notes[notes.length - 1].t : 0, slides.reduce((a, s) => Math.max(a, s.t1), 0));
+  /* 密度（進度條底圖）：每 0.5 秒的判定數 */
+  const bins = new Array(Math.max(1, Math.ceil((last + 2) / 0.5))).fill(0);
+  judged.forEach(t => { const i = Math.floor(Math.max(0, t) / 0.5); if (i < bins.length) bins[i]++; });
+  return { sc, ch, T, main, notes, hits, slides, sims: simList, judged, lines, bpmMarks, skills, measures, last, bins, total: ch.total };
+}
+/* 長押在某個 tick 的左右邊（0..12 軌座標），照起點的緩動算 */
+function lanesAt(sl, tick) {
+  const J = sl.J;
+  for (let j = 0; j < J.length - 1; j++) {
+    const a = J[j], b = J[j + 1];
+    if (tick >= a.tick - 1e-6 && tick <= b.tick + 1e-6) {
+      const p = b.tick > a.tick ? (tick - a.tick) / (b.tick - a.tick) : 0, e = a.e(p);
+      const l = a.u + (b.u - a.u) * e, r = a.u + a.w + (b.u + b.w - a.u - a.w) * e; return [l, r];
+    }
+  }
+  const z = tick < J[0].tick ? J[0] : J[J.length - 1]; return [z.u, z.u + z.w];
+}
+
+/* ===================== 打擊音：自己合成（五套） ===================== */
+function synth(ac, preset) {
+  const sr = ac.sampleRate, buf = (dur, fn) => { const n = Math.ceil(dur * sr), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0); let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 * 2 - 1; }; for (let i = 0; i < n; i++) d[i] = fn(i / sr, rnd); return b; };
+  const env = (t, a, d) => t < a ? t / a : Math.exp(-(t - a) / d);
+  const P = {
+    click: { tap: t => Math.sin(2 * Math.PI * 1850 * t) * env(t, .001, .018) * .9, crit: t => (Math.sin(2 * Math.PI * 1850 * t) * .6 + Math.sin(2 * Math.PI * 2790 * t) * .45) * env(t, .001, .035), tick: t => Math.sin(2 * Math.PI * 2400 * t) * env(t, .001, .012) * .45 },
+    wood: { tap: t => Math.sin(2 * Math.PI * 820 * t * (1 + .4 * Math.exp(-t * 60))) * env(t, .0015, .03), crit: t => (Math.sin(2 * Math.PI * 820 * t) + .5 * Math.sin(2 * Math.PI * 1640 * t)) * env(t, .0015, .05) * .75, tick: t => Math.sin(2 * Math.PI * 1200 * t) * env(t, .001, .015) * .4 },
+    synth: { tap: t => Math.sign(Math.sin(2 * Math.PI * 660 * t)) * env(t, .002, .03) * .35, crit: t => (Math.sign(Math.sin(2 * Math.PI * 660 * t)) * .3 + Math.sign(Math.sin(2 * Math.PI * 990 * t)) * .25) * env(t, .002, .06), tick: t => Math.sign(Math.sin(2 * Math.PI * 1320 * t)) * env(t, .001, .012) * .2 },
+    bell: { tap: t => (Math.sin(2 * Math.PI * 1320 * t) + .4 * Math.sin(2 * Math.PI * 3560 * t)) * env(t, .001, .09) * .6, crit: t => (Math.sin(2 * Math.PI * 1568 * t) + .5 * Math.sin(2 * Math.PI * 2349 * t) + .3 * Math.sin(2 * Math.PI * 4200 * t)) * env(t, .001, .14) * .5, tick: t => Math.sin(2 * Math.PI * 2640 * t) * env(t, .001, .03) * .3 },
+    soft: { tap: (t, r) => (r() * .5 + Math.sin(2 * Math.PI * 300 * t)) * env(t, .002, .02) * .6, crit: (t, r) => (r() * .4 + Math.sin(2 * Math.PI * 450 * t)) * env(t, .002, .04) * .6, tick: (t, r) => r() * env(t, .001, .008) * .25 },
+  }[preset] || null;
+  if (!P) return null;
+  const flick = (t, r) => { const f = 1 - Math.exp(-t * 40); return r() * env(t, .004, .05) * .55 * f + Math.sin(2 * Math.PI * (900 + 2600 * t / .12) * t) * env(t, .002, .04) * .25; };
+  return { tap: buf(.12, P.tap), crit: buf(.2, P.crit), tick: buf(.06, P.tick), flick: buf(.14, flick),
+    met: buf(.05, t => Math.sin(2 * Math.PI * 1000 * t) * env(t, .001, .012)), metHi: buf(.06, t => Math.sin(2 * Math.PI * 1600 * t) * env(t, .001, .016)) };
+}
+
+/* ===================== 精靈圖：音符外觀（四套主題）烘成小畫布 ===================== */
+function rrect(c, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function barSprite(theme, color, h, ow, oc) {
+  h = Math.max(4, Math.round(h));
+  const glow = theme === 'neon', pad = glow ? Math.ceil(h * .5) : Math.ceil(ow + 1), cap = Math.ceil(h * .62) + pad, mid = 6;
+  const W = cap * 2 + mid, H = h + pad * 2, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d'), x0 = pad, y0 = pad, w = W - pad * 2;
+  const lite = mix(color, '#ffffff', .5), dark = mix(color, '#000000', .38);
+  if (theme === 'capsule') {
+    const g = c.createLinearGradient(0, y0, 0, y0 + h); g.addColorStop(0, lite); g.addColorStop(.48, color); g.addColorStop(1, dark);
+    rrect(c, x0, y0, w, h, h / 2); c.fillStyle = g; c.fill();
+    if (ow > 0) { c.lineWidth = ow; c.strokeStyle = oc; rrect(c, x0 + ow / 2, y0 + ow / 2, w - ow, h - ow, (h - ow) / 2); c.stroke(); }
+    c.fillStyle = 'rgba(255,255,255,.55)'; rrect(c, x0 + h * .45, y0 + h * .2, w - h * .9, Math.max(1, h * .14), h * .07); c.fill();
+  } else if (theme === 'prism') {
+    const k = h * .5, yc = y0 + h / 2, x1 = x0 + w, path = () => { c.beginPath(); c.moveTo(x0, yc); c.lineTo(x0 + k, y0); c.lineTo(x1 - k, y0); c.lineTo(x1, yc); c.lineTo(x1 - k, y0 + h); c.lineTo(x0 + k, y0 + h); c.closePath(); };
+    path(); c.fillStyle = dark; c.fill();
+    c.beginPath(); c.moveTo(x0, yc); c.lineTo(x0 + k, y0); c.lineTo(x1 - k, y0); c.lineTo(x1, yc); c.closePath(); c.fillStyle = lite; c.fill();
+    c.fillStyle = color; c.beginPath(); c.moveTo(x0 + k * .55, yc); c.lineTo(x0 + k, y0 + h * .3); c.lineTo(x1 - k, y0 + h * .3); c.lineTo(x1 - k * .55, yc); c.lineTo(x1 - k, y0 + h * .7); c.lineTo(x0 + k, y0 + h * .7); c.closePath(); c.fill();
+    if (ow > 0) { path(); c.lineWidth = ow; c.strokeStyle = oc; c.lineJoin = 'round'; c.stroke(); }
+  } else if (theme === 'neon') {
+    rrect(c, x0, y0, w, h, h * .32); c.fillStyle = rgba(color, .25); c.fill();
+    c.shadowColor = color; c.shadowBlur = h * .55; c.lineWidth = Math.max(2, h * .16); c.strokeStyle = color; rrect(c, x0 + h * .08, y0 + h * .08, w - h * .16, h - h * .16, h * .26); c.stroke();
+    c.shadowBlur = 0; c.lineWidth = Math.max(1, h * .06); c.strokeStyle = 'rgba(255,255,255,.9)'; c.stroke();
+    if (ow > 0) { c.lineWidth = ow * .6; c.strokeStyle = rgba(oc, .5); rrect(c, x0, y0, w, h, h * .32); c.stroke(); }
+  } else {
+    rrect(c, x0, y0, w, h, h * .2); c.fillStyle = color; c.fill();
+    c.fillStyle = dark; c.fillRect(x0 + h * .2, y0 + h * .72, w - h * .4, h * .16);
+    if (ow > 0) { c.lineWidth = ow; c.strokeStyle = oc; rrect(c, x0 + ow / 2, y0 + ow / 2, w - ow, h - ow, h * .2); c.stroke(); }
+  }
+  return { cv, cap, pad, mid, W, H, h };
+}
+function gemSprite(theme, color, d, ow, oc) {
+  d = Math.max(4, Math.round(d));
+  const glow = theme === 'neon', pad = glow ? Math.ceil(d * .45) : Math.ceil(ow + 1), S = d + pad * 2, cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const c = cv.getContext('2d'), m = S / 2, r = d / 2;
+  const path = () => { c.beginPath(); c.moveTo(m, m - r); c.lineTo(m + r, m); c.lineTo(m, m + r); c.lineTo(m - r, m); c.closePath(); };
+  if (glow) { path(); c.fillStyle = rgba(color, .3); c.fill(); c.shadowColor = color; c.shadowBlur = d * .5; c.lineWidth = Math.max(2, d * .14); c.strokeStyle = color; c.stroke(); c.shadowBlur = 0; }
+  else {
+    const g = c.createLinearGradient(0, m - r, 0, m + r); g.addColorStop(0, mix(color, '#ffffff', .55)); g.addColorStop(1, mix(color, '#000000', theme === 'flat' ? .1 : .35));
+    path(); c.fillStyle = theme === 'flat' ? color : g; c.fill();
+    if (ow > 0) { c.lineWidth = ow; c.strokeStyle = oc; c.lineJoin = 'round'; c.stroke(); }
+  }
+  return { cv, S, d };
+}
+function arrowSprite(theme, color, w, ow, oc, dir) {
+  w = Math.max(6, Math.round(w));
+  const h = w * .62, pad = Math.ceil(theme === 'neon' ? w * .3 : ow + 2), S = Math.ceil(Math.max(w, h * 1.9) + pad * 2), cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const c = cv.getContext('2d'); c.translate(S / 2, S / 2); c.rotate(dir === 'left' ? -.55 : dir === 'right' ? .55 : 0);
+  const chev = (y, a) => { c.beginPath(); c.moveTo(-w / 2, y + h * .5); c.lineTo(0, y - h * .5); c.lineTo(w / 2, y + h * .5); c.lineTo(w * .3, y + h * .5); c.lineTo(0, y - h * .1); c.lineTo(-w * .3, y + h * .5); c.closePath(); c.globalAlpha = a; };
+  for (const [y, a] of [[h * .45, .55], [-h * .35, 1]]) {
+    chev(y, a);
+    if (theme === 'neon') { c.shadowColor = color; c.shadowBlur = w * .25; c.fillStyle = rgba(color, .35); c.fill(); c.lineWidth = Math.max(1.5, w * .05); c.strokeStyle = color; c.stroke(); c.shadowBlur = 0; }
+    else { c.fillStyle = theme === 'flat' ? color : mix(color, '#ffffff', .25); c.fill(); if (ow > 0) { c.lineWidth = ow * .8; c.strokeStyle = oc; c.lineJoin = 'round'; c.stroke(); } }
+  }
+  return { cv, S };
+}
+function columnSprite(color) {   // 打擊光柱：直的漸層
+  const cv = document.createElement('canvas'); cv.width = 8; cv.height = 128;
+  const c = cv.getContext('2d'), g = c.createLinearGradient(0, 128, 0, 0); g.addColorStop(0, rgba(color, .85)); g.addColorStop(.35, rgba(color, .3)); g.addColorStop(1, rgba(color, 0));
+  c.fillStyle = g; c.fillRect(0, 0, 8, 128); return cv;
+}
+
+/* ===================== 介面字串（在 DOM 上，js/i18n.js 會照字典翻英日） ===================== */
+const TABS = [['practice', '練習'], ['stage', '畫面'], ['notes', '音符'], ['bg', '背景'], ['sound', '音效'], ['show', '顯示'], ['file', '設定檔']];
+const THEME_N = { capsule: '膠囊', prism: '稜鏡', neon: '霓虹', flat: '平面' };
+const BG_N = { jacket: '曲繪模糊', solid: '純色', grad: '漸層', image: '自訂圖片', theme: '跟網站配色' };
+const LANE_N = { solid: '實線', dashed: '虛線', glow: '發光', none: '不畫' };
+const HIT_N = { click: '清脆', wood: '木魚', synth: '電子', bell: '鈴聲', soft: '輕柔', off: '關閉' };
+const COL_N = [['tap', '一般'], ['crit', '金色'], ['flick', 'Flick'], ['slide', '長押頭尾'], ['trace', 'Trace'], ['tick', '中繼點'], ['body', '長押身體'], ['bodyCrit', '金色長押身體'],
+  ['guide', 'Guide'], ['guideCrit', '金色 Guide'], ['sim', '同時押連線'], ['judge', '判定線'], ['lane', '軌道線'], ['stage', '軌道底色'], ['fx', '特效（自訂色）'], ['outline', '外框'], ['bg1', '背景色 1'], ['bg2', '背景色 2']];
+
+export function mountChartSim(root, ctx) {
+  /* ---------- 狀態 ---------- */
+  let S = clean((() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } })());
+  let bgImg = null; try { const u = localStorage.getItem(KEY_IMG); if (u) { bgImg = new Image(); bgImg.onload = () => { dirty.bg = true; }; bgImg.src = u; } } catch (e) {}
+  const st = {
+    D: null, song: null, diff: '', level: 0, title: '', custom: false, jacket: null, filler: 0, req: 0, loading: '', err: '',
+    playing: false, now: -2, base: -2, perf: 0, A: null, B: null, audio: null, audioOk: false, audioCors: false, abn: '', localAudio: null,
+    ac: null, master: null, hitGain: null, musGain: null, recDest: null, mes: null, sounds: null, soundKey: '',
+    schedT: -1e9, hitIdx: 0, metIdx: 0, fxIdx: 0, fx: [], flash: [], comboShown: 0, pulse: 0,
+    rec: null, recChunks: [], recT0: 0, raf: 0, last: 0, frames: [], drawMs: [], fps: 0, disposed: false, dragging: null,
+  };
+  const dirty = { bg: true, sprites: true, size: true };
+  let W = 0, H = 0, dpr = 1, G = null;   // G＝每次尺寸／設定改變時重算的版面數字
+  const saveSoon = (() => { let t = 0; return () => { clearTimeout(t); t = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }, 250); }; })();
+
+  /* ---------- DOM ---------- */
+  root.innerHTML = '';
+  const wrap = mk('div', 'cs'); wrap.setAttribute('data-nogl', '');   // 站上的名詞問號（js/gloss.js）不要插進模擬器
+  wrap.innerHTML =
+    '<div class="mk-card cs-pick">' +
+      '<div class="cs-pick-row"><input class="mk-in cs-q" type="search" enterkeyhint="search" placeholder="搜尋曲名（中文、日文或編號）" aria-label="搜尋曲名">' +
+      '<button type="button" class="mk-btn p cs-cover" aria-haspopup="dialog">看封面選</button>' +
+      '<label class="mk-btn cs-file">上傳 SUS<input type="file" accept=".sus,.txt,text/plain" hidden></label>' +
+      '<label class="mk-btn cs-afile">自己的音檔<input type="file" accept="audio/*" hidden></label>' +
+      '<button type="button" class="mk-btn cs-demo">範例譜面</button></div>' +
+      '<div class="mk-results cs-results" hidden></div>' +
+      '<div class="cs-diffs mk-chips"></div>' +
+      '<div class="cs-info"></div>' +
+    '</div>' +
+    '<div class="cs-body">' +
+      '<div class="cs-stagecol">' +
+        '<div class="cs-stage" tabindex="0" aria-label="譜面模擬畫面（空白鍵播放／暫停）">' +
+          '<canvas class="cs-cv"></canvas>' +
+          '<button type="button" class="cs-big" aria-label="播放">' + IC.play + '</button>' +
+          '<div class="cs-msg" aria-live="polite"></div>' +
+          '<div class="cs-recdot" hidden><i></i><span>REC</span> <b>0:00</b></div>' +
+          '<div class="cs-bar">' +
+            '<canvas class="cs-seek" aria-label="進度條（可拖曳）"></canvas>' +
+            '<div class="cs-ctl">' +
+              '<button type="button" class="cs-ib" data-a="start" aria-label="回到開頭" title="回到開頭（Home）">' + IC.start + '</button>' +
+              '<button type="button" class="cs-ib" data-a="prevm" aria-label="上一小節" title="上一小節（,）">' + IC.prev + '</button>' +
+              '<button type="button" class="cs-ib cs-play" data-a="play" aria-label="播放" title="播放／暫停（空白鍵）">' + IC.play + '</button>' +
+              '<button type="button" class="cs-ib" data-a="nextm" aria-label="下一小節" title="下一小節（.）">' + IC.next + '</button>' +
+              '<span class="cs-time">0:00 / 0:00</span>' +
+              '<form class="cs-goto"><label><span>小節</span><input class="mk-in" type="number" inputmode="numeric" min="1" aria-label="跳到第幾小節"></label><button type="submit" class="cs-ib cs-go" aria-label="前往">GO</button></form>' +
+              '<select class="cs-rate mk-in" aria-label="播放速度">' + SPEEDS.map(v => '<option value="' + v + '">' + v + '×</option>').join('') + '</select>' +
+              '<button type="button" class="cs-tb" data-a="A" title="設定 A 點（[）">A</button><button type="button" class="cs-tb" data-a="B" title="設定 B 點（]）">B</button>' +
+              '<button type="button" class="cs-ib cs-tg" data-a="loop" aria-label="A-B 循環" title="A-B 循環（L）">' + IC.loop + '</button>' +
+              '<button type="button" class="cs-tb cs-tg" data-a="auto" title="自動演奏（P）">AUTO</button>' +
+              '<span class="cs-sp"></span>' +
+              '<button type="button" class="cs-ib" data-a="shot" aria-label="截圖 PNG" title="截圖 PNG（S）">' + IC.shot + '</button>' +
+              '<button type="button" class="cs-ib cs-recb" data-a="rec" aria-label="錄影 WebM" title="錄影 WebM（R）">' + IC.rec + '</button>' +
+              '<button type="button" class="cs-ib" data-a="full" aria-label="全螢幕" title="全螢幕（F）">' + IC.full + '</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="cs-keys">快捷鍵：空白 播放／暫停 · ← → 前後 2 秒（Shift 一小節） · , . 逐小節 · [ ] 設 A／B · L 循環 · 1–8 速度 · P 自動演奏 · M 鏡像 · F 全螢幕 · S 截圖 · R 錄影。手機：點畫面播放／暫停、左右拖曳快轉。</div>' +
+      '</div>' +
+      '<div class="mk-card cs-panel"><div class="cs-tabs" role="tablist"></div><div class="cs-pane"></div></div>' +
+    '</div>';
+  root.appendChild(wrap);
+  const $ = s => wrap.querySelector(s);
+  const cv = $('.cs-cv'), g2 = cv.getContext('2d', { alpha: false }), stage = $('.cs-stage'), seek = $('.cs-seek'), sk = seek.getContext('2d');
+  const bgc = document.createElement('canvas'), bgx = bgc.getContext('2d');
+  const msg = $('.cs-msg'), big = $('.cs-big'), timeEl = $('.cs-time'), rateSel = $('.cs-rate'), recDot = $('.cs-recdot');
+
+  /* ---------- 選曲 ---------- */
+  const qIn = $('.cs-q'), resEl = $('.cs-results');
+  const search = q => {
+    q = String(q || '').trim().toLowerCase(); if (!q) return [];
+    return (ctx.songs() || []).filter(s => String(s.title || '').toLowerCase().includes(q) || String(ctx.jpTitle(s.id) || '').toLowerCase().includes(q) || String(s.id) === q).slice(0, 12);
+  };
+  qIn.addEventListener('input', () => {
+    const list = search(qIn.value); resEl.hidden = !list.length; resEl.innerHTML = '';
+    for (const s of list) {
+      const b = mk('button'); b.type = 'button';
+      const jp = ctx.jpTitle(s.id), img = s.jkt ? ctx.asset + '/music/jacket/' + s.jkt + '/' + s.jkt + '.webp' : '';
+      b.innerHTML = '<img alt="" loading="lazy" referrerpolicy="no-referrer"><span style="min-width:0"><span class="t" translate="no"></span><span class="s" translate="no"></span></span>';
+      if (img) b.querySelector('img').src = img; else b.querySelector('img').remove();
+      b.querySelector('.t').textContent = s.title; b.querySelector('.s').textContent = (jp && jp !== s.title ? jp + ' · ' : '') + '#' + s.id;
+      b.addEventListener('click', () => { qIn.value = ''; resEl.hidden = true; loadSong(s, st.diff || 'master'); });
+      resEl.appendChild(b);
+    }
+  });
+  $('.cs-cover').addEventListener('click', () => ctx.pickSong(s => loadSong(s, st.diff || 'master')));
+  $('.cs-demo').addEventListener('click', () => loadText(DEMO, { title: 'DEMO', diff: 'master' }));
+  $('.cs-file input').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; const rd = new FileReader(); rd.onload = () => loadText(String(rd.result), { title: f.name.replace(/\.\w+$/, '') }); rd.readAsText(f); });
+  $('.cs-afile input').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (st.localAudio) URL.revokeObjectURL(st.localAudio);
+    st.localAudio = URL.createObjectURL(f); st.filler = 0; setAudio([st.localAudio], true); ctx.toast(F('已載入音檔「{0}」：譜面 0 秒對音檔 0 秒，可用延遲校正微調', f.name));
+  });
+  const diffsEl = $('.cs-diffs'), infoEl = $('.cs-info');
+  function renderDiffs() {
+    diffsEl.innerHTML = '';
+    const s = st.song; if (!s) return;
+    for (const d of DIFFS) {
+      const lv = s.lv && s.lv[d]; if (lv == null) continue;
+      const b = mk('button', 'mk-chip cs-diff' + (d === st.diff ? ' on' : '')); b.type = 'button'; b.style.setProperty('--dc', DIFF_COL[d]);
+      b.innerHTML = '<b>' + d.toUpperCase() + '</b> <small>Lv.' + lv + '</small>'; b.addEventListener('click', () => loadSong(s, d)); diffsEl.appendChild(b);
+    }
+  }
+  function renderInfo() {
+    const D = st.D;
+    if (!D) { infoEl.textContent = st.loading || st.err || '選一首歌與難度（或上傳 SUS、看範例譜面）就能開始播放。'; return; }
+    const bpms = [...new Set(D.sc.bpms.map(b => b.bpm))], hsN = Object.values(D.T.groups).reduce((a, E) => a + E.length, 0);
+    const parts = [st.title, (st.diff ? st.diff.toUpperCase() : 'CUSTOM') + (st.level ? ' ' + st.level : ''), 'Notes ' + D.total, 'BPM ' + (bpms.length > 1 ? Math.min(...bpms) + '–' + Math.max(...bpms) : bpms[0]),
+      D.sc.measures.length + ' bars', fmt(D.last)];
+    if (hsN) parts.push('Hi-speed ×' + hsN);
+    infoEl.innerHTML = ''; const b = mk('b'); b.setAttribute('translate', 'no'); b.textContent = parts.shift(); infoEl.appendChild(b);
+    infoEl.appendChild(document.createTextNode(' · ' + parts.join(' · ')));
+    const a = mk('span', 'cs-astate'); a.textContent = st.audio ? (st.audioOk ? '音源已就緒' : '音源載入中…') : (st.loading ? '' : '沒有音源：用譜面時鐘播放（可開節拍器）'); infoEl.appendChild(a);
+  }
+
+  async function loadSong(song, diff) {
+    const avail = DIFFS.filter(d => song.lv && song.lv[d] != null);
+    if (!avail.length) { ctx.toast('這首沒有難度資料'); return; }
+    if (!avail.includes(diff)) diff = avail.includes('master') ? 'master' : avail[avail.length - 1];
+    const my = ++st.req; pause();
+    Object.assign(st, { song, diff, level: song.lv[diff], title: song.title, custom: false, loading: '讀取譜面中…', err: '' });
+    renderDiffs(); renderInfo(); ctx.onSong(song.id, diff);
+    const pad = String(song.id).padStart(4, '0'), urls = ctx.cands(ctx.asset + '/music/music_score/' + pad + '_01/' + diff + '.txt');
+    let text = '';
+    for (const u of urls) { try { const r = await fetch(u, { referrerPolicy: 'no-referrer' }); if (r.ok) { text = await r.text(); break; } } catch (e) {} }
+    if (my !== st.req) return;
+    if (!text) { st.loading = ''; st.err = F('抓不到這首的「{0}」譜面檔，可能還沒上素材鏡像。', diff.toUpperCase()); renderInfo(); return; }
+    let filler = 0; try { filler = await ctx.filler(song.id); } catch (e) {}
+    if (my !== st.req) return;
+    st.filler = filler || 0;
+    if (!setChart(text)) return;
+    st.loading = ''; renderInfo();
+    const abn = ctx.songAbn(song);
+    if (abn && !st.localAudio) setAudio(ctx.cands(ctx.asset + '/music/long/' + abn + '/' + abn + '.mp3'));
+    else if (!st.localAudio) setAudio(null);
+    loadJacket(song);
+  }
+  function loadText(text, opt) {
+    st.req++; pause();
+    Object.assign(st, { song: null, diff: opt.diff || '', level: 0, title: opt.title || 'SUS', custom: true, err: '', loading: '', jacket: null, filler: 0 });
+    renderDiffs();
+    if (!setChart(text)) return;
+    if (!st.localAudio) setAudio(null);
+    dirty.bg = true; renderInfo(); ctx.onSong(0, '');
+  }
+  function setChart(text) {
+    let sc; try { sc = parseSus(text); } catch (e) { ctx.toast('譜面檔讀不懂'); return false; }
+    if (!sc.taps.length && !sc.slides.length) { ctx.toast('這個檔裡沒有音符'); return false; }
+    st.D = prepare(sc); st.A = st.B = null;
+    seekTo(startTime()); renderInfo(); updateCtl(); return true;
+  }
+  function loadJacket(song) {
+    const abn = song.jkt || ('jacket_s_' + String(song.id).padStart(3, '0')), my = st.req;
+    const tryU = list => { const u = list.shift(); if (!u) return; const im = new Image(); im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer'; im.onload = () => { if (my === st.req) { st.jacket = im; dirty.bg = true; } }; im.onerror = () => tryU(list); im.src = u; };
+    tryU(ctx.cands(ctx.asset + '/music/jacket/' + abn + '/' + abn + '.png'));
+  }
+
+  /* ---------- 音源 ---------- */
+  function setAudio(cands, local) {
+    if (st.audio) { try { st.audio.pause(); st.audio.removeAttribute('src'); st.audio.load(); } catch (e) {} }
+    st.audio = null; st.audioOk = false; st.audioCors = false; st.mes = null;
+    if (!cands || !cands.length) { renderInfo(); return; }
+    const a = new Audio(); a.preload = 'auto'; a.crossOrigin = 'anonymous'; try { a.referrerPolicy = 'no-referrer'; } catch (e) {}
+    a.preservesPitch = true; a.mozPreservesPitch = true; a.webkitPreservesPitch = true;
+    const list = cands.slice(); let cors = true;
+    const next = () => {
+      const u = list.shift();
+      if (!u) { if (cors && !local) { cors = false; list.push(...cands); a.removeAttribute('crossorigin'); return next(); } st.audio = null; renderInfo(); ctx.toast('音源載入失敗：改用譜面時鐘播放'); return; }
+      a.src = u; a.load();
+    };
+    a.addEventListener('error', () => { if (st.audio === a && a.error && a.error.code !== 1) next(); });
+    a.addEventListener('canplay', () => {
+      if (st.audio !== a) return; const first = !st.audioOk; st.audioOk = true; st.audioCors = cors;
+      if (first) { renderInfo(); a.playbackRate = S.rate; if (st.playing) { const pos = audioNow() + st.filler; if (pos >= 0) { try { a.currentTime = pos; } catch (e) {} a.play().catch(() => {}); st.audioWait = false; } else st.audioWait = true; } }
+    });
+    a.addEventListener('ended', () => { if (st.audio === a) pause(); });
+    a.volume = S.musVol / 100; a.playbackRate = S.rate;
+    st.audio = a; next(); renderInfo();
+  }
+  const audioMode = () => !!(st.audio && st.audioOk);
+
+  /* ---------- WebAudio：打擊音、節拍器、錄影的混音 ---------- */
+  function ensureAC() {
+    if (st.ac) { if (st.ac.state === 'suspended') st.ac.resume().catch(() => {}); return st.ac; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    const ac = st.ac = new AC({ latencyHint: 'interactive' });
+    st.master = ac.createGain(); st.master.connect(ac.destination);
+    st.hitGain = ac.createGain(); st.hitGain.connect(st.master);
+    applyVol(); return ac;
+  }
+  function applyVol() {
+    if (st.hitGain) st.hitGain.gain.value = S.hitVol / 100;
+    if (st.musGain) st.musGain.gain.value = S.musVol / 100;
+    if (st.audio && !st.mes) st.audio.volume = S.musVol / 100;
+  }
+  function sounds() {
+    const ac = st.ac; if (!ac) return null;
+    if (st.soundKey !== S.hit) { st.soundKey = S.hit; st.sounds = synth(ac, S.hit === 'off' ? 'click' : S.hit); }
+    return st.sounds;
+  }
+  function blip(buf, when, vol) {
+    const ac = st.ac; if (!ac || !buf) return;
+    const s = ac.createBufferSource(); s.buffer = buf;
+    const g = ac.createGain(); g.gain.value = vol; s.connect(g); g.connect(st.hitGain);
+    try { s.start(Math.max(ac.currentTime, when)); } catch (e) {}
+  }
+  /* 音訊時間（還沒扣延遲校正的譜面時間）：打擊音照這個排，跟音樂在同一個時鐘上 */
+  const audioNow = () => st.now + S.offset / 1000;
+  function schedule() {
+    const D = st.D, ac = st.ac; if (!D || !ac || !st.playing) return;
+    const snd = sounds(), aNow = audioNow(), ahead = .12 * S.rate, horizon = aNow + ahead, rate = S.rate;
+    const at = t => ac.currentTime + (t - aNow) / rate;
+    if (S.auto && S.hit !== 'off' && snd) {
+      let lastT = -1, lastK = '';
+      while (st.hitIdx < D.hits.length && D.hits[st.hitIdx].t <= horizon) {
+        const h = D.hits[st.hitIdx++]; if (h.t < aNow - .03) continue;
+        const k = h.k === 'flick' ? 'flick' : h.k === 'tick' ? 'tick' : h.c ? 'crit' : 'tap';
+        if (k === 'tick' && !S.tickSnd) continue; if (k === 'flick' && !S.flickSnd) continue;
+        if (Math.abs(h.t - lastT) < .002 && lastK === k) continue; lastT = h.t; lastK = k;
+        blip(snd[k], at(h.t), h.k === 'trace' ? .55 : 1);
+      }
+    } else st.hitIdx = bs(D.hits, horizon, h => h.t);
+    if (S.metro) {
+      while (st.metIdx < D.lines.length && D.lines[st.metIdx].t <= horizon) { const l = D.lines[st.metIdx++]; if (l.t < aNow - .03) continue; blip(l.bar ? snd.metHi : snd.met, at(l.t), S.metVol / 100); }
+    } else st.metIdx = bs(D.lines, horizon, l => l.t);
+  }
+  function resetSched() { const D = st.D; if (!D) return; const a = audioNow(); st.hitIdx = bs(D.hits, a - 1e-4, h => h.t); st.metIdx = bs(D.lines, a - 1e-4, l => l.t); st.fxIdx = bs(D.hits, st.now - 1e-4, h => h.t); st.fx.length = 0; st.flash.length = 0; }
+
+  /* ---------- 時鐘與播放 ---------- */
+  const startTime = () => { const D = st.D; if (!D) return 0; const first = D.notes.length ? D.notes[0].t : 0; return Math.min(first - 1.5, -leadTime()); };   // 音檔開頭之前（極少見）由時鐘先走，到 0 秒再開音樂
+  const endTime = () => { const D = st.D; if (!D) return 0; const ad = st.audio && isFinite(st.audio.duration) ? st.audio.duration - st.filler : 0; return Math.max(D.last + 2, ad > 0 ? Math.min(ad, D.last + 8) : 0); };
+  const leadTime = () => 0.35 + 3.65 * Math.pow((12 - S.speed) / 11, 1.31);   // 落下時間（秒）：速度 1→4 秒、12→0.35 秒，曲線同 pjsekai 引擎
+  function play() {
+    if (!st.D) { ctx.toast('先選一首歌'); return; }
+    ensureAC(); ctx.onPlay();
+    if (st.now >= endTime() - .05) seekTo(startTime());
+    st.playing = true; st.base = st.now; st.perf = performance.now();
+    if (!st.scrolled) { st.scrolled = true; try { const r = stage.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) stage.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }
+    if (audioMode()) {
+      const a = st.audio, pos = audioNow() + st.filler;
+      a.playbackRate = S.rate;
+      if (pos < 0) { st.audioWait = true; }   // 還沒到音檔開頭（不會發生在官方曲，fillerSec 都夠長），先走時鐘
+      else { st.audioWait = false; try { a.currentTime = pos; } catch (e) {} a.play().catch(() => { ctx.toast('瀏覽器擋下了自動播放，再按一次播放'); pause(); }); }
+    }
+    resetSched(); updateCtl();
+  }
+  function pause() {
+    if (!st.playing) { updateCtl(); return; }
+    st.playing = false; if (st.audio) try { st.audio.pause(); } catch (e) {}
+    updateCtl();
+  }
+  function toggle() { st.playing ? pause() : play(); }
+  function seekTo(t) {
+    const D = st.D; if (!D) return;
+    t = clamp(t, startTime(), endTime());
+    st.now = st.base = t; st.perf = performance.now();
+    if (audioMode()) { const pos = audioNow() + st.filler; if (pos >= 0) { try { st.audio.currentTime = pos; } catch (e) {} st.audioWait = false; if (st.playing && st.audio.paused) st.audio.play().catch(() => {}); } else { st.audioWait = true; try { st.audio.pause(); } catch (e) {} } }
+    resetSched(); st.comboShown = comboAt(t);
+  }
+  function setRate(r) {
+    r = clamp(Math.round(r * 100) / 100, .25, 2); S.rate = r; saveSoon();
+    st.base = st.now; st.perf = performance.now();
+    if (st.audio) st.audio.playbackRate = r;
+    rateSel.value = SPEEDS.includes(r) ? String(r) : ''; syncPanel(); resetSched();
+  }
+  function clock(pn) {
+    if (!st.playing) return;
+    const est = st.base + (pn - st.perf) / 1000 * S.rate;
+    st.now = est;
+    if (audioMode()) {
+      const a = st.audio;
+      if (st.audioWait) { if (audioNow() + st.filler >= 0) { st.audioWait = false; try { a.currentTime = audioNow() + st.filler; } catch (e) {} a.play().catch(() => {}); } }
+      else if (!a.paused && a.readyState >= 2) {
+        const m = a.currentTime - st.filler - S.offset / 1000, err = m - est;
+        if (Math.abs(err) > .08) { st.base = m; st.perf = pn; st.now = m; } else { st.base += err * .04; }
+      }
+    }
+    if (S.loop && st.A != null && st.B != null && st.B > st.A + .2 && st.now >= st.B) { seekTo(st.A - S.preroll * S.rate); return; }
+    if (st.now >= endTime()) { pause(); st.now = endTime(); }
+  }
+  const comboAt = t => st.D ? bs(st.D.judged, t, x => x) : 0;
+  const measureAt = t => { const M = st.D.measures; return Math.max(0, bs(M, t + 1e-6, m => m.t) - 1); };
+  function stepMeasure(d) {
+    const D = st.D; if (!D) return;
+    const i = measureAt(st.now), cur = D.measures[i], onStart = Math.abs(st.now - cur.t) < .02 && !st.playing;
+    let j = d > 0 ? i + 1 : (onStart || st.now - cur.t < .3 ? i - 1 : i);
+    j = clamp(j, 0, D.measures.length - 1);
+    seekTo(D.measures[j].t - (st.playing ? S.preroll * S.rate : 0));
+  }
+  function gotoMeasure(n) {
+    const D = st.D; if (!D) return;
+    const m = D.measures[clamp(n - 1, 0, D.measures.length - 1)]; if (!m) return;
+    seekTo(m.t - S.preroll * S.rate);
+  }
+
+  /* ---------- 版面 ---------- */
+  function layout() {
+    const r = stage.getBoundingClientRect(), cw = Math.max(200, Math.round(r.width)), ch = Math.max(160, Math.round(cv.getBoundingClientRect().height || r.height));
+    dpr = S.dpr > 0 ? S.dpr : Math.min(2, window.devicePixelRatio || 1);
+    W = Math.round(cw * dpr); H = Math.round(ch * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    bgc.width = W; bgc.height = H;
+    const sr = seek.getBoundingClientRect(); seek.width = Math.max(10, Math.round(sr.width * dpr)); seek.height = Math.max(4, Math.round(sr.height * dpr));
+    const judgeY = H * S.judgeY / 100, topY = H * S.topY / 100;
+    const lu = Math.min(W * .94, (judgeY - topY) * 1.7) * S.laneW / 100 / 12;
+    const zFar = 1 - clamp(S.persp / 100, 0, .95) * .93, flat = zFar > .995;
+    const yv = flat ? 0 : (topY - judgeY * zFar) / (1 - zFar);
+    G = { cx: W / 2, judgeY, topY, lu, zFar, lnz: Math.log(zFar), flat, yv, noteH: lu * .5 * S.noteH / 100 };
+    dirty.bg = true; dirty.sprites = true; dirty.size = false;
+  }
+  /* p（0＝判定線、1＝軌道頂端）→ 畫面 y 與水平縮放 */
+  const zOf = p => G.flat ? 1 : Math.exp(G.lnz * p);
+  const yOf = (p, z) => G.flat ? G.judgeY - p * (G.judgeY - G.topY) : G.yv + (G.judgeY - G.yv) * z;
+  const xOf = (u, z) => G.cx + ((S.mirror ? 12 - u : u) - 6) * G.lu * z;
+  const pOfY = y => G.flat ? (G.judgeY - y) / (G.judgeY - G.topY) : Math.log(Math.max(1e-6, (y - G.yv) / (G.judgeY - G.yv))) / G.lnz;
+
+  /* ---------- 精靈圖 ---------- */
+  let SP = null;
+  function sprites() {
+    const h = G.noteH, ow = S.outline ? S.outW / 10 * dpr : 0, oc = S.col.outline, th = S.theme, C = S.col;
+    const bar = (col, mul) => barSprite(th, col, h * mul / 100, ow, oc);
+    SP = {
+      tap: bar(C.tap, S.sTap), crit: bar(C.crit, S.sCrit), flick: bar(C.flick, S.sFlick), critFlick: bar(C.crit, S.sFlick), slide: bar(C.slide, S.sSlide), critSlide: bar(C.crit, S.sSlide),
+      trace: barSprite(th, C.trace, h * .55 * S.sTrace / 100, ow * .8, oc), critTrace: barSprite(th, C.crit, h * .55 * S.sTrace / 100, ow * .8, oc),
+      gem: gemSprite(th, C.tick, h * .9 * S.sTick / 100, ow, oc), critGem: gemSprite(th, C.crit, h * .9 * S.sTick / 100, ow, oc),
+      tgem: gemSprite(th, C.trace, h * .75 * S.sTrace / 100, ow, oc), critTgem: gemSprite(th, C.crit, h * .75 * S.sTrace / 100, ow, oc),
+      arrow: {}, col: {},
+    };
+    for (const d of ['up', 'left', 'right']) { SP.arrow[d] = arrowSprite(th, C.flick, G.lu * 1.5 * S.sArrow / 100, ow, oc, d); SP.arrow['c' + d] = arrowSprite(th, C.crit, G.lu * 1.5 * S.sArrow / 100, ow, oc, d); }
+    for (const k of ['tap', 'crit', 'flick', 'slide', 'trace', 'tick', 'fx']) SP.col[k] = columnSprite(C[k]);
+    dirty.sprites = false;
+  }
+  function drawBar(sp, xl, xr, y, z) {
+    const s = z, cap = sp.cap * s, pad = sp.pad * s, h = sp.H * s, x0 = xl - pad, x1 = xr + pad, y0 = y - h / 2;
+    let cw = cap; if (x1 - x0 < cw * 2) cw = (x1 - x0) / 2;
+    g2.drawImage(sp.cv, 0, 0, sp.cap, sp.H, x0, y0, cw, h);
+    if (x1 - x0 > cw * 2) g2.drawImage(sp.cv, sp.cap, 0, sp.mid, sp.H, x0 + cw, y0, x1 - x0 - cw * 2, h);
+    g2.drawImage(sp.cv, sp.W - sp.cap, 0, sp.cap, sp.H, x1 - cw, y0, cw, h);
+  }
+  const drawGem = (sp, x, y, z) => { const s = sp.S * z; g2.drawImage(sp.cv, x - s / 2, y - s / 2, s, s); };
+
+  /* ---------- 背景與軌道（烘成一張） ---------- */
+  function bakeBg() {
+    const c = bgx, C = S.col, dark = document.documentElement.classList.contains('theme-dark') || (!document.documentElement.classList.contains('theme-light') && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.filter = 'none';
+    const cover = (im, blur) => {
+      const k = blur > 0 ? Math.max(4, Math.round(Math.max(W, H) / (1 + blur / 3))) : 0;
+      const ir = im.naturalWidth / im.naturalHeight, r = W / H; let sw = im.naturalWidth, sh = im.naturalHeight, sx = 0, sy = 0;
+      if (ir > r) { sw = sh * r; sx = (im.naturalWidth - sw) / 2; } else { sh = sw / r; sy = (im.naturalHeight - sh) / 2; }
+      if (!k) { c.drawImage(im, sx, sy, sw, sh, 0, 0, W, H); return; }
+      const t = document.createElement('canvas'), tw = Math.max(2, Math.round(k * r > k ? k : k * r)), tt = Math.max(2, Math.round(tw / r)); t.width = tw; t.height = tt;
+      const tc = t.getContext('2d'); tc.imageSmoothingQuality = 'high'; tc.drawImage(im, sx, sy, sw, sh, 0, 0, tw, tt);
+      c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(t, -W * .04, -H * .04, W * 1.08, H * 1.08);
+    };
+    const grad = (a, b) => { const ang = S.bgAng * Math.PI / 180, dx = Math.sin(ang) * W / 2, dy = -Math.cos(ang) * H / 2, g = c.createLinearGradient(W / 2 - dx, H / 2 - dy, W / 2 + dx, H / 2 + dy); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(0, 0, W, H); };
+    if (S.bg === 'solid') { c.fillStyle = C.bg1; c.fillRect(0, 0, W, H); }
+    else if (S.bg === 'grad') grad(C.bg1, C.bg2);
+    else if (S.bg === 'image' && bgImg && bgImg.naturalWidth) { c.fillStyle = '#000'; c.fillRect(0, 0, W, H); cover(bgImg, S.bgBlur); }
+    else if (S.bg === 'jacket' && st.jacket) { c.fillStyle = '#000'; c.fillRect(0, 0, W, H); cover(st.jacket, S.bgBlur); }
+    else if (dark || S.bg !== 'theme') grad('#0b1226', '#1d2550');
+    else grad('#dfe7f5', '#f6f8fb');
+    if (S.bgDim < 100) { c.fillStyle = 'rgba(0,0,0,' + (1 - S.bgDim / 100) + ')'; c.fillRect(0, 0, W, H); }
+    /* 軌道：梯形底、軌道線、邊框、判定線 */
+    const p1 = 1, z0 = zOf(-.12), z1 = zOf(p1), y0 = yOf(-.12, z0), y1 = yOf(p1, z1);
+    const quad = (u0, u1, pa, pb) => { const za = zOf(pa), zb = zOf(pb), ya = yOf(pa, za), yb = yOf(pb, zb); c.beginPath(); c.moveTo(xOf(u0, za), ya); c.lineTo(xOf(u1, za), ya); c.lineTo(xOf(u1, zb), yb); c.lineTo(xOf(u0, zb), yb); c.closePath(); };
+    quad(0, 12, -.12, p1); const sg = c.createLinearGradient(0, y1, 0, y0); sg.addColorStop(0, rgba(C.stage, S.stageA / 100 * .35)); sg.addColorStop(.6, rgba(C.stage, S.stageA / 100 * .85)); sg.addColorStop(1, rgba(C.stage, S.stageA / 100));
+    c.fillStyle = sg; c.fill();
+    if (S.laneStyle !== 'none') {
+      c.save(); c.lineWidth = Math.max(1, dpr * (S.laneStyle === 'glow' ? 1.5 : 1));
+      if (S.laneStyle === 'dashed') c.setLineDash([8 * dpr, 10 * dpr]);
+      if (S.laneStyle === 'glow') { c.shadowColor = C.lane; c.shadowBlur = 8 * dpr; }
+      for (let l = S.laneEvery; l < 12; l += S.laneEvery) { c.strokeStyle = rgba(C.lane, S.laneA / 100); c.beginPath(); c.moveTo(xOf(l, z0), y0); c.lineTo(xOf(l, z1), y1); c.stroke(); }
+      c.restore();
+    }
+    if (S.stageEdge) { c.lineWidth = 2 * dpr; c.strokeStyle = rgba(C.lane, Math.min(1, S.laneA / 100 + .35)); for (const l of [0, 12]) { c.beginPath(); c.moveTo(xOf(l, z0), y0); c.lineTo(xOf(l, z1), y1); c.stroke(); } }
+    const jw = 3 * dpr * S.judgeW / 100, jy = G.judgeY;
+    c.save(); if (S.judgeGlow) { c.shadowColor = C.judge; c.shadowBlur = 14 * dpr; }
+    c.fillStyle = C.judge; c.fillRect(xOf(S.mirror ? 12 : 0, 1) - G.lu * .15, jy - jw / 2, G.lu * 12.3, jw); c.restore();
+    if (S.judgeGlow) { const gg = c.createLinearGradient(0, jy - G.lu * .8, 0, jy); gg.addColorStop(0, rgba(C.judge, 0)); gg.addColorStop(1, rgba(C.judge, .16)); c.fillStyle = gg; c.fillRect(xOf(0, 1), jy - G.lu * .8, G.lu * 12, G.lu * .8); }
+    dirty.bg = false;
+  }
+
+  /* ---------- 每一格 ---------- */
+  function frame(pn) {
+    st.raf = requestAnimationFrame(frame);
+    if (st.disposed) return;
+    const minDt = S.fps > 0 ? 1000 / S.fps : 0;
+    if (minDt && pn - st.last < minDt - 1.5) return;
+    const dt = st.last ? pn - st.last : 16.7; st.last = pn;
+    st.frames.push(dt); if (st.frames.length > 120) st.frames.shift();
+    const t0 = performance.now();
+    if (dirty.size) layout();
+    if (!G) return;
+    if (dirty.sprites) sprites();
+    if (dirty.bg) bakeBg();
+    clock(pn); schedule();
+    draw(pn);
+    drawSeek();
+    st.drawMs.push(performance.now() - t0); if (st.drawMs.length > 120) st.drawMs.shift();
+    if (st.frames.length % 15 === 0) { const avg = st.frames.reduce((a, b) => a + b, 0) / st.frames.length; st.fps = 1000 / avg; }
+    if (st.rec) { const s = (performance.now() - st.recT0) / 1000; recDot.querySelector('b').textContent = fmt(s); }
+    const tt = fmt(Math.max(0, st.now)) + ' / ' + fmt(st.D ? st.D.last : 0); if (tt !== st.tt) { st.tt = tt; timeEl.textContent = tt; }
+  }
+  function draw(pn) {
+    const c = g2, D = st.D, now = st.now;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1;
+    c.drawImage(bgc, 0, 0);
+    if (!D) return;
+    const lead = leadTime(), T = D.T, sMain = T.scaled(D.main, now);
+    const sNowOf = {}; const sNow = g => (sNowOf[g] !== undefined ? sNowOf[g] : (sNowOf[g] = T.scaled(g, now)));
+    const pOf = (s, g) => (s - sNow(g)) / lead;
+    const hidP = S.hidden / 100, sudP = 1 - S.sudden / 100, auto = S.auto;
+    /* 被遮住的範圍：Sudden（上）與 Hidden（下）之外剪掉 */
+    c.save();
+    { const yTop = yOf(Math.min(1.02, sudP), zOf(Math.min(1.02, sudP))), yBot = hidP > 0 ? yOf(hidP, zOf(hidP)) : H; c.beginPath(); c.rect(0, S.sudden > 0 ? yTop : 0, W, yBot - (S.sudden > 0 ? yTop : 0)); c.clip(); }
+    /* 小節線、拍點線、BPM、技能 */
+    const lineAt = (p, col, w, label, lcol) => {
+      const z = zOf(p), y = yOf(p, z); c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(xOf(0, z), y); c.lineTo(xOf(12, z), y); c.stroke();
+      if (label) { c.fillStyle = lcol || col; c.font = '600 ' + Math.round(11 * dpr * Math.max(.6, z)) + 'px ' + FONT; c.textBaseline = 'middle'; c.textAlign = S.mirror ? 'left' : 'right'; c.fillText(label, xOf(S.mirror ? 12 : 0, z) + (S.mirror ? 6 : -6) * dpr, y); }
+    };
+    if (S.showBar || S.showBeat) for (const l of D.lines) {
+      if (l.t < now - .3) continue; const p = (l.s - sMain) / lead; if (p > 1.02) { if (l.t > now + 60) break; continue; } if (p < -.05) continue;
+      if (l.bar && S.showBar) lineAt(p, 'rgba(255,255,255,.42)', 1.5 * dpr, S.showBarNo ? String(l.m + 1) : '', 'rgba(255,255,255,.75)');
+      else if (!l.bar && S.showBeat) lineAt(p, 'rgba(255,255,255,.13)', dpr, '');
+    }
+    if (S.showBpm) for (const b of D.bpmMarks) { const p = (b.s - sMain) / lead; if (p < -.02 || p > 1.02 || b.t < now - .3) continue; c.save(); c.setLineDash([6 * dpr, 5 * dpr]); lineAt(p, 'rgba(255,200,90,.8)', 1.5 * dpr, ''); c.restore(); const z = zOf(p); c.fillStyle = '#ffd27a'; c.font = '700 ' + Math.round(11 * dpr) + 'px ' + FONT; c.textAlign = S.mirror ? 'right' : 'left'; c.fillText('BPM ' + b.bpm, xOf(S.mirror ? 0 : 12, z) + (S.mirror ? -6 : 6) * dpr, yOf(p, z)); }
+    if (S.showSkill) for (const k of D.skills) { const p = (k.s - sMain) / lead; if (p < -.02 || p > 1.02 || k.t < now - .3) continue; c.save(); c.setLineDash([3 * dpr, 4 * dpr]); lineAt(p, 'rgba(120,240,230,.8)', 1.5 * dpr, 'SKILL', '#8ff0ee'); c.restore(); }
+    /* Guide 與長押身體 */
+    const C = S.col, held = [];
+    for (const sl of D.slides) {
+      if (sl.t1 < now) continue;
+      if (sl.t0 > now + 90) break;
+      const startP = pOf(T.scaled(sl.g, sl.t0), sl.g); if (startP > 1.05 && sl.t0 > now) { if (!Object.keys(T.groups).length) continue; }
+      const col = sl.active ? (sl.c ? C.bodyCrit : C.body) : (sl.c ? C.guideCrit : C.guide), a = (sl.active ? S.bodyA : S.guideA) / 100;
+      if (a > 0) body(sl, now, col, a, pOf);
+      if (sl.active && sl.t0 <= now && auto) held.push(sl);
+    }
+    /* 同時押連線 */
+    if (S.simLine) {
+      c.strokeStyle = rgba(C.sim, .8); c.lineCap = 'round';
+      for (const m of D.sims) {
+        if (auto && m.t < now) continue; const p = pOf(m.s, m.g); if (p < -.25 || p > 1) continue;
+        const z = zOf(p), y = yOf(p, z); c.lineWidth = Math.max(1, 3 * dpr * z * S.simW / 100); c.beginPath(); c.moveTo(xOf(m.a, z), y); c.lineTo(xOf(m.b, z), y); c.stroke();
+      }
+    }
+    /* 音符（遠的先畫） */
+    const vis = [], mono = !Object.keys(T.groups).length;
+    for (const n of D.notes) {
+      if (auto ? n.t < now : n.t < now - 1.2) continue;
+      const p = pOf(n.s, n.g); if (p > 1) { if (mono) break; continue; } if (p < -.3) continue;
+      vis.push(n, p);
+    }
+    for (let i = vis.length - 2; i >= 0; i -= 2) note(vis[i], vis[i + 1], pn);
+    /* 長押中：判定線上的握把 */
+    for (const sl of held) {
+      const pos = lanesAt(sl, T.s2t(now)), z = 1, y = G.judgeY;
+      drawBar(sl.c ? SP.critSlide : SP.slide, xOf(S.mirror ? pos[1] : pos[0], z) + 1, xOf(S.mirror ? pos[0] : pos[1], z) - 1, y, z);
+      if (S.fx && S.holdFx && st.playing && Math.random() < .5 * S.fxAmt / 100) spark((pos[0] + pos[1]) / 2, (pos[1] - pos[0]), sl.c ? C.crit : C.slide, .6);
+    }
+    c.restore();
+    /* Hidden／Sudden 的遮板 */
+    if (S.hidden > 0) cover(0, hidP);
+    if (S.sudden > 0) cover(sudP, 1.02);
+    /* 判定：特效、combo */
+    if (auto && st.playing) {
+      while (st.fxIdx < D.hits.length && D.hits[st.fxIdx].t <= now) {
+        const h = D.hits[st.fxIdx++]; if (h.t < now - .25) continue;
+        if (S.fx) hitFx(h);
+      }
+    } else if (!st.playing) st.fxIdx = bs(D.hits, now - 1e-4, h => h.t);
+    drawFx(pn);
+    hud(pn);
+  }
+  function cover(pa, pb) {
+    const c = g2, za = zOf(pa), zb = zOf(pb), ya = yOf(pa, za), yb = yOf(pb, zb);
+    c.beginPath(); c.moveTo(xOf(0, za) - 4, ya); c.lineTo(xOf(12, za) + 4, ya); c.lineTo(xOf(12, zb) + 4, yb); c.lineTo(xOf(0, zb) - 4, yb); c.closePath();
+    c.fillStyle = rgba(S.col.stage, .94); c.fill();
+    c.strokeStyle = rgba(S.col.judge, .8); c.lineWidth = 2 * dpr; const ey = pa === 0 ? yb : ya, ez = pa === 0 ? zb : za; c.beginPath(); c.moveTo(xOf(0, ez), ey); c.lineTo(xOf(12, ez), ey); c.stroke();
+  }
+  /* 長押身體：每段依 tick 取樣，左邊往前、右邊往回，一次填滿 */
+  const PL = new Float32Array(2048), PR = new Float32Array(2048);
+  function body(sl, now, col, a, pOf) {
+    const c = g2, T = st.D.T, J = sl.J, nowTick = T.s2t(now), auto = S.auto;
+    let n = 0;
+    for (let j = 0; j < J.length - 1 && n < 1000; j++) {
+      const A = J[j], B = J[j + 1];
+      if (B.tick <= A.tick) continue;
+      let ta = A.tick; if (auto && B.tick < nowTick) continue; if (auto && ta < nowTick) ta = nowTick;
+      const sa = pOf(T.scaled(A.g, T.t2s(ta)), A.g), sb = pOf(T.scaled(A.g, B.t), A.g);
+      if (sa > 1.3 && sb > 1.3) { if (n) break; continue; }
+      const ya = yOf(clamp(sa, -.3, 1.3), zOf(clamp(sa, -.3, 1.3))), yb = yOf(clamp(sb, -.3, 1.3), zOf(clamp(sb, -.3, 1.3)));
+      const k = clamp(Math.ceil(Math.abs(ya - yb) / (7 * dpr)) + (A.e === EASE.linear ? 0 : 6), 1, 64);
+      for (let i = (n ? 1 : 0); i <= k; i++) {
+        const tk = ta + (B.tick - ta) * i / k, f = (tk - A.tick) / (B.tick - A.tick), e = A.e(f);
+        const l = A.u + (B.u - A.u) * e, r = A.u + A.w + (B.u + B.w - A.u - A.w) * e;
+        let p = pOf(T.scaled(A.g, T.t2s(tk)), A.g); if (p > 1.6) p = 1.6; else if (p < -.4) p = -.4;
+        const z = zOf(p), y = yOf(p, z);
+        PL[n * 2] = xOf(S.mirror ? r : l, z); PL[n * 2 + 1] = y; PR[n * 2] = xOf(S.mirror ? l : r, z); PR[n * 2 + 1] = y; n++;
+        if (n >= 1000) break;
+      }
+    }
+    if (n < 2) return;
+    c.beginPath(); c.moveTo(PL[0], PL[1]);
+    for (let i = 1; i < n; i++) c.lineTo(PL[i * 2], PL[i * 2 + 1]);
+    for (let i = n - 1; i >= 0; i--) c.lineTo(PR[i * 2], PR[i * 2 + 1]);
+    c.closePath(); c.fillStyle = rgba(col, a); c.fill();
+    if (S.theme !== 'flat') {
+      c.lineWidth = Math.max(1, dpr * (S.theme === 'neon' ? 2 : 1.2)); c.strokeStyle = rgba(mix(col, '#ffffff', .4), Math.min(1, a + .25));
+      c.beginPath(); c.moveTo(PL[0], PL[1]); for (let i = 1; i < n; i++) c.lineTo(PL[i * 2], PL[i * 2 + 1]); c.stroke();
+      c.beginPath(); c.moveTo(PR[0], PR[1]); for (let i = 1; i < n; i++) c.lineTo(PR[i * 2], PR[i * 2 + 1]); c.stroke();
+    }
+  }
+  function note(n, p, pn) {
+    const z = zOf(p), y = yOf(p, z), gap = .06;
+    const xl = xOf(S.mirror ? n.u + n.w - gap : n.u + gap, z), xr = xOf(S.mirror ? n.u + gap : n.u + n.w - gap, z);
+    const fade = p < 0 ? Math.max(0, 1 + p * 4) : 1, hidP = S.hidden / 100, sudP = 1 - S.sudden / 100;
+    let a = fade; if (hidP > 0 && p < hidP + .06) a *= clamp((p - hidP) / .06, 0, 1); if (S.sudden > 0 && p > sudP - .06) a *= clamp((sudP - p) / .06, 0, 1);
+    if (a <= 0) return;
+    g2.globalAlpha = a;
+    if (n.k === 'tick') drawGem(n.c ? SP.critGem : SP.gem, (xl + xr) / 2, y, z);
+    else if (n.k === 'trace') { drawBar(n.c ? SP.critTrace : SP.trace, xl, xr, y, z); drawGem(n.c ? SP.critTgem : SP.tgem, (xl + xr) / 2, y, z); }
+    else {
+      const sp = n.k === 'flick' ? (n.c ? SP.critFlick : SP.flick) : n.k === 'slide' ? (n.c ? SP.critSlide : SP.slide) : (n.c ? SP.crit : SP.tap);
+      drawBar(sp, xl, xr, y, z);
+    }
+    if (n.dir) {
+      const ar = SP.arrow[(n.c ? 'c' : '') + n.dir], s = ar.S * z * Math.min(1, .45 + n.w * .18), bob = Math.sin(pn / 140) * G.noteH * .12 * z;
+      const dx = (n.dir === 'left' ? -1 : n.dir === 'right' ? 1 : 0) * (S.mirror ? -1 : 1) * G.lu * .25 * z;
+      if (S.mirror && n.dir !== 'up') { g2.save(); g2.translate((xl + xr) / 2 + dx, y - G.noteH * 1.05 * z + bob); g2.scale(-1, 1); g2.drawImage(ar.cv, -s / 2, -s / 2, s, s); g2.restore(); }
+      else g2.drawImage(ar.cv, (xl + xr) / 2 + dx - s / 2, y - G.noteH * 1.05 * z - s / 2 + bob, s, s);
+    }
+    g2.globalAlpha = 1;
+  }
+  /* ---------- 判定特效（自繪：光環、光柱、火花、軌道閃光） ---------- */
+  function hitFx(h) {
+    const C = S.col, col = S.fxColor === 'custom' ? C.fx : h.k === 'flick' ? C.flick : h.c ? C.crit : h.k === 'slide' || h.k === 'end' ? C.slide : h.k === 'tick' ? C.tick : h.k === 'trace' ? C.trace : C.tap;
+    const colKey = S.fxColor === 'custom' ? 'fx' : h.k === 'flick' ? 'flick' : h.c ? 'crit' : h.k === 'slide' || h.k === 'end' ? 'slide' : h.k === 'tick' ? 'tick' : h.k === 'trace' ? 'trace' : 'tap';
+    const amt = S.fxAmt / 100, big = h.k !== 'tick';
+    if (st.fx.length > 90) st.fx.splice(0, 20);
+    st.fx.push({ k: 'ring', t: performance.now(), u: h.u + h.w / 2, w: h.w, col, ck: colKey, big, dir: h.dir, life: big ? 380 : 220 });
+    if (big) for (let i = 0; i < Math.round(5 * amt); i++) spark(h.u + h.w / 2, h.w, col, 1);
+    if (S.laneFlash && big) st.flash.push({ t: performance.now(), u: h.u, w: h.w, col });
+    st.pulse = performance.now();
+  }
+  function spark(u, w, col, power) {
+    if (st.fx.length > 140) return;
+    const ang = -Math.PI / 2 + (Math.random() - .5) * 1.6;
+    st.fx.push({ k: 'spark', t: performance.now(), u: u + (Math.random() - .5) * w * .7, vx: Math.cos(ang) * (1 + Math.random()) * power, vy: Math.sin(ang) * (1.5 + Math.random() * 1.5) * power, col, life: 320 + Math.random() * 200 });
+  }
+  function drawFx(pn) {
+    const c = g2, amt = S.fxAmt / 100, y = G.judgeY, lu = G.lu;
+    for (let i = st.flash.length - 1; i >= 0; i--) {
+      const f = st.flash[i], age = (pn - f.t) / 220; if (age >= 1) { st.flash.splice(i, 1); continue; }
+      const za = 1, zb = zOf(.45), yb = yOf(.45, zb), u0 = S.mirror ? 12 - f.u - f.w : f.u, u1 = u0 + f.w;
+      const gg = c.createLinearGradient(0, y, 0, yb); gg.addColorStop(0, rgba(f.col, .32 * (1 - age) * amt)); gg.addColorStop(1, rgba(f.col, 0));
+      c.fillStyle = gg; c.beginPath(); c.moveTo(G.cx + (u0 - 6) * lu * za, y); c.lineTo(G.cx + (u1 - 6) * lu * za, y); c.lineTo(G.cx + (u1 - 6) * lu * zb, yb); c.lineTo(G.cx + (u0 - 6) * lu * zb, yb); c.closePath(); c.fill();
+    }
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (let i = st.fx.length - 1; i >= 0; i--) {
+      const f = st.fx[i], age = (pn - f.t) / f.life; if (age >= 1 || age < 0) { st.fx.splice(i, 1); continue; }
+      const x = xOf(f.u, 1);
+      if (f.k === 'ring') {
+        const e = 1 - Math.pow(1 - age, 3), r = lu * (f.big ? (.5 + f.w * .35) : .45) * (.4 + e * .9) * Math.min(1.6, .6 + amt * .5);
+        c.globalAlpha = (1 - age) * Math.min(1, amt); c.strokeStyle = f.col; c.lineWidth = Math.max(1, (f.big ? 4 : 2) * dpr * (1 - age));
+        c.beginPath(); c.ellipse(x, y, r, r * .32, 0, 0, Math.PI * 2); c.stroke();
+        if (f.big) {
+          const col = SP.col[f.ck]; const ch = lu * 3.2 * amt * (1 - age * .6), cw = lu * f.w * .8 * (1 - age * .5);
+          c.globalAlpha = (1 - age) * .8; c.drawImage(col, x - cw / 2, y - ch, cw, ch);
+          c.globalAlpha = (1 - age) * .9; c.fillStyle = f.col; const d = lu * .22 * (1 - age); c.beginPath(); c.moveTo(x, y - d * 2.4); c.lineTo(x + d, y); c.lineTo(x, y + d * 1.2); c.lineTo(x - d, y); c.closePath(); c.fill();
+          if (f.dir) { const dx = (f.dir === 'left' ? -1 : f.dir === 'right' ? 1 : 0) * (S.mirror ? -1 : 1); c.strokeStyle = f.col; c.lineWidth = 3 * dpr * (1 - age); c.beginPath(); const L = lu * 2.2 * e; c.moveTo(x, y - lu * .2); c.lineTo(x + dx * L * .5, y - L); c.stroke(); }
+        }
+      } else {
+        const tt = age * f.life / 1000, sx = x + f.vx * lu * 2.2 * tt * 3, sy = y + (f.vy * lu * 2.4 * tt + 9 * lu * tt * tt) * 1.2, s = Math.max(1, lu * .09 * (1 - age));
+        c.globalAlpha = (1 - age); c.fillStyle = f.col; c.fillRect(sx - s, sy - s, s * 2, s * 2);
+      }
+    }
+    c.restore();
+  }
+  /* ---------- 畫面上的資訊：分數條、combo、時間、BPM、小節、FPS ---------- */
+  function hud(pn) {
+    const c = g2, D = st.D, now = st.now, combo = comboAt(now), u = dpr;
+    c.textBaseline = 'alphabetic';
+    if (S.combo && S.auto && combo > 0) {
+      const k = Math.max(0, 1 - (pn - st.pulse) / 160), sz = Math.round(Math.min(W, H) * .085 * (1 + k * .12));
+      const cx = G.cx + G.lu * 6 * 1.0 + Math.min(W * .18, G.lu * 3.2), wide = cx + sz * 1.6 < W;
+      const x = wide ? cx : G.cx, y = wide ? G.judgeY - (G.judgeY - G.topY) * .45 : G.topY + (G.judgeY - G.topY) * .32;
+      c.textAlign = 'center'; c.font = '800 ' + sz + 'px ' + FONT; c.fillStyle = 'rgba(255,255,255,' + (wide ? .95 : .38) + ')'; c.fillText(String(combo), x, y);
+      c.font = '700 ' + Math.round(sz * .26) + 'px ' + FONT; c.fillStyle = rgba(S.col.judge, wide ? .95 : .45); c.fillText('COMBO', x, y + sz * .38);
+    }
+    if (S.score && S.auto) {
+      const w = Math.min(W * .5, 420 * u), x = (W - w) / 2, y = 12 * u, h = 8 * u, f = D.total ? combo / D.total : 0, score = Math.round(1e6 * f);
+      c.fillStyle = 'rgba(0,0,0,.45)'; rrect(c, x - 2 * u, y - 2 * u, w + 4 * u, h + 4 * u, 6 * u); c.fill();
+      const sg = c.createLinearGradient(x, 0, x + w, 0); sg.addColorStop(0, S.col.tap); sg.addColorStop(1, S.col.crit); c.fillStyle = sg; rrect(c, x, y, Math.max(h, w * f), h, 4 * u); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.6)'; for (const m of [.5, .75, .9]) c.fillRect(x + w * m, y - 2 * u, 1.5 * u, h + 4 * u);
+      c.font = '700 ' + Math.round(13 * u) + 'px ' + MONO; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(String(score).padStart(7, '0'), W / 2, y + h + 17 * u);
+    }
+    if (S.showInfo) {
+      const mi = measureAt(now), bpm = D.T.bpmAt(Math.max(0, now)), hs = D.T.hsAt(D.main, now);
+      const lines = [fmt(Math.max(0, now)) + ' / ' + fmt(D.last), 'BAR ' + (mi + 1) + ' / ' + D.measures.length, 'BPM ' + Math.round(bpm * 10) / 10 + (Object.keys(D.T.groups).length ? '  HS ×' + (Math.abs(hs) >= 100 ? '∞' : (Math.round(hs * 100) / 100)) : ''), (S.rate !== 1 ? S.rate + '×  ' : '') + (S.mirror ? 'MIRROR  ' : '') + (st.A != null || st.B != null ? 'A-B' + (S.loop ? ' LOOP' : '') : '')];
+      c.font = '600 ' + Math.round(11.5 * u) + 'px ' + MONO; c.textAlign = 'right'; c.fillStyle = 'rgba(255,255,255,.82)';
+      lines.forEach((t, i) => { if (t) c.fillText(t, W - 10 * u, 20 * u + i * 16 * u); });
+      c.textAlign = 'left'; c.font = '700 ' + Math.round(12.5 * u) + 'px ' + FONT; c.fillStyle = '#fff';
+      const room = S.score && S.auto ? (W - Math.min(W * .5, 420 * u)) / 2 - 40 * u : W * .55; const tk = st.title + '|' + Math.round(room) + '|' + c.font; if (st.ttlK !== tk) { let ttl = st.title; while (ttl.length > 2 && c.measureText(ttl).width > room) ttl = ttl.slice(0, -2) + '…'; st.ttlK = tk; st.ttl = ttl; } c.fillText(st.ttl, 10 * u, 20 * u);
+      c.font = '700 ' + Math.round(10.5 * u) + 'px ' + FONT; c.fillStyle = DIFF_COL[st.diff] || '#b9c2dd'; c.fillText((st.diff ? st.diff.toUpperCase() : 'CUSTOM') + (st.level ? ' ' + st.level : '') + '  ·  ' + D.total + ' NOTES', 10 * u, 36 * u);
+    }
+    if (S.showFps) { c.font = '600 ' + Math.round(11 * u) + 'px ' + MONO; c.textAlign = 'left'; c.fillStyle = '#9ff6a0'; const dm = st.drawMs.length ? st.drawMs.reduce((a, b) => a + b, 0) / st.drawMs.length : 0; c.fillText(Math.round(st.fps) + ' FPS · ' + dm.toFixed(1) + ' ms · ' + W + '×' + H, 10 * u, H - 10 * u); }
+  }
+  /* ---------- 進度條：密度圖、A／B、目前位置 ---------- */
+  function drawSeek() {
+    const c = sk, w = seek.width, h = seek.height, D = st.D;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h);
+    c.fillStyle = 'rgba(127,140,170,.22)'; rrect(c, 0, 0, w, h, 6 * dpr); c.fill();
+    if (!D) return;
+    const t0 = startTime(), t1 = endTime(), X = t => (t - t0) / (t1 - t0) * w;
+    if (!st.densV || st.densD !== D || st.densW !== w) {
+      const o = document.createElement('canvas'); o.width = w; o.height = h; const oc = o.getContext('2d'), mx = Math.max(...D.bins, 1), bw = .5 / (t1 - t0) * w;
+      oc.fillStyle = getComputedStyle(stage).getPropertyValue('--cs-dens').trim() || '#5ec9f2';
+      D.bins.forEach((v, i) => { if (!v) return; const bh = h * .85 * Math.sqrt(v / mx); oc.globalAlpha = .55; oc.fillRect(X(i * .5), h - bh, Math.max(1, bw), bh); });
+      st.densV = o; st.densD = D; st.densW = w;
+    }
+    c.drawImage(st.densV, 0, 0);
+    if (st.A != null && st.B != null) { c.fillStyle = 'rgba(255,204,61,.25)'; c.fillRect(X(st.A), 0, X(st.B) - X(st.A), h); }
+    c.fillStyle = '#ffcc3d'; for (const v of [st.A, st.B]) if (v != null) c.fillRect(X(v) - dpr, 0, 2 * dpr, h);
+    const x = X(st.now); c.fillStyle = 'rgba(94,201,242,.35)'; c.fillRect(0, 0, x, h); c.fillStyle = '#fff'; c.fillRect(x - 1.5 * dpr, 0, 3 * dpr, h);
+  }
+  const seekFromX = clientX => { const r = seek.getBoundingClientRect(), f = clamp((clientX - r.left) / r.width, 0, 1); seekTo(startTime() + f * (endTime() - startTime())); };
+  seek.addEventListener('pointerdown', e => { if (!st.D) return; seek.setPointerCapture(e.pointerId); st.dragging = 'seek'; seekFromX(e.clientX); });
+  seek.addEventListener('pointermove', e => { if (st.dragging === 'seek') seekFromX(e.clientX); });
+  seek.addEventListener('pointerup', () => { st.dragging = null; });
+
+  /* ---------- 畫面上的觸控／滑鼠：點一下播放、左右拖曳快轉 ---------- */
+  let drag = null;
+  cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, t: performance.now(), now: st.now, moved: false }; });
+  cv.addEventListener('pointermove', e => {
+    if (!drag || !st.D) return; const dx = e.clientX - drag.x;
+    if (!drag.moved && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(e.clientY - drag.y)) { drag.moved = true; try { cv.setPointerCapture(e.pointerId); } catch (er) {} }
+    if (drag.moved) seekTo(drag.now - dx / cv.getBoundingClientRect().width * 12);
+  });
+  cv.addEventListener('pointerup', () => { if (drag && !drag.moved && performance.now() - drag.t < 400) toggle(); drag = null; });
+  cv.addEventListener('pointercancel', () => { drag = null; });
+  big.addEventListener('click', () => { stage.focus({ preventScroll: true }); toggle(); });
+
+  /* ---------- 控制列 ---------- */
+  const actions = {
+    play: toggle, start: () => seekTo(startTime()), prevm: () => stepMeasure(-1), nextm: () => stepMeasure(1),
+    A: () => { st.A = st.now; if (st.B != null && st.B <= st.A) st.B = null; updateCtl(); }, B: () => { if (st.A != null && st.now <= st.A) { ctx.toast('B 點要在 A 點之後'); return; } st.B = st.now; if (st.A == null) st.A = startTime(); S.loop = true; saveSoon(); updateCtl(); },
+    loop: () => { S.loop = !S.loop; saveSoon(); updateCtl(); }, auto: () => { S.auto = !S.auto; saveSoon(); resetSched(); updateCtl(); syncPanel(); },
+    shot: screenshot, rec: () => st.rec ? stopRec() : startRec(), full: fullscreen,
+  };
+  wrap.querySelectorAll('.cs-ctl [data-a]').forEach(b => b.addEventListener('click', () => { const f = actions[b.dataset.a]; if (f) f(); }));
+  rateSel.addEventListener('change', () => { if (rateSel.value) setRate(+rateSel.value); });
+  $('.cs-goto').addEventListener('submit', e => { e.preventDefault(); const v = +$('.cs-goto input').value; if (v > 0) gotoMeasure(v); });
+  function updateCtl() {
+    const pb = $('.cs-play'); pb.innerHTML = st.playing ? IC.pause : IC.play; pb.setAttribute('aria-label', st.playing ? '暫停' : '播放');
+    big.hidden = st.playing || !st.D; big.innerHTML = IC.play;
+    wrap.querySelector('[data-a="loop"]').classList.toggle('on', !!S.loop);
+    wrap.querySelector('[data-a="auto"]').classList.toggle('on', !!S.auto);
+    wrap.querySelector('[data-a="A"]').classList.toggle('on', st.A != null); wrap.querySelector('[data-a="B"]').classList.toggle('on', st.B != null);
+    rateSel.value = SPEEDS.includes(S.rate) ? String(S.rate) : '';
+    const gi = $('.cs-goto input'); if (st.D) gi.max = String(st.D.measures.length);
+    msg.textContent = !st.D ? (st.loading || st.err || '選一首歌，或按「範例譜面」') : '';
+    msg.hidden = !!st.D;
+    syncPractice();
+  }
+
+  /* ---------- 鍵盤 ---------- */
+  const onKey = e => {
+    if (!root.isConnected) return;
+    const a = document.activeElement, tag = a && a.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (a && a.isContentEditable)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (a && a.closest && a.closest('[role="dialog"],dialog,.modal')) return;
+    const k = e.key; let used = true;
+    if (k === ' ' || k === 'Spacebar') toggle();
+    else if (k === 'ArrowLeft') e.shiftKey ? stepMeasure(-1) : seekTo(st.now - 2);
+    else if (k === 'ArrowRight') e.shiftKey ? stepMeasure(1) : seekTo(st.now + 2);
+    else if (k === ',' || k === '<') stepMeasure(-1);
+    else if (k === '.' || k === '>') stepMeasure(1);
+    else if (k === '[') actions.A(); else if (k === ']') actions.B();
+    else if (k === 'l' || k === 'L') actions.loop();
+    else if (k === 'p' || k === 'P') actions.auto();
+    else if (k === 'm' || k === 'M') { S.mirror = !S.mirror; saveSoon(); dirty.bg = true; syncPanel(); }
+    else if (k === 'f' || k === 'F') fullscreen();
+    else if (k === 's' || k === 'S') screenshot();
+    else if (k === 'r' || k === 'R') actions.rec();
+    else if (k === 'Home') seekTo(startTime());
+    else if (/^[1-8]$/.test(k)) setRate(SPEEDS[+k - 1]);
+    else if (k === '0') setRate(1);
+    else used = false;
+    if (used) e.preventDefault();
+  };
+  window.addEventListener('keydown', onKey);
+
+  /* ---------- 全螢幕（iPhone 不支援元素全螢幕：改成蓋滿畫面的版面） ---------- */
+  function fullscreen() {
+    const fs = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fs || stage.classList.contains('cs-fake')) {
+      if (fs) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else stage.classList.remove('cs-fake');
+    } else {
+      const req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+      if (req) { const r = req.call(stage); if (r && r.catch) r.catch(() => stage.classList.add('cs-fake')); } else stage.classList.add('cs-fake');
+    }
+    setTimeout(() => { dirty.size = true; }, 60);
+  }
+  const onFs = () => { dirty.size = true; };
+  document.addEventListener('fullscreenchange', onFs); document.addEventListener('webkitfullscreenchange', onFs);
+
+  /* ---------- 截圖、錄影 ---------- */
+  const baseName = () => 'chartsim-' + (st.song ? st.song.id + '-' + st.diff : 'custom') + '-' + fmt(Math.max(0, st.now)).replace(':', 'm') + 's';
+  const download = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+  function screenshot() {
+    if (!st.D) { ctx.toast('還沒有譜面'); return; }
+    try { cv.toBlob(b => { if (!b) { ctx.toast('截圖失敗'); return; } download(b, baseName() + '.png'); ctx.toast('已下載截圖'); }, 'image/png'); } catch (e) { ctx.toast('截圖失敗（背景圖不允許匯出時，換成漸層背景再試）'); }
+  }
+  function startRec() {
+    if (!st.D) { ctx.toast('還沒有譜面'); return; }
+    if (!cv.captureStream || typeof MediaRecorder === 'undefined') { ctx.toast('這個瀏覽器不支援錄影（請用電腦版 Chrome、Edge 或 Firefox）'); return; }
+    const ac = ensureAC(); const tracks = cv.captureStream(Math.min(60, S.fps || 60)).getVideoTracks();
+    if (ac) {
+      if (!st.recDest) { st.recDest = ac.createMediaStreamDestination(); st.master.connect(st.recDest); }
+      if (st.audio && st.audioCors && !st.mes) {
+        try { st.mes = ac.createMediaElementSource(st.audio); st.musGain = ac.createGain(); st.mes.connect(st.musGain); st.musGain.connect(st.master); st.audio.volume = 1; applyVol(); } catch (e) { st.mes = null; }
+      }
+      tracks.push(...st.recDest.stream.getAudioTracks());
+    }
+    const types = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
+    const type = types.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+    let r; try { r = new MediaRecorder(new MediaStream(tracks), type ? { mimeType: type, videoBitsPerSecond: 8e6 } : undefined); } catch (e) { ctx.toast('無法開始錄影'); return; }
+    st.recChunks = []; r.ondataavailable = e => { if (e.data && e.data.size) st.recChunks.push(e.data); };
+    r.onstop = () => { const blob = new Blob(st.recChunks, { type: r.mimeType || type || 'video/webm' }); download(blob, baseName() + (/mp4/.test(r.mimeType || type) ? '.mp4' : '.webm')); ctx.toast(st.audio && !st.mes ? '已下載錄影（這個音源不能錄進影片，只有打擊音）' : '已下載錄影'); };
+    r.start(500); st.rec = r; st.recT0 = performance.now(); recDot.hidden = false; $('.cs-recb').innerHTML = IC.stop; $('.cs-recb').classList.add('on');
+    if (!st.playing) play();
+  }
+  function stopRec() { const r = st.rec; st.rec = null; recDot.hidden = true; $('.cs-recb').innerHTML = IC.rec; $('.cs-recb').classList.remove('on'); try { r.stop(); } catch (e) {} }
+
+  /* ===================== 設定面板 ===================== */
+  const tabsEl = $('.cs-tabs'), pane = $('.cs-pane');
+  let tab = 'practice'; try { tab = localStorage.getItem(KEY + '-tab') || 'practice'; } catch (e) {}
+  if (!TABS.some(t => t[0] === tab)) tab = 'practice';
+  TABS.forEach(([k, n]) => { const b = mk('button', 'cs-tab'); b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.k = k; b.textContent = n; b.addEventListener('click', () => { tab = k; try { localStorage.setItem(KEY + '-tab', k); } catch (e) {} buildPane(); }); tabsEl.appendChild(b); });
+  const get = k => k.includes('.') ? S.col[k.split('.')[1]] : S[k];
+  function set(k, v, kind) {
+    if (k.includes('.')) S.col[k.split('.')[1]] = v; else S[k] = v;
+    saveSoon();
+    if (kind === 'size') dirty.size = true; else if (kind === 'bg') dirty.bg = true; else if (kind === 'sprite') { dirty.sprites = true; dirty.bg = true; }
+    if (k === 'rate') setRate(v); if (/Vol$/.test(k)) applyVol(); if (k === 'hit') st.soundKey = '';
+    if (k === 'speed' || k === 'auto') resetSched();
+    if (k === 'dpr') dirty.size = true;
+  }
+  /* 欄位產生器 */
+  const row = (label, ctl, hint) => { const r = mk('label', 'cs-row'); const t = mk('span', 'cs-l'); t.textContent = label; r.appendChild(t); r.appendChild(ctl); if (hint) { const h = mk('small', 'cs-h'); h.textContent = hint; r.appendChild(h); } return r; };
+  function range(k, label, min, max, step, kind, unit, hint) {
+    const box = mk('span', 'cs-rg'), i = mk('input'); i.type = 'range'; i.min = min; i.max = max; i.step = step; i.value = get(k); i.dataset.k = k;
+    const o = mk('output'); const show = () => { o.textContent = (+i.value).toFixed(step < 1 ? (step < .1 ? 2 : 1) : 0) + (unit || ''); };
+    show(); i.addEventListener('input', () => { set(k, +i.value, kind); show(); }); box.append(i, o); return row(label, box, hint);
+  }
+  function toggleRow(k, label, kind, hint) { const i = mk('input'); i.type = 'checkbox'; i.checked = !!get(k); i.dataset.k = k; i.addEventListener('change', () => set(k, i.checked, kind)); const r = row(label, i, hint); r.classList.add('cs-ck'); return r; }
+  function chips(k, label, opts, kind) {
+    const box = mk('span', 'mk-chips cs-chips');
+    for (const [v, n] of opts) { const b = mk('button', 'mk-chip' + (get(k) === v ? ' on' : '')); b.type = 'button'; b.textContent = n; b.dataset.v = v; b.addEventListener('click', () => { set(k, v, kind); box.querySelectorAll('.mk-chip').forEach(x => x.classList.toggle('on', x.dataset.v === String(v))); }); box.appendChild(b); }
+    const r = mk('div', 'cs-row cs-row-chips'); const t = mk('span', 'cs-l'); t.textContent = label; r.append(t, box); return r;
+  }
+  function color(k, label) { const i = mk('input'); i.type = 'color'; i.value = get(k); i.dataset.k = k; i.addEventListener('input', () => set(k, i.value, /^col\.(bg1|bg2|stage|lane|judge)$/.test(k) ? 'bg' : 'sprite')); const r = row(label, i); r.classList.add('cs-colr'); return r; }
+  const head = t => { const h = mk('div', 'cs-sec'); h.textContent = t; return h; };
+  function btn(label, fn, cls) { const b = mk('button', 'mk-btn ' + (cls || '')); b.type = 'button'; b.textContent = label; b.addEventListener('click', fn); return b; }
+  let practiceEls = null;
+  function buildPane() {
+    tabsEl.querySelectorAll('.cs-tab').forEach(b => { const on = b.dataset.k === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    pane.innerHTML = ''; practiceEls = null; const add = (...x) => x.forEach(e => pane.appendChild(e));
+    if (tab === 'practice') {
+      add(range('rate', '播放速度', .25, 2, .05, null, '×', '音樂用瀏覽器的保持音高變速（0.25–2 倍）'));
+      const ab = mk('div', 'cs-row cs-ab'); ab.innerHTML = '<span class="cs-l">A-B 段落</span><span class="cs-abv"></span>';
+      const abb = mk('span', 'cs-btns'); abb.append(btn('設 A', actions.A), btn('設 B', actions.B), btn('清除', () => { st.A = st.B = null; updateCtl(); })); ab.appendChild(abb); add(ab);
+      add(toggleRow('loop', 'A-B 循環', null, '到 B 點就跳回 A 點（含預備時間）'));
+      add(range('preroll', '跳轉預備時間', 0, 4, .25, null, ' 秒', '跳到小節或循環回 A 點時，提早幾秒開始'));
+      const jm = mk('form', 'cs-row cs-jump'); jm.innerHTML = '<span class="cs-l">跳到小節</span><input class="mk-in" type="number" inputmode="numeric" min="1" aria-label="小節號碼"><span class="cs-btns"></span>';
+      jm.querySelector('.cs-btns').append(btn('前往', () => {}, 'p'), btn('上一小節', () => stepMeasure(-1)), btn('下一小節', () => stepMeasure(1)));
+      jm.querySelector('.mk-btn.p').type = 'submit'; jm.addEventListener('submit', e => { e.preventDefault(); const v = +jm.querySelector('input').value; if (v > 0) gotoMeasure(v); }); add(jm);
+      add(toggleRow('auto', '自動演奏', null, '關掉就只看音符落下，沒有打擊音、特效與 combo'));
+      add(toggleRow('metro', '節拍器', null, '每拍一聲、小節第一拍較高；沒有音源時也能跟著練'));
+      add(range('metVol', '節拍器音量', 0, 100, 1, null, '%'));
+      practiceEls = { ab: ab.querySelector('.cs-abv') };
+      syncPractice();
+    } else if (tab === 'stage') {
+      add(range('speed', '音符速度', 1, 12, .1, null, '', '數字越大落得越快（10.0 約 0.74 秒）'), range('laneW', '軌道寬度', 30, 100, 1, 'size', '%'), range('persp', '透視角度', 0, 95, 1, 'size', '%', '0＝正上方俯視、越大越有遠近感'),
+        range('judgeY', '判定線位置', 50, 95, 1, 'size', '%'), range('topY', '軌道頂端', 0, 40, 1, 'size', '%'), toggleRow('mirror', '鏡像（左右翻轉）', 'bg'),
+        range('hidden', 'Hidden（下方遮罩）', 0, 70, 1, null, '%', '音符在接近判定線前消失'), range('sudden', 'Sudden（上方遮罩）', 0, 70, 1, null, '%', '音符要落到一半才出現'),
+        chips('laneStyle', '軌道線樣式', Object.entries(LANE_N), 'bg'), range('laneA', '軌道線濃度', 0, 100, 1, 'bg', '%'), range('laneEvery', '每幾軌一條線', 1, 4, 1, 'bg', ''),
+        range('stageA', '軌道底色濃度', 0, 100, 1, 'bg', '%'), toggleRow('stageEdge', '軌道外框', 'bg'), range('judgeW', '判定線粗細', 20, 400, 5, 'bg', '%'), toggleRow('judgeGlow', '判定線發光', 'bg'),
+        head('效能'), chips('fps', 'FPS 上限', [[30, '30'], [60, '60'], [120, '120'], [0, '不限']]), chips('dpr', '畫質（像素密度）', [[0, '自動'], [.5, '0.5×'], [.75, '0.75×'], [1, '1×'], [1.5, '1.5×'], [2, '2×']], 'size'));
+    } else if (tab === 'notes') {
+      add(chips('theme', '音符主題', Object.entries(THEME_N), 'sprite'), range('noteH', '音符厚度', 40, 220, 5, 'size', '%'),
+        head('各種音符大小'), range('sTap', '一般', 40, 200, 5, 'sprite', '%'), range('sCrit', '金色', 40, 200, 5, 'sprite', '%'), range('sFlick', 'Flick', 40, 200, 5, 'sprite', '%'),
+        range('sArrow', 'Flick 箭頭', 40, 220, 5, 'sprite', '%'), range('sSlide', '長押頭尾', 40, 200, 5, 'sprite', '%'), range('sTrace', 'Trace', 40, 200, 5, 'sprite', '%'), range('sTick', '中繼點', 40, 200, 5, 'sprite', '%'),
+        head('外框與長押'), toggleRow('outline', '音符外框', 'sprite'), range('outW', '外框粗細', 0, 60, 1, 'sprite', ''), range('bodyA', '長押身體濃度', 0, 100, 1, null, '%'), range('guideA', 'Guide 濃度', 0, 100, 1, null, '%'),
+        toggleRow('simLine', '同時押連線'), range('simW', '連線粗細', 20, 300, 5, null, '%'),
+        head('顏色'));
+      COL_N.filter(([k]) => !/^bg/.test(k)).forEach(([k, n]) => add(color('col.' + k, n)));
+      add(btn('音符顏色恢復預設', () => { for (const k in COLORS) if (!/^bg/.test(k)) S.col[k] = COLORS[k]; saveSoon(); dirty.sprites = dirty.bg = true; buildPane(); }));
+    } else if (tab === 'bg') {
+      add(chips('bg', '背景', Object.entries(BG_N), 'bg'), color('col.bg1', '背景色 1'), color('col.bg2', '背景色 2（漸層）'), range('bgAng', '漸層角度', 0, 360, 5, 'bg', '°'),
+        range('bgBlur', '模糊', 0, 80, 1, 'bg', ''), range('bgDim', '背景亮度', 0, 100, 1, 'bg', '%'));
+      const up = mk('label', 'mk-btn cs-upimg'); up.innerHTML = '選一張圖當背景<input type="file" accept="image/*" hidden>';
+      up.querySelector('input').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) loadBgImage(f); });
+      const r = mk('div', 'cs-row cs-btns'); r.append(up, btn('移除自訂圖片', () => { bgImg = null; try { localStorage.removeItem(KEY_IMG); } catch (e) {} if (S.bg === 'image') S.bg = 'jacket'; saveSoon(); dirty.bg = true; buildPane(); }));
+      add(r); const n = mk('p', 'mk-note'); n.textContent = '自訂圖片只存在這台瀏覽器（縮到 1600px 以內），不會上傳。'; add(n);
+    } else if (tab === 'sound') {
+      add(chips('hit', '打擊音', Object.entries(HIT_N)), btn('試聽', () => { const ac = ensureAC(); if (!ac) return; const s = sounds(); if (!s || S.hit === 'off') return; blip(s.tap, ac.currentTime + .02, 1); blip(s.crit, ac.currentTime + .3, 1); blip(s.flick, ac.currentTime + .58, 1); blip(s.tick, ac.currentTime + .86, 1); }),
+        range('hitVol', '效果音量', 0, 100, 1, null, '%'), range('musVol', '音樂音量', 0, 100, 1, null, '%'), toggleRow('tickSnd', '中繼點也響'), toggleRow('flickSnd', 'Flick 用刷聲'),
+        head('音訊延遲校正'), range('offset', '延遲校正', -400, 400, 1, null, ' ms', '正數＝畫面延後（聲音比畫面晚聽到時調大）'));
+      add(calibrator());
+      if (st.song && st.song.abnV && st.song.abnS && st.song.abnV !== st.song.abnS) {
+        const r = mk('div', 'cs-row cs-btns'); const t = mk('span', 'cs-l'); t.textContent = '演唱版本'; r.appendChild(t);
+        r.append(btn('虛擬歌手 ver.', () => { st.localAudio = null; setAudio(ctx.cands(ctx.asset + '/music/long/' + st.song.abnV + '/' + st.song.abnV + '.mp3')); }), btn('SEKAI ver.', () => { st.localAudio = null; setAudio(ctx.cands(ctx.asset + '/music/long/' + st.song.abnS + '/' + st.song.abnS + '.mp3')); }));
+        add(r);
+      }
+      if (st.localAudio) add(btn('改回官方音源', () => { URL.revokeObjectURL(st.localAudio); st.localAudio = null; if (st.song) loadSong(st.song, st.diff); else setAudio(null); }));
+    } else if (tab === 'show') {
+      add(toggleRow('auto', '自動演奏'), toggleRow('fx', '判定特效'), range('fxAmt', '特效強度', 0, 200, 5, null, '%'), chips('fxColor', '特效顏色', [['note', '跟音符'], ['custom', '自訂色']]),
+        toggleRow('laneFlash', '軌道閃光'), toggleRow('holdFx', '長押火花'), toggleRow('combo', '連擊數'), toggleRow('score', '分數條'),
+        head('譜面資訊'), toggleRow('showBar', '小節線'), toggleRow('showBarNo', '小節號'), toggleRow('showBeat', '拍點線'), toggleRow('showBpm', 'BPM 變化'), toggleRow('showSkill', '技能發動點'),
+        toggleRow('showInfo', '時間、BPM 與曲名'), toggleRow('showFps', 'FPS 與繪圖時間'));
+    } else if (tab === 'file') {
+      add(head('快速組合'));
+      const pr = mk('div', 'mk-chips cs-chips'); for (const k in PRESETS) { pr.appendChild(btn(PRESETS[k][0], () => { const keep = { rate: S.rate, offset: S.offset, musVol: S.musVol, hitVol: S.hitVol, loop: S.loop }; const base = JSON.parse(JSON.stringify(DEF)); const p = PRESETS[k][1]; S = clean(Object.assign(base, p, { col: Object.assign({}, COLORS, p.col || {}) }, keep)); saveSoon(); dirty.size = dirty.sprites = dirty.bg = true; buildPane(); updateCtl(); ctx.toast(F('已套用「{0}」', PRESETS[k][0])); }, 'mk-chip')); } add(pr);
+      add(head('匯出／匯入'));
+      const box = mk('div', 'cs-btns');
+      box.append(btn('下載設定 JSON', () => download(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }), 'chartsim-settings.json')),
+        btn('複製設定', () => { const t = JSON.stringify(S); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => ctx.toast('已複製設定'), () => { ta.value = t; ta.select(); ctx.toast('已放進下面的框，請手動複製'); }); }));
+      const imp = mk('label', 'mk-btn'); imp.innerHTML = '從檔案匯入<input type="file" accept="application/json,.json" hidden>';
+      imp.querySelector('input').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; const rd = new FileReader(); rd.onload = () => importJson(String(rd.result)); rd.readAsText(f); });
+      box.appendChild(imp); add(box);
+      const ta = mk('textarea', 'mk-in cs-ta'); ta.rows = 4; ta.placeholder = '或把設定 JSON 貼在這裡'; ta.setAttribute('aria-label', '設定 JSON'); add(ta);
+      add(btn('套用貼上的設定', () => importJson(ta.value)), head('重設'), btn('全部恢復預設', () => { if (!confirm('所有自訂設定都會恢復預設，確定嗎？')) return; S = clean({}); saveSoon(); dirty.size = dirty.sprites = dirty.bg = true; buildPane(); updateCtl(); }));
+      const n = mk('p', 'mk-note'); n.textContent = '設定存在這台瀏覽器（localStorage）。自訂背景圖不含在 JSON 裡。'; add(n);
+    }
+  }
+  function importJson(t) {
+    let o; try { o = JSON.parse(t); } catch (e) { ctx.toast('不是有效的 JSON'); return; }
+    if (!o || typeof o !== 'object') { ctx.toast('不是有效的設定'); return; }
+    S = clean(o); saveSoon(); dirty.size = dirty.sprites = dirty.bg = true; setRate(S.rate); applyVol(); buildPane(); updateCtl(); ctx.toast('已匯入設定');
+  }
+  function syncPanel() { pane.querySelectorAll('[data-k]').forEach(i => { const v = get(i.dataset.k); if (i.type === 'checkbox') i.checked = !!v; else if (document.activeElement !== i) { i.value = v; i.dispatchEvent(new Event('sync')); const o = i.parentElement.querySelector('output'); if (o && i.type === 'range') o.textContent = (+v).toFixed(+i.step < 1 ? (+i.step < .1 ? 2 : 1) : 0) + (o.textContent.replace(/^[-\d.]+/, '')); } }); }
+  function syncPractice() { if (!practiceEls) return; practiceEls.ab.textContent = (st.A != null ? 'A ' + fmt(Math.max(0, st.A)) + '.' + String(Math.floor(Math.abs(st.A % 1) * 10)) : 'A —') + '　' + (st.B != null ? 'B ' + fmt(Math.max(0, st.B)) + '.' + String(Math.floor(Math.abs(st.B % 1) * 10)) : 'B —'); }
+  function loadBgImage(f) {
+    const im = new Image(), u = URL.createObjectURL(f);
+    im.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      const data = c.toDataURL('image/jpeg', .85); const im2 = new Image(); im2.onload = () => { bgImg = im2; S.bg = 'image'; saveSoon(); dirty.bg = true; buildPane(); }; im2.src = data;
+      try { localStorage.setItem(KEY_IMG, data); } catch (e) { ctx.toast('圖片太大，只用在這次（沒存起來）'); }
+    };
+    im.onerror = () => ctx.toast('讀不到這張圖'); im.src = u;
+  }
+  /* 延遲校正小工具：每 0.6 秒響一聲，跟著拍子按（空白鍵或按鈕）8 下以上，取中位數 */
+  function calibrator() {
+    const box = mk('div', 'cs-cal'); box.innerHTML = '<div class="cs-btns"></div><div class="cs-calv mk-note">按「開始」後跟著聲音按「拍」（或空白鍵、點這塊），按 8 下以上就會算出建議值。</div>';
+    const v = box.querySelector('.cs-calv'); let run = null;
+    const tapB = btn('拍', () => tap(), 'p cs-calt'); tapB.disabled = true;
+    const startB = btn('開始', () => { if (run) stop(); else start(); });
+    const apply = btn('套用建議值', () => { if (run && run.sug != null) { set('offset', run.sug); syncPanel(); ctx.toast(F('延遲校正設為 {0} ms', run.sug)); } }); apply.disabled = true;
+    box.querySelector('.cs-btns').append(startB, tapB, apply);
+    const perfOf = ctxT => { const ac = st.ac; try { const o = ac.getOutputTimestamp(); if (o && o.performanceTime) return o.performanceTime + (ctxT - o.contextTime) * 1000; } catch (e) {} return performance.now() + (ctxT - ac.currentTime) * 1000; };
+    function start() {
+      const ac = ensureAC(); if (!ac) return; const s = sounds(); pause();
+      run = { beats: [], taps: [], timer: 0, sug: null }; const t0 = ac.currentTime + .4;
+      for (let i = 0; i < 40; i++) { const t = t0 + i * .6; blip(i % 4 ? s.met : s.metHi, t, 1); run.beats.push(t); }
+      run.perf = run.beats.map(perfOf); startB.textContent = '停止'; tapB.disabled = false; v.textContent = '跟著聲音按…';
+      run.timer = setTimeout(stop, 40 * 600 + 600);
+      run.key = e => { if (e.key === ' ' && document.activeElement && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); e.stopImmediatePropagation(); tap(); } };
+      window.addEventListener('keydown', run.key, true);
+    }
+    function stop() { if (!run) return; clearTimeout(run.timer); window.removeEventListener('keydown', run.key, true); startB.textContent = '開始'; tapB.disabled = true; if (run.sug == null) run = null; else { v.textContent = F('已停止，建議延遲校正 {0} ms', run.sug); const keep = run; run = { sug: keep.sug, beats: [], taps: [], perf: [] }; } }
+    function tap() {
+      if (!run || !run.perf || !run.perf.length) return; const now = performance.now();
+      let best = 1e9; for (const p of run.perf) { const d = now - p; if (Math.abs(d) < Math.abs(best)) best = d; }
+      if (Math.abs(best) > 280) return; run.taps.push(best);
+      const a = run.taps.slice(-12).sort((x, y) => x - y), med = a[a.length >> 1];
+      if (run.taps.length >= 8) { run.sug = Math.round(clamp(med, -400, 400)); apply.disabled = false; v.textContent = F('已按 {0} 下，建議延遲校正 {1} ms（越穩越準）', run.taps.length, run.sug); }
+      else v.textContent = F('已按 {0} 下…', run.taps.length);
+    }
+    box.addEventListener('pointerdown', e => { if (e.target === box || e.target === v) tap(); });
+    return box;
+  }
+
+  /* ---------- 開始 ---------- */
+  buildPane(); updateCtl(); renderInfo(); rateSel.value = String(S.rate);
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { dirty.size = true; }) : null;
+  if (ro) ro.observe(stage); else window.addEventListener('resize', onFs);
+  const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null, onMq = () => { dirty.bg = true; };
+  if (mq && mq.addEventListener) mq.addEventListener('change', onMq);
+  st.raf = requestAnimationFrame(frame);
+  if (ctx.start && ctx.start.text) loadText(ctx.start.text, { title: ctx.start.title || 'SUS' });
+  else if (ctx.start && ctx.start.id) Promise.resolve(ctx.loadSongs()).then(() => { const s = (ctx.songs() || []).find(x => x.id === ctx.start.id); if (s) loadSong(s, ctx.start.diff || 'master'); });
+  /* 給測試與效能量測用 */
+  const api = {
+    dispose() {
+      st.disposed = true; cancelAnimationFrame(st.raf); window.removeEventListener('keydown', onKey);
+      document.removeEventListener('fullscreenchange', onFs); document.removeEventListener('webkitfullscreenchange', onFs);
+      if (ro) ro.disconnect(); else window.removeEventListener('resize', onFs); if (mq && mq.removeEventListener) mq.removeEventListener('change', onMq);
+      if (st.rec) stopRec(); if (st.audio) { try { st.audio.pause(); st.audio.removeAttribute('src'); st.audio.load(); } catch (e) {} }
+      if (st.localAudio) URL.revokeObjectURL(st.localAudio);
+      if (st.ac) st.ac.close().catch(() => {});
+      root.innerHTML = '';
+    },
+    load(id, diff) { const s = (ctx.songs() || []).find(x => x.id === id); if (s) loadSong(s, diff); },
+    play, pause, seek: seekTo, gotoMeasure, setRate,
+    stats: () => ({ fps: st.fps, drawMs: st.drawMs.length ? st.drawMs.reduce((a, b) => a + b, 0) / st.drawMs.length : 0, p95: st.drawMs.slice().sort((a, b) => a - b)[Math.floor(st.drawMs.length * .95)] || 0, frames: st.frames.slice(), W, H, now: st.now, playing: st.playing, audio: audioMode(), notes: st.D ? st.D.notes.length : 0, total: st.D ? st.D.total : 0, combo: st.D ? comboAt(st.now) : 0 }),
+    settings: () => JSON.parse(JSON.stringify(S)), apply: o => { S = clean(Object.assign(JSON.parse(JSON.stringify(S)), o, { col: Object.assign({}, S.col, (o && o.col) || {}) })); saveSoon(); dirty.size = dirty.sprites = dirty.bg = true; buildPane(); updateCtl(); },
+    data: () => st.D,
+  };
+  return api;
+}

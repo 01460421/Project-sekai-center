@@ -17,7 +17,7 @@ const CASES = [
   ['skillmult', /同團同色/], ['wl3pow', /336,000/], ['wlsup', /WL 後排加成/], ['rank', /活動排名|排名與榜線/], ['haruki', /Haruki 專區/],
   ['dolls', /本月角色|台服月份/], ['bonuscards', /加成屬性|活動加成怎麼算/], ['distrib', /期卡池/],
   ['lookup', /玩家 ID|Player ID/], ['cardlib', /共 [\d,]+ 張/], ['gachasim', /招募點數保底/], ['teampower', /隊伍綜合力/], ['wallpaper', /桌布|設計/],
-  ['songcard', /片假名轉換器|樂曲追加圖/], ['chart', /譜面預覽|每欄小節數/],
+  ['songcard', /片假名轉換器|樂曲追加圖/], ['chart', /譜面預覽|每欄小節數/], ['chartsim', /範例譜面|音符速度/],
   ['evinfo', /活動資料|排名獎勵|時程/],
   ['sched', /排程預測|逐期回測|未來活動/],
   ['settings', /遊戲與資料|顯示版本|側欄功能/],
