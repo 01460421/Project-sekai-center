@@ -74,6 +74,7 @@ const BUDGET = [
   ['js/mkguide.js', 5, '「製作」的素材總覽與二創參考對話框（按了才載；大多是說明文字，約 4.6 KB）'],
   ['js/l2dclip.js', 3, 'Live2D 動作解碼（CRC32、Unity AnimationClip、曲線求值、動作檔快取）：Live2D 檢視器（js/l2danim.js）與桌寵（js/pet.js）共用'],
   ['js/offdex.js', 8, '離線使用面板：哪些頁離線能開、「下載整個圖鑑」（隱藏 iframe＋sw.js 的 DEX 快取）（按了才載）'],
+  ['js/hcfg.js', 2, '自訂首頁的拖曳排序（按住把手上下拖；js/gx.js 開站後載）'],
   ['js/swup.js', 3, '有新版本時底部浮出「點一下重新整理」（js/gx.js 開站後載；sw.js 的 BUILD 換了才會出現）'],
   ['js/vitals.js', 3, 'Web Vitals（LCP／CLS／INP）匿名回報（js/gx.js 開站後載；尊重匿名統計開關）'],
   ['js/oshi-home.js', 4, '首頁的「推角」小卡（可註冊的首頁區塊 id＝oshi；js/gx.js 有推角時開站閒下來才載）'],
