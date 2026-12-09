@@ -19948,5 +19948,12 @@
 "捷徑": "Shortcuts",
 "收起其他區塊": "Hide other sections",
 "精簡模式": "Compact mode",
-"首頁只留目前活動＋3 個捷徑，其他區塊收起來；手機預設開啟": "Home shows only the current event and 3 shortcuts; other sections are folded away. On by default on phones."
+"首頁只留目前活動＋3 個捷徑，其他區塊收起來；手機預設開啟": "Home shows only the current event and 3 shortcuts; other sections are folded away. On by default on phones.",
+"手機精簡：首頁與導覽": "Simpler mobile home and navigation",
+"手機預設開啟，首頁只留目前活動、3 個捷徑，其他區塊收起": "Compact mode on phones: home shows the current event and 3 shortcuts",
+"可拖曳排序區塊、開關精簡模式，設定跟帳號同步": "Customize home: drag to reorder sections, synced to your account",
+"活動、圖鑑、工具、我的改一欄清單，說明縮成一行": "Hub pages become a simple one-column list on phones",
+"手機頂欄只留伺服器與搜尋，分享、主題等收進「更多」": "Phone top bar keeps server and search; others move to More",
+"公告、上次看到這裡也加入排隊，畫面同時只出一個提示": "Only one tip or notice shows at a time",
+"手機預設開啟，首頁只留目前活動、3 個捷徑，其他區塊收起。可拖曳排序區塊、開關精簡模式，設定跟帳號同步。活動、圖鑑、工具、我的改一欄清單，說明縮成一行。手機頂欄只留伺服器與搜尋，分享、主題等收進「更多」。公告、上次看到這裡也加入排隊，畫面同時只出一個提示。": "Compact mode on phones: home shows the current event and 3 shortcuts. Customize home: drag to reorder sections, synced to your account. Hub pages become a simple one-column list on phones. Phone top bar keeps server and search; others move to More. Only one tip or notice shows at a time."
 }
