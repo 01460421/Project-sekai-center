@@ -104,7 +104,7 @@ export function pgStoryMembers() {
         out.stLineChips = [Object.assign({ v: '', n: '全部' }, chip(!lu))].concat(LINE_UNITS.map(([k, n, c]) => Object.assign({ v: k, n: n || this.UNITS[k].n }, chip(lu === k, c || this.UNITS[k].c))));
         let all = d.events.filter(e => (!lu || (evU[e[0]] || 'mix') === lu) && !(hf && evS[e[0]] > now));
         all = all.slice().sort((a, b) => ((evS[a[0]] || a[0] * 1e12) - (evS[b[0]] || b[0] * 1e12)) * (newF ? -1 : 1));
-        out.stLineOrder = newF ? '改成由舊到新' : '改成由新到舊'; out.stLineNote = newF ? '由新到舊' : '由舊到新（第 1 期在最上面）';
+        out.stLineOrder = newF ? '改成由舊到新' : '改成由新到舊'; out.stLineNote = newF ? '活動劇情依台服開始日排序：由新到舊' : '活動劇情依台服開始日排序：由舊到新（第 1 期在最上面）';
         out.stLineRows = page(all, 60, true).map(e => {
           const u = evU[e[0]] || 'mix', U = this.UNITS[u], rn = e[4].filter(ep => readSet.has(ep[2])).length;
           return { id: e[0], name: this.zh(e[1]) || ('活動 #' + e[0]), no: '第 ' + e[0] + ' 期', date: evS[e[0]] ? (evS[e[0]] > now ? '台服預計 ' : '') + this.dbDate(evS[e[0]]) : '',
