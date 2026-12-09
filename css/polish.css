@@ -387,7 +387,7 @@ iframe[data-ok]+.ifr-sk{display:none}
 @media (max-width:600px){
   :root .subtabs[data-tb]:not([data-tb-c]):not(:has(>:nth-child(5)))>*{position:relative}
   :root .subtabs[data-tb]:not([data-tb-c]):not(:has(>:nth-child(5)))>[data-tb-ic]::before{display:none}
-  :root .subtabs[data-tb]:not([data-tb-c]) .new:not([aria-label]){position:absolute;top:6px;right:6px;width:7px;height:7px;min-width:0;padding:0;margin:0!important;font-size:0;border-radius:50%;background:var(--accent-solid);box-shadow:none}
+  :root .subtabs[data-tb]:not([data-tb-c]) .new:not([aria-label]){position:absolute;top:6px;right:6px;width:7px;height:7px;min-width:0;padding:0;margin:0!important;font-size:0!important;color:transparent!important;overflow:hidden;border-radius:50%;background:var(--accent-solid);box-shadow:none}
   :root .subtabs[data-tb]:not([data-tb-c]) [data-tb-on] .new:not([aria-label]){background:currentColor}
 }
 /* 篩選膠囊（.dbc）的「選中」全站同一個樣子：主色實心、白字（以前各頁深藍、青色、淺底框線、團色各一套） */
@@ -498,9 +498,6 @@ iframe[data-ok]+.ifr-sk{display:none}
 :root:not([lang=en]):not([lang=ja]) .hn-src{display:none}
 /* 開站畫面的站徽與站名一開始就看得到（以前淡入，0.3 秒時整頁只有底色） */
 #boot>div{animation:none!important}
-/* 語言提示：手機滿寬（左右 16px），按鈕不斷行 */
-.lang-hint button{white-space:nowrap;min-height:40px}
-@media (max-width:900px){.lang-hint{left:16px!important;right:16px;max-width:none!important;flex-wrap:wrap;row-gap:8px}.lang-hint>span{flex:1 1 100%}.lang-hint button{flex:1}}
 /* 字級下限：輔助資訊至少 11px（難度色條、NEW 小標以前 9.5～10px）；首頁主視覺的小字 12px */
 .sc-page :is([style*="font-size:9px"],[style*="font-size: 9px"],[style*="font-size:9.5px"],[style*="font-size: 9.5px"],[style*="font-size:10px"],[style*="font-size: 10px"],[style*="font-size:10.5px"],[style*="font-size: 10.5px"]):not([aria-hidden="true"] *){font-size:11px!important}
 .moyu-ad .my-bd i,.nav-tag,.new.new-q,.skin-opt-n small{font-size:11px!important}
@@ -533,15 +530,6 @@ iframe[data-ok]+.ifr-sk{display:none}
 .ph-ls li::before{content:counter(ph);grid-row:span 2;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:color-mix(in oklab,#2fbf8f 18%,var(--card));color:var(--ink);font-family:var(--font-num);font-size:12px;font-weight:800}
 .ph-ls b{font-size:14px;color:var(--ink)}
 html.nb-home .hm-rank{display:none}
-/* 語言提示（英日瀏覽器）：樣式從 app.html 搬來；第二列問伺服器 */
-.lang-hint{position:fixed;left:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:120;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 104px);padding:10px 12px 10px 14px;border-radius:var(--r-lg);background:var(--card);border:1px solid var(--border);box-shadow:var(--sh-md);font-size:13px;font-weight:700;color:var(--ink);animation:popIn .4s cubic-bezier(.2,1.2,.35,1)}
-.lang-hint button{padding:6px 11px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:800;cursor:pointer}
-.lang-hint button.y{border:0;background:var(--cta);color:#fff}
-@media (max-width:900px){.lang-hint{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
-.lang-hint{flex-wrap:wrap}
-.lh-srv{flex-basis:100%;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-3)}
-.lang-hint .lh-srv button{padding:4px 10px}
-.lang-hint .lh-srv button[aria-checked="true"]{border-color:var(--accent);color:var(--ink);background:color-mix(in oklab,var(--accent) 12%,var(--card))}
 .guide-dlg>:last-child{margin-top:auto!important;padding-top:14px}
 /* 側欄搜尋：跟首頁同一句「搜尋功能、歌曲、角色」，一行放得下（⌘K 提示在首頁搜尋列與搜尋視窗裡都有） */
 .side-top>button>span:first-of-type{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -643,7 +631,7 @@ html.nb-home .hm-rank{display:none}
 .jn-song{min-width:0;animation:popIn .45s cubic-bezier(.2,1.1,.35,1) both}
 .jn-song img{width:100%;aspect-ratio:1;border-radius:var(--r-md);object-fit:cover;background:var(--card-2);box-shadow:var(--sh-sm);transition:transform .35s cubic-bezier(.34,1.45,.44,1)}
 .jn-song:hover img{transform:translateY(-3px) scale(1.03)}
-.jn-song b{display:block;font-size:12px;color:var(--ink);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jn-song :is(b,.rb){display:block;font-size:12px;color:var(--ink);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jn-song span{display:block;font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jn-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
 .jn-res a{display:block;padding:10px 12px;border-radius:var(--r-md);background:var(--card-2);text-decoration:none;transition:transform .25s cubic-bezier(.34,1.45,.44,1),box-shadow .2s}
@@ -690,7 +678,6 @@ html.nb-home .hm-rank{display:none}
   :root .dock-bar button:is([aria-current="page"],[aria-current="true"]){box-shadow:inset 0 -3px 0 var(--accent-solid,#076d76)!important;border-radius:6px!important}
   :root .sc-page{padding-bottom:calc(56px + env(safe-area-inset-bottom,0px))!important}
   :root :is(#appToTop,.hp-fab,.hp-tip,.amp-mini.idle){display:none!important}
-  :root .lang-hint{bottom:50px!important}
   :root .amp-mini:not(.idle){left:auto!important;top:auto!important;right:6px!important;bottom:2px!important;width:42px!important;height:42px!important;padding:2px!important;gap:0!important;border-radius:50%!important;z-index:61}
   :root .amp-mini:not(.idle)>:not(.am-art){display:none!important}
   :root .amp-mini:not(.idle) .am-art{width:38px!important;height:38px!important;border-radius:50%!important}
@@ -779,6 +766,53 @@ a.bot-doc{display:block;text-decoration:none;color:inherit}a.bot-doc:hover{borde
 .tut-done[aria-pressed="true"]{border-color:transparent;background:color-mix(in oklab,var(--accent) 16%,var(--card));color:var(--accent-deep,var(--accent))}
 .tut-done svg{width:16px;height:16px}
 .tut-ok{flex:none;width:18px;height:18px;color:var(--accent-deep,var(--accent))}
+/* 整列／整張可點的列表（卡池列表、卡片圖鑑、日服現況歌曲）：外框不再是 role=button（裡面還有按鈕＝巢狀互動），
+   改成標題是真的按鈕（鍵盤與報讀用），外框照樣整塊可以點；焦點框畫在整張卡／整列上 */
+.rb{display:block;width:100%;margin:0;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rb:focus-visible{outline:none}
+:is(.cv-card,.ga-row,.jn-song):has(.rb:focus-visible){outline:2px solid var(--accent-solid,var(--accent));outline-offset:2px}
+.ga-row:has(.rb:focus-visible){outline-offset:-2px}
+/* 語言提示（英日瀏覽器）：不再是蓋在內容上的浮動卡片，改成頁首正下方的一條橫條；頁面內容往下讓出橫條的高度（--lh-h，js/a11y.js 量），什麼都不會被擋住 */
+.lang-hint{position:fixed;top:var(--head-h,60px);left:0;right:0;z-index:45;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:0!important;padding:7px max(16px,env(safe-area-inset-right,0px)) 7px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--border);background:color-mix(in oklab,var(--accent) 9%,var(--card));box-shadow:var(--sh-1);font-size:13px;font-weight:700;color:var(--ink)}
+:root:has(.side-nav) .lang-hint{left:238px}
+:root:has(.lang-hint) .sc-page{padding-top:calc(var(--lh-h,48px) + 12px)!important}
+.lang-hint>span:first-child{margin-right:2px}
+.lang-hint button{min-height:34px;padding:4px 12px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--card);color:var(--text-2);font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
+.lang-hint button.y{border-color:transparent;background:var(--cta);color:#fff}
+.lh-srv{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:12px;color:var(--text-3)}
+.lang-hint .lh-srv button[aria-checked="true"]{border-color:var(--accent);color:var(--ink);background:color-mix(in oklab,var(--accent) 12%,var(--card))}
+@media (max-width:600px){.lang-hint>span:first-child{flex:1 1 100%}.lh-srv{margin-left:0}}
+@media (max-height:480px){.lang-hint{position:absolute}}
+/* 手機橫放（矮視窗、橫向）：瀏海／動態島在左右兩側，內容與頁首、底部導覽讓開安全區；
+   「全部功能」抽屜、各種置中彈窗、Live2D／播放器以外的浮動面板高度跟著視窗走，不超出螢幕；卡片格與列表多放一欄 */
+@media (max-height:480px) and (orientation:landscape){
+  :root #main{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+  :root .dock{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+  :root .more-sheet{top:8px;bottom:8px!important;max-height:calc(100dvh - 16px)!important;overflow-y:auto;overscroll-behavior:contain}
+  :root :is(.modal,[role="dialog"][aria-modal="true"]):not(.more-sheet):not(.amp-full):not(.hp-panel):not(.cmdk){max-height:calc(100dvh - 16px)!important}
+  :root .cmdk{top:8px!important;max-height:calc(100dvh - 16px)!important}
+  :root .lnav{margin-bottom:6px}
+  :root [role="status"][style*="bottom:calc(84px"]{bottom:56px!important}
+}
+/* 對比（AA 4.5:1，淺深色都量過）：摸魚表難度色條白字、設定頁伺服器鈕選中時的小字 */
+.my-bd i:nth-child(1){background:#2f7a1d!important}
+.my-bd i:nth-child(2){background:#1673a6!important}
+.my-bd i:nth-child(3){background:#a86400!important}
+.my-bd i:nth-child(4){background:#c42a4c!important}
+button[aria-pressed="true"]>small,button[aria-checked="true"]>small{color:inherit!important;opacity:1!important}
+/* 生日派對：沒勾的卡以前整張 opacity .6（卡名、加成字對比掉到 2～3.8）；改成只淡化卡圖，字照原色。加成數字用 accent-deep（深色模式的 --cta 是給實心底色用的） */
+.bp-card[data-on="0"] .bp-cimg{opacity:.55}
+.bp-ct b{color:var(--accent-deep)}
+/* Android 安裝說明的手機示意圖：裡面是固定的淺色畫面，字色不跟深色主題 */
+.adl-sc b{color:#1b2236!important}
+.adl-sc .adl-row span{color:#4a5263!important}
+.adl-dlg-b>span{opacity:1!important;color:#0a6f80!important}
+/* 選中（實心底）的按鈕裡的次要字（數量、說明）：以前用半透明白，在深色模式的 --cta 上只有 3.2～3.7:1 */
+button:is([aria-pressed="true"],[aria-selected="true"],[aria-current="page"])>span[style*="opacity"]{opacity:1!important}
+button:is([aria-pressed="true"],[aria-selected="true"],[aria-current="page"])>.n{color:inherit!important;opacity:1!important}
+.sv-entry>span[aria-hidden="true"]{color:var(--on-accent)!important}
+span[aria-label="QQ"]{background:#0a78ad!important}
+.srv-seg button>small{opacity:1!important}
 /* 台服尚未實裝（templates/twpend.html）：依預測的台服月份分組的清單 */
 .twp-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .twp-kinds{display:flex;flex-wrap:wrap;gap:6px}

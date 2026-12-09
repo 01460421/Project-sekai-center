@@ -912,7 +912,7 @@ export function pgWlsupMembers() {
                 : ''),
               bd: c.isSpecial ? 'var(--accent)' : 'var(--border)',
               tag: c.unsure ? '待確認' : (c.isLim ? (W.finale ? 'WL1 限定' : '本章限定') : (c.isSpecial ? (W.finale ? '與隊長同角' : '本章主角') : (W.finale ? '其他角色' : '同團'))),
-              tagBg: c.unsure ? '#c98a2b' : (c.isLim ? '#e0576a' : (c.isSpecial ? 'var(--accent)' : 'rgba(0,0,0,.45)')),
+              tagBg: c.unsure ? '#94600f' : (c.isLim ? '#c23a4f' : (c.isSpecial ? 'var(--cta)' : 'rgba(0,0,0,.62)')),   // 白字至少 4.5:1（深色模式的 --accent 是亮青色，白字只有 1.9）
               tagFg: '#fff',
             })),
             wlsMsg: s.wlsErr || '',

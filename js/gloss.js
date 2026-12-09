@@ -102,7 +102,7 @@ function ctxOk(x, n) {
 const MAX = 10, MAXLEN = 32;
 // 掃哪裡：頁面主內容＋卡片、角色、卡池這些詳情彈窗（以前只看 .sc-page，詳情裡的「特訓」「PU」沒有問號）
 const BOXES = '.sc-page, #dbPickDlg, .modal[role="dialog"]';
-const SKIP = 'button,a,input,textarea,select,option,svg,code,pre,script,style,[role="button"],[role="tab"],[contenteditable],.gl-q,.tut-a,[data-nogl],.amp-mini,.amp-full,.gtag,.gp-tags,.gd-box,.gd-ch';   // 卡池類型標籤本身點了就有說明（js/app.js 的 _gTipClick）；js/guide.js 的「該抽哪個」已經用白話寫了
+const SKIP = 'summary,button,a,input,textarea,select,option,svg,code,pre,script,style,[role="button"],[role="tab"],[contenteditable],.gl-q,.tut-a,[data-nogl],.amp-mini,.amp-full,.gtag,.gp-tags,.gd-box,.gd-ch';   // 卡池類型標籤本身點了就有說明（js/app.js 的 _gTipClick）；js/guide.js 的「該抽哪個」已經用白話寫了
 const root = document.documentElement;
 let APP = null, used = new Map(), pageKey = '', t = 0, mo = null;
 

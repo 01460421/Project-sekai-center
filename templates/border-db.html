@@ -86,6 +86,7 @@
       <div style="font-size:11px;color:var(--text-3);margin-bottom:12px">{{ bdbStatNote }}</div>
 
       <div style="font-size:12px;color:var(--text-3);margin-bottom:8px;font-family:var(--font-num)">{{ bdbCount }}</div>
+      <div class="lnav" data-lnav="bdb"></div>
 
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);overflow-x:auto">
         <div style="min-width:{{ bdbMinW }}">
@@ -113,6 +114,7 @@
       <sc-if value="{{ bdbMoreBtn }}">
         <button type="button" onClick="{{ onBdbMore }}" style="width:100%;margin-top:10px;padding:11px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)">再顯示 {{ bdbMoreN }} 筆 ▾</button>
       </sc-if>
+      <div class="lnav-end" data-lnav-top="bdb"></div>
 
       <!-- WL 交換所規劃：徽章有限，先看總需求再決定換什麼 -->
       <sc-if value="{{ exOn }}">
