@@ -16,6 +16,7 @@
  *   所以另外掛一個每分鐘的 Cron Trigger，只做「沒排程就補排」這一件事。
  */
 
+import { handleTr } from './tr.js';
 import { goodBody, staleSave, staleLoad } from './stale.js';
 import { handleAuth, currentUser } from './auth.js';
 import { handleAccounts } from './accounts.js';
@@ -419,6 +420,8 @@ export default {
     if (p === '/lyrics/asr') return handleAsr(req, env, url);
     /* 首頁的二選一問卷：匿名收答案（survey.js） */
     if (p === '/survey') return handleSurvey(req, env);
+    /* 英日介面的「翻譯這段」：翻不到的整段中文（台服遊戲文字）按了才交給 AI 翻，結果存 D1、有速率限制（tr.js） */
+    if (p === '/tr') return handleTr(req, env);
     /* 站內「回報問題」：POST 收一筆（匿名、IP 只存雜湊、限流）；/report/list、/report/<id> 是管理員看的（report.js） */
     if (p === '/report' || p.startsWith('/report/')) return handleReport(req, env, url, () => currentUser(req, env));
     /* 全站滿意度評分：POST 收一筆（匿名、cid／IP 只存雜湊、限流、30 天內以新的為準）；/rate/stats 是管理員看的統計（rate.js） */

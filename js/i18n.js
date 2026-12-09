@@ -308,32 +308,107 @@ function fixText(n, force) {
   if (mine && !force) return;
   if (!mine) src.set(n, v);                          // runtime 換了內容：這就是新的原文
   const s = src.get(n);
-  if (!s || !HAN.test(s) || skipEl(n.parentNode)) { out.delete(n); twMark(n.parentNode, false); return; }
+  if (!s || !(HAN.test(s) || (lang === 'en' && EN_DATE.test(s))) || skipEl(n.parentNode)) { if (s != null && v !== s && out.get(n) === v) n.nodeValue = s; out.delete(n); twMark(n.parentNode, false); return; }
   let t = tr(s);
+  const ai = t === s && AI.get(lang + '\n' + s);   // 按過「翻譯這段」：用 AI 的譯文
+  if (ai && !ai.off) t = ai.t;
+  if (lang === 'en') t = enDates(t);
   if (t !== s) t = spaced(n, t);
   out.set(n, t);
   if (t !== v) n.nodeValue = t;
-  twMark(n.parentNode, t === s && lang !== 'zh-CN' && isProse(s));
+  twMark(n.parentNode, ai ? (ai.off ? 'orig' : 'ai') : t === s && lang !== 'zh-CN' && isProse(s));
+}
+
+/* 英文介面的日期：站上一律寫 MM/DD（補零）與 YYYY/MM/DD，英文改成 Dec 9、Dec 9, 2026；區間的「～」換成「 – 」。
+   月份要寫成兩位數（app.js 的 md()／ymd() 都補零；10～12 月本來就兩位），「3/5 章」「5/10 張」這種比例不會被當成日期 */
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const EN_DATE = /(?:^|[^\d/.])(?:20\d\d\/(?:0?[1-9]|1[0-2])|0[1-9]|1[0-2])\/(?:[12]\d|3[01]|0?[1-9])(?![\d/])/;
+export function enDates(t) {
+  if (!t || !EN_DATE.test(t)) return t;
+  return t.replace(/(^|[^\d/.])(20\d\d)\/(0?[1-9]|1[0-2])\/([12]\d|3[01]|0?[1-9])(?![\d/])/g, (m, a, y, mo, d) => a + MON[+mo - 1] + ' ' + (+d) + ', ' + y)
+    .replace(/(^|[^\d/.,])(0[1-9]|1[0-2])\/([12]\d|3[01]|0?[1-9])(?![\d/])/g, (m, a, mo, d) => a + MON[+mo - 1] + ' ' + (+d))
+    .replace(/(\d(?: \d{1,2}:\d{2})?(?:（[^（）]{0,12}）|\([^()]{0,12}\))?)\s*[～~]\s*(?=(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d)/g, '$1 – ')
+    .replace(/(\d{1,2}:\d{2})（(\d{1,2}:\d{2})）/g, '$1 ($2)');   // 「06:00（15:00）」括號內的日本時間：英文用半形括號
 }
 
 /* 翻不到的整段中文（劇情摘要、卡片台詞、公告這類台服遊戲文字）：英日介面在段落前面標一個小小的「TW text」（放前面：摘要常被截成兩行，放後面會被切掉），
    讓人知道這段是台服原文、不是漏翻。只標像句子的長段（玩家暱稱這類短字不標） */
-const TW_MARK = { en: 'TW text', ja: '台湾版テキスト' };
+const TW_MARK = { en: ['TW text · Translate', 'Translating…', 'Translation failed', 'AI translation · Show original', 'TW text · Show AI translation'],
+  ja: ['台湾版テキスト・翻訳', '翻訳中…', '翻訳できませんでした', 'AI 翻訳・原文を表示', '台湾版テキスト・AI 翻訳を表示'] };
 function isProse(s) {
   if (/[\u3040-\u30ff]/.test(s)) return false;          // 有假名的是日文原文（曲名、日服資料）
   const h = (s.match(/[㐀-鿿]/g) || []).length;
   return h >= 20 || (h >= 5 && /[。！？…」』]\s*$/.test(s));
 }
+/* on：true＝台服原文（可以按「翻譯這段」）、'ai'＝已經是 AI 譯文、'orig'＝看原文中（可以切回譯文）、false＝不標 */
 function twMark(el, on) {
   if (!el || el.nodeType !== 1 || el.nodeName === 'OPTION' || el.nodeName === 'TITLE') return;
-  if (on && TW_MARK[lang]) {
-    if (el.getAttribute('data-twtext') !== TW_MARK[lang]) el.setAttribute('data-twtext', TW_MARK[lang]);
+  const M = TW_MARK[lang];
+  if (on && M) {
+    const v = on === 'ai' ? M[3] : on === 'orig' ? M[4] : M[0];
+    if (el.getAttribute('data-twtext') !== v && !el.hasAttribute('data-twbusy')) el.setAttribute('data-twtext', v);
     if (!document.getElementById('i18n-tw-css')) {
       const st = document.createElement('style'); st.id = 'i18n-tw-css';
-      st.textContent = '[data-twtext]::before{content:attr(data-twtext);display:inline-block;margin-right:6px;padding:0 5px;border:1px solid var(--border,#ccc);border-radius:4px;font-size:10px;line-height:15px;font-weight:600;color:var(--text-3,#888);vertical-align:1px;white-space:nowrap;text-indent:0;-webkit-line-clamp:none}';
+      st.textContent = '[data-twtext]::before{content:attr(data-twtext);display:inline-block;margin-right:6px;padding:0 5px;border:1px solid var(--border,#ccc);border-radius:4px;font-size:10px;line-height:15px;font-weight:600;color:var(--text-3,#888);vertical-align:1px;white-space:nowrap;text-indent:0;-webkit-line-clamp:none;cursor:pointer}[data-twtext]:hover::before{color:var(--accent-deep,#1a73e8);border-color:currentColor}';
       document.head.appendChild(st);
     }
   } else if (el.hasAttribute('data-twtext')) el.removeAttribute('data-twtext');
+  if (M) clickHook();
+}
+
+/* 「翻譯這段」：標籤是 ::before，點不到元素本身，所以在 window 的捕捉階段看點擊位置是不是落在第一行文字前面那一小塊（標籤）上。
+   段落裡直接的中文文字節點整批送 Worker 的 /tr（AI 翻、存 D1、有速率限制，見 worker/src/tr.js）；譯文記在這次開站的記憶體，
+   換語言、React 重畫同一段時照樣套上。再按一次切回原文。 */
+const AI = new Map();            // 語言＋原文 → { t: 譯文, off: 看原文中 }
+const TR_API = 'https://games.project-sekai-center.com/tr';
+let hooked = false;
+function clickHook() {
+  if (hooked) return;
+  hooked = true;
+  addEventListener('click', e => {
+    if (lang !== 'en' && lang !== 'ja' || !e.target || !e.target.closest) return;
+    /* 卡片按鈕裡的子元素常設 pointer-events:none，點到的是外層按鈕：往下找它裡面標了 TW text 的段落 */
+    const own = e.target.closest('[data-twtext]');
+    const list = own ? [own] : [...e.target.querySelectorAll('[data-twtext]')].slice(0, 30);
+    const el = list.find(x => !x.hasAttribute('data-twbusy') && onBadge(x, e.clientX, e.clientY));
+    if (!el) return;
+    e.preventDefault(); e.stopPropagation();
+    trPara(el);
+  }, true);
+}
+function onBadge(el, x, y) {
+  const first = [...el.childNodes].find(n => n.nodeType === 3 && n.nodeValue.trim());
+  if (!first) return false;
+  const i = first.nodeValue.search(/\S/), r = document.createRange();
+  r.setStart(first, i); r.setEnd(first, i + 1);
+  const b = r.getClientRects()[0];
+  return !!b && x <= b.left + 1 && x >= Math.max(b.left - 220, el.getBoundingClientRect().left - 2) && y >= b.top - 4 && y <= b.bottom + 4;
+}
+function paraNodes(el) { return [...el.childNodes].filter(n => n.nodeType === 3 && src.has(n) && HAN.test(src.get(n) || '')); }
+export async function trPara(el) {
+  const nodes = paraNodes(el), L = lang;
+  if (!nodes.length) return;
+  const keys = nodes.map(n => L + '\n' + src.get(n));
+  const have = keys.filter(k => AI.has(k));
+  if (have.length === keys.length) {               // 已經翻過：在譯文與原文之間切換
+    const off = !AI.get(keys[0]).off;
+    keys.forEach(k => { AI.get(k).off = off; });
+    nodes.forEach(n => fixText(n, true));
+    return;
+  }
+  const M = TW_MARK[L];
+  el.setAttribute('data-twbusy', '1'); el.setAttribute('data-twtext', M[1]);
+  try {
+    const res = await fetch(TR_API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ to: L, texts: nodes.map(n => src.get(n)) }) });
+    const d = await res.json().catch(() => null);
+    if (!res.ok || !d || !Array.isArray(d.out)) throw new Error((d && d.error) || ('HTTP ' + res.status));
+    keys.forEach((k, i) => { if (typeof d.out[i] === 'string' && d.out[i]) AI.set(k, { t: d.out[i], off: false }); });
+    el.removeAttribute('data-twbusy');
+    if (lang === L) nodes.forEach(n => fixText(n, true));
+  } catch (err) {
+    el.setAttribute('data-twtext', M[2] + (err && /rate/.test(err.message) ? (L === 'ja' ? '（しばらくしてから）' : ' (try again later)') : ''));
+    setTimeout(() => { el.removeAttribute('data-twbusy'); if (lang === L) twMark(el, true); }, 3000);
+  }
 }
 
 /* 舊版獨立頁（只有中文）：英日介面的站內入口改指向新版對應頁；經典長頁版就是現在的首頁，入口直接藏起來。切回中文時還原 */

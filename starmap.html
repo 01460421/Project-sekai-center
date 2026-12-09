@@ -336,7 +336,7 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 <script src="./js/sb-fallback.js?v=5498834576"></script>
-<link rel="stylesheet" href="./css/polish.css?v=8379467b1b">
+<link rel="stylesheet" href="./css/polish.css?v=478a0167dc">
 </head>
 <body>
 <canvas id="sky" tabindex="0" aria-label="歌曲星圖：每一顆星是一首歌，用搜尋框或星表鍵盤操作"></canvas>
@@ -381,6 +381,7 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
 
 <div class="hud">
   <div class="st glass" id="st" title="沒有 BPM 或曲長資料的歌不畫；沒有定數的譜以遊戲等級代替"><b id="stN">0</b><i>顆星</i><i id="stTot"></i><i id="stAxis"></i></div>
+  <button class="ib" id="selBtn" type="button" title="框選：拉一個框，把框到的歌加入播放清單或練習清單" aria-label="框選" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M9 12h6M12 9v6"/></svg></button>
   <button class="ib" id="resetBtn" type="button" title="重置視角" aria-label="重置視角"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg></button>
 </div>
 
@@ -840,6 +841,8 @@ cv.addEventListener('pointerleave', () => { if (S.hover) { S.hover = null; cv.cl
 cv.addEventListener('wheel', e => { e.preventDefault(); const f = Math.exp(-(e.deltaMode ? e.deltaY * 20 : e.deltaY) * .0016); zoomAt(e.clientX, e.clientY, f); hideTip(); }, { passive: false });
 cv.addEventListener('dblclick', e => { e.preventDefault(); });
 $('#resetBtn').addEventListener('click', resetView);
+/* 框選（js/starsel.js，第一次按才載）：拉一個框，把框到的星（目前看得見的）加入播放清單或練習清單 */
+$('#selBtn').addEventListener('click', () => import('./js/starsel.js?v=d6c044a5a9').then(m => m.toggle({ stars, toScreen, rect, diff: () => S.diff, toast, btn: $('#selBtn') })).catch(() => toast('框選功能載入失敗，請重新整理再試')));
 
 /* ========== 提示 ========== */
 const tip = $('#tip');
