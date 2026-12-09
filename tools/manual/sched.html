@@ -410,6 +410,19 @@
 <tr><td><code>/班表 1excel</code></td><td>匯出班表；匯入限管理員</td></tr>
 </tbody></table></div>
 
+<h2>附錄 B　指令與網站頁面對照</h2>
+<p>機器人查得到的資料，網站上大多有一頁可以看得更完整；班表本身三邊共用，在網站的私車排班頁操作也一樣算數。<a class="xpage" href="app.html?page=bot">菜根機器人介紹頁</a>有三邊用法並排與指令清單圖，可以存下來貼到群公告。</p>
+<div class="tbl long"><div class="cap"><b>表 8</b>指令與網站頁面對照</div><table><thead><tr><th>指令</th><th>用途</th><th>網站上看</th></tr></thead><tbody>
+<tr><td><code>h20-24</code>、<code>x20-24</code>、<code>sch明天</code></td><td>報班、取消、看班表</td><td>私車排班（每一列一鍵報班、砍班，看板拖拉換人）</td></tr>
+<tr><td><code>t100</code>、<code>e50</code>、<code>e1-10</code>、<code>/排名 100</code></td><td>即時名次與分數</td><td>活動排名（前百與分段榜線、時速）</td></tr>
+<tr><td><code>m</code>、<code>/我的</code></td><td>自己的名次與時速</td><td>玩家查詢（填玩家 ID 看名次、與上一名的差距）</td></tr>
+<tr><td><code>b</code>、<code>140b</code>、<code>/榜线 140</code></td><td>分段榜線、過往期數的最終榜線</td><td>榜線資料庫（歷期終線交叉篩選）</td></tr>
+<tr><td><code>c21</code>、<code>wl21</code>、<code>/wl 179 21</code></td><td>World Link 角色章節榜</td><td>WL3 專區</td></tr>
+<tr><td><code>pt1</code>、<code>/色段</code></td><td>前段玩家的節奏</td><td>分析中心</td></tr>
+<tr><td><code>pc 當前 目標</code>、<code>pcm 目標</code></td><td>控分</td><td><a class="xpage" href="app.html?page=calc&amp;ctab=ctrl">計算中心的控分速查</a></td></tr>
+<tr><td>QQ 小號：管理員直接打房號</td><td>群名改成「房號-原名」</td><td>私車排班的「共用車房」：房號整組同步（Discord 車牌改名＋公告、QQ 發訊息）；車房與房號頻道見 5.1 節</td></tr>
+</tbody></table></div>
+
 <div class="notes"><p><sup>1</sup>　設定「註冊用」身分組之前就登記的人不會自動拿到，可由管理員以 <code>/身份組 補發</code> 補齊。</p>
 <p><sup>2</sup>　Discord 指令與快捷的「已鎖不能報」檢查只套用在今天的時段；預先鎖住未來日期時，網站會擋下成員報班，但 Discord 端的報班仍會寫入（未開自動確認時為待確認）。需要嚴格擋下時，建議同時關閉報班開關或在當天再鎖。</p>
 <p><sup>3</sup>　<code>/班表 開放</code> 的 <code>天數</code> 參數只顯示在回覆訊息中，開關本身沒有到期日，需要時請手動 <code>/班表 停止</code>。</p>

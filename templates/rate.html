@@ -43,6 +43,26 @@
       </sc-if>
     </div>
 
+    <!-- 收集率圓環圖（js/mine.js）：依團體／角色／屬性 -->
+    <sc-if value="{{ rtHasDn }}">
+    <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:16px 18px;margin-bottom:14px">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+        <span style="font-size:14px;font-weight:800;color:var(--ink);margin-right:auto">收集率圓環圖</span>
+        <div role="group" aria-label="分類方式" style="display:flex;gap:6px;flex-wrap:wrap">
+          <sc-for list="{{ rtDims }}" as="d" hint-placeholder-count="3"><button type="button" class="mk-chip" onClick="{{ onRtDim }}" data-v="{{ d.v }}" aria-pressed="{{ d.on }}" style="min-height:36px;border-color:transparent;background:{{ d.bg }};color:{{ d.fg }}">{{ d.n }}</button></sc-for>
+        </div>
+      </div>
+      <div class="rt-dn">
+        <sc-for list="{{ rtDonuts }}" as="x" hint-placeholder-count="6">
+          <div>
+            <svg viewBox="0 0 80 80" role="img" aria-label="{{ x.aria }}"><circle cx="40" cy="40" r="30" fill="none" stroke="var(--card-2)" stroke-width="10"></circle><circle cx="40" cy="40" r="30" fill="none" stroke="{{ x.col }}" stroke-width="10" stroke-linecap="butt" stroke-dasharray="{{ x.dash }}" transform="rotate(-90 40 40)"></circle><text x="40" y="45" text-anchor="middle" font-size="15" font-weight="800" fill="var(--ink)">{{ x.pct }}</text></svg>
+            <b>{{ x.n }}</b>{{ x.cnt }}
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+
     <!-- 用玩家 ID 讀持卡（Haruki 公開 suite；跟存石規劃、卡片圖鑑的「已持有」同一份紀錄） -->
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:11px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card)">
       <label for="rIdIn" style="flex-basis:100%;font-size:13px;font-weight:800;color:var(--ink)">用玩家 ID 讀取持卡</label>
@@ -170,6 +190,11 @@
         <input type="text" placeholder="貼上備份碼還原…" aria-label="備份碼" value="{{ rCode }}" onInput="{{ onField }}" data-k="rCode" style="flex:1 1 100%;min-width:170px;order:-1;padding:9px 15px;border:1.5px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text);font-size:13px;outline:none" style-focus="border-color:var(--accent)">
         <button type="button" onClick="{{ onRateLoadCode }}" style="padding:9px 16px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer">還原</button>
         <button type="button" onClick="{{ onRateWipe }}" style="padding:9px 16px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--bad);font-size:13px;font-weight:700;cursor:pointer">清空</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border)">
+        <span class="u-fc2" style="flex-basis:100%">換裝置：匯出成 JSON 檔（含專精與技能等級），在新裝置匯入就不必重勾。</span>
+        <button type="button" class="set-btn" onClick="{{ onRateJsonOut }}">匯出持卡 JSON</button>
+        <label class="set-btn" style="cursor:pointer;position:relative">匯入 JSON 檔<input type="file" accept="application/json,.json" onChange="{{ onRateJsonIn }}" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></label>
       </div>
     </div>
   </div>

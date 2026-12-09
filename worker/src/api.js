@@ -30,10 +30,11 @@ import {
   aiUsedTodaySite,
   listThreads, listMyThreads, listAdmins, getThread, listPosts, createThread, addPost, lastPostedAt, setThreadFlag, deletePost, getPost, threadParticipants,
   addEvent, aiUsageRows, aiOpsToday, createOp, touchOp, twDayStart,
-  addPushSub, deletePushSub, countPushSubs } from './db.js';
+  addPushSub, deletePushSub, countPushSubs, getPrefsAt, setPrefsNewer } from './db.js';
 import { pushEnabled, ensurePushSchema } from './push.js';
-import { mailTransport } from './mail.js';
+import { mailTransport, supportMailOk } from './mail.js';
 import { handleMailApi } from './mailprefs.js';
+import { handlePubApi } from './pub.js';
 import { cleanDesignBody, buildDesignMessages, parseDesign } from './mysekai.js';
 import { sanitizeNote, fetchProfile, makeNonce, wordHasNonce, approveOnExists } from './review.js';
 
@@ -361,9 +362,12 @@ export async function handleApi(req, env, url, user) {
           who.delete(user.id);
           const target = replyTo ? (await getPost(env.DB, replyTo)) : null;
           const kindZh = QA_KINDS[t.kind] || '討論';
+          /* 客服回覆寄 Email：只有「管理員回覆客服留言、收件人是留言的人」這一種，
+             而且那個人要開了 Email、信箱驗證過、另外勾了「客服回覆」（見 mail.js 的 supportMailOk）。其他一律純站內。 */
+          const mailOwner = support && isAdmin && t.user_id !== user.id && await supportMailOk(env.DB, t.user_id);
           for (const uid of who) {
             const direct = target && target.user_id === uid;
-            await addEvent(env.DB, { watch_id: 'qa:' + id, user_id: uid, no_mail: 1,
+            await addEvent(env.DB, { watch_id: 'qa:' + id, user_id: uid, no_mail: (mailOwner && uid === t.user_id) ? 0 : 1,
               title: (direct ? (user.name || '有人') + ' 回覆了你' : (uid === t.user_id ? '你的' + kindZh + '有新回覆' : '你參與的' + kindZh + '有新回覆'))
                 + '：' + t.title.slice(0, 40),
               body: (viaAi ? '（' + (user.name || '有人') + ' 請站內助手回答）' : (user.name || '有人') + '：') + body.slice(0, 200) });
@@ -706,6 +710,25 @@ export async function handleApi(req, env, url, user) {
         return out({ ok: true, keys: n });
       }
       return out({ error: 'method_not_allowed' }, 405);
+    }
+
+    /* 公開個人頁（持卡、B30、推角）：本人按「公開」才建立，見 pub.js */
+    if (p === '/api/pub' || p === '/api/pub/off') return await handlePubApi(req, env, url, user, out, readJson);
+
+    /* 跨裝置自動同步：GET 回 { prefs, at }（每個鍵的最後更新時間，秒）；
+       POST { set: { 鍵: 值 }, at: { 鍵: 裝置上最後改動的秒數 } } 只寫比雲端新的鍵，回 { wrote, prefs, at } */
+    if (p === '/api/prefs/sync') {
+      if (m === 'GET') return out(await getPrefsAt(env.DB, user.id));
+      if (m !== 'POST') return out({ error: 'method_not_allowed' }, 405);
+      const b = await readJson(req, MAX_PREFS);
+      if (b.tooBig) return out({ error: 'payload_too_large', limit: MAX_PREFS }, 413);
+      if (b.bad) return out({ error: 'bad_json' }, 400);
+      const v = b.value || {};
+      if (!isObj(v.set) || (v.at != null && !isObj(v.at))) return out({ error: 'bad_prefs' }, 400);
+      if (Object.keys(v.set).length > MAX_PREF_KEYS) return out({ error: 'too_many_keys', limit: MAX_PREF_KEYS }, 413);
+      if (Object.keys(v.set).some(k => k.length > 64)) return out({ error: 'bad_key' }, 400);
+      const wrote = await setPrefsNewer(env.DB, user.id, v.set, v.at || {});
+      return out(Object.assign({ ok: true, wrote }, await getPrefsAt(env.DB, user.id)));
     }
 
     /* ---------- 偵測訂閱 ---------- */

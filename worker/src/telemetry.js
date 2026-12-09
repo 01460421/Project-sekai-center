@@ -237,6 +237,11 @@ export async function teleReport(db, days, ver) {
   const vers = (await all(`SELECT ver AS v, COUNT(*) AS n, MIN(t) AS first, MAX(t) AS last FROM tele_raw
       WHERE k IN ('err','dat') AND t >= ? AND ver <> '' GROUP BY ver ORDER BY last DESC LIMIT 30`, since))
     .map(r => ({ v: r.v, n: n(r.n), first: n(r.first), last: n(r.last) }));
+  /* 每一頁的次數、人次、最後一次被看的時間（不設筆數上限）：後台「哪些功能沒人用」拿去跟網站的頁面清單比，
+     清單裡有、這裡沒有的就是這段期間 0 次 */
+  const usage = (await all(`SELECT page, COUNT(*) AS n, COUNT(DISTINCT day || vh) AS u, MAX(t) AS last FROM tele_raw
+      WHERE k='pv' AND t >= ? AND page <> '' GROUP BY page`, since))
+    .map(r => ({ v: r.page, n: n(r.n), u: n(r.u), last: n(r.last) }));
   const today = dayKey();
   const tot = daily.reduce((a, r) => ({ views: a.views + r.views, errs: a.errs + r.errs, dats: a.dats + r.dats }), { views: 0, errs: 0, dats: 0 });
   const uniq = n(((await all('SELECT COUNT(DISTINCT day || vh) AS u FROM tele_raw WHERE k=\'pv\' AND t >= ?', since))[0] || {}).u);
@@ -244,7 +249,7 @@ export async function teleReport(db, days, ver) {
   return {
     days: d, today: td, totals: { ...tot, uniq },   // uniq 是「每日不重複訪客」的加總（跨日無法辨識同一人）
     daily, pages: await dim('page', 60), devices: await dim('dev', 3), refs: await dim('ref', 25), langs: await dim('lang', 4), srv: await dim('srv', 2),
-    errors, ver: vf, vers, vitals: await vitalsReport(db, d),
+    errors, usage, since, ver: vf, vers, vitals: await vitalsReport(db, d),
   };
 }
 

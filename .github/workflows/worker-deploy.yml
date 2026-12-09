@@ -45,7 +45,9 @@ jobs:
           node worker/test/rate.mjs
           node worker/test/watch-sched.mjs
           node worker/test/health.mjs
+          node worker/test/social.mjs
           node worker/test/tr.mjs
+          node worker/test/watchgacha.mjs
       - name: 部署
         working-directory: worker
         env:
