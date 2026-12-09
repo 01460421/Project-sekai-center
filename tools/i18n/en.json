@@ -19848,5 +19848,12 @@
 "遊戲內等級（整數）": "In-game level (integer)",
 "官方等級是遊戲顯示的等級：日服 v7.2.0 起 MASTER／APPEND 可帶「+」（29 < 29+ < 30）並調整部分譜面，台服尚未套用。只改難度旁的等級，B30 照舊用定數（難易度表的小數）計算；下面的定數「+」是難易度表自己的記號，跟官方「+」無關。": "Official level is the level shown in game: from JP v7.2.0, MASTER/APPEND can carry a \"+\" (29 < 29+ < 30) and some charts were re-rated; not yet applied on TW. Only the level next to the difficulty changes; B30 is still calculated from constants (decimals from the difficulty table). The constant \"+\" format below is the table's own notation and unrelated to the official \"+\".",
 "等級標示已切換，重按「產生」即可套用到圖片。": "Level display switched; press \"Generate\" again to apply it to the image.",
-"日服新制，原 {0}": "New JP system, was {0}"
+"日服新制，原 {0}": "New JP system, was {0}",
+"日服新制官方等級（含 +）": "JP official levels with +",
+"歌曲清單與詳情可切換日服新制官方等級，如 29+": "Toggle JP's new official levels like 29+ in song lists and details",
+"等級範圍與搜尋可打「29+」，排序 29<29+<30": "Filter and search by levels like 29+",
+"B30 列表與圖卡可改標官方等級，定數計算不變": "B30 can show official levels; constants unchanged",
+"譜面模擬器難度鈕顯示 29+，搜尋可找 29+ 譜面": "Chart simulator shows official levels like 33+",
+"收錄日服 v7.2.0 公告 342 個譜面，附官方來源": "342 charts from the JP v7.2.0 notice with source",
+"歌曲清單與詳情可切換日服新制官方等級，如 29+。等級範圍與搜尋可打「29+」，排序 29<29+<30。B30 列表與圖卡可改標官方等級，定數計算不變。譜面模擬器難度鈕顯示 29+，搜尋可找 29+ 譜面。收錄日服 v7.2.0 公告 342 個譜面，附官方來源。": "Toggle JP's new official levels like 29+ in song lists and details. Filter and search by levels like 29+. B30 can show official levels; constants unchanged. Chart simulator shows official levels like 33+. 342 charts from the JP v7.2.0 notice with source."
 }
