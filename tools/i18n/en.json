@@ -20004,5 +20004,12 @@
 "{0}的生日還有 {1} 天": "{0}'s birthday in {1} days",
 "打開我的推角": "Open My Oshi",
 "卡池、活動、生日與收藏進度一頁看完": "Gachas, events, birthdays and collection progress on one page",
-"推角的卡池與活動倒數、生日、持有率、劇情進度、歌曲與語音，可設推角提醒與分享圖": "Countdowns to your oshi's gachas and events, birthdays, ownership, story progress, songs and voices, with reminders and a share image"
+"推角的卡池與活動倒數、生日、持有率、劇情進度、歌曲與語音，可設推角提醒與分享圖": "Countdowns to your oshi's gachas and events, birthdays, ownership, story progress, songs and voices, with reminders and a share image",
+"卡池、活動、生日倒數與持有率、劇情進度一頁看完": "My Oshi overview: banners, events, birthday, ownership and story progress",
+"可選 1～5 位推角，頂部頭像一鍵切換": "Pick 1 to 5 oshi and switch with one tap",
+"主題色可一鍵關閉，深淺色對比皆過 WCAG AA": "Oshi theme color can be turned off; passes WCAG AA",
+"卡池開放、生日、活動開始前一天推播或 Email，預設關": "Oshi reminders for banners, birthdays and events (off by default)",
+"把推角總覽存成一張分享圖片": "Save your oshi overview as a share image",
+"首頁可放推角卡，能在自訂首頁排序或隱藏": "Oshi card on the home page, reorderable",
+"卡池、活動、生日倒數與持有率、劇情進度一頁看完。可選 1～5 位推角，頂部頭像一鍵切換。主題色可一鍵關閉，深淺色對比皆過 WCAG AA。卡池開放、生日、活動開始前一天推播或 Email，預設關。把推角總覽存成一張分享圖片。首頁可放推角卡，能在自訂首頁排序或隱藏。": "My Oshi overview: banners, events, birthday, ownership and story progress. Pick 1 to 5 oshi and switch with one tap. Oshi theme color can be turned off; passes WCAG AA. Oshi reminders for banners, birthdays and events (off by default). Save your oshi overview as a share image. Oshi card on the home page, reorderable."
 }
