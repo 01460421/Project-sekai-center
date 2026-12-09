@@ -19025,5 +19025,20 @@
 "流速、角度、四套音符外觀、配色、背景、Hidden/Sudden": "Customize speed, angle, four note skins, colors, background, Hidden/Sudden",
 "五種合成打擊音、節拍器、延遲校正，設定可匯出匯入": "Five hit sounds, metronome, latency calibration, exportable settings",
 "可播放自己的 .sus 與音檔，並截圖或錄成影片": "Play your own .sus and audio, take screenshots or record video",
-"官方譜面即時透視落下、跟歌同步，支援全部音符與變速。A-B 段落循環、0.25～2 倍速、跳到指定小節。流速、角度、四套音符外觀、配色、背景、Hidden/Sudden。五種合成打擊音、節拍器、延遲校正，設定可匯出匯入。可播放自己的 .sus 與音檔，並截圖或錄成影片。": "Chart simulator: live perspective playback synced to music, all note types. Practice mode with A-B loop, 0.25x to 2x speed and bar jump. Customize speed, angle, four note skins, colors, background, Hidden/Sudden. Five hit sounds, metronome, latency calibration, exportable settings. Play your own .sus and audio, take screenshots or record video."
+"官方譜面即時透視落下、跟歌同步，支援全部音符與變速。A-B 段落循環、0.25～2 倍速、跳到指定小節。流速、角度、四套音符外觀、配色、背景、Hidden/Sudden。五種合成打擊音、節拍器、延遲校正，設定可匯出匯入。可播放自己的 .sus 與音檔，並截圖或錄成影片。": "Chart simulator: live perspective playback synced to music, all note types. Practice mode with A-B loop, 0.25x to 2x speed and bar jump. Customize speed, angle, four note skins, colors, background, Hidden/Sudden. Five hit sounds, metronome, latency calibration, exportable settings. Play your own .sus and audio, take screenshots or record video.",
+"收藏與卡池（13 項）": "Collection and banners (13 items)",
+"卡池詳情標出 PU 已持有與未持有，首頁卡池顯示你有幾張": "Banner details mark owned and missing rate-up cards",
+"一鍵訂閱卡池結束前一天通知，也可只訂推角的池": "Get a reminder the day before a banner ends, optionally only for your oshi",
+"可全選篩選結果或角色全部卡面打包，檔名用中文卡名": "Batch-download card art by filter or character with readable names",
+"服裝詳情寫出來源卡池或商店、現在能不能拿到": "Costume details show the source banner or shop and availability",
+"服裝圖鑑每格可直接開 3D 試衣間試穿": "Open any costume directly in the 3D fitting room",
+"收集率頁可匯出／匯入持卡 JSON，換裝置不必重勾": "Export and import owned cards as JSON",
+"卡片圖鑑選 2～4 張並排比較綜合力、三維與技能": "Compare 2 to 4 cards side by side",
+"卡片詳情算出劇情加成、專精各級與全開綜合力": "Card details include story bonus and master rank power",
+"抽卡模擬可存紀錄，用實際÷期望 ★4 數算歐非指數": "Save gacha sim runs and see a luck index",
+"存石規劃可依排名檔位自動推算每期活動水晶": "Crystal planner estimates event income by ranking tier",
+"收集率依團體、角色、屬性畫圓環圖": "Collection rate donut charts by unit, character or attribute",
+"角色詳情連到個人劇情、區域對話、主演活動與生日池": "Character pages link to their stories, events and birthday banner",
+"首頁今日摘要顯示推角與近期生日池倒數": "Home summary shows birthday banner countdowns",
+"卡池詳情標出 PU 已持有與未持有，首頁卡池顯示你有幾張。一鍵訂閱卡池結束前一天通知，也可只訂推角的池。可全選篩選結果或角色全部卡面打包，檔名用中文卡名。服裝詳情寫出來源卡池或商店、現在能不能拿到。服裝圖鑑每格可直接開 3D 試衣間試穿。收集率頁可匯出／匯入持卡 JSON，換裝置不必重勾。卡片圖鑑選 2～4 張並排比較綜合力、三維與技能。卡片詳情算出劇情加成、專精各級與全開綜合力。抽卡模擬可存紀錄，用實際÷期望 ★4 數算歐非指數。存石規劃可依排名檔位自動推算每期活動水晶。收集率依團體、角色、屬性畫圓環圖。角色詳情連到個人劇情、區域對話、主演活動與生日池。首頁今日摘要顯示推角與近期生日池倒數。": "Banner details mark owned and missing rate-up cards. Get a reminder the day before a banner ends, optionally only for your oshi. Batch-download card art by filter or character with readable names. Costume details show the source banner or shop and availability. Open any costume directly in the 3D fitting room. Export and import owned cards as JSON. Compare 2 to 4 cards side by side. Card details include story bonus and master rank power. Save gacha sim runs and see a luck index. Crystal planner estimates event income by ranking tier. Collection rate donut charts by unit, character or attribute. Character pages link to their stories, events and birthday banner. Home summary shows birthday banner countdowns."
 }
