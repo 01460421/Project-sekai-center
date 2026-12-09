@@ -80,6 +80,30 @@
       </div>
     </div>
 
+    <!-- 說明書與網站對照：說明書（manual.html）的段落直接連過去；查詢指令對到網站上的頁面（js/pg-bot.js 的 BOT_DOCS／BOT_LINKS） -->
+    <div class="bot-card" id="bot-docs">
+      <div class="bot-h2">指令說明書與網站對照</div>
+      <div class="bot-sub">完整說明在說明書裡，點了直接跳到那一節。機器人查得到的資料，網站上大多有一頁看得更完整。</div>
+      <div class="bot-grid">
+        <sc-for list="{{ botDocs }}" as="d" hint-placeholder-count="7">
+          <a class="bot-feat bot-doc" href="{{ d.h }}" target="_blank" rel="noopener">
+            <div class="bot-feat-t">{{ d.t }} ↗︎</div>
+            <div class="bot-feat-d">{{ d.d }}</div>
+          </a>
+        </sc-for>
+      </div>
+      <div class="bot-h3" style="margin:16px 0 8px;font-size:14px;font-weight:800;color:var(--ink)">指令在網站上看</div>
+      <div role="table" aria-label="指令與網站頁面對照" class="bot-map">
+        <sc-for list="{{ botLinks }}" as="r" hint-placeholder-count="7">
+          <div role="row" class="bot-map-r">
+            <span role="cell" class="bot-map-c" translate="no">{{ r.c }}</span>
+            <span role="cell" class="bot-map-d">{{ r.d }}</span>
+            <span role="cell"><sc-if value="{{ r.p }}"><a href="{{ r.href }}" onClick="{{ onGo }}" data-p="{{ r.p }}" class="bot-map-a">{{ r.n }} →</a></sc-if><sc-if value="{{ r.full }}"><a href="{{ r.href }}" class="bot-map-a">{{ r.n }} →</a></sc-if></span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
     <div class="bot-card" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
       <div style="flex:1 1 260px;min-width:0">
         <div class="bot-h2">想讓自己的車隊也用？</div>

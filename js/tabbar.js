@@ -76,7 +76,7 @@ const PAGE_IC = {
   chars: 'person', costumes: 'shirt', cos3d: 'cube', collect: 'box', songs: 'music', ost: 'phones', karaoke: 'mic',
   story: 'book', comics: 'image', fixtures: 'cube', mstalk: 'chat', bdayparty: 'gift', dolls: 'heart', materials: 'box', exchanges: 'swap',
   calc: 'calc', deckpro: 'sliders', teampower: 'users', gachasim: 'spark', plan: 'target', shop: 'cart',
-  b30: 'image', mystudio: 'grid', namecard: 'card', stickers: 'image', wallpaper: 'image', songcard: 'image', chart: 'bars', guesswho: 'quest', guessjacket: 'quest',
+  b30: 'image', mystudio: 'grid', namecard: 'card', stickers: 'image', wallpaper: 'image', songcard: 'image', chart: 'bars', chartsim: 'bars', guesswho: 'quest', guessjacket: 'quest',
   profile: 'person', rate: 'check', haruki: 'link', account: 'person', settings: 'gear', admin: 'shield',
   tut: 'book', assistant: 'chat', qa: 'chat', whatsnew: 'grid', updates: 'hist', res: 'link', credits: 'heart', status: 'pulse', android: 'phone', mac: 'laptop', windows: 'desk',
 };

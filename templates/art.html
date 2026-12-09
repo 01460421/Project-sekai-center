@@ -38,6 +38,8 @@
       <div class="art-batch" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);font-size:12px;color:var(--text-2)">
         <span style="font-weight:700">{{ artSelLabel }}</span>
         <button type="button" class="set-btn" onClick="{{ onArtAct }}" data-act="all">全選目前顯示的</button>
+        <button type="button" class="set-btn" onClick="{{ onArtAct }}" data-act="flt">{{ artFltLabel }}</button>
+        <sc-if value="{{ artChrLabel }}"><button type="button" class="set-btn" onClick="{{ onArtAct }}" data-act="chr">{{ artChrLabel }}</button></sc-if>
         <sc-if value="{{ artHasSel }}"><button type="button" class="set-btn" onClick="{{ onArtAct }}" data-act="none">清除選取</button></sc-if>
         <select aria-label="要下載哪些圖" value="{{ artKinds }}" onChange="{{ onField }}" data-k="artKinds" sc-options="{{ artKindOpts }}" style="min-height:40px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font:inherit;font-size:13px"></select>
         <button type="button" class="set-btn" onClick="{{ onArtAct }}" data-act="zip" style="opacity:{{ artZipOp }};font-weight:800">{{ artZipLabel }}</button>

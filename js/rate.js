@@ -21,7 +21,7 @@
        用來讓同一個人 30 天內再評時覆蓋舊的）。不帶 cookie（credentials: 'omit'）、不收帳號與裝置細節。
    四、後台「滿意度」分頁：模板 templates/admin-page.html 的 #rt-adm 出現時才載 js/admrate.js 畫統計（Worker 的 /rate/stats）。 */
 
-const OV_URL = '/js/overlay.js?v=c3c529617b', RP_URL = '/js/report.js?v=bae0229f3b', EM_URL = '/js/errmsg.js?v=5baf6c99d4', AD_URL = '/js/admrate.js?v=54cd75627d';
+const OV_URL = '/js/overlay.js?v=c3c529617b', RP_URL = '/js/report.js?v=bae0229f3b', EM_URL = '/js/errmsg.js?v=5baf6c99d4', AD_URL = '/js/admrate.js?v=dda0297aba';
 const GAMES = 'https://games.project-sekai-center.com';
 const K = 'sekai-rate', KS = 'sekai-rate-s';
 const DAY = 864e5, NEED_DAYS = 3, NEED_MS = 8 * 60e3, COOL = 60 * DAY, LATER = 7 * DAY, SHOWN = 3 * DAY, TICK = 15e3, IDLE = 60e3;
@@ -36,10 +36,26 @@ const T = {
   title: '給網站評分', close: '關閉', q: '整體來說，你對 SEKAI 資源中心滿意嗎？', pick: '點星星評分',
   lk: '最喜歡哪些部分？', im: '最想改進哪些部分？', multi: '選填，可複選', more: '想多說一點嗎？', opt: '選填',
   ph: '例如：最常用哪個功能、哪裡用起來卡卡的、希望加什麼',
-  priv: '匿名送出：不會收集帳號、Email 或 Cookie，只附上目前頁面、語言、版本與裝置類型。IP 只存無法還原的雜湊，用來防止洗版。',
+  priv: '匿名送出：不會收集帳號、Email 或 Cookie，只附上目前頁面、語言、版本與裝置類型（勾了「附上目前頁面狀態」才另附網址、設定與畫面尺寸）。IP 只存無法還原的雜湊，用來防止洗版。',
   send: '送出評分', thx: '謝謝你的評分！', thx2: '每一則都會看，我們會照大家的意見決定先改哪裡。',
   low: '遇到不好用的地方嗎？用「回報問題」可以附上截圖與裝置資訊，站長會直接處理。', report: '回報問題',
+  st: '附上目前頁面狀態，方便重現問題', std: '網址、網站設定與畫面尺寸；不含帳號、玩家 ID 或其他個資。', stv: '看會送出的內容',
 };
+/* 「附上目前頁面狀態」：網址路徑與參數（名稱像 token／code／key／email／玩家 id 的整個不送）、伺服器、語言、主題、顯示版本、
+   程式版本、視窗與螢幕尺寸、像素比、是否從主畫面開啟。Worker（worker/src/rate.js 的 cleanState）會再用同一套白名單過濾一次。 */
+const SENS = /token|code|key|secret|pass|auth|session|sig|state|email|mail|uid|pid|player/i;
+function pageState() {
+  const q = {};
+  try { new URLSearchParams(location.search).forEach((v, k) => { if (Object.keys(q).length < 12 && /^[A-Za-z][A-Za-z0-9_]{0,23}$/.test(k) && !SENS.test(k)) q[k] = String(v).slice(0, 80); }); } catch (e) {}
+  const st = { path: (location.pathname.replace(/[^A-Za-z0-9._~\/-]/g, '') || '/').slice(0, 120), srv: APP && APP.SRV === 'jp' ? 'jp' : 'tw', ver: appVer(),
+    vw: innerWidth, vh: innerHeight, sw: (screen && screen.width) || 0, sh: (screen && screen.height) || 0, dpr: Math.round((devicePixelRatio || 1) * 100) / 100 };
+  if (Object.keys(q).length) st.q = q;
+  const l = langNow(); if (l) st.lang = l;
+  st.theme = root.classList.contains('dark') ? 'dark' : 'light';
+  try { const k = APP && APP.skinNow ? String(APP.skinNow() || '') : ''; if (/^[a-z0-9-]{1,16}$/.test(k)) st.skin = k; } catch (e) {}
+  try { if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) st.pwa = true; } catch (e) {}
+  return st;
+}
 const root = document.documentElement;
 let APP = null, OV = null;
 
@@ -170,6 +186,11 @@ const CSS = `
 .rt-ta{width:100%;min-height:84px;resize:vertical;font:inherit;font-size:16px;line-height:1.55;color:var(--text,#222);background:var(--card-2,#f6f6f9);border:1px solid var(--border,#ddd);border-radius:var(--r-md,10px);padding:10px 12px}
 .rt-ta:focus{outline:2px solid var(--accent,#0eb3c5);outline-offset:0;border-color:transparent}
 .rt-cnt{text-align:right;font-size:11px;color:var(--text-3,#888);margin:3px 0 10px}
+.rt-stk{display:flex;align-items:flex-start;gap:9px;padding:8px 10px;border:1px solid var(--border,#ddd);border-radius:10px;margin:2px 0 6px;cursor:pointer;min-height:44px;box-sizing:border-box}
+.rt-stk input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:var(--cta,#076d76)}.rt-stk span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.rt-stk b{font-size:12.5px;color:var(--text,#222)}.rt-stk small{font-size:11.5px;color:var(--text-3,#888);line-height:1.5}
+.rt-stv{font-size:11.5px;color:var(--text-3,#888);margin:0 0 8px}.rt-stv summary{cursor:pointer;min-height:28px}
+.rt-stv pre{margin:4px 0 0;max-height:140px;overflow:auto;padding:6px 8px;border-radius:8px;background:var(--card-2,#f4f4f4);font-size:11px;white-space:pre-wrap;word-break:break-all}
 .rt-priv{display:flex;gap:8px;font-size:11.5px;line-height:1.6;color:var(--text-3,#888);margin:4px 0 8px}
 .rt-priv svg{width:16px;height:16px;flex:none;margin-top:1px;color:var(--ok,#2a9d6a)}
 .rt-ft{display:flex;align-items:center;gap:10px;padding:10px 18px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border,#ddd)}
@@ -303,6 +324,8 @@ export function open(stars) {
       <label class="rt-l" for="rt-c">${T.more}<small>${T.opt}</small></label>
       <textarea id="rt-c" class="rt-ta" maxlength="${MAX_C}" placeholder="${T.ph}"></textarea>
       <div class="rt-cnt"><span data-n>0</span> / ${MAX_C}</div>
+      <label class="rt-stk"><input type="checkbox" id="rt-st" checked><span><b>${T.st}</b><small>${T.std}</small></span></label>
+      <details class="rt-stv"><summary>${T.stv}</summary><pre translate="no" data-stv></pre></details>
     </div>
     <div class="rt-priv">${IC.shield}<span>${T.priv}</span></div>
   </div>
@@ -315,6 +338,7 @@ export function open(stars) {
   sg.addEventListener('pointerleave', () => paint(el, 0));
   const ta = el.querySelector('#rt-c');
   ta.addEventListener('input', () => { el.querySelector('[data-n]').textContent = ta.value.length; });
+  { const pv = el.querySelector('[data-stv]'); if (pv) pv.textContent = JSON.stringify(pageState(), null, 1); }
   scrim.addEventListener('click', close);
   document.addEventListener('keydown', onKey, true);
   if (stars >= 1 && stars <= 5) setStars(stars, false);
@@ -331,7 +355,7 @@ function onKey(e) {
   if (!el) return;
   if (e.key === 'Escape') { e.stopPropagation(); close(); return; }
   if (e.key === 'Tab') {   // 焦點留在對話框裡（星星是 roving tabindex：只有選中的那顆在 Tab 順序裡）
-    const f = [...el.querySelectorAll('button:not([disabled]),textarea')].filter(x => x.offsetParent !== null && x.tabIndex >= 0);
+    const f = [...el.querySelectorAll('button:not([disabled]),textarea,input,summary')].filter(x => x.offsetParent !== null && x.tabIndex >= 0);
     if (!f.length) return;
     const i = f.indexOf(document.activeElement);
     if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
@@ -384,6 +408,7 @@ async function send() {
   busy = true; go.disabled = true; go.textContent = tr('送出中…'); msg('');
   const comment = el.querySelector('#rt-c').value.trim().slice(0, MAX_C);
   const body = { stars: F.stars, likes: F.likes.slice(), improves: F.improves.slice(), comment, page: pageNow(), lang: langNow(), ver: appVer(), plat: plat(), cid: cid() };
+  const stk = el.querySelector('#rt-st'); if (stk && stk.checked) body.st = pageState();
   if (!body.cid) delete body.cid;
   try {
     const ctl = typeof AbortController === 'function' ? new AbortController() : null, to = setTimeout(() => { try { ctl && ctl.abort(); } catch (er) {} }, 20000);
