@@ -63,6 +63,20 @@
       </details>
     </section>
 
+    <section class="set-card" id="st-speed">
+      <div class="set-h"><b>網站速度</b><span>真實使用者開站時量到的 Web Vitals（近 28 天，每次開站一筆；設定頁關掉匿名統計、或瀏覽器開了「不要追蹤」的不算）。p75＝四分之三的人比這個快</span></div>
+      <sc-if value="{{ stWvNone }}"><div style="font-size:12px;color:var(--text-3)">還沒有收到足夠的資料。</div></sc-if>
+      <sc-for list="{{ stWvRows }}" as="w" hint-placeholder-count="3">
+        <div style="display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border);font-size:13px">
+          <span style="flex:1;min-width:190px"><b style="color:var(--ink)">{{ w.name }}</b> <span translate="no" style="font-size:11px;color:var(--text-3)">{{ w.k }}</span><br><span style="font-size:12px;color:var(--text-3)">{{ w.what }}</span></span>
+          <span style="color:var(--text-2);font-variant-numeric:tabular-nums">中位數 {{ w.p50 }}</span>
+          <span style="color:{{ w.color }};font-weight:800;font-variant-numeric:tabular-nums">p75 {{ w.p75 }}</span>
+          <span style="color:var(--text-3);font-size:12px">{{ w.good }} · {{ w.n }}</span>
+          <span style="flex-basis:100%;font-size:11px;color:var(--text-3)">{{ w.dev }}　{{ w.goal }}</span>
+        </div>
+      </sc-for>
+    </section>
+
     <section class="set-card">
       <div class="set-h"><b>資料檔最近更新</b><span>{{ stFilesN }} 個資料檔內容最近一次變動的日期。每日排程只在內容有變時才寫檔，日期舊不一定是壞了（例如定數表、教學）</span></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:4px 16px">

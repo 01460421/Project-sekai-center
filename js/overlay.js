@@ -307,12 +307,19 @@ function markToast() {
     if (getComputedStyle(el).position === 'fixed') el.setAttribute('data-ov', 'toast');
   }
 }
-function vis(el) {
+/* fade＝true：淡出中（opacity 0、visibility hidden）也照樣量，而且扣掉 transform 的位移（淡入淡出時的滑動）。用在
+   地基（沒播歌的音符鈕：往下捲收起時 opacity 0＋往下滑 16px）與回頂鈕（隱藏時 opacity 0＋往下 14px 縮小）。
+   以前地基一淡出就不算、回頂鈕要等完全浮出才算抬高量：往上捲音符鈕淡入、或回頂鈕剛浮出的那 0.1～0.3 秒兩顆疊在一起，
+   tests/ux-check 偶發抓到。現在兩顆的位置在淡入之前就排好，淡入淡出時不會再跳。 */
+function vis(el, fade) {
   if (!el || !el.getClientRects().length) return null;
-  const r = el.getBoundingClientRect();
-  if (r.width < 2 || r.height < 2 || r.top >= innerHeight || r.bottom <= 0) return null;
+  let r = el.getBoundingClientRect();
   const cs = getComputedStyle(el);
-  if (cs.visibility === 'hidden' || +cs.opacity < 0.1) return null;
+  if (fade && cs.transform && cs.transform !== 'none') {
+    try { const m = new DOMMatrixReadOnly(cs.transform); r = { left: r.left - m.m41, right: r.right - m.m41, top: r.top - m.m42, bottom: r.bottom - m.m42, width: r.width, height: r.height }; } catch (e) {}
+  }
+  if (r.width < 2 || r.height < 2 || r.top >= innerHeight || r.bottom <= 0) return null;
+  if (!fade && (cs.visibility === 'hidden' || +cs.opacity < 0.1)) return null;
   return r;
 }
 const box = (r, dy) => ({ left: r.left, right: r.right, top: r.top + dy, bottom: r.bottom + dy });
@@ -333,7 +340,7 @@ function resolve() {
   for (const [k, sel, kind, follow] of FL) {
     const el = document.querySelector(sel);
     if (!el) { if (kind !== 'fix') next[k] = 0; if (kind === 'left') next[k + 'x'] = 0; continue; }
-    const r = vis(el);
+    const r = vis(el, kind === 'fix' || k === 'top');
     if (!r) continue;                                  // 還在但看不到（淡出中、往下捲收起）：維持原樣，免得一出現就跳
     if (kind === 'fix') {
       placed.push(box(r, 0));
@@ -357,7 +364,7 @@ function resolve() {
     }
     s = Math.max(fo, Math.min(s, base.top - TOPMIN)); // 最多抬到頁首下面
     next[k] = s - fo;
-    placed.push(box(base, -s));
+    if (k !== 'top' || vis(el)) placed.push(box(base, -s));   // 回頂鈕隱藏時先算好位置，但不擋後面的元件
   }
   next.bottom = resB; next.right = resR;
   for (const k of Object.keys(next)) setVar(k, next[k]);

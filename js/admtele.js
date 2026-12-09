@@ -29,8 +29,12 @@ export function admTeleMembers() {
       const pmax = Math.max(1, ...(T.pages || []).map(x => x.n));
       const pages = (T.pages || []).map(x => ({ v: (this.PAGES[x.v] || [x.v])[0], id: x.v, n: f(x.n), u: f(x.u), pct: (x.n / tot * 100).toFixed(1) + '%', w: Math.round(x.n / pmax * 100) + '%' }));
       const now = Date.now();
-      const errors = (T.errors || []).map(e => ({ kind: e.k === 'dat' ? '資料' : 'JS', msg: e.msg, page: e.page || '—', ver: e.ver || '—', n: f(e.n), last: this.ago ? this.ago(e.last * 1000) : Math.round((now - e.last * 1000) / 60000) + ' 分鐘前' }));
-      return Object.assign({ teleNone: false, teleCards: cards, teleDays: days, telePages: pages, teleDims: dims, teleErrors: errors, teleNoErr: !errors.length }, errw, this.unusedVals(T));
+      const errors = (T.errors || []).map(e => ({ kind: e.k === 'dat' ? '資料' : 'JS', msg: e.msg, page: e.page || '—', ver: e.ver || '—', ua: (e.ua || []).join('、'), n: f(e.n), last: this.ago ? this.ago(e.last * 1000) : Math.round((now - e.last * 1000) / 60000) + ' 分鐘前' }));
+      // 版本篩選：出過錯的版本（新的在前）；再按一次同一版＝看全部
+      const cur = T.ver || '', md = s => { const x = new Date(s * 1000); return (x.getMonth() + 1) + '/' + x.getDate(); };
+      const vers = [{ v: '', label: '全部版本', on: !cur }].concat((T.vers || []).map(x => ({ v: x.v, label: x.v + '（' + f(x.n) + '，' + md(x.first) + '～' + md(x.last) + '）', on: x.v === cur })));
+      return Object.assign({ teleNone: false, teleCards: cards, teleDays: days, telePages: pages, teleDims: dims, teleErrors: errors, teleNoErr: !errors.length,
+        teleVers: vers, teleHasVers: vers.length > 1, teleVerNote: cur ? F('只看版本 {0} 的錯誤', cur) : '' }, errw, this.wvVals ? this.wvVals(T.vitals, 'teleWv') : {}, this.unusedVals(T));
     },
     /* 哪些功能沒人用：網站的頁面清單（this.PAGES）對照近 N 天每一頁的次數（/admin/tele 的 usage，不設筆數上限）。
        0 次＝沒人用；佔全部頁面次數不到 0.2%、或不到 5 人次＝很少用。帳號、通知、後台、設定這類不是「功能」的頁不列；

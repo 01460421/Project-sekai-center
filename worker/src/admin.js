@@ -564,7 +564,7 @@ export async function handleAdmin(req, env, url, user) {
     }
     /* 匿名使用統計與前端錯誤（telemetry.js 收的）：只有聚合數字，沒有 IP、沒有帳號 */
     if (p === '/admin/tele' && req.method === 'GET') {
-      return json(await teleReport(db, url.searchParams.get('days')));
+      return json(await teleReport(db, url.searchParams.get('days'), url.searchParams.get('ver')));
     }
     /* 資料管線：看最近一次檢查，或立刻重查一次（POST） */
     if (p === '/admin/pipeline' && req.method === 'GET') {

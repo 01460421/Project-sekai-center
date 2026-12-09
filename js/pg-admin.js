@@ -339,6 +339,7 @@ export function pgAdminMembers() {
         },
         onDashTab: e => { const v = e.currentTarget.dataset.v; this.setState({ dashTab: v }); this.loadDash(v); },
         onDashReload: () => this.loadDash(this.state.dashTab),
+        onTeleVer: e => { const v = e.currentTarget.dataset.v || ''; this.setState({ teleVer: this.state.teleVer === v ? '' : v }, () => this.loadDash('tele')); },   // 錯誤清單只看某一版（版本戳）
         onAiSend: () => this.loadAi().then(() => this.aiSend(this.state.admAsk)).catch(() => {}),
         onAiKey: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.loadAi().then(() => this.aiSend(this.state.admAsk)).catch(() => {}); } },
         onAiMod: e => { const v = e.currentTarget.dataset.v; this.setState(st => ({ aiMod: st.aiMod === v ? '' : v })); },

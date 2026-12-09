@@ -13,7 +13,7 @@
        不收帳號、密碼、cookie、localStorage 的內容；送出時不帶 cookie（credentials: 'omit'）。IP 只在 Worker 端存雜湊。
    四、後台「使用者回報」分頁：模板 templates/admin-page.html 的 #rp-adm 出現時畫列表／詳細內容／標記已處理（Worker 的 /report/list、/report/<id>）。 */
 
-import { describe } from '/js/errmsg.js?v=f58e7e6853';   // 錯誤說法共用 js/errmsg.js
+import { describe } from '/js/errmsg.js?v=5baf6c99d4';   // 錯誤說法共用 js/errmsg.js
 const GAMES = 'https://games.project-sekai-center.com';
 const MAX_DESC = 1000, MAX_IMG = 300 * 1024, LONG = 1600, MAX_INFO = 30 * 1024;
 const SENS = /token|code|key|secret|pass|auth|session|sig|state|email|mail/i;   // 網址參數名稱像這些的，值一律不送
