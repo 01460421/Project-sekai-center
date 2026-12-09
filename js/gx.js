@@ -413,6 +413,9 @@ export function boot(app) {
   import(new URL('/js/a11y.js?v=465395bdd4', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 無障礙：換頁後焦點移到頁名 h1＋aria-live 念頁名、側欄方向鍵移動（一個 Tab 停點）、區塊標題標成第 2 層標題
   import(new URL('/js/tabbar.js?v=94bc07bb3e', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 分頁籤不再橫滑：全部列出（手機格子＋「目前：○○ 切換」收合條）、圖示、分組（.subtabs、後台分頁、data-tabbar）
 
+  /* 衝榜與活動工具（時速監控、目標線、控分精準 P、持卡組隊、車隊試算與班表匯出…）：進到這幾頁才載 js/race.min.js */
+  const raceTry = () => { if (!/^(rank|analysis|event|calc|car)$/.test((app.state && app.state.page) || '')) return false; import(new URL('/js/race.min.js?v=508d898610', location.origin).href).then(m => m.mount(app)).catch(() => {}); return true; };
+  if (!raceTry()) { const iv = setInterval(() => { if (raceTry()) clearInterval(iv); }, 1500); }
   if (window.__atest) setTimeout(() => import(new URL('/js/audiotest.js?v=2a7cd17bfa', location.origin).href).then(m => m.run(app)).catch(() => {}), 1500);   // 播放診斷（iPad 播不出聲時用）
 }
 

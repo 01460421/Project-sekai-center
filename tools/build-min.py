@@ -27,6 +27,7 @@ TARGETS = [
     (ROOT / 'js' / 'wallart.js', ROOT / 'js' / 'wallart.min.js', True),   # 桌布專區的繪圖引擎（js/pg-wallpaper.js 進頁才載）
     (ROOT / 'js' / 'wallart2.js', ROOT / 'js' / 'wallart2.min.js', True),   # 桌布專區的後六種設計（選到才載）
     (ROOT / 'js' / 'stkclean.js', ROOT / 'js' / 'stkclean.min.js', True),   # 貼圖製作器的「去掉原本的字」與筆刷（按了才載）
+    (ROOT / 'js' / 'race.js', ROOT / 'js' / 'race.min.js', True),   # 衝榜與活動工具：時速監控、目標線、控分精準 P、持卡組隊、車隊試算與班表匯出（js/gx.js 進相關頁才載）
 ]
 # 頁面模組（js/pg-*.js，app.js 的 PM／loadPm 進頁才載）：一樣壓成 .min.js，換頁時少下載、少解析
 TARGETS += [(p, p.with_name(p.stem + '.min.js'), True) for p in sorted((ROOT / 'js').glob('pg-*.js')) if not p.name.endswith('.min.js')]
