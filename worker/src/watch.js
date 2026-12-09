@@ -54,6 +54,13 @@ const CHARA = {
   16: '神代類', 17: '宵崎奏', 18: '朝比奈真冬', 19: '東雲繪名', 20: '曉山瑞希',
   21: '初音未來', 22: '鏡音鈴', 23: '鏡音連', 24: '巡音流歌', 25: 'MEIKO', 26: 'KAITO',
 };
+/* 生日（月, 日）：同 js/oshi.js 的 BDAY（日服生日派對的日期），推角提醒的「生日」用 */
+const BDAY = { 1: [8, 11], 2: [5, 9], 3: [10, 27], 4: [1, 8], 5: [4, 14], 6: [10, 5], 7: [3, 19], 8: [12, 6], 9: [3, 2], 10: [7, 26], 11: [11, 12], 12: [5, 25], 13: [5, 17],
+  14: [9, 9], 15: [7, 20], 16: [6, 24], 17: [2, 10], 18: [1, 27], 19: [4, 30], 20: [8, 27], 21: [8, 31], 22: [12, 27], 23: [12, 27], 24: [1, 30], 25: [11, 5], 26: [2, 17] };
+/** 推角欄位：一位（舊的數字 2）或多位（"2,17"，網站「我的推角」選多位時）都吃；不認得的丟掉 */
+export function charaList(v) {
+  return [...new Set(String(v == null ? '' : v).split(/[,，、\s]+/).map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 26))];
+}
 
 /* ---------- 取資料 ---------- */
 
@@ -382,7 +389,8 @@ export const WATCH_KINDS = {
       gacha_start: {
         label: '卡池開放',
         fields: [{ key: 'filter', label: '只看名稱／類型含有', type: 'text',
-          hint: '例如填「限定」只提醒限定池；留空就是全部。' }],
+          hint: '例如填「限定」只提醒限定池；留空就是全部。' },
+          { key: 'ch', label: '只看 UP 角色', type: 'text', hint: '角色簡稱，多位用逗號分隔，例如「遙, 杏」；網站「我的推角」的推角提醒用這一欄。' }],
         example: { what: 'gacha_start', before_h: 24, filter: '限定' },
         note: '卡池排程只有日期沒有時間，一律以當日 15:00（台灣時間）換算，實際切換以遊戲內公告為準。',
       },
@@ -392,6 +400,12 @@ export const WATCH_KINDS = {
           { key: 'ch', label: '只看 UP 角色', type: 'text', hint: '角色簡稱，多位用逗號分隔，例如「遙, 杏」；卡池詳情也能一鍵訂推角的池。' }],
         example: { what: 'gacha_end', before_h: 24 },
         note: '同上，日期精度。',
+      },
+      bday: {
+        label: '角色生日',
+        fields: [{ key: 'chara', label: '角色 id（多位用逗號分隔）', type: 'text', required: true, hint: '例如「6,17」；網站「我的推角」的推角提醒會自動帶入。' }],
+        example: { what: 'bday', before_h: 24, chara: '6,17' },
+        note: '以生日當天 00:00（台灣時間）為準。',
       },
       wl_chapter: {
         label: '世界連結章節切換',
@@ -640,15 +654,30 @@ async function scheduleTargets(what, p, snap, t) {
     return out;
   }
 
+  if (what === 'bday') {
+    /* 生日當天 00:00 台灣時間＝前一天 16:00Z；今年的過了就排明年，兩個都放進去（窗口邏輯自己挑） */
+    const y = new Date((t + TW_OFF) * 1000).getUTCFullYear();
+    for (const id of charaList(p.chara)) {
+      const b = BDAY[id]; if (!b) continue;
+      for (const yy of [y, y + 1]) {
+        const at = Math.floor(Date.UTC(yy, b[0] - 1, b[1]) / 1000) - TW_OFF;
+        out.push({ key: `bd:${id}:${yy}`, at, name: `${CHARA[id]}的生日（${b[0]}/${b[1]}）`, extra: '生日當天通常有生日池、生日語音與限定的主畫面對話。' });
+      }
+    }
+    return out;
+  }
+
   const evs = await snap.events();
-  const chara = Number(p.chara) || 0;
-  const bonus = chara && (what === 'event_start' || what === 'event_end') ? await snap.evinfo() : null;
+  const charas = what === 'event_start' || what === 'event_end' ? charaList(p.chara) : [];
+  const bonus = charas.length ? await snap.evinfo() : null;
   for (const e of evs) {
-    /* 只限推角：那一期的加成角色裡沒有推角、或還查不到加成角色（太新，event-info 還沒更新）都不提醒 */
-    if (bonus && eventHasChara(bonus, e.id, chara) !== true) continue;
+    /* 只限推角：那一期的加成角色裡沒有推角、或還查不到加成角色（太新，event-info 還沒更新）都不提醒；選多位時任一位是加成角色就算 */
+    const mine = bonus ? charas.filter((c) => eventHasChara(bonus, e.id, c) === true) : [];
+    if (bonus && !mine.length) continue;
+    const who = mine.length ? `\n加成角色有你的推角：${mine.map((c) => CHARA[c] || c).join('、')}` : '';
     if (what === 'event_start') {
       const at = iso2sec(e.start_at);
-      if (at != null) out.push({ key: `ev:${e.id}:start`, at, evId: e.id, name: evLabel(e), extra: `結算：${fmtTW(iso2sec(e.aggregate_at))}` + (chara ? `\n加成角色有你的推角：${CHARA[chara] || chara}` : '') });
+      if (at != null) out.push({ key: `ev:${e.id}:start`, at, evId: e.id, name: evLabel(e), extra: `結算：${fmtTW(iso2sec(e.aggregate_at))}` + who });
     } else if (what === 'event_end') {
       /* 三個時間點：結算（分數截止）、公布（榜線正式出來，HiSekai 2026-09 新增的
          ranking_announce_at，實測是結算後 10 分鐘）、關閉。 */
@@ -661,7 +690,7 @@ async function scheduleTargets(what, p, snap, t) {
           : `榜線結算：${fmtTW(iso2sec(e.aggregate_at))}`;
         out.push({
           key: `ev:${e.id}:${kind}`, at, evId: e.id, name: evLabel(e),
-          extra: `開始：${fmtTW(iso2sec(e.start_at))}\n${other}` + (chara ? `\n加成角色有你的推角：${CHARA[chara] || chara}` : ''),
+          extra: `開始：${fmtTW(iso2sec(e.start_at))}\n${other}` + who,
         });
       }
     } else if (what === 'wl_chapter') {
@@ -685,7 +714,7 @@ async function scheduleTargets(what, p, snap, t) {
 
 const SCHED_LABEL = {
   event_start: '活動開始', event_end: '活動結算', gacha_start: '卡池開放',
-  gacha_end: '卡池結束', wl_chapter: '世界連結章節',
+  gacha_end: '卡池結束', wl_chapter: '世界連結章節', bday: '角色生日',
 };
 
 async function detectSchedule(w, p, st, snap, t) {

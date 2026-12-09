@@ -80,7 +80,7 @@ function rotate() {
   apply();
 }
 function apply() {
-  const u0 = unitNow(), o = u0 ? oshiId() : 0, u = o ? oshiUnit(o) : u0;   // 有推角：團徽／背景改用推角所屬團（見下方「推角主題」）
+  const u0 = unitNow(), o = u0 && oshiThemeOn() ? oshiId() : 0, u = o ? oshiUnit(o) : u0;   // 有推角：團徽／背景改用推角所屬團（見下方「推角主題」；「我的推角」可一鍵關掉）
   const key = u + (o ? ':' + o + ':' + (oshiDark() ? 'd' : 'l') : '');
   if (key === cur) return;
   cur = key;
@@ -221,7 +221,7 @@ function petSync() {
    · 有選推角、而且快速開關的「團體遊戲元素」開著：側欄與空白狀態的 Q 版固定是推角，團徽／背景用推角所屬團，
      主色 --accent 系列換成推角代表色。代表色常常很淺（鈴、連、實乃理…），照淺色／深色主題各自調深淺：
      文字用的 --accent-deep 對底色至少 4.5:1、白字按鈕（--cta）至少 4.5:1、深色主題的 --accent 對卡片底至少 4.5:1。
-     關掉遊戲元素（或文青版）就整套一起拿掉，回到原本的團體主題色。
+     關掉遊戲元素（或文青版）就整套一起拿掉，回到原本的團體主題色；「我的推角」總覽的「推角主題色」關掉（localStorage['sekai-oshi-theme']＝'0'）也一樣。
    · 入口：任何帶 data-oshi 的元素（模板裡的按鈕、快速開關面板最下面的「推角專屬頁」）點了就載 js/oshi.js；
      data-oshi-id＝角色 id 時直接把那位設成推角。模板不用寫 React onClick，這裡用 document 層級的 click 委派接。
    · 開站時若有還沒響的計時器／鬧鐘／活動提醒，就先把 js/oshi.js 載進來排程（語音提醒只在網頁開著時有效）。 */
@@ -229,6 +229,7 @@ const OSHI_K = 'sekai-oshi', OSHI_ALARM_K = 'sekai-oshi-alarm';
 const OSHI_COL = { 1:'#33aaee',2:'#ffdd44',3:'#ee6666',4:'#bbdd22',5:'#ffccaa',6:'#99ccff',7:'#ffaacc',8:'#99eedd',9:'#ff6699',10:'#00bbdd',11:'#ff7722',12:'#0077dd',13:'#ffbb00',14:'#ff66bb',15:'#33dd99',16:'#bb88ee',17:'#bb6688',18:'#8888cc',19:'#ccaa88',20:'#ddaacc',21:'#33ccbb',22:'#ffcc11',23:'#ffee11',24:'#ffbbcc',25:'#dd4444',26:'#3366cc' };   // 同 js/app.js 的 CHARA_COLOR（這支比主程式早跑，先自帶一份）
 const OSHI_VARS = ['--accent', '--accent-deep', '--accent-text', '--accent-fill', '--accent-solid', '--cta', '--grad-cta', '--accent-tint', '--rainbow', '--sig'];
 function oshiId() { try { const v = +localStorage.getItem(OSHI_K); return v >= 1 && v <= 26 ? Math.floor(v) : 0; } catch (e) { return 0; } }
+function oshiThemeOn() { try { return localStorage.getItem('sekai-oshi-theme') !== '0'; } catch (e) { return true; } }
 const oshiUnit = id => id <= 4 ? 'ln' : id <= 8 ? 'mmj' : id <= 12 ? 'vbs' : id <= 16 ? 'wxs' : id <= 20 ? 'n25' : 'vs';
 const oshiMq = (() => { try { return matchMedia('(prefers-color-scheme: dark)'); } catch (e) { return null; } })();
 function oshiDark() {
@@ -261,7 +262,7 @@ function oshiPaint(id) {
     v['--cta'] = v['--grad-cta'] = ocFit(c, '#ffffff', 4.6, false);
     v['--accent-tint'] = ocHex(ocMix(ocRgb(c), ocRgb('#0e1629'), 0.78));
   } else {      // 淺色：頁面底 #f2f3f7
-    v['--accent'] = ocFit(c, '#ffffff', 3, false);
+    v['--accent'] = ocFit(c, '#ffffff', 3.1, false);   // 3.1：轉成 #hex 四捨五入後仍 ≥ 3:1（非文字 UI，WCAG AA）
     v['--accent-deep'] = v['--accent-text'] = ocFit(c, '#f2f3f7', 4.8, false);
     v['--accent-fill'] = v['--accent-solid'] = v['--cta'] = v['--grad-cta'] = ocFit(c, '#ffffff', 4.6, false);
     v['--accent-tint'] = ocHex(ocMix(ocRgb(c), [255, 255, 255], 0.84));
@@ -273,17 +274,32 @@ function oshiPaint(id) {
 const OSHI_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.2s-7.2-4.3-7.2-9.6A4.1 4.1 0 0 1 12 8.1a4.1 4.1 0 0 1 7.2 2.5c0 5.3-7.2 9.6-7.2 9.6z"/></svg>';
 function oshiBtn() {
   const o = oshiId();
-  return '<button type="button" class="nsw-oshi" data-oshi="1">' + (o ? '<img src="/img/gx/sd_' + o + '.webp" alt="" width="26" height="26">' : OSHI_IC) + '<span>' + swTr('推角專屬頁') + '</span></button>';
+  return '<button type="button" class="nsw-oshi" data-oshi="1">' + (o ? '<img src="/img/gx/sd_' + o + '.webp" alt="" width="26" height="26">' : OSHI_IC) + '<span>' + swTr('我的推角') + '</span></button>';
 }
 function oshiOpen(id) {
   if (!APP) return;
-  import(new URL('/js/oshi.js?v=bd548aab8c', location.origin).href).then(m => m.open(APP, id)).catch(() => {});
+  import(new URL('/js/oshi.js?v=0b5f805a69', location.origin).href).then(m => m.open(APP, id)).catch(() => {});
+}
+/* 首頁可註冊區塊：延遲載入的模組呼叫 window.scHomeReg(id, 名稱)，把自己的區塊 id 接在 app.HOME_BLOCKS 後面 ——
+   「自訂首頁」的版面清單就會列出它（可排序、可隱藏），renderVals 也會算出 homeOrd[id]／homeShow[id]；
+   區塊本身由那個模組自己畫進首頁的直欄容器（用 CSS order 排位置），不改 app.html 的首頁排版。同一個 id 只會加一次。 */
+window.scHomeReg = (id, name) => {
+  if (!APP || !Array.isArray(APP.HOME_BLOCKS) || APP.HOME_BLOCKS.some(b => b[0] === id)) return;
+  APP.HOME_BLOCKS = APP.HOME_BLOCKS.concat([[id, name]]);
+  try { APP.setState({ homeRegV: Date.now() }); } catch (e) {}
+};
+// 首頁的「推角」小卡（js/oshi-home.js，區塊 id＝oshi）：有推角才載；開站閒下來或剛選了推角時
+let oshiHomeOn = false;
+function oshiHome() {
+  if (oshiHomeOn || !APP || !oshiId()) return;
+  oshiHomeOn = true;
+  import(new URL('/js/oshi-home.js?v=834d88d93a', location.origin).href).then(m => m.mount(APP)).catch(() => { oshiHomeOn = false; });
 }
 // 有排定的提醒才在開站時載 js/oshi.js（大多數人沒有，不多抓）
 function oshiBoot() {
   let s = null; try { s = JSON.parse(localStorage.getItem(OSHI_ALARM_K) || 'null'); } catch (e) {}
   if (s && ((s.tm && s.tm.end) || (s.al && s.al.on) || (s.ev && s.ev.on)))
-    import(new URL('/js/oshi.js?v=bd548aab8c', location.origin).href).then(m => m.resume(APP)).catch(() => {});
+    import(new URL('/js/oshi.js?v=0b5f805a69', location.origin).href).then(m => m.resume(APP)).catch(() => {});
 }
 function oshiInit() {
   const css = document.createElement('style'); css.id = 'gx-oshi-css';
@@ -302,7 +318,8 @@ function oshiInit() {
   // 推角換了（本頁或別的分頁）：重算主題、更新快速開關面板上的 Q 版
   const re = () => { cur = null; apply(); swFill(true); };
   addEventListener('sekai-oshi', re);
-  addEventListener('storage', e => { if (e.key === OSHI_K) re(); });
+  addEventListener('storage', e => { if (e.key === OSHI_K || e.key === 'sekai-oshi-theme') re(); });
+  addEventListener('sekai-oshi', oshiHome);
   if (oshiMq) { try { oshiMq.addEventListener('change', () => apply()); } catch (e) { try { oshiMq.addListener(() => apply()); } catch (x) {} } }
 }
 
@@ -395,7 +412,7 @@ function modalWarm() {
 export function boot(app) {
   if (APP) return; APP = app;
   if (window.name === 'sekai-offrec') return;   // 「下載整個圖鑑」在畫面外開的 iframe（js/offdex.js）：只要頁面自己抓資料，不掛播放器、桌寵、問卷這些
-  swFill(true); oshiBoot();
+  swFill(true); oshiBoot(); later(oshiHome);
   try { tplBoot(); } catch (e) {}
   import(new URL('/js/overlay.js?v=7dc6528817', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 浮動層協調：彈窗排隊（一次一個、一次造訪最多兩個）＋底部浮動元件自動錯開
   // 錯誤訊息（講清楚原因＋重試／回報）與離線提示：包住主程式的 _toast，主程式本身不加字
@@ -410,8 +427,10 @@ export function boot(app) {
   import(new URL('/js/uxfix.js?v=80dc7087d2', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 介面細節：計算中心數字欄範圍提示、設定頁分類跳轉標出目前區段、不存在網址的提示、後台限管理員、頁首小圖示載不到時換站徽
   later(() => import(new URL('/js/hires.js?v=18734da081', location.origin).href).then(m => m.mount()).catch(() => {}));   // 放大顯示的歌曲封面換高畫質原圖
   import(new URL('/js/songsearch.js?v=88fe3f1118', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 歌曲搜尋也比對中文譯名、英文名、暱稱與羅馬拼音
-  later(() => import(new URL('/js/gsearch.js?v=76c4fd35be', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 全站搜尋（頁首搜尋／⌘K）：分組、譯名、羅馬拼音、繁簡互通、最近搜尋
-  later(() => import(new URL('/js/gsearch.js?v=76c4fd35be', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 全站搜尋（頁首搜尋／⌘K）：分組、譯名、羅馬拼音、繁簡互通、最近搜尋
+  later(() => import(new URL('/js/gsearch.js?v=65e5ea713b', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 全站搜尋（頁首搜尋／⌘K）：分組、譯名、羅馬拼音、繁簡互通、最近搜尋
+  later(() => import(new URL('/js/gsearch.js?v=65e5ea713b', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 全站搜尋（頁首搜尋／⌘K）：分組、譯名、羅馬拼音、繁簡互通、最近搜尋
+  later(() => import(new URL('/js/gsearch.js?v=65e5ea713b', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 全站搜尋（頁首搜尋／⌘K）：分組、譯名、羅馬拼音、繁簡互通、最近搜尋
+  later(() => import(new URL('/js/gsearch.js?v=65e5ea713b', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 全站搜尋（頁首搜尋／⌘K）：分組、譯名、羅馬拼音、繁簡互通、最近搜尋
   import(new URL('/js/colframe.js?v=9ca26dbe44', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 收集室邊框分頁：依活動分組＋預覽圖
   import(new URL('/js/mine.min.js?v=b4d797e41e', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 收藏延伸：卡池 PU 持有對照與結束提醒、卡片比較與綜合力、服裝來源、收集率圓環圖與 JSON 匯出入、角色串連、抽卡紀錄
   /* 日服現況（日服模式的首頁）的「新曲」封面：點了開那首歌的詳情。模板上是 onSongDetail（設 songId），
