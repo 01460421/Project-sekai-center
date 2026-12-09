@@ -159,7 +159,7 @@ class Component extends DCLogic {
     ['sekai-shop-owned', '儲值分析：已購買'], ['sekai-shop-price-ov', '儲值分析：自填價格'],
     ['sekai-shop-roleid', '儲值分析：官網 role_id'], ['sekai-shop-webcart', '儲值分析：選購清單'],
     ['sekai-shop-owned-jp', '儲值分析：已購買（日服）'], ['sekai-shop-price-ov-jp', '儲值分析：自填價格（日服）'],
-    ['sekai-base-ep', 'EP 計算器設定'], ['sekai-teampower', '組隊綜合力：隊伍與加成'], ['sekai-wallpaper', '桌布專區：上次的設定與自己存的組合'], ['sekai-cards-lv', '收集率：專精與技能等級'], ['sekai-hk-asset', 'Haruki 專區：素材節點'], ['sekai-theme', '主題'], ['sekai-tone', '配色風格'], ['sekai-visual', '視覺模式'], ['sekai-skin', '顯示版本'], ['sekai-unit', '團體主題色'], ['sekai-srv', '伺服器（台服／日服）'], ['sekai-jpnm', '日服模式的人名寫法'], ['sekai-home-mode', '首頁模式（新手／衝榜）'], ['sekai-lang', '介面語言']
+    ['sekai-base-ep', 'EP 計算器設定'], ['sekai-teampower', '組隊綜合力：隊伍與加成'], ['sekai-wallpaper', '桌布專區：上次的設定與自己存的組合'], ['sekai-cards-lv', '收集率：專精與技能等級'], ['sekai-hk-asset', 'Haruki 專區：素材節點'], ['sekai-theme', '主題'], ['sekai-tone', '配色風格'], ['sekai-visual', '視覺模式'], ['sekai-skin', '顯示版本'], ['sekai-unit', '團體主題色'], ['sekai-srv', '伺服器（台服／日服）'], ['sekai-jpnm', '日服模式的人名寫法'], ['sekai-home-mode', '首頁模式（新手／衝榜）'], ['sekai-tut-done', '教學大全：看完的條目'], ['sekai-last-seen', '首頁：你上次看到這裡'], ['sekai-lang', '介面語言']
   ];
   bkCollect() {
     const d = {};
@@ -737,7 +737,7 @@ class Component extends DCLogic {
     hkCfg: null, hkTok: null, hkBusy: false, hkMsg: '', hkLast: null, hkUid: '',
     ctab: 'ep', preset: '',
     moyuSort: 'ep', moyuScope: 'all', moyuLimit: 40, moyuQ: '', moyuFMode: 'none', moyuFN: 10,
-    epSongs: [], epErr: '', tutQA: [], tutCats: [], tutDoc: '',
+    epSongs: [], epErr: '', tutQA: [], tutCats: [], tutDoc: '', tutDone: (() => { try { return JSON.parse(localStorage.getItem('sekai-tut-done') || '{}') || {}; } catch (e) { return {}; } })(),   // 教學大全「看完了」的條目（分類::題目 → 1）
     layout: null,   // { nav:{order:[],hidden:[]}, home:{order:[],hidden:[]} }，null＝預設
     qaKind: 'question', qaList: [], qaCanPost: false, qaThread: null, qaPosts: [], qaOpen: null, qaLoad: false, qaReplyTo: null, qaMsg: '', qaTitle: '', qaBody: '', qaReply: '', qaBusy: false,
     songKey: 74, diff: 'M', epq: '', skill: 2.5, s6: 2.5, scoreMode: 'calc', energy: 3, interval: 50,
@@ -4671,14 +4671,36 @@ class Component extends DCLogic {
     try { document.documentElement.classList.toggle('nb-home', v === 'new'); } catch (e) {}
     this.setState({ homeMode: v });
   }
-  /* 新手模式的「現在該做什麼」：不看活動階段，固定給今天可以做的 3 件事與新手入門 */
-  nbPhase(evOn) {
+  /* 新手模式的「今天可以做的 3 件事」：照現在真的狀態寫 —— 活動進行中／還沒開始／已結算（下期）、開放中的限定池與免費池。
+     資料讀不到時不猜：活動那一條改成一般的「把火用掉」並請他到活動總覽看，卡池那一條寫「讀取中」 */
+  nbPhase(I) {
     const A = (n, p, patch) => ({ n, p, patchJson: JSON.stringify(patch || {}) });
+    const s = this.state, now = I.now, ev = I.ev || {}, D = 86400000, days = ms => Math.max(1, Math.ceil(ms / D));
+    const F = (x, ...a) => x.replace(/\{(\d)\}/g, (_, i) => a[+i]);   // 整句一個字串常值（js/i18n.js 照整句翻）
+    const evName = this.tl(ev.name || '');
+    let e1;
+    if (ev.id && I.startMs && now < I.startMs) e1 = { t: F('活動「{0}」{1} 天後開始', evName, days(I.startMs - now)), s: '開始前讓火回滿，組一隊有加成角色或屬性的卡，開跑就能多拿活動 P。' };
+    else if (ev.id && I.endMs && now < I.endMs) e1 = I.endMs - now < D
+      ? { t: F('活動「{0}」剩不到 {1} 小時', evName, Math.max(1, Math.ceil((I.endMs - now) / 3600000))), s: '最後一天：把火用在活動上，把活動 P 補到想拿的點數獎勵門檻。' }
+      : { t: F('活動「{0}」進行中，剩 {1} 天', evName, days(I.endMs - now)), s: '打任何歌都能累積活動 P；火每 30 分鐘回 1 個、最多 10 個，先用在活動上。' };
+    else if (ev.id && I.endMs && I.nextEv) e1 = { t: F('活動已結算，下期「{0}」{1} 天後開始', this.tl(I.nextEv.name || ''), days(new Date(I.nextEv.start_at).getTime() - now)), s: '記得到禮物箱領獎；空檔的火拿去練角色等級，或去豆森採集。' };
+    else if (ev.id && I.endMs) e1 = { t: '活動已結算', s: '記得到禮物箱領獎；下期時間公布後會顯示在這裡。空檔的火拿去練角色等級。' };
+    else e1 = { t: '把火（LIVE BONUS）用掉', s: s.liveLoad ? '火每 30 分鐘回 1 個，最多 10 個，滿了就浪費。活動資料讀取中…' : '火每 30 分鐘回 1 個，最多 10 個，滿了就浪費。活動資料暫時讀不到，可到活動總覽看現在有沒有活動。' };
+    // 卡池：開放中（結束日整天都算）、不是有償／禮物／常駐；限定類（FES、限定、生日、WL、復刻）與免費池分開講
+    const G = (s.gachas || []).map(g => ({ g, a: this.pd(g.s), b: this.pd(g.e) })).filter(x => x.a && x.b);
+    const open = G.filter(x => x.a.getTime() <= now && x.b.getTime() + D > now && x.b.getFullYear() < 2090);
+    const LIM = ['FES池', '普通限定池', '生日池', 'World Link池', '復刻限定池'], lim = open.filter(x => LIM.includes(x.g.t)).sort((x, y) => LIM.indexOf(x.g.t) - LIM.indexOf(y.g.t) || x.b - y.b);
+    const free = open.find(x => x.g.t === '免費池'), left = x => days(x.b.getTime() + D - now);
+    let e3, gAct = A('卡池列表', 'gacha');
+    if (!G.length) e3 = { t: '看看現在的卡池', s: '卡池資料讀取中…喜歡的角色出限定卡再抽，不然先存水晶。' };
+    else if (free) e3 = { t: F('免費招募「{0}」開放中', this.gn(free.g.n)), s: lim.length ? F('不花水晶，期間內每天記得抽（還剩 {0} 天）；另外有 {1} 個限定類卡池開放中。', left(free), lim.length) : F('不花水晶，期間內每天記得抽（還剩 {0} 天）。', left(free)) };
+    else if (lim.length) { const x = lim[0];
+      e3 = { t: F('現在有 {0} 個限定類卡池', lim.length), s: F('最值得先看「{0}」，還剩 {1} 天。喜歡的角色再抽，不然先存水晶；卡池列表最上面有「該抽哪個」。', this.gn(x.g.n), left(x)) }; }
+    else { const nx = G.filter(x => x.a.getTime() > now && LIM.includes(x.g.t)).sort((x, y) => x.a - y.a)[0];
+      e3 = { t: '現在沒有限定卡池', s: nx ? F('先存水晶：下一個是「{0}」，{1} 天後開始。', this.gn(nx.g.n), days(nx.a.getTime() - now)) : '先存水晶，等喜歡的角色或 Fes。' }; }
     return { k: 'new', label: '新手', tone: '#2fbf8f', title: '今天可以做的 3 件事', tip: '看不懂術語？先讀「新手入門」：遊戲在玩什麼、怎麼變強、水晶該存還是抽。',
-      list: [{ t: '把火（LIVE BONUS）用掉', s: evOn ? '火每 30 分鐘回 1 個，最多 10 個，滿了就浪費；現在有活動，打任何歌都能累積活動 P 換獎勵。' : '火每 30 分鐘回 1 個，最多 10 個，滿了就浪費；隨便打幾首歌用掉。' },
-        { t: '打一次挑戰 LIVE', s: '每天 1 次（凌晨 4:00 重置），蓋章拿免費水晶，也是升角色等級的主要方法。' },
-        { t: '看看現在的卡池', s: '喜歡的角色出限定卡再抽；不然先存水晶，等每 3 個月一次、★4 機率加倍的 Fes。' }],
-      acts: [A('新手入門', 'tut', { tcat: 'newbie', tq: '' }), A('活動總覽', 'event'), A('當期卡池', 'gacha'), A('角色圖鑑', 'chars')] };
+      list: [e1, { t: '打一次挑戰 LIVE', s: '每天 1 次（凌晨 4:00 重置），蓋章拿免費水晶，也是升角色等級的主要方法。' }, e3],
+      acts: [A('新手入門', 'tut', { tcat: 'newbie', tq: '' }), A('活動總覽', 'event'), gAct, A('常見問題', 'tut', { tcat: 'faq', tq: '' })] };
   }
 
   /* 首頁通知膠囊：更新紀錄裡「比上次看過的日期新」的那幾則 */
@@ -6621,7 +6643,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=30b32273e6').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=5c5bba37d8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=3cf2d92ff9').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=5c5bba37d8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -9153,7 +9175,7 @@ class Component extends DCLogic {
     const liveEnded = !!(endMs && now >= endMs);
     const nextEv = (s.evList || []).filter(e => e.start_at && new Date(e.start_at).getTime() > now).sort((a, b) => new Date(a.start_at) - new Date(b.start_at))[0] || null;
     /* 首頁依活動階段給建議：開跑前／開跑／中盤／最後衝刺／結算中／下期預告，各配四個捷徑 */
-    const phase = s.homeMode === 'new' ? this.nbPhase(!!(ev.id && startMs && endMs && now >= startMs && now < endMs)) : (() => {
+    const phase = s.homeMode === 'new' ? this.nbPhase({ ev, startMs, endMs, now, nextEv }) : (() => {
       if (!ev.id || (!startMs && !endMs)) return null;   // 沒活動資料就不猜
       const A = (n, p, patch) => ({ n, p, patchJson: JSON.stringify(patch || {}) });
       const preActs = [A('活動加成卡', 'event'), A('當期卡池', 'gacha'), A('體力回復試算', 'calc', { ctab: 'stam' }), A('上期回顧', 'recap')];
@@ -9280,14 +9302,16 @@ class Component extends DCLogic {
     const catMeta = id => (s.tutCats || []).find(c => c.id === id) || { name: id, c: '#8b93ac' };
     // 手機先給 20 則再展開;桌機維持原本的 60 上限
     // 手機先 20 則、桌機先 60 則，按「顯示其餘」就全部列出（以前桌機只到第 60 則、後面完全看不到，手機的剩餘數也算錯）
-    const tutCap = s.tutMore ? Infinity : (s.mobile ? 20 : 60);
+    const tutCap = s.tutMore || s.tcat === 'faq' ? Infinity : (s.mobile ? 20 : 60);   // 常見問題一頁看完（約 20 題）
     const tutMoreBtn = tutAll.length > tutCap;
     const tutMoreN = tutMoreBtn ? tutAll.length - tutCap : 0;
+    // 閱讀進度：目前分類（或全部）裡勾了「看完了」的條目數
+    const tDone = s.tutDone || {}, tScope = (s.tutQA || []).filter(x => s.tcat === 'all' || x.cat === s.tcat), tRead = tScope.filter(x => tDone[x.cat + '::' + x.q]).length;
     const tutRows = tutAll.slice(0, tutCap).map((x, i) => {
       // 「第一週新手」是一篇入門文章：點那個分類時預設全部展開（tOpen 記 0＝使用者收起來）
-      const key = x.cat + '::' + x.q, open = s.tOpen[key] != null ? !!s.tOpen[key] : (x.cat === 'newbie' && s.tcat === 'newbie' && !tq), cm = catMeta(x.cat);
+      const key = x.cat + '::' + x.q, open = s.tOpen[key] != null ? !!s.tOpen[key] : (x.cat === 'newbie' && s.tcat === 'newbie' && !tq), cm = catMeta(x.cat), done = !!tDone[key];
       return {
-        key, q: x.q, cat: cm.name, open,
+        key, q: x.q, cat: cm.name, open, done, doneLbl: done ? '已看完' : '看完了',
         catBg: cm.c, catFg: '#15203a',
         border: open ? 'var(--border-2)' : 'var(--border)',
         arrow: open ? 'rotate(180deg)' : 'none',
@@ -10840,7 +10864,7 @@ class Component extends DCLogic {
       epq: s.epq, songKey: s.songKey,
   epCount: (s.epSongs || []).length,
 
-      tq: s.tq, tutDoc: s.tutDoc, tutRows, tutEmpty: tutAll.length === 0 && !!(s.tutQA || []).length, tutListMin: (s.tutQA || []).length ? '0' : '80vh', tutMoreBtn, tutMoreN,
+      tq: s.tq, tutDoc: s.tutDoc, tutRows, tutProg: tScope.length ? '已看完 {0} / {1} 則'.replace('{0}', tRead).replace('{1}', tScope.length) : '', tutProgW: (tScope.length ? Math.round(tRead / tScope.length * 100) : 0) + '%', tutEmpty: tutAll.length === 0 && !!(s.tutQA || []).length, tutListMin: (s.tutQA || []).length ? '0' : '80vh', tutMoreBtn, tutMoreN,
       tutCount: (s.tutQA || []).length ? '顯示 ' + this.n(Math.min(tutCap, tutAll.length)) + '／' + this.n(tutAll.length) + ' 則' : '載入教學資料…',
       tutCats: [{ v: 'all', n: '全部', dot: 'var(--rainbow)', count: (s.tutQA || []).length }]
         .concat((s.tutCats || []).map(c => ({ v: c.id, n: c.name, dot: c.c, count: (s.tutQA || []).filter(x => x.cat === c.id).length })))
@@ -11792,6 +11816,13 @@ class Component extends DCLogic {
         });
       },
       onTutMore: () => this.setState({ tutMore: true }),
+      // 「看完了」：記在這台裝置（sekai-tut-done，備份與雲端同步都會帶上），上面的閱讀進度跟著變
+      onTutDone: e => {
+        const k = e.currentTarget.dataset.i, on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+        const d = Object.assign({}, this.state.tutDone || {}); if (on) d[k] = 1; else delete d[k];
+        try { localStorage.setItem('sekai-tut-done', JSON.stringify(d)); } catch (er) {}
+        this.setState({ tutDone: d });
+      },
       onPage: e => {
         const d = e.currentTarget.dataset, k = d.k, dir = +d.d;
         const colPages = Math.max(1, Math.ceil(this.colFiltered().length / 60));

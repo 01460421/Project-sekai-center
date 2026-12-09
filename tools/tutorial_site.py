@@ -99,21 +99,21 @@ NEWBIE = [
      '<p>時間があれば：メインストーリー、イベントストーリー、エリア会話を読む（初回はたいていクリスタルなどの報酬あり）、バーチャルライブに参加、ミッションをこなす。</p>'],
     ['體力（火）怎麼用', '火 體力 體 live bonus 倍率 回復 大罐 小罐 新手',
      '<p>畫面上方的火叫 <strong>LIVE BONUS</strong>，俗稱火或體：每 30 分鐘回 1 個，最多存 10 個，滿了就不再回。</p>'
-     '<p>打歌前可以選這場要燒幾個火（0～10）。燒越多，這場拿到的活動 P、經驗值等獎勵倍率越高：1 火是 5 倍、5 火是 25 倍，6 火以後每多一個加得越來越少，10 火是 35 倍。</p>'
+     '<p>打歌前可以選這場要燒幾個火（0～10）。燒越多，這場拿到的活動 P、經驗值等獎勵倍率越高：1 火是 5 倍、5 火是 23 倍，6 火以後每多一個加得越來越少，10 火是 35 倍。</p>'
      '<p>新手建議：</p>'
      '<ul><li>活動期間把火用在活動上，每天至少把自然回的火用完。</li>'
      '<li>平常火快滿了就隨便打幾首用掉，不用省。</li>'
      '<li>回火的 LIVE BONUS 飲料（大罐、小罐）先留著，等活動想多拿獎勵時再喝。</li></ul>'
      '<p>想算活動要打幾場、要不要喝飲料，可以用計算中心的「活動試算」與「體力回復試算」。</p>',
      '<p>The flame at the top of the screen is the <strong>Live Bonus</strong>, called "fire" by players: it refills 1 every 30 minutes up to 10, and stops refilling when full.</p>'
-     '<p>Before a song you choose how many to burn (0 to 10). The more you burn, the bigger the multiplier on event points, EXP and other rewards for that song: 1 fire is ×5, 5 fire is ×25, after 6 each extra one adds less, and 10 fire is ×35.</p>'
+     '<p>Before a song you choose how many to burn (0 to 10). The more you burn, the bigger the multiplier on event points, EXP and other rewards for that song: 1 fire is ×5, 5 fire is ×23, after 6 each extra one adds less, and 10 fire is ×35.</p>'
      '<p>Tips for new players:</p>'
      '<ul><li>During an event, spend fire on the event and use at least what refills each day.</li>'
      '<li>Outside events, play a few songs whenever it is nearly full; no need to save it.</li>'
      '<li>Keep Live Bonus drinks (large and small) for an event when you want extra rewards.</li></ul>'
      '<p>To plan how many songs an event needs or whether to drink, use Event Planner and Energy Recovery in the Calculator.</p>',
      '<p>画面上部の炎は<strong>ライブボーナス</strong>（通称火）です。30分ごとに1回復し、最大10個まで。満タンになると回復が止まります。</p>'
-     '<p>ライブ前に消費数（0～10）を選べます。多いほどイベントポイントや経験値などの報酬倍率が上がり、1個で5倍、5個で25倍、6個目からは伸びが小さくなり、10個で35倍です。</p>'
+     '<p>ライブ前に消費数（0～10）を選べます。多いほどイベントポイントや経験値などの報酬倍率が上がり、1個で5倍、5個で23倍、6個目からは伸びが小さくなり、10個で35倍です。</p>'
      '<p>初心者向けのコツ：</p>'
      '<ul><li>イベント中はイベントで使い、少なくとも自然回復分は毎日使い切る。</li>'
      '<li>普段は満タンが近づいたら何曲かプレイして使う。貯める必要はありません。</li>'
@@ -233,6 +233,233 @@ NEWBIE = [
      '<li><strong>石貯め計画</strong>：この先1年のガチャと、それぞれまでに何連貯まるか。</li>'
      '<li><strong>サイト内検索</strong>：「強くなるには」「どのガチャ」「火」のような質問をそのまま入力。</li></ul>'],
 ]
+# ---------- 步驟示意（第一週新手）：自己畫的線條圖示＋短字，三種語言同一份 SVG（圖裡不放字，字在 HTML 裡才翻得到） ----------
+# 樣式在 css/polish.css 的 .tut-steps、.tut-fire
+ICON = {
+    'gift': '<rect x="3.5" y="9" width="17" height="11.5" rx="2"/><path d="M12 9v11.5M3.5 13h17M12 9c-1.6-3.6-5.6-3.8-5.6-1.3 0 1.9 3.4 1.3 5.6 1.3zm0 0c1.6-3.6 5.6-3.8 5.6-1.3 0 1.9-3.4 1.3-5.6 1.3z"/>',
+    'mic': '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',
+    'fire': '<path d="M12 3c.8 3.6 5 5.6 5 10.6a5 5 0 0 1-10 0c0-2.7 1.6-4 2-6.2 1.6 1 2.6 2.8 2.6 4.6 1-1.8 1.2-5.2.4-9z"/>',
+    'flag': '<path d="M5.5 21V3.5M5.5 4h11.5l-2.2 4 2.2 4H5.5"/>',
+    'leaf': '<path d="M5 19.5C5 10 10.5 5 19.5 4.5c0 9-5 15-14 15zM5 19.5l7-7.5"/>',
+    'up': '<path d="M12 19.5v-15M6 10.5l6-6 6 6"/>',
+    'star': '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.9l-5.3 2.8 1.1-5.9-4.3-4.1 5.9-.8z"/>',
+    'book': '<path d="M4.5 5.5A2.5 2.5 0 0 1 7 3h12.5v15.5H7a2.5 2.5 0 0 0-2.5 2.5zM4.5 5.5V21"/>',
+    'house': '<path d="M3.5 11 12 4l8.5 7v9.5h-17z"/><path d="M9.5 20.5v-5.5h5v5.5"/>',
+    'layers': '<path d="M12 3.5 20.5 8 12 12.5 3.5 8zM3.5 12.5 12 17l8.5-4.5M3.5 16.5 12 21l8.5-4.5"/>',
+    'gem': '<path d="M7 4h10l3.5 5L12 20.5 3.5 9zM3.5 9h17M9.5 4 12 20.5 14.5 4"/>',
+    'heart': '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
+    'users': '<circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6M15.5 14.3c3 .1 5.5 2.1 5.5 5.2"/>',
+    'swap': '<path d="M4 8h15l-3.5-3.5M20 16H5l3.5 3.5"/>',
+    'trophy': '<path d="M8 4h8v5.5a4 4 0 0 1-8 0zM8 6H4.5a3.5 3.5 0 0 0 3.7 4.3M16 6h3.5a3.5 3.5 0 0 1-3.7 4.3M12 13.5V17M8 20.5h8M9.5 17h5"/>',
+}
+
+
+def _ic(k):
+    return ('<svg class="tut-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
+            'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + '</svg>')
+
+
+def steps(rows):
+    """rows：[(圖示, 標題, 一句話)] → 一列步驟卡（手機兩欄、寬螢幕一列）"""
+    return ('<ol class="tut-steps">' + ''.join(
+        f'<li>{_ic(k)}<strong>{t}</strong><span>{s}</span></li>' for k, t, s in rows) + '</ol>')
+
+
+FIRE = [1, 5, 10, 15, 19, 23, 26, 29, 31, 33, 35]   # 同 js/pg-calc.js 的 boost.solo
+
+
+def fire_chart(cap):
+    """燒幾個火（0～10）與獎勵倍率的長條圖；圖裡只有數字，說明文字放在下面的 <p>"""
+    w, h, bw = 330, 150, 24
+    bars = []
+    for i, v in enumerate(FIRE):
+        x = 8 + i * 29.2
+        bh = round(v / 35 * 100, 1)
+        y = round(118 - bh, 1)
+        op = '1' if i in (0, 1, 5, 10) else '.55'
+        bars.append(f'<rect x="{x:.1f}" y="{y}" width="{bw}" height="{bh}" rx="4" fill="currentColor" opacity="{op}"/>'
+                    f'<text x="{x + bw / 2:.1f}" y="{y - 5}" text-anchor="middle" class="v">×{v}</text>'
+                    f'<text x="{x + bw / 2:.1f}" y="136" text-anchor="middle" class="k">{i}</text>')
+    return (f'<figure class="tut-fire"><svg viewBox="0 0 {w} {h}" role="img" aria-hidden="true">'
+            '<path d="M4 118.5h322" stroke="currentColor" stroke-width="1" opacity=".35"/>' + ''.join(bars) +
+            f'</svg><figcaption>{cap}</figcaption></figure>')
+
+
+FIG = {
+    '每天該做什麼': (
+        steps([('gift', '登入', '領水晶與素材'), ('mic', '挑戰 LIVE', '每天 1 次，拿水晶'), ('fire', '用掉火', '滿 10 個就不再回'),
+               ('flag', '參加活動', '打歌累積活動 P'), ('leaf', '豆森採集', '素材每天重生')]),
+        steps([('gift', 'Log in', 'Crystals and materials'), ('mic', 'Challenge Live', 'Once a day, earns crystals'), ('fire', 'Spend fire', 'Stops refilling at 10'),
+               ('flag', 'Join the event', 'Songs earn event points'), ('leaf', 'Gather in MySekai', 'Materials respawn daily')]),
+        steps([('gift', 'ログイン', 'クリスタルと素材'), ('mic', 'チャレンジライブ', '1日1回、クリスタル'), ('fire', '火を使う', '10個で回復が止まる'),
+               ('flag', 'イベントに参加', 'ライブでイベントP'), ('leaf', 'マイセカイで採集', '素材は毎日復活')])),
+    '怎麼變強（綜合力是什麼）': (
+        steps([('up', '練等級', '練習譜＋金幣'), ('star', '特訓', '★3、★4 練滿後'), ('book', '讀卡面劇情', '前篇、後篇都加數值'),
+               ('house', '升區域道具', '加成角色、團體、屬性'), ('layers', '專精與技能', '重複抽到、技能升級譜')]),
+        steps([('up', 'Level up', 'Practice scores + coins'), ('star', 'Special training', 'After maxing ★3 or ★4'), ('book', 'Read card stories', 'Both parts add stats'),
+               ('house', 'Area items', 'Boost characters, units, attributes'), ('layers', 'Master rank and skill', 'Duplicates, skill scores')]),
+        steps([('up', 'レベル上げ', '練習スコア＋コイン'), ('star', '特訓', '★3・★4を上限まで'), ('book', 'サイドストーリー', '前後編で数値アップ'),
+               ('house', 'エリアアイテム', 'キャラ・ユニット・属性'), ('layers', 'マスランとスキル', '重複・スキルスコア')])),
+    '體力（火）怎麼用': (
+        fire_chart('橫軸是這場燒幾個火（0～10），柱上是獎勵倍率：前 5 個火加得最多，之後每多一個加得越來越少。'),
+        fire_chart('Fire burned in one song (0 to 10) along the bottom, reward multiplier above each bar: the first five add the most, each one after adds less.'),
+        fire_chart('横軸はその1曲で使う火の数（0～10）、棒の上が報酬倍率です。最初の5個の伸びが大きく、その後は1個ごとの伸びが小さくなります。')),
+    '水晶該存還是抽': (
+        steps([('gem', '存水晶', '任務、劇情、活動都會送'), ('heart', '遇到喜歡的卡', '抽；300 抽一定換得到'), ('star', '沒有就等 Fes', '每 3 個月，★4 機率加倍')]),
+        steps([('gem', 'Save crystals', 'Missions, stories, events'), ('heart', 'A card you love?', 'Pull; 300 pulls guarantee it'), ('star', 'Otherwise wait for Fes', 'Every 3 months, double ★4')]),
+        steps([('gem', 'クリスタルを貯める', 'ミッション・ストーリー・イベント'), ('heart', '好きなカードが来たら', '引く。300連で必ず交換'), ('star', 'なければフェスまで', '3か月ごと、★4確率2倍')])),
+    '活動怎麼玩（要不要衝榜）': (
+        steps([('users', '放加成角色', '活動 P 變多'), ('mic', '打歌', '累積活動 P'), ('gift', '點數獎勵', '到門檻就領'),
+               ('swap', '活動交換所', '換活動卡與素材'), ('trophy', '結算', '依活動 P 排名次')]),
+        steps([('users', 'Bonus characters', 'More event points'), ('mic', 'Play songs', 'Earn event points'), ('gift', 'Point rewards', 'Claim at each milestone'),
+               ('swap', 'Event exchange', 'Event cards and materials'), ('trophy', 'Results', 'Ranked by event points')]),
+        steps([('users', 'ボーナスキャラ', 'イベントPが増える'), ('mic', 'ライブ', 'イベントPを貯める'), ('gift', 'ポイント報酬', '到達ごとに受け取る'),
+               ('swap', 'イベント交換所', 'イベントカードと素材'), ('trophy', '集計', 'イベントPで順位')])),
+}
+
+# ---------- 常見問題（FAQ）：教學裡最常被問的、客服與小幫手最常收到的站務問題，一題一答，詳細的再連到教學或頁面 ----------
+CAT_FAQ = ('faq', '常見問題', '#7fd0ff', 'FAQ', 'よくある質問')
+FAQ = [
+    ['天井是幾抽（抽滿幾抽可以換卡）', '天井 保底 幾抽 300 抽 兌換 交換 pity spark 貼紙',
+     '<p>同一個卡池抽滿 <strong>300 抽</strong>，或抽 200 抽再加 10 張兌換券，就能直接換一張當期的機率提升（PU）卡，俗稱天井、保底。一抽 300 水晶，300 抽是 90,000 水晶。</p>'
+     '<p>想算自己還差多少，用計算中心的「抽卡預算」；想先試手氣，用「抽卡模擬」。</p>',
+     '<p>After <strong>300 pulls</strong> on the same banner, or 200 pulls plus 10 exchange tickets, you can trade for one of that banner\'s rate-up (PU) cards; players call it the pity or spark. One pull is 300 crystals, so 300 pulls is 90,000 crystals.</p>'
+     '<p>To see how far you are, use Gacha budget in the Calculator; to try your luck first, use the Gacha simulator.</p>',
+     '<p>同じガチャを<strong>300連</strong>、または200連＋交換券10枚で、そのガチャのピックアップ（PU）カードを1枚交換できます。いわゆる天井です。1回300クリスタルなので、300連は90,000クリスタルです。</p>'
+     '<p>あと何連必要かは計算センターの「ガチャ予算」、運試しは「ガチャシミュレーター」で。</p>'],
+    ['一抽要多少水晶？免費和有償水晶差在哪', '水晶 一抽 十連 多少 免費水晶 有償水晶 付費 儲值 crystal',
+     '<p>單抽 300、十連 3,000 水晶。遊戲送的是免費水晶，儲值買的是有償水晶；大部分卡池兩種都能用，有償池和部分 Step-up 招募只能用有償水晶。</p>',
+     '<p>A single pull is 300 crystals and a 10-pull is 3,000. Crystals the game gives you are free; crystals you buy are paid. Most banners take both, but paid banners and some Step-up banners take paid crystals only.</p>',
+     '<p>単発300、10連3,000クリスタルです。ゲームでもらえるのが無償、課金で買うのが有償クリスタル。ほとんどのガチャはどちらでも引けますが、有償限定ガチャと一部のステップアップは有償のみです。</p>'],
+    ['現在該抽哪個池', '該抽哪個 抽哪個 抽哪池 要不要抽 現在 卡池 建議 which banner',
+     '<p>到「卡池列表」最上面的「該抽哪個」：列出現在開放中的卡池，標出限定、Fes、生日、復刻、常駐，各附一句差別與建議。</p>'
+     '<p>原則：喜歡的角色的限定卡 ＞ Fes ＞ 推角生日 ＞ 復刻、常駐。都沒有特別想要的卡，就先存水晶。</p>',
+     '<p>Open Gacha list and look at "Which to pull" at the top: it lists the banners open now, marks each as limited, Fes, birthday, rerun or permanent, and gives a one-line difference and tip.</p>'
+     '<p>Rule of thumb: limited cards of a character you love > Fes > your favourite\'s birthday > rerun and permanent. If nothing stands out, save your crystals.</p>',
+     '<p>「ガチャ一覧」の一番上の「どれを引く？」に、開催中のガチャが限定・フェス・誕生日・復刻・恒常の種類つきで並び、それぞれの違いとおすすめが一言で書いてあります。</p>'
+     '<p>目安は、好きなキャラの限定 ＞ フェス ＞ 推しの誕生日 ＞ 復刻・恒常。特に欲しいカードがなければクリスタルを貯めましょう。</p>'],
+    ['限定、Fes、生日、復刻、常駐池差在哪', '限定 fes 生日 復刻 常駐 差別 差在哪 卡池種類 limited rerun permanent',
+     '<ul><li><strong>限定</strong>：這期的卡只在這段期間抽得到，錯過要等復刻。</li>'
+     '<li><strong>Fes</strong>：每 3 個月一次，★4 機率加倍，還有只在 Fes 出現的卡。</li>'
+     '<li><strong>生日</strong>：角色生日前後開的生日卡池，一年一次。</li>'
+     '<li><strong>復刻</strong>：以前的限定卡再開一次，補抽當初錯過的卡。</li>'
+     '<li><strong>常駐</strong>：之後一般招募也抽得到，錯過也不怕。</li></ul>',
+     '<ul><li><strong>Limited</strong>: these cards can only be pulled during this window; miss it and you wait for a rerun.</li>'
+     '<li><strong>Fes</strong>: every 3 months, double ★4 rate, plus cards that only appear in Fes.</li>'
+     '<li><strong>Birthday</strong>: birthday cards around a character\'s birthday, once a year.</li>'
+     '<li><strong>Rerun</strong>: old limited cards return, a chance to get ones you missed.</li>'
+     '<li><strong>Permanent</strong>: the cards stay in the regular gacha later, so missing it is fine.</li></ul>',
+     '<ul><li><strong>限定</strong>：その期間しか引けないカード。逃すと復刻待ちです。</li>'
+     '<li><strong>フェス</strong>：3か月ごと、★4確率2倍で、フェスにしか出ないカードもあります。</li>'
+     '<li><strong>誕生日</strong>：キャラの誕生日前後に開く誕生日カードのガチャ。年に1回。</li>'
+     '<li><strong>復刻</strong>：昔の限定カードがもう一度。逃したカードを引けます。</li>'
+     '<li><strong>恒常</strong>：あとで通常ガチャからも引けるので、逃しても大丈夫。</li></ul>'],
+    ['火（LIVE BONUS）要怎麼用', '火 體力 live bonus 倍率 怎麼用 燒火 fire energy',
+     '<p>火每 30 分鐘回 1 個、最多存 10 個。打歌前選這場燒幾個火，燒越多獎勵倍率越高（1 火 5 倍、10 火 35 倍）。活動期間用在活動上，平常快滿了就打幾首用掉。</p>'
+     '<p>倍率圖與省火的做法見「第一週新手」的〈體力（火）怎麼用〉。</p>',
+     '<p>Fire refills 1 every 30 minutes, up to 10. Before a song you choose how many to burn; the more you burn, the bigger the reward multiplier (1 fire ×5, 10 fire ×35). Spend it on events, and use it up when it is nearly full.</p>'
+     '<p>See the chart in "How do I use Live Bonus (fire)" under First week.</p>',
+     '<p>火は30分ごとに1回復、最大10個。ライブ前に使う数を選び、多いほど報酬倍率が上がります（1個で5倍、10個で35倍）。イベント中はイベントで使い、普段は満タンが近づいたら使い切りましょう。</p>'
+     '<p>倍率の図は「最初の1週間」の「ライブボーナス（火）の使い方」にあります。</p>'],
+    ['每天至少要做什麼', '每天 每日 日常 該做什麼 挑戰 live 重置 daily',
+     '<p>登入領獎、打一次挑戰 LIVE（凌晨 4:00 重置）、把自然回的火用掉；有活動就參加。</p>'
+     '<p>首頁切到「我是新手」，會依現在有沒有活動、有沒有開放中的卡池，列出今天的 3 件事。</p>',
+     '<p>Log in for rewards, play one Challenge Live (resets at 4:00), and use the fire that refilled; join the event if one is running.</p>'
+     '<p>Switch the home page to "I\'m new" and it lists today\'s 3 things based on whether an event is running and which banners are open.</p>',
+     '<p>ログインボーナス、チャレンジライブ1回（4:00リセット）、自然回復した火を使うこと。イベント中なら参加しましょう。</p>'
+     '<p>ホームを「初心者」にすると、イベント開催中か、開催中のガチャがあるかに合わせて今日の3つが表示されます。</p>'],
+    ['活動一定要衝榜嗎', '衝榜 排名 一定要 活動 獎勵 稱號 ranking',
+     '<p>不用。活動卡、水晶、素材大多靠累積活動 P 和活動交換所就拿得到，名次獎勵主要是稱號。想衝榜再看「活動排名」的榜線與時速。</p>',
+     '<p>No. Event cards, crystals and materials mostly come from point rewards and the event exchange; rank rewards are mainly titles. If you want to rank, check the borders and hourly pace in Event ranking.</p>',
+     '<p>必要ありません。イベントカード、クリスタル、素材の多くはポイント報酬とイベント交換所で手に入り、順位報酬は主に称号です。ランキングを狙うなら「イベントランキング」のボーダーと時速を見ましょう。</p>'],
+    ['卡池列表的日期是確定的嗎', '預測 日期 卡池 時間 確定 台服 什麼時候 prediction',
+     '<p>台服還沒公布的卡池是<strong>預測</strong>：照日服同一天加一年推算，實際以遊戲內公告為準。「排程預測」頁有推算方式與過去的命中率。</p>',
+     '<p>Taiwan banners that are not announced yet are <strong>predictions</strong>: the Japanese date plus one year. The in-game notice is what counts. The Schedule forecast page shows how it is worked out and how often it was right.</p>',
+     '<p>台湾版でまだ発表されていないガチャは<strong>予測</strong>です（日本版の同じ日付＋1年）。実際はゲーム内のお知らせが正です。「スケジュール予測」で算出方法と過去の的中率が見られます。</p>'],
+    ['榜線多久更新？為什麼跟遊戲裡差一點', '榜線 更新 多久 延遲 不一樣 排名 t100 border',
+     '<p>前 100 名每 15 秒抓一次，榜線每 5 分鐘存一筆快照（「系統狀態」頁看得到即時來源是否正常）。遊戲裡的排名一直在變，站上顯示的是最後一次抓到的值，差幾分鐘是正常的；結算後以遊戲內公布的名次為準。</p>',
+     '<p>The top 100 is fetched every 15 seconds and borders are snapshotted every 5 minutes (System status shows whether the live sources are working). Rankings keep moving, so the site shows the last value it fetched; a few minutes of lag is normal, and the final ranks are the ones announced in game.</p>',
+     '<p>上位100位は15秒ごと、ボーダーは5分ごとに記録しています（「システム状態」でリアルタイムの取得元が正常か確認できます）。順位は常に動くので、表示は最後に取得した値です。数分のずれは正常で、集計後はゲーム内の発表が正です。</p>'],
+    ['怎麼在首頁看到自己的排名', '玩家 id 綁定 我的排名 名次 在哪 首頁 player id',
+     '<p>到「設定」填遊戲內的玩家 ID（純數字；在遊戲左上角頭像 → 個人檔案可以看到）。ID 只存在這台裝置，登入後會同步到你的帳號。</p>',
+     '<p>Enter your in-game player ID (numbers only; tap your icon at the top left, then Profile) in Settings. It is stored on this device only, and syncs to your account once you log in.</p>',
+     '<p>「設定」でゲーム内のプレイヤーID（数字のみ。左上のアイコン → プロフィールで確認できます）を入力します。IDはこの端末にだけ保存され、ログインするとアカウントに同期されます。</p>'],
+    ['要登入嗎？登入可以做什麼', '登入 帳號 註冊 google discord 同步 login account',
+     '<p>大部分功能不用登入。用 Google 或 Discord 登入後，設定與持卡會雲端同步；帳號經管理員核准後，還能用 AI 助手、車隊排班、提問所與偵測通知。</p>',
+     '<p>Most features need no login. Log in with Google or Discord to sync your settings and owned cards; once an admin approves the account you can also use the AI assistant, team rooms, Q&amp;A and alerts.</p>',
+     '<p>ほとんどの機能はログイン不要です。GoogleかDiscordでログインすると設定と所持カードがクラウド同期され、管理者の承認後はAIアシスタント、車隊、質問所、通知も使えます。</p>'],
+    ['帳號審核要多久', '審核 核准 等待 多久 帳號 pending approve',
+     '<p>通常一天內會處理。等不及可以點右下角的客服按鈕，在「留言」問 omega。</p>',
+     '<p>Usually within a day. If you cannot wait, open the help button at the bottom right and ask omega under Message.</p>',
+     '<p>通常1日以内に対応します。急ぐ場合は右下のサポートボタンの「メッセージ」でomegaに聞いてください。</p>'],
+    ['AI 助手一天可以用幾次', 'ai 助手 次數 額度 幾次 重置 assistant quota',
+     '<p>登入且帳號核准後可以用，每天 20 次，台灣時間 00:00 重置。AI 的回答可能有誤，榜線、卡池等重要資訊請以遊戲內公告與站上資料為準。</p>',
+     '<p>Available after you log in and the account is approved: 20 a day, resetting at 00:00 Taiwan time. AI answers can be wrong; for borders, banners and other important facts, trust the in-game notices and the site\'s data.</p>',
+     '<p>ログインしてアカウントが承認されると使えます。1日20回、台湾時間0:00にリセット。AIの回答は誤りがあり得るので、ボーダーやガチャなど大事な情報はゲーム内のお知らせとサイトのデータを確認してください。</p>'],
+    ['換手機或清掉瀏覽器資料，設定會不見嗎', '備份 匯出 匯入 換手機 資料不見 同步 backup sync',
+     '<p>沒登入時，設定、收藏、持卡與教學的閱讀進度都只存在這台裝置。換裝置前到「設定」按「匯出備份檔」，到新裝置再「匯入備份檔」；或登入帳號，資料會自動雲端同步。</p>',
+     '<p>Without logging in, settings, favourites, owned cards and guide progress live only on this device. Before switching, use Export backup in Settings and Import backup on the new device; or log in and it syncs automatically.</p>',
+     '<p>ログインしていない場合、設定・お気に入り・所持カード・ガイドの既読はこの端末だけに保存されます。機種変更の前に「設定」で「バックアップを書き出す」、新しい端末で「バックアップを読み込む」か、ログインすれば自動で同期されます。</p>'],
+    ['資料多久更新一次', '資料 更新 多久 最新 來源 每天 data update',
+     '<p>卡片、歌曲、劇情等圖鑑資料每天自動重建；活動與排名是即時抓的。各資料檔最近更新的日期，可以在「系統狀態」頁看。</p>',
+     '<p>Database pages (cards, songs, stories) are rebuilt automatically every day; events and rankings are fetched live. System status shows when each data file was last updated.</p>',
+     '<p>カード・楽曲・ストーリーなどの図鑑データは毎日自動で再構築され、イベントとランキングはリアルタイムで取得しています。各データの最終更新日は「システム状態」で確認できます。</p>'],
+    ['資料錯了或功能壞掉，怎麼回報', '回報 錯誤 bug 壞掉 客服 留言 建議 反映 report',
+     '<p>點右下角的客服按鈕，在「留言」寫給 omega（可選功能建議、問題回報、資料有誤），或按「回報問題」附上截圖與診斷資訊。omega 回覆會出現在客服視窗並亮紅點。</p>',
+     '<p>Open the help button at the bottom right and write to omega under Message (feature idea, bug report or wrong data), or use Report a problem to attach a screenshot and diagnostics. Replies show up in the help window with a red dot.</p>',
+     '<p>右下のサポートボタンの「メッセージ」でomegaに送るか（機能の提案・不具合・データの誤り）、「問題を報告」でスクリーンショットと診断情報を添えて送れます。返信はサポート画面に赤い点で届きます。</p>'],
+    ['怎麼切換台服、日服或介面語言', '台服 日服 切換 伺服器 語言 英文 日文 簡體 server language',
+     '<p>頁首的「台服」按鈕可以切換伺服器，卡池、活動、榜線都會跟著換；介面語言在「設定」選繁體中文、简体中文、English 或日本語。</p>',
+     '<p>The server button in the header switches between Taiwan and Japan, and banners, events and borders follow. Pick the interface language (Traditional Chinese, Simplified Chinese, English or Japanese) in Settings.</p>',
+     '<p>ヘッダーのサーバーボタンで台湾版と日本版を切り替えると、ガチャ・イベント・ボーダーも切り替わります。表示言語は「設定」で繁体字中国語、簡体字中国語、English、日本語から選べます。</p>'],
+    ['有手機 App 嗎', 'app 手機 安裝 android iphone 下載 主畫面 install',
+     '<p>有 Android App（在「Android App」頁下載 APK），也有 Windows 與 Mac 版。iPhone 用 Safari 開本站，按分享 → 「加入主畫面」，開起來就像 App。</p>',
+     '<p>There is an Android app (download the APK on the Android App page), plus Windows and Mac versions. On iPhone, open the site in Safari and tap Share, then Add to Home Screen, and it opens like an app.</p>',
+     '<p>Androidアプリ（「Android App」ページでAPKをダウンロード）と、Windows版・Mac版があります。iPhoneはSafariでサイトを開き、共有 →「ホーム画面に追加」でアプリのように使えます。</p>'],
+    ['頁面上的小問號是什麼', '問號 術語 看不懂 解釋 小問號 名詞 term',
+     '<p>術語第一次出現時，後面會有一個小「?」。點了會跳出一句話的解釋，不會換頁；有詳細教學的再附「看教學」。不想看可以在快速開關關掉「術語小問號」。</p>',
+     '<p>The first time a game term appears it gets a small "?". Tap it for a one-line explanation without leaving the page; terms with a full guide also get a "Read guide" button. Turn them off with "Term hints" in Quick switches.</p>',
+     '<p>用語が初めて出てくると小さな「?」が付きます。タップするとページを移動せずに一言の説明が出て、詳しいガイドがあるものには「ガイドを読む」も付きます。不要なら「クイック切り替え」で「用語の?」をオフにできます。</p>'],
+    ['什麼是新手模式', '新手模式 我是新手 衝榜模式 首頁 切換 beginner mode',
+     '<p>首頁可以切換「我是新手／我在衝榜」。新手模式收起榜線、摸魚表，改放今天可以做的 3 件事、你上次看到的地方與新手入門；隨時可以切回來。</p>',
+     '<p>The home page can switch between "I\'m new" and "I\'m ranking". Beginner mode hides borders and the song table and shows today\'s 3 things, where you left off and the beginner guide instead; switch back any time.</p>',
+     '<p>ホームは「初心者／ランキング」を切り替えられます。初心者モードではボーダーや効率表をたたみ、今日やること3つ、前回見ていた場所、初心者ガイドを表示します。いつでも戻せます。</p>'],
+    ['這個網站是官方的嗎', '官方 非官方 誰做的 網站 版權 official',
+     '<p>不是。這是玩家整理的非官方資源站，遊戲的內容與素材屬於遊戲官方與原權利人；站上整合的資料表與教學，作者與來源列在「製作與致謝」頁。</p>',
+     '<p>No. This is an unofficial resource site run by players. Game content and assets belong to the game\'s official owners; the authors and sources of the tables and guides gathered here are listed on the Credits page.</p>',
+     '<p>いいえ。プレイヤーが運営する非公式のリソースサイトです。ゲームの内容と素材は公式と権利者に帰属し、サイトにまとめた表やガイドの作者と出典は「クレジット」ページに載せています。</p>'],
+]
+FAQ_TR = {  # 問題標題的英日譯名
+    '天井是幾抽（抽滿幾抽可以換卡）': ('How many pulls is the pity', '天井は何連？'),
+    '一抽要多少水晶？免費和有償水晶差在哪': ('How many crystals per pull, and free vs paid crystals', '1回何クリスタル？無償と有償の違い'),
+    '現在該抽哪個池': ('Which banner should I pull now', '今どのガチャを引くべき？'),
+    '限定、Fes、生日、復刻、常駐池差在哪': ('Limited, Fes, birthday, rerun and permanent banners', '限定・フェス・誕生日・復刻・恒常の違い'),
+    '火（LIVE BONUS）要怎麼用': ('How do I use fire (Live Bonus)', '火（ライブボーナス）の使い方'),
+    '每天至少要做什麼': ('What should I do every day at least', '毎日最低限やること'),
+    '活動一定要衝榜嗎': ('Do I have to rank in events', 'イベントはランキングを狙うべき？'),
+    '卡池列表的日期是確定的嗎': ('Are the banner dates confirmed', 'ガチャ一覧の日付は確定？'),
+    '榜線多久更新？為什麼跟遊戲裡差一點': ('How often do borders update, and why do they differ a little from the game', 'ボーダーの更新頻度とゲームとのずれ'),
+    '怎麼在首頁看到自己的排名': ('How do I see my own rank on the home page', 'ホームで自分の順位を見るには'),
+    '要登入嗎？登入可以做什麼': ('Do I need to log in, and what does it unlock', 'ログインは必要？何ができる？'),
+    '帳號審核要多久': ('How long does account approval take', 'アカウント承認にかかる時間'),
+    'AI 助手一天可以用幾次': ('How many AI assistant questions per day', 'AIアシスタントは1日何回？'),
+    '換手機或清掉瀏覽器資料，設定會不見嗎': ('Will I lose my settings on a new phone or after clearing data', '機種変更やデータ削除で設定は消える？'),
+    '資料多久更新一次': ('How often is the data updated', 'データの更新頻度'),
+    '資料錯了或功能壞掉，怎麼回報': ('How do I report wrong data or a bug', 'データの誤りや不具合の報告方法'),
+    '怎麼切換台服、日服或介面語言': ('How do I switch server or interface language', 'サーバーと表示言語の切り替え'),
+    '有手機 App 嗎': ('Is there a mobile app', 'スマホアプリはある？'),
+    '頁面上的小問號是什麼': ('What are the small question marks', 'ページの小さな「?」とは'),
+    '什麼是新手模式': ('What is beginner mode', '初心者モードとは'),
+    '這個網站是官方的嗎': ('Is this an official site', '公式サイト？'),
+}
+FAQ_KW_TR = {q: ('faq ' + FAQ_TR[q][0].lower(), 'よくある質問 ' + FAQ_TR[q][1]) for q in FAQ_TR}
+
+# 步驟示意接在各則最前面（三種語言各自一份，標籤結構一樣）
+for _row in NEWBIE:
+    if _row[0] in FIG:
+        _f = FIG[_row[0]]
+        _row[2], _row[3], _row[4] = _f[0] + _row[2], _f[1] + _row[3], _f[2] + _row[4]
+
 Q_TR = {  # 問題標題的英日譯名
     '卡是什麼': ('What is a card', 'カードとは'),
     '這個遊戲在玩什麼': ('What is this game about', 'どんなゲーム？'),
@@ -259,6 +486,7 @@ KW_TR = {  # 搜尋關鍵字的英日版（英日介面搜尋教學時用）
 }
 
 TAG = re.compile(r'<[^>]+>')
+HAN = re.compile(r'[\u3400-\u9fff]')
 
 
 def segs(h):
@@ -271,32 +499,35 @@ def pairs():
     """[(繁中, English, 日本語)]：教學內文逐段對照與分類名、問題標題"""
     out = [(CAT_NEWBIE[1], CAT_NEWBIE[3], CAT_NEWBIE[4])]
     out += [(v[0], v[1], v[2]) for v in CAT_RENAME.values()]
-    for q, _kw, zh, en, ja in [CARD] + NEWBIE:
+    out.append((CAT_FAQ[1], CAT_FAQ[3], CAT_FAQ[4]))
+    for q, _kw, zh, en, ja in [CARD] + NEWBIE + FAQ:
         if not (TAG.findall(zh) == TAG.findall(en) == TAG.findall(ja)):
             raise SystemExit(f'教學「{q}」三種語言的標籤結構不一樣，逐段對照會錯位')
         a, b, c = segs(zh), segs(en), segs(ja)
         if not (len(a) == len(b) == len(c)):
             raise SystemExit(f'教學「{q}」三種語言的段落數不一樣：{len(a)} / {len(b)} / {len(c)}')
-        out += list(zip(a, b, c))
-        out.append((q,) + Q_TR[q])
-        out.append((_kw,) + KW_TR[q])
+        out += [x for x in zip(a, b, c) if HAN.search(x[0])]   # 圖裡的數字（×35、0～10）不用翻
+        out.append((q,) + (Q_TR.get(q) or FAQ_TR[q]))
+        out.append((_kw,) + (KW_TR.get(q) or FAQ_KW_TR[q]))
     return out
 
 
 def apply(cats, qa):
     """cats：[{id,name,c}]，qa：[{cat,q,a,kw}] → 套用站上編修後的 (cats, qa)"""
-    cats = [dict(c) for c in cats if c['id'] != CAT_NEWBIE[0]]
+    cats = [dict(c) for c in cats if c['id'] not in (CAT_NEWBIE[0], CAT_FAQ[0])]
     for c in cats:
         if c['id'] in CAT_RENAME:
             c['name'] = CAT_RENAME[c['id']][0]
     cats.insert(0, {'id': CAT_NEWBIE[0], 'name': CAT_NEWBIE[1], 'c': CAT_NEWBIE[2]})
-    qa = [dict(x) for x in qa if x.get('cat') != CAT_NEWBIE[0]]
+    cats.insert(1, {'id': CAT_FAQ[0], 'name': CAT_FAQ[1], 'c': CAT_FAQ[2]})   # 常見問題排在第一週新手後面
+    qa = [dict(x) for x in qa if x.get('cat') not in (CAT_NEWBIE[0], CAT_FAQ[0])]
     for x in qa:
         if x['cat'] == 'basic' and x['q'] in TO_ADV:
             x['cat'] = 'adv'
         if x['q'] == CARD[0]:
             x['a'], x['kw'] = CARD[2], CARD[1]
-    qa = [{'cat': CAT_NEWBIE[0], 'q': q, 'a': zh, 'kw': kw} for q, kw, zh, _en, _ja in NEWBIE] + qa
+    qa = ([{'cat': CAT_NEWBIE[0], 'q': q, 'a': zh, 'kw': kw} for q, kw, zh, _en, _ja in NEWBIE]
+          + [{'cat': CAT_FAQ[0], 'q': q, 'a': zh, 'kw': kw} for q, kw, zh, _en, _ja in FAQ] + qa)
     order = {c['id']: i for i, c in enumerate(cats)}
     qa.sort(key=lambda x: order.get(x['cat'], 99))   # 穩定排序：同分類維持原本順序，「全部」也照分類排
     return cats, qa
