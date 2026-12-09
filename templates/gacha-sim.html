@@ -39,7 +39,7 @@
       </div>
       <sc-if value="{{ gsHasPu }}"><div><div class="u-fc2" style="font-weight:800;margin-bottom:6px">本期機率提升（PU）卡（點卡片到卡片技能庫看技能）</div><div style="display:flex;gap:7px;flex-wrap:wrap"><sc-for list="{{ gsPu }}" as="c" hint-placeholder-count="4"><button type="button" class="gs-card gs-mini" style="--gs-c:#f0619e" onClick="{{ onGsCard }}" data-id="{{ c.id }}" title="{{ c.name }}" aria-label="{{ c.name }}"><img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" decoding="async" alt="" onError="{{ onImgErr }}" data-fb="opacity"></button></sc-for></div></div></sc-if>
       <div class="gs-acts"><sc-for list="{{ gsBtns }}" as="b" hint-placeholder-count="2"><button type="button" class="gs-btn" style="background:{{ b.bg }};color:{{ b.fg }};grid-column:{{ b.col }}" onClick="{{ onGsSpin }}" data-n="{{ b.n }}" data-guard="{{ b.guard }}" data-cost="{{ b.cost }}" data-ct="{{ b.ct }}">{{ b.label }}<sc-if value="{{ b.guardLabel }}"><span class="gs-cost">{{ b.guardLabel }}</span></sc-if><span class="gs-cost">{{ b.costLabel }}</span></button></sc-for></div>
-      <div class="gs-top"><button type="button" class="set-btn" onClick="{{ onGsReset }}">重置</button><button type="button" class="set-btn" onClick="{{ onShareCard }}" data-kind="gachasim">分享結果</button></div>
+      <div class="gs-top"><button type="button" class="set-btn" onClick="{{ onGsReset }}">重置</button><button type="button" class="set-btn" onClick="{{ onShareCard }}" data-kind="gachasim">分享結果</button><sc-if value="{{ gsCanSave }}"><button type="button" class="set-btn" onClick="{{ onGsSave }}">存成紀錄</button></sc-if></div>
       <div class="gs-kpis"><div class="gs-kpi"><span>已抽</span><b>{{ gsPulls }}</b></div><div class="gs-kpi"><span>已花水晶</span><b>{{ gsSpent }}</b></div><div class="gs-kpi"><span>★4 種類</span><b>{{ gsGot4 }}</b></div><div class="gs-kpi"><span>PU 入手</span><b>{{ gsGotPk }}</b></div><div class="gs-kpi"><span>距天井</span><b>{{ gsCeilLeft }}</b></div><div class="gs-kpi"><span>招募點數</span><b>{{ gsBpt }}</b></div></div>
       <div class="gs-ceil"><i style="width:{{ gsCeilPct }}"></i></div>
       <div class="u-fc2">{{ gsBptLine }}<sc-if value="{{ gsBptGot }}"><br>已領保底：{{ gsBptGot }}</sc-if></div>
@@ -50,6 +50,20 @@
         <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:9px;font-size:12px;color:var(--text-3)"><span>PU 抽中 <b>{{ gsPkHits }}</b> 次</span><span>平均 <b>{{ gsAvgGap }}</b> 抽出一張 ★4</span><span>已連續 <b>{{ gsSince4 }}</b> 抽沒 ★4</span></div></div></sc-if>
       <div class="u-fc2">怎麼抽：先抽稀有度，再依每張卡的權重抽出是哪一張；10 連的最後一抽保底 ★3 以上（有的池保底 ★4）。天井以 300 抽計；招募點數付費一抽 1 點、免費與券 0.5 點，50 點保底一張還沒有的常駐 ★4、100 點保底該池 PU（模擬器不知道你的倉庫，以本次沒抽到的代替）。<span>{{ gsScope }}</span></div>
       <details class="gs-tech"><summary>技術細節</summary><div>資料取自官方 master：稀有度機率是 gachaCardRarityRates，卡片權重是 gachaDetails 的 weight，10 連保底是 gachaBehaviors 的 over_rarity_3_once／over_rarity_4_once。</div></details>
+    </div>
+    </sc-if>
+    <!-- 抽卡紀錄與歐非指數（js/mine.js；存在這台裝置） -->
+    <sc-if value="{{ gsHasHist2 }}">
+    <div class="gs-hist" style="margin-top:12px;padding:14px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card)">
+      <div style="display:flex;align-items:baseline;flex-wrap:wrap;gap:8px">
+        <span style="font-size:14px;font-weight:800;color:var(--ink)">抽卡紀錄 · 歐非指數</span>
+        <b style="font-family:var(--font-num);font-size:26px;color:var(--accent-deep)">{{ gsLuck }}</b><span style="font-weight:800;color:var(--ink)">{{ gsLuckTag }}</span>
+        <button type="button" class="set-btn" onClick="{{ onGsHistClear }}" style="margin-left:auto">清除紀錄</button>
+      </div>
+      <div class="u-fc2" style="margin:4px 0 6px">{{ gsLuckNote }}</div>
+      <sc-for list="{{ gsHistRows }}" as="r" hint-placeholder-count="3">
+        <div class="gs-hrow"><span><b>{{ r.n }}</b><br>{{ r.line }}</span><span style="text-align:right">指數 <b>{{ r.idx }}</b><br><button type="button" onClick="{{ onGsHistDel }}" data-t="{{ r.t }}" aria-label="刪除這筆紀錄" style="padding:0;border:0;background:none;color:var(--text-3);font:inherit;text-decoration:underline;cursor:pointer">{{ r.when }} · 刪除</button></span></div>
+      </sc-for>
     </div>
     </sc-if>
     <sc-if value="{{ gsHasPool }}">

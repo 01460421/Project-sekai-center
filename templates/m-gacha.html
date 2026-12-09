@@ -12,6 +12,7 @@
   <sc-if value="{{ gachaInfo.jn }}"><div class="u-fc2" lang="ja">{{ gachaInfo.jn }}</div></sc-if>
   <div class="u-fc2" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px"><sc-if value="{{ gachaInfo.st }}"><span style="padding:2px 10px;border-radius:999px;background:{{ gachaInfo.stBg }};color:{{ gachaInfo.stFg }};font-size:12px;font-weight:800;line-height:1.5">{{ gachaInfo.st }}</span></sc-if><span>{{ gachaInfo.sub }}</span></div>
   <sc-if value="{{ gachaInfo.note }}"><div class="u-fc2" style="white-space:pre-line;line-height:1.65;margin-top:4px">{{ gachaInfo.note }}</div></sc-if>
+  <sc-if value="{{ gachaInfo.own }}"><div class="gi-own">{{ gachaInfo.own }}</div></sc-if>
   <sc-if value="{{ gachaInfo.loading }}"><div class="empty loading">載入 PU 卡…</div></sc-if>
   <sc-if value="{{ gachaInfo.err }}"><div class="empty">{{ gachaInfo.err }}</div></sc-if>
   <sc-if value="{{ gachaInfo.none }}"><div class="empty">查無這期卡池的 master 資料（可能太新，等每天的資料更新）。</div></sc-if>
@@ -34,5 +35,6 @@
     <button type="button" class="set-btn" onClick="{{ onGachaNext }}" data-p="gachasim">抽卡模擬</button>
     <button type="button" class="set-btn" onClick="{{ onGachaNext }}" data-p="plan">加入存石規劃</button>
     <sc-if value="{{ gachaInfo.hasEv }}"><button type="button" class="set-btn" onClick="{{ onGachaNext }}" data-p="evinfo" data-eid="{{ gachaInfo.eid }}">{{ gachaInfo.evLabel }}</button></sc-if>
+    <sc-if value="{{ gachaInfo.rmd }}"><button type="button" class="set-btn" onClick="{{ onGachaRmd }}" aria-pressed="{{ gachaInfo.rmdOn }}">{{ gachaInfo.rmd }}</button></sc-if><sc-if value="{{ gachaInfo.rmd2 }}"><button type="button" class="set-btn" onClick="{{ onGachaRmd }}" data-k="oshi" aria-pressed="{{ gachaInfo.rmd2On }}">{{ gachaInfo.rmd2 }}</button></sc-if>
   </div>
 </div>

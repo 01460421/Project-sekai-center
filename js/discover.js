@@ -37,7 +37,7 @@ const NEXT = {
   chars: [['cards', '角色的所有卡片'], ['story', '角色劇情'], ['costumes', '可穿的服裝']],   // 這裡還沒選角色，也不預設性別
   costumes: [['cards', '服裝對應的卡片'], ['chars', '角色圖鑑'], ['x_live2d', '看服裝的 Live2D 模型']],
   collect: [['rate', '卡片收集率'], ['evinfo', '稱號和貼圖從哪期活動拿']],
-  songs: [['x_starmap', '全曲庫化成一片星空'], ['x_soundprint', '每首歌的聲音指紋'], ['chart', '把譜面攤成一張圖']],
+  songs: [['x_starmap', '全曲庫化成一片星空'], ['x_soundprint', '每首歌的聲音指紋'], ['chart', '把譜面攤成一張圖'], ['chartsim', '譜面即時模擬播放']],
   ost: [['lives', '虛擬 Live 的歌單'], ['x_soundprint', '每首歌的聲音指紋']],
   story: [['chars', '登場角色的資料'], ['evinfo', '這一期活動的資料']],
   comics: [['story', '劇情閱讀器'], ['tut', '教學大全']],
@@ -59,7 +59,8 @@ const NEXT = {
   stickers: [['collect', '收集室的貼圖'], ['namecard', '名片拼圖']],
   wallpaper: [['art', '卡面原圖直接下載'], ['x_standby', '全螢幕待機畫面'], ['stickers', '貼圖製作器']],
   songcard: [['songs', '歌曲清單'], ['chart', '譜面預覽產生器']],
-  chart: [['songs', '歌曲清單'], ['songcard', '樂曲追加圖產生器']],
+  chart: [['chartsim', '全模擬譜面預覽（即時播放）'], ['songs', '歌曲清單'], ['songcard', '樂曲追加圖產生器']],
+  chartsim: [['chart', '整首譜面攤成一張圖'], ['songs', '歌曲清單'], ['karaoke', '練歌房']],
   guesswho: [['chars', '角色圖鑑'], ['guessjacket', '換猜封面']],
   guessjacket: [['songs', '歌曲清單'], ['guesswho', '換猜角色']],
   profile: [['songs', '最容易補的歌在歌曲清單'], ['b30', '做一張 B30 圖卡'], ['rate', '卡片收集率']],
@@ -78,9 +79,10 @@ const NEXT = {
   status: [['rank', '活動排名']]
 };
 // 上線 30 天內的功能（日期照更新紀錄）；點過一次 NEW 就消失
-const NEW = { exchanges: '2026/12/02', costumes: '2026/12/02', x_live2d: '2026/12/02', x_assets: '2026/12/02', story: '2026/12/02', x_standby: '2026/12/04', mac: '2026/12/04', karaoke: '2026/12/04', wallpaper: '2026/12/07', twpend: '2026/12/09' };
+const NEW = { exchanges: '2026/12/02', costumes: '2026/12/02', x_live2d: '2026/12/02', x_assets: '2026/12/02', story: '2026/12/02', x_standby: '2026/12/04', mac: '2026/12/04', karaoke: '2026/12/04', wallpaper: '2026/12/07', twpend: '2026/12/09', chartsim: '2026/12/09' };
 const NEW_SAY = {
   twpend: '日服已經有、台服還沒有的歌曲、卡片與活動，一頁看完，依預測的台服上線時間排序。',
+  chartsim: '官方譜面即時落下播放、跟歌曲同步：自動演奏與打擊特效、A-B 循環與 0.25–2 倍速練譜，音符、軌道、背景與音效都能自訂。',
   wallpaper: '把喜歡的卡面做成電腦或手機桌布：縱書、水彩、霓虹、漫畫、月曆等十二種設計，文字、配色與濾鏡都能自己調，最高 4K。',
   x_standby: '全螢幕時鐘配上隨機的限定卡面，手機橫放在充電座上就是桌面時鐘。',
   karaoke: '選一首歌跟著唱：所有演唱版本、MV、逐句歌詞，還有中文翻譯與羅馬拼音。',
@@ -96,7 +98,7 @@ const ROLES = [
   ['run', '跑榜', '倒數、榜線、EP 計算', ['event', 'rank', 'calc', 'car', 'deckpro', 'borderdb']],
   ['collect', '收集', '圖鑑、收集率、存石', ['cards', 'rate', 'plan', 'gacha', 'collect', 'costumes']],
   ['study', '研究', '技能倍率、組卡、分析', ['skillmult', 'deckpro', 'analysis', 'cardlib', 'accuracy', 'sched']],
-  ['create', '創作', '豆森、名片、貼圖', ['mystudio', 'namecard', 'stickers', 'songcard', 'chart', 'b30']]
+  ['create', '創作', '豆森、名片、貼圖', ['mystudio', 'namecard', 'stickers', 'songcard', 'chart', 'chartsim', 'b30']]
 ];
 const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} return null; };
 
