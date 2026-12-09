@@ -8,7 +8,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 const KB = 1024;
 const BUDGET = [
   // [路徑, 上限 KB（gzip）, 說明]
-  ['app.html', 90, '殼層＋首頁模板（首屏必載）；其他頁的模板在 templates/，進頁才抓'],
+  ['app.html', 80, '殼層＋首頁模板（首屏必載）；其他頁的模板在 templates/，進頁才抓；彈窗模板（templates/m-*.html）2026/12 搬出去後約 67 KB，上限從 90 降到 80'],
   ['js/app.min.js', 255, '主程式（首屏必載）；2026/12 頁面專屬程式拆到 js/pg-*.js（進頁才載），從 274 KB 降到約 196 KB'],
   ['support.js', 23, '範本引擎（首屏必載）'],
   ['vendor/react.production.min.js', 8, 'React'],
@@ -57,9 +57,13 @@ const BUDGET = [
   ['js/admrate.js', 6, '後台「滿意度」分頁的統計（只有管理員打開那個分頁才載）'],
   ['js/mailset.js', 3, '「我的帳號」的 Email 通知設定（進「我的帳號」才載）'],
   ['js/l2danim.js', 4, 'Live2D 檢視器的動作與表情：動作清單、Unity AnimationClip 解碼、中文名稱（live2d.html 載）'],
+  ['js/l2dclip.js', 3, 'Live2D 動作解碼（CRC32、Unity AnimationClip、曲線求值、動作檔快取）：Live2D 檢視器（js/l2danim.js）與桌寵（js/pet.js）共用'],
+  ['js/offdex.js', 8, '離線使用面板：哪些頁離線能開、「下載整個圖鑑」（隱藏 iframe＋sw.js 的 DEX 快取）（按了才載）'],
+  ['js/swup.js', 3, '有新版本時底部浮出「點一下重新整理」（js/gx.js 開站後載；sw.js 的 BUILD 換了才會出現）'],
+  ['js/vitals.js', 3, 'Web Vitals（LCP／CLS／INP）匿名回報（js/gx.js 開站後載；尊重匿名統計開關）'],
   ['js/artdl.js', 2, '卡面下載：fetch→blob 直接存檔、勾選多張打包 ZIP（按了才載；JSZip 從 cdnjs 再延遲載）'],
   ['data/sticker-ja.js', 18, '貼圖製作器的日文台詞索引（打字搜尋才載），日文與羅馬拼音搜尋用'],
-  ['sw.js', 6, 'Service worker'],
+  ['sw.js', 8, 'Service worker；2026/12 加了離線圖鑑（DEX 快取：錄製、斷網時退回）與新版本偵測（BUILD），6 → 8 KB'],
   ['data/stamps.js', 8, '資料檔戳記（每次開站都抓）'],
   ['data/songs-index.js', 40, '歌曲索引（歌曲頁）'],
   ['data/syslog.js', 40, '更新紀錄（閒置時才載）'],

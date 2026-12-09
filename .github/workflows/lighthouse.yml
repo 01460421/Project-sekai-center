@@ -1,0 +1,62 @@
+name: lighthouse
+# 跑 Lighthouse：首頁（手機／桌機）、卡片、歌曲、計算中心。門檻與頁面在 tools/lighthouse.mjs。
+# · Vercel 預覽部署好（Vercel 的 GitHub 整合送出 deployment_status = success）→ 直接量那個預覽網址（真正的 CDN、壓縮、標頭）
+# · 一般 PR／push：量本機伺服器上的 repo 檔案（沒有 Vercel 預覽時也有數字）
+# · push 到 main 的分數存進 Actions 快取當基準；之後每次比對，同頁同裝置低 5 分以上就警告「分數下降」
+# 只警告不擋：分數寫進這次執行的摘要，低於門檻或下降在 PR 上出 warning 標註；這個工作永遠是綠的（continue-on-error），
+# 因為 CI 機器的負載與外站 API 當下快慢都會讓分數浮動。
+# 預覽有「Vercel 驗證」保護時，在 repo secrets 設 VERCEL_AUTOMATION_BYPASS_SECRET（Vercel 專案設定 → Deployment Protection →
+# Protection Bypass for Automation）；沒設就照常跑（量到的會是登入頁，摘要裡看得出來）。
+on:
+  pull_request:
+  push:
+    branches: [main]
+  deployment_status:
+concurrency:
+  group: lighthouse-${{ github.event_name }}-${{ github.ref }}-${{ github.event.deployment.id || '' }}
+  cancel-in-progress: true
+jobs:
+  lighthouse:
+    # deployment_status 只看成功的 Vercel 預覽（正式站的部署不量，main 的 push 已經量過）
+    if: github.event_name != 'deployment_status' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment != 'Production' && github.event.deployment_status.target_url != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: 取 main 的基準分數
+        if: github.event_name != 'push'
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/lh-base
+          key: lighthouse-base-none
+          restore-keys: lighthouse-base-
+      - name: 起本機伺服器（跟 smoke 測試一樣用 repo 本身的檔案）
+        if: github.event_name != 'deployment_status'
+        run: |
+          python3 -m http.server 8790 > /tmp/http.log 2>&1 &
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8790/app.html > /dev/null && break; sleep 0.5; done
+      - name: Lighthouse（低於門檻或比 main 下降只警告）
+        env:
+          BASE: ${{ github.event_name == 'deployment_status' && github.event.deployment_status.target_url || 'http://127.0.0.1:8790' }}
+          VERCEL_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          LH_OUT: /tmp/lighthouse
+          LH_BASELINE: /tmp/lh-base/scores.json
+        run: node tools/lighthouse.mjs
+      - name: main 的分數存成之後的基準
+        if: github.event_name == 'push'
+        run: mkdir -p /tmp/lh-base && cp /tmp/lighthouse/scores.json /tmp/lh-base/ || true
+      - if: github.event_name == 'push'
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/lh-base
+          key: lighthouse-base-${{ github.sha }}
+      - name: 上傳報告（JSON，可丟進 https://googlechrome.github.io/lighthouse/viewer/ 看）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports-${{ github.event_name }}
+          path: /tmp/lighthouse/
+          retention-days: 7

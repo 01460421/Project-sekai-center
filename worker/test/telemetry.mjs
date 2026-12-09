@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { handleTelemetry, teleReport, teleMaintain, ensureTeleSchema, _resetTeleSchema, _resetRate, dayKey, stateGet, stateSet } from '../src/telemetry.js';
+import { handleTelemetry, teleReport, teleMaintain, ensureTeleSchema, _resetTeleSchema, _resetRate, dayKey, stateGet, stateSet, vitalsReport, pct } from '../src/telemetry.js';
 import { summarize, diffAlerts, checkPipeline, pipelineStatus } from '../src/pipeline.js';
 
 let fail = 0;
@@ -101,6 +101,47 @@ ok(rep.pages[0] && rep.pages[0].v === 'home' && rep.pages[0].n === count("k='pv'
 ok(rep.refs.some(x => x.v === 'discord.com'), '來源有 discord.com', rep.refs);
 ok(rep.errors.length === 2 && rep.errors.every(e => e.n === 1 && e.last > 0), '錯誤彙總兩筆', rep.errors);
 ok(rep.devices.find(x => x.v === 'm') && !rep.devices.find(x => x.v === ''), '空的維度值不列', rep.devices);
+
+/* 6b. 錯誤帶版本與瀏覽器：後台可以只看某一版 */
+_resetRate();
+await post({ e: [{ k: 'err', m: 'ReferenceError: foo', p: 'cards', v: 'v2' }, { k: 'err', m: 'ReferenceError: foo', p: 'cards', v: 'v2' }] }, { ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36' });
+let rv = await teleReport(DB, 30, 'v2');
+ok(rv.ver === 'v2' && rv.errors.length === 1 && rv.errors[0].ver === 'v2' && rv.errors[0].n === 2, '?ver=v2 只列這一版的錯誤', rv.errors);
+ok(rv.errors[0].ua.includes('win-chrome131') && rv.errors[0].page === 'cards', '錯誤帶頁面與瀏覽器類別', rv.errors[0]);
+ok(rv.vers.length === 2 && rv.vers.find(x => x.v === 'v2').n === 2 && rv.vers.find(x => x.v === 'v1'), '版本清單（有出過錯的版本）', rv.vers);
+rv = await teleReport(DB, 30, "v2' OR 1=1 --");
+ok(rv.ver === '' && rv.errors.length === 3, '奇怪的版本參數當成沒篩選', rv.errors.length);
+
+/* 6c. Web Vitals：白名單指標、合理範圍、中位數與 p75 */
+_resetRate();
+ok(pct([1, 2, 3, 4], 0.5) === 2 && pct([1, 2, 3, 4], 0.75) === 3 && pct([5], 0.75) === 5 && pct([], 0.5) === null, '百分位數（最近排名法）');
+before = count("k='wv'");
+await post({ e: [
+  { k: 'wv', n: 'LCP', x: 1200.6, p: 'home', d: 'm' }, { k: 'wv', n: 'LCP', x: 2000, p: 'home', d: 'm' }, { k: 'wv', n: 'LCP', x: 3000, p: 'songs', d: 'd' }, { k: 'wv', n: 'LCP', x: 4000, p: 'home', d: 'd' },
+  { k: 'wv', n: 'CLS', x: 0.012345, p: 'home', d: 'm' }, { k: 'wv', n: 'CLS', x: 0.3, p: 'home', d: 'd' },
+  { k: 'wv', n: 'INP', x: 80, p: 'home', d: 'm' },
+  { k: 'wv', n: 'FID', x: 10 }, { k: 'wv', n: 'LCP', x: -5 }, { k: 'wv', n: 'LCP', x: 999999 }, { k: 'wv', n: 'CLS', x: 'abc' }, { k: 'wv', n: 'INP' },
+] });
+ok(count("k='wv'") === before + 7, '只收 LCP／CLS／INP 而且數值在範圍內（7 筆）', count("k='wv'") - before);
+row = sq.prepare("SELECT * FROM tele_raw WHERE k='wv' AND msg='LCP' ORDER BY rowid LIMIT 1").get();
+ok(row.val === 1201 && row.page === 'home' && row.dev === 'm', 'LCP 取整數毫秒、帶頁面與裝置', row);
+ok(sq.prepare("SELECT val FROM tele_raw WHERE k='wv' AND msg='CLS' ORDER BY rowid LIMIT 1").get().val === 0.0123, 'CLS 留四位小數');
+const vit = await vitalsReport(DB, 30);
+ok(vit.LCP.n === 4 && vit.LCP.p50 === 2000 && vit.LCP.p75 === 3000 && vit.LCP.good === 50, 'LCP 中位數 2000、p75 3000、良好 50%', vit.LCP);
+ok(vit.LCP.m.n === 2 && vit.LCP.m.p75 === 2000 && vit.LCP.d.p50 === 3000, 'LCP 分手機／桌機', vit.LCP);
+ok(vit.CLS.n === 2 && vit.CLS.p75 === 0.3 && vit.INP.n === 1 && vit.INP.p50 === 80, 'CLS、INP 彙總', { c: vit.CLS, i: vit.INP });
+ok((await teleReport(DB, 30)).vitals.LCP.n === 4, '後台彙總也帶 Web Vitals');
+ok((await teleReport(DB, 30)).today.views === rep.today.views, 'Web Vitals 不算進頁面次數');
+/* 公開彙總 GET /t/vitals：不必登入、有快取標頭、每 IP 每分鐘 20 次 */
+const vget = (ip = '3.3.3.3', method = 'GET') => { const q = new Request(W + '/t/vitals', { method, headers: { Origin: SITE, 'CF-Connecting-IP': ip } }); return handleTelemetry(q, env, new URL(q.url)); };
+let vr = await vget();
+let vj = await vr.json();
+ok(vr.status === 200 && vj.days === 28 && vj.metrics.LCP.p75 === 3000 && vj.good.LCP === 2500 && /max-age=1800/.test(vr.headers.get('cache-control')), 'GET /t/vitals 公開彙總', vj);
+ok(!JSON.stringify(vj).includes('vh') && !JSON.stringify(vj).includes('1.2.3.4'), '公開彙總不含訪客雜湊或 IP');
+ok((await vget('3.3.3.3', 'POST')).status === 405, 'POST /t/vitals → 405');
+let vlast; for (let i = 0; i < 21; i++) vlast = await vget('4.4.4.4');
+ok(vlast.status === 429, '/t/vitals 同 IP 一分鐘第 21 次 → 429');
+_resetRate();
 
 /* 7. 清理：90 天前的刪掉 */
 sq.prepare("INSERT INTO tele_raw (t, day, k, page) VALUES (?, '2026-01-01', 'pv', 'old')").run(Math.floor(Date.now() / 1000) - 100 * 86400);

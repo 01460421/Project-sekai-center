@@ -43,7 +43,9 @@ const LISTS = {
     },
     label: '上線年份',
     show: i => { const n = Math.ceil((i + 1) / 48) * 48; if ((APP.state.dbN || 48) < n) APP.setState({ dbN: n }); },
-    el: id => document.querySelector('#main .cv-card[data-id="' + id + '"] .rb')
+    el: id => document.querySelector('#main .cv-card[data-id="' + id + '"] .rb'),
+    // 卡片展開超過 144 張時只畫畫面附近幾排（js/pg-db.js 的 cdWin）：目標還不在 DOM 就先捲到估算的那一排，讓它畫出來
+    near: i => { const W = APP._cdW, g = document.getElementById('cdGrid'); if (!W || !g) return; window.scrollTo(0, Math.max(0, g.getBoundingClientRect().top + window.scrollY + Math.floor(i / W.cols) * W.rowH - innerHeight / 3)); }
   },
   bdb: {
     on: s => s.page === 'borderdb',
@@ -65,7 +67,7 @@ function jump(L, i, id) {
   let n = 0;
   const go = () => {
     const el = L.el(id);
-    if (!el) { if (++n < 40) setTimeout(go, 80); return; }
+    if (!el) { if (n === 3 && L.near) L.near(i); if (++n < 40) setTimeout(go, 80); return; }
     const box = el.closest('.song-row,.cv-card') || el.closest('[data-id]:not(.rb)') || el;
     try { box.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } catch (e) { box.scrollIntoView(); }
     try { el.focus({ preventScroll: true }); } catch (e) {}

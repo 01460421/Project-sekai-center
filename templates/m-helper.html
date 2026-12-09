@@ -1,0 +1,117 @@
+<!-- 小幫手面板（快速回答、AI 助手、留言）：從殼層 app.html 搬出來（首屏用不到），打開時才畫；js/gx.js 開站閒下來後先抓好。
+     值與處理函式照舊在 js/app.js 的 renderVals。 -->
+<div class="hp-scrim" data-state="{{ hpState }}" onClick="{{ onHpClose }}" style="display:{{ hpScrimDisplay }}"></div>
+<sc-if value="{{ hpMobOpen }}"><style>.dock{display:none!important}body{overflow:hidden}</style></sc-if>
+<section class="hp-panel" data-state="{{ hpState }}" style="bottom:{{ hpPanelBottom }}" role="dialog" aria-label="小幫手">
+  <div class="hp-head">
+    <div class="hp-grab"></div>
+    <div class="hp-hrow">
+      <div class="hp-ava"><img src="{{ hpAva }}" referrerpolicy="no-referrer" alt="" onerror="{{ onImgErr }}" data-fb="icon"><i></i></div>
+      <div class="hp-ht"><b>SEKAI 小幫手</b><span>{{ hpStatus }}</span></div>
+      <button type="button" class="hp-hb" data-report="hp" title="回報問題" aria-label="回報問題"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h11l-1.5 4L16 12H5"></path></svg></button>
+      <button type="button" class="hp-hb" onClick="{{ onHpExpand }}" title="開啟完整頁面" aria-label="開啟完整頁面"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-8 8M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"></path></svg></button>
+      <button type="button" class="hp-hb" onClick="{{ onHpClose }}" title="關閉" aria-label="關閉"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+    <div class="hp-tabs" role="tablist"><span class="ind" style="transform:translateX({{ hpTabX }})"></span>
+      <sc-for list="{{ hpTabs }}" as="t" hint-placeholder-count="3"><button type="button" role="tab" class="hp-tab {{ t.cls }}" aria-selected="{{ t.on }}" onClick="{{ onHpTab }}" data-v="{{ t.v }}">{{ t.n }}<sc-if value="{{ t.dot }}"><i></i></sc-if></button></sc-for>
+    </div>
+  </div>
+
+  <!-- 小幫手 -->
+  <sc-if value="{{ hpIsBot }}">
+  <div class="hp-body" aria-live="polite">
+    <sc-for list="{{ hpBotMsgs }}" as="m" hint-placeholder-count="2">
+      <div class="hp-row {{ m.cls }}">
+        <sc-if value="{{ m.bot }}"><div class="hp-mini"><img src="{{ hpAva }}" referrerpolicy="no-referrer" alt="" onerror="{{ onImgErr }}" data-fb="icon"></div></sc-if>
+        <div class="hp-col">
+          <div class="hp-bub">{{ m.text }}</div>
+          <sc-if value="{{ m.hasActs }}"><div class="hp-acts"><sc-for list="{{ m.acts }}" as="a" hint-placeholder-count="3"><button type="button" class="hp-act" onClick="{{ onHpAct }}" data-k="{{ a.k }}" data-a="{{ a.a }}">{{ a.l }}</button></sc-for></div></sc-if>
+          <span class="hp-time">{{ m.t }}</span>
+        </div>
+      </div>
+    </sc-for>
+    <sc-if value="{{ hpTyping }}"><div class="hp-row"><div class="hp-mini"><img src="{{ hpAva }}" referrerpolicy="no-referrer" alt="" onerror="{{ onImgErr }}" data-fb="icon"></div><div class="hp-typing" aria-label="正在輸入"><span></span><span></span><span></span></div></div></sc-if>
+  </div>
+  <div class="hp-sugg"><sc-for list="{{ hpSugg }}" as="a" hint-placeholder-count="4"><button type="button" class="hp-act" onClick="{{ onHpAct }}" data-k="{{ a.k }}" data-a="{{ a.a }}">{{ a.l }}</button></sc-for><button type="button" class="hp-act" onClick="{{ onHpReset }}" style="color:var(--text-3);border-color:var(--border)">重新開始</button></div>
+  <div class="hp-comp">
+    <textarea class="hp-input" rows="1" value="{{ hpText }}" onInput="{{ onHpInput }}" onKeyDown="{{ onHpKey }}" placeholder="問我任何事：現在的榜線、跑哪首最快、功能在哪…" aria-label="輸入問題" maxlength="300"></textarea>
+    <button type="button" class="hp-send" onClick="{{ onHpSend }}" disabled="{{ hpCantSend }}" aria-label="送出"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"></path></svg></button>
+  </div>
+  </sc-if>
+
+  <!-- AI 助手 -->
+  <sc-if value="{{ hpIsAi }}">
+  <div class="hp-body" aria-live="polite">
+    <sc-if value="{{ hpAiNeedLogin }}">
+      <div class="hp-card"><div class="hp-big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4z"></path><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"></path></svg></div>
+        <b>登入後就能問 AI 助手</b><p>它會自己查站上的榜線、卡池、你的卡和教學再回答，也能一次幫你規劃跑榜與抽卡。帳號核准後每天 20 次。</p>
+        <div class="hp-acts"><sc-for list="{{ hpLoginActs }}" as="a" hint-placeholder-count="2"><button type="button" class="hp-act" onClick="{{ onHpAct }}" data-k="{{ a.k }}" data-a="{{ a.a }}">{{ a.l }}</button></sc-for></div></div>
+    </sc-if>
+    <sc-if value="{{ hpAiPending }}">
+      <div class="hp-card"><div class="hp-big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg></div>
+        <b>帳號審核中</b><p>管理員核准後就能用 AI 助手。等待期間小幫手照樣能回答；有急事可以到「留言」問 omega。</p>
+        <div class="hp-acts"><button type="button" class="hp-act" onClick="{{ onHpTab }}" data-v="msg">留言給 omega</button></div></div>
+    </sc-if>
+    <sc-if value="{{ hpAiOk }}">
+      <div class="hp-bar"><span>{{ hpAiQuota }}</span><button type="button" onClick="{{ onHpAiNew }}">新對話</button></div>
+      <sc-if value="{{ hpAiEmpty }}">
+        <div class="hp-card"><div class="hp-big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4z"></path></svg></div>
+          <b>想問什麼？</b><p>直接用講的：「我要衝 T1000，還要跑多久？」「接下來該抽哪些池？」它會自己去查資料。</p>
+          <div class="hp-acts"><sc-for list="{{ hpAiStarters }}" as="a" hint-placeholder-count="3"><button type="button" class="hp-act" onClick="{{ onHpAct }}" data-k="{{ a.k }}" data-a="{{ a.a }}">{{ a.l }}</button></sc-for></div></div>
+      </sc-if>
+      <sc-for list="{{ hpAiBubbles }}" as="b" hint-placeholder-count="2">
+        <sc-if value="{{ b.tool }}"><div class="hp-row" style="padding-left:36px"><span class="hp-tool {{ b.cls }}"><sc-if value="{{ b.live }}"><span class="spin"></span></sc-if>{{ b.toolText }}</span></div></sc-if>
+        <sc-if value="{{ b.me }}"><div class="hp-row me"><div class="hp-col"><div class="hp-bub">{{ b.text }}</div></div></div></sc-if>
+        <sc-if value="{{ b.ai }}"><div class="hp-row"><div class="hp-mini"><img src="{{ hpAva }}" referrerpolicy="no-referrer" alt="" onerror="{{ onImgErr }}" data-fb="icon"></div><div class="hp-col"><div class="hp-bub" style="white-space:normal">{{ b.node }}</div></div></div></sc-if>
+      </sc-for>
+      <sc-if value="{{ hpAiBusy }}"><div class="hp-row"><div class="hp-mini"><img src="{{ hpAva }}" referrerpolicy="no-referrer" alt="" onerror="{{ onImgErr }}" data-fb="icon"></div><div class="hp-typing" aria-label="AI 助手思考中"><span></span><span></span><span></span></div></div></sc-if>
+      <sc-if value="{{ hpAiErr }}"><div class="hp-note" style="color:#d33">{{ hpAiErr }}</div></sc-if>
+    </sc-if>
+  </div>
+  <sc-if value="{{ hpAiOk }}">
+  <div class="hp-comp">
+    <textarea class="hp-input" rows="1" value="{{ hpAiText }}" onInput="{{ onHpAiInput }}" onKeyDown="{{ onHpAiKey }}" placeholder="問 AI 助手（用 1 次額度）" aria-label="問 AI 助手" maxlength="2000"></textarea>
+    <button type="button" class="hp-send" onClick="{{ onHpAiSend }}" disabled="{{ hpAiCantSend }}" aria-label="送出"><sc-if value="{{ hpAiSendSpin }}"><span class="spin"></span></sc-if><sc-if value="{{ hpAiSendIcon }}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"></path></svg></sc-if></button>
+  </div>
+  </sc-if>
+  </sc-if>
+
+  <!-- 留言給 omega -->
+  <sc-if value="{{ hpIsMsg }}">
+  <div class="hp-body" aria-live="polite">
+    <sc-if value="{{ hpMsgNeedLogin }}">
+      <div class="hp-card"><div class="hp-big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v10H8l-4 4z"></path></svg></div>
+        <b>登入後留言給 omega</b><p>功能建議、問題回報、資料有誤都歡迎。登入是為了讓 omega 的回覆能送到你這裡（只有你和 omega 看得到）。</p>
+        <div class="hp-acts"><sc-for list="{{ hpLoginActs }}" as="a" hint-placeholder-count="2"><button type="button" class="hp-act" onClick="{{ onHpAct }}" data-k="{{ a.k }}" data-a="{{ a.a }}">{{ a.l }}</button></sc-for><button type="button" class="hp-act" onClick="{{ onHpAct }}" data-k="go" data-a="qa">看公開的提問所</button></div></div>
+    </sc-if>
+    <sc-if value="{{ hpMsgOk }}">
+      <sc-if value="{{ hpInList }}">
+        <sc-if value="{{ hpHasThreads }}"><button type="button" class="hp-new" onClick="{{ onHpNewMsg }}">＋ 寫一則新留言</button></sc-if>
+        <sc-if value="{{ hpThLoading }}"><div class="hp-note">讀取中…</div></sc-if>
+        <sc-for list="{{ hpThreadsList }}" as="t" hint-placeholder-count="3">
+          <button type="button" class="hp-th" onClick="{{ onHpThOpen }}" data-id="{{ t.id }}"><span style="flex:1;min-width:0"><b>{{ t.title }}</b><small><span style="color:{{ t.stC }};font-weight:800">{{ t.st }}</span> · {{ t.ago }}<sc-if value="{{ t.by }}"> · {{ t.by }}</sc-if></small></span><sc-if value="{{ t.unread }}"><i></i></sc-if></button>
+        </sc-for>
+        <sc-if value="{{ hpComposeOn }}"><div class="hp-row"><div class="hp-mini"><img src="{{ hpAva }}" referrerpolicy="no-referrer" alt="" onerror="{{ onImgErr }}" data-fb="icon"></div><div class="hp-col"><div class="hp-bub">想跟 omega 說什麼？先在下面選個分類，再描述一下狀況。會自動附上你在哪一頁，方便 omega 找問題。</div></div></div></sc-if>
+      </sc-if>
+      <sc-if value="{{ hpInThread }}">
+        <div class="hp-back"><button type="button" onClick="{{ onHpThBack }}" aria-label="返回列表"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg></button><span style="min-width:0"><b>{{ hpThTitle }}</b><small>{{ hpThSub }}</small></span></div>
+        <sc-if value="{{ hpPostsLoading }}"><div class="hp-row"><div class="hp-typing"><span></span><span></span><span></span></div></div></sc-if>
+        <sc-for list="{{ hpPosts }}" as="p" hint-placeholder-count="2">
+          <div class="hp-row {{ p.cls }}"><div class="hp-col"><span class="hp-who">{{ p.who }}<sc-if value="{{ p.badge }}"><em>✓</em></sc-if></span><div class="hp-bub">{{ p.text }}</div><span class="hp-time">{{ p.t }}</span></div></div>
+        </sc-for>
+        <sc-if value="{{ hpWaitNote }}"><div class="hp-note">{{ hpWaitNote }}</div></sc-if>
+      </sc-if>
+    </sc-if>
+  </div>
+  <sc-if value="{{ hpMsgOk }}">
+    <sc-if value="{{ hpMsgErr }}"><div class="hp-err">{{ hpMsgErr }}</div></sc-if>
+    <sc-if value="{{ hpComposeOn }}">
+      <sc-if value="{{ hpShowCats }}"><div class="hp-cats"><sc-for list="{{ hpCats }}" as="c" hint-placeholder-count="4"><button type="button" class="hp-cat {{ c.cls }}" onClick="{{ onHpAct }}" data-k="cat" data-a="{{ c.v }}">{{ c.n }}</button></sc-for></div></sc-if>
+      <div class="hp-comp">
+        <textarea class="hp-input" rows="2" value="{{ hpMsgText }}" onInput="{{ onHpMsgInput }}" onKeyDown="{{ onHpMsgKey }}" placeholder="{{ hpMsgPh }}" aria-label="留言內容" maxlength="4000"></textarea>
+        <button type="button" class="hp-send" onClick="{{ onHpMsgSend }}" disabled="{{ hpMsgCantSend }}" aria-label="送出"><sc-if value="{{ hpSending }}"><span class="spin"></span></sc-if><sc-if value="{{ hpNotSending }}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"></path></svg></sc-if></button>
+      </div>
+    </sc-if>
+  </sc-if>
+  </sc-if>
+</section>

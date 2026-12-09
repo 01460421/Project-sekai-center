@@ -244,7 +244,8 @@
     <!-- 卡片圖鑑 -->
     <sc-if value="{{ isCards }}">
       <div class="lnav" data-lnav="cards"></div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,128px),1fr));gap:11px">
+      <!-- 分段渲染：展開超過 144 張時只畫畫面附近的幾排，上下 padding 撐住其餘的高度（js/pg-db.js 的 cdWin） -->
+      <div id="cdGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,128px),1fr));gap:11px;padding-top:{{ cdPadT }};padding-bottom:{{ cdPadB }}">
         <sc-for list="{{ cdRows }}" as="c" hint-placeholder-count="12">
           <div class="cv-card" onClick="{{ onDbPick }}" data-kind="card" data-id="{{ c.id }}" data-num="1" title="{{ c.name }}" style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);cursor:pointer;overflow:hidden;transition:transform .18s,box-shadow .18s;border-bottom:3px solid {{ c.color }}">
             <div style="position:relative;aspect-ratio:1;background:var(--card-2)">
