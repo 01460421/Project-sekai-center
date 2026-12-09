@@ -19826,5 +19826,9 @@
 "填綜合力與技能，分數與計算中心一致": "Team power and skills affect score, matching the calculator",
 "評級、曲線、Fast/Late、技能紀錄，可存圖分享": "Results screen with grade, score curve, Fast/Late and skill log",
 "介面 0 等於內部 −400ms，舊設定自動換算": "Latency 0 now equals −400 ms; old settings convert automatically",
-"關掉自動演奏就能用手指十指同時實際打。全螢幕隱藏網站介面，長按或兩指才暫停。電腦用一排 12 鍵或滑鼠就能打，按鍵可改。依螢幕比例重排、避開瀏海，iPhone 改用仿全螢幕。填綜合力與技能，分數與計算中心一致。評級、曲線、Fast/Late、技能紀錄，可存圖分享。介面 0 等於內部 −400ms，舊設定自動換算。": "Play with up to 10 fingers when autoplay is off. Fullscreen play layer hides site UI; pause needs long press or two fingers. Play with a row of 12 keys or the mouse; keys are remappable. Fullscreen fits any screen and avoids the notch. Team power and skills affect score, matching the calculator. Results screen with grade, score curve, Fast/Late and skill log. Latency 0 now equals −400 ms; old settings convert automatically."
+"關掉自動演奏就能用手指十指同時實際打。全螢幕隱藏網站介面，長按或兩指才暫停。電腦用一排 12 鍵或滑鼠就能打，按鍵可改。依螢幕比例重排、避開瀏海，iPhone 改用仿全螢幕。填綜合力與技能，分數與計算中心一致。評級、曲線、Fast/Late、技能紀錄，可存圖分享。介面 0 等於內部 −400ms，舊設定自動換算。": "Play with up to 10 fingers when autoplay is off. Fullscreen play layer hides site UI; pause needs long press or two fingers. Play with a row of 12 keys or the mouse; keys are remappable. Fullscreen fits any screen and avoids the notch. Team power and skills affect score, matching the calculator. Results screen with grade, score curve, Fast/Late and skill log. Latency 0 now equals −400 ms; old settings convert automatically.",
+"譜面模擬器平板適配": "Chart simulator tablet layout",
+"iPad 等平板橫拿時軌道不再過寬，雙手好打": "Lanes no longer too wide on tablets in landscape",
+"大螢幕結算置中、圖表與設定面板限寬": "Results and settings lay out better on large screens",
+"iPad 等平板橫拿時軌道不再過寬，雙手好打。大螢幕結算置中、圖表與設定面板限寬。": "Lanes no longer too wide on tablets in landscape. Results and settings lay out better on large screens."
 }

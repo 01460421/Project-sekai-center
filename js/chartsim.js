@@ -584,7 +584,9 @@ export function mountChartSim(root, ctx) {
     if (shell) { const cs = getComputedStyle(shell.probe), f = v => (parseFloat(v) || 0) * dpr; sa = { t: f(cs.paddingTop), r: f(cs.paddingRight), b: f(cs.paddingBottom), l: f(cs.paddingLeft) }; }
     const judgeY = shell ? Math.min(H * S.judgeY / 100, H - sa.b - 30 * dpr) : H * S.judgeY / 100, topY = shell ? Math.max(H * S.topY / 100, sa.t + 6 * dpr) : H * S.topY / 100;
     const avail = W - sa.l - sa.r, k = shell ? clamp(W / H * 1.05, 1.7, 2.8) : 1.7;
-    const lu = Math.min(avail * .94, (judgeY - topY) * k) * S.laneW / 100 / 12;
+    /* 平板（短邊 600px 以上、接近 4:3）：軌道總寬另設上限（860px 與短邊的 1.02 倍取小），橫拿時才不會寬到雙手顧不到兩邊 */
+    const minSide = Math.min(W, H) / dpr, tabCap = minSide >= 600 ? Math.min(860, minSide * 1.02) * dpr : Infinity;
+    const lu = Math.min(avail * .94, (judgeY - topY) * k, tabCap) * S.laneW / 100 / 12;
     const zFar = 1 - clamp(S.persp / 100, 0, .95) * .93, flat = zFar > .995;
     const yv = flat ? 0 : (topY - judgeY * zFar) / (1 - zFar);
     G = { cx: sa.l + avail / 2, sa, judgeY, topY, lu, zFar, lnz: Math.log(zFar), flat, yv, noteH: lu * .5 * S.noteH / 100 };
