@@ -19,6 +19,8 @@
       <button type="button" onClick="{{ onSongClose }}" aria-label="關閉" class="db-pick-ib db-pick-x"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
     </div>
   </div>
+  <!-- 手機：詳情分頁（概要／資料／相關），js/mobdb.js 處理；桌機不顯示、全部攤開 -->
+  <div class="md-tabs" role="tablist" aria-label="詳情分頁"><button type="button" role="tab" data-mt="sum">概要</button><button type="button" role="tab" data-mt="info">資料</button><button type="button" role="tab" data-mt="more">相關</button></div>
   <sc-if value="{{ songDetailData.pos }}">
     <div class="db-nav" style="margin:-2px 0 12px">
       <button type="button" onClick="{{ onSongStep }}" data-d="-1" aria-label="上一首" title="上一首（←）" class="db-pick-ib">‹</button>
@@ -27,18 +29,18 @@
     </div>
   </sc-if>
   <sc-if value="{{ songDetailData.hasCredits }}">
-    <div class="sg-cr">
+    <div class="sg-cr" data-mts="info">
       <sc-for list="{{ songDetailData.credits }}" as="r" hint-placeholder-count="6">
         <div style="grid-column:{{ r.col }}"><span>{{ r.l }}</span><span>{{ r.v }}</span></div>
       </sc-for>
     </div>
   </sc-if>
-  <div class="modal-related"><span class="mr-h">相關</span>
+  <div class="modal-related" data-mts="more"><span class="mr-h">相關</span>
     <button type="button" onClick="{{ onSongChart }}" data-id="{{ songDetailData.id }}" data-d="{{ songDetailData.chartD }}" class="rel-btn">看譜面 →</button>
     <button type="button" onClick="{{ onSongCalc }}" data-id="{{ songDetailData.id }}" title="到計算中心用這首歌算活動 P" class="rel-btn">算活動 P →</button>
     <sc-for list="{{ songDetailData.related }}" as="r" hint-placeholder-count="2"><button type="button" onClick="{{ onDbRelated }}" data-p="{{ r.p }}" data-patch="{{ r.patchJson }}" class="rel-btn">{{ r.n }} →</button></sc-for>
   </div>
-  <div class="sg-dg" style="grid-template-columns:{{ songDetailData.diffCols }}">
+  <div class="sg-dg" data-mts="sum" style="grid-template-columns:{{ songDetailData.diffCols }}">
     <sc-for list="{{ songDetailData.diffs }}" as="d" hint-placeholder-count="5">
       <div class="sg-df" role="button" tabindex="0" onClick="{{ onSongChart }}" data-id="{{ songDetailData.id }}" data-d="{{ d.k }}" title="{{ d.tip }}">
         <div style="color:{{ d.c }}"><sc-if value="{{ d.nic }}"><img src="{{ d.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer"></sc-if>{{ d.n }}</div>
@@ -48,10 +50,10 @@
       </div>
     </sc-for>
   </div>
-  <div class="ol-row"><button type="button" class="ol-tg" onClick="{{ onOlv }}" aria-pressed="{{ olvOn }}" title="改顯示日服新制的官方等級（含 +）；跟定數（小數）不同">官方等級（含 +，日服新制）</button></div>
-  <sc-if value="{{ olvNote }}"><p class="ol-note">{{ olvNote }}</p></sc-if>
-  <sc-if value="{{ songDetailData.cstSrc }}"><p class="sg-src">{{ songDetailData.cstSrc }} <span lang="ja">{{ songDetailData.cstName }}</span><button type="button" onClick="{{ onDbRelated }}" data-p="b30" data-patch="{}" aria-label="定數說明（B30 產生器）">?</button></p></sc-if>
-  <button type="button" onClick="{{ onPlaySong }}" data-abn="{{ songDetailData.abn }}" class="sg-play"><svg viewBox="0 0 24 24" width="15" height="15" fill="#fff"><path d="M8 5v14l11-7z"></path></svg>播放</button>
-  <button type="button" onClick="{{ onQueueAdd }}" data-id="{{ songDetailData.id }}" class="sg-q">＋ 加入播放清單</button>
-  <sc-tpl src="templates/song-more.html?v=34b4d22d83"></sc-tpl>
+  <div class="ol-row" data-mts="sum"><button type="button" class="ol-tg" onClick="{{ onOlv }}" aria-pressed="{{ olvOn }}" title="改顯示日服新制的官方等級（含 +）；跟定數（小數）不同">官方等級（含 +，日服新制）</button></div>
+  <sc-if value="{{ olvNote }}"><p class="ol-note" data-mts="sum">{{ olvNote }}</p></sc-if>
+  <sc-if value="{{ songDetailData.cstSrc }}"><p class="sg-src" data-mts="sum">{{ songDetailData.cstSrc }} <span lang="ja">{{ songDetailData.cstName }}</span><button type="button" onClick="{{ onDbRelated }}" data-p="b30" data-patch="{}" aria-label="定數說明（B30 產生器）">?</button></p></sc-if>
+  <button type="button" onClick="{{ onPlaySong }}" data-abn="{{ songDetailData.abn }}" class="sg-play" data-mts="sum"><svg viewBox="0 0 24 24" width="15" height="15" fill="#fff"><path d="M8 5v14l11-7z"></path></svg>播放</button>
+  <button type="button" onClick="{{ onQueueAdd }}" data-id="{{ songDetailData.id }}" class="sg-q" data-mts="sum">＋ 加入播放清單</button>
+  <div data-mts="more"><sc-tpl src="templates/song-more.html?v=34b4d22d83"></sc-tpl></div>
 </div>

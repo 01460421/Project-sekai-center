@@ -43,6 +43,20 @@ const toS = x => { if (!TS || !x || !HAN.test(x)) return ''; let o = ''; for (co
 const loose = r => (SS && SS.loose ? SS.loose(r) : String(r || ''));
 const F = t => { const n = norm(t); return [n, toS(n)]; };   // 一個欄位：[正規化, 簡體版（沒有漢字就是空字串）]
 
+/* ---------- 等級搜尋 ----------
+   「29+」「Lv31+」：官方等級（日服 v7.2.0 新制，含 +；js/offlv.js，第一次搜才載）＝ 29+ 的 EXPERT／MASTER／APPEND 譜面；
+   「Lv31」（要打 Lv）：遊戲內等級 31（歌曲清單開著官方等級時照官方等級）。單打數字照舊是找曲名（「8.32」「25時」） */
+const LV_D = [['expert', 'EXPERT'], ['master', 'MASTER'], ['append', 'APPEND']];
+let olvWait = 0;
+function lvQ(raw) {
+  let t = String(raw == null ? '' : raw); try { t = t.normalize('NFKC'); } catch (e) {}
+  const m = /^(?:(lv)\.?\s*)?(\d{1,2})\s*(\+)?$/i.exec(t.trim());
+  if (!m || (!m[1] && !m[3])) return null;
+  const n = +m[2]; if (n < 5 || n > 40) return null;
+  return { n, plus: !!m[3], v: n + (m[3] ? 0.5 : 0), t: n + (m[3] ? '+' : '') };
+}
+const lvGo = L => () => APP.go('songs', { patch: L.plus ? { sq: L.t, sp: 1, slv0: '', slv1: '' } : { sq: '', slv0: String(L.n), slv1: String(L.n), sdf: 'all', sp: 1 } });
+
 /* ---------- 比對與計分 ---------- */
 function mkQ(raw) {
   let nf = String(raw || '').trim();
@@ -426,6 +440,7 @@ const DROP_TAGS = new Set(['前往', '角色', '歌曲', '活動']);
 const TAG_G = { '指令': 'cmd', '卡池': 'gacha', '選曲': 'epsong', '教學': 'tut', '預設': 'preset' };
 function moreTarget(g, q, list) {
   const A = APP;
+  if (g === 'song' && lvQ(q)) return lvGo(lvQ(q));
   if (g === 'song') return () => A.go('songs', { patch: { sq: q, sp: 1 } });
   if (g === 'card') return () => A.go('cards', { patch: { dbq: q } });
   if (g === 'char') return () => A.go('chars', { patch: { dbq: q } });
@@ -497,6 +512,26 @@ function compute(app, orig, q) {
     put('page', sc, ROW.page, it);
   });
   lap('p');
+  // 2.5) 等級搜尋（「29+」「Lv31+」「Lv31」）：符合的譜面排在歌曲組最前面，另給一列「在歌曲清單看全部」
+  const LQ = lvQ(q);
+  if (LQ) {
+    const O = A._olv || null;
+    if (LQ.plus && !O) {
+      if (!olvWait && A.olvMod) { olvWait = 1; Promise.resolve(A.olvMod()).then(() => { olvWait = 0; bump(''); }, () => { olvWait = 0; }); }
+      put('guide', 59, { tag: '建議', tagBg: '#2fbf8f', main: '載入官方等級（日服新制，含 +）…', sub: '找官方等級 ' + LQ.t + ' 的譜面', run: lvGo(LQ) });
+    } else {
+      const useO = !!(O && (LQ.plus || s.olv)), lvOf = (x, d) => useO ? O.key(O.get(x.id, d, x.lv[d])) : +x.lv[d], shown = (x, d) => useO ? O.get(x.id, d, x.lv[d]) : x.lv[d];
+      let n = 0;
+      (s.songs || []).forEach(x => {
+        if (!x.lv) return;
+        const hit = LV_D.filter(([d]) => x.lv[d] != null && lvOf(x, d) === LQ.v); if (!hit.length) return;
+        n++;
+        const sub = hit.map(([d, nm]) => nm + ' ' + shown(x, d)).join('・') + (x.composer ? ' · ' + x.composer : '') + (x.jp ? '・日服' : '');
+        put('song', 46, { tag: '歌曲', tagBg: '#8a5cd0', main: x.title, sub, run: () => openSong(x.id) });
+      });
+      put('guide', 59, { tag: '建議', tagBg: '#2fbf8f', main: '在歌曲清單看' + (useO ? '官方等級 ' : '等級 ') + LQ.t + ' 的全部譜面（' + n + ' 首）', sub: useO ? '官方等級：日服 v7.2.0 新制（含 +），跟定數不同' : '遊戲內等級（EXPERT／MASTER／APPEND）', run: lvGo(LQ) });
+    }
+  }
   // 3) 歌曲（js/songsearch.js 的比對：譯名、英文名、暱稱、羅馬拼音）
   const qq = SS ? SS.query(q) : null;
   songIx().forEach(it => {
