@@ -720,7 +720,7 @@ html.nb-home .hm-rank{display:none}
 @media (max-width:900px){:root.amp-on:not(.sw-no-amp) .amp-mini.idle:not(.disc){display:none!important}}
 /* 七顆時每顆平分寬度（最寬 54px），選取膠囊跟著同一個寬度滑 */
 :root.amp-on:not(.sw-no-amp) .dock-bar{--dbw:min(54px,calc((100vw - 38px) / 7))}
-:root.amp-on:not(.sw-no-amp) .dock-bar button{width:var(--dbw)!important;flex:none!important}
+:root.amp-on:not(.sw-no-amp) .dock-bar :is(button,a){width:var(--dbw)!important;min-width:0!important;flex:none!important}
 :root.amp-on:not(.sw-no-amp) .dock-bar::before{width:var(--dbw);transform:translateX(calc(var(--dock-i,0) * (var(--dbw) + 2px)))}
 /* 側欄與底部導覽改成 <a href>（Ctrl／中鍵開新分頁、右鍵複製連結）：不要連結底線、點按不閃藍框 */
 .side-nav a[data-p],.dock-bar a[data-p]{text-decoration:none!important;-webkit-tap-highlight-color:transparent}
