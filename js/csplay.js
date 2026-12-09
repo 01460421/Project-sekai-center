@@ -1,16 +1,39 @@
 /* ---------- 全模擬譜面預覽的「遊玩模式」（關掉 AUTO 按播放才載：js/chartsim.js 的 startGame） ----------
    用手指（Pointer Events，多點、每個 pointerId 各自追蹤）、鍵盤（12 軌一排鍵，可在設定改）或滑鼠實際打。
-   ・觸點 → 軌道：用判定線上的軌道寬度換算（設定的「觸控軌道寬度」可微調），判定線上方「觸控區高度」以上的觸點不收；左右邊緣 14px 不收（避開系統的邊緣返回手勢）。
-   ・判定：Perfect／Great／Good／Bad（±50／100／150／200 ms，實際時間；倍速時照比例換成譜面時間），時間沿用延遲校正後的畫面時鐘。
-     點擊與長押起點：按下時吃「最早、還在時間窗內、軌道對得上」的一顆，一個觸點同時只吃一顆，所以同軌多指不會互搶。
-     Flick：按下（或按住長押）後移動超過門檻、方向相符才算；鍵盤按下就算。Trace：到時間時有手指在那一軌就算 Perfect。
-     長押：按住期間的中繼點（含看不到的半拍判定）有人按著就 Perfect；放開手指的時間判終點，按到終點以後一律 Perfect；中途放開再按回去可以接上。
+   ・觸點 → 軌道：預設「全螢幕寬度」— 整個螢幕寬（扣左右 14px 防返回手勢的保留區）平均分 12 軌；也可選「跟畫面軌道一致」（照判定線上的軌道寬，可微調）。
+     判定線上方「觸控區高度」以上的觸點不收。
+   ・時間：判定一律用輸入事件自己的 event.timeStamp（跟 performance.now 同一個時鐘）換成譜面時間，在 pointerdown 裡當下就判；
+     pointermove 用 getCoalescedEvents() 取得每個中間點與時間（Flick、Trace 用）。畫面效果下一格才畫。
+   ・判定窗（實際時間，倍速時照比例換成譜面時間）參考官方以 60fps 幀數換算：點擊 Perfect ±2.5 幀（41.7ms）、Great ±5（83.3）、Good ±6.5（108.3）、Bad ±7.5（125）；
+     Flick ±3.5／6.5／7.5／8.5 幀（58.3／108.3／125／141.7ms，官方較寬的數值查不到原表，近似）；Trace 只看手指在不在範圍內。
+     另有寬鬆（×1.25）／標準／嚴格（×0.8）三檔，以及「前後不對稱」（早按 ×1.15、晚按 ×0.85）。
+   ・選音符：時間窗內先選最早該打的，同時的再選離手指最近的；軌道邊界左右各寬容 0.3 軌（可調）。一隻手指同時只吃一顆；
+     兩指幾乎同時按在同一顆寬音符上時，第二指改吃同一時間、1.5 軌內的另一顆（和弦），不會空按。
+     Flick：按下（或按住長押）後移動超過門檻（0.25 軌寬或 16px 取大）、方向在 ±60° 內才算，時間以按下時間判（按住滑出的以滑出那一刻判）；鍵盤按下就算。
+     長押：按住期間的中繼點（含看不到的半拍判定）有人按著就 Perfect；手指滑到別軌仍算按住；中途放開 ≤ 100ms（可調）不算斷；
+     終點提早放開在 1 個 Good 窗內不扣，按到終點以後一律 Perfect；中途放開再按回去可以接上。
      Good 以下斷 combo。準確率：Perfect 100%、Great 75%、Good 50%、Bad 25%、Miss 0。
    ・防誤觸：遊玩時把畫布搬進蓋滿畫面的遊玩層（掛在 <body> 下），網站其他介面全部隱藏；全螢幕、鎖橫向、Wake Lock（可用時）；
      擋掉捲動、縮放、雙擊、長按選字與右鍵選單。暫停鈕要長按 0.5 秒或兩指同時點。
    用法：import { createGame } from '/js/csplay.js'; st.game = createGame(E); st.game.enter()（E 由 chartsim.js 提供） */
-const WIN = [[.05, 'perfect'], [.1, 'great'], [.15, 'good'], [.2, 'bad']];
-const BAD = .2, EDGE = 14, FLICK_PX = 26;
+/* 判定窗（秒）。「遊戲標準」照音符種類分開、早晚不對稱，數值是社群整理的 60fps 幀數（[早, 晚]，查不到原表的部分為近似）：
+     一般點擊／長押起點 Perfect 2.5／2.5 幀、Great 5／5、Good 6.5／6.5、Bad 7.5／7.5（≈ ±41.7／83.3／108.3／125ms）
+     關鍵點擊 Perfect 3.3／3.3 幀，其餘同一般（近似）
+     Flick Perfect 2.5／4、Great 5／8、Good 7.5／8、Bad 8.5／9；關鍵 Flick 的 Perfect 3.5／4（近似）
+     長押終點 Perfect 3.5／4、Great 6.5／8、Good 7.5／8、Bad 8.5／9；Trace 只看手指在不在，範圍取 Good 3.5～8 幀（近似）
+   「寬鬆」±60／100／130／160ms、「更寬鬆」±75／120／150／180ms（Flick、Trace、長押終點再寬 20%），「自訂」照寬鬆等比例縮放到指定的 Perfect 窗。 */
+const FR = a => a.map(([e, l]) => [e / 60, l / 60]);
+export const GAMEW = { tap: FR([[2.5, 2.5], [5, 5], [6.5, 6.5], [7.5, 7.5]]), crit: FR([[3.3, 3.3], [5, 5], [6.5, 6.5], [7.5, 7.5]]),
+  flick: FR([[2.5, 4], [5, 8], [7.5, 8], [8.5, 9]]), critFlick: FR([[3.5, 4], [5, 8], [7.5, 8], [8.5, 9]]), end: FR([[3.5, 4], [6.5, 8], [7.5, 8], [8.5, 9]]), trace: FR([[3.5, 4], [6.5, 8], [7.5, 8], [8.5, 9]]) };
+export const TIERS = { easy: [.06, .1, .13, .16], easier: [.075, .12, .15, .18] };
+/* 某種音符、某一側（早／晚）的四個窗 */
+export function winsOf(S, kind, early) {
+  const asym = S.judgeAsym ? (early ? 1.15 : .85) : 1;
+  if (S.judgeLv === 'game' || !S.judgeLv) return (GAMEW[kind] || GAMEW.tap).map(w => w[early ? 0 : 1] * asym);
+  const base = S.judgeLv === 'custom' ? TIERS.easy.map(w => w * (S.judgePerf || 60) / 60) : (TIERS[S.judgeLv] || TIERS.easy);
+  return base.map(w => w * asym * (kind === 'flick' || kind === 'critFlick' || kind === 'trace' || kind === 'end' ? 1.2 : 1));
+}
+const GW = ['perfect', 'great', 'good', 'bad'], EDGE = 14, HIST = .45, LAG = .2;   // LAG：主執行緒忙時觸控事件可能晚到，Miss 晚 0.2 秒才定案（判定仍照事件自己的時間）
 const GRADES = ['perfect', 'great', 'good', 'bad', 'miss'];
 const GNAME = { perfect: 'PERFECT', great: 'GREAT', good: 'GOOD', bad: 'BAD', miss: 'MISS' };
 const GCOL = { perfect: '#ffe46b', great: '#ff8fd8', good: '#6fe0ff', bad: '#8fa3ff', miss: '#b5b9c8' };
@@ -106,13 +129,14 @@ export function showResult(E, R, act) {
     '<div class="csr-head"><div><div class="csr-ttl" translate="no">' + esc(R.title) + '</div><div class="csr-sub">' + esc(R.diff) + (R.auto ? ' · 自動演奏' : '') + '</div></div><div class="csr-rank r' + R.rank + '">' + R.rank + '</div></div>' +
     '<div class="csr-score"><small>SCORE</small><b>' + fmtN(R.score) + '</b>' + badge + '</div>' +
     '<div class="csr-grid"><div class="csr-tbl">' + GRADES.map(g => '<span style="color:' + GCOL[g] + '">' + GNAME[g] + '</span><b>' + n[g] + '</b>').join('') +
-      '<span>MAX COMBO</span><b>' + n.max + '</b><span>準確率</span><b>' + R.acc.toFixed(2) + '%</b><span>FAST / LATE</span><b>' + n.early + ' / ' + n.late + '</b></div>' +
+      '<span>MAX COMBO</span><b>' + n.max + '</b><span>準確率</span><b>' + R.acc.toFixed(2) + '%</b><span>FAST / LATE</span><b>' + n.early + ' / ' + n.late + '</b>' + (R.cal && R.cal.n ? '<span>平均偏差</span><b>' + (R.cal.mean >= 0 ? '+' : '') + R.cal.mean.toFixed(1) + ' ms</b><span>標準差</span><b>' + R.cal.sd.toFixed(1) + ' ms</b>' : '') + '</div>' +
       '<div>' + histSvg(R.dts) + '<div class="csr-team">隊伍綜合力 <b>' + fmtN(R.power) + '</b>' + (R.power ? '' : '（沒填，分數為 0）') + '<br>技能 ' + R.team.cards.map((c, i) => (i ? '' : '隊長 ') + c.v + '%' + (c.t !== 'score' ? '（' + SKN[c.t] + '）' : '')).join('、') + '<br>理論分（全 Perfect）' + fmtN(R.theo) + '</div></div></div></div><div class="csr-r">' +
     '<div class="csr-sec">分數累積曲線</div>' + curveSvg(R) +
     '<div class="csr-sec">技能發動紀錄</div><ol class="csr-log">' + log + '</ol>' +
+    (R.cal && R.cal.sug != null && R.cal.sug !== R.cal.cur ? '<div class="csr-cal">' + F('建議延遲校正 {0} ms（目前 {1}，本局 Perfect／Great 平均偏{2} {3} ms）', (R.cal.sug > 0 ? '+' : '') + R.cal.sug, R.cal.cur, R.cal.bias > 0 ? '晚' : '早', Math.abs(R.cal.bias).toFixed(1)) + (R.cal.audio ? '' : '<small>' + '沒有音源時延遲校正不影響判定（只影響有音樂時的對齊）' + '</small>') + ' <button type="button" data-r="cal" data-v="' + R.cal.sug + '">' + '套用' + '</button></div>' : '') +
     '<p class="csr-note">評級：官方各等級的分數線本站拿不到，改用「這隊全 Perfect 理論分」的比例（S 90%、A 75%、B 60%、C 45%，近似）。</p></div></div>' +
     '<div class="csr-btns"><button type="button" class="p" data-r="retry">重來</button><button type="button" data-r="replay">看重播</button><button type="button" data-r="img">存成圖片</button><button type="button" data-r="exit">離開</button></div></div>';
-  box.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-r]'); if (!b) return; const a = b.dataset.r; if (a === 'img') saveImg(E, R); else { box.remove(); if (act[a]) act[a](); } });
+  box.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-r]'); if (!b) return; const a = b.dataset.r; if (a === 'img') saveImg(E, R); else if (a === 'cal') { if (act.applyOffset) act.applyOffset(+b.dataset.v); b.disabled = true; b.textContent = '已套用'; } else { box.remove(); if (act[a]) act[a](); } });
   E.stage.appendChild(box); try { box.querySelector('[data-r="retry"]').focus({ preventScroll: true }); } catch (e) {}
   return box;
 }
@@ -151,12 +175,39 @@ export function autoResult(E, act) {
 }
 const diffLabel = E => (E.st.diff ? E.st.diff.toUpperCase() : 'CUSTOM') + (E.st.level ? ' ' + E.st.level : '');
 
+/* ===================== 判定字與 combo（自繪：每級漸層＋深色描邊＋柔和外光，預先畫成離屏點陣快取，每格只貼圖） ===================== */
+const JCOL = { perfect: ['#fffbe0', '#ffd84a', '#ff9a1f', 'rgba(255,196,60,.8)'], great: ['#ffe6f6', '#ff92d9', '#cf4ead', 'rgba(255,120,210,.7)'],
+  good: ['#e2fbff', '#76e2ff', '#2b9ed6', 'rgba(90,210,255,.65)'], bad: ['#e8ebff', '#93a5ff', '#5862d2', 'rgba(140,150,255,.55)'], miss: ['#f3f4f8', '#b9bdcc', '#6d7186', 'rgba(0,0,0,0)'],
+  FAST: ['#e6f6ff', '#7fd0ff', '#3c97d8', 'rgba(110,190,255,.5)'], SLOW: ['#fff0e8', '#ffa07f', '#e0603c', 'rgba(255,140,100,.5)'] };
+const CCOL = { n: ['#ffffff', '#eef4ff', '#b9c8e6', 'rgba(127,240,255,.35)'], fc: ['#effcff', '#94e8ff', '#3db4e6', 'rgba(110,215,255,.6)'], ap: ['#fffbe0', '#ffd84a', '#f09a1a', 'rgba(255,205,80,.65)'] };
+const JFONT = px => '900 ' + px + 'px Archivo,"Noto Sans TC",system-ui,sans-serif', CFONT = px => '800 ' + px + 'px "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace';
+function sprite(txt, px, col, font) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'); x.font = font(px);
+  const w = Math.ceil(x.measureText(txt).width + px * .9), h = Math.ceil(px * 1.7); c.width = w; c.height = h;
+  x.font = font(px); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+  x.shadowColor = col[3]; x.shadowBlur = px * .4; x.lineWidth = px * .17; x.strokeStyle = 'rgba(8,12,28,.9)'; x.strokeText(txt, w / 2, h / 2);
+  x.shadowBlur = 0; const g = x.createLinearGradient(0, h * .22, 0, h * .78); g.addColorStop(0, col[0]); g.addColorStop(.5, col[1]); g.addColorStop(1, col[2]);
+  x.fillStyle = g; x.fillText(txt, w / 2, h / 2);
+  return { cv: c, w, h, adv: x.measureText(txt).width };
+}
+const easeOutBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+
 export function createGame(E) {
   const st = E.st, cv = E.cv;
-  let team = null, plan = [], theo = null, sc = null, hp = HP0, failed = false, dts = [], skBanner = null, resEl = null;
+  let team = null, plan = [], theo = null, sc = null, hp = HP0, failed = false, dts = [], offs = [], jlog = [], skBanner = null, resEl = null;
+  const lat = { down: [], proc: [], paint: [] }, pendPaint = [];   // 量測：事件→處理、處理耗時、事件→畫面
   let layer = null, uiEl = null, items = [], idx = 0, stats = null, t0 = 0, lastT = 0, finished = false, menu = null, res = null, lock = null, off = [];
   const ptrs = new Map();
   let jfx = null, tipUntil = 0;
+  const HUDC = { k: '' }, cfx = { t: 0, ring: 0, breakT: 0, breakN: 0, st: 'n' };
+  const rm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  function hudCache(jpx, cpx) {   // 字級改變（換尺寸、設定）才重畫一次
+    const k = jpx + '|' + cpx; if (HUDC.k === k) return HUDC; HUDC.k = k;
+    HUDC.j = {}; for (const g of GRADES) HUDC.j[g] = sprite(GNAME[g], jpx, JCOL[g], JFONT);
+    HUDC.fs = { FAST: sprite('FAST', Math.round(jpx * .36), JCOL.FAST, JFONT), SLOW: sprite('SLOW', Math.round(jpx * .36), JCOL.SLOW, JFONT) };
+    HUDC.d = {}; for (const st0 in CCOL) { HUDC.d[st0] = []; for (let i = 0; i < 10; i++) HUDC.d[st0].push(sprite(String(i), cpx, CCOL[st0], CFONT)); HUDC['lab' + st0] = sprite('COMBO', Math.round(cpx * .3), CCOL[st0], JFONT); }
+    return HUDC;
+  }
   const S = () => E.S;
   const rate = () => S().rate || 1;
   const on = (el, ev, fn, opt) => { el.addEventListener(ev, fn, opt); off.push(() => el.removeEventListener(ev, fn, opt)); };
@@ -171,126 +222,196 @@ export function createGame(E) {
   }
   function build(from) {
     const D = E.D; t0 = from;
-    for (const sl of D.slides) { sl._hd = null; sl._end = null; }
+    for (const sl of D.slides) { sl._hd = null; sl._end = null; sl._rel = null; }
     items = buildItems(D);
     for (const it of items) { it.done = it.t < from - 1e-6; it.m = modeOf(it); if (it.n) it.n.j = it.done; if (it.end && it.sl && it.n) it.sl._end = it; }
     idx = 0; lastT = items.length ? items[items.length - 1].t : 0; finished = false;
     stats = { perfect: 0, great: 0, good: 0, bad: 0, miss: 0, combo: 0, max: 0, total: items.filter(i => !i.done).length, early: 0, late: 0 };
     team = teamOf(S()); plan = skillPlan(D, team, Math.random);
     const th = theory(D, team, plan, st.level); theo = th; sc = scorer(D, team, plan, st.level, th.sumW);
-    hp = HP0; failed = false; dts = []; skBanner = null;
+    hp = HP0; failed = false; dts = []; offs = []; jlog = []; skBanner = null; lat.down.length = lat.proc.length = lat.paint.length = 0; pendPaint.length = 0;
     jfx = null; ptrs.clear();
   }
   const laneRange = (it, t) => {
     if (it.sl && (it.m === 'tick' || it.m === 'release')) { const p = E.lanesAt(it.sl, E.D.T.s2t(t)); return p; }
     return [it.u, it.u + it.w];
   };
-  const tol = () => .45;
-  const inRange = (u, r) => u != null && u >= r[0] - tol() && u <= r[1] + tol();
-  const anyIn = r => { for (const p of ptrs.values()) if (inRange(p.u, r)) return p; return null; };
+  /* 判定窗（秒，實際時間）：種類 × 寬鬆度 × 前後不對稱 */
+  const winOf = (kind, early) => winsOf(S(), kind, early);
+  const kindOf = it => it.k === 'flick' ? (it.c ? 'critFlick' : 'flick') : it.k === 'trace' ? 'trace' : it.end ? 'end' : it.c ? 'crit' : 'tap';
+  const maxEarly = kind => (winOf(kind, true)[3] + .0002) * rate(), maxLate = kind => (winOf(kind, false)[3] + .0002) * rate();
+  const MAXW = () => Math.max(maxEarly('critFlick'), maxEarly('flick'), maxEarly('crit'), maxEarly('tap'));
+  const gradeOf = (kind, dtChart) => { const real = dtChart / rate(), W = winOf(kind, real < 0), a = Math.abs(real); for (let i = 0; i < 4; i++) if (a <= W[i] + .0002) return GW[i]; /* 邊界含 0.2ms 容差（時間換算的捨入） */ return 'miss'; };
+  const tol = () => S().laneTol;
+  const dist = (u, r) => u == null ? 99 : Math.max(0, r[0] - u, u - r[1]);
+  const inRange = (u, r, extra) => dist(u, r) <= tol() + (extra || 0);
+  /* 手指最近 0.45 秒的軌跡（含 coalesced 的中間點）：Trace 看「這段時間有沒有在範圍內」 */
+  const wasIn = (r, ta, tb) => { for (const p of ptrs.values()) { if (inRange(p.u, r) && ta <= tb) return p; for (const h of p.hist) if (h[0] >= ta && h[0] <= tb && inRange(h[1], r)) return p; } return null; };
+  const anyIn = (r, extra) => { for (const p of ptrs.values()) if (!p.flicked && inRange(p.u, r, extra)) return p; return null; };   // 滑過 Flick 的手指不再被當成按住長押
 
   function judge(it, dt, force) {
     if (it.done) return;
     it.done = true; if (it.n) it.n.j = true;
-    const a = Math.abs(dt / rate());
-    let g = force || 'miss';
-    if (!force) for (const [w, n] of WIN) if (a <= w) { g = n; break; }
-    if (!force && g !== 'perfect' && g !== 'miss') dts.push(Math.round(dt / rate() * 1000));
+    let g = force || gradeOf(kindOf(it), dt);
+    if (!force && g !== 'miss') { const ms = dt / rate() * 1000; dts.push(Math.round(ms)); if (g === 'perfect' || g === 'great') offs.push(ms); }
     const sk = sc.skillAt(it.t);
     if (sk && sk.type === 'judge' && (g === 'great' || g === 'good')) g = 'perfect';   // 判定強化：Great／Good 算 Perfect
-    stats[g]++; sc.add(it, g);
+    stats[g]++; sc.add(it, g); jlog.push([+it.t.toFixed(3), it.k, it.u != null ? it.u : -1, g, force ? null : +(dt / rate() * 1000).toFixed(1)]);
     if (g === 'miss') hp -= it.k === 'hid' || it.k === 'tick' || it.k === 'trace' ? 10 : 40; else if (g === 'bad') hp -= 20;
     if (hp <= 0) { hp = 0; if (!S().noDie && !failed) { failed = true; setTimeout(finish, 0); } }
+    const prevC = stats.combo;
     if (g === 'perfect' || g === 'great') { stats.combo++; if (stats.combo > stats.max) stats.max = stats.combo; } else stats.combo = 0;
+    { const tn = performance.now(); if (stats.combo > prevC) { cfx.t = tn; if (stats.combo % 50 === 0) cfx.ring = tn; } else if (prevC >= 2 && !stats.combo) { cfx.breakT = tn; cfx.breakN = prevC; cfx.breakSt = cfx.st; } }
+    if (S().vib && g !== 'miss' && it.k !== 'hid' && it.k !== 'tick' && navigator.vibrate) { try { navigator.vibrate(it.k === 'flick' ? 15 : 8); } catch (e) {} }   // 打擊時震動（Android 等支援的裝置）
     if (g !== 'perfect' && g !== 'miss' && !force) { if (dt < 0) stats.early++; else stats.late++; }
     if (g !== 'miss') {
       const r = it.k === 'hid' ? laneRange(it, it.t) : [it.u, it.u + it.w];
-      if (S().fx && it.k !== 'hid') E.hitFx({ u: r[0], w: r[1] - r[0], k: it.end && it.k === 'slide' ? 'end' : it.k, c: it.c, dir: it.dir });
-      if (S().playSnd && it.k !== 'hid') E.sound(it.k === 'flick' ? 'flick' : it.k === 'tick' ? 'tick' : it.c ? 'crit' : 'tap', it.k === 'trace' ? .55 : 1);
+      /* 判定成立的當下就出聲（節點已預建）；Miss 不出聲。音色照音符種類：一般、關鍵、Flick（關鍵 Flick 疊關鍵音）、長押頭／尾、中繼點、軌跡 */
+      if (S().playSnd && it.k !== 'hid') E.sound(it.k === 'flick' ? (it.c ? 'critFlick' : 'flick') : it.k === 'tick' ? 'tick' : it.k === 'trace' ? 'trace' : it.end ? 'end' : it.c ? 'crit' : 'tap', 1);
+      if (S().fx && it.k !== 'hid') E.hitFx({ u: r[0], w: r[1] - r[0], k: it.end && it.k === 'slide' ? 'end' : it.k, c: it.c, dir: it.dir, g });
     }
-    if (it.k !== 'hid' || g === 'miss') jfx = { g, t: performance.now(), early: !force && g !== 'perfect' && g !== 'miss' ? (dt < 0 ? 'FAST' : 'SLOW') : '' };
+    if (it.k !== 'hid' || g === 'miss') { const tn = performance.now(); jfx = { g, t: tn, light: !!(jfx && jfx.g === 'perfect' && g === 'perfect' && tn - jfx.t < 450), early: !force && g !== 'perfect' && g !== 'miss' ? (dt < 0 ? 'FAST' : 'SLOW') : '' }; }
   }
 
-  /* ---------- 觸點 → 軌道 ---------- */
+  /* ---------- 觸點 → 軌道（不在事件裡量版面：用 layout 時存下的畫布位置） ---------- */
+  function laneU(clientX) {
+    const r = E.rect(), G = E.G; if (!G || !r.width) return null;
+    const x = clientX - r.left;
+    let u;
+    if (S().touchMap === 'lane') u = (x * E.W() / r.width - G.cx) / (G.lu * S().touchW / 100) + 6;
+    else u = (x - EDGE) / (r.width - EDGE * 2) * 12;   // 全螢幕寬度：扣掉左右保留區後平均分 12 軌
+    if (S().mirror) u = 12 - u;
+    return u;
+  }
   function where(clientX, clientY) {
-    const r = cv.getBoundingClientRect(), G = E.G; if (!G || !r.width) return null;
+    const r = E.rect(), G = E.G; if (!G || !r.width) return null;
     const x = clientX - r.left, y = clientY - r.top;
     if (x < EDGE || x > r.width - EDGE) return null;
-    const kx = E.W() / r.width, ky = E.H() / r.height, cx = x * kx, cy = y * ky;
+    const cx = x * E.W() / r.width, cy = y * E.H() / r.height;
     const zoneTop = G.judgeY - (G.judgeY - G.topY) * S().touchH / 100;
     if (cy < zoneTop) return null;
-    let u = (cx - G.cx) / (G.lu * S().touchW / 100) + 6;
-    if (S().mirror) u = 12 - u;
-    if (u < -.6 || u > 12.6) return null;
+    if (r.height - y < Math.max(16, (G.sa ? G.sa.b : 0) / E.dpr())) return null;   // 下緣（含手勢條安全區）不收：從底邊往上滑會叫出系統的主畫面／通知手勢
+    const u = laneU(clientX);
+    if (u == null || u < -.6 || u > 12.6) return null;
     return { u, cx, cy };
   }
-  /* 按下：吃一顆（點擊、長押起點、Flick 先記著等滑動） */
+  const laneCss = () => { const r = E.rect(), G = E.G; return S().touchMap === 'lane' ? G.lu * S().touchW / 100 / E.dpr() : (r.width - EDGE * 2) / 12; };
+  /* 按下：吃一顆（點擊、長押起點；Flick 先記著等滑動）。時間窗內先挑最早的、同時的挑最近的 */
   function press(p, t) {
+    let best = null, bd = 0, alt = null, ad = 0;
+    const armed = it => { for (const q of ptrs.values()) if (q !== p && q.flk === it) return true; return false; };
+    for (let i = idx; i < items.length; i++) {
+      const it = items[i]; if (it.t > t + MAXW()) break;
+      if (it.done || (it.m !== 'press' && !(it.m === 'flick' && !it.end)) || armed(it)) continue;
+      const kind = kindOf(it), dt = t - it.t;
+      if (dt < -maxEarly(kind) || dt > maxLate(kind)) continue;   // 太早按：不吃也不算 Miss
+      const r = [it.u, it.u + it.w], d = dist(p.u, r);
+      if (d <= tol() + (p.rad || 0)) {   // 觸點大小（pointer 的 width）也算進命中範圍
+        const dc = Math.abs(p.u - (it.u + it.w / 2));
+        if (!best || it.t < best.t - .001 || (Math.abs(it.t - best.t) <= .001 && dc < bd)) { best = it; bd = dc; }
+      } else if (d <= 1.5 && !best) {
+        /* 和弦：同一時間的別顆已經被另一指吃掉（兩指按在同一顆寬音符上），這一指改吃旁邊這顆 */
+        const chord = items.some(o => o !== it && o.done && Math.abs(o.t - it.t) < .002 && o.m === it.m);
+        if (chord && (!alt || d < ad)) { alt = it; ad = d; }
+      }
+    }
+    best = best || alt;
+    if (!best) return null;
+    if (best.m === 'flick') { if (p.key) judge(best, t - best.t); else { p.flk = best; p.flkT = t; p.ax = p.x; p.ay = p.y; } return best; }
+    judge(best, t - best.t);
+    if (best.start && best.sl) { best.sl._hd = p.id; best.sl._rel = null; p.hold = best.sl; }
+    return best;
+  }
+  /* Flick：輕輕一撥就算 — 位移 ≥ max(10px, 0.15 軌寬)，或快速撥動（≥ 6px 且 ≥ 0.3px/ms）；方向以音符箭頭為準 ±60°（上；左上／右上） */
+  function flickOk(dx, dy, dir, ms) {
+    const d = Math.hypot(dx, dy), thr = Math.max(10, laneCss() * .15);
+    if (!(d >= thr || (d >= 6 && ms > 0 && d / ms >= .3))) return false;
+    const sx = S().mirror ? -dx : dx, k = Math.SQRT1_2;
+    const v = dir === 'left' ? [-k, -k] : dir === 'right' ? [k, -k] : [0, -1];
+    return (sx * v[0] + dy * v[1]) / d >= .5;   // cos 60°
+  }
+  /* 找這隻手指現在可以滑的 Flick：時間窗內、在範圍內（長押終點的 Flick 也接受按著那條長押的手指） */
+  function flickFor(p, t) {
     let best = null;
     for (let i = idx; i < items.length; i++) {
-      const it = items[i]; if (it.t > t + BAD * rate()) break;
-      if (it.done || (it.m !== 'press' && !(it.m === 'flick' && !it.end))) continue;
-      if (Math.abs(t - it.t) > BAD * rate() || !inRange(p.u, [it.u, it.u + it.w])) continue;
-      if ([...ptrs.values()].some(q => q !== p && q.flk === it)) continue;
-      best = it; break;
+      const it = items[i]; if (it.t > t + MAXW()) break;
+      if (it.done || it.m !== 'flick' || t - it.t > maxLate(kindOf(it)) || t - it.t < -maxEarly(kindOf(it))) continue;
+      let armed = false; for (const q of ptrs.values()) if (q !== p && q.flk === it) armed = true; if (armed) continue;
+      const mine = (it.end && it.sl && it.sl._hd === p.id) || inRange(p.u, [it.u, it.u + it.w]);
+      if (mine && (!best || it.t < best.t - .001)) best = it;
     }
-    if (!best) return;
-    if (best.m === 'flick') { if (p.key) judge(best, t - best.t); else { p.flk = best; p.ax = p.x; p.ay = p.y; } return; }
-    judge(best, t - best.t);
-    if (best.start && best.sl) { best.sl._hd = p.id; p.hold = best.sl; }
+    return best;
   }
-  function flickDir(dx, dy, dir) {
-    const d = Math.hypot(dx, dy); if (d < FLICK_PX) return false;
-    const sx = S().mirror ? -dx : dx;
-    if (dir === 'left') return sx < -FLICK_PX * .5;
-    if (dir === 'right') return sx > FLICK_PX * .5;
-    return true;   // 上滑音符：任何方向都算（跟遊戲一樣）
-  }
-  function moved(p, t) {
-    const dx = p.x - p.ax, dy = p.y - p.ay;
+  /* 每個取樣點（含 coalesced 中間點與放開那一點）都檢查一次。
+     錨點＝這次滑動開始的位置：手指停下來（<0.08px/ms 超過 80ms）才換新錨點，所以一次滑動只會觸發一個 Flick */
+  function moved(p, x, y, t, last) {
+    const pv = p.hist.length ? p.hist[p.hist.length - 1] : null;
+    if (pv && !last) {
+      const dtm = (t - pv[0]) / rate() * 1000, sp = dtm > 0 ? Math.hypot(x - pv[2], y - pv[3]) / dtm : 0;
+      if (sp < .08) { if (p.slow == null) p.slow = t; if (t - p.slow >= .08 * rate()) { p.ax = x; p.ay = y; p.at = t; p.burst = false; } } else p.slow = null;
+    }
+    const ms = (t - p.at) / rate() * 1000;
     if (p.flk) {
       const it = p.flk;
       if (it.done) { p.flk = null; return; }
-      if (flickDir(dx, dy, it.dir)) { judge(it, t - it.t); p.flk = null; p.ax = p.x; p.ay = p.y; }
+      if (flickOk(x - p.ax, y - p.ay, it.dir, ms)) { judge(it, p.flkT - it.t); p.flk = null; p.burst = true; p.flicked = true; }   // 以按下時間判
       return;
     }
-    if (Math.hypot(dx, dy) < FLICK_PX) return;
-    /* 按住後滑動：長押終點的 Flick，或手指一直放著遇到的 Flick */
-    for (let i = idx; i < items.length; i++) {
-      const it = items[i]; if (it.t > t + BAD * rate()) break;
-      if (it.done || it.m !== 'flick' || Math.abs(t - it.t) > BAD * rate()) continue;
-      const mine = it.end ? (it.sl && it.sl._hd === p.id) || inRange(p.u, [it.u, it.u + it.w]) : inRange(p.u, [it.u, it.u + it.w]);
-      if (mine && flickDir(dx, dy, it.dir)) { judge(it, t - it.t); p.ax = p.x; p.ay = p.y; return; }
+    if (!p.burst) {
+      const it = flickFor(p, t);
+      if (it && flickOk(x - p.ax, y - p.ay, it.dir, ms)) { judge(it, t - it.t); p.burst = true; p.flicked = true; return; }
     }
-    if (Math.hypot(dx, dy) > FLICK_PX * 3) { p.ax = p.x; p.ay = p.y; }
+    /* 滑入接續：按著滑進別軌時，那一軌判定窗內的長押起點可以直接吃（像遊戲的滑動接續）；一般點擊不靠滑入觸發，正在按長押的手指也不吃 */
+    if (!last && !p.hold && !p.key) {
+      for (let i = idx; i < items.length; i++) {
+        const it = items[i]; if (it.t > t + MAXW()) break;
+        if (it.done || !it.start || !it.sl || it.m !== 'press') continue;
+        const dt = t - it.t, kind = kindOf(it); if (dt < -maxEarly(kind) || dt > maxLate(kind)) continue;
+        const rr = [it.u, it.u + it.w], pv = p.hist[p.hist.length - 1]; if (!inRange(p.u, rr) || (pv && inRange(pv[1], rr))) continue;   // 要是「這一步才滑進來」
+        judge(it, dt); it.sl._hd = p.id; it.sl._rel = null; p.hold = it.sl; break;
+      }
+    }
   }
   function release(p, t) {
     const sl = p.hold;
-    if (sl) {
+    if (sl && sl._hd === p.id) {
       const it = sl._end;
-      if (it && !it.done && it.m === 'release' && t - it.t >= -BAD * rate()) judge(it, Math.min(0, t - it.t) || 0);
-      if (sl._hd === p.id) sl._hd = null;
+      if (it && !it.done && it.m === 'release' && t > -1e8) {
+        const dt = t - it.t;
+        if (dt >= -winOf('end', true)[2] * rate()) judge(it, 0, 'perfect');   // 終點前提早放開在長押終點的 Good 窗（遊戲標準 7.5 幀）內仍算 Perfect
+        else sl._rel = t;   // 太早放開：先記著，100ms 內按回去可以接上
+      }
+      sl._hd = null; if (sl._rel == null) sl._rel = t;
     }
-    for (const s of E.D.slides) if (s._hd === p.id) s._hd = null;
+    for (const s of E.D.slides) if (s._hd === p.id) { s._hd = null; s._rel = t; }
   }
 
   /* ---------- 每一格：Miss、Trace、中繼點、長押接手 ---------- */
   function tick(now) {
     if (!stats || !st.playing) return;
-    const D = E.D, R = rate();
+    const D = E.D, R = rate(), gap = S().holdGap / 1000 * R;
     for (const sl of D.slides) {
       if (!sl.active || !sl._end || sl._end.done && sl.t1 < now) continue;
       if (now < sl.t0 - .02 || now > sl.t1 + .05) continue;
-      if (sl._hd != null && !ptrs.has(sl._hd)) sl._hd = null;
-      if (sl._hd == null && now >= sl.t0) { const p = anyIn(E.lanesAt(sl, D.T.s2t(now))); if (p) { sl._hd = p.id; p.hold = sl; } }
+      if (sl._hd != null && !ptrs.has(sl._hd)) { sl._hd = null; if (sl._rel == null) sl._rel = now; }
+      if (sl._hd == null && now >= sl.t0) { const p = anyIn(E.lanesAt(sl, D.T.s2t(now)), .7); if (p) { sl._hd = p.id; sl._rel = null; p.hold = p.hold || sl; } }
     }
+    const held = sl => sl && (sl._hd != null || (sl._rel != null && now - sl._rel <= gap));
     for (let i = idx; i < items.length; i++) {
       const it = items[i]; if (it.t > now + .05) break;
       if (it.done) continue;
-      if (it.m === 'tick') { if (now >= it.t) judge(it, 0, it.sl && (it.sl._hd != null || anyIn(laneRange(it, it.t))) ? 'perfect' : 'miss'); }
-      else if (it.m === 'trace') { if (now >= it.t && anyIn([it.u, it.u + it.w])) judge(it, 0, 'perfect'); else if (now > it.t + .1 * R) judge(it, 0, 'miss'); }
-      else if (it.m === 'release') { if (now >= it.t && it.sl && it.sl._hd != null) judge(it, 0, 'perfect'); else if (now > it.t + BAD * R) judge(it, 0, 'miss'); }
-      else if (now > it.t + BAD * R) judge(it, 0, 'miss');
+      if (it.m === 'tick') { if (now >= it.t) judge(it, 0, held(it.sl) || anyIn(laneRange(it, it.t), .7) ? 'perfect' : 'miss'); }
+      else if (it.m === 'trace') {
+        const w = winOf('trace', true)[2] * R;
+        if (now >= it.t && wasIn([it.u, it.u + it.w], it.t - w, now)) judge(it, 0, 'perfect');   // Trace：範圍內有手指就 Perfect，不看按下時間
+        else if (now > it.t + winOf('trace', false)[2] * R) judge(it, 0, 'miss');
+      }
+      else if (it.m === 'release') {
+        if (now >= it.t && held(it.sl)) judge(it, 0, 'perfect');
+        else if (now > it.t + maxLate('end')) { const r = it.sl && it.sl._rel; judge(it, r != null ? r - it.t : 1, r != null ? null : 'miss'); }
+      }
+      else if (it.m === 'flick') { let arm = null; for (const q of ptrs.values()) if (q.flk === it) arm = q; if (arm ? now > arm.flkT + .35 * R : now > it.t + maxLate(kindOf(it)) + LAG * R) { if (arm) arm.flk = null; judge(it, 0, 'miss'); } }
+      else if (now > it.t + maxLate(kindOf(it)) + LAG * R) judge(it, 0, 'miss');   // 過了最後的窗才算 Miss（再等 LAG：事件晚到但時間戳在窗內的照樣算）
     }
     while (idx < items.length && items[idx].done) idx++;
     for (const p of plan) if (!p.fired && now >= p.t0 && p.t0 >= t0 - 1e-6) { p.fired = true; skBanner = p; if (p.type === 'heal' && p.h) hp = Math.min(HP0 * 2, hp + p.h); }
@@ -301,48 +422,82 @@ export function createGame(E) {
   const acc = () => { const n = GRADES.reduce((a, g) => a + stats[g], 0); return n ? GRADES.reduce((a, g) => a + stats[g] * WEIGHT[g], 0) / n * 100 : 100; };
   function draw(c, pn) {
     const G = E.G, dpr = E.dpr(); if (!G || !stats) return;
-    const top = G.judgeY - (G.judgeY - G.topY) * S().touchH / 100, lu = G.lu * S().touchW / 100;
+    const now0 = performance.now(); while (pendPaint.length) { lat.paint.push(now0 - pendPaint.shift()); if (lat.paint.length > 400) lat.paint.shift(); }
+    const top = G.judgeY - (G.judgeY - G.topY) * S().touchH / 100, lu = G.lu, full = S().touchMap !== 'lane', W0 = E.W(), ex = EDGE * E.W() / (E.rect().width || 1);
     if (S().touchFb || pn < tipUntil) {
       c.save(); c.setLineDash([6 * dpr, 6 * dpr]); c.strokeStyle = 'rgba(255,255,255,' + (pn < tipUntil ? .5 : .16) + ')'; c.lineWidth = dpr;
-      c.beginPath(); c.moveTo(G.cx - lu * 6, top); c.lineTo(G.cx + lu * 6, top); c.stroke(); c.restore();
+      c.beginPath(); if (full) { c.moveTo(ex, top); c.lineTo(W0 - ex, top); } else { c.moveTo(G.cx - lu * S().touchW / 100 * 6, top); c.lineTo(G.cx + lu * S().touchW / 100 * 6, top); } c.stroke(); c.restore();
+    }
+    if (S().touchGrid) {   // 淡淡的觸控分隔線：觸點實際換算成哪一軌
+      c.save(); c.strokeStyle = 'rgba(255,255,255,.1)'; c.lineWidth = dpr; c.beginPath();
+      for (let i = 0; i <= 12; i++) { const x = full ? ex + (W0 - ex * 2) * i / 12 : G.cx + (i - 6) * lu * S().touchW / 100; c.moveTo(x, top); c.lineTo(x, E.H()); }
+      c.stroke(); c.restore();
     }
     if (S().touchFb) for (const p of ptrs.values()) {
       if (p.u == null) continue;
-      const L = Math.floor(Math.min(11.999, Math.max(0, p.u))), vu = S().mirror ? 11 - L : L;
+      const L = Math.floor(Math.min(11.999, Math.max(0, p.u))), vu = S().mirror ? 11 - L : L;   // 換算到的軌在畫面軌道上發亮（長押時跟著手指走）
       const g = c.createLinearGradient(0, G.judgeY, 0, top); g.addColorStop(0, 'rgba(127,240,255,.28)'); g.addColorStop(1, 'rgba(127,240,255,0)');
       c.fillStyle = g; c.fillRect(G.cx + (vu - 6) * lu, top, lu, G.judgeY - top + 4 * dpr);
       if (!p.key) { c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2 * dpr; c.beginPath(); c.arc(p.cx, p.cy, 20 * dpr, 0, Math.PI * 2); c.stroke(); }
     }
     const W = E.W();
     c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-    if (jfx) {
-      const age = (pn - jfx.t) / 520;
-      if (age < 1) {
-        const k = age < .12 ? 1 + (1 - age / .12) * .25 : 1, sz = Math.round(Math.min(W, E.H()) * .062 * k), y = G.judgeY - (G.judgeY - G.topY) * .3;
-        c.globalAlpha = Math.min(1, (1 - age) * 1.6); c.font = '900 ' + sz + 'px Archivo,"Noto Sans TC",system-ui,sans-serif';
-        c.lineWidth = Math.max(2, sz * .12); c.strokeStyle = 'rgba(0,0,0,.55)'; c.strokeText(GNAME[jfx.g], G.cx, y); c.fillStyle = GCOL[jfx.g]; c.fillText(GNAME[jfx.g], G.cx, y);
-        if (jfx.early) { c.font = '800 ' + Math.round(sz * .34) + 'px Archivo,system-ui,sans-serif'; c.fillStyle = jfx.early === 'FAST' ? '#7fd0ff' : '#ff9a7f'; c.fillText(jfx.early, G.cx, y + sz * .5); }
+    /* 判定字：出現時 120ms 放大回彈（ease-out-back），之後淡出上飄；連續 Perfect 只輕輕脈動；減少動態時不動 */
+    const jpx = Math.max(12, Math.round(Math.min(W, E.H()) * .058 * S().jdgSize / 100)), cpx = Math.max(14, Math.round(Math.min(W, E.H()) * .085 * S().comboSize / 100)), H = hudCache(jpx, cpx), still = rm();
+    if (jfx && S().jdgShow) {
+      const age = pn - jfx.t;
+      if (age < 620) {
+        const sp = H.j[jfx.g], k = still ? 1 : age < 120 ? (jfx.light ? .93 + .07 * easeOutBack(age / 120) : .55 + .45 * easeOutBack(age / 120)) : 1;
+        const a = age < 360 ? 1 : 1 - (age - 360) / 260, rise = still ? 0 : Math.max(0, age - 220) / 400 * jpx * .45;
+        const y = G.judgeY - (G.judgeY - G.topY) * S().jdgY / 100 - rise;
+        c.globalAlpha = Math.max(0, a); c.drawImage(sp.cv, G.cx - sp.w * k / 2, y - sp.h * k / 2, sp.w * k, sp.h * k);
+        if (jfx.early) { const f = H.fs[jfx.early]; c.drawImage(f.cv, G.cx - f.w / 2, y + sp.h * .38, f.w, f.h); }
         c.globalAlpha = 1;
       }
     }
-    if (stats.combo >= 2 && S().combo) {
-      const sz = Math.round(Math.min(W, E.H()) * .085), y = G.topY + (G.judgeY - G.topY) * .42;
-      c.font = '800 ' + sz + 'px Archivo,system-ui,sans-serif'; c.fillStyle = 'rgba(255,255,255,.55)'; c.fillText(String(stats.combo), G.cx, y);
-      c.font = '700 ' + Math.round(sz * .26) + 'px Archivo,system-ui,sans-serif'; c.fillStyle = 'rgba(127,240,255,.7)'; c.fillText('COMBO', G.cx, y + sz * .38);
+    /* Combo：等寬粗體＋描邊＋外光；+1 小脈動、每 50 一次光圈；AP 中金色、FC 中淡藍；斷掉時舊數字淡出 */
+    const sumBad = stats.good + stats.bad + stats.miss, cst = sumBad === 0 ? (stats.great === 0 ? 'ap' : 'fc') : 'n'; cfx.st = cst;
+    const comboAt = (n, stK, alpha, scale, dy) => {
+      const ds = String(n).split('').map(ch => H.d[stK][+ch]), adv = ds[0].adv * .98, tw = adv * ds.length, lab = H['lab' + stK];
+      const room = G.cx + G.lu * 6 + cpx * .5 + tw / 2;
+      const x = S().comboPos === 'center' || room + tw / 2 > W - (G.sa ? G.sa.r : 0) - 8 * dpr ? G.cx : room, y = G.topY + (G.judgeY - G.topY) * .42 + dy;
+      c.globalAlpha = alpha;
+      c.drawImage(lab.cv, x - lab.w / 2, y - cpx * .78 - lab.h / 2, lab.w, lab.h);
+      ds.forEach((d, i) => { const cx0 = x - tw / 2 + adv * (i + .5); c.drawImage(d.cv, cx0 - d.w * scale / 2, y - d.h * scale / 2, d.w * scale, d.h * scale); });
+      c.globalAlpha = 1; return { x, y };
+    };
+    if (S().combo) {
+      if (stats.combo >= 2) {
+        const sc0 = still ? 1 : 1 + .1 * Math.max(0, 1 - (pn - cfx.t) / 110), pos = comboAt(stats.combo, cst, 1, sc0, 0);
+        const ra = pn - cfx.ring;
+        if (cfx.ring && ra < 480 && stats.combo >= 50) {
+          const e = ra / 480, r = cpx * (.7 + (still ? .6 : 1.6 * (1 - Math.pow(1 - e, 3))));
+          c.save(); c.globalAlpha = (1 - e) * .9; c.strokeStyle = CCOL[cst][1]; c.lineWidth = Math.max(2, cpx * .08 * (1 - e)); c.shadowColor = CCOL[cst][3]; c.shadowBlur = cpx * .3;
+          c.beginPath(); c.arc(pos.x, pos.y, r, 0, Math.PI * 2); c.stroke(); c.restore();
+        }
+      } else if (cfx.breakN >= 2 && pn - cfx.breakT < 380) { const e = (pn - cfx.breakT) / 380; comboAt(cfx.breakN, cfx.breakSt || 'n', 1 - e, 1, still ? 0 : e * cpx * .3); }
+    }
+    if (cd) {
+      const e = (pn - cd.t0) / 1000, n = 3 - Math.floor(e), f = e - Math.floor(e), sz = Math.round(Math.min(W, E.H()) * .22 * (1.15 - f * .15));
+      if (n >= 1) { c.globalAlpha = 1 - f * .6; c.font = '900 ' + sz + 'px Archivo,system-ui,sans-serif'; c.lineWidth = sz * .06; c.strokeStyle = 'rgba(0,0,0,.6)';
+        const y = G.topY + (G.judgeY - G.topY) * .55; c.strokeText(String(n), G.cx, y); c.fillStyle = '#fff'; c.fillText(String(n), G.cx, y); c.globalAlpha = 1; }
     }
     /* 上方：分數、準確率、血量；左上：技能發動與剩餘時間 */
     const sa = G.sa || { t: 0, l: 0 }, ty = 22 * dpr + sa.t, now = st.now;
-    c.font = '800 ' + Math.round(16 * dpr) + 'px "JetBrains Mono",ui-monospace,monospace'; c.fillStyle = '#fff';
-    c.fillText(fmtN(sc.score).padStart(9, ' '), W / 2, ty);
-    c.font = '700 ' + Math.round(11 * dpr) + 'px "JetBrains Mono",ui-monospace,monospace'; c.fillStyle = 'rgba(255,255,255,.75)';
-    c.fillText(acc().toFixed(2) + '%', W / 2, ty + 15 * dpr);
+    /* 版面比照玩家熟悉的位置：分數在左上、血量在上方中央、暫停在右上、combo 在軌道右側 */
+    const lx = 10 * dpr + (sa.l || 0); c.textAlign = 'left';
+    c.font = '800 ' + Math.round(20 * dpr) + 'px "JetBrains Mono",ui-monospace,monospace'; c.fillStyle = '#fff'; c.fillText(fmtN(sc.score), lx, ty + 34 * dpr);
+    const sw = 150 * dpr, sf = theo && theo.score ? Math.min(1, sc.score / theo.score) : 0;
+    c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(lx, ty + 41 * dpr, sw, 5 * dpr); const sg = c.createLinearGradient(lx, 0, lx + sw, 0); sg.addColorStop(0, '#6fe0ff'); sg.addColorStop(1, '#ffd84a'); c.fillStyle = sg; c.fillRect(lx, ty + 41 * dpr, sw * sf, 5 * dpr);
+    c.font = '700 ' + Math.round(11 * dpr) + 'px "JetBrains Mono",ui-monospace,monospace'; c.fillStyle = 'rgba(255,255,255,.75)'; c.fillText(acc().toFixed(2) + '%', lx + sw + 6 * dpr, ty + 46 * dpr);
+    c.textAlign = 'center';
     const bw = Math.min(W * .3, 220 * dpr), bx = W / 2 - bw / 2, by = ty + 22 * dpr, f = Math.min(1, hp / HP0);
     c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(bx, by, bw, 6 * dpr); c.fillStyle = f > .3 ? '#5be38b' : '#ff5a7a'; c.fillRect(bx, by, bw * f, 6 * dpr);
     if (hp > HP0) { c.fillStyle = '#9ff6ff'; c.fillRect(bx, by, bw * Math.min(1, (hp - HP0) / HP0), 6 * dpr); }
     c.font = '600 ' + Math.round(9.5 * dpr) + 'px system-ui,sans-serif'; c.fillStyle = 'rgba(255,255,255,.7)'; c.fillText('HP ' + Math.max(0, Math.round(hp)) + (S().noDie ? ' · 不死' : ''), W / 2, by + 17 * dpr);
     const cur = sc.skillAt(now);
-    if (cur && cur.fired) {
-      const left = Math.max(0, cur.t1 - now), x0 = 10 * dpr + (sa.l || 0), y0 = 58 * dpr + sa.t;
+    if (cur && cur.fired && S().skillFx) {
+      const left = Math.max(0, cur.t1 - now), x0 = 10 * dpr + (sa.l || 0), y0 = 92 * dpr + sa.t;
       c.textAlign = 'left'; c.font = '800 ' + Math.round(13 * dpr) + 'px system-ui,sans-serif'; c.fillStyle = '#7ff0ff';
       c.fillText('SKILL ' + (cur.i + 1) + ' · ' + (cur.ci === 0 ? 'LEADER' : 'CARD ' + (cur.ci + 1)) + ' +' + cur.v + '%' + (cur.type === 'judge' ? ' · 判定強化' : cur.type === 'heal' ? ' · 回復' : ''), x0, y0);
       c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(x0, y0 + 6 * dpr, 150 * dpr, 4 * dpr); c.fillStyle = '#7ff0ff'; c.fillRect(x0, y0 + 6 * dpr, 150 * dpr * left / SKDUR, 4 * dpr);
@@ -351,29 +506,38 @@ export function createGame(E) {
     }
   }
 
-  /* ---------- 遊玩層 ---------- */
+  /* ---------- 遊玩層：pointer 事件 passive、不在事件裡量版面，判定當下就算 ---------- */
   const pd = e => { if (e.cancelable) e.preventDefault(); };
   const inUi = e => !!(e.target && e.target.closest && e.target.closest('.csg-pause,.csg-menu,.csr'));
+  const push = (p, t, x, y, u) => { p.hist.push([t, u, x, y]); while (p.hist.length && p.hist[0][0] < t - HIST * rate()) p.hist.shift(); };
   function onDown(e) {
-    if (inUi(e)) return;
-    pd(e);
-    if (!st.playing || menuShown()) return;
+    const h0 = performance.now();
+    if (inUi(e) || !st.playing || menuShown()) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const w = where(e.clientX, e.clientY); if (!w) return;
     try { layer.setPointerCapture(e.pointerId); } catch (er) {}
-    const p = { id: e.pointerId, x: e.clientX, y: e.clientY, ax: e.clientX, ay: e.clientY, u: w.u, cx: w.cx, cy: w.cy, flk: null, hold: null };
-    ptrs.set(e.pointerId, p); press(p, E.timeAt(e.timeStamp));
+    const t = E.timeAt(e.timeStamp);
+    const p = { rad: e.width > 1 ? Math.min(.5, e.width / 2 / laneCss()) : 0, id: e.pointerId, x: e.clientX, y: e.clientY, ax: e.clientX, ay: e.clientY, at: t, u: w.u, cx: w.cx, cy: w.cy, flk: null, flkT: 0, hold: null, hist: [], slow: null, burst: false, flicked: false };
+    push(p, t, e.clientX, e.clientY, w.u);
+    ptrs.set(e.pointerId, p); press(p, t);
+    const h1 = performance.now(); lat.down.push(h0 - e.timeStamp); lat.proc.push(h1 - h0); pendPaint.push(e.timeStamp);
+    if (lat.down.length > 400) { lat.down.shift(); lat.proc.shift(); }
   }
   function onMove(e) {
-    const p = ptrs.get(e.pointerId); if (!p) return; pd(e);
-    p.x = e.clientX; p.y = e.clientY;
-    const r = cv.getBoundingClientRect(), G = E.G, kx = E.W() / r.width;
-    p.cx = (e.clientX - r.left) * kx; p.cy = (e.clientY - r.top) * (E.H() / r.height);
-    let u = (p.cx - G.cx) / (G.lu * S().touchW / 100) + 6; if (S().mirror) u = 12 - u; p.u = u;
-    if (st.playing) moved(p, E.timeAt(e.timeStamp));
+    const p = ptrs.get(e.pointerId); if (!p) return;
+    const r = E.rect(), list = e.getCoalescedEvents ? e.getCoalescedEvents() : null, evs = list && list.length ? list : [e];
+    for (const c of evs) {
+      const t = E.timeAt(c.timeStamp), u = laneU(c.clientX);
+      p.x = c.clientX; p.y = c.clientY; p.u = u; p.cx = (c.clientX - r.left) * E.W() / r.width; p.cy = (c.clientY - r.top) * E.H() / r.height;
+      if (st.playing) moved(p, c.clientX, c.clientY, t);
+      push(p, t, c.clientX, c.clientY, u);
+    }
   }
   function onUp(e) {
-    const p = ptrs.get(e.pointerId); if (!p) return; pd(e);
+    const p = ptrs.get(e.pointerId); if (!p) return;
+    if (st.playing && e.type === 'pointerup' && (e.clientX !== p.x || e.clientY !== p.y || p.flk)) {   // 放開那一刻才滑出去的 Flick：用「錨點→放開點」補判
+      const t = E.timeAt(e.timeStamp); { const u2 = laneU(e.clientX); if (u2 != null) p.u = u2; } moved(p, e.clientX, e.clientY, t, true);
+    }
     ptrs.delete(e.pointerId);
     if (st.playing && e.type === 'pointerup') release(p, E.timeAt(e.timeStamp)); else release(p, -1e9);
   }
@@ -388,8 +552,8 @@ export function createGame(E) {
     if (e.type === 'keydown') {
       if (e.repeat || keyDown.has(id) || !st.playing || menuShown()) return; keyDown.add(id);
       const u = S().mirror ? 12 - (i + .5) : i + .5, G = E.G;
-      const p = { id, key: true, x: 0, y: 0, ax: 0, ay: 0, u, cx: G.cx + (i + .5 - 6) * G.lu * S().touchW / 100, cy: G.judgeY, flk: null, hold: null };
-      ptrs.set(id, p); press(p, E.timeAt(e.timeStamp));
+      const t = E.timeAt(e.timeStamp), p = { id, key: true, x: 0, y: 0, ax: 0, ay: 0, at: t, u, cx: G.cx + (i + .5 - 6) * G.lu, cy: G.judgeY, flk: null, flkT: 0, hold: null, hist: [[t, u, 0, 0]], slow: null, burst: false, flicked: false };
+      ptrs.set(id, p); press(p, t); pendPaint.push(e.timeStamp);
     } else { keyDown.delete(id); const p = ptrs.get(id); if (p) { ptrs.delete(id); release(p, st.playing ? E.timeAt(e.timeStamp) : -1e9); } }
   }
   /* 暫停鈕：長按 0.5 秒，或兩指同時點 */
@@ -420,7 +584,8 @@ export function createGame(E) {
     menu.appendChild(m);
     on(layer, 'click', e => { const b = e.target.closest && e.target.closest('[data-g]'); if (!b) return; const a = b.dataset.g; if (a === 'resume') resume(); else if (a === 'retry') retry(); else if (a === 'exit') exit(); });
     pauseBtn(layer.querySelector('.csg-pause'));
-    on(layer, 'pointerdown', onDown); on(layer, 'pointermove', onMove); on(layer, 'pointerup', onUp); on(layer, 'pointercancel', onUp); on(layer, 'lostpointercapture', onUp);
+    const ps = { passive: true };   // touch-action:none 已擋掉捲動與縮放，pointer 事件不用 preventDefault，passive 讓瀏覽器不必等腳本
+    on(layer, 'pointerdown', onDown, ps); on(layer, 'pointermove', onMove, ps); on(layer, 'pointerup', onUp, ps); on(layer, 'pointercancel', onUp, ps); on(layer, 'lostpointercapture', onUp, ps);
     const tp = e => { if (!inUi(e)) pd(e); };
     on(layer, 'touchstart', tp, { passive: false }); on(layer, 'touchmove', pd, { passive: false }); on(layer, 'touchend', tp, { passive: false });
     on(layer, 'contextmenu', pd); on(layer, 'dblclick', pd); on(layer, 'selectstart', pd); on(layer, 'dragstart', pd);
@@ -429,30 +594,54 @@ export function createGame(E) {
     on(window, 'resize', () => E.dirtySize());
     on(document, 'visibilitychange', () => { if (document.hidden) { if (st.playing) pause(); } else if (lock === false) wake(); });
     on(window, 'blur', () => { for (const p of [...ptrs.values()]) { ptrs.delete(p.id); release(p, -1e9); } keyDown.clear(); });
-    wake();
+    wake(); E.prewarm();   // 打擊音先解碼、節點先建好，第一下就不會慢
     E.dirtySize();
     const from = (st.now <= E.startTime() + .05 || st.now >= E.endTime() - .5) ? E.startTime() : Math.max(E.startTime(), st.now - Math.max(1, S().preroll) * rate());
     build(from); E.seekTo(from); tipUntil = performance.now() + 3500;
-    E.rawPlay();
+    countdown(() => E.rawPlay());
   }
   function wake() {
     if (!navigator.wakeLock || !navigator.wakeLock.request) return;
     navigator.wakeLock.request('screen').then(l => { if (!layer) { l.release().catch(() => {}); return; } lock = l; l.addEventListener('release', () => { if (layer) lock = false; }); }).catch(() => {});
   }
-  function pause() { if (!layer || finished) return; if (st.playing) E.rawPause(); showMenu(); }
+  /* 倒數 3 秒（3、2、1 大字＋提示音）：開始、重來、繼續都先倒數；倒數時譜面停住、音樂不播。設定可關 */
+  let cd = null;
+  function countdown(then) {
+    stopCd();
+    if (!S().countdown) { then(); return; }
+    const t0c = performance.now(); cd = { t0: t0c, timers: [] };
+    for (let i = 0; i < 3; i++) cd.timers.push(setTimeout(() => E.beep(false), i * 1000));
+    cd.timers.push(setTimeout(() => { cd = null; E.beep(true); then(); }, 3000));
+  }
+  function stopCd() { if (cd) { cd.timers.forEach(clearTimeout); cd = null; } }
+  function pause() { if (!layer || finished) return; stopCd(); if (st.playing) E.rawPause(); showMenu(); }
   function showMenu() { if (!layer || finished) return; menu.hidden = false; for (const p of [...ptrs.values()]) { ptrs.delete(p.id); release(p, -1e9); } keyDown.clear(); const b = menu.querySelector('[data-g="resume"]'); try { b.focus({ preventScroll: true }); } catch (e) {} }
-  function resume() { if (!layer) return; menu.hidden = true; if (finished) return retry(); E.rawPlay(); }
-  function retry() { if (!layer) return; menu.hidden = true; if (resEl) { resEl.remove(); resEl = null; } E.rawPause(); build(t0); E.seekTo(t0); tipUntil = performance.now() + 2000; E.rawPlay(); }
+  function resume() {
+    if (!layer) return; menu.hidden = true; if (finished) return retry();
+    if (S().resumeBack) {   // 繼續：倒回 1 小節前讓玩家準備（已判過的音符不會再判）
+      const M = E.D.measures; let i = 0; while (i + 1 < M.length && M[i + 1].t <= st.now) i++;
+      const len = (M[i + 1] ? M[i + 1].t : M[i].t + 2) - M[i].t; E.seekTo(Math.max(t0, st.now - len));
+    }
+    countdown(() => E.rawPlay());
+  }
+  function retry() { if (!layer) return; menu.hidden = true; if (resEl) { resEl.remove(); resEl = null; } E.rawPause(); build(t0); E.seekTo(t0); tipUntil = performance.now() + 2000; countdown(() => E.rawPlay()); }
   function finish() {
     if (finished || !layer) return;
     finished = true; E.rawPause(); menu.hidden = true;
     for (const it of items) if (!it.done && failed) { it.done = true; }
     const first = items.find(i => i.t >= t0 - 1e-6);
+    const cal = calib();
     resEl = showResult(E, { auto: false, title: st.title || '', diff: diffLabel(E), score: sc.score, theo: theo.score, rank: rankOf(sc.score, theo.score), stats, acc: acc(), curve: sc.curve, theoCurve: theo.curve, plan,
-      dts, power: team.power, team, t0: first ? first.t : t0, t1: E.D.last, failed }, { retry, exit, replay: () => { exit(); E.replay(); } });
+      dts, power: team.power, team, t0: first ? first.t : t0, t1: E.D.last, failed, cal }, { retry, exit, replay: () => { exit(); E.replay(); }, applyOffset: v => E.setOffset(v) });
+  }
+  /* 自動校準：本局 Perfect／Great 的平均偏差（正＝按得晚）→ 建議延遲校正 ＝ 目前值 ＋ 平均偏差 */
+  function calib() {
+    const a = dts, n = a.length, mean = n ? a.reduce((x, y) => x + y, 0) / n : 0, sd = n > 1 ? Math.sqrt(a.reduce((x, y) => x + (y - mean) * (y - mean), 0) / (n - 1)) : 0;
+    const m2 = offs.length ? offs.reduce((x, y) => x + y, 0) / offs.length : 0, cur = S().offset;
+    return { n, mean, sd, pg: offs.length, bias: m2, cur, sug: offs.length >= 8 && Math.abs(m2) >= 3 ? Math.max(-400, Math.min(800, Math.round(cur + m2))) : null, audio: E.audioMode() };
   }
   function exit(silent) {
-    if (!layer) return;
+    if (!layer) return; stopCd();
     if (st.playing) E.rawPause();
     off.forEach(f => f()); off = [];
     if (lock) lock.release().catch(() => {}); lock = null;
@@ -463,10 +652,12 @@ export function createGame(E) {
     ptrs.clear(); keyDown.clear();
     E.done(silent);
   }
+  const q = (a, f) => { if (!a.length) return 0; const b = a.slice().sort((x, y) => x - y); return +b[Math.min(b.length - 1, Math.floor(b.length * f))].toFixed(2); };
+  const latSum = () => ({ n: lat.down.length, downMed: q(lat.down, .5), downP95: q(lat.down, .95), procMed: q(lat.proc, .5), procMax: q(lat.proc, 1), paintMed: q(lat.paint, .5), paintP95: q(lat.paint, .95) });
   return {
     enter, tick, draw, exit, pause, resume, retry,
     onEnginePause() { if (!layer) return; if (finished) return; showMenu(); },
     held: sl => sl._hd != null,
-    stats: () => stats && Object.assign({}, stats, { acc: acc(), score: sc.score, theo: theo.score, hp, failed, plan: plan.map(p => ({ t0: p.t0, ci: p.ci, v: p.v, type: p.type, fired: p.fired })), finished, menu: !!(menu && !menu.hidden), touches: ptrs.size, items: items.length, left: items.filter(i => !i.done).length }),
+    stats: () => stats && Object.assign({}, stats, { countdown: !!cd, acc: acc(), cal: calib(), lat: latSum(), dts: dts.slice(), log: jlog.slice(), score: sc.score, theo: theo.score, hp, failed, plan: plan.map(p => ({ t0: p.t0, ci: p.ci, v: p.v, type: p.type, fired: p.fired })), finished, menu: !!(menu && !menu.hidden), touches: ptrs.size, items: items.length, left: items.filter(i => !i.done).length }),
   };
 }
