@@ -291,6 +291,14 @@ for (const d of devs) {
           for (const f of fresh) res.fails.push({ ...f, msg: f.msg + '（捲到一半時）' });
           for (const k of r2.known) if (!res.known.find(x => x.msg === k.msg)) res.known.push({ ...k, msg: k.msg + '（捲到一半時）' });
           if (fresh.length) res.shot2 = await shoot('-scrolled');
+          // 再往上捲一小段、只等 250ms 就量：往下捲收起的音符鈕／客服鈕這時正在淡入，回頂鈕還浮著。
+          // 以前回頂鈕要等完全浮出才排位置、音符鈕淡出時又不算地基，這一刻兩顆會疊在一起（偶發，看機器快慢）
+          await page.evaluate(() => window.scrollBy(0, -320));
+          await page.waitForTimeout(250);
+          const r3 = await page.evaluate(inPage, { ...cfg, mobile: false });
+          const fresh3 = r3.fails.filter(f => f.kind.startsWith('a') && !res.fails.find(x => x.msg === f.msg));
+          for (const f of fresh3) res.fails.push({ ...f, msg: f.msg + '（往回捲的瞬間）' });
+          if (fresh3.length) res.shot3 = await shoot('-scrollup');
         }
         if (!res.info.mini && !viaDock && !(await page.evaluate(() => document.documentElement.classList.contains('sw-no-amp')))) res.warns.push({ key: '迷你播放列', msg: '找不到迷你播放列 .amp-mini，重疊檢查沒涵蓋到它' });
       } catch (e) { err = e.message.split('\n')[0].slice(0, 160); }
@@ -301,7 +309,7 @@ for (const d of devs) {
         for (const k of res.known) { knownN++; console.log(`known ${tag}\n     ${k.kind}：${k.msg}\n     → ${k.why}`); }
         for (const w of res.warns) { warnN++; const k = w.key; const a = warnAgg.get(k) || { n: 0, ex: w.msg, where: new Set() }; a.n++; a.where.add(id + ':' + pg); warnAgg.set(k, a); if (process.env.WARN) console.log(`warn ${tag} — ${w.msg}`); }
         fails += res.fails.length;
-        for (const f of [res.shot, res.shot2]) if (f) console.log(`     截圖：${f}`);
+        for (const f of [res.shot, res.shot2, res.shot3]) if (f) console.log(`     截圖：${f}`);
       }
       await page.close();
     }

@@ -20,9 +20,8 @@ const LIBS = [
   'https://cdn.jsdelivr.net/npm/pixi-live2d-display@0.4.0/dist/cubism4.min.js',
 ];
 const MODEL_ORIGIN = 'https://storage.pjsk.moe', BUCKET = { tw: 'sekai-tw-assets', jp: 'sekai-jp-assets' };
-const BEST = 'https://storage.sekai.best/sekai-jp-assets';
-const SLUG = ['', 'ichika', 'saki', 'honami', 'shiho', 'minori', 'haruka', 'airi', 'shizuku', 'kohane', 'an', 'akito', 'touya',
-  'tsukasa', 'emu', 'nene', 'rui', 'kanade', 'mafuyu', 'ena', 'mizuki', 'miku', 'rin', 'len', 'luka', 'meiko', 'kaito'];
+/* 動作解碼（CRC32、AnimationClip、曲線求值、動作檔網址與快取）跟 Live2D 檢視器共用 js/l2dclip.js */
+import { BEST, SLUG, crc32, motionBase, evalCurve, clipOf, clearClips } from '/js/l2dclip.js?v=e34f86dec5';
 const NAME = ['', '星乃一歌', '天馬咲希', '望月穗波', '日野森志步', '花里實乃理', '桐谷遙', '桃井愛莉', '日野森雫', '小豆澤心羽', '白石杏', '東雲彰人', '青柳冬彌',
   '天馬司', '鳳笑夢', '草薙寧寧', '神代類', '宵崎奏', '朝比奈真冬', '東雲繪名', '曉山瑞希', '初音未來', '鏡音鈴', '鏡音連', '巡音流歌', 'MEIKO', 'KAITO'];
 // 生日（虛擬歌手是紀念日），月日；跟 tools/build-pet-lines.py 的 BDAY 同一份
@@ -106,7 +105,6 @@ const CSS = `
 let A = null, OPT = {}, box = null, cv = null, bub = null, app = null, model = null, im = null, P = null, mounted = false, gen = 0;
 let chara = 0, picked = false, corner = 'bl', lines = null, lastLine = -1, idleT = 0, bubT = 0, placeT = 0, audio = null, talkUntil = 0, ready = false;
 let layers = { body: null, face: null }, blink0 = null, pidx = null, mouthI = -1, eyeI = -1, raf = 0, ptr = null;
-const clipCache = new Map();
 const tr = s => { try { return A && A._introTr ? A._introTr(s) : s; } catch (e) { return s; } };
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; };
@@ -117,10 +115,6 @@ const dataUrl = f => { try { if (window.scData) return window.scData(f); } catch
 const mmdd = (d = new Date()) => String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
 const isBday = () => chara && BDAY[chara] === mmdd();
 function oshi() { const n = parseInt(ls(OSHIK), 10); return n >= 1 && n <= 26 ? n : 0; }
-
-/* CRC32（Unity 動畫綁定用它把 "Parameters/ParamAngleX" 這種路徑雜湊成數字） */
-const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
-const crc32 = s => { let c = -1; for (let i = 0; i < s.length; i++) c = CRC[(c ^ s.charCodeAt(i)) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
 
 /* ---- 外部元件：開了才載，依序（pixi-live2d-display 要等前兩支） ---- */
 let libP = null;
@@ -139,46 +133,7 @@ function loadLibs() {
 }
 function webgl() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
 
-/* ---- Unity AnimationClip（.anim JSON）→ 可以直接求值的曲線 ---- */
-function parseAnim(j) {
-  const c = j.m_MuscleClip.m_Clip.data, B = j.m_ClipBindingConstant.genericBindings || [], sc = c.m_StreamedClip;
-  const u = Uint32Array.from(sc.data || []), f = new Float32Array(u.buffer), n = new Int32Array(u.buffer), keys = [];
-  // 每一格：時間、這格有幾個鍵；每個鍵：曲線編號＋四個係數（((c0·dt + c1)·dt + c2)·dt + 值）
-  for (let p = 0; p + 1 < u.length;) {
-    const t = f[p], k = n[p + 1]; p += 2;
-    for (let i = 0; i < k && p + 4 < u.length; i++, p += 5) (keys[n[p]] = keys[n[p]] || []).push(t, f[p + 1], f[p + 2], f[p + 3], f[p + 4]);
-  }
-  const D = c.m_DenseClip || {}, dn = D.m_CurveCount || 0, cons = (c.m_ConstantClip && c.m_ConstantClip.data) || [], out = [];
-  const hash = i => B[i] ? B[i].path >>> 0 : 0;
-  for (let i = 0; i < (sc.curveCount || 0); i++) if (keys[i]) out.push({ h: hash(i), k: Float32Array.from(keys[i]) });
-  for (let i = 0; i < dn; i++) out.push({ h: hash(sc.curveCount + i), d: i });
-  for (let i = 0; i < cons.length; i++) out.push({ h: hash(sc.curveCount + dn + i), v: cons[i] });
-  return { dur: j.m_MuscleClip.m_StopTime || 1, curves: out, dense: dn ? { s: Float32Array.from(D.m_SampleArray || []), n: dn, rate: D.m_SampleRate || 60, t0: D.m_BeginTime || 0, fr: D.m_FrameCount || 1 } : null };
-}
-function evalCurve(clip, c, t) {
-  if (c.v !== undefined) return c.v;
-  if (c.k) {
-    const k = c.k; let b = 0;
-    for (let i = 0; i < k.length; i += 5) { if (k[i] <= t) b = i; else break; }
-    if (k[b] < -1e30) return k[b + 4];   // 開頭的哨兵格（時間 -FLT_MAX）只有初始值
-    const d = t - k[b];
-    return ((k[b + 1] * d + k[b + 2]) * d + k[b + 3]) * d + k[b + 4];
-  }
-  const D = clip.dense, x = Math.max(0, Math.min(D.fr - 1, (t - D.t0) * D.rate)), i0 = Math.floor(x), i1 = Math.min(D.fr - 1, i0 + 1), w = x - i0;
-  return D.s[i0 * D.n + c.d] * (1 - w) + D.s[i1 * D.n + c.d] * w;
-}
-function animUrl(kind, name) {
-  const nn = String(chara).padStart(2, '0');
-  return BEST + '/live2d/motion/v1/main/' + nn + '_' + SLUG[chara] + '/' + nn + SLUG[chara] + '_motion_base/' + kind + '/' + name + '.anim';
-}
-function getClip(kind, name) {
-  const url = animUrl(kind, name);
-  if (!clipCache.has(url)) {
-    clipCache.set(url, fetch(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(parseAnim).catch(() => { clipCache.delete(url); return null; }));
-    if (clipCache.size > 40) clipCache.delete(clipCache.keys().next().value);
-  }
-  return clipCache.get(url);
-}
+function getClip(kind, name) { const b = motionBase(chara); return b ? clipOf(b, kind, name).catch(() => null) : Promise.resolve(null); }
 /* 參數名 → 索引；身體動作不碰呼吸與眼珠（交給呼吸、視線跟隨），表情另外不碰頭和身體的角度 */
 const SKIP_ALL = /^Param(Breath|EyeBall[XY])$/, SKIP_FACE = /^Param(Angle|BodyAngle)[XYZ]$/;
 function bindClip(clip, face) {
@@ -312,7 +267,7 @@ let told = false;
 function why(e) {
   if (told) return; told = true;
   const m = String((e && e.message) || '');
-  import(new URL('/js/errmsg.js?v=f58e7e6853', location.origin).href).then(em => {
+  import(new URL('/js/errmsg.js?v=5baf6c99d4', location.origin).href).then(em => {
     if (m === 'webgl') return em.notice({ title: tr('這台裝置不支援 Live2D 桌寵'), hint: tr('桌寵要用 WebGL（瀏覽器的 3D 繪圖）；這個瀏覽器沒有開啟，可以換個瀏覽器，或在瀏覽器設定打開硬體加速。') });
     if (/^load |^live2d$/.test(m)) return em.show(/^load /.test(m) ? 'Failed to fetch' : e, { what: 'Live2D 元件', src: 'Live2D 元件的伺服器（cubism.live2d.com、cdnjs、jsdelivr）' });
     em.show(e, { what: '桌寵模型', src: '素材站', hint: '模型來自外部素材站，可能暫時連不上；之後重新打開「快速開關」的 Live2D 桌寵再試。' });
@@ -542,7 +497,7 @@ function onOshi(e) {
   if (!id || id === chara) { if (id) setChara(id, true); return; }   // 同一位（隨機剛好抽到推角）不必重載
   setChara(id, true);
   stopVoice(); if (bub) bub.classList.remove('on');
-  clipCache.clear();
+  clearClips();
   if (box.classList.contains('min')) { dropModel(); ready = false; box.classList.remove('ready'); gen++; return; }
   start();
 }

@@ -1,0 +1,26 @@
+<!-- 更多（行動版彈層）：從殼層 app.html 搬出來（首屏用不到），打開時才畫；js/gx.js 開站閒下來後先抓好。
+     值與處理函式照舊在 js/app.js 的 renderVals。 -->
+<!-- z-index 要高過浮動客服鈕（.hp-fab 72），不然客服鈕會壓在選單上 -->
+<div onClick="{{ onSheetClose }}" style="position:fixed;inset:0;z-index:79;background:rgba(10,14,28,.45);backdrop-filter:blur(6px);animation:fadeIn .3s ease"></div>
+<div class="more-sheet" role="dialog" aria-modal="true" aria-label="全部功能" style="position:fixed;left:10px;right:10px;bottom:10px;z-index:80;padding:12px 16px calc(18px + env(safe-area-inset-bottom,0px));border:1px solid var(--border);border-radius:var(--r-lg);background:color-mix(in oklab,var(--card) 95%,transparent);backdrop-filter:blur(24px);box-shadow:var(--sh-lg);max-height:76vh;overflow-y:auto;animation:sheetUp .5s cubic-bezier(.34,1.45,.44,1)">
+  <div class="ms-top"><b>全部功能</b><span class="u-f1"></span><button type="button" class="modal-x" onClick="{{ onSheetClose }}" aria-label="關閉">✕</button></div>
+  <sc-for list="{{ navGroups }}" as="grp" hint-placeholder-count="4">
+    <div class="nav-gh" style="margin:12px 0 6px">
+      <button type="button" onClick="{{ onGo }}" data-p="{{ grp.hub }}" aria-current="{{ grp.cur }}" style="padding-left:4px;background:{{ grp.bg }};color:{{ grp.fg }}"><span class="u-f1">{{ grp.label }}</span><span aria-hidden="true" style="letter-spacing:0;font-weight:700">看全部 →</span></button>
+      <button type="button" class="nav-gf" onClick="{{ onNavFold }}" data-g="{{ grp.label }}" aria-expanded="{{ grp.open }}" aria-label="{{ grp.foldLabel }}"><span aria-hidden="true" style="font-family:var(--font-num)">{{ grp.count }}</span><span class="chv" aria-hidden="true"></span></button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <sc-for list="{{ grp.all }}" as="it" hint-placeholder-count="3">
+        <button type="button" onClick="{{ onGo }}" data-p="{{ it.id }}" aria-current="{{ it.cur }}" style="display:flex;align-items:center;gap:9px;min-height:48px;padding:10px 15px;border:1px solid var(--border);border-radius:var(--r-lg);background:{{ it.bg }};color:{{ it.fg }};font-size:14px;font-weight:700;cursor:pointer;text-align:left;box-shadow:var(--sh-xs);transition:transform .2s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.96)">
+          <span style="width:8px;height:8px;border-radius:50%;flex:none;background:{{ it.dot }}"></span>{{ it.name }}<sc-if value="{{ it.tag }}"><span class="nav-tag">{{ it.tag }}</span></sc-if><sc-if value="{{ it.isNew }}"><span class="new new-q">NEW</span></sc-if>
+        </button>
+      </sc-for>
+    </div>
+  </sc-for>
+  <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;color:var(--text-3);line-height:1.9">
+    <button type="button" class="sv-side" onClick="{{ onSurveyStart }}" title="23 題二選一、約 3 分鐘：依回答調好設定，也把意見告訴我們"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex:none" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17.5" rx="2.5"></rect><path d="M9 3.5h6v2.5H9z"></path><path d="M8.6 11.2l1.6 1.6 3-3"></path><path d="M8.6 16.4h6.8"></path></svg><span style="flex:1">二選一問卷</span><span style="font-size:11px;font-weight:700;color:var(--text-3)">3 分鐘</span></button><div class="nav-sw"></div>
+    <div style="font-weight:800;margin-bottom:6px">特別專案</div>
+    <div class="nav-ext sheet-ext"><sc-for list="{{ navExtra }}" as="x" hint-placeholder-count="3"><button type="button" onClick="{{ onGo }}" data-p="{{ x.id }}"><span aria-hidden="true" style="width:6px;height:6px;border-radius:50%;flex:none;background:{{ x.dot }}"></span>{{ x.name }}<sc-if value="{{ x.isNew }}"><span class="new new-q">NEW</span></sc-if></button></sc-for></div>
+    <div class="nav-out"><a href="index.html">經典長頁版 ↗︎</a><a href="ep-calculator.html">EP 計算器 ↗︎</a><a href="tutorial.html">教學大全 ↗︎</a></div>
+  </div>
+</div>
