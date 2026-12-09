@@ -38,6 +38,8 @@ const BUDGET = [
   ['js/pg-teampower.min.js', 9, '頁面模組：組隊綜合力與倍率的畫面整理與處理函式（進頁才載）'],
   ['js/teampow.js', 6, '組隊綜合力與倍率的算式（純函式、不壓縮，tests/teampower.mjs 直接 import；js/pg-teampower.js 進頁才載，tests/teampower.mjs 也用）'],
   ['js/pg-wallpaper.min.js', 11, '頁面模組：桌布專區的選卡、設定與下載（進頁才載）；2026/12 加了「進階」自訂（改字、字型、配色、濾鏡、多張卡、自己的圖、自訂尺寸、存組合、分享連結）與台服／日服卡清單，7 → 11 KB'],
+  ['js/pg-twpend.min.js', 3, '頁面模組：台服尚未實裝（日服有、台服還沒有的歌曲／卡片／活動，依預測的台服上線時間；進頁才載）'],
+  ['data/tw-pending.js', 16, '台服尚未實裝的清單（tools/build-tw-pending.py 每天重算；進頁才載）'],
   ['js/wallart.min.js', 14, '桌布專區的繪圖引擎：前五種設計、直排、紙紋、調色與模糊、桌面圖示示意（js/pg-wallpaper.js 進頁才載）'],
   ['js/wallart2.min.js', 12, '桌布專區選到才載的設計：團體主題與極簡、拍立得、霓虹、復古海報、漫畫、月曆（js/wallart.js 用到才載）'],
   ['data/team-power.js', 6, '組隊綜合力與倍率的加成表（台服；日服 team-power-jp.js 同形狀，進頁才載）'],
