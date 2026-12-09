@@ -431,7 +431,7 @@ export function mountChartSim(root, ctx) {
     a.addEventListener('error', () => { if (st.audio === a && a.error && a.error.code !== 1) next(); });
     a.addEventListener('canplay', () => {
       if (st.audio !== a) return; const first = !st.audioOk; st.audioOk = true; st.audioCors = cors;
-      if (first) { renderInfo(); a.playbackRate = S.rate; if (st.playing) { const pos = audioNow() + st.filler; if (pos >= 0) { try { a.currentTime = pos; } catch (e) {} a.play().catch(() => {}); st.audioWait = false; } else st.audioWait = true; } }
+      if (first) { renderInfo(); a.playbackRate = S.rate; if (st.playing) { const pos = audioNow() + st.filler; if (pos >= 0) { try { a.currentTime = pos; } catch (e) {} st.aHold = a.currentTime; a.play().catch(() => {}); st.audioWait = false; } else st.audioWait = true; } }
     });
     a.addEventListener('ended', () => { if (st.audio === a) pause(); });
     a.volume = S.musVol / 100; a.playbackRate = S.rate;
@@ -500,7 +500,7 @@ export function mountChartSim(root, ctx) {
       const a = st.audio, pos = audioNow() + st.filler;
       a.playbackRate = S.rate;
       if (pos < 0) { st.audioWait = true; }   // 還沒到音檔開頭（不會發生在官方曲，fillerSec 都夠長），先走時鐘
-      else { st.audioWait = false; try { a.currentTime = pos; } catch (e) {} a.play().catch(() => { ctx.toast('瀏覽器擋下了自動播放，再按一次播放'); pause(); }); }
+      else { st.audioWait = false; try { a.currentTime = pos; } catch (e) {} st.aHold = a.currentTime; a.play().catch(() => { ctx.toast('瀏覽器擋下了自動播放，再按一次播放'); pause(); }); }
     }
     resetSched(); updateCtl();
   }
@@ -514,7 +514,7 @@ export function mountChartSim(root, ctx) {
     const D = st.D; if (!D) return;
     t = clamp(t, startTime(), endTime());
     st.now = st.base = t; st.perf = performance.now();
-    if (audioMode()) { const pos = audioNow() + st.filler; if (pos >= 0) { try { st.audio.currentTime = pos; } catch (e) {} st.audioWait = false; if (st.playing && st.audio.paused) st.audio.play().catch(() => {}); } else { st.audioWait = true; try { st.audio.pause(); } catch (e) {} } }
+    if (audioMode()) { const pos = audioNow() + st.filler; if (pos >= 0) { try { st.audio.currentTime = pos; } catch (e) {} st.aHold = st.audio.currentTime; st.audioWait = false; if (st.playing && st.audio.paused) st.audio.play().catch(() => {}); } else { st.audioWait = true; try { st.audio.pause(); } catch (e) {} } }
     resetSched(); st.comboShown = comboAt(t);
   }
   function setRate(r) {
@@ -529,8 +529,13 @@ export function mountChartSim(root, ctx) {
     st.now = est;
     if (audioMode()) {
       const a = st.audio;
-      if (st.audioWait) { if (audioNow() + st.filler >= 0) { st.audioWait = false; try { a.currentTime = audioNow() + st.filler; } catch (e) {} a.play().catch(() => {}); } }
-      else if (!a.paused && a.readyState >= 2) {
+      if (st.audioWait) { if (audioNow() + st.filler >= 0) { st.audioWait = false; try { a.currentTime = audioNow() + st.filler; } catch (e) {} st.aHold = a.currentTime; a.play().catch(() => {}); } }
+      else if (!a.paused && (a.seeking || a.readyState < 3 || a.currentTime === st.aHold)) {
+        /* 音檔還在跳位置、緩衝或剛按播放還沒真正走：畫面停在音檔的位置等它，不先往前跑（否則開始走時會倒退、combo 重算） */
+        st.base = st.now = a.currentTime - st.filler - S.offset / 1000; st.perf = pn;
+      }
+      else if (!a.paused) {
+        st.aHold = null;
         const m = a.currentTime - st.filler - S.offset / 1000, err = m - est;
         if (Math.abs(err) > .08) { st.base = m; st.perf = pn; st.now = m; } else { st.base += err * .04; }
       }
@@ -1168,6 +1173,8 @@ export function mountChartSim(root, ctx) {
     stats: () => ({ fps: st.fps, drawMs: st.drawMs.length ? st.drawMs.reduce((a, b) => a + b, 0) / st.drawMs.length : 0, p95: st.drawMs.slice().sort((a, b) => a - b)[Math.floor(st.drawMs.length * .95)] || 0, frames: st.frames.slice(), W, H, now: st.now, playing: st.playing, audio: audioMode(), notes: st.D ? st.D.notes.length : 0, total: st.D ? st.D.total : 0, combo: st.D ? comboAt(st.now) : 0 }),
     settings: () => JSON.parse(JSON.stringify(S)), apply: o => { S = clean(Object.assign(JSON.parse(JSON.stringify(S)), o, { col: Object.assign({}, S.col, (o && o.col) || {}) })); saveSoon(); dirty.size = dirty.sprites = dirty.bg = true; buildPane(); updateCtl(); },
     data: () => st.D,
+    /* 畫面時鐘（此刻推算）減音檔位置，毫秒；沒有音源回 null（同步實測用） */
+    lag: () => { const a = st.audio; if (!audioMode() || !st.playing || a.paused) return null; return Math.round((st.base + (performance.now() - st.perf) / 1000 * S.rate - (a.currentTime - st.filler - S.offset / 1000)) * 1000); },
   };
   return api;
 }

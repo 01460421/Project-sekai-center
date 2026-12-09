@@ -26,7 +26,7 @@ ASSET_FILES = ['support.js']
 # js/*.js 內部也會用 import('./data/xxx.js?v=…') 動態載入資料檔,那些戳記
 # 以前是手改的,改完資料忘記改戳記,瀏覽器就會用一年期 immutable 快取黏住舊資料。
 # 這些檔案要先被改寫,改完之後它們自己的雜湊才算得準,所以分兩輪。
-CODE = ['js/sus.js', 'js/chartsim.js', 'js/chartsim.min.js', 'js/pg-chartsim.js', 'js/pg-chartsim.min.js', 'js/pg-songs.js', 'js/pg-songs.min.js', 'js/musicx.js', 'js/b30plus.js', 'js/starsel.js', 'js/stkclean.js', 'js/stkclean.min.js', 'js/wallart2.js', 'js/wallart2.min.js', 'js/wallart.js', 'js/wallart.min.js', 'js/pg-wallpaper.js', 'js/pg-wallpaper.min.js', 'js/pg-teampower.js', 'js/pg-teampower.min.js', 'js/pg-quiz.js', 'js/pg-quiz.min.js', 'js/pg-gachasim.js', 'js/pg-gachasim.min.js', 'js/pg-calc.js', 'js/pg-calc.min.js', 'js/pg-admin.js', 'js/pg-admin.min.js', 'js/pg-borderdb.js', 'js/pg-borderdb.min.js', 'js/pg-analysis.js', 'js/pg-analysis.min.js', 'js/pg-wlsup.js', 'js/pg-wlsup.min.js', 'js/pg-bot.js', 'js/pg-bot.min.js', 'js/pg-story.js', 'js/pg-story.min.js', 'js/pg-db.js', 'js/pg-db.min.js', 'js/haruki.js', 'js/i18n.js', 'js/help.js', 'js/maker.js', 'js/recap.js', 'js/wl3pow.js', 'js/car.js', 'js/car.min.js', 'js/mailset.js', 'js/app.js', 'js/app.min.js', 'js/ai.js', 'js/ai.min.js', 'js/core.js', 'js/gsearch.js', 'js/tips.js', 'js/haptics.js', 'js/admrate.js', 'js/rate.js', 'js/uxfix.js', 'js/gx.js', 'js/overlay.js', 'js/ytlink.js', 'js/songsearch.js', 'js/songpick.js', 'js/colframe.js', 'js/radio.js', 'js/viz.js', 'js/prefetch.js', 'js/offline.js', 'js/playguard.js', 'js/amp.js', 'js/gloss.js', 'js/hires.js', 'js/drama.js', 'js/krkana.js', 'js/karaoke.js', 'js/ktvscore.js', 'js/krparts.js', 'js/krsp.js', 'js/pet.js', 'js/oshi.js', 'js/audiotest.js', 'js/report.js', 'js/admhealth.js', 'js/whatsnew.js', 'js/tabbar.js', 'support.js', 'js/a11y.js', 'js/l2danim.js', 'js/artdl.js', 'js/pg-twpend.js', 'js/pg-twpend.min.js', 'js/pg-story2.js', 'js/pg-story2.min.js']
+CODE = ['js/sus.js', 'js/chartsim.js', 'js/chartsim.min.js', 'js/pg-chartsim.js', 'js/pg-chartsim.min.js', 'js/pg-songs.js', 'js/pg-songs.min.js', 'js/musicx.js', 'js/b30plus.js', 'js/starsel.js', 'js/stkclean.js', 'js/stkclean.min.js', 'js/wallart2.js', 'js/wallart2.min.js', 'js/wallart.js', 'js/wallart.min.js', 'js/pg-wallpaper.js', 'js/pg-wallpaper.min.js', 'js/pg-teampower.js', 'js/pg-teampower.min.js', 'js/pg-quiz.js', 'js/pg-quiz.min.js', 'js/pg-gachasim.js', 'js/pg-gachasim.min.js', 'js/pg-calc.js', 'js/pg-calc.min.js', 'js/pg-admin.js', 'js/pg-admin.min.js', 'js/pg-borderdb.js', 'js/pg-borderdb.min.js', 'js/pg-analysis.js', 'js/pg-analysis.min.js', 'js/pg-wlsup.js', 'js/pg-wlsup.min.js', 'js/pg-bot.js', 'js/pg-bot.min.js', 'js/pg-story.js', 'js/pg-story.min.js', 'js/pg-db.js', 'js/pg-db.min.js', 'js/haruki.js', 'js/i18n.js', 'js/help.js', 'js/maker.js', 'js/recap.js', 'js/wl3pow.js', 'js/car.js', 'js/car.min.js', 'js/mailset.js', 'js/app.js', 'js/app.min.js', 'js/ai.js', 'js/ai.min.js', 'js/core.js', 'js/gsearch.js', 'js/tips.js', 'js/haptics.js', 'js/admrate.js', 'js/rate.js', 'js/uxfix.js', 'js/swup.js', 'js/vitals.js', 'js/offdex.js', 'js/gx.js', 'js/overlay.js', 'js/ytlink.js', 'js/songsearch.js', 'js/songpick.js', 'js/colframe.js', 'js/radio.js', 'js/viz.js', 'js/prefetch.js', 'js/offline.js', 'js/playguard.js', 'js/amp.js', 'js/gloss.js', 'js/hires.js', 'js/drama.js', 'js/krkana.js', 'js/karaoke.js', 'js/ktvscore.js', 'js/krparts.js', 'js/krsp.js', 'js/l2dclip.js', 'js/pet.js', 'js/oshi.js', 'js/audiotest.js', 'js/report.js', 'js/admhealth.js', 'js/whatsnew.js', 'js/tabbar.js', 'support.js', 'js/a11y.js', 'js/l2danim.js', 'js/artdl.js', 'js/pg-twpend.js', 'js/pg-twpend.min.js', 'js/pg-story2.js', 'js/pg-story2.min.js']
 
 
 
@@ -164,7 +164,26 @@ def main():
     tpl_changed = [p.relative_to(ROOT).as_posix() for p in templates() if restamp(p, assets, dry=check_only)]
     # 模板改完再算它們的雜湊，連同其他資源一起戳進 HTML（app.html 的 <sc-tpl src>）
     assets.update({p.relative_to(ROOT).as_posix(): digest(p) for p in templates()})
+    # 模板裡也可能引用別的模板（彈窗模板 m-song.html 裡的 song-more.html）：帶著模板雜湊再戳幾輪，直到不再變
+    for _ in range(3):
+        more = [p.relative_to(ROOT).as_posix() for p in templates() if restamp(p, assets, dry=check_only)]
+        if not more:
+            break
+        tpl_changed += [x for x in more if x not in tpl_changed]
+        assets.update({p.relative_to(ROOT).as_posix(): digest(p) for p in templates()})
+        if check_only:
+            break
     changed = tpl_changed + [n for n in HTML if restamp(ROOT / n, assets, dry=check_only)]
+    # sw.js 的 BUILD＝app.html 的雜湊：殼層引用了主程式、樣式、模板的戳記，任何一個換了它就變，
+    # sw.js 跟著變，瀏覽器才會裝新的 SW，開著的分頁收到 controllerchange 後提示「有新版本」（js/swup.js）
+    swf = ROOT / 'sw.js'
+    if swf.is_file() and (ROOT / 'app.html').is_file():
+        txt = swf.read_text(encoding='utf-8')
+        new = re.sub(r"const BUILD = '[^']*';", "const BUILD = '" + digest(ROOT / 'app.html') + "';", txt, count=1)
+        if new != txt:
+            changed.append('sw.js')
+            if not check_only:
+                swf.write_text(new, encoding='utf-8')
 
     print(f'資源 {len(assets)} 個：')
     for rel, h in assets.items():

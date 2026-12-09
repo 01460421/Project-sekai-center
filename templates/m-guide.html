@@ -1,0 +1,46 @@
+<!-- 功能引導（第一次進站，js/overlay.js 排隊打開）：從殼層 app.html 搬出來（首屏用不到），打開時才畫；js/gx.js 開站閒下來後先抓好。
+     值與處理函式照舊在 js/app.js 的 renderVals。 -->
+<div class="guide-bg"></div>
+<div id="guideDlg" class="guide-dlg" role="dialog" aria-modal="true" aria-labelledby="guideT">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+    <span role="img" aria-label="{{ guideStepLabel }}" style="display:flex;gap:8px"><sc-for list="{{ guideDots }}" as="d" hint-placeholder-count="4"><span style="width:{{ d.w }};height:8px;border-radius:999px;background:{{ d.bg }};transition:width .25s,background .25s"></span></sc-for></span>
+    <span class="u-f1"></span>
+    <button type="button" class="guide-skip" onClick="{{ onGuideClose }}">略過</button>
+  </div>
+  <sc-if value="{{ guideHasKey }}"><div style="display:inline-block;margin-bottom:10px;padding:6px 14px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card-2);color:var(--ink);font-family:var(--font-num);font-size:16px;font-weight:800">{{ guideKey }}</div></sc-if>
+  <div id="guideT" class="guide-t">{{ guideTitle }}</div>
+  <div class="guide-b">{{ guideBody }}</div>
+  <sc-if value="{{ guideIsPick }}">
+  <div class="skin-pick-wrap compact" role="radiogroup" aria-label="顯示版本">
+    <div class="skin-pick">
+    <sc-for list="{{ skinChipsBase }}" as="k" hint-placeholder-count="3">
+      <button type="button" class="skin-opt" role="radio" aria-checked="{{ k.on }}" onClick="{{ onSkin }}" data-v="{{ k.v }}" style="border-color:{{ k.bd }};box-shadow:{{ k.ring }}">
+        <span class="skin-prev skin-prev-{{ k.key }} lit-keep" aria-hidden="true"><i></i><b></b></span>
+        <span class="skin-opt-n">{{ k.n }}<small>{{ k.mark }}</small></span>
+        <span class="skin-opt-d">{{ k.d }}</span>
+      </button>
+    </sc-for>
+    </div>
+    <div class="skin-pick-cap">六個團體主題</div>
+    <div class="skin-pick skin-pick-sekai">
+    <sc-for list="{{ skinChipsSekai }}" as="k" hint-placeholder-count="6">
+      <button type="button" class="skin-opt" role="radio" aria-checked="{{ k.on }}" onClick="{{ onSkin }}" data-v="{{ k.v }}" style="border-color:{{ k.bd }};box-shadow:{{ k.ring }}">
+        <span class="skin-prev skin-prev-{{ k.key }} lit-keep" aria-hidden="true"><i></i><b></b></span>
+        <span class="skin-opt-n"><i class="skin-dot" style="background:{{ k.dot }}"></i>{{ k.n }}<small>{{ k.mark }}</small></span>
+        <span class="skin-opt-d">{{ k.d }}</span>
+      </button>
+    </sc-for>
+    </div>
+    <div class="skin-pick-desc">{{ skinDesc }}</div>
+  </div>
+  </sc-if>
+  <sc-if value="{{ guideIsSrv }}">
+  <div class="g-pick" role="radiogroup" aria-label="伺服器"><sc-for list="{{ guideSrvChips }}" as="k" hint-placeholder-count="2"><button type="button" role="radio" aria-checked="{{ k.on }}" onClick="{{ onGuideSrv }}" data-v="{{ k.v }}"><b>{{ k.n }}</b><span>{{ k.d }}</span></button></sc-for></div>
+  <div class="g-cap">你是？首頁會照這個調整，之後在首頁「現在該做什麼」也能切換</div>
+  <div class="g-pick" role="radiogroup" aria-label="首頁模式"><sc-for list="{{ homeModes }}" as="k" hint-placeholder-count="2"><button type="button" role="radio" aria-checked="{{ k.on }}" onClick="{{ onHomeMode }}" data-v="{{ k.v }}"><b>{{ k.n }}</b><span>{{ k.d }}</span></button></sc-for></div>
+  </sc-if>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+    <button type="button" class="guide-prev" disabled="{{ guideIsFirst }}" onClick="{{ onGuidePrev }}">← 上一步</button>
+    <button type="button" class="guide-next" data-guide-next onClick="{{ onGuideNext }}">{{ guideNextLabel }}</button>
+  </div>
+</div>
