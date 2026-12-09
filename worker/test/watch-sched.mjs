@@ -1,5 +1,5 @@
 /* 排程提醒（watch.js 的 schedule：活動開始／結算）的回歸測試：只限推角、附上段位。用法：node worker/test/watch-sched.mjs   任何一項失敗就 exit 1。 */
-import { parseEventInfo, eventHasChara, WATCH_KINDS, _test } from '../src/watch.js';
+import { parseEventInfo, eventHasChara, charaList, gachaHit, WATCH_KINDS, _test } from '../src/watch.js';
 
 let fail = 0;
 const ok = (cond, name, extra) => { console.log((cond ? 'ok   ' : 'FAIL ') + name + (cond ? '' : '  ' + JSON.stringify(extra === undefined ? '' : extra).slice(0, 300))); if (!cond) fail++; };
@@ -56,6 +56,23 @@ const r4 = await _test.detectSchedule({}, { what: 'event_start', before_h: 30, c
 ok(r4.fires.length === 1 && /B（第 188 期）/.test(r4.fires[0].title), '推角活動開始前提醒', r4.fires.map((x) => x.title));
 const r5 = await _test.detectSchedule({}, { what: 'event_end', before_h: 3 }, null, snap, t);
 ok(r5.fires.length === 1 && !/段位/.test(r5.fires[0].body), '沒選段位就不附', r5.fires.map((x) => x.body));
+
+/* 4. 網站「我的推角」的推角提醒：多位推角、卡池開放只看 UP 角色、角色生日 */
+ok(JSON.stringify(charaList('2, 17,99,x')) === '[2,17]' && JSON.stringify(charaList(2)) === '[2]' && charaList('').length === 0 && charaList(0).length === 0, '推角欄位：一位、多位、不認得的丟掉');
+const m1 = await _test.scheduleTargets('event_start', { what: 'event_start', chara: '1,2' }, snap, t);
+ok(m1.length === 2, '多位推角：任一位是加成角色就算', m1.map((x) => x.evId));
+ok(/一歌/.test(m1.find((x) => x.evId === 188).extra) && !/咲希/.test(m1.find((x) => x.evId === 188).extra), '提醒只寫出這期有的那位', m1.map((x) => x.extra));
+ok(WATCH_KINDS.schedule.modes.gacha_start.fields.some((x) => x.key === 'ch'), '卡池開放也能只看 UP 角色');
+ok(gachaHit({ ch: '遙, 杏' }, { ch: '杏,奏' }) && !gachaHit({ ch: '遙' }, { ch: '杏,奏' }), '卡池 UP 角色比對');
+ok(!!WATCH_KINDS.schedule.modes.bday, '角色生日模式');
+const tb = Math.floor(Date.UTC(2027, 9, 4, 12) / 1000);   // 2027/10/04 20:00 台灣時間，遙生日 10/5 前 4 小時
+const bd = await _test.scheduleTargets('bday', { what: 'bday', chara: '6,17' }, snap, tb);
+const b6 = bd.filter((x) => /^bd:6:/.test(x.key)).map((x) => x.at).sort((a, b) => a - b);
+ok(b6[0] === Math.floor(Date.UTC(2027, 9, 4, 16) / 1000), '生日當天 00:00 台灣時間', b6.map((x) => new Date(x * 1000).toISOString()));
+const rb = await _test.detectSchedule({}, { what: 'bday', before_h: 24, chara: '6,17' }, null, snap, tb);
+ok(rb.fires.length === 1 && /桐谷遙/.test(rb.fires[0].title) && /角色生日/.test(rb.fires[0].title), '生日前 24 小時內提醒，奏（2/10）還沒到', rb.fires.map((x) => x.title));
+const rb2 = await _test.detectSchedule({}, { what: 'bday', before_h: 24, chara: '6,17' }, rb.state, snap, tb + 600);
+ok(rb2.fires.length === 0, '同一年的生日不重複提醒');
 
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);
