@@ -102,6 +102,18 @@ export function pgWallpaperMembers() {
       return P[srv];
     },
     bzData() { return (this._bzD || {})[this.bzSrv()]; },
+    /* 每日一張（網址 ?bzd=1）：問 Worker 今天是哪張（/wallpaper/daily.json，跟每日原圖網址同一張）；連不上就用同一套算法在本機選 */
+    bzDaily(D) {
+      const srv = this.bzSrv(); this._bzDay = srv;
+      const local = () => {
+        const L = D.rows.filter(x => x[2] === 4 || x[2] === 9).sort((a, b) => a[0] - b[0]); if (!L.length) return 0;
+        const k = 'sekai-daily|' + srv + '|0|' + new Date(Date.now() + 288e5).toISOString().slice(0, 10); let h = 0x811c9dc5;
+        for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+        return L[h % L.length][0];
+      };
+      const set = id => { if (id && D.by.has(id) && this.state.bzd) this.bzSet({ id, tr: 1, t: {} }, { bzMsg: fm('今天的卡：{0}', D.by.get(id)[7] || '#' + id) }); };
+      fetch(this.GAMES_API + '/wallpaper/daily.json?srv=' + srv).then(r => (r.ok ? r.json() : null)).then(j => set(j && D.by.has(+j.id) ? +j.id : local()), () => set(local()));
+    },
     bzRow(D) { const wp = this.state.bz; let r = D.by.get(+wp.id); if (!r) r = D.rows.find(x => x[2] === 4) || D.rows[0]; return r; },
     /* 桌布上的文字資料（進階裡改過的字、選的強調色蓋過卡片原本的） */
     bzInfo(r, D) {
@@ -198,6 +210,8 @@ export function pgWallpaperMembers() {
       const wp = s.bz, D = this.bzData(), L = this._bzLib;
       const out = Object.assign({ bzErr: s.bzErr || '', bzErrOn: !!s.bzErr, bzLoading: !(D && L) && !s.bzErr, bzOn: !!(D && L) }, this.bzH());
       if (!(D && L)) { this.bzLoad(); return out; }
+      if (s.bzd && this._bzDay !== this.bzSrv()) this.bzDaily(D);
+      out.bzDailyOn = !!s.bzd;
       const r = this.bzRow(D), canTr = this.bzCanTr(r), z = this.bzSize(), I = this.bzInfo(r, D), srv = this.bzSrv();
       const nm = ch => (NAMES[ch] || [])[0] || this.charShort(ch) || '#' + ch;
       const sub = x => nm(x[1]) + ' · ' + (RAR[x[2]] || '');
@@ -324,7 +338,7 @@ export function pgWallpaperMembers() {
           const id = +d(e).id, pf = this.state.bzPickFor || 0; if (!id) return;
           this._bzThumbKey = '';
           if (pf) { const ex = (this.state.bz.ex || []).slice(); while (ex.length < pf) ex.push(0); ex[pf - 1] = id; this.bzSet({ ex }, { bzPick: false, bzPickFor: 0, bzMsg: '' }); }
-          else this.bzSet({ id, t: {} }, { bzPick: false, bzMsg: '' });
+          else this.bzSet({ id, t: {} }, { bzPick: false, bzMsg: '', bzd: '' });   // 自己選了卡就離開每日模式
           scrollTo('bzStage');
         },
         onBzTr: e => this.bzSet({ tr: +d(e).v ? 1 : 0 }),
@@ -368,6 +382,14 @@ export function pgWallpaperMembers() {
         onBzPsLoad: e => { const wp = this.state.bz, p = (wp.ps || [])[+d(e).i]; if (!p) return; const st = norm(p.s); st.ps = wp.ps; st.gd = wp.gd; this._bzThumbKey = ''; this.bzSet(st, { bzMsg: fm('已套用「{0}」', p.n) }); if (st.srv !== wp.srv) setTimeout(() => this.bzLoad(), 0); },
         onBzPsDel: e => { const ps = (this.state.bz.ps || []).slice(); ps.splice(+d(e).i, 1); this.bzSet({ ps }); },
         onBzShare: () => this._copyLink(),
+        /* 每天換一張：複製每日頁面（套用目前的設計，不帶卡號）或每日原圖網址；off＝離開每日模式 */
+        onBzDaily: e => {
+          const k = d(e).k, wp = this.state.bz, srv = this.bzSrv();
+          if (k === 'off') { this.setState({ bzd: '' }); this._bzDay = ''; return; }
+          const u = k === 'img' ? this.GAMES_API + '/wallpaper/daily.png' + (srv === 'jp' ? '?srv=jp' : '') : this._linkTo('wallpaper', { bzd: '1', bzs: enc(Object.assign({}, wp, { id: DEF.id, t: {}, ex: [] })) });
+          const ok = () => this._toast(k === 'img' ? '已複製每日原圖網址，貼到手機捷徑的「取得 URL 內容」' : '已複製每日頁面連結：每天打開都是當天的卡', 3600);
+          try { navigator.clipboard.writeText(u).then(ok, () => this._toast(u, 6000)); } catch (er) { this._toast(u, 6000); }
+        },
         onBzDl: () => this.bzDownload(),
       });
     },

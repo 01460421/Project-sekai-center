@@ -118,25 +118,48 @@ function toon(m, name) {
     alphaTest: /lash|brow|eye/.test(nm) ? 0.4 : 0, side: T.DoubleSide });
 }
 
-/* 手臂從 T 字放下（往下約 70°）：轉上臂骨架，網格跟著骨架變形 */
+/* 姿勢：轉上臂（*_Arm）與前臂（*_Elbow）的骨頭，網格跟著骨架變形。模型的原始姿勢是 T 字站姿。
+   每個姿勢寫「上臂、前臂要指向的方向」（模型座標：x＝往外側，y＝往上，z＝往前；o＝往外側的正負號由骨頭位置決定）。
+   null＝維持 T 字。左右分開寫（L／R＝角色自己的左右手）。 */
+export const POSES = [
+  ['down', '手臂放下'], ['t', 'T 字站姿'], ['wave', '揮手'], ['hips', '叉腰'], ['cheer', '雙手舉高'], ['front', '雙手向前'],
+];
+const DOWN = { arm: [Math.cos(1.2), -Math.sin(1.2), 0], fore: null };
+const POSE_DEF = {
+  down: { L: DOWN, R: DOWN },
+  t: { L: null, R: null },
+  wave: { L: DOWN, R: { arm: [0.86, 0.5, 0.1], fore: [0.12, 1, 0.12] } },
+  hips: { L: { arm: [0.62, -0.74, -0.25], fore: [-0.75, -0.45, 0.35] }, R: { arm: [0.62, -0.74, -0.25], fore: [-0.75, -0.45, 0.35] } },
+  cheer: { L: { arm: [0.5, 0.86, 0.05], fore: [0.3, 1, 0.1] }, R: { arm: [0.5, 0.86, 0.05], fore: [0.3, 1, 0.1] } },
+  front: { L: { arm: [0.18, -0.25, 1], fore: [0.05, -0.05, 1] }, R: { arm: [0.18, -0.25, 1], fore: [0.05, -0.05, 1] } },
+};
 function skelBone(o, nm) { let b = null; o.traverse(n => { if (!b && n.isSkinnedMesh && n.skeleton) b = n.skeleton.bones.find(x => x.name === nm) || null; }); return b || boneOf(o, nm); }
-function relaxArms(body, down) {
+/* 把骨頭 b 轉到「b → 子骨頭 c」指向 dir（世界座標）；o＝外側的正負號 */
+function aim(b, c, dir, o) {
+  if (!dir || !b.parent) return;
+  const p = b.getWorldPosition(new T.Vector3()), q0 = c.getWorldPosition(new T.Vector3()), cur = q0.sub(p).normalize();
+  const target = new T.Vector3(dir[0] * o, dir[1], dir[2]).normalize();
+  const q = new T.Quaternion().setFromUnitVectors(cur, target);
+  const pq = b.parent.getWorldQuaternion(new T.Quaternion());
+  b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq));
+  b.updateMatrixWorld(true);
+}
+function posePose(body, pose) {
+  const def = POSE_DEF[pose] || POSE_DEF.down;
   // 一件衣服常有好幾個 SkinnedMesh，各自帶一份骨架（同名骨頭好幾份）：每一份都要轉，不然只有一塊網格會動
   const arms = new Set();
   body.traverse(n => { if (n.isSkinnedMesh && n.skeleton) n.skeleton.bones.forEach(b => { if (/^(Left|Right)_Arm$/.test(b.name)) arms.add(b); }); });
   for (const arm of arms) {
     const elbow = arm.children.find(c => /_Elbow$/.test(c.name));
     if (!elbow || !arm.parent) continue;
+    const wrist = elbow.children.find(c => /_Wrist$/.test(c.name));
     if (!arm.userData.q0) arm.userData.q0 = arm.quaternion.clone();
-    arm.quaternion.copy(arm.userData.q0); arm.updateMatrixWorld(true);
-    if (!down) continue;
-    const a = arm.getWorldPosition(new T.Vector3()), b = elbow.getWorldPosition(new T.Vector3());
-    const dir = b.sub(a).normalize();
-    const ang = 1.2, target = new T.Vector3(Math.sign(dir.x || 1) * Math.cos(ang), -Math.sin(ang), dir.z).normalize();
-    const q = new T.Quaternion().setFromUnitVectors(dir, target);
-    const pq = arm.parent.getWorldQuaternion(new T.Quaternion());
-    arm.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq));
-    arm.updateMatrixWorld(true);
+    if (!elbow.userData.q0) elbow.userData.q0 = elbow.quaternion.clone();
+    arm.quaternion.copy(arm.userData.q0); elbow.quaternion.copy(elbow.userData.q0); arm.updateMatrixWorld(true);
+    const side = /^Left/.test(arm.name) ? 'L' : 'R', d = def[side]; if (!d) continue;
+    const o = Math.sign(elbow.getWorldPosition(new T.Vector3()).x - arm.getWorldPosition(new T.Vector3()).x) || 1;   // 外側是 +x 還是 -x
+    aim(arm, elbow, d.arm, o);
+    if (wrist) aim(elbow, wrist, d.fore, o);
   }
 }
 
@@ -162,7 +185,7 @@ export async function createViewer(host, onStatus) {
   const rim = new T.DirectionalLight(0xffffff, 0.5); rim.position.set(-1.5, 1, -1.5); scene.add(rim);
   const cam = new T.PerspectiveCamera(28, 1, 0.01, 50);
   const ctl = new Orbit(cam, cv); ctl.enableDamping = true; ctl.dampingFactor = 0.12; ctl.minDistance = 0.25; ctl.maxDistance = 6; ctl.enablePan = true;
-  let need = true, raf = 0, root = null, framed = false, seq = 0, armsDown = true, alive = true;
+  let need = true, raf = 0, root = null, framed = false, seq = 0, pose = 'down', alive = true;
   ctl.addEventListener('change', () => { need = true; });
   const size = () => { const w = host.clientWidth || 300, h = host.clientHeight || 400; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); need = true; };
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(size) : null; if (ro) ro.observe(host); size();
@@ -228,7 +251,7 @@ export async function createViewer(host, onStatus) {
       if (my !== seq) return;
       if (tex) { tex.colorSpace = T.SRGBColorSpace; group.traverse(n => { if (n.isMesh && n.parent && n.parent.userData && n.parent.userData.acc === a) [].concat(n.material).forEach(m => { m.map = tex; m.needsUpdate = true; }); }); }
     }
-    relaxArms(body, armsDown);
+    posePose(body, pose);
     if (root) { scene.remove(root); disposeTree(root); }
     root = group; scene.add(root); group.userData.body = body;
     if (!framed) { frame(); framed = true; }
@@ -241,7 +264,7 @@ export async function createViewer(host, onStatus) {
   return {
     show,
     reset: frame,
-    setArms(down) { armsDown = !!down; if (root) { relaxArms(root.userData.body, armsDown); need = true; } },
+    setPose(p) { pose = POSE_DEF[p] ? p : 'down'; if (root) { posePose(root.userData.body, pose); need = true; } },
     /* 存成圖片：scale＝輸出倍率（相對畫面上的 CSS 尺寸），bg＝底色（空字串＝透明）。
        離屏用較高的 pixelRatio 重畫一張（畫布的 CSS 尺寸不變），toBlob 在呼叫當下就複製好畫面，接著馬上換回原本的解析度；
        最長邊不超過 4096 與顯示卡上限（太大手機、平板會記憶體不足當掉），太大就自動降倍率。回傳實際輸出的寬高 */
@@ -264,6 +287,45 @@ export async function createViewer(host, onStatus) {
         }, 'image/png');
         renderer.setPixelRatio(pr0); renderer.setSize(v.x, v.y, false); need = true;
       });
+    },
+    /* 三視圖：正面、側面、背面排成一張（模型轉 0°／90°／180°，相機與燈光不動，三張的光線一樣）。
+       每格高 640×倍率（不超過顯示卡上限），底下標「正面／側面／背面」；bg＝底色（空字串＝透明）。回傳實際寬高 */
+    sheet(name, o = {}) {
+      if (!root) return Promise.resolve(null);
+      const gl = renderer.getContext(), lim = Math.min(4096, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 4096, (gl.getParameter(gl.MAX_VIEWPORT_DIMS) || [4096])[0]);
+      const sc = Math.max(1, +o.scale || 2), PH = Math.min(lim, Math.round(640 * sc)), PW = Math.round(PH * 0.56), LB = Math.round(PH * 0.075), GAP = Math.round(PW * 0.04);
+      const v = renderer.getSize(new T.Vector2()), pr0 = renderer.getPixelRatio();
+      const keep = { pos: cam.position.clone(), q: cam.quaternion.clone(), asp: cam.aspect, near: cam.near, far: cam.far, ry: root.rotation.y, rp: root.position.clone() };
+      root.updateMatrixWorld(true);
+      const box = new T.Box3().setFromObject(root), c = box.getCenter(new T.Vector3()), sz = box.getSize(new T.Vector3());
+      const tf = Math.tan(cam.fov * Math.PI / 360), asp = PW / PH, wide = Math.max(sz.x, sz.z, 0.2);
+      const d = Math.max(Math.max(sz.y, 0.5) / 2 / tf, wide / 2 / (tf * asp)) * 1.1 + wide / 2;
+      renderer.setPixelRatio(1); renderer.setSize(PW, PH, false);
+      cam.aspect = asp; cam.near = d / 100; cam.far = d * 20; cam.position.set(c.x, c.y, c.z + d); cam.lookAt(c); cam.updateProjectionMatrix();
+      const out = document.createElement('canvas'); out.width = PW * 3 + GAP * 2; out.height = PH + LB;
+      const x = out.getContext('2d');
+      if (o.bg) { x.fillStyle = o.bg; x.fillRect(0, 0, out.width, out.height); }
+      const Y = new T.Vector3(0, 1, 0), off = c.clone().sub(keep.rp);
+      [[0, '正面'], [Math.PI / 2, '側面'], [Math.PI, '背面']].forEach(([ang, lb], i) => {
+        root.rotation.y = keep.ry + ang;
+        root.position.copy(keep.rp).add(off).sub(off.clone().applyAxisAngle(Y, ang));   // 繞著模型中心轉，不是繞原點
+        root.updateMatrixWorld(true);
+        renderer.render(scene, cam);
+        const px = i * (PW + GAP);
+        x.drawImage(cv, px, 0);
+        x.font = '700 ' + Math.round(LB * 0.5) + 'px system-ui,"Noto Sans TC",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.fillStyle = '#6b7080'; x.fillText(lb, px + PW / 2, PH + LB / 2);
+      });
+      root.rotation.y = keep.ry; root.position.copy(keep.rp); root.updateMatrixWorld(true);
+      cam.position.copy(keep.pos); cam.quaternion.copy(keep.q); cam.aspect = keep.asp; cam.near = keep.near; cam.far = keep.far; cam.updateProjectionMatrix();
+      renderer.setPixelRatio(pr0); renderer.setSize(v.x, v.y, false); ctl.update(); need = true;
+      const W = out.width, H = out.height;
+      return new Promise(res => out.toBlob(b => {
+        if (!b) { res(null); return; }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (name || 'sekai-3d') + '.png'; document.body.appendChild(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+        res({ w: W, h: H });
+      }, 'image/png'));
     },
     move(el) { if (el && cv.parentNode !== el) { el.appendChild(cv); host = el; if (ro) { ro.disconnect(); ro.observe(el); } size(); } },
     host: () => host,
@@ -320,7 +382,7 @@ export function c3Members() {
       createViewer(el, st => this.setState({ c3Msg: st.text || '', c3Busy: !!st.busy, c3Err: !!st.err })).then(v => {
         this._c3Mounting = false;
         if (this.state.page !== 'cos3d') { v.dispose(); return; }
-        this._c3V = v; v.setArms(this.state.c3Arms !== 't'); this._c3Last = ''; this.c3Apply();
+        this._c3V = v; v.setPose(this.state.c3Pose || 'down'); this._c3Last = ''; this.c3Apply();
       }).catch(e => { this._c3Mounting = false; this.setState({ c3Msg: '3D 檢視器開不起來（' + ((e && e.message) || '瀏覽器不支援 WebGL') + '）', c3Err: true }); });
     },
     /* 從服裝圖鑑按「3D 試穿」過來（c3Pend＝服裝編號）：選好那件、切到對應分頁 */
@@ -341,14 +403,14 @@ export function c3Members() {
       v.show(spec);
     },
     /* 存成圖片：檔名「角色-服裝-日期-倍率.png」，倍率與底色照「存成圖片」旁的兩個選單 */
-    c3Shot() {
+    c3Shot(sheet) {
       const s = this.state, v = this._c3V; if (!v) return;
       const ch = s.c3Char || 1, opt = this.c3Options(ch), b = s.c3Body && opt.b.find(x => x.id === s.c3Body);
       const nm = this.charName(ch), who = nm && nm[0] !== '#' ? nm : (this.charShort(ch) || 'chara' + ch);
       const d = new Date(), ymd = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
       const sc = +s.c3Scale || 2;
-      const file = [who, b ? b.name : '預設服裝', ymd].join('-').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 80) + '-' + sc + 'x';
-      v.shot(file, { scale: sc, bg: s.c3Bg === 'w' ? '#ffffff' : s.c3Bg === 'g' ? '#00b140' : '' }).then(r => this._toast(r ? '已存成 ' + r.w + '×' + r.h + ' PNG' : '模型還在載入，載完再存'));
+      const file = [who, b ? b.name : '預設服裝', sheet ? '三視圖' : '', ymd].filter(Boolean).join('-').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 80) + '-' + sc + 'x';
+      v[sheet ? 'sheet' : 'shot'](file, { scale: sc, bg: s.c3Bg === 'w' ? '#ffffff' : s.c3Bg === 'g' ? '#00b140' : '' }).then(r => this._toast(r ? '已存成 ' + r.w + '×' + r.h + ' PNG' : '模型還在載入，載完再存'));
     },
     c3Click(e) {
       const d = e.currentTarget.dataset, s = this.state, patch = {};
@@ -359,7 +421,7 @@ export function c3Members() {
         patch[k] = d.pick; patch[k + 'Col'] = 0;
       } else if (d.col != null) patch[{ b: 'c3BodyCol', h: 'c3HairCol', a: 'c3AccCol' }[s.c3Tab || 'b']] = +d.col;
       else if (d.act === 'reset') { this._c3V && this._c3V.reset(); return; }
-      else if (d.act === 'arms') { const t = s.c3Arms === 't' ? '' : 't'; this._c3V && this._c3V.setArms(t !== 't'); this.setState({ c3Arms: t }); return; }
+      else if (d.act === 'sheet') { this.c3Shot(true); return; }
       else if (d.act === 'shot') { this.c3Shot(); return; }
       else if (d.act === 'more') patch.c3N = (s.c3N || 60) + 60;
       this.setState(patch, () => this.c3Apply());
@@ -392,7 +454,8 @@ export function c3Members() {
         c3Hint: (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? '單指拖曳旋轉，雙指縮放或平移。' : '拖曳旋轉，滾輪縮放，右鍵拖曳平移。',
         c3Empty: !list.length, c3Count: hit.length,
         c3Msg: s.c3Msg || '', c3HasMsg: !!s.c3Msg, c3MsgColor: s.c3Err ? 'var(--bad)' : 'var(--text-2)',
-        c3ArmsLabel: s.c3Arms === 't' ? '手臂放下' : 'T 字站姿',
+        c3Pose: s.c3Pose || 'down', c3PoseOpts: POSES.map(([v, n]) => ({ v, n })),
+        onC3Pose: this._onC3Pose || (this._onC3Pose = e => { const p = e.target.value; this.setState({ c3Pose: p }); if (this._c3V) this._c3V.setPose(p); }),
         c3Q: s.c3Q || '',
         c3Scale: String(s.c3Scale || 2), c3Bg: s.c3Bg || '',
         c3ScaleOpts: [['1', '1x（畫面大小）'], ['2', '2x'], ['4', '4x']].map(([v, n]) => ({ v, n })),

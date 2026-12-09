@@ -31,6 +31,7 @@ import { flushMail, mailTransport } from './mail.js';
 import { handleMailPublic } from './mailprefs.js';
 import { flushPush, pushEnabled } from './push.js';
 import { handleCal } from './cal.js';
+import { handleWallpaper } from './wallpaper.js';
 import { handleHaruki, handleHarukiBot, harukiLive } from './haruki.js';
 import { dueTasks, finishTask, addEvent, claimTask, reclaimStaleTasks } from './db.js';
 import { runApplyReview } from './review.js';
@@ -462,6 +463,8 @@ export default {
     if (p.startsWith('/haruki/')) return handleHaruki(req, env, url);
     /* 行事曆訂閱源：公開、只讀、邊緣快取一小時 */
     if (p.startsWith('/cal/')) return handleCal(req, env, url);
+    /* 桌布專區「每天換一張」：今天的卡面原圖（302）與 JSON，公開、只讀、快取到台北午夜（見 wallpaper.js） */
+    if (p.startsWith('/wallpaper/')) return handleWallpaper(req, env, url);
     /* 菜根機器人讀玩家授權過的 Haruki 存檔：橋接簽章，不看 cookie */
     if (p.startsWith('/api/bot/haruki/')) return handleHarukiBot(req, env, url);
     /* 每日客服排程：讀客服留言、回覆（只認 x-support-token 金鑰，不看 cookie），見 supportbot.js */
