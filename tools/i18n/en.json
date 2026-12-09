@@ -19926,5 +19926,18 @@
 "點擊 ±{0}／{1}／{2}／{3} ms；關鍵點擊 Perfect ±{4} ms；Flick 早 {5}／晚 {6} ms 起；長押終點與 Trace 較寬（各音符種類分開、早晚不對稱，數值為近似）": "Tap ±{0}/{1}/{2}/{3} ms; critical tap Perfect ±{4} ms; Flick from {5} early / {6} late ms; hold ends and Trace are wider (per note type, asymmetric; approximate)",
 "套用": "Apply",
 "時機調整": "Timing",
-"軌": "lanes"
+"軌": "lanes",
+"譜面模擬器手感更新": "Chart simulator feel update",
+"用觸控事件自己的時間當下判定，不等下一幀": "Judgment uses the touch event's own time, no frame delay",
+"遊戲標準、寬鬆、更寬鬆與自訂，首次遊玩時選": "Judgment presets: game standard, lenient, extra lenient, custom",
+"連打不漏、多押各自命中、滑入接長押起點": "No dropped taps, chords hit separately, slide into hold starts",
+"輕撥與放開瞬間的撥動都算，方向 ±60°": "Lighter flicks, including on release, ±60° direction",
+"短暫放開 150ms 不斷、滑到別軌仍算按住": "Holds tolerate 150 ms releases and sliding lanes",
+"整個螢幕寬平均分 12 軌，邊緣也按得到": "Touch lanes span the full screen width",
+"開始、重來、繼續前倒數 3 秒，可倒回 1 小節": "3-second countdown on start, retry and resume",
+"結算顯示平均偏差與標準差，一鍵套用建議延遲": "Auto-calibration suggests a latency offset after each play",
+"分成 LIVE 設定、音量、練習、進階四類": "Settings grouped like the game's live settings",
+"自繪漸層字，AP 金、FC 藍，每 50 出現光圈": "New judgment text and combo with AP gold and FC blue",
+"一般、關鍵、Flick、長押持續音，同時響不爆音": "Hit sounds per note type without clipping",
+"用觸控事件自己的時間當下判定，不等下一幀。遊戲標準、寬鬆、更寬鬆與自訂，首次遊玩時選。連打不漏、多押各自命中、滑入接長押起點。輕撥與放開瞬間的撥動都算，方向 ±60°。短暫放開 150ms 不斷、滑到別軌仍算按住。整個螢幕寬平均分 12 軌，邊緣也按得到。開始、重來、繼續前倒數 3 秒，可倒回 1 小節。結算顯示平均偏差與標準差，一鍵套用建議延遲。分成 LIVE 設定、音量、練習、進階四類。自繪漸層字，AP 金、FC 藍，每 50 出現光圈。一般、關鍵、Flick、長押持續音，同時響不爆音。": "Judgment uses the touch event's own time, no frame delay. Judgment presets: game standard, lenient, extra lenient, custom. No dropped taps, chords hit separately, slide into hold starts. Lighter flicks, including on release, ±60° direction. Holds tolerate 150 ms releases and sliding lanes. Touch lanes span the full screen width. 3-second countdown on start, retry and resume. Auto-calibration suggests a latency offset after each play. Settings grouped like the game's live settings. New judgment text and combo with AP gold and FC blue. Hit sounds per note type without clipping."
 }
