@@ -1,0 +1,101 @@
+<!-- 私車排班：座位／標記彈出框：從殼層 app.html 搬出來（首屏用不到），打開時才畫；js/gx.js 開站閒下來後先抓好。
+     值與處理函式照舊在 js/app.js 的 renderVals。 -->
+<div onClick="{{ onCarPopClose }}" style="position:fixed;inset:0;z-index:76;background:transparent"></div>
+<div class="car-pop modal" role="dialog" aria-label="{{ carPopWhere }}" style="left:{{ carPopL }};top:{{ carPopT }}">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:9px">
+    <span style="flex:1;min-width:0;font-size:11px;font-weight:800;letter-spacing:1px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ carPopWhere }}</span>
+    <button type="button" onClick="{{ onCarPopClose }}" aria-label="關閉" style="width:26px;height:26px;flex:none;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;cursor:pointer">✕</button>
+  </div>
+
+  <sc-if value="{{ carPopIsTag }}">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+      <span class="car-tag" style="cursor:default;background:{{ carPopTagBg }};color:{{ carPopTagFg }}">{{ carPopTagLabel }}</span>
+      <b style="color:var(--ink);font-size:13px">{{ carPopName }} · {{ carPopTagScope }}</b>
+    </div>
+    <div style="color:var(--text-2);line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere">{{ carPopTagDetail }}</div>
+    <sc-if value="{{ carPopTagBy }}"><div style="margin-top:9px;font-size:11px;color:var(--text-3)">{{ carPopTagBy }}</div></sc-if>
+    <sc-if value="{{ carPopAdmin }}">
+      <button type="button" onClick="{{ onCarTagDel }}" class="car-mini" style="margin-top:12px">移除這個標記</button>
+    </sc-if>
+  </sc-if>
+
+  <sc-if value="{{ carPopIsSeat }}">
+    <div style="font-size:16px;font-weight:800;color:var(--ink);overflow-wrap:anywhere">{{ carPopName }}</div>
+    <div class="car-bn" style="margin-bottom:9px">{{ carPopBonus }}</div>
+    <sc-if value="{{ carPopHasTags }}">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+        <sc-for list="{{ carPopSeatTags }}" as="t"><button type="button" class="car-tag" onClick="{{ onCarPopTag }}" data-i="{{ t.i }}" style="background:{{ t.bg }};color:{{ t.fg }}">{{ t.label }}</button></sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ carPopMine }}">
+      <button type="button" onClick="{{ onCarSign }}" data-d="{{ carPopD }}" data-h="{{ carPopH }}" data-act="cancel" class="car-mini">砍班（取消我這一班）</button>
+    </sc-if>
+    <sc-if value="{{ carPopAdmin }}">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+        <sc-if value="{{ carPopCanTag }}"><button type="button" onClick="{{ onCarPopAdd }}" class="car-mini">＋ 貼標記</button></sc-if>
+        <button type="button" onClick="{{ onCarClear }}" class="car-mini">移出座位</button>
+      </div>
+    </sc-if>
+  </sc-if>
+
+  <sc-if value="{{ carPopIsEmpty }}">
+    <sc-if value="{{ carPopMember }}">
+      <div style="color:var(--text-2);line-height:1.7;margin-bottom:10px">{{ carPopLockedTxt }}</div>
+      <sc-if value="{{ carPopCanSign }}">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" onClick="{{ onCarSign }}" data-d="{{ carPopD }}" data-h="{{ carPopH }}" data-act="add" data-role="pusher" class="car-mini pri" style="padding:8px 16px">報推手</button>
+          <button type="button" onClick="{{ onCarSign }}" data-d="{{ carPopD }}" data-h="{{ carPopH }}" data-act="add" data-role="s6" class="car-mini" style="padding:8px 16px">報 S6</button>
+        </div>
+      </sc-if>
+    </sc-if>
+  </sc-if>
+
+  <!-- 車隊模式：這個時段的跑者（管理員） -->
+  <sc-if value="{{ carPopIsRun }}">
+    <div style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:6px">這個時段的跑者</div>
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px;min-width:0">
+      <span class="u-fc5">目前</span>
+      <span style="font-size:14px;font-weight:800;color:{{ carRunCurFg }};min-width:0;overflow-wrap:anywhere">{{ carRunCur }}</span>
+      <span class="car-rp">{{ carRunCurTag }}</span>
+    </div>
+    <input class="car-in" list="carRunList" maxlength="24" value="{{ carRunName }}" onInput="{{ onField }}" onKeyDown="{{ onCarRunKey }}" data-k="carRunName" placeholder="成員名稱、別名，或直接打名字" aria-label="跑者" autocomplete="off" style="margin-bottom:8px">
+    <label style="display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--text-2);line-height:1.6;cursor:pointer;margin-bottom:4px"><input type="checkbox" checked="{{ carRunChain }}" onChange="{{ onCarRunChain }}" style="accent-color:var(--accent);margin-top:3px;flex:none"><span>同一天後面連續的開班時段一起改</span></label>
+    <div style="font-size:12px;color:var(--text-3);line-height:1.6;margin-bottom:10px">{{ carRunChainTxt }}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" onClick="{{ onCarRunSet }}" class="car-mini pri" style="padding:9px 18px">{{ carRunSetBtn }}</button>
+      <button type="button" onClick="{{ onCarRunReset }}" class="car-mini" style="padding:9px 14px">恢復預設跑者</button>
+    </div>
+    <div style="font-size:11px;color:var(--text-3);line-height:1.6;margin-top:9px">{{ carRunDflt }}。名冊裡的成員會帶上他的倍率；沒註冊的跑者直接打名字就可以。</div>
+  </sc-if>
+
+  <!-- 管理員：排人／換人 -->
+  <sc-if value="{{ carPopAdminPick }}">
+    <div style="font-size:12px;font-weight:800;color:var(--text-2);margin-bottom:5px">{{ carPickTitle }}</div>
+    <input class="car-in" list="carMemList" value="{{ carPick }}" onInput="{{ onField }}" onKeyDown="{{ onCarPickKey }}" data-k="carPick" placeholder="成員名稱或別名" autocomplete="off" style="margin-bottom:8px">
+    <datalist id="carMemList"><sc-for list="{{ carMemOpts }}" as="o"><option value="{{ o.v }}">{{ o.n }}</option></sc-for></datalist>
+    <div style="display:flex;gap:8px;align-items:center">
+      <select value="{{ carPickRole }}" onChange="{{ onField }}" data-k="carPickRole" aria-label="身分" style="flex:1;padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:13px;min-height:40px;outline:none">
+        <option value="">自動（P2 有 S6 倍率就排 S6）</option><option value="s6">S6</option><option value="pusher">推手</option>
+      </select>
+      <button type="button" onClick="{{ onCarPlace }}" class="car-mini pri" style="padding:9px 16px">{{ carPlaceBtn }}</button>
+    </div>
+    <sc-if value="{{ carPopHoldShow }}">
+      <button type="button" onClick="{{ onCarPlaceHold }}" class="car-mini" title="座位先放「車隊」佔著：不是任何人，自動排位不會擠掉" style="margin-top:8px;width:100%;padding:8px 12px">用「車隊」佔位</button>
+    </sc-if>
+  </sc-if>
+
+  <sc-if value="{{ carPopIsAdd }}">
+    <div style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:8px">幫 {{ carPopName }} 貼標記</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+      <sc-for list="{{ carTagChips }}" as="t"><button type="button" class="car-tag" onClick="{{ onCarTagSel }}" data-id="{{ t.id }}" title="{{ t.title }}" style="height:24px;padding:0 10px;background:{{ t.bg }};color:{{ t.fg }};box-shadow:0 0 0 2px {{ t.bd }}">{{ t.label }}</button></sc-for>
+    </div>
+    <div class="car-seg" style="margin-bottom:9px">
+      <sc-for list="{{ carTagScopeChips }}" as="c"><button type="button" onClick="{{ onCarTagScope }}" data-v="{{ c.v }}" style="padding:5px 12px;font-size:12px;background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+    </div>
+    <sc-if value="{{ carTagIsMember }}">
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);margin-bottom:8px">到期日（選填）<input type="date" value="{{ carTagUntil }}" min="{{ carTagMin }}" onInput="{{ onField }}" data-k="carTagUntil" class="car-in" style="flex:1;min-height:36px;padding:5px 10px"></label>
+    </sc-if>
+    <textarea maxlength="100" placeholder="細節（選填，例如：晚 10 分到，先請大雄代推前兩首）" value="{{ carTagDetail }}" onInput="{{ onField }}" data-k="carTagDetail" class="car-in" style="min-height:58px;resize:vertical;margin-bottom:9px"></textarea>
+    <button type="button" onClick="{{ onCarTagPut }}" class="car-mini pri" style="padding:8px 18px">{{ carTagPutBtn }}</button>
+  </sc-if>
+</div>

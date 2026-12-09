@@ -463,14 +463,34 @@
             </sc-for>
           </div>
         </div>
+        <!-- Web Vitals（js/vitals.js 量、/t 收）：中位數與 p75，系統狀態頁公開同一份（近 28 天） -->
+        <div class="set-card adm-card">
+          <div class="adm-t">網站速度（Web Vitals，近 30 天）</div>
+          <sc-if value="{{ teleWvNone }}"><div class="adm-empty">還沒有收到 Web Vitals。</div></sc-if>
+          <sc-for list="{{ teleWvRows }}" as="w" hint-placeholder-count="3">
+            <div style="display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--border);font-size:12px">
+              <span style="flex:1;min-width:150px;color:var(--ink);font-weight:800">{{ w.name }} <span translate="no" style="font-weight:400;color:var(--text-3)">{{ w.k }}</span></span>
+              <span style="color:var(--text-2);font-family:var(--font-num)">中位數 {{ w.p50 }}</span>
+              <span style="color:{{ w.color }};font-weight:800;font-family:var(--font-num)">p75 {{ w.p75 }}</span>
+              <span style="color:var(--text-3)">{{ w.good }} · {{ w.n }}</span>
+              <span style="flex-basis:100%;color:var(--text-3);font-size:11px">{{ w.dev }}　{{ w.goal }}</span>
+            </div>
+          </sc-for>
+        </div>
         <div class="set-card adm-card">
           <div class="adm-t">錯誤（JS 例外與資料載入失敗，近 30 天）</div>
+          <sc-if value="{{ teleHasVers }}">
+            <div class="chips-scroll" role="group" aria-label="依版本篩選" style="display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 8px">
+              <sc-for list="{{ teleVers }}" as="x" hint-placeholder-count="4"><button type="button" class="mk-chip" aria-pressed="{{ x.on }}" onClick="{{ onTeleVer }}" data-v="{{ x.v }}" translate="no">{{ x.label }}</button></sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ teleVerNote }}"><div style="font-size:11px;color:var(--text-3);margin-bottom:4px">{{ teleVerNote }}</div></sc-if>
           <sc-if value="{{ teleNoErr }}"><div class="adm-empty">沒有收到任何錯誤。</div></sc-if>
           <sc-for list="{{ teleErrors }}" as="e" hint-placeholder-count="10">
             <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--border);font-size:12px">
               <span style="flex:none;padding:1px 7px;border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:700">{{ e.kind }}</span>
               <span style="flex:1;min-width:220px;color:var(--ink);font-family:ui-monospace,monospace;word-break:break-all">{{ e.msg }}</span>
-              <span style="color:var(--text-3);font-size:11px">{{ e.page }} · {{ e.ver }}</span>
+              <span style="color:var(--text-3);font-size:11px">{{ e.page }} · <span translate="no">{{ e.ver }}</span><sc-if value="{{ e.ua }}"> · <span translate="no">{{ e.ua }}</span></sc-if></span>
               <span style="color:var(--ink);font-weight:800;font-family:var(--font-num)">{{ e.n }} 次</span>
               <span style="color:var(--text-3);font-size:11px">最近 {{ e.last }}</span>
             </div>

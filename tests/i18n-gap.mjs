@@ -3,7 +3,7 @@
 // 補了翻譯讓數字變少時，請把 MAX 往下調（只能往下）。
 // 用法：node tests/i18n-gap.mjs
 import { spawnSync } from 'node:child_process';
-const MAX = 40;   // 這批（100 項優化）各組同時合併，先留 40 條緩衝；整批上線後再壓回實際數字
+const MAX = 1;   // 100 項優化整批合併後的實際缺口（技術組合併最新 main 後量）
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

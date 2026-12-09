@@ -1,0 +1,15 @@
+<!-- 鍵盤快捷鍵說明（按 ? 開關）：從殼層 app.html 搬出來（首屏用不到），打開時才畫；js/gx.js 開站閒下來後先抓好。
+     值與處理函式照舊在 js/app.js 的 renderVals。 -->
+<div role="button" tabindex="0" onClick="{{ onKbHelp }}" style="position:fixed;inset:0;z-index:76;background:rgba(10,14,28,.45);backdrop-filter:blur(6px);animation:fadeIn .3s ease"></div>
+<div class="modal" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min(380px,calc(100vw - 28px));padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs)">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+    <span class="u-ffc0">鍵盤快捷鍵</span>
+    <button type="button" onClick="{{ onKbHelp }}" aria-label="關閉" style="width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">✕</button>
+  </div>
+  <div style="display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:13px;color:var(--text-2);align-items:center">
+    <kbd style="font-family:var(--font-num);font-weight:800;padding:3px 9px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card-2);color:var(--ink)">⌘ K</kbd><span>開啟搜尋與指令面板（Windows 用 Ctrl K）</span>
+    <kbd style="font-family:var(--font-num);font-weight:800;padding:3px 9px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card-2);color:var(--ink)">/</kbd><span>同上，直接開始搜尋</span>
+    <kbd style="font-family:var(--font-num);font-weight:800;padding:3px 9px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card-2);color:var(--ink)">Esc</kbd><span>關閉面板、詳情視窗或側欄</span>
+    <kbd style="font-family:var(--font-num);font-weight:800;padding:3px 9px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card-2);color:var(--ink)">?</kbd><span>開關這個說明</span>
+  </div>
+</div>

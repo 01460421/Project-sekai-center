@@ -1,0 +1,48 @@
+<!-- 登入卡（私車排班／我的帳號 未登入時共用）：從殼層 app.html 搬出來（首屏用不到），打開時才畫；js/gx.js 開站閒下來後先抓好。
+     值與處理函式照舊在 js/app.js 的 renderVals。 -->
+<div style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1);max-width:520px;margin:10px auto 0">
+  <div class="car-card" style="padding:26px 26px 20px">
+    <div style="font-size:20px;font-weight:800;color:var(--ink);margin-bottom:6px">{{ lgTitle }}</div>
+    <div style="font-size:13px;color:var(--text-2);line-height:1.8;margin-bottom:18px">{{ lgDesc }}</div>
+    <a href="{{ lgDiscordUrl }}" style="display:block;text-align:center;padding:12px 18px;border-radius:999px;background:#5865f2;color:#fff;font-size:14px;font-weight:800;text-decoration:none;box-shadow:var(--sh-sm);margin-bottom:10px">用 Discord 登入</a>
+    <a href="{{ lgGoogleUrl }}" style="display:block;text-align:center;padding:11px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:14px;font-weight:800;text-decoration:none">用 Google 登入</a>
+    <div style="display:flex;align-items:center;gap:10px;margin:18px 0 14px;font-size:12px;color:var(--text-3)"><span style="flex:1;height:1px;background:var(--border)"></span>{{ lgModeTitle }}<span style="flex:1;height:1px;background:var(--border)"></span></div>
+    <!-- 包成 form：Enter 與瀏覽器密碼管理器的送出都走 onSubmit -->
+    <form onSubmit="{{ onLgSubmit }}" style="display:flex;flex-direction:column;gap:10px">
+      <input class="car-in" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" aria-label="帳號" placeholder="帳號" value="{{ lgUser }}" onInput="{{ onField }}" onKeyDown="{{ onLgKey }}" data-k="lgUser">
+      <sc-if value="{{ lgPwShow }}">
+        <input class="car-in" type="password" autocomplete="{{ lgPwAuto }}" maxlength="64" aria-label="{{ lgPwPh }}" placeholder="{{ lgPwPh }}" value="{{ lgPass }}" onInput="{{ onField }}" onKeyDown="{{ onLgKey }}" data-k="lgPass">
+      </sc-if>
+      <sc-if value="{{ lgModeLogin }}">
+        <button type="submit" style="padding:12px 18px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-sm)">{{ lgBtn }}</button>
+      </sc-if>
+      <sc-if value="{{ lgModeQQ }}">
+        <div style="font-size:12px;color:var(--text-2);line-height:1.75">先想好帳號與密碼，按下面的按鈕會拿到 6 位數驗證碼，到 QQ 群 @機器人 打 <b class="u-c11">/网页 驗證碼</b> 就完成註冊並綁定這個 QQ。</div>
+        <button type="button" onClick="{{ onLgQQReg }}" style="padding:12px 18px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-sm)">{{ lgQQBtn }}</button>
+      </sc-if>
+      <sc-if value="{{ lgModeReset }}">
+        <div style="font-size:12px;color:var(--text-2);line-height:1.75">填帳號後取得驗證碼，用<b class="u-c11">這個帳號綁定過的 QQ</b> 在群裡 @機器人 打 <b class="u-c11">/网页 驗證碼</b>，通過後就能設定新密碼。綁了 Discord 的帳號直接用上面的 Discord 登入即可。</div>
+        <button type="button" onClick="{{ onLgReset }}" style="padding:12px 18px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-sm)">{{ lgResetBtn }}</button>
+      </sc-if>
+      <sc-if value="{{ lgHasMsg }}"><div role="status" style="font-size:13px;font-weight:700;color:var(--accent-deep)">{{ lgMsg }}</div></sc-if>
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:2px">
+        <sc-for list="{{ lgLinks }}" as="l">
+          <button type="button" onClick="{{ onLgMode }}" data-v="{{ l.v }}" style="min-height:36px;padding:9px 0;border:none;background:none;color:{{ l.fg }};font-size:13px;font-weight:800;cursor:pointer">{{ l.n }}</button>
+        </sc-for>
+      </div>
+    </form>
+    <sc-if value="{{ lgErr }}">
+      <div style="margin-top:14px;padding:11px 14px;border-radius:var(--r-md);background:color-mix(in oklab,#e0576a 10%,transparent);color:var(--text-2);font-size:12px;line-height:1.75">
+        <b>連線後端時發生問題</b>（這代表登入狀態讀不到，不一定是你沒登入）：<br>
+        {{ lgErrText }}
+        <div style="margin-top:8px"><button type="button" class="set-btn" onClick="{{ onLgRetry }}">重試</button></div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ isCar }}"><div style="margin-top:14px;text-align:center"><a class="set-btn" href="botdemo.html" style="text-decoration:none">先看看班表長怎樣 →</a></div></sc-if>
+  </div>
+  <div style="font-size:12px;color:var(--text-3);line-height:1.8;text-align:center;margin-top:12px;padding:0 8px">
+    Discord／Google 登入只取得名稱與頭像（Google 另含信箱，用來寄通知），不會讀取訊息或其他資料。<br>
+    忘記密碼時，用綁定過的 QQ 重新證明身分即可重設，不需要 email（Discord 登入的帳號直接用 Discord 登入即可）。
+  </div>
+</div>
+

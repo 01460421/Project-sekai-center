@@ -3,27 +3,20 @@
    動作檔在 storage.sekai.best 的 live2d/motion/{v1,v2}/main/<nn>_<角色>/<資料夾>_motion_base/：
    · buildmotiondata.asset：這位角色全部的身體動作（Motions）與表情（Facials）名稱
    · motion/<名稱>.anim、facial/<名稱>.anim：Unity AnimationClip 匯出的 JSON
-   解法跟 js/pet.js（Live2D 桌寵）同一套：直接解 StreamedClip（三次多項式係數）／DenseClip（逐格取樣）／ConstantClip，
-   綁定的 path 是 CRC32("Parameters/參數名")，拿模型自己的參數名算一次就對得上。
+   解碼跟 js/pet.js（Live2D 桌寵）共用 js/l2dclip.js：StreamedClip／DenseClip／ConstantClip，綁定的 path 是 CRC32("Parameters/參數名")。
    套用在 pixi-live2d-display 的 afterMotionUpdate（動作之後、物理之前），所以頭髮與衣服的物理照樣跟著動。 */
 
-export const BEST = 'https://storage.sekai.best/sekai-jp-assets';
-const SLUG = ['', 'ichika', 'saki', 'honami', 'shiho', 'minori', 'haruka', 'airi', 'shizuku', 'kohane', 'an', 'akito', 'touya',
-  'tsukasa', 'emu', 'nene', 'rui', 'kanade', 'mafuyu', 'ena', 'mizuki', 'miku', 'rin', 'len', 'luka', 'meiko', 'kaito'];
-
-/* CRC32（Unity 動畫綁定用它把 "Parameters/ParamAngleX" 這種路徑雜湊成數字） */
-const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
-export const crc32 = s => { let c = -1; for (let i = 0; i < s.length; i++) c = CRC[(c ^ s.charCodeAt(i)) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
+import { BEST, crc32, motionBase, parseAnim, evalCurve, clipOf } from '/js/l2dclip.js?v=e34f86dec5';
+/* 解碼（CRC32、AnimationClip、曲線求值、動作檔快取）跟桌寵共用 js/l2dclip.js；這裡照舊匯出，live2d.html 不用改 */
+export { BEST, crc32, parseAnim, evalCurve, clipOf };
 
 /* 模型資料夾（01ichika_unit、v2_17kanade_live）→ 動作資料夾；配角、聯動沒有固定的動作包，回空字串 */
 export function baseOf(folder) {
-  const m = /^(v2_)?(\d\d)[a-z]/.exec(folder || ''); if (!m) return '';
-  const n = +m[2]; if (!SLUG[n]) return '';
-  const nn = m[2], v2 = !!m[1];
-  return BEST + '/live2d/motion/' + (v2 ? 'v2' : 'v1') + '/main/' + nn + '_' + SLUG[n] + '/' + (v2 ? 'v2_' : '') + nn + SLUG[n] + '_motion_base/';
+  const m = /^(v2_)?(\d\d)[a-z]/.exec(folder || '');
+  return m ? motionBase(+m[2], !!m[1]) : '';
 }
 
-const listCache = new Map(), clipCache = new Map();
+const listCache = new Map();
 /* 這位角色的動作與表情名稱：{ motions: [...], facials: [...] } */
 export function listOf(base) {
   if (!base) return Promise.resolve({ motions: [], facials: [] });
@@ -36,43 +29,6 @@ export function listOf(base) {
       .catch(e => { listCache.delete(base); throw e; }));
   }
   return listCache.get(base);
-}
-
-/* ---- Unity AnimationClip（.anim JSON）→ 可以直接求值的曲線 ---- */
-export function parseAnim(j) {
-  const c = j.m_MuscleClip.m_Clip.data, B = j.m_ClipBindingConstant.genericBindings || [], sc = c.m_StreamedClip;
-  const u = Uint32Array.from(sc.data || []), f = new Float32Array(u.buffer), n = new Int32Array(u.buffer), keys = [];
-  // 每一格：時間、這格有幾個鍵；每個鍵：曲線編號＋四個係數（((c0·dt + c1)·dt + c2)·dt + 值）
-  for (let p = 0; p + 1 < u.length;) {
-    const t = f[p], k = n[p + 1]; p += 2;
-    for (let i = 0; i < k && p + 4 < u.length; i++, p += 5) (keys[n[p]] = keys[n[p]] || []).push(t, f[p + 1], f[p + 2], f[p + 3], f[p + 4]);
-  }
-  const D = c.m_DenseClip || {}, dn = D.m_CurveCount || 0, cons = (c.m_ConstantClip && c.m_ConstantClip.data) || [], out = [];
-  const hash = i => B[i] ? B[i].path >>> 0 : 0;
-  for (let i = 0; i < (sc.curveCount || 0); i++) if (keys[i]) out.push({ h: hash(i), k: Float32Array.from(keys[i]) });
-  for (let i = 0; i < dn; i++) out.push({ h: hash(sc.curveCount + i), d: i });
-  for (let i = 0; i < cons.length; i++) out.push({ h: hash(sc.curveCount + dn + i), v: cons[i] });
-  return { dur: j.m_MuscleClip.m_StopTime || 1, curves: out, dense: dn ? { s: Float32Array.from(D.m_SampleArray || []), n: dn, rate: D.m_SampleRate || 60, t0: D.m_BeginTime || 0, fr: D.m_FrameCount || 1 } : null };
-}
-export function evalCurve(clip, c, t) {
-  if (c.v !== undefined) return c.v;
-  if (c.k) {
-    const k = c.k; let b = 0;
-    for (let i = 0; i < k.length; i += 5) { if (k[i] <= t) b = i; else break; }
-    if (k[b] < -1e30) return k[b + 4];   // 開頭的哨兵格（時間 -FLT_MAX）只有初始值
-    const d = t - k[b];
-    return ((k[b + 1] * d + k[b + 2]) * d + k[b + 3]) * d + k[b + 4];
-  }
-  const D = clip.dense, x = Math.max(0, Math.min(D.fr - 1, (t - D.t0) * D.rate)), i0 = Math.floor(x), i1 = Math.min(D.fr - 1, i0 + 1), w = x - i0;
-  return D.s[i0 * D.n + c.d] * (1 - w) + D.s[i1 * D.n + c.d] * w;
-}
-export function clipOf(base, kind, name) {
-  const url = base + kind + '/' + name + '.anim';
-  if (!clipCache.has(url)) {
-    clipCache.set(url, fetch(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(parseAnim).catch(e => { clipCache.delete(url); throw e; }));
-    if (clipCache.size > 60) clipCache.delete(clipCache.keys().next().value);
-  }
-  return clipCache.get(url);
 }
 
 /* 動作、表情名稱的中文說明（w-normal-nod01 → 一般・點頭 1；face_smile_02 → 微笑 2）；認不得的部分原樣留著 */

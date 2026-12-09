@@ -1,0 +1,35 @@
+<!-- 我的編組詳情（自動算加成）：從殼層 app.html 搬出來（首屏用不到），打開時才畫；js/gx.js 開站閒下來後先抓好。
+     值與處理函式照舊在 js/app.js 的 renderVals。 -->
+<div onClick="{{ onDeckClose }}" style="position:fixed;inset:0;z-index:76;background:rgba(10,14,28,.45);backdrop-filter:blur(6px);animation:fadeIn .3s ease"></div>
+<div class="modal" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min(600px,calc(100vw - 24px));max-height:88vh;overflow-y:auto;padding:16px 18px;border:1px solid var(--border);border-radius:var(--r-lg);background:color-mix(in oklab,var(--card) 96%,transparent);backdrop-filter:blur(24px);box-shadow:var(--sh-lg);animation:popCenter .3s cubic-bezier(.34,1.4,.44,1)">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+    <span class="u-ffc0">{{ deckTitle }}</span>
+    <button type="button" onClick="{{ onDeckClose }}" style="width:30px;height:30px;flex:none;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:14px;cursor:pointer">✕</button>
+  </div>
+  <sc-if value="{{ deckIsTw }}"><iframe id="deckInfoFrame" data-src="{{ deckSrc }}" title="我的編組" scrolling="no" style="width:100%;height:520px;border:none;background:transparent;display:block"></iframe></sc-if>
+  <sc-if value="{{ deckIsJp }}">
+    <sc-if value="{{ deckJp.loading }}"><div class="empty loading">讀取 Haruki 工具箱的資料…</div></sc-if>
+    <sc-if value="{{ deckJp.err }}"><div class="empty" style="line-height:1.7">{{ deckJp.err }}</div></sc-if>
+    <sc-if value="{{ deckJp.ok }}">
+      <div class="u-fc2 notranslate" style="margin-bottom:10px">{{ deckJp.sub }}</div>
+      <div class="jd-grid">
+        <sc-for list="{{ deckJp.cards }}" as="c" hint-placeholder-count="5">
+          <div class="jd-card">
+            <div class="jd-img"><sc-if value="{{ c.hasImg }}"><img src="{{ c.img }}" referrerpolicy="no-referrer" alt="" loading="lazy"></sc-if><sc-if value="{{ c.leader }}"><span class="jd-lead">隊長</span></sc-if></div>
+            <b class="notranslate">{{ c.ch }}</b>
+            <span class="jd-nm notranslate">{{ c.name }}</span>
+            <span class="jd-at"><sc-if value="{{ c.attrIc }}"><img referrerpolicy="no-referrer" src="{{ c.attrIc }}" alt="{{ c.attr }}" title="{{ c.attr }}" width="16" height="16"></sc-if>{{ c.rar }}</span>
+            <span class="jd-meta">{{ c.meta }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div class="jd-res">
+        <sc-if value="{{ deckJp.hasRes }}"><div class="lu-stats" style="margin-top:0"><sc-for list="{{ deckJp.res }}" as="x" hint-placeholder-count="3"><div class="lu-stat"><span>{{ x.l }}</span><b>{{ x.v }}</b></div></sc-for></div><div class="u-fc2 notranslate" style="margin-top:6px">{{ deckJp.resEv }}</div></sc-if>
+        <button type="button" class="lu-go" style="margin-top:10px" onClick="{{ onJpDeckCalc }}">{{ deckJp.btn }}</button>
+        <sc-if value="{{ deckJp.msg }}"><div class="u-fc2" style="margin-top:8px">{{ deckJp.msg }}</div></sc-if>
+      </div>
+      <div class="u-fc2" style="margin-top:12px;line-height:1.7">{{ deckJp.note }}</div>
+      <div class="u-fc2" style="margin-top:4px;line-height:1.7">{{ deckJp.note2 }}</div>
+    </sc-if>
+  </sc-if>
+</div>
