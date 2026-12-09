@@ -6645,6 +6645,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 }
                 this.renderFilters(); this.renderStats(); this.renderList(); this.renderShot();
                 this.goWant();
+                // 推薦下一首、從 Haruki 帶入 FC／AP、練習清單（js/b30plus.js，第一次畫完才載）
+                if (!this._plusP) this._plusP = import(new URL('/js/b30plus.js?v=a37be2b214', location.origin).href).then(m => m.init(this)).catch(e => { this._plusP = null; console.warn('[b30plus]', e); });
                 /* 貼上截圖。只在 B30 區塊真的存在時才收,免得在其他頁面誤攔剪貼簿。
                    綁一次就好,render() 每次被呼叫都綁會疊出一堆 handler。 */
                 if (!this._pasteBound) {

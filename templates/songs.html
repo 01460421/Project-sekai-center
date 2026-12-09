@@ -35,6 +35,15 @@
       <sc-if value="{{ songFiltOn }}"><button type="button" class="sf-x" onClick="{{ onSongFiltClear }}">清除篩選</button></sc-if>
       <span class="sf-seg" role="group" aria-label="曲名語言（跟 B30 共用）" title="曲名語言（跟 B30 共用）"><sc-for list="{{ songZhChips }}" as="u" hint-placeholder-count="2"><button type="button" onClick="{{ onSongZh }}" data-v="{{ u.v }}" aria-pressed="{{ u.on }}">{{ u.n }}</button></sc-for></span>
     </div>
+    <!-- 常用篩選（存在這台瀏覽器）與練習清單：js/pg-songs.js 載好才出現 -->
+    <sc-if value="{{ sgOn }}">
+    <div class="sg-pre" role="group" aria-label="常用篩選">
+      <b>常用篩選</b>
+      <sc-for list="{{ sgPresets }}" as="p" hint-placeholder-count="0"><span class="sg-pc"><button type="button" onClick="{{ onSgPreset }}" data-i="{{ p.i }}" aria-pressed="{{ p.on }}" title="{{ p.tip }}">{{ p.n }}</button><button type="button" class="x" onClick="{{ onSgPresetDel }}" data-i="{{ p.i }}" aria-label="刪除常用篩選 {{ p.n }}" title="刪除">✕</button></span></sc-for>
+      <sc-if value="{{ sgCanSave }}"><button type="button" class="sg-b" onClick="{{ onSgPresetSave }}" title="把目前的搜尋、團體、難度、等級與排序存起來，下次一鍵套用">＋ 存成常用</button></sc-if>
+      <button type="button" class="sg-b" onClick="{{ onSgPrac }}" aria-pressed="{{ sgPracOn }}" title="只看練習清單裡的歌（B30 推薦、星圖框選、歌曲詳情都能加）">只看練習清單 {{ sgPracN }}</button>
+    </div>
+    </sc-if>
     <div class="db-cnt" style="margin-bottom:6px">{{ songCount }}</div>
     <!-- 長列表的索引跳轉（字首）與「回到列表頂端」：js/listnav.js 填進這兩個空容器 -->
     <div class="lnav" data-lnav="songs"></div>
@@ -57,7 +66,7 @@
       <sc-for list="{{ songRows }}" as="s" hint-placeholder-count="8">
         <div class="song-row" role="row" style="display:grid;grid-template-columns:{{ songCols }};gap:{{ rowGap }};padding:{{ rowPad }};border-top:1px solid var(--border);align-items:center;transition:background .18s" style-hover="background:var(--bg-soft)">
           <span role="cell" style="font-size:12px;color:var(--text-3);font-family:var(--font-num);font-weight:700;display:flex;align-items:center;gap:6px;min-width:0"><button type="button" onClick="{{ onPlaySong }}" data-abn="{{ s.abn }}" title="試聽" aria-label="試聽 {{ s.title }}" style="width:36px;height:36px;flex:none;border:none;border-radius:50%;background:var(--card-2);color:var(--accent-deep);cursor:pointer;display:inline-flex;align-items:center;justify-content:center"><svg style="display:block" viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="{{ s.playPath }}"></path></svg></button><button type="button" onClick="{{ onQueueAdd }}" data-id="{{ s.id }}" title="加入播放清單" aria-label="加入播放清單：{{ s.title }}" style="width:36px;height:36px;flex:none;border:1px solid var(--border);border-radius:50%;background:var(--card);color:var(--text-2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:16px;line-height:1;padding:0">＋</button><span style="white-space:nowrap">#{{ s.id }}</span></span>
-          <span role="cell" style="min-width:0"><span role="button" tabindex="0" onClick="{{ onSongDetail }}" data-id="{{ s.id }}" title="看詳情（難度/封面）" style="display:block;cursor:pointer"><span style="display:block;font-size:14px;font-weight:700;color:var(--ink);line-height:1.4">{{ s.title }}</span><sc-if value="{{ s.jpSub }}"><span lang="ja" style="display:block;font-size:12px;color:var(--text-2)">{{ s.jpSub }}</span></sc-if><span style="display:block;font-size:11px;color:var(--text-3)">{{ s.composer }}</span><sc-if value="{{ s.meta }}"><span style="display:block;font-size:11px;color:var(--text-3);font-family:var(--font-num);margin-top:1px">{{ s.meta }}</span></sc-if></span></span>
+          <span role="cell" style="min-width:0"><span role="button" tabindex="0" onClick="{{ onSongDetail }}" data-id="{{ s.id }}" title="看詳情（難度/封面）" style="display:block;cursor:pointer"><span style="display:block;font-size:14px;font-weight:700;color:var(--ink);line-height:1.4">{{ s.title }}</span><sc-if value="{{ s.jpSub }}"><span lang="ja" style="display:block;font-size:12px;color:var(--text-2)">{{ s.jpSub }}</span></sc-if><sc-if value="{{ s.en }}"><span class="sg-en" lang="en"><sc-if value="{{ s.en.r }}"><i>ROMAJI</i></sc-if>{{ s.en.t }}</span></sc-if><span style="display:block;font-size:11px;color:var(--text-3)">{{ s.composer }}</span><sc-if value="{{ s.meta }}"><span style="display:block;font-size:11px;color:var(--text-3);font-family:var(--font-num);margin-top:1px">{{ s.meta }}</span></sc-if></span></span>
           <span role="cell" style="display:flex;flex-wrap:wrap;gap:4px">
             <sc-if value="{{ s.jpTag }}"><span title="日服限定，台服尚未實裝" style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#3f8cf3;color:#fff">日服</span></sc-if>
             <sc-for list="{{ s.units }}" as="u" hint-placeholder-count="1">
@@ -97,6 +106,7 @@
           </div>
           <div role="button" tabindex="0" onClick="{{ onSongDetail }}" data-id="{{ s.id }}" style="padding:8px 10px 10px;cursor:pointer">
             <div style="font-size:13px;font-weight:800;color:var(--ink);line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.6em">{{ s.title }}</div>
+            <sc-if value="{{ s.en }}"><span class="sg-en" lang="en" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><sc-if value="{{ s.en.r }}"><i>ROMAJI</i></sc-if>{{ s.en.t }}</span></sc-if>
             <div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:6px">
               <sc-for list="{{ s.diffsMain }}" as="d" hint-placeholder-count="1">
                 <span title="{{ d.n }}" aria-label="{{ d.n }} {{ d.v }}" style="min-width:20px;box-shadow:{{ d.ring }};text-align:center;font-size:11px;font-weight:800;padding:1px 4px;border-radius:var(--r-xs);color:{{ d.fg }};font-family:var(--font-num);background:{{ d.c }}"><span style="font-size:9px;opacity:.85;margin-right:2px">{{ d.ab }}</span>{{ d.v }}</span>

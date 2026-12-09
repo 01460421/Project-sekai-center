@@ -417,7 +417,7 @@ export function pgCalcMembers() {
         presets: Object.keys(this.PRESETS).map(k => Object.assign({ v: k, n: this.PRESETS[k].n }, chip(s.preset === k, 'var(--cta)'))),
         hkTeamBusy: !!s.hkTeamBusy,
         hkTeamBtn: s.hkTeamBusy ? '計算中…' : '從 Haruki 帶入目前隊伍',
-        hkTeamMsg: s.hkTeamMsg || '用你在 Haruki（第三方的遊戲資料工具，要先在 Haruki 專區讀取資料）的遊戲資料算目前隊伍的綜合力、活動加成與實效值',
+        hkTeamMsg: s.hkTeamMsg || '用 Haruki（第三方的遊戲資料工具）的遊戲資料算目前隊伍的綜合力、加成與實效值：讀 Haruki 專區匯入的那份，沒有就讀你綁定的玩家 ID 的公開資料（台服、日服都可以）',
         onHkTeam: async () => {
           if (this.state.hkTeamBusy) return;
           this.setState({ hkTeamBusy: true, hkTeamMsg: '載入組卡引擎與 master 資料（第一次比較久）…' });

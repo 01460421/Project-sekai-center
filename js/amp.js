@@ -315,6 +315,7 @@ const CSS = `
 `;
 
 let OM = null;   // 離線播放清單（js/offline.js）
+let MX = null;   // 睡眠定時器、播放清單分享連結（js/musicx.js）
 let A = null, ui = null, open = false, panel = '', poll = 0, raf = 0, lastKey = '', lastPlaying = null, colors = {}, bpmMap = null, asrSet = null, lyrCache = new Map(), lyr = null, lyrActive = -1, userScrollAt = 0, plView = null, cpView = null, cpSort = 'n', cpSongSort = 'old', menu = null, toastT = 0;
 const tr = x => { try { return A && A._introTr ? A._introTr(x) : x; } catch (e) { return x; } };
 /* 音樂波紋（js/viz.js）：開站就先載（引擎建 audio 前要先帶 crossOrigin），全螢幕打開才開始分析、畫 */
@@ -865,6 +866,7 @@ function renderLib(side) {
         <button type="button" class="amp-btn ghost" data-act="plshuf" style="margin:0" ${list.length ? '' : 'disabled'}>${esc(tr('隨機播放'))}</button>
         <button type="button" class="amp-btn ghost" data-act="pladd" style="margin:0">＋ ${esc(tr('加歌'))}</button>
         ${curSong() ? `<button type="button" class="amp-btn ghost" data-act="pladdcur" style="margin:0">${esc(tr('加入正在播放'))}</button>` : ''}
+        ${MX && list.length ? `<button type="button" class="amp-btn ghost" data-act="plshare" style="margin:0">${esc(tr('分享連結'))}</button>` : ''}
         <button type="button" class="amp-btn ghost" data-act="pldel" style="margin:0">${esc(tr('刪除清單'))}</button></div>
       <div class="amp-off"></div>
       <div class="amp-list" data-dnd="pl">${list.length ? list.map((s, i) => rowHTML(s, i, { act: 'plfrom', btns: `<span class="acts"><button type="button" class="x mv" data-act="plup" data-i="${i}" aria-label="${esc(tr('上移'))}" title="${esc(tr('上移'))}"${i ? '' : ' disabled'}>${IC.up}</button><button type="button" class="x mv" data-act="pldn" data-i="${i}" aria-label="${esc(tr('下移'))}" title="${esc(tr('下移'))}"${i < list.length - 1 ? '' : ' disabled'}>${IC.dn}</button><button type="button" class="x" data-act="plrm" data-i="${i}" aria-label="${esc(tr('移除'))}" title="${esc(tr('移除'))}">${IC.x}</button>${list.length > 1 ? hdHTML(i) : ''}</span>` }, false)).join('')
@@ -999,6 +1001,7 @@ function doAct(act, d, el) {
   if (!pl) return;
   const list = pl.ids.map(songById).filter(Boolean);
   if (act === 'plplay') return playList(list, 0);
+  if (act === 'plshare') return MX && MX.share(pl);
   if (act === 'plshuf') return playList(list, 0, true);
   if (act === 'plfrom') return playList(list, +d.i);
   if (act === 'plren') return askName(pl.name, name => { if (!name) return; pl.name = name.slice(0, 30); savePls(pls); rerender(); });
@@ -1029,6 +1032,7 @@ function showMore(btn) {
       ${pls.length < MAX_PL ? `<button type="button" data-m="addnew">${IC.plus}${esc(tr('新增清單並加入'))}</button>` : ''}<hr>` : '')
     + `<button type="button" data-m="full">${IC.note}${esc(A.state.plFull ? tr('改成只播試聽片段') : tr('改成播完整歌曲'))}</button>`
     + (vizM ? `<button type="button" data-m="viz">${SV('<path d="M3 12h2.5M7 8.5v7M10.5 5v14M14 8v8M17.5 10v4M21 12h-1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>')}${esc(tr(vizM.enabled() ? '關閉音樂波紋' : '開啟音樂波紋'))}</button>` : '')
+    + (MX ? `<button type="button" data-m="sleep"${MX.sleepOn() ? ' aria-pressed="true"' : ''}>${SV('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>')}${esc(MX.sleepLabel())}</button>` : '')
     + (s ? `<button type="button" data-m="detail">${IC.lyrics}${esc(tr('歌曲詳情'))}</button><button type="button" data-m="kr">${IC.lyrics}${esc(tr('到練歌房（MV、修正歌詞）'))}</button>` : '')
     + (s ? `<button type="button" data-m="yt">${SV('<rect x="2.5" y="5.5" width="19" height="13" rx="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.2 9.2v5.6l4.8-2.8z" fill="currentColor"/>')}${esc(tr('在 YouTube 觀看'))}</button>` : '')
     + (curSong() ? `<hr><button type="button" data-m="stop">${IC.x}${esc(tr('停止播放並清空佇列'))}</button>` : '');
@@ -1041,6 +1045,7 @@ function showMore(btn) {
     else if (m === 'detail') closeFull().then(() => { try { A.loadSongBpm && A.loadSongBpm(); A.loadSongMeta && A.loadSongMeta(); A.setState({ songId: s.id }); } catch (er) {} });
     else if (m === 'kr') closeFull().then(() => { try { A.setState({ krSong: s.id }); A.go('karaoke'); } catch (er) {} });
     else if (m === 'viz') viz(v => v.toggle());
+    else if (m === 'sleep') { if (MX) MX.openSleepMenu(btn); }
     else if (m === 'stop') { const h = handlers(); h.onQueueClear && h.onQueueClear(); setTimeout(() => sync(true), 80); }
     else if (m === 'yt') import(new URL('/js/ytlink.js?v=7d2c381cbe', location.origin).href).then(y => y.open(s, abnOf(s))).catch(() => {});   // 3DMV → 2DMV → 原版 MV → VocaDB → YouTube 搜尋（js/ytlink.js）
   });
@@ -1052,6 +1057,7 @@ function sync(force) {
   root().classList.toggle('amp-on', true);
   syncMini();
   if (!open || !ui.full) return;
+  if (MX) MX.paint();
   const f = ui.full, s = curSong(), a = audio(), on = playing();
   f.classList.toggle('playing', on);
   const key = s ? s.id + '|' + abnOf(s) : '';
@@ -1171,6 +1177,7 @@ export function mount(app) {
   import(new URL('/js/prefetch.js?v=9265340a91', location.origin).href).then(m => m.init(A)).catch(() => {});   // 接下來幾首先抓進快取、沿用預載好的下一首（js/prefetch.js；sekai-pf=0 關掉）
   const pg = () => import(new URL('/js/playguard.js?v=94ad412f12', location.origin).href).then(m => m.init(A, { tr })).catch(() => {});   // 卡住看門狗、斷網接續、重複前進防護、鎖定畫面控制（js/playguard.js）；在 offline.js 之後包，才會在最外層
   import(new URL('/js/offline.js?v=08b5f62f4d', location.origin).href).then(m => { m.init(A, { tr, toast, loadPls, songById }); OM = m; if (open && panel === 'lib') keepScroll(renderSide); pg(); }).catch(pg);   // 播放清單下載到這台裝置、離線時只播下載了的歌（js/offline.js）
+  import(new URL('/js/musicx.js?v=ffb2393c74', location.origin).href).then(m => { MX = m; m.init(A, { tr, toast, songById, openFull, newPl, addToPl, playList, openPl: id => { plView = id; cpView = null; if (open) setPanel('lib'); } }); }).catch(() => {});   // 睡眠定時器、播放清單分享連結（js/musicx.js）
   viz();
   sync(true);
   clearInterval(poll);
