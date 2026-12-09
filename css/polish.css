@@ -720,7 +720,7 @@ html.nb-home .hm-rank{display:none}
 @media (max-width:900px){:root.amp-on:not(.sw-no-amp) .amp-mini.idle:not(.disc){display:none!important}}
 /* 七顆時每顆平分寬度（最寬 54px），選取膠囊跟著同一個寬度滑 */
 :root.amp-on:not(.sw-no-amp) .dock-bar{--dbw:min(54px,calc((100vw - 38px) / 7))}
-:root.amp-on:not(.sw-no-amp) .dock-bar button{width:var(--dbw)!important;flex:none!important}
+:root.amp-on:not(.sw-no-amp) .dock-bar :is(button,a){width:var(--dbw)!important;min-width:0!important;flex:none!important}
 :root.amp-on:not(.sw-no-amp) .dock-bar::before{width:var(--dbw);transform:translateX(calc(var(--dock-i,0) * (var(--dbw) + 2px)))}
 /* 桌機：「回到頂端」浮出時（跟沒播歌的音符鈕同一格，客服鈕正上方），音符鈕往上讓一格，不疊在一起 */
 :root.totop-on .amp-mini.idle:not(.disc){margin-top:-56px}
