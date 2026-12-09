@@ -19939,5 +19939,21 @@
 "分成 LIVE 設定、音量、練習、進階四類": "Settings grouped like the game's live settings",
 "自繪漸層字，AP 金、FC 藍，每 50 出現光圈": "New judgment text and combo with AP gold and FC blue",
 "一般、關鍵、Flick、長押持續音，同時響不爆音": "Hit sounds per note type without clipping",
-"用觸控事件自己的時間當下判定，不等下一幀。遊戲標準、寬鬆、更寬鬆與自訂，首次遊玩時選。連打不漏、多押各自命中、滑入接長押起點。輕撥與放開瞬間的撥動都算，方向 ±60°。短暫放開 150ms 不斷、滑到別軌仍算按住。整個螢幕寬平均分 12 軌，邊緣也按得到。開始、重來、繼續前倒數 3 秒，可倒回 1 小節。結算顯示平均偏差與標準差，一鍵套用建議延遲。分成 LIVE 設定、音量、練習、進階四類。自繪漸層字，AP 金、FC 藍，每 50 出現光圈。一般、關鍵、Flick、長押持續音，同時響不爆音。": "Judgment uses the touch event's own time, no frame delay. Judgment presets: game standard, lenient, extra lenient, custom. No dropped taps, chords hit separately, slide into hold starts. Lighter flicks, including on release, ±60° direction. Holds tolerate 150 ms releases and sliding lanes. Touch lanes span the full screen width. 3-second countdown on start, retry and resume. Auto-calibration suggests a latency offset after each play. Settings grouped like the game's live settings. New judgment text and combo with AP gold and FC blue. Hit sounds per note type without clipping."
+"用觸控事件自己的時間當下判定，不等下一幀。遊戲標準、寬鬆、更寬鬆與自訂，首次遊玩時選。連打不漏、多押各自命中、滑入接長押起點。輕撥與放開瞬間的撥動都算，方向 ±60°。短暫放開 150ms 不斷、滑到別軌仍算按住。整個螢幕寬平均分 12 軌，邊緣也按得到。開始、重來、繼續前倒數 3 秒，可倒回 1 小節。結算顯示平均偏差與標準差，一鍵套用建議延遲。分成 LIVE 設定、音量、練習、進階四類。自繪漸層字，AP 金、FC 藍，每 50 出現光圈。一般、關鍵、Flick、長押持續音，同時響不爆音。": "Judgment uses the touch event's own time, no frame delay. Judgment presets: game standard, lenient, extra lenient, custom. No dropped taps, chords hit separately, slide into hold starts. Lighter flicks, including on release, ±60° direction. Holds tolerate 150 ms releases and sliding lanes. Touch lanes span the full screen width. 3-second countdown on start, retry and resume. Auto-calibration suggests a latency offset after each play. Settings grouped like the game's live settings. New judgment text and combo with AP gold and FC blue. Hit sounds per note type without clipping.",
+"{0} 等 {1} 項": "{0} and {1} more",
+"其他區塊（{0}）": "More sections ({0})",
+"延伸功能": "Extras",
+"按住左邊的把手拖曳、或用 ↑↓ 調整順序，開關決定要不要顯示；存在這台裝置，登入後跟著帳號同步。": "Drag the handle on the left or use ↑↓ to reorder; the switch shows or hides each section. Saved on this device and synced to your account when signed in.",
+"按住拖曳排序": "Drag to reorder",
+"捷徑": "Shortcuts",
+"收起其他區塊": "Hide other sections",
+"精簡模式": "Compact mode",
+"首頁只留目前活動＋3 個捷徑，其他區塊收起來；手機預設開啟": "Home shows only the current event and 3 shortcuts; other sections are folded away. On by default on phones.",
+"手機精簡：首頁與導覽": "Simpler mobile home and navigation",
+"手機預設開啟，首頁只留目前活動、3 個捷徑，其他區塊收起": "Compact mode on phones: home shows the current event and 3 shortcuts",
+"可拖曳排序區塊、開關精簡模式，設定跟帳號同步": "Customize home: drag to reorder sections, synced to your account",
+"活動、圖鑑、工具、我的改一欄清單，說明縮成一行": "Hub pages become a simple one-column list on phones",
+"手機頂欄只留伺服器與搜尋，分享、主題等收進「更多」": "Phone top bar keeps server and search; others move to More",
+"公告、上次看到這裡也加入排隊，畫面同時只出一個提示": "Only one tip or notice shows at a time",
+"手機預設開啟，首頁只留目前活動、3 個捷徑，其他區塊收起。可拖曳排序區塊、開關精簡模式，設定跟帳號同步。活動、圖鑑、工具、我的改一欄清單，說明縮成一行。手機頂欄只留伺服器與搜尋，分享、主題等收進「更多」。公告、上次看到這裡也加入排隊，畫面同時只出一個提示。": "Compact mode on phones: home shows the current event and 3 shortcuts. Customize home: drag to reorder sections, synced to your account. Hub pages become a simple one-column list on phones. Phone top bar keeps server and search; others move to More. Only one tip or notice shows at a time."
 }
