@@ -835,3 +835,68 @@ span[aria-label="QQ"]{background:#0a78ad!important}
 .twp-w{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-align:right;font-size:11px;color:var(--text-3)}.twp-w b{font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}.twp-w i{font-style:normal;font-weight:700;font-size:10px}
 .twp-more{display:block;width:100%;margin-top:12px;min-height:40px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer}
 .twp-late{margin-top:16px}.twp-late summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--ink)}
+/* ---------- 手機精簡：圖鑑與內容（js/mobdb.js 管開關與計數；這裡先把版面排好，模組還沒載也不跳版） ----------
+   篩選：模板把每頁的篩選列包進 .mf-sheet，手機改成搜尋列旁一顆「篩選」鈕＋底部面板（顯示已套用幾個、一鍵清除）；桌機照舊攤開。
+   .mf-c＝面板也包住搜尋列裡的排序／類型選單：桌機用 display:contents 讓它們照舊排在搜尋框旁 */
+.mf-btn,.mf-hd,.md-tabs,.pk-more{display:none}
+.mf-c{display:contents}
+.mf-c>:is(.chips-scroll,.sf-row,.sg-pre,.ol-note){flex:1 1 100%;min-width:0;margin-bottom:0!important}
+@media (max-width:640px){
+  .mf-hide-m{display:none!important}
+  .u-a3:has(.mf-sheet) .mf-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;min-height:44px;padding:0 16px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font:inherit;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-xs)}
+  .mf-btn[data-n]::after{content:attr(data-n);display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:var(--accent-deep);color:#fff;font-size:12px;font-family:var(--font-num)}
+  .mf-btn[data-n]{border-color:var(--accent-deep);color:var(--accent-deep)}
+  .u-a3:has(.mf-sheet) .db-search>.db-cnt{flex:1 1 100%}
+  .mf-top>input[type="search"],.mf-top>span:first-child{min-width:min(190px,100% - 110px)!important}
+  .mf-sheet,.mf-sheet.mf-c{display:none}
+  html.mf-open .mf-sheet{display:block;position:fixed;left:0;right:0;bottom:0;z-index:1001;max-height:min(82vh,680px);overflow-y:auto;overscroll-behavior:contain;margin:0;padding:0 16px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box;background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(10,14,28,.28);animation:mfUp .22s cubic-bezier(.2,.8,.3,1)}
+  html.mf-open .mf-sheet.mf-c{display:flex;flex-wrap:wrap;gap:12px 8px;align-content:flex-start;align-items:center}
+  html.mf-open .mf-c>:is(.chips-scroll,.sf-row,.sg-pre,.ol-note,.mf-hd){flex:1 1 100%}
+  .mf-sheet .mf-hd{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:2;margin:0 -16px 12px;padding:14px 16px 10px;background:var(--card);border-bottom:1px solid var(--border)}
+  .mf-sheet.mf-c .mf-hd{margin-bottom:0}
+  .mf-hd b{flex:1;font-size:16px;font-weight:800;color:var(--ink)}
+  .mf-hd button{min-height:44px;padding:0 16px;border-radius:999px;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+  .mf-clr{border:1px solid var(--border);background:var(--card-2);color:var(--text-2)}
+  .mf-clr:disabled{opacity:.45;cursor:default}
+  .mf-x{border:none;background:var(--accent-deep);color:#fff}
+  .mf-sheet .chips-scroll{flex-wrap:wrap!important;overflow:visible!important;padding-right:0!important;-webkit-mask-image:none!important;mask-image:none!important;contain:none!important}
+  .mf-sheet .chips-scroll[data-more]::after{display:none!important}
+  .mf-sheet .db-xf-btn{display:none!important}
+  .mf-sheet .db-xf{display:block!important}
+  .mf-sheet .db-frow{flex-direction:column;gap:6px;margin-bottom:14px}
+  .mf-sheet .db-frow>.cl-lbl,.mf-sheet .db-fgrp>.cl-lbl{padding-top:0;font-size:13px}
+  .mf-sheet .db-fgrp{flex-direction:column;flex:1 1 100%}
+  .mf-sheet select{min-height:44px}
+  .mf-bd{position:fixed;inset:0;z-index:1000;background:rgba(10,14,28,.42);animation:fadeIn .2s ease}
+  html.mf-open body{overflow:hidden}
+  html.mf-open div:has(> main){z-index:auto!important}   /* 殼層外框 z-index:1 會把面板關在裡面、被遮罩與底部導覽列蓋住 */
+  /* 長說明：預設一行，點一下展開 */
+  .mf-note{font-size:12px!important;cursor:pointer}
+  .mf-note:not(.on){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mf-note[data-mfl]:not(.on)::before{content:attr(data-mfl);display:inline-block;margin-right:6px;padding:0 8px;border-radius:999px;border:1px solid var(--border);color:var(--text-2);font-weight:700}
+  /* 列表精簡：劇情目錄只留期名、團體與話數，大綱進詳情 */
+  .st-ol{display:none!important}
+  .sg-meta{display:none!important}   /* 歌曲列表：BPM／歌長進詳情 */
+  .amp-mini:not(.disc):not(.idle) .am-t span{display:none}   /* 迷你播放列：只留曲名＋播放／下一首／收合，團體與作曲進展開的播放器 */
+  .amp-mini:not(.disc):not(.idle) .am-t b{font-size:14px}
+  .ga-row .rb>[lang="ja"],.ga-row>span:nth-child(5):not(:has(button)){display:none!important}   /* 卡池列表：日文原名、所屬活動進詳情；PU 角色只留頭像 */
+  .ga-row>span:nth-child(4){font-size:0!important}
+  .ga-row>span:nth-child(4)>div{margin-top:0!important}
+  .st-n,.st-mt{display:inline!important;font-size:12px!important}
+  .st-n+.st-mt::before{content:' · ';color:var(--text-3)}
+  /* 詳情分頁：預設只看概要；js/mobdb.js 依內容藏掉沒東西的分頁，只有一頁時整條不顯示 */
+  [data-mtn] .md-tabs{display:flex;gap:4px;margin:0 0 12px;padding:4px;border-radius:999px;background:var(--card-2)}
+  [data-mtn="1"] .md-tabs{display:none}
+  .md-tabs button{flex:1;min-height:40px;padding:0 6px;border:none;border-radius:999px;background:transparent;color:var(--text-2);font:inherit;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
+  .md-tabs button[hidden]{display:none}
+  .md-tabs button[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:var(--sh-xs)}
+  [data-mtn]:not([data-mtn="1"]):is([data-mt="sum"],:not([data-mt])) [data-mts]:not([data-mts~="sum"]),
+  [data-mtn]:not([data-mtn="1"])[data-mt="stat"] [data-mts]:not([data-mts~="stat"]),
+  [data-mtn]:not([data-mtn="1"])[data-mt="skill"] [data-mts]:not([data-mts~="skill"]),
+  [data-mtn]:not([data-mtn="1"])[data-mt="info"] [data-mts]:not([data-mts~="info"]),
+  [data-mtn]:not([data-mtn="1"])[data-mt="more"] [data-mts]:not([data-mts~="more"]){display:none!important}
+  [data-mtn] .pk-text.mf-cl{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+  [data-mtn] .pk-more:not([hidden]){display:inline-flex;align-items:center;min-height:44px;padding:0 4px;border:none;background:none;color:var(--accent-deep);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+}
+@keyframes mfUp{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){html.mf-open .mf-sheet,.mf-bd{animation:none}}

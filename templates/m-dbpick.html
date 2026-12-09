@@ -13,14 +13,16 @@
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
     </button>
   </div>
+  <!-- 手機：詳情分頁（概要／數值／技能／取得與相關），js/mobdb.js 依內容決定顯示哪幾顆；桌機不顯示、全部攤開 -->
+  <div class="md-tabs" role="tablist" aria-label="詳情分頁"><button type="button" role="tab" data-mt="sum">概要</button><button type="button" role="tab" data-mt="stat">數值</button><button type="button" role="tab" data-mt="skill">技能</button><button type="button" role="tab" data-mt="more">相關</button></div>
   <sc-if value="{{ dbPickHasImg }}">
     <!-- 被 max-height 夾住時置中，右邊不留白 -->
-    <div style="position:relative;overflow:hidden;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);aspect-ratio:{{ dbPickView.imgRatio }};max-height:52vh;margin-inline:auto;max-width:{{ dbPickImgMax }}">
+    <div data-mts="sum" style="position:relative;overflow:hidden;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);aspect-ratio:{{ dbPickView.imgRatio }};max-height:52vh;margin-inline:auto;max-width:{{ dbPickImgMax }}">
       <img src="{{ dbPickView.img }}" data-alt="{{ dbPickImgAlt }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" alt="{{ dbPickView.title }}" style="position:absolute;inset:0;width:100%;height:100%;padding:{{ dbPickImgPad }};box-sizing:border-box;object-fit:{{ dbPickImgFit }};display:block">
       <sc-if value="{{ dbPickFull }}"><a class="db-full" href="{{ dbPickFull }}" target="_blank" rel="noopener noreferrer">看原圖 ↗</a></sc-if>
     </div>
     <sc-if value="{{ dbPickHasImgTabs }}">
-      <div class="chips-scroll" role="group" aria-label="卡面" style="display:flex;gap:6px;margin-top:8px">
+      <div class="chips-scroll" data-mts="sum" role="group" aria-label="卡面" style="display:flex;gap:6px;margin-top:8px">
         <sc-for list="{{ dbPickView.imgTabs }}" as="t" hint-placeholder-count="2"><button type="button" class="dbc" onClick="{{ onCdTrained }}" data-v="{{ t.v }}" aria-pressed="{{ t.on }}" style="border:1px solid {{ t.bd }};background:{{ t.bg }};color:{{ t.fg }}">{{ t.n }}</button></sc-for>
       </div>
     </sc-if>
@@ -34,28 +36,28 @@
     </div>
   </sc-if>
   <sc-if value="{{ dbPickHasChips }}">
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">
+    <div data-mts="sum" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px">
       <sc-for list="{{ dbPickView.chips }}" as="c" hint-placeholder-count="4">
         <span title="{{ c.t }}" class="pk-chip" style="background:{{ c.bg }};color:{{ c.fg }};border-color:{{ c.bd }}"><sc-if value="{{ c.ic }}"><img referrerpolicy="no-referrer" src="{{ c.ic }}" alt="{{ c.t }}" width="24" height="24"></sc-if>{{ c.n }}</span>
       </sc-for>
     </div>
   </sc-if>
   <sc-if value="{{ dbPickHasColors }}">
-    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:11px;color:var(--text-3)">其他顏色
+    <div data-mts="sum" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:11px;color:var(--text-3)">其他顏色
       <sc-for list="{{ dbPickView.colors }}" as="c" hint-placeholder-count="4">
         <span title="{{ c.c }}" style="width:18px;height:18px;border-radius:50%;border:1px solid var(--border);background:{{ c.c }};display:inline-block"></span>
       </sc-for>
     </div>
   </sc-if>
   <sc-if value="{{ dbPickHasRows }}">
-    <div style="margin-top:12px;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden">
+    <div class="pk-rows" style="margin-top:12px;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden">
       <sc-for list="{{ dbPickView.rows }}" as="r" hint-placeholder-count="8">
         <div class="pk-row"><span>{{ r.l }}</span><span>{{ r.v }}</span></div>
       </sc-for>
     </div>
   </sc-if>
   <sc-if value="{{ dbPickHasLv }}">
-    <div class="pk-lv">
+    <div class="pk-lv" data-mts="stat">
       <div>
         <span>{{ dbPickLv.label }}</span>
         <input type="range" min="1" max="{{ dbPickLv.max }}" value="{{ dbPickLv.cur }}" onInput="{{ onCardLv }}" aria-label="卡片等級">
@@ -70,12 +72,13 @@
     </div>
   </sc-if>
   <sc-if value="{{ dbPickHasText }}">
-    <div style="font-size:13px;color:var(--text-2);line-height:1.8;margin-top:12px;white-space:pre-line">{{ dbPickView.text }}</div>
+    <div class="pk-text" data-mts="sum" style="font-size:13px;color:var(--text-2);line-height:1.8;margin-top:12px;white-space:pre-line">{{ dbPickView.text }}</div>
+    <button type="button" class="pk-more" data-mts="sum" hidden>展開全文</button>
   </sc-if>
   <sc-if value="{{ dbPickHasList }}">
-    <div style="font-size:12px;font-weight:800;color:var(--ink);margin-top:14px;margin-bottom:8px">{{ dbPickView.listTitle }}</div>
+    <div data-mts="more" style="font-size:12px;font-weight:800;color:var(--ink);margin-top:14px;margin-bottom:8px">{{ dbPickView.listTitle }}</div>
     <sc-if value="{{ dbPickListGrid }}">
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px">
+      <div data-mts="more" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px">
         <sc-for list="{{ dbPickView.list }}" as="x" hint-placeholder-count="8">
           <!-- 有 go 的格子是按鈕（開那張卡），沒有的只是圖 -->
           <sc-if value="{{ x.go }}">
@@ -96,7 +99,7 @@
       </div>
     </sc-if>
     <sc-if value="{{ dbPickListRows }}">
-      <div style="border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden">
+      <div data-mts="more" style="border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden">
         <sc-for list="{{ dbPickView.list }}" as="x" hint-placeholder-count="6">
           <!-- 有 go 的列（家具的製作素材）可點、到素材頁；沒有的停用 -->
           <button type="button" onClick="{{ onDbRelated }}" data-p="{{ x.go }}" data-patch="{{ x.patch }}" disabled="{{ x.noGo }}" style="display:flex;align-items:center;gap:10px;width:100%;padding:7px 12px;border:0;border-bottom:1px solid var(--border);background:transparent;font:inherit;text-align:left;cursor:{{ x.cur }}">
@@ -110,18 +113,18 @@
     </sc-if>
   </sc-if>
     <sc-if value="{{ dbPickHasRelated }}">
-    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;align-items:center">
+    <div data-mts="more" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;align-items:center">
       <span style="font-size:11px;font-weight:800;color:var(--text-3);margin-right:2px">相關</span>
       <sc-for list="{{ dbPickView.related }}" as="r" hint-placeholder-count="3"><button type="button" onClick="{{ onDbRelated }}" data-p="{{ r.p }}" data-patch="{{ r.patchJson }}" class="rel-btn">{{ r.n }} →</button></sc-for>
     </div>
     </sc-if>
   <sc-if value="{{ dbPickIcs }}">
-    <button type="button" class="set-btn" onClick="{{ onLiveIcs }}" data-id="{{ dbPickIcs }}" style="margin-top:14px">匯出開演時間 .ics</button>
+    <button type="button" class="set-btn" data-mts="more" onClick="{{ onLiveIcs }}" data-id="{{ dbPickIcs }}" style="margin-top:14px">匯出開演時間 .ics</button>
   </sc-if>
   <sc-if value="{{ dbPickHasGo }}">
-    <button type="button" onClick="{{ onDbGo }}" data-p="{{ dbPickGo }}" style="display:inline-block;margin-top:14px;padding:9px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer">{{ dbPickGoLabel }} →</button>
+    <button type="button" data-mts="more" onClick="{{ onDbGo }}" data-p="{{ dbPickGo }}" style="display:inline-block;margin-top:14px;padding:9px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer">{{ dbPickGoLabel }} →</button>
   </sc-if>
   <sc-if value="{{ dbPickHasLink }}">
-    <a href="{{ dbPickLink }}" target="_blank" rel="noopener" style="display:inline-block;margin-top:14px;padding:9px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;text-decoration:none">{{ dbPickLinkLabel }}</a>
+    <a data-mts="more" href="{{ dbPickLink }}" target="_blank" rel="noopener" style="display:inline-block;margin-top:14px;padding:9px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;text-decoration:none">{{ dbPickLinkLabel }}</a>
   </sc-if>
 </div>

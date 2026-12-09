@@ -362,8 +362,9 @@
             <button type="button" onClick="{{ onWCancel }}" style="padding:7px 15px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">取消</button>
           </sc-if>
           <sc-if value="{{ wNotOpen }}">
-            <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px;align-items:center">
-              <span style="font-size:11px;font-weight:800;color:var(--text-3);margin-right:2px">快速帶入（確認後才建立）：</span>
+            <!-- 快速帶入自成一列（order 排到「新增訂閱」後面、佔滿整寬）：以前跟標題擠同一列，手機上標籤被壓成一字一行的直排 -->
+            <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px;align-items:center;order:3;flex:1 1 100%;min-width:0">
+              <span style="flex:none;white-space:nowrap;font-size:12px;font-weight:800;color:var(--text-3);margin-right:2px">快速帶入（確認後才建立）：</span>
               <sc-for list="{{ wPresetChips }}" as="c" hint-placeholder-count="3">
                 <button type="button" onClick="{{ onWPreset }}" data-v="{{ c.v }}" title="{{ c.t }}" class="set-btn">{{ c.n }}</button>
               </sc-for>

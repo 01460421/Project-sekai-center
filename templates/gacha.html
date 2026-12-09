@@ -3,10 +3,11 @@
   <div class="u-a3">
     <!-- 「該抽哪個」：現在開放中的卡池與新手建議，內容由 js/guide.js 填（這裡只留空殼） -->
     <div id="gd-gpick" class="gd-box"></div>
-    <div style="display:flex;flex-wrap:wrap;gap:9px;margin-bottom:12px">
+    <div class="mf-top" style="display:flex;flex-wrap:wrap;gap:12px 9px;margin-bottom:12px">
       <input type="search" enterkeyhint="search" aria-label="搜尋卡池" placeholder="搜尋卡池、角色…" value="{{ gq }}" onInput="{{ onField }}" data-k="gq" style="flex:1;min-width:190px;padding:11px 17px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;min-height:44px;outline:none;box-shadow:var(--sh-xs)" style-focus="border-color:var(--accent)">
+      <button type="button" class="mf-btn" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>篩選</button>
+      <div class="mf-sheet mf-c" data-mf="gacha"><div class="mf-hd"><b>篩選</b><button type="button" class="mf-clr">清除全部</button><button type="button" class="mf-x">完成</button></div>
       <select aria-label="卡池類型" value="{{ gt }}" onChange="{{ onField }}" data-k="gt" style="padding:11px 15px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;min-height:44px;cursor:pointer;outline:none;box-shadow:var(--sh-xs)" sc-options="{{ gachaTypes }}"></select>
-    </div>
     <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px">
       <sc-for list="{{ unitChips }}" as="u" hint-placeholder-count="7">
         <button type="button" onClick="{{ onSet }}" data-k="gu" data-v="{{ u.v }}" aria-pressed="{{ u.on }}" class="dbc" style="display:inline-flex;align-items:center;gap:7px;padding:7px 15px;border:1px solid {{ u.bd }};border-radius:999px;background:{{ u.bg }};color:{{ u.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs);transition:transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.95)">
@@ -19,6 +20,7 @@
         <button type="button" onClick="{{ onSet }}" data-k="gLive" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="padding:7px 15px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
       </sc-for>
     </div>
+    </div></div><!-- /mf-sheet /mf-top -->
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12px;color:var(--text-3);margin-bottom:9px">
       <span class="db-cnt">{{ gachaCount }}</span>
       <sc-if value="{{ gachaEvNote }}"><span>{{ gachaEvNote }}</span></sc-if>
