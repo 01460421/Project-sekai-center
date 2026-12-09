@@ -99,6 +99,7 @@ export function pgBorderdbMembers() {
             s.bdbSort === 'score' ? ((val(b) || 0) - (val(a) || 0))
               : (parseFloat(b.id) - parseFloat(a.id)));
           const shown = sorted.slice(0, s.bdbN);
+          this._bdbNav = sorted.map(r => r.id);   // 依期數跳轉（js/listnav.js）要整份排好的順序
           // 沒限定型態時，統計不算 World Link（3 天的 WL 終章動輒 2 億，和一般活動平均在一起會誤導）
           const statRows = (!isWL && !fType.length) ? hit.filter(r => r.type !== 'World Link') : hit;
           const scored = statRows.filter(r => val(r)), scores = scored.map(val);

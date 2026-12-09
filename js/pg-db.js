@@ -33,7 +33,8 @@ export function pgDbMembers() {
       if (!this.DB_PAGES.includes(p)) return {};
       const q = this.normSong(s.dbq || '');
       const hit = (...f) => !q || this.normSong(f.join(' ')).includes(q);
-      const chip = (on, c) => ({ on: !!on, bg: on ? (c || 'var(--cta)') : 'var(--card-2)', fg: on ? '#fff' : 'var(--text-2)', bd: on ? (c || 'var(--cta)') : 'var(--border)' });   // on 給 aria-pressed，選中狀態不只靠底色
+      const chip = (on, c) => ({ on: !!on, bg: on ? (c || 'var(--cta)') : 'var(--card-2)', fg: on ? (c === 'var(--accent-deep)' ? 'var(--on-accent)' : '#fff') : 'var(--text-2)',   // accent-deep 在深色模式是亮青色：白字只有 2.2:1，改用 on-accent（深色模式是深藍）
+      bd: on ? (c || 'var(--cta)') : 'var(--border)' });   // on 給 aria-pressed，選中狀態不只靠底色
       const busy = s.dbLoad === this.DB_KEY[p];
       const PH = { cards: '搜尋卡名、角色、技能名…', story: '搜尋劇情標題、活動、角色…', chars: '搜尋角色名、假名、英文…', fixtures: '搜尋家具名、標籤、說明…', costumes: '搜尋服裝名、設計者、卡名…', exchanges: '搜尋兌換所或獎勵…', mstalk: '搜尋角色、家具名、條件…', materials: '搜尋素材名、說明…', comics: '搜尋漫畫標題（只比對標題文字）…', ost: '搜尋曲名…', lives: '搜尋 Live 名稱、歌單曲名…', news: '搜尋公告標題…' };
       const out = { dbShowSearch: true, dbq: s.dbq, dbPlaceholder: PH[p] || '搜尋…', dbBusy: busy, dbHasErr: !!s.dbErr, dbErrMsg: s.dbErr, dbMore: false, dbMoreLabel: '', dbEmpty: false, dbCount: busy ? '載入中…' : '' };
@@ -756,7 +757,7 @@ export function pgDbMembers() {
           // 一次改很多則，給 5 秒「復原」
           this._toastUndo(allDone ? '已取消 ' + ids.length + ' 則的勾選' : '已勾選 ' + ids.length + ' 則對話', () => this.mstSave('mstDone', 'sekai-mst-done', before));
         },
-        onMstClear: () => { if (!confirm('清除這台裝置上「豆森對話」的全部勾選與家具擁有紀錄？')) return; this.mstSave('mstDone', 'sekai-mst-done', {}); this.mstSave('mstOwn', 'sekai-mst-own', {}); this._toast('已清除'); },
+        onMstClear: () => { if (!confirm('清除這台裝置上「豆森對話」的全部勾選與家具擁有紀錄？')) return; const d0 = this.state.mstDone || {}, o0 = this.state.mstOwn || {}; this.mstSave('mstDone', 'sekai-mst-done', {}); this.mstSave('mstOwn', 'sekai-mst-own', {}); this._toastUndo('已清除', () => { this.mstSave('mstDone', 'sekai-mst-done', d0); this.mstSave('mstOwn', 'sekai-mst-own', o0); }, 8000); },
         /* 劇情閱讀器 */
         onStTab: e => this.setState({ stTab: e.currentTarget.dataset.v, stEvent: 0, dbq: '', dbN: 48, stFindRes: null, stEp: '', stL: -1 }),
         onStFindInput: e => this.setState({ stFindQ: e.currentTarget.value }),

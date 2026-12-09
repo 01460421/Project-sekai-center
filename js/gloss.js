@@ -92,7 +92,7 @@ function ctxOk(x, n) {
 }
 
 const MAX = 10, MAXLEN = 32;
-const SKIP = 'button,a,input,textarea,select,option,svg,code,pre,script,style,[role="button"],[role="tab"],[contenteditable],.gl-q,.tut-a,[data-nogl],.amp-mini,.amp-full';
+const SKIP = 'summary,button,a,input,textarea,select,option,svg,code,pre,script,style,[role="button"],[role="tab"],[contenteditable],.gl-q,.tut-a,[data-nogl],.amp-mini,.amp-full';
 const root = document.documentElement;
 let APP = null, used = new Map(), pageKey = '', t = 0, mo = null;
 

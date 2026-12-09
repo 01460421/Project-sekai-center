@@ -330,7 +330,7 @@ export function makerMembers() {
       onScShuffle: () => this.scSet({ bg: 'draw', seed: (this.state.sc.seed * 31 + 7) % 100000 }),
       onScBgImg: () => this.scSet({ bg: 'img' }),
       onScSample: () => this.scSample(),
-      onScReset: () => { this._sc.jacket = null; this._sc.logo = null; this._sc.song = null; this.scSet(Object.assign(SC_DEF(), { lang: this.state.sc.lang, imgV: this.state.sc.imgV + 1 })); },
+      onScReset: () => { const k = { j: this._sc.jacket, l: this._sc.logo, s: this._sc.song }, prev = this.state.sc; setTimeout(() => this._toastUndo('已全部重設', () => { Object.assign(this._sc, { jacket: k.j, logo: k.l, song: k.s }); this.scSet(Object.assign({}, prev, { imgV: this.state.sc.imgV + 1 })); }, 8000), 0); this._sc.jacket = null; this._sc.logo = null; this._sc.song = null; this.scSet(Object.assign(SC_DEF(), { lang: this.state.sc.lang, imgV: this.state.sc.imgV + 1 })); },
       onScSave: () => this.scExport('save'),
       onScCopy: () => this.scExport('copy'),
       onScDragOver: e => { e.preventDefault(); e.currentTarget.style.outline = '3px solid var(--accent)'; },

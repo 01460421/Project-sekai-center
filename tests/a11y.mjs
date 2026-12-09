@@ -9,13 +9,14 @@ let axeSrc = '';
 try { axeSrc = fs.readFileSync(process.env.AXE || require.resolve('axe-core/axe.min.js'), 'utf8'); }
 catch (e) { console.error('找不到 axe-core（npm i --no-save axe-core，或 AXE=路徑）'); process.exit(1); }
 const BASE = process.env.BASE || 'http://127.0.0.1:8765/app.html';
-const PAGES = ['home', 'songs', 'cards', 'rank', 'calc', 'settings', 'event', 'status', 'recap'];
+const PAGES = ['home', 'songs', 'cards', 'gacha', 'jpnow', 'rank', 'calc', 'settings', 'event', 'status', 'recap'];
 const SERIOUS_MAX = 100;   // 基準：2026-11 對比度大修後 9 頁合計約 68（手機版）；超過代表新頁把對比度做壞了。要調請連同原因一起改。
 const launch = { headless: true, args: ['--no-sandbox'] };
 if (process.env.CHROME) launch.executablePath = process.env.CHROME;
 const browser = await pw.chromium.launch(launch);
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-await ctx.addInitScript(() => { try { localStorage.setItem('sekai-guide-hide', '1'); } catch (e) {} });
+// 團體遊戲元素（背景圖、團徽浮水印）是偽元素：開著時 axe 判斷不了文字底色，對比度整批變「無法判定」而不是失敗，所以量的時候關掉
+await ctx.addInitScript(() => { try { localStorage.setItem('sekai-guide-hide', '1'); localStorage.setItem('sekai-sw', JSON.stringify({ gx: 0 })); } catch (e) {} });
 let fail = 0, serious = 0;
 const byRule = {};
 for (const p of PAGES) {

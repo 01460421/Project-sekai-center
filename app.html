@@ -5,9 +5,11 @@
 <base href="/">   <!-- 2.0 網址有兩三層（/event/rank/borderdb），相對路徑（./js/…、data/…）一律從站根算 -->
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="stylesheet" href="./css/tokens.css?v=24e74c751a">
+<link rel="stylesheet" href="./css/tokens.css?v=befbba70e6">
 <script>/* 主題:在畫面繪製前套用已存的偏好,避免深/淺色閃爍。顯示版本（sekai-skin）不是原版就掛 skin-<版本>，這些版本不掛 tone／合鳴 */
 try{var _ua=navigator.userAgent,_de=document.documentElement;if(/iP(hone|ad|od)/.test(_ua)||(/Macintosh/.test(_ua)&&navigator.maxTouchPoints>1))_de.classList.add('os-ios');else if(/Android/.test(_ua))_de.classList.add('os-android');if(/audiotest/.test(location.search))window.__atest=1;}catch(e){}
+/* 快速開關的字級放大／高對比／減少動態（a-fz／a-hc／a-rm，js/gx.js）：畫面前掛上；減少動態時 JS 問 prefers-reduced-motion 一律答「要減少」 */
+try{var _w=JSON.parse(localStorage.getItem('sekai-sw'))||{};['fz','hc','rm'].forEach(function(k){if(_w[k]===1)_de.classList.add('a-'+k)});var _mm=window.matchMedia;if(_mm)window.matchMedia=function(q){if(_de.classList.contains('a-rm'))q=String(q).replace(/\(\s*prefers-reduced-motion\s*:\s*(reduce|no-preference)\s*\)/g,function(m,v){return v<'r'?'not all':'all'});return _mm.call(window,q)}}catch(e){}
 try{var _t=(localStorage.getItem('sekai-theme')||localStorage.getItem('sekai-app-theme'));if(_t==='dark')document.documentElement.classList.add('theme-dark');else if(_t==='light')document.documentElement.classList.add('theme-light');
 var _k=localStorage.getItem('sekai-skin'),_s=/^(literary|stage|notebook|idol|street|park|void|track)$/.test(_k||'');if(_s){document.documentElement.classList.add('skin-'+_k);if(/^(notebook|idol|street|park|void|track)$/.test(_k))document.documentElement.classList.add('skin-sekai');}
 var _c=localStorage.getItem('sekai-tone');if(_c&&_c!=='aurora'&&!_s)document.documentElement.classList.add('tone-'+_c);
@@ -24,7 +26,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <!-- defer：不擋解析，開機（DOMContentLoaded）前一定跑完 -->
 <script src="./data/stamps.js" defer></script>
-<link rel="preload" href="./js/app.min.js?v=387d7bfee9" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=a50536c7d1" as="fetch" crossorigin>
 <!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
 <link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
 <link rel="preload" href="/vendor/react-dom.production.min.js?v=35f4f974f4" as="script">
@@ -62,8 +64,8 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://project-sekai-center.com/og/home.jpg?v=6820291d3e">
-<script src="./js/sb-fallback.js?v=5498834576" defer></script>
-<link rel="stylesheet" href="./css/polish.css?v=8379467b1b">
+<script src="./js/sb-fallback.js?v=ee9225cf17" defer></script>
+<link rel="stylesheet" href="./css/polish.css?v=102a8db8a4">
 </head>
 <body>
 <!-- 介面圖示表（設計系統 2.0 的 Icons：24 格、1.5px 圓頭線、單色跟著文字色）。用法：<svg class="ico"><use href="#ic-today"></use></svg>。
@@ -2355,12 +2357,12 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 卡池 ========== -->
   <sc-if value="{{ isGacha }}">
-    <sc-tpl src="templates/gacha.html?v=91f5b2bf7b"></sc-tpl>
+    <sc-tpl src="templates/gacha.html?v=eabdc0853e"></sc-tpl>
   </sc-if>
 
   <!-- ========== 歌曲 ========== -->
   <sc-if value="{{ isSongs }}">
-    <sc-tpl src="templates/songs.html?v=2b234fc294"></sc-tpl>
+    <sc-tpl src="templates/songs.html?v=4eaa495c67"></sc-tpl>
   </sc-if>
 
   <!-- ========== 排名 ========== -->
@@ -2406,7 +2408,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 教學大全 ========== -->
   <sc-if value="{{ isTut }}">
-    <sc-tpl src="templates/tut.html?v=0ce072f04a"></sc-tpl>
+    <sc-tpl src="templates/tut.html?v=df14a5e983"></sc-tpl>
   </sc-if>
 
   <!-- ========== 資源 ========== -->
@@ -2416,7 +2418,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 榜線資料庫 ========== -->
   <sc-if value="{{ isBorderDB }}">
-    <sc-tpl src="templates/border-db.html?v=baaf4c6d89"></sc-tpl>
+    <sc-tpl src="templates/border-db.html?v=946e6c6c05"></sc-tpl>
   </sc-if>
 
   <!-- ========== 我的帳號 ========== -->
@@ -2525,18 +2527,18 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   <!-- 活動資料：任一期活動的時程、加成、活動卡、排名獎勵（data/event-info.js） -->
   <!-- ========== 日服現況（日服模式的首頁也是這一頁；資料：data/jp-now.js＋Worker 日服中繼） ========== -->
   <sc-if value="{{ isJpNow }}">
-    <sc-tpl src="templates/jp-now.html?v=29ec0e7fcd"></sc-tpl>
+    <sc-tpl src="templates/jp-now.html?v=494ba97795"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isSched }}">
     <sc-tpl src="templates/sched.html?v=9ac25842f0"></sc-tpl>
   </sc-if>
   <sc-if value="{{ isEvinfo }}">
-    <sc-tpl src="templates/evinfo.html?v=ab313d1564"></sc-tpl>
+    <sc-tpl src="templates/evinfo.html?v=0092b39377"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isDistrib }}">
-    <sc-tpl src="templates/distrib.html?v=bf9bb05a2c"></sc-tpl>
+    <sc-tpl src="templates/distrib.html?v=1bf63d1ac2"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isSkillMult }}">
@@ -2809,7 +2811,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isTeamPower }}"><sc-tpl src="templates/teampower.html?v=eceb213e7a"></sc-tpl></sc-if>
-  <sc-if value="{{ isWallpaper }}"><sc-tpl src="templates/wallpaper.html?v=6d5911efe9"></sc-tpl></sc-if>
+  <sc-if value="{{ isWallpaper }}"><sc-tpl src="templates/wallpaper.html?v=4b85fdfc21"></sc-tpl></sc-if>
   <!-- ========== 抽卡模擬 ========== -->
   <sc-if value="{{ isGachaSim }}">
     <sc-tpl src="templates/gacha-sim.html?v=4d7a2cc500"></sc-tpl>
@@ -2821,7 +2823,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isDbPage }}">
-    <sc-tpl src="templates/db-page.html?v=83e826513a"></sc-tpl>
+    <sc-tpl src="templates/db-page.html?v=f3fc9a319e"></sc-tpl>
   </sc-if>
 
   <!-- ========== 小遊戲：猜角色／猜封面（共用引擎 qz） ========== -->
@@ -3923,7 +3925,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=387d7bfee9"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=a50536c7d1"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

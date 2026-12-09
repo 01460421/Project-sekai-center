@@ -33,7 +33,8 @@ const CSS = `
 .hd-sw{position:relative;flex:none}
 .hsw-b{width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text-2);cursor:pointer;box-shadow:var(--sh-xs)}
 .hsw-b svg{width:17px;height:17px}.hsw-b:hover,.hd-sw.open .hsw-b{color:var(--accent-deep,var(--accent));border-color:var(--border-2,var(--border))}
-.hsw-p{display:none;position:absolute;right:0;top:calc(100% + 8px);z-index:60;width:230px}
+.hsw-p{display:none;position:absolute;right:0;top:calc(100% + 8px);z-index:60;width:230px;max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain;border-radius:var(--r-md)}
+.nsw-h2{margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
 .hd-sw.open .hsw-p{display:block;animation:hswIn .16s ease-out}
 .hsw-p .nsw{margin:0;box-shadow:var(--sh-md,0 12px 30px -10px rgba(0,0,0,.3))}
 @keyframes hswIn{from{opacity:0;transform:translateY(-4px)}}
@@ -140,15 +141,17 @@ function vvShort() {
 
 /* ---- 快速開關（頁首右上、手機「更多」）：播放器、術語小問號、問卷入口、線上客服鈕、團體遊戲元素（預設全開）、Live2D 桌寵（預設關）；存在這台瀏覽器 ---- */
 const SWK = 'sekai-sw';
-const SW = [['amp', '播放器'], ['gl', '術語小問號'], ['sv', '問卷入口'], ['hp', '小幫手按鈕'], ['gx', '團體遊戲元素'], ['pet', 'Live2D 桌寵']];
+const SW = [['amp', '播放器'], ['gl', '術語小問號'], ['sv', '問卷入口'], ['hp', '小幫手按鈕'], ['gx', '團體遊戲元素'], ['pet', 'Live2D 桌寵'], ['fz', '字級放大'], ['hc', '高對比'], ['rm', '減少動態']];
+// 無障礙三項（預設關）：開了在 <html> 掛 a-fz／a-hc／a-rm（不是 sw-no-*），開站時 app.html 開頭就先掛好，畫面不會先小後大；樣式在 css/tokens.css
+const SW_A = { fz: 1, hc: 1, rm: 1 };
 // 每個開關做什麼（滑過／長按看得到；「術語小問號」「團體遊戲元素」這種名字新手看不懂）
-const SW_D = { amp: '右下角的音樂播放列', gl: '在玩家術語（S6、控分、周回…）旁加一個「?」，點了看解釋', sv: '頁首與首頁的二選一問卷入口', hp: '右下角的小幫手（快速回答、AI 助手、留言）', gx: '依你選的團體在背景、標題旁放團徽與 Q 版角色', pet: '在畫面角落放一隻會動的 Live2D 角色' };
-const SW_OFF = { pet: 1 };   // 預設關的開關：存 1 代表開（其他的是預設開、存 0 代表關）
+const SW_D = { amp: '右下角的音樂播放列', gl: '在玩家術語（S6、控分、周回…）旁加一個「?」，點了看解釋', sv: '頁首與首頁的二選一問卷入口', hp: '右下角的小幫手（快速回答、AI 助手、留言）', gx: '依你選的團體在背景、標題旁放團徽與 Q 版角色', pet: '在畫面角落放一隻會動的 Live2D 角色', fz: '頁面內容的字與圖放大約 15%', hc: '說明文字改深、框線加粗、連結加底線', rm: '關掉動畫與轉場（不管系統設定）' };
+const SW_OFF = { pet: 1, fz: 1, hc: 1, rm: 1 };   // 預設關的開關：存 1 代表開（其他的是預設開、存 0 代表關）
 let APP = null, AMP = null;
 const swGet = () => { try { return JSON.parse(localStorage.getItem(SWK) || '{}') || {}; } catch (e) { return {}; } };
 const swOn = k => SW_OFF[k] ? swGet()[k] === 1 : swGet()[k] !== 0;
 const swTr = x => { try { return APP && APP._introTr ? APP._introTr(x) : x; } catch (e) { return x; } };
-function swApply() { SW.forEach(([k]) => root.classList.toggle('sw-no-' + k, !swOn(k))); }
+function swApply() { SW.forEach(([k]) => SW_A[k] ? root.classList.toggle('a-' + k, swOn(k)) : root.classList.toggle('sw-no-' + k, !swOn(k))); }
 function swSet(k, on) {
   const s = swGet(); if (SW_OFF[k]) { if (on) s[k] = 1; else delete s[k]; } else if (on) delete s[k]; else s[k] = 0;
   try { localStorage.setItem(SWK, JSON.stringify(s)); } catch (e) {}
@@ -163,7 +166,7 @@ const RT_BTN = () => '<button type="button" class="nsw-oshi" data-rate="sw"><svg
 const SW_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>';
 function swList() {
   return '<div class="nsw" role="group" aria-label="' + swTr('快速開關') + '"><div class="nsw-h">' + swTr('快速開關') + '</div>'
-    + SW.map(([k, n]) => '<label class="nsw-r"><span>' + swTr(n) + '<small>' + swTr(SW_D[k]) + '</small></span><input type="checkbox" role="switch" data-k="' + k + '"' + (swOn(k) ? ' checked' : '') + '><i></i></label>').join('') + RP_BTN() + RT_BTN() + oshiBtn() + '</div>';
+    + SW.map(([k, n]) => (k === 'fz' ? '<div class="nsw-h nsw-h2">' + swTr('無障礙') + '</div>' : '') + '<label class="nsw-r"><span>' + swTr(n) + '<small>' + swTr(SW_D[k]) + '</small></span><input type="checkbox" role="switch" data-k="' + k + '"' + (swOn(k) ? ' checked' : '') + '><i></i></label>').join('') + RP_BTN() + RT_BTN() + oshiBtn() + '</div>';
 }
 // 頁首（寬螢幕）是一顆按鈕＋點開的小面板；手機「更多」裡直接列出
 function swFill(all) {
@@ -274,13 +277,13 @@ function oshiBtn() {
 }
 function oshiOpen(id) {
   if (!APP) return;
-  import(new URL('/js/oshi.js?v=cf90333f9b', location.origin).href).then(m => m.open(APP, id)).catch(() => {});
+  import(new URL('/js/oshi.js?v=14f91953b7', location.origin).href).then(m => m.open(APP, id)).catch(() => {});
 }
 // 有排定的提醒才在開站時載 js/oshi.js（大多數人沒有，不多抓）
 function oshiBoot() {
   let s = null; try { s = JSON.parse(localStorage.getItem(OSHI_ALARM_K) || 'null'); } catch (e) {}
   if (s && ((s.tm && s.tm.end) || (s.al && s.al.on) || (s.ev && s.ev.on)))
-    import(new URL('/js/oshi.js?v=cf90333f9b', location.origin).href).then(m => m.resume(APP)).catch(() => {});
+    import(new URL('/js/oshi.js?v=14f91953b7', location.origin).href).then(m => m.resume(APP)).catch(() => {});
 }
 function oshiInit() {
   const css = document.createElement('style'); css.id = 'gx-oshi-css';
@@ -381,8 +384,8 @@ export function boot(app) {
   const em = import(new URL('/js/errmsg.js?v=f58e7e6853', location.origin).href).then(m => { m.mount(app); return m; });
   em.catch(() => {});
   later(() => import(new URL('/js/haptics.js?v=1f6bd48210', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 震動回饋：語意化（選取／開關／成功／錯誤…）、節流、設定頁「震動回饋」；app._haptic 改由它接手
-  import(new URL('/js/amp.js?v=fa63114884', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
-  later(() => import(new URL('/js/gloss.js?v=9efeb09511', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 術語後面的小問號（點了跳教學）
+  import(new URL('/js/amp.js?v=1b4ce8e5fe', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
+  later(() => import(new URL('/js/gloss.js?v=50671cff18', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 術語後面的小問號（點了跳教學）
   import(new URL('/js/uxfix.js?v=80dc7087d2', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 介面細節：計算中心數字欄範圍提示、設定頁分類跳轉標出目前區段、不存在網址的提示、後台限管理員、頁首小圖示載不到時換站徽
   later(() => import(new URL('/js/hires.js?v=18734da081', location.origin).href).then(m => m.mount()).catch(() => {}));   // 放大顯示的歌曲封面換高畫質原圖
   import(new URL('/js/songsearch.js?v=8da2a9dc4f', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 歌曲搜尋也比對中文譯名、英文名、暱稱與羅馬拼音
@@ -408,9 +411,10 @@ export function boot(app) {
   });
   petSync();
   later(() => import(new URL('/js/report.js?v=138de902cc', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 站內「回報問題」：表單、診斷資訊收集、後台「使用者回報」分頁
-  import(new URL('/js/tips.js?v=db00cde0d6', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新功能小提示（播放器曲庫、劇情閱讀器、練歌房、快速開關旁的小氣泡）＋首頁「這週新功能」卡片
+  import(new URL('/js/tips.js?v=35505982be', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新功能小提示（播放器曲庫、劇情閱讀器、練歌房、快速開關旁的小氣泡）＋首頁「這週新功能」卡片
   import(new URL('/js/rate.js?v=4c299c96be', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 全站滿意度評分：常來的人才自動問一次（js/overlay.js 排隊、低優先）、快速開關「給網站評分」、後台「滿意度」分頁
-  import(new URL('/js/a11y.js?v=465395bdd4', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 無障礙：換頁後焦點移到頁名 h1＋aria-live 念頁名、側欄方向鍵移動（一個 Tab 停點）、區塊標題標成第 2 層標題
+  import(new URL('/js/a11y.js?v=606cf0a6a8', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 無障礙：換頁後焦點移到頁名 h1＋aria-live 念頁名、側欄方向鍵移動（一個 Tab 停點）、區塊標題標成第 2 層標題
+  later(() => import(new URL('/js/listnav.js?v=1aef1c648c', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 長列表（歌曲、卡片、榜線資料庫）的索引跳轉與「回到列表頂端」
   import(new URL('/js/tabbar.js?v=94bc07bb3e', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 分頁籤不再橫滑：全部列出（手機格子＋「目前：○○ 切換」收合條）、圖示、分組（.subtabs、後台分頁、data-tabbar）
 
   if (window.__atest) setTimeout(() => import(new URL('/js/audiotest.js?v=2a7cd17bfa', location.origin).href).then(m => m.run(app)).catch(() => {}), 1500);   // 播放診斷（iPad 播不出聲時用）
