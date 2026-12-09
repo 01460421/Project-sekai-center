@@ -233,7 +233,7 @@ const EN_KW = {
   costumes: 'costumes|outfits', fixtures: 'mysekai|furniture|fixtures', materials: 'materials|items|material list', exchanges: 'exchange|exchanges|exchange shop',
   story: 'story|stories|story reader|event story', comics: 'comics|tips', news: 'news|notices|announcements', wl3: 'world link|wl3|wl', wl3pow: 'wl3 calculator|world link calculator',
   wlsup: 'world link support|support bonus|wl support', car: 'team rooms|rooms|car|runners|filling', settings: 'settings|language|options', account: 'account|login|sign in',
-  profile: 'my profile|profile|account analysis', karaoke: 'karaoke|sing', wallpaper: 'wallpaper|wallpapers', stickers: 'stickers|sticker maker', guesswho: 'guess who|quiz|mini games',
+  profile: 'my profile|profile|account analysis', karaoke: 'karaoke|sing', chartsim: 'chart simulator|chart preview|autoplay|chart practice|note speed', wallpaper: 'wallpaper|wallpapers', stickers: 'stickers|sticker maker', guesswho: 'guess who|quiz|mini games',
   status: 'status|system status', updates: 'changelog|updates|update log', whatsnew: 'features|what is new|whats new', assistant: 'ai assistant|assistant|ask ai', skillmult: 'skill multiplier|team multiplier table'
 };
 function pageIx() {
