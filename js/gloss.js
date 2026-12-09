@@ -1,5 +1,5 @@
-/* ---------- 術語小問號：頁面上出現 S6、倍率、P1、控分…這類玩家術語，就在後面加一個小「?」，點了跳到教學大全那一則 ----------
-   js/gx.js 開站後才載這支（主程式沒有預算）。只看主內容區（.sc-page）裡的短字串：標籤、表頭、小標題、短提示；
+/* ---------- 術語小問號：頁面上出現 S6、倍率、P1、控分…這類玩家術語，就在後面加一個小「?」，點了在原地跳出一句話解釋（不換頁），有專門一則的再附「看教學」 ----------
+   js/gx.js 開站後才載這支（主程式沒有預算）。只看主內容區（.sc-page）與詳情彈窗裡的短字串：標籤、表頭、小標題、短提示；
    長段落、按鈕、連結、輸入框裡不加。同一頁每個術語只標第一次出現的地方，一頁最多 MAX 個，免得滿版問號。
    術語表是繁中；英、日介面另把每個術語用介面詞典（APP._introTr）翻成當地的寫法再比（Team power、総合力…），簡中介面不加。
    不切開 React 管的文字節點，只在它後面插一個小元素：React 重畫時拿掉也沒關係，下一輪會補回來。
@@ -14,56 +14,64 @@ const CTX_RANKED = /排位|ランクマ|Rank\s*Match/i, CTX_WL = /WL|World\s*Lin
 const TERMS = [
   ['S6\\s*倍率', '多少 S6 倍率建議搶 S6', null, 'S6＝一首歌裡第 6 次（最後一次）技能發動；這一段加分特別多，所以常被單獨拿出來算'],
   ['(?<![A-Za-z0-9])S6(?![0-9])', '什麼是 S6', null, 'S6＝一首歌裡第 6 次（最後一次）技能發動；這一段加分特別多，所以常被單獨拿出來算'],
-  ['活動倍率', '活動倍率的詳細說明'],
+  ['活動倍率', '活動倍率的詳細說明', null, '活動倍率（活動加成）：隊伍裡符合這期指定角色、屬性的卡給的 % 加成，越高每場拿到的活動 P 越多'],
   ['體力倍率|(?<!同)火倍率|火數|消耗體力|(?<![A-Za-z0-9\u3400-\u9fff])火\\s*\\d{1,2}(?![0-9])', '什麼是火（體力倍率）', null, '火＝每場多花的體力（Live Bonus）：多花體力換更多活動 P，火 0 是 ×1、火 1 是 ×5、火 3 是 ×15、火 10 是 ×35'],
-  ['(?<!難度)倍率', '什麼是倍率'],   // 「什麼是倍率」講的是隊伍技能倍率；EP 公式的「難度倍率」不是
-  ['(?<![A-Za-z0-9])P1(?![0-9])', '什麼是 P1'],
-  ['(?<![A-Za-z0-9])L1(?![0-9])', '什麼是 L1'],
-  ['拍蝦', '什麼是拍蝦'],
-  ['控分', '什麼是控分'],
-  ['單裝', '什麼是單裝'],
-  ['炸房|跳車', '什麼是炸房／跳車'],
-  ['雙開|多開', '什麼是雙開'],
-  ['效益曲|效率曲', '效益曲 vs 效率曲'],
-  ['色緞', '什麼是色緞'],
-  ['色牌', '什麼是色牌'],
-  ['專精', '什麼是專精'],
+  ['(?<!難度)倍率', '什麼是倍率', null, '倍率：把隊伍 5 張卡的技能 % 算成整隊的分數倍數；多人 LIVE 說的「倍率 3.7」＝1＋實效值 270%'],   // 「什麼是倍率」講的是隊伍技能倍率；EP 公式的「難度倍率」不是
+  ['(?<![A-Za-z0-9])P1(?![0-9])', '什麼是 P1', null, 'P1＝多人 LIVE 第一個站位的玩家；房間順不順看 P1 的網路'],
+  ['(?<![A-Za-z0-9])L1(?![0-9])', '什麼是 L1', null, 'L1＝這一車、這一小時的最後一場多人 LIVE'],
+  ['拍蝦', '什麼是拍蝦', null, '拍蝦＝一直打「獨自一人的捉迷藏」（蝦）：遊戲裡最短的歌，約 74 秒，一小時能打約 30 場'],
+  ['控分', '什麼是控分', null, '控分＝把活動結算的 P 停在自己想要的數字（例如推角生日）'],
+  ['單裝', '什麼是單裝', null, '單裝＝推車時只有一台裝置，沒辦法常看訊息'],
+  ['炸房|跳車', '什麼是炸房／跳車', null, '炸房＝進歌前退出，同房的人會被踢出；跳車＝進歌後才退出，不影響其他人這一場'],
+  ['雙開|多開', '什麼是雙開', null, '雙開＝一個人同時用兩台裝置進同一個多人房，補缺人的時段'],
+  ['效益曲|效率曲', '效益曲 vs 效率曲', null, '效益曲＝單場 P 高、省體力但花時間；效率曲＝歌短、每小時 P 高但費體力'],
+  ['色緞', '什麼是色緞', null, '色緞＝活動排名前三'],
+  ['色牌', '什麼是色牌', null, '色牌＝活動排名前五'],
+  ['專精', '什麼是專精', null, '專精：重複抽到同一張卡（或用心願純結晶）升級，最多 5 級，每級加表現力'],
   ['技能實效值|實效值|時效值', '多人 LIVE 的分數：倍率、FEVER、活躍加分', null, '實效值＝隊長技能% ＋ 其他 4 張技能% 合計 ÷ 5（例：115 ＋ 440 ÷ 5 ＝ 203%），代表整隊技能有多強，上限 288%'],
-  ['FEVER', '多人 LIVE 的分數：倍率、FEVER、活躍加分'],
-  ['綜合力', '基礎分數'],
-  ['周回', '周回是什麼'],
-  ['摸魚表', '我應該在野房選什麼歌'],
-  ['時速', '如何快速計算時速'],
-  ['推隊', '推隊的基本常見要素／如何養成一隻推隊'],
-  ['推車', '推車是什麼'],
-  ['跑者', '跑者是什麼'],
-  ['共跑', '共跑群和車隊差在哪'],
-  ['車隊', '車隊是什麼'],
-  ['私車', '什麼是私車'],
-  ['野房', '野房須知'],
-  ['刷隊長', '什麼是刷隊長'],
-  ['(?<![A-Za-z])[Cc]fes|七彩慶典', '什麼是七彩慶典招募（Cfes）'],
-  ['(?<![A-Za-z])[Bb]fes|絢爛慶典', '什麼是絢爛慶典招募（Bfes）'],
-  ['PU\\s*條|附贈點數', '什麼是招募附贈點數（PU 條）'],
-  ['彩譜|(?<![A-Za-z])(?:APD|APPEND|Append)(?![A-Za-z])', '什麼是彩譜（APD）'],
-  ['綠券|天井', '什麼是綠券'],
-  ['粉券', '什麼是粉券'],
-  ['綠貼紙', '什麼是綠貼紙'],
-  ['粉貼紙', '什麼是粉貼紙'],
-  ['活動加成', '什麼是活動加成'],
-  ['技能等級', '什麼是技能等級'],
-  ['角色等級', '什麼是角色等級'],
-  ['心願純結晶', '什麼是音符'],
-  ['技能升級譜', '什麼是技能升級譜'],
-  ['挑戰\\s*LIVE', '什麼是挑戰 LIVE'],
-  ['World\\s*Link|(?<![A-Za-z])WL(?![A-Za-z])', '什麼是 World Link 活動'],
-  ['應援活動', '什麼是應援活動'],
-  ['終章', '什麼是 WL2 終章'],
-  ['(?<![A-Za-z])anvo(?![A-Za-z])|Another Vocal', '什麼是 anvo'],
-  ['大分卡|判卡|奶卡|P分卡|團分卡', '卡面技能種類（四星 Lv.4）'],
-  ['排位賽', '排位賽是什麼／解鎖條件'],
-  ['段位', '段位系統與初始段位', CTX_RANKED],
-  ['月卡(?!玩偶)', '什麼是月卡'],
+  ['FEVER', '多人 LIVE 的分數：倍率、FEVER、活躍加分', null, 'FEVER：多人 LIVE 中段的加分時段，這段時間的分數會變高'],
+  ['綜合力', '基礎分數', null, '綜合力＝隊伍 5 張卡的數值加總再加上各種加成，越高打歌分數越高'],
+  ['周回', '周回是什麼', null, '周回＝一小時能打完幾場（台服打蝦最高約 31 場）'],
+  ['摸魚表', '我應該在野房選什麼歌', null, '摸魚表：每首歌每個難度每小時能拿多少活動 P，挑最輕鬆又幾乎不虧的打法'],
+  ['時速', '如何快速計算時速', null, '時速＝每小時能拿多少活動 P；約等於 單場 P × 3600 ÷（歌長＋45 秒）'],
+  ['推隊', '推隊的基本常見要素／如何養成一隻推隊', null, '推隊＝5 張都是高 % 分數加成卡的隊伍，在車隊裡負責把分數推高'],
+  ['推車', '推車是什麼', null, '推車＝在車隊裡用推隊幫跑者把分數推高'],
+  ['跑者', '跑者是什麼', null, '跑者＝車隊裡真的要衝活動排名的那個人'],
+  ['共跑', '共跑群和車隊差在哪', null, '共跑＝幾個都想衝排名的人一起打多人 LIVE（多半五個都是跑者）'],
+  ['車隊', '車隊是什麼', null, '車隊＝玩家為了衝榜在 Discord 等地方組的社群，固定一起打多人 LIVE'],
+  ['私車', '什麼是私車', null, '私車＝熟人之間互助的車隊，周回與倍率要求很高'],
+  ['野房', '野房須知', null, '野房＝遊戲裡隨機配對的多人房（不是車隊）'],
+  ['刷隊長', '什麼是刷隊長', null, '刷隊長＝用同一位角色當隊長一直打歌，累積隊長次數、升角色等級'],
+  ['(?<![A-Za-z])[Cc]fes|七彩慶典', '什麼是七彩慶典招募（Cfes）', null, 'Cfes＝七彩慶典招募（Colorful Festival）：以前每 3 個月一次的 Fes 池，卡不復刻'],
+  ['(?<![A-Za-z])[Bb]fes|絢爛慶典', '什麼是絢爛慶典招募（Bfes）', null, 'Bfes＝絢爛慶典招募（Bloom Festival）：現在每 3 個月一次的 Fes 池，★4 機率加倍、卡不復刻'],
+  ['PU\\s*條|附贈點數', '什麼是招募附贈點數（PU 條）', null, 'PU 條＝招募附贈點數：抽卡累積點數，滿 50 點必出 ★4、滿 100 點必出 PU 卡'],
+  ['彩譜|(?<![A-Za-z])(?:APD|APPEND|Append)(?![A-Za-z])', '什麼是彩譜（APD）', null, '彩譜（APD）＝APPEND 難度：大多比 MASTER 更難，正常要三指以上'],
+  ['天井|保底', '什麼是綠券', null, '天井＝同一池抽滿 300 抽（或 200 抽＋10 張兌換券）就能直接換一張當期 PU 卡'],
+  ['綠券', '什麼是綠券', null, '綠券＝招募貼紙兌換券：10 張綠貼紙換 1 張，天井時可以抵抽數'],
+  ['粉券', '什麼是粉券', null, '粉券＝限定招募貼紙兌換券：10 張粉貼紙換 1 張，限定池天井時可以抵抽數'],
+  ['綠貼紙', '什麼是綠貼紙', null, '綠貼紙＝招募貼紙：每抽 1 抽拿 1 張，存夠就能換卡（天井）'],
+  ['粉貼紙', '什麼是粉貼紙', null, '粉貼紙＝限定招募貼紙：限定池每抽 1 抽拿 1 張，存夠就能換卡'],
+  ['活動加成', '什麼是活動加成', null, '活動加成：每期指定角色與屬性，隊伍放符合的卡，活動 P 會變多'],
+  ['技能等級', '什麼是技能等級', null, '技能等級：用技能升級譜升，最高 Lv.4，技能效果會變強'],
+  ['角色等級', '什麼是角色等級', null, '角色等級：用那位角色打歌、打挑戰 LIVE 就會漲，越高綜合力加成越多'],
+  ['心願純結晶', '什麼是音符', null, '心願純結晶（俗稱音符）：可以拿來升專精或技能等級的素材'],
+  ['技能升級譜', '什麼是技能升級譜', null, '技能升級譜：升卡片技能等級用的素材，活動交換所與排名獎勵拿得到'],
+  ['挑戰\\s*LIVE', '什麼是挑戰 LIVE', null, '挑戰 LIVE：每天 1 次（凌晨 4:00 重置），拿水晶，也是升角色等級的主要方法'],
+  ['World\\s*Link|(?<![A-Za-z])WL(?![A-Za-z])', '什麼是 World Link 活動', null, 'World Link（WL）：分章節、每章主打一位角色的大型活動，有章節榜與總榜'],
+  ['應援活動', '什麼是應援活動', null, '應援活動：台服原創的節慶活動，選一個團體應援，打歌累積應援點數換獎勵'],
+  ['終章', '什麼是 WL2 終章', null, '終章：World Link 所有章節結束後的綜合章節，所有角色都有活動加成'],
+  ['(?<![A-Za-z])anvo(?![A-Za-z])|Another Vocal', '什麼是 anvo', null, 'anvo＝Another Vocal：同一首歌換別的角色唱的版本，用主唱卡交換'],
+  ['大分卡|判卡|奶卡|P分卡|團分卡', '卡面技能種類（四星 Lv.4）', null, '卡面技能：大分卡＝分數加成、P 分卡＝Perfect 加分、團分卡＝同團越多越高、判卡＝判定變寬、奶卡＝回血'],
+  ['排位賽', '排位賽是什麼／解鎖條件', null, '排位賽：以賽季為單位、玩家 1 對 1 比分數的對戰模式'],
+  ['段位', '段位系統與初始段位', CTX_RANKED, '段位：排位賽的等級，從新手、青銅一路到大師'],
+  ['月卡(?!玩偶)', '什麼是月卡', null, '月卡＝每月付費的任務通行證，期間每天多拿水晶與素材'],
+  ['特訓', '', null, '特訓：★3、★4 卡練到等級上限後的進化，數值變高，還會換一張插圖'],
+  ['榜線', '', null, '榜線＝某個名次目前需要的活動 P（例：T100 的榜線就是第 100 名的分數）'],
+  ['活動\\s*P(?![A-Za-z])', '', null, '活動 P（活動點數）：活動期間打歌累積的點數，用來領獎勵和排名'],
+  ['復刻', '', null, '復刻：以前的限定卡池再開一次，可以補抽當初錯過的卡'],
+  ['常駐', '', null, '常駐：之後在一般招募也抽得到的卡，錯過也不怕'],
+  ['(?<![A-Za-z])(?:AP|FC)(?![A-Za-z])', '', null, 'AP＝All Perfect（全部 Perfect）；FC＝Full Combo（整首沒斷連擊）'],
+  ['Step-?up', '', null, 'Step-up：分好幾階的招募，每一階內容或價格不同，常只能用有償水晶'],
   // 下面這些教學大全沒有專門一則：第四欄是一句白話解釋，點「?」先跳出小卡（有對應教學的再附「看教學」）
   ['(?<![A-Za-z0-9])R(?:[89]\\d|1\\d\\d)(?![0-9])', '', null, 'R100＝曲目係數（活動倍率）：這首歌拿活動 P 的倍數，R100 是標準，R120 就多拿 20%'],
   ['Haruki', '', null, 'Haruki（Team-Haruki）：第三方的遊戲資料工具，能讀你帳號裡的卡片與隊伍；本站用它把你目前的隊伍帶進來（要先在 Haruki 專區讀取資料）'],
@@ -92,7 +100,9 @@ function ctxOk(x, n) {
 }
 
 const MAX = 10, MAXLEN = 32;
-const SKIP = 'button,a,input,textarea,select,option,svg,code,pre,script,style,[role="button"],[role="tab"],[contenteditable],.gl-q,.tut-a,[data-nogl],.amp-mini,.amp-full';
+// 掃哪裡：頁面主內容＋卡片、角色、卡池這些詳情彈窗（以前只看 .sc-page，詳情裡的「特訓」「PU」沒有問號）
+const BOXES = '.sc-page, #dbPickDlg, .modal[role="dialog"]';
+const SKIP = 'button,a,input,textarea,select,option,svg,code,pre,script,style,[role="button"],[role="tab"],[contenteditable],.gl-q,.tut-a,[data-nogl],.amp-mini,.amp-full,.gtag,.gp-tags,.gd-box,.gd-ch';   // 卡池類型標籤本身點了就有說明（js/app.js 的 _gTipClick）；js/guide.js 的「該抽哪個」已經用白話寫了
 const root = document.documentElement;
 let APP = null, used = new Map(), pageKey = '', t = 0, mo = null;
 
@@ -215,8 +225,10 @@ function scan() {
   if (pg !== pageKey) { clear(); pageKey = pg; }
   prune();
   if (used.size >= MAX) return;
-  const box = document.querySelector('.sc-page'); if (!box) return;
+  const boxes = [...document.querySelectorAll(BOXES)]; if (!boxes.length) return;
   const TT = terms(), maxLen = /^en/.test(root.lang || '') ? MAXLEN * 2 : MAXLEN;   // 英文同一個標籤字數多一倍
+  const adds = [];
+  for (const box of boxes) {
   const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, {
     acceptNode(n) {
       const v = n.nodeValue; if (!v || v.length > maxLen || !/\S/.test(v)) return NodeFilter.FILTER_REJECT;
@@ -224,7 +236,6 @@ function scan() {
       return NodeFilter.FILTER_ACCEPT;
     }
   });
-  const adds = [];
   for (let n = w.nextNode(); n && used.size + adds.length < MAX; n = w.nextNode()) {
     const nx = n.nextSibling; if (nx && nx.nodeType === 1 && nx.classList.contains('gl-q')) continue;
     const v = n.nodeValue;
@@ -235,6 +246,7 @@ function scan() {
     const row = p.closest('.ei-rw'), hd = row && row.closest('.mk-card') && row.closest('.mk-card').querySelector('.mk-h>b');
     if (row && (!hd || hd.querySelector('.gl-q'))) continue;
     adds.push({ n, x: hit, hd });
+  }
   }
   adds.forEach(({ n, x, hd }) => {
     const b = document.createElement('span');
@@ -288,8 +300,8 @@ export function mount(app) {
   mo = new MutationObserver(recs => {
     for (const r of recs) {
       const el = r.target.nodeType === 1 ? r.target : r.target.parentElement;
-      if (el && el.closest && el.closest('.sc-page')) { soon(); return; }
-      if (r.type === 'childList' && [...r.addedNodes].some(n => n.nodeType === 1 && (n.classList.contains('sc-page') || (n.querySelector && n.querySelector('.sc-page'))))) { soon(); return; }
+      if (el && el.closest && el.closest(BOXES)) { soon(); return; }
+      if (r.type === 'childList' && [...r.addedNodes].some(n => n.nodeType === 1 && (n.matches(BOXES) || (n.querySelector && n.querySelector(BOXES))))) { soon(); return; }
     }
   });
   mo.observe(document.body, { childList: true, subtree: true, characterData: true });

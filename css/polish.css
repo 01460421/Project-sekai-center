@@ -731,3 +731,22 @@ html.nb-home .hm-rank{display:none}
 @media (max-width:640px){:root:not([class*="skin-"]) .se-hero{min-height:421px}}
 @media (max-width:380px){:root:not([class*="skin-"]) .se-hero{min-height:465px}}
 @media (max-width:400px){.sc-page div[aria-hidden="true"]:has(>.ph-k){min-height:229px}}
+/* 教學大全：第一週新手的步驟示意（tools/tutorial_site.py 的 steps()、fire_chart()）與「看完了」 */
+.tut-a .tut-steps{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin:2px 0 14px;padding:0;counter-reset:ts}
+.tut-a .tut-steps li{position:relative;display:flex;flex-direction:column;gap:2px;margin:0;padding:10px 10px 10px 12px;border:1px solid var(--border);border-radius:var(--r-md,12px);background:var(--card-2);line-height:1.45;counter-increment:ts}
+.tut-a .tut-steps li::before{content:counter(ts);position:absolute;top:8px;right:10px;font:800 11px/1 var(--font-num,system-ui);color:var(--text-3)}
+.tut-a .tut-steps .tut-ic{width:24px;height:24px;color:var(--accent-deep,var(--accent));margin-bottom:4px}
+.tut-a .tut-steps strong{font-size:13px;color:var(--ink,var(--text))}
+.tut-a .tut-steps span{font-size:12px;color:var(--text-3)}
+.tut-a .tut-fire{margin:2px 0 14px;padding:10px 12px 8px;border:1px solid var(--border);border-radius:var(--r-md,12px);background:var(--card-2);color:var(--accent-deep,var(--accent))}
+.tut-a .tut-fire svg{display:block;width:100%;max-width:440px;height:auto;margin:0 auto}
+.tut-a .tut-fire text{font:700 9.5px var(--font-num,system-ui);fill:var(--text-2)}
+.tut-a .tut-fire text.k{fill:var(--text-3);font-weight:600}
+.tut-a .tut-fire figcaption{font-size:12px;line-height:1.6;color:var(--text-3);margin-top:4px}
+.tut-prog{display:flex;align-items:center;gap:10px;margin:0 2px 10px;font-size:12px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.tut-prog i{flex:1;height:6px;border-radius:999px;background:var(--card-2);overflow:hidden;box-shadow:inset 0 0 0 1px var(--border)}
+.tut-prog i b{display:block;height:100%;border-radius:inherit;background:var(--accent-solid,var(--accent));transition:width .3s}
+.tut-done{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin-top:12px;padding:0 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.tut-done[aria-pressed="true"]{border-color:transparent;background:color-mix(in oklab,var(--accent) 16%,var(--card));color:var(--accent-deep,var(--accent))}
+.tut-done svg{width:16px;height:16px}
+.tut-ok{flex:none;width:18px;height:18px;color:var(--accent-deep,var(--accent))}

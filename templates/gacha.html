@@ -1,6 +1,8 @@
 <!-- isGacha 這一頁的模板。殼層 app.html 在 isGacha 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
   <div class="u-a3">
+    <!-- 「該抽哪個」：現在開放中的卡池與新手建議，內容由 js/guide.js 填（這裡只留空殼） -->
+    <div id="gd-gpick" class="gd-box"></div>
     <div style="display:flex;flex-wrap:wrap;gap:9px;margin-bottom:12px">
       <input type="search" enterkeyhint="search" aria-label="搜尋卡池" placeholder="搜尋卡池、角色…" value="{{ gq }}" onInput="{{ onField }}" data-k="gq" style="flex:1;min-width:190px;padding:11px 17px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;min-height:44px;outline:none;box-shadow:var(--sh-xs)" style-focus="border-color:var(--accent)">
       <select aria-label="卡池類型" value="{{ gt }}" onChange="{{ onField }}" data-k="gt" style="padding:11px 15px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;min-height:44px;cursor:pointer;outline:none;box-shadow:var(--sh-xs)" sc-options="{{ gachaTypes }}"></select>
