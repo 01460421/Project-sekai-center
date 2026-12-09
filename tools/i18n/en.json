@@ -18922,5 +18922,11 @@
 "已載入音檔「{0}」：譜面 0 秒對音檔 0 秒，可用延遲校正微調": "Loaded audio {0}: chart 0s = audio 0s; fine-tune with the offset",
 "抓不到這首的「{0}」譜面檔，可能還沒上素材鏡像。": "Couldn't fetch the {0} chart for this song; it may not be on the asset mirror yet.",
 "已下載錄影（這個音源不能錄進影片，只有打擊音）": "Recording downloaded (this audio source can't be recorded; only hit sounds are included)",
-"已停止，建議延遲校正 {0} ms": "Stopped; suggested offset {0} ms"
+"已停止，建議延遲校正 {0} ms": "Stopped; suggested offset {0} ms",
+"官方譜面即時透視落下、跟歌同步，支援全部音符與變速": "Chart simulator: live perspective playback synced to music, all note types",
+"A-B 段落循環、0.25～2 倍速、跳到指定小節": "Practice mode with A-B loop, 0.25x to 2x speed and bar jump",
+"流速、角度、四套音符外觀、配色、背景、Hidden/Sudden": "Customize speed, angle, four note skins, colors, background, Hidden/Sudden",
+"五種合成打擊音、節拍器、延遲校正，設定可匯出匯入": "Five hit sounds, metronome, latency calibration, exportable settings",
+"可播放自己的 .sus 與音檔，並截圖或錄成影片": "Play your own .sus and audio, take screenshots or record video",
+"官方譜面即時透視落下、跟歌同步，支援全部音符與變速。A-B 段落循環、0.25～2 倍速、跳到指定小節。流速、角度、四套音符外觀、配色、背景、Hidden/Sudden。五種合成打擊音、節拍器、延遲校正，設定可匯出匯入。可播放自己的 .sus 與音檔，並截圖或錄成影片。": "Chart simulator: live perspective playback synced to music, all note types. Practice mode with A-B loop, 0.25x to 2x speed and bar jump. Customize speed, angle, four note skins, colors, background, Hidden/Sudden. Five hit sounds, metronome, latency calibration, exportable settings. Play your own .sus and audio, take screenshots or record video."
 }
