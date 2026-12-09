@@ -757,3 +757,6 @@ export async function runWatches(env) {
   stats.ms = Date.now() - t0;
   return stats;
 }
+
+/* 每週摘要信（weekly.js）共用的取資料與換算：同一份 HiSekai 活動表、主站卡池排程與角色名 */
+export { snapshot as watchSnapshot, daySec, iso2sec, CHARA };

@@ -12,7 +12,7 @@ export function admTeleMembers() {
       const f = v => String(Math.round(Number(v) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
       // 後端回不完整（例如 {}）時不能直接讀 T.today.views，否則整站崩潰；連 today／totals 都沒有就當沒資料
       const errw = this.errwVals(W);
-      if (!T || (!T.today && !T.totals && !Array.isArray(T.daily))) return Object.assign({ teleNone: true, teleCards: [], teleDays: [], telePages: [], teleDims: [], teleErrors: [] }, errw);
+      if (!T || (!T.today && !T.totals && !Array.isArray(T.daily))) return Object.assign({ teleNone: true, teleCards: [], teleDays: [], telePages: [], teleDims: [], teleErrors: [], unRows: [] }, errw);
       const td = T.today || {}, tt = T.totals || {};
       const d = T.daily || [], max = Math.max(1, ...d.map(x => x.views));
       const days = d.map(x => ({ d: String(x.day || '').slice(5), w: Math.max(2, Math.round(x.views / max * 100)) + '%', tip: x.day + '　' + f(x.views) + ' 次 · ' + f(x.uniq) + ' 人 · 錯誤 ' + (x.errs + x.dats) }));
@@ -30,7 +30,29 @@ export function admTeleMembers() {
       const pages = (T.pages || []).map(x => ({ v: (this.PAGES[x.v] || [x.v])[0], id: x.v, n: f(x.n), u: f(x.u), pct: (x.n / tot * 100).toFixed(1) + '%', w: Math.round(x.n / pmax * 100) + '%' }));
       const now = Date.now();
       const errors = (T.errors || []).map(e => ({ kind: e.k === 'dat' ? '資料' : 'JS', msg: e.msg, page: e.page || '—', ver: e.ver || '—', n: f(e.n), last: this.ago ? this.ago(e.last * 1000) : Math.round((now - e.last * 1000) / 60000) + ' 分鐘前' }));
-      return Object.assign({ teleNone: false, teleCards: cards, teleDays: days, telePages: pages, teleDims: dims, teleErrors: errors, teleNoErr: !errors.length }, errw);
+      return Object.assign({ teleNone: false, teleCards: cards, teleDays: days, telePages: pages, teleDims: dims, teleErrors: errors, teleNoErr: !errors.length }, errw, this.unusedVals(T));
+    },
+    /* 哪些功能沒人用：網站的頁面清單（this.PAGES）對照近 N 天每一頁的次數（/admin/tele 的 usage，不設筆數上限）。
+       0 次＝沒人用；佔全部頁面次數不到 0.2%、或不到 5 人次＝很少用。帳號、通知、後台、設定這類不是「功能」的頁不列；
+       統計只收小寫的頁面 id，名稱有大寫的頁收不到，也不列（免得一律顯示 0 次）。 */
+    unusedVals(T) {
+      const f = v => String(Math.round(Number(v) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      if (!T || !Array.isArray(T.usage)) return { unRows: [], unNone: false, unSum: '這一版的 Worker 還沒有提供每頁統計。' };
+      const SKIP = new Set(['home', 'account', 'notices', 'admin', 'settings', 'status']);
+      const by = {}; T.usage.forEach(x => { by[x.v] = x; });
+      const tot = Math.max(1, T.usage.reduce((a, x) => a + x.n, 0));
+      const ids = Object.keys(this.PAGES || {}).filter(id => /^[a-z][a-z0-9_]{0,23}$/.test(id) && !SKIP.has(id));
+      const rows = ids.map(id => { const u = by[id] || { n: 0, u: 0, last: 0 }; return { id, v: (this.PAGES[id] || [id])[0], n: u.n, u: u.u, last: u.last }; })
+        .filter(r => r.n === 0 || r.n / tot < 0.002 || r.u < 5)
+        .sort((a, b) => a.n - b.n || a.u - b.u || a.id.localeCompare(b.id));
+      const zero = rows.filter(r => r.n === 0).length;
+      return {
+        unNone: !rows.length,
+        unSum: F('網站共 {0} 個功能頁：{1} 頁這段期間沒有人打開，另外 {2} 頁很少用（佔全部頁面次數不到 0.2%，或不到 5 人次）。', ids.length, zero, rows.length - zero),
+        unRows: rows.map(r => ({ id: r.id, v: r.v, n: f(r.n), u: f(r.u), tag: r.n === 0 ? '沒人用' : '很少用',
+          bg: r.n === 0 ? 'color-mix(in oklab,var(--bad) 16%,var(--card))' : 'var(--card-2)', fg: r.n === 0 ? 'var(--bad)' : 'var(--text-2)',
+          last: r.last ? F('最後 {0}', this.ago ? this.ago(r.last * 1000) : new Date(r.last * 1000).toLocaleDateString()) : '—' })),
+      };
     },
     /* 錯誤週報（worker/src/teleweekly.js 的 GET /tele/weekly）：W 是 undefined＝載入中，{ error } ＝讀不到 */
     errwVals(W) {

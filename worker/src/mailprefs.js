@@ -12,7 +12,7 @@
 
 import {
   cleanEmail, mailTransport, ensureMailSchema, sendMail, renderVerify, signMailToken, verifyMailToken,
-  workerBase, siteBase, esc, MAIL_CATS, dailyCap, sentToday,
+  workerBase, siteBase, esc, MAIL_CATS, MAIL_OPTIN, optInList, dailyCap, sentToday,
 } from './mail.js';
 
 const VERIFY_TTL = 24 * 3600;
@@ -31,7 +31,7 @@ async function upsert(db, uid, fields) {
 
 /* 本人看得到的設定。cats 只列有意義的類別（車隊房間沒有資料來源；資料管線警報只有管理員會收到）。 */
 function catsFor(user) {
-  return Object.keys(MAIL_CATS).filter(k => k !== 'team' && (k !== 'ops' || user.is_admin)).map(k => ({ k, n: MAIL_CATS[k] }));
+  return Object.keys(MAIL_CATS).filter(k => k !== 'team' && !MAIL_OPTIN[k] && (k !== 'ops' || user.is_admin)).map(k => ({ k, n: MAIL_CATS[k] }));
 }
 function shape(env, user, m) {
   const g = user.google_sub ? cleanEmail(user.email) : '';
@@ -46,6 +46,9 @@ function shape(env, user, m) {
     google_email: g,
     off: String((m && m.off) || '').split(',').filter(Boolean),
     cats: catsFor(user),
+    /* 要另外勾選才寄的（預設不寄）：客服回覆、每週摘要 */
+    opt_in: optInList(m),
+    optins: Object.keys(MAIL_OPTIN).map(k => ({ k, n: MAIL_OPTIN[k] })),
     resend_in: last ? Math.max(0, last + SEND_GAP - nowS()) : 0,
     sends_left: Math.max(0, SEND_MAX - sends.length),
   };
@@ -107,6 +110,9 @@ export async function handleMailApi(req, env, url, user, out, readJson) {
     if (Array.isArray(v.off)) {
       fields.off = [...new Set(v.off.map(String).filter(k => MAIL_CATS[k]))].join(',');
     }
+    if (Array.isArray(v.opt_in)) {
+      fields.opt_in = Object.keys(MAIL_OPTIN).filter(k => v.opt_in.map(String).includes(k)).join(',');
+    }
     if (v.enabled != null) {
       const on = !!v.enabled;
       if (on && !(cur && cur.email && cur.verified_at)) return out({ error: 'need_verify', message: '請先設定並驗證信箱。' }, 400);
@@ -155,7 +161,7 @@ a{color:var(--mut)}
     },
   });
 }
-const back = (env) => `<p><a href="${esc(siteBase(env))}/app.html?page=account">回到通知設定</a></p>`;
+const back = (env) => `<p><a href="${esc(siteBase(env))}/app.html?page=account#ac-mail">回到提醒設定</a></p>`;
 const formFor = (action, tok, label) =>
   `<form method="post" action="${esc(action)}"><input type="hidden" name="t" value="${esc(tok)}"><button type="submit">${esc(label)}</button></form>`;
 

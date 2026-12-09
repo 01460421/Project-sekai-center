@@ -16,6 +16,9 @@
  *   所以另外掛一個每分鐘的 Cron Trigger，只做「沒排程就補排」這一件事。
  */
 
+import { runWeeklyDigest } from './weekly.js';
+import { handleAnnPublic } from './ann.js';
+import { handlePubPublic } from './pub.js';
 import { goodBody, staleSave, staleLoad } from './stale.js';
 import { handleAuth, currentUser } from './auth.js';
 import { handleAccounts } from './accounts.js';
@@ -418,6 +421,10 @@ export default {
     if (p === '/lyrics/asr') return handleAsr(req, env, url);
     /* 首頁的二選一問卷：匿名收答案（survey.js） */
     if (p === '/survey') return handleSurvey(req, env);
+    /* 站內公告：公開、只讀、邊緣快取 60 秒；前端依伺服器與語言篩選（ann.js） */
+    if (p === '/ann') return handleAnnPublic(req, env);
+    /* 公開個人頁：本人按「公開」才有的快照（持卡、B30、推角），見 pub.js */
+    if (p.startsWith('/u/')) return handlePubPublic(req, env, url);
     /* 站內「回報問題」：POST 收一筆（匿名、IP 只存雜湊、限流）；/report/list、/report/<id> 是管理員看的（report.js） */
     if (p === '/report' || p.startsWith('/report/')) return handleReport(req, env, url, () => currentUser(req, env));
     /* 全站滿意度評分：POST 收一筆（匿名、cid／IP 只存雜湊、限流、30 天內以新的為準）；/rate/stats 是管理員看的統計（rate.js） */
@@ -515,6 +522,8 @@ export default {
          事件寫進 events 的當下使用者在網站上就看得到了,寄信是額外的（見 mail.js）。 */
       if (mailTransport(env)) {
         try { await flushMail(env); } catch (e) { console.error('flushMail', e && e.message); }
+        /* 每週摘要信：只有勾了的人、週一 10:00 起寄、每日有上限（見 weekly.js） */
+        try { await runWeeklyDigest(env); } catch (e) { console.error('weekly', e && e.message); }
       }
       /* 瀏覽器推播：有設 VAPID 金鑰才跑；一人一輪只叮一次 */
       if (pushEnabled(env)) {

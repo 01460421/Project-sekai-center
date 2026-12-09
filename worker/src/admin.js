@@ -20,6 +20,7 @@ import { listUsers, reviewUser, setAdmin, getUser, logAdmin, listAdminLog,
   listTasks,
   pendingOrders, confirmOrder, aiUsageRows, aiUsageByUser, aiUsageDaily, aiOpsByUser, twDayStart } from './db.js';
 import { summarize, costUsd, priceOf } from './pricing.js';
+import { handleAnnAdmin } from './ann.js';
 import { chatGemini, hasGemini, geminiModel, listGeminiModels, runLanes, lanesReport } from './gemini.js';
 import { teleReport } from './telemetry.js';
 import { checkPipeline, pipelineStatus } from './pipeline.js';
@@ -468,6 +469,8 @@ export async function handleAdmin(req, env, url, user) {
   const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
 
   try {
+    /* 站內公告（依伺服器、語言顯示），見 ann.js */
+    { const r = await handleAnnAdmin(req, env, url, user, body, json); if (r) return r; }
     if (p === '/admin/users' && req.method === 'GET') {
       const status = url.searchParams.get('status') || '';
       if (status && !['pending', 'approved', 'rejected'].includes(status)) {

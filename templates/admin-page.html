@@ -23,6 +23,8 @@
       <sc-if value="{{ dashIsReports }}"><div class="set-card adm-card"><div id="rp-adm"></div></div></sc-if>
       <!-- 網站滿意度（全站評分，Worker 的 /rate/stats）：平均、分布、每週趨勢、最喜歡／最想改進、留言都由 js/admrate.js 畫進 #rt-adm -->
       <sc-if value="{{ dashIsRating }}"><div class="set-card adm-card"><div id="rt-adm"></div></div></sc-if>
+      <!-- 站內公告（依伺服器、語言顯示；Worker 的 /admin/ann）：表單與列表由 js/admann.js 畫進 #ann-adm -->
+      <sc-if value="{{ dashIsAnn }}"><div class="set-card adm-card"><div id="ann-adm"></div></div></sc-if>
       <!-- 待審核最重要，放在總覽最上方；其他區塊依分頁顯示，不再每個分頁底下都接同一串 -->
       <sc-if value="{{ dashIsOverview }}">
       <div class="set-card adm-card">
@@ -462,6 +464,23 @@
               </div>
             </sc-for>
           </div>
+        </div>
+        <!-- 哪些功能沒人用（js/admtele.js 的 unusedVals）：網站的頁面清單 × 近 30 天的頁面次數（/admin/tele 的 usage） -->
+        <div class="set-card adm-card">
+          <div class="adm-t">哪些功能沒人用（近 30 天）</div>
+          <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-bottom:8px">{{ unSum }}</div>
+          <sc-if value="{{ unNone }}"><div class="adm-empty">每一頁都有人用。</div></sc-if>
+          <div role="table" aria-label="沒人用或很少用的頁面" style="font-size:12px">
+            <sc-for list="{{ unRows }}" as="r" hint-placeholder-count="12">
+              <div role="row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--border)">
+                <span role="cell" style="flex:none;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:800;background:{{ r.bg }};color:{{ r.fg }}">{{ r.tag }}</span>
+                <span role="cell" style="flex:1 1 160px;min-width:0;color:var(--ink);font-weight:700">{{ r.v }} <span style="font-size:11px;color:var(--text-3);font-weight:400" translate="no">{{ r.id }}</span></span>
+                <span role="cell" style="color:var(--text-2);font-family:var(--font-num)">{{ r.n }} 次 · {{ r.u }} 人次</span>
+                <span role="cell" style="color:var(--text-3);font-size:11px;min-width:84px;text-align:right">{{ r.last }}</span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="font-size:11px;color:var(--text-3);margin-top:6px;line-height:1.7">只算有開匿名統計的訪客（關掉統計、開「不要追蹤」的人看不到）；最近才上線的頁面天數不足，數字會偏低。</div>
         </div>
         <div class="set-card adm-card">
           <div class="adm-t">錯誤（JS 例外與資料載入失敗，近 30 天）</div>

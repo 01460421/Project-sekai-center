@@ -152,7 +152,7 @@ class Component extends DCLogic {
   BK_KEYS = [
     ['sekai-app-pid', '綁定的玩家 ID'], ['sekai-app-pid-jp', '綁定的日服玩家 ID'], ['sekai-app-goal', '活動P 目標'], ['sekai-contrib', '榜線回報開關'], ['sekai-app-cur', '活動P 目前'],
     ['sekai-cards-own', '收集率：持有卡片'], ['sekai-mst-done', '豆森對話：已看過'], ['sekai-mst-own', '豆森對話：已擁有的家具'],
-    ['sekai-fav', '收藏與待辦'], ['sekai-calc-presets', '計算中心：我的設定'], ['sekai-rs-presets', '跑榜工作室：儲存設定'],
+    ['sekai-fav', '收藏與待辦'], ['sekai-oshi', '推角'], ['sekai-calc-presets', '計算中心：我的設定'], ['sekai-rs-presets', '跑榜工作室：儲存設定'],
     ['sekai-b30-marks', 'B30：成績'], ['sekai-b30-name', 'B30：顯示名稱'],
     ['sekai-b30-zh', 'B30：曲名語言'], ['sekai-b30-fmt', 'B30：定數格式'],
     ['sekai-b30-dec', 'B30：小數位數'], ['sekai-b30-ex', 'B30：紅譜定數來源'], ['sekai-ai-dual', 'AI：雙路並行'],
@@ -509,11 +509,11 @@ class Component extends DCLogic {
      PM：模組 → [網址（stamp-assets 會換戳記）, 匯出的函式名, [模板（templates/<名>.html）…], [用到它的頁…]]。 */
   PM = {
     db: ['./js/pg-db.min.js?v=fad5510879', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
-    bot: ['./js/pg-bot.min.js?v=806ba9f779', 'pgBotMembers', ['bot'], ['bot']],
+    bot: ['./js/pg-bot.min.js?v=8c60b722f1', 'pgBotMembers', ['bot'], ['bot']],
     wlsup: ['./js/pg-wlsup.min.js?v=ba810cc784', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
     analysis: ['./js/pg-analysis.min.js?v=5328f58533', 'pgAnalysisMembers', ['analysis'], ['analysis']],
     borderdb: ['./js/pg-borderdb.min.js?v=06f1dfbcb3', 'pgBorderdbMembers', ['border-db'], ['borderdb']],
-    admin: ['./js/pg-admin.min.js?v=a9ccf8048f', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
+    admin: ['./js/pg-admin.min.js?v=f2117b15e8', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
     calc: ['./js/pg-calc.min.js?v=66e39ef162', 'pgCalcMembers', ['calc'], ['calc']],
     gachasim: ['./js/pg-gachasim.min.js?v=e8af4e4282', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
     quiz: ['./js/pg-quiz.min.js?v=f1143484e5', 'pgQuizMembers', ['quiz'], ['guesswho', 'guessjacket']],
@@ -4111,7 +4111,7 @@ class Component extends DCLogic {
           return patch;
         });
       }
-      if (d && d.user && d.user.status === 'approved') { this.pullCloud(); this.loadNotices(); this.loadCredits(); this.loadUsage();
+      if (d && d.user && d.user.status === 'approved') { this.loadSocial().then(() => { if (this.state.page === 'account') { this.pbLoad(); this.pbRefresh(); } return this.syncStart(); }).catch(() => this.pullCloud()); this.loadNotices(); this.loadCredits(); this.loadUsage();
         /* 登入前在首頁按「結算前提醒我」帶好的表單：登入回來後放回帳號頁的訂閱表單 */
         try { const pend = sessionStorage.getItem('sekai-wform-pending'); if (pend) { sessionStorage.removeItem('sekai-wform-pending'); const P = JSON.parse(pend); if (P && P.kind && !this.state.wForm) { this.setState({ wForm: P, wBusy: '已帶入登入前選的提醒，確認後按建立' }); if (this.state.page !== 'account') this.go('account'); } } } catch (er) {} }
     } catch (e) {
@@ -4555,7 +4555,7 @@ class Component extends DCLogic {
       const p = (d && d.prefs) || {}, got = [];
       Object.keys(p).forEach(k => {
         if (this.CLOUD_KEYS.indexOf(k) < 0) return;   // 舊版寫上去的無用鍵不落地
-        try { if (localStorage.getItem(k) == null) { const v = p[k]; localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); got.push(k); } } catch (e) {}
+        try { if (localStorage.getItem(k) == null && p[k] != null) { const v = p[k]; localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); got.push(k); } } catch (e) {}
       });
       if (got.length) this._rehydrate(got);
       this._cloudAt = Date.now();
@@ -4994,14 +4994,19 @@ class Component extends DCLogic {
   }
   /* 後台「流量與錯誤」分頁（含錯誤週報）的整理在 js/admtele.js，切到這個分頁才載（做法同 recap.js） */
   loadAdmTele() {
-    return this._atMod || (this._atMod = import('./js/admtele.js?v=3aff697bd5').then(m => { Object.assign(this, m.admTeleMembers()); })
+    return this._atMod || (this._atMod = import('./js/admtele.js?v=dff9b93284').then(m => { Object.assign(this, m.admTeleMembers()); })
       .catch(e => { this._atMod = null; this.teleErr('module admtele.js：' + ((e && e.message) || ''), 'dat'); }));
   }
 
   /* 「我的帳號」的 Email 通知設定在 js/mailset.js（進頁才載，同 admhealth.js）；載好就抓 /api/mail */
+  /* 設定跨裝置自動同步、公開個人頁、年度回顧（js/social.js）：登入核准或進「我的帳號」時才載 */
+  loadSocial() {
+    return this._socMod || (this._socMod = import('./js/social.min.js?v=e2f3bac78a').then(m => { Object.assign(this, m.socialMembers()); this.setState({ socV: Date.now() }); return this; })
+      .catch(e => { this._socMod = null; throw e; }));
+  }
   loadMailSet(force) {
     if (!force && !this.state.me) return;
-    (this._msMod || (this._msMod = import('./js/mailset.js?v=e557de3b47').then(m => { Object.assign(this, m.mailSetMembers()); })
+    (this._msMod || (this._msMod = import('./js/mailset.js?v=e63dcc5b20').then(m => { Object.assign(this, m.mailSetMembers()); })
       .catch(e => { this._msMod = null; this.teleErr('module mailset.js：' + ((e && e.message) || ''), 'dat'); }))).then(() => this.loadMailData && this.loadMailData());
   }
   /* 後台「系統健康」分頁的整理在 js/admhealth.js（同 admtele.js） */
@@ -6579,7 +6584,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=a98cb6057f').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=5c5bba37d8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=001573c51c').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=5c5bba37d8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -8121,7 +8126,7 @@ class Component extends DCLogic {
     if (p === 'analysis') { this.loadLive(); this.loadEvList(); this.loadBorderHistory(); this.loadBorderDB(); this.loadBorderModel(); this.loadAccData(); }
     if (p === 'rank' || p === 'assistant') { this.loadBorderModel(); this.loadBorderDB(); }
     if (p === 'account' || p === 'admin' || p === 'assistant') { if (this.state.me === undefined) this.loadMe(); }
-    if (p === 'account') { this.loadWatchKinds(); this.loadWatches(); this.loadMailSet(); }
+    if (p === 'account') { this.loadWatchKinds(); this.loadWatches(); this.loadMailSet(); this.loadSocial().then(() => { if (this.state.me && this.state.me.status === 'approved') { this.pbLoad(); this.pbRefresh(); } }).catch(() => {}); }
     if (p === 'assistant') this.loadAi().then(() => this.loadChats()).catch(() => {});
     if (p === 'notices') this.loadNotices();
     if (p === 'car') this.loadCar().then(ok => ok && this.carLoad());
@@ -9893,9 +9898,10 @@ class Component extends DCLogic {
               ],
               // 站方沒設定寄信服務時要明講,否則訂閱建了卻永遠收不到信
               wMailOff: (s.caps && s.caps.mail === false),
-              // 寄不寄信看「Email 通知」卡（js/mailset.js）的設定：開了才說會寄
-              wMailNote: (s.caps && s.caps.mail === false) ? '條件成立時通知會出現在「通知」頁。' : (s.mailSet && s.mailSet.enabled) ? '條件成立時通知會出現在「通知」頁，也會寄 Email。' : '條件成立時通知會出現在「通知」頁；想收 Email 請在上方「Email 通知」設定信箱。',
+              // 寄不寄信看「提醒設定」卡（js/mailset.js）的設定：開了才說會寄
+              wMailNote: (s.caps && s.caps.mail === false) ? '條件成立時通知會出現在「通知」頁。' : (s.mailSet && s.mailSet.enabled) ? '條件成立時通知會出現在「通知」頁，也會寄 Email。' : '條件成立時通知會出現在「通知」頁；想收 Email 或推播請在上方「提醒設定」設定。',
               ...(this.mailVals ? this.mailVals(s) : { msLoading: true }),
+              ...(this.socVals ? this.socVals(s) : { syState: '', pbOpts: [] }),
               pushSupported: (typeof window !== 'undefined') && 'PushManager' in window && 'serviceWorker' in navigator && 'Notification' in window,
               pushAvail: !!(s.caps && s.caps.push), pushOn: !!s.pushOn, pushBusy: !!s.pushBusy,
               pushBtn: s.pushBusy ? '處理中…' : (s.pushOn ? '關閉這台裝置的推播' : '開啟瀏覽器推播'),
@@ -11357,6 +11363,7 @@ class Component extends DCLogic {
       onStatusReload: () => this.loadStatus(true),
       onRecapPick: e => { const b = e.currentTarget, v = b.dataset.v; this.setState({ recapEv: v }); this.loadRecap(v); try { b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); } catch (err) {} },   // 手機橫滑列：選中的期數捲到中間
       onRecapTier: e => this.setState({ recapTier: +e.currentTarget.dataset.v }),
+      onYearRev: () => this.loadSocial().then(() => this.yrOpen()).catch(() => this._toast('年度回顧載入失敗，請稍後再試')),
       onRecapShare: () => this._share({ url: this._linkTo('recap', { recapEv: s.recapEv || '' }) }, '已複製回顧連結'),
       onAccTau: e => this.setState({ accTau: e.currentTarget.dataset.v }),
       onAccEvGo: e => { const v = e.currentTarget.dataset.v; this.setState({ recapEv: v }); this.go('recap'); },

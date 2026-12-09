@@ -28,6 +28,8 @@ function schema(db) {
       .then(() => db.prepare('CREATE INDEX IF NOT EXISTS site_rating_ip_at ON site_rating(ip, created_at)').run())
       .then(() => db.prepare('CREATE INDEX IF NOT EXISTS site_rating_uid_at ON site_rating(uid, created_at)').run())
       .then(() => db.prepare('CREATE INDEX IF NOT EXISTS site_rating_at ON site_rating(replaced, created_at)').run())
+      /* st：使用者勾了「附上目前頁面狀態」才有（網址、設定、畫面尺寸，JSON）。後來加的欄，舊表補上 */
+      .then(() => db.prepare('ALTER TABLE site_rating ADD COLUMN st TEXT').run().catch(e => { if (!/duplicate column/i.test(String(e && e.message))) throw e; }))
       .catch(e => { _schema = null; throw e; });
   }
   return _schema;
@@ -53,6 +55,30 @@ export function cleanAreas(a) {
   return out;
 }
 
+/* 「附上目前頁面狀態」：只收白名單欄位，用來重現問題，不含個資。
+   path：網址路徑；q：網址參數（名稱像 token／code／key／email／玩家 id… 的整個丟掉，值截 80 字、最多 12 個）；
+   srv、lang、theme、skin、ver：網站設定；vw／vh：視窗、sw／sh：螢幕、dpr：像素比、pwa：是否從主畫面開啟。
+   格式不對的欄位當沒帶，整包不合格就回 null（不擋評分）。 */
+const SENS = /token|code|key|secret|pass|auth|session|sig|state|email|mail|uid|pid|player/i;
+export function cleanState(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  const st = {}, s = (v, n, re) => (typeof v === 'string' && v.length <= n && (!re || re.test(v)) ? v : null);
+  const i = (v, hi) => (Number.isFinite(+v) && +v > 0 && +v <= hi ? Math.round(+v * 100) / 100 : null);
+  const path = s(o.path, 120, /^\/[A-Za-z0-9._~\/-]*$/); if (path) st.path = path;
+  if (o.q && typeof o.q === 'object' && !Array.isArray(o.q)) {
+    const q = {};
+    for (const k of Object.keys(o.q).slice(0, 12)) if (/^[A-Za-z][A-Za-z0-9_]{0,23}$/.test(k) && !SENS.test(k) && typeof o.q[k] === 'string') q[k] = clean(o.q[k], 80);
+    if (Object.keys(q).length) st.q = q;
+  }
+  for (const k of ['srv', 'theme', 'skin']) { const v = s(o[k], 16, /^[a-z0-9-]+$/); if (v) st[k] = v; }
+  { const v = s(o.lang, 12, /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/); if (v) st.lang = v; }
+  { const v = s(o.ver, 24, /^[A-Za-z0-9._-]+$/); if (v) st.ver = v; }
+  for (const k of ['vw', 'vh', 'sw', 'sh']) { const v = i(o[k], 20000); if (v) st[k] = Math.round(v); }
+  { const v = i(o.dpr, 10); if (v) st.dpr = v; }
+  if (o.pwa === true) st.pwa = true;
+  return Object.keys(st).length ? st : null;
+}
+
 /* 驗證整份評分：回 { error, message } 或 { row } */
 export function checkRating(b) {
   if (!b || typeof b !== 'object' || Array.isArray(b)) return { error: 'bad_json' };
@@ -71,6 +97,7 @@ export function checkRating(b) {
     ver: pick(b.ver, /^[A-Za-z0-9._-]{1,24}$/),
     plat: PLATS.includes(b.plat) ? b.plat : null,
     cid: pick(b.cid, /^[A-Za-z0-9_-]{16,64}$/),
+    st: cleanState(b.st),
   } };
 }
 
@@ -105,7 +132,7 @@ export async function rateStats(db, o = {}) {
     const p = r.plat || 'unknown'; plat[p] = (plat[p] || 0) + 1;
   }
   // 留言：新的在前，id 當游標
-  const cr = (await db.prepare('SELECT id, created_at, stars, comment, likes, improves, page, plat, lang FROM site_rating WHERE replaced = 0 AND comment IS NOT NULL'
+  const cr = (await db.prepare('SELECT id, created_at, stars, comment, likes, improves, page, plat, lang, st FROM site_rating WHERE replaced = 0 AND comment IS NOT NULL'
     + (before ? ' AND id < ?' : '') + ' ORDER BY id DESC LIMIT ?').bind(...(before ? [before, limit + 1] : [limit + 1])).all()).results || [];
   const cn = await db.prepare('SELECT COUNT(*) AS n FROM site_rating WHERE replaced = 0 AND comment IS NOT NULL').first() || {};
   const split = s => (s ? String(s).split(',').filter(Boolean) : []);
@@ -114,7 +141,7 @@ export async function rateStats(db, o = {}) {
     weekly: trend.map(t => ({ start: t.start, n: t.n, avg: t.n ? r2(t.sum / t.n) : null })),
     likes, improves, plat, areas: AREAS,
     comments: cr.slice(0, limit).map(r => ({ id: r.id, at: r.created_at, stars: r.stars, comment: r.comment, likes: split(r.likes), improves: split(r.improves),
-      page: r.page || '', plat: r.plat || '', lang: r.lang || '' })),
+      page: r.page || '', plat: r.plat || '', lang: r.lang || '', st: (() => { try { return r.st ? JSON.parse(r.st) : null; } catch (e) { return null; } })() })),
     comments_total: Number(cn.n || 0),
     more: cr.length > limit,
   };
@@ -149,8 +176,8 @@ export async function handleRate(req, env, url, getUser) {
     const all = await env.DB.prepare('SELECT COUNT(*) AS n FROM site_rating WHERE created_at >= ?').bind(now - 3600e3).first();
     if (all && all.n >= ALL_PER_HOUR) return json({ error: 'busy', message: '評分量太大，請稍後再試' }, 429);
     const old = await env.DB.prepare('UPDATE site_rating SET replaced = 1 WHERE uid = ? AND replaced = 0 AND created_at >= ?').bind(uid, now - REPLACE_DAYS * DAY).run();
-    await env.DB.prepare('INSERT INTO site_rating (created_at, uid, ip, stars, likes, improves, comment, page, lang, ver, plat) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(now, uid, ip, row.stars, row.likes || null, row.improves || null, row.comment, row.page, row.lang, row.ver, row.plat).run();
+    await env.DB.prepare('INSERT INTO site_rating (created_at, uid, ip, stars, likes, improves, comment, page, lang, ver, plat, st) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(now, uid, ip, row.stars, row.likes || null, row.improves || null, row.comment, row.page, row.lang, row.ver, row.plat, row.st ? JSON.stringify(row.st) : null).run();
     const replaced = !!(old && old.meta && old.meta.changes);
     return json({ ok: true, replaced });
   }

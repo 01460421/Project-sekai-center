@@ -193,8 +193,15 @@ export function ensureMailSchema(db) {
         user_id TEXT PRIMARY KEY, email TEXT NOT NULL DEFAULT '', verified_at INTEGER,
         pending TEXT NOT NULL DEFAULT '', pending_at INTEGER,
         enabled INTEGER NOT NULL DEFAULT 0, off TEXT NOT NULL DEFAULT '', since INTEGER,
-        sends TEXT NOT NULL DEFAULT '', unsub_at INTEGER, updated_at INTEGER NOT NULL)`),
-    ]).catch(e => { _schema = null; throw e; });
+        sends TEXT NOT NULL DEFAULT '', unsub_at INTEGER, updated_at INTEGER NOT NULL,
+        opt_in TEXT NOT NULL DEFAULT '', weekly_at INTEGER)`),
+    ]).then(async () => {
+      /* 後來加的兩欄（舊表補上；已經有了會報 duplicate column，忽略）：
+         opt_in：要本人勾選才寄的類別（客服回覆、每週摘要，逗號分隔）；weekly_at：上一次寄出每週摘要的時間 */
+      for (const sql of ["ALTER TABLE mail_prefs ADD COLUMN opt_in TEXT NOT NULL DEFAULT ''", 'ALTER TABLE mail_prefs ADD COLUMN weekly_at INTEGER']) {
+        try { await db.prepare(sql).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
+      }
+    }).catch(e => { _schema = null; throw e; });
   }
   return _schema;
 }
@@ -212,6 +219,9 @@ async function loadState(db) {
   try { return JSON.parse(await stGet(db, 'mail:state') || '{}') || {}; } catch (e) { return {}; }
 }
 const saveState = (db, s) => stSet(db, 'mail:state', JSON.stringify(s));
+/* 寄信服務在退避中（額度、5xx、金鑰失效）就回到期時間；每週摘要（weekly.js）也看這個，不另外撞牆 */
+export async function mailBackoffUntil(db) { const st = await loadState(db); return st.until && st.until > nowS() ? st.until : 0; }
+export { stGet as mailStateGet, stSet as mailStateSet, twDay, twDayStart };
 
 export async function sentToday(db) {
   return Number(await stGet(db, 'mail:n:' + twDay())) || 0;
@@ -502,16 +512,29 @@ export function layout(o) {
 </body>
 </html>`;
 }
-const flink = (href, label) => `<a class="mut" href="${esc(href)}" style="color:#8a8071;text-decoration:underline;">${esc(label)}</a>`;
+export const flink = (href, label) => `<a class="mut" href="${esc(href)}" style="color:#8a8071;text-decoration:underline;">${esc(label)}</a>`;
 
 /* 通知分類（使用者可以逐類關掉 Email）。team 目前沒有資料來源，但留著讓設定跟訂閱種類一致。 */
 export const MAIL_CATS = {
   border: '榜線', player: '玩家動態', team: '車隊房間', schedule: '活動與卡池排程',
-  task: '排程提醒', ops: '資料管線警報',
+  task: '排程提醒', ops: '資料管線警報', support: '客服回覆', weekly: '每週摘要',
 };
+/* 要本人另外勾選才寄的類別（預設不寄）：客服回覆會把回覆內容寄出去、每週摘要是固定寄的信，
+   都不該因為「開了 Email 通知」就自動開始寄。勾選存在 mail_prefs.opt_in。 */
+export const MAIL_OPTIN = { support: '客服回覆', weekly: '每週摘要' };
+export const optInList = (m) => String((m && m.opt_in) || '').split(',').filter(k => MAIL_OPTIN[k]);
+/* 客服留言的作者有沒有同意「有人回覆時寄 Email」：開了 Email、信箱驗證過、勾了客服回覆 */
+export async function supportMailOk(db, userId) {
+  try {
+    await ensureMailSchema(db);
+    const m = await db.prepare('SELECT enabled, email, verified_at, opt_in FROM mail_prefs WHERE user_id = ?').bind(userId).first();
+    return !!(m && m.enabled && m.email && m.verified_at && optInList(m).includes('support'));
+  } catch (e) { return false; }
+}
 export function catOf(ev) {
   const w = String((ev && ev.watch_id) || '');
   if (w.startsWith('task:')) return 'task';
+  if (w.startsWith('qa:')) return 'support';
   if (w === 'pipeline') return 'ops';
   const k = ev && ev.w_kind;
   return MAIL_CATS[k] ? k : 'other';
@@ -523,7 +546,7 @@ export function catOf(ev) {
 export function renderEvent(ev, user, env, opts) {
   const base = siteBase(env);
   const home = `${base}/app.html?page=notices`;
-  const manage = `${base}/app.html?page=account`;
+  const manage = `${base}/app.html?page=account#ac-mail`;
   const unsub = opts && opts.unsub;
 
   const title = clean(ev && ev.title) || '偵測通知';
@@ -549,7 +572,7 @@ export function renderEvent(ev, user, env, opts) {
     '',
     '--',
     `為什麼會收到這封信：${why}`,
-    `調整通知設定：${manage}`,
+    `調整提醒設定：${manage}`,
     unsub ? `不想再收到 Email 通知（一鍵取消，不必登入）：${unsub}` : '',
   ].join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
 
@@ -559,7 +582,7 @@ export function renderEvent(ev, user, env, opts) {
     button: { href: home, label: '打開資源中心' },
     footer: [
       esc(why),
-      flink(manage, '調整通知設定') + (unsub ? '　·　' + flink(unsub, '不再收到 Email 通知') : ''),
+      flink(manage, '調整提醒設定') + (unsub ? '　·　' + flink(unsub, '不再收到 Email 通知') : ''),
     ],
   });
   return { subject, html, text };
@@ -591,9 +614,9 @@ export function renderVerify(env, link, email, name) {
 /* 測試信（後台「寄測試信給我」） */
 export function renderTest(env, tr, unsub) {
   const when = fmtTaipei(nowS());
-  const manage = `${siteBase(env)}/app.html?page=account`;
+  const manage = `${siteBase(env)}/app.html?page=account#ac-mail`;
   const subject = '[SEKAI 資源中心] 測試信';
-  const text = `這是一封測試信，寄送方式：${tr === 'gmail' ? 'Gmail API' : 'Resend'}，時間 ${when}（台灣時間）。\n收得到就代表寄信設定正常。\n\n調整通知設定：${manage}\n` + (unsub ? `不再收到 Email 通知：${unsub}\n` : '');
+  const text = `這是一封測試信，寄送方式：${tr === 'gmail' ? 'Gmail API' : 'Resend'}，時間 ${when}（台灣時間）。\n收得到就代表寄信設定正常。\n\n調整提醒設定：${manage}\n` + (unsub ? `不再收到 Email 通知：${unsub}\n` : '');
   const html = layout({
     title: '測試信', meta: `${when}（台灣時間）`,
     paras: [`寄送方式：${tr === 'gmail' ? 'Gmail API' : 'Resend'}。收得到就代表寄信設定正常。`],
@@ -634,7 +657,7 @@ export async function flushMail(env) {
   skipped += ((r1 && r1.meta && r1.meta.changes) || 0) + ((r2 && r2.meta && r2.meta.changes) || 0);
 
   const rows = (await db.prepare(`SELECT e.id, e.watch_id, e.user_id, e.title, e.body, e.created_at,
-      m.email AS m_email, m.off AS m_off, u.name AS user_name, w.kind AS w_kind, w.name AS w_name
+      m.email AS m_email, m.off AS m_off, m.opt_in AS m_opt, u.name AS user_name, w.kind AS w_kind, w.name AS w_name
     FROM events e JOIN mail_prefs m ON m.user_id = e.user_id JOIN users u ON u.id = e.user_id
     LEFT JOIN watches w ON w.id = e.watch_id
     WHERE e.mailed_at IS NULL AND e.no_mail = 0 ORDER BY e.created_at LIMIT ?`).bind(Math.min(BATCH, left)).all()).results || [];
@@ -652,6 +675,10 @@ export async function flushMail(env) {
   for (const ev of rows) {
     const off = String(ev.m_off || '').split(',');
     const cat = catOf(ev);
+    if (MAIL_OPTIN[cat] && !optInList({ opt_in: ev.m_opt }).includes(cat)) {
+      await markSkip(db, "UPDATE events SET mailed_at = ?, mail_error = 'skip:optin' WHERE id = ? AND mailed_at IS NULL", t, ev.id);
+      skipped++; continue;
+    }
     if (off.includes(cat)) {
       await markSkip(db, "UPDATE events SET mailed_at = ?, mail_error = 'skip:cat' WHERE id = ? AND mailed_at IS NULL", t, ev.id);
       skipped++; continue;
