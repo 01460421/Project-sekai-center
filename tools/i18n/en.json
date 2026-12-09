@@ -19437,5 +19437,17 @@
 "新手首頁照活動與卡池的實際狀態給建議": "Beginner home gives advice based on current events and banners",
 "教學條目可標「看完了」，上方顯示閱讀進度": "Tutorials track reading progress",
 "第一週新手加步驟圖示與燒火倍率長條圖": "Illustrated first-week guide and fire multiplier chart",
-"卡池列表最上面列出開放中的池，附白話建議與剩餘天數。更多術語點問號就跳出一句話解釋，詳情彈窗也有。搜尋沒結果時找差一兩個字的，問「你是不是要找」。問天井、一抽多少、現在活動，第一列直接給答案。教學大全新增「常見問題」21 題，三種語言。角色詳情列出新手推薦卡、怎麼拿到與劇情入口。首頁顯示上次停留的頁面，一鍵回去繼續看。新手首頁照活動與卡池的實際狀態給建議。教學條目可標「看完了」，上方顯示閱讀進度。第一週新手加步驟圖示與燒火倍率長條圖。": "Which banner to pull: open banners with plain advice and days left. More glossary terms with one-line popups, also in detail dialogs. Typo-tolerant search with Did you mean. Search answers common questions directly. 21-question beginner FAQ in three languages. Character pages suggest starter cards and how to get them. Home shows where you left off. Beginner home gives advice based on current events and banners. Tutorials track reading progress. Illustrated first-week guide and fire multiplier chart."
+"卡池列表最上面列出開放中的池，附白話建議與剩餘天數。更多術語點問號就跳出一句話解釋，詳情彈窗也有。搜尋沒結果時找差一兩個字的，問「你是不是要找」。問天井、一抽多少、現在活動，第一列直接給答案。教學大全新增「常見問題」21 題，三種語言。角色詳情列出新手推薦卡、怎麼拿到與劇情入口。首頁顯示上次停留的頁面，一鍵回去繼續看。新手首頁照活動與卡池的實際狀態給建議。教學條目可標「看完了」，上方顯示閱讀進度。第一週新手加步驟圖示與燒火倍率長條圖。": "Which banner to pull: open banners with plain advice and days left. More glossary terms with one-line popups, also in detail dialogs. Typo-tolerant search with Did you mean. Search answers common questions directly. 21-question beginner FAQ in three languages. Character pages suggest starter cards and how to get them. Home shows where you left off. Beginner home gives advice based on current events and banners. Tutorials track reading progress. Illustrated first-week guide and fire multiplier chart.",
+"介面與無障礙（10 項）": "Interface and accessibility (10 items)",
+"快速開關新增字級放大、高對比、減少動態": "Quick toggles for larger text, high contrast and reduced motion",
+"卡池、卡片、日服新曲不再有按鈕包按鈕": "Fixed nested buttons in banner, card and JP new song lists",
+"歌曲列表改成表格結構，報讀軟體可逐欄念": "Song list is now a real table for screen readers",
+"英文提示改成頁首下的橫條，不擋內容": "Language prompt is now a bar below the header",
+"所有彈窗可按 Esc 關閉，焦點不跑掉、關後回原處": "All dialogs close with Esc and keep focus in place",
+"深色模式十多處小字與標籤對比補足": "Improved contrast in a dozen dark mode spots",
+"橫放時避開瀏海，彈窗與抽屜不超出螢幕": "Better landscape layout on phones",
+"歌曲、卡片、榜線可依字首、年份、期數跳轉，並可回頂端": "Jump menus for long lists by initial, year or event",
+"圖片載不到時全站顯示同一張佔位圖": "One consistent placeholder for broken images",
+"清除、重設、覆蓋、刪除後幾秒內都能按復原": "Undo after clearing, resetting or deleting",
+"快速開關新增字級放大、高對比、減少動態。卡池、卡片、日服新曲不再有按鈕包按鈕。歌曲列表改成表格結構，報讀軟體可逐欄念。英文提示改成頁首下的橫條，不擋內容。所有彈窗可按 Esc 關閉，焦點不跑掉、關後回原處。深色模式十多處小字與標籤對比補足。橫放時避開瀏海，彈窗與抽屜不超出螢幕。歌曲、卡片、榜線可依字首、年份、期數跳轉，並可回頂端。圖片載不到時全站顯示同一張佔位圖。清除、重設、覆蓋、刪除後幾秒內都能按復原。": "Quick toggles for larger text, high contrast and reduced motion. Fixed nested buttons in banner, card and JP new song lists. Song list is now a real table for screen readers. Language prompt is now a bar below the header. All dialogs close with Esc and keep focus in place. Improved contrast in a dozen dark mode spots. Better landscape layout on phones. Jump menus for long lists by initial, year or event. One consistent placeholder for broken images. Undo after clearing, resetting or deleting."
 }
