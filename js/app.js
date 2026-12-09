@@ -528,7 +528,7 @@ class Component extends DCLogic {
     twpend: ['./js/pg-twpend.min.js?v=68c92f884b', 'pgTwpendMembers', ['twpend'], ['twpend']],
     story: ['./js/pg-story.min.js?v=85d49288b6', 'pgStoryMembers', [], ['story']],   // 劇情閱讀器的時間線、生日一覽、區域對話預覽、分享網址（模板跟圖鑑共用 db-page，不擋模板）
     story2: ['./js/pg-story2.min.js?v=46871fe303', 'pgStory2Members', [], ['story']],   // 劇情閱讀器：全站台詞搜尋、閱讀設定、書籤與閱讀進度、劇中時序、歌名連結
-    chartsim: ['./js/pg-chartsim.min.js?v=5025d45fe8', 'pgChartsimMembers', ['chartsim'], ['chartsim']],   // 全模擬譜面預覽：掛載與站上資料的交接；引擎 js/chartsim.js 進頁後再載
+    chartsim: ['./js/pg-chartsim.min.js?v=2f0ed3405e', 'pgChartsimMembers', ['chartsim'], ['chartsim']],   // 全模擬譜面預覽：掛載與站上資料的交接；引擎 js/chartsim.js 進頁後再載
   };
   get PM_TPL() { if (!this._pmT) { const T = this._pmT = {}; for (const k in this.PM) for (const t of this.PM[k][2]) (T[t] = T[t] || []).push(k); } return this._pmT; }
   pmOf(p) { return Object.keys(this.PM).filter(k => this.PM[k][3].includes(p)); }
@@ -623,6 +623,7 @@ class Component extends DCLogic {
     krSong: 0, csSong: 0, csDiff: '', songs: [], songLoad: false, songErr: '', sq: '', su: 'all', sv: 'all', sp: 1, ssort: 'id', songView: 'list', vocalPref: 'virtual',
     sdf: 'all', slv0: '', slv1: '', sc0: '', sc1: '', songFilt: false,   // 歌曲清單：難度別＋等級範圍＋定數範圍（寫進網址）
     songZh: (() => { try { return localStorage.getItem('sekai-b30-zh') === '1'; } catch (e) { return false; } })(),   // 曲名語言：跟 B30 同一個偏好（預設日文原名）
+    olv: (() => { try { return localStorage.getItem('sekai-olv') === '1'; } catch (e) { return false; } })(), olvV: 0,   // 官方等級（含 +，日服新制；js/offlv.js），預設關
     theme: 'auto',   // auto=跟隨系統 / light / dark
     tone: 'aurora',  // 配色風格：aurora(全彩)/sakura/jade/wisteria/amber/ink
     vmode: '',       // 視覺模式：''(經典) / 'ensemble'(合鳴，六團色環境光暈＋首頁旗艦動效)
@@ -1789,7 +1790,7 @@ class Component extends DCLogic {
   /* ---------- 封面選歌（js/songpick.js，按下才載入）：各頁選歌共用，看封面挑 ---------- */
   async pickSong(o) {
     try {
-      const m = await import('./js/songpick.js?v=13971cb200');
+      const m = await import('./js/songpick.js?v=16a8cde433');
       m.openSongPick(Object.assign({ tr: x => this._introTr(x), songs: this.state.songs }, o));
     } catch (e) { this._toast('選歌視窗載入失敗，重新整理再試一次'); }
   }
@@ -3573,7 +3574,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=36a5937098';
+      el.src = './js/core.js?v=f5bc61614a';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -4968,7 +4969,7 @@ class Component extends DCLogic {
     if (!el || this._krEl === el) return;
     if (this._kr) { this._kr.dispose(); this._kr = null; }
     this._krEl = el;
-    import('./js/karaoke.js?v=0f507417ca').then(m => {
+    import('./js/karaoke.js?v=8d35689189').then(m => {
       if (this._krEl !== el || !el.isConnected) return;
       const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (!names[id] && n !== '初音') names[id] = this._introTr(n); });
       this._kr = m.mountKaraoke(el, {
@@ -5088,7 +5089,7 @@ class Component extends DCLogic {
   /* 功能介紹（page=whatsnew）與更新紀錄（page=updates）：畫面整理在 js/whatsnew.js，進頁才載（做法同 recap.js） */
   loadWn() {
     this.loadSyslog(); this.loadChangelog();
-    return this._wnMod || (this._wnMod = import('./js/whatsnew.js?v=f21aed82a6').then(m => { Object.assign(this, m.wnMembers.call(this)); this.setState({ wnMod: 1 }); })
+    return this._wnMod || (this._wnMod = import('./js/whatsnew.js?v=6b175c6666').then(m => { Object.assign(this, m.wnMembers.call(this)); this.setState({ wnMod: 1 }); })
       .catch(e => { this._wnMod = null; this.teleErr('module whatsnew.js：' + ((e && e.message) || ''), 'dat'); }));
   }
   loadAccuracy(...a) { return this.loadRecapMod().then(ok => ok && this.loadAccuracy(...a)); }
@@ -6132,6 +6133,13 @@ class Component extends DCLogic {
   loadCharProfiles() {
     return this.dbRun('charProfiles', async () => { const l = await this.dbGet('characterProfiles'); return (l || []).map(x => { const m = /(\d+)月(\d+)日/.exec(x.birthday || ''); return m ? { ch: x.characterId, m: +m[1], d: +m[2] } : null; }).filter(Boolean); });
   }
+  /* 官方等級（含「+」，日服 v7.2.0 新制）：js/offlv.js＋data/official-levels-jp.js，打開開關、搜尋或等級篩選打了「+」才載。
+     olvOn()＝這次要不要用官方等級（開關開著，或搜尋／等級範圍有「+」）；還沒載好先照原等級，載好 olvV 加一重畫 */
+  olvMod() {
+    return this._olvP || (this._olvP = import(new URL('/js/offlv.js?v=b3373d08e9', location.origin).href).then(m => m.load().then(() => { this._olv = m; this.setState({ olvV: (this.state.olvV || 0) + 1 }); return m; }))
+      .catch(e => { this._olvP = null; this.teleErr && this.teleErr('data official-levels-jp.js：' + ((e && e.message) || ''), 'dat'); }));
+  }
+  olvOn() { const s = this.state, w = !!(s.olv || /[+＋]/.test((s.sq || '') + s.slv0 + s.slv1)); if (w && !this._olv) this.olvMod(); return w && !!this._olv; }
   /* B30 定數表（data/b30-consts.js 是 window 全域腳本，不是 module）：歌曲詳情各難度顯示定數 */
   loadConsts() {
     if (this.state.consts || this._constsP) return;
@@ -6653,7 +6661,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=14f9ff0cb5').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=5c5bba37d8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=a0846dfe9b').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=5c5bba37d8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -7969,7 +7977,7 @@ class Component extends DCLogic {
   }
   stkJa() {
     if (this._stkJa) return this._stkJa;
-    if (!this._stkJaP) this._stkJaP = Promise.all([import(scData('sticker-ja.js')), import(new URL('/js/songsearch.js?v=8da2a9dc4f', location.origin).href)])
+    if (!this._stkJaP) this._stkJaP = Promise.all([import(scData('sticker-ja.js')), import(new URL('/js/songsearch.js?v=88fe3f1118', location.origin).href)])
       .then(([d, ss]) => { this._stkJa = { ja: d.STICKER_JA || {}, ss, k: {} }; this.setState({ stkJaV: 1 }); })
       .catch(() => { setTimeout(() => { this._stkJaP = null; }, 30000); });
     return null;
@@ -8764,7 +8772,7 @@ class Component extends DCLogic {
   filteredSongs() {
     const s = this.state, q = s.sq.trim().toLowerCase();
     // 715 首每個按鍵全掃一次會卡，同一組條件直接回上次結果
-    const key = [q, s.su, s.sv, s.ssort, s.sdf, s.slv0, s.slv1, s.sc0, s.sc1, !!s.spr, s.sgPv, !!s.consts, (s.songs || []).length, s.songBpm ? Object.keys(s.songBpm).length : 0].join('|');
+    const key = [q, s.su, s.sv, s.ssort, s.sdf, s.slv0, s.slv1, s.sc0, s.sc1, !!s.spr, s.sgPv, !!s.consts, this.olvOn(), s.olvV, (s.songs || []).length, s.songBpm ? Object.keys(s.songBpm).length : 0].join('|');
     if (this._fsKey === key && this._fsSongs === s.songs) return this._fsVal;
     let val = this._filteredSongs(s, q);
     if (s.spr && this.sgPracIds) { const P = this.sgPracIds(); val = val.filter(x => P.has(x.id)); }   // 只看練習清單（js/pg-songs.js）
@@ -8773,17 +8781,21 @@ class Component extends DCLogic {
   }
   _filteredSongs(s, q) {
     const C = s.consts || {}, ds = s.sdf && s.sdf !== 'all' ? [s.sdf] : ['expert', 'master', 'append'];
-    const lv0 = +s.slv0 || 0, lv1 = +s.slv1 || 99, c0 = +s.sc0 || 0, c1 = +s.sc1 || 99, cOn = !!(+s.sc0 || +s.sc1), rng = !!(s.sdf !== 'all' || +s.slv0 || +s.slv1 || cOn);
+    // 官方等級（含 +）開著：等級篩選、排序、搜尋「29+」都用官方等級，29 < 29+ < 30（js/offlv.js 的 key）；「定數」照舊是難易度表的小數
+    const O = this.olvOn() ? this._olv : null, lk = (x, d) => O ? O.key(O.get(x.id, d, x.lv[d])) : x.lv[d];
+    const pl = t => { const v = O ? O.parse(t) : parseFloat(t); return v > 0 ? v : 0; }, lq = O && O.isQuery(q) ? O.parse(q) : 0;
+    const lv0 = pl(s.slv0), lv1 = pl(s.slv1) || 99, c0 = +s.sc0 || 0, c1 = +s.sc1 || 99, cOn = !!(+s.sc0 || +s.sc1), rng = !!(s.sdf !== 'all' || lv0 || pl(s.slv1) || cOn);
     let list = (s.songs || []).filter(x => {
       if (s.su !== 'all' && !x.units.includes(s.su)) return false;
       if (s.sv === 'tw' && x.jp) return false;
       if (s.sv === 'jp' && !x.jp) return false;
-      if (rng && !ds.some(d => x.lv[d] != null && x.lv[d] >= lv0 && x.lv[d] <= lv1 && (!cOn || (C[x.id + ':' + d] != null && C[x.id + ':' + d] >= c0 && C[x.id + ':' + d] <= c1)))) return false;
+      if (rng && !ds.some(d => x.lv[d] != null && lk(x, d) >= lv0 && lk(x, d) <= lv1 && (!cOn || (C[x.id + ':' + d] != null && C[x.id + ':' + d] >= c0 && C[x.id + ':' + d] <= c1)))) return false;
+      if (lq) return ds.some(d => x.lv[d] != null && lk(x, d) === lq);   // 搜尋「29+」＝找官方等級 29+ 的譜面
       if (!q) return true;
       return (x.title + ' ' + x.composer).toLowerCase().includes(q);
     });
     // 難度別、等級範圍與定數範圍：選了難度別就只看那個難度；沒選就是 EX／MA／APD 任一個符合
-    const lvOf = d => x => x.lv[d] || 0, cOf = x => C[x.id + ':master'] || 0;
+    const lvOf = d => x => lk(x, d) || 0, cOf = x => C[x.id + ':master'] || 0;
     // 「最新加入」：日服模式照日服上線時間（日服 musics.publishedAt，跟首頁日服新曲區同一個來源）；台服沒有日服資料的曲目排最後
     const pubOf = this.SRV === 'jp' ? x => x.jp ? x.published : (x.jpp || 0) : x => x.published;
     // BPM／歌長來自社長 bot 的公開資料庫（songBpm[id] = [主BPM, 最低, 最高, 歌長秒]），沒資料的排最後
@@ -9374,6 +9386,7 @@ class Component extends DCLogic {
     const dColor = { easy: '#3fbf57', normal: '#4599e8', hard: '#f0a020', expert: '#f45c9a', master: '#8e3ce6', append: '#ee4499' };   // master 壓深一點：白字對比 4.3 → 5.3
     const dOrder = ['easy', 'normal', 'hard', 'expert', 'master', 'append'];
     const dAb = { easy: 'EA', normal: 'NO', hard: 'HA', expert: 'EX', master: 'MA', append: 'AP' };
+    const OL = this.olvOn() ? this._olv : null, olT = (x, d) => { const p = OL && OL.prev(x.id, d); return p != null ? '（日服新制，原 ' + p + '）' : ''; };
     const songRows = sAll.slice((sp - 1) * sPer, sp * sPer).map(x => {
       const ab = this.songAbn(x);
       const on = !!(s.playAbn === ab && ab);
@@ -9392,8 +9405,9 @@ class Component extends DCLogic {
         units: x.units.map(u => ({ n: this.UNITS[u] ? this.UNITS[u].n : u, c: this.UNITS[u] ? this.UNITS[u].c : 'var(--ot-bg)', t: this.UNITS[u] ? this.UNITS[u].t : 'var(--ot-fg)' })),
         // 難度徽章帶名稱（title／aria-label）與縮寫：EXPERT 與 APPEND 顏色接近，APPEND 另加白框才分得出來
         // 固定六格（沒有 APPEND 的歌留一格空位），桌機表格每列的難度才對得齊
-        diffs: dOrder.map(d => x.lv[d] ? { v: x.lv[d], c: dColor[d], fg: this.fgOn(dColor[d]), n: d.toUpperCase(), ab: dAb[d], ring: d === 'append' ? 'inset 0 0 0 1.5px #fff' : 'none', vis: 'visible' } : { v: '', c: 'transparent', fg: '', n: '', ab: dAb[d], ring: 'none', vis: 'hidden' }),
-        diffsMain: ['expert', 'master', 'append'].filter(d => x.lv[d]).map(d => ({ v: x.lv[d], c: dColor[d], fg: this.fgOn(dColor[d]), n: d.toUpperCase(), ab: dAb[d], ring: d === 'append' ? 'inset 0 0 0 1.5px #fff' : 'none' })),
+        // 官方等級（含 +）開著：格子顯示日服新制的等級（29+），title 寫出公告前的等級
+        diffs: dOrder.map(d => x.lv[d] ? { v: OL ? OL.get(x.id, d, x.lv[d]) : x.lv[d], pc: OL && /\+$/.test(OL.get(x.id, d, x.lv[d])) ? 'p' : '', c: dColor[d], fg: this.fgOn(dColor[d]), n: d.toUpperCase() + olT(x, d), ab: dAb[d], ring: d === 'append' ? 'inset 0 0 0 1.5px #fff' : 'none', vis: 'visible' } : { v: '', pc: '', c: 'transparent', fg: '', n: '', ab: dAb[d], ring: 'none', vis: 'hidden' }),
+        diffsMain: ['expert', 'master', 'append'].filter(d => x.lv[d]).map(d => ({ v: OL ? OL.get(x.id, d, x.lv[d]) : x.lv[d], c: dColor[d], fg: this.fgOn(dColor[d]), n: d.toUpperCase() + olT(x, d), ab: dAb[d], ring: d === 'append' ? 'inset 0 0 0 1.5px #fff' : 'none' })),
         initial: String(x.title || '').trim().charAt(0)   // 封面載不到時墊在底下的曲名首字
       };
     });
@@ -10421,8 +10435,8 @@ class Component extends DCLogic {
           // 定數的來源與收錄範圍：MASTER／APPEND 來自難易度表，EXPERT 只算 Lv28–32 且＝等級；表上沒有的寫「定數未收錄」
           cstSrc: s.consts ? '定數來自非官方難易度表（AP 基準）。EXPERT 只收 Lv28–32，以等級計；「推估」＝難易度表未收錄，暫以等級＋0.5 計。' : '', cstName: CM.src || '',
           diffCols: s.mobile ? 'repeat(3,minmax(0,1fr))' : 'repeat(' + Math.max(1, DF.filter(([k]) => x.lv[k]).length) + ',minmax(0,1fr))',   // 桌機一排放完（以前 APPEND 會獨自掉到第二行）
-          diffs: DF.filter(([k]) => x.lv[k]).map(([k, n, c]) => { const ck = x.id + ':' + k, cv = s.consts && s.consts[ck], hi = /^(expert|master|append)$/.test(k);
-            return { k, n, c, fg: this.fgOn(c), lv: x.lv[k], notes: (x.nt && x.nt[k]) ? this.n(x.nt[k]) + ' notes' : '', cst: cv != null ? '定數 ' + (+cv).toFixed(1) : (s.consts && hi ? '定數未收錄' : ''),
+          diffs: DF.filter(([k]) => x.lv[k]).map(([k, n, c]) => { const ck = x.id + ':' + k, cv = s.consts && s.consts[ck], hi = /^(expert|master|append)$/.test(k), OL = this.olvOn() ? this._olv : null, op = OL && OL.prev(x.id, k);
+            return { k, n, c, fg: this.fgOn(c), lv: OL ? OL.get(x.id, k, x.lv[k]) : x.lv[k], olTag: op != null ? '原 ' + op : OL && /\+$/.test(OL.get(x.id, k, x.lv[k])) ? '日服新制' : '', notes: (x.nt && x.nt[k]) ? this.n(x.nt[k]) + ' notes' : '', cst: cv != null ? '定數 ' + (+cv).toFixed(1) : (s.consts && hi ? '定數未收錄' : ''),
               cTag: cv == null ? '' : (CM.est || {})[ck] ? '推估' : k === 'expert' ? '＝等級' : '', cMiss: String(cv == null), tip: '看 ' + n + ' 譜面' }; })
         };
       })(),
@@ -10641,6 +10655,9 @@ class Component extends DCLogic {
       sdfChips: [['all', '全部難度'], ['expert', 'EX'], ['master', 'MA'], ['append', 'APD']].map(([v, n]) => ({ v, n, on: String(s.sdf === v) })),
       slv0: s.slv0, slv1: s.slv1, sc0: s.sc0, sc1: s.sc1, songFiltOn: !!(s.sdf !== 'all' || s.slv0 || s.slv1 || s.sc0 || s.sc1),
       songZhChips: [['0', '日文原名'], ['1', '中文譯名']].map(([v, n]) => ({ v, n, on: String(s.songZh === (v === '1')) })),
+      // 官方等級（含 +，日服新制）開關與說明：跟站上的「定數」（難易度表的小數）分開講清楚
+      olvOn: String(!!s.olv), olvNote: s.olv ? '官方等級：日服 v7.2.0 起 MASTER／APPEND 等級可帶「+」（29 < 29+ < 30），並調整部分譜面的等級；台服尚未套用。等級範圍與搜尋都能打「29+」。「定數」是社群 AP 難易度表的小數（例 29.4），跟官方等級不同。' : '',
+      lvIm: s.olv ? 'text' : 'numeric',
       maSortMark: s.ssort === 'master' ? '↓' : s.ssort === 'masterAsc' ? '↑' : '', apSortMark: s.ssort === 'append' ? '↓' : s.ssort === 'appendAsc' ? '↑' : '',
       maSortOn: String(/^master/.test(s.ssort)), apSortOn: String(/^append/.test(s.ssort)), songGrid: s.songView === 'grid', songList: s.songView !== 'grid', gridBtnBg: s.songView === 'grid' ? 'var(--cta)' : 'var(--card)', gridBtnFg: s.songView === 'grid' ? '#fff' : 'var(--text-2)', listBtnBg: s.songView !== 'grid' ? 'var(--cta)' : 'var(--card)', listBtnFg: s.songView !== 'grid' ? '#fff' : 'var(--text-2)',
       // 括號裡跟著篩選走（以前用全曲庫，選了 MMJ 還寫台服 660 首）
@@ -11206,6 +11223,7 @@ class Component extends DCLogic {
       onSongDetail: e => { const id = +e.currentTarget.dataset.id; if (id) { this.loadSongBpm(); this.loadSongMeta(); this.loadConsts(); this.setState({ songId: id }); } },
       onSongZh: e => { const on = e.currentTarget.dataset.v === '1'; try { localStorage.setItem('sekai-b30-zh', on ? '1' : '0'); } catch (er) {} this.loadConsts(); this.setState({ songZh: on }); },
       onSongSortCol: e => { const c = e.currentTarget.dataset.v; this.setState({ ssort: this.state.ssort === c ? c + 'Asc' : c, sp: 1 }); },
+      onOlv: () => { const on = !this.state.olv; try { localStorage.setItem('sekai-olv', on ? '1' : '0'); } catch (er) {} if (on) this.olvMod(); this.setState({ olv: on }); },
       onSongFiltClear: () => this.setState({ sdf: 'all', slv0: '', slv1: '', sc0: '', sc1: '', sp: 1 }),
       // 歌曲詳情 → 譜面預覽（/tool/make/chart?song=ID&diff=xxx）
       onSongChart: e => { const d = e.currentTarget.dataset; this.openChart(+d.id, d.d || 'master'); },

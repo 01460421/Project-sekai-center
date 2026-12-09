@@ -30,11 +30,13 @@
     <!-- 難度別＋等級範圍＋定數範圍（寫進網址）；曲名語言跟 B30 共用同一個偏好 -->
     <div class="sf-row" role="group" aria-label="難度與定數篩選">
       <span class="sf-seg"><sc-for list="{{ sdfChips }}" as="u" hint-placeholder-count="4"><button type="button" onClick="{{ onSet }}" data-k="sdf" data-v="{{ u.v }}" aria-pressed="{{ u.on }}">{{ u.n }}</button></sc-for></span>
-      <label>等級 <input type="number" inputmode="numeric" min="1" max="40" placeholder="最低" aria-label="等級最低" value="{{ slv0 }}" onInput="{{ onField }}" data-k="slv0">～<input type="number" inputmode="numeric" min="1" max="40" placeholder="最高" aria-label="等級最高" value="{{ slv1 }}" onInput="{{ onField }}" data-k="slv1"></label>
+      <label>等級 <input type="text" inputmode="{{ lvIm }}" maxlength="4" placeholder="最低" aria-label="等級最低" value="{{ slv0 }}" onInput="{{ onField }}" data-k="slv0">～<input type="text" inputmode="{{ lvIm }}" maxlength="4" placeholder="最高" aria-label="等級最高" value="{{ slv1 }}" onInput="{{ onField }}" data-k="slv1"></label>
       <label>定數 <input type="number" inputmode="decimal" step="0.1" min="1" max="40" placeholder="最低" aria-label="定數最低" value="{{ sc0 }}" onInput="{{ onField }}" data-k="sc0">～<input type="number" inputmode="decimal" step="0.1" min="1" max="40" placeholder="最高" aria-label="定數最高" value="{{ sc1 }}" onInput="{{ onField }}" data-k="sc1"></label>
       <sc-if value="{{ songFiltOn }}"><button type="button" class="sf-x" onClick="{{ onSongFiltClear }}">清除篩選</button></sc-if>
+      <button type="button" class="ol-tg" onClick="{{ onOlv }}" aria-pressed="{{ olvOn }}" title="改顯示日服新制的官方等級（含 +）；跟定數（小數）不同">官方等級（含 +，日服新制）</button>
       <span class="sf-seg" role="group" aria-label="曲名語言（跟 B30 共用）" title="曲名語言（跟 B30 共用）"><sc-for list="{{ songZhChips }}" as="u" hint-placeholder-count="2"><button type="button" onClick="{{ onSongZh }}" data-v="{{ u.v }}" aria-pressed="{{ u.on }}">{{ u.n }}</button></sc-for></span>
     </div>
+    <sc-if value="{{ olvNote }}"><p class="ol-note">{{ olvNote }}</p></sc-if>
     <!-- 常用篩選（存在這台瀏覽器）與練習清單：js/pg-songs.js 載好才出現 -->
     <sc-if value="{{ sgOn }}">
     <div class="sg-pre" role="group" aria-label="常用篩選">
@@ -75,7 +77,7 @@
           </span>
           <span role="cell" style="display:flex;flex-wrap:nowrap;gap:3px">
             <sc-for list="{{ s.diffs }}" as="d" hint-placeholder-count="3">
-              <span class="sd-cell" role="img" title="{{ d.n }}" aria-label="{{ d.n }} {{ d.v }}" style="box-shadow:{{ d.ring }};color:{{ d.fg }};background:{{ d.c }};visibility:{{ d.vis }}">{{ d.v }}</span>
+              <span class="sd-cell {{ d.pc }}" role="img" title="{{ d.n }}" aria-label="{{ d.n }} {{ d.v }}" style="box-shadow:{{ d.ring }};color:{{ d.fg }};background:{{ d.c }};visibility:{{ d.vis }}">{{ d.v }}</span>
             </sc-for>
             <span data-yt-song="{{ s.id }}" data-yt-k="end" style="display:contents"></span>
           </span>

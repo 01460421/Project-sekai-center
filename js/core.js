@@ -6535,6 +6535,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 try { this.zh = localStorage.getItem('sekai-b30-zh') === '1'; } catch (e) {}
                 try { const d = parseInt(localStorage.getItem('sekai-b30-dec'), 10); if (d >= 0 && d <= 4) this.dec = d; } catch (e) {}
                 try { this.ex = localStorage.getItem('sekai-b30-ex') === '39s' ? '39s' : 'lv'; } catch (e) {}
+                if (this.olvSaved()) this.setOlv(true, 1);
                 const s = document.createElement('script');
                 // 這支已在 vercel.json 設 must-revalidate(見該檔 /data/(billing|b30-consts) 規則),
                 // 舊版時間桶會讓瀏覽器黏著改版前的檔案,改用固定 URL 交給 HTTP 驗證
@@ -6549,6 +6550,20 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             name(c) { return (this.zh && c.tc) ? c.tc : c.t; },
             // 每列第二行小字:另一種曲名(顯示譯名時是日文原名,顯示原名時是譯名),兩頁、兩種語言都對得上
             sub(c) { return c.tc ? (this.name(c) === c.t ? c.tc : c.t) : ''; },
+            /* 官方等級（含「+」，日服 v7.2.0 新制；js/offlv.js，跟歌曲清單共用 sekai-olv）：只改「MAS 29+」這格與圖卡的難度圓，
+               定數（左邊的小數、圖上的膠囊）照舊是難易度表；定數的「+」格式是難易度表自己的記號，跟官方「+」無關 */
+            olv: false, _ol: null,
+            olvSaved() { try { return localStorage.getItem('sekai-olv') === '1'; } catch (e) { return false; } },
+            lvT(c) { return this.olv && this._ol ? this._ol.get(c.id, c.d, c.lv) : c.lv; },
+            setOlv(on, quiet) {
+                this.olv = !!on;
+                try { localStorage.setItem('sekai-olv', this.olv ? '1' : '0'); } catch (e) {}
+                const done = () => { if (!this._built && !document.getElementById('b30List')) return; this.renderList(); this.renderStats(); };
+                if (this.olv && !this._ol) import(new URL('js/offlv.js?v=b3373d08e9', document.baseURI).href).then(m => m.load().then(() => { this._ol = m; done(); })).catch(e => console.warn('[b30 olv]', e));
+                else done();
+                const msg = document.getElementById('b30GenMsg');
+                if (msg && !quiet) msg.textContent = '等級標示已切換，重按「產生」即可套用到圖片。';
+            },
             zh: false,
             setZh(on) {
                 this.zh = !!on;
@@ -6591,6 +6606,11 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                                 <option value="1"${this.zh ? ' selected' : ''}>中文譯名（無譯名用原名）</option>
                                 <option value="0"${!this.zh ? ' selected' : ''}>日文原名</option>
                             </select></div>
+                            <div class="calc-row"><label>等級標示</label><select id="b30Olv" onchange="B30Maker.setOlv(this.value==='1')">
+                                <option value="0"${!this.olv ? ' selected' : ''}>遊戲內等級（整數）</option>
+                                <option value="1"${this.olv ? ' selected' : ''}>官方等級（含 +，日服新制）</option>
+                            </select></div>
+                            <div style="font-size:.8em;opacity:.72;margin:-2px 0 8px;line-height:1.6">官方等級是遊戲顯示的等級：日服 v7.2.0 起 MASTER／APPEND 可帶「+」（29 < 29+ < 30）並調整部分譜面，台服尚未套用。只改難度旁的等級，B30 照舊用定數（難易度表的小數）計算；下面的定數「+」是難易度表自己的記號，跟官方「+」無關。</div>
                             <div class="calc-row"><label>定數「+」格式</label><select id="b30Fmt" onchange="B30Maker.setFmt(this.value)">
                                 <option value="plus"${this.fmt !== 'num' ? ' selected' : ''}>符號表示（34.9+、34.9++）</option>
                                 <option value="num"${this.fmt === 'num' ? ' selected' : ''}>數值計算（+=+0.05、++≈+0.1）</option>
@@ -6646,7 +6666,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 this.renderFilters(); this.renderStats(); this.renderList(); this.renderShot();
                 this.goWant();
                 // 推薦下一首、從 Haruki 帶入 FC／AP、練習清單（js/b30plus.js，第一次畫完才載）
-                if (!this._plusP) this._plusP = import(new URL('/js/b30plus.js?v=a37be2b214', location.origin).href).then(m => m.init(this)).catch(e => { this._plusP = null; console.warn('[b30plus]', e); });
+                if (!this._plusP) this._plusP = import(new URL('/js/b30plus.js?v=9d59df7086', location.origin).href).then(m => m.init(this)).catch(e => { this._plusP = null; console.warn('[b30plus]', e); });
                 /* 貼上截圖。只在 B30 區塊真的存在時才收,免得在其他頁面誤攔剪貼簿。
                    綁一次就好,render() 每次被呼叫都綁會疊出一堆 handler。 */
                 if (!this._pasteBound) {
@@ -6726,10 +6746,10 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             rowHtml(c) {
                 const k = this.key(c), m = this.marks[k] | 0;
                 // 讀螢幕軟體要知道目前狀態與點了會怎樣（以前只有右邊的「—／FC／AP」字跟底色）
-                const lbl = (String(c.tc || c.t || '') + ' ' + ({ master: 'MASTER', append: 'APPEND', expert: 'EXPERT' }[c.d] || c.d) + ' ' + c.lv + '，目前 ' + (m === 2 ? 'AP' : m === 1 ? 'FC' : '未標記') + '，點一下切換').replace(/"/g, '&quot;');
+                const lbl = (String(c.tc || c.t || '') + ' ' + ({ master: 'MASTER', append: 'APPEND', expert: 'EXPERT' }[c.d] || c.d) + ' ' + this.lvT(c) + '，目前 ' + (m === 2 ? 'AP' : m === 1 ? 'FC' : '未標記') + '，點一下切換').replace(/"/g, '&quot;');
                 return `<button type="button" class="b30-row st${m}${c.id === this.want ? ' hl' : ''}" id="b30r_${k}" aria-label="${lbl}" onclick="B30Maker.cycle('${k}')">
                     <span class="b30-const${c.e ? ' est' : this.xon(c) ? ' x39' : ''}"${c.e ? ' title="難易度表未收錄（日服未實裝），以遊戲內等級+0.5 推估"' : this.xon(c) ? ' title="39s 定數表的紅譜定數（非官方）；關掉開關就以遊戲等級 .0 計"' : ''}>${this.cTxt(c)}${c.e ? '<i>推估</i>' : this.xon(c) ? '<i>39s</i>' : ''}</span>
-                    <span class="b30-diff ${c.d}">${{ master: 'MAS', append: 'APD', expert: 'EXP' }[c.d] || c.d} ${c.lv}</span>
+                    <span class="b30-diff ${c.d}"${this.olv && this._ol && this._ol.prev(c.id, c.d) != null ? ` title="日服新制，原 ${this._ol.prev(c.id, c.d)}"` : ''}>${{ master: 'MAS', append: 'APD', expert: 'EXP' }[c.d] || c.d} ${this.lvT(c)}</span>
                     ${c.jp ? '<span class="b30-jp" title="日服限定，台服未實裝">日服</span>' : ''}
                     <span class="b30-title" title="${(c.tc ? c.tc + ' / ' : '') + c.t}">${this.name(c)}${this.sub(c) ? `<small${this.name(c) === c.t ? '' : ' lang="ja"'}>${this.sub(c)}</small>` : ''}</span>
                     <span class="b30-st">${m === 2 ? 'AP' : m === 1 ? 'FC' : '—'}</span>
@@ -7133,8 +7153,9 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     ctx.fillStyle = colCirc; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
                     ctx.beginPath(); ctx.arc(x0 + 17.5, y0 + 17.5, 16, 0, 7); ctx.fill(); ctx.stroke();
                     ctx.restore();
-                    ctx.fillStyle = '#fff'; ctx.font = '800 16px ' + FB; ctx.textAlign = 'center';
-                    ctx.fillText(String(c.lv), x0 + 17.5, y0 + 18.5);
+                    const lvt = String(this.lvT(c));   // 官方等級開著可能是「29+」：縮小字才塞得進圓
+                    ctx.fillStyle = '#fff'; ctx.font = '800 ' + (lvt.length > 2 ? 12.5 : 16) + 'px ' + FB; ctx.textAlign = 'center';
+                    ctx.fillText(lvt, x0 + 17.5, y0 + 18.5);
                     // 定數膠囊(16..38,中心 27) → 実効值;寬 64 容納「34.9++」「34.99」
                     const ct = this.cTxt(c) + (c.e ? '*' : '');   // *=難易度表未收錄的推估值
                     ctx.fillStyle = col; this._rr(ctx, x0 + 121, y0 + 16, 64, 22, 11); ctx.fill();
@@ -7461,7 +7482,7 @@ function scCoverPick(selId, title) {
     const items = rs ? RunStudio._songList.map(s => ({ id: s.id, t: s.title, sub: s.composer || '' }))
         : Array.from(sel.options).filter(o => +o.value).map(o => ({ id: +o.value, t: o.textContent }));
     if (!items.length) return;
-    import(new URL('js/songpick.js?v=13971cb200', document.baseURI).href).then(m => m.openSongPick({ title: title || '選歌', items, value: sel.value, onPick: id => {
+    import(new URL('js/songpick.js?v=16a8cde433', document.baseURI).href).then(m => m.openSongPick({ title: title || '選歌', items, value: sel.value, onPick: id => {
         const q = document.getElementById('rsSongSearch');
         if (rs && q && q.value) { q.value = ''; RunStudio.filterSongs(); }
         sel.value = id; sel.dispatchEvent(new Event('change'));

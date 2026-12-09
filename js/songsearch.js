@@ -93,7 +93,7 @@ export function mount(app) {
   // 歌曲清單：先照原本的篩選與排序（不帶關鍵字），再用這裡的比對挑出符合的
   const fs = app._filteredSongs;
   if (typeof fs === 'function') app._filteredSongs = function (s, q) {
-    if (!q) return fs.call(this, s, q);
+    if (!q || /^(?:lv\.?\s*)?\d{1,2}\s*[+＋]$/i.test(q.trim())) return fs.call(this, s, q);   // 「29+」是官方等級搜尋（js/app.js 用 js/offlv.js 處理），不當曲名比
     need();
     const qq = query(q);
     return fs.call(this, s, '').filter(x => match(prep(x.id, x.title + ' ' + (x.composer || '')), qq));
