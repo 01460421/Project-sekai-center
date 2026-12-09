@@ -1,0 +1,55 @@
+<!-- 歌曲詳情（封面＋各難度）：從殼層 app.html 搬出來（首屏用不到），打開時才畫；js/gx.js 開站閒下來後先抓好。
+     值與處理函式照舊在 js/app.js 的 renderVals。 -->
+<div onClick="{{ onSongClose }}" style="position:fixed;inset:0;z-index:76;background:rgba(10,14,28,.45);backdrop-filter:blur(6px);animation:fadeIn .3s ease"></div>
+<!-- 跟圖鑑詳情同一套：dialog 語意、焦點進出（_dlgFocus）、44px 圓形收藏／關閉鈕、上一首／下一首（←／→） -->
+<div class="modal" id="songDlg" role="dialog" aria-modal="true" aria-labelledby="songDlgTitle" tabindex="-1" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min(500px,calc(100vw - 24px));max-height:88vh;overflow-y:auto;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:color-mix(in oklab,var(--card) 96%,transparent);backdrop-filter:blur(24px);box-shadow:var(--sh-lg);animation:popCenter .3s cubic-bezier(.34,1.4,.44,1)">
+  <div class="modal-head">
+    <img alt="" src="{{ songDetailData.jacket }}" referrerpolicy="no-referrer" onerror="{{ onImgErr }}" data-fb="opacity" style="width:88px;height:88px;flex:none;border-radius:var(--r-md);object-fit:cover;border:1px solid var(--border)">
+    <div style="min-width:0;flex:1">
+      <div id="songDlgTitle" style="font-size:16px;font-weight:800;color:var(--ink);line-height:1.35;overflow-wrap:anywhere">{{ songDetailData.title }}</div>
+      <sc-if value="{{ songDetailData.jpSub }}"><div lang="{{ songDetailData.subLang }}" class="sg-jp">{{ songDetailData.jpSub }}</div></sc-if>
+      <div style="font-size:12px;color:var(--text-3);margin-top:2px">{{ songDetailData.composer }}</div>
+      <sc-if value="{{ songDetailData.jpTag }}"><div style="margin-top:4px"><span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#3f8cf3;color:#fff">日服限定 · 台服尚未實裝</span></div></sc-if>
+      <sc-if value="{{ songDetailData.bpm }}"><div class="bpm-l"><sc-for list="{{ songDetailData.bpm }}" as="b" hint-placeholder-count="2"><span>{{ b.v }}</span></sc-for></div></sc-if>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px"><sc-for list="{{ songDetailData.units }}" as="u" hint-placeholder-count="1"><span class="su-chip" style="--u:{{ u.c }}"><sc-if value="{{ u.nic }}"><img src="{{ u.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ u.n }}</span></sc-for></div>
+    </div>
+    <div class="modal-acts">
+      <button type="button" onClick="{{ onFav }}" data-fav="{{ songFavData }}" title="{{ songFavTitle }}" aria-label="{{ songFavTitle }}" class="db-pick-ib" style="color:{{ songFavFg }}">{{ songFavMark }}</button>
+      <button type="button" onClick="{{ onPickLink }}" class="db-pick-ib" aria-label="複製此項連結" title="複製此項連結"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"></path><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"></path></svg></button>
+      <button type="button" onClick="{{ onSongClose }}" aria-label="關閉" class="db-pick-ib db-pick-x"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+    </div>
+  </div>
+  <sc-if value="{{ songDetailData.pos }}">
+    <div class="db-nav" style="margin:-2px 0 12px">
+      <button type="button" onClick="{{ onSongStep }}" data-d="-1" aria-label="上一首" title="上一首（←）" class="db-pick-ib">‹</button>
+      <span class="db-cnt">{{ songDetailData.pos }}</span>
+      <button type="button" onClick="{{ onSongStep }}" data-d="1" aria-label="下一首" title="下一首（→）" class="db-pick-ib">›</button>
+    </div>
+  </sc-if>
+  <sc-if value="{{ songDetailData.hasCredits }}">
+    <div class="sg-cr">
+      <sc-for list="{{ songDetailData.credits }}" as="r" hint-placeholder-count="6">
+        <div style="grid-column:{{ r.col }}"><span>{{ r.l }}</span><span>{{ r.v }}</span></div>
+      </sc-for>
+    </div>
+  </sc-if>
+  <div class="modal-related"><span class="mr-h">相關</span>
+    <button type="button" onClick="{{ onSongChart }}" data-id="{{ songDetailData.id }}" data-d="{{ songDetailData.chartD }}" class="rel-btn">看譜面 →</button>
+    <button type="button" onClick="{{ onSongCalc }}" data-id="{{ songDetailData.id }}" title="到計算中心用這首歌算活動 P" class="rel-btn">算活動 P →</button>
+    <sc-for list="{{ songDetailData.related }}" as="r" hint-placeholder-count="2"><button type="button" onClick="{{ onDbRelated }}" data-p="{{ r.p }}" data-patch="{{ r.patchJson }}" class="rel-btn">{{ r.n }} →</button></sc-for>
+  </div>
+  <div class="sg-dg" style="grid-template-columns:{{ songDetailData.diffCols }}">
+    <sc-for list="{{ songDetailData.diffs }}" as="d" hint-placeholder-count="5">
+      <div class="sg-df" role="button" tabindex="0" onClick="{{ onSongChart }}" data-id="{{ songDetailData.id }}" data-d="{{ d.k }}" title="{{ d.tip }}">
+        <div style="color:{{ d.c }}"><sc-if value="{{ d.nic }}"><img src="{{ d.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer"></sc-if>{{ d.n }}</div>
+        <b>Lv{{ d.lv }}</b>
+        <span>{{ d.notes }}</span>
+        <i data-miss="{{ d.cMiss }}">{{ d.cst }}<sc-if value="{{ d.cTag }}"><em>{{ d.cTag }}</em></sc-if></i>
+      </div>
+    </sc-for>
+  </div>
+  <sc-if value="{{ songDetailData.cstSrc }}"><p class="sg-src">{{ songDetailData.cstSrc }} <span lang="ja">{{ songDetailData.cstName }}</span><button type="button" onClick="{{ onDbRelated }}" data-p="b30" data-patch="{}" aria-label="定數說明（B30 產生器）">?</button></p></sc-if>
+  <button type="button" onClick="{{ onPlaySong }}" data-abn="{{ songDetailData.abn }}" class="sg-play"><svg viewBox="0 0 24 24" width="15" height="15" fill="#fff"><path d="M8 5v14l11-7z"></path></svg>播放</button>
+  <button type="button" onClick="{{ onQueueAdd }}" data-id="{{ songDetailData.id }}" class="sg-q">＋ 加入播放清單</button>
+  <sc-tpl src="templates/song-more.html?v=34b4d22d83"></sc-tpl>
+</div>

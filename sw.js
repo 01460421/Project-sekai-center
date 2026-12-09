@@ -16,6 +16,9 @@
        依 Range 回 206；清單沒有就不碰。出錯退回原本的網路請求。頁面關掉預抓（sekai-pf=0）時送空清單並刪掉 AUDIO。
    v3：音檔先查離線下載（OFFLINE，js/offline.js）再查 AUDIO；v2 快取搬進 v3。 */
 const VER = 'v3';
+/* 殼層雜湊（tools/stamp-assets.py 寫入）：程式一換 sw.js 就變 → 裝新 SW → 頁面提示有新版本（js/swup.js） */
+const BUILD = '03b2589219';
+self.SEKAI_BUILD = BUILD;
 const STATIC_MAX = 160;   // 保險絲：同時最多留這麼多個資產
 const PAGES = 'pages-' + VER, STATIC = 'static-' + VER;
 const STATIC_RE = /^\/(js|css|data|vendor|icons|tut-img|templates)\/|^\/support\.js$/;   // templates/：每一頁的模板（app.html 進頁才抓），帶 ?v= 戳記
@@ -32,6 +35,26 @@ let off = new Set(), offOk = false;
 const offInit = caches.open(OFFLINE).then(c => c.keys()).then(ks => { if (!offOk) for (const k of ks) off.add(k.url.slice(AKEY.length)); }).catch(() => {}).then(() => { offOk = true; });
 self.addEventListener('message', e => { const d = e.data || {}; if (Array.isArray(d.sekaiPf)) pf = new Set(d.sekaiPf); if (Array.isArray(d.sekaiOff)) { off = new Set(d.sekaiOff); offOk = true; } });
 const NO_CACHE_RE = /^\/data\/(billing|billing-jp|b30-consts|borders-db|borders-db-jp)\.js$|^\/data\/border-(model|accuracy)\.json$|^\/data\/history\//;
+/* 離線圖鑑（js/offdex.js「下載整個圖鑑」）：頁面請 SW 進「錄製」（sekaiDexRec），期間開的圖鑑頁抓到的本站資產與
+   台服／日服 master（raw.githubusercontent.com）都另存一份到 DEX；DEX 不跟 STATIC 一起修剪，斷網時這些請求從 DEX 拿。
+   已經在 DEX 裡的 master 每次連網抓到新版就順手更新。圖片（外站 CDN）不存：太大，而且跨網域的不透明回應會被瀏覽器灌水算空間 */
+const DEX = 'sekai-dex-v1', DEX_X = /^https:\/\/raw\.githubusercontent\.com\/(Team-Haruki|Sekai-World)\/[^?#]+\.json$/;
+let dexRec = 0, dexStat = { n: 0, bytes: 0 }, dex = new Set();
+const dexInit = caches.open(DEX).then(c => c.keys()).then(ks => { for (const k of ks) dex.add(k.url); }).catch(() => {});
+function dexPut(req, res, cached) {   // cached：從 STATIC 拿到的，只有錄製中才需要另存
+  if (Date.now() > dexRec && (cached || !dex.has(req.url))) return;
+  if (!res || !res.ok || (res.type !== 'basic' && res.type !== 'cors')) return;
+  const c = res.clone(), fresh = !dex.has(req.url);
+  dex.add(req.url);
+  c.blob().then(b => { if (fresh && Date.now() <= dexRec) { dexStat.n++; dexStat.bytes += b.size; } return caches.open(DEX).then(x => x.put(req.url, new Response(b, { headers: { 'Content-Type': res.headers.get('Content-Type') || '' } }))); }).catch(() => {});
+}
+const dexGet = req => dexInit.then(() => caches.open(DEX)).then(x => x.match(req.url)).then(r => r || Response.error());
+self.addEventListener('message', e => {
+  const d = e.data || {};
+  if (d.sekaiDexRec != null) { dexRec = d.sekaiDexRec ? Date.now() + Math.min(+d.sekaiDexRec || 0, 15 * 60e3) : 0; if (d.sekaiDexRec) dexStat = { n: 0, bytes: 0 }; }
+  if (d.sekaiDexClear) { dex = new Set(); e.waitUntil(caches.delete(DEX)); }
+  if ((d.sekaiDexStat || d.sekaiDexRec != null) && e.source) e.source.postMessage({ sekaiDex: Object.assign({ rec: Date.now() <= dexRec, have: dex.size }, dexStat) });
+});
 
 /* 安裝時先把殼層抓一份：PAGES 裡立刻有離線可用的 app.html，HTTP 快取也先有 /app.html 這個項目，
    SW 第一次接手的那次導覽才是 304 而不是再抓一次完整的檔；抓不到（離線安裝）也不擋安裝 */
@@ -40,7 +63,7 @@ self.addEventListener('install', e => {
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(Promise.all([move('pages-v2', PAGES), move('static-v2', STATIC)]).catch(() => {}).then(() => caches.keys()).then(ks => Promise.all(ks.filter(k => k !== PAGES && k !== STATIC && k !== AUDIO && k !== OFFLINE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(Promise.all([move('pages-v2', PAGES), move('static-v2', STATIC)]).catch(() => {}).then(() => caches.keys()).then(ks => Promise.all(ks.filter(k => k !== PAGES && k !== STATIC && k !== AUDIO && k !== OFFLINE && k !== DEX).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -52,7 +75,10 @@ self.addEventListener('fetch', e => {
     return;
   }
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin) {
+    if (DEX_X.test(req.url) && (Date.now() <= dexRec || dex.has(req.url))) e.respondWith(fetch(req).then(r => { dexPut(req, r); return r; }, () => dexGet(req)));
+    return;
+  }
   if (req.mode === 'navigate' || (/\.html$/.test(url.pathname) && !url.pathname.startsWith('/templates/')) || url.pathname === '/') {
     const path = isShell(url.pathname) ? '/app.html' : url.pathname;
     const key = url.origin + path;   // 查詢字串不進鍵：同一個殼層只存一份，去抓也只抓這個路徑
@@ -72,10 +98,11 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (STATIC_RE.test(url.pathname) && url.searchParams.has('v') && !NO_CACHE_RE.test(url.pathname)) {
-    e.respondWith(caches.open(STATIC).then(c => c.match(req).then(r => r || fetch(req).then(res => {
+    e.respondWith(caches.open(STATIC).then(c => c.match(req).then(r => { if (r) { dexPut(req, r, true); return r; } return fetch(req).then(res => {
       if (res.ok) { const p = c.put(req, res.clone()).then(() => prune(c, url)).catch(() => {}); try { e.waitUntil(p); } catch (err) {} }
+      dexPut(req, res);
       return res;
-    }))));
+    }, () => dexGet(req)); })));
   }
 });
 /* 快取裡的整首音檔：沒有 Range 回 200 全檔；bytes=a-、a-b、-n 回 206 片段；看不懂的 Range 回 null（交給網路） */
