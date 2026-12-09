@@ -457,7 +457,7 @@ export function wpMembers() {
         onWpSmr: e => this.wpSet({ smr: num(e) }),
         onWpSsl: e => this.wpSet({ ssl: num(e) }),
         onWpTitle: e => this.wpSet({ title: e.currentTarget.dataset.v !== 'off' }),
-        onWpReset: () => { try { if (!confirm('要把區域道具、大門、玩偶、角色等級與專精全部重設嗎？')) return; } catch (er) {} const D = this._wp, lim = D.lim, area = {}, gate = {}; D.area.forEach(it => { area[it[0]] = Math.min(lim.area, it[5].length); }); WP_UNITS.forEach(u => { gate[u] = lim.gate; }); this.wpSet({ area, gate, doll: {}, rank: {}, mr: [5, 5, 5, 5, 5], msg: '已重設：區域道具與大門滿級、玩偶 0、角色等級 50、專精 5。' }); },
+        onWpReset: () => { try { if (!confirm('要把區域道具、大門、玩偶、角色等級與專精全部重設嗎？')) return; } catch (er) {} const w0 = this.state.wp || {}; setTimeout(() => this._toastUndo('已重設', () => this.wpSet({ area: w0.area, gate: w0.gate, doll: w0.doll, rank: w0.rank, mr: w0.mr, msg: '' }), 8000), 0); const D = this._wp, lim = D.lim, area = {}, gate = {}; D.area.forEach(it => { area[it[0]] = Math.min(lim.area, it[5].length); }); WP_UNITS.forEach(u => { gate[u] = lim.gate; }); this.wpSet({ area, gate, doll: {}, rank: {}, mr: [5, 5, 5, 5, 5], msg: '已重設：區域道具與大門滿級、玩偶 0、角色等級 50、專精 5。' }); },
       };
     },
   };

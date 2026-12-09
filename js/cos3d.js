@@ -378,14 +378,14 @@ export function c3Members() {
       const rows = [pickRow(none)].concat(hit.slice(0, N).map(pickRow));
       const sel = cur && list.find(o => o.id === cur);
       const colors = sel && sel.cols.length > 1 ? sel.cols.map(c => ({ v: c[0], n: (d.colors[c[0]] || ('配色 ' + (c[0] + 1))).replace('原版顏色', '原色'),
-        on: c[0] === curCol, bg: c[0] === curCol ? 'var(--accent-solid)' : 'var(--card-2)', fg: c[0] === curCol ? '#fff' : 'var(--text-2)' })) : [];
+        on: c[0] === curCol, bg: c[0] === curCol ? 'var(--accent-solid)' : 'var(--card-2)', fg: c[0] === curCol ? 'var(--on-accent)' : 'var(--text-2)' })) : [];
       const chosen = k => { const id = { b: s.c3Body, h: s.c3Hair, a: s.c3Acc }[k]; const o = id && opt[k].find(x => x.id === id); return o ? o.name : (k === 'a' ? '不戴' : '預設'); };
       return {
         c3Ready: !!d, c3Loading: !d, c3Ref: this._c3RefFn || (this._c3RefFn = el => this.c3Mount(el)),
         c3Chars: Array.from({ length: 26 }, (_, i) => i + 1).map(c => ({ v: c, n: this.charShort(c) || '#' + c, on: c === ch,
-          bg: c === ch ? 'var(--accent-solid)' : 'var(--card)', fg: c === ch ? '#fff' : 'var(--text-2)', bd: c === ch ? 'var(--accent-solid)' : (this.CHARA_COLOR[c] || 'var(--border)') })),
+          bg: c === ch ? 'var(--accent-solid)' : 'var(--card)', fg: c === ch ? 'var(--on-accent)' : 'var(--text-2)', bd: c === ch ? 'var(--accent-solid)' : (this.CHARA_COLOR[c] || 'var(--border)') })),
         c3Tabs: [['b', '服裝'], ['h', '髮型'], ['a', '頭飾']].map(([v, n]) => ({ v, n: n + ' ' + opt[v].length, on: v === tab,
-          bg: v === tab ? 'var(--accent-solid)' : 'var(--card-2)', fg: v === tab ? '#fff' : 'var(--text-2)' })),
+          bg: v === tab ? 'var(--accent-solid)' : 'var(--card-2)', fg: v === tab ? 'var(--on-accent)' : 'var(--text-2)' })),
         c3Rows: rows, c3More: hit.length > N, c3Colors: colors, c3HasColors: colors.length > 0,
         c3Now: '服裝：' + chosen('b') + '｜髮型：' + chosen('h') + '｜頭飾：' + chosen('a'),   // 寫明部位，「預設 · 預設 · 不戴」看不出哪個是哪個
         // 操作說明照輸入方式：觸控裝置沒有滾輪和右鍵

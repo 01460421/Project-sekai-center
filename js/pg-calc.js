@@ -35,7 +35,8 @@ export function pgCalcMembers() {
       const v = { power: s.power, bonus: s.bonus, energy: s.energy, skill: s.skill, s6: s.s6, mode: s.mode, songKey: s.songKey, diff: s.diff, goal: s.goal, cur: s.cur, scoreMode: s.scoreMode, planHrs: s.planHrs, interval: s.interval };
       const next = cur.filter(p => p.n !== name).concat([{ n: name, t: Date.now(), v }]).slice(-12);
       this.setState({ calcPresets: next, calcSaveOpen: false, calcSaveName: '' }); try { localStorage.setItem('sekai-calc-presets', JSON.stringify(next)); } catch (e) {}
-      this._toast((dup ? '已覆蓋「' : '已儲存「') + name + '」');
+      if (dup || cur.length >= 12) this._toastUndo((dup ? '已覆蓋「' : '已儲存「') + name + '」', () => { this.setState({ calcPresets: cur }); try { localStorage.setItem('sekai-calc-presets', JSON.stringify(cur)); } catch (e) {} }, 8000);   // 覆蓋或擠掉最舊的一組：給「復原」
+      else this._toast('已儲存「' + name + '」');
     },
     rankMatch() {
       const s = this.state;
@@ -602,7 +603,7 @@ export function pgCalcMembers() {
         onCalcSaveKey: e => { if (e.key === 'Enter') { e.preventDefault(); this.calcSaveDo(); } else if (e.key === 'Escape') this.setState({ calcSaveOpen: false }); },
         onCalcSaveDo: () => this.calcSaveDo(),
         onCalcLoad: e => { const n = e.currentTarget.dataset.n, p = (this.state.calcPresets || []).find(x => x.n === n); if (!p) return; this.setState(Object.assign({ preset: '' }, p.v || {})); this._toast('已套用「' + n + '」'); },
-        onCalcDel: e => { const n = e.currentTarget.dataset.n; if (!window.confirm('刪除「' + n + '」？')) return; const next = (this.state.calcPresets || []).filter(x => x.n !== n); this.setState({ calcPresets: next }); try { localStorage.setItem('sekai-calc-presets', JSON.stringify(next)); } catch (e2) {} },
+        onCalcDel: e => { const n = e.currentTarget.dataset.n; if (!window.confirm('刪除「' + n + '」？')) return; const prev = this.state.calcPresets || [], next = prev.filter(x => x.n !== n), put = v => { this.setState({ calcPresets: v }); try { localStorage.setItem('sekai-calc-presets', JSON.stringify(v)); } catch (e2) {} }; put(next); this._toastUndo('已刪除「' + n + '」', () => put(prev), 8000); },
         onReloadEp: () => this.loadEpSongs(true),
         onCalcPickSong: () => {
           const L = this.state.epSongs || [];

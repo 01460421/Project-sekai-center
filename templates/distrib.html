@@ -19,7 +19,7 @@
     <sc-if value="{{ dvEmpty }}"><div class="empty loading">資料載入中…</div></sc-if>
     <sc-if value="{{ dvHasErr }}"><button type="button" onClick="{{ onDvRetry }}" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer;margin-bottom:10px">{{ dvErr }}</button></sc-if>
     <sc-if value="{{ dvNone }}"><div class="empty">資料裡沒有可畫的期數。</div></sc-if>
-    <div class="dv-wrap" tabindex="0" aria-label="{{ dvAria }}" style="position:relative;display:flex;align-items:flex-start">
+    <div class="dv-wrap" tabindex="0" role="region" aria-label="{{ dvAria }}" style="position:relative;display:flex;align-items:flex-start">
       <!-- 列名：黏在左邊的 HTML 欄，橫向捲動時不會跟著捲走 -->
       <div class="dv-labels" aria-hidden="true" style="padding-top:{{ dvLabelTop }}"><sc-for list="{{ dvLabels }}" as="l" hint-placeholder-count="6"><div style="height:{{ l.h }};display:flex;gap:6px;align-items:flex-start;padding-top:2px"><span style="flex:none;width:3px;height:calc(100% - 20px);min-height:14px;border-radius:2px;background:{{ l.color }}"></span><span style="font-size:12px;font-weight:800;color:var(--ink);line-height:1.25">{{ l.name }}</span></div></sc-for></div>
       <canvas ref="{{ dvRef }}" class="dv-canvas" aria-hidden="true"></canvas>

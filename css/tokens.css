@@ -119,3 +119,13 @@ color-scheme:dark}}
 :root[class*="unit-"],:root[class*="tone-"],:root[class*="skin-"]{--accent-fill:color-mix(in srgb,var(--accent) 58%,#000);--cta:color-mix(in srgb,var(--accent) 58%,#000)}
 :root.theme-dark[class*="unit-"],:root.theme-dark[class*="tone-"],:root.theme-dark[class*="skin-"],:root.dark[class*="unit-"],:root.dark[class*="tone-"],:root.dark[class*="skin-"],:root[data-theme="dark"][class*="unit-"],:root[data-theme="dark"][class*="tone-"],:root[data-theme="dark"][class*="skin-"]{--accent-fill:var(--accent)}
 @media (prefers-color-scheme:dark){:root:where([data-auto-theme]):not(.theme-light):where(:not([data-theme="light"]))[class*="unit-"],:root:where([data-auto-theme]):not(.theme-light):where(:not([data-theme="light"]))[class*="tone-"],:root:where([data-auto-theme]):not(.theme-light):where(:not([data-theme="light"]))[class*="skin-"]{--accent-fill:var(--accent)}}
+/* ===== 快速開關的無障礙選項（<html> 上的 class 由 app.html 開頭的小程式在畫面前掛好，js/gx.js 切換） =====
+   a-fz 字級放大：頁面內容整塊放大 1.15 倍（全站字級是 px，只能用 zoom；側欄、頁首、底部導覽不放大，彈出的小視窗位置才不會偏）
+   a-hc 高對比：次要、說明文字改用主文字色，框線加深，連結加底線，焦點框加粗；背景裝飾拿掉
+   a-rm 減少動態：動畫、轉場一律關掉（不管系統設定），JS 那邊由 app.html 讓 prefers-reduced-motion 一律回答「要減少」 */
+:root.a-fz .sc-page{zoom:1.15}
+:root.a-hc{--text-2:var(--ink)!important;--text-light:var(--ink)!important;--secondary:var(--ink)!important;--text-3:color-mix(in srgb,var(--ink) 88%,var(--card))!important;--border:var(--border-2)!important;--text-muted:var(--text-strong)!important;--text-subtle:var(--text)!important;--line:var(--line-strong)!important}
+:root.a-hc :is(.sc-page,.side-nav) a[href]{text-decoration:underline}
+:root.a-hc :focus-visible{outline:3px solid var(--ink)!important;outline-offset:2px!important}
+:root.a-hc body::after,:root.a-hc .sc-page::before{display:none!important}
+:root.a-rm *,:root.a-rm *::before,:root.a-rm *::after{animation-duration:.001ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001ms!important;transition-delay:0s!important;scroll-behavior:auto!important}

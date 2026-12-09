@@ -74,12 +74,21 @@
     (document.head || document.documentElement).appendChild(st);
   } catch (e) {}
 
-  // 三個來源都沒有的圖：一般藏起來；素材縮圖（圖鑑、交換所、背包）換成統一的素材佔位圖，不留一個空框（同 js/app.js 的 MAT_PH）
-  var MAT_PH = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='6' y='6' width='52' height='52' rx='14' fill='%238b93ac' fill-opacity='.16'/%3E%3Cpath d='M21 27l11-9 11 9-11 19z' fill='none' stroke='%238b93ac' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M21 27h22' stroke='%238b93ac' stroke-width='3'/%3E%3C/svg%3E";
-  function miss(t) {
-    if (/\/thumbnail\/material\//.test(t.getAttribute('data-sb-fb') || '')) { t.setAttribute('src', MAT_PH); return; }
-    t.classList.add('sb-miss');
+  // 全站統一的「圖片載不到」佔位圖（同一張 SVG：淡灰底＋斷掉的圖片圖示；js/app.js 的 MAT_PH 是同一張）：
+  // 三個來源都沒有的圖、js/app.js onImgErr 收尾、推角頁等各處都呼叫 window.__imgPh(img)。
+  // 太小的圖示（寬 < 28px，例如屬性、團徽小圖示）放佔位圖反而像雜訊：照舊藏起來（保留位置）
+  var PH = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%238b93ac' fill-opacity='.16'/%3E%3Cg transform='translate(20 20)' fill='none' stroke='%238b93ac' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Ccircle cx='9' cy='10' r='1.8'/%3E%3Cpath d='M21 16l-5-5-9 9M3 3l18 18'/%3E%3C/g%3E%3C/svg%3E";
+  function ph(t) {
+    if (!t || t.tagName !== 'IMG') return;
+    var w = t.clientWidth || t.width || 0;
+    if (w && w < 28) { t.classList.add('sb-miss'); return; }
+    t.classList.remove('sb-miss'); t.classList.add('img-ph');
+    t.removeAttribute('srcset'); t.style.opacity = ''; t.style.visibility = '';
+    if (t.getAttribute('src') !== PH) t.setAttribute('src', PH);
   }
+  window.__PH = PH; window.__imgPh = ph;
+  try { st.textContent += 'img.img-ph{object-fit:contain!important;object-position:center!important;filter:none!important}'; } catch (e) {}
+  function miss(t) { ph(t); }
   document.addEventListener('error', function (e) {
     var t = e.target;
     if (!t || !t.tagName || !/^(IMG|SOURCE|AUDIO|VIDEO)$/.test(t.tagName) || t.__sbOwn) return;
@@ -91,7 +100,7 @@
       return;
     }
     if (t.tagName === 'IMG' && t.getAttribute('data-sb-fb') && (s0.indexOf(TO2[0]) === 0 || s0.indexOf(TO2[1]) === 0)) {
-      miss(t);   // 兩層鏡像都沒有：藏起來（素材縮圖換統一佔位圖）
+      miss(t);   // 兩層鏡像都沒有：換統一佔位圖
       return;
     }
     if (!alt(s0)) return;
