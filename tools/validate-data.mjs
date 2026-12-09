@@ -158,6 +158,9 @@ if (want('jp')) {
   const f = await mod('data/schedule-forecast.js');
   const F = f.SCHED_FORECAST || {};
   ok(F.built > 1.5e12 && F.rule && F.rule.active, 'schedule-forecast：有 built 與規則', F.rule);
+  const tp = (await mod('data/tw-pending.js')).TW_PENDING || {};
+  ok(tp.built > 1.5e12 && Array.isArray(tp.songs) && Array.isArray(tp.cards) && tp.cards.length >= 10 && Array.isArray(tp.events), 'tw-pending：有 built、歌曲、卡片與活動', Object.keys(tp));
+  ok((tp.cards || []).every(c => c.length === 9 && c[7] > 1.5e12 && ['tw', 'ga', 'ev', 'rule'].includes(c[8])), 'tw-pending：每張卡都有預測時間與來源');
 }
 if (want('winapp')) {
   // Windows App 下載頁（templates/windows.html）：data-ready 要跟 download/SEKAI-Center-windows-setup.exe 在不在一致——

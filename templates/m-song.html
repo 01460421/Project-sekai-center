@@ -7,7 +7,7 @@
     <img alt="" src="{{ songDetailData.jacket }}" referrerpolicy="no-referrer" onerror="{{ onImgErr }}" data-fb="opacity" style="width:88px;height:88px;flex:none;border-radius:var(--r-md);object-fit:cover;border:1px solid var(--border)">
     <div style="min-width:0;flex:1">
       <div id="songDlgTitle" style="font-size:16px;font-weight:800;color:var(--ink);line-height:1.35;overflow-wrap:anywhere">{{ songDetailData.title }}</div>
-      <sc-if value="{{ songDetailData.jpSub }}"><div lang="ja" class="sg-jp">{{ songDetailData.jpSub }}</div></sc-if>
+      <sc-if value="{{ songDetailData.jpSub }}"><div lang="{{ songDetailData.subLang }}" class="sg-jp">{{ songDetailData.jpSub }}</div></sc-if>
       <div style="font-size:12px;color:var(--text-3);margin-top:2px">{{ songDetailData.composer }}</div>
       <sc-if value="{{ songDetailData.jpTag }}"><div style="margin-top:4px"><span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#3f8cf3;color:#fff">日服限定 · 台服尚未實裝</span></div></sc-if>
       <sc-if value="{{ songDetailData.bpm }}"><div class="bpm-l"><sc-for list="{{ songDetailData.bpm }}" as="b" hint-placeholder-count="2"><span>{{ b.v }}</span></sc-for></div></sc-if>
@@ -51,4 +51,5 @@
   <sc-if value="{{ songDetailData.cstSrc }}"><p class="sg-src">{{ songDetailData.cstSrc }} <span lang="ja">{{ songDetailData.cstName }}</span><button type="button" onClick="{{ onDbRelated }}" data-p="b30" data-patch="{}" aria-label="定數說明（B30 產生器）">?</button></p></sc-if>
   <button type="button" onClick="{{ onPlaySong }}" data-abn="{{ songDetailData.abn }}" class="sg-play"><svg viewBox="0 0 24 24" width="15" height="15" fill="#fff"><path d="M8 5v14l11-7z"></path></svg>播放</button>
   <button type="button" onClick="{{ onQueueAdd }}" data-id="{{ songDetailData.id }}" class="sg-q">＋ 加入播放清單</button>
+  <sc-tpl src="templates/song-more.html?v=34b4d22d83"></sc-tpl>
 </div>
