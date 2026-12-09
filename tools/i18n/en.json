@@ -18244,5 +18244,8 @@
 "歷史最佳 {0} 分（{1}，{2}）": "Best ever {0} ({1}, {2})",
 "刪除常用篩選 {0}": "Delete saved filter {0}",
 "定數 {0}–{1}": "Constant {0}–{1}",
-"日服限定": "JP only"
+"日服限定": "JP only",
+"B30 推薦、練習清單、睡眠定時": "B30 picks, practice list, sleep timer",
+"B30 推薦下一首並自動帶入 AP，播放器有睡眠定時，播放清單可分享": "B30 suggests what to AP next and imports results; the player has a sleep timer and shareable playlists",
+"B30 推薦下一首並自動帶入 AP，播放器有睡眠定時，播放清單可分享。": "B30 suggests what to AP next and imports results; the player has a sleep timer and shareable playlists."
 }
