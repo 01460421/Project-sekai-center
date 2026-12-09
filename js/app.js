@@ -1521,6 +1521,10 @@ class Component extends DCLogic {
   }
   /* 日期全站一種寫法：YYYY/MM/DD（月日補零），今年的省略年；區間用「～」，迄日跟起日同年就省略年。full＝起日一定寫年 */
   md(d) { return d ? ('0' + (d.getMonth() + 1)).slice(-2) + '/' + ('0' + d.getDate()).slice(-2) : ''; }
+  /* 榜線類時間一律用伺服器時區（台服 UTC+8、日服 UTC+9）；裝置時區不同時 srvTL 在括號附本地時間。
+     以前照裝置時區：人在 UTC 的玩家看到「12:59 結算」，跟遊戲內與車隊講的 20:59 對不上 */
+  srvT(ms, noDate) { const d = new Date(+ms + (this.SRV === 'jp' ? 9 : 8) * 36e5), p = v => ('0' + v).slice(-2); return (noDate ? '' : p(d.getUTCMonth() + 1) + '/' + p(d.getUTCDate()) + ' ') + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()); }
+  srvTL(ms, noDate) { const L = new Date(+ms); if (-L.getTimezoneOffset() === (this.SRV === 'jp' ? 540 : 480)) return this.srvT(ms, noDate); const p = v => ('0' + v).slice(-2); return '{0}（本地 {1}）'.replace('{0}', this.srvT(ms, noDate)).replace('{1}', (noDate ? '' : p(L.getMonth() + 1) + '/' + p(L.getDate()) + ' ') + p(L.getHours()) + ':' + p(L.getMinutes())); }
   ymd(d, full) { if (!d) return ''; d = new Date(d); return (full || d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '/' : '') + this.md(d); }
   dr(a, b, full) { if (!a || !b) return ''; a = new Date(a); b = new Date(b); return this.ymd(a, full) + '～' + (a.getFullYear() === b.getFullYear() ? '' : b.getFullYear() + '/') + this.md(b); }
   /* 技能 Lv1～4 合成一行：四段文字只差數字時，同一位置的數字用「／」並列（都一樣就只寫一次）：
@@ -6649,7 +6653,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=529440a8dd').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=5c5bba37d8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=14f9ff0cb5').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=5c5bba37d8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -9165,8 +9169,7 @@ class Component extends DCLogic {
     /* 榜線公布：結算之後約 10 分鐘（HiSekai 2026-09 新增 ranking_announce_at）。
        跑榜的人在意的是「幾點看得到最終名次」，不只是幾點截止。 */
     const annMs = ev.ranking_announce_at ? new Date(ev.ranking_announce_at).getTime() : null;
-    const annLabel = annMs ? (() => { const d = new Date(annMs); const hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
-      return '榜線公布 ' + this.md(d) + ' ' + hh + ':' + mm + (annMs < Date.now() ? '（已公布）' : ''); })() : '';
+    const annLabel = annMs ? '榜線公布 ' + this.srvT(annMs) + (annMs < Date.now() ? '（已公布）' : '') : '';
     const endMs = endAt ? new Date(endAt).getTime() : null;
     const startMs = startAt ? new Date(startAt).getTime() : null;
     const now = Date.now();
@@ -9177,7 +9180,7 @@ class Component extends DCLogic {
     const myBorders = this.bordersOf(s.borders, true);
     const pd = s.pdata || {};
 
-    const hhmm = ms => { const d = new Date(ms); return this.md(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    const hhmm = ms => this.srvT(ms);   // 伺服器時區（見 srvT）
     /* 結算後到下期開始之間：首頁與活動總覽的 hero 直接預告下一期，提醒鈕改成「下期開始提醒我」 */
     const liveEnded = !!(endMs && now >= endMs);
     const nextEv = (s.evList || []).filter(e => e.start_at && new Date(e.start_at).getTime() > now).sort((a, b) => new Date(a.start_at) - new Date(b.start_at))[0] || null;
@@ -9400,9 +9403,11 @@ class Component extends DCLogic {
       active: !!(r.lastPlayed && (Date.now() - new Date(r.lastPlayed).getTime()) < 15 * 60000),
       rounds: (r.stats && r.stats.h1 && r.stats.h1.count != null) ? r.stats.h1.count + ' 場' : '—',
       seen: r.lastPlayed ? this.ago(r.lastPlayed) : '—',
-      // 手機版欄位放不下，改成名字下方的小字
-      subLine: ((r.stats && r.stats.h1 && r.stats.h1.count != null) ? ('近 1 小時 ' + r.stats.h1.count + ' 場') : '')
+      // 手機版欄位放不下，改成名字下方的小字；分段榜線改寫這一段的資料時間（伺服器時區）
+      subLine: tab === 'border' ? (r.wait ? '等待官方公布' : r.snapAt ? '結算前快照 {0}'.replace('{0}', this.srvT(r.snapAt)) : liveEnded && annMs && now >= annMs && !(s.borders && s.borders._settle) ? '官方終線 · {0} 公布'.replace('{0}', this.srvT(annMs))
+        : (s.liveStaleAt || this._liveAt) ? '資料時間 {0}'.replace('{0}', this.srvT(s.liveStaleAt || this._liveAt)) + (s.liveStaleAt ? '（來源暫停更新）' : '') : '') : ((r.stats && r.stats.h1 && r.stats.h1.count != null) ? ('近 1 小時 ' + r.stats.h1.count + ' 場') : '')
              + (r.lastPlayed ? ((r.stats && r.stats.h1 && r.stats.h1.count != null ? '\n' : '') + this.ago(r.lastPlayed)) : ''),   // 手機分兩行（.cv-sub 是 pre-line）：窄螢幕不再截掉「幾分鐘前」
+      hasSub: s.mobile || tab === 'border',
       rankColor: r.rank === 1 ? this.txt('#eab308') : r.rank === 2 ? this.txt('#94a3b8') : r.rank === 3 ? this.txt('#e28743') : 'var(--ink)',
       rowBg: s.pid && this.sameUid(r.uid, s.pid) ? 'color-mix(in oklab,var(--accent) 10%,transparent)' : 'transparent',
       canDetail: tab !== 'border' && !!(r.stats && (r.stats.h1 || r.stats.h3 || r.stats.h24)),
@@ -9500,12 +9505,8 @@ class Component extends DCLogic {
         const deltas = rows.map(g => g.delta);
         const sum = deltas.reduce((a, b) => a + b, 0);
         const max = Math.max(...deltas), min = Math.min(...deltas);
-        const hhmm = t => {
-          if (!startMs) return '—';
-          const d = new Date(startMs + t * 1000);
-          return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-        };
-        const md = t => { if (!startMs) return ''; const d = new Date(startMs + t * 1000); return (d.getMonth() + 1) + '/' + d.getDate(); };
+        const hhmm = t => startMs ? this.srvT(startMs + t * 1000, 1) : '—';   // 伺服器時區
+        const md = t => startMs ? this.srvT(startMs + t * 1000).slice(0, 5).replace(/^0/, '').replace('/0', '/') : '';
         // 與上一場的間隔：看得出是連打還是中間休息了
         const gapTxt = i => {
           if (i <= 0) return '';
@@ -10861,9 +10862,9 @@ class Component extends DCLogic {
       autoDotBg: (s.autoSync || s.refreshing) ? 'var(--accent)' : '#34c77b',
       autoLabel: (s.autoSync || s.refreshing) ? '更新中' : !liveEnded ? '每 60 秒自動更新' : s.borders && s.borders._settle ? '已結算 · 每 60 秒檢查官方終線' : '已結算 · 最終排名',
       /* 結算後：即時排名標明是最終前百；分段榜線在官方終線公布前標出用的是哪一筆快照 */
-      rankSettleNote: !liveEnded ? '' : s.rankTab === 'live' ? '已結算 · 這是最終前 100 名（{0} 結算）'.replace('{0}', hhmm(endMs).slice(6))
+      rankSettleNote: !liveEnded ? '' : s.rankTab === 'live' ? '已結算 · 這是最終前 100 名（{0} 結算）'.replace('{0}', this.srvTL(endMs, 1))
         : !(s.rankTab === 'border' && s.borders && s.borders._settle) ? '' : s.borders._settle < 0 ? '結算前的快照還沒載到，官方終線公布後更新'
-        : (annMs && annMs > now ? '結算前最後快照（{0}），官方終線 {1} 公布後更新' : '結算前最後快照（{0}），官方終線公布後更新').replace('{0}', hhmm(s.borders._settle).slice(6)).replace('{1}', annMs ? hhmm(annMs).slice(6) : ''),
+        : (annMs && annMs > now ? '結算前最後快照（{0}），官方終線 {1} 公布後更新' : '結算前最後快照（{0}），官方終線公布後更新').replace('{0}', this.srvTL(s.borders._settle, 1)).replace('{1}', annMs ? this.srvTL(annMs, 1) : ''),
       rankAutoOn: s.rankTab === 'live' || s.rankTab === 'border' || s.rankTab === 'wl',   // 歷代與趨勢分頁不會自動更新，不顯示
 
       onHkGuide: () => { if (this.state.hzReady && this.hzSetTab) this.hzSetTab('help', 'guide'); else this.setState({ hzTabReq: 'help', hzTabReqSub: 'guide' }); this.go('haruki'); },

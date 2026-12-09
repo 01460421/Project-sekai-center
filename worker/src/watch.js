@@ -23,6 +23,9 @@ const API = 'https://api.hisekai.org/tw';
 /* 卡池排程的正本在 repo 的 js/core.js 裡，但 Worker 讀不到檔案系統；
    主站把同一份資料抽成這支 ES module 靜態檔，這是唯一公開拿得到的來源。 */
 const GACHA_URL = 'https://project-sekai-center.com/data/sekai-data.js';
+/* 每期的加成角色：HiSekai 的 /event/list 沒有，主站 data/event-info.js（由台服 master 產生）有。
+   「只在推角是加成角色時提醒」靠這一份；檔案約 600 KB，走 Cloudflare 快取一小時，isolate 內再記一份解析結果。 */
+const EVINFO_URL = 'https://project-sekai-center.com/data/event-info.js';
 const UA = 'project-sekai-center/1.0 (+https://project-sekai-center.com) watch-engine';
 
 /* 榜線一分鐘內重複抓沒有意義（來源本身也不是即時的），排程類的資料一小時內都不會變。
@@ -81,6 +84,38 @@ async function fetchGachas() {
   return JSON.parse(m[1]);
 }
 
+/** data/event-info.js → { 期數: [加成角色 id…] }（WL 另外把各章角色也算進去）。只取用得到的兩欄，其餘丟掉。 */
+export function parseEventInfo(text) {
+  const m = /EVENT_INFO\s*=\s*(\{[\s\S]*\})\s*;?\s*$/.exec(String(text || '').trim());
+  if (!m) throw new Error('event-info.js 格式變了，找不到 EVENT_INFO');
+  const d = JSON.parse(m[1]);
+  const out = {};
+  for (const r of d.ev || []) {
+    if (!Array.isArray(r)) continue;
+    const ids = new Set();
+    (r[12] || []).forEach((c) => { if (Array.isArray(c) && Number.isFinite(+c[0])) ids.add(+c[0]); });
+    (r[15] || []).forEach((c) => { if (Array.isArray(c) && Number.isFinite(+c[1])) ids.add(+c[1]); });
+    out[+r[0]] = [...ids];
+  }
+  return out;
+}
+
+/** 這一期的加成角色裡有沒有 chara；這一期還不在資料裡（太新）就回 null＝不知道，不要猜。 */
+export function eventHasChara(map, evId, chara) {
+  const a = map && map[+evId];
+  if (!Array.isArray(a)) return null;
+  return a.includes(+chara);
+}
+
+let _evinfo = null, _evinfoAt = 0;
+async function fetchEventInfo() {
+  if (_evinfo && Date.now() - _evinfoAt < DATA_TTL * 1000) return _evinfo;
+  const r = await fetch(EVINFO_URL, { headers: { 'user-agent': UA }, cf: { cacheTtl: DATA_TTL, cacheEverything: true } });
+  if (!r.ok) throw new Error(`活動資料 ${EVINFO_URL} 回 HTTP ${r.status}`);
+  _evinfo = parseEventInfo(await r.text()); _evinfoAt = Date.now();
+  return _evinfo;
+}
+
 /** 一輪之內每種資料只抓一次，而且要有人訂才抓。 */
 function snapshot() {
   const memo = new Map();
@@ -98,6 +133,7 @@ function snapshot() {
     border: () => once('border', () => apiJSON('/event/live/border', LIVE_TTL)),
     events: () => once('events', () => apiJSON('/event/list', DATA_TTL)),
     gachas: () => once('gachas', fetchGachas),
+    evinfo: () => once('evinfo', fetchEventInfo),
   };
 }
 
@@ -200,6 +236,13 @@ function boardRows(data, board, t, which) {
 const evLabel = (d) => `${d.name}（第 ${d.id} 期）`;
 
 /* ---------- 給前端渲染表單用的規格 ---------- */
+
+/* 活動開始／結算提醒的兩個選填欄位：只看推角的活動、附上自己段位的榜線 */
+const CHARA_FIELD = { key: 'chara', label: '只限推角是加成角色的活動（選填）', type: 'select', default: '', options: [{ value: '', label: '不限（每一期都提醒）' }]
+  .concat(Object.keys(CHARA).map((id) => ({ value: +id, label: CHARA[id] }))) };
+const TIER_FIELD = { key: 'tier', label: '附上我的段位榜線（選填）', type: 'select', default: '', options: [{ value: '', label: '不附' }]
+  .concat(BORDER_TIERS.map((n) => ({ value: n, label: `T${n}` }))),
+  hint: '只對進行中的那一期有效：提醒裡寫出那條榜線當下的分數。' };
 
 export const WATCH_KINDS = {
   border: {
@@ -325,15 +368,16 @@ export const WATCH_KINDS = {
       { key: 'before_h', label: '提前幾小時通知', type: 'number', min: 0.5, step: 0.5, default: 24, required: true },
     ],
     modes: {
-      event_start: { label: '活動開始', fields: [], example: { what: 'event_start', before_h: 24 } },
+      event_start: { label: '活動開始', fields: [CHARA_FIELD], example: { what: 'event_start', before_h: 24 } },
       event_end: {
         label: '活動結算',
         fields: [{ key: 'end_kind', label: '哪一個時間點', type: 'select', default: 'aggregate', options: [
           { value: 'aggregate', label: '榜線結算（aggregate_at）' },
           { value: 'announce', label: '榜線公布（ranking_announce_at，結算後約 10 分鐘）' },
           { value: 'closed', label: '活動關閉（closed_at）' },
-        ] }],
-        example: { what: 'event_end', before_h: 24, end_kind: 'aggregate' },
+        ] }, CHARA_FIELD, TIER_FIELD],
+        example: { what: 'event_end', before_h: 3, end_kind: 'aggregate', chara: 2, tier: 1000 },
+        note: '選了推角：只有推角是那一期的加成角色（World Link 含各章角色）才提醒；選了段位：提醒裡附上那條榜線當下的分數。',
       },
       gacha_start: {
         label: '卡池開放',
@@ -597,10 +641,14 @@ async function scheduleTargets(what, p, snap, t) {
   }
 
   const evs = await snap.events();
+  const chara = Number(p.chara) || 0;
+  const bonus = chara && (what === 'event_start' || what === 'event_end') ? await snap.evinfo() : null;
   for (const e of evs) {
+    /* 只限推角：那一期的加成角色裡沒有推角、或還查不到加成角色（太新，event-info 還沒更新）都不提醒 */
+    if (bonus && eventHasChara(bonus, e.id, chara) !== true) continue;
     if (what === 'event_start') {
       const at = iso2sec(e.start_at);
-      if (at != null) out.push({ key: `ev:${e.id}:start`, at, name: evLabel(e), extra: `結算：${fmtTW(iso2sec(e.aggregate_at))}` });
+      if (at != null) out.push({ key: `ev:${e.id}:start`, at, evId: e.id, name: evLabel(e), extra: `結算：${fmtTW(iso2sec(e.aggregate_at))}` + (chara ? `\n加成角色有你的推角：${CHARA[chara] || chara}` : '') });
     } else if (what === 'event_end') {
       /* 三個時間點：結算（分數截止）、公布（榜線正式出來，HiSekai 2026-09 新增的
          ranking_announce_at，實測是結算後 10 分鐘）、關閉。 */
@@ -612,8 +660,8 @@ async function scheduleTargets(what, p, snap, t) {
           ? `榜線公布：${fmtTW(iso2sec(e.ranking_announce_at || e.aggregate_at))}`
           : `榜線結算：${fmtTW(iso2sec(e.aggregate_at))}`;
         out.push({
-          key: `ev:${e.id}:${kind}`, at, name: evLabel(e),
-          extra: `開始：${fmtTW(iso2sec(e.start_at))}\n${other}`,
+          key: `ev:${e.id}:${kind}`, at, evId: e.id, name: evLabel(e),
+          extra: `開始：${fmtTW(iso2sec(e.start_at))}\n${other}` + (chara ? `\n加成角色有你的推角：${CHARA[chara] || chara}` : ''),
         });
       }
     } else if (what === 'wl_chapter') {
@@ -666,11 +714,19 @@ async function detectSchedule(w, p, st, snap, t) {
 
   const fires = [];
   const hit = [];
+  /* 附上我的段位：只對正在進行的那一期（/event/live/border 的期數）有效，一輪最多抓一次 */
+  const tier = what === 'event_end' ? Number(p.tier) || 0 : 0;
+  let bd = null;
   for (const x of future) {
     if (x.at - t > beforeS) break;               // 已排序，後面的只會更遠
     if (notifiedMap.has(x.key)) continue;
     if (fires.length >= MAX_SCHEDULE_FIRES) break;
     hit.push(x);
+    if (tier && x.evId != null) {
+      if (bd === null) { try { bd = await snap.border(); } catch (e) { bd = false; } }
+      const row = bd && +bd.id === +x.evId ? (bd.player_border_rankings || []).find((r) => +r.rank === tier) : null;
+      x.extra = (x.extra ? x.extra + '\n' : '') + (row ? `你的段位 T${tier}：目前 ${fmtNum(row.score)}（觀測時）` : `你的段位 T${tier}：這一輪查不到榜線`);
+    }
     fires.push({
       title: `${label}：${x.name}（還有 ${fmtDur(x.at - t)}）`,
       body: `${label}：${x.name}\n時間：${fmtTW(x.at)}（台灣時間）\n距離現在：${fmtDur(x.at - t)}\n` +
@@ -773,5 +829,7 @@ export async function runWatches(env) {
   return stats;
 }
 
+/* 給 worker/test/watch-sched.mjs 用：排程類提醒的判斷（注入假的資料源，不碰 D1） */
+export const _test = { scheduleTargets, detectSchedule };
 /* 每週摘要信（weekly.js）共用的取資料與換算：同一份 HiSekai 活動表、主站卡池排程與角色名 */
 export { snapshot as watchSnapshot, daySec, iso2sec, CHARA };

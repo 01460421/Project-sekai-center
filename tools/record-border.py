@@ -283,6 +283,34 @@ def recover(ev_id):
     return 0
 
 
+def recover_gaps(cur_id):
+    """自動補洞：data/history 裡最早一期到這一期之間缺的期數（例如 185、187 那陣子提交被擋，從沒進 git），
+    趁 Worker 還留著（45 天）自己補回來，不必再等人手動觸發 --recover。
+    Worker 連這一期的資訊都沒有（meta 是 null：台服本來就沒有這一期，例如 186）就安靜跳過。
+    以前缺的期數會一直缺：預測準確度（build-border-accuracy.py）與模型重擬只讀 data/history，回測就停在缺口前一期。"""
+    try:
+        have = {int(q.stem) for q in OUT.glob('*.json') if q.stem.isdigit()}
+        if not have or cur_id is None:
+            return 0
+        n = 0
+        for ev in range(min(have) + 1, int(cur_id)):
+            if ev in have:
+                continue
+            try:
+                meta = _get(f'{SNAPS}?ev={ev}&since={2**31 - 1}').get('meta')
+            except Exception as e:
+                print(f'第 {ev} 期缺紀錄，但讀不到 Worker（{e}），下次再補', file=sys.stderr)
+                continue
+            if not meta:
+                continue
+            if recover(ev) == 0 and (OUT / f'{ev}.json').is_file():
+                n += 1
+        return n
+    except Exception as e:
+        print(f'自動補洞失敗（{e}），不影響本次取樣', file=sys.stderr)
+        return 0
+
+
 def main():
     try:
         top = get('/event/live/top100')
@@ -416,6 +444,8 @@ if __name__ == '__main__':
     rc = 1
     try:
         rc = main()
+        if STATUS.get('event') is not None and recover_gaps(STATUS['event']):
+            print('已自動補回缺漏的舊期（見上方輸出）')
     finally:
         write_status(rc)     # 中途炸掉也要留下狀態（event／live 會是 None，workflow 當「不知道」處理）
     raise SystemExit(rc)
