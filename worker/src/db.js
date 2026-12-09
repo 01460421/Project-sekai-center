@@ -76,6 +76,34 @@ export async function setPrefs(db, userId, obj) {
   return batch.length;
 }
 
+/* 跨裝置自動同步（/api/prefs/sync）：每個鍵帶「在裝置上最後改動的時間」，以較新的為準。
+   at 是秒；值跟 setPrefs 一樣存 JSON 字串。回傳最後實際寫進去的鍵。
+   伺服器這邊也比一次時間，兩台裝置同時送的時候，舊的那份不會蓋掉新的。 */
+export async function getPrefsAt(db, userId) {
+  const rows = await all(db, 'SELECT k, v, updated_at FROM prefs WHERE user_id=?', userId);
+  const prefs = {}, at = {};
+  rows.forEach(r => { try { prefs[r.k] = JSON.parse(r.v); } catch (e) { prefs[r.k] = r.v; } at[r.k] = Number(r.updated_at) || 0; });
+  return { prefs, at };
+}
+export async function setPrefsNewer(db, userId, obj, at) {
+  const t = now(), keys = Object.keys(obj || {});
+  if (!keys.length) return [];
+  const cur = {};
+  (await all(db, 'SELECT k, updated_at FROM prefs WHERE user_id=?', userId)).forEach(r => { cur[r.k] = Number(r.updated_at) || 0; });
+  const st = db.prepare('INSERT INTO prefs (user_id,k,v,updated_at) VALUES (?,?,?,?) ' +
+                        'ON CONFLICT(user_id,k) DO UPDATE SET v=excluded.v, updated_at=excluded.updated_at WHERE excluded.updated_at >= prefs.updated_at');
+  const wrote = [], batch = [];
+  for (const k of keys) {
+    // 裝置時鐘可能快：不收未來的時間（最多當作現在）
+    const ts = Math.min(t, Math.floor(Number((at || {})[k]) || t));
+    if (cur[k] != null && ts < cur[k]) continue;   // 雲端那份比較新，不蓋
+    batch.push(st.bind(userId, k, JSON.stringify(obj[k]), ts));
+    wrote.push(k);
+  }
+  if (batch.length) await db.batch(batch);
+  return wrote;
+}
+
 /* ---------- 偵測訂閱 ---------- */
 
 export const listWatches = (db, userId) =>

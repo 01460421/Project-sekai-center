@@ -1,4 +1,5 @@
 import { getThread, addPost, setThreadFlag, addEvent } from './db.js';
+import { supportMailOk } from './mail.js';
 /* 每日客服排程（Claude Code 的排程工作）讀客服留言、處理完回覆用的端點。不看 cookie，只認一把金鑰：
    - 請求帶 x-support-token: <SUPPORT_BOT_TOKEN>（Cloudflare secret 或後台「金鑰」都能設；沒設＝整個關閉）。
    - GET  /api/bot/support?days=3   最近 N 天（1～30）有動靜的客服留言串（含每一則回覆）＋問卷留言。
@@ -59,7 +60,8 @@ export async function handleSupportBot(req, env, url) {
     const pid = await addPost(env.DB, admin.id, id, '【客服機器人】' + body, false, null);
     if (b && b.solve && !t.solved) await setThreadFlag(env.DB, id, 'solved', true);
     try {
-      await addEvent(env.DB, { watch_id: 'qa:' + id, user_id: t.user_id, no_mail: 1,
+      /* 留言的人開了 Email 而且勾了「客服回覆」才寄信（見 mail.js 的 supportMailOk），否則純站內 */
+      await addEvent(env.DB, { watch_id: 'qa:' + id, user_id: t.user_id, no_mail: (await supportMailOk(env.DB, t.user_id)) ? 0 : 1,
         title: '你的客服留言有新回覆：' + String(t.title).slice(0, 40), body: '客服機器人：' + body.slice(0, 200) });
     } catch (e) {}
     return json({ ok: true, id: pid, solved: !!(b && b.solve) || !!t.solved });

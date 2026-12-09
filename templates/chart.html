@@ -76,6 +76,7 @@
           <label class="mk-note" style="margin:0;display:inline-flex;align-items:center;gap:6px;min-height:36px;cursor:pointer"><input type="checkbox" checked="{{ cpExt }}" onChange="{{ onCpToggle }}" data-k="ext" style="width:18px;height:18px;accent-color:var(--accent)"> 透明背景（PNG）</label>
           <button type="button" class="mk-btn p" onClick="{{ onCpPng }}" disabled="{{ cpNoScore }}">下載 PNG</button>
           <button type="button" class="mk-btn" onClick="{{ onCpJpg }}" disabled="{{ cpNoScore }}">下載 JPG（較小）</button>
+          <button type="button" class="mk-btn" onClick="{{ onCpSim }}" disabled="{{ cpNoScore }}">模擬播放 →</button>
           <sc-if value="{{ cpBusy }}"><span class="mk-note" style="margin:0">抓譜面中…</span></sc-if>
         </div>
         <!-- 色塊圖例：不只用文字描述顏色 -->

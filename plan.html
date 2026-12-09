@@ -72,7 +72,7 @@ svg.chart{width:100%;height:170px;display:block}
 </style>
 <link rel="stylesheet" href="./css/toolkit.css?v=e09817f358">
 <script src="./js/sb-fallback.js?v=5498834576"></script>
-<link rel="stylesheet" href="./css/polish.css?v=f2d876c54f">
+<link rel="stylesheet" href="./css/polish.css?v=e20b7d704d">
 </head>
 <body>
 <header>
@@ -88,6 +88,8 @@ svg.chart{width:100%;height:170px;display:block}
       <label class="f">付費水晶<input type="number" id="paid" min="0" step="100" value="0"></label>
       <label class="f">招募券（張）<input type="number" id="ticket" min="0" value="0"></label>
       <label class="f">每日收入（顆）<input type="number" id="perDay" min="0" value="40"></label>
+      <label class="f">我的排名檔位<select id="evTier" aria-describedby="evTierN"><option value="">自己填每期收入</option></select></label>
+      <label class="f" id="evOtherF" hidden>排名以外的活動收入（顆）<input type="number" id="evOther" min="0" step="100" value="0"></label>
       <label class="f">每期活動收入（顆）<input type="number" id="perEv" min="0" step="100" value="1500"></label>
       <label class="f">每月額外（顆）<input type="number" id="perMo" min="0" step="100" value="800"></label>
       <label class="f">看幾個月<select id="months"><option value="6">6</option><option value="12" selected>12</option><option value="18">18</option><option value="24">24</option></select></label>
@@ -99,6 +101,7 @@ svg.chart{width:100%;height:170px;display:block}
       <span style="margin-left:auto"></span>
       <button class="btn sm" id="shareImg">分享圖卡</button><button class="btn sm" id="share">分享連結</button><button class="btn sm" id="reset">清空計畫</button>
     </div>
+    <p class="note" id="evTierN" style="margin-top:8px" hidden></p>
     <p class="note" style="margin-top:8px">收入是概估的預設值（每日任務、挑戰 Live、登入、每期活動獎勵），照你自己的習慣改。一抽 300 顆；一般池 300 抽天井、生日池 100 抽；指定 PU 每張 0.4%。卡池時間是「日服同一天加一年」的預測（<a href="./app.html?page=sched">排程預測</a> 的命中率在那裡看），官方已公布的會標綠。</p>
   </div>
   <div class="card">
@@ -132,7 +135,7 @@ const ATTR = { cute: '可愛', cool: '帥氣', pure: '純真', happy: '歡樂', 
 const LIMITED = new Set(['fes', 'select', 'wl', 'newyear', 'anniv']);
 $('#themeBtn').onclick = () => { const d = document.documentElement.classList.toggle('dark'); try { localStorage.setItem('sekai-plan-theme', d ? 'dark' : 'light'); } catch (e) {} };
 /* 狀態：輸入值、想抽的池（id → 抽數）、持卡 */
-const S = { free: 0, paid: 0, ticket: 0, perDay: 40, perEv: 1500, perMo: 800, months: 12, picks: {}, own: null, pid: '', filt: 'main' };
+const S = { free: 0, paid: 0, ticket: 0, perDay: 40, perEv: 1500, perMo: 800, months: 12, picks: {}, own: null, pid: '', filt: 'main', evTier: 0, evOther: 0 };
 const KEY = 'sekai-plan-v1';
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
@@ -140,7 +143,42 @@ if (h.get('p')) { try { Object.assign(S, JSON.parse(new TextDecoder().decode(Uin
 if (q.get('id')) S.pid = q.get('id'); if (!S.pid) { try { S.pid = localStorage.getItem('sekai-profile-last') || localStorage.getItem('sekai-app-pid') || ''; } catch (e) {} }
 ['free', 'paid', 'ticket', 'perDay', 'perEv', 'perMo', 'months'].forEach(k => { $('#' + k).value = S[k]; $('#' + k).oninput = () => { S[k] = +$('#' + k).value || 0; save(); render(); }; });
 $('#pid').value = S.pid;
-function save() { try { localStorage.setItem(KEY, JSON.stringify({ free: S.free, paid: S.paid, ticket: S.ticket, perDay: S.perDay, perEv: S.perEv, perMo: S.perMo, months: S.months, picks: S.picks, pid: $('#pid').value.trim() })); } catch (e) {} }
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ free: S.free, paid: S.paid, ticket: S.ticket, perDay: S.perDay, perEv: S.perEv, perMo: S.perMo, months: S.months, picks: S.picks, pid: $('#pid').value.trim(), evTier: S.evTier, evOther: S.evOther })); } catch (e) {} }
+/* 依排名檔位推算每期活動收入：排名獎勵的水晶照最近一期活動的獎勵表（data/event-info.js 的 rw，選了才載），
+   再加上自己填的「排名以外」（活動 P 累積獎勵、任務等，沒有資料就不猜）。選了檔位時「每期活動收入」改成算出來的值、不能手改 */
+let RW = null;
+function tierRows() {
+  if (!RW) return [];
+  const out = []; let last = -1;
+  RW.forEach(t => { if (t[2] !== last || t[0] <= 10) { out.push(t); last = t[2]; } else out[out.length - 1] = [out[out.length - 1][0], t[1], t[2]]; });
+  return out;
+}
+function tierApply() {
+  const on = S.evTier > 0, t = on && RW ? tierRows().concat([RW[RW.length - 1]]).find(x => S.evTier >= x[0] && S.evTier <= x[1]) : null;
+  $('#evOtherF').hidden = !on; $('#perEv').readOnly = on;
+  if (on && t) { S.perEv = t[2] + S.evOther; $('#perEv').value = S.perEv; }
+  const nt = $('#evTierN'); nt.hidden = !on;
+  if (on) nt.textContent = t ? '每期活動收入 = 排名獎勵水晶 ' + n(t[2]) + ' 顆（第 ' + RW.ev + ' 期的獎勵表，第 ' + n(t[0]) + '～' + n(t[1]) + ' 名）＋ 排名以外 ' + n(S.evOther) + ' 顆。活動 P 累積獎勵與任務送的水晶沒有資料，請自己填在「排名以外」。' : '讀取排名獎勵表…';
+}
+async function tierLoad() {
+  if (RW) return;
+  try {
+    const m = await import('./data/event-info.js?v=7a440b360e'), E = m.EVENT_INFO, now = Date.now();
+    const ev = E.ev.filter(e => e[5] < now && E.rw[e[14]]).pop(); if (!ev) throw new Error('no');
+    RW = E.rw[ev[14]].map(t => [t[0], t[1], t[2].map(i => E.it[i]).filter(x => x[0] === 'jewel').reduce((a, x) => a + x[2], 0)]); RW.ev = ev[0];
+    const sel = $('#evTier');
+    tierRows().forEach(t => { const o = document.createElement('option'); o.value = t[1]; o.textContent = (t[0] === t[1] ? '第 ' + n(t[0]) + ' 名' : n(t[0]) + '～' + n(t[1]) + ' 名') + '（' + n(t[2]) + ' 顆）'; sel.appendChild(o); });
+    const o = document.createElement('option'); o.value = RW[RW.length - 1][1] + 1; o.textContent = n(RW[RW.length - 1][1]) + ' 名以外（0 顆）'; sel.appendChild(o);
+    RW.push([RW[RW.length - 1][1] + 1, 1e9, 0]);
+    if (S.evTier) sel.value = [...sel.options].map(x => +x.value).filter(v => v >= S.evTier).sort((a, b) => a - b)[0] || '';
+  } catch (e) { toast('排名獎勵表載入失敗'); }
+  tierApply(); render();
+}
+$('#evOther').value = S.evOther || 0;
+$('#evOther').oninput = () => { S.evOther = Math.max(0, +$('#evOther').value || 0); tierApply(); save(); render(); };
+$('#evTier').onfocus = $('#evTier').onpointerdown = () => tierLoad();
+$('#evTier').onchange = () => { S.evTier = +$('#evTier').value || 0; tierApply(); save(); render(); };
+if (S.evTier) tierLoad(); else { tierApply(); setTimeout(() => (window.requestIdleCallback || (f => f()))(() => tierLoad()), 1500); }   // 選單打開前先載好（手機一點就展開，來不及等）
 $('#filt').querySelectorAll('button').forEach(b => b.onclick = () => { $('#filt').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); S.filt = b.dataset.v; render(); });
 // 手機上橫滑的分段鈕：右邊還有幾顆沒整個露出來就在右緣標「+N ›」，點那裡往右捲（只有淡出時看不出還能滑）
 document.querySelectorAll('.seg').forEach(el => {

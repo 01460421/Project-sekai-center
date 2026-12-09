@@ -24,7 +24,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <!-- defer：不擋解析，開機（DOMContentLoaded）前一定跑完 -->
 <script src="./data/stamps.js" defer></script>
-<link rel="preload" href="./js/app.min.js?v=4cd79e6977" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=11c04ffd89" as="fetch" crossorigin>
 <!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
 <link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
 <link rel="preload" href="/vendor/react-dom.production.min.js?v=35f4f974f4" as="script">
@@ -63,7 +63,7 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://project-sekai-center.com/og/home.jpg?v=6820291d3e">
 <script src="./js/sb-fallback.js?v=5498834576" defer></script>
-<link rel="stylesheet" href="./css/polish.css?v=f2d876c54f">
+<link rel="stylesheet" href="./css/polish.css?v=e20b7d704d">
 </head>
 <body>
 <!-- 介面圖示表（設計系統 2.0 的 Icons：24 格、1.5px 圓頭線、單色跟著文字色）。用法：<svg class="ico"><use href="#ic-today"></use></svg>。
@@ -2265,7 +2265,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
           <sc-if value="{{ homeGachaEmpty }}"><div style="font-size:12px;color:var(--text-3);padding:6px 0">目前沒有進行中的限定卡池。</div></sc-if>
           <div style="display:flex;flex-direction:column;gap:9px">
             <sc-for list="{{ homeGacha }}" as="g" hint-placeholder-count="2">
-              <button type="button" class="gp-card" onClick="{{ onGachaClick }}" data-gid="{{ g.id }}"><span class="gp-b"><span class="gp-tags"><span style="background:{{ g.bg }};color:{{ g.fg }}">{{ g.t }}</span><sc-if value="{{ g.main }}"><span class="gp-m">{{ g.main }}</span></sc-if></span><span class="gp-n">{{ g.n }}</span><sc-if value="{{ g.hasSd }}"><span class="gp-ch"><sc-for list="{{ g.chSd }}" as="c" hint-placeholder-count="3"><span><img src="{{ c.img }}" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" width="128" height="128" style="background:color-mix(in oklab,{{ c.color }} 22%,transparent)">{{ c.n }}</span></sc-for></span></sc-if><span class="gp-r">{{ g.range }}<sc-if value="{{ g.note }}"> · {{ g.note }}</sc-if></span></span><span class="gp-l" style="color:{{ g.leftFg }}">{{ g.left }}</span></button>
+              <button type="button" class="gp-card" onClick="{{ onGachaClick }}" data-gid="{{ g.id }}"><span class="gp-b"><span class="gp-tags"><span style="background:{{ g.bg }};color:{{ g.fg }}">{{ g.t }}</span><sc-if value="{{ g.main }}"><span class="gp-m">{{ g.main }}</span></sc-if><sc-if value="{{ g.own }}"><span class="gp-own">{{ g.own }}</span></sc-if></span><span class="gp-n">{{ g.n }}</span><sc-if value="{{ g.hasSd }}"><span class="gp-ch"><sc-for list="{{ g.chSd }}" as="c" hint-placeholder-count="3"><span><img src="{{ c.img }}" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" width="128" height="128" style="background:color-mix(in oklab,{{ c.color }} 22%,transparent)">{{ c.n }}</span></sc-for></span></sc-if><span class="gp-r">{{ g.range }}<sc-if value="{{ g.note }}"> · {{ g.note }}</sc-if></span></span><span class="gp-l" style="color:{{ g.leftFg }}">{{ g.left }}</span></button>
             </sc-for>
           </div>
         </div>
@@ -2425,16 +2425,16 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 私車排班 ========== -->
   <sc-if value="{{ isCar }}">
-    <sc-tpl src="templates/car.html?v=0259fe1326"></sc-tpl>
+    <sc-tpl src="templates/car.html?v=e82221325a"></sc-tpl>
   </sc-if>
 
   <!-- 菜根機器人：介紹與指令清單圖 -->
   <sc-if value="{{ isBot }}">
-    <sc-tpl src="templates/bot.html?v=ffcfa0b2fe"></sc-tpl>
+    <sc-tpl src="templates/bot.html?v=dd1ba92908"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isAccount }}">
-    <sc-tpl src="templates/account.html?v=3635addaea"></sc-tpl>
+    <sc-tpl src="templates/account.html?v=8a97844cb4"></sc-tpl>
   </sc-if>
 
   <!-- Haruki 專區：程式在 js/haruki.js，組卡引擎在 js/hk-deck-worker.js -->
@@ -2447,7 +2447,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isArt }}">
-    <sc-tpl src="templates/art.html?v=2cd51a6feb"></sc-tpl>
+    <sc-tpl src="templates/art.html?v=2d07a0c38b"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isCardlib }}">
@@ -2523,7 +2523,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 管理後台 ========== -->
   <sc-if value="{{ isAdminPage }}">
-    <sc-tpl src="templates/admin-page.html?v=487376367f"></sc-tpl>
+    <sc-tpl src="templates/admin-page.html?v=3840ef29b7"></sc-tpl>
   </sc-if>
 
   <!-- ========== 製作與致謝 ========== -->
@@ -2536,7 +2536,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 活動回顧 ========== -->
   <sc-if value="{{ isRecap }}">
-    <sc-tpl src="templates/recap.html?v=32d908adbc"></sc-tpl>
+    <sc-tpl src="templates/recap.html?v=42600b3661"></sc-tpl>
   </sc-if>
 
   <!-- ========== 預測準確度 ========== -->
@@ -2577,7 +2577,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   <sc-if value="{{ isTwpend }}"><sc-tpl src="templates/twpend.html?v=8ec182f2cf"></sc-tpl></sc-if>
   <!-- ========== 抽卡模擬 ========== -->
   <sc-if value="{{ isGachaSim }}">
-    <sc-tpl src="templates/gacha-sim.html?v=4d7a2cc500"></sc-tpl>
+    <sc-tpl src="templates/gacha-sim.html?v=83751ae433"></sc-tpl>
   </sc-if>
 
   <!-- ========== 收集室（貼圖／稱號圖鑑） ========== -->
@@ -2586,7 +2586,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isDbPage }}">
-    <sc-tpl src="templates/db-page.html?v=33e561f0ac"></sc-tpl>
+    <sc-tpl src="templates/db-page.html?v=3740472fbe"></sc-tpl>
   </sc-if>
 
   <!-- ========== 小遊戲：猜角色／猜封面（共用引擎 qz） ========== -->
@@ -2606,8 +2606,9 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- 譜面預覽產生器（程式在 js/maker.js，進頁才載） -->
   <sc-if value="{{ isChart }}">
-    <sc-tpl src="templates/chart.html?v=c9847b519a"></sc-tpl>
+    <sc-tpl src="templates/chart.html?v=675a6383ab"></sc-tpl>
   </sc-if>
+  <sc-if value="{{ isChartSim }}"><sc-tpl src="templates/chartsim.html?v=a63a72eb07"></sc-tpl></sc-if>
 
   <!-- ========== 分析中心 ========== -->
   <sc-if value="{{ isAnalysis }}">
@@ -2616,7 +2617,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 收集率 ========== -->
   <sc-if value="{{ isRate }}">
-    <sc-tpl src="templates/rate.html?v=35ccb9bc20"></sc-tpl>
+    <sc-tpl src="templates/rate.html?v=dd16e02831"></sc-tpl>
   </sc-if>
 
   <!-- ========== 功能介紹／更新紀錄 ========== -->
@@ -2721,7 +2722,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <sc-if value="{{ deckOpen }}"><sc-tpl src="templates/m-deck.html?v=d4adf20e73"></sc-tpl></sc-if>
 
 <!-- ========== 卡池詳情（PU 卡面/技能） ========== -->
-<sc-if value="{{ gachaOpen }}"><sc-tpl src="templates/m-gacha.html?v=b099de0fc8"></sc-tpl></sc-if>
+<sc-if value="{{ gachaOpen }}"><sc-tpl src="templates/m-gacha.html?v=5ebfb0b108"></sc-tpl></sc-if>
 
 <!-- ========== 歌曲詳情（封面＋各難度） ========== -->
 <sc-if value="{{ songOpen }}"><sc-tpl src="templates/m-song.html?v=cadc87e7e4"></sc-tpl></sc-if>
@@ -2758,7 +2759,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <sc-if value="{{ cmdkOpen }}"><sc-tpl src="templates/m-cmdk.html?v=d5ddba7ae3"></sc-tpl></sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=4cd79e6977"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=11c04ffd89"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

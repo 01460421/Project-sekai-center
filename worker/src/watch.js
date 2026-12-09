@@ -344,7 +344,8 @@ export const WATCH_KINDS = {
       },
       gacha_end: {
         label: '卡池結束',
-        fields: [{ key: 'filter', label: '只看名稱／類型含有', type: 'text' }],
+        fields: [{ key: 'filter', label: '只看名稱／類型含有', type: 'text' },
+          { key: 'ch', label: '只看 UP 角色', type: 'text', hint: '角色簡稱，多位用逗號分隔，例如「遙, 杏」；卡池詳情也能一鍵訂推角的池。' }],
         example: { what: 'gacha_end', before_h: 24 },
         note: '同上，日期精度。',
       },
@@ -562,14 +563,28 @@ async function detectTeam() {
   return { state: undefined, unavailable: WATCH_KINDS.team.unavailable_reason };
 }
 
+/** 卡池訂閱的篩選（純函式，worker/test/watchgacha.mjs 驗）：
+ *  filter 名稱／類型／備註／UP 角色含有這段字；gid 只看這一池（卡池詳情的「結束前提醒我」）；
+ *  ch 只看 UP 角色裡有這幾位的池（簡稱，逗號分隔，逐位完全比對 —— 用 filter 打「連」會連「10連」的備註也中）。 */
+export function gachaHit(g, p) {
+  const kw = String(p.filter || '').trim();
+  if (kw && !`${g.n || ''} ${g.t || ''} ${g.note || ''} ${g.ch || ''}`.includes(kw)) return false;
+  if (p.gid != null && String(p.gid) !== '' && String(g.id) !== String(p.gid)) return false;
+  const want = String(p.ch || '').split(/[,，、\s]+/).filter(Boolean);
+  if (want.length) {
+    const has = String(g.ch || '').split(/[,，、\/\s]+/).filter(Boolean);
+    if (!want.some(c => has.includes(c))) return false;
+  }
+  return true;
+}
+
 /** 把 what 換算成一串「未來的時間點」，之後統一用同一套窗口邏輯比對。 */
 async function scheduleTargets(what, p, snap, t) {
   const out = [];
   if (what === 'gacha_start' || what === 'gacha_end') {
     const hour = Number.isFinite(+p.at_utc_hour) ? +p.at_utc_hour : GACHA_HOUR_UTC;
-    const kw = String(p.filter || '').trim();
     for (const g of await snap.gachas()) {
-      if (kw && !`${g.n || ''} ${g.t || ''} ${g.note || ''} ${g.ch || ''}`.includes(kw)) continue;
+      if (!gachaHit(g, p)) continue;
       const at = daySec(what === 'gacha_start' ? g.s : g.e, hour);
       if (at == null) continue;
       out.push({
@@ -757,3 +772,6 @@ export async function runWatches(env) {
   stats.ms = Date.now() - t0;
   return stats;
 }
+
+/* 每週摘要信（weekly.js）共用的取資料與換算：同一份 HiSekai 活動表、主站卡池排程與角色名 */
+export { snapshot as watchSnapshot, daySec, iso2sec, CHARA };
