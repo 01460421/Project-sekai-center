@@ -519,7 +519,8 @@ class Component extends DCLogic {
     quiz: ['./js/pg-quiz.min.js?v=f1143484e5', 'pgQuizMembers', ['quiz'], ['guesswho', 'guessjacket']],
     teampower: ['./js/pg-teampower.min.js?v=9679813042', 'pgTeampowerMembers', ['teampower'], ['teampower']],
     wallpaper: ['./js/pg-wallpaper.min.js?v=a22e1503fb', 'pgWallpaperMembers', ['wallpaper'], ['wallpaper']],
-    story: ['./js/pg-story.min.js?v=85d49288b6', 'pgStoryMembers', [], ['story']],   // 劇情閱讀器的時間線、生日一覽、區域對話預覽、分享網址（模板跟圖鑑共用 db-page，不擋模板）
+    songs: ['./js/pg-songs.min.js?v=98a2566d58', 'pgSongsMembers', ['song-more'], ['songs']],   // 歌曲清單的常用篩選、練習清單、英文介面的英文曲名；歌曲詳情的同作曲家／同團（模板 song-more 等它，歌曲清單不擋）
+    story: ['./js/pg-story.min.js?v=5a77c97704', 'pgStoryMembers', [], ['story']],   // 劇情閱讀器的時間線、生日一覽、區域對話預覽、分享網址（模板跟圖鑑共用 db-page，不擋模板）
     story2: ['./js/pg-story2.min.js?v=46871fe303', 'pgStory2Members', [], ['story']],   // 劇情閱讀器：全站台詞搜尋、閱讀設定、書籤與閱讀進度、劇中時序、歌名連結
   };
   get PM_TPL() { if (!this._pmT) { const T = this._pmT = {}; for (const k in this.PM) for (const t of this.PM[k][2]) (T[t] = T[t] || []).push(k); } return this._pmT; }
@@ -1548,6 +1549,8 @@ class Component extends DCLogic {
     return Math.floor(s / 86400) + ' 天前';
   }
   /* 音量漸變（淡入／淡出）；done 於到位後回呼 */
+  /* 播放清單分享連結（?pln=名稱&pli=36 進位 id，js/musicx.js 產生與匯入）：開站就先收起來，換頁改網址之後就沒了 */
+  _plShareQ = (() => { try { const q = new URLSearchParams(location.search); return q.get('pli') ? { n: q.get('pln') || '', i: q.get('pli') } : null; } catch (e) { return null; } })();
   _AC = { start: 10, clip: 60, fin: 3, fout: 3, vol: 0.88 };   // 起播秒／片段長／淡入／淡出／音量
   _fadeTo(a, target, dur, done) {   // 音量漸變（計時器存在該 audio 上，可同時跑兩軌交叉）
     if (!a) return;
@@ -3554,7 +3557,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=522569db24';
+      el.src = './js/core.js?v=1bc2fdea25';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -4925,7 +4928,7 @@ class Component extends DCLogic {
     if (!el || this._krEl === el) return;
     if (this._kr) { this._kr.dispose(); this._kr = null; }
     this._krEl = el;
-    import('./js/karaoke.js?v=15c5362a34').then(m => {
+    import('./js/karaoke.js?v=0f507417ca').then(m => {
       if (this._krEl !== el || !el.isConnected) return;
       const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (!names[id] && n !== '初音') names[id] = this._introTr(n); });
       this._kr = m.mountKaraoke(el, {
@@ -6580,7 +6583,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=a98cb6057f').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=5c5bba37d8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=ea5deb03d9').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=5c5bba37d8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -8652,9 +8655,10 @@ class Component extends DCLogic {
   filteredSongs() {
     const s = this.state, q = s.sq.trim().toLowerCase();
     // 715 首每個按鍵全掃一次會卡，同一組條件直接回上次結果
-    const key = [q, s.su, s.sv, s.ssort, s.sdf, s.slv0, s.slv1, s.sc0, s.sc1, !!s.consts, (s.songs || []).length, s.songBpm ? Object.keys(s.songBpm).length : 0].join('|');
+    const key = [q, s.su, s.sv, s.ssort, s.sdf, s.slv0, s.slv1, s.sc0, s.sc1, !!s.spr, s.sgPv, !!s.consts, (s.songs || []).length, s.songBpm ? Object.keys(s.songBpm).length : 0].join('|');
     if (this._fsKey === key && this._fsSongs === s.songs) return this._fsVal;
-    const val = this._filteredSongs(s, q);
+    let val = this._filteredSongs(s, q);
+    if (s.spr && this.sgPracIds) { const P = this.sgPracIds(); val = val.filter(x => P.has(x.id)); }   // 只看練習清單（js/pg-songs.js）
     this._fsKey = key; this._fsSongs = s.songs; this._fsVal = val;
     return val;
   }
@@ -9270,7 +9274,7 @@ class Component extends DCLogic {
       const pub = this.SRV === 'jp' ? (x.jp ? x.published : x.jpp) : (s.ssort === 'new' ? x.published : 0);
       const tn = this.songName(x), cd = s.sdf !== 'all' ? s.sdf : 'master', cv = (/^mc/.test(s.ssort) || s.sc0 || s.sc1) && s.consts ? s.consts[x.id + ':' + cd] : null;   // 依定數排序或篩選時，列上直接看得到定數
       return {
-        id: x.id, title: tn, jpSub: tn !== x.title ? x.title : '', composer: x.composer || '—', abn: ab,
+        id: x.id, title: tn, jpSub: tn !== x.title ? x.title : '', composer: x.composer || '—', abn: ab, en: this.sgEn ? this.sgEn(x) : null,   // 英文介面：官方英文名或羅馬拼音（js/pg-songs.js）
         meta: [cv != null ? '定數 ' + dAb[cd] + ' ' + (+cv).toFixed(1) : '', bpmTxt, lenTxt, pub ? (this.SRV === 'jp' ? '日服' : '台服') + (pub > Date.now() ? '預定 ' : '上線 ') + this.ymd(pub, 1) : ''].filter(Boolean).join(' · '),
         jpTag: !!x.jp, playIcon: on ? '❚❚' : '▶︎', playPath: on ? 'M6 5h4v14H6z M14 5h4v14h-4z' : 'M8 5v14l11-7z',
         jacket: x.jkt ? (/^(https?:|data:)/.test(x.jkt) ? x.jkt : this.ASSET + '/thumbnail/music_jacket/' + x.jkt + '.webp') : '', playing: on,   // 原聲帶的封面已經是完整網址   // 縮圖版(約10–27KB),清單一次30張才不會爆流量
@@ -10296,7 +10300,7 @@ class Component extends DCLogic {
         const L = this._songNav || [], si = L.indexOf(x.id), CM = s.constsMeta || {}, tn = this.songName(x);
         if (!s.consts) this.loadConsts();   // 從指令面板、首頁直接開詳情時定數表還沒載（以前就整排沒有定數）
         return {
-          id: x.id, title: tn, jpSub: tn !== x.title ? x.title : '', composer: x.composer || '—', abn: this.songAbn(x), pos: si >= 0 && L.length > 1 ? '列表第 ' + this.n(si + 1) + ' / ' + this.n(L.length) + ' 首' : '',
+          id: x.id, title: tn, ...(() => { const en = tn === x.title && this.sgEn ? this.sgEn(x) : null; return { jpSub: tn !== x.title ? x.title : en ? (en.r ? 'Romaji: ' : '') + en.t : '', subLang: en ? 'en' : 'ja' }; })(), composer: x.composer || '—', abn: this.songAbn(x), pos: si >= 0 && L.length > 1 ? '列表第 ' + this.n(si + 1) + ' / ' + this.n(L.length) + ' 首' : '',
           jpTag: !!x.jp,
           jacket: x.jkt ? (ASSET + '/music/jacket/' + x.jkt + '/' + x.jkt + '.webp') : '',
           units: x.units.map(u => ({ n: this.UNITS[u] ? this.UNITS[u].n : u, c: this.UNITS[u] ? this.UNITS[u].c : 'var(--ot-bg)', t: this.UNITS[u] ? this.UNITS[u].t : 'var(--ot-fg)' })),
@@ -10523,6 +10527,7 @@ class Component extends DCLogic {
 
       /* 歌曲 */
       sq: s.sq, ssort: s.ssort, songUnitChips, songSvChips, songRows,
+      ...(this.sgVals && (s.page === 'songs' || s.songId) ? this.sgVals(s) : {}),   // 常用篩選、練習清單、歌曲詳情的同作曲家／同團（js/pg-songs.js）
       // 歌曲清單的難度／等級／定數篩選與曲名語言（跟 B30 共用偏好）；表頭 MA／AP 點了就依該欄排序
       sdfChips: [['all', '全部難度'], ['expert', 'EX'], ['master', 'MA'], ['append', 'APD']].map(([v, n]) => ({ v, n, on: String(s.sdf === v) })),
       slv0: s.slv0, slv1: s.slv1, sc0: s.sc0, sc1: s.sc1, songFiltOn: !!(s.sdf !== 'all' || s.slv0 || s.slv1 || s.sc0 || s.sc1),
