@@ -1,6 +1,12 @@
 <!-- isB30 這一頁的模板。殼層 app.html 在 isB30 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
   <div class="u-a3">
+    <!-- 「製作」家族的入口頁：素材總覽與二創參考（js/mkguide.js 的對話框，按了才載）。寫清楚非官方、以官方規範為準 -->
+    <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 16px;background:var(--card-2);margin-bottom:12px;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap">
+      <div style="flex:1;min-width:220px"><div style="font-size:14px;font-weight:800;color:var(--text)">素材總覽與二創參考</div>
+        <div style="font-size:12px;color:var(--text-3);margin-top:2px;line-height:1.6">卡面、去背立繪、Live2D、3D、貼圖、團徽在哪裡拿；官方二次創作規範重點與出處標示範例（非官方整理，以官方規範為準）。</div></div>
+      <button type="button" onClick="{{ onMkGuide }}" style="flex:none;min-height:40px;padding:0 16px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font:inherit;font-size:13px;font-weight:700;cursor:pointer">打開素材總覽</button>
+    </div>
     <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:15px 18px;background:var(--card);box-shadow:var(--sh-sm);margin-bottom:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
       <span style="width:8px;height:22px;border-radius:5px;background:var(--rainbow);background-size:400% 100%;flex:none;align-self:flex-start;margin-top:2px"></span>
       <div style="flex:1;min-width:220px">

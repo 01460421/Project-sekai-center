@@ -231,6 +231,17 @@
           <sc-if value="{{ bzBusy }}"><div class="bz-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ bzPct }}" aria-label="{{ bzPctTxt }}"><i style="width:{{ bzPct }}%"></i></div><div class="bz-file" aria-live="polite">{{ bzPctTxt }}</div></sc-if>
           <sc-if value="{{ bzIdle }}"><div class="bz-file">{{ bzFile }}</div></sc-if>
           <sc-if value="{{ bzHasMsg }}"><div class="bz-msg" aria-live="polite">{{ bzMsg }}</div></sc-if>
+          <!-- 每天換一張：每日頁面（?bzd=1，套用目前的設計）與每日原圖網址（Worker /wallpaper/daily.png 302 到當天卡面原圖），給手機捷徑用 -->
+          <details class="bz-daily" style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px">
+            <summary style="cursor:pointer;font-size:13px;font-weight:800;color:var(--text);min-height:32px;display:flex;align-items:center">每天自動換一張（手機捷徑用）</summary>
+            <sc-if value="{{ bzDailyOn }}"><div class="bz-hint" style="margin:6px 0">現在是每日模式：卡片自動換成今天這張。<button type="button" class="set-btn" onClick="{{ onBzDaily }}" data-k="off" style="margin-left:6px">離開每日模式</button></div></sc-if>
+            <div class="bz-hint" style="line-height:1.7">兩種固定網址，每天台北時間 0 點換成另一張 ★4 或生日卡：</div>
+            <div class="bz-hint" style="line-height:1.7;margin-top:6px"><b>每日頁面</b>：打開就是今天的卡，套用你現在選的設計、尺寸與調整，按下載就好。</div>
+            <div class="bz-tools"><button type="button" class="set-btn" onClick="{{ onBzDaily }}" data-k="page">複製每日頁面連結</button></div>
+            <div class="bz-hint" style="line-height:1.7;margin-top:6px"><b>每日原圖網址</b>：直接是今天那張卡面的原圖（PNG，橫的，沒有套設計）。iPhone 可以在「捷徑」App 用「取得 URL 內容」接「設定背景圖片」，再用「自動化」設成每天執行；Android 用支援自動換桌布的 App 填這個網址。</div>
+            <div class="bz-tools"><button type="button" class="set-btn" onClick="{{ onBzDaily }}" data-k="img">複製每日原圖網址</button></div>
+            <div class="bz-hint" style="margin-top:6px">原圖約 3–5 MB；卡面著作權屬原權利人，僅供個人使用。</div>
+          </details>
         </div>
       </div>
     </div>

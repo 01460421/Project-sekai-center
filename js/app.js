@@ -518,7 +518,7 @@ class Component extends DCLogic {
     gachasim: ['./js/pg-gachasim.min.js?v=e8af4e4282', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
     quiz: ['./js/pg-quiz.min.js?v=f1143484e5', 'pgQuizMembers', ['quiz'], ['guesswho', 'guessjacket']],
     teampower: ['./js/pg-teampower.min.js?v=9679813042', 'pgTeampowerMembers', ['teampower'], ['teampower']],
-    wallpaper: ['./js/pg-wallpaper.min.js?v=a22e1503fb', 'pgWallpaperMembers', ['wallpaper'], ['wallpaper']],
+    wallpaper: ['./js/pg-wallpaper.min.js?v=7fcc5b6b15', 'pgWallpaperMembers', ['wallpaper'], ['wallpaper']],
     story: ['./js/pg-story.min.js?v=5a77c97704', 'pgStoryMembers', [], ['story']],   // 劇情閱讀器的時間線、生日一覽、區域對話預覽、分享網址（模板跟圖鑑共用 db-page，不擋模板）
   };
   get PM_TPL() { if (!this._pmT) { const T = this._pmT = {}; for (const k in this.PM) for (const t of this.PM[k][2]) (T[t] = T[t] || []).push(k); } return this._pmT; }
@@ -3846,7 +3846,7 @@ class Component extends DCLogic {
   openChart(id, diff) { this._cpWant = { id, diff }; this.setState({ songId: null }); this.go('chart'); }
   mkLoad() {
     if (this._mkReady) return this._mkReady;
-    this._mkReady = import('./js/maker.js?v=4708b42d22').then(m => { Object.assign(this, m.makerMembers.call(this)); this.mkInit(); return true; })
+    this._mkReady = import('./js/maker.js?v=fc3f89594c').then(m => { Object.assign(this, m.makerMembers.call(this)); this.mkInit(); return true; })
       .catch(() => { this._mkReady = null; this.setState({ mkErr: '製作工具載入失敗，請檢查網路後按「重試」。' }); return false; });
     return this._mkReady;
   }
@@ -4887,7 +4887,7 @@ class Component extends DCLogic {
   /* 3D 試衣間：程式 js/cos3d.js（three.js 在 vendor/three/，真的要畫才載）＋服裝表＋3D 對照表，進頁才抓 */
   loadCos3d() {
     if (this._c3P) { if (this.c3Pending) this.c3Pending(); return this._c3P; }
-    this._c3P = Promise.all([import(scData('costumes.js')), import(scData('costume3d.js')), this.c3Vals ? null : import('./js/cos3d.js?v=59a74584d5')]).then(([m, c, js]) => {
+    this._c3P = Promise.all([import(scData('costumes.js')), import(scData('costume3d.js')), this.c3Vals ? null : import('./js/cos3d.js?v=ddd05ee00e')]).then(([m, c, js]) => {
       if (js) Object.assign(this, js.c3Members.call(this));
       this._c3Opt = null;
       this.setState({ c3: { rows: m.COSTUMES || [], colors: m.COS_COLORS || [], map: c.C3 || {}, bt: c.C3_BT || {}, def: c.C3_DEF || {} } }, () => { this.c3Pending(); this.c3Apply(); });
@@ -7804,7 +7804,7 @@ class Component extends DCLogic {
   stkDraw() {
     const cv = this._stkCanvas, st = this.state.stk, im = this._stkW || this._stkImg; if (!cv || !st) return;   // _stkW：去過字／用筆刷改過的底圖
     const iw = im ? (im.naturalWidth || im.width || 296) : 296, ih = im ? (im.naturalHeight || im.height || 256) : 256;
-    const k = Math.min(1, 800 / Math.max(iw, ih)), w = Math.round(iw * k) || 296, h = Math.round(ih * k) || 256;
+    const k = Math.min(1, 800 / Math.max(iw, ih)) * (this._stkXs || 1), w = Math.round(iw * k) || 296, h = Math.round(ih * k) || 256;   // _stkXs：匯出 LINE／Discord 規格時先畫成 2 倍再縮
     if (cv.width !== w) cv.width = w;
     if (cv.height !== h) cv.height = h;
     const ctx = cv.getContext('2d'); if (!ctx) return;
@@ -7862,20 +7862,33 @@ class Component extends DCLogic {
     });
     ctx.restore();
   }
-  stkExport(mode) {
-    const cv = this._stkCanvas; if (!cv) return;
+  /* 輸出尺寸選了 LINE／Discord 規格（state.stkOut）：載 js/stkexp.js，先畫成 2 倍再裁空白、縮進規格框 */
+  async stkExport(mode) {
+    let cv = this._stkCanvas; if (!cv) return;
     if (!this.state.stk.base) { this._toast('先選一張底圖'); return; }
+    const pid = this.state.stkOut || '';
+    let P = null, name = 'sticker-' + Date.now();
+    if (pid) {
+      try {
+        const m = await import(new URL('/js/stkexp.js?v=b9f0f2052f', location.origin).href);
+        this._stkXs = 2; this.stkDraw();
+        try { const r = m.make(cv, pid, this.state.stk.bg === 'white'); cv = r.cv; P = r.p; } finally { this._stkXs = 1; this.stkDraw(); }
+        if (P) name += '-' + P[0] + '-' + cv.width + 'x' + cv.height;
+      } catch (e) { this._toast('規格輸出載入失敗，改用原尺寸'); }
+    }
     try {
       cv.toBlob(b => {
         if (!b) { this._toast('匯出失敗'); return; }
+        if (P && b.size > P[6] * 1024) this._toast('超過上限（{0} KB），這張 {1} KB，上傳前請再壓縮'.replace('{0}', P[6]).replace('{1}', Math.round(b.size / 1024)), 4200);
+        else if (P) setTimeout(() => this._toast('已輸出 {0}×{1}（{2} KB）'.replace('{0}', cv.width).replace('{1}', cv.height).replace('{2}', Math.round(b.size / 1024))), 50);
         if (mode === 'copy') {
           // 複製失敗就真的改用下載（以前只說「改用下載」卻什麼都沒做）
-          const dl = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'sticker-' + Date.now() + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); this._toast('這個瀏覽器不支援複製圖片，已改用下載'); };
+          const dl = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); this._toast('這個瀏覽器不支援複製圖片，已改用下載'); };
           try { navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]).then(() => this._toast('已複製到剪貼簿')).catch(dl); }
           catch (e) { dl(); }
           return;
         }
-        const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'sticker-' + Date.now() + '.png'; a.click();
+        const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name + '.png'; a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 3000);
       }, 'image/png');
     } catch (e) { this._toast('匯出失敗：圖片來源不允許跨域使用'); }
@@ -7907,7 +7920,7 @@ class Component extends DCLogic {
     clearTimeout(this._stkD); this._stkD = setTimeout(() => this.stkDraw(), 30);
     return {
       stkTabs: [{ v: 'stamp', n: '官方貼圖' }, { v: 'upload', n: '上傳圖片' }].map(t => Object.assign(t, chip(s.stkTab === t.v), { sel: s.stkTab === t.v ? 'true' : 'false' })),
-      stkErr: !s.colLoad && !!s.colErr && !(s.stamps || []).length, stkNoBase: !st.base, stkBtnOp: st.base ? '1' : '.45',
+      stkErr: !s.colLoad && !!s.colErr && !(s.stamps || []).length, stkNoBase: !st.base, stkOut: s.stkOut || '', stkBtnOp: st.base ? '1' : '.45',
       stkIsStamp: s.stkTab === 'stamp', stkIsUpload: s.stkTab === 'upload',
       stkCharChips: (s.rateChars || []).map(x => Object.assign({ v: x[0], n: this.charShort(x[0]) || x[1], on: s.stkChar === x[0] }, chip(s.stkChar === x[0], this.CHARA_COLOR[x[0]]))),
       stkq: s.stkq,
@@ -8217,7 +8230,7 @@ class Component extends DCLogic {
     cards: ['dbq', 'cdUnit', 'cdChar', 'cdAttr', 'cdRar', 'cdSup', 'cdSort', 'cdFut'], chars: ['dbq'], fixtures: ['dbq', 'fixGenre', 'fixSub', 'fixChar', 'fixAttr', 'fixSort'], costumes: ['dbq', 'cosPart', 'cosSrc', 'cosRar', 'cosSex', 'cosChar', 'cosSort', 'cosFut', 'cosImgOk'], exchanges: ['dbq', 'exCat', 'exStat'], mstalk: ['dbq', 'mstView', 'mstUnit', 'mstChar', 'mstStat', 'mstKind', 'mstOwnF'], materials: ['dbq', 'matType'], comics: ['dbq'],
     ost: ['dbq', 'ostCat', 'ostUnit'], karaoke: ['krSong'], lives: ['dbq', 'liveType', 'liveStat'], news: ['dbq', 'newsTag', 'newsStat'], story: ['stTab', 'stEvent', 'stChar', 'stArea', 'dbq', 'stEp', 'stL', 'stTk', 'stLU', 'stLO'], stickers: ['stkChar', 'stkq'],
     guesswho: ['qzDiff', 'qzTime'], guessjacket: ['qzDiff', 'qzOpts', 'qzTime'], car: ['g', 'car', 'carView', 'carTab', 'carStView'],
-    lookup: ['luId'], profile: ['pfId', 'pfVs'], deckpro: ['rs'], teampower: ['tpq'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort', 'clFut', 'clPick'], gachasim: ['gsGid'], wallpaper: ['bzs'], tut: ['tcat'] };
+    lookup: ['luId'], profile: ['pfId', 'pfVs'], deckpro: ['rs'], teampower: ['tpq'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort', 'clFut', 'clPick'], gachasim: ['gsGid'], wallpaper: ['bzs', 'bzd'], tut: ['tcat'] };
   /* 路徑形式的網址（/songs、/recap?recapEv=183）：正式站一律用；本機 python http.server 只會給 /app.html，
      所以主機名是 localhost／127.0.0.1 且目前在 .html 上時維持 ?page=（重新整理才不會 404）。讀網址兩種都認得。 */
   _pathMode() {
@@ -11633,6 +11646,8 @@ class Component extends DCLogic {
       onStkField: e => { const d = e.currentTarget.dataset, v = d.num ? +e.target.value : e.target.value; this.setState({ stk: Object.assign({}, this.state.stk, { [d.k]: v }, d.k === 'x' || d.k === 'y' ? { auto: false } : null) }); },   // 動過位置就不再自動避開
       onStkFont: e => this.setState({ stk: Object.assign({}, this.state.stk, { font: e.currentTarget.dataset.v }) }),
       onStkBg: () => this.setState({ stk: Object.assign({}, this.state.stk, { bg: this.state.stk.bg === 'white' ? 'transparent' : 'white' }) }),
+      /* 製作頁的「素材總覽與二創參考」對話框（js/mkguide.js，按了才載） */
+      onMkGuide: () => import(new URL('/js/mkguide.js?v=151d98c83b', location.origin).href).then(m => m.open(p => this.go(p), t => this._toast(t))).catch(() => this._toast('載入失敗，請稍後再試')),
       onStkSave: () => this.stkExport('save'),
       onStkCopy: () => this.stkExport('copy'),
       onTheme: e => this.cycleTheme(e),

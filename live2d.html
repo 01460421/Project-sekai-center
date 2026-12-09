@@ -52,7 +52,9 @@
 .tools .pick{margin-left:0;padding:0;cursor:default}
 .tools .pick select{width:auto;max-width:min(240px,62vw);min-height:40px}
 .tools .btn[aria-pressed="true"]{background:var(--accent-tint);border-color:var(--accent);color:var(--text-strong)}
-.tools.pose,.tools.out{margin-top:var(--space-2)}
+.tools.pose,.tools.out,.tools.rec{margin-top:var(--space-2)}
+.rnote{margin:var(--space-1) 0 0;font-size:12px;line-height:18px;color:var(--text-muted)}
+.tools .btn.on{background:var(--bad,#d33);border-color:transparent;color:#fff}
 /* 手機：舞台矮一點，上下留得出能捲動頁面的空間；清單也矮一點，選了服裝看得到模型 */
 @media (max-width:860px){.stage{height:min(60dvh,560px)}.outfits{max-height:30dvh}}
 </style>
@@ -70,7 +72,7 @@
   <header class="hero">
     <p class="overline">工具・Live2D 檢視器</p>
     <h1>Live2D 檢視器</h1>
-    <p class="sub">角色各套服裝的 Live2D 模型。視線會跟著游標（手機是手指）、頭髮與衣服有物理擺動；滾輪、雙指或「＋／－」縮放，拖曳移動（滑鼠勾著視線跟隨時按住 Shift 拖曳），可以選動作與表情、暫停在某一格，再存成 2x／4x 高解析 PNG（透明、白色或綠幕背景）。</p>
+    <p class="sub">角色各套服裝的 Live2D 模型。視線會跟著游標（手機是手指）、頭髮與衣服有物理擺動；滾輪、雙指或「＋／－」縮放，拖曳移動（滑鼠勾著視線跟隨時按住 Shift 拖曳），可以選動作與表情、暫停在某一格，再存成 2x／4x 高解析 PNG（透明、白色或綠幕背景），或錄成幾秒的 WebM 影片、GIF 動圖。</p>
   </header>
 
   <div class="layout">
@@ -101,6 +103,14 @@
         <label><input type="checkbox" id="crop" checked> 裁掉空白</label>
         <button type="button" class="btn primary" id="png" disabled>存成 PNG</button>
       </div>
+      <!-- 錄影（js/l2drec.js，按了才載）：WebM 用 MediaRecorder 錄畫布；GIF 錄完用 gifenc 編碼。背景照上面「背景」選單 -->
+      <div class="tools rec">
+        <label class="pick">錄成<select id="rfmt"><option value="webm">WebM 影片</option><option value="gif">GIF 動圖</option></select></label>
+        <label class="pick">長度<select id="rsec"><option value="2">2 秒</option><option value="3" selected>3 秒</option><option value="5">5 秒</option><option value="8">8 秒</option></select></label>
+        <label><input type="checkbox" id="rre" checked> 從頭播動作</label>
+        <button type="button" class="btn" id="rec" disabled>錄影</button>
+      </div>
+      <p class="rnote">WebM 適合剪片（Safari 會錄成 MP4）；GIF 最長邊 480px、每秒 15 格，透明背景的 GIF 邊緣會有鋸齒，要去背剪輯建議選綠幕。</p>
     </div>
   </div>
 
@@ -229,7 +239,7 @@ async function show(name) {
     const m = await Live2DModel.from(json, { autoInteract: $('follow').checked, autoUpdate: false });
     if (st.cur !== name) { m.destroy(); return; }
     if (model) { app.stage.removeChild(model); model.destroy(); }
-    model = m; bindParams(m); app.stage.addChild(model); fit(); ['fit', 'png', 'zin', 'zout'].forEach(id => { $(id).disabled = false; });
+    model = m; bindParams(m); app.stage.addChild(model); fit(); ['fit', 'png', 'zin', 'zout', 'rec'].forEach(id => { $(id).disabled = false; });
     model.update(16);   // 暫停中換模型也要先算一格，不然畫面是空的
     fillPose(name);
     $('msg').textContent = label(name) + '（' + name + '）';
@@ -287,6 +297,28 @@ $('png').onclick = () => {
     $('msg').textContent = '已存成 ' + W + '×' + H + ' PNG（' + file + '）';
   }, 'image/png');
   r.resolution = res0; r.resize(w, h); r.render(app.stage);   // toBlob 在呼叫當下就複製好畫面，可以馬上換回來
+};
+/* 錄影：按一下開始、再按一下提前結束；檔名同 PNG（副檔名照實際格式） */
+let recOn = false, recStop = false;
+$('rec').onclick = async () => {
+  if (recOn) { recStop = true; return; }
+  if (!model) return;
+  recOn = true; recStop = false; $('rec').classList.add('on'); $('rec').textContent = '停止';
+  if (paused) $('pause').click();   // 暫停中錄到的會是靜止畫面
+  if ($('rre').checked) $('replay').onclick();
+  const fmt = $('rfmt').value;
+  try {
+    const R = await import('./js/l2drec.js?v=10028615ef');
+    const out = await R.record($('cv'), { fmt, sec: +$('rsec').value, bg: $('bg').value, stop: () => recStop,
+      onTick: n => { $('msg').textContent = '錄影中… 剩 ' + n + ' 秒（再按一次「停止」提前結束）'; }, onStage: t => { $('msg').textContent = t; } });
+    const d = new Date(), ymd = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+    const who = /^\d+$/.test(st.chara) ? NAMES[+st.chara] : '', mo = $('mo').value;
+    const file = [who, label(st.cur), mo ? motionLabel(mo) : '', ymd].filter(Boolean).join('-').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 90) + '.' + out.ext;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(out.blob); a.download = file; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
+    $('msg').textContent = '已存成 ' + out.w + '×' + out.h + ' ' + out.ext.toUpperCase() + '（' + (out.blob.size / 1048576).toFixed(1) + ' MB，' + file + '）';
+  } catch (e) { console.warn(e); $('msg').textContent = '錄影失敗：' + ((e && e.message) || e); }
+  recOn = false; $('rec').classList.remove('on'); $('rec').textContent = '錄影';
 };
 $('mo').onchange = () => setLayer('motion', $('mo').value);
 $('fa').onchange = () => setLayer('facial', $('fa').value);
