@@ -27,7 +27,7 @@ export function pgChartsimMembers() {
       this._csEl = el;
       el.textContent = '模擬器載入中…';
       this.loadSongs(); this._csMusics();
-      import(new URL('/js/chartsim.min.js?v=f10910c363', location.origin).href).then(m => {
+      import(new URL('/js/chartsim.min.js?v=301844b6c2', location.origin).href).then(m => {
         if (this._csEl !== el || !el.isConnected) return;
         el.textContent = '';
         this._cs = m.mountChartSim(el, {
@@ -40,6 +40,7 @@ export function pgChartsimMembers() {
           filler: id => this._csMusics().then(mu => (mu[id] && +mu[id].f) || 0),
           jpTitle: id => (this._csMu && this._csMu[id] && this._csMu[id].t) || '',
           toast: msg => this._toast(msg),
+          team: () => { const x = this.state; return { power: +x.power || 0, skills: [x.leader, x.m1, x.m2, x.m3, x.m4].map(v => +v || 0) }; },   // 計算中心的隊伍（綜合力、隊長與 4 位隊員的技能 %）
           onPlay: () => { if (this._audio && this.state.playAbn) { try { this._audio.pause(); } catch (e) {} this.setState({ playAbn: '' }); } },
           onSong: (id, diff) => { if (this.state.csSong !== id || this.state.csDiff !== diff) this.setState({ csSong: id || 0, csDiff: diff || '' }); },
           start: { id: +this.state.csSong || 0, diff: this.state.csDiff || 'master', text: (this._csPend || {}).text || '', title: (this._csPend || {}).title || '' },
