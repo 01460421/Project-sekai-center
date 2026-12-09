@@ -48,6 +48,7 @@ const BUDGET = [
   ['js/admrate.js', 6, '後台「滿意度」分頁的統計（只有管理員打開那個分頁才載）'],
   ['js/mailset.js', 3, '「我的帳號」的 Email 通知設定（進「我的帳號」才載）'],
   ['js/l2danim.js', 4, 'Live2D 檢視器的動作與表情：動作清單、Unity AnimationClip 解碼、中文名稱（live2d.html 載）'],
+  ['js/mine.min.js', 9, '收藏延伸：卡池 PU 持有對照與結束提醒、卡片劇情／專精綜合力與比較、服裝來源、收集率圓環圖與持卡 JSON、角色串連、抽卡紀錄（js/gx.js 開站後載）'],
   ['js/artdl.js', 2, '卡面下載：fetch→blob 直接存檔、勾選多張打包 ZIP（按了才載；JSZip 從 cdnjs 再延遲載）'],
   ['data/sticker-ja.js', 18, '貼圖製作器的日文台詞索引（打字搜尋才載），日文與羅馬拼音搜尋用'],
   ['sw.js', 6, 'Service worker'],

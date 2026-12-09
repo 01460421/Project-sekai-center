@@ -24,7 +24,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <!-- defer：不擋解析，開機（DOMContentLoaded）前一定跑完 -->
 <script src="./data/stamps.js" defer></script>
-<link rel="preload" href="./js/app.min.js?v=387d7bfee9" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=6420225f31" as="fetch" crossorigin>
 <!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
 <link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
 <link rel="preload" href="/vendor/react-dom.production.min.js?v=35f4f974f4" as="script">
@@ -2265,7 +2265,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
           <sc-if value="{{ homeGachaEmpty }}"><div style="font-size:12px;color:var(--text-3);padding:6px 0">目前沒有進行中的限定卡池。</div></sc-if>
           <div style="display:flex;flex-direction:column;gap:9px">
             <sc-for list="{{ homeGacha }}" as="g" hint-placeholder-count="2">
-              <button type="button" class="gp-card" onClick="{{ onGachaClick }}" data-gid="{{ g.id }}"><span class="gp-b"><span class="gp-tags"><span style="background:{{ g.bg }};color:{{ g.fg }}">{{ g.t }}</span><sc-if value="{{ g.main }}"><span class="gp-m">{{ g.main }}</span></sc-if></span><span class="gp-n">{{ g.n }}</span><sc-if value="{{ g.hasSd }}"><span class="gp-ch"><sc-for list="{{ g.chSd }}" as="c" hint-placeholder-count="3"><span><img src="{{ c.img }}" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" width="128" height="128" style="background:color-mix(in oklab,{{ c.color }} 22%,transparent)">{{ c.n }}</span></sc-for></span></sc-if><span class="gp-r">{{ g.range }}<sc-if value="{{ g.note }}"> · {{ g.note }}</sc-if></span></span><span class="gp-l" style="color:{{ g.leftFg }}">{{ g.left }}</span></button>
+              <button type="button" class="gp-card" onClick="{{ onGachaClick }}" data-gid="{{ g.id }}"><span class="gp-b"><span class="gp-tags"><span style="background:{{ g.bg }};color:{{ g.fg }}">{{ g.t }}</span><sc-if value="{{ g.main }}"><span class="gp-m">{{ g.main }}</span></sc-if><sc-if value="{{ g.own }}"><span class="gp-own">{{ g.own }}</span></sc-if></span><span class="gp-n">{{ g.n }}</span><sc-if value="{{ g.hasSd }}"><span class="gp-ch"><sc-for list="{{ g.chSd }}" as="c" hint-placeholder-count="3"><span><img src="{{ c.img }}" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" width="128" height="128" style="background:color-mix(in oklab,{{ c.color }} 22%,transparent)">{{ c.n }}</span></sc-for></span></sc-if><span class="gp-r">{{ g.range }}<sc-if value="{{ g.note }}"> · {{ g.note }}</sc-if></span></span><span class="gp-l" style="color:{{ g.leftFg }}">{{ g.left }}</span></button>
             </sc-for>
           </div>
         </div>
@@ -2493,7 +2493,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isArt }}">
-    <sc-tpl src="templates/art.html?v=2cd51a6feb"></sc-tpl>
+    <sc-tpl src="templates/art.html?v=2d07a0c38b"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isCardlib }}">
@@ -2812,7 +2812,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   <sc-if value="{{ isWallpaper }}"><sc-tpl src="templates/wallpaper.html?v=6d5911efe9"></sc-tpl></sc-if>
   <!-- ========== 抽卡模擬 ========== -->
   <sc-if value="{{ isGachaSim }}">
-    <sc-tpl src="templates/gacha-sim.html?v=4d7a2cc500"></sc-tpl>
+    <sc-tpl src="templates/gacha-sim.html?v=83751ae433"></sc-tpl>
   </sc-if>
 
   <!-- ========== 收集室（貼圖／稱號圖鑑） ========== -->
@@ -2821,7 +2821,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isDbPage }}">
-    <sc-tpl src="templates/db-page.html?v=83e826513a"></sc-tpl>
+    <sc-tpl src="templates/db-page.html?v=1e0560d848"></sc-tpl>
   </sc-if>
 
   <!-- ========== 小遊戲：猜角色／猜封面（共用引擎 qz） ========== -->
@@ -2851,7 +2851,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 收集率 ========== -->
   <sc-if value="{{ isRate }}">
-    <sc-tpl src="templates/rate.html?v=35ccb9bc20"></sc-tpl>
+    <sc-tpl src="templates/rate.html?v=dd16e02831"></sc-tpl>
   </sc-if>
 
   <!-- ========== 功能介紹／更新紀錄 ========== -->
@@ -3532,6 +3532,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   <sc-if value="{{ gachaInfo.jn }}"><div class="u-fc2" lang="ja">{{ gachaInfo.jn }}</div></sc-if>
   <div class="u-fc2" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px"><sc-if value="{{ gachaInfo.st }}"><span style="padding:2px 10px;border-radius:999px;background:{{ gachaInfo.stBg }};color:{{ gachaInfo.stFg }};font-size:12px;font-weight:800;line-height:1.5">{{ gachaInfo.st }}</span></sc-if><span>{{ gachaInfo.sub }}</span></div>
   <sc-if value="{{ gachaInfo.note }}"><div class="u-fc2" style="white-space:pre-line;line-height:1.65;margin-top:4px">{{ gachaInfo.note }}</div></sc-if>
+  <sc-if value="{{ gachaInfo.own }}"><div class="gi-own">{{ gachaInfo.own }}</div></sc-if>
   <sc-if value="{{ gachaInfo.loading }}"><div class="empty loading">載入 PU 卡…</div></sc-if>
   <sc-if value="{{ gachaInfo.err }}"><div class="empty">{{ gachaInfo.err }}</div></sc-if>
   <sc-if value="{{ gachaInfo.none }}"><div class="empty">查無這期卡池的 master 資料（可能太新，等每天的資料更新）。</div></sc-if>
@@ -3554,6 +3555,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     <button type="button" class="set-btn" onClick="{{ onGachaNext }}" data-p="gachasim">抽卡模擬</button>
     <button type="button" class="set-btn" onClick="{{ onGachaNext }}" data-p="plan">加入存石規劃</button>
     <sc-if value="{{ gachaInfo.hasEv }}"><button type="button" class="set-btn" onClick="{{ onGachaNext }}" data-p="evinfo" data-eid="{{ gachaInfo.eid }}">{{ gachaInfo.evLabel }}</button></sc-if>
+    <sc-if value="{{ gachaInfo.rmd }}"><button type="button" class="set-btn" onClick="{{ onGachaRmd }}" aria-pressed="{{ gachaInfo.rmdOn }}">{{ gachaInfo.rmd }}</button></sc-if><sc-if value="{{ gachaInfo.rmd2 }}"><button type="button" class="set-btn" onClick="{{ onGachaRmd }}" data-k="oshi" aria-pressed="{{ gachaInfo.rmd2On }}">{{ gachaInfo.rmd2 }}</button></sc-if>
   </div>
 </div>
 </sc-if>
@@ -3923,7 +3925,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 </sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=387d7bfee9"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=6420225f31"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>
