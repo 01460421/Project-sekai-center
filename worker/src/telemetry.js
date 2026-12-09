@@ -10,6 +10,9 @@
    - 瀏覽器類別（ua 欄，例如 ios17-safari、android-chrome130）由 Worker 從 User-Agent 推，前端不必多送；
      只留作業系統、瀏覽器與主版本號，完整 UA 不存。錯誤週報（teleweekly.js）拿來看哪種瀏覽器在壞。
    - POST 用 text/plain（sendBeacon 的 Blob）：不觸發 preflight，關分頁那一刻也送得出去。
+   - Web Vitals（k='wv'，js/vitals.js）：每次開站一組 LCP／CLS／INP，msg 存指標名、val 存數值（毫秒；CLS 無單位）。
+     管理員儀表板看中位數與 p75（可分手機／桌機）；GET /t/vitals 公開近 28 天的彙總（說明頁顯示），每 IP 每分鐘最多 20 次、
+     Worker 快取 30 分鐘。只收白名單指標與合理範圍內的數字（LCP／INP 0～60 秒、CLS 0～10）。
 
    表結構由 Worker 自己確保（跟 push.js 一樣，部署用的 token 不一定能跑 D1 遷移），
    sql/019_telemetry.sql 是同一份結構的紀錄。 */
@@ -21,7 +24,10 @@ const MAX_EVENTS = 20;          // 一次最多幾筆
 const MAX_BODY = 8 * 1024;      // 一次最多幾 bytes
 const RATE_N = 30, RATE_MS = 60_000;   // 每個 IP 每分鐘最多幾次 POST
 const PAGE_RE = /^[a-z][a-z0-9_]{0,23}$/;
-const KINDS = new Set(['pv', 'err', 'dat']);
+const KINDS = new Set(['pv', 'err', 'dat', 'wv']);
+/* Web Vitals：指標 → 合理範圍（超出的多半是分頁在背景、量錯，不收） */
+export const VITALS = { LCP: 60000, INP: 60000, CLS: 10 };
+const VITAL_DAYS = 28, VITAL_CAP = 20000, VRATE_N = 20;
 const LANGS = new Set(['zh-TW', 'zh-CN', 'en', 'ja']);
 const BOT_RE = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|discordbot|telegrambot|whatsapp|line-poker|playwright|puppeteer|phantom/i;
 
@@ -41,6 +47,9 @@ export function ensureTeleSchema(db) {
       // 瀏覽器類別欄是後來加的：舊表補一欄（已經有了會報 duplicate column，忽略）
       try { await db.prepare("ALTER TABLE tele_raw ADD COLUMN ua TEXT NOT NULL DEFAULT ''").run(); }
       catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
+      // Web Vitals 的數值欄也是後來加的（k='wv' 才有值）
+      try { await db.prepare('ALTER TABLE tele_raw ADD COLUMN val REAL').run(); }
+      catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
     })().catch(e => { _schema = null; throw e; });
   }
   return _schema;
@@ -56,15 +65,15 @@ async function visitorHash(secret, ip, ua, day) {
   return [...new Uint8Array(buf)].slice(0, 6).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-const _rate = new Map();
-function rateOk(ip, now) {
-  if (_rate.size > 5000) _rate.clear();
-  const r = _rate.get(ip);
-  if (!r || now - r.t0 > RATE_MS) { _rate.set(ip, { t0: now, n: 1 }); return true; }
+const _rate = new Map(), _vrate = new Map();
+function rateOk(ip, now, map = _rate, max = RATE_N) {
+  if (map.size > 5000) map.clear();
+  const r = map.get(ip);
+  if (!r || now - r.t0 > RATE_MS) { map.set(ip, { t0: now, n: 1 }); return true; }
   r.n++;
-  return r.n <= RATE_N;
+  return r.n <= max;
 }
-export function _resetRate() { _rate.clear(); }
+export function _resetRate() { _rate.clear(); _vrate.clear(); _vcache = null; }
 
 /* 瀏覽器類別：作業系統＋瀏覽器＋主版本號，例如 ios17-safari、android-chrome130、win-edge131、mac-app。
    iOS 上每個瀏覽器都是 WebKit，真正決定行為的是 iOS 版本，所以 iOS 記系統版本、其他記瀏覽器版本。
@@ -116,6 +125,11 @@ function cleanEvent(e, env) {
   const lang = LANGS.has(e.l) ? e.l : '';
   const srv = e.s === 'jp' ? 'jp' : e.s === 'tw' ? 'tw' : '';
   const ver = /^[a-z0-9]{1,12}$/i.test(String(e.v || '')) ? String(e.v) : '';
+  if (k === 'wv') {   // Web Vitals：指標名＋數值，數值要在合理範圍
+    const n = String(e.n || ''), x = Number(e.x);
+    if (!Object.prototype.hasOwnProperty.call(VITALS, n) || !Number.isFinite(x) || x < 0 || x > VITALS[n]) return null;
+    return { k, page, dev, ref: '', lang, srv, msg: n, ver, val: n === 'CLS' ? Math.round(x * 10000) / 10000 : Math.round(x) };
+  }
   let msg = '';
   if (k !== 'pv') {
     msg = String(e.m || '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, 200);
@@ -124,8 +138,44 @@ function cleanEvent(e, env) {
   return { k, page, dev, ref: k === 'pv' ? refHost(e.r, env) : '', lang, srv, msg, ver };
 }
 
+/* 百分位數（最近排名法：p 落在哪一筆就取那一筆，不內插）。xs 要先排好 */
+export function pct(xs, p) {
+  if (!xs.length) return null;
+  return xs[Math.min(xs.length - 1, Math.max(0, Math.ceil(p * xs.length) - 1))];
+}
+/* Web Vitals 彙總：{ LCP: { n, p50, p75, good, m: {n,p50,p75}, d: {...} }, CLS: …, INP: … }。
+   good＝達到 Google 的「良好」門檻（LCP ≤ 2.5 秒、CLS ≤ 0.1、INP ≤ 200 毫秒）的比例。每個指標最多看最近 2 萬筆 */
+const GOOD = { LCP: 2500, CLS: 0.1, INP: 200 };
+export async function vitalsReport(db, days) {
+  await ensureTeleSchema(db);
+  const since = Math.floor(Date.now() / 1000) - Math.max(1, Math.min(90, Number(days) || VITAL_DAYS)) * 86400;
+  const out = {};
+  for (const n of Object.keys(VITALS)) {
+    const rows = (await db.prepare("SELECT dev, val FROM tele_raw WHERE k='wv' AND msg=? AND t >= ? AND val IS NOT NULL ORDER BY t DESC LIMIT ?").bind(n, since, VITAL_CAP).all()).results || [];
+    const sum = list => { const xs = list.map(r => Number(r.val)).filter(Number.isFinite).sort((a, b) => a - b); return { n: xs.length, p50: pct(xs, 0.5), p75: pct(xs, 0.75), good: xs.length ? Math.round(xs.filter(x => x <= GOOD[n]).length / xs.length * 1000) / 10 : null }; };
+    out[n] = Object.assign(sum(rows), { m: sum(rows.filter(r => r.dev === 'm')), d: sum(rows.filter(r => r.dev === 'd')) });
+  }
+  return out;
+}
+let _vcache = null;   // 公開彙總：Worker 實例內快取 30 分鐘（另外交給 Cloudflare 邊緣快取）
+async function publicVitals(req, env, h) {
+  const ip = req.headers.get('CF-Connecting-IP') || '0.0.0.0', now = Date.now();
+  if (!rateOk(ip, now, _vrate, VRATE_N)) return new Response(JSON.stringify({ error: 'rate' }), { status: 429, headers: { ...h, 'content-type': 'application/json', 'retry-after': '60' } });
+  if (!env.DB) return new Response(JSON.stringify({ days: VITAL_DAYS, metrics: null }), { status: 200, headers: { ...h, 'content-type': 'application/json' } });
+  if (!_vcache || now - _vcache.at > 30 * 60e3) {
+    try { _vcache = { at: now, body: JSON.stringify({ days: VITAL_DAYS, at: Math.floor(now / 1000), good: GOOD, metrics: await vitalsReport(env.DB, VITAL_DAYS) }) }; }
+    catch (e) { return new Response(JSON.stringify({ error: 'db' }), { status: 503, headers: { ...h, 'content-type': 'application/json' } }); }
+  }
+  return new Response(_vcache.body, { status: 200, headers: { ...h, 'content-type': 'application/json', 'cache-control': 'public, max-age=1800' } });
+}
+
 export async function handleTelemetry(req, env, url) {
   const h = { ...corsHeaders(req, env), 'cache-control': 'no-store' };
+  if (url && url.pathname === '/t/vitals') {
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...h, 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-max-age': '86400' } });
+    if (req.method !== 'GET') return new Response(null, { status: 405, headers: h });
+    return publicVitals(req, env, h);
+  }
   if (req.method === 'OPTIONS') {
     h['access-control-allow-methods'] = 'POST, OPTIONS';
     h['access-control-allow-headers'] = 'Content-Type';
@@ -158,8 +208,8 @@ export async function handleTelemetry(req, env, url) {
     await ensureTeleSchema(env.DB);
     const t = Math.floor(now / 1000);
     await env.DB.batch(rows.map(r => env.DB.prepare(
-      'INSERT INTO tele_raw (t, day, k, page, dev, ref, lang, srv, vh, msg, ver, ua) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-      .bind(t, day, r.k, r.page, r.dev, r.ref, r.lang, r.srv, vh, r.msg, r.ver, uc)));
+      'INSERT INTO tele_raw (t, day, k, page, dev, ref, lang, srv, vh, msg, ver, ua, val) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(t, day, r.k, r.page, r.dev, r.ref, r.lang, r.srv, vh, r.msg, r.ver, uc, r.val == null ? null : r.val)));
   } catch (e) {
     console.error('telemetry insert', e && e.message);
   }
@@ -167,9 +217,10 @@ export async function handleTelemetry(req, env, url) {
 }
 
 /* 管理員儀表板用的彙總（admin.js 已驗過身分）。days 1～90，預設 30。 */
-export async function teleReport(db, days) {
+export async function teleReport(db, days, ver) {
   await ensureTeleSchema(db);
   const d = Math.max(1, Math.min(90, Number(days) || 30));
+  const vf = /^[a-z0-9]{1,12}$/i.test(String(ver || '')) ? String(ver) : '';   // 錯誤清單只看某一版（版本戳）
   const since = Math.floor(Date.now() / 1000) - d * 86400;
   const all = async (sql, ...a) => ((await db.prepare(sql).bind(...a).all()).results || []);
   const n = v => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
@@ -179,9 +230,13 @@ export async function teleReport(db, days) {
   const dim = async (col, lim) => (await all(`SELECT ${col} AS v, COUNT(*) AS n, COUNT(DISTINCT vh) AS u FROM tele_raw
       WHERE k='pv' AND t >= ? AND ${col} <> '' GROUP BY ${col} ORDER BY n DESC LIMIT ?`, since, lim || 20))
     .map(r => ({ v: r.v, n: n(r.n), u: n(r.u) }));
-  const errors = (await all(`SELECT k, msg, page, ver, COUNT(*) AS n, MAX(t) AS last FROM tele_raw
-      WHERE k IN ('err','dat') AND t >= ? GROUP BY k, msg, page, ver ORDER BY n DESC LIMIT 60`, since))
-    .map(r => ({ k: r.k, msg: r.msg, page: r.page, ver: r.ver, n: n(r.n), last: n(r.last) }));
+  const errors = (await all(`SELECT k, msg, page, ver, COUNT(*) AS n, MAX(t) AS last, GROUP_CONCAT(DISTINCT ua) AS uas FROM tele_raw
+      WHERE k IN ('err','dat') AND t >= ? ${vf ? 'AND ver = ?' : ''} GROUP BY k, msg, page, ver ORDER BY n DESC LIMIT 60`, ...(vf ? [since, vf] : [since])))
+    .map(r => ({ k: r.k, msg: r.msg, page: r.page, ver: r.ver, n: n(r.n), last: n(r.last), ua: String(r.uas || '').split(',').filter(Boolean).slice(0, 4) }));
+  // 有哪些版本出過錯（新的在前）：後台的版本篩選
+  const vers = (await all(`SELECT ver AS v, COUNT(*) AS n, MIN(t) AS first, MAX(t) AS last FROM tele_raw
+      WHERE k IN ('err','dat') AND t >= ? AND ver <> '' GROUP BY ver ORDER BY last DESC LIMIT 30`, since))
+    .map(r => ({ v: r.v, n: n(r.n), first: n(r.first), last: n(r.last) }));
   const today = dayKey();
   const tot = daily.reduce((a, r) => ({ views: a.views + r.views, errs: a.errs + r.errs, dats: a.dats + r.dats }), { views: 0, errs: 0, dats: 0 });
   const uniq = n(((await all('SELECT COUNT(DISTINCT day || vh) AS u FROM tele_raw WHERE k=\'pv\' AND t >= ?', since))[0] || {}).u);
@@ -189,7 +244,7 @@ export async function teleReport(db, days) {
   return {
     days: d, today: td, totals: { ...tot, uniq },   // uniq 是「每日不重複訪客」的加總（跨日無法辨識同一人）
     daily, pages: await dim('page', 60), devices: await dim('dev', 3), refs: await dim('ref', 25), langs: await dim('lang', 4), srv: await dim('srv', 2),
-    errors,
+    errors, ver: vf, vers, vitals: await vitalsReport(db, d),
   };
 }
 

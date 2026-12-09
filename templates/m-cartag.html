@@ -1,0 +1,33 @@
+<!-- 私車排班：標籤盤管理（僅管理員）：從殼層 app.html 搬出來（首屏用不到），打開時才畫；js/gx.js 開站閒下來後先抓好。
+     值與處理函式照舊在 js/app.js 的 renderVals。 -->
+<div onClick="{{ onCarTagMgr }}" style="position:fixed;inset:0;z-index:76;background:rgba(10,14,28,.45);backdrop-filter:blur(6px);animation:fadeIn .3s ease"></div>
+<div class="modal" role="dialog" aria-label="標記管理" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min(480px,calc(100vw - 28px));max-height:86vh;overflow-y:auto;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-lg);animation:popCenter .32s cubic-bezier(.34,1.45,.44,1);box-sizing:border-box">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px">
+    <span class="u-ffc0">標記管理</span>
+    <button type="button" onClick="{{ onCarTagMgr }}" aria-label="關閉" style="width:30px;height:30px;flex:none;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:14px;cursor:pointer">✕</button>
+  </div>
+  <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-bottom:12px">這一車的標籤盤（最多 30 個）。點一個標籤編輯；刪掉的標籤，已經貼出去的也會一起消失。</div>
+  <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px">
+    <sc-for list="{{ carTmList }}" as="t"><button type="button" class="car-tag" onClick="{{ onCarTmPick }}" data-id="{{ t.id }}" title="{{ t.vis }}" style="height:26px;padding:0 11px;background:{{ t.bg }};color:{{ t.fg }};box-shadow:0 0 0 2px {{ t.bd }}">{{ t.label }}</button></sc-for>
+    <sc-if value="{{ carTmCanAdd }}"><button type="button" onClick="{{ onCarTmNew }}" class="car-mini" style="height:26px">＋ 新增</button></sc-if>
+  </div>
+  <sc-if value="{{ carTmForm }}">
+    <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:9px">
+      <div style="display:flex;align-items:center;gap:8px"><span class="u-fc5">預覽</span><span class="car-tag" style="cursor:default;background:{{ carTmPrevBg }};color:{{ carTmPrevFg }}">{{ carTmPrev }}</span></div>
+      <input class="car-in" maxlength="6" placeholder="標籤名稱（最多 6 字）" value="{{ carTmLabel }}" onInput="{{ onField }}" data-k="carTmLabel">
+      <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+        <sc-for list="{{ carTmColors }}" as="c"><button type="button" onClick="{{ onCarTmColor }}" data-v="{{ c.v }}" aria-label="{{ c.v }}" style="width:24px;height:24px;border-radius:50%;border:2px solid {{ c.bd }};background:{{ c.v }};cursor:pointer;padding:0"></button></sc-for>
+        <input type="color" value="{{ carTmColor }}" onInput="{{ onField }}" data-k="carTmColor" aria-label="自訂顏色" style="width:34px;height:26px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card);padding:0;cursor:pointer">
+      </div>
+      <select value="{{ carTmVis }}" onChange="{{ onField }}" data-k="carTmVis" aria-label="可見度" style="padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:13px;min-height:40px;outline:none">
+        <option value="all">全員可見</option><option value="admin">僅管理員可見</option>
+      </select>
+      <textarea maxlength="100" placeholder="預設說明（選填）" value="{{ carTmDetail }}" onInput="{{ onField }}" data-k="carTmDetail" class="car-in" style="min-height:54px;resize:vertical"></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" onClick="{{ onCarTmSave }}" class="car-mini pri" style="padding:8px 18px">{{ carTmSaveBtn }}</button>
+        <sc-if value="{{ carTmIsEdit }}"><button type="button" onClick="{{ onCarTmDel }}" class="car-mini" style="padding:8px 16px;color:var(--bad)">刪除</button></sc-if>
+        <button type="button" onClick="{{ onCarTmCancel }}" class="car-mini" style="padding:8px 16px">取消</button>
+      </div>
+    </div>
+  </sc-if>
+</div>
