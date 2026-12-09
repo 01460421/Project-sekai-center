@@ -59,6 +59,7 @@ const BUDGET = [
   ['js/admrate.js', 6, '後台「滿意度」分頁的統計（只有管理員打開那個分頁才載）'],
   ['js/mailset.js', 3, '「我的帳號」的 Email 通知設定（進「我的帳號」才載）'],
   ['js/l2danim.js', 4, 'Live2D 檢視器的動作與表情：動作清單、Unity AnimationClip 解碼、中文名稱（live2d.html 載）'],
+  ['js/mine.min.js', 9, '收藏延伸：卡池 PU 持有對照與結束提醒、卡片劇情／專精綜合力與比較、服裝來源、收集率圓環圖與持卡 JSON、角色串連、抽卡紀錄（js/gx.js 開站後載）'],
   ['js/l2dclip.js', 3, 'Live2D 動作解碼（CRC32、Unity AnimationClip、曲線求值、動作檔快取）：Live2D 檢視器（js/l2danim.js）與桌寵（js/pet.js）共用'],
   ['js/offdex.js', 8, '離線使用面板：哪些頁離線能開、「下載整個圖鑑」（隱藏 iframe＋sw.js 的 DEX 快取）（按了才載）'],
   ['js/swup.js', 3, '有新版本時底部浮出「點一下重新整理」（js/gx.js 開站後載；sw.js 的 BUILD 換了才會出現）'],

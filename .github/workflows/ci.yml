@@ -39,6 +39,8 @@ jobs:
         run: node worker/test/lyrics.mjs && node worker/test/secrets.mjs && node worker/test/asrjob.mjs && node worker/test/ytinst.mjs && node worker/test/survey.mjs && node worker/test/rate.mjs && node worker/test/lyricsfix.mjs && node worker/test/supportbot.mjs && node worker/test/tr.mjs
       - name: 排名代理「最後一份好資料」
         run: node worker/test/stale.mjs
+      - name: Worker 的卡池訂閱篩選（卡池詳情的「結束前提醒我」gid、「只提醒推角的池」ch）
+        run: node worker/test/watchgacha.mjs
       - name: 後台系統健康（ok 判斷、migration 偵測、金鑰只回有無；D1 用 node:sqlite 模擬）
         run: node worker/test/health.mjs
       - name: Email 通知（Gmail API／Resend 選擇、RFC 2822 與標題編碼、驗證與退訂連結、不重寄；D1 用 node:sqlite 模擬、Google 用假 fetch）

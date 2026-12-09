@@ -5746,6 +5746,16 @@ class Component extends DCLogic {
     this._own = o;
     return o;
   }
+  /* 卡面下載的網址與檔名（「角色-中文卡名-特訓前後-卡號.png」）：日服模式的卡名也換成台服中文卡名（台服還沒有的才用日文）；記在 _artMeta 給打包用 */
+  artMeta(c, nOf) {
+    const M = this._artMeta = this._artMeta || {}; if (M[c[0]]) return M[c[0]];
+    const A = this.ASSET, abn = c[8], trained = (c[2] === 3 || c[2] === 4);
+    const tw = this.SRV === 'jp' && (this.state.rateCards || []).find(x => x[0] === c[0]), nm = (tw && tw[7]) || c[7], ch = this.charShort(c[1]) || nOf[c[1]] || '';
+    const fn = t => [ch, nm, t, c[0]].join('-').replace(/[\\/:*?"<>|\s]+/g, '_') + '.png';
+    return (M[c[0]] = { ch,
+      card: [[A + '/character/member/' + abn + '/card_normal.png', fn('特訓前')]].concat(trained ? [[A + '/character/member/' + abn + '/card_after_training.png', fn('特訓後')]] : []),
+      cut: [[A + '/character/member_cutout/' + abn + '/normal.png', fn('去背立繪' + (trained ? '特訓前' : ''))]].concat(trained ? [[A + '/character/member_cutout/' + abn + '/after_training.png', fn('去背立繪特訓後')]] : []) });
+  }
   // 只有 ★3/★4 有花後圖，★1/★2/生日 一律 normal（實測 after_training 為 404）
   cardImg(abn, rarity) {
     return this.ASSET + '/thumbnail/chara/' + abn + '_' + (rarity === 3 || rarity === 4 ? 'after_training' : 'normal') + '.webp';
@@ -6606,7 +6616,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=b511e7ae72').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=5c5bba37d8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=805c3eea1c').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=5c5bba37d8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -9752,6 +9762,7 @@ class Component extends DCLogic {
         /* 排序：預設新→舊（跟卡片圖鑑、卡片技能庫一樣）。台服用 cards-extra 的釋出日；日服或釋出日還沒載到時用卡片編號（兩服的編號大致照推出順序） */
         const relX = (!jp && s.cardX && s.cardX.extra) || null, relOf = c => (relX && relX[c[0]] ? relX[c[0]][1] : 0) || 0;
         rows.sort(s.artSort === 'old' ? (a, b) => (relOf(a) - relOf(b)) || (a[0] - b[0]) : (a, b) => (relOf(b) - relOf(a)) || (b[0] - a[0]));
+        this._artAll = { rows, nOf, byCh: ch !== 'all' ? cards.filter(c => String(c[1]) === ch && (jp || futOn || !this.cardFut(c[0]))) : null };   // 「全選目前篩選／這個角色」（onArtAct）
         const nFut = jp ? 0 : cards.filter(c => this.cardFut(c[0])).length;
         const per = 48;
         const pages = Math.max(1, Math.ceil(rows.length / per));
@@ -9799,13 +9810,10 @@ class Component extends DCLogic {
           ...(() => { const n = Object.keys(s.artSel || {}).length, k = s.artKinds || 'card';
             return { artSelN: n, artHasSel: n > 0, artSelLabel: n ? '已選 {0} 張'.replace('{0}', n) : '勾選卡片左上角，可一次打包下載', artBusy: s.artBusy || '',
               artZipLabel: s.artBusy || (n ? '下載選取的 {0} 張（ZIP）'.replace('{0}', n) : '下載選取（ZIP）'), artZipOp: n && !s.artBusy ? '1' : '.5',
+              artFltLabel: this.fmt('全選目前篩選（{0} 張）', this._artAll.rows.length), artChrLabel: this._artAll.byCh ? this.fmt('全選{0}的全部卡（{1} 張）', this.charShort(+ch) || nOf[ch] || '', this._artAll.byCh.length) : '',
               artKinds: k, artKindOpts: [['card', '原圖（特訓前＋後）'], ['normal', '只要特訓前原圖'], ['all', '原圖＋去背立繪']].map(([v, n]) => ({ v, n })) }; })(),
           artRows: rows.slice(0, pg * per).map(c => {   // 「再顯示」往下接（同卡片圖鑑、卡片技能庫）
-            const abn = c[8], trained = (c[2] === 3 || c[2] === 4);
-            const fn = t => [nOf[c[1]] || '', c[7], t, c[0]].join('-').replace(/[\\/:*?"<>|\s]+/g, '_') + '.png';   // 角色-卡名-特訓前後-卡號.png
-            const meta = (this._artMeta = this._artMeta || {})[c[0]] = {
-              card: [[A + '/character/member/' + abn + '/card_normal.png', fn('特訓前')]].concat(trained ? [[A + '/character/member/' + abn + '/card_after_training.png', fn('特訓後')]] : []),
-              cut: [[A + '/character/member_cutout/' + abn + '/normal.png', fn('去背立繪' + (trained ? '特訓前' : ''))]].concat(trained ? [[A + '/character/member_cutout/' + abn + '/after_training.png', fn('去背立繪特訓後')]] : []) };
+            const abn = c[8], trained = (c[2] === 3 || c[2] === 4), meta = this.artMeta(c, nOf);
             return {
               sel: !!(s.artSel || {})[c[0]], fN: meta.card[0][1], fT: trained ? meta.card[1][1] : '', fC: meta.cut[0][1], fCT: trained ? meta.cut[1][1] : '',
               id: c[0], name: c[7], chara: nOf[c[1]] || '',
@@ -11479,11 +11487,13 @@ class Component extends DCLogic {
         const act = e.currentTarget.dataset.act, s = this.state;
         if (act === 'none') return this.setState({ artSel: {} });
         if (act === 'all') { const sel = Object.assign({}, s.artSel); document.querySelectorAll('#artGrid [data-id]').forEach(x => { sel[+x.dataset.id] = true; }); return this.setState({ artSel: sel }); }
+        if (act === 'flt' || act === 'chr') { const A = this._artAll || {}, L = (act === 'chr' ? A.byCh : A.rows) || [], sel = Object.assign({}, s.artSel); L.forEach(c => { this.artMeta(c, A.nOf || {}); sel[c[0]] = true; }); return this.setState({ artSel: sel }); }
         if (act !== 'zip' || s.artBusy) return;
         const ids = Object.keys(s.artSel || {}), k = s.artKinds || 'card', M = this._artMeta || {};
         const items = [].concat(...ids.map(id => { const m = M[id]; if (!m) return []; return k === 'normal' ? m.card.slice(0, 1) : k === 'all' ? m.card.concat(m.cut) : m.card; }));
         if (!items.length) { this._toast('先勾選要下載的卡'); return; }
-        const d = new Date(), zip = 'SEKAI-cards-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-' + ids.length + '.zip';
+        const d = new Date(), chs = [...new Set(ids.map(id => (M[id] || {}).ch).filter(Boolean))];   // ZIP 檔名：只有一位角色就寫角色名
+        const zip = ['SEKAI卡面', chs.length === 1 ? chs[0] : '', d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'), ids.length + '張'].filter(Boolean).join('-').replace(/[\\/:*?"<>|\s]+/g, '_') + '.zip';
         this.setState({ artBusy: '準備中…' });
         import(new URL('/js/artdl.js?v=7b129625d1', location.origin).href)
           .then(m => m.many(items, zip, (n, all) => this.setState({ artBusy: '下載中 {0} / {1}…'.replace('{0}', n).replace('{1}', all) })))
