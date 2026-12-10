@@ -250,6 +250,7 @@ function resume() {
 /* ---------- 掛上 ---------- */
 function run() {
   t = 0;
+  if (document.documentElement.classList.contains('cs-gaming')) return;   // 譜面模擬器全螢幕／遊玩中（html.cs-gaming）網站介面都藏起來了：先不掃，離開時 DOM 變動會再叫一次
   if (!APP || !APP.state) return;
   try { if (APP.state.page === 'gacha') gpick(); } catch (e) {}
   try { charBlock(); } catch (e) {}
@@ -278,6 +279,6 @@ export function mount(app) {
   new MutationObserver(recs => {
     for (const r of recs) { const n = r.target; if (n.nodeType === 1 && n.closest && n.closest('.gd-box,.gd-ch')) continue; soon(); return; }
   }).observe(document.body, { childList: true, subtree: true });
-  setInterval(() => { try { record(); } catch (e) {} }, 2000);
+  setInterval(() => { if (document.documentElement.classList.contains('cs-gaming')) return; try { record(); } catch (e) {} }, 2000);
   soon();
 }

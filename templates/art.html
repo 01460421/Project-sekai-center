@@ -57,7 +57,7 @@
             <img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:100%;height:100%;object-fit:cover;display:block">
             <!-- 勾選後可一次打包下載 -->
             <label class="art-pick" title="勾選，一次打包下載" style="position:absolute;top:0;left:0;display:flex;align-items:center;justify-content:center;width:44px;height:44px;cursor:pointer"><input type="checkbox" checked="{{ c.sel }}" onChange="{{ onArtSel }}" data-id="{{ c.id }}" aria-label="勾選 {{ c.name }}" style="width:20px;height:20px;margin:0;accent-color:var(--cta);cursor:pointer;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))"></label>
-            <div style="position:absolute;top:5px;right:5px;padding:2px 6px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800"><sc-if value="{{ c.rarBd }}"><img class="rar-bd" src="{{ c.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ c.rarRest }}</sc-if><sc-if value="{{ !c.rarBd }}">{{ c.rar }}</sc-if></div>
+            <div style="position:absolute;top:5px;right:5px;padding:2px 6px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800"><sc-if value="{{ c.rarBd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ c.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ c.rarRest }}</sc-if><sc-if value="{{ !c.rarBd }}">{{ c.rar }}</sc-if></div>
             <sc-if value="{{ c.fut }}"><span class="db-fut">台服未上線</span></sc-if>
           </div>
           <div style="padding:7px 9px 9px">

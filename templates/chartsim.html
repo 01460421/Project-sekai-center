@@ -20,7 +20,8 @@
 .cs-stagecol{display:grid;gap:8px;min-width:0}
 .cs-stage{position:relative;border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;background:#070b1c;box-shadow:var(--sh-xs);outline:0;--cs-dens:#5ec9f2}
 .cs-stage:focus-visible{box-shadow:0 0 0 3px var(--focus)}
-.cs-cv{display:block;width:100%;height:clamp(340px,calc(100vh - 250px),800px);touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none}
+.cs-bgc{position:absolute;left:0;top:0;display:block;pointer-events:none}
+.cs-cv{position:relative;display:block;width:100%;height:clamp(340px,calc(100vh - 250px),800px);touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none}
 .cs-big{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;border:2px solid rgba(255,255,255,.75);background:rgba(8,14,34,.55);color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .cs-big svg{width:34px;height:34px;margin-left:4px}
 .cs-big[hidden]{display:none}
@@ -97,6 +98,7 @@
 /* 全螢幕外殼／遊玩層（js/chartsim.js 的 shellEnter）：掛在 body 下蓋滿畫面，網站其他介面隱藏、捲動與縮放鎖住 */
 html.cs-gaming,html.cs-gaming body{overflow:hidden!important;overscroll-behavior:none!important;touch-action:none;height:100%}
 html.cs-gaming body>*:not(.csg-layer){visibility:hidden!important}
+html.cs-gaming body>*:not(.csg-layer),html.cs-gaming body>*:not(.csg-layer) *{animation-play-state:paused!important}
 .csg-layer{--sat:var(--csg-sat,env(safe-area-inset-top,0px));--sar:var(--csg-sar,env(safe-area-inset-right,0px));--sab:var(--csg-sab,env(safe-area-inset-bottom,0px));--sal:var(--csg-sal,env(safe-area-inset-left,0px));position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:2147483600;background:#000;visibility:visible!important;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 .csg-layer:fullscreen{width:100%;height:100%}
 .csg-safe{position:absolute;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:var(--sat) var(--sar) var(--sab) var(--sal)}
@@ -171,18 +173,20 @@ html.cs-gaming body>*:not(.csg-layer){visibility:hidden!important}
   </style>
   <div class="u-a3 cs-page">
     <div ref="{{ csRef }}" class="cs-mount" style="min-height:60vh"></div>
+    <p class="mk-note cs-disc">本模擬器為粉絲製作的練習工具，與 SEGA／Colorful Palette 無關；數值與判定為近似。</p>
     <details class="mk-note cs-help">
       <summary>說明：模擬怎麼算、哪些地方跟遊戲不同</summary>
       <ul>
         <li>譜面直接讀官方譜面檔（SUS），跟「譜面預覽產生器」用同一套解析：一般、金色、Flick（方向）、Trace、長押與中繼點、曲線長押、Guide、隱形中繼、BPM 變化與 hi-speed 變速都照譜面畫。</li>
         <li>音樂與譜面的對齊照 musics.json 的開頭留白（fillerSec）；聽起來早或晚時用「音效」分頁的延遲校正（有校正小工具）。</li>
         <li>變速播放用瀏覽器內建的保持音高，0.25 倍時音質會變粗；沒有音源的歌（或自己上傳的 SUS）用譜面時鐘，可開節拍器。</li>
-        <li>遊玩模式（關掉自動演奏再按播放）：全螢幕、手指可十指同時按，觸點換算預設用整個螢幕寬平均分 12 軌；按下的瞬間就判定（用觸控事件自己的時間），開始、重來、繼續前會倒數 3 秒。電腦可用鍵盤（預設 Q 到 ] 一排 12 鍵）或滑鼠。</li>
+        <li>遊玩模式（關掉自動演奏再按播放）：全螢幕、手指可十指同時按，軌道在判定線上拉到接近全寬、手指按在畫面上哪一軌就是哪一軌（判定線附近一條有高度的判定帶才收觸點）；按下的瞬間就判定（用觸控事件自己的時間），開始、重來、繼續前會倒數 3 秒。電腦可用鍵盤（預設 Q 到 ] 一排 12 鍵）或滑鼠。</li>
         <li>判定寬鬆度：「遊戲標準」照音符種類分開、早晚不對稱（以 60fps 幀數換算：一般點擊 Perfect ±2.5 幀≈41.7ms、Great ±5、Good ±6.5、Bad ±7.5；關鍵點擊 Perfect ±3.3；Flick 早 2.5／晚 4 幀起；長押終點與 Trace 較寬），數值取自社群整理、屬近似；「寬鬆」Perfect／Great／Good／Bad ±60／100／130／160ms、「更寬鬆」±75／120／150／180ms（Flick、Trace、長押終點再寬 20%）；也可自訂 Perfect 窗。太早按（在 Bad 窗之前）不吃音符也不算 Miss，過了最後的窗才算 Miss。準確率以 Perfect 100%、Great 75%、Good 50%、Bad 25% 計。</li>
-        <li>設定分類比照遊戲 LIVE 設定的習慣（音符速度 1.0–12.0、時機調整、音量……），時機調整的單位用毫秒（遊戲的單位未公開，近似）；畫面、音符、特效與介面全是本站自己畫的，只有「一般藍、關鍵金、Flick 粉紅、長押綠」這種配色慣例與 HUD 位置比照玩家熟悉的樣子。</li>
+        <li>設定分類比照遊戲 LIVE 設定的習慣（音符速度 1.0–12.0、時機調整、音量……），時機調整的單位用毫秒（遊戲的單位未公開，近似）；音符素材選「遊戲素材」（預設）時，音符、Flick 箭頭、中繼點與 Trace 菱形、長押顏色與預設背景用遊戲解包圖；軌道、判定線、特效與介面是本站自己畫的。選「本站自繪」則全部自繪（四套主題）。</li>
+        <li>「遊戲配置」（預設開，在「進階」分頁）：版面數值照遊戲畫面——判定線在畫面高 79%、軌道頂端貼齊上緣、透視收斂點在上緣外、12 軌在判定線上總寬約畫面寬 79%（16:9）、每 2 軌一條軌道線、兩側有外框；combo 在軌道右側約 41% 高、判定字在畫面中央偏下、分數左上、血量右上。數值取自社群重現的 pjsekai 引擎（MIT 授權）量測，屬近似；比 16:9 窄的畫面（直拿手機）只把軌道寬度縮到放得下。關掉就能自己調軌道寬度、透視、判定線與頂端。</li>
         <li>分數：floor(綜合力 × 4 × Σ[音符權重 × combo 加成 × 等級係數 × 判定係數 × (1 ＋ 技能%)] ÷ Σ音符權重)。音符權重一般 1、關鍵 2、Flick 1、關鍵 Flick 3、長押頭尾 1（關鍵 2）、中繼點與 Trace 0.1（關鍵 0.2）、長押每半拍的隱藏判定 0.1；combo 1–99 ×1.00、每 100 加 0.01、1000 以上 ×1.10；等級係數 1 ＋ (等級 − 5) × 0.005。這組數字是拿官方譜面反推計算中心用的 music_metas 對出來的（全 Perfect 時跟計算中心的分數一致），不是官方公開的。判定係數 Perfect 1.0、Great 0.9、Good 0.5、Bad 0.25，技能每段 5 秒（第 6 段隊長），血量與扣血量、評級線都是近似。</li>
         <li>分數條是自動演奏的示意（判定數 ÷ 總 Notes × 100 萬），不是遊戲的實際算分。</li>
-        <li>所有畫面、音效都是本站自己畫、自己合成的，沒有使用遊戲的圖片或音效。譜面資料 © SEGA / Colorful Palette / Crypton Future Media。</li>
+        <li>遊戲素材在播放時才從解包站（sekai.best，連不上換鏡像）讀取，不存放在本站；載不到時自動改用本站自繪。打擊音預設也是遊戲音效（一般音符照判定分 Perfect／Great／Good 聲，金色、Flick、中繼點、Trace、長押持續音各用遊戲的檔），載到之前先用本站合成音；音色也可改回本站合成的五種。譜面資料與遊戲素材 © SEGA / Colorful Palette / Crypton Future Media。</li>
       </ul>
     </details>
   </div>

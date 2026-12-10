@@ -48,7 +48,7 @@
           <div class="wp-scroll" tabindex="0"><div class="wp-grid" style="grid-template-columns:minmax(76px,1.3fr) repeat(4,minmax(50px,1fr))">
             <div class="wp-gh">主隊</div><div class="wp-gh">活動卡</div><div class="wp-gh">角色</div><div class="wp-gh">稀有度×專精</div><div class="wp-gh">小計</div>
             <sc-for list="{{ wpMainRows }}" as="r" hint-placeholder-count="5">
-              <div class="wp-gc l">{{ r.ch }}</div><div class="wp-gc">{{ r.feat }}</div><div class="wp-gc">{{ r.char }}</div><div class="wp-gc"><sc-if value="{{ r.rarBd }}"><img class="rar-bd" src="{{ r.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ r.rarRest }}</sc-if><sc-if value="{{ !r.rarBd }}">{{ r.rar }}</sc-if><small>{{ r.mr }}</small></div><div class="wp-gc b">{{ r.sum }}</div>
+              <div class="wp-gc l">{{ r.ch }}</div><div class="wp-gc">{{ r.feat }}</div><div class="wp-gc">{{ r.char }}</div><div class="wp-gc"><sc-if value="{{ r.rarBd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ r.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ r.rarRest }}</sc-if><sc-if value="{{ !r.rarBd }}">{{ r.rar }}</sc-if><small>{{ r.mr }}</small></div><div class="wp-gc b">{{ r.sum }}</div>
             </sc-for>
           </div></div>
           <div class="wp-fin">
@@ -74,7 +74,7 @@
           <details class="mt-fold" open="{{ isDesktop }}"><summary><span>後排 25 張明細</span></summary>
           <div class="wp-sup">
             <sc-for list="{{ wpSupList }}" as="r" hint-placeholder-count="25">
-              <div class="wp-sc"><i>{{ r.n }}</i><img src="{{ r.img }}" referrerpolicy="no-referrer" alt="" loading="lazy"><div class="wp-sc-t"><b class="notranslate">{{ r.name }}</b><span>{{ r.ch }} · <sc-if value="{{ r.rarBd }}"><img class="rar-bd" src="{{ r.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ r.rarRest }}</sc-if><sc-if value="{{ !r.rarBd }}">{{ r.rar }}</sc-if><sc-if value="{{ r.hasMark }}"> · <em>{{ r.mark }}</em></sc-if></span><span>{{ r.parts }}</span><sc-if value="{{ wpSupOwn }}"><span>{{ r.mrsl }}</span></sc-if></div><b class="wp-sc-b">{{ r.b }}</b></div>
+              <div class="wp-sc"><i>{{ r.n }}</i><img src="{{ r.img }}" referrerpolicy="no-referrer" alt="" loading="lazy"><div class="wp-sc-t"><b class="notranslate">{{ r.name }}</b><span>{{ r.ch }} · <sc-if value="{{ r.rarBd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ r.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ r.rarRest }}</sc-if><sc-if value="{{ !r.rarBd }}">{{ r.rar }}</sc-if><sc-if value="{{ r.hasMark }}"> · <em>{{ r.mark }}</em></sc-if></span><span>{{ r.parts }}</span><sc-if value="{{ wpSupOwn }}"><span>{{ r.mrsl }}</span></sc-if></div><b class="wp-sc-b">{{ r.b }}</b></div>
             </sc-for>
           </div>
           <div class="wp-sub" style="margin-top:8px">{{ wpSupNote }}</div>

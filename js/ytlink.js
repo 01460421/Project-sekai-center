@@ -182,6 +182,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 
 function scan() {
   t = 0;
+  if (document.documentElement.classList.contains('cs-gaming')) return;   // 譜面模擬器全螢幕／遊玩中（html.cs-gaming）網站介面都藏起來了：先不掃，離開時 DOM 變動會再叫一次
   if (!APP) return;
   langKey = root.lang || '';
   const slots = document.querySelectorAll('[data-yt-song],[data-yt-q]');

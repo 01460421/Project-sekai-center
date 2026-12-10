@@ -15,7 +15,7 @@
       <button type="button" id="cmdk-o{{ r.i }}" role="option" aria-selected="{{ r.sel }}" onClick="{{ onCmdPick }}" data-i="{{ r.i }}" class="cmdk-row" style="background:{{ r.bg }}">
         <sc-if value="{{ r.tag }}"><span class="cmdk-tag" style="background:{{ r.tagBg }}">{{ r.tag }}</span></sc-if>
         <span class="cmdk-main">{{ r.main }}</span><sc-if value="{{ r.nw }}"><span class="new">NEW</span></sc-if>
-        <span class="cmdk-sub"><sc-if value="{{ r.rarBd }}"><img class="rar-bd" src="{{ r.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16"> {{ r.subRest }}</sc-if><sc-if value="{{ !r.rarBd }}">{{ r.sub }}</sc-if></span>
+        <span class="cmdk-sub"><sc-if value="{{ r.rarBd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ r.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16"> {{ r.subRest }}</sc-if><sc-if value="{{ !r.rarBd }}">{{ r.sub }}</sc-if></span>
       </button>
     </sc-for>
     <sc-if value="{{ cmdEmpty }}">
