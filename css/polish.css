@@ -238,7 +238,9 @@ details>summary:has(.chv){list-style:none}details>summary:has(.chv)::-webkit-det
 @container (min-width:880px){:root .g-fill:has(>:nth-child(6):last-child){--gc:6}}
 
 /* 浮動鈕的位置：平板與桌機右側留一欄給客服鈕與音符鈕（沒播歌時兩顆疊在同一欄，js/amp.js），內容不再被蓋住；手機見 js/amp.js 的露一角 */
-@media (min-width:601px){:root:is(:not(.sw-no-hp),:not(.sw-no-amp)) .sc-page{padding-right:max(clamp(14px,3vw,32px),84px)!important}}
+@media (min-width:601px){:root:is(:not(.sw-no-hp),:not(.sw-no-amp)) .sc-page{padding-right:max(clamp(14px,3vw,32px),84px)!important}
+  /* 頁首與語言提示列也內縮到同一條右緣，整頁右邊對齊，浮動鈕留在右側空欄 */
+  :root:is(:not(.sw-no-hp),:not(.sw-no-amp)) :is(.app-head,.lang-hint){padding-right:max(clamp(14px,3vw,32px),84px)!important}}
 
 /* 首頁「當期跑榜」小窗：iframe 載完之前疊一層骨架，不再是一大片空白格線 */
 .ifr-w{position:relative}
@@ -677,7 +679,7 @@ html.nb-home .hm-rank{display:none}
 .skip-link:is(:focus,:focus-visible){top:12px!important;transition:none!important;outline:3px solid var(--accent-solid,#076d76)!important;outline-offset:2px;box-shadow:0 0 0 6px var(--card,#fff)}
 :root #pgH1{font-family:inherit!important;font-weight:800!important;letter-spacing:.3px!important;text-wrap:nowrap}
 #pgH1:focus{outline:none}
-#pgH1:focus-visible,#main:focus-visible #pgH1{outline:2px solid var(--accent-solid,#076d76);outline-offset:2px;border-radius:4px}
+#pgH1:focus-visible,#main:focus-visible #pgH1{outline:none}
 .a11y-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 /* 最小字級 12px：殼層與各頁的 11px 以下小字（側欄群組、NEW、標籤、稀有度、說明小字）一律 12px；寫在 inline style 的也蓋過去 */
 :root :is(#main,.side-nav,.dock,.more-sheet) :is([style*="font-size:9px"],[style*="font-size:9.5px"],[style*="font-size:10px"],[style*="font-size:10.5px"],[style*="font-size:11px"],[style*="font-size:11.5px"],[style*="font-size: 9px"],[style*="font-size: 9.5px"],[style*="font-size: 10px"],[style*="font-size: 10.5px"],[style*="font-size: 11px"],[style*="font-size: 11.5px"],[style*=" 10px/"],[style*=" 11px/"]),
