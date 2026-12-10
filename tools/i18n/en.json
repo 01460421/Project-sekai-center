@@ -20170,5 +20170,9 @@
 "遊戲素材": "Game assets",
 "遊戲預設背景": "Game default background",
 "音符素材": "Note skin",
-"遊戲音效": "Game SFX"
+"遊戲音效": "Game SFX",
+"譜面模擬器跟手改版": "Chart simulator feel overhaul",
+"拿掉 360ms 誤差，時鐘不倒退，照音樂拍就是 Perfect": "Removed a 360 ms offset; hitting on the beat is Perfect",
+"音樂改單一時鐘，判定帶有高度，掉格自動降畫質": "Single audio clock, judgment band, auto quality",
+"拿掉 360ms 誤差，時鐘不倒退，照音樂拍就是 Perfect。音樂改單一時鐘，判定帶有高度，掉格自動降畫質。": "Removed a 360 ms offset; hitting on the beat is Perfect. Single audio clock, judgment band, auto quality."
 }
