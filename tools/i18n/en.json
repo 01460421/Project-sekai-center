@@ -20119,5 +20119,11 @@
 "抽卡模擬分頁籤改成跟詳情彈窗同款。說明、FAQ 等摺疊列改用同一個右側箭頭。儲值分析篩選改成膠囊加數量圓標。已套用篩選的數字不再變成色塊。排名工具卡展開箭頭回到標題列右側。設定開關不再疊小開關，點擊範圍變大。加到行事曆選單不再超出畫面。沒播歌時頁底空白收到 100px。WL3、組隊、卡池等小字提高到 12px。": "Gacha sim tabs match detail tabs. Collapsible rows share one arrow style. Top-up filter button matches the rest. Filter count badge displays correctly. Ranking tool card arrow back in place. Settings switches fixed with bigger tap area. Add-to-calendar menu stays on screen. Less empty space at page bottom. Tiny text raised to 12px.",
 "B30 推估定數改 .0": "B30 estimated constants use .0",
 "日服沒有的歌改以等級 .0 計，不再加 0.5": "Charts without a JP constant now count as level .0",
-"日服沒有的歌改以等級 .0 計，不再加 0.5。": "Charts without a JP constant now count as level .0."
+"日服沒有的歌改以等級 .0 計，不再加 0.5。": "Charts without a JP constant now count as level .0.",
+"台服獨佔曲封面": "TW-only song jackets",
+"日服沒有的歌改抓台服圖庫，封面正常顯示": "Jackets for TW-only songs now load from the TW bucket",
+"日服沒有的歌改抓台服圖庫，封面正常顯示。": "Jackets for TW-only songs now load from the TW bucket.",
+"修正舊版 iPad 打不開": "Fix blank page on older iPads",
+"舊版 Safari 不支援的寫法改掉，整站不再只剩錯誤訊息": "Removed regex syntax older Safari cannot parse",
+"舊版 Safari 不支援的寫法改掉，整站不再只剩錯誤訊息。": "Removed regex syntax older Safari cannot parse."
 }
