@@ -327,7 +327,7 @@ iframe[data-ok]+.ifr-sk{display:none}
 :root .set-tg[role="switch"]::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s cubic-bezier(.34,1.4,.44,1)}
 :root .set-tg[role="switch"][aria-checked="true"]{background:var(--accent-solid,var(--accent))!important}
 :root .set-tg[role="switch"][aria-checked="true"]::after{transform:translateX(18px)}
-:root .set-tg[role="switch"]::before{content:"";position:absolute;inset:-8px -4px;background:none}
+:root .set-tg[role="switch"]::before{content:"";position:absolute;inset:-8px -4px;width:auto;height:auto;background:none}   /* 只當透明點擊範圍；上面舊版開關的 28×16 小軌道要清掉，不然左上角多一顆小鈕 */
 
 /* 搜尋視窗：頁面類結果不再每列掛「前往」；描述最多兩行；同一種空狀態 */
 :root .cmdk-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:11px;row-gap:1px;align-items:center}
@@ -350,21 +350,25 @@ iframe[data-ok]+.ifr-sk{display:none}
 
 /* 觸控 44px：手機與平板（粗指標）上，主內容區的按鈕、膠囊、下拉、摺疊標題、頁首按鈕一律至少 44px 高（全站共用這一條，不再逐頁補） */
 @media (pointer:coarse),(max-width:600px){
-  .sc-page :is(button,[role="button"],[role="tab"],a.set-btn,a[href][style*="border-radius: 999px"],a[href][style*="border-radius:999px"],.mk-chip,select,input[type="text"],input[type="number"],input[type="search"],input[type="password"],input[type="email"],input:not([type])):not(.gl-q):not(.set-tg):not([role="switch"]):not(.sd-hb):not([aria-hidden="true"]),
+  .sc-page :is(button,[role="button"],[role="tab"],a.set-btn,label.set-btn,a[href][style*="border-radius: 999px"],a[href][style*="border-radius:999px"],.mk-chip,select,input[type="text"],input[type="number"],input[type="search"],input[type="password"],input[type="email"],input:not([type])):not(.gl-q):not(.gtag):not(.set-tg):not([role="switch"]:is([style*="width:46px"],[style*="width: 46px"])):not(.sd-hb):not([aria-hidden="true"]),
   #home-me a[href],
   .app-head :is(button,.srv-btn),.home-search,.home-search~button,.more-sheet .nav-gh>:is(button,a),.cmdk-try button,.hx-rm,.hx-go,.nsw-r,.ms-hp{min-height:44px!important}
   .app-head :is(button,.srv-btn){min-width:44px;height:auto!important}
   .sc-page :is(button,[role="button"])[style*="border-radius: 50%"],.sc-page :is(button,[role="button"])[style*="border-radius:50%"]{min-width:44px!important}
   .sc-page summary{min-height:44px;padding-top:12px;padding-bottom:12px;box-sizing:border-box}
-  .sc-page :is(a.set-btn,button.set-btn,a[href][style*="border-radius: 999px"]){display:inline-flex;align-items:center}
+  .sc-page :is(a.set-btn,button.set-btn,label.set-btn,a[href][style*="border-radius: 999px"]){display:inline-flex;align-items:center}
   .se-hero .egg-star{min-width:44px}
   .sc-page input[type="range"]{height:44px}
   .sc-page input[type="color"]{min-width:44px;min-height:44px}
   .sc-page .u-fc2>a[target="_blank"]{display:inline-flex;align-items:center;min-height:44px}
   :is(.cmdk,.modal,.more-sheet,[role="dialog"]) button:is(.modal-x,[aria-label="關閉"],[aria-label="Close"],[aria-label="閉じる"]){min-width:44px;min-height:44px}
   .gl-q{position:relative}.gl-q::after{content:"";position:absolute;inset:-14px}
+  /* 卡池類型小標（限定池、有償池…）是說明鈕但長得像標籤：維持原本 20px 高的膠囊，用透明外框把點擊範圍擴到 44px */
+  .gtag{position:relative;min-height:0}.gtag::after{content:"";position:absolute;inset:-12px -2px}
   /* 開關維持 46×28 膠囊形，不被 44px 撐成圓球；用透明外框把點擊範圍擴到 44px 以上 */
-  .sc-page button[role="switch"]:not(.set-tg)::before{content:"";position:absolute;inset:-9px -4px}
+  .sc-page button[role="switch"]:is([style*="width:46px"],[style*="width: 46px"])::before{content:"";position:absolute;inset:-9px -4px}
+  /* 只有一兩個字或一個圖示的按鈕：寬度也至少 44px，不然高被撐到 44、寬還是 32～36，變成直立的膠囊（公告的 ×、卡池提醒鈴、榜線資料庫的 T1／紫） */
+  .sc-page :is(button,[role="button"],a.set-btn,.mk-chip):not(.gl-q):not(.gtag):not(.set-tg):not(.subtab):not(:is([style*="display:grid"],[style*="display: grid"],[style*="display:flex"][style*="nowrap"],[style*="display: flex"][style*="nowrap"])>*):not([role="switch"]:is([style*="width:46px"],[style*="width: 46px"])):not(.sd-hb):not([aria-hidden="true"]){min-width:44px!important}
 }
 
 /* 說明文字至少 12px：頁首副標、KPI 標籤、各頁的欄位提示與說明 */
@@ -439,12 +443,20 @@ iframe[data-ok]+.ifr-sk{display:none}
 @media (max-width:600px){.sf-row{gap:8px 10px}.sf-row input{width:50px;padding:6px}}
 .sf-x{min-height:32px;padding:4px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font:inherit;cursor:pointer}
 .sd-legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0 0 10px;font-size:12px;color:var(--text-3)}
-.sd-legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-.sd-legend span::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
-.sd-legend .ap::before{box-shadow:inset 0 0 0 1.5px #fff,0 0 0 1px var(--c)}
+.sd-legend span:not(.gl-q){display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.sd-legend span:not(.gl-q)::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
+.sd-legend .ap:not(.gl-q)::before{box-shadow:inset 0 0 0 1.5px #fff,0 0 0 1px var(--c)}
 .sd-legend small{flex-basis:100%;font-size:12px;line-height:1.5}
 /* 桌機歌曲表格：團體欄靠左、上緣對齊 */
 .song-row>span:nth-child(3){justify-content:flex-start;align-self:start;align-items:flex-start}
+/* 平板直拿（641～900px）：手機版會把每首歌拆成六行、右邊空一大片；改成「按鈕｜曲名與團體｜難度」三欄兩列 */
+@media (min-width:641px) and (max-width:900px){
+  .song-row{grid-template-columns:148px minmax(0,1fr) auto!important;gap:4px 16px!important}   /* 第一欄固定寬：每一列是各自的 grid，auto 會讓 #6 和 #10 的曲名起點不一樣 */
+  .song-row>span:nth-child(1){grid-row:1/3}
+  .song-row>span:nth-child(2){grid-column:2;grid-row:1}
+  .song-row>span:nth-child(3){grid-column:2;grid-row:2}
+  .song-row>span:nth-child(4){grid-column:3;grid-row:1/3;align-self:center}
+}
 /* 詳情視窗的卡片小格：卡名最多兩行（以前一行就截成「能幫上忙的…」）；台服未上線是右上角的角標 */
 .db-li-nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em;font-size:12px;font-weight:700;line-height:1.35;color:var(--ink);padding:3px 4px 0;overflow-wrap:anywhere}
 .db-li-fut{position:absolute;top:4px;right:4px;padding:2px 7px;border-radius:999px;background:rgba(10,14,28,.74);color:#fff;font-size:11px;font-weight:800;line-height:1.4}
@@ -752,6 +764,8 @@ a.bot-doc{display:block;text-decoration:none;color:inherit}a.bot-doc:hover{borde
 .bot-map-c{font-family:var(--font-mono,ui-monospace,monospace);font-size:12px;color:var(--ink);white-space:pre-wrap}
 .bot-map-d{color:var(--text-2)}.bot-map-a{color:var(--accent-deep);font-weight:800;text-decoration:none;display:inline-flex;align-items:center;min-height:36px}
 @media (max-width:560px){.bot-map-r{grid-template-columns:1fr auto}.bot-map-d{grid-column:1;grid-row:2;font-size:12px}.bot-map-r>span:last-child{grid-column:2;grid-row:1/3}}
+/* 每一列是各自的 grid，第三欄 auto 會各算各的（「排名 100 →」和「我的 →」寬度不同，前兩欄跟著左右差 6～10px）；寬螢幕改成整張表共用欄寬（subgrid） */
+@media (min-width:561px){.bot-map{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(120px,1fr) auto;column-gap:12px}.bot-map-r{grid-column:1/-1;grid-template-columns:subgrid}}
 /* 教學大全：第一週新手的步驟示意（tools/tutorial_site.py 的 steps()、fire_chart()）與「看完了」 */
 .tut-a .tut-steps{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin:2px 0 14px;padding:0;counter-reset:ts}
 .tut-a .tut-steps li{position:relative;display:flex;flex-direction:column;gap:2px;margin:0;padding:10px 10px 10px 12px;border:1px solid var(--border);border-radius:var(--r-md,12px);background:var(--card-2);line-height:1.45;counter-increment:ts}
@@ -829,7 +843,7 @@ span[aria-label="QQ"]{background:#0a78ad!important}
 .twp-row{display:flex;align-items:center;gap:10px;min-width:0;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card)}
 .twp-img{flex:none;width:52px;height:52px;border-radius:8px;object-fit:cover;background:var(--card-2)}.twp-img.wide{width:84px;object-fit:contain}
 .twp-tx{flex:1;min-width:0}.twp-t{font-size:13px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.twp-tag{display:inline-block;margin-right:6px;padding:0 5px;border:1px solid var(--border);border-radius:4px;font-size:10px;line-height:15px;font-weight:700;color:var(--text-3);vertical-align:1px}
+.twp-tag{display:inline-block;margin-right:6px;padding:0 5px;border:1px solid var(--border);border-radius:4px;font-size:11px;line-height:16px;font-weight:700;color:var(--text-3);vertical-align:1px}
 .twp-s{font-size:11px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.twp-s img{width:14px;height:14px;vertical-align:-3px;margin-right:3px}
 .twp-w{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-align:right;font-size:11px;color:var(--text-3)}.twp-w b{font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}.twp-w i{font-style:normal;font-weight:700;font-size:10px}
 .twp-more{display:block;width:100%;margin-top:12px;min-height:40px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer}

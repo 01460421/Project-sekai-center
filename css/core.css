@@ -293,6 +293,7 @@
         .gacha-table { min-width:820px; }
         .gacha-table th { background:var(--card-2); color:var(--text-light); }
         .gacha-table td { word-break:break-word; }
+        .gacha-table td span { white-space:nowrap; }   /* 「第153期」這類短標籤不要在窄欄一字一行 */
         .type-fes { background:var(--fes-bg)!important; } .type-fes td { color:var(--fes-text)!important; font-weight:600; }
         .type-limited { background:var(--limited-bg)!important; } .type-limited td { color:var(--limited-text)!important; font-weight:600; }
         .type-paid { background:var(--paid-bg)!important; } .type-paid td { color:var(--paid-text)!important; font-weight:600; }
