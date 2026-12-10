@@ -67,6 +67,12 @@ const CSS = `
 .kr-main{display:flex;flex-direction:column;gap:12px;min-width:0}
 .kr-stage{position:relative;aspect-ratio:16/9;border-radius:var(--r-lg);overflow:hidden;background:#0b1020;color:#fff;box-shadow:0 10px 30px rgba(10,16,32,.25)}
 .kr-stage:fullscreen{border-radius:0;aspect-ratio:auto}
+.kr-stage:-webkit-full-screen{border-radius:0;aspect-ratio:auto;width:100%;height:100%}
+.kr-stage.kr-pfs{position:fixed;inset:0;z-index:2147483000;width:100vw;height:100vh;height:100dvh;border-radius:0;aspect-ratio:auto;box-shadow:none}
+html.kr-pfs-on,html.kr-pfs-on body{overflow:hidden}
+html.kr-pfs-on body *{visibility:hidden}html.kr-pfs-on .kr-stage.kr-pfs{visibility:visible}html.kr-pfs-on .kr-stage.kr-pfs *{visibility:inherit}
+.kr-stage.kr-pfs .kr-sub{padding-bottom:max(18px,env(safe-area-inset-bottom));padding-left:max(5%,env(safe-area-inset-left));padding-right:max(5%,env(safe-area-inset-right))}
+.kr-stage.kr-pfs .kr-fs{top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right))}
 .kr-mv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 .kr-yt{position:absolute;inset:0;background:#000}.kr-yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .kr-stage.yt .kr-sub{bottom:46px;background:none;padding-top:0}.kr-stage.yt .kr-title{display:none}.kr-stage.yt .kr-fs{top:auto;bottom:52px}
@@ -94,6 +100,7 @@ const CSS = `
 .kr.sb-light .kr-sub .r.kp{filter:none}.kr.sb-light .kr-sub .r.kp>.t{background-image:linear-gradient(90deg,var(--kr-hi,#0b8fa3) calc(var(--kp,0%) - 1px),var(--kr-edge,#ff5c8a) calc(var(--kp,0%) - 1px),var(--kr-edge,#ff5c8a) var(--kp,0%),#3a4566 var(--kp,0%))}
 .kr-sbc-in{width:30px;height:26px;padding:0;border:1px solid var(--border);border-radius:8px;background:none;cursor:pointer}
 .kr-stage:fullscreen .kr-sub .o{font-size:calc(clamp(24px,4.4vw,60px) * var(--kr-sfs,1))}
+.kr-stage:-webkit-full-screen .kr-sub .o,.kr-stage.kr-pfs .kr-sub .o{font-size:calc(clamp(24px,4.4vw,60px) * var(--kr-sfs,1))}
 .kr-fs{position:absolute;right:10px;top:10px;width:36px;height:36px;border:0;border-radius:10px;background:rgba(0,0,0,.45);color:#fff;font-size:16px;cursor:pointer}
 .kr-title{position:absolute;left:14px;top:12px;right:56px;font-size:13px;font-weight:700;opacity:.9;text-shadow:0 1px 6px rgba(0,0,0,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kr-bar{display:flex;align-items:center;gap:10px;min-width:0}
@@ -1307,18 +1314,32 @@ export function mountKaraoke(root, ctx) {
   /* 畫面上緣被固定的頁首蓋住多少（捲動定位要扣掉） */
   const headH = () => { const h = document.querySelector('.app-head'); if (!h) return 0; const cs = getComputedStyle(h); return /fixed|sticky/.test(cs.position) ? Math.max(0, h.getBoundingClientRect().bottom) : 0; };
   /* KTV：舞台（MV＋字幕）進全螢幕；iPhone 沒有網頁全螢幕，就把舞台捲到最上面並提示橫放 */
-  const ktvScreen = () => {
+  /* 全螢幕一律讓「舞台」（MV＋字幕）進去，字幕才會跟著。不支援網頁全螢幕的裝置（iPhone）改用頁內全螢幕，
+     不再交給系統影片播放器（那個畫面看不到字幕）。 */
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const pfsOn = () => $('.kr-stage').classList.contains('kr-pfs');
+  const setPfs = on => {
+    const st = $('.kr-stage'); st.classList.toggle('kr-pfs', !!on);
+    document.documentElement.classList.toggle('kr-pfs-on', !!on);
+    if (on) status(tr('已進入全螢幕：把手機橫放，畫面和字幕會比較大'));
+  };
+  const enterFs = () => {
     const st = $('.kr-stage');
-    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    if (fsEl() || pfsOn()) return;
     const req = st.requestFullscreen || st.webkitRequestFullscreen;
     if (req) {
       let r; try { r = req.call(st); } catch (e) { r = Promise.reject(e); }
-      if (r && r.catch) r.catch(() => status(tr('瀏覽器沒有讓畫面進入全螢幕：按畫面右上角的全螢幕鈕再試一次')));
+      if (r && r.catch) r.catch(() => setPfs(true));
       return;
     }
-    window.scrollBy({ top: st.getBoundingClientRect().top - headH() - 8, behavior: 'smooth' });
-    status(tr('這台裝置不支援網頁全螢幕：把手機橫放，畫面和字幕會比較大'));
+    setPfs(true);
   };
+  const exitFs = () => {
+    if (pfsOn()) { setPfs(false); return; }
+    const ex = document.exitFullscreen || document.webkitExitFullscreen;
+    if (fsEl() && ex) { try { const r = ex.call(document); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+  };
+  const ktvScreen = enterFs;
   const applyPreset = k => {
     const p = PRESETS[k]; if (!p || !cur) return;
     const nv = !!pref.novoc !== p.novoc;
@@ -1381,15 +1402,11 @@ export function mountKaraoke(root, ctx) {
   $('.kr-voc').addEventListener('change', e => { useOpt(+e.target.value, !P.paused()); const sc = asrSrc(); if (lyr.asr && sc && sc.key !== lyr.asr) useAsr(true); });   // AI 辨識的歌詞跟著演唱版本換
   $('.kr-mvsel').addEventListener('change', e => { pref.mv = e.target.value; savePref(); showMv(pref.mv); });
   $('.kr-lyr').addEventListener('change', e => (e.target.value === 'asr' ? useAsr() : useLyrics(+e.target.value)));
-  $('.kr-fs').addEventListener('click', () => {
-    const st = $('.kr-stage');
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    else if (st.requestFullscreen) st.requestFullscreen().catch(() => {});
-    else if (video.webkitEnterFullscreen && !video.classList.contains('kr-hide')) video.webkitEnterFullscreen();
-  });
+  $('.kr-fs').addEventListener('click', () => { (fsEl() || pfsOn()) ? exitFs() : enterFs(); });
   const onKey = e => {
     if (closed || !root.isConnected) return;
     const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+    if (e.key === 'Escape' && pfsOn()) { setPfs(false); return; }
     if (e.key === 'Escape' && wrap.classList.contains('picking')) { fold(true); return; }
     if (e.key === ' ' && cur) { e.preventDefault(); toggle(); }
     else if (e.key === 'ArrowLeft' && cur) { P.seek(Math.max(0, P.t() - 5)); }
@@ -1477,6 +1494,7 @@ export function mountKaraoke(root, ctx) {
       try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (e) {}
       try { video.pause(); video.removeAttribute('src'); video.load(); } catch (e) {}
       if (document.fullscreenElement && root.contains(document.fullscreenElement)) document.exitFullscreen().catch(() => {});
+      document.documentElement.classList.remove('kr-pfs-on');
       root.innerHTML = '';
     },
   };
