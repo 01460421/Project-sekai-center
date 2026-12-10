@@ -1047,7 +1047,7 @@ function showMore(btn) {
     else if (m === 'viz') viz(v => v.toggle());
     else if (m === 'sleep') { if (MX) MX.openSleepMenu(btn); }
     else if (m === 'stop') { const h = handlers(); h.onQueueClear && h.onQueueClear(); setTimeout(() => sync(true), 80); }
-    else if (m === 'yt') import(new URL('/js/ytlink.js?v=7d2c381cbe', location.origin).href).then(y => y.open(s, abnOf(s))).catch(() => {});   // 3DMV → 2DMV → 原版 MV → VocaDB → YouTube 搜尋（js/ytlink.js）
+    else if (m === 'yt') import(new URL('/js/ytlink.js?v=ba16e4dcfc', location.origin).href).then(y => y.open(s, abnOf(s))).catch(() => {});   // 3DMV → 2DMV → 原版 MV → VocaDB → YouTube 搜尋（js/ytlink.js）
   });
 }
 
@@ -1181,7 +1181,7 @@ export function mount(app) {
   viz();
   sync(true);
   clearInterval(poll);
-  poll = setInterval(() => { if (document.hidden) return; sync(); }, 400);
+  poll = setInterval(() => { if (document.hidden || document.documentElement.classList.contains('cs-gaming')) return; sync(); }, 400);   // 譜面模擬器全螢幕／遊玩中不輪詢
   window.addEventListener('sc-amp-open', e => openFull((e.detail && e.detail.p) || ''));
   window.addEventListener('popstate', onPop, true);
   try { if (history.state && history.state.amp) { const st = Object.assign({}, history.state); delete st.amp; history.replaceState(st, '', location.href); } } catch (e) {}   // 重新整理前留下的播放器那一筆

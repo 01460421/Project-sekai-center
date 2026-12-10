@@ -376,7 +376,7 @@ function resolve() {
 }
 let rq = 0, idleT = 0;
 function soon() { if (!rq) rq = requestAnimationFrame(() => { rq = 0; tick(); }); }
-function tick() { try { scanCards(); } catch (e) {} try { resolve(); } catch (e) {} try { guideFocus(); svLater(); } catch (e) {} }
+function tick() { if (document.documentElement.classList.contains('cs-gaming')) return; try { scanCards(); } catch (e) {} try { resolve(); } catch (e) {} try { guideFocus(); svLater(); } catch (e) {} }
 
 // 按住唱片：先把抬高量收進它自己的 top（不然拖的時候會差一截）；桌寵開始拖之後改用 top 定位，margin-bottom 自然失效
 function pressBind() {

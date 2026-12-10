@@ -172,6 +172,7 @@ function lhSize() {
 
 function tick() {
   raf = 0;
+  if (document.documentElement.classList.contains('cs-gaming')) return;   // 譜面模擬器全螢幕／遊玩中（html.cs-gaming）網站介面都藏起來了：先不掃，離開時 DOM 變動會再叫一次
   lhSize();
   bindSide(); rove();
   // 報讀時藏起來的區塊（例如歌曲頁的難度圖例）裡被後來插進去的按鈕（術語小問號）：鍵盤也不要停在看不到名字的地方

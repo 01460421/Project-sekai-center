@@ -33,7 +33,7 @@
      templates/songs.html    input[data-k="sq"]（歌曲搜尋框）、[data-yt-song] > a（js/ytlink.js 放的 YouTube 小圖示）
      app.html      .sc-page（首頁卡片的容器）、.spot／.new／.set-btn／.modal-x 的樣式、.more-sheet（手機「更多」） */
 
-const OV_URL = '/js/overlay.js?v=7dc6528817', AMP_URL = '/js/amp.js?v=adccfe8f3a';
+const OV_URL = '/js/overlay.js?v=6fd13034ae', AMP_URL = '/js/amp.js?v=7ae325c278';
 const K_SEEN = 'sekai-tips-seen', K_USED = 'sekai-tips-used', K_OFF = 'sekai-tips-off', K_WKX = 'sekai-tips-wkx';
 const PRIO = 25, DAYS = 14, WK_MAX = 4, SEEN_MS = 2500;
 const root = document.documentElement;
@@ -380,7 +380,7 @@ const CSS = `
 
 function soon() { if (!tickQ) tickQ = requestAnimationFrame(() => { tickQ = 0; tick(); }); }
 function tick() {
-  if (!A) return;
+  if (!A || document.documentElement.classList.contains('cs-gaming')) return;   // 譜面模擬器全螢幕／遊玩中（html.cs-gaming）網站介面都藏起來了：先不掃，離開時 DOM 變動會再叫一次
   try { rows(); } catch (e) {}
   if (ovReady) { try { week(); oldSpot(); } catch (e) {} }   // 排隊模組載好才畫，卡片才不會先閃一下
   try {   // 播歌時開著全螢幕播放器超過 12 秒：律動波紋看過了（小提示在這之前出）
