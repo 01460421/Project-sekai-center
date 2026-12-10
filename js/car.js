@@ -1557,7 +1557,7 @@ export function carMembers() {
     inp.value = ''; this.carSeiEdSet({ notify_targets: lst });
   },
 
-  carSeiSw(on) { return { on: on ? 'true' : 'false', swBg: on ? 'var(--accent-solid,var(--accent))' : 'var(--card-2)', swBd: on ? 'transparent' : 'var(--border)', swL: on ? '20px' : '2px', swK: on ? '#fff' : 'var(--text-3)' }; },
+  carSeiSw(on) { return { on: on ? 'true' : 'false' }; },   // 開關畫法在 css/polish.css 的 .ui-sw（開啟色＝主色）
 
   carStSpvVals(c) {
     const ed = this.carSeiEdCur(), pid = ed ? ed.pid : '', p = this.carStSeiFind(pid) || {};
@@ -2456,7 +2456,7 @@ export function carMembers() {
       });
       const dirty = fields.some(f => f.dirty);
       return { g, name: String(p.name || '（未命名）'), anchor: !!p.anchor, me: !!p.me, fields,
-        sbg: dirty ? 'var(--ink-grad)' : 'var(--card)', sfg: dirty ? '#fff' : 'var(--text-2)', sbd: dirty ? 'transparent' : 'var(--border)' };
+        sbg: dirty ? 'var(--cta)' : 'var(--card)', sfg: dirty ? '#fff' : 'var(--text-2)', sbd: dirty ? 'transparent' : 'var(--border)' };
     }) : [];
     const setUi = (patch) => this.carBrUi(patch);
     return {
@@ -2941,7 +2941,7 @@ export function carMembers() {
     const chList = a => (Array.isArray(a) ? a : []).filter(x => x && x.id != null).map(x => ({ id: String(x.id), name: String(x.name || '') }));
     const chans = chList(st.channels), vchans = chList(st.vchannels), roles = chList(st.roles);
     const noChTxt = qq ? 'QQ 車隊沒有 Discord 頻道，這項用不到' : '讀不到頻道清單（機器人可能不在這個伺服器）';
-    const sw = on => ({ on: on ? 'true' : 'false', swBg: on ? 'var(--accent-solid,var(--accent))' : 'var(--card-2)', swBd: on ? 'transparent' : 'var(--border)', swL: on ? '20px' : '2px', swK: on ? '#fff' : 'var(--text-3)' });
+    const sw = on => ({ on: on ? 'true' : 'false' });
     const TYPES = ['bool', 'select', 'channel1', 'voice1', 'role1', 'channels', 'range', 'note'];
     const row = m => {
       const k = m.key, t = TYPES.indexOf(m.type) >= 0 ? m.type : 'text', v = cur(k);
@@ -2964,7 +2964,7 @@ export function carMembers() {
       }
       if (o.isChans) {
         const set = new Set((Array.isArray(v) ? v : []).map(String));
-        o.chips = chans.map(x => { const on = set.has(x.id); return { k, id: x.id, n: '#' + x.name, on: on ? 'true' : 'false', bg: on ? 'var(--ink-grad)' : 'var(--card)', fg: on ? '#fff' : 'var(--text-2)', bd: on ? 'transparent' : 'var(--border)' }; });
+        o.chips = chans.map(x => { const on = set.has(x.id); return { k, id: x.id, n: '#' + x.name, on: on ? 'true' : 'false', bg: on ? 'var(--cta)' : 'var(--card)', fg: on ? '#fff' : 'var(--text-2)', bd: on ? 'transparent' : 'var(--border)' }; });
         o.noCh = !chans.length; o.hasChips = chans.length > 0; o.noChTxt = noChTxt;
         o.chN = set.size ? '已選 ' + set.size + ' 個' : '未選（全部不套用）';
       }
@@ -3052,7 +3052,7 @@ export function carMembers() {
     const step = n => {
       const b = !!stBad[n], d = !!stDone[n] && !b, cu = n === stCur, i = String(stOrder.indexOf(n) + 1);
       return { badge: d ? '✓' : i, cur: cu ? 'true' : 'false', op: d && !cu ? '0.8' : '1',
-        bg: b ? 'color-mix(in oklab,#ee6644 20%,var(--card))' : d ? 'color-mix(in oklab,#2f9e57 18%,var(--card))' : cu ? 'var(--ink-grad)' : 'var(--card-2)',
+        bg: b ? 'color-mix(in oklab,#ee6644 20%,var(--card))' : d ? 'color-mix(in oklab,#2f9e57 18%,var(--card))' : cu ? 'var(--cta)' : 'var(--card-2)',
         fg: b ? badFg : d ? okFg : cu ? '#fff' : 'var(--text-3)',
         tag: b ? '要處理' : d ? '完成' : cu ? '下一步' : '', tagFg: b ? badFg : d ? okFg : 'var(--accent-deep)' };
     };
@@ -3838,7 +3838,7 @@ export function carMembers() {
     const isCar = s.page === 'car', isAcc = s.page === 'account', me = s.me, api = this.GAMES_API;
     const back = isCar ? ('/app.html?page=car' + (s.g ? '&g=' + encodeURIComponent(s.g) : '')) : '/app.html?page=account';
     const segOn = on => on ? { bg: 'var(--card)', fg: 'var(--ink)', sh: 'var(--sh-xs)' } : { bg: 'transparent', fg: 'var(--text-2)', sh: 'none' };
-    const pill = on => on ? { bg: 'var(--ink-grad)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
+    const pill = on => on ? { bg: 'var(--cta)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
     const q = s.lgQQ;
     const qLeft = q ? Math.max(0, Math.ceil((q.exp - (q.now || Date.now())) / 1000)) : 0;
     out.carCodeOk = true;   // 模板以此判斷車隊程式已載入（app.js 的 lgVals 在沒載入時改給 carCodeWait／carCodeErr）
@@ -4114,7 +4114,7 @@ export function carMembers() {
       carIsTable: (s.carView || 'table') !== 'board', carIsBoard: s.carView === 'board',
       carIsAdmin: admin,
       carTagMgrBtn: fullAdmin,                      // 標籤盤是設定類，排班身份組不能改（carTagMgrShow 是彈窗開關，別撞名）
-      carOpenBtn: open ? '停止報班' : '開放報班', carOpenBg: open ? 'var(--card-2)' : 'var(--ink-grad)', carOpenFg: open ? 'var(--text-2)' : '#fff', carOpenBd: open ? 'var(--border)' : 'transparent',
+      carOpenBtn: open ? '停止報班' : '開放報班', carOpenBg: open ? 'var(--card-2)' : 'var(--cta)', carOpenFg: open ? 'var(--text-2)' : '#fff', carOpenBd: open ? 'var(--border)' : 'transparent',
       carLockBtn: allLocked ? '解鎖全天' : '鎖班', carLockV: allLocked ? '0' : '1', carLockShow: admin && !!day && !xd,
       carDates: dates, carHasDates: dates.length > 0,
       carStLoading: !st && !carErrNo, carStErr: carErrNo,

@@ -14,15 +14,15 @@
         <input class="car-in" type="password" autocomplete="{{ lgPwAuto }}" maxlength="64" aria-label="{{ lgPwPh }}" placeholder="{{ lgPwPh }}" value="{{ lgPass }}" onInput="{{ onField }}" onKeyDown="{{ onLgKey }}" data-k="lgPass">
       </sc-if>
       <sc-if value="{{ lgModeLogin }}">
-        <button type="submit" style="padding:12px 18px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-sm)">{{ lgBtn }}</button>
+        <button class="ui-btn-p" type="submit" style="padding:12px 18px;font-size:14px">{{ lgBtn }}</button>
       </sc-if>
       <sc-if value="{{ lgModeQQ }}">
         <div style="font-size:12px;color:var(--text-2);line-height:1.75">先想好帳號與密碼，按下面的按鈕會拿到 6 位數驗證碼，到 QQ 群 @機器人 打 <b class="u-c11">/网页 驗證碼</b> 就完成註冊並綁定這個 QQ。</div>
-        <button type="button" onClick="{{ onLgQQReg }}" style="padding:12px 18px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-sm)">{{ lgQQBtn }}</button>
+        <button class="ui-btn-p" type="button" onClick="{{ onLgQQReg }}" style="padding:12px 18px;font-size:14px">{{ lgQQBtn }}</button>
       </sc-if>
       <sc-if value="{{ lgModeReset }}">
         <div style="font-size:12px;color:var(--text-2);line-height:1.75">填帳號後取得驗證碼，用<b class="u-c11">這個帳號綁定過的 QQ</b> 在群裡 @機器人 打 <b class="u-c11">/网页 驗證碼</b>，通過後就能設定新密碼。綁了 Discord 的帳號直接用上面的 Discord 登入即可。</div>
-        <button type="button" onClick="{{ onLgReset }}" style="padding:12px 18px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-sm)">{{ lgResetBtn }}</button>
+        <button class="ui-btn-p" type="button" onClick="{{ onLgReset }}" style="padding:12px 18px;font-size:14px">{{ lgResetBtn }}</button>
       </sc-if>
       <sc-if value="{{ lgHasMsg }}"><div role="status" style="font-size:13px;font-weight:700;color:var(--accent-deep)">{{ lgMsg }}</div></sc-if>
       <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:2px">

@@ -15,7 +15,7 @@ var _k=localStorage.getItem('sekai-skin'),_s=/^(literary|stage|notebook|idol|str
 var _c=localStorage.getItem('sekai-tone');if(_c&&_c!=='aurora'&&!_s)document.documentElement.classList.add('tone-'+_c);
 var _v=localStorage.getItem('sekai-visual');if(_v==='ensemble'&&!_s)document.documentElement.classList.add('style-ensemble');
 /* 顯示版本／合鳴的樣式拆在 css/skins.css：有用到才載（js/app.js 畫完第一次之後會把它搬到 <body> 最後，排在主樣式表後面） */
-if(_s||(_v==='ensemble')){var _l=document.createElement('link');_l.id='sc-skins';_l.rel='stylesheet';_l.href='./css/skins.css?v=3986081d51';document.head.appendChild(_l);}}catch(e){}
+if(_s||(_v==='ensemble')){var _l=document.createElement('link');_l.id='sc-skins';_l.rel='stylesheet';_l.href='./css/skins.css?v=6b958cdefd';document.head.appendChild(_l);}}catch(e){}
 /* 首頁主視覺立繪（LCP）：js/app.js 記下的當期網址，解析到這裡就預載 */
 try{var _h=JSON.parse(localStorage.getItem('sekai-hero'));if(_h&&_h.e>Date.now()&&/^\/(app(\.html)?)?$/.test(location.pathname)&&!/page=(?!home)|srv=jp/.test(location.search)&&localStorage.getItem('sekai-srv')!=='jp'){_l=document.createElement('link');_l.rel='preload';_l.as='image';_l.href=_h.u;_l.fetchPriority='high';document.head.appendChild(_l);}}catch(e){}</script>
 <script>/* 自帶 React（首頁不依賴 unpkg）：把 dc-runtime 的 CDN 網址映射到本站 vendor 檔 */
@@ -26,7 +26,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <!-- defer：不擋解析，開機（DOMContentLoaded）前一定跑完 -->
 <script src="./data/stamps.js" defer></script>
-<link rel="preload" href="./js/app.min.js?v=31079368e1" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=2acb8a13ab" as="fetch" crossorigin>
 <!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
 <link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
 <link rel="preload" href="/vendor/react-dom.production.min.js?v=35f4f974f4" as="script">
@@ -65,7 +65,7 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://project-sekai-center.com/og/home.jpg?v=6820291d3e">
 <script src="./js/sb-fallback.js?v=ee9225cf17" defer></script>
-<link rel="stylesheet" href="./css/polish.css?v=0d43db2538">
+<link rel="stylesheet" href="./css/polish.css?v=736bc3b82a">
 </head>
 <body>
 <!-- 介面圖示表（設計系統 2.0 的 Icons：24 格、1.5px 圓頭線、單色跟著文字色）。用法：<svg class="ico"><use href="#ic-today"></use></svg>。
@@ -558,7 +558,7 @@ img.if-1{transition:opacity .4s cubic-bezier(.4,0,.2,1)}
 .car-empty{width:100%;border:1.5px dashed var(--border-2);border-radius:var(--r-md);color:var(--text-3);font-size:13px;padding:8px 10px;text-align:center;background:transparent;cursor:pointer;font-family:inherit}
 .car-empty:hover{border-color:var(--accent);color:var(--accent-deep)}
 .car-mini{padding:4px 11px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit}
-.car-mini.pri{background:var(--ink-grad);color:#fff;border-color:transparent}
+.car-mini.pri{background:var(--cta);color:#fff;border-color:transparent}
 .car-note{font-size:12px;color:var(--text-2);line-height:1.5;overflow-wrap:anywhere}
 .car-lock{display:inline-block;padding:0 7px;border-radius:999px;background:color-mix(in oklab,#ee6644 15%,var(--card));color:color-mix(in oklab,#ee6644 55%,var(--car-fg));font-size:11px;font-weight:800}
 /* 車隊模式：另外指定的跑者旁邊的「指定」小膠囊；手機那一行的跑者是可以點的（管理員） */
@@ -734,7 +734,7 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .mk-chip:disabled{opacity:.35;cursor:not-allowed}
 .mk-chip small{font-weight:500;opacity:.8}
 .mk-btn{padding:8px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
-.mk-btn.p{background:var(--ink-grad);color:#fff;border-color:transparent}
+.mk-btn.p{background:var(--cta);color:#fff;border-color:transparent}
 .mk-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .mk-drop{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.5px dashed var(--border-2);border-radius:var(--r-md);background:var(--card-2);cursor:pointer;font-size:13px;color:var(--text-2);line-height:1.45}
 .mk-drop b{display:block;color:var(--text);font-size:13px}
@@ -1246,7 +1246,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .srv-b-t{flex:1;min-width:200px;font-size:12px;color:var(--text-2);line-height:1.6}
 .srv-b-t b{display:block;font-size:13px;color:var(--ink)}
 .srv-b-t button{margin:3px 4px 0 0;padding:2px 9px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer}
-.srv-b-go{padding:8px 14px;border:0;border-radius:var(--r-md);background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer}
+.srv-b-go{padding:8px 14px;border:0;border-radius:var(--r-md);background:var(--cta);color:#fff;font-size:13px;font-weight:800;cursor:pointer}
 .jn-hero{position:relative;overflow:hidden;border-radius:var(--r-lg);padding:20px 22px;background:linear-gradient(135deg,#2b1f47 0%,#3e2d6b 45%,#b0365d 100%);color:#fff;box-shadow:var(--sh-md);margin-bottom:14px}
 .jn-hero::after{content:"";position:absolute;inset:auto -40px -60px auto;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.18),transparent 70%);animation:hbFloat 9s ease-in-out infinite;pointer-events:none}
 .jn-kick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;font-weight:800;letter-spacing:.08em;opacity:.85}
@@ -1279,10 +1279,10 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .jn-wl img{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.3)}
 @media (prefers-reduced-motion:reduce){.srv-pop,.srv-banner,.jn-tier,.jn-ga,.jn-song,.lang-hint,.srv-sw-card{animation:none}.jn-hero::after{animation:none}}
 /* ===== 線上客服（右下角對話窗，程式在 js/help.js） ===== */
-.hp-fab{position:fixed;right:16px;z-index:72;width:56px;height:56px;padding:0;border:0;border-radius:50%;cursor:pointer;color:#fff;background:linear-gradient(135deg,#22c3d6 0%,#3f8cf3 55%,#8b6cf6 100%);box-shadow:0 10px 26px -8px rgba(63,140,243,.65),0 2px 6px rgba(31,42,80,.18);display:grid;place-items:center;transition:transform .45s cubic-bezier(.34,1.56,.44,1),box-shadow .3s,bottom .35s cubic-bezier(.32,.72,.24,1),translate .35s cubic-bezier(.32,.72,.24,1),opacity .25s;animation:hpFabIn .7s cubic-bezier(.34,1.56,.44,1) both;-webkit-tap-highlight-color:transparent}
+.hp-fab{position:fixed;right:16px;z-index:72;width:56px;height:56px;padding:0;border:0;border-radius:50%;cursor:pointer;color:#fff;background:var(--hp-g);box-shadow:0 10px 26px -8px color-mix(in oklab,var(--accent) 65%,transparent),0 2px 6px rgba(31,42,80,.18);display:grid;place-items:center;transition:transform .45s cubic-bezier(.34,1.56,.44,1),box-shadow .3s,bottom .35s cubic-bezier(.32,.72,.24,1),translate .35s cubic-bezier(.32,.72,.24,1),opacity .25s;animation:hpFabIn .7s cubic-bezier(.34,1.56,.44,1) both;-webkit-tap-highlight-color:transparent}
 /* 往下捲時收起（js/app.js 的 _initToTop 掛 html.fab-away）；面板開著時不收 */
 :root.fab-away .hp-fab:not([data-state="open"]){translate:0 calc(100% + 120px);opacity:0;pointer-events:none}
-.hp-fab:hover{transform:translateY(-3px) scale(1.06);box-shadow:0 16px 34px -10px rgba(63,140,243,.75),0 3px 8px rgba(31,42,80,.2)}
+.hp-fab:hover{transform:translateY(-3px) scale(1.06);box-shadow:0 16px 34px -10px color-mix(in oklab,var(--accent) 75%,transparent),0 3px 8px rgba(31,42,80,.2)}
 .hp-fab:active{transform:scale(.92)}
 .hp-fab::before{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;z-index:-1;animation:hpRing 3.4s cubic-bezier(.2,.6,.3,1) infinite}
 .hp-fab[data-state="open"]::before{animation:none;opacity:0}
@@ -1292,7 +1292,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .hp-fab[data-state="open"] .hp-i-x{opacity:1;transform:none}
 .hp-fab .hp-dots{position:absolute;width:26px;height:26px;pointer-events:none;transition:transform .45s cubic-bezier(.34,1.56,.44,1),opacity .25s}
 .hp-fab[data-state="open"] .hp-dots{opacity:0;transform:rotate(90deg) scale(.5)}
-.hp-fab .hp-dots i{position:absolute;top:10.55px;width:2.7px;height:2.7px;border-radius:50%;background:#3f8cf3;animation:hpDot 1.8s ease-in-out infinite;will-change:transform}
+.hp-fab .hp-dots i{position:absolute;top:10.55px;width:2.7px;height:2.7px;border-radius:50%;background:var(--cta);animation:hpDot 1.8s ease-in-out infinite;will-change:transform}
 .hp-fab .hp-dots i:nth-child(1){left:7.65px}.hp-fab .hp-dots i:nth-child(2){left:11.65px;animation-delay:.18s}.hp-fab .hp-dots i:nth-child(3){left:15.65px;animation-delay:.36s}
 .hp-badge{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#ef4458;color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;border:2px solid var(--bg);animation:hpPop .5s cubic-bezier(.34,1.8,.44,1)}
 @keyframes hpFabIn{from{opacity:0;transform:scale(.3) rotate(-30deg)}to{opacity:1;transform:none}}
@@ -1319,7 +1319,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 }
 @keyframes hpUp{from{transform:translateY(100%)}to{transform:none}}
 @keyframes hpDown{to{transform:translateY(100%)}}
-.hp-head{position:relative;flex:none;padding:16px 16px 0;color:#fff;background:linear-gradient(135deg,#1fb8d0 0%,#3f8cf3 52%,#8b6cf6 100%);overflow:hidden}
+.hp-head{position:relative;flex:none;padding:16px 16px 0;color:#fff;background:var(--hp-g);overflow:hidden}
 .hp-head::before,.hp-head::after{content:"";position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.28),transparent 68%)}
 .hp-head::before{width:180px;height:180px;right:-50px;top:-80px;animation:hbFloat 8s ease-in-out infinite}
 .hp-head::after{width:120px;height:120px;left:-40px;bottom:-60px;animation:hbFloat 10s ease-in-out infinite reverse}
@@ -1353,7 +1353,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .hp-col{max-width:82%;min-width:0;display:flex;flex-direction:column;gap:6px}
 .hp-row.me .hp-col{align-items:flex-end}
 .hp-bub{padding:10px 13px;border-radius:18px 18px 18px 6px;background:var(--card-2);color:var(--text);font-size:14px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
-.hp-row.me .hp-bub{border-radius:18px 18px 6px 18px;background:linear-gradient(135deg,#22c3d6,#3f8cf3);color:#fff;box-shadow:0 6px 16px -8px rgba(63,140,243,.7)}
+.hp-row.me .hp-bub{border-radius:18px 18px 6px 18px;background:var(--cta);color:#fff;box-shadow:0 6px 16px -8px color-mix(in oklab,var(--accent) 70%,transparent)}
 .hp-row.staff .hp-bub{background:color-mix(in oklab,#8b6cf6 12%,var(--card-2));border:1px solid color-mix(in oklab,#8b6cf6 28%,transparent)}
 .hp-who{font-size:11px;font-weight:800;color:var(--text-3);padding:0 4px}
 .hp-who em{font-style:normal;margin-left:4px;padding:1px 6px;border-radius:999px;background:#8b6cf6;color:#fff;font-size:11px}
@@ -1379,7 +1379,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .hp-comp{flex:none;display:flex;align-items:flex-end;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--border)}
 .hp-input{flex:1;min-height:42px;max-height:120px;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--r-lg);background:var(--card-2);color:var(--text);font:inherit;font-size:14px;line-height:1.45;resize:none;outline:none;field-sizing:content;transition:border-color .2s,box-shadow .2s,background .2s}
 .hp-input:focus{border-color:color-mix(in oklab,var(--accent) 60%,transparent);background:var(--card);box-shadow:0 0 0 4px color-mix(in oklab,var(--accent) 14%,transparent)}
-.hp-send{width:42px;height:42px;flex:none;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#fff;background:linear-gradient(135deg,#22c3d6,#3f8cf3);box-shadow:0 6px 16px -6px rgba(63,140,243,.7);transition:transform .35s cubic-bezier(.34,1.56,.44,1),opacity .2s,filter .2s}
+.hp-send{width:42px;height:42px;flex:none;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#fff;background:var(--cta);box-shadow:0 6px 16px -6px color-mix(in oklab,var(--accent) 70%,transparent);transition:transform .35s cubic-bezier(.34,1.56,.44,1),opacity .2s,filter .2s}
 .hp-send:disabled{opacity:.38;filter:grayscale(.6);cursor:default;box-shadow:none;transform:scale(.9)}
 .hp-send:not(:disabled):hover{transform:scale(1.08) rotate(-8deg)}
 .hp-send:not(:disabled):active{transform:scale(.9)}
@@ -1389,7 +1389,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .hp-card b{display:block;font-size:16px;color:var(--ink);margin:8px 0 4px}
 .hp-card p{margin:0 0 12px;font-size:13px;line-height:1.65;color:var(--text-2)}
 .hp-card .hp-acts{justify-content:center}
-.hp-big{width:56px;height:56px;margin:0 auto;border-radius:var(--r-lg);display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#22c3d6,#8b6cf6);box-shadow:0 10px 24px -10px rgba(63,140,243,.8);animation:hpBob 4s ease-in-out infinite}
+.hp-big{width:56px;height:56px;margin:0 auto;border-radius:var(--r-lg);display:grid;place-items:center;color:#fff;background:var(--hp-g);box-shadow:0 10px 24px -10px color-mix(in oklab,var(--accent) 80%,transparent);animation:hpBob 4s ease-in-out infinite}
 .hp-big svg{width:28px;height:28px}
 .hp-bar{display:flex;align-items:center;gap:8px;margin:-2px 0 10px;font-size:11px;color:var(--text-3)}
 .hp-bar span{flex:1}
@@ -1401,7 +1401,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .hp-th i{width:9px;height:9px;flex:none;border-radius:50%;background:#ef4458;animation:hpPop .4s cubic-bezier(.34,1.8,.44,1)}
 .hp-cats{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px 0;background:var(--card)}
 .hp-cat{padding:6px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:800;cursor:pointer;transition:all .25s cubic-bezier(.34,1.56,.44,1)}
-.hp-cat.on{border-color:transparent;background:linear-gradient(135deg,#22c3d6,#3f8cf3);color:#fff;transform:scale(1.04);box-shadow:0 6px 14px -8px rgba(63,140,243,.8)}
+.hp-cat.on{border-color:transparent;background:var(--cta);color:#fff;transform:scale(1.04);box-shadow:0 6px 14px -8px color-mix(in oklab,var(--accent) 80%,transparent)}
 .hp-back{display:flex;align-items:center;gap:8px;margin:-4px 0 12px}
 .hp-back button{width:30px;height:30px;flex:none;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card);color:var(--text-2);cursor:pointer;display:grid;place-items:center}
 .hp-back b{display:block;font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2379,7 +2379,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 計算中心 ========== -->
   <sc-if value="{{ isCalc }}">
-    <sc-tpl src="templates/calc.html?v=d315a7f3df"></sc-tpl>
+    <sc-tpl src="templates/calc.html?v=8223df2e97"></sc-tpl>
   </sc-if>
 
   <!-- ========== 進階計算（綜合力 · 組卡 · 跑榜，iframe 內嵌完整引擎） ========== -->
@@ -2430,11 +2430,11 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 我的帳號 ========== -->
   <!-- ========== 登入卡（私車排班／我的帳號 未登入時共用） ========== -->
-  <sc-if value="{{ lgShow }}"><sc-tpl src="templates/m-login.html?v=3ca074726d"></sc-tpl></sc-if>
+  <sc-if value="{{ lgShow }}"><sc-tpl src="templates/m-login.html?v=2746caab67"></sc-tpl></sc-if>
 
   <!-- ========== 私車排班 ========== -->
   <sc-if value="{{ isCar }}">
-    <sc-tpl src="templates/car.html?v=69d94cb7c6"></sc-tpl>
+    <sc-tpl src="templates/car.html?v=5ed49b8540"></sc-tpl>
   </sc-if>
 
   <!-- 菜根機器人：介紹與指令清單圖 -->
@@ -2443,20 +2443,20 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isAccount }}">
-    <sc-tpl src="templates/account.html?v=677250c263"></sc-tpl>
+    <sc-tpl src="templates/account.html?v=4868ad5fb7"></sc-tpl>
   </sc-if>
 
   <!-- Haruki 專區：程式在 js/haruki.js，組卡引擎在 js/hk-deck-worker.js -->
   <sc-if value="{{ isHaruki }}">
-    <sc-tpl src="templates/haruki.html?v=aa6142780c"></sc-tpl>
+    <sc-tpl src="templates/haruki.html?v=e41fc80fac"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isWlsup }}">
-    <sc-tpl src="templates/wlsup.html?v=b2dfa965c0"></sc-tpl>
+    <sc-tpl src="templates/wlsup.html?v=ca3e0c371d"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isArt }}">
-    <sc-tpl src="templates/art.html?v=2d07a0c38b"></sc-tpl>
+    <sc-tpl src="templates/art.html?v=ae9c7619f9"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isCardlib }}">
@@ -2518,7 +2518,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 通知 ========== -->
   <sc-if value="{{ isQa }}">
-    <sc-tpl src="templates/qa.html?v=ece20baead"></sc-tpl>
+    <sc-tpl src="templates/qa.html?v=cdc723c244"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isNotices }}">
@@ -2527,7 +2527,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 站內助手 ========== -->
   <sc-if value="{{ isAssistant }}">
-    <sc-tpl src="templates/assistant.html?v=cec1350653"></sc-tpl>
+    <sc-tpl src="templates/assistant.html?v=bc14b40162"></sc-tpl>
   </sc-if>
 
   <!-- ========== 管理後台 ========== -->
@@ -2600,12 +2600,12 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 小遊戲：猜角色／猜封面（共用引擎 qz） ========== -->
   <sc-if value="{{ isQuiz }}">
-    <sc-tpl src="templates/quiz.html?v=c6061478f1"></sc-tpl>
+    <sc-tpl src="templates/quiz.html?v=817d5fe00c"></sc-tpl>
   </sc-if>
 
   <!-- ========== 貼圖製作器 ========== -->
   <sc-if value="{{ isStickers }}">
-    <sc-tpl src="templates/stickers.html?v=48d97c292b"></sc-tpl>
+    <sc-tpl src="templates/stickers.html?v=ecbefded38"></sc-tpl>
   </sc-if>
 
   <!-- 樂曲追加圖產生器（程式在 js/maker.js，進頁才載） -->
@@ -2768,7 +2768,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <sc-if value="{{ cmdkOpen }}"><sc-tpl src="templates/m-cmdk.html?v=d5ddba7ae3"></sc-tpl></sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=31079368e1"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=2acb8a13ab"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

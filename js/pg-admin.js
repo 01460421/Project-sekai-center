@@ -109,7 +109,7 @@ export function pgAdminMembers() {
           (s.aiMsgs || []).forEach(m => {
             if (m.role === 'user') {
               if (typeof m.content === 'string') {
-                bubbles.push({ text: m.content, html: null, wrap: 'pre-wrap', align: 'flex-end', bg: 'var(--ink-grad)', fg: '#fff', bd: 'transparent' });
+                bubbles.push({ text: m.content, html: null, wrap: 'pre-wrap', align: 'flex-end', bg: 'var(--cta)', fg: '#fff', bd: 'transparent' });
               }
               return;   // tool_result 不顯示
             }

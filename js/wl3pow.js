@@ -245,7 +245,7 @@ export function wpMembers() {
       const ev = D.events.find(e => e[0] === wp.ev) || D.events[0];
       const cfg = this.wpCfg(wp), team = wp.team.filter(id => D.cards[String(id)]);
       const R = wpPower(D, team, cfg), ids = wpRelevant(D, team, cfg);
-      const chip = on => on ? { bg: 'var(--ink-grad)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
+      const chip = on => on ? { bg: 'var(--cta)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
       const AT = a => this.SM_ATTR[a] || [a, 'var(--text-3)'];
       const lvOpts = mx => [{ v: '0', n: '沒有／未升' }].concat(Array.from({ length: mx }, (_, i) => ({ v: String(i + 1), n: 'Lv' + (i + 1) })));
       const fd = t => { const d = new Date(t); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); };

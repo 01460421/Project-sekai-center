@@ -398,10 +398,10 @@ html.oshi-open,html.oshi-open body{overflow:hidden}
 .os-in[type=number]{width:84px}
 .os-sw{display:flex;align-items:center;gap:10px;min-height:36px;font-size:13px;font-weight:700;cursor:pointer}
 .os-sw input{position:absolute;opacity:0;width:1px;height:1px}
-.os-sw i{position:relative;width:40px;height:23px;flex:none;border-radius:999px;background:var(--border-2,#c7cbd6);transition:background .2s}
-.os-sw i::after{content:"";position:absolute;left:2px;top:2px;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.os-sw i{position:relative;width:46px;height:28px;flex:none;border-radius:999px;background:var(--border-2,#c7cbd6);transition:background .2s}
+.os-sw i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
 .os-sw input:checked+i{background:var(--oc-s)}
-.os-sw input:checked+i::after{transform:translateX(17px)}
+.os-sw input:checked+i::after{transform:translateX(18px)}
 .os-sw input:focus-visible+i{outline:2px solid var(--oc-t);outline-offset:2px}
 .os-sub{font-size:12px;color:var(--text-3);line-height:1.6}
 .os-sub b{color:var(--text)}
