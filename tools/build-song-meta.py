@@ -134,7 +134,8 @@ def main():
     for v in jv:
         vj.setdefault(v['musicId'], []).append(v)
     out = {}
-    for mid in sorted(ep_titles):
+    # 台服獨佔、還沒有分數係數的新曲（例如 2026/12 華立電競聯動 798–801）不在 ep-songs.js：照台服 master 一起收，歌曲詳情才有作詞、編曲與 MV
+    for mid in sorted(set(ep_titles) | set(tw)):
         m = tw.get(mid)
         is_jp = m is None
         if is_jp:
