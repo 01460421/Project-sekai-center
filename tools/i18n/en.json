@@ -20097,7 +20097,12 @@
 "練歌房全螢幕字幕": "Karaoke fullscreen lyrics",
 "全螢幕時字幕一起顯示，iPhone 也看得到": "Lyrics stay visible in fullscreen, iPhone included",
 "全螢幕時字幕一起顯示，iPhone 也看得到。": "Lyrics stay visible in fullscreen, iPhone included.",
+"還有 {0} 項": "{0} more",
+"更新紀錄精簡": "Shorter changelog",
 "平板右側對齊": "Tablet right edge aligned",
 "頁首、語言提示列與內容右緣對齊，浮動鈕在右側空欄": "Header and content share one right edge on tablets",
-"頁首、語言提示列與內容右緣對齊，浮動鈕在右側空欄。": "Header and content share one right edge on tablets."
+"頁首、語言提示列與內容右緣對齊，浮動鈕在右側空欄。": "Header and content share one right edge on tablets.",
+"每則只顯示一句，其餘收進「還有 N 項」": "Each entry shows one line; the rest folds away",
+"切換頁面時標題不再出現外框": "Page titles no longer show a focus box",
+"每則只顯示一句，其餘收進「還有 N 項」。切換頁面時標題不再出現外框。": "Each entry shows one line; the rest folds away. Page titles no longer show a focus box."
 }

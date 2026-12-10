@@ -32,6 +32,7 @@
 .up-it[data-same="true"] .up-d{visibility:hidden}
 .up-t{font-size:14px;font-weight:800;color:var(--ink);line-height:1.5}
 .up-s{margin-top:3px;font-size:13px;line-height:1.7;color:var(--text-2)}
+.up-more-d{margin-top:4px;font-size:13px;color:var(--text-2)}.up-more-d>summary{cursor:pointer;color:var(--accent-deep,var(--accent));font-size:12px;font-weight:700;list-style:none;display:inline-flex;align-items:center;gap:4px;min-height:28px}.up-more-d>summary::-webkit-details-marker{display:none}.up-more-d>summary::after{content:"";width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px)}.up-more-d[open]>summary::after{transform:rotate(-135deg) translateY(-1px)}.up-ml{margin:2px 0 0;padding-left:18px;line-height:1.7}
 .up-go{display:inline-flex;align-items:center;gap:4px;min-height:32px;margin-top:6px;padding:4px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}
 .up-go:hover{border-color:var(--accent)}
 .up-go .ic{width:13px;height:13px}
@@ -73,6 +74,7 @@
               <div>
                 <div class="up-t">{{ u.t }}</div>
                 <div class="up-s">{{ u.s }}</div>
+                <sc-if value="{{ u.moreOn }}"><details class="up-more-d" open="{{ u.moreOpen }}"><summary>{{ u.moreN }}</summary><ul class="up-ml"><sc-for list="{{ u.more }}" as="r"><li>{{ r.x }}</li></sc-for></ul></details></sc-if>
                 <sc-if value="{{ u.go }}"><button type="button" class="up-go" onClick="{{ onGo }}" data-p="{{ u.to }}"><span>前往</span><span>{{ u.pn }}</span><svg class="ic" aria-hidden="true"><use href="#up-i-go"></use></svg></button></sc-if>
               </div>
             </li>
