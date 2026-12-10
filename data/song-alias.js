@@ -623,7 +623,7 @@ export const SONG_ALIAS = {
 "667":"むせきにんしゅうごうたい|●utlaws|Musekinin Shuugoutai|无责任集合体",
 "668":"ねくらちゅーんさーかす|NEKURA TUNE CIRCUS|阴郁调马戏团",
 "669":"げんてん|Origin|Genten",
-"670":"い〜やい〜やい〜や|I~ya I~ya I~ya|随便～随便～随便～",
+"670":"い〜やい〜やい〜や|Whatever whatever whatever|I~ya I~ya I~ya|随便～随便～随便～",
 "671":"かいじゅうになりたい|Kaiju Ni Naritai|Kaijuu ni Naritai|想成为怪兽",
 "672":"はうとぅーせかいせいふく|How-to World Domination|How-To Sekai Seifuku|How to 世界征服",
 "674":"ますたーこうなんいどがっきょくめどれー|High Level Master Medley|MASTER Kounan'ido Gakkyoku Medley|MASTER高难度曲目串烧",
