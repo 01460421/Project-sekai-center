@@ -97,7 +97,7 @@ class Component extends DCLogic {
     this.setState({ lang: v, langHint: '' });
     if (v === 'zh-TW' && !this._i18n) return;
     try {
-      if (!this._i18n) this._i18n = await import('./js/i18n.js?v=6ade3b887a');
+      if (!this._i18n) this._i18n = await import('./js/i18n.js?v=3dfef531ed');
       /* 英文、日文的全站詞典（各約一兩百 KB）只有選了那個語言才下載 */
       const DICTS = { en: () => import(scData('i18n-en.js')), ja: () => import(scData('i18n-ja.js')) };
       let dict = null;
@@ -3574,7 +3574,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=e123589edc';
+      el.src = './js/core.js?v=d3cea8aa61';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -3867,7 +3867,7 @@ class Component extends DCLogic {
   openChart(id, diff) { this._cpWant = { id, diff }; this.setState({ songId: null }); this.go('chart'); }
   mkLoad() {
     if (this._mkReady) return this._mkReady;
-    this._mkReady = import('./js/maker.js?v=1e74daf241').then(m => { Object.assign(this, m.makerMembers.call(this)); this.mkInit(); return true; })
+    this._mkReady = import('./js/maker.js?v=a6a601cd96').then(m => { Object.assign(this, m.makerMembers.call(this)); this.mkInit(); return true; })
       .catch(() => { this._mkReady = null; this.setState({ mkErr: '製作工具載入失敗，請檢查網路後按「重試」。' }); return false; });
     return this._mkReady;
   }
@@ -5089,7 +5089,7 @@ class Component extends DCLogic {
   /* 功能介紹（page=whatsnew）與更新紀錄（page=updates）：畫面整理在 js/whatsnew.js，進頁才載（做法同 recap.js） */
   loadWn() {
     this.loadSyslog(); this.loadChangelog();
-    return this._wnMod || (this._wnMod = import('./js/whatsnew.js?v=658473837c').then(m => { Object.assign(this, m.wnMembers.call(this)); this.setState({ wnMod: 1 }); })
+    return this._wnMod || (this._wnMod = import('./js/whatsnew.js?v=bfa853f7f0').then(m => { Object.assign(this, m.wnMembers.call(this)); this.setState({ wnMod: 1 }); })
       .catch(e => { this._wnMod = null; this.teleErr('module whatsnew.js：' + ((e && e.message) || ''), 'dat'); }));
   }
   loadAccuracy(...a) { return this.loadRecapMod().then(ok => ok && this.loadAccuracy(...a)); }
@@ -6669,7 +6669,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=4c499b0f63').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=5c5bba37d8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=7342cdbd5c').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=5c5bba37d8').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -6904,7 +6904,7 @@ class Component extends DCLogic {
     const dEnd = de ? new Date(de.getFullYear(), de.getMonth(), de.getDate() + 1).getTime() : 0, dd = ms => Math.ceil(ms / 86400000);
     const st = !ds || !de ? null : nowD < ds.getTime() ? [dd(ds.getTime() - nowD) + ' 天後開始', 'var(--text-2)', 'var(--card-2)'] : nowD < dEnd ? [de.getFullYear() >= 2090 ? '開放中 · 常駐' : '開放中 · 剩 ' + dd(dEnd - nowD) + ' 天', '#fff', 'var(--accent-solid)'] : ['已結束', 'var(--text-3)', 'var(--card-2)'];
     // 試算表的內部備註（「4.25 BFES/153期伴生」）看不懂：「N期伴生」改寫成「第 N 期伴生」，其餘的版本號碼縮寫拿掉
-    const note = g && g.note ? this.gNote(String(g.note).replace(/(\d+)\s*期伴生/g, '第 $1 期活動伴生').replace(/^\d+(\.\d+)+\s*/, '').replace(/\/(?!\d)|(?<!\d)\//g, '・')) : '';   // 日期（26/5/23）裡的斜線不換
+    const note = g && g.note ? this.gNote(String(g.note).replace(/(\d+)\s*期伴生/g, '第 $1 期活動伴生').replace(/^\d+(\.\d+)+\s*/, '').replace(/\//g, (m, i, str) => /\d/.test(str[i - 1] || '') && /\d/.test(str[i + 1] || '') ? m : '・')) : '';   // 日期（26/5/23）裡的斜線不換
     const eid = g && g.eid ? +g.eid : 0;
     const tip = g ? (this.GTIP[this.tone(g.t).label] || []).filter(Boolean).join('\n') : '';   // 這類池是什麼＋新手建議
     return { name: g ? this.gn(g.n) : ('卡池 #' + gid), jn: g && g.jn && g.jn !== g.n ? g.jn : '', tip, sub: g ? [this.gRange(g), this.tone(g.t).label].filter(Boolean).join(' · ') : '', note,   // 備註另起一行、一項一行；jn＝日文原名（副標）
@@ -10478,7 +10478,7 @@ class Component extends DCLogic {
           chartD: x.lv.master != null ? 'master' : DF.filter(([k]) => x.lv[k] != null).map(([k]) => k).pop() || 'master',
           related: [{ n: '模擬播放譜面', p: 'chartsim', patch: { csSong: x.id, csDiff: x.lv.master != null ? 'master' : '' }, patchJson: JSON.stringify({ csSong: x.id, csDiff: x.lv.master != null ? 'master' : '' }) }, { n: '到練歌房唱這首', p: 'karaoke', patch: { krSong: x.id }, patchJson: JSON.stringify({ krSong: x.id }) }, { n: '虛擬 Live 場次', p: 'lives', patch: { dbq: x.title, liveType: '', liveStat: '' }, patchJson: JSON.stringify({ dbq: x.title, liveType: '', liveStat: '' }) }, { n: 'B30 產生器', p: 'b30', patch: { b30Song: x.id }, patchJson: JSON.stringify({ b30Song: x.id }) }],
           // 定數的來源與收錄範圍：MASTER／APPEND 來自難易度表，EXPERT 只算 Lv28–32 且＝等級；表上沒有的寫「定數未收錄」
-          cstSrc: s.consts ? '定數來自非官方難易度表（AP 基準）。EXPERT 只收 Lv28–32，以等級計；「推估」＝難易度表未收錄，暫以等級＋0.5 計。' : '', cstName: CM.src || '',
+          cstSrc: s.consts ? '定數來自非官方難易度表（AP 基準）。EXPERT 只收 Lv28–32，以等級計；「推估」＝難易度表未收錄，暫以等級計（.0）。' : '', cstName: CM.src || '',
           diffCols: s.mobile ? 'repeat(3,minmax(0,1fr))' : 'repeat(' + Math.max(1, DF.filter(([k]) => x.lv[k]).length) + ',minmax(0,1fr))',   // 桌機一排放完（以前 APPEND 會獨自掉到第二行）
           diffs: DF.filter(([k]) => x.lv[k]).map(([k, n, c]) => { const ck = x.id + ':' + k, cv = s.consts && s.consts[ck], hi = /^(expert|master|append)$/.test(k), OL = this.olvOn() ? this._olv : null, op = OL && OL.prev(x.id, k);
             return { k, n, c, fg: this.fgOn(c), lv: OL ? OL.get(x.id, k, x.lv[k]) : x.lv[k], olTag: op != null ? '原 ' + op : OL && /\+$/.test(OL.get(x.id, k, x.lv[k])) ? '日服新制' : '', notes: (x.nt && x.nt[k]) ? this.n(x.nt[k]) + ' notes' : '', cst: cv != null ? '定數 ' + (+cv).toFixed(1) : (s.consts && hi ? '定數未收錄' : ''),

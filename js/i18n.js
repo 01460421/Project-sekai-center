@@ -227,7 +227,7 @@ function bySegments(core) {
 
 /* 好幾句串成一段（說明、註解）：照「。」切句逐句翻，每一句都翻得到才採用 */
 function bySentences(core) {
-  const ss = core.split(/(?<=[。！？])/).filter(x => x.trim());
+  const ss = (core.match(/[^。！？]*[。！？]+|[^。！？]+$/g) || []).filter(x => x.trim());
   if (ss.length < 2) return null;
   const out = [];
   for (const x of ss) {

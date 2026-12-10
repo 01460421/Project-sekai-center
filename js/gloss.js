@@ -89,7 +89,7 @@ const TERMS = [
   ['虛擬歌手|(?<![A-Za-z])VS(?![A-Za-z])', '', null, '虛擬歌手（VS）＝初音未來、鏡音鈴、鏡音連、巡音流歌、MEIKO、KAITO'],
   ['場均', '', null, '場均＝每一場平均拿到的活動 P'],
   ['存石', '', null, '存石＝存水晶（玩家把水晶叫「石」）：替之後想抽的卡池留水晶'],
-].map(([re, q, ctx, d]) => ({ re: new RegExp(re), q: q || d, tut: !!q, ctx, d }));
+].map(([re, q, ctx, d]) => ({ re: RX(re), q: q || d, tut: !!q, ctx, d }));
 
 // 上下文：從字的位置往外找最近的區塊（卡片、段落），看它的字有沒有 ctx 要的詞；找不到區塊就只看那個元素
 const BLOCK = 'section,article,.set-card,.mk-card,.card,[class*="card"],li,tr';
@@ -198,7 +198,7 @@ function terms() {
     const loc = [...new Set(alts.map(a => { const t = tr(a); return t && t !== a && t.length < 40 ? t.trim() : ''; }).filter(Boolean))];
     if (!loc.length) return x;
     any = true;
-    return Object.assign({}, x, { re: new RegExp(x.re.source + '|' + loc.map(t => en ? '(?<![A-Za-z])' + esc(t) + '(?![A-Za-z])' : esc(t)).join('|')) });
+    return Object.assign({}, x, { re: RX(x.re.source + '|' + loc.map(t => en ? '(?<![A-Za-z])' + esc(t) + '(?![A-Za-z])' : esc(t)).join('|')) });
   });
   if (any) { LT = out; LTlang = l; }
   return out;
@@ -284,6 +284,9 @@ function go(q) {
 }
 
 const soon = () => { if (!t) t = setTimeout(scan, 450); };
+
+/* 舊版 Safari（iPadOS／iOS 16.3 以前）不支援 lookbehind，new RegExp 會丟錯讓整站掛掉：不支援就拿掉 lookbehind 退而求其次 */
+const RX = s => { try { return new RegExp(s); } catch (e) { return new RegExp(s.replace(/\(\?<[!=](?:\\.|\[[^\]]*\]|[^()\\])*\)/g, '')); } };
 
 export function mount(app) {
   if (APP) return; APP = app;

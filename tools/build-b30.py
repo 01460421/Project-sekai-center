@@ -416,7 +416,7 @@ def main():
     print(f'EXPERT{EXP_MIN}-{EXP_MAX}:台服 {exp_n} 張(39s 有定數 {exp_x})、日服限定 {exp_jp} 張')
 
     # 台服有、但難易度表沒有的譜面(英服來源曲等:日服未實裝,EMERALD 表自然不會收)
-    # → 用遊戲內等級 +0.5 當中位推估,標 e=1 讓前端顯示「推估」並可排除
+    # → 用遊戲內等級（.0）推估（日服沒有的歌慣例視作 .0）,標 e=1 讓前端顯示「推估」並可排除
     have = {(c['id'], c['d']) for c in charts}
     est = []
     for d in tc_diffs:
@@ -428,7 +428,7 @@ def main():
             continue
         row = {
             'id': mu['id'], 'd': d['musicDifficulty'], 'lv': d['playLevel'],
-            'c': round(d['playLevel'] + 0.5, 1), 'jkt': mu['assetbundleName'],
+            'c': round(d['playLevel'] + 0.0, 1), 'jkt': mu['assetbundleName'],
             't': mu['title'], 'e': 1,
         }
         tr = zh.get(mu['id'])
@@ -440,7 +440,7 @@ def main():
     PLUS_ADD = [0, 0.05, 0.09999999]
     charts.sort(key=lambda x: (-(x['c'] + PLUS_ADD[x.get('p', 0)]), x.get('e', 0)))
     print(f'共 {len(charts)} 譜面(含日服限定 {jp_only + exp_jp}、EXPERT{EXP_MIN}-{EXP_MAX} {exp_n + exp_jp})、曲名比對失敗 {len(unmatched)}')
-    print(f'難易度表未收錄、以等級+0.5 推估: {len(est)} 譜面 {est}')
+    print(f'難易度表未收錄、以等級 .0 推估: {len(est)} 譜面 {est}')
     if unmatched:
         print('比對失敗(前 15):', unmatched[:15])
 
