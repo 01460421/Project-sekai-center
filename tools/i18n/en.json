@@ -20174,5 +20174,8 @@
 "譜面模擬器跟手改版": "Chart simulator feel overhaul",
 "拿掉 360ms 誤差，時鐘不倒退，照音樂拍就是 Perfect": "Removed a 360 ms offset; hitting on the beat is Perfect",
 "音樂改單一時鐘，判定帶有高度，掉格自動降畫質": "Single audio clock, judgment band, auto quality",
-"拿掉 360ms 誤差，時鐘不倒退，照音樂拍就是 Perfect。音樂改單一時鐘，判定帶有高度，掉格自動降畫質。": "Removed a 360 ms offset; hitting on the beat is Perfect. Single audio clock, judgment band, auto quality."
+"拿掉 360ms 誤差，時鐘不倒退，照音樂拍就是 Perfect。音樂改單一時鐘，判定帶有高度，掉格自動降畫質。": "Removed a 360 ms offset; hitting on the beat is Perfect. Single audio clock, judgment band, auto quality.",
+"平板全螢幕判定位置修正": "Tablet fullscreen touch fix",
+"全螢幕過場後觸點不再整片偏掉": "Touch positions no longer shift after going fullscreen",
+"全螢幕過場後觸點不再整片偏掉。": "Touch positions no longer shift after going fullscreen."
 }
