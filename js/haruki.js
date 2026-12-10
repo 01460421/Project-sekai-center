@@ -272,7 +272,8 @@ export function hzBagHonor(uh, M) {
   if (!h) return { id: +uh.honorId, name: '稱號 #' + uh.honorId, group: '', type: '', typeName: '其他', level: lv, max: 1, at, bg: '', rank: '', rarity: '' };
   const g = G[+h.groupId] || {}, name = h.name || '';
   return { id: +h.id, name, group: g.name || '', type: g.honorType || '', typeName: HZ_HONOR_TYPES[g.honorType] || '其他', level: lv, max: (h.levels || []).length || 1, at,
-    bg: g.backgroundAssetbundleName || h.assetbundleName || '', rank: HZ_RANKED_HONOR.test(name) ? (h.assetbundleName || '') : '', rarity: h.honorRarity || '' };
+    bg: g.backgroundAssetbundleName || h.assetbundleName || '', rank: HZ_RANKED_HONOR.test(name) ? (h.assetbundleName || '') : '', rarity: h.honorRarity || '',
+    h, g, num: h.honorMissionType && uh.progress != null ? +uh.progress : null };   // h、g 給 js/honor.js 合成稱號圖；num：LIVE Master 卷軸上的數字（玩家的進度）
 }
 /* 名片：暱稱、等級、自我介紹、名片上的三個稱號（一般或羈絆）、頭像框、自訂名片、貨幣（公開資料沒有就 null） */
 export function hzBagProfile(suite, M, meta) {
@@ -284,9 +285,11 @@ export function hzBagProfile(suite, M, meta) {
   const honors = (suite.userProfileHonors || []).slice().sort((a, b) => (+a.seq || 0) - (+b.seq || 0)).map(ph => {
     if (ph.profileHonorType === 'bonds') {
       const bh = B[+ph.honorId] || {}, grp = BG[+bh.bondsGroupId] || {}, w = W[+ph.bondsHonorWordId] || {};
-      return { seq: +ph.seq || 0, bonds: true, name: bh.name || ('羈絆稱號 #' + ph.honorId), group: w.name || '', word: w.name || '', level: +ph.honorLevel || 1, max: (bh.levels || []).length || 1, c1: +grp.characterId1 || 0, c2: +grp.characterId2 || 0, bg: '', rank: '', type: 'bonds', typeName: '羈絆' };
+      return { seq: +ph.seq || 0, bonds: true, name: bh.name || ('羈絆稱號 #' + ph.honorId), group: w.name || '', word: w.name || '', level: +ph.honorLevel || 1, max: (bh.levels || []).length || 1, c1: +grp.characterId1 || 0, c2: +grp.characterId2 || 0, bg: '', rank: '', type: 'bonds', typeName: '羈絆',
+        u1: +bh.gameCharacterUnitId1 || 0, u2: +bh.gameCharacterUnitId2 || 0, wordAbn: w.assetbundleName || '', rarity: bh.honorRarity || '' };
     }
-    return Object.assign({ seq: +ph.seq || 0, bonds: false, word: '', c1: 0, c2: 0 }, hzBagHonor({ honorId: ph.honorId, level: ph.honorLevel }, M));
+    const hm = M._honorById && M._honorById[+ph.honorId], pm = hm && hm.honorMissionType ? (suite.userHonorMissions || []).find(x => x.honorMissionType === hm.honorMissionType) : null;
+    return Object.assign({ seq: +ph.seq || 0, bonds: false, word: '', c1: 0, c2: 0 }, hzBagHonor({ honorId: ph.honorId, level: ph.honorLevel, progress: pm ? pm.progress : null }, M));
   });
   const PF = hzById(M.playerFrames), PG = hzById(M.playerFrameGroups);
   const frames = (suite.userPlayerFrames || []).map(f => { const x = PF[+f.playerFrameId] || {}, grp = PG[+x.playerFrameGroupId] || {}; return { id: +f.playerFrameId, name: grp.name || ('頭像框 #' + f.playerFrameId), chara: +x.gameCharacterId || 0, status: f.playerFrameAttachStatus || '' }; });
@@ -298,10 +301,11 @@ export function hzBagProfile(suite, M, meta) {
 }
 /* 稱號：全部的一般稱號（新到舊）＋依類型計數，加上羈絆稱號 */
 export function hzBagHonors(suite, M) {
-  const list = (suite.userHonors || []).map(uh => hzBagHonor(uh, M)).sort((a, b) => b.at - a.at || b.id - a.id);
+  const prog = {}; (suite.userHonorMissions || []).forEach(x => { prog[x.honorMissionType] = x.progress; });
+  const list = (suite.userHonors || []).map(uh => { const h = (M._honorById || (M._honorById = hzById(M.honors)))[+uh.honorId]; return hzBagHonor(h && h.honorMissionType && prog[h.honorMissionType] != null ? Object.assign({}, uh, { progress: prog[h.honorMissionType] }) : uh, M); }).sort((a, b) => b.at - a.at || b.id - a.id);
   const byType = {}; list.forEach(h => { const t = h.type || 'other'; byType[t] = (byType[t] || 0) + 1; });
   const B = M._bondsHonorById || (M._bondsHonorById = hzById(M.bondsHonors)), BG = M._bondsGroup || (M._bondsGroup = hzById(M.bonds, 'groupId'));
-  const bonds = (suite.userBondsHonors || []).map(ub => { const bh = B[+ub.bondsHonorId] || {}, grp = BG[+bh.bondsGroupId] || {}; return { id: +ub.bondsHonorId, name: bh.name || ('羈絆稱號 #' + ub.bondsHonorId), level: +ub.level || 1, max: (bh.levels || []).length || 1, at: +ub.obtainedAt || 0, c1: +grp.characterId1 || 0, c2: +grp.characterId2 || 0, rarity: bh.honorRarity || '' }; })
+  const bonds = (suite.userBondsHonors || []).map(ub => { const bh = B[+ub.bondsHonorId] || {}, grp = BG[+bh.bondsGroupId] || {}; return { id: +ub.bondsHonorId, name: bh.name || ('羈絆稱號 #' + ub.bondsHonorId), level: +ub.level || 1, max: (bh.levels || []).length || 1, at: +ub.obtainedAt || 0, c1: +grp.characterId1 || 0, c2: +grp.characterId2 || 0, rarity: bh.honorRarity || '', u1: +bh.gameCharacterUnitId1 || 0, u2: +bh.gameCharacterUnitId2 || 0 }; })
     .sort((a, b) => b.level - a.level || b.at - a.at);
   return { list, byType, total: (M.honors || []).length, bonds, bondsTotal: (M.bondsHonors || []).length };
 }
@@ -1594,9 +1598,18 @@ export function hzMembers() {
       out.onHzBagRefresh = () => { this._hzBagP = null; this.setState({ hzBag: null, hzBagRanks: null }, () => this.hzBagBuild()); };
       if (Y && Y.has) {
         const dt = t => { if (!t) return ''; const d = new Date(t); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); };
+        /* 稱號圖（js/honor.js 合成）：名片上第 1 個是主稱號（全寬），第 2、3 個是副稱號（半寬，兩個一排），跟遊戲內名片一樣 */
+        if (!this.HON) this.honLoad();
+        const env = { jp: A, srv: this.SRV, miss: this._honMiss }, CC = this.CHARA_COLOR || {};
+        const honorImg = (h, sub) => {
+          const H = this.HON; if (!H) return { hv: null, hasHv: false, noHv: true };
+          const hv = h.bonds ? H.bondsView({ u1: h.u1, u2: h.u2, c1: CC[h.c1], c2: CC[h.c2], word: h.wordAbn, rarity: h.rarity, lv: h.level, max: h.max, sub, name: h.name }, env)
+            : h.h ? H.honorView(h.h, h.g, { lv: h.level, sub, num: h.num }, env) : null;
+          return { hv, hasHv: !!hv, noHv: !hv };
+        };
         const honorView = h => ({ name: h.group && h.group !== h.name ? h.group + ' · ' + h.name : h.name, lv: 'Lv.' + h.level + (h.max > 1 ? '／' + h.max : ''), at: dt(h.at), typeName: h.typeName,
           bg: h.bg ? A + '/honor/' + h.bg + '/degree_main.webp' : '', rk: h.rank ? A + '/honor/' + h.rank + '/rank_main.webp' : '', hasBg: !!h.bg, hasRk: !!h.rank, bonds: !!h.bonds, word: h.word || '',
-          c1: h.c1 ? this.charaSd(h.c1) : '', c2: h.c2 ? this.charaSd(h.c2) : '' });
+          c1: h.c1 ? this.charaSd(h.c1) : '', c2: h.c2 ? this.charaSd(h.c2) : '', ...honorImg(h, false) });
         ['card', 'honor', 'res', 'event', 'music', 'stat', 'raw'].forEach(k => { out['hzBagIs' + k.charAt(0).toUpperCase() + k.slice(1)] = bsub === k; });
         const P = Y.profile, lc = cards[P.leader];
         out.hzBagUpload = P.upload ? '資料時間 ' + fmtT(P.upload > 1e12 ? P.upload : P.upload * 1000) : '';
@@ -1604,6 +1617,9 @@ export function hzMembers() {
           out.hzBagCard = { name: P.name || '（暱稱不在公開資料裡）', rank: P.rank ? 'Rank ' + P.rank : '', uid: P.uid, word: P.word || '（沒有自我介紹）', twitter: P.twitter ? '@' + P.twitter : '', img: lc ? this.cardImg(lc[8], lc[2]) : '', hasImg: !!lc, deckName: P.deckName,
             custom: P.custom.join('、'), hasCustom: P.custom.length > 0, frames: P.frames.map(f => ({ n: f.name + (f.chara ? ' · ' + (chName[f.chara] || '#' + f.chara) : ''), img: f.chara ? this.charaSd(f.chara) : '', status: f.status === 'first' ? '使用中' : '' })), hasFrames: P.frames.length > 0,
             honors: P.honors.map(honorView), hasHonors: P.honors.length > 0, hasMoney: !!P.money,
+            // 名片稱號照遊戲排：主稱號一整排、副稱號半寬兩個一排（seq 1 是主稱號）
+            honM: P.honors.filter(h => h.seq <= 1).map(h => Object.assign(honorView(h), honorImg(h, false))),
+            honS: P.honors.filter(h => h.seq > 1).map(h => Object.assign(honorView(h), honorImg(h, true))),
             money: P.money ? [['付費水晶', P.money.charged], ['免費水晶', P.money.free], ['金幣', P.money.coin], ['虛擬幣', P.money.vcoin]].map(([n, v]) => ({ n, v: this.n(v) })) : [],
             tiles: [['卡片', this.n(P.cards)], ['稱號', this.n(P.honorsN)], ['羈絆稱號', this.n(P.bondsN)], ['最高角色等級', this.n(P.charaMax)]].map(([n, v]) => ({ n, v })) };
         }
@@ -1614,7 +1630,7 @@ export function hzMembers() {
           const list = Hs.list.filter(h => typ === 'all' || (h.type || 'other') === typ);
           out.hzHonorRows = list.slice(0, more).map(honorView); out.hzHonorMoreN = list.length - more; out.hzHonorHasMore = list.length > more;
           out.hzHonorSum = '持有 ' + this.n(Hs.list.length) + ' 個稱號（master 共 ' + this.n(Hs.total) + '） · 羈絆稱號 ' + this.n(Hs.bonds.length) + '／' + this.n(Hs.bondsTotal);
-          out.hzBondRows = Hs.bonds.map(b => ({ n: b.name, lv: 'Lv.' + b.level + (b.max > 1 ? '／' + b.max : ''), at: dt(b.at), c1: b.c1 ? this.charaSd(b.c1) : '', c2: b.c2 ? this.charaSd(b.c2) : '' }));
+          out.hzBondRows = Hs.bonds.map(b => Object.assign({ n: b.name, lv: 'Lv.' + b.level + (b.max > 1 ? '／' + b.max : ''), at: dt(b.at), c1: b.c1 ? this.charaSd(b.c1) : '', c2: b.c2 ? this.charaSd(b.c2) : '' }, honorImg(Object.assign({ bonds: true }, b), true)));
           out.onHzHonorType = e => this.setState({ hzHonorType: e.currentTarget.dataset.v, hzHonorMore: 80 });
           out.onHzHonorMore = () => this.setState({ hzHonorMore: (+this.state.hzHonorMore || 80) + 120 });
         }

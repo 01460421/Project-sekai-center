@@ -12,9 +12,28 @@
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
     </button>
   </div>
+  <sc-if value="{{ colPickData.hvM }}">
+    <!-- 稱號：主稱號（全寬）與副稱號（半寬，名片第 2、3 格）兩種樣子；有等級的可以拉等級看菱形 -->
+    <div style="border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);padding:14px">
+      <div class="{{ colPickData.hvM.cls }}" role="img" aria-label="{{ colPickData.hvM.alt }}"><sc-if value="{{ colPickData.hvM.bonds }}"><span class="hon-bg" style="{{ colPickData.hvM.bst }}"><sc-if value="{{ colPickData.hvM.s1 }}"><img class="hon-c1" src="{{ colPickData.hvM.s1 }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}"></sc-if><sc-if value="{{ colPickData.hvM.s2 }}"><img class="hon-c2" src="{{ colPickData.hvM.s2 }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}"></sc-if></span><sc-if value="{{ colPickData.hvM.word }}"><img class="hon-w" src="{{ colPickData.hvM.word }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}"></sc-if></sc-if><sc-if value="{{ colPickData.hvM.base }}"><img class="hon-b" src="{{ colPickData.hvM.base }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}"></sc-if><sc-if value="{{ colPickData.hvM.fr }}"><img class="hon-f" src="{{ colPickData.hvM.fr }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}"></sc-if><sc-if value="{{ colPickData.hvM.hasLv }}"><span class="hon-lv"><sc-for list="{{ colPickData.hvM.lv }}" as="d" hint-placeholder-count="5"><i class="{{ d.c }}" style="{{ d.st }}"></i></sc-for></span></sc-if><sc-if value="{{ colPickData.hvM.rk }}"><img class="{{ colPickData.hvM.rkc }}" src="{{ colPickData.hvM.rk }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}"></sc-if><sc-if value="{{ colPickData.hvM.hasNum }}"><span class="hon-sc"><img src="{{ colPickData.hvM.scr }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}"><b>{{ colPickData.hvM.num }}</b></span></sc-if></div>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:10px">
+        <div style="width:47.4%;flex:none"><div class="{{ colPickData.hvS.cls }}" role="img" aria-label="{{ colPickData.hvS.alt }}"><sc-if value="{{ colPickData.hvS.bonds }}"><span class="hon-bg" style="{{ colPickData.hvS.bst }}"><sc-if value="{{ colPickData.hvS.s1 }}"><img class="hon-c1" src="{{ colPickData.hvS.s1 }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}"></sc-if><sc-if value="{{ colPickData.hvS.s2 }}"><img class="hon-c2" src="{{ colPickData.hvS.s2 }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}"></sc-if></span><sc-if value="{{ colPickData.hvS.word }}"><img class="hon-w" src="{{ colPickData.hvS.word }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}"></sc-if></sc-if><sc-if value="{{ colPickData.hvS.base }}"><img class="hon-b" src="{{ colPickData.hvS.base }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}"></sc-if><sc-if value="{{ colPickData.hvS.fr }}"><img class="hon-f" src="{{ colPickData.hvS.fr }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}"></sc-if><sc-if value="{{ colPickData.hvS.hasLv }}"><span class="hon-lv"><sc-for list="{{ colPickData.hvS.lv }}" as="d" hint-placeholder-count="5"><i class="{{ d.c }}" style="{{ d.st }}"></i></sc-for></span></sc-if><sc-if value="{{ colPickData.hvS.rk }}"><img class="{{ colPickData.hvS.rkc }}" src="{{ colPickData.hvS.rk }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}"></sc-if><sc-if value="{{ colPickData.hvS.hasNum }}"><span class="hon-sc"><img src="{{ colPickData.hvS.scr }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}"><b>{{ colPickData.hvS.num }}</b></span></sc-if></div></div>
+        <div style="font-size:11px;color:var(--text-3);line-height:1.5">副稱號（名片第 2、3 格）的半寬樣子</div>
+      </div>
+    </div>
+    <sc-if value="{{ colPickData.hasLvPick }}">
+      <label style="display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12px;font-weight:700;color:var(--text-2)">
+        <span style="flex:none;min-width:84px;font-family:var(--font-num)">{{ colPickData.lvLabel }}</span>
+        <input type="range" min="1" max="{{ colPickData.lvMax }}" step="1" value="{{ colPickData.lvCur }}" onInput="{{ onColLv }}" aria-label="選擇稱號等級" style="flex:1;min-width:0;accent-color:var(--cta)">
+      </label>
+      <div style="font-size:12px;color:var(--text-3);margin-top:4px;line-height:1.6">{{ colPickData.lvDesc }}</div>
+    </sc-if>
+  </sc-if>
+  <sc-if value="{{ colPickData.noHvM }}">
   <div style="border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);padding:14px;display:grid;place-items:center;min-height:120px">
     <img src="{{ colPickData.img }}" referrerpolicy="no-referrer" decoding="async" alt="" style="max-width:100%;max-height:280px;object-fit:contain;display:block">
   </div>
+  </sc-if>
   <sc-if value="{{ colIsHonor }}">
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
       <span style="font-size:11px;font-weight:700;padding:4px 11px;border-radius:999px;background:var(--card-2);color:var(--text-2)">稀有度 {{ colPickData.rarityLabel }}</span>

@@ -3857,7 +3857,7 @@ class Component extends DCLogic {
   /* ---------- Haruki 專區（延後載入，程式在 js/haruki.js；組卡引擎另在 js/hk-deck-worker.js） ---------- */
   hzLoad() {
     if (!this._hzReady) {
-      this._hzReady = import('./js/haruki.js?v=655f95cd07').then(m => { Object.assign(this, m.hzMembers.call(this)); this.setState({ hzReady: true }); this.hzInit(); return true; })
+      this._hzReady = import('./js/haruki.js?v=720616e352').then(m => { Object.assign(this, m.hzMembers.call(this)); this.setState({ hzReady: true }); this.hzInit(); return true; })
         .catch(e => { this._hzReady = null; this._toast('Haruki 專區載入失敗，請重新整理'); throw e; });
     } else if (this.state.hzReady && this.hzInit) this.hkSuiteMeta().then(meta => this.setState({ hzMeta: meta })).catch(() => {});
     return this._hzReady;
@@ -5866,6 +5866,14 @@ class Component extends DCLogic {
      每頁各自快取在 state；失敗把錯誤放進 dbErr，畫面上給重試鈕。 */
   DB_PAGES = ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story'];
   DB_KEY = { cards: 'cardX', chars: 'chars', costumes: 'costumes', exchanges: 'exch', fixtures: 'fixtures', mstalk: 'mst', materials: 'mats', comics: 'comics', ost: 'ost', lives: 'lives', news: 'news', story: 'stories' };
+  /* 稱號合成（js/honor.js，收集室、Haruki、活動資料用到才載）：底圖、外框、等級菱形、名次圖照遊戲內的疊法 */
+  honLoad() {
+    // 台服桶還沒有的稱號素材清單（data/collection-assets.js 的 HONOR_TC_MISS）一起載：那些直接走日服桶，不先撞 404
+    if (!this._honP) this._honP = Promise.all([import('./js/honor.min.js?v=2f97873abb'), this.SRV === 'jp' ? {} : import(scData('collection-assets.js')).catch(() => ({}))])
+      .then(([m, ok]) => { if (ok.HONOR_TC_MISS) this._honMiss = new Set(ok.HONOR_TC_MISS); this.HON = m; this.setState({ honOk: 1 }); }, () => { this._honP = null; });
+    return this._honP;
+  }
+  honV(h, g, o) { return this.HON ? this.HON.honorView(h, g, o, { jp: this.ASSET, srv: this.SRV, miss: this._honMiss }) : null; }
   /* 目前伺服器的 master 單檔：台服走 tdbJson（Haruki TC，缺表退 Sekai-World），日服讀 Sekai-World 日服 master */
   srvJson(file) {
     if (this.SRV !== 'jp') return this.tdbJson(file);
@@ -7599,7 +7607,9 @@ class Component extends DCLogic {
     /* 道具的名稱與圖都從 master 來（build-event-info.py 帶過來）：稱號用底圖＋名次圖，其他用遊戲內縮圖 */
     const itemOf = i => { const it = items[i] || ['', 0, 0]; const [t, id, q] = it, x = q ? '×' + this.n(q) : '';
       if (t === 'honor') { const h = hn[id] || [], g = hg[h[1]] || []; const ranked = /^(第\s*\d+\s*名|TOP\s*\d+)$/i.test(h[0] || '');
-        return { n: (g[0] ? g[0] + ' · ' : '') + (h[0] || '稱號 #' + id), img: g[1] ? AS + '/honor/' + g[1] + '/degree_main.webp' : '', rank: ranked && h[2] ? AS + '/honor/' + h[2] + '/rank_main.webp' : '', honor: !!g[1], thumb: false, q: '' }; }
+        if (!this.HON) this.honLoad();
+        const hv = this.honV({ name: h[0] || '', assetbundleName: h[2] || '', honorRarity: { l: 'low', m: 'middle', h: 'high', x: 'highest' }[h[3]] || 'low', levels: [{}] }, g[1] && g[1] !== h[2] ? { backgroundAssetbundleName: g[1] } : {}, {});
+        return { n: (g[0] ? g[0] + ' · ' : '') + (h[0] || '稱號 #' + id), img: g[1] ? AS + '/honor/' + g[1] + '/degree_main.webp' : '', rank: ranked && h[2] ? AS + '/honor/' + h[2] + '/rank_main.webp' : '', honor: !!g[1] && !hv, hv, hasHv: !!g[1] && !!hv, thumb: false, q: '' }; }
       if (t === 'jewel') return { n: '水晶', img: AS + '/thumbnail/common_material/jewel.webp', thumb: true, q: x };
       if (t === 'coin') return { n: '金幣', img: AS + '/thumbnail/common_material/coin.webp', thumb: true, q: x };
       if (t === 'skill_practice_ticket') return { n: tk[id] || ('技能升級譜 #' + id), img: AS + '/thumbnail/skill_practice_ticket/ticket' + id + '.webp', thumb: true, q: x };
@@ -8038,17 +8048,21 @@ class Component extends DCLogic {
       const cpShops = (cps || []).map(x => ({ id: x.id, name: String(x.name || '').replace(/\n/g, ' '), year: x.releasedYear || 0, cids: (x.customProfileGachaShopGameCharacters || []).map(c => c.gameCharacterId).filter(Boolean), abn: x.assetbundleName || '', desc: (x.customProfileGachaShopGameCharacters || []).map(c => this.charShort(c.gameCharacterId)).filter(Boolean).join(' · ') }));
       const sOk = new Set(ok.STAMP_OK || []), hNum = new Set(ok.HONOR_OK_NUM || []), hName = new Set(ok.HONOR_OK_NAMED || []);
       const hasHonor = a => { const m = /^honor_(\d+)$/.exec(a || ''); return m ? hNum.has(+m[1]) : hName.has(a); };
-      const gName = {}; (hg || []).forEach(g => { gName[g.id] = g.name; });
+      const gName = {}, gOf = {}; (hg || []).forEach(g => { gName[g.id] = g.name; gOf[g.id] = g; });
+      this.honLoad();
       const stamps = (st || []).filter(s => s.archiveDisplayType !== 'hide' && s.assetbundleName && sOk.has(+String(s.assetbundleName).replace(/\D/g, '')))
         .map(s => ({ id: s.id, name: (s.name || '').replace(/^\[貼圖\]\s*/, ''), abn: s.assetbundleName, cid: s.characterId1 || 0, desc: s.description || '' }));
       // 同一 assetbundleName 可能對應多筆稱號(不同等級)，圖鑑只留一筆
       const seen = new Set(), honors = [];
+      // LIVE Master（每級自己的 abn，在 levels 裡）與段位賽稱號（rank_live/ 底下）不在 CDN 清單裡，直接收；段位同一階只留最新一季
       (ho || []).forEach(h => {
-        if (!hasHonor(h.assetbundleName) || seen.has(h.assetbundleName)) return;
-        seen.add(h.assetbundleName);
-        const lv = (h.levels || []);
-        honors.push({ id: h.id, name: h.name || '', abn: h.assetbundleName, rarity: h.honorRarity || '',
-          group: gName[h.groupId] || '', desc: (lv[lv.length - 1] || {}).description || '', lvCount: lv.length });
+        const lv = (h.levels || []), g = gOf[h.groupId] || {}, rm = g.honorType === 'rank_match', mis = !h.assetbundleName && !!(lv[0] || {}).assetbundleName;
+        const abn = h.assetbundleName || (lv[0] || {}).assetbundleName || '';
+        if (!abn || (!rm && !mis && !hasHonor(abn))) return;
+        const x = { id: h.id, name: h.name || '', abn, rarity: h.honorRarity || (lv[lv.length - 1] || {}).honorRarity || '',
+          group: gName[h.groupId] || '', desc: (lv[lv.length - 1] || {}).description || '', lvCount: lv.length, h, g };
+        if (seen.has(abn)) { if (rm) { const i = honors.findIndex(y => y.abn === abn); if (i > -1) honors[i] = x; } return; }
+        seen.add(abn); honors.push(x);
       });
       // 分享連結（?pick=stamp:12、?pick=honor:34）：清單到了才打得開那一項
       const cw = this._colWant; this._colWant = null;
@@ -10338,6 +10352,7 @@ class Component extends DCLogic {
                                     : (this.ASSET + '/honor/' + x.abn + '/degree_main.webp'),
           accent: x.cid ? (this.CHARA_COLOR[x.cid] || 'var(--border)') : ((x.cids || [])[0] ? (this.CHARA_COLOR[x.cids[0]] || 'var(--border)') : 'var(--border)'),
           yearLabel: x.year ? x.year + ' 年' : '',
+          ...(hv => ({ hv, noHv: !hv }))(s.colTab === 'honor' && x.h ? this.honV(x.h, x.g, {}) : null),
           rar: RL[x.rarity] || '', hasRar: !!RL[x.rarity],   // 稱號圖上的稀有度角標：同名不同階的稱號圖案一樣，要一眼分得出來
           // 同名稱號常有多個稀有度階級，副標顯示稀有度＋等級數才分得出來
           sub: (RL[x.rarity] || x.rarity || '') + (x.lvCount > 1 ? ' · ' + x.lvCount + ' 級' : '')
@@ -10352,7 +10367,12 @@ class Component extends DCLogic {
         img: s.colPick.kind === 'stamp' ? (this.ASSET + '/stamp/' + s.colPick.abn + '/' + s.colPick.abn + '.webp')
                                         : (this.ASSET + '/honor/' + s.colPick.abn + '/degree_main.webp'),
         rarityLabel: { low: '普通', middle: '罕見', high: '稀有', highest: '最高' }[s.colPick.rarity] || (s.colPick.rarity || '—')
-      }) : null,
+      }, (p => {   // 稱號詳情：主稱號（全寬）＋副稱號（半寬）兩種預覽，有等級的可以選等級看菱形
+        if (p.kind !== 'honor' || !p.h || !this.HON) return { hvM: null, hvS: null, hasLvPick: false, noHvM: true };
+        const max = Math.max(1, p.lvCount || 1), lv = Math.max(1, Math.min(max, +s.colLv || max)), L = (p.h.levels || [])[lv - 1] || {};
+        return { hvM: this.honV(p.h, p.g, { lv }), hvS: this.honV(p.h, p.g, { lv, sub: true }), noHvM: false, hasLvPick: max > 1, lvMax: max, lvCur: lv,
+          lvLabel: '等級 ' + lv + '／' + max, lvDesc: L.description || p.desc };
+      })(s.colPick)) : null,
       logoMat: s.skin ? './icons/icon-' + s.skin + '.svg' : './icons/icon.svg',   // 固定站徽（以前每次隨機一張素材圖，靠第三方 CDN，常常空白好幾秒）
       logoMatName: 'SEKAI 資源中心',
       themeLabel: { light: '淺色', dark: '深色', auto: '跟隨系統' }[s.theme] || '跟隨系統',
@@ -11761,8 +11781,9 @@ class Component extends DCLogic {
       onColPick: e => {
         const id = +e.currentTarget.dataset.id, kind = this.state.colTab;
         const x = (kind === 'stamp' ? this.state.stamps : this.state.honors).find(y => y.id === id);
-        if (x) this.setState({ colPick: Object.assign({ kind }, x) });
+        if (x) this.setState({ colPick: Object.assign({ kind }, x), colLv: 0 });
       },
+      onColLv: e => this.setState({ colLv: +e.currentTarget.value || 1 }),
       onColClose: () => this.setState({ colPick: null }),
       onBcMore: () => this.setState(st => ({ bcN: (st.bcN || 8) + 8 })),
       onCdTrained: e => this.setState({ cdTrained: e.currentTarget.dataset.v === '1' }),
