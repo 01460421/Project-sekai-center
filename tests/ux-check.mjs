@@ -8,7 +8,7 @@
 //   b. 互動元素（button、a、[role=button]）的 ::before／::after 有底色、框線、陰影或文字時，盒子不能比元素本身大太多
 //   c. 圓形小元件（ROUND）寬高比要接近 1；另外自動找「border-radius:50% 又小於 48px、看得到」的元件一併檢查
 //   d. 沒有橫向捲動（同 tests/layout.mjs）
-//   e. 觸控目標：手機上可點的元素（含 ::after 熱區）至少 32×32，只當警告
+//   e. 觸控目標：手機上可點的元素（含 ::after／::before 熱區）至少 32×32，只當警告
 // 本機：python3 -m http.server 8822 之後 BASE=http://127.0.0.1:8822 node tests/ux-check.mjs
 //   ONLY=正規式 只跑部分頁面；DEVICES=iphone-se,ipad-portrait 只跑部分裝置；QUICK=1 精簡版（PR 用）；
 //   UX_OUT=資料夾 失敗截圖放哪（預設 /tmp/ux-check）；WARN=1 把觸控目標警告逐筆印出來
@@ -112,7 +112,9 @@ function inPage(cfg) {
 
   // ---- a. 固定元素重疊 ----
   document.querySelectorAll('[data-ux-mark]').forEach(x => x.remove());
-  const fixed = [...document.querySelectorAll('body *')].filter(el => /^(fixed|sticky)$/.test(getComputedStyle(el).position));
+  // sticky 只在真的「黏住」時才算固定元素；還在原位（例如設定頁的分類列剛好排在畫面底部、被底部導覽蓋過去）就是一般內容，捲上來就露出
+  const stuck = el => { const cs = getComputedStyle(el), b = el.getBoundingClientRect(); return (cs.top !== 'auto' && Math.abs(b.top - parseFloat(cs.top)) <= 1.5) || (cs.bottom !== 'auto' && Math.abs(H - b.bottom - parseFloat(cs.bottom)) <= 1.5); };
+  const fixed = [...document.querySelectorAll('body *')].filter(el => { const p = getComputedStyle(el).position; return p === 'fixed' || (p === 'sticky' && stuck(el)); });
   const fixedSet = new Set(fixed);
   // 只看最外層：fixed 裡面的 fixed／sticky 是同一個元件的一部分，一起動
   const tops = fixed.filter(el => { for (let q = el.parentElement; q; q = q.parentElement) if (fixedSet.has(q)) return false; return shown(el); });
@@ -228,8 +230,8 @@ function inPage(cfg) {
       if (b.bottom < 0 || b.top > H * 4 || b.right < 0 || b.left > W) continue;
       if (inline(el) || cfg.TOUCH_ALLOW.find(([s]) => matchUp(el, s))) continue;
       let w = b.width, h = b.height;
-      const p = pseudoBox(el, '::after');
-      if (p && /absolute|fixed/.test(p.pos)) { w = Math.max(w, p.w); h = Math.max(h, p.h); }
+      // 熱區可能放在 ::after 或 ::before（開關的 ::after 是圓鈕，熱區在 ::before）
+      for (const ps of ['::after', '::before']) { const p = pseudoBox(el, ps); if (p && /absolute|fixed/.test(p.pos)) { w = Math.max(w, p.w); h = Math.max(h, p.h); } }
       if (w < cfg.TOUCH_MIN - 0.5 || h < cfg.TOUCH_MIN - 0.5) out.warns.push({ key: desc(el).replace(/ 「.*/, ''), msg: `${desc(el)} 點擊範圍 ${Math.round(w)}×${Math.round(h)} @ [${R(b)}]` });
     }
   }
@@ -269,7 +271,10 @@ for (const d of devs) {
         // 迷你播放列：開站後 js/amp.js 自己掛上（沒歌時顯示「沒有播放中的歌曲」）；沒出現就用全站事件開一次播放器再收起來
         // 有底部導覽（≤900px）時，沒播歌的播放器入口是導覽裡的「音樂」，浮動的音符鈕不出現（不壓內容）：看到「音樂」就算有入口
         let mini = await page.waitForSelector('.amp-mini, .dock-bar [data-p="music"]', { state: 'visible', timeout: 8000 }).then(() => true, () => false);
-        const viaDock = mini && await page.evaluate(() => { const b = document.querySelector('.dock-bar [data-p="music"]'); return !!b && b.offsetWidth > 0; });
+        // 精簡模式（html.cmp，手機預設開）：沒播歌時「音樂」從底部導覽收進「更多」面板（.ms-music），導覽列上看得到「更多」就算有入口
+        const viaMore = () => page.evaluate(() => document.documentElement.classList.contains('cmp') && (() => { const b = document.querySelector('.dock-bar [data-p="more"]'); return !!b && b.offsetWidth > 0; })());
+        const viaDock = mini ? await page.evaluate(() => { const b = document.querySelector('.dock-bar [data-p="music"]'); return !!b && b.offsetWidth > 0; }) : await viaMore();
+        if (!mini && viaDock) mini = true;
         if (!mini) {
           await page.evaluate(() => window.dispatchEvent(new CustomEvent('sc-amp-open', { detail: { p: 'lib' } })));
           await page.waitForTimeout(600);

@@ -278,6 +278,8 @@ iframe[data-ok]+.ifr-sk{display:none}
 .cal-menu{position:absolute;z-index:30;left:0;top:calc(100% + 6px);min-width:220px;display:grid;gap:2px;padding:6px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);box-shadow:var(--sh-md)}
 .cal-menu>*{display:flex;align-items:center;min-height:44px;padding:0 12px;border:0;border-radius:var(--r-sm);background:none;color:var(--text);font:inherit;font-size:13px;font-weight:700;text-align:left;text-decoration:none;cursor:pointer}
 .cal-menu>*:hover{background:var(--card-2)}
+/* 手機：「加到行事曆」在工具列最右邊，選單往左展開才不會超出畫面右緣（360px 寬時切掉一半） */
+@media (max-width:640px){.cal-menu{left:auto;right:0;max-width:calc(100vw - 32px)}}
 .cal-lg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:-4px 0 10px;font-size:12px;color:var(--text-3)}
 .cal-lg i{display:inline-block;width:6px;height:6px;margin-right:4px;border-radius:50%;background:var(--text-3);vertical-align:1px}
 .cal-dot{display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:currentColor;vertical-align:1px}
@@ -330,7 +332,7 @@ iframe[data-ok]+.ifr-sk{display:none}
 :root .set-tg[role="switch"]::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s cubic-bezier(.34,1.4,.44,1)}
 :root .set-tg[role="switch"][aria-checked="true"]{background:var(--accent-solid,var(--accent))!important}
 :root .set-tg[role="switch"][aria-checked="true"]::after{transform:translateX(20px)}
-:root .set-tg[role="switch"]::before{content:"";position:absolute;inset:-8px -4px}
+:root .set-tg[role="switch"]::before{content:"";position:absolute;inset:-8px -4px;width:auto;height:auto;border-radius:0;background:none!important}   /* 只當熱區：蓋掉上面舊版 28×16 小軌道的底色，不然開關左上角會多疊一顆小開關 */
 
 /* 搜尋視窗：頁面類結果不再每列掛「前往」；描述最多兩行；同一種空狀態 */
 :root .cmdk-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:11px;row-gap:1px;align-items:center}
@@ -375,6 +377,8 @@ iframe[data-ok]+.ifr-sk{display:none}
 :root .sc-page :is(.gs-kpi span,.wz-stat span,.wz-stat small,.mk-note,.wp-sub,.ei-note,.sm-tag,.skm-note,.sc-hint){font-size:12px}
 @media (max-width:640px){
   :root main :is(.gs-kpi span,.wz-stat span,.wz-stat small,.srv-h,.srv-seg small,.srv-note){font-size:12px}
+  /* 手機上還是 11px 的小字（WL3 專區／計算器、組隊綜合力、卡池列表、加成卡、標題旁的提示）一律拉到 12px */
+  :root .sc-page :is(.mk-h>i,.mk-lbl>i,.set-btn.set-btn-s,.wz-k,.wz-tag,.wz-ch span,.wz-tool span,.wz-rule-k,.wz-bd-m small,.wz-card-t :is(span,small),.wz-pool :is(span,em),.wz-ev-t small,.wp-grp-h span,.wp-item-t span,.wp-gh,.wp-gc small,.wp-slot .nm,.wp-sc-t :is(span,em),.wp-sc>i,.gtag,.gd-tag,.gd-d,.gd-note,.bc-sub,.wp-gh small,.twp-tag,.twp-s,.twp-w :is(span,i),.twp-m>i,.bp-phase,.bp-time b,.bp-ct em,.lu-stat :is(span,em),.bp-tr span){font-size:12px}
 }
 :root .sc-page [style*="font-size:11px"][style*="color:var(--text-3)"]{font-size:12px!important}
 
@@ -880,15 +884,17 @@ details.mt-more .mt-more-in{position:absolute;right:0;top:calc(100% + 6px);z-ind
 details.mt-more .mt-more-in>.set-btn{min-height:44px;justify-content:flex-start}
 }
 /* 手機分頁籤：同一頁的多個工具一次只顯示一個（抽卡模擬等） */
-.mt-tabs{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--border)}
-.mt-tabs>button{flex:1 1 0;min-width:0;min-height:44px;padding:0 6px;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:none;color:var(--text-2);font:inherit;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mt-tabs>button[aria-selected=true]{border-bottom-color:var(--cta);color:var(--ink)}
+/* 頁內分頁籤只有一種樣子：圓角軌道＋選到的那格浮起來（同排名頁 .seg-tabs、詳情彈窗 .md-tabs） */
+.mt-tabs{display:flex}
+:is(.mt-tabs,.md-tabs){gap:3px;margin:0 0 14px;padding:4px;border:1px solid var(--border);border-radius:999px;background:var(--card-2)}
+:is(.mt-tabs,.md-tabs)>button{flex:1 1 0;min-width:0;min-height:40px;padding:0 6px;border:0;border-radius:999px;background:transparent;color:var(--text-2);font:inherit;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .2s,color .2s}
+:is(.mt-tabs,.md-tabs)>button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:var(--sh-xs)}
 /* js/race.js 的次要工具卡：手機收成標題列（.rc-min），點標題展開 */
 .rc-card>.rc-h[role=button]{cursor:pointer;min-height:44px;align-items:center;flex-wrap:nowrap;margin:-6px 0}
 .rc-card>.rc-h[role=button]>b{flex:1;min-width:0}
 .rc-card:not(.rc-min)>.rc-h[role=button]{flex-wrap:wrap}
 .rc-card:not(.rc-min)>.rc-h[role=button]>.rc-sub{order:3;flex-basis:100%}
-.rc-card>.rc-h[role=button]::after{content:"";flex:none;width:7px;height:7px;margin:0 4px 3px auto;border-right:2px solid var(--text-3);border-bottom:2px solid var(--text-3);transform:rotate(45deg)}
+.rc-card>.rc-h[role=button]::after{content:"";position:static;inset:auto;flex:none;width:7px;height:7px;margin:0 4px 3px auto;border-right:2px solid var(--text-3);border-bottom:2px solid var(--text-3);transform:rotate(45deg)}
 .rc-card>.rc-h[aria-expanded=true]::after{transform:rotate(-135deg);margin-bottom:-3px}
 .rc-card.rc-min>:not(.rc-h){display:none!important}
 .rc-card.rc-min>.rc-h .rc-sub{display:none}
@@ -918,6 +924,25 @@ details.mt-more .mt-more-in>.set-btn{min-height:44px;justify-content:flex-start}
 .rc-card .rc-kpi span,.rc-card .rc-kpi small,.rc-card .rc-t th,.rc-card .rc-t td small{font-size:12px}
 }
 /* mt:end */
+/* 手機（含橫放）：其他舊的 <details> 摺疊列（說明、技術細節、FAQ…）原本是瀏覽器的 ▶ 小三角或什麼都沒有，
+   改成跟 .mt-fold 同一個右側 V 形箭頭；已經有自己箭頭（.chv、::after）的不動 */
+@media (max-width:640px),(pointer:coarse) and (max-height:500px){
+  .sc-page details:not(.mt-fold,.ev-outline,.cal-add)>summary:not(:has(.chv)){display:flex;align-items:center;gap:8px;list-style:none}
+  .sc-page details:not(.mt-fold,.ev-outline,.cal-add)>summary:not(:has(.chv))::-webkit-details-marker{display:none}
+  .sc-page details:not(.mt-fold,.ev-outline,.cal-add)>summary:not(:has(.chv))::after{content:"";flex:none;width:7px;height:7px;margin:0 6px 3px auto;border-right:2px solid var(--text-3);border-bottom:2px solid var(--text-3);transform:rotate(45deg);transition:transform .15s}
+  .sc-page details:not(.mt-fold,.ev-outline,.cal-add)[open]>summary:not(:has(.chv))::after{transform:rotate(-135deg);margin-bottom:-3px}
+  /* 用 .chv 圖示的摺疊列（分析中心「預測方法」等）：箭頭也放右邊、收起時朝下，跟上面同一個方向語言 */
+  .sc-page details:not(.cal-add)>summary>.chv{order:9;margin-left:auto;color:var(--text-3)}
+  .sc-page details:not(.cal-add):not([open])>summary>.chv{transform:none}
+  .sc-page details:not(.cal-add)[open]>summary>.chv{transform:rotate(180deg)}
+}
+/* 手機底部留白：沒在播歌（迷你播放列收起）時只留底部導覽的高度，不再空一大塊；
+   （客服鈕 600px 以下只在有未讀時出現，js/gx.js；排名頁的重新載入鈕會浮在左下，那頁照舊留高）。
+   活動群組頁自己留給客服鈕的 76px 在手機上跟 .sc-page 的底部留白重複，拿掉 */
+@media (max-width:600px){
+  :root:not(:has(.amp-mini:not(.idle),.amp-mini.disc,.hp-fab .hp-badge,.seg-tabs [data-v="live"])) .sc-page{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
+  .sc-page :is(.cal-page,.sd-page,.wz-page,.wls-page,.wp-page){padding-bottom:0}
+}
 /* ===== 精簡模式（html.cmp；手機預設開，js/app.js 的 compactOn／_cmpPost） =====
    首頁：主要資訊區（目前活動＋倒數）→ 3 個捷徑 → 「其他區塊」摺疊列；頂欄只留伺服器與搜尋（分享等收進「更多」）；
    樞紐頁改一欄清單、說明一行；提示一次一個（js/overlay.js 排隊）。 */
@@ -968,7 +993,7 @@ details.mt-more .mt-more-in>.set-btn{min-height:44px;justify-content:flex-start}
 @media (max-width:640px){
   .mf-hide-m{display:none!important}
   .u-a3:has(.mf-sheet) .mf-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;min-height:44px;padding:0 16px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font:inherit;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-xs)}
-  .mf-btn[data-n]::after{content:attr(data-n);display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:var(--accent-deep);color:#fff;font-size:12px;font-family:var(--font-num)}
+  .mf-btn[data-n]::after{content:attr(data-n);position:static;inset:auto;display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:var(--accent-deep);color:#fff;font-size:12px;font-family:var(--font-num)}
   .mf-btn[data-n]{border-color:var(--accent-deep);color:var(--accent-deep)}
   .u-a3:has(.mf-sheet) .db-search>.db-cnt{flex:1 1 100%}
   .mf-top>input[type="search"],.mf-top>span:first-child{min-width:min(190px,100% - 110px)!important}
@@ -1009,11 +1034,9 @@ details.mt-more .mt-more-in>.set-btn{min-height:44px;justify-content:flex-start}
   .st-n,.st-mt{display:inline!important;font-size:12px!important}
   .st-n+.st-mt::before{content:' · ';color:var(--text-3)}
   /* 詳情分頁：預設只看概要；js/mobdb.js 依內容藏掉沒東西的分頁，只有一頁時整條不顯示 */
-  [data-mtn] .md-tabs{display:flex;gap:4px;margin:0 0 12px;padding:4px;border-radius:999px;background:var(--card-2)}
+  [data-mtn] .md-tabs{display:flex;margin-bottom:12px}
   [data-mtn="1"] .md-tabs{display:none}
-  .md-tabs button{flex:1;min-height:40px;padding:0 6px;border:none;border-radius:999px;background:transparent;color:var(--text-2);font:inherit;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
   .md-tabs button[hidden]{display:none}
-  .md-tabs button[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:var(--sh-xs)}
   [data-mtn]:not([data-mtn="1"]):is([data-mt="sum"],:not([data-mt])) [data-mts]:not([data-mts~="sum"]),
   [data-mtn]:not([data-mtn="1"])[data-mt="stat"] [data-mts]:not([data-mts~="stat"]),
   [data-mtn]:not([data-mtn="1"])[data-mt="skill"] [data-mts]:not([data-mts~="skill"]),
