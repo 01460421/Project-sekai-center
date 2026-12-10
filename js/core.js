@@ -5452,7 +5452,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                             <option value="new"${F.sort === 'new' ? ' selected' : ''}>上架新→舊</option>
                         </select>
                     </div>
-                    <details class="sa-fold"${this._fOpen || window.innerWidth > 760 ? ' open' : ''} ontoggle="ShopAnalyzer._fOpen=this.open"><summary>篩選${nF ? '（' + nF + '）' : ''}</summary>
+                    <details class="sa-fold"${this._fOpen || window.innerWidth > 760 ? ' open' : ''} ontoggle="ShopAnalyzer._fOpen=this.open"><summary><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>篩選${nF ? '<i class="sa-n">' + nF + '</i>' : ''}</summary>
                     <div class="sa-chiprow">${chip('cat', 'all', '全部')}${chip('cat', 'jewel', '水晶包')}${chip('cat', 'set', '優惠組合')}${chip('cat', 'pass', '通行證')}${chip('cat', 'costume', '裝扮')}
                         ${hasWeb ? `<span class="sa-sep"></span>${chip('src', 'all', '全部通路')}${chip('src', 'app', 'App 商店')}${chip('src', 'web', '官網商店')}` : ''}</div>
                     <div class="sa-chiprow">${chip('avail', 'now', '販售中')}${chip('avail', 'soon', '即將開賣')}${chip('avail', 'ended', '已結束')}${chip('avail', 'all', '全部期間')}
@@ -6758,7 +6758,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 // 讀螢幕軟體要知道目前狀態與點了會怎樣（以前只有右邊的「—／FC／AP」字跟底色）
                 const lbl = (String(c.tc || c.t || '') + ' ' + ({ master: 'MASTER', append: 'APPEND', expert: 'EXPERT' }[c.d] || c.d) + ' ' + this.lvT(c) + '，目前 ' + (m === 2 ? 'AP' : m === 1 ? 'FC' : '未標記') + '，點一下切換').replace(/"/g, '&quot;');
                 return `<button type="button" class="b30-row st${m}${c.id === this.want ? ' hl' : ''}" id="b30r_${k}" aria-label="${lbl}" onclick="B30Maker.cycle('${k}')">
-                    <span class="b30-const${c.e ? ' est' : this.xon(c) ? ' x39' : ''}"${c.e ? ' title="難易度表未收錄（日服未實裝），以遊戲內等級+0.5 推估"' : this.xon(c) ? ' title="39s 定數表的紅譜定數（非官方）；關掉開關就以遊戲等級 .0 計"' : ''}>${this.cTxt(c)}${c.e ? '<i>推估</i>' : this.xon(c) ? '<i>39s</i>' : ''}</span>
+                    <span class="b30-const${c.e ? ' est' : this.xon(c) ? ' x39' : ''}"${c.e ? ' title="難易度表未收錄（日服未實裝），以遊戲內等級（.0） 推估"' : this.xon(c) ? ' title="39s 定數表的紅譜定數（非官方）；關掉開關就以遊戲等級 .0 計"' : ''}>${this.cTxt(c)}${c.e ? '<i>推估</i>' : this.xon(c) ? '<i>39s</i>' : ''}</span>
                     <span class="b30-diff ${c.d}"${this.olv && this._ol && this._ol.prev(c.id, c.d) != null ? ` title="日服新制，原 ${this._ol.prev(c.id, c.d)}"` : ''}>${{ master: 'MAS', append: 'APD', expert: 'EXP' }[c.d] || c.d} ${this.lvT(c)}</span>
                     ${c.jp ? '<span class="b30-jp" title="日服限定，台服未實裝">日服</span>' : ''}
                     <span class="b30-title" title="${(c.tc ? c.tc + ' / ' : '') + c.t}">${this.name(c)}${this.sub(c) ? `<small${this.name(c) === c.t ? '' : ' lang="ja"'}>${this.sub(c)}</small>` : ''}</span>
