@@ -20195,5 +20195,8 @@
 "太晚": "Too late",
 "模擬器觸控漏判修正": "Chart sim missed-tap fix",
 "判定帶放寬到螢幕底、改用觸控事件，iPad 按了沒反應修正": "Wider touch band and Touch Events fix unregistered taps",
-"判定帶放寬到螢幕底、改用觸控事件，iPad 按了沒反應修正。": "Wider touch band and Touch Events fix unregistered taps."
+"判定帶放寬到螢幕底、改用觸控事件，iPad 按了沒反應修正。": "Wider touch band and Touch Events fix unregistered taps.",
+"模擬器版面對齊實機": "Chart sim layout matches the game",
+"判定帶、音符厚度、HUD 位置照遊戲畫面量測重排": "Judgment band, note size and HUD repositioned",
+"判定帶、音符厚度、HUD 位置照遊戲畫面量測重排。": "Judgment band, note size and HUD repositioned."
 }
