@@ -20181,5 +20181,19 @@
 "譜面模擬器跟手改版": "Chart simulator feel overhaul",
 "拿掉 360ms 誤差，時鐘不倒退，照音樂拍就是 Perfect": "Removed a 360 ms offset; hitting on the beat is Perfect",
 "音樂改單一時鐘，判定帶有高度，掉格自動降畫質": "Single audio clock, judgment band, auto quality",
-"拿掉 360ms 誤差，時鐘不倒退，照音樂拍就是 Perfect。音樂改單一時鐘，判定帶有高度，掉格自動降畫質。": "Removed a 360 ms offset; hitting on the beat is Perfect. Single audio clock, judgment band, auto quality."
+"拿掉 360ms 誤差，時鐘不倒退，照音樂拍就是 Perfect。音樂改單一時鐘，判定帶有高度，掉格自動降畫質。": "Removed a 360 ms offset; hitting on the beat is Perfect. Single audio clock, judgment band, auto quality.",
+"平板全螢幕判定位置修正": "Tablet fullscreen touch fix",
+"全螢幕過場後觸點不再整片偏掉": "Touch positions no longer shift after going fullscreen",
+"全螢幕過場後觸點不再整片偏掉。": "Touch positions no longer shift after going fullscreen.",
+"判定帶往判定線上方延伸多高（軌道高度的百分比，預設一半）；往下一直到畫面底邊（只留手勢條），帶子外的按下不算": "How far the touch band reaches above the judgment line (percent of lane height, default half); downward it runs to the bottom of the screen (leaving only the gesture bar). Presses outside the band are ignored",
+"顯示漏判原因": "Show why a tap missed",
+"沒打到音符時，在手指位置短暫標出原因（帶外、邊緣、無音符、太早、太晚），方便回報問題": "When a press hits no note, briefly mark the reason at your finger (outside band, edge, no note, too early, too late) to help report problems",
+"帶外": "Outside band",
+"邊緣": "Edge",
+"無音符": "No note",
+"太早": "Too early",
+"太晚": "Too late",
+"模擬器觸控漏判修正": "Chart sim missed-tap fix",
+"判定帶放寬到螢幕底、改用觸控事件，iPad 按了沒反應修正": "Wider touch band and Touch Events fix unregistered taps",
+"判定帶放寬到螢幕底、改用觸控事件，iPad 按了沒反應修正。": "Wider touch band and Touch Events fix unregistered taps."
 }

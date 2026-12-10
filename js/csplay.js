@@ -1,13 +1,13 @@
 /* ---------- 全模擬譜面預覽的「遊玩模式」（關掉 AUTO 按播放才載：js/chartsim.js 的 startGame） ----------
-   用手指（Pointer Events，多點、每個 pointerId 各自追蹤）、鍵盤（12 軌一排鍵，可在設定改）或滑鼠實際打。
+   用手指（有觸控螢幕時用 Touch Events，否則 Pointer Events；多點、每個觸點各自追蹤）、鍵盤（12 軌一排鍵，可在設定改）或滑鼠實際打。
    ・觸點 → 軌道：預設「跟畫面軌道一致」— 遊玩時判定線上的軌道已拉到接近全寬（js/chartsim.js 的 layout），手指按在畫面上哪一軌就是哪一軌，
-     最外側兩軌一路延伸到螢幕邊（扣左右 14px 防返回手勢的保留區）；也可選「全螢幕寬度」（整個螢幕寬平均分 12 軌）。判定線上方「觸控區高度」以上的觸點不收。
+     最外側兩軌一路延伸到螢幕邊（手機扣左右 8px 防返回手勢的保留區，平板不扣）；也可選「全螢幕寬度」（整個螢幕寬平均分 12 軌）。判定線上方「觸控區高度」以上的觸點不收。
    ・時間：判定一律用輸入事件自己的 event.timeStamp（跟 performance.now 同一個時鐘；在未來或差超過 1 秒就改用現在）換成譜面時間，在 pointerdown 裡當下就判；
      pointermove 用 getCoalescedEvents() 取得每個中間點與時間（Flick、Trace 用）。畫面效果下一格才畫。
    ・判定窗（實際時間，倍速時照比例換成譜面時間）參考官方以 60fps 幀數換算：點擊 Perfect ±2.5 幀（41.7ms）、Great ±5（83.3）、Good ±6.5（108.3）、Bad ±7.5（125）；
      Flick ±3.5／6.5／7.5／8.5 幀（58.3／108.3／125／141.7ms，官方較寬的數值查不到原表，近似）；Trace 只看手指在不在範圍內。
      另有寬鬆（×1.25）／標準／嚴格（×0.8）三檔，以及「前後不對稱」（早按 ×1.15、晚按 ×0.85）。
-   ・選音符：時間窗內先選最早該打的，同時的再選離手指最近的；軌道邊界左右各寬容 0.3 軌（可調）。一隻手指同時只吃一顆；
+   ・選音符：時間窗內先選最早該打的，同時的再選離手指最近的；軌道邊界左右各寬容 0.75 軌（可調）；太早按但沒放開、音符 40ms 內進窗的也算。一隻手指同時只吃一顆；
      兩指幾乎同時按在同一顆寬音符上時，第二指改吃同一時間、1.5 軌內的另一顆（和弦），不會空按。
      Flick：按下（或按住長押）後移動超過門檻（0.25 軌寬或 16px 取大）、方向在 ±60° 內才算，時間以按下時間判（按住滑出的以滑出那一刻判）；鍵盤按下就算。
      長押：按住期間的中繼點（含看不到的半拍判定）有人按著就 Perfect；手指滑到別軌仍算按住；中途放開 ≤ 100ms（可調）不算斷；
@@ -33,8 +33,11 @@ export function winsOf(S, kind, early) {
   const base = S.judgeLv === 'custom' ? TIERS.easy.map(w => w * (S.judgePerf || 60) / 60) : (TIERS[S.judgeLv] || TIERS.easy);
   return base.map(w => w * asym * (kind === 'flick' || kind === 'critFlick' || kind === 'trace' || kind === 'end' ? 1.2 : 1));
 }
-const BELOW = .1;   // 判定帶的下緣：判定線往下畫面高度的 10%（上緣是設定的「觸控區高度」，預設軌道高度的 33%）
-const GW = ['perfect', 'great', 'good', 'bad'], EDGE = 14, HIST = .45, LAG = .08;   // LAG：主執行緒忙時觸控事件可能晚到，Miss 晚 0.08 秒才定案（判定仍照事件自己的時間）
+/* 判定帶（像遊戲一樣寬）：上緣是設定的「觸控區高度」（判定線往上、軌道高度的百分比，預設 50%），下緣一路到畫面底邊，只留底邊 BOT px（或手勢條安全區，取大）給系統的主畫面手勢。
+   左右保留區：平板（短邊 ≥ 600px）沒有側邊返回手勢，不留；手機留 EDGE px。 */
+const BOT = 10, EDGE = 8, PRE = .04;   // PRE：太早按下、手指沒放開，音符在這段時間內進窗就算打到（像遊戲）
+const GW = ['perfect', 'great', 'good', 'bad'], HIST = .45, LAG = .08;   // LAG：主執行緒忙時觸控事件可能晚到，Miss 晚 0.08 秒才定案（判定仍照事件自己的時間）
+const WHY = { band: '帶外', edge: '邊緣', none: '無音符', early: '太早', late: '太晚' };   // 「顯示漏判原因」的標記
 const GRADES = ['perfect', 'great', 'good', 'bad', 'miss'];
 const GNAME = { perfect: 'PERFECT', great: 'GREAT', good: 'GOOD', bad: 'BAD', miss: 'MISS' };
 const GCOL = { perfect: '#ffe46b', great: '#ff8fd8', good: '#6fe0ff', bad: '#8fa3ff', miss: '#b5b9c8' };
@@ -282,49 +285,70 @@ export function createGame(E) {
     const x = clientX - r.left;
     let u;
     if (S().touchMap === 'lane') { u = (x * E.W() / r.width - G.cx) / (G.lu * S().touchW / 100) + 6; u = u < 0 ? 0 : u > 12 ? 12 : u; }   // 跟畫面軌道一致：最外側兩軌延伸到螢幕邊
-    else u = (x - EDGE) / (r.width - EDGE * 2) * 12;   // 全螢幕寬度：扣掉左右保留區後平均分 12 軌
+    else { const ed = edge(); u = (x - ed) / (r.width - ed * 2) * 12; }   // 全螢幕寬度：扣掉左右保留區後平均分 12 軌
     if (S().mirror) u = 12 - u;
     return u;
   }
+  /* 觸點 → { u, cx, cy }；不收時回 { no: 原因 }（帶外／邊緣），原因給「顯示漏判原因」用 */
   function where(clientX, clientY) {
     const r = E.rect(), G = E.G; if (!G || !r.width) return null;
-    const x = clientX - r.left, y = clientY - r.top;
-    if (x < EDGE || x > r.width - EDGE) return null;
+    const x = clientX - r.left, y = clientY - r.top, ed = edge();
     const cx = x * E.W() / r.width, cy = y * E.H() / r.height;
-    const zoneTop = G.judgeY - (G.judgeY - G.topY) * S().touchH / 100;
-    if (cy < zoneTop || cy > G.judgeY + E.H() * BELOW) return null;   // 判定帶（像遊戲：判定線附近有高度的一條帶子）外的按下不收；按下後滑出帶子的 Flick、長押照樣追
-    if (r.height - y < Math.max(16, (G.sa ? G.sa.b : 0) / E.dpr())) return null;   // 下緣（含手勢條安全區）不收：從底邊往上滑會叫出系統的主畫面／通知手勢
+    if (x < ed || x > r.width - ed || r.height - y < Math.max(BOT, (G.sa ? G.sa.b : 0) / E.dpr())) return { no: WHY.edge, cx, cy };   // 左右保留區、底邊（含手勢條安全區）：從邊緣滑入會叫出系統手勢
+    if (cy < zoneTop() || y < 0 || y > r.height) return { no: WHY.band, cx, cy };   // 判定帶上緣以上不收；按下後滑出帶子的 Flick、長押照樣追
     const u = laneU(clientX);
-    if (u == null || u < -.6 || u > 12.6) return null;
-    return { u, cx, cy };
+    if (u == null) return { no: WHY.band, cx, cy };
+    return { u: u < -.5 ? -.5 : u > 12.5 ? 12.5 : u, cx, cy };
   }
-  const laneCss = () => { const r = E.rect(), G = E.G; return S().touchMap === 'lane' ? G.lu * S().touchW / 100 / E.dpr() : (r.width - EDGE * 2) / 12; };
-  /* 按下：吃一顆（點擊、長押起點；Flick 先記著等滑動）。時間窗內先挑最早的、同時的挑最近的 */
+  const zoneTop = () => { const G = E.G; return G.judgeY - (G.judgeY - G.topY) * S().touchH / 100; };
+  const edge = () => Math.min(innerWidth, innerHeight) >= 600 ? 0 : EDGE;
+  const laneCss = () => { const r = E.rect(), G = E.G; return S().touchMap === 'lane' ? G.lu * S().touchW / 100 / E.dpr() : (r.width - edge() * 2) / 12; };
+  /* 按下：吃一顆（點擊、長押起點；Flick 先記著等滑動）。
+     候選＝時間窗內、還沒判、手指在音符範圍左右各「軌道邊界寬容」內（寬音符整條都算）；先挑最早的，同時的挑最近的；
+     最早那顆已經晚到 Great 窗外、後面還有一顆正在 Great 窗內的，改挑後面那顆（不會被上一顆剩下的 Bad 窗搶走）。
+     太早按（還沒進窗）但手指沒放開、音符在 PRE 秒內進窗：進窗那一刻算打到（p.pre，見 tick） */
   function press(p, t) {
-    let best = null, bd = 0, alt = null, ad = 0;
-    const armed = it => { for (const q of ptrs.values()) if (q !== p && q.flk === it) return true; return false; };
+    let best = null, bd = 0, bs = 0, alt = null, ad = 0, pre = null, why = WHY.none;
+    const R = rate(), reach = tol() + (p.rad || 0), armed = it => { for (const q of ptrs.values()) if (q !== p && q.flk === it) return true; return false; };
     for (let i = idx; i < items.length; i++) {
-      const it = items[i]; if (it.t > t + MAXW()) break;
+      const it = items[i]; if (it.t > t + MAXW() + PRE * R) break;
       if (it.done || (it.m !== 'press' && !(it.m === 'flick' && !it.end)) || armed(it)) continue;
-      const kind = kindOf(it), dt = t - it.t;
-      if (dt < -maxEarly(kind) || dt > maxLate(kind)) continue;   // 太早按：不吃也不算 Miss
-      const r = [it.u, it.u + it.w], d = dist(p.u, r);
-      if (d <= tol() + (p.rad || 0)) {   // 觸點大小（pointer 的 width）也算進命中範圍
-        const dc = Math.abs(p.u - (it.u + it.w / 2));
-        if (!best || it.t < best.t - .001 || (Math.abs(it.t - best.t) <= .001 && dc < bd)) { best = it; bd = dc; }
-      } else if (d <= 1.5 && !best) {
+      const kind = kindOf(it), dt = t - it.t, d = dist(p.u, [it.u, it.u + it.w]);
+      if (dt > maxLate(kind)) { if (d <= reach) why = WHY.late; continue; }
+      if (dt < -maxEarly(kind)) {   // 太早按：不吃也不算 Miss
+        if (d <= reach && !best) { why = WHY.early; if (!pre && it.m === 'press' && dt >= -maxEarly(kind) - PRE * R) pre = it; }
+        continue;
+      }
+      if (d <= reach) {   // 觸點大小（pointer 的 width）也算進命中範圍
+        const dc = Math.abs(p.u - (it.u + it.w / 2)), stale = dt / R > winOf(kind, false)[1] ? 1 : 0;
+        if (!best || stale < bs || (stale === bs && Math.abs(it.t - best.t) <= .001 && dc < bd)) { best = it; bd = dc; bs = stale; }
+      } else if (d <= reach + 1 && !best) {
         /* 和弦：同一時間的別顆已經被另一指吃掉（兩指按在同一顆寬音符上），這一指改吃旁邊這顆 */
         const chord = items.some(o => o !== it && o.done && Math.abs(o.t - it.t) < .002 && o.m === it.m);
         if (chord && (!alt || d < ad)) { alt = it; ad = d; }
       }
     }
     best = best || alt;
-    if (!best) { farTap(p, t); return null; }
+    if (!best) {
+      if (pre) { p.pre = pre; return null; }
+      farTap(p, t);
+      if (S().missWhy) {
+        if (why === WHY.none) for (let i = idx - 1; i >= 0 && items[i].t >= t - .4 * R; i--) { const it = items[i]; if (it.g === 'miss' && it.m === 'press' && dist(p.u, [it.u, it.u + it.w]) <= reach) { why = WHY.late; break; } }
+        mark(p.cx, p.cy, why);
+      }
+      return null;
+    }
     if (best.m === 'flick') { if (p.key) judge(best, t - best.t); else { p.flk = best; p.flkT = t; p.ax = p.x; p.ay = p.y; } return best; }
-    judge(best, t - best.t);
-    if (best.start && best.sl) { best.sl._hd = p.id; best.sl._rel = null; p.hold = best.sl; }
+    hit(p, best, t - best.t);
     return best;
   }
+  function hit(p, it, dt) {
+    judge(it, dt);
+    if (it.start && it.sl) { it.sl._hd = p.id; it.sl._rel = null; p.hold = it.sl; }
+  }
+  /* 漏判原因標記：最多 8 個，0.9 秒淡出 */
+  const marks = [];
+  function mark(cx, cy, txt) { if (cx == null) return; marks.push({ x: cx, y: cy, txt, t: performance.now() }); if (marks.length > 8) marks.shift(); }
   /* 自動校準用：沒吃到音符的按鍵，找同一軌 ±300ms 內最近的點擊類音符（還沒判的、或已經判 Miss 的）記下偏差，
      延遲差很多（整個窗外）時也算得出建議值 */
   function farTap(p, t) {
@@ -412,6 +436,11 @@ export function createGame(E) {
       if (sl._hd != null && !ptrs.has(sl._hd)) { sl._hd = null; if (sl._rel == null) sl._rel = now; }
       if (sl._hd == null && now >= sl.t0) { const p = anyIn(E.lanesAt(sl, D.T.s2t(now)), .7); if (p) { sl._hd = p.id; sl._rel = null; p.hold = p.hold || sl; } }
     }
+    for (const p of ptrs.values()) if (p.pre) {   // 太早按、手指還沒放開：音符一進窗就算打到（窗的最邊緣）
+      const it = p.pre, kind = kindOf(it);
+      if (it.done) p.pre = null;
+      else if (now >= it.t - maxEarly(kind)) { p.pre = null; if (inRange(p.u, [it.u, it.u + it.w], p.rad)) hit(p, it, -winOf(kind, true)[3] * R); else if (S().missWhy) mark(p.cx, p.cy, WHY.early); }
+    }
     const held = sl => sl && (sl._hd != null || (sl._rel != null && now - sl._rel <= gap));
     for (let i = idx; i < items.length; i++) {
       const it = items[i]; if (it.t > now + .05) break;
@@ -439,13 +468,13 @@ export function createGame(E) {
   function draw(c, pn) {
     const G = E.G, dpr = E.dpr(); if (!G || !stats) return;
     const now0 = performance.now(); while (pendPaint.length) { lat.paint.push(now0 - pendPaint.shift()); if (lat.paint.length > 400) lat.paint.shift(); }
-    const top = G.judgeY - (G.judgeY - G.topY) * S().touchH / 100, lu = G.lu, full = S().touchMap !== 'lane', W0 = E.W(), ex = EDGE * E.W() / (E.rect().width || 1);
+    const top = zoneTop(), lu = G.lu, full = S().touchMap !== 'lane', W0 = E.W(), ex = edge() * E.W() / (E.rect().width || 1);
     if (S().touchFb || pn < tipUntil) {
       c.save(); c.setLineDash([6 * dpr, 6 * dpr]); c.strokeStyle = 'rgba(255,255,255,' + (pn < tipUntil ? .5 : .16) + ')'; c.lineWidth = dpr;
       c.beginPath(); if (full) { c.moveTo(ex, top); c.lineTo(W0 - ex, top); } else { c.moveTo(G.cx - lu * S().touchW / 100 * 6, top); c.lineTo(G.cx + lu * S().touchW / 100 * 6, top); } c.stroke(); c.restore();
     }
     if (S().touchGrid) {   // 顯示觸控區：淡淡的判定帶與分隔線（觸點實際換算成哪一軌）
-      const bot = Math.min(E.H(), G.judgeY + E.H() * BELOW);
+      const bot = E.H() - Math.max(BOT * dpr, G.sa ? G.sa.b : 0);
       c.save(); c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(ex, top, W0 - ex * 2, bot - top);
       c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = dpr; c.beginPath();
       for (let i = 0; i <= 12; i++) { const x = full ? ex + (W0 - ex * 2) * i / 12 : G.cx + (i - 6) * lu * S().touchW / 100; c.moveTo(x, top); c.lineTo(x, bot); }
@@ -460,6 +489,15 @@ export function createGame(E) {
       c.fillStyle = HUDC.gg; c.fillRect(x0 + vu * tw, top, tw, G.judgeY - top + 4 * dpr);
       if (!p.key) { c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2 * dpr; c.beginPath(); c.arc(p.cx, p.cy, 20 * dpr, 0, Math.PI * 2); c.stroke(); }
       }
+    }
+    if (marks.length) {   // 漏判原因：手指位置的小圈＋原因
+      c.save(); c.font = '700 ' + Math.round(12 * dpr) + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.lineWidth = 2 * dpr;
+      for (let i = marks.length - 1; i >= 0; i--) {
+        const m = marks[i], a = 1 - (pn - m.t) / 900; if (a <= 0) { marks.splice(i, 1); continue; }
+        c.globalAlpha = a; c.strokeStyle = '#ff6b8a'; c.beginPath(); c.arc(m.x, m.y, 14 * dpr, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(m.x - 22 * dpr, m.y - 34 * dpr, 44 * dpr, 17 * dpr); c.fillStyle = '#fff'; c.fillText(m.txt, m.x, m.y - 19 * dpr);
+      }
+      c.restore();
     }
     const W = E.W();
     c.textAlign = 'center'; c.textBaseline = 'alphabetic';
@@ -528,40 +566,79 @@ export function createGame(E) {
     }
   }
 
-  /* ---------- 遊玩層：pointer 事件 passive、不在事件裡量版面，判定當下就算 ---------- */
+  /* ---------- 遊玩層輸入：不在事件裡量版面（只在按下時重量一次畫布位置），判定當下就算 ----------
+     有觸控螢幕（TouchEvent 存在、maxTouchPoints > 0）時手指一律走 Touch Events：iPad／iPhone 的 WebKit 多指（最多 11 指）時最可靠，
+     Pointer Events 在多指、系統手勢時可能整批 pointercancel；這時 pointerType 為 touch 的 pointer 事件一律不管（不會重複算）。滑鼠、觸控筆照走 Pointer Events。
+     touchstart／touchmove 非 passive 並 preventDefault，Safari 才不會開始捲動、縮放或手勢而取消觸點；取消（touchcancel／pointercancel）當成放開：
+     已經判過的那一下照算，長押照一般放開的寬限時間 */
   const pd = e => { if (e.cancelable) e.preventDefault(); };
-  const inUi = e => !!(e.target && e.target.closest && e.target.closest('.csg-pause,.csg-menu,.csr'));
+  const uiSel = '.csg-pause,.csg-menu,.csr', inUi = e => !!(e.target && e.target.closest && e.target.closest(uiSel));
   const push = (p, t, x, y, u) => { p.hist.push([t, u, x, y]); while (p.hist.length && p.hist[0][0] < t - HIST * rate()) p.hist.shift(); };
-  function onDown(e) {
+  const useTouch = typeof TouchEvent !== 'undefined' && (navigator.maxTouchPoints > 0 || 'ontouchstart' in window);
+  const isT = e => useTouch && e.pointerType === 'touch';
+  function down(id, x, y, ets, wd) {
     const h0 = performance.now();
-    if (inUi(e) || !st.playing || menuShown()) return;
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    const w = where(e.clientX, e.clientY); if (!w) return;
-    try { layer.setPointerCapture(e.pointerId); } catch (er) {}
-    const ets = E.evTime(e), t = E.timeAt(ets);
-    const p = { rad: e.width > 1 ? Math.min(.5, e.width / 2 / laneCss()) : 0, id: e.pointerId, x: e.clientX, y: e.clientY, ax: e.clientX, ay: e.clientY, at: t, u: w.u, cx: w.cx, cy: w.cy, flk: null, flkT: 0, hold: null, hist: [], slow: null, burst: false, flicked: false };
-    push(p, t, e.clientX, e.clientY, w.u);
-    ptrs.set(e.pointerId, p); press(p, t);
+    if (menuShown() || ptrs.has(id)) return;
+    const w = where(x, y); if (!w) return;
+    if (w.no) { if (S().missWhy && st.playing) mark(w.cx, w.cy, w.no); return; }
+    const t = E.timeAt(ets);
+    const p = { rad: wd > 1 ? Math.min(.5, wd / 2 / laneCss()) : 0, id, x, y, ax: x, ay: y, at: t, u: w.u, cx: w.cx, cy: w.cy, flk: null, flkT: 0, hold: null, pre: null, hist: [], slow: null, burst: false, flicked: false };
+    push(p, t, x, y, w.u);
+    ptrs.set(id, p);
+    if (!st.playing) return;   // 倒數中按著的手指照樣追蹤（開始後長押、Trace 認得到），只是不判
+    press(p, t);
     const h1 = performance.now(); lat.down.push(h0 - ets); lat.proc.push(h1 - h0); pendPaint.push(ets);
     if (lat.down.length > 400) { lat.down.shift(); lat.proc.shift(); }
   }
+  function mv(p, x, y, ets, r) {
+    const t = E.timeAt(ets), u = laneU(x);
+    p.x = x; p.y = y; p.u = u; p.cx = (x - r.left) * E.W() / r.width; p.cy = (y - r.top) * E.H() / r.height;
+    if (st.playing) moved(p, x, y, t);
+    push(p, t, x, y, u);
+  }
+  function up(id, x, y, ets, real) {
+    const p = ptrs.get(id); if (!p) return;
+    const t = E.timeAt(ets);
+    if (st.playing && real && (x !== p.x || y !== p.y || p.flk)) { const u2 = laneU(x); if (u2 != null) p.u = u2; moved(p, x, y, t, true); }   // 放開那一刻才滑出去的 Flick：用「錨點→放開點」補判
+    ptrs.delete(id);
+    release(p, st.playing ? t : -1e9);
+  }
+  function onDown(e) {
+    if (isT(e) || inUi(e) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (E.refreshRect) E.refreshRect();   // 每次按下重量一次畫布位置（量一次很便宜），全螢幕過場、工具列收合後也不會整片偏掉
+    try { layer.setPointerCapture(e.pointerId); } catch (er) {}
+    down(e.pointerId, e.clientX, e.clientY, E.evTime(e), e.width);
+  }
   function onMove(e) {
-    const p = ptrs.get(e.pointerId); if (!p) return;
+    const p = isT(e) ? null : ptrs.get(e.pointerId); if (!p) return;
     const r = E.rect(), list = e.getCoalescedEvents ? e.getCoalescedEvents() : null, evs = list && list.length ? list : [e];
-    for (const c of evs) {
-      const t = E.timeAt(E.evTime(c)), u = laneU(c.clientX);
-      p.x = c.clientX; p.y = c.clientY; p.u = u; p.cx = (c.clientX - r.left) * E.W() / r.width; p.cy = (c.clientY - r.top) * E.H() / r.height;
-      if (st.playing) moved(p, c.clientX, c.clientY, t);
-      push(p, t, c.clientX, c.clientY, u);
+    for (const c of evs) mv(p, c.clientX, c.clientY, E.evTime(c), r);
+  }
+  function onUp(e) { if (!isT(e)) up(e.pointerId, e.clientX, e.clientY, E.evTime(e), e.type === 'pointerup'); }
+  const tid = tc => 't' + tc.identifier;
+  function tStart(e) {
+    if (inUi(e)) return;
+    pd(e); if (!useTouch) return;
+    const ets = E.evTime(e); if (E.refreshRect) E.refreshRect();
+    if (ptrs.size) {   // 漏掉 touchend 的觸點（系統手勢、切出 App）：不在 e.touches 裡的一律當放開，不會留下按著不放的鬼手指
+      const live = {}; for (let i = 0; i < e.touches.length; i++) live[tid(e.touches[i])] = 1;
+      for (const p of [...ptrs.values()]) if (typeof p.id === 'string' && p.id.charAt(0) === 't' && !live[p.id]) up(p.id, p.x, p.y, ets, false);
+    }
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const tc = e.changedTouches[i]; if (tc.target && tc.target.closest && tc.target.closest(uiSel)) continue;
+      down(tid(tc), tc.clientX, tc.clientY, ets, (tc.radiusX || 0) * 2);
     }
   }
-  function onUp(e) {
-    const p = ptrs.get(e.pointerId); if (!p) return;
-    if (st.playing && e.type === 'pointerup' && (e.clientX !== p.x || e.clientY !== p.y || p.flk)) {   // 放開那一刻才滑出去的 Flick：用「錨點→放開點」補判
-      const t = E.timeAt(E.evTime(e)); { const u2 = laneU(e.clientX); if (u2 != null) p.u = u2; } moved(p, e.clientX, e.clientY, t, true);
-    }
-    ptrs.delete(e.pointerId);
-    if (st.playing && e.type === 'pointerup') release(p, E.timeAt(E.evTime(e))); else release(p, -1e9);
+  function tMove(e) {
+    pd(e); if (!useTouch || !ptrs.size) return;
+    const ets = E.evTime(e), r = E.rect();
+    for (let i = 0; i < e.changedTouches.length; i++) { const tc = e.changedTouches[i], p = ptrs.get(tid(tc)); if (p) mv(p, tc.clientX, tc.clientY, ets, r); }
+  }
+  function tEnd(e) {
+    if (!inUi(e)) pd(e);
+    if (!useTouch) return;
+    const ets = E.evTime(e);
+    for (let i = 0; i < e.changedTouches.length; i++) { const tc = e.changedTouches[i]; up(tid(tc), tc.clientX, tc.clientY, ets, e.type === 'touchend'); }
   }
   /* 鍵盤：12 軌一排鍵 */
   const keyDown = new Set();
@@ -606,10 +683,9 @@ export function createGame(E) {
     menu.appendChild(m);
     on(layer, 'click', e => { const b = e.target.closest && e.target.closest('[data-g]'); if (!b) return; const a = b.dataset.g; if (a === 'resume') resume(); else if (a === 'retry') retry(); else if (a === 'exit') exit(); });
     pauseBtn(layer.querySelector('.csg-pause'));
-    const ps = { passive: true };   // touch-action:none 已擋掉捲動與縮放，pointer 事件不用 preventDefault，passive 讓瀏覽器不必等腳本
+    const ps = { passive: true }, np = { passive: false };   // pointer 事件 passive（touch-action:none 已擋掉捲動與縮放）；touch 事件非 passive 才能 preventDefault
     on(layer, 'pointerdown', onDown, ps); on(layer, 'pointermove', onMove, ps); on(layer, 'pointerup', onUp, ps); on(layer, 'pointercancel', onUp, ps); on(layer, 'lostpointercapture', onUp, ps);
-    const tp = e => { if (!inUi(e)) pd(e); };
-    on(layer, 'touchstart', tp, { passive: false }); on(layer, 'touchmove', pd, { passive: false }); on(layer, 'touchend', tp, { passive: false });
+    on(layer, 'touchstart', tStart, np); on(layer, 'touchmove', tMove, np); on(layer, 'touchend', tEnd, np); on(layer, 'touchcancel', tEnd, np);
     on(layer, 'contextmenu', pd); on(layer, 'dblclick', pd); on(layer, 'selectstart', pd); on(layer, 'dragstart', pd);
     on(document, 'gesturestart', pd); on(document, 'gesturechange', pd);
     on(window, 'keydown', onKey, true); on(window, 'keyup', onKey, true);
