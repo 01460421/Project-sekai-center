@@ -20122,5 +20122,8 @@
 "日服沒有的歌改以等級 .0 計，不再加 0.5。": "Charts without a JP constant now count as level .0.",
 "台服獨佔曲封面": "TW-only song jackets",
 "日服沒有的歌改抓台服圖庫，封面正常顯示": "Jackets for TW-only songs now load from the TW bucket",
-"日服沒有的歌改抓台服圖庫，封面正常顯示。": "Jackets for TW-only songs now load from the TW bucket."
+"日服沒有的歌改抓台服圖庫，封面正常顯示。": "Jackets for TW-only songs now load from the TW bucket.",
+"修正舊版 iPad 打不開": "Fix blank page on older iPads",
+"舊版 Safari 不支援的寫法改掉，整站不再只剩錯誤訊息": "Removed regex syntax older Safari cannot parse",
+"舊版 Safari 不支援的寫法改掉，整站不再只剩錯誤訊息。": "Removed regex syntax older Safari cannot parse."
 }

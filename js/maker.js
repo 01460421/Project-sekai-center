@@ -435,7 +435,7 @@ export function makerMembers() {
       const im = I.logo || this.scUnitLogo(sc.unit), hasLogo = !!(im || sc.unit), tx = hasLogo ? 1245 : 905, maxW = 1880 - tx - 30;
       if (im) { const bw = 320, bh = 124, k = Math.min(bw / im.naturalWidth, bh / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; ctx.drawImage(im, 1058 - w / 2, 927 - h / 2, w, h); }
       else if (sc.unit) { const u = UNITS[sc.unit], name = sc.lang === 'tw' ? u.tw : u.jp, g = ctx.createLinearGradient(988, 887, 1128, 967); g.addColorStop(0, u.c); g.addColorStop(1, u.c2);
-        const w = wrapNames(name.split(/(?<=[、，・×])|(?=[、，・×])/).filter(Boolean), '', 128, 30, 16, '800', F_ROUND, 3), lh = w.size * 1.15, h = w.lines.length * lh + 26;
+        const w = wrapNames(name.split(/([、，・×])/).filter(Boolean), '', 128, 30, 16, '800', F_ROUND, 3), lh = w.size * 1.15, h = w.lines.length * lh + 26;
         rr(980, 927 - h / 2, 156, h, 14); ctx.fillStyle = g; ctx.fill();
         ctx.save(); ctx.lineJoin = 'round'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = font('800', w.size, F_ROUND);
         w.lines.forEach((l, i) => { const y = 927 - ((w.lines.length - 1) * lh) / 2 + i * lh; ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 5; ctx.strokeText(l, 1058, y); ctx.fillStyle = '#fff'; ctx.fillText(l, 1058, y); });

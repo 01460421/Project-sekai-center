@@ -151,7 +151,7 @@ export function wnMembers() {
         const u = L[i], m = M[i], ym = u.d.slice(0, 7);
         if (!cur || cur.ym !== ym) { cur = { ym, label: fmt('{0} 年 {1} 月', ym.slice(0, 4), +ym.slice(5, 7)), n: '', items: [] }; months.push(cur); prevD = ''; }
         // 只顯示第一句，其餘收進「還有 N 項」（搜尋時全部展開，才看得到命中的那句）
-        const parts = String(m.s || '').split(/(?<=[。！？])\s*/).map(x => x.trim()).filter(Boolean);
+        const parts = (String(m.s || '').match(/[^。！？]+[。！？]*/g) || []).map(x => x.trim()).filter(Boolean);
         const rest = parts.slice(1).map((x, j) => ({ j: String(j), x }));
         cur.items.push({ k: i, day: u.d.slice(5), same: u.d === prevD ? 'true' : 'false', t: u.t, s: parts[0] || '', more: rest, moreOn: rest.length > 0, moreOpen: !!qk, moreN: fmt('還有 {0} 項', rest.length), to: m.to, pn: m.pn, go: !!m.to });
         prevD = u.d;
