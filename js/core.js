@@ -5452,7 +5452,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                             <option value="new"${F.sort === 'new' ? ' selected' : ''}>上架新→舊</option>
                         </select>
                     </div>
-                    <details class="sa-fold"${this._fOpen || window.innerWidth > 760 ? ' open' : ''} ontoggle="ShopAnalyzer._fOpen=this.open"><summary>篩選${nF ? '（' + nF + '）' : ''}</summary>
+                    <details class="sa-fold"${this._fOpen || window.innerWidth > 760 ? ' open' : ''} ontoggle="ShopAnalyzer._fOpen=this.open"><summary><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>篩選${nF ? '<i class="sa-n">' + nF + '</i>' : ''}</summary>
                     <div class="sa-chiprow">${chip('cat', 'all', '全部')}${chip('cat', 'jewel', '水晶包')}${chip('cat', 'set', '優惠組合')}${chip('cat', 'pass', '通行證')}${chip('cat', 'costume', '裝扮')}
                         ${hasWeb ? `<span class="sa-sep"></span>${chip('src', 'all', '全部通路')}${chip('src', 'app', 'App 商店')}${chip('src', 'web', '官網商店')}` : ''}</div>
                     <div class="sa-chiprow">${chip('avail', 'now', '販售中')}${chip('avail', 'soon', '即將開賣')}${chip('avail', 'ended', '已結束')}${chip('avail', 'all', '全部期間')}
