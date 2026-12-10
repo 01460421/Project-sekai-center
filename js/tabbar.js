@@ -205,7 +205,7 @@ function enhance(el) {
   });
   sync(el);
 }
-function scan() { document.querySelectorAll(SEL).forEach(enhance); document.querySelectorAll('.chips-scroll,[data-hs]').forEach(hs); }
+function scan() { if (document.documentElement.classList.contains('cs-gaming')) return; document.querySelectorAll(SEL).forEach(enhance); document.querySelectorAll('.chips-scroll,[data-hs]').forEach(hs); }
 
 let on = false;
 export function mount(app) {

@@ -347,8 +347,9 @@ export function mountChartSim(root, ctx) {
     '</div>';
   root.appendChild(wrap);
   let stageRef = null; const $ = s => wrap.querySelector(s) || (stageRef && stageRef.querySelector(s));   // 全螢幕時畫面（.cs-stage）搬到 body 下的遊玩層，兩邊都找
-  const cv = $('.cs-cv'), g2 = cv.getContext('2d', { alpha: false, desynchronized: true }), stage = stageRef = $('.cs-stage'), seek = $('.cs-seek'), sk = seek.getContext('2d');
-  const bgc = document.createElement('canvas'), bgx = bgc.getContext('2d');
+  const cv = $('.cs-cv'), g2 = cv.getContext('2d', { desynchronized: true }), stage = stageRef = $('.cs-stage'), seek = $('.cs-seek'), sk = seek.getContext('2d');
+  /* 背景＋軌道＋判定線畫在畫布底下另一張 canvas（.cs-bgc），只在版面或設定變了才重畫；每格只清空上層再畫音符與特效（錄影時才把背景一起畫進上層） */
+  const bgc = mk('canvas', 'cs-bgc'), bgx = bgc.getContext('2d', { alpha: false }); bgc.setAttribute('aria-hidden', 'true'); cv.before(bgc);
   const msg = $('.cs-msg'), big = $('.cs-big'), timeEl = $('.cs-time'), rateSel = $('.cs-rate'), recDot = $('.cs-recdot');
 
   /* ---------- 選曲 ---------- */
@@ -475,6 +476,38 @@ export function mountChartSim(root, ctx) {
     st.audio = a; next(); renderInfo();
   }
   const audioMode = () => !!(st.audio && st.audioOk);
+  /* ---------- 遊玩用的 WebAudio 音樂（單一時鐘） ----------
+     進遊玩時把音檔 fetch＋decodeAudioData 成 AudioBuffer，用 AudioBufferSourceNode 播；遊戲時間＝音樂在 AudioContext 上的位置，
+     再用 getOutputTimestamp（舊瀏覽器用 currentTime − 輸出延遲）換成 performance.now，所以畫面、判定、打擊音、音樂全在同一個時鐘上。
+     解碼失敗、不是 1 倍速（練習變速）或沒有 CORS 的音源就照舊用 <audio>。離開遊玩就放掉 AudioBuffer（約 40MB／2 分鐘）。 */
+  function waLoad() {
+    const a = st.audio; if (!a || !st.audioOk || S.rate !== 1 || !st.audioCors || !window.fetch) return;
+    const url = a.currentSrc || a.src, ac = ensureAC(); if (!url || !ac || (st.wa && st.wa.url === url)) return;
+    const w = st.wa = { url, buf: undefined };
+    w.p = fetch(url, { referrerPolicy: 'no-referrer' }).then(r => r.ok ? r.arrayBuffer() : null)
+      .then(ab => ab ? new Promise((res, rej) => { const p = ac.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); }) : null)
+      .catch(() => null).then(b => { w.buf = b || null; });
+  }
+  function waStart() {
+    const ac = ensureAC(), b = st.wa.buf; waStop();
+    if (!st.waG) { st.waG = ac.createGain(); st.waG.connect(st.master); }
+    st.waG.gain.value = S.musVol / 100;
+    const pos = audioNow() + st.filler, src = ac.createBufferSource(); src.buffer = b; src.connect(st.waG);
+    const when = ac.currentTime + .06 + Math.max(0, -pos), off = Math.max(0, pos);
+    try { src.start(when, Math.min(off, b.duration)); } catch (e) {}
+    st.ws = { src, when, off }; st.wD = null; st.wOT = false;
+  }
+  function waStop() { const w = st.ws; st.ws = null; if (w) { try { w.src.stop(); } catch (e) {} try { w.src.disconnect(); } catch (e) {} } }
+  function waFree() { waStop(); st.wa = null; st.waWait = false; }
+  /* AudioContext 時間 − performance.now 秒（「這個 ctx 時間被聽到的那一刻」），平滑後用 */
+  function waD() {
+    const ac = st.ac; let d = null;
+    try { const o = ac.getOutputTimestamp && ac.getOutputTimestamp(); if (o && o.performanceTime > 0 && o.contextTime > 0) d = o.contextTime - o.performanceTime / 1000; } catch (e) {}
+    if (d == null) { if (st.wOT && st.wD != null) return st.wD; d = ac.currentTime - performance.now() / 1000 - (ac.outputLatency || ac.baseLatency || 0); }   // 有過 getOutputTimestamp 就沿用上一個值，不跟粗估的混
+    else if (!st.wOT) { st.wOT = true; st.wD = null; }
+    st.wD = st.wD == null || Math.abs(d - st.wD) > .08 ? d : st.wD + (d - st.wD) * .05;
+    return st.wD;
+  }
   /* iPhone／iPad：倒數 3 秒後才 play() 會被擋（不在使用者手勢裡）。開始、繼續、重來的那一下先在手勢裡 play()＋pause() 解鎖、喚醒 AudioContext */
   function unlockAudio() {
     ensureAC();
@@ -496,6 +529,7 @@ export function mountChartSim(root, ctx) {
   function applyVol() {
     if (st.hitGain) st.hitGain.gain.value = S.hitVol / 100;
     if (st.musGain) st.musGain.gain.value = S.musVol / 100;
+    if (st.waG) st.waG.gain.value = S.musVol / 100;
     if (st.audio && !st.mes) st.audio.volume = S.musVol / 100;
   }
   function sounds() {
@@ -523,7 +557,7 @@ export function mountChartSim(root, ctx) {
   function schedule() {
     const D = st.D, ac = st.ac; if (!D || !ac || !st.playing) return;
     const snd = sounds(), aNow = audioNow(), ahead = .12 * S.rate, horizon = aNow + ahead, rate = S.rate;
-    const ol = outLat(), at = t => ac.currentTime + (t - aNow) / rate - ol;   // 時鐘是「聽到的位置」：WebAudio 排程要扣掉輸出延遲才會同時聽到
+    const ws = st.ws, ol = ws ? 0 : outLat(), at = ws ? (t => ws.when + (t + st.filler - ws.off)) : (t => ac.currentTime + (t - aNow) / rate - ol);   // 時鐘是「聽到的位置」：WebAudio 排程要扣掉輸出延遲才會同時聽到；音樂也在 AudioContext 上時直接排在同一個樣本時間
     if (S.auto && S.hit !== 'off' && snd) {
       let lastT = -1, lastK = '';
       while (st.hitIdx < D.hits.length && D.hits[st.hitIdx].t <= horizon) {
@@ -550,6 +584,14 @@ export function mountChartSim(root, ctx) {
     ensureAC(); ctx.onPlay();
     if (st.now >= endTime() - .05) seekTo(startTime());
     st.playing = true; clkReset(st.now);
+    if (st.game && st.wa && S.rate === 1) {   // 遊玩（1 倍速）：音樂改用解碼好的 AudioBuffer 在 AudioContext 上播，時鐘跟打擊音同一個
+      if (st.wa.buf === undefined) {   // 還在解碼：等它好了再開始（倒數通常已經蓋過這段時間）
+        st.playing = false;
+        if (!st.waWait) { st.waWait = true; ctx.toast('準備音源中…'); st.wa.p.then(() => { if (st.waWait && st.game && !st.playing) { st.waWait = false; play(); } }); }
+        updateCtl(); return;
+      }
+      if (st.wa.buf) { if (st.audio) try { st.audio.pause(); } catch (e) {} waStart(); resetSched(); updateCtl(); return; }
+    }
     if (!st.scrolled) { st.scrolled = true; try { const r = stage.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) stage.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }
     if (audioMode()) {
       const a = st.audio, pos = audioNow() + st.filler;
@@ -561,7 +603,7 @@ export function mountChartSim(root, ctx) {
   }
   function pause() {
     if (!st.playing) { updateCtl(); return; }
-    st.playing = false; if (st.audio) try { st.audio.pause(); } catch (e) {}
+    st.playing = false; waStop(); if (st.audio) try { st.audio.pause(); } catch (e) {}
     updateCtl(); if (st.game) st.game.onEnginePause();
   }
   function toggle() { if (st.game) { st.playing ? st.game.pause() : st.game.resume(); return; } st.playing ? pause() : play(); }
@@ -569,7 +611,8 @@ export function mountChartSim(root, ctx) {
     const D = st.D; if (!D) return;
     t = clamp(t, startTime(), endTime());
     st.now = t; clkReset(t);
-    if (audioMode()) { const pos = audioNow() + st.filler; if (pos >= 0) { try { st.audio.currentTime = pos; } catch (e) {} st.aHold = st.audio.currentTime; st.audioWait = false; if (st.playing && st.audio.paused) st.audio.play().catch(() => {}); } else { st.audioWait = true; try { st.audio.pause(); } catch (e) {} } }
+    if (st.ws) { if (st.playing) waStart(); }
+    else if (audioMode()) { const pos = audioNow() + st.filler; if (pos >= 0) { try { st.audio.currentTime = pos; } catch (e) {} st.aHold = st.audio.currentTime; st.audioWait = false; if (st.playing && st.audio.paused) st.audio.play().catch(() => {}); } else { st.audioWait = true; try { st.audio.pause(); } catch (e) {} } }
     resetSched(); st.comboShown = comboAt(t);
   }
   function setRate(r) {
@@ -585,7 +628,8 @@ export function mountChartSim(root, ctx) {
     if (!st.playing) return;
     const R = S.rate;
     let est = clkAt(pn);
-    if (audioMode()) {
+    if (st.ws) { est = st.ws.off + (waD() + pn / 1000 - st.ws.when) - st.filler - offS(); st.k = 1; }   // WebAudio：音樂在 AudioContext 上，聽到的位置直接換算，不用追
+    else if (audioMode()) {
       const a = st.audio;
       if (st.audioWait) { if (audioNow() + st.filler >= 0) { st.audioWait = false; try { a.currentTime = audioNow() + st.filler; } catch (e) {} st.aHold = a.currentTime; a.play().catch(() => {}); } }
       else if (!a.paused && (a.seeking || a.readyState < 3 || a.currentTime === st.aHold)) {
@@ -649,7 +693,7 @@ export function mountChartSim(root, ctx) {
     W = Math.round(cw * dpr); H = Math.round(ch * dpr);
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     st.cvRect = cv.getBoundingClientRect();   // 遊玩時事件裡換算觸點用，不在事件裡量版面
-    bgc.width = W; bgc.height = H;
+    bgc.width = W; bgc.height = H; Object.assign(bgc.style, { left: cv.offsetLeft + 'px', top: cv.offsetTop + 'px', width: cw + 'px', height: ch + 'px' });
     const sr = seek.getBoundingClientRect(); seek.width = Math.max(10, Math.round(sr.width * dpr)); seek.height = Math.max(4, Math.round(sr.height * dpr));
     /* 全螢幕（遊玩層）：照螢幕長寬比重算，避開瀏海、圓角與手勢條（safe-area；測試可用 --csg-sat 等變數模擬） */
     let sa = { t: 0, r: 0, b: 0, l: 0 };
@@ -747,9 +791,9 @@ export function mountChartSim(root, ctx) {
     if (minDt && pn - st.last < minDt - 1.5) return;
     const dt = st.last ? pn - st.last : 16.7; st.last = pn;
     st.frames.push(dt); if (st.frames.length > 120) st.frames.shift();
-    if (st.game && st.playing && !(S.dpr > 0)) {   // 遊玩中連續掉格（一格超過 20ms）：畫質每次降 0.25，最低 1
+    if (st.game && !(S.dpr > 0)) {   // 遊玩中（含倒數）連續掉格（一格超過 20ms）：畫質降一級（很慢時直接降到 1），最低 1
       st.slowN = dt > 20 ? (st.slowN || 0) + 1 : Math.max(0, (st.slowN || 0) - 2);
-      if (st.slowN > 20 && dpr > 1.01 && pn - (st.dprT || 0) > 2000) { st.dprCap = Math.max(1, dpr - .25); st.dprT = pn; st.slowN = 0; dirty.size = true; }
+      if (st.slowN > 15 && dpr > 1.01 && pn - (st.dprT || 0) > 1000) { const avg = st.frames.slice(-15).reduce((x, y) => x + y, 0) / 15; st.dprCap = avg > 28 ? 1 : Math.max(1, dpr - .25); st.dprT = pn; st.slowN = 0; dirty.size = true; }
     }
     const t0 = performance.now();
     if (dirty.size) layout();
@@ -763,12 +807,12 @@ export function mountChartSim(root, ctx) {
     if (st.frames.length % 30 === 0 && st.drawMs.length) { const dm = st.drawMs.slice(-30).reduce((a, b) => a + b, 0) / Math.min(30, st.drawMs.length); st.fxQ = clamp((st.fxQ || 1) * (dm > 10 ? .8 : dm < 6 ? 1.1 : 1), .3, 1); }   // 畫一格太久就自動減少粒子
     if (st.frames.length % 15 === 0) { const avg = st.frames.reduce((a, b) => a + b, 0) / st.frames.length; st.fps = 1000 / avg; }
     if (st.rec) { const s = (performance.now() - st.recT0) / 1000; recDot.querySelector('b').textContent = fmt(s); }
-    const tt = fmt(Math.max(0, st.now)) + ' / ' + fmt(st.D ? st.D.last : 0); if (tt !== st.tt) { st.tt = tt; timeEl.textContent = tt; }
+    const tt = fmt(Math.max(0, st.now)) + ' / ' + fmt(st.D ? st.D.last : 0); if (tt !== st.tt && !st.game) { st.tt = tt; timeEl.textContent = tt; }   // 遊玩中不動 DOM（站上其他模組的 MutationObserver 才不會每秒醒來）
   }
   function draw(pn) {
     const c = g2, D = st.D, now = st.now - S.visOff / 1000 * S.rate;   // 畫面時機：只移動音符的畫面位置，不動判定
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1;
-    c.drawImage(bgc, 0, 0);
+    if (st.rec) c.drawImage(bgc, 0, 0); else c.clearRect(0, 0, W, H);
     if (!D) return;
     const lead = leadTime(), T = D.T, sMain = T.scaled(D.main, now);
     const sNowOf = {}; const sNow = g => (sNowOf[g] !== undefined ? sNowOf[g] : (sNowOf[g] = T.scaled(g, now)));
@@ -1132,9 +1176,9 @@ export function mountChartSim(root, ctx) {
     setOffset: v => { set('offset', clamp(Math.round(v), -400, 800)); syncPanel(); ctx.toast(F('延遲校正設為 {0} ms', S.offset)); },
     audioMode: () => audioMode(),
     outLat: () => outLat(),
-    rawPlay: () => { if (st.game) play(); }, rawPause: () => { if (st.playing) { st.playing = false; if (st.audio) try { st.audio.pause(); } catch (e) {} updateCtl(); } },
+    rawPlay: () => { if (st.game) play(); }, rawPause: () => { st.waWait = false; if (st.playing) { st.playing = false; waStop(); if (st.audio) try { st.audio.pause(); } catch (e) {} updateCtl(); } },
     shell: mode => shellEnter(mode), shellExit,
-    done: () => { st.game = null; st.dprCap = 0; shellExit(); resetSched(); updateCtl(); },
+    done: () => { st.game = null; st.dprCap = 0; waFree(); shellExit(); resetSched(); updateCtl(); },
     replay: () => { S.auto = true; saveSoon(); syncPanel(); updateCtl(); seekTo(startTime()); shellEnter('watch'); play(); },
   };
   /* 自動演奏播完：結算畫面（全 Perfect＋設定的隊伍技能） */
@@ -1159,7 +1203,7 @@ export function mountChartSim(root, ctx) {
     if (!S.judgePicked) { pickJudge(startGame); return; }
     if (st.resEl) { st.resEl.remove(); st.resEl = null; }
     if (st.rec) stopRec();
-    unlockAudio();
+    unlockAudio(); waLoad();   // 倒數的 3 秒裡先把音樂解碼好
     const go = () => { if (st.disposed || st.game || !st.D) return; st.game = gameMod.createGame(E); st.game.enter(); updateCtl(); };
     if (gameMod) go(); else loadGame().then(go, () => ctx.toast('遊玩模式載入失敗，請檢查網路後再試'));
   }
@@ -1169,7 +1213,8 @@ export function mountChartSim(root, ctx) {
   const download = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
   function screenshot() {
     if (!st.D) { ctx.toast('還沒有譜面'); return; }
-    try { cv.toBlob(b => { if (!b) { ctx.toast('截圖失敗'); return; } download(b, baseName() + '.png'); ctx.toast('已下載截圖'); }, 'image/png'); } catch (e) { ctx.toast('截圖失敗（背景圖不允許匯出時，換成漸層背景再試）'); }
+    const o = document.createElement('canvas'); o.width = W; o.height = H; const oc = o.getContext('2d'); oc.drawImage(bgc, 0, 0); oc.drawImage(cv, 0, 0);   // 背景在另一層：合成一張
+    try { o.toBlob(b => { if (!b) { ctx.toast('截圖失敗'); return; } download(b, baseName() + '.png'); ctx.toast('已下載截圖'); }, 'image/png'); } catch (e) { ctx.toast('截圖失敗（背景圖不允許匯出時，換成漸層背景再試）'); }
   }
   function startRec() {
     if (!st.D) { ctx.toast('還沒有譜面'); return; }
@@ -1427,7 +1472,7 @@ export function mountChartSim(root, ctx) {
       if (ro) ro.disconnect(); else window.removeEventListener('resize', onFs); if (mq && mq.removeEventListener) mq.removeEventListener('change', onMq);
       if (st.rec) stopRec(); if (st.audio) { try { st.audio.pause(); st.audio.removeAttribute('src'); st.audio.load(); } catch (e) {} }
       if (st.localAudio) URL.revokeObjectURL(st.localAudio);
-      if (st.ac) st.ac.close().catch(() => {});
+      waFree(); if (st.ac) st.ac.close().catch(() => {});
       root.innerHTML = '';
     },
     load(id, diff) { const s = (ctx.songs() || []).find(x => x.id === id); if (s) loadSong(s, diff); },

@@ -20161,5 +20161,6 @@
 "淡淡標出收觸點的判定帶與 12 軌分隔線，方便對位": "Faintly marks the judgment band that accepts touches and the 12 lane dividers, to help you aim",
 "顯示觸控區": "Show touch zone",
 "遊玩模式（關掉自動演奏再按播放）：全螢幕、手指可十指同時按，軌道在判定線上拉到接近全寬、手指按在畫面上哪一軌就是哪一軌（判定線附近一條有高度的判定帶才收觸點）；按下的瞬間就判定（用觸控事件自己的時間），開始、重來、繼續前會倒數 3 秒": "Play mode (turn off Autoplay, then press play): fullscreen with up to ten fingers at once; at the judgment line the lanes stretch to nearly the full width, so the lane under your finger is the lane you hit (only a band of some height around the judgment line accepts touches); taps are judged the instant you press (using the touch event's own time), and there is a 3-second countdown before starting, retrying or resuming",
+"準備音源中…": "Preparing the music…",
 "華立電競聯動四首新曲連續追加，首頁與日曆直接看得到。": "Collab song additions now show on home and calendar."
 }

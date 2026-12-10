@@ -20,7 +20,8 @@
 .cs-stagecol{display:grid;gap:8px;min-width:0}
 .cs-stage{position:relative;border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;background:#070b1c;box-shadow:var(--sh-xs);outline:0;--cs-dens:#5ec9f2}
 .cs-stage:focus-visible{box-shadow:0 0 0 3px var(--focus)}
-.cs-cv{display:block;width:100%;height:clamp(340px,calc(100vh - 250px),800px);touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none}
+.cs-bgc{position:absolute;left:0;top:0;display:block;pointer-events:none}
+.cs-cv{position:relative;display:block;width:100%;height:clamp(340px,calc(100vh - 250px),800px);touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none}
 .cs-big{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;border:2px solid rgba(255,255,255,.75);background:rgba(8,14,34,.55);color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .cs-big svg{width:34px;height:34px;margin-left:4px}
 .cs-big[hidden]{display:none}
@@ -97,6 +98,7 @@
 /* 全螢幕外殼／遊玩層（js/chartsim.js 的 shellEnter）：掛在 body 下蓋滿畫面，網站其他介面隱藏、捲動與縮放鎖住 */
 html.cs-gaming,html.cs-gaming body{overflow:hidden!important;overscroll-behavior:none!important;touch-action:none;height:100%}
 html.cs-gaming body>*:not(.csg-layer){visibility:hidden!important}
+html.cs-gaming body>*:not(.csg-layer),html.cs-gaming body>*:not(.csg-layer) *{animation-play-state:paused!important}
 .csg-layer{--sat:var(--csg-sat,env(safe-area-inset-top,0px));--sar:var(--csg-sar,env(safe-area-inset-right,0px));--sab:var(--csg-sab,env(safe-area-inset-bottom,0px));--sal:var(--csg-sal,env(safe-area-inset-left,0px));position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:2147483600;background:#000;visibility:visible!important;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 .csg-layer:fullscreen{width:100%;height:100%}
 .csg-safe{position:absolute;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:var(--sat) var(--sar) var(--sab) var(--sal)}
