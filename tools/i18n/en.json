@@ -20185,5 +20185,8 @@
 "邊緣": "Edge",
 "無音符": "No note",
 "太早": "Too early",
-"太晚": "Too late"
+"太晚": "Too late",
+"模擬器觸控漏判修正": "Chart sim missed-tap fix",
+"判定帶放寬到螢幕底、改用觸控事件，iPad 按了沒反應修正": "Wider touch band and Touch Events fix unregistered taps",
+"判定帶放寬到螢幕底、改用觸控事件，iPad 按了沒反應修正。": "Wider touch band and Touch Events fix unregistered taps."
 }

@@ -500,7 +500,7 @@ export const SONG_EN = {
 "667":"●utlaws",
 "668":"NEKURA TUNE CIRCUS",
 "669":"Origin",
-"670":"~Iyaiyaiya",
+"670":"Whatever whatever whatever",
 "671":"Kaiju Ni Naritai",
 "672":"How-to World Domination",
 "674":"High Level Master Medley",
