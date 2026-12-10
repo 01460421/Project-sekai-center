@@ -22,15 +22,15 @@ const MONO = '"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace';
 const COLORS = { tap: '#4fd6ff', crit: '#ffcc3d', flick: '#ff5c9d', slide: '#3fe0a4', trace: '#b9f3ff', tick: '#eafff6', guide: '#7fb2ff', guideCrit: '#ffd76a',
   body: '#3fe0a4', bodyCrit: '#ffcc3d', sim: '#ffffff', judge: '#7ff0ff', lane: '#9fb4ff', stage: '#070b1c', fx: '#9ff6ff', outline: '#ffffff', bg1: '#0b1230', bg2: '#3a1f5c' };
 const DEF = {
-  speed: 10, gameLayout: true, laneW: 80, persp: 70, judgeY: 84, topY: 5, mirror: false, hidden: 0, sudden: 0,
+  speed: 10, gameLayout: true, skin: 'game', laneW: 80, persp: 70, judgeY: 84, topY: 5, mirror: false, hidden: 0, sudden: 0,
   theme: 'capsule', noteH: 100, sTap: 100, sCrit: 100, sFlick: 100, sSlide: 100, sTrace: 100, sTick: 100, sArrow: 100,
   outline: true, outW: 15, bodyA: 50, guideA: 40, simLine: true, simW: 100,
   col: Object.assign({}, COLORS),
-  bg: 'jacket', bgAng: 160, bgBlur: 30, bgDim: 42,
+  bg: 'game', bgAng: 160, bgBlur: 30, bgDim: 42,
   laneStyle: 'solid', laneA: 30, laneEvery: 2, stageA: 72, stageEdge: true, judgeW: 100, judgeGlow: true,
   auto: true, fx: true, fxAmt: 100, fxColor: 'note', laneFlash: true, holdFx: true, combo: true, score: true,
   showBpm: true, showBar: true, showBarNo: true, showBeat: true, showSkill: false, showInfo: true, showFps: false,
-  hit: 'click', hitVol: 70, tickSnd: true, flickSnd: true, musVol: 80, metro: false, metVol: 60, offset: 0, ver: 2, lay: 1,
+  hit: 'click', hitVol: 70, tickSnd: true, flickSnd: true, musVol: 80, metro: false, metVol: 60, offset: 0, ver: 2, lay: 2,
   fps: 60, dpr: 0, rate: 1, preroll: 1, loop: false,
   touchH: 35, touchW: 100, touchFb: true, playSnd: true, keys: 'qwertyuiop[]', lockLand: true, barHide: true, noDie: false, showRes: true, judgeLv: 'game', judgePicked: false, judgePerf: 60, judgeAsym: false, laneTol: .5, holdGap: 150, touchMap: 'full', touchGrid: false, countdown: true, resumeBack: true, visOff: 0, vib: true, skillFx: true, holdSnd: true, jdgShow: true, jdgSize: 100, jdgY: 30, comboSize: 100, comboPos: 'right',
   team: { power: 250000, order: 'seq', cards: [115, 110, 110, 110, 110].map(v => ({ t: 'score', v, h: 0, p: 0 })) },   // 預設同計算中心
@@ -40,7 +40,7 @@ const NUM = { speed: [1, 12], laneW: [30, 100], persp: [0, 95], judgeY: [50, 95]
   sTap: [40, 200], sCrit: [40, 200], sFlick: [40, 200], sSlide: [40, 200], sTrace: [40, 200], sTick: [40, 200], sArrow: [40, 220], outW: [0, 60],
   bodyA: [0, 100], guideA: [0, 100], simW: [20, 300], bgAng: [0, 360], bgBlur: [0, 80], bgDim: [0, 100], laneA: [0, 100], laneEvery: [1, 4], stageA: [0, 100],
   judgeW: [20, 400], fxAmt: [0, 200], hitVol: [0, 100], musVol: [0, 100], metVol: [0, 100], offset: [-400, 800], fps: [0, 240], dpr: [0, 3], rate: [0.25, 2], preroll: [0, 4], touchH: [0, 80], touchW: [70, 150], laneTol: [0, .8], holdGap: [0, 300], judgePerf: [30, 120], visOff: [-200, 200], jdgSize: [50, 200], jdgY: [5, 70], comboSize: [50, 200] };
-const ENUM = { theme: ['capsule', 'prism', 'neon', 'flat'], bg: ['jacket', 'solid', 'grad', 'image', 'theme'], laneStyle: ['solid', 'dashed', 'glow', 'none'],
+const ENUM = { skin: ['game', 'site'], theme: ['capsule', 'prism', 'neon', 'flat'], bg: ['game', 'jacket', 'solid', 'grad', 'image', 'theme'], laneStyle: ['solid', 'dashed', 'glow', 'none'],
   fxColor: ['note', 'custom'], judgeLv: ['game', 'easy', 'easier', 'custom'], touchMap: ['full', 'lane'], comboPos: ['right', 'center'], hit: ['click', 'wood', 'synth', 'bell', 'soft', 'off'] };
 const HEX = /^#[0-9a-f]{6}$/i;
 /* 延遲校正：介面上的 0 ＝內部 -400 ms（OFF0）。設定存「顯示值」並帶 ver: 2；
@@ -51,6 +51,7 @@ function clean(raw) {
   if (!raw || typeof raw !== 'object') return S;
   if (raw.ver == null && raw.offset != null && isFinite(+raw.offset)) raw = Object.assign({}, raw, { offset: +raw.offset - OFF0 });
   if (raw.lay == null) raw = Object.assign({}, raw, { laneEvery: 2, jdgY: 30 });   // 改成遊戲配置前存的設定：軌道線改每 2 軌一條、判定字位置照遊戲
+  if (!(raw.lay >= 2)) raw = Object.assign({}, raw, { skin: 'game' }, raw.bg === 'jacket' || raw.bg == null ? { bg: 'game' } : {});   // 改成遊戲素材前存的設定：音符換遊戲素材、背景從曲繪模糊換遊戲預設背景
   for (const k in DEF) {
     const v = raw[k];
     if (v === undefined) continue;
@@ -69,11 +70,11 @@ function clean(raw) {
 /* 快速組合：一次換一整組外觀 */
 const PRESETS = {
   def: ['預設', {}],
-  fam: ['玩家熟悉配色', { theme: 'capsule', persp: 72, judgeY: 85, bodyA: 50, laneStyle: 'solid', col: { tap: '#36d6ff', crit: '#ffd02a', flick: '#ff4f8b', slide: '#2fe08a', body: '#3fe39a', bodyCrit: '#ffd84a', trace: '#c9f6ff', tick: '#effff6', judge: '#a9f3ff', lane: '#b6c4ff' } }],   // 只借用玩家看慣的「一般藍、關鍵金、Flick 粉紅、長押綠」配色與判定線位置，形狀質感都是本站自繪
-  neon: ['霓虹夜', { theme: 'neon', bg: 'grad', laneStyle: 'glow', laneA: 45, stageA: 55, col: { bg1: '#05010f', bg2: '#2b0b4a', tap: '#38e8ff', crit: '#ffe14d', flick: '#ff3fb4', slide: '#4dffb8', body: '#4dffb8', lane: '#c77dff', judge: '#ff7af5', fx: '#ff9cf5' }, fxColor: 'custom' }],
-  clear: ['清爽', { theme: 'flat', bg: 'theme', laneStyle: 'dashed', laneA: 25, stageA: 40, outline: false, bodyA: 40, judgeGlow: false, col: { stage: '#101830', tap: '#3db8ff', slide: '#2fcf8a', body: '#2fcf8a' } }],
-  hc: ['高對比', { theme: 'flat', bg: 'solid', stageA: 100, laneA: 60, outW: 30, noteH: 120, bgDim: 100, col: { bg1: '#000000', stage: '#000000', tap: '#00d0ff', crit: '#ffe600', flick: '#ff2d6f', slide: '#00ff8c', body: '#00ff8c', lane: '#ffffff', judge: '#ffffff', outline: '#ffffff' } }],
-  zen: ['極簡', { theme: 'prism', fx: false, combo: false, score: false, laneFlash: false, holdFx: false, showBeat: false, showBarNo: false, laneStyle: 'none', stageEdge: true }],
+  fam: ['玩家熟悉配色', { skin: 'site', theme: 'capsule', persp: 72, judgeY: 85, bodyA: 50, laneStyle: 'solid', col: { tap: '#36d6ff', crit: '#ffd02a', flick: '#ff4f8b', slide: '#2fe08a', body: '#3fe39a', bodyCrit: '#ffd84a', trace: '#c9f6ff', tick: '#effff6', judge: '#a9f3ff', lane: '#b6c4ff' } }],   // 只借用玩家看慣的「一般藍、關鍵金、Flick 粉紅、長押綠」配色與判定線位置，形狀質感都是本站自繪
+  neon: ['霓虹夜', { skin: 'site', theme: 'neon', bg: 'grad', laneStyle: 'glow', laneA: 45, stageA: 55, col: { bg1: '#05010f', bg2: '#2b0b4a', tap: '#38e8ff', crit: '#ffe14d', flick: '#ff3fb4', slide: '#4dffb8', body: '#4dffb8', lane: '#c77dff', judge: '#ff7af5', fx: '#ff9cf5' }, fxColor: 'custom' }],
+  clear: ['清爽', { skin: 'site', theme: 'flat', bg: 'theme', laneStyle: 'dashed', laneA: 25, stageA: 40, outline: false, bodyA: 40, judgeGlow: false, col: { stage: '#101830', tap: '#3db8ff', slide: '#2fcf8a', body: '#2fcf8a' } }],
+  hc: ['高對比', { skin: 'site', theme: 'flat', bg: 'solid', stageA: 100, laneA: 60, outW: 30, noteH: 120, bgDim: 100, col: { bg1: '#000000', stage: '#000000', tap: '#00d0ff', crit: '#ffe600', flick: '#ff2d6f', slide: '#00ff8c', body: '#00ff8c', lane: '#ffffff', judge: '#ffffff', outline: '#ffffff' } }],
+  zen: ['極簡', { skin: 'site', theme: 'prism', fx: false, combo: false, score: false, laneFlash: false, holdFx: false, showBeat: false, showBarNo: false, laneStyle: 'none', stageEdge: true }],
 };
 
 /* ===================== 小工具 ===================== */
@@ -272,7 +273,7 @@ function columnSprite(color) {   // 打擊光柱：直的漸層
 /* 設定分類照遊戲 LIVE 設定的習慣排：LIVE 設定、音量；之後是本站的練習與「進階」（模擬器獨有的項目都放在進階） */
 const TABS = [['live', 'LIVE 設定'], ['vol', '音量'], ['practice', '練習'], ['adv', '進階']];
 const THEME_N = { capsule: '膠囊', prism: '稜鏡', neon: '霓虹', flat: '平面' };
-const BG_N = { jacket: '曲繪模糊', solid: '純色', grad: '漸層', image: '自訂圖片', theme: '跟網站配色' };
+const BG_N = { game: '遊戲預設背景', jacket: '曲繪模糊', solid: '純色', grad: '漸層', image: '自訂圖片', theme: '跟網站配色' };
 const LANE_N = { solid: '實線', dashed: '虛線', glow: '發光', none: '不畫' };
 const HIT_N = { click: '清脆', wood: '木魚', synth: '電子', bell: '鈴聲', soft: '輕柔', off: '關閉' };
 const COL_N = [['tap', '一般'], ['crit', '金色'], ['flick', 'Flick'], ['slide', '長押頭尾'], ['trace', 'Trace'], ['tick', '中繼點'], ['body', '長押身體'], ['bodyCrit', '金色長押身體'],
@@ -649,9 +650,35 @@ export function mountChartSim(root, ctx) {
   const xOf = (u, z) => G.cx + ((S.mirror ? 12 - u : u) - 6) * G.lu * z;
   const pOfY = y => G.flat ? (G.judgeY - y) / (G.judgeY - G.topY) : Math.log(Math.max(1e-6, (y - G.yv) / (G.judgeY - G.yv))) / G.lnz;
 
+  /* ---------- 遊戲素材（音符來源＝遊戲）：執行時從解包站（sekai.best，掛了換鏡像）讀官方圖，不放進本站；沒載到的部分照畫本站自繪 ----------
+     notes.png 是 354×188 一格、直排 7 格：金、長押頭尾、一般、Flick、Trace、金 Trace、Flick Trace；音符本體在格子裡 x 57–297、高 80（Trace 40），中心 y 94。
+     箭頭照音符寬度選 01–06 號（左右用 diagonal、往右鏡像）；中繼點與 Trace 上的菱形各一張；長押身體顏色取自 longnoteline.png。 */
+  const GSK = { base: '/live/note/custom01/textures/', img: {}, ok: false, req: false };
+  const GROW = { crit: 0, slide: 1, tap: 2, flick: 3, trace: 4, critTrace: 5, flickTrace: 6 };
+  const GBODY = { n: [112, 255, 226], c: [253, 250, 186] };   // longnoteline.png 中段的顏色（一般、金），透明度 0.8
+  function gameSkin() {
+    if (GSK.req) return; GSK.req = true;
+    const names = { notes: 'notes', tick: 'noteskin/notes_long_among', tickC: 'noteskin/notes_long_among_crtcl', fd: 'noteskin/notes_friction_among_long', fdC: 'noteskin/notes_friction_among_crtcl', fdF: 'noteskin/notes_friction_among_flick' };
+    for (let i = 1; i <= 6; i++) for (const c of ['', 'crtcl_']) for (const d of ['', '_diagonal']) names['a' + c + i + d] = 'noteskin/notes_flick_arrow_' + c + '0' + i + d;
+    const load = (k, path) => { const list = ctx.cands ? ctx.cands(ctx.asset + path) : [ctx.asset + path]; const tryU = () => { const u = list.shift(); if (!u) return; const im = new Image(); im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer'; im.onload = () => { GSK.img[k] = im; if (k === 'notes') GSK.ok = true; if (k === 'bg') dirty.bg = true; }; im.onerror = tryU; im.src = u; }; tryU(); };
+    for (const k in names) load(k, GSK.base + names[k] + '.png');
+    load('bg', '/live/2dmode/background/default.png');
+  }
+  const useGame = () => S.skin === 'game' && GSK.ok;
+  /* 音符本體：左右兩端（含光暈）固定比例、中間拉長；s＝貼圖像素換成畫面像素的倍率（本體高 80 對到音符高度） */
+  function drawGameBar(row, xl, xr, y, z) {
+    const im = GSK.img.notes, s = G.noteH * z / 80, y0 = row * 188, cap = 40, pad = 57;
+    let k = 1; if (xr - xl < cap * 2 * s) k = (xr - xl) / (cap * 2 * s);
+    const dy = y - 94 * s, dh = 188 * s, lw = (pad + cap) * s * k, cw = cap * s * k;
+    g2.drawImage(im, 0, y0, pad + cap, 188, xl - pad * s * k, dy, lw, dh);
+    if (xr - xl - cw * 2 > 0) g2.drawImage(im, pad + cap, y0, 240 - cap * 2, 188, xl + cw, dy, xr - xl - cw * 2, dh);
+    g2.drawImage(im, 297 - cap, y0, cap + pad, 188, xr - cw, dy, lw, dh);
+  }
+  function drawGameImg(im, cx, cy, w, h, flip) { if (!im) return false; if (flip) { g2.save(); g2.translate(cx, cy); g2.scale(-1, 1); g2.drawImage(im, -w / 2, -h / 2, w, h); g2.restore(); } else g2.drawImage(im, cx - w / 2, cy - h / 2, w, h); return true; }
   /* ---------- 精靈圖 ---------- */
   let SP = null;
   function sprites() {
+    if (S.skin === 'game') gameSkin();
     const h = G.noteH, ow = S.outline ? S.outW / 10 * dpr : 0, oc = S.col.outline, th = S.theme, C = S.col;
     const bar = (col, mul) => barSprite(th, col, h * mul / 100, ow, oc);
     SP = {
@@ -691,7 +718,8 @@ export function mountChartSim(root, ctx) {
     if (S.bg === 'solid') { c.fillStyle = C.bg1; c.fillRect(0, 0, W, H); }
     else if (S.bg === 'grad') grad(C.bg1, C.bg2);
     else if (S.bg === 'image' && bgImg && bgImg.naturalWidth) { c.fillStyle = '#000'; c.fillRect(0, 0, W, H); cover(bgImg, S.bgBlur); }
-    else if (S.bg === 'jacket' && st.jacket) { c.fillStyle = '#000'; c.fillRect(0, 0, W, H); cover(st.jacket, S.bgBlur); }
+    else if (S.bg === 'game' && GSK.img.bg) { c.fillStyle = '#000'; c.fillRect(0, 0, W, H); cover(GSK.img.bg, 0); }
+    else if ((S.bg === 'jacket' || S.bg === 'game') && st.jacket) { c.fillStyle = '#000'; c.fillRect(0, 0, W, H); cover(st.jacket, S.bgBlur); }
     else if (dark || S.bg !== 'theme') grad('#0b1226', '#1d2550');
     else grad('#dfe7f5', '#f6f8fb');
     if (S.bgDim < 100) { c.fillStyle = 'rgba(0,0,0,' + (1 - S.bgDim / 100) + ')'; c.fillRect(0, 0, W, H); }
@@ -768,7 +796,7 @@ export function mountChartSim(root, ctx) {
       if (sl.t1 < now) continue;
       if (sl.t0 > now + 90) break;
       const startP = pOf(T.scaled(sl.g, sl.t0), sl.g); if (startP > 1.05 && sl.t0 > now) { if (!Object.keys(T.groups).length) continue; }
-      const col = sl.active ? (sl.c ? C.bodyCrit : C.body) : (sl.c ? C.guideCrit : C.guide), a = (sl.active ? S.bodyA : S.guideA) / 100;
+      const gb = useGame() && sl.active, col = gb ? '#' + (sl.c ? GBODY.c : GBODY.n).map(v => v.toString(16).padStart(2, '0')).join('') : sl.active ? (sl.c ? C.bodyCrit : C.body) : (sl.c ? C.guideCrit : C.guide), a = (gb ? Math.max(S.bodyA, 80) : sl.active ? S.bodyA : S.guideA) / 100;
       const hd = auto || (st.game && st.game.held(sl));
       if (a > 0) body(sl, now, col, a, pOf, hd);
       if (sl.active && sl.t0 <= now && hd) held.push(sl);
@@ -793,7 +821,8 @@ export function mountChartSim(root, ctx) {
     holdLoops(held);
     for (const sl of held) {
       const pos = lanesAt(sl, T.s2t(now)), z = 1, y = G.judgeY;
-      drawBar(sl.c ? SP.critSlide : SP.slide, xOf(S.mirror ? pos[1] : pos[0], z) + 1, xOf(S.mirror ? pos[0] : pos[1], z) - 1, y, z);
+      if (useGame()) drawGameBar(sl.c ? GROW.crit : GROW.slide, xOf(S.mirror ? pos[1] : pos[0], z) + 1, xOf(S.mirror ? pos[0] : pos[1], z) - 1, y, z);
+      else drawBar(sl.c ? SP.critSlide : SP.slide, xOf(S.mirror ? pos[1] : pos[0], z) + 1, xOf(S.mirror ? pos[0] : pos[1], z) - 1, y, z);
       if (S.fx && S.holdFx && st.playing && Math.random() < .5 * S.fxAmt / 100) spark((pos[0] + pos[1]) / 2, (pos[1] - pos[0]), sl.c ? C.crit : C.slide, .6);
     }
     c.restore();
@@ -844,7 +873,7 @@ export function mountChartSim(root, ctx) {
     for (let i = 1; i < n; i++) c.lineTo(PL[i * 2], PL[i * 2 + 1]);
     for (let i = n - 1; i >= 0; i--) c.lineTo(PR[i * 2], PR[i * 2 + 1]);
     c.closePath(); c.fillStyle = rgba(col, a); c.fill();
-    if (S.theme !== 'flat') {
+    if (S.theme !== 'flat' && !useGame()) {
       c.lineWidth = Math.max(1, dpr * (S.theme === 'neon' ? 2 : 1.2)); c.strokeStyle = rgba(mix(col, '#ffffff', .4), Math.min(1, a + .25));
       c.beginPath(); c.moveTo(PL[0], PL[1]); for (let i = 1; i < n; i++) c.lineTo(PL[i * 2], PL[i * 2 + 1]); c.stroke();
       c.beginPath(); c.moveTo(PR[0], PR[1]); for (let i = 1; i < n; i++) c.lineTo(PR[i * 2], PR[i * 2 + 1]); c.stroke();
@@ -857,6 +886,7 @@ export function mountChartSim(root, ctx) {
     let a = fade; if (hidP > 0 && p < hidP + .06) a *= clamp((p - hidP) / .06, 0, 1); if (S.sudden > 0 && p > sudP - .06) a *= clamp((sudP - p) / .06, 0, 1);
     if (a <= 0) return;
     g2.globalAlpha = a;
+    if (useGame()) { gameNote(n, xl, xr, y, z, pn); g2.globalAlpha = 1; return; }
     if (n.k === 'tick') drawGem(n.c ? SP.critGem : SP.gem, (xl + xr) / 2, y, z);
     else if (n.k === 'trace') { drawBar(n.c ? SP.critTrace : SP.trace, xl, xr, y, z); drawGem(n.c ? SP.critTgem : SP.tgem, (xl + xr) / 2, y, z); }
     else {
@@ -870,6 +900,20 @@ export function mountChartSim(root, ctx) {
       else g2.drawImage(ar.cv, (xl + xr) / 2 + dx - s / 2, y - G.noteH * 1.05 * z - s / 2 + bob, s, s);
     }
     g2.globalAlpha = 1;
+  }
+  function gameNote(n, xl, xr, y, z, pn) {
+    const I = GSK.img, box = G.noteH * 1.27 * z, cx = (xl + xr) / 2;   // box：遊戲音符框的高度（本體高 ÷ 0.79），菱形照這個大小
+    if (n.k === 'tick') { if (!drawGameImg(n.c ? I.tickC : I.tick, cx, y, box * 158 / 160 * 1.25, box * 1.25)) drawGem(n.c ? SP.critGem : SP.gem, cx, y, z); return; }
+    const row = n.k === 'trace' ? (n.c ? GROW.critTrace : n.dir ? GROW.flickTrace : GROW.trace) : n.c ? GROW.crit : n.k === 'flick' ? GROW.flick : n.k === 'slide' ? GROW.slide : GROW.tap;
+    drawGameBar(row, xl, xr, y, z);
+    if (n.k === 'trace') drawGameImg(n.c ? I.fdC : n.dir ? I.fdF : I.fd, cx, y, box * 104 / 112, box);
+    if (n.dir) {   // 箭頭：寬＝min(音符寬, 6) 軌的一半、正方形、底邊在音符中心，往上下晃動
+      const sz = Math.max(1, Math.min(6, Math.round(n.w))), side = n.dir !== 'up', im = I['a' + (n.c ? 'crtcl_' : '') + sz + (side ? '_diagonal' : '')];
+      if (!im) return;
+      const aw = Math.min(n.w, 6) / 2 * G.lu * z * (side ? 1.1 : 1), ah = aw * im.naturalHeight / im.naturalWidth, right = (n.dir === 'right') !== !!S.mirror;
+      const ph = (pn / 500) % 1, lift = ph * G.lu * .5 * z, dx = side ? (right ? 1 : -1) * ph * G.lu * .25 * z : 0;
+      g2.save(); g2.globalAlpha *= 1 - ph * .6; drawGameImg(im, cx + dx, y - ah / 2 - lift, aw, ah, side && right); g2.restore();
+    }
   }
   /* ---------- 判定特效（自繪：光環、光柱、火花、軌道閃光） ---------- */
   /* 長押持續音：按住中的每條長押一個循環音源（低音量），放開或結束就淡出停掉 */
@@ -1266,7 +1310,7 @@ export function mountChartSim(root, ctx) {
         head('效能'), chips('fps', 'FPS 上限', [[30, '30'], [60, '60'], [120, '120'], [0, '不限']]), chips('dpr', '畫質（像素密度）', [[0, '自動'], [.5, '0.5×'], [.75, '0.75×'], [1, '1×'], [1.5, '1.5×'], [2, '2×']], 'size'));
     }
     if (tab === 'adv') {
-      add(head('音符外觀'), chips('theme', '音符主題', Object.entries(THEME_N), 'sprite'),
+      add(head('音符外觀'), chips('skin', '音符素材', [['game', '遊戲素材'], ['site', '本站自繪']], 'sprite'), chips('theme', '自繪主題', Object.entries(THEME_N), 'sprite'),
         head('各種音符大小'), range('sTap', '一般', 40, 200, 5, 'sprite', '%'), range('sCrit', '金色', 40, 200, 5, 'sprite', '%'), range('sFlick', 'Flick', 40, 200, 5, 'sprite', '%'),
         range('sArrow', 'Flick 箭頭', 40, 220, 5, 'sprite', '%'), range('sSlide', '長押頭尾', 40, 200, 5, 'sprite', '%'), range('sTrace', 'Trace', 40, 200, 5, 'sprite', '%'), range('sTick', '中繼點', 40, 200, 5, 'sprite', '%'),
         head('外框與長押'), toggleRow('outline', '音符外框', 'sprite'), range('outW', '外框粗細', 0, 60, 1, 'sprite', ''), range('bodyA', '長押身體濃度', 0, 100, 1, null, '%'), range('guideA', 'Guide 濃度', 0, 100, 1, null, '%'),
