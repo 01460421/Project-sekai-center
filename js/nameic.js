@@ -46,7 +46,22 @@ export function nameIc(app, n, unit) {
 }
 
 const plain = v => v && typeof v === 'object' && (Array.isArray(v) || Object.getPrototypeOf(v) === Object.prototype);
+/* 生日卡的稀有度：卡片的 rar／line2／rarityLabel 寫「生日」「生日卡」開頭的，補 xxxBd（生日標記圖）與 xxxRest（「生日卡」後面剩的字），
+   模板有 xxxBd 就畫圖＋剩的字，沒有就照舊顯示文字（這支還沒載好時也一樣）。
+   遊戲裡生日卡的稀有度標誌與卡框是 App 內建的介面圖，storage.sekai.best 與兩個鏡像都沒有（2026-12 實測），
+   所以用本站 img/ui/ 的自製生日標記（跟 ★ 用的 rar-star 同一套），圖上一律掛 aria-label／title「生日卡」。 */
+const BD_IC = 'img/ui/rar-bday.svg', BD_RE = /^\s*生日卡?(?:$|\s|·)/, BD_KEYS = ['rar', 'line2', 'rarityLabel'];
+function bdMark(it) {
+  for (const k of BD_KEYS) {
+    const v = it[k];
+    if (typeof v !== 'string' || it[k + 'Bd'] !== undefined) continue;
+    const hit = BD_RE.test(v);
+    it[k + 'Bd'] = hit ? BD_IC : '';
+    it[k + 'Rest'] = hit ? v.replace(/^\s*生日卡?\s*/, '').replace(/^·\s*/, ' · ') : '';
+  }
+}
 function walk(app, o, depth) {
+  if (depth > 0) bdMark(o);
   for (const key in o) {
     const v = o[key];
     if (depth === 0 && typeof v === 'string' && /(?:Unit|Type|TypeN)$/.test(key) && o[key + 'Nic'] === undefined) { o[key + 'Nic'] = nameIc(app, v); continue; }
@@ -64,7 +79,7 @@ function walk(app, o, depth) {
         if (typeof it.unit === 'string' && it.unitNic === undefined) it.unitNic = nameIc(app, it.unit, true);
         if (typeof it.type === 'string' && it.typeNic === undefined) it.typeNic = nameIc(app, it.type);
         if (typeof it.sk === 'string' && it.skNic === undefined) it.skNic = nameIc(app, it.sk);
-        if (depth < 3) walk(app, it, depth + 1);
+        if (depth < 3) walk(app, it, depth + 1); else bdMark(it);
       }
     } else if (depth < 3) walk(app, v, depth + 1);
   }

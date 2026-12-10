@@ -138,7 +138,7 @@ function gachaVals(app, o, s, now) {
   const gi = o.gachaInfo, gid = s.gachaGid, u = puOf(app, gid);
   if (u) {
     const O = own(app);
-    (gi.cards || []).forEach(c => { if (u.mine) c.rar = c.rar + (O.has(c.id) ? ' · 已持有' : ' · 未持有'); });
+    (gi.cards || []).forEach(c => { if (u.mine) { const t = O.has(c.id) ? ' · 已持有' : ' · 未持有'; c.rar = c.rar + t; if (c.rarBd) c.rarRest = (c.rarRest || '') + t; } });   // 生日卡的 rar 已換成生日標記（js/nameic.js）：後綴也接在 rarRest
     gi.own = !u.mine ? '還沒有持卡紀錄：到收集率頁勾選或用玩家 ID 讀取後，這裡會標出你還缺哪幾張 PU。'
       : u.have === u.n ? app.fmt('這池的 PU 你全都有了（{0}/{1} 張）', u.have, u.n)
       : app.fmt('你有 {0}/{1} 張 PU，還缺：{2}', u.have, u.n, u.miss.map(c => (app.charShort(c[1]) || '') + '「' + (c[5] || '#' + c[0]) + '」').join('、'));
