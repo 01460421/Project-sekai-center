@@ -342,6 +342,7 @@ export const VIDEOS = {
 765:{"f":"iMKSAGNBFh8"},
 766:{"d":"WxGmjqKKfZM"},
 767:{"d":"5QMGGR_qC58"},
+769:{"d":"TsuJmGqI0ic","f":"EanYp2Kk-X0"},
 788:{"f":"Hoz3qH0iA5U","o":"pfT4CQfQFsk"},
 789:{"f":"ul97PWn9gtk"},
 804:{"f":"OCxYaeev9rQ"},
@@ -349,4 +350,4 @@ export const VIDEOS = {
 811:{"f":"2a4eDBMCGig"},
 812:{"f":"UPkTQ3hfbGI"}
 };
-export const SRC = "Sekaipedia（CC BY-SA 4.0），資料至 2026-12-05";
+export const SRC = "Sekaipedia（CC BY-SA 4.0），資料至 2026-12-10";
