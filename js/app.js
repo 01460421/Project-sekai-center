@@ -2253,6 +2253,21 @@ class Component extends DCLogic {
     });
     const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
     (s.charProfiles || []).forEach(b => { if (b.m === d.getMonth() + 1 && b.d === d.getDate()) rows.push({ ic: '生日', t: '今天是' + (this.charShort(b.ch) || '#' + b.ch) + '的生日', s: '生日池與生日 Live 看日曆', p: 'calendar', patchJson: '{}' }); });
+    // 台服限定（data/tw-extra.js，官方公告）：進行中、或兩天內開始；歌曲追加的話點進去開今天上的那首
+    // 同一筆也放在主視覺正下方一條（twxHome）：精簡首頁把今日摘要收進「其他區塊」，台服獨有的活動要一打開就看得到
+    const twx = [];
+    (this.SRV === 'jp' ? [] : s.twExtra || []).forEach(x => {
+      const ts = (x.songs || []).find(z => z[1] >= dayStart && z[1] < dayStart + 86400000), sg = ts && (s.songs || []).find(y => y.id === ts[0]);
+      const p = ts ? 'songs' : 'calendar', patchJson = ts ? JSON.stringify({ songId: ts[0] }) : '{}';
+      if (now >= x.s && now <= x.e) {
+        rows.push({ ic: '台服', t: x.n + '進行中', s: x.note + '（官方公告），到 ' + this.md(new Date(x.e)), p, patchJson });
+        twx.push({ st: '進行中', t: x.n, s: (sg ? '今天追加「' + sg.title + '」 · ' : x.note + ' · ') + '官方公告，到 ' + this.md(new Date(x.e)), p, patchJson });
+      } else if (x.s > now && x.s - now <= 2 * 86400000) {
+        const st = x.s - now <= 86400000 ? '明天開始' : '後天開始';
+        rows.push({ ic: '台服', t: x.n + st, s: this.dr(new Date(x.s), new Date(x.e)) + '（官方公告）', p: 'calendar', patchJson: '{}' });
+        twx.push({ st, t: x.n, s: this.dr(new Date(x.s), new Date(x.e)) + '（官方公告）', p: 'calendar', patchJson: '{}' });
+      }
+    });
     (s.songs || []).filter(x => !x.jp && x.published >= dayStart && x.published < dayStart + 86400000).slice(0, 2).forEach(x => rows.push({ ic: '新曲', t: '新曲「' + x.title + '」今天實裝', s: '到歌曲清單看難度與定數', p: 'songs', patchJson: JSON.stringify({ songId: x.id }) }));
     (s.loginBonus || []).filter(x => x.s >= dayStart && x.s < dayStart + 86400000).slice(0, 1).forEach(x => rows.push({ ic: '登入', t: '登入活動「' + x.n + '」今天開始', s: '到 ' + this.md(new Date(x.e)), p: 'calendar', patchJson: '{}' }));
     const newsN = (s.news || []).filter(x => x.s >= dayStart && x.s <= now).length;
@@ -2265,7 +2280,7 @@ class Component extends DCLogic {
     if (ev.id != null && ev.name) ticker.push('Now on stage　第 ' + ev.id + ' 期「' + ev.name + '」');   // 名稱放在「」裡：英日文的句型才對得上
     rows.forEach(r => { if (r.t && r.ic !== '活動' && ticker.indexOf(r.t) < 0) ticker.push(r.t); });
     ticker.push('SEKAI 資源中心　project-sekai-center.com');
-    return { digestRows: rows, digestEmpty: !rows.length, digestDate: (d.getMonth() + 1) + '/' + d.getDate() + '（' + W[d.getDay()] + '）', stageTicker: ticker };
+    return { twxHome: twx, twxOn: twx.length > 0, digestRows: rows, digestEmpty: !rows.length, digestDate: (d.getMonth() + 1) + '/' + d.getDate() + '（' + W[d.getDay()] + '）', stageTicker: ticker };
   }
   /* ===== .ics 匯出：活動與卡池丟進手機／桌面行事曆 ===== */
   icsText(items) {
@@ -6124,6 +6139,17 @@ class Component extends DCLogic {
   loadSupportEvents() {
     return this.dbRun('supEvents', async () => { const m = await (this.SRV === 'jp' ? import(scData('support-events-jp.js')) : import(scData('support-events.js'))); return m.SUPPORT_EVENTS || []; });
   }
+  /* 台服限定的排程（data/tw-extra.js，手動維護）：日服沒有的台服獨有活動，「日服加一年」的排程預測永遠不會出現，照官方公告手動加。
+     日服模式不載；有歌曲追加、而且正在進行或兩天內開始，順便載歌曲索引（首頁今日摘要要用曲名） */
+  loadTwExtra() {
+    if (this.SRV === 'jp' || this.state.twExtra || this._twxP) return;
+    this._twxP = import(scData('tw-extra.js')).then(m => {
+      const P = t => Date.parse(t) || 0, now = Date.now();
+      const l = (m.TW_EXTRA || []).map(x => Object.assign({}, x, { s: P(x.s), e: P(x.e), songs: (x.songs || []).map(z => [+z[0], P(z[1])]) })).filter(x => x.s && x.e);
+      this.setState({ twExtra: l });
+      if (l.some(x => x.songs.length && x.e > now && x.s - now < 2 * 86400000)) this.loadSongs();
+    }).catch(() => { this._twxP = null; });
+  }
   /* 第幾回用 n（依開始時間排序）：Haruki 的 6.4 master 重新編號，id 已經不等於回數。v2 是 6.4 新增的棋盤版 */
   supEventName(x) { return '第 ' + (x.n || x.id) + ' 回應援活動' + (x.v === 'v2' ? '（棋盤版）' : ''); }
   /* 日曆的四類補充：登入活動（limitedLoginBonuses）、角色生日（characterProfiles 的「8月11日」）；新曲用 songs.published、Live 用 lives-index */
@@ -8244,10 +8270,10 @@ class Component extends DCLogic {
     if (p === 'favs') { this.loadMst(); this.loadFixtures(); }
     if (p === 'calendar' || p === 'favs') this.loadMsEvents();
     if (p === 'calendar' || p === 'favs' || p === 'calc') this.loadSupportEvents();
-    if (p === 'calendar') { this.loadLoginBonus(); this.loadCharProfiles(); this.loadLives(); }
+    if (p === 'calendar') { this.loadLoginBonus(); this.loadCharProfiles(); this.loadLives(); this.loadTwExtra(); }
     /* 首頁：預測模型、榜線資料庫（31 KB）、豆森／支援活動、登入獎勵（11 KB）、生日、演唱會與活動清單都不在第一屏，
        以前跟活動 API、主圖同時一起抓；改成瀏覽器閒下來（最晚約 3 秒）再抓，抓到的內容一樣 */
-    if (p === 'home') this._idle(() => { this.loadBorderModel(); this.loadBorderDB(); this.loadMsEvents(); this.loadSupportEvents(); this.loadLoginBonus(); this.loadCharProfiles(); this.loadLives(); this.loadEvList(); });
+    if (p === 'home') this._idle(() => { this.loadBorderModel(); this.loadBorderDB(); this.loadMsEvents(); this.loadSupportEvents(); this.loadLoginBonus(); this.loadCharProfiles(); this.loadLives(); this.loadEvList(); this.loadTwExtra(); });
     if (this.LIVE_PAGES.includes(p) && !this.LIVE_PAGES.includes(this.state.page)) setTimeout(() => this._liveCatchUp(), 0);
     if (p === 'account') { this.hkLoadCfg(); if (this.state.hkTok && !this.state.hkGrant) this.hkGrantLoad().catch(() => {}); }
     if (p === 'haruki') { this.hzLoad().catch(() => {}); }
@@ -8739,6 +8765,12 @@ class Component extends DCLogic {
       sch.forEach(o => { const dt = new Date(l.sch[0] + o * 60000); days[(dt.getMonth() + 1) + '/' + dt.getDate()] = 1; });
       const dk = Object.keys(days), n = sch.length ? '（共 ' + sch.length + ' 場' + (dk.length ? '，' + (dk.length > 2 ? dk[0] + '–' + dk[dk.length - 1] : dk.join('、')) : '') + '）' : '';
       push('虛擬 Live', { n: l.n, note: '虛擬 Live' + n, range: this.dr(new Date(l.s), new Date(l.e)), _s: l.s, _e: l.e });
+    });
+    // 台服限定（data/tw-extra.js，官方公告，不是預測）：歌曲追加歸在「新曲」類，說明裡列出這天上的曲目
+    (this.SRV === 'jp' ? [] : this.state.twExtra || []).forEach(x => {
+      if (!(dayEnd >= x.s && t <= x.e)) return;
+      const ts = (x.songs || []).find(z => z[1] >= t && z[1] <= dayEnd), sg = ts && (this.state.songs || []).find(y => y.id === ts[0]);
+      push(x.k === 'song' ? '新曲' : '其他', { n: x.n, note: '台服限定 · 官方公告：' + x.note + (sg ? '；這天追加「' + sg.title + '」' : ''), range: this.dr(new Date(x.s), new Date(x.e)), _s: x.s, _e: x.e });
     });
     (this.state.loginBonus || []).forEach(x => { if (dayEnd >= x.s && t <= x.e) push('登入活動', { n: x.n, note: '登入就能領', range: this.dr(new Date(x.s), new Date(x.e)), _s: x.s, _e: x.e }); });
     (this.state.charProfiles || []).forEach(b => { if (b.m === d.getMonth() + 1 && b.d === d.getDate()) { const nm = this.charShort(b.ch) || ('#' + b.ch); push('角色生日', { n: nm + ' 的生日', ch: nm, chSd: this.chSdList(nm), note: '生日池與生日 Live 通常同天開', range: this.md(d), _s: t, _e: t }); } });
@@ -9416,7 +9448,7 @@ class Component extends DCLogic {
       const bpmTxt = bi && bi[0] ? (bi[1] === bi[2] ? 'BPM ' + bi[0] : 'BPM ' + bi[1] + '–' + bi[2]) : '';
       const lenTxt = bi && bi[3] ? Math.floor(bi[3] / 60) + ':' + String(bi[3] % 60).padStart(2, '0') : '';
       // 上線日：日服模式一律顯示日服上線日；台服模式依「最新加入」排序時顯示台服上線日
-      const pub = this.SRV === 'jp' ? (x.jp ? x.published : x.jpp) : (s.ssort === 'new' ? x.published : 0);
+      const pub = this.SRV === 'jp' ? (x.jp ? x.published : x.jpp) : (s.ssort === 'new' || x.published > Date.now() ? x.published : 0);   // 台服還沒上線的（台服獨佔新曲已進 master）一律標「台服預定」
       const tn = this.songName(x), cd = s.sdf !== 'all' ? s.sdf : 'master', cv = (/^mc/.test(s.ssort) || s.sc0 || s.sc1) && s.consts ? s.consts[x.id + ':' + cd] : null;   // 依定數排序或篩選時，列上直接看得到定數
       return {
         id: x.id, title: tn, jpSub: tn !== x.title ? x.title : '', composer: x.composer || '—', abn: ab, en: this.sgEn ? this.sgEn(x) : null,   // 英文介面：官方英文名或羅馬拼音（js/pg-songs.js）
@@ -10440,7 +10472,7 @@ class Component extends DCLogic {
             const m = s.songMeta && s.songMeta[x.id]; if (!m) return [];
             const MV = { 3: '3D MV', 2: '2D MV', 1: '靜態圖 MV' };
             const ver = [m[10] ? '虛擬歌手版' : '', m[11] ? 'SEKAI 版' : ''].filter(Boolean).join('、');
-            return [['作詞', m[4]], ['作曲', m[3]], ['編曲', m[5]], ['創作者', m[9] && m[9] !== m[3] ? m[9] : ''], ['發行日', m[2] ? m[2].replace(/-/g, '/') : ''],
+            return [['作詞', m[4]], ['作曲', m[3]], ['編曲', m[5]], ['創作者', m[9] && m[9] !== m[3] ? m[9] : ''], ['發行日', m[2] ? m[2].replace(/-/g, '/') + (!x.jp && x.published > Date.now() ? '（台服即將上線）' : '') : ''],
               ['MV', MV[m[7]] || ''], ['演唱版本', ver], ['分類', [/w/.test(m[6] || '') ? '書き下ろし（為遊戲寫的新曲）' : '', /f/.test(m[6] || '') ? '有完整版' : ''].filter(Boolean).join('、')]]
               .filter(r => r[1] && r[1] !== '-').map(([l, v]) => ({ l, v }))
               .map((r, i, a) => Object.assign(r, { col: i === a.length - 1 && a.length % 2 ? '1/-1' : 'auto' }));   // 單數筆時最後一筆佔滿整列，不留半格空白
@@ -11863,6 +11895,7 @@ class Component extends DCLogic {
         (this.state.msEvents || []).filter(x => x.s && x.e && x.e > a && x.s < b).forEach(x => items.push({ uid: 'ms-' + x.k + '-' + x.id, allDay: true, title: '豆森：' + this.msEventName(x), start: x.s, end: x.e + 1, desc: x.k === 'bday' ? '生日當天 ' + new Date(x.bs || x.s).toLocaleDateString('zh-TW') : (x.d || ''), url: 'https://project-sekai-center.com/app.html?page=calendar' }));
         (this.state.supEvents || []).filter(x => x.s && x.agg && x.agg > a && x.s < b).forEach(x => items.push({ uid: 'sup-' + x.id, allDay: true, title: this.supEventName(x), start: x.s, end: x.agg + 1, desc: '結算 ' + new Date(x.agg).toLocaleString('zh-TW') + '，關閉 ' + new Date(x.c).toLocaleString('zh-TW'), url: 'https://project-sekai-center.com/app.html?page=calc&ctab=support' }));
         (this.state.songs || []).filter(x => !x.jp && x.published >= a && x.published < b).forEach(x => items.push({ uid: 'song-' + x.id, allDay: true, title: '新曲：' + x.title, start: x.published, end: x.published + 1, desc: x.composer || '', url: 'https://project-sekai-center.com/app.html?page=songs' }));
+        (this.SRV === 'jp' ? [] : this.state.twExtra || []).filter(x => x.e > a && x.s < b).forEach(x => items.push({ uid: x.id, allDay: true, title: x.n, start: x.s, end: x.e + 1, desc: '台服限定 · 官方公告：' + x.note, url: 'https://project-sekai-center.com/app.html?page=calendar' }));
         (this.state.loginBonus || []).filter(x => x.e > a && x.s < b).forEach(x => items.push({ uid: 'login-' + x.id, allDay: true, title: '登入活動：' + x.n, start: x.s, end: x.e + 1, desc: '', url: 'https://project-sekai-center.com/app.html?page=calendar' }));
         (this.state.charProfiles || []).forEach(c => { if (c.m === m + 1) { const st = new Date(y, m, c.d).getTime(); items.push({ uid: 'bday-' + c.ch + '-' + y, allDay: true, title: (this.charShort(c.ch) || '#' + c.ch) + ' 的生日', start: st, end: st + 1, desc: '', url: 'https://project-sekai-center.com/app.html?page=calendar' }); } });
         const ev = this.icsEventItem(); if (ev && ev.end > a && ev.start < b) items.unshift(ev);
