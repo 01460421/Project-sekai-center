@@ -171,7 +171,7 @@
     <div class="set-row">
       <div class="set-k">匿名使用統計<small>只記哪一頁被看、手機或桌機、來源網站、介面語言與錯誤訊息，用來決定先修哪裡；不用 cookie、不存 IP，瀏覽器開了「不要追蹤」也不會送</small></div>
       <div class="set-v" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <button type="button" class="set-btn" role="switch" aria-checked="{{ teleOn }}" onClick="{{ onTeleToggle }}">{{ teleBtn }}</button>
+        <button type="button" class="set-btn set-tg" role="switch" aria-checked="{{ teleOn }}" onClick="{{ onTeleToggle }}">{{ teleBtn }}</button>
         <button type="button" class="set-btn" onClick="{{ onGo }}" data-p="status">系統狀態</button>
       </div>
     </div>
@@ -181,7 +181,7 @@
     </div>
     <div class="set-row">
       <div class="set-k">榜線回報<small>綁定玩家 ID 後，看榜時把你的名次與分數匿名送到本站，幫大家補出前百以外的榜線（排名頁「分段榜線」可看）；只送期數、名次、分數，不存 ID、不存 IP</small></div>
-      <div class="set-v"><button type="button" class="set-btn" role="switch" aria-checked="{{ contribOn }}" onClick="{{ onContribToggle }}">{{ contribBtn }}</button></div>
+      <div class="set-v"><button type="button" class="set-btn set-tg" role="switch" aria-checked="{{ contribOn }}" onClick="{{ onContribToggle }}">{{ contribBtn }}</button></div>
     </div>
     <div class="set-row">
       <div class="set-k">說明<small>功能引導、鍵盤快捷鍵、教學大全</small></div>
