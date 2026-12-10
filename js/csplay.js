@@ -443,7 +443,7 @@ export function createGame(E) {
     const W = E.W();
     c.textAlign = 'center'; c.textBaseline = 'alphabetic';
     /* 判定字：出現時 120ms 放大回彈（ease-out-back），之後淡出上飄；連續 Perfect 只輕輕脈動；減少動態時不動 */
-    const jpx = Math.max(12, Math.round(Math.min(W, E.H()) * .058 * S().jdgSize / 100)), cpx = Math.max(14, Math.round(Math.min(W, E.H()) * .085 * S().comboSize / 100)), H = hudCache(jpx, cpx), still = rm();
+    const jpx = Math.max(12, Math.round(Math.min(W, E.H()) * .058 * S().jdgSize / 100)), cpx = Math.max(14, Math.round((G.game ? G.comboSz : Math.min(W, E.H()) * .085) * S().comboSize / 100)), H = hudCache(jpx, cpx), still = rm();
     if (jfx && S().jdgShow) {
       const age = pn - jfx.t;
       if (age < 620) {
@@ -459,8 +459,8 @@ export function createGame(E) {
     const sumBad = stats.good + stats.bad + stats.miss, cst = sumBad === 0 ? (stats.great === 0 ? 'ap' : 'fc') : 'n'; cfx.st = cst;
     const comboAt = (n, stK, alpha, scale, dy) => {
       const ds = String(n).split('').map(ch => H.d[stK][+ch]), adv = ds[0].adv * .98, tw = adv * ds.length, lab = H['lab' + stK];
-      const room = G.cx + G.lu * 6 + cpx * .5 + tw / 2;
-      const x = S().comboPos === 'center' || room + tw / 2 > W - (G.sa ? G.sa.r : 0) - 8 * dpr ? G.cx : room, y = G.topY + (G.judgeY - G.topY) * .42 + dy;
+      const room = G.game ? G.comboX : G.cx + G.lu * 6 + cpx * .5 + tw / 2;   // 遊戲配置：combo 中心照遊戲（軌道右側、畫面約 41% 高）
+      const x = S().comboPos === 'center' || (G.game && !G.comboSide) || room + tw / 2 > W - (G.sa ? G.sa.r : 0) - 8 * dpr ? G.cx : room, y = (G.game ? G.comboY + cpx * .3 : G.topY + (G.judgeY - G.topY) * .42) + dy;
       c.globalAlpha = alpha;
       c.drawImage(lab.cv, x - lab.w / 2, y - cpx * .78 - lab.h / 2, lab.w, lab.h);
       ds.forEach((d, i) => { const cx0 = x - tw / 2 + adv * (i + .5); c.drawImage(d.cv, cx0 - d.w * scale / 2, y - d.h * scale / 2, d.w * scale, d.h * scale); });
@@ -491,10 +491,10 @@ export function createGame(E) {
     c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(lx, ty + 41 * dpr, sw, 5 * dpr); const sg = c.createLinearGradient(lx, 0, lx + sw, 0); sg.addColorStop(0, '#6fe0ff'); sg.addColorStop(1, '#ffd84a'); c.fillStyle = sg; c.fillRect(lx, ty + 41 * dpr, sw * sf, 5 * dpr);
     c.font = '700 ' + Math.round(11 * dpr) + 'px "JetBrains Mono",ui-monospace,monospace'; c.fillStyle = 'rgba(255,255,255,.75)'; c.fillText(acc().toFixed(2) + '%', lx + sw + 6 * dpr, ty + 46 * dpr);
     c.textAlign = 'center';
-    const bw = Math.min(W * .3, 220 * dpr), bx = W / 2 - bw / 2, by = ty + 22 * dpr, f = Math.min(1, hp / HP0);
+    const bw = Math.min(W * .3, 220 * dpr), bx = G.game ? W - (sa.r || 0) - 64 * dpr - bw : W / 2 - bw / 2, by = G.game ? ty - 8 * dpr : ty + 22 * dpr, f = Math.min(1, hp / HP0);   // 遊戲配置：血量在右上、暫停鈕左邊
     c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(bx, by, bw, 6 * dpr); c.fillStyle = f > .3 ? '#5be38b' : '#ff5a7a'; c.fillRect(bx, by, bw * f, 6 * dpr);
     if (hp > HP0) { c.fillStyle = '#9ff6ff'; c.fillRect(bx, by, bw * Math.min(1, (hp - HP0) / HP0), 6 * dpr); }
-    c.font = '600 ' + Math.round(9.5 * dpr) + 'px system-ui,sans-serif'; c.fillStyle = 'rgba(255,255,255,.7)'; c.fillText('HP ' + Math.max(0, Math.round(hp)) + (S().noDie ? ' · 不死' : ''), W / 2, by + 17 * dpr);
+    c.font = '600 ' + Math.round(9.5 * dpr) + 'px system-ui,sans-serif'; c.fillStyle = 'rgba(255,255,255,.7)'; c.fillText('HP ' + Math.max(0, Math.round(hp)) + (S().noDie ? ' · 不死' : ''), bx + bw / 2, by + 17 * dpr);
     const cur = sc.skillAt(now);
     if (cur && cur.fired && S().skillFx) {
       const left = Math.max(0, cur.t1 - now), x0 = 10 * dpr + (sa.l || 0), y0 = 92 * dpr + sa.t;
