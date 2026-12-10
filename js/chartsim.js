@@ -1,7 +1,8 @@
 /* ---------- 全模擬譜面預覽（page=chartsim，/tool/make/chartsim）的引擎 ----------
    官方譜面（SUS，跟譜面預覽產生器同一份、同一套解析：js/sus.js）即時播成落下式的 12 軌畫面，跟歌曲音源同步。
    畫面、音效、介面全部自己畫（Canvas 2D／內嵌 SVG／WebAudio 合成），不用遊戲的圖與音效素材。
-   ・時鐘：有音源時以 <audio> 的 currentTime 為主（平滑後每格推算，誤差超過 80ms 才硬對齊）；沒有音源就用 performance.now() 走純譜面時鐘。
+   ・時鐘：有音源時以 <audio> 的 currentTime 為主：currentTime 變動時才取樣、取樣當下用 performance.now() 記時間，近 3 秒的點算出音訊時間線，
+     誤差用微調時鐘速度慢慢追（±10% 內），超過 150ms 才硬對齊；播放中只往前走、不倒退。沒有音源就用 performance.now() 走純譜面時鐘。
      譜面時間 0 ＝ 第 0 小節開頭，等於音檔的 fillerSec 秒（musics.json；音檔開頭的留白）。延遲校正（offset）只移動畫面，不移動聲音。
    ・變速：BPM 變化（tick→秒）與 hi-speed 時間線（#TIL，每個音符跟自己的時間線走）：位置＝(縮放後時間 − 現在的縮放後時間) ÷ 落下時間。
    ・繪圖：背景＋軌道＋判定線烘成一張快取畫布；音符用每種顏色烘一次的九宮格精靈圖（三次 drawImage 一個），長押身體每格依時間取樣成多邊形。
@@ -22,17 +23,17 @@ const MONO = '"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace';
 const COLORS = { tap: '#4fd6ff', crit: '#ffcc3d', flick: '#ff5c9d', slide: '#3fe0a4', trace: '#b9f3ff', tick: '#eafff6', guide: '#7fb2ff', guideCrit: '#ffd76a',
   body: '#3fe0a4', bodyCrit: '#ffcc3d', sim: '#ffffff', judge: '#7ff0ff', lane: '#9fb4ff', stage: '#070b1c', fx: '#9ff6ff', outline: '#ffffff', bg1: '#0b1230', bg2: '#3a1f5c' };
 const DEF = {
-  speed: 10, laneW: 80, persp: 70, judgeY: 84, topY: 5, mirror: false, hidden: 0, sudden: 0,
+  speed: 10, laneW: 80, persp: 82, judgeY: 84, topY: 5, mirror: false, hidden: 0, sudden: 0,
   theme: 'capsule', noteH: 100, sTap: 100, sCrit: 100, sFlick: 100, sSlide: 100, sTrace: 100, sTick: 100, sArrow: 100,
   outline: true, outW: 15, bodyA: 50, guideA: 40, simLine: true, simW: 100,
   col: Object.assign({}, COLORS),
   bg: 'jacket', bgAng: 160, bgBlur: 30, bgDim: 42,
-  laneStyle: 'solid', laneA: 30, laneEvery: 1, stageA: 72, stageEdge: true, judgeW: 100, judgeGlow: true,
+  laneStyle: 'solid', laneA: 30, laneEvery: 2, stageA: 72, stageEdge: true, judgeW: 100, judgeGlow: true,
   auto: true, fx: true, fxAmt: 100, fxColor: 'note', laneFlash: true, holdFx: true, combo: true, score: true,
   showBpm: true, showBar: true, showBarNo: true, showBeat: true, showSkill: false, showInfo: true, showFps: false,
-  hit: 'click', hitVol: 70, tickSnd: true, flickSnd: true, musVol: 80, metro: false, metVol: 60, offset: 0, ver: 2,
+  hit: 'click', hitVol: 70, tickSnd: true, flickSnd: true, musVol: 80, metro: false, metVol: 60, offset: 0, ver: 3,
   fps: 60, dpr: 0, rate: 1, preroll: 1, loop: false,
-  touchH: 35, touchW: 100, touchFb: true, playSnd: true, keys: 'qwertyuiop[]', lockLand: true, barHide: true, noDie: false, showRes: true, judgeLv: 'game', judgePicked: false, judgePerf: 60, judgeAsym: false, laneTol: .5, holdGap: 150, touchMap: 'full', touchGrid: false, countdown: true, resumeBack: true, visOff: 0, vib: true, skillFx: true, holdSnd: true, jdgShow: true, jdgSize: 100, jdgY: 28, comboSize: 100, comboPos: 'right',
+  touchH: 33, touchW: 100, touchFb: true, playSnd: true, keys: 'qwertyuiop[]', lockLand: true, barHide: true, noDie: false, showRes: true, judgeLv: 'game', judgePicked: false, judgePerf: 60, judgeAsym: false, laneTol: .5, holdGap: 150, touchMap: 'lane', touchGrid: false, countdown: true, resumeBack: true, visOff: 0, vib: true, skillFx: true, holdSnd: true, jdgShow: true, jdgSize: 100, jdgY: 28, comboSize: 100, comboPos: 'right',
   team: { power: 250000, order: 'seq', cards: [115, 110, 110, 110, 110].map(v => ({ t: 'score', v, h: 0, p: 0 })) },   // 預設同計算中心
 };
 /* [鍵, 最小, 最大]（數字）；列舉；布林。匯入或讀回時照這張表檢查，壞值換回預設 */
@@ -42,14 +43,19 @@ const NUM = { speed: [1, 12], laneW: [30, 100], persp: [0, 95], judgeY: [50, 95]
   judgeW: [20, 400], fxAmt: [0, 200], hitVol: [0, 100], musVol: [0, 100], metVol: [0, 100], offset: [-400, 800], fps: [0, 240], dpr: [0, 3], rate: [0.25, 2], preroll: [0, 4], touchH: [0, 80], touchW: [70, 150], laneTol: [0, .8], holdGap: [0, 300], judgePerf: [30, 120], visOff: [-200, 200], jdgSize: [50, 200], jdgY: [5, 70], comboSize: [50, 200] };
 const ENUM = { theme: ['capsule', 'prism', 'neon', 'flat'], bg: ['jacket', 'solid', 'grad', 'image', 'theme'], laneStyle: ['solid', 'dashed', 'glow', 'none'],
   fxColor: ['note', 'custom'], judgeLv: ['game', 'easy', 'easier', 'custom'], touchMap: ['full', 'lane'], comboPos: ['right', 'center'], hit: ['click', 'wood', 'synth', 'bell', 'soft', 'off'] };
-const HEX = /^#[0-9a-f]{6}$/i;
-/* 延遲校正：介面上的 0 ＝內部 -400 ms（OFF0）。設定存「顯示值」並帶 ver: 2；
-   舊版（沒有 ver，存的是內部實際值）讀回或匯入時加 400 換成顯示值，舊使用者的延遲不會跳掉 */
-const OFF0 = -400;
+const HEX = /^#[0-9a-f]{6}$/i, EDGE = 14;   // EDGE：遊玩時左右各留 14px 不收觸控（防返回手勢），js/csplay.js 同值
+/* 延遲校正：介面上的值就是內部實際值（0 ＝不補償；2026/12 拿掉原本內部 -400 ms 的基準，那會讓畫面與判定比聽到的音樂早約 360ms）。
+   ver 2 存的顯示值 v 原本代表內部 -400+v，ver 3 起照樣讀成 v；更舊的（沒有 ver，存內部值 x）跟以前一樣換成顯示值 x+400。
+   ver 3 同時把還是舊預設的項目換新：觸控換算「全螢幕寬度」→「跟畫面軌道一致」（遊玩時軌道本身已拉到接近全寬）、透視 70 → 82、
+   軌道線每 1 軌 → 每 2 軌（看起來是 6 條軌道）、觸控區高度 35% → 33%。 */
+const OLD0 = -400;
 function clean(raw) {
   const S = JSON.parse(JSON.stringify(DEF));
   if (!raw || typeof raw !== 'object') return S;
-  if (raw.ver == null && raw.offset != null && isFinite(+raw.offset)) raw = Object.assign({}, raw, { offset: +raw.offset - OFF0 });
+  if (raw.ver == null && raw.offset != null && isFinite(+raw.offset)) raw = Object.assign({}, raw, { offset: +raw.offset - OLD0 });
+  if (!(raw.ver >= 3)) {   // 還是舊預設值的項目換成新預設（比照遊戲的畫面比例；自己改過的不動）
+    const o = Object.assign({}, raw); if (o.touchMap === 'full') o.touchMap = 'lane'; if (o.persp === 70) o.persp = 82; if (o.laneEvery === 1) o.laneEvery = 2; if (o.touchH === 35) o.touchH = 33; raw = o;
+  }
   for (const k in DEF) {
     const v = raw[k];
     if (v === undefined) continue;
@@ -82,6 +88,8 @@ const rgba = (hex, a) => { const c = rgb(hex); return 'rgba(' + c[0] + ',' + c[1
 const mix = (hex, to, t) => { const a = rgb(hex), b = rgb(to); return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
 const F = (s, ...a) => s.replace(/\{(\d)\}/g, (m, i) => a[i]);   // 句子整句寫成一個字串（{0} 填值），js/i18n.js 才能整句翻譯
 const fmt = s => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+/* 輸入事件的時間：用事件自己的 timeStamp（跟 performance.now 同一個時鐘）；在未來或差超過 1 秒（少數舊瀏覽器給的是別的時基）就改用現在 */
+const evTime = e => { const n = performance.now(), t = e && e.timeStamp; return t > 0 && t <= n + 1 && n - t <= 1000 ? t : n; };
 const bs = (arr, v, get) => { let lo = 0, hi = arr.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (get(arr[mid]) <= v) lo = mid + 1; else hi = mid; } return lo; };   // 第一個 > v 的位置
 const mk = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const svg = d => '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">' + d + '</svg>';
@@ -467,6 +475,12 @@ export function mountChartSim(root, ctx) {
     st.audio = a; next(); renderInfo();
   }
   const audioMode = () => !!(st.audio && st.audioOk);
+  /* iPhone／iPad：倒數 3 秒後才 play() 會被擋（不在使用者手勢裡）。開始、繼續、重來的那一下先在手勢裡 play()＋pause() 解鎖、喚醒 AudioContext */
+  function unlockAudio() {
+    ensureAC();
+    const a = st.audio; if (!a || !st.audioOk || !a.paused) return;
+    try { const p = a.play(); a.pause(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  }
 
   /* ---------- WebAudio：打擊音、節拍器、錄影的混音 ---------- */
   function ensureAC() {
@@ -496,7 +510,7 @@ export function mountChartSim(root, ctx) {
     try { s.start(Math.max(ac.currentTime, when)); } catch (e) {}
   }
   /* 音訊時間（還沒扣延遲校正的譜面時間）：打擊音照這個排，跟音樂在同一個時鐘上 */
-  const offS = () => (S.offset + OFF0) / 1000;   // 內部實際延遲（秒）：顯示值 + OFF0
+  const offS = () => S.offset / 1000;   // 延遲校正（秒）
   const audioNow = () => st.now + offS();
   /* 輸出延遲（秒）：AudioContext 的 outputLatency／getOutputTimestamp 換算（聲音排進去到真的從喇叭出來）；拿不到就用 baseLatency */
   function outLat() {
@@ -509,7 +523,7 @@ export function mountChartSim(root, ctx) {
   function schedule() {
     const D = st.D, ac = st.ac; if (!D || !ac || !st.playing) return;
     const snd = sounds(), aNow = audioNow(), ahead = .12 * S.rate, horizon = aNow + ahead, rate = S.rate;
-    const at = t => ac.currentTime + (t - aNow) / rate;
+    const ol = outLat(), at = t => ac.currentTime + (t - aNow) / rate - ol;   // 時鐘是「聽到的位置」：WebAudio 排程要扣掉輸出延遲才會同時聽到
     if (S.auto && S.hit !== 'off' && snd) {
       let lastT = -1, lastK = '';
       while (st.hitIdx < D.hits.length && D.hits[st.hitIdx].t <= horizon) {
@@ -535,7 +549,7 @@ export function mountChartSim(root, ctx) {
     if (!S.auto && !st.game) { startGame(); return; }   // 關掉 AUTO：進遊玩模式（js/csplay.js）
     ensureAC(); ctx.onPlay();
     if (st.now >= endTime() - .05) seekTo(startTime());
-    st.playing = true; st.base = st.now; st.perf = performance.now(); st.aOff = null; st.aLast = null;
+    st.playing = true; clkReset(st.now);
     if (!st.scrolled) { st.scrolled = true; try { const r = stage.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) stage.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }
     if (audioMode()) {
       const a = st.audio, pos = audioNow() + st.filler;
@@ -554,39 +568,60 @@ export function mountChartSim(root, ctx) {
   function seekTo(t) {
     const D = st.D; if (!D) return;
     t = clamp(t, startTime(), endTime());
-    st.now = st.base = t; st.perf = performance.now(); st.aOff = null; st.aLast = null;
+    st.now = t; clkReset(t);
     if (audioMode()) { const pos = audioNow() + st.filler; if (pos >= 0) { try { st.audio.currentTime = pos; } catch (e) {} st.aHold = st.audio.currentTime; st.audioWait = false; if (st.playing && st.audio.paused) st.audio.play().catch(() => {}); } else { st.audioWait = true; try { st.audio.pause(); } catch (e) {} } }
     resetSched(); st.comboShown = comboAt(t);
   }
   function setRate(r) {
     r = clamp(Math.round(r * 100) / 100, .25, 2); S.rate = r; saveSoon();
-    st.base = st.now; st.perf = performance.now(); st.aOff = null; st.aLast = null;
+    clkReset(st.now);
     if (st.audio) st.audio.playbackRate = r;
     rateSel.value = SPEEDS.includes(r) ? String(r) : ''; syncPanel(); resetSched();
   }
+  /* 時鐘：st.now ＝ st.base ＋ (時間 − st.perf) × 速度 × st.k（st.k：追音訊用的微調倍率，平常 1）。每格在 rAF 時間 pn 重新錨定 */
+  function clkReset(t) { st.base = t; st.perf = performance.now(); st.k = 1; st.aq = []; st.aLast = null; st.aT = 0; }
+  const clkAt = ts => st.base + (ts - st.perf) / 1000 * S.rate * (st.k == null ? 1 : st.k);
   function clock(pn) {
     if (!st.playing) return;
-    const est = st.base + (pn - st.perf) / 1000 * S.rate;
-    st.now = est;
+    const R = S.rate;
+    let est = clkAt(pn);
     if (audioMode()) {
       const a = st.audio;
       if (st.audioWait) { if (audioNow() + st.filler >= 0) { st.audioWait = false; try { a.currentTime = audioNow() + st.filler; } catch (e) {} st.aHold = a.currentTime; a.play().catch(() => {}); } }
       else if (!a.paused && (a.seeking || a.readyState < 3 || a.currentTime === st.aHold)) {
-        /* 音檔還在跳位置、緩衝或剛按播放還沒真正走：畫面停在音檔的位置等它，不先往前跑（否則開始走時會倒退、combo 重算） */
-        st.base = st.now = a.currentTime - st.filler - offS(); st.perf = pn;
+        /* 音檔還在跳位置、緩衝或剛按播放還沒真正走：畫面停住等它（不倒退、combo 不重算），開始走的第一個取樣再直接對上 */
+        est = st.now; st.k = 1; st.aq = []; st.aSnap = true;
       }
       else if (!a.paused) {
-        /* HTMLAudio 的 currentTime 是一格一格跳的（瀏覽器每 15–250ms 才更新）：只在它變動時取樣「音檔位置 − 時鐘」，
-           取最近 1 秒的上包絡（最晚那個＝最接近真實位置），再扣掉輸出延遲＝聲音實際從喇叭出來的位置；誤差 80ms 內平滑追、超過才硬對齊 */
+        /* HTMLAudio 的 currentTime 是一格一格跳的：只在它變動時取樣（時間用讀的當下的 performance.now()），
+           近 3 秒的點以名目速度（點多時用回歸斜率，限 ±0.3%）推到這一格，取第 80 百分位（舊的點只會落後、不會超前）當音訊位置；
+           誤差用時鐘速度 ±10% 慢慢追（約 1 秒收斂），超過 150ms 才處理：落後就直接跳上去、超前就停住等音樂（絕不倒退）。
+           HTMLAudio 的 currentTime 已經是聽到的位置，不再扣 AudioContext 的輸出延遲。 */
         st.aHold = null;
-        const ct = a.currentTime;
-        if (ct !== st.aLast) { st.aLast = ct; (st.aOff || (st.aOff = [])).push([pn, ct - pn / 1000 * S.rate]); }
-        const q = st.aOff || []; while (q.length > 1 && pn - q[0][0] > 1000) q.shift();
-        let om = -1e9; for (const x of q) if (x[1] > om) om = x[1];
-        const m = (q.length ? pn / 1000 * S.rate + om : ct) - st.filler - offS() - outLat() * S.rate, err = m - est;
-        if (Math.abs(err) > .08) { st.base = m; st.perf = pn; st.now = m; } else { st.base += err * .1; }
+        const P = performance.now(), ct = a.currentTime, q = st.aq || (st.aq = []);
+        if (ct !== st.aLast) { st.aLast = ct; q.push(P, ct - st.filler - offS()); st.aT = P; }
+        while (q.length > 4 && P - q[0] > 3000) q.splice(0, 2);
+        const n = q.length / 2;
+        if (n) {
+          let b = R / 1000;
+          if (n >= 8 && q[q.length - 2] - q[0] > 1500) {
+            let sx = 0, sy = 0, sxx = 0, sxy = 0; for (let i = 0; i < q.length; i += 2) { const x = q[i] - P, y = q[i + 1]; sx += x; sy += y; sxx += x * x; sxy += x * y; }
+            const d = n * sxx - sx * sx; if (d > 0) b = clamp((n * sxy - sx * sy) / d, b * .997, b * 1.003);
+          }
+          const r = st.aR || (st.aR = []); r.length = 0;
+          for (let i = 0; i < q.length; i += 2) r.push(q[i + 1] + (pn - q[i]) * b);
+          r.sort((x, y) => x - y);
+          let tgt = r[Math.min(r.length - 1, Math.floor(r.length * .8))];
+          if (P - st.aT > 300) tgt = Math.min(tgt, q[q.length - 1] + .3 * R);   // 好一陣子沒變（卡住、緩衝）：最多往前推 0.3 秒就停
+          const err = tgt - est;
+          if (st.aSnap || err > .15) { est = Math.max(est, tgt); st.k = 1; st.aSnap = false; }
+          else if (err < -.15) st.k = 0;
+          else st.k = 1 + clamp(err, -.1, .1);
+        }
       }
     }
+    if (est < st.now) est = st.now;   // 播放中只往前走
+    st.now = st.base = est; st.perf = pn;
     if (S.loop && !st.game && st.A != null && st.B != null && st.B > st.A + .2 && st.now >= st.B) { seekTo(st.A - S.preroll * S.rate); return; }
     if (st.now >= endTime()) { const show = S.auto && !st.game && S.showRes; pause(); st.now = endTime(); if (show) autoRes(); }
   }
@@ -608,7 +643,9 @@ export function mountChartSim(root, ctx) {
   /* ---------- 版面 ---------- */
   function layout() {
     const r = (shell ? cv : stage).getBoundingClientRect(), cw = Math.max(200, Math.round(r.width)), ch = Math.max(160, Math.round(cv.getBoundingClientRect().height || r.height));
-    dpr = S.dpr > 0 ? S.dpr : Math.min(2, window.devicePixelRatio || 1);
+    /* 遊玩時畫質上限 1.5（全螢幕 2× 太吃效能）；連續掉格時再往下降到 1（st.dprCap，見 frame） */
+    const game = !!(shell && shell.mode === 'game');
+    dpr = S.dpr > 0 ? S.dpr : Math.min(game ? Math.min(1.5, st.dprCap || 9) : 2, window.devicePixelRatio || 1);
     W = Math.round(cw * dpr); H = Math.round(ch * dpr);
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     st.cvRect = cv.getBoundingClientRect();   // 遊玩時事件裡換算觸點用，不在事件裡量版面
@@ -617,14 +654,17 @@ export function mountChartSim(root, ctx) {
     /* 全螢幕（遊玩層）：照螢幕長寬比重算，避開瀏海、圓角與手勢條（safe-area；測試可用 --csg-sat 等變數模擬） */
     let sa = { t: 0, r: 0, b: 0, l: 0 };
     if (shell) { const cs = getComputedStyle(shell.probe), f = v => (parseFloat(v) || 0) * dpr; sa = { t: f(cs.paddingTop), r: f(cs.paddingRight), b: f(cs.paddingBottom), l: f(cs.paddingLeft) }; }
-    const judgeY = shell ? Math.min(H * S.judgeY / 100, H - sa.b - 30 * dpr) : H * S.judgeY / 100, topY = shell ? Math.max(H * S.topY / 100, sa.t + 6 * dpr) : H * S.topY / 100;
+    const judgeY = shell ? Math.min(H * S.judgeY / 100, H - sa.b - 30 * dpr) : H * S.judgeY / 100, topY = shell ? Math.max(H * S.topY / 100, sa.t + (game ? 60 : 6) * dpr) : H * S.topY / 100;   // 遊玩時軌道頂端讓出上方的分數、血量列
     const avail = W - sa.l - sa.r, k = shell ? clamp(W / H * 1.05, 1.7, 2.8) : 1.7;
     /* 平板（短邊 600px 以上、接近 4:3）：軌道總寬另設上限（860px 與短邊的 1.02 倍取小），橫拿時才不會寬到雙手顧不到兩邊 */
     const minSide = Math.min(W, H) / dpr, tabCap = minSide >= 600 ? Math.min(860, minSide * 1.02) * dpr : Infinity;
-    const lu = Math.min(avail * .94, (judgeY - topY) * k, tabCap) * S.laneW / 100 / 12;
+    /* 遊玩時跟遊戲一樣把判定線上的軌道拉到接近全寬（扣左右各 14px 防返回手勢的保留區），畫面上的軌道就是觸控的軌道 */
+    const lu = game ? (avail - EDGE * 2 * dpr) * Math.min(1, S.laneW / 80 * .96) / 12 : Math.min(avail * .94, (judgeY - topY) * k, tabCap) * S.laneW / 100 / 12;
     const zFar = 1 - clamp(S.persp / 100, 0, .95) * .93, flat = zFar > .995;
     const yv = flat ? 0 : (topY - judgeY * zFar) / (1 - zFar);
-    G = { cx: sa.l + avail / 2, sa, judgeY, topY, lu, zFar, lnz: Math.log(zFar), flat, yv, noteH: lu * .5 * S.noteH / 100 };
+    /* 遊玩畫面的比例（自己量的近似，不是照遊戲的圖）：判定線在畫面高度 84%（預設）、判定線上軌道約 94% 螢幕寬、軌道頂端寬約判定線的 24%（透視 82）、
+       音符厚度 0.4 軌寬（觀看時 0.5） */
+    G = { cx: sa.l + avail / 2, sa, judgeY, topY, lu, zFar, lnz: Math.log(zFar), flat, yv, noteH: lu * (game ? .4 : .5) * S.noteH / 100 };
     dirty.bg = true; dirty.sprites = true; dirty.size = false;
   }
   /* p（0＝判定線、1＝軌道頂端）→ 畫面 y 與水平縮放 */
@@ -707,6 +747,10 @@ export function mountChartSim(root, ctx) {
     if (minDt && pn - st.last < minDt - 1.5) return;
     const dt = st.last ? pn - st.last : 16.7; st.last = pn;
     st.frames.push(dt); if (st.frames.length > 120) st.frames.shift();
+    if (st.game && st.playing && !(S.dpr > 0)) {   // 遊玩中連續掉格（一格超過 20ms）：畫質每次降 0.25，最低 1
+      st.slowN = dt > 20 ? (st.slowN || 0) + 1 : Math.max(0, (st.slowN || 0) - 2);
+      if (st.slowN > 20 && dpr > 1.01 && pn - (st.dprT || 0) > 2000) { st.dprCap = Math.max(1, dpr - .25); st.dprT = pn; st.slowN = 0; dirty.size = true; }
+    }
     const t0 = performance.now();
     if (dirty.size) layout();
     if (!G) return;
@@ -883,9 +927,11 @@ export function mountChartSim(root, ctx) {
     for (let i = st.flash.length - 1; i >= 0; i--) {
       const f = st.flash[i], age = (pn - f.t) / 220; if (age >= 1) { st.flash.splice(i, 1); continue; }
       const za = 1, zb = zOf(.45), yb = yOf(.45, zb), u0 = S.mirror ? 12 - f.u - f.w : f.u, u1 = u0 + f.w;
-      const gg = c.createLinearGradient(0, y, 0, yb); gg.addColorStop(0, rgba(f.col, .32 * (1 - age) * amt)); gg.addColorStop(1, rgba(f.col, 0));
-      c.fillStyle = gg; c.beginPath(); c.moveTo(G.cx + (u0 - 6) * lu * za, y); c.lineTo(G.cx + (u1 - 6) * lu * za, y); c.lineTo(G.cx + (u1 - 6) * lu * zb, yb); c.lineTo(G.cx + (u0 - 6) * lu * zb, yb); c.closePath(); c.fill();
+      const gk = f.col + amt, GC = G.fg || (G.fg = {});   // 漸層每種顏色建一次（換版面才重建），淡出用 globalAlpha
+      let gg = GC[gk]; if (!gg) { gg = GC[gk] = c.createLinearGradient(0, y, 0, yb); gg.addColorStop(0, rgba(f.col, Math.min(1, .32 * amt))); gg.addColorStop(1, rgba(f.col, 0)); }
+      c.globalAlpha = 1 - age; c.fillStyle = gg; c.beginPath(); c.moveTo(G.cx + (u0 - 6) * lu * za, y); c.lineTo(G.cx + (u1 - 6) * lu * za, y); c.lineTo(G.cx + (u1 - 6) * lu * zb, yb); c.lineTo(G.cx + (u0 - 6) * lu * zb, yb); c.closePath(); c.fill();
     }
+    c.globalAlpha = 1;
     c.save(); c.globalCompositeOperation = 'lighter';
     for (let i = st.fx.length - 1; i >= 0; i--) {
       const f = st.fx[i], age = (pn - f.t) / f.life; if (age >= 1 || age < 0) { st.fx.splice(i, 1); continue; }
@@ -921,7 +967,7 @@ export function mountChartSim(root, ctx) {
     if (S.score && S.auto) {
       const w = Math.min(W * .5, 420 * u), x = (W - w) / 2, y = 12 * u + G.sa.t, h = 8 * u, f = D.total ? combo / D.total : 0, score = Math.round(1e6 * f);
       c.fillStyle = 'rgba(0,0,0,.45)'; rrect(c, x - 2 * u, y - 2 * u, w + 4 * u, h + 4 * u, 6 * u); c.fill();
-      const sg = c.createLinearGradient(x, 0, x + w, 0); sg.addColorStop(0, S.col.tap); sg.addColorStop(1, S.col.crit); c.fillStyle = sg; rrect(c, x, y, Math.max(h, w * f), h, 4 * u); c.fill();
+      const sk2 = 'sg' + x + S.col.tap + S.col.crit; if (G.sgK !== sk2) { G.sgK = sk2; G.sg = c.createLinearGradient(x, 0, x + w, 0); G.sg.addColorStop(0, S.col.tap); G.sg.addColorStop(1, S.col.crit); } c.fillStyle = G.sg; rrect(c, x, y, Math.max(h, w * f), h, 4 * u); c.fill();
       c.fillStyle = 'rgba(255,255,255,.6)'; for (const m of [.5, .75, .9]) c.fillRect(x + w * m, y - 2 * u, 1.5 * u, h + 4 * u);
       c.font = '700 ' + Math.round(13 * u) + 'px ' + MONO; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(String(score).padStart(7, '0'), W / 2, y + h + 17 * u);
     }
@@ -1070,15 +1116,16 @@ export function mountChartSim(root, ctx) {
 
   /* ---------- 遊玩模式（js/csplay.js，關掉 AUTO 時預先載） ---------- */
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=cc28bca4b5', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=9f77837e26', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
     lanesAt, hitFx, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
-    timeAt: ts => st.playing ? st.base + (ts - st.perf) / 1000 * S.rate : st.now,
+    timeAt: ts => st.playing ? clkAt(ts) : st.now, evTime,
     /* 打擊音：AudioBuffer 預先合成好、每種音量一個預建的 GainNode，按下只建一個 BufferSource 立刻播 */
     sound: (k, vol) => { const ac = st.ac || ensureAC(); if (!ac || S.hit === 'off') return; const s = sounds(); const b = s && s[k]; if (!b) return; const key = k + vol;
       let g = (st.gpool || (st.gpool = {}))[key]; if (!g || g.context !== ac) { g = st.gpool[key] = ac.createGain(); g.gain.value = vol; g.connect(st.hitGain); }
       const src = ac.createBufferSource(); src.buffer = b; src.connect(g); src.start(0); },
+    unlock: unlockAudio,
     beep: hi => { const ac = st.ac || ensureAC(); const s = ac && sounds(); if (s) blip(hi ? s.metHi : s.met, ac.currentTime, .9); },
     prewarm: () => { const ac = ensureAC(); if (!ac) return; sounds(); const P = st.gpool || (st.gpool = {}); for (const k of ['tap', 'crit', 'flick', 'tick']) for (const v of [1, .55]) if (!P[k + v]) { const g = P[k + v] = ac.createGain(); g.gain.value = v; g.connect(st.hitGain); } },
     rect: () => st.cvRect && st.cvRect.width ? st.cvRect : (st.cvRect = cv.getBoundingClientRect()),
@@ -1087,7 +1134,7 @@ export function mountChartSim(root, ctx) {
     outLat: () => outLat(),
     rawPlay: () => { if (st.game) play(); }, rawPause: () => { if (st.playing) { st.playing = false; if (st.audio) try { st.audio.pause(); } catch (e) {} updateCtl(); } },
     shell: mode => shellEnter(mode), shellExit,
-    done: () => { st.game = null; shellExit(); resetSched(); updateCtl(); },
+    done: () => { st.game = null; st.dprCap = 0; shellExit(); resetSched(); updateCtl(); },
     replay: () => { S.auto = true; saveSoon(); syncPanel(); updateCtl(); seekTo(startTime()); shellEnter('watch'); play(); },
   };
   /* 自動演奏播完：結算畫面（全 Perfect＋設定的隊伍技能） */
@@ -1112,7 +1159,7 @@ export function mountChartSim(root, ctx) {
     if (!S.judgePicked) { pickJudge(startGame); return; }
     if (st.resEl) { st.resEl.remove(); st.resEl = null; }
     if (st.rec) stopRec();
-    ensureAC();
+    unlockAudio();
     const go = () => { if (st.disposed || st.game || !st.D) return; st.game = gameMod.createGame(E); st.game.enter(); updateCtl(); };
     if (gameMod) go(); else loadGame().then(go, () => ctx.toast('遊玩模式載入失敗，請檢查網路後再試'));
   }
@@ -1220,8 +1267,8 @@ export function mountChartSim(root, ctx) {
         head('判定'), judgeBox(), toggleRow('judgeAsym', '前後不對稱', null, '早按的窗略寬（×1.15）、晚按的略嚴（×0.85）'),
         range('holdGap', '長押放開容許', 0, 300, 10, null, ' ms', '按住途中手指短暫離開這麼久以內不算斷'),
         toggleRow('countdown', '開始與繼續前倒數 3 秒'), toggleRow('resumeBack', '繼續時倒回 1 小節', null, '從暫停繼續時先往回 1 小節，讓手準備好'),
-        head('觸控'), range('touchH', '觸控區高度', 0, 80, 1, null, '%', '判定線往上多高的範圍收觸點（判定線以下一律收）'), range('touchW', '觸控軌道寬度', 70, 150, 1, null, '%', '大於 100% 時手指可以按得比畫面上的軌道寬'),
-        chips('touchMap', '觸控換算', [['full', '全螢幕寬度'], ['lane', '跟畫面軌道一致']]), toggleRow('touchGrid', '顯示全寬觸控分隔線', null, '淡淡的 12 條分隔線，方便對位'),
+        head('觸控'), range('touchH', '觸控區高度', 0, 80, 1, null, '%', '判定帶往判定線上方延伸多高（軌道高度的百分比，預設約 1/3）；往下收到畫面高度的 10% 為止，帶子外的按下不算'), range('touchW', '觸控軌道寬度', 70, 150, 1, null, '%', '大於 100% 時手指可以按得比畫面上的軌道寬'),
+        chips('touchMap', '觸控換算', [['full', '全螢幕寬度'], ['lane', '跟畫面軌道一致']]), toggleRow('touchGrid', '顯示觸控區', null, '淡淡標出收觸點的判定帶與 12 軌分隔線，方便對位'),
         range('laneTol', '軌道邊界寬容', 0, .8, .05, null, ' 軌', '手指落在兩軌交界時，左右各多算這麼寬'),
         toggleRow('touchFb', '顯示觸控點回饋', null, '手指位置的圓圈、按著的軌道發亮與觸控區上緣'), toggleRow('lockLand', '遊玩時鎖橫向', null, '支援的手機（Android 的 Chrome 等）全螢幕後自動轉成橫向'));
       const kr = mk('label', 'cs-row'); kr.innerHTML = '<span class="cs-l">鍵盤（12 軌）</span><input class="mk-in" maxlength="12" autocomplete="off" spellcheck="false" aria-label="12 軌對應的按鍵"><small class="cs-h">由左到右 12 個鍵，不能重複；空白鍵或 Esc 暫停</small>';
@@ -1333,7 +1380,10 @@ export function mountChartSim(root, ctx) {
   function calibrator() {
     const box = mk('div', 'cs-cal'); box.innerHTML = '<div class="cs-btns"></div><div class="cs-calv mk-note">按「開始」後跟著聲音按「拍」（或空白鍵、點這塊），按 8 下以上就會算出建議值。</div>';
     const v = box.querySelector('.cs-calv'); let run = null;
-    const tapB = btn('拍', () => tap(), 'p cs-calt'); tapB.disabled = true;
+    /* 拍的時間用事件自己的 timeStamp（pointerdown，不等 click）；點了按鈕的 click 不再重複算，鍵盤按 Enter 才走 click */
+    let lastPd = -1e9;
+    const tapB = btn('拍', () => { if (performance.now() - lastPd > 600) tap(); }, 'p cs-calt'); tapB.disabled = true;
+    tapB.addEventListener('pointerdown', e => { lastPd = performance.now(); tap(evTime(e)); });
     const startB = btn('開始', () => { if (run) stop(); else start(); });
     const apply = btn('套用建議值', () => { if (run && run.sug != null) { set('offset', run.sug); syncPanel(); ctx.toast(F('延遲校正設為 {0} ms', run.sug)); } }); apply.disabled = true;
     box.querySelector('.cs-btns').append(startB, tapB, apply);
@@ -1344,19 +1394,19 @@ export function mountChartSim(root, ctx) {
       for (let i = 0; i < 40; i++) { const t = t0 + i * .6; blip(i % 4 ? s.met : s.metHi, t, 1); run.beats.push(t); }
       run.perf = run.beats.map(perfOf); startB.textContent = '停止'; tapB.disabled = false; v.textContent = '跟著聲音按…';
       run.timer = setTimeout(stop, 40 * 600 + 600);
-      run.key = e => { if (e.key === ' ' && document.activeElement && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); e.stopImmediatePropagation(); tap(); } };
+      run.key = e => { if (e.key === ' ' && !e.repeat && document.activeElement && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); e.stopImmediatePropagation(); tap(evTime(e)); } };
       window.addEventListener('keydown', run.key, true);
     }
     function stop() { if (!run) return; clearTimeout(run.timer); window.removeEventListener('keydown', run.key, true); startB.textContent = '開始'; tapB.disabled = true; if (run.sug == null) run = null; else { v.textContent = F('已停止，建議延遲校正 {0} ms', run.sug); const keep = run; run = { sug: keep.sug, beats: [], taps: [], perf: [] }; } }
-    function tap() {
-      if (!run || !run.perf || !run.perf.length) return; const now = performance.now();
+    function tap(ts) {
+      if (!run || !run.perf || !run.perf.length) return; const now = ts || performance.now();
       let best = 1e9; for (const p of run.perf) { const d = now - p; if (Math.abs(d) < Math.abs(best)) best = d; }
       if (Math.abs(best) > 280) return; run.taps.push(best);
       const a = run.taps.slice(-12).sort((x, y) => x - y), med = a[a.length >> 1];
-      if (run.taps.length >= 8) { run.sug = Math.round(clamp(med - OFF0, -400, 800)); /* 換成顯示值（0＝內部 -400） */ apply.disabled = false; v.textContent = F('已按 {0} 下，建議延遲校正 {1} ms（越穩越準）', run.taps.length, run.sug); }
+      if (run.taps.length >= 8) { run.sug = Math.round(clamp(med, -400, 800)); apply.disabled = false; v.textContent = F('已按 {0} 下，建議延遲校正 {1} ms（越穩越準）', run.taps.length, run.sug); }
       else v.textContent = F('已按 {0} 下…', run.taps.length);
     }
-    box.addEventListener('pointerdown', e => { if (e.target === box || e.target === v) tap(); });
+    box.addEventListener('pointerdown', e => { if (e.target === box || e.target === v) tap(evTime(e)); });
     return box;
   }
 
@@ -1386,13 +1436,15 @@ export function mountChartSim(root, ctx) {
     settings: () => JSON.parse(JSON.stringify(S)), apply: o => { S = clean(Object.assign(JSON.parse(JSON.stringify(S)), o, { col: Object.assign({}, S.col, (o && o.col) || {}) })); saveSoon(); dirty.size = dirty.sprites = dirty.bg = true; buildPane(); updateCtl(); },
     data: () => st.D,
     audioLat: () => st.ac ? { base: st.ac.baseLatency || 0, out: st.ac.outputLatency || 0, est: outLat() } : null,
-    perfAt: t => st.perf + (t - st.base) / S.rate * 1000,   // 測試：譜面時間 t 對應的 performance.now
-    clock: () => st.playing ? st.base + (performance.now() - st.perf) / 1000 * S.rate : st.now,
+    perfAt: t => st.perf + (t - st.base) / S.rate / (st.k || 1) * 1000,   // 測試：譜面時間 t 對應的 performance.now
+    clock: () => st.playing ? clkAt(performance.now()) : st.now,
     game: () => st.game ? st.game.stats() : null, result: () => st.resEl ? st.resEl.textContent : '', loadGame: () => loadGame(), fs: () => shell ? { mode: shell.mode, fs: shell.fs, idle: shell.layer.classList.contains('csg-idle') } : null, full: fullscreen, layout: () => G && { cx: G.cx, judgeY: G.judgeY, topY: G.topY, lu: G.lu, W, H, dpr, sa: G.sa },
+    /* 測試用：視窗 x 座標 → 遊玩時換算到的軌道座標（0–12） */
+    touchU: x => st.game ? st.game.laneU(x) : null,
     /* 測試用：軌道 i（0–11，畫面由左到右）在判定線上的中心，換成視窗座標 */
     laneClient: (i, above) => { const r = cv.getBoundingClientRect(); return { x: r.left + (G.cx + (i + .5 - 6) * G.lu * S.touchW / 100) / W * r.width, y: r.top + (G.judgeY - (above || 0) * dpr) / H * r.height }; },
     /* 畫面時鐘（此刻推算）減音檔位置，毫秒；沒有音源回 null（同步實測用） */
-    lag: () => { const a = st.audio; if (!audioMode() || !st.playing || a.paused) return null; return Math.round((st.base + (performance.now() - st.perf) / 1000 * S.rate - (a.currentTime - st.filler - offS())) * 1000); },
+    lag: () => { const a = st.audio; if (!audioMode() || !st.playing || a.paused) return null; return Math.round((clkAt(performance.now()) - (a.currentTime - st.filler - offS())) * 1000); },
   };
   return api;
 }
