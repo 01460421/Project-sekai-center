@@ -536,6 +536,7 @@ export function createGame(E) {
     const h0 = performance.now();
     if (inUi(e) || !st.playing || menuShown()) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (E.refreshRect) E.refreshRect();   // 每次按下重量一次畫布位置（量一次很便宜），全螢幕過場、工具列收合後也不會整片偏掉
     const w = where(e.clientX, e.clientY); if (!w) return;
     try { layer.setPointerCapture(e.pointerId); } catch (er) {}
     const ets = E.evTime(e), t = E.timeAt(ets);

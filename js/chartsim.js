@@ -1241,14 +1241,22 @@ export function mountChartSim(root, ctx) {
   function fullscreen() { if (st.game) return; if (shell) shellExit(); else shellEnter('watch'); }
   const onFs = () => {
     dirty.size = true;
+    /* Safari（iPad）進出全螢幕有過場動畫：動畫中量到的畫布位置是中間值，之後尺寸不再變就不會重量，觸點會整片偏掉。過場後再量兩次 */
+    st.cvRect = null; clearTimeout(st.fsT1); clearTimeout(st.fsT2);
+    st.fsT1 = setTimeout(() => { st.cvRect = null; dirty.size = true; }, 350);
+    st.fsT2 = setTimeout(() => { st.cvRect = null; dirty.size = true; }, 900);
     if (shell && shell.fs && fsEl() !== shell.layer) { shell.fs = false; if (st.game) st.game.pause(); else shellExit(); }
   };
   document.addEventListener('fullscreenchange', onFs); document.addEventListener('webkitfullscreenchange', onFs);
   window.addEventListener('orientationchange', onFs);
+  /* 位置變了但尺寸沒變（工具列收合、視覺視窗捲動）ResizeObserver 不會通知：清掉快取，下次觸點重新量 */
+  const dropRect = () => { st.cvRect = null; };
+  if (window.visualViewport) { visualViewport.addEventListener('resize', dropRect); visualViewport.addEventListener('scroll', dropRect); }
+  window.addEventListener('scroll', dropRect, true);
 
   /* ---------- 遊玩模式（js/csplay.js，關掉 AUTO 時預先載） ---------- */
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=3eb5b7f1b3', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=f9b7e65dd6', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
     lanesAt, hitFx, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
@@ -1261,6 +1269,7 @@ export function mountChartSim(root, ctx) {
     beep: hi => { const ac = st.ac || ensureAC(); const s = ac && sounds(); if (s) blip(hi ? s.metHi : s.met, ac.currentTime, .9); },
     prewarm: () => { const ac = ensureAC(); if (!ac) return; sounds(); const P = st.gpool || (st.gpool = {}); for (const k of ['tap', 'crit', 'flick', 'tick']) for (const v of [1, .55]) if (!P[k + v]) { const g = P[k + v] = ac.createGain(); g.gain.value = v; g.connect(st.hitGain); } },
     rect: () => st.cvRect && st.cvRect.width ? st.cvRect : (st.cvRect = cv.getBoundingClientRect()),
+    refreshRect: () => { const r = cv.getBoundingClientRect(); if (r.width) st.cvRect = r; },
     setOffset: v => { set('offset', clamp(Math.round(v), -400, 800)); syncPanel(); ctx.toast(F('延遲校正設為 {0} ms', S.offset)); },
     audioMode: () => audioMode(),
     outLat: () => outLat(),
@@ -1560,6 +1569,7 @@ export function mountChartSim(root, ctx) {
     dispose() {
       st.disposed = true; if (st.game) st.game.exit(true); shellExit(); cancelAnimationFrame(st.raf); window.removeEventListener('keydown', onKey); window.removeEventListener('orientationchange', onFs);
       document.removeEventListener('fullscreenchange', onFs); document.removeEventListener('webkitfullscreenchange', onFs);
+      if (window.visualViewport) { visualViewport.removeEventListener('resize', dropRect); visualViewport.removeEventListener('scroll', dropRect); } window.removeEventListener('scroll', dropRect, true); clearTimeout(st.fsT1); clearTimeout(st.fsT2);
       if (ro) ro.disconnect(); else window.removeEventListener('resize', onFs); if (mq && mq.removeEventListener) mq.removeEventListener('change', onMq);
       if (st.rec) stopRec(); if (st.audio) { try { st.audio.pause(); st.audio.removeAttribute('src'); st.audio.load(); } catch (e) {} }
       if (st.localAudio) URL.revokeObjectURL(st.localAudio);
