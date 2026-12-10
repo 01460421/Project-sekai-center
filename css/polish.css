@@ -353,7 +353,7 @@ iframe[data-ok]+.ifr-sk{display:none}
 
 /* 觸控 44px：手機與平板（粗指標）上，主內容區的按鈕、膠囊、下拉、摺疊標題、頁首按鈕一律至少 44px 高（全站共用這一條，不再逐頁補） */
 @media (pointer:coarse),(max-width:600px){
-  .sc-page :is(button,[role="button"],[role="tab"],a.set-btn,a[href][style*="border-radius: 999px"],a[href][style*="border-radius:999px"],.mk-chip,select,input[type="text"],input[type="number"],input[type="search"],input[type="password"],input[type="email"],input:not([type])):not(.gl-q):not(.set-tg):not([aria-hidden="true"]),
+  .sc-page :is(button,[role="button"],[role="tab"],a.set-btn,a[href][style*="border-radius: 999px"],a[href][style*="border-radius:999px"],.mk-chip,select,input[type="text"],input[type="number"],input[type="search"],input[type="password"],input[type="email"],input:not([type])):not(.gl-q):not(.set-tg):not([role="switch"]):not(.sd-hb):not([aria-hidden="true"]),
   #home-me a[href],
   .app-head :is(button,.srv-btn),.home-search,.home-search~button,.more-sheet .nav-gh>:is(button,a),.cmdk-try button,.hx-rm,.hx-go,.nsw-r,.ms-hp{min-height:44px!important}
   .app-head :is(button,.srv-btn){min-width:44px;height:auto!important}
@@ -366,6 +366,8 @@ iframe[data-ok]+.ifr-sk{display:none}
   .sc-page .u-fc2>a[target="_blank"]{display:inline-flex;align-items:center;min-height:44px}
   :is(.cmdk,.modal,.more-sheet,[role="dialog"]) button:is(.modal-x,[aria-label="關閉"],[aria-label="Close"],[aria-label="閉じる"]){min-width:44px;min-height:44px}
   .gl-q{position:relative}.gl-q::after{content:"";position:absolute;inset:-14px}
+  /* 開關維持 46×28 膠囊形，不被 44px 撐成圓球；用透明外框把點擊範圍擴到 44px 以上 */
+  .sc-page button[role="switch"]:not(.set-tg)::before{content:"";position:absolute;inset:-9px -4px}
 }
 
 /* 說明文字至少 12px：頁首副標、KPI 標籤、各頁的欄位提示與說明 */
@@ -419,7 +421,7 @@ iframe[data-ok]+.ifr-sk{display:none}
 .su-chip{display:inline-flex;align-items:center;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in oklab,var(--u) 16%,var(--card));color:var(--ink);border:1px solid color-mix(in oklab,var(--u) 55%,transparent);white-space:nowrap}
 /* 難度：固定六格等寬（沒有 APPEND 的留空位），桌機表頭標出每一格是哪個難度 */
 .sd-cell{flex:none;width:28px;box-sizing:border-box;text-align:center;font-size:12px;font-weight:800;padding:2px 0;border-radius:var(--r-sm);font-family:var(--font-num);font-variant-numeric:tabular-nums}
-.sd-head{display:flex;gap:3px}
+.sd-head{display:flex;align-items:center;gap:3px}
 .sd-head b,.sd-head button{flex:none;width:28px;text-align:center;font-weight:800}
 /* 表頭 MA／AP 可以點：依該欄排序（↓ 高→低、↑ 低→高） */
 .sd-head button{padding:0;border:0;border-radius:var(--r-xs);background:none;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;white-space:nowrap;text-decoration:underline dotted;text-underline-offset:3px}

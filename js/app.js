@@ -3833,7 +3833,7 @@ class Component extends DCLogic {
   loadCar() {
     if (this._carMod === true) return Promise.resolve(true);
     if (this._carMod) return this._carMod;
-    this._carMod = import('./js/car.min.js?v=35ed3c5b75').then(m => { Object.assign(this, m.carMembers.call(this)); this._carMod = true; this.setState({ carMod: true, carModErr: '' }); return true; })
+    this._carMod = import('./js/car.min.js?v=5732e7ac76').then(m => { Object.assign(this, m.carMembers.call(this)); this._carMod = true; this.setState({ carMod: true, carModErr: '' }); return true; })
       .catch(() => { this._carMod = null; this.setState({ carModErr: '車隊程式載入失敗，請檢查網路後按「重試」。' }); return false; });
     return this._carMod;
   }
@@ -10522,7 +10522,7 @@ class Component extends DCLogic {
       threeCol: s.mobile ? '1fr' : 'repeat(3,1fr)',
       ...(this.pgCalcVals ? this.pgCalcVals(s, { boostTable, calcFields, calcInputTitle, chip, effRows, effSortChips, epR, formulaNote, formulaText, modeLabels, moyuFHint, moyuFMode, moyuFilterChips, moyuRows, moyuScopeChips, moyuSort, moyuSortChips, moyuUnit, pl, planDays, planDaysNote, resultLabel, resultStats, resultSub, resultValue, seg, song }) : {}),   // 計算中心（page=calc）：js/pg-calc.js（進頁才載）
       gachaCols: s.mobile ? '1fr' : '108px minmax(0,1.5fr) 92px minmax(0,1fr) minmax(0,.9fr)',
-      songCols: s.mobile ? '1fr' : '128px minmax(0,1.6fr) minmax(0,1fr) minmax(176px,auto)',   // 第一欄要放兩顆 36px 按鈕＋#id；難度欄放得下含 APPEND 的五顆徽章
+      songCols: s.mobile ? '1fr' : '128px minmax(0,1.6fr) minmax(0,1fr) 236px',   // 第一欄要放兩顆 36px 按鈕＋#id；難度欄放得下含 APPEND 的五顆徽章
       rankCols: s.page === 'rank' && s.rankTab === 'border' ? (s.mobile ? '64px minmax(0,1fr) 84px' : '84px minmax(0,1fr) 140px') : s.mobile ? '30px minmax(0,1fr) max-content' : this.SRV === 'jp' ? '58px minmax(0,1fr) 122px 96px' : '58px minmax(0,1fr) 122px 96px 92px 104px',   // 手機：名字欄實測只剩兩三個字，其餘欄能縮就縮
       rowGap: s.mobile ? '4px' : '12px',
       rowPad: s.mobile ? '13px 15px' : '11px 16px',

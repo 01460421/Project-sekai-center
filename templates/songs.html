@@ -61,8 +61,8 @@
       <div role="rowgroup">
       <sc-if value="{{ isMobile }}"><div role="row" class="sr-only"><span role="columnheader">ID</span><span role="columnheader">曲名</span><span role="columnheader">團體</span><span role="columnheader">難度</span></div></sc-if>
       <sc-if value="{{ isDesktop }}">
-        <div role="row" style="display:grid;grid-template-columns:{{ songCols }};gap:12px;padding:11px 16px;background:var(--card-2);font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.7px">
-          <span role="columnheader">ID</span><span role="columnheader">曲名</span><span role="columnheader">團體</span><span role="columnheader" aria-label="難度" class="sd-head"><b>EA</b><b>NO</b><b>HA</b><b>EX</b><button type="button" onClick="{{ onSongSortCol }}" data-v="master" aria-pressed="{{ maSortOn }}" title="依 MASTER 等級排序（再點一次反轉）">MA{{ maSortMark }}</button><button type="button" onClick="{{ onSongSortCol }}" data-v="append" aria-pressed="{{ apSortOn }}" title="依 APPEND 等級排序（再點一次反轉）">AP{{ apSortMark }}</button></span>
+        <div role="row" style="display:grid;grid-template-columns:{{ songCols }};gap:{{ rowGap }};padding:{{ rowPad }};align-items:center;background:var(--card-2);font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.7px">
+          <span role="columnheader">ID</span><span role="columnheader">曲名</span><span role="columnheader">團體</span><span role="columnheader" aria-label="難度" class="sd-head"><b>EA</b><b>NO</b><b>HA</b><b>EX</b><button type="button" onClick="{{ onSongSortCol }}" class="sd-hb" data-v="master" aria-pressed="{{ maSortOn }}" title="依 MASTER 等級排序（再點一次反轉）">MA{{ maSortMark }}</button><button type="button" onClick="{{ onSongSortCol }}" class="sd-hb" data-v="append" aria-pressed="{{ apSortOn }}" title="依 APPEND 等級排序（再點一次反轉）">AP{{ apSortMark }}</button></span>
         </div>
       </sc-if>
       </div>

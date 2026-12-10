@@ -1557,7 +1557,7 @@ export function carMembers() {
     inp.value = ''; this.carSeiEdSet({ notify_targets: lst });
   },
 
-  carSeiSw(on) { return { on: on ? 'true' : 'false', swBg: on ? 'var(--ink-grad)' : 'var(--card-2)', swBd: on ? 'transparent' : 'var(--border)', swL: on ? '20px' : '2px', swK: on ? '#fff' : 'var(--text-3)' }; },
+  carSeiSw(on) { return { on: on ? 'true' : 'false', swBg: on ? 'var(--accent-solid,var(--accent))' : 'var(--card-2)', swBd: on ? 'transparent' : 'var(--border)', swL: on ? '20px' : '2px', swK: on ? '#fff' : 'var(--text-3)' }; },
 
   carStSpvVals(c) {
     const ed = this.carSeiEdCur(), pid = ed ? ed.pid : '', p = this.carStSeiFind(pid) || {};
@@ -2941,7 +2941,7 @@ export function carMembers() {
     const chList = a => (Array.isArray(a) ? a : []).filter(x => x && x.id != null).map(x => ({ id: String(x.id), name: String(x.name || '') }));
     const chans = chList(st.channels), vchans = chList(st.vchannels), roles = chList(st.roles);
     const noChTxt = qq ? 'QQ 車隊沒有 Discord 頻道，這項用不到' : '讀不到頻道清單（機器人可能不在這個伺服器）';
-    const sw = on => ({ on: on ? 'true' : 'false', swBg: on ? 'var(--ink-grad)' : 'var(--card-2)', swBd: on ? 'transparent' : 'var(--border)', swL: on ? '20px' : '2px', swK: on ? '#fff' : 'var(--text-3)' });
+    const sw = on => ({ on: on ? 'true' : 'false', swBg: on ? 'var(--accent-solid,var(--accent))' : 'var(--card-2)', swBd: on ? 'transparent' : 'var(--border)', swL: on ? '20px' : '2px', swK: on ? '#fff' : 'var(--text-3)' });
     const TYPES = ['bool', 'select', 'channel1', 'voice1', 'role1', 'channels', 'range', 'note'];
     const row = m => {
       const k = m.key, t = TYPES.indexOf(m.type) >= 0 ? m.type : 'text', v = cur(k);
