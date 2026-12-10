@@ -740,15 +740,16 @@ export function mountChartSim(root, ctx) {
   /* 遊戲配置：數值照遊戲畫面（16:9 舞台，高度＝畫面高）。z＝軌道上的遠近比例（判定線 1、消失點 0），畫面 y 與 z 成正比、x 也乘 z。
      判定線在畫面高 79.1%、軌道頂端貼齊畫面上緣（z＝0.0553）、消失點在上緣外 4.6%；12 軌在判定線上總寬＝畫面高 × 1.399（16:9 時約畫面寬 78.7%）；
      音符從頂端出現到判定線，z＝1.06^(−45×剩餘比例)，跟落下時間的曲線同一套（社群重現的 pjsekai 引擎量測值）。
-     比 16:9 窄的畫面（直拿手機、平板）垂直位置照舊，只把軌道寬度縮到放得下。 */
-  const GL = { judge: 0.5824, vanish: 1.0926, lane: 0.11660, zFar: Math.pow(1.06, -45), combo: [0.631, 0.0875, 0.14], jdg: 0.0575 };
+     比 16:9 窄的畫面（直拿手機、平板）垂直位置照舊，只把軌道寬度縮到放得下。
+     音符厚＝軌寬 0.6（判定線上約畫面高 7%）；判定帶（自繪）厚約音符 0.93；combo 數字中心在畫面高 43.5%、軌道中心右邊 0.625 個畫面高；判定字中心 61.7%。 */
+  const GL = { judge: 0.5824, vanish: 1.0926, lane: 0.11660, zFar: Math.pow(1.06, -45), combo: [0.625, 0.0652, 0.145], jdg: 0.117 };
   function gameGeom(avail, sa, tabCap) {
     const sh = H, cy = H / 2, judgeY = cy + GL.judge * sh / 2, yv = cy - GL.vanish * sh / 2, zFar = GL.zFar, topY = yv + (judgeY - yv) * zFar;
     const lu = Math.min(GL.lane * sh, avail * .94 / 12, tabCap / 12);
     const cx = sa.l + avail / 2;
     const comboSz = Math.min(GL.combo[2] * sh, W * .09), comboY = cy - GL.combo[1] * sh, comboX = Math.min(cx + GL.combo[0] * sh, W - sa.r - comboSz * 1.1);
     const edge = cx + 6.5 * lu * (comboY - yv) / (judgeY - yv);   // combo 那個高度的軌道右緣（含外框）
-    return { cx, sa, judgeY, topY, lu, zFar, lnz: Math.log(zFar), flat: false, yv, noteH: lu * .5 * S.noteH / 100, game: true, sh,
+    return { cx, sa, judgeY, topY, lu, zFar, lnz: Math.log(zFar), flat: false, yv, noteH: lu * .6 * S.noteH / 100, game: true, sh,
       comboX, comboY, comboSz, comboSide: comboX - comboSz * .9 > edge, jdgY: cy + GL.jdg * sh };
   }
   /* p（0＝判定線、1＝軌道頂端）→ 畫面 y 與水平縮放 */
@@ -831,7 +832,7 @@ export function mountChartSim(root, ctx) {
     else grad('#dfe7f5', '#f6f8fb');
     if (S.bgDim < 100) { c.fillStyle = 'rgba(0,0,0,' + (1 - S.bgDim / 100) + ')'; c.fillRect(0, 0, W, H); }
     /* 軌道：梯形底、軌道線、邊框、判定線 */
-    const p1 = 1, z0 = zOf(-.12), z1 = zOf(p1), y0 = yOf(-.12, z0), y1 = yOf(p1, z1);
+    const p1 = G.game ? 1.11 : 1, z0 = zOf(-.12), z1 = zOf(p1), y0 = yOf(-.12, z0), y1 = yOf(p1, z1);
     const quad = (u0, u1, pa, pb) => { const za = zOf(pa), zb = zOf(pb), ya = yOf(pa, za), yb = yOf(pb, zb); c.beginPath(); c.moveTo(xOf(u0, za), ya); c.lineTo(xOf(u1, za), ya); c.lineTo(xOf(u1, zb), yb); c.lineTo(xOf(u0, zb), yb); c.closePath(); };
     quad(0, 12, -.12, p1); const sg = c.createLinearGradient(0, y1, 0, y0); sg.addColorStop(0, rgba(C.stage, S.stageA / 100 * .35)); sg.addColorStop(.6, rgba(C.stage, S.stageA / 100 * .85)); sg.addColorStop(1, rgba(C.stage, S.stageA / 100));
     c.fillStyle = sg; c.fill();
@@ -842,11 +843,15 @@ export function mountChartSim(root, ctx) {
       for (let l = S.laneEvery; l < 12; l += S.laneEvery) { c.strokeStyle = rgba(C.lane, S.laneA / 100); c.beginPath(); c.moveTo(xOf(l, z0), y0); c.lineTo(xOf(l, z1), y1); c.stroke(); }
       c.restore();
     }
-    if (S.stageEdge && G.game) { for (const [a, b] of [[-.5, 0], [12, 12.5]]) { quad(a, b, -.12, p1); const eg = c.createLinearGradient(0, y1, 0, y0); eg.addColorStop(0, rgba(C.lane, .15)); eg.addColorStop(.7, rgba(C.lane, .55)); eg.addColorStop(1, rgba(C.lane, .75)); c.fillStyle = eg; c.fill(); } }
-    else if (S.stageEdge) { c.lineWidth = 2 * dpr; c.strokeStyle = rgba(C.lane, Math.min(1, S.laneA / 100 + .35)); for (const l of [0, 12]) { c.beginPath(); c.moveTo(xOf(l, z0), y0); c.lineTo(xOf(l, z1), y1); c.stroke(); } }
+    if (S.stageEdge) { c.lineWidth = (G.game ? 1.5 : 2) * dpr; c.strokeStyle = rgba(C.lane, Math.min(1, S.laneA / 100 + .35)); for (const l of [0, 12]) { c.beginPath(); c.moveTo(xOf(l, z0), y0); c.lineTo(xOf(l, z1), y1); c.stroke(); } }
     const jw = 3 * dpr * S.judgeW / 100, jy = G.judgeY;
     c.save(); if (S.judgeGlow) { c.shadowColor = C.judge; c.shadowBlur = 14 * dpr; }
-    c.fillStyle = C.judge; if (G.game) c.fillRect(xOf(0, 1), jy - jw / 2, G.lu * 12, jw); else c.fillRect(xOf(S.mirror ? 12 : 0, 1) - G.lu * .15, jy - jw / 2, G.lu * 12.3, jw); c.restore();
+    if (G.game) {   // 遊戲配置：判定帶＝跟著透視的深色帶（厚約音符高）、外框用判定線顏色、帶內每軌一條分隔線
+      const bh = G.noteH * .47, zy = y => (y - G.yv) / (jy - G.yv), za = zy(jy - bh), zb = zy(jy + bh), X = (u, z) => G.cx + (u - 6) * G.lu * z;
+      c.beginPath(); c.moveTo(X(0, za), jy - bh); c.lineTo(X(12, za), jy - bh); c.lineTo(X(12, zb), jy + bh); c.lineTo(X(0, zb), jy + bh); c.closePath();
+      c.fillStyle = 'rgba(0,0,0,.62)'; c.fill(); c.lineWidth = jw * .8; c.strokeStyle = C.judge; c.stroke(); c.shadowBlur = 0;
+      c.lineWidth = dpr; c.strokeStyle = rgba(C.lane, .55); c.beginPath(); for (let l = 1; l < 12; l++) { c.moveTo(X(l, za), jy - bh); c.lineTo(X(l, zb), jy + bh); } c.stroke();
+    } else { c.fillStyle = C.judge; c.fillRect(xOf(S.mirror ? 12 : 0, 1) - G.lu * .15, jy - jw / 2, G.lu * 12.3, jw); } c.restore();
     if (S.judgeGlow) { const gg = c.createLinearGradient(0, jy - G.lu * .8, 0, jy); gg.addColorStop(0, rgba(C.judge, 0)); gg.addColorStop(1, rgba(C.judge, .16)); c.fillStyle = gg; c.fillRect(xOf(0, 1), jy - G.lu * .8, G.lu * 12, G.lu * .8); }
     dirty.bg = false;
   }
@@ -1054,9 +1059,9 @@ export function mountChartSim(root, ctx) {
     const c = g2, amt = S.fxAmt / 100, y = G.judgeY, lu = G.lu;
     for (let i = st.flash.length - 1; i >= 0; i--) {
       const f = st.flash[i], age = (pn - f.t) / 220; if (age >= 1) { st.flash.splice(i, 1); continue; }
-      const za = 1, zb = zOf(.45), yb = yOf(.45, zb), u0 = S.mirror ? 12 - f.u - f.w : f.u, u1 = u0 + f.w;
+      const za = 1, fp = G.game ? 1 : .45, zb = zOf(fp), yb = yOf(fp, zb), u0 = S.mirror ? 12 - f.u - f.w : f.u, u1 = u0 + f.w;
       const gk = f.col + amt, GC = G.fg || (G.fg = {});   // 漸層每種顏色建一次（換版面才重建），淡出用 globalAlpha
-      let gg = GC[gk]; if (!gg) { gg = GC[gk] = c.createLinearGradient(0, y, 0, yb); gg.addColorStop(0, rgba(f.col, Math.min(1, .32 * amt))); gg.addColorStop(1, rgba(f.col, 0)); }
+      let gg = GC[gk]; if (!gg) { gg = GC[gk] = c.createLinearGradient(0, y, 0, yb); gg.addColorStop(0, rgba(f.col, Math.min(1, .45 * amt))); gg.addColorStop(1, rgba(f.col, G.game ? .25 * amt : 0)); }
       c.globalAlpha = 1 - age; c.fillStyle = gg; c.beginPath(); c.moveTo(G.cx + (u0 - 6) * lu * za, y); c.lineTo(G.cx + (u1 - 6) * lu * za, y); c.lineTo(G.cx + (u1 - 6) * lu * zb, yb); c.lineTo(G.cx + (u0 - 6) * lu * zb, yb); c.closePath(); c.fill();
     }
     c.globalAlpha = 1;
@@ -1090,7 +1095,7 @@ export function mountChartSim(root, ctx) {
       if (G.game) {   // 遊戲配置：combo 在軌道右側、畫面約 41% 高，「COMBO」字在數字上方
         const gs = Math.round(G.comboSz * (1 + k * .12)), wide = G.comboSide, x = wide ? G.comboX : G.cx, y = G.comboY + gs * .36;
         c.textAlign = 'center'; c.font = '800 ' + gs + 'px ' + FONT; c.fillStyle = 'rgba(255,255,255,' + (wide ? .95 : .4) + ')'; c.fillText(String(combo), x, y);
-        c.font = '700 ' + Math.round(gs * .27) + 'px ' + FONT; c.fillStyle = rgba(S.col.judge, wide ? .95 : .45); c.fillText('COMBO', x, y - gs * .86);
+        c.font = '700 ' + Math.round(gs * .21) + 'px ' + FONT; c.fillStyle = rgba(S.col.judge, wide ? .95 : .45); c.fillText('COMBO', x, y - gs * .9);
       } else {
       const cx = G.cx + G.lu * 6 * 1.0 + Math.min(W * .18, G.lu * 3.2), wide = cx + sz * 1.6 < W;
       const x = wide ? cx : G.cx, y = wide ? G.judgeY - (G.judgeY - G.topY) * .45 : G.topY + (G.judgeY - G.topY) * .32;
@@ -1099,17 +1104,17 @@ export function mountChartSim(root, ctx) {
       }
     }
     if (S.score && S.auto) {   // 遊戲配置：分數條在左上
-      const w = G.game ? Math.min(W * .28, 300 * u) : Math.min(W * .5, 420 * u), x = G.game ? 10 * u + G.sa.l : (W - w) / 2, y = 12 * u + G.sa.t, h = 8 * u, f = D.total ? combo / D.total : 0, score = Math.round(1e6 * f);
+      const q = Math.min(H, W * .5625) / 414, w = G.game ? 203 * q : Math.min(W * .5, 420 * u), x = G.game ? 63 * q + G.sa.l : (W - w) / 2, y = G.game ? 21 * q + G.sa.t : 12 * u, h = G.game ? 9 * q : 8 * u, f = D.total ? combo / D.total : 0, score = Math.round(1e6 * f);   // 遊戲配置：位置同遊玩時的 SCORE 條
       c.fillStyle = 'rgba(0,0,0,.45)'; rrect(c, x - 2 * u, y - 2 * u, w + 4 * u, h + 4 * u, 6 * u); c.fill();
       const sk2 = 'sg' + x + S.col.tap + S.col.crit; if (G.sgK !== sk2) { G.sgK = sk2; G.sg = c.createLinearGradient(x, 0, x + w, 0); G.sg.addColorStop(0, S.col.tap); G.sg.addColorStop(1, S.col.crit); } c.fillStyle = G.sg; rrect(c, x, y, Math.max(h, w * f), h, 4 * u); c.fill();
       c.fillStyle = 'rgba(255,255,255,.6)'; for (const m of [.5, .75, .9]) c.fillRect(x + w * m, y - 2 * u, 1.5 * u, h + 4 * u);
-      c.font = '700 ' + Math.round(13 * u) + 'px ' + MONO; c.textAlign = G.game ? 'left' : 'center'; c.fillStyle = '#fff'; tx(c, String(score).padStart(7, '0'), G.game ? x : W / 2, y + h + 17 * u);
+      c.font = '700 ' + Math.round(G.game ? 20 * q : 13 * u) + 'px ' + MONO; c.textAlign = G.game ? 'left' : 'center'; c.fillStyle = '#fff'; tx(c, String(score).padStart(G.game ? 8 : 7, '0'), G.game ? x + 3 * q : W / 2, G.game ? y + 29 * q : y + h + 17 * u);
     }
     if (S.showInfo) {
       const mi = measureAt(now), bpm = D.T.bpmAt(Math.max(0, now)), hs = D.T.hsAt(D.main, now);
       const lines = [fmt(Math.max(0, now)) + ' / ' + fmt(D.last), 'BAR ' + (mi + 1) + ' / ' + D.measures.length, 'BPM ' + Math.round(bpm * 10) / 10 + (Object.keys(D.T.groups).length ? '  HS ×' + (Math.abs(hs) >= 100 ? '∞' : (Math.round(hs * 100) / 100)) : ''), (S.rate !== 1 ? S.rate + '×  ' : '') + (S.mirror ? 'MIRROR  ' : '') + (st.A != null || st.B != null ? 'A-B' + (S.loop ? ' LOOP' : '') : '')];
       c.font = '600 ' + Math.round(11.5 * u) + 'px ' + MONO; c.textAlign = 'right'; c.fillStyle = 'rgba(255,255,255,.82)';
-      const rx = W - 10 * u - G.sa.r, ty = 20 * u + G.sa.t, ly = ty + (G.game && S.score && S.auto ? 42 * u : 0), iy = ty + (st.game ? 66 * u : 0); lines.forEach((t, i) => { if (t) tx(c, t, rx, iy + i * 16 * u); });   // 遊玩中右上角是暫停鈕：資訊往下排
+      const rx = W - 10 * u - G.sa.r, ty = 20 * u + G.sa.t, ly = G.game && S.score && S.auto ? Math.min(H, W * .5625) * .16 + G.sa.t : ty, iy = ty + (st.game ? 66 * u : 0); lines.forEach((t, i) => { if (t) tx(c, t, rx, iy + i * 16 * u); });   // 遊玩中右上角是暫停鈕：資訊往下排
       c.textAlign = 'left'; c.font = '700 ' + Math.round(12.5 * u) + 'px ' + FONT; c.fillStyle = '#fff';
       const room = S.score && S.auto && !G.game ? (W - Math.min(W * .5, 420 * u)) / 2 - 40 * u : W * .35; const tk = st.title + '|' + Math.round(room) + '|' + c.font; if (st.ttlK !== tk) { let ttl = st.title; while (ttl.length > 2 && c.measureText(ttl).width > room) ttl = ttl.slice(0, -2) + '…'; st.ttlK = tk; st.ttl = ttl; } tx(c, st.ttl, 10 * u + G.sa.l, ly);
       c.font = '700 ' + Math.round(10.5 * u) + 'px ' + FONT; c.fillStyle = DIFF_COL[st.diff] || '#b9c2dd'; tx(c, (st.diff ? st.diff.toUpperCase() : 'CUSTOM') + (st.level ? ' ' + st.level : '') + '  ·  ' + D.total + ' NOTES', 10 * u + G.sa.l, ly + 16 * u);
@@ -1258,10 +1263,10 @@ export function mountChartSim(root, ctx) {
 
   /* ---------- 遊玩模式（js/csplay.js，關掉 AUTO 時預先載） ---------- */
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=db797668e5', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=5ca131ae51', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
-    lanesAt, hitFx, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
+    lanesAt, hitFx, rr: rrect, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
     timeAt: ts => st.playing ? clkAt(ts) : st.now, evTime, tx,
     /* 打擊音：AudioBuffer 預先合成好、每種音量一個預建的 GainNode，按下只建一個 BufferSource 立刻播 */
     sound: (k, vol) => { const ac = st.ac || ensureAC(); if (!ac || S.hit === 'off') return; const s = sounds(); const b = s && sndOf(s, k); if (!b) return; const key = k + vol;

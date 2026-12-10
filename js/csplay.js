@@ -101,6 +101,7 @@ function theory(D, team, plan, level) {
   return { score: sc.score, sumW, curve: sc.curve, plan: p2 };
 }
 const RANKS = [[.9, 'S'], [.75, 'A'], [.6, 'B'], [.45, 'C'], [0, 'D']];
+const RCOL = { S: '#ffe46b', A: '#ff8fd8', B: '#6fe0ff', C: '#8fa3ff', D: '#b5b9c8' };
 const rankOf = (score, theo) => { const r = theo > 0 ? score / theo : 0; return RANKS.find(x => r >= x[0])[1]; };
 const F = (s, ...a) => s.replace(/\{(\d)\}/g, (m, i) => a[i]);   // 整句一個字串（js/i18n.js 整句翻）
 const fmtN = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');   // 千分位（不用 toLocaleString：每格都要畫分數）
@@ -152,7 +153,7 @@ function saveImg(E, R) {
   x.fillStyle = 'rgba(255,255,255,.06)'; for (let i = 0; i < 12; i++) x.fillRect(60 + i * 90, 0, 1, 675);
   const F = (w, s) => w + ' ' + s + 'px Archivo,"Noto Sans TC",system-ui,sans-serif';
   x.fillStyle = '#fff'; x.font = F(800, 40); x.fillText(R.title.slice(0, 40), 60, 90); x.font = F(700, 22); x.fillStyle = '#9fb0d0'; x.fillText(R.diff + (R.auto ? ' · AUTO' : ''), 60, 126);
-  x.font = F(900, 150); x.fillStyle = { S: '#ffe46b', A: '#ff8fd8', B: '#6fe0ff', C: '#8fa3ff', D: '#b5b9c8' }[R.rank]; x.textAlign = 'right'; x.fillText(R.rank, 1140, 170); x.textAlign = 'left';
+  x.font = F(900, 150); x.fillStyle = RCOL[R.rank]; x.textAlign = 'right'; x.fillText(R.rank, 1140, 170); x.textAlign = 'left';
   x.font = F(700, 22); x.fillStyle = '#9fb0d0'; x.fillText('SCORE', 60, 220); x.font = F(900, 84); x.fillStyle = '#fff'; x.fillText(fmtN(R.score), 60, 300);
   const badge = R.failed ? 'LIVE FAILED' : n.miss + n.bad + n.good === 0 ? (n.great === 0 ? 'ALL PERFECT' : 'FULL COMBO') : ''; if (badge) { x.font = F(900, 30); x.fillStyle = '#ffe46b'; x.fillText(badge, 60, 345); }
   x.font = F(800, 26); GRADES.forEach((gr, i) => { x.fillStyle = GCOL[gr]; x.fillText(GNAME[gr], 60 + (i % 3) * 230, 410 + Math.floor(i / 3) * 44); x.fillStyle = '#fff'; x.fillText(String(n[gr]), 210 + (i % 3) * 230, 410 + Math.floor(i / 3) * 44); });
@@ -211,7 +212,7 @@ export function createGame(E) {
     const k = jpx + '|' + cpx; if (HUDC.k === k) return HUDC; HUDC.k = k;
     HUDC.j = {}; for (const g of GRADES) HUDC.j[g] = sprite(GNAME[g], jpx, JCOL[g], JFONT);
     HUDC.fs = { FAST: sprite('FAST', Math.round(jpx * .36), JCOL.FAST, JFONT), SLOW: sprite('SLOW', Math.round(jpx * .36), JCOL.SLOW, JFONT) };
-    HUDC.d = {}; for (const st0 in CCOL) { HUDC.d[st0] = []; for (let i = 0; i < 10; i++) HUDC.d[st0].push(sprite(String(i), cpx, CCOL[st0], CFONT)); HUDC['lab' + st0] = sprite('COMBO', Math.round(cpx * .3), CCOL[st0], JFONT); }
+    HUDC.d = {}; for (const st0 in CCOL) { HUDC.d[st0] = []; for (let i = 0; i < 10; i++) HUDC.d[st0].push(sprite(String(i), cpx, CCOL[st0], CFONT)); HUDC['lab' + st0] = sprite('COMBO', Math.round(cpx * .22), CCOL[st0], JFONT); }
     return HUDC;
   }
   const S = () => E.S;
@@ -508,7 +509,7 @@ export function createGame(E) {
       if (age < 620) {
         const sp = H.j[jfx.g], k = still ? 1 : age < 120 ? (jfx.light ? .93 + .07 * easeOutBack(age / 120) : .55 + .45 * easeOutBack(age / 120)) : 1;
         const a = age < 360 ? 1 : 1 - (age - 360) / 260, rise = still ? 0 : Math.max(0, age - 220) / 400 * jpx * .45;
-        const y = G.judgeY - (G.judgeY - G.topY) * S().jdgY / 100 - rise;
+        const y = (G.game ? G.jdgY + (G.judgeY - G.topY) * .3 : G.judgeY) - (G.judgeY - G.topY) * S().jdgY / 100 - rise;   // 遊戲配置：預設（30%）在畫面高 61.7%
         c.globalAlpha = Math.max(0, a); c.drawImage(sp.cv, G.cx - sp.w * k / 2, y - sp.h * k / 2, sp.w * k, sp.h * k);
         if (jfx.early) { const f = H.fs[jfx.early]; c.drawImage(f.cv, G.cx - f.w / 2, y + sp.h * .38, f.w, f.h); }
         c.globalAlpha = 1;
@@ -519,9 +520,9 @@ export function createGame(E) {
     const comboAt = (n, stK, alpha, scale, dy) => {
       const ds = String(n).split('').map(ch => H.d[stK][+ch]), adv = ds[0].adv * .98, tw = adv * ds.length, lab = H['lab' + stK];
       const room = G.game ? G.comboX : G.cx + G.lu * 6 + cpx * .5 + tw / 2;   // 遊戲配置：combo 中心照遊戲（軌道右側、畫面約 41% 高）
-      const x = S().comboPos === 'center' || (G.game && !G.comboSide) || room + tw / 2 > W - (G.sa ? G.sa.r : 0) - 8 * dpr ? G.cx : room, y = (G.game ? G.comboY + cpx * .3 : G.topY + (G.judgeY - G.topY) * .42) + dy;
+      const x = S().comboPos === 'center' || (G.game && !G.comboSide) || room + tw / 2 > W - (G.sa ? G.sa.r : 0) - 8 * dpr ? G.cx : room, y = (G.game ? G.comboY : G.topY + (G.judgeY - G.topY) * .42) + dy;
       c.globalAlpha = alpha;
-      c.drawImage(lab.cv, x - lab.w / 2, y - cpx * .78 - lab.h / 2, lab.w, lab.h);
+      c.drawImage(lab.cv, x - lab.w / 2, y - cpx * (G.game ? .61 : .78) - lab.h / 2, lab.w, lab.h);
       ds.forEach((d, i) => { const cx0 = x - tw / 2 + adv * (i + .5); c.drawImage(d.cv, cx0 - d.w * scale / 2, y - d.h * scale / 2, d.w * scale, d.h * scale); });
       c.globalAlpha = 1; return { x, y };
     };
@@ -541,23 +542,29 @@ export function createGame(E) {
       if (n >= 1) { c.globalAlpha = 1 - f * .6; c.font = '900 ' + sz + 'px Archivo,system-ui,sans-serif'; c.lineWidth = sz * .06; c.strokeStyle = 'rgba(0,0,0,.6)';
         const y = G.topY + (G.judgeY - G.topY) * .55; c.strokeText(String(n), G.cx, y); c.fillStyle = '#fff'; c.fillText(String(n), G.cx, y); c.globalAlpha = 1; }
     }
-    /* 上方：分數、準確率、血量；左上：技能發動與剩餘時間 */
-    const sa = G.sa || { t: 0, l: 0 }, ty = 22 * dpr + sa.t, now = st.now;
-    /* 版面比照玩家熟悉的位置：分數在左上、血量在上方中央、暫停在右上、combo 在軌道右側 */
-    const lx = 10 * dpr + (sa.l || 0); c.textAlign = 'left';
-    c.font = '800 ' + Math.round(20 * dpr) + 'px "JetBrains Mono",ui-monospace,monospace'; c.fillStyle = '#fff'; if (HUDC.sv !== sc.score) { HUDC.sv = sc.score; HUDC.st = fmtN(sc.score); } E.tx(c, HUDC.st, lx, ty + 34 * dpr);
-    const sw = 150 * dpr, sf = theo && theo.score ? Math.min(1, sc.score / theo.score) : 0;
-    if (HUDC.sk !== lx + '|' + sw) { HUDC.sk = lx + '|' + sw; HUDC.sg = c.createLinearGradient(lx, 0, lx + sw, 0); HUDC.sg.addColorStop(0, '#6fe0ff'); HUDC.sg.addColorStop(1, '#ffd84a'); }
-    c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(lx, ty + 41 * dpr, sw, 5 * dpr); c.fillStyle = HUDC.sg; c.fillRect(lx, ty + 41 * dpr, sw * sf, 5 * dpr);
-    c.font = '700 ' + Math.round(11 * dpr) + 'px "JetBrains Mono",ui-monospace,monospace'; c.fillStyle = 'rgba(255,255,255,.75)'; E.tx(c, acc().toFixed(2) + '%', lx + sw + 6 * dpr, ty + 46 * dpr);
-    c.textAlign = 'center';
-    const bw = Math.min(W * .3, 220 * dpr), bx = G.game ? W - (sa.r || 0) - 64 * dpr - bw : W / 2 - bw / 2, by = G.game ? ty - 8 * dpr : ty + 22 * dpr, f = Math.min(1, hp / HP0);   // 遊戲配置：血量在右上、暫停鈕左邊
-    c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(bx, by, bw, 6 * dpr); c.fillStyle = f > .3 ? '#5be38b' : '#ff5a7a'; c.fillRect(bx, by, bw * f, 6 * dpr);
-    if (hp > HP0) { c.fillStyle = '#9ff6ff'; c.fillRect(bx, by, bw * Math.min(1, (hp - HP0) / HP0), 6 * dpr); }
-    c.font = '600 ' + Math.round(9.5 * dpr) + 'px system-ui,sans-serif'; c.fillStyle = 'rgba(255,255,255,.7)'; E.tx(c, 'HP ' + Math.max(0, Math.round(hp)) + (S().noDie ? ' · 不死' : ''), bx + bw / 2, by + 17 * dpr);
+    /* 上方 HUD：位置與大小量自遊戲畫面（k＝畫面高 414 時的 1px，窄螢幕改照寬 16:9 算），圖形自己畫。
+       左上：評級框、SCORE 條（C／B／A／S 刻度在理論分 45／60／75／90%）、8 位數分數、這一下加的分、準確率；右上：LIFE 條與數字（暫停鈕在最右，CSS 同比例） */
+    const sa = G.sa || {}, now = st.now, k = Math.min(E.H(), W * .5625) / 414, L = sa.l || 0, T = sa.t || 0, R = W - (sa.r || 0), bg = 'rgba(128,134,178,.55)';
+    const P = (x, y, w, h, col, r) => { E.rr(c, L + x * k, T + y * k, w * k, h * k, (r || h / 2) * k); c.fillStyle = col; c.fill(); }, fnt = (w, px, f) => c.font = w + ' ' + Math.round(px * k) + 'px ' + (f || 'Archivo,system-ui,sans-serif');
+    const sf = theo && theo.score ? Math.min(1, sc.score / theo.score) : 0, rk = RANKS.find(x => sf >= x[0])[1];
+    if (HUDC.sv !== sc.score) { HUDC.dv = sc.score - (HUDC.sv || 0); HUDC.dt = pn; HUDC.sv = sc.score; HUDC.st = String(Math.round(sc.score)).padStart(8, '0'); }
+    P(16, 0, 40, 54, bg, 3); P(56, 15, 215, 20, bg); P(62, 7, 45, 12, bg); P(63, 21, 203, 9, 'rgba(0,0,0,.5)');
+    if (HUDC.sk !== L + '|' + k) { HUDC.sk = L + '|' + k; HUDC.sg = c.createLinearGradient(L + 63 * k, 0, L + 266 * k, 0); HUDC.sg.addColorStop(0, '#6fe0ff'); HUDC.sg.addColorStop(1, '#ffd84a'); }
+    if (sf > 0) P(63, 21, Math.max(9, 203 * sf), 9, HUDC.sg);
+    c.textAlign = 'center'; fnt(900, 40); c.fillStyle = RCOL[rk]; E.tx(c, rk, L + 36 * k, T + 37 * k); fnt(800, 6); c.fillStyle = 'rgba(255,255,255,.7)'; E.tx(c, 'RANK', L + 36 * k, T + 49 * k);
+    fnt(800, 7); RANKS.slice(0, 4).forEach(([f, r]) => { const x = L + (63 + 203 * f) * k; c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(x - .75 * k, T + 10 * k, 1.5 * k, 20 * k); c.beginPath(); c.arc(x, T + 7 * k, 5.5 * k, 0, 7); c.fillStyle = sf >= f ? RCOL[r] : '#3a4262'; c.fill(); c.fillStyle = sf >= f ? '#141a33' : '#fff'; E.tx(c, r, x, T + 9.5 * k); });
+    c.textAlign = 'left'; fnt(800, 8); c.fillStyle = '#fff'; E.tx(c, 'SCORE', L + 66 * k, T + 16.5 * k); E.tx(c, 'LIFE', R - 153 * k, T + 16.5 * k);
+    fnt(800, 20, '"JetBrains Mono",ui-monospace,monospace'); E.tx(c, HUDC.st, L + 66 * k, T + 50 * k);
+    if (HUDC.dv > 0 && pn - HUDC.dt < 700) { fnt(800, 11); E.tx(c, '+' + Math.round(HUDC.dv), L + 175 * k, T + 51 * k); }
+    c.textAlign = 'right'; fnt(700, 9, '"JetBrains Mono",ui-monospace,monospace'); c.fillStyle = 'rgba(255,255,255,.7)'; E.tx(c, acc().toFixed(2) + '%', L + 271 * k, T + 50 * k);
+    const f = Math.min(1, hp / HP0), hc = f > .3 ? '#5be38b' : '#ff5a7a', Lx = R - L;   // 右上：用 R 換算（P 的 x 以左邊為準，所以減掉 L）
+    P(Lx / k - 177, 15, 133, 21, bg); P(Lx / k - 157, 7, 32, 12, bg); P(Lx / k - 157, 22, 101, 6.5, 'rgba(0,0,0,.5)');
+    if (f > 0) P(Lx / k - 157, 22, Math.max(6.5, 101 * f), 6.5, hc); if (hp > HP0) P(Lx / k - 157, 22, 101 * Math.min(1, (hp - HP0) / HP0), 6.5, '#9ff6ff');
+    { const x = R - 164.5 * k, y = T + 25.5 * k, r = 5.5 * k; c.beginPath(); c.moveTo(x, y + r); c.bezierCurveTo(x - 1.7 * r, y - .2 * r, x - .8 * r, y - 1.4 * r, x, y - .5 * r); c.bezierCurveTo(x + .8 * r, y - 1.4 * r, x + 1.7 * r, y - .2 * r, x, y + r); c.fillStyle = hc; c.fill(); }
+    c.fillStyle = '#fff'; fnt(800, 13); E.tx(c, Math.max(0, Math.round(hp)) + (S().noDie ? ' · 不死' : ''), R - 57 * k, T + 19 * k);
     const cur = sc.skillAt(now);
     if (cur && cur.fired && S().skillFx) {
-      const left = Math.max(0, cur.t1 - now), x0 = 10 * dpr + (sa.l || 0), y0 = 92 * dpr + sa.t;
+      const left = Math.max(0, cur.t1 - now), x0 = L + 16 * k, y0 = T + 54 * k + 18 * dpr;
       c.textAlign = 'left'; c.font = '800 ' + Math.round(13 * dpr) + 'px system-ui,sans-serif'; c.fillStyle = '#7ff0ff';
       E.tx(c, 'SKILL ' + (cur.i + 1) + ' · ' + (cur.ci === 0 ? 'LEADER' : 'CARD ' + (cur.ci + 1)) + ' +' + cur.v + '%' + (cur.type === 'judge' ? ' · 判定強化' : cur.type === 'heal' ? ' · 回復' : ''), x0, y0);
       c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(x0, y0 + 6 * dpr, 150 * dpr, 4 * dpr); c.fillStyle = '#7ff0ff'; c.fillRect(x0, y0 + 6 * dpr, 150 * dpr * left / SKDUR, 4 * dpr);

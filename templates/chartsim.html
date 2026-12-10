@@ -114,11 +114,12 @@ html.cs-gaming body>*:not(.csg-layer),html.cs-gaming body>*:not(.csg-layer) *{an
 .csg-game,.csg-game *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .csg-game .cs-bar,.csg-game .cs-big,.csg-game .cs-msg,.csg-game .cs-recdot{display:none!important}
 .csg-game .cs-cv{cursor:crosshair}
-.csg-pause{position:absolute;top:calc(8px + var(--sat));right:calc(8px + var(--sar));width:46px;height:46px;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);background:rgba(10,16,36,.55);color:#fff;display:grid;place-items:center;cursor:pointer;z-index:2;--p:0}
+.csg-layer{--q:min(100vh,56.25vw);--pz:max(32px,calc(var(--q)*.075))}
+.csg-pause{position:absolute;top:calc(var(--q)*.023 + var(--sat));right:calc(var(--q)*.041 + var(--sar));width:var(--pz);height:var(--pz);border-radius:50%;border:1.5px solid rgba(255,255,255,.55);background:rgba(10,16,36,.55);color:#fff;display:grid;place-items:center;cursor:pointer;z-index:2;--p:0}
 .csg-pause::after{content:"";position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(#7ff0ff calc(var(--p)*1turn),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));opacity:0}
 .csg-pause.hold::after{opacity:1;animation:csgHold .5s linear forwards}
 @keyframes csgHold{from{background:conic-gradient(#7ff0ff 0turn,transparent 0)}to{background:conic-gradient(#7ff0ff 1turn,transparent 0)}}
-.csg-tip{position:absolute;top:calc(58px + var(--sat));right:calc(4px + var(--sar));width:54px;text-align:center;font:700 11.5px/1.2 system-ui,sans-serif;color:rgba(255,255,255,.65);pointer-events:none;animation:csgFade 4s forwards}
+.csg-tip{position:absolute;top:calc(var(--pz) + var(--q)*.023 + 6px + var(--sat));right:calc(var(--q)*.041 + var(--pz)/2 - 27px + var(--sar));width:54px;text-align:center;font:700 11.5px/1.2 system-ui,sans-serif;color:rgba(255,255,255,.65);pointer-events:none;animation:csgFade 4s forwards}
 @keyframes csgFade{0%,70%{opacity:1}100%{opacity:0}}
 .csg-menu,.csg-res{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:var(--sat) var(--sar) var(--sab) var(--sal);background:rgba(4,8,20,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .csg-menu[hidden],.csg-res[hidden]{display:none}
