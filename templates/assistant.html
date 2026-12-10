@@ -92,7 +92,7 @@
 
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <input type="text" aria-label="問 AI 助手" placeholder="問它任何關於這個站的資料或規劃…" value="{{ admAsk }}" onInput="{{ onField }}" data-k="admAsk" onKeyDown="{{ onAiKey }}" style="flex:1;min-width:200px;padding:11px 15px;border:1.5px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text);font-size:14px;outline:none">
-          <button type="button" onClick="{{ onAiSend }}" style="padding:11px 22px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:13px;font-weight:800;cursor:pointer">送出</button>
+          <button class="ui-btn-p" type="button" onClick="{{ onAiSend }}" style="padding:11px 22px">送出</button>
         </div>
         <div style="font-size:12px;color:var(--bad);margin-top:8px">{{ aiErr }}</div>
       </div>

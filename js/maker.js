@@ -185,7 +185,7 @@ export function makerMembers() {
   scRedraw() { clearTimeout(this._scD); this._scD = setTimeout(() => this.scDraw(), 30); },
   scVals(s) {
     const sc = s.sc || SC_DEF(), L = LBL[sc.lang] || LBL.jp;
-    const chip = on => on ? { bg: 'var(--ink-grad)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card-2)', fg: 'var(--text-2)', bd: 'var(--border)' };
+    const chip = on => on ? { bg: 'var(--cta)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card-2)', fg: 'var(--text-2)', bd: 'var(--border)' };
     const vsNames = []; const db = this._mkDb;
     if (db) { const list = (sc.songId && (db.vTw[sc.songId] || db.vJp[sc.songId])) || []; list.forEach(v => (v.characters || []).forEach(c => { const n = c.characterType === 'game_character' ? chName(c.characterId, sc.lang) : (sc.lang === 'tw' ? (db.ocTw[c.characterId] || db.ocJp[c.characterId]) : (db.ocJp[c.characterId] || db.ocTw[c.characterId])); if (n && !vsNames.includes(n)) vsNames.push(n); })); }
     this.scRedraw();
@@ -464,7 +464,7 @@ export function makerMembers() {
   cpRedraw() { clearTimeout(this._cpD); this._cpD = setTimeout(() => this.cpRender(), 30); },
   cpVals(s) {
     const cp = s.cp || CP_DEF(), C = this._cp;
-    const chip = (on, c) => on ? { bg: c || 'var(--ink-grad)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card-2)', fg: 'var(--text-2)', bd: 'var(--border)' };
+    const chip = (on, c) => on ? { bg: c || 'var(--cta)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card-2)', fg: 'var(--text-2)', bd: 'var(--border)' };
     const song = C.song;
     const key = [cp.mpc, cp.combo, cp.bpm, cp.skill, cp.lang, cp.v, cp.customTitle, C.score ? 1 : 0].join('|');
     if (key !== C.drawKey) { C.drawKey = key; this.cpRedraw(); }

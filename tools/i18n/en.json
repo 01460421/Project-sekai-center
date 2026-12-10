@@ -20077,5 +20077,11 @@
 "修正：歌曲表對齊、設定開關": "Fix: song table alignment and switches",
 "歌曲列表表頭 EA～AP 與難度數字重新對齊": "Song list difficulty headers line up with the cells again",
 "觸控裝置上車隊設定開關不再變成大圓球，改用網站主色": "Car settings switches no longer turn into big circles on touch devices",
-"歌曲列表表頭 EA～AP 與難度數字重新對齊。觸控裝置上車隊設定開關不再變成大圓球，改用網站主色。": "Song list difficulty headers line up with the cells again. Car settings switches no longer turn into big circles on touch devices."
+"歌曲列表表頭 EA～AP 與難度數字重新對齊。觸控裝置上車隊設定開關不再變成大圓球，改用網站主色。": "Song list difficulty headers line up with the cells again. Car settings switches no longer turn into big circles on touch devices.",
+"配色與元件統一": "Consistent colors and controls",
+"開關、勾選框開啟色跟著主題、團體與推角變色": "Switches and checkboxes follow the theme color",
+"登入、送出、儲存等按鈕改用主色，不再深藍": "Primary buttons use the theme color, not dark blue",
+"設定、車隊、計算中心等開關改成同一個大小": "All switches now share one size",
+"小幫手按鈕與對話框改成目前主題的主色": "Assistant button and chat follow the theme color",
+"開關、勾選框開啟色跟著主題、團體與推角變色。登入、送出、儲存等按鈕改用主色，不再深藍。設定、車隊、計算中心等開關改成同一個大小。小幫手按鈕與對話框改成目前主題的主色。": "Switches and checkboxes follow the theme color. Primary buttons use the theme color, not dark blue. All switches now share one size. Assistant button and chat follow the theme color."
 }

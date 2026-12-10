@@ -48,7 +48,7 @@
         </div>
       </div>
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px">
-          <button type="button" onClick="{{ onQzStart }}" style="padding:10px 22px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-xs)">開始（10 題）</button>
+          <button class="ui-btn-p" type="button" onClick="{{ onQzStart }}" style="padding:10px 22px;font-size:14px">開始（10 題）</button>
           <span style="font-size:12px;color:var(--text-2);font-variant-numeric:tabular-nums">{{ qzPoolText }}</span>
           <span style="font-size:12px;color:var(--accent-deep);font-weight:700;font-family:var(--font-num)">{{ qzBestText }}</span>
         </div>
@@ -94,7 +94,7 @@
               <div style="font-size:16px;font-weight:800;color:var(--ink)">{{ qzFbTitle }}</div>
               <div style="font-size:14px;font-weight:800;color:var(--accent-deep);margin-top:6px">{{ qzFbAnswer }}</div>
               <div style="font-size:12px;color:var(--text-3);margin-top:2px">{{ qzFbSub }}</div>
-              <button type="button" onClick="{{ onQzNext }}" style="padding:10px 22px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-xs);margin-top:12px;padding:8px 18px;font-size:13px">下一題 →</button>
+              <button class="ui-btn-p" type="button" onClick="{{ onQzNext }}" style="padding:10px 22px;font-size:14px;margin-top:12px;padding:8px 18px">下一題 →</button>
             </div>
           </div>
         </div>
@@ -128,7 +128,7 @@
         <div style="font-size:32px;font-weight:800;color:var(--accent-deep);font-family:var(--font-num);line-height:1.2">{{ qzResScore }}</div>
         <div style="font-size:13px;color:var(--text-2);margin-top:4px">{{ qzResOk }}　<span class="u-c10">{{ qzResBest }}</span></div>
         <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px">
-          <button type="button" onClick="{{ onQzStart }}" style="padding:10px 22px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-xs)">再玩一局</button>
+          <button class="ui-btn-p" type="button" onClick="{{ onQzStart }}" style="padding:10px 22px;font-size:14px">再玩一局</button>
           <button type="button" onClick="{{ onQzQuit }}" style="padding:9px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer">回到設定</button>
         </div>
       </div>

@@ -35,7 +35,7 @@ export function wzMembers() {
       const fdy = t => { const d = Z8(t); return d.getUTCFullYear() + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };
       const tzN = jp ? '日本時間' : '台服時間';
       const nm = e => (jpName || !e.tw ? e.jp : e.tw);
-      const chip = on => on ? { bg: 'var(--ink-grad)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
+      const chip = on => on ? { bg: 'var(--cta)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
       const evTag = e => (e.fin ? '終章' : '第 ' + e.part + ' 期');
       const wan = v => (v == null ? '—' : (v >= 1e8 ? (v / 1e8).toFixed(2) + ' 億' : Math.round(v / 1e4).toLocaleString() + ' 萬'));
       const charN = c => this.charShort(c) || '#' + c;
