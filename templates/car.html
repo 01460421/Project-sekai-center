@@ -834,7 +834,7 @@
                     </div>
                     <sc-if value="{{ carSeiAddMetaErr }}"><div class="sei-err" style="margin-top:8px">{{ carSeiAddMetaErr }}</div></sc-if>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-                      <button type="button" class="car-btn" onClick="{{ onCarSeiAddGo }}" style="background:var(--ink-grad);color:#fff;border-color:transparent;box-shadow:var(--sh-xs)">{{ carSeiAddGoTxt }}</button>
+                      <button type="button" class="car-btn ui-p" onClick="{{ onCarSeiAddGo }}">{{ carSeiAddGoTxt }}</button>
                       <button type="button" class="car-btn u-b17" onClick="{{ onCarSeiAdd }}">取消</button>
                     </div>
                   </div>
@@ -888,7 +888,7 @@
                         </div>
                       </sc-if>
                       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-                        <button type="button" class="car-btn" onClick="{{ onCarSeiOpen }}" data-pid="{{ p.pid }}" style="background:var(--ink-grad);color:#fff;border-color:transparent;box-shadow:var(--sh-xs)">完整紀錄</button>
+                        <button type="button" class="car-btn ui-p" onClick="{{ onCarSeiOpen }}" data-pid="{{ p.pid }}">完整紀錄</button>
                         <sc-if value="{{ p.admin }}">
                           <button type="button" class="car-btn" onClick="{{ onCarSeiToggle }}" data-pid="{{ p.pid }}">{{ p.togTxt }}</button>
                           <button type="button" class="car-btn" onClick="{{ onCarSeiEd }}" data-pid="{{ p.pid }}">設定與預覽</button>
@@ -976,7 +976,7 @@
                           <div class="sei-f" style="border-color:{{ x.bd }}">
                             <sc-if value="{{ x.isBool }}">
                               <div style="display:flex;align-items:center;gap:10px">
-                                <button type="button" role="switch" aria-checked="{{ x.on }}" aria-label="{{ x.label }}" onClick="{{ onCarSpvBool }}" data-k="{{ x.k }}" style="position:relative;flex:none;width:46px;height:28px;padding:0;border-radius:999px;border:1px solid {{ x.swBd }};background:{{ x.swBg }};cursor:pointer;transition:background .2s"><span style="position:absolute;top:2px;left:{{ x.swL }};width:22px;height:22px;border-radius:999px;background:{{ x.swK }};box-shadow:var(--sh-xs);transition:left .18s ease"></span></button>
+                                <button type="button" class="ui-sw" role="switch" aria-checked="{{ x.on }}" aria-label="{{ x.label }}" onClick="{{ onCarSpvBool }}" data-k="{{ x.k }}"></button>
                                 <span class="sei-fl">{{ x.label }}</span>
                               </div>
                               <span class="sei-def">{{ x.def }}</span>
@@ -1030,7 +1030,7 @@
                       <label class="sei-f"><span class="sei-fl">暱稱（留空＝遊戲名稱）</span><input class="car-in" type="text" maxlength="30" value="{{ carSpvNick }}" placeholder="{{ carSpvNickPh }}" onInput="{{ onCarSpvNick }}" onKeyDown="{{ onCarSpvKey }}" style="background:var(--card);min-height:36px;padding:6px 10px"><sc-if value="{{ carSpvNickErr }}"><span class="sei-err">{{ carSpvNickErr }}</span></sc-if></label>
                       <div class="sei-f">
                         <div style="display:flex;align-items:center;gap:10px">
-                          <button type="button" role="switch" aria-checked="{{ carSpvEn.on }}" aria-label="啟用監控" onClick="{{ onCarSpvBool }}" data-k="enabled" style="position:relative;flex:none;width:46px;height:28px;padding:0;border-radius:999px;border:1px solid {{ carSpvEn.swBd }};background:{{ carSpvEn.swBg }};cursor:pointer;transition:background .2s"><span style="position:absolute;top:2px;left:{{ carSpvEn.swL }};width:22px;height:22px;border-radius:999px;background:{{ carSpvEn.swK }};box-shadow:var(--sh-xs);transition:left .18s ease"></span></button>
+                          <button type="button" class="ui-sw" role="switch" aria-checked="{{ carSpvEn.on }}" aria-label="啟用監控" onClick="{{ onCarSpvBool }}" data-k="enabled"></button>
                           <span class="sei-fl">啟用監控</span>
                         </div>
                         <span class="sei-def">關掉就不追蹤分數、不發警報，紀錄保留。</span>
@@ -1043,7 +1043,7 @@
                   </div>
                   <div class="sei-save">
                     <sc-if value="{{ carSpvMini }}"><div data-sei-mini="1" style="flex:1 1 100%;font-size:12px;font-weight:700;color:var(--text-2);line-height:1.5">{{ carSpvMini }}</div></sc-if>
-                    <button type="button" class="car-btn" onClick="{{ onCarSpvSave }}" disabled="{{ !carSpvSaveOk }}" style="background:var(--ink-grad);color:#fff;border-color:transparent;box-shadow:var(--sh-xs)" style-disabled="opacity:.5;cursor:default">{{ carSpvSaveBtn }}</button>
+                    <button type="button" class="car-btn ui-p" onClick="{{ onCarSpvSave }}" disabled="{{ !carSpvSaveOk }}" style-disabled="opacity:.5;cursor:default">{{ carSpvSaveBtn }}</button>
                     <button type="button" class="car-btn u-b17" onClick="{{ onCarSpvRevert }}" disabled="{{ !carSpvDirty }}" style-disabled="opacity:.5;cursor:default">放棄變更</button>
                     <button type="button" class="car-btn u-b17" onClick="{{ onCarSpvDefaults }}">判定參數還原預設</button>
                   </div>
@@ -1235,7 +1235,7 @@
                   <div style="font-size:16px;font-weight:800;color:var(--ink);margin-bottom:10px">點播</div>
                   <div style="display:flex;gap:8px;flex-wrap:wrap">
                     <input class="car-in" type="text" autocomplete="off" maxlength="300" placeholder="YouTube 網址／播放清單／關鍵字" aria-label="點歌關鍵字或網址" value="{{ carMuQ }}" onInput="{{ onField }}" onKeyDown="{{ onCarMuKey }}" data-k="carMuQ" style="flex:1 1 200px;width:auto;min-width:0">
-                    <button type="button" class="car-btn" onClick="{{ onCarMuSearch }}" style="background:var(--ink-grad);color:#fff;border-color:transparent;box-shadow:var(--sh-xs)">{{ carMuSearchBtn }}</button>
+                    <button type="button" class="car-btn ui-p" onClick="{{ onCarMuSearch }}">{{ carMuSearchBtn }}</button>
                     <sc-if value="{{ carMuAdmin }}"><button type="button" class="car-btn" onClick="{{ onCarMuPlayNow }}">直接播放</button></sc-if>
                   </div>
                   <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-top:8px">{{ carMuTip }}</div>
@@ -1312,7 +1312,7 @@
                 </sc-if>
                 <sc-if value="{{ carBrCanPair }}">
                   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-                    <button type="button" onClick="{{ onCarBrCode }}" disabled="{{ carBrBusy }}" class="car-btn" style="background:var(--ink-grad);color:#fff;border-color:transparent;box-shadow:var(--sh-xs);opacity:{{ carBrOp }}">我是跑者方 · 產生配對碼</button>
+                    <button type="button" onClick="{{ onCarBrCode }}" disabled="{{ carBrBusy }}" class="car-btn ui-p" style="opacity:{{ carBrOp }}">我是跑者方 · 產生配對碼</button>
                   </div>
                   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
                     <input class="car-in" type="text" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="配對碼" placeholder="對方給的 6 碼配對碼" value="{{ carBrJoinVal }}" onInput="{{ onCarBrField }}" onKeyDown="{{ onCarBrKey }}" data-k="join" data-act="join" style="flex:1 1 170px;max-width:260px;text-transform:uppercase;letter-spacing:1.5px">
@@ -1374,7 +1374,7 @@
                 <div style="font-size:13px;color:var(--text-2);line-height:1.8;margin-top:4px;overflow-wrap:anywhere">{{ carBrRoomNow }}</div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
                   <input class="car-in" type="text" inputmode="numeric" maxlength="10" autocomplete="off" aria-label="房號" placeholder="房號（數字）" value="{{ carBrRoomVal }}" onInput="{{ onCarBrField }}" onKeyDown="{{ onCarBrKey }}" data-k="room" data-act="room" style="flex:1 1 120px;max-width:190px">
-                  <button type="button" onClick="{{ onCarBrRoom }}" disabled="{{ carBrBusy }}" class="car-btn" style="background:var(--ink-grad);color:#fff;border-color:transparent;box-shadow:var(--sh-xs);opacity:{{ carBrOp }}">{{ carBrRoomBtn }}</button>
+                  <button type="button" onClick="{{ onCarBrRoom }}" disabled="{{ carBrBusy }}" class="car-btn ui-p" style="opacity:{{ carBrOp }}">{{ carBrRoomBtn }}</button>
                   <button type="button" onClick="{{ onCarBrRoomClose }}" disabled="{{ carBrBusy }}" class="car-btn" style="color:color-mix(in oklab,#d64533 55%,var(--car-fg));opacity:{{ carBrOp }}">關房</button>
                 </div>
                 <sc-if value="{{ carBrRoomRes }}">
@@ -1411,7 +1411,7 @@
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
                   <input class="car-in" type="text" maxlength="20" autocomplete="off" aria-label="時段" placeholder="時段 20-24" value="{{ carBrPxHours }}" onInput="{{ onCarBrField }}" onKeyDown="{{ onCarBrKey }}" data-k="pxHours" data-act="px" style="flex:1 1 110px;max-width:170px">
-                  <button type="button" onClick="{{ onCarBrProxy }}" disabled="{{ carBrBusy }}" class="car-btn" style="background:var(--ink-grad);color:#fff;border-color:transparent;box-shadow:var(--sh-xs);opacity:{{ carBrOp }}">{{ carBrPxBtn }}</button>
+                  <button type="button" onClick="{{ onCarBrProxy }}" disabled="{{ carBrBusy }}" class="car-btn ui-p" style="opacity:{{ carBrOp }}">{{ carBrPxBtn }}</button>
                 </div>
                 <div style="font-size:12px;color:var(--text-3);line-height:1.75;margin-top:10px">給名字跟倍率就能報，不用先加進名冊；同名會共用同一筆臨時資料。直接寫進共用班表，只報已開班的時段，其餘略過。報 S6 要另外填 S6 倍率。</div>
                 <sc-if value="{{ carBrErrPx }}"><div role="alert" style="margin-top:10px;font-size:13px;line-height:1.75;color:var(--text);padding:10px 12px;border-radius:var(--r-md);background:color-mix(in oklab,#e0576a 10%,transparent);border:1px solid color-mix(in oklab,#e0576a 30%,var(--border));white-space:pre-line;overflow-wrap:anywhere">{{ carBrErrPx }}</div></sc-if>
@@ -1527,7 +1527,7 @@
                           <div style="border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;background:var(--card);display:flex;flex-direction:column">
                             <div style="position:relative;aspect-ratio:16/9;background:var(--card-2)">
                               <sc-if value="{{ it.hasThumb }}"><img src="{{ it.thumb }}" alt="{{ it.name }}" loading="lazy" referrerpolicy="no-referrer" style="display:block;width:100%;height:100%;object-fit:cover"></sc-if>
-                              <sc-if value="{{ it.hasTag }}"><span style="position:absolute;left:8px;top:8px;padding:1px 9px;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:11px;font-weight:800">{{ it.tag }}</span></sc-if>
+                              <sc-if value="{{ it.hasTag }}"><span style="position:absolute;left:8px;top:8px;padding:1px 9px;border-radius:999px;background:var(--cta);color:#fff;font-size:11px;font-weight:800">{{ it.tag }}</span></sc-if>
                               <span style="position:absolute;right:8px;top:8px;padding:0 7px;border-radius:999px;background:color-mix(in oklab,var(--card) 88%,transparent);color:var(--text-2);font-size:11px;font-weight:800">{{ it.no }}</span>
                             </div>
                             <div style="padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px">
@@ -1581,7 +1581,7 @@
                         <div style="font-size:12px;font-weight:800;color:var(--text-2);margin:12px 0 6px">連接設定</div>
                         <div style="display:flex;gap:8px;flex-wrap:wrap">
                           <input class="car-in" type="text" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="300" placeholder="貼上試算表網址或 ID" value="{{ carFShId }}" onInput="{{ onCarFShId }}" onKeyDown="{{ onCarFShIdKey }}" aria-label="試算表網址或 ID" style="flex:1 1 220px;min-width:0;min-height:40px">
-                          <button type="button" class="car-btn" onClick="{{ onCarFShSave }}" style="background:var(--ink-grad);color:#fff;border-color:transparent;box-shadow:var(--sh-xs)">儲存</button>
+                          <button type="button" class="car-btn ui-p" onClick="{{ onCarFShSave }}">儲存</button>
                         </div>
                         <sc-if value="{{ carFShNoId }}"><div class="car-note" style="margin-top:6px;color:var(--text-3)">還沒連接試算表：先把試算表共用給下面的服務帳號（編輯者），再貼上網址儲存。</div></sc-if>
                         <div style="margin-top:12px;padding:10px 14px;border-radius:var(--r-md);background:var(--card-2);font-size:12px;color:var(--text-2);line-height:1.85">
@@ -1626,7 +1626,7 @@
                                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b class="u-c11">貼上試算表網址</b><span style="font-size:11px;font-weight:800;color:{{ carFShS3.tagFg }}">{{ carFShS3.tag }}</span></div>
                                 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
                                   <input class="car-in" type="text" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="300" placeholder="貼上試算表網址或 ID" value="{{ carFShId }}" onInput="{{ onCarFShId }}" onKeyDown="{{ onCarFShIdKey }}" aria-label="試算表網址或 ID" style="flex:1 1 220px;min-width:0;min-height:40px">
-                                  <button type="button" class="car-btn" onClick="{{ onCarFShSave }}" style="background:var(--ink-grad);color:#fff;border-color:transparent;box-shadow:var(--sh-xs)">儲存</button>
+                                  <button type="button" class="car-btn ui-p" onClick="{{ onCarFShSave }}">儲存</button>
                                   <sc-if value="{{ carFShHasUrl }}"><a href="{{ carFShUrl }}" target="_blank" rel="noopener noreferrer" class="car-btn" data-sheet-link="1" style="background:var(--card);text-decoration:none;display:inline-flex;align-items:center;line-height:normal">開啟試算表</a></sc-if>
                                 </div>
                                 <div class="car-note" style="margin-top:4px;color:var(--text-3)">直接貼瀏覽器網址列的整條網址就可以。一張試算表只能給一個車隊用；同車隊的幾台車可以共用同一張（各自一個班表分頁）。</div>
@@ -1657,14 +1657,14 @@
                                 <sc-if value="{{ carFShNeed }}">
                                   <div data-sheet-need="1" style="color:var(--text)">{{ carFShNeedTxt }}要以哪邊為準？</div>
                                   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
-                                    <button type="button" class="car-btn" onClick="{{ onCarFSheet }}" data-a="bot" data-sheet-choose="bot" style="background:var(--ink-grad);color:#fff;border-color:transparent;box-shadow:var(--sh-xs)">以機器人為準（先備份表上內容）</button>
+                                    <button type="button" class="car-btn ui-p" onClick="{{ onCarFSheet }}" data-a="bot" data-sheet-choose="bot">以機器人為準（先備份表上內容）</button>
                                     <button type="button" class="car-btn" onClick="{{ onCarFSheet }}" data-a="sheet" data-sheet-choose="sheet">以試算表為準</button>
                                   </div>
                                   <div class="car-note" style="margin-top:4px;color:var(--text-3)">以機器人為準：表上原本的內容會先複製到「備份」分頁，再換成機器人的班表。以試算表為準：表上跟機器人不一樣的格子照表改進機器人，機器人有、表上沒有的班不會被砍。</div>
                                 </sc-if>
                                 <sc-if value="{{ carFShNoNeed }}">
                                   <div class="u-c9">{{ carFShFirstNote }}</div>
-                                  <div style="margin-top:4px"><button type="button" class="car-btn" onClick="{{ onCarFSheet }}" data-a="sync" data-sheet-sync="1" style="background:var(--ink-grad);color:#fff;border-color:transparent;box-shadow:var(--sh-xs)">{{ carFShSyncBtn }}</button></div>
+                                  <div style="margin-top:4px"><button type="button" class="car-btn ui-p" onClick="{{ onCarFSheet }}" data-a="sync" data-sheet-sync="1">{{ carFShSyncBtn }}</button></div>
                                 </sc-if>
                               </div>
                             </li>
@@ -1673,7 +1673,7 @@
                               <div style="flex:1;min-width:0;font-size:13px;line-height:1.75">
                                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b class="u-c11">開啟自動同步</b><span style="font-size:11px;font-weight:800;color:{{ carFShS6.tagFg }}">{{ carFShS6.tag }}</span></div>
                                 <span style="display:inline-flex;align-items:center;gap:9px;min-width:0;margin-top:4px">
-                                  <button type="button" role="switch" aria-checked="{{ carFShAuto.on }}" aria-label="{{ carFShAutoLbl }}" onClick="{{ onCarFSheet }}" data-a="auto" data-sheet-auto="1" style="position:relative;flex:none;width:46px;height:28px;padding:0;border-radius:999px;border:1px solid {{ carFShAuto.swBd }};background:{{ carFShAuto.swBg }};cursor:pointer;transition:background .2s"><span style="position:absolute;top:2px;left:{{ carFShAuto.swL }};width:22px;height:22px;border-radius:999px;background:{{ carFShAuto.swK }};box-shadow:var(--sh-xs);transition:left .18s ease"></span></button>
+                                  <button type="button" class="ui-sw" role="switch" aria-checked="{{ carFShAuto.on }}" aria-label="{{ carFShAutoLbl }}" onClick="{{ onCarFSheet }}" data-a="auto" data-sheet-auto="1"></button>
                                   <span style="font-size:13px;font-weight:700;color:var(--text);min-width:0">{{ carFShAutoLbl }}</span>
                                 </span>
                               </div>
@@ -1822,7 +1822,7 @@
                         <sc-if value="{{ r.hasCarLbl }}"><span style="display:inline-block;margin-top:4px;padding:1px 9px;border-radius:999px;background:color-mix(in oklab,var(--accent) 12%,var(--card));color:var(--accent-deep);font-size:11px;font-weight:800">{{ r.carLbl }}</span></sc-if>
                       </div>
                       <div style="flex:{{ r.cf }};min-width:0;max-width:100%;display:flex;align-items:center;flex-wrap:wrap;gap:6px">
-                        <sc-if value="{{ r.isBool }}"><button type="button" role="switch" aria-checked="{{ r.on }}" aria-label="{{ r.label }}" onClick="{{ onCarFSetBool }}" data-k="{{ r.k }}" style="position:relative;flex:none;width:46px;height:28px;padding:0;border-radius:999px;border:1px solid {{ r.swBd }};background:{{ r.swBg }};cursor:pointer;transition:background .2s"><span style="position:absolute;top:2px;left:{{ r.swL }};width:22px;height:22px;border-radius:999px;background:{{ r.swK }};box-shadow:var(--sh-xs);transition:left .18s ease"></span></button></sc-if>
+                        <sc-if value="{{ r.isBool }}"><button type="button" class="ui-sw" role="switch" aria-checked="{{ r.on }}" aria-label="{{ r.label }}" onClick="{{ onCarFSetBool }}" data-k="{{ r.k }}"></button></sc-if>
                         <sc-if value="{{ r.isSel }}"><select sc-options="{{ r.opts }}" value="{{ r.cur }}" onChange="{{ onCarFSetSel }}" data-k="{{ r.k }}" aria-label="{{ r.label }}" style="max-width:100%;min-width:150px;padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:40px;cursor:pointer;outline:none;font-family:inherit"></select></sc-if>
                         <sc-if value="{{ r.isChan }}">
                           <sc-if value="{{ r.hasCh }}"><select sc-options="{{ r.opts }}" value="{{ r.cur }}" onChange="{{ onCarFSetChan }}" data-k="{{ r.k }}" aria-label="{{ r.label }}" style="max-width:100%;min-width:150px;padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:40px;cursor:pointer;outline:none;font-family:inherit"></select></sc-if>
@@ -1935,7 +1935,7 @@
               <div style="margin-top:10px;padding:10px 13px;border-radius:var(--r-md);border:1px solid color-mix(in oklab,var(--accent) 30%,var(--border));background:color-mix(in oklab,var(--accent) 10%,var(--card))">
                 <div style="font-size:13px;font-weight:800;color:var(--ink);overflow-wrap:anywhere">正在播放：{{ carFSysNowT }}</div>
                 <div style="margin-top:2px;font-size:12px;color:var(--text-2);overflow-wrap:anywhere">{{ carFSysNowSub }}</div>
-                <div style="margin-top:7px;height:4px;border-radius:999px;background:var(--card-2);overflow:hidden"><div style="height:100%;width:{{ carFSysNowW }};background:var(--ink-grad)"></div></div>
+                <div style="margin-top:7px;height:4px;border-radius:999px;background:var(--card-2);overflow:hidden"><div style="height:100%;width:{{ carFSysNowW }};background:var(--accent-solid,var(--accent))"></div></div>
               </div>
             </sc-if>
             <sc-if value="{{ carFSysQQ }}"><div class="car-note" style="margin-top:10px;color:var(--text-3)">{{ carFSysQQNote }}</div></sc-if>
@@ -1945,7 +1945,7 @@
             <div style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:10px">快速指令</div>
             <div style="display:flex;gap:8px">
               <input class="car-in u-fm8" type="text" enterkeyhint="send" autocomplete="off" maxlength="200" placeholder="{{ carFCmdPh }}" value="{{ carFCmd }}" onInput="{{ onField }}" onKeyDown="{{ onCarFCmdKey }}" data-k="carFCmd" aria-label="快速指令">
-              <button type="button" class="car-btn" onClick="{{ onCarFCmdGo }}" style="flex:none;background:var(--ink-grad);color:#fff;border-color:transparent;box-shadow:var(--sh-xs)">{{ carFCmdBtn }}</button>
+              <button type="button" class="car-btn ui-p" onClick="{{ onCarFCmdGo }}" style="flex:none">{{ carFCmdBtn }}</button>
             </div>
             <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
               <sc-for list="{{ carFCmdEx }}" as="x"><button type="button" onClick="{{ onCarFCmdEx }}" data-t="{{ x.t }}" style="padding:4px 11px;border:1px dashed var(--border-2);border-radius:999px;background:transparent;color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap">{{ x.t }}</button></sc-for>
@@ -1959,7 +1959,7 @@
               <sc-if value="{{ carFSysDc }}">
                 <div style="display:flex;gap:8px;margin-bottom:10px">
                   <input class="car-in u-fm8" type="text" enterkeyhint="go" autocomplete="off" maxlength="300" placeholder="貼 YouTube 網址或關鍵字…" value="{{ carFPlay }}" onInput="{{ onField }}" onKeyDown="{{ onCarFPlayKey }}" data-k="carFPlay" aria-label="要播放的網址或關鍵字">
-                  <button type="button" class="car-btn" onClick="{{ onCarFPlayGo }}" style="flex:none;background:var(--ink-grad);color:#fff;border-color:transparent;box-shadow:var(--sh-xs)">播放</button>
+                  <button type="button" class="car-btn ui-p" onClick="{{ onCarFPlayGo }}" style="flex:none">播放</button>
                 </div>
               </sc-if>
               <div style="display:flex;gap:8px;flex-wrap:wrap">

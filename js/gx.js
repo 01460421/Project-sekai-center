@@ -44,10 +44,10 @@ const CSS = `
 .nsw-r{display:flex;align-items:center;gap:10px;min-height:36px;font-size:13px;font-weight:700;color:var(--text);cursor:pointer}
 .nsw-r span{flex:1;min-width:0}.nsw-r small{display:block;font-size:12px;font-weight:500;color:var(--text-3);line-height:1.4;margin-top:1px}.nsw-r{padding:4px 0}
 .nsw-r input{position:absolute;opacity:0;width:1px;height:1px}
-.nsw-r i{position:relative;width:38px;height:22px;flex:none;border-radius:999px;background:var(--border-2,#c7cbd6);transition:background .2s}
-.nsw-r i::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s cubic-bezier(.34,1.4,.44,1)}
+.nsw-r i{position:relative;width:46px;height:28px;flex:none;border-radius:999px;background:var(--border-2,#c7cbd6);transition:background .2s}
+.nsw-r i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s cubic-bezier(.34,1.4,.44,1)}
 .nsw-r input:checked+i{background:var(--accent-solid,var(--accent))}
-.nsw-r input:checked+i::after{transform:translateX(16px)}
+.nsw-r input:checked+i::after{transform:translateX(18px)}
 .nsw-r input:focus-visible+i{outline:2px solid var(--accent);outline-offset:2px}
 :root.sw-no-sv :is(.sv-side,.hd-sv,.sv-entry){display:none!important}
 :root.sw-no-hp :is(.hp-fab,.hp-tip){display:none!important}
@@ -278,7 +278,7 @@ function oshiBtn() {
 }
 function oshiOpen(id) {
   if (!APP) return;
-  import(new URL('/js/oshi.js?v=0b5f805a69', location.origin).href).then(m => m.open(APP, id)).catch(() => {});
+  import(new URL('/js/oshi.js?v=f505fbb938', location.origin).href).then(m => m.open(APP, id)).catch(() => {});
 }
 /* 首頁可註冊區塊：延遲載入的模組呼叫 window.scHomeReg(id, 名稱)，把自己的區塊 id 接在 app.HOME_BLOCKS 後面 ——
    「自訂首頁」的版面清單就會列出它（可排序、可隱藏），renderVals 也會算出 homeOrd[id]／homeShow[id]；
@@ -299,7 +299,7 @@ function oshiHome() {
 function oshiBoot() {
   let s = null; try { s = JSON.parse(localStorage.getItem(OSHI_ALARM_K) || 'null'); } catch (e) {}
   if (s && ((s.tm && s.tm.end) || (s.al && s.al.on) || (s.ev && s.ev.on)))
-    import(new URL('/js/oshi.js?v=0b5f805a69', location.origin).href).then(m => m.resume(APP)).catch(() => {});
+    import(new URL('/js/oshi.js?v=f505fbb938', location.origin).href).then(m => m.resume(APP)).catch(() => {});
 }
 function oshiInit() {
   const css = document.createElement('style'); css.id = 'gx-oshi-css';
@@ -418,7 +418,7 @@ export function boot(app) {
   // 錯誤訊息（講清楚原因＋重試／回報）與離線提示：包住主程式的 _toast，主程式本身不加字
   const em = import(new URL('/js/errmsg.js?v=5baf6c99d4', location.origin).href).then(m => { m.mount(app); return m; });
   em.catch(() => {});
-  later(() => import(new URL('/js/haptics.js?v=1f6bd48210', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 震動回饋：語意化（選取／開關／成功／錯誤…）、節流、設定頁「震動回饋」；app._haptic 改由它接手
+  later(() => import(new URL('/js/haptics.js?v=0de3cb50b2', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 震動回饋：語意化（選取／開關／成功／錯誤…）、節流、設定頁「震動回饋」；app._haptic 改由它接手
   import(new URL('/js/amp.js?v=adccfe8f3a', location.origin).href).then(m => { AMP = m; m.mount(app); if (!swOn('amp')) m.setEnabled(false); }).catch(() => {});
   later(() => import(new URL('/js/gloss.js?v=7c50e4664a', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 術語後面的小問號（點了跳出一句話解釋，不換頁）
   import(new URL('/js/guide.js?v=7fa3529515', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新手導引：卡池「該抽哪個」、角色詳情的推薦卡與劇情入口、首頁「你上次看到這裡」
@@ -459,7 +459,7 @@ export function boot(app) {
   });
   petSync();
   later(() => import(new URL('/js/report.js?v=bae0229f3b', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 站內「回報問題」：表單、診斷資訊收集、後台「使用者回報」分頁
-  later(() => import(new URL('/js/siteann.js?v=c9538b2a79', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 站內公告橫幅（依伺服器、語言）＋後台「站內公告」分頁
+  later(() => import(new URL('/js/siteann.js?v=d9a1467fcb', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 站內公告橫幅（依伺服器、語言）＋後台「站內公告」分頁
   import(new URL('/js/tips.js?v=9448f98102', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新功能小提示（播放器曲庫、劇情閱讀器、練歌房、快速開關旁的小氣泡）＋首頁「這週新功能」卡片
   import(new URL('/js/rate.js?v=8cef6d9b22', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 全站滿意度評分：常來的人才自動問一次（js/overlay.js 排隊、低優先）、快速開關「給網站評分」、後台「滿意度」分頁
   import(new URL('/js/a11y.js?v=606cf0a6a8', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 無障礙：換頁後焦點移到頁名 h1＋aria-live 念頁名、側欄方向鍵移動（一個 Tab 停點）、區塊標題標成第 2 層標題

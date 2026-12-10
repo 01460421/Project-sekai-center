@@ -1261,7 +1261,7 @@ export function hzMembers() {
     if (s.page !== 'haruki') return { hzReady: true };
     const meta = s.hzMeta, cfg = s.hkCfg || {}, tab = this.HZ_TABS[s.hzTab] ? s.hzTab : 'home';
     const tsub = s.hzTrainTab || 'crank', msub = s.hzMysTab || 'res', hsub = s.hzHelpTab || 'guide';
-    const chipOn = on => on ? { bg: 'var(--ink-grad)', fg: '#fff' } : { bg: 'var(--card-2)', fg: 'var(--text-2)' };
+    const chipOn = on => on ? { bg: 'var(--cta)', fg: '#fff' } : { bg: 'var(--card-2)', fg: 'var(--text-2)' };
     /* 五大分頁：每個都附一句「這裡做什麼」，選中的那顆實心 */
     const tabs = [['home', '總覽', '一眼看完'], ['deck', '組卡', '活動最佳隊伍'], ['train', '養成', '等級 · 加成 · 挑戰'], ['mys', 'MySekai', '資源 · 大門 · 唱片'], ['bag', '背包', '名片 · 稱號 · 資源 · 跑榜'], ['help', '說明', '教學與資源']]
       .map(([v, n, d]) => Object.assign({ v, n, d, on: tab === v, sub: tab === v ? 'rgba(255,255,255,.8)' : 'var(--text-3)', bd: tab === v ? 'transparent' : 'var(--border)' }, chipOn(tab === v)));

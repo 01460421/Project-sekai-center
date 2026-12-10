@@ -42,7 +42,7 @@
         <!-- 去掉原本的字（js/stkclean.js 按了才載）：官方貼圖的字是畫死在圖上的，自動找出來挖掉／補掉；不準就用下面的筆刷 -->
         <sc-if value="{{ stkCl.on }}">
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px">
-            <button type="button" onClick="{{ onStkCl }}" data-a="auto" disabled="{{ stkCl.busy }}" style="min-height:40px;padding:9px 20px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-xs)">{{ stkCl.auto }}</button>
+            <button class="ui-btn-p" type="button" onClick="{{ onStkCl }}" data-a="auto" disabled="{{ stkCl.busy }}" style="min-height:40px;padding:9px 20px;font-size:14px">{{ stkCl.auto }}</button>
             <button type="button" onClick="{{ onStkCl }}" data-a="tools" aria-expanded="{{ stkCl.tools }}" style="min-height:40px;padding:8px 16px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer">{{ stkCl.tl }}</button>
           </div>
           <sc-if value="{{ stkCl.tools }}">
@@ -114,7 +114,7 @@
         <div style="font-size:11.5px;color:var(--text-3);line-height:1.6;margin-top:4px">選了規格會自動裁掉透明空白、等比縮進框內並留邊（LINE 長寬湊成偶數）；超過檔案大小上限會提醒。規格以 LINE Creators Market、Discord 的官方說明為準。依官方二次創作規範，遊戲裡的官方圖片（含官方貼圖）只能個人使用，不能上架販售或做成同人作品；LINE 規格是給你自己畫的貼圖用的。</div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
           <!-- 還沒選底圖時停用（以前按了才跳「先選一張底圖」） -->
-          <button type="button" onClick="{{ onStkSave }}" disabled="{{ stkNoBase }}" style="padding:10px 22px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:var(--sh-xs);opacity:{{ stkBtnOp }}">下載 PNG</button>
+          <button class="ui-btn-p" type="button" onClick="{{ onStkSave }}" disabled="{{ stkNoBase }}" style="padding:10px 22px;font-size:14px;opacity:{{ stkBtnOp }}">下載 PNG</button>
           <button type="button" onClick="{{ onStkCopy }}" disabled="{{ stkNoBase }}" style="opacity:{{ stkBtnOp }};padding:9px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer">複製到剪貼簿</button>
         </div>
       </div>

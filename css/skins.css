@@ -294,8 +294,8 @@
 :root.skin-stage .home-quick>button::after{content:'\2197\FE0E';position:absolute;top:13px;right:15px;bottom:auto;left:auto;font:600 16px/1 var(--st-mono);color:var(--text-3);transition:transform .3s cubic-bezier(.34,1.45,.44,1),color .3s}
 :root.skin-stage .home-quick>button:hover::after{transform:translate(3px,-3px);color:var(--sig)}
 :root.skin-stage .home-quick .u-ffc20{font-family:var(--st-disp)!important;font-weight:900!important;font-size:15px!important}
-:root.skin-stage button[style*="background: var(--cta)"],:root.skin-stage button[style*="background: var(--ink-grad)"]{transition:background-color .2s,box-shadow .2s}
-:root.skin-stage button[style*="background: var(--cta)"]:hover,:root.skin-stage button[style*="background: var(--ink-grad)"]:hover{background:var(--sig-btn)!important;color:#fff!important;box-shadow:0 0 0 3px color-mix(in oklab,var(--sig) 30%,transparent),0 10px 26px -12px var(--sig)!important}
+:root.skin-stage button[style*="background: var(--cta)"],:root.skin-stage :is(.ui-btn-p,.ui-p){transition:background-color .2s,box-shadow .2s}
+:root.skin-stage button[style*="background: var(--cta)"]:hover,:root.skin-stage :is(.ui-btn-p,.ui-p):hover{background:var(--sig-btn)!important;color:#fff!important;box-shadow:0 0 0 3px color-mix(in oklab,var(--sig) 30%,transparent),0 10px 26px -12px var(--sig)!important}
 :root.skin-stage .subtab{font-family:var(--st-mono);font-size:12px!important;letter-spacing:.01em}
 :root.skin-stage .subtab:is([aria-selected="true"],[aria-current="page"]){background:var(--ink)!important;color:var(--card)!important;border-color:var(--ink)!important}
 :root.skin-stage .subtab:is([aria-selected="true"],[aria-current="page"])::before{background:var(--ink)!important;box-shadow:none!important}
@@ -381,8 +381,8 @@
 :root.skin-sekai .side-nav :is(button,a:where([data-p]))[aria-current="page"]>span:first-child{background:var(--sk-mark)!important}
 :root.skin-sekai .subtab:is([aria-selected="true"],[aria-current="page"]){background:var(--sk-tab-on-bg)!important;color:var(--sk-tab-on-fg)!important;border-color:var(--sk-tab-on-bg)!important}
 :root.skin-sekai .subtab:is([aria-selected="true"],[aria-current="page"])::before{background:var(--sk-tab-on-bg)!important;box-shadow:none!important}
-:root.skin-sekai button[style*="background: var(--cta)"],:root.skin-sekai button[style*="background: var(--ink-grad)"]{transition:background-color .2s,box-shadow .2s,transform .2s}
-:root.skin-sekai button[style*="background: var(--cta)"]:hover,:root.skin-sekai button[style*="background: var(--ink-grad)"]:hover{background:var(--sk-btn)!important;color:#fff!important}
+:root.skin-sekai button[style*="background: var(--cta)"],:root.skin-sekai :is(.ui-btn-p,.ui-p){transition:background-color .2s,box-shadow .2s,transform .2s}
+:root.skin-sekai button[style*="background: var(--cta)"]:hover,:root.skin-sekai :is(.ui-btn-p,.ui-p):hover{background:var(--sk-btn)!important;color:#fff!important}
 :root.skin-sekai .empty.loading::before{background:conic-gradient(from 0deg,transparent,var(--sk-mark) 82%,transparent)}
 :root.skin-sekai .lit-off:not(.st-on){opacity:.5}
 :root.skin-sekai .lit-off:not(.st-on):hover{opacity:.8}

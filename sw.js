@@ -17,7 +17,7 @@
    v3：音檔先查離線下載（OFFLINE，js/offline.js）再查 AUDIO；v2 快取搬進 v3。 */
 const VER = 'v3';
 /* 殼層雜湊（tools/stamp-assets.py 寫入）：程式一換 sw.js 就變 → 裝新 SW → 頁面提示有新版本（js/swup.js） */
-const BUILD = 'c7f7b3f8c2';
+const BUILD = '57d46da638';
 self.SEKAI_BUILD = BUILD;
 const STATIC_MAX = 160;   // 保險絲：同時最多留這麼多個資產
 const PAGES = 'pages-' + VER, STATIC = 'static-' + VER;

@@ -264,7 +264,7 @@ function onToast(msg) {
 /* ---------- 設定頁：「外觀」區塊最後一列「震動回饋：關／輕／標準」 ---------- */
 const CSS = '.hap-seg{grid-template-columns:repeat(3,1fr);margin-bottom:0}'
   + '.hap-seg button{background:transparent;color:var(--text-2);box-shadow:none}'
-  + '.hap-seg button[aria-checked="true"]{background:var(--ink-grad);color:#fff;box-shadow:0 4px 14px -6px color-mix(in oklab,var(--accent) 70%,transparent)}'
+  + '.hap-seg button[aria-checked="true"]{background:var(--cta);color:#fff;box-shadow:0 4px 14px -6px color-mix(in oklab,var(--accent) 70%,transparent)}'
   + '.hap-seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}';
 function css() { if (document.getElementById('hap-css')) return; const s = document.createElement('style'); s.id = 'hap-css'; s.textContent = CSS; document.head.appendChild(s); }
 const OPTS = [[0, '關'], [1, '輕'], [2, '標準']];
