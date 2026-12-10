@@ -77,7 +77,7 @@ export function recapMembers() {
       const DB = jp ? this._rcTwDB || null : (typeof BORDERS_DB !== 'undefined') ? BORDERS_DB : null;
       const ei = jp ? this._rcTwEi || [] : this.eiRows ? this.eiRows() : [];
       const nameOf = i => { const e = ei.find(x => x.id === i) || (DB && (DB.events || []).find(x => +x.id === i)); return e ? e.name : ''; };
-      const chipSt = on => on ? { bg: 'var(--ink-grad)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
+      const chipSt = on => on ? { bg: 'var(--cta)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
       // 期數清單對照活動列表補上中間缺的期數（例：185～187 沒有公用時序），停用並說明，不要讓人以為漏掉了
       const have = new Set(ids), lo = ids.length ? Math.min(...ids) : 0, hi = ids.length ? Math.max(...ids) : 0, nowT = Date.now();
       const gaps = ei.filter(e => e.id > lo && e.id < hi && !have.has(e.id) && e.s <= nowT).map(e => e.id);
@@ -203,7 +203,7 @@ export function recapMembers() {
       if (!out.accHas) return out;
       const taus = D.taus || [0.25, 0.5, 0.75, 0.9];
       const tau = taus.map(String).includes(String(s.accTau)) ? String(s.accTau) : '0.5';
-      const chipSt = on => on ? { bg: 'var(--ink-grad)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
+      const chipSt = on => on ? { bg: 'var(--cta)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
       out.accTaus = taus.map(t => Object.assign({ v: String(t), n: '進度 ' + Math.round(t * 100) + '%', on: String(t) === tau }, chipSt(String(t) === tau)));
       const pct = v => v == null ? '—' : (v * 100).toFixed(1) + '%';
       const T = (D.summary.tier || {})[tau] || {}, R = (D.summary.rank || {})[tau] || {};

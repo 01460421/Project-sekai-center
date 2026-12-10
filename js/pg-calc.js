@@ -445,7 +445,7 @@ export function pgCalcMembers() {
         onCalcAdv: e => { const on = e.currentTarget.dataset.v === '1'; this.setState(on ? { calcAdv: true } : { calcAdv: false, ctab: 'ep' }); try { localStorage.setItem('sekai-calc-adv', on ? '1' : '0'); } catch (er) {} },
         calcSrvNote: this.SRV === 'jp' ? '日服模式：曲庫已收錄日服曲（含日服限定曲），分數係數來自日服 music_metas；應援活動、榜線與卡池讀日服資料。' : '',
         ctrlModeChips: [{ v: 'solo', n: '單人' }, { v: 'multi', n: '協力' }].map(m => Object.assign({}, m, chip(this.ctrlModeOf(s) === m.v))),
-        ctrlLowOn: !!+s.ctrlNoLow, ctrlLowV: +s.ctrlNoLow ? 0 : 1, ctrlLowBg: +s.ctrlNoLow ? 'var(--cta)' : 'var(--border-2)', ctrlLowX: +s.ctrlNoLow ? '16px' : '2px',
+        ctrlLowOn: !!+s.ctrlNoLow, ctrlLowV: +s.ctrlNoLow ? 0 : 1,
         ctrlLowText: (+s.ctrlNoLow ? '已排除' : '排除') + '過低分數（50 萬分以下）',
         ctrlLowNote: +s.ctrlNoLow && this._ctrlLowCut ? '有些組合要把分數壓到 50 萬以下才打得出來，實戰很難，已先拿掉；關掉開關就會列出來（排在最後）。' : '好打的方案排前面：先列分數都在 50 萬以上的，再比省體力。',
         resultActOn: s.ctab === 'mult',

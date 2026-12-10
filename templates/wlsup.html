@@ -188,7 +188,7 @@
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 7px 24px">
           <!-- input 用視覺隱藏（不是 display:none），鍵盤才 Tab 得到 -->
-          <label class="wls-file" style="position:relative;display:inline-flex;align-items:center;min-height:36px;padding:7px 16px;border:none;border-radius:999px;background:var(--ink-grad);color:#fff;font-size:12px;font-weight:800;cursor:pointer">
+          <label class="wls-file" style="position:relative;display:inline-flex;align-items:center;min-height:36px;padding:7px 16px;border:none;border-radius:999px;background:var(--cta);color:#fff;font-size:12px;font-weight:800;cursor:pointer">
             {{ wlsShotBtn }}
             <input type="file" accept="image/*" multiple="multiple" onChange="{{ onWlsShot }}" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">
           </label>
@@ -200,7 +200,7 @@
         <sc-if value="{{ wlsBusy }}">
           <div style="margin:0 0 8px 24px">
             <div style="height:6px;border-radius:999px;background:var(--card-2);overflow:hidden">
-              <div style="height:100%;width:{{ wlsProgPct }}%;border-radius:999px;background:var(--ink-grad);transition:width .4s ease"></div>
+              <div style="height:100%;width:{{ wlsProgPct }}%;border-radius:999px;background:var(--accent-solid,var(--accent));transition:width .4s ease"></div>
             </div>
             <div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--text-3);margin-top:4px">
               <span>{{ wlsProgLabel }}</span>

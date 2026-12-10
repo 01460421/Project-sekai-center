@@ -37,7 +37,7 @@ function draw() {
 .aa textarea,.aa input[type=text],.aa input[type=datetime-local],.aa select{font:inherit;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);min-height:38px;max-width:100%;box-sizing:border-box}
 .aa textarea{min-height:64px;resize:vertical}.aa .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.aa .row b{font-size:12px;color:var(--text-2);min-width:4em}
 .aa-ck{display:inline-flex;align-items:center;gap:5px;min-height:36px;cursor:pointer}.aa button{font:inherit;font-size:12px;font-weight:800;padding:8px 14px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text-2);cursor:pointer;min-height:36px}
-.aa button.p{background:var(--ink-grad);border:0;color:#fff}.aa button.d{color:var(--bad)}
+.aa button.p{background:var(--cta);border:0;color:#fff}.aa button.d{color:var(--bad)}
 .aa ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.aa li{padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card)}
 .aa li .t{font-weight:700;color:var(--ink);overflow-wrap:anywhere}.aa li .m{font-size:12px;color:var(--text-3);margin:3px 0 7px}.aa li .st{font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px;background:var(--card-2);margin-right:6px}
 </style><div class="aa">
