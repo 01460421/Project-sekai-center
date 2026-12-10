@@ -88,7 +88,18 @@
   }
   window.__PH = PH; window.__imgPh = ph;
   try { st.textContent += 'img.img-ph{object-fit:contain!important;object-position:center!important;filter:none!important}'; } catch (e) {}
-  function miss(t) { ph(t); }
+  /* 日服桶與兩層鏡像都沒有：換另一個伺服器的桶從頭再試一次（台服獨佔曲封面只在台服桶，例：798～801 華立聯動曲），兩邊都沒有才放佔位圖 */
+  function other(t) {
+    if (!t || t.tagName !== 'IMG' || t.getAttribute('data-sb-x')) return false;
+    var o = t.getAttribute('data-sb-fb') || '';
+    var n = o.indexOf(FROMS[0]) === 0 ? FROMS[1] + o.slice(FROMS[0].length) : o.indexOf(FROMS[1]) === 0 ? FROMS[0] + o.slice(FROMS[1].length) : '';
+    if (!n) return false;
+    t.setAttribute('data-sb-x', '1'); t.removeAttribute('data-sb-fb'); t.classList.remove('sb-miss');
+    t.setAttribute('src', down() ? (alt(n) || n) : n);
+    if (down()) t.setAttribute('data-sb-fb', n);
+    return true;
+  }
+  function miss(t) { if (other(t)) return; ph(t); }
   document.addEventListener('error', function (e) {
     var t = e.target;
     if (!t || !t.tagName || !/^(IMG|SOURCE|AUDIO|VIDEO)$/.test(t.tagName) || t.__sbOwn) return;
