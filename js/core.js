@@ -6758,7 +6758,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 // 讀螢幕軟體要知道目前狀態與點了會怎樣（以前只有右邊的「—／FC／AP」字跟底色）
                 const lbl = (String(c.tc || c.t || '') + ' ' + ({ master: 'MASTER', append: 'APPEND', expert: 'EXPERT' }[c.d] || c.d) + ' ' + this.lvT(c) + '，目前 ' + (m === 2 ? 'AP' : m === 1 ? 'FC' : '未標記') + '，點一下切換').replace(/"/g, '&quot;');
                 return `<button type="button" class="b30-row st${m}${c.id === this.want ? ' hl' : ''}" id="b30r_${k}" aria-label="${lbl}" onclick="B30Maker.cycle('${k}')">
-                    <span class="b30-const${c.e ? ' est' : this.xon(c) ? ' x39' : ''}"${c.e ? ' title="難易度表未收錄（日服未實裝），以遊戲內等級+0.5 推估"' : this.xon(c) ? ' title="39s 定數表的紅譜定數（非官方）；關掉開關就以遊戲等級 .0 計"' : ''}>${this.cTxt(c)}${c.e ? '<i>推估</i>' : this.xon(c) ? '<i>39s</i>' : ''}</span>
+                    <span class="b30-const${c.e ? ' est' : this.xon(c) ? ' x39' : ''}"${c.e ? ' title="難易度表未收錄（日服未實裝），以遊戲內等級（.0） 推估"' : this.xon(c) ? ' title="39s 定數表的紅譜定數（非官方）；關掉開關就以遊戲等級 .0 計"' : ''}>${this.cTxt(c)}${c.e ? '<i>推估</i>' : this.xon(c) ? '<i>39s</i>' : ''}</span>
                     <span class="b30-diff ${c.d}"${this.olv && this._ol && this._ol.prev(c.id, c.d) != null ? ` title="日服新制，原 ${this._ol.prev(c.id, c.d)}"` : ''}>${{ master: 'MAS', append: 'APD', expert: 'EXP' }[c.d] || c.d} ${this.lvT(c)}</span>
                     ${c.jp ? '<span class="b30-jp" title="日服限定，台服未實裝">日服</span>' : ''}
                     <span class="b30-title" title="${(c.tc ? c.tc + ' / ' : '') + c.t}">${this.name(c)}${this.sub(c) ? `<small${this.name(c) === c.t ? '' : ' lang="ja"'}>${this.sub(c)}</small>` : ''}</span>

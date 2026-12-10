@@ -3574,7 +3574,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=56a95c26b0';
+      el.src = './js/core.js?v=d3cea8aa61';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -10458,7 +10458,7 @@ class Component extends DCLogic {
           chartD: x.lv.master != null ? 'master' : DF.filter(([k]) => x.lv[k] != null).map(([k]) => k).pop() || 'master',
           related: [{ n: '模擬播放譜面', p: 'chartsim', patch: { csSong: x.id, csDiff: x.lv.master != null ? 'master' : '' }, patchJson: JSON.stringify({ csSong: x.id, csDiff: x.lv.master != null ? 'master' : '' }) }, { n: '到練歌房唱這首', p: 'karaoke', patch: { krSong: x.id }, patchJson: JSON.stringify({ krSong: x.id }) }, { n: '虛擬 Live 場次', p: 'lives', patch: { dbq: x.title, liveType: '', liveStat: '' }, patchJson: JSON.stringify({ dbq: x.title, liveType: '', liveStat: '' }) }, { n: 'B30 產生器', p: 'b30', patch: { b30Song: x.id }, patchJson: JSON.stringify({ b30Song: x.id }) }],
           // 定數的來源與收錄範圍：MASTER／APPEND 來自難易度表，EXPERT 只算 Lv28–32 且＝等級；表上沒有的寫「定數未收錄」
-          cstSrc: s.consts ? '定數來自非官方難易度表（AP 基準）。EXPERT 只收 Lv28–32，以等級計；「推估」＝難易度表未收錄，暫以等級＋0.5 計。' : '', cstName: CM.src || '',
+          cstSrc: s.consts ? '定數來自非官方難易度表（AP 基準）。EXPERT 只收 Lv28–32，以等級計；「推估」＝難易度表未收錄，暫以等級計（.0）。' : '', cstName: CM.src || '',
           diffCols: s.mobile ? 'repeat(3,minmax(0,1fr))' : 'repeat(' + Math.max(1, DF.filter(([k]) => x.lv[k]).length) + ',minmax(0,1fr))',   // 桌機一排放完（以前 APPEND 會獨自掉到第二行）
           diffs: DF.filter(([k]) => x.lv[k]).map(([k, n, c]) => { const ck = x.id + ':' + k, cv = s.consts && s.consts[ck], hi = /^(expert|master|append)$/.test(k), OL = this.olvOn() ? this._olv : null, op = OL && OL.prev(x.id, k);
             return { k, n, c, fg: this.fgOn(c), lv: OL ? OL.get(x.id, k, x.lv[k]) : x.lv[k], olTag: op != null ? '原 ' + op : OL && /\+$/.test(OL.get(x.id, k, x.lv[k])) ? '日服新制' : '', notes: (x.nt && x.nt[k]) ? this.n(x.nt[k]) + ' notes' : '', cst: cv != null ? '定數 ' + (+cv).toFixed(1) : (s.consts && hi ? '定數未收錄' : ''),
