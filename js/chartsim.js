@@ -30,7 +30,7 @@ const DEF = {
   laneStyle: 'solid', laneA: 30, laneEvery: 2, stageA: 72, stageEdge: true, judgeW: 100, judgeGlow: true,
   auto: true, fx: true, fxAmt: 100, fxColor: 'note', laneFlash: true, holdFx: true, combo: true, score: true,
   showBpm: true, showBar: true, showBarNo: true, showBeat: true, showSkill: false, showInfo: true, showFps: false,
-  hit: 'click', hitVol: 70, tickSnd: true, flickSnd: true, musVol: 80, metro: false, metVol: 60, offset: 0, ver: 2, lay: 2,
+  hit: 'game', hitVol: 70, tickSnd: true, flickSnd: true, musVol: 80, metro: false, metVol: 60, offset: 0, ver: 2, lay: 3,
   fps: 60, dpr: 0, rate: 1, preroll: 1, loop: false,
   touchH: 35, touchW: 100, touchFb: true, playSnd: true, keys: 'qwertyuiop[]', lockLand: true, barHide: true, noDie: false, showRes: true, judgeLv: 'game', judgePicked: false, judgePerf: 60, judgeAsym: false, laneTol: .5, holdGap: 150, touchMap: 'full', touchGrid: false, countdown: true, resumeBack: true, visOff: 0, vib: true, skillFx: true, holdSnd: true, jdgShow: true, jdgSize: 100, jdgY: 30, comboSize: 100, comboPos: 'right',
   team: { power: 250000, order: 'seq', cards: [115, 110, 110, 110, 110].map(v => ({ t: 'score', v, h: 0, p: 0 })) },   // 預設同計算中心
@@ -41,7 +41,7 @@ const NUM = { speed: [1, 12], laneW: [30, 100], persp: [0, 95], judgeY: [50, 95]
   bodyA: [0, 100], guideA: [0, 100], simW: [20, 300], bgAng: [0, 360], bgBlur: [0, 80], bgDim: [0, 100], laneA: [0, 100], laneEvery: [1, 4], stageA: [0, 100],
   judgeW: [20, 400], fxAmt: [0, 200], hitVol: [0, 100], musVol: [0, 100], metVol: [0, 100], offset: [-400, 800], fps: [0, 240], dpr: [0, 3], rate: [0.25, 2], preroll: [0, 4], touchH: [0, 80], touchW: [70, 150], laneTol: [0, .8], holdGap: [0, 300], judgePerf: [30, 120], visOff: [-200, 200], jdgSize: [50, 200], jdgY: [5, 70], comboSize: [50, 200] };
 const ENUM = { skin: ['game', 'site'], theme: ['capsule', 'prism', 'neon', 'flat'], bg: ['game', 'jacket', 'solid', 'grad', 'image', 'theme'], laneStyle: ['solid', 'dashed', 'glow', 'none'],
-  fxColor: ['note', 'custom'], judgeLv: ['game', 'easy', 'easier', 'custom'], touchMap: ['full', 'lane'], comboPos: ['right', 'center'], hit: ['click', 'wood', 'synth', 'bell', 'soft', 'off'] };
+  fxColor: ['note', 'custom'], judgeLv: ['game', 'easy', 'easier', 'custom'], touchMap: ['full', 'lane'], comboPos: ['right', 'center'], hit: ['game', 'click', 'wood', 'synth', 'bell', 'soft', 'off'] };
 const HEX = /^#[0-9a-f]{6}$/i;
 /* 延遲校正：介面上的 0 ＝內部 -400 ms（OFF0）。設定存「顯示值」並帶 ver: 2；
    舊版（沒有 ver，存的是內部實際值）讀回或匯入時加 400 換成顯示值，舊使用者的延遲不會跳掉 */
@@ -52,6 +52,7 @@ function clean(raw) {
   if (raw.ver == null && raw.offset != null && isFinite(+raw.offset)) raw = Object.assign({}, raw, { offset: +raw.offset - OFF0 });
   if (raw.lay == null) raw = Object.assign({}, raw, { laneEvery: 2, jdgY: 30 });   // 改成遊戲配置前存的設定：軌道線改每 2 軌一條、判定字位置照遊戲
   if (!(raw.lay >= 2)) raw = Object.assign({}, raw, { skin: 'game' }, raw.bg === 'jacket' || raw.bg == null ? { bg: 'game' } : {});   // 改成遊戲素材前存的設定：音符換遊戲素材、背景從曲繪模糊換遊戲預設背景
+  if (!(raw.lay >= 3) && (raw.hit == null || raw.hit === 'click')) raw = Object.assign({}, raw, { hit: 'game' });   // 改成遊戲打擊音前存的設定：原本是預設音色的換成遊戲音效
   for (const k in DEF) {
     const v = raw[k];
     if (v === undefined) continue;
@@ -275,7 +276,7 @@ const TABS = [['live', 'LIVE 設定'], ['vol', '音量'], ['practice', '練習']
 const THEME_N = { capsule: '膠囊', prism: '稜鏡', neon: '霓虹', flat: '平面' };
 const BG_N = { game: '遊戲預設背景', jacket: '曲繪模糊', solid: '純色', grad: '漸層', image: '自訂圖片', theme: '跟網站配色' };
 const LANE_N = { solid: '實線', dashed: '虛線', glow: '發光', none: '不畫' };
-const HIT_N = { click: '清脆', wood: '木魚', synth: '電子', bell: '鈴聲', soft: '輕柔', off: '關閉' };
+const HIT_N = { game: '遊戲音效', click: '清脆', wood: '木魚', synth: '電子', bell: '鈴聲', soft: '輕柔', off: '關閉' };
 const COL_N = [['tap', '一般'], ['crit', '金色'], ['flick', 'Flick'], ['slide', '長押頭尾'], ['trace', 'Trace'], ['tick', '中繼點'], ['body', '長押身體'], ['bodyCrit', '金色長押身體'],
   ['guide', 'Guide'], ['guideCrit', '金色 Guide'], ['sim', '同時押連線'], ['judge', '判定線'], ['lane', '軌道線'], ['stage', '軌道底色'], ['fx', '特效（自訂色）'], ['outline', '外框'], ['bg1', '背景色 1'], ['bg2', '背景色 2']];
 
@@ -486,11 +487,22 @@ export function mountChartSim(root, ctx) {
     if (st.musGain) st.musGain.gain.value = S.musVol / 100;
     if (st.audio && !st.mes) st.audio.volume = S.musVol / 100;
   }
+  /* 遊戲音效（音色＝遊戲音效）：live/tap_se/custom01 的 mp3，播放時從解包站讀、解碼後蓋掉合成音；還沒載到或載不到的用「清脆」合成音頂著。
+     一般音符照判定分 Perfect／Great／Good 三種聲音；金色、Flick、金 Flick、中繼點、Trace（金色各一）、長押持續音（金色一）各自一個檔 */
+  const GSE = { tap: 'perfect', great: 'great', good: 'good', crit: 'critical', flick: 'flick', critFlick: 'flick_critical', tick: 'connect', tickC: 'connect_critical', trace: 'trace', traceC: 'trace_critical', end: 'perfect', loop: 'long', loopC: 'long_critical' };
+  function gameSe(ac, set) {
+    for (const k in GSE) {
+      const path = ctx.asset + '/live/tap_se/custom01/se_live_' + GSE[k] + '.mp3', list = ctx.cands ? ctx.cands(path) : [path];
+      const tryU = () => { const u = list.shift(); if (!u) return; fetch(u, { mode: 'cors', referrerPolicy: 'no-referrer' }).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(buf => { if (st.sounds === set) set[k] = buf; }).catch(tryU); };
+      tryU();
+    }
+  }
   function sounds() {
     const ac = st.ac; if (!ac) return null;
-    if (st.soundKey !== S.hit) { st.soundKey = S.hit; st.sounds = synth(ac, S.hit === 'off' ? 'click' : S.hit); }
+    if (st.soundKey !== S.hit) { st.soundKey = S.hit; st.sounds = synth(ac, S.hit === 'off' || S.hit === 'game' ? 'click' : S.hit); if (S.hit === 'game') gameSe(ac, st.sounds); }
     return st.sounds;
   }
+  const sndOf = (s, k) => s[k] || s[k === 'tickC' ? 'tick' : k === 'traceC' ? 'trace' : k === 'loopC' ? 'loop' : 'tap'];   // 合成音沒有的種類退回基本款
   function blip(buf, when, vol) {
     const ac = st.ac; if (!ac || !buf) return;
     const s = ac.createBufferSource(); s.buffer = buf;
@@ -516,10 +528,10 @@ export function mountChartSim(root, ctx) {
       let lastT = -1, lastK = '';
       while (st.hitIdx < D.hits.length && D.hits[st.hitIdx].t <= horizon) {
         const h = D.hits[st.hitIdx++]; if (h.t < aNow - .03) continue;
-        const k = h.k === 'flick' ? (h.c ? 'critFlick' : 'flick') : h.k === 'tick' ? 'tick' : h.k === 'trace' ? 'trace' : h.c ? 'crit' : h.k === 'end' ? 'end' : 'tap';   // 自動演奏跟遊玩同一套音色
-        if (k === 'tick' && !S.tickSnd) continue; if ((k === 'flick' || k === 'critFlick') && !S.flickSnd) continue;
+        const k = h.k === 'flick' ? (h.c ? 'critFlick' : 'flick') : h.k === 'tick' ? (h.c ? 'tickC' : 'tick') : h.k === 'trace' ? (h.c ? 'traceC' : 'trace') : h.c ? 'crit' : h.k === 'end' ? 'end' : 'tap';   // 自動演奏跟遊玩同一套音色
+        if ((k === 'tick' || k === 'tickC') && !S.tickSnd) continue; if ((k === 'flick' || k === 'critFlick') && !S.flickSnd) continue;
         if (Math.abs(h.t - lastT) < .002 && lastK === k) continue; lastT = h.t; lastK = k;
-        blip(snd[k], at(h.t), h.k === 'trace' ? .55 : 1);
+        blip(sndOf(snd, k), at(h.t), h.k === 'trace' && S.hit !== 'game' ? .55 : 1);
       }
     } else st.hitIdx = bs(D.hits, horizon, h => h.t);
     if (S.metro) {
@@ -921,7 +933,7 @@ export function mountChartSim(root, ctx) {
     const L = st.loops || (st.loops = new Map()), want = st.playing && S.holdSnd && S.hit !== 'off' && (S.auto || st.game) ? held : [], ac = st.ac;
     for (const [sl, o] of L) if (!want.includes(sl)) { try { o.g.gain.setTargetAtTime(0, ac.currentTime, .015); o.src.stop(ac.currentTime + .08); } catch (e) {} L.delete(sl); }
     if (!ac || !want.length) return; const s = sounds(); if (!s || !s.loop) return;
-    for (const sl of want) if (!L.has(sl)) { const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = s.loop; src.loop = true; g.gain.value = .12; src.connect(g); g.connect(st.hitGain); try { src.start(); } catch (e) {} L.set(sl, { src, g }); }
+    for (const sl of want) if (!L.has(sl)) { const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = sl.c && s.loopC ? s.loopC : s.loop; src.loop = true; g.gain.value = S.hit === 'game' && s.loop.duration > 1 ? .5 : .12; src.connect(g); g.connect(st.hitGain); try { src.start(); } catch (e) {} L.set(sl, { src, g }); }
   }
   function hitFx(h) {
     const C = S.col, col = S.fxColor === 'custom' ? C.fx : h.k === 'flick' ? C.flick : h.c ? C.crit : h.k === 'slide' || h.k === 'end' ? C.slide : h.k === 'tick' ? C.tick : h.k === 'trace' ? C.trace : C.tap;
@@ -1137,13 +1149,13 @@ export function mountChartSim(root, ctx) {
 
   /* ---------- 遊玩模式（js/csplay.js，關掉 AUTO 時預先載） ---------- */
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=1cc7e99c00', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=4ed17024d8', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
     lanesAt, hitFx, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
     timeAt: ts => st.playing ? st.base + (ts - st.perf) / 1000 * S.rate : st.now,
     /* 打擊音：AudioBuffer 預先合成好、每種音量一個預建的 GainNode，按下只建一個 BufferSource 立刻播 */
-    sound: (k, vol) => { const ac = st.ac || ensureAC(); if (!ac || S.hit === 'off') return; const s = sounds(); const b = s && s[k]; if (!b) return; const key = k + vol;
+    sound: (k, vol) => { const ac = st.ac || ensureAC(); if (!ac || S.hit === 'off') return; const s = sounds(); const b = s && sndOf(s, k); if (!b) return; const key = k + vol;
       let g = (st.gpool || (st.gpool = {}))[key]; if (!g || g.context !== ac) { g = st.gpool[key] = ac.createGain(); g.gain.value = vol; g.connect(st.hitGain); }
       const src = ac.createBufferSource(); src.buffer = b; src.connect(g); src.start(0); },
     beep: hi => { const ac = st.ac || ensureAC(); const s = ac && sounds(); if (s) blip(hi ? s.metHi : s.met, ac.currentTime, .9); },
