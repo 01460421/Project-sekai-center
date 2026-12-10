@@ -20199,5 +20199,10 @@
 "模擬器版面對齊實機": "Chart sim layout matches the game",
 "判定帶、音符厚度、HUD 位置照遊戲畫面量測重排": "Judgment band, note size and HUD repositioned",
 "判定帶、音符厚度、HUD 位置照遊戲畫面量測重排。": "Judgment band, note size and HUD repositioned.",
-"遊玩時判定線上 12 軌的總寬（預設：平板約畫面寬 90%、手機照遊戲比例）；觸控範圍跟著畫面上的軌道": "Total width of the 12 lanes at the judgment line while playing (default: about 90% of the screen on tablets, game proportions on phones); the touch area follows the drawn lanes"
+"遊玩時判定線上 12 軌的總寬（預設：平板約畫面寬 90%、手機照遊戲比例）；觸控範圍跟著畫面上的軌道": "Total width of the 12 lanes at the judgment line while playing (default: about 90% of the screen on tablets, game proportions on phones); the touch area follows the drawn lanes",
+"譜面模擬器平板加寬": "Chart sim wider lanes",
+"平板軌道約九成寬，可用滑桿微調": "Tablet lanes now ~90% wide, with a width slider",
+"Flick 放寬，斜撥與晚撥也會判到": "Looser flicks: angled and late swipes now count",
+"修正手指誤吃旁邊音符": "Fingers no longer steal neighbouring notes",
+"平板軌道約九成寬，可用滑桿微調。Flick 放寬，斜撥與晚撥也會判到。修正手指誤吃旁邊音符。": "Tablet lanes now ~90% wide, with a width slider. Looser flicks: angled and late swipes now count. Fingers no longer steal neighbouring notes."
 }
