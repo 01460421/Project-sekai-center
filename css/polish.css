@@ -238,7 +238,9 @@ details>summary:has(.chv){list-style:none}details>summary:has(.chv)::-webkit-det
 @container (min-width:880px){:root .g-fill:has(>:nth-child(6):last-child){--gc:6}}
 
 /* 浮動鈕的位置：平板與桌機右側留一欄給客服鈕與音符鈕（沒播歌時兩顆疊在同一欄，js/amp.js），內容不再被蓋住；手機見 js/amp.js 的露一角 */
-@media (min-width:601px){:root:is(:not(.sw-no-hp),:not(.sw-no-amp)) .sc-page{padding-right:max(clamp(14px,3vw,32px),84px)!important}}
+@media (min-width:601px){:root:is(:not(.sw-no-hp),:not(.sw-no-amp)) .sc-page{padding-right:max(clamp(14px,3vw,32px),84px)!important}
+  /* 頁首與語言提示列也內縮到同一條右緣，整頁右邊對齊，浮動鈕留在右側空欄 */
+  :root:is(:not(.sw-no-hp),:not(.sw-no-amp)) :is(.app-head,.lang-hint){padding-right:max(clamp(14px,3vw,32px),84px)!important}}
 
 /* 首頁「當期跑榜」小窗：iframe 載完之前疊一層骨架，不再是一大片空白格線 */
 .ifr-w{position:relative}
