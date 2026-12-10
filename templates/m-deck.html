@@ -18,7 +18,7 @@
             <div class="jd-img"><sc-if value="{{ c.hasImg }}"><img src="{{ c.img }}" referrerpolicy="no-referrer" alt="" loading="lazy"></sc-if><sc-if value="{{ c.leader }}"><span class="jd-lead">隊長</span></sc-if></div>
             <b class="notranslate">{{ c.ch }}</b>
             <span class="jd-nm notranslate">{{ c.name }}</span>
-            <span class="jd-at"><sc-if value="{{ c.attrIc }}"><img referrerpolicy="no-referrer" src="{{ c.attrIc }}" alt="{{ c.attr }}" title="{{ c.attr }}" width="16" height="16"></sc-if>{{ c.rar }}</span>
+            <span class="jd-at"><sc-if value="{{ c.attrIc }}"><img referrerpolicy="no-referrer" src="{{ c.attrIc }}" alt="{{ c.attr }}" title="{{ c.attr }}" width="16" height="16"></sc-if><sc-if value="{{ c.rarBd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ c.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ c.rarRest }}</sc-if><sc-if value="{{ !c.rarBd }}">{{ c.rar }}</sc-if></span>
             <span class="jd-meta">{{ c.meta }}</span>
           </div>
         </sc-for>

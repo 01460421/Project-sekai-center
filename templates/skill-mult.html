@@ -63,7 +63,7 @@
             <div class="sm-deck">
               <sc-for list="{{ smPick.twDeck }}" as="d" hint-placeholder-count="5">
                 <div class="sm-card"><div class="sm-im"><img src="{{ d.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" alt="" loading="lazy" style="border:2px solid {{ d.color }}"><sc-if value="{{ d.lead }}"><span class="sm-tag" style="position:absolute;top:4px;left:4px;background:var(--cta);color:#fff">隊長</span></sc-if><span class="sm-no">{{ d.idx }}</span><sc-if value="{{ d.missing }}"><span class="sm-tag sm-miss">缺</span></sc-if></div>
-                  <span class="nm">{{ d.name }}</span><span>{{ d.ch }} · {{ d.rar }}</span>
+                  <span class="nm">{{ d.name }}</span><span>{{ d.ch }} · <sc-if value="{{ d.rarBd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ d.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ d.rarRest }}</sc-if><sc-if value="{{ !d.rarBd }}">{{ d.rar }}</sc-if></span>
                   <span style="font-weight:800;color:var(--ink)">{{ d.v }}<sc-if value="{{ d.type }}"> <span class="sm-tag"><sc-if value="{{ d.typeNic }}"><img src="{{ d.typeNic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ d.type }}</span></sc-if></span>
                 </div>
               </sc-for>
@@ -73,7 +73,7 @@
               <div class="sm-alt-list">
                 <sc-for list="{{ smPick.twAlts }}" as="a" hint-placeholder-count="3">
                   <div class="sm-alt"><img src="{{ a.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" alt="" loading="lazy" style="border:2px solid {{ a.color }}">
-                    <div class="sm-alt-t"><span class="nm">{{ a.name }}</span><span>{{ a.ch }} · {{ a.rar }} · <b>{{ a.v }}</b><sc-if value="{{ a.type }}"> <span class="sm-tag"><sc-if value="{{ a.typeNic }}"><img src="{{ a.typeNic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ a.type }}</span></sc-if></span><span class="sm-alt-s">{{ a.slots }}<sc-if value="{{ a.owned }}"> <span class="sm-tag sm-have">有</span></sc-if><sc-if value="{{ a.isNew }}"> <span class="sm-tag" style="background:#e0533a;color:#fff">台服未實裝</span></sc-if></span></div>
+                    <div class="sm-alt-t"><span class="nm">{{ a.name }}</span><span>{{ a.ch }} · <sc-if value="{{ a.rarBd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ a.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ a.rarRest }}</sc-if><sc-if value="{{ !a.rarBd }}">{{ a.rar }}</sc-if> · <b>{{ a.v }}</b><sc-if value="{{ a.type }}"> <span class="sm-tag"><sc-if value="{{ a.typeNic }}"><img src="{{ a.typeNic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ a.type }}</span></sc-if></span><span class="sm-alt-s">{{ a.slots }}<sc-if value="{{ a.owned }}"> <span class="sm-tag sm-have">有</span></sc-if><sc-if value="{{ a.isNew }}"> <span class="sm-tag" style="background:#e0533a;color:#fff">台服未實裝</span></sc-if></span></div>
                   </div>
                 </sc-for>
               </div>
@@ -87,7 +87,7 @@
             <div class="sm-deck">
               <sc-for list="{{ smPick.jpDeck }}" as="d" hint-placeholder-count="5">
                 <div class="sm-card"><div class="sm-im"><img src="{{ d.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" alt="" loading="lazy" style="border:2px solid {{ d.color }}"><sc-if value="{{ d.lead }}"><span class="sm-tag" style="position:absolute;top:4px;left:4px;background:var(--cta);color:#fff">隊長</span></sc-if><span class="sm-no">{{ d.idx }}</span><sc-if value="{{ d.missing }}"><span class="sm-tag sm-miss">缺</span></sc-if><sc-if value="{{ d.isNew }}"><span class="sm-tag" style="position:absolute;right:4px;bottom:4px;background:#e0533a;color:#fff">台服未實裝</span></sc-if></div>
-                  <span class="nm" title="{{ d.full }}">{{ d.name }}</span><sc-if value="{{ d.jpOnly }}"><span class="sm-tag">台服未實裝</span></sc-if><span>{{ d.ch }} · {{ d.rar }}</span>
+                  <span class="nm" title="{{ d.full }}">{{ d.name }}</span><sc-if value="{{ d.jpOnly }}"><span class="sm-tag">台服未實裝</span></sc-if><span>{{ d.ch }} · <sc-if value="{{ d.rarBd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ d.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ d.rarRest }}</sc-if><sc-if value="{{ !d.rarBd }}">{{ d.rar }}</sc-if></span>
                   <span style="font-weight:800;color:var(--ink)">{{ d.v }}<sc-if value="{{ d.type }}"> <span class="sm-tag"><sc-if value="{{ d.typeNic }}"><img src="{{ d.typeNic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ d.type }}</span></sc-if></span>
                 </div>
               </sc-for>
@@ -97,7 +97,7 @@
               <div class="sm-alt-list">
                 <sc-for list="{{ smPick.jpAlts }}" as="a" hint-placeholder-count="3">
                   <div class="sm-alt"><img src="{{ a.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" alt="" loading="lazy" style="border:2px solid {{ a.color }}">
-                    <div class="sm-alt-t"><span class="nm">{{ a.name }}</span><span>{{ a.ch }} · {{ a.rar }} · <b>{{ a.v }}</b><sc-if value="{{ a.type }}"> <span class="sm-tag"><sc-if value="{{ a.typeNic }}"><img src="{{ a.typeNic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ a.type }}</span></sc-if></span><span class="sm-alt-s">{{ a.slots }}<sc-if value="{{ a.owned }}"> <span class="sm-tag sm-have">有</span></sc-if><sc-if value="{{ a.isNew }}"> <span class="sm-tag" style="background:#e0533a;color:#fff">台服未實裝</span></sc-if></span></div>
+                    <div class="sm-alt-t"><span class="nm">{{ a.name }}</span><span>{{ a.ch }} · <sc-if value="{{ a.rarBd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ a.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ a.rarRest }}</sc-if><sc-if value="{{ !a.rarBd }}">{{ a.rar }}</sc-if> · <b>{{ a.v }}</b><sc-if value="{{ a.type }}"> <span class="sm-tag"><sc-if value="{{ a.typeNic }}"><img src="{{ a.typeNic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ a.type }}</span></sc-if></span><span class="sm-alt-s">{{ a.slots }}<sc-if value="{{ a.owned }}"> <span class="sm-tag sm-have">有</span></sc-if><sc-if value="{{ a.isNew }}"> <span class="sm-tag" style="background:#e0533a;color:#fff">台服未實裝</span></sc-if></span></div>
                   </div>
                 </sc-for>
               </div>
@@ -114,7 +114,7 @@
               <div class="sm-deck">
                 <sc-for list="{{ smPick.mine.deck }}" as="d" hint-placeholder-count="5">
                   <div class="sm-card"><div class="sm-im"><img src="{{ d.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" alt="" loading="lazy" style="border:2px solid {{ d.color }}"><sc-if value="{{ d.lead }}"><span class="sm-tag" style="position:absolute;top:4px;left:4px;background:var(--cta);color:#fff">隊長</span></sc-if><span class="sm-no">{{ d.idx }}</span></div>
-                    <span class="nm">{{ d.name }}</span><span>{{ d.ch }} · {{ d.rar }}</span>
+                    <span class="nm">{{ d.name }}</span><span>{{ d.ch }} · <sc-if value="{{ d.rarBd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ d.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ d.rarRest }}</sc-if><sc-if value="{{ !d.rarBd }}">{{ d.rar }}</sc-if></span>
                     <span style="font-weight:800;color:var(--ink)">{{ d.v }}<sc-if value="{{ d.type }}"> <span class="sm-tag"><sc-if value="{{ d.typeNic }}"><img src="{{ d.typeNic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ d.type }}</span></sc-if></span>
                   </div>
                 </sc-for>

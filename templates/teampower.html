@@ -112,7 +112,7 @@
               <sc-if value="{{ c.has }}">
                 <div class="tp-card">
                   <button type="button" class="tp-face" onClick="{{ onTpOpen }}" data-i="{{ c.i }}" aria-expanded="{{ c.open }}" aria-label="第 {{ c.no }} 格 · 換卡"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" alt="" loading="lazy"></button>
-                  <div class="tp-ci"><b class="notranslate">{{ c.name }}</b><span>{{ c.ch }} · {{ c.rar }}<sc-if value="{{ c.atIc }}"> · <img src="{{ c.atIc }}" alt="" width="18" height="18" referrerpolicy="no-referrer">{{ c.at }}</sc-if></span>
+                  <div class="tp-ci"><b class="notranslate">{{ c.name }}</b><span>{{ c.ch }} · <sc-if value="{{ c.rarBd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ c.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ c.rarRest }}</sc-if><sc-if value="{{ !c.rarBd }}">{{ c.rar }}</sc-if><sc-if value="{{ c.atIc }}"> · <img src="{{ c.atIc }}" alt="" width="18" height="18" referrerpolicy="no-referrer">{{ c.at }}</sc-if></span>
                     <div class="tp-acts"><sc-if value="{{ c.notLead }}"><button type="button" class="set-btn" onClick="{{ onTpLead }}" data-i="{{ c.i }}">設為隊長</button></sc-if><button type="button" class="set-btn" onClick="{{ onTpRemove }}" data-i="{{ c.i }}">移除</button></div>
                   </div>
                 </div>

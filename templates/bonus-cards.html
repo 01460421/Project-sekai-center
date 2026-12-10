@@ -22,7 +22,7 @@
                   <button type="button" class="bc-card" onClick="{{ onDbRelated }}" data-p="cards" data-patch="{{ c.patch }}" aria-label="{{ c.label }}" title="{{ c.label }}">
                     <span class="bc-im"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt=""><sc-if value="{{ c.attrIc }}"><img referrerpolicy="no-referrer" src="{{ c.attrIc }}" alt="{{ c.at }}" title="{{ c.at }}" width="22" height="22" style="width:22px;height:22px;flex:none;position:absolute;left:4px;top:4px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))"></sc-if></span>
                     <span class="bc-nm">{{ c.n }}</span>
-                    <span class="bc-sub" title="{{ c.chTip }}">{{ c.ch }} · {{ c.rar }} · {{ c.src }}</span>
+                    <span class="bc-sub" title="{{ c.chTip }}">{{ c.ch }} · <sc-if value="{{ c.rarBd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ c.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ c.rarRest }}</sc-if><sc-if value="{{ !c.rarBd }}">{{ c.rar }}</sc-if> · {{ c.src }}</span>
                     <b class="bc-rate">{{ c.rate }}</b>
                   </button>
                 </sc-for>

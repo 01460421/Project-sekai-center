@@ -23,7 +23,7 @@
         <button type="button" class="gi-card" onClick="{{ onGachaCard }}" data-id="{{ c.id }}">
           <img src="{{ c.img }}" referrerpolicy="no-referrer" loading="lazy" decoding="async" alt="" onError="{{ onImgErr }}" data-fb="opacity" style="border:2px solid {{ c.color }}">
           <div class="gi-t"><div class="gi-nm">{{ c.name }}<sc-if value="{{ c.isNew }}"> <span class="sm-tag" style="background:#e0533a;color:#fff">台服未實裝</span></sc-if></div>
-            <div class="u-fc2" style="display:flex;align-items:center;gap:4px">{{ c.ch }} · {{ c.rar }}<sc-if value="{{ c.attrIc }}"><img referrerpolicy="no-referrer" src="{{ c.attrIc }}" alt="{{ c.attr }}" title="{{ c.attr }}" width="16" height="16"></sc-if></div>
+            <div class="u-fc2" style="display:flex;align-items:center;gap:4px">{{ c.ch }} · <sc-if value="{{ c.rarBd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ c.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ c.rarRest }}</sc-if><sc-if value="{{ !c.rarBd }}">{{ c.rar }}</sc-if><sc-if value="{{ c.attrIc }}"><img referrerpolicy="no-referrer" src="{{ c.attrIc }}" alt="{{ c.attr }}" title="{{ c.attr }}" width="16" height="16"></sc-if></div>
             <div class="gi-sk">{{ c.skill }}</div></div>
         </button>
       </sc-for>

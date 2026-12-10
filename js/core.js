@@ -2331,6 +2331,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             ATTR: { cute:['可愛','#f06292'], cool:['帥氣','#4a90d9'], pure:['純真','#66bb6a'], happy:['開心','#ffa726'], mysterious:['神秘','#ab47bc'] },
             // 稀有度
             RARE: { rarity_1:['★1',1], rarity_2:['★2',2], rarity_3:['★3',3], rarity_4:['★4',4], rarity_birthday:['生日',5] },
+            // 生日卡的稀有度：本站的生日標記（官方標誌是遊戲內建介面圖，素材站沒有）；RARE 的文字留給篩選與排序
+            RARE_BD: '<img class="rar-bd" src="img/ui/rar-bday.svg" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">',
             // 團體（角色 unit / supportUnit）
             UNIT: { light_sound:'Leo/need', idol:'MORE MORE JUMP!', street:'Vivid BAD SQUAD',
                     theme_park:'Wonderlands×Showtime', school_refusal:'25時、ナイトコードで', piapro:'VIRTUAL SINGER' },
@@ -2475,7 +2477,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         <div class="cc-thumb" style="border-color:${aColor}">
                             <img loading="lazy" referrerpolicy="no-referrer" src="${this.thumb(c.ab,t)}" alt="${c.prefix}"
                                  onerror="this.onerror=null;this.src='${this.thumb(c.ab,false)}'">
-                            <span class="cc-rare">${rLabel}</span>
+                            <span class="cc-rare">${c.rarity==='rarity_birthday'?this.RARE_BD:rLabel}</span>
                             ${aLabel ? `<img referrerpolicy="no-referrer" class="cc-attr" src="img/attr/${c.attr}.webp" alt="${aLabel}" title="${aLabel}" style="padding:0;width:22px;height:22px;background:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))">` : ''}
                         </div>
                         <div class="cc-name">${c.prefix}</div>
@@ -2524,7 +2526,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                             <div class="cm-char">${this.charName(c.characterId)}${unitName?`<span class="cm-unit">${unitName}</span>`:''}</div>
                             <div class="cm-badges">
                                 ${aLabel ? `<img referrerpolicy="no-referrer" src="img/attr/${c.attr}.webp" alt="${aLabel}" title="${aLabel}" width="24" height="24" style="vertical-align:middle">` : ''}
-                                <span class="cm-badge" style="background:#555">${rLabel}</span>
+                                <span class="cm-badge" style="background:#555">${c.rarity==='rarity_birthday'?this.RARE_BD:rLabel}</span>
                                 <span class="cm-badge" style="background:${gColor}">${gLabel}</span>
                                 ${sup?`<span class="cm-badge" style="background:#37474f">支援：${sup}</span>`:''}
                             </div>
@@ -3255,7 +3257,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const supN = wlSupCount(eid);
                 const top = rows.slice(0, supN);
                 const total = roundf(top.reduce((s, r) => s + r.bonus, 0));
-                const rarName = { rarity_4: '★4', rarity_birthday: '生日', rarity_3: '★3', rarity_2: '★2', rarity_1: '★1' };
+                const rarName = { rarity_4: '★4', rarity_birthday: '<img class="rar-bd" src="img/ui/rar-bday.svg" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">', rarity_3: '★3', rarity_2: '★2', rarity_1: '★1' };   // 生日卡用本站的生日標記
                 const info = document.getElementById('ecWLInfo');
                 if (info) info.innerHTML = isFinale
                     ? `<strong>終章</strong>:支援隊不限團體,但角色加成(specific 檔)與前期 WL 卡 +20 都只認「主隊隊長的角色」。這一頁沒有選隊長的地方,所以下面是<strong style="color:var(--primary);">還沒指定隊長時的下限</strong>(全部卡以 others 檔計);要照隊長算,請到 App 的「WL 後排加成」頁選終章那一期,或用跑榜工作室的最佳化(會自動挑隊長)。這一期自己的 ${banned.size} 張卡留給主隊,已排除。假設全部 MR${MR}/SL${SL};上限 ${supN} 張。`

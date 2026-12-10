@@ -1083,3 +1083,6 @@ details.mt-more .mt-more-in>.set-btn{min-height:44px;justify-content:flex-start}
 .ui-num{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--cta);color:#fff;font-size:12px;font-weight:800}
 .ui-bar{height:100%;border-radius:inherit;background:var(--accent-solid,var(--accent))}
 @media (hover:hover){:is(.ui-btn-p,.ui-p):not(:disabled):hover{filter:brightness(1.08)}}
+/* 生日卡的稀有度標記（js/nameic.js 補的 rarBd／line2Bd）：取代「生日」文字，跟 ★ 同高；放在卡圖角標、清單小字裡都一樣大。
+   卡圖容器常有「img{width:100%}」之類的規則，這裡用 !important 蓋過 */
+img.rar-bd{display:inline-block!important;width:1.35em!important;height:1.35em!important;min-width:0!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;object-fit:contain!important;vertical-align:-.3em!important;flex:none!important;position:static!important;filter:drop-shadow(0 0 1px rgba(255,255,255,.85))}
