@@ -20156,11 +20156,19 @@
 "台服限定活動上線": "TW-only event added",
 "華立電競聯動四首新曲連續追加，首頁與日曆直接看得到": "Collab song additions now show on home and calendar",
 "判定帶往判定線上方延伸多高（軌道高度的百分比，預設約 1/3）；往下收到畫面高度的 10% 為止，帶子外的按下不算": "How far the judgment band reaches above the judgment line (as a % of the stage height, about 1/3 by default); below the line it reaches 10% of the screen height. Taps outside the band are ignored",
-"本模擬器為粉絲製作的練習工具，與 SEGA／Colorful Palette 無關；畫面為自製，數值與判定為近似。": "This simulator is a fan-made practice tool and is not affiliated with SEGA / Colorful Palette; all visuals are our own, and the numbers and judgments are approximations.",
-"本模擬器為粉絲製作的練習工具，與 SEGA／Colorful Palette 無關；畫面為自製，數值與判定為近似": "This simulator is a fan-made practice tool and is not affiliated with SEGA / Colorful Palette; all visuals are our own, and the numbers and judgments are approximations",
+"本模擬器為粉絲製作的練習工具，與 SEGA／Colorful Palette 無關；數值與判定為近似。": "This simulator is a fan-made practice tool and is not affiliated with SEGA / Colorful Palette; the numbers and judgments are approximations.",
+"本模擬器為粉絲製作的練習工具，與 SEGA／Colorful Palette 無關；數值與判定為近似": "This simulator is a fan-made practice tool and is not affiliated with SEGA / Colorful Palette; the numbers and judgments are approximations",
 "淡淡標出收觸點的判定帶與 12 軌分隔線，方便對位": "Faintly marks the judgment band that accepts touches and the 12 lane dividers, to help you aim",
 "顯示觸控區": "Show touch zone",
 "遊玩模式（關掉自動演奏再按播放）：全螢幕、手指可十指同時按，軌道在判定線上拉到接近全寬、手指按在畫面上哪一軌就是哪一軌（判定線附近一條有高度的判定帶才收觸點）；按下的瞬間就判定（用觸控事件自己的時間），開始、重來、繼續前會倒數 3 秒": "Play mode (turn off Autoplay, then press play): fullscreen with up to ten fingers at once; at the judgment line the lanes stretch to nearly the full width, so the lane under your finger is the lane you hit (only a band of some height around the judgment line accepts touches); taps are judged the instant you press (using the touch event's own time), and there is a 3-second countdown before starting, retrying or resuming",
 "準備音源中…": "Preparing the music…",
-"華立電競聯動四首新曲連續追加，首頁與日曆直接看得到。": "Collab song additions now show on home and calendar."
+"華立電競聯動四首新曲連續追加，首頁與日曆直接看得到。": "Collab song additions now show on home and calendar.",
+"遊戲配置": "Game layout",
+"照遊戲內版面：判定線位置、透視、軌道寬度與頂端、combo 位置都用遊戲的比例；關掉才能自己調下面四項": "Match the in-game screen: judgment line, perspective, lane width and top, and combo position use the game's proportions. Turn off to adjust the four settings below yourself",
+"本站自繪": "Site-drawn",
+"自繪主題": "Site-drawn theme",
+"遊戲素材": "Game assets",
+"遊戲預設背景": "Game default background",
+"音符素材": "Note skin",
+"遊戲音效": "Game SFX"
 }

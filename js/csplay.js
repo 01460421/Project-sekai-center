@@ -103,7 +103,7 @@ const F = (s, ...a) => s.replace(/\{(\d)\}/g, (m, i) => a[i]);   // 整句一個
 const fmtN = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');   // 千分位（不用 toLocaleString：每格都要畫分數）
 
 /* ===================== 結算畫面（遊玩與自動演奏共用；畫在畫面上的覆蓋層，也能存成圖片） ===================== */
-const DISC = '本模擬器為粉絲製作的練習工具，與 SEGA／Colorful Palette 無關；畫面為自製，數值與判定為近似。';
+const DISC = '本模擬器為粉絲製作的練習工具，與 SEGA／Colorful Palette 無關；數值與判定為近似。';
 const AL_CURVE = '分數累積曲線（虛線＝這隊全 Perfect 的理論分；色帶＝技能發動）', AL_HIST = '判定時間分佈：左邊偏早（Fast）、右邊偏晚（Late）';
 function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function curveSvg(R) {
@@ -270,7 +270,7 @@ export function createGame(E) {
     if (g !== 'miss') {
       const r = it.k === 'hid' ? laneRange(it, it.t) : [it.u, it.u + it.w];
       /* 判定成立的當下就出聲（節點已預建）；Miss 不出聲。音色照音符種類：一般、關鍵、Flick（關鍵 Flick 疊關鍵音）、長押頭／尾、中繼點、軌跡 */
-      if (S().playSnd && it.k !== 'hid') E.sound(it.k === 'flick' ? (it.c ? 'critFlick' : 'flick') : it.k === 'tick' ? 'tick' : it.k === 'trace' ? 'trace' : it.end ? 'end' : it.c ? 'crit' : 'tap', 1);
+      if (S().playSnd && it.k !== 'hid') E.sound(it.k === 'flick' ? (it.c ? 'critFlick' : 'flick') : it.k === 'tick' ? (it.c ? 'tickC' : 'tick') : it.k === 'trace' ? (it.c ? 'traceC' : 'trace') : it.c ? 'crit' : g === 'great' ? 'great' : g === 'good' || g === 'bad' ? 'good' : it.end ? 'end' : 'tap', 1);   // 遊戲音效：一般音符照判定換 Perfect／Great／Good 聲
       if (S().fx && it.k !== 'hid') E.hitFx({ u: r[0], w: r[1] - r[0], k: it.end && it.k === 'slide' ? 'end' : it.k, c: it.c, dir: it.dir, g });
     }
     if (it.k !== 'hid' || g === 'miss') { const tn = performance.now(); jfx = { g, t: tn, light: !!(jfx && jfx.g === 'perfect' && g === 'perfect' && tn - jfx.t < 450), early: !force && g !== 'perfect' && g !== 'miss' ? (dt < 0 ? 'FAST' : 'SLOW') : '' }; }
@@ -464,7 +464,7 @@ export function createGame(E) {
     const W = E.W();
     c.textAlign = 'center'; c.textBaseline = 'alphabetic';
     /* 判定字：出現時 120ms 放大回彈（ease-out-back），之後淡出上飄；連續 Perfect 只輕輕脈動；減少動態時不動 */
-    const jpx = Math.max(12, Math.round(Math.min(W, E.H()) * .058 * S().jdgSize / 100)), cpx = Math.max(14, Math.round(Math.min(W, E.H()) * .085 * S().comboSize / 100)), H = hudCache(jpx, cpx), still = rm();
+    const jpx = Math.max(12, Math.round(Math.min(W, E.H()) * .058 * S().jdgSize / 100)), cpx = Math.max(14, Math.round((G.game ? G.comboSz : Math.min(W, E.H()) * .085) * S().comboSize / 100)), H = hudCache(jpx, cpx), still = rm();
     if (jfx && S().jdgShow) {
       const age = pn - jfx.t;
       if (age < 620) {
@@ -480,8 +480,8 @@ export function createGame(E) {
     const sumBad = stats.good + stats.bad + stats.miss, cst = sumBad === 0 ? (stats.great === 0 ? 'ap' : 'fc') : 'n'; cfx.st = cst;
     const comboAt = (n, stK, alpha, scale, dy) => {
       const ds = String(n).split('').map(ch => H.d[stK][+ch]), adv = ds[0].adv * .98, tw = adv * ds.length, lab = H['lab' + stK];
-      const room = G.cx + G.lu * 6 + cpx * .5 + tw / 2;
-      const x = S().comboPos === 'center' ? G.cx : room + tw / 2 > W - (G.sa ? G.sa.r : 0) - 8 * dpr ? G.cx + G.lu * 3.4 : room, y = G.topY + (G.judgeY - G.topY) * .42 + dy;
+      const room = G.game ? G.comboX : G.cx + G.lu * 6 + cpx * .5 + tw / 2;   // 遊戲配置：combo 中心照遊戲（軌道右側、畫面約 41% 高）
+      const x = S().comboPos === 'center' || (G.game && !G.comboSide) || room + tw / 2 > W - (G.sa ? G.sa.r : 0) - 8 * dpr ? G.cx : room, y = (G.game ? G.comboY + cpx * .3 : G.topY + (G.judgeY - G.topY) * .42) + dy;
       c.globalAlpha = alpha;
       c.drawImage(lab.cv, x - lab.w / 2, y - cpx * .78 - lab.h / 2, lab.w, lab.h);
       ds.forEach((d, i) => { const cx0 = x - tw / 2 + adv * (i + .5); c.drawImage(d.cv, cx0 - d.w * scale / 2, y - d.h * scale / 2, d.w * scale, d.h * scale); });
@@ -507,23 +507,23 @@ export function createGame(E) {
     const sa = G.sa || { t: 0, l: 0 }, ty = 22 * dpr + sa.t, now = st.now;
     /* 版面比照玩家熟悉的位置：分數在左上、血量在上方中央、暫停在右上、combo 在軌道右側 */
     const lx = 10 * dpr + (sa.l || 0); c.textAlign = 'left';
-    c.font = '800 ' + Math.round(20 * dpr) + 'px "JetBrains Mono",ui-monospace,monospace'; c.fillStyle = '#fff'; if (HUDC.sv !== sc.score) { HUDC.sv = sc.score; HUDC.st = fmtN(sc.score); } c.fillText(HUDC.st, lx, ty + 34 * dpr);
+    c.font = '800 ' + Math.round(20 * dpr) + 'px "JetBrains Mono",ui-monospace,monospace'; c.fillStyle = '#fff'; if (HUDC.sv !== sc.score) { HUDC.sv = sc.score; HUDC.st = fmtN(sc.score); } E.tx(c, HUDC.st, lx, ty + 34 * dpr);
     const sw = 150 * dpr, sf = theo && theo.score ? Math.min(1, sc.score / theo.score) : 0;
     if (HUDC.sk !== lx + '|' + sw) { HUDC.sk = lx + '|' + sw; HUDC.sg = c.createLinearGradient(lx, 0, lx + sw, 0); HUDC.sg.addColorStop(0, '#6fe0ff'); HUDC.sg.addColorStop(1, '#ffd84a'); }
     c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(lx, ty + 41 * dpr, sw, 5 * dpr); c.fillStyle = HUDC.sg; c.fillRect(lx, ty + 41 * dpr, sw * sf, 5 * dpr);
-    c.font = '700 ' + Math.round(11 * dpr) + 'px "JetBrains Mono",ui-monospace,monospace'; c.fillStyle = 'rgba(255,255,255,.75)'; c.fillText(acc().toFixed(2) + '%', lx + sw + 6 * dpr, ty + 46 * dpr);
+    c.font = '700 ' + Math.round(11 * dpr) + 'px "JetBrains Mono",ui-monospace,monospace'; c.fillStyle = 'rgba(255,255,255,.75)'; E.tx(c, acc().toFixed(2) + '%', lx + sw + 6 * dpr, ty + 46 * dpr);
     c.textAlign = 'center';
-    const bw = Math.min(W * .3, 220 * dpr), bx = W / 2 - bw / 2, by = ty + 22 * dpr, f = Math.min(1, hp / HP0);
+    const bw = Math.min(W * .3, 220 * dpr), bx = G.game ? W - (sa.r || 0) - 64 * dpr - bw : W / 2 - bw / 2, by = G.game ? ty - 8 * dpr : ty + 22 * dpr, f = Math.min(1, hp / HP0);   // 遊戲配置：血量在右上、暫停鈕左邊
     c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(bx, by, bw, 6 * dpr); c.fillStyle = f > .3 ? '#5be38b' : '#ff5a7a'; c.fillRect(bx, by, bw * f, 6 * dpr);
     if (hp > HP0) { c.fillStyle = '#9ff6ff'; c.fillRect(bx, by, bw * Math.min(1, (hp - HP0) / HP0), 6 * dpr); }
-    c.font = '600 ' + Math.round(9.5 * dpr) + 'px system-ui,sans-serif'; c.fillStyle = 'rgba(255,255,255,.7)'; c.fillText('HP ' + Math.max(0, Math.round(hp)) + (S().noDie ? ' · 不死' : ''), W / 2, by + 17 * dpr);
+    c.font = '600 ' + Math.round(9.5 * dpr) + 'px system-ui,sans-serif'; c.fillStyle = 'rgba(255,255,255,.7)'; E.tx(c, 'HP ' + Math.max(0, Math.round(hp)) + (S().noDie ? ' · 不死' : ''), bx + bw / 2, by + 17 * dpr);
     const cur = sc.skillAt(now);
     if (cur && cur.fired && S().skillFx) {
       const left = Math.max(0, cur.t1 - now), x0 = 10 * dpr + (sa.l || 0), y0 = 92 * dpr + sa.t;
       c.textAlign = 'left'; c.font = '800 ' + Math.round(13 * dpr) + 'px system-ui,sans-serif'; c.fillStyle = '#7ff0ff';
-      c.fillText('SKILL ' + (cur.i + 1) + ' · ' + (cur.ci === 0 ? 'LEADER' : 'CARD ' + (cur.ci + 1)) + ' +' + cur.v + '%' + (cur.type === 'judge' ? ' · 判定強化' : cur.type === 'heal' ? ' · 回復' : ''), x0, y0);
+      E.tx(c, 'SKILL ' + (cur.i + 1) + ' · ' + (cur.ci === 0 ? 'LEADER' : 'CARD ' + (cur.ci + 1)) + ' +' + cur.v + '%' + (cur.type === 'judge' ? ' · 判定強化' : cur.type === 'heal' ? ' · 回復' : ''), x0, y0);
       c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(x0, y0 + 6 * dpr, 150 * dpr, 4 * dpr); c.fillStyle = '#7ff0ff'; c.fillRect(x0, y0 + 6 * dpr, 150 * dpr * left / SKDUR, 4 * dpr);
-      c.font = '600 ' + Math.round(10 * dpr) + 'px "JetBrains Mono",monospace'; c.fillText(left.toFixed(1) + 's', x0 + 156 * dpr, y0 + 11 * dpr);
+      c.font = '600 ' + Math.round(10 * dpr) + 'px "JetBrains Mono",monospace'; E.tx(c, left.toFixed(1) + 's', x0 + 156 * dpr, y0 + 11 * dpr);
       c.textAlign = 'center';
     }
   }

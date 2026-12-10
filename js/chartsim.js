@@ -23,17 +23,17 @@ const MONO = '"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace';
 const COLORS = { tap: '#4fd6ff', crit: '#ffcc3d', flick: '#ff5c9d', slide: '#3fe0a4', trace: '#b9f3ff', tick: '#eafff6', guide: '#7fb2ff', guideCrit: '#ffd76a',
   body: '#3fe0a4', bodyCrit: '#ffcc3d', sim: '#ffffff', judge: '#7ff0ff', lane: '#9fb4ff', stage: '#070b1c', fx: '#9ff6ff', outline: '#ffffff', bg1: '#0b1230', bg2: '#3a1f5c' };
 const DEF = {
-  speed: 10, laneW: 80, persp: 82, judgeY: 84, topY: 5, mirror: false, hidden: 0, sudden: 0,
+  speed: 10, gameLayout: true, skin: 'game', laneW: 80, persp: 70, judgeY: 84, topY: 5, mirror: false, hidden: 0, sudden: 0,
   theme: 'capsule', noteH: 100, sTap: 100, sCrit: 100, sFlick: 100, sSlide: 100, sTrace: 100, sTick: 100, sArrow: 100,
   outline: true, outW: 15, bodyA: 50, guideA: 40, simLine: true, simW: 100,
   col: Object.assign({}, COLORS),
-  bg: 'jacket', bgAng: 160, bgBlur: 30, bgDim: 42,
+  bg: 'game', bgAng: 160, bgBlur: 30, bgDim: 42,
   laneStyle: 'solid', laneA: 30, laneEvery: 2, stageA: 72, stageEdge: true, judgeW: 100, judgeGlow: true,
   auto: true, fx: true, fxAmt: 100, fxColor: 'note', laneFlash: true, holdFx: true, combo: true, score: true,
   showBpm: true, showBar: true, showBarNo: true, showBeat: true, showSkill: false, showInfo: true, showFps: false,
-  hit: 'click', hitVol: 70, tickSnd: true, flickSnd: true, musVol: 80, metro: false, metVol: 60, offset: 0, ver: 3,
+  hit: 'game', hitVol: 70, tickSnd: true, flickSnd: true, musVol: 80, metro: false, metVol: 60, offset: 0, ver: 3, lay: 3,
   fps: 60, dpr: 0, rate: 1, preroll: 1, loop: false,
-  touchH: 33, touchW: 100, touchFb: true, playSnd: true, keys: 'qwertyuiop[]', lockLand: true, barHide: true, noDie: false, showRes: true, judgeLv: 'game', judgePicked: false, judgePerf: 60, judgeAsym: false, laneTol: .5, holdGap: 150, touchMap: 'lane', touchGrid: false, countdown: true, resumeBack: true, visOff: 0, vib: true, skillFx: true, holdSnd: true, jdgShow: true, jdgSize: 100, jdgY: 28, comboSize: 100, comboPos: 'right',
+  touchH: 33, touchW: 100, touchFb: true, playSnd: true, keys: 'qwertyuiop[]', lockLand: true, barHide: true, noDie: false, showRes: true, judgeLv: 'game', judgePicked: false, judgePerf: 60, judgeAsym: false, laneTol: .5, holdGap: 150, touchMap: 'lane', touchGrid: false, countdown: true, resumeBack: true, visOff: 0, vib: true, skillFx: true, holdSnd: true, jdgShow: true, jdgSize: 100, jdgY: 30, comboSize: 100, comboPos: 'right',
   team: { power: 250000, order: 'seq', cards: [115, 110, 110, 110, 110].map(v => ({ t: 'score', v, h: 0, p: 0 })) },   // 預設同計算中心
 };
 /* [鍵, 最小, 最大]（數字）；列舉；布林。匯入或讀回時照這張表檢查，壞值換回預設 */
@@ -41,25 +41,25 @@ const NUM = { speed: [1, 12], laneW: [30, 100], persp: [0, 95], judgeY: [50, 95]
   sTap: [40, 200], sCrit: [40, 200], sFlick: [40, 200], sSlide: [40, 200], sTrace: [40, 200], sTick: [40, 200], sArrow: [40, 220], outW: [0, 60],
   bodyA: [0, 100], guideA: [0, 100], simW: [20, 300], bgAng: [0, 360], bgBlur: [0, 80], bgDim: [0, 100], laneA: [0, 100], laneEvery: [1, 4], stageA: [0, 100],
   judgeW: [20, 400], fxAmt: [0, 200], hitVol: [0, 100], musVol: [0, 100], metVol: [0, 100], offset: [-400, 800], fps: [0, 240], dpr: [0, 3], rate: [0.25, 2], preroll: [0, 4], touchH: [0, 80], touchW: [70, 150], laneTol: [0, .8], holdGap: [0, 300], judgePerf: [30, 120], visOff: [-200, 200], jdgSize: [50, 200], jdgY: [5, 70], comboSize: [50, 200] };
-const ENUM = { theme: ['capsule', 'prism', 'neon', 'flat'], bg: ['jacket', 'solid', 'grad', 'image', 'theme'], laneStyle: ['solid', 'dashed', 'glow', 'none'],
-  fxColor: ['note', 'custom'], judgeLv: ['game', 'easy', 'easier', 'custom'], touchMap: ['full', 'lane'], comboPos: ['right', 'center'], hit: ['click', 'wood', 'synth', 'bell', 'soft', 'off'] };
-const HEX = /^#[0-9a-f]{6}$/i, EDGE = 14;   // EDGE：遊玩時左右各留 14px 不收觸控（防返回手勢），js/csplay.js 同值
+const ENUM = { skin: ['game', 'site'], theme: ['capsule', 'prism', 'neon', 'flat'], bg: ['game', 'jacket', 'solid', 'grad', 'image', 'theme'], laneStyle: ['solid', 'dashed', 'glow', 'none'],
+  fxColor: ['note', 'custom'], judgeLv: ['game', 'easy', 'easier', 'custom'], touchMap: ['full', 'lane'], comboPos: ['right', 'center'], hit: ['game', 'click', 'wood', 'synth', 'bell', 'soft', 'off'] };
+const HEX = /^#[0-9a-f]{6}$/i;
 /* 延遲校正：介面上的值就是內部實際值（0 ＝不補償；2026/12 拿掉原本內部 -400 ms 的基準，那會讓畫面與判定比聽到的音樂早約 360ms）。
    ver 2 存的顯示值 v 原本代表內部 -400+v，ver 3 起照樣讀成 v；更舊的（沒有 ver，存內部值 x）跟以前一樣換成顯示值 x+400。
-   ver 3 同時把還是舊預設的項目換新：觸控換算「全螢幕寬度」→「跟畫面軌道一致」（遊玩時軌道本身已拉到接近全寬）、透視 70 → 82、
-   軌道線每 1 軌 → 每 2 軌（看起來是 6 條軌道）、觸控區高度 35% → 33%。 */
+   ver 3 同時把還是舊預設的觸控設定換新：觸控換算「全螢幕寬度」→「跟畫面軌道一致」（遊玩時判定線上的軌道已經很寬）、觸控區高度 35% → 33%。 */
 const OLD0 = -400;
 function clean(raw) {
   const S = JSON.parse(JSON.stringify(DEF));
   if (!raw || typeof raw !== 'object') return S;
   if (raw.ver == null && raw.offset != null && isFinite(+raw.offset)) raw = Object.assign({}, raw, { offset: +raw.offset - OLD0 });
-  if (!(raw.ver >= 3)) {   // 還是舊預設值的項目換成新預設（比照遊戲的畫面比例；自己改過的不動）
-    const o = Object.assign({}, raw); if (o.touchMap === 'full') o.touchMap = 'lane'; if (o.persp === 70) o.persp = 82; if (o.laneEvery === 1) o.laneEvery = 2; if (o.touchH === 35) o.touchH = 33; raw = o;
-  }
+  if (!(raw.ver >= 3)) { const o = Object.assign({}, raw); if (o.touchMap === 'full') o.touchMap = 'lane'; if (o.touchH === 35) o.touchH = 33; raw = o; }   // 還是舊預設的觸控設定換新（自己改過的不動）
+  if (raw.lay == null) raw = Object.assign({}, raw, { laneEvery: 2, jdgY: 30 });   // 改成遊戲配置前存的設定：軌道線改每 2 軌一條、判定字位置照遊戲
+  if (!(raw.lay >= 2)) raw = Object.assign({}, raw, { skin: 'game' }, raw.bg === 'jacket' || raw.bg == null ? { bg: 'game' } : {});   // 改成遊戲素材前存的設定：音符換遊戲素材、背景從曲繪模糊換遊戲預設背景
+  if (!(raw.lay >= 3) && (raw.hit == null || raw.hit === 'click')) raw = Object.assign({}, raw, { hit: 'game' });   // 改成遊戲打擊音前存的設定：原本是預設音色的換成遊戲音效
   for (const k in DEF) {
     const v = raw[k];
     if (v === undefined) continue;
-    if (k === 'ver') continue;
+    if (k === 'ver' || k === 'lay') continue;
     if (k === 'judgeLv' && (v === 'std' || v === 'hard')) { S.judgeLv = v === 'std' ? 'easy' : 'game'; continue; }   // 舊檔位名稱
     if (k === 'team') { const t = v && typeof v === 'object' ? v : {}, n = (x, a, b, d) => { x = +x; return isFinite(x) ? Math.min(b, Math.max(a, x)) : d; };
       S.team = { power: n(t.power, 0, 1e7, S.team.power), order: t.order === 'rand' ? 'rand' : 'seq', cards: [0, 1, 2, 3, 4].map(i => { const c = (Array.isArray(t.cards) && t.cards[i]) || {}, d = S.team.cards[i]; return { t: ['score', 'judge', 'heal'].includes(c.t) ? c.t : 'score', v: n(c.v, 0, 300, d.v), h: n(c.h, 0, 3000, 0), p: n(c.p, 0, 1e6, 0) }; }) }; continue; }
@@ -74,11 +74,11 @@ function clean(raw) {
 /* 快速組合：一次換一整組外觀 */
 const PRESETS = {
   def: ['預設', {}],
-  fam: ['玩家熟悉配色', { theme: 'capsule', persp: 72, judgeY: 85, bodyA: 50, laneStyle: 'solid', col: { tap: '#36d6ff', crit: '#ffd02a', flick: '#ff4f8b', slide: '#2fe08a', body: '#3fe39a', bodyCrit: '#ffd84a', trace: '#c9f6ff', tick: '#effff6', judge: '#a9f3ff', lane: '#b6c4ff' } }],   // 只借用玩家看慣的「一般藍、關鍵金、Flick 粉紅、長押綠」配色與判定線位置，形狀質感都是本站自繪
-  neon: ['霓虹夜', { theme: 'neon', bg: 'grad', laneStyle: 'glow', laneA: 45, stageA: 55, col: { bg1: '#05010f', bg2: '#2b0b4a', tap: '#38e8ff', crit: '#ffe14d', flick: '#ff3fb4', slide: '#4dffb8', body: '#4dffb8', lane: '#c77dff', judge: '#ff7af5', fx: '#ff9cf5' }, fxColor: 'custom' }],
-  clear: ['清爽', { theme: 'flat', bg: 'theme', laneStyle: 'dashed', laneA: 25, stageA: 40, outline: false, bodyA: 40, judgeGlow: false, col: { stage: '#101830', tap: '#3db8ff', slide: '#2fcf8a', body: '#2fcf8a' } }],
-  hc: ['高對比', { theme: 'flat', bg: 'solid', stageA: 100, laneA: 60, outW: 30, noteH: 120, bgDim: 100, col: { bg1: '#000000', stage: '#000000', tap: '#00d0ff', crit: '#ffe600', flick: '#ff2d6f', slide: '#00ff8c', body: '#00ff8c', lane: '#ffffff', judge: '#ffffff', outline: '#ffffff' } }],
-  zen: ['極簡', { theme: 'prism', fx: false, combo: false, score: false, laneFlash: false, holdFx: false, showBeat: false, showBarNo: false, laneStyle: 'none', stageEdge: true }],
+  fam: ['玩家熟悉配色', { skin: 'site', theme: 'capsule', persp: 72, judgeY: 85, bodyA: 50, laneStyle: 'solid', col: { tap: '#36d6ff', crit: '#ffd02a', flick: '#ff4f8b', slide: '#2fe08a', body: '#3fe39a', bodyCrit: '#ffd84a', trace: '#c9f6ff', tick: '#effff6', judge: '#a9f3ff', lane: '#b6c4ff' } }],   // 只借用玩家看慣的「一般藍、關鍵金、Flick 粉紅、長押綠」配色與判定線位置，形狀質感都是本站自繪
+  neon: ['霓虹夜', { skin: 'site', theme: 'neon', bg: 'grad', laneStyle: 'glow', laneA: 45, stageA: 55, col: { bg1: '#05010f', bg2: '#2b0b4a', tap: '#38e8ff', crit: '#ffe14d', flick: '#ff3fb4', slide: '#4dffb8', body: '#4dffb8', lane: '#c77dff', judge: '#ff7af5', fx: '#ff9cf5' }, fxColor: 'custom' }],
+  clear: ['清爽', { skin: 'site', theme: 'flat', bg: 'theme', laneStyle: 'dashed', laneA: 25, stageA: 40, outline: false, bodyA: 40, judgeGlow: false, col: { stage: '#101830', tap: '#3db8ff', slide: '#2fcf8a', body: '#2fcf8a' } }],
+  hc: ['高對比', { skin: 'site', theme: 'flat', bg: 'solid', stageA: 100, laneA: 60, outW: 30, noteH: 120, bgDim: 100, col: { bg1: '#000000', stage: '#000000', tap: '#00d0ff', crit: '#ffe600', flick: '#ff2d6f', slide: '#00ff8c', body: '#00ff8c', lane: '#ffffff', judge: '#ffffff', outline: '#ffffff' } }],
+  zen: ['極簡', { skin: 'site', theme: 'prism', fx: false, combo: false, score: false, laneFlash: false, holdFx: false, showBeat: false, showBarNo: false, laneStyle: 'none', stageEdge: true }],
 };
 
 /* ===================== 小工具 ===================== */
@@ -90,6 +90,21 @@ const F = (s, ...a) => s.replace(/\{(\d)\}/g, (m, i) => a[i]);   // 句子整句
 const fmt = s => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
 /* 輸入事件的時間：用事件自己的 timeStamp（跟 performance.now 同一個時鐘）；在未來或差超過 1 秒（少數舊瀏覽器給的是別的時基）就改用現在 */
 const evTime = e => { const n = performance.now(), t = e && e.timeStamp; return t > 0 && t <= n + 1 && n - t <= 1000 ? t : n; };
+/* 每格要畫的短字（小節號、分數、時間與曲名）：第一次畫成小圖快取，之後只貼圖（軟體繪圖時 fillText 很貴）。字型、顏色、基線、對齊照呼叫當下的 context */
+const TXC = new Map();
+if (typeof document !== 'undefined' && document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => TXC.clear());
+function tx(c, s, x, y) {
+  s = String(s); const f = c.font, col = c.fillStyle, bl = c.textBaseline, k = f + '|' + col + '|' + bl + '|' + s;
+  let e = TXC.get(k);
+  if (!e) {
+    if (TXC.size > 160) TXC.clear();
+    const m = /(\d+(?:\.\d+)?)px/.exec(f), px = m ? +m[1] : 12, o = document.createElement('canvas'), q = o.getContext('2d'); q.font = f;
+    const w = Math.ceil(q.measureText(s).width) + 4, h = Math.ceil(px * 1.6) + 4, by = bl === 'middle' ? h / 2 : bl === 'top' ? 2 : Math.round(px * 1.2) + 2;
+    o.width = Math.max(1, w); o.height = h; q.font = f; q.fillStyle = col; q.textBaseline = bl; q.fillText(s, 2, by); e = { o, w, by }; TXC.set(k, e);
+  }
+  const a = c.textAlign, dx = a === 'right' || a === 'end' ? e.w - 2 : a === 'center' ? e.w / 2 : 2;
+  c.drawImage(e.o, Math.round(x - dx), Math.round(y - e.by));
+}
 const bs = (arr, v, get) => { let lo = 0, hi = arr.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (get(arr[mid]) <= v) lo = mid + 1; else hi = mid; } return lo; };   // 第一個 > v 的位置
 const mk = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const svg = d => '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">' + d + '</svg>';
@@ -279,9 +294,9 @@ function columnSprite(color) {   // 打擊光柱：直的漸層
 /* 設定分類照遊戲 LIVE 設定的習慣排：LIVE 設定、音量；之後是本站的練習與「進階」（模擬器獨有的項目都放在進階） */
 const TABS = [['live', 'LIVE 設定'], ['vol', '音量'], ['practice', '練習'], ['adv', '進階']];
 const THEME_N = { capsule: '膠囊', prism: '稜鏡', neon: '霓虹', flat: '平面' };
-const BG_N = { jacket: '曲繪模糊', solid: '純色', grad: '漸層', image: '自訂圖片', theme: '跟網站配色' };
+const BG_N = { game: '遊戲預設背景', jacket: '曲繪模糊', solid: '純色', grad: '漸層', image: '自訂圖片', theme: '跟網站配色' };
 const LANE_N = { solid: '實線', dashed: '虛線', glow: '發光', none: '不畫' };
-const HIT_N = { click: '清脆', wood: '木魚', synth: '電子', bell: '鈴聲', soft: '輕柔', off: '關閉' };
+const HIT_N = { game: '遊戲音效', click: '清脆', wood: '木魚', synth: '電子', bell: '鈴聲', soft: '輕柔', off: '關閉' };
 const COL_N = [['tap', '一般'], ['crit', '金色'], ['flick', 'Flick'], ['slide', '長押頭尾'], ['trace', 'Trace'], ['tick', '中繼點'], ['body', '長押身體'], ['bodyCrit', '金色長押身體'],
   ['guide', 'Guide'], ['guideCrit', '金色 Guide'], ['sim', '同時押連線'], ['judge', '判定線'], ['lane', '軌道線'], ['stage', '軌道底色'], ['fx', '特效（自訂色）'], ['outline', '外框'], ['bg1', '背景色 1'], ['bg2', '背景色 2']];
 
@@ -505,7 +520,7 @@ export function mountChartSim(root, ctx) {
     try { const o = ac.getOutputTimestamp && ac.getOutputTimestamp(); if (o && o.performanceTime > 0 && o.contextTime > 0) d = o.contextTime - o.performanceTime / 1000; } catch (e) {}
     if (d == null) { if (st.wOT && st.wD != null) return st.wD; d = ac.currentTime - performance.now() / 1000 - (ac.outputLatency || ac.baseLatency || 0); }   // 有過 getOutputTimestamp 就沿用上一個值，不跟粗估的混
     else if (!st.wOT) { st.wOT = true; st.wD = null; }
-    st.wD = st.wD == null || Math.abs(d - st.wD) > .08 ? d : st.wD + (d - st.wD) * .05;
+    st.wD = st.wD == null || Math.abs(d - st.wD) > .08 ? d : st.wD + (d - st.wD) * .1;
     return st.wD;
   }
   /* iPhone／iPad：倒數 3 秒後才 play() 會被擋（不在使用者手勢裡）。開始、繼續、重來的那一下先在手勢裡 play()＋pause() 解鎖、喚醒 AudioContext */
@@ -532,11 +547,22 @@ export function mountChartSim(root, ctx) {
     if (st.waG) st.waG.gain.value = S.musVol / 100;
     if (st.audio && !st.mes) st.audio.volume = S.musVol / 100;
   }
+  /* 遊戲音效（音色＝遊戲音效）：live/tap_se/custom01 的 mp3，播放時從解包站讀、解碼後蓋掉合成音；還沒載到或載不到的用「清脆」合成音頂著。
+     一般音符照判定分 Perfect／Great／Good 三種聲音；金色、Flick、金 Flick、中繼點、Trace（金色各一）、長押持續音（金色一）各自一個檔 */
+  const GSE = { tap: 'perfect', great: 'great', good: 'good', crit: 'critical', flick: 'flick', critFlick: 'flick_critical', tick: 'connect', tickC: 'connect_critical', trace: 'trace', traceC: 'trace_critical', end: 'perfect', loop: 'long', loopC: 'long_critical' };
+  function gameSe(ac, set) {
+    for (const k in GSE) {
+      const path = ctx.asset + '/live/tap_se/custom01/se_live_' + GSE[k] + '.mp3', list = ctx.cands ? ctx.cands(path) : [path];
+      const tryU = () => { const u = list.shift(); if (!u) return; fetch(u, { mode: 'cors', referrerPolicy: 'no-referrer' }).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(buf => { if (st.sounds === set) set[k] = buf; }).catch(tryU); };
+      tryU();
+    }
+  }
   function sounds() {
     const ac = st.ac; if (!ac) return null;
-    if (st.soundKey !== S.hit) { st.soundKey = S.hit; st.sounds = synth(ac, S.hit === 'off' ? 'click' : S.hit); }
+    if (st.soundKey !== S.hit) { st.soundKey = S.hit; st.sounds = synth(ac, S.hit === 'off' || S.hit === 'game' ? 'click' : S.hit); if (S.hit === 'game') gameSe(ac, st.sounds); }
     return st.sounds;
   }
+  const sndOf = (s, k) => s[k] || s[k === 'tickC' ? 'tick' : k === 'traceC' ? 'trace' : k === 'loopC' ? 'loop' : 'tap'];   // 合成音沒有的種類退回基本款
   function blip(buf, when, vol) {
     const ac = st.ac; if (!ac || !buf) return;
     const s = ac.createBufferSource(); s.buffer = buf;
@@ -562,10 +588,10 @@ export function mountChartSim(root, ctx) {
       let lastT = -1, lastK = '';
       while (st.hitIdx < D.hits.length && D.hits[st.hitIdx].t <= horizon) {
         const h = D.hits[st.hitIdx++]; if (h.t < aNow - .03) continue;
-        const k = h.k === 'flick' ? (h.c ? 'critFlick' : 'flick') : h.k === 'tick' ? 'tick' : h.k === 'trace' ? 'trace' : h.c ? 'crit' : h.k === 'end' ? 'end' : 'tap';   // 自動演奏跟遊玩同一套音色
-        if (k === 'tick' && !S.tickSnd) continue; if ((k === 'flick' || k === 'critFlick') && !S.flickSnd) continue;
+        const k = h.k === 'flick' ? (h.c ? 'critFlick' : 'flick') : h.k === 'tick' ? (h.c ? 'tickC' : 'tick') : h.k === 'trace' ? (h.c ? 'traceC' : 'trace') : h.c ? 'crit' : h.k === 'end' ? 'end' : 'tap';   // 自動演奏跟遊玩同一套音色
+        if ((k === 'tick' || k === 'tickC') && !S.tickSnd) continue; if ((k === 'flick' || k === 'critFlick') && !S.flickSnd) continue;
         if (Math.abs(h.t - lastT) < .002 && lastK === k) continue; lastT = h.t; lastK = k;
-        blip(snd[k], at(h.t), h.k === 'trace' ? .55 : 1);
+        blip(sndOf(snd, k), at(h.t), h.k === 'trace' && S.hit !== 'game' ? .55 : 1);
       }
     } else st.hitIdx = bs(D.hits, horizon, h => h.t);
     if (S.metro) {
@@ -698,18 +724,30 @@ export function mountChartSim(root, ctx) {
     /* 全螢幕（遊玩層）：照螢幕長寬比重算，避開瀏海、圓角與手勢條（safe-area；測試可用 --csg-sat 等變數模擬） */
     let sa = { t: 0, r: 0, b: 0, l: 0 };
     if (shell) { const cs = getComputedStyle(shell.probe), f = v => (parseFloat(v) || 0) * dpr; sa = { t: f(cs.paddingTop), r: f(cs.paddingRight), b: f(cs.paddingBottom), l: f(cs.paddingLeft) }; }
-    const judgeY = shell ? Math.min(H * S.judgeY / 100, H - sa.b - 30 * dpr) : H * S.judgeY / 100, topY = shell ? Math.max(H * S.topY / 100, sa.t + (game ? 60 : 6) * dpr) : H * S.topY / 100;   // 遊玩時軌道頂端讓出上方的分數、血量列
+    const judgeY = shell ? Math.min(H * S.judgeY / 100, H - sa.b - 30 * dpr) : H * S.judgeY / 100, topY = shell ? Math.max(H * S.topY / 100, sa.t + 6 * dpr) : H * S.topY / 100;
     const avail = W - sa.l - sa.r, k = shell ? clamp(W / H * 1.05, 1.7, 2.8) : 1.7;
     /* 平板（短邊 600px 以上、接近 4:3）：軌道總寬另設上限（860px 與短邊的 1.02 倍取小），橫拿時才不會寬到雙手顧不到兩邊 */
     const minSide = Math.min(W, H) / dpr, tabCap = minSide >= 600 ? Math.min(860, minSide * 1.02) * dpr : Infinity;
-    /* 遊玩時跟遊戲一樣把判定線上的軌道拉到接近全寬（扣左右各 14px 防返回手勢的保留區），畫面上的軌道就是觸控的軌道 */
-    const lu = game ? (avail - EDGE * 2 * dpr) * Math.min(1, S.laneW / 80 * .96) / 12 : Math.min(avail * .94, (judgeY - topY) * k, tabCap) * S.laneW / 100 / 12;
+    if (S.gameLayout) { G = gameGeom(avail, sa, tabCap); dirty.bg = true; dirty.sprites = true; dirty.size = false; return; }
+    const lu = Math.min(avail * .94, (judgeY - topY) * k, tabCap) * S.laneW / 100 / 12;
     const zFar = 1 - clamp(S.persp / 100, 0, .95) * .93, flat = zFar > .995;
     const yv = flat ? 0 : (topY - judgeY * zFar) / (1 - zFar);
-    /* 遊玩畫面的比例（自己量的近似，不是照遊戲的圖）：判定線在畫面高度 84%（預設）、判定線上軌道約 94% 螢幕寬、軌道頂端寬約判定線的 24%（透視 82）、
-       音符厚度 0.4 軌寬（觀看時 0.5） */
-    G = { cx: sa.l + avail / 2, sa, judgeY, topY, lu, zFar, lnz: Math.log(zFar), flat, yv, noteH: lu * (game ? .4 : .5) * S.noteH / 100 };
+    G = { cx: sa.l + avail / 2, sa, judgeY, topY, lu, zFar, lnz: Math.log(zFar), flat, yv, noteH: lu * .5 * S.noteH / 100 };
     dirty.bg = true; dirty.sprites = true; dirty.size = false;
+  }
+  /* 遊戲配置：數值照遊戲畫面（16:9 舞台，高度＝畫面高）。z＝軌道上的遠近比例（判定線 1、消失點 0），畫面 y 與 z 成正比、x 也乘 z。
+     判定線在畫面高 79.1%、軌道頂端貼齊畫面上緣（z＝0.0553）、消失點在上緣外 4.6%；12 軌在判定線上總寬＝畫面高 × 1.399（16:9 時約畫面寬 78.7%）；
+     音符從頂端出現到判定線，z＝1.06^(−45×剩餘比例)，跟落下時間的曲線同一套（社群重現的 pjsekai 引擎量測值）。
+     比 16:9 窄的畫面（直拿手機、平板）垂直位置照舊，只把軌道寬度縮到放得下。 */
+  const GL = { judge: 0.5824, vanish: 1.0926, lane: 0.11660, zFar: Math.pow(1.06, -45), combo: [0.631, 0.0875, 0.14], jdg: 0.0575 };
+  function gameGeom(avail, sa, tabCap) {
+    const sh = H, cy = H / 2, judgeY = cy + GL.judge * sh / 2, yv = cy - GL.vanish * sh / 2, zFar = GL.zFar, topY = yv + (judgeY - yv) * zFar;
+    const lu = Math.min(GL.lane * sh, avail * .94 / 12, tabCap / 12);
+    const cx = sa.l + avail / 2;
+    const comboSz = Math.min(GL.combo[2] * sh, W * .09), comboY = cy - GL.combo[1] * sh, comboX = Math.min(cx + GL.combo[0] * sh, W - sa.r - comboSz * 1.1);
+    const edge = cx + 6.5 * lu * (comboY - yv) / (judgeY - yv);   // combo 那個高度的軌道右緣（含外框）
+    return { cx, sa, judgeY, topY, lu, zFar, lnz: Math.log(zFar), flat: false, yv, noteH: lu * .5 * S.noteH / 100, game: true, sh,
+      comboX, comboY, comboSz, comboSide: comboX - comboSz * .9 > edge, jdgY: cy + GL.jdg * sh };
   }
   /* p（0＝判定線、1＝軌道頂端）→ 畫面 y 與水平縮放 */
   const zOf = p => G.flat ? 1 : Math.exp(G.lnz * p);
@@ -717,9 +755,35 @@ export function mountChartSim(root, ctx) {
   const xOf = (u, z) => G.cx + ((S.mirror ? 12 - u : u) - 6) * G.lu * z;
   const pOfY = y => G.flat ? (G.judgeY - y) / (G.judgeY - G.topY) : Math.log(Math.max(1e-6, (y - G.yv) / (G.judgeY - G.yv))) / G.lnz;
 
+  /* ---------- 遊戲素材（音符來源＝遊戲）：執行時從解包站（sekai.best，掛了換鏡像）讀官方圖，不放進本站；沒載到的部分照畫本站自繪 ----------
+     notes.png 是 354×188 一格、直排 7 格：金、長押頭尾、一般、Flick、Trace、金 Trace、Flick Trace；音符本體在格子裡 x 57–297、高 80（Trace 40），中心 y 94。
+     箭頭照音符寬度選 01–06 號（左右用 diagonal、往右鏡像）；中繼點與 Trace 上的菱形各一張；長押身體顏色取自 longnoteline.png。 */
+  const GSK = { base: '/live/note/custom01/textures/', img: {}, ok: false, req: false };
+  const GROW = { crit: 0, slide: 1, tap: 2, flick: 3, trace: 4, critTrace: 5, flickTrace: 6 };
+  const GBODY = { n: [112, 255, 226], c: [253, 250, 186] };   // longnoteline.png 中段的顏色（一般、金），透明度 0.8
+  function gameSkin() {
+    if (GSK.req) return; GSK.req = true;
+    const names = { notes: 'notes', tick: 'noteskin/notes_long_among', tickC: 'noteskin/notes_long_among_crtcl', fd: 'noteskin/notes_friction_among_long', fdC: 'noteskin/notes_friction_among_crtcl', fdF: 'noteskin/notes_friction_among_flick' };
+    for (let i = 1; i <= 6; i++) for (const c of ['', 'crtcl_']) for (const d of ['', '_diagonal']) names['a' + c + i + d] = 'noteskin/notes_flick_arrow_' + c + '0' + i + d;
+    const load = (k, path) => { const list = ctx.cands ? ctx.cands(ctx.asset + path) : [ctx.asset + path]; const tryU = () => { const u = list.shift(); if (!u) return; const im = new Image(); im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer'; im.onload = () => { if (im.decode) im.decode().catch(() => {}); GSK.img[k] = im; if (k === 'notes') GSK.ok = true; if (k === 'bg') dirty.bg = true; }; im.onerror = tryU; im.src = u; }; tryU(); };
+    for (const k in names) load(k, GSK.base + names[k] + '.png');
+    load('bg', '/live/2dmode/background/default.png');
+  }
+  const useGame = () => S.skin === 'game' && GSK.ok;
+  /* 音符本體：左右兩端（含光暈）固定比例、中間拉長；s＝貼圖像素換成畫面像素的倍率（本體高 80 對到音符高度） */
+  function drawGameBar(row, xl, xr, y, z) {
+    const im = GSK.img.notes, s = G.noteH * z / 80, y0 = row * 188, cap = 40, pad = 57;
+    let k = 1; if (xr - xl < cap * 2 * s) k = (xr - xl) / (cap * 2 * s);
+    const dy = y - 94 * s, dh = 188 * s, lw = (pad + cap) * s * k, cw = cap * s * k;
+    g2.drawImage(im, 0, y0, pad + cap, 188, xl - pad * s * k, dy, lw, dh);
+    if (xr - xl - cw * 2 > 0) g2.drawImage(im, pad + cap, y0, 240 - cap * 2, 188, xl + cw, dy, xr - xl - cw * 2, dh);
+    g2.drawImage(im, 297 - cap, y0, cap + pad, 188, xr - cw, dy, lw, dh);
+  }
+  function drawGameImg(im, cx, cy, w, h, flip) { if (!im) return false; if (flip) { g2.save(); g2.translate(cx, cy); g2.scale(-1, 1); g2.drawImage(im, -w / 2, -h / 2, w, h); g2.restore(); } else g2.drawImage(im, cx - w / 2, cy - h / 2, w, h); return true; }
   /* ---------- 精靈圖 ---------- */
   let SP = null;
   function sprites() {
+    if (S.skin === 'game') gameSkin();
     const h = G.noteH, ow = S.outline ? S.outW / 10 * dpr : 0, oc = S.col.outline, th = S.theme, C = S.col;
     const bar = (col, mul) => barSprite(th, col, h * mul / 100, ow, oc);
     SP = {
@@ -759,7 +823,8 @@ export function mountChartSim(root, ctx) {
     if (S.bg === 'solid') { c.fillStyle = C.bg1; c.fillRect(0, 0, W, H); }
     else if (S.bg === 'grad') grad(C.bg1, C.bg2);
     else if (S.bg === 'image' && bgImg && bgImg.naturalWidth) { c.fillStyle = '#000'; c.fillRect(0, 0, W, H); cover(bgImg, S.bgBlur); }
-    else if (S.bg === 'jacket' && st.jacket) { c.fillStyle = '#000'; c.fillRect(0, 0, W, H); cover(st.jacket, S.bgBlur); }
+    else if (S.bg === 'game' && GSK.img.bg) { c.fillStyle = '#000'; c.fillRect(0, 0, W, H); cover(GSK.img.bg, 0); }
+    else if ((S.bg === 'jacket' || S.bg === 'game') && st.jacket) { c.fillStyle = '#000'; c.fillRect(0, 0, W, H); cover(st.jacket, S.bgBlur); }
     else if (dark || S.bg !== 'theme') grad('#0b1226', '#1d2550');
     else grad('#dfe7f5', '#f6f8fb');
     if (S.bgDim < 100) { c.fillStyle = 'rgba(0,0,0,' + (1 - S.bgDim / 100) + ')'; c.fillRect(0, 0, W, H); }
@@ -775,10 +840,11 @@ export function mountChartSim(root, ctx) {
       for (let l = S.laneEvery; l < 12; l += S.laneEvery) { c.strokeStyle = rgba(C.lane, S.laneA / 100); c.beginPath(); c.moveTo(xOf(l, z0), y0); c.lineTo(xOf(l, z1), y1); c.stroke(); }
       c.restore();
     }
-    if (S.stageEdge) { c.lineWidth = 2 * dpr; c.strokeStyle = rgba(C.lane, Math.min(1, S.laneA / 100 + .35)); for (const l of [0, 12]) { c.beginPath(); c.moveTo(xOf(l, z0), y0); c.lineTo(xOf(l, z1), y1); c.stroke(); } }
+    if (S.stageEdge && G.game) { for (const [a, b] of [[-.5, 0], [12, 12.5]]) { quad(a, b, -.12, p1); const eg = c.createLinearGradient(0, y1, 0, y0); eg.addColorStop(0, rgba(C.lane, .15)); eg.addColorStop(.7, rgba(C.lane, .55)); eg.addColorStop(1, rgba(C.lane, .75)); c.fillStyle = eg; c.fill(); } }
+    else if (S.stageEdge) { c.lineWidth = 2 * dpr; c.strokeStyle = rgba(C.lane, Math.min(1, S.laneA / 100 + .35)); for (const l of [0, 12]) { c.beginPath(); c.moveTo(xOf(l, z0), y0); c.lineTo(xOf(l, z1), y1); c.stroke(); } }
     const jw = 3 * dpr * S.judgeW / 100, jy = G.judgeY;
     c.save(); if (S.judgeGlow) { c.shadowColor = C.judge; c.shadowBlur = 14 * dpr; }
-    c.fillStyle = C.judge; c.fillRect(xOf(S.mirror ? 12 : 0, 1) - G.lu * .15, jy - jw / 2, G.lu * 12.3, jw); c.restore();
+    c.fillStyle = C.judge; if (G.game) c.fillRect(xOf(0, 1), jy - jw / 2, G.lu * 12, jw); else c.fillRect(xOf(S.mirror ? 12 : 0, 1) - G.lu * .15, jy - jw / 2, G.lu * 12.3, jw); c.restore();
     if (S.judgeGlow) { const gg = c.createLinearGradient(0, jy - G.lu * .8, 0, jy); gg.addColorStop(0, rgba(C.judge, 0)); gg.addColorStop(1, rgba(C.judge, .16)); c.fillStyle = gg; c.fillRect(xOf(0, 1), jy - G.lu * .8, G.lu * 12, G.lu * .8); }
     dirty.bg = false;
   }
@@ -824,14 +890,14 @@ export function mountChartSim(root, ctx) {
     /* 小節線、拍點線、BPM、技能 */
     const lineAt = (p, col, w, label, lcol) => {
       const z = zOf(p), y = yOf(p, z); c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(xOf(0, z), y); c.lineTo(xOf(12, z), y); c.stroke();
-      if (label) { c.fillStyle = lcol || col; c.font = '600 ' + Math.round(11 * dpr * Math.max(.6, z)) + 'px ' + FONT; c.textBaseline = 'middle'; c.textAlign = S.mirror ? 'left' : 'right'; c.fillText(label, xOf(S.mirror ? 12 : 0, z) + (S.mirror ? 6 : -6) * dpr, y); }
+      if (label) { c.fillStyle = lcol || col; c.font = '600 ' + Math.round(11 * dpr * Math.max(.6, z)) + 'px ' + FONT; c.textBaseline = 'middle'; c.textAlign = S.mirror ? 'left' : 'right'; tx(c, label, xOf(S.mirror ? 12 : 0, z) + (S.mirror ? 6 : -6) * dpr, y); }
     };
     if (S.showBar || S.showBeat) for (const l of D.lines) {
       if (l.t < now - .3) continue; const p = (l.s - sMain) / lead; if (p > 1.02) { if (l.t > now + 60) break; continue; } if (p < -.05) continue;
       if (l.bar && S.showBar) lineAt(p, 'rgba(255,255,255,.42)', 1.5 * dpr, S.showBarNo ? String(l.m + 1) : '', 'rgba(255,255,255,.75)');
       else if (!l.bar && S.showBeat) lineAt(p, 'rgba(255,255,255,.13)', dpr, '');
     }
-    if (S.showBpm) for (const b of D.bpmMarks) { const p = (b.s - sMain) / lead; if (p < -.02 || p > 1.02 || b.t < now - .3) continue; c.save(); c.setLineDash([6 * dpr, 5 * dpr]); lineAt(p, 'rgba(255,200,90,.8)', 1.5 * dpr, ''); c.restore(); const z = zOf(p); c.fillStyle = '#ffd27a'; c.font = '700 ' + Math.round(11 * dpr) + 'px ' + FONT; c.textAlign = S.mirror ? 'right' : 'left'; c.fillText('BPM ' + b.bpm, xOf(S.mirror ? 0 : 12, z) + (S.mirror ? -6 : 6) * dpr, yOf(p, z)); }
+    if (S.showBpm) for (const b of D.bpmMarks) { const p = (b.s - sMain) / lead; if (p < -.02 || p > 1.02 || b.t < now - .3) continue; c.save(); c.setLineDash([6 * dpr, 5 * dpr]); lineAt(p, 'rgba(255,200,90,.8)', 1.5 * dpr, ''); c.restore(); const z = zOf(p); c.fillStyle = '#ffd27a'; c.font = '700 ' + Math.round(11 * dpr) + 'px ' + FONT; c.textAlign = S.mirror ? 'right' : 'left'; tx(c, 'BPM ' + b.bpm, xOf(S.mirror ? 0 : 12, z) + (S.mirror ? -6 : 6) * dpr, yOf(p, z)); }
     if (S.showSkill) for (const k of D.skills) { const p = (k.s - sMain) / lead; if (p < -.02 || p > 1.02 || k.t < now - .3) continue; c.save(); c.setLineDash([3 * dpr, 4 * dpr]); lineAt(p, 'rgba(120,240,230,.8)', 1.5 * dpr, 'SKILL', '#8ff0ee'); c.restore(); }
     /* Guide 與長押身體 */
     const C = S.col, held = [];
@@ -839,7 +905,7 @@ export function mountChartSim(root, ctx) {
       if (sl.t1 < now) continue;
       if (sl.t0 > now + 90) break;
       const startP = pOf(T.scaled(sl.g, sl.t0), sl.g); if (startP > 1.05 && sl.t0 > now) { if (!Object.keys(T.groups).length) continue; }
-      const col = sl.active ? (sl.c ? C.bodyCrit : C.body) : (sl.c ? C.guideCrit : C.guide), a = (sl.active ? S.bodyA : S.guideA) / 100;
+      const gb = useGame() && sl.active, col = gb ? '#' + (sl.c ? GBODY.c : GBODY.n).map(v => v.toString(16).padStart(2, '0')).join('') : sl.active ? (sl.c ? C.bodyCrit : C.body) : (sl.c ? C.guideCrit : C.guide), a = (gb ? Math.max(S.bodyA, 80) : sl.active ? S.bodyA : S.guideA) / 100;
       const hd = auto || (st.game && st.game.held(sl));
       if (a > 0) body(sl, now, col, a, pOf, hd);
       if (sl.active && sl.t0 <= now && hd) held.push(sl);
@@ -864,7 +930,8 @@ export function mountChartSim(root, ctx) {
     holdLoops(held);
     for (const sl of held) {
       const pos = lanesAt(sl, T.s2t(now)), z = 1, y = G.judgeY;
-      drawBar(sl.c ? SP.critSlide : SP.slide, xOf(S.mirror ? pos[1] : pos[0], z) + 1, xOf(S.mirror ? pos[0] : pos[1], z) - 1, y, z);
+      if (useGame()) drawGameBar(sl.c ? GROW.crit : GROW.slide, xOf(S.mirror ? pos[1] : pos[0], z) + 1, xOf(S.mirror ? pos[0] : pos[1], z) - 1, y, z);
+      else drawBar(sl.c ? SP.critSlide : SP.slide, xOf(S.mirror ? pos[1] : pos[0], z) + 1, xOf(S.mirror ? pos[0] : pos[1], z) - 1, y, z);
       if (S.fx && S.holdFx && st.playing && Math.random() < .5 * S.fxAmt / 100) spark((pos[0] + pos[1]) / 2, (pos[1] - pos[0]), sl.c ? C.crit : C.slide, .6);
     }
     c.restore();
@@ -915,7 +982,7 @@ export function mountChartSim(root, ctx) {
     for (let i = 1; i < n; i++) c.lineTo(PL[i * 2], PL[i * 2 + 1]);
     for (let i = n - 1; i >= 0; i--) c.lineTo(PR[i * 2], PR[i * 2 + 1]);
     c.closePath(); c.fillStyle = rgba(col, a); c.fill();
-    if (S.theme !== 'flat') {
+    if (S.theme !== 'flat' && !useGame()) {
       c.lineWidth = Math.max(1, dpr * (S.theme === 'neon' ? 2 : 1.2)); c.strokeStyle = rgba(mix(col, '#ffffff', .4), Math.min(1, a + .25));
       c.beginPath(); c.moveTo(PL[0], PL[1]); for (let i = 1; i < n; i++) c.lineTo(PL[i * 2], PL[i * 2 + 1]); c.stroke();
       c.beginPath(); c.moveTo(PR[0], PR[1]); for (let i = 1; i < n; i++) c.lineTo(PR[i * 2], PR[i * 2 + 1]); c.stroke();
@@ -928,6 +995,7 @@ export function mountChartSim(root, ctx) {
     let a = fade; if (hidP > 0 && p < hidP + .06) a *= clamp((p - hidP) / .06, 0, 1); if (S.sudden > 0 && p > sudP - .06) a *= clamp((sudP - p) / .06, 0, 1);
     if (a <= 0) return;
     g2.globalAlpha = a;
+    if (useGame()) { gameNote(n, xl, xr, y, z, pn); g2.globalAlpha = 1; return; }
     if (n.k === 'tick') drawGem(n.c ? SP.critGem : SP.gem, (xl + xr) / 2, y, z);
     else if (n.k === 'trace') { drawBar(n.c ? SP.critTrace : SP.trace, xl, xr, y, z); drawGem(n.c ? SP.critTgem : SP.tgem, (xl + xr) / 2, y, z); }
     else {
@@ -942,13 +1010,27 @@ export function mountChartSim(root, ctx) {
     }
     g2.globalAlpha = 1;
   }
+  function gameNote(n, xl, xr, y, z, pn) {
+    const I = GSK.img, box = G.noteH * 1.27 * z, cx = (xl + xr) / 2;   // box：遊戲音符框的高度（本體高 ÷ 0.79），菱形照這個大小
+    if (n.k === 'tick') { if (!drawGameImg(n.c ? I.tickC : I.tick, cx, y, box * 158 / 160 * 1.25, box * 1.25)) drawGem(n.c ? SP.critGem : SP.gem, cx, y, z); return; }
+    const row = n.k === 'trace' ? (n.c ? GROW.critTrace : n.dir ? GROW.flickTrace : GROW.trace) : n.c ? GROW.crit : n.k === 'flick' ? GROW.flick : n.k === 'slide' ? GROW.slide : GROW.tap;
+    drawGameBar(row, xl, xr, y, z);
+    if (n.k === 'trace') drawGameImg(n.c ? I.fdC : n.dir ? I.fdF : I.fd, cx, y, box * 104 / 112, box);
+    if (n.dir) {   // 箭頭：寬＝min(音符寬, 6) 軌的一半、正方形、底邊在音符中心，往上下晃動
+      const sz = Math.max(1, Math.min(6, Math.round(n.w))), side = n.dir !== 'up', im = I['a' + (n.c ? 'crtcl_' : '') + sz + (side ? '_diagonal' : '')];
+      if (!im) return;
+      const aw = Math.min(n.w, 6) / 2 * G.lu * z * (side ? 1.1 : 1), ah = aw * im.naturalHeight / im.naturalWidth, right = (n.dir === 'right') !== !!S.mirror;
+      const ph = (pn / 500) % 1, lift = ph * G.lu * .5 * z, dx = side ? (right ? 1 : -1) * ph * G.lu * .25 * z : 0;
+      g2.save(); g2.globalAlpha *= 1 - ph * .6; drawGameImg(im, cx + dx, y - ah / 2 - lift, aw, ah, side && right); g2.restore();
+    }
+  }
   /* ---------- 判定特效（自繪：光環、光柱、火花、軌道閃光） ---------- */
   /* 長押持續音：按住中的每條長押一個循環音源（低音量），放開或結束就淡出停掉 */
   function holdLoops(held) {
     const L = st.loops || (st.loops = new Map()), want = st.playing && S.holdSnd && S.hit !== 'off' && (S.auto || st.game) ? held : [], ac = st.ac;
     for (const [sl, o] of L) if (!want.includes(sl)) { try { o.g.gain.setTargetAtTime(0, ac.currentTime, .015); o.src.stop(ac.currentTime + .08); } catch (e) {} L.delete(sl); }
     if (!ac || !want.length) return; const s = sounds(); if (!s || !s.loop) return;
-    for (const sl of want) if (!L.has(sl)) { const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = s.loop; src.loop = true; g.gain.value = .12; src.connect(g); g.connect(st.hitGain); try { src.start(); } catch (e) {} L.set(sl, { src, g }); }
+    for (const sl of want) if (!L.has(sl)) { const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = sl.c && s.loopC ? s.loopC : s.loop; src.loop = true; g.gain.value = S.hit === 'game' && s.loop.duration > 1 ? .5 : .12; src.connect(g); g.connect(st.hitGain); try { src.start(); } catch (e) {} L.set(sl, { src, g }); }
   }
   function hitFx(h) {
     const C = S.col, col = S.fxColor === 'custom' ? C.fx : h.k === 'flick' ? C.flick : h.c ? C.crit : h.k === 'slide' || h.k === 'end' ? C.slide : h.k === 'tick' ? C.tick : h.k === 'trace' ? C.trace : C.tap;
@@ -1003,26 +1085,32 @@ export function mountChartSim(root, ctx) {
     c.textBaseline = 'alphabetic';
     if (S.combo && S.auto && combo > 0) {
       const k = Math.max(0, 1 - (pn - st.pulse) / 160), sz = Math.round(Math.min(W, H) * .085 * (1 + k * .12));
+      if (G.game) {   // 遊戲配置：combo 在軌道右側、畫面約 41% 高，「COMBO」字在數字上方
+        const gs = Math.round(G.comboSz * (1 + k * .12)), wide = G.comboSide, x = wide ? G.comboX : G.cx, y = G.comboY + gs * .36;
+        c.textAlign = 'center'; c.font = '800 ' + gs + 'px ' + FONT; c.fillStyle = 'rgba(255,255,255,' + (wide ? .95 : .4) + ')'; c.fillText(String(combo), x, y);
+        c.font = '700 ' + Math.round(gs * .27) + 'px ' + FONT; c.fillStyle = rgba(S.col.judge, wide ? .95 : .45); c.fillText('COMBO', x, y - gs * .86);
+      } else {
       const cx = G.cx + G.lu * 6 * 1.0 + Math.min(W * .18, G.lu * 3.2), wide = cx + sz * 1.6 < W;
       const x = wide ? cx : G.cx, y = wide ? G.judgeY - (G.judgeY - G.topY) * .45 : G.topY + (G.judgeY - G.topY) * .32;
       c.textAlign = 'center'; c.font = '800 ' + sz + 'px ' + FONT; c.fillStyle = 'rgba(255,255,255,' + (wide ? .95 : .38) + ')'; c.fillText(String(combo), x, y);
       c.font = '700 ' + Math.round(sz * .26) + 'px ' + FONT; c.fillStyle = rgba(S.col.judge, wide ? .95 : .45); c.fillText('COMBO', x, y + sz * .38);
+      }
     }
-    if (S.score && S.auto) {
-      const w = Math.min(W * .5, 420 * u), x = (W - w) / 2, y = 12 * u + G.sa.t, h = 8 * u, f = D.total ? combo / D.total : 0, score = Math.round(1e6 * f);
+    if (S.score && S.auto) {   // 遊戲配置：分數條在左上
+      const w = G.game ? Math.min(W * .28, 300 * u) : Math.min(W * .5, 420 * u), x = G.game ? 10 * u + G.sa.l : (W - w) / 2, y = 12 * u + G.sa.t, h = 8 * u, f = D.total ? combo / D.total : 0, score = Math.round(1e6 * f);
       c.fillStyle = 'rgba(0,0,0,.45)'; rrect(c, x - 2 * u, y - 2 * u, w + 4 * u, h + 4 * u, 6 * u); c.fill();
       const sk2 = 'sg' + x + S.col.tap + S.col.crit; if (G.sgK !== sk2) { G.sgK = sk2; G.sg = c.createLinearGradient(x, 0, x + w, 0); G.sg.addColorStop(0, S.col.tap); G.sg.addColorStop(1, S.col.crit); } c.fillStyle = G.sg; rrect(c, x, y, Math.max(h, w * f), h, 4 * u); c.fill();
       c.fillStyle = 'rgba(255,255,255,.6)'; for (const m of [.5, .75, .9]) c.fillRect(x + w * m, y - 2 * u, 1.5 * u, h + 4 * u);
-      c.font = '700 ' + Math.round(13 * u) + 'px ' + MONO; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(String(score).padStart(7, '0'), W / 2, y + h + 17 * u);
+      c.font = '700 ' + Math.round(13 * u) + 'px ' + MONO; c.textAlign = G.game ? 'left' : 'center'; c.fillStyle = '#fff'; tx(c, String(score).padStart(7, '0'), G.game ? x : W / 2, y + h + 17 * u);
     }
     if (S.showInfo) {
       const mi = measureAt(now), bpm = D.T.bpmAt(Math.max(0, now)), hs = D.T.hsAt(D.main, now);
       const lines = [fmt(Math.max(0, now)) + ' / ' + fmt(D.last), 'BAR ' + (mi + 1) + ' / ' + D.measures.length, 'BPM ' + Math.round(bpm * 10) / 10 + (Object.keys(D.T.groups).length ? '  HS ×' + (Math.abs(hs) >= 100 ? '∞' : (Math.round(hs * 100) / 100)) : ''), (S.rate !== 1 ? S.rate + '×  ' : '') + (S.mirror ? 'MIRROR  ' : '') + (st.A != null || st.B != null ? 'A-B' + (S.loop ? ' LOOP' : '') : '')];
       c.font = '600 ' + Math.round(11.5 * u) + 'px ' + MONO; c.textAlign = 'right'; c.fillStyle = 'rgba(255,255,255,.82)';
-      const rx = W - 10 * u - G.sa.r, ty = 20 * u + G.sa.t, iy = ty + (st.game ? 66 * u : 0); lines.forEach((t, i) => { if (t) c.fillText(t, rx, iy + i * 16 * u); });   // 遊玩中右上角是暫停鈕：資訊往下排
+      const rx = W - 10 * u - G.sa.r, ty = 20 * u + G.sa.t, ly = ty + (G.game && S.score && S.auto ? 42 * u : 0), iy = ty + (st.game ? 66 * u : 0); lines.forEach((t, i) => { if (t) tx(c, t, rx, iy + i * 16 * u); });   // 遊玩中右上角是暫停鈕：資訊往下排
       c.textAlign = 'left'; c.font = '700 ' + Math.round(12.5 * u) + 'px ' + FONT; c.fillStyle = '#fff';
-      const room = S.score && S.auto ? (W - Math.min(W * .5, 420 * u)) / 2 - 40 * u : W * .55; const tk = st.title + '|' + Math.round(room) + '|' + c.font; if (st.ttlK !== tk) { let ttl = st.title; while (ttl.length > 2 && c.measureText(ttl).width > room) ttl = ttl.slice(0, -2) + '…'; st.ttlK = tk; st.ttl = ttl; } c.fillText(st.ttl, 10 * u + G.sa.l, ty);
-      c.font = '700 ' + Math.round(10.5 * u) + 'px ' + FONT; c.fillStyle = DIFF_COL[st.diff] || '#b9c2dd'; c.fillText((st.diff ? st.diff.toUpperCase() : 'CUSTOM') + (st.level ? ' ' + st.level : '') + '  ·  ' + D.total + ' NOTES', 10 * u + G.sa.l, ty + 16 * u);
+      const room = S.score && S.auto && !G.game ? (W - Math.min(W * .5, 420 * u)) / 2 - 40 * u : W * .35; const tk = st.title + '|' + Math.round(room) + '|' + c.font; if (st.ttlK !== tk) { let ttl = st.title; while (ttl.length > 2 && c.measureText(ttl).width > room) ttl = ttl.slice(0, -2) + '…'; st.ttlK = tk; st.ttl = ttl; } tx(c, st.ttl, 10 * u + G.sa.l, ly);
+      c.font = '700 ' + Math.round(10.5 * u) + 'px ' + FONT; c.fillStyle = DIFF_COL[st.diff] || '#b9c2dd'; tx(c, (st.diff ? st.diff.toUpperCase() : 'CUSTOM') + (st.level ? ' ' + st.level : '') + '  ·  ' + D.total + ' NOTES', 10 * u + G.sa.l, ly + 16 * u);
     }
     if (S.showFps) { c.font = '600 ' + Math.round(11 * u) + 'px ' + MONO; c.textAlign = 'left'; c.fillStyle = '#9ff6a0'; const dm = st.drawMs.length ? st.drawMs.reduce((a, b) => a + b, 0) / st.drawMs.length : 0; c.fillText(Math.round(st.fps) + ' FPS · ' + dm.toFixed(1) + ' ms · ' + W + '×' + H, 10 * u + G.sa.l, H - 10 * u - G.sa.b); }
   }
@@ -1160,13 +1248,13 @@ export function mountChartSim(root, ctx) {
 
   /* ---------- 遊玩模式（js/csplay.js，關掉 AUTO 時預先載） ---------- */
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=9f77837e26', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=3eb5b7f1b3', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
     lanesAt, hitFx, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
-    timeAt: ts => st.playing ? clkAt(ts) : st.now, evTime,
+    timeAt: ts => st.playing ? clkAt(ts) : st.now, evTime, tx,
     /* 打擊音：AudioBuffer 預先合成好、每種音量一個預建的 GainNode，按下只建一個 BufferSource 立刻播 */
-    sound: (k, vol) => { const ac = st.ac || ensureAC(); if (!ac || S.hit === 'off') return; const s = sounds(); const b = s && s[k]; if (!b) return; const key = k + vol;
+    sound: (k, vol) => { const ac = st.ac || ensureAC(); if (!ac || S.hit === 'off') return; const s = sounds(); const b = s && sndOf(s, k); if (!b) return; const key = k + vol;
       let g = (st.gpool || (st.gpool = {}))[key]; if (!g || g.context !== ac) { g = st.gpool[key] = ac.createGain(); g.gain.value = vol; g.connect(st.hitGain); }
       const src = ac.createBufferSource(); src.buffer = b; src.connect(g); src.start(0); },
     unlock: unlockAudio,
@@ -1251,6 +1339,7 @@ export function mountChartSim(root, ctx) {
     if (k === 'rate') setRate(v); if (/Vol$/.test(k)) applyVol(); if (k === 'hit') st.soundKey = '';
     if (k === 'speed' || k === 'auto') resetSched(); if (k === 'auto' && !v) loadGame().catch(() => {});
     if (k === 'dpr') dirty.size = true;
+    if (k === 'gameLayout') buildPane();
   }
   /* 欄位產生器 */
   const row = (label, ctl, hint) => { const r = mk('label', 'cs-row'); const t = mk('span', 'cs-l'); t.textContent = label; r.appendChild(t); r.appendChild(ctl); if (hint) { const h = mk('small', 'cs-h'); h.textContent = hint; r.appendChild(h); } return r; };
@@ -1324,15 +1413,17 @@ export function mountChartSim(root, ctx) {
       add(head('全螢幕'), toggleRow('barHide', '全螢幕時自動隱藏控制列', null, '播放中 2.5 秒沒動就收起，點一下畫面再出現'));
     }
     if (tab === 'adv') {
-      add(head('畫面與透視'), range('laneW', '軌道寬度', 30, 100, 1, 'size', '%'), range('persp', '透視角度', 0, 95, 1, 'size', '%', '0＝正上方俯視、越大越有遠近感'),
-        range('judgeY', '判定線位置', 50, 95, 1, 'size', '%'), range('topY', '軌道頂端', 0, 40, 1, 'size', '%'), toggleRow('mirror', '鏡像（左右翻轉）', 'bg'),
+      add(head('畫面與透視'), toggleRow('gameLayout', '遊戲配置', 'size', '照遊戲內版面：判定線位置、透視、軌道寬度與頂端、combo 位置都用遊戲的比例；關掉才能自己調下面四項'));
+      if (!S.gameLayout) add(range('laneW', '軌道寬度', 30, 100, 1, 'size', '%'), range('persp', '透視角度', 0, 95, 1, 'size', '%', '0＝正上方俯視、越大越有遠近感'),
+        range('judgeY', '判定線位置', 50, 95, 1, 'size', '%'), range('topY', '軌道頂端', 0, 40, 1, 'size', '%'));
+      add(toggleRow('mirror', '鏡像（左右翻轉）', 'bg'),
         range('hidden', 'Hidden（下方遮罩）', 0, 70, 1, null, '%', '音符在接近判定線前消失'), range('sudden', 'Sudden（上方遮罩）', 0, 70, 1, null, '%', '音符要落到一半才出現'),
         chips('laneStyle', '軌道線樣式', Object.entries(LANE_N), 'bg'), range('laneA', '軌道線濃度', 0, 100, 1, 'bg', '%'), range('laneEvery', '每幾軌一條線', 1, 4, 1, 'bg', ''),
         toggleRow('stageEdge', '軌道外框', 'bg'), toggleRow('judgeGlow', '判定線發光', 'bg'),
         head('效能'), chips('fps', 'FPS 上限', [[30, '30'], [60, '60'], [120, '120'], [0, '不限']]), chips('dpr', '畫質（像素密度）', [[0, '自動'], [.5, '0.5×'], [.75, '0.75×'], [1, '1×'], [1.5, '1.5×'], [2, '2×']], 'size'));
     }
     if (tab === 'adv') {
-      add(head('音符外觀'), chips('theme', '音符主題', Object.entries(THEME_N), 'sprite'),
+      add(head('音符外觀'), chips('skin', '音符素材', [['game', '遊戲素材'], ['site', '本站自繪']], 'sprite'), chips('theme', '自繪主題', Object.entries(THEME_N), 'sprite'),
         head('各種音符大小'), range('sTap', '一般', 40, 200, 5, 'sprite', '%'), range('sCrit', '金色', 40, 200, 5, 'sprite', '%'), range('sFlick', 'Flick', 40, 200, 5, 'sprite', '%'),
         range('sArrow', 'Flick 箭頭', 40, 220, 5, 'sprite', '%'), range('sSlide', '長押頭尾', 40, 200, 5, 'sprite', '%'), range('sTrace', 'Trace', 40, 200, 5, 'sprite', '%'), range('sTick', '中繼點', 40, 200, 5, 'sprite', '%'),
         head('外框與長押'), toggleRow('outline', '音符外框', 'sprite'), range('outW', '外框粗細', 0, 60, 1, 'sprite', ''), range('bodyA', '長押身體濃度', 0, 100, 1, null, '%'), range('guideA', 'Guide 濃度', 0, 100, 1, null, '%'),
@@ -1483,7 +1574,7 @@ export function mountChartSim(root, ctx) {
     audioLat: () => st.ac ? { base: st.ac.baseLatency || 0, out: st.ac.outputLatency || 0, est: outLat() } : null,
     perfAt: t => st.perf + (t - st.base) / S.rate / (st.k || 1) * 1000,   // 測試：譜面時間 t 對應的 performance.now
     clock: () => st.playing ? clkAt(performance.now()) : st.now,
-    game: () => st.game ? st.game.stats() : null, result: () => st.resEl ? st.resEl.textContent : '', loadGame: () => loadGame(), fs: () => shell ? { mode: shell.mode, fs: shell.fs, idle: shell.layer.classList.contains('csg-idle') } : null, full: fullscreen, layout: () => G && { cx: G.cx, judgeY: G.judgeY, topY: G.topY, lu: G.lu, W, H, dpr, sa: G.sa },
+    game: () => st.game ? st.game.stats() : null, result: () => st.resEl ? st.resEl.textContent : '', loadGame: () => loadGame(), fs: () => shell ? { mode: shell.mode, fs: shell.fs, idle: shell.layer.classList.contains('csg-idle') } : null, full: fullscreen, layout: () => G && { cx: G.cx, judgeY: G.judgeY, topY: G.topY, lu: G.lu, W, H, dpr, sa: G.sa, game: !!G.game, yv: G.yv },
     /* 測試用：視窗 x 座標 → 遊玩時換算到的軌道座標（0–12） */
     touchU: x => st.game ? st.game.laneU(x) : null,
     /* 測試用：軌道 i（0–11，畫面由左到右）在判定線上的中心，換成視窗座標 */
