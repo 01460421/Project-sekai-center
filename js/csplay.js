@@ -267,7 +267,7 @@ export function createGame(E) {
     if (g !== 'miss') {
       const r = it.k === 'hid' ? laneRange(it, it.t) : [it.u, it.u + it.w];
       /* 判定成立的當下就出聲（節點已預建）；Miss 不出聲。音色照音符種類：一般、關鍵、Flick（關鍵 Flick 疊關鍵音）、長押頭／尾、中繼點、軌跡 */
-      if (S().playSnd && it.k !== 'hid') E.sound(it.k === 'flick' ? (it.c ? 'critFlick' : 'flick') : it.k === 'tick' ? 'tick' : it.k === 'trace' ? 'trace' : it.end ? 'end' : it.c ? 'crit' : 'tap', 1);
+      if (S().playSnd && it.k !== 'hid') E.sound(it.k === 'flick' ? (it.c ? 'critFlick' : 'flick') : it.k === 'tick' ? (it.c ? 'tickC' : 'tick') : it.k === 'trace' ? (it.c ? 'traceC' : 'trace') : it.c ? 'crit' : g === 'great' ? 'great' : g === 'good' || g === 'bad' ? 'good' : it.end ? 'end' : 'tap', 1);   // 遊戲音效：一般音符照判定換 Perfect／Great／Good 聲
       if (S().fx && it.k !== 'hid') E.hitFx({ u: r[0], w: r[1] - r[0], k: it.end && it.k === 'slide' ? 'end' : it.k, c: it.c, dir: it.dir, g });
     }
     if (it.k !== 'hid' || g === 'miss') { const tn = performance.now(); jfx = { g, t: tn, light: !!(jfx && jfx.g === 'perfect' && g === 'perfect' && tn - jfx.t < 450), early: !force && g !== 'perfect' && g !== 'miss' ? (dt < 0 ? 'FAST' : 'SLOW') : '' }; }
