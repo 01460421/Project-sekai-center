@@ -455,7 +455,7 @@ export function boot(app) {
   document.addEventListener('click', e => {
     const b = e.target && e.target.closest && e.target.closest('[data-drama]'); if (!b) return;
     e.preventDefault();
-    import(new URL('/js/drama.js?v=5a63f2e659', location.origin).href).then(m => m.open(APP)).catch(e => em.then(m => m.show(e, { what: '廣播劇', module: true }))
+    import(new URL('/js/drama.js?v=f155ab7d10', location.origin).href).then(m => m.open(APP)).catch(e => em.then(m => m.show(e, { what: '廣播劇', module: true }))
       .catch(() => { try { APP._toast(swTr('廣播劇載入失敗，請檢查網路後再試一次。')); } catch (er) {} }));
   });
   petSync();

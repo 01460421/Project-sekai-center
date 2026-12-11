@@ -20261,5 +20261,12 @@
 "日服先行與日文原文劇情可一鍵 AI 翻成繁中，可切回原文。": "JP-only story text can be AI-translated to Chinese, with a toggle back.",
 "劇情 AI 預先翻譯": "Story pre-translation",
 "後台每小時先翻好日服先行劇情，打開免等": "Hourly job pre-translates JP-ahead stories so they open instantly",
-"後台每小時先翻好日服先行劇情，打開免等。": "Hourly job pre-translates JP-ahead stories so they open instantly."
+"後台每小時先翻好日服先行劇情，打開免等。": "Hourly job pre-translates JP-ahead stories so they open instantly.",
+"AI 翻譯中…": "AI translating…",
+"廣播劇 AI 中文": "Radio drama in Chinese",
+"日文原文的劇情播廣播劇時自動換成 AI 中文；台服有翻譯的不變": "JP-only episodes play with AI Chinese text; TW-translated ones unchanged",
+"日文原文的劇情播廣播劇時自動換成 AI 中文；台服有翻譯的不變。": "JP-only episodes play with AI Chinese text; TW-translated ones unchanged.",
+"劇情翻譯照世界觀校正": "Lore-aware story translation",
+"AI 翻譯改照台服譯名、術語與角色口吻，舊譯文會自動重翻": "AI translations follow TW names, terms and voices; old ones are redone",
+"AI 翻譯改照台服譯名、術語與角色口吻，舊譯文會自動重翻。": "AI translations follow TW names, terms and voices; old ones are redone."
 }

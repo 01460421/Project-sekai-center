@@ -62,6 +62,16 @@ export function storyTexts(data) {
   return { lines, names };
 }
 
+/* 世界觀對照（台服官方譯名與遊戲內慣用說法）：每次翻譯都附上，名字、團名、地名、術語才會跟台服一致。
+   改了這張表或下面的規則，就把 LORE 的版本號加一：舊的快取會被當成過期、重新翻（後台排程會依序補翻）。 */
+export const LORE = 'lore2';
+const GLOSS = `【世界觀與譯名（照台服官方）】
+角色：星乃一歌（一歌）、天馬咲希（咲希）、望月穗波（穗波）、日野森志步（志步）｜花里實乃理（實乃理）、桐谷遙（遙）、桃井愛莉（愛莉）、日野森雫（雫）｜小豆澤心羽（心羽）、白石杏（杏）、東雲彰人（彰人）、青柳冬彌（冬彌）｜天馬司（司）、鳳笑夢（笑夢）、草薙寧寧（寧寧）、神代類（類）｜宵崎奏（奏）、朝比奈真冬（真冬）、東雲繪名（繪名）、曉山瑞希（瑞希）｜虛擬歌手：初音未來（未來）、鏡音鈴（鈴）、鏡音連（連）、巡音流歌（流歌）、MEIKO、KAITO。
+團體：Leo/need、MORE MORE JUMP!、Vivid BAD SQUAD、ワンダーランズ×ショウタイム（Wonderlands×Showtime）、25時、ナイトコードで。（25時，在Nightcord。）。
+術語：セカイ＝「世界」（大家心意形成的另一個空間；講到那個空間時用「世界」或加引號的『世界』，不要譯成「世間」「地球」）、バーチャル・シンガー＝虛擬歌手、想い＝心意（或心情、想法，看語境）、本当の想い＝真正的心意、歌（ウタ）＝歌、ナイトコード＝Nightcord（語音聊天軟體）。
+地點：宮益坂女子学園＝宮益坂女子學園（宮女）、神山高校＝神山高中、フェニックスワンダーランド＝鳳凰樂園、ビビッドストリート＝Vivid Street、WEEKEND GARAGE、渋谷＝澀谷。
+說話特色（譯文要聽得出是誰在講）：司自稱「本大明星」、常說「未來的大明星天馬司」；笑夢的口頭禪「わんだほーい」＝「Wonderhoy☆」；瑞希第一人稱「ボク」譯「我」但語氣輕快俏皮；寧寧話少帶點毒舌；類說話悠哉、愛用「呵呵」；奏語氣平靜；真冬對外溫和、對 25 時的人冷淡平板；繪名直率易怒；杏、彰人說話直接帶點街頭感；冬彌一板一眼；咲希元氣、愛用「～☆」；愛莉、雫用語溫柔（雫是天然系）；實乃理很努力很有幹勁。`;
+
 const SYSTEM = `你是手機音樂遊戲「Project SEKAI（プロジェクトセカイ カラフルステージ！ feat. 初音ミク）」的劇情翻譯，把日服的劇情劇本翻成繁體中文（台灣用語），給台灣玩家閱讀。
 規則：
 - 自然通順的台灣口語，保留每個角色的說話個性與語氣（活潑、冷淡、中二、敬語、關西腔等用中文的語感表現），不要加註解或括號說明。
@@ -69,7 +79,10 @@ const SYSTEM = `你是手機音樂遊戲「Project SEKAI（プロジェクトセ
 - 角色名用台服官方譯名（例如 星乃一歌、天馬司、宵崎奏、初音未來、鏡音鈴、巡音流歌）；不是官方角色、沒有通用譯名的片假名名字，照讀音取自然的中文音譯；「？？？」這類符號照原樣。
 - 地名、團名、歌名有台服官方譯名就用官方的，沒有就保留原文（英文照原文）。
 - 換行照原文的位置保留（用 \\n），一句不要拆成兩句、也不要把兩句合起來。
-只輸出一個 JSON 陣列，長度必須等於輸入的行數，第 n 個元素是第 n 行的繁體中文字串。不要輸出任何其他文字。`;
+- 依照下面的世界觀與譯名對照：名字、團名、地名、術語一律照表；表上沒有的才自己譯。
+只輸出一個 JSON 陣列，長度必須等於輸入的行數，第 n 個元素是第 n 行的繁體中文字串。不要輸出任何其他文字。
+
+` + GLOSS;
 
 async function askAi(env, head, texts, fetchImpl) {
   const user = texts.map((t, i) => (i + 1) + '. ' + JSON.stringify(t)).join('\n');
@@ -141,8 +154,9 @@ export async function handleStoryTr(req, env, url, fetchImpl = fetch) {
   if (!env.DB) return json({ error: 'no_db' }, 503, h);
   await schema(env.DB);
 
-  const hit = await env.DB.prepare('SELECT map, names FROM story_tr WHERE path = ?').bind(path).first();
-  if (hit) return json({ ok: true, cached: true, map: JSON.parse(hit.map), names: hit.names ? JSON.parse(hit.names) : {} }, 200, Object.assign({ 'cache-control': 'public, max-age=86400' }, h));
+  const hit = await env.DB.prepare('SELECT map, names, model FROM story_tr WHERE path = ?').bind(path).first();
+  // 世界觀表改版前翻的（model 沒帶目前的 LORE 版本號）當作過期：重新翻一次
+  if (hit && String(hit.model || '').indexOf('|' + LORE) >= 0) return json({ ok: true, cached: true, map: JSON.parse(hit.map), names: hit.names ? JSON.parse(hit.names) : {} }, 200, Object.assign({ 'cache-control': 'public, max-age=86400' }, h));
 
   if (!env.ANTHROPIC_API_KEY) return json({ error: 'no_ai' }, 503, h);
   const now = Date.now(), ip = await ipHash(req);
@@ -165,7 +179,7 @@ export async function handleStoryTr(req, env, url, fetchImpl = fetch) {
     return json({ error: 'ai', detail }, 502, h);
   }
   await env.DB.prepare('INSERT OR REPLACE INTO story_tr (path, map, names, model, ip, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-    .bind(path, JSON.stringify(res.map), JSON.stringify(res.names), model, ip, now).run();
+    .bind(path, JSON.stringify(res.map), JSON.stringify(res.names), model + '|' + LORE, ip, now).run();
   await aiLog(env, { kind: 'story', src: path, ok: true, lines: tx.lines.length, model, ms: Date.now() - t0, ip });
   return json({ ok: true, cached: false, map: res.map, names: res.names }, 200, h);
 }

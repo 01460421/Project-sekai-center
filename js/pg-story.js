@@ -36,28 +36,34 @@ export function pgStoryMembers() {
     stxTrLines(s, rd) {
       const t = this.stxTrOf(s, rd); if (!t || !t.on || !t.map || !rd.lines) return null;
       const c = this._stxTrC; if (c && c.l === rd.lines && c.t === t) return c.a;
-      const M = t.map, N = t.names || {};
-      const a = rd.lines.map(l => l.t === 'talk' ? Object.assign({}, l, { name: N[l.name] || l.name, body: M[l.body] || l.body })
-        : l.t === 'telop' ? Object.assign({}, l, { text: M[l.text] || l.text }) : l);
+      const a = this.stxTrApply(rd.lines, t);
       this._stxTrC = { l: rd.lines, t, a };
       return a;
     },
-    async stxTr() {
+    /* 把對照表套到一份台詞上（長度不變，廣播劇靠同一個索引對 BGM／語音） */
+    stxTrApply(lines, t) {
+      const M = t.map, N = t.names || {};
+      return lines.map(l => l.t === 'talk' ? Object.assign({}, l, { name: N[l.name] || l.name, body: M[l.body] || l.body })
+        : l.t === 'telop' ? Object.assign({}, l, { text: M[l.text] || l.text }) : l);
+    },
+    async stxTr(quiet) {
       const rd = this.state.rd, k = this.stxTrKey(rd), t0 = this.stxTrOf(this.state, rd);
       if (!this.stxTrCan(rd) || (t0 && t0.busy)) return;
-      lsSet(LS_TR, '1');
+      if (!quiet) lsSet(LS_TR, '1');   // 廣播劇自己叫的（quiet）不改使用者的自動翻譯偏好
       this.setState({ stTr: { k, busy: true } });
       let map = null, err = '';
       const names = {};
       // 區域對話可能有兩個劇本（sid2）：每個都翻，對照表併在一起；有一個成功就算成功
-      const res = await Promise.all(rd.paths.map(p => fetch(this.GAMES_API + '/story/tr?path=' + encodeURIComponent(p))
+      const res = await Promise.all(rd.paths.map(p => fetch(this.GAMES_API + '/story/tr?v=lore2&path=' + encodeURIComponent(p))
         .then(r => r.json().catch(() => null).then(b => ({ st: r.status, b })), () => ({ st: 0, b: null }))));
       res.forEach(x => {
         if (x.b && x.b.ok && x.b.map) { map = Object.assign(map || {}, x.b.map); Object.assign(names, x.b.names || {}); }
         else if (!err) err = x.st === 429 ? '今天的 AI 翻譯次數已用完，明天再試試' : x.st === 404 ? '找不到這一話的日文劇本，暫時無法翻譯' : 'AI 翻譯暫時失敗，請稍後再試';
       });
       const cur = this.state.stTr; if (!cur || cur.k !== k) return;   // 等的時候換了一話
-      this.setState({ stTr: map ? { k, map, names, on: true } : { k, err } });
+      const nt = map ? { k, map, names, on: true } : { k, err };
+      this.setState({ stTr: nt });
+      return nt;
     },
 
     /* ---------- 區域對話 ---------- */
