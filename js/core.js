@@ -669,7 +669,9 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     <div class="cc-time">${timeStr}</div>
                 </div>`;
             }).join('');
-            setTimeout(renderCountdown, 60000);
+            // renderCalendar（換月、視窗縮放）每次都會叫到這裡：以前每叫一次就多一條每分鐘重畫的計時鏈，越疊越多
+            clearTimeout(renderCountdown._t);
+            renderCountdown._t = setTimeout(renderCountdown, 60000);
         }
 
         document.addEventListener('click', e => {
@@ -740,15 +742,16 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             borderData: null,
 
             async loadLive() {
+                if (this._liveBusy) return;   // 每分鐘自動刷新加上重試鈕：上一輪還沒回來就不再疊一輪
+                this._liveBusy = true;
+                const had = this.liveData;
                 try {
                     // 榜線端點壞掉（2026-09 WL 終章 HiSekai /event/live/border 回 500）不該連前百都載不出來：
                     // 分開等，榜線失敗就從前百補一份只有 T100 的榜線
                     const [topR, brdR] = await Promise.allSettled([
                         apiFetch('/event/live/top100'),
                         apiFetch('/event/live/border'),
-                        this.loadEventTypes(),
-                        this.loadCharNames(),
-                        this.loadWorldBlooms()
+                        this._mapsSoon()
                     ]);
                     if (topR.status !== 'fulfilled') throw topR.reason;
                     const top = topR.value;
@@ -758,8 +761,9 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     this.borderData = brd;
                     this.renderLive(top, brd);
                 } catch(e) {
-                    document.getElementById('currentEventInfo').innerHTML = `<div class="event-error">載入失敗，請稍後重試。</div>`;
-                }
+                    // 已經有畫面時，刷新失敗就留著上一份（以前整張活動卡被換成「載入失敗」，倒數也跟著不見）；第一次就失敗才顯示錯誤並給重試
+                    if (!had) document.getElementById('currentEventInfo').innerHTML = `<div class="event-error">載入失敗，請稍後重試。<button class="refresh-btn" onclick="EventModule.loadLive()">重試</button></div>`;
+                } finally { this._liveBusy = false; }
             },
 
             bordersFromTop(top) {
@@ -872,14 +876,22 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 marathon:      ['馬拉松', '#558b2f', '#f1f8e9']
             },
             eventTypeMap: null,
-            async loadEventTypes() {
-                if (this.eventTypeMap) return;
-                try {
-                    const ev = await tcJson('events.json');
-                    this.eventTypeMap = {};
-                    ev.forEach(e => { if (e && e.id != null) this.eventTypeMap[e.id] = e.eventType; });
-                } catch(e) { this.eventTypeMap = {}; }
+            // master 對照表（活動類型／角色名／WL 章節）共用的載入：
+            // 以前失敗就把空表記成「已載入」，整個分頁再也不重抓；現在失敗 5 分鐘後可再試，同時多處在要也只打一輪。
+            _loadMap(key, file, val) {
+                if (this[key] || Date.now() < (this['_t_' + key] || 0)) return Promise.resolve();
+                const pk = '_p_' + key;
+                return this[pk] || (this[pk] = tcJson(file).then(a => {
+                    const m = {};
+                    a.forEach(e => { if (e && e.id != null) m[e.id] = val(e); });
+                    this[key] = m;
+                }).catch(() => { this['_t_' + key] = Date.now() + 300000; }).then(() => { this[pk] = null; }));
             },
+            // 三張對照表只影響類型徽章與角色名，最多等 6 秒就先畫排名（之後的刷新會補上）
+            _mapsSoon() {
+                return Promise.race([Promise.all([this.loadEventTypes(), this.loadCharNames(), this.loadWorldBlooms()]), sleep(6000)]);
+            },
+            loadEventTypes() { return this._loadMap('eventTypeMap', 'events.json', e => e.eventType); },
             // 判斷活動類型：優先用官方 events.json 以期數比對，後備用回傳結構推斷
             detectType(info, raw) {
                 const id = info?.id ?? info?.event_id;
@@ -1032,7 +1044,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                                 if (!s) return `<tr><td style="padding:7px 4px;">${label}</td><td colspan="4" style="text-align:right;color:var(--text-light);padding:7px 4px;">無資料</td></tr>`;
                                 return `<tr style="border-top:1px solid var(--border);">
                                     <td style="padding:7px 4px;">${label}</td>
-                                    <td style="text-align:right;padding:7px 4px;">${s.count!=null?s.count+' 回':'-'}</td>
+                                    <td style="text-align:right;padding:7px 4px;">${s.count!=null?_escH(s.count)+' 回':'-'}</td>
                                     <td style="text-align:right;padding:7px 4px;" class="score">${fmtScore(s.score)}</td>
                                     <td style="text-align:right;padding:7px 4px;" class="score">${fmtScore(s.average)}</td>
                                     <td style="text-align:right;padding:7px 4px;" class="score">${fmtSpeed(s.speed)}</td>
@@ -1120,9 +1132,9 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
 
                 document.getElementById('currentEventId').textContent = eventId || '(無法取得)';
                 document.getElementById('currentEventInfo').innerHTML = `
-                    <h3>${name} ${this.typeBadge(info, top)}</h3>
+                    <h3>${_escH(name)} ${this.typeBadge(info, top)}</h3>
                     <div class="event-meta">
-                        ${eventId?`<span>第 ${eventId} 期</span>`:''}
+                        ${eventId?`<span>第 ${_escH(eventId)} 期</span>`:''}
                         ${endTime?`<span>結束：${fmtDT(endTime)}</span>`:''}
                         <span class="auto-refresh-indicator">即時更新中</span>
                     </div>
@@ -1153,7 +1165,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const sel = document.getElementById('liveRankSelect');
                 if (views.length > 1) {
                     const cur = (this._curRankView && this._rankViews[this._curRankView]) ? this._curRankView : 'total';
-                    sel.innerHTML = views.map(v => `<option value="${v.key}" ${v.key===cur?'selected':''}>${v.label}</option>`).join('');
+                    sel.innerHTML = views.map(v => `<option value="${_escH(v.key)}" ${v.key===cur?'selected':''}>${_escH(v.label)}</option>`).join('');
                     selWrap.style.display = '';
                     this._curRankView = cur;
                 } else {
@@ -1225,7 +1237,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     if (!brd) throw new Error('no data');
                     if (!this.borderData) { this.borderData = brd; this.renderBorder(brd); }
                 } catch(e) {
-                    infoEl.innerHTML = '<div class="event-error">載入失敗</div>';
+                    infoEl.innerHTML = '<div class="event-error">載入失敗 <button class="refresh-btn" onclick="EventModule.loadBorderData()">重試</button></div>';
                 }
             },
 
@@ -1239,7 +1251,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 for (let i = 0; i < nDays; i++) {
                     const ds = startMs + i * DAY, de = Math.min(ds + DAY, endMs);
                     if (de <= ds) continue;
-                    const dow = new Date(ds).getDay();
+                    const dow = new Date(ds + 8 * 3600000).getUTCDay();   // 台服的星期（UTC+8）；以前用裝置時區，海外看到的週末加權會錯一天
                     let w = (dow === 0 || dow === 6) ? 1.3 : 1.0;
                     if (i === nDays - 1) w *= 1.8; else if (i === 0) w *= 0.9;
                     total += w;
@@ -1255,7 +1267,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const endAt = info.aggregate_at || info.closed_at || info.aggregated_at || info.end_at;
                 const endTime = endAt ? new Date(endAt) : null;
                 document.getElementById('borderEventInfo').innerHTML = `
-                    <h3>${name} ${this.typeBadge(info, brd)}</h3>
+                    <h3>${_escH(name)} ${this.typeBadge(info, brd)}</h3>
                     <div class="event-meta">${endTime?`<span>結束：${fmtDT(endTime)}</span>`:''}</div>
                     <div class="event-countdown" id="borderCountdown"></div>
                 `;
@@ -1299,23 +1311,9 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
 
             // PJSK 角色 ID 對照
             wbChapterMap: null,
-            async loadWorldBlooms() {
-                if (this.wbChapterMap) return;
-                try {
-                    const wb = await tcJson('worldBlooms.json');
-                    this.wbChapterMap = {};
-                    wb.forEach(e => { if (e && e.id != null) this.wbChapterMap[e.id] = (e.gameCharacterId != null ? e.gameCharacterId : null); });
-                } catch(e) { this.wbChapterMap = {}; }
-            },
+            loadWorldBlooms() { return this._loadMap('wbChapterMap', 'worldBlooms.json', e => (e.gameCharacterId != null ? e.gameCharacterId : null)); },
             charFullMap: null,
-            async loadCharNames() {
-                if (this.charFullMap) return;
-                try {
-                    const ch = await tcJson('gameCharacters.json');
-                    this.charFullMap = {};
-                    ch.forEach(c => { if (c && c.id != null) this.charFullMap[c.id] = ((c.firstName||'') + (c.givenName||'')) || null; });
-                } catch(e) { this.charFullMap = {}; }
-            },
+            loadCharNames() { return this._loadMap('charFullMap', 'gameCharacters.json', c => ((c.firstName||'') + (c.givenName||'')) || null); },
             charName(id) {
                 if (this.charFullMap && this.charFullMap[id]) return this.charFullMap[id];
                 // 後備：完整角色名（id 對應已依官方 gameCharacters 校正）
@@ -1372,7 +1370,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 chapList.forEach((ch, i) => {
                     const cid = ch.character_id ?? ch.game_character_id ?? ch.gameCharacterId ?? ch.chapter_id ?? (i+1);
                     const name = this.wlNameFromCid(cid, ch);
-                    html += `<button class="tab-btn ${i===0?'active':''}" onclick="EventModule.switchWLChapter(this,'wl-ch-${containerId}-${i}')">${name}</button>`;
+                    html += `<button class="tab-btn ${i===0?'active':''}" onclick="EventModule.switchWLChapter(this,'wl-ch-${containerId}-${i}')">${_escH(name)}</button>`;
                 });
                 html += '</div>';
                 chapList.forEach((ch, i) => {
@@ -1405,14 +1403,16 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const content = document.getElementById('eventDetailContent');
                 modal.classList.add('show');
                 content.innerHTML = '<div class="modal-header"><h3>載入中...</h3></div><div class="modal-body"><div class="event-loading">取得排名資料中...</div></div>';
+                const seq = this._detSeq = (this._detSeq || 0) + 1;   // 連點不同期數時只認最後一次，先點的那期晚回來不蓋掉畫面
                 try {
                     const [top, brd0] = await Promise.all([
                         apiFetch(`/event/${eventId}/top100`).catch(()=>null),
                         apiFetch(`/event/${eventId}/border`).catch(()=>null),
-                        this.loadEventTypes(),
-                        this.loadCharNames(),
-                        this.loadWorldBlooms()
+                        this._mapsSoon()
                     ]);
+                    if (seq !== this._detSeq) return;
+                    // 兩邊都抓不到＝連線失敗：以前照樣畫出兩張「無資料」的空表，看不出是出錯也沒有重試
+                    if (!top && !brd0) throw new Error('no data');
                     // 輸入的期數可能是進行中的那一期：T100 取前百第 100 名（已結算的期數兩邊相同）
                     const brd = this.t100Merge(brd0, top);
                     const info = this.extractEventInfo(top||brd);
@@ -1425,7 +1425,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
 
                     content.innerHTML = `
                         <div class="modal-header">
-                            <h3>${name} ${this.typeBadge(info, top||brd)}</h3>
+                            <h3>${_escH(name)} ${this.typeBadge(info, top||brd)}</h3>
                             <div style="font-size:13px;opacity:.8;">第 ${eventId} 期 · 台服</div>
                         </div>
                         <div class="modal-body">
@@ -1468,6 +1468,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     if (this.hasWLData(wlRank)) this.renderWLChapterTabs(wlRank,'d-wl-inner',false);
                     else if (this.hasWLData(wlBorder)) this.renderWLChapterTabs(wlBorder,'d-wl-inner',true);
                 } catch(e) {
+                    if (seq !== this._detSeq) return;
                     content.innerHTML = `<div class="modal-header"><h3>載入失敗</h3></div><div class="modal-body"><div class="event-error">API 回傳錯誤。<button class="refresh-btn" onclick="EventModule.viewEventDetail(${eventId})">重試</button></div></div>`;
                 }
             },
@@ -1531,6 +1532,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 document.getElementById('trendTable').innerHTML='';
 
                 const ids=[], scores=[], labels=[]; let okCount=0;
+                const seq = this._seq = (this._seq || 0) + 1;   // 載入中再按一次：舊的那輪停掉，不然兩輪交錯改進度條、後完成的蓋掉結果
                 for (let id=start; id<=end; id++) {
                     const pct = ((id-start)/(end-start+1)*100).toFixed(0);
                     document.getElementById('trendProgressBar').style.width=pct+'%';
@@ -1544,6 +1546,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         if (borders.length) okCount++;
                     } catch { ids.push(id); scores.push(null); labels.push(`#${id}`); }
                     await sleep(120);
+                    if (seq !== this._seq) return;
                 }
 
                 document.getElementById('trendProgress').style.display='none';
@@ -1588,11 +1591,14 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 if (!a||!b) { alert('請輸入兩個活動期數'); return; }
                 const el = document.getElementById('compareResult');
                 el.innerHTML = '<div class="event-loading">載入中...</div>';
+                const seq = this._seq = (this._seq || 0) + 1;   // 只認最後一次按下的比較
                 try {
                     const [da,db] = await Promise.all([
                         EventModule.borderById(a).catch(()=>null),
                         EventModule.borderById(b).catch(()=>null)
                     ]);
+                    if (seq !== this._seq) return;
+                    if (!da && !db) throw new Error('no data');   // 兩期都抓不到是連線失敗，不該畫成一張全是「-」的表
                     const ba = EventModule.extractBorders(da);
                     const bb = EventModule.extractBorders(db);
                     const infoA = EventModule.extractEventInfo(da||{}), infoB = EventModule.extractEventInfo(db||{});
@@ -1612,7 +1618,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                                 </tr>`;
                             }).join('')}</tbody>
                         </table></div>`;
-                } catch(e) { el.innerHTML = '<div class="event-error">載入失敗</div>'; }
+                } catch(e) { if (seq === this._seq) el.innerHTML = '<div class="event-error">載入失敗</div>'; }
             }
         };
 
@@ -1635,6 +1641,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             async _renderAnalysis(eventIds, rank, title, resultId, canvasId) {
                 const el = document.getElementById(resultId);
                 el.innerHTML = `<div class="event-loading">正在載入 ${eventIds.length} 期資料...</div>`;
+                const sk = '_s_' + resultId, seq = this[sk] = (this[sk] || 0) + 1;   // 同一區塊載入中又換選項：舊的那輪停掉，不讓它晚回來蓋掉新結果
                 const scores=[]; const labels=[]; const eventInfos=[];
                 for (const id of eventIds) {
                     try {
@@ -1647,6 +1654,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     } catch { scores.push(null); eventInfos.push({id,name:`第${id}期`,type:''}); }
                     labels.push(`#${id}`);
                     await sleep(150);
+                    if (seq !== this[sk]) return;
                 }
                 const valid = scores.filter(s=>s!=null);
                 const statsHtml = valid.length ? `
@@ -1660,7 +1668,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     <table><thead><tr><th>期數</th><th>活動名稱</th><th>T${fmtNum(rank)} 分數</th></tr></thead>
                     <tbody>${eventInfos.map((ev,i)=>`<tr>
                         <td style="white-space:nowrap"><a href="#" onclick="EventModule.viewEventDetail(${ev.id});return false;">#${ev.id}</a></td>
-                        <td style="font-size:12px">${ev.name}</td>
+                        <td style="font-size:12px">${_escH(ev.name)}</td>
                         <td class="score">${fmtScore(scores[i])}</td>
                     </tr>`).join('')}</tbody></table></div>`;
                 el.innerHTML = `
@@ -1682,21 +1690,30 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
         // 已結束活動的 top100 不會再變動,瘦身後存 localStorage,重複掃描零請求
         const EventScan = {
             _list: null,
-            async loadList() {
-                if (this._list) return this._list;
+            _listP: null,
+            // 同時多處在要（初始化、borderById、掃描）時共用同一輪，不各打一次 /event/list
+            loadList() {
+                if (this._list) return Promise.resolve(this._list);
+                return this._listP || (this._listP = this._loadList().finally(() => { this._listP = null; }));
+            },
+            async _loadList() {
+                // 只留物件：快取或回應裡混進 null 時 evInfo／maxEventId 會直接丟例外
+                const ok = d => { const a = Array.isArray(d) ? d.filter(e => e && typeof e === 'object') : []; return a.length ? a : null; };
+                let old = null;   // 過期的快取先留著：更新失敗時拿它頂著，好過整份清單變空（下次呼叫會再試）
                 try {
                     const c = JSON.parse(localStorage.getItem('hs_evlist') || 'null');
-                    if (c && Date.now() - c.t < 12 * 3600 * 1000 && Array.isArray(c.d)) return this._list = c.d;
+                    old = c && ok(c.d);
+                    if (old && Date.now() - c.t < 12 * 3600 * 1000) return this._list = old;
                 } catch {}
                 try {
-                    const d = await apiFetch('/event/list');
-                    if (Array.isArray(d) && d.length) {
+                    const d = ok(await apiFetch('/event/list'));
+                    if (d) {
                         this._list = d;
                         try { localStorage.setItem('hs_evlist', JSON.stringify({ t: Date.now(), d })); } catch {}
                         return d;
                     }
                 } catch {}
-                return this._list || [];
+                return old || [];
             },
             evInfo(id) { return (this._list || []).find(e => e.id === +id) || null; },
             evName(id) { const e = this.evInfo(id); return e ? e.name : ''; },
@@ -1706,7 +1723,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             // 單期 top100(瘦身:只留 rank/score/user_id/name)
             async top100(id) {
                 const key = 'hs_t100_v1_' + id;
-                try { const c = localStorage.getItem(key); if (c) return JSON.parse(c); } catch {}
+                try { const c = localStorage.getItem(key); const a = c && JSON.parse(c); if (Array.isArray(a)) return a; } catch {}   // 不是陣列（快取壞掉）就重抓
                 const data = await apiFetch(`/event/${id}/top100`);
                 const slim = EventModule.extractRankings(data).map(r => ({
                     rank: r.rank, score: r.score,
@@ -1714,7 +1731,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     name: r.user_name }));
                 if (slim.length && this._ended(id)) {
                     try { localStorage.setItem(key, JSON.stringify(slim)); }
-                    catch { this._prune(); try { localStorage.setItem(key, JSON.stringify(slim)); } catch {} }
+                    catch { try { this._prune(); localStorage.setItem(key, JSON.stringify(slim)); } catch {} }
                 }
                 return slim;
             },
@@ -1764,6 +1781,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 if (!start||!end||end<start) { alert('請輸入有效期數範圍'); return; }
                 if (end-start+1>200) { alert('範圍過大(上限 200 期)'); return; }
                 if (end-start+1>50 && !confirm(`將掃描 ${end-start+1} 期,未快取的部分需要較久,確定繼續?`)) return;
+                if (this._scanA) return;   // 掃描中再按一次不重複開一輪（兩輪會搶同一條進度條、請求量加倍）
+                this._scanA = true;
                 const prog=document.getElementById('activePlayerProgress');
                 const abortBtn=document.getElementById('activeAbortBtn');
                 prog.style.display='block'; if(abortBtn) abortBtn.style.display='';
@@ -1772,7 +1791,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     const pct=(done/total*100).toFixed(0);
                     document.getElementById('activeProgressBar').style.width=pct+'%';
                     document.getElementById('activeProgressText').textContent=`已完成 ${done}/${total} 期... (${pct}%)`;
-                });
+                }).finally(() => { this._scanA = false; });
                 prog.style.display='none'; if(abortBtn) abortBtn.style.display='none';
                 const freq = {};
                 Object.entries(results).forEach(([evId, rows]) => (rows||[]).forEach(r => {
@@ -1794,10 +1813,10 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         <thead><tr><th>排名</th><th>玩家名稱</th><th>上榜次數</th><th>霸榜率</th><th>主要名次</th></tr></thead>
                         <tbody>${sorted.map(([uid,d],i)=>`<tr>
                             <td>${i+1}</td>
-                            <td><a href="#" onclick="PlayerModule.fillLookup('${uid}');return false;">${_escH(d.name||uid)}</a></td>
+                            <td>${/^\d+$/.test(uid)?`<a href="#" onclick="PlayerModule.fillLookup('${uid}');return false;">${_escH(d.name||uid)}</a>`:_escH(d.name||uid)}</td>
                             <td>${d.count}/${total}</td>
                             <td>${(d.count/total*100).toFixed(1)}%</td>
-                            <td style="font-size:12px;color:var(--text-light)">${d.ranks.slice(0,3).map(r=>`<span title="${EventScan.evName(r.event)}">#${r.event}→T${r.rank}</span>`).join('，')}</td>
+                            <td style="font-size:12px;color:var(--text-light)">${d.ranks.slice(0,3).map(r=>`<span title="${_escH(EventScan.evName(r.event))}">#${r.event}→T${_escH(r.rank)}</span>`).join('，')}</td>
                         </tr>`).join('')}</tbody>
                     </table></div>
                     <button class="calc-btn" style="margin-top:10px;" onclick="PlayerModule.exportActive()">匯出 CSV</button>`
@@ -1827,8 +1846,10 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 if (!/^\d+$/.test(id)) { alert('玩家 ID 應為純數字'); return; }
                 const el = document.getElementById('playerResult');
                 el.innerHTML = '<div class="event-loading">查詢中...</div>';
+                const seq = this._lkSeq = (this._lkSeq || 0) + 1;   // 連查兩個 ID 時只認最後一次
                 try {
                     const data = await apiFetch(`/user/${id}/profile`);
+                    if (seq !== this._lkSeq) return;
                     const u = data.user || data.userProfile || data.user_data || data.profile || data || {};
                     const gd = data.userGamedata || data.user_gamedata || u.gamedata || u;
 
@@ -1876,26 +1897,28 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                                 <div style="font-size:13px;font-weight:600;color:var(--primary);margin-bottom:8px;">角色等級</div>
                                 <div class="player-power-grid">
                                     ${rows.map(c=>`<div class="power-item">
-                                        <div class="power-label">${c.name}</div>
-                                        <div class="power-value" style="font-size:15px;">Rank ${c.rank}</div>
+                                        <div class="power-label">${_escH(c.name)}</div>
+                                        <div class="power-value" style="font-size:15px;">Rank ${_escH(c.rank)}</div>
                                     </div>`).join('')}
                                 </div></div>`;
                         }
                     }
 
+                    // 名稱、簽名、推特帳號都是玩家自己填的字，一律跳脫後才拼進 innerHTML
                     el.innerHTML = `<div class="player-card">
-                        <div class="player-name">${name}</div>
-                        <div class="player-meta">ID: ${id}${twitter?` · @${twitter}`:''}</div>
-                        ${word?`<div style="font-size:13px;color:var(--text-light);font-style:italic;margin-bottom:12px;border-left:3px solid var(--border);padding-left:10px;">${word}</div>`:''}
+                        <div class="player-name">${_escH(name)}</div>
+                        <div class="player-meta">ID: ${id}${twitter?` · @${_escH(twitter)}`:''}</div>
+                        ${word?`<div style="font-size:13px;color:var(--text-light);font-style:italic;margin-bottom:12px;border-left:3px solid var(--border);padding-left:10px;">${_escH(word)}</div>`:''}
                         ${statCards.length?`<div class="player-power-grid">
-                            ${statCards.map(s=>`<div class="power-item"><div class="power-label">${s.l}</div><div class="power-value">${s.v}</div></div>`).join('')}
+                            ${statCards.map(s=>`<div class="power-item"><div class="power-label">${s.l}</div><div class="power-value">${_escH(s.v)}</div></div>`).join('')}
                         </div>`:'<div class="note" style="margin-top:0">此玩家未公開詳細統計資料。</div>'}
                         ${charHtml}
                     </div>`;
                     document.getElementById('playerXref').style.display = 'block';
                     document.getElementById('xrefResult').innerHTML = '';
                 } catch(e) {
-                    el.innerHTML = `<div class="event-error">查詢失敗。可能原因：ID 不存在、玩家未公開個人檔案，或 API 暫時無法連線（CORS／網路）。<br><span style="font-size:12px;opacity:.7;">${e.message||''}</span></div>`;
+                    if (seq !== this._lkSeq) return;
+                    el.innerHTML = `<div class="event-error">查詢失敗。可能原因：ID 不存在、玩家未公開個人檔案，或 API 暫時無法連線（CORS／網路）。<br><span style="font-size:12px;opacity:.7;">${_escH(e.message||'')}</span></div>`;
                 }
             },
 

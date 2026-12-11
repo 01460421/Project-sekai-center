@@ -11,7 +11,7 @@
    表格第一次用到時才建（CREATE TABLE IF NOT EXISTS），不用另外跑遷移。 */
 import { allowOrigin } from './cors.js';
 import { aiFetch } from './relay.js';
-import { aiLog, capOf } from './lyrics.js';
+import { aiLog, capOf, aiFails, ipHashes } from './lyrics.js';
 const STORY_CAP_DEF = { STORY_CAP_DAY: 300, STORY_CAP_IP: 30 };
 
 const MODEL = 'claude-sonnet-5';
@@ -38,15 +38,12 @@ function dayStart(now) {   // 台灣時間（UTC+8）今天 00:00 的毫秒數
   const t = now + 8 * 3600e3;
   return t - (t % 86400e3) - 8 * 3600e3;
 }
-async function ipHash(req) {
-  const ip = req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for') || '';
-  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('story:' + ip));
-  return [...new Uint8Array(d)].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
-}
-async function overCap(env, since, ip) {
+/* ips＝[加鹽的 IP 雜湊, 舊的沒加鹽的]（lyrics.js 的 ipHashes）：換版當天已經存的舊列也要算進去。
+   失敗的 AI 呼叫（lyrics_ai_log 的 kind = 'story'、ok = 0）也算次數：以前只數成功存進 story_tr 的，一直失敗的話每次都花錢卻永遠碰不到上限 */
+async function overCap(env, since, ips) {
   const capDay = capOf(env, 'STORY_CAP_DAY', STORY_CAP_DEF), capIp = capOf(env, 'STORY_CAP_IP', STORY_CAP_DEF);   // 預設全站每天 300 話、每個 IP 30 話；設 0 才不限
-  if (capDay) { const a = await env.DB.prepare('SELECT COUNT(*) AS n FROM story_tr WHERE created_at >= ?').bind(since).first(); if (a && a.n >= capDay) return 'cap_day'; }
-  if (capIp) { const m = await env.DB.prepare('SELECT COUNT(*) AS n FROM story_tr WHERE created_at >= ? AND ip = ?').bind(since, ip).first(); if (m && m.n >= capIp) return 'cap_ip'; }
+  if (capDay) { const a = await env.DB.prepare('SELECT COUNT(*) AS n FROM story_tr WHERE created_at >= ?').bind(since).first(); if (((a && a.n) || 0) + await aiFails(env, ['story'], since) >= capDay) return 'cap_day'; }
+  if (capIp) { const m = await env.DB.prepare('SELECT COUNT(*) AS n FROM story_tr WHERE created_at >= ? AND ip IN (?, ?)').bind(since, ips[0], ips[1]).first(); if (((m && m.n) || 0) + await aiFails(env, ['story'], since, ips) >= capIp) return 'cap_ip'; }
   return '';
 }
 
@@ -129,7 +126,7 @@ async function fetchScript(path, fetchImpl) {
   let last = 'not_found';
   for (const u of SRC) {
     try {
-      const r = await fetchImpl(u(path), { cf: { cacheTtl: 86400 } });
+      const r = await fetchImpl(u(path), { cf: { cacheTtl: 86400 }, signal: AbortSignal.timeout(20_000) });   // 以前沒設逾時：素材站卡住時整個請求掛到 Worker 被砍，也輪不到鏡像
       if (r.ok) { try { return JSON.parse(await r.text()); } catch (e) { last = 'bad_script'; continue; } }
       if (r.status !== 404 && r.status !== 403) last = 'src_' + r.status;
     } catch (e) { last = 'src_fetch'; }
@@ -160,8 +157,8 @@ export async function handleStoryTr(req, env, url, fetchImpl = fetch) {
   if (hit && String(hit.model || '').indexOf('|' + LORE) >= 0) return json({ ok: true, cached: true, map: JSON.parse(hit.map), names: hit.names ? JSON.parse(hit.names) : {} }, 200, Object.assign({ 'cache-control': 'public, max-age=86400' }, h));
 
   if (!env.ANTHROPIC_API_KEY) return json({ error: 'no_ai' }, 503, h);
-  const now = Date.now(), ip = await ipHash(req);
-  const cap = await overCap(env, dayStart(now), ip);
+  const now = Date.now(), ips = await ipHashes(req, env, 'story'), ip = ips[0];
+  const cap = await overCap(env, dayStart(now), ips);
   if (cap) return json({ error: cap }, 429, h);
 
   let data;
