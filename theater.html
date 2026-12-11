@@ -412,7 +412,7 @@ function loadFail(m, again) { loadingMsg(m); $('#loading').classList.add('err');
 const gamesOk = d => !!d && Array.isArray(d.games);
 async function loadGames(id) {
   loadingMsg('正在載入第 ' + id + ' 期的逐場紀錄');
-  const d = await fetchJson(GAMES + '/games?ev=' + id, 45000);   // 整期可達數 MB，逾時放寬
+  const d = await fetchJson(GAMES + '/games?ev=' + id, 90000);   // 整期可達數 MB，慢的手機網路要下載很久，逾時放寬（太短會每次重試都在同一個地方斷）
   if (!gamesOk(d)) throw new Error('回應格式不正確');
   return d;
 }
@@ -810,7 +810,7 @@ async function openEvent(id, q) {
   const seq = ++openSeq; opening = true; clearInterval(liveTimer); liveTimer = 0;
   const m0 = EVENTS.get(id);
   S.ev = id; S.meta = m0 && m0.start > 0 && m0.end > m0.start ? m0 : { id, name: (m0 && m0.name) || '第 ' + id + ' 期', start: 0, end: 86400 }; S.sel = null; S.hover = -1; playerBox.classList.remove('on');
-  S.playing = false; updatePlay(); ingest({ games: [] }, true); dirty = true; kick();
+  S.playing = false; updatePlay(); if (G.t) { ingest({ games: [] }, true); dirty = true; kick(); }   // 第一次開場還沒有資料，不用清（清了反而會在載入字後面先畫一張空的圖）
   S.live = Date.now() / 1000 < S.meta.end && Date.now() / 1000 >= S.meta.start; $('#evsel').classList.toggle('on', S.live);
   $('#loading').hidden = false;
   /* 舊活動要載很久：面板先換成載入中，不要繼續顯示上一期的數字 */

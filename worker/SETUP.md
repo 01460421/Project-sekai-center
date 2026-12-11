@@ -215,6 +215,33 @@ Worker 代為換 token、讀 game-data 原樣轉回。任何回應都不含 toke
 
 測試：`node worker/test/haruki_grant.mjs`（Node 22.5+，D1 用 node:sqlite 模擬、Haruki 用假 fetch）。
 
+## 公開 AI 端點的每日上限（練歌房歌詞、劇情翻譯）
+
+這幾支端點不必登入就能用，每次沒命中快取都要叫一次 AI（要錢），所以各有一組每日上限。
+沒設定時用下表的預設值；以台灣時間 00:00 為一天的分界，叫了 AI 但失敗的也算一次（AI 服務直接回 HTTP 錯誤、沒有計費的那種不算）。
+
+| 端點 | 全站每天 | 每個來源 IP 每天 |
+|---|---|---|
+| `/lyrics/tr` 歌詞翻譯 | `LYRICS_CAP_DAY`＝300 | `LYRICS_CAP_IP`＝30 |
+| `/lyrics/asr` 歌詞辨識 | `LYRICS_ASR_CAP_DAY`＝150 | `LYRICS_ASR_CAP_IP`＝15 |
+| `/lyrics/align` 歌詞對齊 | `LYRICS_ALIGN_CAP_DAY`＝200 | `LYRICS_ALIGN_CAP_IP`＝20 |
+| `/lyrics/parts` 對唱分部 | `LYRICS_PARTS_CAP_DAY`＝300 | `LYRICS_PARTS_CAP_IP`＝30 |
+| `/story/tr` 劇情翻譯 | `STORY_CAP_DAY`＝300 | `STORY_CAP_IP`＝30 |
+
+`/lyrics/fix`（改字後重新對齊）預設不限，要限才設 `LYRICS_FIX_CAP_DAY`／`LYRICS_FIX_CAP_IP`。
+
+要改就把變數寫進 `wrangler.toml` 的 `[vars]` 後重新部署（或在 Cloudflare 後台的 Variables 設），例如：
+
+```toml
+[vars]
+LYRICS_ASR_CAP_DAY = "300"   # 調高
+STORY_CAP_IP = "0"           # 0／off／none：這一項不限
+```
+
+- 設成正整數就用那個數字；設成 `0`、`off` 或 `none` 是關掉這一項上限；空字串或看不懂的值退回預設（見 `src/lyrics.js` 的 `capOf`／`CAP_DEF`、`src/story.js` 的 `STORY_CAP_DEF`）。
+- 例外：`LYRICS_PARTS_CAP_DAY`／`LYRICS_PARTS_CAP_IP` 不走 `capOf`，只能改數字，設 `0` 會退回預設而不是關掉。
+- 關掉上限等於任何人都能無限次讓站方付 AI 費用，除非另有防護，否則不建議。
+
 ## 每次改完 Worker 都要
 
 ```bash

@@ -420,6 +420,8 @@ export function helpMembers() {
       const list = (d && Array.isArray(d.threads)) ? d.threads : [];
       const unread = list.filter(t => (t.reply_count || 0) > ((this._hpSeen || {})[t.id] || 0)).length;
       this.setState({ hpThreads: list, hpThLoad: false, hpUnread: unread, hpIsAdmin: !!(d && d.is_admin) });
+      /* 之後讀到了（背景輪詢補抓成功）就把列表上的「讀取失敗」收掉，不然訊息會一直留在已經正常的畫面上 */
+      if (!this.state.hpThread && this.state.hpMsgErr === '讀取留言失敗，請稍後再試') this.setState({ hpMsgErr: '' });
     } catch (e) {
       /* 以前讀不到時靜靜收掉，畫面跟「還沒有留言」一樣；使用者自己打開時要說讀取失敗（背景輪詢不吵） */
       this.setState(quiet ? { hpThLoad: false } : { hpThLoad: false, hpMsgErr: '讀取留言失敗，請稍後再試' });
@@ -432,6 +434,7 @@ export function helpMembers() {
     try {
       const d = await this.api('/api/qa/' + encodeURIComponent(id), { timeout: 20000 });
       if (this.state.hpThread !== id) return;
+      if (this.state.hpMsgErr === '讀取留言失敗，請稍後再試') this.setState({ hpMsgErr: '' });   // 輪詢補抓成功：收掉上一次的讀取失敗
       const posts = (d && d.posts) || [];
       const old = (this.state.hpPosts || []).length;
       this.setState({ hpPosts: posts, hpThInfo: d && d.thread, hpThCan: !!(d && d.can_post) });

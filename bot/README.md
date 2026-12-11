@@ -53,6 +53,8 @@ repo 已經有 `CLOUDFLARE_API_TOKEN`／`CLOUDFLARE_ACCOUNT_ID`（`worker/` 就�
 
 **不想把 token 放進 GitHub？** 合併後 Worker 已部署，開 `https://pjsk-bot.<你的子網域>.workers.dev/setup`，貼上 Bot token 按一下：Worker 會向 Discord 驗明正身、把設定存進自己的儲存空間、設好 Interactions Endpoint、註冊 100 個指令，並給你邀請連結。這條路完全不需要 Cloudflare 金鑰，換 token 時重貼一次即可（只接受同一個應用程式的 token）。命令列版：`curl -X POST https://…/bootstrap -H 'content-type: application/json' -d '{"token":"<Bot token>"}'`。
 
+**建議先設 `BOOTSTRAP_SECRET`。** 還沒綁定的 Worker 會接受第一個送來的有效 Bot token，剛部署、還沒設定的那段時間，知道網址的人可以搶先綁上自己的應用程式。先 `wrangler secret put BOOTSTRAP_SECRET`（自訂一串長亂數）之後，`/bootstrap` 一律要帶這把密鑰：網頁版改開 `https://…/setup#<密鑰>`（密鑰放在 `#` 後面，只留在瀏覽器，不會送進伺服器的存取紀錄），命令列版加上 `-H 'authorization: Bearer <密鑰>'`。沒帶或帶錯會回 401，Worker 不會去問 Discord、也不會綁定。沒設這個變數時行為與以前相同。
+
 手動做也行（在 `bot/`，第一次會開瀏覽器登入 Cloudflare）：
 ```bash
 npm install
@@ -148,6 +150,7 @@ WantedBy=multi-user.target
 | `APP_ID` | 註冊指令時 | Application ID |
 | `DISCORD_PUBLIC_KEY` | Workers 版 | 驗證 Discord 請求簽章 |
 | `REGISTER_SECRET` | Workers 版（選用） | `POST /register` 的密鑰 |
+| `BOOTSTRAP_SECRET` | Workers 版（選用，建議設） | 設了之後 `POST /bootstrap` 要帶 `Authorization: Bearer <密鑰>`，網頁版開 `/setup#<密鑰>`；沒設時，還沒綁定的 Worker 誰先送有效 token 就綁誰 |
 | `GUILD_ID` | 否 | 設了就只註冊到這個伺服器（開發用） |
 | `STATE_FILE` | 否 | 容器版狀態檔路徑，預設 `bot/state/state.json`（Docker 映像預設 `/data/state.json`） |
 | `ANTHROPIC_API_KEY` | 否 | 啟用 AI：`/chat` 對話、@機器人 回話（容器版）、占卜／測驗解讀 |

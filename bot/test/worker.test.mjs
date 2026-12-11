@@ -312,3 +312,29 @@ test('registerCommands：伺服器 ID 不是純數字就拒絕，不會拼進 Di
   await rest.registerCommands([], '900000000000000001'); assert.match(urls[0], /\/applications\/1\/guilds\/900000000000000001\/commands$/);
   await rest.registerCommands([], ''); assert.match(urls[1], /\/applications\/1\/commands$/);
 });
+
+test('計數器名稱叫 __proto__：寫進 DO storage、DO 重建後讀回還是自己的屬性', async () => {
+  const storage = fakeStorage(); const s = new DOStore(storage); await s.load();
+  const g = s.guild('g');
+  Object.defineProperty(g.counters, '__proto__', { value: { v: 7, by: {} }, enumerable: true, writable: true, configurable: true });
+  await s.flush();
+  const s2 = new DOStore(storage); await s2.load(); const c = s2.guild('g').counters;
+  assert.equal(Object.hasOwn(c, '__proto__'), true); assert.equal(c['__proto__'].v, 7); assert.equal(Object.getPrototypeOf(c), Object.prototype);
+  // 伺服器 ID、玩家鍵本身也不能掉進原型：鍵是 Discord 給的數字 ID，這裡確認就算不是也只會是自己的屬性
+  assert.equal(Object.hasOwn(s2.data.guilds, 'g'), true); assert.equal(Object.hasOwn(s2.data.guilds, '__proto__'), false);
+});
+
+test('/tick：伺服器數拿滿一頁（200）時標記為「至少這麼多」', async () => {
+  const env = makeEnv(); const base = env.FETCH; let guilds = 200;
+  env.FETCH = async (url, init) => (url.includes('/users/@me/guilds') ? new Response(JSON.stringify(Array.from({ length: guilds }, (_, i) => ({ id: String(i) }))), { status: 200 }) : base(url, init));
+  const jobs = []; await worker.scheduled({}, env, { waitUntil: p => jobs.push(p) }); await Promise.all(jobs);
+  const bot = env.instance().bot; assert.equal(bot.guildCount, 200); assert.equal(bot.guildCountCapped, true);
+  guilds = 3; env.instance().ticks = 30; jobs.length = 0; await worker.scheduled({}, env, { waitUntil: p => jobs.push(p) }); await Promise.all(jobs);
+  assert.equal(bot.guildCount, 3); assert.equal(bot.guildCountCapped, false);
+});
+
+test('/setup 頁面是網頁：不放彩色 emoji', async () => {
+  const html = await (await worker.fetch(new Request('https://bot.example/setup'), makeEnv())).text();
+  assert.doesNotMatch(html, /[\u{1F000}-\u{1FFFF}\u{2600}-\u{26FF}\u{2700}-\u{2712}\u{2714}\u{2716}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/u);
+  assert.match(html, /✓ 完成/); assert.match(html, /✕ /);
+});

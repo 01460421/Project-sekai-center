@@ -36,10 +36,10 @@ export function toApi(msg) {
 
 /* REST 呼叫的重試規則：429 照 Discord 給的 retry_after 等（最多等 10 秒）再試，最多 3 次；5xx 與逾時／斷線各重試一次；
    每次最多等 15 秒。以前任何非 2xx 都直接拋錯又被吞掉，使用者就看著「思考中…」等不到結果。 */
-/* GET /users/@me/guilds 一頁的筆數（Discord 上限 200）。guildCount() 不翻頁，拿滿這個數就表示「至少這麼多」 */
-export const GUILD_PAGE = 200;
 const REST_TIMEOUT_MS = 15000, REST_TRIES = 3, MAX_WAIT_MS = 10000;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+/* GET /users/@me/guilds 一頁的筆數（Discord 上限 200）。guildCount() 不翻頁，拿滿這個數就表示「至少這麼多」 */
+export const GUILD_PAGE = 200;
 export function createRest({ token, appId, fetchImpl, base = 'https://discord.com/api/v10', wait = sleep }) {
   const doFetch = fetchImpl || ((...a) => globalThis.fetch(...a));
   async function call(method, path, body) {

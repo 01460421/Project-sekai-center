@@ -210,13 +210,14 @@
     $('pvdl').addEventListener('click', function (ev) { ev.preventDefault(); var a = ev.currentTarget; if (a.textContent !== '下載') return; /* 下載中再按不要重抓一份 */ a.textContent = '下載中…'; fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) { var o = URL.createObjectURL(b), t = document.createElement('a'); t.href = o; t.download = name; document.body.appendChild(t); t.click(); setTimeout(function () { URL.revokeObjectURL(o); t.remove(); }, 1500); a.textContent = '下載'; }).catch(function () { a.textContent = '下載'; window.open(u, '_blank', 'noopener'); setStatus('沒辦法直接下載，已改開原檔；手機可長按圖片或在新分頁另存'); }); });
     if (matchMedia('(max-width:860px)').matches) $('pv').scrollIntoView({ behavior: 'smooth', block: 'start' });   // 手機預覽在三百列清單的最下面：點了要捲過去
     /* 文字預覽：以前不看 r.ok（404 的錯誤頁被當內容顯示）、沒有時限，連點兩個檔時先點的比較晚到還會蓋掉後點的內容 */
-    var ac = new AbortController(), tm = setTimeout(function () { ac.abort(); }, 20000);
-    if ($('pvtxt')) fetch(u, { signal: ac.signal }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) {
-      clearTimeout(tm); if (st.sel !== path) return;
+    /* 用「還是不是同一個 <pre>」判斷有沒有過期：切伺服器會清掉 st.sel 但預覽還留著，拿 st.sel 比會讓它永遠停在「載入中…」。上限 2 MB 的檔，時限給 60 秒 */
+    var box = $('pvtxt'); if (!box) return;
+    var ac = new AbortController(), tm = setTimeout(function () { ac.abort(); }, 60000);
+    fetch(u, { signal: ac.signal }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) {
+      clearTimeout(tm); if ($('pvtxt') !== box) return;
       var out = t; if (/json/.test(type)) { try { out = JSON.stringify(JSON.parse(t), null, 2); } catch (e) {} }
-      if ($('pvtxt')) $('pvtxt').textContent = out.length > 200000 ? out.slice(0, 200000) + '\n…（太長，後面略過）' : out;
-    }).catch(function () { clearTimeout(tm); if (st.sel === path && $('pvtxt')) $('pvtxt').textContent = '讀不到檔案內容。'; });
-    else clearTimeout(tm);
+      box.textContent = out.length > 200000 ? out.slice(0, 200000) + '\n…（太長，後面略過）' : out;
+    }).catch(function () { clearTimeout(tm); if ($('pvtxt') === box) box.textContent = '讀不到檔案內容。'; });
   }
   async function load(srv, path) {
     st.srv = srv; st.items = []; st.sel = ''; render();

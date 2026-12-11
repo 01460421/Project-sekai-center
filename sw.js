@@ -183,7 +183,8 @@ self.addEventListener('push', e => {
     try {
       const r = await fetch(API + '/api/events?limit=3', { credentials: 'include', signal: ctl.signal });
       const d = r.ok ? await r.json() : null, ev = d && Array.isArray(d.events) ? d.events : [], un = (d && +d.unread) || 0;
-      if (ev[0]) { title = String(ev[0].title || title); body = ev.length > 1 && un > 1 ? ('還有 ' + (un - 1) + ' 則未讀') : String(ev[0].body || '').slice(0, 120); n = un || ev.length; }
+      const s = v => typeof v === 'string' ? v : '';   // 不是字串就不用（String(物件) 會是 [object Object]）
+      if (ev[0]) { title = s(ev[0].title) || title; body = ev.length > 1 && un > 1 ? ('還有 ' + (un - 1) + ' 則未讀') : s(ev[0].body).slice(0, 120); n = un || ev.length; }
     } catch (err) {}
     clearTimeout(tm);
     await self.registration.showNotification(title, { body, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: 'sekai-notice', renotify: true, data: { url: '/app.html?page=notices' } });

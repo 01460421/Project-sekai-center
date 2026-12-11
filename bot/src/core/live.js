@@ -46,7 +46,7 @@ async function getText(url, timeoutMs = 8000, deadline = 0) {
    Workers 版的延遲回覆撐不到那時候，使用者只會一直看到「思考中…」。
    還有備援沒試時，這一個最多用掉剩餘時間的一半，後面的來源才有機會；最後一個把剩下的用完。 */
 const TOTAL_MS = 12000;
-async function firstOk(urls, timeoutMs = 8000, totalMs = TOTAL_MS) {
+export async function firstOk(urls, timeoutMs = 8000, totalMs = TOTAL_MS) {   // export 只為了測試能把期限調短
   let err; const deadline = Date.now() + totalMs;
   for (let n = 0; n < urls.length; n++) {
     const left = deadline - Date.now();

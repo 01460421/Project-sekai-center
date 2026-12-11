@@ -11433,7 +11433,7 @@ class Component extends DCLogic {
       onPwSet: () => this.pwSet(),
       onQQUnlink: async e => {
         const g = e.currentTarget.dataset.g; if (!g || !window.confirm('解除這個 QQ 群的身分綁定？解除後就看不到那個 QQ 車隊的班表。')) return;
-        try { await this.api('/api/qq/unlink', { method: 'POST', body: { g } }); this.setState({ pwMsg: '已解除 QQ 綁定，其他裝置已登出（這個瀏覽器維持登入）' }); await this.loadMe(); }
+        try { await this.api('/api/qq/unlink', { method: 'POST', body: { g }, timeout: 20000 }); this.setState({ pwMsg: '已解除 QQ 綁定，其他裝置已登出（這個瀏覽器維持登入）' }); await this.loadMe(); }
         catch (er) { this.setState({ pwMsg: this._authErr(er) }); }
       },
       /* 圖片載入失敗的統一處理。dc-runtime 把 on* 屬性一律當 React 事件 prop，
@@ -11775,7 +11775,7 @@ class Component extends DCLogic {
         const id = this.state.qaOpen; if (!id) return;
         const rt = this.state.qaReplyTo;
         const d = await this.qaSend('/api/qa/' + encodeURIComponent(id) + '/reply', { body: this.state.qaReply, reply_to: rt ? rt.id : null });
-        if (d && d.ok) { this.setState({ qaReply: '', qaReplyTo: null }); this.openQa(id); }
+        if (d && d.ok) { this.setState({ qaReply: '', qaReplyTo: null }); if (this.state.qaOpen === id) this.openQa(id); }
         else if (d && d.message) this.setState({ qaMsg: d.message });
       },
       onQaAsk: async () => {
@@ -11790,15 +11790,16 @@ class Component extends DCLogic {
             + (ctx ? '\n\n最近的回覆：\n' + ctx : '');
           await this.loadAi(); const ans = await this.aiAsk(q);
           if (!ans) { this.setState({ qaBusy: false, qaMsg: '助手沒有給出回答，請稍後再試。' }); return; }
-          const d = await this.api('/api/qa/' + encodeURIComponent(id) + '/reply', { method: 'POST', body: { body: ans, via_ai: 1 } });
+          const d = await this.api('/api/qa/' + encodeURIComponent(id) + '/reply', { method: 'POST', body: { body: ans, via_ai: 1 }, timeout: 20000 });
           this.setState({ qaBusy: false, qaMsg: (d && d.ok) ? '' : ((d && d.message) || '送出失敗') });
-          if (d && d.ok) this.openQa(id);
+          if (d && d.ok && this.state.qaOpen === id) this.openQa(id);   // 助手要查 20～60 秒：這段時間已經回列表或改看別串的，不要被拉回這一串
         } catch (e) { this.setState({ qaBusy: false, qaMsg: (e && e.message) || '助手呼叫失敗' }); }
       },
-      onQaSolve: async () => { const id = this.state.qaOpen; const d = await this.qaSend('/api/qa/' + id + '/solve'); if (d && d.ok) this.openQa(id); },
-      onQaLock: async () => { const id = this.state.qaOpen; const d = await this.qaSend('/api/qa/' + id + '/lock'); if (d && d.ok) this.openQa(id); },
-      onQaDelete: async () => { const id = this.state.qaOpen; if (!confirm('確定刪除這個主題？')) return; const d = await this.qaSend('/api/qa/' + id + '/delete'); if (d && d.ok) { this.openQa(null); this.loadQa(); } },
-      onQaDelPost: async e => { const id = this.state.qaOpen, pid = e.currentTarget.dataset.pid; if (!confirm('刪除這則回覆？')) return; const d = await this.qaSend('/api/qa/' + id + '/post/' + pid); if (d && d.ok) this.openQa(id); },
+      // id、pid 進網址前先編碼、空的不送（回覆那支有編，這四支以前直接串：id 是空的會打到 /api/qa/null/…）；回來時還在同一串才重讀
+      onQaSolve: async () => { const id = this.state.qaOpen; if (!id) return; const d = await this.qaSend('/api/qa/' + encodeURIComponent(id) + '/solve'); if (d && d.ok && this.state.qaOpen === id) this.openQa(id); },
+      onQaLock: async () => { const id = this.state.qaOpen; if (!id) return; const d = await this.qaSend('/api/qa/' + encodeURIComponent(id) + '/lock'); if (d && d.ok && this.state.qaOpen === id) this.openQa(id); },
+      onQaDelete: async () => { const id = this.state.qaOpen; if (!id || !confirm('確定刪除這個主題？')) return; const d = await this.qaSend('/api/qa/' + encodeURIComponent(id) + '/delete'); if (d && d.ok) { this.openQa(null); this.loadQa(); } },
+      onQaDelPost: async e => { const id = this.state.qaOpen, pid = e.currentTarget.dataset.pid; if (!id || !pid || !confirm('刪除這則回覆？')) return; const d = await this.qaSend('/api/qa/' + encodeURIComponent(id) + '/post/' + encodeURIComponent(pid)); if (d && d.ok && this.state.qaOpen === id) this.openQa(id); },
       onLayoutMove: e => { const d = e.currentTarget.dataset; this.layoutMove(d.scope, d.id, d.dir, d.scope === 'home' ? this.HOME_BLOCKS.map(b => b[0]) : (this._navSpecIds || [])); },
       onLayoutToggle: e => { const d = e.currentTarget.dataset; if (d.scope === 'nav' && (d.id === 'home' || d.id === 'account')) return; this.layoutToggle(d.scope, d.id); },
       onLayoutReset: () => { const prev = this.state.layout || {}; this.layoutSave({}); this._toastUndo('版面已恢復預設', () => this.layoutSave(prev), 8000); },   // 不先問：直接做、給「復原」
@@ -11873,7 +11874,7 @@ class Component extends DCLogic {
         if (lv != null && !(lv >= 1 && lv <= 999)) { this.setState({ wBusy: '玩家等級應為 1～999 的整數（也可以留空）。' }); return; }
         this.setState({ acApplyBusy: true, wBusy: '送出中…' });
         try {
-          const r = await this.api('/api/apply', { method: 'POST',
+          const r = await this.api('/api/apply', { method: 'POST', timeout: 45000,   // 後端查一次遊戲帳號（5 秒逾時）；不給的話用保底 240 秒，連線卡住時「送出中…」會鎖四分鐘
             body: { uid, level: lv, note: this.state.applyNote || '' } });
           const passed = !!(r && r.status === 'approved');
           this.setState({ acCheck: (r && r.check) || null,
@@ -11921,26 +11922,26 @@ class Component extends DCLogic {
         const plan = e.currentTarget.dataset.plan;
         this.setState({ crBusy: true, crMsg: '建立訂單…' });
         try {
-          const r = await this.api('/api/credits/order', { method: 'POST', body: { plan } });
+          const r = await this.api('/api/credits/order', { method: 'POST', body: { plan }, timeout: 30000 });
           this.setState({ crMsg: (r && r.note) || '訂單已建立。' });
           await this.loadCredits();
-        } catch (er) { this.setState({ crMsg: er.message || '建立訂單失敗' }); }
+        } catch (er) { this.setState({ crMsg: er.message || '建立訂單失敗' }); if (!er.status) this.loadCredits(); }   // 逾時／斷線時訂單可能已經建立：重讀一次，待付款的單才不會要到重新整理才出現
         this.setState({ crBusy: false });
       },
       onCancelOrder: async e => {
         if (this.state.crBusy) return;
         const id = e.currentTarget.dataset.id;
         this.setState({ crBusy: true, crMsg: '取消中…' });
-        try { await this.api('/api/credits/cancel', { method: 'POST', body: { id } });
+        try { await this.api('/api/credits/cancel', { method: 'POST', body: { id }, timeout: 30000 });
               this.setState({ crMsg: '已取消。' }); await this.loadCredits(); }
-        catch (er) { this.setState({ crMsg: er.message || '取消失敗' }); }
+        catch (er) { this.setState({ crMsg: er.message || '取消失敗' }); if (!er.status) this.loadCredits(); }
         this.setState({ crBusy: false });
       },
       onVerifyStart: async () => {
         if (this.state.acVerifyBusy) return;
         this.setState({ acVerifyBusy: true, acVerifyMsg: '取得驗證碼…' });
         try {
-          const r = await this.api('/api/apply/verify-start', { method: 'POST', body: {} });
+          const r = await this.api('/api/apply/verify-start', { method: 'POST', body: {}, timeout: 20000 });
           this.setState({ acNonce: (r && r.nonce) || '', acVerifyMsg: '' });
         } catch (e) { this.setState({ acVerifyMsg: e.message || '取得失敗' }); }
         this.setState({ acVerifyBusy: false });
@@ -11949,21 +11950,26 @@ class Component extends DCLogic {
         if (this.state.acVerifyBusy) return;
         this.setState({ acVerifyBusy: true, acVerifyMsg: '比對中…' });
         try {
-          const r = await this.api('/api/apply/verify-check', { method: 'POST', body: {} });
+          const r = await this.api('/api/apply/verify-check', { method: 'POST', body: {}, timeout: 45000 });
           this.setState({ acVerifyMsg: (r && r.message) || '' });
           if (r && r.matched) await this.loadMe();
         } catch (e) { this.setState({ acVerifyMsg: e.message || '比對失敗' }); }
         this.setState({ acVerifyBusy: false });
       },
+      // 上傳／載入進行中再按不重送：以前連點兩下就是兩次整包上傳，上傳與載入同時跑時訊息還會互蓋
       onPush: async () => {
+        if (this._acSyncBusy) return; this._acSyncBusy = true;
         this.setState({ acSyncMsg: '上傳中…' });
         try { const n = await this.pushCloud(); this.setState({ acSyncMsg: '已上傳 ' + n + ' 項設定。' }); }
-        catch (e) { this.setState({ acSyncMsg: '上傳失敗：' + (e.message || '') }); }
+        catch (e) { this.setState({ acSyncMsg: '上傳失敗：' + ((e && e.message) || '') }); }
+        finally { this._acSyncBusy = false; }
       },
       onPull: async () => {
+        if (this._acSyncBusy) return; this._acSyncBusy = true;
         this.setState({ acSyncMsg: '載入中…' });
         try { await this.pullCloud(true); this.setState({ acSyncMsg: '已從雲端載入（只補上本機沒有的項目）。重新整理後生效。' }); }
-        catch (e) { this.setState({ acSyncMsg: '載入失敗：' + (e.message || '') }); }
+        catch (e) { this.setState({ acSyncMsg: '載入失敗：' + ((e && e.message) || '') }); }
+        finally { this._acSyncBusy = false; }
       },
       onFav: e => { try { const d = JSON.parse(e.currentTarget.dataset.fav || '{}'); if (d.kind && d.id != null) this.toggleFav(d); } catch (e2) {} },
       /* 移除收藏：沒有確認，所以給一個「復原」（暫存被移除的那一筆，按了放回原位） */
@@ -12033,7 +12039,7 @@ class Component extends DCLogic {
         const prev = new Set(this.ownSet());          // 先留底，解析失敗才能真的還原
         this.ownFromCode(code);
         const after = this.ownSet().size;
-        if (!after && prev.size) { this._own = prev; this.setState({ rMsg: '備份碼無法解析，已保留原本紀錄' }); return; }
+        if (!after) { this._own = prev; this.setState({ rMsg: '備份碼無法解析，已保留原本紀錄' }); return; }   // 原本沒有紀錄時，貼錯的碼以前會顯示「已還原 0 張」
         this.ownSave();
         this.setState({ rMsg: '已還原 ' + after + ' 張持有紀錄' });
       },
@@ -12151,21 +12157,22 @@ class Component extends DCLogic {
         const s = this.state; if (s.pushBusy) return;
         this.setState({ pushBusy: true });
         try {
+          const within = (pr, ms, why) => { let t; return Promise.race([pr, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(why)), ms); })]).finally(() => clearTimeout(t)); };
           if (s.pushOn) {
-            const reg = await navigator.serviceWorker.ready, cur = await reg.pushManager.getSubscription();
-            if (cur) { try { await this.api('/api/push', { method: 'DELETE', body: { endpoint: cur.endpoint } }); } catch (e) {} await cur.unsubscribe(); }
+            /* 關閉這條路以前沒有任何逾時：service worker 沒註冊成功時 ready 永遠不回來，按鈕就一直停在「處理中…」 */
+            const reg = await within(navigator.serviceWorker.ready, 15000, 'service worker 還沒就緒，稍後再試'), cur = await reg.pushManager.getSubscription();
+            if (cur) { try { await this.api('/api/push', { method: 'DELETE', body: { endpoint: cur.endpoint }, timeout: 15000 }); } catch (e) {} await cur.unsubscribe(); }
             this.setState({ pushOn: false }); try { localStorage.setItem('sekai-push', '0'); } catch (e) {}
             this._toast('已關閉這台裝置的推播');
           } else {
             const key = (s.caps || {}).push_key; if (!key) { this._toast('站方尚未設定推播金鑰'); return; }
             /* 權限要在點擊的同一個手勢裡要，先問再等 service worker */
-            const within = (pr, ms, why) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error(why)), ms))]);
             const perm = await within(Notification.requestPermission(), 60000, '瀏覽器沒有回應通知權限');
             if (perm !== 'granted') { this._toast('瀏覽器沒有允許通知'); return; }
             const reg = await within(navigator.serviceWorker.ready, 15000, 'service worker 還沒就緒，稍後再試');
             const sub = (await reg.pushManager.getSubscription()) || await within(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: this._b64uBytes(key) }), 20000, '推播服務沒有回應（無痕模式不支援推播）');
             const j = sub.toJSON();
-            await this.api('/api/push', { method: 'POST', body: { endpoint: sub.endpoint, keys: j.keys || {} } });
+            await this.api('/api/push', { method: 'POST', body: { endpoint: sub.endpoint, keys: j.keys || {} }, timeout: 20000 });
             this.setState({ pushOn: true }); try { localStorage.setItem('sekai-push', '1'); } catch (e) {}
             this._toast('已開啟推播');
           }

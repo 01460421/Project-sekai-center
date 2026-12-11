@@ -43,8 +43,11 @@
   function probe() {
     if (probing || down() || !window.fetch) return;
     probing = true;
-    _fetch(FROMS[0] + 'thumbnail/material/material1.webp', { mode: 'no-cors', cache: 'no-store' })
-      .then(function () { probing = false; }, function () { probing = false; markDown(); rewriteAll(); });
+    // 探測自己也要有逾時：連上了卻不回資料時以前永遠不結束，probing 一直是 true，之後就再也不探測了（10 秒沒回應算掛了）
+    var c = typeof AbortController === 'function' ? new AbortController() : null;
+    var t = setTimeout(function () { try { c && c.abort(); } catch (e) {} }, 10000);
+    _fetch(FROMS[0] + 'thumbnail/material/material1.webp', c ? { mode: 'no-cors', cache: 'no-store', signal: c.signal } : { mode: 'no-cors', cache: 'no-store' })
+      .then(function () { clearTimeout(t); probing = false; }, function () { clearTimeout(t); probing = false; markDown(); rewriteAll(); });
   }
 
   // 音檔（歌曲、原聲帶）第一個鏡像沒有，只有第二層鏡像有：音檔直接換到第二層

@@ -9,7 +9,7 @@ import { MemoryStore } from '../src/core/store.js';
 import { FileStore } from '../src/core/store-file.js';
 import { cid, parseCid, embed, todayTW } from '../src/core/ui.js';
 import { signOf, findSign, zodiacOf, reduceNum, parseBirthday, dailyRng, scoreOf } from '../src/core/oracle.js';
-import { levelFor, xpForLevel } from '../src/core/helpers.js';
+import { levelFor, xpForLevel, debit, singleFlight } from '../src/core/helpers.js';
 import { tttWinner, tttBot, tttMsg, c4Winner, c4Drop, c4Bot, c4Msg, handValue, newDeck, spinSlots, slotPayout, makeMines, reveal, neighbors, wordleScore } from '../src/features/04-games.js';
 import { Sessions, Cooldowns } from '../src/core/sessions.js';
 import { parseDice } from '../src/features/05-fun.js';
@@ -19,7 +19,7 @@ import { dailyAmount } from '../src/features/06-economy.js';
 import { hexByLines, HEXAGRAMS } from '../src/content/iching.js';
 import { TAROT } from '../src/content/tarot.js';
 import { makeBot, loadRegistry, runCmd, press, sendMessage, buttonsOf, selectsOf, textOf, USERS, GUILD, CHANNEL, fakeClaude, aiText, aiTool, aiRefusal, mockLive, resetFetch } from './harness.js';
-import { normalizeLive, trend, histT100, fetchLive, parseSafe, clearCache, useFetch } from '../src/core/live.js';
+import { normalizeLive, trend, histT100, fetchLive, parseSafe, clearCache, useFetch, firstOk, fetchJpNow, fetchBordersDb } from '../src/core/live.js';
 import { searchCards, cardExtra, skillText } from '../src/core/sekai.js';
 import { createAI } from '../src/core/ai.js';
 import { runFeature, buildSystem, STYLES } from '../src/features/11-ai.js';
@@ -651,4 +651,94 @@ test('歡迎訊息：伺服器名稱裡的 $& 不會被當成取代樣式', asyn
   await runCmd(bot, 'welcome', { sub: 'set', options: { channel: { id: CHANNEL }, text: '歡迎 {user} 來到 {server}' }, admin: true });
   await bot.emit('memberJoin', { guildId: GUILD, guildName: 'A$&B', userId: USERS.bob.id });
   assert.equal(bot.sent[bot.sent.length - 1].msg.content, `歡迎 <@${USERS.bob.id}> 來到 A$&B`);
+});
+
+test('live：整串備援共用一個期限，三個來源都卡住也不會各等一輪', async () => {
+  const waits = [];
+  // 永遠不回應的來源：只有 signal 逾時才會結束（跟真的 fetch 一樣）
+  useFetch((url, init) => new Promise((_, rej) => { const t0 = Date.now(); const keep = setTimeout(() => {}, 60e3);   // AbortSignal.timeout 的計時器不會撐住事件迴圈，測試裡自己撐
+    init.signal.addEventListener('abort', () => { clearTimeout(keep); waits.push(Date.now() - t0); rej(new Error('timeout')); }); }));
+  const t0 = Date.now();
+  await assert.rejects(firstOk(['https://a.example/x', 'https://b.example/x', 'https://c.example/x'], 8000, 400));
+  const took = Date.now() - t0;
+  assert.ok(took < 1200, `合計不能超過期限太多（實際 ${took} ms）`); assert.equal(waits.length, 3, '三個來源都有機會試');
+  assert.ok(waits[0] <= 320, '第一個最多用掉一半，留時間給備援');
+  // 期限已經用完：剩下的來源直接放棄，不再發請求
+  let n = 0; useFetch(async () => { n++; await new Promise(r => setTimeout(r, 60)); return new Response('', { status: 500 }); });
+  await assert.rejects(firstOk(['https://a.example/x', 'https://b.example/x', 'https://c.example/x'], 8000, 50)); assert.equal(n, 1);
+  resetFetch();
+});
+
+test('live：排名欄位不是陣列時當成沒有資料，活動資訊照樣留著；靜態檔形狀不對視為失敗', async () => {
+  const n = normalizeLive('border', { event: { id: 9, name: 'E' }, player_border_rankings: { oops: 1 }, world_link_border_rankings: 'x' });
+  assert.equal(n.event.id, 9); assert.deepEqual(n.rows, []); assert.deepEqual(n.wl, []);
+  const m = normalizeLive('border', { event: { id: 9 }, player_border_rankings: [null, 5, { rank: 100, score: 3 }], world_link_border_rankings: [null, { chapter: 1, player_border_rankings: {} }] });
+  assert.equal(m.rows.length, 1); assert.deepEqual(m.wl, []);
+  for (const body of ['export const JP_NOW={"built":1};', 'export const JP_NOW={"events":{}};', 'x={"events":[],"gachas":5}', '<html>{oops}</html>', 'null']) {
+    mockLive({ '/data/jp-now.js': body }); await assert.rejects(fetchJpNow(), /jp-now/, body);
+  }
+  mockLive({ '/data/jp-now.js': 'export const JP_NOW={"events":[]};' }); assert.deepEqual((await fetchJpNow()).events, []);
+  for (const body of ['window.BORDERS_DB={"events":[]};', 'window.BORDERS_DB={"borders":{}};', 'window.BORDERS_DB={"borders":[],"wl":{}};']) {
+    mockLive({ '/data/borders-db.js': body }); await assert.rejects(fetchBordersDb(), /borders-db/, body);
+  }
+  mockLive({ '/data/borders-db.js': 'window.BORDERS_DB={"borders":[]};' }); assert.deepEqual((await fetchBordersDb()).borders, []);
+  resetFetch();
+});
+
+test('/event jp：時間欄位缺漏時不會顯示 <t:NaN>', async () => {
+  const bot = await makeBot(); const now = Date.now(), H = 3600e3;
+  const D = { ver: { app: '7.2.0' },   // 沒有 built
+    events: [[222, 'Now', 'marathon', 'idol', now - 9 * H, null, now + 10 * H, 'b', 'cool'], [223, 'Next', 'marathon', 'idol', now + 20 * H], 'junk', null],
+    gachas: [[1, 'Pool', 'ceil', now - H, now + H, 'g', 'not-array'], [2, 'Soon', 'x', now + H], null],
+    songs: [[700, 'Song', '-', 'A'], null] };
+  mockLive({ '/data/jp-now.js': 'export const JP_NOW=' + JSON.stringify(D) + ';' });
+  const r = await runCmd(bot, 'event', { sub: 'jp' }); const t = JSON.stringify(r.edits[0]);
+  assert.doesNotMatch(t, /NaN/); assert.match(t, /日服 v7\.2\.0（每天從日服 master 重建）/, '沒有 built 就不寫整理時間');
+  assert.match(t, /第 222 期「Now」/); assert.match(t, /時間未定/); assert.match(t, /Pool/); assert.match(t, /Song/);
+  resetFetch(); assert.deepEqual(bot.errors, []);
+});
+
+test('debit：回傳實際扣到的數量，餘額不夠時不會多算；轉帳、樂透、比大小照實際扣到的入帳', async () => {
+  const bot = await makeBot(); const u = bot.store.user(GUILD, USERS.alice.id);
+  const ctx = { user: { id: USERS.alice.id }, u: id => bot.store.user(GUILD, id || USERS.alice.id), store: bot.store };
+  u.crystals = 30; assert.equal(debit(ctx, 20), 20); assert.equal(u.crystals, 10);
+  assert.equal(debit(ctx, 50), 10, '只扣得到剩下的'); assert.equal(u.crystals, 0);
+  assert.equal(debit(ctx, -5), 0, '負數不會變成加錢'); assert.equal(debit(ctx, NaN), 0); assert.equal(u.crystals, 0);
+  // 規則不變：餘額夠的時候結果跟以前一樣
+  u.crystals = 500; const b = bot.store.user(GUILD, USERS.bob.id); const b0 = b.crystals;
+  await runCmd(bot, 'pay', { options: { user: USERS.bob, amount: 200 } }); assert.equal(u.crystals, 300); assert.equal(b.crystals, b0 + 200);
+  await runCmd(bot, 'lottery', { sub: 'buy', options: { count: 2 } }); assert.equal(u.crystals, 200); assert.equal(bot.store.guild(GUILD).lottery.pot, 90);
+  const h = await runCmd(bot, 'hilo', { options: { bet: 50 } }); assert.equal(u.crystals, 150); assert.match(textOf(h.last), /彩池 50/);
+  const over = await runCmd(bot, 'pay', { options: { user: USERS.bob, amount: 9999 } }); assert.match(textOf(over.last), /你只有/); assert.equal(u.crystals, 150);
+  assert.deepEqual(bot.errors, []);
+});
+
+test('singleFlight：上一輪沒跑完就跳過；跑完（成功或失敗）才放行；卡太久視為死掉', async () => {
+  let runs = 0, release; const slow = singleFlight(() => { runs++; return new Promise(r => { release = r; }); });
+  const p = slow(); assert.equal(slow(), false, '還在跑：跳過'); assert.equal(slow(), false); assert.equal(runs, 1);
+  release(); await p; assert.ok(slow() instanceof Promise); assert.equal(runs, 2);
+  let fail = true; const flaky = singleFlight(async () => { if (fail) throw new Error('boom'); return 'ok'; });
+  await assert.rejects(flaky(), /boom/); fail = false; assert.equal(await flaky(), 'ok', '失敗後不會鎖死');
+  const thrower = singleFlight(() => { throw new Error('sync'); }); await assert.rejects(thrower(), /sync/); await assert.rejects(thrower(), /sync/);
+  let t = 1000, n = 0; const hung = singleFlight(() => { n++; return new Promise(() => {}); }, { staleMs: 100, now: () => t });
+  hung(); t += 50; assert.equal(hung(), false); t += 60; assert.ok(hung() instanceof Promise, '超過 staleMs 就放行'); assert.equal(n, 2);
+});
+
+test('計數器名稱叫 __proto__：存檔再讀回還是自己的屬性（FileStore）', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bot-store-')); const file = path.join(dir, 'state.json');
+  const s = new FileStore(file, { debounceMs: 1 }); const g = s.guild('g');
+  Object.defineProperty(g.counters, '__proto__', { value: { v: 7, by: {} }, enumerable: true, writable: true, configurable: true });
+  g.counters.constructor = { v: 3, by: {} };
+  await s.close();
+  assert.match(fs.readFileSync(file, 'utf8'), /"__proto__":\{"v":7/, '有寫進檔案');
+  const c = new FileStore(file).guild('g').counters;
+  assert.equal(Object.hasOwn(c, '__proto__'), true); assert.equal(c['__proto__'].v, 7); assert.equal(Object.getPrototypeOf(c), Object.prototype, '沒有變成原型');
+  assert.equal(Object.hasOwn(c, 'constructor'), true); assert.equal(c.constructor.v, 3); assert.equal(Object.hasOwn(c, 'toString'), false);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('/botstats：伺服器數拿滿一頁時顯示成「200+」', async () => {
+  const bot = await makeBot(); bot.guildCount = 200;
+  assert.doesNotMatch(JSON.stringify((await runCmd(bot, 'botstats')).last), /"200\+"/);
+  bot.guildCountCapped = true; assert.match(JSON.stringify((await runCmd(bot, 'botstats')).last), /"伺服器數","value":"200\+"/);
 });
