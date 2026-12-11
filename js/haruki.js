@@ -875,7 +875,7 @@ export function hzMembers() {
   /* ---------- 組卡引擎（Web Worker） ---------- */
   hzWorker() {
     if (this._hzW) return this._hzW;
-    const w = new Worker('/js/hk-deck-worker.js?v=0f64580d3f', { type: 'module' });
+    const w = new Worker('/js/hk-deck-worker.js?v=088ed8752d', { type: 'module' });
     this._hzW = w; this._hzReq = new Map(); this._hzSeq = 0; this._hzSentUser = '';
     w.onmessage = e => {
       const d = e.data || {};

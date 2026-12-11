@@ -85,7 +85,7 @@ details.adv>div.row:first-of-type{display:grid;grid-template-columns:1fr 1fr;gap
 :root.embed,:root.embed body{height:auto;min-height:0}:root.embed body{background:transparent}:root.embed header{display:none}:root.embed body::before{display:none}:root.embed main{padding:4px 2px}:root.embed .card{box-shadow:none}
 </style>
 <link rel="stylesheet" href="./css/toolkit.css?v=e09817f358">
-<script src="./js/sb-fallback.js?v=1aff0a23a9"></script>
+<script src="./js/sb-fallback.js?v=4f13342548"></script>
 <link rel="stylesheet" href="./css/polish.css?v=17ac610a67">
 </head>
 <body>
@@ -219,7 +219,7 @@ function shareUrl() { const o = { free: S.free, paid: S.paid, ticket: S.ticket, 
 $('#share').onclick = () => navigator.clipboard.writeText(shareUrl()).then(() => toast('連結已複製')).catch(() => toast('複製失敗'));
 /* 結果分享圖卡（js/share-result.js，按下才載入）：答案是 N 個月後預估剩下的水晶 */
 let SR = null;
-$('#shareImg').onclick = () => { if (!SR) return; import('./js/share-result.js?v=9cbf7d2ec8').then(m => m.openShareResult(Object.assign({ file: 'plan', url: shareUrl(), toast }, SR))).catch(() => toast('圖卡產生失敗')); };
+$('#shareImg').onclick = () => { if (!SR) return; import('./js/share-result.js?v=884682164e').then(m => m.openShareResult(Object.assign({ file: 'plan', url: shareUrl(), toast }, SR))).catch(() => toast('圖卡產生失敗')); };
 /* 持卡：Haruki 公開 suite 只拿 userCards 的 cardId（整份約 8 MB，只讀一次） */
 $('#loadOwn').onclick = async () => {
   const id = ($('#pid').value.match(/\d{6,20}/g) || []).pop(); if (!id) return toast('請填玩家 ID');

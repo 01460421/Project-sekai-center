@@ -25,7 +25,7 @@
      結果放在 window.__gsPerf（last／max／avg／n；base＝主程式原本那份、own＝這裡的比對、parts＝各組耗時，毫秒）；按 Enter 時若還在等，就立刻算好再交給原本的 Enter 處理 */
 
 const DEB = 90, RK = 'sekai-gs-recent', RMAX = 8, CAP = 5;
-const SS_URL = '/js/songsearch.js?v=88fe3f1118';
+const SS_URL = '/js/songsearch.js?v=e8eb588a87';
 let APP = null, SS = null, AL = null, TS = null, CARDS = null, CHARAS = null, ST = null, EVALT = null;
 let ver = 0, loading = false, stT = 0;
 const perf = { last: 0, max: 0, avg: 0, n: 0 };

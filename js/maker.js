@@ -4,7 +4,7 @@
    表單值與按鈕都在 mkVals(s) 回給模板（模板在 app.html 的 isSongcard／isChart 兩段）。
    表單狀態放 state.sc（追加圖）與 state.cp（譜面），圖片物件與解析結果放 this._sc／this._cp（不進 state）。
    改這裡要記得 python3 tools/stamp-assets.py（檔案清單在 CODE）。 */
-import { parseSus, buildChart, comboBefore, secondsAt, EASE, DEMO } from '/js/sus.js?v=a1cc268502';   // 譜面解析與模型：跟全模擬譜面預覽（js/chartsim.js）共用
+import { parseSus, buildChart, comboBefore, secondsAt, EASE, DEMO } from '/js/sus.js?v=7e7b5c5d71';   // 譜面解析與模型：跟全模擬譜面預覽（js/chartsim.js）共用
 export function makerMembers() {
   /* ===================== 共用資料 ===================== */
   const CH = [

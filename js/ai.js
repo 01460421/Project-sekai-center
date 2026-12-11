@@ -811,7 +811,7 @@ export function aiMembers() {
         const bonus = a.bonus != null ? +a.bonus || 0 : +s.bonus || 0;
         const skill = a.skill != null ? +a.skill || 0 : +s.skill || 0;
         const s6 = a.s6 != null ? +a.s6 || 0 : +s.s6 || 0;
-        const life = a.life != null ? +a.life || 0 : +s.life || 0;
+        const life = Math.max(1, a.life != null ? +a.life || 0 : +s.life || 0);   // 0 會被 calcEPValue 當成沒填（1000）；跟 app.js 的 _epLife 一樣墊成 1
         const energy = a.energy != null ? Math.max(0, Math.min(10, Math.round(+a.energy || 0))) : (+s.energy || 0);
         const F = this.EM[energy] || 1;
         const song = this.songById(a.song_id != null ? a.song_id : s.songKey);
@@ -860,7 +860,7 @@ export function aiMembers() {
         const bonus = a.bonus != null ? +a.bonus || 0 : +s.bonus || 0;
         const skill = a.skill != null ? +a.skill || 0 : +s.skill || 0;
         const s6 = a.s6 != null ? +a.s6 || 0 : +s.s6 || 0;
-        const life = +s.life || 0;
+        const life = Math.max(1, +s.life || 0);
         const energy = a.energy != null ? Math.max(0, Math.min(10, Math.round(+a.energy || 0))) : (+s.energy || 0);
         const iv = a.interval != null ? Math.max(0, +a.interval || 0) : (+s.interval || 50);
         const F = this.EM[energy] || 1;
@@ -965,7 +965,7 @@ export function aiMembers() {
         // 與 mysekai() 同式。寫成 power / 4500 而不是 power / 450000 * 100：後者的浮點誤差會讓 4500 的整倍數少 0.01
         //（513000 算成 1.13，正確是 1.14）。
         const av = Math.floor(power / 4500) / 100;
-        const b = Math.floor((av + 1) * (bonus + 100) / 100);
+        const b = Math.floor((Math.floor(power / 4500) + 100) * (bonus + 100) / 10000);   // 先乘完整數再除，剛好整除的組合才不會少 1
         const per = b * 100 * fever;
         return {
           inputs: { power, bonus_pct: bonus, fever_multiplier: fever, stamina: stam },
@@ -1377,7 +1377,7 @@ export function aiMembers() {
           const k = [diff, 'M', 'X', 'H', 'N', 'E', 'A'].find(x => song.d[x]);
           score = k ? this.calcSongScore(song.d[k], mode, power, skill, s6) : 0;
         } else score = +s.score || 0;
-        const ep = this.calcEPValue(mode, score, rate, bonus, F, power, +s.life || 0);
+        const ep = this.calcEPValue(mode, score, rate, bonus, F, power, Math.max(1, +s.life || 0));
         const cycle = time + this.ohOf(mode);
         if (!(ep > 0)) return { error: '算出來單場 0 P，請檢查綜合力／加成／歌曲設定' };
 
@@ -3949,6 +3949,7 @@ export function aiMembers() {
         if (isFinale && a.leader_character != null && String(a.leader_character).trim() !== '') {
           const q = String(a.leader_character).trim();
           if (/^\d+$/.test(q) && +q >= 1 && +q <= 26) leaderId = +q;
+          else if (this.CHARA_ID && this.CHARA_ID[q]) leaderId = this.CHARA_ID[q];   // 別名（初音、未來…）先直接查表：chNameOf 每個 id 只回一個名字
           else for (let i = 1; i <= 26; i++) {
             const nm = this.chNameOf(i) || '';
             if (nm && (nm === q || nm.indexOf(q) >= 0 || q.indexOf(nm) >= 0)) { leaderId = i; break; }
@@ -4952,7 +4953,7 @@ export function aiMembers() {
         const bonus = a.bonus != null ? +a.bonus || 0 : +s.bonus || 0;
         const skill = a.skill != null ? +a.skill || 0 : +s.skill || 0;
         const s6 = a.s6 != null ? +a.s6 || 0 : +s.s6 || 0;
-        const life = a.life != null ? +a.life || 0 : +s.life || 0;
+        const life = Math.max(1, a.life != null ? +a.life || 0 : +s.life || 0);   // 0 會被 calcEPValue 當成沒填（1000）；跟 app.js 的 _epLife 一樣墊成 1
 
         if (a.song_id != null && !songs.length) return { error: 'EP 曲庫尚未載入，請先開啟「計算中心」頁再問一次' };
         const song = this.songById(a.song_id != null ? a.song_id : s.songKey);

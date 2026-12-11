@@ -786,7 +786,7 @@ export function pgDbMembers() {
     stFindRun(rows, q) {
       // 一定要用站根的絕對網址：這支是真正的 ES module，'./js/…' 會從 /js/ 算成 /js/js/story-find.js（2026/12 整個台詞搜尋 404）
       this.setState({ stFindRetry: false });
-      return (this._stFindMod || (this._stFindMod = import(new URL('/js/story-find.js?v=16724b9d3a', location.origin).href).catch(e => { this._stFindMod = null; throw e; })))
+      return (this._stFindMod || (this._stFindMod = import(new URL('/js/story-find.js?v=728708179b', location.origin).href).catch(e => { this._stFindMod = null; throw e; })))
         .then(m => m.stFindRun.call(this, rows, q), () => this.setState({ stFindRetry: true, stFindRes: null,
           stFindBusy: navigator.onLine === false ? '目前沒有網路連線（離線），連上網路後按「重試」。' : '台詞搜尋的程式檔載入失敗（可能是網站剛更新），按「重試」或重新整理頁面。' }));
     },

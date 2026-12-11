@@ -6,7 +6,7 @@
    解碼跟 js/pet.js（Live2D 桌寵）共用 js/l2dclip.js：StreamedClip／DenseClip／ConstantClip，綁定的 path 是 CRC32("Parameters/參數名")。
    套用在 pixi-live2d-display 的 afterMotionUpdate（動作之後、物理之前），所以頭髮與衣服的物理照樣跟著動。 */
 
-import { BEST, crc32, motionBase, parseAnim, evalCurve, clipOf } from '/js/l2dclip.js?v=e34f86dec5';
+import { BEST, crc32, motionBase, parseAnim, evalCurve, clipOf } from '/js/l2dclip.js?v=688ca3a3c6';
 /* 解碼（CRC32、AnimationClip、曲線求值、動作檔快取）跟桌寵共用 js/l2dclip.js；這裡照舊匯出，live2d.html 不用改 */
 export { BEST, crc32, parseAnim, evalCurve, clipOf };
 

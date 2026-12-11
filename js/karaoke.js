@@ -495,7 +495,7 @@ export function mountKaraoke(root, ctx) {
   /* 搜尋也比對中文譯名、英文名、暱稱與羅馬拼音（js/songsearch.js，第一次打字才載；別名資料載好再重畫一次）。模組還沒到就照舊只比曲名與作曲者 */
   let SS = null, ssP = null;
   const ssLoad = () => {
-    if (!ssP) ssP = import(new URL('/js/songsearch.js?v=88fe3f1118', location.origin).href).then(m => { SS = m; if (!closed && query.trim()) renderList(); }).catch(() => { ssP = null; });
+    if (!ssP) ssP = import(new URL('/js/songsearch.js?v=e8eb588a87', location.origin).href).then(m => { SS = m; if (!closed && query.trim()) renderList(); }).catch(() => { ssP = null; });
     return ssP;
   };
   const lvOf = (s, d) => (s.lv && s.lv[d]) || 0;
@@ -843,7 +843,7 @@ export function mountKaraoke(root, ctx) {
       sp: lyr.sp ? lyr.lines.map(l => (l.p ? l.p.filter(x => chars.includes(x)) : null)) : null,
       noPeek: !lyr.sp && !!(lyr.asr && cur && spIdxV && spIdxV[cur.id]) };   // 這首有 Sekaipedia 資料：等它對好就有分部，不必先去問 AI 分部的快取   // Sekaipedia 的分部（團名展開的成員跟這個版本的歌手取交集）
     if (parts) { parts.set(c); parts.decorate(); return; }
-    (partsP || (partsP = import(new URL('/js/krparts.js?v=a16cac3024', location.origin).href))).then(m => {
+    (partsP || (partsP = import(new URL('/js/krparts.js?v=2530006c0f', location.origin).href))).then(m => {
       if (closed) return;
       if (!parts) parts = m.createParts({ host: $('.kr-parts'), box: $('.kr-lyrics'), tr, api: ctx.api, names: ctx.names, onChange: () => setSub() });
       partsSync();

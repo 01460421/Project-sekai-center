@@ -13,7 +13,7 @@
        不收帳號、密碼、cookie、localStorage 的內容；送出時不帶 cookie（credentials: 'omit'）。IP 只在 Worker 端存雜湊。
    四、後台「使用者回報」分頁：模板 templates/admin-page.html 的 #rp-adm 出現時畫列表／詳細內容／標記已處理（Worker 的 /report/list、/report/<id>）。 */
 
-import { describe } from '/js/errmsg.js?v=6b9dfee5d6';   // 錯誤說法共用 js/errmsg.js
+import { describe } from '/js/errmsg.js?v=b1623a0061';   // 錯誤說法共用 js/errmsg.js
 const GAMES = 'https://games.project-sekai-center.com';
 const MAX_DESC = 1000, MAX_IMG = 300 * 1024, LONG = 1600, MAX_INFO = 30 * 1024;
 const SENS = /token|code|key|secret|pass|auth|session|sig|state|email|mail/i;   // 網址參數名稱像這些的，值一律不送
@@ -88,7 +88,7 @@ function themeNow() {
 function appVer() { const sc = document.querySelector('script[src*="app.min.js"],script[src*="app.js"]'); const m = sc && /[?&]v=([0-9a-f]+)/.exec(sc.getAttribute('src') || ''); return m ? m[1] : ''; }
 function pfStats() {
   /* 跟 js/amp.js 載的是同一個網址（同一份模組），所以 stats() 讀得到播放器那邊累積的數字；播放器沒開過就是一份空的 */
-  return import(new URL('/js/prefetch.js?v=9265340a91', location.origin).href).then(m => (m && typeof m.stats === 'function' ? m.stats() : null)).catch(() => null);
+  return import(new URL('/js/prefetch.js?v=fd321e8c2f', location.origin).href).then(m => (m && typeof m.stats === 'function' ? m.stats() : null)).catch(() => null);
 }
 async function collect() {
   const s = (APP && APP.state) || {}, q = {};

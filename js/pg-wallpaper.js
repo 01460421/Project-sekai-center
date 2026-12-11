@@ -91,7 +91,7 @@ export function pgWallpaperMembers() {
       const srv = this.bzSrv(), P = this._bzP || (this._bzP = {});
       if (P[srv]) return P[srv];
       P[srv] = Promise.all([
-        this._bzLib ? Promise.resolve(this._bzLib) : import(new URL('/js/wallart.min.js?v=076b6ea1e2', location.origin).href),
+        this._bzLib ? Promise.resolve(this._bzLib) : import(new URL('/js/wallart.min.js?v=4d50aa0019', location.origin).href),
         import(scData('cards-index' + (srv === 'jp' ? '-jp' : '') + '.js')),
       ]).then(([L, I]) => {
         this._bzLib = L;

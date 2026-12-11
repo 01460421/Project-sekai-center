@@ -11,7 +11,7 @@
      音樂（CORS 載入的音檔才接得進 WebAudio）與打擊音一起錄。
    用法：const m = await import('/js/chartsim.min.js'); const h = m.mountChartSim(el, ctx); h.dispose()
      ctx：{ asset, songs(), loadSongs(), pickSong(cb), songAbn(song), cands(url), filler(id), jpTitle(id), toast(msg), onPlay(), onSong(id, diff), start: { id, diff } } */
-import { parseSus, buildChart, EASE, DEMO } from '/js/sus.js?v=a1cc268502';
+import { parseSus, buildChart, EASE, DEMO } from '/js/sus.js?v=7e7b5c5d71';
 
 const KEY = 'sekai-chartsim-v1', KEY_IMG = 'sekai-chartsim-img';
 const DIFFS = ['easy', 'normal', 'hard', 'expert', 'master', 'append'];
@@ -1333,7 +1333,7 @@ export function mountChartSim(root, ctx) {
 
   /* ---------- 遊玩模式（js/csplay.js，關掉 AUTO 時預先載） ---------- */
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=b3d830e936', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=35b99035c5', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
     lanesAt, hitFx, rr: rrect, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
