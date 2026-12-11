@@ -1,0 +1,26 @@
+name: 劇情 AI 預先翻譯
+# 每小時把日服先行、台服還沒有的劇本送去 Worker /story/tr 先翻好（一輪最多 25 話新翻；翻過的走快取不花錢）。
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 這輪最多新翻幾話
+        default: '25'
+permissions:
+  contents: read
+concurrency:
+  group: story-pretranslate
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 預先翻譯
+        run: node tools/story-pretranslate.mjs "${{ github.event.inputs.limit || '25' }}"
