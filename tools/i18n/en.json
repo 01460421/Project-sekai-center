@@ -20236,5 +20236,8 @@
 "上滑判定修正": "Flick timing fix",
 "先按住再踩拍撥出，照撥的時間判，不再判成 Bad": "Hold then flick on beat is judged by the flick, not Bad",
 "遊玩中音符過了判定線就消失": "Notes vanish once they pass the judgment line",
-"先按住再踩拍撥出，照撥的時間判，不再判成 Bad。遊玩中音符過了判定線就消失。": "Hold then flick on beat is judged by the flick, not Bad. Notes vanish once they pass the judgment line."
+"先按住再踩拍撥出，照撥的時間判，不再判成 Bad。遊玩中音符過了判定線就消失。": "Hold then flick on beat is judged by the flick, not Bad. Notes vanish once they pass the judgment line.",
+"Trace 判定放寬": "Looser trace notes",
+"Trace 範圍多半軌，剛放開的手指也算，不再掉": "Trace range +0.5 lane and just-lifted fingers count",
+"Trace 範圍多半軌，剛放開的手指也算，不再掉。": "Trace range +0.5 lane and just-lifted fingers count."
 }
