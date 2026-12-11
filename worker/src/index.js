@@ -38,6 +38,7 @@ import { runApplyReview } from './review.js';
 import { handleTelemetry, teleMaintain, stateGet, stateSet } from './telemetry.js';
 import { handleTeleWeekly } from './teleweekly.js';
 import { handleContrib } from './contrib.js';
+import { handleStoryTr } from './story.js';
 import { handleLyrics, handleAsr, handleAlign, handleAsrList, handleLyricsFix, handleParts } from './lyrics.js';
 import { injectSecrets } from './secrets.js';
 import { runAsrJob } from './asrjob.js';
@@ -419,6 +420,8 @@ export default {
     if (p === '/mail/verify' || p === '/mail/unsub') return handleMailPublic(req, env, url);
     /* 練歌房：歌詞的繁中翻譯＋羅馬拼音（LRCLIB 的歌詞 id → AI 翻一次、存 D1，見 lyrics.js） */
     if (p === '/lyrics/tr') return handleLyrics(req, env, url);
+    /* 劇情閱讀器：台服還沒有的劇情，日文劇本 AI 翻成繁中（劇本路徑 → 抓日文原文 → 翻一次、存 D1，見 story.js） */
+    if (p === '/story/tr') return handleStoryTr(req, env, url);
     /* 練歌房：LRCLIB 沒有歌詞的歌，AI 聽遊戲版音檔辨識歌詞＋時間軸（見 lyrics.js 的 handleAsr） */
     if (p === '/lyrics/asr') return handleAsr(req, env, url);
     /* 首頁的二選一問卷：匿名收答案（survey.js） */

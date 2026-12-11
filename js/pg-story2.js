@@ -217,7 +217,8 @@ export function pgStory2Members() {
         if (rd.lines) {
           if (!(s.songs || []).length && !this._st2SgL) { this._st2SgL = 1; setTimeout(() => this.loadSongs(), 0); }
           const SM = this.st2SongMap();
-          if (!this._st2Seg || this._st2Seg.rd !== rd || this._st2Seg.sm !== SM) this._st2Seg = { rd, sm: SM, a: rd.lines.map(l => l.t === 'talk' ? this.st2Segs(String(l.body || '')) : []) };
+          const RL = (this.stxTrLines && this.stxTrLines(s, rd)) || rd.lines;   // 開了 AI 翻譯：歌名連結照譯文切
+          if (!this._st2Seg || this._st2Seg.rd !== RL || this._st2Seg.sm !== SM) this._st2Seg = { rd: RL, sm: SM, a: RL.map(l => l.t === 'talk' ? this.st2Segs(String(l.body || '')) : []) };
           out.rdLines.forEach(l => { l.segs = this._st2Seg.a[l.i] || []; });
           if (this._st2Mr !== rd) { this._st2Mr = rd; setTimeout(() => this.st2Measure(), 500); }
         }
