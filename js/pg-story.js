@@ -54,7 +54,7 @@ export function pgStoryMembers() {
       let map = null, err = '';
       const names = {};
       // 區域對話可能有兩個劇本（sid2）：每個都翻，對照表併在一起；有一個成功就算成功
-      const res = await Promise.all(rd.paths.map(p => fetch(this.GAMES_API + '/story/tr?path=' + encodeURIComponent(p))
+      const res = await Promise.all(rd.paths.map(p => fetch(this.GAMES_API + '/story/tr?v=lore2&path=' + encodeURIComponent(p))
         .then(r => r.json().catch(() => null).then(b => ({ st: r.status, b })), () => ({ st: 0, b: null }))));
       res.forEach(x => {
         if (x.b && x.b.ok && x.b.map) { map = Object.assign(map || {}, x.b.map); Object.assign(names, x.b.names || {}); }

@@ -34,7 +34,7 @@ console.log('日服先行劇本共 ' + paths.length + ' 話，這輪最多新翻
 for (const p of paths) {
   if (fresh >= LIMIT) break;
   try {
-    const r = await fetch(BASE + '/story/tr?path=' + encodeURIComponent(p), { signal: AbortSignal.timeout(180000) });
+    const r = await fetch(BASE + '/story/tr?v=lore2&path=' + encodeURIComponent(p), { signal: AbortSignal.timeout(180000) });
     const d = await r.json().catch(() => ({}));
     if (r.ok && d.ok) { streak = 0; if (d.cached) cached++; else { fresh++; console.log('翻好', p); } }
     else { fail++; streak++; console.log('失敗', p, r.status, d.error || ''); if (r.status === 429 || d.error === 'no_ai') break; }
