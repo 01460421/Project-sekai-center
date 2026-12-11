@@ -2665,6 +2665,16 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     } catch (e) { res(null); }
                 }));
             },
+            // 連存入時間一起拿（不看 TTL）：MasterDB 要比主站與鏡像站兩份過期快取哪份新
+            _raw(key) {
+                return this._open().then(db => !db ? null : new Promise(res => {
+                    try {
+                        const r = db.transaction('kv').objectStore('kv').get(key);
+                        r.onsuccess = () => res(r.result || null);
+                        r.onerror = () => res(null);
+                    } catch (e) { res(null); }
+                }), () => null);
+            },
             _set(key, d) {
                 this._open().then(db => { if (!db) return; try { db.transaction('kv', 'readwrite').objectStore('kv').put({ t: Date.now(), d }, key); } catch (e) {} });
             },
@@ -2709,10 +2719,17 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 if (this._c[file]) return this._c[file];
                 const alt = () => IDBCache.wrap(`${TC_SW}/${file}`, this.TTL);
                 // 主站用 noStale：主站掛掉時要先換鏡像站拿新資料，不能被主站的過期快取搶先（那份可能舊到好幾個月）。
-                // 順序＝主站新資料 → 鏡像站（新的，或它自己的過期快取）→ 最後才是主站的過期快取；都沒有就丟鏡像站的錯（保留 notFound 給呼叫端判斷）
-                const stale = e2 => IDBCache._get('u2:' + this.base + '/' + file, Infinity).then(o => { if (o && !o.__miss404) return o; throw e2; });
+                // 順序＝主站新資料 → 鏡像站新資料 → 最後才是過期快取；都沒有就丟鏡像站的錯（保留 notFound 給呼叫端判斷）
+                // 兩邊都連不上（最常見是使用者自己斷線）時，兩份過期快取挑比較新的那份：平常都走主站，鏡像站那份多半是很久以前某次主站故障留下的，
+                // 讓鏡像站自己先回它的過期快取會拿到更舊的資料，所以這條路鏡像站也用 noStale，過期的統一在這裡比時間
+                const stale = e2 => Promise.all([this.base, TC_SW].map(b => IDBCache._raw('u2:' + b + '/' + file))).then(a => {
+                    const o = a.filter(x => x && x.d && !x.d.__miss404).sort((x, y) => y.t - x.t)[0];
+                    if (o) return o.d;
+                    throw e2;
+                });
                 const p = IDBCache.wrap(`${this.base}/${file}`, this.TTL, null, true)
-                    .then(d => (Array.isArray(d) && !d.length) ? alt().catch(() => d) : d, () => alt().catch(stale));
+                    .then(d => (Array.isArray(d) && !d.length) ? alt().catch(() => d) : d,
+                          () => IDBCache.wrap(`${TC_SW}/${file}`, this.TTL, null, true).catch(stale));
                 this._c[file] = p;
                 p.catch(() => { delete this._c[file]; });
                 return p;
