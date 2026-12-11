@@ -1827,7 +1827,7 @@ export function carMembers() {
       if (+r.applicants) note.push('報班 ' + (+r.applicants));
       const rp = r.p1 && typeof r.p1 === 'object' && r.p1.name != null && String(r.p1.name) !== '' ? r.p1 : null;
       const runner = rp ? String(rp.name) : (dflt || '—'), rb = rp && +rp.bonus > 0 ? fmt(rp.bonus) : '';
-      return { slot: this.carSlot(r.hour), ctype: String(r.car_type || ''), locked: !!r.locked, manual: !!r.manual, cells, note: note.join(' · ') || '—',
+      return { slot: this.carSlot(r.hour), ctype: String(r.car_type || ''), locked: !!r.locked, manual: !!r.manual, cells, note: note.join(' · '),
         runner, rSub: [String(r.car_type || ''), rb].filter(Boolean).join(' · '), rM: '跑者 ' + runner + (r.car_type ? ' · ' + String(r.car_type) : '') };
     });
     /* 資料來源：現用班表／第 N 期封存／這天沒有留下班表資料 */
