@@ -15,12 +15,12 @@ const CSS = `#b30Plus .bp-hk{font-size:12px;line-height:1.7;color:var(--text-lig
 #b30Plus .bp-row{display:grid;grid-template-columns:62px 70px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:7px 4px;border-top:1px solid var(--border)}
 #b30Plus .bp-row:first-child{border-top:0}
 #b30Plus .bp-c{font-family:var(--font-num,ui-monospace,monospace);font-weight:800;font-size:13.5px}
-#b30Plus .bp-d{font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;color:#fff;text-align:center;white-space:nowrap}
+#b30Plus .bp-d{font-size:11px;font-weight:800;padding:2px 7px;border-radius:var(--r-pill);color:#fff;text-align:center;white-space:nowrap}
 #b30Plus .bp-d.master{background:#9b3fdc}#b30Plus .bp-d.append{background:#c2367f}#b30Plus .bp-d.expert{background:#d93a63}
 #b30Plus .bp-t{min-width:0;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #b30Plus .bp-t small{display:block;font-size:11px;font-weight:600;color:var(--text-light,var(--text-3));overflow:hidden;text-overflow:ellipsis}
 #b30Plus .bp-g{font-family:var(--font-num,ui-monospace,monospace);font-size:12px;font-weight:800;color:#1f9d6b;white-space:nowrap;text-align:right}
-#b30Plus .bp-b{min-height:34px;padding:4px 11px;border:1px solid var(--border);border-radius:999px;background:var(--card,transparent);color:var(--text-2,inherit);font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+#b30Plus .bp-b{min-height:34px;padding:4px 11px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card,transparent);color:var(--text-2,inherit);font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
 #b30Plus .bp-b[aria-pressed="true"]{background:var(--accent,#5ec9f2);border-color:var(--accent,#5ec9f2);color:#fff}
 #b30Plus .bp-list{border:1px solid var(--border);border-radius:12px;padding:2px 10px;margin:6px 0 4px}
 #b30Plus .bp-note{font-size:11.5px;color:var(--text-light,var(--text-3));line-height:1.65;margin:6px 0}

@@ -15,7 +15,7 @@
    · 提醒：倒數計時器、鬧鐘、活動結束前 N 分鐘；到點播推角語音＋畫面提醒（可加系統通知）。設定存 localStorage['sekai-oshi-alarm']。
      網頁要開著才會響：背景分頁的 setTimeout 會被瀏覽器放慢，所以每 30 秒以內重排一次，回到前景（visibilitychange）時再補判一次。 */
 
-import { describe as errDescribe, box as errBox, show as errShow } from '/js/errmsg.js?v=5baf6c99d4';   // 錯誤提示：講清楚原因＋重試／回報
+import { describe as errDescribe, box as errBox, show as errShow } from '/js/errmsg.js?v=6b9dfee5d6';   // 錯誤提示：講清楚原因＋重試／回報
 const OK = 'sekai-oshi', AK = 'sekai-oshi-alarm';
 const S3 = 'https://storage.sekai.best/sekai-jp-assets', MIRROR = 'https://storage.pjsk.moe/sekai-jp-assets';
 /* 生日（月, 日）：data/bday-party-jp.js 每一場生日派對的生日當天（日服 26 人齊全），寫成常數免得為了日期載整份派對資料 */
@@ -314,7 +314,7 @@ html.oshi-open,html.oshi-open body{overflow:hidden}
 .os-ht h2{margin:0;font-size:clamp(22px,4vw,30px);font-weight:900;line-height:1.15;color:var(--text);word-break:keep-all;overflow-wrap:anywhere}
 .os-ht h2 i{display:block;width:48px;height:4px;margin-top:8px;border-radius:4px;background:var(--oc);font-size:0}
 .os-stats{display:flex;flex-wrap:wrap;gap:6px}
-.os-stats span{padding:3px 9px;border-radius:999px;background:var(--oc-tint);color:var(--oc-t);font-size:12px;font-weight:800}
+.os-stats span{padding:3px 9px;border-radius:var(--r-pill);background:var(--oc-tint);color:var(--oc-t);font-size:12px;font-weight:800}
 .os-bd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:auto;padding:10px 12px;border-radius:14px;background:color-mix(in oklab,var(--card) 80%,transparent);border:1px solid var(--border)}
 .os-bd>svg{width:22px;height:22px;color:var(--oc-t)}
 .os-bd .t{flex:1;min-width:120px;font-size:13px;color:var(--text-2);line-height:1.45}
@@ -326,7 +326,7 @@ html.oshi-open,html.oshi-open body{overflow:hidden}
 @keyframes osFall{to{transform:translateY(420px) rotate(540deg)}}
 .os-tabs{position:sticky;top:0;z-index:2;display:flex;gap:6px;margin:14px -16px 12px;padding:8px 16px;overflow-x:auto;scrollbar-width:none;background:var(--bg,#f2f3f7)}
 .os-tabs::-webkit-scrollbar{display:none}
-.os-tab{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:38px;padding:0 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);font-size:13.5px;font-weight:800;color:var(--text-2);cursor:pointer}
+.os-tab{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:38px;padding:0 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);font-size:13.5px;font-weight:800;color:var(--text-2);cursor:pointer}
 .os-tab[aria-selected="true"]{background:var(--oc-s);border-color:transparent;color:var(--oc-on)}
 .os-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .os-bar .grow{flex:1;min-width:0;font-size:13px;color:var(--text-3);font-weight:700}
@@ -334,7 +334,7 @@ html.oshi-open,html.oshi-open body{overflow:hidden}
 .os-seg button{min-height:32px;padding:0 12px;border:0;border-radius:9px;background:transparent;font-size:12.5px;font-weight:800;color:var(--text-2);cursor:pointer}
 .os-seg button[aria-pressed="true"]{background:var(--oc-tint);color:var(--oc-t)}
 .os-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.os-chip{min-height:32px;padding:0 11px;border:1px solid var(--border);border-radius:999px;background:var(--card);font-size:12.5px;font-weight:700;color:var(--text-2);cursor:pointer}
+.os-chip{min-height:32px;padding:0 11px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);font-size:12.5px;font-weight:700;color:var(--text-2);cursor:pointer}
 .os-chip[aria-pressed="true"]{border-color:var(--oc-line);background:var(--oc-tint);color:var(--oc-t);font-weight:800}
 .os-chip small{margin-left:4px;opacity:.7;font-weight:700}
 .os-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,104px),1fr));gap:10px}
@@ -342,7 +342,7 @@ html.oshi-open,html.oshi-open body{overflow:hidden}
 .os-card:hover{transform:translateY(-2px);border-color:var(--oc-line)}
 .os-card .im{position:relative;aspect-ratio:1;background:var(--card-2)}
 .os-card img{width:100%;height:100%;object-fit:cover;display:block}
-.os-card .r{position:absolute;left:5px;top:5px;padding:1px 6px;border-radius:999px;background:rgba(12,16,28,.62);color:#fff;font-size:10.5px;font-weight:800}
+.os-card .r{position:absolute;left:5px;top:5px;padding:1px 6px;border-radius:var(--r-pill);background:rgba(12,16,28,.62);color:#fff;font-size:10.5px;font-weight:800}
 .os-card .n{padding:6px 8px 8px;font-size:11.5px;font-weight:700;line-height:1.35;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:3.1em}
 .os-more{display:flex;justify-content:center;margin-top:14px}
 .os-empty{padding:28px 12px;text-align:center;color:var(--text-3);font-size:13px;line-height:1.7}
@@ -356,7 +356,7 @@ html.oshi-open,html.oshi-open body{overflow:hidden}
 .os-song .t b{display:block;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .os-song .t span{display:block;font-size:11.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .os-song .v{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
-.os-song .v button{min-height:24px;padding:0 8px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);font-size:11px;font-weight:700;color:var(--text-2);cursor:pointer}
+.os-song .v button{min-height:24px;padding:0 8px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);font-size:11px;font-weight:700;color:var(--text-2);cursor:pointer}
 .os-song .v button[aria-pressed="true"]{border-color:var(--oc-line);color:var(--oc-t);background:var(--oc-tint)}
 .os-play{width:40px;height:40px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:var(--oc-s);color:var(--oc-on);cursor:pointer}
 .os-play svg{width:16px;height:16px}
@@ -445,12 +445,12 @@ html.oshi-open,html.oshi-open body{overflow:hidden}
 @keyframes osAlert{from{opacity:0;transform:translate(-50%,30px) scale(.94)}}
 .os-focus{display:flex;gap:6px;margin:0 0 10px;overflow-x:auto;scrollbar-width:none}
 .os-focus::-webkit-scrollbar{display:none}
-.os-focus button{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:44px;padding:0 12px 0 4px;border:1px solid var(--border);border-radius:999px;background:var(--card);font-size:13px;font-weight:800;color:var(--text-2);cursor:pointer}
+.os-focus button{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:44px;padding:0 12px 0 4px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);font-size:13px;font-weight:800;color:var(--text-2);cursor:pointer}
 .os-focus button img{width:34px;height:34px;object-fit:contain;border-radius:50%;background:color-mix(in oklab,var(--c) 22%,var(--card-2))}
 .os-focus button small{font-size:11px;font-weight:700;color:var(--text-3)}
 .os-focus button[aria-pressed="true"]{border-color:var(--c);background:color-mix(in oklab,var(--c) 14%,var(--card));color:var(--text)}
 .os-pk{position:relative}
-.os-pk em{position:absolute;top:4px;right:4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--oc-s);color:var(--oc-on);font-size:11px;font-style:normal;font-weight:900;line-height:20px}
+.os-pk em{position:absolute;top:4px;right:4px;min-width:20px;height:20px;padding:0 5px;border-radius:var(--r-pill);background:var(--oc-s);color:var(--oc-on);font-size:11px;font-style:normal;font-weight:900;line-height:20px}
 .os-pbar{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 -4px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border:1px solid var(--oc-line);border-radius:16px;background:color-mix(in oklab,var(--card) 94%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 10px 28px -14px rgba(0,0,0,.4)}
 .os-pbar span{flex:1;min-width:140px;font-size:13px;font-weight:700;color:var(--text-2)}
 .os-pbar .os-btn{min-height:44px}

@@ -23,7 +23,7 @@ const root = document.documentElement;
 let APP = null, YT = null, VD = null, dataP = null, mo = null, t = 0, langKey = '';
 
 const CSS = `
-.ytl{display:inline-grid;place-items:center;flex:none;width:32px;height:32px;margin:-2px 0;padding:0;border-radius:999px;text-decoration:none;cursor:pointer;
+.ytl{display:inline-grid;place-items:center;flex:none;width:32px;height:32px;margin:-2px 0;padding:0;border-radius:var(--r-pill);text-decoration:none;cursor:pointer;
   -webkit-tap-highlight-color:transparent;transition:background .15s,transform .2s cubic-bezier(.34,1.45,.44,1)}
 .ytl svg{display:block;width:21px;height:15px}
 .ytl:hover{background:color-mix(in oklab,${RED} 14%,transparent)}
@@ -44,7 +44,7 @@ const CSS = `
 .ytl-main small{font-size:11px;font-weight:700;color:var(--text-3,#7a8299);white-space:nowrap}
 .ytl-main:hover{background:color-mix(in oklab,${RED} 16%,var(--card,#fff))}
 .ytl-main:focus-visible,.ytl-alt:focus-visible{outline:2px solid var(--accent,#0eb3c5);outline-offset:2px}
-.ytl-alt{display:inline-flex;align-items:center;min-height:32px;padding:4px 11px;border:1px solid var(--border,#ccd);border-radius:999px;background:var(--card-2,#f3f4f8);
+.ytl-alt{display:inline-flex;align-items:center;min-height:32px;padding:4px 11px;border:1px solid var(--border,#ccd);border-radius:var(--r-pill);background:var(--card-2,#f3f4f8);
   color:var(--text-2,#454c63);font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}
 .ytl-src{flex-basis:100%;font-size:11px;color:var(--text-3,#7a8299);line-height:1.4}
 .ytl-alt:hover{color:var(--ink,#1b2033);border-color:color-mix(in oklab,${RED} 45%,var(--border,#ccd))}

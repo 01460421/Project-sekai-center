@@ -167,7 +167,7 @@ const CSS = `
 .ktv-bar .ktv-hint{flex:1;min-width:0}
 .ktv-lv{width:56px;height:6px;border-radius:3px;background:var(--card-2,rgba(0,0,0,.08));overflow:hidden;flex:none}
 .ktv-lv i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1fbf75,#ffd84d 70%,#ff5c8a);transition:width .08s linear}
-.ktv-btn{min-height:36px;padding:0 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-weight:700;font-size:12px;font-family:inherit;cursor:pointer}
+.ktv-btn{min-height:36px;padding:0 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font-weight:700;font-size:12px;font-family:inherit;cursor:pointer}
 .ktv-btn.pri{background:var(--accent-solid,#0b8fa3);border-color:transparent;color:#fff}
 .ktv-btn:disabled{opacity:.5;cursor:default}
 .ktv-err{padding:14px;border:1px solid var(--border);border-radius:var(--r-lg,16px);background:var(--card);font-size:13px;line-height:1.7;color:var(--text-2);display:flex;flex-direction:column;gap:10px;align-items:flex-start}

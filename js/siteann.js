@@ -7,7 +7,7 @@
 
 const GAMES = 'https://games.project-sekai-center.com';
 const HK = 'sekai-ann-hide';
-const AD_URL = '/js/admann.js?v=baeec47fd2';
+const AD_URL = '/js/admann.js?v=28f71d1b87';
 let APP = null, LIST = [], EL = null;
 
 const lsHide = () => { try { const v = JSON.parse(localStorage.getItem(HK) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };

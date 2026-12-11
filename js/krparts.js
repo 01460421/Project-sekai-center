@@ -36,7 +36,7 @@ const CSS = `
 .kp-box{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-lg,16px);background:var(--card);font-size:12px;color:var(--text-2)}
 .kp-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .kp-l{font-weight:800;color:var(--text-2);min-width:36px}
-.kp-chip,.kp-btn{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-weight:700;font-size:12px;font-family:inherit;cursor:pointer;max-width:100%}
+.kp-chip,.kp-btn{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font-weight:700;font-size:12px;font-family:inherit;cursor:pointer;max-width:100%}
 .kp-chip i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c,#888);box-shadow:0 0 0 1px rgba(0,0,0,.12)}
 .kp-chip.on{border-color:var(--c,#888);background:color-mix(in oklab,var(--c,#888) 22%,var(--card));color:var(--ink)}
 .kp-chip.all i{background:conic-gradient(#33aaee,#ff6699,#33dd99,#ffbb00,#33aaee)}

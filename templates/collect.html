@@ -8,7 +8,7 @@
           <button type="button" class="subtab" role="tab" aria-selected="{{ t.on }}" onClick="{{ onColTab }}" data-v="{{ t.v }}">{{ t.n }}</button>
         </sc-for>
       </div>
-      <input type="search" enterkeyhint="search" aria-label="搜尋收集室" placeholder="搜尋名稱、系列、取得條件…" value="{{ cq }}" onInput="{{ onField }}" data-k="cq" style="flex:1;min-width:190px;padding:11px 17px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;min-height:44px;outline:none;box-shadow:var(--sh-xs)" style-focus="border-color:var(--accent)">
+      <input type="search" enterkeyhint="search" aria-label="搜尋收集室" placeholder="搜尋名稱、系列、取得條件…" value="{{ cq }}" onInput="{{ onField }}" data-k="cq" style="flex:1;min-width:190px;padding:11px 17px;border:1.5px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text);font-size:14px;min-height:44px;outline:none;box-shadow:var(--sh-xs)" style-focus="border-color:var(--accent)">
     </div>
     <sc-if value="{{ colHasChar }}">
       <div class="db-frow"><span class="cl-lbl">角色</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">

@@ -4,12 +4,12 @@
 <div class="modal" role="dialog" aria-modal="true" aria-label="自訂首頁" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min(560px,calc(100vw - 28px));max-height:88vh;overflow-y:auto;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs)">
   <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
     <span style="flex:1;font-size:16px;font-weight:800;color:var(--ink)">自訂首頁</span>
-    <button type="button" onClick="{{ onLayoutReset }}" style="padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer;padding:4px 11px;font-size:11px">還原預設</button>
-    <button type="button" onClick="{{ onHomeCfg }}" aria-label="關閉" style="width:30px;height:30px;flex:none;display:grid;place-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);cursor:pointer">✕</button>
+    <button type="button" onClick="{{ onLayoutReset }}" style="padding:7px 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer;padding:4px 11px;font-size:11px">還原預設</button>
+    <button type="button" onClick="{{ onHomeCfg }}" aria-label="關閉" style="width:30px;height:30px;flex:none;display:grid;place-items:center;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);cursor:pointer">✕</button>
   </div>
-  <div style="display:inline-flex;gap:3px;padding:4px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);margin-bottom:14px">
+  <div style="display:inline-flex;gap:3px;padding:4px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);margin-bottom:14px">
     <sc-for list="{{ cfgTabs }}" as="t" hint-placeholder-count="3">
-      <button type="button" onClick="{{ onCfgTab }}" data-v="{{ t.v }}" style="padding:7px 16px;border:none;border-radius:999px;background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;cursor:pointer">{{ t.n }}</button>
+      <button type="button" onClick="{{ onCfgTab }}" data-v="{{ t.v }}" style="padding:7px 16px;border:none;border-radius:var(--r-pill);background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;cursor:pointer">{{ t.n }}</button>
     </sc-for>
   </div>
 
@@ -49,6 +49,6 @@
   <!-- 全站設定（玩家 ID、音源、主題、顯示版本、備份）搬到「設定」頁：這裡只留首頁自己的版面與資訊顯示 -->
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
     <span style="flex:1;min-width:180px;font-size:12px;color:var(--text-3);line-height:1.6">主題、顯示版本、玩家 ID、歌曲音源與備份，都在「設定」頁</span>
-    <button type="button" onClick="{{ onGo }}" data-p="settings" style="padding:7px 15px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">前往設定 →</button>
+    <button type="button" onClick="{{ onGo }}" data-p="settings" style="padding:7px 15px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">前往設定 →</button>
   </div>
 </div>

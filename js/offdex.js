@@ -33,16 +33,16 @@ const CSS = `
 .odx h2{margin:0;font-size:16px;font-weight:800;color:var(--ink)}
 .odx h3{margin:14px 0 6px;font-size:13px;font-weight:800;color:var(--ink)}
 .odx .hd{display:flex;align-items:center;gap:8px}.odx .hd h2{flex:1}
-.odx .x{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);cursor:pointer}
+.odx .x{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);cursor:pointer}
 .odx .x svg{width:14px;height:14px}
 .odx .note{font-size:12px;color:var(--text-3)}
 .odx .pgs{display:flex;flex-wrap:wrap;gap:6px}
-.odx .pgs button{min-height:36px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.odx .pgs button{min-height:36px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
 .odx .pgs button[data-dex]{border-color:color-mix(in oklab,var(--accent) 45%,var(--border))}
 .odx .bar{height:8px;border-radius:999px;background:var(--card-2);overflow:hidden;margin:8px 0 4px}
 .odx .bar i{display:block;height:100%;width:0;background:var(--accent-solid,var(--accent));transition:width .3s}
 .odx .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.odx .acts button{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--border);background:var(--card-2);color:var(--ink);font:inherit;font-weight:800;cursor:pointer}
+.odx .acts button{min-height:40px;padding:0 16px;border-radius:var(--r-pill);border:1px solid var(--border);background:var(--card-2);color:var(--ink);font:inherit;font-weight:800;cursor:pointer}
 .odx .acts .pri{background:var(--accent-solid,var(--accent));border-color:transparent;color:#fff}
 .odx .acts button:disabled{opacity:.5;cursor:default}
 @media (prefers-reduced-motion:reduce){.odx .bar i{transition:none}}

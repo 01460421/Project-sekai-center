@@ -122,9 +122,9 @@
     <button type="button" class="set-btn" data-mts="more" onClick="{{ onLiveIcs }}" data-id="{{ dbPickIcs }}" style="margin-top:14px">匯出開演時間 .ics</button>
   </sc-if>
   <sc-if value="{{ dbPickHasGo }}">
-    <button type="button" data-mts="more" onClick="{{ onDbGo }}" data-p="{{ dbPickGo }}" style="display:inline-block;margin-top:14px;padding:9px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer">{{ dbPickGoLabel }} →</button>
+    <button type="button" data-mts="more" onClick="{{ onDbGo }}" data-p="{{ dbPickGo }}" style="display:inline-block;margin-top:14px;padding:9px 18px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer">{{ dbPickGoLabel }} →</button>
   </sc-if>
   <sc-if value="{{ dbPickHasLink }}">
-    <a data-mts="more" href="{{ dbPickLink }}" target="_blank" rel="noopener" style="display:inline-block;margin-top:14px;padding:9px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;text-decoration:none">{{ dbPickLinkLabel }}</a>
+    <a data-mts="more" href="{{ dbPickLink }}" target="_blank" rel="noopener" style="display:inline-block;margin-top:14px;padding:9px 18px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;text-decoration:none">{{ dbPickLinkLabel }}</a>
   </sc-if>
 </div>

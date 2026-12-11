@@ -9,7 +9,7 @@
       <!-- 資料來源跟著頁首的伺服器切換（以前這裡另有一組台服／日服，跟頁首重複） -->
       <div class="u-fc2" style="margin-bottom:10px">{{ artSrvNote }}<span aria-hidden="true"> · </span><span>跟著頁首的伺服器切換</span></div>
       <div style="margin-bottom:10px">
-        <input type="search" enterkeyhint="search" aria-label="搜尋卡面" value="{{ artQ }}" onInput="{{ onField }}" data-k="artQ" placeholder="搜尋卡名、角色、稀有度…" style="width:100%;min-height:44px;padding:11px 17px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;outline:none;font-family:inherit;margin-bottom:8px;box-shadow:var(--sh-xs)" style-focus="border-color:var(--accent)">
+        <input type="search" enterkeyhint="search" aria-label="搜尋卡面" value="{{ artQ }}" onInput="{{ onField }}" data-k="artQ" placeholder="搜尋卡名、角色、稀有度…" style="width:100%;min-height:44px;padding:11px 17px;border:1.5px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text);font-size:14px;outline:none;font-family:inherit;margin-bottom:8px;box-shadow:var(--sh-xs)" style-focus="border-color:var(--accent)">
         <!-- 每排標組名、用 .dbc 膠囊（跟卡片圖鑑同一套），三排「全部」才分得出在篩什麼 -->
         <div class="db-frow"><span class="cl-lbl">團體</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
           <sc-for list="{{ artUnitChips }}" as="c" hint-placeholder-count="7"><button type="button" onClick="{{ onArtUnit }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}"><sc-if value="{{ c.nic }}"><img src="{{ c.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ c.n }}</button></sc-for>
@@ -57,7 +57,7 @@
             <img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:100%;height:100%;object-fit:cover;display:block">
             <!-- 勾選後可一次打包下載 -->
             <label class="art-pick" title="勾選，一次打包下載" style="position:absolute;top:0;left:0;display:flex;align-items:center;justify-content:center;width:44px;height:44px;cursor:pointer"><input type="checkbox" checked="{{ c.sel }}" onChange="{{ onArtSel }}" data-id="{{ c.id }}" aria-label="勾選 {{ c.name }}" style="width:20px;height:20px;margin:0;accent-color:var(--cta);cursor:pointer;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))"></label>
-            <div style="position:absolute;top:5px;right:5px;padding:2px 6px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800"><sc-if value="{{ c.rarBd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ c.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ c.rarRest }}</sc-if><sc-if value="{{ !c.rarBd }}">{{ c.rar }}</sc-if></div>
+            <div style="position:absolute;top:5px;right:5px;padding:2px 6px;border-radius:var(--r-pill);background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800"><sc-if value="{{ c.rarBd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ c.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ c.rarRest }}</sc-if><sc-if value="{{ !c.rarBd }}">{{ c.rar }}</sc-if></div>
             <sc-if value="{{ c.fut }}"><span class="db-fut">台服未上線</span></sc-if>
           </div>
           <div style="padding:7px 9px 9px">

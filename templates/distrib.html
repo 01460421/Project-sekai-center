@@ -3,14 +3,14 @@
   <div class="u-a3">
     <div class="u-fcml21" style="margin:0 0 10px">{{ dvIntro }}</div>
     <div class="chips-scroll" style="display:flex;gap:7px;margin-bottom:8px;flex-wrap:wrap;align-items:center">
-      <sc-for list="{{ dvModes }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ onDvMode }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-height:36px;padding:6px 14px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer">{{ c.n }}</button></sc-for>
+      <sc-for list="{{ dvModes }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ onDvMode }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-height:36px;padding:6px 14px;border:1px solid {{ c.bd }};border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer">{{ c.n }}</button></sc-for>
       <span style="width:1px;height:18px;background:var(--border);margin:0 2px"></span>
       <sc-for list="{{ dvRanges }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ onDvRange }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" disabled="{{ c.dis }}" class="mk-chip" style="min-height:36px;padding:5px 12px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button></sc-for>
       <span class="u-f1"></span>
-      <button type="button" onClick="{{ onDvExport }}" style="min-height:36px;padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">匯出 PNG</button>
+      <button type="button" onClick="{{ onDvExport }}" style="min-height:36px;padding:5px 12px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">匯出 PNG</button>
     </div>
     <div class="chips-scroll" style="display:flex;gap:7px;margin-bottom:8px;flex-wrap:wrap">
-      <sc-for list="{{ dvChips }}" as="c" hint-placeholder-count="7"><button type="button" onClick="{{ onDvUnit }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-height:36px;padding:6px 14px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button></sc-for>
+      <sc-for list="{{ dvChips }}" as="c" hint-placeholder-count="7"><button type="button" onClick="{{ onDvUnit }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-height:36px;padding:6px 14px;border:1px solid {{ c.bd }};border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button></sc-for>
     </div>
     <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px;font-size:12px;color:var(--text-2)">
       <sc-for list="{{ dvLegend }}" as="l" hint-placeholder-count="4"><span style="display:inline-flex;align-items:center;gap:5px"><span style="width:16px;height:9px;border-radius:var(--r-xs);background:{{ l.c }}"></span>{{ l.n }}</span></sc-for>

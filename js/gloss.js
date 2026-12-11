@@ -117,7 +117,7 @@ const CSS = `
 .gl-q::before{content:"?"}
 .gl-pop{position:fixed;z-index:120;max-width:min(300px,calc(100vw - 24px));padding:10px 12px;border:1px solid var(--border,#d7dbe6);border-radius:12px;
   background:var(--card,#fff);color:var(--text,#222);box-shadow:0 12px 30px -10px rgba(0,0,0,.35);font-size:13px;line-height:1.6;font-weight:600}
-.gl-pop button{display:inline-flex;align-items:center;min-height:32px;margin-top:6px;padding:0 10px;border:1px solid var(--border,#d7dbe6);border-radius:999px;background:var(--card-2,#f4f5f9);color:var(--accent-deep,#087f8e);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.gl-pop button{display:inline-flex;align-items:center;min-height:32px;margin-top:6px;padding:0 10px;border:1px solid var(--border,#d7dbe6);border-radius:var(--r-pill);background:var(--card-2,#f4f5f9);color:var(--accent-deep,#087f8e);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 .gl-q::after{content:"";position:absolute;inset:-15px;border-radius:50%}
 .gl-q:hover,.gl-q:focus-visible{color:var(--accent-deep,var(--accent,#0eb3c5));opacity:1;outline:none}
 .gl-q:focus-visible{box-shadow:0 0 0 2px var(--accent,#0eb3c5)}

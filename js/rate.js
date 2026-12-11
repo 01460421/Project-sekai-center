@@ -21,7 +21,7 @@
        用來讓同一個人 30 天內再評時覆蓋舊的）。不帶 cookie（credentials: 'omit'）、不收帳號與裝置細節。
    四、後台「滿意度」分頁：模板 templates/admin-page.html 的 #rt-adm 出現時才載 js/admrate.js 畫統計（Worker 的 /rate/stats）。 */
 
-const OV_URL = '/js/overlay.js?v=6fd13034ae', RP_URL = '/js/report.js?v=bae0229f3b', EM_URL = '/js/errmsg.js?v=5baf6c99d4', AD_URL = '/js/admrate.js?v=dda0297aba';
+const OV_URL = '/js/overlay.js?v=6fd13034ae', RP_URL = '/js/report.js?v=36b50dda86', EM_URL = '/js/errmsg.js?v=6b9dfee5d6', AD_URL = '/js/admrate.js?v=2027d430f5';
 const GAMES = 'https://games.project-sekai-center.com';
 const K = 'sekai-rate', KS = 'sekai-rate-s';
 const DAY = 864e5, NEED_DAYS = 3, NEED_MS = 8 * 60e3, COOL = 60 * DAY, LATER = 7 * DAY, SHOWN = 3 * DAY, TICK = 15e3, IDLE = 60e3;
@@ -152,7 +152,7 @@ const CSS = `
 .rt-px:hover{background:var(--card-2,#f3f3f6);color:var(--text,#222)}.rt-px svg{width:16px;height:16px}
 .rt-pst{display:flex;gap:2px;margin:0 0 2px -6px}
 .rt-pa{display:flex;justify-content:flex-end;margin-top:2px}
-.rt-later{min-height:44px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--text-2,#555);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.rt-later{min-height:44px;padding:0 12px;border:0;border-radius:var(--r-pill);background:transparent;color:var(--text-2,#555);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .rt-later:hover{background:var(--card-2,#f3f3f6)}
 @media (max-width:600px){.rt-pr{left:12px;right:12px;width:auto}}
 /* 星星（小卡與表單共用） */
@@ -178,7 +178,7 @@ const CSS = `
 .rt-l{display:block;font-size:12.5px;font-weight:800;color:var(--text-2,#555);margin:4px 0 7px}
 .rt-l small{font-weight:600;color:var(--text-3,#888);margin-left:6px}
 .rt-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.rt-chip{min-height:40px;padding:0 13px;border:1px solid var(--border,#ddd);border-radius:999px;background:var(--card,#fff);color:var(--text-2,#555);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.rt-chip{min-height:40px;padding:0 13px;border:1px solid var(--border,#ddd);border-radius:var(--r-pill);background:var(--card,#fff);color:var(--text-2,#555);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .rt-chip:hover{border-color:var(--accent,#0eb3c5)}
 .rt-chip[aria-pressed="true"]{background:var(--cta,var(--accent,#0eb3c5));border-color:transparent;color:#fff}
 .rt-chip:focus-visible{outline:2px solid var(--accent,#0eb3c5);outline-offset:2px}
@@ -195,9 +195,9 @@ const CSS = `
 .rt-priv svg{width:16px;height:16px;flex:none;margin-top:1px;color:var(--ok,#2a9d6a)}
 .rt-ft{display:flex;align-items:center;gap:10px;padding:10px 18px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border,#ddd)}
 .rt-msg{flex:1;font-size:12px;color:var(--bad,#d33);min-width:0}
-.rt-go{min-height:44px;padding:0 22px;border:0;border-radius:999px;background:var(--cta,var(--accent,#0eb3c5));color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.rt-go{min-height:44px;padding:0 22px;border:0;border-radius:var(--r-pill);background:var(--cta,var(--accent,#0eb3c5));color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .rt-go[disabled]{opacity:.45;cursor:default}
-.rt-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid var(--border,#ddd);border-radius:999px;background:var(--card,#fff);color:var(--text,#222);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.rt-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid var(--border,#ddd);border-radius:var(--r-pill);background:var(--card,#fff);color:var(--text,#222);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .rt-btn:hover{border-color:var(--accent,#0eb3c5)}.rt-btn svg{width:17px;height:17px}
 .rt-done{text-align:center;padding:22px 6px 12px}
 .rt-done>svg{width:52px;height:52px;color:var(--ok,#2a9d6a)}

@@ -33,7 +33,7 @@
      templates/songs.html    input[data-k="sq"]（歌曲搜尋框）、[data-yt-song] > a（js/ytlink.js 放的 YouTube 小圖示）
      app.html      .sc-page（首頁卡片的容器）、.spot／.new／.set-btn／.modal-x 的樣式、.more-sheet（手機「更多」） */
 
-const OV_URL = '/js/overlay.js?v=6fd13034ae', AMP_URL = '/js/amp.js?v=7ae325c278';
+const OV_URL = '/js/overlay.js?v=6fd13034ae', AMP_URL = '/js/amp.js?v=cb5356535c';
 const K_SEEN = 'sekai-tips-seen', K_USED = 'sekai-tips-used', K_OFF = 'sekai-tips-off', K_WKX = 'sekai-tips-wkx';
 const PRIO = 25, DAYS = 14, WK_MAX = 4, SEEN_MS = 2500;
 const root = document.documentElement;
@@ -368,7 +368,7 @@ const CSS = `
 .tw-wt span{font-size:12px;line-height:1.5;color:var(--text-2);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .tw-chev{flex:none;width:16px;height:16px;color:var(--text-3)}
 .tw-wall{margin-top:8px;min-height:32px;padding:0 4px;border:0;background:none;color:var(--accent-deep,var(--accent));font:inherit;font-size:12px;font-weight:700;cursor:pointer}
-.tw-r .tw-rs{flex:none;min-height:28px;padding:0 9px;border:1px solid var(--border);border-radius:999px;background:var(--card-2,transparent);color:var(--text-2);font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
+.tw-r .tw-rs{flex:none;min-height:28px;padding:0 9px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2,transparent);color:var(--text-2);font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
 .tw-r .tw-rs:hover{color:var(--accent-deep,var(--accent))}
 /* 手機：2 欄格子、只留圖示＋標題，四項一次看得到，不用左右滑，也不把活動主視覺擠到第二屏 */
 @media (max-width:600px){.tw-week{padding:14px 12px 10px}.tw-wh{padding-right:44px;margin-bottom:8px}.tw-wx{top:8px;right:8px}

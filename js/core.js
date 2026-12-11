@@ -2996,7 +2996,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 if (this._init) return; this._init = true;
                 const ok = await this.ensure();
                 // 載入失敗給一顆「重新載入」：以前只叫人重整整頁，而且是半形逗號
-                if (!ok) { const inf = document.getElementById('ecEventInfo'); if (inf) { inf.textContent = '台服 master data 載入失敗，'; const rb = document.createElement('button'); rb.type = 'button'; rb.textContent = '重新載入'; rb.style.cssText = 'margin-left:6px;min-height:36px;padding:6px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-weight:700;cursor:pointer'; rb.onclick = () => { inf.textContent = '重新載入中…'; this._init = false; this.init(); }; inf.appendChild(rb); } return; }
+                if (!ok) { const inf = document.getElementById('ecEventInfo'); if (inf) { inf.textContent = '台服 master data 載入失敗，'; const rb = document.createElement('button'); rb.type = 'button'; rb.textContent = '重新載入'; rb.style.cssText = 'margin-left:6px;min-height:36px;padding:6px 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text);font-weight:700;cursor:pointer'; rb.onclick = () => { inf.textContent = '重新載入中…'; this._init = false; this.init(); }; inf.appendChild(rb); } return; }
                 const list = await EventScan.loadList();
                 const sel = document.getElementById('ecEventSelect');
                 if (sel) {
@@ -4522,7 +4522,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     this._ready = true;
                 } catch (e) {
                     // 失敗時給「重試」，並把高度回報成內容高度：首頁的 iframe 預設 480px，只剩一行錯誤字時下面會空一大片
-                    card.innerHTML = '<div class="ms-msg">當期跑榜資料載入失敗，稍後再試。 <button type="button" class="ms-retry" style="margin-left:8px;min-height:36px;padding:0 16px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font:inherit;font-weight:700;cursor:pointer">重試</button></div>';
+                    card.innerHTML = '<div class="ms-msg">當期跑榜資料載入失敗，稍後再試。 <button type="button" class="ms-retry" style="margin-left:8px;min-height:36px;padding:0 16px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text);font:inherit;font-weight:700;cursor:pointer">重試</button></div>';
                     this._miniDone = false;
                     const rb = card.querySelector('.ms-retry'); if (rb) rb.onclick = () => { card.innerHTML = '<div class="ms-msg">重新載入中…</div>'; this.miniRun(); };
                     try { if (parent !== window) parent.postMessage({ sekaiCalcHeight: Math.ceil(card.getBoundingClientRect().bottom + 24), sekaiReady: 1 }, '*'); } catch (e2) {}
@@ -6678,7 +6678,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 this.renderFilters(); this.renderStats(); this.renderList(); this.renderShot();
                 this.goWant();
                 // 推薦下一首、從 Haruki 帶入 FC／AP、練習清單（js/b30plus.js，第一次畫完才載）
-                if (!this._plusP) this._plusP = import(new URL('/js/b30plus.js?v=9d59df7086', location.origin).href).then(m => m.init(this)).catch(e => { this._plusP = null; console.warn('[b30plus]', e); });
+                if (!this._plusP) this._plusP = import(new URL('/js/b30plus.js?v=1c8353d5a2', location.origin).href).then(m => m.init(this)).catch(e => { this._plusP = null; console.warn('[b30plus]', e); });
                 /* 貼上截圖。只在 B30 區塊真的存在時才收,免得在其他頁面誤攔剪貼簿。
                    綁一次就好,render() 每次被呼叫都綁會疊出一堆 handler。 */
                 if (!this._pasteBound) {
@@ -7494,7 +7494,7 @@ function scCoverPick(selId, title) {
     const items = rs ? RunStudio._songList.map(s => ({ id: s.id, t: s.title, sub: s.composer || '' }))
         : Array.from(sel.options).filter(o => +o.value).map(o => ({ id: +o.value, t: o.textContent }));
     if (!items.length) return;
-    import(new URL('js/songpick.js?v=16a8cde433', document.baseURI).href).then(m => m.openSongPick({ title: title || '選歌', items, value: sel.value, onPick: id => {
+    import(new URL('js/songpick.js?v=d7251c79f9', document.baseURI).href).then(m => m.openSongPick({ title: title || '選歌', items, value: sel.value, onPick: id => {
         const q = document.getElementById('rsSongSearch');
         if (rs && q && q.value) { q.value = ''; RunStudio.filterSongs(); }
         sel.value = id; sel.dispatchEvent(new Event('change'));

@@ -30,7 +30,7 @@
     </div>
     <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
       <sc-for list="{{ typeLegend }}" as="t" hint-placeholder-count="7">
-        <button type="button" onClick="{{ onCalTone }}" data-v="{{ t.label }}" title="{{ t.title }}" aria-pressed="{{ t.on }}" style="min-height:36px;font-size:12px;font-weight:700;padding:4px 13px;border:1px solid {{ t.bd }};border-radius:999px;background:{{ t.bg }};color:{{ t.fg }};text-decoration:{{ t.deco }};cursor:pointer"><i class="cal-dot" aria-hidden="true"></i>{{ t.label }}</button>
+        <button type="button" onClick="{{ onCalTone }}" data-v="{{ t.label }}" title="{{ t.title }}" aria-pressed="{{ t.on }}" style="min-height:36px;font-size:12px;font-weight:700;padding:4px 13px;border:1px solid {{ t.bd }};border-radius:var(--r-pill);background:{{ t.bg }};color:{{ t.fg }};text-decoration:{{ t.deco }};cursor:pointer"><i class="cal-dot" aria-hidden="true"></i>{{ t.label }}</button>
       </sc-for>
     </div>
 
@@ -104,7 +104,7 @@
           <button type="button" onClick="{{ onDay }}" data-k="{{ a.key }}" style="display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:9px 4px;border:none;border-top:1px solid var(--border);background:transparent;cursor:pointer">
             <span style="flex:none;width:52px;font-family:var(--font-num);font-weight:800;color:var(--ink);font-size:13px;line-height:1.3">{{ a.day }}<br><span style="font-size:11px;color:var(--text-3);font-weight:700">{{ a.w }}</span></span>
             <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
-              <sc-for list="{{ a.items }}" as="g" hint-placeholder-count="2"><span style="display:flex;align-items:center;gap:6px;min-width:0"><span style="flex:none;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:{{ g.bg }};color:{{ g.fg }}">{{ g.t }}</span><span style="font-size:13px;font-weight:700;color:var(--ink);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.4">{{ g.n }}</span></span></sc-for>
+              <sc-for list="{{ a.items }}" as="g" hint-placeholder-count="2"><span style="display:flex;align-items:center;gap:6px;min-width:0"><span style="flex:none;font-size:11px;font-weight:800;padding:2px 7px;border-radius:var(--r-pill);background:{{ g.bg }};color:{{ g.fg }}">{{ g.t }}</span><span style="font-size:13px;font-weight:700;color:var(--ink);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.4">{{ g.n }}</span></span></sc-for>
             </span>
           </button>
         </sc-for>

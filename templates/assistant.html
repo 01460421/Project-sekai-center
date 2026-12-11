@@ -18,7 +18,7 @@
         <!-- 「新對話」放在標題右側：放在輸入列尾端會被右下角的浮動客服鈕蓋住 -->
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px"><div style="flex:1;font-size:14px;font-weight:800;color:var(--ink)">AI 助手</div><button type="button" onClick="{{ onAiClear }}" class="set-btn">新對話</button></div>
         <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-bottom:12px">
-          可以查榜線、活動與卡池排程、你的遊戲資料與持卡、教學大全，並依此做多步驟規劃。回答前會實際去查。每人每天的操作次數有上限。<sc-if value="{{ aiQuotaShow }}"><span style="display:inline-block;margin-left:6px;padding:1px 9px;border-radius:999px;background:color-mix(in oklab,var(--accent) 16%,transparent);color:var(--accent-deep);font-weight:800">{{ aiQuotaText }}</span></sc-if>
+          可以查榜線、活動與卡池排程、你的遊戲資料與持卡、教學大全，並依此做多步驟規劃。回答前會實際去查。每人每天的操作次數有上限。<sc-if value="{{ aiQuotaShow }}"><span style="display:inline-block;margin-left:6px;padding:1px 9px;border-radius:var(--r-pill);background:color-mix(in oklab,var(--accent) 16%,transparent);color:var(--accent-deep);font-weight:800">{{ aiQuotaText }}</span></sc-if>
         </div>
         <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:-4px 0 12px">
           <button type="button" role="switch" aria-checked="{{ aiDualOn }}" onClick="{{ onAiDual }}" style="min-height:36px;padding:3px 13px;border:1px solid var(--border);border-radius:999px;background:{{ aiDualBg }};color:{{ aiDualFg }};font-size:12px;font-weight:800;cursor:pointer">{{ aiDualText }}</button>
@@ -79,7 +79,7 @@
             <span style="font-size:11px;color:var(--text-3);font-weight:700;align-self:center;margin-right:2px">歷史對話</span>
             <sc-for list="{{ chatRows }}" as="c" hint-placeholder-count="4">
               <!-- 開啟與刪除是並排的兩顆按鈕（以前按鈕裡再包按鈕，× 只有約 12px） -->
-              <span style="display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:999px;background:{{ c.bg }};max-width:260px">
+              <span style="display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:var(--r-pill);background:{{ c.bg }};max-width:260px">
                 <button type="button" onClick="{{ onChatOpen }}" data-id="{{ c.id }}" style="display:inline-flex;align-items:center;gap:6px;min-width:0;min-height:32px;padding:4px 4px 4px 11px;border:0;background:transparent;font:inherit;cursor:pointer">
                   <span style="font-size:12px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.title }}</span>
                   <span style="font-size:11px;color:var(--text-3);flex:none">{{ c.when }}</span>
@@ -91,7 +91,7 @@
         </sc-if>
 
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <input type="text" aria-label="問 AI 助手" placeholder="問它任何關於這個站的資料或規劃…" value="{{ admAsk }}" onInput="{{ onField }}" data-k="admAsk" onKeyDown="{{ onAiKey }}" style="flex:1;min-width:200px;padding:11px 15px;border:1.5px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text);font-size:14px;outline:none">
+          <input type="text" aria-label="問 AI 助手" placeholder="問它任何關於這個站的資料或規劃…" value="{{ admAsk }}" onInput="{{ onField }}" data-k="admAsk" onKeyDown="{{ onAiKey }}" style="flex:1;min-width:200px;padding:11px 15px;border:1.5px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text);font-size:14px;outline:none">
           <button class="ui-btn-p" type="button" onClick="{{ onAiSend }}" style="padding:11px 22px">送出</button>
         </div>
         <div style="font-size:12px;color:var(--bad);margin-top:8px">{{ aiErr }}</div>

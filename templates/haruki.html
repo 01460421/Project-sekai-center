@@ -12,7 +12,7 @@
             <div style="font-size:11px;color:var(--text-3);margin-top:2px;line-height:1.6">{{ hzWhen }}</div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="ui-btn-p" type="button" onClick="{{ onHzSync }}" disabled="{{ hzBusyImp }}" style="padding:8px 16px;font-size:12px">重新同步</button>
-          <button type="button" onClick="{{ onHzForget }}" style="padding:8px 13px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text-3);font-size:12px;font-weight:700;cursor:pointer">清除本機資料</button></div>
+          <button type="button" onClick="{{ onHzForget }}" style="padding:8px 13px;border:1px solid var(--border);border-radius:var(--r-pill);background:transparent;color:var(--text-3);font-size:12px;font-weight:700;cursor:pointer">清除本機資料</button></div>
         </div>
         <sc-if value="{{ hzStale }}"><div style="margin-top:10px;padding:9px 12px;border-radius:var(--r-md);background:color-mix(in oklab,#ffb86b 16%,transparent);font-size:12px;color:var(--text-2);line-height:1.7">{{ hzStaleMsg }} <a href="https://haruki.seiunx.com/upload-data" target="_blank" rel="noopener" style="color:var(--accent-deep);font-weight:800">前往上傳</a></div></sc-if>
       </sc-if>
@@ -157,9 +157,9 @@
 
     <sc-if value="{{ hzTrainBar }}">
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:11px;align-items:center">
-      <sc-for list="{{ hzTrainChips }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ onHzSub }}" data-t="train" data-v="{{ c.v }}" style="padding:6px 13px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer">{{ c.n }}</button></sc-for>
+      <sc-for list="{{ hzTrainChips }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ onHzSub }}" data-t="train" data-v="{{ c.v }}" style="padding:6px 13px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer">{{ c.n }}</button></sc-for>
       <div class="u-f1"></div>
-      <button type="button" onClick="{{ onHzTrainRefresh }}" style="padding:5px 11px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text-3);font-size:11px;font-weight:700;cursor:pointer">重新整理</button>
+      <button type="button" onClick="{{ onHzTrainRefresh }}" style="padding:5px 11px;border:1px solid var(--border);border-radius:var(--r-pill);background:transparent;color:var(--text-3);font-size:11px;font-weight:700;cursor:pointer">重新整理</button>
     </div>
     </sc-if>
     <!-- 角色等級 -->
@@ -174,7 +174,7 @@
       </div>
     </div>
     <sc-if value="{{ hzCrankLoading }}"><div style="font-size:12px;color:var(--text-3);padding:8px 4px">讀取角色任務資料中…</div></sc-if>
-    <sc-if value="{{ hzCrankNoMission }}"><div style="margin:0 0 10px;padding:10px 12px;border-radius:var(--r-md);background:var(--card-2);border:1px solid var(--border);font-size:12px;color:var(--text-2);line-height:1.8">Haruki 的公開 API／授權目前不提供角色任務進度，這裡只能顯示各角色等級；可領 EXP 與任務明細請到工具箱看。<a href="https://haruki.seiunx.com/training/missions" target="_blank" rel="noopener" style="display:inline-block;margin-left:6px;padding:3px 11px;border-radius:999px;background:var(--card);border:1px solid var(--border);color:var(--accent-deep);font-weight:800;text-decoration:none">工具箱：角色任務</a></div></sc-if>
+    <sc-if value="{{ hzCrankNoMission }}"><div style="margin:0 0 10px;padding:10px 12px;border-radius:var(--r-md);background:var(--card-2);border:1px solid var(--border);font-size:12px;color:var(--text-2);line-height:1.8">Haruki 的公開 API／授權目前不提供角色任務進度，這裡只能顯示各角色等級；可領 EXP 與任務明細請到工具箱看。<a href="https://haruki.seiunx.com/training/missions" target="_blank" rel="noopener" style="display:inline-block;margin-left:6px;padding:3px 11px;border-radius:var(--r-pill);background:var(--card);border:1px solid var(--border);color:var(--accent-deep);font-weight:800;text-decoration:none">工具箱：角色任務</a></div></sc-if>
     <sc-if value="{{ hzCrankNoUser }}"><div style="font-size:12px;color:var(--text-3);padding:0 4px 10px">還沒有你的遊戲資料，下面只列出任務項目；讀取後會顯示各角色等級、可領的 EXP 與還差多少。</div></sc-if>
     <div class="hz-crank" style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);overflow:hidden">
       <sc-for list="{{ hzCrankRows }}" as="r" hint-placeholder-count="6">
@@ -204,11 +204,11 @@
         <span class="u-fc5">{{ hzPlanN }}</span>
         <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--text-2)">目標 Lv <input aria-label="目標等級" inputmode="numeric" value="{{ hzPlanTarget }}" onInput="{{ onField }}" data-k="hzPlanTarget" style="width:58px;padding:5px 9px;border:1.5px solid var(--border);border-radius:var(--r-sm);background:var(--card-2);color:var(--text);font-size:13px;min-height:32px;outline:none"></label>
         <div class="u-f1"></div>
-        <button type="button" onClick="{{ onHzPlanAuto }}" style="padding:5px 11px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:11px;font-weight:800;cursor:pointer">自動挑最快升級的 3 位</button>
-        <button type="button" onClick="{{ onHzPlanAll }}" style="padding:5px 11px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text-3);font-size:11px;font-weight:700;cursor:pointer">全選</button>
-        <button type="button" onClick="{{ onHzPlanNone }}" style="padding:5px 11px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text-3);font-size:11px;font-weight:700;cursor:pointer">清除</button>
+        <button type="button" onClick="{{ onHzPlanAuto }}" style="padding:5px 11px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--accent-deep);font-size:11px;font-weight:800;cursor:pointer">自動挑最快升級的 3 位</button>
+        <button type="button" onClick="{{ onHzPlanAll }}" style="padding:5px 11px;border:1px solid var(--border);border-radius:var(--r-pill);background:transparent;color:var(--text-3);font-size:11px;font-weight:700;cursor:pointer">全選</button>
+        <button type="button" onClick="{{ onHzPlanNone }}" style="padding:5px 11px;border:1px solid var(--border);border-radius:var(--r-pill);background:transparent;color:var(--text-3);font-size:11px;font-weight:700;cursor:pointer">清除</button>
       </div>
-      <div style="display:flex;gap:5px;flex-wrap:wrap"><sc-for list="{{ hzPlanChips }}" as="c" hint-placeholder-count="26"><button type="button" onClick="{{ onHzPlanPick }}" data-v="{{ c.v }}" style="padding:5px 10px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer">{{ c.n }}</button></sc-for></div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap"><sc-for list="{{ hzPlanChips }}" as="c" hint-placeholder-count="26"><button type="button" onClick="{{ onHzPlanPick }}" data-v="{{ c.v }}" style="padding:5px 10px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer">{{ c.n }}</button></sc-for></div>
     </div>
     <sc-if value="{{ hzPlanLoading }}"><div style="font-size:12px;color:var(--text-3);padding:8px 4px">整理各角色的任務、卡池與活動資料中…</div></sc-if>
     <sc-if value="{{ hzPlanNoUser }}"><div style="font-size:12px;color:var(--text-3);padding:0 4px 10px">還沒有你的遊戲資料：先在上方讀取，才會有你的進度與「做幾件就升級」；下面先列門檻與建議。</div></sc-if>
@@ -228,7 +228,7 @@
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
             <span style="font-size:16px;font-weight:800;color:var(--ink)">{{ p.name }}</span>
             <span style="font-size:13px;font-weight:800;color:var(--accent-deep)">Lv {{ p.lv }}</span>
-            <sc-if value="{{ p.hasBadges }}"><sc-for list="{{ p.badges }}" as="b" hint-placeholder-count="2"><span style="padding:2px 8px;border-radius:999px;background:{{ b.bg }};color:{{ b.fg }};font-size:11px;font-weight:800">{{ b.t }}</span></sc-for></sc-if>
+            <sc-if value="{{ p.hasBadges }}"><sc-for list="{{ p.badges }}" as="b" hint-placeholder-count="2"><span style="padding:2px 8px;border-radius:var(--r-pill);background:{{ b.bg }};color:{{ b.fg }};font-size:11px;font-weight:800">{{ b.t }}</span></sc-for></sc-if>
             <div style="flex:1;min-width:120px"><div style="height:6px;border-radius:99px;background:var(--card-2);overflow:hidden"><div style="height:100%;width:{{ p.pct }};background:var(--accent-solid,var(--accent))"></div></div><div style="font-size:11px;color:var(--text-3);margin-top:2px">{{ p.exp }}<sc-if value="{{ p.hasPending }}"> · <span class="u-cf13">{{ p.pending }}</span></sc-if></div></div>
           </div>
           <div style="font-size:13px;font-weight:700;color:var(--ink);margin-top:8px;line-height:1.7">{{ p.headline }}</div>
@@ -241,13 +241,13 @@
         <sc-if value="{{ p.hasRoute }}">
           <div style="padding:9px 15px;border-bottom:1px solid var(--border);background:color-mix(in oklab,var(--accent) 6%,transparent)">
             <div style="font-size:12px;font-weight:800;color:var(--ink);margin-bottom:3px">{{ p.routeTitle }}</div>
-            <sc-for list="{{ p.route }}" as="st" hint-placeholder-count="8"><div style="display:flex;gap:8px;align-items:baseline;padding:4px 0;font-size:12px;border-top:1px dashed var(--border)"><span style="flex:none;width:14px;color:var(--text-3)">{{ st.i }}</span><span style="flex:1;min-width:0;color:var(--text-2);line-height:1.6"><span style="display:inline-block;padding:0 6px;border-radius:999px;background:var(--card-2);font-size:11px;color:var(--text-3);margin-right:4px">{{ st.a }}</span>{{ st.t }}<sc-if value="{{ st.hasSrc }}"><span style="font-size:11px;color:var(--text-3)">（{{ st.src }}）</span></sc-if><sc-if value="{{ st.hasM }}"><br><span style="font-size:11px;color:{{ st.mFg }}">{{ st.m }}</span></sc-if></span><span style="flex:none;font-size:11px;color:var(--text-3)">{{ st.p }}</span><span style="flex:none;font-weight:800;color:var(--accent-deep)">{{ st.e }}</span></div></sc-for>
+            <sc-for list="{{ p.route }}" as="st" hint-placeholder-count="8"><div style="display:flex;gap:8px;align-items:baseline;padding:4px 0;font-size:12px;border-top:1px dashed var(--border)"><span style="flex:none;width:14px;color:var(--text-3)">{{ st.i }}</span><span style="flex:1;min-width:0;color:var(--text-2);line-height:1.6"><span style="display:inline-block;padding:0 6px;border-radius:var(--r-pill);background:var(--card-2);font-size:11px;color:var(--text-3);margin-right:4px">{{ st.a }}</span>{{ st.t }}<sc-if value="{{ st.hasSrc }}"><span style="font-size:11px;color:var(--text-3)">（{{ st.src }}）</span></sc-if><sc-if value="{{ st.hasM }}"><br><span style="font-size:11px;color:{{ st.mFg }}">{{ st.m }}</span></sc-if></span><span style="flex:none;font-size:11px;color:var(--text-3)">{{ st.p }}</span><span style="flex:none;font-weight:800;color:var(--accent-deep)">{{ st.e }}</span></div></sc-for>
           </div>
         </sc-if>
         <sc-if value="{{ p.hasGacha }}">
           <div style="padding:9px 15px;border-bottom:1px solid var(--border)">
             <div style="font-size:12px;font-weight:800;color:var(--ink);margin-bottom:3px">抽卡選項</div>
-            <sc-for list="{{ p.gachaRows }}" as="g" hint-placeholder-count="3"><div style="display:flex;gap:8px;align-items:baseline;padding:3px 0;font-size:12px"><span style="flex:1;min-width:0;color:var(--text-2);line-height:1.6"><sc-if value="{{ g.bfes }}"><span style="display:inline-block;padding:0 7px;border-radius:999px;background:color-mix(in oklab,#9d62d8 18%,transparent);color:#9d62d8;font-size:11px;font-weight:800;margin-right:4px">BFES 優先</span></sc-if>{{ g.when }} {{ g.n }}（{{ g.t }}）：{{ g.cards }}</span><span style="flex:none;font-weight:800;color:var(--accent-deep)">{{ g.v }}</span></div></sc-for>
+            <sc-for list="{{ p.gachaRows }}" as="g" hint-placeholder-count="3"><div style="display:flex;gap:8px;align-items:baseline;padding:3px 0;font-size:12px"><span style="flex:1;min-width:0;color:var(--text-2);line-height:1.6"><sc-if value="{{ g.bfes }}"><span style="display:inline-block;padding:0 7px;border-radius:var(--r-pill);background:color-mix(in oklab,#9d62d8 18%,transparent);color:#9d62d8;font-size:11px;font-weight:800;margin-right:4px">BFES 優先</span></sc-if>{{ g.when }} {{ g.n }}（{{ g.t }}）：{{ g.cards }}</span><span style="flex:none;font-weight:800;color:var(--accent-deep)">{{ g.v }}</span></div></sc-for>
             <div style="font-size:11px;color:var(--text-2);line-height:1.7;padding:2px 0 0 10px;border-left:2px solid var(--border);margin-top:4px">{{ p.gachaNote }}</div>
           </div>
         </sc-if>
@@ -275,8 +275,8 @@
     <sc-if value="{{ hzIsTrain }}">
     <sc-if value="{{ hzTrainLoading }}"><div style="font-size:12px;color:var(--text-3);padding:8px 4px">讀取養成資料中…</div></sc-if>
     <sc-if value="{{ hzTrainNoUser }}"><div style="font-size:12px;color:var(--text-3);padding:0 4px 10px">還沒有你的遊戲資料：先在上方讀取，這裡才有數字。</div></sc-if>
-    <sc-if value="{{ hzTNoLeader }}"><div style="margin:0 0 10px;padding:10px 12px;border-radius:var(--r-md);background:var(--card-2);border:1px solid var(--border);font-size:12px;color:var(--text-2);line-height:1.8">Haruki 的公開 API／授權目前不提供隊長次數需要的任務進度。<a href="https://haruki.seiunx.com/training/leader" target="_blank" rel="noopener" style="display:inline-block;margin-left:6px;padding:3px 11px;border-radius:999px;background:var(--card);border:1px solid var(--border);color:var(--accent-deep);font-weight:800;text-decoration:none">工具箱：隊長次數</a></div></sc-if>
-    <sc-if value="{{ hzTNoBond }}"><div style="margin:0 0 10px;padding:10px 12px;border-radius:var(--r-md);background:var(--card-2);border:1px solid var(--border);font-size:12px;color:var(--text-2);line-height:1.8">Haruki 的公開 API／授權目前不提供羈絆資料。<a href="https://haruki.seiunx.com/training/bonds" target="_blank" rel="noopener" style="display:inline-block;margin-left:6px;padding:3px 11px;border-radius:999px;background:var(--card);border:1px solid var(--border);color:var(--accent-deep);font-weight:800;text-decoration:none">工具箱：羈絆</a></div></sc-if>
+    <sc-if value="{{ hzTNoLeader }}"><div style="margin:0 0 10px;padding:10px 12px;border-radius:var(--r-md);background:var(--card-2);border:1px solid var(--border);font-size:12px;color:var(--text-2);line-height:1.8">Haruki 的公開 API／授權目前不提供隊長次數需要的任務進度。<a href="https://haruki.seiunx.com/training/leader" target="_blank" rel="noopener" style="display:inline-block;margin-left:6px;padding:3px 11px;border-radius:var(--r-pill);background:var(--card);border:1px solid var(--border);color:var(--accent-deep);font-weight:800;text-decoration:none">工具箱：隊長次數</a></div></sc-if>
+    <sc-if value="{{ hzTNoBond }}"><div style="margin:0 0 10px;padding:10px 12px;border-radius:var(--r-md);background:var(--card-2);border:1px solid var(--border);font-size:12px;color:var(--text-2);line-height:1.8">Haruki 的公開 API／授權目前不提供羈絆資料。<a href="https://haruki.seiunx.com/training/bonds" target="_blank" rel="noopener" style="display:inline-block;margin-left:6px;padding:3px 11px;border-radius:var(--r-pill);background:var(--card);border:1px solid var(--border);color:var(--accent-deep);font-weight:800;text-decoration:none">工具箱：羈絆</a></div></sc-if>
     <sc-if value="{{ hzTLeader }}">
       <div style="font-size:11px;color:var(--text-3);margin:0 3px 6px">{{ hzLeaderNote }}</div>
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);overflow:hidden">
@@ -324,9 +324,9 @@
     <sc-if value="{{ hzIsMys }}">
     <sc-if value="{{ hzHas }}">
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:11px;align-items:center">
-      <sc-for list="{{ hzMysChips }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ onHzSub }}" data-t="mys" data-v="{{ c.v }}" style="padding:6px 13px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer">{{ c.n }}</button></sc-for>
+      <sc-for list="{{ hzMysChips }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ onHzSub }}" data-t="mys" data-v="{{ c.v }}" style="padding:6px 13px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer">{{ c.n }}</button></sc-for>
       <div class="u-f1"></div>
-      <button type="button" onClick="{{ onHzMysRefresh }}" style="padding:5px 11px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text-3);font-size:11px;font-weight:700;cursor:pointer">重新整理</button>
+      <button type="button" onClick="{{ onHzMysRefresh }}" style="padding:5px 11px;border:1px solid var(--border);border-radius:var(--r-pill);background:transparent;color:var(--text-3);font-size:11px;font-weight:700;cursor:pointer">重新整理</button>
     </div>
     </sc-if>
     <sc-if value="{{ hzMysLoading }}"><div style="font-size:12px;color:var(--text-3);padding:8px 4px">讀取 MySekai 資料中…</div></sc-if>
@@ -334,7 +334,7 @@
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 14px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:10px">
         <div class="u-ffc14">還沒有你的 MySekai 資料</div>
         <div style="font-size:12px;color:var(--text-2);line-height:1.8;margin-top:4px">MySekai 和一般遊戲資料是分開的：在 Haruki 工具箱上傳時一起上傳 MySekai，並在遊戲帳號綁定裡把 MySekai 也打開「允許公開API訪問」（用 Haruki 帳號授權的話不必公開），再回來按上方的「{{ hzSyncName }}」。</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px"><a href="https://haruki.seiunx.com/upload-data" target="_blank" rel="noopener" style="padding:6px 13px;border-radius:999px;background:var(--card-2);border:1px solid var(--border);color:var(--accent-deep);font-size:12px;font-weight:800;text-decoration:none">前往上傳</a><a href="https://haruki.seiunx.com/user/game-account-bindings" target="_blank" rel="noopener" style="padding:6px 13px;border-radius:999px;background:var(--card-2);border:1px solid var(--border);color:var(--accent-deep);font-size:12px;font-weight:800;text-decoration:none">開啟公開 API</a></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px"><a href="https://haruki.seiunx.com/upload-data" target="_blank" rel="noopener" style="padding:6px 13px;border-radius:var(--r-pill);background:var(--card-2);border:1px solid var(--border);color:var(--accent-deep);font-size:12px;font-weight:800;text-decoration:none">前往上傳</a><a href="https://haruki.seiunx.com/user/game-account-bindings" target="_blank" rel="noopener" style="padding:6px 13px;border-radius:var(--r-pill);background:var(--card-2);border:1px solid var(--border);color:var(--accent-deep);font-size:12px;font-weight:800;text-decoration:none">開啟公開 API</a></div>
       </div>
     </sc-if>
     <sc-if value="{{ hzMysWhen }}">
@@ -346,8 +346,8 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 9px">
           <span class="u-ffc14">實際地圖</span>
           <span class="u-f1"></span>
-          <button type="button" onClick="{{ onHzMapAll }}" aria-pressed="{{ hzMapAll }}" style="padding:5px 11px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer">顯示已採完的點</button>
-          <button type="button" onClick="{{ onHzMapRare }}" aria-pressed="{{ hzMapRare }}" style="padding:5px 11px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer">只看稀有</button>
+          <button type="button" onClick="{{ onHzMapAll }}" aria-pressed="{{ hzMapAll }}" style="padding:5px 11px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer">顯示已採完的點</button>
+          <button type="button" onClick="{{ onHzMapRare }}" aria-pressed="{{ hzMapRare }}" style="padding:5px 11px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer">只看稀有</button>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:12px;margin-bottom:10px">
           <sc-for list="{{ hzMysMaps }}" as="mp" hint-placeholder-count="4">
@@ -401,13 +401,13 @@
       <sc-for list="{{ hzMysGates }}" as="g" hint-placeholder-count="5">
         <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 14px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:10px">
           <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span class="u-ffc14">{{ g.n }}</span><span style="font-size:13px;font-weight:800;color:var(--accent-deep)">{{ g.lv }}</span><span class="u-fc2">{{ g.sum }}</span></div>
-          <sc-for list="{{ g.steps }}" as="st" hint-placeholder-count="3"><div style="display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--border);margin-top:6px"><span style="flex:none;width:44px;font-size:12px;font-weight:800;color:var(--ink)">{{ st.lv }}</span><span style="flex:none;font-size:11px;font-weight:800;color:{{ st.tc }};width:28px">{{ st.tag }}</span><div style="flex:1;display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ st.mats }}" as="m" hint-placeholder-count="3"><span title="{{ m.n }}" style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px 2px 3px;border-radius:999px;background:var(--card-2);font-size:11px;color:{{ m.c }}"><img src="{{ m.img }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="64" height="64" style="width:20px;height:20px;object-fit:contain">{{ m.t }}</span></sc-for></div></div></sc-for>
+          <sc-for list="{{ g.steps }}" as="st" hint-placeholder-count="3"><div style="display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--border);margin-top:6px"><span style="flex:none;width:44px;font-size:12px;font-weight:800;color:var(--ink)">{{ st.lv }}</span><span style="flex:none;font-size:11px;font-weight:800;color:{{ st.tc }};width:28px">{{ st.tag }}</span><div style="flex:1;display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ st.mats }}" as="m" hint-placeholder-count="3"><span title="{{ m.n }}" style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px 2px 3px;border-radius:var(--r-pill);background:var(--card-2);font-size:11px;color:{{ m.c }}"><img src="{{ m.img }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="64" height="64" style="width:20px;height:20px;object-fit:contain">{{ m.t }}</span></sc-for></div></div></sc-for>
         </div>
       </sc-for>
     </sc-if>
 
     <sc-if value="{{ hzMysRec }}">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px"><span class="u-ffc0">{{ hzMysRecSum }}</span><div class="u-f1"></div><button type="button" onClick="{{ onHzRecAll }}" style="padding:5px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer">{{ hzRecAllBtn }}</button></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px"><span class="u-ffc0">{{ hzMysRecSum }}</span><div class="u-f1"></div><button type="button" onClick="{{ onHzRecAll }}" style="padding:5px 12px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer">{{ hzRecAllBtn }}</button></div>
       <sc-for list="{{ hzMysRecCats }}" as="c" hint-placeholder-count="5">
         <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 14px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:10px">
           <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:7px"><span class="u-ffc12">{{ c.n }}</span><span class="u-fc2">{{ c.p }}</span></div>
@@ -422,7 +422,7 @@
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 14px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:10px">
         <div class="u-ffc14">家具與對話</div>
         <div style="font-size:12px;color:var(--text-2);line-height:1.8;margin-top:4px">{{ hzMysFixLine }}。匯入時已經把「有藍圖的家具」與「看過的對話」寫進本站的家具圖鑑與豆森對話，那兩頁可以篩出還沒有的。</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px"><button class="ui-btn-p" type="button" onClick="{{ onHzGoPage }}" data-p="fixtures" style="padding:7px 14px;font-size:12px">家具圖鑑 →</button><button type="button" onClick="{{ onHzGoPage }}" data-p="mstalk" style="padding:7px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:800;cursor:pointer">豆森對話 →</button></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px"><button class="ui-btn-p" type="button" onClick="{{ onHzGoPage }}" data-p="fixtures" style="padding:7px 14px;font-size:12px">家具圖鑑 →</button><button type="button" onClick="{{ onHzGoPage }}" data-p="mstalk" style="padding:7px 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--accent-deep);font-size:12px;font-weight:800;cursor:pointer">豆森對話 →</button></div>
       </div>
     </sc-if>
     <div style="font-size:11px;color:var(--text-3);line-height:1.8;margin:6px 3px 12px">MySekai 的整理方式照 <a class="u-c18" href="https://github.com/Team-Haruki/Haruki-Cloud" target="_blank" rel="noopener">Haruki-Cloud</a>（MIT）；地圖、天氣與來訪角色都是上傳當下的狀態。</div>
@@ -431,10 +431,10 @@
     <sc-if value="{{ hzIsBag }}">
     <sc-if value="{{ hzHas }}">
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:11px;align-items:center">
-      <sc-for list="{{ hzBagChips }}" as="c" hint-placeholder-count="7"><button type="button" onClick="{{ onHzSub }}" data-t="bag" data-v="{{ c.v }}" style="padding:6px 13px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer">{{ c.n }}</button></sc-for>
+      <sc-for list="{{ hzBagChips }}" as="c" hint-placeholder-count="7"><button type="button" onClick="{{ onHzSub }}" data-t="bag" data-v="{{ c.v }}" style="padding:6px 13px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer">{{ c.n }}</button></sc-for>
       <div class="u-f1"></div>
       <span style="font-size:11px;color:var(--text-3)">{{ hzBagUpload }}</span>
-      <button type="button" onClick="{{ onHzBagRefresh }}" style="padding:5px 11px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--text-3);font-size:11px;font-weight:700;cursor:pointer">重新整理</button>
+      <button type="button" onClick="{{ onHzBagRefresh }}" style="padding:5px 11px;border:1px solid var(--border);border-radius:var(--r-pill);background:transparent;color:var(--text-3);font-size:11px;font-weight:700;cursor:pointer">重新整理</button>
     </div>
     </sc-if>
     <sc-if value="{{ hzBagLoading }}"><div style="font-size:12px;color:var(--text-3);padding:8px 4px">讀取遊戲資料與 master 表中…</div></sc-if>
@@ -469,7 +469,7 @@
           </sc-if>
           <sc-if value="{{ hzBagCard.hasFrames }}">
             <div style="font-size:11px;font-weight:800;color:var(--text-3);margin:12px 0 6px">頭像框</div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ hzBagCard.frames }}" as="f" hint-placeholder-count="2"><span style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--card-2);font-size:12px;color:var(--text-2)"><sc-if value="{{ f.img }}"><img src="{{ f.img }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="22" height="22" style="width:22px;height:22px;border-radius:50%"></sc-if>{{ f.n }}<sc-if value="{{ f.status }}"><b style="color:var(--ok)">{{ f.status }}</b></sc-if></span></sc-for></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ hzBagCard.frames }}" as="f" hint-placeholder-count="2"><span style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:var(--r-pill);background:var(--card-2);font-size:12px;color:var(--text-2)"><sc-if value="{{ f.img }}"><img src="{{ f.img }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="22" height="22" style="width:22px;height:22px;border-radius:50%"></sc-if>{{ f.n }}<sc-if value="{{ f.status }}"><b style="color:var(--ok)">{{ f.status }}</b></sc-if></span></sc-for></div>
           </sc-if>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));gap:6px;margin-top:12px">
             <sc-for list="{{ hzBagCard.tiles }}" as="x" hint-placeholder-count="4"><div style="padding:8px 10px;border-radius:var(--r-md);background:var(--card-2)"><div style="font-size:11px;color:var(--text-3)">{{ x.n }}</div><div style="font-size:16px;font-weight:800;color:var(--ink);font-family:var(--font-num)">{{ x.v }}</div></div></sc-for>
@@ -481,7 +481,7 @@
       <sc-if value="{{ hzBagIsHonor }}">
         <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 14px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:10px">
           <div class="u-fc2" style="margin-bottom:8px">{{ hzHonorSum }}</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><sc-for list="{{ hzHonorTypes }}" as="c" hint-placeholder-count="6"><button type="button" onClick="{{ onHzHonorType }}" data-v="{{ c.v }}" style="padding:6px 13px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer"><sc-if value="{{ c.nic }}"><img src="{{ c.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ c.n }}</button></sc-for></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><sc-for list="{{ hzHonorTypes }}" as="c" hint-placeholder-count="6"><button type="button" onClick="{{ onHzHonorType }}" data-v="{{ c.v }}" style="padding:6px 13px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer"><sc-if value="{{ c.nic }}"><img src="{{ c.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ c.n }}</button></sc-for></div>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:6px">
             <sc-for list="{{ hzHonorRows }}" as="h" hint-placeholder-count="20"><div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--r-md);background:var(--card-2);min-width:0">
                 <sc-if value="{{ h.bonds }}"><span style="display:inline-flex;align-items:center;flex:none"><img src="{{ h.c1 }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="28" height="28" style="width:28px;height:28px;border-radius:50%"><img src="{{ h.c2 }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="28" height="28" style="width:28px;height:28px;border-radius:50%;margin-left:-8px"></span></sc-if>
@@ -529,7 +529,7 @@
               <div style="padding:8px 0;border-top:1px solid var(--border)">
                 <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><span style="font-size:11px;color:var(--text-3);font-family:var(--font-num)">{{ e.no }}</span><span style="font-size:13px;font-weight:800;color:var(--ink)">{{ e.n }}</span><span class="u-fc2">{{ e.t }}</span><span class="u-f1"></span><span style="font-size:12px;font-weight:800;color:{{ e.rc }}">{{ e.rank }}</span></div>
                 <div style="font-size:11px;color:var(--text-3);margin-top:2px">{{ e.when }} · 活動 P <b style="color:var(--ink);font-family:var(--font-num)">{{ e.pts }}</b></div>
-                <sc-if value="{{ e.hasWl }}"><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><sc-for list="{{ e.wl }}" as="w" hint-placeholder-count="5"><span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 4px;border-radius:999px;background:var(--card-2);font-size:11px;color:var(--text-2)"><img src="{{ w.img }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="20" height="20" style="width:20px;height:20px;border-radius:50%">{{ w.n }} <b style="color:var(--ink)">{{ w.rank }}</b> {{ w.pts }}</span></sc-for></div></sc-if>
+                <sc-if value="{{ e.hasWl }}"><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><sc-for list="{{ e.wl }}" as="w" hint-placeholder-count="5"><span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 4px;border-radius:var(--r-pill);background:var(--card-2);font-size:11px;color:var(--text-2)"><img src="{{ w.img }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="20" height="20" style="width:20px;height:20px;border-radius:50%">{{ w.n }} <b style="color:var(--ink)">{{ w.rank }}</b> {{ w.pts }}</span></sc-for></div></sc-if>
               </div>
             </sc-for>
           </sc-if>
@@ -554,8 +554,8 @@
           </sc-for>
         </div>
         <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 14px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:10px">
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><sc-for list="{{ hzMusicMissChips }}" as="c" hint-placeholder-count="6"><button type="button" onClick="{{ onHzMusicMiss }}" data-v="{{ c.v }}" style="padding:6px 13px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer">{{ c.n }}</button></sc-for></div>
-          <div style="display:flex;gap:5px;flex-wrap:wrap"><sc-for list="{{ hzMusicMissing }}" as="m" hint-placeholder-count="20"><span style="padding:3px 9px;border-radius:999px;background:var(--card-2);font-size:11px;color:var(--text-2)">{{ m.n }}</span></sc-for></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><sc-for list="{{ hzMusicMissChips }}" as="c" hint-placeholder-count="6"><button type="button" onClick="{{ onHzMusicMiss }}" data-v="{{ c.v }}" style="padding:6px 13px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer">{{ c.n }}</button></sc-for></div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap"><sc-for list="{{ hzMusicMissing }}" as="m" hint-placeholder-count="20"><span style="padding:3px 9px;border-radius:var(--r-pill);background:var(--card-2);font-size:11px;color:var(--text-2)">{{ m.n }}</span></sc-for></div>
           <sc-if value="{{ hzMusicMissMore }}"><div class="u-fc2" style="margin-top:6px">{{ hzMusicMissMore }}</div></sc-if>
         </div>
       </sc-if>
@@ -572,7 +572,7 @@
         </div>
         <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 14px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:10px">
           <div class="u-ffc14" style="margin-bottom:8px">完成的任務</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ hzBagMissions }}" as="m" hint-placeholder-count="6"><span style="padding:4px 10px;border-radius:999px;background:var(--card-2);font-size:12px;color:var(--text-2)">{{ m.n }} <b style="color:var(--ink)">{{ m.v }}</b></span></sc-for></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ hzBagMissions }}" as="m" hint-placeholder-count="6"><span style="padding:4px 10px;border-radius:var(--r-pill);background:var(--card-2);font-size:12px;color:var(--text-2)">{{ m.n }} <b style="color:var(--ink)">{{ m.v }}</b></span></sc-for></div>
         </div>
       </sc-if>
       <!-- 原始資料 -->
@@ -586,7 +586,7 @@
     </sc-if>
     <sc-if value="{{ hzHelpBar }}">
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:11px;align-items:center">
-      <sc-for list="{{ hzHelpChips }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ onHzSub }}" data-t="help" data-v="{{ c.v }}" style="padding:6px 13px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer">{{ c.n }}</button></sc-for>
+      <sc-for list="{{ hzHelpChips }}" as="c" hint-placeholder-count="5"><button type="button" onClick="{{ onHzSub }}" data-t="help" data-v="{{ c.v }}" style="padding:6px 13px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer">{{ c.n }}</button></sc-for>
     </div>
     </sc-if>
     <!-- 使用教學：每一步都直接連到 Haruki 工具箱對應的頁面 -->
@@ -616,7 +616,7 @@
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:13px 15px;background:var(--card)">
         <div class="u-ffc12">素材源（專區的卡面縮圖）</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;align-items:center">
-          <sc-for list="{{ hzAssetChips }}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{ onHzAsset }}" data-v="{{ c.v }}" title="{{ c.url }}" style="padding:6px 12px;border:none;border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button></sc-for>
+          <sc-for list="{{ hzAssetChips }}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{ onHzAsset }}" data-v="{{ c.v }}" title="{{ c.url }}" style="padding:6px 12px;border:none;border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button></sc-for>
           <img src="{{ hzAssetDemo }}" referrerpolicy="no-referrer" loading="lazy" alt="素材源測試圖" width="128" height="128" style="width:40px;height:40px;border-radius:var(--r-sm);background:var(--card-2)">
         </div>
         <div style="font-size:11px;color:var(--text-3);margin-top:5px;word-break:break-all">{{ hzAssetNow }}</div>

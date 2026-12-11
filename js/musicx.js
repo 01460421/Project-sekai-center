@@ -7,7 +7,7 @@
 let A = null, H = null;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const tr = x => (H && H.tr ? H.tr(x) : x);
-const CSS = `.amp-slp{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;margin:0 auto 0 8px;border:1px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(0,0,0,.22);color:#fff;font:700 12.5px/1 var(--font-num,ui-monospace,monospace);cursor:pointer;backdrop-filter:blur(8px)}
+const CSS = `.amp-slp{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;margin:0 auto 0 8px;border:1px solid rgba(255,255,255,.28);border-radius:var(--r-pill);background:rgba(0,0,0,.22);color:#fff;font:700 12.5px/1 var(--font-num,ui-monospace,monospace);cursor:pointer;backdrop-filter:blur(8px)}
 .amp-slp svg{width:14px;height:14px}
 .amp-slp[hidden]{display:none}
 .amp-slpm{position:fixed;z-index:2147483000;min-width:210px;padding:6px;border-radius:14px;background:rgba(28,30,40,.96);color:#fff;box-shadow:0 12px 40px rgba(0,0,0,.45);backdrop-filter:blur(14px)}

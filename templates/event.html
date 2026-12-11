@@ -25,7 +25,7 @@
           <div style="font-size:11px;opacity:.7;font-family:var(--font-num)">{{ liveProgressLabel }}</div>
         </div>
       </div>
-      <div style="position:relative;margin-top:14px;height:7px;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden"><div class="se-flow" style="height:100%;border-radius:999px;background:var(--rainbow);width:{{ liveProgress }}"></div></div>
+      <div style="position:relative;margin-top:14px;height:7px;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden"><div class="se-flow" style="height:100%;border-radius:var(--r-pill);background:var(--rainbow);width:{{ liveProgress }}"></div></div>
     </div>
     <!-- 快捷入口：用 2.0 的 .set-btn；手機改成換行（以前單列橫滑，390px 只看得到 4 顆，後 3 顆沒有提示） -->
     <div class="ev-quick" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">
@@ -116,7 +116,7 @@
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px">
             <sc-for list="{{ evBonus }}" as="c" hint-placeholder-count="10">
               <div role="button" tabindex="0" onClick="{{ onDbRelated }}" data-p="cards" data-patch='{"dbPick":{"kind":"card","id":{{ c.id }}}}' title="{{ c.name }} · {{ c.rateT }}" style="cursor:pointer;text-align:center">
-                <div style="position:relative;aspect-ratio:1;border-radius:var(--r-md);overflow:hidden;background:var(--card-2)"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="{{ c.name }}" style="width:100%;height:100%;object-fit:cover;display:block"><span style="position:absolute;right:3px;bottom:3px;padding:1px 6px;border-radius:999px;background:var(--ink);color:var(--card);font-size:11px;font-weight:800;font-family:var(--font-num)">{{ c.rate }}</span></div>
+                <div style="position:relative;aspect-ratio:1;border-radius:var(--r-md);overflow:hidden;background:var(--card-2)"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="{{ c.name }}" style="width:100%;height:100%;object-fit:cover;display:block"><span style="position:absolute;right:3px;bottom:3px;padding:1px 6px;border-radius:var(--r-pill);background:var(--ink);color:var(--card);font-size:11px;font-weight:800;font-family:var(--font-num)">{{ c.rate }}</span></div>
                 <div style="font-size:11px;color:var(--text-2);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.ch }}</div>
               </div>
             </sc-for>

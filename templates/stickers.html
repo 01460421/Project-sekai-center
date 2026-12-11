@@ -3,16 +3,16 @@
   <div class="u-a3">
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:start">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:14px">
-        <div role="tablist" aria-label="底圖來源" style="display:inline-flex;gap:3px;padding:4px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);margin-bottom:10px">
+        <div role="tablist" aria-label="底圖來源" style="display:inline-flex;gap:3px;padding:4px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);margin-bottom:10px">
           <sc-for list="{{ stkTabs }}" as="t" hint-placeholder-count="2">
-            <button type="button" role="tab" aria-selected="{{ t.sel }}" onClick="{{ onStkTab }}" data-v="{{ t.v }}" style="min-height:36px;padding:7px 16px;border:none;border-radius:999px;background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;cursor:pointer">{{ t.n }}</button>
+            <button type="button" role="tab" aria-selected="{{ t.sel }}" onClick="{{ onStkTab }}" data-v="{{ t.v }}" style="min-height:36px;padding:7px 16px;border:none;border-radius:var(--r-pill);background:{{ t.bg }};color:{{ t.fg }};font-size:13px;font-weight:700;cursor:pointer">{{ t.n }}</button>
           </sc-for>
         </div>
         <sc-if value="{{ stkIsStamp }}">
-          <input type="search" enterkeyhint="search" aria-label="搜尋貼圖" placeholder="搜尋貼圖名稱或台詞…" value="{{ stkq }}" onInput="{{ onStkQ }}" style="width:100%;box-sizing:border-box;padding:10px 15px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;outline:none;margin-bottom:8px">
+          <input type="search" enterkeyhint="search" aria-label="搜尋貼圖" placeholder="搜尋貼圖名稱或台詞…" value="{{ stkq }}" onInput="{{ onStkQ }}" style="width:100%;box-sizing:border-box;padding:10px 15px;border:1.5px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text);font-size:13px;outline:none;margin-bottom:8px">
           <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px">
             <sc-for list="{{ stkCharChips }}" as="c" hint-placeholder-count="26">
-              <button type="button" onClick="{{ onStkChar }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-width:40px;padding:5px 10px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer"><sc-if value="{{ c.nic }}"><img src="{{ c.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ c.n }}</button>
+              <button type="button" onClick="{{ onStkChar }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-width:40px;padding:5px 10px;border:1px solid {{ c.bd }};border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:11px;font-weight:700;cursor:pointer"><sc-if value="{{ c.nic }}"><img src="{{ c.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ c.n }}</button>
             </sc-for>
           </div>
           <div class="db-cnt" style="margin-bottom:8px">{{ stkCount }}</div>
@@ -27,7 +27,7 @@
               <div role="button" tabindex="0" onClick="{{ onStkPick }}" data-abn="{{ c.abn }}" title="{{ c.name }}" style="border:2px solid {{ c.bd }};border-radius:var(--r-md);background:var(--card-2);padding:4px;cursor:pointer"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:100%;aspect-ratio:1;object-fit:contain;display:block"></div>
             </sc-for>
           </div>
-          <sc-if value="{{ stkMore }}"><button type="button" onClick="{{ onStkMore }}" style="padding:9px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;display:block;margin:12px auto 0">{{ stkMoreLabel }}</button></sc-if>
+          <sc-if value="{{ stkMore }}"><button type="button" onClick="{{ onStkMore }}" style="padding:9px 18px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;display:block;margin:12px auto 0">{{ stkMoreLabel }}</button></sc-if>
         </sc-if>
         <sc-if value="{{ stkIsUpload }}">
           <label style="display:block;padding:30px 16px;border:1.5px dashed var(--border-2);border-radius:var(--r-lg);text-align:center;cursor:pointer;color:var(--text-2);font-size:13px;font-weight:700;background:var(--card-2)">點此選擇圖片（PNG／JPG／WebP）<input type="file" accept="image/*" onChange="{{ onStkUpload }}" style="display:none"></label>
@@ -43,15 +43,15 @@
         <sc-if value="{{ stkCl.on }}">
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px">
             <button class="ui-btn-p" type="button" onClick="{{ onStkCl }}" data-a="auto" disabled="{{ stkCl.busy }}" style="min-height:40px;padding:9px 20px;font-size:14px">{{ stkCl.auto }}</button>
-            <button type="button" onClick="{{ onStkCl }}" data-a="tools" aria-expanded="{{ stkCl.tools }}" style="min-height:40px;padding:8px 16px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer">{{ stkCl.tl }}</button>
+            <button type="button" onClick="{{ onStkCl }}" data-a="tools" aria-expanded="{{ stkCl.tools }}" style="min-height:40px;padding:8px 16px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer">{{ stkCl.tl }}</button>
           </div>
           <sc-if value="{{ stkCl.tools }}">
             <div style="margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2)">
               <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-                <button type="button" onClick="{{ onStkCl }}" data-a="erase" aria-pressed="{{ stkCl.e.on }}" style="min-height:36px;padding:6px 14px;border:1px solid {{ stkCl.e.bd }};border-radius:999px;background:{{ stkCl.e.bg }};color:{{ stkCl.e.fg }};font-size:13px;font-weight:700;cursor:pointer">擦除</button>
-                <button type="button" onClick="{{ onStkCl }}" data-a="heal" aria-pressed="{{ stkCl.h.on }}" style="min-height:36px;padding:6px 14px;border:1px solid {{ stkCl.h.bd }};border-radius:999px;background:{{ stkCl.h.bg }};color:{{ stkCl.h.fg }};font-size:13px;font-weight:700;cursor:pointer">修補</button>
+                <button type="button" onClick="{{ onStkCl }}" data-a="erase" aria-pressed="{{ stkCl.e.on }}" style="min-height:36px;padding:6px 14px;border:1px solid {{ stkCl.e.bd }};border-radius:var(--r-pill);background:{{ stkCl.e.bg }};color:{{ stkCl.e.fg }};font-size:13px;font-weight:700;cursor:pointer">擦除</button>
+                <button type="button" onClick="{{ onStkCl }}" data-a="heal" aria-pressed="{{ stkCl.h.on }}" style="min-height:36px;padding:6px 14px;border:1px solid {{ stkCl.h.bd }};border-radius:var(--r-pill);background:{{ stkCl.h.bg }};color:{{ stkCl.h.fg }};font-size:13px;font-weight:700;cursor:pointer">修補</button>
                 <button type="button" onClick="{{ onStkCl }}" data-a="undo" disabled="{{ stkCl.noUndo }}" style="min-height:36px;padding:6px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer">復原</button>
-                <button type="button" onClick="{{ onStkCl }}" data-a="reset" style="min-height:36px;padding:6px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer">還原原圖</button>
+                <button type="button" onClick="{{ onStkCl }}" data-a="reset" style="min-height:36px;padding:6px 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer">還原原圖</button>
               </div>
               <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
                 <span style="width:44px;flex:none;font-size:12px;font-weight:700;color:var(--text-3)">筆刷</span>
@@ -99,11 +99,11 @@
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px">
           <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-3)">文字色 <input type="color" value="{{ stkColor }}" onInput="{{ onStkField }}" data-k="color" style="width:34px;height:26px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card);padding:0;cursor:pointer"></label>
           <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-3)">描邊色 <input type="color" value="{{ stkStroke }}" onInput="{{ onStkField }}" data-k="stroke" style="width:34px;height:26px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card);padding:0;cursor:pointer"></label>
-          <button type="button" onClick="{{ onStkBg }}" style="min-height:36px;padding:9px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;padding:6px 12px;font-size:12px">{{ stkBgLabel }}</button>
+          <button type="button" onClick="{{ onStkBg }}" style="min-height:36px;padding:9px 18px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;padding:6px 12px;font-size:12px">{{ stkBgLabel }}</button>
         </div>
         <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
           <sc-for list="{{ stkFontChips }}" as="c" hint-placeholder-count="3">
-            <button type="button" onClick="{{ onStkFont }}" data-v="{{ c.v }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
+            <button type="button" onClick="{{ onStkFont }}" data-v="{{ c.v }}" style="padding:6px 13px;border:1px solid {{ c.bd }};border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
           </sc-for>
         </div>
         <!-- 輸出尺寸：LINE、Discord 上架規格（js/stkexp.js，選了才載）；原尺寸＝畫面上的大小 -->
