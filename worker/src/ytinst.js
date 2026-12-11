@@ -28,13 +28,15 @@ export function isoDur(s) { const m = String(s || '').match(/PT(?:(\d+)H)?(?:(\d
 
 /* 站上的兩份資料：完整版清單（id → { len, mvId, inst }）＋曲名 */
 async function siteSongs(env, fetchImpl) {
+  // 以前不看狀態碼：網站回 404／5xx 的錯誤頁時解不出任何一首，回報成「0 首待找」，後台看起來像全部找完了
+  const text = r => { if (!r.ok) throw new Error('site_' + r.status); return r.text(); };
   const base = env.SITE_BASE || 'https://project-sekai-center.com';
   const [yt, si] = await Promise.all([
-    fetchImpl(base + '/data/karaoke-yt.js', { signal: AbortSignal.timeout(20_000) }).then(r => r.text()),
-    fetchImpl(base + '/data/songs-index.js', { signal: AbortSignal.timeout(20_000) }).then(r => r.text()),
+    fetchImpl(base + '/data/karaoke-yt.js', { signal: AbortSignal.timeout(20_000) }).then(text),
+    fetchImpl(base + '/data/songs-index.js', { signal: AbortSignal.timeout(20_000) }).then(text),
   ]);
   const titles = {};
-  for (const m of si.matchAll(/^\[(\d+),"((?:[^"\\]|\\.)*)"/gm)) titles[+m[1]] = JSON.parse('"' + m[2] + '"');
+  for (const m of si.matchAll(/^\[(\d+),"((?:[^"\\]|\\.)*)"/gm)) { try { titles[+m[1]] = JSON.parse('"' + m[2] + '"'); } catch (e) {} }   // 一個曲名解不開不要讓整批停掉
   const out = [];
   for (const m of yt.matchAll(/^(\d+):(\{.*\}),?$/gm)) {
     let e; try { e = JSON.parse(m[2]); } catch (x) { continue; }

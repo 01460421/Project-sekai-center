@@ -233,7 +233,8 @@ export async function chatGemini(env, { messages, tools, system, profile }) {
    /admin/diag/gemini 會用到 —— 第一次接上時最常見的錯就是模型 id 不對。 */
 export async function listGeminiModels(env) {
   if (!hasGemini(env)) throw new Error('尚未設定 GEMINI_API_KEY');
-  const r = await aiFetch(env)(`${API}/models`, {
+  // pageSize：沒帶時一頁只有 50 個，Google 的模型一多，最新的型號落在第二頁就永遠挑不到（lyrics.js 的 pickAudioModel 也是帶 1000）
+  const r = await aiFetch(env)(`${API}/models?pageSize=1000`, {
     headers: { 'x-goog-api-key': env.GEMINI_API_KEY },
     signal: AbortSignal.timeout(30_000),
   });
