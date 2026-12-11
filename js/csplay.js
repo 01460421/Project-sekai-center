@@ -242,7 +242,7 @@ export function createGame(E) {
     team = teamOf(S()); plan = skillPlan(D, team, Math.random);
     const th = theory(D, team, plan, st.level); theo = th; sc = scorer(D, team, plan, st.level, th.sumW);
     hp = HP0; failed = false; dts = []; offs = []; jlog = []; skBanner = null; lat.down.length = lat.proc.length = lat.paint.length = 0; pendPaint.length = 0;
-    jfx = null; ptrs.clear();
+    jfx = null; ptrs.clear(); gone = [];
   }
   const laneRange = (it, t) => {
     if (it.sl && (it.m === 'tick' || it.m === 'release')) { const p = E.lanesAt(it.sl, E.D.T.s2t(t)); return p; }
@@ -258,7 +258,13 @@ export function createGame(E) {
   const dist = (u, r) => u == null ? 99 : Math.max(0, r[0] - u, u - r[1]);
   const inRange = (u, r, extra) => dist(u, r) <= tol() + (extra || 0);
   /* 手指最近 0.45 秒的軌跡（含 coalesced 的中間點）：Trace 看「這段時間有沒有在範圍內」 */
-  const wasIn = (r, ta, tb) => { for (const p of ptrs.values()) { if (inRange(p.u, r) && ta <= tb) return p; for (const h of p.hist) if (h[0] >= ta && h[0] <= tb && inRange(h[1], r)) return p; } return null; };
+  /* Trace 放寬：範圍再多 0.5 軌；剛放開的手指（0.5 秒內）走過的點也算，快速點一下、或剛好在 Trace 那一刻放開都不會掉 */
+  let gone = [];
+  const wasIn = (r, ta, tb) => {
+    for (const p of ptrs.values()) { if (inRange(p.u, r, .5) && ta <= tb) return p; for (const h of p.hist) if (h[0] >= ta && h[0] <= tb && inRange(h[1], r, .5)) return p; }
+    for (const g of gone) { if (g.t1 < ta) continue; if (g.t1 >= ta && inRange(g.u, r, .5)) return g; for (const h of g.hist) if (h[0] >= ta && h[0] <= tb && inRange(h[1], r, .5)) return g; }
+    return null;
+  };
   const anyIn = (r, extra) => { for (const p of ptrs.values()) if (!p.flicked && inRange(p.u, r, extra)) return p; return null; };   // 滑過 Flick 的手指不再被當成按住長押
 
   function judge(it, dt, force, by) {
@@ -663,6 +669,7 @@ export function createGame(E) {
     const t = E.timeAt(ets);
     if (st.playing && real && (x !== p.x || y !== p.y || p.flk)) { const u2 = laneU(x); if (u2 != null) p.u = u2; moved(p, x, y, t, true); }   // 放開那一刻才滑出去的 Flick：用「錨點→放開點」補判
     ptrs.delete(id);
+    if (st.playing) { gone = gone.filter(g => g.t1 > t - .5 * rate()); gone.push({ u: p.u, hist: p.hist.slice(), t1: t }); }
     release(p, st.playing ? t : -1e9);
   }
   function onDown(e) {
@@ -812,7 +819,7 @@ export function createGame(E) {
     uiEl.remove(); layer.removeAttribute('role'); layer.removeAttribute('aria-label'); layer = null; menu = uiEl = null;
     for (const n of E.D ? E.D.notes : []) n.j = false;
     for (const sl of E.D ? E.D.slides : []) sl._hd = null;
-    ptrs.clear(); keyDown.clear();
+    ptrs.clear(); gone = []; keyDown.clear();
     E.done(silent);
   }
   const q = (a, f) => { if (!a.length) return 0; const b = a.slice().sort((x, y) => x - y); return +b[Math.min(b.length - 1, Math.floor(b.length * f))].toFixed(2); };
