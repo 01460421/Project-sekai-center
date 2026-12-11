@@ -743,3 +743,47 @@ test('/botstats：伺服器數拿滿一頁時顯示成「200+」', async () => {
   assert.doesNotMatch(JSON.stringify((await runCmd(bot, 'botstats')).last), /"200\+"/);
   bot.guildCountCapped = true; assert.match(JSON.stringify((await runCmd(bot, 'botstats')).last), /"伺服器數","value":"200\+"/);
 });
+
+/* ---------- 設定改走 core/settings-schema.js 之後：三個管理指令的行為不變 ---------- */
+test('/settings、/welcome、/autoreact 改用共用驗證後行為不變；歡迎訊息只允許 @ 使用者', async () => {
+  const bot = await makeBot();
+  const s = () => bot.store.guild(GUILD).settings;
+  const cur = await runCmd(bot, 'settings', { sub: 'currency', options: { name: '金幣' }, admin: true });
+  assert.match(textOf(cur.last), /貨幣名稱改為「金幣」/); assert.equal(s().currency, '金幣');
+  const blank = await runCmd(bot, 'settings', { sub: 'currency', options: { name: '   ' }, admin: true });
+  assert.ok(blank.last.ephemeral); assert.equal(s().currency, '金幣', '空白名稱不收');
+  const bad = await runCmd(bot, 'settings', { sub: 'quizreward', options: { amount: '2000' }, admin: true });
+  assert.match(textOf(bad.last), /0～1000/); assert.equal(s().quizReward, 15);
+  await runCmd(bot, 'settings', { sub: 'quizreward', options: { amount: '30' }, admin: true }); assert.equal(s().quizReward, 30);
+  await runCmd(bot, 'settings', { sub: 'xp', options: { enabled: false }, admin: true }); assert.equal(s().xp, false);
+  const ai = await runCmd(bot, 'settings', { sub: 'ai', options: { enabled: false, style: 'calm', name: '  阿世  ', persona: '最愛珍奶' }, admin: true });
+  assert.match(textOf(ai.last), /已更新：AI 對話 關閉、風格「正經」、名字「阿世」、額外人設已更新/);
+  assert.deepEqual(s().ai, { enabled: false, style: 'calm', persona: '最愛珍奶', name: '阿世' });
+  await runCmd(bot, 'settings', { sub: 'ai', options: { persona: '清除', style: 'nope' }, admin: true });
+  assert.equal(s().ai.persona, ''); assert.equal(s().ai.style, 'calm', '不認得的風格忽略');
+  // 固定頻道：滿 25 個再加會被截掉
+  for (let i = 0; i < 26; i++) await runCmd(bot, 'settings', { sub: 'channel', options: { action: 'add', channel: { id: String(810000000000000000n + BigInt(i)) } }, admin: true });
+  assert.equal(s().channels.length, 25);
+  await runCmd(bot, 'settings', { sub: 'channel', options: { action: 'remove', channel: { id: '810000000000000000' } }, admin: true }); assert.equal(s().channels.length, 24);
+  await runCmd(bot, 'settings', { sub: 'channel', options: { action: 'clear' }, admin: true }); assert.deepEqual(s().channels, []);
+  // 自動反應
+  await runCmd(bot, 'autoreact', { sub: 'add', options: { keyword: 'HeLLo', emoji: '👋' }, admin: true });
+  assert.deepEqual(s().autoreact, { hello: '👋' });
+  for (let i = 0; i < 29; i++) await runCmd(bot, 'autoreact', { sub: 'add', options: { keyword: 'k' + i, emoji: 'x' }, admin: true });
+  const full = await runCmd(bot, 'autoreact', { sub: 'add', options: { keyword: 'more', emoji: 'x' }, admin: true });
+  assert.match(textOf(full.last), /最多 30 個/);
+  await runCmd(bot, 'autoreact', { sub: 'remove', options: { keyword: 'HELLO' }, admin: true }); assert.equal(s().autoreact.hello, undefined);
+  const list = await runCmd(bot, 'autoreact', { sub: 'list', admin: true }); assert.match(textOf(list.last), /k0 → x/);
+  // 歡迎訊息
+  await runCmd(bot, 'welcome', { sub: 'set', options: { channel: { id: CHANNEL }, text: '@everyone 歡迎 {user}' }, admin: true });
+  assert.equal(s().welcomeChannel, CHANNEL); assert.equal(s().welcomeText, '@everyone 歡迎 {user}');
+  await bot.emit('memberJoin', { guildId: GUILD, userId: USERS.bob.id, guildName: 'G' });
+  const sent = bot.sent[bot.sent.length - 1];
+  assert.equal(sent.channelId, CHANNEL); assert.deepEqual(sent.msg.allowed_mentions, { parse: ['users'] });
+  await runCmd(bot, 'welcome', { sub: 'test', admin: true });
+  assert.deepEqual(bot.sent[bot.sent.length - 1].msg.allowed_mentions, { parse: ['users'] }, '測試訊息也一樣');
+  const dflt = await runCmd(bot, 'welcome', { sub: 'set', options: { channel: { id: CHANNEL } }, admin: true });
+  assert.match(textOf(dflt.last), /歡迎 \{user\} 加入 \{server\}！/);
+  await runCmd(bot, 'welcome', { sub: 'off', admin: true }); assert.equal(s().welcomeChannel, ''); assert.equal(s().welcomeText, '');
+  assert.deepEqual(bot.errors, []);
+});

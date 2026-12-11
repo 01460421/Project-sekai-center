@@ -9,6 +9,7 @@
    否則攻擊者可以把自己的 state＋code 塞給受害者,讓受害者登入成攻擊者（登入 CSRF）。 */
 
 import { upsertGoogleUser, getUser, userByDiscord, createDiscordUser, linkDiscordSafe } from './db.js';
+import { snapAfterOAuth } from './botadm-snap.js';
 
 const enc = new TextEncoder();
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -276,6 +277,9 @@ export async function handleAuth(req, env, url) {
         let user = await userByDiscord(env.DB, d.id);
         if (!user) user = await createDiscordUser(env.DB, d);
         if (!user) return html('建立帳號失敗，請重新登入。', 500);
+        /* 機器人管理要用的「我管理的伺服器」快照：趁手上還有 token 時問一次（最多 10 秒、絕不讓登入失敗）。
+           token 只用在這個請求，之後照舊丟掉。見 botadm-snap.js。 */
+        await snapAfterOAuth(env.DB, user.id, d);
         const res = bounce(site + safePath(st.r));
         res.headers.append('Set-Cookie', await issueSession(env, user));
         return withNonce(res);
@@ -289,6 +293,9 @@ export async function handleAuth(req, env, url) {
          但現在可以只靠 Discord 登入,清掉就等於把那個帳號變成永遠登不進去的孤兒。 */
       if (r.taken) return withNonce(bounce(withParam(site + safePath(st.r), 'auth_error', 'discord_taken'),
         '這個 Discord 已經綁定在另一個網站帳號上，沒有綁定。請先用 Discord 登入那個帳號並解除綁定，再回來綁。'));
+      /* 綁定成功才更新快照（被別人綁走時不碰，免得把別人的伺服器清單記到這個帳號）。
+         換綁成另一個 Discord 而這次又拿不到清單時，snapAfterOAuth 會刪掉舊帳號的快照。 */
+      await snapAfterOAuth(env.DB, me.id, d);
       return withNonce(bounce(site + safePath(st.r), 'Discord 已綁定，正在返回…'));
     } catch (e) {
       // 例外訊息裡可能帶有供應商回應的原文,只記到 log,不吐回瀏覽器

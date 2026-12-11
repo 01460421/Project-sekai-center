@@ -37,6 +37,8 @@ export class FileStore extends MemoryStore {
   user(gid, uid) { const u = super.user(gid, uid); this.touch(); return u; }
   guild(gid) { const g = super.guild(gid); this.touch(); return g; }
   global(k, init) { const v = super.global(k, init); this.touch(); return v; }
+  /* 網站管理的清除／復原（removeGuild、restoreGuild、dropTrash）沿用 MemoryStore：快照收在 global['trash-data'][gid]，
+     跟其他資料一起寫進同一個 JSON 檔（重開機也還在）；那幾個方法內部都會呼叫 touch()，這裡不必再覆寫。 */
   /* 排隊寫：延遲寫入與關機時的 close() 可能同時進來，兩邊同時寫同一個 .tmp 再 rename 會互相踩到 */
   save() {
     const run = () => this._write();

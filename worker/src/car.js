@@ -24,6 +24,7 @@ import {
   unlinkQQMember, bumpSessionVer,
 } from './db.js';
 import { QQ_GID, cleanGroupName, groupNames, applyGroupNames, saveGroupName } from './carnames.js';
+import { isBotOwner, validGid, auditStart, auditFinish } from './botadm-core.js';
 
 const MAX_PROXY_BODY = 256 * 1024;
 const PROXY_TIMEOUT = 20000;
@@ -47,7 +48,7 @@ function json(req, env, obj, status) {
 /* 跨站請求一律擋。Sec-Fetch-Site 由瀏覽器填、網頁改不了：
    same-origin／same-site（主站 fetch 過來）與 none（使用者自己打網址）放行,cross-site 擋掉。
    有 Origin 的話它也必須是本站（或 Worker 自己）。 */
-function crossSite(req, env, url) {
+export function crossSite(req, env, url) {
   const sfs = (req.headers.get('Sec-Fetch-Site') || '').toLowerCase();
   if (sfs && sfs !== 'same-origin' && sfs !== 'same-site' && sfs !== 'none') return true;
   const o = req.headers.get('Origin');
@@ -87,6 +88,166 @@ function badUpstream(st) {
   return { error: 'bot_bad_response', message: '車隊機器人回應格式不正確', upstream: s };
 }
 
+/* ---------- 機器人擁有者（ident 的 own:1）與 as=<gid> 模式（機器人管理，設計 1.4／2.3） ----------
+   own:1 等於叫菜根「這個人是機器人擁有者」，所以只能在三個條件同時成立時加：
+     1. isBotOwner()（已核准的站台管理員，且在 BOT_OWNER_UIDS 名單內〔有設的話〕）—— 擁有者只在 botadm-core 決定一次；
+     2. 變數 CAIBOT_OWNER 正好是字串 "1"（菜根更新、釘好 CAIBOT_OWNER_UIDS 之後才打開）；
+     3. 這次呼叫明確要求：botadmin.js 走 carCall(..., {own:true})，或一般代理請求帶了 as=<gid>。
+   一般的車隊頁請求（就算是站台管理員發的）一律不帶 own —— 站台管理員平常逛車隊頁不該順便擁有擁有者權限。
+   CAIBOT_OWNER 不是 "1" 時，送出的 ident 跟加這段之前逐位元組相同（own 這個鍵根本不會出現）。
+   own 一定放在 ident 的最後一個鍵：前面的鍵順序照合約不動，機器人端對照除錯時才不會亂。 */
+export function carOwnerOn(env, user) {
+  return !!env && env.CAIBOT_OWNER === '1' && isBotOwner(env, user);
+}
+const ownIdent = ident => ({ ...ident, own: 1 });
+/* /owner* 是擁有者專用的 API：一般代理一律不轉（大小寫都擋，機器人那邊的路由比對可能不分大小寫），
+   只有 botadmin.js 檢查過擁有者、寫好稽核之後經 carCall 呼叫。 */
+const isOwnerRest = rest => String(rest || '').toLowerCase().startsWith('/owner');
+
+/* query 自己拆，不用 URLSearchParams 重組：沒有 as 的請求，轉出去的 query 必須跟瀏覽器送來的一字不差（簽章簽的就是它）。
+   鍵與值的 %XX 逐位元組還原（壞掉的 % 保留原樣），as、gid 都是 ASCII，比對結果跟機器人那邊解碼的一樣。 */
+const qSplit = search => (search && search.length > 1 ? search.slice(1).split('&') : []);
+const qDec = s => s.replace(/\+/g, ' ').replace(/%([0-9A-Fa-f]{2})/g, (m, h) => String.fromCharCode(parseInt(h, 16)));
+const qKey = pair => qDec(pair.split('=')[0]);
+const qVal = pair => { const i = pair.indexOf('='); return i < 0 ? '' : qDec(pair.slice(i + 1)); };
+const qJoin = pairs => (pairs.length ? '?' + pairs.join('&') : '');
+const BAD_AS = { error: 'bad_as', message: 'as 參數不正確，或請求裡的伺服器 id 跟 as 不一致' };
+
+/* 處理 query 裡的 as：
+   - 不是「已啟用的擁有者」：把 as 拿掉，其餘照舊（等於沒帶）—— 回 { search, asGid:null }；
+   - 已啟用的擁有者：as 只能有一個、要是合法的 gid；query 裡的 gid 都必須等於它，否則回 { err }。
+     as 本身照樣轉給機器人（合約第 2 點：機器人靠它知道擁有者這次只代管哪一個伺服器）。 */
+function asQuery(search, ownerOn) {
+  const pairs = qSplit(search);
+  if (!pairs.some(p => qKey(p) === 'as')) return { search, asGid: null };
+  if (!ownerOn) return { search: qJoin(pairs.filter(p => qKey(p) !== 'as')), asGid: null };
+  const vals = pairs.filter(p => qKey(p) === 'as').map(qVal);
+  if (vals.length !== 1 || !validGid('caigen', vals[0])) return { err: BAD_AS };
+  const asGid = vals[0];
+  if (pairs.filter(p => qKey(p) === 'gid').map(qVal).some(g => g !== asGid)) return { err: BAD_AS };
+  return { search, asGid };
+}
+/* as 模式下 body 裡頂層的 gid 也必須等於 as；body 不是 JSON 就不轉（看不懂內容就無法確認它只動這個伺服器） */
+function asBodyOk(body, asGid) {
+  if (!body || !body.byteLength) return true;
+  let b;
+  try { b = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body)); } catch (e) { return false; }
+  // target_gid（合約 C2：指定另一隊的頻道）也算目標伺服器：站長在 as 模式只能動那一個伺服器，不能借它寫到別隊
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return true;
+  for (const k of ['gid', 'target_gid']) if (Object.prototype.hasOwnProperty.call(b, k) && String(b[k]) !== asGid) return false;
+  return true;
+}
+
+/* 簽章並送出（代理與 carCall 共用）。標頭全新組：只有簽章、Content-Type（有 body 時）與 Accept。 */
+async function sendSigned(secret, base, { method, pathq, ident, ip, body, ct, timeout }) {
+  const sigH = await bridgeHeaders(secret, { method, pathq, ident: b64urlJson(ident), ip, body });
+  const h = new Headers(sigH);
+  if (ct && body) h.set('Content-Type', ct);
+  h.set('Accept', 'application/json');
+  return fetch(base + pathq, {
+    method, headers: h, body: body && body.byteLength ? body : (body ? new Uint8Array(0) : undefined),
+    redirect: 'manual', signal: AbortSignal.timeout(timeout || PROXY_TIMEOUT),
+  });
+}
+/* 上游回應不能照轉的情況（轉址、非 JSON）→ { obj, status }，上游 body 丟掉不回顯；可以照轉回 null */
+async function upstreamProblem(up, method) {
+  const drop = async () => { try { if (up.body) await up.body.cancel(); } catch (e) {} };
+  if (up.status >= 300 && up.status < 400) { await drop(); return { obj: { error: 'bot_redirect' }, status: 502 }; }
+  const empty = method === 'HEAD' || up.status === 204 || up.status === 205;
+  if (!empty && !JSON_CT.test(up.headers.get('content-type') || '')) {
+    await drop();
+    /* 最常見的情況：機器人還沒更新到驗簽模式,/api/car/me 之類的新路由不存在,aiohttp 回純文字 404。
+       保留狀態碼讓前端判斷,內容換成我們自己的 JSON（不回顯機器人給的任何字）。 */
+    if (up.status === 404) return { obj: { error: 'bot_not_updated', message: '車隊機器人尚未更新或不支援這個功能', upstream: 404 }, status: 404 };
+    return { obj: badUpstream(up.status), status: 502 };
+  }
+  return null;
+}
+
+/* ---------- carCall：Worker 內部（botadmin.js）呼叫菜根 ----------
+   carCall(env, { method, rest, query, user, ip, body, own, contentType, timeout })
+   carCall(env, user, rest, { method, query, ip, body, own, contentType, timeout })   ← 同一支，兩種寫法
+   - rest：'/owner/guilds' 這種，不含 /api；字元規則同代理（p2rest）。
+   - query：'a=1&b=2'／'?a=1'／URLSearchParams／普通物件。
+   - body：null、字串、物件（自動 JSON）、ArrayBuffer／Uint8Array；物件預設 Content-Type application/json。
+   - own:true：只有 carOwnerOn() 成立才會加 own:1；不成立就不送出，直接回錯（不會默默降成一般請求去打 /owner）。
+   回 { status, json, text, from }：
+     from:'bot'    機器人回的 JSON，status／json 原樣（機器人自己的錯誤在 json.error）；
+     from:'worker' Worker 自己產生的結果，json.error 是下面其中之一（同代理）：
+       car_not_configured 503、method_not_allowed 405、bad_path 400、need_login 401、need_identity 403、
+       not_owner 403、bot_not_configured 503（要 own 但 CAIBOT_OWNER 不是 "1"）、bad_as 400、too_large 413、
+       bot_timeout 504、bot_unreachable 502、bot_redirect 502、bot_gateway_error 502（+upstream）、
+       bot_not_updated 404、bot_bad_response 502（+upstream；也包括 2xx 但 JSON 解析失敗）。
+     HEAD／204／205：json null、text ''。GET /car/me 成功時跟代理一樣補上 QQ 群名。
+   不寫稽核、不限流：那是呼叫端（botadmin.js）的責任，必須在呼叫之前做。 */
+export async function carCall(env, a, b, c) {
+  const o = typeof b === 'string' ? { ...(c || {}), user: a, rest: b } : (a || {});
+  const W = (status, obj) => ({ status, json: obj, text: JSON.stringify(obj), from: 'worker' });
+  const method = String(o.method || 'GET').toUpperCase();
+  if (METHODS.indexOf(method) < 0) return W(405, { error: 'method_not_allowed' });
+  const secret = cleanSecret(env.CAIBOT_BRIDGE_SECRET);
+  const base = String(env.CAIBOT_API_BASE || '').replace(/\/+$/, '');
+  if (!secret || !base) return W(503, { error: 'car_not_configured' });
+  const rest = p2rest('/car/api' + String(o.rest || ''));
+  if (rest == null) return W(400, { error: 'bad_path' });
+  const user = o.user;
+  if (!user || !user.id) return W(401, { error: 'need_login' });
+  let own = false;
+  if (o.own) {
+    if (env.CAIBOT_OWNER !== '1') return W(503, { error: 'bot_not_configured', message: '菜根機器人的擁有者功能尚未啟用（CAIBOT_OWNER）' });
+    if (!isBotOwner(env, user)) return W(403, { error: 'not_owner', message: '此功能僅限機器人擁有者' });
+    own = true;
+  }
+  if (!own && isOwnerRest(rest)) return W(403, { error: 'not_owner', message: '此功能僅限機器人擁有者' });
+
+  let q = o.query;
+  if (q == null) q = '';
+  else if (typeof q === 'string') q = q.replace(/^\?/, '');
+  else q = (q instanceof URLSearchParams ? q : new URLSearchParams(Object.entries(q).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)]))).toString();
+  const aq = asQuery(q ? '?' + q : '', own);
+  if (aq.err) return W(400, aq.err);
+
+  const plain = await identityOf(env, user);
+  if (!own && !plain.dc && !plain.qq.length) return W(403, { error: 'need_identity' });
+  const ident = own ? ownIdent(plain) : plain;
+
+  let body = null, ct = o.contentType || null;
+  if (o.body != null && method !== 'GET' && method !== 'HEAD') {
+    if (typeof o.body === 'string') body = new TextEncoder().encode(o.body);
+    else if (o.body instanceof ArrayBuffer) body = new Uint8Array(o.body);
+    else if (ArrayBuffer.isView(o.body)) body = new Uint8Array(o.body.buffer, o.body.byteOffset, o.body.byteLength);
+    else { body = new TextEncoder().encode(JSON.stringify(o.body)); ct = ct || 'application/json'; }
+    if (body.byteLength > MAX_PROXY_BODY) return W(413, { error: 'too_large' });
+    if (aq.asGid && !asBodyOk(body, aq.asGid)) return W(400, BAD_AS);
+  }
+
+  const pathq = '/api' + rest + aq.search;
+  let up;
+  try {
+    up = await sendSigned(secret, base, { method, pathq, ident, ip: o.ip == null ? '' : String(o.ip), body, ct, timeout: o.timeout });
+  } catch (e) {
+    console.error('car call upstream', e && e.message);
+    return W(isTimeout(e) ? 504 : 502, fetchFail(e));
+  }
+  const bad = await upstreamProblem(up, method);
+  if (bad) return W(bad.status, bad.obj);
+  if (method === 'HEAD' || up.status === 204 || up.status === 205) {
+    try { if (up.body) await up.body.cancel(); } catch (e) {}
+    return { status: up.status, json: null, text: '', from: 'bot' };
+  }
+  let txt, d;
+  try { txt = await up.text(); } catch (e) { return W(isTimeout(e) ? 504 : 502, fetchFail(e)); }
+  try { d = JSON.parse(txt); } catch (e) { return W(502, badUpstream(up.status)); }
+  if (method === 'GET' && rest === '/car/me' && up.ok) {
+    try {
+      const names = await groupNames(env.DB, (d && Array.isArray(d.guilds) ? d.guilds : []).map(g => String(g && g.gid)));
+      d = applyGroupNames(d, names);
+      txt = JSON.stringify(d);
+    } catch (e) {}
+  }
+  return { status: up.status, json: d, text: txt, from: 'bot' };
+}
+
 export async function handleCar(req, env, url) {
   const p = url.pathname;
   /* index.js 對 /car/ 沒有包 try：D1 暫時讀不到（查 session、查 QQ 身分、限流計數）或 body 讀到一半斷線時,
@@ -124,16 +285,25 @@ async function proxy(req, env, url) {
 
   const rest = p2rest(url.pathname);
   if (rest == null) return out({ error: 'bad_path' }, 400);
+  // 擁有者 API 不經一般代理（只走 botadmin.js → carCall），簽章之前就擋，連機器人都碰不到
+  if (isOwnerRest(rest)) return out({ error: 'not_owner', message: '此功能僅限機器人擁有者' }, 403);
 
   if (req.method !== 'GET' && req.method !== 'HEAD' && !originIsSite(req, env)) return out({ error: 'bad_origin' }, 403);
   if (crossSite(req, env, url)) return out({ error: 'bad_origin' }, 403);
 
   const user = await currentUser(req, env);
   if (!user) return out({ error: 'need_login' }, 401);
-  const ident = await identityOf(env, user);
-  if (!ident.dc && !ident.qq.length) return out({ error: 'need_identity' }, 403);
+  /* as=<gid>：擁有者代管某個伺服器（車隊頁 carAs）。不是已啟用的擁有者就把 as 拿掉、照一般請求處理；
+     是的話 ident 加 own:1，而且不要求綁 Discord／QQ（擁有者不一定是那個伺服器的成員）。 */
+  const aq = asQuery(url.search, carOwnerOn(env, user));
+  if (aq.err) return out(aq.err, 400);
+  const asGid = aq.asGid;
+  const plain = await identityOf(env, user);
+  // 群名路由是 Worker 自己做的寫入，跟 as 無關：照舊要求身分、用一般 ident 問機器人
+  if ((!asGid || rest === '/car/gname') && !plain.dc && !plain.qq.length) return out({ error: 'need_identity' }, 403);
   // QQ 車隊的群名由 Worker 自己存（QQ 機器人拿不到群名稱），不轉給機器人（carnames.js）
-  if (rest === '/car/gname') return groupNameRoute(req, env, { ident, user, secret, base, out });
+  if (rest === '/car/gname') return groupNameRoute(req, env, { ident: plain, user, secret, base, out });
+  const ident = asGid ? ownIdent(plain) : plain;
 
   let body = null;
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -142,40 +312,45 @@ async function proxy(req, env, url) {
     body = await req.arrayBuffer();
     if (body.byteLength > MAX_PROXY_BODY) return out({ error: 'too_large' }, 413);
   }
+  if (asGid && !asBodyOk(body, asGid)) return out(BAD_AS, 400);
 
-  const pathq = '/api' + rest + url.search;
-  const identStr = b64urlJson(ident);
-  const sigH = await bridgeHeaders(secret, {
-    method: req.method, pathq, ident: identStr, ip: clientIp(req), body,
-  });
-  // 全新的標頭：客戶端的 Cookie、X-Caibot-*、Authorization 一個都不帶過去
-  const h = new Headers(sigH);
-  const ct = req.headers.get('Content-Type');
-  if (ct && body) h.set('Content-Type', ct);
-  h.set('Accept', 'application/json');
+  /* as 模式的寫入：先寫稽核（started）再送；稽核寫不進去就整個不送（設計 0「先寫再做」）。
+     讀取（GET／HEAD）不記，免得車隊頁每次輪詢都留一列。 */
+  let auditId = null;
+  const fin = async (status, error) => { if (auditId) await auditFinish(env.DB, auditId, { status, error }); };
+  if (asGid && req.method !== 'GET' && req.method !== 'HEAD') {
+    try {
+      auditId = await auditStart(env.DB, {
+        user_id: user.id, user_name: user.name, dc_id: user.discord_id, as_role: 'owner', bot: 'caigen', gid: asGid,
+        action: 'car', key: req.method + ' ' + rest,
+        after: body && body.byteLength ? new TextDecoder().decode(body) : undefined, ip: clientIp(req),
+      });
+    } catch (e) {
+      console.error('car as audit', e && e.message);
+      return out({ error: 'audit_failed', message: '操作紀錄寫不進去，這次沒有送出，請稍後再試' }, 500);
+    }
+  }
 
+  const pathq = '/api' + rest + aq.search;
+  // 全新的標頭：客戶端的 Cookie、X-Caibot-*、Authorization 一個都不帶過去（sendSigned 只放簽章與 Content-Type）
   let up;
   try {
-    up = await fetch(base + pathq, {
-      method: req.method, headers: h, body: body && body.byteLength ? body : (body ? new Uint8Array(0) : undefined),
-      redirect: 'manual', signal: AbortSignal.timeout(PROXY_TIMEOUT),
-    });
+    up = await sendSigned(secret, base, { method: req.method, pathq, ident, ip: clientIp(req), body, ct: req.headers.get('Content-Type') });
   } catch (e) {
     console.error('car proxy upstream', e && e.message);
+    // 逾時：機器人可能已經做了，結果不確定；連不上：確定沒送到
+    await fin(isTimeout(e) ? 'unknown' : 'fail', fetchFail(e).error);
     return out(fetchFail(e), isTimeout(e) ? 504 : 502);
   }
   // 機器人的回應原樣回給前端（狀態碼＋JSON body）,但不讓它的 Set-Cookie／轉址／非 JSON 內容穿過來
-  const drop = async () => { try { if (up.body) await up.body.cancel(); } catch (e) {} };
-  if (up.status >= 300 && up.status < 400) { await drop(); return out({ error: 'bot_redirect' }, 502); }
-  const uct = up.headers.get('content-type') || '';
-  const empty = req.method === 'HEAD' || up.status === 204 || up.status === 205;
-  if (!empty && !JSON_CT.test(uct)) {
-    await drop();
-    /* 最常見的情況：機器人還沒更新到驗簽模式,/api/car/me 之類的新路由不存在,aiohttp 回純文字 404。
-       保留狀態碼讓前端判斷,內容換成我們自己的 JSON（不回顯機器人給的任何字）。 */
-    if (up.status === 404) return out({ error: 'bot_not_updated', message: '車隊機器人尚未更新或不支援這個功能', upstream: 404 }, 404);
-    return out(badUpstream(up.status), 502);
+  const bad = await upstreamProblem(up, req.method);
+  if (bad) {
+    // 純文字 404＝機器人沒有這條路由，確定沒做；其他（轉址、通道錯誤頁）不知道機器人有沒有收到
+    await fin(bad.status === 404 ? 'fail' : 'unknown', bad.obj.error);
+    return out(bad.obj, bad.status);
   }
+  const empty = req.method === 'HEAD' || up.status === 204 || up.status === 205;
+  await fin(up.status < 400 ? 'ok' : 'fail', up.status < 400 ? null : 'http ' + up.status);
   const rh = new Headers(corsHeaders(req, env));
   for (const [k, v] of Object.entries(HARDEN)) rh.set(k, v);
   rh.set('content-type', 'application/json; charset=utf-8');

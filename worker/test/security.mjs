@@ -76,6 +76,10 @@ function fakeBot(path, headers) {
   return { status: 200, ct: 'application/json', body: JSON.stringify({ path, hdrs: headers }) };
 }
 let discordMe = null, googleProf = null;
+/* /users/@me/guilds 的假回應（機器人管理快照，W1）：陣列／物件原樣回 JSON；'throw' → 連線失敗；
+   {status, body} → 指定狀態碼。guildsSeen 記下每次請求帶的 Authorization。 */
+let discordGuilds = [];
+const guildsSeen = [];
 const env = {
   DB, SESSION_SECRET: 'h-secret', CAIBOT_BRIDGE_SECRET: SECRET, CAIBOT_API_BASE: 'https://bot.test',
   DISCORD_CLIENT_ID: 'c', DISCORD_CLIENT_SECRET: 's', GOOGLE_CLIENT_ID: 'gc', GOOGLE_CLIENT_SECRET: 'gs',
@@ -88,6 +92,13 @@ if (!HTTP) {
   globalThis.fetch = async (u, init) => {
     const s = String(u instanceof Request ? u.url : u);
     if (s.startsWith('https://discord.com/api/oauth2/token')) return new Response(JSON.stringify({ access_token: 'AT' }), { headers: { 'content-type': 'application/json' } });
+    // 必須放在下面 users/@me 的前綴比對之前，否則會被當成 @me 回應
+    if (s.startsWith('https://discord.com/api/users/@me/guilds')) {
+      guildsSeen.push(new Headers(init && init.headers).get('authorization'));
+      if (discordGuilds === 'throw') throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+      if (discordGuilds && discordGuilds.status) return new Response(JSON.stringify(discordGuilds.body || {}), { status: discordGuilds.status });
+      return new Response(JSON.stringify(discordGuilds), { headers: { 'content-type': 'application/json' } });
+    }
     if (s.startsWith('https://discord.com/api/users/@me')) return new Response(JSON.stringify(discordMe));
     if (s.startsWith('https://oauth2.googleapis.com/token')) {
       const pl = Buffer.from(JSON.stringify(googleProf)).toString('base64url');
@@ -316,6 +327,84 @@ else {
     const r4 = await worker.fetch(new Request(W + '/auth/' + prov + '/callback?code=OK&state=' + encodeURIComponent(state), { headers: { Cookie: 'oauth_n=' } }), env);
     ok(prov + '：同一個 state 不能重用', r4.status === 400);
   }
+}
+
+section('C2. Discord OAuth：「我管理的伺服器」快照（botadm-snap.js）');
+if (HTTP) console.log('  (http 模式略過)');
+else {
+  reset();
+  sq.exec("DELETE FROM ops_state WHERE key LIKE 'dcg:%'");
+  const t = Math.floor(Date.now() / 1000);
+  sq.exec(`INSERT INTO users (id,google_sub,email,name,picture,discord_id,discord_name,is_admin,status,created_at,updated_at) VALUES
+    ('u-snap','gsub-snap','s@x','快照','',NULL,NULL,0,'approved',${t},${t})`);
+  const snapRow = uid => q1('SELECT val FROM ops_state WHERE key=?', 'dcg:' + uid);
+  const snapOf = uid => { const r = snapRow(uid); return r ? JSON.parse(r.val) : null; };
+  /* 跑一次 /auth/discord → callback；cookie 有值就是綁定模式 */
+  async function dcFlow(me, guilds, cookie) {
+    discordMe = me; discordGuilds = guilds;
+    const r1 = await worker.fetch(new Request(W + '/auth/discord?r=/app.html?page=account', { headers: cookie ? { Cookie: cookie } : {}, redirect: 'manual' }), env);
+    const state = new URL(r1.headers.get('location')).searchParams.get('state');
+    const jar = setCookies(r1).find(c => c.startsWith('oauth_n=')).split(';')[0];
+    const t0 = Date.now();
+    const r = await worker.fetch(new Request(W + '/auth/discord/callback?code=OK&state=' + encodeURIComponent(state), { headers: { Cookie: jar + (cookie ? '; ' + cookie : '') } }), env);
+    return { r, ms: Date.now() - t0, body: await r.text() };
+  }
+  const G = n => String(100000000000000000n + BigInt(n));
+  const big = (2n ** 60n + 0x20n).toString();      // Number 會吃掉低位 → 一定要用 BigInt 才判斷得出 MANAGE_GUILD
+  const bigNo = (2n ** 60n + 0x100n).toString();
+  const list = [
+    { id: G(1), owner: true, permissions: '0' },
+    { id: G(2), owner: false, permissions: '32' },          // MANAGE_GUILD
+    { id: G(3), owner: false, permissions: '8' },           // ADMINISTRATOR
+    { id: G(4), owner: false, permissions: '2048' },        // 只能發訊息
+    { id: G(5), owner: false, permissions: big },
+    { id: G(6), owner: false, permissions: bigNo },
+    { id: G(7), owner: false, permissions: 'abc' },         // 格式壞掉：略過那一筆，不中斷
+    { id: 'not-an-id', owner: true, permissions: '8' },
+    null,
+  ];
+  const l1 = await dcFlow({ id: '900000000000000001', username: 'snapper' }, list);
+  const uid = (q1("SELECT id FROM users WHERE discord_id='900000000000000001'") || {}).id;
+  ok('登入模式：照常登入', l1.r.status === 200 && !!sessionOf(l1.r) && !!uid, l1.r.status);
+  ok('guilds 請求帶使用者 token', guildsSeen.at(-1) === 'Bearer AT', guildsSeen.at(-1));
+  const s1 = snapOf(uid);
+  ok('快照存了 dc 與時間', !!s1 && s1.dc === '900000000000000001' && Math.abs(s1.at - t) < 60, s1);
+  ok('只留擁有者或 0x28（BigInt 判斷大數）', !!s1 && s1.g.join(',') === [G(1), G(2), G(3), G(5)].join(','), s1 && s1.g);
+  ok('快照只有 dc/at/g，沒有 token', !!s1 && Object.keys(s1).sort().join(',') === 'at,dc,g' && !/AT"|access_token|Bearer/.test(snapRow(uid).val), snapRow(uid));
+  ok('users 表也沒存 token', !qa('SELECT * FROM users').some(r => Object.values(r).some(v => v === 'AT')));
+
+  const many = Array.from({ length: 250 }, (_, i) => ({ id: G(1000 + i), owner: true, permissions: '0' }));
+  await dcFlow({ id: '900000000000000001', username: 'snapper' }, many);
+  ok('最多 200 筆', snapOf(uid).g.length === 200 && snapOf(uid).g[0] === G(1000), snapOf(uid).g.length);
+
+  await dcFlow({ id: '900000000000000001', username: 'snapper' }, list);
+  const l2 = await dcFlow({ id: '900000000000000001', username: 'snapper' }, { message: '401: Unauthorized', code: 0 });
+  ok('非陣列回應：照常登入', l2.r.status === 200 && !!sessionOf(l2.r), l2.r.status);
+  ok('非陣列回應：同一個 dc 的舊快照保留', (snapOf(uid) || {}).g?.length === 4, snapOf(uid));
+  const l3 = await dcFlow({ id: '900000000000000001', username: 'snapper' }, 'throw');
+  ok('guilds 逾時／連不上：照常登入、快照保留', l3.r.status === 200 && !!sessionOf(l3.r) && (snapOf(uid) || {}).dc === '900000000000000001', l3.r.status);
+  const l4 = await dcFlow({ id: '900000000000000001', username: 'snapper' }, { status: 429, body: { retry_after: 1 } });
+  ok('guilds 429：照常登入、快照保留', l4.r.status === 200 && (snapOf(uid) || {}).g?.length === 4, l4.r.status);
+
+  /* 綁定模式：Google 帳號綁 Discord A → 快照；換綁 Discord B 且拿不到清單 → A 的快照刪掉 */
+  const ck = 'sekai_session=' + await signToken('h-secret', { u: 'u-snap', v: 0, e: t + 3600 });
+  const k1 = await dcFlow({ id: '900000000000000002', username: 'linkA' }, [{ id: G(11), owner: false, permissions: '40' }], ck);
+  ok('綁定模式：綁定成功並寫快照', k1.r.status === 200 && /已綁定/.test(k1.body) && (snapOf('u-snap') || {}).dc === '900000000000000002' && snapOf('u-snap').g.join() === G(11), snapOf('u-snap'));
+  const k2 = await dcFlow({ id: '900000000000000002', username: 'linkA' }, 'throw', ck);
+  ok('綁定模式：同一個 Discord 拿不到清單 → 保留', k2.r.status === 200 && (snapOf('u-snap') || {}).dc === '900000000000000002');
+  const k3 = await dcFlow({ id: '900000000000000003', username: 'linkB' }, { status: 500 }, ck);
+  ok('換綁另一個 Discord 且拿不到清單 → 舊快照刪除、綁定照常', k3.r.status === 200 && /已綁定/.test(k3.body) && snapOf('u-snap') === null
+    && (q1("SELECT discord_id FROM users WHERE id='u-snap'") || {}).discord_id === '900000000000000003', snapOf('u-snap'));
+  const k4 = await dcFlow({ id: '900000000000000003', username: 'linkB' }, [{ id: G(12), owner: true }], ck);
+  ok('換綁後拿得到清單 → 新 dc 的快照', (snapOf('u-snap') || {}).dc === '900000000000000003' && snapOf('u-snap').g.join() === G(12), snapOf('u-snap'));
+  /* 被別的帳號綁走時不寫快照 */
+  const k5 = await dcFlow({ id: '900000000000000001', username: 'snapper' }, [{ id: G(13), owner: true }], ck);
+  ok('Discord 已被別人綁走 → 不動這個帳號的快照', /discord_taken|另一個網站帳號/.test(k5.body) && snapOf('u-snap').g.join() === G(12), snapOf('u-snap'));
+  ok('…也不動對方的快照', snapOf(uid).g.length === 4, snapOf(uid));
+
+  const ul = await send('POST', '/api/discord/unlink', { cookie: ck, body: {} });
+  ok('解綁 Discord → 快照刪除', ul.status === 200 && snapOf('u-snap') === null, ul.status, ul.j);
+  discordGuilds = [];
 }
 
 section('D. 帳號名鎖定：別人打錯密碼不會讓本人登不進去');

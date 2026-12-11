@@ -39,7 +39,15 @@ const cases = [
   { name: 'bot_to_worker_qqbind', method: 'POST', path_and_query: '/car/qqbind',
     ts: 1758240003, nonce: 'a1b2c3d4e5f60718293a4b5c6d7e8f90', identity: null, ip: 'bot',
     body: '{"code":"042917","g":"C0FFEE00GROUPOPENID","m":"ABCDEF0123MEMBEROPENID","name":"测试成员"}' },
+  /* 機器人擁有者（機器人管理，設計 1.4）：ident 多一個 own:1，固定放在最後一個鍵；其餘鍵與順序跟一般身分相同。
+     只加在最後面，上面幾組舊向量一個字都不變。 */
+  { name: 'worker_to_bot_owner_own1', method: 'POST', path_and_query: '/api/owner/guild',
+    ts: 1758240004, nonce: '5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a', identity: { ...identity, own: 1 }, ip: '203.0.113.7',
+    body: '{"action":"leave","gid":"123456789012345678","confirm":"345678","op_id":"op-0001"}' },
 ];
+// own 必須是最後一個鍵（合約：機器人端不認得的鍵要忽略；放最後，舊鍵的位置不受影響）
+check('own vector key order', JSON.stringify(cases[cases.length - 1].identity),
+  JSON.stringify(identity).slice(0, -1) + ',"own":1}');
 
 const vectors = [];
 for (const c of cases) {

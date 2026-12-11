@@ -307,3 +307,39 @@ OAuth（Google／Discord）發起時種 `oauth_n` cookie（只在 Worker 網域�
 安全回歸測試（審查的重現步驟）：`node worker/test/security.mjs`（Node 22.5+，D1 用 node:sqlite 模擬）；
 也可以打本機 `wrangler dev --local`：`node worker/test/security.mjs --http http://localhost:8801 <本機 D1 sqlite 檔>`
 （dev 要帶 `--var CAIBOT_BRIDGE_SECRET:test-secret --var CAIBOT_API_BASE:http://127.0.0.1:8802`）。
+
+## 2026-12 遷移：機器人管理（我的帳號 → 機器人管理，`/api/botadmin/*`）
+
+站台擁有者可以看兩個機器人（SEKAI 伺服器機器人 `sekai`＝本 repo 的 `bot/`、菜根機器人 `caigen`）所在的全部伺服器、
+改機器人狀態、離開／清除／封鎖伺服器；伺服器管理員只能管自己的伺服器（由機器人依 Discord 權限判斷，站台不自己認定）。
+
+1. 遷移（可重跑）：
+   ```
+   npx wrangler d1 execute pjsk-users --remote --file=sql/021_bot_audit.sql
+   ```
+   新增 `bot_audit`（稽核紀錄：誰、以什麼身分、對哪個機器人／伺服器、改了什麼、前後值、理由、IP〔IPv6 只存 /64〕、結果）。
+   **沒跑也不會壞**：Worker 第一次用到時會自己 `CREATE TABLE IF NOT EXISTS`（`src/botadm-core.js` 的 `ensureBotAudit`），
+   後台「系統健康」也不會把它當成缺 migration（`MIGRATIONS` 標 `auto`）。每一個寫入動作都先寫一列 `started` 才去呼叫機器人，
+   之後改成 `ok`／`fail`／`unknown`（逾時、不知道機器人做了沒）；這一列寫不進去就整個操作不做（回 500 `audit_failed`）。
+   超過 400 天的列由 Worker 寫入時順手清掉。刻意不用 `admin_log`：那張的每一列都會被 AI 每日額度與費用報表算進去。
+2. 設定（站台 Worker）：
+
+| 名稱 | 種類 | 說明 |
+|---|---|---|
+| `BOT_ADMIN_SECRET` | 機密（`npx wrangler secret put BOT_ADMIN_SECRET`），至少 32 字元，建議 `openssl rand -hex 32` | 簽 `/admin/<op>` 請求；機器人 Worker（`pjsk-bot`）要設同一個值。**只放 Cloudflare 機密，不要加進後台「金鑰」頁（`SECRET_NAMES`）**——那裡的值存在 D1。沒設＝`sekai` 回 503 `bot_not_configured` |
+| `BOT_API_BASE` | var | 機器人 Worker 的網址（例如 `https://pjsk-bot.<帳號>.workers.dev`），沒有 service binding 時用 |
+| `SEKAI_BOT` | service binding（`[[services]] binding="SEKAI_BOT" service="pjsk-bot"`，預設註解掉） | 兩個 Worker 在同一個 Cloudflare 帳號時優先用它，不走公開網路 |
+| `BOT_OWNER_UIDS` | var，選填 | 站上使用者 id，逗號或空白分隔。沒設＝所有「已核准」的站台管理員（`is_admin=1`）都算機器人擁有者；任何管理員都能把別人設成管理員，所以設定好之後建議把名單釘住 |
+| `CAIBOT_OWNER` | var，預設 `"0"` | 菜根機器人更新、`CAIBOT_OWNER_UIDS` 也設好之後才改成 `"1"`；在那之前送給菜根的身分與現在逐位元組相同 |
+
+   機器人 Worker 那邊的設定（`BOT_ADMIN_SECRET`、`ADMIN_GUILD_DESTRUCTIVE`、`BOT_OWNER_UIDS`）見 `bot/README.md`。
+   緊急關閉：刪掉機器人 Worker 的 `BOT_ADMIN_SECRET`（`/admin/*` 回 503），並把 `CAIBOT_OWNER` 設回 `"0"`。
+3. 簽章（站台 → 機器人 Worker，`POST /admin/<op>`；格式只在 `botadm-core.js` 的 `adminSignString()` 組）：
+   ```
+   Authorization: SekaiAdmin ts=<unix 毫秒>,nonce=<32 hex>,sig=<64 hex>
+   sig = HMAC-SHA256-hex(BOT_ADMIN_SECRET, "sekai-admin-v1\nPOST\n/admin/<op>\n<ts>\n<nonce>\n<sha256hex(原始 body)>")
+   ```
+   操作者（actor）在被簽的 body 裡。時間差上限 60 秒。測試向量見 `worker/test/botadm_core.mjs`（機器人端測試用同一組）。
+4. 限流（沿用 `login_fail` 表，kind 不會被登入成功清掉）：`baw` 每人 10 分鐘 60 次寫入；`bad` 每人每小時 10 次危險動作 → 429 `too_many`。
+
+測試：`node worker/test/botadm_core.mjs`（擁有者判斷、簽章向量、限流、稽核表自動建立／先寫再做／只轉一次／列表範圍／清舊列）。

@@ -2,6 +2,8 @@
    時間統一用「秒」（Date.now()/1000），因為 D1 存整數比存毫秒省事，
    而且這些欄位的精度需求都在分鐘等級。 */
 
+import { dropSnap } from './botadm-snap.js';
+
 export const now = () => Math.floor(Date.now() / 1000);
 export const newId = () => crypto.randomUUID();
 
@@ -51,8 +53,13 @@ export async function bumpSessionVer(db, userId) {
 
 /* Discord 綁定改用 linkDiscordSafe（見檔尾）：舊版會把別人身上的同一個 discord_id 清成 NULL,
    在可以只靠 Discord 登入之後,那會製造登不進去的孤兒帳號。 */
-export const unlinkDiscord = (db, userId) =>
-  run(db, 'UPDATE users SET discord_id=NULL, discord_name=NULL, updated_at=? WHERE id=?', now(), userId);
+/* 解綁時一併刪掉「我管理的伺服器」快照（botadm-snap.js）。快照刪不掉也不擋解綁：
+   讀的一方在快照的 dc 跟 users.discord_id 對不上時本來就會忽略它。 */
+export async function unlinkDiscord(db, userId) {
+  const r = await run(db, 'UPDATE users SET discord_id=NULL, discord_name=NULL, updated_at=? WHERE id=?', now(), userId);
+  try { await dropSnap(db, userId); } catch (e) { console.error('drop discord snapshot failed', e && e.message); }
+  return r;
+}
 
 export const listUsers = (db, status) => status
   ? all(db, 'SELECT * FROM users WHERE status=? ORDER BY created_at DESC LIMIT 200', status)

@@ -1079,7 +1079,7 @@ class Component extends DCLogic {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); this.openCmd(); return; }
       if (e.key === 'Escape') this._closeAll();
       if (e.key === 'Tab') {   // 圖鑑詳情彈窗開著時 Tab 只在彈窗裡循環，不跑到背後的列表
-        const dlg = document.getElementById('dbPickDlg') || document.getElementById('colPickDlg') || document.getElementById('songDlg') || document.getElementById('guideDlg');
+        const dlg = document.getElementById('dbPickDlg') || document.getElementById('colPickDlg') || document.getElementById('songDlg') || document.getElementById('guideDlg') || document.getElementById('carGuideCard');   // 車隊頁的設定引導也一樣
         if (dlg) {
           const f = Array.from(dlg.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])')).filter(x => x.offsetParent !== null);
           if (f.length) { const i = f.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === f.length - 1 || i < 0) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } }
@@ -1376,7 +1376,7 @@ class Component extends DCLogic {
     if (this.state.hpOpen && typeof this.hpToggle === 'function') { this.hpToggle(false); return; }   // Esc 先關客服視窗，其他開著的東西下一次再關
     if (this.state.srvMenu) this.setState({ srvMenu: false });
     if (this.state.carGuide && typeof this.carGuideClose === 'function') this.carGuideClose(false);   // 要走 carGuideClose：它還會拆監聽、擋掉還在飛的量測
-    this.setState({ cmdk: false, sheet: false, dbPick: null, colPick: null, clPick: null, smPick: null, kbHelp: false, detail: null, deckPid: null, gachaGid: null, songId: null, homeCfg: false, guide: null, carPop: null, carTagMgr: false });
+    this.setState({ cmdk: false, sheet: false, dbPick: null, colPick: null, clPick: null, smPick: null, kbHelp: false, detail: null, deckPid: null, gachaGid: null, songId: null, homeCfg: false, guide: null, carPop: null, carTagMgr: false, carGuildOpen: false });   // 車隊頁的「切換車隊」清單也跟著 Esc 收起來
   }
   /* 手機手勢：底部抽屜下滑關閉、左右滑切上下一筆；排行榜頁頂端下拉重新載入；螢幕鍵盤打開時收起 Dock。
      全部掛在 document 上一次，靠 e.target 判斷落在哪裡，不用逐個元素綁。 */
@@ -2181,6 +2181,51 @@ class Component extends DCLogic {
     const u = !!this._undoNext; this._undoNext = false; if (!u) this._undoFn = null;
     this.setState({ toast: msg, toastUndo: u, plToast: this.state.playerOn ? msg : '' });
     clearTimeout(this._toastT); this._toastT = setTimeout(() => { this._undoFn = null; this.setState({ toast: '', toastUndo: false, plToast: '' }); }, ms || 1800);
+  }
+  /* 車隊頁：把班表上某個時段捲到畫面中間並閃兩下（h＝'20:00'、d＝日期；sel＝改找這個選擇器）。
+     班表是切完分頁／日期之後才抓、才畫的，所以等一下再找；找不到（看板沒有那一格、時段不見了）就捲到班表卡片頂端。 */
+  _carGoRow(h, d, sel) {
+    let n = 0;
+    const go = () => {
+      const c = document.querySelector(sel || '.car-seat[data-h="' + h + '"][data-d="' + d + '"]'), el = c && c.closest('.car-row,.car-col');
+      if (!el && ++n < 12) { setTimeout(go, 200); return; }
+      const t = el || document.querySelector('[data-car-guide="day"]'); if (!t) return;
+      t.scrollIntoView({ block: el ? 'center' : 'start', behavior: 'smooth' });
+      if (el) { el.classList.add('car-flash'); setTimeout(() => el.classList.remove('car-flash'), 3400); }
+    };
+    setTimeout(go, 250);
+  }
+  /* 車隊頁：班表開著時每分鐘自己更新一次（別的管理員改的、Discord 報的班以前要按重新整理才看得到），切回分頁時也更新一次。
+     彈窗開著、引導中、正在拖、正在送出、游標在輸入框裡都不更新（重畫會打斷操作）；剛更新過（9 秒內）不重抓；離開班表分頁就自己停。
+     放在這裡而不是 js/car.js：car.min.js 的大小預算已經到頂。 */
+  _carPollOn() {
+    if (!this._carPollT) this._carPollT = setInterval(() => this._carPoll(), 60000);
+    if (!this._carVis) document.addEventListener('visibilitychange', this._carVis = () => this._carPollT && this._carPoll());
+  }
+  _carPoll() {
+    const s = this.state, a = document.activeElement;
+    if (s.page !== 'car' || s.carTab !== 'sched') { clearInterval(this._carPollT); this._carPollT = 0; return; }
+    if (document.hidden || s.carPop || s.carTagMgr || s.carGuide || s.carAPick || this._carDrag || this._carActBusy || this._carABusy
+      || Date.now() - s.carStAt < 9000 || (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) return;
+    this.carLoadStates(this.carNo());
+  }
+  /* 車隊頁：座位／跑者／標記彈窗打開後，游標直接放進第一個要用的欄位（以前停在 ✕ 上，每次排人都要多點一下）。
+     只在有滑鼠的裝置做：觸控裝置聚焦輸入框會跳出鍵盤，把座位旁邊的彈窗蓋住。彈窗模板是打開才載的，所以等一下再找。 */
+  _carPopFocus() {
+    if (!matchMedia('(hover:hover)').matches) return;
+    setTimeout(() => { const q = x => document.querySelector('.car-pop ' + x), f = q('input.car-in:not([type=date])') || q('button.car-tag[data-id]') || q('.car-mini.pri'); if (f) f.focus(); }, 150);
+  }
+  /* 車隊頁：座位彈窗的操作做完，焦點還給那個座位（以前掉回 <body>，鍵盤要從頁首重新走）。
+     班表重抓、重畫後原本那顆按鈕已經換掉，所以照時段／座位重新找；my＝成員剛報完班，焦點放到「我已報班」那行字，不放在原地變成「取消報班」的按鈕上。 */
+  _carBack(pr, my) {
+    const p = this.state.carPop; if (!p) return;
+    Promise.resolve(pr).then(() => setTimeout(() => {
+      if (this.state.carPop) return;
+      const a = document.activeElement, q = '[data-h="' + p.hour + '"][data-d="' + p.date + '"]';
+      if (!my && a && a !== document.body) return;
+      const el = my ? document.querySelector('.car-my[data-my="' + p.hour + '"]') : document.querySelector(q + '[data-pos="' + p.pos + '"]:is(.car-name,.car-empty),' + q + '[data-pos="' + p.pos + '"] :is(.car-name,.car-empty)');
+      if (el) try { el.focus({ preventScroll: true }); } catch (e) {}
+    }, 700));
   }
   /* 帶「復原」按鈕的提示（移除收藏這類沒有確認的操作用），5 秒內按都能救回來 */
   _toastUndo(msg, fn, ms) { this._undoFn = fn; this._undoNext = true; this._toast(msg, ms || 5000); }
@@ -3927,7 +3972,7 @@ class Component extends DCLogic {
   loadCar() {
     if (this._carMod === true) return Promise.resolve(true);
     if (this._carMod) return this._carMod;
-    this._carMod = import('./js/car.min.js?v=cb2b391f1c').then(m => { Object.assign(this, m.carMembers.call(this)); this._carMod = true; this.setState({ carMod: true, carModErr: '' }); return true; })
+    this._carMod = import('./js/car.min.js?v=1254594d4c').then(m => { Object.assign(this, m.carMembers.call(this)); this._carMod = true; this.setState({ carMod: true, carModErr: '' }); return true; })
       .catch(() => { this._carMod = null; this.setState({ carModErr: '車隊程式載入失敗，請檢查網路後按「重試」。' }); return false; });
     return this._carMod;
   }
@@ -8679,7 +8724,7 @@ class Component extends DCLogic {
   URL_KEYS = { calc: ['ctab'], analysis: ['anaTab'], rank: ['rankTab'], collect: ['colTab', 'cq', 'colChar'], songs: ['sq', 'su', 'sv', 'ssort', 'songView', 'sdf', 'slv0', 'slv1', 'sc0', 'sc1', 'songId'], gacha: ['gq', 'gt'], recap: ['recapEv', 'recapTier'], accuracy: ['accTau'],
     cards: ['dbq', 'cdUnit', 'cdChar', 'cdAttr', 'cdRar', 'cdSup', 'cdSort', 'cdFut'], chars: ['dbq'], fixtures: ['dbq', 'fixGenre', 'fixSub', 'fixChar', 'fixAttr', 'fixSort'], costumes: ['dbq', 'cosPart', 'cosSrc', 'cosRar', 'cosSex', 'cosChar', 'cosSort', 'cosFut', 'cosImgOk'], exchanges: ['dbq', 'exCat', 'exStat'], mstalk: ['dbq', 'mstView', 'mstUnit', 'mstChar', 'mstStat', 'mstKind', 'mstOwnF'], materials: ['dbq', 'matType'], comics: ['dbq'],
     ost: ['dbq', 'ostCat', 'ostUnit'], karaoke: ['krSong'], chartsim: ['csSong', 'csDiff'], lives: ['dbq', 'liveType', 'liveStat'], news: ['dbq', 'newsTag', 'newsStat'], story: ['stTab', 'stEvent', 'stChar', 'stArea', 'dbq', 'stEp', 'stL', 'stTk', 'stLU', 'stLO', 'stEU', 'stEO', 'stLM'], stickers: ['stkChar', 'stkq'],
-    guesswho: ['qzDiff', 'qzTime'], guessjacket: ['qzDiff', 'qzOpts', 'qzTime'], car: ['g', 'car', 'carView', 'carTab', 'carStView'],
+    guesswho: ['qzDiff', 'qzTime'], guessjacket: ['qzDiff', 'qzOpts', 'qzTime'], car: ['g', 'car', 'carView', 'carTab', 'carStView', 'carDate'],
     lookup: ['luId'], profile: ['pfId', 'pfVs'], deckpro: ['rs'], teampower: ['tpq'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort', 'clFut', 'clPick'], gachasim: ['gsGid'], wallpaper: ['bzs', 'bzd'], tut: ['tcat'] };
   /* 路徑形式的網址（/songs、/recap?recapEv=183）：正式站一律用；本機 python http.server 只會給 /app.html，
      所以主機名是 localhost／127.0.0.1 且目前在 .html 上時維持 ?page=（重新整理才不會 404）。讀網址兩種都認得。 */
@@ -11437,10 +11482,30 @@ class Component extends DCLogic {
       onCarGNameSave: () => { if (this.carGNameSave) this.carGNameSave(); },
       onCarGNameCancel: () => this.setState({ carGNameOpen: false, carGNameErr: '' }),
       onCarGuildPick: e => { const v = String(e.currentTarget.dataset.v || ''); if (!v || v === String(this.state.g)) { this.setState({ carGuildOpen: false }); return; } this.setState({ g: v, carGuildOpen: false, carStates: {}, carStErr: {}, carSec: {}, carDate: '', carPop: null, carTags: null, carMembers: null, carTagMgr: false }); setTimeout(() => { this.carLoadStates(); this.carLoadSec(this.state.carTab); }, 0); },
-      onCarTab: e => { const v = String(e.currentTarget.dataset.v || 'sched'); this.setState({ carTab: v, carPop: null, carTagMgr: false, carGuildOpen: false }); setTimeout(() => this.carLoadSec(v), 0); },
-      onCarNo: e => { const no = +e.currentTarget.dataset.v; if (!no) return; this.setState({ car: no, carPop: null, carTagMgr: false }); if (!(this.state.carStates || {})[no]) this.carLoadStates(no); this.carLoadTags(no); setTimeout(() => this.carLoadSec(this.state.carTab), 0); },
+      onCarTab: e => { const v = String(e.currentTarget.dataset.v || 'sched'); this.setState({ carTab: v, carPop: null, carTagMgr: false, carGuildOpen: false, carAMsg: '' }); setTimeout(() => this.carLoadSec(v), 0); },
+      onCarNo: e => { const no = +e.currentTarget.dataset.v; if (!no) return; this.setState({ car: no, carPop: null, carTagMgr: false, carAMsg: '' }); if (!(this.state.carStates || {})[no]) this.carLoadStates(no); this.carLoadTags(no); setTimeout(() => this.carLoadSec(this.state.carTab), 0); },
       onCarView: e => this.setState({ carView: e.currentTarget.dataset.v === 'board' ? 'board' : 'table', carPop: null }),
-      onCarDate: e => this.setState({ carDate: e.currentTarget.dataset.v || '', carPop: null }),
+      // 選今天就不記日期（網址才不會每個都帶 carDate）；_carDateSel＝這次進頁自己點過日期，跨日清單（昨天的日期）才不會被 carDayOf 當成過期連結
+      onCarDate: e => { const v = e.currentTarget.dataset.v || '', st = this.carAState && this.carAState(); this._carDateSel = 1; this.setState({ carDate: st && v === st.today ? '' : v, carPop: null, carAMsg: '' }); },
+      // 回到現在：切回今天，把「現在」那一列捲進畫面
+      onCarNow: () => { this.setState({ carDate: '', carPop: null }); this._carGoRow('', '', '.car-now'); },
+      onCarNoteTgl: () => this.setState(st => ({ carNoteOpen: !st.carNoteOpen })),
+      // 手機捷徑列：跳到下面的卡片（排班工具先切到對應的工具），游標放進第一個欄位
+      onCarJump: e => { const v = e.currentTarget.dataset.v, tool = v === 'run' || v === 'proxy'; if (tool) this.setState({ carATool: v });
+        setTimeout(() => { const c = document.querySelector('[data-car-guide="' + (tool ? 'tools' : v) + '"]'); if (!c) return; c.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          const f = c.querySelector(tool ? '.car-in' : 'input.car-in,button'); if (f) f.focus({ preventScroll: true }); }, 80); },
+      // 我的班／我的下一班：切到那一車那一天，捲到那個時段
+      onCarMineGo: e => { const d = e.currentTarget.dataset, no = +d.no, st = this.carAState && this.carAState(); if (!no) return;
+        this._carDateSel = 1; this.setState({ car: no, carTab: 'sched', carDate: st && d.d === st.today ? '' : d.d, carPop: null, carTagMgr: false });
+        if (!(this.state.carStates || {})[no]) this.carLoadStates(no); this._carGoRow(d.h, d.d); },
+      // 時段欄按 Enter＝送出（開班／代報班／我要報班；整段處理的第一顆是清空，不綁）。輸入法選字中、送出中不算
+      onCarARKey: e => { if (e.key !== 'Enter' || e.isComposing || this.state.carABusy || this.state.carActBusy) return; e.preventDefault();
+        const a = e.currentTarget.dataset.act; if (a === 'run') this.carARun('mark'); else if (a === 'proxy') this.carAProxy('add'); else this.carASelf('add'); },
+      carNoteOpen: s.carNoteOpen ? 'true' : 'false', carNoteOpen1: s.carNoteOpen ? '1' : '', carNoteArrow: s.carNoteOpen ? '▴' : '▾',
+      // 手機上收起來的「車隊設定」那一行：寫出目前的模式與跑者自行報跑的狀態（收著也看得到現在是什麼）
+      carGsetTxt: (() => { const st = s.page === 'car' && this.carAState ? this.carAState() : null; return !st ? '' : !st.team_mode ? '私車模式' : typeof st.runner_self_signup !== 'boolean' ? '車隊模式' : st.runner_self_signup ? '車隊模式 · 跑者自行報跑：開' : '車隊模式 · 跑者自行報跑：關'; })(),
+      carAMsg: s.carAMsg || '', carAMsgBad: s.carAMsgBad || '', carActBusyA: s.carActBusy || s.carABusy ? 'true' : 'false',
+      carUpd: s.carStAt ? new Date(s.carStAt).toTimeString().slice(0, 5) : '',
       onCarReload: () => { this.setState({ carPop: null }); this.carLoad(); },
       /* 設定引導（聚光燈逐步導覽；本體在 js/car.js 的 carGuide*） */
       onCarGuideOpen: () => { if (typeof this.carGuideOpen === 'function') this.carGuideOpen(); },
@@ -11455,11 +11520,11 @@ class Component extends DCLogic {
       onCarPopClose: () => this.setState({ carPop: null }),
       onCarPopTag: e => { const d = e.currentTarget.dataset, p = this.state.carPop; if (p) this.setState({ carPop: Object.assign({}, p, { kind: 'tag', ti: +d.i }) }); },
       onCarPopAdd: () => { const p = this.state.carPop; if (p) this.setState({ carPop: Object.assign({}, p, { kind: 'addtag' }), carTagSel: '', carTagScope: 'shift', carTagDetail: '', carTagUntil: '' }); },
-      onCarSign: e => { const d = e.currentTarget.dataset; this.carSign(d.d, d.h, d.act, d.role); },
-      onCarPlace: () => this.carPlace(),
-      onCarPlaceHold: () => this.carPlaceHold(),
-      onCarPickKey: e => { if (e.key === 'Enter') { e.preventDefault(); this.carPlace(); } },
-      onCarClear: () => this.carClearSeat(),
+      onCarSign: e => { const d = e.currentTarget.dataset; this._carBack(this.carSign(d.d, d.h, d.act, d.role), d.act === 'add'); },
+      onCarPlace: () => this._carBack(this.carPlace()),
+      onCarPlaceHold: () => this._carBack(this.carPlaceHold()),
+      onCarPickKey: e => { if (e.key === 'Enter') { e.preventDefault(); this._carBack(this.carPlace()); } },
+      onCarClear: () => this._carBack(this.carClearSeat()),
       onCarTagDel: () => this.carTagDel(),
       onCarTagPut: () => this.carTagPut(),
       onCarTagSel: e => this.setState({ carTagSel: e.currentTarget.dataset.id || '' }),

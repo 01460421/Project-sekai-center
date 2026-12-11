@@ -68,6 +68,42 @@ export class MemoryStore {
     return this.data.global[key];
   }
   touch() { this.dirty = true; }
+
+  /* ---- 網站管理（core/admin.js）用：只讀的查詢不能呼叫 guild()，它會替每個查到的伺服器建立一筆預設紀錄 ---- */
+  peekGuild(gid) { return this.data.guilds[gid] || null; }
+  playerCount(gid) { const pre = `${gid}:`; let n = 0; for (const k of Object.keys(this.data.users)) if (k.startsWith(pre)) n++; return n; }
+  hasGuildData(gid) { return !!this.data.guilds[gid] || this.playerCount(gid) > 0; }
+
+  /* 清除一個伺服器：伺服器紀錄與所有玩家紀錄從資料移走，回傳快照 { guild, users:{uid:rec} }（沒有資料回 null）。
+     trash（預設 true）：快照另外收進回收區，restoreGuild 可在 7 天內放回；false＝直接丟掉（restore 的 force 用）。
+     這裡（記憶體／JSON 檔版）收在 global['trash-data'][gid]；DOStore 覆寫成 t:<gid>:… 鍵，免得一個全域鍵塞下整個伺服器。 */
+  async removeGuild(gid, { trash = true } = {}) {
+    const pre = `${gid}:`;
+    const users = {};
+    for (const k of Object.keys(this.data.users)) if (k.startsWith(pre)) { users[k.slice(pre.length)] = this.data.users[k]; delete this.data.users[k]; }
+    const guild = this.data.guilds[gid] || null;
+    delete this.data.guilds[gid];
+    if (!guild && !Object.keys(users).length) return null;
+    const snap = { guild, users };
+    if (trash) this.global('trash-data', {})[gid] = snap;
+    this.touch();
+    return snap;
+  }
+  /* 回收區裡的快照（沒有回 null）；不標記任何鍵 */
+  async trashSnapshot(gid) { const t = this.data.global['trash-data']; return (t && t[gid]) || null; }
+  /* 丟掉回收區的快照（restore 完成、或超過保留期） */
+  async dropTrash(gid) { const t = this.data.global['trash-data']; if (t && t[gid]) { delete this.global('trash-data')[gid]; this.touch(); } }
+  /* 把快照放回去：經過 guild()／user() 寫入，DOStore／FileStore 會照常標記要寫回的鍵；最後丟掉回收區那份。
+     呼叫前目前的資料要先清掉（admin 的 restore 會檢查 has_data 或用 force 先 removeGuild(…, {trash:false})） */
+  async restoreGuild(gid, snapshot) {
+    const snap = snapshot || await this.trashSnapshot(gid);
+    if (!snap) return false;
+    if (snap.guild) { this.data.guilds[gid] = snap.guild; this.guild(gid); }
+    for (const [uid, rec] of Object.entries(snap.users || {})) { this.data.users[`${gid}:${uid}`] = rec; this.user(gid, uid); }
+    await this.dropTrash(gid);
+    this.touch();
+    return true;
+  }
   async save() { this.dirty = false; }
   async close() {}
 }

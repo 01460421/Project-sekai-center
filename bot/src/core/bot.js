@@ -8,6 +8,9 @@ import { Rng } from './rng.js';
 import { parseCid, todayTW, weekTW } from './ui.js';
 import FEATURES from '../features/index.js';
 
+/* 被站台管理員封鎖的伺服器：所有指令、按鈕、被動事件一律不跑，只回這一句 */
+export const BLOCKED_MSG = '本機器人已停止為這個伺服器提供服務。';
+
 export class Bot {
   constructor({ registry, store, rng, timers, ai, send, log } = {}) {
     this.registry = registry || new Registry();
@@ -23,7 +26,18 @@ export class Bot {
     this.guildCount = 0;
     this.guildCountCapped = false;   // Workers 版用 REST 數伺服器，一頁最多 200 筆；拿滿時為 true，顯示成「200+」
     this.userCount = 0;
+    /* 封鎖名單（global['blocklist'] 的鍵）。每次互動只查這個 Set：讀 store.global() 會把鍵標成「要寫回」，
+       每個互動都多寫一次。介接層載完資料才建 Bot，所以建構時同步一次就好；core/admin.js 封鎖／解除時再更新。 */
+    this.blocked = new Set();
+    this.onBlocked = null;   // 介接層可掛：被封鎖的伺服器又有人用時呼叫 (gid)，Workers 版用來再試一次離開
+    this.syncBlocked();
   }
+  syncBlocked() {
+    const list = this.store && this.store.data && this.store.data.global && this.store.data.global.blocklist;
+    this.blocked = new Set(Object.keys(list || {}));
+  }
+  isBlocked(gid) { return !!gid && gid !== 'dm' && this.blocked.has(String(gid)); }
+  _blockedHit(gid) { if (this.onBlocked) { try { this.onBlocked(String(gid)); } catch (e) { this.log('onBlocked 出錯:', e); } } }
   static defaultRegistry() { return Registry.fromList(FEATURES); }
   static async create(opts = {}) {
     return new Bot({ ...opts, registry: opts.registry || Bot.defaultRegistry() });
@@ -35,6 +49,8 @@ export class Bot {
     const f = this.registry.get(input.name);
     if (!f) return input.io.reply({ content: '找不到這個指令，可能還沒重新註冊。', ephemeral: true });
     const ctx = new Ctx({ ...input, bot: this });
+    // 封鎖檢查一定要在 channelAllowed() 之前：那裡會呼叫 store.guild()，替被封鎖的伺服器建出一筆新紀錄
+    if (this.isBlocked(ctx.guildId)) { this._blockedHit(ctx.guildId); return ctx.reply({ content: BLOCKED_MSG, ephemeral: true }); }
     if (f.guildOnly !== false && ctx.guildId === 'dm') return ctx.reply({ content: '這個功能只能在伺服器裡使用。', ephemeral: true });
     if (f.admin && !ctx.member.admin) return ctx.reply({ content: '需要「管理伺服器」權限。', ephemeral: true });
     if (!f.admin && !this.channelAllowed(ctx.guildId, ctx.channelId)) return ctx.reply({ content: this.channelHint(ctx.guildId), ephemeral: true });
@@ -67,6 +83,7 @@ export class Bot {
     const table = f && (kind === 'button' ? f.buttons : kind === 'select' ? f.selects : f.modals);
     const handler = table && table[action];
     const ctx = new Ctx({ ...input, bot: this, action, data });
+    if (this.isBlocked(ctx.guildId)) { this._blockedHit(ctx.guildId); return ctx.reply({ content: BLOCKED_MSG, ephemeral: true }); }
     if (!handler) return ctx.reply({ content: '這個按鈕已經失效了。', ephemeral: true });
     if (!f.admin && !this.channelAllowed(ctx.guildId, ctx.channelId)) return ctx.reply({ content: this.channelHint(ctx.guildId), ephemeral: true });
     this.stats.components++;
@@ -83,7 +100,7 @@ export class Bot {
 
   async runAutocomplete(input) {
     const f = this.registry.get(input.name);
-    if (!f || !f.autocomplete) return [];
+    if (!f || !f.autocomplete || this.isBlocked(input.guildId)) return [];
     try {
       const ctx = new Ctx({ ...input, bot: this });
       const list = await f.autocomplete(ctx, input.focused);
@@ -98,6 +115,7 @@ export class Bot {
 
   /* ---- 被動事件：功能模組可提供 events.messageCreate / memberJoin / reactionAdd ---- */
   async emit(event, payload) {
+    if (payload && this.isBlocked(payload.guildId)) return;   // 被封鎖的伺服器：經驗值、自動反應、歡迎訊息都不動作
     if (event === 'messageCreate' && payload && payload.guildId && !this.channelAllowed(payload.guildId, payload.channelId)) {
       // 不在固定頻道：經驗值照算，但機器人不說話、不加反應（/chat 的被動回話會自己看 allowed）
       payload.allowed = false; payload.reply = async () => {}; payload.react = async () => {};

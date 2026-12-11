@@ -1,0 +1,310 @@
+<!-- isBotadm 這一頁的模板（機器人管理）。殼層 app.html 在 isBotadm 成立時才抓這個檔；值與 onBa* 處理函式來自 js/pg-botadm.js 的 pgBotadmVals。
+     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），文字一律由模板跳脫。手機與桌機都是「清單 → 伺服器詳情」，詳情有返回鍵。 -->
+<style>
+#baPg :is(.car-btn,.car-mini,.car-seg>button,select,input.car-in,.ba-row){min-height:40px}
+#baPg .ui-sw{min-height:0}#baPg .ui-sw::before{content:"";position:absolute;inset:-7px -2px}
+#baPg .ba-row{display:flex;align-items:center;gap:11px;width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);cursor:pointer;font-family:inherit;text-align:left;min-width:0}
+#baPg .ba-row:hover{border-color:var(--accent)}
+#baPg .ba-ic{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--card-2);color:var(--text-2);font-weight:800;font-size:15px;overflow:hidden}
+#baPg .ba-ic img{width:100%;height:100%;object-fit:cover}
+#baPg .ba-tag{display:inline-block;padding:1px 9px;border-radius:var(--r-pill);background:color-mix(in oklab,var(--accent) 12%,var(--card));color:var(--accent-deep);font-size:11px;font-weight:800}
+#baPg .ba-sel{max-width:100%;min-width:150px;padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;cursor:pointer;font-family:inherit}
+#baPg .ba-h{font-size:14px;font-weight:800;color:var(--ink)}
+#baPg .ba-bad{color:color-mix(in oklab,#ee6644 60%,var(--car-fg))!important;border-color:color-mix(in oklab,#ee6644 40%,var(--border))!important}
+</style>
+<div id="baPg" class="u-a3" style="display:flex;flex-direction:column;gap:14px">
+  <div class="sr-only" role="status" aria-live="polite">{{ baLive }}</div>
+
+  <sc-if value="{{ baWait }}"><div class="car-card skel" style="height:180px"></div></sc-if>
+  <sc-if value="{{ baOut }}">
+    <div class="car-card" style="padding:22px;max-width:560px">
+      <div class="u-ffc0" style="margin-bottom:6px">請先登入</div>
+      <div class="car-note" style="margin-bottom:12px">登入後可以查看你管理的伺服器，調整機器人的設定。</div>
+      <button type="button" class="car-btn ui-p" onClick="{{ onGo }}" data-p="account">登入</button>
+    </div>
+  </sc-if>
+  <sc-if value="{{ baBoot }}"><div class="car-card skel" style="height:56px"></div><div class="car-card skel" style="height:220px"></div></sc-if>
+  <sc-if value="{{ baBootErr }}">
+    <div class="car-card" style="padding:18px"><div class="car-boterr" style="margin:0 0 10px">{{ baBootErr }}</div><button type="button" class="car-btn" onClick="{{ onBaRetry }}">重試</button></div>
+  </sc-if>
+
+  <sc-if value="{{ baIn }}">
+    <!-- 1. 機器人切換 -->
+    <div class="car-seg chips-scroll" role="tablist" aria-label="選擇機器人" style="overflow-x:auto;scrollbar-width:none;align-self:flex-start">
+      <sc-for list="{{ baBots }}" as="b" hint-placeholder-count="2">
+        <button type="button" role="tab" aria-selected="{{ b.sel }}" onClick="{{ onBaBot }}" data-v="{{ b.v }}" style="background:{{ b.bg }};color:{{ b.fg }};box-shadow:{{ b.sh }}">{{ b.n }}<span style="font-size:11px;font-weight:800;color:{{ b.stFg }}">{{ b.st }}</span></button>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{ baGate }}">
+      <div class="car-card" style="padding:20px;max-width:620px">
+        <sc-if value="{{ baGateErr }}"><div class="car-boterr" style="margin:0 0 10px">{{ baGateT }}</div></sc-if>
+        <sc-if value="{{ !baGateErr }}"><div class="ba-h" style="margin-bottom:8px;overflow-wrap:anywhere">{{ baGateT }}</div></sc-if>
+        <sc-if value="{{ baGateNames }}"><div class="car-note" style="margin-bottom:10px">{{ baGateNames }}</div></sc-if>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <sc-if value="{{ baGateLink }}"><a class="car-btn ui-p" href="{{ baGateLink }}" style="display:inline-flex;align-items:center;min-height:40px;text-decoration:none">綁定 Discord</a></sc-if>
+          <sc-if value="{{ baGateLogin }}"><button type="button" class="car-btn" onClick="{{ onGo }}" data-p="account">前往我的帳號</button></sc-if>
+          <sc-if value="{{ baGateRetry }}"><button type="button" class="car-btn" onClick="{{ onBaRetry }}">重試</button></sc-if>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- 2～3. 清單畫面：桌機兩欄（左清單、右狀態卡與站長清單），手機一欄 -->
+    <sc-if value="{{ baList }}">
+      <div class="car-wrap" style="flex-direction:{{ baWrap }}">
+        <div class="car-main" style="width:100%">
+          <sc-if value="{{ baListLoad }}"><div class="car-card skel" style="height:240px"></div></sc-if>
+          <sc-if value="{{ !baListLoad }}">
+            <div class="car-card" style="padding:15px 18px">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+                <div class="ba-h" style="flex:1 1 auto">伺服器</div>
+                <input class="car-in" type="search" enterkeyhint="search" placeholder="搜尋名稱或 ID" aria-label="搜尋伺服器" value="{{ baQ }}" onInput="{{ onField }}" data-k="baQ" style="flex:1 1 180px;min-width:0;max-width:280px">
+                <sc-if value="{{ baAllBtn }}"><button type="button" class="car-btn" aria-pressed="{{ baAll }}" onClick="{{ onBaAll }}">全部紀錄</button></sc-if>
+              </div>
+              <sc-if value="{{ baHasF }}">
+                <div class="mk-chips" role="group" aria-label="篩選" style="margin-bottom:12px">
+                  <sc-for list="{{ baFilters }}" as="f"><button type="button" class="mk-chip" aria-pressed="{{ f.on }}" onClick="{{ onBaF }}" data-v="{{ f.v }}" style="background:{{ f.bg }};color:{{ f.fg }};border-color:{{ f.bd }}">{{ f.n }}</button></sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{ baNeedRefresh }}"><div class="car-boterr" style="margin:0 0 12px">要先重新讀取你管理的伺服器，清單才會正確。<a href="{{ baRefreshUrl }}" style="color:var(--accent-deep);font-weight:800;margin-left:6px">重新讀取我管理的伺服器</a></div></sc-if>
+              <sc-if value="{{ baEmpty }}">
+                <div style="padding:16px 4px;font-size:13px;color:var(--text-2);line-height:1.8">
+                  <div class="ba-h" style="margin-bottom:4px">你管理的伺服器裡還沒有這個機器人</div>
+                  <div class="car-note">{{ baEmptyWho }}</div>
+                  <sc-if value="{{ baInvite }}"><a class="car-btn ui-p" href="{{ baInvite }}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;margin-top:10px;text-decoration:none">邀請機器人</a></sc-if>
+                  <sc-if value="{{ baIntro }}"><button type="button" class="car-btn" onClick="{{ onGo }}" data-p="bot" style="margin-top:10px">看菜根機器人介紹</button></sc-if>
+                </div>
+              </sc-if>
+              <sc-if value="{{ baNoHit }}"><div class="adm-empty" style="padding:14px 4px">找不到符合的伺服器</div></sc-if>
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:8px">
+                <sc-for list="{{ baRows }}" as="r" hint-placeholder-count="4">
+                  <button type="button" class="ba-row" onClick="{{ onBaOpen }}" data-g="{{ r.g }}">
+                    <span class="ba-ic" aria-hidden="true"><sc-if value="{{ r.hasIc }}"><img alt="" src="{{ r.ic }}" loading="lazy" referrerpolicy="no-referrer" onerror="{{ onImgErr }}" data-fb="hidden"></sc-if><sc-if value="{{ r.noIc }}">{{ r.ini }}</sc-if></span>
+                    <span style="flex:1;min-width:0">
+                      <span style="display:block;font-size:14px;font-weight:800;color:var(--ink);overflow-wrap:anywhere">{{ r.n }}</span>
+                      <span style="display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin-top:3px;font-size:12px;color:var(--text-3)">
+                        <sc-if value="{{ r.mem }}"><span>{{ r.mem }}</span></sc-if>
+                        <sc-if value="{{ r.tag }}"><span class="ba-tag">{{ r.tag }}</span></sc-if>
+                        <sc-if value="{{ r.qq }}"><span class="ba-tag">QQ</span></sc-if>
+                        <sc-if value="{{ r.blocked }}"><span class="car-lock">已封鎖</span></sc-if>
+                        <sc-if value="{{ r.left }}"><span class="car-lock">已離開</span></sc-if>
+                      </span>
+                    </span>
+                    <span aria-hidden="true" style="color:var(--text-3)">›</span>
+                  </button>
+                </sc-for>
+              </div>
+              <sc-if value="{{ baCapped }}"><div class="car-note" style="margin-top:8px;color:var(--text-3)">伺服器太多，只列出前一部分。</div></sc-if>
+              <sc-if value="{{ baRefresh }}"><div style="margin-top:12px"><a href="{{ baRefreshUrl }}" class="car-note" style="color:var(--accent-deep);font-weight:800">重新讀取我管理的伺服器</a></div></sc-if>
+            </div>
+          </sc-if>
+          <sc-if value="{{ baAll }}"><div style="margin-top:14px"><div class="car-card" style="overflow:hidden">
+            <div style="display:flex;align-items:center;gap:10px;padding:15px 18px 10px"><div class="ba-h" style="flex:1">全部紀錄</div><button type="button" class="car-btn" onClick="{{ onBaLogRe }}">重新整理</button></div>
+            <sc-if value="{{ baLogLoad }}"><div class="skel" style="height:160px;margin:0 18px 18px;border-radius:var(--r-md)"></div></sc-if>
+              <sc-if value="{{ baLogErr }}"><div style="padding:2px 18px 18px"><div class="car-boterr" style="margin:0 0 8px">{{ baLogErr }}</div><button type="button" class="car-btn" onClick="{{ onBaLogRe }}">重試</button></div></sc-if>
+              <sc-if value="{{ baLogEmpty }}"><div class="adm-empty" style="padding:22px 18px;border-top:1px solid var(--border);text-align:center">還沒有紀錄</div></sc-if>
+              <sc-if value="{{ baLogWide }}">
+                <div style="display:grid;grid-template-columns:104px minmax(90px,.8fr) minmax(0,2fr) minmax(80px,.8fr) 82px;background:var(--card-2);border-top:1px solid var(--border)"><div class="car-gh">時間</div><div class="car-gh">動作</div><div class="car-gh">內容</div><div class="car-gh">操作者</div><div class="car-gh">結果</div></div>
+                <sc-for list="{{ baLogRows }}" as="x"><div style="display:grid;grid-template-columns:104px minmax(90px,.8fr) minmax(0,2fr) minmax(80px,.8fr) 82px;align-items:start;border-top:1px solid var(--border);font-size:13px">
+                  <div style="padding:9px 12px;font-size:12px;color:var(--text-3);font-family:var(--font-num);font-weight:700;white-space:nowrap">{{ x.ts }}</div>
+                  <div style="padding:9px 12px;font-weight:800;color:var(--ink);overflow-wrap:anywhere;min-width:0">{{ x.act }}</div>
+                  <div style="padding:9px 12px;color:var(--text-2);overflow-wrap:anywhere;min-width:0">{{ x.det }}</div>
+                  <div style="padding:9px 12px;font-size:12px;color:var(--text-3);overflow-wrap:anywhere;min-width:0">{{ x.who }}</div>
+                  <div style="padding:8px 12px"><span style="display:inline-block;padding:1px 9px;border-radius:var(--r-pill);background:{{ x.sBg }};color:{{ x.sFg }};font-size:11px;font-weight:800;white-space:nowrap">{{ x.st }}</span></div>
+                </div></sc-for>
+              </sc-if>
+              <sc-if value="{{ baLogNarrow }}">
+                <sc-for list="{{ baLogRows }}" as="x"><div style="padding:10px 16px;border-top:1px solid var(--border)">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--text-3)"><span style="font-family:var(--font-num);font-weight:700">{{ x.ts }}</span><span style="display:inline-block;padding:1px 9px;border-radius:var(--r-pill);background:{{ x.sBg }};color:{{ x.sFg }};font-size:11px;font-weight:800">{{ x.st }}</span><span style="margin-left:auto;min-width:0;overflow-wrap:anywhere">{{ x.who }}</span></div>
+                  <div style="margin-top:4px;font-size:13px;line-height:1.6;overflow-wrap:anywhere"><span style="font-weight:800;color:var(--ink)">{{ x.act }}</span>　<span style="color:var(--text-2)">{{ x.det }}</span></div>
+                </div></sc-for>
+              </sc-if>
+              <sc-if value="{{ baLogMore }}"><div style="padding:10px 18px 16px;border-top:1px solid var(--border)"><button type="button" class="car-btn" onClick="{{ onBaLogMore }}" disabled="{{ baLogBusy }}">載入更早的紀錄</button></div></sc-if>
+          </div></div></sc-if>
+        </div>
+        <sc-if value="{{ baPres }}">
+          <div class="car-side" style="width:{{ baSideW }}">
+            <div class="car-card" style="padding:15px 18px">
+              <div class="ba-h" style="margin-bottom:4px">機器人狀態</div>
+              <sc-if value="{{ baPInfo }}"><div class="car-note" style="color:var(--text-3);margin-bottom:10px">{{ baPInfo }}</div></sc-if>
+              <sc-if value="{{ baPLoad }}"><div class="skel" style="height:120px;border-radius:var(--r-md)"></div></sc-if>
+              <sc-if value="{{ baPErr }}"><div class="car-boterr" style="margin:0 0 8px">{{ baPErr }}</div><button type="button" class="car-btn" onClick="{{ onBaRetry }}">重試</button></sc-if>
+              <sc-if value="{{ baPOk }}">
+                <div class="car-seg" role="radiogroup" aria-label="線上狀態" style="margin-bottom:10px;flex-wrap:wrap">
+                  <sc-for list="{{ baPSt }}" as="o"><button type="button" role="radio" aria-checked="{{ o.sel }}" onClick="{{ onBaPSt }}" data-v="{{ o.v }}" style="background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }};padding:6px 12px">{{ o.n }}</button></sc-for>
+                </div>
+                <label style="display:block;font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:4px" for="ba-ptype">活動</label>
+                <select id="ba-ptype" class="ba-sel" sc-options="{{ baPTypes }}" value="{{ baPType }}" onChange="{{ onBaPType }}" style="width:100%;margin-bottom:8px"></select>
+                <label style="display:block;font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:4px" for="ba-ptext">文字 <span style="font-weight:500;color:var(--text-3)">{{ baPCnt }}</span></label>
+                <input id="ba-ptext" class="car-in" type="text" maxlength="128" value="{{ baPText }}" onInput="{{ onBaPText }}">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+                  <button type="button" class="car-btn ui-p" onClick="{{ onBaPApply }}" disabled="{{ baPBusy }}">套用</button>
+                  <button type="button" class="car-btn" onClick="{{ onBaPReset }}" disabled="{{ baPBusy }}">恢復預設</button>
+                </div>
+                <sc-if value="{{ baPNote }}"><div class="car-note" style="margin-top:8px">{{ baPNote }}</div></sc-if>
+              </sc-if>
+            </div>
+            <sc-if value="{{ baHasBlk }}">
+              <div class="car-card" style="padding:15px 18px">
+                <div class="ba-h" style="margin-bottom:8px">封鎖名單</div>
+                <sc-for list="{{ baBlk }}" as="b"><button type="button" class="ba-row" onClick="{{ onBaOpen }}" data-g="{{ b.g }}" style="margin-top:6px;flex-direction:column;align-items:flex-start;gap:2px"><span style="font-weight:800;overflow-wrap:anywhere">{{ b.n }}</span><span class="car-note" style="color:var(--text-3)">{{ b.sub }}</span></button></sc-for>
+              </div>
+            </sc-if>
+            <sc-if value="{{ baHasTrash }}">
+              <div class="car-card" style="padding:15px 18px">
+                <div class="ba-h" style="margin-bottom:8px">已清除的資料（7 天內可復原）</div>
+                <sc-for list="{{ baTrash }}" as="b"><button type="button" class="ba-row" onClick="{{ onBaOpen }}" data-g="{{ b.g }}" style="margin-top:6px;flex-direction:column;align-items:flex-start;gap:2px"><span style="font-weight:800;overflow-wrap:anywhere">{{ b.n }}</span><span class="car-note" style="color:var(--text-3)">{{ b.sub }}</span></button></sc-for>
+              </div>
+            </sc-if>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <!-- 4. 伺服器詳情（每種寬度都取代清單） -->
+    <sc-if value="{{ baDet }}">
+      <div><button type="button" class="car-btn" onClick="{{ onBaBack }}">‹ 伺服器列表</button></div>
+      <sc-if value="{{ baDetLoad }}"><div class="car-card skel" style="height:260px"></div></sc-if>
+      <sc-if value="{{ baDetErr }}"><div class="car-card" style="padding:18px"><div class="car-boterr" style="margin:0 0 10px">{{ baDetErr }}</div><button type="button" class="car-btn" onClick="{{ onBaRetry }}">重試</button></div></sc-if>
+      <sc-if value="{{ baDName }}">
+        <div style="display:flex;align-items:center;gap:12px;min-width:0">
+          <span class="ba-ic" aria-hidden="true" style="width:44px;height:44px"><sc-if value="{{ baDHasIc }}"><img alt="" src="{{ baDIc }}" referrerpolicy="no-referrer" onerror="{{ onImgErr }}" data-fb="hidden"></sc-if><sc-if value="{{ baDNoIc }}">{{ baDIni }}</sc-if></span>
+          <div style="min-width:0"><h2 style="margin:0;font-size:18px;font-weight:800;color:var(--ink);overflow-wrap:anywhere">{{ baDName }}</h2><sc-if value="{{ baDRole }}"><span class="ba-tag">{{ baDRole }}</span></sc-if></div>
+        </div>
+        <sc-if value="{{ baDBlocked }}"><div class="car-boterr" style="margin:0">這個伺服器已被站台管理員封鎖，設定只能檢視。</div></sc-if>
+        <sc-if value="{{ baDLeft }}"><div class="car-boterr" style="margin:0">機器人已不在這個伺服器，仍保留資料。</div></sc-if>
+        <div class="car-seg" role="tablist" aria-label="伺服器功能" style="align-self:flex-start">
+          <sc-for list="{{ baTabs }}" as="t"><button type="button" role="tab" aria-selected="{{ t.sel }}" onClick="{{ onBaTab }}" data-v="{{ t.v }}" style="background:{{ t.bg }};color:{{ t.fg }};box-shadow:{{ t.sh }}">{{ t.n }}</button></sc-for>
+        </div>
+        <div class="car-wrap" style="flex-direction:{{ baWrap }}">
+          <div class="car-main" style="width:100%;display:flex;flex-direction:column;gap:10px">
+            <!-- 設定：sekai 依 meta 逐項畫；caigen 連到車隊頁的設定分頁 -->
+            <sc-if value="{{ baTSet }}">
+              <sc-if value="{{ baNoSet }}"><div class="car-card adm-empty" style="padding:22px 18px">這個伺服器沒有可在網頁調整的設定。</div></sc-if>
+              <sc-for list="{{ baSecs }}" as="g">
+                <div class="car-card" style="overflow:hidden">
+                  <div class="ba-h" style="padding:14px 18px 10px">{{ g.label }}</div>
+                  <sc-for list="{{ g.rows }}" as="r">
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:11px 18px;border-top:1px solid var(--border)">
+                      <div style="flex:1 1 220px;min-width:0">
+                        <div style="font-size:13px;font-weight:700;color:var(--text);overflow-wrap:anywhere">{{ r.label }}</div>
+                        <sc-if value="{{ r.hint }}"><div class="car-note" style="color:var(--text-3)">{{ r.hint }}</div></sc-if>
+                        <sc-if value="{{ r.rng }}"><div class="car-note" style="color:var(--text-3)">範圍 {{ r.rng }}</div></sc-if>
+                        <sc-if value="{{ r.note }}"><span class="ba-tag" style="margin-top:4px">{{ r.note }}</span></sc-if>
+                      </div>
+                      <div style="flex:1 1 220px;min-width:0;max-width:100%;display:flex;align-items:center;flex-wrap:wrap;gap:6px">
+                        <sc-if value="{{ r.isBool }}"><button type="button" class="ui-sw" role="switch" aria-checked="{{ r.on }}" aria-label="{{ r.label }}" onClick="{{ onBaBool }}" data-k="{{ r.k }}" disabled="{{ r.ro }}"></button></sc-if>
+                        <sc-if value="{{ r.isSel }}"><select class="ba-sel" sc-options="{{ r.opts }}" value="{{ r.cur }}" onChange="{{ onBaSel }}" data-k="{{ r.k }}" aria-label="{{ r.label }}" disabled="{{ r.ro }}"></select></sc-if>
+                        <sc-if value="{{ r.isChans }}">
+                          <sc-for list="{{ r.chips }}" as="h"><button type="button" class="mk-chip" onClick="{{ onBaChip }}" data-k="{{ h.k }}" data-id="{{ h.id }}" aria-pressed="{{ h.on }}" disabled="{{ r.ro }}" style="max-width:100%;background:{{ h.bg }};color:{{ h.fg }};border-color:{{ h.bd }};overflow:hidden;text-overflow:ellipsis">{{ h.n }}</button></sc-for>
+                          <span style="flex-basis:100%;font-size:12px;color:var(--text-3)">{{ r.chN }}</span>
+                        </sc-if>
+                        <sc-if value="{{ r.isText }}"><input class="car-in" type="text" inputmode="{{ r.im }}" maxlength="{{ r.max }}" value="{{ r.tv }}" onInput="{{ onBaText }}" onKeyDown="{{ onBaTextKey }}" data-k="{{ r.k }}" aria-label="{{ r.label }}" disabled="{{ r.ro }}" style="flex:1;min-width:0"><sc-if value="{{ r.dirty }}"><button type="button" class="car-mini pri" onClick="{{ onBaTextSave }}" data-k="{{ r.k }}" disabled="{{ r.ro }}">儲存</button></sc-if></sc-if>
+                        <sc-if value="{{ r.isMap }}">
+                          <div style="flex-basis:100%;display:flex;flex-direction:column;gap:6px">
+                            <sc-for list="{{ r.mrows }}" as="m">
+                              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px">
+                                <span style="font-weight:800;color:var(--ink);overflow-wrap:anywhere">{{ m.a }}</span><span aria-hidden="true" style="color:var(--text-3)">→</span>
+                                <span style="flex:1;min-width:0;overflow-wrap:anywhere">{{ m.b }} <sc-if value="{{ m.raw }}"><code style="font-size:12px;color:var(--text-3)">{{ m.raw }}</code></sc-if></span>
+                                <button type="button" class="car-mini" onClick="{{ onBaMapDel }}" data-k="{{ m.k }}" data-mk="{{ m.mk }}" aria-label="移除 {{ m.a }}" disabled="{{ m.ro }}">移除</button>
+                              </div>
+                            </sc-for>
+                            <sc-if value="{{ r.mOk }}">
+                              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                                <input class="car-in" type="text" maxlength="30" placeholder="關鍵字" aria-label="關鍵字" value="{{ r.mk }}" onInput="{{ onField }}" data-k="baMk" disabled="{{ r.ro }}" style="flex:1 1 120px;min-width:0">
+                                <input class="car-in" type="text" maxlength="60" placeholder="反應" aria-label="反應" value="{{ r.mv }}" onInput="{{ onField }}" data-k="baMv" disabled="{{ r.ro }}" style="flex:1 1 120px;min-width:0">
+                                <button type="button" class="car-mini pri" onClick="{{ onBaMapAdd }}" data-k="{{ r.k }}" disabled="{{ r.ro }}">新增</button>
+                              </div>
+                            </sc-if>
+                            <sc-if value="{{ r.mFull }}"><div class="car-note" style="color:var(--text-3)">已達上限，請先移除再新增。</div></sc-if>
+                          </div>
+                        </sc-if>
+                      </div>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-for>
+              <sc-if value="{{ baCarLink }}">
+                <div class="car-card" style="padding:16px 18px">
+                  <div class="ba-h" style="margin-bottom:4px">菜根機器人的設定在車隊頁</div>
+                  <div class="car-note" style="margin-bottom:10px">班表、提醒、語音等設定都在車隊頁的「設定」分頁調整。</div>
+                  <a class="car-btn ui-p" href="{{ baCarUrl }}" style="display:inline-flex;align-items:center;text-decoration:none">開啟車隊頁面的設定</a>
+                </div>
+              </sc-if>
+              <sc-if value="{{ baCarNo }}"><div class="car-card car-note" style="padding:16px 18px">菜根機器人更新後，才能從這裡開啟這個伺服器的設定。</div></sc-if>
+            </sc-if>
+
+            <!-- 管理：只顯示允許的按鈕；確認面板就地展開 -->
+            <sc-if value="{{ baTMng }}">
+              <div class="car-card" style="padding:15px 18px">
+                <div class="ba-h" style="margin-bottom:8px">管理</div>
+                <sc-if value="{{ baNoActs }}"><div class="adm-empty">你在這個伺服器沒有可用的管理動作。</div></sc-if>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <sc-for list="{{ baActs }}" as="a"><button type="button" class="car-btn {{ a.cls }}" onClick="{{ onBaAct }}" data-a="{{ a.a }}">{{ a.n }}</button></sc-for>
+                </div>
+                <sc-if value="{{ baTrashTxt }}"><div class="car-note" style="margin-top:8px">{{ baTrashTxt }}</div></sc-if>
+                <sc-if value="{{ baInv }}"><div class="car-note" style="margin-top:8px">要讓機器人回來：<a href="{{ baInv }}" target="_blank" rel="noopener" style="color:var(--accent-deep);font-weight:800">重新邀請</a></div></sc-if>
+                <sc-if value="{{ baCf }}">
+                  <div role="alertdialog" aria-modal="false" aria-labelledby="ba-cf-t" aria-describedby="ba-cf-d" onKeyDown="{{ onBaCfKey }}" style="margin-top:12px;padding:14px 15px;border-radius:var(--r-md);border:1px solid color-mix(in oklab,#ee6644 35%,var(--border));background:color-mix(in oklab,#ee6644 6%,var(--card))">
+                    <div id="ba-cf-t" class="ba-h" style="margin-bottom:6px">確認：{{ baCfT }}</div>
+                    <div id="ba-cf-d" style="font-size:13px;color:var(--text-2);line-height:1.75">
+                      <sc-for list="{{ baCfLines }}" as="l"><div>{{ l.t }}</div></sc-for>
+                      <sc-if value="{{ baCfData }}"><div>會清除：{{ baCfData }}</div></sc-if>
+                    </div>
+                    <sc-if value="{{ baCfNeedR }}">
+                      <label for="ba-cf-r" style="display:block;font-size:12px;font-weight:700;color:var(--text-2);margin:10px 0 4px">原因（必填）</label>
+                      <input id="ba-cf-r" class="car-in" type="text" maxlength="200" value="{{ baCfReason }}" onInput="{{ onBaCf }}" data-f="reason">
+                    </sc-if>
+                    <sc-if value="{{ baCfOptR }}">
+                      <label for="ba-cf-r" style="display:block;font-size:12px;font-weight:700;color:var(--text-2);margin:10px 0 4px">原因（選填）</label>
+                      <input id="ba-cf-r" class="car-in" type="text" maxlength="200" value="{{ baCfReason }}" onInput="{{ onBaCf }}" data-f="reason">
+                    </sc-if>
+                    <label for="ba-cf-in" style="display:block;font-size:12px;font-weight:700;color:var(--text-2);margin:10px 0 4px;overflow-wrap:anywhere">{{ baCfAsk }}</label>
+                    <input id="ba-cf-in" class="car-in" type="text" autocomplete="off" value="{{ baCfTxt }}" onInput="{{ onBaCf }}" data-f="txt">
+                    <sc-if value="{{ baCfForce }}"><label style="display:flex;align-items:center;gap:8px;min-height:40px;font-size:13px;color:var(--text)"><input type="checkbox" checked="{{ baCfForceOn }}" onChange="{{ onBaCf }}" data-f="force" style="width:20px;height:20px">捨棄現有資料</label></sc-if>
+                    <sc-if value="{{ baCfErr }}"><div role="alert" style="margin-top:8px;font-size:13px;font-weight:700;color:var(--bad)">{{ baCfErr }}</div></sc-if>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+                      <button type="button" class="car-btn ui-p" onClick="{{ onBaCfGo }}" disabled="{{ baCfOff }}">{{ baCfBusy }}</button>
+                      <button type="button" class="car-btn" onClick="{{ onBaCfNo }}">取消</button>
+                    </div>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-if>
+
+            <!-- 紀錄 -->
+            <sc-if value="{{ baTLog }}"><div class="car-card" style="overflow:hidden">
+              <div style="display:flex;align-items:center;gap:10px;padding:15px 18px 10px"><div class="ba-h" style="flex:1">操作紀錄</div><button type="button" class="car-btn" onClick="{{ onBaLogRe }}">重新整理</button></div>
+              <sc-if value="{{ baLogLoad }}"><div class="skel" style="height:160px;margin:0 18px 18px;border-radius:var(--r-md)"></div></sc-if>
+              <sc-if value="{{ baLogErr }}"><div style="padding:2px 18px 18px"><div class="car-boterr" style="margin:0 0 8px">{{ baLogErr }}</div><button type="button" class="car-btn" onClick="{{ onBaLogRe }}">重試</button></div></sc-if>
+              <sc-if value="{{ baLogEmpty }}"><div class="adm-empty" style="padding:22px 18px;border-top:1px solid var(--border);text-align:center">還沒有紀錄</div></sc-if>
+              <sc-if value="{{ baLogWide }}">
+                <div style="display:grid;grid-template-columns:104px minmax(90px,.8fr) minmax(0,2fr) minmax(80px,.8fr) 82px;background:var(--card-2);border-top:1px solid var(--border)"><div class="car-gh">時間</div><div class="car-gh">動作</div><div class="car-gh">內容</div><div class="car-gh">操作者</div><div class="car-gh">結果</div></div>
+                <sc-for list="{{ baLogRows }}" as="x"><div style="display:grid;grid-template-columns:104px minmax(90px,.8fr) minmax(0,2fr) minmax(80px,.8fr) 82px;align-items:start;border-top:1px solid var(--border);font-size:13px">
+                  <div style="padding:9px 12px;font-size:12px;color:var(--text-3);font-family:var(--font-num);font-weight:700;white-space:nowrap">{{ x.ts }}</div>
+                  <div style="padding:9px 12px;font-weight:800;color:var(--ink);overflow-wrap:anywhere;min-width:0">{{ x.act }}</div>
+                  <div style="padding:9px 12px;color:var(--text-2);overflow-wrap:anywhere;min-width:0">{{ x.det }}</div>
+                  <div style="padding:9px 12px;font-size:12px;color:var(--text-3);overflow-wrap:anywhere;min-width:0">{{ x.who }}</div>
+                  <div style="padding:8px 12px"><span style="display:inline-block;padding:1px 9px;border-radius:var(--r-pill);background:{{ x.sBg }};color:{{ x.sFg }};font-size:11px;font-weight:800;white-space:nowrap">{{ x.st }}</span></div>
+                </div></sc-for>
+              </sc-if>
+              <sc-if value="{{ baLogNarrow }}">
+                <sc-for list="{{ baLogRows }}" as="x"><div style="padding:10px 16px;border-top:1px solid var(--border)">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--text-3)"><span style="font-family:var(--font-num);font-weight:700">{{ x.ts }}</span><span style="display:inline-block;padding:1px 9px;border-radius:var(--r-pill);background:{{ x.sBg }};color:{{ x.sFg }};font-size:11px;font-weight:800">{{ x.st }}</span><span style="margin-left:auto;min-width:0;overflow-wrap:anywhere">{{ x.who }}</span></div>
+                  <div style="margin-top:4px;font-size:13px;line-height:1.6;overflow-wrap:anywhere"><span style="font-weight:800;color:var(--ink)">{{ x.act }}</span>　<span style="color:var(--text-2)">{{ x.det }}</span></div>
+                </div></sc-for>
+              </sc-if>
+              <sc-if value="{{ baLogMore }}"><div style="padding:10px 18px 16px;border-top:1px solid var(--border)"><button type="button" class="car-btn" onClick="{{ onBaLogMore }}" disabled="{{ baLogBusy }}">載入更早的紀錄</button></div></sc-if>
+            </div></sc-if>
+          </div>
+          <div class="car-side" style="width:{{ baSideW }}">
+            <div class="car-card" style="padding:15px 18px">
+              <div class="ba-h" style="margin-bottom:6px">伺服器資料</div>
+              <sc-for list="{{ baFacts }}" as="f"><div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--border);font-size:13px"><span style="color:var(--text-2)">{{ f.a }}</span><span style="font-family:var(--font-num);font-weight:700;color:var(--ink);overflow-wrap:anywhere;text-align:right;min-width:0">{{ f.b }}</span></div></sc-for>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+    </sc-if>
+  </sc-if>
+</div>
