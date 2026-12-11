@@ -528,7 +528,7 @@ class Component extends DCLogic {
     twpend: ['./js/pg-twpend.min.js?v=68c92f884b', 'pgTwpendMembers', ['twpend'], ['twpend']],
     story: ['./js/pg-story.min.js?v=6e2724bbb2', 'pgStoryMembers', [], ['story']],   // 劇情閱讀器的時間線、生日一覽、區域對話預覽、分享網址（模板跟圖鑑共用 db-page，不擋模板）
     story2: ['./js/pg-story2.min.js?v=432700ea96', 'pgStory2Members', [], ['story']],   // 劇情閱讀器：全站台詞搜尋、閱讀設定、書籤與閱讀進度、劇中時序、歌名連結
-    chartsim: ['./js/pg-chartsim.min.js?v=b919ece0eb', 'pgChartsimMembers', ['chartsim'], ['chartsim']],   // 全模擬譜面預覽：掛載與站上資料的交接；引擎 js/chartsim.js 進頁後再載
+    chartsim: ['./js/pg-chartsim.min.js?v=0234d9eec9', 'pgChartsimMembers', ['chartsim'], ['chartsim']],   // 全模擬譜面預覽：掛載與站上資料的交接；引擎 js/chartsim.js 進頁後再載
   };
   get PM_TPL() { if (!this._pmT) { const T = this._pmT = {}; for (const k in this.PM) for (const t of this.PM[k][2]) (T[t] = T[t] || []).push(k); } return this._pmT; }
   pmOf(p) { return Object.keys(this.PM).filter(k => this.PM[k][3].includes(p)); }
@@ -1088,7 +1088,7 @@ class Component extends DCLogic {
     document.addEventListener('keydown', this._key);
     this._frameMsg = e => {
       const d = e && e.data;
-      if (d && d.sekaiGoto) { this.go(d.sekaiGoto); return; }   // 小窗內連結 → 切到 app 內頁（不開新分頁）
+      if (d && d.sekaiGoto) { if (e.origin === location.origin && typeof d.sekaiGoto === 'string') this.go(d.sekaiGoto); return; }   // 小窗內連結 → 切到 app 內頁（不開新分頁）
       if (d && typeof d.sekaiScrollTo === 'number') {   // 內嵌引擎要外層捲到它的某一段（分享連結套用後捲到跑榜工作室）
         ['deckProFrame', 'shopFrame', 'b30Frame'].forEach(id => {
           const f = document.getElementById(id);
@@ -1129,7 +1129,7 @@ class Component extends DCLogic {
     };
     window.addEventListener('scroll', this._frameScroll, { passive: true });
   }
-  componentDidUpdate() { this.applyProps(); this._dlgFocus(); this.mountFrames(); this.usageTick(); this._syncReloadFab(); this._ovSync(); this._syncUrl(); this._nativeSync(); this._modalSide(); this._histTick(); if (this.state.page === 'distrib') this.dvDraw(); if (this.state.page === 'wl3pow' || this.state.page === 'wl3') this._chipCenter(); if (this.state.gachaGid && !this.state.gachaPk) { this.loadGachaPk(); this.loadCards(); } }
+  componentDidUpdate() { this.applyProps(); this._dlgFocus(); this.mountFrames(); this.usageTick(); this._syncReloadFab(); this._ovSync(); this._syncUrl(); this._nativeSync(); this._modalSide(); this._histTick(); if (this.state.page === 'distrib') this.dvDraw(); if (this.state.page === 'wl3pow' || this.state.page === 'wl3') this._chipCenter(); if (this.state.gachaGid && !this.state.gachaPk && !this.state.gachaPkErr) { this.loadGachaPk(); this.loadCards(); } }
   /* 視窗開著時鎖住背景捲動（手機上滑視窗不會連底下頁面一起捲）；「顯示更多」捲到底自動按 */
   _modalSide() {
     const s = this.state;
@@ -2291,7 +2291,7 @@ class Component extends DCLogic {
     const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SEKAI 資源中心//TW', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:SEKAI 資源中心'];
     items.forEach(it => {
       L.push('BEGIN:VEVENT', 'UID:' + it.uid + '@project-sekai-center.com', 'DTSTAMP:' + utc(Date.now()));
-      if (it.allDay) L.push('DTSTART;VALUE=DATE:' + day(it.start), 'DTEND;VALUE=DATE:' + day(it.end));
+      if (it.allDay) { const le = new Date(Math.max(it.start, it.end - 1)); L.push('DTSTART;VALUE=DATE:' + day(it.start), 'DTEND;VALUE=DATE:' + day(new Date(le.getFullYear(), le.getMonth(), le.getDate() + 1).getTime())); }   // 整天事件的 DTEND 不含當天：取「最後一天的隔天」。以前直接寫結束那天，行事曆上會少一天，單日事件還會變成起訖同一天（RFC 5545 不允許）
       else L.push('DTSTART:' + utc(it.start), 'DTEND:' + utc(it.end));
       L.push('SUMMARY:' + esc(it.title));
       if (it.desc) L.push('DESCRIPTION:' + esc(it.desc));
@@ -3590,7 +3590,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=e9b8569e39';
+      el.src = './js/core.js?v=c0713962ef';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -4586,7 +4586,7 @@ class Component extends DCLogic {
 
   /* 雲端設定 → 本機。只補「本機沒有」的鍵，不覆蓋使用者當下的操作,
      否則在 A 裝置改到一半會被 B 裝置的舊值蓋掉。 */
-  async pullCloud() {
+  async pullCloud(strict) {
     try {
       const d = await this.api('/api/prefs');
       const p = (d && d.prefs) || {}, got = [];
@@ -4596,7 +4596,7 @@ class Component extends DCLogic {
       });
       if (got.length) this._rehydrate(got);
       this._cloudAt = Date.now();
-    } catch (e) {}
+    } catch (e) { if (strict) throw e; }   // 自動同步失敗就算了；使用者自己按「從雲端載入」要知道失敗（以前吞掉錯誤，按鈕永遠顯示成功）
   }
 
   /* 雲端補上的鍵，能立刻反映到畫面的就反映，其餘重新整理後生效 */
@@ -5231,7 +5231,7 @@ class Component extends DCLogic {
         gamesEv: d.event || null, gamesGaps: d.gaps || [], gamesLoad: false,
       });
     } catch (e) {
-      this.setState({ gamesLoad: false, gamesErr: '逐局紀錄載入失敗' });
+      this.setState({ gamesUid: '', gamesLoad: false, gamesErr: '逐局紀錄載入失敗' });   // 清掉 gamesUid：不然再點同一位玩家會被開頭的「同一人不重抓」擋掉，失敗訊息永遠留著
     }
   }
 
@@ -6942,7 +6942,7 @@ class Component extends DCLogic {
   loadGachaPk() {
     if (this._gpk) return this._gpk;
     this._gpk = (this.SRV === 'jp' ? import(scData('gacha-pickups-jp.js')) : import(scData('gacha-pickups.js'))).then(m => this.setState({ gachaPk: m.GACHA_PICKUPS || {}, gachaPkErr: false }))
-      .catch(() => { this._gpk = null; this.setState({ gachaPkErr: true }); });
+      .catch(() => { this._gpk = null; this.setState({ gachaPkErr: true }); clearTimeout(this._gpkT); this._gpkT = setTimeout(() => { if (!this.state.gachaPk) this.setState({ gachaPkErr: false }); }, 20000); });   // 失敗後 20 秒才允許再試：componentDidUpdate 看到「還沒有資料」就會再叫一次，以前每次 setState 都重抓、停不下來
     return this._gpk;
   }
   gachaInfoView() {
@@ -7056,7 +7056,15 @@ class Component extends DCLogic {
     return this._gs;
   }
   gsRollRarity(minRank) {
-    const P = this._gs, pool = minRank ? P.rates.filter(x => this.gsRank(x.r) >= minRank) : P.rates, tot = pool.reduce((a, x) => a + x.rate, 0);
+    /* 保底格（十連最後一抽 ★3 以上確定）：被排除的稀有度的機率全部併到「允許的最低稀有度」，★4 維持原本的 3%（遊戲內是 ★3 97%／★4 3%）。
+       以前把剩下的重新等比例放大，★4 變成 3/11.5≈26%，十連平均多出不少 ★4 */
+    const P = this._gs, all = P.rates.reduce((a, x) => a + x.rate, 0);
+    let pool = P.rates;
+    if (minRank) {
+      pool = P.rates.filter(x => this.gsRank(x.r) >= minRank).map(x => ({ r: x.r, rate: x.rate }));
+      if (pool.length) { const low = pool.reduce((m, x) => (this.gsRank(x.r) < this.gsRank(m.r) ? x : m), pool[0]); low.rate += all - pool.reduce((a, x) => a + x.rate, 0); }
+    }
+    const tot = pool.reduce((a, x) => a + x.rate, 0);
     if (!tot) return (P.rates[P.rates.length - 1] || {}).r;
     let x = Math.random() * tot; for (const rt of pool) { x -= rt.rate; if (x <= 0) return rt.r; } return pool[pool.length - 1].r;
   }
@@ -8695,7 +8703,7 @@ class Component extends DCLogic {
       const usable = Math.min(+s.gcV || 0, 10), need = Math.max(0, 300 - (+s.gcP || 0) - usable * 10);
       toCeil = need * 300; note = '用 ' + usable + ' 張券（抵 ' + usable * 10 + ' 貼紙）後尚需 ' + need + ' 抽';
     }
-    return { p, ceil, afford, pAfford, eNo, eCeil, toCeil, note };
+    return { p, ceil, afford, pAfford: (+s.gcC || 0) >= toCeil ? 1 : pAfford, eNo, eCeil, toCeil, note };   // 水晶夠抽到天井＝一定換得到，不是 1−(1−p)^n
   }
   mysekai() {
     const s = this.state, a = Math.floor((+s.power || 0) / 450000 * 100) / 100;
@@ -8756,7 +8764,9 @@ class Component extends DCLogic {
   calLongBand() {
     const s = this.state, a = new Date(s.calY, s.calM, 1).getTime(), b = new Date(s.calY, s.calM + 1, 0, 23, 59, 59).getTime(), seen = {};
     const out = [];
-    for (let d = new Date(s.calY, s.calM, 1); d.getTime() <= b; d.setDate(d.getDate() + 7)) {
+    const days = []; for (let d = new Date(s.calY, s.calM, 1); d.getTime() <= b; d.setDate(d.getDate() + 7)) days.push(new Date(d));
+    days.push(new Date(s.calY, s.calM + 1, 0));   // 也取月底那天：只取 1、8、15、22、29 日的話，30、31 日才開始的長期項目這個月的色帶和日格都看不到
+    for (const d of days) {
       this.eventsOn(new Date(d)).forEach(e => { if (!this._calLong(e) || seen[e.n] || e._e < a || e._s > b) return; seen[e.n] = 1; out.push({ n: e.n, bg: e.bg, fg: e.fg, range: e.range }); });
     }
     return out;
@@ -11724,7 +11734,7 @@ class Component extends DCLogic {
       },
       onPull: async () => {
         this.setState({ acSyncMsg: '載入中…' });
-        try { await this.pullCloud(); this.setState({ acSyncMsg: '已從雲端載入（只補上本機沒有的項目）。重新整理後生效。' }); }
+        try { await this.pullCloud(true); this.setState({ acSyncMsg: '已從雲端載入（只補上本機沒有的項目）。重新整理後生效。' }); }
         catch (e) { this.setState({ acSyncMsg: '載入失敗：' + (e.message || '') }); }
       },
       onFav: e => { try { const d = JSON.parse(e.currentTarget.dataset.fav || '{}'); if (d.kind && d.id != null) this.toggleFav(d); } catch (e2) {} },

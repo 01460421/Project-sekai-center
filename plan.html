@@ -158,11 +158,17 @@ const S = { free: 0, paid: 0, ticket: 0, perDay: 40, perEv: 1500, perMo: 800, mo
 const KEY = 'sekai-plan-v1';
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
-if (h.get('p')) { try { Object.assign(S, JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h.get('p').replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))))); toast('已載入分享的計畫'); } catch (e) {} }
+let SHARED = false;   // 從分享連結載入的計畫：只是看，不寫進這台裝置自己存的計畫（以前一改欄位就把自己的計畫蓋掉）
+if (h.get('p')) { try { Object.assign(S, JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h.get('p').replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))))); SHARED = true; toast('已載入分享的計畫（不會覆蓋你自己存的計畫）'); } catch (e) {} }
+/* 分享連結與 localStorage 的內容不可信：只留已知的鍵、數字欄位轉成數字。這些值會拼進 innerHTML，以前 #p= 裡放字串就能執行腳本 */
+['free', 'paid', 'ticket', 'perDay', 'perEv', 'perMo', 'months', 'evTier', 'evOther'].forEach(k => { const v = Number(S[k]); S[k] = isFinite(v) && v >= 0 ? v : 0; });
+S.months = Math.min(36, Math.max(1, Math.round(S.months) || 12));
+{ const pk = {}; if (S.picks && typeof S.picks === 'object') for (const k of Object.keys(S.picks)) { const v = Number(S.picks[k]); if (/^\d+$/.test(k) && isFinite(v) && v > 0) pk[k] = Math.min(3000, Math.round(v)); } S.picks = pk; }
+S.pid = /^\d{1,24}$/.test(String(S.pid || '')) ? String(S.pid) : ''; if (!['main', 'all', 'picked', 'miss'].includes(S.filt)) S.filt = 'main'; S.own = null;
 if (q.get('id')) S.pid = q.get('id'); if (!S.pid) { try { S.pid = localStorage.getItem('sekai-profile-last') || localStorage.getItem('sekai-app-pid') || ''; } catch (e) {} }
 ['free', 'paid', 'ticket', 'perDay', 'perEv', 'perMo', 'months'].forEach(k => { $('#' + k).value = S[k]; $('#' + k).oninput = () => { S[k] = +$('#' + k).value || 0; save(); render(); }; });
 $('#pid').value = S.pid;
-function save() { try { localStorage.setItem(KEY, JSON.stringify({ free: S.free, paid: S.paid, ticket: S.ticket, perDay: S.perDay, perEv: S.perEv, perMo: S.perMo, months: S.months, picks: S.picks, pid: $('#pid').value.trim(), evTier: S.evTier, evOther: S.evOther })); } catch (e) {} }
+function save() { if (SHARED) return; try { localStorage.setItem(KEY, JSON.stringify({ free: S.free, paid: S.paid, ticket: S.ticket, perDay: S.perDay, perEv: S.perEv, perMo: S.perMo, months: S.months, picks: S.picks, pid: $('#pid').value.trim(), evTier: S.evTier, evOther: S.evOther })); } catch (e) {} }
 /* 依排名檔位推算每期活動收入：排名獎勵的水晶照最近一期活動的獎勵表（data/event-info.js 的 rw，選了才載），
    再加上自己填的「排名以外」（活動 P 累積獎勵、任務等，沒有資料就不猜）。選了檔位時「每期活動收入」改成算出來的值、不能手改 */
 let RW = null;
@@ -235,8 +241,8 @@ function gachas() {
   return (F.gaFuture || []).filter(g => g[5] > now && g[4] <= lim).sort((a, b) => a[4] - b[4]).map(g => ({ id: g[0], name: g[1], ceil: g[2], type: g[3], s: g[4], e: g[5], pu: (g[6] || []).map(c => ({ id: c[0], ch: c[1], rar: c[2], abn: c[3], attr: c[4], sk: c[5] })), ev: g[7], src: g[9], conf: g[10], meta: g[13] }));
 }
 function plan() {
-  const list = gachas(); let spent = 0; const rows = [];
-  list.forEach(g => { const pulls = +S.picks[g.id] || 0; const have = S.free + S.paid + income(g.s) - spent; const tickets = S.ticket; const afford = Math.floor(Math.max(0, have) / 300) + tickets; const need = Math.max(0, pulls - tickets) * 300; const ok = need <= have; if (pulls) spent += Math.max(0, pulls - tickets) * 300; rows.push(Object.assign(g, { pulls, have, afford, need, ok, after: have - need })); });
+  const list = gachas(); let spent = 0, left = S.ticket; const rows = [];   // left：還沒用掉的招募券，照時間順序用（以前每一池都把全部的券再扣一次，兩池各 10 抽、10 張券會算成都不用水晶）
+  list.forEach(g => { const pulls = +S.picks[g.id] || 0; const have = S.free + S.paid + income(g.s) - spent; const tickets = left; const afford = Math.floor(Math.max(0, have) / 300) + tickets; const used = Math.min(tickets, pulls); const need = (pulls - used) * 300; const ok = need <= have; if (pulls) { spent += need; left -= used; } rows.push(Object.assign(g, { pulls, have, afford, need, ok, after: have - need })); });
   return rows;
 }
 function pOne(pulls, k) { const p = 0.004; return 1 - Math.pow(1 - p * (k || 1), pulls); }

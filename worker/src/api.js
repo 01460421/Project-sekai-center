@@ -743,6 +743,7 @@ export async function handleApi(req, env, url, user) {
         if (b.tooBig) return out({ error: 'payload_too_large' }, 413);
         if (b.bad) return out({ error: 'bad_json' }, 400);
         const w = b.value;
+        if (!isObj(w)) return out({ error: 'bad_json' }, 400);   // 本文是 null 這種合法 JSON 時 w.kind 會丟例外變 500
         if (KINDS.indexOf(w.kind) < 0) return out({ error: 'bad_kind', allowed: KINDS }, 400);
         if (!isObj(w.params)) return out({ error: 'bad_params' }, 400);
         if (JSON.stringify(w.params).length > MAX_PARAMS) return out({ error: 'params_too_large' }, 413);
@@ -764,6 +765,7 @@ export async function handleApi(req, env, url, user) {
         if (b.tooBig) return out({ error: 'payload_too_large' }, 413);
         if (b.bad) return out({ error: 'bad_json' }, 400);
         const body = b.value;
+        if (!isObj(body)) return out({ error: 'bad_json' }, 400);
         const id = str(url.searchParams.get('id') || body.id, 64);
         if (!id) return out({ error: 'missing_id' }, 400);
         // 只挑認得的欄位進 patch;kind 建立後不給改,params 的意義是綁在 kind 上的

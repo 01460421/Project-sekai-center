@@ -14,6 +14,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # 「資料管線」那一步要跑 repo 裡的 tools/pipeline-check.py：以前沒有 checkout，runner 上沒有這個檔，那一步每小時都失敗、後面的上游檢查也跑不到
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
       - name: 網站本體（首頁殼層要載得到、要指到壓縮後的主程式）
         run: |
           body=$(curl -fsS -m 20 -A "canary/1.0 (+https://project-sekai-center.com)" https://project-sekai-center.com/app.html)

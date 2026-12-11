@@ -12,7 +12,8 @@
      太早按但沒放開、音符 40ms 內進窗、手指還在那顆的軌道範圍內才算（只在寬容內不算）。一隻手指同時只吃一顆；
      兩指幾乎同時按在同一顆寬音符上時，第二指改吃同一時間、1.5 軌內的另一顆（和弦），不會空按。長押終點只給按著那條長押的手指；Trace、中繼點不吃按鍵。
      Flick（像遊戲一樣鬆）：按下後移動超過門檻（0.25 軌寬與 16px 取小、至少 8px；或快速撥動 ≥ 6px）就算，可以在滑出判定帶以後才撥；
-     一般 Flick 任何方向都算，左右斜 Flick 方向在 ±70° 內；按下後一直到該音符的判定窗結束（至少 0.35 秒）都能撥，時間以按下時間判（按住滑出的以滑出那一刻判）；鍵盤按下就算。
+     一般 Flick 任何方向都算，左右斜 Flick 方向在 ±70° 內；按下後一直到該音符的判定窗結束都能撥，時間一律以「撥出去（手指開始動）的那一刻」判，
+     按著不撥到窗結束就是 Miss；鍵盤沒有撥的動作，按下就算、照按下時間判。
      剛用這一下打了點擊的手指，手抖不會順便撥到同一時間旁邊的 Flick。
      長押：按住期間的中繼點（含看不到的半拍判定）有人按著就 Perfect；手指滑到別軌仍算按住；中途放開 ≤ 100ms（可調）不算斷；
      終點提早放開在 1 個 Good 窗內不扣，按到終點以後一律 Perfect；中途放開再按回去可以接上。
@@ -421,6 +422,19 @@ export function createGame(E) {
     }
     return best;
   }
+  /* Flick 的判定時間＝這一下「開始動」的那一刻，不是位移累積到門檻的那一刻：
+     位移要累積 8～16px 才認得出是 Flick，慢一點的手指要 20～40ms，照認出來的時間判會一律偏晚。
+     往回找這次撥動裡最早還在動（≥ 0.15px/ms）的取樣點；不早於這次滑動的錨點，也不早於按下。 */
+  function flickAt(p, t, x, y) {
+    let ts = t, ct = t, cx = x, cy = y;   // 目前這個取樣點還沒進 p.hist（moved 之後才 push），所以從它往回接
+    for (let i = p.hist.length - 1; i >= 0; i--) {
+      const g = p.hist[i]; if (g[0] < p.at || t - g[0] > .12 * rate()) break;
+      const dtm = (ct - g[0]) / rate() * 1000;
+      if (dtm > 0) { if (Math.hypot(cx - g[2], cy - g[3]) / dtm < .15) break; ts = g[0]; }
+      ct = g[0]; cx = g[2]; cy = g[3];
+    }
+    return Math.max(ts, p.at);
+  }
   /* 每個取樣點（含 coalesced 中間點與放開那一點）都檢查一次。
      錨點＝這次滑動開始的位置：手指停下來（<0.08px/ms 超過 80ms）才換新錨點，所以一次滑動只會觸發一個 Flick */
   function moved(p, x, y, t, last) {
@@ -439,12 +453,12 @@ export function createGame(E) {
     if (p.flk) {
       const it = p.flk;
       if (it.done) { p.flk = null; return; }
-      if (ok(it.dir)) { const a = p.flkT - it.t, b = t - it.t; judge(it, Math.abs(b) < Math.abs(a) ? b : a, null, p); p.flk = null; p.burst = true; p.flicked = true; }   // 按下時間和撥出時間取比較準的那個（先按住、踩拍才撥＝照撥的時間判，像遊戲）
+      if (ok(it.dir)) { judge(it, flickAt(p, t, x, y) - it.t, null, p); p.flk = null; p.burst = true; p.flicked = true; }   // 一律照「撥出去的那一刻」判（像遊戲：按下只是把手指放上去，動了才判）；以前取按下與撥出比較準的那個，等於踩拍按住就一定 Perfect、Flick 沒有時機可言
       return;
     }
     if (!p.burst) {
       const it = flickFor(p, t);
-      if (it && ok(it.dir)) { judge(it, t - it.t, null, p); p.burst = true; p.flicked = true; return; }
+      if (it && ok(it.dir)) { judge(it, flickAt(p, t, x, y) - it.t, null, p); p.burst = true; p.flicked = true; return; }
     }
     /* 滑入接續：按著滑進別軌時，那一軌判定窗內的長押起點可以直接吃（像遊戲的滑動接續）；一般點擊不靠滑入觸發，正在按長押的手指也不吃 */
     if (!last && !p.hold && !p.key) {
@@ -508,10 +522,10 @@ export function createGame(E) {
         if (now >= it.t && held(it.sl)) judge(it, 0, 'perfect');
         else if (now > it.t + maxLate('end')) { const r = it.sl && it.sl._rel; judge(it, r != null ? r - it.t : 1, r != null ? null : 'miss'); }
       }
-      else if (it.m === 'flick') {   // 按下後一直到判定窗結束（至少 0.35 秒）都能撥
+      else if (it.m === 'flick') {   // 按下後一直到判定窗結束都能撥，照撥的時間判
         let am = null; for (const q of ptrs.values()) if (q.flk === it) am = q;
         const dl = it.t + maxLate(kindOf(it)) + LAG * R;
-        if (am ? now > Math.max(dl, am.flkT + .35 * R) : now > dl) { if (am) am.flk = null; judge(it, 0, 'miss'); }
+        if (now > dl) { if (am) am.flk = null; judge(it, 0, 'miss'); }   // 按著沒撥：過了最晚的窗就是 Miss（以前按下後還多給 0.35 秒，而且照按下時間判）
       }
       else if (now > it.t + maxLate(kindOf(it)) + LAG * R) judge(it, 0, 'miss');   // 過了最後的窗才算 Miss（再等 LAG：事件晚到但時間戳在窗內的照樣算）
     }

@@ -432,7 +432,7 @@ const matName = id => (MATS[id] || FIX_MATS[id] || ['素材 #' + id, ''])[0];
 const matIcon = id => { const m = MATS[id] || FIX_MATS[id]; return m && m[1] ? ASSET + '/mysekai/thumbnail/material/' + m[1] + '.webp' : ''; };
 const dl = (canvas, name) => canvas.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }, 'image/png');
 const copy = async t => { try { await navigator.clipboard.writeText(t); toast('已複製'); } catch (e) { toast('複製失敗，請手動選取'); } };
-const b64u = { enc: u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), dec: s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)) };
+const b64u = { enc: u8 => { let b = ''; for (let i = 0; i < u8.length; i += 0x8000) b += String.fromCharCode.apply(null, Array.prototype.slice.call(u8, i, i + 0x8000)); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }, dec: s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)) };   // 分段組字串：一次把整個陣列展開成引數，大作品（約 90×90 以上的擺設）會超過引擎的引數上限而丟 RangeError，分享與儲存都沒反應
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* ===== 主題與分頁 ===== */

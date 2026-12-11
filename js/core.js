@@ -1,4 +1,6 @@
 const API = 'https://api.hisekai.org/tw';
+/* 遠端來的字串（玩家名稱、隊伍名、活動名）拼進 innerHTML 前一律跳脫 */
+const _escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /* 台服 master：以 Haruki 的 6.4 版為主，缺檔、整張空的或連不上就退回 Sekai-World 同名檔（與 app.js 的 tdbJson 同邏輯） */
 const TC_HK = 'https://raw.githubusercontent.com/Team-Haruki/haruki-sekai-tc-master/main/master';
 const TC_SW = 'https://raw.githubusercontent.com/Sekai-World/sekai-master-db-tc-diff/main';
@@ -1083,7 +1085,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                             : `<span style="color:var(--text-light)">${instStr}</span>`);
                     return `<tr class="${cls}" style="cursor:pointer;" onclick="EventModule.showPlayerStats(${i})" title="點擊查看周回／場均細節">
                         <td><strong>T${fmtNum(rank)}</strong></td>
-                        <td class="player-name">${r.user_name||'-'}</td>
+                        <td class="player-name">${_escH(r.user_name||'-')}</td>
                         <td class="score">${fmtScore(r.score)}</td>
                         <td class="score">${instCell}</td>
                         <td class="score" style="color:var(--text-light);">${fmtSpeed(r.speed1h)}</td>
@@ -1271,7 +1273,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     const est = predict(r);
                     return `<tr>
                     <td><strong>T${fmtNum(r.rank)}</strong></td>
-                    <td class="player-name">${r.user_name||r.name||'-'}</td>
+                    <td class="player-name">${_escH(r.user_name||r.name||'-')}</td>
                     <td class="score">${fmtScore(r.score||r.event_point)}</td>
                     <td class="score" style="color:var(--text-light)" title="現分 ÷ 日型加權時間進度${progress?' '+(progress*100).toFixed(0)+'%':''};安全圈(×1.2)≈${est!=null?fmtScore(Math.round(est*1.2)):'-'}">${est!=null?fmtScore(est):'-'}</td>
                 </tr>`;}).join('') || '<tr><td colspan="4" class="event-loading">無分段資料</td></tr>';
@@ -1354,7 +1356,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
 
                 const rowFn = (r, rank) => `<tr class="${rank<=3?'rank-'+rank:''}">
                     <td><strong>T${fmtNum(rank)}</strong></td>
-                    <td class="player-name">${r.user_name||r.name||r.nickname||'-'}</td>
+                    <td class="player-name">${_escH(r.user_name||r.name||r.nickname||'-')}</td>
                     <td class="score">${fmtScore(r.score||r.event_point||r.point)}</td>
                 </tr>`;
 
@@ -1437,7 +1439,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                                     <thead><tr><th>榜線</th><th>玩家</th><th>最終分數</th></tr></thead>
                                     <tbody>${borders.map(r=>`<tr>
                                         <td><strong>T${fmtNum(r.rank)}</strong></td>
-                                        <td class="player-name">${r.user_name||r.name||'-'}</td>
+                                        <td class="player-name">${_escH(r.user_name||r.name||'-')}</td>
                                         <td class="score">${fmtScore(r.score||r.event_point)}</td>
                                     </tr>`).join('')||'<tr><td colspan="3" class="event-loading">無資料</td></tr>'}</tbody>
                                 </table></div>
@@ -1449,7 +1451,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         const cls = rank<=3?'rank-'+rank:'';
                         return `<tr class="${cls}">
                             <td><strong>T${fmtNum(rank)}</strong></td>
-                            <td class="player-name">${r.user_name||r.name||'-'}</td>
+                            <td class="player-name">${_escH(r.user_name||r.name||'-')}</td>
                             <td class="score">${fmtScore(r.score||r.event_point)}</td>
                         </tr>`;
                     };
@@ -1591,7 +1593,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     const ranks = [1,10,100,1000,2000,5000,10000];
                     el.innerHTML = `
                         <div class="table-wrapper"><table>
-                            <thead><tr><th>排名線</th><th>#${a}（${infoA.name||''}）</th><th>#${b}（${infoB.name||''}）</th><th>差異</th></tr></thead>
+                            <thead><tr><th>排名線</th><th>#${a}（${_escH(infoA.name||'')}）</th><th>#${b}（${_escH(infoB.name||'')}）</th><th>差異</th></tr></thead>
                             <tbody>${ranks.map(r=>{
                                 const ea = ba.find(x=>Number(x.rank)===r), eb = bb.find(x=>Number(x.rank)===r);
                                 const sa = ea?.score, sb = eb?.score;
@@ -1786,7 +1788,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         <thead><tr><th>排名</th><th>玩家名稱</th><th>上榜次數</th><th>霸榜率</th><th>主要名次</th></tr></thead>
                         <tbody>${sorted.map(([uid,d],i)=>`<tr>
                             <td>${i+1}</td>
-                            <td><a href="#" onclick="PlayerModule.fillLookup('${uid}');return false;">${d.name||uid}</a></td>
+                            <td><a href="#" onclick="PlayerModule.fillLookup('${uid}');return false;">${_escH(d.name||uid)}</a></td>
                             <td>${d.count}/${total}</td>
                             <td>${(d.count/total*100).toFixed(1)}%</td>
                             <td style="font-size:12px;color:var(--text-light)">${d.ranks.slice(0,3).map(r=>`<span title="${EventScan.evName(r.event)}">#${r.event}→T${r.rank}</span>`).join('，')}</td>
@@ -1937,7 +1939,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         <thead><tr><th>期數</th><th>活動名稱</th><th>名次</th><th>分數</th></tr></thead>
                         <tbody>${hits.slice().reverse().map(h=>`<tr>
                             <td style="white-space:nowrap"><a href="#" onclick="EventModule.viewEventDetail(${h.event});return false;">第 ${h.event} 期</a></td>
-                            <td style="font-size:12px">${h.name||'—'}</td>
+                            <td style="font-size:12px">${_escH(h.name||'—')}</td>
                             <td>${h.rank!=null?'T'+h.rank:'—'}</td>
                             <td>${h.score!=null?fmtNum(h.score):'—'}</td>
                         </tr>`).join('')}</tbody>
@@ -1959,7 +1961,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     ${gridRanks.map(r=>`<line x1="${padL}" y1="${y(r).toFixed(1)}" x2="${W-padR}" y2="${y(r).toFixed(1)}" stroke="var(--border)" stroke-width="1"/>
                     <text x="${padL-6}" y="${(y(r)+4).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--text-light)">T${r}</text>`).join('')}
                     <polyline points="${poly}" fill="none" stroke="var(--primary)" stroke-width="2"/>
-                    ${pts.map(h=>`<circle cx="${x(h.event).toFixed(1)}" cy="${y(h.rank).toFixed(1)}" r="3.5" fill="var(--primary)"><title>第 ${h.event} 期 ${h.name||''}:T${h.rank}</title></circle>`).join('')}
+                    ${pts.map(h=>`<circle cx="${x(h.event).toFixed(1)}" cy="${y(h.rank).toFixed(1)}" r="3.5" fill="var(--primary)"><title>第 ${h.event} 期 ${_escH(h.name||'')}:T${h.rank}</title></circle>`).join('')}
                     <text x="${padL}" y="${H-8}" font-size="10" fill="var(--text-light)">#${minE}</text>
                     <text x="${W-padR}" y="${H-8}" text-anchor="end" font-size="10" fill="var(--text-light)">#${maxE}</text>
                 </svg></div>`;
@@ -4589,7 +4591,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
         const DeckDetail = {
             async run() {
                 const el = document.getElementById('deckDetailCard'); if (!el) return;
-                const pid = new URLSearchParams(location.search).get('pid');
+                const pid = (v => /^\d{1,24}$/.test(v || '') ? v : '')(new URLSearchParams(location.search).get('pid'));   // 只收數字：會接進 API 路徑
                 if (!pid) { el.innerHTML = '<div class="ms-msg">未指定玩家 ID。</div>'; return; }
                 el.innerHTML = '<div class="ms-msg">載入我的編組…</div>';
                 let profile;
@@ -4629,8 +4631,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     const thumb = (c, tr) => `${ASSET}/thumbnail/chara/${c.assetbundleName}_${tr && (c.cardRarityType === 'rarity_4' || c.cardRarityType === 'rarity_3') ? 'after_training' : 'normal'}.webp`;
                     const evName = (src.ev && src.ev.name) || ('#' + evId);
                     el.innerHTML = `
-                        <div class="ms-top"><div class="ms-ev"><span class="ms-type">${((profile.user||{}).name)||'玩家編組'}</span><span class="ms-evname">${ud.name || '隊伍'}</span></div>
-                        <div class="ms-sub">當期活動：${evName} · 依實際等級／突破／專精精算</div></div>
+                        <div class="ms-top"><div class="ms-ev"><span class="ms-type">${_escH(((profile.user||{}).name)||'玩家編組')}</span><span class="ms-evname">${_escH(ud.name || '隊伍')}</span></div>
+                        <div class="ms-sub">當期活動：${_escH(evName)} · 依實際等級／突破／專精精算</div></div>
                         <div class="ms-thumbs">${members.map(m => `<div class="ms-th"><img loading="lazy" referrerpolicy="no-referrer" src="${thumb(m.c, m.trained)}" onerror="this.style.opacity=.15"><span>${EC_cidName(m.c.characterId)}</span><i>＋${m.bonus.per}%</i></div>`).join('')}</div>
                         <div class="ms-kvs"><div class="ms-kv"><span>綜合力（讀取）</span><b>${readPower != null ? readPower.toLocaleString() : '—'}</b></div><div class="ms-kv"><span>當期活動加成</span><b>＋${totalBonus}%</b></div>${isWL ? `<div class="ms-kv"><span>含 WL 異色（${wlColors}色${missN ? '，僅 ' + members.length + ' 張' : ''}）</span><b>＋${wlA}%</b></div>` : ''}</div>
                         ${missN ? `<div class="ms-msg" style="margin:6px 0;">有 ${missN} 張卡不在本站卡表(通常是剛實裝的新卡),下列只算得到 ${members.length} 張${isWL ? ',異色色數與加成會低估' : ''}。</div>` : ''}
@@ -4791,7 +4793,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 return src[Math.floor(Math.random() * src.length)];
             },
             doSpin(n, guard, cost, ct) {
-                const res = this.spin(n, guard ? 3 : 0);
+                const res = this.spin(n, guard === true ? 3 : (+guard || 0));   // guard：保底的最低星數（3 或 4；舊呼叫傳 true 當 3）
                 this._pulls += n; this._spent += cost || 0;
                 /* 招募點數:保底是「包含在這 n 抽裡面」的,不是額外多送一張 ——
                    所以跨過門檻時直接取代這次抽出的最後幾張,十連永遠是 10 張。
@@ -4856,7 +4858,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 (g.gachaBehaviors || []).filter(b => b.spinCount).forEach(b => {
                     const key = b.spinCount + ':' + b.costResourceType + ':' + b.costResourceQuantity + ':' + b.gachaBehaviorType;
                     if (seen.has(key)) return; seen.add(key);
-                    const guard = /over_rarity_3/.test(b.gachaBehaviorType || '');
+                    const guard = +((/over_rarity_(\d)/.exec(b.gachaBehaviorType || '') || [])[1] || 0);   // over_rarity_4_once（保底★4 的十連）以前只認 3，完全沒保底
                     const ct = b.costResourceType || '', qty = b.costResourceQuantity, bt = b.gachaBehaviorType || '';
                     const isJewel = /jewel/.test(ct);
                     const main = (b.spinCount === 1 ? '單抽' : b.spinCount + ' 連');
@@ -4871,7 +4873,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         : (qty + ' 券');
                     btns.push(`<button type="button" class="gs-btn${b.spinCount === 1 ? ' gs-ghost' : ''}"
                         onclick="GachaSim.doSpin(${b.spinCount},${guard},${isJewel && qty != null ? qty : 0},'${ct}')">
-                        ${main}${guard ? ' <span class="gs-cost">保底★3↑</span>' : ''}<span class="gs-cost">${cost}</span></button>`);
+                        ${main}${guard ? ' <span class="gs-cost">保底★' + guard + '↑</span>' : ''}<span class="gs-cost">${cost}</span></button>`);
                 });
 
                 const got4 = Object.keys(this._got).filter(id => { const c = d.cById[id]; return c && (c.cardRarityType === 'rarity_4' || c.cardRarityType === 'rarity_birthday'); }).length;
@@ -6958,7 +6960,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         apM: (clear.master || {}).allPerfect, fcM: (clear.master || {}).fullCombo,
                         apA: (clear.append || {}).allPerfect, fcA: (clear.append || {}).fullCombo,
                     };
-                    if (msg) msg.innerHTML = `讀到：<strong>${this.prof.name}</strong>（Rank ${this.prof.rank ?? '?'}）。名片將使用此資料；AP/FC 總數已列於統計供核對。`;
+                    if (msg) msg.innerHTML = `讀到：<strong>${_escH(this.prof.name)}</strong>（Rank ${this.prof.rank ?? '?'}）。名片將使用此資料；AP/FC 總數已列於統計供核對。`;
                     this.renderStats();
                 } catch (e) {
                     this.prof = null;

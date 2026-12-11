@@ -241,6 +241,11 @@ footer{margin-top:40px;border-top:1px solid var(--line);padding-top:14px;font-si
   try { Object.assign(st, JSON.parse(localStorage.getItem('moyu-state') || '{}')); } catch (e) {}
   const up = new URLSearchParams(location.search);
   for (const k of Object.keys(DEF)) if (up.has(k)) st[k] = up.get(k);
+  // 網址與 localStorage 的值不可信：數字欄位一律轉成數字（壞值換回預設）、列舉欄位只收已知的值——這些值會被拼進 innerHTML，以前 ?bonus=<img onerror=…> 可以直接執行腳本，還會被存回 localStorage
+  for (const k of ['power', 'bonus', 'skill', 's6', 'fire', 'interval', 'life', 'mgap']) { const v = Number(st[k]); st[k] = isFinite(v) ? v : DEF[k]; }
+  for (const k of ['lvmin', 'lvmax', 'gap']) if (st[k] !== '') { const v = Number(st[k]); st[k] = isFinite(v) ? v : ''; }
+  for (const k of ['mode', 'scope', 'diff', 'sort', 'mapp', 'tab']) if (!/^[a-zA-Z0-9_-]{0,16}$/.test(String(st[k]))) st[k] = DEF[k];
+  st.q = String(st.q == null ? '' : st.q).slice(0, 80); st.song = String(st.song == null ? '' : st.song).slice(0, 40);
   const save = () => {
     try { localStorage.setItem('moyu-state', JSON.stringify(st)); } catch (e) {}
     const p = new URLSearchParams();
@@ -361,7 +366,7 @@ footer{margin-top:40px;border-top:1px solid var(--line);padding-top:14px;font-si
     const best = rs.reduce((m, r) => Math.max(m, r.ep), 0);
     const jn = 'jacket_s_' + String(s[0]).padStart(3, '0') + '.webp';
     $('songHead').innerHTML = `<img referrerpolicy="no-referrer" alt="" src="${JP + jn}" data-alt="${TC + jn}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else{this.style.visibility='hidden'}">
-      <div><h2>${esc(s[1])}</h2><p>${s[2] && s[2] !== s[1] ? esc(s[2]) + '・' : ''}歌長 ${mmss(s[3])}・活動倍率 ${s[4]}${s[5] ? '（推估）' : ''}</p><p>${condText()}</p></div>`;
+      <div><h2>${esc(s[1])}</h2><p>${s[2] && s[2] !== s[1] ? esc(s[2]) + '・' : ''}歌長 ${mmss(s[3])}・活動倍率 ${s[4]}${s[5] ? '（推估）' : ''}</p><p>${esc(condText())}</p></div>`;
     $('songBody').innerHTML = rs.map(r => `<tr class="${r.best5 || (r.bestA && r.dk === 'A') ? 'best' : ''}"><td>${badge(r.dk, r.lv)}</td><td class="num hide-m">${fmt(r.notes)}</td>
       <td class="num hide-m">${fmt(r.score)}</td><td class="num">${fmt(r.ep)}</td><td class="num">${fmt(r.eph)}</td><td class="num hide-m">${fmt(r.epe)}</td>
       <td class="num">${gapCell(r.ep, best)}</td><td class="hide-m">${r.best5 ? '<span class="tag">五選一最佳</span>' : r.bestA ? '<span class="tag">含彩譜最佳</span>' : ''}</td></tr>`).join('');
