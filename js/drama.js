@@ -471,8 +471,19 @@ async function start(rd) {
   S.paused = true; updCtl();
   const me = S;
   let cue = { first: '', cues: {}, gid: {} };
+  /* 台服模式、這一話只有日文原文（日服先行等）：先拿 AI 中文翻譯（後台多半已預先翻好，直接是快取）；台服有翻譯的照舊 */
+  const trP = (async () => {
+    try {
+      if (!A.stxTrCan || !A.stxTrCan(rd)) return null;
+      let t = A.stxTrOf(A.state, rd);
+      if (!t || !t.map) { $('.dr-txt').textContent = tr('AI 翻譯中…'); t = await Promise.race([A.stxTr(true), new Promise(r => setTimeout(() => r(null), 90000))]); }
+      return t && t.map ? t : null;
+    } catch (e) { return null; }
+  })();
   try { cue = await Promise.race([loadCues(rd), new Promise(r => setTimeout(() => r(null), 6000))]) || cue; } catch (e) {}
+  const trT = await trP;
   if (S !== me || !ui) return;
+  if (trT) { const L = A.stxTrApply(rd.lines, trT); S.steps.forEach(st => { st.l = L[st.li] || st.l; }); }
   S.cue = cue; applyCues(cue); S.paused = false;
   bgmTo(cue.first || '', 1, 800);
   go(0);
