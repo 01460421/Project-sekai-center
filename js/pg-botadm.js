@@ -33,8 +33,10 @@ const DO = {
   block: ['封鎖伺服器', ['機器人會停止服務並離開這個伺服器，之後被邀請也會自動離開。']],
   unblock: ['解除封鎖', ['解除封鎖後機器人不會自動回來，需要重新邀請。']],
 };
+// 菜根的錯誤 error 欄是中文句子，代碼另外放在 code：先看 data.code 再退回 e.code
+const codeOf = e => (e && e.data && e.data.code) || (e && e.code) || '';
 const kindOf = e => {
-  const c = (e && e.code) || '', st = (e && e.status) || 0;
+  const c = codeOf(e), st = (e && e.status) || 0;
   if (c === 'need_login' || st === 401) return 'login';
   if (c === 'need_discord') return 'discord';
   if (c === 'need_identity') return 'identity';
@@ -61,7 +63,7 @@ export function pgBotadmMembers() {
     /* 錯誤 → 給人看的一句話。mut＝寫入動作：逾時時結果不確定，要請他重新整理確認 */
     baMsg(e, mut) {
       const k = kindOf(e);
-      if (mut && k === 'down' && (e.status === 504 || e.code === 'bot_timeout' || e.name === 'TimeoutError')) return '結果不確定，請重新整理確認';
+      if (mut && k === 'down' && (e.status === 504 || codeOf(e) === 'bot_timeout' || e.name === 'TimeoutError')) return '結果不確定，請重新整理確認';
       return MSG[k] || T(e && e.data && e.data.message) || T(e && e.message) || '發生錯誤';
     },
     _baPut(slot, sub, p) {
@@ -157,9 +159,9 @@ export function pgBotadmMembers() {
         if ((a !== 'leave' && a !== 'block') || (((this.state.baMe || {}).x || {}).d || {}).owner) this.baFetch('baG', key, '/api/botadmin/' + bot + '/guild/' + encodeURIComponent(gid));
         this._baFocus(a);
       } catch (e) {
-        const t = e.code === 'has_data' ? '這個伺服器已經有新資料。勾選「捨棄現有資料」後再試一次。' : this.baMsg(e, 1);
+        const t = codeOf(e) === 'has_data' ? '這個伺服器已經有新資料。勾選「捨棄現有資料」後再試一次。' : this.baMsg(e, 1);
         const c = this.state.baCf;
-        if (c) this.setState({ baCf: Object.assign({}, c, { busy: false, err: t, needForce: c.needForce || e.code === 'has_data' }) });
+        if (c) this.setState({ baCf: Object.assign({}, c, { busy: false, err: t, needForce: c.needForce || codeOf(e) === 'has_data' }) });
         else this._toast(t, 4000);
         this.setState({ baLive: t });
       } finally { this._baDoing = 0; }
@@ -388,7 +390,7 @@ export function pgBotadmMembers() {
     onBaLogMore: () => {
       const { s, bot } = this._baCtx(), g = s.bg || '', lk = g ? bot + ':' + g : 'all', cur = (s.baLog || {})[lk];
       const rows = (cur && cur.d && cur.d.log) || []; if (!rows.length || cur.busy) return;
-      this.baFetch('baLog', lk, this._baLogPath(bot, g, rows[rows.length - 1].at), 1);
+      this.baFetch('baLog', lk, this._baLogPath(bot, g, rows[rows.length - 1].id), 1);   // 後端以紀錄 id 分頁（同一秒的多筆才不會漏）
     },
     onBaLogRe: () => { const { s, bot } = this._baCtx(), g = s.bg || ''; this.baFetch('baLog', g ? bot + ':' + g : 'all', this._baLogPath(bot, g)); },
     // 設定（sekai）

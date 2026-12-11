@@ -167,7 +167,7 @@ async function sekaiCall(env, user, op, args, { timeout = BOT_TIMEOUT } = {}) {
 
 /* ---------- 菜根：carCall 的結果 → 同一套 { ok, status, json, end } ----------
    carCall 自己產生的錯誤（from:'worker'）換成本模組的代碼；機器人回的錯誤是中文自由文字（{error:'…'}），
-   依狀態碼歸類，文字放進 message（那是機器人寫給人看的句子，前端會再跳脫、去表情符號）。 */
+   狀態碼與句子照轉（見下方），另附歸類後的 code（那是機器人寫給人看的句子，前端會再跳脫、去表情符號）。 */
 function carOut(r, ctx = {}) {
   const j = r && r.json;
   if (r && r.from === 'bot' && r.status >= 200 && r.status < 300) {
