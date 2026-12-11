@@ -736,7 +736,9 @@ html.nb-home .hm-rank{display:none}
 .side-nav a[data-p],.dock-bar a[data-p]{text-decoration:none!important;-webkit-tap-highlight-color:transparent}
 /* 首頁主視覺：資料到之前的「載入中」骨架先撐到資料到齊後的高度（手機 390px 實測：骨架 381、活動進行中 421、窄螢幕 465），
    資料進來只換內容、不再把下面整排往下推（手機首頁 CLS 以前 0.3）。只管原版；其他顯示版本的字體、間距不同，維持原樣 */
-@media (max-width:640px){:root:not([class*="skin-"]) .se-hero{min-height:421px}}
+@media (max-width:640px){:root:not([class*="skin-"]) .se-hero{min-height:388px;display:flex;flex-direction:column;justify-content:center}}
+/* 2026-12 CI 實測（390／500px，活動進行中）：內容 385／341，原本一律 421 在 500px 下方空 100px；寬一點的手機改小，剩下的空間上下平分、不再全堆在底部 */
+@media (min-width:441px) and (max-width:640px){:root:not([class*="skin-"]) .se-hero{min-height:348px}}
 @media (max-width:380px){:root:not([class*="skin-"]) .se-hero{min-height:465px}}
 @media (max-width:400px){.sc-page div[aria-hidden="true"]:has(>.ph-k){min-height:229px}}
 

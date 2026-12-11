@@ -30,7 +30,8 @@ await page.goto(BASE + '/app.html?page=bdayparty', { waitUntil: 'domcontentloade
 await page.waitForTimeout(2500);
 console.log('BDAY', JSON.stringify(await page.evaluate(() => {
   const W = document.documentElement.clientWidth, out = [];
-  for (const el of document.querySelectorAll('body *')) { const b = el.getBoundingClientRect(); if (b.right > W - 0.01 && b.width) out.push([Math.round(b.right * 100) / 100, el.tagName.toLowerCase() + '.' + String(el.className).trim().split(/\s+/).slice(0, 2).join('.'), getComputedStyle(el).position, getComputedStyle(el).marginRight]); }
+  const clipped = el => { for (let q = el.parentElement; q && q !== document.documentElement; q = q.parentElement) if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(q).overflowX)) return true; return false; };
+  for (const el of document.querySelectorAll('body *')) { const b = el.getBoundingClientRect(); if (b.right > W - 1 && b.width && !clipped(el)) out.push([Math.round(b.right * 100) / 100, el.tagName.toLowerCase() + '.' + String(el.className).trim().split(/\s+/).slice(0, 2).join('.'), getComputedStyle(el).position, getComputedStyle(el).marginRight]); }
   out.sort((a, b) => b[0] - a[0]);
   return { W, sw: document.documentElement.scrollWidth, bsw: document.body.scrollWidth, top: out.slice(0, 12) };
 })));
