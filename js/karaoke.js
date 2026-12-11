@@ -48,6 +48,9 @@ const CSS = `
 .kr-pick{min-width:0;position:sticky;top:12px;display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 120px);padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card)}
 .kr-q{width:100%;min-height:40px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--bg,transparent);color:var(--text);font:inherit;font-size:14px}
 .kr-units{display:flex;flex-wrap:wrap;gap:5px}
+.kr-flt{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.kr-flt select{font:inherit;font-size:12.5px;padding:5px 8px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card);color:var(--text);max-width:100%}
+.kr-ff{display:flex;flex-wrap:wrap;gap:5px}.kr-ff button{font:inherit;font-size:12px;padding:4px 9px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);cursor:pointer}.kr-ff button[aria-pressed="true"]{background:var(--accent-solid);border-color:var(--accent-solid);color:#fff}
+.kr-cnt{font-size:12px;color:var(--text-3)}
 /* font 簡寫裡不能放 inherit（整條宣告會被丟掉、退回瀏覽器預設 13.3px／400），拆成三個屬性；高度 36px 才好點 */
 .kr-chip{min-height:36px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font-weight:600;font-size:12px;font-family:inherit;cursor:pointer}
 .kr-chip.on{background:var(--cta,#0b8fa3);border-color:transparent;color:#fff}
@@ -213,7 +216,7 @@ html.kr-pfs-on body *{visibility:hidden}html.kr-pfs-on .kr-stage.kr-pfs{visibili
 @media (max-width:860px){
   .kr{grid-template-columns:minmax(0,1fr)}
   .kr-pick{position:static;max-height:none;padding:0;border:0;background:none;gap:0}
-  .kr-pick.fold .kr-list,.kr-pick.fold .kr-units,.kr-pick.fold .kr-q,.kr-pick.fold .kr-sheet-h{display:none}
+  .kr-pick.fold .kr-list,.kr-pick.fold .kr-units,.kr-pick.fold .kr-flt,.kr-pick.fold .kr-ff,.kr-pick.fold .kr-q,.kr-pick.fold .kr-sheet-h{display:none}
   .kr-fold{display:flex;align-items:center;gap:11px;width:100%;min-height:62px;padding:8px 10px 8px 8px;border:1px solid var(--border);border-radius:16px;background:var(--card);color:var(--text);font:inherit;text-align:left;cursor:pointer;box-shadow:var(--sh-xs)}
   .kr-fold img{width:46px;height:46px;flex:none;border-radius:10px;object-fit:cover;background:var(--card-2,#eee)}
   .kr-fold .t{flex:1;min-width:0}
@@ -289,7 +292,13 @@ export function mountKaraoke(root, ctx) {
       <div class="kr-sheet-h"><b>${esc(tr('選歌'))}</b><button type="button" class="kr-x" aria-label="${esc(tr('關閉'))}">✕</button></div>
       <input class="kr-q" type="search" placeholder="${esc(tr('搜尋歌名或作曲者'))}" aria-label="${esc(tr('搜尋歌名或作曲者'))}">
       <div class="kr-units"></div>
-      <div class="kr-lhd">${esc(tr('依最新加入排序'))} · ${esc(tr('標籤'))}<span class="kr-tag">${esc(tr('完整版'))}</span>${esc(tr('YouTube 完整版'))}<span class="kr-tag">MV</span>${esc(tr('有 MV'))}<span class="kr-tag">${esc(tr('伴奏'))}</span>${esc(tr('有伴奏音軌'))}<span class="kr-tag ai">${esc(tr('AI 歌詞'))}</span>${esc(tr('AI 已對好時間'))}</div>
+      <div class="kr-flt">
+        <select class="kr-sort" aria-label="${esc(tr('排序'))}">${[['new','最新加入'],['old','最早加入'],['title','歌名'],['comp','作曲者'],['lvd','MASTER 等級（高→低）'],['lva','MASTER 等級（低→高）'],['apd','APPEND 等級（高→低）'],['bpmd','BPM（快→慢）'],['bpma','BPM（慢→快）'],['lend','歌長（長→短）'],['lena','歌長（短→長）'],['rnd','隨機']].map(([v,t]) => `<option value="${v}">${esc(tr(t))}</option>`).join('')}</select>
+        <select class="kr-lvf" aria-label="${esc(tr('MASTER 等級'))}"><option value="0">${esc(tr('全部等級'))}</option>${[20,25,28,30,32,34].map(n => `<option value="${n}">MASTER ${n}+</option>`).join('')}</select>
+        <span class="kr-cnt"></span>
+      </div>
+      <div class="kr-ff">${[['full','完整版'],['mv','有 MV'],['inst','有伴奏'],['asr','AI 歌詞'],['app','有 APPEND'],['jp','日服限定'],['sung','我練過']].map(([k,t]) => `<button type="button" data-f="${k}" aria-pressed="false">${esc(tr(t))}</button>`).join('')}</div>
+      <div class="kr-lhd">${esc(tr('標籤'))}<span class="kr-tag">${esc(tr('完整版'))}</span>${esc(tr('YouTube 完整版'))}<span class="kr-tag">MV</span>${esc(tr('有 MV'))}<span class="kr-tag">${esc(tr('伴奏'))}</span>${esc(tr('有伴奏音軌'))}<span class="kr-tag ai">${esc(tr('AI 歌詞'))}</span>${esc(tr('AI 已對好時間'))}</div>
       <div class="kr-list" role="listbox"></div>
     </aside>
     <section class="kr-main">
@@ -366,7 +375,7 @@ export function mountKaraoke(root, ctx) {
   const wrap = $('.kr'), list = $('.kr-list'), q = $('.kr-q'), audio = new Audio(), video = $('.kr-mv');
   audio.preload = 'auto'; audio.crossOrigin = 'anonymous'; audio.__sbOwn = video.__sbOwn = true;   // js/sb-fallback.js 不要自己換網址：音檔、MV 的備援由這裡照順序換
   let SONGS = [], VOC = {}, MVO = new Set(), MVS = new Set(), YTD = {}, opts = [], optI = -1;
-  let unit = '', query = '', shown = 80, cur = null, vocs = [], cands = [], lyr = { synced: false, lines: [] }, trMap = null, trId = 0;
+  let unit = '', query = '', shown = 80, sortBy = pref.sort || 'new', lvMin = +pref.lvMin || 0, ff = new Set(pref.ff || []), BPMD = null, bpmP = null, rndK = {}, cur = null, vocs = [], cands = [], lyr = { synced: false, lines: [] }, trMap = null, trId = 0;
   let off = 0, active = -1, calib = false, ab = null, srcList = [], closed = false, raf = 0, seeking = false;
 
   /* ---- 狀態列 ---- */
@@ -486,18 +495,62 @@ export function mountKaraoke(root, ctx) {
     if (!ssP) ssP = import(new URL('/js/songsearch.js?v=88fe3f1118', location.origin).href).then(m => { SS = m; if (!closed && query.trim()) renderList(); }).catch(() => { ssP = null; });
     return ssP;
   };
+  const lvOf = (s, d) => (s.lv && s.lv[d]) || 0;
+  let SUNG = null;
+  const sungSet = () => { if (SUNG) return SUNG; SUNG = new Set(); try { Object.keys(JSON.parse(localStorage.getItem('sekai-ktv-best') || '{}') || {}).forEach(k => { const n = parseInt(k, 10); if (n) SUNG.add(n); }); } catch (e) {} return SUNG; };
+  const passF = s => {
+    if (lvMin && lvOf(s, 'master') < lvMin) return false;
+    for (const f of ff) {
+      const v = VOC[s.id] || [], y = YTD[s.id];
+      if (f === 'full' && !y) return false;
+      if (f === 'mv' && !(MVO.has(s.id) || MVS.has(s.id) || (y && y.m))) return false;
+      if (f === 'inst' && !v.some(x => x[1] === 'i')) return false;
+      if (f === 'asr' && !ASRD.has(s.id)) return false;
+      if (f === 'app' && !lvOf(s, 'append')) return false;
+      if (f === 'jp' && !s.jp) return false;
+      if (f === 'sung' && !sungSet().has(s.id)) return false;
+    }
+    return true;
+  };
+  const needBpm = () => /^(bpm|len)/.test(sortBy);
+  const loadBpm = () => { if (!bpmP) bpmP = import(ctx.scData('song-bpm.js')).then(m => { BPMD = m.SONG_BPM || {}; if (!closed) renderList(); }).catch(() => { BPMD = {}; }); return bpmP; };
+  const coll = (() => { try { return new Intl.Collator('ja'); } catch (e) { return { compare: (a, b) => (a > b) - (a < b) }; } })();
+  const sortRows = rows => {
+    const by = sortBy, bp = (s, i) => { const b = BPMD && BPMD[s.id]; return b ? +b[i] || 0 : 0; };
+    if (needBpm() && !BPMD) loadBpm();
+    const f = {
+      old: (a, b) => (a.published || 0) - (b.published || 0),
+      title: (a, b) => coll.compare(a.title, b.title),
+      comp: (a, b) => coll.compare(a.composer || '', b.composer || '') || coll.compare(a.title, b.title),
+      lvd: (a, b) => lvOf(b, 'master') - lvOf(a, 'master'), lva: (a, b) => lvOf(a, 'master') - lvOf(b, 'master'),
+      apd: (a, b) => lvOf(b, 'append') - lvOf(a, 'append'),
+      bpmd: (a, b) => bp(b, 0) - bp(a, 0), bpma: (a, b) => (bp(a, 0) || 1e9) - (bp(b, 0) || 1e9),
+      lend: (a, b) => bp(b, 3) - bp(a, 3), lena: (a, b) => (bp(a, 3) || 1e9) - (bp(b, 3) || 1e9),
+      rnd: (a, b) => (rndK[a.id] || (rndK[a.id] = Math.random())) - (rndK[b.id] || (rndK[b.id] = Math.random())),
+    }[by];
+    return f ? rows.slice().sort((a, b) => f(a, b) || (b.published || 0) - (a.published || 0)) : rows;
+  };
   const renderList = () => {
     const qq = query.trim().toLowerCase();
     if (qq && !SS) ssLoad();
     if (qq && SS && !SS.loaded()) SS.ready().then(r => { if (r && !closed && query.trim()) renderList(); });
     const sq = qq && SS ? SS.query(query) : null;
-    const rows = SONGS.filter(s => (!unit || (unit === 'asr' ? ASRD.has(s.id) : (s.units || []).includes(unit))) && (!qq || (sq ? SS.hit(s.id, s.title + ' ' + (s.composer || ''), sq) : (s.title + ' ' + (s.composer || '')).toLowerCase().includes(qq))));
+    let rows = SONGS.filter(s => (!unit || (unit === 'asr' ? ASRD.has(s.id) : (s.units || []).includes(unit))) && (!qq || (sq ? SS.hit(s.id, s.title + ' ' + (s.composer || ''), sq) : (s.title + ' ' + (s.composer || '')).toLowerCase().includes(qq))) && passF(s));
+    rows = sortRows(rows);
+    const cn = $('.kr-cnt'); if (cn) cn.textContent = rows.length + ' ' + tr('首');
     list.innerHTML = rows.slice(0, shown).map(s => `<button type="button" class="kr-song${cur && cur.id === s.id ? ' on' : ''}" data-id="${s.id}" role="option">${jacket(s) ? `<img src="${esc(jacket(s))}" alt="" width="48" height="48" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : NOTE_PH}<div style="min-width:0"><b>${esc(s.title)}</b><span>${esc(s.composer || '')}${flags(s)}</span></div></button>`).join('')
       // 寫清楚這次多載幾首、還剩幾首（以前「再顯示更多（679）」像是一次載 679 首）
       + (rows.length > shown ? `<button type="button" class="kr-more">${esc(tr('再顯示'))} ${Math.min(120, rows.length - shown)} ${esc(tr('首'))}（${esc(tr('還有'))} ${rows.length - shown} ${esc(tr('首'))}）</button>` : '')
       + (!rows.length ? `<div class="kr-empty">${esc(tr('沒有符合的歌曲'))}</div>` : '');
   };
   q.addEventListener('input', () => { query = q.value; shown = 80; renderList(); });
+  const keepF = () => { pref.sort = sortBy; pref.lvMin = lvMin; pref.ff = [...ff]; savePref(); };
+  $('.kr-sort').value = sortBy; $('.kr-lvf').value = String(lvMin);
+  root.querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-pressed', ff.has(b.dataset.f) ? 'true' : 'false'));
+  $('.kr-sort').addEventListener('change', e => { sortBy = e.target.value; if (sortBy === 'rnd') rndK = {}; shown = 80; keepF(); renderList(); list.scrollTop = 0; });
+  $('.kr-lvf').addEventListener('change', e => { lvMin = +e.target.value || 0; shown = 80; keepF(); renderList(); });
+  $('.kr-ff').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; const k = b.dataset.f; ff.has(k) ? ff.delete(k) : ff.add(k);
+    b.setAttribute('aria-pressed', ff.has(k) ? 'true' : 'false'); shown = 80; keepF(); renderList(); });
   // 手機：收起時是一列「目前這首＋換一首」，打開是從底部滑出的選歌面板（背景鎖住不捲）；選好歌就收起
   const mobile = () => matchMedia('(max-width:860px)').matches;
   const fold = on => {
