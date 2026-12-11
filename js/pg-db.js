@@ -209,7 +209,7 @@ export function pgDbMembers() {
         if (rd) {
           out.rdTitle = rd.title; out.rdSub = rd.sub; out.rdKind = this.ST_KIND[rd.kind] || '';
           out.rdBusy = !rd.lines && !rd.err; out.rdErr = rd.err; out.rdHasErr = !!rd.err;
-          out.rdLines = (rd.lines || []).map((l, i) => ({ i, isTalk: l.t === 'talk', isBg: l.t === 'bg', isTelop: l.t === 'telop', name: l.name || '', body: l.body || '', color: this.txt(l.color || '#8b93ac'), dot: l.color || '#8b93ac',   // 名字用加深（深色主題加亮）的角色色到 4.5:1，原色只當左邊的圓點 img: l.img || '', text: l.text || '',
+          out.rdLines = ((this.stxTrLines && this.stxTrLines(s, rd)) || rd.lines || []).map((l, i) => ({ i, isTalk: l.t === 'talk', isBg: l.t === 'bg', isTelop: l.t === 'telop', name: l.name || '', body: l.body || '', color: this.txt(l.color || '#8b93ac'), dot: l.color || '#8b93ac',   // 名字用加深（深色主題加亮）的角色色到 4.5:1，原色只當左邊的圓點 img: l.img || '', text: l.text || '',
             segs: l.t === 'talk' ? [{ tx: l.body || '' }] : [], hasVoice: !!l.voice, on: s.rdVoice === i, vbg: s.rdVoice === i ? 'var(--cta)' : 'var(--card-2)', vfg: s.rdVoice === i ? '#fff' : 'var(--text-2)', icon: s.rdVoice === i ? '❚❚' : '▶︎' }));
           out.rdCount = rd.lines ? rd.lines.filter(l => l.t === 'talk').length + ' 句對話' : '';
           out.dbCount = ''; out.dbMore = false; out.dbEmpty = false;
