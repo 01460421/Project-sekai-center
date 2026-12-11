@@ -336,7 +336,7 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 <script src="./js/sb-fallback.js?v=1aff0a23a9"></script>
-<link rel="stylesheet" href="./css/polish.css?v=56a320d1d5">
+<link rel="stylesheet" href="./css/polish.css?v=e2fda14ddb">
 </head>
 <body>
 <canvas id="sky" tabindex="0" aria-label="歌曲星圖：每一顆星是一首歌，用搜尋框或星表鍵盤操作"></canvas>
@@ -849,7 +849,7 @@ cv.addEventListener('wheel', e => { e.preventDefault(); const f = Math.exp(-(e.d
 cv.addEventListener('dblclick', e => { e.preventDefault(); });
 $('#resetBtn').addEventListener('click', resetView);
 /* 框選（js/starsel.js，第一次按才載）：拉一個框，把框到的星（目前看得見的）加入播放清單或練習清單 */
-$('#selBtn').addEventListener('click', () => import('./js/starsel.js?v=d6c044a5a9').then(m => m.toggle({ stars, toScreen, rect, diff: () => S.diff, toast, btn: $('#selBtn') })).catch(() => toast('框選功能載入失敗，請重新整理再試')));
+$('#selBtn').addEventListener('click', () => import('./js/starsel.js?v=89eac578b4').then(m => m.toggle({ stars, toScreen, rect, diff: () => S.diff, toast, btn: $('#selBtn') })).catch(() => toast('框選功能載入失敗，請重新整理再試')));
 
 /* ========== 提示 ========== */
 const tip = $('#tip');

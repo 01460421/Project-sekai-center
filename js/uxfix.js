@@ -22,7 +22,7 @@ const CSS = `
 .ux-404 p{margin:4px 0 0;font-size:13px;line-height:1.6;color:var(--text-2,inherit);overflow-wrap:anywhere}
 .ux-404 code{font-family:var(--font-mono,monospace);font-size:12px}
 .ux-404 div{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.ux-404 button{min-height:44px;padding:0 16px;border:1px solid var(--border,#dee0e3);border-radius:999px;background:var(--card-2,transparent);color:var(--text,inherit);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.ux-404 button{min-height:44px;padding:0 16px;border:1px solid var(--border,#dee0e3);border-radius:var(--r-pill);background:var(--card-2,transparent);color:var(--text,inherit);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
 .ux-404 button.p{background:var(--cta,#076d76);border-color:transparent;color:#fff}
 img[data-logo-mat]:not([data-ok]){background:url(${LOGO}) center/contain no-repeat}
 @media print{.ux-404,.fg-note{display:none!important}}

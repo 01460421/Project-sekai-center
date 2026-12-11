@@ -13,7 +13,7 @@
        不收帳號、密碼、cookie、localStorage 的內容；送出時不帶 cookie（credentials: 'omit'）。IP 只在 Worker 端存雜湊。
    四、後台「使用者回報」分頁：模板 templates/admin-page.html 的 #rp-adm 出現時畫列表／詳細內容／標記已處理（Worker 的 /report/list、/report/<id>）。 */
 
-import { describe } from '/js/errmsg.js?v=5baf6c99d4';   // 錯誤說法共用 js/errmsg.js
+import { describe } from '/js/errmsg.js?v=6b9dfee5d6';   // 錯誤說法共用 js/errmsg.js
 const GAMES = 'https://games.project-sekai-center.com';
 const MAX_DESC = 1000, MAX_IMG = 300 * 1024, LONG = 1600, MAX_INFO = 30 * 1024;
 const SENS = /token|code|key|secret|pass|auth|session|sig|state|email|mail/i;   // 網址參數名稱像這些的，值一律不送
@@ -180,7 +180,7 @@ const CSS = `
 .rp-ta:focus,.rp-in:focus{outline:2px solid var(--accent,#0eb3c5);outline-offset:0;border-color:transparent}
 .rp-cnt{text-align:right;font-size:11px;color:var(--text-3,#888);margin:3px 0 12px}
 .rp-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-.rp-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--border,#ddd);border-radius:999px;background:var(--card,#fff);color:var(--text,#222);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.rp-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--border,#ddd);border-radius:var(--r-pill);background:var(--card,#fff);color:var(--text,#222);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .rp-btn:hover{border-color:var(--accent,#0eb3c5)}.rp-btn svg{width:17px;height:17px;flex:none}.rp-btn[disabled]{opacity:.5;cursor:default}
 .rp-pv{display:flex;align-items:center;gap:10px;margin:-4px 0 12px;padding:8px;border:1px solid var(--border,#ddd);border-radius:var(--r-md,10px);background:var(--card-2,#f6f6f9);font-size:12px;color:var(--text-2,#555)}
 .rp-pv img{width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none;background:#000}
@@ -199,7 +199,7 @@ const CSS = `
 .rp-priv svg{width:16px;height:16px;flex:none;margin-top:1px;color:var(--ok,#2a9d6a)}
 .rp-ft{display:flex;align-items:center;gap:10px;padding:10px 18px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border,#ddd)}
 .rp-ft .rp-msg{flex:1;font-size:12px;color:var(--bad,#d33);min-width:0}
-.rp-go{min-height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--cta,var(--accent,#0eb3c5));color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.rp-go{min-height:44px;padding:0 20px;border:0;border-radius:var(--r-pill);background:var(--cta,var(--accent,#0eb3c5));color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .rp-go[disabled]{opacity:.45;cursor:default}
 .rp-done{text-align:center;padding:26px 8px 14px}
 .rp-done svg{width:52px;height:52px;color:var(--ok,#2a9d6a)}
@@ -217,7 +217,7 @@ const CSS = `
 /* 後台「使用者回報」 */
 #rp-adm .rpa-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
 #rp-adm .rpa-h b{font-size:14px;font-weight:800;color:var(--ink);margin-right:auto}
-#rp-adm .rpa-chip{min-height:34px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+#rp-adm .rpa-chip{min-height:34px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 #rp-adm .rpa-chip[aria-pressed="true"]{background:var(--cta,var(--accent));border-color:transparent;color:#fff}
 #rp-adm .rpa-row{display:grid;grid-template-columns:92px 1fr;gap:2px 12px;width:100%;padding:10px 4px;border:0;border-top:1px solid var(--border);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 #rp-adm .rpa-row:hover{background:var(--card-2)}

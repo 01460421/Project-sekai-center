@@ -37,7 +37,7 @@
         </sc-if>
         <sc-if value="{{ noPlayer }}">
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <input type="text" inputmode="numeric" aria-label="玩家 ID" placeholder="玩家 ID（純數字）" value="{{ pidInput }}" onInput="{{ onField }}" data-k="pidInput" onKeyDown="{{ onPidKey }}" style="flex:1;min-width:150px;padding:9px 14px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:13px;outline:none">
+            <input type="text" inputmode="numeric" aria-label="玩家 ID" placeholder="玩家 ID（純數字）" value="{{ pidInput }}" onInput="{{ onField }}" data-k="pidInput" onKeyDown="{{ onPidKey }}" style="flex:1;min-width:150px;padding:9px 14px;border:1.5px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text);font-size:13px;outline:none">
             <button type="button" class="set-btn set-btn-p" onClick="{{ onBind }}">綁定</button>
           </div>
           <div role="alert" style="font-size:12px;color:var(--lim-fg);min-height:16px;margin-top:4px">{{ playerErr }}</div>
@@ -47,9 +47,9 @@
     <div class="set-row">
       <div class="set-k">歌曲音源版本<small>虛擬歌手版＝初音未來等虛擬歌手演唱；SEKAI 版＝遊戲角色一起演唱</small></div>
       <div class="set-v">
-        <div style="display:inline-flex;gap:3px;padding:4px;border:1px solid var(--border);border-radius:999px;background:var(--card-2)">
-          <button type="button" onClick="{{ onVocalPref }}" data-v="virtual" aria-pressed="{{ vpVOn }}" style="padding:6px 14px;border:none;border-radius:999px;background:{{ vpVBg }};color:{{ vpVFg }};font-size:12px;font-weight:800;cursor:pointer">虛擬歌手版</button>
-          <button type="button" onClick="{{ onVocalPref }}" data-v="sekai" aria-pressed="{{ vpSOn }}" style="padding:6px 14px;border:none;border-radius:999px;background:{{ vpSBg }};color:{{ vpSFg }};font-size:12px;font-weight:800;cursor:pointer">SEKAI 版</button>
+        <div style="display:inline-flex;gap:3px;padding:4px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2)">
+          <button type="button" onClick="{{ onVocalPref }}" data-v="virtual" aria-pressed="{{ vpVOn }}" style="padding:6px 14px;border:none;border-radius:var(--r-pill);background:{{ vpVBg }};color:{{ vpVFg }};font-size:12px;font-weight:800;cursor:pointer">虛擬歌手版</button>
+          <button type="button" onClick="{{ onVocalPref }}" data-v="sekai" aria-pressed="{{ vpSOn }}" style="padding:6px 14px;border:none;border-radius:var(--r-pill);background:{{ vpSBg }};color:{{ vpSFg }};font-size:12px;font-weight:800;cursor:pointer">SEKAI 版</button>
         </div>
       </div>
     </div>
@@ -62,7 +62,7 @@
       <div class="set-k">主題<small class="th-hint">頁首右上的半月按鈕也能切換</small></div>
       <div class="set-v chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
         <sc-for list="{{ themeChips }}" as="c" hint-placeholder-count="3">
-          <button type="button" onClick="{{ onThemeSet }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="padding:7px 15px;border:1px solid {{ c.bd }};border-radius:999px;background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
+          <button type="button" onClick="{{ onThemeSet }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="padding:7px 15px;border:1px solid {{ c.bd }};border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
         </sc-for>
       </div>
     </div>

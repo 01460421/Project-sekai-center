@@ -10,7 +10,7 @@ const ld = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'nu
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const CSS = `.ssel-ov{position:fixed;inset:0;z-index:15;cursor:crosshair;touch-action:none}
 .ssel-box{position:fixed;z-index:16;border:1.5px dashed var(--gold-2,#ecdcaa);background:color-mix(in oklab,var(--gold,#d4b673) 12%,transparent);border-radius:3px;pointer-events:none}
-.ssel-hint{position:fixed;left:50%;top:calc(var(--bar-h,56px) + 18px);transform:translateX(-50%);z-index:21;padding:8px 16px;border-radius:999px;font-size:13px;color:var(--ink-2,#ddd);white-space:nowrap;pointer-events:none}
+.ssel-hint{position:fixed;left:50%;top:calc(var(--bar-h,56px) + 18px);transform:translateX(-50%);z-index:21;padding:8px 16px;border-radius:var(--r-pill);font-size:13px;color:var(--ink-2,#ddd);white-space:nowrap;pointer-events:none}
 .ssel-bar{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:23;width:min(560px,calc(100vw - 24px));padding:12px 14px;border-radius:14px;color:var(--ink,#eee)}
 .ssel-bar b{font-size:14px}
 .ssel-bar .ls{margin:6px 0 10px;font-size:12px;color:var(--ink-3,#aaa);line-height:1.6;max-height:3.3em;overflow:hidden}

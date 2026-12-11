@@ -15,12 +15,12 @@ const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return
 const cpOf = c => String(c || '').split(/\s*(?:×|&|＆|\/|／|、|,|，|feat\.?)\s*/i).map(x => x.trim()).filter(x => x && x !== '-' && x !== '—');
 const CSS = `.sg-pre{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 12px;font-size:12px;font-weight:700;color:var(--text-2)}
 .sg-pre>b{font-size:12px;color:var(--text-3);margin-right:2px}
-.sg-pc{display:inline-flex;align-items:stretch;border:1px solid var(--border);border-radius:999px;background:var(--card);overflow:hidden}
+.sg-pc{display:inline-flex;align-items:stretch;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);overflow:hidden}
 .sg-pc button{min-height:34px;border:0;background:none;color:var(--text-2);font:inherit;cursor:pointer;padding:4px 6px 4px 12px;max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sg-pc button[aria-pressed="true"]{background:var(--cta);color:#fff}
 .sg-pc button.x{padding:4px 10px 4px 6px;color:var(--text-3);font-size:11px}
 .sg-pc button[aria-pressed="true"]+button.x{background:var(--cta);color:#fff}
-.sg-pre .sg-b{min-height:34px;padding:4px 12px;border:1px dashed var(--border-2,var(--border));border-radius:999px;background:none;color:var(--text-2);font:inherit;cursor:pointer;white-space:nowrap}
+.sg-pre .sg-b{min-height:34px;padding:4px 12px;border:1px dashed var(--border-2,var(--border));border-radius:var(--r-pill);background:none;color:var(--text-2);font:inherit;cursor:pointer;white-space:nowrap}
 .sg-pre .sg-b[aria-pressed="true"]{border-style:solid;background:var(--cta);border-color:var(--cta);color:#fff}
 .sg-en{display:block;font-size:12px;color:var(--text-2);font-style:normal}
 .sg-en i{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.4px;color:var(--text-3);margin-right:4px}
@@ -32,7 +32,7 @@ const CSS = `.sg-pre{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;
 .sg-rail button{flex:none;width:84px;border:0;background:none;padding:0;text-align:left;cursor:pointer;scroll-snap-align:start;color:var(--text)}
 .sg-rail img{display:block;width:84px;height:84px;border-radius:var(--r-sm,8px);object-fit:cover;background:var(--card-2);box-shadow:var(--sh-xs)}
 .sg-rail span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:5px;font-size:11.5px;font-weight:700;line-height:1.3}
-.sg-prb{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 14px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;margin-top:6px}
+.sg-prb{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;margin-top:6px}
 .sg-prb[aria-pressed="true"]{background:color-mix(in oklab,var(--accent) 14%,var(--card));border-color:var(--accent);color:var(--accent-deep,var(--accent))}`;
 
 export function pgSongsMembers() {

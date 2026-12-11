@@ -12,7 +12,7 @@ export function run(app) {
   const box = document.createElement('div'); box.id = 'atest';
   box.style.cssText = 'position:fixed;inset:12px;z-index:2147483000;overflow:auto;background:#fff;color:#111;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.4);padding:16px;font:14px/1.6 system-ui,-apple-system,sans-serif';
   const de = document.documentElement;
-  box.innerHTML = `<div style="display:flex;align-items:center;gap:8px"><b style="font-size:18px;flex:1">播放診斷</b><button type="button" data-x style="padding:6px 14px;border-radius:999px;border:1px solid #ccc;background:#f4f4f4">關閉</button></div>
+  box.innerHTML = `<div style="display:flex;align-items:center;gap:8px"><b style="font-size:18px;flex:1">播放診斷</b><button type="button" data-x style="padding:6px 14px;border-radius:var(--r-pill);border:1px solid #ccc;background:#f4f4f4">關閉</button></div>
     <div style="font-size:12px;color:#555;margin:6px 0 10px">依序按下面每顆按鈕，各等 5 秒，再把整頁截圖傳給我。測試曲：アイ（${abn}）</div>
     <div style="font-size:12px;background:#f6f6f6;border-radius:8px;padding:8px;word-break:break-all">${esc(navigator.userAgent)}<br>os-ios：${de.classList.contains('os-ios')}　standalone：${!!(navigator.standalone || matchMedia('(display-mode: standalone)').matches)}　referrer meta：${esc((document.querySelector('meta[name=referrer]') || {}).content || '無')}</div>
     <div data-btns style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">${SRC.map((s, i) => `<button type="button" data-i="${i}" style="padding:9px 14px;border-radius:10px;border:0;background:#0eb3c5;color:#fff;font-weight:700">${esc(s[0])}</button>`).join('')}

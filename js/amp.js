@@ -9,7 +9,7 @@
    · 下一首的封面與歌詞先抓好；手機往下滑收合、Esc 收合、空白鍵播放暫停、方向鍵快轉
    · SEKAI 電台（曲庫面板最上面）：依團體／角色／推角／心情無限接歌、DJ 串場；邏輯在 js/radio.js，第一次按電台才載入 */
 
-import { show as errShow } from '/js/errmsg.js?v=5baf6c99d4';   // 錯誤提示：講清楚原因＋重試／回報（js/errmsg.js）
+import { show as errShow } from '/js/errmsg.js?v=6b9dfee5d6';   // 錯誤提示：講清楚原因＋重試／回報（js/errmsg.js）
 const MAX_PL = 10, PLK = 'sekai-amp-pls';
 const UNIT_COL = { ln: '#4455dd', mmj: '#88cc44', vbs: '#ee6644', wxs: '#ffbb33', n25: '#aa66cc', vs: '#44cccc' };
 /* 團體名稱表（全播放器只用這一份）：[短名, 正式名]。短名給電台卡片、佇列副標、迷你播放列這種小地方；正式名給標題（電台名稱、正在播放）。
@@ -204,7 +204,7 @@ const CSS = `
 .amp-lyr.pre .amp-ln.first{color:rgba(255,255,255,.78)}
 .amp-ln.gap{height:18px;margin:0}
 .amp-msg{margin:auto;max-width:420px;text-align:center;color:rgba(255,255,255,.75);font-size:15px;line-height:1.7;padding:24px}
-.amp-msg button,.amp-btn{min-height:44px;margin-top:12px;padding:10px 18px;border:0;border-radius:999px;background:rgba(255,255,255,.92);color:#111;font:inherit;font-weight:800;cursor:pointer}
+.amp-msg button,.amp-btn{min-height:44px;margin-top:12px;padding:10px 18px;border:0;border-radius:var(--r-pill);background:rgba(255,255,255,.92);color:#111;font:inherit;font-weight:800;cursor:pointer}
 .amp-btn.ghost{background:rgba(255,255,255,.14);color:#fff}.amp-btn:disabled{opacity:.45;cursor:not-allowed}
 /* 播放清單命名框：「取消」「確定」各佔一半（.amp-menu button 的 width:100% 不要套到這兩顆）；確定＝實心、取消＝ghost */
 .amp-menu .amp-btn{flex:1;width:auto;justify-content:center;text-align:center;background:rgba(255,255,255,.92);color:#111}
@@ -233,12 +233,12 @@ const CSS = `
 .amp-pl b{display:block;margin-top:8px;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .amp-pl span{font-size:12px;color:rgba(255,255,255,.6)}
 .amp-pl.pnew .mo{border:1.5px dashed rgba(255,255,255,.4);background:none}
-.amp-seg{display:inline-flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.12)}
-.amp-seg button{position:relative;border:0;background:none;color:rgba(255,255,255,.8);font:inherit;font-size:12.5px;font-weight:700;padding:5px 11px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.amp-seg{display:inline-flex;padding:3px;border-radius:var(--r-pill);background:rgba(255,255,255,.12)}
+.amp-seg button{position:relative;border:0;background:none;color:rgba(255,255,255,.8);font:inherit;font-size:12.5px;font-weight:700;padding:5px 11px;border-radius:var(--r-pill);cursor:pointer;white-space:nowrap}
 .amp-seg button::after{content:"";position:absolute;left:0;right:0;top:-9px;bottom:-9px}
 .amp-seg button[aria-pressed="true"]{background:#fff;color:#111}
 .amp-ver{flex:none}.amp-ver button:disabled{opacity:.35;cursor:not-allowed}.amp-ver[hidden]{display:none}
-.amp-cpq{flex:1;min-width:140px;height:44px;padding:0 12px;border:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:14px}
+.amp-cpq{flex:1;min-width:140px;height:44px;padding:0 12px;border:0;border-radius:var(--r-pill);background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:14px}
 .amp-cpq::placeholder{color:rgba(255,255,255,.55)}.amp-cpq:focus{outline:2px solid rgba(255,255,255,.6)}
 .amp-cpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
 .amp-cp{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border:0;border-radius:12px;background:rgba(255,255,255,.07);color:#fff;font:inherit;text-align:left;cursor:pointer}
@@ -253,11 +253,11 @@ const CSS = `
 .amp-menu button:hover{background:rgba(255,255,255,.12)}.amp-menu button svg{width:18px;height:18px;flex:none}
 .amp-menu hr{border:0;border-top:1px solid rgba(255,255,255,.12);margin:4px 6px}
 .amp-menu .lbl{padding:6px 12px 2px;font-size:11.5px;color:rgba(255,255,255,.55)}
-.amp-toast{position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:10px 16px;border-radius:999px;background:rgba(0,0,0,.65);font-size:13.5px;z-index:4;pointer-events:none}
+.amp-toast{position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:10px 16px;border-radius:var(--r-pill);background:rgba(0,0,0,.65);font-size:13.5px;z-index:4;pointer-events:none}
 /* ---- SEKAI 電台 ---- */
 /* 區塊標題兩層：.amp-h（SEKAI 電台、我的播放清單、依作曲家）19px；電台底下的「依團體／依心情／依角色」一律 15px 白字 */
 .amp-sub{display:flex;align-items:center;gap:8px;min-height:44px;margin:8px 0 4px;font-size:15px;font-weight:800;color:rgba(255,255,255,.92)}
-.amp-sub button{margin-left:auto;display:inline-flex;align-items:center;gap:4px;min-height:44px;border:0;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;padding:0 12px 0 16px;border-radius:999px}
+.amp-sub button{margin-left:auto;display:inline-flex;align-items:center;gap:4px;min-height:44px;border:0;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;padding:0 12px 0 16px;border-radius:var(--r-pill)}
 .amp-sub button svg{width:18px;height:18px}.amp-sub button:hover{background:rgba(255,255,255,.2)}
 .amp-h .n{font-size:12.5px;opacity:.75;white-space:nowrap}
 .amp-rdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
@@ -282,7 +282,7 @@ const CSS = `
 .amp-rnow .t b{display:block;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.amp-rnow .t span{font-size:12px;opacity:.7}
 .amp-rnow .amp-btn{margin:0;padding:8px 14px;flex:none}
 /* 播放器頂端：目前的電台（點 × 停止電台） */
-.amp-rtag{display:flex;align-items:center;gap:6px;min-width:0;max-width:calc(100% - 104px);height:32px;padding:0 4px 0 12px;border-radius:999px;background:rgba(255,255,255,.14);font-size:13px;font-weight:700}
+.amp-rtag{display:flex;align-items:center;gap:6px;min-width:0;max-width:calc(100% - 104px);height:32px;padding:0 4px 0 12px;border-radius:var(--r-pill);background:rgba(255,255,255,.14);font-size:13px;font-weight:700}
 .amp-rtag[hidden]{display:none}
 .amp-rtag>svg{width:16px;height:16px;flex:none;color:color-mix(in oklab,var(--c,#fff) 55%,#fff)}
 .amp-rtag span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -303,7 +303,7 @@ const CSS = `
 @keyframes ampDjIn{from{opacity:0;transform:translate(-50%,-12px) scale(.96)}}
 @keyframes ampWave{0%,100%{height:4px}50%{height:14px}}
 /* 迷你播放器上的電台小標籤 */
-.amp-mini .am-rt{position:absolute;left:12px;top:-12px;display:flex;align-items:center;gap:4px;max-width:calc(100% - 24px);height:22px;padding:0 3px 0 8px;border-radius:999px;background:var(--card);border:1px solid var(--c,var(--border));color:var(--text);font-size:11px;font-weight:800;box-shadow:0 4px 12px -6px rgba(0,0,0,.4)}
+.amp-mini .am-rt{position:absolute;left:12px;top:-12px;display:flex;align-items:center;gap:4px;max-width:calc(100% - 24px);height:22px;padding:0 3px 0 8px;border-radius:var(--r-pill);background:var(--card);border:1px solid var(--c,var(--border));color:var(--text);font-size:11px;font-weight:800;box-shadow:0 4px 12px -6px rgba(0,0,0,.4)}
 .amp-mini .am-rt[hidden]{display:none}
 .amp-mini .am-rt>svg{width:12px;height:12px;flex:none;color:var(--c,var(--text))}
 .amp-mini .am-rt span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -906,7 +906,7 @@ function oshiId() {
 }
 function radioMod() {
   if (RM) return Promise.resolve(RM);
-  return rmP || (rmP = import(new URL('/js/radio.js?v=7d15f4d12c', location.origin).href).then(m => {
+  return rmP || (rmP = import(new URL('/js/radio.js?v=bb76cdcda0', location.origin).href).then(m => {
     m.init({ A, tr, songs, playable, loadBpm, toast, UNIT_N, UNIT_COL, MOOD, dj: showDj, changed: rdChanged }); RM = m; return m;
   }).catch(e => { rmP = null; throw e; }));
 }
@@ -969,7 +969,7 @@ function askName(def, cb) {
   box.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('[data-ok]')) done(true); else if (e.target.closest('[data-no]')) done(false); });
 }
 async function pick(title, onPick) {
-  try { const m = await import(new URL('/js/songpick.js?v=16a8cde433', location.origin).href); m.openSongPick({ title, tr, songs: songs(), onPick }); } catch (e) { errShow(e, { what: '選歌視窗', module: true }); }
+  try { const m = await import(new URL('/js/songpick.js?v=d7251c79f9', location.origin).href); m.openSongPick({ title, tr, songs: songs(), onPick }); } catch (e) { errShow(e, { what: '選歌視窗', module: true }); }
 }
 function playList(list, start, shuffle) {
   list = list.filter(s => { try { return A.songAbn(s); } catch (e) { return false; } });
@@ -1047,7 +1047,7 @@ function showMore(btn) {
     else if (m === 'viz') viz(v => v.toggle());
     else if (m === 'sleep') { if (MX) MX.openSleepMenu(btn); }
     else if (m === 'stop') { const h = handlers(); h.onQueueClear && h.onQueueClear(); setTimeout(() => sync(true), 80); }
-    else if (m === 'yt') import(new URL('/js/ytlink.js?v=ba16e4dcfc', location.origin).href).then(y => y.open(s, abnOf(s))).catch(() => {});   // 3DMV → 2DMV → 原版 MV → VocaDB → YouTube 搜尋（js/ytlink.js）
+    else if (m === 'yt') import(new URL('/js/ytlink.js?v=626e04ff01', location.origin).href).then(y => y.open(s, abnOf(s))).catch(() => {});   // 3DMV → 2DMV → 原版 MV → VocaDB → YouTube 搜尋（js/ytlink.js）
   });
 }
 
@@ -1175,9 +1175,9 @@ export function mount(app) {
   guardEnded();
   bgReuse();
   import(new URL('/js/prefetch.js?v=9265340a91', location.origin).href).then(m => m.init(A)).catch(() => {});   // 接下來幾首先抓進快取、沿用預載好的下一首（js/prefetch.js；sekai-pf=0 關掉）
-  const pg = () => import(new URL('/js/playguard.js?v=ce6e86a3ef', location.origin).href).then(m => m.init(A, { tr })).catch(() => {});   // 卡住看門狗、斷網接續、重複前進防護、鎖定畫面控制（js/playguard.js）；在 offline.js 之後包，才會在最外層
+  const pg = () => import(new URL('/js/playguard.js?v=25864ae5f2', location.origin).href).then(m => m.init(A, { tr })).catch(() => {});   // 卡住看門狗、斷網接續、重複前進防護、鎖定畫面控制（js/playguard.js）；在 offline.js 之後包，才會在最外層
   import(new URL('/js/offline.js?v=08b5f62f4d', location.origin).href).then(m => { m.init(A, { tr, toast, loadPls, songById }); OM = m; if (open && panel === 'lib') keepScroll(renderSide); pg(); }).catch(pg);   // 播放清單下載到這台裝置、離線時只播下載了的歌（js/offline.js）
-  import(new URL('/js/musicx.js?v=ffb2393c74', location.origin).href).then(m => { MX = m; m.init(A, { tr, toast, songById, openFull, newPl, addToPl, playList, openPl: id => { plView = id; cpView = null; if (open) setPanel('lib'); } }); }).catch(() => {});   // 睡眠定時器、播放清單分享連結（js/musicx.js）
+  import(new URL('/js/musicx.js?v=c83ac3cd3f', location.origin).href).then(m => { MX = m; m.init(A, { tr, toast, songById, openFull, newPl, addToPl, playList, openPl: id => { plView = id; cpView = null; if (open) setPanel('lib'); } }); }).catch(() => {});   // 睡眠定時器、播放清單分享連結（js/musicx.js）
   viz();
   sync(true);
   clearInterval(poll);

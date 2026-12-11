@@ -79,7 +79,7 @@ export function honorCss() {
     '.hon img.img-ph,.hon img.sb-miss{visibility:hidden!important}' +   // 載不到的層：不要蓋上全站的「圖片無法載入」佔位圖
     '.hon-sc b{position:absolute;left:4%;right:4%;top:51%;height:34%;display:flex;align-items:center;justify-content:center;font:900 12px/1 var(--font-num,system-ui),system-ui,sans-serif;font-size:calc(100cqw * 19 / 380);color:#fff;-webkit-text-stroke:2px #2b2f6e;-webkit-text-stroke-width:calc(100cqw * 3 / 380);paint-order:stroke fill;letter-spacing:.02em}' +
     '.hon-s .hon-sc b{font-size:calc(100cqw * 19 / 180);-webkit-text-stroke-width:calc(100cqw * 3 / 180)}' +
-    '.hon-bg{z-index:0;left:2.63%;top:1.9%;right:2.63%;bottom:1.9%;border-radius:999px;overflow:hidden;background:linear-gradient(100deg,var(--c1,#9aa) 0 49.5%,#fff 49.5% 50.5%,var(--c2,#a9b) 50.5%)}' +
+    '.hon-bg{z-index:0;left:2.63%;top:1.9%;right:2.63%;bottom:1.9%;border-radius:var(--r-pill);overflow:hidden;background:linear-gradient(100deg,var(--c1,#9aa) 0 49.5%,#fff 49.5% 50.5%,var(--c2,#a9b) 50.5%)}' +
     '.hon-bg img{position:absolute;bottom:-6%;height:112%;width:auto}' +
     '.hon-bg .hon-c1{left:6%}.hon-bg .hon-c2{right:6%;transform:scaleX(-1)}' +
     '.hon-s .hon-bg .hon-c1{left:-4%}.hon-s .hon-bg .hon-c2{right:-4%}';

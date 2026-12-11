@@ -6,7 +6,7 @@
 .wn .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .wn-q{position:relative;display:flex;align-items:center}
 .wn-q>.ic{position:absolute;left:15px;color:var(--text-3);pointer-events:none}
-.wn-q input{flex:1;min-width:0;min-height:46px;padding:11px 44px 11px 42px;border:1.5px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);font-size:14px;outline:none;box-shadow:var(--sh-xs)}
+.wn-q input{flex:1;min-width:0;min-height:46px;padding:11px 44px 11px 42px;border:1.5px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text);font-size:14px;outline:none;box-shadow:var(--sh-xs)}
 .wn-q input:focus{border-color:var(--accent)}
 .wn-x{position:absolute;right:8px;width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--card-2);color:var(--text-3);cursor:pointer}
 .wn-x .ic{width:14px;height:14px}
@@ -14,7 +14,7 @@
 /* 分類籤：黏在頁首下面；手機一排橫滑 */
 .wn-bar{position:sticky;top:var(--head-h,58px);z-index:20;margin:0 -4px;padding:6px 4px;background:transparent;backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4)}
 .wn-cats{display:flex;flex-wrap:wrap;gap:6px}
-.wn-cat{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:6px 13px 6px 11px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;flex:none;transition:background .15s,color .15s,border-color .15s}
+.wn-cat{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:6px 13px 6px 11px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;flex:none;transition:background .15s,color .15s,border-color .15s}
 .wn-cat .ic{width:16px;height:16px}
 .wn-cat .n{font-family:var(--font-num);font-size:11px;font-weight:700;color:var(--text-3)}
 .wn-cat:hover{border-color:var(--border-2,var(--border));color:var(--ink)}
@@ -28,7 +28,7 @@
 .wn-sh:hover{background:color-mix(in oklab,var(--accent) 7%,transparent)}
 .wn-sh .ic{width:20px;height:20px;color:var(--accent-deep)}
 .wn-sh b{font-size:16px;font-weight:800;white-space:nowrap}
-.wn-sh .n{font-family:var(--font-num);font-size:12px;font-weight:700;color:var(--text-3);border:1px solid var(--border);border-radius:999px;padding:1px 8px}
+.wn-sh .n{font-family:var(--font-num);font-size:12px;font-weight:700;color:var(--text-3);border:1px solid var(--border);border-radius:var(--r-pill);padding:1px 8px}
 .wn-sh .d{flex:1;min-width:0;font-size:12px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wn-sh .cv{width:18px;height:18px;color:var(--text-3);transition:transform .2s}
 .wn-sh[aria-expanded="false"] .cv{transform:rotate(-90deg)}
@@ -107,7 +107,7 @@
     <div style="position:relative;font-size:16px;font-weight:800;letter-spacing:.04em">開場動畫專場</div>
     <div style="position:relative;font-size:12px;color:rgba(238,242,255,.92);text-shadow:0 1px 2px rgba(0,0,0,.45);margin-top:4px;margin-bottom:13px;line-height:1.7">六色流星匯聚、上千顆角色代表色的光粒子排出站名；角色生日那天換成壽星的顏色，活動期間帶出活動名稱與剩餘時間。每天第一次從首頁進站時自動播一次，隨時可以略過。專場模式可以一看再看：點畫面讓粒子炸開換下一個字、拖曳攪動粒子。</div>
     <div style="position:relative;display:flex;flex-wrap:wrap;gap:9px">
-      <button type="button" onClick="{{ onIntroPlay }}" style="padding:9px 18px;border:none;border-radius:999px;background:linear-gradient(135deg,#4455dd,#ee1166 55%,#ff9900);color:#fff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px -10px #ee1166">▶︎ 播放動畫專場</button>
+      <button type="button" onClick="{{ onIntroPlay }}" style="padding:9px 18px;border:none;border-radius:var(--r-pill);background:linear-gradient(135deg,#4455dd,#ee1166 55%,#ff9900);color:#fff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px -10px #ee1166">▶︎ 播放動畫專場</button>
       <button type="button" role="switch" onClick="{{ onIntroAuto }}" aria-checked="{{ introAutoOn }}" style="padding:9px 16px;border:1px solid rgba(255,255,255,.25);border-radius:999px;background:rgba(255,255,255,.08);color:#fff;font-size:13px;font-weight:700;cursor:pointer">{{ introAutoLabel }}</button>
     </div>
   </div>

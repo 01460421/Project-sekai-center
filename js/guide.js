@@ -26,7 +26,7 @@ const CSS = `
 .gd-r{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 10px;width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:var(--r-md,12px);background:var(--card-2);color:var(--text);font:inherit;text-align:left;cursor:pointer}
 .gd-r:hover{border-color:var(--border-2,var(--border))}
 .gd-r:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.gd-tag{grid-row:span 2;align-self:start;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
+.gd-tag{grid-row:span 2;align-self:start;padding:3px 9px;border-radius:var(--r-pill);font-size:11px;font-weight:800;white-space:nowrap}
 .gd-n{min-width:0;font-size:13.5px;font-weight:700;color:var(--ink,var(--text));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gd-d{font-size:11.5px;font-weight:700;color:var(--text-3);white-space:nowrap;font-variant-numeric:tabular-nums}
 .gd-s{grid-column:2/4;font-size:12px;line-height:1.55;color:var(--text-2)}
@@ -37,7 +37,7 @@ const CSS = `
 .gd-more dd{margin:0;line-height:1.6;color:var(--text-2)}
 .gd-note{margin-top:8px;font-size:11.5px;color:var(--text-3);line-height:1.6}
 .gd-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.gd-btn{display:inline-flex;align-items:center;min-height:36px;padding:0 13px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--ink,var(--text));font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.gd-btn{display:inline-flex;align-items:center;min-height:36px;padding:0 13px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--ink,var(--text));font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .gd-btn:hover{border-color:var(--border-2,var(--border))}
 /* 角色詳情 */
 .gd-ch{margin-top:14px}
@@ -49,10 +49,10 @@ const CSS = `
 .gd-card>span{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
 .gd-card>span>span{display:flex;flex-wrap:wrap;gap:4px}
 .gd-card b{font-size:12.5px;line-height:1.4;color:var(--ink,var(--text));display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.gd-card i{font-style:normal;justify-self:start;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:800;background:color-mix(in oklab,var(--accent) 16%,var(--card));color:var(--accent-deep,var(--accent))}
+.gd-card i{font-style:normal;justify-self:start;padding:1px 7px;border-radius:var(--r-pill);font-size:10.5px;font-weight:800;background:color-mix(in oklab,var(--accent) 16%,var(--card));color:var(--accent-deep,var(--accent))}
 .gd-card small{font-size:11px;line-height:1.5;color:var(--text-3)}
 .gd-cnt{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
-.gd-cnt span{padding:3px 9px;border:1px solid var(--border);border-radius:999px;font-size:11.5px;color:var(--text-2)}
+.gd-cnt span{padding:3px 9px;border:1px solid var(--border);border-radius:var(--r-pill);font-size:11.5px;color:var(--text-2)}
 .gd-st{display:flex;flex-direction:column;gap:6px}
 .gd-st button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r-md,12px);background:var(--card-2);color:var(--text);font:inherit;text-align:left;cursor:pointer}
 .gd-st b{font-size:13px;color:var(--ink,var(--text))}

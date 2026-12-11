@@ -23,7 +23,7 @@ const SEP = /[,，、\/\s]+/;
 const CSS = `
 .gp-tags .gp-own{background:color-mix(in oklab,var(--accent) 18%,var(--card));color:var(--ink)}
 .gi-own{margin:10px 0 0;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);font-size:13px;line-height:1.6;color:var(--text)}
-.cd-cmp{position:absolute;z-index:2;left:5px;bottom:5px;display:inline-flex;align-items:center;min-height:28px;padding:3px 9px;border:1px solid rgba(255,255,255,.55);border-radius:999px;background:rgba(10,14,28,.6);color:#fff;font-family:inherit;font-size:11px;font-weight:800;line-height:1;cursor:pointer}
+.cd-cmp{position:absolute;z-index:2;left:5px;bottom:5px;display:inline-flex;align-items:center;min-height:28px;padding:3px 9px;border:1px solid rgba(255,255,255,.55);border-radius:var(--r-pill);background:rgba(10,14,28,.6);color:#fff;font-family:inherit;font-size:11px;font-weight:800;line-height:1;cursor:pointer}
 .cd-cmp[aria-pressed="true"]{background:var(--cta);border-color:transparent}
 .cd-cmp:focus-visible,.cos-3d:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .cmp-box{margin-bottom:12px;padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card)}
@@ -36,7 +36,7 @@ const CSS = `
 .cmp-col .cmp-best{color:var(--accent-deep);font-weight:800}
 .cmp-col button{margin-top:8px;width:100%}
 @media (max-width:560px){.cmp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.cos-3d{position:absolute;z-index:2;right:6px;bottom:6px;min-height:30px;padding:0 10px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--ink);font-family:inherit;font-size:11px;font-weight:800;line-height:1;cursor:pointer;box-shadow:var(--sh-xs)}
+.cos-3d{position:absolute;z-index:2;right:6px;bottom:6px;min-height:30px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--ink);font-family:inherit;font-size:11px;font-weight:800;line-height:1;cursor:pointer;box-shadow:var(--sh-xs)}
 .rt-dn{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin-top:12px}
 .rt-dn>div{text-align:center;font-size:11px;color:var(--text-3);line-height:1.4}
 .rt-dn svg{width:72px;height:72px;display:block;margin:0 auto 4px}

@@ -46,10 +46,10 @@ const PRESETS = {
 const CSS = `
 .kr{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
 .kr-pick{min-width:0;position:sticky;top:12px;display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 120px);padding:12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card)}
-.kr-q{width:100%;min-height:40px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--bg,transparent);color:var(--text);font:inherit;font-size:14px}
+.kr-q{width:100%;min-height:40px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--bg,transparent);color:var(--text);font:inherit;font-size:14px}
 .kr-units{display:flex;flex-wrap:wrap;gap:5px}
 /* font 簡寫裡不能放 inherit（整條宣告會被丟掉、退回瀏覽器預設 13.3px／400），拆成三個屬性；高度 36px 才好點 */
-.kr-chip{min-height:36px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-weight:600;font-size:12px;font-family:inherit;cursor:pointer}
+.kr-chip{min-height:36px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font-weight:600;font-size:12px;font-family:inherit;cursor:pointer}
 .kr-chip.on{background:var(--cta,#0b8fa3);border-color:transparent;color:#fff}
 .kr-list{overflow:auto;display:flex;flex-direction:column;gap:2px;margin:0 -4px;padding:0 4px;overscroll-behavior:contain}
 .kr-song{display:flex;align-items:center;gap:10px;padding:6px;border:0;border-radius:10px;background:none;color:var(--text);text-align:left;cursor:pointer;font:inherit}
@@ -110,7 +110,7 @@ html.kr-pfs-on body *{visibility:hidden}html.kr-pfs-on .kr-stage.kr-pfs{visibili
 /* 進度條加高、拇指放大：手機上原本只有 16px 高很難拖 */
 .kr-seek::-webkit-slider-thumb{width:20px;height:20px}
 .kr-seek::-moz-range-thumb{width:20px;height:20px}
-.kr-start{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;min-height:44px;padding:0 22px;border:0;border-radius:999px;background:var(--cta,#0b8fa3);color:#fff;font-weight:800;font-size:14px;font-family:inherit;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.kr-start{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;min-height:44px;padding:0 22px;border:0;border-radius:var(--r-pill);background:var(--cta,#0b8fa3);color:#fff;font-weight:800;font-size:14px;font-family:inherit;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .kr.has-song .kr-start{display:none}
 .kr:not(.has-song) .kr-jk{display:none}
 .kr-offl{font-size:12px;font-weight:700;color:var(--text-2);margin-right:2px}
@@ -122,9 +122,9 @@ html.kr-pfs-on body *{visibility:hidden}html.kr-pfs-on .kr-stage.kr-pfs{visibili
 .kr-pres-l{font-size:12px;font-weight:700;color:var(--text-3);margin-right:2px}
 .kr-tg.kr-pre{font-weight:700}
 .kr-tg.kr-pre.on{background:var(--cta,#0b8fa3);border-color:transparent;color:#fff}
-.kr-custom{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border:1px dashed var(--border-2,var(--border));border-radius:999px;font-size:12px;font-weight:700;color:var(--text-2)}
+.kr-custom{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border:1px dashed var(--border-2,var(--border));border-radius:var(--r-pill);font-size:12px;font-weight:700;color:var(--text-2)}
 .kr-custom[hidden]{display:none}
-.kr-morebtn{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin-left:auto;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-weight:700;font-size:12px;font-family:inherit;cursor:pointer;white-space:nowrap}
+.kr-morebtn{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin-left:auto;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font-weight:700;font-size:12px;font-family:inherit;cursor:pointer;white-space:nowrap}
 .kr-morebtn svg{width:15px;height:15px;flex:none}
 .kr-morebtn .cv{transition:transform .2s}
 .kr-opts.open .kr-morebtn{color:var(--ink);border-color:color-mix(in oklab,var(--accent,#0b8fa3) 50%,var(--border))}
@@ -137,13 +137,13 @@ html.kr-pfs-on body *{visibility:hidden}html.kr-pfs-on .kr-stage.kr-pfs{visibili
 .kr-status:empty,.kr-alert:empty{display:none}
 /* 出錯時的說明＋處理按鈕：跟一般狀態訊息分開放，後面陸續來的提示（翻譯好了、對齊中…）不會把它蓋掉 */
 .kr-alert{padding:8px 10px;border-left:3px solid #f59e0b;border-radius:8px;background:color-mix(in oklab,#f59e0b 9%,transparent);font-size:12px;line-height:1.6;color:var(--text-2)}
-.kr-sact{display:inline-flex;align-items:center;gap:4px;min-height:32px;margin:4px 6px 0 0;padding:0 11px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--ink);font-weight:700;font-size:12px;font-family:inherit;cursor:pointer;vertical-align:middle}
+.kr-sact{display:inline-flex;align-items:center;gap:4px;min-height:32px;margin:4px 6px 0 0;padding:0 11px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--ink);font-weight:700;font-size:12px;font-family:inherit;cursor:pointer;vertical-align:middle}
 .kr-sact svg{width:13px;height:13px;flex:none}
 .kr-st-t{display:block}
 .kr-opts select{max-width:min(260px,100%);min-width:0;min-height:32px;padding:0 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg,transparent);color:var(--text);font:inherit;font-size:13px}
 /* 手機版全站有 button::after{position:absolute;inset:-6px}（放大點擊範圍），Beta 小標也是 ::after，要蓋回一般排版，不然會變成一大圈黃色 */
-.kr-tg.kr-beta::after{content:'Beta';position:static;inset:auto;display:inline-block;line-height:14px;margin-left:5px;padding:0 5px;border-radius:999px;background:color-mix(in oklab,#f59e0b 22%,transparent);color:var(--ink);font-size:9px;font-weight:800;letter-spacing:.05em;vertical-align:1px}
-.kr-tg{min-height:36px;padding:0 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-weight:600;font-size:12px;font-family:inherit;cursor:pointer}
+.kr-tg.kr-beta::after{content:'Beta';position:static;inset:auto;display:inline-block;line-height:14px;margin-left:5px;padding:0 5px;border-radius:var(--r-pill);background:color-mix(in oklab,#f59e0b 22%,transparent);color:var(--ink);font-size:9px;font-weight:800;letter-spacing:.05em;vertical-align:1px}
+.kr-tg{min-height:36px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font-weight:600;font-size:12px;font-family:inherit;cursor:pointer}
 .kr-tg:disabled,.kr-opts select:disabled{opacity:.45;cursor:not-allowed}
 .kr-ktvb{display:inline-flex;align-items:center;gap:4px}.kr-ktvb svg{width:14px;height:14px;flex:none}
 .kr-tg.kr-dis{opacity:.45;cursor:not-allowed}
@@ -219,7 +219,7 @@ html.kr-pfs-on body *{visibility:hidden}html.kr-pfs-on .kr-stage.kr-pfs{visibili
   .kr-fold .t{flex:1;min-width:0}
   .kr-fold .t b{display:block;font-size:14px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .kr-fold .t span{display:block;font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .kr-fold em{flex:none;font-style:normal;padding:8px 13px;border-radius:999px;background:var(--cta,#0b8fa3);color:#fff;font-size:12px;font-weight:800}
+  .kr-fold em{flex:none;font-style:normal;padding:8px 13px;border-radius:var(--r-pill);background:var(--cta,#0b8fa3);color:#fff;font-size:12px;font-weight:800}
   .kr-pick:not(.fold){position:fixed;left:0;right:0;bottom:0;top:max(48px,8vh);z-index:1400;display:flex;flex-direction:column;gap:10px;
     padding:10px 14px calc(14px + env(safe-area-inset-bottom,0px));border-radius:22px 22px 0 0;background:var(--card);box-shadow:0 -14px 44px rgba(8,12,28,.28);animation:krUp .22s ease-out}
   .kr-pick:not(.fold) .kr-fold{display:none}
@@ -786,7 +786,7 @@ export function mountKaraoke(root, ctx) {
       sp: lyr.sp ? lyr.lines.map(l => (l.p ? l.p.filter(x => chars.includes(x)) : null)) : null,
       noPeek: !lyr.sp && !!(lyr.asr && cur && spIdxV && spIdxV[cur.id]) };   // 這首有 Sekaipedia 資料：等它對好就有分部，不必先去問 AI 分部的快取   // Sekaipedia 的分部（團名展開的成員跟這個版本的歌手取交集）
     if (parts) { parts.set(c); parts.decorate(); return; }
-    (partsP || (partsP = import(new URL('/js/krparts.js?v=8bc1c3827b', location.origin).href))).then(m => {
+    (partsP || (partsP = import(new URL('/js/krparts.js?v=a16cac3024', location.origin).href))).then(m => {
       if (closed) return;
       if (!parts) parts = m.createParts({ host: $('.kr-parts'), box: $('.kr-lyrics'), tr, api: ctx.api, names: ctx.names, onChange: () => setSub() });
       partsSync();
@@ -796,7 +796,7 @@ export function mountKaraoke(root, ctx) {
   let ktv = null, ktvP = null, ktvOn = false, ktvMapped = false;
   const KTV_MIC = { audio: { echoCancellation: !IOS, noiseSuppression: false, autoGainControl: false } };   // iPhone／iPad 不開回音消除：會切到通話語音處理，音樂變小聲、卡頓（見 js/ktvscore.js）
   // 評分模組在滑鼠移上去／手指按下時就先開始載，點下去的那一刻不用再等下載
-  const ktvLoad = () => ktvP || (ktvP = import(new URL('/js/ktvscore.js?v=3dacd13e60', location.origin).href));
+  const ktvLoad = () => ktvP || (ktvP = import(new URL('/js/ktvscore.js?v=cc7b02d3c0', location.origin).href));
   const ktvBtn = () => {
     const b = $('.kr-ktvb'), yt = P === Y;
     b.classList.toggle('on', ktvOn); b.setAttribute('aria-pressed', ktvOn ? 'true' : 'false');

@@ -29,8 +29,8 @@
     <!-- 進度：點任一處跳到該位置 -->
     <div style="margin-top:11px">
       <div role="button" tabindex="0" onClick="{{ onPlayerSeek }}" title="點一下跳到該位置" style="position:relative;height:16px;display:flex;align-items:center;cursor:pointer">
-        <div style="position:relative;width:100%;height:5px;border-radius:999px;background:var(--card-2);border:1px solid var(--border);overflow:hidden">
-          <div style="height:100%;width:{{ plPct }};background:var(--cta);border-radius:999px;transition:width .35s linear"></div>
+        <div style="position:relative;width:100%;height:5px;border-radius:var(--r-pill);background:var(--card-2);border:1px solid var(--border);overflow:hidden">
+          <div style="height:100%;width:{{ plPct }};background:var(--cta);border-radius:var(--r-pill);transition:width .35s linear"></div>
         </div>
       </div>
       <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-3);font-family:var(--font-num);margin-top:1px"><span>{{ plPosText }}</span><span>{{ plDurText }}</span></div>
@@ -41,10 +41,10 @@
       <button type="button" onClick="{{ onPlayerNext }}" title="下一首" style="width:34px;height:34px;border:none;border-radius:50%;background:var(--card-2);color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center"><svg style="display:block" viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M16 6h2v12h-2zM4 6l10 6-10 6z"></path></svg></button>
     </div>
     <div style="display:flex;gap:5px;justify-content:center;margin-top:10px;flex-wrap:wrap">
-      <button type="button" onClick="{{ onPlayerShuffle }}" title="隨機播放" style="padding:5px 11px;border:none;border-radius:999px;background:{{ plShuffleBg }};color:{{ plShuffleFg }};font-size:11px;font-weight:800;cursor:pointer">隨機</button>
-      <button type="button" onClick="{{ onPlayerRepeat }}" title="循環模式" style="padding:5px 11px;border:none;border-radius:999px;background:{{ plRepeatBg }};color:{{ plRepeatFg }};font-size:11px;font-weight:800;cursor:pointer">{{ plRepeatLabel }}</button>
-      <button type="button" onClick="{{ onPlayerFull }}" title="完整播放／60 秒試聽片段" style="padding:5px 11px;border:none;border-radius:999px;background:{{ plFullBg }};color:{{ plFullFg }};font-size:11px;font-weight:800;cursor:pointer">{{ plFullLabel }}</button>
-      <button type="button" onClick="{{ onPlayerQueue }}" title="播放清單" style="padding:5px 11px;border:none;border-radius:999px;background:{{ plQueueBg }};color:{{ plQueueFg }};font-size:11px;font-weight:800;cursor:pointer">{{ plCountText }}</button>
+      <button type="button" onClick="{{ onPlayerShuffle }}" title="隨機播放" style="padding:5px 11px;border:none;border-radius:var(--r-pill);background:{{ plShuffleBg }};color:{{ plShuffleFg }};font-size:11px;font-weight:800;cursor:pointer">隨機</button>
+      <button type="button" onClick="{{ onPlayerRepeat }}" title="循環模式" style="padding:5px 11px;border:none;border-radius:var(--r-pill);background:{{ plRepeatBg }};color:{{ plRepeatFg }};font-size:11px;font-weight:800;cursor:pointer">{{ plRepeatLabel }}</button>
+      <button type="button" onClick="{{ onPlayerFull }}" title="完整播放／60 秒試聽片段" style="padding:5px 11px;border:none;border-radius:var(--r-pill);background:{{ plFullBg }};color:{{ plFullFg }};font-size:11px;font-weight:800;cursor:pointer">{{ plFullLabel }}</button>
+      <button type="button" onClick="{{ onPlayerQueue }}" title="播放清單" style="padding:5px 11px;border:none;border-radius:var(--r-pill);background:{{ plQueueBg }};color:{{ plQueueFg }};font-size:11px;font-weight:800;cursor:pointer">{{ plCountText }}</button>
     </div>
     <sc-if value="{{ plToastShow }}"><div style="margin-top:8px;text-align:center;font-size:11px;color:var(--accent-deep);font-weight:700">{{ plToast }}</div></sc-if>
     <!-- 播放清單 -->
@@ -52,7 +52,7 @@
       <div style="margin-top:10px;border-top:1px solid var(--border);padding-top:9px">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
           <span style="font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.5px">播放清單</span>
-          <button type="button" onClick="{{ onQueueClear }}" style="padding:3px 9px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-3);font-size:11px;font-weight:700;cursor:pointer">清空</button>
+          <button type="button" onClick="{{ onQueueClear }}" style="padding:3px 9px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-3);font-size:11px;font-weight:700;cursor:pointer">清空</button>
         </div>
         <sc-if value="{{ plEmpty }}"><div style="font-size:12px;color:var(--text-3);padding:6px 2px">清單是空的。歌曲清單裡按 ＋ 加入，或按 ▶︎ 從那首開始接續播放。</div></sc-if>
         <div style="max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:2px">
@@ -72,9 +72,9 @@
     </sc-if>
     <div style="display:flex;align-items:center;gap:8px;margin-top:11px;padding-top:11px;border-top:1px solid var(--border)">
       <span style="font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.5px;flex:none">音源</span>
-      <div style="display:inline-flex;gap:3px;padding:3px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);flex:none">
-        <button type="button" onClick="{{ onVocalPref }}" data-v="virtual" title="虛擬歌手版＝初音未來等虛擬歌手演唱" style="padding:5px 12px;border:none;border-radius:999px;background:{{ vpVBg }};color:{{ vpVFg }};font-size:11px;font-weight:800;cursor:pointer">虛擬歌手版</button>
-        <button type="button" onClick="{{ onVocalPref }}" data-v="sekai" title="SEKAI 版＝遊戲角色一起演唱（有的歌才有）" style="padding:5px 12px;border:none;border-radius:999px;background:{{ vpSBg }};color:{{ vpSFg }};font-size:11px;font-weight:800;cursor:pointer">SEKAI 版</button>
+      <div style="display:inline-flex;gap:3px;padding:3px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);flex:none">
+        <button type="button" onClick="{{ onVocalPref }}" data-v="virtual" title="虛擬歌手版＝初音未來等虛擬歌手演唱" style="padding:5px 12px;border:none;border-radius:var(--r-pill);background:{{ vpVBg }};color:{{ vpVFg }};font-size:11px;font-weight:800;cursor:pointer">虛擬歌手版</button>
+        <button type="button" onClick="{{ onVocalPref }}" data-v="sekai" title="SEKAI 版＝遊戲角色一起演唱（有的歌才有）" style="padding:5px 12px;border:none;border-radius:var(--r-pill);background:{{ vpSBg }};color:{{ vpSFg }};font-size:11px;font-weight:800;cursor:pointer">SEKAI 版</button>
       </div>
       <span style="font-size:11px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ vocalNote }}</span>
     </div>
@@ -82,7 +82,7 @@
       <div style="font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.5px;margin-bottom:7px">選團連播</div>
       <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:3px">
         <sc-for list="{{ playerUnitChips }}" as="u" hint-placeholder-count="7">
-          <button type="button" onClick="{{ onPlayerUnit }}" data-u="{{ u.u }}" style="flex:none;padding:6px 12px;border:1px solid {{ u.bd }};border-radius:999px;background:{{ u.bg }};color:{{ u.fg }};font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap"><sc-if value="{{ u.nic }}"><img src="{{ u.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ u.n }}</button>
+          <button type="button" onClick="{{ onPlayerUnit }}" data-u="{{ u.u }}" style="flex:none;padding:6px 12px;border:1px solid {{ u.bd }};border-radius:var(--r-pill);background:{{ u.bg }};color:{{ u.fg }};font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap"><sc-if value="{{ u.nic }}"><img src="{{ u.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ u.n }}</button>
         </sc-for>
       </div>
     </div>

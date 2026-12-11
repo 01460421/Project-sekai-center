@@ -5,7 +5,7 @@
     <sc-if value="{{ jnHasErr }}"><button type="button" onClick="{{ onJnRetry }}" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer">{{ jnErr }}</button></sc-if>
     <sc-if value="{{ jnHas }}">
     <div class="jn-hero">
-      <div class="jn-kick"><span>日服現況</span><i>{{ jnVer }}</i><sc-if value="{{ jnIsTwMode }}"><button type="button" onClick="{{ onSrvPick }}" data-v="jp" style="min-height:32px;padding:6px 12px;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:transparent;color:#fff;font-size:11px;font-weight:800;cursor:pointer">整站切到日服 →</button></sc-if></div>
+      <div class="jn-kick"><span>日服現況</span><i>{{ jnVer }}</i><sc-if value="{{ jnIsTwMode }}"><button type="button" onClick="{{ onSrvPick }}" data-v="jp" style="min-height:32px;padding:6px 12px;border:1px solid rgba(255,255,255,.35);border-radius:var(--r-pill);background:transparent;color:#fff;font-size:11px;font-weight:800;cursor:pointer">整站切到日服 →</button></sc-if></div>
       <sc-if value="{{ jnHasCur }}">
       <div class="jn-ev">
         <img class="jn-logo" src="{{ jnCur.logo }}" referrerpolicy="no-referrer" alt="{{ jnCur.name }}" decoding="async">
@@ -29,8 +29,8 @@
     <div class="mk-card jn-me" style="margin-bottom:14px">
       <div class="mk-h"><b>綁定日服玩家 ID</b><i>看你這期的即時名次與場數</i></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <input type="text" inputmode="numeric" placeholder="日服玩家 ID（純數字）" value="{{ jnPidInput }}" onInput="{{ onField }}" data-k="pidInput" onKeyDown="{{ onPidKey }}" style="flex:1;min-width:170px;padding:10px 14px;border:1.5px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text);font:inherit;font-size:14px">
-        <button type="button" onClick="{{ onBind }}" style="padding:10px 22px;border:none;border-radius:999px;background:var(--cta);color:#fff;font-size:14px;font-weight:800;cursor:pointer">綁定</button>
+        <input type="text" inputmode="numeric" placeholder="日服玩家 ID（純數字）" value="{{ jnPidInput }}" onInput="{{ onField }}" data-k="pidInput" onKeyDown="{{ onPidKey }}" style="flex:1;min-width:170px;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text);font:inherit;font-size:14px">
+        <button type="button" onClick="{{ onBind }}" style="padding:10px 22px;border:none;border-radius:var(--r-pill);background:var(--cta);color:#fff;font-size:14px;font-weight:800;cursor:pointer">綁定</button>
       </div>
       <sc-if value="{{ jnPErr }}"><div style="font-size:12px;color:var(--bad);margin-top:6px">{{ jnPErr }}</div></sc-if>
       <div style="font-size:11px;color:var(--text-3);margin-top:8px;line-height:1.6">只存在這台裝置，台服的玩家 ID 另外一格不受影響。名次來自 Haruki 活動追蹤器（約 10～20 秒更新），只記前百與各段位線上的玩家。</div>

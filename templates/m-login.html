@@ -4,8 +4,8 @@
   <div class="car-card" style="padding:26px 26px 20px">
     <div style="font-size:20px;font-weight:800;color:var(--ink);margin-bottom:6px">{{ lgTitle }}</div>
     <div style="font-size:13px;color:var(--text-2);line-height:1.8;margin-bottom:18px">{{ lgDesc }}</div>
-    <a href="{{ lgDiscordUrl }}" style="display:block;text-align:center;padding:12px 18px;border-radius:999px;background:#5865f2;color:#fff;font-size:14px;font-weight:800;text-decoration:none;box-shadow:var(--sh-sm);margin-bottom:10px">用 Discord 登入</a>
-    <a href="{{ lgGoogleUrl }}" style="display:block;text-align:center;padding:11px 18px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:14px;font-weight:800;text-decoration:none">用 Google 登入</a>
+    <a href="{{ lgDiscordUrl }}" style="display:block;text-align:center;padding:12px 18px;border-radius:var(--r-pill);background:#5865f2;color:#fff;font-size:14px;font-weight:800;text-decoration:none;box-shadow:var(--sh-sm);margin-bottom:10px">用 Discord 登入</a>
+    <a href="{{ lgGoogleUrl }}" style="display:block;text-align:center;padding:11px 18px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font-size:14px;font-weight:800;text-decoration:none">用 Google 登入</a>
     <div style="display:flex;align-items:center;gap:10px;margin:18px 0 14px;font-size:12px;color:var(--text-3)"><span style="flex:1;height:1px;background:var(--border)"></span>{{ lgModeTitle }}<span style="flex:1;height:1px;background:var(--border)"></span></div>
     <!-- 包成 form：Enter 與瀏覽器密碼管理器的送出都走 onSubmit -->
     <form onSubmit="{{ onLgSubmit }}" style="display:flex;flex-direction:column;gap:10px">

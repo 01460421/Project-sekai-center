@@ -69,14 +69,14 @@ const CSS = `
 .dr-btns .dr-pp{width:52px;height:52px;background:#fff;color:#111}
 .dr-btns .dr-pp:hover{background:#e8e8ee}
 .dr-btns .dr-pp svg{width:24px;height:24px}
-.dr-pill{flex:none;min-width:52px;height:34px;padding:0 12px;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:rgba(255,255,255,.08);font-size:12.5px;font-weight:700;white-space:nowrap}
+.dr-pill{flex:none;min-width:52px;height:34px;padding:0 12px;border:1px solid rgba(255,255,255,.35);border-radius:var(--r-pill);background:rgba(255,255,255,.08);font-size:12.5px;font-weight:700;white-space:nowrap}
 .dr-pill[aria-pressed="true"]{background:#fff;color:#111;border-color:#fff}
 .dr-sp1{margin-left:auto}.dr-sp2{margin-right:auto}
 .dr.zen .dr-top{opacity:0;transform:translateY(-12px);pointer-events:none}
 .dr.zen .dr-ctl{opacity:0;transform:translateY(12px);pointer-events:none}
 .dr.zen .dr-box{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .dr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.dr-hint{position:absolute;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.66);font-size:12.5px;line-height:1.4;text-align:center;pointer-events:none;transition:opacity .4s}
+.dr-hint{position:absolute;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 14px;border-radius:var(--r-pill);background:rgba(0,0,0,.66);font-size:12.5px;line-height:1.4;text-align:center;pointer-events:none;transition:opacity .4s}
 .dr-end{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:drIn .4s ease-out}
 .dr-end[hidden]{display:none}
 .dr-card{width:min(100%,420px);box-sizing:border-box;text-align:center;padding:26px 20px 20px;border-radius:22px;background:rgba(14,16,26,.86);border:1px solid rgba(255,255,255,.16)}
@@ -92,7 +92,7 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.dr,.dr.closing,.dr-end{animation:none}.dr-bg,.dr-tel{transition:none}.dr-box.wait .dr-go{animation:none}}
 `;
 
-import { describe } from '/js/errmsg.js?v=5baf6c99d4';   // 錯誤提示：講清楚原因（js/errmsg.js）
+import { describe } from '/js/errmsg.js?v=6b9dfee5d6';   // 錯誤提示：講清楚原因（js/errmsg.js）
 const BGM_VOL = 0.3, SE_VOL = 0.7, GAP = 450, PK = 'sekai-drama', SPEEDS = [0.75, 1, 1.5];
 let A = null, ui = null, S = null, ac = null, volOK = null, lastFocus = null, watchT = 0;
 // 聲音（BGM、循環音效、單次音效、淡入淡出）跨話保留：接下一話時 BGM 不必斷

@@ -10,7 +10,7 @@
   </div>
   <div class="gi-name" id="gi-name">{{ gachaInfo.name }}</div>
   <sc-if value="{{ gachaInfo.jn }}"><div class="u-fc2" lang="ja">{{ gachaInfo.jn }}</div></sc-if>
-  <div class="u-fc2" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px"><sc-if value="{{ gachaInfo.st }}"><span style="padding:2px 10px;border-radius:999px;background:{{ gachaInfo.stBg }};color:{{ gachaInfo.stFg }};font-size:12px;font-weight:800;line-height:1.5">{{ gachaInfo.st }}</span></sc-if><span>{{ gachaInfo.sub }}</span></div>
+  <div class="u-fc2" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px"><sc-if value="{{ gachaInfo.st }}"><span style="padding:2px 10px;border-radius:var(--r-pill);background:{{ gachaInfo.stBg }};color:{{ gachaInfo.stFg }};font-size:12px;font-weight:800;line-height:1.5">{{ gachaInfo.st }}</span></sc-if><span>{{ gachaInfo.sub }}</span></div>
   <sc-if value="{{ gachaInfo.note }}"><div class="u-fc2" style="white-space:pre-line;line-height:1.65;margin-top:4px">{{ gachaInfo.note }}</div></sc-if>
   <sc-if value="{{ gachaInfo.own }}"><div class="gi-own">{{ gachaInfo.own }}</div></sc-if>
   <sc-if value="{{ gachaInfo.loading }}"><div class="empty loading">載入 PU 卡…</div></sc-if>

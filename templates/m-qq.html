@@ -4,7 +4,7 @@
 <div class="modal" role="dialog" aria-label="{{ qqTitle }}" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:79;width:min(420px,calc(100vw - 28px));max-height:86vh;overflow-y:auto;padding:20px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-lg);animation:popCenter .32s cubic-bezier(.34,1.45,.44,1);box-sizing:border-box">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
     <span class="u-ffc0">{{ qqTitle }}</span>
-    <button type="button" onClick="{{ onQQClose }}" aria-label="關閉" style="width:30px;height:30px;flex:none;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:14px;cursor:pointer">✕</button>
+    <button type="button" onClick="{{ onQQClose }}" aria-label="關閉" style="width:30px;height:30px;flex:none;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font-size:14px;cursor:pointer">✕</button>
   </div>
   <sc-if value="{{ qqPending }}">
     <div style="font-size:13px;color:var(--text-2);line-height:1.8;margin-bottom:8px">{{ qqHow }}</div>

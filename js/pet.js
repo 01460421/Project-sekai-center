@@ -89,7 +89,7 @@ const CSS = `
 .pet[data-c^="t"] .pet-bub::after{bottom:auto;top:-6px;border-width:1px 0 0 1px}
 .pet-tag{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:800;color:var(--accent-deep,var(--accent));margin-bottom:2px}
 .pet-tag svg{width:12px;height:12px}
-.pet-pick{position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);white-space:nowrap;margin:0;padding:4px 10px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text);
+.pet-pick{position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);white-space:nowrap;margin:0;padding:4px 10px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text);
   font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;pointer-events:auto;box-shadow:var(--sh-xs,0 1px 3px rgba(0,0,0,.15))}
 .pet-pick:hover{color:var(--accent-deep,var(--accent));border-color:var(--accent)}
 .pet-head{position:absolute;inset:0;display:none;width:56px;height:56px;overflow:hidden;pointer-events:auto}
@@ -267,7 +267,7 @@ let told = false;
 function why(e) {
   if (told) return; told = true;
   const m = String((e && e.message) || '');
-  import(new URL('/js/errmsg.js?v=5baf6c99d4', location.origin).href).then(em => {
+  import(new URL('/js/errmsg.js?v=6b9dfee5d6', location.origin).href).then(em => {
     if (m === 'webgl') return em.notice({ title: tr('這台裝置不支援 Live2D 桌寵'), hint: tr('桌寵要用 WebGL（瀏覽器的 3D 繪圖）；這個瀏覽器沒有開啟，可以換個瀏覽器，或在瀏覽器設定打開硬體加速。') });
     if (/^load |^live2d$/.test(m)) return em.show(/^load /.test(m) ? 'Failed to fetch' : e, { what: 'Live2D 元件', src: 'Live2D 元件的伺服器（cubism.live2d.com、cdnjs、jsdelivr）' });
     em.show(e, { what: '桌寵模型', src: '素材站', hint: '模型來自外部素材站，可能暫時連不上；之後重新打開「快速開關」的 Live2D 桌寵再試。' });

@@ -42,7 +42,7 @@ const CSS = `
 .spk-sort{padding:8px 10px;min-height:42px;border:1.5px solid var(--border,#dde);border-radius:12px;background:var(--card-2,#f6f7fb);color:inherit;font:inherit;font-size:13px}
 .spk-units{display:flex;gap:6px;padding:0 16px 10px;overflow-x:auto;scrollbar-width:none}
 .spk-units::-webkit-scrollbar{display:none}
-.spk-u{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:6px 12px;border:1px solid var(--border,#dde);border-radius:999px;background:var(--card-2,#f6f7fb);color:inherit;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.spk-u{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:6px 12px;border:1px solid var(--border,#dde);border-radius:var(--r-pill);background:var(--card-2,#f6f7fb);color:inherit;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 .spk-u i{width:9px;height:9px;border-radius:50%}
 .spk-u[aria-pressed="true"]{background:var(--accent,#5b6cff);border-color:var(--accent,#5b6cff);color:#fff}
 .spk-body{flex:1;overflow:auto;padding:0 16px 16px;overscroll-behavior:contain}

@@ -4,7 +4,7 @@
 <div class="car-pop modal" role="dialog" aria-label="{{ carPopWhere }}" style="left:{{ carPopL }};top:{{ carPopT }}">
   <div style="display:flex;align-items:center;gap:8px;margin-bottom:9px">
     <span style="flex:1;min-width:0;font-size:11px;font-weight:800;letter-spacing:1px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ carPopWhere }}</span>
-    <button type="button" onClick="{{ onCarPopClose }}" aria-label="關閉" style="width:26px;height:26px;flex:none;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--text-2);font-size:12px;cursor:pointer">✕</button>
+    <button type="button" onClick="{{ onCarPopClose }}" aria-label="關閉" style="width:26px;height:26px;flex:none;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font-size:12px;cursor:pointer">✕</button>
   </div>
 
   <sc-if value="{{ carPopIsTag }}">

@@ -59,7 +59,7 @@ const CSS = `
 #rt-adm th,#rt-adm td{padding:4px 10px;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums}
 #rt-adm th:first-child,#rt-adm td:first-child{text-align:left}
 #rt-adm .ra-plat{display:flex;flex-wrap:wrap;gap:6px}
-#rt-adm .ra-tag{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--card-2);border:1px solid var(--border);color:var(--text-2);font-size:11.5px;font-weight:700}
+#rt-adm .ra-tag{display:inline-block;padding:1px 8px;border-radius:var(--r-pill);background:var(--card-2);border:1px solid var(--border);color:var(--text-2);font-size:11.5px;font-weight:700}
 #rt-adm .ra-tag.lk{border-color:color-mix(in oklab,var(--accent-solid,#0b8fa3) 45%,var(--border))}
 #rt-adm .ra-c{padding:10px 2px;border-top:1px solid var(--border)}
 #rt-adm .ra-cm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:11.5px;color:var(--text-3)}

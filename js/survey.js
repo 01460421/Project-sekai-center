@@ -42,7 +42,7 @@ const CSS = `
 .sv-bar i{display:block;height:100%;border-radius:999px;background:var(--accent-solid,#0b8fa3);transition:width .25s}
 .sv-n{font:600 12px var(--font-mono,ui-monospace,monospace);color:var(--text-3,#778);white-space:nowrap}
 .sv-x{width:32px;height:32px;border:0;border-radius:10px;background:transparent;color:var(--text-3,#778);font-size:16px;cursor:pointer}
-.sv-tag{display:inline-block;margin-bottom:8px;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:800;background:color-mix(in oklab,var(--accent,#0b8fa3) 14%,transparent);color:var(--accent-deep,#0b6f7f)}
+.sv-tag{display:inline-block;margin-bottom:8px;padding:2px 9px;border-radius:var(--r-pill);font-size:11px;font-weight:800;background:color-mix(in oklab,var(--accent,#0b8fa3) 14%,transparent);color:var(--accent-deep,#0b6f7f)}
 .sv-tag.fb{background:color-mix(in oklab,#f59e0b 16%,transparent);color:var(--ink,#222)}
 .sv-q{font-size:20px;font-weight:800;line-height:1.45;color:var(--ink,#111);margin:0 0 6px}
 .sv-hint{font-size:12px;color:var(--text-3,#778);margin-bottom:4px;min-height:16px}
@@ -54,7 +54,7 @@ const CSS = `
 .sv-opt.on{border-color:var(--accent-solid,#0b8fa3);background:color-mix(in oklab,var(--accent,#0b8fa3) 14%,var(--card,#fff))}
 .sv-opt small{display:block;margin-top:3px;font:600 11px var(--font-mono,ui-monospace,monospace);color:var(--text-3,#778)}
 .sv-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--text-3,#778)}
-.sv-btn{min-height:38px;padding:0 16px;border:1px solid var(--border,#dfe3ec);border-radius:999px;background:var(--card,#fff);color:var(--text-2,#445);font:700 13px inherit;cursor:pointer}
+.sv-btn{min-height:38px;padding:0 16px;border:1px solid var(--border,#dfe3ec);border-radius:var(--r-pill);background:var(--card,#fff);color:var(--text-2,#445);font:700 13px inherit;cursor:pointer}
 .sv-btn:disabled{opacity:.4;cursor:default}
 .sv-btn.p{border-color:transparent;background:var(--accent-solid,#0b8fa3);color:#fff}
 .sv-h{font-size:18px;font-weight:800;color:var(--ink,#111);margin:0 0 6px}

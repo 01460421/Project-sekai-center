@@ -36,10 +36,10 @@ function draw() {
 .aa form{display:flex;flex-direction:column;gap:9px;padding:12px;border:1px dashed var(--border-2,var(--border));border-radius:var(--r-md);background:var(--card-2)}
 .aa textarea,.aa input[type=text],.aa input[type=datetime-local],.aa select{font:inherit;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);min-height:38px;max-width:100%;box-sizing:border-box}
 .aa textarea{min-height:64px;resize:vertical}.aa .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.aa .row b{font-size:12px;color:var(--text-2);min-width:4em}
-.aa-ck{display:inline-flex;align-items:center;gap:5px;min-height:36px;cursor:pointer}.aa button{font:inherit;font-size:12px;font-weight:800;padding:8px 14px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text-2);cursor:pointer;min-height:36px}
+.aa-ck{display:inline-flex;align-items:center;gap:5px;min-height:36px;cursor:pointer}.aa button{font:inherit;font-size:12px;font-weight:800;padding:8px 14px;border-radius:var(--r-pill);border:1px solid var(--border);background:var(--card);color:var(--text-2);cursor:pointer;min-height:36px}
 .aa button.p{background:var(--cta);border:0;color:#fff}.aa button.d{color:var(--bad)}
 .aa ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.aa li{padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card)}
-.aa li .t{font-weight:700;color:var(--ink);overflow-wrap:anywhere}.aa li .m{font-size:12px;color:var(--text-3);margin:3px 0 7px}.aa li .st{font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px;background:var(--card-2);margin-right:6px}
+.aa li .t{font-weight:700;color:var(--ink);overflow-wrap:anywhere}.aa li .m{font-size:12px;color:var(--text-3);margin:3px 0 7px}.aa li .st{font-size:11px;font-weight:800;padding:1px 8px;border-radius:var(--r-pill);background:var(--card-2);margin-right:6px}
 </style><div class="aa">
 <h3>站內公告</h3>
 <p class="n">網站頁首下方會浮一條公告。可以只給某個伺服器、某些介面語言的人看（都不勾＝全部）；訪客按 × 收起後，那台裝置不再顯示同一則。前台最多 60 秒後更新。</p>

@@ -162,7 +162,7 @@ const CSS = `
 .em-note b{display:block;font-size:13.5px;font-weight:800}
 .em-note p{margin:3px 0 0;opacity:.86;font-size:12.5px}
 .em-note .em-a{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
-.em-note .em-a button{min-height:34px;padding:0 13px;border:1px solid color-mix(in oklab,var(--card,#fff) 35%,transparent);border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+.em-note .em-a button{min-height:34px;padding:0 13px;border:1px solid color-mix(in oklab,var(--card,#fff) 35%,transparent);border-radius:var(--r-pill);background:transparent;color:inherit;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
 .em-note .em-a button.p{background:var(--card,#fff);color:var(--ink,#16181d);border-color:transparent}
 .em-note .em-x{position:absolute;top:6px;right:6px;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:inherit;opacity:.75;cursor:pointer;font-size:15px}
 .em-note :is(button):focus-visible{outline:2px solid var(--accent,#33ccbb);outline-offset:2px}
@@ -171,16 +171,16 @@ const CSS = `
 .em-box b{display:block;color:var(--text,inherit);font-size:14px;font-weight:800}
 .em-box p{margin:4px 0 0}
 .em-box .em-a{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.em-box .em-a button{min-height:36px;padding:0 14px;border:1px solid var(--border,#d6d9e0);border-radius:999px;background:var(--card-2,transparent);color:var(--accent-deep,var(--accent,inherit));font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.em-box .em-a button{min-height:36px;padding:0 14px;border:1px solid var(--border,#d6d9e0);border-radius:var(--r-pill);background:var(--card-2,transparent);color:var(--accent-deep,var(--accent,inherit));font:inherit;font-size:13px;font-weight:800;cursor:pointer}
 .em-off{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:9450;display:flex;align-items:center;gap:7px;max-width:calc(100vw - 32px);box-sizing:border-box;
-  padding:6px 12px;border-radius:999px;background:color-mix(in oklab,var(--ink,#16181d) 88%,transparent);color:var(--card,#fff);font-size:12px;font-weight:700;line-height:1.3;
+  padding:6px 12px;border-radius:var(--r-pill);background:color-mix(in oklab,var(--ink,#16181d) 88%,transparent);color:var(--card,#fff);font-size:12px;font-weight:700;line-height:1.3;
   box-shadow:var(--sh-sm,0 4px 12px rgba(0,0,0,.2));pointer-events:none;white-space:nowrap;animation:emIn .2s ease-out;transition:opacity .3s}
 .em-off i{width:7px;height:7px;flex:none;border-radius:50%;background:#f5a524}
 .em-off.ok i{background:#2fbf71}
 .em-off span{overflow:hidden;text-overflow:ellipsis}
 .em-off.mini span.l{display:none}
 .em-off:not(.mini) span.s{display:none}
-.em-off button{pointer-events:auto;margin:-3px -6px -3px 2px;min-height:30px;padding:0 11px;border:0;border-radius:999px;background:color-mix(in oklab,var(--card,#fff) 20%,transparent);color:inherit;font:inherit;cursor:pointer}
+.em-off button{pointer-events:auto;margin:-3px -6px -3px 2px;min-height:30px;padding:0 11px;border:0;border-radius:var(--r-pill);background:color-mix(in oklab,var(--card,#fff) 20%,transparent);color:inherit;font:inherit;cursor:pointer}
 @keyframes emIn{from{opacity:0;translate:0 6px}}
 @media (prefers-reduced-motion:reduce){.em-note,.em-off{animation:none}}
 @media print{.em-note,.em-off{display:none}}

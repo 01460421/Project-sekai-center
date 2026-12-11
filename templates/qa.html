@@ -17,7 +17,7 @@
           <input type="text" value="{{ qaTitle }}" onInput="{{ onField }}" data-k="qaTitle" maxlength="80" aria-label="標題" placeholder="標題" style="width:100%;padding:9px 13px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:13px;outline:none;font-family:inherit;margin-bottom:7px">
           <textarea value="{{ qaBody }}" onInput="{{ onField }}" data-k="qaBody" maxlength="4000" rows="4" aria-label="內容" placeholder="內容（發{{ qaKindName }}）" style="width:100%;padding:9px 13px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:13px;outline:none;font-family:inherit;resize:vertical"></textarea>
           <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
-            <sc-if value="{{ qaHasTpl }}"><button type="button" onClick="{{ onQaTpl }}" style="padding:7px 14px;border:1px dashed var(--border-2);border-radius:999px;background:transparent;color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">套用範本</button></sc-if>
+            <sc-if value="{{ qaHasTpl }}"><button type="button" onClick="{{ onQaTpl }}" style="padding:7px 14px;border:1px dashed var(--border-2);border-radius:var(--r-pill);background:transparent;color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer">套用範本</button></sc-if>
             <button class="ui-btn-p" type="button" onClick="{{ onQaPost }}" disabled="{{ qaPostOff }}" style="min-height:36px;padding:7px 18px">發表</button>
             <span style="font-size:11px;color:var(--text-3);font-family:var(--font-num);margin-left:auto">{{ qaBodyCount }}</span>
           </div>
@@ -46,7 +46,7 @@
         <div role="button" tabindex="0" onClick="{{ onQaOpen }}" data-id="{{ r.id }}" aria-label="{{ r.title }}（{{ r.replies }} 則回覆）" style="border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 16px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:8px;cursor:pointer">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <span class="u-ffc20">{{ r.title }}</span>
-            <sc-if value="{{ r.hasTag }}"><span data-fgfix="1" style="padding:2px 8px;border-radius:999px;background:{{ r.tagBg }};color:#fff;font-size:11px;font-weight:800">{{ r.tag }}</span></sc-if>
+            <sc-if value="{{ r.hasTag }}"><span data-fgfix="1" style="padding:2px 8px;border-radius:var(--r-pill);background:{{ r.tagBg }};color:#fff;font-size:11px;font-weight:800">{{ r.tag }}</span></sc-if>
             <div class="u-f1"></div>
             <span class="u-fc2">{{ r.replies }} 則回覆　{{ r.when }}</span>
           </div>
@@ -57,14 +57,14 @@
     </sc-if>
 
     <sc-if value="{{ qaIsThread }}">
-      <button type="button" onClick="{{ onQaBack }}" style="padding:6px 13px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer;margin-bottom:10px">← 回列表</button>
+      <button type="button" onClick="{{ onQaBack }}" style="padding:6px 13px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer;margin-bottom:10px">← 回列表</button>
       <sc-if value="{{ qaHasThread }}">
         <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);padding:16px 18px;margin-bottom:12px">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span style="padding:2px 8px;border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:800">{{ qaT.kind }}</span>
+            <span style="padding:2px 8px;border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:800">{{ qaT.kind }}</span>
             <span style="font-size:16px;font-weight:800;color:var(--ink)">{{ qaT.title }}</span>
-            <sc-if value="{{ qaT.solved }}"><span style="padding:2px 8px;border-radius:999px;background:var(--accent-solid);color:var(--on-accent);font-size:11px;font-weight:800">已解決</span></sc-if>
-            <sc-if value="{{ qaT.locked }}"><span style="padding:2px 8px;border-radius:999px;background:#8c8c96;color:#fff;font-size:11px;font-weight:800">已鎖定</span></sc-if>
+            <sc-if value="{{ qaT.solved }}"><span style="padding:2px 8px;border-radius:var(--r-pill);background:var(--accent-solid);color:var(--on-accent);font-size:11px;font-weight:800">已解決</span></sc-if>
+            <sc-if value="{{ qaT.locked }}"><span style="padding:2px 8px;border-radius:var(--r-pill);background:#8c8c96;color:#fff;font-size:11px;font-weight:800">已鎖定</span></sc-if>
           </div>
           <div style="font-size:11px;color:var(--text-3);margin:4px 0 10px">{{ qaT.author }}　{{ qaT.when }}</div>
           <div style="font-size:13px;color:var(--text);line-height:1.8;white-space:pre-wrap;word-break:break-word">{{ qaT.body }}</div>
@@ -80,12 +80,12 @@
           <div style="border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);padding:11px 15px;margin-bottom:7px">
             <div style="display:flex;align-items:center;gap:8px">
               <span style="font-size:12px;font-weight:700;color:var(--text-2)">{{ p.author }}</span>
-              <sc-if value="{{ p.isAdmin }}"><span style="padding:1px 6px;border-radius:999px;background:var(--accent-deep);color:#fff;font-size:11px;font-weight:800">管理員</span></sc-if>
-              <sc-if value="{{ p.viaAi }}"><span style="padding:1px 6px;border-radius:999px;background:#8a72c8;color:#fff;font-size:11px;font-weight:800">AI 助手回答</span></sc-if>
+              <sc-if value="{{ p.isAdmin }}"><span style="padding:1px 6px;border-radius:var(--r-pill);background:var(--accent-deep);color:#fff;font-size:11px;font-weight:800">管理員</span></sc-if>
+              <sc-if value="{{ p.viaAi }}"><span style="padding:1px 6px;border-radius:var(--r-pill);background:#8a72c8;color:#fff;font-size:11px;font-weight:800">AI 助手回答</span></sc-if>
               <span class="u-fc2">{{ p.when }}</span>
               <div class="u-f1"></div>
-              <sc-if value="{{ p.canReply }}"><button type="button" onClick="{{ onQaReplyTo }}" data-pid="{{ p.id }}" data-author="{{ p.author }}" data-excerpt="{{ p.excerpt }}" style="min-height:32px;padding:2px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer">回覆</button></sc-if>
-              <sc-if value="{{ p.canDel }}"><button type="button" onClick="{{ onQaDelPost }}" data-pid="{{ p.id }}" style="min-height:32px;padding:2px 11px;border:none;border-radius:999px;background:transparent;color:var(--text-3);font-size:11px;cursor:pointer">刪除</button></sc-if>
+              <sc-if value="{{ p.canReply }}"><button type="button" onClick="{{ onQaReplyTo }}" data-pid="{{ p.id }}" data-author="{{ p.author }}" data-excerpt="{{ p.excerpt }}" style="min-height:32px;padding:2px 12px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer">回覆</button></sc-if>
+              <sc-if value="{{ p.canDel }}"><button type="button" onClick="{{ onQaDelPost }}" data-pid="{{ p.id }}" style="min-height:32px;padding:2px 11px;border:none;border-radius:var(--r-pill);background:transparent;color:var(--text-3);font-size:11px;cursor:pointer">刪除</button></sc-if>
             </div>
             <sc-if value="{{ p.hasQuote }}">
               <div style="margin-top:5px;padding:5px 10px;border-left:3px solid var(--border);border-radius:0 8px 8px 0;background:var(--card-2);font-size:12px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">↳ 回覆 <b class="u-c9">{{ p.quoteAuthor }}</b>：{{ p.quoteText }}</div>
@@ -98,7 +98,7 @@
             <sc-if value="{{ qaHasReplyTo }}">
               <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;padding:5px 10px;border-radius:var(--r-sm);background:var(--card-2);font-size:12px;color:var(--text-2)">
                 <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ qaReplyToLabel }}</span>
-                <button type="button" onClick="{{ onQaReplyCancel }}" style="padding:2px 9px;border:none;border-radius:999px;background:transparent;color:var(--text-3);font-size:11px;cursor:pointer">取消</button>
+                <button type="button" onClick="{{ onQaReplyCancel }}" style="padding:2px 9px;border:none;border-radius:var(--r-pill);background:transparent;color:var(--text-3);font-size:11px;cursor:pointer">取消</button>
               </div>
             </sc-if>
             <textarea value="{{ qaReply }}" onInput="{{ onField }}" data-k="qaReply" maxlength="4000" rows="3" aria-label="回覆" placeholder="回覆" style="width:100%;padding:9px 13px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:13px;outline:none;font-family:inherit;resize:vertical"></textarea>
