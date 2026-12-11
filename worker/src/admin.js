@@ -586,7 +586,9 @@ export async function handleAdmin(req, env, url, user) {
     }
 
     if (p === '/admin/log' && req.method === 'GET') {
-      const limit = Number(url.searchParams.get('limit') || 30);
+      /* 負數會原樣傳到 SQL 的 LIMIT，而 SQLite 的 LIMIT -1 是「不限筆數」—— 整張稽核表一次倒出來；
+         小數則會讓 D1 綁定失敗變 500。這裡夾成 1～100 的整數，非數字用預設 30。 */
+      const limit = Math.min(100, Math.max(1, Math.floor(Number(url.searchParams.get('limit'))) || 30));
       return json({ log: await listAdminLog(db, limit) });
     }
 

@@ -183,7 +183,9 @@ async function overview(db) {
     firstRow(db, `SELECT COUNT(*) AS total,
         SUM(date(created_at,'unixepoch','+8 hours') = date('now','+8 hours')) AS today,
         SUM(created_at >= ?)        AS last_7d,
-        SUM(mailed_at IS NULL)      AS unmailed,
+        /* 少了 no_mail = 0 的話，純站內通知（申請審核、提問所回覆，永遠不會寄）會一直被算成
+           「未寄出」，數字只增不減，也跟健康頁（health）對不起來 */
+        SUM(mailed_at IS NULL AND no_mail = 0) AS unmailed,
         SUM(mail_error IS NOT NULL AND mail_error <> '' AND mail_error NOT LIKE 'skip:%') AS failed
       FROM events`, d7),
 

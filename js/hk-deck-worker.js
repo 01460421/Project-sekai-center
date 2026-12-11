@@ -58,7 +58,9 @@ async function ensureData(d) {
         done++; if (done % 6 === 0) post('progress', '下載 master 資料 ' + done + ' / ' + d.files.length + '…');
       }));
       post('progress', '下載 music metas…');
-      metas = await getJson([d.metasUrl]);
+      const mm = await getJson([d.metasUrl]);
+      if (!Array.isArray(mm)) throw new Error('music metas 格式不對');   // 轉送端回 200 但內容是錯誤物件時，別讓引擎吃進去才丟看不懂的錯
+      metas = mm;
       titles = {}; (master.musics || []).forEach(m => { titles[m.id] = m.title; });
       post('progress', '載入引擎…');
       e.loadMasterData('tw', master);

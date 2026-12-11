@@ -218,6 +218,10 @@ export async function chatGemini(env, { messages, tools, system, profile }) {
       : '';
     throw new Error('Gemini API ' + r.status + (st ? ' ' + st : '') + '：' + msg + hint);
   }
+  /* 整個提問被擋（promptFeedback.blockReason，一個 candidate 都沒有）：以前照樣回空的 content、stop_reason 還是 end_turn，
+     前端只看到一個空白泡泡、也不知道要換個問法。改成照實報錯，由 runLanes 標成這一路失敗。 */
+  const blocked = d && !(d.candidates && d.candidates.length) && d.promptFeedback && d.promptFeedback.blockReason;
+  if (blocked) throw new Error('Gemini API：這次的提問被擋下（' + String(blocked).slice(0, 40) + '），沒有回覆');
   const { content, stop_reason } = fromGemini(d);
   const u = (d && d.usageMetadata) || {};
   return {
