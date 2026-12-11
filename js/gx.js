@@ -464,13 +464,13 @@ export function boot(app) {
   import(new URL('/js/tips.js?v=8fda5f7645', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新功能小提示（播放器曲庫、劇情閱讀器、練歌房、快速開關旁的小氣泡）＋首頁「這週新功能」卡片
   import(new URL('/js/rate.js?v=611802748f', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 全站滿意度評分：常來的人才自動問一次（js/overlay.js 排隊、低優先）、快速開關「給網站評分」、後台「滿意度」分頁
   import(new URL('/js/a11y.js?v=4f4888a0d3', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 無障礙：換頁後焦點移到頁名 h1＋aria-live 念頁名、側欄方向鍵移動（一個 Tab 停點）、區塊標題標成第 2 層標題
-  import(new URL('/js/tabbar.js?v=5bcf1b14a0', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 分頁籤不再橫滑：全部列出（手機格子＋「目前：○○ 切換」收合條）、圖示、分組（.subtabs、後台分頁、data-tabbar）
+  import(new URL('/js/tabbar.js?v=15ce5dde5d', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 分頁籤不再橫滑：全部列出（手機格子＋「目前：○○ 切換」收合條）、圖示、分組（.subtabs、後台分頁、data-tabbar）
   import(new URL('/js/tips.js?v=8fda5f7645', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新功能小提示（播放器曲庫、劇情閱讀器、練歌房、快速開關旁的小氣泡）＋首頁「這週新功能」卡片
   import(new URL('/js/rate.js?v=611802748f', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 全站滿意度評分：常來的人才自動問一次（js/overlay.js 排隊、低優先）、快速開關「給網站評分」、後台「滿意度」分頁
   import(new URL('/js/a11y.js?v=4f4888a0d3', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 無障礙：換頁後焦點移到頁名 h1＋aria-live 念頁名、側欄方向鍵移動（一個 Tab 停點）、區塊標題標成第 2 層標題
   import(new URL('/js/mobdb.js?v=dfa56a70ec', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 手機精簡（圖鑑與內容）：篩選底部面板與條件計數、長說明收合、詳情彈窗分頁籤（樣式在 css/polish.css）
   later(() => import(new URL('/js/listnav.js?v=863e09c6dc', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 長列表（歌曲、卡片、榜線資料庫）的索引跳轉與「回到列表頂端」
-  import(new URL('/js/tabbar.js?v=5bcf1b14a0', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 分頁籤不再橫滑：全部列出（手機格子＋「目前：○○ 切換」收合條）、圖示、分組（.subtabs、後台分頁、data-tabbar）
+  import(new URL('/js/tabbar.js?v=15ce5dde5d', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 分頁籤不再橫滑：全部列出（手機格子＋「目前：○○ 切換」收合條）、圖示、分組（.subtabs、後台分頁、data-tabbar）
 
   later(() => import(new URL('/js/hcfg.js?v=8b218e6d3f', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 自訂首頁：按住把手拖曳排序區塊
   later(() => import(new URL('/js/swup.js?v=19082681d2', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 有新版本（sw.js 換了）：底部浮出「點一下重新整理」

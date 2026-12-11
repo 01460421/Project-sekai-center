@@ -19,6 +19,7 @@ export function carMembers() {
       if (gid) q.set('gid', String(gid));
       q.set('car', String(o.car || this.carNo()));
     }
+    if (this.state.carAs) q.set('as', this.state.carAs);   // 站長從機器人管理頁以管理員身分開某個伺服器（網址 carAs）：轉成 as=<gid>，只有站長且後端開了 CAIBOT_OWNER 才算數，其他人會被後端忽略
     const qs = q.toString();
     const init = { method: o.body ? 'POST' : 'GET', credentials: 'include', headers: {} };
     if (o.body) {

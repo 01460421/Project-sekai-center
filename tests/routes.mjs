@@ -26,7 +26,7 @@ const srcs = new Set(routes.filter(x => x.has).map(x => x.src));
 const redir = {}; routes.filter(x => x.status === 308).forEach(x => { redir[x.src] = x.headers.Location; });
 for (const [id, path] of Object.entries(map)) {
   if (path === '/') continue;
-  if (!srcs.has(path) && !['admin', 'hubCom'].includes(id)) bad(`${path} 沒有分享預覽路由`);   // 後台不做分享預覽（tools/build-og.mjs 的 NO_SHARE）
+  if (!srcs.has(path) && !['admin', 'botadm', 'hubCom'].includes(id)) bad(`${path} 沒有分享預覽路由`);   // 後台不做分享預覽（tools/build-og.mjs 的 NO_SHARE）
   if (redir['/' + id] && redir['/' + id] !== path) bad(`/${id} 導到 ${redir['/' + id]}，應該是 ${path}`);
 }
 
@@ -58,7 +58,7 @@ for (const [id, path] of Object.entries(map)) {
   for (const [id, path] of Object.entries(map)) {
     const b = sim(path, UA.browser);
     if (b.dest !== '/app.html' || b.status !== 200) bad(`瀏覽器開 ${path} 拿到 ${b.status} ${b.dest}，應該是 app.html`);
-    if (path === '/' || ['admin', 'hubCom'].includes(id)) continue;
+    if (path === '/' || ['admin', 'botadm', 'hubCom'].includes(id)) continue;
     for (const k of ['curl', 'discord']) { const c = sim(path, UA[k]); if (c.dest !== '/share/' + id + '.html') bad(`${k} 開 ${path} 拿到 ${c.dest}，應該是 share/${id}.html（每頁自己的 title／og）`); }
   }
   for (const p of ['/nonexistent-xyz', '/db/cards/99999', '/event/rank/foo/1', '/db/nope', '/foo-bar/baz']) {

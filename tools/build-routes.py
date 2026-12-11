@@ -43,7 +43,7 @@ def tables():
 
 
 # 不做分享預覽的頁（同 tools/build-og.mjs）：管理後台不該有公開預覽，爬蟲照一般頁面拿 app.html
-NO_SHARE = ('admin', 'hubCom')
+NO_SHARE = ('admin', 'botadm', 'hubCom')   # botadm＝機器人管理（要登入、內容因人而異）
 
 
 def paths():

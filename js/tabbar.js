@@ -77,7 +77,7 @@ const PAGE_IC = {
   story: 'book', comics: 'image', fixtures: 'cube', mstalk: 'chat', bdayparty: 'gift', dolls: 'heart', materials: 'box', exchanges: 'swap',
   calc: 'calc', deckpro: 'sliders', teampower: 'users', gachasim: 'spark', plan: 'target', shop: 'cart',
   b30: 'image', mystudio: 'grid', namecard: 'card', stickers: 'image', wallpaper: 'image', songcard: 'image', chart: 'bars', chartsim: 'bars', guesswho: 'quest', guessjacket: 'quest',
-  profile: 'person', rate: 'check', haruki: 'link', account: 'person', settings: 'gear', admin: 'shield',
+  profile: 'person', rate: 'check', haruki: 'link', account: 'person', settings: 'gear', botadm: 'sliders', admin: 'shield',
   tut: 'book', assistant: 'chat', qa: 'chat', whatsnew: 'grid', updates: 'hist', res: 'link', credits: 'heart', status: 'pulse', android: 'phone', mac: 'laptop', windows: 'desk',
 };
 /* 收集室的分類籤（data-v）：貼圖、稱號、邊框、收藏 BOX */

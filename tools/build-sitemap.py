@@ -22,7 +22,7 @@ def loc(f):
 
 
 SA = {loc(f): BASE + f for f in STANDALONE if (ROOT / f).exists()}   # 網址 → 原本的 .html 網址（沿用 lastmod 用）；檔案不在就不列
-urls = list(dict.fromkeys([BASE] + [BASE + PATHS.get(k, '/' + k).lstrip('/') for k in keys if k not in ('home', 'admin', 'account')] + list(SA)))
+urls = list(dict.fromkeys([BASE] + [BASE + PATHS.get(k, '/' + k).lstrip('/') for k in keys if k not in ('home', 'admin', 'account', 'botadm')] + list(SA)))
 # 已經在 sitemap 裡的網址沿用原本的 lastmod，只有新頁面記今天：每日排程跑這支時，頁面沒增減就不會產生變更
 out = ROOT / 'sitemap.xml'
 old = dict(re.findall(r'<loc>([^<]+)</loc><lastmod>([^<]+)</lastmod>', out.read_text(encoding='utf-8'))) if out.exists() else {}

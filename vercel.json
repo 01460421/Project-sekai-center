@@ -4479,6 +4479,13 @@
       }
     },
     {
+      "src": "/botadm",
+      "status": 308,
+      "headers": {
+        "Location": "/me/account/botadm"
+      }
+    },
+    {
       "src": "/calc",
       "status": 308,
       "headers": {
@@ -5001,7 +5008,7 @@
       }
     },
     {
-      "src": "/me(?:/(?:help(?:/(?:assistant|whatsnew|android|credits|updates|windows|status|mac|res|qa))?|account(?:/(?:settings|admin))?|profile(?:/(?:haruki|rate))?))?",
+      "src": "/me(?:/(?:help(?:/(?:assistant|whatsnew|android|credits|updates|windows|status|mac|res|qa))?|account(?:/(?:settings|botadm|admin))?|profile(?:/(?:haruki|rate))?))?",
       "dest": "/app.html",
       "headers": {
         "cache-control": "public, max-age=0, must-revalidate",

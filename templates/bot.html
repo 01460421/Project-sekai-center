@@ -170,4 +170,15 @@
       </div>
     </div>
 
+    <!-- 伺服器管理員的入口：機器人管理頁（page=botadm，要登入；能管哪些伺服器由後端判斷） -->
+    <div class="bot-card" id="bot-admin" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+      <div style="flex:1 1 260px;min-width:0">
+        <h2 class="bot-h2">伺服器管理員：在網頁管理機器人</h2>
+        <div class="bot-sub">機器人已經在你管理的伺服器裡？到「機器人管理」可以查看它在哪些伺服器、調整設定、看操作紀錄，也能讓機器人離開。</div>
+      </div>
+      <div style="display:flex;gap:9px;flex-wrap:wrap">
+        <button type="button" class="bot-cta ghost" onClick="{{ onGo }}" data-p="botadm">管理機器人</button>
+      </div>
+    </div>
+
   </div>

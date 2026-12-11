@@ -52,7 +52,9 @@ const kindOf = e => {
 const pad = n => (n < 10 ? '0' : '') + n;
 const when = t => { if (!t) return ''; const d = new Date(t < 1e12 ? t * 1000 : t); return pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
 const ms = t => (t && t < 1e12 ? t * 1000 : +t || 0);
-const short = v => { const x = typeof v === 'string' ? v : JSON.stringify(v); return x == null ? '' : (x.length > 60 ? x.slice(0, 60) + '…' : x); };
+const short = v => { if (typeof v === 'boolean') return v ? '開' : '關'; const x = typeof v === 'string' ? v : JSON.stringify(v); return x == null ? '' : (x.length > 60 ? x.slice(0, 60) + '…' : x); };   // 開關的值給人看「開／關」，不是 true／false
+// 紀錄裡的錯誤代碼：常見的換成一句話，其他照原樣
+const ERR = { discord_error: 'Discord 回應錯誤', bot_timeout: '機器人逾時', bot_unreachable: '機器人連不上', bad_value: '值不符合規定', bad_confirm: '確認文字不符', not_guild_admin: '沒有權限' };
 const opt = o => (o && typeof o === 'object') ? { v: String(o.value != null ? o.value : o.v != null ? o.v : o.id), n: T(o.label != null ? o.label : o.n != null ? o.n : o.name), raw: o.value != null ? o.value : o.v } : { v: String(o), n: T(o), raw: o };
 const segOn = on => on ? { bg: 'var(--card)', fg: 'var(--ink)', sh: 'var(--sh-xs)' } : { bg: 'transparent', fg: 'var(--text-2)', sh: 'none' };
 const pill = on => on ? { bg: 'var(--cta)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
@@ -246,6 +248,8 @@ export function pgBotadmMembers() {
         });
       }
       // 全部紀錄（站長，清單畫面）或這個伺服器的紀錄
+      // 設定鍵 → 名稱：從已經開過的伺服器的 meta 收（前端不放一份設定表）；沒開過的照原本的鍵顯示
+      const lbl = {}; Object.values(s.baG || {}).forEach(x => ((x && x.d && x.d.meta) || []).forEach(m => { if (m && m.key && m.label) lbl[m.key] = T(m.label); }));
       const logOf = (g) => {
         const lk = g ? bot + ':' + g : 'all', Lg = this._baNeed('baLog', lk, this._baLogPath(bot, g)), rows = (Lg.d && Lg.d.log) || [];
         return {
@@ -253,7 +257,7 @@ export function pgBotadmMembers() {
           baLogEmpty: !!Lg.d && !rows.length, baLogWide: wide && rows.length > 0, baLogNarrow: !wide && rows.length > 0,
           baLogRows: rows.map(r => {
             const st = r.status || '', bad = st === 'fail', unk = st === 'unknown' || st === 'started';
-            const det = [r.key ? T(r.key) : '', (r.before != null || r.after != null) && r.action === 'setting' ? short(r.before) + ' → ' + short(r.after) : '', r.reason ? '原因：' + T(r.reason) : '', r.error ? '錯誤：' + T(r.error) : ''].filter(Boolean).join('　');
+            const det = [r.key ? (r.action === 'setting' && lbl[r.key]) || T(r.key) : '', (r.before != null || r.after != null) && r.action === 'setting' ? short(r.before) + ' → ' + short(r.after) : '', r.reason ? '原因：' + T(r.reason) : '', r.error ? '錯誤：' + (ERR[r.error] || T(r.error)) : ''].filter(Boolean).join('　');
             return {
               id: r.id, ts: when(r.at), act: (ACT[r.action] || T(r.action)) + (g ? '' : r.guild_name ? '・' + T(r.guild_name) : ''), det,
               who: T(r.who) + (r.as_role === 'owner' ? '（站台管理員）' : ''), st: STAT[st] || T(st),
@@ -336,7 +340,8 @@ export function pgBotadmMembers() {
           }
           if (t === 'map') {
             const ent = Object.entries(v && typeof v === 'object' ? v : {});
-            return Object.assign(r, { isMap: true, mrows: ent.map(([a, b]) => { const raw = String(b), vis = T(raw); return { k: key, mk: a, a: T(a) || a, b: vis || (/<a?:\w+:\d+>/.test(raw) ? '' : '（表情符號）'), raw: /<a?:\w+:\d+>/.test(raw) ? raw : '', ro: r.ro }; }),
+            // 反應多半是表情：Discord 自訂表情（<:名:id>）原樣列在旁邊；其他文字去掉彩色表情後顯示，整個都是表情就寫「（表情符號）」
+            return Object.assign(r, { isMap: true, mrows: ent.map(([a, b]) => { const raw = String(b), cus = raw.match(/<a?:\w+:\d+>/g) || [], vis = T(raw.replace(/<a?:\w+:\d+>/g, '')); return { k: key, mk: a, a: T(a) || a, b: vis, emo: !vis && !cus.length, raw: cus.join(' '), ro: r.ro }; }),
               mFull: ent.length >= (m.maxItems || 30), mOk: ent.length < (m.maxItems || 30), mk: s.baMk || '', mv: s.baMv || '' });
           }
           const val = d0 != null ? d0 : tv;
@@ -363,7 +368,9 @@ export function pgBotadmMembers() {
           const inp = nfc(cf.txt), ok = (inp === last6 || (!!nm && inp === nm)) && (cf.a !== 'block' || !!nfc(cf.reason)) && (!cf.needForce || !!cf.force);
           Object.assign(V, {
             baCf: true, baCfT: DO[cf.a][0], baCfLines: DO[cf.a][1].map(t => ({ t })),
-            baCfData: cf.a === 'clear' ? facts.slice(1).map(([a, b]) => a + ' ' + b).join('、') : '',
+            // 只列會被清掉的資料筆數（成員數不是資料）；名稱與數字分開給模板，英日介面才翻得到名稱
+            baCfData: cf.a === 'clear' ? Object.keys(data).filter(x => typeof data[x] === 'number').map((x, i) => ({ a: DATA[x] || x, b: this.n(data[x]), sep: i ? '、' : '' })) : [],
+            baCfHasD: cf.a === 'clear' && Object.keys(data).some(x => typeof data[x] === 'number'),
             baCfAsk: useName ? '請輸入伺服器名稱「' + nm + '」以確認' : '請輸入伺服器 ID 的最後 6 碼「' + last6 + '」以確認',
             baCfTxt: cf.txt || '', baCfReason: cf.reason || '', baCfNeedR: cf.a === 'block', baCfOptR: cf.a !== 'block' && cf.a !== 'restore',
             baCfForce: !!cf.needForce, baCfForceOn: !!cf.force, baCfErr: cf.err || '', baCfOff: !ok || !!cf.busy, baCfBusy: cf.busy ? '處理中…' : DO[cf.a][0],
@@ -407,7 +414,7 @@ export function pgBotadmMembers() {
       let v = m.type === 'text' ? raw.trim() : raw;
       if (m.type === 'int') {
         v = Number(String(raw).trim());
-        if (!/^-?\d+$/.test(String(raw).trim()) || (m.min != null && v < m.min) || (m.max != null && v > m.max)) { this._toast('請輸入 ' + (m.min != null ? m.min + '～' + m.max + ' 的' : '') + '整數', 3000); return; }
+        if (!/^-?\d+$/.test(String(raw).trim()) || (m.min != null && v < m.min) || (m.max != null && v > m.max)) { this._toast(m.min != null ? '請輸入 ' + m.min + '～' + m.max + ' 的整數' : '請輸入整數', 3000); return; }   // 整句一個句型，英日翻譯才對得上
       }
       this.baSave(key, v, gid);
     },
