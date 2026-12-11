@@ -475,7 +475,7 @@
         .event-detail-modal .modal-content { background:var(--bg-soft); border:1px solid var(--border); border-radius:var(--r-lg);
             max-width:860px; width:100%; max-height:82vh; overflow-y:auto; position:relative; box-shadow:var(--shadow-lg); }
         .event-detail-modal.show .modal-content { animation:popIn .45s var(--spring); }
-        .event-detail-modal .modal-header { background:var(--grad-ink); color:#fff; padding:20px 24px; border-radius:22px 22px 0 0; }
+        .event-detail-modal .modal-header { background:var(--grad-ink); color:#fff; padding:20px 24px; border-radius:12px 22px 0 0; }
         .event-detail-modal .modal-header h3 { font-size:16px; margin-bottom:6px; font-weight:800; }
         .event-detail-modal .modal-body { padding:20px 24px; }
         .event-loading { text-align:center; padding:32px; color:var(--text-light); }
@@ -532,7 +532,7 @@
             z-index:1000; opacity:0; visibility:hidden; transition:opacity .3s ease,visibility 0s .3s; }
         .popup-overlay.show { opacity:1; visibility:visible; transition-delay:0s; }
         .event-popup-sheet { display:block; position:fixed; bottom:0; left:0; right:0; z-index:1001;
-            background:var(--card); border-radius:24px 24px 0 0;
+            background:var(--card); border-radius:12px 24px 0 0;
             padding:0 0 env(safe-area-inset-bottom,16px);
             max-height:70vh; overflow-y:auto; box-shadow:var(--shadow-lg); visibility:hidden;
             transform:translateY(102%); transition:transform .5s var(--spring),visibility 0s .5s; }

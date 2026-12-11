@@ -5,7 +5,7 @@
 <base href="/">   <!-- 2.0 網址有兩三層（/event/rank/borderdb），相對路徑（./js/…、data/…）一律從站根算 -->
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="stylesheet" href="./css/tokens.css?v=fadbc16010">
+<link rel="stylesheet" href="./css/tokens.css?v=3721844a6c">
 <script>/* 主題:在畫面繪製前套用已存的偏好,避免深/淺色閃爍。顯示版本（sekai-skin）不是原版就掛 skin-<版本>，這些版本不掛 tone／合鳴 */
 try{var _ua=navigator.userAgent,_de=document.documentElement;if(/iP(hone|ad|od)/.test(_ua)||(/Macintosh/.test(_ua)&&navigator.maxTouchPoints>1))_de.classList.add('os-ios');else if(/Android/.test(_ua))_de.classList.add('os-android');if(/audiotest/.test(location.search))window.__atest=1;}catch(e){}
 /* 快速開關的字級放大／高對比／減少動態（a-fz／a-hc／a-rm，js/gx.js）：畫面前掛上；減少動態時 JS 問 prefers-reduced-motion 一律答「要減少」 */
@@ -15,7 +15,7 @@ var _k=localStorage.getItem('sekai-skin'),_s=/^(literary|stage|notebook|idol|str
 var _c=localStorage.getItem('sekai-tone');if(_c&&_c!=='aurora'&&!_s)document.documentElement.classList.add('tone-'+_c);
 var _v=localStorage.getItem('sekai-visual');if(_v==='ensemble'&&!_s)document.documentElement.classList.add('style-ensemble');
 /* 顯示版本／合鳴的樣式拆在 css/skins.css：有用到才載（js/app.js 畫完第一次之後會把它搬到 <body> 最後，排在主樣式表後面） */
-if(_s||(_v==='ensemble')){var _l=document.createElement('link');_l.id='sc-skins';_l.rel='stylesheet';_l.href='./css/skins.css?v=e287a65a2a';document.head.appendChild(_l);}}catch(e){}
+if(_s||(_v==='ensemble')){var _l=document.createElement('link');_l.id='sc-skins';_l.rel='stylesheet';_l.href='./css/skins.css?v=7fb2081691';document.head.appendChild(_l);}}catch(e){}
 /* 首頁主視覺立繪（LCP）：js/app.js 記下的當期網址，解析到這裡就預載 */
 try{var _h=JSON.parse(localStorage.getItem('sekai-hero'));if(_h&&_h.e>Date.now()&&/^\/(app(\.html)?)?$/.test(location.pathname)&&!/page=(?!home)|srv=jp/.test(location.search)&&localStorage.getItem('sekai-srv')!=='jp'){_l=document.createElement('link');_l.rel='preload';_l.as='image';_l.href=_h.u;_l.fetchPriority='high';document.head.appendChild(_l);}}catch(e){}</script>
 <script>/* 自帶 React（首頁不依賴 unpkg）：把 dc-runtime 的 CDN 網址映射到本站 vendor 檔 */
@@ -26,7 +26,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <!-- defer：不擋解析，開機（DOMContentLoaded）前一定跑完 -->
 <script src="./data/stamps.js" defer></script>
-<link rel="preload" href="./js/app.min.js?v=dcbe0a7003" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=2e7494d821" as="fetch" crossorigin>
 <!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
 <link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
 <link rel="preload" href="/vendor/react-dom.production.min.js?v=35f4f974f4" as="script">
@@ -65,7 +65,7 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://project-sekai-center.com/og/home.jpg?v=6820291d3e">
 <script src="./js/sb-fallback.js?v=1aff0a23a9" defer></script>
-<link rel="stylesheet" href="./css/polish.css?v=e2fda14ddb">
+<link rel="stylesheet" href="./css/polish.css?v=d1463388f9">
 </head>
 <body>
 <!-- 介面圖示表（設計系統 2.0 的 Icons：24 格、1.5px 圓頭線、單色跟著文字色）。用法：<svg class="ico"><use href="#ic-today"></use></svg>。
@@ -125,7 +125,7 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 @media (prefers-color-scheme:dark){:root.skin-idol:not(.theme-light) #boot{background:#140f24;color:#f6effa}}
 :root.skin-idol #boot b::before{background:conic-gradient(from 0deg,transparent,#ff8fc8 85%,transparent)}
 :root.skin-idol #boot b::after{background:radial-gradient(closest-side,color-mix(in oklab,#ff8fc8 22%,transparent),transparent)}
-:root.skin-idol #boot img{border-radius:18px}
+:root.skin-idol #boot img{border-radius:12px}
 :root.skin-idol #boot u i{--c:#ff8fc8}
 :root.skin-idol #boot a{color:#9a3a78}
 :root.skin-street #boot{background:#e8e5de;color:#141414}
@@ -411,7 +411,7 @@ iframe[data-src]{width:1px!important;min-width:100%!important;max-width:100%}
   .app-head{gap:6px!important;padding-left:10px!important;padding-right:10px!important}
   .app-head .hd-copy{display:none!important}
 }
-.dock-bar::before{content:"";position:absolute;z-index:-1;top:5px;left:5px;width:54px;height:50px;border-radius:13px;background:color-mix(in oklab,var(--accent) 15%,transparent);transform:translateX(calc(var(--dock-i,0) * 56px));opacity:var(--dock-on,0);transition:transform .5s cubic-bezier(.34,1.32,.44,1),opacity .25s}
+.dock-bar::before{content:"";position:absolute;z-index:-1;top:5px;left:5px;width:54px;height:50px;border-radius:8px;background:color-mix(in oklab,var(--accent) 15%,transparent);transform:translateX(calc(var(--dock-i,0) * 56px));opacity:var(--dock-on,0);transition:transform .5s cubic-bezier(.34,1.32,.44,1),opacity .25s}
 /* 分頁籤：選到的那一顆底色用彈一下的方式長出來 */
 .subtab:is([aria-selected="true"],[aria-current="page"]){position:relative;isolation:isolate;background:transparent!important}
 .subtab:is([aria-selected="true"],[aria-current="page"])::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;background:var(--cta);box-shadow:0 6px 16px -8px color-mix(in oklab,var(--accent) 80%,transparent);animation:pillIn .42s cubic-bezier(.34,1.45,.5,1) both}
@@ -460,7 +460,7 @@ img.if-1{transition:opacity .4s cubic-bezier(.4,0,.2,1)}
   /* 手機最小字級 12px（React 序列化後的 style 屬性冒號後有空格，兩種寫法都對） */
   [style*="font-size:10px"],[style*="font-size: 10px"],[style*="font-size:10.5px"],[style*="font-size: 10.5px"],[style*="font-size:9"],[style*="font-size: 9"]{font-size:12px!important}
   /* 詳情／設定視窗改成底部抽屜：從下滑入、頂端拉桿、下滑可關（手勢在 _mobileGestures） */
-  .modal{left:0!important;right:0!important;top:auto!important;bottom:0!important;transform:none!important;width:100%!important;max-width:100%!important;max-height:calc(100vh - 40px)!important;max-height:calc(100dvh - 40px)!important;border-radius:22px 22px 0 0!important;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))!important;animation:sheetUp .32s cubic-bezier(.32,.72,.24,1)!important;overscroll-behavior:contain;box-sizing:border-box}
+  .modal{left:0!important;right:0!important;top:auto!important;bottom:0!important;transform:none!important;width:100%!important;max-width:100%!important;max-height:calc(100vh - 40px)!important;max-height:calc(100dvh - 40px)!important;border-radius:12px 22px 0 0!important;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))!important;animation:sheetUp .32s cubic-bezier(.32,.72,.24,1)!important;overscroll-behavior:contain;box-sizing:border-box}
   .modal::before{content:"";display:block;width:42px;height:4px;border-radius:2px;background:var(--border);margin:-8px auto 12px}
   /* 歌曲清單：按鈕直排在左、曲名在右、團體與難度接在下面，一列約 120px（原本 330px） */
   .song-row{grid-template-columns:auto minmax(0,1fr)!important;gap:4px 10px!important;padding:10px 12px!important;align-items:start!important}
@@ -674,8 +674,8 @@ img.if-1{transition:opacity .4s cubic-bezier(.4,0,.2,1)}
 .set-btn-p{border-color:transparent;background:var(--cta);color:#fff}
 .set-btn-s{padding:4px 12px;font-size:11px}
 /* 後台（templates/admin-page.html）沿用設定頁的卡片與按鈕，只補幾個後台專用的小樣式 */
-.adm-tabs{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;padding:4px;margin-bottom:14px;border:1px solid var(--border);border-radius:20px;background:var(--bg-soft);max-width:100%}
-.adm-tab{padding:7px 15px;border:0;border-radius:16px;background:transparent;color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer}
+.adm-tabs{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;padding:4px;margin-bottom:14px;border:1px solid var(--border);border-radius:12px;background:var(--bg-soft);max-width:100%}
+.adm-tab{padding:7px 15px;border:0;border-radius:12px;background:transparent;color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer}
 .adm-tab[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:var(--sh-xs)}
 .adm-card{margin-bottom:13px}
 .adm-t{font-size:15px;font-weight:800;color:var(--ink);margin-bottom:8px}
@@ -1299,7 +1299,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 @keyframes hpRing{0%{transform:scale(1);opacity:.45}70%,100%{transform:scale(1.55);opacity:0}}
 @keyframes hpDot{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-1.6px)}}
 @keyframes hpPop{0%{transform:scale(0)}100%{transform:scale(1)}}
-.hp-tip{position:fixed;right:84px;z-index:72;max-width:min(260px,calc(100vw - 110px));padding:11px 30px 11px 14px;border-radius:18px 18px 6px 18px;background:var(--card);color:var(--ink);font-size:13px;font-weight:700;line-height:1.5;box-shadow:var(--sh-md);border:1px solid var(--border);cursor:pointer;animation:hpTipIn .6s cubic-bezier(.34,1.56,.44,1) both;transform-origin:bottom right}
+.hp-tip{position:fixed;right:84px;z-index:72;max-width:min(260px,calc(100vw - 110px));padding:11px 30px 11px 14px;border-radius:12px 18px 6px 18px;background:var(--card);color:var(--ink);font-size:13px;font-weight:700;line-height:1.5;box-shadow:var(--sh-md);border:1px solid var(--border);cursor:pointer;animation:hpTipIn .6s cubic-bezier(.34,1.56,.44,1) both;transform-origin:bottom right}
 .hp-tip b{display:block;font-size:11px;color:var(--accent-deep);letter-spacing:.06em;margin-bottom:2px}
 .hp-tip button{position:absolute;top:6px;right:6px;width:20px;height:20px;border:0;border-radius:50%;background:var(--card-2);color:var(--text-3);font-size:12px;line-height:20px;cursor:pointer}
 @keyframes hpTipIn{from{opacity:0;transform:translateX(16px) scale(.85)}to{opacity:1;transform:none}}
@@ -1314,7 +1314,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 @media (max-width:900px){
   .hp-fab{width:52px;height:52px;right:14px}
   .hp-tip{right:76px}
-  .hp-panel{left:0;right:0;bottom:0!important;width:auto;height:calc(100dvh - env(safe-area-inset-top,0px) - 10px);border-radius:24px 24px 0 0;transform-origin:bottom center;animation:hpUp .45s cubic-bezier(.2,1.1,.3,1) both}
+  .hp-panel{left:0;right:0;bottom:0!important;width:auto;height:calc(100dvh - env(safe-area-inset-top,0px) - 10px);border-radius:12px 24px 0 0;transform-origin:bottom center;animation:hpUp .45s cubic-bezier(.2,1.1,.3,1) both}
   .hp-panel[data-state="closing"]{animation:hpDown .25s cubic-bezier(.5,0,.75,0) forwards}
 }
 @keyframes hpUp{from{transform:translateY(100%)}to{transform:none}}
@@ -1338,7 +1338,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .hp-hb{width:34px;height:34px;flex:none;border:0;border-radius:var(--r-md);background:rgba(255,255,255,.18);color:#fff;display:grid;place-items:center;cursor:pointer;transition:background .2s,transform .3s cubic-bezier(.34,1.56,.44,1)}
 .hp-hb:hover{background:rgba(255,255,255,.3);transform:scale(1.08)}
 .hp-hb svg{width:17px;height:17px}
-.hp-tabs{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);margin:14px -2px 0;padding:4px;border-radius:16px 16px 0 0;background:rgba(255,255,255,.16)}
+.hp-tabs{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);margin:14px -2px 0;padding:4px;border-radius:12px 16px 0 0;background:rgba(255,255,255,.16)}
 .hp-tabs .ind{position:absolute;left:4px;top:4px;bottom:0;width:calc((100% - 8px)/3);border-radius:12px 12px 0 0;background:var(--card);transition:transform .45s cubic-bezier(.34,1.3,.44,1)}
 .hp-tab{position:relative;z-index:1;padding:9px 4px 10px;border:0;background:transparent;color:rgba(255,255,255,.92);font-size:13px;font-weight:800;cursor:pointer;transition:color .3s}
 .hp-tab.on{color:var(--accent-deep)}
@@ -1352,8 +1352,8 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .hp-mini.ghost{visibility:hidden}
 .hp-col{max-width:82%;min-width:0;display:flex;flex-direction:column;gap:6px}
 .hp-row.me .hp-col{align-items:flex-end}
-.hp-bub{padding:10px 13px;border-radius:18px 18px 18px 6px;background:var(--card-2);color:var(--text);font-size:14px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
-.hp-row.me .hp-bub{border-radius:18px 18px 6px 18px;background:var(--cta);color:#fff;box-shadow:0 6px 16px -8px color-mix(in oklab,var(--accent) 70%,transparent)}
+.hp-bub{padding:10px 13px;border-radius:12px 18px 18px 6px;background:var(--card-2);color:var(--text);font-size:14px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+.hp-row.me .hp-bub{border-radius:12px 18px 6px 18px;background:var(--cta);color:#fff;box-shadow:0 6px 16px -8px color-mix(in oklab,var(--accent) 70%,transparent)}
 .hp-row.staff .hp-bub{background:color-mix(in oklab,#8b6cf6 12%,var(--card-2));border:1px solid color-mix(in oklab,#8b6cf6 28%,transparent)}
 .hp-who{font-size:11px;font-weight:800;color:var(--text-3);padding:0 4px}
 .hp-who em{font-style:normal;margin-left:4px;padding:1px 6px;border-radius:var(--r-pill);background:#8b6cf6;color:#fff;font-size:11px}
@@ -1363,7 +1363,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .hp-act:nth-child(2){animation-delay:.05s}.hp-act:nth-child(3){animation-delay:.1s}.hp-act:nth-child(4){animation-delay:.15s}.hp-act:nth-child(5){animation-delay:.2s}
 .hp-act:hover{transform:translateY(-2px);background:color-mix(in oklab,var(--accent) 9%,var(--card));box-shadow:var(--sh-sm)}
 .hp-act:active{transform:scale(.95)}
-.hp-typing{display:inline-flex;gap:4px;padding:13px 15px;border-radius:18px 18px 18px 6px;background:var(--card-2)}
+.hp-typing{display:inline-flex;gap:4px;padding:13px 15px;border-radius:12px 18px 18px 6px;background:var(--card-2)}
 .hp-typing span{width:7px;height:7px;border-radius:50%;background:var(--text-3);animation:hpBounce 1.1s infinite ease-in-out}
 .hp-typing span:nth-child(2){animation-delay:.15s}.hp-typing span:nth-child(3){animation-delay:.3s}
 @keyframes hpBounce{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-5px);opacity:1}}
@@ -1413,7 +1413,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.hp-fab,.hp-fab::before,.hp-panel,.hp-row,.hp-act,.hp-tip,.hp-th,.hp-card,.hp-ava,.hp-big,.hp-head::before,.hp-head::after,.hp-typing span,.hp-fab .hp-dots i{animation:none!important}.hp-tabs .ind{transition:none}}
 /* ===== 顯示版本選擇卡（設定與功能引導共用；兩個版本都用得到） ===== */
 .skin-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.skin-opt{display:flex;flex-direction:column;align-items:stretch;gap:7px;min-width:0;padding:10px;border:1.5px solid var(--border);border-radius:16px;background:var(--card);color:var(--ink);cursor:pointer;text-align:left;font:inherit;transition:border-color .2s,box-shadow .2s,transform .25s cubic-bezier(.34,1.45,.44,1)}
+.skin-opt{display:flex;flex-direction:column;align-items:stretch;gap:7px;min-width:0;padding:10px;border:1.5px solid var(--border);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer;text-align:left;font:inherit;transition:border-color .2s,box-shadow .2s,transform .25s cubic-bezier(.34,1.45,.44,1)}
 .skin-opt:active{transform:scale(.97)}
 .skin-opt-n{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 7px;font-size:13.5px;font-weight:800;line-height:1.3}
 .skin-opt-n small{font-size:10.5px;font-weight:700;color:var(--accent-deep)}
@@ -1568,9 +1568,9 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .skin-prev-notebook{border-radius:4px;background:linear-gradient(90deg,transparent 0 9px,rgba(214,74,74,.5) 9px 10px,transparent 10px),repeating-linear-gradient(180deg,transparent 0 8px,rgba(74,108,196,.22) 8px 9px),#fbf8ee;border:1px solid #e0d9c6}
 .skin-prev-notebook::before{content:'';position:absolute;left:16px;right:9px;top:7px;height:22px;background:linear-gradient(180deg,transparent 0 6px,rgba(214,74,74,.6) 6px 7px,transparent 7px),#fff;box-shadow:0 2px 4px rgba(70,55,25,.15)}
 .skin-prev-notebook::after{content:'';position:absolute;left:50%;top:4px;width:22px;height:7px;margin-left:-4px;background:rgba(243,211,107,.85);transform:rotate(-4deg)}
-.skin-prev-notebook i{left:16px;width:38%;border:1.5px solid #2c4296;border-radius:20px 4px 18px 5px/5px 16px 4px 18px}
+.skin-prev-notebook i{left:16px;width:38%;border:1.5px solid #2c4296;border-radius:12px 4px 18px 5px/5px 16px 4px 18px}
 .skin-prev-notebook b{right:9px;width:30%;background:rgba(68,85,221,.3);transform:rotate(1.5deg)}
-.skin-prev-idol{border-radius:14px;background:linear-gradient(125deg,#ffd1e8,#e6d8ff 35%,#cdf3ea 65%,#ffe0cc);border:1px solid #f0dcea}
+.skin-prev-idol{border-radius:10px;background:linear-gradient(125deg,#ffd1e8,#e6d8ff 35%,#cdf3ea 65%,#ffe0cc);border:1px solid #f0dcea}
 .skin-prev-idol::before{content:'';position:absolute;left:7px;right:7px;top:7px;height:22px;border-radius:10px;background:linear-gradient(120deg,#b03a7a,#7a45b0 55%,#4d5bc0);box-shadow:inset 0 0 0 2px rgba(255,255,255,.75)}
 .skin-prev-idol::after{content:'✦';position:absolute;right:13px;top:9px;font-size:11px;line-height:1;color:#fff}
 .skin-prev-idol i{left:7px;width:40%;border-radius:var(--r-pill);background:#88cc44;box-shadow:0 0 8px rgba(136,204,68,.8)}
@@ -1803,7 +1803,7 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 /* 分頁籤：下陷的軌道，選中的那顆浮成表面＋細框；前面等寬頁序 01、02… */
 .subtab .ix{font:600 11px/1 var(--font-mono);color:var(--text-3);margin-right:6px}
-:root:not(.skin-literary):not(.skin-stage):not(.skin-sekai) .subtabs{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--border);border-radius:20px;background:var(--bg-soft);max-width:100%}
+:root:not(.skin-literary):not(.skin-stage):not(.skin-sekai) .subtabs{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--border);border-radius:12px;background:var(--bg-soft);max-width:100%}
 :root:not(.skin-literary):not(.skin-stage):not(.skin-sekai) .subtab{display:inline-flex;align-items:center;height:36px;padding:0 14px;background:transparent!important;border-color:transparent!important;color:var(--text-2)!important;font-size:12px;font-weight:600}
 :root:not(.skin-literary):not(.skin-stage):not(.skin-sekai) .subtab:hover{transform:none;box-shadow:none;color:var(--ink)!important}
 :root:not(.skin-literary):not(.skin-stage):not(.skin-sekai) .subtab:is([aria-selected="true"],[aria-current="page"]){background:var(--card)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--border-2)}
@@ -1990,7 +1990,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   <!-- 二選一問卷（js/survey.js）：還沒做過就放在首頁最上面；「之後再說」一週內不再出現 -->
   <sc-if value="{{ surveyOn }}">
     <div class="sv-entry" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px;padding:16px 18px;border-radius:var(--r-lg);border:1.5px solid color-mix(in oklab,var(--accent-solid) 45%,var(--border));background:linear-gradient(120deg,color-mix(in oklab,var(--accent-solid) 14%,var(--card)),var(--card) 70%);box-shadow:var(--sh-sm)">
-      <span aria-hidden="true" style="flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--accent-solid);color:#fff;font:800 18px var(--font-num)">A/B</span>
+      <span aria-hidden="true" style="flex:none;width:44px;height:44px;border-radius:10px;display:grid;place-items:center;background:var(--accent-solid);color:#fff;font:800 18px var(--font-num)">A/B</span>
       <div style="flex:1;min-width:200px">
         <div style="font-size:16px;font-weight:800;color:var(--ink)">花 3 分鐘，讓網站更合你用</div>
         <div style="font-size:12px;line-height:1.6;color:var(--text-2);margin-top:2px">23 題二選一：幫你調好伺服器、外觀、首頁與常用功能，也說說對最近更新的想法。匿名，不記錄帳號。</div>
@@ -2043,7 +2043,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
   <!-- Beta 免責聲明（js/app.js 的 BETA）：放在分頁籤下面，切到同家族沒有 Beta 的頁時分頁籤才不會上下跳 -->
   <sc-if value="{{ betaOn }}">
-    <div class="beta-note" role="note" style="display:flex;gap:9px;align-items:flex-start;margin:0 0 14px;padding:10px 14px;border:1px solid color-mix(in oklab,#f59e0b 45%,var(--border));border-radius:var(--r-md,12px);background:color-mix(in oklab,#f59e0b 9%,var(--card));font-size:12px;line-height:1.6;color:var(--text-2)"><b style="flex:none;padding:0 7px;border-radius:var(--r-pill);background:color-mix(in oklab,#f59e0b 22%,transparent);color:var(--ink);font-size:10px;font-weight:800;letter-spacing:.06em;line-height:18px">Beta</b><span style="flex:1;min-width:0">{{ betaNote }}</span><button type="button" onClick="{{ onBetaFold }}" aria-label="收起 Beta 說明" title="收起 Beta 說明" style="flex:none;min-width:36px;min-height:36px;margin:-8px -10px -8px 0;border:0;border-radius:var(--r-pill);background:transparent;color:var(--text-3);font-size:13px;cursor:pointer">✕</button></div>
+    <div class="beta-note" role="note" style="display:flex;gap:9px;align-items:flex-start;margin:0 0 14px;padding:10px 14px;border:1px solid color-mix(in oklab,#f59e0b 45%,var(--border));border-radius:var(--r-md);background:color-mix(in oklab,#f59e0b 9%,var(--card));font-size:12px;line-height:1.6;color:var(--text-2)"><b style="flex:none;padding:0 7px;border-radius:var(--r-pill);background:color-mix(in oklab,#f59e0b 22%,transparent);color:var(--ink);font-size:10px;font-weight:800;letter-spacing:.06em;line-height:18px">Beta</b><span style="flex:1;min-width:0">{{ betaNote }}</span><button type="button" onClick="{{ onBetaFold }}" aria-label="收起 Beta 說明" title="收起 Beta 說明" style="flex:none;min-width:36px;min-height:36px;margin:-8px -10px -8px 0;border:0;border-radius:var(--r-pill);background:transparent;color:var(--text-3);font-size:13px;cursor:pointer">✕</button></div>
   </sc-if>
   <!-- 收起後只留一顆小按鈕，可以再展開 -->
   <sc-if value="{{ betaFolded }}">
@@ -2578,7 +2578,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== Android App 下載 ========== -->
   <sc-if value="{{ isAndroid }}">
-    <sc-tpl src="templates/android.html?v=a5a479593b"></sc-tpl>
+    <sc-tpl src="templates/android.html?v=854e6e41be"></sc-tpl>
   </sc-if>
 
   <!-- ========== 練歌房（畫面由 js/karaoke.js 自己畫，這裡只給一個掛載點） ========== -->
@@ -2630,7 +2630,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   <sc-if value="{{ isChart }}">
     <sc-tpl src="templates/chart.html?v=675a6383ab"></sc-tpl>
   </sc-if>
-  <sc-if value="{{ isChartSim }}"><sc-tpl src="templates/chartsim.html?v=52367116fc"></sc-tpl></sc-if>
+  <sc-if value="{{ isChartSim }}"><sc-tpl src="templates/chartsim.html?v=f66b29081e"></sc-tpl></sc-if>
 
   <!-- ========== 分析中心 ========== -->
   <sc-if value="{{ isAnalysis }}">
@@ -2715,7 +2715,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
      這三個在 iOS Safari 上會把 fixed 元素變成合成層，動量捲動或
      網址列收合時就會脫鉤亂飄。視覺效果全部下放到內層。 -->
 <div class="dock" style="position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;justify-content:center;pointer-events:none">
-  <div class="dock-bar" role="navigation" aria-label="空間" style="display:flex;gap:2px;padding:5px;border-radius:18px;background:var(--card);border:1px solid var(--border);box-shadow:var(--sh-md);pointer-events:auto;--dock-i:{{ dockI }};--dock-on:{{ dockOn }}">
+  <div class="dock-bar" role="navigation" aria-label="空間" style="display:flex;gap:2px;padding:5px;border-radius:12px;background:var(--card);border:1px solid var(--border);box-shadow:var(--sh-md);pointer-events:auto;--dock-i:{{ dockI }};--dock-on:{{ dockOn }}">
     <sc-for list="{{ dockItems }}" as="d" hint-placeholder-count="5">
       <a href="{{ d.href }}" role="{{ d.role }}" translate="no" onClick="{{ onDock }}" data-p="{{ d.id }}" aria-current="{{ d.cur }}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:54px;height:50px;border:none;border-radius:var(--r-pill);background:{{ d.bg }};color:{{ d.fg }};font-size:11px;font-weight:800;letter-spacing:.6px;cursor:pointer;transition:background .25s,color .2s,transform .25s cubic-bezier(.34,1.45,.44,1)" style-active="transform:scale(.9)">
         <svg class="ico" aria-hidden="true" focusable="false"><use href="#ic-{{ d.ic }}"></use></svg>{{ d.name }}
@@ -2781,7 +2781,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <sc-if value="{{ cmdkOpen }}"><sc-tpl src="templates/m-cmdk.html?v=8a03909655"></sc-tpl></sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=dcbe0a7003"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=2e7494d821"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

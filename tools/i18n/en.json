@@ -20207,5 +20207,8 @@
 "平板軌道約九成寬，可用滑桿微調。Flick 放寬，斜撥與晚撥也會判到。修正手指誤吃旁邊音符。": "Tablet lanes now ~90% wide, with a width slider. Looser flicks: angled and late swipes now count. Fingers no longer steal neighbouring notes.",
 "全站圓角縮小": "Smaller rounded corners",
 "按鈕、標籤、底部導覽改小圓角，不再是膠囊形": "Buttons, chips and the bottom bar use small corners instead of pills",
-"按鈕、標籤、底部導覽改小圓角，不再是膠囊形。": "Buttons, chips and the bottom bar use small corners instead of pills."
+"按鈕、標籤、底部導覽改小圓角，不再是膠囊形。": "Buttons, chips and the bottom bar use small corners instead of pills.",
+"圓角再收小": "Tighter corners",
+"按鈕 8px、卡片 12px，整體更俐落": "Buttons 8px, cards 12px for a crisper look",
+"按鈕 8px、卡片 12px，整體更俐落。": "Buttons 8px, cards 12px for a crisper look."
 }
