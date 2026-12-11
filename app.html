@@ -455,6 +455,8 @@ img.if-1{transition:opacity .4s cubic-bezier(.4,0,.2,1)}
   /* 點擊目標：小圖示鈕用看不見的 ::after 往外撐 6px 當熱區，外觀不變（inline 的 position 會蓋過這裡的 relative） */
   button,[role=button]{position:relative}
   button::after,[role=button]::after{content:"";position:absolute;inset:-6px;border-radius:inherit}
+  /* 「下一步」這種整張卡片大小的按鈕本來就夠大，不用往外撐；靠右的那張撐出 6px 會在 280px 寬多出 1px 橫向捲動（生日派對頁） */
+  .next button::after{inset:0}
   /* iOS Safari 在輸入框字級小於 16px 時會自動放大整頁 */
   input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}
   /* 手機最小字級 12px（React 序列化後的 style 屬性冒號後有空格，兩種寫法都對） */
