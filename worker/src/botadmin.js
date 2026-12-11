@@ -190,19 +190,25 @@ function carOut(r, ctx = {}) {
       default: return W(502, 'bot_bad_response', 'unknown');
     }
   }
-  const text = j && typeof j.error === 'string' ? j.error.slice(0, 200) : '';
-  const B = (status, code, end, extra) => ({ ok: false, status, json: { error: code, message: text || MSG[code] || '發生錯誤', ...(extra || {}) }, end });
+  /* 菜根自己回的錯誤：狀態碼與 error 句子原樣轉給瀏覽器（合約 4.7；菜根的 error 是給操作者看的繁中句子，
+     不是代碼，所以不套 sekai 的白名單）。另外附 code（我們歸類出的代碼）與 message（同一句），
+     already／has_data／unsupported／need 這幾個旗標也照轉，前端可以靠它們分支。
+     唯一例外是 401：那是站台與菜根之間的簽章問題，轉 401 會讓前端以為「沒登入」，改成 502 bot_auth_failed。 */
   const st = r.status;
-  if (st === 400) {
-    if (j && j.unsupported) return B(400, 'bad_request', 'fail', { unsupported: true });
-    return /確認/.test(text) ? B(400, 'bad_confirm', 'fail') : B(400, 'bad_request', 'fail');
-  }
   if (st === 401) return { ok: false, status: 502, json: errObj('bot_auth_failed'), end: 'fail' };
-  if (st === 403) return j && j.need === 'owner' ? B(403, 'not_owner', 'fail') : B(403, 'not_guild_admin', 'fail');
-  if (st === 404) return B(404, 'guild_unknown', 'fail');
-  if (st === 409) return B(409, ctx.action === 'restore' ? 'has_data' : 'already', 'fail');
-  if (st === 429) return B(429, 'too_many', 'fail');
-  return { ok: false, status: 502, json: errObj('bot_bad_response'), end: st >= 500 ? 'unknown' : 'fail' };
+  const text = j && typeof j.error === 'string' && j.error ? j.error.slice(0, 200) : '';
+  let code;
+  if (st === 400) code = j && j.unsupported ? 'unsupported' : /確認/.test(text) ? 'bad_confirm' : 'bad_request';
+  else if (st === 403) code = j && j.need === 'owner' ? 'not_owner' : 'not_guild_admin';
+  else if (st === 404) code = ctx.action === 'restore' && !/找不到/.test(text) ? 'no_backup' : 'guild_unknown';
+  else if (st === 409) code = j && j.has_data ? 'has_data' : 'already';
+  else if (st === 429) code = 'too_many';
+  else code = 'bot_error';
+  const out = { error: text || code, message: text || MSG[code] || '發生錯誤', code };
+  for (const f of ['already', 'has_data', 'unsupported']) if (j && j[f] === true) out[f] = true;
+  if (j && (j.need === 'owner' || j.need === 'admin')) out.need = j.need;
+  const status = st >= 400 && st <= 599 ? st : 502;
+  return { ok: false, status, json: out, end: st >= 500 ? 'unknown' : 'fail' };
 }
 const carReq = (env, user, req, o) => carCall(env, { user, ip: clientIp(req), timeout: BOT_TIMEOUT, ...o });
 
@@ -380,7 +386,7 @@ async function guildsRoute(req, env, user, bot) {
   // 菜根
   if (!caigenConfigured(env)) return fail(req, env, 503, 'bot_not_configured');
   if (carOwnerOn(env, user)) {
-    const r = carOut(await carReq(env, user, req, { method: 'GET', rest: '/owner/guilds' }));
+    const r = carOut(await carReq(env, user, req, { method: 'GET', rest: '/owner/guilds', query: { limit: 200 } }));
     if (!r.ok) return json(req, env, r.json, r.status);
     const d = r.json;
     const guilds = (Array.isArray(d.guilds) ? d.guilds : []).filter(g => g && validGid('caigen', String(g.gid))).map(g => {
@@ -536,7 +542,7 @@ async function actionRoute(req, env, user, bot, gid) {
   }, async opId => {
     const body = ownerApi
       ? { action, gid, confirm, ...(reason ? { reason } : {}), ...(force ? { force: true } : {}), op_id: opId }
-      : { action, gid, confirm };
+      : { action, gid, confirm, op_id: opId };
     /* 菜根回 {ok, pending} 代表「已接受、稍後處理」：稽核記 ok（設計 2.2） */
     return carOut(await carReq(env, user, req, { method: 'POST', rest: ownerApi ? '/owner/guild' : '/guild', own: ownerApi, body }), { action });
   }, finishAfter);
