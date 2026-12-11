@@ -156,7 +156,9 @@ const lottery = {
     if (ctx.sub === 'buy') {
       const n = ctx.opt('count') || 1; const u = ctx.u();
       if (n * TICKET > u.crystals) return ctx.reply({ content: `${n} 張要 ${num(n * TICKET)}，你只有 ${num(u.crystals)}。`, ephemeral: true });
-      const paid = debit(ctx, n * TICKET); L.pot += Math.floor(paid * 0.9);   // 彩池照實際扣到的算 L.tickets[ctx.user.id] = (L.tickets[ctx.user.id] || 0) + n; ctx.store.touch();
+      // 彩池照實際扣到的算（上面已經檢查過餘額，正常情況就是 n * TICKET）
+      const paid = debit(ctx, n * TICKET); L.pot += Math.floor(paid * 0.9);
+      L.tickets[ctx.user.id] = (L.tickets[ctx.user.id] || 0) + n; ctx.store.touch();
       return ctx.reply({ content: `🎟️ 買了 ${n} 張（第 ${L.round} 期），你共有 ${L.tickets[ctx.user.id]} 張，彩池 ${num(L.pot)}。` });
     }
     if (ctx.sub === 'draw') {

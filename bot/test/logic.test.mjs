@@ -708,6 +708,7 @@ test('debit：回傳實際扣到的數量，餘額不夠時不會多算；轉帳
   u.crystals = 500; const b = bot.store.user(GUILD, USERS.bob.id); const b0 = b.crystals;
   await runCmd(bot, 'pay', { options: { user: USERS.bob, amount: 200 } }); assert.equal(u.crystals, 300); assert.equal(b.crystals, b0 + 200);
   await runCmd(bot, 'lottery', { sub: 'buy', options: { count: 2 } }); assert.equal(u.crystals, 200); assert.equal(bot.store.guild(GUILD).lottery.pot, 90);
+  assert.equal(bot.store.guild(GUILD).lottery.tickets[USERS.alice.id], 2, '彩券要記到帳上'); assert.match(textOf((await runCmd(bot, 'lottery', { sub: 'info' })).last), /你有 2 張/);
   const h = await runCmd(bot, 'hilo', { options: { bet: 50 } }); assert.equal(u.crystals, 150); assert.match(textOf(h.last), /彩池 50/);
   const over = await runCmd(bot, 'pay', { options: { user: USERS.bob, amount: 9999 } }); assert.match(textOf(over.last), /你只有/); assert.equal(u.crystals, 150);
   assert.deepEqual(bot.errors, []);
