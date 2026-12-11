@@ -1218,8 +1218,10 @@ class Component extends DCLogic {
       if (at[k] && now - at[k] < 30 * 60000) return;
       try { localStorage.setItem(key, JSON.stringify({ [k]: now })); } catch (e) {}   // 只留目前這一期
       const body = JSON.stringify({ ev: +ev.id, srv: this.SRV === 'jp' ? 'jp' : 'tw', pid, rank: Math.round(+pd.myRank), score: Math.round(+pd.myScore) });
-      fetch(this.GAMES_API + '/contrib', { method: 'POST', body, keepalive: true, headers: { 'content-type': 'text/plain' } })
-        .then(r => { if (r.ok) { this._contribSentAt = now; this.setState({ contribV: (this.state.contribV || 0) + 1 }); } }).catch(() => {});
+      /* 沒送成（斷線、逾時、5xx、429）：以前時間戳已經先寫了，這 30 分鐘就白白不送；改成 5 分鐘後再試一次。加逾時：連線卡住時不要一直掛著 */
+      const undo = () => { try { localStorage.setItem(key, JSON.stringify({ [k]: now - 25 * 60000 })); } catch (e) {} };
+      this.fetchT(this.GAMES_API + '/contrib', { method: 'POST', body, keepalive: true, headers: { 'content-type': 'text/plain' } }, 10000)
+        .then(r => { if (r.ok) { this._contribSentAt = now; this.setState({ contribV: (this.state.contribV || 0) + 1 }); } else if (r.status >= 500 || r.status === 429) undo(); }).catch(undo);
     } catch (e) {}
   }
   /* 這一期大家回報的點（每人最新一筆）；60 秒內不重抓 */
@@ -1229,10 +1231,12 @@ class Component extends DCLogic {
     const k = this.SRV + ':' + ev.id, now = Date.now();
     if (!force && this._contribKey === k && now - (this._contribAt || 0) < 60000) return Promise.resolve(this.state.contrib);
     this._contribAt = now; this._contribKey = k;
-    return fetch(this.GAMES_API + '/contrib?ev=' + encodeURIComponent(ev.id) + '&srv=' + (this.SRV === 'jp' ? 'jp' : 'tw'), { headers: { Accept: 'application/json' } })
-      .then(r => r.ok ? r.json() : null)
-      .then(d => { if (this._contribKey === k) this.setState({ contrib: d || null }); return d; })
-      .catch(() => { if (this._contribKey === k) this.setState({ contrib: null }); return null; });
+    /* 加逾時；回來的形狀不對（latest 不是陣列）當失敗，不然 contribEstimate 在 render 裡 .filter 會丟例外。
+       同一期已經拿到過的，這次重抓失敗就留著上一份（以前每分鐘輪詢失敗一次，整塊就閃成「暫時拿不到」） */
+    return this.fetchT(this.GAMES_API + '/contrib?ev=' + encodeURIComponent(ev.id) + '&srv=' + (this.SRV === 'jp' ? 'jp' : 'tw'), { headers: { Accept: 'application/json' } }, 10000)
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(d => { if (!d || typeof d !== 'object' || !Array.isArray(d.latest)) throw new Error('shape'); if (this._contribKey === k) { this._contribOk = k; this.setState({ contrib: d }); } return d; })
+      .catch(() => { const keep = this._contribOk === k; if (this._contribKey === k && !keep) this.setState({ contrib: null }); return keep ? this.state.contrib : null; });
   }
   /* 群眾榜線：官方段位當錨點，玩家回報的點（最近 3 小時、分數要落在所在段位區間內，不然是舊的或錯的）補中間；
      目標名次在相鄰兩個錨點之間用 log(名次) 線性內插。回 { rows: [{ rank, score, n }], used, stale } */
@@ -1370,7 +1374,7 @@ class Component extends DCLogic {
       requestAnimationFrame(() => { const x = dlg.querySelector('.db-pick-x'); if (x && !dlg.contains(document.activeElement)) x.focus({ preventScroll: true }); });
     } else if (!dlg && this._dlgOn) {
       this._dlgOn = false; let r = this._dlgRet; this._dlgRet = null;
-      if (!r || !r.isConnected) r = this._dlgRetSel ? document.querySelector(this._dlgRetSel) : null;   // 列表重繪過：照原本那筆的 data-id 找回來
+      if (!r || !r.isConnected) { try { r = this._dlgRetSel ? document.querySelector(this._dlgRetSel) : null; } catch (e) { r = null; } }   // 列表重繪過：照原本那筆的 data-id 找回來。id 可能來自網址（?pick=），帶引號時選擇器不合法會丟例外
       if (r && r.focus && (!document.activeElement || document.activeElement === document.body)) { try { r.focus({ preventScroll: true }); } catch (e) {} }
     }
   }
@@ -1406,6 +1410,7 @@ class Component extends DCLogic {
     }, true);
     let t0 = null;
     document.addEventListener('touchstart', e => {
+      if (t0 && t0.lp) clearTimeout(t0.lp);   // 第二根手指放上來（雙指縮放）以前只把 t0 清掉、長按的計時器還在跑：550ms 後照樣把歌加進清單
       if (!isM() || e.touches.length !== 1) { t0 = null; return; }
       const t = e.touches[0], el = e.target && e.target.closest ? e.target.closest('.modal') : null;
       t0 = { x: t.clientX, y: t.clientY, modal: el, top: (window.scrollY || 0) <= 0, ptr: false };
@@ -1425,6 +1430,7 @@ class Component extends DCLogic {
       if (t0.modal) return;
       if (this.state.page === 'rank' && t0.top && dy > 70 && !t0.ptr) { t0.ptr = true; this._toast('放開重新載入排名'); }
     }, { passive: true });
+    document.addEventListener('touchcancel', () => { if (t0 && t0.lp) clearTimeout(t0.lp); t0 = null; }, { passive: true });   // 系統手勢打斷觸控時沒有 touchend，長按計時器要自己收
     document.addEventListener('touchend', e => {
       if (!t0) return;
       const st = t0; t0 = null; if (st.lp) clearTimeout(st.lp);
@@ -1793,8 +1799,8 @@ class Component extends DCLogic {
         tr: x => this._introTr(x),
         plan: a => this._surveyPlan(a),
         apply: (a, keys) => this._surveyApply(a, keys),
-        // 失敗要丟出去：問卷視窗會顯示「送出失敗」並讓使用者重送，不能吞掉錯誤假裝已送出
-        submit: p => fetch(this.GAMES_API + '/survey', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(p) }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r; }),
+        // 失敗要丟出去：問卷視窗會顯示「送出失敗」並讓使用者重送，不能吞掉錯誤假裝已送出；加逾時，連線卡住時不會一直停在「送出中…」
+        submit: p => this.fetchT(this.GAMES_API + '/survey', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(p) }, 15000).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r; }),
         onClose: () => { this._svOpen = false; },
       });
     } catch (e) { this._svOpen = false; this._toast('問卷載入失敗，重新整理再試一次'); }
@@ -1933,8 +1939,14 @@ class Component extends DCLogic {
         const use = u => meta([{ src: u, sizes: '512x512', type: 'image/webp' }]);
         if (got) use(got);
         else if (/^data:/.test(jkt)) { /* 自畫的 SVG 封面：系統播放器多半不吃，維持網站圖示 */ }
-        else fetch(/^https?:/.test(jkt) ? jkt : this.ASSET + '/music/jacket/' + jkt + '/' + jkt + '.webp', { referrerPolicy: 'no-referrer' })
-          .then(r => r.ok ? r.blob() : Promise.reject(r.status)).then(b => { const u = URL.createObjectURL(b); this._msArt[jkt] = u; use(u); }).catch(() => {});
+        else this.fetchT(/^https?:/.test(jkt) ? jkt : this.ASSET + '/music/jacket/' + jkt + '/' + jkt + '.webp', { referrerPolicy: 'no-referrer' }, 15000)
+          .then(r => r.ok ? r.blob() : Promise.reject(r.status)).then(b => {
+            const A = this._msArt; if (A[jkt]) { use(A[jkt]); return; }   // 快速切歌切回來：同一張已經抓到了，不要再開一個 blob 網址
+            const u = URL.createObjectURL(b); A[jkt] = u;
+            /* 每首歌一個 blob 網址、以前從不釋放，連續播放聽越久占越多；只留最近 30 張（正在顯示的那張不動） */
+            const ks = Object.keys(A); if (ks.length > 30) { const o = ks.find(x => x !== jkt && x !== this.state.playerJkt); if (o) { try { URL.revokeObjectURL(A[o]); } catch (e) {} delete A[o]; } }
+            use(u);
+          }).catch(() => {});
       }
     }
     if (a) this._msPos(a);

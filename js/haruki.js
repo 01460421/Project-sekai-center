@@ -878,8 +878,8 @@ export function hzMembers() {
       this._hzReq.delete(d.id);
       d.error ? p.reject(new Error(d.error)) : p.resolve(d.result);
     };
-    w.onerror = e => { const err = new Error((e && e.message) || '組卡引擎載入失敗'); this._hzReq.forEach(p => p.reject(err)); this._hzReq.clear(); this._hzW = null; this._hzSentUser = '';
-      try { w.terminate(); } catch (x) {} };   // 壞掉的 Worker 還佔著 17 MB master 與 wasm；下次會另開新的，舊的要收掉，玩家資料也要重送
+    w.onerror = e => { const err = new Error((e && e.message) || '組卡引擎載入失敗'); this._hzReq.forEach(p => p.reject(err)); this._hzReq.clear(); this._hzW = null;
+      try { w.terminate(); } catch (x) {} };   // 壞掉的 Worker 還佔著 17 MB master 與 wasm；下次會另開新的，舊的要收掉
     return w;
   },
   hzCall(msg, transfer) {
@@ -996,6 +996,7 @@ export function hzMembers() {
     return this._hzCrankP;
   },
   async hzCrankBuild() {
+    if (this.state.hzCrankErr) this.setState({ hzCrankErr: false });   // 重試：先回到「讀取中」
     await this.hzLoadCrank();
     const suite = await this.hzSuite().catch(() => null);
     if (!this._hzCrankM) { this.setState({ hzCrankErr: true }); return; }   // 載入失敗：收掉「讀取中」，留錯誤訊息與「重新整理」
@@ -1017,6 +1018,7 @@ export function hzMembers() {
     return this._hzTrainP;
   },
   async hzTrainBuild() {
+    if (this.state.hzTrainErr) this.setState({ hzTrainErr: false });
     await this.hzLoadTrain();
     const M = this._hzTrainM; if (!M) { this.setState({ hzTrainErr: true }); return; }
     const U = (await this.hzSuite().catch(() => null)) || {};
@@ -1058,6 +1060,7 @@ export function hzMembers() {
     return this._hzMysP;
   },
   async hzMysBuild() {
+    if (this.state.hzMysErr) this.setState({ hzMysErr: false });
     await this.hzLoadMys();
     const M = this._hzMysM; if (!M) { this.setState({ hzMysErr: true }); return; }
     const { mys, suite } = await this.hzMysData();
@@ -1086,6 +1089,7 @@ export function hzMembers() {
     return this._hzBagP;
   },
   async hzBagBuild() {
+    if (this.state.hzBagErr) this.setState({ hzBagErr: false });
     await this.hzLoadBag();
     const M = this._hzBagM; if (!M) { this.setState({ hzBagErr: true }); return; }
     const { suite } = await this.hzMysData();
@@ -1166,6 +1170,7 @@ export function hzMembers() {
   },
   async hzPlanBuild() {
     if (this._hzPlanBusy) return; this._hzPlanBusy = true; this._hzPlanAgain = false;
+    if (this.state.hzPlanErr) this.setState({ hzPlanErr: false });
     try {
       await Promise.all([this.hzLoadCrank(), this.hzLoadTrain(), this.hzLoadLists()]);
       const M = this._hzCrankM, T = this._hzTrainM; if (!M || !T) { this.setState({ hzPlanErr: true }); return; }

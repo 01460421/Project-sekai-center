@@ -51,13 +51,15 @@ const UA = 'project-sekai-center/1.0 (+https://project-sekai-center.vercel.app) 
    而 session 在 cookie，所以每個回應都得帶具名的 Allow-Origin 與 Allow-Credentials。
    少了它，瀏覽器連讀都讀不到，POST 的 preflight 更是直接失敗 —— 整個後台會叫不動。
    規則跟 api.js 完全一樣，所以直接共用那份實作，不要另寫一套走鐘。 */
-let _req = null, _env = null;
-const json = (o, status) => new Response(JSON.stringify(o), {
+/* 以前 req/env 存在模組層級的變數裡。同一個 isolate 會同時處理多個請求，
+   A 在 await（D1、Claude）期間 B 進來就把變數蓋掉，A 的回應會帶著 B 的 Origin
+   算出來的 CORS 標頭 —— 瀏覽器比對不符就整個讀不到。改成每個請求各自綁一份。 */
+const mkJson = (req, env) => (o, status) => new Response(JSON.stringify(o), {
   status: status || 200,
   headers: {
     'content-type': 'application/json; charset=utf-8',
     'cache-control': 'no-store',
-    ...(_req ? corsHeaders(_req, _env) : {}),
+    ...corsHeaders(req, env),
   },
 });
 
@@ -144,12 +146,18 @@ async function fetchJson(path) {
     signal: AbortSignal.timeout(8000),
   });
   if (!r.ok) throw new Error('HTTP ' + r.status);
-  return r.json();
+  /* 回 200 但內容是 null 或陣列時，liveDigest 讀 d.id 會在 allSettled 之外丟錯，
+     整個 /admin/ask 變 500。在這裡就當成失敗，讓它走「快照少一段」那條路。 */
+  const d = await r.json();
+  if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('回應格式非預期');
+  return d;
 }
 
 /* 前百原始 JSON 有 270KB，整份塞給 Claude 只會吃掉 context 又幫不上忙，
    這裡壓成「頭部名次＋分段榜線」。順帶一提：玩家 uid 是 19 位數，JSON.parse 會失精，
    所以這份摘要完全不碰 profile.id —— 反正個資最小化本來也不該帶它。 */
+/* 欄位不是陣列（上游改版、回了物件）就當空的，並濾掉 null 元素，免得 .map 裡讀屬性時炸掉 */
+const arr = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []);
 async function liveDigest() {
   const out = {};
   const [top, border] = await Promise.allSettled([
@@ -164,7 +172,7 @@ async function liveDigest() {
       start_at: d.start_at, aggregate_at: d.aggregate_at, closed_at: d.closed_at,
       ranking_announce_at: d.ranking_announce_at,   // 榜線公布時間（結算後約 10 分鐘），HiSekai 2026-09 新增
     };
-    const rk = d.player_top_100_rankings || [];
+    const rk = arr(d.player_top_100_rankings);
     out.top100 = {
       note: '[rank, name, score]',
       top20: rk.slice(0, 20).map(r => [r.rank, r.name, r.score]),
@@ -186,13 +194,13 @@ async function liveDigest() {
     }
     out.border = {
       note: '[rank, score]',
-      rankings: (d.player_border_rankings || []).map(r => [r.rank, r.score]),
+      rankings: arr(d.player_border_rankings).map(r => [r.rank, r.score]),
     };
-    out.world_link = (d.world_link_border_rankings || []).map(w => ({
+    out.world_link = arr(d.world_link_border_rankings).map(w => ({
       chapter: w.chapter, character: w.character,
       start_at: w.start_at, aggregate_at: w.aggregate_at,
       ranking_announce_at: w.ranking_announce_at || w.closed_at,   // 章節物件 2026-09 改名，舊名當後備
-      borders: (w.player_border_rankings || w.player_borders || []).map(r => [r.rank, r.score]),
+      borders: arr(w.player_border_rankings || w.player_borders).map(r => [r.rank, r.score]),
     }));
   } else {
     out.border_error = String(border.reason).slice(0, 120);
@@ -443,8 +451,8 @@ export async function handleAdmin(req, env, url, user) {
   const p = url.pathname;
   if (p !== '/admin' && !p.startsWith('/admin/')) return null;
 
-  // json() 要拿得到 req/env 才能組 CORS 標頭
-  _req = req; _env = env;
+  // json() 要拿得到 req/env 才能組 CORS 標頭（每個請求自己一份，見 mkJson）
+  const json = mkJson(req, env);
   // preflight 不帶 cookie，若照一般流程會被下面的 403 擋掉而讓整個 POST 失敗
   if (req.method === 'OPTIONS') return preflight(req, env);
 
@@ -466,7 +474,10 @@ export async function handleAdmin(req, env, url, user) {
   }
 
   const db = env.DB;
-  const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
+  /* body 是合法 JSON 但不是物件（null、數字、陣列）時，下面每一條 body.xxx 都會丟 TypeError
+     變成 500；一律收斂成空物件，讓各端點自己回「缺少 id」這種看得懂的 400。 */
+  let body = req.method === 'POST' ? await req.json().catch(() => null) : null;
+  if (!body || typeof body !== 'object' || Array.isArray(body)) body = {};
 
   try {
     /* 站內公告（依伺服器、語言顯示），見 ann.js */
