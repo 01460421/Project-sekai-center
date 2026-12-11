@@ -209,16 +209,23 @@ footer{margin-top:40px;border-top:1px solid var(--line);padding-top:14px;font-si
 <script src="./data/stamps.js"></script>
 <script type="module">
 {
-  let mod;
+  let mod, to;
   try {
     const v = (self.SC_DATA_V || {})['ep-songs' + '.js'];
     const f = 'ep-songs.js';  // 檔名分開寫：版本戳每天由 data/stamps.js 提供，不要寫死在這頁
-    mod = await import('./data/' + f + (v ? '?v=' + v : ''));
+    // import() 沒辦法設逾時：連線卡住時以前會永遠停在「載入曲庫中…」，45 秒沒回來就當失敗
+    mod = await Promise.race([import('./data/' + f + (v ? '?v=' + v : '')), new Promise((_, rej) => { to = setTimeout(() => rej(new Error('timeout')), 45000); })]);
+    clearTimeout(to);
+    // 形狀檢查也放在 try 裡：以前檔案內容不對（沒有 EP_SONGS、缺 d）會在外面丟錯，畫面沒有任何失敗提示
+    window.MOYU_SONGS = mod.EP_SONGS.filter(s => s && s.d && s.time > 0).map(s => [s.id, s.t, s.tc || '', s.time, s.rate, s.re ? 1 : 0, s.d]);
   } catch (e) {
+    clearTimeout(to);
     document.getElementById('rankInfo').textContent = '曲庫載入失敗，請重新整理頁面。';
+    // 表格裡的「載入曲庫中…」也要換掉，不然失敗跟還在載入看起來一樣
+    document.getElementById('rankBody').innerHTML = '<tr><td colspan="9" class="empty">曲庫載入失敗，請重新整理頁面。</td></tr>';
+    document.getElementById('rankMore').hidden = true;
     throw e;
   }
-  window.MOYU_SONGS = mod.EP_SONGS.map(s => [s.id, s.t, s.tc || '', s.time, s.rate, s.re ? 1 : 0, s.d]);
   window.MOYU_BUILT = ((self.SC_DATA_AT || {})['ep-songs.js'] || '').replace(/-/g, '/');
 }
 (() => {

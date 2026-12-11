@@ -118,5 +118,12 @@ ok(body.health.capabilities.ai === true && body.health.capabilities.error_weekly
 ok(!/SHOULD_NEVER_LEAK/.test(r.text), '回應裡沒有任何金鑰的值');
 ok((await call({ id: 'u2', is_admin: 0 })).s === 403 && (await call(null)).s === 403, '非管理員與未登入回 403');
 
+/* ---- 10. 總覽的「未寄出」不含純站內通知（no_mail），跟健康頁同一個算法 ---- */
+{
+  const req = new Request('https://games.example/admin/dash/overview');
+  const o = await (await handleDashboard(req, env, new URL(req.url), { id: 'u1', is_admin: 1 })).json();
+  ok(o.overview && o.overview.events.total === 2 && o.overview.events.unmailed === 0, '總覽：no_mail 的事件不算未寄出', o.overview && o.overview.events);
+}
+
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);
