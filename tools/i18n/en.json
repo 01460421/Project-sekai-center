@@ -20210,5 +20210,8 @@
 "按鈕、標籤、底部導覽改小圓角，不再是膠囊形。": "Buttons, chips and the bottom bar use small corners instead of pills.",
 "圓角再收小": "Tighter corners",
 "按鈕 8px、卡片 12px，整體更俐落": "Buttons 8px, cards 12px for a crisper look",
-"按鈕 8px、卡片 12px，整體更俐落。": "Buttons 8px, cards 12px for a crisper look."
+"按鈕 8px、卡片 12px，整體更俐落。": "Buttons 8px, cards 12px for a crisper look.",
+"圓角調回適中": "Balanced corners",
+"按鈕 12px、卡片 12～16px，不方也不像膠囊": "Buttons 12px, cards 12–16px: not boxy, not pills",
+"按鈕 12px、卡片 12～16px，不方也不像膠囊。": "Buttons 12px, cards 12–16px: not boxy, not pills."
 }
