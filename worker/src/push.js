@@ -66,6 +66,8 @@ export async function sendTickle(env, sub) {
   if (!pushEndpointOk(sub && sub.endpoint)) return 0;
   const r = await fetch(sub.endpoint, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(SEND_MS),
     headers: { Authorization: await vapidAuth(env, sub.endpoint), TTL: '86400', Urgency: 'normal', 'Content-Length': '0' } });
+  /* 只看狀態碼。沒讀的回應內容會佔著連線，並行六個剛好是上限，不放掉下一組就得等 */
+  if (r.body) r.body.cancel().catch(() => {});
   return r.status;
 }
 

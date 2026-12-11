@@ -32,7 +32,7 @@ import re
 import time
 import urllib.request
 
-from tc_source import SRV, TC, TC_SW, srv_out, tc_json  # 台服 master：Haruki 為主，缺檔退回 Sekai-World
+from tc_source import SRV, TC, TC_SW, only_404, srv_out, tc_json  # 台服 master：Haruki 為主，缺檔退回 Sekai-World
 DB = TC
 # 台服官方網頁商店(GamePay/Ariel,MyCard·信用卡通路)的公開商品 API,無需登入
 WEB_API = 'https://gamepay.ariel.com.tw/web/payment/app/5245/country/TW/all_goods_detail'
@@ -135,7 +135,8 @@ def main():
     tickets = {t['id']: t['name'] for t in get('gachaTickets.json')}
     try:
         boosts = {b['id']: b.get('name') or '活力補給' for b in get('boostItems.json')}
-    except Exception:
+    except Exception as e:
+        only_404(e)   # 沒有這張表才當空的；逾時、5xx 往外丟（保留舊檔）
         boosts = {}
     chars = {c['id']: (c.get('firstName') or '') + (c.get('givenName') or '') for c in get('gameCharacters.json')}
     cards = {c['id']: c for c in get('cards.json')}

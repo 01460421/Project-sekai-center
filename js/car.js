@@ -33,9 +33,11 @@ export function carMembers() {
       const to = !!e && (e.name === 'TimeoutError' || e.name === 'AbortError');
       throw Object.assign(new Error(to ? '伺服器太久沒有回應，請稍後再試' : '連不上伺服器，請檢查網路後再試'), { code: to ? 'timeout' : 'network', status: 0 });
     }
-    /* 16 位以上的數字（Discord／玩家 ID）先包成字串再解析：JSON.parse 會丟精度（跟 app.js 其他 API 同一招） */
-    let d = null, bad = false;
-    try { if (txt.trim()) d = JSON.parse(txt.replace(/("(?:[^"\\]|\\.)*")\s*:\s*(\d{16,})(?=\s*[,}\]])/g, '$1:"$2"')); } catch (e) { bad = true; }
+    /* 16 位以上的數字（Discord／玩家 ID）先包成字串再解析：JSON.parse 會丟精度（跟 app.js 其他 API 同一招）。
+       沒有這種數字就不跑取代：很長的字串（底圖預覽的 base64）會讓這條正則堆疊溢位，好好的回應被當成格式錯誤 */
+    let d = null, bad = false, js = txt;
+    if (/:\s*\d{16}/.test(txt)) try { js = txt.replace(/("(?:[^"\\]|\\.)*")\s*:\s*(\d{16,})(?=\s*[,}\]])/g, '$1:"$2"'); } catch (e) {}
+    try { if (txt.trim()) d = JSON.parse(js); } catch (e) { bad = true; }
     if (r.ok && bad) throw Object.assign(new Error('伺服器回應格式不正確，請稍後再試'), { status: r.status, code: 'bad_response' });
     if (!r.ok) {
       const code = (d && d.error) || ('HTTP ' + r.status);

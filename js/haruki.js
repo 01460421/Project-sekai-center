@@ -1436,6 +1436,7 @@ export function hzMembers() {
       const P = s.hzPlan, plans = (P && P.plans) || {}, sel = this.hzPlanSelGet(), selSet = new Set(sel), target = this.hzPlanTarget();
       /* 這段在 render 裡：重算失敗時 P.target 不會變，每次重畫（包含失敗訊息那一次）又排一次重算，斷線時就每 0.4 秒重抓到天荒地老。
          同一個目標只自動算一次，失敗後由「重新整理」重試 */
+      if (P && P.target === target) this._hzPlanTried = null;   // 目標改回已算好的那個：下次再改成先前失敗的目標要能重試
       if (P && P.target !== target && !this._hzPlanBusy && this._hzPlanTried !== target) { clearTimeout(this._hzPlanT); this._hzPlanT = setTimeout(() => { if (this._hzPlanBusy) return; this._hzPlanTried = target; try { localStorage.setItem('sekai-hk-plan-target', String(target)); } catch (e) {} this.hzPlanBuild(); }, 400); }
       const chips = []; for (let c = 1; c <= 26; c++) chips.push(Object.assign({ v: String(c), n: chName[c] || ('#' + c) }, chipOn(selSet.has(c))));
       const SRC = { mission: '', derived: '推算', '': '未知' }, aspectName = {}; HZ_PLAN_ASPECTS.forEach(a => { aspectName[a.k] = a.n; });

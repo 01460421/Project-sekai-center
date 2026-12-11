@@ -14,7 +14,7 @@
   var TO2 = ['https://storage.pjsk.moe/sekai-jp-assets/', 'https://storage.pjsk.moe/sekai-tw-assets/'];
   var SEL = 'img[src^="' + HOST + '"],source[src^="' + HOST + '"],audio[src^="' + HOST + '"]';
   var KEY = 'sb-down-at', TTL = 10 * 60 * 1000;
-  var fails = 0, probing = false;
+  var fails = 0, probing = false, probeAt = 0;
 
   function down() {
     try { return Date.now() - Number(sessionStorage.getItem(KEY) || 0) < TTL; } catch (e) { return fails >= 3; }
@@ -163,6 +163,13 @@
         if (r.ok || r.type === 'opaque') return r;
         return mirror(r).catch(function () { return r; });
       }, function (err) {
+        // 呼叫端自己中止的請求（換頁、換歌）不是 sekai.best 掛了：以前照樣記成「掛了」，之後 10 分鐘全站都改走鏡像。
+        // 逾時（TimeoutError）照舊算掛了；其他中止改成探測一次再決定（30 秒內最多探一次）。訊號已中止時抓鏡像也只會立刻失敗，直接丟回原本的錯誤
+        if (init && init.signal && init.signal.aborted) {
+          if (err && err.name === 'TimeoutError') markDown();
+          else if (Date.now() - probeAt > 30000) { probeAt = Date.now(); probe(); }
+          throw err;
+        }
         markDown();
         return mirror(null).catch(function () { throw err; });
       });

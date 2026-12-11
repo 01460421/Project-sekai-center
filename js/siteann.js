@@ -68,7 +68,7 @@ export function mount(app) {
   setInterval(() => { if (EL) place(); }, 1500);
   APP = app;
   const base = (app && app.GAMES_API) || GAMES;
-  fetch(base + '/ann', { credentials: 'omit' }).then(r => (r.ok ? r.json() : { ann: [] })).then(d => { LIST = (d && d.ann) || []; render(); }).catch(() => {});
+  fetch(base + '/ann', { credentials: 'omit', signal: AbortSignal.timeout && AbortSignal.timeout(1e4) }).then(r => (r.ok ? r.json() : { ann: [] })).then(d => { LIST = (d && d.ann) || []; render(); }).catch(() => {});
   try { new MutationObserver(() => render()).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (e) {}
   /* 後台分頁 */
   let q = 0, loaded = false;

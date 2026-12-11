@@ -6663,6 +6663,8 @@ export function aiMembers() {
 
         /* 角色名／團體對照要靠 cards-index 的 CHARAS，備份碼解讀也要 CARDS，一次載齊 */
         await this.loadCards();
+        // loadCards 遇到別處正在載（rateLoad）會直接 return：不等的話角色對照是空的，團體統計會靜靜地少算
+        for (let i = 0; i < 50 && this.state.rateLoad; i++) await new Promise(r => setTimeout(r, 100));
         const CARDS = this.state.rateCards || [], CHARAS = this.state.rateChars || [];
         const nameOf = {}, unitOf = {};
         CHARAS.forEach(c => { nameOf[c[0]] = c[1]; unitOf[c[0]] = this.UNIT_OF[c[2]] || 'vs'; });
@@ -7104,6 +7106,8 @@ export function aiMembers() {
            的卡，日服＋365 天與台服實際排定日的誤差中位數 0 天、99% 落在 ±31 天內 ——
            台服基本上是把日服的排程整份往後推一年，所以這個平移敢拿來用。 */
         await this.loadCards();
+        // 別處正在載時 loadCards 直接 return，要等它寫回 state，否則誤報「尚未載入」
+        for (let i = 0; i < 50 && this.state.rateLoad; i++) await new Promise(r => setTimeout(r, 100));
         const cards = this.state.rateCards || [];
         if (!cards.length) return { error: '卡片索引尚未載入（' + (this.state.rateErr || '請先開啟「收集率」頁') + '）' };
 
@@ -7321,6 +7325,7 @@ export function aiMembers() {
         /* 超高清卡面的下載連結。直連官方素材庫,本站不轉存 —— 回傳的網址就是
            資料庫裡那一份。特訓後只有 ★3/★4 才有(生日卡實測 404,不要憑稀有度猜)。 */
         await this.loadCards();
+        for (let i = 0; i < 50 && this.state.rateLoad; i++) await new Promise(r => setTimeout(r, 100));   // 同上：等別處那次載完
         const cards = this.state.rateCards || [];
         if (!cards.length) return { error: '卡片索引尚未載入（' + (this.state.rateErr || '請稍後再試') + '）' };
         const nOf = {}; (this.state.rateChars || []).forEach(c => { nOf[c[0]] = c[1]; });
@@ -7365,12 +7370,12 @@ export function aiMembers() {
         if (!me) return { error: '尚未登入，看不到訂閱清單' };
         if (me.status !== 'approved') return { error: '帳號目前狀態是「' + (me.status || '未知') + '」，通過審核後才會有訂閱' };
         let d;
-        try { d = await this.api('/api/watches'); }
+        try { d = await this.api('/api/watches', { timeout: 20000 }); }   // 預設逾時是給 AI 對話用的 240 秒，小查詢卡住不該讓對話陪等四分鐘
         catch (e) { return { error: (e && e.message) || '讀取訂閱失敗' }; }
         const ws = (d && d.watches) || [];
         let evs = null;
         if (a.include_events !== false) {
-          try { const e = await this.api('/api/events?limit=10'); evs = (e && e.events) || []; } catch (er) { evs = null; }
+          try { const e = await this.api('/api/events?limit=10', { timeout: 20000 }); evs = (e && e.events) || []; } catch (er) { evs = null; }
         }
         // 順便讓「帳號」頁同步；沒查通知就別把既有的 wEvents 清掉
         this.setState(evs ? { watches: ws, wEvents: evs } : { watches: ws });
@@ -7419,14 +7424,21 @@ export function aiMembers() {
 
         if (want.indexOf('song') >= 0) {
           await this.loadSongs();
+          // 曲庫別處正在載時 loadSongs 直接 return，不等就會把「還沒載完」當成「沒有這首歌」
+          for (let i = 0; i < 50 && this.state.songLoad && !(this.state.songs || []).length; i++) await new Promise(r => setTimeout(r, 100));
           const songs = this.state.songs || [];
           const ex = songs.filter(x => hit(x.title) || hit(x.composer));
           /* 玩家說「余花那期」時,指的是那首歌所屬的活動,不是歌本身。
              eventMusics 有這層關聯（余花にみとれて → 第 150 期）,查到就一併帶出來,
              否則助手只會回一首歌,答非所問。 */
+          /* 以前失敗時把 [] 存進 _evMusic（空陣列是 truthy）→ 之後整場對話都不再重抓，曲子永遠對不到活動期；
+             也沒有逾時、不看 r.ok。現在只有真的拿到資料才快取，失敗下次再試。 */
           if (ex.length && !this._evMusic) {
-            this._evMusic = await fetch(this.TDB + '/eventMusics.json')
-              .then(r => r.json()).catch(() => []);
+            try {
+              const em = await this.fetchT(this.TDB + '/eventMusics.json', {}, 15000)
+                .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+              if (Array.isArray(em) && em.length) this._evMusic = em;
+            } catch (e) {}
           }
           const evl = ex.length ? await this.loadEvList().catch(() => []) : [];
           const evOf = id => (evl || []).find(x => +x.id === +id) || null;
@@ -7454,7 +7466,15 @@ export function aiMembers() {
           if (!ex.length && evs.length) near.events = evs.filter(x => loose(x.name)).slice(0, 5).map(x => x.name);
         }
         if (want.indexOf('gacha') >= 0) {
-          const gs = this.state.gachas || [];
+          let gs = this.state.gachas || [];
+          // 卡池表是開站後非同步 import 的：還沒進來（或那次失敗）時比照 get_calendar 自己補載，否則卡池類永遠搜不到
+          if (!gs.length) {
+            try {
+              const m = await import(scData('sekai-data.js'));
+              gs = m.GACHAS || [];
+              if (gs.length) this.setState({ gachas: gs, dolls: (this.state.dolls || []).length ? this.state.dolls : (m.DOLLS || []) });
+            } catch (e) {}
+          }
           /* 「bfes 那期」「cfes 那期」指的是那種池伴生的活動。note 欄位就寫著
              「4.25 BFES/153期伴生」,所以類型關鍵字也要一起比對,並把 eid 帶出來。 */
           const ex = gs.filter(x => hit(x.n) || hit(x.ch) || hit(x.t) || hit(x.note));
@@ -7475,10 +7495,10 @@ export function aiMembers() {
           try {
             const DBU = 'https://raw.githubusercontent.com/Sekai-World/sekai-master-db-tc-diff/main';
             if (!this._cardSkillCache) {
-              const [cards, skills] = await Promise.all([
-                fetch(DBU + '/cards.json').then(r => r.json()),
-                fetch(DBU + '/skills.json').then(r => r.json()),
-              ]);
+              // 裸 fetch 沒有逾時（GitHub raw 卡住時整支工具不回）也不看 r.ok（錯誤頁被當 JSON 解）
+              const mj = f => this.fetchT(DBU + '/' + f, {}, 25000).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+              const [cards, skills] = await Promise.all([mj('cards.json'), mj('skills.json')]);
+              if (!Array.isArray(cards) || !Array.isArray(skills)) throw new Error('資料格式不符');
               const byId = {}; skills.forEach(k => { byId[k.id] = k; });
               this._cardSkillCache = { cards, skills: byId };
             }
@@ -7556,10 +7576,10 @@ export function aiMembers() {
         const DB = 'https://raw.githubusercontent.com/Sekai-World/sekai-master-db-tc-diff/main';
         if (!this._cardSkillCache) {
           try {
-            const [cards, skills] = await Promise.all([
-              fetch(DB + '/cards.json').then(r => r.json()),
-              fetch(DB + '/skills.json').then(r => r.json()),
-            ]);
+            // 同 search_anything：補逾時與 r.ok，格式不對不寫進快取
+            const mj = f => this.fetchT(DB + '/' + f, {}, 25000).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+            const [cards, skills] = await Promise.all([mj('cards.json'), mj('skills.json')]);
+            if (!Array.isArray(cards) || !Array.isArray(skills)) throw new Error('資料格式不符');
             const byId = {}; skills.forEach(k => { byId[k.id] = k; });
             this._cardSkillCache = { cards, skills: byId };
           } catch (e) { return { error: '技能資料載入失敗：' + (e.message || '') }; }
@@ -7574,9 +7594,12 @@ export function aiMembers() {
         if (a.mine) {
           const uid = this.state.pid;
           if (!uid) return { error: '還沒設定 uid,請先用 set_my_uid' };
+          /* 以前是裸 fetch：沒有逾時、不走備援代理，而且 HTTP 錯誤時當成「持卡是空的」，
+             回給模型的是「沒有符合條件的卡」—— 查詢失敗被講成使用者一張卡都沒有。 */
           try {
-            const d = await fetch(this.API + '/user/' + encodeURIComponent(uid) + '/profile').then(r => r.ok ? r.json() : null);
-            const own = new Set(((d && d.userCards) || []).map(x => x.cardId));
+            const d = await this.apiFetch('/user/' + encodeURIComponent(uid) + '/profile');
+            if (!d || !Array.isArray(d.userCards)) return { error: '取得持卡失敗' };
+            const own = new Set(d.userCards.map(x => x.cardId));
             pool = pool.filter(c => own.has(c.id));
           } catch (e) { return { error: '取得持卡失敗' }; }
         }
@@ -7651,7 +7674,7 @@ export function aiMembers() {
 
         const rows = pool.map(c => ({ c, v: val(c) })).filter(x => x.v)
           .sort((x, y) => (y.v.max || 0) - (x.v.max || 0))
-          .slice(0, Math.min(30, +a.top || 15));
+          .slice(0, Math.max(1, Math.min(30, Math.floor(+a.top) || 15)));   // 負數會變成 slice(0,-n) 從尾巴砍
         return {
           count: rows.length, total_matched: pool.length,
           note: 'skill_base_percent 是保底值,skill_max_percent 是條件拉滿的上限（角色等級型滿級、'
@@ -7913,49 +7936,69 @@ export function aiMembers() {
 
   async loadChats() {
     if (this.state.me === null) return;   // 沒登入就不打（只會 401）
-    try { const d = await this.api('/api/chats'); this.setState({ chatList: (d && d.chats) || [] }); }
-    catch (e) { this.setState({ chatList: [] }); }
+    // 失敗時留著上一份清單（以前直接清成空的，一次網路抖動就像對話全不見了）
+    try { const d = await this.api('/api/chats', { timeout: 20000 }); this.setState({ chatList: (d && d.chats) || [] }); }
+    catch (e) {}
   },
 
+  /* _chatSes：目前畫面上是「哪一段對話」的流水號，newChat／openChat／刪掉當前對話時 +1。
+     以前存檔與 aiSend 的 await 回來後不看對話換了沒：存到一半按「新對話」，回來的那筆會把
+     chatId／_savedN 寫回舊對話的值，新對話的訊息不是存不進去就是接到舊對話後面。
+     _saving：上一筆還沒回來又存一次時，chatId 還是空的 → 會開出兩個重複的對話，改成排隊。 */
   async saveChat() {
+    if (this._saving) { this._saveMore = true; return; }
+    const ses = this._chatSes || 0;
     const msgs = this.state.aiMsgs || [];
     const saved = this._savedN || 0;
     const fresh = msgs.slice(saved);
     if (!fresh.length) return;
     const pack = fresh.map(m => ({ role: m.role, content: typeof m.content === 'string' ? m.content : JSON.stringify(m.content) }));
+    this._saving = true;
     try {
       if (!this.state.chatId) {
-        const d = await this.api('/api/chats', { method: 'POST', body: { messages: pack } });
-        if (d && d.chat) { this.setState({ chatId: d.chat.id }); this._savedN = msgs.length; this.loadChats(); }
+        const d = await this.api('/api/chats', { method: 'POST', body: { messages: pack }, timeout: 30000 });
+        if (d && d.chat && (this._chatSes || 0) === ses) { this.setState({ chatId: d.chat.id }); this._savedN = msgs.length; }
+        if (d && d.chat) this.loadChats();
       } else {
-        await this.api('/api/chats/' + encodeURIComponent(this.state.chatId) + '/messages', { method: 'POST', body: { messages: pack } });
-        this._savedN = msgs.length;
+        await this.api('/api/chats/' + encodeURIComponent(this.state.chatId) + '/messages', { method: 'POST', body: { messages: pack }, timeout: 30000 });
+        if ((this._chatSes || 0) === ses) this._savedN = msgs.length;
         this.loadChats();
       }
     } catch (e) { /* 存檔失敗不該打斷對話,下一輪會再試 */ }
+    finally {
+      this._saving = false;
+      if (this._saveMore) { this._saveMore = false; this.saveChat(); }
+    }
   },
 
   async openChat(id) {
+    const seq = this._openSeq = (this._openSeq || 0) + 1;   // 連點兩個對話：只認最後點的那個，慢回來的不能蓋掉
     try {
-      const d = await this.api('/api/chats/' + encodeURIComponent(id));
+      const d = await this.api('/api/chats/' + encodeURIComponent(id), { timeout: 20000 });
+      if (seq !== this._openSeq) return;
       const ms = ((d && d.chat && d.chat.messages) || []).map(m => {
         let c = m.content;
-        // content 存的是 JSON 字串(助手訊息含 tool_use 區塊),能解就解回陣列
-        if (typeof c === 'string' && (c.startsWith('[') || c.startsWith('{'))) { try { c = JSON.parse(c); } catch (e) {} }
+        /* content 存的是 JSON 字串(助手訊息含 tool_use 區塊),能解就解回陣列。
+           只認「內容區塊陣列」：使用者自己打的「[1,2]」「{"a":1}」也是合法 JSON，
+           以前會被解成陣列／物件，畫面畫不出來，下一輪送給模型也會被退件。 */
+        if (typeof c === 'string' && c.startsWith('[')) {
+          try { const j = JSON.parse(c); if (Array.isArray(j) && j.length && j.every(x => x && typeof x.type === 'string')) c = j; } catch (e) {}
+        }
         return { role: m.role, content: c };
       });
+      this._chatSes = (this._chatSes || 0) + 1;
       this._savedN = ms.length;
       this.setState({ aiMsgs: ms, chatId: id, aiErr: '' });
-    } catch (e) { this.setState({ aiErr: '載入對話失敗' }); }
+    } catch (e) { if (seq === this._openSeq) this.setState({ aiErr: '載入對話失敗' }); }
   },
 
   async deleteChat(id) {
-    try { await this.api('/api/chats/' + encodeURIComponent(id), { method: 'DELETE' });
-          if (this.state.chatId === id) { this._savedN = 0; this.setState({ aiMsgs: [], chatId: null }); }
+    try { await this.api('/api/chats/' + encodeURIComponent(id), { method: 'DELETE', timeout: 20000 });
+          if (this.state.chatId === id) { this._chatSes = (this._chatSes || 0) + 1; this._savedN = 0; this.setState({ aiMsgs: [], chatId: null }); }
           this.loadChats(); } catch (e) {}
   },
 
-  newChat() { this._savedN = 0; this.setState({ aiMsgs: [], chatId: null, aiErr: '' }); },
+  newChat() { this._chatSes = (this._chatSes || 0) + 1; this._savedN = 0; this.setState({ aiMsgs: [], chatId: null, aiErr: '' }); },
 
   setAiDual(on) {
     const v = !!on;
@@ -7997,14 +8040,22 @@ export function aiMembers() {
     if (!q || this.state.admBusy) return;
     let cur = (this.state.aiMsgs || []).concat([{ role: 'user', content: q }]);
     this.setState({ aiMsgs: cur, admBusy: true, admAsk: '', aiErr: '' });
+    /* 等回應的途中使用者按了「新對話」：以前這個迴圈照樣把舊對話整串 setState 回去，
+       新對話被蓋掉、存檔也接錯對話。對話換了（_chatSes 變了）就不再動畫面。 */
+    const ses = this._chatSes || 0, live = () => (this._chatSes || 0) === ses;
+    let done = false;
     try {
       const op = await this.aiOpStart('chat');
-      for (let guard = 0; guard < 12; guard++) {
+      for (let guard = 0; guard < 12 && live(); guard++) {
         const r = await this.api('/api/chat', { method: 'POST', body: {
           messages: cur, tools: this.AI_TOOLS, system: this.aiSystem(), op,
           dual: !!this.state.aiDual } });
         if (r && r.quota) this.setState({ aiQuota: r.quota });
-        const content = (r && r.content) || [];
+        if (!live()) break;
+        const content = (r && Array.isArray(r.content)) ? r.content : [];
+        /* 空回應不能當成助手訊息存進對話：content 是空陣列的訊息會讓之後每一次送出都被模型 API 退件，
+           整段對話就卡死到按「新對話」為止。 */
+        if (!content.length) throw new Error('助手這次沒有回覆內容，請再送一次');
         /* 只有主路的工具會真的執行。aiRun 裡的 set_my_uid／schedule_task 有副作用,
            兩路各跑一次會寫兩份。副路只取它的文字結論拿來對照。 */
         const alt = (() => {
@@ -8021,23 +8072,28 @@ export function aiMembers() {
         cur = cur.concat([amsg]);
         this.setState({ aiMsgs: cur });
         const calls = content.filter(c => c.type === 'tool_use');
-        if (!calls.length) break;
+        if (!calls.length) { done = true; break; }
         const results = [];
         for (const c of calls) {
-          let out;
-          try { out = await this.aiRun(c.name, c.input); }
-          catch (e) { out = { error: (e && e.message) || String(e) }; }
+          /* 序列化也包進 try：工具回 undefined 或含循環參照時 JSON.stringify 會丟例外／回 undefined，
+             以前整輪中斷，對話裡留下一則沒有 tool_result 的 tool_use，之後每次送出都被退件。 */
+          let txt;
+          try { txt = JSON.stringify(await this.aiRun(c.name, c.input)); }
+          catch (e) { txt = JSON.stringify({ error: (e && e.message) || String(e) }); }
           results.push({ type: 'tool_result', tool_use_id: c.id,
-                         content: JSON.stringify(out).slice(0, 24000) });
+                         content: String(txt == null ? '{"error":"工具沒有回傳內容"}' : txt).slice(0, 24000) });
         }
         cur = cur.concat([{ role: 'user', content: results }]);
+        if (!live()) break;
         this.setState({ aiMsgs: cur });
       }
+      // 跑滿 12 輪還在要工具：以前迴圈安靜結束，畫面停在一排「已查詢」卻沒有任何結論或錯誤
+      if (!done && live()) this.setState({ aiErr: '助手查了很多輪還沒有結論，請把問題拆小一點再問一次' });
     } catch (e) {
-      this.setState({ aiErr: (e && e.message) || '呼叫失敗' });
+      if (live()) this.setState({ aiErr: (e && e.message) || '呼叫失敗' });
     } finally {
       this.setState({ admBusy: false });
-      if (this.state.me && this.state.me.status === 'approved') this.saveChat();
+      if (live() && this.state.me && this.state.me.status === 'approved') this.saveChat();
     }
   },
 
@@ -8056,16 +8112,17 @@ export function aiMembers() {
         messages: cur, tools: this.AI_TOOLS, system: this.aiSystem(), op,
         dual: !!this.state.aiDual } });
       if (r && r.quota) this.setState({ aiQuota: r.quota });
-      const content = (r && r.content) || [];
+      const content = (r && Array.isArray(r.content)) ? r.content : [];
+      if (!content.length) break;   // 空回應再送回去只會被模型 API 退件（訊息內容不可為空）
       cur = cur.concat([{ role: 'assistant', content }]);
       text = content.filter(c => c.type === 'text').map(c => c.text).join('\n').trim() || text;
       const calls = content.filter(c => c.type === 'tool_use');
       if (!calls.length) break;
       const results = [];
       for (const c of calls) {
-        let out;
-        try { out = await this.aiRun(c.name, c.input); } catch (e) { out = { error: (e && e.message) || String(e) }; }
-        results.push({ type: 'tool_result', tool_use_id: c.id, content: JSON.stringify(out).slice(0, 24000) });
+        let txt;   // 與 aiSend 相同：序列化失敗也要回一則 tool_result
+        try { txt = JSON.stringify(await this.aiRun(c.name, c.input)); } catch (e) { txt = JSON.stringify({ error: (e && e.message) || String(e) }); }
+        results.push({ type: 'tool_result', tool_use_id: c.id, content: String(txt == null ? '{"error":"工具沒有回傳內容"}' : txt).slice(0, 24000) });
       }
       cur = cur.concat([{ role: 'user', content: results }]);
     }

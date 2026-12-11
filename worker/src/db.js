@@ -579,12 +579,14 @@ export async function logApplyIp(db, ip) {
 /* ---------- Web Push 訂閱 ---------- */
 /* 同一個端點重新登記：本人隨時可以；換人（同一台瀏覽器換帳號登入）要帶得出跟原本一樣的金鑰。
    原本誰送上來就歸誰 —— 只要知道別人的端點網址,就能把那筆訂閱搶到自己名下,對方從此收不到通知。
+   金鑰是空的不算對得上（沒帶金鑰登記的那筆,別人也不帶金鑰就能接走）。
    回 false 代表端點在別人名下而且金鑰對不上,沒有寫入。 */
 export async function addPushSub(db, userId, s) {
   const r = await run(db, `INSERT INTO push_subs (id,user_id,endpoint,p256dh,auth,ua,created_at) VALUES (?,?,?,?,?,?,?)
                  ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id, p256dh=excluded.p256dh, auth=excluded.auth, ua=excluded.ua, fail_n=0
                  WHERE push_subs.user_id=excluded.user_id
-                    OR (IFNULL(push_subs.p256dh,'')=excluded.p256dh AND IFNULL(push_subs.auth,'')=excluded.auth)`,
+                    OR (excluded.p256dh<>'' AND excluded.auth<>''
+                        AND IFNULL(push_subs.p256dh,'')=excluded.p256dh AND IFNULL(push_subs.auth,'')=excluded.auth)`,
     newId(), userId, s.endpoint, s.p256dh || '', s.auth || '', String(s.ua || '').slice(0, 200), now());
   return !!(r && r.meta && r.meta.changes);
 }

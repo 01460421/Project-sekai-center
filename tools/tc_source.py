@@ -12,6 +12,7 @@ tools/jp_master.py（以上游 commit 當鍵快取，cards.json 34 MB、gachas.j
 兩服欄位名稱相同，卡片／卡池／活動 id 也共用，所以腳本本身幾乎不用改；輸出檔名用 srv_out() 換成 -jp 版
 （event-info.js → event-info-jp.js），台服（沒設 MASTER_SRV）的輸出一個位元組都不變。
 """
+import http.client
 import json
 import os
 import urllib.error
@@ -38,6 +39,16 @@ def srv_out(fname):
         return fname
     stem, dot, ext = fname.rpartition('.')
     return f'{stem}-jp.{ext}' if dot else f'{fname}-jp'
+
+
+def only_404(e):
+    """給「這張表抓不到就當空表」的 except 用：上游真的沒有這個檔（404）才照舊當空表，
+    逾時、5xx、連線中斷、JSON 截斷一律往外丟。以前不分：某張表剛好逾時就被當成空表，
+    建置照樣「成功」寫檔並提交，那一輪的活動卡、排名獎勵、名稱整批消失，要等下一輪才回來。"""
+    if isinstance(e, urllib.error.HTTPError) and e.code == 404:
+        return
+    if isinstance(e, (OSError, ValueError, http.client.HTTPException)):
+        raise e
 
 
 def _get(url, timeout):

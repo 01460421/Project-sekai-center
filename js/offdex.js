@@ -18,7 +18,8 @@ const F = (s, ...a) => tr(s).replace(/\{(\d)\}/g, (_, i) => a[i]);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const KEY = 'sekai-dex';
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; };
-const meta = () => { try { return JSON.parse(ls(KEY) || 'null'); } catch (e) { return null; } };
+/* 紀錄壞掉（不是物件、沒有 pages 陣列）當成沒下載過：以前 render() 讀 m.pages.length 直接丟例外，面板的下載按鈕整塊出不來 */
+const meta = () => { try { const m = JSON.parse(ls(KEY) || 'null'); return m && Array.isArray(m.pages) ? m : null; } catch (e) { return null; } };
 const MB = b => (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB';
 /* 實測離線開得起來的頁（看過一次之後）：資料全在本站。圖鑑類另外靠「下載整個圖鑑」 */
 const OFFLINE_OK = ['home', 'calc', 'skillmult', 'wl3pow', 'teampower', 'b30', 'tut', 'qa', 'whatsnew', 'updates', 'credits', 'settings', 'favs', 'calendar', 'gacha', 'gachasim', 'wallpaper', 'songcard', 'chart', 'dolls', 'bonuscards', 'distrib', 'sched', 'evinfo', 'recap', 'accuracy', 'wl3'];

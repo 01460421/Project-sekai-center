@@ -49,7 +49,7 @@ const SETUP_PAGE = `<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><m
 <p><small>已經設定過想換 token？同樣在這裡重貼即可（只接受同一個應用程式的 token）。狀態：<a href="/health">/health</a></small></p>
 <script>
 const $=s=>document.querySelector(s);$('#b').onclick=async()=>{const token=$('#t').value.trim();if(!token)return alert('請貼上 token');$('#b').disabled=true;$('#o').hidden=false;$('#o').textContent='設定中…';
-try{const k=location.hash.slice(1);const r=await fetch('/bootstrap',{method:'POST',headers:Object.assign({'content-type':'application/json'},k?{authorization:'Bearer '+decodeURIComponent(k)}:{}),body:JSON.stringify({token,guild:$('#g').value.trim()})});const j=await r.json();
+try{let k=location.hash.slice(1);try{k=decodeURIComponent(k)}catch(e){}const r=await fetch('/bootstrap',{method:'POST',headers:Object.assign({'content-type':'application/json'},k?{authorization:'Bearer '+k}:{}),body:JSON.stringify({token,guild:$('#g').value.trim()})});const j=await r.json();
 if(j.ok){$('#o').textContent='✅ 完成！應用程式 '+j.app.name+'（'+j.app.id+'）\\nInteractions Endpoint：'+(j.endpoint?j.endpoint.url:'未設定')+'\\n已註冊指令：'+j.commands+' 個\\n\\n邀請機器人進伺服器：\\n'+j.invite;$('#o').innerHTML+='\\n\\n<a href="'+j.invite+'" target="_blank">👉 開啟邀請連結</a>';}
 else $('#o').textContent='❌ '+JSON.stringify(j,null,2);}catch(e){$('#o').textContent='❌ '+e.message}$('#b').disabled=false;};
 </script></html>`;

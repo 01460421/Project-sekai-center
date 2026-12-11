@@ -37,7 +37,7 @@ import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from jp_master import get_jp
-from tc_source import TC, tc_json
+from tc_source import TC, only_404, tc_json
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'data' / 'wl3-power.js'
@@ -94,8 +94,9 @@ def main():
     for n in ('areaItems', 'areaItemLevels', 'areas', 'mysekaiGateLevels', 'characterRanks'):
         try:
             tw[n] = tc_json(f'{TC}/{n}.json')
-        except Exception as e:   # 台服抓不到就只用日服的上限，不影響產檔
+        except Exception as e:   # 台服沒有這張表（404）就只用日服的上限；逾時、5xx 不算，免得台服上限那一輪被換成日服的
             print(f'台服 {n} 抓不到（{e}），台服上限沿用日服', file=sys.stderr)
+            only_404(e)
             tw[n] = []
 
     for g in jp['gameCharacterUnits']:

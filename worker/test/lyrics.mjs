@@ -97,6 +97,8 @@ const badFetch = async (u, opt) => String(u).includes('anthropic')
   const before = await aiFails(env, ['tr'], 0);
   { const q = req(205, { ip: '10.0.0.2' }); await handleLyrics(q, envF, new URL(q.url), down); }
   ok(await aiFails(env, ['tr'], 0) === before && before === 3, '全站失敗次數不含上游直接拒絕的（ai_http_*）', before);
+  { const q = req(205, { ip: '10.0.0.2' }); await handleLyrics(q, envF, new URL(q.url), down); const x = await handleLyrics(req(209, { ip: '10.0.0.2' }), envF, new URL(req(209).url), fakeFetch);
+    ok(x.status === 200, '上游直接拒絕 2 次（上限 2）不算在這個 IP 頭上：服務恢復後照樣能用', x.status); }
   /* 6c. LRCLIB 連不上／回的不是 JSON：回 502（帶 CORS 標頭），不是丟例外 */
   const lrDown = async (u, opt) => { if (String(u).startsWith('https://lrclib.net/')) throw new Error('net'); return fakeFetch(u, opt); };
   const lrBad = async (u, opt) => String(u).startsWith('https://lrclib.net/') ? new Response('<html>', { status: 200 }) : fakeFetch(u, opt);

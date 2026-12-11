@@ -1,12 +1,14 @@
 /* 劇情閱讀器的台詞搜尋（js/app.js 的 stFindRun 第一次按搜尋才 import，用 call 綁定元件當 this） */
 /* 台詞搜尋：把目前列出的這幾話（一期活動、主線、卡片／區域對話的篩選結果、個人與特別劇情）的劇本全抓下來，找有這個字的台詞。
-   最多 150 話（主線 125 話一次搜完）、同時 6 個請求；抓過的劇本留在記憶體，換關鍵字不用重抓。抓不到的話數另外算，摘要裡講。 */
+   最多 150 話（主線 125 話一次搜完）、同時 6 個請求；抓過的劇本留在記憶體，換關鍵字不用重抓。抓不到的話數另外算，摘要裡講。
+   每個請求 20 秒逾時：以前有一個連線卡住，進度就停在「搜尋中…」不會結束。 */
 export async function stFindRun(rows, q) {
   q = String(q || '').trim(); if (!q || !rows.length) { this.setState({ stFindRes: null, stFindBusy: '' }); return; }
   const key = rows.map(r => r.kind + ':' + r.abn + ':' + r.sid).join('|') + '#' + q, cache = this._stScripts || (this._stScripts = new Map());
   this._stFindKey = key;
-  const c2d = this._c2d || (this._c2d = await this.dbGet('character2ds').catch(() => []));
-  const mobs = this._mobs || (this._mobs = await this.dbGet('mobCharacters').catch(() => []));
+  // 抓失敗只這一次用空表，不寫回 this._c2d／_mobs（以前寫了空陣列，之後閱讀器整個工作階段都認不出角色）
+  const c2d = this._c2d || await this.dbGet('character2ds').then(x => (this._c2d = x), () => []);
+  const mobs = this._mobs || await this.dbGet('mobCharacters').then(x => (this._mobs = x), () => []);
   const list = rows.slice(0, 150), hits = [], bad = new Set(); let done = 0;
   const norm = t => this.normSong(t), nq = norm(q);
   const one = async r => {
@@ -14,7 +16,7 @@ export async function stFindRun(rows, q) {
     let lines = cache.get(ck);
     if (!lines) {
       for (const u of [].concat.apply([], this.stPaths(r.kind, r).map(x => this.stUrls(x)))) {
-        try { const res = await fetch(u); if (!res.ok) continue; lines = this.stParse(JSON.parse(await res.text()), { voiceBase: '' }, c2d || [], mobs || []); lines.jp = this.SRV !== 'jp' && /sekai-jp-assets/.test(u); break; } catch (e) {}
+        try { const res = await this.fetchT(u, {}, 20000); if (!res.ok) continue; lines = this.stParse(JSON.parse(await res.text()), { voiceBase: '' }, c2d || [], mobs || []); lines.jp = this.SRV !== 'jp' && /sekai-jp-assets/.test(u); break; } catch (e) {}
       }
       if (!lines) { bad.add(ck); return void (done++); }   // 抓不到不進快取，下次再試
       cache.set(ck, lines);

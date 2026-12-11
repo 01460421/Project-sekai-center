@@ -28,7 +28,7 @@ import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from tc_source import SRV, TC, srv_out, tc_json
+from tc_source import SRV, TC, only_404, srv_out, tc_json
 from card_facts import bonus_attr, bonus_unit
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -41,8 +41,9 @@ UNIT_KEY = {'light_sound': 'ln', 'idol': 'mmj', 'street': 'vbs', 'theme_park': '
 def load(name):
     try:
         return tc_json(f'{TC}/{name}.json')
-    except Exception as e:   # 單一張表抓不到就當空表，不要整支掛掉
+    except Exception as e:   # 上游沒有這張表（404）就當空表；逾時、5xx 不算（only_404 會往外丟，保留舊檔）
         print(f'{name}.json 抓不到：{e}', file=sys.stderr)
+        only_404(e)
         return []
 
 

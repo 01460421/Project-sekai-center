@@ -10,12 +10,14 @@ export function pgTwpendMembers() {
   const EVT = { marathon: '馬拉松', cheerful_carnival: '歡樂嘉年華', world_bloom: 'World Link' };
   const UK = { light_sound: 'ln', idol: 'mmj', street: 'vbs', theme_park: 'wxs', school_refusal: 'n25', piapro: 'vs' };
   const DAY = 86400e3;
+  const NOSRC = ['', '#8b93ac'];   // 資料檔多了這裡不認得的來源代號：不標來源就好（以前讀 undefined[0]，整頁畫不出來）
   return {
     twpLoad() {
       if (this._twpP) return this._twpP;
       this.loadCards();   // 角色名（charName 讀卡片索引裡的角色表）
       this._twpP = import(scData('tw-pending.js'))
-        .then(m => { this._twp = m.TW_PENDING || null; this.setState({ twpV: (this.state.twpV || 0) + 1 }); })
+        .then(m => { if (!m.TW_PENDING) throw new Error('TW_PENDING missing');   // 檔案在但內容不對：以前 _twp 是 null 又不算錯，畫面永遠停在載入中
+          this._twp = m.TW_PENDING; this.setState({ twpV: (this.state.twpV || 0) + 1 }); })
         .catch(e => { this._twpP = null; this.setState({ twpErr: '資料載入失敗，重新整理再試一次' }); this.teleErr && this.teleErr('data tw-pending.js：' + ((e && e.message) || ''), 'dat'); });
       return this._twpP;
     },
@@ -35,7 +37,7 @@ export function pgTwpendMembers() {
       const hit = rows.filter(r => !q || (r.t + ' ' + r.sub).toLowerCase().includes(q) || String(r.id) === q);
       hit.sort((a, b) => a.tw - b.tw || a.jp - b.jp);
       const view = r => ({ id: r.id, t: r.t, sub: r.sub, img: r.img, tag: r.tag, wide: r.wide ? 'wide' : '', attrIc: r.attrIc || '', hasAttr: !!r.attrIc,
-        jpWhen: this.fmt('日服 {0}', this.ymd(r.jp, 1)), twWhen: this.ymd(r.tw, 1), left: left(r.tw), src: SRC[r.src][0], srcC: SRC[r.src][1], kid: r.k + ':' + r.id });
+        jpWhen: this.fmt('日服 {0}', this.ymd(r.jp, 1)), twWhen: this.ymd(r.tw, 1), left: left(r.tw), src: (SRC[r.src] || NOSRC)[0], srcC: (SRC[r.src] || NOSRC)[1], kid: r.k + ':' + r.id });
       const live = hit.filter(r => r.tw >= now - 30 * DAY), late = hit.filter(r => r.tw < now - 30 * DAY);
       /* 依預測的台服月份分組 */
       const groups = [];

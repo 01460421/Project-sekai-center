@@ -51,7 +51,10 @@ function pageState() {
     vw: innerWidth, vh: innerHeight, sw: (screen && screen.width) || 0, sh: (screen && screen.height) || 0, dpr: Math.round((devicePixelRatio || 1) * 100) / 100 };
   if (Object.keys(q).length) st.q = q;
   const l = langNow(); if (l) st.lang = l;
-  st.theme = root.classList.contains('dark') ? 'dark' : 'light';
+  /* 以前看的是 .dark，但站上的 class 是 theme-dark／theme-light（跟隨系統時兩個都沒有），結果暗色使用者一律回報成 light */
+  const tc = root.classList; let dk = tc.contains('theme-dark');
+  if (!dk && !tc.contains('theme-light')) { try { dk = matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) {} }
+  st.theme = dk ? 'dark' : 'light';
   try { const k = APP && APP.skinNow ? String(APP.skinNow() || '') : ''; if (/^[a-z0-9-]{1,16}$/.test(k)) st.skin = k; } catch (e) {}
   try { if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) st.pwa = true; } catch (e) {}
   return st;
@@ -410,6 +413,7 @@ async function send() {
   const body = { stars: F.stars, likes: F.likes.slice(), improves: F.improves.slice(), comment, page: pageNow(), lang: langNow(), ver: appVer(), plat: plat(), cid: cid() };
   const stk = el.querySelector('#rt-st'); if (stk && stk.checked) body.st = pageState();
   if (!body.cid) delete body.cid;
+  const me = el;   // 送出途中關掉又重開表單：舊請求的結果不能寫到新表單上
   try {
     const ctl = typeof AbortController === 'function' ? new AbortController() : null, to = setTimeout(() => { try { ctl && ctl.abort(); } catch (er) {} }, 20000);
     let r;
@@ -419,12 +423,16 @@ async function send() {
     let j = null; try { j = await r.json(); } catch (er) {}
     if (!r.ok || !j || !j.ok) throw Object.assign(new Error((j && j.message) || ''), { status: r.status, st: r.status, code: j && j.error });
     upd(o => { o.rated = Date.now(); o.until = Math.max(+o.until || 0, Date.now() + COOL); });
+    if (el !== me) return;
     hap('success');
     done(body.stars, comment);
   } catch (e) {
-    busy = false; if (!el) return;
+    if (el !== me) return;
+    busy = false;
     go.disabled = false; go.textContent = tr(T.send);
-    msg(await sendErr(e));
+    const why = await sendErr(e);
+    if (el !== me) return;
+    msg(why);
     hap('error');
   }
 }

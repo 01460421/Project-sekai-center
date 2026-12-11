@@ -1588,16 +1588,20 @@ function calcArt(){
   var maxSolutions=50;
   var maxMySekaiCount=mySekaiEP>0?Math.floor(gap/mySekaiEP):0;
 
-  /* DP for envy reachability */
+  /* DP for envy reachability：記「最少要幾場」（255＝湊不出來），不只記湊不湊得出來。
+     只記可否時，搜尋會把節點額度耗在根本到不了的餘額上（例如勾「Envy 0分 Only」、差額 2,626：
+     9 場就有解，卻在 7、8 場那兩輪把額度用光，顯示成「找不到精確組合」） */
   var dpLimit=Math.min(gap,200000);
   var envyReachable;
   try{envyReachable=new Uint8Array(dpLimit+1)}catch(e){dpLimit=50000;envyReachable=new Uint8Array(dpLimit+1)}
-  envyReachable[0]=1;
+  envyReachable.fill(255);
+  envyReachable[0]=0;
   for(var ei=0;ei<envyEps.length;ei++){
     var ev=envyEps[ei];
     if(ev>dpLimit)continue;
     for(var ss=ev;ss<=dpLimit;ss++){
-      if(envyReachable[ss-ev])envyReachable[ss]=1;
+      var pc=envyReachable[ss-ev]+1;
+      if(pc<envyReachable[ss])envyReachable[ss]=pc;
     }
   }
 
@@ -1612,10 +1616,10 @@ function calcArt(){
       continue;
     }
     if(remainder>dpLimit)continue;
-    if(!envyReachable[remainder])continue;
+    if(envyReachable[remainder]>20)continue;
 
     /* Find envy combinations for remainder using greedy */
-    var found=findEnvyCombos(remainder,envyEps,20,budget);
+    var found=findEnvyCombos(remainder,envyEps,20,budget,envyReachable);
     for(var fi=0;fi<found.length;fi++){
       solutions.push({ms:mc,envyList:found[fi]});
       if(solutions.length>=maxSolutions)break;
@@ -1668,8 +1672,9 @@ function calcArt(){
 /* 逐層加深：每一輪只收「剛好 mp 場」的組合。
    以前每輪都收「≤ mp 場」，同一個組合會在之後每一輪再被收一次（結果裡出現重複的方案）；
    也沒有上下界剪枝，餘額需要 5 場以上時前幾輪會把 600 種 EP 值的所有組合窮舉完才放棄，分頁直接卡死。
-   eps 由大到小排序：剩 left 場時最多湊到 eps[i]×left、最少 lo×left，湊不到就不用往下走。 */
-function findEnvyCombos(target,eps,maxPlays,budget){
+   eps 由大到小排序：剩 left 場時最多湊到 eps[i]×left、最少 lo×left，湊不到就不用往下走。
+   mn[x]＝湊出 x 最少要幾場（calcArt 的 DP）：剩下的場數不夠就剪掉，並直接從最少場數那一輪開始。 */
+function findEnvyCombos(target,eps,maxPlays,budget,mn){
   var results=[];
   var maxResults=5;
   if(!eps.length)return results;
@@ -1677,7 +1682,7 @@ function findEnvyCombos(target,eps,maxPlays,budget){
   var lo=eps[eps.length-1];
   function dfs(rem,combo,startIdx,left){
     if(left===0){if(rem===0)results.push(combo.slice());return}
-    if(rem<lo*left)return;
+    if(rem<lo*left||(mn&&mn[rem]>left))return;
     for(var i=startIdx;i<eps.length;i++){
       if(eps[i]>rem)continue;
       if(eps[i]*left<rem)break;
@@ -1688,7 +1693,7 @@ function findEnvyCombos(target,eps,maxPlays,budget){
       if(results.length>=maxResults||budget.n<0)return;
     }
   }
-  for(var mp=Math.max(1,Math.ceil(target/eps[0]));mp<=maxPlays&&results.length<maxResults&&budget.n>=0;mp++){
+  for(var mp=Math.max(1,mn?mn[target]:Math.ceil(target/eps[0]));mp<=maxPlays&&results.length<maxResults&&budget.n>=0;mp++){
     dfs(target,[],0,mp);
   }
   return results;

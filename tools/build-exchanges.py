@@ -17,7 +17,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from tc_source import TC, tc_json  # noqa: E402
+from tc_source import TC, only_404, tc_json  # noqa: E402
 from jp_master import get_jp  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -30,6 +30,7 @@ def table(name, key='id', val='name'):
         return {str(x[key]): x.get(val) or '' for x in tc_json(TC + '/' + name + '.json') if x.get(key) is not None}
     except Exception as e:
         print('讀不到 %s：%s' % (name, e), file=sys.stderr)
+        only_404(e)   # 逾時、5xx 不當成「沒有這張表」：否則名稱整批變成編號還照樣寫檔
         return {}
 
 
@@ -68,6 +69,7 @@ def main():
         src['mysekai_blueprint'] = {str(b['id']): fx.get(str(b.get('craftTargetId')), '') for b in tc_json(TC + '/mysekaiBlueprints.json') if b.get('mysekaiCraftType') == 'mysekai_fixture'}
     except Exception as e:
         print('藍圖名稱讀不到：%s' % e, file=sys.stderr)
+        only_404(e)
     names = {t: {i: src[t][i] for i in sorted(ids, key=lambda x: int(x) if x.isdigit() else 0) if src.get(t, {}).get(i)} for t, ids in used.items() if t in src}
 
     body = ('/* 由 tools/build-exchanges.py 產生，勿手改。兌換所總覽：台服的兌換所、價格與期間；獎勵內容取日服同編號的 resourceBox（兩服共用編號），名稱查台服。\n'

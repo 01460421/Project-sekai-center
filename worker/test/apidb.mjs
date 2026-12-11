@@ -76,6 +76,7 @@ console.log('推播端點：不能被別的帳號搶走');
   ok((await api(env, U('a'), '/api/push', sub('K2', 'A2'))).status === 200 && owner() === 'a', '本人可以更新');
   ok((await api(env, U('b'), '/api/push', sub('K2', 'A2'))).j.subs === 1 && owner() === 'b', '同一台瀏覽器換帳號（金鑰相同）：接手');
   ok(await addPushSub(DB, 'b', { endpoint: ep + '2' }) === true, '新端點回 true');
+  ok(await addPushSub(DB, 'a', { endpoint: ep + '2' }) === false && await addPushSub(DB, 'b', { endpoint: ep + '2' }) === true, '兩邊都沒帶金鑰：不算對得上，本人仍可更新');
 }
 
 console.log('其他');

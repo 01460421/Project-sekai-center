@@ -79,14 +79,18 @@ async function get(path) {
 }
 async function load(more) {
   if (!BOX || S.busy) return;
+  const keep = more ? null : [S.data, S.comments, S.more];
   S.busy = true; S.err = ''; if (!more) { S.data = null; S.comments = []; } render();
   try {
     const last = more && S.comments.length ? S.comments[S.comments.length - 1].id : 0;
     const j = await get('/rate/stats?limit=20' + (last ? '&before=' + last : ''));
-    if (!j || !j.d30) throw new Error('格式不對');
+    if (!j || !j.d30 || !j.d90 || !j.all) throw new Error('格式不對');   // render 會讀 d90.dist、all.avg：缺了要當成讀取失敗，不能讓畫面丟錯
     if (!more) S.data = j;
     S.comments = (more ? S.comments : []).concat(j.comments || []); S.more = !!j.more;
-  } catch (e) { S.err = (e && e.message) || '載入失敗'; }
+  } catch (e) {
+    S.err = (e && e.message) || '載入失敗';
+    if (keep && keep[0]) { S.data = keep[0]; S.comments = keep[1]; S.more = keep[2]; }   // 重新整理失敗：放回上一次的結果（以前整頁只剩一行錯誤訊息）
+  }
   S.busy = false; render();
 }
 
@@ -147,7 +151,7 @@ function render() {
   const keys = d.areas || Object.keys(d.likes || {});
   const platRows = Object.keys(d.plat || {}).sort((a, b) => d.plat[b] - d.plat[a]).map(k => `<span class="ra-tag">${esc(PLAT[k] || k)} ${d.plat[k]}</span>`).join('');
   BOX.innerHTML = head + `<div class="ra-tiles">${tile(T.d30, d.d30)}${tile(T.d90, d.d90)}${tile(T.all, d.all)}</div>
-    <div class="ra-sec">${T.dist}<small>${T.d90}</small></div>${bars([5, 4, 3, 2, 1].map(s => [fill('{0} 星', s), d.d90.dist[s - 1] || 0]), d.d90.n)}
+    <div class="ra-sec">${T.dist}<small>${T.d90}</small></div>${bars([5, 4, 3, 2, 1].map(s => [fill('{0} 星', s), (d.d90.dist || [])[s - 1] || 0]), d.d90.n)}
     <div class="ra-sec">${T.trend}<small>${esc(fill('最近 {0} 週', (d.weekly || []).length))}</small></div>${trend(d.weekly || [])}
     <div class="ra-two"><div><div class="ra-sec">${T.lk}<small>${T.multi}</small></div>${areaBars(d.likes || {}, keys)}</div>
       <div><div class="ra-sec">${T.im}<small>${T.multi}</small></div>${areaBars(d.improves || {}, keys)}</div></div>

@@ -214,7 +214,7 @@ export function pgAdminMembers() {
               }
               let ai = '';
               if (rv && rv.ai) {
-                const f = rv.ai.flags, on = [];
+                const f = rv.ai.flags || {}, on = [];   // 舊紀錄或 AI 回傳不完整時沒有 flags：以前讀 f.spam 丟錯，整個後台畫不出來
                 if (f.spam) on.push('廣告');
                 if (f.abusive) on.push('辱罵');
                 if (f.nonsense) on.push('亂填');
@@ -275,7 +275,7 @@ export function pgAdminMembers() {
                 return { q: q.q, a0: q.a[0] + ' ' + x[1] + '（' + p0 + '%）', a1: q.a[1] + ' ' + x[2] + '（' + (100 - p0) + '%）', w0: p0 + '%', fb: q.k === 'fb' ? '反饋' : '設定' }; }); })(),
             svNotes: ((s.admSurvey && s.admSurvey.notes) || []).map(n => ({ t: n.note, when: new Date(n.at).toLocaleString('zh-TW', { hour12: false }) })),
             svNone: !(s.admSurvey && s.admSurvey.n),
-            asrJobFails: ((s.admAsrJob && s.admAsrJob.fails) || []).map(x => ({ id: '#' + x.song, t: (/^yt\d+:/.test(x.key) ? '原版 ' : '遊戲版 ') + x.key.replace(/^\w+:/, '') + '：' + (x.err || '') })),
+            asrJobFails: ((s.admAsrJob && s.admAsrJob.fails) || []).map(x => ({ id: '#' + x.song, t: (/^yt\d+:/.test(x.key) ? '原版 ' : '遊戲版 ') + String(x.key || '').replace(/^\w+:/, '') + '：' + (x.err || '') })),
             secMsg: s.secMsg || '',
             secBusy: !!s.secBusy,
             /* 自動核准、還沒有人覆核過的帳號。它們在試用額度下(AI 次數被壓到很低),
@@ -323,19 +323,25 @@ export function pgAdminMembers() {
         })(),
         /* 訊息寫進 admMsg 而不是 aiErr —— aiErr 只渲染在站內助手頁,
            管理後台是另一段模板,按失敗會完全沒有反應。 */
+        /* 審核與入帳一次只送一筆（_admAct）：以前連點兩下會送兩次，第二次被後端擋下（409「不是待付款狀態」），
+           畫面上的「已入帳」就被「入帳失敗」蓋掉，看起來像沒成功。 */
         onApprove: async e => {
           const id = e.currentTarget.dataset.id;
+          if (this._admAct) return; this._admAct = true;
           this.setState({ admMsg: '處理中…' });
           try { await this.api('/admin/users/review', { method: 'POST', body: { id, status: 'approved' } });
                 this.setState({ admMsg: '已核准。' }); this.loadAdmin(); }
           catch (er) { this.setState({ admMsg: '核准失敗：' + (er.message || '') }); }
+          finally { this._admAct = false; }
         },
         onReject: async e => {
           const id = e.currentTarget.dataset.id;
+          if (this._admAct) return; this._admAct = true;
           this.setState({ admMsg: '處理中…' });
           try { await this.api('/admin/users/review', { method: 'POST', body: { id, status: 'rejected' } });
                 this.setState({ admMsg: '已拒絕。' }); this.loadAdmin(); }
           catch (er) { this.setState({ admMsg: '拒絕失敗：' + (er.message || '') }); }
+          finally { this._admAct = false; }
         },
         onDashTab: e => { const v = e.currentTarget.dataset.v; this.setState({ dashTab: v }); this.loadDash(v); },
         onDashReload: () => this.loadDash(this.state.dashTab),
@@ -394,11 +400,13 @@ export function pgAdminMembers() {
         onAiClear: () => this.loadAi().then(() => this.newChat()).catch(() => {}),
         onConfirmOrder: async e => {
           const id = e.currentTarget.dataset.id;
+          if (this._admAct) return; this._admAct = true;
           this.setState({ admMsg: '入帳中…' });
           try { const r = await this.api('/admin/credits/confirm', { method: 'POST', body: { id } });
                 this.setState({ admMsg: '已入帳 ' + ((r && r.order && r.order.points) || '') + ' 點。' });
                 this.loadAdmin(); }
           catch (er) { this.setState({ admMsg: '入帳失敗：' + (er.message || '') }); }
+          finally { this._admAct = false; }
         },
         onAiDual: () => this.loadAi().then(() => this.setAiDual(!this.state.aiDual)).catch(() => {}),
       };

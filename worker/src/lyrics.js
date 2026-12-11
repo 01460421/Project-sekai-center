@@ -412,13 +412,14 @@ export const capOf = (env, name, defs = CAP_DEF) => { const v = env[name]; if (v
 /* 今天「叫了 AI 但失敗」的次數（lyrics_ai_log 的 ok = 0）。以前上限只數成功存進去的列，失敗的永遠不算：
    拿一份 AI 一定做不好的內容（純音樂、回的行數對不上）反覆打，每次都花錢卻永遠碰不到上限。
    - 沒叫到 AI 的失敗（沒有音檔、影片不在清單）與排程自己跑的（ip = 'cron'）不算。
-   - ips 有給＝只算這個來源（新舊兩種雜湊都認）；沒給＝全站，這時不算上游直接拒絕的（*_http_*：沒計費，AI 服務中斷時才不會把全站當天的額度耗光）。
+   - 上游直接拒絕的（*_http_*：限流、過載，沒計費）也不算：AI 服務中斷時才不會把全站當天的額度耗光，也不會讓剛好在那段時間開了幾首歌的人被擋到隔天。
+   - ips 有給＝只算這個來源（新舊兩種雜湊都認）；沒給＝全站。
    紀錄表讀不到就當 0（跟以前一樣只數成功的）。 */
 export async function aiFails(env, kinds, since, ips) {
   try {
     await logSchema(env.DB);
     const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM lyrics_ai_log WHERE created_at >= ? AND ok = 0 AND ip <> 'cron' AND detail NOT IN ('no_audio', 'unknown_yt') AND kind IN (" + kinds.map(() => '?').join(',') + ')'
-      + (ips ? ' AND ip IN (?, ?)' : " AND detail NOT LIKE 'ai_http_%' AND detail NOT LIKE 'gemini_http_%'")).bind(since, ...kinds, ...(ips || [])).first();
+      + " AND detail NOT LIKE 'ai_http_%' AND detail NOT LIKE 'gemini_http_%'" + (ips ? ' AND ip IN (?, ?)' : '')).bind(since, ...kinds, ...(ips || [])).first();
     return (r && r.n) || 0;
   } catch (e) { return 0; }
 }

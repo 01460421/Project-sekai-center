@@ -262,7 +262,7 @@ html.kr-picking .m-dock,html.kr-picking .dock,html.kr-picking .hp-fab{display:no
 const pad = n => String(n).padStart(2, '0');
 const fmt = s => (s && isFinite(s)) ? Math.floor(s / 60) + ':' + pad(Math.floor(s % 60)) : '0:00';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-/* fetch 的逾時：以前這裡的請求都沒有期限，連線卡住就一直停在「…中」（修正面板的按鈕也跟著永遠不能按）。秒數照各端點實際要等多久給 */
+/* fetch 的逾時：以前這裡的請求都沒有期限，連線卡住就一直停在「…中」（修正面板的按鈕也跟著永遠不能按）。秒數要比 Worker 那邊一趟最久的時間長（抓音檔 30 秒＋Gemini 150 秒＋翻譯 110 秒），不然慢的時候會把快做完的請求砍掉 */
 const tmo = ms => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : {});
 /* 跟 worker/src/lyrics.js 的 lyricLines 同一套切行規則：翻譯用「原文那一行」對回來 */
 export function parseLyrics(rec) {
@@ -993,7 +993,7 @@ export function mountKaraoke(root, ctx) {
     const tok = ++alignTok, base = lyr.aligned ? fullLyr : lyr;
     status(tr('自動對齊中：AI 正在聽遊戲版…（第一次約 30～60 秒，之後大家共用）'));
     try {
-      const r = await fetch(ctx.api + '/lyrics/align?id=' + c.id + '&abn=' + encodeURIComponent(abn), tmo(150000));
+      const r = await fetch(ctx.api + '/lyrics/align?id=' + c.id + '&abn=' + encodeURIComponent(abn), tmo(210000));
       const d = (await r.json().catch(() => null)) || {};
       if (tok !== alignTok || closed || trId !== c.id || P !== G || !pref.aa) return;
       if (r.ok && Array.isArray(d.lines) && d.lines.length) {
@@ -1025,7 +1025,7 @@ export function mountKaraoke(root, ctx) {
     if (!src || !ctx.api) { renderLyrics(tr('LRCLIB 還沒有這首歌的歌詞。')); return; }
     renderLyrics(tr(again ? 'AI 辨識重試中…' : 'AI 正在聽歌辨識歌詞…（第一次約 1～3 分鐘，之後大家共用）'));
     let d = {}, r = null;
-    try { r = await fetch(ctx.api + '/lyrics/asr?v=5&' + src.q + (bust ? '&b=' + Date.now() : ''), tmo(240000)); d = (await r.json().catch(() => null)) || {}; } catch (e) { r = null; }
+    try { r = await fetch(ctx.api + '/lyrics/asr?v=5&' + src.q + (bust ? '&b=' + Date.now() : ''), tmo(300000)); d = (await r.json().catch(() => null)) || {}; } catch (e) { r = null; }
     if (tok !== asrTok || closed) return;
     if (r && r.ok && Array.isArray(d.lines) && d.lines.length) {
       const ls = d.lines.map(x => Object.assign({ t: +x.t, text: String(x.text) }, x.e ? { e: +x.e } : {}, Array.isArray(x.w) && x.w.length ? { w: x.w.map(p => [+p[0], String(p[1])]) } : {}));
@@ -1064,7 +1064,7 @@ export function mountKaraoke(root, ctx) {
       localStorage.setItem(FIXK, JSON.stringify(all));
     } catch (e) {}
   };
-  const fixApi = (path, body) => fetch(ctx.api + path, Object.assign(body ? { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { credentials: 'include' }, tmo(body && body.align ? 150000 : 30000)))
+  const fixApi = (path, body) => fetch(ctx.api + path, Object.assign(body ? { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { credentials: 'include' }, tmo(body && body.lines ? (body.align ? 300000 : 130000) : 30000)))
     .then(async r => { const d = (await r.json().catch(() => null)) || {}; if (!r.ok) throw Object.assign(new Error(d.error || ('HTTP ' + r.status)), { code: d.error, status: r.status }); return d; });
   const showFixed = (lines, map, key, msg) => {
     const ls = lines.map(x => Object.assign({ t: +x.t, text: String(x.text) }, x.e ? { e: +x.e } : {}, Array.isArray(x.w) && x.w.length ? { w: x.w } : {}));
@@ -1178,7 +1178,7 @@ export function mountKaraoke(root, ctx) {
     const id = trId;
     status(tr('翻譯與拼音準備中…（第一次約 20～40 秒）'));
     try {
-      const r = await fetch(ctx.api + '/lyrics/tr?id=' + id, tmo(90000));
+      const r = await fetch(ctx.api + '/lyrics/tr?id=' + id, tmo(130000));
       const d = (await r.json().catch(() => null)) || {};
       if (id !== trId || closed) return;
       if (r.ok && d.map) { trMap = d.map; status(''); renderLyrics(); return; }

@@ -857,7 +857,7 @@
   );
   var NOT_INLINE_SELECTOR = ":not(" + [...INLINE_TEXT_TAGS].join(",") + ")";
   // 安全：遠端資料進到網址屬性時 React 18 不擋 javascript:（比對同 React 19），這裡換成不做事的 javascript:void 0
-  var URL_ATTRS = new Set(["href", "xlink:href", "xlinkHref", "src", "action", "formAction"]);
+  var URL_ATTRS = new Set(["href", "xlink:href", "xlinkHref", "src", "action", "formaction", "formAction"]);
   var SCRIPT_URL_RE = /^[\u0000-\u001F ]*j[\r\n\t]*a[\r\n\t]*v[\r\n\t]*a[\r\n\t]*s[\r\n\t]*c[\r\n\t]*r[\r\n\t]*i[\r\n\t]*p[\r\n\t]*t[\r\n\t]*:/i;
   function walkElement(el, host) {
     const realTag = RAW_UNWRAP[el.localName] || el.localName;

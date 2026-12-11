@@ -140,8 +140,11 @@ class Recorder:
                 old = json.loads(self.meta_p.read_text())
                 self.meta['users'] = old.get('users', [])
                 self.meta['gaps'] = old.get('gaps', [])
-            except Exception:
-                pass
+            except Exception as e:
+                # 以前讀不出來就從空的索引表重來：jsonl 裡既有的每一行存的是舊索引，
+                # 新表一寫回去，整期紀錄的玩家全部對錯人（而且救不回來）。已有紀錄時寧可中止。
+                if self.jsonl.exists() and self.jsonl.stat().st_size:
+                    raise SystemExit(f'{self.meta_p.name} 無法解析（{e}），中止以免玩家索引錯位')
         self.uidx = {u: i for i, u in enumerate(self.meta['users'])}
         self.pending = []
         self.prev = {}
@@ -155,9 +158,10 @@ class Recorder:
         rows = d['player_top_100_rankings'][:TOP_N]
         now = time.time()
         # 中斷過久：這段期間的增量會是多局合併，記成缺口讓前端標示，不假裝完整
-        if self.last_ok and now - self.last_ok > INTERVAL * GAP_FACTOR:
-            self.meta['gaps'].append([self.rel(self.last_ok * 1000), self.rel(now * 1000)])
-        cur, t = {}, self.rel(now * 1000)
+        gap = self.last_ok and now - self.last_ok > INTERVAL * GAP_FACTOR
+        # 這一輪的新局先放 new，整輪都讀得過才併進 pending：以前中途某一列缺欄位丟例外時，
+        # 前面幾列已經記進 pending、但 prev 沒更新，下一輪同一段增量又算一次（重複計分）。
+        cur, t, new = {}, self.rel(now * 1000), []
         for r in rows:
             uid = r['last_player_info']['profile']['id']
             cur[uid] = r['score']
@@ -167,7 +171,10 @@ class Recorder:
             old = self.prev.get(uid)
             # 第一輪、或玩家剛進榜：沒有基準值，不能當成一局
             if old is not None and r['score'] != old:
-                self.pending.append([self.uidx[uid], t, r['score'] - old, r['rank']])
+                new.append([self.uidx[uid], t, r['score'] - old, r['rank']])
+        if gap:     # 同樣等整輪讀得過才記，否則上面那種中途例外每重試一次就多記一段重疊的缺口
+            self.meta['gaps'].append([self.rel(self.last_ok * 1000), t])
+        self.pending += new
         self.prev = cur
         self.last_ok = now
         return len(rows)
@@ -190,7 +197,10 @@ class Recorder:
         self.meta['updatedAt'] = int(time.time() * 1000)
         self.meta['topN'] = TOP_N
         self.meta['interval'] = INTERVAL
-        self.meta_p.write_text(json.dumps(self.meta, ensure_ascii=False, separators=(',', ':')))
+        # 先寫暫存檔再 rename：job 被砍在寫到一半時不會留下截斷的 meta（玩家索引表壞掉整期就對不回去）
+        tmp = self.meta_p.with_suffix('.json.tmp')
+        tmp.write_text(json.dumps(self.meta, ensure_ascii=False, separators=(',', ':')))
+        os.replace(tmp, self.meta_p)
 
     def _write_index(self):
         idx = []

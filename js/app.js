@@ -6238,7 +6238,9 @@ class Component extends DCLogic {
       let last = '';
       for (const u of urls) {
         // .asset 的 content-type 是 octet-stream，自己 parse，不靠 r.json()
-        try { const r = await fetch(u); if (r.ok) { const t = await r.text(); try { const j = JSON.parse(t); rd.got = u; return j; } catch (e) { last = '劇本格式非預期'; continue; } } last = 'HTTP ' + r.status; } catch (e) { last = (e && e.message) || '抓取失敗'; }
+        // 加逾時：素材站卡住不回時以前整頁一直停在載入中，也輪不到下一個來源。內容不是物件（null、字串）也當格式不對，換下一個來源
+        try { const r = await this.fetchT(u, {}, 15000); if (r.ok) { const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {} if (!j || typeof j !== 'object') { last = '劇本格式非預期'; continue; } rd.got = u; return j; } last = 'HTTP ' + r.status; }
+        catch (e) { last = e && /Timeout|Abort/.test(e.name || '') ? '連線逾時' : (e && e.message) || '抓取失敗'; }
       }
       throw new Error(last || '找不到劇本');
     };
@@ -6357,14 +6359,17 @@ class Component extends DCLogic {
   olvOn() { const s = this.state, w = !!(s.olv || /[+＋]/.test((s.sq || '') + s.slv0 + s.slv1)); if (w && !this._olv) this.olvMod(); return w && !!this._olv; }
   /* B30 定數表（data/b30-consts.js 是 window 全域腳本，不是 module）：歌曲詳情各難度顯示定數 */
   loadConsts() {
-    if (this.state.consts || this._constsP) return;
-    this._constsP = fetch(scData('b30-consts.js')).then(r => r.text()).then(txt => {
+    /* 以前失敗就把 consts 設成 {}（上面的判斷當成載好了），而且沒看 r.ok：一次斷線或 404 頁之後，定數與中文譯名整個工作階段都不會再載。
+       現在失敗不寫 state（不觸發重畫），30 秒後才允許再試：歌曲詳情的 render 路徑也會呼叫這裡，不能每次重畫都重抓 */
+    if (this.state.consts || this._constsP || Date.now() - (this._constsBad || 0) < 30000) return;
+    this._constsP = this.fetchT(scData('b30-consts.js'), {}, 20000).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(txt => {
       const m = /B30_CONSTS\s*=\s*(\{[\s\S]*\})\s*;?\s*$/.exec(txt.trim()); const o = m ? JSON.parse(m[1]) : null; const map = {};
+      if (!o || !Array.isArray(o.charts)) throw new Error('format');
       // 順便記下：推估的定數（e=1，同 B30 的「推估」標籤）、中文譯名（tc，已轉繁體；歌曲清單切「中文譯名」時用）、資料來源
       const est = {}, tc = {};
-      ((o && o.charts) || []).forEach(c => { map[c.id + ':' + c.d] = c.c; if (c.e) est[c.id + ':' + c.d] = 1; if (c.tc) tc[c.id] = c.tc; });
-      this.setState({ consts: map, constsMeta: { est, tc, src: (o && o.source) || '' } });
-    }).catch(() => this.setState({ consts: {}, constsMeta: { est: {}, tc: {}, src: '' } }));
+      o.charts.forEach(c => { if (!c) return; map[c.id + ':' + c.d] = c.c; if (c.e) est[c.id + ':' + c.d] = 1; if (c.tc) tc[c.id] = c.tc; });
+      this.setState({ consts: map, constsMeta: { est, tc, src: o.source || '' } });
+    }).catch(() => { this._constsP = null; this._constsBad = Date.now(); });
   }
   calOn(label) { return !(this.state.calOff || {})[label]; }
   /* 指定時窗的實測時速：拿離「現在－N 小時」最近的快照當基準；跨距不到六成就不算 */
@@ -6410,17 +6415,25 @@ class Component extends DCLogic {
     }
   }
   async hkLoadCfg() {
-    if (this.state.hkCfg) return this.state.hkCfg;
-    try {
-      const r = await fetch(this.GAMES_API + '/haruki/config');
-      const c = r.ok ? await r.json() : null;
-      const cfg = { base: (c && c.oauth && c.oauth.base) || 'https://toolbox-api-direct.haruki.seiunx.com', clientId: (c && c.oauth && c.oauth.clientId) || '', scopes: (c && c.oauth && c.oauth.scopes) || ['offline_access', 'game-data:read'], apiToken: !!(c && c.api && c.api.token) };
+    /* 以前 Worker 一時連不上（或回 5xx）就把「沒有 client」的空設定存成 hkCfg，整個工作階段都顯示「站方還沒拿到 OAuth client」、
+       換 token 也一律失敗。現在失敗的設定帶 fail 時間，30 秒後下一次呼叫會重抓；同時間的呼叫共用同一個請求；加逾時 */
+    const c0 = this.state.hkCfg;
+    if (c0 && !(c0.fail && Date.now() - c0.fail > 30000)) return c0;
+    if (this._hkCfgP) return this._hkCfgP;
+    return (this._hkCfgP = (async () => {
+      let cfg;
+      try {
+        const r = await this.fetchT(this.GAMES_API + '/haruki/config', {}, 10000);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const c = await r.json();
+        cfg = { base: (c && c.oauth && c.oauth.base) || 'https://toolbox-api-direct.haruki.seiunx.com', clientId: (c && c.oauth && c.oauth.clientId) || '', scopes: (c && c.oauth && Array.isArray(c.oauth.scopes) && c.oauth.scopes) || ['offline_access', 'game-data:read'], apiToken: !!(c && c.api && c.api.token) };
+      } catch (e) { cfg = { base: '', clientId: '', scopes: [], fail: Date.now() }; }
       this.setState({ hkCfg: cfg }); return cfg;
-    } catch (e) { const cfg = { base: '', clientId: '', scopes: [] }; this.setState({ hkCfg: cfg }); return cfg; }
+    })().finally(() => { this._hkCfgP = null; }));
   }
   async hkStart() {
     const cfg = await this.hkLoadCfg();
-    if (!cfg.clientId) { this.setState({ hkMsg: '站方還沒拿到 Haruki 的 OAuth client，暫時不能連結。' }); return; }
+    if (!cfg.clientId) { this.setState({ hkMsg: cfg.fail ? '連不上站方伺服器，請稍後再試。' : '站方還沒拿到 Haruki 的 OAuth client，暫時不能連結。' }); return; }
     const state = this.hkRand(24), verifier = this.hkRand(32);
     const dig = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
     try { sessionStorage.setItem(this.HK_PEND_KEY, JSON.stringify({ state, verifier, at: Date.now() })); } catch (e) {}
@@ -6438,7 +6451,8 @@ class Component extends DCLogic {
   }
   async hkTokenReq(body) {
     const cfg = await this.hkLoadCfg();
-    const r = await fetch(this.GAMES_API + '/haruki/oauth/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(Object.assign({ client_id: cfg.clientId }, body)).toString() });
+    // 以下 Haruki 相關的請求都加逾時：連線卡住不回時 hkBusy／hkGrantBusy 以前永遠是 true，按鈕整個工作階段都按不了
+    const r = await this.fetchT(this.GAMES_API + '/haruki/oauth/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(Object.assign({ client_id: cfg.clientId }, body)).toString() }, 20000);
     let p = null; try { p = await r.json(); } catch (e) {}
     if (!r.ok) { const err = new Error((p && (p.error_description || p.message)) || ('HTTP ' + r.status)); err.code = p && p.error; throw err; }
     return p || {};
@@ -6461,21 +6475,24 @@ class Component extends DCLogic {
     if (!t || (!t.access && !t.refresh)) throw new Error('還沒連結 Haruki');
     if (!force && t.access && (!t.exp || Date.now() < t.exp - 30000)) return t.access;
     if (!t.refresh) { this.hkForget(); throw new Error('授權過期，請重新連結'); }
-    try { return this.hkSaveTok(await this.hkTokenReq({ grant_type: 'refresh_token', refresh_token: t.refresh }), t).access; }
-    catch (e) { if (e.code === 'invalid_grant' || e.code === 'invalid_token') this.hkForget(); throw e; }
+    /* 同時間只換一次：匯入與「機器人讀取狀態」常一起跑，以前各自拿同一個 refresh token 去換，
+       對方換發後舊的作廢，慢的那個收到 invalid_grant 就把剛換好的連結整個清掉 */
+    return this._hkRefP || (this._hkRefP = this.hkTokenReq({ grant_type: 'refresh_token', refresh_token: t.refresh })
+      .then(p => this.hkSaveTok(p, t).access, e => { if (e.code === 'invalid_grant' || e.code === 'invalid_token') this.hkForget(); throw e; })
+      .finally(() => { this._hkRefP = null; }));
   }
-  async hkGet(path) {
-    const cfg = await this.hkLoadCfg();
-    const go = async tok => fetch(this.GAMES_API + '/haruki/oauth/' + path.replace(/^\/api\/oauth2\//, ''), { headers: { Authorization: 'Bearer ' + tok } });
+  async hkGet(path, big) {
+    const go = async tok => this.fetchT(this.GAMES_API + '/haruki/oauth/' + path.replace(/^\/api\/oauth2\//, ''), { headers: { Authorization: 'Bearer ' + tok } }, 45000);   // suite 常有好幾 MB，逾時放寬
     let r = await go(await this.hkAccess());
     if (r.status === 401 && this.state.hkTok && this.state.hkTok.refresh) r = await go(await this.hkAccess(true));
-    let p = null; try { p = await r.json(); } catch (e) {}
+    // big：16 位以上的數字（玩家 ID）先包成字串再 parse，不然 JSON.parse 會丟精度（綁定清單用）
+    let p = null; try { p = big ? JSON.parse((await r.text()).replace(/("(?:[^"\\]|\\.)*")\s*:\s*(\d{16,})(?=\s*[,}\]])/g, '$1:"$2"')) : await r.json(); } catch (e) {}
     if (!r.ok) throw new Error((p && (p.error_description || p.message)) || ('HTTP ' + r.status));
     return p && p.updatedData !== undefined ? p.updatedData : p;
   }
   /* 工具箱公開 API（玩家在工具箱把帳號設成「允許公開 API」就不必登入）：經 Worker 轉送，404＝沒上傳或沒公開 */
   async hkPublic(kind, uid, srv) {
-    const r = await fetch(this.GAMES_API + '/haruki/public/' + (srv === 'jp' ? 'jp' : 'tw') + '/' + kind + '/' + uid);
+    const r = await this.fetchT(this.GAMES_API + '/haruki/public/' + (srv === 'jp' ? 'jp' : 'tw') + '/' + kind + '/' + encodeURIComponent(uid), {}, 45000);
     let p = null; try { p = await r.json(); } catch (e) {}
     if (!r.ok) { const err = new Error(r.status === 404 ? 'not_public' : ((p && (p.message || p.error)) || ('HTTP ' + r.status))); err.status = r.status; throw err; }
     return p && p.updatedData !== undefined ? p.updatedData : p;
@@ -6487,7 +6504,7 @@ class Component extends DCLogic {
     const t = this.state.hkTok || {};
     if (/\bbindings:read\b/.test(t.scope || '')) {
       try {
-        const list = await this.hkGet('/api/oauth2/user/bindings');
+        const list = await this.hkGet('/api/oauth2/user/bindings', true);
         // 工具箱只讓「已驗證」的綁定讀遊戲資料（對方文件 §7.3）：已驗證的排前面
         const tw = (Array.isArray(list) ? list : []).filter(b => String(b.server || b.region || '').toLowerCase() === this.SRV)
           .sort((x, y) => (y.verified ? 1 : 0) - (x.verified ? 1 : 0)).map(b => String(b.userId || b.user_id || b.gameUserId || '')).filter(Boolean);
@@ -6559,6 +6576,8 @@ class Component extends DCLogic {
     this.setState({ hkBusy: true, hkMsg: '向 Haruki 讀取' + sv + ' ' + uid + ' 的遊戲資料…' });
     try {
       const suite = this.hkNormalize(pub ? await this.hkPublic('suite', uid, this.SRV) : await this.hkGet('/api/oauth2/game-data/' + this.SRV + '/suite/' + uid), uid);
+      // 回 200 但內容不是物件（空的、被中途的頁面取代）：以前日服丟出看不懂的 TypeError，台服則照樣「匯入完成」並把收集率清成 0 張
+      if (!suite || typeof suite !== 'object' || Array.isArray(suite)) throw new Error('Haruki 回傳的資料格式非預期');
       let mys = null, bpMap = null;
       if (jp) {
         /* 日服：整份只給 Haruki 專區用（另存一格，不蓋台服那份）。收集率、專精、B30、豆森與 Player ID 都是台服的紀錄，不動。 */
@@ -6578,8 +6597,11 @@ class Component extends DCLogic {
       // 0. 整份留一份給 Haruki 專區與其他頁帶入用（存失敗不影響下面的匯入）
       await this.hkSuitePut(uid, suite, mys, r.name, r.rank).catch(() => {});
       // 1. 收集率：遊戲裡有的就是全部，直接取代；舊的留一份，按「還原」可退回
-      try { localStorage.setItem('sekai-cards-own-prev', localStorage.getItem(this.CARD_KEY) || ''); } catch (e) {}
-      this._own = new Set(r.own); this.ownSave();
+      // 一張卡都沒有＝這份資料沒帶 userCards（Haruki 只回管理員允許的鍵），不是「玩家沒有卡」：不動原本的勾選
+      if (r.own.length) {
+        try { localStorage.setItem('sekai-cards-own-prev', localStorage.getItem(this.CARD_KEY) || ''); } catch (e) {}
+        this._own = new Set(r.own); this.ownSave();
+      }
       // 2. 專精／技能等級：以遊戲為準覆寫這些卡
       const lv = this.lvAll(); Object.keys(r.lv).forEach(k => { lv[k] = r.lv[k]; }); this.lvSave();
       // 3. B30：只往上升（FC→AP），不把手動標過的降下來
@@ -6626,7 +6648,7 @@ class Component extends DCLogic {
     return b;
   }
   async hkGrantReq(method, path, body) {
-    const go = async tok => fetch(this.GAMES_API + path, { method, headers: Object.assign({ Authorization: 'Bearer ' + tok }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
+    const go = async tok => this.fetchT(this.GAMES_API + path, { method, headers: Object.assign({ Authorization: 'Bearer ' + tok }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined }, 20000);
     let r = await go(await this.hkAccess());
     if (r.status === 401 && this.state.hkTok && this.state.hkTok.refresh) r = await go(await this.hkAccess(true));
     let p = null; try { p = await r.json(); } catch (e) {}
@@ -6663,7 +6685,10 @@ class Component extends DCLogic {
     const g = this.state.hkGrant;
     if (!g || !g.granted || !g.uid) return;
     this.setState({ hkGrantBusy: true });
-    try { await this.hkGrantReq('DELETE', '/haruki/grant/' + g.uid); } catch (e) {}
+    // 以前不管 Worker 有沒有收到都寫「已撤銷」：斷線或 5xx 時機器人其實還讀得到。沒成功就照實說並留著狀態（404＝本來就沒有，算成功）；解除連結時（quiet）照舊
+    let bad = '';
+    try { const r = await this.hkGrantReq('DELETE', '/haruki/grant/' + g.uid); if (!r.ok && r.status !== 404) bad = r.p.error_description || r.p.error || ('HTTP ' + r.status); } catch (e) { bad = (e && e.message) || String(e); }
+    if (bad && !quiet) { this.setState({ hkGrantBusy: false, hkMsg: '撤銷失敗：' + bad + '，請稍後再試。' }); return; }
     this.setState({ hkGrant: { granted: false, uid: g.uid }, hkGrantBusy: false, hkMsg: quiet ? this.state.hkMsg : '已撤銷，菜根機器人不再能讀取你的 Haruki 存檔。' });
   }
   hkForget() { try { localStorage.removeItem(this.HK_TOK_KEY); } catch (e) {} this.setState({ hkTok: null, hkGrant: null }); }
@@ -6700,7 +6725,7 @@ class Component extends DCLogic {
   async hkDisconnect() {
     const t = this.state.hkTok, cfg = this.state.hkCfg;
     if (this.state.hkGrant && this.state.hkGrant.granted) { try { await this.hkGrantRevoke(true); } catch (e) {} }
-    if (t && cfg && cfg.clientId) { try { await fetch(this.GAMES_API + '/haruki/oauth/revoke', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token: t.refresh || t.access, token_type_hint: t.refresh ? 'refresh_token' : 'access_token', client_id: cfg.clientId }).toString() }); } catch (e) {} }
+    if (t && cfg && cfg.clientId) { try { await this.fetchT(this.GAMES_API + '/haruki/oauth/revoke', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token: t.refresh || t.access, token_type_hint: t.refresh ? 'refresh_token' : 'access_token', client_id: cfg.clientId }).toString() }, 15000); } catch (e) {} }
     this.hkForget(); this.setState({ hkMsg: '已解除連結；匯入過的資料留在這台裝置上。' });
   }
   hkUndoCards() {
@@ -6973,7 +6998,7 @@ class Component extends DCLogic {
   async luTrackLoad(id) {
     this.setState({ luTrLoad: true, luTr: null, luTrErr: '', luTrErrCode: '' });
     try {
-      const r = await fetch(this.GAMES_API + '/haruki/' + (this.SRV === 'jp' ? 'jp/' : '') + 'event/live/user/' + encodeURIComponent(id), { headers: { Accept: 'application/json' } });
+      const r = await this.fetchT(this.GAMES_API + '/haruki/' + (this.SRV === 'jp' ? 'jp/' : '') + 'event/live/user/' + encodeURIComponent(id), { headers: { Accept: 'application/json' } }, 12000);   // 加逾時：連線卡住時以前一直停在載入中
       let d = null; try { d = JSON.parse((await r.text()).replace(/("(?:[^"\\]|\\.)*")\s*:\s*(\d{16,})(?=\s*[,}\]])/g, '$1:"$2"')); } catch (e) {}
       if (this.state.luTrId !== id) return;
       if (r.status === 404 && d && d.error === 'not_tracked') { this.setState({ luTrLoad: false, luTr: { tracked: false, ev: d } }); return; }
@@ -7013,7 +7038,7 @@ class Component extends DCLogic {
     Object.assign(out, {
       luTr: { ev: evName, rank: cur.rank ? '#' + this.n(cur.rank) : '—', score: this.n(cur.score), name: ud.name || '', word: ud.profileWord || '',
         card: (() => { const c = (s.rateCards || []).find(x => x[0] === +ud.cardId); return c ? this.cardImg(c[8], c[2]) : ''; })(),
-        gap: nx && nx.score != null && cur.score != null ? '距離上一名（#' + nx.rank + (nu.name ? ' ' + nu.name : '') + '）還差 ' + this.n(nx.score - cur.score) : '已經是第 1 名',
+        gap: nx && nx.score != null && cur.score != null ? '距離上一名（#' + nx.rank + (nu.name ? ' ' + nu.name : '') + '）還差 ' + this.n(nx.score - cur.score) : +cur.rank === 1 ? '已經是第 1 名' : '',   // 追蹤器沒給上一名（d.next）不等於第 1 名：以前第 500 名也寫「已經是第 1 名」
         h1: h1.length + ' 場 · +' + this.n(sum(h1)), h1avg: h1.length ? '平均每場 ' + this.n(sum(h1) / h1.length) : '近一小時沒有打',
         h24: h24.length + ' 場 · +' + this.n(sum(h24)), lastGame: games.length ? ago(games[games.length - 1][0]) + '（+' + this.n(games[games.length - 1][1]) + '）' : '還沒有紀錄',
         upd: last ? '追蹤器資料 ' + ago(last) : '',
@@ -7197,7 +7222,15 @@ class Component extends DCLogic {
     const cards = this.gsCards(), rarOf = {}; cards.forEach(c => { rarOf[c[0]] = c[2]; });
     const byRar = {};
     (g.gachaDetails || []).forEach(d => { const r = rarOf[d.cardId]; if (!r) return; const grp = byRar[r] = byRar[r] || { items: [], total: 0 }; const w = d.weight || 1; grp.total += w; grp.items.push({ id: d.cardId, w, acc: grp.total }); });
-    const rates = (g.gachaCardRarityRates || []).filter(r => r.rate > 0).map(r => ({ r: this.GS_RART[r.cardRarityType] || 0, rate: r.rate }));
+    /* 同一稀有度有好幾列（夢幻選秀的 categorized_wish、WL 支援池的 rate_choice_*）就加總成一列，跟日服建置檔同一套：
+       以前台服各自一列，機率表出現兩列 ★4、兩列統計共用同一個抽數，頁面拿第一列當 ★4 機率也只拿到一部分。
+       保底格專用的機率列（lotteryType 帶 guarantee）不是一般抽的機率，不能併進同一張表 */
+    const rates = [];
+    (g.gachaCardRarityRates || []).forEach(x => {
+      if (!(x.rate > 0) || /guarante/i.test(x.lotteryType || '')) return;
+      const r = this.GS_RART[x.cardRarityType] || 0, h = rates.find(y => y.r === r);
+      if (h) h.rate = Math.round((h.rate + +x.rate) * 1e6) / 1e6; else rates.push({ r, rate: +x.rate });
+    });
     const pick = new Set((g.gachaPickups || []).map(p => p.cardId));
     const std = cards.filter(c => c[4] === 0 && c[2] === 4).map(c => c[0]);   // 常駐 ★4：招募點數 50 點保底從這裡發
     this._gs = { gid: g.id, cardsN: cards.length, byRar, rates, pick, std, hist: [], spent: 0, pulls: 0, got: {}, tally: {}, pkHits: 0, since4: 0, gaps: [], bpt: 0, bptGot: [], spinN: 0 };
@@ -7371,12 +7404,13 @@ class Component extends DCLogic {
     }
     if (now > d.start && now < d.end) { const x = X(now); ctx.strokeStyle = '#e0533a'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(x, padT - 10); ctx.lineTo(x, H); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#e0533a'; ctx.font = 'bold 10px system-ui, -apple-system, sans-serif'; ctx.fillText('今天', x, padT - 28); }
     let y = padT;
+    const tc = {};   // 卡池類型的顏色一次重畫只查一次：以前每一條都 getComputedStyle，而這裡每次 setState（滑過換說明）都會重畫
     rows.forEach(r => {
       const rh = r.lanes.length * laneH;
       ctx.font = '10.5px system-ui, -apple-system, sans-serif'; ctx.textAlign = 'left';
       r.lanes.forEach((lane, li) => lane.forEach((g, gi) => {
         const x1 = Math.max(padL, X(g.s)), x2 = Math.min(W - padR, X(g.e)), w = Math.max(12, x2 - x1), yy = y + li * laneH, bh = laneH - 7;
-        const color = g.kind === 'gacha' ? this.dvToneColor(g.t) : (this.DV_EV_TYPES[g.t] || ['', r.color])[1];
+        const color = g.kind === 'gacha' ? (tc[g.t] || (tc[g.t] = this.dvToneColor(g.t))) : (this.DV_EV_TYPES[g.t] || ['', r.color])[1];
         const hot = this.state.dvTip && this.state.dvTip.key === (g.kind + ':' + (g.gid || g.id));
         // 已結束：實色＋斜線紋（以前降透明度，白字對比不足）
         ctx.fillStyle = color; rr(x1, yy, w, bh, 5); ctx.fill();
@@ -7478,7 +7512,8 @@ class Component extends DCLogic {
      台服模式也看得到（活動家族的分頁籤）；切到日服時首頁就是這一頁。 */
   loadJpNow() {
     if (!this._jnP) {
-      this._jnP = import(scData('jp-now.js')).then(m => { this.setState({ jpNow: m.JP_NOW || null, jnErr: m.JP_NOW ? '' : '日服現況資料是空的' }); return m.JP_NOW; })
+      // 資料是空的也要放掉 _jnP：「重試」會先清掉 jnErr，這裡不重跑的話就一直停在載入中
+      this._jnP = import(scData('jp-now.js')).then(m => { if (!m.JP_NOW) this._jnP = null; this.setState({ jpNow: m.JP_NOW || null, jnErr: m.JP_NOW ? '' : '日服現況資料是空的' }); return m.JP_NOW; })
         .catch(() => { this._jnP = null; this.setState({ jnErr: '日服現況資料載入失敗，點此重試' }); return null; });
     }
     this.loadCards();
@@ -7490,15 +7525,18 @@ class Component extends DCLogic {
   async jnLoadLive() {
     if (this._jnBusy) return;
     this._jnBusy = true;
-    const get = k => fetch(this.GAMES_API + '/haruki/jp/event/live/' + k, { headers: { Accept: 'application/json' } })
+    // 加 15 秒逾時：以前連線卡住不回時 _jnBusy 永遠放不掉，之後每 2 分鐘的重抓與「重試」鈕都被擋在上面那行
+    const get = k => this.fetchT(this.GAMES_API + '/haruki/jp/event/live/' + k, { headers: { Accept: 'application/json' } }, 15000)
       .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
       .then(t => JSON.parse(t.replace(/("(?:[^"\\]|\\.)*")\s*:\s*(\d{16,})(?=\s*[,}\]])/g, '$1:"$2"')));
     try {
       const [t, b] = await Promise.allSettled([get('top100'), get('border')]);
       const top = t.status === 'fulfilled' ? t.value : null, brd = b.status === 'fulfilled' ? b.value : null;
-      this.setState({ jnLive: top, jnBrd: brd ? this.t100Merge(brd, top) : this.bordersFromTop(top), jnLiveErr: (top || brd) ? '' : '日服即時榜線暫時拿不到', jnLiveAt: Date.now() });
+      // 兩個都沒拿到：留著上一次的榜線只標錯誤（以前整塊清空，還把「更新於」寫成現在）
+      if (!top && !brd) this.setState({ jnLiveErr: '日服即時榜線暫時拿不到' });
+      else this.setState({ jnLive: top, jnBrd: brd ? this.t100Merge(brd, top) : this.bordersFromTop(top), jnLiveErr: '', jnLiveAt: Date.now() });
     } catch (e) { this.setState({ jnLiveErr: '日服即時榜線暫時拿不到' }); }
-    this._jnBusy = false;
+    finally { this._jnBusy = false; }
   }
   /* 頁首的「伺服器・語言」切換器，以及日服模式下只有台服資料的頁面頂端提示 */
   srvVals(s) {
@@ -7581,7 +7619,7 @@ class Component extends DCLogic {
     out.jnNoTop = !out.jnTop.length && !!(s.jnLiveErr || s.jnLiveAt);   // 抓過了卻沒有前十：給重試鈕，不留空卡
     out.jnGridHold = (!out.jnHasLive && !s.jnLiveErr) ? 'hold' : '';   // 日服榜線還在路上：先撐住兩張卡的高度，到了不會把下面推走
     out.jnLiveErr = s.jnLiveErr || '';
-    out.jnLiveAt = s.jnLiveAt ? '更新於 ' + fdt(s.jnLiveAt).split(' ')[1] + ' · 每 2 分鐘重抓（追蹤器約 10～20 秒更新一次）' : '讀取中…';
+    out.jnLiveAt = s.jnLiveAt ? '更新於 ' + fdt(s.jnLiveAt).split(' ')[1] + ' · 每 2 分鐘重抓（追蹤器約 10～20 秒更新一次）' : s.jnLiveErr ? '' : '讀取中…';   // 第一次就失敗：下面已有重試鈕，不再寫「讀取中」
     /* 卡池：開放中與即將開放（常駐池建置時已排除） */
     const gaRow = g => ({ id: g[0], name: g[1], type: GTN[g[2]] || g[2], logo: this.ASSET + '/gacha/' + g[5] + '/logo/logo.webp',
       when: fdt(g[3]) + '（' + jst(g[3]) + '）～' + fdt(g[4]) + '（' + jst(g[4]) + '）', left: g[3] > now ? left(g[3] - now) + '後開放' : '剩 ' + left(g[4] - now),
@@ -7718,7 +7756,7 @@ class Component extends DCLogic {
     if (tab === 'back') {
       const bl = (D.evBack || []).filter(r => !s.schedMiss || !r[8] || r[9]), lim = 60 + more * 60;
       out.sdBack = bl.slice(0, lim).map(r => ({ no: '第 ' + r[0] + ' 期', n: r[1], t: EVN[r[2]] || '', jp: fj(r[3]), pred: fdt(r[5]), act: fdt(r[4]), rule: RULEN[r[6]] || r[6], res: r[8] ? '命中' : '偏差 ' + sg(r[7]) + ' 小時', rc: r[8] ? 'var(--ok)' : 'var(--bad)', len: r[9] ? '長度差 ' + sg(r[9]) + ' 小時' : '', future: r[4] > now ? '（官方已排，尚未開始）' : '' }));
-      out.sdBackMore = bl.length > lim; out.sdBackMoreN = bl.length - lim; out.sdMissBtn = '只看偏差'; out.sdMissMark = s.schedMiss ? ' ✓' : ''; out.sdMissBg = s.schedMiss ? 'var(--accent-solid)' : 'var(--card)'; out.sdMissFg = s.schedMiss ? '#fff' : 'var(--text-2)'; out.sdMissBd = s.schedMiss ? 'transparent' : 'var(--border)';   // 狀態交給 aria-pressed 與選中樣式，字面固定 out.sdMissOn = !!s.schedMiss;
+      out.sdBackMore = bl.length > lim; out.sdBackMoreN = bl.length - lim; out.sdMissBtn = '只看偏差'; out.sdMissMark = s.schedMiss ? ' ✓' : ''; out.sdMissBg = s.schedMiss ? 'var(--accent-solid)' : 'var(--card)'; out.sdMissFg = s.schedMiss ? '#fff' : 'var(--text-2)'; out.sdMissBd = s.schedMiss ? 'transparent' : 'var(--border)'; out.sdMissOn = !!s.schedMiss;   // 狀態交給 aria-pressed 與選中樣式，字面固定（sdMissOn 以前被吃進這行註解，aria-pressed 一直是空的）
       out.sdBackNote = '每一期只用「它之前 ' + R.window + ' 期」的命中率挑規則（四條候選：同一天加一年、加 365 天、加 366 天、照上一期的延遲），再把日服時間換成預測，跟台服 master 的實際開始時間比；一小時內算命中。長度差是台服活動期間比日服長或短多少。';
       out.sdGaBack = (D.gaBack || []).map(r => ({ id: r[0], n: r[1], cat: (D.cats[r[3]] || {}).name || r[3], jp: fj(r[4]), pred: fdt(r[6]), act: fdt(r[5]), res: r[8] ? '命中' : '偏差 ' + sg(r[7]) + ' 小時', rc: r[8] ? 'var(--ok)' : 'var(--bad)' }));
       const jl = (D.jpBack || []).filter(r => !s.schedMiss || !r[7] || !r[9]);
@@ -8010,18 +8048,26 @@ class Component extends DCLogic {
     const q = this.state.qz; if (!q || q.phase !== 'play') return;
     const r = q.rounds[q.i]; if (!r) return;
     const frac = (this.QZ_DIFF[this.state.qzDiff] || this.QZ_DIFF.normal)[1];
+    /* 這一串載圖還算不算數：換題、離開、重開一局或按了重試（tk 換了）之後，舊的那串不能再動狀態。
+       以前只有 onload 檢查：上一局還在等的圖後來失敗，會把新一局的當前題記成「圖片無法載入」跳掉 */
+    const tk = this._qzTk = (this._qzTk || 0) + 1;
+    const live = () => { const cur = this.state.qz; return tk === this._qzTk && cur && cur.phase === 'play' && cur.rounds[cur.i] === r ? cur : null; };
     const tryUrl = k => {
+      if (!live()) return;
       if (k >= r.urls.length) { this.qzSkip(); return; }   // 每種副檔名都沒有：這題跳過
       const im = new Image();
+      // 25 秒沒回應就當失敗換下一個：素材 CDN 卡住時以前一直停在載入中，等不到跳題也等不到重試鈕
+      const to = setTimeout(() => { im.onload = im.onerror = null; im.src = ''; tryUrl(k + 1); }, 25000);
       im.onload = () => {
-        const cur = this.state.qz; if (!cur || cur.phase !== 'play' || cur.rounds[cur.i] !== r) return;
+        clearTimeout(to);
+        const cur = live(); if (!cur) return;
         const w = im.naturalWidth || 1, h = im.naturalHeight || 1, side = Math.max(24, Math.round(Math.min(w, h) * frac));
         const x = Math.round(Math.random() * Math.max(0, w - side)), y = Math.round(Math.random() * Math.max(0, h - side));
         const distort = this.state.qzDiff === 'extreme' ? this.qzShuffle(['none', 'gray', 'invert', 'hue', 'flipH', 'flipV'])[0] : 'none';
         this.setState({ qz: Object.assign({}, cur, { img: r.urls[k], crop: { x, y, side, w, h }, loading: false, loadErr: false, fails: 0, t0: Date.now(), left: this.state.qzTime || 0, distort }) }, () => this.qzTick());
         const nx = cur.rounds[cur.i + 1]; if (nx) { const pre = new Image(); pre.src = nx.urls[0]; }   // 預載下一題，換題不用等
       };
-      im.onerror = () => tryUrl(k + 1);
+      im.onerror = () => { clearTimeout(to); tryUrl(k + 1); };
       im.src = r.urls[k];
     };
     tryUrl(0);
@@ -8089,6 +8135,8 @@ class Component extends DCLogic {
   STK_FONTS = [['Huninn', '粉圓'], ['M PLUS Rounded 1c', 'M PLUS Rounded'], ['sans-serif', '系統字型']];
   stkSetBase(base, color) {
     this._stkImg = null; this._stkW = null; this._stkHist = []; this._stkCov = null;   // 換底圖：去字的編輯（js/stkclean.js）跟著清掉
+    // 換掉自己上傳的底圖時釋放它的 object URL：以前每上傳一張，檔案就留在記憶體到關分頁為止
+    const old = this.state.stk.base; if (old && old !== base && old.kind === 'upload') { try { URL.revokeObjectURL(old.url); } catch (e) {} }
     const im = new Image();
     if (base.kind === 'stamp') im.crossOrigin = 'anonymous';   // 要進 canvas 再匯出，CDN 圖得帶 CORS
     im.onload = () => {
@@ -8203,8 +8251,9 @@ class Component extends DCLogic {
   stkJa() {
     if (this._stkJa) return this._stkJa;
     if (!this._stkJaP) this._stkJaP = Promise.all([import(scData('sticker-ja.js')), import(new URL('/js/songsearch.js?v=88fe3f1118', location.origin).href)])
-      .then(([d, ss]) => { this._stkJa = { ja: d.STICKER_JA || {}, ss, k: {} }; this.setState({ stkJaV: 1 }); })
-      .catch(() => { setTimeout(() => { this._stkJaP = null; }, 30000); });
+      .then(([d, ss]) => { this._stkJaF = 0; this._stkJa = { ja: d.STICKER_JA || {}, ss, k: {} }; this.setState({ stkJaV: 1 }); })
+      // 載入失敗要記下來並重畫：以前沒結果時一直停在「搜尋日文台詞中…」，看不出其實是載不到
+      .catch(() => { this._stkJaF = 1; this.setState({ stkJaV: 0 }); setTimeout(() => { this._stkJaP = null; }, 30000); });
     return null;
   }
   stkVals(s) {
@@ -8235,7 +8284,7 @@ class Component extends DCLogic {
       stkHold: s.colLoad ? '60vh' : '0',
       // 去掉原本的字＋手動筆刷（程式在 js/stkclean.js，按了才載）
       stkCl: (c => ({ on: !!st.base, busy: !!c.busy, tools: !!c.tools, size: c.size || 16, noUndo: !c.n, ta: c.mode ? 'none' : 'auto', cur: c.mode ? 'crosshair' : 'default', e: Object.assign(chip(c.mode === 'erase'), { on: String(c.mode === 'erase') }), h: Object.assign(chip(c.mode === 'heal'), { on: String(c.mode === 'heal') }), auto: c.busy ? '處理中…' : '去掉原本的字', tl: c.tools ? '收起筆刷' : '手動擦除／修補' }))(s.stkCl || {}),
-      stkCount: s.colLoad ? '貼圖載入中…' : (all.length ? '共 ' + this.n(all.length) + ' 張' + (n < all.length ? ' · 顯示 1–' + this.n(n) : '') : (s.colErr ? '貼圖清單載入失敗' : q && !J ? '搜尋日文台詞中…' : '沒有符合的貼圖，可以試試中文或日文台詞（例如 謝謝、ありがとう、arigatou）')),
+      stkCount: s.colLoad ? '貼圖載入中…' : (all.length ? '共 ' + this.n(all.length) + ' 張' + (n < all.length ? ' · 顯示 1–' + this.n(n) : '') : (s.colErr ? '貼圖清單載入失敗' : q && !J && !this._stkJaF ? '搜尋日文台詞中…' : '沒有符合的貼圖，可以試試中文或日文台詞（例如 謝謝、ありがとう、arigatou）')),
       stkMore: n < all.length, stkMoreLabel: '再顯示 ' + this.n(Math.min(48, all.length - n)) + ' 張（目前 ' + this.n(n) + ' / ' + this.n(all.length) + '）',
       stkHasBase: !!st.base, stkBaseName: st.base ? ('底圖：' + (st.base.name || '')) : '先選一張官方貼圖，或上傳自己的圖',
       stkPreviewBg: st.bg === 'white' ? '#fff' : 'repeating-conic-gradient(var(--card-2) 0 25%,var(--card) 0 50%) 0 0/16px 16px',
@@ -8246,7 +8295,11 @@ class Component extends DCLogic {
   }
 
   async loadCollect() {
+    /* setState 是非同步的：同一輪連叫兩次（站內助手 await 這支、同時換頁）時 colLoad 還讀不到，七個檔會各抓兩次，
+       先回來的 await 也等不到資料。進行中的那一次共用同一個 promise */
+    if (this._colP) return this._colP;
     if (this.state.colLoad || this.state.stamps.length) return;
+    let fin; this._colP = new Promise(r => { fin = r; });
     this.setState({ colLoad: true, colErr: '' });
     try {
       const j = n => this.srvJson(n + '.json').catch(() => []);
@@ -8286,6 +8339,7 @@ class Component extends DCLogic {
     } catch (e) {
       this.setState({ colLoad: false, colErr: '收集室資料載入失敗，點此重試' });
     }
+    this._colP = null; fin();
   }
 
   /* 活動美術：由主資料庫取 assetbundleName（HiSekai 只給 id/名稱），用於首頁 hero 的 logo／角色圖 */
@@ -8317,6 +8371,7 @@ class Component extends DCLogic {
         if (e.assetbundleName) m[e.id] = e.assetbundleName;
         if (e.eventType) ty[e.id] = e.eventType;
       });
+      if (!Object.keys(m).length) throw new Error('empty');   // 後備也拿到空表：當成失敗放掉 _evArtLoading，不然首頁主視覺的佔位一直不收
       this.setState({ evArt: m, evType: ty });
     })).catch(() => { this._evArtLoading = false; });
   }
@@ -8325,10 +8380,13 @@ class Component extends DCLogic {
   loadEpSongs(force) {
     if (this._epLoading) return;
     if (!force && this.state.epSongs && this.state.epSongs.length) return;
+    /* 曲庫還空著時好幾個畫面每次重畫都會叫這支（衝榜模擬、活動 P 卡）：失敗 → setState → 重畫 → 再抓，斷線時變成不停重試。
+       失敗後 10 秒內不自動再抓；「點此重試」帶 force 不受限 */
+    if (!force && Date.now() - (this._epFailAt || 0) < 10000) return;
     this._epLoading = true;
     this.setState({ epErr: '' });
     const fail = why => {
-      this._epLoading = false;
+      this._epLoading = false; this._epFailAt = Date.now();
       this.setState({ epErr: '曲庫載入失敗（' + (why || '原因不明') + '），點此重試' });
     };
     const done = arr => {
@@ -8364,7 +8422,8 @@ class Component extends DCLogic {
       if (end < 0) throw new Error('陣列沒有結尾');
       return JSON.parse(t.slice(i, end + 1));
     };
-    fetch(scData('ep-songs.js'))
+    // 加 20 秒逾時：連線卡住不回時 _epLoading 一直是 true，選曲永遠空白、重試鈕也按不動
+    this.fetchT(scData('ep-songs.js'), {}, 20000)
       .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
       .then(t => done(parse(t)))
       .catch(e1 => {
@@ -8848,13 +8907,13 @@ class Component extends DCLogic {
   }
   gacha() {
     const s = this.state, bd = s.gcT === '0.03b', p = bd ? 0.03 : parseFloat(s.gcT), ceil = bd ? 100 : 300;
-    const afford = Math.floor((+s.gcC || 0) / 300);
+    const afford = Math.max(0, Math.floor((+s.gcC || 0) / 300));   // 欄位打成負數時機率會算成負的；已抽數、券數也一樣夾在 0 以上
     const pAfford = 1 - Math.pow(1 - p, afford);
     const eNo = 1 / p, eCeil = (1 - Math.pow(1 - p, ceil)) / p;
     let toCeil, note;
-    if (bd) { toCeil = Math.max(0, ceil - (+s.gcP || 0)) * 300; note = '生日池天井 100 抽，不可用交換券'; }
+    if (bd) { toCeil = Math.max(0, ceil - Math.max(0, +s.gcP || 0)) * 300; note = '生日池天井 100 抽，不可用交換券'; }
     else {
-      const usable = Math.min(+s.gcV || 0, 10), need = Math.max(0, 300 - (+s.gcP || 0) - usable * 10);
+      const usable = Math.max(0, Math.min(Math.floor(+s.gcV || 0), 10)), need = Math.max(0, 300 - Math.max(0, +s.gcP || 0) - usable * 10);
       toCeil = need * 300; note = '用 ' + usable + ' 張券（抵 ' + usable * 10 + ' 貼紙）後尚需 ' + need + ' 抽';
     }
     return { p, ceil, afford, pAfford: (+s.gcC || 0) >= toCeil ? 1 : pAfford, eNo, eCeil, toCeil, note };   // 水晶夠抽到天井＝一定換得到，不是 1−(1−p)^n
@@ -9072,10 +9131,12 @@ class Component extends DCLogic {
 
   /* ---------- 指令面板 ---------- */
   buildCmd() {
-    const s = this.state, q = s.cmdq.trim(), lq = q.toLowerCase(), out = [];
+    const s = this.state;
+    if (!s.cmdk) return [];   // render 每次都會叫這支：面板關著（cmdq 還留著上次的字）時不必每次重畫都把五百多條用語、歌曲、卡池掃一遍
+    const q = String(s.cmdq || '').trim(), lq = q.toLowerCase(), out = [];
     const m = q.match(/^(ep|score|分數|加成|bonus|綜合力|power|體力|火|boost|技能|skill)\s*([\d,\.]+)$/i);
-    if (m) {
-      const v = +m[2].replace(/,/g, '');
+    const v = m ? +m[2].replace(/,/g, '') : NaN;
+    if (isFinite(v)) {   // 「ep 1.2.3」這種解不出數字的不要給一列「= NaN」，按下去會把 NaN 寫進試算欄位
       const map = { ep: 'score', score: 'score', '分數': 'score', '加成': 'bonus', bonus: 'bonus', '綜合力': 'power', power: 'power', '體力': 'energy', '火': 'energy', boost: 'energy', '技能': 'skill', skill: 'skill' };
       const k = map[m[1].toLowerCase()] || 'score';
       const label = { score: '分數', bonus: '活動加成 %', power: '綜合力', energy: '消耗體力', skill: '技能倍率' }[k];
@@ -9161,7 +9222,7 @@ class Component extends DCLogic {
       });
       /* 活動：名稱或期數（首頁載過活動列表才有） */
       const evq = /^\d{1,3}$/.test(fq) ? +fq : 0;
-      (s.evList || []).filter(e => e && (evq ? e.id === evq : hits(e.name || e.event_name || ''))).slice(0, 4).forEach(e => {
+      (s.evList || []).filter(e => e && (evq ? +e.id === evq : hits(e.name || e.event_name || ''))).slice(0, 4).forEach(e => {
         add(evq ? 93 : 45, { tag: '活動', tagBg: '#d9822b', main: (e.name || e.event_name || ('第 ' + e.id + ' 期')), sub: '第 ' + e.id + ' 期 · 活動資料', run: () => { this.setState({ eiId: e.id, eiQ: '' }); this.go('evinfo'); } });
       });
       ranked.sort((x, y) => y.sc - x.sc || x.i - y.i);
@@ -9205,7 +9266,8 @@ class Component extends DCLogic {
   }
   _cmdAsk() {
     const q = String(this.state.cmdq || '').trim(); if (!q) return;
-    this.setState({ cmdk: false }); this.loadHelp().then(() => { this.hpToggle(true); this.hpAsk(q); }).catch(() => {});
+    // 小幫手模組載不到時以前什麼都不說：面板關了、問題也沒送出去，看起來像按了沒反應
+    this.setState({ cmdk: false }); this.loadHelp().then(() => { this.hpToggle(true); this.hpAsk(q); }).catch(() => this._toast('小幫手載入失敗，請再試一次'));
   }
   _copyLink() {
     if (this.state.mobile && navigator.share) { navigator.share({ title: document.title, url: location.href }).catch(() => {}); return; }
@@ -9236,10 +9298,11 @@ class Component extends DCLogic {
   }
   /* ===== 收藏與待辦（sekai-fav；備份與雲端同步一起帶） ===== */
   favKey(kind, id) { return kind + ':' + id; }
-  isFav(kind, id) { const k = this.favKey(kind, id); return (this.state.favs || []).some(f => f.k === k); }
+  /* sekai-fav 來自本機／匯入的備份檔，陣列裡可能夾 null 或缺欄位的項目：一律先確認是物件，否則每個詳情視窗的星號都會讓整頁畫不出來 */
+  isFav(kind, id) { const k = this.favKey(kind, id); return (this.state.favs || []).some(f => f && f.k === k); }
   toggleFav(item) {
     const k = this.favKey(item.kind, item.id);
-    const cur = this.state.favs || [], has = cur.some(f => f.k === k);
+    const cur = (this.state.favs || []).filter(f => f && f.k), has = cur.some(f => f.k === k);
     const next = has ? cur.filter(f => f.k !== k) : cur.concat([{ k, kind: item.kind, id: item.id, n: item.name || '', p: item.p || 'home', patch: item.patch || null, t: Date.now() }]).slice(-200);
     this.setState({ favs: next });
     try { localStorage.setItem('sekai-fav', JSON.stringify(next)); } catch (e) {}
@@ -9265,7 +9328,7 @@ class Component extends DCLogic {
     const out = {};
     if (s.page !== 'favs') return out;
     const KIND = { card: '卡片', char: '角色', fix: '家具', mat: '素材', song: '歌曲', gacha: '卡池', live: '虛擬 Live', comic: '一格漫畫' };
-    const favs = (s.favs || []).slice().sort((a, b) => (b.t || 0) - (a.t || 0));
+    const favs = (s.favs || []).filter(f => f && f.k).sort((a, b) => (b.t || 0) - (a.t || 0));
     const groups = {};
     favs.forEach(f => { const g = groups[f.kind] || (groups[f.kind] = { kind: f.kind, label: KIND[f.kind] || f.kind, items: [] }); g.items.push({ k: f.k, n: f.n || (f.kind + ' #' + f.id), p: f.p || 'home', patchJson: JSON.stringify(f.patch || {}) }); });
     out.favGroups = Object.values(groups).map(g => Object.assign(g, { count: g.items.length + ' 項' }));
@@ -9536,7 +9599,9 @@ class Component extends DCLogic {
       const on = effSort === v, st = chip(on, 'var(--cta)');
       return Object.assign({ v, n: n2, hint }, st);
     });
-    const effRows = (s.ctab === 'eff' ? this.effRanking(effSort) : []).map((r, i) => ({
+    /* 效率排行／摸魚表只有計算中心在畫。ctab 離開計算中心後還留著，以前在別頁每次重畫都把整個曲庫重算、重排一次 */
+    const onCalc = s.page === 'calc';
+    const effRows = (onCalc && s.ctab === 'eff' ? this.effRanking(effSort) : []).map((r, i) => ({
       i: i + 1, title: r.title, meta: 'Lv.' + r.lv + ' · ' + r.time + 's · R' + r.rate,
       // 主欄跟著排序走,次欄固定給另外兩個數字,一眼看得到取捨
       main: effSort === 'score' ? this.short(r.score) : effSort === 'ep' ? this.n(r.ep) : this.short(r.eph, '/h'),
@@ -9558,7 +9623,7 @@ class Component extends DCLogic {
       const on = (s.moyuScope || 'all') === v, st = chip(on);
       return Object.assign({ v, n: n2 }, st);
     });
-    const moyuAll = s.ctab === 'moyu' ? this.moyuRanking(moyuSort, +s.moyuLimit || 40) : [];
+    const moyuAll = onCalc && s.ctab === 'moyu' ? this.moyuRanking(moyuSort, +s.moyuLimit || 40) : [];
     const MOYU_FILTERS = [['none', '不篩選'], ['top', '前 n%'], ['gap', '與最高差 ≤ n%'], ['min', '≥ n']];
     const moyuFMode = s.moyuFMode || 'none';
     const moyuFilterChips = MOYU_FILTERS.map(([v, n2]) => {
@@ -9588,7 +9653,9 @@ class Component extends DCLogic {
 
     /* 教學 */
     const tq = s.tq.trim().toLowerCase();
-    const tutAll = (s.tutQA || []).filter(x => {
+    /* 只有教學大全頁用得到：搜尋詞離開頁面後還留著，以前在每一頁每次重畫都把全部教學內文轉小寫比對一次 */
+    const tutSrc = s.page === 'tut' ? (s.tutQA || []) : [];
+    const tutAll = tutSrc.filter(x => {
       if (s.tcat !== 'all' && x.cat !== s.tcat) return false;
       if (!tq) return true;
       return ((x.q || '') + (x.kw || '') + (x.a || '')).toLowerCase().includes(tq);
@@ -9600,7 +9667,7 @@ class Component extends DCLogic {
     const tutMoreBtn = tutAll.length > tutCap;
     const tutMoreN = tutMoreBtn ? tutAll.length - tutCap : 0;
     // 閱讀進度：目前分類（或全部）裡勾了「看完了」的條目數
-    const tDone = s.tutDone || {}, tScope = (s.tutQA || []).filter(x => s.tcat === 'all' || x.cat === s.tcat), tRead = tScope.filter(x => tDone[x.cat + '::' + x.q]).length;
+    const tDone = s.tutDone || {}, tScope = tutSrc.filter(x => s.tcat === 'all' || x.cat === s.tcat), tRead = tScope.filter(x => tDone[x.cat + '::' + x.q]).length;
     const tutRows = tutAll.slice(0, tutCap).map((x, i) => {
       // 「第一週新手」是一篇入門文章：點那個分類時預設全部展開（tOpen 記 0＝使用者收起來）
       const key = x.cat + '::' + x.q, open = s.tOpen[key] != null ? !!s.tOpen[key] : (x.cat === 'newbie' && s.tcat === 'newbie' && !tq), cm = catMeta(x.cat), done = !!tDone[key];
@@ -9770,8 +9837,9 @@ class Component extends DCLogic {
         // 日期分組：跨天時只看 HH:MM 會分不出是哪一天，所以另外給一排日期可選
         const dayKey = t => {
           if (!startMs) return '';
-          const d = new Date(startMs + t * 1000);
-          return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+          // 用伺服器時區分日（跟 srvT 同一個偏移）：以前用裝置時區，人在其他時區時日期籤跟每個點標的伺服器時間對不上
+          const d = new Date(startMs + t * 1000 + (this.SRV === 'jp' ? 9 : 8) * 36e5);
+          return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
         };
         const dayCount = {};
         if (startMs) all.forEach(g => { const k = dayKey(g.t); dayCount[k] = (dayCount[k] || 0) + 1; });
@@ -9907,7 +9975,8 @@ class Component extends DCLogic {
       isB30: s.page === 'b30',
       bkMsg: s.bkMsg, bkHasMsg: !!s.bkMsg,
       // 「0 / 34 項有資料」讀起來像錯誤，改成直接說存了幾類
-      bkCount: (() => { const c = Object.keys(this.bkCollect()).length; return c ? '這台裝置已存 ' + c + ' 類資料' : '這台裝置目前沒有存任何資料'; })(),
+      // 只有設定頁顯示：以前每一頁每次重畫都把全部備份鍵（含整包持有卡、B30）從 localStorage 讀一遍
+      bkCount: s.page !== 'settings' ? '' : (() => { const c = Object.keys(this.bkCollect()).length; return c ? '這台裝置已存 ' + c + ' 類資料' : '這台裝置目前沒有存任何資料'; })(),
       isTut: s.page === 'tut', isRes: s.page === 'res',
       /* 豆森娃月列表（資料整理：瑞憶春希）。當月那列標色，一眼看到現在輪到誰。 */
       ...(() => {

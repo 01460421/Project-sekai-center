@@ -110,11 +110,12 @@ async function deliverDue(bot, list, now, text) {
     sending.add(r);
     try { await bot.send(r.channelId, { content: text(r) }); }
     catch (e) { r.tries = (r.tries || 0) + 1; if (r.tries < 3) gone.delete(r); bot.log(`到期通知送不出去（第 ${r.tries} 次）:`, e && e.message ? e.message : e); }
-    sending.delete(r);
   }
   // 送完才從「現在的」清單拿掉已處理的：以前用送之前算好的名單整個蓋回去，等待送出的那幾秒裡有人新增的提醒／倒數會被蓋掉
   const keep = list.filter(r => !gone.has(r));
   list.length = 0; list.push(...keep); bot.store.touch();
+  // 整批都從清單拿掉之後才解除標記：送完一則就解除的話，同一批後面的還在送時，下一輪會把已送出、還留在清單裡的那則再送一次
+  for (const r of due) sending.delete(r);
 }
 
 /* ---------- 抽獎 ---------- */

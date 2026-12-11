@@ -38,13 +38,18 @@ export async function record(src, o) {
     const stream = cv.captureStream(30), chunks = [];
     const rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8e6 });
     rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-    const done = new Promise(r => { rec.onstop = r; });
+    /* 編碼器中途出錯時 onstop 不一定會來，以前 await done 永遠等不到、「錄影」按鈕就卡住；rec.stop() 對已停止的錄影器會丟例外，
+       丟出去之後每格重畫的 rAF 迴圈與畫布串流也沒人收。現在出錯也算結束，收尾放 finally */
+    const done = new Promise(r => { rec.onstop = r; rec.onerror = r; });
     let alive = true;
     const loop = () => { if (!alive) return; paint(); requestAnimationFrame(loop); };
-    rec.start(250); loop();
-    const t0 = performance.now();
-    while (performance.now() - t0 < sec * 1000) { if (o.stop && o.stop()) break; o.onTick && o.onTick(Math.ceil(sec - (performance.now() - t0) / 1000)); await sleep(100); }
-    alive = false; rec.stop(); await done; stream.getTracks().forEach(t => t.stop());
+    try {
+      rec.start(250); loop();
+      const t0 = performance.now();
+      while (rec.state !== 'inactive' && performance.now() - t0 < sec * 1000) { if (o.stop && o.stop()) break; o.onTick && o.onTick(Math.ceil(sec - (performance.now() - t0) / 1000)); await sleep(100); }
+      if (rec.state !== 'inactive') { rec.stop(); await done; }
+    } finally { alive = false; stream.getTracks().forEach(t => t.stop()); }
+    if (!chunks.length) throw new Error('沒有錄到畫面');
     const blob = new Blob(chunks, { type: type.split(';')[0] });
     return { blob, ext: /mp4/.test(type) ? 'mp4' : 'webm', w, h };
   }
@@ -62,7 +67,7 @@ export async function record(src, o) {
   }
   if (!frames.length) throw new Error('沒有錄到畫面');
   let G;
-  try { G = await lib; } catch (e) { throw new Error('GIF 編碼器載不到（jsDelivr），請稍後再試或改錄 WebM'); }
+  try { G = await Promise.race([lib, sleep(20000).then(() => { throw new Error('timeout'); })]); } catch (e) {   // import() 沒有逾時：jsDelivr 連線卡住時以前會一直停在錄完之後 throw new Error('GIF 編碼器載不到（jsDelivr），請稍後再試或改錄 WebM'); }
   const { GIFEncoder, quantize, applyPalette } = G, gif = GIFEncoder(), alpha = !o.bg, delay = Math.round(1000 / fps);
   for (let i = 0; i < frames.length; i++) {
     const px = frames[i];

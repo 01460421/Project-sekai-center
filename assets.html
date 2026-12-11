@@ -108,19 +108,23 @@
 
   /* Web Worker：下載、解壓、解析目錄，回答「列資料夾」「搜尋」——34 MB 的 JSON 不要在主執行緒 parse */
   var workerSrc = [
-    'var trees = {};',
+    'var trees = {}, pend = {};',
+    /* 目錄下載：以前沒有時限（連線卡住就永遠「下載中」），同一服連按兩次也會各抓一份 4 MB；現在 120 秒逾時、同服共用一個下載，失敗不留著，可以重試 */
+    'function grab(url) { var c = new AbortController(), tm = setTimeout(function () { c.abort(); }, 120000);',
+    '  return fetch(url, { signal: c.signal }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).json(); })',
+    '    .then(function (js) { if (!js || js.format !== "directory-tree" || !js.root) throw new Error("目錄格式看不懂（" + (js && js.format) + "）"); if (!Array.isArray(js.media_types)) js.media_types = []; return js; })',
+    '    .catch(function (e) { throw c.signal.aborted ? new Error("連線逾時") : e; }).finally(function () { clearTimeout(tm); }); }',
     'function find(root, path) { var cur = root; var parts = path ? path.split("/") : []; for (var i = 0; i < parts.length; i++) { var ds = cur.directories || [], nx = null; for (var j = 0; j < ds.length; j++) if (ds[j].name === parts[i]) { nx = ds[j]; break; } if (!nx) return null; cur = nx; } return cur; }',
     'function count(d) { if (d._n != null) return d._n; var n = (d.files && d.files.names ? d.files.names.length : 0); (d.directories || []).forEach(function (c) { n += count(c); }); d._n = n; return n; }',
-    'function files(t, d) { var f = d.files || {}, out = []; (f.names || []).forEach(function (nm, i) { out.push({ name: nm, size: (f.sizes || [])[i] || 0, type: t.media_types[(f.media_types || [])[i]] || "" }); }); return out; }',
+    'function files(t, d) { var f = d.files || {}, out = []; (f.names || []).forEach(function (nm, i) { out.push({ name: nm, size: +(f.sizes || [])[i] || 0, type: t.media_types[(f.media_types || [])[i]] || "" }); }); return out; }',
     'onmessage = async function (e) {',
     '  var m = e.data, t = trees[m.srv];',
     '  try {',
     '    if (m.op === "load") {',
     '      if (!t) {',
-    '        var r = await fetch(m.url); if (!r.ok) throw new Error("HTTP " + r.status);',
-    '        var js = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).json();',
-    '        if (js.format !== "directory-tree") throw new Error("目錄格式看不懂（" + js.format + "）");',
-    '        trees[m.srv] = t = js;',
+    '        var pr = pend[m.srv] || (pend[m.srv] = grab(m.url));',
+    '        try { t = await pr; } finally { if (pend[m.srv] === pr) delete pend[m.srv]; }',
+    '        trees[m.srv] = t;',
     '      }',
     '      postMessage({ id: m.id, ok: true, files: t.files, version: t.published_version });',
     '    } else if (m.op === "ls") {',
@@ -147,6 +151,8 @@
 
   function kb(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : n >= 1024 ? Math.round(n / 1024) + ' KB' : n + ' B'; }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  /* 網址 # 後面有壞掉的 % 編碼時 decodeURIComponent 會丟例外：以前整頁停在「準備載入目錄…」 */
+  function hashStr() { try { return decodeURIComponent((location.hash || '').slice(1)); } catch (e) { return ''; } }
   function url(path) { return ORIGIN + '/' + BUCKET[st.srv] + '/' + path.split('/').map(encodeURIComponent).join('/'); }
   function setStatus(t) { $('status').textContent = t; }
   /* 進出資料夾記進瀏覽紀錄（pushState），返回鍵才是回上一層，不會直接離開素材瀏覽器 */
@@ -163,7 +169,7 @@
     if (st.path && !st.q) html += '<button type="button" class="row" data-go="' + esc(st.path.split('/').slice(0, -1).join('/')) + '"><span class="ic">↩</span><span class="nm">上一層</span></button>';
     it.forEach(function (x) {
       var full = (x.path != null ? (x.path ? x.path + '/' : '') : (st.path ? st.path + '/' : '')) + x.name;
-      if (x.dir) html += '<button type="button" class="row" data-go="' + esc(full) + '"><span class="ic">▸</span><span class="nm">' + esc(st.q ? full : x.name) + '/</span>' + (DIRZH[full] ? '<span class="zh">' + DIRZH[full] + '</span>' : '') + '<span class="sz">' + x.n.toLocaleString() + ' 個檔</span></button>';
+      if (x.dir) html += '<button type="button" class="row" data-go="' + esc(full) + '"><span class="ic">▸</span><span class="nm">' + esc(st.q ? full : x.name) + '/</span>' + (DIRZH.hasOwnProperty(full) ? '<span class="zh">' + DIRZH[full] + '</span>' : '') + '<span class="sz">' + x.n.toLocaleString() + ' 個檔</span></button>';
       else html += '<button type="button" class="row" data-file="' + esc(full) + '" data-type="' + esc(x.type) + '" data-size="' + x.size + '"' + (st.sel === full ? ' aria-current="true"' : '') + '><span class="ic">·</span><span class="nm">' + esc(st.q ? full : x.name) + '</span><span class="sz">' + kb(x.size) + '</span></button>';
     });
     $('list').innerHTML = html || '<p class="empty"><b>這裡沒有東西</b>換個資料夾，或清空搜尋。</p>';
@@ -201,12 +207,16 @@
     $('pv').innerHTML = '<h2>' + esc(name) + '</h2><p class="meta">' + esc(path) + '<br>' + esc(type) + '・' + kb(size) + '</p>' + body +
       '<div class="acts"><a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">開原檔</a><a href="' + esc(u) + '" download="' + esc(name) + '" id="pvdl">下載</a></div>';
     /* 跨網域的 download 屬性會被瀏覽器忽略（變成開新頁）：先抓成 blob 再存；抓不到就退回開原檔 */
-    $('pvdl').addEventListener('click', function (ev) { ev.preventDefault(); var a = ev.currentTarget; a.textContent = '下載中…'; fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) { var o = URL.createObjectURL(b), t = document.createElement('a'); t.href = o; t.download = name; document.body.appendChild(t); t.click(); setTimeout(function () { URL.revokeObjectURL(o); t.remove(); }, 1500); a.textContent = '下載'; }).catch(function () { a.textContent = '下載'; window.open(u, '_blank', 'noopener'); setStatus('沒辦法直接下載，已改開原檔；手機可長按圖片或在新分頁另存'); }); });
+    $('pvdl').addEventListener('click', function (ev) { ev.preventDefault(); var a = ev.currentTarget; if (a.textContent !== '下載') return; /* 下載中再按不要重抓一份 */ a.textContent = '下載中…'; fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) { var o = URL.createObjectURL(b), t = document.createElement('a'); t.href = o; t.download = name; document.body.appendChild(t); t.click(); setTimeout(function () { URL.revokeObjectURL(o); t.remove(); }, 1500); a.textContent = '下載'; }).catch(function () { a.textContent = '下載'; window.open(u, '_blank', 'noopener'); setStatus('沒辦法直接下載，已改開原檔；手機可長按圖片或在新分頁另存'); }); });
     if (matchMedia('(max-width:860px)').matches) $('pv').scrollIntoView({ behavior: 'smooth', block: 'start' });   // 手機預覽在三百列清單的最下面：點了要捲過去
-    if ($('pvtxt')) fetch(u).then(function (r) { return r.text(); }).then(function (t) {
+    /* 文字預覽：以前不看 r.ok（404 的錯誤頁被當內容顯示）、沒有時限，連點兩個檔時先點的比較晚到還會蓋掉後點的內容 */
+    var ac = new AbortController(), tm = setTimeout(function () { ac.abort(); }, 20000);
+    if ($('pvtxt')) fetch(u, { signal: ac.signal }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) {
+      clearTimeout(tm); if (st.sel !== path) return;
       var out = t; if (/json/.test(type)) { try { out = JSON.stringify(JSON.parse(t), null, 2); } catch (e) {} }
       if ($('pvtxt')) $('pvtxt').textContent = out.length > 200000 ? out.slice(0, 200000) + '\n…（太長，後面略過）' : out;
-    }).catch(function () { if ($('pvtxt')) $('pvtxt').textContent = '讀不到檔案內容。'; });
+    }).catch(function () { clearTimeout(tm); if (st.sel === path && $('pvtxt')) $('pvtxt').textContent = '讀不到檔案內容。'; });
+    else clearTimeout(tm);
   }
   async function load(srv, path) {
     st.srv = srv; st.items = []; st.sel = ''; render();
@@ -216,25 +226,32 @@
     try {
       var d = await ask({ op: 'load', srv: srv, url: ORIGIN + '/trees/' + srv + '/storage' });
       loaded[srv] = d;
+      if (st.srv !== srv) return;   // 下載途中已經切到另一服：以前這裡照樣列目錄，狀態列會寫成另一服的檔數
       $('q').disabled = false;
       await ls(path || '');
-      setStatus($('status').textContent + '・全部素材 ' + d.files.toLocaleString() + ' 個檔（版本 ' + d.version + '）');
-    } catch (e) { setStatus('目錄載入失敗：' + e.message + '。請稍後重新整理。'); }
+      setStatus($('status').textContent + '・全部素材 ' + (+d.files || 0).toLocaleString() + ' 個檔（版本 ' + d.version + '）');
+    } catch (e) {
+      if (st.srv !== srv) return;
+      /* 以前只能整頁重新整理；給一顆重試（Worker 那邊失敗的下載不會留著） */
+      setStatus('目錄載入失敗：' + e.message + '。請稍後再試。');
+      $('list').innerHTML = '<p class="empty"><b>目錄載入失敗</b><button type="button" class="btn" data-retry="' + esc(path || '') + '">重試</button></p>';
+    }
   }
 
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.srv && b.dataset.srv !== st.srv) { try { localStorage.setItem('sekai-srv', b.dataset.srv); } catch (err) {} return load(b.dataset.srv, ''); }   // 跟主站共用伺服器設定
+    if (b.dataset.retry != null) return load(st.srv, b.dataset.retry);
     if (b.dataset.go != null) return ls(b.dataset.go);
     if (b.dataset.file) return preview(b.dataset.file, b.dataset.type, +b.dataset.size);
     if (b.id === 'more') { st.shown += PAGE; render(); }
   });
   $('q').addEventListener('input', function (e) { clearTimeout(qTimer); var v = e.target.value.trim(); qTimer = setTimeout(function () { search(v); }, v.length < 3 ? 600 : 250); });
   /* 返回鍵、或在同一頁改網址 hash：照 hash 換伺服器或資料夾 */
-  function fromHash() { var hh = decodeURIComponent((location.hash || '').slice(1)), mm = /^(tw|jp)(?:\/(.*))?$/.exec(hh); if (!mm || !loaded[st.srv]) return; var p = mm[2] ? mm[2].replace(/\/+$/, '') : ''; if (mm[1] !== st.srv) load(mm[1], p); else if (p !== st.path || st.q) ls(p, true); }
+  function fromHash() { var hh = hashStr(), mm = /^(tw|jp)(?:\/(.*))?$/.exec(hh); if (!mm || !loaded[st.srv]) return; var p = mm[2] ? mm[2].replace(/\/+$/, '') : ''; if (mm[1] !== st.srv) load(mm[1], p); else if (p !== st.path || st.q) ls(p, true); }
   addEventListener('popstate', fromHash); addEventListener('hashchange', fromHash);
 
-  var h = decodeURIComponent((location.hash || '').slice(1)), m = /^(tw|jp)(?:\/(.*))?$/.exec(h);
+  var h = hashStr(), m = /^(tw|jp)(?:\/(.*))?$/.exec(h);
   if (typeof DecompressionStream === 'undefined') setStatus('這個瀏覽器不支援解壓縮（DecompressionStream），請改用新版 Chrome、Safari 或 Firefox。');
   else load(m ? m[1] : (function () { try { return localStorage.getItem('sekai-srv') === 'jp' ? 'jp' : 'tw'; } catch (err) { return 'tw'; } })(), m && m[2] ? m[2].replace(/\/+$/, '') : '');
 })();

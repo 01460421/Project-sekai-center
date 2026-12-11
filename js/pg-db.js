@@ -15,8 +15,9 @@ export function pgDbMembers() {
       const base = L === 'en' ? 'https://raw.githubusercontent.com/Sekai-World/sekai-master-db-en-diff/main' : this.JP_MASTER;
       /* 以前：沒逾時（GitHub raw 卡住就一直掛著）；回 404／5xx 當成空陣列存起來，這次開站就再也不會有英日文介紹；
          失敗後馬上 delete，下一次重畫（計時器、任何 setState）又抓一次，斷線時等於每次重畫都打一次。
-         現在：15 秒逾時、非 2xx 或格式不對算失敗、失敗後隔 60 秒才准再試（這段期間照舊顯示台服文字）。 */
-      const j = f => this.fetchT(base + '/' + f + '.json', {}, 15000).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+         現在：15 秒逾時、非 2xx 或格式不對算失敗、失敗後隔 60 秒才准再試（這段期間照舊顯示台服文字）。
+         404 例外：那個檔在來源就是沒有，照舊當空的，不要拖累另一個抓得到的檔、也不必每分鐘重打。 */
+      const j = f => this.fetchT(base + '/' + f + '.json', {}, 15000).then(r => { if (r.status === 404) return []; if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
         .then(a => { if (!Array.isArray(a)) throw new Error('bad shape'); return a; });
       Promise.all([j('characterProfiles'), j('unitProfiles')]).then(([pf, up]) => {
         const prof = {}, unit = {};

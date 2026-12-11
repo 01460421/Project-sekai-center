@@ -25,9 +25,10 @@ support-events-jp.js 會是空清單，前端照樣 import 不必分支。
 """
 import json
 import pathlib
+import sys
 import urllib.request
 
-from tc_source import SRV, TC, TC_SW, srv_out, tc_json  # 台服 master：Haruki 為主，缺檔退回 Sekai-World；MASTER_SRV=jp 時是日服
+from tc_source import SRV, TC, TC_SW, only_404, srv_out, tc_json  # 台服 master：Haruki 為主，缺檔退回 Sekai-World；MASTER_SRV=jp 時是日服
 JP = 'https://raw.githubusercontent.com/Sekai-World/sekai-master-db-diff/main'
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT_LIVES = ROOT / 'data' / srv_out('lives-index.js')
@@ -102,7 +103,8 @@ def build_lives():
     rows.sort(key=lambda r: (-(r['s'] or 0), -r['id']))
     try:
         groups = [[g['id'], g.get('name') or '', g.get('startAt') or 0, g.get('endAt') or 0] for g in get(f'{TC}/virtualLiveGroups.json')]
-    except Exception:
+    except Exception as e:
+        only_404(e)   # 選用的表：上游沒有（404）才當空的；逾時、5xx 往外丟，不要把少一塊的索引寫出去（以下同）
         groups = []
     body = 'export const LIVES=' + dump(rows) + ';\nexport const LIVE_GROUPS=' + dump(groups) + ';\n'
     header = ('/* 由 tools/build-db-index.py 產生,勿手改。'
@@ -132,7 +134,8 @@ def build_fixtures():
     # 6.0 起的豆森生日派對家具:記派對 id,圖鑑上標「生日派對家具」
     try:
         bday_of = {x['mysekaiFixtureId']: x['birthdayPartyId'] for x in get(f'{TC}/birthdayPartyMysekaiFixtures.json')}
-    except Exception:
+    except Exception as e:
+        only_404(e)
         bday_of = {}
 
     rows, used_tags = [], set()
@@ -194,6 +197,7 @@ def build_stories():
         conds = {c['id']: c for c in get(f'{TC}/releaseConditions.json')}
     except Exception as e:  # noqa: BLE001
         print('releaseConditions 抓不到,區域對話不附解鎖來源:', e)
+        only_404(e)
         conds = {}
 
     st_events = []
@@ -325,14 +329,14 @@ def build_mysekai_events():
         for b in get(f'{TC}/birthdayParties.json'):
             rows.append({'k': 'bday', 'id': b['id'], 'ch': unit_chara.get(b.get('gameCharacterUnitId')) or 0,
                          's': b.get('startAt') or 0, 'e': b.get('closedAt') or 0, 'bs': b.get('birthdayStartAt') or 0})
-    except Exception:
-        pass
+    except Exception as e:
+        only_404(e)   # 以前逾時也吞掉：生日派對／百景競賽整批從日曆消失還照樣提交
     try:
         for c in get(f'{TC}/mysekaiHousingCompetitions.json'):
             rows.append({'k': 'contest', 'id': c['id'], 'n': c.get('name') or '', 'd': c.get('description') or '',
                          's': c.get('submitStartAt') or 0, 'e': c.get('submitEndAt') or 0, 'agg': c.get('aggregateAt') or 0})
-    except Exception:
-        pass
+    except Exception as e:
+        only_404(e)
     rows.sort(key=lambda r: r['s'])
     body = 'export const MS_EVENTS=' + dump(rows) + ';\n'
     header = '/* 由 tools/build-db-index.py 產生,勿手改。豆森活動:k=bday(生日派對:ch 角色id、s/e 期間、bs 生日當天) 或 contest(百景競賽:n 名稱、d 說明、s/e 投稿期間、agg 結算) */\n'
@@ -354,7 +358,8 @@ def build_support_events():
     def load(url):
         try:
             return get(url) or []
-        except Exception:
+        except Exception as e:
+            only_404(e)   # 兩邊都逾時曾被當成「沒有這張表」→ 寫出空的 SUPPORT_EVENTS
             return []
     hk = load(f'{TC}/supportEvents.json')
     sw = load(f'{TC_SW}/supportEvents.json') if TC != TC_SW else []
@@ -367,7 +372,8 @@ def build_support_events():
                        ('mysekai_material', 'mysekaiMaterials'), ('stamp', 'stamps')):
         try:
             names[typ] = {x['id']: x.get('name') or '' for x in get(f'{TC}/{fname}.json')}
-        except Exception:
+        except Exception as e:
+            only_404(e)
             names[typ] = {}
     fixed = {'jewel': '水晶', 'paid_jewel': '有償水晶', 'coin': '金幣', 'virtual_coin': '虛擬硬幣', 'honor': '團體稱號',
              'practice_ticket': '練習券', 'skill_practice_ticket': '技能練習券', 'live_point': 'Live 點數',
@@ -376,7 +382,8 @@ def build_support_events():
     def boxes(base):
         try:
             c = get(f'{base}/compactResourceBoxDetails.json')
-        except Exception:
+        except Exception as e:
+            only_404(e)
             return {}
         en = c['__ENUM__']
         out = {}
@@ -469,12 +476,17 @@ def write_built(changed):
 
 
 if __name__ == '__main__':
-    changed = {
-        'lives': build_lives(),
-        'fixtures': build_fixtures(),
-        'stories': build_stories(),
-        'mst': build_mysekai_talks(),
-        'msev': build_mysekai_events(),
-        'sup': build_support_events(),
-    }
+    # 各索引互不相干：一份抓不到（例外）只略過那一份、保留舊檔，其餘照建；最後以非零結束讓排程看得到。
+    # 以前第一份失敗就整支中斷，後面幾份當輪全部沒更新。
+    changed, bad = {}, []
+    for key, fn in (('lives', build_lives), ('fixtures', build_fixtures), ('stories', build_stories),
+                    ('mst', build_mysekai_talks), ('msev', build_mysekai_events), ('sup', build_support_events)):
+        try:
+            changed[key] = fn()
+        except Exception as e:
+            print(f'{key} 重建失敗，保留舊檔：{type(e).__name__}: {e}', file=sys.stderr)
+            changed[key] = False
+            bad.append(key)
     write_built(changed)
+    if bad:
+        sys.exit(1)

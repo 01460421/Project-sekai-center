@@ -17,11 +17,13 @@ export function baseOf(folder) {
 }
 
 const listCache = new Map();
+/* 素材站連線卡住時 fetch 不會自己結束，動作清單會一直停在載入中、快取裡也留著那個懸著的請求：加逾時，失敗後下次能重抓 */
+const sig = ms => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : undefined);
 /* 這位角色的動作與表情名稱：{ motions: [...], facials: [...] } */
 export function listOf(base) {
   if (!base) return Promise.resolve({ motions: [], facials: [] });
   if (!listCache.has(base)) {
-    listCache.set(base, fetch(base + 'buildmotiondata.asset').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    listCache.set(base, fetch(base + 'buildmotiondata.asset', sig(20000)).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(j => {
         const nm = a => [...new Set((a || []).map(x => x && x.ClipAssetName).filter(Boolean))].sort();
         return { motions: nm(j.Motions), facials: nm(j.Facials) };

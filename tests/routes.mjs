@@ -74,6 +74,21 @@ for (const [id, path] of Object.entries(map)) {
     if (r.status === 404 && p !== '/404.html') bad(`${p} 被當成不存在（404）`);
   }
   if (!existsSync('404.html')) bad('少了 404.html');
+  // sw.js 的殼層白名單要跟上面的路由一致：SW 把「殼層」路徑直接換成 /app.html 去抓，不問伺服器，
+  // 所以表裡多了（伺服器其實回 404）就會憑空長出首頁殼，少了（新分頁漏補）就每個網址各存一份 app.html、離線也開不起來
+  {
+    const sw = readFileSync('sw.js', 'utf8');
+    const shell = new Function(sw.slice(sw.indexOf('const NAV = '), sw.indexOf('/* HTML 才進 PAGES')) + '; return SHELL;')();
+    const isApp = p => { const r = sim(p, UA.browser); return r.status === 200 && r.dest === '/app.html'; };
+    for (const p of shell) if (!isApp(p)) bad(`sw.js 把 ${p} 當殼層，但 vercel.json 不會回 app.html`);
+    for (const p of [...paths, ...Object.keys(redir), '/app', '/today', '/home', '/hubCom']) if (!/\/$|\$/.test(p) && isApp(p) && !shell.has(p)) bad(`${p} 在 vercel.json 是 app.html，sw.js 的殼層白名單（NAV）卻沒有`);
+    for (const p of ['/nonexistent-xyz', '/db/cards/99999', '/db/nope', '/starmap', '/profile', '/plan', '/mystudio', '/namecard', '/tutorial', '/songs/']) if (shell.has(p)) bad(`sw.js 不該把 ${p} 當殼層`);
+  }
+  // sitemap.xml 列的每個網址，瀏覽器直接開都要是 200（不能是 404，也不能是會被 308 轉走的舊網址）
+  for (const [, loc] of readFileSync('sitemap.xml', 'utf8').matchAll(/<loc>https:\/\/project-sekai-center\.com([^<]*)<\/loc>/g)) {
+    const r = sim(loc || '/', UA.browser);
+    if (r.status !== 200 || r.path !== (loc || '/')) bad(`sitemap.xml 的 ${loc || '/'} 拿到 ${r.status} ${r.path} → ${r.dest}`);
+  }
 }
 
 // 2b. 部署清單：vercel.json 用 builds 列出要上線的檔案，沒列到的資料夾在正式站全部 404

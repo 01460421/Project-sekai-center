@@ -54,8 +54,9 @@ const have = new Set(), pfHave = new Set();   // 離線快取裡有的鍵；預�
 const jobs = new Map(), pend = new Map();      // 清單 id → 下載工作；清單 id → 等使用者確認的空間警告
 const tr = s => { try { return H.tr ? H.tr(s) : s; } catch (e) { return s; } };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const f1 = (s, a) => tr(s).replace('{0}', a);
-const f2 = (s, a, b) => tr(s).replace('{0}', a).replace('{1}', b);
+/* 用函式填：清單名、歌名是使用者／外部的字，裡面有 $&、$' 時直接當取代字串會被 replace 展開成亂碼 */
+const f1 = (s, a) => tr(s).replace('{0}', () => a);
+const f2 = (s, a, b) => tr(s).replace('{0}', () => a).replace('{1}', () => b);
 const mb = b => (b / 1048576).toFixed(b >= 104857600 ? 0 : 1);
 const online = () => { try { return navigator.onLine !== false; } catch (e) { return true; } };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -233,26 +234,33 @@ async function quota() {
   return null;
 }
 function avgSize() { const v = Object.values(idx.sz).filter(x => x > 0); return v.length >= 3 ? v.reduce((a, b) => a + b, 0) / v.length : AVG; }
+const starting = new Set();
 async function start(id, force) {
-  if (jobs.has(id)) return;
+  if (jobs.has(id) || starting.has(id)) return;
   const pl = pls().find(p => p.id === id); if (!pl) return;
   if (!online()) { note(tr('離線中，連上網路後才能下載')); return; }
   if (!('caches' in self)) { toast(tr('這個瀏覽器不支援離線下載')); return; }
   const list = plSongs(pl), keys = [...new Set(list.map(songKey))];
   if (!keys.length) return;
-  await refresh();
-  const todo = [];
-  for (const s of list) { const k = songKey(s); if (!have.has(k) && !todo.some(t => t.k === k)) todo.push({ id: s.id, title: s.title, k }); }
-  pend.delete(id);
-  if (!force && todo.length) {
-    const est = Math.round(todo.length * avgSize() * 1.05), q = await quota();
-    if (q && est > q.free) { pend.set(id, { est, free: q.free }); haptic('warning'); repaint(); return; }
-  }
-  keep();
-  const rec = idx.pl[id] = idx.pl[id] || { keys: [], at: 0, fail: [] };
-  rec.keys = [...new Set(rec.keys.concat(keys.filter(k => have.has(k))))]; rec.fail = []; saveIdx();
-  const j = { id, name: pl.name, total: keys.length, ok: keys.length - todo.length, bytes: plBytes(keys), fail: [], todo, live: new Map(), ctls: new Set(), stop: false, paused: !online(), wake: [], err: '' };
-  jobs.set(id, j); repaint();
+  /* jobs 要等下面兩個 await（讀快取、估空間）之後才登記：這段時間再按一次「下載」以前會開出第二份工作，同一批歌抓兩遍 */
+  starting.add(id);
+  let j;
+  try {
+    await refresh();
+    const todo = [];
+    for (const s of list) { const k = songKey(s); if (!have.has(k) && !todo.some(t => t.k === k)) todo.push({ id: s.id, title: s.title, k }); }
+    pend.delete(id);
+    if (!force && todo.length) {
+      const est = Math.round(todo.length * avgSize() * 1.05), q = await quota();
+      if (q && est > q.free) { pend.set(id, { est, free: q.free }); haptic('warning'); repaint(); return; }
+    }
+    keep();
+    const rec = idx.pl[id] = idx.pl[id] || { keys: [], at: 0, fail: [] };
+    rec.keys = [...new Set((rec.keys || []).concat(keys.filter(k => have.has(k))))]; rec.fail = []; saveIdx();
+    j = { id, name: pl.name, total: keys.length, ok: keys.length - todo.length, bytes: plBytes(keys), fail: [], todo, live: new Map(), ctls: new Set(), stop: false, paused: !online(), wake: [], err: '' };
+    jobs.set(id, j);
+  } finally { starting.delete(id); }
+  repaint();
   await Promise.all([worker(j), worker(j)]);
   finish(j);
 }
@@ -284,7 +292,10 @@ async function save(j, it, b) {
   if (b.size < 65536 || !isMp3(new Uint8Array(await b.slice(0, 3).arrayBuffer()))) return false;
   if (j.stop) return 'stop';
   try {
-    await (await caches.open(OCN)).put(KEY + it.k, new Response(b, { headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': String(b.size) } }));
+    const c = await caches.open(OCN);
+    await c.put(KEY + it.k, new Response(b, { headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': String(b.size) } }));
+    /* 寫入途中按了「移除下載」（清單的紀錄已經刪掉）：這首不屬於任何清單，以前會留在快取裡佔空間、之後也沒有地方能刪 */
+    if (!idx.pl[j.id] && !have.has(it.k)) { await c.delete(KEY + it.k).catch(() => {}); return 'stop'; }
   } catch (e) {
     if (e && (e.name === 'QuotaExceededError' || /quota/i.test(e.message || ''))) { j.err = 'quota'; stop(j); return 'stop'; }
     return false;
@@ -309,15 +320,19 @@ async function one(j, it) {
     if (j.stop) return 'stop';
     if (!online()) return 'paused';
     const ctl = new AbortController(); j.ctls.add(ctl);
+    /* 連線卡住（沒斷網、也沒有資料進來）時以前會永遠等下去，進度停在「下載中」；30 秒沒有新資料就放棄這個來源、換下一個 */
+    let wd = 0; const arm = () => { clearTimeout(wd); wd = setTimeout(() => { try { ctl.abort(); } catch (e) {} }, 30000); };
     try {
+      arm();
       const r = await fetch(u, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctl.signal });
       if (r.status !== 200 || /text|xml|html|json/.test(r.headers.get('content-type') || '')) continue;
       const parts = [];
       const rd = r.body && r.body.getReader ? r.body.getReader() : null;
       if (rd) {
         let got = 0;
-        for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; j.live.set(it.k, got); tickRepaint(); }
-      } else parts.push(await r.arrayBuffer());
+        for (;;) { arm(); const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; j.live.set(it.k, got); tickRepaint(); }
+      } else { clearTimeout(wd); parts.push(await r.arrayBuffer()); }
+      clearTimeout(wd);
       j.live.delete(it.k);
       const ok = await save(j, it, new Blob(parts, { type: 'audio/mpeg' }));
       if (ok === true) return 'ok';
@@ -325,7 +340,7 @@ async function one(j, it) {
     } catch (e) {
       if (j.stop) return 'stop';
       if (!online() || j.paused) return 'paused';
-    } finally { j.ctls.delete(ctl); j.live.delete(it.k); }
+    } finally { clearTimeout(wd); j.ctls.delete(ctl); j.live.delete(it.k); }
   }
   return j.stop ? 'stop' : !online() ? 'paused' : 'fail';
 }

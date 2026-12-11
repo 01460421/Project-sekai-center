@@ -2107,7 +2107,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const bonus = +document.getElementById('mysekaiBonus').value||0;
                 const fever = +document.getElementById('mysekaiFever').value||1;
                 const stamina = +document.getElementById('mysekaiTimes').value||0;
-                const a = Math.floor(power/450000*100)/100;
+                const a = Math.floor(power/4500)/100;   // 以前寫 power/450000*100：浮點誤差讓 4500 的整倍數少 0.01（513000 算成 1.13，正確是 1.14）
                 const b = Math.floor((a+1)*(bonus+100)/100);
                 const perStamina = b*100*fever;
                 const total = Math.round(perStamina*stamina);
@@ -4073,10 +4073,10 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const ASSET = 'https://storage.sekai.best/sekai-jp-assets';
                 const thumb = c => { const t = (c.cardRarityType === 'rarity_4' || c.cardRarityType === 'rarity_3'); return `${ASSET}/thumbnail/chara/${c.assetbundleName}_${t ? 'after_training' : 'normal'}.webp`; };
                 if (teamEl) teamEl.innerHTML = ranked.length ? `
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">${ranked.map(x => `<div style="text-align:center;width:76px;"><img loading="lazy" referrerpolicy="no-referrer" src="${thumb(x.c)}" alt="${x.c.prefix}" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" onerror="this.style.opacity=0.2"><div style="font-size:10px;color:var(--text-light);margin-top:2px;">${EC_cidName(x.c.characterId)} ＋${x.per}%</div></div>`).join('')}</div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">${ranked.map(x => `<div style="text-align:center;width:76px;"><img loading="lazy" referrerpolicy="no-referrer" src="${thumb(x.c)}" alt="${_escH(x.c.prefix)}" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" onerror="this.style.opacity=0.2"><div style="font-size:10px;color:var(--text-light);margin-top:2px;">${EC_cidName(x.c.characterId)} ＋${x.per}%</div></div>`).join('')}</div>
                     <div class="table-wrapper"><table>
                     <thead><tr><th>#</th><th>角色</th><th>卡名</th><th>取得/復刻</th><th>加成明細</th><th>加成</th></tr></thead>
-                    <tbody>${ranked.map((x, i) => `<tr><td>${i + 1}</td><td>${EC_cidName(x.c.characterId)}</td><td style="font-size:12px;">${x.c.prefix || ('#' + x.c.id)}</td><td style="font-size:10px;color:var(--text-light);">${x.special ? '<span style="color:var(--primary);">當期特效</span>' : RerunModule.label(x.c.id)}</td><td style="font-size:11px;color:var(--text-light);">屬性/團 ${x.deck}%${x.special ? ' ＋特效' + x.special + '%' : ''} ＋稀有度/專精 ${x.mr}%</td><td class="score">＋${x.per}%</td></tr>`).join('')}</tbody>
+                    <tbody>${ranked.map((x, i) => `<tr><td>${i + 1}</td><td>${EC_cidName(x.c.characterId)}</td><td style="font-size:12px;">${_escH(x.c.prefix || ('#' + x.c.id))}</td><td style="font-size:10px;color:var(--text-light);">${x.special ? '<span style="color:var(--primary);">當期特效</span>' : RerunModule.label(x.c.id)}</td><td style="font-size:11px;color:var(--text-light);">屬性/團 ${x.deck}%${x.special ? ' ＋特效' + x.special + '%' : ''} ＋稀有度/專精 ${x.mr}%</td><td class="score">＋${x.per}%</td></tr>`).join('')}</tbody>
                     </table></div>
                     <div class="note" style="margin-top:6px;">合計 <strong>＋${total}%</strong>${wlInfo ? `＝逐卡 ${cardSum}% ＋ WL 異色(${wlInfo.colors}色)${wlInfo.attrBonus}%${wlInfo.finale ? ` ＋ 隊長 ${wlInfo.leaderBonus}%${wlInfo.unitBonus ? ` ＋ 混團 ${wlInfo.unitBonus}%` : ''}${wlInfo.limOver ? ` − 限定卡只計 ${wlInfo.limCap} 張 ${wlInfo.limOver}%` : ''}` : ''}${wlInfo.hasSup ? ` ＋ 支援隊伍(理論滿配,以${wlInfo.label}為主)${wlInfo.support}%` : '(支援隊伍未估,未含在內)'}` : ''}(假設 5 張皆 MR5、皆已擁有;已帶入下方「活動加成」${wlInfo ? (wlInfo.hasSup ? ',已含支援,別再手動加' : ',支援請自行加上') : ''})。${wlInfo ? `加成相同時的取捨順序:<strong>全隊同團</strong>(area 道具翻倍,整隊綜合力都漲)→<strong>技能倍率</strong>(協力場只有隊長技能會發動,取隊內最高)→基礎綜合力。所以第 5 位優先用「本團 V 團分」(支援團=本團的 V 家卡):沒有角色加成、只吃稀有度/專精,但能讓全隊同團。本隊${wlInfo.sameUnit ? '<strong style="color:var(--primary);">全隊同團 ✓</strong>(area 翻倍)' : '<strong>未能全隊同團</strong>(area 不翻倍,持有/卡池湊不出同團的第 5 色)'}${wlInfo.skill ? '、隊長技能 ' + wlInfo.skill + '%' : ''}。` : ''}</div>`
                     : '<div class="note">此活動查無加成卡資料。</div>';
@@ -4175,7 +4175,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             },
             async _applyPreset(v) {
                 const sel = document.getElementById('rsEvent'); if (sel && v.ev != null) { sel.value = String(v.ev); this._evId = +v.ev; }
-                const m = document.querySelector('input[name="rsMode"][value="' + (v.mode || 'bonus') + '"]'); if (m) m.checked = true;
+                const m = document.querySelector('input[name="rsMode"][value="' + (v.mode === 'opt' ? 'opt' : 'bonus') + '"]'); if (m) m.checked = true;   // 本機存的那份沒經過 _decodePreset：值裡有引號會讓選擇器丟例外
                 const own = document.getElementById('rsOwnedOnly'); if (own) own.checked = !!v.owned;
                 const put = ids => ids.forEach(id => { const x = document.getElementById(id); if (x && v[id] != null) x.value = v[id]; });
                 put(this._presetFields);
@@ -4500,7 +4500,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     lockedN: lockChars.length, lockedOnly: lockedOnly, sameUnit: !!bestU, unitGap: unitGap };
             },
             async _renderOpt(src, type) {
-                const teamEl = document.getElementById('rsTeam');
+                const teamEl = document.getElementById('rsTeam'); if (!teamEl) return;
+                const gen = this._evGen;   // onEvent 的世代：下面兩個 await 之間又切了活動／模式，這一次就不要再畫
                 teamEl.innerHTML = '<div class="event-loading" style="padding:12px;">最佳化計算中…</div>';
                 await new Promise(r => setTimeout(r, 20));
                 const areaLv = PowerEngine.areaSpec(Object.fromEntries(['char', 'unit', 'attr'].map(k => [k, Math.max(0, Math.min(20, +(document.getElementById('rsArea_' + k) || {}).value || 0))])));
@@ -4508,7 +4509,12 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 // 隊友倍率:rsP1~rsP4 有填的取平均;都留空 → null（最佳化器退回我方平均）
                 const mates = [1, 2, 3, 4].map(i => { const el = document.getElementById('rsP' + i); return el && el.value !== '' ? +el.value : null; }).filter(v => v != null && v > 0);
                 const mateSkill = mates.length ? mates.reduce((a, b) => a + b, 0) / mates.length : null;
-                const r = await this._computeBest(src, type, { mateSkill, areaLv, charRank: +document.getElementById('rsCharRank').value || 100, songId: +document.getElementById('rsSong').value || 0, diff: (document.getElementById('rsDiff') || {}).value || 'master', boostN: +document.getElementById('rsBoost').value || 0 });
+                // _computeBest 會丟例外（綜合力／技能引擎的 master 沒抓到）：以前沒接，畫面永遠停在「最佳化計算中…」；
+                // 連續切活動時舊的那次晚回來也會蓋掉新活動的隊伍與綜合力／加成欄
+                let r;
+                try { r = await this._computeBest(src, type, { mateSkill, areaLv, charRank: +document.getElementById('rsCharRank').value || 100, songId: +document.getElementById('rsSong').value || 0, diff: (document.getElementById('rsDiff') || {}).value || 'master', boostN: +document.getElementById('rsBoost').value || 0 }); }
+                catch (e) { if (gen === this._evGen) teamEl.innerHTML = '<div class="note">計算失敗，稍後再試。<button class="calc-btn" style="margin-left:8px;" onclick="RunStudio.onEvent()">重試</button></div>'; return; }
+                if (gen !== this._evGen) return;
                 if (noteEl) noteEl.textContent = this._poolNote
                     ? ('候選 ' + this._poolNote + '（來源:收集率頁的勾選）')
                     : '未勾選時用全部★4 計算(理論最強)';
@@ -4523,10 +4529,10 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const ASSET = 'https://storage.sekai.best/sekai-jp-assets';
                 const thumb = c => { const t = (c.cardRarityType === 'rarity_4' || c.cardRarityType === 'rarity_3'); return `${ASSET}/thumbnail/chara/${c.assetbundleName}_${t ? 'after_training' : 'normal'}.webp`; };
                 teamEl.innerHTML = `
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">${chosen.map((x, i) => `<div style="text-align:center;width:76px;"><img loading="lazy" referrerpolicy="no-referrer" src="${thumb(x.c)}" alt="${x.c.prefix}" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" onerror="this.style.opacity=0.2"><div style="font-size:10px;color:var(--text-light);margin-top:2px;">${EC_cidName(x.c.characterId)}<br>${best.pw.per[i].total.toLocaleString()}</div></div>`).join('')}</div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">${chosen.map((x, i) => `<div style="text-align:center;width:76px;"><img loading="lazy" referrerpolicy="no-referrer" src="${thumb(x.c)}" alt="${_escH(x.c.prefix)}" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" onerror="this.style.opacity=0.2"><div style="font-size:10px;color:var(--text-light);margin-top:2px;">${EC_cidName(x.c.characterId)}<br>${best.pw.per[i].total.toLocaleString()}</div></div>`).join('')}</div>
                     <div class="table-wrapper"><table>
                     <thead><tr><th>#</th><th>角色</th><th>卡名</th><th>取得/復刻</th><th>加成</th><th>技能%</th><th>綜合力</th></tr></thead>
-                    <tbody>${chosen.map((x, i) => `<tr><td>${i + 1}</td><td>${EC_cidName(x.c.characterId)}</td><td style="font-size:12px;">${x.c.prefix || ('#' + x.c.id)}</td><td style="font-size:10px;color:var(--text-light);">${x.special ? '<span style="color:var(--primary);">當期特效</span>' : RerunModule.label(x.c.id)}</td><td class="score">＋${x.bonus}%</td><td class="score">${best.skills[i]}%</td><td class="score">${best.pw.per[i].total.toLocaleString()}</td></tr>`).join('')}</tbody>
+                    <tbody>${chosen.map((x, i) => `<tr><td>${i + 1}</td><td>${EC_cidName(x.c.characterId)}</td><td style="font-size:12px;">${_escH(x.c.prefix || ('#' + x.c.id))}</td><td style="font-size:10px;color:var(--text-light);">${x.special ? '<span style="color:var(--primary);">當期特效</span>' : RerunModule.label(x.c.id)}</td><td class="score">＋${x.bonus}%</td><td class="score">${best.skills[i]}%</td><td class="score">${best.pw.per[i].total.toLocaleString()}</td></tr>`).join('')}</tbody>
                     </table></div>
                     <div class="calc-result" style="margin-top:8px;"><div class="label">最佳隊(前 20 候選窮舉,${useEP ? '目標=協力場均活動 P' : '目標=綜合力×加成'})</div><div class="value" style="font-size:20px;">${useEP ? '場均活動 P ' + Math.round(bestObj).toLocaleString() : '綜合力 ' + best.pw.total.toLocaleString()}</div><div class="formula">綜合力 ${best.pw.total.toLocaleString()} · 加成 ＋${totalBonus}%${useEP ? ' · 已依技能逐卡最佳化(含Fes角色等級/同團技能)' : ''};已帶入下方</div>${r.wl ? `<div class="formula">WL 分解:逐卡 ＋${r.wl.cardSum}% · 異色(${r.wl.colors}色)＋${r.wl.attrBonus}% · ${r.wl.finale ? `隊長 ＋${r.wl.leaderBonus}% · ` : ''}${r.wl.hasShuffle ? `混團 ＋${r.wl.unitBonus}% · ` : ''}${r.wl.hasSup ? `支援隊伍(理論滿配,以${r.wl.label}為主)＋${r.wl.support}%——合計已含支援,別再手動加` : '支援隊伍未估(終章或章節資料缺):合計未含支援,請自行加上'}</div>` : ''}</div>
                     <div class="note" style="margin-top:4px;">假設：全卡持有、MR5、滿級、SL4、區域道具 ${PowerEngine.areaLabel(areaLv)}、角色等級 100；協力隊友倍率${mateSkill ? '＝隊友欄位平均 ' + Math.round(mateSkill) + '%' : '取我方五張平均（隊友欄位留空）'}。${r.wl ? (r.wl.finale ? ('　WL 終章：每一隊五個隊長人選各算一次（隊長是 WL 限定卡 ＋' + r.wl.leaderBonus + '%、支援隊跟隊長角色走）；' + (r.wl.memberLimit >= 5 ? '限定卡五張都算' : '限定卡最多計 ' + r.wl.memberLimit + ' 張') + (r.wl.hasShuffle ? '；混團加成照隊內團體數（VS 卡算 VIRTUAL SINGER）' : '') + '；稱號 ＋50% 未計，有的話自己加。技能上限' + (r.wl.skillCap != null ? ' ＋' + r.wl.skillCap + '%' : '無') + '、玩偶綜合力上限 ' + (r.wl.dollPct != null ? r.wl.dollPct + '%' : '無') + '（皆讀 master）。') : '　WL：已按異色數加成最佳化，支援隊伍以本章主角、MR5/SL4 估算。') : ''}${r.wl && r.wl.powerCap ? '　總合力上限 ' + r.wl.powerCap.toLocaleString() + '（讀 master eventTotalPowerLimits，超過的部分不計分）。' : ''}${useEP ? '' : '　未選歌：退回 綜合力×加成。'}</div>`;
@@ -4558,13 +4564,13 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const avgU = boosts.reduce((a, b) => a + b, 0) / 6;
                 const score = Math.floor((meta.base_score + fever + skillPart) * P * 4);
                 const base = epBase('multi', score, P);
-                const R = meta.event_rate || 100;
+                const R = +meta.event_rate || 100;   // 外站 JSON：下面會印進 innerHTML
                 const epPerGame = Math.floor(base * R / 100 * (1 + B / 100)) * F;
                 // 給儲值分析「衝榜換算」用:火0 基準單局活動P(F 是火倍率,除掉才是基準)
                 this._lastBaseEP = Math.round(epPerGame / F);
                 try { localStorage.setItem('sekai-base-ep', String(this._lastBaseEP)); } catch (e) {}
                 // 全期預估:協力每局 = 歌長+45 秒(配對＋等待全員＋結算);每天有效時數由使用者自算,這裡給每小時估
-                const perGameSec = (meta.music_time || 120) + 45;
+                const perGameSec = (+meta.music_time || 120) + 45;
                 const gamesPerHour = Math.floor(3600 / perGameSec);
                 const epPerHour = epPerGame * gamesPerHour;
                 el.innerHTML = `
@@ -4595,6 +4601,14 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const card = document.getElementById('msCard');
                 if (!card || this._miniDone) return;
                 this._miniDone = true;
+                // 失敗時給「重試」，並把高度回報成內容高度：首頁的 iframe 預設 480px，只剩一行錯誤字時下面會空一大片。
+                // 計算那一段失敗以前只有一行字、_miniDone 又立著，不重整首頁就再也算不出來：兩段共用這一支
+                const fail = msg => {
+                    card.innerHTML = '<div class="ms-msg">' + msg + ' <button type="button" class="ms-retry" style="margin-left:8px;min-height:36px;padding:0 16px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text);font:inherit;font-weight:700;cursor:pointer">重試</button></div>';
+                    this._miniDone = false;
+                    const rb = card.querySelector('.ms-retry'); if (rb) rb.onclick = () => { card.innerHTML = '<div class="ms-msg">重新載入中…</div>'; this.miniRun(); };
+                    try { if (parent !== window) parent.postMessage({ sekaiCalcHeight: Math.ceil(card.getBoundingClientRect().bottom + 24), sekaiReady: 1 }, '*'); } catch (e2) {}
+                };
                 try {
                     await EventCalc.ensure();
                     await SongEff.ensure();
@@ -4610,20 +4624,13 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     const started = list.filter(e => new Date(e.start_at).getTime() <= now).sort((a, b) => b.id - a.id);
                     this._evId = started.length ? started[0].id : (list[0] && list[0].id);
                     this._ready = true;
-                } catch (e) {
-                    // 失敗時給「重試」，並把高度回報成內容高度：首頁的 iframe 預設 480px，只剩一行錯誤字時下面會空一大片
-                    card.innerHTML = '<div class="ms-msg">當期跑榜資料載入失敗，稍後再試。 <button type="button" class="ms-retry" style="margin-left:8px;min-height:36px;padding:0 16px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text);font:inherit;font-weight:700;cursor:pointer">重試</button></div>';
-                    this._miniDone = false;
-                    const rb = card.querySelector('.ms-retry'); if (rb) rb.onclick = () => { card.innerHTML = '<div class="ms-msg">重新載入中…</div>'; this.miniRun(); };
-                    try { if (parent !== window) parent.postMessage({ sekaiCalcHeight: Math.ceil(card.getBoundingClientRect().bottom + 24), sekaiReady: 1 }, '*'); } catch (e2) {}
-                    return;
-                }
+                } catch (e) { fail('當期跑榜資料載入失敗，稍後再試。'); return; }
                 card.innerHTML = '<div class="ms-msg">計算當期最佳跑榜中…</div>';
                 let src, r;
                 try {
                     src = await this._src(this._evId);   // 當期為台服，不觸發日服 master
                     r = await this._computeBest(src, src.type, { areaLv: PowerEngine.areaSpec(), charRank: 100, songId: this._miniSong(), diff: this._miniDiff(), boostN: 0 });
-                } catch (e) { card.innerHTML = '<div class="ms-msg">計算失敗，稍後再試。</div>'; this._miniReady(); return; }
+                } catch (e) { fail('計算失敗，稍後再試。'); return; }
                 this._renderMiniCard(card, src, r, this._miniSong());
                 this._miniReady();
             },
@@ -4651,7 +4658,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const teamMult = skills.length ? ((leaderSk + 100 + (skills.reduce((a, b) => a + b, 0) - leaderSk) / 5) / 100) : 0;
                 card.innerHTML = `
                     <div class="ms-top">
-                        <div class="ms-ev"><span class="ms-type">${typeName}</span><span class="ms-evname">${evName}</span></div>
+                        <div class="ms-ev"><span class="ms-type">${typeName}</span><span class="ms-evname">${_escH(evName)}</span></div>
                         <div class="ms-sub">最佳化活動 P · 區域道具 ${PowerEngine.areaLabel(r.areaLv)} · 角色等級滿(+5%) · MySekai +${PowerEngine.MYSEKAI_DEF}%（門 4＋玩偶${PowerEngine.DOLL_DEF}） · 全卡 MR5 滿級 · 協力隊友倍率取我方平均（混團/混色 area 不翻倍）</div>
                     </div>
                     <div class="ms-thumbs">${chosen.map(x => `<div class="ms-th"><img loading="lazy" referrerpolicy="no-referrer" src="${thumb(x.c)}" onerror="this.style.opacity=.15"><span>${EC_cidName(x.c.characterId)}</span><i>＋${x.bonus}%</i></div>`).join('')}</div>
@@ -4682,13 +4689,15 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const pid = (v => /^\d{1,24}$/.test(v || '') ? v : '')(new URLSearchParams(location.search).get('pid'));   // 只收數字：會接進 API 路徑
                 if (!pid) { el.innerHTML = '<div class="ms-msg">未指定玩家 ID。</div>'; return; }
                 el.innerHTML = '<div class="ms-msg">載入我的編組…</div>';
+                // 這支只在開頁時跑一次：以前失敗只留一行字，不重整小窗就沒有第二次機會
+                const retry = '<button class="calc-btn" style="margin-left:8px;" onclick="DeckDetail.run()">重試</button>';
                 let profile;
-                try { profile = await apiFetch('/user/' + pid + '/profile'); }
-                catch (e) { el.innerHTML = '<div class="ms-msg">玩家資料載入失敗。</div>'; return; }
+                try { profile = await apiFetch('/user/' + pid + '/profile'); if (!profile || typeof profile !== 'object') throw new Error('bad profile'); }
+                catch (e) { el.innerHTML = '<div class="ms-msg">玩家資料載入失敗。' + retry + '</div>'; return; }
                 try {
                     await EventCalc.ensure();
                     const [cards, evCards] = await Promise.all([MasterDB.get('cards.json'), MasterDB.get('eventCards.json')]);
-                    const readPower = (profile.totalPower && (profile.totalPower.totalPower || profile.totalPower.total_power)) || null;   // 直接帶遊戲讀取的實際綜合力
+                    const readPower = +(profile.totalPower && (profile.totalPower.totalPower || profile.totalPower.total_power)) || null;   // 直接帶遊戲讀取的實際綜合力（轉成數字：API 給字串的話 toLocaleString 會原樣進 innerHTML）
                     const cardById = {}; cards.forEach(c => cardById[c.id] = c);
                     const ud = profile.userDeck || {};
                     const ucById = {}; (profile.userCards || []).forEach(u => ucById[u.cardId] = u);
@@ -4704,7 +4713,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         const c = cardById[id]; if (!c) return null;
                         const uc = ucById[id] || {};
                         const trained = uc.specialTrainingStatus === 'done' || uc.defaultImage === 'special_training' || uc.defaultImage === 'special';
-                        return { c, uc, trained, bonus: RunStudio._cardBonus(c, evId, src, uc.masterRank || 0) };   // 帶實際專精等級(專精會影響加成)
+                        return { c, uc, trained, bonus: RunStudio._cardBonus(c, evId, src, +uc.masterRank || 0) };   // 帶實際專精等級(專精會影響加成)
                     }).filter(Boolean);
                     if (!members.length) { el.innerHTML = '<div class="ms-msg">查無編組卡片（此玩家可能未公開）。</div>'; return; }
                     const cardSum = Math.round(members.reduce((s, m) => s + m.bonus.per, 0) * 10) / 10;
@@ -4725,11 +4734,11 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         <div class="ms-kvs"><div class="ms-kv"><span>綜合力（讀取）</span><b>${readPower != null ? readPower.toLocaleString() : '—'}</b></div><div class="ms-kv"><span>當期活動加成</span><b>＋${totalBonus}%</b></div>${isWL ? `<div class="ms-kv"><span>含 WL 異色（${wlColors}色${missN ? '，僅 ' + members.length + ' 張' : ''}）</span><b>＋${wlA}%</b></div>` : ''}</div>
                         ${missN ? `<div class="ms-msg" style="margin:6px 0;">有 ${missN} 張卡不在本站卡表(通常是剛實裝的新卡),下列只算得到 ${members.length} 張${isWL ? ',異色色數與加成會低估' : ''}。</div>` : ''}
                         <div class="table-wrapper" style="margin-top:8px;"><table><thead><tr><th>角色</th><th>卡</th><th>等級</th><th>專精/特訓</th><th>當期加成</th></tr></thead>
-                        <tbody>${members.map(m => `<tr><td>${EC_cidName(m.c.characterId)}</td><td style="font-size:11px;">${m.c.prefix || ('#' + m.c.id)}</td><td>Lv${m.uc.level || '?'}</td><td>MR${m.uc.masterRank || 0}${m.trained ? '·已特訓' : ''}</td><td class="score">＋${m.bonus.per}%${m.bonus.mr ? `<span style="font-size:10px;color:var(--text-light);">（含專精+${m.bonus.mr}%）</span>` : ''}</td></tr>`).join('')}</tbody></table></div>
+                        <tbody>${members.map(m => `<tr><td>${EC_cidName(m.c.characterId)}</td><td style="font-size:11px;">${_escH(m.c.prefix || ('#' + m.c.id))}</td><td>Lv${+m.uc.level || '?'}</td><td>MR${+m.uc.masterRank || 0}${m.trained ? '·已特訓' : ''}</td><td class="score">＋${m.bonus.per}%${m.bonus.mr ? `<span style="font-size:10px;color:var(--text-light);">（含專精+${m.bonus.mr}%）</span>` : ''}</td></tr>`).join('')}</tbody></table></div>
                         <div class="ms-break">${isWL
                             ? `綜合力＝遊戲讀取的實際總合力。World Link 加成＝當期團角色 25% ＋當期特效卡 ＋稀有度/專精（全卡都吃）＋隊伍異色（相異屬性 3/4/5 色→＋75/100/125%，逐卡 ${cardSum}% ＋異色 ${wlA}%）；WL 沒有「同屬性 25%」條目。支援隊伍加成未計——API 不提供完整卡庫，遊戲內顯示的總加成會比這裡高，差額即你的支援隊伍加成。`
                             : `綜合力＝遊戲讀取的實際總合力（已含該玩家的區域道具/角色等級/豆森/畫布）。加成＝四星 ＋10%（生日 +5%）＋專精 2.5/5/7.5/10/15% ＋同屬性 25% ＋同團（原V或同副團）25% ＋當期特效卡；稀有度與專精不看是否符合活動，屬性／團體才需符合。專精依每張卡的實際 MR 計算。`}</div>`;
-                } catch (e) { el.innerHTML = '<div class="ms-msg">計算失敗，稍後再試。</div>'; }
+                } catch (e) { el.innerHTML = '<div class="ms-msg">計算失敗，稍後再試。' + retry + '</div>'; }
             }
         };
         // ===== 抽卡模擬（?embed=gachasim）：完全照 master DB 的機率模型 =====
@@ -4770,12 +4779,29 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     byRar[r].total += w;
                     byRar[r].items.push({ cardId: d.cardId, w, acc: byRar[r].total });
                 });
-                const rates = (g.gachaCardRarityRates || []).filter(r => r.rate > 0);
+                /* 同一稀有度有好幾列（夢幻選秀的 categorized_wish、WL 支援池的 rate_choice_*）加總成一列；保底格專用列（lotteryType 帶 guarantee）
+                   不是一般抽的機率，不收。以前原樣照收：機率表出現兩列 ★4、頁面的 ★4 機率只拿到第一列，保底列還被當成一般機率一起抽。
+                   與 app.js 的 gsReset 同一套 */
+                const rates = [];
+                (g.gachaCardRarityRates || []).forEach(x => {
+                    if (!(x.rate > 0) || /guarante/i.test(x.lotteryType || '')) return;
+                    const h = rates.find(y => y.cardRarityType === x.cardRarityType);
+                    if (h) h.rate = Math.round((h.rate + +x.rate) * 1e6) / 1e6; else rates.push({ cardRarityType: x.cardRarityType, rate: +x.rate });
+                });
                 const pick = new Set((g.gachaPickups || []).map(p => p.cardId));
                 return { byRar, rates, pick };
             },
             _rollRarity(rates, minRar) {
-                const pool = minRar ? rates.filter(r => this._rank(r.cardRarityType) >= minRar) : rates;
+                /* 保底格：被排除的稀有度的機率全部併到「允許的最低稀有度」，★4 維持原本的機率（遊戲內十連保底是 ★3 97%／★4 3%）。
+                   以前把剩下的等比例放大，★4 變成 3/11.5≈26%，十連平均多出不少 ★4。與 app.js 的 gsRollRarity 同一套 */
+                let pool = rates;
+                if (minRar) {
+                    pool = rates.filter(r => this._rank(r.cardRarityType) >= minRar).map(r => ({ cardRarityType: r.cardRarityType, rate: r.rate }));
+                    if (pool.length) {
+                        const low = pool.reduce((m, r) => (this._rank(r.cardRarityType) < this._rank(m.cardRarityType) ? r : m), pool[0]);
+                        low.rate += rates.reduce((s, r) => s + r.rate, 0) - pool.reduce((s, r) => s + r.rate, 0);
+                    }
+                }
                 const tot = pool.reduce((s, r) => s + r.rate, 0);
                 if (!tot) return (rates[rates.length - 1] || {}).cardRarityType;
                 let x = Math.random() * tot;
@@ -4817,11 +4843,15 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             },
             async run() {
                 const el = document.getElementById('gachaSimCard'); if (!el) return;
+                // 失敗附重試鈕：run() 只在開頁時跑一次，以前失敗後不重整小窗就再也載不到
+                const fail = () => { el.innerHTML = '<div class="ms-msg">卡池資料載入失敗。<button class="calc-btn" style="margin-left:8px;" onclick="GachaSim.run()">重試</button></div>'; };
+                if (el.querySelector('.calc-btn')) el.innerHTML = '<div class="ms-msg">載入卡池…</div>';   // 按重試要看得出有在抓
                 let d;
-                try { d = await this._load(); } catch (e) { el.innerHTML = '<div class="ms-msg">卡池資料載入失敗。</div>'; return; }
+                try { d = await this._load(); } catch (e) { fail(); return; }
                 const qs = new URLSearchParams(location.search);
                 const want = qs.get('gid');
                 this._g = (want && d.gById[want]) || d.list[0];
+                if (!this._g) { fail(); return; }   // 兩服都沒有可抽的池（資料殘缺）：以前 _reset 直接丟例外，畫面停在載入中
                 this._reset();
                 this._render();
             },
@@ -4930,7 +4960,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 }
                 ov.innerHTML = `<div style="max-width:min(760px,94vw);text-align:center;">
                     <img referrerpolicy="no-referrer" src="${url}" style="width:100%;height:auto;border-radius:14px;border:3px solid ${ri.c};box-shadow:0 20px 60px rgba(0,0,0,.5);" onerror="this.style.opacity=.2">
-                    <div style="color:#fff;font-size:14px;font-weight:800;margin-top:10px;">${ri.n}　${c.prefix || ''}</div>
+                    <div style="color:#fff;font-size:14px;font-weight:800;margin-top:10px;">${ri.n}　${this._esc(c.prefix || '')}</div>
                     <div style="color:rgba(255,255,255,.7);font-size:11.5px;margin-top:3px;">點任意處關閉</div></div>`;
             },
             _render(anim) {
@@ -4947,7 +4977,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     const key = b.spinCount + ':' + b.costResourceType + ':' + b.costResourceQuantity + ':' + b.gachaBehaviorType;
                     if (seen.has(key)) return; seen.add(key);
                     const guard = +((/over_rarity_(\d)/.exec(b.gachaBehaviorType || '') || [])[1] || 0);   // over_rarity_4_once（保底★4 的十連）以前只認 3，完全沒保底
-                    const ct = b.costResourceType || '', qty = b.costResourceQuantity, bt = b.gachaBehaviorType || '';
+                    const ct = String(b.costResourceType || '').replace(/\W/g, ''), qty = b.costResourceQuantity == null ? null : +b.costResourceQuantity || 0, bt = b.gachaBehaviorType || '';   // ct／qty 會接進 onclick 字串，只留識別字元與數字
                     const isJewel = /jewel/.test(ct);
                     const main = (b.spinCount === 1 ? '單抽' : b.spinCount + ' 連');
                     // 免費抽沒有 costResourceType/Quantity(官方就是 null),
@@ -5145,19 +5175,19 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     const ASSET = 'https://storage.sekai.best/sekai-jp-assets';
                     const thumb = c => `${ASSET}/thumbnail/chara/${c.assetbundleName}_${(c.cardRarityType === 'rarity_4' || c.cardRarityType === 'rarity_3') ? 'after_training' : 'normal'}.webp`;
                     el.innerHTML = `
-                        <div class="ms-top"><div class="ms-ev"><span class="ms-type">卡池</span><span class="ms-evname">${g.name || ('#' + gid)}</span></div>
+                        <div class="ms-top"><div class="ms-ev"><span class="ms-type">卡池</span><span class="ms-evname">${_escH(g.name || ('#' + gid))}</span></div>
                         <div class="ms-sub">PU ${pickups.length} 張 · 卡面/星級/屬性/技能</div></div>
                         <div class="table-wrapper"><table><thead><tr><th>卡面</th><th>角色</th><th>卡名</th><th>星</th><th>屬</th><th>技能</th></tr></thead>
                         <tbody>${pickups.map(c => `<tr>
                             <td><img loading="lazy" referrerpolicy="no-referrer" src="${thumb(c)}" style="width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--border);display:block;" onerror="this.style.opacity=.15"></td>
                             <td style="font-size:12px;">${EC_cidName(c.characterId)}</td>
-                            <td style="font-size:11px;color:var(--text-light);">${c.prefix || ('#' + c.id)}</td>
+                            <td style="font-size:11px;color:var(--text-light);">${_escH(c.prefix || ('#' + c.id))}</td>
                             <td style="font-size:11px;">${RAR[c.cardRarityType] || ''}</td>
-                            <td>${ATTR[c.attr] ? `<img referrerpolicy="no-referrer" src="img/attr/${c.attr}.webp" alt="${c.attr}" width="22" height="22" style="display:block">` : (c.attr || '')}</td>
+                            <td>${ATTR[c.attr] ? `<img referrerpolicy="no-referrer" src="img/attr/${c.attr}.webp" alt="${c.attr}" width="22" height="22" style="display:block">` : _escH(c.attr || '')}</td>
                             <td style="font-size:11px;">${this._skill(c.skillId, sById)}</td>
                         </tr>`).join('')}</tbody></table></div>
                         <div class="ms-break">PU＝當期 rate-up 卡。技能為該卡滿等 score-up 概要（Fes 卡另有「吸取隊友技能」機制）。資料：Sekai-World master（台服無則取日服）。</div>`;
-                } catch (e) { el.innerHTML = '<div class="ms-msg">卡池資料載入失敗，稍後再試。</div>'; }
+                } catch (e) { el.innerHTML = '<div class="ms-msg">卡池資料載入失敗，稍後再試。<button class="calc-btn" style="margin-left:8px;" onclick="GachaDetail.run()">重試</button></div>'; }   // run() 只在開頁時跑一次，沒有重試鈕就只能重整小窗
             }
         };
         const SongEff = {
@@ -5176,15 +5206,20 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                             // metas 直連 storage.sekai.best（CORS 會 reflect origin，正式站可用）；不走 fetchJSONproxied 是因為要 no-referrer 與 45s 逾時（大檔）
                             const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 45000);
                             // storage.sekai.best 有防盜連（帶 Referer 會 403）→ 必須 no-referrer，瀏覽器才拿得到（curl 無 referer 才會成功誤導）
-                            const r = await fetch(url, { signal: ctrl.signal, referrerPolicy: 'no-referrer' }); clearTimeout(timer);
-                            m = await r.json();
+                            // 逾時要包到讀完本體：以前拿到標頭就清掉計時器，這個大檔的本體傳到一半卡住會永遠停在「載入 music_metas…」；
+                            // 也沒看 r.ok，上游回 403／5xx 的錯誤頁時是靠 r.json() 丟例外才擋下來
+                            try {
+                                const r = await fetch(url, { signal: ctrl.signal, referrerPolicy: 'no-referrer' });
+                                if (!r.ok) throw new Error('HTTP ' + r.status);
+                                m = await r.json();
+                            } finally { clearTimeout(timer); }
                             if (Array.isArray(m) && m.length > 1000) { try { IDBCache._set('u2:' + url, m); } catch (e) {} }
                         }
                         if (!Array.isArray(m) || m.length <= 1000) throw new Error('metas load failed');
                         const byId = {};
                         m.forEach(r => { (byId[r.music_id] = byId[r.music_id] || {})[r.difficulty] = r; });
                         this._metas = byId; this._loaded = true; this.render();
-                    } catch (e) { this._loadPromise = null; if (el) el.innerHTML = '<div class="note">music_metas 載入失敗,稍後重試。</div>'; }
+                    } catch (e) { this._loadPromise = null; if (el) el.innerHTML = '<div class="note">music_metas 載入失敗,稍後重試。<button class="calc-btn" style="margin-left:8px;" onclick="SongEff.ensure()">重試</button></div>'; }   // 以前寫「稍後重試」卻要切走分頁再點回來才會再抓
                 })();
                 return this._loadPromise;
             },
@@ -5203,7 +5238,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 Object.entries(this._metas).forEach(([mid, diffs]) => {
                     const meta = diffs.master || diffs.expert || diffs.append || Object.values(diffs)[0];
                     if (!meta) return;
-                    const R = meta.event_rate || 100, time = meta.music_time || 120;
+                    const R = +meta.event_rate || 100, time = +meta.music_time || 120;   // 外站 JSON：轉成數字再進 innerHTML／toFixed
                     const ep = Math.floor(epBase(mode, S, P) * R / 100 * (1 + B / 100)) * F;
                     const T = time + (mode === 'multi' ? 45 : 15);   // 協力要配對＋等全員＋結算(+45);個人只有結算(+15)
                     rows.push({ mid: +mid, title: titleById[+mid] || ('#' + mid), R, time, ep, perMin: ep * 60 / T, perBoost: boostN > 0 ? ep / boostN : ep });
@@ -5214,7 +5249,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 el.innerHTML = `<div class="note" style="margin-top:0;">共 ${rows.length} 首,顯示前 60。以固定分數 ${S.toLocaleString()}／加成 ${B}%／火 ${boostN} 估每局 EP;「每分 EP」以歌長＋${mode === 'multi' ? '45' : '15'} 秒估(${mode === 'multi' ? '協力含配對／等待／結算' : '個人含結算'})。</div>
                     <div class="table-wrapper"><table>
                     <thead><tr><th>#</th><th>歌曲</th><th title="event_rate">係數R</th><th>時長</th><th>每局EP</th><th>每分EP</th><th title="每火 EP,省體力指標">每火EP</th></tr></thead>
-                    <tbody>${top.map((r, i) => `<tr><td>${i + 1}</td><td style="font-size:13px;">${r.title}</td><td>${r.R}</td><td>${r.time.toFixed(0)}s</td><td>${r.ep.toLocaleString()}</td><td>${Math.round(r.perMin).toLocaleString()}</td><td>${Math.round(r.perBoost).toLocaleString()}</td></tr>`).join('')}</tbody>
+                    <tbody>${top.map((r, i) => `<tr><td>${i + 1}</td><td style="font-size:13px;">${_escH(r.title)}</td><td>${r.R}</td><td>${r.time.toFixed(0)}s</td><td>${r.ep.toLocaleString()}</td><td>${Math.round(r.perMin).toLocaleString()}</td><td>${Math.round(r.perBoost).toLocaleString()}</td></tr>`).join('')}</tbody>
                     </table></div>`;
             }
         };
@@ -5275,7 +5310,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     this.refresh(false);   // 背景撈 repo 最新版(活動限定商品即時上架)
                     if (!this._tick) this._tick = setInterval(() => this.refresh(false), 1800000);
                 };
-                s.onerror = () => { this._loading = false; const el = document.getElementById('shopBody'); if (el) el.innerHTML = '<div class="note">儲值商品資料載入失敗,請重新整理再試。</div>'; };
+                // 失敗附重試鈕，並把這個壞掉的 <script> 拿掉（每試一次會再掛一個）：以前只能重整整頁
+                s.onerror = () => { this._loading = false; s.remove(); const el = document.getElementById('shopBody'); if (el) el.innerHTML = '<div class="note">儲值商品資料載入失敗,請重新整理再試。<button class="calc-btn" style="margin-left:8px;" onclick="ShopAnalyzer.render();ShopAnalyzer.ensure()">重試</button></div>'; };
                 document.head.appendChild(s);
             },
             // 從 repo raw 撈最新 billing.js(30 分鐘 IDB 快取;手動更新則直接打)。
@@ -5285,9 +5321,13 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     const key = 'u2:billing-live' + this.LS;
                     let txt = manual ? null : await IDBCache._get(key, 1800000).catch(() => null);
                     if (!txt) {
-                        const res = await fetch(this.DATA_RAW.replace('billing.js', this.file()) + '?t=' + Math.floor(Date.now() / 300000), { cache: 'no-store' });
-                        if (!res.ok) throw new Error('http ' + res.status);
-                        txt = await res.text();
+                        // 逾時包到讀完本體（幾百 KB）：以前沒有逾時，連線卡住時按「立即更新」永遠沒有任何回應
+                        const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 20000);
+                        try {
+                            const res = await fetch(this.DATA_RAW.replace('billing.js', this.file()) + '?t=' + Math.floor(Date.now() / 300000), { cache: 'no-store', signal: ctrl.signal });
+                            if (!res.ok) throw new Error('http ' + res.status);
+                            txt = await res.text();
+                        } finally { clearTimeout(timer); }
                         if (txt && txt.length > 100000) { try { IDBCache._set(key, txt); } catch (e) {} }
                     }
                     const m = String(txt).match(/window\.BILLING_DATA=(\{[\s\S]*\});/);
@@ -5482,7 +5522,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             checkoutUrl() { return this.WEB_SHOP + (this.roleId ? '?role_id=' + encodeURIComponent(this.roleId) : ''); },
             copyRole() {
                 if (!this.roleId) { this._note('請先輸入玩家 ID'); return; }
-                try { navigator.clipboard.writeText(this.roleId).then(() => this._note('已複製玩家 ID')); } catch (e) { this._note('複製失敗'); }
+                try { navigator.clipboard.writeText(this.roleId).then(() => this._note('已複製玩家 ID'), () => this._note('複製失敗')); } catch (e) { this._note('複製失敗'); }   // 被瀏覽器拒絕是 Promise 失敗，try 接不到
             },
             cartAddPlan() {
                 (this._planWeb || []).forEach(x => this.cartAdd(x[0], x[1]));
@@ -5491,7 +5531,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const el = document.getElementById('saCart'); if (!el) return;
                 if (this.JP) { el.innerHTML = ''; return; }   // 選購清單是 GamePay 的 role_id 結帳,日服沒有
                 const ids = Object.keys(this.cart);
-                const rows = ids.map(id => ({ r: this.D().items.find(x => String(x.id) === String(id)), n: this.cart[id] })).filter(x => x.r);
+                const rows = ids.map(id => ({ r: this.D().items.find(x => String(x.id) === String(id)), n: Math.max(1, Math.floor(+this.cart[id]) || 1) })).filter(x => x.r);   // 數量來自 localStorage（備份匯入也會寫）：轉成整數再進 innerHTML 與合計
                 let cost = 0, jew = 0;
                 rows.forEach(x => { cost += (x.r.price || 0) * x.n; jew += this.totalJ(x.r) * x.n; });
                 el.innerHTML = `<div class="sa-cartbar${rows.length ? ' has' : ''}">

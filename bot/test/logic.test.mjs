@@ -611,6 +611,19 @@ test('提醒：送出途中新增的提醒不會被蓋掉；上一輪還在送�
   assert.deepEqual(list.map(r => r.text), ['途中新增']); assert.deepEqual(bot.errors, []);
 });
 
+test('提醒：同一批前面已送出的，後面還在送時下一輪不會重送', async () => {
+  const bot = await makeBot(); const list = bot.store.global('reminders', () => []);
+  await runCmd(bot, 'remind', { sub: 'set', options: { minutes: 1, text: '甲' } });
+  await runCmd(bot, 'remind', { sub: 'set', options: { minutes: 1, text: '乙' } });
+  let release; const gate = new Promise(res => { release = res; }); const sent = [];
+  bot._send = async (ch, msg) => { sent.push(msg.content); if (sent.length === 2) await gate; };
+  const later = Date.now() + 61e3; const t1 = bot.tick(later);
+  await new Promise(res => setImmediate(res));
+  await bot.tick(later); assert.equal(sent.length, 2, '甲不重送');
+  release(); await t1;
+  assert.equal(list.length, 0); assert.deepEqual(bot.errors, []);
+});
+
 test('結婚天數用台灣日期算：台灣凌晨剛結婚不會顯示 -1 天', async () => {
   const bot = await makeBot(); const u = bot.store.user(GUILD, USERS.alice.id);
   u.marriedTo = USERS.bob.id; u.marriedAt = todayTW();

@@ -32,11 +32,12 @@ async function engine(pkg) {
   return engineP;
 }
 
-/* 每個來源 60 秒逾時（含下載內容）：原本沒有，GitHub 卡住一個檔就整個組卡停在下載、不會換備援也不會報錯 */
+/* 每個來源 2 分鐘逾時（含下載內容；幾十個檔同時下載共約 17 MB，慢速行動網路要留夠時間）：
+   原本沒有，GitHub 卡住一個檔就整個組卡停在下載、不會換備援也不會報錯 */
 async function getJson(urls) {
   let last = null;
   for (const u of urls) {
-    try { const r = await fetch(u, self.AbortSignal && AbortSignal.timeout ? { signal: AbortSignal.timeout(60000) } : undefined); if (r.ok) return await r.json(); last = new Error('HTTP ' + r.status); } catch (e) { last = e; }
+    try { const r = await fetch(u, self.AbortSignal && AbortSignal.timeout ? { signal: AbortSignal.timeout(120000) } : undefined); if (r.ok) return await r.json(); last = new Error('HTTP ' + r.status); } catch (e) { last = e; }
   }
   throw last || new Error('fetch failed');
 }

@@ -118,6 +118,10 @@ def main():
     if len(ms) < 300 or len(jms) < 300:
         print(f'曲目數不對（台服 {len(ms)}、日服 {len(jms)}），不更新', file=sys.stderr)
         return 0
+    # 難度表／演唱版本表抓不到時 tw_json 回空陣列：以前只驗曲目數，照寫會讓台服每首歌的等級、Notes 數、團體與音源名整批變空
+    if not md or not mv or not jmd or not jmv:
+        print(f'難度或演唱版本表是空的（台服 {len(md)}／{len(mv)}、日服 {len(jmd)}／{len(jmv)}），不更新', file=sys.stderr)
+        return 0
     tw = build(ms, md, mv, 0)
     jpub = {x['id']: x.get('publishedAt') or 0 for x in jms}
     for x in tw:

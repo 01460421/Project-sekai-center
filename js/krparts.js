@@ -154,7 +154,7 @@ export function createParts(o) {
     if (busy || !cx.abn) return;
     const my = tok; busy = true; note = tr('AI 正在聽歌標分部…（第一次約 30～90 秒，之後大家共用）'); render();
     let d = {}, r = null;
-    try { r = await fetch(url(false), tmo(150000)); d = (await r.json().catch(() => null)) || {}; } catch (e) { r = null; }
+    try { r = await fetch(url(false), tmo(210000)); d = (await r.json().catch(() => null)) || {}; } catch (e) { r = null; }
     if (my !== tok || disposed) return;
     busy = false;
     if (r && r.ok && useAi(d)) note = '';

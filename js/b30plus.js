@@ -98,13 +98,16 @@ export function init(B) {
     try { const rec = await idbSuite(); if (rec && String(rec.uid) === uid && rec.suite && Date.now() - (+rec.at || 0) < TTL) { suite = rec.suite; src = 'local'; } } catch (e) {}
     if (!suite) {
       try {
-        const r = await fetch((B.GAMES_API || 'https://games.project-sekai-center.com') + '/haruki/public/tw/suite/' + uid);
+        // 20 秒逾時：以前連線卡住時 busy 一直是 true，「重新讀取」按了沒反應，只能重新整理
+        const o = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(20000) } : {};
+        const r = await fetch((B.GAMES_API || 'https://games.project-sekai-center.com') + '/haruki/public/tw/suite/' + uid, o);
         if (r.status === 404) { const v = { uid, at: Date.now(), none: 1 }; put(HK_KEY, v); busy = false; hkReport(v); return; }
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const p = await r.json(); suite = p && p.updatedData !== undefined ? p.updatedData : p; src = 'public';
-      } catch (e) { busy = false; hkShow('Haruki 暫時連不上（' + esc(e && e.message || e) + '），照舊手動勾選；稍後可以再試。', '重新讀取'); return; }
+      } catch (e) { busy = false; hkShow('Haruki 暫時連不上（' + esc(e && e.name === 'TimeoutError' ? '逾時' : e && e.message || e) + '），照舊手動勾選；稍後可以再試。', '重新讀取'); return; }
     }
     const got = parseMarks(suite);
+    if (uidNow() !== uid) { busy = false; return hkSync(false); }   // 等的時候改了玩家 ID：別把上一個人的 FC／AP 併進來
     let up = 0, ap = 0, fc = 0;
     Object.keys(got).forEach(k => { if (got[k] === 2) ap++; else fc++; if ((B.marks[k] | 0) < got[k]) { B.marks[k] = got[k]; up++; } });
     if (up) { B.save(); B.renderList(); }

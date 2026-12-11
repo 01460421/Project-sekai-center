@@ -399,7 +399,8 @@ export async function trPara(el) {
   const M = TW_MARK[L];
   el.setAttribute('data-twbusy', '1'); el.setAttribute('data-twtext', M[1]);
   try {
-    const res = await fetch(TR_API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ to: L, texts: nodes.map(n => src.get(n)) }) });
+    const res = await fetch(TR_API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ to: L, texts: nodes.map(n => src.get(n)) }),
+      signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined });   // 沒逾時的話連線卡住時「翻譯中」的標記會一直掛著，那一段也不能再按
     const d = await res.json().catch(() => null);
     if (!res.ok || !d || !Array.isArray(d.out)) throw new Error((d && d.error) || ('HTTP ' + res.status));
     keys.forEach((k, i) => { if (typeof d.out[i] === 'string' && d.out[i]) AI.set(k, { t: d.out[i], off: false }); });
