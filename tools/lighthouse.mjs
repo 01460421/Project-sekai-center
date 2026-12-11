@@ -52,6 +52,19 @@ for (const [page, dev] of RUNS) {
   const b = BASELINE && BASELINE[page + '-' + dev];
   if (b) CATS.forEach((c, i) => { if (b[c] != null && b[c] - sc[i] >= DROP) warns.push(`${page}（${dev}）${c} 分數下降：${b[c]} → ${sc[i]}（比 main 低 ${b[c] - sc[i]} 分）`); });
   console.log(`${page}（${dev}）${CATS.map((c, i) => c + ' ' + sc[i]).join('，')}；${((Date.now() - t0) / 1000).toFixed(0)} 秒`);
+  // 診斷：誰是 LCP、誰造成版面位移、哪幾支腳本吃主執行緒、哪幾項省最多——報告 JSON 在 artifact 裡，這裡先印重點，不用下載也看得到
+  try {
+    const items = k => (((rep.audits[k] || {}).details || {}).items) || [];
+    const sel = n => n ? ((n.selector || '') + (n.nodeLabel ? ' 「' + String(n.nodeLabel).slice(0, 40) + '」' : '')) : '';
+    const lcpEl = items('largest-contentful-paint-element')[0];
+    const lcpNode = lcpEl && (lcpEl.node || (lcpEl.items && lcpEl.items[0] && lcpEl.items[0].node));
+    if (lcpNode) console.log('  LCP 元素：' + sel(lcpNode));
+    items('layout-shifts').slice(0, 5).forEach(x => console.log('  位移 ' + (x.score != null ? x.score.toFixed(3) : '?') + '：' + sel(x.node)));
+    items('bootup-time').slice(0, 4).forEach(x => console.log('  主執行緒 ' + Math.round(x.total || 0) + ' ms（解析 ' + Math.round(x.scriptParseCompile || 0) + '）：' + String(x.url || '').replace(/^https?:\/\/[^/]+/, '').slice(0, 80)));
+    Object.values(rep.audits).filter(a => a.details && a.details.type === 'opportunity' && (a.details.overallSavingsMs || 0) >= 150)
+      .sort((a, b) => b.details.overallSavingsMs - a.details.overallSavingsMs).slice(0, 4)
+      .forEach(a => console.log('  可省 ' + Math.round(a.details.overallSavingsMs) + ' ms：' + a.id));
+  } catch (e) {}
 }
 const head = ['頁面', '裝置', '效能', '無障礙', '最佳做法', 'SEO', 'LCP', 'CLS', 'TBT'];
 const md = ['| ' + head.join(' | ') + ' |', '|' + head.map(() => '---').join('|') + '|', ...rows.map(r => '| ' + r.join(' | ') + ' |')].join('\n');

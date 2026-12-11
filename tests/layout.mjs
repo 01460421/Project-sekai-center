@@ -42,7 +42,7 @@ for (const w of WIDTHS) {
           let who = '';
           for (const el of document.body.querySelectorAll('*')) {
             const b = el.getBoundingClientRect();
-            if (b.width && b.right > W + 1 && getComputedStyle(el).position !== 'fixed' && !clipped(el)) { who = el.tagName.toLowerCase() + (el.className ? '.' + String(el.className).trim().split(/\s+/).slice(0, 2).join('.') : '') + ' 右緣 ' + Math.round(b.right); break; }
+            if (b.width && b.right > W + 0.5 && getComputedStyle(el).position !== 'fixed' && !clipped(el)) { who = el.tagName.toLowerCase() + (el.className ? '.' + String(el.className).trim().split(/\s+/).slice(0, 2).join('.') : '') + ' 右緣 ' + Math.round(b.right); break; }
           }
           return { over, who };
         });
