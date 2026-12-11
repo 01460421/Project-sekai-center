@@ -744,7 +744,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             async loadLive() {
                 if (this._liveBusy) return;   // 每分鐘自動刷新加上重試鈕：上一輪還沒回來就不再疊一輪
                 this._liveBusy = true;
-                const had = this.liveData, infoEl = document.getElementById('currentEventInfo');
+                const had = this._liveOk, infoEl = document.getElementById('currentEventInfo');
                 if (!had && infoEl.querySelector('.event-error')) infoEl.innerHTML = '<div class="event-loading">載入活動資訊中...</div>';   // 按重試要看得出有在抓
                 try {
                     // 榜線端點壞掉（2026-09 WL 終章 HiSekai /event/live/border 回 500）不該連前百都載不出來：
@@ -761,6 +761,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     this.liveData = top;
                     this.borderData = brd;
                     this.renderLive(top, brd);
+                    this._liveOk = true;
                 } catch(e) {
                     // 已經有畫面時，刷新失敗就留著上一份（以前整張活動卡被換成「載入失敗」，倒數也跟著不見）；第一次就失敗才顯示錯誤並給重試
                     if (!had) {

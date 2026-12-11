@@ -199,9 +199,10 @@ export function hzMysTime(mys) {
   if (!mys) return 0;
   return Math.max(hzMs(mys.now), hzMs(mys.updatedResources && mys.updatedResources.now), hzMs(mys.upload_time));
 }
-/* 台服（UTC+8）在 t 之前最近一次重置（5:00 或 17:00） */
-export function hzMysLastReset(t) {
-  const tz = 8 * 3600e3, local = t + tz, day = Math.floor(local / 86400e3) * 86400e3, h = (local - day) / 3600e3;
+/* 台服（UTC+8）在 t 之前最近一次重置（5:00 或 17:00）。
+   tzH：伺服器時區（預設 8）；日服是 UTC+9，原本一律用 +8 算，日服資料的「過期」判斷與天氣時段都晚一小時 */
+export function hzMysLastReset(t, tzH) {
+  const tz = (tzH || 8) * 3600e3, local = t + tz, day = Math.floor(local / 86400e3) * 86400e3, h = (local - day) / 3600e3;
   return day + (h >= 17 ? 17 : h >= 5 ? 5 : -7) * 3600e3 - tz;
 }
 /* 稀有度：2＝最稀有（紅字）、1＝稀有（紫字）、0＝一般；清單照 Haruki-Cloud helpers_resources.go */
@@ -455,10 +456,10 @@ export function hzMysRecords(userRecs, records, musics, limited, tags, now) {
   return { cats: list, total: list.reduce((a, c) => a + c.rows.length, 0), got: list.reduce((a, c) => a + c.got, 0) };
 }
 /* 天氣排程：第 i 筆是「上次 5:00 起算」的第 i 個 12 小時 */
-export function hzMysWeather(mys, snap) {
+export function hzMysWeather(mys, snap, tzH) {
   const sch = (mys && (mys.mysekaiPhenomenaSchedules || hzMysGet(mys, 'mysekaiPhenomenaSchedules'))) || [];
   if (!sch.length || !snap) return [];
-  let start = hzMysLastReset(snap); const tz = 8 * 3600e3;
+  let start = hzMysLastReset(snap, tzH); const tz = (tzH || 8) * 3600e3;
   if (((start + tz) % 86400e3) / 3600e3 === 17) start -= 12 * 3600e3;
   return sch.map((x, i) => ({ id: +x.mysekaiPhenomenaId || 1, from: start + i * 12 * 3600e3, to: start + (i + 1) * 12 * 3600e3 }));
 }
@@ -818,14 +819,33 @@ export function hzMembers() {
     const meta = await this.hkSuiteMeta().catch(() => null);
     this.setState({ hzMeta: meta });
     this.hzLoadLists();
-    fetch(this.GAMES_API + '/haruki/master/' + this.SRV + '/current').then(r => r.ok ? r.json() : null).then(v => this.setState({ hzVer: v || false })).catch(() => this.setState({ hzVer: false }));
+    // 帶逾時：Worker 卡住不回時，「資料與資源」那一行不要一直停在「讀取中…」
+    this.fetchT(this.GAMES_API + '/haruki/master/' + this.SRV + '/current').then(r => r.ok ? r.json() : null).then(v => this.setState({ hzVer: v || false })).catch(() => this.setState({ hzVer: false }));
   },
   async hzSuite() {
     if (this._hzSuite && this._hzSuiteAt === (this.state.hzMeta || {}).at) return this._hzSuite;
-    const rec = await this.hkSuiteGet();
-    // 之前匯入的資料可能沒有 userGamedata（Haruki 公開 API 不給），讀出來時一樣補上
-    this._hzSuite = rec && rec.suite ? this.hkNormalize(rec.suite, rec.uid) : null; this._hzSuiteAt = rec && rec.at;
-    return this._hzSuite;
+    /* 總覽同時算角色等級與養成，各自從 IndexedDB 讀一次好幾 MB 的 suite：進行中的共用同一次讀取。
+       匯入或清除時 _hzSuiteP 會被放掉，讀到一半的舊資料不寫回快取 */
+    if (this._hzSuiteP) return this._hzSuiteP;
+    const p = this._hzSuiteP = (async () => {
+      const rec = await this.hkSuiteGet();
+      // 之前匯入的資料可能沒有 userGamedata（Haruki 公開 API 不給），讀出來時一樣補上
+      const suite = rec && rec.suite ? this.hkNormalize(rec.suite, rec.uid) : null;
+      if (this._hzSuiteP === p) { this._hzSuite = suite; this._hzSuiteAt = rec && rec.at; }
+      return suite;
+    })();
+    const done = () => { if (this._hzSuiteP === p) this._hzSuiteP = null; };
+    p.then(done, done);
+    return p;
+  },
+  /* 一組「缺了也能用」的 master 表：只有 404（這個伺服器沒有這張表）才當成空表。
+     原本任何錯誤都吞成空陣列又永久快取，斷線時畫面是一排 0、按「重新整理」也不會重抓。
+     回 bad＝因連線等原因沒載到的張數（呼叫端據此不留快取）；全部都沒載到就丟錯 */
+  async hzSoftAll(names) {
+    let bad = 0;
+    const got = await Promise.all(names.map(n => this.hzJson(n + '.json').catch(e => { if (!/HTTP 404/.test(String(e && e.message))) bad++; return []; })));
+    if (bad === names.length) throw new Error('連線失敗，請稍後按「重新整理」');
+    return { got, bad };
   },
   /* 下拉選單要的活動與歌曲：只拿小表 */
   async hzLoadLists() {
@@ -858,7 +878,8 @@ export function hzMembers() {
       this._hzReq.delete(d.id);
       d.error ? p.reject(new Error(d.error)) : p.resolve(d.result);
     };
-    w.onerror = e => { const err = new Error((e && e.message) || '組卡引擎載入失敗'); this._hzReq.forEach(p => p.reject(err)); this._hzReq.clear(); this._hzW = null; };
+    w.onerror = e => { const err = new Error((e && e.message) || '組卡引擎載入失敗'); this._hzReq.forEach(p => p.reject(err)); this._hzReq.clear(); this._hzW = null; this._hzSentUser = '';
+      try { w.terminate(); } catch (x) {} };   // 壞掉的 Worker 還佔著 17 MB master 與 wasm；下次會另開新的，舊的要收掉，玩家資料也要重送
     return w;
   },
   hzCall(msg, transfer) {
@@ -867,8 +888,15 @@ export function hzMembers() {
   },
   /* 專區用的 master：台服模式讀台服（Haruki TC，缺表退 Sekai-World），日服模式讀 Sekai-World 日服 master */
   hzJson(f) {
-    if (this.SRV !== 'jp') return this.tdbJson(f);
-    return fetch(this.JP_MASTER + '/' + f).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    /* 總覽一次開三個分頁的資料，levels、gameCharacterUnits 等表會同時被要兩三次：進行中的同一檔共用一個請求（結束就放掉，不留快取）。
+       日服那條原本沒有逾時，GitHub 卡住時整個分頁停在「讀取中」 */
+    const J = this._hzJ || (this._hzJ = new Map());
+    if (J.has(f)) return J.get(f);
+    const p = this.SRV !== 'jp' ? this.tdbJson(f)
+      : this.fetchT(this.JP_MASTER + '/' + f, {}, 30000).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    const done = () => { J.delete(f); };
+    J.set(f, p); p.then(done, done);
+    return p;
   },
   hzDataMsg() {
     const jp = this.SRV === 'jp';
@@ -970,10 +998,10 @@ export function hzMembers() {
   async hzCrankBuild() {
     await this.hzLoadCrank();
     const suite = await this.hzSuite().catch(() => null);
-    if (!this._hzCrankM) return;
+    if (!this._hzCrankM) { this.setState({ hzCrankErr: true }); return; }   // 載入失敗：收掉「讀取中」，留錯誤訊息與「重新整理」
     const rows = [];
     for (let c = 1; c <= 26; c++) { const r = hzCharacterMissions(c, this._hzCrankM, suite || {}); if (r) rows.push(r); }
-    this.setState({ hzCrank: { rows, has: !!(suite && suite.userCharacters), missions: !!(suite && Array.isArray(suite.userCharacterMissionV2s)), at: Date.now() } });
+    this.setState({ hzCrank: { rows, has: !!(suite && suite.userCharacters), missions: !!(suite && Array.isArray(suite.userCharacterMissionV2s)), at: Date.now() }, hzCrankErr: false });
   },
   hzLevelTotal(lv) { const l = ((this._hzCrankM || {}).levels || []).find(x => x.levelType === 'character' && x.level === lv); return l ? l.totalExp : null; },
 
@@ -981,18 +1009,18 @@ export function hzMembers() {
   async hzLoadTrain() {
     if (this._hzTrainP) return this._hzTrainP;
     this._hzTrainP = (async () => {
-      const soft = f => this.hzJson(f + '.json').catch(() => []);
-      const [groups, bonds, levels, gcu, characterRanks, areaItemLevels, gateLevels, chal, areaItems, areas] = await Promise.all(
-        ['characterMissionV2ParameterGroups', 'bonds', 'levels', 'gameCharacterUnits', 'characterRanks', 'areaItemLevels', 'mysekaiGateLevels', 'challengeLiveHighScoreRewards', 'areaItems', 'areas'].map(soft));
+      const { got: [groups, bonds, levels, gcu, characterRanks, areaItemLevels, gateLevels, chal, areaItems, areas], bad } = await this.hzSoftAll(
+        ['characterMissionV2ParameterGroups', 'bonds', 'levels', 'gameCharacterUnits', 'characterRanks', 'areaItemLevels', 'mysekaiGateLevels', 'challengeLiveHighScoreRewards', 'areaItems', 'areas']);
       this._hzTrainM = { groups, bonds, levels, gcu, characterRanks, areaItemLevels, gateLevels, chal, areaItems, areas };
+      if (bad) this._hzTrainP = null;   // 有表沒載到：先用手上的，下次（重新整理）再抓一次
     })().catch(e => { this._hzTrainP = null; this.setState({ hzMsg: '養成資料載入失敗：' + ((e && e.message) || e) }); });
     return this._hzTrainP;
   },
   async hzTrainBuild() {
     await this.hzLoadTrain();
-    const M = this._hzTrainM; if (!M) return;
+    const M = this._hzTrainM; if (!M) { this.setState({ hzTrainErr: true }); return; }
     const U = (await this.hzSuite().catch(() => null)) || {};
-    this.setState({ hzTrain: { has: Array.isArray(U.userCharacters), leaders: hzLeaders(M.groups, U), bonds: hzBonds(M, U), power: hzPowerBonus(M, U), chal: hzChallenge(M.chal, U),
+    this.setState({ hzTrainErr: false, hzTrain: { has: Array.isArray(U.userCharacters), leaders: hzLeaders(M.groups, U), bonds: hzBonds(M, U), power: hzPowerBonus(M, U), chal: hzChallenge(M.chal, U),
       // Haruki 公開 API／OAuth 的預設鍵清單沒有這幾項，拿不到就提示去工具箱看，不要顯示一排 0
       gotLeader: Array.isArray(U.userCharacterMissionV2s) || Array.isArray(U.userCharacterLiveUsageCounts), gotBond: Array.isArray(U.userBonds), at: Date.now() } });
   },
@@ -1019,52 +1047,52 @@ export function hzMembers() {
   async hzLoadMys() {
     if (this._hzMysP) return this._hzMysP;
     this._hzMysP = (async () => {
-      const soft = f => this.hzJson(f + '.json').catch(() => []);
       const names = ['mysekaiSiteHarvestFixtures', 'mysekaiSites', 'mysekaiMaterials', 'mysekaiItems', 'mysekaiMusicRecords', 'mysekaiGateMaterialGroups', 'mysekaiGates', 'mysekaiGameCharacterUnitGroups', 'gameCharacterUnits', 'mysekaiPhenomenas', 'materials', 'musics', 'limitedTimeMusics', 'musicTags'];
-      const got = await Promise.all(names.map(soft));
+      const { got, bad } = await this.hzSoftAll(names);
       const M = {}; names.forEach((n, i) => { M[n] = got[i] || []; });
       // 家具名稱表由 loadFixtures() 放進 this.state.fixtures（它本身不回傳資料），畫面上直接讀那裡，載好就會重繪
       this.loadFixtures();
       this._hzMysM = M;
+      if (bad) this._hzMysP = null;
     })().catch(e => { this._hzMysP = null; this.setState({ hzMsg: 'MySekai 資料載入失敗：' + ((e && e.message) || e) }); });
     return this._hzMysP;
   },
   async hzMysBuild() {
     await this.hzLoadMys();
-    const M = this._hzMysM; if (!M) return;
+    const M = this._hzMysM; if (!M) { this.setState({ hzMysErr: true }); return; }
     const { mys, suite } = await this.hzMysData();
-    if (!mys) { this.setState({ hzMys: { has: false, at: Date.now() } }); return; }
+    if (!mys) { this.setState({ hzMys: { has: false, at: Date.now() }, hzMysErr: false }); return; }
     const rarityOf = {}; M.mysekaiMaterials.forEach(m => { rarityOf[+m.id] = m.mysekaiMaterialRarityType; });
-    const snap = hzMysTime(mys), now = Date.now();
+    const snap = hzMysTime(mys), now = Date.now(), tzH = this.SRV === 'jp' ? 9 : 8;
     // 大門：正在升的（等級高、沒滿）排前面，滿級的放最後；每扇只列接下來 3 級，免得一長串
     const gates = hzMysGates(hzMysGet(mys, 'userMysekaiGates') || (suite || {}).userMysekaiGates, hzMysGet(mys, 'userMysekaiMaterials') || (suite || {}).userMysekaiMaterials, M.mysekaiGateMaterialGroups, 3)
       .sort((a, b) => (a.max ? 1 : 0) - (b.max ? 1 : 0) || b.lv - a.lv || a.gate - b.gate);
-    this.setState({ hzMys: { has: true, snap, stale: !!snap && snap < hzMysLastReset(now), res: hzMysResources(mys, rarityOf), maps: hzMysMaps(mys, M.mysekaiSiteHarvestFixtures, rarityOf),
+    this.setState({ hzMys: { has: true, snap, stale: !!snap && snap < hzMysLastReset(now, tzH), res: hzMysResources(mys, rarityOf), maps: hzMysMaps(mys, M.mysekaiSiteHarvestFixtures, rarityOf),
       visitors: hzMysVisitors(mys, M.mysekaiGameCharacterUnitGroups), gates,
       records: hzMysRecords(hzMysGet(mys, 'userMysekaiMusicRecords'), M.mysekaiMusicRecords, M.musics, M.limitedTimeMusics, M.musicTags, now),
-      weather: hzMysWeather(mys, snap || now),
-      fixOwned: new Set((hzMysGet(mys, 'userMysekaiFixtures') || []).map(f => +f.mysekaiFixtureId)).size, at: now } });
+      weather: hzMysWeather(mys, snap || now, tzH),
+      fixOwned: new Set((hzMysGet(mys, 'userMysekaiFixtures') || []).map(f => +f.mysekaiFixtureId)).size, at: now }, hzMysErr: false });
   },
   /* ---------- 查背包：讀整份 suite，接上 master 表 ---------- */
   async hzLoadBag() {
     if (this._hzBagP) return this._hzBagP;
     this._hzBagP = (async () => {
-      const soft = f => this.hzJson(f + '.json').catch(() => []);
       const names = ['honors', 'honorGroups', 'bondsHonors', 'bondsHonorWords', 'bonds', 'materials', 'mysekaiMaterials', 'rankMatchTiers', 'rankMatchSeasons', 'rankMatchGrades', 'playerFrames', 'playerFrameGroups', 'musics', 'musicDifficulties', 'events', 'gameCharacters'];
-      const got = await Promise.all(names.map(soft));
+      const { got, bad } = await this.hzSoftAll(names);
       const M = {}; names.forEach((n, i) => { M[n] = got[i] || []; });
       this._hzBagM = M;
+      if (bad) this._hzBagP = null;
     })().catch(e => { this._hzBagP = null; this.setState({ hzMsg: '背包資料載入失敗：' + ((e && e.message) || e) }); });
     return this._hzBagP;
   },
   async hzBagBuild() {
     await this.hzLoadBag();
-    const M = this._hzBagM; if (!M) return;
+    const M = this._hzBagM; if (!M) { this.setState({ hzBagErr: true }); return; }
     const { suite } = await this.hzMysData();
-    if (!suite) { this.setState({ hzBag: { has: false, at: Date.now() } }); return; }
+    if (!suite) { this.setState({ hzBag: { has: false, at: Date.now() }, hzBagErr: false }); return; }
     const meta = this.state.hzMeta || {};
     this.loadCards();
-    this.setState({ hzBag: { has: true, at: Date.now(), profile: hzBagProfile(suite, M, meta), honors: hzBagHonors(suite, M), res: hzBagResources(suite, M), events: hzBagEvents(suite, M),
+    this.setState({ hzBagErr: false, hzBag: { has: true, at: Date.now(), profile: hzBagProfile(suite, M, meta), honors: hzBagHonors(suite, M), res: hzBagResources(suite, M), events: hzBagEvents(suite, M),
       music: hzBagMusic(suite, M), stats: hzBagStats(suite, M, (this.state.rateCards || []).length), raw: hzBagRaw(suite) } });
     this.hzBagRanks(suite, meta.uid || (suite.userGamedata || {}).userId);
   },
@@ -1075,7 +1103,11 @@ export function hzMembers() {
     if (!ids.length || !uid) return;
     this._careerCache = this._careerCache || new Map();
     const ranks = Object.assign({}, this.state.hzBagRanks || {});
+    /* 一期一個請求、要查好幾秒：中途重新整理或匯入另一個帳號時，舊的這一輪要停手，
+       不然會把上一個帳號的名次寫進新帳號的表，兩輪也會互相蓋掉 */
+    const tok = this._hzRankTok = {};
     for (const id of ids) {
+      if (this._hzRankTok !== tok) return;
       if (ranks[id] != null) continue;
       try {
         let rows = this._careerCache.get(id);
@@ -1083,6 +1115,7 @@ export function hzMembers() {
         const hit = rows.find(r => this.sameUid(r.uid, uid));
         ranks[id] = hit ? hit.rank : 0;
       } catch (e) { ranks[id] = -1; }
+      if (this._hzRankTok !== tok) return;
       this.setState({ hzBagRanks: Object.assign({}, ranks) });
     }
   },
@@ -1094,7 +1127,8 @@ export function hzMembers() {
   },
   /* 匯入新資料後：丟掉用舊資料算好的結果，目前這一頁重算（引擎裡的玩家資料下次搜尋時重送） */
   hzAfterImport() {
-    this._hzSuite = null; this._hzSentUser = '';
+    this._hzSuite = null; this._hzSuiteP = null; this._hzSentUser = ''; this._hzRankTok = null;
+    if (this._hzPlanBusy) this._hzPlanAgain = true;   // 正在算的養成策略用的是舊資料：算完不採用，改重算
     this.setState({ hzCrank: null, hzTrain: null, hzMys: null, hzBag: null, hzBagRanks: null, hzRes: null, hzArea: null, hzPlan: null }, () => { if (this.state.page === 'haruki') this.hzSetTab(this.state.hzTab); });
   },
   HZ_TABS: { home: 1, deck: 1, train: 1, mys: 1, bag: 1, help: 1 },
@@ -1131,16 +1165,18 @@ export function hzMembers() {
     try { localStorage.setItem('sekai-hk-plan', JSON.stringify(sel)); } catch (e) {}
   },
   async hzPlanBuild() {
-    if (this._hzPlanBusy) return; this._hzPlanBusy = true;
+    if (this._hzPlanBusy) return; this._hzPlanBusy = true; this._hzPlanAgain = false;
     try {
       await Promise.all([this.hzLoadCrank(), this.hzLoadTrain(), this.hzLoadLists()]);
-      const M = this._hzCrankM, T = this._hzTrainM; if (!M || !T) return;
+      const M = this._hzCrankM, T = this._hzTrainM; if (!M || !T) { this.setState({ hzPlanErr: true }); return; }
       if (!this._hzEdbP) this._hzEdbP = this.hzJson('eventDeckBonuses.json').catch(() => []);
       if (!this._hzLessonP) this._hzLessonP = Promise.all([this.hzJson('masterLessons.json').catch(() => []), this.hzJson('materials.json').catch(() => []), this.loadSkillTable().catch(() => null)]);
       if (!(this.state.rateCards || []).length) await this.loadCards().catch(() => {});
       if (!this.state.gachaPk) await this.loadGachaPk().catch(() => {});
-      const [U0, edb, fx, mysRec, lesson] = await Promise.all([this.hzSuite().catch(() => null), this._hzEdbP, this.loadFixtures().catch(() => null), this.hzMysData().catch(() => ({ mys: null })), this._hzLessonP]);
-      const U = U0 || {};
+      const [U0, edb, , mysRec, lesson] = await Promise.all([this.hzSuite().catch(() => null), this._hzEdbP, this.loadFixtures().catch(() => null), this.hzMysData().catch(() => ({ mys: null })), this._hzLessonP]);
+      if (this._hzPlanAgain) return;
+      // loadFixtures() 本身不回傳資料（放進 state.fixtures）：原本拿它的回傳值當家具表，永遠是 undefined，家具的進度推算與素材名稱從來沒算到
+      const U = U0 || {}, fx = this.state.fixtures || null;
       const cardChar = {}; (this.state.rateCards || []).forEach(c => { cardChar[c[0]] = { ch: +c[1], rar: +c[2], name: c[7], attr: HZ_CARD_ATTRS[+c[3]] || '', su: +c[4] }; });
       const target = this.hzPlanTarget(), ST = lesson[2];
       const matName = {}; (lesson[1] || []).forEach(m => { matName[+m.id] = m.name; });
@@ -1157,9 +1193,9 @@ export function hzMembers() {
       const plans = {};
       for (let c = 1; c <= 26; c++) { const p = hzPlanFor(c, M, U, ctx); if (p) { p.extra = this.hzPlanExtra(c, U, edb, chal, cardChar, unitOf, matName); Object.assign(p.extra, this.hzPlanTheory(c, U, cardChar, ST)); p.route = hzPlanRoute(p, M, ctx, target); plans[c] = p; } }
       const has = Array.isArray(U.userCharacters);
-      this.setState({ hzPlan: { has, plans, target, rank: has ? hzPlanRank(Object.values(plans)) : [], at: Date.now() } });
-    } catch (e) { this.setState({ hzMsg: '養成策略計算失敗：' + ((e && e.message) || e) }); }
-    finally { this._hzPlanBusy = false; }
+      this.setState({ hzPlanErr: false, hzPlan: { has, plans, target, rank: has ? hzPlanRank(Object.values(plans)) : [], at: Date.now() } });
+    } catch (e) { this.setState({ hzPlanErr: true, hzMsg: '養成策略計算失敗：' + ((e && e.message) || e) }); }
+    finally { this._hzPlanBusy = false; if (this._hzPlanAgain) this.hzPlanBuild(); }
   },
   /* 目標等級：預設 100（BFES 卡技能的角色等級加成在 Lv100 封頂） */
   hzPlanTarget() {
@@ -1281,7 +1317,8 @@ export function hzMembers() {
       hzHelpChips: subChips([['guide', '使用教學'], ['res', '資料與資源']], hsub),
       hzMysChips: subChips([['res', '今日資源'], ['visit', '來訪與天氣'], ['gate', '大門升級'], ['rec', '唱片收集'], ['fix', '家具與對話']], msub),
       onHzSub: e => { const d = e.currentTarget.dataset; this.hzSetTab(d.t, d.v); },
-      onHzTrainRefresh: () => { this.hzCrankBuild(); this.hzTrainBuild(); if (this.state.hzPlan) this.hzPlanBuild(); },
+      // 養成策略載入失敗時 hzPlan 是空的：人在那個分頁按「重新整理」也要重算，不然沒有別的重試入口
+      onHzTrainRefresh: () => { this.hzCrankBuild(); this.hzTrainBuild(); if (this.state.hzPlan || this.state.hzTrainTab === 'plan') this.hzPlanBuild(); },
       onHzMysRefresh: () => this.hzMysBuild(),
       hzGuide: this.HZ_GUIDE.map((g, i) => ({ n: i + 1, t: g[0], d: g[1], links: g[2].map(l => ({ n: l[0], url: l[1] })) })),
       onHzGuide: () => this.hzSetTab('help', 'guide'),
@@ -1303,7 +1340,11 @@ export function hzMembers() {
       hzStaleMsg: meta && meta.upload ? '遊戲資料是 ' + Math.floor((Date.now() - meta.upload) / 86400e3) + ' 天前上傳的，數字可能已經跟遊戲裡不一樣；到 Haruki 工具箱重新上傳後，按「重新同步」。' : '',
       onHzSync: () => { const linked = !!(this.state.hkTok && (this.state.hkTok.access || this.state.hkTok.refresh)); this.hkImport(linked ? undefined : 'public'); },
       onHzOAuth: () => this.hkStart(),
-      onHzForget: () => { if (!window.confirm('清除這台裝置上的 Haruki 遊戲資料？（收集率、B30 等已匯入的紀錄不受影響）')) return; this.hkSuiteClear().then(() => { this._hzSuite = null; this.setState({ hzMeta: null, hzRes: null, hzCrank: null, hzTrain: null, hzMys: null, hzMsg: '已清除這台裝置上的 Haruki 遊戲資料。' }); }); },
+      onHzForget: () => { if (!window.confirm('清除這台裝置上的 Haruki 遊戲資料？（收集率、B30 等已匯入的紀錄不受影響）')) return; this.hkSuiteClear().then(() => {
+        /* 原本只清三個分頁：背包、養成策略、區域道具還留著剛清掉的帳號資料；人在養成／MySekai 分頁時又沒人重算，畫面停在「讀取中」。
+           照匯入後的做法全部丟掉、目前分頁重算（hzAfterImport 的 setState 與這裡合併，訊息保留） */
+        this.setState({ hzMeta: null, hzMsg: '已清除這台裝置上的 Haruki 遊戲資料。' }); this.hzAfterImport();
+      }).catch(e => this.setState({ hzMsg: '清除失敗：' + ((e && e.message) || e) })); },
     };
     if (tab === 'deck') {
       const evs = s.hzEvents || [], ev = evs.find(e => String(e[0]) === String(s.hzEv));
@@ -1378,7 +1419,7 @@ export function hzMembers() {
       const f = Math.max(1, +s.hzCalcFrom || 1), t = Math.max(f, +s.hzCalcTo || f);
       const a = this.hzLevelTotal(f), b = this.hzLevelTotal(t);
       Object.assign(out, {
-        hzCrankLoading: !C, hzCrankRows: rows, hzCrankHas: !!(C && C.has), hzCrankNoUser: !!(C && !C.has),
+        hzCrankLoading: !C && !s.hzCrankErr, hzCrankRows: rows, hzCrankHas: !!(C && C.has), hzCrankNoUser: !!(C && !C.has),
         hzCrankNoMission: !!(C && C.has && !C.missions),
         hzCalcFrom: s.hzCalcFrom || '', hzCalcTo: s.hzCalcTo || '',
         hzCalcOut: !s.hzCalcFrom || !s.hzCalcTo ? '輸入目前與目標等級' : a != null && b != null ? 'Lv' + f + ' → Lv' + t + ' 需要 ' + (b - a) + ' EXP' : '輸入兩個等級（1～' + (((this._hzCrankM || {}).levels || []).filter(l => l.levelType === 'character').length || 175) + '）',
@@ -1388,7 +1429,9 @@ export function hzMembers() {
     }
     if (tab === 'train' && tsub === 'plan') {
       const P = s.hzPlan, plans = (P && P.plans) || {}, sel = this.hzPlanSelGet(), selSet = new Set(sel), target = this.hzPlanTarget();
-      if (P && P.target !== target && !this._hzPlanBusy) { clearTimeout(this._hzPlanT); this._hzPlanT = setTimeout(() => { try { localStorage.setItem('sekai-hk-plan-target', String(target)); } catch (e) {} this.hzPlanBuild(); }, 400); }
+      /* 這段在 render 裡：重算失敗時 P.target 不會變，每次重畫（包含失敗訊息那一次）又排一次重算，斷線時就每 0.4 秒重抓到天荒地老。
+         同一個目標只自動算一次，失敗後由「重新整理」重試 */
+      if (P && P.target !== target && !this._hzPlanBusy && this._hzPlanTried !== target) { clearTimeout(this._hzPlanT); this._hzPlanT = setTimeout(() => { if (this._hzPlanBusy) return; this._hzPlanTried = target; try { localStorage.setItem('sekai-hk-plan-target', String(target)); } catch (e) {} this.hzPlanBuild(); }, 400); }
       const chips = []; for (let c = 1; c <= 26; c++) chips.push(Object.assign({ v: String(c), n: chName[c] || ('#' + c) }, chipOn(selSet.has(c))));
       const SRC = { mission: '', derived: '推算', '': '未知' }, aspectName = {}; HZ_PLAN_ASPECTS.forEach(a => { aspectName[a.k] = a.n; });
       const fill = r => (r.sentence || r.type).replace('{requirement}', String(r.nextNeed || r.upper || ''));
@@ -1435,7 +1478,7 @@ export function hzMembers() {
       const rank = ((P && P.rank) || []).slice(0, 8).map((r, i) => ({ i: String(i + 1), cid: String(r.cid), n: chName[r.cid] || ('#' + r.cid), lv: 'Lv ' + r.lv,
         tag: r.bfes ? 'BFES' : r.theory ? '理論組卡' : '', hasTag: !!(r.bfes || r.theory), tagFg: r.bfes ? '#9d62d8' : '#4d8ef5',
         d: r.done ? '已達 Lv' + target : r.reach ? '差 ' + r.left + ' EXP，' + r.items.toLocaleString() + ' 單位可到' : '全做完到 Lv' + ((plans[r.cid] || {}).route || {}).reachLv, on: selSet.has(r.cid) }));
-      Object.assign(out, { hzPlanLoading: !P, hzPlanChips: chips, hzPlanCards: cards, hzPlanEmpty: !!(P && !cards.length), hzPlanRank: rank, hzPlanHasRank: rank.length > 0,
+      Object.assign(out, { hzPlanLoading: !P && !s.hzPlanErr, hzPlanChips: chips, hzPlanCards: cards, hzPlanEmpty: !!(P && !cards.length), hzPlanRank: rank, hzPlanHasRank: rank.length > 0,
         hzPlanNoUser: !!(P && !P.has), hzPlanN: cards.length ? '已選 ' + cards.length + ' 位' : '', hzPlanTarget: String(s.hzPlanTarget || target),
         hzPlanRankNote: '目標 Lv' + target + '；持有 BFES 卡的角色排最前（技能的角色等級加成在 Lv100 封頂），再來是理論組卡用到的角色，各自依離目標的 EXP 排。路線的順位照實務難易：刷隊長 → 對話 → 卡面 → 專精 → 技能 → 其他零碎。',
         onHzPlanPick: e => { const c = +e.currentTarget.dataset.v, cur = this.hzPlanSelGet(); this.hzPlanSelSet(cur.includes(c) ? cur.filter(v => v !== c) : cur.concat(c)); },
@@ -1454,7 +1497,7 @@ export function hzMembers() {
       const zone = {}; ((this._hzTrainM || {}).areas || []).forEach(a => { zone[a.id] = a.name; });
       const areaName = {}; ((this._hzTrainM || {}).areaItems || []).forEach(a => { areaName[a.id] = a.name + (zone[a.areaId] ? '（' + zone[a.areaId] + '）' : ''); });
       Object.assign(out, {
-        hzTrainLoading: !T, hzTrainNoUser: !!(T && !T.has),
+        hzTrainLoading: !T && !s.hzTrainErr, hzTrainNoUser: !!(T && !T.has),
         hzTNoLeader: !!(T && T.has && sub === 'leader' && !T.gotLeader), hzTNoBond: !!(T && T.has && sub === 'bond' && !T.gotBond),
         hzTLeader: sub === 'leader' && !!(!T || !T.has || T.gotLeader), hzTBond: sub === 'bond' && !!(!T || !T.has || T.gotBond), hzTPower: sub === 'power', hzTChal: sub === 'chal', hzTArea: sub === 'area',
       });
@@ -1516,12 +1559,12 @@ export function hzMembers() {
         tiles.push(meta ? { t: 'MySekai', v: '沒有資料', d: '在工具箱把 MySekai 也設成允許公開 API（或用授權），再按重新同步', go: 'help', sub: 'guide', cta: '看怎麼設定 →' }
           : { t: 'MySekai', v: '還沒讀取', d: '讀取遊戲資料後，這裡會列出今日資源、大門與唱片', go: 'read', sub: '', cta: '先讀取我的資料 ↑' });
       }
-      out.hzHomeTiles = tiles; out.hzHomeLoading = !!meta && !(C && T && Y);
+      out.hzHomeTiles = tiles; out.hzHomeLoading = !!meta && !((C || s.hzCrankErr) && (T || s.hzTrainErr) && (Y || s.hzMysErr));
     }
     /* ---------- MySekai ---------- */
     if (tab === 'mys') {
       const Y = s.hzMys, M = this._hzMysM || {};
-      out.hzMysLoading = !Y; out.hzMysNone = !!(Y && !Y.has);
+      out.hzMysLoading = !Y && !s.hzMysErr; out.hzMysNone = !!(Y && !Y.has);
       const has = !!(Y && Y.has);
       out.hzMysRes = has && msub === 'res'; out.hzMysVisit = has && msub === 'visit'; out.hzMysGate = has && msub === 'gate'; out.hzMysRec = has && msub === 'rec'; out.hzMysFix = has && msub === 'fix';
       if (Y && Y.has) {
@@ -1594,7 +1637,7 @@ export function hzMembers() {
     if (tab === 'bag') {
       const Y = s.hzBag, bsub = s.hzBagTab || 'card', A = this.ASSET;
       out.hzBagChips = subChips(HZ_BAG_TABS, bsub);
-      out.hzBagLoading = !Y; out.hzBagNone = !!(Y && !Y.has); out.hzBagHas = !!(Y && Y.has);
+      out.hzBagLoading = !Y && !s.hzBagErr; out.hzBagNone = !!(Y && !Y.has); out.hzBagHas = !!(Y && Y.has);
       out.onHzBagRefresh = () => { this._hzBagP = null; this.setState({ hzBag: null, hzBagRanks: null }, () => this.hzBagBuild()); };
       if (Y && Y.has) {
         const dt = t => { if (!t) return ''; const d = new Date(t); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); };
