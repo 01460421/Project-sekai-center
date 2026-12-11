@@ -221,7 +221,7 @@ class Component extends DCLogic {
       this.setState({ bkMsg: '已還原 ' + n + ' 項' + (skip ? '（略過 ' + skip + ' 項不認得的）' : '') + '，即將重新載入…' });
       setTimeout(() => location.reload(), 900);
     };
-    fr.onerror = () => this.setState({ bkMsg: '檔案讀取失敗，請再選一次' });   // 以前讀不到檔案時什麼訊息都沒有
+    fr.onerror = () => this.setState({ bkMsg: '讀取失敗' });   // 以前讀不到檔案時什麼訊息都沒有
     fr.readAsText(file);
   }
 
