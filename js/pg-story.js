@@ -3,9 +3,11 @@
    · 區域對話：角色組合篩選、每列第一句台詞預覽（看到哪幾列才抓那幾列的劇本）、解鎖來源（stories-index 的 ST_TALK_COND）
    · 活動時間線（由舊到新、依團體篩選）與角色生日一覽（依月份，連到角色、生日卡、生日卡劇情、生日池）
    · 「隱藏台服未上線劇情（防劇透）」開關、閱讀器字級（小／中／大）—— 兩個都記在這台裝置
+   · AI 翻譯：台服還沒有、只能顯示日文原文的劇情，一鍵翻成繁中（Worker 的 /story/tr，同一話全站只翻一次）；
+     翻過一次就記在這台裝置，下一話是日文時自動翻；可切回日文原文
    · 分享網址：?stEvent=188&stEp=3（第幾話）、&stL=23（第幾句）重新整理或貼給朋友都回到同一話、同一句
    載入後 Object.assign 到 App 實例上，方法裡的 this 就是 App。 */
-const LS_FUT = 'sekai-st-hidefut', LS_FS = 'sekai-rd-fs';
+const LS_FUT = 'sekai-st-hidefut', LS_FS = 'sekai-rd-fs', LS_TR = 'sekai-rd-aitr';
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const FS = [['s', '小', 13], ['m', '中', 15], ['l', '大', 18]];
@@ -23,8 +25,40 @@ export function pgStoryMembers() {
       Object.keys(this.Q_CHAR || {}).forEach(k => { if (this.Q_CHAR[k] === id) keys.push(k); });
       return (C[id] = keys.filter(Boolean).join(' '));
     },
-    stxHideFut() { return this.state.stHideFut != null ? !!this.state.stHideFut : lsGet(LS_FUT, '1') === '1'; },   // 第一次來預設開（防劇透）
+    stxHideFut() { return this.state.stHideFut != null ? !!this.state.stHideFut : lsGet(LS_FUT, '0') === '1'; },   // 第一次來預設開（防劇透）
     stxFs() { const v = this.state.rdFs || lsGet(LS_FS, 'm'); return FS.find(f => f[0] === v) || FS[1]; },
+
+    /* ---------- AI 翻譯（state.stTr = { k: 這一話的劇本路徑, busy, err, map: {原文: 譯文}, names, on }） ---------- */
+    stxTrKey(rd) { return rd ? (rd.paths || []).join('|') : ''; },
+    stxTrCan(rd) { return !!(rd && rd.lines && !rd.err && this.SRV !== 'jp' && (rd.jp || rd.fut) && (rd.paths || []).length && !/sekai-t[wc]-assets/.test(rd.got || '')); },
+    stxTrOf(s, rd) { const t = s.stTr; return t && rd && t.k === this.stxTrKey(rd) ? t : null; },
+    /* 開著翻譯時給閱讀器的台詞（名字、台詞、字幕換成譯文；原本的 rd.lines 不動，廣播劇與書籤照用） */
+    stxTrLines(s, rd) {
+      const t = this.stxTrOf(s, rd); if (!t || !t.on || !t.map || !rd.lines) return null;
+      const c = this._stxTrC; if (c && c.l === rd.lines && c.t === t) return c.a;
+      const M = t.map, N = t.names || {};
+      const a = rd.lines.map(l => l.t === 'talk' ? Object.assign({}, l, { name: N[l.name] || l.name, body: M[l.body] || l.body })
+        : l.t === 'telop' ? Object.assign({}, l, { text: M[l.text] || l.text }) : l);
+      this._stxTrC = { l: rd.lines, t, a };
+      return a;
+    },
+    async stxTr() {
+      const rd = this.state.rd, k = this.stxTrKey(rd), t0 = this.stxTrOf(this.state, rd);
+      if (!this.stxTrCan(rd) || (t0 && t0.busy)) return;
+      lsSet(LS_TR, '1');
+      this.setState({ stTr: { k, busy: true } });
+      let map = null, err = '';
+      const names = {};
+      // 區域對話可能有兩個劇本（sid2）：每個都翻，對照表併在一起；有一個成功就算成功
+      const res = await Promise.all(rd.paths.map(p => fetch(this.GAMES_API + '/story/tr?path=' + encodeURIComponent(p))
+        .then(r => r.json().catch(() => null).then(b => ({ st: r.status, b })), () => ({ st: 0, b: null }))));
+      res.forEach(x => {
+        if (x.b && x.b.ok && x.b.map) { map = Object.assign(map || {}, x.b.map); Object.assign(names, x.b.names || {}); }
+        else if (!err) err = x.st === 429 ? '今天的 AI 翻譯次數已用完，明天再試試' : x.st === 404 ? '找不到這一話的日文劇本，暫時無法翻譯' : 'AI 翻譯暫時失敗，請稍後再試';
+      });
+      const cur = this.state.stTr; if (!cur || cur.k !== k) return;   // 等的時候換了一話
+      this.setState({ stTr: map ? { k, map, names, on: true } : { k, err } });
+    },
 
     /* ---------- 區域對話 ---------- */
     stxTalk(s, d, out, page, hit, q, chip) {
@@ -97,19 +131,25 @@ export function pgStoryMembers() {
       out.rdFsPx = fs[2] + 'px';
       out.rdFutMsg = '台服未上線・日文原文：這一段台服還沒開放，標題與簡介是台服預先放出的中文，內文是日服原文。';
       if (s.stTab === 'line' || s.stTab === 'bday') out.dbShowSearch = false;
+      const rd = s.rd, can = this.stxTrCan(rd), tr = can ? this.stxTrOf(s, rd) : null;
+      // 一顆按鈕：還沒翻（或失敗）＝「AI 翻譯成中文」，翻好了＝在譯文與原文之間切換；翻譯中不給按
+      out.rdTrShow = can; out.rdTrBtn = !can || (tr && tr.busy) ? '' : tr && tr.map ? (tr.on ? '看日文原文' : '看 AI 翻譯') : 'AI 翻譯成中文';
+      out.rdTrCls = tr && tr.map ? '' : 'set-btn-p';
+      out.rdTrMsg = !tr ? '這一話是日文原文，可以用 AI 翻成中文' : tr.busy ? 'AI 翻譯中…第一次翻這一話約需半分鐘到一分鐘' : tr.err || (tr.on ? 'AI 翻譯，可能有誤' : '目前顯示日文原文');
+      if (can && !tr && this._stxTrA !== rd && lsGet(LS_TR, '0') === '1') { this._stxTrA = rd; setTimeout(() => this.stxTr(), 0); }   // 上次選了翻譯：日文劇情自動翻
       if (!d) return;
       const evS = {}, evU = {}, evT = {}; ((s.evInfo && s.evInfo.ev) || []).forEach(r => { evS[r[0]] = r[5]; evU[r[0]] = r[3] || 'mix'; evT[r[0]] = r[2]; });
       if (!s.rd && s.stTab === 'line') {
         const lu = s.stLU || '', newF = s.stLO === 'new', now = Date.now(), readSet = this.stReadSet();
         out.stLineChips = [Object.assign({ v: '', n: '全部' }, chip(!lu))].concat(LINE_UNITS.map(([k, n, c]) => Object.assign({ v: k, n: n || this.UNITS[k].n }, chip(lu === k, c || this.UNITS[k].c))));
-        let all = d.events.filter(e => (!lu || (evU[e[0]] || 'mix') === lu) && !(hf && evS[e[0]] > now));
+        let all = d.events.filter(e => (!lu || (evU[e[0]] || 'mix') === lu) && !(hf && (evS[e[0]] > now || (this._stJpEv && this._stJpEv.has(e[0])))));
         all = all.slice().sort((a, b) => ((evS[a[0]] || a[0] * 1e12) - (evS[b[0]] || b[0] * 1e12)) * (newF ? -1 : 1));
         out.stLineOrder = newF ? '改成由舊到新' : '改成由新到舊'; out.stLineNote = newF ? '活動劇情依台服開始日排序：由新到舊' : '活動劇情依台服開始日排序：由舊到新（第 1 期在最上面）';
         out.stLineRows = page(all, 60, true).map(e => {
           const u = evU[e[0]] || 'mix', U = this.UNITS[u], rn = e[4].filter(ep => readSet.has(ep[2])).length;
           return { id: e[0], name: this.zh(e[1]) || ('活動 #' + e[0]), no: '第 ' + e[0] + ' 期', date: evS[e[0]] ? (evS[e[0]] > now ? '台服預計 ' : '') + this.dbDate(evS[e[0]]) : '',
             unit: U ? U.n : '混合活動', uc: U ? U.c : '#7a86a8', ufg: this.fgOn(U ? U.c : '#7a86a8'), type: EV_TYPE[evT[e[0]]] || '',
-            n: e[4].length + ' 話' + (rn ? ' · 已讀 ' + rn : ''), fut: tw && evS[e[0]] > now ? '未上線・日文原文' : '' };
+            n: e[4].length + ' 話' + (rn ? ' · 已讀 ' + rn : ''), fut: tw && this._stJpEv && this._stJpEv.has(e[0]) ? '日服先行・日文原文' : tw && evS[e[0]] > now ? '未上線・日文原文' : '' };
         });
       }
       if (!s.rd && s.stTab === 'bday') {
@@ -140,7 +180,7 @@ export function pgStoryMembers() {
       let row = null, wait = false;
       if (s.stTab === 'event') {
         const e = d.events.find(x => x[0] === s.stEvent), x = e && e[4].find(y => String(y[0]) === ep || y[2] === ep);
-        if (x) row = { kind: 'event', sid: x[2], abn: e[2], title: x[1], sub: e[1] + ' 第 ' + x[0] + ' 話', fut: tw && evS[e[0]] > Date.now() };
+        if (x) row = { kind: 'event', sid: x[2], abn: e[2], title: x[1], sub: e[1] + ' 第 ' + x[0] + ' 話', fut: tw && (evS[e[0]] > Date.now() || !!(this._stJpEv && this._stJpEv.has(e[0]))) };
       } else if (s.stTab === 'card') {
         const cid = Object.keys(d.cards).find(k => d.cards[k].some(p => p[1] === ep)), r = cid && (s.rateCards || []).find(c => c[0] === +cid);
         if (cid && !r) wait = !(s.rateCards || []).length;
@@ -172,6 +212,8 @@ export function pgStoryMembers() {
         onStxTkClear: () => this.setState({ stTk: '', dbN: 48 }),
         onStxLO: () => this.setState(st => ({ stLO: st.stLO === 'new' ? '' : 'new', dbN: 48 })),
         onStxCopy: () => this.stxCopy(null),
+        onStxTr: () => { const t = this.stxTrOf(this.state, this.state.rd); if (!t || !t.map) return this.stxTr();
+          lsSet(LS_TR, t.on ? '0' : '1'); this.setState({ stTr: Object.assign({}, t, { on: !t.on }) }); },
         onStxLine: e => { e.stopPropagation && e.stopPropagation(); this.stxCopy(+e.currentTarget.dataset.i); },
       };
     },
