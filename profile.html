@@ -132,6 +132,11 @@ const RAR = r => r === 9 ? '生日' : '★' + r;
    查日服時才載（約 100 KB）；載不到就退回台服索引，其他照常 */
 let JPC = null, JPCARD = null;
 const loadJpCards = () => JPC ? Promise.resolve() : Promise.race([import('./data/cards-index-jp.js?v=bfbb239aa9'), new Promise((_, j) => setTimeout(() => j(new Error('timeout')), 20000))]).then(m => { const o = {}; m.CARDS.forEach(c => o[c[0]] = c); JPCARD = o; JPC = m.CARDS; }).catch(() => {});
+/* 日服卡片索引沒載到（斷線、逾時）時 cardsOf 會退回台服索引：拿日服帳號去除台服的卡片總數，收集率會超過 100%。
+   這時比例一律顯示「—」、只留張數，並在背景再載一次，載到就重畫 */
+const jpMiss = P => !!P && P.srv === 'jp' && !JPC;
+let jpAgain = false;
+const jpRetry = P => { if (jpAgain || !jpMiss(P)) return; jpAgain = true; loadJpCards().then(() => { jpAgain = false; if (JPC && state.A === P && !state.loading) render(); }); };
 const cardsOf = P => P.srv === 'jp' && JPC || CARDS, cardOf = (P, id) => (P.srv === 'jp' && JPCARD || CARD)[id];
 const parseBig = t => JSON.parse(t.replace(/("(?:[^"\\]|\\.)*")\s*:\s*(\d{16,})(?=\s*[,}\]])/g, '$1:"$2"'));
 $('#themeBtn').onclick = () => { const d = document.documentElement.classList.toggle('dark'); try { localStorage.setItem('sekai-profile-theme', d ? 'dark' : 'light'); } catch (e) {} };
@@ -259,6 +264,7 @@ $('#go').onclick = go; $('#pid').onkeydown = e => { if (e.key === 'Enter') go();
 /* ===== 畫面 ===== */
 function render() {
   const P = state.A; $('#res').hidden = false; $('#intro').hidden = true;
+  jpRetry(P);
   $('#hero').innerHTML = hero(P);
   $('#p-ov').innerHTML = overview(P); $('#p-ch').innerHTML = charsPane(P); $('#p-sg').innerHTML = songsPane(P); $('#p-cl').innerHTML = chalPane(P); $('#p-cd').innerHTML = cardsPane(P); $('#p-ms').innerHTML = matsPane(P); $('#p-vs').innerHTML = comparePane(state.A, state.B, state.Berr);
   const hr = $('#heroRetry'); if (hr) hr.onclick = go;
@@ -292,7 +298,7 @@ function overview(P) {
   if (P.avgRank) t.push(['角色平均等級', P.avgRank.toFixed(1), '26 位合計 ' + n(Math.round(P.avgRank * Object.keys(P.chars).length))]);
   if (P.multi) t.push(['多人 MVP', n(P.multi.mvp), P.multi.superStar != null ? 'SUPERSTAR ' + n(P.multi.superStar) : '']);
   if (P.chal.best) t.push(['挑戰 Live 最高', n(P.chal.best.score), (CH[P.chal.best.id] || {}).name || '']);
-  if (P.cards) t.push(['持有卡片', n(P.cards.length) + ' 張', pct(P.cards.length, cardsOf(P).filter(c => c[9] !== 0).length) + ' 收集率']);
+  if (P.cards) t.push(['持有卡片', n(P.cards.length) + ' 張', (jpMiss(P) ? '—' : pct(P.cards.length, cardsOf(P).filter(c => c[9] !== 0).length)) + ' 收集率']);
   if (d.master) t.push(['MASTER FC／AP', n(d.master.fc) + '／' + n(d.master.ap), '通關 ' + n(d.master.clear)]);
   if (d.append) t.push(['APPEND FC／AP', n(d.append.fc) + '／' + n(d.append.ap), '通關 ' + n(d.append.clear)]);
   if (P.honors) t.push(['稱號', n(P.honors) + ' 個', '']);
@@ -348,13 +354,13 @@ function chalPane(P) {
 }
 function cardsPane(P) {
   if (!P.cards) return '<div class="card empty"><b>需要 Haruki 公開 suite</b>持卡清單在那裡；有了之後這裡會算各稀有度與各角色的收集率、專精與特訓數。</div>';
-  const avail = cardsOf(P).filter(c => c[9] !== 0), own = new Set(P.cards.map(c => c.id)), byR = {}, tot = {};
+  const miss = jpMiss(P), avail = miss ? [] : cardsOf(P).filter(c => c[9] !== 0), own = new Set(P.cards.map(c => c.id)), byR = {}, tot = {};   // 日服索引沒載到：不拿台服的卡片清單當分母，各稀有度與各角色的比例先不列
   avail.forEach(c => { tot[c[2]] = (tot[c[2]] || 0) + 1; if (own.has(c[0])) byR[c[2]] = (byR[c[2]] || 0) + 1; });
   const mr5 = P.cards.filter(c => c.mr >= 5).length, tr = P.cards.filter(c => c.tr).length, mrSum = P.cards.reduce((s, c) => s + c.mr, 0);
   const four = {}; avail.filter(c => c[2] === 4).forEach(c => { const f = four[c[1]] = four[c[1]] || { t: 0, o: 0 }; f.t++; if (own.has(c[0])) f.o++; });
   const chRows = Object.keys(four).map(id => ({ id: +id, name: (CH[id] || {}).name || id, color: (CH[id] || {}).color || '#888', o: four[id].o, t: four[id].t })).sort((a, b) => (b.o / b.t) - (a.o / a.t) || b.o - a.o);
-  return '<div class="card"><h2>卡片 <span class="n">持有 ' + n(P.cards.length) + '／' + n(avail.length) + '（' + pct(P.cards.length, avail.length) + '）</span></h2><div class="tiles">' + [4, 3, 9, 2, 1].filter(r => tot[r]).map(r => '<div class="tile"><span>' + RAR(r) + '</span><b>' + n(byR[r] || 0) + '<span style="font-size:12px"> ／' + n(tot[r]) + '</span></b><small>' + pct(byR[r] || 0, tot[r]) + '</small></div>').join('') + '<div class="tile"><span>專精 5</span><b>' + n(mr5) + '</b><small>專精合計 ' + n(mrSum) + '</small></div><div class="tile"><span>已特訓</span><b>' + n(tr) + '</b></div></div></div>' +
-    '<div class="card"><h2>各角色 ★4 收集率</h2><div class="chars">' + chRows.map(r => '<div class="ch"><img src="' + charImg(r.id) + '" alt="" loading="lazy"><div><b>' + esc(r.name) + '</b><div class="mb"><i style="width:' + (r.o / r.t * 100) + '%;background:' + r.color + '"></i></div></div><div style="text-align:right"><span class="rk" style="font-size:15px">' + r.o + '<span class="dim" style="font-size:11px">／' + r.t + '</span></span></div></div>').join('') + '</div></div>';
+  return '<div class="card"><h2>卡片 <span class="n">持有 ' + n(P.cards.length) + (miss ? '' : '／' + n(avail.length) + '（' + pct(P.cards.length, avail.length) + '）') + '</span></h2><div class="tiles">' + [4, 3, 9, 2, 1].filter(r => tot[r]).map(r => '<div class="tile"><span>' + RAR(r) + '</span><b>' + n(byR[r] || 0) + '<span style="font-size:12px"> ／' + n(tot[r]) + '</span></b><small>' + pct(byR[r] || 0, tot[r]) + '</small></div>').join('') + '<div class="tile"><span>專精 5</span><b>' + n(mr5) + '</b><small>專精合計 ' + n(mrSum) + '</small></div><div class="tile"><span>已特訓</span><b>' + n(tr) + '</b></div></div></div>' +
+    (miss ? '' : '<div class="card"><h2>各角色 ★4 收集率</h2><div class="chars">' + chRows.map(r => '<div class="ch"><img src="' + charImg(r.id) + '" alt="" loading="lazy"><div><b>' + esc(r.name) + '</b><div class="mb"><i style="width:' + (r.o / r.t * 100) + '%;background:' + r.color + '"></i></div></div><div style="text-align:right"><span class="rk" style="font-size:15px">' + r.o + '<span class="dim" style="font-size:11px">／' + r.t + '</span></span></div></div>').join('') + '</div></div>');
 }
 function matsPane(P) {
   if (!P.mats) return '<div class="card empty"><b>需要 Haruki 公開 suite</b>豆森材料庫存在那裡。</div>';

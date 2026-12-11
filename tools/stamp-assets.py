@@ -20,7 +20,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-HTML = ['index.html', 'app.html', 'ep-calculator.html', 'tutorial.html', 'starmap.html', 'theater.html', 'soundprint.html', 'echoes.html', 'mystudio.html', 'profile.html', 'plan.html', 'namecard.html', 'manual.html', 'pick.html', 'ep-calc.html', 'assets.html', 'live2d.html']
+HTML = ['index.html', 'app.html', 'ep-calculator.html', 'tutorial.html', 'starmap.html', 'theater.html', 'soundprint.html', 'echoes.html', 'mystudio.html', 'profile.html', 'plan.html', 'namecard.html', 'manual.html', 'pick.html', 'ep-calc.html', 'assets.html', 'live2d.html', 'botdemo.html']   # botdemo.html 用 import('./data/….js') 動態載資料檔，以前沒列進來就一直沒戳記，回訪的人黏在一年期快取的舊歌單
 ASSET_DIRS = ['js', 'css', 'data', 'vendor']
 ASSET_FILES = ['support.js']
 # js/*.js 內部也會用 import('./data/xxx.js?v=…') 動態載入資料檔,那些戳記

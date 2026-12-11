@@ -1013,7 +1013,7 @@ $('#npX').addEventListener('click', () => { stopAudio(true); P.state = 'idle'; P
 $('#npT').addEventListener('click', () => { if (P.star) select(P.star, true); });
 $('#npT').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (P.star) select(P.star, true); } });
 radioBtn.addEventListener('click', () => {
-  P.radio = !P.radio; radioBtn.setAttribute('aria-pressed', P.radio);
+  P.radio = !P.radio; P.fails = 0; radioBtn.setAttribute('aria-pressed', P.radio);   // 每次開關電台，「連續 3 首失敗就停台」重新算起：以前上一輪累積的次數會留到下一輪，新開的電台第一首失敗就停
   if (P.radio) { if (P.a && P.state !== 'idle') { if (P.state === 'paused') togglePlay(); else updateNp(); } else radioNext(); }
   else updateNp();
 });

@@ -143,6 +143,9 @@ def main():
     for g in gachas:
         rates = collections.OrderedDict()
         for r in g['gachaCardRarityRates']:
+            # 保底格專用的機率列（lotteryType 帶 guarantee）不是一般抽的機率，不能併進同一張表（js/app.js 的 gsReset 也是這樣排除）
+            if 'guarante' in str(r.get('lotteryType') or '').lower():
+                continue
             k = RAR.get(r.get('cardRarityType'))
             if k:
                 rates[k] = rates.get(k, 0) + float(r.get('rate') or 0)

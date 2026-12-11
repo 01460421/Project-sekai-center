@@ -847,6 +847,12 @@ export function hzMembers() {
     if (bad === names.length) throw new Error('連線失敗，請稍後按「重新整理」');
     return { got, bad };
   },
+  /* 只有一部分的表沒載到時，畫面照樣畫得出來，但缺的那幾列是 0／空白，以前完全沒說：用上面那句提示（不蓋掉已經有的訊息）；
+     之後重抓全部成功，再把這句收掉 */
+  hzSoftNote(bad) {
+    const m = '連線失敗，請稍後按「重新整理」', cur = this.state.hzMsg;
+    if (bad ? !cur : cur === m) this.setState({ hzMsg: bad ? m : '' });
+  },
   /* 下拉選單要的活動與歌曲：只拿小表 */
   async hzLoadLists() {
     if (this._hzListsP) return this._hzListsP;
@@ -1014,6 +1020,7 @@ export function hzMembers() {
         ['characterMissionV2ParameterGroups', 'bonds', 'levels', 'gameCharacterUnits', 'characterRanks', 'areaItemLevels', 'mysekaiGateLevels', 'challengeLiveHighScoreRewards', 'areaItems', 'areas']);
       this._hzTrainM = { groups, bonds, levels, gcu, characterRanks, areaItemLevels, gateLevels, chal, areaItems, areas };
       if (bad) this._hzTrainP = null;   // 有表沒載到：先用手上的，下次（重新整理）再抓一次
+      this.hzSoftNote(bad);
     })().catch(e => { this._hzTrainP = null; this.setState({ hzMsg: '養成資料載入失敗：' + ((e && e.message) || e) }); });
     return this._hzTrainP;
   },
@@ -1056,6 +1063,7 @@ export function hzMembers() {
       this.loadFixtures();
       this._hzMysM = M;
       if (bad) this._hzMysP = null;
+      this.hzSoftNote(bad);
     })().catch(e => { this._hzMysP = null; this.setState({ hzMsg: 'MySekai 資料載入失敗：' + ((e && e.message) || e) }); });
     return this._hzMysP;
   },
@@ -1085,6 +1093,7 @@ export function hzMembers() {
       const M = {}; names.forEach((n, i) => { M[n] = got[i] || []; });
       this._hzBagM = M;
       if (bad) this._hzBagP = null;
+      this.hzSoftNote(bad);
     })().catch(e => { this._hzBagP = null; this.setState({ hzMsg: '背包資料載入失敗：' + ((e && e.message) || e) }); });
     return this._hzBagP;
   },

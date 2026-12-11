@@ -301,7 +301,8 @@ async function save(j, it, b) {
     return false;
   }
   have.add(it.k); fresh.add(it.k); idx.sz[it.k] = b.size;
-  const rec = idx.pl[j.id]; if (rec && !rec.keys.includes(it.k)) rec.keys.push(it.k);
+  // 舊版或壞掉的索引紀錄沒有 keys 陣列：補一個空的再記，不然這裡丟例外、整首歌存完卻沒記進清單
+  const rec = idx.pl[j.id]; if (rec) { if (!Array.isArray(rec.keys)) rec.keys = []; if (!rec.keys.includes(it.k)) rec.keys.push(it.k); }
   saveIdx(); post();
   j.ok++; j.bytes += b.size; repaint();
   return true;
@@ -361,7 +362,8 @@ async function remove(id) {
   const j = jobs.get(id); if (j) { j.cancel = true; stop(j); jobs.delete(id); }
   pend.delete(id);
   const rec = idx.pl[id], pl = pls().find(p => p.id === id);
-  const mine = new Set((rec ? rec.keys : []).concat(pl ? plSongs(pl).map(songKey) : []));
+  // 紀錄沒有 keys 陣列（舊版／壞掉）時以前在這裡丟 TypeError，那張歌單就永遠移不掉
+  const mine = new Set(((rec && rec.keys) || []).concat(pl ? plSongs(pl).map(songKey) : []));
   delete idx.pl[id];
   const keep = new Set(); for (const r of Object.values(idx.pl)) for (const k of r.keys || []) keep.add(k);
   const del = [...mine].filter(k => have.has(k) && !keep.has(k));

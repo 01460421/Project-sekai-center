@@ -165,10 +165,10 @@ function gachaVals(app, o, s, now) {
     if (app.state.wBusyM) return;
     app.setState({ wBusyM: 1 });
     try {
-      if (w) { await app.api('/api/watches?id=' + encodeURIComponent(w.id), { method: 'DELETE' }); app._toast('已取消提醒'); }
+      if (w) { await app.api('/api/watches?id=' + encodeURIComponent(w.id), { method: 'DELETE', timeout: 20000 }); app._toast('已取消提醒'); }
       else {
         const params = two ? { what: 'gacha_end', before_h: 24, ch: osShort } : { what: 'gacha_end', before_h: 24, gid: String(gid) };
-        await app.api('/api/watches', { method: 'POST', body: { kind: 'schedule', name: two ? app.fmt('推角{0}的卡池結束', osShort) : app.fmt('卡池結束：{0}', app.gn(g.n)), params, cooldown_s: 300 } });
+        await app.api('/api/watches', { method: 'POST', body: { kind: 'schedule', name: two ? app.fmt('推角{0}的卡池結束', osShort) : app.fmt('卡池結束：{0}', app.gn(g.n)), params, cooldown_s: 300 }, timeout: 20000 });
         app._toast('已設定：結束前一天用推播與 Email 通知（照「我的帳號」的通知設定）');
       }
       await app.loadWatches();

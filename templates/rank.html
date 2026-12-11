@@ -202,7 +202,8 @@
         </details>
       </sc-if>
       <sc-if value="{{ ctNone }}"><div style="font-size:12px;color:var(--text-3);line-height:1.6">這一期還沒有人回報。綁定玩家 ID 的玩家看榜時會自動送一筆，人一多中間的榜線就長出來了。</div></sc-if>
-      <sc-if value="{{ ctErr }}"><div style="font-size:12px;color:var(--text-3)">回報資料暫時拿不到。</div></sc-if>
+      <!-- 沒載到時給一顆重試；以前只能等 60 秒一次的輪詢 -->
+      <sc-if value="{{ ctErr }}"><div style="font-size:12px;color:var(--text-3)">回報資料暫時拿不到。 <button type="button" onClick="{{ onCtRetry }}" style="padding:0;border:0;background:none;color:var(--accent-deep);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer">重試</button></div></sc-if>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:12px;color:var(--text-2)"><span>{{ ctMine }}</span><button type="button" class="set-btn" onClick="{{ onContribToggle }}">{{ contribBtn }}</button></div>
       <div style="font-size:11px;color:var(--text-3);margin-top:6px;line-height:1.6">只送期數、名次、分數；玩家 ID 只用來雜湊辨識「同一個人」、每 30 分鐘一筆，不存 ID、不存 IP。</div>
     </section>

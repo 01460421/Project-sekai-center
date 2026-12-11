@@ -108,6 +108,7 @@ class Component extends DCLogic {
       if (seq !== this._langSeq) return;
       await (this._langQ = (this._langQ || Promise.resolve()).catch(() => {}).then(() => seq === this._langSeq ? this._i18n.applyLang(v, dict) : null));
       if (seq !== this._langSeq) return;
+      if (DICTS[v] && !dict) this._toast('翻譯模組載入失敗，請稍後再試');   // 詞典沒載到：畫面只翻了一半，以前完全不提
       try { const w = this._wantTitle; if (w) document.title = this._i18n.tr(w); } catch (e) {}
       this.setState({ i18nV: v + Date.now() });   // 資料層的翻譯（技能敘述、卡池名、角色介紹）要等詞典到了再重畫一次
     } catch (e) { if (seq === this._langSeq) this._toast('翻譯模組載入失敗，請稍後再試'); }
@@ -612,7 +613,7 @@ class Component extends DCLogic {
   state = {
     page: 'home', mobile: (() => { try { return window.matchMedia('(max-width: 900px)').matches; } catch (e) { return false; } })(),   // 一開始就照螢幕寬決定（以前先當桌機、didMount 才改，第一次 render 會用桌機版面）
     sheet: false, detail: null, deckPid: null, gachaGid: null, songId: null, songBpm: null, playAbn: '', playerOn: false, playerCur: '', playerJkt: '', playerMin: false, plOpen: false, plRepeat: 'all', plShuffle: false, plFull: true, plPos: 0, plDur: 0, plQ: 0, plToast: '', cmdk: false, cmdq: '', cmdi: 0, tick: 0,
-    gachas: [], dolls: [],
+    gachas: [], gachaErr: '', dolls: [],
     ntcHide: (() => { try { const v = JSON.parse(localStorage.getItem('sekai-notice-hide') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } })(), ntcUnread: false,   // 通知頁：在這台裝置隱藏的通知 id（後端沒有刪除 API）、只看未讀
     betaOpen: (() => { try { const v = JSON.parse(localStorage.getItem('sekai-beta-open') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } })(),   // 展開 Beta 說明的頁面：預設收成一行「Beta 測試中・詳情」，按了才展開（以前每次進頁都佔好幾行）
     dollF: 'all', dvUnit: 'all',   // 月卡玩偶篩選、活動分布的團體篩選（原生頁，取代 iframe）
@@ -649,7 +650,7 @@ class Component extends DCLogic {
     homeMode: (() => { let v = ''; try { v = localStorage.getItem('sekai-home-mode') || ''; } catch (e) {} try { document.documentElement.classList.toggle('nb-home', v === 'new'); } catch (e) {} return v; })(),
     toast: '', errBar: false, built: null, evCards: null, evRulesAll: null,
     visits: (() => { try { return JSON.parse(localStorage.getItem('sekai-visits') || '{}') || {}; } catch (e) { return {}; } })(),           // 全站提示（右下角短暫浮出）
-    favs: (() => { try { const v = JSON.parse(localStorage.getItem('sekai-fav') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } })(),
+    favs: (() => { try { const v = JSON.parse(localStorage.getItem('sekai-fav') || '[]'); return Array.isArray(v) ? v.filter(f => f && typeof f === 'object' && f.k != null) : []; } catch (e) { return []; } })(),
     calcPresets: (() => { try { const v = JSON.parse(localStorage.getItem('sekai-calc-presets') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } })(),
     planTier: 0, planHrs: 3, gcDaily: 100, gcDays: 0,
     calcAdv: (() => { try { return localStorage.getItem('sekai-calc-adv') === '1'; } catch (e) { return false; } })(),   // 計算中心：false＝簡易模式（只問綜合力與目標）
@@ -667,7 +668,7 @@ class Component extends DCLogic {
     mkReady: false, mkErr: '', mkDb: 0, sc: null, cp: null,
     wzReady: false, wzErr: '', wz: null,   // WL3 專區（js/wl3zone.js）
     wpReady: false, wpErr: '', wp: null,   // WL3 綜合力計算器（js/wl3pow.js）   // 製作工具（js/maker.js）：追加圖與譜面預覽的表單狀態
-    hzReady: false, hzTab: 'home', hzTrainTab: 'crank', hzMysTab: 'res', hzHelpTab: 'guide', hzMeta: null, hzLive: 'multi', hzTarget: 'score', hzDiff: 'master', hzAlgo: 'ga', hzEv: '', hzMusic: '', hzWlChar: '',
+    hzReady: false, hzLoadErr: false, hzTab: 'home', hzTrainTab: 'crank', hzMysTab: 'res', hzHelpTab: 'guide', hzMeta: null, hzLive: 'multi', hzTarget: 'score', hzDiff: 'master', hzAlgo: 'ga', hzEv: '', hzMusic: '', hzWlChar: '',
     hzMaxLv: false, hzMaxMr: false, hzMaxSk: false, hzFixed: '', hzExclude: '', hzRes: null, hzCrank: null, hzCalcFrom: '', hzCalcTo: '',
     rq: '', ru: 'all', rr: 'all', rSup: 'all', rMiss: false, rFut: false, rIdBusy: false, rp: 1,   // rSup：收集率的來源篩選（不能叫 rs，跑榜工作室的分享參數已經用了）
     rateFilOpen: false, rateStatOpen: false,   // 手機:篩選列/統計明細收合
@@ -1004,15 +1005,7 @@ class Component extends DCLogic {
     // 開站就在玩家查詢頁且網址帶了 ID（分享連結）：go() 的進頁鉤子不會跑，這裡補查一次
     if (this.state.page === 'lookup' && /^\d+$/.test(String(this.state.luId || ''))) this.luLookup();
 
-    import(scData('sekai-data.js'))
-      .then(async m => {
-        let G = m.GACHAS || [];
-        if (this.SRV === 'jp') { try { G = (await import(scData('gachas-jp.js'))).GACHAS || []; } catch (e) { G = []; } }   // 日服：日服 master 整理的卡池列表（日本時間）
-        // 台服：台服 master 有這期就用官方名稱（mn）當主名稱，表上原本的名稱（常是還沒中文名時填的日文）留給搜尋；名稱一律過 gNorm
-        const tw = this.SRV !== 'jp';
-        this.setState({ gachas: G.map(g => Object.assign({}, g, { t: this.gachaTone(g), n: tw ? this.gNorm(g.mn || g.n) : g.n, tn: g.n })), dolls: this.fixDolls(m.DOLLS || []), dollErr: (m.DOLLS || []).length ? '' : '玩偶資料是空的' });
-      })
-      .catch(() => this.setState({ dollErr: '玩偶資料載入失敗，重新整理再試一次' }));   // 以前失敗也一直顯示「載入中」
+    this.loadGachas();
     /* ep-songs（95 KB）只有計算中心與進階計算用得到，go() 進那兩頁時會載，
        不必在首頁啟動就抓。教學資料（26 KB）只供頁面底部的提示條與教學頁，
        留到瀏覽器閒下來再載：功能照舊，只是不擋首屏。 */
@@ -1100,7 +1093,7 @@ class Component extends DCLogic {
     document.addEventListener('keydown', this._key);
     this._frameMsg = e => {
       const d = e && e.data;
-      if (d && d.sekaiGoto) { const g = d.sekaiGoto; if (e.origin === location.origin && (this._isPage(g) || g === 'hubCom' || /^x_\w+$/.test(g))) this.go(g); return; }   // 只收認得的頁：go() 不檢查，不認得的名字會開出空白頁   // 小窗內連結 → 切到 app 內頁（不開新分頁）
+      if (d && d.sekaiGoto) { const g = d.sekaiGoto; if (e.origin === location.origin && (this._isPage(g) || g === 'hubCom' || (typeof g === 'string' && (g === 'x_intro' || g === 'x_standby' || g === 'x_survey' || Object.prototype.hasOwnProperty.call(this.EXTERNAL || {}, g))))) this.go(g); return; }   // 小窗內連結 → 切到 app 內頁（不開新分頁）；只收認得的頁名與 x_ 專場（以前 x_ 開頭的任何名字、甚至陣列都放行）
       if (d && typeof d.sekaiScrollTo === 'number') {   // 內嵌引擎要外層捲到它的某一段（分享連結套用後捲到跑榜工作室）
         ['deckProFrame', 'shopFrame', 'b30Frame'].forEach(id => {
           const f = document.getElementById(id);
@@ -2882,7 +2875,7 @@ class Component extends DCLogic {
         this._evListErr = false;
         // 歷代活動預設最近一期「已結算」的（進行中的那期還不是最終前百）
         const cur = list.find(e => new Date(e.aggregate_at || e.closed_at || e.start_at).getTime() <= Date.now());
-        this.setState(st => ({ evList: list, pastEv: st.pastEv || String((cur || list[0] || {}).id || '') }));
+        this.setState(st => ({ evList: list, pastEv: st.pastEv || String((cur || list[0] || {}).id || ''), pastErr: st.pastErr === '活動清單載入失敗，點此重試' ? '' : st.pastErr }));   // 之前失敗留下的那句錯誤，這次載到了就收掉（別的錯誤訊息不動）
         return list;
       } catch (e) {
         this._evListPromise = null;
@@ -2947,10 +2940,11 @@ class Component extends DCLogic {
     if (ev.id == null || this._histFor === ev.id || Date.now() - (this._histFailAt || 0) < 120000) return;
     this._histFor = ev.id;
     /* 兩個來源都沒拿到就不算載過：以前 _histFor 照樣留著，這一期的時序到重新整理前都不會再抓（圖表一直是空的）。
-       改成隔 2 分鐘後可以再試；兩個請求也補上逾時，以前卡住不回就一直掛著 */
+       改成隔 2 分鐘後可以再試；兩個請求也補上逾時，以前卡住不回就一直掛著。
+       時序檔約 620 KB（壓縮後），慢的連線 20 秒抓不完、接著還要等 2 分鐘才能再試：比照 js/recap.js 給 45 秒 */
     const fail = () => { if (this._histFor === ev.id) { this._histFor = null; this._histFailAt = Date.now(); } };
     try {
-      let d = await this.fetchT(this.HIST + '/' + ev.id + '.json', { cache: 'no-cache' }, 20000).then(r => r.ok ? r.json() : null).catch(() => null);
+      let d = await this.fetchT(this.HIST + '/' + ev.id + '.json', { cache: 'no-cache' }, 45000).then(r => r.ok ? r.json() : null).catch(() => null);
       /* GitHub 的排程常常 4～5 小時才跑一次，git 上的時序在兩次之間是空的；
          Worker 的追蹤器每 5 分鐘也記一筆，把最後一筆之後的補上（lite：不帶前百玩家 ID） */
       const since = d && Array.isArray(d.samples) && d.samples.length ? d.samples[d.samples.length - 1][0] : 0;
@@ -3560,7 +3554,7 @@ class Component extends DCLogic {
         res.forEach(x => { n++; if (x.bad) bad++; if (x.hit) rows.push({ ev: x.e, rank: x.hit.rank, score: x.hit.score, name: x.hit.name }); });
         this.setState({ hisProg: '已查 ' + n + ' / ' + pick.length + ' 期，找到 ' + rows.length + ' 次入榜' });
       }
-      if (bad >= pick.length) { end({ hisErr: '生涯紀錄載入失敗，請稍後再試' }); return; }
+      if (pick.length && bad >= pick.length) { end({ hisErr: '生涯紀錄載入失敗，請稍後再試' }); return; }
       rows.sort((a, b) => b.ev.id - a.ev.id);
       end({ hisRows: rows, hisScanned: pick.length - bad, hisUid: id });
       if (bad) this._toast('有 ' + bad + ' 期的前百名單沒載到，結果不含這幾期');
@@ -3584,8 +3578,9 @@ class Component extends DCLogic {
       // 用回傳的清單，不讀剛 setState 的 this.state；清單沒載到以前直接 return，畫面什麼都沒有也沒有錯誤訊息
       const all = await this.loadEvList();
       if (stale()) return;
-      const now = Date.now();
-      const done = (all || []).filter(e => new Date(e.aggregate_at || e.closed_at || e.start_at).getTime() <= now);
+      const now = Date.now(), jp = this.SRV === 'jp';
+      // 日服追蹤器從 JP_TRACK_FROM 期才有資料：更早的期數一定抓不到，以前照抓又算成「沒載到」，預設 12 期的畫面永遠掛著那句提示
+      const done = (all || []).filter(e => new Date(e.aggregate_at || e.closed_at || e.start_at).getTime() <= now && (!jp || +e.id >= this.JP_TRACK_FROM));
       const want = N === 'all' ? done.length : Math.max(2, +N || 12);
       const pick = done.slice(0, want);
       if (!pick.length) throw new Error('no events');
@@ -3712,7 +3707,10 @@ class Component extends DCLogic {
      以前三處各寫死一個數字（約 6%、5.6%、4.4%），互相矛盾又會過時。回顧頁的 recap.js 也用同一個 state.accData */
   loadAccData() {
     // 失敗後 60 秒內不重抓、請求加逾時：race.js 每次輸入都會叫這支，斷線時以前是每按一個字就再打一次，卡住的連線也一直掛著
-    if (this.state.accData || this._accP || Date.now() - (this._accFailAt || 0) < 60000) return;
+    // 帶 failed 的 { missing, failed } 是「連線失敗」不是「沒有這份檔案」（js/recap.js 與 loadRecapMod 會寫）：不算載過，過了 60 秒可以再抓，
+    // 不然斷線一次之後 race.js 的目標線卡片與準確度頁到重新整理前都當成「還沒有回測資料」
+    const a = this.state.accData;
+    if ((a && !a.failed) || this._accP || Date.now() - (this._accFailAt || 0) < 60000) return;
     this._accP = this.fetchT('data/border-accuracy.json', { cache: 'no-cache' }, 15000).then(r => r.ok ? r.json() : null)
       .then(d => { this.setState({ accData: d || { missing: true } }); return d; })
       .catch(() => { this._accP = null; this._accFailAt = Date.now(); return null; });
@@ -3953,8 +3951,11 @@ class Component extends DCLogic {
   /* ---------- Haruki 專區（延後載入，程式在 js/haruki.js；組卡引擎另在 js/hk-deck-worker.js） ---------- */
   hzLoad() {
     if (!this._hzReady) {
+      /* 載入失敗要記在 state（hzLoadErr）：以前只跳一下提示，頁面卻一直停在「載入 Haruki 專區…」，要離開再進來才會重試。
+         模板看 hzLoadFail 顯示失敗說明與重試鈕（onHzRetry）；重新開始載入時先清掉 */
+      if (this.state.hzLoadErr) this.setState({ hzLoadErr: false });
       this._hzReady = import('./js/haruki.js?v=720616e352').then(m => { Object.assign(this, m.hzMembers.call(this)); this.setState({ hzReady: true }); this.hzInit(); return true; })
-        .catch(e => { this._hzReady = null; this._toast('Haruki 專區載入失敗，請重新整理'); throw e; });
+        .catch(e => { this._hzReady = null; this.setState({ hzLoadErr: true }); this._toast('Haruki 專區載入失敗，請重新整理'); throw e; });
     } else if (this.state.hzReady && this.hzInit) this.hkSuiteMeta().then(meta => this.setState({ hzMeta: meta })).catch(() => {});
     return this._hzReady;
   }
@@ -4285,6 +4286,9 @@ class Component extends DCLogic {
                             c = { s, gd, st, carNo, admin, segOn, pill }
      共用：carSecKey(name, perCar) 產生含 gid（與車號）的快取 key；
           carSecFetch(key, path, opt, force) 讀 /car/api<path>，結果放 state.carSec[key] = {data, err, busy, at}；
+            重抓失敗但已經有上一份 data 時（實作在 js/car.js）：data 留著、只寫 err，at 不更新（下次進來會再抓），
+            force 不是 'poll' 才跳提示（背景輪詢不吵人），並回傳 null。所以 err 有值時 data 可能是舊的，
+            分頁不要當成剛抓到的來用（system 分頁在 err 有值時就不看 data）；
           carSecOf(key)／carSecPut(key, patch) 讀寫同一份快取。寫入動作一律走 carAct（一次一個、錯誤浮出、409 重抓）。 */
 
   /* @@SEC-A@@ sched（班表加強：開班砍班、代報、批次（複製／清空／鎖定）、成員池、鎖定／待確認標示、快速操作（重排補位、重繪看板））：這一組的方法全部寫在這一行下面、下一個 @@SEC 標記上面 */
@@ -4899,7 +4903,7 @@ class Component extends DCLogic {
   async qaSend(path, body) {
     if (this.state.qaBusy) return null;
     this.setState({ qaBusy: true, qaMsg: '' });
-    try { const d = await this.api(path, { method: 'POST', body: body || {} }); this.setState({ qaBusy: false }); return d; }
+    try { const d = await this.api(path, { method: 'POST', body: body || {}, timeout: 20000 }); this.setState({ qaBusy: false }); return d; }   // 加逾時：連線卡住時 qaBusy 以前要鎖到 240 秒
     catch (e) { this.setState({ qaBusy: false, qaMsg: (e && e.message) || '送出失敗' }); return null; }
   }
   async loadNotices() {
@@ -4919,12 +4923,15 @@ class Component extends DCLogic {
     } catch (e) {}
   }
 
+  /* 回傳 true／false：呼叫端（js/oshi.js 的提醒開關與同步）要分得出有沒有載到，以前一律回 undefined，
+     只能靠 state.watches 有沒有換新陣列去猜。失敗不往外丟（其他呼叫端都沒有接） */
   async loadWatches() {
-    if (this.state.me === null) return;
+    if (this.state.me === null) return false;
     try {
       const [w, e] = await Promise.all([this.api('/api/watches', { timeout: 15000 }), this.api('/api/events?limit=30', { timeout: 15000 })]);
       this.setState({ watches: (w && Array.isArray(w.watches)) ? w.watches : [], wEvents: (e && Array.isArray(e.events)) ? e.events : [] });
-    } catch (er) { this.setState({ wBusy: (er && er.message) || '載入失敗' }); }
+      return true;
+    } catch (er) { this.setState({ wBusy: (er && er.message) || '載入失敗' }); return false; }
   }
 
   /* 建立訂閱。欄位規格來自後端,這裡只負責把使用者填的值收成 params。
@@ -4934,7 +4941,7 @@ class Component extends DCLogic {
     const K = this.state.watchKinds || {};
     const kind = K[f.kind];
     // 規格沒載到（剛才抓失敗）時以前按「建立」完全沒反應：說明原因並順手再抓一次
-    if (!kind) { if (!Object.keys(K).length) { this.setState({ wBusy: '載入失敗' }); this.loadWatchKinds(); } return; }
+    if (!kind) { if (!Object.keys(K).length) { this.setState({ wBusy: this._wkLoading ? '載入中…' : '載入失敗' }); if (!this._wkLoading) this.loadWatchKinds(); } return; }   // 規格還在路上就說載入中，不要說失敗
     if (this._wMaking) return;   // 連按兩下「建立」會建出兩條一樣的訂閱
     const mode = (kind.modes || {})[f.mode];
     const fields = [].concat(kind.common_fields || [], (mode && mode.fields) || []);
@@ -4980,9 +4987,9 @@ class Component extends DCLogic {
     const seq = this._dashSeq = (this._dashSeq || 0) + 1;   // 快速切分頁：前一頁慢回來時不能把「載入中」關掉、也不能把它的錯誤顯示在新分頁
     this.setState({ dashBusy: true, dashErr: '' });
     try {
-      const jobs = [this.api(ep + (t === 'users' ? '?limit=100' : t === 'ai' ? '?limit=50' : t === 'tele' && this.state.teleVer ? '&ver=' + encodeURIComponent(this.state.teleVer) : ''))];
-      if (t === 'overview') jobs.push(this.api('/admin/dash/series?days=14').catch(() => null));
-      if (t === 'tele') jobs.push(this.api('/tele/weekly?days=7').catch(e => ({ error: (e && e.message) || '載入失敗' })), this.loadAdmTele());   // 錯誤週報（worker/src/teleweekly.js）
+      const jobs = [this.api(ep + (t === 'users' ? '?limit=100' : t === 'ai' ? '?limit=50' : t === 'tele' && this.state.teleVer ? '&ver=' + encodeURIComponent(this.state.teleVer) : ''), { timeout: 20000 })];   // 讀取都加 20 秒逾時（同 loadAdmin）
+      if (t === 'overview') jobs.push(this.api('/admin/dash/series?days=14', { timeout: 20000 }).catch(() => null));
+      if (t === 'tele') jobs.push(this.api('/tele/weekly?days=7', { timeout: 20000 }).catch(e => ({ error: (e && e.message) || '載入失敗' })), this.loadAdmTele());   // 錯誤週報（worker/src/teleweekly.js）
       if (t === 'health') jobs.push(0, this.loadAdmHealth());   // 系統健康的整理在 js/admhealth.js
       const [main, series] = await Promise.all(jobs);
       this.setState(st => Object.assign({
@@ -5104,7 +5111,18 @@ class Component extends DCLogic {
         tele: msg => this.teleErr(msg, 'kr'),
         onPlay: () => { if (this._audio && this.state.playAbn) { try { this._audio.pause(); } catch (e) {} this.setState({ playAbn: '' }); } },
       });
-    }).catch(e => { console.warn('[karaoke]', e); el.textContent = '練歌房載入失敗，重新整理再試一次'; });
+    }).catch(e => {
+      console.warn('[karaoke]', e);
+      if (this._krEl !== el) return;
+      /* 以前只寫一行「重新整理再試一次」；_krEl 還留著，同一個元素不會再掛第二次。改成放一顆重試鈕，按了才清掉 _krEl 重掛
+         （不自動清：ref 每次重畫都會叫 _krMount，會變成一直重抓） */
+      el.textContent = '';
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = '練歌房載入失敗，點此重試';
+      b.style.cssText = 'width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer';
+      b.onclick = () => { this._krEl = null; el.textContent = ''; this._krMount(el); };
+      el.appendChild(b);
+    });
   }
   /* Mac App 下載頁（App 本身是 mac/ 的 AppKit＋WKWebView 外殼，DMG 在 download/SEKAI-Center-mac.dmg）。
      發新版時改這裡的版本、大小與 SHA-256（sha256sum download/SEKAI-Center-mac.dmg），見 mac/README.md */
@@ -5208,7 +5226,7 @@ class Component extends DCLogic {
     if (this._rcMod === true) return Promise.resolve(true);
     if (this._rcMod) return this._rcMod;
     this._rcMod = import('./js/recap.js?v=c6ad7f6cdb').then(m => { Object.assign(this, m.recapMembers.call(this)); this._rcMod = true; this.setState({ rcMod: true }); return true; })
-      .catch(e => { this._rcMod = null; this.teleErr('module recap.js：' + ((e && e.message) || ''), 'dat'); this.setState({ rcMod: false, recapLoad: false, recapErr: '程式載入失敗，請重新整理後再試', accData: { missing: true } }); return false; });
+      .catch(e => { this._rcMod = null; this.teleErr('module recap.js：' + ((e && e.message) || ''), 'dat'); this._accFailAt = Date.now(); this.setState({ rcMod: false, recapLoad: false, recapErr: '程式載入失敗，請重新整理後再試', accData: { missing: true, failed: true } }); return false; });   // failed：是程式沒載到、不是沒有回測檔，loadAccData 過 60 秒可以自己再抓
     return this._rcMod;
   }
   loadRecap(...a) { return this.loadRecapMod().then(ok => ok && this.loadRecap(...a)); }
@@ -5221,14 +5239,16 @@ class Component extends DCLogic {
   loadAccuracy(...a) { return this.loadRecapMod().then(ok => ok && this.loadAccuracy(...a)); }
   /* 點數（beta）。beta 沒開時後端會回 enabled:false,前端據此整塊不顯示 ——
      不要用「有沒有拿到資料」判斷,那樣連線失敗會被誤當成功能關閉。 */
+  /* 斷線／逾時（沒有 status）時留著上一次的資料：以前一律設成 null，離線時按購買／取消，整個點數區塊連同剛寫的錯誤訊息一起消失。
+     只有伺服器明確回錯（例如 401 登出了）才清掉。加 20 秒逾時，不然要等到 240 秒的保底 */
   async loadCredits() {
-    try { this.setState({ credits: await this.api('/api/credits') }); }
-    catch (e) { this.setState({ credits: null }); }
+    try { this.setState({ credits: await this.api('/api/credits', { timeout: 20000 }) }); }
+    catch (e) { if (e && e.status) this.setState({ credits: null }); }
   }
   /* 我的 AI 用量:額度、今日／30 天／累計的次數、token 與估算費用。管理員回 unlimited。 */
   async loadUsage() {
-    try { this.setState({ usage: await this.api('/api/usage') }); }
-    catch (e) { this.setState({ usage: null }); }
+    try { this.setState({ usage: await this.api('/api/usage', { timeout: 20000 }) }); }
+    catch (e) { if (e && e.status) this.setState({ usage: null }); }   // 同 loadCredits：斷線時留著舊資料
   }
   /* 開一次操作。額度以操作計:一次提問／一次截圖辨識算一次,中間幾輪都算同一次。
      用完會直接丟錯(訊息由後端給,含重置時間),呼叫端把它顯示出來就好。 */
@@ -5242,17 +5262,18 @@ class Component extends DCLogic {
     try {
       /* 自動核准的帳號也要撈:它們的 status 已經是 approved,不會出現在待審核清單裡,
          但仍在試用額度下、也還沒有人真的看過。不撈的話管理員在產品裡永遠找不到它們。 */
+      // 這些都是讀取：各加 20 秒逾時，連線卡住時不必等到 240 秒的保底才看到錯誤
       const [u, ap, st, co, au] = await Promise.all([
-        this.api('/admin/users?status=pending'),
-        this.api('/admin/users?status=approved'),
-        this.api('/admin/stats'),
-        this.api('/admin/credits/orders').catch(() => null),
-        this.api('/admin/usage').catch(() => null),
-        this.api('/admin/secrets').catch(() => null),
-        this.api('/admin/lyrics-log?limit=40').catch(() => null),
-        this.api('/admin/asr-job').catch(() => null),
-        this.api('/admin/yt-inst').catch(() => null),
-        this.api('/admin/survey').catch(() => null),
+        this.api('/admin/users?status=pending', { timeout: 20000 }),
+        this.api('/admin/users?status=approved', { timeout: 20000 }),
+        this.api('/admin/stats', { timeout: 20000 }),
+        this.api('/admin/credits/orders', { timeout: 20000 }).catch(() => null),
+        this.api('/admin/usage', { timeout: 20000 }).catch(() => null),
+        this.api('/admin/secrets', { timeout: 20000 }).catch(() => null),
+        this.api('/admin/lyrics-log?limit=40', { timeout: 20000 }).catch(() => null),
+        this.api('/admin/asr-job', { timeout: 20000 }).catch(() => null),
+        this.api('/admin/yt-inst', { timeout: 20000 }).catch(() => null),
+        this.api('/admin/survey', { timeout: 20000 }).catch(() => null),
         import('./js/survey.js?v=a468b02126').then(m => m.QUESTIONS).catch(() => []),
       ]).then(r => { this._svQ = r[10] || []; this.setState({ admSecrets: (r[5] && r[5].secrets) || null, admLyrLog: r[6] || null, admAsrJob: r[7] || null, admYtInst: r[8] || null, admSurvey: (r[9] && typeof r[9].n === 'number') ? r[9] : null }); return r; });   // 問卷統計格式不對（例如回 {}）就當沒有，免得 renderVals 讀 v.dev.m 整站崩潰
       this.setState({ crPend: (co && co.orders) || [], admUsage: au || null });
@@ -5269,10 +5290,11 @@ class Component extends DCLogic {
   async gsxSearch(qIn, evIn) {
     const q = String(qIn != null ? qIn : (this.state.gsxQ || '')).trim();
     const ev = +(String(evIn != null ? evIn : (this.state.gsxEv || '')).trim() || ((this.state.live || {}).id) || 0);
-    if (!q) { this.setState({ gsxErr: '請輸入玩家名字或 ID' }); return; }
-    if (!ev) { this.setState({ gsxErr: '請輸入期數' }); return; }
+    // 下面三種直接擋下的情況也要換號：不然前一次還在路上的查詢晚回來，會把這裡寫的提示蓋掉
+    if (!q) { this._gsxTk = (this._gsxTk || 0) + 1; this.setState({ gsxErr: '請輸入玩家名字或 ID' }); return; }
+    if (!ev) { this._gsxTk = (this._gsxTk || 0) + 1; this.setState({ gsxErr: '請輸入期數' }); return; }
     const cur = +((this.state.live || {}).id) || 0;
-    if (ev < 176 || ev > cur && cur) { this.setState({ gsxErr: ev < 176 ? '追蹤器從第 176 期才開始記錄，第 ' + ev + ' 期沒有逐局紀錄' : '第 ' + ev + ' 期還沒開始（目前是第 ' + cur + ' 期）', gsxUsers: null }); return; }
+    if (ev < 176 || ev > cur && cur) { this._gsxTk = (this._gsxTk || 0) + 1; this.setState({ gsxErr: ev < 176 ? '追蹤器從第 176 期才開始記錄，第 ' + ev + ' 期沒有逐局紀錄' : '第 ' + ev + ' 期還沒開始（目前是第 ' + cur + ' 期）', gsxUsers: null }); return; }
     this.setState({ gsxBusy: 'search', gsxErr: '', gsxUsers: null, gsxPick: null, gsxRows: null });
     /* 加逾時與「只認最後一次」：以前連線卡住就一直停在「查詢中…」；連按兩次查詢（或查到一半點了舊名單裡的人）時，
        先送出的那次晚回來會把後面的結果蓋掉 */
@@ -5591,6 +5613,13 @@ class Component extends DCLogic {
     });
   }
   /* 編組詳情視窗（日服）的畫面資料 */
+  /* 開別人的編組視窗時：上次是暫時性的失敗（err: 'error'）就再抓一次。deckJpView 只在沒有紀錄時才抓，
+     以前工具箱一時連不上，這個 ID 到重新整理前都是「暫時連不上」；沒公開（not_public）的照舊記著不重抓。每開一次視窗只試一次 */
+  _deckJpRetry(uid) {
+    if (this.SRV !== 'jp') return;
+    const P = (this.state.jpProf || {})[String(uid)];
+    if (P && P.err === 'error') this.loadJpProfile(uid);
+  }
   deckJpView(s) {
     const k = String(s.deckPid || ''), P = (s.jpProf || {})[k];
     const out = { loading: false, err: '', ok: false, sub: '', cards: [], hasRes: false, res: [], resEv: '', btn: '', msg: '', note: '', note2: '', busy: false };
@@ -5889,7 +5918,9 @@ class Component extends DCLogic {
   }
 
   async loadCards() {
-    if (this.state.rateLoad || this.state.rateCards.length) return;
+    /* 失敗後 20 秒內不自動重抓（同 loadGachaPk）：render 路徑看到還沒有卡片就會再叫一次（js/race.js、本檔的持卡頁），
+       失敗 → setState → 重畫 → 再叫，動態 import 會一直重打停不下來。手動「點此重試」（onRateReload）會先把 _cardsBadAt 歸零 */
+    if (this.state.rateLoad || this.state.rateCards.length || Date.now() - (this._cardsBadAt || 0) < 20000) return;
     this.setState({ rateLoad: true, rateErr: '' });
     try {
       if (this.SRV === 'jp') {
@@ -5902,6 +5933,7 @@ class Component extends DCLogic {
       this.ownLoad();
       this.setState({ rateCards: m.CARDS || [], rateChars: m.CHARAS || [], rateLoad: false });
     } catch (e) {
+      this._cardsBadAt = Date.now();
       this.setState({ rateLoad: false, rateErr: '卡片資料載入失敗，點此重試' });
     }
   }
@@ -5972,7 +6004,7 @@ class Component extends DCLogic {
     if (this.state.rIdBusy) return;
     this.setState({ rIdBusy: true, rMsg: this.fmt('向 Haruki 讀取 {0} 的持卡…', uid) });
     try {
-      const suite = this.hkNormalize(await this._tmo(this.hkPublic('suite', uid, this.SRV), 20000), uid);   // hkPublic 沒有逾時：卡住時按鈕會一直鎖在「讀取中」
+      const suite = this.hkNormalize(await this._tmo(this.hkPublic('suite', uid, this.SRV), 20000), uid);   // hkPublic 自己的逾時是 45 秒，這裡收緊到 20 秒，免得按鈕鎖在「讀取中」太久
       const ids = ((suite && Array.isArray(suite.userCards)) ? suite.userCards : []).map(c => +(c && c.cardId)).filter(x => x > 0);   // 回應是 null／格式不對時以前會把「Cannot read properties of null」原文貼給使用者
       if (!ids.length) throw new Error('這份資料裡沒有持卡');
       this._rateUndo = new Set(this.ownSet());
@@ -6069,12 +6101,29 @@ class Component extends DCLogic {
     return this.fetchT(this.TDB + '/' + file, {}, 30000).then(r => { h404 = r.status === 404; if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(d => (Array.isArray(d) && !d.length) ? sw().catch(() => d) : d, () => sw());
   }
+  /* 回傳 promise：載到就是那份資料，失敗是 undefined（不往外丟，呼叫端都沒有接）。
+     以前「已經在載」直接回 undefined，而且只靠 state.dbLoad 一個欄位記正在載哪個 key：
+     - await this.loadFixtures() 之後馬上讀 state 的呼叫端（js/haruki.js 的排程試算）遇到別人先起的載入就等不到，拿空資料去算；
+     - 兩個不同 key 同時載時 dbLoad 被後面的蓋掉，前一個 key 會被重複載第二次。
+     改成每個 key 記自己進行中的 promise（_dbP），後來的呼叫拿同一個；跑完就清掉，之後的自動重試／online 重載才進得來。 */
   async dbRun(key, task, retried) {
-    if (this.state.dbLoad === key || this.state[key]) return;
+    if (this.state[key]) return this.state[key];
+    const P = this._dbP || (this._dbP = {});
+    if (P[key]) return P[key];
+    /* 最後一次也失敗之後 20 秒內不自動重入（同 loadGachaPk）：render 路徑看到還沒有資料就會再叫一次，失敗又 setState 重畫，會一直重打。
+       只在錯誤還掛在畫面上時擋：手動重試（點錯誤列）都會先清掉 dbErr，2 秒自動重試與 online 重載帶 retried，不受影響 */
+    if (!retried && this.state.dbErr && this._dbBad && Date.now() - (this._dbBad[key] || 0) < 20000) return;
+    const run = this._dbRun1(key, task, retried);
+    P[key] = run;
+    try { return await run; } finally { if (P[key] === run) delete P[key]; }
+  }
+  async _dbRun1(key, task, retried) {
     this.setState({ dbLoad: key, dbErr: '' });
     try {
       const v = await task();
+      if (this._dbBad) this._dbBad[key] = 0;
       this.setState({ [key]: v, dbLoad: '' });
+      return v;
     } catch (e) {
       /* 給人看的說明，不再把原始錯誤（Failed to fetch dynamically imported module: https://…）整串貼出來：
          離線就說離線、等連上網路自動重載；連線錯誤說連線不穩；其他只留 HTTP 狀態碼 */
@@ -6094,6 +6143,7 @@ class Component extends DCLogic {
         setTimeout(() => { if (!this.state[key] && this.state.dbErr) this.dbRun(key, task, true); }, 2000);
         return;
       }
+      (this._dbBad || (this._dbBad = {}))[key] = Date.now();
       this.setState({ dbLoad: '', dbErr: net ? '連線不穩，資料沒有載到。點此重試' : '資料載入失敗（' + (code || '原因不明') + '），點此重試' });
     }
   }
@@ -6452,7 +6502,8 @@ class Component extends DCLogic {
   async hkTokenReq(body) {
     const cfg = await this.hkLoadCfg();
     // 以下 Haruki 相關的請求都加逾時：連線卡住不回時 hkBusy／hkGrantBusy 以前永遠是 true，按鈕整個工作階段都按不了
-    const r = await this.fetchT(this.GAMES_API + '/haruki/oauth/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(Object.assign({ client_id: cfg.clientId }, body)).toString() }, 20000);
+    // 30 秒：要比 Worker 等上游的 20 秒長。以前兩邊一樣，Worker 剛換完 token 瀏覽器就放棄，手上的 refresh token 已經作廢，下次換發就被當成連結失效
+    const r = await this.fetchT(this.GAMES_API + '/haruki/oauth/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(Object.assign({ client_id: cfg.clientId }, body)).toString() }, 30000);
     let p = null; try { p = await r.json(); } catch (e) {}
     if (!r.ok) { const err = new Error((p && (p.error_description || p.message)) || ('HTTP ' + r.status)); err.code = p && p.error; throw err; }
     return p || {};
@@ -6648,7 +6699,8 @@ class Component extends DCLogic {
     return b;
   }
   async hkGrantReq(method, path, body) {
-    const go = async tok => this.fetchT(this.GAMES_API + path, { method, headers: Object.assign({ Authorization: 'Bearer ' + tok }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined }, 20000);
+    // 同 hkTokenReq：等 30 秒，比 Worker 的 20 秒上游逾時長，免得授權其實已經存好、這邊卻先放棄而顯示「授權失敗」
+    const go = async tok => this.fetchT(this.GAMES_API + path, { method, headers: Object.assign({ Authorization: 'Bearer ' + tok }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined }, 30000);
     let r = await go(await this.hkAccess());
     if (r.status === 401 && this.state.hkTok && this.state.hkTok.refresh) r = await go(await this.hkAccess(true));
     let p = null; try { p = await r.json(); } catch (e) {}
@@ -6687,7 +6739,7 @@ class Component extends DCLogic {
     this.setState({ hkGrantBusy: true });
     // 以前不管 Worker 有沒有收到都寫「已撤銷」：斷線或 5xx 時機器人其實還讀得到。沒成功就照實說並留著狀態（404＝本來就沒有，算成功）；解除連結時（quiet）照舊
     let bad = '';
-    try { const r = await this.hkGrantReq('DELETE', '/haruki/grant/' + g.uid); if (!r.ok && r.status !== 404) bad = r.p.error_description || r.p.error || ('HTTP ' + r.status); } catch (e) { bad = (e && e.message) || String(e); }
+    try { const r = await this.hkGrantReq('DELETE', '/haruki/grant/' + g.uid); if (!r.ok && r.status !== 404) bad = r.p.error_description || r.p.error || ('HTTP ' + r.status); } catch (e) { bad = e && /Timeout|Abort/.test(e.name || '') ? '連線逾時' : (e && e.message) || String(e); }   // 逾時不要把瀏覽器的英文原文貼出來
     if (bad && !quiet) { this.setState({ hkGrantBusy: false, hkMsg: '撤銷失敗：' + bad + '，請稍後再試。' }); return; }
     this.setState({ hkGrant: { granted: false, uid: g.uid }, hkGrantBusy: false, hkMsg: quiet ? this.state.hkMsg : '已撤銷，菜根機器人不再能讀取你的 Haruki 存檔。' });
   }
@@ -7365,12 +7417,13 @@ class Component extends DCLogic {
     const ranges = this.DV_RANGES.map(([v, n]) => Object.assign(this._chip(v, v === 'all' && d ? '全部（' + d.spanM + ' 個月）' : n, rng), { dis: !!(d && v !== 'all' && +v >= d.spanM) }));
     const selName = sel === 'all' ? '' : (sel === 'mix' ? '混活／VS' : sel === 'wl' ? 'World Link' : (this.UNITS[sel] || {}).n || sel);
     const touch = this._dvTouch();
+    const gErr = mode === 'gacha' && !!s.gachaErr && !(s.gachas || []).length;
     return { dvChips: chips, dvModes: [['gacha', '卡池'], ['event', '活動']].map(([v, n]) => this._chip(v, n, mode)), dvRanges: ranges,
       dvIntro: (mode === 'gacha' ? '各團體的普限、常駐、FES 與 WL 卡池（台服預測時間）' : (this.SRV === 'jp' ? '每期活動依團體分列，混活與 WL 各一列（日服 master）' : '每期活動依團體分列，混活與 WL 各一列（台服 master）')) + '；' + (touch ? '點一條看說明，再點一次開詳情。' : '滑過看說明，點一條開詳情；也可以用 ← → 鍵逐條看。'),
       dvLabels: d ? rows.map(r => ({ name: r.name, color: r.color, h: (r.lanes.length * this.DV_LANE + this.DV_GAP) + 'px' })) : [], dvLabelTop: (this.DV_PADT + 8) + 'px',
       dvAria: '活動分布甘特圖，' + shown + (mode === 'gacha' ? ' 期卡池' : ' 期活動') + '；聚焦後用左右鍵逐條看、Enter 開詳情',
-      dvLegend: legend, dvEmpty: !d && (mode === 'gacha' ? !(s.gachas || []).length : !s.evInfo && !s.evInfoErr), dvNone: !d && (mode === 'gacha' ? !!(s.gachas || []).length : !!s.evInfo),
-      dvErr: mode === 'event' ? (s.evInfoErr || '') : '', dvHasErr: mode === 'event' && !!s.evInfoErr,
+      dvLegend: legend, dvEmpty: !d && (mode === 'gacha' ? !(s.gachas || []).length && !s.gachaErr : !s.evInfo && !s.evInfoErr), dvNone: !d && (mode === 'gacha' ? !!(s.gachas || []).length : !!s.evInfo),
+      dvErr: mode === 'event' ? (s.evInfoErr || '') : (gErr ? s.gachaErr : ''), dvHasErr: mode === 'event' ? !!s.evInfoErr : gErr,   // 卡池模式沒載到時以前一直是「資料載入中」
       dvTipOn: !!tip, dvTipX: tip ? tip.x + 'px' : '0', dvTipY: tip ? tip.y + 'px' : '0', dvTipN: tip ? tip.n : '', dvTipSub: tip ? tip.sub : '', dvTipColor: tip ? tip.color : 'var(--accent)',
       dvMeta: d ? ('範圍 ' + f(d.start) + ' 至 ' + f(new Date(d.end - 1)) + ' · ' + (selName ? selName + '：' : '') + shown + (mode === 'gacha' ? ' 期卡池（普限、常駐、FES、WL 池）' : ' 期活動（含未開的）')) : '' };
   }
@@ -8295,8 +8348,7 @@ class Component extends DCLogic {
   }
 
   async loadCollect() {
-    /* setState 是非同步的：同一輪連叫兩次（站內助手 await 這支、同時換頁）時 colLoad 還讀不到，七個檔會各抓兩次，
-       先回來的 await 也等不到資料。進行中的那一次共用同一個 promise */
+    /* 載入中又被叫一次（站內助手 await 這支、同時換頁）時，以前碰到 colLoad 就直接 return，await 的那邊等不到資料。進行中的那一次共用同一個 promise */
     if (this._colP) return this._colP;
     if (this.state.colLoad || this.state.stamps.length) return;
     let fin; this._colP = new Promise(r => { fin = r; });
@@ -8342,6 +8394,25 @@ class Component extends DCLogic {
     this._colP = null; fin();
   }
 
+  /* 卡池列表與月卡玩偶（sekai-data.js；日服的卡池另外讀 gachas-jp.js）。
+     以前寫在 componentDidMount 裡、失敗只記玩偶那邊的錯：卡池頁會顯示「沒有符合條件的卡池」、活動分布的卡池模式一直停在「資料載入中」，
+     也沒有地方可以重試。現在獨立成一支，失敗記 gachaErr，重試鈕再叫一次 */
+  loadGachas() {
+    if (this._gachaLoading) return;
+    this._gachaLoading = true;
+    if (this.state.gachaErr) this.setState({ gachaErr: '' });
+    const GERR = '卡池資料載入失敗，點此重試';
+    import(scData('sekai-data.js'))
+      .then(async m => {
+        let G = m.GACHAS || [], gErr = '';
+        if (this.SRV === 'jp') { try { G = (await import(scData('gachas-jp.js'))).GACHAS || []; } catch (e) { G = []; gErr = GERR; } }   // 日服：日服 master 整理的卡池列表（日本時間）；沒載到時玩偶照樣放進去，只有卡池記錯誤
+        // 台服：台服 master 有這期就用官方名稱（mn）當主名稱，表上原本的名稱（常是還沒中文名時填的日文）留給搜尋；名稱一律過 gNorm
+        const tw = this.SRV !== 'jp';
+        this._gachaLoading = false;
+        this.setState({ gachas: G.map(g => Object.assign({}, g, { t: this.gachaTone(g), n: tw ? this.gNorm(g.mn || g.n) : g.n, tn: g.n })), gachaErr: gErr, dolls: this.fixDolls(m.DOLLS || []), dollErr: (m.DOLLS || []).length ? '' : '玩偶資料是空的' });
+      })
+      .catch(() => { this._gachaLoading = false; this.setState({ dollErr: '玩偶資料載入失敗，重新整理再試一次', gachaErr: GERR }); });   // 以前失敗也一直顯示「載入中」
+  }
   /* 活動美術：由主資料庫取 assetbundleName（HiSekai 只給 id/名稱），用於首頁 hero 的 logo／角色圖 */
   loadEventArt() {
     if (this._evArtLoading || Object.keys(this.state.evArt || {}).length) return;
@@ -8373,7 +8444,7 @@ class Component extends DCLogic {
       });
       if (!Object.keys(m).length) throw new Error('empty');   // 後備也拿到空表：當成失敗放掉 _evArtLoading，不然首頁主視覺的佔位一直不收
       this.setState({ evArt: m, evType: ty });
-    })).catch(() => { this._evArtLoading = false; });
+    })).catch(() => { this._evArtLoading = false; this.setState({}); });   // 補一次重畫：首頁主視覺的佔位（liveArtHold）看 _evArtLoading，以前要等別的事件觸發重畫才收
   }
 
   /* 計算中心共用設定曲庫（EP 係數）：進頁時載入、可重試、含 fetch 後備，避免單次失敗後永遠空白 */
@@ -8427,7 +8498,8 @@ class Component extends DCLogic {
       .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
       .then(t => done(parse(t)))
       .catch(e1 => {
-        import(scData('ep-songs.js'))
+        // 後備的 import 也限 20 秒：模組請求卡住時 _epLoading 一樣放不掉
+        Promise.race([import(scData('ep-songs.js')), new Promise((_, rej) => setTimeout(() => rej(new Error('逾時')), 20000))])
           .then(m => done(m.EP_SONGS || []))
           .catch(e2 => fail(((e1 && e1.message) || 'fetch 失敗') + '；' + ((e2 && e2.message) || 'import 失敗')));
       });
@@ -8440,7 +8512,9 @@ class Component extends DCLogic {
     if (p === 'x_intro') { this.setState({ sheet: false, cmdk: false }); this.playIntro('show'); return; }   // 開場動畫專場：疊在目前頁面上播，不換頁（先收掉「更多」選單）
     if (p === 'x_standby') { this.setState({ sheet: false, cmdk: false }); this.openStandby({ fs: true }); return; }   // 待機畫面：全螢幕疊在目前頁面上
     if (p === 'x_survey') { this.setState({ sheet: false, cmdk: false }); this.openSurvey(); return; }   // 二選一問卷：疊在目前頁面上，不換頁
-    if (this.EXTERNAL && this.EXTERNAL[p]) { if (p === 'x_starmap') this.openStarmap(true); else location.href = this.EXTERNAL[p]; return; }
+    /* 只認表上自己的鍵：以前直接讀 this.EXTERNAL[p]，go('constructor') 會讀到原型上的函式，整頁被導去一個不存在的網址 */
+    if (this.EXTERNAL && Object.prototype.hasOwnProperty.call(this.EXTERNAL, p)) { if (p === 'x_starmap') this.openStarmap(true); else location.href = this.EXTERNAL[p]; return; }
+    if (!this._isPage(p)) return;   // 不認得的頁名以前會開出一張空白頁（網址也跟著改），現在直接不動
     const changed = p !== this.state.page, silent = !!(opts && opts.silent);
     this.pmOf(p).forEach(k => this.loadPm(k));   // 這一頁的程式在頁面模組：跟模板同時開始抓
     this.teleTrack('pv', { p });   // 匿名統計：哪一頁被看（同頁重複不算）
@@ -8451,6 +8525,7 @@ class Component extends DCLogic {
     if (p === 'jpnow' || (p === 'home' && this.SRV === 'jp')) this.loadJpNow();
     if (p === 'borderdb') this.loadBorderDB();   // 卡片索引供 WL 五色檢查/建議編組(75KB,有重複載入保護)
     if (p === 'songs') { this.loadSongs(true); this.loadSongBpm(); this.loadConsts(); }
+    if (p === 'home') this.loadEventArt();   // 開站那次沒載到的話，回首頁時再試一次（載入中或已有資料會直接 return）
     if (p === 'calc' || p === 'deckpro') this.loadEpSongs();
     if (p === 'rank') setTimeout(() => { this.loadContrib(); if (this.state.rankTab === 'past' && !this._pastKey) this.pastOpen(); }, 0);   // 群眾榜線（分段榜線分頁用）；直接開 ?rankTab=past 也要載歷代資料
     if (p !== 'deckpro' && this.state.rs) pre.rs = '';   // 分享連結帶來的設定只在這一次進頁有效
@@ -8693,9 +8768,9 @@ class Component extends DCLogic {
       if (!pg) pg = this.pageOfPath(location.pathname);   // /db/songs、/event/rank/borderdb，以及舊的 /songs 形式
       if (pg === 'hubCom') pg = 'hubMe';   // 舊的「社群」樞紐網址
       if (pg === 'whatsnew' && /log|upd|sys|hist/i.test(location.hash + (q.get('tab') || ''))) pg = 'updates';   // 更新紀錄以前在功能介紹頁下半部（#log、?tab=log 之類的舊連結）
-      if (!pg || !this.PAGES[pg]) return patch;
+      if (!pg || !this._isPage(pg)) return patch;   // 用 _isPage：?page=constructor、__proto__ 這類原型上的名字以前也過得了
       patch.page = pg;
-      const pk = q.get('pick'); if (pk && this.DB_PAGES.includes(pg)) { const [kind, id] = pk.split(':'); if (kind && id) patch.dbPick = { kind, id: /^\d+$/.test(id) ? +id : id }; }
+      const pk = q.get('pick'); if (pk && this.DB_PAGES.includes(pg)) { const [kind, id] = pk.split(':'); if (kind && id && /^[A-Za-z]\w{0,19}$/.test(kind) && id.length <= 64 && !/["'\\\]\s<>]/.test(id)) patch.dbPick = { kind, id: /^\d+$/.test(id) ? +id : id }; }
       else if (pk && pg === 'songs') { const m = /^(?:song|music):(\d+)$/.exec(pk); if (m) patch.songId = +m[1]; }   // ?pick=song:1（也認 music:1）
       else if (pk && pg === 'gacha') { const m = /^gacha:(\d+)$/.exec(pk); if (m) patch.gachaGid = m[1]; }
       else if (pk && pg === 'collect') { const m = /^(stamp|honor):(\d+)$/.exec(pk); if (m) { patch.colTab = m[1]; this._colWant = { kind: m[1], id: +m[2] }; } }
@@ -8734,6 +8809,9 @@ class Component extends DCLogic {
 
   /* ---------- 計算 ---------- */
   /* sekai-calculator v0.17（scoot method）— 由 ep-calculator.html 移植 */
+  /* 剩餘 Life 填 0 是合法輸入（應援的 lifeRate 取下限 1.25），但 calcEPValue 把 0 當成「沒給」換成 1000（1.35）。
+     calcEPValue 的預設不動（js/ai.js、js/race.js 傳 0 靠它）；這裡改由呼叫端至少傳 1：1～500 的 lifeRate 都是 1.25，跟真正的 0 同值 */
+  _epLife(s) { return Math.max(1, +s.life || 0); }
   calcEPValue(liveType, score, eventRate, bonus, boostRate, power, life) {
     const musicRate0 = (eventRate || 100) / 100, deckRate = (bonus || 0) / 100 + 1;
     life = life || 1000; power = power || 0;
@@ -8787,7 +8865,7 @@ class Component extends DCLogic {
     const s = this.state, song = this.songById(s.songKey);
     const rate = song ? song.rate : (+s.rate || 100), time = song ? song.time : 100;
     const score = this.scoreNow(song), F = this.EM[s.energy] || 1;
-    const ep = this.calcEPValue(s.mode, score, rate, +s.bonus || 0, F, +s.power || 0, +s.life || 0);
+    const ep = this.calcEPValue(s.mode, score, rate, +s.bonus || 0, F, +s.power || 0, this._epLife(s));
     const cycle = time + this.ivOf();
     const modeName = { solo: 'Solo/Auto', auto: 'Solo/Auto', multi: 'Multi', cheer: 'Cheer' }[s.mode];
     const detail = (s.mode === 'solo' || s.mode === 'auto')
@@ -8802,7 +8880,7 @@ class Component extends DCLogic {
   }
   epFor(energyN) {
     const s = this.state, song = this.songById(s.songKey);
-    return this.calcEPValue(s.mode, this.scoreNow(song), song ? song.rate : (+s.rate || 100), +s.bonus || 0, this.EM[energyN] || 1, +s.power || 0, +s.life || 0);
+    return this.calcEPValue(s.mode, this.scoreNow(song), song ? song.rate : (+s.rate || 100), +s.bonus || 0, this.EM[energyN] || 1, +s.power || 0, this._epLife(s));
   }
   /* 三種排序回答三個不同的問題：
        eph（每小時活動 P）→ 時間有限時該打哪首
@@ -8818,7 +8896,7 @@ class Component extends DCLogic {
       const d = song.d && song.d[s.diff];
       if (!d) return;
       const score = s.scoreMode === 'direct' ? (+s.score || 0) : this.calcSongScore(d, s.mode, +s.power || 0, +s.skill || 0, +s.s6 || 0);
-      const ep = this.calcEPValue(s.mode, score, song.rate, +s.bonus || 0, F, +s.power || 0, +s.life || 0);
+      const ep = this.calcEPValue(s.mode, score, song.rate, +s.bonus || 0, F, +s.power || 0, this._epLife(s));
       const cycle = song.time + iv;
       rows.push({ id: song.id, title: song.t, time: song.time, rate: song.rate, score,
                   ep, eph: Math.round(ep * 3600 / cycle), lv: d[0] });
@@ -8855,7 +8933,7 @@ class Component extends DCLogic {
         const d = song.d[dk];
         if (!d) return null;
         const score = this.calcSongScore(d, s.mode, +s.power || 0, +s.skill || 0, +s.s6 || 0);
-        const ep = this.calcEPValue(s.mode, score, song.rate, +s.bonus || 0, F, +s.power || 0, +s.life || 0);
+        const ep = this.calcEPValue(s.mode, score, song.rate, +s.bonus || 0, F, +s.power || 0, this._epLife(s));
         return { id: song.id, title: song.t, diff: dk, lv: d[0], notes: d[1],
                  time: song.time, rate: song.rate, score, ep,
                  eph: Math.round(ep * 3600 / cycle),
@@ -9933,6 +10011,7 @@ class Component extends DCLogic {
       .map(u => { const on = s.sv === u.v; return Object.assign({}, u, chip(on, null), { on, fg: on ? '#fff' : 'var(--text)' }); });
 
     const cmdResults = this.buildCmd().map(r => (r.tagFg = this.fgOn(r.tagBg), r));
+    const colAll = this.colFiltered();   // 收藏圖鑑的篩選結果：下面五個欄位共用這一份（以前每次重畫各篩一遍）
     this._cmd = cmdResults;
 
     const daySel = s.daySel;
@@ -10053,7 +10132,7 @@ class Component extends DCLogic {
         const c = s.hkCfg, t = s.hkTok, L = s.hkLast;
         const when = L ? (() => { const d = new Date(L.at); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); })() : '';
         return {
-          hkReady: !!c, hkNoClient: !!c && !c.clientId, hkCanLink: !!(c && c.clientId && !t), hkLinked: !!t,
+          hkReady: !!c, hkNoClient: !!c && !c.clientId && !c.fail, hkCfgFail: !!(c && c.fail), hkCanLink: !!(c && c.clientId && !t), hkLinked: !!t,
           hkBusy: !!s.hkBusy, hkMsg: s.hkMsg || '', hkHasMsg: !!s.hkMsg,
           ...(() => {
             const g = s.hkGrant;
@@ -10104,7 +10183,7 @@ class Component extends DCLogic {
       isWl3pow: s.page === 'wl3pow', wpWait: s.page === 'wl3pow' && !s.wpReady && !s.wpErr, wpErrHas: !!s.wpErr, wpErr: s.wpErr || '', onWpRetry: () => { this._wpReady = null; this.wpLoad(); },
       ...(s.page === 'wl3pow' && s.wpReady && this.wpVals ? Object.assign({}, this.wpVals(s), this._wpH) : { wpOn: false }),
       isWlsup: s.page === 'wlsup',
-      isHaruki: s.page === 'haruki', hzLoadingPage: s.page === 'haruki' && !s.hzReady, ...(s.hzReady && this.hzVals ? this.hzVals(s) : { hzReady: false }),
+      isHaruki: s.page === 'haruki', hzLoadingPage: s.page === 'haruki' && !s.hzReady && !s.hzLoadErr, hzLoadFail: s.page === 'haruki' && !s.hzReady && !!s.hzLoadErr, ...(s.hzReady && this.hzVals ? this.hzVals(s) : { hzReady: false }),
       ...(this.pgWlsupVals ? this.pgWlsupVals(s, { chip }) : {}),   // WL 後排加成計算（page=wlsup）：js/pg-wlsup.js（進頁才載）
       isLookup: s.page === 'lookup', isDistrib: s.page === 'distrib',
       isMystudio: s.page === 'mystudio', isProfile: s.page === 'profile', isPlan: s.page === 'plan', isNamecard: s.page === 'namecard', namecardSrc: './namecard.html?embed=1',
@@ -10640,9 +10719,9 @@ class Component extends DCLogic {
       colCharChips: [{ v: 0, n: '全部', full: '全部' }].concat(Array.from({ length: 26 }, (_, i) => ({ v: i + 1, n: this.charShort(i + 1) || '#' + (i + 1), full: this.charName(i + 1) }))).map(c => { const on = (s.colChar || 0) === c.v, st = chip(on, c.v ? this.CHARA_COLOR[c.v] : 'var(--cta)'); return Object.assign(c, st, { on, fg: on ? (c.v ? this.fgOn(this.CHARA_COLOR[c.v] || '#888') : '#fff') : 'var(--text)' }); }),
       colIsStamp: s.colTab === 'stamp', colIsHonor: s.colTab === 'honor', colIsFrame: s.colTab === 'frame', colIsShop: s.colTab === 'shop',
       colBusy: s.colLoad, colErrMsg: s.colErr, colHasErr: !!s.colErr, cq: s.cq,
-      colCount: (() => { const r = this.colFiltered(), n = Math.min(r.length, (s.cp || 1) * 60), N = this.n(r.length), t = s.colTab; return r.length ? [t === 'stamp' ? '共 ' + N + ' 張貼圖' : t === 'frame' ? '共 ' + N + ' 個邊框' : t === 'shop' ? '共 ' + N + ' 個收藏 BOX' : '共 ' + N + ' 個稱號', n < r.length ? '顯示 1–' + this.n(n) : ''].filter(Boolean).join(' · ') : (s.colLoad ? '載入中…' : '沒有符合的項目'); })(),
+      colCount: (() => { const r = colAll, n = Math.min(r.length, (s.cp || 1) * 60), N = this.n(r.length), t = s.colTab; return r.length ? [t === 'stamp' ? '共 ' + N + ' 張貼圖' : t === 'frame' ? '共 ' + N + ' 個邊框' : t === 'shop' ? '共 ' + N + ' 個收藏 BOX' : '共 ' + N + ' 個稱號', n < r.length ? '顯示 1–' + this.n(n) : ''].filter(Boolean).join(' · ') : (s.colLoad ? '載入中…' : '沒有符合的項目'); })(),
       colRows: (() => {
-        const all = this.colFiltered(), per = 60, tp = Math.max(1, Math.ceil(all.length / per)), cp = Math.min(s.cp, tp);
+        const all = colAll, per = 60, tp = Math.max(1, Math.ceil(all.length / per)), cp = Math.min(s.cp, tp);
         const RL = { low: '普通', middle: '罕見', high: '稀有', highest: '最高' };
         return all.slice(0, cp * per).map(x => Object.assign({}, x, {   // 同卡片圖鑑、貼圖製作器：「再顯示」往下接，不再一頁一頁換
           img: s.colTab === 'stamp' ? (this.ASSET + '/stamp/' + x.abn + '/' + x.abn + '.webp')
@@ -10656,9 +10735,9 @@ class Component extends DCLogic {
              + ((x.group && x.group !== x.name) ? ' · ' + x.group : '')
         }));
       })(),
-      colEmpty: !s.colLoad && this.colFiltered().length === 0,
-      colPageLabel: (() => { const a = this.colFiltered().length, n = Math.min(a, (s.cp || 1) * 60); return '再顯示 ' + this.n(Math.min(60, a - n)) + ' 項（目前 ' + this.n(n) + ' / ' + this.n(a) + '）'; })(),
-      ...(() => { const t = Math.max(1, Math.ceil(this.colFiltered().length / 60)), c = Math.min(s.cp, t); return { colMore: c < t }; })(),   // 只有一頁就不顯示分頁器
+      colEmpty: !s.colLoad && colAll.length === 0,
+      colPageLabel: (() => { const a = colAll.length, n = Math.min(a, (s.cp || 1) * 60); return '再顯示 ' + this.n(Math.min(60, a - n)) + ' 項（目前 ' + this.n(n) + ' / ' + this.n(a) + '）'; })(),
+      ...(() => { const t = Math.max(1, Math.ceil(colAll.length / 60)), c = Math.min(s.cp, t); return { colMore: c < t }; })(),   // 只有一頁就不顯示分頁器
       colPickOpen: !!s.colPick,
       colPickData: s.colPick ? Object.assign({}, s.colPick, {
         img: s.colPick.kind === 'stamp' ? (this.ASSET + '/stamp/' + s.colPick.abn + '/' + s.colPick.abn + '.webp')
@@ -10982,7 +11061,7 @@ class Component extends DCLogic {
         const on = (s.gLive || 'all') === v, st = chip(on, 'var(--cta)');
         return Object.assign({ v, n, on }, st);
       }),
-      gachaRows, gachaEmpty: gAll.length === 0,
+      gachaRows, gachaEmpty: gAll.length === 0 && !s.gachaErr && !(this._gachaLoading && !(s.gachas || []).length), gachaErr: s.gachaErr || '', gachaHasErr: !!s.gachaErr && !(s.gachas || []).length,   // 載入失敗、或還在載（按了重試之後）時不要寫成「沒有符合條件的卡池」
       gachaCount: ['共 ' + this.n(gAll.length) + ' 個卡池', '第 ' + gp + ' / ' + gPages + ' 頁'].join(' · '),   // 計數與分頁全站同一種寫法：「共 N 單位・第 x / y 頁」或「・顯示 1–48」
       gachaPageLabel: '第 ' + gp + ' / ' + gPages + ' 頁',
       gpFirst: gp <= 1, gpLast: gp >= gPages, gpNowBtn: gp !== gAuto && gNowIdx >= 0,
@@ -11239,6 +11318,7 @@ class Component extends DCLogic {
         : (annMs && annMs > now ? '結算前最後快照（{0}），官方終線 {1} 公布後更新' : '結算前最後快照（{0}），官方終線公布後更新').replace('{0}', this.srvTL(s.borders._settle, 1)).replace('{1}', annMs ? this.srvTL(annMs, 1) : ''),
       rankAutoOn: s.rankTab === 'live' || s.rankTab === 'border' || s.rankTab === 'wl',   // 歷代與趨勢分頁不會自動更新，不顯示
 
+      onHzRetry: () => { this.hzLoad().catch(() => {}); },   // Haruki 專區程式沒載到時頁面上的「重試」
       onHkGuide: () => { if (this.state.hzReady && this.hzSetTab) this.hzSetTab('help', 'guide'); else this.setState({ hzTabReq: 'help', hzTabReqSub: 'guide' }); this.go('haruki'); },
       onHkZone: () => this.go('haruki'),
       epq: s.epq, songKey: s.songKey,
@@ -11387,7 +11467,6 @@ class Component extends DCLogic {
       onCarRunSelfAdm: e => this.carSetRunSelf(e.currentTarget.dataset.v === '1'),
       onCarRunSelfRow: e => this.carRunSelfRow(e.currentTarget),
       onCarRsMode: e => this.setState({ carRsMode: String(e.currentTarget.dataset.v || '') }),
-      onCarRsMode: e => this.setState({ carRsMode: String(e.currentTarget.dataset.v || '') }),
       onCarRunSelfTool: () => this.carRunSelfTool(),
       onCarRunSelfKey: e => { if (e.key === 'Enter') this.carRunSelfTool(); },
       onCarLockDay: e => { const st = (this.state.carStates || {})[this.carNo()], day = this.carDayOf(st, this.state.carDate); const v = e.currentTarget.dataset.v === '1';
@@ -11493,14 +11572,16 @@ class Component extends DCLogic {
       onGamesPrev: () => this.gamesStep(-1),
       onGamesNext: () => this.gamesStep(1),
       // 從排名詳情開啟該玩家的編組（重用 ?embed=deck 的完整引擎：真實隊伍＋綜合力＋逐卡加成）
-      onRankDeck: e => { const uid = e.currentTarget.dataset.uid; if (uid) this.setState({ deckPid: uid, detail: null }); },
+      onRankDeck: e => { const uid = e.currentTarget.dataset.uid; if (uid) { this.setState({ deckPid: uid, detail: null }); this._deckJpRetry(uid); } },
       onHomeBoard: e => { const v = e.currentTarget.dataset.v; this.setState({ homeBoard: v }); },
       onDollF: e => this.setState({ dollF: e.currentTarget.dataset.v || 'all' }),
       onDvUnit: e => this.setState({ dvUnit: e.currentTarget.dataset.v || 'all', dvTip: null }),
       onDvMode: e => { const v = e.currentTarget.dataset.v === 'event' ? 'event' : 'gacha'; this.setState({ dvMode: v, dvUnit: 'all', dvTip: null }); if (v === 'event') this.loadEvInfo(); },
       onDvRange: e => this.setState({ dvRange: e.currentTarget.dataset.v || 'all', dvTip: null }),
       onDvExport: () => this.dvExport(),
-      onDvRetry: () => this.loadEvInfo(),
+      /* 重試前先放掉 _evInfoP：模組載到了但 EVENT_INFO 是空的時，舊的 promise 還在，按鈕按了沒反應（同 onSdRetry）；卡池模式重抓卡池 */
+      onDvRetry: () => { if ((this.state.dvMode || 'gacha') === 'gacha') { this.loadGachas(); return; } this._evInfoP = null; this.setState({ evInfoErr: '' }); this.loadEvInfo(); },
+      onGachaRetry: () => this.loadGachas(),
       dvRef: el => { if (el) { this.dvBind(el); this.dvDraw(); } },
       /* 活動資料頁 */
       onEiPick: e => this.setState({ eiId: +e.currentTarget.dataset.id || 0, eiQ: '' }),
@@ -11511,6 +11592,7 @@ class Component extends DCLogic {
       onDbRelatedStop: e => { e.stopPropagation && e.stopPropagation(); const d = e.currentTarget.dataset; let patch = {}; try { patch = JSON.parse(d.patch || '{}'); } catch (er) {} this.setState({ dbPick: null, songId: null, gachaGid: null }); this.go(d.p, { patch: Object.assign({ dbN: 48 }, patch) }); },
       onSdHero: () => this.setState({ schedHero: !this.state.schedHero }),
       onSdMiss: () => this.setState({ schedMiss: !this.state.schedMiss, schedMore: 0 }),
+      onCtRetry: () => this.loadContrib(true),   // 群眾回報沒載到時的重試（以前只能等 60 秒一次的輪詢）
       onSdRetry: () => { this._schedP = null; this.setState({ schedErr: '' }); this.loadSched(); },
       onEiQ: e => this.setState({ eiQ: e.target.value }),
       onEiQKey: e => { if (e.key === 'Escape') this.setState({ eiQ: '' }); },
@@ -11518,12 +11600,12 @@ class Component extends DCLogic {
       onEiQBlur: () => setTimeout(() => { if (this.state.eiQ && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#ei-results'))) this.setState({ eiQ: '' }); }, 150),
       onEiRwAll: () => this.setState({ eiRwAll: !this.state.eiRwAll }),
       onEiChip: e => { const v = e.currentTarget.dataset.v, rows = this.eiRows(); if (!rows.length) return; const cur = rows.find(x => x.id === +this.state.eiId) || this.eiAuto(rows), i = rows.indexOf(cur); const t = v === 'prev' ? rows[i - 1] : v === 'next' ? rows[i + 1] : this.eiAuto(rows); if (t) this.setState({ eiId: t.id, eiQ: '' }); },
-      onEiRetry: () => this.loadEvInfo(),
+      onEiRetry: () => { this._evInfoP = null; this.setState({ evInfoErr: '' }); this.loadEvInfo(); },   // 同 onDvRetry：不放掉 _evInfoP 的話「活動資料是空的」重試沒有反應
       onEiGacha: e => { const gid = e.currentTarget.dataset.gid; if (gid) this.setState({ gachaGid: gid }); },
       onLuGo: () => this.luLookup(),
       onLuPick: e => { const v = e.currentTarget.dataset.v; if (v) this.setState({ luId: v }, () => this.luLookup()); },
       onLuKey: e => { if (e.key === 'Enter') { e.preventDefault(); this.luLookup(); } },
-      onLuDeck: () => { const d = this.state.luData; if (d) this.setState({ deckPid: d.id }); },
+      onLuDeck: () => { const d = this.state.luData; if (d) { this.setState({ deckPid: d.id }); this._deckJpRetry(d.id); } },
       onLuHistory: () => { const d = this.state.luData; if (!d) return; this.setState({ hisInput: d.id, anaTab: 'history', hisOnly: '' }, () => { this.go('analysis'); this.loadHistory(d.id, this.state.hisSpan); }); },
       onClField: e => { const d = e.currentTarget.dataset; this.setState({ [d.k]: e.target.value, clN: 48 }); },
       onClChip: e => { const d = e.currentTarget.dataset; this.setState({ [d.k]: d.v, clN: 48 }); },
@@ -11544,7 +11626,7 @@ class Component extends DCLogic {
         if (me && me.stats && (me.stats.h1 || me.stats.h3 || me.stats.h24)) this.setState({ detail: me });
         else this.go('rank');   // 沒進前百 → 導去完整榜
       },
-      onDeckDetail: () => { if (this.state.pid) this.setState({ deckPid: this.state.pid }); },
+      onDeckDetail: () => { if (this.state.pid) { this.setState({ deckPid: this.state.pid }); this._deckJpRetry(this.state.pid); } },
       onDeckClose: () => this.setState({ deckPid: null }),
       onBpParty: e => this.setState({ bpId: e.currentTarget.dataset.v }),
       onBpRowsAll: () => this.setState({ bpRowsAll: true }),
@@ -11816,6 +11898,8 @@ class Component extends DCLogic {
       onHkStart: () => this.hkStart(), onHkImport: () => this.hkImport(), onHkUndo: () => this.hkUndoCards(), onHkPublic: () => this.hkImport('public'),
       onHkDisconnect: () => { if (confirm('解除 Haruki 連結？匯入過的資料會留在這台裝置上。')) this.hkDisconnect(); },
       onHkGrantSet: () => this.hkGrantSet(),
+      /* 設定沒載到（hkCfg.fail）時的重試：fail 改成 1 讓 hkLoadCfg 的 30 秒間隔直接放行 */
+      onHkCfgRetry: () => { const c = this.state.hkCfg; if (c && c.fail) this.setState({ hkCfg: Object.assign({}, c, { fail: 1 }) }, () => this.hkLoadCfg()); },
       onHkGrantRevoke: () => { if (confirm('撤銷菜根機器人的讀取權限？之後 /豆森 與 烤森 就讀不到你的 Haruki 存檔。')) this.hkGrantRevoke(); },
       onCfgTab: e => this.setState({ homeCfgTab: e.currentTarget.dataset.v }),
       onStatToggle: e => this.layoutToggle('stats', e.currentTarget.dataset.v),
@@ -11988,7 +12072,7 @@ class Component extends DCLogic {
       onPastWlCh: e => this.setState({ pastWlCh: +e.currentTarget.dataset.v }),
 
       /* ---------- 收集率 ---------- */
-      onRateReload: () => { this.setState({ rateCards: [], rateErr: '' }); this.loadCards(); },
+      onRateReload: () => { this._cardsBadAt = 0; this.setState({ rateCards: [], rateErr: '' }); this.loadCards(); },
       onRateToggle: e => {
         const id = +e.currentTarget.dataset.id;
         if (!id) return;

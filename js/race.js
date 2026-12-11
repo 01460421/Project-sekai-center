@@ -109,8 +109,9 @@ function kick() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; tick();
 
 function tick() {
   if (!APP) return;
-  const s = S(), sig = [s.page, s.rankTab, s.anaTab, s.ctab, s.srv, s.live && s.live.id, s.borders && (s.borders.player_border_rankings || []).length, s.pid, s.rOwnV, s.evInfo ? 1 : 0, (s.rateCards || []).length, (s.epSongs || []).length, s.bonus, s.power, s.skill, s.mode, s.songKey, s.diff, s.energy, s.interval, s.carStates ? Object.keys(s.carStates).length : 0, s.car, s.accData ? 1 : 0, s.bdbReady, s.lang, s._liveAt, s.liveStaleAt].join('|') + '|' + (APP._liveAt || 0) + '|' + (document.querySelector('.cv-brow') ? 1 : 0) + (pageRoot() ? 1 : 0);
+  const s = S(), sig = [s.page, s.rankTab, s.anaTab, s.ctab, s.srv, s.live && s.live.id, s.borders && (s.borders.player_border_rankings || []).length, s.pid, s.rOwnV, s.evInfo ? 1 : 0, (s.rateCards || []).length, (s.epSongs || []).length, s.bonus, s.power, s.skill, s.mode, s.songKey, s.diff, s.energy, s.interval, s.carStates ? Object.keys(s.carStates).length : 0, s.car, s.accData ? 1 : 0, s.bdbReady, s.lang, s._liveAt, s.liveStaleAt, s.epErr].join('|') + '|' + (APP._liveAt || 0) + '|' + (document.querySelector('.cv-brow') ? 1 : 0) + (pageRoot() ? 1 : 0);
   /* DOM 換了（換頁、模板重畫掉我們的容器）或狀態換了才重算 */
+  /* 簽章裡要有 epErr：曲庫載入失敗／按了重試時 epSongs 的長度沒變，少了它 epWait() 那句「載入失敗，點此重試」根本不會被畫出來 */
   const lost = ['rc-rank', 'rc-ana', 'rc-ev', 'rc-calc', 'rc-car'].some(id => { const e = document.getElementById(id); return e && !e.isConnected; });
   const want = { rank: 'rc-rank', analysis: 'rc-ana', event: 'rc-ev', calc: 'rc-calc', car: 'rc-car' }[s.page];
   const missing = want && !document.getElementById(want);
@@ -373,7 +374,8 @@ function buildGoal(el) {
   el.addEventListener('input', () => { const o = {}; ['cur', 'h', 'spd'].forEach(k => { o[k] = $(el, '[data-k=' + k + ']').value; }); lsSet('sekai-race-goal', o); updGoal(el); });
 }
 function updGoal(el) {
-  if (!S().accData && APP.loadAccData) APP.loadAccData();
+  // accData.failed＝上次是連線失敗（不是沒有這份檔案）：再試一次；loadAccData 自己有 60 秒冷卻，不會每按一個字就打一次
+  const a = S().accData; if ((!a || a.failed) && APP.loadAccData) APP.loadAccData();
   const ba = APP.borderAnalysis(), tb = $(el, '[data-k=tbl]'), note = $(el, '[data-k=note]');
   const ck = ba && ba.clock;
   if (!ba || !ck) { tb.innerHTML = ''; note.textContent = tr('等待即時排名資料…'); return; }
@@ -496,11 +498,19 @@ function buildExact(el) {
   const on = () => { lsSet('sekai-race-exact', { t: $(el, '[data-k=t]').value, f: +$(el, '[data-k=f]').value }); updExact(el); };
   el.addEventListener('input', on); el.addEventListener('change', on);
 }
+/* 曲庫還沒載到：以前一律寫「載入曲庫…」，載入失敗（state.epErr）也看不出來、沒得重試。失敗時改顯示那句錯誤，點一下重抓 */
+function epWait(note) {
+  const er = S().epErr;
+  if (!er && APP.loadEpSongs) APP.loadEpSongs();
+  note.textContent = er ? tr(er) : tr('載入曲庫…');
+  note.style.cursor = er ? 'pointer' : ''; note.onclick = er && APP.loadEpSongs ? () => APP.loadEpSongs(true) : null;
+}
 function updExact(el) {
   const s = S(), multi = (APP.ctrlModeOf ? APP.ctrlModeOf(s) : (s.mode === 'multi' || s.mode === 'cheer' ? 'multi' : 'solo')) === 'multi';
   $(el, '[data-k=mode]').textContent = fill('{0} · 加成 {1}%', multi ? tr('協力') : tr('單人'), +s.bonus || 0);
   const T = num(el, '[data-k=t]', 0), fmax = +$(el, '[data-k=f]').value, out = $(el, '[data-k=out]'), note = $(el, '[data-k=note]');
-  if (!(s.epSongs || []).length) { if (APP.loadEpSongs) APP.loadEpSongs(); out.innerHTML = ''; note.textContent = tr('載入曲庫…'); return; }
+  if (!(s.epSongs || []).length) { out.innerHTML = ''; epWait(note); return; }
+  note.style.cursor = ''; note.onclick = null;   // 曲庫有了：收掉「點此重試」
   if (!(T > 0)) { out.innerHTML = ''; note.textContent = tr('填一個正整數，例如 1234。'); return; }
   if (T > 60000) { out.innerHTML = ''; note.textContent = tr('單局活動 P 最多幾萬，這個數字一局打不到；總量請用上面的「目前／目標活動 P」。'); return; }
   const bo = +s.bonus || 0, pw = +s.power || 0, step = multi ? 17000 : 20000, B0 = multi ? 123 : 100, C = multi ? 0.075 * pw * 5 : 0;
@@ -595,7 +605,9 @@ function buildCrew(el) {
 }
 function updCrew(el) {
   const s = S();
-  if (!(s.epSongs || []).length) { if (APP.loadEpSongs) APP.loadEpSongs(); $(el, '[data-k=note]').textContent = tr('載入曲庫…'); return; }
+  const note = $(el, '[data-k=note]');
+  if (!(s.epSongs || []).length) { epWait(note); return; }
+  note.style.cursor = ''; note.onclick = null;
   const song = APP.songById(s.songKey) || (s.epSongs || [])[0], d = song && song.d && (song.d[s.diff] || song.d.M);
   if (!song || !d) return;
   $(el, '[data-k=song]').textContent = fill('{0} · 曲目係數 {1}% · {2} 秒＋間隔 {3} 秒（計算中心的共用設定）', song.t, song.rate, song.time, APP.ivOf());

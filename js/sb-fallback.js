@@ -151,8 +151,10 @@
       var a = alt(u);
       // 3D 模型（live_pv/model/…/model.fbx）只有 sekai.best 有，兩個鏡像都沒有：一律抓原站，不轉（3D 試衣間）
       if (!a || /\/live_pv\/model\/.+\.fbx(?:[?#]|$)/.test(u) || (init && init.method && String(init.method).toUpperCase() !== 'GET')) return _fetch(input, init);
-      var b = alt2(u);
+      var b = alt2(u), media = isMedia(null, u);
       var mirror = function (orig) {   // 鏡像一 → 鏡像二；都不行就回原本的結果／錯誤
+        // 音檔只有第二層鏡像有（同 swap()）：跳過第一個鏡像，不然 sekai.best 掛掉時每抓一首歌都先白打一次一定失敗的請求
+        if (media && b) return _fetch(b, init).then(function (r2) { return r2.ok ? r2 : (orig || r2); }, function (e2) { if (orig) return orig; throw e2; });
         return _fetch(a, init).then(function (r1) {
           if (r1.ok) return r1;
           return b ? _fetch(b, init).then(function (r2) { return r2.ok ? r2 : (orig || r1); }, function () { return orig || r1; }) : (orig || r1);

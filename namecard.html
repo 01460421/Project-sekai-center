@@ -851,7 +851,9 @@ $('#go').onclick = () => {
 /* Worker 的 run 是一口氣跑完的，中途收不到 stop 訊息，以前按「停止」要等全部拆完才有反應：直接結束 Worker，留下已經貼好的圖形 */
 $('#stop').onclick = () => { if (!S.worker) return; if (!S.res.shapes.length) { $('#stat').textContent = ''; $('#resCard').hidden = true; }   // 一個都還沒貼：結果區留著只會是上一次的舊畫面（按鈕對不上現在的資料）
   finish(); };
-function finish(failed) { if (S.worker) { S.worker.terminate(); S.worker = null; } $('#go').disabled = false; $('#go').textContent = '重新拆解'; $('#stop').hidden = true; $('#progW').hidden = true; if (failed || !S.res.shapes.length) return; S.k = S.res.shapes.length; showResult(); save(); $('#stat').textContent += '　完成'; toast('拆好了：共 ' + S.res.shapes.length + ' 步'); }
+function finish(failed) { if (S.worker) { S.worker.terminate(); S.worker = null; } $('#go').disabled = false; $('#go').textContent = '重新拆解'; $('#stop').hidden = true; $('#progW').hidden = true;
+  if (!S.res.shapes.length) $('#resCard').hidden = true;   // 一個圖形都沒貼成（Worker 出錯或中途停止）：結果區留著只會是上一次的畫面，底下的按鈕卻會匯出這次的空資料
+  if (failed || !S.res.shapes.length) return; S.k = S.res.shapes.length; showResult(); save(); $('#stat').textContent += '　完成'; toast('拆好了：共 ' + S.res.shapes.length + ' 步'); }
 
 /* ── 3. 繪圖：形狀座標是工作解析度的像素，畫的時候等比放大 ── */
 function pathShape(x, s, sc) {
@@ -970,12 +972,13 @@ function pack() { const R = S.res; return { v: 2, w: R.w, h: R.h, ar: R.ar, st: 
 function unpack(o) {
   if (!o || !Array.isArray(o.shapes)) throw new Error('bad');
   /* 檔案和 localStorage 的內容是外來的：r/g/b、色塊數以前原樣接進 innerHTML（字串的 toString(16) 還是那個字串，可以夾帶標籤），
-     相似度不是數字會讓整頁丟例外。全部轉成數字、形狀只收認得的三種、原圖只收 data:image（不對外連線） */
+     相似度不是數字會讓整頁丟例外。全部轉成數字、形狀只收認得的三種、原圖只收 data:image（不對外連線）。
+     長寬比也限制在 1:20 到 20:1（「照原圖比例」可以很扁很長，所以留得寬）：動過手腳的檔案寫 0.000001 會讓預覽和匯出去要一張幾億像素高的畫布 */
   const num = (v, d) => Number.isFinite(+v) ? +v : d, lim = (v, a, b, d) => Math.max(a, Math.min(b, num(v, d))), byte = v => Math.round(lim(v, 0, 255, 0));
   const w = num(o.w, 0), h = num(o.h, 0), ar = num(o.ar, 0), tgt = typeof o.tgt === 'string' && /^data:image\//.test(o.tgt) ? o.tgt : null;
   const shapes = o.shapes.slice(0, 500).filter(s => s && typeof s === 'object').map(s => ({ t: s.t === 'e' || s.t === 't' ? s.t : 'r', x: num(s.x, 0), y: num(s.y, 0), w: num(s.w, 0), h: num(s.h, 0), a: num(s.a, 0), r: byte(s.r), g: byte(s.g), b: byte(s.b), al: lim(s.al, 0, 1, 1), rk: num(s.rk, 0), sq: num(s.sq, 0), bg: !!s.bg }));
   if (!(w > 0 && h > 0) || !shapes.length) throw new Error('bad');
-  S.res = { w, h, ar: ar > 0 ? ar : w / h, shapes, st: o.st && typeof o.st === 'object' ? o.st : {}, sim: lim(o.sim, 0, 100, 0), regions: Math.round(lim(o.regions, 0, 1e6, 0)) }; S.k = 1; S.seg = null; S.tgt = null; S.tgtImg = null; S.tgtUrl = tgt;
+  S.res = { w, h, ar: Math.max(.05, Math.min(20, ar > 0 ? ar : w / h)), shapes, st: o.st && typeof o.st === 'object' ? o.st : {}, sim: lim(o.sim, 0, 100, 0), regions: Math.round(lim(o.regions, 0, 1e6, 0)) }; S.k = 1; S.seg = null; S.tgt = null; S.tgtImg = null; S.tgtUrl = tgt;
   $('#resCard').hidden = false;
   if (tgt) { const im = new Image(), R = S.res; im.onload = () => { if (S.res !== R) return; S.tgtImg = im; showResult(); }; im.src = tgt; }
   showResult();

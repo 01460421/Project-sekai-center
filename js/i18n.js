@@ -13,6 +13,7 @@ const SKIP = /^(SCRIPT|STYLE|TEXTAREA|CODE|PRE|NOSCRIPT|svg|SVG|INPUT)$/;   // �
 const HAN = /[㐀-鿿]/;
 
 let lang = 'zh-TW', cnConv = null, mo = null, busy = false;
+let applySeq = 0;   // applyLang 的流水號：只認最後一次（見 applyLang）
 const src = new WeakMap();      // 文字節點 → 原文
 const out = new WeakMap();      // 文字節點 → 我們寫進去的譯文（用來分辨「runtime 改了原文」與「是我們自己寫的」）
 const asrc = new WeakMap();     // 元素 → { 屬性: 原文 }
@@ -481,9 +482,12 @@ function loadOpenCC(url) {
 /* 換語言：先把整頁從原文重算一次，再交給 observer 盯後續的變動 */
 export async function applyLang(next, dict) {
   next = ['zh-CN', 'en', 'ja'].includes(next) ? next : 'zh-TW';
+  const my = ++applySeq;
   if (dict) setDict(next, dict);
   memo.clear();
   if (next === 'zh-CN') await loadOpenCC('./vendor/opencc-t2cn.js?v=1801065fcd');
+  // 等 OpenCC 的這段時間又換了別的語言：只認最後一次，不然較慢回來的簡體會把畫面蓋回去（語言顯示與實際內容對不上）
+  if (my !== applySeq) return lang;
   lang = next;
   document.documentElement.lang = { 'zh-TW': 'zh-Hant-TW', 'zh-CN': 'zh-Hans-CN', en: 'en', ja: 'ja' }[next];
   busy = true;

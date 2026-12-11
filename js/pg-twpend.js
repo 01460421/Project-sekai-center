@@ -23,7 +23,9 @@ export function pgTwpendMembers() {
     },
     pgTwpendVals(s) {
       if (s.page !== 'twpend') return {};
-      if (!this._twp) { if (!s.twpErr) Promise.resolve().then(() => this.twpLoad()); return { twpLoading: !s.twpErr, twpHasErr: !!s.twpErr, twpErr: s.twpErr || '' }; }
+      /* onTwpRetry：載入失敗後的「重試」。清掉 twpErr，下一次重畫這裡就會再叫 twpLoad（失敗時 _twpP 已經歸零）；以前只能整頁重新整理。
+         放在這個提早 return 裡，是因為失敗時下面那幾個 onTwp* 根本不會回傳 */
+      if (!this._twp) { if (!s.twpErr) Promise.resolve().then(() => this.twpLoad()); return { twpLoading: !s.twpErr, twpHasErr: !!s.twpErr, twpErr: s.twpErr || '', onTwpRetry: () => this.setState({ twpErr: '' }) }; }
       const D = this._twp, now = Date.now(), kind = s.twpK || 'all', q = String(s.twpQ || '').trim().toLowerCase();
       const ym = t => { const d = new Date(t); return s.lang === 'en' ? 'JanFebMarAprMayJunJulAugSepOctNovDec'.substr(d.getMonth() * 3, 3) + ' ' + d.getFullYear() : d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0'); };   // 分組標題：英文介面寫 Dec 2026
       const left = t => { const d = Math.round((t - now) / DAY); return d > 0 ? this.fmt('約 {0} 天後', d) : d === 0 ? '今天' : this.fmt('預測日已過 {0} 天', -d); };

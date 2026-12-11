@@ -147,7 +147,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var st = { srv: 'tw', path: '', items: [], shown: PAGE, sel: '', q: '' };
-  var loaded = {};
+  var loaded = {}, loadSeq = 0;   // loadSeq：同一服連按兩次載入（重試連點、麵包屑）時只認最後一次，以前兩次都會各列一次目錄
 
   function kb(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : n >= 1024 ? Math.round(n / 1024) + ' KB' : n + ' B'; }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -220,6 +220,7 @@
     }).catch(function () { clearTimeout(tm); if ($('pvtxt') === box) box.textContent = '讀不到檔案內容。'; });
   }
   async function load(srv, path) {
+    var seq = ++loadSeq;
     st.srv = srv; st.items = []; st.sel = ''; render();
     document.querySelectorAll('[data-srv]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.srv === srv)); });
     $('q').disabled = true;
@@ -227,12 +228,12 @@
     try {
       var d = await ask({ op: 'load', srv: srv, url: ORIGIN + '/trees/' + srv + '/storage' });
       loaded[srv] = d;
-      if (st.srv !== srv) return;   // 下載途中已經切到另一服：以前這裡照樣列目錄，狀態列會寫成另一服的檔數
+      if (st.srv !== srv || seq !== loadSeq) return;   // 下載途中已經切到另一服：以前這裡照樣列目錄，狀態列會寫成另一服的檔數
       $('q').disabled = false;
       await ls(path || '');
       setStatus($('status').textContent + '・全部素材 ' + (+d.files || 0).toLocaleString() + ' 個檔（版本 ' + d.version + '）');
     } catch (e) {
-      if (st.srv !== srv) return;
+      if (st.srv !== srv || seq !== loadSeq) return;
       /* 以前只能整頁重新整理；給一顆重試（Worker 那邊失敗的下載不會留著） */
       setStatus('目錄載入失敗：' + e.message + '。請稍後再試。');
       $('list').innerHTML = '<p class="empty"><b>目錄載入失敗</b><button type="button" class="btn" data-retry="' + esc(path || '') + '">重試</button></p>';
@@ -243,7 +244,8 @@
     var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.srv && b.dataset.srv !== st.srv) { try { localStorage.setItem('sekai-srv', b.dataset.srv); } catch (err) {} return load(b.dataset.srv, ''); }   // 跟主站共用伺服器設定
     if (b.dataset.retry != null) return load(st.srv, b.dataset.retry);
-    if (b.dataset.go != null) return ls(b.dataset.go);
+    /* 目錄還沒載到（載入失敗後）就點麵包屑：以前直接向 Worker 要一棵它沒有的樹，跳出一串英文錯誤、重試鈕也被清掉。改成帶著路徑重新載入，跟重試鈕一樣 */
+    if (b.dataset.go != null) return loaded[st.srv] ? ls(b.dataset.go) : load(st.srv, b.dataset.go);
     if (b.dataset.file) return preview(b.dataset.file, b.dataset.type, +b.dataset.size);
     if (b.id === 'more') { st.shown += PAGE; render(); }
   });

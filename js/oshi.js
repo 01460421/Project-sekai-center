@@ -257,6 +257,7 @@ function voices(id) {
     out.sort((a, b) => a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0);
     if (!out.length) delete voiceCache[id];
     else if (bad) { const pr = voiceCache[id]; setTimeout(() => { if (voiceCache[id] === pr) delete voiceCache[id]; }, 60000); }
+    out.bad = bad;   // 清單不完整：「找不到生日語音」要改說抓不到
     return out;
   })().catch(() => { delete voiceCache[id]; return []; });   // 中途丟例外：不要留一個永遠失敗的 Promise
   return voiceCache[id];
@@ -558,6 +559,7 @@ export function open(app, id) {
   if (id) { const l = getList(); setList([+id].concat(l.filter(v => v !== +id))); }   // data-oshi-id：設成主推，其他推角留著
   cid = getOshi();
   if (evSt === 2) evSt = 0;   // 重新打開推角頁：活動資料再試一次
+  if (A._oshiW === 2) A._oshiW = 0;   // 訂閱清單上次沒載到：也再試一次
   picking = !cid; pickSel = getList();
   if (!el) build();
   render();
@@ -1188,13 +1190,18 @@ function rmdParams(what) {
   return p;
 }
 const rmdName = what => tr('推角提醒') + '：' + tr(RMD.find(r => r[0] === what)[1]) + '（' + getList().map(shortName).join('、') + '）';
+/* 訂閱清單有沒有重新載到：loadWatches 有回傳就看回傳，沒有（舊版）就看 state.watches 有沒有換新陣列。
+   寫入成功但清單沒載到時不能照舊資料畫開關（會重複建立或刪到已刪的），改顯示「載入失敗／重試」 */
+const wOk = (r, w0) => r === undefined ? A.state.watches !== w0 : !!r;
+function wBad() { A._oshiWok = 0; A._oshiW = 2; const x = el && el.querySelector('#osSet'); if (x) x.innerHTML = setHtml(); }
 async function rmdToggle(inp) {
   const what = inp.dataset.w, w = rmdFind(what), on = inp.checked;
   inp.disabled = true;
   try {
-    if (!on && w) await A.api('/api/watches?id=' + encodeURIComponent(w.id), { method: 'DELETE' });
-    else if (on && !w) await A.api('/api/watches', { method: 'POST', body: { kind: 'schedule', name: rmdName(what), params: rmdParams(what), cooldown_s: 300 } });
-    await A.loadWatches();
+    if (!on && w) await A.api('/api/watches?id=' + encodeURIComponent(w.id), { method: 'DELETE', timeout: 20000 });
+    else if (on && !w) await A.api('/api/watches', { method: 'POST', body: { kind: 'schedule', name: rmdName(what), params: rmdParams(what), cooldown_s: 300 }, timeout: 20000 });
+    const w0 = A.state.watches, r = await A.loadWatches();
+    if (!wOk(r, w0)) wBad();
     toast(tr(on ? '已開啟：照「我的帳號」的通知設定用推播或 Email 通知' : '已關閉這項提醒'));
   } catch (er) {
     inp.checked = !on;
@@ -1209,12 +1216,12 @@ async function rmdSync() {
   for (const [what] of RMD) {
     const w = rmdFind(what); if (!w) continue;
     try {
-      if (!l.length) { await A.api('/api/watches?id=' + encodeURIComponent(w.id), { method: 'DELETE' }); continue; }
+      if (!l.length) { await A.api('/api/watches?id=' + encodeURIComponent(w.id), { method: 'DELETE', timeout: 20000 }); continue; }
       const p = rmdParams(what), q = wParams(w);
-      if (p.ch !== q.ch || p.chara !== q.chara) await A.api('/api/watches?id=' + encodeURIComponent(w.id), { method: 'PATCH', body: { params: p, name: rmdName(what) } });
+      if (p.ch !== q.ch || p.chara !== q.chara) await A.api('/api/watches?id=' + encodeURIComponent(w.id), { method: 'PATCH', body: { params: p, name: rmdName(what) }, timeout: 20000 });
     } catch (e) {}
   }
-  try { await A.loadWatches(); } catch (e) {}
+  try { const w0 = A.state.watches; if (!wOk(await A.loadWatches(), w0)) wBad(); } catch (e) {}
 }
 function setHtml() {
   const on = themeOn(), me = A.state && A.state.me;
@@ -1224,7 +1231,7 @@ function setHtml() {
   if (!me || !A._oshiWok) {   // 訂閱清單這次開站還沒抓過：抓完再畫開關（不然全部看起來是關的）
     /* loadWatches 失敗時不會丟例外（自己吞掉、只寫 wBusy），之前一律當成功：開關全部畫成「關」，這時再打開會多建一筆重複的訂閱。
        成功時 state.watches 一定換成新陣列，沒換＝沒載到：顯示失敗與重試（_oshiW＝2），不畫開關 */
-    if (me && !A._oshiW) { A._oshiW = 1; const w0 = A.state.watches; Promise.resolve(A.loadWatches()).catch(() => {}).then(() => { const ok = A.state.watches !== w0; A._oshiWok = ok ? 1 : 0; A._oshiW = ok ? 1 : 2; const s = el && el.querySelector('#osSet'); if (s) s.innerHTML = setHtml(); }); }
+    if (me && !A._oshiW) { A._oshiW = 1; const w0 = A.state.watches; Promise.resolve(A.loadWatches()).catch(() => {}).then(r => { const ok = wOk(r, w0); A._oshiWok = ok ? 1 : 0; A._oshiW = ok ? 1 : 2; const s = el && el.querySelector('#osSet'); if (s) s.innerHTML = setHtml(); }); }
     if (me && A._oshiW === 2) return h + '<p class="os-note">' + T('載入失敗') + ' <button type="button" class="os-lnk" data-act="rmdRetry">' + T('重試') + '</button></p>';
     return h + loading();
   }
@@ -1380,7 +1387,7 @@ function onClick(e) {
         b.disabled = false;
         if (!el || id !== cid) return;   // 等清單時已經關掉推角頁或換了人：不要再出聲（關掉後沒有地方可以停）
         const own = l.filter(v => v.cat === 'bd'), pool = own.length ? own : l.filter(v => v.cat === 'logbo');
-        if (!l.length) return errShow(null, { what: '語音清單', src: '素材站', title: '語音清單抓不到', hint: '語音來自外部素材站，可能暫時連不上；稍後再試。' });
+        if (!l.length || (!pool.length && l.bad)) return errShow(null, { what: '語音清單', src: '素材站', title: '語音清單抓不到', hint: '語音來自外部素材站，可能暫時連不上；稍後再試。' });
         if (!pool.length) return toast(tr('找不到生日語音'));
         const v = pool[Math.floor(Math.random() * pool.length)];
         playVoice(v.url, () => {}).then(ok => { if (ok) toast(v.label); });

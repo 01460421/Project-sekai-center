@@ -1,0 +1,153 @@
+// 全模擬譜面預覽「遊玩模式」Flick 判定時機的回歸測試（不需要瀏覽器、不需要伺服器）：
+//   node tests/csplay-flick.mjs
+// 直接載入真正的 js/csplay.js，用假的 DOM 與假的引擎物件 E 跑 createGame(E).enter()，
+// 再把 pointerdown／pointermove／pointerup 餵給它掛在遊玩層上的監聽器、用 game.tick() 推進時間，最後看 game.stats().log。
+// 規則（站主說的遊戲機制）：Flick＝先按下、再撥，照「手指開始動的那一刻」判；按下與放開的時間都不看。
+//   1. 踩在拍上按下、晚 120ms 才撥 → 不是 Perfect（不能照按下的時間判）
+//   2. 早 100ms 按下、踩在拍上撥 → Perfect（不能照按下的時間判成 Good／Bad）
+//   3. 按著一直不撥 → 判定窗結束後 Miss（窗還沒結束前不判；放開也不算撥）
+//   4. 判定窗打開時手指已經在動 → 不會在開窗那一刻判成 Miss
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+/* ---------- 假 DOM：只做 csplay.js 的 enter() 會碰到的那幾樣 ---------- */
+function el() {
+  const ls = {}, kids = {};
+  const e = {
+    style: { setProperty() {} }, dataset: {}, hidden: false, className: '', innerHTML: '', textContent: '',
+    classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+    setAttribute() {}, removeAttribute() {}, appendChild(c) { return c; }, remove() {}, focus() {},
+    setPointerCapture() {}, releasePointerCapture() {}, closest: () => null,
+    querySelector(s) { return kids[s] || (kids[s] = Object.assign(el(), { hidden: s === '.csg-menu' })); }, querySelectorAll: () => [],   // 暫停選單在真的 DOM 裡一開始是 hidden（開著就不收觸點）
+    addEventListener(t, f) { (ls[t] || (ls[t] = [])).push(f); },
+    removeEventListener(t, f) { ls[t] = (ls[t] || []).filter(g => g !== f); },
+    fire(t, ev) { for (const f of ls[t] || []) f(ev); },
+    getContext: () => new Proxy({}, { get: () => () => ({ width: 0 }) }),
+  };
+  return e;
+}
+const g = globalThis, def = (k, v) => Object.defineProperty(g, k, { value: v, configurable: true, writable: true });
+def('document', Object.assign(el(), { createElement: el, hidden: false, hasFocus: () => true, body: el() }));
+def('window', Object.assign(el(), { innerWidth: 1200, innerHeight: 600 }));
+def('navigator', { maxTouchPoints: 0 });
+def('innerWidth', 1200); def('innerHeight', 600);
+def('matchMedia', () => ({ matches: false }));
+
+/* 沒有 "type":"module" 的 package.json：用 data: URL 當 ES module 載入（csplay.js 自己沒有 import） */
+const SRC = readFileSync(fileURLToPath(new URL('../js/csplay.js', import.meta.url)), 'utf8');
+const { createGame, winsOf } = await import('data:text/javascript;base64,' + Buffer.from(SRC).toString('base64'));
+
+/* ---------- 假引擎：畫布 1200×600，12 軌各 100px（第 u 軌的左緣＝x 100u），判定線 y=500；譜面時間（秒）＝事件 timeStamp（ms）÷1000 ---------- */
+const NT = 2, X = 600, Y = 480;   // Flick 在 2.000 秒、第 5～7 軌；手指按在正中間
+function mk(dir) {
+  const layer = el();
+  const S = { rate: 1, countdown: false, touchMap: 'lane', touchW: 100, touchH: 50, laneTol: .75, holdGap: 100, noDie: true, mirror: false,
+    playSnd: false, fx: false, vib: false, missWhy: false, loop: false, preroll: 1, offset: 0, speed: 10, judgeLv: 'game', judgeAsym: false, keys: '' };
+  const D = { notes: [{ t: NT, u: 5, w: 2, k: 'flick', c: false, dir: dir || null }, { t: 30, u: 0, w: 2, k: 'tap', c: false }],   // 後面那顆只是讓這一局不會結算
+    hid: [], slides: [], skills: [], measures: [{ t: 0 }], last: 30, T: { s2t: t => t } };
+  const E = { st: { playing: false, now: 0, level: 30, title: '' }, cv: el(), S, D,
+    G: { cx: 600, lu: 100, judgeY: 500, topY: 100 }, W: () => 1200, H: () => 600, dpr: () => 1,
+    rect: () => ({ left: 0, top: 0, width: 1200, height: 600 }), refreshRect() {}, dirtySize() {},
+    shell: () => layer, prewarm() {}, unlock() {}, beep() {}, sound() {}, hitFx() {}, done() {},
+    startTime: () => 0, endTime: () => 30, seekTo(t) { E.st.now = t; }, rawPlay() { E.st.playing = true; }, rawPause() { E.st.playing = false; },
+    evTime: e => e.timeStamp, timeAt: ms => ms / 1000, lanesAt: () => [5, 7], audioMode: () => 'none', setOffset() {}, tx: s => s };
+  const game = createGame(E); game.enter();
+  if (!E.st.playing) throw new Error('假引擎沒有開始播放');
+  const ev = (type, t, x, y) => ({ type, pointerId: 1, pointerType: 'touch', button: 0, clientX: x, clientY: y, width: 1, timeStamp: t * 1000, target: layer });
+  const o = {
+    game, S,
+    down: (t, x = X, y = Y) => layer.fire('pointerdown', ev('pointerdown', t, x, y)),
+    move: (t, x, y) => layer.fire('pointermove', ev('pointermove', t, x, y)),
+    up: (t, x, y) => layer.fire('pointerup', ev('pointerup', t, x, y)),
+    tick: t => { E.st.now = t; game.tick(t); },
+    /* 從 t0 開始以 v px/ms 往上撥 dur 秒（每 8ms 一個事件，像 120Hz 觸控），每個事件後也跑一格 tick；回傳最後的位置 */
+    swipe(t0, dur, v = .625, x = X, y = Y, dx = 0) {
+      let t = t0; for (let i = 1; i * .008 <= dur + 1e-9; i++) { t = t0 + i * .008; o.move(t, x + dx * i * 8 * v, y - i * 8 * v); o.tick(t); }
+      return [x + dx * Math.round(dur / .008) * 8 * v, y - Math.round(dur / .008) * 8 * v, t];
+    },
+    flick: () => game.stats().log.find(r => r[1] === 'flick') || null,   // [t, k, u, 判定, 偏差 ms, 手指]
+  };
+  return o;
+}
+
+let fails = 0;
+const ok = (name, cond, info) => { if (cond) console.log('ok   ' + name + (info ? ' — ' + info : '')); else { fails++; console.log('FAIL ' + name + (info ? ' — ' + info : '')); } };
+const show = r => r ? r[3] + (r[4] == null ? '' : ' ' + (r[4] > 0 ? '+' : '') + r[4] + 'ms') : '還沒判';
+const WL = winsOf({ judgeLv: 'game' }, 'flick', false), WE = winsOf({ judgeLv: 'game' }, 'flick', true);   // [Perfect, Great, Good, Bad]（秒）
+
+/* 0. 對照組：踩在拍上按下、馬上撥 → Perfect（假 DOM／假引擎接得起來，後面的斷言才有意義） */
+{
+  const s = mk(); s.down(NT); s.tick(NT); const [x, y, t] = s.swipe(NT, .064); s.up(t + .008, x, y);
+  const r = s.flick(); ok('對照：踩在拍上按下並撥 → Perfect', !!r && r[3] === 'perfect' && Math.abs(r[4]) <= 20, show(r));
+}
+
+/* 1. 踩在拍上按下、停 120ms 才撥：照「開始動」的時間判 → 晚 120ms，不是 Perfect */
+{
+  const s = mk(); s.down(NT); s.tick(NT);
+  for (let t = NT + .016; t < NT + .12; t += .016) s.tick(t);   // 手指停著：沒有事件，只有畫面在跑
+  ok('1a 按著還沒撥時不先判', s.flick() === null, show(s.flick()));
+  const [x, y, t] = s.swipe(NT + .12, .064); s.up(t + .008, x, y);
+  const r = s.flick();
+  ok('1b 踩在拍上按下、晚 120ms 才撥 → 不是 Perfect', !!r && r[3] !== 'perfect', show(r));
+  ok('1c 偏差照撥的時間（約 +120ms），不是照按下的時間（0ms）', !!r && r[4] != null && r[4] >= 100 && r[4] <= 140, show(r));
+  ok('1d 晚 120ms 還在 Great 窗（' + Math.round(WL[1] * 1000) + 'ms）內 → Great', !!r && r[3] === 'great', show(r));
+}
+
+/* 2. 早 100ms 按下（放上手指）、踩在拍上才撥 → Perfect */
+{
+  const s = mk(); s.down(NT - .1); s.tick(NT - .1);
+  for (let t = NT - .084; t < NT; t += .016) s.tick(t);
+  ok('2a 早按、還沒撥時不先判', s.flick() === null, show(s.flick()));
+  const [x, y, t] = s.swipe(NT, .064); s.up(t + .008, x, y);
+  const r = s.flick();
+  ok('2b 早 100ms 按下、踩在拍上撥 → Perfect', !!r && r[3] === 'perfect', show(r));
+  ok('2c 偏差照撥的時間（約 0ms），不是照按下的時間（-100ms）', !!r && r[4] != null && Math.abs(r[4]) <= 20, show(r));
+}
+/* 2'. 早到判定窗外才按下（早 180ms，Bad 窗是 150ms）但手指沒放開、踩在拍上撥 → 一樣 Perfect */
+{
+  const s = mk(); s.down(NT - .18); s.tick(NT - .18);
+  for (let t = NT - .164; t < NT; t += .016) s.tick(t);
+  const [x, y, t] = s.swipe(NT, .064); s.up(t + .008, x, y);
+  const r = s.flick(); ok('2d 進窗前就按著（早 180ms）、踩在拍上撥 → Perfect', !!r && r[3] === 'perfect', show(r));
+}
+
+/* 3. 按著一直不撥 → 判定窗結束後 Miss；窗還開著時不判；放開（沒移動）不算撥 */
+{
+  const s = mk(); s.down(NT); s.tick(NT);
+  let t = NT; for (; t < NT + WL[3] - .01; t += .016) s.tick(t);
+  ok('3a 按著沒撥：窗還開著時不判', s.flick() === null, show(s.flick()));
+  for (; t < NT + .5; t += .016) s.tick(t);
+  const r = s.flick(); ok('3b 按著一直不撥 → Miss', !!r && r[3] === 'miss', show(r));
+  s.up(NT + .52, X, Y); const st = s.game.stats();
+  ok('3c 之後放開不會改判（只判一次）', st.miss === 1 && st.perfect + st.great + st.good + st.bad === 0 && st.log.filter(q => q[1] === 'flick').length === 1, JSON.stringify([st.perfect, st.great, st.good, st.bad, st.miss]));
+}
+/* 3'. 按下、窗內原地放開（沒撥）→ 也是 Miss：放開的時間不看 */
+{
+  const s = mk(); s.down(NT); s.tick(NT); s.up(NT + .05, X, Y);
+  ok('3d 原地放開當下不判', s.flick() === null, show(s.flick()));
+  for (let t = NT + .06; t < NT + .5; t += .016) s.tick(t);
+  const r = s.flick(); ok('3e 按下後原地放開（沒撥）→ Miss', !!r && r[3] === 'miss', show(r));
+}
+
+/* 4. 判定窗打開時手指已經在動（早 400ms 就放上去、一路往上滑過開窗那一刻）→ 開窗時不判 Miss */
+{
+  const s = mk(), open = NT - WE[3]; s.down(NT - .4, X, 570); s.tick(NT - .4);
+  const [x, y, t] = s.swipe(NT - .4, .4 - WE[3] + .04, .3, X, 570);   // 0.3px/ms 連續滑到開窗後 40ms
+  const r = s.flick();
+  ok('4a 開窗時手指已在動 → 開窗那一刻不判 Miss', !r || r[3] !== 'miss', show(r) + '（開窗 ' + open.toFixed(3) + 's，滑到 ' + t.toFixed(3) + 's）');
+  ok('4b 沒有因此多一個 Miss', s.game.stats().miss === 0, 'miss=' + s.game.stats().miss);
+  s.up(t + .008, x, y);
+}
+/* 4'. 同上，但手指在開窗後停住、踩在拍上再撥：那一撥要算得到（開窗時的移動沒有把它判掉成 Miss） */
+{
+  const s = mk(); s.down(NT - .4, X, 570); s.tick(NT - .4);
+  const [x, y] = s.swipe(NT - .4, .4 - WE[3] - .03, .1, X, 570);   // 慢慢漂（0.1px/ms）到開窗前 30ms 停住
+  for (let t = NT - WE[3] - .02; t < NT; t += .016) s.tick(t);
+  const mid = s.flick();
+  ok('4c 開窗前慢慢漂、開窗時停住 → 開窗後不判 Miss', !mid || mid[3] !== 'miss', show(mid));
+  if (!mid) { const [x2, y2, t2] = s.swipe(NT, .064, .625, x, y); s.up(t2 + .008, x2, y2); }
+  const r = s.flick(); ok('4d 最後結果不是 Miss', !!r && r[3] !== 'miss', show(r));
+}
+
+console.log(fails ? '\n' + fails + ' 項失敗' : '\n全部通過');
+process.exit(fails ? 1 : 0);

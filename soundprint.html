@@ -375,6 +375,14 @@ const JP_JACKET = 'https://storage.sekai.best/sekai-jp-assets/music/jacket/';
 const TC_JACKET = 'https://storage.sekai.best/sekai-tc-assets/music/jacket/';
 const AUDIO = ['https://storage.sekai.best/sekai-jp-assets/music/long/', 'https://storage.sekai.best/sekai-tc-assets/music/long/'];
 const audioUrl = (b, abn) => { try { const o = window.sbFallback && window.sbFallback.localAudio && window.sbFallback.localAudio(abn); if (o) return o; } catch (e) {} return AUDIO[b] + abn + '/' + abn + '.mp3'; };   // 素材站沒有音檔、本站自存的歌先用本站的檔（js/sb-fallback.js 的 LOCAL_AUDIO）
+/* 播放用的候選來源，照順序試：本站自存 → 日服桶 → 日服鏡像 → 台服桶 → 台服鏡像；sekai.best 已判定連不上就鏡像排前面（跟 starmap.html 同一套）。
+   以前 playAt 自己的 onerror 只在 sekai.best 兩個桶之間換，還會把 js/sb-fallback.js 剛換上的鏡像網址蓋回去：素材站一掛就整頁播不了 */
+const audioUrls = abn => {
+  const sb = AUDIO.map(b => b + abn + '/' + abn + '.mp3'); let own = '', mr = [], down = false;
+  try { const f = window.sbFallback; if (f) { own = (f.localAudio && f.localAudio(abn)) || ''; if (f.media) mr = sb.map(u => f.media(u)); down = !!(f.down && f.down()); } } catch (e) {}
+  const l = (down ? mr.concat(sb) : [sb[0], mr[0], sb[1], mr[1]]).filter(Boolean);
+  return own ? [own].concat(l) : l;
+};
 const PV = { fin: 3, fout: 3, vol: .88 };   // 整首播放：淡入淡出各 3 秒；點環上一處或段落就從那裡一路播到底
 const NOTE = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX'];
@@ -642,7 +650,7 @@ async function openSong(song, opts = {}) {
     if (i1 - i0 < SR * 5) { i0 = 0; i1 = n - 1; }
     if (n < NFFT * 4) throw new Error('too short');   // 壞檔解出來只有幾個取樣：Worker 會讀到陣列外、畫出一張全是 NaN 的聲紋
     pending.offset = i0 / SR; pcm = pcm.slice(i0, i1 + 1);
-  } catch (e) { console.error(e); fail('瀏覽器解不開這個音源'); return; }
+  } catch (e) { if (job !== S.job) return; console.error(e); fail('瀏覽器解不開這個音源'); return; }   // 已經被換掉的那首解碼失敗不算數：以前會把新那首的載入一起取消，還跳出不相干的失敗訊息
   setProgress('stft', 0);
   const size = Math.min(1400, Math.max(900, Math.round(Math.min(innerWidth, innerHeight) * Math.min(2, devicePixelRatio || 1) * 1.1)));
   workerJob = job; getWorker().postMessage({ type: 'analyze', job, pcm, sr: SR, nfft: NFFT, hop: HOP, nb: NB, fLo: F_LO, fHi: F_HI, size, linW: 1800, linH: 384 }, [pcm.buffer]);
@@ -924,10 +932,10 @@ function playAt(start, clip) {
   if (clip == null || !isFinite(clip)) clip = e.res.duration - start;   // 沒指定長度就從這裡播到整首結束
   stopAudio(true);
   const off = e.offset || 0; P.song = song; P.state = 'loading'; P.startAt = start + off; P.endAt = start + off + clip;
-  const a = new Audio(); P.a = a; a.preload = 'auto'; a.volume = 0;
-  let bucket = 0, cors = true;
-  const load = () => { if (cors) a.crossOrigin = 'anonymous'; else a.removeAttribute('crossorigin'); P.cors = cors; a.src = audioUrl(bucket, abn); a.load(); };
-  a.onerror = () => { if (P.a !== a) return; if (cors) { cors = false; load(); return; } if (bucket === 0) { bucket = 1; cors = true; load(); return; } P.a = null; P.state = 'idle'; toast('音源載入失敗'); syncPlayBtn(); };
+  const a = new Audio(); P.a = a; a.__sbOwn = true; a.preload = 'auto'; a.volume = 0;   // __sbOwn：來源備援由這裡照順序換，js/sb-fallback.js 不要同時改網址
+  const urls = audioUrls(abn); let ui = 0, cors = true;
+  const load = () => { if (cors) a.crossOrigin = 'anonymous'; else a.removeAttribute('crossorigin'); P.cors = cors; a.src = urls[ui]; a.load(); };
+  a.onerror = () => { if (P.a !== a) return; if (cors) { cors = false; load(); return; } if (++ui < urls.length) { cors = true; load(); return; } P.a = null; P.state = 'idle'; toast('音源載入失敗'); syncPlayBtn(); };
   a.onloadedmetadata = () => { if (P.a !== a) return; P.endAt = Math.min(a.duration || 1e9, P.endAt); try { a.currentTime = P.startAt; } catch (e) {} };
   a.oncanplay = () => { if (P.a !== a || P.state !== 'loading') return; if (P.startAt && a.currentTime < P.startAt - 1) { try { a.currentTime = P.startAt; } catch (e) {} }
     a.play().then(() => { if (P.a !== a) return; P.state = 'playing'; if (cors) wireAnalyser(a); fadeTo(a, PV.vol, Math.min(PV.fin, clip / 4)); syncPlayBtn(); kick(); }).catch(() => { if (P.a !== a) return; P.state = 'paused'; toast('瀏覽器擋了自動播放，請再按一次播放'); syncPlayBtn(); }); };

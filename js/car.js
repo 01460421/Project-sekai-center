@@ -166,6 +166,9 @@ export function carMembers() {
       /* 已經載入過、這次只是網路／機器人暫時不通（按「重新整理」剛好斷線）：留著畫面上的班表，只在上面顯示錯誤與重試；以前整頁會被清空 */
       const keep = !need && !!this.state.carMe && (!e.status || e.status >= 500);
       this.setState(Object.assign({ carNeed: need, carErr: need ? '' : e.message, carErrBot: !need && !!(e && e.botSide) }, keep ? {} : { carMe: null }));
+      /* 重新進頁剛好斷線時，統計分頁的 10 秒輪詢沒有人重開：離開車隊頁時 carStTick 會自己停掉計時器，平常靠上面的 carLoadSec → carSec_stats 重開，
+         這次沒走到。舊資料既然留在畫面上，就照 carSec_stats 的寫法把輪詢接回來（carStTick 發現頁面／分頁／車隊不對會自己再停） */
+      if (keep && this.state.carTab === 'stats' && !this._carStT) this._carStT = setInterval(() => this.carStTick(), 10000);
     } finally { this._carLoading = false; this.setState({ carBusy: false }); }
   },
 

@@ -13,11 +13,14 @@ export function recapMembers() {
   return {
     RECAP_TIERS: [100, 500, 1000, 2000, 5000, 10000, 50000],
     async loadAccuracy() {
-      if (this._accP) return this._accP;
+      /* _accP 也可能是 app.js loadAccData 起的那一個：它失敗時只回 null、不寫 accData，這頁就一直停在載入中。
+         這裡補上「沒有資料」的狀態（failed＝是連線問題、不是真的沒有這份檔案），轉圈才會結束 */
+      if (this._accP) return this._accP.then(d => { if (!d && !this.state.accData) this.setState({ accData: { missing: true, failed: true } }); return d; });
       // 加逾時、5xx 當失敗：以前連線卡住就一直停在載入中，暫時性的 5xx 也被當成「沒有這份資料」記住、整個分頁不再重抓
       this._accP = this.fetchT('data/border-accuracy.json', { cache: 'no-cache' }, 15000).then(r => { if (r.ok) return r.json(); if (r.status >= 500) throw new Error('HTTP ' + r.status); return null; })
         .then(d => { this.setState({ accData: d && typeof d === 'object' ? d : { missing: true } }); return d; })
-        .catch(() => { this._accP = null; this.setState({ accData: { missing: true } }); return null; });
+        // 逾時／斷線／5xx 另外記 failed 與失敗時間：跟「真的沒有這份檔案」分開，race.js 的目標線卡片才知道可以再試（app.js loadAccData 用 _accFailAt 擋 60 秒）
+        .catch(() => { this._accP = null; this._accFailAt = Date.now(); this.setState({ accData: { missing: true, failed: true } }); return null; });
       return this._accP;
     },
     /* 日服模式：另外載台服的活動資料與榜線資料庫（不動全域的日服 BORDERS_DB／evInfo）。
@@ -40,7 +43,7 @@ export function recapMembers() {
       // 連點不同期數：只認最後一次（以前較慢的那個回來會把畫面蓋回舊的期數，上面選中的卻是新的）
       const tok = this._recapTok = (this._recapTok || 0) + 1;
       // 期數清單抓失敗不記住：以前失敗就存成 []，整個分頁都是「沒有這一期的榜線紀錄」，要重新整理才會好
-      let idxFail = false;
+      let idxFail = false, netFail = false;   // netFail：那一期的檔案是逾時／斷線／5xx（不是 404），訊息要說「載入失敗」而不是「沒有紀錄」
       if (!this._histIdx) {
         const ix = await this.fetchT(this.HIST + '/index.json', { cache: 'no-cache' }, 15000).then(r => r.ok ? r.json() : null).catch(() => null);
         if (Array.isArray(ix)) this._histIdx = ix; else idxFail = true;
@@ -54,7 +57,7 @@ export function recapMembers() {
       const ended = h => h && h.aggregateAt && Date.parse(h.aggregateAt) + 3600e3 < now;
       const get = async i => {
         // 失敗（逾時、非 2xx、形狀不對）不留在快取，再點一次那一期就會重抓
-        if (!this._recapCache[i]) this._recapCache[i] = this.fetchT(this.HIST + '/' + i + '.json', { cache: 'force-cache' }, 45000).then(r => r.ok ? r.json() : null).catch(() => null)
+        if (!this._recapCache[i]) this._recapCache[i] = this.fetchT(this.HIST + '/' + i + '.json', { cache: 'force-cache' }, 45000).then(r => { if (r.ok) return r.json(); if (r.status !== 404) netFail = true; return null; }).catch(() => { netFail = true; return null; })
           .then(h => { if (!h || typeof h !== 'object') { delete this._recapCache[i]; return null; } return h; });
         return this._recapCache[i];
       };
@@ -64,9 +67,10 @@ export function recapMembers() {
           for (const i of ids.slice(0, 4)) { const h = await get(i); if (tok !== this._recapTok) return; if (ended(h)) { want = i; break; } }   // 最多往回找 4 期：全部失敗時以前會把整份清單逐一打過
           if (!want) want = ids[0] || 0;
         }
+        netFail = false;   // 上面找預設期數時試過的那幾期失敗不算，只看要顯示的這一期
         const h = want ? await get(want) : null;
         if (tok !== this._recapTok) return;
-        if (!h) throw new Error(idxFail ? '載入失敗' : '沒有這一期的榜線紀錄');
+        if (!h) throw new Error(idxFail || netFail ? '載入失敗' : '沒有這一期的榜線紀錄');
         this.setState({ recapLoad: false, recapEv: String(want), recapHist: h });
         // 這一期的玩家回報（群眾榜線）：人數顯示在前百那一區；失敗就不顯示
         this.fetchT(this.GAMES_API + '/contrib?ev=' + want + '&srv=tw', { headers: { Accept: 'application/json' } }, 10000).then(r => r.ok ? r.json() : null)

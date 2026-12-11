@@ -2,7 +2,8 @@
      值都來自 js/pg-twpend.js 的 pgTwpendVals。 -->
   <div class="u-a3 twp">
     <sc-if value="{{ twpLoading }}"><div class="empty loading">清單載入中…</div></sc-if>
-    <sc-if value="{{ twpHasErr }}"><div class="empty">{{ twpErr }}</div></sc-if>
+    <!-- 清單沒載到時給一顆重試（onTwpRetry 在 js/pg-twpend.js）；以前只能整頁重新整理 -->
+    <sc-if value="{{ twpHasErr }}"><div class="empty">{{ twpErr }} <button type="button" class="set-btn" onClick="{{ onTwpRetry }}">重試</button></div></sc-if>
     <sc-if value="{{ twpReady }}">
     <div class="mk-card" style="margin-bottom:14px">
       <div class="mk-h"><b>日服有、台服還沒有</b><i>{{ twpSum }}</i></div>

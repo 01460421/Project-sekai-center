@@ -867,11 +867,17 @@ async function boot() {
   else { const nowS = Date.now() / 1000; EVENTS.forEach(e => { if (e.start > 0 && e.start <= nowS && e.id > curId) curId = e.id; }); }
   /* 追蹤器從第 176 期起有紀錄：列出有資料的期數（問一次每期的名單，很輕） */
   const ids = []; for (let id = Math.max(176, curId - 8); id <= curId; id++) ids.push(id);
-  let failed = 0;
-  const avail = await Promise.all(ids.map(id => fetchJson(GAMES + '/games?ev=' + id + '&uidx=-1', 12000).then(d => ((d && d.users) || []).length > 0).catch(() => { failed++; return false; })));
+  /* 問不到（null）跟真的沒資料（false）分開記，問不到的再問一次。以前一次沒回來就當成沒資料：
+     有幾期成功、幾期失敗時清單悄悄少了幾期，進行中的那一期剛好失敗就直接開成上一期，網址指定的期數也會被換掉，畫面上看不出來 */
+  const probe = id => fetchJson(GAMES + '/games?ev=' + id + '&uidx=-1', 12000).then(d => ((d && d.users) || []).length > 0).catch(() => null);
+  const avail = await Promise.all(ids.map(probe));
+  await Promise.all(ids.map((id, i) => avail[i] === null ? probe(id).then(v => { avail[i] = v; }) : null));
+  const failed = avail.filter(v => v === null).length, bad = id => avail[ids.indexOf(id)] === null;
   const list = ids.filter((id, i) => avail[i]);
   /* 連不上跟真的沒資料要分開講，連不上要能重試 */
   if (!list.length && (failed || !curId)) { loadFail('追蹤器連線失敗', boot); return; }
+  /* 重問之後，最新一期或網址指定的那一期還是問不到：給重試，不要默默開成別期 */
+  if (bad(curId) || bad(+q.get('e'))) { loadFail('追蹤器連線失敗', boot); return; }
   /* 「進行中」跟首頁同一個判斷：現在還沒到 aggregate_at（結算時間）。以前看追蹤器 /status 的期數，結算後到下期開始前一直寫進行中 */
   const nowS = Date.now() / 1000, tag = e => e.start > nowS ? '（未開始）' : e.end > nowS ? '（進行中）' : '（已結算）';
   const sel = $('#ev'); sel.innerHTML = list.slice().reverse().map(id => { const e = EVENTS.get(id) || {}; return `<option value="${id}">第 ${id} 期 · ${esc(e.name || '')}${id === curId && e.end ? tag(e) : ''}</option>`; }).join('');

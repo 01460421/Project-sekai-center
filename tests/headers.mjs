@@ -56,7 +56,7 @@ const RESOURCES = [
   ['asset3.pjsekai.moe', ['img-src', 'media-src', 'connect-src'], 'storage.sekai.best 掛掉時的鏡像（js/sb-fallback.js）'],
 ];
 // 程式碼裡出現、但只是超連結（不會被頁面載入）的網域：不用進 CSP
-const LINK_ONLY = /^(?:www\.w3\.org|schema\.org|github\.com|docs\.google\.com|x\.com|twitter\.com|www\.facebook\.com|www\.reddit\.com|discord\.gg|www\.ptt\.cc|forum\.gamer\.com\.tw|.*\.fandom\.com|gamerch\.com|game8\.jp|pjsekai\.sega\.jp|sekai\.best|pjsk\.moe|(?:neo\.)?haruki\.seiunx\.com|calendar\.google\.com|gemini\.google\.com|forms\.gle|project-sekai-center\.vercel\.app|www\.tw-pjsekai\.com|www\.bilibili\.com|note\.com|project-sekai-center\.com|.*sekaipedia\.org|twy\.name|3-3\.dev|pjsekai\.com|spica\.wiki|proseka-trainer\.com|project-sekai\.com|pjsekai\.moe|keisan\.site|hisekai\.org|rilaksekai\.com|gamepay\.ariel\.com\.tw|sekai-audio)$/;
+const LINK_ONLY = /^(?:www\.w3\.org|(?:www\.)?piapro\.net|schema\.org|github\.com|docs\.google\.com|x\.com|twitter\.com|www\.facebook\.com|www\.reddit\.com|discord\.gg|www\.ptt\.cc|forum\.gamer\.com\.tw|.*\.fandom\.com|gamerch\.com|game8\.jp|pjsekai\.sega\.jp|sekai\.best|pjsk\.moe|(?:neo\.)?haruki\.seiunx\.com|calendar\.google\.com|gemini\.google\.com|forms\.gle|project-sekai-center\.vercel\.app|www\.tw-pjsekai\.com|www\.bilibili\.com|note\.com|project-sekai-center\.com|.*sekaipedia\.org|twy\.name|3-3\.dev|pjsekai\.com|spica\.wiki|proseka-trainer\.com|project-sekai\.com|pjsekai\.moe|keisan\.site|hisekai\.org|rilaksekai\.com|gamepay\.ariel\.com\.tw|sekai-audio)$/;
 
 // ---------- Vercel 路由模擬 ----------
 const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';

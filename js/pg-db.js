@@ -849,6 +849,8 @@ export function pgDbMembers() {
         // 閱讀器底部的上一話／下一話
         onRdStep: e => { const rd = this.state.rd, nav = rd && rd.nav; if (!nav) return; const r = nav.rows[nav.i + (+e.currentTarget.dataset.d)]; if (r) this.stOpenRow(r, null, nav.rows); },
         onRdClose: () => { this.stStopVoice(); this.setState({ rd: null, stEp: '', stL: -1 }); },
+        // 劇本載入失敗的「重試」：stLoad 用 this.state.rd !== rd 判斷是不是還在看這一話，所以要先換一個新的 rd 物件（err 清成空字串，跟 stOpen 一開始一樣）再抓
+        onRdRetry: () => { const rd = this.state.rd; if (!rd || !rd.err) return; const n = Object.assign({}, rd, { err: '' }); this.setState({ rd: n }, () => this.stLoad(n)); },
         onRdVoice: e => this.stVoice(+e.currentTarget.dataset.i),
         onDbReload: () => { const p = this.state.page, k = this.DB_KEY[p]; if (!k) return; this.setState({ dbErr: '', [k]: null }, () => this.go(p)); },
         onOstPlay: e => this.ostToggle(+e.currentTarget.dataset.id),

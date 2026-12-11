@@ -8,7 +8,8 @@
       </sc-for>
     </div>
     <sc-if value="{{ recapLoad }}"><div class="empty loading">載入榜線紀錄…</div></sc-if>
-    <sc-if value="{{ recapErr }}"><div class="empty">{{ recapErr }}</div></sc-if>
+    <!-- 歷史索引本身沒載到時上面沒有期數可點，以前只能離開再進來；data-v 留空＝重抓最近一期（模組沒載到也會一併重載） -->
+    <sc-if value="{{ recapErr }}"><div class="empty">{{ recapErr }} <button type="button" class="set-btn" onClick="{{ onRecapPick }}" data-v="">重試</button></div></sc-if>
     <sc-if value="{{ recapHas }}">
     <div class="set-card">
       <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">

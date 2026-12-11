@@ -329,7 +329,7 @@ export function pgAdminMembers() {
           const id = e.currentTarget.dataset.id;
           if (this._admAct) return; this._admAct = true;
           this.setState({ admMsg: '處理中…' });
-          try { await this.api('/admin/users/review', { method: 'POST', body: { id, status: 'approved' } });
+          try { await this.api('/admin/users/review', { method: 'POST', body: { id, status: 'approved' }, timeout: 20000 });
                 this.setState({ admMsg: '已核准。' }); this.loadAdmin(); }
           catch (er) { this.setState({ admMsg: '核准失敗：' + (er.message || '') }); }
           finally { this._admAct = false; }
@@ -338,7 +338,7 @@ export function pgAdminMembers() {
           const id = e.currentTarget.dataset.id;
           if (this._admAct) return; this._admAct = true;
           this.setState({ admMsg: '處理中…' });
-          try { await this.api('/admin/users/review', { method: 'POST', body: { id, status: 'rejected' } });
+          try { await this.api('/admin/users/review', { method: 'POST', body: { id, status: 'rejected' }, timeout: 20000 });
                 this.setState({ admMsg: '已拒絕。' }); this.loadAdmin(); }
           catch (er) { this.setState({ admMsg: '拒絕失敗：' + (er.message || '') }); }
           finally { this._admAct = false; }
@@ -356,14 +356,14 @@ export function pgAdminMembers() {
           const name = (e && e.currentTarget && e.currentTarget.dataset.name) || 'GEMINI_API_KEY', value = String((this.state.secVals || {})[name] || '').trim();
           if (!value) { this.setState({ secMsg: '先在 ' + name + ' 這一欄貼上金鑰' }); return; }
           this.setState({ secBusy: true, secMsg: '儲存中…' });
-          try { const r = await this.api('/admin/secrets', { method: 'POST', body: { name, value } });
+          try { const r = await this.api('/admin/secrets', { method: 'POST', body: { name, value }, timeout: 20000 });
             this.setState(st => ({ secBusy: false, secVals: Object.assign({}, st.secVals, { [name]: '' }), admSecrets: r.secrets || st.admSecrets, secMsg: '已加密保存，一分鐘內全站生效。可以按「測試」確認。' })); }
           catch (er) { this.setState({ secBusy: false, secMsg: '儲存失敗：' + ((er && er.message) || '') }); }
         },
         onAsrJobToggle: async () => {
           const j = this.state.admAsrJob; if (!j) return;
           this.setState({ asrJobBusy: true });
-          try { const r = await this.api('/admin/asr-job', { method: 'POST', body: { paused: !j.paused } }); this.setState({ asrJobBusy: false, admAsrJob: r }); }
+          try { const r = await this.api('/admin/asr-job', { method: 'POST', body: { paused: !j.paused }, timeout: 20000 }); this.setState({ asrJobBusy: false, admAsrJob: r }); }
           catch (er) { this.setState({ asrJobBusy: false, secMsg: '排程設定失敗：' + ((er && er.message) || '') }); }
         },
         onSecField: e => { const n = e.currentTarget.dataset.name, v = e.currentTarget.value; this.setState(st => ({ secVals: Object.assign({}, st.secVals, { [n]: v }) })); },
@@ -371,7 +371,7 @@ export function pgAdminMembers() {
         onSecDel: async (e) => {
           const name = (e && e.currentTarget && e.currentTarget.dataset.name) || 'GEMINI_API_KEY';
           if (!window.confirm('確定刪除後台存的 ' + name + '？')) return;
-          try { const r = await this.api('/admin/secrets', { method: 'POST', body: { name, value: '' } });
+          try { const r = await this.api('/admin/secrets', { method: 'POST', body: { name, value: '' }, timeout: 20000 });
             this.setState({ admSecrets: r.secrets || this.state.admSecrets, secMsg: '已刪除。' }); }
           catch (er) { this.setState({ secMsg: '刪除失敗：' + ((er && er.message) || '') }); }
         },
@@ -402,7 +402,7 @@ export function pgAdminMembers() {
           const id = e.currentTarget.dataset.id;
           if (this._admAct) return; this._admAct = true;
           this.setState({ admMsg: '入帳中…' });
-          try { const r = await this.api('/admin/credits/confirm', { method: 'POST', body: { id } });
+          try { const r = await this.api('/admin/credits/confirm', { method: 'POST', body: { id }, timeout: 20000 });
                 this.setState({ admMsg: '已入帳 ' + ((r && r.order && r.order.points) || '') + ' 點。' });
                 this.loadAdmin(); }
           catch (er) { this.setState({ admMsg: '入帳失敗：' + (er.message || '') }); }

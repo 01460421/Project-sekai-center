@@ -635,4 +635,6 @@
     </sc-if>
     </sc-if>
     <sc-if value="{{ hzLoadingPage }}"><div style="font-size:12px;color:var(--text-3);padding:14px 4px">載入 Haruki 專區…</div></sc-if>
+    <!-- js/haruki.js 沒載到時（hzLoadFail 由 js/app.js 的 hzLoad 設定），以前提示一閃就過、這一頁只剩空白，也沒有地方重試 -->
+    <sc-if value="{{ hzLoadFail }}"><div style="font-size:12px;color:var(--text-3);padding:14px 4px">Haruki 專區載入失敗，請重新整理 <button type="button" class="set-btn" onClick="{{ onHzRetry }}">重試</button></div></sc-if>
   </div>

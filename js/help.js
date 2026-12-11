@@ -346,10 +346,18 @@ export function helpMembers() {
     if (!q) return;
     this.hpPush({ who: 'me', text: q });
     this.setState({ hpText: '' });
+    /* 連問時回答的順序要跟問的順序一樣：日服的題目要先等資料（最多幾秒），緊接著問的一般題目不用等，以前會先答後面那題。
+       每一題排在上一題後面處理；這條鏈不會 reject（一題出錯不擋後面的） */
+    return this._hpAskQ = (this._hpAskQ || Promise.resolve()).then(() => this.hpAskRun(q)).catch(() => {});
+  },
+  async hpAskRun(q) {
     /* 問日服的事：先等日服現況與角色名載好再答（以前回「正在載入，再問一次」，看起來像不知道） */
     if (this.SRV === 'jp' || /日服|日版|日本/.test(q)) {
-      try { if (!this.state.jpNow && !this._hpJp) this._hpJp = await this.loadJpNow(); } catch (e) {}
-      try { if (!this._hpChars) this._hpChars = (await import(scData(this.SRV === 'jp' ? 'cards-index-jp.js' : 'cards-index.js'))).CHARAS || []; } catch (e) {}
+      /* 這兩個是動態 import，自己沒有逾時；現在題目是排隊回答的，連線卡住時後面每一題（連一般題目）都會被擋住。
+         各等最多 8 秒，等不到就照「資料沒載到」回答（之後載到了下一題照樣用得到） */
+      const cap = p => Promise.race([p, new Promise(r => setTimeout(r, 8000))]);
+      try { if (!this.state.jpNow && !this._hpJp) this._hpJp = await cap(this.loadJpNow()); } catch (e) {}
+      try { if (!this._hpChars) { const m = await cap(import(scData(this.SRV === 'jp' ? 'cards-index-jp.js' : 'cards-index.js'))); if (m) this._hpChars = m.CHARAS || []; } } catch (e) {}
       /* 日服遊戲內公告：下一期活動、新卡池常常先出現在這裡（master 要等更新才有）；十分鐘內不重抓 */
       /* 連問兩題共用同一次請求；抓不到（逾時、被擋）一分鐘內不再抓——以前每問一題都重抓，每題都多等 5 秒才回 */
       if (!this._hpJpNewsP && (!this._hpJpNewsAt || Date.now() - this._hpJpNewsAt > 600000)) {
