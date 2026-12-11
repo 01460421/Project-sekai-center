@@ -25,6 +25,7 @@ import { handleAuth, currentUser } from './auth.js';
 import { corsHeaders } from './cors.js';
 import { handleAccounts } from './accounts.js';
 import { handleCar } from './car.js';
+import { handleBotAdmin } from './botadmin.js';
 import { handleApi } from './api.js';
 import { handleAdmin } from './admin.js';
 import { runWatches } from './watch.js';
@@ -508,6 +509,8 @@ async function dispatch(req, env, ctx) {
   if (p.startsWith('/cal/')) return handleCal(req, env, url);
   /* 桌布專區「每天換一張」：今天的卡面原圖（302）與 JSON，公開、只讀、快取到台北午夜（見 wallpaper.js） */
   if (p.startsWith('/wallpaper/')) return handleWallpaper(req, env, url);
+  /* 機器人管理（/me/account/botadm 頁）：登入、跨站、限流、稽核都在 botadmin.js 裡；必須排在 /api/* 之前 */
+  if (p.startsWith('/api/botadmin/')) return handleBotAdmin(req, env, url);
   /* 菜根機器人讀玩家授權過的 Haruki 存檔：橋接簽章，不看 cookie */
   if (p.startsWith('/api/bot/haruki/')) return handleHarukiBot(req, env, url);
   /* 每日客服排程：讀客服留言、回覆（只認 x-support-token 金鑰，不看 cookie），見 supportbot.js */

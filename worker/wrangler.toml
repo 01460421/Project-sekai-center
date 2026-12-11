@@ -101,6 +101,18 @@ MAIL_FROM = "SEKAI 資源中心 <noreply@project-sekai-center.com>"
 # 兩邊共用的簽章密鑰 CAIBOT_BRIDGE_SECRET 是機密,用 `wrangler secret put` 設,不要寫在這裡。
 CAIBOT_API_BASE = "https://bot.project-sekai-center.com"
 
+# 機器人管理（/api/botadmin/*，src/botadmin.js）：
+# - BOT_API_BASE：SEKAI 機器人 Worker 的網址（例 https://pjsk-bot.<帳號>.workers.dev）。空字串＝沒設；
+#   下面的 SEKAI_BOT service binding 有開就優先走 binding，這個可以留空。兩者都沒有 → 回 503 bot_not_configured。
+# - 簽章密鑰 BOT_ADMIN_SECRET（≥ 32 字，跟機器人 Worker 同一串）是機密：只能 `wrangler secret put BOT_ADMIN_SECRET`，
+#   不要寫在這裡，也不要放進後台「金鑰」（那會存在 D1）。
+# - BOT_OWNER_UIDS：選填，逗號分隔的站上使用者 id；有設時只有名單內的站台管理員算「機器人擁有者」。
+# - CAIBOT_OWNER："1" 才會對菜根送 own:1（擁有者 API 與 as= 代管）。菜根照 docs/caigen-admin-contract.md 更新、
+#   設好 CAIBOT_OWNER_UIDS 並通過驗收之前保持 "0"（送出的 ident 跟以前逐位元組相同）。
+BOT_API_BASE = ""
+BOT_OWNER_UIDS = ""
+CAIBOT_OWNER = "0"
+
 # 申請自動審核。
 # AI_REVIEW_MODEL 跟站內助手分開:這裡只是判斷一句話是不是廣告或亂填,
 # 不需要助手那種要查表、要交叉比對的能力,而它是每個申請者都會觸發一次的。
@@ -124,6 +136,12 @@ AI_CAP_AUTO = "20"
 #   AI_PLANS = '[{"id":"std","name":"標準包","points":200,"price":1000}]'
 CREDITS_BETA = "0"
 PAY_INSTRUCTIONS = ""
+
+# SEKAI 機器人 Worker 跟這個 Worker 在同一個 Cloudflare 帳號時，可以用 service binding 直接呼叫（不經公網，優先於 BOT_API_BASE）。
+# 確認機器人 Worker 的名稱是 pjsk-bot 之後再拿掉註解。
+# [[services]]
+# binding = "SEKAI_BOT"
+# service = "pjsk-bot"
 
 [observability]
 enabled = true
