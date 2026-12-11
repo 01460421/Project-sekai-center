@@ -4203,7 +4203,7 @@ export function carMembers() {
       carMine: myList.map(x => ({ t: x.c + ' · ' + dayShort(x.d) + ' ' + pad(x.a) + '-' + pad(x.b), v: x.v, no: x.no, d: x.d, h: String(x.a).padStart(2, '0') + ':00', op: x.past ? '.5' : '1' })),
       carNxtShow: !!nx, carNxtTxt: nx ? nx.c + ' · ' + dayShort(nx.d) + ' ' + pad(nx.a) + '-' + pad(nx.b) + ' · ' + nx.v : '', carNxtLive: !!nx && nx.live,
       carNxtNo: nx ? nx.no : '', carNxtD: nx ? nx.d : '', carNxtH: nx ? String(nx.a).padStart(2, '0') + ':00' : '',
-      carNotToday: !!day && (xd || day.date !== today), carOpenTip: open ? '停止' + curCar.name + '的報班' : '開放' + curCar.name + '的報班',   // 這顆只管目前這一車
+      carNotToday: !!day && (xd || day.date !== today), carOpenTip: open ? '停止「' + curCar.name + '」的報班' : '開放「' + curCar.name + '」的報班',   // 這顆只管目前這一車；車名放「」裡英日介面才翻得到（js/i18n.js 的句型只換「」與數字）
       carMineEmpty: !myList.length,
       carMineTxt: admin && !(st && st.me) ? '管理員畫面不列出自己的班，請看左邊的表格。' : '這幾天還沒有你的班。',
       carPal: palChips, carHasPal: palChips.length > 0,

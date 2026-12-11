@@ -8,6 +8,7 @@
 //   3. 按著一直不撥 → 判定窗結束後 Miss（窗還沒結束前不判；放開也不算撥）
 //   4. 判定窗打開時手指已經在動 → 不會在開窗那一刻判成 Miss
 //   6. A-B 練習（設定的 A-B 循環開著、設了 A／B）：從 A 點前的預備時間開始、只算 A～B 的音符、過 B 點出結算（不循環）、重來回到 A 點前
+//   7. 鍵盤：暫停選單裡焦點在按鈕上時空白鍵不攔（照瀏覽器按下那顆鈕），焦點不在按鈕上才是繼續；結算的「看自動演奏」離開遊玩時保留外殼（E.done 的 keep）
 //   5. 長押終點：在終點的判定窗內提早放開只會是 Perfect 或 Great（早 60ms＝Perfect、早 120ms＝Great），按到終點＝Perfect，比窗還早放開＝Miss
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -182,6 +183,20 @@ const WL = winsOf({ judgeLv: 'game' }, 'flick', false), WE = winsOf({ judgeLv: '
   ok('6d 過 B 點後出結算（不會一直循環）', b.finished && b.miss === 1 && b.left === 0 && b.log.length === 1, 'finished=' + b.finished + ' log=' + b.log.length);
   s.game.retry(); b = s.game.stats();
   ok('6e 重來回到 A 點前、統計歸零', !b.finished && Math.abs(s.E.st.now - .5) < 1e-9 && b.miss === 0 && b.total === 1, 'now=' + s.E.st.now + ' miss=' + b.miss);
+}
+
+/* 7. 鍵盤空白鍵與「看自動演奏」的外殼 */
+{
+  def('window', Object.assign(el(), { innerWidth: 1200, innerHeight: 600 }));   // 前面幾局沒有離開，鍵盤監聽還掛在舊的 window 上：換一個乾淨的，只留這一局的
+  const s = mk(), key = (k, onBtn) => { const e = { type: 'keydown', key: k, repeat: false, target: { closest: q => onBtn && /button/.test(q) ? {} : null }, preventDefault() { e.pd = true; }, stopImmediatePropagation() {} }; window.fire('keydown', e); return e; };
+  s.game.pause(); ok('7a 暫停後選單打開', s.game.stats().menu === true);
+  let e = key(' ', true); ok('7b 焦點在選單按鈕上按空白鍵：不攔（不 preventDefault、不繼續）', !e.pd && s.game.stats().menu === true, 'pd=' + !!e.pd + ' menu=' + s.game.stats().menu);
+  e = key(' ', false); ok('7c 焦點不在按鈕上按空白鍵 → 繼續', e.pd && s.game.stats().menu === false, 'menu=' + s.game.stats().menu);
+  e = key('Escape', true); ok('7d Esc 照樣暫停（就算焦點在按鈕上）', e.pd && s.game.stats().menu === true);
+  let args = null; s.E.done = (...a) => { args = a; }; s.game.exit(false, true);
+  ok('7e 結算按「看自動演奏」：exit(false, true) 把保留外殼的旗標交給 E.done', !!args && args[0] === false && args[1] === true, JSON.stringify(args));
+  const t = mk(); args = null; t.E.done = (...a) => { args = a; }; t.game.exit(true);
+  ok('7f 離開頁面（exit(true)）不保留外殼', !!args && !args[1], JSON.stringify(args));
 }
 
 console.log(fails ? '\n' + fails + ' 項失敗' : '\n全部通過');

@@ -367,7 +367,7 @@ export function mountChartSim(root, ctx) {
               '<button type="button" class="cs-ib cs-play" data-a="play" aria-label="播放" title="播放／暫停（空白鍵）">' + IC.play + '</button>' +
               '<button type="button" class="cs-ib" data-a="nextm" aria-label="下一小節" title="下一小節（.）">' + IC.next + '</button>' +
               '<span class="cs-time">0:00 / 0:00</span>' +
-              '<form class="cs-goto"><label><span>小節</span><input class="mk-in" type="number" inputmode="numeric" min="1" aria-label="跳到第幾小節"></label><button type="submit" class="cs-ib cs-go" aria-label="前往">GO</button></form>' +
+              '<form class="cs-goto"><label><span>小節</span><input class="mk-in" type="number" inputmode="numeric" min="1" placeholder="小節" aria-label="跳到第幾小節"></label><button type="submit" class="cs-ib cs-go" aria-label="前往">GO</button></form>' +
               '<select class="cs-rate mk-in" aria-label="播放速度">' + SPEEDS.map(v => '<option value="' + v + '">' + v + '×</option>').join('') + '</select>' +
               '<button type="button" class="cs-tb" data-a="A" title="設定 A 點（[）">A</button><button type="button" class="cs-tb" data-a="B" title="設定 B 點（]）">B</button>' +
               '<button type="button" class="cs-ib cs-tg" data-a="loop" aria-label="A-B 循環" title="A-B 循環（L）">' + IC.loop + '</button>' +
@@ -654,7 +654,7 @@ export function mountChartSim(root, ctx) {
     if (st.game && st.wa && S.rate === 1) {   // 遊玩（1 倍速）：音樂改用解碼好的 AudioBuffer 在 AudioContext 上播，時鐘跟打擊音同一個
       if (st.wa.buf === undefined) {   // 還在解碼：等它好了再開始（倒數通常已經蓋過這段時間）
         st.playing = false;
-        if (!st.waWait) { st.waWait = true; ctx.toast('準備音源中…'); st.wa.p.then(() => { if (st.waWait && st.game && !st.playing) { st.waWait = false; play(); } }); }
+        if (!st.waWait) { st.waWait = true; if (!shell) ctx.toast('準備音源中…');   /* 外殼裡網站的 toast 被藏起來：等待中的提示改由 js/csplay.js 在遊玩層裡顯示 */ st.wa.p.then(() => { if (st.waWait && st.game && !st.playing) { st.waWait = false; play(); } }); }
         updateCtl(); return;
       }
       if (st.wa.buf) { if (st.audio) try { st.audio.pause(); } catch (e) {} waStart(); resetSched(); updateCtl(); return; }
@@ -756,6 +756,8 @@ export function mountChartSim(root, ctx) {
 
   /* ---------- 版面 ---------- */
   function layout() {
+    /* 觀看全螢幕停著（暫停、逐小節、拖進度條）時控制列會一直顯示：畫面底部讓給控制列，判定線附近才看得到；播放中控制列會收起，用滿版（不跟著控制列每次喚醒重排） */
+    if (shell) shell.layer.style.setProperty('--csg-bh', shell.stop ? $('.cs-bar').offsetHeight + 'px' : '0px');
     const r = (shell ? cv : stage).getBoundingClientRect(), cw = Math.max(200, Math.round(r.width)), ch = Math.max(160, Math.round(cv.getBoundingClientRect().height || r.height));
     /* 遊玩時畫質上限 1.5（全螢幕 2× 太吃效能）；連續掉格時再往下降（st.dprCap，見 frame：遊玩最低 1、全螢幕觀看最低 1.5） */
     const game = !!(shell && shell.mode === 'game');
@@ -1170,10 +1172,12 @@ export function mountChartSim(root, ctx) {
       const mi = measureAt(now), bpm = D.T.bpmAt(Math.max(0, now)), hs = D.T.hsAt(D.main, now);
       const lines = [fmt(Math.max(0, now)) + ' / ' + fmt(D.last), 'BAR ' + (mi + 1) + ' / ' + D.measures.length, 'BPM ' + Math.round(bpm * 10) / 10 + (Object.keys(D.T.groups).length ? '  HS ×' + (Math.abs(hs) >= 100 ? '∞' : (Math.round(hs * 100) / 100)) : ''), (S.rate !== 1 ? S.rate + '×  ' : '') + (S.mirror ? 'MIRROR  ' : '') + (st.A != null || st.B != null ? 'A-B' + (S.loop ? ' LOOP' : '') : '')];
       c.font = '600 ' + Math.round(11.5 * u) + 'px ' + MONO; c.textAlign = 'right'; c.fillStyle = 'rgba(255,255,255,.82)';
-      const rx = W - 10 * u - G.sa.r, ty = 20 * u + G.sa.t, ly = G.game && S.score && S.auto ? Math.min(H, W * .5625) * .16 + G.sa.t : ty, iy = ty + (st.game ? 66 * u : 0); lines.forEach((t, i) => { if (t) (i ? tx : txn)(c, t, rx, iy + i * 16 * u); });   // 遊玩中右上角是暫停鈕：資訊往下排
+      const rx = W - 10 * u - G.sa.r, ty = 20 * u + G.sa.t, ly = G.game && S.score && S.auto ? Math.max(Math.min(H, W * .5625) * .16, Math.min(H, W * .5625) * 50 / 414 + 16 * u) + G.sa.t : ty, iy = ty + (st.game ? 66 * u : 0); lines.forEach((t, i) => { if (t) (i ? tx : txn)(c, t, rx, iy + i * 16 * u); });   // 遊玩中右上角是暫停鈕：資訊往下排；遊戲配置的曲名至少排在分數數字下面（全螢幕暫停時畫面變矮）
       c.textAlign = 'left'; c.font = '700 ' + Math.round(12.5 * u) + 'px ' + FONT; c.fillStyle = '#fff';
-      const room = S.score && S.auto && !G.game ? (W - Math.min(W * .5, 420 * u)) / 2 - 40 * u : W * .35; const tk = st.title + '|' + Math.round(room) + '|' + c.font; if (st.ttlK !== tk) { let ttl = st.title; while (ttl.length > 2 && c.measureText(ttl).width > room) ttl = ttl.slice(0, -2) + '…'; st.ttlK = tk; st.ttl = ttl; } tx(c, st.ttl, 10 * u + G.sa.l, ly);
-      c.font = '700 ' + Math.round(10.5 * u) + 'px ' + FONT; c.fillStyle = DIFF_COL[st.diff] || '#b9c2dd'; tx(c, (st.diff ? st.diff.toUpperCase() : 'CUSTOM') + (st.level ? ' ' + st.level : '') + '  ·  ' + D.total + ' NOTES', 10 * u + G.sa.l, ly + 16 * u);
+      /* 遊玩中左上角是 js/csplay.js 的評級框、分數與技能列：曲名與難度改靠右排在時間／BAR／BPM 下面 */
+      const gm = !!st.game, nx = gm ? rx : 10 * u + G.sa.l, ny = gm ? iy + 4 * 16 * u + 4 * u : ly; if (gm) c.textAlign = 'right';
+      const room = S.score && S.auto && !G.game ? (W - Math.min(W * .5, 420 * u)) / 2 - 40 * u : W * .35; const tk = st.title + '|' + Math.round(room) + '|' + c.font; if (st.ttlK !== tk) { let ttl = st.title; while (ttl.length > 2 && c.measureText(ttl).width > room) ttl = ttl.slice(0, -2) + '…'; st.ttlK = tk; st.ttl = ttl; } tx(c, st.ttl, nx, ny);
+      c.font = '700 ' + Math.round(10.5 * u) + 'px ' + FONT; c.fillStyle = DIFF_COL[st.diff] || '#b9c2dd'; tx(c, (st.diff ? st.diff.toUpperCase() : 'CUSTOM') + (st.level ? ' ' + st.level : '') + '  ·  ' + D.total + ' NOTES', nx, ny + 16 * u);
     }
     if (S.showFps) { c.font = '600 ' + Math.round(11 * u) + 'px ' + MONO; c.textAlign = 'left'; c.fillStyle = '#9ff6a0'; const dm = st.drawMs.length ? st.drawMs.reduce((a, b) => a + b, 0) / st.drawMs.length : 0; c.fillText(Math.round(st.fps) + ' FPS · ' + dm.toFixed(1) + ' ms · ' + W + '×' + H, 10 * u + G.sa.l, H - 10 * u - G.sa.b); }
   }
@@ -1211,9 +1215,10 @@ export function mountChartSim(root, ctx) {
     if (!drag.moved && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(e.clientY - drag.y)) { drag.moved = true; try { cv.setPointerCapture(e.pointerId); } catch (er) {} }
     if (drag.moved) seekTo(drag.now - dx / cv.getBoundingClientRect().width * 12);
   });
-  cv.addEventListener('pointerup', () => { if (drag && !drag.moved && !drag.idle && performance.now() - drag.t < 400) toggle(); drag = null; });
+  cv.addEventListener('pointerup', () => { if (drag && !drag.moved && !drag.idle && performance.now() - drag.t < 400) { st.tapT = performance.now(); toggle(); } drag = null; });
   cv.addEventListener('pointercancel', () => { drag = null; });
-  big.addEventListener('click', () => { stage.focus({ preventScroll: true }); toggle(); });
+  /* 觸控點畫面中央暫停：pointerup 暫停後大播放鈕馬上出現，同一下合成的 click 會打到它又播起來，所以剛點過畫面 0.5 秒內不理（鍵盤、真的點大播放鈕都從它自己開始，不受影響） */
+  big.addEventListener('click', () => { if (performance.now() - (st.tapT || 0) < 500) return; stage.focus({ preventScroll: true }); toggle(); });
 
   /* ---------- 控制列 ---------- */
   const actions = {
@@ -1235,6 +1240,7 @@ export function mountChartSim(root, ctx) {
     const gi = $('.cs-goto input'); if (st.D) gi.max = String(st.D.measures.length);
     msg.textContent = !st.D ? (st.loading || st.err || '選一首歌，或按「範例譜面」') : '';
     msg.hidden = !!st.D;
+    if (shell) { const stop = shell.mode !== 'game' && !st.playing; if (stop !== !!shell.stop) { shell.stop = stop; dirty.size = true; } }
     syncPractice();
   }
 
@@ -1287,26 +1293,33 @@ export function mountChartSim(root, ctx) {
   }
   function shellEnter(mode) {
     if (shell) {
-      shell.mode = mode; shell.layer.classList.toggle('csg-game', mode === 'game'); dirty.size = true;
+      const was = shell.mode; shell.mode = mode; shell.layer.classList.toggle('csg-game', mode === 'game'); dirty.size = true;
+      /* 結算的「看自動演奏」：沿用遊玩的外殼直接換成觀看（不先退出全螢幕再要求：兩個非同步動作會互相打架，晚到的退出會把新外殼收掉）；遊玩時鎖的橫向放開、控制列叫出來 */
+      if (was === 'game' && mode !== 'game') { try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {} barWake(); updateCtl(); }
       if (mode === 'game' && !shell.fs) reqFs();   // 遊玩中使用者自己退出全螢幕（Esc／返回）後按繼續、重來（js/csplay.js 在那個手勢裡叫 E.shell('game')）：再要求一次全螢幕與鎖橫向，不重複提示
       return shell.layer;
     }
+    const sx = window.scrollX, sy = window.scrollY;   // html.cs-gaming（overflow:hidden、height:100%）會把捲動位置歸零：先記下來，離開時捲回去
     const layer = mk('div', 'csg-layer' + (mode === 'game' ? ' csg-game' : ''));
     const probe = mk('div', 'csg-safe'); probe.setAttribute('aria-hidden', 'true'); layer.appendChild(probe);
     const ph = document.createComment('cs-stage'); stage.before(ph); layer.insertBefore(stage, probe);
     document.body.appendChild(layer); document.documentElement.classList.add('cs-gaming');
-    shell = { layer, probe, ph, mode, fs: false };
+    shell = { layer, probe, ph, mode, fs: false, sx, sy, rq: performance.now() };
     reqFs(1);
     layer.addEventListener('pointermove', barWake); layer.addEventListener('pointerdown', barWake);
-    stage.focus({ preventScroll: true }); barWake(); dirty.size = true;
+    stage.focus({ preventScroll: true }); barWake(); updateCtl(); dirty.size = true;
     return layer;
   }
   function shellExit() {
-    if (!shell) return; const sh = shell; shell = null;
+    if (!shell) return; const sh = shell, wasFs = fsEl() === sh.layer; shell = null;
     clearTimeout(st.barT);
     try { if (fsEl() === sh.layer) { const x = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (x && x.catch) x.catch(() => {}); } } catch (e) {}
     try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
     sh.ph.replaceWith(stage); sh.layer.remove(); document.documentElement.classList.remove('cs-gaming');
+    if (!st.disposed) {   // 捲回進外殼前的位置、焦點還給畫面（鍵盤可以直接按空白鍵再來）；真的全螢幕退出有過場，下一格再捲一次
+      const back = () => { try { window.scrollTo({ left: sh.sx, top: sh.sy, behavior: 'instant' }); } catch (e) { window.scrollTo(sh.sx, sh.sy); } };
+      back(); requestAnimationFrame(back); if (wasFs) document.addEventListener('fullscreenchange', back, { once: true }); stage.focus({ preventScroll: true });
+    }
     if (st.autoBack) { st.autoBack = false; if (st.playing) pause(); S.auto = false; resetSched(); saveSoon(); syncPanel(); }
     st.dprCap = 0; dirty.size = true; updateCtl();
   }
@@ -1322,7 +1335,11 @@ export function mountChartSim(root, ctx) {
     st.cvRect = null; clearTimeout(st.fsT1); clearTimeout(st.fsT2);
     st.fsT1 = setTimeout(() => { st.cvRect = null; dirty.size = true; }, 350);
     st.fsT2 = setTimeout(() => { st.cvRect = null; dirty.size = true; }, 900);
-    if (shell && shell.fs && fsEl() !== shell.layer) { shell.fs = false; if (st.game) st.game.pause(); else shellExit(); }
+    if (shell && shell.fs && fsEl() !== shell.layer) {
+      shell.fs = false;
+      if (!fsEl() && performance.now() - shell.rq < 500) return;   // 保險：剛建好外殼時才到的「離開全螢幕」是前一個外殼的退出（不是使用者按的），不拿來收新外殼，當成仿全螢幕繼續
+      if (st.game) st.game.pause(); else shellExit();
+    }
   };
   document.addEventListener('fullscreenchange', onFs); document.addEventListener('webkitfullscreenchange', onFs);
   window.addEventListener('orientationchange', onFs);
@@ -1333,7 +1350,7 @@ export function mountChartSim(root, ctx) {
 
   /* ---------- 遊玩模式（js/csplay.js，關掉 AUTO 時預先載） ---------- */
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=35b99035c5', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=4c1247ea68', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
     lanesAt, hitFx, rr: rrect, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
@@ -1347,12 +1364,12 @@ export function mountChartSim(root, ctx) {
     prewarm: () => { const ac = ensureAC(); if (!ac) return; sounds(); const P = st.gpool || (st.gpool = {}); for (const k of ['tap', 'crit', 'flick', 'tick']) for (const v of [1, .55]) if (!P[k + v]) { const g = P[k + v] = ac.createGain(); g.gain.value = v; g.connect(st.hitGain); } },
     rect: () => st.cvRect && st.cvRect.width ? st.cvRect : (st.cvRect = cv.getBoundingClientRect()),
     refreshRect: () => { const r = cv.getBoundingClientRect(); if (r.width) st.cvRect = r; },
-    setOffset: v => { set('offset', clamp(Math.round(v), -400, 800)); syncPanel(); ctx.toast(F('延遲校正設為 {0} ms', S.offset)); },
+    setOffset: v => { set('offset', clamp(Math.round(v), -400, 800)); syncPanel(); if (!shell) ctx.toast(F('延遲校正設為 {0} ms', S.offset)); },   // 外殼裡 toast 看不到；暫停選單那一列、結算的「已套用」已經顯示新值
     audioMode: () => audioMode(),
     outLat: () => outLat(),
     rawPlay: () => { if (st.game) play(); }, rawPause: () => { st.waWait = false; if (st.playing) { st.playing = false; waStop(); if (st.audio) try { st.audio.pause(); } catch (e) {} updateCtl(); } },
     shell: mode => shellEnter(mode), shellExit,
-    done: () => { st.game = null; st.dprCap = 0; waFree(); shellExit(); resetSched(); updateCtl(); },
+    done: (silent, keep) => { st.game = null; st.dprCap = 0; waFree(); if (!keep) shellExit(); resetSched(); updateCtl(); },   // keep：結算按「看自動演奏」，外殼留著給 replay 直接換成觀看
     /* 結算的「看自動演奏」（E.replay）＝看一次自動演奏，不是重播玩家自己的輸入：AUTO 只是暫時打開（不存），離開觀看畫面時關回去，下次按播放還是遊玩；中途自己切了 AUTO 就照使用者的 */
     replay: () => { S.auto = st.autoBack = true; resetSched(); syncPanel(); updateCtl(); seekTo(startTime()); shellEnter('watch'); play(); },
     setSpeed: v => { set('speed', clamp(Math.round(v * 10) / 10, 1, 12)); syncPanel(); },   // 暫停選單的速度鈕。速度每格現算（leadTime），不必重排版面；判定照譜面時間，不受影響

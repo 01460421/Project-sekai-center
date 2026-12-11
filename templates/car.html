@@ -459,7 +459,6 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
                 <select aria-label="日期" value="{{ carAD }}" onChange="{{ onField }}" data-k="carAD" sc-options="{{ carADateOpts }}" style="flex:1 1 130px;min-width:0;padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:13px;min-height:40px;outline:none;font-family:inherit"></select>
                 <input class="car-in" placeholder="時段 20-22" aria-label="時段" value="{{ carAR }}" onInput="{{ onField }}" onKeyDown="{{ onCarARKey }}" data-act="self" enterkeyhint="go" data-k="carAR" autocomplete="off" style="flex:1 1 90px;width:auto;min-width:0;min-height:40px">
               </div>
-              <sc-if value="{{ carARPrev }}"><div style="font-size:12px;font-weight:700;color:var(--accent-deep);margin:-2px 0 8px">{{ carARPrev }}</div></sc-if>
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
                 <div class="car-seg" role="radiogroup" aria-label="身分">
                   <sc-for list="{{ carASignRoles }}" as="o"><button type="button" role="radio" aria-checked="{{ o.sel }}" onClick="{{ onCarASignRole }}" data-v="{{ o.v }}" style="padding:5px 12px;font-size:13px;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }}">{{ o.n }}</button></sc-for>
@@ -582,7 +581,6 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
                 </div>
                 <div style="font-size:12px;color:var(--text-3);line-height:1.75;margin-top:9px">清空只移除人員（座位、報班、候補），開班狀態保留；鎖定後成員不能再自己報班。</div>
               </sc-if>
-              <sc-if value="{{ carARPrevT }}"><div style="font-size:12px;font-weight:700;color:var(--accent-deep);margin-top:8px">{{ carARPrevT }}</div></sc-if>
               <sc-if value="{{ carAMsg }}"><div class="car-msg" data-bad="{{ carAMsgBad }}">{{ carAMsg }}</div></sc-if>
             </div>
           </sc-if>

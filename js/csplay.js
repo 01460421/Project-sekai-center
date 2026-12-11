@@ -73,7 +73,7 @@ const IC_PAUSE = svg('<path d="M7 5h4v14H7zm6 0h4v14h-4z"/>');
      第 6 段固定是隊長，1–5 段照設定「隊長優先依序」或「隨機」。判定強化：發動中 Great／Good 算 Perfect。回復：發動時回血。
    ・血量 1000（近似）：Miss −40（中繼、Trace −10）、Bad −20；歸零就失敗（可開不死模式）。 */
 const JCOEF = { perfect: 1, great: .9, good: .5, bad: .25, miss: 0 };
-const SKDUR = 5, HP0 = 1000;
+const SKDUR = 5, HP0 = 1000, PZ = 40;   // PZ：暫停鈕的最小尺寸（CSS px），跟 templates/chartsim.html 的 --pz 下限一致
 const noteW = it => { const c = it.c; if (it.k === 'hid') return .1; if (it.k === 'tick' || it.k === 'trace') return c ? .2 : .1; if (it.k === 'flick') return c ? 3 : 1; return c ? 2 : 1; };
 const comboRate = n => 1 + Math.min(10, Math.floor(n / 100)) * .01;
 const SKN = { score: '加分', judge: '判定強化', heal: '回復' };
@@ -162,7 +162,7 @@ export function showResult(E, R, act) {
     '<div class="csr-sec">技能發動紀錄</div><ol class="csr-log">' + log + '</ol>' +
     (R.cal && R.cal.sug != null && R.cal.sug !== R.cal.cur ? '<div class="csr-cal">' + F('建議延遲校正 {0} ms（目前 {1}，本局按鍵的中位數偏{2} {3} ms）', (R.cal.sug > 0 ? '+' : '') + R.cal.sug, R.cal.cur, R.cal.bias > 0 ? '晚' : '早', Math.abs(R.cal.bias).toFixed(1)) + (R.cal.audio ? '' : '<small>' + '沒有音源時延遲校正不影響判定（只影響有音樂時的對齊）' + '</small>') + ' <button type="button" data-r="cal" data-v="' + R.cal.sug + '">' + '套用' + '</button></div>' : '') +
     '<p class="csr-note">評級：官方各等級的分數線本站拿不到，改用「這隊全 Perfect 理論分」的比例（S 90%、A 75%、B 60%、C 45%，近似）。</p><p class="csr-note">' + DISC + '</p></div></div>' +
-    '<div class="csr-btns"><button type="button" class="p" data-r="retry">重來</button><button type="button" data-r="replay">看自動演奏</button><button type="button" data-r="img">存成圖片</button><button type="button" data-r="exit">離開</button></div></div>';
+    '<div class="csr-btns"><button type="button" class="p" data-r="retry">' + (R.auto ? '再看一次' : '重來') + '</button>' + (R.auto ? '' : '<button type="button" data-r="replay">看自動演奏</button>') + '<button type="button" data-r="img">存成圖片</button><button type="button" data-r="exit">離開</button></div></div>';
   box.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-r]'); if (!b) return; const a = b.dataset.r; if (a === 'img') saveImg(E, R); else if (a === 'cal') { if (act.applyOffset) act.applyOffset(+b.dataset.v); b.disabled = true; b.textContent = '已套用'; } else { box.remove(); if (act[a]) act[a](); } });
   E.stage.appendChild(box); try { box.querySelector('[data-r="retry"]').focus({ preventScroll: true }); } catch (e) {}
   return box;
@@ -225,7 +225,7 @@ export function createGame(E) {
   const lat = { down: [], proc: [], paint: [] }, pendPaint = [];   // 量測：事件→處理、處理耗時、事件→畫面
   let layer = null, uiEl = null, items = [], idx = 0, stats = null, t0 = 0, tS = 0, tB = Infinity, lastT = 0, finished = false, menu = null, res = null, lock = null, off = [];
   const ptrs = new Map();
-  let jfx = null, tipUntil = 0;
+  let jfx = null, tipUntil = 0, waitEl = null;
   const HUDC = { k: '' }, cfx = { t: 0, ring: 0, breakT: 0, breakN: 0, st: 'n' };
   let rmq = null; try { rmq = matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) {}
   const rm = () => !!(rmq && rmq.matches);   // MediaQueryList 建一次，每格只讀 .matches
@@ -581,6 +581,8 @@ export function createGame(E) {
   const acc = () => { const n = GRADES.reduce((a, g) => a + stats[g], 0); return n ? GRADES.reduce((a, g) => a + stats[g] * WEIGHT[g], 0) / n * 100 : 100; };
   function draw(c, pn) {
     const G = E.G, dpr = E.dpr(); if (!G || !stats) return;
+    /* 倒數完音源還在解碼（js/chartsim.js 的 play：st.waWait）：畫面停住時在遊玩層顯示「準備音源中…」，不然慢網路像當掉 */
+    const wt = !!(waitEl && !st.playing && !cd && st.waWait && !menuShown()); if (waitEl && waitEl.hidden === wt) waitEl.hidden = !wt;
     const now0 = performance.now(); while (pendPaint.length) { lat.paint.push(now0 - pendPaint.shift()); if (lat.paint.length > 400) lat.paint.shift(); }
     const top = zoneTop(), lu = G.lu, full = S().touchMap !== 'lane', W0 = E.W(), ex = edge() * E.W() / (E.rect().width || 1);
     if (S().touchFb || pn < tipUntil) {
@@ -663,22 +665,24 @@ export function createGame(E) {
     const sa = G.sa || {}, now = st.now, k = Math.min(E.H(), W * .5625) / 414, L = sa.l || 0, T = sa.t || 0, R = W - (sa.r || 0), bg = 'rgba(128,134,178,.55)';
     const P = (x, y, w, h, col, r) => { E.rr(c, L + x * k, T + y * k, w * k, h * k, (r || h / 2) * k); c.fillStyle = col; c.fill(); }, fnt = (w, px, f, min) => c.font = w + ' ' + Math.round(Math.max(px * k, min || 0)) + 'px ' + (f || 'Archivo,system-ui,sans-serif'), big = px => px * k >= 5 * dpr, MONO = '"JetBrains Mono",ui-monospace,monospace', af = Math.max(9 * k, 10 * dpr);
     const sf = theo && theo.score ? Math.min(1, sc.score / theo.score) : 0, rk = RANKS.find(x => sf >= x[0])[1];
+    const qd = k * 414, sh = Math.max(0, Math.max(PZ * dpr, qd * .075) + qd * .041 + 4 * dpr - 44 * k), Rr = R - sh;   // 見下面右上 LIFE 的說明
     if (HUDC.sv !== sc.score) { HUDC.dv = sc.score - (HUDC.sv || 0); HUDC.dt = pn; HUDC.sv = sc.score; HUDC.st = String(Math.round(sc.score)).padStart(8, '0'); }
     P(16, 0, 40, 54, bg, 3); P(56, 15, 215, 20, bg); P(62, 7, 45, 12, bg); P(63, 21, 203, 9, 'rgba(0,0,0,.5)');
     if (HUDC.sk !== L + '|' + k) { HUDC.sk = L + '|' + k; HUDC.sg = c.createLinearGradient(L + 63 * k, 0, L + 266 * k, 0); HUDC.sg.addColorStop(0, '#6fe0ff'); HUDC.sg.addColorStop(1, '#ffd84a'); }
     if (sf > 0) P(63, 21, Math.max(9, 203 * sf), 9, HUDC.sg);
     c.textAlign = 'center'; fnt(900, 40); c.fillStyle = RCOL[rk]; E.tx(c, rk, L + 36 * k, T + 37 * k); if (big(6)) { fnt(800, 6); c.fillStyle = 'rgba(255,255,255,.7)'; E.tx(c, 'RANK', L + 36 * k, T + 49 * k); }
     fnt(800, 7); RANKS.slice(0, 4).forEach(([f, r]) => { const x = L + (63 + 203 * f) * k; c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(x - .75 * k, T + 10 * k, 1.5 * k, 20 * k); c.beginPath(); c.arc(x, T + 7 * k, 5.5 * k, 0, 7); c.fillStyle = sf >= f ? RCOL[r] : '#3a4262'; c.fill(); if (big(7)) { c.fillStyle = sf >= f ? '#141a33' : '#fff'; E.tx(c, r, x, T + 9.5 * k); } });
-    c.textAlign = 'left'; fnt(800, 8); c.fillStyle = '#fff'; if (big(8)) { E.tx(c, 'SCORE', L + 66 * k, T + 16.5 * k); E.tx(c, 'LIFE', R - 153 * k, T + 16.5 * k); }
+    c.textAlign = 'left'; fnt(800, 8); c.fillStyle = '#fff'; if (big(8)) { E.tx(c, 'SCORE', L + 66 * k, T + 16.5 * k); E.tx(c, 'LIFE', R - sh - 153 * k, T + 16.5 * k); }
     const fit = (205 * k - 4.4 * af) / 4.8, dy = fit < Math.max(20 * k, 10 * dpr) ? af * 1.2 : 0;   // fit：8 位數分數（寬 4.8 字級）跟「100.00%」（4.2 × af）排同一行時分數最大的字級；dy：排不下，準確率往下一行
     fnt(800, 20, MONO, Math.min(14 * dpr, dy ? 205 * k / 4.8 : fit)); E.txn(c, HUDC.st, L + 66 * k, T + 50 * k);
     if (HUDC.dv > 0 && pn - HUDC.dt < 700 && k >= .9 * dpr) { fnt(800, 11); E.txn(c, '+' + Math.round(HUDC.dv), L + 175 * k, T + 51 * k); }
     c.textAlign = 'right'; fnt(700, 9, MONO, 10 * dpr); c.fillStyle = 'rgba(255,255,255,.7)'; E.txn(c, acc().toFixed(2) + '%', L + 271 * k, T + 50 * k + dy);
-    const f = Math.min(1, hp / HP0), hc = f > .3 ? '#5be38b' : '#ff5a7a', Lx = R - L;   // 右上：用 R 換算（P 的 x 以左邊為準，所以減掉 L）
+    /* 右上：用 R 換算（P 的 x 以左邊為準，所以減掉 L）。暫停鈕有 PZ 的最小尺寸（CSS --pz），HUD 照比例縮小時按鈕比 44k 寬：整塊 LIFE 往左讓出差額 */
+    const f = Math.min(1, hp / HP0), hc = f > .3 ? '#5be38b' : '#ff5a7a', Lx = Rr - L;
     P(Lx / k - 177, 15, 133, 21, bg); P(Lx / k - 157, 7, 32, 12, bg); P(Lx / k - 157, 22, 101, 6.5, 'rgba(0,0,0,.5)');
     if (f > 0) P(Lx / k - 157, 22, Math.max(6.5, 101 * f), 6.5, hc); if (hp > HP0) P(Lx / k - 157, 22, 101 * Math.min(1, (hp - HP0) / HP0), 6.5, '#9ff6ff');
-    { const x = R - 164.5 * k, y = T + 25.5 * k, r = 5.5 * k; c.beginPath(); c.moveTo(x, y + r); c.bezierCurveTo(x - 1.7 * r, y - .2 * r, x - .8 * r, y - 1.4 * r, x, y - .5 * r); c.bezierCurveTo(x + .8 * r, y - 1.4 * r, x + 1.7 * r, y - .2 * r, x, y + r); c.fillStyle = hc; c.fill(); }
-    c.fillStyle = '#fff'; fnt(800, 13, 0, 10 * dpr); E.txn(c, Math.max(0, Math.round(hp)) + (S().noDie ? ' · 不死' : ''), R - 57 * k, T + 19 * k);
+    { const x = Rr - 164.5 * k, y = T + 25.5 * k, r = 5.5 * k; c.beginPath(); c.moveTo(x, y + r); c.bezierCurveTo(x - 1.7 * r, y - .2 * r, x - .8 * r, y - 1.4 * r, x, y - .5 * r); c.bezierCurveTo(x + .8 * r, y - 1.4 * r, x + 1.7 * r, y - .2 * r, x, y + r); c.fillStyle = hc; c.fill(); }
+    c.fillStyle = '#fff'; fnt(800, 13, 0, 10 * dpr); E.txn(c, Math.max(0, Math.round(hp)) + (S().noDie ? ' · 不死' : ''), Rr - 57 * k, T + 19 * k);
     const cur = sc.skillAt(now);
     if (cur && cur.fired && S().skillFx) {
       const left = Math.max(0, cur.t1 - now), x0 = L + 16 * k, y0 = T + 54 * k + 18 * dpr + dy;
@@ -785,6 +789,8 @@ export function createGame(E) {
   const keyDown = new Set(), KC = { BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/' };
   function onKey(e) {
     if (!layer) return;
+    /* 暫停選單、結算卡上焦點在按鈕時，空白鍵照瀏覽器原本的行為按下那顆鈕（不然「離開」按空白鍵會變成繼續）；焦點不在按鈕上才當成暫停／繼續 */
+    if (e.key !== 'Escape' && menuShown() && e.target && e.target.closest && e.target.closest('.csg-menu button,.csr button')) return;
     if (e.key === 'Escape' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); e.stopImmediatePropagation(); if (e.type === 'keydown' && !e.repeat) { if (finished) return; if (menuShown()) resume(); else pause(); } return; }
     if (e.type === 'keydown' && (e.metaKey || (e.ctrlKey && !e.altKey))) return;   // Ctrl／⌘ 組合鍵（重新整理等）不攔也不當成打擊；AltGr（Ctrl＋Alt，歐洲鍵盤打 [ ] 要用）照收。keyup 一律處理，不然鍵會卡住
     const keys = S().keys || '', k = String(e.key).toLowerCase(); let i = k.length === 1 ? keys.indexOf(k) : -1;
@@ -822,8 +828,8 @@ export function createGame(E) {
     layer.setAttribute('role', 'application'); layer.setAttribute('aria-label', '遊玩中（長按右上角暫停鈕 0.5 秒或兩指同時點來暫停）');
     const ui = document.createElement('div'); ui.className = 'csg-ui';
     ui.innerHTML = '<button type="button" class="csg-pause" aria-label="暫停（長按 0.5 秒或兩指同時點）">' + IC_PAUSE + '</button><div class="csg-tip">長按暫停</div>' +
-      '<div class="csg-menu" hidden></div>';
-    layer.appendChild(ui); uiEl = ui;
+      '<div class="csg-menu" hidden></div><div class="csg-wait" role="status" hidden>準備音源中…</div>';
+    layer.appendChild(ui); uiEl = ui; waitEl = ui.querySelector('.csg-wait');
     menu = ui.querySelector('.csg-menu');
     /* 暫停選單直接調速度、延遲校正（不必離開遊玩、丟掉這一局去開設定面板）；樣式在 templates/chartsim.html 的 .csg-adj／.csg-bias。
        速度只影響畫面上音符落下的時間（引擎每格現算），判定照譜面時間，所以暫停中改了、繼續後不會對不上 */
@@ -894,7 +900,7 @@ export function createGame(E) {
     const first = items.find(i => i.t >= t0 - 1e-6);
     const cal = calib();
     resEl = showResult(E, { auto: false, title: st.title || '', diff: diffLabel(E), score: sc.score, theo: theo.score, rank: rankOf(sc.score, theo.score), stats, acc: acc(), curve: sc.curve, theoCurve: theo.curve, plan,
-      dts, power: team.power, team, t0: first ? first.t : t0, t1: Math.min(tB, E.D.last), failed, cal }, { retry, exit, replay: () => { exit(); E.replay(); }, applyOffset: v => E.setOffset(v) });
+      dts, power: team.power, team, t0: first ? first.t : t0, t1: Math.min(tB, E.D.last), failed, cal }, { retry, exit, replay: () => { exit(false, true); E.replay(); }, applyOffset: v => E.setOffset(v) });
   }
   /* 自動校準：本局所有按鍵的偏差（Perfect～Bad，加上窗外 ±300ms 內沒吃到的按鍵；正＝按得晚）取中位數 → 建議延遲校正 ＝ 目前值 ＋ 中位數。
      倍速不是 1 時不給建議：延遲校正是扣在譜面時間上的，量到的實際毫秒要乘倍速才對，而且在那個倍速對的值回到 1 倍又不對 */
@@ -903,17 +909,17 @@ export function createGame(E) {
     const o = offs.slice().sort((x, y) => x - y), m2 = o.length ? (o[(o.length - 1) >> 1] + o[o.length >> 1]) / 2 : 0, cur = S().offset;
     return { n, mean, sd, pg: o.length, bias: m2, cur, sug: rate() === 1 && o.length >= 8 && Math.abs(m2) >= 3 ? Math.max(-400, Math.min(800, Math.round(cur + m2))) : null, audio: E.audioMode() };
   }
-  function exit(silent) {
+  function exit(silent, keep) {   // keep：外殼留著（結算的「看自動演奏」直接換成觀看，不退出全螢幕）
     if (!layer) return; stopCd();
     if (st.playing) E.rawPause();
     off.forEach(f => f()); off = [];
     if (lock) lock.release().catch(() => {}); lock = null;
     if (resEl) { resEl.remove(); resEl = null; }
-    uiEl.remove(); layer.removeAttribute('role'); layer.removeAttribute('aria-label'); layer = null; menu = uiEl = null;
+    uiEl.remove(); layer.removeAttribute('role'); layer.removeAttribute('aria-label'); layer = null; menu = uiEl = waitEl = null;
     for (const n of E.D ? E.D.notes : []) n.j = false;
     for (const sl of E.D ? E.D.slides : []) sl._hd = null;
     ptrs.clear(); gone = []; keyDown.clear();
-    E.done(silent);
+    E.done(silent, keep);
   }
   const q = (a, f) => { if (!a.length) return 0; const b = a.slice().sort((x, y) => x - y); return +b[Math.min(b.length - 1, Math.floor(b.length * f))].toFixed(2); };
   const latSum = () => ({ n: lat.down.length, downMed: q(lat.down, .5), downP95: q(lat.down, .95), procMed: q(lat.proc, .5), procMax: q(lat.proc, 1), paintMed: q(lat.paint, .5), paintP95: q(lat.paint, .95) });

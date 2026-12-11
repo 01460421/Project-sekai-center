@@ -26,7 +26,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <!-- defer：不擋解析，開機（DOMContentLoaded）前一定跑完 -->
 <script src="./data/stamps.js" defer></script>
-<link rel="preload" href="./js/app.min.js?v=1a3d96200f" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=242b745767" as="fetch" crossorigin>
 <!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
 <link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
 <link rel="preload" href="/vendor/react-dom.production.min.js?v=35f4f974f4" as="script">
@@ -2449,12 +2449,12 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 私車排班 ========== -->
   <sc-if value="{{ isCar }}">
-    <sc-tpl src="templates/car.html?v=eaf8cafc31"></sc-tpl>
+    <sc-tpl src="templates/car.html?v=714961d547"></sc-tpl>
   </sc-if>
 
   <!-- 菜根機器人：介紹與指令清單圖 -->
   <sc-if value="{{ isBot }}">
-    <sc-tpl src="templates/bot.html?v=dd1ba92908"></sc-tpl>
+    <sc-tpl src="templates/bot.html?v=abdf640c83"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isAccount }}">
@@ -2632,7 +2632,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   <sc-if value="{{ isChart }}">
     <sc-tpl src="templates/chart.html?v=675a6383ab"></sc-tpl>
   </sc-if>
-  <sc-if value="{{ isChartSim }}"><sc-tpl src="templates/chartsim.html?v=c33cb9bd88"></sc-tpl></sc-if>
+  <sc-if value="{{ isChartSim }}"><sc-tpl src="templates/chartsim.html?v=25425f11eb"></sc-tpl></sc-if>
 
   <!-- ========== 分析中心 ========== -->
   <sc-if value="{{ isAnalysis }}">
@@ -2734,7 +2734,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <sc-if value="{{ detailOpen }}"><sc-tpl src="templates/m-detail.html?v=762f0da6d4"></sc-tpl></sc-if>
 
 <!-- ========== 私車排班：座位／標記彈出框（桌機貼在點擊處，手機變底部抽屜） ========== -->
-<sc-if value="{{ carPopShow }}"><sc-tpl src="templates/m-carpop.html?v=ddf5d2cae9"></sc-tpl></sc-if>
+<sc-if value="{{ carPopShow }}"><sc-tpl src="templates/m-carpop.html?v=35c0e75d24"></sc-tpl></sc-if>
 
 <!-- ========== 私車排班：標籤盤管理（僅管理員） ========== -->
 <sc-if value="{{ carTagMgrShow }}"><sc-tpl src="templates/m-cartag.html?v=4399946fa7"></sc-tpl></sc-if>
@@ -2783,7 +2783,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <sc-if value="{{ cmdkOpen }}"><sc-tpl src="templates/m-cmdk.html?v=8a03909655"></sc-tpl></sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=1a3d96200f"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=242b745767"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

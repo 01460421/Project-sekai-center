@@ -104,21 +104,52 @@ html,body{width:100%;height:100%;overflow:hidden;background:#05060f;font-family:
 
 #song{font-size:13px;font-weight:600;opacity:.7;flex:none;max-width:28vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:640px){#song{max-width:100%;order:-2;flex-basis:100%;font-size:12px}}
+
+/* ── 2026/12 播放器修正 ──
+   回資源中心的連結要壓在開場／結尾的遮罩上面（以前被遮罩蓋住，點了反而開始播放、結尾點了沒反應）；遮罩開著時一定看得到 */
+.pl-home{z-index:31}
+#wrap:has(.pl-ov:not([hidden])) .pl-home{opacity:1}
+/* 章節鈕：暫停時（#wrap.paused，手機點畫面暫停也算）或鍵盤 Tab 進控制列時都要出現，不能只靠滑鼠停在控制列上 */
+.pl-ctl:focus-within #chs{display:flex}
+/* 字幕鏡像：控制列蓋到畫面裡的字幕時（手機橫放、16:9 全螢幕），改在控制列上方用一般文字顯示 */
+#capx{position:absolute;left:50%;bottom:calc(var(--ctlh,108px) + 4px);transform:translateX(-50%);max-width:calc(100% - 32px);padding:6px 16px;border-radius:999px;background:rgba(0,0,0,.74);font-size:15px;font-weight:600;line-height:1.5;text-align:center;z-index:19;pointer-events:none;display:none}
+#wrap.lift.ctl #capx:not(:empty){display:block}
+#wrap.lift.ctl #stage .cap{visibility:hidden}
+#stage .tag{left:calc(96px + var(--tagx,0px))}
+/* 手機直放：畫面只剩一條 390×219，字幕小到看不清；章節與字幕改在畫面下方用 15–16px 的一般文字顯示 */
+.pl-pc{position:absolute;left:16px;right:16px;top:calc(50% + var(--sth,0px) / 2 + 16px);text-align:center;display:none;pointer-events:none}
+#wrap.port .pl-pc{display:block}
+#pcCh{font-size:13px;font-weight:700;opacity:.6}
+#pcCap{font-size:16px;font-weight:600;line-height:1.6;margin-top:6px;min-height:3.2em}
+.pl-pc-rot{font-size:13px;opacity:.55;font-weight:600;margin-top:10px}
+.sr{position:absolute!important;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.pl-ov h1,.pl-ov h2{font-size:clamp(24px,4.2vw,44px)}
+a.pl-btn{color:#fff;text-decoration:none}
+.pl-btn.go{background:#fff!important;color:#0c0f22!important}
+.pl-rm{display:none}
+@media (prefers-reduced-motion:reduce){.pl-rm{display:block}}
 </style>
 </head>
 <body>
-<div id="wrap" class="ctl">
-<div id="stage"></div>
+<main id="wrap" class="ctl">
+<div id="stage" role="img" aria-label="菜根機器人功能展示動畫：Discord 報班、班表圖片、網頁管理、Google 試算表同步、共跑、自動提醒與簽到。字幕會在播放時念出來。"></div>
+<div id="capx" aria-hidden="true"></div>
+<div class="pl-pc" aria-hidden="true"><div id="pcCh"></div><div id="pcCap"></div><div class="pl-pc-rot">手機橫放看比較大</div></div>
+<div id="capsr" class="sr" aria-live="polite"></div>
 <a class="pl-home" href="./app.html">← 資源中心</a>
 <div class="pl-ov" id="start">
   <button class="big" id="bigPlay" aria-label="播放"><svg viewBox="0 0 24 24" width="46" height="46"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg></button>
-  <div class="pl-t">菜根機器人 · 功能展示</div>
+  <h1 class="pl-t">菜根機器人 · 功能展示</h1>
   <div class="pl-s" id="startHint">約 1 分半 · 隨機播一首世界計畫箱曲（右下角可關）</div>
   <button class="pl-btn" id="shStart">分享這支展示</button>
   <div class="pl-rot">手機橫放看比較大</div>
+  <div class="pl-s pl-rm">系統設定了減少動態：這是一段動畫，可以隨時暫停，或用控制列的章節跳著看</div>
 </div>
 <div class="pl-ov" id="end" hidden>
-  <div class="pl-t">一份班表 · 三處同步</div>
+  <h2 class="pl-t">一份班表 · 三處同步</h2>
+  <div class="pl-s">Discord、QQ 群、網頁三邊都能報班，看到的是同一張班表</div>
+  <!-- 看完之後的去處：私車排班（控制台）與機器人介紹頁（怎麼讓自己的車隊也用）；以前只有再看一次和分享 -->
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><a class="pl-btn go" href="./app.html?page=car">開啟私車排班</a><a class="pl-btn" href="./app.html?page=bot">機器人介紹・讓車隊也用</a></div>
   <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="pl-btn" id="replay">再看一次</button><button class="pl-btn" id="shEnd">分享</button></div>
 </div>
 <div class="pl-ctl" id="ctl">
@@ -135,7 +166,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#05060f;font-family:
   </div>
 </div>
 <div id="toast" role="status"></div>
-</div>
+</main>
 <script>
 const ICP = {
   play: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>',
@@ -188,7 +219,7 @@ const cap = el('div', '', $s, '', 'cap');
 const SCN = [[5.5, 17.5, '01', 'Discord 報班', '打一行指令，機器人自動排位', '#64d2ff'], [17.5, 29.5, '02', '班表圖片渲染', '經典美圖 · 清單風 · 隱藏模式', '#5e5ce6'], [29.5, 41.5, '03', '網頁管理', '拖拉排位、車隊佔位、班表規則', '#ffd60a'],
   [41.5, 55.5, '04', 'Google 試算表同步', '雙向同步 · 每天一頁', '#30d158'], [55.5, 68.5, '05', '共跑', '一行開招募，時間到自動簽到', '#0a84ff'], [68.5, 79.5, '06', '自動提醒與簽到', '只提醒真的上車的人', '#ff375f']];
 const CAPS = [[0.6, 5, '私車排班，一份班表三處同步'],
-  [6.2, 11.5, '在 Discord 打 /報班，機器人自動排進座位'], [11.5, 17.2, '看板即時更新：誰坐哪格、平均倍率一眼看清'],
+  [6.2, 11.5, '在 Discord 打 /班表 報班，機器人自動排進座位'], [11.5, 17.2, '看板即時更新：誰坐哪格、平均倍率一眼看清'],
   [18.0, 23.4, '/班表 查看：機器人當場畫出班表圖'], [23.4, 29.2, '經典美圖、清單風、隱藏模式，伺服器自己選'],
   [30.2, 35.6, '網頁上拖拉排位、調整班表規則'], [35.6, 41.2, '車隊佔位：先把位子佔著，不提醒、不算時數'],
   [42.3, 46.5, '綁定 Google 試算表，班表自動寫上去'], [46.5, 50.9, '在表上補一格，只把那一格寫回機器人'], [50.9, 55.2, 'Discord 的報班不會被舊表蓋掉'],
@@ -223,7 +254,7 @@ function msg(top, av, name, nameC, body, timeS) {
     `${av}<div style="flex:1"><div style="display:flex;align-items:baseline;gap:12px"><b style="font-size:22px;color:${nameC}">${name}</b><span class="mono" style="font-size:15px;color:rgba(255,255,255,.35)">${timeS}</span></div><div style="margin-top:6px;font-size:22px;line-height:1.5;color:rgba(255,255,255,.88)">${body}</div></div>`);
 }
 const m1 = msg(26, avatar('#ff9f0a', '菜'), '菜根', '#ffb340', '今晚 20 點開車，有人要上嗎？', '19:02');
-const m2 = msg(130, avatar('#5e5ce6', '魚'), '魚魚', '#a5a3ff', '<span style="display:inline-flex;align-items:center;gap:8px;padding:4px 14px;border-radius:10px;background:rgba(94,92,230,.25);color:#cfc8ff;font-weight:700">/報班</span>　時段: 20-24　角色: 推手', '19:03');
+const m2 = msg(130, avatar('#5e5ce6', '魚'), '魚魚', '#a5a3ff', '<span style="display:inline-flex;align-items:center;gap:8px;padding:4px 14px;border-radius:10px;background:rgba(94,92,230,.25);color:#cfc8ff;font-weight:700">/班表 報班</span>　時段: 20-24　角色: 推手', '19:03');
 const m3 = el('div', 'position:absolute;left:28px;right:28px;top:236px;display:flex;gap:18px', msgArea,
   `<div style="width:54px;height:54px;border-radius:16px;background:#64d2ff;padding:7px;flex:none">${IC.bot('#0c3a36')}</div>
   <div style="flex:1"><div style="display:flex;align-items:center;gap:10px"><b style="font-size:22px;color:#9be3ff">菜根機器人</b><span style="font:700 13px Inter;padding:2px 8px;border-radius:6px;background:#5a6bff;color:#fff">BOT</span><span class="mono" style="font-size:15px;color:rgba(255,255,255,.35)">19:03</span></div>
@@ -533,7 +564,7 @@ function render(t) {
     st(chat, { transform: `translateX(${(1 - eo(P(l, 0, .9))) * -80}px)` });
     st(board, { transform: `translateX(${(1 - eo(P(l, .2, 1.1))) * 80}px)` });
     st(m1, { opacity: String(eo(P(l, .6, 1))), transform: `translateY(${(1 - eo(P(l, .6, 1))) * 20}px)` });
-    const cmd = '/報班 時段:20-24 角色:推手', ty = P(l, 1.5, 3.3), n = Math.round(ty * [...cmd].length);
+    const cmd = '/班表 報班 時段:20-24 角色:推手', ty = P(l, 1.5, 3.3), n = Math.round(ty * [...cmd].length);
     inputBox.innerHTML = l < 3.5 ? ([...cmd].slice(0, n).join('') + (Math.floor(l * 2.4) % 2 ? caret : '')) || '<span style="color:rgba(255,255,255,.35)">傳訊息到 #私車報班</span>' : '<span style="color:rgba(255,255,255,.35)">傳訊息到 #私車報班</span>';
     st(m2, { opacity: String(eo(P(l, 3.5, 3.9))), transform: `translateY(${(1 - eo(P(l, 3.5, 3.9))) * 20}px)` });
     st(m3, { opacity: String(eo(P(l, 4.3, 4.8))), transform: `translateY(${(1 - eo(P(l, 4.3, 4.8))) * 24}px) scale(${.97 + .03 * eo(P(l, 4.3, 4.8))})` });
@@ -653,7 +684,10 @@ const Music = (() => {
   const UNIT = { ln: 'Leo/need', mmj: 'MORE MORE JUMP！', vbs: 'Vivid BAD SQUAD', wxs: 'ワンダーランズ×ショウタイム', n25: '25時、ナイトコードで。' };
   const BASE = 'https://storage.sekai.best/sekai-jp-assets/music/long/';
   const START = 12, VOL = .7, FIN = 2.5, FOUT = 3;
-  let list = null, a = null, on = true, cur = null, fadeT = 0, tries = 0, want = false, picking = null;
+  let list = null, a = null, on = true, cur = null, fadeT = 0, tries = 0, want = false, picking = null, warned = false;
+  /* 載不到配樂時通知播放器（toast 在另一個 IIFE 裡）；同一輪只提示一次，再看一次（reroll）才重新算 */
+  let onFail = null;
+  function fail() { a = null; cur = null; showLbl(); if (!warned && want) { warned = true; if (onFail) onFail(); } }
   const lbl = () => document.getElementById('song');
   /* 曲庫載入失敗（離線、斷線）不記成空清單：以前一失敗就 list = []，之後再按播放、再看一次都不會重試，整個分頁從此沒有配樂 */
   async function load() {
@@ -680,9 +714,11 @@ const Music = (() => {
     const s = L[Math.floor(Math.random() * L.length)];
     const el = new Audio(); el.preload = 'auto'; el.crossOrigin = null; el.volume = 0; el.src = BASE + s.abn + '/' + s.abn + '.mp3';
     el.addEventListener('loadedmetadata', () => { try { if (el.duration > START + 40) el.currentTime = START; } catch (e) {} }, { once: true });
-    el.addEventListener('error', () => { if (el === a && tries < 3) { tries++; a = null; cur = null; start(); } });
+    el.addEventListener('error', () => { if (el !== a) return; if (tries < 3) { tries++; a = null; cur = null; start(); } else fail(); });
+    // 曲名等真的開始播才顯示：以前一建好 Audio 就寫上去，載不到的時候畫面還寫著「♪ 某首歌」卻沒有聲音
+    el.addEventListener('playing', () => { if (el === a) showLbl(); });
     el.addEventListener('ended', () => { if (el === a) { a = null; cur = null; start(); } });   // 展示比歌長：換下一首
-    a = el; cur = s; showLbl(); return el;
+    a = el; cur = s; return el;
   }
   function showLbl() { const e = lbl(); if (e) e.textContent = cur ? '♪ ' + cur.title + ' — ' + cur.unit : ''; }
   let lastT = 0, lastD = 0;
@@ -690,7 +726,7 @@ const Music = (() => {
   async function start(t, D) {
     if (t != null) { lastT = t; lastD = D; want = true; }
     if (!want) return;
-    if (!a) await pick(); if (!a || !want) return;
+    if (!a) await pick(); if (!a) { fail(); return; } if (!want) return;
     const el = a;
     try { await el.play(); } catch (e) { return; }
     if (!want || el !== a) { try { el.pause(); } catch (e) {} return; }
@@ -699,11 +735,12 @@ const Music = (() => {
   const edge = (t, D) => (D && t > D - FOUT) ? Math.max(0, (D - t) / FOUT) : 1;
   return {
     get on() { return on; },
+    set onFail(fn) { onFail = fn; },
     start,
     tick(t, D) { lastT = t; lastD = D; if (a && on && t > D - FOUT) { try { a.volume = VOL * edge(t, D); } catch (e) {} } },
     pause() { want = false; if (a) { const el = a; fade(0, .5, () => { try { el.pause(); } catch (e) {} }); } },
     toggle(t, D, playing) { on = !on; if (!a) return; if (on && playing) { if (a.paused) a.play().catch(() => {}); fade(VOL * edge(t, D), .6); } else fade(0, .4); },
-    reroll() { if (a) { try { a.pause(); a.removeAttribute('src'); a.load(); } catch (e) {} } a = null; cur = null; tries = 0; showLbl(); }   // 清掉 src：只 pause 的話舊的那首會繼續下載到完
+    reroll() { if (a) { try { a.pause(); a.removeAttribute('src'); a.load(); } catch (e) {} } a = null; cur = null; tries = 0; warned = false; showLbl(); }   // 清掉 src：只 pause 的話舊的那首會繼續下載到完
   };
 })();
 
@@ -717,8 +754,21 @@ const Music = (() => {
   let t = 0, playing = false, last = 0, started = false, hideT = null, raf = 0;
   const qs = new URLSearchParams(location.search), t0 = parseFloat(qs.get('t'));
   if (t0 > 0 && t0 < D) t = t0;
-  function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `translate(-50%,-50%) scale(${s})`; }
+  const ctl = $('#ctl'), home = $('.pl-home');
+  /* fit()：除了縮放畫面，也決定三件事——
+     port：直放手機（畫面下面空很多），字幕與章節改在畫面下方用一般文字顯示；
+     lift：控制列會蓋到畫面裡的字幕（手機橫放、16:9 全螢幕），控制列出現時字幕改顯示在控制列上方；
+     --tagx：左上角「← 資源中心」會壓到章節標題時，把標題往右挪。控制列高度變了（章節鈕出現）也要重算 */
+  function fit() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `translate(-50%,-50%) scale(${s})`;
+    const sh = 1080 * s, top = (innerHeight - sh) / 2, left = (innerWidth - 1920 * s) / 2, ch = ctl.offsetHeight || 108;
+    wrap.style.setProperty('--sth', sh + 'px'); wrap.style.setProperty('--ctlh', ch + 'px');
+    const port = innerHeight - sh >= 200 && innerHeight > innerWidth;
+    wrap.classList.toggle('port', port);
+    wrap.classList.toggle('lift', !port && top + 1016 * s > innerHeight - ch);
+    const hr = home.getBoundingClientRect(), tl = left + 96 * s, tt = top + 58 * s;
+    stage.style.setProperty('--tagx', (tt < hr.bottom + 4 && tl < hr.right + 12 ? (hr.right + 12 - tl) / s : 0) + 'px'); }
   addEventListener('resize', fit); fit();
+  if (window.ResizeObserver) new ResizeObserver(() => fit()).observe(ctl);
   const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   const bar = $('#bar'), fill = $('#fill'), knob = $('#knob'), tm = $('#tm'), chName = $('#chName');
   // 章節刻度與按鈕
@@ -727,10 +777,14 @@ const Music = (() => {
   function curCh() { let k = 0; CH.forEach(([, a], i) => { if (t >= a) k = i; }); return k; }
   /* ui() 每一幀都跑：時間字、章節、播放鈕只在真的變了才寫。以前每幀重塞一次播放鈕的 SVG、掃一遍章節鈕；
      進度條的 aria-valuenow 則從頭到尾停在 0，螢幕報讀器讀不到播到哪 */
-  let uiSec = -1, uiCh = -1, uiPlay = null;
+  let uiSec = -1, uiCh = -1, uiPlay = null, uiCap = null;
   function ui() { const f = t / D * 100; fill.style.width = f + '%'; knob.style.left = f + '%';
     const sec = Math.floor(t); if (sec !== uiSec) { uiSec = sec; tm.textContent = fmt(t) + ' / ' + fmt(D); bar.setAttribute('aria-valuenow', String(sec)); bar.setAttribute('aria-valuetext', fmt(t)); }
-    const k = curCh(); if (k !== uiCh) { uiCh = k; chName.textContent = CH[k][0]; [...$('#chs').children].forEach((b, i) => b.classList.toggle('on', i === k)); }
+    const k = curCh(); if (k !== uiCh) { uiCh = k; chName.textContent = CH[k][0]; $('#pcCh').textContent = CH[k][0];
+      [...$('#chs').children].forEach((b, i) => { b.classList.toggle('on', i === k); if (i === k) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); }
+    // 目前這句字幕：只在換句時寫（螢幕報讀器的 aria-live 一句念一次，不是每一幀）
+    const cp = CAPS.find(([a, b]) => t * SP >= a && t * SP < b), cs = cp ? cp[2] : '';
+    if (cs !== uiCap) { uiCap = cs; $('#capx').textContent = cs; $('#pcCap').textContent = cs; if (cs) $('#capsr').textContent = cs; }
     if (playing !== uiPlay) { uiPlay = playing; $('#pp').innerHTML = playing ? ICP.pause : ICP.play; $('#pp').setAttribute('aria-label', playing ? '暫停' : '播放'); } }
   function frame(now) { if (!playing) return;
     // rAF 給的 now 是這一幀開始的時間，可能比 play() 記下的 performance.now() 還早（電腦忙時更明顯）→ dt 變負數、時間倒退，
@@ -739,8 +793,8 @@ const Music = (() => {
     if (t >= D) { t = D; R(t); pause(); $('#end').hidden = false; ui(); return; }
     Music.tick(t, D);
     R(t); ui(); raf = requestAnimationFrame(frame); }
-  function play() { if (t >= D - .05) t = 0; playing = true; started = true; $('#start').hidden = true; $('#end').hidden = true; last = performance.now(); Music.start(t, D); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); ui(); poke(); }
-  function pause() { playing = false; Music.pause(); cancelAnimationFrame(raf); ui(); poke(); }
+  function play() { if (t >= D - .05) t = 0; playing = true; started = true; wrap.classList.remove('paused'); $('#start').hidden = true; $('#end').hidden = true; last = performance.now(); Music.start(t, D); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); ui(); poke(); }
+  function pause() { playing = false; if (started) wrap.classList.add('paused'); Music.pause(); cancelAnimationFrame(raf); ui(); poke(); }
   function seek(x) { t = clamp(x, 0, D); R(t); ui(); $('#end').hidden = true; }
   window.__demo = { get t() { return t; }, get playing() { return playing; }, seek, play, pause };
   $('#pp').onclick = e => { e.stopPropagation(); playing ? pause() : play(); };
@@ -750,13 +804,23 @@ const Music = (() => {
   // 拖進度
   let drag = false;
   const at = e => { const r = bar.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width) * D; };
-  bar.addEventListener('pointerdown', e => { drag = true; bar.setPointerCapture(e.pointerId); seek(at(e)); e.stopPropagation(); });
+  /* 控制列淡出時還是點得到：手機上第一下本來只想叫出控制列，卻按到看不見的配樂、分享、全螢幕或進度條。
+     按下那一刻控制列是藏著的（hid），這一下就只負責叫出控制列；捕獲階段先攔，要比 poke() 加回 .ctl 早 */
+  let hid = false;
+  addEventListener('pointerdown', () => { hid = !wrap.classList.contains('ctl'); }, true);
+  addEventListener('keydown', () => { hid = false; }, true);
+  addEventListener('click', e => { if (hid && e.target.closest && e.target.closest('.pl-ctl,.pl-home')) { e.stopPropagation(); e.preventDefault(); } hid = false; }, true);
+  bar.addEventListener('pointerdown', e => { if (hid) return; drag = true; bar.setPointerCapture(e.pointerId); seek(at(e)); e.stopPropagation(); });
   bar.addEventListener('pointermove', e => { if (drag) seek(at(e)); const r = bar.getBoundingClientRect(); $('#tip').style.left = (e.clientX - r.left) + 'px'; $('#tip').textContent = fmt(at(e)); });
   ['pointerup', 'pointercancel'].forEach(ev => bar.addEventListener(ev, () => { drag = false; if (playing) last = performance.now(); }));
+  // 進度條是 slider：Home／End 跳頭尾，上下鍵跟左右一樣前後 5 秒（左右由下面全域的快捷鍵處理）
+  bar.addEventListener('keydown', e => { const k = e.key; if (k === 'Home' || k === 'End' || k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); seek(k === 'Home' ? 0 : k === 'End' ? D - .05 : t + (k === 'ArrowUp' ? 5 : -5)); } });
   // 配樂開關
   $('#mu').onclick = e => { e.stopPropagation(); Music.toggle(t, D, playing); $('#mu').innerHTML = Music.on ? ICP.mus : ICP.musOff; $('#mu').setAttribute('aria-label', Music.on ? '關閉配樂' : '開啟配樂'); toast(Music.on ? '配樂：開' : '配樂：關'); };
   // 全螢幕
   $('#fs').onclick = e => { e.stopPropagation(); const d = document; const p = d.fullscreenElement ? d.exitFullscreen() : (wrap.requestFullscreen || wrap.webkitRequestFullscreen || (() => {})).call(wrap); if (p && p.catch) p.catch(() => {}); };   // 被瀏覽器拒絕（iPhone、iframe）時 Promise 會 reject，不接會變成未處理的錯誤
+  const fsLbl = () => $('#fs').setAttribute('aria-label', (document.fullscreenElement || document.webkitFullscreenElement) ? '離開全螢幕' : '全螢幕');
+  document.addEventListener('fullscreenchange', fsLbl); document.addEventListener('webkitfullscreenchange', fsLbl);
   // 分享：網址帶目前時間點
   function link(withT) { const u = new URL(location.href); u.search = ''; u.hash = ''; if (withT && t > 1 && t < D - 1) u.searchParams.set('t', Math.floor(t)); return u.toString(); }
   function copy(s, msg) { (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(() => toast(msg)).catch(() => { const a = document.createElement('textarea'); a.value = s; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); toast(msg); } catch (e) { toast('複製失敗'); } a.remove(); }); }
@@ -764,12 +828,14 @@ const Music = (() => {
     if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: '菜根機器人 · 功能展示', text: 'Discord × 網頁 × Google 試算表，一份班表三處同步', url: u }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     copy(u, withT && u.includes('t=') ? '已複製連結（從 ' + fmt(t) + ' 開始）' : '已複製分享連結'); }
   $('#sh').onclick = e => { e.stopPropagation(); share(true); }; $('#shEnd').onclick = () => share(false); $('#shStart').onclick = e => { e.stopPropagation(); share(false); };
+  Music.onFail = () => toast('配樂沒載到，展示照常播放');
   function toast(s) { const e = $('#toast'); e.textContent = s; e.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => e.classList.remove('on'), 1800); }
   // 控制列自動隱藏
   function poke() { wrap.classList.add('ctl'); clearTimeout(hideT); if (playing) hideT = setTimeout(() => wrap.classList.remove('ctl'), 2600); }
   ['pointermove', 'pointerdown', 'keydown'].forEach(ev => addEventListener(ev, poke));
   addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input,textarea')) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;   // Ctrl/⌘+F 找字、⌘+M 縮小視窗不該順便切全螢幕、關配樂
+    if (e.key === ' ' && e.target.closest && e.target.closest('button,a')) return;   // 焦點在按鈕上按空白鍵＝按那顆鈕（配樂、分享、章節…），不是播放／暫停
     if (e.key === ' ' || e.key === 'k') { e.preventDefault(); playing ? pause() : play(); }
     else if (e.key === 'ArrowRight') seek(t + 5); else if (e.key === 'ArrowLeft') seek(t - 5);
     else if (e.key === 'm') $('#mu').click(); else if (e.key === 'f') $('#fs').click(); });

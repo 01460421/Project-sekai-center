@@ -20388,8 +20388,8 @@
 "這個時段目前已滿，報班會進候補。": "This slot is full right now; signing up puts you on the backup list.",
 "不再顯示": "Don’t show again",
 "例：20-22 開班": "e.g. 20-22 open",
-"停止{0}的報班": "Stop sign-ups for {0}",
-"開放{0}的報班": "Open sign-ups for {0}",
+"停止「{0}」的報班": "Stop sign-ups for {0}",
+"開放「{0}」的報班": "Open sign-ups for {0}",
 "取消我的班": "Cancel my shift",
 "回到現在": "Back to now",
 "已滿 · 排候補": "Full · join backup",
@@ -20407,5 +20407,12 @@
 "車隊模式 · 跑者自行報跑：開": "Room mode · Runner self sign-up: on",
 "車隊模式 · 跑者自行報跑：關": "Room mode · Runner self sign-up: off",
 "鎖定全天": "Lock all day",
-"這個開關整個車隊每一車共用。": "This switch is shared by every room in the team."
+"這個開關整個車隊每一車共用。": "This switch is shared by every room in the team.",
+"再看一次": "Watch again",
+"同一件事三邊都能做，挑你順手的。QQ 群 @官方機器人，或直接裸打給小號；指令用簡體。Discord 和 QQ 的指令框點一下就能複製。": "Every action works on all three; pick the one you like. In QQ groups @ the official bot, or type directly to the alt account; commands are in Simplified Chinese. Tap a Discord or QQ command to copy it.",
+"Discord 和 QQ 的指令框點一下就能複製。": "Tap a Discord or QQ command to copy it.",
+"登入私車排班": "Log in to private room scheduling",
+"展開全部功能": "Show all features",
+"查什麼": "What it looks up",
+"網站頁面": "Site page"
 }

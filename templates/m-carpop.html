@@ -27,8 +27,9 @@
         <sc-for list="{{ carPopSeatTags }}" as="t"><button type="button" class="car-tag" onClick="{{ onCarPopTag }}" data-i="{{ t.i }}" style="background:{{ t.bg }};color:{{ t.fg }}">{{ t.label }}</button></sc-for>
       </div>
     </sc-if>
+    <!-- 成員只取消自己這一班；「砍班」留給管理員（砍掉整個時段），兩邊不同名才不會誤會 -->
     <sc-if value="{{ carPopMine }}">
-      <button type="button" onClick="{{ onCarSign }}" data-d="{{ carPopD }}" data-h="{{ carPopH }}" data-act="cancel" class="car-mini">砍班（取消我這一班）</button>
+      <button type="button" onClick="{{ onCarSign }}" data-d="{{ carPopD }}" data-h="{{ carPopH }}" data-act="cancel" class="car-mini">取消我的班</button>
     </sc-if>
     <sc-if value="{{ carPopAdmin }}">
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
