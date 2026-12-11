@@ -79,9 +79,15 @@ async function fetchHisekaiTop100() {
   const r = await fetch(API, {
     headers: { 'user-agent': UA, 'accept-encoding': 'br, gzip' },
     cf: { cacheTtl: 0, cacheEverything: false },   // 這支要的是「此刻」，不能吃快取
+    /* 以前沒有逾時：HiSekai 接了連線卻不回時整個 alarm 卡住，Haruki 備援輪不到、下一棒也被拖住。
+       10 秒比一個週期短，留時間給備援。 */
+    signal: AbortSignal.timeout(10_000),
   });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return parseSafe(await r.text());
+  const d = parseSafe(await r.text());
+  // 200 但內容是 null／陣列／字串：當失敗換備援，不然後面讀欄位會直接拋錯
+  if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('bad body');
+  return d;
 }
 /* HiSekai 失敗就改讀 Haruki（已轉成同樣的形狀）；兩邊都失敗才算這一輪失敗。
    回傳 [資料, 來源]，來源寫進 /status 方便看目前吃哪一家。 */
@@ -268,13 +274,23 @@ export class GameTracker {
   async alarm() {
     // 先把下一棒排好再做事——這樣即使本輪拋錯，鏈也不會斷
     await this.ctx.storage.setAlarm(Date.now() + TICK_MS);
+    /* 本輪任何沒料到的錯（上游形狀不對、SQL 寫入失敗）都吞在這裡、記到 /status：
+       以前直接拋出去，alarm 改走指數退避重試，重試耗盡就只剩每分鐘的看門狗救。 */
+    try { await this.tick(); }
+    catch (e) {
+      try { this.put('lastError', { at: Date.now(), msg: String((e && e.message) || e).slice(0, 200) }); } catch (e2) {}
+    }
+  }
 
-    let d;
+  async tick() {
+    let d, srcKey;
     try {
       let src;
       [d, src] = await fetchTop100(this.env);
       this.put('fails', 0);
       this.put('src', src);
+      // Haruki 備援底下還有三個來源（Event Tracker／Moesekai／公開 API），一起記進來才分得出換了哪一家
+      srcKey = src === 'haruki' ? 'haruki:' + (d.via || d.source || '') : src;
     } catch (e) {
       // 失敗退避：不改排程間隔（下一棒已排），只記錄失敗次數供 /status 觀察
       const fails = (this.get('fails', 0) || 0) + 1;
@@ -303,9 +319,15 @@ export class GameTracker {
 
     const ev = { id: d.id, name: d.name, startAt, aggregateAt: endAt };
     const prevEv = this.get('event');
+    const srcWas = this.get('srcKey');
+    if (srcWas !== srcKey) this.put('srcKey', srcKey);
     if (!prevEv || prevEv.id !== ev.id) {
       this.put('event', ev);
       this.put('prev', {});          // 換期：基準重來，第一輪不算增量
+    } else if (srcWas && srcWas !== srcKey) {
+      /* 換來源：基準重來。各家的新舊程度不同（Moesekai 有 15 秒快取），來回切換時較舊的那家會把基準拉低，
+         切回來同一局就被記第二次；Event Tracker 的玩家 ID 又是每期匿名的，跟 HiSekai 的對不上。 */
+      this.put('prev', {});
     }
 
     const t = Math.floor((now - startAt) / 1000);
@@ -324,8 +346,10 @@ export class GameTracker {
     const cur = {};
 
     for (const r of (d.player_top_100_rankings || []).slice(0, TOP_N)) {
-      const uid = r.last_player_info?.profile?.id;
-      if (!uid) continue;
+      /* uid 一律當字串：users.uid 是 TEXT，不到 16 位的 ID parseSafe 不會轉字串，
+         數字去查 idxMap 永遠查不到，每 15 秒就多插一列 users。分數不是數字的列不當基準（null 會讓下一輪整個分數被記成一局）。 */
+      const uid = r && String(r.last_player_info?.profile?.id ?? '');
+      if (!uid || typeof r.score !== 'number' || !Number.isFinite(r.score)) continue;
       cur[uid] = r.score;
       let ui = idxMap.get(uid);
       if (ui === undefined) {
@@ -339,7 +363,7 @@ export class GameTracker {
       // 同一期分數只會增加；變少代表上一輪是過期資料（換期瞬間），不算一局，直接換基準
       if (old !== undefined && r.score > old) {
         this.sql.exec('INSERT INTO games (ev, uidx, t, delta, rank) VALUES (?, ?, ?, ?, ?)',
-          ev.id, ui, t, r.score - old, r.rank);
+          ev.id, ui, t, r.score - old, Number(r.rank) || 0);
       }
     }
 
@@ -356,19 +380,23 @@ async function proxyHisekai(req, url, ctx) {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
   if (req.method !== 'GET') return new Response(JSON.stringify({ error: 'method_not_allowed' }), { status: 405, headers: { ...CORS, 'content-type': 'application/json' } });
   if (!PROXY_OK.test(url.pathname)) return new Response(JSON.stringify({ error: 'not_allowed' }), { status: 403, headers: { ...CORS, 'content-type': 'application/json' } });
-  const upstream = 'https://api.hisekai.org/tw/' + url.pathname.slice('/proxy/hisekai/'.length) + url.search;
+  /* 查詢字串整個不轉送、也不進快取鍵：網站打的這幾條路徑都不帶參數，以前原樣接上去，
+     任何人加亂數參數就能每次繞過 30 秒邊緣快取直打 HiSekai，還各存一份「最後好資料」。 */
+  url = new URL(url.pathname, url.origin);
+  const upstream = 'https://api.hisekai.org/tw/' + url.pathname.slice('/proxy/hisekai/'.length);
   const cache = (typeof caches !== 'undefined' && caches.default) || null;
   const h = new Headers(CORS);
   h.set('content-type', 'application/json; charset=utf-8');
-  let up = null, why = '';
+  let up = null, why = '', text = null;
   try {
     up = await fetch(upstream, { headers: { 'user-agent': 'pjsk-center/1.0 (+https://project-sekai-center.com)', accept: 'application/json' },
       cf: { cacheTtl: 30, cacheEverything: true }, signal: AbortSignal.timeout(15000) });
+    // 本體也在 try 裡讀：傳到一半逾時或斷線以前會直接變 500，輪不到下面的「最後一份好資料」
+    if (up.ok) text = await up.text();
   } catch (e) {
     why = String((e && e.message) || e).slice(0, 120);
   }
-  if (up && up.ok) {
-    const text = await up.text();
+  if (up && up.ok && text != null) {
     if (goodBody(text)) {
       // 存一份「最後一份好資料」（stale.js）：HiSekai 之後掛掉時改回這份
       const save = staleSave(cache, url, text);
@@ -377,7 +405,7 @@ async function proxyHisekai(req, url, ctx) {
       return new Response(text, { status: 200, headers: h });
     }
     why = 'bad_body';
-  } else if (up) {
+  } else if (up && !up.ok) {
     why = 'HTTP ' + up.status;
   }
   // 上游連不上、回錯誤、或內容不對 → 最後一份好資料（帶 _stale_at）；沒有才回錯誤，前端會再換 Haruki 備援
@@ -388,6 +416,7 @@ async function proxyHisekai(req, url, ctx) {
     h.set('access-control-expose-headers', 'x-pjsk-stale');
     return new Response(old.text, { status: 200, headers: h });
   }
+  h.set('cache-control', 'no-store');
   return new Response(JSON.stringify({ error: 'upstream', message: why }), { status: up && up.status >= 400 ? up.status : 502, headers: h });
 }
 

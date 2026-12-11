@@ -49,9 +49,23 @@ export async function vapidAuth(env, endpoint, nowS) {
   return 'vapid t=' + header + '.' + payload + '.' + b64u(sig) + ', k=' + env.VAPID_PUBLIC;
 }
 
-/* 空訊息推播：推播服務回 201 表示收下；404／410 表示訂閱已失效（使用者關了通知或換了瀏覽器）。 */
+/* 端點只收已知推播服務的主機。原本任何 https 網址都收：登入的人可以登記任意主機，
+   cron 就會每分鐘替他對那個位址發 POST（SSRF），而且一個不回應的端點會卡住整條 cron。
+   jmt17.google.com 是 Chrome 2024 起部分使用者拿到的 FCM 端點主機。登記（api.js）與送出前都用這支檢查。 */
+const PUSH_HOSTS = /^(?:fcm\.googleapis\.com|jmt17\.google\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.notify\.windows\.com|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.push\.apple\.com)$/;
+export function pushEndpointOk(endpoint) {
+  let u; try { u = new URL(String(endpoint || '')); } catch (e) { return false; }
+  return u.protocol === 'https:' && !u.port && !u.username && !u.password && PUSH_HOSTS.test(u.hostname);
+}
+
+/* 推播服務正常在一兩秒內回應；超過就放棄，算一次失敗 */
+const SEND_MS = 8000;
+/* 空訊息推播：推播服務回 201 表示收下；404／410 表示訂閱已失效（使用者關了通知或換了瀏覽器）。
+   不在白名單的端點不發請求、回 0（算失敗）；redirect 不跟，免得被轉去白名單以外的位址。 */
 export async function sendTickle(env, sub) {
-  const r = await fetch(sub.endpoint, { method: 'POST', headers: { Authorization: await vapidAuth(env, sub.endpoint), TTL: '86400', Urgency: 'normal', 'Content-Length': '0' } });
+  if (!pushEndpointOk(sub && sub.endpoint)) return 0;
+  const r = await fetch(sub.endpoint, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(SEND_MS),
+    headers: { Authorization: await vapidAuth(env, sub.endpoint), TTL: '86400', Urgency: 'normal', 'Content-Length': '0' } });
   return r.status;
 }
 
@@ -63,12 +77,24 @@ export async function flushPush(env) {
   if (!rows.length) return { events: 0, sent: 0 };
   const byUser = {}; rows.forEach(e => { byUser[e.user_id] = 1; });
   const subs = await pushSubsByUsers(env.DB, Object.keys(byUser));
+  /* 金鑰壞掉是站方的設定問題：先在這裡丟錯（事件留著下一輪再試），
+     不要讓每個訂閱都記一次失敗——原本五分鐘內全站訂閱的 fail_n 都會到 5，之後再也不推。 */
+  if (subs.length) await signingKey(env);
   let sent = 0, gone = 0, failed = 0;
-  for (const s of subs) {
-    let st = 0; try { st = await sendTickle(env, s); } catch (e) { st = 0; }
-    if (st >= 200 && st < 300) sent++;
+  const one = async (s) => {
+    let st = 0; try { st = await sendTickle(env, s); } catch (e) { st = 0; }   // 逾時、連線失敗都算失敗
+    if (st >= 200 && st < 300) {
+      sent++;
+      /* fail_n 到 5 就不再推，所以要算「連續」失敗：成功就歸零，否則偶發的逾時累積起來會把正常的訂閱永久停掉 */
+      if (s.fail_n > 0) await env.DB.prepare('UPDATE push_subs SET fail_n=0 WHERE id=?').bind(s.id).run();
+    }
     else if (st === 404 || st === 410) { gone++; await dropPushSub(env.DB, s.id); }
     else { failed++; await bumpPushFail(env.DB, s.id); }
+  };
+  /* 原本一個一個等、又沒有逾時：一個不回應的端點就卡住後面所有訂閱與 cron 的後續步驟。
+     六個一組並行（Workers 同時連線上限），一組最多等 SEND_MS。單筆的 D1 寫入失敗不影響同組其他人。 */
+  for (let i = 0; i < subs.length; i += 6) {
+    await Promise.all(subs.slice(i, i + 6).map(s => one(s).catch(() => {})));
   }
   await markPushed(env.DB, rows.map(e => e.id));
   return { events: rows.length, sent, gone, failed };

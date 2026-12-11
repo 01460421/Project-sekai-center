@@ -2078,8 +2078,8 @@ class Component extends DCLogic {
     if (!a || a._rec) return;
     a._rec = true;
     const tok = a._tok, url = a.src || '', live = () => a === this._audio && a._tok === tok;
-    let p;
-    try { p = fetch(url, { method: 'HEAD', cache: 'no-store', referrerPolicy: 'no-referrer' }).then(r => r.ok, () => null); } catch (e) { p = Promise.resolve(null); }
+    let p;   // 查檔限 6 秒：以前沒有逾時，素材站卡住不回時這首就停在「載入中」，不重試也不換來源
+    try { p = this.fetchT(url, { method: 'HEAD', cache: 'no-store', referrerPolicy: 'no-referrer' }, 6000).then(r => r.ok, () => null); } catch (e) { p = Promise.resolve(null); }
     p.then(ok => {
       if (!live()) return;
       this.teleErr('audio-fail ' + (this._os() || 'pc') + ' ' + why + ' e' + (a.error ? a.error.code : '-') + ' ' + (ok === null ? '?' : ok ? 'ok' : '404') + ' ' + (/pjsk\.moe/.test(url) ? 'mr-' : /sekai\.best/.test(url) ? 'sb-' : '') + (/(tc|tw)-assets/.test(url) ? 'tc' : /jp-assets/.test(url) ? 'jp' : 'other') + (a._retry ? ' retry' : ''));   // 統計用代碼，不翻譯
@@ -2309,7 +2309,7 @@ class Component extends DCLogic {
   }
   /* ===== .ics 匯出：活動與卡池丟進手機／桌面行事曆 ===== */
   icsText(items) {
-    const esc = t => String(t || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, m => '\\' + m);
+    const esc = t => String(t || '').replace(/\\/g, '\\\\').replace(/\r?\n|\r/g, '\\n').replace(/[,;]/g, m => '\\' + m);
     const utc = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
     const day = ms => { const x = new Date(ms); return x.getFullYear() + String(x.getMonth() + 1).padStart(2, '0') + String(x.getDate()).padStart(2, '0'); };
     const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SEKAI 資源中心//TW', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:SEKAI 資源中心'];
@@ -2615,16 +2615,24 @@ class Component extends DCLogic {
     if (!hasArr && /\/(top100|border)$/.test(path)) return false;
     return true;
   }
-  async apiFetch(path) {
-    try {
-      const j = await this._apiFetchRaw(path);
-      this._rankLkgSave(path, j);
-      return j;
-    } catch (e) {
-      const c = this._rankLkgLoad(path);
-      if (c) return c;
-      throw e;
-    }
+  /* 同一個路徑還在抓就共用那一次：自動輪詢、手動重整、歷代分頁常同時要 /event/live/top100，以前各打一次（每次最多三個來源） */
+  apiFetch(path) {
+    const m = this._apiIn || (this._apiIn = {});
+    if (m[path]) return m[path];
+    const p = m[path] = (async () => {
+      try {
+        const j = await this._apiFetchRaw(path);
+        this._rankLkgSave(path, j);
+        return j;
+      } catch (e) {
+        const c = this._rankLkgLoad(path);
+        if (c) return c;
+        throw e;
+      }
+    })();
+    const done = () => { if (m[path] === p) delete m[path]; };
+    p.then(done, done);
+    return p;
   }
   async _apiFetchRaw(path) {
     if (this.SRV === 'jp') {
@@ -2820,11 +2828,13 @@ class Component extends DCLogic {
     if (this._histWanted(s)) this.loadBorderHistory();
   }
   async loadLive() {
-    this._liveAt = Date.now();
+    const t0 = this._liveAt = Date.now();
     try {
       // 前百與榜線分開抓：以前 Promise.all 一起等，榜線端點一壞連前百都顯示「無法載入」
       const [topR, brdR] = await Promise.allSettled([this.apiFetch('/event/live/top100'), this.apiFetch('/event/live/border')]);
       if (topR.status !== 'fulfilled') throw topR.reason;
+      if ((this._liveOkAt || 0) > t0) return;   // 比較晚發出的那次已經寫進畫面：這份較舊，不要蓋回去
+      this._liveOkAt = t0;
       const top = topR.value;
       // 榜線的 T100 直接取前百第 100 名（同一輪已經抓到前百，不多打請求）；下游的顯示、快照、分析、預測都吃合併後的這份
       const brd = this.settleFill(brdR.status === 'fulfilled' && brdR.value ? this.t100Merge(brdR.value, top) : this.bordersFromTop(top), top);
@@ -2839,6 +2849,7 @@ class Component extends DCLogic {
       if (this._histWanted()) this.loadBorderHistory();
       else if (brd && brd._settle) setTimeout(() => this.loadBorderHistory(), 0);   // 結算後空檔要靠公用時序補各段（等 live 寫進 state 才知道期數）
     } catch (e) {
+      if ((this._liveOkAt || 0) > t0) return;   // 較舊那次的失敗不蓋掉較新那次的成功
       this.setState({ liveLoad: false, liveErr: '排名資料暫時無法載入' });
     }
   }
@@ -2866,14 +2877,16 @@ class Component extends DCLogic {
     this._evListPromise = (async () => {
       try {
         const l = await this.apiFetch('/event/list');
-        const list = (Array.isArray(l) ? l : []).filter(e => !this.isTestEv(e)).sort((a, b) => b.id - a.id);
+        const list = (Array.isArray(l) ? l : []).filter(e => e && e.id != null && !this.isTestEv(e)).sort((a, b) => b.id - a.id);
         if (!list.length) throw new Error('empty');
+        this._evListErr = false;
         // 歷代活動預設最近一期「已結算」的（進行中的那期還不是最終前百）
         const cur = list.find(e => new Date(e.aggregate_at || e.closed_at || e.start_at).getTime() <= Date.now());
         this.setState(st => ({ evList: list, pastEv: st.pastEv || String((cur || list[0] || {}).id || '') }));
         return list;
       } catch (e) {
         this._evListPromise = null;
+        this._evListErr = true;   // 失敗也回 []，呼叫端分不出「載入失敗」與「真的沒有活動」：留這個旗標給它們判斷
         this.setState({ pastErr: '活動清單載入失敗，點此重試' });
         return [];
       }
@@ -2890,6 +2903,7 @@ class Component extends DCLogic {
     id = String(id || this.state.pastEv || '');
     if (!id) return;
     if (this._pastKey === id) return;
+    if (!/^\d+$/.test(id)) { this._pastKey = ''; this.setState({ pastLoad: false, pastErr: '這一期查不到資料' }); return; }   // 期數會從網址參數進來，不是數字就不拿去組 API 路徑
     this._pastKey = id;
     this.setState({ pastLoad: true, pastErr: '', pastTop: null, pastBrd: null, pastLive: false });
     try {
@@ -2906,13 +2920,18 @@ class Component extends DCLogic {
         if (this._pastKey !== id) return;
         if (lt && String(this.eventOf(lt).id) === id && this.ranksOf(lt).length) {
           const lb = lt === this.state.live ? this.state.borders : await this.apiFetch('/event/live/border').catch(() => null);
+          if (this._pastKey !== id) return;
           t = lt; b = this.settleFill(this.t100Merge(lb, lt) || this.bordersFromTop(lt), lt); fromLive = true;
         }
       }
       // 預設期數就是當期，所以這裡也會查到進行中的活動：T100 同樣取前百第 100 名（已結算的期數兩邊相同）
-      this.setState({ pastTop: t, pastBrd: fromLive ? b : this.t100Merge(b, t), pastLive: fromLive, pastLoad: false, pastErr: (t || b) ? '' : '這一期查不到資料' });
+      const pb = fromLive ? b : this.t100Merge(b, t);
+      /* 沒拿到任何名次（載入失敗、或剛結算上游還沒資料）就不記成「這期載過了」：以前 _pastKey 留著，
+         之後再選同一期（搜尋按 Enter、切回歷代分頁）會被上面的去重擋掉，只能重新整理 */
+      if (!this.ranksOf(t).length && !this.bordersOf(pb).length) this._pastKey = '';
+      this.setState({ pastTop: t, pastBrd: pb, pastLive: fromLive, pastLoad: false, pastErr: (t || b) ? '' : '這一期查不到資料' });
     } catch (e) {
-      if (this._pastKey === id) this.setState({ pastLoad: false, pastErr: '歷代資料載入失敗' });
+      if (this._pastKey === id) { this._pastKey = ''; this.setState({ pastLoad: false, pastErr: '歷代資料載入失敗' }); }
     }
   }
   /* 榜線趨勢：抓最近 N 期的榜線，比較各名次階級的分數線 */
@@ -2925,14 +2944,19 @@ class Component extends DCLogic {
   async loadBorderHistory() {
     if (this.SRV === 'jp') return;      // data/history 是台服的時序，日服同一個期數是另一期活動
     const ev = this.eventOf(this.state.live);
-    if (ev.id == null || this._histFor === ev.id) return;
+    if (ev.id == null || this._histFor === ev.id || Date.now() - (this._histFailAt || 0) < 120000) return;
     this._histFor = ev.id;
+    /* 兩個來源都沒拿到就不算載過：以前 _histFor 照樣留著，這一期的時序到重新整理前都不會再抓（圖表一直是空的）。
+       改成隔 2 分鐘後可以再試；兩個請求也補上逾時，以前卡住不回就一直掛著 */
+    const fail = () => { if (this._histFor === ev.id) { this._histFor = null; this._histFailAt = Date.now(); } };
     try {
-      let d = await fetch(this.HIST + '/' + ev.id + '.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
+      let d = await this.fetchT(this.HIST + '/' + ev.id + '.json', { cache: 'no-cache' }, 20000).then(r => r.ok ? r.json() : null).catch(() => null);
       /* GitHub 的排程常常 4～5 小時才跑一次，git 上的時序在兩次之間是空的；
          Worker 的追蹤器每 5 分鐘也記一筆，把最後一筆之後的補上（lite：不帶前百玩家 ID） */
       const since = d && Array.isArray(d.samples) && d.samples.length ? d.samples[d.samples.length - 1][0] : 0;
-      const rec = await fetch(this.GAMES_API + '/snaps?lite=1&ev=' + ev.id + '&since=' + since).then(r => r.ok ? r.json() : null).catch(() => null);
+      const rec = await this.fetchT(this.GAMES_API + '/snaps?lite=1&ev=' + encodeURIComponent(ev.id) + '&since=' + encodeURIComponent(since), {}, 15000).then(r => r.ok ? r.json() : null).catch(() => null);
+      if (!d && !rec) { fail(); return; }
+      if (this._histFor !== ev.id) return;   // 等待期間換期了：不要拿舊期的時序蓋掉新期的
       if (rec && Array.isArray(rec.snaps) && rec.snaps.length) {
         if (!d || !Array.isArray(d.samples)) { const m = rec.meta || {}; d = { eventId: ev.id, name: m.name || '', startAt: m.startAt || '', aggregateAt: m.aggregateAt || '', tiers: [], samples: [], top1: [], ranks: [] }; }
         this.mergeSnaps(d, rec.snaps);
@@ -2940,7 +2964,7 @@ class Component extends DCLogic {
       // 換了資料就把單調修復的快取一起清掉,否則會沿用舊快照修出來的結果
       if (d && Array.isArray(d.samples)) { this._snapCache = null; this._histFixId = null; this._wlFixKey = null;
         this.setState({ hist: d }, () => { const b = this.state.borders; if (b && b._settle) this.setState({ borders: this.settleFill(b, this.state.live) }); }); }
-    } catch (e) {}
+    } catch (e) { fail(); }
   }
   /* 把 Worker 的快照 [秒, [[名次,分數]…], [前百分數…], [[章,角色,開始,結算,[[名次,分數]…]]…]] 接到 data/history 的格式後面：
      規則跟 tools/record-border.py 的 add_sample 一樣（既有段位順序不動、新段位往後加、距上一筆不足 4 分鐘就略過） */
@@ -2949,7 +2973,7 @@ class Component extends DCLogic {
     /* 同一期的第 1 名分數只會增加。比之後任何一筆還高的快照，是換期瞬間 API 已換新期數、前百卻還是上一期的資料
        （台服 #184 開跑第 1 秒記到第 1 名 1.5 億），整筆丟掉，不然名次走勢會從上一期的分數「掉」下來。Worker 也會擋，這裡防舊快取。 */
     let lo = Infinity;
-    const keep = snaps.slice().reverse().filter(([, , tops]) => {
+    const keep = snaps.filter(Array.isArray).reverse().filter(([, , tops]) => {
       const v = tops && tops.length ? +(Array.isArray(tops[0]) ? tops[0][0] : tops[0]) : NaN;
       if (!Number.isFinite(v)) return true;
       if (v > lo) return false;

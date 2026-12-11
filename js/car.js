@@ -25,10 +25,18 @@ export function carMembers() {
       init.headers['Content-Type'] = 'application/json';
       init.body = JSON.stringify(o.gid === false ? o.body : Object.assign({}, o.body, { gid: q.get('gid'), car: +q.get('car') }));
     }
-    let r;
-    try { r = await fetch(this.GAMES_API + '/car/api' + path + (qs ? '?' + qs : ''), init); }
-    catch (e) { throw Object.assign(new Error('連不上伺服器，請檢查網路後再試'), { code: 'network', status: 0 }); }
-    let d = null; try { d = await r.json(); } catch (e) {}
+    /* 以前沒有逾時：連線卡住不回時，寫入會一直佔著 carActBusy（按鈕全停在「處理中…」）、分頁停在骨架。
+       Worker 等機器人最多 20 秒，這裡預設 30 秒；內容也在逾時內讀完（讀到一半斷線以前會被當成空物件＝成功） */
+    let r, txt = '';
+    try { r = await this.fetchT(this.GAMES_API + '/car/api' + path + (qs ? '?' + qs : ''), init, +o.timeout || 30000); txt = await r.text(); }
+    catch (e) {
+      const to = !!e && (e.name === 'TimeoutError' || e.name === 'AbortError');
+      throw Object.assign(new Error(to ? '伺服器太久沒有回應，請稍後再試' : '連不上伺服器，請檢查網路後再試'), { code: to ? 'timeout' : 'network', status: 0 });
+    }
+    /* 16 位以上的數字（Discord／玩家 ID）先包成字串再解析：JSON.parse 會丟精度（跟 app.js 其他 API 同一招） */
+    let d = null, bad = false;
+    try { if (txt.trim()) d = JSON.parse(txt.replace(/("(?:[^"\\]|\\.)*")\s*:\s*(\d{16,})(?=\s*[,}\]])/g, '$1:"$2"')); } catch (e) { bad = true; }
+    if (r.ok && bad) throw Object.assign(new Error('伺服器回應格式不正確，請稍後再試'), { status: r.status, code: 'bad_response' });
     if (!r.ok) {
       const code = (d && d.error) || ('HTTP ' + r.status);
       let msg = String(code);
@@ -153,7 +161,9 @@ export function carMembers() {
       if (g) this.carGuideAuto();   // 第一次進車隊頁：跳設定引導（看 sekai-car-guide-hide；同一分頁只跳一次）
     } catch (e) {
       const need = e.code === 'need_identity' ? 'identity' : e.code === 'need_login' ? 'login' : '';
-      this.setState({ carMe: null, carNeed: need, carErr: need ? '' : e.message, carErrBot: !need && !!(e && e.botSide) });
+      /* 已經載入過、這次只是網路／機器人暫時不通（按「重新整理」剛好斷線）：留著畫面上的班表，只在上面顯示錯誤與重試；以前整頁會被清空 */
+      const keep = !need && !!this.state.carMe && (!e.status || e.status >= 500);
+      this.setState(Object.assign({ carNeed: need, carErr: need ? '' : e.message, carErrBot: !need && !!(e && e.botSide) }, keep ? {} : { carMe: null }));
     } finally { this._carLoading = false; this.setState({ carBusy: false }); }
   },
 
@@ -164,12 +174,20 @@ export function carMembers() {
     if (car !== +this.state.car) this.setState({ car });
     const list = only ? cars.filter(c => c.no === +only) : cars;
     if (!list.length) return;
+    /* 每台車只收「最後送出」的那一次：操作前送出的重抓（切分頁的 8 秒更新、5 秒後補抓）晚到時，以前會把操作後的新班表蓋回舊的 */
+    const sq = this._carStSq || (this._carStSq = {}), mine = {};
+    list.forEach(c => { mine[c.no] = sq[c.no] = (sq[c.no] || 0) + 1; });
     const res = await Promise.all(list.map(c => this.carApi('/state', { gid, car: c.no })
       .then(d => [c.no, d, ''], e => [c.no, null, e.message || '讀取失敗'])));
     if (String(this.state.g) !== gid) return;             // 抓的途中換了車隊，結果作廢
-    const st = Object.assign({}, only ? (this.state.carStates || {}) : {});
-    const errs = Object.assign({}, only ? (this.state.carStErr || {}) : {});
-    res.forEach(([no, d, err]) => { if (d) { st[no] = d; delete errs[no]; } else { delete st[no]; errs[no] = err; } });
+    const old = this.state.carStates || {}, oldE = this.state.carStErr || {};
+    const st = Object.assign({}, only ? old : {});
+    const errs = Object.assign({}, only ? oldE : {});
+    res.forEach(([no, d, err]) => {
+      if (sq[no] !== mine[no]) { if (old[no]) st[no] = old[no]; if (oldE[no]) errs[no] = oldE[no]; return; }
+      if (d) { st[no] = d; delete errs[no]; }
+      else errs[no] = err;                                // 單車重抓失敗：留著上一份班表（錯誤與「重試」照樣顯示在上面）；以前整張表會被清掉
+    });
     this.setState({ carStates: st, carStErr: errs });
     if (!only || !this.state.carTags) this.carLoadTags();
   },
@@ -181,17 +199,24 @@ export function carMembers() {
       const d = await this.carApi('/tags', { car: no });
       if (this.state.g + ':' + this.carNo() !== key) return;
       this.setState({ carTags: { key, pal: Array.isArray(d.tags) ? d.tags : [], colors: (Array.isArray(d.colors) ? d.colors : []).filter(c => this.CAR_HEX.test(String(c))) } });
-    } catch (e) { this.setState({ carTags: { key, pal: [], colors: [] } }); }
+    } catch (e) {
+      /* 失敗時：已經切到別台車就不動（以前晚到的失敗會把新那台的標籤盤蓋成空的）；同一台已有標籤盤就留著 */
+      if (this.state.g + ':' + this.carNo() !== key) return;
+      const cur = this.state.carTags;
+      if (!cur || cur.key !== key) this.setState({ carTags: { key, pal: [], colors: [] } });
+    }
   },
 
   async carLoadMembers() {
     const key = this.state.g + ':' + this.carNo();
-    if (this.state.carMembers && this.state.carMembers.key === key) return;
+    if ((this.state.carMembers && this.state.carMembers.key === key) || this._carMemKey === key) return;   // 同一份正在抓就不重送
+    this._carMemKey = key;
     try {
       const d = await this.carApi('/members');
       const list = (Array.isArray(d.members) ? d.members : []).map(m => ({ name: String(m.name || ''), bonus: m.bonus, s6: m.s6_bonus })).filter(m => m.name);
-      this.setState({ carMembers: { key, list } });
-    } catch (e) { this.setState({ carMembers: { key, list: [] } }); }
+      if (this.state.g + ':' + this.carNo() === key) this.setState({ carMembers: { key, list } });
+    } catch (e) {}                                          // 失敗不記成「空名單」：以前記了就不再重抓，建議名單一直是空的；下次開小視窗會再試
+    finally { if (this._carMemKey === key) this._carMemKey = ''; }
   },
 
   CAR_TABS: [['sched', '班表'], ['members', '成員'], ['stats', '統計'], ['music', '點歌'], ['bridge', '合班'], ['settings', '設定', 1], ['log', '紀錄', 1], ['system', '系統', 1]],
@@ -209,11 +234,25 @@ export function carMembers() {
     const cur = this.carSecOf(key);
     if (cur && !force && (cur.busy || (cur.data && Date.now() - (cur.at || 0) < 15000))) return cur.data;
     const g0 = String(this.state.g || '');
-    this.carSecPut(key, { busy: true, err: '' });
+    /* 同一個 key 連續重抓（操作後重抓＋輪詢）只收最後送出的那一次，舊回應晚到不蓋掉新的 */
+    const sq = this._carSecSq || (this._carSecSq = {}), seq = sq[key] = (sq[key] || 0) + 1;
+    this.carSecPut(key, cur && cur.data ? { busy: true } : { busy: true, err: '' });
     let data = null, err = '';
     try { data = await this.carApi(path, opt || {}); }
     catch (e) { err = (e && e.code === 'not_found') ? '機器人版本不支援這個功能，請更新機器人' : ((e && e.message) || '讀取失敗'); }
-    if (String(this.state.g || '') !== g0) return null;          // 讀到一半切了車隊：結果丟掉
+    if (String(this.state.g || '') !== g0) {                     // 讀到一半切了車隊：結果丟掉（busy 要放掉，不然切回來這個 key 永遠不再抓）
+      if (this.carSecOf(key)) this.carSecPut(key, { busy: false });
+      return null;
+    }
+    if (sq[key] !== seq) return data;
+    /* 重抓失敗但畫面上有上一份資料：留著（以前會清成 null：輪詢時偶爾斷一次，合班／試算表／判定分析整塊變成錯誤畫面，
+       判定分析還因此不再自動更新）。at 不動，下次進來會再抓；force 傳 'poll' 的背景輪詢不跳提示 */
+    const had = err ? this.carSecOf(key) : null;
+    if (had && had.data) {
+      this.carSecPut(key, { err, busy: false });
+      if (force !== 'poll' && this.state.page === 'car') this._toast(err);
+      return null;
+    }
     this.carSecPut(key, { data, err, busy: false, at: Date.now() });
     return data;
   },
@@ -1090,7 +1129,9 @@ export function carMembers() {
 
   carStTick() {
     const s = this.state;
-    if (s.page !== 'car' || s.carTab !== 'stats' || (typeof document !== 'undefined' && document.hidden) || !this.carGuild()) return;
+    /* 離開統計分頁就把計時器收掉（以前開過一次就每 10 秒空轉到關分頁）；回來時 carSec_stats 會再開 */
+    if (s.page !== 'car' || s.carTab !== 'stats' || !this.carGuild()) { clearInterval(this._carStT); this._carStT = null; return; }
+    if (typeof document !== 'undefined' && document.hidden) return;
     const v = this.carStView(), now = Date.now();
     if (v === 'insight') {
       const key = this.carSecKey('insight', true), cur = this.carSecOf(key);
@@ -1105,7 +1146,7 @@ export function carMembers() {
         if (pv && !pv.busy && now - Math.max(pv.at || 0, pv.errAt || 0) >= (pv.err ? 15000 : 60000)) this.carSeiPv(true);
       } else if (det) {                           // 完整紀錄頁：判定分析每 60 秒更新
         const an = this.carSecOf(this.carSeiAnKey(det.pid));
-        if (an && an.data && !an.busy && now - (an.at || 0) >= 60000) this.carSeiAnLoad(det.pid, true);
+        if (an && an.data && !an.busy && now - (an.at || 0) >= 60000) this.carSeiAnLoad(det.pid, 'poll');
       } else {
         const cur = this.carSecOf(this.carSecKey('seidan'));
         if (cur && cur.data && !cur.busy && cur.live !== 'busy' && now - (cur.at || 0) >= 60000) this.carStSeiLoad(true);
@@ -2284,7 +2325,7 @@ export function carMembers() {
       if (String(this.state.g || '') !== gid || this.carBrUiOf().code !== code) { stop(); return; }
       if (Date.now() > exp) { stop(); this.carBrUi({ codeTick: Date.now() }); return; }   // 讓畫面換成「已過期」
       if (this.state.page !== 'car' || this.state.carTab !== 'bridge' || document.hidden || this._carActBusy) return;
-      const d = await this.carSec_bridge(true);
+      const d = await this.carSec_bridge('poll');
       if (String(this.state.g || '') !== gid || this.carBrUiOf().code !== code) return;
       const n = d && d.bridged && Array.isArray(d.peers) ? d.peers.length : 0;
       if (n > n0) { stop(); this.carBrUi({ code: '', codeExp: 0 }); this._toast('有車隊用配對碼加入了'); this.carLoadStates(1); }
@@ -2623,15 +2664,17 @@ export function carMembers() {
   },
 
   async carFBgPreview(id) {
-    const g0 = String(this.state.g || '');
+    /* seq：連點兩張只顯示後點的那張、關掉之後晚到的回應不再把預覽打開；換了車隊要把「讀取中」收掉（以前會一直卡著） */
+    const g0 = String(this.state.g || ''), seq = this._carFBgPvSeq = (this._carFBgPvSeq || 0) + 1;
     this.setState({ carFBgPv: { busy: true } });
     try {
       const d = await this.carApi('/schedbg', { body: { action: 'preview', id: String(id || '') } });
-      if (String(this.state.g || '') !== g0) return;
+      if (seq !== this._carFBgPvSeq) return;
+      if (String(this.state.g || '') !== g0) { this.setState({ carFBgPv: null }); return; }
       const u = d && String(d.preview || '');
       this.setState({ carFBgPv: /^data:image\/jpeg;base64,/.test(u) ? { url: u } : null });
       if (!/^data:image\/jpeg;base64,/.test(u)) this._toast('預覽失敗');
-    } catch (e) { this.setState({ carFBgPv: null }); this._toast(e.message || '預覽失敗'); }
+    } catch (e) { if (seq !== this._carFBgPvSeq) return; this.setState({ carFBgPv: null }); this._toast(e.message || '預覽失敗'); }
   },
 
   carFBgShrink(file) {
@@ -2680,7 +2723,7 @@ export function carMembers() {
           for (let i = 0; i < parts.length; i++) {
             if (String(this.state.g || '') !== g0) return;
             this.setState({ carFBgUp: { name, i: i + 1, n: parts.length } });
-            d = await this.carApi('/schedbg', { body: { action: 'chunk', up, i, n: parts.length, data: parts[i], name } });
+            d = await this.carApi('/schedbg', { body: { action: 'chunk', up, i, n: parts.length, data: parts[i], name }, timeout: 60000 });   // 每段約 180 KB，慢的行動網路上傳要久一點
           }
         } catch (e) { this._toast('「' + name + '」上傳失敗：' + (e.message || '')); continue; }
         if (d && Array.isArray(d.items)) { this.carSecPut(key, { data: d, err: '', at: Date.now() }); ok++; }
@@ -2894,7 +2937,7 @@ export function carMembers() {
     const tick = async () => {
       this._carFShPollT = null;
       if (String(this.state.g || '') !== g0 || this.carNo() !== no) return;
-      const d = await this.carSecFetch(key, '/sheet', { body: { action: 'info' }, car: no }, true);
+      const d = await this.carSecFetch(key, '/sheet', { body: { action: 'info' }, car: no }, 'poll');
       if (String(this.state.g || '') !== g0) return;
       const fin = !!d && (d.busy != null ? !d.busy : sig(d) !== s0), late = Date.now() - t0 > 90000;
       if (!fin && !late) { this._carFShPollT = setTimeout(tick, 4000); return; }
@@ -3206,7 +3249,7 @@ export function carMembers() {
       },
       onCarFBgPick: e => { const fl = Array.from((e.target && e.target.files) || []); try { e.target.value = ''; } catch (er) {} this.carFBgUpload(fl); },
       onCarFBgPreview: e => { this.carFBgPreview(String(e.currentTarget.dataset.id || '')); },
-      onCarFBgPvClose: () => this.setState({ carFBgPv: null }),
+      onCarFBgPvClose: () => { this._carFBgPvSeq = (this._carFBgPvSeq || 0) + 1; this.setState({ carFBgPv: null }); },
       onCarFSetAll: () => { const o = Object.assign({}, s.carFSetOpen); secs.forEach(x => { o[x.sec] = !allOpen; }); this.setState({ carFSetOpen: o }); },
       onCarFSetBool: e => {
         const k = String(e.currentTarget.dataset.k || ''), { m } = this.carFMeta(k); if (!m) return;
@@ -3324,7 +3367,7 @@ export function carMembers() {
     const key = this.carSecKey('status', false), cur = this.carSecOf(key);
     if (cur && cur.busy) return;
     if (wake && cur && cur.at && Date.now() - cur.at < 4000) return;
-    this.carSecFetch(key, '/status', {}, true);
+    this.carSecFetch(key, '/status', {}, 'poll');
   },
 
   async carFAction(a) {
@@ -3437,7 +3480,8 @@ export function carMembers() {
 
   carSecVals_system(c) {
     const { s, carNo, segOn } = c, qq = this.carFQQ(), busy = !!s.carActBusy;
-    const sec = this.carSecOf(this.carSecKey('status', false)), d = sec && sec.data;
+    /* 這頁是機器人的即時狀態：carSecFetch 重抓失敗會留著上一份資料，這裡不能拿來用（連不上還顯示「機器人在線」） */
+    const sec = this.carSecOf(this.carSecKey('status', false)), d = sec && !sec.err ? sec.data : null;
     const ok = 'color-mix(in oklab,#2f9e57 55%,var(--car-fg))', bad = 'color-mix(in oklab,#ee6644 55%,var(--car-fg))';
     const num = x => (x === null || x === undefined || x === '' || typeof x === 'boolean' || !isFinite(+x)) ? null : +x;
     let stats = [];
@@ -3511,7 +3555,8 @@ export function carMembers() {
     } catch (e) {
       if (typeof soft === 'function') { let v = null; try { v = soft(e); } catch (er) {} if (v) return v; }
       this._toast(e.message || '操作失敗');
-      if (e.status === 409 || (e.status === 404 && e.code !== 'bot_not_updated')) this.carLoadStates(no);
+      /* 逾時不代表沒做：機器人可能慢了一點還是寫進去了，重抓班表讓畫面跟實際一致（不然會照著舊畫面再按一次） */
+      if (e.status === 409 || (e.status === 404 && e.code !== 'bot_not_updated') || e.code === 'timeout' || e.code === 'bot_timeout') this.carLoadStates(no);
       return null;
     } finally { this._carActBusy = false; this.setState({ carActBusy: false }); }
   },

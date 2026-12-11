@@ -252,12 +252,17 @@ footer{margin-top:40px;border-top:1px solid var(--line);padding-top:14px;font-si
   for (const k of ['power', 'bonus', 'skill', 's6', 'fire', 'interval', 'life', 'mgap']) { const v = Number(st[k]); st[k] = isFinite(v) ? v : DEF[k]; }
   for (const k of ['lvmin', 'lvmax', 'gap']) if (st[k] !== '') { const v = Number(st[k]); st[k] = isFinite(v) ? v : ''; }
   for (const k of ['mode', 'scope', 'diff', 'sort', 'mapp', 'tab']) if (!/^[a-zA-Z0-9_-]{0,16}$/.test(String(st[k]))) st[k] = DEF[k];
+  // 只擋字元不夠：?mode=foo、?sort=foo 會讓條件列印出 undefined、排序比較變 NaN、下拉選單變空白，所以再對照實際的選項；火數要是 0 至 10 的整數
+  const ENUM = {mode: ['multi', 'solo', 'auto', 'cheer'], scope: ['five', 'all', 'append', 'every'], diff: ['', ...DK], sort: ['ep', 'eph', 'epe', 'score'], mapp: ['0', '1']};
+  for (const k in ENUM) { st[k] = String(st[k]); if (!ENUM[k].includes(st[k])) st[k] = DEF[k]; }
+  if (!FIRE[st.fire]) st.fire = DEF.fire;
   st.q = String(st.q == null ? '' : st.q).slice(0, 80); st.song = String(st.song == null ? '' : st.song).slice(0, 40);
   const save = () => {
     try { localStorage.setItem('moyu-state', JSON.stringify(st)); } catch (e) {}
     const p = new URLSearchParams();
     for (const k of Object.keys(DEF)) if (String(st[k]) !== String(DEF[k])) p.set(k, st[k]);
-    history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : ''));
+    // Safari 30 秒內 replaceState 超過 100 次會丟 SecurityError；單曲查詢每打一個字就存一次，丟錯會中斷後面的重畫
+    try { history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '')); } catch (e) {}
   };
 
   // ---- calc ----
@@ -278,17 +283,20 @@ footer{margin-top:40px;border-top:1px solid var(--line);padding-top:14px;font-si
     return Math.floor(Math.floor((sp + 123) * mr * dr) * lr) * F;
   }
   let ROWS = [];   // every chart
+  // 搜尋用的正規化曲名每首只算一次：以前每改一次條件就對四千多列各做一次 NFKC
+  const HAY = SONGS.map(s => norm(s[1] + ' ' + s[2]));
   function compute() {
-    const iv = +st.interval || 0, f = +st.fire || 0;
+    // 間隔不能是負的：輸入 -200 會讓（歌長＋間隔）變成 0 或負數，每小時 P 顯示成 ∞ 或負值
+    const iv = Math.max(0, +st.interval || 0), f = +st.fire || 0;
     ROWS = [];
-    for (const s of SONGS) {
-      const [id, t, tc, time, rate, re, d] = s;
+    for (let i = 0; i < SONGS.length; i++) {
+      const [id, t, tc, time, rate, re, d] = SONGS[i];
       const rs = [];
       for (const k of DK) {
         if (!d[k]) continue;
         const sc = score(d[k]), e = ep(sc, rate);
         rs.push({id, t, tc, time, rate, re, dk: k, lv: d[k][0], notes: d[k][1], score: sc, ep: e,
-                 eph: Math.round(e * 3600 / (time + iv)), epe: f > 0 ? Math.round(e / f) : e, hay: norm(t + ' ' + tc)});
+                 eph: Math.round(e * 3600 / (time + iv)), epe: f > 0 ? Math.round(e / f) : e, hay: HAY[i]});
       }
       let b5 = null, ba = null;
       for (const r of rs) { if (r.dk !== 'A' && (!b5 || r.ep > b5.ep)) b5 = r; if (!ba || r.ep > ba.ep) ba = r; }
