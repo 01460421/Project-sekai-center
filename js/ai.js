@@ -776,7 +776,11 @@ export function aiMembers() {
             deck: (d.userDeck || null),
             cards: cards.map(c => ({ id: c.cardId, level: c.level, master_rank: c.masterRank,
               trained: c.specialTrainingStatus === 'done' })).slice(0, 200) };
-        } catch (e) { return { error: '取得失敗:' + (e.message || '') }; }
+        } catch (e) {
+          /* uid 不存在時 apiFetch 丟的是 HTTP 404，直接回「取得失敗:HTTP 404」模型看不懂是 uid 的問題；
+             比照 get_player_profile 用同一句，原因附在括號裡。 */
+          return { error: '查不到這個 uid 的公開資料（' + ((e && e.message) || '請求失敗') + '）' };
+        }
       }
       case 'schedule_task': {
         if (!(this.state.me && this.state.me.is_admin)) return { error: '排程需要管理員權限' };
@@ -958,8 +962,9 @@ export function aiMembers() {
         const bonus = a.bonus != null ? +a.bonus || 0 : +s.bonus || 0;
         const fever = a.fever != null ? (+a.fever || 1) : (+s.msFever || 1);
         const stam = a.stamina != null ? Math.max(0, +a.stamina || 0) : (+s.msStam || 0);
-        // 與 mysekai() 同式
-        const av = Math.floor(power / 450000 * 100) / 100;
+        // 與 mysekai() 同式。寫成 power / 4500 而不是 power / 450000 * 100：後者的浮點誤差會讓 4500 的整倍數少 0.01
+        //（513000 算成 1.13，正確是 1.14）。
+        const av = Math.floor(power / 4500) / 100;
         const b = Math.floor((av + 1) * (bonus + 100) / 100);
         const per = b * 100 * fever;
         return {
@@ -1487,7 +1492,8 @@ export function aiMembers() {
             this._b30Loading = new Promise(res => {
               const s = document.createElement('script');
               s.src = scData('b30-consts.js');
-              s.onload = () => res();
+              // 檔案載到了但沒有掛出 B30_CONSTS（內容壞掉／被中間層換成別的東西）也要清掉，不然之後永遠不會重試
+              s.onload = () => { if (!window.B30_CONSTS) this._b30Loading = null; res(); };
               s.onerror = () => { this._b30Loading = null; res(); };   // 清掉才允許下次重試
               document.head.appendChild(s);
             });
@@ -4675,9 +4681,10 @@ export function aiMembers() {
         /* 注意：三處覆蓋(都在同步區間內,結束一定還原;引擎是共用單例)：
            1. GS._render —— doSpin 收尾會呼叫它去抓 #gachaSimCard 重繪。本頁沒有那個節點
               (它在 index.html?embed=gachasim 的 iframe 裡),而且工具本來就不該動畫面。
-           2. GS.spin —— doSpin 內部寫死 `this.spin(n, guard ? 3 : 0)`,吃不到
-              over_rarity_4_once(必中★4,例如「必中★4成員招募」、5週年高級禮物招募)。
-              包一層把正確的保底階級傳進去。
+           2. GS.spin —— 保底階級(3 或 4)要照這一池的 guarantee_rank 逐批換,
+              例如 over_rarity_4_once(必中★4:「必中★4成員招募」、5週年高級禮物招募)。
+              doSpin 現在收得下數字 guard,但這裡統一傳 false、由這層包裝把 curGuar 帶進 spin,
+              保底只有這一個來源,不會兩邊各算一次。
            3. Math.random —— 引擎的 _rollRarity / _drawOne / _bptAward 都用它,換成種子化 RNG
               才有可重現性。這段全同步、沒有 await,不會跟其他程式交錯。 */
         const oRandom = Math.random, oSpin = GS.spin, oRender = GS._render;
@@ -5066,7 +5073,7 @@ export function aiMembers() {
             try {
               // 進行中的那期 T100 取前百第 100 名（榜線端點更新比前百慢）。頁面每分鐘輪詢的 live 前百就是同一期、
               // 而且比 /event/<期數>/top100（上游快取最長 1 小時的快照）新，有就直接重用、不多打；
-              // 沒有才並行抓一次，最多等 5 秒（apiFetch 沒有逾時，前百卡住不能拖住榜線）。拿不到就照舊用榜線端點的值。
+              // 沒有才並行抓一次，最多等 5 秒（apiFetch 每個來源各 8 秒、最多三個來源，前百卡住不能拖住榜線）。拿不到就照舊用榜線端點的值。
               // 已結算的期數兩邊相同，不多打。
               const fin = isFinal(e);
               const lv = this.state.live;
@@ -5320,7 +5327,8 @@ export function aiMembers() {
             this._b30Loading = new Promise(res => {
               const s = document.createElement('script');
               s.src = scData('b30-consts.js');
-              s.onload = () => res();
+              // 檔案載到了但沒有掛出 B30_CONSTS（內容壞掉／被中間層換成別的東西）也要清掉，不然之後永遠不會重試
+              s.onload = () => { if (!window.B30_CONSTS) this._b30Loading = null; res(); };
               s.onerror = () => { this._b30Loading = null; res(); };   // 清掉才允許下次重試
               document.head.appendChild(s);
             });
@@ -7994,11 +8002,14 @@ export function aiMembers() {
 
   async deleteChat(id) {
     try { await this.api('/api/chats/' + encodeURIComponent(id), { method: 'DELETE', timeout: 20000 });
-          if (this.state.chatId === id) { this._chatSes = (this._chatSes || 0) + 1; this._savedN = 0; this.setState({ aiMsgs: [], chatId: null }); }
+          // 刪掉的是畫面上這段：連同還在路上的 openChat 一起作廢（_openSeq +1），晚回來的回應不能把畫面又填回去
+          if (this.state.chatId === id) { this._openSeq = (this._openSeq || 0) + 1; this._chatSes = (this._chatSes || 0) + 1; this._savedN = 0; this.setState({ aiMsgs: [], chatId: null }); }
           this.loadChats(); } catch (e) {}
   },
 
-  newChat() { this._chatSes = (this._chatSes || 0) + 1; this._savedN = 0; this.setState({ aiMsgs: [], chatId: null, aiErr: '' }); },
+  /* 開新對話也要讓 _openSeq +1：先點了一段舊對話、還沒載回來就按「新對話」時，
+     晚到的 openChat 回應會因為序號對不上而被丟掉，不會蓋掉剛開的空白對話。 */
+  newChat() { this._openSeq = (this._openSeq || 0) + 1; this._chatSes = (this._chatSes || 0) + 1; this._savedN = 0; this.setState({ aiMsgs: [], chatId: null, aiErr: '' }); },
 
   setAiDual(on) {
     const v = !!on;

@@ -1698,6 +1698,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
         // 已結束活動的 top100 不會再變動,瘦身後存 localStorage,重複掃描零請求
         const EventScan = {
             _list: null,
+            _stale: null,
             _listP: null,
             // 同時多處在要（初始化、borderById、掃描）時共用同一輪，不各打一次 /event/list
             loadList() {
@@ -1721,11 +1722,12 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         return d;
                     }
                 } catch {}
-                return old || [];
+                // 過期清單另外記在 _stale：_list 維持 null 讓下次呼叫照樣重試，但活動名稱、進行中判斷（evInfo／maxEventId／_ended）先拿它用，不然 API 掛掉時這些全是空的
+                return (this._stale = old) || [];
             },
-            evInfo(id) { return (this._list || []).find(e => e.id === +id) || null; },
+            evInfo(id) { return (this._list || this._stale || []).find(e => e.id === +id) || null; },
             evName(id) { const e = this.evInfo(id); return e ? e.name : ''; },
-            maxEventId() { return (this._list || []).reduce((m, e) => Math.max(m, e.id), 0); },
+            maxEventId() { return (this._list || this._stale || []).reduce((m, e) => Math.max(m, e.id), 0); },
             // 已結束(含結算緩衝 1 小時)的活動資料不可變,可永久快取
             _ended(id) { const e = this.evInfo(id); return !!e && new Date(e.closed_at).getTime() < Date.now() - 3600 * 1000; },
             // 單期 top100(瘦身:只留 rank/score/user_id/name)
@@ -2660,12 +2662,14 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             _missErr(url) { const e = new Error('HTTP 404 (cached)'); e.status = 404; e.notFound = true; e.url = url; return e; },
             // 同一網址同時只抓一輪：日服 cards.json／gachas.json 好幾 MB，跑榜工作室、抽卡模擬、卡池詳情同時開會各抓一次
             _busy: {},
-            wrap(url, ttl, validate) {
-                if (validate) return this._wrap(url, ttl, validate);
-                const k = ttl + '|' + url;
-                return this._busy[k] || (this._busy[k] = this._wrap(url, ttl).finally(() => { delete this._busy[k]; }));
+            // noStale：上游連不上時不要拿過期快取頂，直接丟錯，讓呼叫端先試別的來源（MasterDB 的鏡像站）
+            wrap(url, ttl, validate, noStale) {
+                if (validate) return this._wrap(url, ttl, validate, noStale);
+                // 兩種模式失敗時的結果不同（一個回舊資料、一個丟錯），去重的 key 要分開，不能共用同一輪
+                const k = (noStale ? '!' : '') + ttl + '|' + url;
+                return this._busy[k] || (this._busy[k] = this._wrap(url, ttl, undefined, noStale).finally(() => { delete this._busy[k]; }));
             },
-            async _wrap(url, ttl, validate) {
+            async _wrap(url, ttl, validate, noStale) {
                 const key = 'u2:' + url;   // 版本化 key：捨棄舊版可能被 proxy 截斷的壞快取
                 try {
                     const c = await this._get(key, ttl);
@@ -2676,6 +2680,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 try { d = await fetchJSONproxied(url); }
                 catch (e) {
                     if (e && e.notFound) { try { this._set(key, this.MISS); } catch (e2) {} throw e; }
+                    if (noStale) throw e;
                     // 上游連不上（斷線、逾時、5xx）：有過期的舊快取就拿它頂著，以前快取一過 TTL 又剛好連不上，整個計算器就載入失敗。404 不算（那是沒有這個檔）
                     const old = await this._get(key, Infinity);
                     if (old && !old.__miss404 && (!validate || validate(old))) return old;
@@ -2691,8 +2696,11 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             get(file) {
                 if (this._c[file]) return this._c[file];
                 const alt = () => IDBCache.wrap(`${TC_SW}/${file}`, this.TTL);
-                const p = IDBCache.wrap(`${this.base}/${file}`, this.TTL)
-                    .then(d => (Array.isArray(d) && !d.length) ? alt().catch(() => d) : d, () => alt());
+                // 主站用 noStale：主站掛掉時要先換鏡像站拿新資料，不能被主站的過期快取搶先（那份可能舊到好幾個月）。
+                // 順序＝主站新資料 → 鏡像站（新的，或它自己的過期快取）→ 最後才是主站的過期快取；都沒有就丟鏡像站的錯（保留 notFound 給呼叫端判斷）
+                const stale = e2 => IDBCache._get('u2:' + this.base + '/' + file, Infinity).then(o => { if (o && !o.__miss404) return o; throw e2; });
+                const p = IDBCache.wrap(`${this.base}/${file}`, this.TTL, null, true)
+                    .then(d => (Array.isArray(d) && !d.length) ? alt().catch(() => d) : d, () => alt().catch(stale));
                 this._c[file] = p;
                 p.catch(() => { delete this._c[file]; });
                 return p;

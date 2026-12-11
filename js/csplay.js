@@ -862,7 +862,7 @@ export function createGame(E) {
   function upAdj() {
     const f = (a, v) => { const el = menu.querySelector('[data-a=' + a + '] b'); if (el) el.textContent = v; }, o = S().offset, c = calib();
     f('speed', (+S().speed).toFixed(1)); f('offset', (o > 0 ? '+' : '') + o + ' ms');
-    menu.querySelector('small').textContent = 'FAST ' + stats.early + ' / LATE ' + stats.late + (c.pg ? ' · ' + (c.bias > 0 ? '+' : '') + c.bias.toFixed(0) + ' ms' : '');   // 目前偏早還是偏晚（中位數；正＝按得晚 → 延遲校正往 + 調）
+    menu.querySelector('small').textContent = 'FAST ' + stats.early + ' / LATE ' + stats.late + (c.pg ? ' · ' + (c.bias >= .5 ? '+' : '') + Math.round(c.bias) + ' ms' : '');   // 目前偏早還是偏晚（中位數；正＝按得晚 → 延遲校正往 + 調）
   }
   function showMenu() { if (!layer || finished) return; menu.hidden = false; upAdj(); for (const p of [...ptrs.values()]) { ptrs.delete(p.id); release(p, -1e9); } keyDown.clear(); const b = menu.querySelector('[data-g="resume"]'); try { b.focus({ preventScroll: true }); } catch (e) {} }
   function resume() {

@@ -67,7 +67,8 @@ export async function record(src, o) {
   }
   if (!frames.length) throw new Error('沒有錄到畫面');
   let G;
-  try { G = await Promise.race([lib, sleep(20000).then(() => { throw new Error('timeout'); })]); } catch (e) {   // import() 沒有逾時：jsDelivr 連線卡住時以前會一直停在錄完之後 throw new Error('GIF 編碼器載不到（jsDelivr），請稍後再試或改錄 WebM'); }
+  // import() 沒有逾時：jsDelivr 連線卡住時以前會一直停在錄完之後
+  try { G = await Promise.race([lib, sleep(20000).then(() => { throw new Error('timeout'); })]); } catch (e) { throw new Error('GIF 編碼器載不到（jsDelivr），請稍後再試或改錄 WebM'); }
   const { GIFEncoder, quantize, applyPalette } = G, gif = GIFEncoder(), alpha = !o.bg, delay = Math.round(1000 / fps);
   for (let i = 0; i < frames.length; i++) {
     const px = frames[i];
