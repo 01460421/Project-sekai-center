@@ -20254,5 +20254,8 @@
 "看 AI 翻譯": "Show AI translation",
 "看日文原文": "Show Japanese original",
 "這一話是日文原文，可以用 AI 翻成中文": "This episode is in the original Japanese. You can have AI translate it into Chinese",
-"目前顯示日文原文": "Showing the Japanese original"
+"目前顯示日文原文": "Showing the Japanese original",
+"劇情 AI 翻譯": "AI story translation",
+"日服先行與日文原文劇情可一鍵 AI 翻成繁中，可切回原文": "JP-only story text can be AI-translated to Chinese, with a toggle back",
+"日服先行與日文原文劇情可一鍵 AI 翻成繁中，可切回原文。": "JP-only story text can be AI-translated to Chinese, with a toggle back."
 }
