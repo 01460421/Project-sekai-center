@@ -23,7 +23,7 @@ export function pgStoryMembers() {
       Object.keys(this.Q_CHAR || {}).forEach(k => { if (this.Q_CHAR[k] === id) keys.push(k); });
       return (C[id] = keys.filter(Boolean).join(' '));
     },
-    stxHideFut() { return this.state.stHideFut != null ? !!this.state.stHideFut : lsGet(LS_FUT, '1') === '1'; },   // 第一次來預設開（防劇透）
+    stxHideFut() { return this.state.stHideFut != null ? !!this.state.stHideFut : lsGet(LS_FUT, '0') === '1'; },   // 第一次來預設開（防劇透）
     stxFs() { const v = this.state.rdFs || lsGet(LS_FS, 'm'); return FS.find(f => f[0] === v) || FS[1]; },
 
     /* ---------- 區域對話 ---------- */
@@ -102,14 +102,14 @@ export function pgStoryMembers() {
       if (!s.rd && s.stTab === 'line') {
         const lu = s.stLU || '', newF = s.stLO === 'new', now = Date.now(), readSet = this.stReadSet();
         out.stLineChips = [Object.assign({ v: '', n: '全部' }, chip(!lu))].concat(LINE_UNITS.map(([k, n, c]) => Object.assign({ v: k, n: n || this.UNITS[k].n }, chip(lu === k, c || this.UNITS[k].c))));
-        let all = d.events.filter(e => (!lu || (evU[e[0]] || 'mix') === lu) && !(hf && evS[e[0]] > now));
+        let all = d.events.filter(e => (!lu || (evU[e[0]] || 'mix') === lu) && !(hf && (evS[e[0]] > now || (this._stJpEv && this._stJpEv.has(e[0])))));
         all = all.slice().sort((a, b) => ((evS[a[0]] || a[0] * 1e12) - (evS[b[0]] || b[0] * 1e12)) * (newF ? -1 : 1));
         out.stLineOrder = newF ? '改成由舊到新' : '改成由新到舊'; out.stLineNote = newF ? '活動劇情依台服開始日排序：由新到舊' : '活動劇情依台服開始日排序：由舊到新（第 1 期在最上面）';
         out.stLineRows = page(all, 60, true).map(e => {
           const u = evU[e[0]] || 'mix', U = this.UNITS[u], rn = e[4].filter(ep => readSet.has(ep[2])).length;
           return { id: e[0], name: this.zh(e[1]) || ('活動 #' + e[0]), no: '第 ' + e[0] + ' 期', date: evS[e[0]] ? (evS[e[0]] > now ? '台服預計 ' : '') + this.dbDate(evS[e[0]]) : '',
             unit: U ? U.n : '混合活動', uc: U ? U.c : '#7a86a8', ufg: this.fgOn(U ? U.c : '#7a86a8'), type: EV_TYPE[evT[e[0]]] || '',
-            n: e[4].length + ' 話' + (rn ? ' · 已讀 ' + rn : ''), fut: tw && evS[e[0]] > now ? '未上線・日文原文' : '' };
+            n: e[4].length + ' 話' + (rn ? ' · 已讀 ' + rn : ''), fut: tw && this._stJpEv && this._stJpEv.has(e[0]) ? '日服先行・日文原文' : tw && evS[e[0]] > now ? '未上線・日文原文' : '' };
         });
       }
       if (!s.rd && s.stTab === 'bday') {
@@ -140,7 +140,7 @@ export function pgStoryMembers() {
       let row = null, wait = false;
       if (s.stTab === 'event') {
         const e = d.events.find(x => x[0] === s.stEvent), x = e && e[4].find(y => String(y[0]) === ep || y[2] === ep);
-        if (x) row = { kind: 'event', sid: x[2], abn: e[2], title: x[1], sub: e[1] + ' 第 ' + x[0] + ' 話', fut: tw && evS[e[0]] > Date.now() };
+        if (x) row = { kind: 'event', sid: x[2], abn: e[2], title: x[1], sub: e[1] + ' 第 ' + x[0] + ' 話', fut: tw && (evS[e[0]] > Date.now() || !!(this._stJpEv && this._stJpEv.has(e[0]))) };
       } else if (s.stTab === 'card') {
         const cid = Object.keys(d.cards).find(k => d.cards[k].some(p => p[1] === ep)), r = cid && (s.rateCards || []).find(c => c[0] === +cid);
         if (cid && !r) wait = !(s.rateCards || []).length;

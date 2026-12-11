@@ -526,7 +526,7 @@ class Component extends DCLogic {
     wallpaper: ['./js/pg-wallpaper.min.js?v=ca0316821a', 'pgWallpaperMembers', ['wallpaper'], ['wallpaper']],
     songs: ['./js/pg-songs.min.js?v=b354c57ec0', 'pgSongsMembers', ['song-more'], ['songs']],   // 歌曲清單的常用篩選、練習清單、英文介面的英文曲名；歌曲詳情的同作曲家／同團（模板 song-more 等它，歌曲清單不擋）
     twpend: ['./js/pg-twpend.min.js?v=68c92f884b', 'pgTwpendMembers', ['twpend'], ['twpend']],
-    story: ['./js/pg-story.min.js?v=85d49288b6', 'pgStoryMembers', [], ['story']],   // 劇情閱讀器的時間線、生日一覽、區域對話預覽、分享網址（模板跟圖鑑共用 db-page，不擋模板）
+    story: ['./js/pg-story.min.js?v=46199d6765', 'pgStoryMembers', [], ['story']],   // 劇情閱讀器的時間線、生日一覽、區域對話預覽、分享網址（模板跟圖鑑共用 db-page，不擋模板）
     story2: ['./js/pg-story2.min.js?v=8a1590e5c0', 'pgStory2Members', [], ['story']],   // 劇情閱讀器：全站台詞搜尋、閱讀設定、書籤與閱讀進度、劇中時序、歌名連結
     chartsim: ['./js/pg-chartsim.min.js?v=b919ece0eb', 'pgChartsimMembers', ['chartsim'], ['chartsim']],   // 全模擬譜面預覽：掛載與站上資料的交接；引擎 js/chartsim.js 進頁後再載
   };
@@ -6001,8 +6001,34 @@ class Component extends DCLogic {
      角色名優先用劇本裡的 WindowDisplayName（已翻譯），character2ds 只拿來對角色色。 */
   loadStories() {
     return this.dbRun('stories', async () => {
-      const m = await (this.SRV === 'jp' ? import(scData('stories-index-jp.js')) : import(scData('stories-index.js')));
-      return { events: m.ST_EVENTS || [], units: m.ST_UNITS || [], cards: m.ST_CARDS || {}, areas: m.ST_AREAS || [], talks: m.ST_TALKS || [], special: m.ST_SPECIAL || [], self: m.ST_SELF || {}, cond: m.ST_TALK_COND || {} };
+      const pick = m => ({ events: m.ST_EVENTS || [], units: m.ST_UNITS || [], cards: m.ST_CARDS || {}, areas: m.ST_AREAS || [], talks: m.ST_TALKS || [], special: m.ST_SPECIAL || [], self: m.ST_SELF || {}, cond: m.ST_TALK_COND || {} });
+      if (this.SRV === 'jp') return pick(await import(scData('stories-index-jp.js')));
+      /* 台服模式也收日服的新進度：日服有、台服目錄還沒有的活動／主線／特別劇情／區域對話／卡片／個人劇情併進來，
+         標成「日服先行・日文原文」（劇本照 stUrls 先試台服、沒有就讀日服原文） */
+      const [tw, jp] = await Promise.all([import(scData('stories-index.js')), import(scData('stories-index-jp.js')).catch(() => null)]);
+      const d = pick(tw); this._stJpEv = new Set(); this._stJpSid = new Set();
+      if (!jp) return d;
+      const J = pick(jp), sid = new Set(), mark = x => { if (x) this._stJpSid.add(String(x)); };
+      d.events.forEach(e => e[4].forEach(x => sid.add(String(x[2]))));
+      const evIds = new Set(d.events.map(e => e[0]));
+      J.events.forEach(e => { if (!evIds.has(e[0])) { d.events = d.events.concat([e]); this._stJpEv.add(e[0]); e[4].forEach(x => mark(x[2])); } });
+      d.units.forEach(u => u[1].forEach(c => c[3].forEach(x => sid.add(String(x[2])))));
+      J.units.forEach(ju => {
+        let u = d.units.find(x => x[0] === ju[0]); if (!u) { u = [ju[0], []]; d.units = d.units.concat([u]); }
+        ju[1].forEach(jc => {
+          const c = u[1].find(x => x[0] === jc[0]), add = jc[3].filter(x => !sid.has(String(x[2])));
+          if (!add.length) return; add.forEach(x => mark(x[2]));
+          if (!c) u[1].push([jc[0], jc[1], jc[2], add]); else c[3] = c[3].concat(add);
+        });
+      });
+      const spIds = new Set(d.special.map(x => x[0]));
+      J.special.forEach(x => { if (!spIds.has(x[0])) { d.special = d.special.concat([x]); x[3].forEach(e => mark(e[2])); } });
+      const arIds = new Set(d.areas.map(x => x[0])); J.areas.forEach(x => { if (!arIds.has(x[0])) d.areas = d.areas.concat([x]); });
+      const tkIds = new Set(d.talks.map(x => x[0])); J.talks.forEach(x => { if (!tkIds.has(x[0])) { d.talks = d.talks.concat([x]); mark(x[3] || x[4]); } });
+      Object.keys(J.cards).forEach(k => { if (!d.cards[k]) { d.cards[k] = J.cards[k]; J.cards[k].forEach(x => mark(x[1])); } });
+      Object.keys(J.self).forEach(k => { if (!d.self[k]) { d.self[k] = J.self[k]; mark(J.self[k]); } });
+      Object.keys(J.cond).forEach(k => { if (!d.cond[k]) d.cond[k] = J.cond[k]; });
+      return d;
     });
   }
   ST_KIND = { event: '活動劇情', unit: '主線劇情', card: '卡片劇情', talk: '區域對話', self: '個人劇情', special: '特別劇情' };
@@ -6050,7 +6076,7 @@ class Component extends DCLogic {
     // 每一話都有自己的網址：活動寫第幾話（?stEvent=188&stEp=3），其他寫劇本 id；從台詞搜尋點進來再加 stL（第幾句）
     const ev = k === 'event' && this.state.stories ? (this.state.stories.events.find(e => e[4].some(x => x[2] === d.sid)) || null) : null, en = ev ? ev[4].find(x => x[2] === d.sid)[0] : 0;
     this.setState(ev ? { stEp: String(en), stL: fl == null ? -1 : fl, stEvent: ev[0] } : { stEp: String(d.sid || ''), stL: fl == null ? -1 : fl });
-    this.stOpen(k, d.title || d.sid, d.sub || '', paths, voiceDir, { sid: d.sid, sid2: d.sid2 || row.sid2, abn: d.abn || row.abn, fut: !!(row.fut || d.fut), focus: fl, nav: i >= 0 ? { rows, i } : null });
+    this.stOpen(k, d.title || d.sid, d.sub || '', paths, voiceDir, { sid: d.sid, sid2: d.sid2 || row.sid2, abn: d.abn || row.abn, fut: !!(row.fut || d.fut || (this.SRV !== 'jp' && this._stJpSid && this._stJpSid.has(String(d.sid)))), focus: fl, nav: i >= 0 ? { rows, i } : null });
   }
   async stLoad(rd) {
     const tryFetch = async urls => {
