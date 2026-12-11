@@ -20232,5 +20232,9 @@
 "練歌房選歌篩選排序": "Karaoke song filters",
 "新增 12 種排序：等級、BPM、歌長、隨機等": "12 sort orders: level, BPM, length, random and more",
 "可篩 MASTER 等級、完整版、MV、伴奏、APPEND、我練過": "Filter by MASTER level, full ver., MV, instrumental, APPEND, practised",
-"新增 12 種排序：等級、BPM、歌長、隨機等。可篩 MASTER 等級、完整版、MV、伴奏、APPEND、我練過。": "12 sort orders: level, BPM, length, random and more. Filter by MASTER level, full ver., MV, instrumental, APPEND, practised."
+"新增 12 種排序：等級、BPM、歌長、隨機等。可篩 MASTER 等級、完整版、MV、伴奏、APPEND、我練過。": "12 sort orders: level, BPM, length, random and more. Filter by MASTER level, full ver., MV, instrumental, APPEND, practised.",
+"上滑判定修正": "Flick timing fix",
+"先按住再踩拍撥出，照撥的時間判，不再判成 Bad": "Hold then flick on beat is judged by the flick, not Bad",
+"遊玩中音符過了判定線就消失": "Notes vanish once they pass the judgment line",
+"先按住再踩拍撥出，照撥的時間判，不再判成 Bad。遊玩中音符過了判定線就消失。": "Hold then flick on beat is judged by the flick, not Bad. Notes vanish once they pass the judgment line."
 }
