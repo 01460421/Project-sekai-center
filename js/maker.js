@@ -145,15 +145,19 @@ export function makerMembers() {
      歌曲清單本身用 App 的 loadSongs（有難度、Notes、封面素材名）。 */
   mkDbLoad() {
     if (this._mkDbP) return this._mkDbP;
-    const j = u => fetch(u).then(r => r.ok ? r.json() : []).catch(() => []);
+    /* 逾時 15 秒（以前 GitHub 卡住不回，說明就一直停在「載入中…」）；回來的不是陣列（錯誤頁、格式變了）當成沒有，不讓一張壞表拖垮其他五張 */
+    const arr = d => (Array.isArray(d) ? d.filter(x => x && typeof x === 'object') : []);
+    const j = u => this.fetchT(u, {}, 15000).then(r => r.ok ? r.json() : []).catch(() => []);
     this._mkDbP = Promise.all([this.tdbJson('musics.json').catch(() => []), this.tdbJson('musicVocals.json').catch(() => []), this.tdbJson('outsideCharacters.json').catch(() => []),
       j(JDB + '/musics.json'), j(JDB + '/musicVocals.json'), j(JDB + '/outsideCharacters.json')])
-      .then(([ms, mv, oc, jms, jmv, joc]) => {
+      .then(r => {
+        const [ms, mv, oc, jms, jmv, joc] = r.map(arr);
         const db = { tw: {}, jp: {}, vTw: {}, vJp: {}, ocTw: {}, ocJp: {}, ok: (ms.length + jms.length) > 0 };
         ms.forEach(m => { db.tw[m.id] = m; }); jms.forEach(m => { db.jp[m.id] = m; });
         mv.forEach(v => { (db.vTw[v.musicId] = db.vTw[v.musicId] || []).push(v); }); jmv.forEach(v => { (db.vJp[v.musicId] = db.vJp[v.musicId] || []).push(v); });
         oc.forEach(o => { db.ocTw[o.id] = o.name; }); joc.forEach(o => { db.ocJp[o.id] = o.name; });
-        this._mkDb = db; this.setState({ mkDb: db.ok ? 1 : 2 }); return db;
+        this._mkDb = db; if (!db.ok) this._mkDbP = null;   // 兩服都沒抓到：不留著這個空結果，下次選歌時再抓一次（scApplySong）
+        this.setState({ mkDb: db.ok ? 1 : 2 }); return db;
       }).catch(() => { this._mkDbP = null; this.setState({ mkDb: 2 }); return null; });
     return this._mkDbP;
   },
@@ -261,6 +265,7 @@ export function makerMembers() {
   },
   scApplySong(song) {
     const sc = this.state.sc, lang = sc.lang, db = this._mkDb, m = (db && (db.tw[song.id] || db.jp[song.id])) || {};
+    if (!db || !db.ok) this.mkDbLoad();   // 進頁時細節沒抓到（離線）：使用者選歌時重試，之後選的歌就帶得到作詞曲編
     const cats = (m.categories || []).map(c => c.musicCategoryName);
     const v = this.scVocals(song, lang);
     const patch = { songId: song.id, q: '', title: this.mkSongTitle(song, lang), lyr: m.lyricist || '', comp: m.composer || song.composer || '', arr: m.arranger || '',
@@ -526,10 +531,13 @@ export function makerMembers() {
   /* 拖曳平移（滑鼠；手指本來就能捲）與 Ctrl／⌘＋滾輪縮放 */
   cpPan(box) {
     if (!box || box._pan) return; box._pan = 1;
-    let d = null;
-    box.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0) return; d = { x: e.clientX, y: e.clientY, l: box.scrollLeft, t: box.scrollTop }; box.style.cursor = 'grabbing'; });
-    window.addEventListener('pointermove', e => { if (!d) return; box.scrollLeft = d.l - (e.clientX - d.x); box.scrollTop = d.t - (e.clientY - d.y); });
-    window.addEventListener('pointerup', () => { if (d) { d = null; box.style.cursor = ''; } });
+    /* window 上的兩個監聽只掛一次、拖曳狀態放 this._cpDrag：以前每次重進這頁（捲動框是新的節點）就再掛一組，永遠不拆 */
+    box.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0) return; this._cpDrag = { box, x: e.clientX, y: e.clientY, l: box.scrollLeft, t: box.scrollTop }; box.style.cursor = 'grabbing'; });
+    if (!this._cpPanW) {
+      this._cpPanW = 1;
+      window.addEventListener('pointermove', e => { const d = this._cpDrag; if (!d) return; d.box.scrollLeft = d.l - (e.clientX - d.x); d.box.scrollTop = d.t - (e.clientY - d.y); });
+      window.addEventListener('pointerup', () => { const d = this._cpDrag; if (d) { this._cpDrag = null; d.box.style.cursor = ''; } });
+    }
     box.addEventListener('wheel', e => { if (!(e.ctrlKey || e.metaKey) || !this._cp.score) return; e.preventDefault(); this.cpZoomBy(e.deltaY < 0 ? 1 : -1); }, { passive: false });
   },
   /* 跳到第 N 小節：捲到那一欄、那一小節，並把那一小節標亮一下 */
@@ -565,10 +573,12 @@ export function makerMembers() {
     Object.assign(C, { song, diff, level: song.lv[diff], officialNotes: (song.nt && song.nt[diff]) || 0, custom: false, title: this.mkSongTitle(song, this.state.cp.lang), artist: song.composer || '' });
     this.cpSet({ songId: song.id, diff, q: '', warn: '', busy: true });
     let text = '';
-    try { const r = await fetch(SCORE(song.id, diff)); if (!r.ok) throw new Error('HTTP ' + r.status); text = await r.text(); }
-    catch (e) { if (my !== C.req) return; this.cpSet({ busy: false, warn: '抓不到這首的 ' + diff.toUpperCase() + ' 譜面檔（' + ((e && e.message) || e) + '）。可能還沒上素材鏡像，或瀏覽器擋了跨網域請求。' }); return; }
+    /* 抓不到或讀不懂時把上一首的譜面清掉：以前標題、難度、匯出檔名已經換成新歌，畫面上卻還是上一首的譜。逾時 20 秒，不讓「載入中」卡住 */
+    const drop = () => { C.score = C.chart = C.jacket = null; C.drawKey = ''; this.cpRedraw(); };
+    try { const r = await this.fetchT(SCORE(song.id, diff), {}, 20000); if (!r.ok) throw new Error('HTTP ' + r.status); text = await r.text(); }
+    catch (e) { if (my !== C.req) return; drop(); this.cpSet({ busy: false, warn: '抓不到這首的 ' + diff.toUpperCase() + ' 譜面檔（' + ((e && e.message) || e) + '）。可能還沒上素材鏡像，或瀏覽器擋了跨網域請求。' }); return; }
     if (my !== C.req) return;
-    this.cpLoadSus(text, { keepSong: true });
+    if (!this.cpLoadSus(text, { keepSong: true })) { drop(); this.cpSet({ busy: false }); return; }
     this.cpSet({ busy: false });
     const abn = song.jkt || ('jacket_s_' + String(song.id).padStart(3, '0'));
     const tryUrl = url => new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer'; im.onload = () => res(im); im.onerror = rej; im.src = url; });

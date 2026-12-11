@@ -191,6 +191,15 @@ export function wpMembers() {
       import(scData('wl3-power.js')).then(m => {
         this._wp = m.WL3P;
         let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+        /* 存檔的形狀不對（被別的程式或舊版寫壞）就丟掉那一欄用預設：以前 team／mr 不是陣列、area 等不是物件時，
+           wpVals 一進頁就丟例外，而且每次進來都讀到同一份，這頁永遠打不開 */
+        const isO = v => !!v && typeof v === 'object' && !Array.isArray(v);
+        if (!isO(saved)) saved = null;
+        else {
+          ['area', 'gate', 'doll', 'rank'].forEach(k => { if (!isO(saved[k])) delete saved[k]; });
+          ['team', 'mr'].forEach(k => { if (!Array.isArray(saved[k])) delete saved[k]; });
+          if (saved.own != null && !isO(saved.own)) delete saved.own;
+        }
         const D = this._wp, lim = D.lim;
         const now = Date.now(), evs = D.events;
         const cur = evs.filter(e => e[2] <= now).pop() || evs[evs.length - 1];
@@ -248,7 +257,8 @@ export function wpMembers() {
       const chip = on => on ? { bg: 'var(--cta)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
       const AT = a => this.SM_ATTR[a] || [a, 'var(--text-3)'];
       const lvOpts = mx => [{ v: '0', n: '沒有／未升' }].concat(Array.from({ length: mx }, (_, i) => ({ v: String(i + 1), n: 'Lv' + (i + 1) })));
-      const fd = t => { const d = new Date(t); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); };
+      // 這裡的日期都標「日服」：固定用日本時間（UTC+9），不跟裝置時區跑（以前用裝置時區，離日本夠遠的時區會差一天，例如 UTC+13 把 20:00 開跑顯示成隔天；WL3 專區是同一套）
+      const fd = t => { const d = new Date(t + 9 * 3600000); return d.getUTCFullYear() + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };
       /* 這一期的主隊加成規則，數字全部取自 master（ev[12]） */
       const evRule = e => {
         const R0 = e[12] || {}, ecV = [...new Set(Object.values(R0.ec || {}))].join('／'), cbV = Math.max(0, ...Object.values(R0.cb || {}).flatMap(o => Object.values(o)));

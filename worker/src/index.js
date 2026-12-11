@@ -349,8 +349,9 @@ export class GameTracker {
       /* uid 一律當字串：users.uid 是 TEXT，不到 16 位的 ID parseSafe 不會轉字串，
          數字去查 idxMap 永遠查不到，每 15 秒就多插一列 users。分數不是數字的列不當基準（null 會讓下一輪整個分數被記成一局）。 */
       const uid = r && String(r.last_player_info?.profile?.id ?? '');
-      if (!uid || typeof r.score !== 'number' || !Number.isFinite(r.score)) continue;
-      cur[uid] = r.score;
+      const score = r && r.score != null ? Number(r.score) : NaN;
+      if (!uid || !Number.isFinite(score)) continue;
+      cur[uid] = score;
       let ui = idxMap.get(uid);
       if (ui === undefined) {
         ui = nextIdx++;
@@ -361,9 +362,9 @@ export class GameTracker {
       const old = prev[uid];
       // 第一輪、或玩家剛進榜：沒有基準值，這筆不能當成一局。
       // 同一期分數只會增加；變少代表上一輪是過期資料（換期瞬間），不算一局，直接換基準
-      if (old !== undefined && r.score > old) {
+      if (old !== undefined && score > old) {
         this.sql.exec('INSERT INTO games (ev, uidx, t, delta, rank) VALUES (?, ?, ?, ?, ?)',
-          ev.id, ui, t, r.score - old, Number(r.rank) || 0);
+          ev.id, ui, t, score - old, Number(r.rank) || 0);
       }
     }
 
@@ -416,7 +417,6 @@ async function proxyHisekai(req, url, ctx) {
     h.set('access-control-expose-headers', 'x-pjsk-stale');
     return new Response(old.text, { status: 200, headers: h });
   }
-  h.set('cache-control', 'no-store');
   return new Response(JSON.stringify({ error: 'upstream', message: why }), { status: up && up.status >= 400 ? up.status : 502, headers: h });
 }
 
@@ -534,11 +534,15 @@ export default {
       這三件事都是分鐘等級的需求，共用同一個 cron 不必另外開。
       各自包 try/catch：偵測掛掉不能連帶讓 alarm 看門狗失效，那是整個追蹤器的命脈。 */
   async scheduled(_evt, env, ctx) {
-    const stub = env.TRACKER.get(env.TRACKER.idFromName('main'));
-    ctx.waitUntil(stub.fetch(new Request('https://do/ensure')));
+    /* 看門狗自己也包起來：以前 stub 拿不到或 /ensure 失敗會直接拋出去，下面整串跟著不跑 */
+    try {
+      const stub = env.TRACKER.get(env.TRACKER.idFromName('main'));
+      ctx.waitUntil(stub.fetch(new Request('https://do/ensure')).catch(e => console.error('ensure', e && e.message)));
+    } catch (e) { console.error('ensure', e && e.message); }
 
     if (!env.DB) return;                 // D1 還沒綁上就只做看門狗
-    await injectSecrets(env);            // 後台設定的金鑰（排程也要用得到，例如 YOUTUBE_API_KEY）
+    // 後台設定的金鑰（排程也要用得到，例如 YOUTUBE_API_KEY）。讀不到就用 Cloudflare 上原有的繼續跑，不能讓整輪排程停擺
+    try { await injectSecrets(env); } catch (e) { console.error('injectSecrets', e && e.message); }
     /* 練歌房 AI 歌詞預先辨識：每一首的原版（完整版 MV）與遊戲版都先讓 AI 聽一遍存進 D1（見 asrjob.js）。
        一次要 1～3 分鐘，所以單獨一個 waitUntil，不拖慢下面每分鐘的工作；租約保證同時只跑一個 */
     ctx.waitUntil(runAsrJob(env).catch(e => console.error('asrjob', e && e.message)));
@@ -558,20 +562,28 @@ export default {
       try { await runDueTasks(env); } catch (e) { console.error('runDueTasks', e && e.message); }
       /* 通知改成站內為主:沒設定寄信服務（Gmail 或 Resend）就不必每分鐘撈一次待寄清單。
          事件寫進 events 的當下使用者在網站上就看得到了,寄信是額外的（見 mail.js）。 */
-      if (mailTransport(env)) {
+      /* mailTransport／pushEnabled 的判斷也放進 try：它們拋錯的話後面的推播與每小時檢查會整串被跳過 */
+      let mail = false, push = false;
+      try { mail = !!mailTransport(env); } catch (e) { console.error('mailTransport', e && e.message); }
+      if (mail) {
         try { await flushMail(env); } catch (e) { console.error('flushMail', e && e.message); }
         /* 每週摘要信：只有勾了的人、週一 10:00 起寄、每日有上限（見 weekly.js） */
         try { await runWeeklyDigest(env); } catch (e) { console.error('weekly', e && e.message); }
       }
       /* 瀏覽器推播：有設 VAPID 金鑰才跑；一人一輪只叮一次 */
-      if (pushEnabled(env)) {
+      try { push = !!pushEnabled(env); } catch (e) { console.error('pushEnabled', e && e.message); }
+      if (push) {
         try { await flushPush(env); } catch (e) { console.error('flushPush', e && e.message); }
       }
       /* 每小時一次（看上次檢查距今多久，而不是看分鐘數：cron 偶爾會漏一分鐘）：
          資料管線檢查（GitHub Actions 的排程工作有沒有失敗或太久沒成功）與統計原始列的清理 */
       try {
         const last = await stateGet(env.DB, 'pipeline:summary');
-        if (!last || Date.now() / 1000 - last.t >= 3600 - 30) {
+        /* GitHub 拿不到時 checkPipeline 只寫 pipeline:error、不動 summary：以前這樣會變成每分鐘重打一次
+           （沒 token 時每小時才 60 次額度，越打越拿不到），統計清理也跟著每分鐘跑。失敗後隔 10 分鐘再試。 */
+        const err = await stateGet(env.DB, 'pipeline:error');
+        const nowS = Date.now() / 1000;
+        if ((!last || nowS - last.t >= 3600 - 30) && !(err && err.val && nowS - err.t < 600)) {
           try { await checkPipeline(env); } catch (e) { console.error('checkPipeline', e && e.message); }
           try { await teleMaintain(env.DB); } catch (e) { console.error('teleMaintain', e && e.message); }
         }

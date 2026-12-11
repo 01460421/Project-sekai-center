@@ -15,7 +15,9 @@
      2. 部署後 POST /bootstrap {"token":"<Bot token>"}：Worker 拿 token 向 Discord 驗明正身，把 token、App ID、Public Key
         存進自己的 storage，順手把 Interactions Endpoint URL 設回 Discord 並註冊 100 個指令。不需要任何 Cloudflare 金鑰。
         綁定後只接受同一個應用程式的 token（換 token 用同一支重打一次即可）。
-   選用：ANTHROPIC_API_KEY（AI 解讀）、REGISTER_SECRET（POST /register 用）。
+   選用：ANTHROPIC_API_KEY（AI 解讀）、REGISTER_SECRET（POST /register 用）、
+        BOOTSTRAP_SECRET（有設的話 POST /bootstrap 要帶 Authorization: Bearer <密鑰>；網頁版開 /setup#<密鑰>）。
+        沒設 BOOTSTRAP_SECRET 時，還沒綁定的 Worker 會接受第一個送來的有效 Bot token（誰先打誰綁定）。
 
    限制（沒有 Gateway 事件）：聊天經驗值改由使用指令累積；/afk 的自動回覆、/autoreact、/welcome 這三個被動功能
    與 /team 的語音頻道名單在這個版本不會動作。要完整功能請用容器版（src/index.js）。
@@ -32,6 +34,8 @@ import { GatewayPresence } from './core/gateway-presence.js';
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json' } });
 const stub = env => env.BOT.get(env.BOT.idFromName('main'));
+/* 密鑰比對不提早跳出：以前用 !== 逐字比，回應時間會洩漏猜對了前幾個字 */
+const safeEq = (a, b) => { a = String(a); b = String(b); let d = a.length ^ b.length; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i % (b.length || 1)); return d === 0; };
 
 /* 瀏覽器版的 /bootstrap：開 https://<worker>/setup，貼 Bot token，按一下就設定完成 */
 const SETUP_PAGE = `<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>機器人設定</title>
@@ -45,7 +49,7 @@ const SETUP_PAGE = `<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><m
 <p><small>已經設定過想換 token？同樣在這裡重貼即可（只接受同一個應用程式的 token）。狀態：<a href="/health">/health</a></small></p>
 <script>
 const $=s=>document.querySelector(s);$('#b').onclick=async()=>{const token=$('#t').value.trim();if(!token)return alert('請貼上 token');$('#b').disabled=true;$('#o').hidden=false;$('#o').textContent='設定中…';
-try{const r=await fetch('/bootstrap',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token,guild:$('#g').value.trim()})});const j=await r.json();
+try{const k=location.hash.slice(1);const r=await fetch('/bootstrap',{method:'POST',headers:Object.assign({'content-type':'application/json'},k?{authorization:'Bearer '+decodeURIComponent(k)}:{}),body:JSON.stringify({token,guild:$('#g').value.trim()})});const j=await r.json();
 if(j.ok){$('#o').textContent='✅ 完成！應用程式 '+j.app.name+'（'+j.app.id+'）\\nInteractions Endpoint：'+(j.endpoint?j.endpoint.url:'未設定')+'\\n已註冊指令：'+j.commands+' 個\\n\\n邀請機器人進伺服器：\\n'+j.invite;$('#o').innerHTML+='\\n\\n<a href="'+j.invite+'" target="_blank">👉 開啟邀請連結</a>';}
 else $('#o').textContent='❌ '+JSON.stringify(j,null,2);}catch(e){$('#o').textContent='❌ '+e.message}$('#b').disabled=false;};
 </script></html>`;
@@ -87,10 +91,18 @@ export class DOStore extends MemoryStore {
   async saveTransient(bot) {
     const { put, del } = bot.sessions.drain();
     const keys = Object.keys(put);
-    for (let i = 0; i < keys.length; i += 100) { const batch = {}; for (const k of keys.slice(i, i + 100)) batch['s:' + k] = put[k]; await this.storage.put(batch); }
-    for (let i = 0; i < del.length; i += 100) await this.storage.delete(del.slice(i, i + 100).map(k => 's:' + k));
     const cd = bot.cooldowns.drain();
-    if (cd) await this.storage.put('cd', cd);
+    try {
+      for (let i = 0; i < keys.length; i += 100) { const batch = {}; for (const k of keys.slice(i, i + 100)) batch['s:' + k] = put[k]; await this.storage.put(batch); }
+      for (let i = 0; i < del.length; i += 100) await this.storage.delete(del.slice(i, i + 100).map(k => 's:' + k));
+      if (cd) await this.storage.put('cd', cd);
+    } catch (e) {
+      // drain() 已經把「待寫」清空了：寫失敗要記回去，不然這些遊戲／冷卻永遠不會再落地，DO 一休眠就消失
+      for (const k of keys) bot.sessions.touched.add(k);
+      for (const k of del) bot.sessions.removed.add(k);
+      if (cd) bot.cooldowns.changed = true;
+      throw e;
+    }
   }
   user(gid, uid) { const u = super.user(gid, uid); this.touched.add(`u:${gid}:${uid}`); return u; }
   guild(gid) { const g = super.guild(gid); this.touched.add(`g:${gid}`); return g; }
@@ -99,13 +111,19 @@ export class DOStore extends MemoryStore {
   async flush() {
     if (!this.touched.size) return;
     const keys = [...this.touched]; this.touched.clear(); this.dirty = false;
-    for (let i = 0; i < keys.length; i += 100) {
-      const batch = {};
-      for (const k of keys.slice(i, i + 100)) {
-        const v = k.startsWith('u:') ? this.data.users[k.slice(2)] : k.startsWith('g:') ? this.data.guilds[k.slice(2)] : this.data.global[k.slice(2)];
-        if (v !== undefined) batch[k] = v;
+    try {
+      for (let i = 0; i < keys.length; i += 100) {
+        const batch = {};
+        for (const k of keys.slice(i, i + 100)) {
+          const v = k.startsWith('u:') ? this.data.users[k.slice(2)] : k.startsWith('g:') ? this.data.guilds[k.slice(2)] : this.data.global[k.slice(2)];
+          if (v !== undefined) batch[k] = v;
+        }
+        if (Object.keys(batch).length) await this.storage.put(batch);
       }
-      if (Object.keys(batch).length) await this.storage.put(batch);
+    } catch (e) {
+      // 寫失敗：把鍵記回去，下一次互動／tick 再寫（以前清掉就不管了，這次的水晶、抽卡結果只留在記憶體）
+      for (const k of keys) this.touched.add(k); this.dirty = true;
+      throw e;
     }
   }
 }
@@ -114,10 +132,11 @@ export class BotDO {
   constructor(state, env) { this.state = state; this.env = env; this.ready = null; this.cfgReady = null; this.ticks = 0; this.deferMs = Number(env.DEFER_MS) || 2200; }
   /* 只讀設定（一個鍵，很快）：驗簽只需要 publicKey，不必等整個資料庫載完 */
   initCfg() {
+    // 讀取失敗不能把壞掉的 promise 留著：以前 storage 一次暫時性錯誤，之後每個互動都拿到同一個 rejection，要等 DO 被回收才會好
     if (!this.cfgReady) this.cfgReady = (async () => {
       this.cfg = (await this.state.storage.get('cfg')) || {};
       this.applyConfig();
-    })();
+    })().catch(e => { this.cfgReady = null; throw e; });
     return this.cfgReady;
   }
   init() {
@@ -138,7 +157,7 @@ export class BotDO {
         enabled: this.env.PRESENCE !== '0', activity: this.env.PRESENCE_TEXT ?? '/說明 看 100 個功能', activityType: Number(this.env.PRESENCE_TYPE) || 0,
       });
       this.keepAlive();
-    })();
+    })().catch(e => { this.ready = null; throw e; });   // 同上：失敗就讓下一個請求重新載入
     return this.ready;
   }
   /* 看門狗：確認 Gateway 連線還在，並排下一次 alarm（DO 被回收後 alarm 會把它叫醒重連） */
@@ -150,8 +169,9 @@ export class BotDO {
   async alarm() { await this.init(); this.keepAlive(); }
   /* 每次互動／tick 結束後：玩家與伺服器資料、進行中的遊戲、冷卻全部落地 */
   async persist() {
-    try { await this.store.flush(); await this.store.saveTransient(this.bot); }
-    catch (e) { console.error('[do] 寫入 storage 失敗:', e); }
+    // 兩段各自 try：玩家資料寫失敗時，進行中的遊戲與冷卻還是要試著落地
+    try { await this.store.flush(); } catch (e) { console.error('[do] 寫入 storage 失敗:', e); }
+    try { await this.store.saveTransient(this.bot); } catch (e) { console.error('[do] 寫入 storage 失敗:', e); }
   }
   /* 環境變數優先，其次是 /bootstrap 存下來的設定 */
   applyConfig() {
@@ -175,7 +195,7 @@ export class BotDO {
     try {
       if (url.pathname === '/bootstrap') return this.bootstrap(req);
       if (url.pathname === '/register') {
-        if (!this.env.REGISTER_SECRET || req.headers.get('authorization') !== `Bearer ${this.env.REGISTER_SECRET}`) return new Response('unauthorized', { status: 401 });
+        if (!this.env.REGISTER_SECRET || !safeEq(req.headers.get('authorization') || '', `Bearer ${this.env.REGISTER_SECRET}`)) return new Response('unauthorized', { status: 401 });
         if (!this.configured) return json({ error: '尚未設定 Discord（POST /bootstrap 或 wrangler secret put）' }, 409);
         const guild = new URLSearchParams(req.headers.get('x-query') || '').get('guild') || '';
         const list = await this.rest.registerCommands(registrationJSON(this.bot.registry, { lang: this.env.COMMAND_LANG === 'en' ? 'en' : 'zh' }), guild);
@@ -209,7 +229,9 @@ export class BotDO {
       clearTimeout(timer);
       if (!loaded) {
         const pre = i.type === 2 ? 5 : 6;
-        ready.then(() => this.handle(i, { t0, pre })).catch(e => console.error('[handle]', e));
+        // 已經先回了延遲：之後沒補結果，使用者就一直看著「思考中…」。資料載入失敗或不支援的互動也要補一句
+        const late = msg => (pre === 5 ? this.rest.editOriginal(i.token, msg) : this.rest.followUp(i.token, msg)).catch(e => console.error('[handle]', e));
+        ready.then(() => this.handle(i, { t0, pre })).then(r => r && r.data && late(r.data), e => { console.error('[handle]', e); return late({ content: '出了點問題，請稍後再試一次。', flags: 64 }); });
         return json({ type: pre });
       }
     } else await ready;
@@ -218,7 +240,11 @@ export class BotDO {
 
   /* 只憑 Bot token 完成設定：驗證 token → 存設定 → 設 Interactions Endpoint → 註冊指令 */
   async bootstrap(req) {
-    let body = {}; try { body = JSON.parse(await req.text()); } catch {}
+    /* 還沒綁定的 Worker 會接受任何有效的 Bot token：剛部署、還沒設定的那段時間，知道網址的人都能搶先綁上自己的應用程式。
+       有設 BOOTSTRAP_SECRET 就要先對上密鑰；沒設維持原本行為。 */
+    const secret = String(this.env.BOOTSTRAP_SECRET || '').trim();
+    if (secret && !safeEq(req.headers.get('authorization') || '', `Bearer ${secret}`)) return json({ error: '這個 Worker 設了 BOOTSTRAP_SECRET：請帶 Authorization: Bearer <密鑰>（網頁版請開 /setup#<密鑰>）' }, 401);
+    let body = {}; try { body = JSON.parse(await req.text()) || {}; } catch {}
     const token = String(body.token || '').trim();
     if (!token) return json({ error: '請帶 {"token": "<Bot token>"}' }, 400);
     const probe = createRest({ token, appId: '', fetchImpl: this.env.FETCH });

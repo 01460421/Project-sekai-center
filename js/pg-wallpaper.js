@@ -46,6 +46,7 @@ export function pgWallpaperMembers() {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, +v || 0));
   const clamp01 = v => clamp(v, 0, 1);
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const TMO = ms => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : {});
   /* 設定 ⇄ 網址：只放跟預設不同的鍵，JSON → base64url */
   const enc = st => { const o = {}; SHARE.forEach(k => { if (st[k] !== undefined && !same(st[k], DEF[k])) o[k] = st[k]; }); const j = JSON.stringify(o); if (j === '{}') return ''; try { return btoa(unescape(encodeURIComponent(j))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } catch (e) { return ''; } };
   const dec = s => { try { const o = JSON.parse(decodeURIComponent(escape(atob(String(s).replace(/-/g, '+').replace(/_/g, '/'))))); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } };
@@ -111,8 +112,10 @@ export function pgWallpaperMembers() {
         for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
         return L[h % L.length][0];
       };
-      const set = id => { if (id && D.by.has(id) && this.state.bzd) this.bzSet({ id, tr: 1, t: {} }, { bzMsg: fm('今天的卡：{0}', D.by.get(id)[7] || '#' + id) }); };
-      fetch(this.GAMES_API + '/wallpaper/daily.json?srv=' + srv).then(r => (r.ok ? r.json() : null)).then(j => set(j && D.by.has(+j.id) ? +j.id : local()), () => set(local()));
+      /* 回來時已經換了伺服器（卡片清單不是同一份）就不套：以前慢的那一次回應會把別服的卡號塞進現在的設定 */
+      const set = id => { if (id && D.by.has(id) && this.state.bzd && this._bzDay === srv && this.bzData() === D) this.bzSet({ id, tr: 1, t: {} }, { bzMsg: fm('今天的卡：{0}', D.by.get(id)[7] || '#' + id) }); };
+      // 逾時 8 秒：Worker 卡住不回時改用本機算的那張，不要一直停在上次的卡
+      fetch(this.GAMES_API + '/wallpaper/daily.json?srv=' + srv, TMO(8000)).then(r => (r.ok ? r.json() : null)).then(j => set(j && D.by.has(+j.id) ? +j.id : local()), () => set(local()));
     },
     bzRow(D) { const wp = this.state.bz; let r = D.by.get(+wp.id); if (!r) r = D.rows.find(x => x[2] === 4) || D.rows[0]; return r; },
     /* 桌布上的文字資料（進階裡改過的字、選的強調色蓋過卡片原本的） */
@@ -135,8 +138,9 @@ export function pgWallpaperMembers() {
       const key = abn + '|' + (trained ? 1 : 0), C = this._bzArt || (this._bzArt = new Map());
       if (C.has(key)) return C.get(key);
       let down = false; try { down = !!(window.sbFallback && window.sbFallback.down()); } catch (e) {}
-      const one = url => fetch(url, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
-        .then(b => (window.createImageBitmap ? createImageBitmap(b) : new Promise((res, rej) => { const im = new Image(), u = URL.createObjectURL(b); im.onload = () => res(im); im.onerror = rej; im.src = u; })));
+      /* 逾時 30 秒（原圖 2～4 MB）：素材站連得上卻不回時，以前預覽永遠停在「載入中」，也輪不到鏡像站；沒有 createImageBitmap 時用的 blob 網址解碼完就釋放 */
+      const one = url => fetch(url, Object.assign({ mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' }, TMO(30000))).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+        .then(b => (window.createImageBitmap ? createImageBitmap(b) : new Promise((res, rej) => { const im = new Image(), u = URL.createObjectURL(b), end = () => URL.revokeObjectURL(u); im.onload = () => { end(); res(im); }; im.onerror = () => { end(); rej(new Error('decode')); }; im.src = u; })));
       const tryAll = tr => { const hosts = down ? [1, 0] : [0, 1]; return hosts.reduce((p, h) => p.catch(() => one(this.bzUrl(abn, tr, h))), Promise.reject(new Error('start'))); };
       const p = tryAll(trained).catch(e => (trained ? tryAll(false) : Promise.reject(e)));
       C.set(key, p); p.catch(() => C.delete(key));
@@ -209,7 +213,7 @@ export function pgWallpaperMembers() {
       this.bzInit();
       const wp = s.bz, D = this.bzData(), L = this._bzLib;
       const out = Object.assign({ bzErr: s.bzErr || '', bzErrOn: !!s.bzErr, bzLoading: !(D && L) && !s.bzErr, bzOn: !!(D && L) }, this.bzH());
-      if (!(D && L)) { this.bzLoad(); return out; }
+      if (!(D && L)) { if (!s.bzErr) this.bzLoad(); return out; }   // 失敗後不在 render 裡自動重載（以前離線時：失敗 → setState → render → 再載，無限循環）；按「重試」才再載
       if (s.bzd && this._bzDay !== this.bzSrv()) this.bzDaily(D);
       out.bzDailyOn = !!s.bzd;
       const r = this.bzRow(D), canTr = this.bzCanTr(r), z = this.bzSize(), I = this.bzInfo(r, D), srv = this.bzSrv();

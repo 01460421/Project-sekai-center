@@ -42,7 +42,7 @@ function css(k) {
     if (document.getElementById(id)) return res();
     const l = document.createElement('link');
     l.id = id; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + CSS[k] + '&display=swap';
-    l.onload = () => res(); l.onerror = () => res();
+    l.onload = () => res(); l.onerror = () => { res(); setTimeout(() => { l.remove(); delete cssP[k]; }, 3e4); };   // 字型表沒載到：30 秒後拿掉標籤與記錄，之後重畫會再試（以前這次開站就一直用後備字型）
     document.head.appendChild(l);
   }));
 }

@@ -39,5 +39,29 @@ ok(await staleLoad(cache, new URL('https://games.example/proxy/hisekai/event/liv
 ok(await staleLoad(null, url) === null && await staleSave(null, url, big) === false, '沒有快取（本機）時安靜略過');
 ok(STALE_TTL === 172800, '最多留 2 天');
 
+/* 代理本身（index.js 的 proxyHisekai）：查詢字串不轉送、不進快取鍵；本體讀到一半斷掉改回最後一份好資料 */
+{
+  const worker = (await import('../src/index.js')).default;
+  const c2 = mkCache();
+  globalThis.caches = { default: c2 };
+  const seen = [];
+  let mode = 'ok';
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (u) => {
+    seen.push(String(u));
+    if (mode === 'ok') return new Response(big, { status: 200 });
+    return new Response(new ReadableStream({ start(ctl) { ctl.error(new Error('cut')); } }), { status: 200 });
+  };
+  const hit = q => worker.fetch(new Request('https://games.example/proxy/hisekai/event/live/top100' + q), {}, null);
+  let r = await hit('?x=' + 'a'.repeat(500) + '&cb=1');
+  ok(r.status === 200 && seen[0] === 'https://api.hisekai.org/tw/event/live/top100', '查詢字串不轉送給 HiSekai', seen[0]);
+  await hit('?cb=2');
+  ok(c2.size() === 1, '不同查詢字串共用同一份最後好資料');
+  mode = 'cut';
+  r = await hit('?cb=3');
+  ok(r.status === 200 && r.headers.get('x-pjsk-stale') && (await r.text()).startsWith('{"_stale_at":'), '本體讀到一半斷掉：回最後一份好資料而不是 500');
+  globalThis.fetch = realFetch; delete globalThis.caches;
+}
+
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);

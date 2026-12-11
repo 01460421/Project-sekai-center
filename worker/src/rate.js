@@ -108,8 +108,9 @@ const r2 = v => (v == null || !isFinite(v) ? null : Math.round(v * 100) / 100);
 export async function rateStats(db, o = {}) {
   await schema(db);
   const now = o.now || Date.now();
-  const weeks = Math.max(1, Math.min(52, +o.weeks || 12));
-  const limit = Math.max(1, Math.min(50, +o.limit || 20));
+  // 取整：帶小數的 weeks 會讓每週的起點錯位，帶小數的 LIMIT 會讓 SQLite 報錯
+  const weeks = Math.max(1, Math.min(52, Math.floor(+o.weeks) || 12));
+  const limit = Math.max(1, Math.min(50, Math.floor(+o.limit) || 20));
   const before = Math.max(0, Math.floor(+o.before || 0));
   const win = async days => {
     const r = await db.prepare(`SELECT COUNT(*) AS n, AVG(stars) AS avg, SUM(stars = 1) AS s1, SUM(stars = 2) AS s2, SUM(stars = 3) AS s3, SUM(stars = 4) AS s4, SUM(stars = 5) AS s5
@@ -147,9 +148,17 @@ export async function rateStats(db, o = {}) {
   };
 }
 
+/* D1 一時出錯以前是直接丟例外：回的錯誤頁沒有 CORS 標頭，前端只看得到「連線失敗」。接住改回帶 CORS 的 JSON 500 */
 export async function handleRate(req, env, url, getUser) {
-  const p = url.pathname;
   const h = Object.assign({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }, corsHeaders(req, env));
+  try { return await route(req, env, url, getUser, h); }
+  catch (e) {
+    console.error('rate', e && e.message);
+    return new Response(JSON.stringify({ error: 'server_error' }), { status: 500, headers: h });
+  }
+}
+async function route(req, env, url, getUser, h) {
+  const p = url.pathname;
   const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: h });
   if (req.method === 'OPTIONS') return preflight(req, env);
   if (!env.DB) return json({ error: 'no_db' }, 503);
@@ -175,9 +184,13 @@ export async function handleRate(req, env, url, getUser) {
     if (mine && mine.n >= PER_DAY) return json({ error: 'too_many', message: '今天已經評過好幾次了，明天再來' }, 429);
     const all = await env.DB.prepare('SELECT COUNT(*) AS n FROM site_rating WHERE created_at >= ?').bind(now - 3600e3).first();
     if (all && all.n >= ALL_PER_HOUR) return json({ error: 'busy', message: '評分量太大，請稍後再試' }, 429);
-    const old = await env.DB.prepare('UPDATE site_rating SET replaced = 1 WHERE uid = ? AND replaced = 0 AND created_at >= ?').bind(uid, now - REPLACE_DAYS * DAY).run();
-    await env.DB.prepare('INSERT INTO site_rating (created_at, uid, ip, stars, likes, improves, comment, page, lang, ver, plat, st) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(now, uid, ip, row.stars, row.likes || null, row.improves || null, row.comment, row.page, row.lang, row.ver, row.plat, row.st ? JSON.stringify(row.st) : null).run();
+    /* 兩句放同一個 batch（D1 的 batch 是一筆交易）：以前分開跑，舊的標成 replaced 之後新的那筆寫入失敗，
+       這個人的評分就整個從統計裡消失 */
+    const [old] = await env.DB.batch([
+      env.DB.prepare('UPDATE site_rating SET replaced = 1 WHERE uid = ? AND replaced = 0 AND created_at >= ?').bind(uid, now - REPLACE_DAYS * DAY),
+      env.DB.prepare('INSERT INTO site_rating (created_at, uid, ip, stars, likes, improves, comment, page, lang, ver, plat, st) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(now, uid, ip, row.stars, row.likes || null, row.improves || null, row.comment, row.page, row.lang, row.ver, row.plat, row.st ? JSON.stringify(row.st) : null),
+    ]);
     const replaced = !!(old && old.meta && old.meta.changes);
     return json({ ok: true, replaced });
   }

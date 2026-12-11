@@ -50,16 +50,22 @@ export async function handleSurvey(req, env) {
   try { const t = await req.text(); if (t.length > 8000) return json({ error: 'too_big' }, 413); body = JSON.parse(t); } catch (e) { return json({ error: 'bad_json' }, 400); }
   const answers = cleanAnswers(body && body.a);
   if (!Object.keys(answers).length) return json({ error: 'empty' }, 400);
-  const note = String((body && body.note) || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, MAX_NOTE);
+  const note = String((body && typeof body.note === 'string' && body.note) || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, MAX_NOTE);
   const dev = body && body.dev === 'm' ? 'm' : body && body.dev === 'd' ? 'd' : '';
-  const ver = Math.max(0, Math.min(999, +(body && body.v) || 0));
-  await schema(env.DB);
-  const now = Date.now(), ip = await ipHash(req);
-  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM survey_resp WHERE ip = ? AND created_at >= ?').bind(ip, dayStart(now)).first();
-  if (n && n.n >= PER_DAY) return json({ error: 'too_many' }, 429);
-  await env.DB.prepare('INSERT INTO survey_resp (ver, answers, note, dev, ip, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-    .bind(ver, JSON.stringify(answers), note || null, dev, ip, now).run();
-  return json({ ok: true });
+  const ver = Math.max(0, Math.min(999, Math.floor(+(body && body.v)) || 0));
+  try {
+    await schema(env.DB);
+    const now = Date.now(), ip = await ipHash(req);
+    const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM survey_resp WHERE ip = ? AND created_at >= ?').bind(ip, dayStart(now)).first();
+    if (n && n.n >= PER_DAY) return json({ error: 'too_many' }, 429);
+    await env.DB.prepare('INSERT INTO survey_resp (ver, answers, note, dev, ip, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(ver, JSON.stringify(answers), note || null, dev, ip, now).run();
+    return json({ ok: true });
+  } catch (e) {
+    /* D1 出錯以前直接丟例外，回的錯誤頁沒有 CORS 標頭，前端分不出是伺服器壞了還是斷線 */
+    console.error('survey', e && e.message);
+    return json({ error: 'server_error' }, 500);
+  }
 }
 
 /* 後台統計：每題 [代號, 選 0 的票數, 選 1 的票數]、總份數、手機／電腦、最近 30 則留言 */
@@ -67,7 +73,9 @@ export async function surveyReport(env, days = 90) {
   await schema(env.DB);
   const since = Date.now() - days * 86400e3;
   const rows = (await env.DB.prepare('SELECT answers, note, dev, created_at FROM survey_resp WHERE created_at >= ? ORDER BY id DESC LIMIT 5000').bind(since).all()).results || [];
-  const q = {}, dev = { m: 0, d: 0 };
+  /* q 不能帶原型：題目代號 'constructor' 合格，用 {} 會拿到 Object 這個函式當票數陣列，
+     票記到全域的 Object 上、這一題也從統計裡消失 */
+  const q = Object.create(null), dev = { m: 0, d: 0 };
   const notes = [];
   for (const r of rows) {
     let a = {}; try { a = JSON.parse(r.answers) || {}; } catch (e) {}

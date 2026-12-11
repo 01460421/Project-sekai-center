@@ -164,7 +164,11 @@ async function publicVitals(req, env, h) {
   if (!env.DB) return new Response(JSON.stringify({ days: VITAL_DAYS, metrics: null }), { status: 200, headers: { ...h, 'content-type': 'application/json' } });
   if (!_vcache || now - _vcache.at > 30 * 60e3) {
     try { _vcache = { at: now, body: JSON.stringify({ days: VITAL_DAYS, at: Math.floor(now / 1000), good: GOOD, metrics: await vitalsReport(env.DB, VITAL_DAYS) }) }; }
-    catch (e) { return new Response(JSON.stringify({ error: 'db' }), { status: 503, headers: { ...h, 'content-type': 'application/json' } }); }
+    catch (e) {
+      /* 以前 D1 一時查不到就回 503，手上明明有 30 分鐘前算好的那份；改成繼續給舊的，一分鐘後再重算 */
+      if (!_vcache) return new Response(JSON.stringify({ error: 'db' }), { status: 503, headers: { ...h, 'content-type': 'application/json' } });
+      _vcache.at = now - 29 * 60e3;
+    }
   }
   return new Response(_vcache.body, { status: 200, headers: { ...h, 'content-type': 'application/json', 'cache-control': 'public, max-age=1800' } });
 }

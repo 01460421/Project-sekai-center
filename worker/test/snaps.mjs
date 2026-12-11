@@ -117,5 +117,44 @@ live = mk(400, [51000, 40000]); await tr2.alarm();     // 第 1 位變少（不�
 const g4 = [...sql.exec('SELECT uidx, delta FROM games WHERE ev = 400 ORDER BY t, uidx')].map(r => r.delta);
 ok(JSON.stringify(g4) === JSON.stringify([25450, 18850]), '基準從新期開始；分數變少不算一局（只記 +25450、+18850）');
 
+/* 9. 逐局追蹤的防呆：換來源重設基準、uid 一律字串、沒分數的列不當基準、本輪拋錯不往外丟 */
+// 9a. HiSekai 掛掉改吃 Haruki 備援（這裡用 Moesekai 那一路）：基準重來，較舊的備援資料不會讓同一局被記兩次
+const sqlOf = ev => [...sql.exec('SELECT delta FROM games WHERE ev = ? ORDER BY t, uidx', ev)].map(r => r.delta);
+const START = Date.now() - 3600_000;
+const EVM = [{ id: 500, name: '換來源', eventType: 'marathon', startAt: START, aggregateAt: START + 86400_000, closedAt: START + 90000_000 }];
+let hs = null, exm = null;
+globalThis.fetch = async (u) => {
+  u = String(u);
+  if (u.includes('api.hisekai.org')) return hs ? new Response(JSON.stringify(hs), { status: 200 }) : new Response('down', { status: 503 });
+  if (u.endsWith('/events.json')) return new Response(JSON.stringify(EVM), { status: 200 });
+  if (u.includes('/tw/latest') && exm) return new Response(JSON.stringify(exm), { status: 200 });
+  return new Response('down', { status: 503 });
+};
+const hsOf = scores => ({ id: 500, name: '換來源', start_at: new Date(START).toISOString(), aggregate_at: new Date(START + 86400_000).toISOString(),
+  player_top_100_rankings: scores.map((v, i) => ({ rank: i + 1, score: v, name: 'p' + i, last_player_info: { profile: { id: String(7100000000000000000n + BigInt(i)) } } })) });
+const exmOf = scores => ({ event_id: 500, rankings: scores.map((v, i) => ({ rank: i + 1, score: v, name: 'p' + i, userId: String(7100000000000000000n + BigInt(i)) })) });
+const tr3 = new GameTracker({ storage }, {});
+hs = hsOf([100000, 90000]); await tr3.alarm();                 // 基準
+hs = hsOf([130000, 90000]); await tr3.alarm();                 // +30000
+hs = null; exm = exmOf([100000, 90000]); await tr3.alarm();    // 備援的資料比較舊：換來源，只重設基準
+ok(tr3.get('src') === 'haruki' && tr3.get('srcKey') === 'haruki:exmeaning', '備援來源記到是哪一家');
+hs = hsOf([130000, 90000]); exm = null; await tr3.alarm();     // 切回來：同一局不能再記一次
+ok(JSON.stringify(sqlOf(500)) === JSON.stringify([30000]), '來源來回切換不會把同一局記兩次');
+hs = hsOf([130000, 120000]); await tr3.alarm();
+ok(JSON.stringify(sqlOf(500)) === JSON.stringify([30000, 30000]), '來源穩定後照常記局');
+// 9b. 不到 16 位的 ID（JSON 裡是數字）：users 不會每輪多一列；沒分數的列不當基準
+const short = scores => { const d = hsOf(scores); d.id = 501; d.player_top_100_rankings.forEach((r, i) => { r.last_player_info.profile.id = 123456789012345 + i; }); return d; };
+hs = short([1000, null]); await tr3.alarm();
+hs = short([1500, 800]); await tr3.alarm();
+hs = short([1500, 900]); await tr3.alarm();
+ok([...sql.exec('SELECT COUNT(*) AS n FROM users WHERE ev = 501')][0].n === 2, '數字 uid 不會每輪重複建 users');
+ok(JSON.stringify(sqlOf(501)) === JSON.stringify([500, 100]), '分數是 null 的那一輪不當基準（不會把整個分數記成一局）');
+// 9c. 上游形狀不對：alarm 不往外拋（拋了會改走指數退避），錯誤記在 lastError
+hs = { ...hsOf([1]), id: 501, player_top_100_rankings: { nope: 1 } };
+let threw = false; try { await tr3.alarm(); } catch (e) { threw = true; }
+ok(!threw && tr3.get('lastError') && Date.now() - tr3.get('lastError').at < 5000, '本輪出錯不往外拋，記在 lastError');
+hs = [1, 2, 3]; threw = false; try { await tr3.alarm(); } catch (e) { threw = true; }
+ok(!threw && tr3.get('fails') >= 1, 'HiSekai 回的不是物件：當成失敗（換備援），不當成資料');
+
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);

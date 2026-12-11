@@ -708,14 +708,14 @@ const S = { img: null, zoom: 1, cx: 0.5, cy: 0.5, aspect: 2.25, res: null, k: 1,
 /* ── 1. 讀圖與裁切 ── */
 function loadFile(f) {
   if (!f || !/^image\//.test(f.type)) return toast('請選圖片檔');
-  const url = URL.createObjectURL(f), im = new Image();
-  im.onload = () => { S.img = im; impReset(); S.zoom = 1; S.cx = 0.5; S.cy = 0.5; $('#zoom').value = 1; $('#drop').hidden = true; $('#cropBox').hidden = false; $('#setCard').hidden = false; drawCrop(); };
-  im.onerror = () => toast('這個檔案讀不出來');
+  const url = URL.createObjectURL(f), im = new Image();   // 圖解碼完就不需要這個網址了；以前每換一張圖就留一份檔案在記憶體裡
+  im.onload = () => { URL.revokeObjectURL(url); S.img = im; impReset(); S.zoom = 1; S.cx = 0.5; S.cy = 0.5; $('#zoom').value = 1; $('#drop').hidden = true; $('#cropBox').hidden = false; $('#setCard').hidden = false; drawCrop(); };
+  im.onerror = () => { URL.revokeObjectURL(url); toast('這個檔案讀不出來'); };
   im.src = url;
 }
 $('#drop').onclick = () => $('#file').click();
 $('#drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } };
-$('#file').onchange = e => loadFile(e.target.files[0]);
+$('#file').onchange = e => { loadFile(e.target.files[0]); e.target.value = ''; };   // 清掉才能再選同一個檔（不然不會觸發 change）
 $('#chg').onclick = () => $('#file').click();
 ['dragenter', 'dragover'].forEach(ev => $('#drop').addEventListener(ev, e => { e.preventDefault(); $('#drop').classList.add('on'); }));
 ['dragleave', 'drop'].forEach(ev => $('#drop').addEventListener(ev, e => { e.preventDefault(); $('#drop').classList.remove('on'); }));
@@ -825,14 +825,16 @@ $('#go').onclick = () => {
   paintCard(big.getContext('2d'), BW, BH, r);
   S.tgt = big; S.tgtUrl = (() => { const t = document.createElement('canvas'), tw = Math.min(480, BW); t.width = tw; t.height = Math.round(tw / ar); t.getContext('2d').drawImage(big, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.82); })();
   if (S.worker) S.worker.terminate();
-  const blob = new Blob([$('#wk').textContent], { type: 'text/javascript' });
-  const wk = S.worker = new Worker(URL.createObjectURL(blob));
+  if (!S.wkUrl) S.wkUrl = URL.createObjectURL(new Blob([$('#wk').textContent], { type: 'text/javascript' }));   // 網址只建一次（以前每拆一次就多留一份）
+  const wk = S.worker = new Worker(S.wkUrl);
   const shapes = []; const t0 = performance.now(); const maxErr = 255 * 255 * 3 * w * h;
   S.res = { w, h, ar, shapes, st, sim: 0, regions: 0 }; S.seg = null; S.k = 1;
   $('#go').disabled = true; $('#stop').hidden = false; $('#progW').hidden = false; $('#resCard').hidden = false; $('#prog').style.width = '0%';
   $('#stat').textContent = '分色塊中…';
   const sec = () => ((performance.now() - t0) / 1000).toFixed(1) + ' 秒';
-  wk.onmessage = e => { const m = e.data;
+  // Worker 本身掛掉（記憶體不足等）不會送 error 訊息：以前按鈕就一直停用、進度條不會消失
+  wk.onerror = e => { if (S.worker !== wk) return; toast('出錯了：' + (e.message || '')); finish(true); };
+  wk.onmessage = e => { const m = e.data; if (S.worker !== wk) return;
     if (m.type === 'prep') $('#stat').textContent = m.msg + '　' + sec();
     else if (m.type === 'seg') { const c = document.createElement('canvas'); c.width = m.w; c.height = m.h; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(m.buf), m.w, m.h), 0, 0); S.seg = c; S.res.regions = m.regions; $('#stat').textContent = '分出 ' + m.regions + ' 個色塊，開始貼圖形…　' + sec(); }
     else if (m.type === 'step') {
@@ -846,8 +848,9 @@ $('#go').onclick = () => {
     else if (m.type === 'done') { S.res.shapes = m.shapes; S.res.sim = 100 * (1 - Math.sqrt(m.err / maxErr)); $('#stat').textContent = m.shapes.length + ' 個圖形　相似度 ' + S.res.sim.toFixed(1) + '%　' + sec(); finish(); } };
   wk.postMessage({ cmd: 'run', w, h, px, n: st.n, q: st.q, types: st.types, rot: st.rot, stretch: st.stretch, K: st.K, detail: st.detail, minS: st.minS, edge: st.edge, refine: st.refine, lineP: st.lineP, imp: impMask(r, w, h), seed: (Math.random() * 4294967296) >>> 0 });
 };
-$('#stop').onclick = () => { if (S.worker) S.worker.postMessage({ cmd: 'stop' }); };
-function finish(failed) { $('#go').disabled = false; $('#go').textContent = '重新拆解'; $('#stop').hidden = true; $('#progW').hidden = true; if (failed || !S.res.shapes.length) return; S.k = S.res.shapes.length; showResult(); save(); $('#stat').textContent += '　完成'; toast('拆好了：共 ' + S.res.shapes.length + ' 步'); }
+/* Worker 的 run 是一口氣跑完的，中途收不到 stop 訊息，以前按「停止」要等全部拆完才有反應：直接結束 Worker，留下已經貼好的圖形 */
+$('#stop').onclick = () => { if (!S.worker) return; if (!S.res.shapes.length) $('#stat').textContent = ''; finish(); };
+function finish(failed) { if (S.worker) { S.worker.terminate(); S.worker = null; } $('#go').disabled = false; $('#go').textContent = '重新拆解'; $('#stop').hidden = true; $('#progW').hidden = true; if (failed || !S.res.shapes.length) return; S.k = S.res.shapes.length; showResult(); save(); $('#stat').textContent += '　完成'; toast('拆好了：共 ' + S.res.shapes.length + ' 步'); }
 
 /* ── 3. 繪圖：形狀座標是工作解析度的像素，畫的時候等比放大 ── */
 function pathShape(x, s, sc) {
@@ -961,13 +964,19 @@ $('#dlSheet').onclick = () => {
 };
 $('#dlJson').onclick = () => dl('namecard-' + stamp() + '.json', new Blob([JSON.stringify(pack())], { type: 'application/json' }));
 $('#ldJson').onclick = () => $('#jsonFile').click();
-$('#jsonFile').onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { unpack(JSON.parse(t)); toast('讀取完成'); } catch (err) { toast('不是名片拼圖的檔案'); } }); };
+$('#jsonFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; f.text().then(t => { unpack(JSON.parse(t)); toast('讀取完成'); }).catch(() => toast('不是名片拼圖的檔案')); };
 function pack() { const R = S.res; return { v: 2, w: R.w, h: R.h, ar: R.ar, st: R.st, sim: R.sim, regions: R.regions || 0, shapes: R.shapes, tgt: S.tgtUrl || null }; }
 function unpack(o) {
-  if (!o || !Array.isArray(o.shapes) || !o.w || !o.h) throw new Error('bad');
-  S.res = { w: o.w, h: o.h, ar: o.ar || o.w / o.h, shapes: o.shapes, st: o.st || {}, sim: o.sim || 0, regions: o.regions || 0 }; S.k = 1; S.seg = null; S.tgt = null; S.tgtImg = null; S.tgtUrl = o.tgt || null;
+  if (!o || !Array.isArray(o.shapes)) throw new Error('bad');
+  /* 檔案和 localStorage 的內容是外來的：r/g/b、色塊數以前原樣接進 innerHTML（字串的 toString(16) 還是那個字串，可以夾帶標籤），
+     相似度不是數字會讓整頁丟例外。全部轉成數字、形狀只收認得的三種、原圖只收 data:image（不對外連線） */
+  const num = (v, d) => Number.isFinite(+v) ? +v : d, lim = (v, a, b, d) => Math.max(a, Math.min(b, num(v, d))), byte = v => Math.round(lim(v, 0, 255, 0));
+  const w = num(o.w, 0), h = num(o.h, 0), ar = num(o.ar, 0), tgt = typeof o.tgt === 'string' && /^data:image\//.test(o.tgt) ? o.tgt : null;
+  const shapes = o.shapes.slice(0, 500).filter(s => s && typeof s === 'object').map(s => ({ t: s.t === 'e' || s.t === 't' ? s.t : 'r', x: num(s.x, 0), y: num(s.y, 0), w: num(s.w, 0), h: num(s.h, 0), a: num(s.a, 0), r: byte(s.r), g: byte(s.g), b: byte(s.b), al: lim(s.al, 0, 1, 1), rk: num(s.rk, 0), sq: num(s.sq, 0), bg: !!s.bg }));
+  if (!(w > 0 && h > 0) || !shapes.length) throw new Error('bad');
+  S.res = { w, h, ar: ar > 0 ? ar : w / h, shapes, st: o.st && typeof o.st === 'object' ? o.st : {}, sim: lim(o.sim, 0, 100, 0), regions: Math.round(lim(o.regions, 0, 1e6, 0)) }; S.k = 1; S.seg = null; S.tgt = null; S.tgtImg = null; S.tgtUrl = tgt;
   $('#resCard').hidden = false;
-  if (o.tgt) { const im = new Image(); im.onload = () => { S.tgtImg = im; showResult(); }; im.src = o.tgt; }
+  if (tgt) { const im = new Image(), R = S.res; im.onload = () => { if (S.res !== R) return; S.tgtImg = im; showResult(); }; im.src = tgt; }
   showResult();
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(pack())); } catch (e) { try { const p = pack(); p.tgt = null; localStorage.setItem(KEY, JSON.stringify(p)); } catch (e2) {} } }

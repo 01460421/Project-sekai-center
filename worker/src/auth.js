@@ -40,11 +40,15 @@ export async function signToken(secret, obj) {
   return p + '.' + await hmac(secret, p);
 }
 export async function verifyToken(secret, tok) {
+  /* 沒設 SESSION_SECRET 時金鑰會變成空字串：有的執行環境直接拋錯（整個請求 500）,
+     有的照簽 —— 那等於任何人都能自己簽 session。一律當驗不過。 */
+  if (!secret) return null;
   if (!tok || tok.indexOf('.') < 0) return null;
   const [p, sig] = tok.split('.');
   if (!p || !sig) return null;
   if (!safeEq(sig, await hmac(secret, p))) return null;
   let obj; try { obj = JSON.parse(unb64u(p)); } catch (e) { return null; }
+  if (!obj || typeof obj !== 'object') return null;      // 簽過章的 "null"／數字：下一行讀 obj.e 會拋錯
   if (obj.e && obj.e < Math.floor(Date.now() / 1000)) return null;
   return obj;
 }
@@ -96,6 +100,10 @@ const oauthCookie = list =>
   `${OAUTH_COOKIE}=${list.join('.')}; Path=/auth/; Max-Age=${list.length ? 600 : 0}; HttpOnly; Secure; SameSite=Lax`;
 const randHex = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => b.toString(16).padStart(2, '0')).join('');
 
+/* 供應商沒回應時 fetch 會一直掛著,登入回呼頁就白畫面到 Worker 被平台砍掉；
+   設上限,逾時照一般失敗處理（回呼的 catch 會顯示「登入流程失敗」）。 */
+const OAUTH_TIMEOUT = 10000;
+
 /* ---------- Google ---------- */
 
 export function googleAuthUrl(env, state) {
@@ -117,6 +125,7 @@ export async function googleExchange(env, code) {
       code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET,
       redirect_uri: env.OAUTH_BASE + '/auth/google/callback', grant_type: 'authorization_code',
     }),
+    signal: AbortSignal.timeout(OAUTH_TIMEOUT),
   });
   if (!r.ok) throw new Error('google token ' + r.status + ' ' + (await r.text()).slice(0, 200));
   const tk = await r.json();
@@ -147,11 +156,13 @@ export async function discordExchange(env, code) {
       code, client_id: env.DISCORD_CLIENT_ID, client_secret: env.DISCORD_CLIENT_SECRET,
       redirect_uri: env.OAUTH_BASE + '/auth/discord/callback', grant_type: 'authorization_code',
     }),
+    signal: AbortSignal.timeout(OAUTH_TIMEOUT),
   });
   if (!r.ok) throw new Error('discord token ' + r.status + ' ' + (await r.text()).slice(0, 200));
   const tk = await r.json();
   const me = await fetch('https://discord.com/api/users/@me', {
     headers: { Authorization: 'Bearer ' + tk.access_token },
+    signal: AbortSignal.timeout(OAUTH_TIMEOUT),
   }).then(x => x.json());
   if (!me || !me.id) throw new Error('discord @me failed');
   const avatar = me.avatar ? `https://cdn.discordapp.com/avatars/${me.id}/${me.avatar}.png?size=128` : '';

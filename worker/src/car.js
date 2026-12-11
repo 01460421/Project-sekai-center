@@ -89,8 +89,20 @@ function badUpstream(st) {
 
 export async function handleCar(req, env, url) {
   const p = url.pathname;
-  if (p === '/car/qqbind') return qqBind(req, env, url);
-  if (p === '/car/api' || p.startsWith('/car/api/')) return proxy(req, env, url);
+  /* index.js 對 /car/ 沒有包 try：D1 暫時讀不到（查 session、查 QQ 身分、限流計數）或 body 讀到一半斷線時,
+     例外會直接變成平台的錯誤頁 —— 沒有 CORS 標頭,前端只看到「連線失敗」,機器人則收到一頁 HTML。
+     在這裡接住,回各自看得懂的 JSON。 */
+  try {
+    if (p === '/car/qqbind') return await qqBind(req, env, url);
+    if (p === '/car/api' || p.startsWith('/car/api/')) return await proxy(req, env, url);
+  } catch (e) {
+    console.error('car error', e && (e.stack || e.message));
+    if (p === '/car/qqbind') {
+      return new Response(JSON.stringify({ ok: false, error: 'server_error' }), { status: 500,
+        headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
+    }
+    return json(req, env, { error: 'server_error' }, 500);
+  }
   return null;
 }
 
@@ -170,7 +182,9 @@ async function proxy(req, env, url) {
   rh.set('cache-control', 'no-store');
   // 車隊清單：把 QQ 車隊的群名填進去（管理員在網頁取的名字；沒取過的自動編號），其他欄位原樣
   if (req.method === 'GET' && rest === '/car/me' && up.ok) {
-    const txt = await up.text();
+    // 讀 body 也在逾時範圍內：機器人送到一半卡住時這裡會拋錯,要照「逾時／連不上」回,不是漏成 500
+    let txt;
+    try { txt = await up.text(); } catch (e) { return out(fetchFail(e), isTimeout(e) ? 504 : 502); }
     try {
       const d = JSON.parse(txt);
       const names = await groupNames(env.DB, (d && Array.isArray(d.guilds) ? d.guilds : []).map(g => String(g && g.gid)));
@@ -186,6 +200,7 @@ async function groupNameRoute(req, env, { ident, user, secret, base, out }) {
   if (req.method !== 'POST') return out({ error: 'method_not_allowed' }, 405);
   let b;
   try {
+    if (Number(req.headers.get('Content-Length') || 0) > 4096) return out({ error: 'too_large' }, 413);
     const t = await req.text();
     if (t.length > 4096) return out({ error: 'too_large' }, 413);
     b = JSON.parse(t);
@@ -205,7 +220,9 @@ async function groupNameRoute(req, env, { ident, user, secret, base, out }) {
       if (r.status === 404) return out({ error: 'bot_not_updated', message: '車隊機器人尚未更新或不支援這個功能', upstream: 404 }, 404);
       return out(badUpstream(r.status), 502);
     }
-    me = await r.json();
+    // JSON 壞掉是「回應格式不正確」,不要落到下面的 catch 被說成「連不上」
+    const txt = await r.text();
+    try { me = JSON.parse(txt); } catch (e) { return out(badUpstream(r.status), 502); }
   } catch (e) { return out(fetchFail(e), isTimeout(e) ? 504 : 502); }
   const g = (me && Array.isArray(me.guilds) ? me.guilds : []).find(x => x && String(x.gid) === gid);
   if (!g) return out({ error: 'not_member', message: '你不在這個車隊' }, 403);

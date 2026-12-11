@@ -162,7 +162,7 @@
     /* 邏輯在外部檔的話先抓回來再繼續。這一步之前只做了「解析模板」，
        DOM 還沒動（x-dc 仍在、仍被 hideRawTemplate 藏著），所以延後啟動對畫面沒有影響。
        抓失敗就留在主控台 —— 頁面本來也不會有東西，沒必要再包裝一層。
-       不過行動網路瞬斷一次就整站停在開機畫面太可惜：失敗先隔 1.5 秒再抓一次（只重試這一次），仍失敗才放棄。 */
+       但網路瞬斷不該整站停在開機畫面：失敗隔 1.5 秒再抓一次（只一次）。 */
     if (!parsed.js && parsed.jsSrc) {
       const get = () => fetch(parsed.jsSrc).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); });
       get().catch(() => new Promise((res) => setTimeout(res, 1500)).then(get))
@@ -225,19 +225,16 @@
   // src/expr.ts
   var IDENT_RE = /^[A-Za-z_$][A-Za-z0-9_$]*/;
   var NUMBER_RE = /^-?\d+(\.\d+)?$/;
-  // 效能：以前每次 render、每個 {{ }} 都把運算式字串從頭解析一遍（trim、找 ==、正規式切路徑），
-  // 一頁幾千個綁定、每次 setState 全部重跑。現在每個運算式只解析一次、編成取值函式（同字串共用），
-  // 之後 render 只剩屬性查找；解析規則與求值順序跟原本逐字解析的版本完全一樣。
+  // 效能：{{ }} 運算式以前每次 render 都重新解析字串（一頁幾千個）；改成只解析一次、編成取值函式，規則不變
   var EXPR_CACHE = /* @__PURE__ */ new Map();
-  var EXPR_UNDEF = () => void 0;
+  var constant = (c) => () => c;
   function compileExpr(src) {
-    src = String(src);
     let f = EXPR_CACHE.get(src);
-    if (!f) EXPR_CACHE.set(src, f = buildExpr(src.trim()));
+    if (!f) EXPR_CACHE.set(src, f = buildExpr(String(src).trim()));
     return f;
   }
   function buildExpr(expr) {
-    if (!expr) return EXPR_UNDEF;
+    if (!expr || expr === "undefined") return constant();
     if (expr[0] === "(" && expr[expr.length - 1] === ")" && parensWrapWhole(expr)) {
       return compileExpr(expr.slice(1, -1));
     }
@@ -245,32 +242,23 @@
     if (eq) {
       const l = compileExpr(expr.slice(0, eq.index));
       const r = compileExpr(expr.slice(eq.index + eq.op.length));
-      switch (eq.op) {
-        case "===":
-          return (vals) => l(vals) === r(vals);
-        case "!==":
-          return (vals) => l(vals) !== r(vals);
-        case "==":
-          return (vals) => l(vals) == r(vals);
-        default:
-          return (vals) => l(vals) != r(vals);
-      }
+      const strict = eq.op.length === 3;
+      const neg = eq.op[0] === "!";
+      return (vals) => {
+        const lv = l(vals), rv = r(vals);
+        return (strict ? lv === rv : lv == rv) !== neg;
+      };
     }
     if (expr[0] === "!") {
       const f = compileExpr(expr.slice(1));
       return (vals) => !f(vals);
     }
-    if (expr === "true") return () => true;
-    if (expr === "false") return () => false;
-    if (expr === "null") return () => null;
-    if (expr === "undefined") return EXPR_UNDEF;
-    if (NUMBER_RE.test(expr)) {
-      const n = Number(expr);
-      return () => n;
-    }
+    if (expr === "true") return constant(true);
+    if (expr === "false") return constant(false);
+    if (expr === "null") return constant(null);
+    if (NUMBER_RE.test(expr)) return constant(Number(expr));
     if (expr.length >= 2 && (expr[0] === '"' || expr[0] === "'") && expr[expr.length - 1] === expr[0]) {
-      const s = expr.slice(1, -1);
-      return () => s;
+      return constant(expr.slice(1, -1));
     }
     return buildPath(expr);
   }
@@ -302,14 +290,14 @@
   }
   function buildPath(expr) {
     const head = expr.match(IDENT_RE);
-    if (!head) return EXPR_UNDEF;
+    if (!head) return constant();
     const name = head[0];
     const steps = [];
     let i = name.length;
     while (i < expr.length) {
       if (expr[i] === ".") {
         const m = expr.slice(i + 1).match(IDENT_RE) || expr.slice(i + 1).match(/^\d+/);
-        if (!m) return EXPR_UNDEF;
+        if (!m) return constant();
         steps.push(m[0]);
         i += 1 + m[0].length;
       } else if (expr[i] === "[") {
@@ -323,26 +311,17 @@
           }
           j++;
         }
-        if (depth !== 0) return EXPR_UNDEF;
+        if (depth !== 0) return constant();
         steps.push(compileExpr(expr.slice(i + 1, j)));
         i = j + 1;
       } else {
-        return EXPR_UNDEF;
+        return constant();
       }
-    }
-    if (!steps.length) return (vals) => vals == null ? void 0 : vals[name];
-    if (steps.length === 1 && typeof steps[0] === "string") {
-      const k = steps[0];
-      return (vals) => {
-        const cur = vals == null ? void 0 : vals[name];
-        return cur == null ? void 0 : cur[k];
-      };
     }
     return (vals) => {
       let cur = vals == null ? void 0 : vals[name];
       for (let s = 0; s < steps.length; s++) {
-        const st = steps[s];
-        const key = typeof st === "string" ? st : st(vals);
+        const key = typeof steps[s] === "string" ? steps[s] : steps[s](vals);
         cur = cur == null ? void 0 : cur[key];
       }
       return cur;
@@ -456,7 +435,8 @@
   }
   function compileAttr(raw) {
     const whole = raw.match(/^\s*\{\{([\s\S]+?)\}\}\s*$/);
-    if (whole) {
+    // 頭尾都是綁定的多段寫法（title="{{ a }} · {{ b }}"）以前被上面的正規式整串當成一個運算式，值永遠是 undefined、屬性整個不見
+    if (whole && !whole[1].includes("{{")) {
       return compileExpr(whole[1]);
     }
     if (raw.includes("{{")) {
@@ -876,23 +856,19 @@
     )
   );
   var NOT_INLINE_SELECTOR = ":not(" + [...INLINE_TEXT_TAGS].join(",") + ")";
-  // 安全：href／src 這類網址屬性的值常來自遠端資料（公告連結、使用者填的網址），React 18 不擋 javascript: 網址，
-  // 點下去就在本站執行對方的程式。比對方式同 React 19（開頭的控制字元、夾在字母間的換行／Tab 都算），
-  // 命中就換成不做事的 javascript:void 0（站內原本拿來當「沒有連結」的那個值，行為不變）。
-  var URL_ATTRS = new Set(["href", "xlink:href", "xlinkHref", "src", "action", "formAction", "formaction", "data"]);
+  // 安全：遠端資料進到網址屬性時 React 18 不擋 javascript:（比對同 React 19），這裡換成不做事的 javascript:void 0
+  var URL_ATTRS = new Set(["href", "xlink:href", "xlinkHref", "src", "action", "formAction"]);
   var SCRIPT_URL_RE = /^[\u0000-\u001F ]*j[\r\n\t]*a[\r\n\t]*v[\r\n\t]*a[\r\n\t]*s[\r\n\t]*c[\r\n\t]*r[\r\n\t]*i[\r\n\t]*p[\r\n\t]*t[\r\n\t]*:/i;
   function walkElement(el, host) {
     const realTag = RAW_UNWRAP[el.localName] || el.localName;
     const tplId = el.getAttribute("data-dc-tpl");
     const inlineOnly = el.childNodes.length > 0 && !NEVER_CONTENT_KEYED.has(realTag) && el.querySelector(NOT_INLINE_SELECTOR) === null;
     const keySuffix = inlineOnly ? "|" + contentKey(el) : "";
-    // 效能：寫死的 style（範本裡四千多處）以前每次 render 都重新切成物件；沒有 {{ }} 的只切一次，
-    // 之後每次給 React 同一個物件（React 看到同一個參照就整段略過樣式比對）
+    // 效能：寫死的 style 只切一次（以前每次 render 重切）
     const styleRaw = el.getAttribute("style");
     const staticStyle = styleRaw != null && !styleRaw.includes("{{") ? cssToObj(styleRaw) : null;
     const { propGetters, pseudoClasses } = collectProps(el, "dom", host);
-    for (const pg of propGetters) {
-      if (!URL_ATTRS.has(pg[0])) continue;
+    for (const pg of propGetters) if (URL_ATTRS.has(pg[0])) {
       const g = pg[1];
       pg[1] = (vals) => {
         const v = g(vals);
@@ -1091,8 +1067,7 @@
         const prev = this.logic.state;
         const patch = typeof update === "function" ? update(prev) : update;
         this.logic.state = { ...prev, ...patch };
-        // 畫面曾在 render 丟例外（__err）：以前只有範本／邏輯熱更新才會清掉，正式站等於整站停在錯誤框、只能重新整理。
-        // 現在邏輯之後再 setState（換頁、資料抓到）就重畫一次試試，資料換掉就自己好；仍然壞就再被接住，一秒最多試一次。
+        // render 丟過例外後以前整站停在錯誤框；之後的 setState 重畫一次試試（一秒最多一次）
         this.setState((s) => s.__err && Date.now() - (this.__errAt || 0) > 1e3 ? { __v: s.__v + 1, __err: null } : { __v: s.__v + 1 }, cb);
       }
       /** Swap the logic instance when the registry's Logic class changed

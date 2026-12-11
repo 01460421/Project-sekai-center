@@ -2652,9 +2652,9 @@ Forge.mount = function () {
   tune.onpointerdown = e => { if (this.busy || this.mats.length < 3) return; tune.setPointerCapture(e.pointerId); this.hold = true; this.acc = null; this.freq = .1; this.h0 = performance.now(); };
   tune.onpointerup = tune.onpointercancel = () => { if (!this.hold) return; this.hold = false; this.acc = clamp(1 - Math.abs(this.freq - this.target) / .25, 0, 1); this.tune = this.acc; Sound.step(0, this.acc > .9 ? 'perfect' : this.acc > .6 ? 'good' : 'miss'); toast(this.acc > .9 ? '完美的音準' : this.acc > .6 ? '還算準' : '有點走音', `音準 ${(this.acc * 100).toFixed(0)}%。${this.acc > .9 ? '鄰居的狗都安靜了。' : this.acc > .6 ? '大部分人聽不出來。' : '你自己也聽得出來。'}`, this.acc > .9 ? 'var(--xp)' : 'var(--acc)', 2400); };
   const loop = t => {
-    if (!cv.isConnected) return; const tt = t / 1000, cx = W / 2, cy = H / 2, R = Math.min(W, H) * .36;
+    if (!cv.isConnected) return; const tt = t / 1000, cx = W / 2, cy = H / 2, R = Math.min(W, H) * .36;   // 下面的主題色用 ACC：以前每一格 getComputedStyle 五、六次
     g.clearRect(0, 0, W, H);
-    for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(cx, cy, R * (.55 + i * .25), 0, TAU); g.strokeStyle = hexA(css('--acc') || '#8fa3ff', .1 + i * .04); g.setLineDash(i === 1 ? [3, 6] : []); g.lineWidth = 1; g.stroke(); } g.setLineDash([]);
+    for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(cx, cy, R * (.55 + i * .25), 0, TAU); g.strokeStyle = hexA(ACC, .1 + i * .04); g.setLineDash(i === 1 ? [3, 6] : []); g.lineWidth = 1; g.stroke(); } g.setLineDash([]);
     const k = this.anim ? clamp((t - this.anim) / 1600, 0, 1) : 0, e = k * k * k;
     this.mats.forEach((id, i) => {
       const a = tt * (.5 + i * .07) + i / this.mats.length * TAU, rr = R * (.8 - .15 * Math.sin(tt + i)) * (1 - e);
@@ -2663,14 +2663,14 @@ Forge.mount = function () {
       g.beginPath(); g.moveTo(cx, cy); g.lineTo(x, y); g.strokeStyle = hexA(c, .15); g.stroke();
     });
     const pulse = this.mats.length ? .5 + .5 * Math.sin(tt * 3) : 0;
-    g.beginPath(); g.arc(cx, cy, 8 + pulse * 4 + e * 30, 0, TAU); g.fillStyle = hexA(css('--acc') || '#8fa3ff', .3 + e * .6); g.shadowColor = css('--acc'); g.shadowBlur = 20 + e * 60; g.fill(); g.shadowBlur = 0;
+    g.beginPath(); g.arc(cx, cy, 8 + pulse * 4 + e * 30, 0, TAU); g.fillStyle = hexA(ACC, .3 + e * .6); g.shadowColor = ACC; g.shadowBlur = 20 + e * 60; g.fill(); g.shadowBlur = 0;
     // 調音波形
     if (this.hold) this.freq = Math.min(1.1, .1 + (t - this.h0) / 1000 * .36);
     tg.clearRect(0, 0, TW, TH);
     const wave = (f, col, dash, amp) => { tg.beginPath(); for (let x = 0; x <= TW; x += 2) { const y = TH / 2 + Math.sin(x / TW * TAU * (1 + f * 7) - tt * 4) * amp; x ? tg.lineTo(x, y) : tg.moveTo(x, y); } tg.strokeStyle = col; tg.setLineDash(dash); tg.lineWidth = 1.6; tg.stroke(); tg.setLineDash([]); };
     wave(this.target, hexA('#ffd36a', .7), [4, 5], TH * .28);
     const close = 1 - Math.min(1, Math.abs(this.freq - this.target) / .25);
-    wave(this.freq, this.hold ? hexA(css('--acc') || '#8fa3ff', .5 + close * .5) : hexA('#8a90a3', .5), [], TH * .28 * (this.hold ? 1 : .5));
+    wave(this.freq, this.hold ? hexA(ACC, .5 + close * .5) : hexA('#8a90a3', .5), [], TH * .28 * (this.hold ? 1 : .5));
     if (this.acc != null) { tg.fillStyle = css('--ink-2'); tg.font = '500 12px JetBrains Mono, monospace'; tg.textAlign = 'right'; tg.fillText(`音準 ${(this.acc * 100).toFixed(0)}%`, TW - 12, 18); }
     requestAnimationFrame(loop);
   };

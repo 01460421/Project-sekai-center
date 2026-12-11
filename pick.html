@@ -392,6 +392,9 @@ const svgImage = (svg, color = '#fff') => new Promise(res => { const i = new Ima
 const IMGERR = 'onerror="__imgErr(this)"';
 const tcOf = u => u.replace('sekai-jp-assets', 'sekai-tc-assets');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* 分享連結與存檔是外來資料：'constructor' 這類鍵會查到原型上的東西、顏色欄位會直接進 style，都要先擋 */
+const own = (o, k) => (typeof k === 'string' || typeof k === 'number') && Object.prototype.hasOwnProperty.call(o, k);
+const colOf = c => /^#[0-9a-f]{3,8}$/i.test(c) ? c : '#888';
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pickN = (a, n) => shuffle(a).slice(0, n);
 const ymd = ts => { const d = new Date(ts + 8 * 3600e3); return d.getUTCFullYear() + '/' + String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + String(d.getUTCDate()).padStart(2, '0'); };
@@ -430,11 +433,12 @@ songList.forEach(s => { if (!s.composer) return; (COMPOSER[s.composer] = COMPOSE
 
 /* 活動（event-info 比較大，開始後背景載） */
 let EVP = null, EV = null;
-const loadEv = () => EVP || (EVP = import('./data/event-info.js?v=7a440b360e').then(m => {
+/* 載入失敗或卡住時，以前這個 promise 會永遠留著（之後怎麼按都失敗、畫面停在轉圈）：加逾時，失敗就清掉讓下次能重試 */
+const loadEv = () => EVP || (EVP = Promise.race([import('./data/event-info.js?v=7a440b360e'), new Promise((_, j) => setTimeout(() => j(new Error('timeout')), 20000))]).then(m => {
   EV = {};
   m.EVENT_INFO.ev.forEach(e => { if (!e[4] || e[5] > NOW) return; EV[e[0]] = { id: e[0], name: String(e[1]).replace(/\s*\n\s*/g, ' '), type: e[2], abn: e[4], s: e[5], chars: [...new Set((e[12] || []).map(x => x[0]))] }; });
   return EV;
-}));
+}).catch(e => { EVP = null; throw e; }));
 const EVTYPE = { marathon: '馬拉松', cheerful_carnival: '歡樂嘉年華', world_bloom: 'World Link' };
 const evImg = e => `${A}/event/${e.abn}/screen/${e.type === 'world_bloom' ? 'bg' : 'character'}.webp`;
 const evAlt = e => `${A}/event/${e.abn}/screen/${e.type === 'world_bloom' ? 'character' : 'bg'}.webp`;
@@ -547,7 +551,7 @@ const KEY = 'sekai-pick-v1';
 let S = null;          // 進行中的狀態
 let undo = [];         // 每一步之前的快照
 const save = () => lsSet(KEY, JSON.stringify({ S, undo: undo.slice(-15) }));
-const load = () => { try { const o = JSON.parse(lsGet(KEY) || 'null'); if (o && o.S && o.S.v === 1) { S = o.S; undo = o.undo || []; return true; } } catch (e) {} return false; };
+const load = () => { try { const o = JSON.parse(lsGet(KEY) || 'null'); if (o && o.S && o.S.v === 1 && STAGES[o.S.stage] && o.S.res && typeof o.S.res === 'object') { S = o.S; undo = Array.isArray(o.undo) ? o.undo : []; return true; } } catch (e) {} return false; };
 const newGame = mode => { S = { v: 1, mode, stage: 0, res: {}, b: null, view: 'play', seed: Math.floor(Math.random() * 1e9), t0: Date.now() }; undo = []; };
 const matchesOf = n => Math.max(0, n - 1);
 const sizeOf = i => (S.sizes && S.sizes[i]) || SIZE[S.mode][STAGES[i].k === 'char' ? 'char' : 'other'];
@@ -629,7 +633,7 @@ function optHTML(it, side, st, opts = {}) {
   const sq = st.sq || (opts.static && it.jk);
   const media = it.jk ? `<div class="mosaic">${it.jk.map(u => `<img src="${esc(u)}" alt="" decoding="async" ${IMGERR}>`).join('')}</div>`
     : `<img src="${esc(it.img)}"${it.alt ? ` data-alt="${esc(it.alt)}"` : ''} alt="" class="ld" decoding="async" onload="this.classList.remove('ld')" ${IMGERR}>${it.logo ? `<img class="logo" src="${esc(it.logo)}" alt="" decoding="async" onerror="this.remove()">` : ''}`;
-  return `<div class="opt${sq ? ' sq' : ''}" style="--c:${it.c}">
+  return `<div class="opt${sq ? ' sq' : ''}" style="--c:${colOf(it.c)}">
     ${opts.static ? '' : `<button class="hit" data-side="${side}" aria-label="選擇：${esc(it.t)}"></button>`}
     <div class="media">${media}
       ${it.audio ? playBtn(it.k) : ''}
@@ -645,10 +649,17 @@ function render() {
   stopAudio();
   $('#restartTop').hidden = !S || S.view === 'start';
   if (!S) return renderStart();
-  if (S.view === 'play') return renderPlay(true);
-  if (S.view === 'inter') return renderInter();
-  if (S.view === 'result') return renderResult();
+  /* 存檔內容不對（舊格式、被改過）時畫面函式會丟例外，以前就永遠停在「載入資料中」：清掉存檔回首頁 */
+  const bad = () => { lsSet(KEY, null); S = null; undo = []; $('#restartTop').hidden = true; renderStart(); };
+  try {
+    if (S.view === 'play') return renderPlay(true).catch(bad);
+    if (S.view === 'inter') return renderInter();
+    if (S.view === 'result') return renderResult();
+    bad();
+  } catch (e) { bad(); }
 }
+/* 活動資料載不到：給看得見的錯誤與重試，不要一直轉圈 */
+function evErr(retry) { app.innerHTML = `<div class="loading"><div>活動資料載入失敗<div class="cta"><button class="btn pri" id="evRetry">重試</button></div></div></div>`; $('#evRetry').onclick = retry; }
 
 const FLOW_SUB = ['26 位裡選一位', '試聽副歌再決定', '特訓前後都能看', '從第一期到現在', '代表曲一起聽', '台服一路走來'];
 const MODE_DESC = { quick: '角色 16 強，其他每關 8 強，約 50 題', full: '26 位角色全員，其他每關 16 強，約 100 題' };
@@ -664,14 +675,14 @@ function renderStart() {
       <div class="stage-art">${emblem({ core: false })}</div>${waves()}<div class="grain"></div>
       <div class="in-hero"><div class="eyebrow">Project SEKAI</div><h2><span class="lat">SEKAI</span><span class="cjk">二選一</span></h2>
         <p>每次兩個，只留一個。六關淘汰賽之後，你會拿到自己的組合包，和一張寫著本命格言的紀念卡。</p>
-        <div class="cta"><button class="btn pri" id="go">開始</button>${saved ? `<button class="btn" id="resume">繼續上次・第 ${saved.stage + 1} 關</button>` : ''}</div></div></div>
+        <div class="cta"><button class="btn pri" id="go">開始</button>${saved ? `<button class="btn" id="resume">繼續上次・第 ${(+saved.stage || 0) + 1} 關</button>` : ''}</div></div></div>
     <div class="flow">${STAGES.map((st, i) => `<div style="--u:${PRISM[i]}">${catIcon(st.k)}<b>${String(i + 1).padStart(2, '0')}</b><span>${st.name}</span><i>${FLOW_SUB[i]}</i></div>`).join('')}</div>
     <div class="modes"><div class="seg" role="group" aria-label="長度"><button data-mode="quick" aria-pressed="true">快速版</button><button data-mode="full" aria-pressed="false">完整版</button></div><div class="desc" id="mdesc">${MODE_DESC.quick}</div></div>
     <p class="note">後面幾關會參考你選的本命出題。進度自動存在這台裝置上。</p>
   </section>`;
   app.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; app.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#mdesc').textContent = MODE_DESC[mode]; });
-  $('#go').onclick = () => { newGame(mode); startStage(); save(); loadEv(); render(); };
-  if (saved) $('#resume').onclick = () => { load(); loadEv().then(() => render()); };
+  $('#go').onclick = () => { newGame(mode); startStage(); save(); loadEv().catch(() => {}); render(); };
+  if (saved) $('#resume').onclick = () => { load(); loadEv().catch(() => {}).then(() => render()); };   // 載不到也要進去：需要活動資料的關卡自己會顯示重試
 }
 
 function stageHead(st) {
@@ -684,7 +695,9 @@ function stageHead(st) {
 
 async function renderPlay(enter) {
   const st = STAGES[S.stage];
-  if ((st.k === 'event' || st.k === 'ms') && !EV) { app.innerHTML = `<div class="loading"><div><div class="spin"></div>載入活動資料中…</div></div>`; await loadEv(); if (!S.b || !S.b.round.length) { startStage(); save(); } }
+  if ((st.k === 'event' || st.k === 'ms') && !EV) { app.innerHTML = `<div class="loading"><div><div class="spin"></div>載入活動資料中…</div></div>`; const s0 = S; try { await loadEv(); } catch (e) { if (S === s0) evErr(render); return; }
+    if (S !== s0) return;   // 等的時候按了重來／上一題：這次的畫面不要了
+    if (!S.b || !S.b.round.length) { startStage(); save(); } }
   if (S.view !== 'play') return render();
   const b = S.b; const a = b.round[b.i], c = b.round[b.i + 1];
   if (!a || !c) { skipByes(); save(); return render(); }
@@ -709,7 +722,7 @@ async function renderPlay(enter) {
   $('#skip').onclick = () => pick(Math.random() < .5 ? 0 : 1);
 }
 function swap(side) {
-  const b = S.b, idx = b.i + side; if (!b.reserve.length) return;
+  const b = S.b, idx = b.i + side; if (busy || !b.reserve.length) return;
   undo.push(JSON.stringify(S));
   const out = b.round[idx], inn = b.reserve.shift(); b.round[idx] = inn; b.reserve.push(out);
   save(); renderPlay(false);
@@ -722,8 +735,10 @@ function flip(side, el) {
 let busy = false;
 function pick(side) {
   if (busy) return; busy = true; stopAudio();
+  const s0 = S;
   app.querySelectorAll('.hit[data-side]').forEach(o => o.parentNode.classList.add(+o.dataset.side === side ? 'win' : 'lose'));
-  setTimeout(() => { busy = false; choose(side); save(); if (S.view === 'play') renderPlay(true); else render(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 30 : 380);
+  /* 動畫的 0.38 秒內按了上一題或重來，S 已經換掉：以前這裡照樣 choose，會替「上一題」自動選邊 */
+  setTimeout(() => { busy = false; if (S !== s0) return; choose(side); save(); if (S.view === 'play') renderPlay(true); else render(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 30 : 380);
 }
 function doUndo() {
   if (!undo.length) return; stopAudio();
@@ -737,9 +752,9 @@ function renderInter() {
   const last = S.stage === STAGES.length - 1;
   const bd = top.jk ? top.jk[0] : top.img;
   app.innerHTML = `<section class="view"><div class="backdrop" style="background-image:url('${esc(bd)}')"></div><div class="champ">
-    <div class="crest" style="color:${top.c}">${catIcon(st.k).replace('class="cat-i"', 'class="cat-i" style="width:100%;height:100%"')}</div>
+    <div class="crest" style="color:${colOf(top.c)}">${catIcon(st.k).replace('class="cat-i"', 'class="cat-i" style="width:100%;height:100%"')}</div>
     <div class="lbl">第 ${S.stage + 1} 關　${st.name}冠軍</div><h2>${esc(top.t)}</h2>
-    <div class="stagefx">${burst(top.c)}${optHTML(top, 0, st, { static: true })}</div>
+    <div class="stagefx">${burst(colOf(top.c))}${optHTML(top, 0, st, { static: true })}</div>
     ${r.top.length > 1 ? `<div class="podium">${r.top.slice(1).map((x, i) => `<span>${i ? '第三' : '第二'}　${esc(x.t)}</span>`).join('')}</div>` : ''}
     <div class="cta"><button class="btn" id="undo">${ICON.undo}上一題</button><button class="btn pri" id="next">${last ? '看結果與組合包' : '下一關　' + STAGES[S.stage + 1].name}${ICON.arrow}</button></div>
   </div></section>`;
@@ -749,7 +764,9 @@ function renderInter() {
     undo.push(JSON.stringify(S));
     if (last) { S.view = 'result'; S.b = null; S.done = S.done || Date.now(); S.qi = Math.floor(Math.random() * 4); save(); render(); return; }
     S.stage++;
-    if (['event', 'ms'].includes(STAGES[S.stage].k) && !EV) { app.innerHTML = `<div class="loading"><div><div class="spin"></div>載入活動資料中…</div></div>`; await loadEv(); }
+    if (['event', 'ms'].includes(STAGES[S.stage].k) && !EV) { app.innerHTML = `<div class="loading"><div><div class="spin"></div>載入活動資料中…</div></div>`; const s0 = S;
+      try { await loadEv(); } catch (e) { if (S === s0) { S.stage--; undo.pop(); render(); toast('活動資料載入失敗，請再試一次'); } return; }
+      if (S !== s0) return; }
     startStage(); save(); render();
   };
 }
@@ -770,7 +787,7 @@ function serialOf(R, done) { const s = STAGES.map(st => TOP(R, st.k) ? TOP(R, st
 function catRows(R, withPlay) {
   return STAGES.map(st => { const r = R[st.k]; if (!r) return ''; const t = r.top[0];
     const th = t.jk ? t.jk[0] : (t.th || t.img);
-    return `<div class="cat" style="--c:${t.c}"><div class="th${st.sq || t.jk ? ' sq' : ''}"><img src="${esc(th)}"${!t.jk && t.alt ? ` data-alt="${esc(t.alt)}"` : ''} alt="" decoding="async" ${IMGERR}></div>
+    return `<div class="cat" style="--c:${colOf(t.c)}"><div class="th${st.sq || t.jk ? ' sq' : ''}"><img src="${esc(th)}"${!t.jk && t.alt ? ` data-alt="${esc(t.alt)}"` : ''} alt="" decoding="async" ${IMGERR}></div>
       <div class="info"><div class="k">${st.en}　${st.name}</div><div class="n">${esc(t.t)}</div>${r.top.length > 1 ? `<div class="r">接著是 ${r.top.slice(1).map(x => esc(x.t)).join('、')}</div>` : `<div class="r">${esc(t.s || '')}</div>`}</div>
       ${withPlay && t.audio ? playBtn(t.k, 'chipbtn play') : ''}</div>`; }).join('');
 }
@@ -796,7 +813,7 @@ function renderResult() {
       </div>
     </div></section>`;
   let sz = 'post';
-  const draw = () => { $('#wait').hidden = false; const cv = $('#cv'); cv.width = 1080; cv.height = sz === 'post' ? 1350 : 1920; drawMemo(cv, M).then(() => { $('#wait').hidden = true; }); };
+  const draw = () => { $('#wait').hidden = false; const cv = $('#cv'); cv.width = 1080; cv.height = sz === 'post' ? 1350 : 1920; drawMemo(cv, M).then(ok => { const w = $('#wait'); if (w && ok !== false) w.hidden = true; }); };
   draw();
   app.querySelectorAll('[data-sz]').forEach(b => b.onclick = () => { sz = b.dataset.sz; app.querySelectorAll('[data-sz]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
   $('#quote').onclick = () => { S.qi = ((S.qi || 0) + 1) % 4; save(); M.qi = S.qi; M.quote = QUOTES[M.ch.id][S.qi]; draw(); };
@@ -836,10 +853,16 @@ function ellip(ctx, t, w) { if (ctx.measureText(t).width <= w) return t; while (
 async function drawMemo(cv, M) {
   const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, story = H > 1500;
   const col = M.ch.color, R = M.R;
+  /* 連按「換一句格言」或切尺寸時，前一次還在等字型／圖片，回來後會把舊內容疊在新畫面上：每張畫布只認最後一次 */
+  const tk = cv._tk = (cv._tk || 0) + 1, old = () => cv._tk !== tk;
   await fontsFor(M.quote + M.ch.name + STAGES.map(st => (TOP(R, st.k) || {}).t || '').join('') + '二選一卡面「」—');
+  if (old()) return false;
   const art = await loadImg(cardImg(M.card, M.card.tr && !M.card.post ? true : M.card.post, true));
+  if (old()) return false;
   const songTop = TOP(R, 'song'), evTop = TOP(R, 'event'), msTop = TOP(R, 'ms'), cpTop = TOP(R, 'comp');
   const thumbs = await Promise.all([[songTop.img], [evTop && evTop.img, evTop && evTop.alt], [cpTop && cpTop.jk && cpTop.jk[0]], [msTop && msTop.img, msTop && msTop.alt]].map(([u, a]) => loadImg(u, a)));
+  const [embW, embC] = await Promise.all([svgImage(emblem({ spin: false, glow: false, core: false }), '#ffffff'), svgImage(emblem({ spin: false, ticks: false, lines: false, glow: false }), '#ffffff')]);
+  if (old()) return false;
   ctx.fillStyle = '#0b0b0f'; ctx.fillRect(0, 0, W, H);
   const artH = story ? 1080 : 780;
   if (art) cover(ctx, art, 0, 0, W, artH, .5, .35);
@@ -848,7 +871,6 @@ async function drawMemo(cv, M) {
   g = ctx.createLinearGradient(0, 0, 0, 180); g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 180);
   /* 角色色的光暈 */
   g = ctx.createRadialGradient(W * .5, artH, 10, W * .5, artH, W * .75); g.addColorStop(0, hexA(col, .32)); g.addColorStop(1, hexA(col, 0)); ctx.fillStyle = g; ctx.fillRect(0, artH - W * .5, W, W);
-  const [embW, embC] = await Promise.all([svgImage(emblem({ spin: false, glow: false, core: false }), '#ffffff'), svgImage(emblem({ spin: false, ticks: false, lines: false, glow: false }), '#ffffff')]);
   /* 浮水印星章：角色色系的大星章壓在畫面右下，像收藏卡的燙金底紋 */
   if (embW) { ctx.save(); ctx.globalAlpha = .16; ctx.globalCompositeOperation = 'screen'; const es = story ? 820 : 700; ctx.drawImage(embW, W - es * .62, H - es * .78, es, es); ctx.restore(); }
   /* 細網格（只在卡面下方的深色區） */
@@ -926,7 +948,8 @@ function zip(files) {   // files: [{name, data: Uint8Array}]
   return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type: 'application/zip' });
 }
 const fname = s => String(s).replace(/[\\/:*?"<>|\n\r]+/g, ' ').trim().slice(0, 60) || '未命名';
-async function fetchBytes(urls) { urls = urls.concat(urls.filter(u => u.includes('sekai-jp-assets')).map(tcOf)); for (const u of urls) { try { const r = await fetch(u, { mode: 'cors', referrerPolicy: 'no-referrer' }); if (r.ok) return { data: new Uint8Array(await r.arrayBuffer()), ext: (u.match(/\.(\w+)$/) || [, 'bin'])[1] }; } catch (e) {} } return null; }
+/* 每個來源 45 秒逾時：以前卡住的連線會讓「打包中…」永遠不結束、按鈕一直停用 */
+async function fetchBytes(urls) { urls = urls.concat(urls.filter(u => u.includes('sekai-jp-assets')).map(tcOf)); for (const u of urls) { try { const r = await fetch(u, { mode: 'cors', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout ? AbortSignal.timeout(45000) : undefined }); if (r.ok) return { data: new Uint8Array(await r.arrayBuffer()), ext: (u.match(/\.(\w+)$/) || [, 'bin'])[1] }; } catch (e) {} } return null; }
 const canvasBytes = cv => new Promise(res => cv.toBlob(b => b ? b.arrayBuffer().then(a => res(new Uint8Array(a))) : res(null), 'image/png'));
 function saveBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
 let packing = false;
@@ -975,14 +998,14 @@ function shareResult(M) {
 }
 async function renderShared(code) {
   let v; try { v = JSON.parse(unb64u(code)); } catch (e) { v = null; }
-  if (!v || v[0] !== 1 || !CH[v[1]] || !SONG[v[2]] || !CARD[v[3]]) { app.innerHTML = `<section class="view"><div class="hero"><h2>連結無法讀取</h2><p>這個分享連結可能不完整。</p></div><div class="cta"><a class="btn pri" href="./pick">開始玩</a></div></section>`; return; }
-  await loadEv();
+  if (!Array.isArray(v) || v[0] !== 1 || !own(CH, v[1]) || !own(SONG, v[2]) || !own(CARD, v[3])) { app.innerHTML = `<section class="view"><div class="hero"><h2>連結無法讀取</h2><p>這個分享連結可能不完整。</p></div><div class="cta"><a class="btn pri" href="./pick">開始玩</a></div></section>`; return; }
+  try { await loadEv(); } catch (e) { evErr(() => { app.innerHTML = `<div class="loading"><div><div class="spin"></div>載入資料中…</div></div>`; renderShared(code); }); return; }
   const R = { char: { top: [itemChar(v[1])] }, song: { top: [itemSong(SONG[v[2]])] }, card: { top: [itemCard(CARD[v[3]])] } };
-  if (EV[v[4]]) R.event = { top: [itemEvent(EV[v[4]])] };
-  if (v[5] && COMPOSER[v[5]]) R.comp = { top: [itemComp(v[5])] };
+  if (own(EV, v[4])) R.event = { top: [itemEvent(EV[v[4]])] };
+  if (v[5] && own(COMPOSER, v[5])) R.comp = { top: [itemComp(v[5])] };
   const ms = milestones().find(m => m.key === v[6]); if (ms) R.ms = { top: [itemMs(ms)] };
   const d = String(v[8] || ''); const done = d.length === 8 ? Date.parse(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}T12:00:00+08:00`) : Date.now();
-  const M = resultModel(R, +v[7] || 0, done); M.serial = String(v[9] || M.serial).padStart(4, '0').slice(-4);
+  const M = resultModel(R, +v[7] & 3 /* 格言只有 4 句：負數或小數會取不到句子、紀念卡畫不出來 */, done); M.serial = String(v[9] || M.serial).padStart(4, '0').slice(-4);
   setAcc(inkOf(M.ch.color)); $('#progBar').style.width = '0';
   app.innerHTML = `<section class="view">
     <div class="share-hero"><div class="crest">${emblem()}</div><div class="lbl">朋友的 SEKAI 二選一</div><h2>${esc(summaryLine(R))}</h2></div>
@@ -991,7 +1014,7 @@ async function renderShared(code) {
       <div class="acts"><a class="btn pri" href="./pick">我也要玩</a></div>
       <p class="note" style="text-align:left">從角色、歌曲、卡面、活動、作曲家到里程碑，六關二選一，選完拿你自己的組合包。</p></div></div>
   </section>`;
-  drawMemo($('#cv'), M).then(() => { $('#wait').hidden = true; });
+  drawMemo($('#cv'), M).then(() => { const w = $('#wait'); if (w) w.hidden = true; });
   $('#cats').onclick = e => { const pb = e.target.closest('[data-play]'); if (!pb) return; const st = STAGES.find(s => R[s.k] && R[s.k].top[0].k === pb.dataset.play); const it = R[st.k].top[0]; playClip(it.k, it.audio, pb); };
 }
 
@@ -1010,7 +1033,7 @@ $('#restartTop').onclick = () => { if (!confirm('要放棄目前的進度、重�
 /* ========== 啟動 ========== */
 const qs = new URLSearchParams(location.search);
 if (qs.get('r')) renderShared(qs.get('r'));
-else if (load()) { const resume = S; if (resume.view === 'result') { loadEv().then(() => render()); } else { S = null; render(); } }
+else if (load()) { const resume = S; if (resume.view === 'result') { loadEv().catch(() => {}).then(() => render()); /* 結果頁不靠活動資料也畫得出來，載不到不要卡在轉圈 */ } else { S = null; render(); } }
 else render();
 window.__pick = { get S() { return S; }, choose: s => pick(s), STAGES, drawMemo, zip, crc32 };
 </script>

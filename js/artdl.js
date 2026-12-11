@@ -8,7 +8,8 @@ const JSZIP = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'
 export const safe = s => String(s == null ? '' : s).replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 120);
 
 async function blobOf(url) {
-  const r = await fetch(url, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' });
+  // 逾時 60 秒：素材站卡住不回時算失敗（單張退回開新分頁、批次記進 fails），不然進度會永遠停在那一張
+  const r = await fetch(url, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(60000) : undefined });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.blob();
 }
@@ -27,7 +28,7 @@ function jszip() {
   if (window.JSZip) return Promise.resolve(window.JSZip);
   return zp || (zp = new Promise((res, rej) => {
     const s = document.createElement('script'); s.src = JSZIP; s.crossOrigin = 'anonymous'; s.referrerPolicy = 'no-referrer';
-    s.onload = () => (window.JSZip ? res(window.JSZip) : rej(new Error('jszip')));
+    s.onload = () => { if (window.JSZip) res(window.JSZip); else { zp = null; s.remove(); rej(new Error('jszip')); } };   // 載到了卻沒有 JSZip（被擋、內容被換）：同 onerror，下次再試
     s.onerror = () => { zp = null; s.remove(); rej(new Error('jszip')); };
     document.head.appendChild(s);
   }));

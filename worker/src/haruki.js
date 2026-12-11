@@ -28,7 +28,8 @@ export const JP_MASTER_DEFAULT = 'https://raw.githubusercontent.com/Sekai-World/
 export const SERVERS = ['tw', 'jp'];
 async function getJp(name, env) {
   const base = ((env && env.JP_MASTER_BASE) || JP_MASTER_DEFAULT).replace(/\/+$/, '');
-  const r = await fetch(base + '/' + name, { cf: { cacheTtl: 3600, cacheEverything: true } });
+  // 逾時：這支在所有日服排名來源之前，卡住的話整個 /haruki/jp/* 只能等到平台砍掉
+  const r = await fetch(base + '/' + name, { cf: { cacheTtl: 3600, cacheEverything: true }, signal: AbortSignal.timeout(10000) });
   if (!r.ok) throw new Error('jp ' + name + ' HTTP ' + r.status);
   return r.json();
 }

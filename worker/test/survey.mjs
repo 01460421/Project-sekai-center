@@ -33,5 +33,19 @@ const rep = await surveyReport(env);
 const theme = rep.q.find(x => x[0] === 'theme'), srv = rep.q.find(x => x[0] === 'srv');
 ok(rep.n === 4 && theme[1] === 3 && theme[2] === 1 && srv[1] === 2 && srv[2] === 1 && rep.dev.m === 1 && rep.dev.d === 1, '後台統計：每題兩個選項的票數、裝置', rep);
 ok(rep.notes.length === 2 && rep.notes.some(n => n.note === '很好用'), '後台看得到留言', rep.notes);
+/* 題目代號 constructor 合格：統計表不能讀到繼承來的函式 */
+r = await post({ v: 1.7, a: { constructor: 1 }, note: { x: 1 } }, { ip: '6.6.6.6' });
+const rep2 = await surveyReport(env), cq = rep2.q.find(x => x[0] === 'constructor');
+ok(r.s === 200 && cq && cq[1] === 0 && cq[2] === 1 && Object[1] === undefined, '題目代號叫 constructor 也照樣計票，不污染 Object', rep2.q);
+const lastRow = sq.prepare('SELECT ver, note FROM survey_resp ORDER BY id DESC LIMIT 1').get();
+ok(lastRow.ver === 1 && lastRow.note === null, '版本取整；留言不是字串當沒寫', lastRow);
+{ /* D1 壞掉：回帶 CORS 的 JSON 500，不是丟例外 */
+  const bad = { DB: { prepare: () => { throw new Error('D1 down'); } }, SITE_BASE: SITE };
+  _resetSurvey();
+  const q = new Request('https://games.project-sekai-center.com/survey', { method: 'POST', headers: { Origin: SITE }, body: JSON.stringify({ a: { theme: 1 } }) });
+  const x = await handleSurvey(q, bad);
+  ok(x.status === 500 && x.headers.get('access-control-allow-origin') === SITE && (await x.json()).error === 'server_error', 'D1 出錯回 500 JSON（帶 CORS）');
+  _resetSurvey();
+}
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);

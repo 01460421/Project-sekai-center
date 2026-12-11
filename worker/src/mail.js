@@ -32,6 +32,9 @@
 const RESEND_API = 'https://api.resend.com/emails';
 const GMAIL_SEND = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
 const GOOGLE_TOKEN = 'https://oauth2.googleapis.com/token';
+/* 寄信 API 的逾時。原本沒有：對方掛著不回應時 flushMail 卡到 Worker 被砍，那一筆停在 sending 永遠不寄，
+   cron 後面的步驟也不跑。逾時走既有的連線失敗路徑（transient：放回佇列＋退避）。 */
+const SEND_MS = 20000;
 
 /* 一輪最多寄幾封。cron 每分鐘一次，Gmail 每封要打一次 API，
    一次寄太多既容易讓 Worker 逼近子請求上限，也會在尖峰時一口氣燒掉當日額度。 */
@@ -288,6 +291,7 @@ export async function gmailAccessToken(env, force) {
         client_id: env.GMAIL_CLIENT_ID, client_secret: env.GMAIL_CLIENT_SECRET,
         refresh_token: env.GMAIL_REFRESH_TOKEN, grant_type: 'refresh_token',
       }).toString(),
+      signal: AbortSignal.timeout(SEND_MS),
     });
     try { data = await res.json(); } catch (e) { data = null; }
   } catch (e) {
@@ -297,7 +301,8 @@ export async function gmailAccessToken(env, force) {
     const code = (data && data.error) || `http_${res.status}`;
     /* invalid_grant：refresh token 失效（被撤銷、改了密碼，或 OAuth 同意畫面還在「測試」狀態 7 天就過期）。
        invalid_client：client id／secret 錯。這兩種都要站主重新設定，不是等一下就會好。 */
-    const transient = res.status === 429 || res.status >= 500;
+    /* 2xx 但內容讀不出來（讀到一半逾時、不是 JSON）不是設定錯誤，別因此停寄 30 分鐘 */
+    const transient = res.status === 429 || res.status >= 500 || res.ok;
     return { ok: false, status: res.status, code, transient, config: !transient,
       message: `Google token ${res.status} ${code}: ${String((data && data.error_description) || '').slice(0, 200)}`.trim() };
   }
@@ -329,6 +334,7 @@ async function sendViaGmail(env, o, to) {
         method: 'POST',
         headers: { authorization: `Bearer ${tk.token}`, 'content-type': 'application/json' },
         body: JSON.stringify({ raw }),
+        signal: AbortSignal.timeout(SEND_MS),
       });
       txt = await res.text();
       try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
@@ -371,7 +377,7 @@ async function sendViaResend(env, o, to) {
 
   let res, raw;
   try {
-    res = await fetch(RESEND_API, { method: 'POST', headers, body: JSON.stringify(payload) });
+    res = await fetch(RESEND_API, { method: 'POST', headers, body: JSON.stringify(payload), signal: AbortSignal.timeout(SEND_MS) });
     raw = await res.text();
   } catch (e) {
     return { ok: false, status: 0, code: 'network_error', message: `連線失敗: ${(e && e.message) || e}`, transient: true };

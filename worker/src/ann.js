@@ -36,7 +36,8 @@ export function cleanLink(v) {
   const s = clean(v, 300);
   if (!s) return '';
   if (/^https:\/\/[^\s"'<>]+$/i.test(s)) return s;
-  if (/^\/(?!\/)[^\s"'<>]*$/.test(s) || /^[a-z0-9-]+\.html(?:[?#][^\s"'<>]*)?$/i.test(s)) return s;
+  // 「/\\evil.com」瀏覽器會當成「//evil.com」（跳到站外），跟 // 一起擋
+  if (/^\/(?![\/\\])[^\s"'<>]*$/.test(s) || /^[a-z0-9-]+\.html(?:[?#][^\s"'<>]*)?$/i.test(s)) return s;
   return '';
 }
 
@@ -64,10 +65,17 @@ export async function handleAnnPublic(req, env) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...h, 'access-control-allow-methods': 'GET' } });
   if (req.method !== 'GET') return new Response(JSON.stringify({ error: 'method_not_allowed' }), { status: 405, headers: h });
   if (!env.DB) return new Response(JSON.stringify({ ann: [] }), { headers: h });
-  await annSchema(env.DB);
-  const now = Date.now();
-  const rows = (await env.DB.prepare(`SELECT * FROM site_ann WHERE enabled = 1 AND (start_at = 0 OR start_at <= ?) AND (end_at = 0 OR end_at > ?)
-    ORDER BY id DESC LIMIT ?`).bind(now, now, MAX_ACTIVE).all()).results || [];
+  let rows;
+  try {
+    await annSchema(env.DB);
+    const now = Date.now();
+    rows = (await env.DB.prepare(`SELECT * FROM site_ann WHERE enabled = 1 AND (start_at = 0 OR start_at <= ?) AND (end_at = 0 OR end_at > ?)
+      ORDER BY id DESC LIMIT ?`).bind(now, now, MAX_ACTIVE).all()).results || [];
+  } catch (e) {
+    /* D1 出錯以前直接丟例外（錯誤頁沒有 CORS 標頭）；改回 503，而且不能快取，免得錯誤被邊緣留 60 秒 */
+    console.error('ann', e && e.message);
+    return new Response(JSON.stringify({ error: 'db' }), { status: 503, headers: { ...h, 'cache-control': 'no-store' } });
+  }
   return new Response(JSON.stringify({ ann: rows.map(shape).map(({ updated_at, enabled, ...x }) => x) }), { headers: h });
 }
 

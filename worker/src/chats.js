@@ -148,19 +148,23 @@ async function appendMessages(db, chat, list) {
      寫 events 都會失敗,不是重啟能救的。
 
      改成把條件放進 UPDATE 的 WHERE：資料庫自己保證同一列的更新是序列化的,
-     只有真的還在額度內的那一次會成功（changes === 1）,其餘自然落空。
-     計數用 msg_count/chars 這兩個快取欄位遞增,不再每次回頭掃 chat_messages。 */
-  const gate = await db.prepare(
+     只有真的還在額度內的那一次會成功（有回傳列）,其餘自然落空。
+     計數用 msg_count/chars 這兩個快取欄位遞增,不再每次回頭掃 chat_messages。
+
+     更新後的數字用 RETURNING 在同一句拿回來。以前是 UPDATE 完再另外 SELECT 一次：
+     兩個請求同時追加時,後 SELECT 的那個會讀到「兩邊都加完」的 msg_count,兩邊算出同一段 seq,
+     撞上 (chat_id, seq) 的唯一索引 → 其中一批整批寫入失敗（500）,額度卻已經扣掉。 */
+  const after = await db.prepare(
     `UPDATE chats SET msg_count = msg_count + ?, chars = chars + ?, updated_at = ?,
             title = CASE WHEN title = '' THEN ? ELSE title END
      WHERE id = ? AND user_id = ?
-       AND msg_count + ? <= ? AND chars + ? <= ?`)
+       AND msg_count + ? <= ? AND chars + ? <= ?
+     RETURNING msg_count, chars, title`)
     .bind(list.length, add, t, titleFrom(list), chat.id, chat.user_id,
           list.length, MAX_MSGS_PER_CHAT, add, MAX_CHAT_CHARS)
-    .run();
+    .first();
 
-  const okRows = (gate && gate.meta && gate.meta.changes) || 0;
-  if (!okRows) {
+  if (!after) {
     // 沒更新到：不是超過訊息數上限就是超過字元上限,回頭讀一次現況給出正確的錯誤
     const cur = await one(db, 'SELECT msg_count, chars FROM chats WHERE id = ? AND user_id = ?', chat.id, chat.user_id);
     if (!cur) return { error: 'not_found' };
@@ -172,16 +176,15 @@ async function appendMessages(db, chat, list) {
 
   /* 額度拿到了才寫訊息。seq 直接用更新後的 msg_count 回推,不再用 MAX(seq)+1 ——
      那個做法在並發下會算出相同的 seq,讓對話順序錯亂。 */
-  const after = await one(db, 'SELECT msg_count, chars, title FROM chats WHERE id = ? AND user_id = ?', chat.id, chat.user_id);
-  const endSeq = (after && after.msg_count) || list.length;
+  const endSeq = after.msg_count || list.length;
   let seq = endSeq - list.length;
 
   const ins = db.prepare(
     'INSERT INTO chat_messages (id,chat_id,user_id,seq,role,content,created_at) VALUES (?,?,?,?,?,?,?)');
   await db.batch(list.map(m => ins.bind(newId(), chat.id, chat.user_id, seq++, m.role, m.content, t)));
 
-  return { added: list.length, msg_count: endSeq, chars: (after && after.chars) || 0,
-           updated_at: t, title: (after && after.title) || '' };
+  return { added: list.length, msg_count: endSeq, chars: after.chars || 0,
+           updated_at: t, title: after.title || '' };
 }
 
 /* ---------- 主路由 ---------- */
@@ -247,9 +250,13 @@ export async function handleChats(req, env, url, user) {
         const t = now();
         const chatId = newId();
         const title = str(body.title, TITLE_LEN).replace(/\s+/g, ' ').trim() || titleFrom(list);
-        await run(db,
-          'INSERT INTO chats (id,user_id,title,msg_count,chars,created_at,updated_at) VALUES (?,?,?,?,?,?,?)',
-          chatId, user.id, title, 0, 0, t, t);
+        /* 上限條件放進 INSERT 本身：上面那次 COUNT 只是讓「已經滿了」早點回,
+           同時送來的好幾個建立請求都會讀到同一個數字、全部通過,只靠它擋不住。 */
+        const made = await run(db,
+          `INSERT INTO chats (id,user_id,title,msg_count,chars,created_at,updated_at)
+           SELECT ?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM chats WHERE user_id=?) < ?`,
+          chatId, user.id, title, 0, 0, t, t, user.id, MAX_CHATS);
+        if (!(made && made.meta && made.meta.changes)) return out({ error: 'chat_limit', limit: MAX_CHATS }, 409);
 
         const chat = { id: chatId, user_id: user.id, title, msg_count: 0, chars: 0, created_at: t, updated_at: t };
         if (list.length) {
@@ -305,6 +312,8 @@ export async function handleChats(req, env, url, user) {
       if (!v.list.length) return out({ error: 'no_messages' }, 400);
 
       const r = await appendMessages(db, c, v.list);
+      // 送出的同時對話在別的分頁被刪掉：是「找不到」,不是「太大」
+      if (r.error === 'not_found') return out({ error: 'not_found' }, 404);
       if (r.error) return out({ error: r.error, limit: r.limit, have: r.have, used: r.used }, 413);
       return out({ ok: true, chat: shapeChat({ ...c, ...r }), added: r.added });
     }

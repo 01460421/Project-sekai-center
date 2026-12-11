@@ -2327,7 +2327,8 @@ export function aiMembers() {
         if (!total) return { total: 0, items: [], note: '沒有符合條件的商品；可放寬 availability（改 "all" 含已結束/未開賣）或改用關鍵字搜尋。' };
         const lim = Math.max(1, Math.min(60, +a.limit || 15));
         const off = Math.max(0, +a.offset || 0);
-        const fd = ms => { const d = new Date(ms); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); };
+        // 販售起訖是台服時間：以前用裝置時區的 getter，人在海外時日期會差一天，也跟 system prompt 給模型的「今天」(UTC+8) 對不上
+        const fd = ms => { const d = new Date(ms + 8 * 3600000); return d.getUTCFullYear() + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };
         return {
           currency: 'TWD（新台幣，商店標價）',
           data_built_at: D.builtAt ? new Date(D.builtAt).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : null,
@@ -2598,7 +2599,8 @@ export function aiMembers() {
         const all = isWL ? (D.wl || []) : (D.borders || []);
         const tiers = isWL ? (D.wlTiers || []) : (D.tiers || []);
         if (!all.length) return { error: isWL ? '這份資料沒有 World Link 章節榜線' : '榜線總表是空的' };
-        const tier = (a.tier == null || a.tier === '') ? 100 : +a.tier;
+        // 模型常照回傳格式寫成 "T1000"：以前 +"T1000" 是 NaN，直接回「TNaN 不是這份資料有的段位」
+        const tier = (a.tier == null || a.tier === '') ? 100 : +String(a.tier).trim().replace(/^t/i, '');
         const ti = tiers.indexOf(tier);
         if (ti < 0) return { error: 'T' + tier + ' 不是這份資料有的段位，可用段位：' + tiers.map(t => 'T' + t).join('、') };
 
@@ -2841,7 +2843,8 @@ export function aiMembers() {
         await this.loadCollect();
         // loadCollect 碰到「別處正在載入中」會直接 return，此時 state 還是空的；
         // 不等一下就判定失敗會誤報，所以這裡輪詢等它填好
-        for (let i = 0; i < 25 && !(this.state.stamps || []).length && !(this.state.honors || []).length; i++) await new Promise(r => setTimeout(r, 100));
+        // 已經確定載入失敗（colErr）就不用再等：以前失敗時還會白等滿 2.5 秒才回錯誤
+        for (let i = 0; i < 25 && !this.state.colErr && !(this.state.stamps || []).length && !(this.state.honors || []).length; i++) await new Promise(r => setTimeout(r, 100));
         const stamps = this.state.stamps || [], honors = this.state.honors || [];
         if (!stamps.length && !honors.length) return { error: '收集室資料尚未載入（' + (this.state.colErr || '請稍後再試') + '）' };
 
@@ -2931,14 +2934,9 @@ export function aiMembers() {
       case 'shop_recommend': {
         // 儲值商品是懶載入的靜態檔(只有「儲值分析」頁會掛),AI 這邊得自己掛一次;
         // 沒載到要回 error,不能讓後面拿空陣列去解、算出一個「不用花錢」的假方案。
-        if (typeof BILLING_DATA === 'undefined') {
-          await new Promise(res => {
-            const s = document.createElement('script');
-            s.src = scData('billing.js');   // CI 每 30~90 分鐘重建,vercel.json 已設 must-revalidate,不帶版本參數
-            s.onload = res; s.onerror = res;
-            document.head.appendChild(s);
-          });
-        }
+        // 以前這裡自己再插一支 <script>：跟 get_shop_items 同時被呼叫會重複下載,每失敗一次又多留一個節點;
+        // 改走共用的 loadBilling()(Promise 去重,失敗會清掉可重試)。
+        if (typeof BILLING_DATA === 'undefined') await this.loadBilling();
         const D = (typeof BILLING_DATA !== 'undefined') ? BILLING_DATA : null;
         if (!D || !Array.isArray(D.items) || D.items.length < 100) {
           return { error: '儲值商品資料載入失敗,請稍後再試一次' };
@@ -3035,7 +3033,7 @@ export function aiMembers() {
               const ns = Math.min(N, s + b.ju), nc = dp[s] + b.cost;
               if (nc < dp[ns] - 1e-7) { dp[ns] = nc; par[ns] = s; }
             }
-            layers.push({ par, val: dp.slice() });
+            layers.push(par);   // 以前每層還多存一份 dp 快照(Float64)只為了回溯時判斷「這層有沒有選」,par>=0 就是同一件事,記憶體省 2/3
           }
           // 目標可能因限購上限根本達不到:退而求其次取可達的最高水位
           let goal = N;
@@ -3044,13 +3042,11 @@ export function aiMembers() {
           const counts = {};
           let s = goal;
           for (let bi = L.length - 1; bi >= 0; bi--) {
-            const prev = bi > 0 ? layers[bi - 1].val : null;
-            const pv = prev ? prev[s] : (s === 0 ? 0 : Infinity);
-            if (layers[bi].val[s] < pv - 1e-7) {   // 這層值比上一層小 = 有選這包
+            const p = layers[bi][s];
+            if (p >= 0) {   // 這層有把 dp[s] 往下更新 = 有選這包
               const b = L[bi];
               counts[b.ci] = (counts[b.ci] || 0) + b.cnt;
-              s = layers[bi].par[s];
-              if (s < 0) break;
+              s = p;
             }
           }
           let cost = 0, gotJ = 0;
@@ -3254,7 +3250,8 @@ export function aiMembers() {
         let type = src.type || null;
         if (!type) {
           try {
-            const wb = isJP ? await fetch(RunStudio.JP + '/worldBlooms.json').then(r => r.json())
+            // 以前裸 fetch：沒有逾時(GitHub raw 卡住整支工具就不回)、也沒看 r.ok(404 頁被當 JSON 解)
+            const wb = isJP ? await this.fetchT(RunStudio.JP + '/worldBlooms.json', {}, 12000).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
                             : await MasterDB.get('worldBlooms.json');
             type = (wb || []).some(w => w.eventId === evId) ? 'world_bloom' : 'marathon';
           } catch (e) { type = null; }
@@ -3268,8 +3265,9 @@ export function aiMembers() {
           const uid = this.state.pid;
           if (uid) {
             try {
-              const d = await fetch(this.API + '/user/' + encodeURIComponent(uid) + '/profile').then(r => r.ok ? r.json() : null);
-              const uc = (d && d.userCards) || [];
+              // 以前直接 fetch HiSekai：沒有逾時、直連被擋的人也沒有代理備援;改走 apiFetch,跟 get_my_cards 同一條路
+              const d = await this.apiFetch('/user/' + encodeURIComponent(uid) + '/profile');
+              const uc = (d && Array.isArray(d.userCards)) ? d.userCards : [];
               if (uc.length) {
                 own = new Set(uc.map(x => x.cardId));
                 mrOf = {}; uc.forEach(x => { mrOf[x.cardId] = x.masterRank || 0; });
@@ -3719,7 +3717,11 @@ export function aiMembers() {
 
         // _isJP 靠 _twMax 判斷資料源要走台服還是日服 master,一定要先填
         const evList = await this.loadEvList().catch(() => []);
-        RS._twMax = (evList || []).reduce((m, x) => Math.max(m, x.id), 0);
+        /* 活動清單沒載到時以前照樣把 _twMax 寫成 0 —— 於是每一期都被 _isJP 當成「日服未來檔期」,
+           台服當期會無聲改用日服 master 算出一隊不對的卡。沒拿到就保留引擎原有的值,真的沒有才回錯誤。 */
+        const twMax = (evList || []).reduce((m, x) => Math.max(m, +x.id || 0), 0);
+        if (twMax) RS._twMax = twMax;
+        if (!RS._twMax) return { error: '活動清單載入失敗，無法判斷期數屬於台服還是日服資料，請稍後再試一次' };
 
         // 期數：省略就用當期（eventClock 讀 state.live,沒載就補載一次）
         let evId = a.event_id != null ? +a.event_id : null;
@@ -3750,7 +3752,9 @@ export function aiMembers() {
         const energy = a.energy != null
           ? Math.max(0, Math.min(10, Math.round(+a.energy || 0)))
           : (+this.state.energy || 0);
-        const areaLv = a.area_item_level ? Math.max(1, Math.min(20, +a.area_item_level)) : E.PowerEngine.areaSpec();
+        // 非數字以前會變 NaN 直接送進引擎;不合法就當沒給,並取整(道具等級只有整數)
+        const alv = Math.round(+a.area_item_level);
+        const areaLv = alv > 0 ? Math.min(20, alv) : E.PowerEngine.areaSpec();
         const charRank = Math.max(1, Math.min(200, +a.character_rank || 100));
 
         /* 注意：唯一會碰 DOM 的地方：_computeBest 內部用 this._ownedOn() 決定要不要只算持有卡,

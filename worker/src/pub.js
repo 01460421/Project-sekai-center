@@ -82,7 +82,8 @@ export async function handlePubApi(req, env, url, user, out, readJson) {
     if (cur && t - cur.updated_at < MIN_GAP) return out({ error: 'too_soon', message: '剛更新過，請稍等幾秒再試。' }, 429);
     const data = JSON.stringify(c.data);
     if (cur) await db.prepare('UPDATE pub_profiles SET data = ?, updated_at = ? WHERE user_id = ?').bind(data, t, user.id).run();
-    else await db.prepare('INSERT INTO pub_profiles (user_id, slug, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?)').bind(user.id, slugNew(), data, t, t).run();
+    // ON CONFLICT：第一次公開時連按兩下，兩個請求都讀到「還沒有」，第二個 INSERT 撞主鍵會變 500；改成沿用先寫進去的那個網址
+    else await db.prepare('INSERT INTO pub_profiles (user_id, slug, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at').bind(user.id, slugNew(), data, t, t).run();
     return out({ ok: true, pub: shape(await db.prepare('SELECT * FROM pub_profiles WHERE user_id = ?').bind(user.id).first()) });
   }
   if (p === '/api/pub/off') {

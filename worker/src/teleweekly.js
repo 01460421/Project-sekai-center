@@ -41,6 +41,9 @@ export function sigId(k, sig) {
   return h.toString(36);
 }
 
+/* 計數用的表不能帶原型：頁面 id、版本戳是使用者送來的，'constructor' 這種字合格，
+   用 {} 會讀到繼承來的函式，「函式 + 1」變成一串字，那一組的分布就壞了 */
+const M = () => Object.create(null);
 const topOf = (m, n) => Object.entries(m).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, n).map(([v, c]) => ({ v, n: c }));
 
 /* 純函式（測試直接餵假資料）。cur：這一期的原始列 { t, day, k, page, dev, ua, msg, ver, vh }；
@@ -51,7 +54,7 @@ export function aggregate(cur, prev, top) {
     const sig = normMsg(r.msg) || '(空白)';
     const key = r.k + '|' + sig;
     let x = g.get(key);
-    if (!x) g.set(key, x = { id: sigId(r.k, sig), kind: r.k, sig, n: 0, prev: 0, users: new Set(), dev: {}, ua: {}, pages: {}, vers: {}, first: Infinity, last: 0, samples: [] });
+    if (!x) g.set(key, x = { id: sigId(r.k, sig), kind: r.k, sig, n: 0, prev: 0, users: new Set(), dev: M(), ua: M(), pages: M(), vers: M(), first: Infinity, last: 0, samples: [] });
     x.n++;
     if (r.vh) x.users.add(r.day + r.vh);
     const d = r.dev === 'm' || r.dev === 'd' ? r.dev : '?';

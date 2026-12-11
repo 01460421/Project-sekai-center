@@ -13,13 +13,17 @@ export function pgDbMembers() {
       if (L in c) return c[L];
       c[L] = null;
       const base = L === 'en' ? 'https://raw.githubusercontent.com/Sekai-World/sekai-master-db-en-diff/main' : this.JP_MASTER;
-      const j = f => fetch(base + '/' + f + '.json').then(r => r.ok ? r.json() : []);
+      /* 以前：沒逾時（GitHub raw 卡住就一直掛著）；回 404／5xx 當成空陣列存起來，這次開站就再也不會有英日文介紹；
+         失敗後馬上 delete，下一次重畫（計時器、任何 setState）又抓一次，斷線時等於每次重畫都打一次。
+         現在：15 秒逾時、非 2xx 或格式不對算失敗、失敗後隔 60 秒才准再試（這段期間照舊顯示台服文字）。 */
+      const j = f => this.fetchT(base + '/' + f + '.json', {}, 15000).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(a => { if (!Array.isArray(a)) throw new Error('bad shape'); return a; });
       Promise.all([j('characterProfiles'), j('unitProfiles')]).then(([pf, up]) => {
         const prof = {}, unit = {};
-        (pf || []).forEach(x => { prof[x.characterId] = x; });
-        (up || []).forEach(u => { unit[u.unit] = u.profileSentence || ''; });
+        pf.forEach(x => { if (x) prof[x.characterId] = x; });
+        up.forEach(u => { if (u) unit[u.unit] = u.profileSentence || ''; });
         c[L] = { prof, unit }; this.setState({ charLocV: Date.now() });
-      }).catch(() => { delete c[L]; });
+      }).catch(() => { setTimeout(() => { delete c[L]; }, 60000); });
       return null;
     },
     /* 生日「8月11日」照介面語言排：英文 Aug 11、日文 8月11日 */
@@ -772,7 +776,9 @@ export function pgDbMembers() {
     /* 卡片各等級數值（data/card-params.js；tools/build-card-params.py 的「Lv1 值:差值[x次數],…」） */
     loadCardParams() {
       if (this.state.cardParams || this._cpP) return this._cpP;
-      this._cpP = import(scData(this.SRV === 'jp' ? 'card-params-jp.js' : 'card-params.js')).then(m => this.setState({ cardParams: m.CARD_PARAMS || {} })).catch(() => { this._cpP = null; });
+      // dbVals 每次重畫都會呼叫：載入失敗後以前每一次重畫都重抓一次（斷線時停不下來），現在失敗後隔 10 秒才再試
+      if (Date.now() - (this._cpFail || 0) < 10000) return null;
+      this._cpP = import(scData(this.SRV === 'jp' ? 'card-params-jp.js' : 'card-params.js')).then(m => this.setState({ cardParams: m.CARD_PARAMS || {} })).catch(() => { this._cpP = null; this._cpFail = Date.now(); });
       return this._cpP;
     },
     /* 台詞搜尋的程式在 js/story-find.js，第一次按搜尋才載 */
@@ -797,7 +803,7 @@ export function pgDbMembers() {
           if (this.state.myMatsBusy) return; this.setState({ myMatsBusy: true, myMatsMsg: '讀取 Haruki 公開 suite…（約 8 MB）' });
           try { const u = this.hkNormalize(await this.hkPublic('suite', id, 'tw'), id); const m = {}; (u.userMysekaiMaterials || []).forEach(x => { m[+x.mysekaiMaterialId] = +x.quantity || 0; });
             this.setState({ myMats: m, myMatsBusy: false, myMatsMsg: '持有量已更新（' + Object.keys(m).length + ' 種）' }); }
-          catch (e2) { this.setState({ myMatsBusy: false, myMatsMsg: '讀不到：' + (e2.message === 'not_public' ? '沒有公開 suite' : (e2.message || '')) }); }
+          catch (e2) { this.setState({ myMatsBusy: false, myMatsMsg: '讀不到：' + ((e2 && e2.message) === 'not_public' ? '沒有公開 suite' : ((e2 && e2.message) || '')) }); }
         },
         onDbClearFilters: () => { const p = this.state.page, patch = { dbq: '', dbN: 48 }; (this.URL_KEYS[p] || []).forEach(k => { if (k !== 'cdSort' && k !== 'stTab') patch[k] = (this._urlDefaults || {})[k]; }); this.setState(patch); },
         /* 圖鑑類分頁共用：搜尋、篩選籤、顯示更多、詳情 */

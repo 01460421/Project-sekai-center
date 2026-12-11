@@ -22,9 +22,17 @@ const DEFAULT_PRICES = {
 };
 
 function table(env) {
-  let extra = {};
-  try { const j = JSON.parse(String((env && env.AI_PRICES) || '')); if (j && typeof j === 'object') extra = j; } catch (e) {}
-  return Object.assign({}, DEFAULT_PRICES, extra);
+  /* 只收「四個數字」的項目：以前 AI_PRICES 裡某一項寫錯（寫成單一數字、少一欄、字串）就照單全收，
+     那個模型的花費整個算成 NaN，連帶把總額也變成 NaN。寫錯的那一項改用預設價。
+     表不帶原型：模型 id 叫 'constructor' 之類的才不會對到繼承來的函式 */
+  const T = Object.assign(Object.create(null), DEFAULT_PRICES);
+  try {
+    const j = JSON.parse(String((env && env.AI_PRICES) || ''));
+    if (j && typeof j === 'object' && !Array.isArray(j)) {
+      for (const k of Object.keys(j)) if (Array.isArray(j[k]) && j[k].length >= 4 && j[k].slice(0, 4).every(x => typeof x === 'number' && Number.isFinite(x) && x >= 0)) T[k] = j[k];
+    }
+  } catch (e) {}
+  return T;
 }
 
 export function priceOf(model, env) {
