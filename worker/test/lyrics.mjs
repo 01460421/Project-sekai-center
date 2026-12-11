@@ -1,7 +1,7 @@
 /* 練歌房歌詞翻譯（lyrics.js）的回歸測試。D1 用 node:sqlite 模擬，LRCLIB 與 AI 用假 fetch。
    用法：node worker/test/lyrics.mjs   任何一項失敗就 exit 1。 */
 import { DatabaseSync } from 'node:sqlite';
-import { handleLyrics, handleAsr, handleAlign, handleAsrList, lyricLines, pickAudioModel, mp3Duration, mp3Chunks, timeWindows, _resetYtList, _resetLyricsSchema, _resetAsrSchema, _resetAlignSchema, _resetAudioModel } from '../src/lyrics.js';
+import { capOf, handleLyrics, handleAsr, handleAlign, handleAsrList, lyricLines, pickAudioModel, mp3Duration, mp3Chunks, timeWindows, _resetYtList, _resetLyricsSchema, _resetAsrSchema, _resetAlignSchema, _resetAudioModel } from '../src/lyrics.js';
 
 let fail = 0;
 const ok = (cond, name, extra) => { console.log((cond ? 'ok   ' : 'FAIL ') + name + (cond ? '' : '  ' + JSON.stringify(extra === undefined ? '' : extra).slice(0, 300))); if (!cond) fail++; };
@@ -70,8 +70,9 @@ r = await call(103); ok(r.s === 429 && r.b.error === 'cap_ip', '同 IP 第 3 份
 r = await call(104, { ip: '2.2.2.2' }); ok(r.s === 200, '換個 IP 還能翻（全站第 3 份）', r);
 r = await call(105, { ip: '4.4.4.4' }); ok(r.s === 429 && r.b.error === 'cap_day', '全站滿 3 份後誰都被擋', r);
 r = await call(101, { ip: '3.3.3.3' }); ok(r.s === 200 && r.b.cached, '額度用完時快取照樣能讀', r);
-{ const envU = Object.assign({}, env); delete envU.LYRICS_CAP_DAY; delete envU.LYRICS_CAP_IP;
-  r = await call(105, { ip: '4.4.4.4', env: envU }); ok(r.s === 200, '沒設上限（預設）：一般用戶不限次數翻譯', r);
+{ const envU = Object.assign({}, env, { LYRICS_CAP_DAY: '0', LYRICS_CAP_IP: 'off' });
+  r = await call(105, { ip: '4.4.4.4', env: envU }); ok(r.s === 200, '上限設 0／off：不限次數翻譯', r);
+  ok(capOf({}, 'LYRICS_CAP_DAY') === 300 && capOf({}, 'LYRICS_CAP_IP') === 30 && capOf({}, 'LYRICS_ASR_CAP_DAY') === 150 && capOf({}, 'LYRICS_ALIGN_CAP_IP') === 20 && capOf({ LYRICS_CAP_DAY: '7' }, 'LYRICS_CAP_DAY') === 7 && capOf({ LYRICS_CAP_DAY: 'abc' }, 'LYRICS_CAP_DAY') === 300, '沒設（或設壞）環境變數時用預設上限，不是不限');
   const lg = sq.prepare("SELECT ok FROM lyrics_ai_log WHERE kind = 'tr' AND src = '105'").get();
   ok(lg && lg.ok === 1, '翻譯也記進 AI 歌詞紀錄', lg); }
 

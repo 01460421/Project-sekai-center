@@ -5,13 +5,14 @@
    - 抽出每一句台詞（TalkData.Body）、字幕（SpecialEffectData 的字幕類）與說話者名字（WindowDisplayName），
      名字先翻（全話統一譯名），台詞分批同時翻，回 { ok, cached, map: {原文: 中文}, names: {日文名: 中文名} }。
    - 同一話只翻一次：存在 D1 的 story_tr（鍵是 path），之後誰來都直接回（可被 CDN 快取一天）。
-   - 新翻譯的上限跟歌詞翻譯同一套：預設不限；有設 STORY_CAP_DAY（全站每天）／STORY_CAP_IP（每個 IP 每天）才擋，
+   - 新翻譯的上限跟歌詞翻譯同一套：預設 STORY_CAP_DAY＝300（全站每天）、STORY_CAP_IP＝30（每個 IP 每天），設 0 才不限，
      台灣時間 00:00 重置，IP 只存雜湊，快取命中不算。每次叫 AI 都記進 lyrics_ai_log（kind = 'story'）。
    - 模型：env.AI_STORY_MODEL，沒設沿用 AI_LYRICS_MODEL，再沒有用 claude-sonnet-5。
    表格第一次用到時才建（CREATE TABLE IF NOT EXISTS），不用另外跑遷移。 */
 import { allowOrigin } from './cors.js';
 import { aiFetch } from './relay.js';
-import { aiLog } from './lyrics.js';
+import { aiLog, capOf } from './lyrics.js';
+const STORY_CAP_DEF = { STORY_CAP_DAY: 300, STORY_CAP_IP: 30 };
 
 const MODEL = 'claude-sonnet-5';
 const SRC = [p => 'https://storage.sekai.best/sekai-jp-assets/' + p, p => 'https://storage.pjsk.moe/sekai-jp-assets/' + p.replace(/\.asset$/, '.json')];
@@ -43,7 +44,7 @@ async function ipHash(req) {
   return [...new Uint8Array(d)].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 async function overCap(env, since, ip) {
-  const capDay = +env.STORY_CAP_DAY || 0, capIp = +env.STORY_CAP_IP || 0;
+  const capDay = capOf(env, 'STORY_CAP_DAY', STORY_CAP_DEF), capIp = capOf(env, 'STORY_CAP_IP', STORY_CAP_DEF);   // 預設全站每天 300 話、每個 IP 30 話；設 0 才不限
   if (capDay) { const a = await env.DB.prepare('SELECT COUNT(*) AS n FROM story_tr WHERE created_at >= ?').bind(since).first(); if (a && a.n >= capDay) return 'cap_day'; }
   if (capIp) { const m = await env.DB.prepare('SELECT COUNT(*) AS n FROM story_tr WHERE created_at >= ? AND ip = ?').bind(since, ip).first(); if (m && m.n >= capIp) return 'cap_ip'; }
   return '';

@@ -95,7 +95,7 @@ export async function handleLyrics(req, env, url, fetchImpl = fetch) {
 
   if (!env.ANTHROPIC_API_KEY) return json({ error: 'no_ai' }, 503, h);
   const now = Date.now(), since = dayStart(now), ip = await ipHash(req);
-  // 上限：預設不限（一般用戶也能無限翻譯，跟 AI 辨識一樣）；有設 LYRICS_CAP_DAY／LYRICS_CAP_IP 才擋。每次叫 AI 都記進 lyrics_ai_log
+  // 上限：預設全站每天 300 份、每個 IP 30 份（LYRICS_CAP_DAY／LYRICS_CAP_IP 可改，設 0 才不限）。每次叫 AI 都記進 lyrics_ai_log
   const cap = await overCap(env, 'lyrics_tr', since, ip, 'LYRICS_CAP_DAY', 'LYRICS_CAP_IP');
   if (cap) return json({ error: cap }, 429, h);
 
@@ -386,9 +386,13 @@ export async function aiLogReport(env, limit = 50) {
 /* 同一首正在辨識中又有人來要：等同一個結果，不重複叫 AI（每個執行個體內） */
 const _inflight = new Map();
 const once = (k, fn) => { if (!_inflight.has(k)) _inflight.set(k, fn().finally(() => _inflight.delete(k))); return _inflight.get(k); };
-/* 上限：預設不限（一般用戶也能無限辨識）；有設環境變數才擋 */
+/* 上限：沒設環境變數時用檔頭寫的預設值（翻譯 300／30、辨識 150／15、對齊 200／20；修正歌詞沒有預設＝不限，那條要登入）。
+   這些端點不用登入、不帶 Origin 的請求也會通過來源檢查，預設不限的話任何人寫支腳本換著 id 打就能一直花 AI 額度。
+   要放寬就設大一點的數字；設成 "0" 或 "off" 才是不限。 */
+const CAP_DEF = { LYRICS_CAP_DAY: 300, LYRICS_CAP_IP: 30, LYRICS_ASR_CAP_DAY: 150, LYRICS_ASR_CAP_IP: 15, LYRICS_ALIGN_CAP_DAY: 200, LYRICS_ALIGN_CAP_IP: 20 };
+export const capOf = (env, name, defs = CAP_DEF) => { const v = env[name]; if (v == null || v === '') return defs[name] || 0; if (/^(0|off|none)$/i.test(String(v).trim())) return 0; const n = +v; return n > 0 ? n : defs[name] || 0; };
 async function overCap(env, table, since, ip, dayVar, ipVar) {
-  const capDay = +env[dayVar] || 0, capIp = +env[ipVar] || 0;
+  const capDay = capOf(env, dayVar), capIp = capOf(env, ipVar);
   if (capDay) { const all = await env.DB.prepare('SELECT COUNT(*) AS n FROM ' + table + ' WHERE created_at >= ?').bind(since).first(); if (all && all.n >= capDay) return 'cap_day'; }
   if (capIp) { const mine = await env.DB.prepare('SELECT COUNT(*) AS n FROM ' + table + ' WHERE created_at >= ? AND ip = ?').bind(since, ip).first(); if (mine && mine.n >= capIp) return 'cap_ip'; }
   return '';

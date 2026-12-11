@@ -91,8 +91,8 @@ r = await call('scenario/profile/a.asset'); ok(r.s === 429 && r.b.error === 'cap
 r = await call('scenario/profile/b.asset', { ip: '2.2.2.2' }); ok(r.s === 200, '換個 IP 還能翻（全站第 3 份）', r);
 r = await call('scenario/profile/c.asset', { ip: '3.3.3.3' }); ok(r.s === 429 && r.b.error === 'cap_day', '全站滿 3 份後誰都被擋', r);
 r = await call(P, { ip: '3.3.3.3' }); ok(r.s === 200 && r.b.cached, '額度用完時快取照樣能讀', r);
-{ const envU = Object.assign({}, env); delete envU.STORY_CAP_DAY; delete envU.STORY_CAP_IP;
-  r = await call('scenario/profile/c.asset', { ip: '3.3.3.3', env: envU }); ok(r.s === 200, '沒設上限（預設）：不限次數', r);
+{ const envU = Object.assign({}, env, { STORY_CAP_DAY: '0', STORY_CAP_IP: '0' });
+  r = await call('scenario/profile/c.asset', { ip: '3.3.3.3', env: envU }); ok(r.s === 200, '上限設 0：不限次數', r);
   const lg = sq.prepare("SELECT ok FROM lyrics_ai_log WHERE kind = 'story' AND src = 'scenario/profile/c.asset'").get();
   ok(lg && lg.ok === 1, '記進 AI 紀錄', lg); }
 
