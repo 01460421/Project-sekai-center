@@ -282,7 +282,7 @@ export function parseLyrics(rec) {
 export function mountKaraoke(root, ctx) {
   const tr = ctx.tr || (x => x);
   if (!document.getElementById('kr-css')) { const st = document.createElement('style'); st.id = 'kr-css'; st.textContent = CSS; document.head.appendChild(st); }
-  let pref = { o: true, r: true, z: true, k: false, en: false, sub: true, mv: 'orig', rate: 1, aa: true };
+  let pref = { o: true, r: true, z: true, k: false, en: false, sub: true, mv: 'orig', rate: 1, aa: true, wp: true };
   try { pref = Object.assign(pref, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
   const savePref = () => { try { localStorage.setItem(KEY, JSON.stringify(pref)); } catch (e) {} };
 
@@ -340,6 +340,7 @@ export function mountKaraoke(root, ctx) {
           <button type="button" class="kr-tg" data-tg="k" aria-pressed="false" title="${esc(tr('在原文的漢字上方標平假名讀音（由羅馬拼音推算）'))}">${esc(tr('平假名'))}</button>
           <button type="button" class="kr-tg" data-tg="ko" aria-pressed="false" title="${esc(tr('整句只顯示平假名（漢字換成讀音）'))}">${esc(tr('只有平假名'))}</button>
           <button type="button" class="kr-tg" data-tg="z" aria-pressed="false">${esc(tr('中文翻譯'))}</button>
+          <button type="button" class="kr-tg" data-tg="wp" aria-pressed="false" title="${esc(tr('唱到哪裡就把字填上顏色；關掉時整句一起亮'))}">${esc(tr('逐字上色'))}</button>
           <button type="button" class="kr-tg" data-tg="sub" aria-pressed="false">${esc(tr('畫面字幕'))}</button>
           <button type="button" class="kr-tg kr-nv kr-beta" aria-pressed="false">${esc(tr('去人聲'))}</button>
           <button type="button" class="kr-tg kr-ktvb kr-beta" aria-pressed="false" aria-disabled="false">${MIC_SVG}${esc(tr('唱歌評分'))}</button>
@@ -1261,12 +1262,48 @@ export function mountKaraoke(root, ctx) {
       p = (t - l.t) / Math.max(0.3, end - l.t);
     }
     p = Math.max(0, Math.min(1, p));
-    const v = (p * 100).toFixed(1) + '%';
+    if (!pref.wp) p = 1;   // 關掉逐字上色：整句一起亮
     const el = $('.kr-lyrics').querySelectorAll('.kr-ln')[k], o = el && el.querySelector('.o'), ro = el && el.querySelector('.r');
-    if (o) o.style.setProperty('--kp', v);
-    if (ro) ro.style.setProperty('--kp', v);
-    subO.classList.add('kp'); subO.style.setProperty('--kp', v);
-    subR.classList.add('kp'); subR.style.setProperty('--kp', v);
+    /* 進度是「唱到第幾個字」的比例，換成那個字在畫面上的實際位置（px）：字寬不一樣（假名、漢字、英文、標點）、
+       有平假名注音、一句折成兩行時，用寬度百分比會跟字對不上 */
+    const put = (box, q) => { if (!box) return; const t = box.querySelector('.t') || box; box.style.setProperty('--kp', q >= 1 ? '100%' : wipePx(t, q)); };
+    put(o, p); put(ro, p);
+    subO.classList.add('kp'); put(subO, p);
+    subR.classList.add('kp'); put(subR, p);
+  }
+  /* 量一個 <span class="t"> 裡每個字（不含平假名注音 rt）的右緣，換算成「各行接起來」的橫向座標（跟 box-decoration-break:slice 的背景一致）；
+     同一個元素、寬度沒變就沿用上次量的結果 */
+  const wipeM = new WeakMap();
+  function wipeMap(t) {
+    const key = t.textContent + '|' + t.offsetWidth + '|' + t.offsetHeight, c = wipeM.get(t);
+    if (c && c.key === key) return c;
+    const frags = Array.prototype.slice.call(t.getClientRects()), base = [], xs = [];
+    let acc = 0; frags.forEach(f => { base.push(acc); acc += f.width; });
+    const fragOf = r => { let bi = 0, bd = 1e9; frags.forEach((f, i) => { const d = Math.abs((r.top + r.bottom) / 2 - (f.top + f.bottom) / 2); if (d < bd) { bd = d; bi = i; } }); return bi; };
+    const rg = document.createRange(), tw = document.createTreeWalker(t, NodeFilter.SHOW_TEXT, null);
+    let n;
+    while ((n = tw.nextNode())) {
+      let pe = n.parentNode, skip = false;
+      while (pe && pe !== t) { if (pe.nodeName === 'RT' || pe.nodeName === 'RP') { skip = true; break; } pe = pe.parentNode; }
+      if (skip) continue;
+      const s = n.nodeValue;
+      for (let i = 0; i < s.length; i++) {
+        if (/\s/.test(s[i])) continue;
+        rg.setStart(n, i); rg.setEnd(n, i + 1);
+        const r = rg.getBoundingClientRect(); if (!r.width && !r.height) continue;
+        const fi = fragOf(r); xs.push(base[fi] + (r.right - frags[fi].left));
+      }
+    }
+    const out = { key, xs, w: acc };
+    wipeM.set(t, out);
+    return out;
+  }
+  function wipePx(t, q) {
+    try {
+      const m = wipeMap(t), n = m.xs.length; if (!n || !m.w) return (q * 100).toFixed(1) + '%';
+      const f = q * n, i = Math.floor(f), x0 = i > 0 ? m.xs[i - 1] : 0, x1 = m.xs[Math.min(n - 1, i)];
+      return (x0 + (x1 - x0) * (f - i)).toFixed(1) + 'px';
+    } catch (e) { return (q * 100).toFixed(1) + '%'; }
   }
   const loop = () => { tick(false); if (!P.paused() && !closed) raf = requestAnimationFrame(loop); };
 

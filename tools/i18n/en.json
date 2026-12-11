@@ -20272,5 +20272,11 @@
 "日服先行": "JP first",
 "卡片圖鑑收日服新卡": "Card dex adds JP cards",
 "台服模式也列出日服先行的卡，標「日服先行」": "TW mode lists JP-ahead cards, labelled JP first",
-"台服模式也列出日服先行的卡，標「日服先行」。": "TW mode lists JP-ahead cards, labelled JP first."
+"台服模式也列出日服先行的卡，標「日服先行」。": "TW mode lists JP-ahead cards, labelled JP first.",
+"逐字上色": "Word-by-word color",
+"唱到哪裡就把字填上顏色；關掉時整句一起亮": "Color the lyrics as they are sung; turn off to light the whole line at once",
+"練歌房上色對準": "Karaoke color wipe aligned",
+"逐字上色改照每個字的實際位置，不再跑在字前後": "Color wipe now follows each character's real position",
+"新增「逐字上色」開關，關掉時整句一起亮": "New toggle to turn word-by-word coloring off",
+"逐字上色改照每個字的實際位置，不再跑在字前後。新增「逐字上色」開關，關掉時整句一起亮。": "Color wipe now follows each character's real position. New toggle to turn word-by-word coloring off."
 }
