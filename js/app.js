@@ -1141,7 +1141,7 @@ class Component extends DCLogic {
     };
     window.addEventListener('scroll', this._frameScroll, { passive: true });
   }
-  componentDidUpdate() { this.applyProps(); this._dlgFocus(); this.mountFrames(); this.usageTick(); this._syncReloadFab(); this._ovSync(); this._syncUrl(); this._nativeSync(); this._modalSide(); this._histTick(); if (this.state.page === 'distrib') this.dvDraw(); if (this.state.page === 'wl3pow' || this.state.page === 'wl3') this._chipCenter(); if (this.state.gachaGid && !this.state.gachaPk && !this.state.gachaPkErr) { this.loadGachaPk(); this.loadCards(); } }
+  componentDidUpdate() { this.applyProps(); this._dlgFocus(); this.mountFrames(); this.usageTick(); this._syncReloadFab(); this._ovSync(); this._syncUrl(); this._nativeSync(); this._modalSide(); this._histTick(); if (this.state.page === 'distrib') this.dvDraw(); if (this.state.page === 'wl3pow' || this.state.page === 'wl3') this._chipCenter(); if (this.state.gachaGid && !this.state.gachaPk && !this.state.gachaPkErr) { this.loadGachaPk(); if (!this.state.rateErr) this.loadCards(); } }   // 卡片索引失敗過就不在這裡自動重抓：loadCards 失敗會 setState，又回到這裡再叫一次，PU 資料還沒到之前會一直重抓停不下來
   /* 視窗開著時鎖住背景捲動（手機上滑視窗不會連底下頁面一起捲）；「顯示更多」捲到底自動按 */
   _modalSide() {
     const s = this.state;

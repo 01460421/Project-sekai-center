@@ -571,8 +571,12 @@ export function aiMembers() {
       case 'set_my_uid': {
         const uid = String(a.uid || '').replace(/\D/g, '');
         if (!uid) return { error: 'uid 必須是數字' };
-        this.setState({ pid: uid });
-        try { localStorage.setItem('sekai-pid', uid); } catch (e) {}
+        /* 以前寫進 'sekai-pid'——站上沒有任何地方讀這把鍵（開站讀的是 PID_KEY），重新整理後綁定就不見了；
+           也沒清 pdata，get_my_status 會拿上一個 uid 的分數當成新 uid 的。比照 bindPid()。 */
+        const chg = String(this.state.pid || '') !== uid;
+        this.setState(chg ? { pid: uid, pErr: '', pdata: null } : { pid: uid });
+        try { localStorage.setItem(this.PID_KEY, uid); } catch (e) {}
+        if (chg) Promise.resolve(this.loadPlayer(uid)).catch(() => {});
         if (this.state.me && this.state.me.status === 'approved') { try { await this.pushCloud(); } catch (e) {} }
         const r = this.ranksOf(this.state.live).find(x => this.sameUid(x.uid, uid));
         return { ok: true, uid, found_in_top100: !!r, current: r ? { rank: r.rank, score: r.score, name: r.name } : null };
@@ -580,6 +584,8 @@ export function aiMembers() {
       case 'get_my_status': {
         const uid = this.state.pid;
         if (!uid) return { error: '還沒設定 uid,請先用 set_my_uid' };
+        // 開站那次排名沒抓到（或還沒回來）時以前直接回 null，再問幾次都一樣；比照 analyze_player 補抓一次
+        if (!this.state.live) { try { await this.loadLive(); } catch (e) {} }
         const B = this.borderAnalysis();
         const me = this.ranksOf(this.state.live).find(x => this.sameUid(x.uid, uid));
         const pd = this.state.pdata || {};
@@ -598,6 +604,7 @@ export function aiMembers() {
         };
       }
       case 'get_current_event': {
+        if (!this.state.live) { try { await this.loadLive(); } catch (e) {} }   // 同上：沒載到就補抓，不然永遠回「尚未載入」
         const ck = this.eventClock();
         if (!ck) return { error: '當期活動資料尚未載入' };
         const ev = this.eventOf(this.state.live);
@@ -628,7 +635,7 @@ export function aiMembers() {
         const card = c => ({ card_id: c[0], character: nm(c[1]), rarity: c[2] === 9 ? '生日' : '★' + c[2], attribute: attr(c[3]), skill: c[4] === 'birthday' ? '生日' : skill(c[4]) });
         const chars = list => { const ids = [...new Set((list || []).map(x => x[0]))]; return ids.length >= 26 ? ['全部 26 位角色'] : ids.map(nm); };
         const out = { now: when(now), built_at: when(D.built), source: '日服 master（Sekai-World／Haruki）每天重建；公告讀日服 master 的 userInformations；榜線來自 Haruki 日服追蹤器' };
-        if (want.has('version')) out.version = { app: D.ver.app, data: D.ver.data, asset: D.ver.asset };
+        if (want.has('version')) { const V = D.ver || {}; out.version = { app: V.app, data: V.data, asset: V.asset }; }
         if (want.has('events')) {
           const ev = e => {
             const st = now < e[4] ? 'upcoming' : now < e[5] ? 'running' : now < e[6] ? 'aggregated' : 'ended';
@@ -660,8 +667,9 @@ export function aiMembers() {
         }
         if (want.has('news')) {
           try {
-            const u = await fetch(this.JP_MASTER + '/userInformations.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
-            out.news = (u || []).filter(x => x.title && (x.startAt || 0) <= now && (!x.endAt || x.endAt > now - 30 * 86400000))
+            // 以前沒有逾時：GitHub raw 卡住時整個工具（連帶這一輪對話）跟著乾等
+            const u = await this.fetchT(this.JP_MASTER + '/userInformations.json', {}, 12000).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+            out.news = (Array.isArray(u) ? u : []).filter(x => x && typeof x === 'object').filter(x => x.title && (x.startAt || 0) <= now && (!x.endAt || x.endAt > now - 30 * 86400000))
               .sort((x, y) => (y.startAt || 0) - (x.startAt || 0) || y.id - x.id).slice(0, lim)
               .map(x => ({ title: x.title, tag: x.informationTag || '', date: when(x.startAt),
                 url: /^https?:/.test(x.path || '') ? x.path : x.path ? 'https://production-web.sekai.colorfulpalette.org/' + String(x.path).replace(/^\/+/, '') : '' }));
@@ -669,7 +677,7 @@ export function aiMembers() {
           } catch (e) { out.news_error = '日服公告抓不到（' + ((e && e.message) || e) + '）'; }
         }
         if (want.has('border')) {
-          const get = k => fetch(this.GAMES_API + '/haruki/jp/event/live/' + k, { headers: { Accept: 'application/json' } })
+          const get = k => this.fetchT(this.GAMES_API + '/haruki/jp/event/live/' + k, { headers: { Accept: 'application/json' } }, 12000)   // 同上，補逾時
             .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
             .then(t => JSON.parse(t.replace(/("(?:[^"\\]|\\.)*")\s*:\s*(\d{16,})(?=\s*[,}\]])/g, '$1:"$2"')));
           const [t, b] = await Promise.allSettled([get('top100'), get('border')]);
@@ -688,10 +696,11 @@ export function aiMembers() {
         const list = await this.loadEvList();
         const now = Date.now();
         return { events: (list || []).filter(e => new Date(e.start_at).getTime() > now - 86400000)
-          .sort((x, y) => x.id - y.id).slice(0, Math.min(8, +a.n || 3))
+          .sort((x, y) => x.id - y.id).slice(0, Math.max(1, Math.min(8, Math.round(+a.n) || 3)))   // 負數會變成 slice(0,-n)，回的是「去掉最後幾期」
           .map(e => ({ id: e.id, name: e.name, start: e.start_at, end: e.aggregate_at || e.closed_at })) };
       }
       case 'get_borders': {
+        if (!this.state.live) { try { await this.loadLive(); } catch (e) {} }   // 同 get_current_event
         const B = this.borderAnalysis();
         if (!B) return { error: '榜線資料尚未載入' };
         const want = Array.isArray(a.tiers) && a.tiers.length ? a.tiers.map(Number) : null;
@@ -709,6 +718,9 @@ export function aiMembers() {
         const pdt = x => { const d = this.pd(x); return d ? d.getTime() : null; };
         const from = a.from ? pdt(a.from) : Date.now() - 86400000;
         const to = a.to ? pdt(a.to) : from + 90 * 86400000;
+        /* 日期寫成 2026-08-01 之類時 pd() 解不出來（null／NaN），下面的比較全部變 false 或全部變 true：
+           不是整張表不篩就是回 0 筆，模型會照著講「這段期間沒有卡池」。解不出來就明講。 */
+        if (!Number.isFinite(from) || !Number.isFinite(to)) return { error: 'from／to 日期格式要是 YYYY/MM/DD' };
         const list = (this.state.gachas || []).filter(g => {
           const st = pdt(g.s); if (st == null) return false;
           if (st < from || st > to) return false;
@@ -728,7 +740,7 @@ export function aiMembers() {
         if (a.type) rows = rows.filter(b => b.type === a.type);
         if (a.days) rows = rows.filter(b => b.days === +a.days);
         if (a.unit) rows = rows.filter(b => b.unit === a.unit);
-        rows = rows.sort((x, y) => y.id - x.id).slice(0, Math.min(30, +a.limit || 12));
+        rows = rows.sort((x, y) => y.id - x.id).slice(0, Math.max(1, Math.min(30, Math.round(+a.limit) || 12)));
         return { tiers: D.tiers, events: rows.map(b => ({
           id: b.id, name: b.name, type: b.type, days: b.days, unit: b.unit, chara: b.chara, borders: b.t })) };
       }
@@ -755,8 +767,10 @@ export function aiMembers() {
         const uid = this.state.pid;
         if (!uid) return { error: '還沒設定 uid' };
         try {
-          const d = await fetch(this.API + '/user/' + encodeURIComponent(uid) + '/profile').then(r => r.ok ? r.json() : null);
-          if (!d) return { error: '查不到這個 uid 的公開資料' };
+          /* 以前直接 fetch HiSekai：沒有逾時、直連被擋的人沒有代理備援。改走 apiFetch（每個來源 8 秒逾時＋自家代理），
+             跟 get_player_profile 同一條路。 */
+          const d = await this.apiFetch('/user/' + encodeURIComponent(uid) + '/profile');
+          if (!d || typeof d !== 'object') return { error: '查不到這個 uid 的公開資料' };
           const cards = (d.userCards || []).slice(0, 400);
           return { uid, card_count: (d.userCards || []).length,
             deck: (d.userDeck || null),
@@ -1024,7 +1038,7 @@ export function aiMembers() {
         const off = Math.max(0, +a.offset || 0);
         return {
           total, sorted_by: sort, level_difficulty: dk,
-          songs: list.slice(0, lim).map(x => {
+          songs: list.slice(off, off + lim).map(x => {   // 以前寫 slice(0, lim)：offset 算了沒用，翻頁永遠拿到同一批
             const e = ep(x.id);
             return {
               id: x.id, title: x.title, composer: x.composer,
@@ -1081,7 +1095,8 @@ export function aiMembers() {
         await this.loadGames(uid);
         for (let i = 0; i < 40 && this.state.gamesLoad; i++) await new Promise(r => setTimeout(r, 150));
         if (this.state.gamesErr) return { error: this.state.gamesErr };
-        const all = this.state.gamesRows;
+        // 等待期間使用者在畫面上點了別的玩家：state 裡已經是那個人的紀錄，不能掛這個 uid 回出去
+        const all = this.state.gamesUid === uid ? this.state.gamesRows : null;
         if (!all) return { error: '逐局紀錄尚未載入完成，請稍後再問一次' };
         if (!all.length) return { uid, total: 0, games: [],
           note: '這位玩家沒有逐局紀錄。逐局紀錄只涵蓋當期前 100 名（公開資料對第 101 名之後不給本期分數），且從開始追蹤後才累積，不會回溯。' };
@@ -1645,16 +1660,17 @@ export function aiMembers() {
 
         if (!this._bonusCache) {
           try {
+            /* 以前沒有逾時也不看 r.ok：GitHub raw 卡住就整個工具乾等；回 404/429 的錯誤頁則是 r.json() 丟一句看不懂的
+               SyntaxError。回來的不是陣列（{message:…}）時也不能進快取，不然之後每次都壞在同一份資料上。 */
+            const mj = f => this.fetchT(this.TDB + '/' + f, {}, 15000).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+              .then(j => { if (!Array.isArray(j)) throw new Error(f + ' 格式不符'); return j; });
             const [deck, evCards, rar, gcu] = await Promise.all([
-              fetch(this.TDB + '/eventDeckBonuses.json').then(r => r.json()),
-              fetch(this.TDB + '/eventCards.json').then(r => r.json()),
-              fetch(this.TDB + '/eventRarityBonusRates.json').then(r => r.json()),
-              fetch(this.TDB + '/gameCharacterUnits.json').then(r => r.json()),
+              mj('eventDeckBonuses.json'), mj('eventCards.json'), mj('eventRarityBonusRates.json'), mj('gameCharacterUnits.json'),
             ]);
-            const g = {}; (gcu || []).forEach(x => { g[x.id] = { cid: x.gameCharacterId, unit: x.unit }; });
-            const m = {}; (rar || []).forEach(x => { (m[x.cardRarityType] = m[x.cardRarityType] || {})[x.masterRank] = Math.round(x.bonusRate * 10) / 10; });
-            this._bonusCache = { deck: deck || [], evCards: evCards || [], mr: m, gcu: g };
-          } catch (e) { return { error: '活動加成資料載入失敗:' + (e.message || '') }; }
+            const g = {}; gcu.forEach(x => { if (x) g[x.id] = { cid: x.gameCharacterId, unit: x.unit }; });
+            const m = {}; rar.forEach(x => { if (x) (m[x.cardRarityType] = m[x.cardRarityType] || {})[x.masterRank] = Math.round(x.bonusRate * 10) / 10; });
+            this._bonusCache = { deck: deck.filter(Boolean), evCards: evCards.filter(Boolean), mr: m, gcu: g };
+          } catch (e) { return { error: '活動加成資料載入失敗:' + ((e && e.message) || '') }; }
         }
         const { deck: DECK, evCards: EVC, mr: MR, gcu: GCU } = this._bonusCache;
 
@@ -1832,8 +1848,9 @@ export function aiMembers() {
           const mo = +mm[2]; if (mo < 1 || mo > 12) return null; return mm[1] + '/' + String(mo).padStart(2, '0'); };
         const shift = (ym, k) => { const p = ym.split('/'); const d = new Date(+p[0], +p[1] - 1 + k, 1);
           return d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
-        const now = new Date();
-        const curYm = now.getFullYear() + '/' + String(now.getMonth() + 1).padStart(2, '0');
+        // 「本月」照該服的時區算（台服 UTC+8、日服 UTC+9）：以前用裝置時區，海外使用者在月初／月底那幾個小時會被指到上個月或下個月的玩偶
+        const now = new Date(Date.now() + (server === 'jp' ? 9 : 8) * 3600000);
+        const curYm = now.getUTCFullYear() + '/' + String(now.getUTCMonth() + 1).padStart(2, '0');
         // 原始資料的 chars 是逗號字串，切成陣列模型才好逐一比對；空字串＝官方尚未公布，不是「沒有玩偶」
         const row = d => ({ tw: d.tw, jp: d.jp, type: d.type, round: d.round,
           characters: d.chars ? d.chars.split(',').map(x => x.trim()).filter(Boolean) : [],

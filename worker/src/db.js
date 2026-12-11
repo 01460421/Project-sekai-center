@@ -24,12 +24,18 @@ export async function upsertGoogleUser(db, p, adminEmail) {
     return await one(db, 'SELECT * FROM users WHERE id = ?', found.id);
   }
   const id = newId();
-  await run(db,
-    `INSERT INTO users (id, google_sub, email, name, picture, is_admin, status, created_at, updated_at)
-     VALUES (?,?,?,?,?,?,?,?,?)`,
-    id, p.sub, p.email || '', p.name || '', p.picture || '',
-    isAdmin ? 1 : 0, isAdmin ? 'approved' : 'pending', t, t);
-  return await one(db, 'SELECT * FROM users WHERE id = ?', id);
+  try {
+    await run(db,
+      `INSERT INTO users (id, google_sub, email, name, picture, is_admin, status, created_at, updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?)`,
+      id, p.sub, p.email || '', p.name || '', p.picture || '',
+      isAdmin ? 1 : 0, isAdmin ? 'approved' : 'pending', t, t);
+  } catch (e) {
+    /* 第一次登入時兩個分頁同時走完授權：後到的 INSERT 會撞 google_sub 的 UNIQUE,
+       原本直接變成 500。改撈先建好的那一筆（跟 createDiscordUser 同一招）。 */
+    if (!/UNIQUE|constraint/i.test(String((e && e.message) || e))) throw e;
+  }
+  return await one(db, 'SELECT * FROM users WHERE google_sub = ?', p.sub);
 }
 
 export const getUser = (db, id) => one(db, 'SELECT * FROM users WHERE id = ?', id);
@@ -109,11 +115,15 @@ export async function setPrefsNewer(db, userId, obj, at) {
 export const listWatches = (db, userId) =>
   all(db, 'SELECT * FROM watches WHERE user_id=? ORDER BY created_at DESC', userId);
 
-export async function createWatch(db, userId, w) {
+/* max 有給時把「每人上限」寫進同一句 INSERT,超過就不寫、回 null。
+   原本是呼叫端先數再開：同時送出的幾個請求都數到同一個數字,上限就被穿過去了。 */
+export async function createWatch(db, userId, w, max) {
   const id = newId();
-  await run(db, 'INSERT INTO watches (id,user_id,kind,name,params,enabled,cooldown_s,created_at) VALUES (?,?,?,?,?,?,?,?)',
+  const r = await run(db, 'INSERT INTO watches (id,user_id,kind,name,params,enabled,cooldown_s,created_at) SELECT ?,?,?,?,?,?,?,?' +
+    ' WHERE (SELECT COUNT(*) FROM watches WHERE user_id=?) < ?',
     id, userId, w.kind, String(w.name || '').slice(0, 80), JSON.stringify(w.params || {}),
-    w.enabled === false ? 0 : 1, Math.max(60, +w.cooldown_s || 3600), now());
+    w.enabled === false ? 0 : 1, Math.max(60, +w.cooldown_s || 3600), now(), userId, max > 0 ? max : 1e9);
+  if (!(r && r.meta && r.meta.changes)) return null;
   return one(db, 'SELECT * FROM watches WHERE id=?', id);
 }
 
@@ -402,15 +412,19 @@ function makeRef() {
   return s;
 }
 
+/* 「同時只能有一張未付款訂單」寫進 INSERT 的條件,已有就不寫、回 null。
+   原本只靠呼叫端先查再建：連點兩下就會同時開出兩張對帳碼不同的訂單。 */
 export async function createOrder(db, userId, plan) {
   const t = now();
   for (let i = 0; i < 5; i++) {          // 撞號重試
     const id = newId(), ref = makeRef();
     try {
-      await run(db,
+      const r = await run(db,
         `INSERT INTO ai_orders (id,user_id,plan,points,price,currency,ref,status,created_at,updated_at)
-         VALUES (?,?,?,?,?,?,?,'pending',?,?)`,
-        id, userId, plan.id, plan.points, plan.price, plan.currency || 'TWD', ref, t, t);
+         SELECT ?,?,?,?,?,?,?,'pending',?,?
+          WHERE NOT EXISTS (SELECT 1 FROM ai_orders WHERE user_id=? AND status='pending')`,
+        id, userId, plan.id, plan.points, plan.price, plan.currency || 'TWD', ref, t, t, userId);
+      if (!(r && r.meta && r.meta.changes)) return null;
       return one(db, 'SELECT * FROM ai_orders WHERE id=?', id);
     } catch (e) {
       if (!/UNIQUE|constraint/i.test(String((e && e.message) || e))) throw e;
@@ -456,8 +470,9 @@ export async function confirmOrder(db, id, adminId) {
 
 
 /* ---------- 提問所／討論串 ---------- */
-/* 作者名稱一律從 users 表 JOIN 出來，不存進 threads/posts:改暱稱時舊文才會跟著變。 */
-const AUTHOR = `COALESCE(NULLIF(u.name,''), substr(u.email,1,3)||'…') AS author, u.is_admin AS author_admin`;
+/* 作者名稱一律從 users 表 JOIN 出來，不存進 threads/posts:改暱稱時舊文才會跟著變。
+   沒有暱稱的人用固定字樣：提問所不登入也看得到,原本拿信箱前 3 個字當名字等於把信箱開頭公開出去。 */
+const AUTHOR = `COALESCE(NULLIF(u.name,''), '（未命名）') AS author, u.is_admin AS author_admin`;
 export const listThreads = (db, kind, limit, before) =>
   all(db, `SELECT t.id,t.kind,t.title,t.user_id,t.created_at,t.updated_at,t.reply_count,t.last_reply_at,t.solved,t.locked,
                   substr(t.body,1,140) AS preview, ${AUTHOR}
@@ -516,10 +531,20 @@ export const aiOpsToday = async (db, userId) => {
   const r = await one(db, 'SELECT COUNT(*) AS c FROM ai_ops WHERE user_id=? AND created_at>=?', userId, twDayStart());
   return (r && r.c) || 0;
 };
-export async function createOp(db, userId, kind, ttl, paid) {
-  const id = newId(), t = now(), exp = t + (ttl || 1800);
+/* freeCap 有給（免費額度）時,「今天還沒滿」直接寫進 INSERT 的條件,滿了就不寫、回 null。
+   原本是先 COUNT 再 INSERT：同時送出的請求都數到同一個數字,每人每日上限就被穿過去了
+   （跟 saveApplication／spendCredit 同一個理由）。算法與 aiOpsToday 相同：今天所有的操作,含扣點的。 */
+export async function createOp(db, userId, kind, ttl, paid, freeCap) {
+  const id = newId(), t = now(), exp = t + (ttl || 1800), k = String(kind || 'chat').slice(0, 16);
+  if (freeCap != null) {
+    const r = await run(db, 'INSERT INTO ai_ops (id,user_id,kind,created_at,expires_at,rounds,paid,last_at) SELECT ?,?,?,?,?,0,0,?' +
+      ' WHERE (SELECT COUNT(*) FROM ai_ops WHERE user_id=? AND created_at>=?) < ?',
+      id, userId, k, t, exp, t, userId, twDayStart(), freeCap);
+    if (!(r && r.meta && r.meta.changes)) return null;
+    return { id, created_at: t, expires_at: exp };
+  }
   await run(db, 'INSERT INTO ai_ops (id,user_id,kind,created_at,expires_at,rounds,paid,last_at) VALUES (?,?,?,?,?,0,?,?)',
-    id, userId, String(kind || 'chat').slice(0, 16), t, exp, paid ? 1 : 0, t);
+    id, userId, k, t, exp, paid ? 1 : 0, t);
   return { id, created_at: t, expires_at: exp };
 }
 /* 記一輪。條件式 UPDATE:逾時或輪數用完就不加,changes=0 再查原因。 */
@@ -552,10 +577,16 @@ export async function logApplyIp(db, ip) {
 }
 
 /* ---------- Web Push 訂閱 ---------- */
+/* 同一個端點重新登記：本人隨時可以；換人（同一台瀏覽器換帳號登入）要帶得出跟原本一樣的金鑰。
+   原本誰送上來就歸誰 —— 只要知道別人的端點網址,就能把那筆訂閱搶到自己名下,對方從此收不到通知。
+   回 false 代表端點在別人名下而且金鑰對不上,沒有寫入。 */
 export async function addPushSub(db, userId, s) {
-  await run(db, `INSERT INTO push_subs (id,user_id,endpoint,p256dh,auth,ua,created_at) VALUES (?,?,?,?,?,?,?)
-                 ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id, p256dh=excluded.p256dh, auth=excluded.auth, ua=excluded.ua, fail_n=0`,
+  const r = await run(db, `INSERT INTO push_subs (id,user_id,endpoint,p256dh,auth,ua,created_at) VALUES (?,?,?,?,?,?,?)
+                 ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id, p256dh=excluded.p256dh, auth=excluded.auth, ua=excluded.ua, fail_n=0
+                 WHERE push_subs.user_id=excluded.user_id
+                    OR (IFNULL(push_subs.p256dh,'')=excluded.p256dh AND IFNULL(push_subs.auth,'')=excluded.auth)`,
     newId(), userId, s.endpoint, s.p256dh || '', s.auth || '', String(s.ua || '').slice(0, 200), now());
+  return !!(r && r.meta && r.meta.changes);
 }
 export const deletePushSub = (db, userId, endpoint) => run(db, 'DELETE FROM push_subs WHERE user_id=? AND endpoint=?', userId, endpoint);
 export const dropPushSub = (db, id) => run(db, 'DELETE FROM push_subs WHERE id=?', id);

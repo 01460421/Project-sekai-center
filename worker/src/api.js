@@ -115,8 +115,13 @@ async function startOp(env, user, kind) {
     return { error: 'site_quota', status: 429,
       body: { error: 'site_quota', message: '站台今日的 AI 總用量已達上限，請明天再試。', reset_at: nextReset() } };
   }
-  let paid = false;
-  if (!unlimited && used >= cap) {
+  /* 免費額度的判斷交給 createOp 的條件式 INSERT（回 null＝今天滿了）。原本拿上面讀到的 used 來比,
+     同時送出的請求全都會過關；used 現在只用來回報數字。 */
+  const ttl = +env.AI_OP_TTL || 1800;
+  let paid = false, usedNow = used;
+  let o = await createOp(env.DB, user.id, kind, ttl, false, unlimited ? null : cap);
+  if (!o) {
+    usedNow = Math.max(used, cap);
     paid = await spendCredit(env.DB, user.id);
     if (!paid) {
       const c = await getCredits(env.DB, user.id);
@@ -124,11 +129,11 @@ async function startOp(env, user, kind) {
         message: '今天的 ' + cap + ' 次操作已用完，台灣時間 00:00 重置'
           + (String(env.CREDITS_BETA || '') === '1'
               ? '；點數餘額 ' + ((c && c.balance) || 0) + ' 點，可到「我的帳號」購買，一次操作扣 1 點。' : '。'),
-        balance: (c && c.balance) || 0, ops_used: used, ops_cap: cap, reset_at: nextReset() } };
+        balance: (c && c.balance) || 0, ops_used: usedNow, ops_cap: cap, reset_at: nextReset() } };
     }
+    o = await createOp(env.DB, user.id, kind, ttl, true);
   }
-  const o = await createOp(env.DB, user.id, kind, +env.AI_OP_TTL || 1800, paid);
-  return { op: o, quota: { ops_used: used + 1, ops_cap: unlimited ? null : cap, unlimited, paid,
+  return { op: o, quota: { ops_used: usedNow + 1, ops_cap: unlimited ? null : cap, unlimited, paid,
                            reset_at: nextReset(), site_used: siteUsed, site_cap: siteCap } };
 }
 
@@ -296,6 +301,7 @@ export async function handleApi(req, env, url, user) {
         }
         if (m === 'POST') {
           const b = await readJson(req); if (b.bad) return out({ error: 'bad_json' }, 400);
+          if (b.tooBig) return out({ error: 'payload_too_large' }, 413);   // 原本會落到「標題至少 2 個字」,訊息對不上
           const v = b.value || {};
           const kind = QA_KINDS[v.kind] ? v.kind : 'question';
           const deny = needWrite(kind === 'support'); if (deny) return deny;
@@ -342,6 +348,7 @@ export async function handleApi(req, env, url, user) {
         const deny = needWrite(support); if (deny) return deny;
         if (t.locked) return out({ error: 'locked', message: '這個主題已鎖定' }, 403);
         const b = await readJson(req); if (b.bad) return out({ error: 'bad_json' }, 400);
+        if (b.tooBig) return out({ error: 'payload_too_large' }, 413);
         const body = sanitizeNote(str((b.value || {}).body, BODY_MAX)).text.trim();
         if (body.length < 1) return out({ error: 'bad_body', message: '內容不能是空的' }, 400);
         /* via_ai:這則是「請站內助手回答」貼上來的。助手回答本身已經在 /api/chat 那邊
@@ -669,14 +676,16 @@ export async function handleApi(req, env, url, user) {
       if (!plan) return out({ error: 'bad_plan', message: '沒有這個方案' }, 400);
       /* 同時只能有一張未付款的訂單。不然對帳碼會滿天飛,管理員收到一筆款
          根本不知道要對到哪一張,而使用者也會搞不清楚自己該匯多少。 */
-      const mine = await listOrders(env.DB, user.id, 20);
-      const open1 = (mine || []).find(o => o.status === 'pending');
-      if (open1) {
-        return out({ error: 'order_open',
+      const openErr = async () => {
+        const open1 = ((await listOrders(env.DB, user.id, 20)) || []).find(o => o.status === 'pending');
+        return open1 ? out({ error: 'order_open',
           message: '你還有一張未完成的訂單（對帳碼 ' + open1.ref + '）。請先完成或取消它。',
-          order: { id: open1.id, ref: open1.ref, points: open1.points, price: open1.price } }, 409);
-      }
+          order: { id: open1.id, ref: open1.ref, points: open1.points, price: open1.price } }, 409) : null;
+      };
+      const dup = await openErr(); if (dup) return dup;
+      /* createOrder 回 null＝同一瞬間另一個請求先開了單（連點）；條件在 INSERT 裡,這裡只負責回同一種錯誤 */
       const o = await createOrder(env.DB, user.id, plan);
+      if (!o) return (await openErr()) || out({ error: 'order_open', message: '你還有一張未完成的訂單。請先完成或取消它。' }, 409);
       return out({ ok: true,
         order: { id: o.id, plan: o.plan, points: o.points, price: o.price,
                  currency: o.currency, ref: o.ref, status: o.status, created_at: o.created_at },
@@ -747,16 +756,16 @@ export async function handleApi(req, env, url, user) {
         if (KINDS.indexOf(w.kind) < 0) return out({ error: 'bad_kind', allowed: KINDS }, 400);
         if (!isObj(w.params)) return out({ error: 'bad_params' }, 400);
         if (JSON.stringify(w.params).length > MAX_PARAMS) return out({ error: 'params_too_large' }, 413);
-        // 先數再開。掃描迴圈要跑遍所有啟用中的 watch,人均無上限就會被少數人拖垮
-        const have = await listWatches(env.DB, user.id);
-        if (have.length >= MAX_WATCHES) return out({ error: 'watch_limit', limit: MAX_WATCHES }, 409);
+        // 掃描迴圈要跑遍所有啟用中的 watch,人均無上限就會被少數人拖垮。
+        // 上限寫在 createWatch 的 INSERT 條件裡（回 null＝已滿）：先數再開擋不住同時送出的請求
         const row = await createWatch(env.DB, user.id, {
           kind: w.kind,
           name: str(w.name, 80),
           params: w.params,
           enabled: w.enabled !== false,
           cooldown_s: clampCooldown(w.cooldown_s),
-        });
+        }, MAX_WATCHES);
+        if (!row) return out({ error: 'watch_limit', limit: MAX_WATCHES }, 409);
         return out({ ok: true, watch: shapeWatch(row) }, 201);
       }
 
@@ -922,7 +931,9 @@ export async function handleApi(req, env, url, user) {
         if (b.bad || !isObj(b.value)) return out({ error: 'bad_json' }, 400);
         const ep = String(b.value.endpoint || ''), keys = isObj(b.value.keys) ? b.value.keys : {};
         if (!/^https:\/\/\S{10,1900}$/.test(ep)) return out({ error: 'bad_endpoint', message: '訂閱端點格式不對' }, 400);
-        await addPushSub(env.DB, user.id, { endpoint: ep, p256dh: String(keys.p256dh || '').slice(0, 200), auth: String(keys.auth || '').slice(0, 100), ua: req.headers.get('User-Agent') || '' });
+        const okP = await addPushSub(env.DB, user.id, { endpoint: ep, p256dh: String(keys.p256dh || '').slice(0, 200), auth: String(keys.auth || '').slice(0, 100), ua: req.headers.get('User-Agent') || '' });
+        // 端點已登記在別的帳號、金鑰又對不上：不接手（見 db.js addPushSub）,也不能回 ok 讓前端以為訂好了
+        if (!okP) return out({ error: 'endpoint_taken', message: '這個訂閱端點已登記在另一個帳號，請在瀏覽器重新開啟通知後再試。' }, 409);
         return out({ ok: true, subs: await countPushSubs(env.DB, user.id) });
       }
       if (m === 'DELETE') {
