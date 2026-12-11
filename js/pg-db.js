@@ -96,7 +96,18 @@ export function pgDbMembers() {
       const pick = kind => (s.dbPick && s.dbPick.kind === kind) ? s.dbPick.id : null;
 
       if (p === 'cards') {
-        const X = s.cardX, cards = s.rateCards || [], chars = (s.rateChars || []).map(c => [c[0], this.charName(c[0]), c[2]]);   // 日服模式的人名照設定（日文原名／台服譯名）
+        /* 台服模式也列日服先行的卡（台服卡表還沒有的；素材查不到圖的不列），標「日服先行」。只加在圖鑑這裡，收集率、組隊等仍只算台服的卡 */
+        let cards = s.rateCards || [];
+        if (this.SRV !== 'jp') {
+          if (!(s.jpCards || []).length && !s.jpLoad && !s.jpErr && cards.length) setTimeout(() => this.loadCardsJP(), 0);
+          if ((s.jpCards || []).length && cards.length) {
+            const C = this._cdJpC;
+            if (C && C.a === cards && C.b === s.jpCards) cards = C.r;
+            else { const tw = new Set(cards.map(c => c[0])), add = s.jpCards.filter(c => c[9] !== 0 && !tw.has(c[0])); this._cdJp = new Set(add.map(c => c[0])); this._cdJpC = { a: s.rateCards, b: s.jpCards, r: cards = cards.concat(add) }; }
+          }
+        }
+        const jpOnly = id => !!(this._cdJp && this.SRV !== 'jp' && this._cdJp.has(id));
+        const X = s.cardX, chars = (s.rateChars || []).map(c => [c[0], this.charName(c[0]), c[2]]);   // 日服模式的人名照設定（日文原名／台服譯名）
         const ATTR = [['cool', '帥氣', this.txt('#4d8ef5')], ['happy', '快樂', this.txt('#ffaa1c')], ['mysterious', '神秘', this.txt('#9d62d8')], ['cute', '可愛', this.txt('#ff6ba0')], ['pure', '純真', this.txt('#7fcf3f')]];   // 順序照 cards-index 的 ATTRS；文字安全色
         const RAR = { 1: '★1', 2: '★2', 3: '★3', 4: '★4', 9: '生日' };
         const charOf = id => chars.find(c => c[0] === id) || [id, '#' + id, 5];
@@ -106,7 +117,7 @@ export function pgDbMembers() {
         if (s.cdAttr >= 0) all = all.filter(r => r[3] === s.cdAttr);
         if (s.cdRar) all = all.filter(r => r[2] === s.cdRar);
         if (s.cdSup >= 0) all = all.filter(r => r[4] === s.cdSup);
-        const rel = id => (X && X.extra[id] ? X.extra[id][1] : 0);
+        const rel = id => (X && X.extra[id] ? X.extra[id][1] : jpOnly(id) ? 4e9 + id : 0);   // 日服先行的卡沒有台服釋出日：當成最新
         // 查詢語法：認得出的字當篩選，剩下的才是卡名關鍵字
         const pq = this.parseCardQuery(s.dbq || '');
         if (pq.unit) all = all.filter(r => this.UNIT_OF[charOf(r[1])[2]] === pq.unit || (r[5] >= 0 && this.UNIT_OF[r[5]] === pq.unit));
@@ -147,7 +158,7 @@ export function pgDbMembers() {
       // 分段渲染：展開超過 144 張後只畫畫面附近幾排，上下用 padding 撐出原本的高度（cdWin），捲動時換一段
       const shown = page(all, 48), win = this.cdWin(shown.length);
       out.cdPadT = win.padT + 'px'; out.cdPadB = win.padB + 'px';
-      out.cdRows = shown.slice(win.a, win.b).map(r => ({ id: r[0], own: own.has(r[0]), ownLbl: (own.has(r[0]) ? '取消已持有：' : '標為已持有：') + this.zh(r[7]), name: this.zh(r[7]), fut: this.cardFut(r[0]), img: this.cardImg(r[8], r[2]), srcset: this.cardImg(r[8], r[2]) + ' 1x, ' + this.cardMid(r[8], r[2] === 3 || r[2] === 4) + ' 2x', sub: charOf(r[1])[1] + (byPow && pow(r[0]) ? ' · ' + this.n(pow(r[0])) : '') + (bySk && sk(r[0]) ? ' · 技能最高 ' + sk(r[0]) + '%' : ''), rar: RAR[r[2]] || '', attr: ATTR[r[3]] ? ATTR[r[3]][1] : '', attrIc: this.attrIc(r[3]), attrBg: ATTR[r[3]] ? ATTR[r[3]][2] : '#888', attrFg: this.fgOn(ATTR[r[3]] ? ATTR[r[3]][2] : '#888'), color: this.CHARA_COLOR[r[1]] || '#888' }));
+      out.cdRows = shown.slice(win.a, win.b).map(r => ({ id: r[0], own: own.has(r[0]), ownLbl: (own.has(r[0]) ? '取消已持有：' : '標為已持有：') + this.zh(r[7]), name: this.zh(r[7]), fut: jpOnly(r[0]) ? '日服先行' : this.cardFut(r[0]) ? '台服未上線' : '', img: this.cardImg(r[8], r[2]), srcset: this.cardImg(r[8], r[2]) + ' 1x, ' + this.cardMid(r[8], r[2] === 3 || r[2] === 4) + ' 2x', sub: charOf(r[1])[1] + (byPow && pow(r[0]) ? ' · ' + this.n(pow(r[0])) : '') + (bySk && sk(r[0]) ? ' · 技能最高 ' + sk(r[0]) + '%' : ''), rar: RAR[r[2]] || '', attr: ATTR[r[3]] ? ATTR[r[3]][1] : '', attrIc: this.attrIc(r[3]), attrBg: ATTR[r[3]] ? ATTR[r[3]][2] : '#888', attrFg: this.fgOn(ATTR[r[3]] ? ATTR[r[3]][2] : '#888'), color: this.CHARA_COLOR[r[1]] || '#888' }));
         if (!s.cdFut && nFut && out.dbCount && all.length) out.dbCount += '（另有 ' + nFut + ' 張台服未上線）';
         const r = pick('card') != null ? cards.find(x => x[0] === pick('card')) : null;
         if (r) {

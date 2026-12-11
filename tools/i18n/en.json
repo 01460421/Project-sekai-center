@@ -20268,5 +20268,9 @@
 "日文原文的劇情播廣播劇時自動換成 AI 中文；台服有翻譯的不變。": "JP-only episodes play with AI Chinese text; TW-translated ones unchanged.",
 "劇情翻譯照世界觀校正": "Lore-aware story translation",
 "AI 翻譯改照台服譯名、術語與角色口吻，舊譯文會自動重翻": "AI translations follow TW names, terms and voices; old ones are redone",
-"AI 翻譯改照台服譯名、術語與角色口吻，舊譯文會自動重翻。": "AI translations follow TW names, terms and voices; old ones are redone."
+"AI 翻譯改照台服譯名、術語與角色口吻，舊譯文會自動重翻。": "AI translations follow TW names, terms and voices; old ones are redone.",
+"日服先行": "JP first",
+"卡片圖鑑收日服新卡": "Card dex adds JP cards",
+"台服模式也列出日服先行的卡，標「日服先行」": "TW mode lists JP-ahead cards, labelled JP first",
+"台服模式也列出日服先行的卡，標「日服先行」。": "TW mode lists JP-ahead cards, labelled JP first."
 }
