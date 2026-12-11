@@ -655,8 +655,9 @@ for (const mobile of [false, true]) {
     await page.waitForSelector('#carGuideCard', { timeout: 10000 });
     await page.click('#carGuideCard button.pri');
     await page.waitForFunction(() => { const c = document.querySelector('#carGuideCard'); return c && c.dataset.step === '1' && c.dataset.pending === '0'; }, null, { timeout: 10000 });
-    const hole = await page.evaluate(() => { const b = document.querySelector('#carGuideCard').previousElementSibling.getBoundingClientRect(); return b.width * b.height; });
-    if (!(hole > 0)) return '第二步沒有框住分頁籤（找不到目標）';
+    // 洞從上一步的位置用 0.45 秒動畫移過來（第一步沒有目標＝0x0），剛切步時量到的可能還是 0：等動畫跑完再判斷
+    const hole = await page.waitForFunction(() => { const b = document.querySelector('#carGuideCard').previousElementSibling.getBoundingClientRect(); return b.width * b.height > 0; }, null, { timeout: 3000 }).then(() => true, () => false);
+    if (!hole) return '第二步沒有框住分頁籤（找不到目標）';
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('#carGuideCard'), null, { timeout: 5000 });
   });
