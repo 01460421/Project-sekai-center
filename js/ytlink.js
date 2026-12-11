@@ -36,6 +36,7 @@ const CSS = `
 .ytl-chip{gap:7px;max-width:100%;min-width:0;min-height:36px}
 .ytl-chip svg{flex:none;width:20px;height:14px;display:block}
 .ytl-chip span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ytl-under{align-self:flex-start;margin-top:-2px}
 .jn-song{position:relative}
 .ytl-box{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 9px}
 .ytl-main{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px 6px 11px;border:1px solid color-mix(in oklab,${RED} 45%,var(--border,#ccd));border-radius:var(--r-md,10px);
@@ -116,7 +117,10 @@ function fillPatch(b) {
   if (a) a.remove();
   b._ytA = null; b._ytk = key;
   if (!id) return;
-  a = icon(urlOf(id, '', s), s ? s.title : '');
+  // 父層是直排 flex（首頁主視覺下的「台服限定」卡）時，光一顆圖示會自己佔一整行、看起來像掉出來的：改成帶曲名的小膠囊
+  const col = getComputedStyle(b.parentElement).flexDirection.startsWith('column'), name = s ? s.title : '';
+  a = col ? anchor(urlOf(id, '', s), 'ytl-alt ytl-chip ytl-under', label('在 YouTube 觀看', name), LOGO + '<span>' + esc(name || tr('在 YouTube 觀看')) + '</span>')
+          : icon(urlOf(id, '', s), name);
   b.after(a);
   b._ytA = a;
 }
@@ -135,8 +139,10 @@ function fillGridRows(btns) {
     if (!r) { r = document.createElement('div'); r.className = 'ytl-row'; r.setAttribute('translate', 'no'); r._grid = g; g._ytRow = r; rows.add(r); }
     if (r.previousSibling !== g) g.after(r);
     r._ytk = key; r.textContent = '';
+    const seen = new Set();   // 同一首歌在摘要裡出現兩格（台服聯動＋新曲）時只放一個連結
     list.forEach(b => {
-      const id = patchId(b); if (!id) return;
+      const id = patchId(b); if (!id || seen.has(id)) return;
+      seen.add(id);
       const s = songOf(id), name = s ? s.title : (b.title || '');
       r.appendChild(anchor(urlOf(id, '', s || (name ? { title: name } : null)), 'ytl-alt ytl-chip', label('在 YouTube 觀看', name), LOGO + '<span>' + esc(name || tr('在 YouTube 觀看')) + '</span>'));
     });

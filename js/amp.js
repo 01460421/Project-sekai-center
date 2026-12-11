@@ -1047,7 +1047,7 @@ function showMore(btn) {
     else if (m === 'viz') viz(v => v.toggle());
     else if (m === 'sleep') { if (MX) MX.openSleepMenu(btn); }
     else if (m === 'stop') { const h = handlers(); h.onQueueClear && h.onQueueClear(); setTimeout(() => sync(true), 80); }
-    else if (m === 'yt') import(new URL('/js/ytlink.js?v=626e04ff01', location.origin).href).then(y => y.open(s, abnOf(s))).catch(() => {});   // 3DMV → 2DMV → 原版 MV → VocaDB → YouTube 搜尋（js/ytlink.js）
+    else if (m === 'yt') import(new URL('/js/ytlink.js?v=ec47e6048b', location.origin).href).then(y => y.open(s, abnOf(s))).catch(() => {});   // 3DMV → 2DMV → 原版 MV → VocaDB → YouTube 搜尋（js/ytlink.js）
   });
 }
 
