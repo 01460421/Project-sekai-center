@@ -108,7 +108,21 @@ r = await call(P, { ip: '3.3.3.3' }); ok(r.s === 200 && r.b.cached, '額度用�
   r = await call('scenario/profile/bad.asset', { ip: '8.8.8.8', env: Object.assign({}, env, { STORY_CAP_DAY: '99' }), f: bad });
   ok(r.s === 502 && /ai_len/.test(r.b.detail), 'AI 行數不對回 502', r.b);
   const row = sq.prepare("SELECT path FROM story_tr WHERE path = 'scenario/profile/bad.asset'").get();
-  ok(!row, '失敗的不存進快取'); }
+  ok(!row, '失敗的不存進快取');
+  /* 10. 失敗的 AI 呼叫也算次數（8.8.8.8 上面已經失敗 1 次，上限 2）：再失敗一次就被擋，不能靠一直失敗無限叫 AI */
+  const envC = Object.assign({}, env, { STORY_CAP_DAY: '99' });
+  r = await call('scenario/profile/bad2.asset', { ip: '8.8.8.8', env: envC, f: bad }); ok(r.s === 502, '同 IP 第 2 次失敗還會叫 AI', r);
+  const n0 = aiCalls;
+  r = await call('scenario/profile/good.asset', { ip: '8.8.8.8', env: envC }); ok(r.s === 429 && r.b.error === 'cap_ip' && aiCalls === n0, '失敗 2 次後同 IP 被擋（失敗也算次數）', r); }
+
+/* 11. IP 雜湊加鹽（SESSION_SECRET）；換版當天已經存的舊雜湊（沒加鹽）照樣算進每日上限 */
+{ const hx = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
+  const envS = Object.assign({}, env, { STORY_CAP_DAY: '99', SESSION_SECRET: 'salt' });
+  r = await call('scenario/profile/salt1.asset', { ip: '7.7.7.7', env: envS });
+  const row = sq.prepare("SELECT ip FROM story_tr WHERE path = 'scenario/profile/salt1.asset'").get();
+  ok(r.s === 200 && row && row.ip === await hx('story:salt:7.7.7.7') && row.ip !== await hx('story:7.7.7.7'), '新的一筆存加鹽的 IP 雜湊', row);
+  sq.prepare("INSERT INTO story_tr (path, map, names, model, ip, created_at) VALUES ('scenario/profile/old1.asset', '{}', '{}', 'm', ?, ?)").run(await hx('story:7.7.7.7'), Date.now());
+  r = await call('scenario/profile/salt2.asset', { ip: '7.7.7.7', env: envS }); ok(r.s === 429 && r.b.error === 'cap_ip', '舊雜湊的列＋新雜湊的列合起來算（1＋1 ≥ 2）', r); }
 
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);

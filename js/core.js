@@ -744,7 +744,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             async loadLive() {
                 if (this._liveBusy) return;   // 每分鐘自動刷新加上重試鈕：上一輪還沒回來就不再疊一輪
                 this._liveBusy = true;
-                const had = this.liveData;
+                const had = this.liveData, infoEl = document.getElementById('currentEventInfo');
+                if (!had && infoEl.querySelector('.event-error')) infoEl.innerHTML = '<div class="event-loading">載入活動資訊中...</div>';   // 按重試要看得出有在抓
                 try {
                     // 榜線端點壞掉（2026-09 WL 終章 HiSekai /event/live/border 回 500）不該連前百都載不出來：
                     // 分開等，榜線失敗就從前百補一份只有 T100 的榜線
@@ -762,7 +763,11 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     this.renderLive(top, brd);
                 } catch(e) {
                     // 已經有畫面時，刷新失敗就留著上一份（以前整張活動卡被換成「載入失敗」，倒數也跟著不見）；第一次就失敗才顯示錯誤並給重試
-                    if (!had) document.getElementById('currentEventInfo').innerHTML = `<div class="event-error">載入失敗，請稍後重試。<button class="refresh-btn" onclick="EventModule.loadLive()">重試</button></div>`;
+                    if (!had) {
+                        infoEl.innerHTML = `<div class="event-error">載入失敗，請稍後重試。<button class="refresh-btn" onclick="EventModule.loadLive()">重試</button></div>`;
+                        // 下面的表格原本還停在「載入排名資料中...」，跟上面的錯誤訊息互相矛盾
+                        document.getElementById('rankingBody').innerHTML = this._rankRowsHtml(null);
+                    }
                 } finally { this._liveBusy = false; }
             },
 
@@ -1218,6 +1223,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const infoEl = document.getElementById('borderEventInfo');
                 const bodyEl = document.getElementById('borderBody');
                 if (this.borderData) { this.renderBorder(this.borderData); return; }
+                if (infoEl.querySelector('.event-error')) infoEl.innerHTML = '<div class="event-loading">載入分段資料中...</div>';   // 按重試要看得出有在抓
                 try {
                     // T100 取前百第 100 名：前百跟榜線並行抓、只抓一輪。榜線先回來就先畫（照舊，不等前百），
                     // 前百回來再補一次合併重畫；前百抓不到只是不合併。榜線失敗才等前百換算 T100。
@@ -1238,6 +1244,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     if (!this.borderData) { this.borderData = brd; this.renderBorder(brd); }
                 } catch(e) {
                     infoEl.innerHTML = '<div class="event-error">載入失敗 <button class="refresh-btn" onclick="EventModule.loadBorderData()">重試</button></div>';
+                    bodyEl.innerHTML = '<tr><td colspan="4" class="event-loading">無分段資料</td></tr>';   // 不留著「載入中...」
                 }
             },
 

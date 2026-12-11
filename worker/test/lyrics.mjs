@@ -85,7 +85,33 @@ const badFetch = async (u, opt) => String(u).includes('anthropic')
 { const rq = req(201); const res = await handleLyrics(rq, env2, new URL(rq.url), badFetch); const b = await res.json();
   ok(res.status === 502 && /ai_len/.test(b.detail), 'AI 行數不對回 502', b);
   const row = await DB.prepare('SELECT id FROM lyrics_tr WHERE id = ?').bind(201).first();
-  ok(!row, '失敗的不存進快取'); }
+  ok(!row, '失敗的不存進快取');
+  /* 6b. 失敗的 AI 呼叫也算次數：同 IP 失敗 2 次（上限 2）後被擋，不能靠一直失敗無限叫 AI；全站上限不算上游直接拒絕的（沒計費） */
+  const { aiFails } = await import('../src/lyrics.js');
+  const envF = Object.assign({}, env, { LYRICS_CAP_DAY: '99', LYRICS_CAP_IP: '2' });
+  const hit = async (id, f) => { const q = req(id, { ip: '10.0.0.1' }); const x = await handleLyrics(q, envF, new URL(q.url), f); return { s: x.status, b: await x.json() }; };
+  ok((await hit(202, badFetch)).s === 502 && (await hit(203, badFetch)).s === 502, '同 IP 失敗 2 次都有叫 AI');
+  const n0 = aiCalls, r3 = await hit(204, fakeFetch);
+  ok(r3.s === 429 && r3.b.error === 'cap_ip' && aiCalls === n0, '失敗 2 次後同 IP 被擋（失敗也算次數）', r3);
+  const down = async (u, opt) => String(u).includes('anthropic') ? new Response('{"error":{"type":"overloaded_error"}}', { status: 529 }) : fakeFetch(u, opt);
+  const before = await aiFails(env, ['tr'], 0);
+  { const q = req(205, { ip: '10.0.0.2' }); await handleLyrics(q, envF, new URL(q.url), down); }
+  ok(await aiFails(env, ['tr'], 0) === before && before === 3, '全站失敗次數不含上游直接拒絕的（ai_http_*）', before);
+  /* 6c. LRCLIB 連不上／回的不是 JSON：回 502（帶 CORS 標頭），不是丟例外 */
+  const lrDown = async (u, opt) => { if (String(u).startsWith('https://lrclib.net/')) throw new Error('net'); return fakeFetch(u, opt); };
+  const lrBad = async (u, opt) => String(u).startsWith('https://lrclib.net/') ? new Response('<html>', { status: 200 }) : fakeFetch(u, opt);
+  { const q = req(206, { ip: '10.0.0.3' }); const x = await handleLyrics(q, envF, new URL(q.url), lrDown); const b = await x.json();
+    ok(x.status === 502 && b.error === 'lrclib_fetch' && x.headers.get('access-control-allow-origin') === SITE, 'LRCLIB 連不上回 502 lrclib_fetch', b);
+    const y = await handleLyrics(req(206, { ip: '10.0.0.3' }), envF, new URL(q.url), lrBad); ok(y.status === 502 && (await y.json()).error === 'lrclib_bad', 'LRCLIB 回的不是 JSON 回 502 lrclib_bad'); }
+  /* 6d. IP 雜湊加鹽；舊的沒加鹽的列換版當天照樣算進每日上限 */
+  const hx = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
+  const envS = Object.assign({}, envF, { SESSION_SECRET: 'salt' });
+  { const q = req(207, { ip: '10.0.0.4' }); const x = await handleLyrics(q, envS, new URL(q.url), fakeFetch);
+    const rw = sq.prepare('SELECT ip FROM lyrics_tr WHERE id = 207').get();
+    ok(x.status === 200 && rw && rw.ip === await hx('lyrics:salt:10.0.0.4') && rw.ip !== await hx('lyrics:10.0.0.4'), '新的一筆存加鹽的 IP 雜湊', rw);
+    sq.prepare("INSERT INTO lyrics_tr (id, map, model, ip, created_at) VALUES (9207, '{}', 'm', ?, ?)").run(await hx('lyrics:10.0.0.4'), Date.now());
+    const q2 = req(208, { ip: '10.0.0.4' }); const y = await handleLyrics(q2, envS, new URL(q2.url), fakeFetch);
+    ok(y.status === 429 && (await y.json()).error === 'cap_ip', '舊雜湊的列＋新雜湊的列合起來算（1＋1 ≥ 2）'); } }
 
 /* 7. 沒有歌詞的歌：AI 聽遊戲版音檔辨識（sekai.best 404 → 換鏡像；依時間排序、空白與不合理的秒數丟掉；連同翻譯一起存；第二次走快取） */
 _resetAsrSchema();
