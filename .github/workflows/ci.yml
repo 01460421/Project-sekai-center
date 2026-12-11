@@ -71,6 +71,10 @@ jobs:
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 1
           node tests/smoke.mjs
+      - name: 暫時診斷（合併前拿掉）
+        if: always()
+        continue-on-error: true
+        run: node tests/diag-shots.mjs
       - name: 無障礙門檻（axe-core：critical 0、serious 不超過基準）
         run: node tests/a11y.mjs
       - name: 版面不左右溢出（全部分頁與獨立頁，280px 摺疊機外螢幕與 768px 平板）
