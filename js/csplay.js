@@ -433,7 +433,7 @@ export function createGame(E) {
     if (p.flk) {
       const it = p.flk;
       if (it.done) { p.flk = null; return; }
-      if (ok(it.dir)) { judge(it, p.flkT - it.t, null, p); p.flk = null; p.burst = true; p.flicked = true; }   // 以按下時間判
+      if (ok(it.dir)) { const a = p.flkT - it.t, b = t - it.t; judge(it, Math.abs(b) < Math.abs(a) ? b : a, null, p); p.flk = null; p.burst = true; p.flicked = true; }   // 按下時間和撥出時間取比較準的那個（先按住、踩拍才撥＝照撥的時間判，像遊戲）
       return;
     }
     if (!p.burst) {
@@ -484,7 +484,7 @@ export function createGame(E) {
       else if (now >= it.t - maxEarly(kind)) {   // 進窗時手指還在那顆的軌道範圍內才算（只在寬容內不算，免得吃到旁邊的）
         p.pre = null; const tE = it.t - winOf(kind, true)[3] * R;
         if (!inside(p, [it.u, it.u + it.w])) { if (S().missWhy) mark(p.cx, p.cy, WHY.early); }
-        else if (it.m === 'flick') { p.ate = it; arm(p, it, tE, p.x0, p.y0); if (flickOk(p.x - p.x0, p.y - p.y0, it.dir, 0)) { judge(it, tE - it.t, null, p); p.flk = null; p.burst = true; p.flicked = true; } }   // 早按的 Flick：已經撥過的直接算
+        else if (it.m === 'flick') { p.ate = it; arm(p, it, tE, p.x, p.y); }   // 早按的 Flick：先記著，等進窗後真的撥出去，照撥的時間判（不再以窗口最早邊緣判成 Bad）
         else hit(p, it, tE - it.t);
       }
     }

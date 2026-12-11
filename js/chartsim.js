@@ -932,7 +932,7 @@ export function mountChartSim(root, ctx) {
     const vis = [], mono = !Object.keys(T.groups).length;
     for (const n of D.notes) {
       if (auto ? n.t < now : n.t < now - 1.2 || n.j) continue;
-      const p = pOf(n.s, n.g); if (p > 1) { if (mono) break; continue; } if (p < -.3) continue;
+      const p = pOf(n.s, n.g); if (p > 1) { if (mono) break; continue; } if (p < (st.game ? -.035 : -.3)) continue;   // 遊玩中：過了判定線就不再往下畫（像遊戲，打到的、沒打到的都不會跑到線下）
       vis.push(n, p);
     }
     for (let i = vis.length - 2; i >= 0; i -= 2) note(vis[i], vis[i + 1], pn);
@@ -1266,7 +1266,7 @@ export function mountChartSim(root, ctx) {
 
   /* ---------- 遊玩模式（js/csplay.js，關掉 AUTO 時預先載） ---------- */
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=aac6c07bbf', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=71e90702b3', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
     lanesAt, hitFx, rr: rrect, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
