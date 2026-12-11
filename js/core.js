@@ -745,7 +745,11 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 if (this._liveBusy) return;   // 每分鐘自動刷新加上重試鈕：上一輪還沒回來就不再疊一輪
                 this._liveBusy = true;
                 const had = this._liveOk, infoEl = document.getElementById('currentEventInfo');
-                if (!had && infoEl.querySelector('.event-error')) infoEl.innerHTML = '<div class="event-loading">載入活動資訊中...</div>';   // 按重試要看得出有在抓
+                if (!had && infoEl.querySelector('.event-error')) {
+                    infoEl.innerHTML = '<div class="event-loading">載入活動資訊中...</div>';   // 按重試要看得出有在抓
+                    // 表格也換回載入列：不然上面寫載入中、下面還停在「無排名資料」
+                    document.getElementById('rankingBody').innerHTML = '<tr><td colspan="6" class="event-loading">載入排名資料中...</td></tr>';
+                }
                 try {
                     // 榜線端點壞掉（2026-09 WL 終章 HiSekai /event/live/border 回 500）不該連前百都載不出來：
                     // 分開等，榜線失敗就從前百補一份只有 T100 的榜線
@@ -1224,7 +1228,10 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const infoEl = document.getElementById('borderEventInfo');
                 const bodyEl = document.getElementById('borderBody');
                 if (this.borderData) { this.renderBorder(this.borderData); return; }
-                if (infoEl.querySelector('.event-error')) infoEl.innerHTML = '<div class="event-loading">載入分段資料中...</div>';   // 按重試要看得出有在抓
+                if (infoEl.querySelector('.event-error')) {
+                    infoEl.innerHTML = '<div class="event-loading">載入分段資料中...</div>';   // 按重試要看得出有在抓
+                    bodyEl.innerHTML = '<tr><td colspan="4" class="event-loading">載入中...</td></tr>';   // 表格同步換回載入列，不留著「無分段資料」
+                }
                 try {
                     // T100 取前百第 100 名：前百跟榜線並行抓、只抓一輪。榜線先回來就先畫（照舊，不等前百），
                     // 前百回來再補一次合併重畫；前百抓不到只是不合併。榜線失敗才等前百換算 T100。
@@ -1934,6 +1941,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
 
             _lastXref: null,
             async crossRef() {
+                if (this._scanX) return;   // 與 scanActive 同理：掃描中連按會開第二輪，兩輪搶同一條進度條、請求量加倍。放最前面：掃描中再按不該先跳提示或確認框才被忽略
                 const id = document.getElementById('playerIdInput').value.trim();
                 if (!/^\d+$/.test(id)) { alert('請先輸入有效玩家 ID'); return; }
                 const start = +document.getElementById('xrefStart').value;
@@ -1941,7 +1949,6 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 if (!start||!end||end<start) { alert('請輸入有效期數範圍'); return; }
                 if (end-start+1>200) { alert('範圍過大(上限 200 期)'); return; }
                 if (end-start+1>50 && !confirm(`將掃描 ${end-start+1} 期,未快取的部分需要較久,確定繼續?`)) return;
-                if (this._scanX) return;   // 與 scanActive 同理：掃描中連按會開第二輪，兩輪搶同一條進度條、請求量加倍
                 this._scanX = true;
                 const prog=document.getElementById('xrefProgress');
                 const bar=document.getElementById('xrefBar');
@@ -2110,7 +2117,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const fever = +document.getElementById('mysekaiFever').value||1;
                 const stamina = +document.getElementById('mysekaiTimes').value||0;
                 const a = Math.floor(power/4500)/100;   // 以前寫 power/450000*100：浮點誤差讓 4500 的整倍數少 0.01（513000 算成 1.13，正確是 1.14）
-                const b = Math.floor((a+1)*(bonus+100)/100);
+                // 先乘完整數再除：(a+1)×(加成+100)/100 用小數算，剛好整除的組合會少 1（綜合力 162000＋加成 1150 算成 16，正確是 17）。常見範圍內兩種寫法結果相同
+                const b = Math.floor((Math.floor(power/4500)+100)*(bonus+100)/10000);
                 const perStamina = b*100*fever;
                 const total = Math.round(perStamina*stamina);
                 document.getElementById('mysekaiResult').innerHTML = `
@@ -2142,8 +2150,10 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             try {
                 const [songsRes, musicRes, vocalRes] = await Promise.all([
                     tcJson('musics.json').catch(()=>[]),
-                    tcJson('musicDifficulties.json').catch(()=>[]),
-                    tcJson('musicVocals.json').catch(()=>[])
+                    // 難度表、演唱表不再把失敗吞成空陣列：tcJson 現在 30 秒逾時就丟錯，吞掉的話曲庫照畫但等級全是 0、團體全空，
+                    // 而且沒有任何提示也不會再抓。兩個來源都失敗就走下面 catch 的「載入失敗＋重試」
+                    tcJson('musicDifficulties.json'),
+                    tcJson('musicVocals.json')
                 ]);
                 if (!songsRes.length) { fail('歌曲資料來源無回應，請稍後重試。'); return; }
                 // 難度對照
@@ -2448,8 +2458,10 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 try {
                     const [cards, skills, chars] = await Promise.all([
                         tcJson('cards.json').catch(()=>[]),
-                        tcJson('skills.json').catch(()=>[]),
-                        tcJson('gameCharacters.json').catch(()=>[])
+                        // 技能表、角色表失敗不再吞成空陣列：吞掉的話卡庫照樣標成 loaded，技能分類與團體全空又不會重抓。
+                        // 兩個來源都失敗就走下面 catch 的「載入失敗＋重試」
+                        tcJson('skills.json'),
+                        tcJson('gameCharacters.json')
                     ]);
                     if (!cards.length) { grid.innerHTML='<div class="event-loading" style="padding:30px;">卡片資料來源無回應，請稍後重試。' + retry + '</div>'; this.loading=false; return; }
                     skills.forEach(s => this.skills[s.id]=s);
@@ -5211,8 +5223,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         let m = null;
                         try { m = await IDBCache._get('u2:' + url, 43200000); } catch (e) {}
                         if (!Array.isArray(m) || m.length <= 1000) {
-                            // metas 直連 storage.sekai.best（CORS 會 reflect origin，正式站可用）；不走 fetchJSONproxied 是因為要 no-referrer 與 45s 逾時（大檔）
-                            const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 45000);
+                            // metas 直連 storage.sekai.best（CORS 會 reflect origin，正式站可用）；不走 fetchJSONproxied 是因為要 no-referrer 與 90s 逾時（大檔；計時包含讀完本體，45s 對慢速連線不夠，原本載得完的會變成載入失敗）
+                            const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 90000);
                             // storage.sekai.best 有防盜連（帶 Referer 會 403）→ 必須 no-referrer，瀏覽器才拿得到（curl 無 referer 才會成功誤導）
                             // 逾時要包到讀完本體：以前拿到標頭就清掉計時器，這個大檔的本體傳到一半卡住會永遠停在「載入 music_metas…」；
                             // 也沒看 r.ok，上游回 403／5xx 的錯誤頁時是靠 r.json() 丟例外才擋下來
@@ -6610,7 +6622,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const r = this.shot.rows[i]; if (!r) return;
                 r.songId = id ? +id : null; r.score = id ? 1 : 0; r.use = !!id; this.renderShot();
             },
-            shotClear() { this.shot = { busy: false, msg: '', rows: [], err: '' }; this.renderShot(); },
+            // 辨識進行中不清：換掉 this.shot 會讓 busy 變回 false（可以再開一輪），還在跑的那輪又繼續往新物件寫
+            shotClear() { if (this.shot && this.shot.busy) return; this.shot = { busy: false, msg: '', rows: [], err: '' }; this.renderShot(); },
             /* 寫回成績。截圖只看得到「最佳狀態」,通關不等於 FC ——
                所以只有 fc/ap 會寫入,clear 與 none 一律略過,不會蓋掉既有紀錄。 */
             shotApply() {
@@ -7056,7 +7069,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         try { this.marks = JSON.parse(localStorage.getItem('sekai-b30-marks') || '{}') || {}; } catch (e) {}
                         // 以前寫成 this.priceOv(這裡的 this 是 B30Maker,沒人讀):同頁的儲值分析手上還是匯入前的舊物件,
                         // 之後自填售價／勾「已買過」／動選購清單會整包寫回,把剛匯入的蓋掉
-                        if (ShopAnalyzer._loaded) {
+                        // 載入中也要重讀：ensure() 一開始就把這三份讀進來了，資料檔還沒到的這段時間匯入，它手上一樣是舊物件
+                        if (ShopAnalyzer._loaded || ShopAnalyzer._loading) {
                             const rd = (k, cur) => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) { return cur; } };
                             ShopAnalyzer.priceOv = rd('sekai-shop-price-ov' + ShopAnalyzer.LS, ShopAnalyzer.priceOv);
                             ShopAnalyzer.owned = rd('sekai-shop-owned' + ShopAnalyzer.LS, ShopAnalyzer.owned);
@@ -7097,12 +7111,13 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             },
 
             async loadProfile() {
-                const pid = (document.getElementById('b30Pid') || {}).value || '';
-                this.pid = String(pid).trim();
+                // 先驗過才寫進 this.pid：以前先存再驗，貼錯的字串會留在 this.pid，之後印在名片的 ID 欄與檔名上（清空欄位照舊視為不填 ID）
+                const pid = String((document.getElementById('b30Pid') || {}).value || '').trim();
                 const msg = document.getElementById('b30ProfMsg');
-                if (!this.pid) { if (msg) msg.textContent = '請先輸入玩家 ID。'; return; }
+                if (!pid) { this.pid = ''; if (msg) msg.textContent = '請先輸入玩家 ID。'; return; }
                 // ID 直接組進 API 路徑,先擋掉非數字(貼到含空白/斜線的字串會打到別的路徑)
-                if (!/^\d{1,20}$/.test(this.pid)) { if (msg) msg.textContent = '玩家 ID 應為純數字'; return; }
+                if (!/^\d{1,20}$/.test(pid)) { if (msg) msg.textContent = '玩家 ID 應為純數字'; return; }
+                this.pid = pid;
                 // 後發先至:換了 ID 再按一次時,較慢的舊回應不能蓋掉新的名片
                 const seq = this._profSeq = (this._profSeq | 0) + 1;
                 if (msg) msg.textContent = '讀取中…';
@@ -7626,7 +7641,14 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             EventModule.loadLive();
             loadSongs();
             calculateMultiplier();
-            setInterval(()=>EventModule.loadLive(), 60000);
+            // 分頁在背景時不輪詢（沒人看，白打 API）；跳過過就記一筆，切回來時補抓一次，不用等下一個 60 秒
+            let liveSkipped = false;
+            setInterval(() => { if (document.hidden) { liveSkipped = true; return; } EventModule.loadLive(); }, 60000);
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden || !liveSkipped) return;
+                liveSkipped = false;
+                EventModule.loadLive();
+            });
             // 活動清單(/event/list):填歷史活動下拉選單(只列已開始的活動)
             EventScan.loadList().then(list => {
                 const sel = document.getElementById('historyEventSelect');

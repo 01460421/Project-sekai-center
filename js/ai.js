@@ -7981,6 +7981,7 @@ export function aiMembers() {
 
   async openChat(id) {
     const seq = this._openSeq = (this._openSeq || 0) + 1;   // 連點兩個對話：只認最後點的那個，慢回來的不能蓋掉
+    this._openId = id;   // 記住最後一次要開的是哪段：deleteChat 刪到它時才知道要把這次載入作廢
     try {
       const d = await this.api('/api/chats/' + encodeURIComponent(id), { timeout: 20000 });
       if (seq !== this._openSeq) return;
@@ -8002,8 +8003,10 @@ export function aiMembers() {
 
   async deleteChat(id) {
     try { await this.api('/api/chats/' + encodeURIComponent(id), { method: 'DELETE', timeout: 20000 });
-          // 刪掉的是畫面上這段：連同還在路上的 openChat 一起作廢（_openSeq +1），晚回來的回應不能把畫面又填回去
-          if (this.state.chatId === id) { this._openSeq = (this._openSeq || 0) + 1; this._chatSes = (this._chatSes || 0) + 1; this._savedN = 0; this.setState({ aiMsgs: [], chatId: null }); }
+          /* 還在路上的 openChat 只有「載的就是被刪的這段」才作廢（_openSeq +1）：不然晚回來的回應會把已刪的對話擺回畫面、
+             chatId 指向不存在的對話，之後每次存檔都靜默失敗。載的是別段就不能動——使用者點了 B 再刪掉畫面上的 A，B 還是要開得起來。 */
+          if (this._openId === id) this._openSeq = (this._openSeq || 0) + 1;
+          if (this.state.chatId === id) { this._chatSes = (this._chatSes || 0) + 1; this._savedN = 0; this.setState({ aiMsgs: [], chatId: null }); }
           this.loadChats(); } catch (e) {}
   },
 
