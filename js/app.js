@@ -572,10 +572,11 @@ class Component extends DCLogic {
   gpCard(g, evId) {
     const tn = this.tone(g.t), a = this.pd(g.s), b = this.pd(g.e), now = Date.now(), chSd = this.chSdList(g.ch);
     const soon = a && a.getTime() > now ? Math.ceil((a.getTime() - now) / 864e5) : 0, left = b ? Math.ceil((b.getTime() + 86399000 - now) / 864e5) : 0;
+    const perm = !!(b && b.getFullYear() >= 2090);   // 常駐池（新手池、必中券池）結束日寫 2099/12/31：不要顯示「剩 26684 天」
     return { id: g.id, n: this.gn(g.n), t: tn.label, bg: tn.bg, fg: tn.fg, ch: (g.ch || '').replace(/, /g, '、'), chSd, hasSd: chSd.length > 0, patchJson: JSON.stringify({ gachaGid: g.id }),
-      range: a && b ? this.dr(a, b) : (a ? this.ymd(a) : '') + '～' + (b ? this.ymd(b) : ''), note: g.note || '', main: evId && String(g.eid) === evId ? '本期活動池' : '',
-      left: soon ? soon + ' 天後開始' : !b ? '' : left < 1 ? '已結束' : left <= 1 ? '最後一天' : '剩 ' + left + ' 天',
-      leftFg: !soon && b && left <= 1 ? 'var(--bad)' : soon ? 'var(--text-3)' : 'var(--accent-deep)' };
+      range: perm ? (a ? this.ymd(a) + ' 起・常駐' : '常駐') : a && b ? this.dr(a, b) : (a ? this.ymd(a) : '') + '～' + (b ? this.ymd(b) : ''), note: g.note || '', main: evId && String(g.eid) === evId ? '本期活動池' : '',
+      left: soon ? soon + ' 天後開始' : !b ? '' : perm ? '常駐' : left < 1 ? '已結束' : left <= 1 ? '最後一天' : '剩 ' + left + ' 天',
+      leftFg: perm ? 'var(--text-3)' : !soon && b && left <= 1 ? 'var(--bad)' : soon ? 'var(--text-3)' : 'var(--accent-deep)' };
   }
   chSdList(chStr) {
     const out = [], seen = {};
@@ -6721,7 +6722,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=632f3d3a18').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=32d73e4bcd').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=9b03fb3649').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=32d73e4bcd').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
