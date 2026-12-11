@@ -29,7 +29,7 @@ import { MemoryStore } from './core/store.js';
 import { Timers } from './core/sessions.js';
 import { createAI } from './core/ai.js';
 import { registrationJSON } from './core/registry.js';
-import { verifyDiscordRequest, createRest, parseInteraction, toApi } from './core/discord-http.js';
+import { verifyDiscordRequest, createRest, parseInteraction, toApi, GUILD_PAGE } from './core/discord-http.js';
 import { GatewayPresence } from './core/gateway-presence.js';
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json' } });
@@ -50,8 +50,8 @@ const SETUP_PAGE = `<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><m
 <script>
 const $=s=>document.querySelector(s);$('#b').onclick=async()=>{const token=$('#t').value.trim();if(!token)return alert('請貼上 token');$('#b').disabled=true;$('#o').hidden=false;$('#o').textContent='設定中…';
 try{let k=location.hash.slice(1);try{k=decodeURIComponent(k)}catch(e){}const r=await fetch('/bootstrap',{method:'POST',headers:Object.assign({'content-type':'application/json'},k?{authorization:'Bearer '+k}:{}),body:JSON.stringify({token,guild:$('#g').value.trim()})});const j=await r.json();
-if(j.ok){$('#o').textContent='✅ 完成！應用程式 '+j.app.name+'（'+j.app.id+'）\\nInteractions Endpoint：'+(j.endpoint?j.endpoint.url:'未設定')+'\\n已註冊指令：'+j.commands+' 個\\n\\n邀請機器人進伺服器：\\n'+j.invite;$('#o').innerHTML+='\\n\\n<a href="'+j.invite+'" target="_blank">👉 開啟邀請連結</a>';}
-else $('#o').textContent='❌ '+JSON.stringify(j,null,2);}catch(e){$('#o').textContent='❌ '+e.message}$('#b').disabled=false;};
+if(j.ok){$('#o').textContent='✓ 完成！應用程式 '+j.app.name+'（'+j.app.id+'）\\nInteractions Endpoint：'+(j.endpoint?j.endpoint.url:'未設定')+'\\n已註冊指令：'+j.commands+' 個\\n\\n邀請機器人進伺服器：\\n'+j.invite;$('#o').innerHTML+='\\n\\n<a href="'+j.invite+'" target="_blank" rel="noopener">開啟邀請連結</a>';}
+else $('#o').textContent='✕ 設定失敗\\n'+JSON.stringify(j,null,2);}catch(e){$('#o').textContent='✕ '+e.message}$('#b').disabled=false;};
 </script></html>`;
 
 export default {
@@ -203,7 +203,11 @@ export class BotDO {
       }
       if (url.pathname === '/tick') {
         await this.bot.tick();
-        if (this.configured && this.ticks++ % 30 === 0) this.bot.guildCount = await this.rest.guildCount().catch(() => this.bot.guildCount);
+        if (this.configured && this.ticks++ % 30 === 0) {
+          // guildCount() 一次最多拿 200 筆（沒有翻頁，只是統計用的數字）：拿滿就記一筆，/botstats 顯示成「200+」，不要讓人以為剛好 200 個
+          const n = await this.rest.guildCount().catch(() => null);
+          if (n != null) { this.bot.guildCount = n; this.bot.guildCountCapped = n >= GUILD_PAGE; }
+        }
         this.keepAlive();
         await this.persist();
         return json({ ok: true, ticks: this.ticks });

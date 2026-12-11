@@ -9266,8 +9266,8 @@ class Component extends DCLogic {
   }
   _cmdAsk() {
     const q = String(this.state.cmdq || '').trim(); if (!q) return;
-    // 小幫手模組載不到時以前什麼都不說：面板關了、問題也沒送出去，看起來像按了沒反應
-    this.setState({ cmdk: false }); this.loadHelp().then(() => { this.hpToggle(true); this.hpAsk(q); }).catch(() => this._toast('小幫手載入失敗，請再試一次'));
+    // 小幫手模組載不到時以前什麼都不說：面板關了、問題也沒送出去，看起來像按了沒反應（提示字跟右下角按鈕同一句）
+    this.setState({ cmdk: false }); this.loadHelp().then(() => { this.hpToggle(true); this.hpAsk(q); }, () => this._toast('客服視窗載入失敗，請重新整理')).catch(() => {});
   }
   _copyLink() {
     if (this.state.mobile && navigator.share) { navigator.share({ title: document.title, url: location.href }).catch(() => {}); return; }
@@ -9980,8 +9980,8 @@ class Component extends DCLogic {
       isTut: s.page === 'tut', isRes: s.page === 'res',
       /* 豆森娃月列表（資料整理：瑞憶春希）。當月那列標色，一眼看到現在輪到誰。 */
       ...(() => {
-        const now = new Date();
-        const cur = now.getFullYear() + '/' + String(now.getMonth() + 1).padStart(2, '0');
+        const now = new Date(Date.now() + 8 * 36e5);   // 表是台服月份：用 UTC+8 判斷「這個月」，以前用裝置時區，月初月底在其他時區會標錯列
+        const cur = now.getUTCFullYear() + '/' + String(now.getUTCMonth() + 1).padStart(2, '0');
         const rows = (s.dolls || []).filter(d => d.tw);
         const TYPE = { 'CFES': ['color-mix(in oklab,#c39df2 22%,transparent)', '#7a4fb5'],
                        '普限': ['var(--card-2)', 'var(--text-2)'],
@@ -10124,6 +10124,9 @@ class Component extends DCLogic {
         /* 兩服共用同一套版面,只換資料來源。素材庫本來就是日服的
            (ASSET = sekai-jp-assets),所以台服卡的圖也在那裡 —— 差別只在
            「哪些卡存在」與「卡名是中文還是日文」。 */
+        /* 這一段的值只有 templates/art.html 在讀（_artAll／_artPages 也只給這頁的按鈕用）：
+           卡片索引是全站共用的，以前在每一頁每次重畫都把一千多張卡篩選、排序一遍 */
+        if (s.page !== 'art') return {};
         const jp = this.SRV === 'jp';   // 跟著頁首的伺服器
         /* 日服 master 會列出「已公布但素材還沒上架」的卡,建置時逐張確認過,
            第 10 欄為 0 就是查不到圖的 —— 放進格點只會給使用者破圖與死連結。 */
@@ -10294,7 +10297,9 @@ class Component extends DCLogic {
       })(),
       ...(this.pgAdminVals ? this.pgAdminVals(s, { chip }) : {}),   // 後台（page=admin）與 AI 助手（page=assistant）的畫面：js/pg-admin.js（進頁才載）
       ...(() => {
-        const rows = this.pageTutorials(s.page, 3);
+        /* pageTutorials 會拿每個關鍵字去比全部教學的內文，結果只跟「哪一頁」與教學資料有關：記住上次的，不必每次重畫重掃 */
+        const tm = this._tutHintM;
+        const rows = tm && tm.p === s.page && tm.q === s.tutQA ? tm.r : (this._tutHintM = { p: s.page, q: s.tutQA, r: this.pageTutorials(s.page, 3) }).r;
         const open = !!s.tutHint;
         return {
           tutHintOn: rows.length > 0,

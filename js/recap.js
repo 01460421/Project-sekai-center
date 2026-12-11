@@ -54,7 +54,7 @@ export function recapMembers() {
       const ended = h => h && h.aggregateAt && Date.parse(h.aggregateAt) + 3600e3 < now;
       const get = async i => {
         // 失敗（逾時、非 2xx、形狀不對）不留在快取，再點一次那一期就會重抓
-        if (!this._recapCache[i]) this._recapCache[i] = this.fetchT(this.HIST + '/' + i + '.json', { cache: 'force-cache' }, 20000).then(r => r.ok ? r.json() : null).catch(() => null)
+        if (!this._recapCache[i]) this._recapCache[i] = this.fetchT(this.HIST + '/' + i + '.json', { cache: 'force-cache' }, 45000).then(r => r.ok ? r.json() : null).catch(() => null)
           .then(h => { if (!h || typeof h !== 'object') { delete this._recapCache[i]; return null; } return h; });
         return this._recapCache[i];
       };

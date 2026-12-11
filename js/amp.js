@@ -402,7 +402,7 @@ function fetchLyrics(abn, force) {
     const down = { err: tr('連不上歌詞服務'), re: force ? 2 : 1 };
     if (!force) { let set = null; try { set = await asrList(); } catch (e) { return down; } if (!set.has(abn)) return { none: true }; }
     try {
-      const r = await fetch(A.GAMES_API + '/lyrics/asr?v=5&abn=' + encodeURIComponent(abn), tmo(force ? 240000 : 20000)); const d = (await r.json().catch(() => null)) || {};   // 第一次辨識要 1～3 分鐘；已辨識好的只是讀快取
+      const r = await fetch(A.GAMES_API + '/lyrics/asr?v=5&abn=' + encodeURIComponent(abn), tmo(force ? 300000 : 20000)); const d = (await r.json().catch(() => null)) || {};   // 第一次辨識要 1～3 分鐘（後端抓音檔 30 秒＋辨識 150 秒＋翻譯 110 秒，240 秒會先斷，重試又算一次額度；跟練歌房一樣等 300 秒）；已辨識好的只是讀快取
       if (r.ok && Array.isArray(d.lines) && d.lines.length) {
         const out = { lines: d.lines.map(x => ({ t: +(x && x.t) || 0, text: String((x && x.text) || '') })), map: d.map && typeof d.map === 'object' ? d.map : null, by: d.fixBy || '' };
         lyrCache.set(abn, out); return out;

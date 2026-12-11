@@ -112,7 +112,7 @@ const botstats = {
     const st = ctx.bot.stats; const g = ctx.guildId !== 'dm' ? ctx.g().stats : null;
     const top = Object.entries((g || st).byCommand).sort((a, b) => b[1] - a[1]).slice(0, 8);
     await ctx.reply({ embeds: [embed({ title: '🤖 機器人統計', color: COLORS.brand, fields: [
-      { name: '上線自', value: ts(st.started, 'R'), inline: true }, { name: '伺服器數', value: num(ctx.bot.guildCount), inline: true }, { name: '功能數', value: String(ctx.bot.registry.size), inline: true },
+      { name: '上線自', value: ts(st.started, 'R'), inline: true }, { name: '伺服器數', value: num(ctx.bot.guildCount) + (ctx.bot.guildCountCapped ? '+' : ''), inline: true }, { name: '功能數', value: String(ctx.bot.registry.size), inline: true },
       { name: '指令總數', value: num(st.commands), inline: true }, { name: '按鈕／選單', value: num(st.components), inline: true }, { name: '錯誤', value: num(st.errors), inline: true },
       { name: g ? '本伺服器熱門指令' : '熱門指令', value: top.map(([k, v]) => `/${k} ×${v}`).join('\n') || '—' },
     ], footer: `AI 解讀：${ctx.bot.ai ? '已啟用（' + ctx.bot.ai.model + '）' : '未啟用'}` })] });

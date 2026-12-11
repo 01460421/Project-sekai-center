@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { Client, GatewayIntentBits, Partials, Events, MessageFlags, PermissionFlagsBits } from 'discord.js';
 import { Bot } from './core/bot.js';
 import { FileStore } from './core/store-file.js';
+import { singleFlight } from './core/helpers.js';
 import { createAI } from './core/ai.js';
 import { toEnCommand, toEnSub, toEnOpt } from './core/i18n.js';
 
@@ -185,7 +186,9 @@ client.on(Events.GuildMemberAdd, async member => {
 client.once(Events.ClientReady, c => {
   bot.guildCount = c.guilds.cache.size;
   console.log(`已登入 ${c.user.tag}，${bot.guildCount} 個伺服器`);
-  setInterval(() => { bot.guildCount = c.guilds.cache.size; bot.tick().catch(e => console.error('[tick]', e)); }, 30e3).unref();
+  // 上一輪 tick 還沒跑完（例如某個頻道送訊息卡住）就跳過這一輪：以前每 30 秒照打，兩輪疊在一起，抽獎開獎、提醒可能各做兩次
+  const tick = singleFlight(() => bot.tick());
+  setInterval(() => { bot.guildCount = c.guilds.cache.size; const p = tick(); if (p) p.catch(e => console.error('[tick]', e)); }, 30e3).unref();
 });
 
 /* 沒有人聽 'error' 事件的話，Gateway 一次連線錯誤就會變成未捕捉例外、整個程序直接結束（還來不及把狀態寫回檔案） */

@@ -21,6 +21,7 @@ export class Bot {
     this.log = log || ((...a) => console.log('[bot]', ...a));
     this.stats = { started: Date.now(), commands: 0, components: 0, errors: 0, byCommand: {} };
     this.guildCount = 0;
+    this.guildCountCapped = false;   // Workers 版用 REST 數伺服器，一頁最多 200 筆；拿滿時為 true，顯示成「200+」
     this.userCount = 0;
   }
   static defaultRegistry() { return Registry.fromList(FEATURES); }

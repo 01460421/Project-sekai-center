@@ -23,7 +23,12 @@
      終點要在它的時間放開：提早放開照長押終點的判定窗分級（Perfect／Great／Good／Bad，更早＝Miss），按到終點以後才放一律 Perfect；放開的時間不列入延遲統計。
      Good 以下斷 combo。準確率：Perfect 100%、Great 75%、Good 50%、Bad 25%、Miss 0。
    ・防誤觸：遊玩時把畫布搬進蓋滿畫面的遊玩層（掛在 <body> 下），網站其他介面全部隱藏；全螢幕、鎖橫向、Wake Lock（可用時）；
-     擋掉捲動、縮放、雙擊、長按選字與右鍵選單。暫停鈕要長按 0.5 秒或兩指同時點。
+     擋掉捲動、縮放、雙擊、長按選字與右鍵選單（暫停選單、結算卡自己可以捲）。暫停鈕要長按 0.5 秒或兩指同時點。
+   ・暫停：分頁切到背景（倒數中、音源還在解碼時也算）或視窗失去焦點超過 0.15 秒就自動暫停；暫停選單可直接調音符速度與延遲校正，
+     繼續、重來時會再要求一次全螢幕（使用者自己退出全螢幕以後）。
+   ・A-B 練習：設定面板的「A-B 循環」開著而且設了 A、B 點時，打到 B 點自動跳回 A 點重打（每一輪各自統計）。
+   ・鍵盤：按著 Ctrl／⌘ 的組合鍵不攔（瀏覽器快捷鍵照常）；按到的字不在軌道鍵裡時改看實體鍵位（Shift、別的輸入法也能打）。
+   ・從中間開始：理論分、評級、分數條只算開始點以後的音符；開始點落在技能區間內的那一段當成已發動。
    用法：import { createGame } from '/js/csplay.js'; st.game = createGame(E); st.game.enter()（E 由 chartsim.js 提供） */
 /* 判定窗（秒）。「遊戲標準」照音符種類分開、早晚不對稱，數值是社群整理的 60fps 幀數（[早, 晚]，查不到原表的部分為近似）：
      一般點擊／長押起點 Perfect 2.5／2.5 幀、Great 5／5、Good 6.5／6.5、Bad 7.5／7.5（≈ ±41.7／83.3／108.3／125ms）
@@ -47,7 +52,7 @@ export function winsOf(S, kind, early) {
 const BOT = 10, EDGE = 8, PRE = .04, AIM = .06, CLAIM = .12;   // PRE：太早按下、手指沒放開，音符在這段時間內進窗就算打到（像遊戲）；AIM：手指底下的音符再 0.06 秒就進窗時，不靠寬容去吃旁邊的；CLAIM：別的手指剛按下 0.12 秒內、還沒吃東西，它底下的音符不讓寬容搶
 const SKIP = {};   // press() 第一輪（只收手指底下的音符）沒收到：等第二輪
 const GW = ['perfect', 'great', 'good', 'bad'], HIST = .45, LAG = .08;   // LAG：主執行緒忙時觸控事件可能晚到，Miss 晚 0.08 秒才定案（判定仍照事件自己的時間）
-const WHY = { band: '帶外', edge: '邊緣', none: '無音符', early: '太早', late: '太晚' };   // 「顯示漏判原因」的標記
+const WHY = { band: '帶外', edge: '邊緣', none: '無音符', early: '太早', late: '太晚', noflick: '沒撥', dir: '方向錯' };   // 「顯示漏判原因」的標記
 const GRADES = ['perfect', 'great', 'good', 'bad', 'miss'];
 const GNAME = { perfect: 'PERFECT', great: 'GREAT', good: 'GOOD', bad: 'BAD', miss: 'MISS' };
 const GCOL = { perfect: '#ffe46b', great: '#ff8fd8', good: '#6fe0ff', bad: '#8fa3ff', miss: '#b5b9c8' };
@@ -104,10 +109,11 @@ function scorer(D, team, plan, level, sumW) {
   };
   return o;
 }
-function theory(D, team, plan, level) {
+/* from：從中間開始時只加開始點以後的音符（每顆的分值不變：Σ音符權重仍是整首），評級與分數條才是跟「打得到的那一段」比 */
+function theory(D, team, plan, level, from = -Infinity) {
   const items = buildItems(D), sumW = items.reduce((a, it) => a + noteW(it), 0);
   const p2 = plan.map(p => Object.assign({}, p, { pts: 0 })), sc = scorer(D, team, p2, level, sumW);
-  for (const it of items) sc.add(it, 'perfect');
+  for (const it of items) if (it.t >= from - 1e-6) sc.add(it, 'perfect');
   return { score: sc.score, sumW, curve: sc.curve, plan: p2 };
 }
 const RANKS = [[.9, 'S'], [.75, 'A'], [.6, 'B'], [.45, 'C'], [0, 'D']];
@@ -130,13 +136,16 @@ function curveSvg(R) {
   g += '<path d="' + pts(R.curve) + '" fill="none" stroke="#ffe46b" stroke-width="2.4" stroke-linejoin="round"/>';
   return g + '</svg>';
 }
+/* 範圍照資料取（至少 ±200ms、每 50ms 一級）：「更寬鬆＋前後不對稱」的 Bad 窗到 248ms，固定 ±200 會把那些丟掉；21 格（奇數）中間那格是 0 附近，畫成白色不算早晚 */
 function histSvg(dts) {
-  const B = 20, bins = new Array(B).fill(0); for (const d of dts) { const i = Math.floor((d + 200) / 400 * B); if (i >= 0 && i < B) bins[i]++; }
+  let R0 = 200; for (const d of dts) if (Math.abs(d) >= R0) R0 = Math.ceil((Math.abs(d) + 1) / 50) * 50;
+  const B = 21, bins = new Array(B).fill(0); for (const d of dts) bins[Math.floor((d + R0) / R0 / 2 * B)]++;
   const mx = Math.max(1, ...bins), Wd = 260, Ht = 70;
   let g = '<svg class="csr-hist" viewBox="0 0 ' + Wd + ' ' + (Ht + 12) + '" role="img" aria-label="' + AL_HIST + '">';
-  bins.forEach((v, i) => { const h = v / mx * Ht, x = i * Wd / B; g += '<rect x="' + (x + 1).toFixed(1) + '" y="' + (Ht - h).toFixed(1) + '" width="' + (Wd / B - 2).toFixed(1) + '" height="' + h.toFixed(1) + '" fill="' + (i < B / 2 ? '#7fd0ff' : '#ff9a7f') + '"/>'; });
-  return g + '<line x1="' + Wd / 2 + '" x2="' + Wd / 2 + '" y1="0" y2="' + Ht + '" stroke="#fff" stroke-width="1"/><text x="2" y="' + (Ht + 11) + '" fill="#9fb0d0" font-size="10">FAST −200ms</text><text x="' + (Wd - 2) + '" y="' + (Ht + 11) + '" fill="#9fb0d0" font-size="10" text-anchor="end">+200ms LATE</text></svg>';
+  bins.forEach((v, i) => { const h = v / mx * Ht, x = i * Wd / B; g += '<rect x="' + (x + 1).toFixed(1) + '" y="' + (Ht - h).toFixed(1) + '" width="' + (Wd / B - 2).toFixed(1) + '" height="' + h.toFixed(1) + '" fill="' + (i < 10 ? '#7fd0ff' : i > 10 ? '#ff9a7f' : '#fff') + '"/>'; });
+  return g + '<line x1="' + Wd / 2 + '" x2="' + Wd / 2 + '" y1="0" y2="' + Ht + '" stroke="#fff" stroke-width="1"/><text x="2" y="' + (Ht + 11) + '" fill="#9fb0d0" font-size="10">FAST −' + R0 + 'ms</text><text x="' + (Wd - 2) + '" y="' + (Ht + 11) + '" fill="#9fb0d0" font-size="10" text-anchor="end">+' + R0 + 'ms LATE</text></svg>';
 }
+const judged = n => GRADES.reduce((a, g) => a + n[g], 0);   // LIVE FAILED 時沒打到的音符不列入各級數字：另外標「已判／總數」，看得出打到哪裡
 export function showResult(E, R, act) {
   const box = document.createElement('div'); box.className = 'csr';
   const n = R.stats, badge = R.failed ? '<span class="csr-b fail">LIVE FAILED</span>' : n.miss + n.bad + n.good === 0 ? (n.great === 0 ? '<span class="csr-b ap">ALL PERFECT</span>' : '<span class="csr-b fc">FULL COMBO</span>') : '';
@@ -144,7 +153,7 @@ export function showResult(E, R, act) {
   box.innerHTML = '<div class="csr-card"><div class="csr-cols"><div class="csr-l">' +
     '<div class="csr-head"><div><div class="csr-ttl" translate="no">' + esc(R.title) + '</div><div class="csr-sub">' + esc(R.diff) + (R.auto ? ' · 自動演奏' : '') + '</div></div><div class="csr-rank r' + R.rank + '">' + R.rank + '</div></div>' +
     '<div class="csr-score"><small>SCORE</small><b>' + fmtN(R.score) + '</b>' + badge + '</div>' +
-    '<div class="csr-grid"><div class="csr-tbl">' + GRADES.map(g => '<span style="color:' + GCOL[g] + '">' + GNAME[g] + '</span><b>' + n[g] + '</b>').join('') +
+    '<div class="csr-grid"><div class="csr-tbl">' + GRADES.map(g => '<span style="color:' + GCOL[g] + '">' + GNAME[g] + '</span><b>' + n[g] + '</b>').join('') + (R.failed ? '<span>已判／總數</span><b>' + judged(n) + ' / ' + n.total + '</b>' : '') +
       '<span>MAX COMBO</span><b>' + n.max + '</b><span>準確率</span><b>' + R.acc.toFixed(2) + '%</b><span>FAST / LATE</span><b>' + n.early + ' / ' + n.late + '</b>' + (R.cal && R.cal.n ? '<span>平均偏差</span><b>' + (R.cal.mean >= 0 ? '+' : '') + R.cal.mean.toFixed(1) + ' ms</b><span>標準差</span><b>' + R.cal.sd.toFixed(1) + ' ms</b>' : '') + '</div>' +
       '<div>' + histSvg(R.dts) + '<div class="csr-team">隊伍綜合力 <b>' + fmtN(R.power) + '</b>' + (R.power ? '' : '（沒填，分數為 0）') + '<br>技能 ' + R.team.cards.map((c, i) => (i ? '' : '隊長 ') + c.v + '%' + (c.t !== 'score' ? '（' + SKN[c.t] + '）' : '')).join('、') + '<br>理論分（全 Perfect）' + fmtN(R.theo) + '</div></div></div></div><div class="csr-r">' +
     '<div class="csr-sec">分數累積曲線</div>' + curveSvg(R) +
@@ -165,7 +174,7 @@ function saveImg(E, R) {
   x.fillStyle = '#fff'; x.font = F(800, 40); x.fillText(R.title.slice(0, 40), 60, 90); x.font = F(700, 22); x.fillStyle = '#9fb0d0'; x.fillText(R.diff + (R.auto ? ' · AUTO' : ''), 60, 126);
   x.font = F(900, 150); x.fillStyle = RCOL[R.rank]; x.textAlign = 'right'; x.fillText(R.rank, 1140, 170); x.textAlign = 'left';
   x.font = F(700, 22); x.fillStyle = '#9fb0d0'; x.fillText('SCORE', 60, 220); x.font = F(900, 84); x.fillStyle = '#fff'; x.fillText(fmtN(R.score), 60, 300);
-  const badge = R.failed ? 'LIVE FAILED' : n.miss + n.bad + n.good === 0 ? (n.great === 0 ? 'ALL PERFECT' : 'FULL COMBO') : ''; if (badge) { x.font = F(900, 30); x.fillStyle = '#ffe46b'; x.fillText(badge, 60, 345); }
+  const badge = R.failed ? 'LIVE FAILED  ' + judged(n) + ' / ' + n.total : n.miss + n.bad + n.good === 0 ? (n.great === 0 ? 'ALL PERFECT' : 'FULL COMBO') : ''; if (badge) { x.font = F(900, 30); x.fillStyle = '#ffe46b'; x.fillText(badge, 60, 345); }
   x.font = F(800, 26); GRADES.forEach((gr, i) => { x.fillStyle = GCOL[gr]; x.fillText(GNAME[gr], 60 + (i % 3) * 230, 410 + Math.floor(i / 3) * 44); x.fillStyle = '#fff'; x.fillText(String(n[gr]), 210 + (i % 3) * 230, 410 + Math.floor(i / 3) * 44); });
   x.fillStyle = '#fff'; x.fillText('MAX COMBO ' + n.max + '   ACC ' + R.acc.toFixed(2) + '%   FAST ' + n.early + ' / LATE ' + n.late, 60, 500);
   const cx0 = 60, cy0 = 530, cw = 1080, ch = 110, max = Math.max(1, R.theo, R.score), t0 = R.t0, t1 = Math.max(t0 + 1, R.t1);
@@ -245,7 +254,8 @@ export function createGame(E) {
     idx = 0; lastT = items.length ? items[items.length - 1].t : 0; finished = false;
     stats = { perfect: 0, great: 0, good: 0, bad: 0, miss: 0, combo: 0, max: 0, total: items.filter(i => !i.done).length, early: 0, late: 0 };
     team = teamOf(S()); plan = skillPlan(D, team, Math.random);
-    const th = theory(D, team, plan, st.level); theo = th; sc = scorer(D, team, plan, st.level, th.sumW);
+    for (const p of plan) if (p.t0 < from - 1e-6 && p.t1 > from) p.fired = true;   // 開始點落在技能區間內：加成本來就會算進去，紀錄也標成已發動（不補橫幅、不補回復），兩邊才一致
+    const th = theory(D, team, plan, st.level, from); theo = th; sc = scorer(D, team, plan, st.level, th.sumW);
     hp = HP0; failed = false; dts = []; offs = []; jlog = []; skBanner = null; lat.down.length = lat.proc.length = lat.paint.length = 0; pendPaint.length = 0;
     jfx = null; ptrs.clear(); gone = [];
   }
@@ -381,7 +391,7 @@ export function createGame(E) {
     hit(p, best, t - best.t);
     return best;
   }
-  function arm(p, it, t, x, y) { p.flk = it; p.flkT = t; p.ax = x; p.ay = y; p.at = t; p.burst = false; p.slow = null; }
+  function arm(p, it, t, x, y) { p.bd = 0; p.flk = it; p.flkT = t; p.ax = x; p.ay = y; p.at = t; p.burst = false; p.slow = null; }
   function hit(p, it, dt) {
     judge(it, dt, null, p); p.ate = it;
     if (it.start && it.sl) { it.sl._hd = p.id; it.sl._rel = null; p.hold = it.sl; }
@@ -480,6 +490,7 @@ export function createGame(E) {
       /* 一律照「撥出去的那一刻」判（像遊戲：按下只是把手指放上去，動了才判）。回推的起動時刻不早於判定窗的最早邊緣（進窗前就在動：算最早的 Bad，不是 Miss）；
          長押還在橫移時的終點 Flick 不早於 Great 窗 — 跟著滑的手指「什麼時候開始動」本來就不準，不因此斷 combo */
       if (ok(fl.dir)) { const W = winOf(kindOf(fl), true); judge(fl, Math.max(flickAt(p, t, x, y, fx), fl.t - W[Math.abs(fx(t) - fx(t - .1 * R)) >= 8 ? 1 : 3] * R) - fl.t, null, p); p.flk = null; p.burst = p.flicked = true; return; }
+      if (p.flk && (fl.dir === 'left' || fl.dir === 'right') && ok()) p.bd = 1;   // 有撥、但斜 Flick 的方向不對：Miss 時標「方向錯」而不是「沒撥」
       if (!un) return;
     }
     /* 滑入接續：按著滑進別軌時，那一軌判定窗內的長押起點可以直接吃（像遊戲的滑動接續）；一般點擊不靠滑入觸發，正在按長押的手指也不吃 */
@@ -550,12 +561,14 @@ export function createGame(E) {
       else if (it.m === 'flick') {   // 按下後一直到判定窗結束都能撥，照撥的時間判
         let am = null; for (const q of ptrs.values()) if (q.flk === it) am = q;
         const dl = it.t + maxLate(kindOf(it)) + LAG * R;
-        if (now > dl) { if (am) am.flk = null; judge(it, 0, 'miss'); }   // 按著沒撥：過了最晚的窗就是 Miss（以前按下後還多給 0.35 秒，而且照按下時間判）
+        if (now > dl) { if (am) { am.flk = null; if (S().missWhy) mark(am.cx, am.cy, am.bd ? WHY.dir : WHY.noflick); } judge(it, 0, 'miss'); }   // 按著沒撥：過了最晚的窗就是 Miss（以前按下後還多給 0.35 秒，而且照按下時間判）
       }
       else if (now > it.t + maxLate(kindOf(it)) + LAG * R) judge(it, 0, 'miss');   // 過了最後的窗才算 Miss（再等 LAG：事件晚到但時間戳在窗內的照樣算）
     }
     while (idx < items.length && items[idx].done) idx++;
     for (const p of plan) if (!p.fired && now >= p.t0 && p.t0 >= t0 - 1e-6) { p.fired = true; skBanner = p; if (p.type === 'heal' && p.h) hp = Math.min(HP0 * 2, hp + p.h); }
+    /* A-B 練習：設定面板「A-B 循環」開著、A／B 點都設了，打到 B 點就跳回 A 點（含跳轉預備時間）再打一次，判定與統計從頭算；不倒數，音樂不停 */
+    if (S().loop && st.A != null && st.B > st.A + .2 && now >= st.B && !failed) { const a = Math.max(E.startTime(), st.A - S().preroll * R); build(a); E.seekTo(a); return; }
     if (!finished && idx >= items.length && now > lastT + .8) finish();
   }
 
@@ -638,25 +651,27 @@ export function createGame(E) {
         const y = G.topY + (G.judgeY - G.topY) * .55; c.strokeText(String(n), G.cx, y); c.fillStyle = '#fff'; c.fillText(String(n), G.cx, y); c.globalAlpha = 1; }
     }
     /* 上方 HUD：位置與大小量自遊戲畫面（k＝畫面高 414 時的 1px，窄螢幕改照寬 16:9 算），圖形自己畫。
+       字級下限：手機上 k 不到 1（直向只有 0.5），照比例縮的字只剩 3～8px：有資訊的（分數、準確率、LIFE 數字）至少 10 CSS px，
+       分數最多放大到不會撞到準確率；純標籤（RANK、SCORE、LIFE、刻度字母）小於 5px 就不畫，這一下加的分在窄畫面放不下也不畫。
        左上：評級框、SCORE 條（C／B／A／S 刻度在理論分 45／60／75／90%）、8 位數分數、這一下加的分、準確率；右上：LIFE 條與數字（暫停鈕在最右，CSS 同比例） */
     const sa = G.sa || {}, now = st.now, k = Math.min(E.H(), W * .5625) / 414, L = sa.l || 0, T = sa.t || 0, R = W - (sa.r || 0), bg = 'rgba(128,134,178,.55)';
-    const P = (x, y, w, h, col, r) => { E.rr(c, L + x * k, T + y * k, w * k, h * k, (r || h / 2) * k); c.fillStyle = col; c.fill(); }, fnt = (w, px, f) => c.font = w + ' ' + Math.round(px * k) + 'px ' + (f || 'Archivo,system-ui,sans-serif');
+    const P = (x, y, w, h, col, r) => { E.rr(c, L + x * k, T + y * k, w * k, h * k, (r || h / 2) * k); c.fillStyle = col; c.fill(); }, fnt = (w, px, f, min) => c.font = w + ' ' + Math.round(Math.max(px * k, min || 0)) + 'px ' + (f || 'Archivo,system-ui,sans-serif'), big = px => px * k >= 5 * dpr, MONO = '"JetBrains Mono",ui-monospace,monospace', af = Math.max(9 * k, 10 * dpr);
     const sf = theo && theo.score ? Math.min(1, sc.score / theo.score) : 0, rk = RANKS.find(x => sf >= x[0])[1];
     if (HUDC.sv !== sc.score) { HUDC.dv = sc.score - (HUDC.sv || 0); HUDC.dt = pn; HUDC.sv = sc.score; HUDC.st = String(Math.round(sc.score)).padStart(8, '0'); }
     P(16, 0, 40, 54, bg, 3); P(56, 15, 215, 20, bg); P(62, 7, 45, 12, bg); P(63, 21, 203, 9, 'rgba(0,0,0,.5)');
     if (HUDC.sk !== L + '|' + k) { HUDC.sk = L + '|' + k; HUDC.sg = c.createLinearGradient(L + 63 * k, 0, L + 266 * k, 0); HUDC.sg.addColorStop(0, '#6fe0ff'); HUDC.sg.addColorStop(1, '#ffd84a'); }
     if (sf > 0) P(63, 21, Math.max(9, 203 * sf), 9, HUDC.sg);
-    c.textAlign = 'center'; fnt(900, 40); c.fillStyle = RCOL[rk]; E.tx(c, rk, L + 36 * k, T + 37 * k); fnt(800, 6); c.fillStyle = 'rgba(255,255,255,.7)'; E.tx(c, 'RANK', L + 36 * k, T + 49 * k);
-    fnt(800, 7); RANKS.slice(0, 4).forEach(([f, r]) => { const x = L + (63 + 203 * f) * k; c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(x - .75 * k, T + 10 * k, 1.5 * k, 20 * k); c.beginPath(); c.arc(x, T + 7 * k, 5.5 * k, 0, 7); c.fillStyle = sf >= f ? RCOL[r] : '#3a4262'; c.fill(); c.fillStyle = sf >= f ? '#141a33' : '#fff'; E.tx(c, r, x, T + 9.5 * k); });
-    c.textAlign = 'left'; fnt(800, 8); c.fillStyle = '#fff'; E.tx(c, 'SCORE', L + 66 * k, T + 16.5 * k); E.tx(c, 'LIFE', R - 153 * k, T + 16.5 * k);
-    fnt(800, 20, '"JetBrains Mono",ui-monospace,monospace'); E.tx(c, HUDC.st, L + 66 * k, T + 50 * k);
-    if (HUDC.dv > 0 && pn - HUDC.dt < 700) { fnt(800, 11); E.tx(c, '+' + Math.round(HUDC.dv), L + 175 * k, T + 51 * k); }
-    c.textAlign = 'right'; fnt(700, 9, '"JetBrains Mono",ui-monospace,monospace'); c.fillStyle = 'rgba(255,255,255,.7)'; E.tx(c, acc().toFixed(2) + '%', L + 271 * k, T + 50 * k);
+    c.textAlign = 'center'; fnt(900, 40); c.fillStyle = RCOL[rk]; E.tx(c, rk, L + 36 * k, T + 37 * k); if (big(6)) { fnt(800, 6); c.fillStyle = 'rgba(255,255,255,.7)'; E.tx(c, 'RANK', L + 36 * k, T + 49 * k); }
+    fnt(800, 7); RANKS.slice(0, 4).forEach(([f, r]) => { const x = L + (63 + 203 * f) * k; c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(x - .75 * k, T + 10 * k, 1.5 * k, 20 * k); c.beginPath(); c.arc(x, T + 7 * k, 5.5 * k, 0, 7); c.fillStyle = sf >= f ? RCOL[r] : '#3a4262'; c.fill(); if (big(7)) { c.fillStyle = sf >= f ? '#141a33' : '#fff'; E.tx(c, r, x, T + 9.5 * k); } });
+    c.textAlign = 'left'; fnt(800, 8); c.fillStyle = '#fff'; if (big(8)) { E.tx(c, 'SCORE', L + 66 * k, T + 16.5 * k); E.tx(c, 'LIFE', R - 153 * k, T + 16.5 * k); }
+    fnt(800, 20, MONO, Math.min(14 * dpr, (205 * k - 4.4 * af) / 4.8)); E.tx(c, HUDC.st, L + 66 * k, T + 50 * k);
+    if (HUDC.dv > 0 && pn - HUDC.dt < 700 && k >= .9 * dpr) { fnt(800, 11); E.tx(c, '+' + Math.round(HUDC.dv), L + 175 * k, T + 51 * k); }
+    c.textAlign = 'right'; fnt(700, 9, MONO, 10 * dpr); c.fillStyle = 'rgba(255,255,255,.7)'; E.tx(c, acc().toFixed(2) + '%', L + 271 * k, T + 50 * k);
     const f = Math.min(1, hp / HP0), hc = f > .3 ? '#5be38b' : '#ff5a7a', Lx = R - L;   // 右上：用 R 換算（P 的 x 以左邊為準，所以減掉 L）
     P(Lx / k - 177, 15, 133, 21, bg); P(Lx / k - 157, 7, 32, 12, bg); P(Lx / k - 157, 22, 101, 6.5, 'rgba(0,0,0,.5)');
     if (f > 0) P(Lx / k - 157, 22, Math.max(6.5, 101 * f), 6.5, hc); if (hp > HP0) P(Lx / k - 157, 22, 101 * Math.min(1, (hp - HP0) / HP0), 6.5, '#9ff6ff');
     { const x = R - 164.5 * k, y = T + 25.5 * k, r = 5.5 * k; c.beginPath(); c.moveTo(x, y + r); c.bezierCurveTo(x - 1.7 * r, y - .2 * r, x - .8 * r, y - 1.4 * r, x, y - .5 * r); c.bezierCurveTo(x + .8 * r, y - 1.4 * r, x + 1.7 * r, y - .2 * r, x, y + r); c.fillStyle = hc; c.fill(); }
-    c.fillStyle = '#fff'; fnt(800, 13); E.tx(c, Math.max(0, Math.round(hp)) + (S().noDie ? ' · 不死' : ''), R - 57 * k, T + 19 * k);
+    c.fillStyle = '#fff'; fnt(800, 13, 0, 10 * dpr); E.tx(c, Math.max(0, Math.round(hp)) + (S().noDie ? ' · 不死' : ''), R - 57 * k, T + 19 * k);
     const cur = sc.skillAt(now);
     if (cur && cur.fired && S().skillFx) {
       const left = Math.max(0, cur.t1 - now), x0 = L + 16 * k, y0 = T + 54 * k + 18 * dpr;
@@ -724,24 +739,32 @@ export function createGame(E) {
   }
   function onUp(e) { if (!isT(e)) up(e.pointerId, e.clientX, e.clientY, E.evTime(e), e.type === 'pointerup'); }
   const tid = tc => 't' + tc.identifier;
+  /* 漏掉 touchend 的觸點（系統手勢、切出 App）：不在 e.touches 裡的一律當放開，不會留下按著不放的鬼手指（會一直被當成按住長押、Trace）。
+     touchstart 一定對（all）；touchmove／touchend 每次都來，只在觸點比螢幕上的手指多時才對（平常不配置東西） */
+  function sync(e, ets, all) {
+    if (!all && ptrs.size <= e.touches.length) return;
+    const live = {}; for (let i = 0; i < e.touches.length; i++) live[tid(e.touches[i])] = 1;
+    for (const p of [...ptrs.values()]) if (('' + p.id)[0] === 't' && !live[p.id]) up(p.id, p.x, p.y, ets, false);
+  }
   function tStart(e) {
     if (inUi(e)) return;
     pd(e); if (!useTouch) return;
     const ets = E.evTime(e); if (E.refreshRect) E.refreshRect();
-    if (ptrs.size) {   // 漏掉 touchend 的觸點（系統手勢、切出 App）：不在 e.touches 裡的一律當放開，不會留下按著不放的鬼手指
-      const live = {}; for (let i = 0; i < e.touches.length; i++) live[tid(e.touches[i])] = 1;
-      for (const p of [...ptrs.values()]) if (typeof p.id === 'string' && p.id.charAt(0) === 't' && !live[p.id]) up(p.id, p.x, p.y, ets, false);
-    }
-    const batch = [];
+    sync(e, ets, 1);
+    const batch = [], t = E.timeAt(ets);
     for (let i = 0; i < e.changedTouches.length; i++) {
       const tc = e.changedTouches[i]; if (tc.target && tc.target.closest && tc.target.closest(uiSel)) continue;
+      /* 觸控筆：pointerType 是 pen，同一下已經先走過 pointerdown（上面的 isT 只濾手指），又會再來一個 touchstart — 同位置、同時間已有一個非觸控的觸點就不重複收 */
+      let dup = 0; for (const q of ptrs.values()) if (typeof q.id === 'number' && Math.abs(q.x0 - tc.clientX) <= 2 && Math.abs(q.y0 - tc.clientY) <= 2 && Math.abs(q.t0 - t) < .05) dup = 1;
+      if (dup) continue;
       down(tid(tc), tc.clientX, tc.clientY, ets, (tc.radiusX || 0) * 2, batch);
     }
     if (batch.length) pressAll(batch, ets);
   }
   function tMove(e) {
-    pd(e); if (!useTouch || !ptrs.size) return;
-    const ets = E.evTime(e), r = E.rect();
+    if (!inUi(e)) pd(e);   // 從暫停選單、結算卡開始的觸點不擋：矮螢幕上那兩張卡要能捲（按鈕在最下面）
+    if (!useTouch || !ptrs.size) return;
+    const ets = E.evTime(e), r = E.rect(); sync(e, ets);
     for (let i = 0; i < e.changedTouches.length; i++) { const tc = e.changedTouches[i], p = ptrs.get(tid(tc)); if (p) mv(p, tc.clientX, tc.clientY, ets, r); }
   }
   function tEnd(e) {
@@ -749,17 +772,23 @@ export function createGame(E) {
     if (!useTouch) return;
     const ets = E.evTime(e);
     for (let i = 0; i < e.changedTouches.length; i++) { const tc = e.changedTouches[i]; up(tid(tc), tc.clientX, tc.clientY, ets, e.type === 'touchend'); }
+    sync(e, ets);
   }
   /* 鍵盤：12 軌一排鍵 */
-  const keyDown = new Set();
+  const keyDown = new Set(), KC = { BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/' };
   function onKey(e) {
     if (!layer) return;
     if (e.key === 'Escape' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); e.stopImmediatePropagation(); if (e.type === 'keydown' && !e.repeat) { if (finished) return; if (menuShown()) resume(); else pause(); } return; }
-    const i = (S().keys || '').indexOf(String(e.key).toLowerCase()); if (i < 0) return;
+    if (e.type === 'keydown' && (e.metaKey || (e.ctrlKey && !e.altKey))) return;   // Ctrl／⌘ 組合鍵（重新整理等）不攔也不當成打擊；AltGr（Ctrl＋Alt，歐洲鍵盤打 [ ] 要用）照收。keyup 一律處理，不然鍵會卡住
+    const keys = S().keys || '', k = String(e.key).toLowerCase(); let i = k.length === 1 ? keys.indexOf(k) : -1;
+    if (i < 0 && e.code) { const m = /^Key([A-Z])$/.exec(e.code), ch = m ? m[1].toLowerCase() : KC[e.code]; if (ch) i = keys.indexOf(ch); }   // 按著 Shift（[ 變 {）、別的輸入法：打出來的字不在軌道鍵裡，改看實體鍵位
+    if (i < 0) return;
     e.preventDefault(); e.stopImmediatePropagation();
     const id = 'k' + i;
     if (e.type === 'keydown') {
-      if (e.repeat || keyDown.has(id) || !st.playing || menuShown()) return; keyDown.add(id);
+      if (e.repeat || !st.playing || menuShown()) return;
+      const q = ptrs.get(id); if (q) { ptrs.delete(id); release(q, E.timeAt(E.evTime(e))); }   // keyup 被系統吃掉（⌘ 組合鍵）：那個鍵還算按著，先放開再按，不然這一軌再也按不了
+      keyDown.add(id);
       const u = S().mirror ? 12 - (i + .5) : i + .5, G = E.G;
       const t = E.timeAt(E.evTime(e)), p = { id, key: true, x: 0, y: 0, ax: 0, ay: 0, at: t, u, cx: G.cx + (i + .5 - 6) * G.lu, cy: G.judgeY, flk: null, flkT: 0, t0: t, ate: null, hold: null, hist: [[t, u, 0, 0]], slow: null, burst: false, flicked: false };
       ptrs.set(id, p); press(p, t); pendPaint.push(E.evTime(e));
@@ -789,9 +818,14 @@ export function createGame(E) {
       '<div class="csg-menu" hidden></div>';
     layer.appendChild(ui); uiEl = ui;
     menu = ui.querySelector('.csg-menu');
-    const m = card('<b class="csg-t">暫停</b><button type="button" class="p" data-g="resume">繼續</button><button type="button" data-g="retry">重來</button><button type="button" data-g="exit">離開</button>');
+    /* 暫停選單直接調速度、延遲校正（不必離開遊玩、丟掉這一局去開設定面板）；樣式寫在這裡是因為只有這兩列用 */
+    const adj = (a, t) => '<div data-a="' + a + '" style="grid-column:1/-1;display:grid;grid-template-columns:1fr 46px 4.5em 46px;gap:8px;align-items:center;text-align:left;font:700 14px system-ui,sans-serif"><span>' + t + '</span><button type="button" data-d="-1" aria-label="' + t + ' −">−</button><b style="text-align:center"></b><button type="button" data-d="1" aria-label="' + t + ' +">+</button></div>';
+    const m = card('<b class="csg-t">暫停</b>' + (E.setSpeed ? adj('speed', '音符速度') : '') + adj('offset', '延遲校正') + '<small style="grid-column:1/-1;color:#9fb0d0;font:600 12px system-ui,sans-serif"></small><button type="button" class="p" data-g="resume">繼續</button><button type="button" data-g="retry">重來</button><button type="button" data-g="exit">離開</button>');
     menu.appendChild(m);
-    on(layer, 'click', e => { const b = e.target.closest && e.target.closest('[data-g]'); if (!b) return; const a = b.dataset.g; if (a === 'resume') resume(); else if (a === 'retry') retry(); else if (a === 'exit') exit(); });
+    on(layer, 'click', e => {
+      const d = e.target.closest && e.target.closest('[data-d]');
+      if (d) { const s = +d.dataset.d; if (d.parentNode.dataset.a === 'speed') E.setSpeed(S().speed + s * .5); else E.setOffset(S().offset + s * 5); upAdj(); return; }
+      const b = e.target.closest && e.target.closest('[data-g]'); if (!b) return; const a = b.dataset.g; if (a === 'resume') resume(); else if (a === 'retry') retry(); else if (a === 'exit') exit(); });
     pauseBtn(layer.querySelector('.csg-pause'));
     const ps = { passive: true }, np = { passive: false };   // pointer 事件 passive（touch-action:none 已擋掉捲動與縮放）；touch 事件非 passive 才能 preventDefault
     on(layer, 'pointerdown', onDown, ps); on(layer, 'pointermove', onMove, ps); on(layer, 'pointerup', onUp, ps); on(layer, 'pointercancel', onUp, ps); on(layer, 'lostpointercapture', onUp, ps);
@@ -800,8 +834,10 @@ export function createGame(E) {
     on(document, 'gesturestart', pd); on(document, 'gesturechange', pd);
     on(window, 'keydown', onKey, true); on(window, 'keyup', onKey, true);
     on(window, 'resize', () => E.dirtySize());
-    on(document, 'visibilitychange', () => { if (document.hidden) { if (st.playing) pause(); } else if (lock === false) wake(); });
-    on(window, 'blur', () => { for (const p of [...ptrs.values()]) { ptrs.delete(p.id); release(p, -1e9); } keyDown.clear(); });
+    on(document, 'visibilitychange', () => { if (document.hidden) pause(); else if (lock === false) wake(); });   // 倒數中、音源解碼中切到背景也要暫停：不然音樂在背景開始，回來時中間的音符一次全 Miss
+    on(window, 'blur', () => { for (const p of [...ptrs.values()]) { ptrs.delete(p.id); release(p, -1e9); } keyDown.clear();
+      /* 視窗失去焦點但還看得到（Alt-Tab 到另一個螢幕、點到瀏覽器介面）：鍵盤已經進不來，譜面不能繼續跑。等 0.15 秒再確認，進全螢幕時一閃而過的 blur 不算 */
+      setTimeout(() => { if (!document.hasFocus()) pause(); }, 150); });
     wake(); E.prewarm();   // 打擊音先解碼、節點先建好，第一下就不會慢
     E.dirtySize();
     const from = (st.now <= E.startTime() + .05 || st.now >= E.endTime() - .5) ? E.startTime() : Math.max(E.startTime(), st.now - Math.max(1, S().preroll) * rate());
@@ -822,10 +858,16 @@ export function createGame(E) {
     cd.timers.push(setTimeout(() => { cd = null; E.beep(true); then(); }, 3000));
   }
   function stopCd() { if (cd) { cd.timers.forEach(clearTimeout); cd = null; } }
-  function pause() { if (!layer || finished) return; stopCd(); if (st.playing) E.rawPause(); showMenu(); }
-  function showMenu() { if (!layer || finished) return; menu.hidden = false; for (const p of [...ptrs.values()]) { ptrs.delete(p.id); release(p, -1e9); } keyDown.clear(); const b = menu.querySelector('[data-g="resume"]'); try { b.focus({ preventScroll: true }); } catch (e) {} }
+  function pause() { if (!layer || finished) return; stopCd(); E.rawPause(); showMenu(); }   // rawPause 一律叫：音源還在解碼（還沒 playing）時也要取消「解碼完自動開始」，不然會在選單底下開播
+  function upAdj() {
+    const f = (a, v) => { const el = menu.querySelector('[data-a=' + a + '] b'); if (el) el.textContent = v; }, o = S().offset, c = calib();
+    f('speed', (+S().speed).toFixed(1)); f('offset', (o > 0 ? '+' : '') + o + ' ms');
+    menu.querySelector('small').textContent = 'FAST ' + stats.early + ' / LATE ' + stats.late + (c.pg ? ' · ' + (c.bias > 0 ? '+' : '') + c.bias.toFixed(0) + ' ms' : '');   // 目前偏早還是偏晚（中位數；正＝按得晚 → 延遲校正往 + 調）
+  }
+  function showMenu() { if (!layer || finished) return; menu.hidden = false; upAdj(); for (const p of [...ptrs.values()]) { ptrs.delete(p.id); release(p, -1e9); } keyDown.clear(); const b = menu.querySelector('[data-g="resume"]'); try { b.focus({ preventScroll: true }); } catch (e) {} }
   function resume() {
     if (!layer) return; menu.hidden = true; if (finished) return retry();
+    E.shell('game');   // 使用者自己退出全螢幕（Esc／返回）後繼續：在這個點擊手勢裡再要求一次全螢幕與鎖橫向（js/chartsim.js 的 shellEnter）
     E.unlock();   // 在按「繼續」的手勢裡先解鎖音訊（iPhone／iPad），倒數完才 play() 也不會被擋
     if (S().resumeBack) {   // 繼續：倒回 1 小節前讓玩家準備（已判過的音符不會再判）
       const M = E.D.measures; let i = 0; while (i + 1 < M.length && M[i + 1].t <= st.now) i++;
@@ -833,7 +875,7 @@ export function createGame(E) {
     }
     countdown(() => E.rawPlay());
   }
-  function retry() { if (!layer) return; E.unlock(); menu.hidden = true; if (resEl) { resEl.remove(); resEl = null; } E.rawPause(); build(t0); E.seekTo(t0); tipUntil = performance.now() + 2000; countdown(() => E.rawPlay()); }
+  function retry() { if (!layer) return; E.shell('game'); E.unlock(); menu.hidden = true; if (resEl) { resEl.remove(); resEl = null; } E.rawPause(); build(t0); E.seekTo(t0); tipUntil = performance.now() + 2000; countdown(() => E.rawPlay()); }
   function finish() {
     if (finished || !layer) return;
     finished = true; E.rawPause(); menu.hidden = true;
@@ -843,11 +885,12 @@ export function createGame(E) {
     resEl = showResult(E, { auto: false, title: st.title || '', diff: diffLabel(E), score: sc.score, theo: theo.score, rank: rankOf(sc.score, theo.score), stats, acc: acc(), curve: sc.curve, theoCurve: theo.curve, plan,
       dts, power: team.power, team, t0: first ? first.t : t0, t1: E.D.last, failed, cal }, { retry, exit, replay: () => { exit(); E.replay(); }, applyOffset: v => E.setOffset(v) });
   }
-  /* 自動校準：本局所有按鍵的偏差（Perfect～Bad，加上窗外 ±300ms 內沒吃到的按鍵；正＝按得晚）取中位數 → 建議延遲校正 ＝ 目前值 ＋ 中位數 */
+  /* 自動校準：本局所有按鍵的偏差（Perfect～Bad，加上窗外 ±300ms 內沒吃到的按鍵；正＝按得晚）取中位數 → 建議延遲校正 ＝ 目前值 ＋ 中位數。
+     倍速不是 1 時不給建議：延遲校正是扣在譜面時間上的，量到的實際毫秒要乘倍速才對，而且在那個倍速對的值回到 1 倍又不對 */
   function calib() {
     const a = dts, n = a.length, mean = n ? a.reduce((x, y) => x + y, 0) / n : 0, sd = n > 1 ? Math.sqrt(a.reduce((x, y) => x + (y - mean) * (y - mean), 0) / (n - 1)) : 0;
     const o = offs.slice().sort((x, y) => x - y), m2 = o.length ? (o[(o.length - 1) >> 1] + o[o.length >> 1]) / 2 : 0, cur = S().offset;
-    return { n, mean, sd, pg: o.length, bias: m2, cur, sug: o.length >= 8 && Math.abs(m2) >= 3 ? Math.max(-400, Math.min(800, Math.round(cur + m2))) : null, audio: E.audioMode() };
+    return { n, mean, sd, pg: o.length, bias: m2, cur, sug: rate() === 1 && o.length >= 8 && Math.abs(m2) >= 3 ? Math.max(-400, Math.min(800, Math.round(cur + m2))) : null, audio: E.audioMode() };
   }
   function exit(silent) {
     if (!layer) return; stopCd();

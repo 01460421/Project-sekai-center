@@ -6004,11 +6004,11 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     if (r.t.indexOf('live_mission_pass') === 0) perks.push('解鎖通行證任務獎勵軌(進度水晶/服裝/素材另計,通常遠超票面)');
                     return `<div class="sa-pass">
                         <div class="sa-head"><span class="sa-name">${r.n}</span><span class="sa-verdict${verdict[1]}">${verdict[0]}</span></div>
-                        <div class="sa-price">${p ? `${this.CUR} <strong>${fmtNum(p)}</strong>${this.isOv(r) ? ' <em class="sa-ov">自填</em>' : ''}` : `<span style="color:var(--text-light);">價格未公布</span> <button type="button" class="sa-fill" onclick="ShopAnalyzer.fillPrice(${r.id})">自填售價</button>`}
+                        <div class="sa-price">${p ? `${this.CUR} <strong>${fmtNum(p)}</strong>${this.isOv(r) ? ' <em class="sa-ov">自填</em>' : ''}` : `<span style="color:var(--text-light);">價格未公布</span> <button type="button" class="sa-fill" onclick="ShopAnalyzer.fillPrice('${r.id}')">自填售價</button>`}
                         ${rate ? `<span class="sa-rate${verdict[1]}">${rate.toFixed(2)} 石/${this.YUAN} · ${Math.round((rate / base - 1) * 100) > 0 ? '+' : ''}${Math.round((rate / base - 1) * 100)}% vs 基準</span>` : ''}</div>
                         <div class="sa-cont">立即入手:${r.paid ? `有償 ${fmtNum(r.paid)} 石` : ''}${r.free ? ` 無償 ${fmtNum(r.free)} 石` : ''}${pj ? `<br>每日領取:共 ${fmtNum(pj)} 無償石(分天入帳)` : ''}${(r.c || []).concat(r.bc || []).filter(c => ['ticket'].indexOf(c[0]) < 0 && c[0].indexOf('pass') < 0 && c[0] !== 'colorful_pass' && c[0] !== 'colorful_pass_v2').map(c => `<br>附:${c[2]}×${fmtNum(c[1])}`).join('')}</div>
                         ${perks.length ? `<div class="sa-perks">${perks.map(x => `<span>${x}</span>`).join('')}</div>` : ''}
-                        ${r.d ? `<div class="sa-desc">官方說明:${r.d.replace(/\n/g, ' / ')}</div>` : ''}
+                        ${r.d ? `<div class="sa-desc">官方說明:${_escH(r.d).replace(/\n/g, ' / ')}</div>` : ''}
                         <div class="sa-meta">${this.limTxt(r)} · ${this.periodTxt(r)}</div>
                     </div>`;
                 };
@@ -6450,12 +6450,23 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                             }, required: ['title', 'y'] } },
                         }, required: ['songs'] } }],
                 };
-                const r = await fetch(this.GAMES_API + '/api/chat', {
-                    method: 'POST', credentials: 'include',
-                    headers: { 'content-type': 'application/json' },
-                    body: JSON.stringify(body),
-                });
-                const d = await r.json().catch(() => null);
+                // 以前沒有逾時:連線卡住時 await 永遠不回來,「辨識曲名…」就一直掛著、busy 也不會放開。
+                // 240 秒比照 app.js 的 api()(AI 後端最長會等 150 秒);計時要包到讀完本體。
+                const ctrl = new AbortController();
+                let late = false;
+                const tm = setTimeout(() => { late = true; ctrl.abort(); }, 240000);
+                let r, d = null;
+                try {
+                    r = await fetch(this.GAMES_API + '/api/chat', {
+                        method: 'POST', credentials: 'include',
+                        headers: { 'content-type': 'application/json' },
+                        body: JSON.stringify(body), signal: ctrl.signal,
+                    });
+                    d = await r.json().catch(() => null);
+                } catch (e) {
+                    throw late ? new Error('資料來源太久沒有回應，網路可能很慢。') : e;
+                } finally { clearTimeout(tm); }
+                if (late) throw new Error('資料來源太久沒有回應，網路可能很慢。');   // 本體讀到一半逾時不能當成「沒有結果」
                 if (!r.ok) {
                     if (r.status === 403 || (d && d.error === 'not_signed_in')) {
                         throw new Error('請先在本站登入（首頁右上角）再用截圖辨識。成績符號的判讀不需要登入，但曲名要透過站上的 AI 代理。');
@@ -6481,6 +6492,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         method: 'POST', credentials: 'include',
                         headers: { 'content-type': 'application/json' },
                         body: JSON.stringify({ kind: 'scan' }),
+                        // 開不起來本來就會退回逐張計次;沒逾時的話卡在這裡,整批截圖連第一張都不會開始
+                        signal: (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(20000) : undefined,
                     });
                     const d = await r.json().catch(() => null);
                     return (r.ok && d && d.op) ? d.op : null;
@@ -6490,6 +6503,9 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             async shotFiles(files) {
                 let list = Array.prototype.slice.call(files || []).filter(f => f && /^image\//.test(f.type));
                 if (!list.length) return;
+                // 上一批還在跑就不收:辨識中再貼一張圖會開第二輪,兩輪寫同一個 shot,
+                // 先跑完的那輪把 busy 關掉、另一輪還在寫,額度也多扣一次操作
+                if (this.shot && this.shot.busy) return;
                 // 一次十張。超過的不默默丟掉,要講清楚哪幾張沒處理。
                 let over = 0;
                 if (list.length > this.SHOT_MAX) { over = list.length - this.SHOT_MAX; list = list.slice(0, this.SHOT_MAX); }
@@ -6677,8 +6693,12 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 // 這支已在 vercel.json 設 must-revalidate(見該檔 /data/(billing|b30-consts) 規則),
                 // 舊版時間桶會讓瀏覽器黏著改版前的檔案,改用固定 URL 交給 HTTP 驗證
                 s.src = 'data/b30-consts.js';
-                s.onload = () => { this._loaded = true; this._loading = false; this.render(); };
-                s.onerror = () => { this._loading = false; const el = document.getElementById('b30Body'); if (el) el.innerHTML = '<div class="note">定數資料載入失敗，請重新整理再試。</div>'; };
+                // 失敗附重試鈕並拿掉壞掉的 <script>（以前只能重整整頁）。onload 也要驗資料：
+                // 檔案被換成別的內容（離線頁、代理的錯誤頁）時 load 照樣觸發，B30_CONSTS 卻不存在，
+                // render() 直接 return，畫面就永遠停在「定數資料載入中…」
+                const fail = () => { this._loading = false; s.remove(); const el = document.getElementById('b30Body'); if (el) el.innerHTML = '<div class="note">定數資料載入失敗，請重新整理再試。<button type="button" class="calc-btn" style="margin-left:8px;" onclick="B30Maker.ensure()">重試</button></div>'; };
+                s.onload = () => { const D = this.D(); if (!D || !Array.isArray(D.charts)) { fail(); return; } this._loaded = true; this._loading = false; this.render(); };
+                s.onerror = fail;
                 document.head.appendChild(s);
             },
             D() { return (typeof B30_CONSTS !== 'undefined') ? B30_CONSTS : null; },
@@ -6893,7 +6913,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     <span class="b30-const${c.e ? ' est' : this.xon(c) ? ' x39' : ''}"${c.e ? ' title="難易度表未收錄（日服未實裝），以遊戲內等級（.0） 推估"' : this.xon(c) ? ' title="39s 定數表的紅譜定數（非官方）；關掉開關就以遊戲等級 .0 計"' : ''}>${this.cTxt(c)}${c.e ? '<i>推估</i>' : this.xon(c) ? '<i>39s</i>' : ''}</span>
                     <span class="b30-diff ${c.d}"${this.olv && this._ol && this._ol.prev(c.id, c.d) != null ? ` title="日服新制，原 ${this._ol.prev(c.id, c.d)}"` : ''}>${{ master: 'MAS', append: 'APD', expert: 'EXP' }[c.d] || c.d} ${this.lvT(c)}</span>
                     ${c.jp ? '<span class="b30-jp" title="日服限定，台服未實裝">日服</span>' : ''}
-                    <span class="b30-title" title="${(c.tc ? c.tc + ' / ' : '') + c.t}">${this.name(c)}${this.sub(c) ? `<small${this.name(c) === c.t ? '' : ' lang="ja"'}>${this.sub(c)}</small>` : ''}</span>
+                    <span class="b30-title" title="${_escH((c.tc ? c.tc + ' / ' : '') + c.t)}">${_escH(this.name(c))}${this.sub(c) ? `<small${this.name(c) === c.t ? '' : ' lang="ja"'}>${_escH(this.sub(c))}</small>` : ''}</span>
                     <span class="b30-st">${m === 2 ? 'AP' : m === 1 ? 'FC' : '—'}</span>
                 </button>`;
             },
@@ -6975,7 +6995,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
                 const a = document.createElement('a');
                 a.href = URL.createObjectURL(blob);
-                a.download = `sekai中心_備份_${new Date().toISOString().slice(0, 10)}.json`;
+                a.download = `sekai中心_備份_${this._today()}.json`;
                 document.body.appendChild(a); a.click();
                 setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
                 this._b30note(`已匯出全站資料（${data.summary}）`);
@@ -7026,7 +7046,14 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         });
                         // 重新讀取本模組狀態(其他區塊/App 端資料需重新整理頁面才會生效)
                         try { this.marks = JSON.parse(localStorage.getItem('sekai-b30-marks') || '{}') || {}; } catch (e) {}
-                        try { this.priceOv = JSON.parse(localStorage.getItem('sekai-shop-price-ov') || '{}') || {}; } catch (e) {}
+                        // 以前寫成 this.priceOv(這裡的 this 是 B30Maker,沒人讀):同頁的儲值分析手上還是匯入前的舊物件,
+                        // 之後自填售價／勾「已買過」／動選購清單會整包寫回,把剛匯入的蓋掉
+                        if (ShopAnalyzer._loaded) {
+                            const rd = (k, cur) => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) { return cur; } };
+                            ShopAnalyzer.priceOv = rd('sekai-shop-price-ov' + ShopAnalyzer.LS, ShopAnalyzer.priceOv);
+                            ShopAnalyzer.owned = rd('sekai-shop-owned' + ShopAnalyzer.LS, ShopAnalyzer.owned);
+                            ShopAnalyzer.cart = rd('sekai-shop-webcart', ShopAnalyzer.cart);
+                        }
                         this.pid = localStorage.getItem('sekai-app-pid') || this.pid;
                         this.custName = localStorage.getItem('sekai-b30-name') || this.custName;
                         this.fmt = localStorage.getItem('sekai-b30-fmt') === 'num' ? 'num' : 'plus';
@@ -7039,6 +7066,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         this._b30note('匯入失敗：' + (e && e.message || e));
                     }
                 };
+                fr.onerror = () => this._b30note('匯入失敗：檔案讀取失敗');   // 以前讀不到檔案時完全沒反應
                 fr.readAsText(file);
             },
             _b30note(msg) {
@@ -7065,9 +7093,15 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 this.pid = String(pid).trim();
                 const msg = document.getElementById('b30ProfMsg');
                 if (!this.pid) { if (msg) msg.textContent = '請先輸入玩家 ID。'; return; }
+                // ID 直接組進 API 路徑,先擋掉非數字(貼到含空白/斜線的字串會打到別的路徑)
+                if (!/^\d{1,20}$/.test(this.pid)) { if (msg) msg.textContent = '玩家 ID 應為純數字'; return; }
+                // 後發先至:換了 ID 再按一次時,較慢的舊回應不能蓋掉新的名片
+                const seq = this._profSeq = (this._profSeq | 0) + 1;
                 if (msg) msg.textContent = '讀取中…';
                 try {
                     const d = await apiFetch(`/user/${this.pid}/profile`);
+                    if (seq !== this._profSeq) return;
+                    if (!d || typeof d !== 'object') throw new Error('空回應');
                     const u = d.user || {}, gd = u.userGamedata || u;
                     const clear = {};
                     (d.userMusicDifficultyClearCount || []).forEach(x => clear[x.musicDifficultyType] = x);
@@ -7082,6 +7116,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         const row = (mod.CARDS || []).find(r => r[0] === leaderId);
                         if (row) leaderAb = row[8];
                     } catch (e) {}
+                    if (seq !== this._profSeq) return;
                     this.prof = {
                         name: gd.name || u.name || ('玩家 ' + this.pid), rank: gd.rank || u.rank || null,
                         leaderAb, leaderTrained,
@@ -7091,6 +7126,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     if (msg) msg.innerHTML = `讀到：<strong>${_escH(this.prof.name)}</strong>（Rank ${this.prof.rank ?? '?'}）。名片將使用此資料；AP/FC 總數已列於統計供核對。`;
                     this.renderStats();
                 } catch (e) {
+                    if (seq !== this._profSeq) return;
                     this.prof = null;
                     if (msg) msg.textContent = '讀取失敗：' + (e && e.message || e) + '（仍可手動填顯示名稱出圖）';
                 }
@@ -7165,7 +7201,17 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const bw = W / this.RAINBOW.length;
                 this.RAINBOW.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(i * bw, 0, bw + 1, 7); });
             },
+            // 連按兩下會同時跑兩輪(各抓 30 張封面、各畫一張 2192×3800);中途丟例外時訊息也會永遠停在「繪製中…」
             async generate() {
+                if (this._genBusy) return;
+                this._genBusy = true;
+                try { await this._generate(); }
+                catch (e) { console.warn('[b30 gen]', e); const msg = document.getElementById('b30GenMsg'); if (msg) msg.textContent = '輸出失敗（封面跨域？），請重試。'; }
+                finally { this._genBusy = false; }
+            },
+            // 圖上與檔名的日期用裝置當地日期:toISOString 是 UTC,台灣早上 8 點前會印成前一天
+            _today() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); },
+            async _generate() {
                 const msg = document.getElementById('b30GenMsg');
                 const t30 = this.top30();
                 if (!t30.length) { if (msg) msg.textContent = '請先勾選至少一首 FC/AP 譜面。'; return; }
@@ -7229,7 +7275,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 Object.keys(this.marks).forEach(k => { if (this.marks[k] === 2) apN++; else if (this.marks[k] === 1) fcN++; });
                 ctx.fillStyle = '#8b93ac'; ctx.font = '600 14px ' + FB;
                 ctx.fillText(`AP ${apN} · FC ${fcN}`, TX + 210, 169);
-                ctx.fillText(new Date().toISOString().slice(0, 10), TX + 210, 191);
+                ctx.fillText(this._today(), TX + 210, 191);
 
                 // ---- B30 徽章卡(彩虹頂帶+漸層數字,右緣對齊卡格 1047) ----
                 ctx.save();
@@ -7358,9 +7404,12 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 cv.toBlob(blob => {
                     if (!blob || !out) { if (msg) msg.textContent = '輸出失敗（封面跨域？），請重試。'; return; }
                     const url = URL.createObjectURL(blob);
-                    const fn = `b30_${(hide ? 'player' : (this.pid || 'player'))}_${new Date().toISOString().slice(0, 10)}.png`;
+                    const fn = `b30_${(hide ? 'player' : (this.pid || 'player'))}_${this._today()}.png`;
+                    // 每產生一次就留一張數 MB 的 PNG 在記憶體:換新圖時把上一張的 object URL 放掉
+                    if (this._outUrl) URL.revokeObjectURL(this._outUrl);
+                    this._outUrl = url;
                     out.innerHTML = `<div class="sa-chiprow" style="margin-bottom:8px;">
-                        <a class="sa-cart-go" href="${url}" download="${fn}">下載 PNG(${(blob.size / 1048576).toFixed(1)} MB)</a>
+                        <a class="sa-cart-go" href="${url}" download="${_escH(fn)}">下載 PNG(${(blob.size / 1048576).toFixed(1)} MB)</a>
                         <span style="font-size:11px;color:var(--text-light);">手機也可長按圖片存檔；圖為 ${W * S}×${H * S}</span></div>
                         <img src="${url}" alt="B30" referrerpolicy="no-referrer" style="width:100%;max-width:760px;border:1px solid var(--border);border-radius:14px;display:block;">`;
                     if (msg) msg.textContent = '完成!';
@@ -7430,11 +7479,12 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 if (!text) return '';
                 let s = String(text);
                 const longest = terms.filter(Boolean).sort((a,b)=>b.length-a.length)[0];
+                // 結果直接進 innerHTML:歌名/作曲者來自遠端 API,切段後各自跳脫再包 <mark>
                 if (longest) {
                     const i = s.toLowerCase().indexOf(longest);
-                    if (i>=0) s = s.slice(0,i)+'<mark>'+s.slice(i,i+longest.length)+'</mark>'+s.slice(i+longest.length);
+                    if (i>=0) return _escH(s.slice(0,i))+'<mark>'+_escH(s.slice(i,i+longest.length))+'</mark>'+_escH(s.slice(i+longest.length));
                 }
-                return s;
+                return _escH(s);
             },
 
             run(q) {
@@ -7481,7 +7531,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     items: secHits.map(([id,label])=>({tag:'前往', main:this._hl(label,terms), sub:'', action:()=>this._scroll(id)}))});
 
                 if (!groups.length) {
-                    box.innerHTML = `<div class="gs-empty">找不到與「${q}」相關的內容</div>`;
+                    box.innerHTML = `<div class="gs-empty">找不到與「${_escH(q)}」相關的內容</div>`;   // q 是使用者輸入,不跳脫的話打 <img …> 會被當成標籤
                     return;
                 }
                 let html=''; let idx=0;
@@ -7492,7 +7542,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         html += `<div class="gs-item" data-idx="${idx}" onclick="GlobalSearch.activate(${idx})">
                             <span class="gs-tag" style="background:${g.color}">${it.tag}</span>
                             <span class="gs-main">${it.main}</span>
-                            ${it.sub?`<span class="gs-sub">${it.sub}</span>`:''}
+                            ${it.sub?`<span class="gs-sub">${_escH(it.sub)}</span>`:''}
                         </div>`;
                         idx++;
                     });

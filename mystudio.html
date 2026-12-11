@@ -848,8 +848,8 @@ async function aiDesign(refine) {
   const body = { prompt, site: { key: L.key, name: ($('#siteSel').selectedOptions[0] || {}).textContent || L.key, kind: L.site, w: L.w, d: L.d, h: L.h }, cat: aiCatalogue(), lang: 'zh' };
   if (refine) body.current = L.items.map(it => [it.fid, it.x, it.y, it.rot, it.z]);
   $('#aiGo').disabled = true; $('#aiRefine').disabled = true; $('#aiMsg').textContent = '設計中…（約 20～60 秒）'; $('#aiOut').hidden = true;
-  // 以前沒有期限，伺服器沒回應時兩顆按鈕一直停用；回應不是預期的形狀時則顯示成「連不上伺服器」。現在 2 分鐘逾時（正常 20～60 秒），格式不對另外說
-  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 120000);
+  // 以前沒有期限，伺服器沒回應時兩顆按鈕一直停用；回應不是預期的形狀時則顯示成「連不上伺服器」。現在 150 秒逾時（正常 20～60 秒；伺服器等模型最多 120 秒，前端要比它長，不然快好了卻被自己砍掉、次數照扣），格式不對另外說
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 150000);
   try {
     const r = await fetch(GAMES + '/api/mysekai/design', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ac.signal });
     let d = null; try { d = await r.json(); } catch (e) {}
@@ -858,7 +858,7 @@ async function aiDesign(refine) {
     aiLast = d; $('#aiOut').hidden = false; $('#aiTitle').textContent = d.title || ''; $('#aiConcept').textContent = d.concept || ''; $('#aiTips').innerHTML = (Array.isArray(d.tips) ? d.tips : []).map(t => '<li>' + esc(t) + '</li>').join('');
     $('#aiN').textContent = d.items.length + ' 件' + (d.dropped && d.dropped.length ? '（' + d.dropped.length + ' 件目錄外或放不下的略過）' : '') + (d.quota && d.quota.ops_cap ? '・今日 AI 操作 ' + d.quota.ops_used + '／' + d.quota.ops_cap : '');
     $('#aiMsg').textContent = refine ? '已依指令調整，按「套用」替換現有擺設' : '設計好了，按「套用」放進畫布';
-  } catch (e) { $('#aiMsg').textContent = e.name === 'AbortError' ? '等了 2 分鐘沒有回應，請再試一次' : '連不上伺服器：' + (e.message || ''); }
+  } catch (e) { $('#aiMsg').textContent = e.name === 'AbortError' ? '等了很久都沒有回應，請再試一次' : '連不上伺服器：' + (e.message || ''); }
   finally { clearTimeout(tm); $('#aiGo').disabled = false; $('#aiRefine').disabled = !L.items.length; }
 }
 function aiApply(append) {

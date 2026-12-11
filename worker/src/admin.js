@@ -148,7 +148,9 @@ async function fetchJson(path) {
   if (!r.ok) throw new Error('HTTP ' + r.status);
   /* 回 200 但內容是 null 或陣列時，liveDigest 讀 d.id 會在 allSettled 之外丟錯，
      整個 /admin/ask 變 500。在這裡就當成失敗，讓它走「快照少一段」那條路。 */
-  const d = await r.json();
+  let d = null;
+  // 上游回 200 但內容是 HTML（維護頁、被 CDN 擋下）時 r.json() 丟的是看不懂的 SyntaxError，統一成同一句
+  try { d = await r.json(); } catch (e) { d = null; }
   if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('回應格式非預期');
   return d;
 }
@@ -411,6 +413,8 @@ async function askGemini(env, snapshot, prompt) {
 
 /* 前端送來的東西一律當成不可信輸入檢查過再轉發 */
 export function validateChat(body) {
+  // api.js 也會呼叫這支：body 是 null、字串或陣列時讀 body.messages 會直接丟 TypeError 變成 500
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return { error: '缺少 messages' };
   const messages = Array.isArray(body.messages) ? body.messages : null;
   if (!messages || !messages.length) return { error: '缺少 messages' };
   if (messages.length > MAX_MSGS) return { error: '對話過長，請開新對話' };

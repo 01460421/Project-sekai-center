@@ -36,6 +36,8 @@ export function toApi(msg) {
 
 /* REST 呼叫的重試規則：429 照 Discord 給的 retry_after 等（最多等 10 秒）再試，最多 3 次；5xx 與逾時／斷線各重試一次；
    每次最多等 15 秒。以前任何非 2xx 都直接拋錯又被吞掉，使用者就看著「思考中…」等不到結果。 */
+/* GET /users/@me/guilds 一頁的筆數（Discord 上限 200）。guildCount() 不翻頁，拿滿這個數就表示「至少這麼多」 */
+export const GUILD_PAGE = 200;
 const REST_TIMEOUT_MS = 15000, REST_TRIES = 3, MAX_WAIT_MS = 10000;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 export function createRest({ token, appId, fetchImpl, base = 'https://discord.com/api/v10', wait = sleep }) {
@@ -74,7 +76,7 @@ export function createRest({ token, appId, fetchImpl, base = 'https://discord.co
     editOriginal: (itoken, msg) => call('PATCH', `/webhooks/${appId}/${itoken}/messages/@original`, toApi(msg)),
     deleteOriginal: itoken => call('DELETE', `/webhooks/${appId}/${itoken}/messages/@original`),
     members: guildId => call('GET', `/guilds/${guildId}/members?limit=1000`).then(list => listOf(list).filter(m => m && m.user).map(memberOf)),
-    guildCount: () => call('GET', '/users/@me/guilds?limit=200').then(list => listOf(list).length),
+    guildCount: () => call('GET', `/users/@me/guilds?limit=${GUILD_PAGE}`).then(list => listOf(list).length),
     /* guildId 來自 /register?guild= 與 /bootstrap 的請求內容，直接拼進路徑：不是純數字 ID 就拒絕，免得帶 ../ 或 ? 打到別的 Discord 端點 */
     registerCommands: async (json, guildId) => {
       if (guildId && !/^\d{5,25}$/.test(String(guildId))) throw new Error('伺服器 ID 格式不正確（要是純數字）');

@@ -47,6 +47,10 @@ jobs:
         run: node worker/test/health.mjs
       - name: Email 通知（Gmail API／Resend 選擇、RFC 2822 與標題編碼、驗證與退訂連結、不重寄；D1 用 node:sqlite 模擬、Google 用假 fetch）
         run: node worker/test/mail.mjs
+      - name: Worker 的額度與歸屬（每日 AI 操作、訂閱數、訂單、推播端點）、推播白名單、對話紀錄、排程任務與最外層例外（D1 用 node:sqlite 模擬、對外用假 fetch）
+        run: node worker/test/apidb.mjs && node worker/test/push.mjs && node worker/test/chats.mjs && node worker/test/tasks.mjs
+      - name: Worker 的安全性回歸、問題回報、行程提醒與橋接簽章向量（以前只在部署前跑）
+        run: node worker/test/security.mjs && node worker/test/report.mjs && node worker/test/watch-sched.mjs && node worker/test/sign_vector.mjs
       - name: Haruki 專區的純函式（角色任務 EXP、目前隊伍、compact 展開）
         run: node tests/haruki-zone.mjs
       - name: 壓縮檔與戳記是否過期（不改檔，過期就失敗）

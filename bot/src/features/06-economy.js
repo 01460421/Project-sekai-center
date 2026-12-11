@@ -2,7 +2,7 @@
 
 import { str, int, sub, user as userOpt } from '../core/opts.js';
 import { embed, button, row, select, modal, cid, COLORS, Style, mention, num, clean, todayTW } from '../core/ui.js';
-import { award, quest, checkAchievements, achievementLine, has, consume, levelFor } from '../core/helpers.js';
+import { award, debit, quest, checkAchievements, achievementLine, has, consume, levelFor } from '../core/helpers.js';
 import { JOBS, JOB_EVENTS, SHOP_ITEMS } from '../content/words.js';
 
 const yesterdayTW = () => todayTW(Date.now() - 86400e3);
@@ -48,7 +48,7 @@ const pay = {
     if (t.bot) return ctx.reply({ content: '機器人不收錢。', ephemeral: true });
     const me = ctx.u();
     if (n > me.crystals) return ctx.reply({ content: `你只有 ${num(me.crystals)} ${ctx.currency}。`, ephemeral: true });
-    award(ctx, -n); award(ctx, n, t.id);
+    award(ctx, debit(ctx, n), t.id);   // 對方只收到實際扣到的
     await ctx.reply({ content: `💸 ${mention(ctx.user.id)} 轉了 **${num(n)}** ${ctx.currency} 給 ${mention(t.id)}。` });
   },
 };
@@ -81,7 +81,7 @@ const shop = {
       if (!item) return ctx.reply({ content: '沒有這個商品。', ephemeral: true });
       if (item.kind === 'title' && u.titles.includes(item.value)) return ctx.reply({ content: '你已經有這個稱號了。', ephemeral: true });
       if (u.crystals < item.price) return ctx.reply({ content: `${ctx.currency}不夠，還差 ${num(item.price - u.crystals)}。`, ephemeral: true });
-      award(ctx, -item.price);
+      debit(ctx, item.price);
       if (item.kind === 'title') { u.titles.push(item.value); u.title = u.title || item.value; }
       else u.items[item.value] = (u.items[item.value] || 0) + 1;
       await ctx.reply({ content: `✅ 買到了 **${item.name}**，餘額 ${num(u.crystals)}。${item.kind === 'title' ? '用 /title 切換稱號。' : '用 /inventory 使用或送人。'}`, ephemeral: true });
@@ -141,7 +141,7 @@ const bet = {
     const n = ctx.opt('amount') || 1; const side = ctx.opt('side') || 'h'; const u = ctx.u();
     if (n > u.crystals) return ctx.reply({ content: `你只有 ${num(u.crystals)} ${ctx.currency}。`, ephemeral: true });
     const r = ctx.rng.chance(0.5) ? 'h' : 't'; const win = r === side;
-    award(ctx, win ? n : -n);
+    if (win) award(ctx, n); else debit(ctx, n);
     await ctx.reply({ content: `🪙 ${r === 'h' ? '正面' : '反面'}！${win ? `你贏了 **+${num(n)}**` : `你輸了 **-${num(n)}**`} ${ctx.currency}，餘額 ${num(u.crystals)}。` });
   },
 };
@@ -156,7 +156,7 @@ const lottery = {
     if (ctx.sub === 'buy') {
       const n = ctx.opt('count') || 1; const u = ctx.u();
       if (n * TICKET > u.crystals) return ctx.reply({ content: `${n} 張要 ${num(n * TICKET)}，你只有 ${num(u.crystals)}。`, ephemeral: true });
-      award(ctx, -n * TICKET); L.pot += Math.floor(n * TICKET * 0.9); L.tickets[ctx.user.id] = (L.tickets[ctx.user.id] || 0) + n; ctx.store.touch();
+      const paid = debit(ctx, n * TICKET); L.pot += Math.floor(paid * 0.9);   // 彩池照實際扣到的算 L.tickets[ctx.user.id] = (L.tickets[ctx.user.id] || 0) + n; ctx.store.touch();
       return ctx.reply({ content: `🎟️ 買了 ${n} 張（第 ${L.round} 期），你共有 ${L.tickets[ctx.user.id]} 張，彩池 ${num(L.pot)}。` });
     }
     if (ctx.sub === 'draw') {

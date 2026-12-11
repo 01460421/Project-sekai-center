@@ -849,7 +849,8 @@ $('#go').onclick = () => {
   wk.postMessage({ cmd: 'run', w, h, px, n: st.n, q: st.q, types: st.types, rot: st.rot, stretch: st.stretch, K: st.K, detail: st.detail, minS: st.minS, edge: st.edge, refine: st.refine, lineP: st.lineP, imp: impMask(r, w, h), seed: (Math.random() * 4294967296) >>> 0 });
 };
 /* Worker 的 run 是一口氣跑完的，中途收不到 stop 訊息，以前按「停止」要等全部拆完才有反應：直接結束 Worker，留下已經貼好的圖形 */
-$('#stop').onclick = () => { if (!S.worker) return; if (!S.res.shapes.length) $('#stat').textContent = ''; finish(); };
+$('#stop').onclick = () => { if (!S.worker) return; if (!S.res.shapes.length) { $('#stat').textContent = ''; $('#resCard').hidden = true; }   // 一個都還沒貼：結果區留著只會是上一次的舊畫面（按鈕對不上現在的資料）
+  finish(); };
 function finish(failed) { if (S.worker) { S.worker.terminate(); S.worker = null; } $('#go').disabled = false; $('#go').textContent = '重新拆解'; $('#stop').hidden = true; $('#progW').hidden = true; if (failed || !S.res.shapes.length) return; S.k = S.res.shapes.length; showResult(); save(); $('#stat').textContent += '　完成'; toast('拆好了：共 ' + S.res.shapes.length + ' 步'); }
 
 /* ── 3. 繪圖：形狀座標是工作解析度的像素，畫的時候等比放大 ── */

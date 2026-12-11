@@ -67,7 +67,7 @@ console.log('點數訂單：同時只會有一張未付款');
 console.log('推播端點：不能被別的帳號搶走');
 {
   await ensurePushSchema(DB);
-  const ep = 'https://push.example.test/send/abcdefghij', sub = (k, a) => ({ endpoint: ep, keys: { p256dh: k, auth: a } });
+  const ep = 'https://fcm.googleapis.com/fcm/send/abcdefghij', sub = (k, a) => ({ endpoint: ep, keys: { p256dh: k, auth: a } });
   const owner = id => sq.prepare('SELECT user_id FROM push_subs WHERE endpoint = ?').get(ep).user_id;
   addUser('b');
   ok((await api(env, U('a'), '/api/push', sub('K', 'A'))).j.subs === 1, 'a 登記');
@@ -75,6 +75,8 @@ console.log('推播端點：不能被別的帳號搶走');
   ok(r.status === 409 && r.j.error === 'endpoint_taken' && owner() === 'a', '金鑰對不上：b 搶不走', r);
   ok((await api(env, U('a'), '/api/push', sub('K2', 'A2'))).status === 200 && owner() === 'a', '本人可以更新');
   ok((await api(env, U('b'), '/api/push', sub('K2', 'A2'))).j.subs === 1 && owner() === 'b', '同一台瀏覽器換帳號（金鑰相同）：接手');
+  const bad = await api(env, U('a'), '/api/push', { endpoint: 'https://push.example.test/send/abcdefghij', keys: { p256dh: 'K', auth: 'A' } });
+  ok(bad.status === 400 && bad.j.error === 'bad_endpoint' && sq.prepare("SELECT COUNT(*) n FROM push_subs WHERE endpoint LIKE '%example.test%'").get().n === 0, '不是推播服務的主機：登記時就回 bad_endpoint、不存', bad);
   ok(await addPushSub(DB, 'b', { endpoint: ep + '2' }) === true, '新端點回 true');
   ok(await addPushSub(DB, 'a', { endpoint: ep + '2' }) === false && await addPushSub(DB, 'b', { endpoint: ep + '2' }) === true, '兩邊都沒帶金鑰：不算對得上，本人仍可更新');
 }

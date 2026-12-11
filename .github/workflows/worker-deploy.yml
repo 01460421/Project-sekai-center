@@ -49,6 +49,23 @@ jobs:
           node worker/test/tr.mjs
           node worker/test/story.mjs
           node worker/test/watchgacha.mjs
+          node worker/test/apidb.mjs
+          node worker/test/push.mjs
+          node worker/test/chats.mjs
+          node worker/test/tasks.mjs
+          node worker/test/asrjob.mjs
+          node worker/test/carnames.mjs
+          node worker/test/haruki_grant.mjs
+          node worker/test/lyrics.mjs
+          node worker/test/lyricsfix.mjs
+          node worker/test/mail.mjs
+          node worker/test/secrets.mjs
+          node worker/test/sign_vector.mjs
+          node worker/test/stale.mjs
+          node worker/test/supportbot.mjs
+          node worker/test/survey.mjs
+          node worker/test/wallpaper.mjs
+          node worker/test/ytinst.mjs
       - name: 部署
         working-directory: worker
         env:

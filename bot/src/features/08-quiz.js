@@ -205,31 +205,35 @@ const JP_EV = { marathon: '馬拉松', cheerful_carnival: '歡樂嘉年華', wor
 const JP_ATTR = { cute: '可愛', cool: '酷', pure: '純潔', happy: '快樂', mysterious: '神秘' };
 async function jpMsg() {
   const D = await fetchJpNow(); const now = Date.now();
+  // 時間欄位缺漏或不是數字時 ts() 會變成 <t:NaN:d>，Discord 會把這串原樣顯示出來：改寫成文字
+  const when = (ms, style) => (Number.isFinite(ms) && ms > 0 ? ts(ms, style) : '時間未定');
+  const arr = v => (Array.isArray(v) ? v : []);
   const nm = id => (charaById(id) || {}).name || `#${id}`;
   const evLine = e => `第 ${e[0]} 期「${e[1]}」${JP_EV[e[2]] || e[2]}${e[8] ? `・加成${JP_ATTR[e[8]] || e[8]}` : ''}`;
-  const evs = (D.events || []).slice().sort((a, b) => a[4] - b[4]);
+  const evs = arr(D.events).filter(Array.isArray).slice().sort((a, b) => a[4] - b[4]);
   const cur = evs.filter(e => e[4] <= now && now < e[6]).pop(); const next = evs.filter(e => e[4] > now);
   const fields = [];
   fields.push({ name: '活動', value: [
     cur ? `🟢 ${evLine(cur)}
-　${now < cur[5] ? `${ts(cur[5], 'f')} 結算（${ts(cur[5])}）` : '已結算，等待公布結果'}` : '現在是活動之間的空檔',
+　${now < cur[5] ? `${when(cur[5], 'f')} 結算（${when(cur[5])}）` : '已結算，等待公布結果'}` : '現在是活動之間的空檔',
     ...next.slice(0, 2).map(e => `🕒 ${evLine(e)}
-　${ts(e[4], 'f')} 開始（${ts(e[4])}）`),
+　${when(e[4], 'f')} 開始（${when(e[4])}）`),
     next.length ? '' : '-# 下一期日服還沒排進 master（通常活動開始前才會更新）',
   ].filter(Boolean).join('\n') });
-  const pu = g => [...new Set((g[6] || []).filter(c => c[2] >= 4).map(c => nm(c[1]) + (c[2] === 9 ? '（生日）' : '')))].slice(0, 4).join('、');
-  const ga = (D.gachas || []).filter(g => g[3] <= now && now < g[4]).sort((a, b) => (b[2] === 'ceil') - (a[2] === 'ceil') || a[4] - b[4]).slice(0, 4);
-  const soon = (D.gachas || []).filter(g => g[3] > now).sort((a, b) => a[3] - b[3]).slice(0, 2);
-  if (ga.length || soon.length) fields.push({ name: '卡池', value: [...ga.map(g => `🟢 ${g[1]}　到 ${ts(g[4], 'f')}${pu(g) ? `\n　PU：${pu(g)}` : ''}`), ...soon.map(g => `🕒 ${g[1]}　${ts(g[3], 'f')} 開始${pu(g) ? `\n　PU：${pu(g)}` : ''}`)].join('\n').slice(0, 1024) });
-  const songs = (D.songs || []).slice(0, 4);
-  if (songs.length) fields.push({ name: '新曲', value: songs.map(m => `${m[4] > now ? '🕒' : '🎵'} ${m[1]}${m[3] && m[3] !== '-' ? `（${m[3]}）` : ''}　${ts(m[4], 'd')}${m[4] > now ? ' 公開' : ''}`).join('\n') });
+  const pu = g => [...new Set(arr(g[6]).filter(c => Array.isArray(c) && c[2] >= 4).map(c => nm(c[1]) + (c[2] === 9 ? '（生日）' : '')))].slice(0, 4).join('、');
+  const gachas = arr(D.gachas).filter(Array.isArray);
+  const ga = gachas.filter(g => g[3] <= now && now < g[4]).sort((a, b) => (b[2] === 'ceil') - (a[2] === 'ceil') || a[4] - b[4]).slice(0, 4);
+  const soon = gachas.filter(g => g[3] > now).sort((a, b) => a[3] - b[3]).slice(0, 2);
+  if (ga.length || soon.length) fields.push({ name: '卡池', value: [...ga.map(g => `🟢 ${g[1]}　到 ${when(g[4], 'f')}${pu(g) ? `\n　PU：${pu(g)}` : ''}`), ...soon.map(g => `🕒 ${g[1]}　${when(g[3], 'f')} 開始${pu(g) ? `\n　PU：${pu(g)}` : ''}`)].join('\n').slice(0, 1024) });
+  const songs = arr(D.songs).filter(Array.isArray).slice(0, 4);
+  if (songs.length) fields.push({ name: '新曲', value: songs.map(m => `${m[4] > now ? '🕒' : '🎵'} ${m[1]}${m[3] && m[3] !== '-' ? `（${m[3]}）` : ''}　${when(m[4], 'd')}${m[4] > now ? ' 公開' : ''}`).join('\n') });
   try {
     const live = await fetchJpLive('border');
     const want = [100, 1000, 5000, 10000];
     const line = live.rows.filter(r => want.includes(r.rank)).map(r => `T${num(r.rank)}　**${num(r.score)}**`).join('\n');
     if (line) fields.push({ name: `即時榜線${live.event.name ? `・${live.event.name}` : ''}`, value: line, inline: true });
   } catch {}
-  return { embeds: [embed({ title: '🗾 日服現況', color: COLORS.purple, description: `日服 v${(D.ver && D.ver.app) || '?'}・資料整理於 ${ts(D.built, 'd')}（每天從日服 master 重建）`, fields,
+  return { embeds: [embed({ title: '🗾 日服現況', color: COLORS.purple, description: `日服 v${(D.ver && D.ver.app) || '?'}${Number.isFinite(D.built) && D.built > 0 ? `・資料整理於 ${when(D.built, 'd')}` : ''}（每天從日服 master 重建）`, fields,
     footer: '完整內容：網站「日服現況」頁' })] };
 }
 async function historyMsg(eventId) {

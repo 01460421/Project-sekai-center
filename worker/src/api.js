@@ -31,7 +31,7 @@ import {
   listThreads, listMyThreads, listAdmins, getThread, listPosts, createThread, addPost, lastPostedAt, setThreadFlag, deletePost, getPost, threadParticipants,
   addEvent, aiUsageRows, aiOpsToday, createOp, touchOp, twDayStart,
   addPushSub, deletePushSub, countPushSubs, getPrefsAt, setPrefsNewer } from './db.js';
-import { pushEnabled, ensurePushSchema } from './push.js';
+import { pushEnabled, ensurePushSchema, pushEndpointOk } from './push.js';
 import { mailTransport, supportMailOk } from './mail.js';
 import { handleMailApi } from './mailprefs.js';
 import { handlePubApi } from './pub.js';
@@ -610,7 +610,7 @@ export async function handleApi(req, env, url, user) {
     /* ---------- AI 點數（beta） ---------- */
     /* 這裡刻意不接金流。beta 階段只產生訂單與對帳碼,實際收款在站外完成,
        管理員確認收到款項後才在後台入帳 —— 站上從頭到尾不碰任何付款資訊。 */
-    /* 我的 AI 用量。額度是 24 小時滾動窗(跟 /api/chat 擋額度用的同一把尺),
+    /* 我的 AI 用量。個人額度以台灣時間的日曆日計算、午夜歸零(跟 /api/chat 擋額度用的同一把尺),
        費用照官方定價估,含快取讀寫;管理員回 unlimited,前端就不畫進度條。 */
     if (p === '/api/usage') {
       if (m !== 'GET') return out({ error: 'method_not_allowed' }, 405);
@@ -930,7 +930,9 @@ export async function handleApi(req, env, url, user) {
         const b = await readJson(req, 4096);
         if (b.bad || !isObj(b.value)) return out({ error: 'bad_json' }, 400);
         const ep = String(b.value.endpoint || ''), keys = isObj(b.value.keys) ? b.value.keys : {};
-        if (!/^https:\/\/\S{10,1900}$/.test(ep)) return out({ error: 'bad_endpoint', message: '訂閱端點格式不對' }, 400);
+        /* 長度之外還要是推播服務的主機（push.js 的白名單）：以前任何 https 位址都收，
+           送出時才被擋下，等於存一筆注定失敗五次的訂閱，前端卻以為訂好了。 */
+        if (!/^https:\/\/\S{10,1900}$/.test(ep) || !pushEndpointOk(ep)) return out({ error: 'bad_endpoint', message: '訂閱端點格式不對' }, 400);
         const okP = await addPushSub(env.DB, user.id, { endpoint: ep, p256dh: String(keys.p256dh || '').slice(0, 200), auth: String(keys.auth || '').slice(0, 100), ua: req.headers.get('User-Agent') || '' });
         // 端點已登記在別的帳號、金鑰又對不上：不接手（見 db.js addPushSub）,也不能回 ok 讓前端以為訂好了
         if (!okP) return out({ error: 'endpoint_taken', message: '這個訂閱端點已登記在另一個帳號，請在瀏覽器重新開啟通知後再試。' }, 409);

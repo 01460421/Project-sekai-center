@@ -145,9 +145,9 @@ export function makerMembers() {
      歌曲清單本身用 App 的 loadSongs（有難度、Notes、封面素材名）。 */
   mkDbLoad() {
     if (this._mkDbP) return this._mkDbP;
-    /* 逾時 15 秒（以前 GitHub 卡住不回，說明就一直停在「載入中…」）；回來的不是陣列（錯誤頁、格式變了）當成沒有，不讓一張壞表拖垮其他五張 */
+    /* 逾時 30 秒（同主程式抓 master 檔；以前 GitHub 卡住不回，說明就一直停在「載入中…」）；回來的不是陣列（錯誤頁、格式變了）當成沒有，不讓一張壞表拖垮其他五張 */
     const arr = d => (Array.isArray(d) ? d.filter(x => x && typeof x === 'object') : []);
-    const j = u => this.fetchT(u, {}, 15000).then(r => r.ok ? r.json() : []).catch(() => []);
+    const j = u => this.fetchT(u, {}, 30000).then(r => r.ok ? r.json() : []).catch(() => []);
     this._mkDbP = Promise.all([this.tdbJson('musics.json').catch(() => []), this.tdbJson('musicVocals.json').catch(() => []), this.tdbJson('outsideCharacters.json').catch(() => []),
       j(JDB + '/musics.json'), j(JDB + '/musicVocals.json'), j(JDB + '/outsideCharacters.json')])
       .then(r => {

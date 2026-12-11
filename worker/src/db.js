@@ -202,7 +202,8 @@ export const aiUsageDaily = (db, since) =>
        SUM(cache_read) AS cache_read, SUM(cache_write) AS cache_write
        FROM admin_log WHERE created_at>=? GROUP BY d, model ORDER BY d`, since || 0);
 export const listAdminLog = (db, limit) =>
-  all(db, 'SELECT * FROM admin_log ORDER BY created_at DESC LIMIT ?', Math.min(100, limit || 30));
+  // 下限夾到 1：負數傳進 LIMIT 在 SQLite 是「不限筆數」，NaN 則退回預設
+  all(db, 'SELECT * FROM admin_log ORDER BY created_at DESC LIMIT ?', Math.min(100, Math.max(1, Math.floor(+limit) || 30)));
 
 /* ---------- 多步驟排程 ---------- */
 /* action 一律是程式裡寫死的白名單代號,不存也不執行任何程式碼字串。 */
@@ -242,7 +243,7 @@ export const listTasks = (db, userId, limit) => userId
   ? all(db, 'SELECT * FROM tasks WHERE user_id=? ORDER BY created_at DESC LIMIT ?', userId, Math.min(100, limit || 50))
   : all(db, 'SELECT * FROM tasks ORDER BY created_at DESC LIMIT ?', Math.min(100, limit || 50));
 /* 週期性任務跑完要排下一次,而不是標成 done */
-export async function finishTask(db, t, ok, result) {
+export async function finishTask(db, t, ok, result, opts) {
   const ts = now();
   if (ok && t.repeat_s) {
     /* 週期任務要把 status 放回 pending 並清掉租約,否則加了租約機制之後
@@ -250,6 +251,16 @@ export async function finishTask(db, t, ok, result) {
     await run(db, "UPDATE tasks SET status='pending', lease_until=NULL, run_at=?, attempts=attempts+1, " +
       'result=?, last_error=NULL, updated_at=? WHERE id=?',
       ts + t.repeat_s, String(result || '').slice(0, 2000), ts, t.id);
+    return;
+  }
+  if (!ok && t.repeat_s && !(opts && opts.permanent)) {
+    /* 週期任務失敗一次（來源站逾時、D1 暫時錯誤）不能就此標成 failed：failed 不會再被 dueTasks 撈到，
+       一次暫時性錯誤就讓整個排程永久停掉。照常排到下一次，錯誤留在 last_error（成功後會清掉）；
+       result 保留上一次成功的內容。不提早重試，維持原本的週期，免得壞掉的任務越跑越密。
+       opts.permanent：重跑也不會好的錯誤（例如 action 不在白名單），照一次性任務標成 failed。 */
+    await run(db, "UPDATE tasks SET status='pending', lease_until=NULL, run_at=?, attempts=attempts+1, " +
+      'last_error=?, updated_at=? WHERE id=?',
+      ts + t.repeat_s, String(result || '').slice(0, 500), ts, t.id);
     return;
   }
   await run(db, 'UPDATE tasks SET status=?, lease_until=NULL, attempts=attempts+1, result=?, last_error=?, updated_at=? WHERE id=?',

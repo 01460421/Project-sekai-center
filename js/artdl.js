@@ -8,8 +8,8 @@ const JSZIP = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'
 export const safe = s => String(s == null ? '' : s).replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 120);
 
 async function blobOf(url) {
-  // 逾時 60 秒：素材站卡住不回時算失敗（單張退回開新分頁、批次記進 fails），不然進度會永遠停在那一張
-  const r = await fetch(url, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(60000) : undefined });
+  // 逾時 2 分鐘（PNG 一張 2～4 MB、批次同時抓四張）：素材站卡住不回時算失敗（單張退回開新分頁、批次記進 fails），不然進度會永遠停在那一張
+  const r = await fetch(url, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(120000) : undefined });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.blob();
 }

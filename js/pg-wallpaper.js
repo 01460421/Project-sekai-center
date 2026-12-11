@@ -138,8 +138,8 @@ export function pgWallpaperMembers() {
       const key = abn + '|' + (trained ? 1 : 0), C = this._bzArt || (this._bzArt = new Map());
       if (C.has(key)) return C.get(key);
       let down = false; try { down = !!(window.sbFallback && window.sbFallback.down()); } catch (e) {}
-      /* 逾時 30 秒（原圖 2～4 MB）：素材站連得上卻不回時，以前預覽永遠停在「載入中」，也輪不到鏡像站；沒有 createImageBitmap 時用的 blob 網址解碼完就釋放 */
-      const one = url => fetch(url, Object.assign({ mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' }, TMO(30000))).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+      /* 逾時 60 秒（原圖 2～4 MB，慢的連線 30 秒抓不完，會被當成失敗、悄悄退回特訓前的圖）：素材站連得上卻不回時，以前預覽永遠停在「載入中」，也輪不到鏡像站；沒有 createImageBitmap 時用的 blob 網址解碼完就釋放 */
+      const one = url => fetch(url, Object.assign({ mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' }, TMO(60000))).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
         .then(b => (window.createImageBitmap ? createImageBitmap(b) : new Promise((res, rej) => { const im = new Image(), u = URL.createObjectURL(b), end = () => URL.revokeObjectURL(u); im.onload = () => { end(); res(im); }; im.onerror = () => { end(); rej(new Error('decode')); }; im.src = u; })));
       const tryAll = tr => { const hosts = down ? [1, 0] : [0, 1]; return hosts.reduce((p, h) => p.catch(() => one(this.bzUrl(abn, tr, h))), Promise.reject(new Error('start'))); };
       const p = tryAll(trained).catch(e => (trained ? tryAll(false) : Promise.reject(e)));

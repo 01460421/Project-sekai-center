@@ -79,7 +79,9 @@ async function apiJSON(path, ttl) {
     signal: AbortSignal.timeout(FETCH_MS),
   });
   if (!r.ok) throw new Error(`HiSekai ${path} 回 HTTP ${r.status}`);
-  const d = parseSafe(await r.text());
+  let d = null;
+  // 回 200 但不是 JSON（維護頁、被 CDN 擋下）：講清楚是哪一支，不要讓 SyntaxError 原樣寫進訂閱的錯誤欄
+  try { d = parseSafe(await r.text()); } catch (e) { throw new Error(`HiSekai ${path} 回應不是 JSON`); }
   // 回 null／純量時後面讀欄位只會丟出看不懂的 TypeError，在這裡講清楚是哪一支
   if (!d || typeof d !== 'object') throw new Error(`HiSekai ${path} 回應格式不對`);
   return d;

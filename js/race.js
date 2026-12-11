@@ -219,7 +219,7 @@ async function prevHist(curId) {
     try { ids = await APP.fetchT(APP.HIST + '/index.json', { cache: 'no-cache' }, 15000).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); } catch (e) { bad = true; }
     const cand = (Array.isArray(ids) ? ids : []).map(Number).filter(x => x < +curId).sort((a, b) => b - a).slice(0, 3);
     for (const id of cand) {
-      try { const d = await APP.fetchT(APP.HIST + '/' + id + '.json', {}, 20000).then(r => { if (r.ok) return r.json(); if (r.status >= 500) bad = true; return null; }); if (d && Array.isArray(d.samples) && d.samples.length) return d; } catch (e) { bad = true; }
+      try { const d = await APP.fetchT(APP.HIST + '/' + id + '.json', {}, 45000).then(r => { if (r.ok) return r.json(); if (r.status >= 500) bad = true; return null; }); if (d && Array.isArray(d.samples) && d.samples.length) return d; } catch (e) { bad = true; }
     }
     if (bad) setTimeout(() => { delete prevCache[curId]; }, 60000);
     return null;
