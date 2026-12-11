@@ -336,7 +336,7 @@ export function mountChartSim(root, ctx) {
   };
   const dirty = { bg: true, sprites: true, size: true };
   let W = 0, H = 0, dpr = 1, G = null;   // G＝每次尺寸／設定改變時重算的版面數字
-  const saveSoon = (() => { let t = 0; return () => { clearTimeout(t); t = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(st.autoBack ? Object.assign({}, S, { auto: false }) : S)); } catch (e) {} }, 250); }; })();   // 看重播時 AUTO 只是暫時開的（st.autoBack）：這段時間存檔不把它存進去
+  const saveSoon = (() => { let t = 0; return () => { clearTimeout(t); t = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(st.autoBack ? Object.assign({}, S, { auto: false }) : S)); } catch (e) {} }, 250); }; })();   // 結算按「看自動演奏」時 AUTO 只是暫時開的（st.autoBack）：這段時間存檔不把它存進去
 
   /* ---------- DOM ---------- */
   root.innerHTML = '';
@@ -1275,20 +1275,28 @@ export function mountChartSim(root, ctx) {
      版面照螢幕長寬比與 safe-area 重算（layout）。使用者自己按 Esc／返回離開全螢幕時：觀看模式整個收起，遊玩模式暫停並跳出選單。 */
   let shell = null;
   const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  /* 要求全螢幕＋（遊玩時）鎖橫向。一定要在使用者手勢裡叫；不支援元素全螢幕（iPhone）時 hint＝要不要提示「加入主畫面」（只在第一次進外殼時提示） */
+  function reqFs(hint) {
+    const layer = shell.layer, req = layer.requestFullscreen || layer.webkitRequestFullscreen;
+    const ok = () => { if (!shell) return; shell.fs = true; dirty.size = true; if (shell.mode === 'game' && S.lockLand && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); };
+    if (req) { try { const r = req.call(layer, { navigationUI: 'hide' }); if (r && r.then) r.then(ok, () => {}); else ok(); } catch (e) {} }
+    else if (hint && !(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches))) {
+      const h = mk('div', 'csg-a2hs'); h.textContent = '這個瀏覽器不支援全螢幕，已改用蓋滿畫面的模式；想要真正全螢幕，可用「分享 → 加入主畫面」從主畫面開啟本站。';
+      layer.appendChild(h); setTimeout(() => h.remove(), 5000);
+    }
+  }
   function shellEnter(mode) {
-    if (shell) { shell.mode = mode; shell.layer.classList.toggle('csg-game', mode === 'game'); dirty.size = true; return shell.layer; }
+    if (shell) {
+      shell.mode = mode; shell.layer.classList.toggle('csg-game', mode === 'game'); dirty.size = true;
+      if (mode === 'game' && !shell.fs) reqFs();   // 遊玩中使用者自己退出全螢幕（Esc／返回）後按繼續、重來（js/csplay.js 在那個手勢裡叫 E.shell('game')）：再要求一次全螢幕與鎖橫向，不重複提示
+      return shell.layer;
+    }
     const layer = mk('div', 'csg-layer' + (mode === 'game' ? ' csg-game' : ''));
     const probe = mk('div', 'csg-safe'); probe.setAttribute('aria-hidden', 'true'); layer.appendChild(probe);
     const ph = document.createComment('cs-stage'); stage.before(ph); layer.insertBefore(stage, probe);
     document.body.appendChild(layer); document.documentElement.classList.add('cs-gaming');
     shell = { layer, probe, ph, mode, fs: false };
-    const req = layer.requestFullscreen || layer.webkitRequestFullscreen;
-    const ok = () => { if (!shell) return; shell.fs = true; dirty.size = true; if (shell.mode === 'game' && S.lockLand && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); };
-    if (req) { try { const r = req.call(layer, { navigationUI: 'hide' }); if (r && r.then) r.then(ok, () => {}); else ok(); } catch (e) {} }
-    else if (!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches))) {
-      const h = mk('div', 'csg-a2hs'); h.textContent = '這個瀏覽器不支援全螢幕，已改用蓋滿畫面的模式；想要真正全螢幕，可用「分享 → 加入主畫面」從主畫面開啟本站。';
-      layer.appendChild(h); setTimeout(() => h.remove(), 5000);
-    }
+    reqFs(1);
     layer.addEventListener('pointermove', barWake); layer.addEventListener('pointerdown', barWake);
     stage.focus({ preventScroll: true }); barWake(); dirty.size = true;
     return layer;
@@ -1345,10 +1353,10 @@ export function mountChartSim(root, ctx) {
     rawPlay: () => { if (st.game) play(); }, rawPause: () => { st.waWait = false; if (st.playing) { st.playing = false; waStop(); if (st.audio) try { st.audio.pause(); } catch (e) {} updateCtl(); } },
     shell: mode => shellEnter(mode), shellExit,
     done: () => { st.game = null; st.dprCap = 0; waFree(); shellExit(); resetSched(); updateCtl(); },
-    /* 結算的「看重播」＝看一次自動演奏：AUTO 只是暫時打開（不存），離開觀看畫面時關回去，下次按播放還是遊玩；中途自己切了 AUTO 就照使用者的 */
+    /* 結算的「看自動演奏」（E.replay）＝看一次自動演奏，不是重播玩家自己的輸入：AUTO 只是暫時打開（不存），離開觀看畫面時關回去，下次按播放還是遊玩；中途自己切了 AUTO 就照使用者的 */
     replay: () => { S.auto = st.autoBack = true; resetSched(); syncPanel(); updateCtl(); seekTo(startTime()); shellEnter('watch'); play(); },
-    setSpeed: v => { set('speed', clamp(Math.round(v * 10) / 10, 1, 12)); syncPanel(); },
-    loopAB: () => S.loop && st.A != null && st.B > st.A + .2 ? [st.A, st.B] : null,   // 練習分頁設好的 A／B 段（遊玩模式要練同一段時用）
+    setSpeed: v => { set('speed', clamp(Math.round(v * 10) / 10, 1, 12)); syncPanel(); },   // 暫停選單的速度鈕。速度每格現算（leadTime），不必重排版面；判定照譜面時間，不受影響
+    loopAB: () => S.loop && st.A != null && st.B > st.A + .2 ? [st.A, st.B] : null,   // 練習分頁設好的 A／B 段：遊玩模式（js/csplay.js 的 enter）只打這一段、過 B 點就結算；時鐘那邊的循環只給觀看模式（clock 的 !st.game）
   };
   /* 自動演奏播完：結算畫面（全 Perfect＋設定的隊伍技能） */
   function autoRes() {
@@ -1469,7 +1477,7 @@ export function mountChartSim(root, ctx) {
       add(range('rate', '播放速度', .25, 2, .05, null, '×', '音樂用瀏覽器的保持音高變速（0.25–2 倍）'));
       const ab = mk('div', 'cs-row cs-ab'); ab.innerHTML = '<span class="cs-l">A-B 段落</span><span class="cs-abv"></span>';
       const abb = mk('span', 'cs-btns'); abb.append(btn('設 A', actions.A), btn('設 B', actions.B), btn('清除', () => { st.A = st.B = null; updateCtl(); })); ab.appendChild(abb); add(ab);
-      add(toggleRow('loop', 'A-B 循環', null, '到 B 點就跳回 A 點（含預備時間）'));
+      add(toggleRow('loop', 'A-B 循環', null, '到 B 點就跳回 A 點（含預備時間）；遊玩時只打 A～B 這一段，過 B 點就結算'));
       add(range('preroll', '跳轉預備時間', 0, 4, .25, null, ' 秒', '跳到小節或循環回 A 點時，提早幾秒開始'));
       const jm = mk('form', 'cs-row cs-jump'); jm.innerHTML = '<span class="cs-l">跳到小節</span><input class="mk-in" type="number" inputmode="numeric" min="1" aria-label="小節號碼"><span class="cs-btns"></span>';
       jm.querySelector('.cs-btns').append(btn('前往', () => {}, 'p'), btn('上一小節', () => stepMeasure(-1)), btn('下一小節', () => stepMeasure(1)));
@@ -1483,11 +1491,11 @@ export function mountChartSim(root, ctx) {
       const n0 = mk('p', 'mk-note'); n0.textContent = '關掉「自動演奏」後按播放，就會全螢幕進入遊玩模式：手指點判定線附近的軌道（可十指同時），長押按住、Flick 按住後往箭頭方向滑。暫停鈕在右上角，要長按 0.5 秒或兩指同時點。'; add(n0);
       add(toggleRow('auto', '自動演奏（關掉＝遊玩）'), btn('開始遊玩', () => { if (S.auto) { set('auto', false); syncPanel(); updateCtl(); } play(); }, 'p'),
         head('判定'), judgeBox(), toggleRow('judgeAsym', '前後不對稱', null, '早按的窗略寬（×1.15）、晚按的略嚴（×0.85）'),
-        range('holdGap', '長押放開容許', 0, 300, 10, null, ' ms', '按住途中手指短暫離開這麼久以內不算斷'),
+        range('holdGap', '長押放開容許', 0, 300, 10, null, ' ms', '長押中途（中繼點）手指短暫離開這麼久以內不算斷；終點提早放開不適用'),
         toggleRow('countdown', '開始與繼續前倒數 3 秒'), toggleRow('resumeBack', '繼續時倒回 1 小節', null, '從暫停繼續時先往回 1 小節，讓手準備好'),
         head('觸控'), ...(S.gameLayout ? [range('playW', '軌道寬度', 80, 100, 1, 'size', '%', '遊玩時判定線上 12 軌的總寬（預設：平板約畫面寬 90%、手機照遊戲比例）；觸控範圍跟著畫面上的軌道')] : []), range('touchH', '觸控區高度', 0, 80, 1, null, '%', '判定帶往判定線上方延伸多高（軌道高度的百分比，預設一半）；往下一直到畫面底邊（只留手勢條），帶子外的按下不算'), range('touchW', '觸控軌道寬度', 70, 150, 1, null, '%', '大於 100% 時手指可以按得比畫面上的軌道寬'),
         chips('touchMap', '觸控換算', [['full', '全螢幕寬度'], ['lane', '跟畫面軌道一致']]), toggleRow('touchGrid', '顯示觸控區', null, '淡淡標出收觸點的判定帶與 12 軌分隔線，方便對位'),
-        range('laneTol', '軌道邊界寬容', 0, 1, .05, null, ' 軌', '手指落在兩軌交界時，左右各多算這麼寬'), toggleRow('missWhy', '顯示漏判原因', null, '沒打到音符時，在手指位置短暫標出原因（帶外、邊緣、無音符、太早、太晚），方便回報問題'),
+        range('laneTol', '軌道邊界寬容', 0, 1, .05, null, ' 軌', '手指落在兩軌交界時，左右各多算這麼寬'), toggleRow('missWhy', '顯示漏判原因', null, '沒打到音符時，在手指位置短暫標出原因（帶外、邊緣、無音符、太早、太晚、沒撥、方向錯），方便回報問題'),
         toggleRow('touchFb', '顯示觸控點回饋', null, '手指位置的圓圈、按著的軌道發亮與觸控區上緣'), toggleRow('lockLand', '遊玩時鎖橫向', null, '支援的手機（Android 的 Chrome 等）全螢幕後自動轉成橫向'));
       const kr = mk('label', 'cs-row'); kr.innerHTML = '<span class="cs-l">鍵盤（12 軌）</span><input class="mk-in" maxlength="12" autocomplete="off" spellcheck="false" aria-label="12 軌對應的按鍵"><small class="cs-h">由左到右 12 個鍵，不能重複；空白鍵或 Esc 暫停</small>';
       const ki = kr.querySelector('input'); ki.value = S.keys; ki.addEventListener('change', () => { const t = ki.value.toLowerCase(); if ([...t].length === 12 && new Set(t).size === 12 && !/\s/.test(t)) { set('keys', t); ctx.toast(F('鍵盤改成「{0}」', t)); } else { ki.value = S.keys; ctx.toast('要剛好 12 個不重複的鍵'); } }); add(kr);

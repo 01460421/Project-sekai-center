@@ -7,6 +7,8 @@
 //   2. 早 100ms 按下、踩在拍上撥 → Perfect（不能照按下的時間判成 Good／Bad）
 //   3. 按著一直不撥 → 判定窗結束後 Miss（窗還沒結束前不判；放開也不算撥）
 //   4. 判定窗打開時手指已經在動 → 不會在開窗那一刻判成 Miss
+//   6. A-B 練習（設定的 A-B 循環開著、設了 A／B）：從 A 點前的預備時間開始、只算 A～B 的音符、過 B 點出結算（不循環）、重來回到 A 點前
+//   5. 長押終點：在終點的判定窗內提早放開只會是 Perfect 或 Great（早 60ms＝Perfect、早 120ms＝Great），按到終點＝Perfect，比窗還早放開＝Miss
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -39,23 +41,25 @@ const { createGame, winsOf } = await import('data:text/javascript;base64,' + Buf
 
 /* ---------- 假引擎：畫布 1200×600，12 軌各 100px（第 u 軌的左緣＝x 100u），判定線 y=500；譜面時間（秒）＝事件 timeStamp（ms）÷1000 ---------- */
 const NT = 2, X = 600, Y = 480;   // Flick 在 2.000 秒、第 5～7 軌；手指按在正中間
-function mk(dir) {
+function mk(dir, slide, ab) {
   const layer = el();
   const S = { rate: 1, countdown: false, touchMap: 'lane', touchW: 100, touchH: 50, laneTol: .75, holdGap: 100, noDie: true, mirror: false,
     playSnd: false, fx: false, vib: false, missWhy: false, loop: false, preroll: 1, offset: 0, speed: 10, judgeLv: 'game', judgeAsym: false, keys: '' };
   const D = { notes: [{ t: NT, u: 5, w: 2, k: 'flick', c: false, dir: dir || null }, { t: 30, u: 0, w: 2, k: 'tap', c: false }],   // 後面那顆只是讓這一局不會結算
     hid: [], slides: [], skills: [], measures: [{ t: 0 }], last: 30, T: { s2t: t => t } };
-  const E = { st: { playing: false, now: 0, level: 30, title: '' }, cv: el(), S, D,
+  if (slide) { const sl = { active: true, c: false, t0: NT, t1: NT + 1 }; D.slides.push(sl);   // 直的長押：2.000～3.000 秒、第 5～7 軌（取代 Flick）
+    D.notes.splice(0, 1, { t: NT, u: 5, w: 2, k: 'slide', c: false, sl, slr: sl }, { t: NT + 1, u: 5, w: 2, k: 'slide', c: false, slr: sl, end: true }); }
+  const E = { st: { playing: false, now: 0, level: 30, title: '' }, cv: el(), stage: el(), S, D,
     G: { cx: 600, lu: 100, judgeY: 500, topY: 100 }, W: () => 1200, H: () => 600, dpr: () => 1,
     rect: () => ({ left: 0, top: 0, width: 1200, height: 600 }), refreshRect() {}, dirtySize() {},
     shell: () => layer, prewarm() {}, unlock() {}, beep() {}, sound() {}, hitFx() {}, done() {},
     startTime: () => 0, endTime: () => 30, seekTo(t) { E.st.now = t; }, rawPlay() { E.st.playing = true; }, rawPause() { E.st.playing = false; },
-    evTime: e => e.timeStamp, timeAt: ms => ms / 1000, lanesAt: () => [5, 7], audioMode: () => 'none', setOffset() {}, tx: s => s };
+    evTime: e => e.timeStamp, timeAt: ms => ms / 1000, lanesAt: () => [5, 7], audioMode: () => 'none', setOffset() {}, setSpeed() {}, loopAB: () => ab || null, tx: s => s, txn: s => s };
   const game = createGame(E); game.enter();
   if (!E.st.playing) throw new Error('假引擎沒有開始播放');
   const ev = (type, t, x, y) => ({ type, pointerId: 1, pointerType: 'touch', button: 0, clientX: x, clientY: y, width: 1, timeStamp: t * 1000, target: layer });
   const o = {
-    game, S,
+    game, S, E,
     down: (t, x = X, y = Y) => layer.fire('pointerdown', ev('pointerdown', t, x, y)),
     move: (t, x, y) => layer.fire('pointermove', ev('pointermove', t, x, y)),
     up: (t, x, y) => layer.fire('pointerup', ev('pointerup', t, x, y)),
@@ -66,6 +70,8 @@ function mk(dir) {
       return [x + dx * Math.round(dur / .008) * 8 * v, y - Math.round(dur / .008) * 8 * v, t];
     },
     flick: () => game.stats().log.find(r => r[1] === 'flick') || null,   // [t, k, u, 判定, 偏差 ms, 手指]
+    end: () => game.stats().log.find(r => r[1] === 'slide' && r[0] === NT + 1) || null,   // 長押終點那一筆
+    run(a, b) { for (let t = a; t < b - 1e-9; t += .016) o.tick(t); },
   };
   return o;
 }
@@ -147,6 +153,35 @@ const WL = winsOf({ judgeLv: 'game' }, 'flick', false), WE = winsOf({ judgeLv: '
   ok('4c 開窗前慢慢漂、開窗時停住 → 開窗後不判 Miss', !mid || mid[3] !== 'miss', show(mid));
   if (!mid) { const [x2, y2, t2] = s.swipe(NT, .064, .625, x, y); s.up(t2 + .008, x2, y2); }
   const r = s.flick(); ok('4d 最後結果不是 Miss', !!r && r[3] !== 'miss', show(r));
+}
+
+/* 5. 長押終點的放開：窗內提早放開先讓一個 Perfect 窗再分級 → 只會是 Perfect 或 Great（不會 Good／Bad 斷 combo）；按到終點還按著 → Perfect；比窗還早放開、沒按回去 → Miss */
+{
+  const ET = NT + 1, rel = early => { const s = mk(null, 1); s.down(NT); s.tick(NT); s.run(NT + .016, ET - early); s.up(ET - early, X, Y); s.run(ET - early + .001, ET + .4); return s; };
+  let s = rel(.06), r = s.end(); ok('5a 長押終點早 60ms 放開 → Perfect', !!r && r[3] === 'perfect', show(r));
+  s = rel(.12); r = s.end(); ok('5b 長押終點早 120ms 放開 → Great（不是 Good／Bad）', !!r && r[3] === 'great', show(r));
+  ok('5c 早 120ms 放開不斷 combo', s.game.stats().combo === 2, 'combo=' + s.game.stats().combo);
+  s = rel(.14); r = s.end(); ok('5d 窗內最早（早 140ms）放開也還是 Great', !!r && r[3] === 'great', show(r));
+  s = rel(.2); r = s.end(); ok('5e 比判定窗還早（早 200ms）放開、沒按回去 → Miss', !!r && r[3] === 'miss', show(r));
+  /* 「寬鬆」那一檔 Bad 窗（192ms）減 Perfect 窗（72ms）剛好等於 Great 窗（120ms）：貼著窗邊放開也不能掉到 Good */
+  s = mk(null, 1); s.S.judgeLv = 'easy'; s.down(NT); s.tick(NT); s.run(NT + .016, ET - .19); s.up(ET - .19, X, Y); s.run(ET - .189, ET + .4); r = s.end();
+  ok('5h 寬鬆檔窗內最早（早 190ms）放開也還是 Great', !!r && r[3] === 'great', show(r));
+  s = mk(null, 1); s.down(NT); s.tick(NT); s.run(NT + .016, ET + .05); r = s.end();
+  ok('5f 按到終點還按著 → Perfect', !!r && r[3] === 'perfect', show(r));
+  s.up(ET + .06, X, Y); ok('5g 之後才放開不會改判', s.game.stats().perfect === 2 && s.game.stats().log.length === 2, JSON.stringify(s.game.stats().log.map(q => q[3])));
+}
+
+/* 6. A-B 練習：A=1.5、B=2.5（Flick 在 2.0，後面 30 秒那顆在範圍外） */
+{
+  const s = mk(null, 0, [1.5, 2.5]), a = s.game.stats();
+  ok('6a 從 A 點前的預備時間（1 秒）開始', Math.abs(s.E.st.now - .5) < 1e-9, 'now=' + s.E.st.now);
+  ok('6b 只算 A～B 的音符（範圍外的不列入總數）', a.total === 1 && a.left === 1, 'total=' + a.total + ' left=' + a.left);
+  s.run(.5, 3.2); let b = s.game.stats();
+  ok('6c 過了 B 點還沒到結算前不循環、不重置', !b.finished && b.miss === 1, 'finished=' + b.finished + ' miss=' + b.miss);
+  s.run(3.2, 3.4); b = s.game.stats();
+  ok('6d 過 B 點後出結算（不會一直循環）', b.finished && b.miss === 1 && b.left === 0 && b.log.length === 1, 'finished=' + b.finished + ' log=' + b.log.length);
+  s.game.retry(); b = s.game.stats();
+  ok('6e 重來回到 A 點前、統計歸零', !b.finished && Math.abs(s.E.st.now - .5) < 1e-9 && b.miss === 0 && b.total === 1, 'now=' + s.E.st.now + ' miss=' + b.miss);
 }
 
 console.log(fails ? '\n' + fails + ' 項失敗' : '\n全部通過');

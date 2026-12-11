@@ -209,6 +209,7 @@ async function setLayer(kind, name) {
 function nudge() { if (!paused || !model) return; const L = layers.body || layers.face; const d = L && L.clip ? Math.max(0.4, L.clip.dur) : 0.4; for (let t = 0; t < d; t += 1 / 30) { vt += 1 / 30; model.update(1000 / 30); } }
 function fillPose(srvName, tries) {
   const mo = $('mo'), fa = $('fa');
+  clearTimeout(fillPose.tm);   // 上一次排的自動重試作廢：換到別的模型又換回來時，舊的計時器會把已經載好的清單（和選好的動作）再清掉一次
   moBase = baseOf(srvName);
   ['mo', 'fa', 'replay', 'pause', 'step'].forEach(id => { $(id).disabled = true; });
   if (!moBase) { mo.innerHTML = fa.innerHTML = '<option value="">（這個模型沒有動作檔）</option>'; return; }
@@ -224,7 +225,7 @@ function fillPose(srvName, tries) {
     $('step').disabled = !paused;
   }).catch(() => { if (want !== moBase) return; mo.innerHTML = fa.innerHTML = '<option value="">（動作清單載不到）</option>';
     /* 自動再試兩次（隔 4 秒，只重抓那份小清單）：以前載不到就一直停用，唯一的辦法是再點一次服裝、把整個模型重載。等的時候換了模型就不試了 */
-    if ((tries || 0) < 2) setTimeout(function () { if (want === moBase) fillPose(srvName, (tries || 0) + 1); }, 4000);
+    if ((tries || 0) < 2) fillPose.tm = setTimeout(function () { if (want === moBase) fillPose(srvName, (tries || 0) + 1); }, 4000);
   });
 }
 

@@ -20,13 +20,15 @@
      剛用這一下打了點擊的手指，手抖不會順便撥到同一時間旁邊的 Flick。
      長押：按住期間的中繼點（含看不到的半拍判定）只看有沒有手指在（Perfect／Miss，不看時機）；按著的手指要跟著長押走，
      離開長押當下位置左右 1.5 軌（再加軌道邊界寬容）就當成放開，滑回來可以再接上（鍵盤的鍵不會動，不看位置）；中途放開 ≤ 100ms（可調）不算斷；
-     終點要在它的時間放開：提早放開照長押終點的判定窗分級（Perfect／Great／Good／Bad，更早＝Miss），按到終點以後才放一律 Perfect；放開的時間不列入延遲統計。
+     終點要在它的時間放開：在終點的判定窗內提早放開只會是 Perfect 或 Great（放開的時間先讓一個 Perfect 窗再分級，不會因為早放一點就斷 combo），
+     比判定窗還早放開＝照中途放開處理（馬上按回去可以接上，沒接上終點就是 Miss），按到終點以後才放一律 Perfect；放開的時間不列入延遲統計。
      Good 以下斷 combo。準確率：Perfect 100%、Great 75%、Good 50%、Bad 25%、Miss 0。
    ・防誤觸：遊玩時把畫布搬進蓋滿畫面的遊玩層（掛在 <body> 下），網站其他介面全部隱藏；全螢幕、鎖橫向、Wake Lock（可用時）；
      擋掉捲動、縮放、雙擊、長按選字與右鍵選單（暫停選單、結算卡自己可以捲）。暫停鈕要長按 0.5 秒或兩指同時點。
    ・暫停：分頁切到背景（倒數中、音源還在解碼時也算）或視窗失去焦點超過 0.15 秒就自動暫停；暫停選單可直接調音符速度與延遲校正，
      繼續、重來時會再要求一次全螢幕（使用者自己退出全螢幕以後）。
-   ・A-B 練習：設定面板的「A-B 循環」開著而且設了 A、B 點時，打到 B 點自動跳回 A 點重打（每一輪各自統計）。
+   ・A-B 練習：設定面板的「A-B 循環」開著而且設了 A、B 點時只打這一段：從 A 點前的預備時間開始，A 點以前、B 點以後的音符不判也不列入統計與理論分，
+     過了 B 點就照平常出結算（不會一直循環），重來回到 A 點。
    ・鍵盤：按著 Ctrl／⌘ 的組合鍵不攔（瀏覽器快捷鍵照常）；按到的字不在軌道鍵裡時改看實體鍵位（Shift、別的輸入法也能打）。
    ・從中間開始：理論分、評級、分數條只算開始點以後的音符；開始點落在技能區間內的那一段當成已發動。
    用法：import { createGame } from '/js/csplay.js'; st.game = createGame(E); st.game.enter()（E 由 chartsim.js 提供） */
@@ -109,11 +111,11 @@ function scorer(D, team, plan, level, sumW) {
   };
   return o;
 }
-/* from：從中間開始時只加開始點以後的音符（每顆的分值不變：Σ音符權重仍是整首），評級與分數條才是跟「打得到的那一段」比 */
-function theory(D, team, plan, level, from = -Infinity) {
+/* from／to：從中間開始、A-B 練習時只加這一段的音符（每顆的分值不變：Σ音符權重仍是整首），評級與分數條才是跟「打得到的那一段」比 */
+function theory(D, team, plan, level, from = -Infinity, to = Infinity) {
   const items = buildItems(D), sumW = items.reduce((a, it) => a + noteW(it), 0);
   const p2 = plan.map(p => Object.assign({}, p, { pts: 0 })), sc = scorer(D, team, p2, level, sumW);
-  for (const it of items) if (it.t >= from - 1e-6) sc.add(it, 'perfect');
+  for (const it of items) if (it.t >= from - 1e-6 && it.t <= to + 1e-6) sc.add(it, 'perfect');
   return { score: sc.score, sumW, curve: sc.curve, plan: p2 };
 }
 const RANKS = [[.9, 'S'], [.75, 'A'], [.6, 'B'], [.45, 'C'], [0, 'D']];
@@ -160,7 +162,7 @@ export function showResult(E, R, act) {
     '<div class="csr-sec">技能發動紀錄</div><ol class="csr-log">' + log + '</ol>' +
     (R.cal && R.cal.sug != null && R.cal.sug !== R.cal.cur ? '<div class="csr-cal">' + F('建議延遲校正 {0} ms（目前 {1}，本局按鍵的中位數偏{2} {3} ms）', (R.cal.sug > 0 ? '+' : '') + R.cal.sug, R.cal.cur, R.cal.bias > 0 ? '晚' : '早', Math.abs(R.cal.bias).toFixed(1)) + (R.cal.audio ? '' : '<small>' + '沒有音源時延遲校正不影響判定（只影響有音樂時的對齊）' + '</small>') + ' <button type="button" data-r="cal" data-v="' + R.cal.sug + '">' + '套用' + '</button></div>' : '') +
     '<p class="csr-note">評級：官方各等級的分數線本站拿不到，改用「這隊全 Perfect 理論分」的比例（S 90%、A 75%、B 60%、C 45%，近似）。</p><p class="csr-note">' + DISC + '</p></div></div>' +
-    '<div class="csr-btns"><button type="button" class="p" data-r="retry">重來</button><button type="button" data-r="replay">看重播</button><button type="button" data-r="img">存成圖片</button><button type="button" data-r="exit">離開</button></div></div>';
+    '<div class="csr-btns"><button type="button" class="p" data-r="retry">重來</button><button type="button" data-r="replay">看自動演奏</button><button type="button" data-r="img">存成圖片</button><button type="button" data-r="exit">離開</button></div></div>';
   box.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-r]'); if (!b) return; const a = b.dataset.r; if (a === 'img') saveImg(E, R); else if (a === 'cal') { if (act.applyOffset) act.applyOffset(+b.dataset.v); b.disabled = true; b.textContent = '已套用'; } else { box.remove(); if (act[a]) act[a](); } });
   E.stage.appendChild(box); try { box.querySelector('[data-r="retry"]').focus({ preventScroll: true }); } catch (e) {}
   return box;
@@ -221,7 +223,7 @@ export function createGame(E) {
   const st = E.st, cv = E.cv;
   let team = null, plan = [], theo = null, sc = null, hp = HP0, failed = false, dts = [], offs = [], jlog = [], skBanner = null, resEl = null;
   const lat = { down: [], proc: [], paint: [] }, pendPaint = [];   // 量測：事件→處理、處理耗時、事件→畫面
-  let layer = null, uiEl = null, items = [], idx = 0, stats = null, t0 = 0, lastT = 0, finished = false, menu = null, res = null, lock = null, off = [];
+  let layer = null, uiEl = null, items = [], idx = 0, stats = null, t0 = 0, tS = 0, tB = Infinity, lastT = 0, finished = false, menu = null, res = null, lock = null, off = [];
   const ptrs = new Map();
   let jfx = null, tipUntil = 0;
   const HUDC = { k: '' }, cfx = { t: 0, ring: 0, breakT: 0, breakN: 0, st: 'n' };
@@ -246,16 +248,17 @@ export function createGame(E) {
     if (it.k === 'flick') return 'flick';
     return 'press';
   }
-  function build(from) {
-    const D = E.D; t0 = from;
+  /* from～to：要判的範圍（A-B 練習時＝A～B；平常 to 是無限大）。範圍外的音符一開始就標成已判：不畫、不判、不列入統計 */
+  function build(from, to = Infinity) {
+    const D = E.D; t0 = from; tB = to;
     for (const sl of D.slides) { sl._hd = null; sl._end = null; sl._rel = null; }
     items = buildItems(D);
-    for (const it of items) { it.done = it.t < from - 1e-6; it.m = modeOf(it); if (it.n) it.n.j = it.done; if (it.end && it.sl && it.n) it.sl._end = it; }
-    idx = 0; lastT = items.length ? items[items.length - 1].t : 0; finished = false;
+    for (const it of items) { it.done = it.t < from - 1e-6 || it.t > to + 1e-6; it.m = modeOf(it); if (it.n) it.n.j = it.done; if (it.end && it.sl && it.n) it.sl._end = it; }
+    idx = 0; lastT = Math.min(to, items.length ? items[items.length - 1].t : 0); finished = false;
     stats = { perfect: 0, great: 0, good: 0, bad: 0, miss: 0, combo: 0, max: 0, total: items.filter(i => !i.done).length, early: 0, late: 0 };
     team = teamOf(S()); plan = skillPlan(D, team, Math.random);
     for (const p of plan) if (p.t0 < from - 1e-6 && p.t1 > from) p.fired = true;   // 開始點落在技能區間內：加成本來就會算進去，紀錄也標成已發動（不補橫幅、不補回復），兩邊才一致
-    const th = theory(D, team, plan, st.level, from); theo = th; sc = scorer(D, team, plan, st.level, th.sumW);
+    const th = theory(D, team, plan, st.level, from, to); theo = th; sc = scorer(D, team, plan, st.level, th.sumW);
     hp = HP0; failed = false; dts = []; offs = []; jlog = []; skBanner = null; lat.down.length = lat.proc.length = lat.paint.length = 0; pendPaint.length = 0;
     jfx = null; ptrs.clear(); gone = [];
   }
@@ -504,6 +507,10 @@ export function createGame(E) {
       }
     }
   }
+  /* 長押終點提早放開的分級：放開的時間先讓一個 Perfect 窗再照終點的判定窗分 — Bad 窗與 Perfect 窗的差不比 Great 窗大（各檔寬鬆度都是），
+     所以窗內提早放開只會是 Perfect 或 Great，不會因為手指早離開幾十毫秒就 Good／Bad 斷 combo（放開本來就比按下不準）。
+     「寬鬆」「自訂」那兩檔的差剛好等於 Great 窗，浮點誤差可能讓最邊緣那一點掉到 Good，所以再夾在 Great 窗內 */
+  const relDt = dt => { const W = winOf('end', true), R = rate(); return Math.min(Math.max(dt + W[0] * R, -W[1] * R), 0); };
   function release(p, t) {
     const sl = p.hold;
     if (sl && sl._hd === p.id) {
@@ -511,7 +518,7 @@ export function createGame(E) {
       if (it && !it.done && t > -1e8) {
         const dt = t - it.t, k = kindOf(it);
         if (it.m === 'release') {
-          if (dt >= -maxEarly(k)) judge(it, Math.min(dt, 0), null, p);   // 終點要在它的時間放開：提早放開照長押終點的判定窗分級（以前 Good 窗內一律 Perfect，等於沒有時機）；晚放不扣
+          if (dt >= -maxEarly(k)) judge(it, relDt(dt), null, p);   // 終點的判定窗內放開：Perfect 或 Great（見 relDt）；晚放不扣
           else sl._rel = t;   // 太早放開：先記著，馬上按回去可以接上
         } else if (p.key && it.m === 'flick' && dt >= -maxEarly(k) && dt <= maxLate(k)) judge(it, dt, null, p);   // 鍵盤：按著長押的鍵在終點 Flick 的窗內放開＝撥（鍵盤沒有 moved）
       }
@@ -556,7 +563,7 @@ export function createGame(E) {
       }
       else if (it.m === 'release') {
         if (now >= it.t && it.sl && it.sl._hd != null) judge(it, 0, 'perfect');   // 按到終點還按著：Perfect（放開的寬限只給中繼點，終點照放開的時間）
-        else if (now > it.t + maxLate('end')) { const r = it.sl && it.sl._rel; judge(it, r != null ? Math.min(r - it.t, 0) : 1, r != null ? null : 'miss'); }
+        else if (now > it.t + maxLate('end')) { const r = it.sl && it.sl._rel, d = r != null ? r - it.t : -9; judge(it, relDt(d), d < -maxEarly('end') ? 'miss' : null); }   // 手指在終點窗內滑開、斷訊（tick 記下的放開時間）：跟放開一樣分級；比窗還早就沒按著＝Miss
       }
       else if (it.m === 'flick') {   // 按下後一直到判定窗結束都能撥，照撥的時間判
         let am = null; for (const q of ptrs.values()) if (q.flk === it) am = q;
@@ -567,8 +574,6 @@ export function createGame(E) {
     }
     while (idx < items.length && items[idx].done) idx++;
     for (const p of plan) if (!p.fired && now >= p.t0 && p.t0 >= t0 - 1e-6) { p.fired = true; skBanner = p; if (p.type === 'heal' && p.h) hp = Math.min(HP0 * 2, hp + p.h); }
-    /* A-B 練習：設定面板「A-B 循環」開著、A／B 點都設了，打到 B 點就跳回 A 點（含跳轉預備時間）再打一次，判定與統計從頭算；不倒數，音樂不停 */
-    if (S().loop && st.A != null && st.B > st.A + .2 && now >= st.B && !failed) { const a = Math.max(E.startTime(), st.A - S().preroll * R); build(a); E.seekTo(a); return; }
     if (!finished && idx >= items.length && now > lastT + .8) finish();
   }
 
@@ -652,7 +657,8 @@ export function createGame(E) {
     }
     /* 上方 HUD：位置與大小量自遊戲畫面（k＝畫面高 414 時的 1px，窄螢幕改照寬 16:9 算），圖形自己畫。
        字級下限：手機上 k 不到 1（直向只有 0.5），照比例縮的字只剩 3～8px：有資訊的（分數、準確率、LIFE 數字）至少 10 CSS px，
-       分數最多放大到不會撞到準確率；純標籤（RANK、SCORE、LIFE、刻度字母）小於 5px 就不畫，這一下加的分在窄畫面放不下也不畫。
+       分數最多放大到不會撞到準確率；窄到分數縮到 10 CSS px 以下（或縮到下限還是會撞：k 約 0.45 以下）時準確率改排到分數的下一行，技能列跟著往下讓；
+       每打一顆就變的字（分數、加分、準確率、LIFE 數字、技能倒數）用 E.txn（一個字一張快取圖），固定的標籤才用 E.tx，不然每個數值都新建一張快取畫布。純標籤（RANK、SCORE、LIFE、刻度字母）小於 5px 就不畫，這一下加的分在窄畫面放不下也不畫。
        左上：評級框、SCORE 條（C／B／A／S 刻度在理論分 45／60／75／90%）、8 位數分數、這一下加的分、準確率；右上：LIFE 條與數字（暫停鈕在最右，CSS 同比例） */
     const sa = G.sa || {}, now = st.now, k = Math.min(E.H(), W * .5625) / 414, L = sa.l || 0, T = sa.t || 0, R = W - (sa.r || 0), bg = 'rgba(128,134,178,.55)';
     const P = (x, y, w, h, col, r) => { E.rr(c, L + x * k, T + y * k, w * k, h * k, (r || h / 2) * k); c.fillStyle = col; c.fill(); }, fnt = (w, px, f, min) => c.font = w + ' ' + Math.round(Math.max(px * k, min || 0)) + 'px ' + (f || 'Archivo,system-ui,sans-serif'), big = px => px * k >= 5 * dpr, MONO = '"JetBrains Mono",ui-monospace,monospace', af = Math.max(9 * k, 10 * dpr);
@@ -664,21 +670,22 @@ export function createGame(E) {
     c.textAlign = 'center'; fnt(900, 40); c.fillStyle = RCOL[rk]; E.tx(c, rk, L + 36 * k, T + 37 * k); if (big(6)) { fnt(800, 6); c.fillStyle = 'rgba(255,255,255,.7)'; E.tx(c, 'RANK', L + 36 * k, T + 49 * k); }
     fnt(800, 7); RANKS.slice(0, 4).forEach(([f, r]) => { const x = L + (63 + 203 * f) * k; c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(x - .75 * k, T + 10 * k, 1.5 * k, 20 * k); c.beginPath(); c.arc(x, T + 7 * k, 5.5 * k, 0, 7); c.fillStyle = sf >= f ? RCOL[r] : '#3a4262'; c.fill(); if (big(7)) { c.fillStyle = sf >= f ? '#141a33' : '#fff'; E.tx(c, r, x, T + 9.5 * k); } });
     c.textAlign = 'left'; fnt(800, 8); c.fillStyle = '#fff'; if (big(8)) { E.tx(c, 'SCORE', L + 66 * k, T + 16.5 * k); E.tx(c, 'LIFE', R - 153 * k, T + 16.5 * k); }
-    fnt(800, 20, MONO, Math.min(14 * dpr, (205 * k - 4.4 * af) / 4.8)); E.tx(c, HUDC.st, L + 66 * k, T + 50 * k);
-    if (HUDC.dv > 0 && pn - HUDC.dt < 700 && k >= .9 * dpr) { fnt(800, 11); E.tx(c, '+' + Math.round(HUDC.dv), L + 175 * k, T + 51 * k); }
-    c.textAlign = 'right'; fnt(700, 9, MONO, 10 * dpr); c.fillStyle = 'rgba(255,255,255,.7)'; E.tx(c, acc().toFixed(2) + '%', L + 271 * k, T + 50 * k);
+    const fit = (205 * k - 4.4 * af) / 4.8, dy = fit < Math.max(20 * k, 10 * dpr) ? af * 1.2 : 0;   // fit：8 位數分數（寬 4.8 字級）跟「100.00%」（4.2 × af）排同一行時分數最大的字級；dy：排不下，準確率往下一行
+    fnt(800, 20, MONO, Math.min(14 * dpr, dy ? 205 * k / 4.8 : fit)); E.txn(c, HUDC.st, L + 66 * k, T + 50 * k);
+    if (HUDC.dv > 0 && pn - HUDC.dt < 700 && k >= .9 * dpr) { fnt(800, 11); E.txn(c, '+' + Math.round(HUDC.dv), L + 175 * k, T + 51 * k); }
+    c.textAlign = 'right'; fnt(700, 9, MONO, 10 * dpr); c.fillStyle = 'rgba(255,255,255,.7)'; E.txn(c, acc().toFixed(2) + '%', L + 271 * k, T + 50 * k + dy);
     const f = Math.min(1, hp / HP0), hc = f > .3 ? '#5be38b' : '#ff5a7a', Lx = R - L;   // 右上：用 R 換算（P 的 x 以左邊為準，所以減掉 L）
     P(Lx / k - 177, 15, 133, 21, bg); P(Lx / k - 157, 7, 32, 12, bg); P(Lx / k - 157, 22, 101, 6.5, 'rgba(0,0,0,.5)');
     if (f > 0) P(Lx / k - 157, 22, Math.max(6.5, 101 * f), 6.5, hc); if (hp > HP0) P(Lx / k - 157, 22, 101 * Math.min(1, (hp - HP0) / HP0), 6.5, '#9ff6ff');
     { const x = R - 164.5 * k, y = T + 25.5 * k, r = 5.5 * k; c.beginPath(); c.moveTo(x, y + r); c.bezierCurveTo(x - 1.7 * r, y - .2 * r, x - .8 * r, y - 1.4 * r, x, y - .5 * r); c.bezierCurveTo(x + .8 * r, y - 1.4 * r, x + 1.7 * r, y - .2 * r, x, y + r); c.fillStyle = hc; c.fill(); }
-    c.fillStyle = '#fff'; fnt(800, 13, 0, 10 * dpr); E.tx(c, Math.max(0, Math.round(hp)) + (S().noDie ? ' · 不死' : ''), R - 57 * k, T + 19 * k);
+    c.fillStyle = '#fff'; fnt(800, 13, 0, 10 * dpr); E.txn(c, Math.max(0, Math.round(hp)) + (S().noDie ? ' · 不死' : ''), R - 57 * k, T + 19 * k);
     const cur = sc.skillAt(now);
     if (cur && cur.fired && S().skillFx) {
-      const left = Math.max(0, cur.t1 - now), x0 = L + 16 * k, y0 = T + 54 * k + 18 * dpr;
+      const left = Math.max(0, cur.t1 - now), x0 = L + 16 * k, y0 = T + 54 * k + 18 * dpr + dy;
       c.textAlign = 'left'; c.font = '800 ' + Math.round(13 * dpr) + 'px system-ui,sans-serif'; c.fillStyle = '#7ff0ff';
       E.tx(c, 'SKILL ' + (cur.i + 1) + ' · ' + (cur.ci === 0 ? 'LEADER' : 'CARD ' + (cur.ci + 1)) + ' +' + cur.v + '%' + (cur.type === 'judge' ? ' · 判定強化' : cur.type === 'heal' ? ' · 回復' : ''), x0, y0);
       c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(x0, y0 + 6 * dpr, 150 * dpr, 4 * dpr); c.fillStyle = '#7ff0ff'; c.fillRect(x0, y0 + 6 * dpr, 150 * dpr * left / SKDUR, 4 * dpr);
-      c.font = '600 ' + Math.round(10 * dpr) + 'px "JetBrains Mono",monospace'; E.tx(c, left.toFixed(1) + 's', x0 + 156 * dpr, y0 + 11 * dpr);
+      c.font = '600 ' + Math.round(10 * dpr) + 'px "JetBrains Mono",monospace'; E.txn(c, left.toFixed(1) + 's', x0 + 156 * dpr, y0 + 11 * dpr);
       c.textAlign = 'center';
     }
   }
@@ -818,9 +825,10 @@ export function createGame(E) {
       '<div class="csg-menu" hidden></div>';
     layer.appendChild(ui); uiEl = ui;
     menu = ui.querySelector('.csg-menu');
-    /* 暫停選單直接調速度、延遲校正（不必離開遊玩、丟掉這一局去開設定面板）；樣式寫在這裡是因為只有這兩列用 */
-    const adj = (a, t) => '<div data-a="' + a + '" style="grid-column:1/-1;display:grid;grid-template-columns:1fr 46px 4.5em 46px;gap:8px;align-items:center;text-align:left;font:700 14px system-ui,sans-serif"><span>' + t + '</span><button type="button" data-d="-1" aria-label="' + t + ' −">−</button><b style="text-align:center"></b><button type="button" data-d="1" aria-label="' + t + ' +">+</button></div>';
-    const m = card('<b class="csg-t">暫停</b>' + (E.setSpeed ? adj('speed', '音符速度') : '') + adj('offset', '延遲校正') + '<small style="grid-column:1/-1;color:#9fb0d0;font:600 12px system-ui,sans-serif"></small><button type="button" class="p" data-g="resume">繼續</button><button type="button" data-g="retry">重來</button><button type="button" data-g="exit">離開</button>');
+    /* 暫停選單直接調速度、延遲校正（不必離開遊玩、丟掉這一局去開設定面板）；樣式在 templates/chartsim.html 的 .csg-adj／.csg-bias。
+       速度只影響畫面上音符落下的時間（引擎每格現算），判定照譜面時間，所以暫停中改了、繼續後不會對不上 */
+    const adj = (a, t) => '<div class="csg-adj" data-a="' + a + '"><span>' + t + '</span><button type="button" data-d="-1" aria-label="' + t + ' −">−</button><b></b><button type="button" data-d="1" aria-label="' + t + ' +">+</button></div>';
+    const m = card('<b class="csg-t">暫停</b>' + adj('speed', '音符速度') + adj('offset', '延遲校正') + '<small class="csg-bias"></small><button type="button" class="p" data-g="resume">繼續</button><button type="button" data-g="retry">重來</button><button type="button" data-g="exit">離開</button>');
     menu.appendChild(m);
     on(layer, 'click', e => {
       const d = e.target.closest && e.target.closest('[data-d]');
@@ -840,8 +848,11 @@ export function createGame(E) {
       setTimeout(() => { if (!document.hasFocus()) pause(); }, 150); });
     wake(); E.prewarm();   // 打擊音先解碼、節點先建好，第一下就不會慢
     E.dirtySize();
-    const from = (st.now <= E.startTime() + .05 || st.now >= E.endTime() - .5) ? E.startTime() : Math.max(E.startTime(), st.now - Math.max(1, S().preroll) * rate());
-    build(from); E.seekTo(from); tipUntil = performance.now() + 3500;
+    /* A-B 練習（設定的「A-B 循環」開著、A／B 都設了）：只判 A～B，譜面從 A 點前的預備時間開始跑；過了 B 點照平常結算（tick 的 lastT），不循環 */
+    const ab = E.loopAB(), s0 = E.startTime(), pre = Math.max(1, S().preroll) * rate();
+    const from = ab ? ab[0] : (st.now <= s0 + .05 || st.now >= E.endTime() - .5) ? s0 : Math.max(s0, st.now - pre);
+    tS = ab ? Math.max(s0, from - pre) : from;
+    build(from, ab ? ab[1] : Infinity); E.seekTo(tS); tipUntil = performance.now() + 3500;
     countdown(() => E.rawPlay());
   }
   function wake() {
@@ -871,11 +882,11 @@ export function createGame(E) {
     E.unlock();   // 在按「繼續」的手勢裡先解鎖音訊（iPhone／iPad），倒數完才 play() 也不會被擋
     if (S().resumeBack) {   // 繼續：倒回 1 小節前讓玩家準備（已判過的音符不會再判）
       const M = E.D.measures; let i = 0; while (i + 1 < M.length && M[i + 1].t <= st.now) i++;
-      const len = (M[i + 1] ? M[i + 1].t : M[i].t + 2) - M[i].t; E.seekTo(Math.max(t0, st.now - len));
+      const len = (M[i + 1] ? M[i + 1].t : M[i].t + 2) - M[i].t; E.seekTo(Math.max(tS, st.now - len));
     }
     countdown(() => E.rawPlay());
   }
-  function retry() { if (!layer) return; E.shell('game'); E.unlock(); menu.hidden = true; if (resEl) { resEl.remove(); resEl = null; } E.rawPause(); build(t0); E.seekTo(t0); tipUntil = performance.now() + 2000; countdown(() => E.rawPlay()); }
+  function retry() { if (!layer) return; E.shell('game'); E.unlock(); menu.hidden = true; if (resEl) { resEl.remove(); resEl = null; } E.rawPause(); build(t0, tB); E.seekTo(tS); tipUntil = performance.now() + 2000; countdown(() => E.rawPlay()); }
   function finish() {
     if (finished || !layer) return;
     finished = true; E.rawPause(); menu.hidden = true;
@@ -883,7 +894,7 @@ export function createGame(E) {
     const first = items.find(i => i.t >= t0 - 1e-6);
     const cal = calib();
     resEl = showResult(E, { auto: false, title: st.title || '', diff: diffLabel(E), score: sc.score, theo: theo.score, rank: rankOf(sc.score, theo.score), stats, acc: acc(), curve: sc.curve, theoCurve: theo.curve, plan,
-      dts, power: team.power, team, t0: first ? first.t : t0, t1: E.D.last, failed, cal }, { retry, exit, replay: () => { exit(); E.replay(); }, applyOffset: v => E.setOffset(v) });
+      dts, power: team.power, team, t0: first ? first.t : t0, t1: Math.min(tB, E.D.last), failed, cal }, { retry, exit, replay: () => { exit(); E.replay(); }, applyOffset: v => E.setOffset(v) });
   }
   /* 自動校準：本局所有按鍵的偏差（Perfect～Bad，加上窗外 ±300ms 內沒吃到的按鍵；正＝按得晚）取中位數 → 建議延遲校正 ＝ 目前值 ＋ 中位數。
      倍速不是 1 時不給建議：延遲校正是扣在譜面時間上的，量到的實際毫秒要乘倍速才對，而且在那個倍速對的值回到 1 倍又不對 */

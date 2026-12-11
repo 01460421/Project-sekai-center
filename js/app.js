@@ -8521,6 +8521,7 @@ class Component extends DCLogic {
     if (changed) this._layoutProbe(p);
     const pre = {};   // 換頁順手要改的狀態：以前各自 setState，轉場前會先把舊頁多畫一次；現在併進 show() 那一筆
     if (changed) { this._scrollPos = this._scrollPos || {}; this._scrollPos[this.state.page] = { y: document.getElementById('boot') ? 0 : (window.scrollY || 0), dbN: this.state.dbN }; }   // 返回鍵時還原捲動位置（開站那一次不讀 scrollY：會逼瀏覽器先把剛渲染的整頁排版一次）
+    if (changed) this._cardsBadAt = 0;   // 換頁算使用者自己要再試：loadCards 失敗後的 20 秒冷卻只擋 render 路徑的重複呼叫，不然剛失敗就換到別頁會整頁沒有卡片、也沒有重試鈕
     if (p === 'rank') this.loadCards();   // 榜線時序由 _histTick 依分頁決定要不要抓（WL 個榜、詳情才用得到）
     if (p === 'jpnow' || (p === 'home' && this.SRV === 'jp')) this.loadJpNow();
     if (p === 'borderdb') this.loadBorderDB();   // 卡片索引供 WL 五色檢查/建議編組(75KB,有重複載入保護)

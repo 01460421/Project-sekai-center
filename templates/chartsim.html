@@ -112,6 +112,13 @@ html.cs-gaming body>*:not(.csg-layer),html.cs-gaming body>*:not(.csg-layer) *{an
 .csg-a2hs{position:absolute;left:50%;top:calc(12px + var(--sat));transform:translateX(-50%);width:min(92vw,520px);padding:10px 14px;border-radius:12px;background:rgba(8,14,34,.88);color:#fff;font-size:13px;line-height:1.5;pointer-events:none}
 /* 遊玩模式：只留畫面、暫停鈕與選單；觸控、選字、長按選單、雙擊與捏合縮放、下拉重新整理全部擋掉 */
 .csg-game,.csg-game *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* 例外：結算卡與暫停卡在矮螢幕上要能上下捲。touch-action 不會繼承，上一行的 * 會把卡片裡每個字、每張圖都設成 none（從字上開始拖就捲不動），所以連子孫一起放行直向捲動；
+   卡片外的遮罩、譜面與暫停鈕維持 none。這條比下面按鈕的 touch-action:manipulation 優先，所以遊玩層裡的按鈕也只放行直向捲動（不給捏合縮放） */
+.csg-game .csr,.csg-game .csr *,.csg-game .csg-card,.csg-game .csg-card *{touch-action:pan-y}
+/* 暫停選單的速度／延遲校正列（js/csplay.js 的 adj）與偏差說明 */
+.csg-adj{grid-column:1/-1;display:grid;grid-template-columns:1fr 46px 4.5em 46px;gap:8px;align-items:center;text-align:left;font:700 14px system-ui,sans-serif}
+.csg-adj b{text-align:center}
+.csg-bias{grid-column:1/-1;color:#9fb0d0;font:600 12px system-ui,sans-serif}
 .csg-game .cs-bar,.csg-game .cs-big,.csg-game .cs-msg,.csg-game .cs-recdot{display:none!important}
 .csg-game .cs-cv{cursor:crosshair}
 .csg-layer{--q:min(100vh,56.25vw);--pz:max(32px,calc(var(--q)*.075))}
