@@ -9,6 +9,9 @@
      AI_DAILY_PER_USER       選用，每人每日解讀次數，預設 10
      AI_CHAT_DAILY_PER_USER  選用，每人每日對話次數，預設 40
      DEFER_MS                選用，功能超過這麼多毫秒還沒回應就先告訴 Discord「稍等」，預設 2200
+     PRESENCE_TEXT／PRESENCE_TYPE  選用，開機時的狀態文字與類型（數字，同 Workers 版）；state 檔裡存過的狀態優先
+
+   容器版沒有 HTTP 介面，網站管理台管不到它：封鎖名單與狀態都只在開機時從 state 檔讀一次。
 
    Discord 要求互動 3 秒內回應。功能（尤其是要等 Claude 的）跑太久時，這裡會自動先「延遲」，
    之後第一次 reply 就變成把佔位訊息改成結果，跟 Workers 版（src/worker.js）的行為一致。 */
@@ -22,6 +25,7 @@ import { FileStore } from './core/store-file.js';
 import { singleFlight } from './core/helpers.js';
 import { createAI } from './core/ai.js';
 import { toEnCommand, toEnSub, toEnOpt } from './core/i18n.js';
+import { toDiscord as toDiscordMsg, startupPresence, leaveThrottle } from './container-util.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 loadEnv(path.join(here, '..', '.env'));
@@ -43,14 +47,20 @@ const bot = await Bot.create({
 });
 console.log(`載入 ${bot.registry.size} 個功能${bot.ai ? `，AI 解讀已啟用（${bot.ai.model}）` : ''}`);
 
-/* ---- 訊息物件轉換：ephemeral → flags ---- */
-function toDiscord(msg) {
-  const out = { ...msg };
-  if (out.ephemeral) out.flags = MessageFlags.Ephemeral;
-  delete out.ephemeral;
-  if (out.content === undefined && !out.embeds && !out.components) out.content = '​';
-  return out;
+/* ---- 訊息物件轉換：ephemeral → flags、allowed_mentions → allowedMentions（實作在 container-util.js，可單獨測） ---- */
+const toDiscord = msg => toDiscordMsg(msg, MessageFlags.Ephemeral);
+
+/* ---- 封鎖名單：被封鎖的伺服器一律離開 ----
+   三個時機：開機 ready 時掃一遍、之後被加進封鎖的伺服器（GuildCreate）、被封鎖的伺服器又有人互動（core 的 onBlocked）。
+   同一伺服器 10 分鐘內只試一次，離開失敗（權限、網路）時不會每個互動都打一次 API。 */
+const mayLeave = leaveThrottle();
+async function leaveBlocked(guild, why) {
+  if (!guild || !bot.isBlocked(guild.id) || !mayLeave(guild.id)) return;
+  try { await guild.leave(); console.log(`[blocklist] 已離開被封鎖的伺服器 ${guild.id}（${why}）`); }
+  catch (e) { console.error(`[blocklist] 離開 ${guild.id} 失敗:`, e && e.message ? e.message : e); }
 }
+bot.onBlocked = gid => { leaveBlocked(client.guilds.cache.get(gid), 'interaction'); };
+client.on(Events.GuildCreate, guild => { leaveBlocked(guild, 'join'); });
 
 function userOf(u, member) {
   return { id: u.id, name: (member && member.displayName) || u.globalName || u.username, avatar: u.displayAvatarURL ? u.displayAvatarURL({ size: 128 }) : undefined, bot: !!u.bot };
@@ -184,6 +194,14 @@ client.on(Events.GuildMemberAdd, async member => {
 });
 
 client.once(Events.ClientReady, c => {
+  // 開機時套用存下來的狀態（網站設過的優先，否則環境變數）。容器版之後不會再改，要換狀態就重開容器
+  // 直接讀 data.global：store.global() 會把鍵標成要寫回，只是讀一下不該觸發存檔
+  try {
+    const p = startupPresence(store.data && store.data.global ? store.data.global.presence : null, process.env);
+    if (p) c.user.setPresence(p);
+  } catch (e) { console.error('[presence]', e); }
+  // 停機期間被封鎖、但還待著的伺服器：開機掃一遍，GuildCreate 只管之後新加入的
+  for (const g of c.guilds.cache.values()) leaveBlocked(g, 'startup');
   bot.guildCount = c.guilds.cache.size;
   console.log(`已登入 ${c.user.tag}，${bot.guildCount} 個伺服器`);
   // 上一輪 tick 還沒跑完（例如某個頻道送訊息卡住）就跳過這一輪：以前每 30 秒照打，兩輪疊在一起，抽獎開獎、提醒可能各做兩次

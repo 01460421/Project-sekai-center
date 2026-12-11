@@ -386,7 +386,7 @@ async function guildsRoute(req, env, user, bot) {
   // 菜根
   if (!caigenConfigured(env)) return fail(req, env, 503, 'bot_not_configured');
   if (carOwnerOn(env, user)) {
-    const r = carOut(await carReq(env, user, req, { method: 'GET', rest: '/owner/guilds', query: { limit: 200 } }));
+    const r = carOut(await carReq(env, user, req, { method: 'GET', rest: '/owner/guilds', query: { limit: 200 }, own: true }));
     if (!r.ok) return json(req, env, r.json, r.status);
     const d = r.json;
     const guilds = (Array.isArray(d.guilds) ? d.guilds : []).filter(g => g && validGid('caigen', String(g.gid))).map(g => {
@@ -419,7 +419,7 @@ async function guildRoute(req, env, user, bot, gid) {
   }
   if (!caigenConfigured(env)) return fail(req, env, 503, 'bot_not_configured');
   if (carOwnerOn(env, user)) {
-    const r = carOut(await carReq(env, user, req, { method: 'GET', rest: '/owner/guild', query: { gid } }));
+    const r = carOut(await carReq(env, user, req, { method: 'GET', rest: '/owner/guild', query: { gid }, own: true }));
     if (!r.ok) return json(req, env, r.json, r.status);
     const d = r.json, g = d.guild && typeof d.guild === 'object' ? d.guild : {};
     const guild = { gid, name: String(g.name || ''), kind: g.kind === 'qq' || gid.startsWith('qqg_') ? 'qq' : 'dc' };
@@ -524,7 +524,7 @@ async function actionRoute(req, env, user, bot, gid) {
   }
   let name = '';
   if (ownerApi) {
-    const r = carOut(await carReq(env, user, req, { method: 'GET', rest: '/owner/guild', query: { gid } }));
+    const r = carOut(await carReq(env, user, req, { method: 'GET', rest: '/owner/guild', query: { gid }, own: true }));
     if (!r.ok) return json(req, env, r.json, r.status);
     name = String((r.json.guild && r.json.guild.name) || '');
   } else {

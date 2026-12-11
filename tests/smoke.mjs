@@ -646,6 +646,55 @@ for (const mobile of [false, true]) {
     if (!after.some(n => n.startsWith('台服一車'))) return '取名後切換清單沒有新名字：' + after.join(' / ');
     if (!(await page.$('button:has-text("改群名")'))) return '取過名字後按鈕沒變成「改群名」';
   });
+  // 設定引導：以前只有程式沒有模板（按鈕與遮罩都不存在，state 卻偷偷被設起來）。按鈕要在、打開要有卡片、Esc 關掉後焦點回到按鈕
+  await run('設定引導開得起來', async page => {
+    await page.addInitScript(() => { try { localStorage.setItem('sekai-car-guide-hide', '1'); } catch (e) {} });
+    await page.goto(BASE + '?page=car&carmock=admin', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.waitForSelector('[data-car-guide="btn"]', { timeout: 30000 });
+    await page.click('[data-car-guide="btn"]');
+    await page.waitForSelector('#carGuideCard', { timeout: 10000 });
+    await page.click('#carGuideCard button.pri');
+    await page.waitForFunction(() => { const c = document.querySelector('#carGuideCard'); return c && c.dataset.step === '1' && c.dataset.pending === '0'; }, null, { timeout: 10000 });
+    const hole = await page.evaluate(() => { const b = document.querySelector('#carGuideCard').previousElementSibling.getBoundingClientRect(); return b.width * b.height; });
+    if (!(hole > 0)) return '第二步沒有框住分頁籤（找不到目標）';
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('#carGuideCard'), null, { timeout: 5000 });
+  });
+  // 座位彈窗：主要按鈕不能超出彈窗（以前下拉不肯縮，「排入」被切掉一半）；游標直接在名字欄；排完焦點回到那個座位
+  await run('座位彈窗排人', async page => {
+    await page.addInitScript(() => { try { localStorage.setItem('sekai-car-guide-hide', '1'); } catch (e) {} });
+    await page.goto(BASE + '?page=car&carmock=admin', { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.waitForSelector('.car-empty', { timeout: 30000 });
+    if (/點此/.test(await page.$eval('.car-empty', e => e.textContent))) return '空位的字太長，桌機會折成兩行';
+    await page.click('.car-empty');
+    await page.waitForSelector('.car-pop .car-mini.pri', { timeout: 10000 });
+    const over = await page.evaluate(() => document.querySelector('.car-pop .car-mini.pri').getBoundingClientRect().right - document.querySelector('.car-pop').getBoundingClientRect().right);
+    if (over > 0) return '「排入」超出彈窗 ' + Math.round(over) + 'px';
+    await page.waitForFunction(() => document.activeElement && document.activeElement.matches('.car-pop input.car-in'), null, { timeout: 5000 });
+    await page.keyboard.type('胖虎'); await page.keyboard.press('Enter');
+    await page.waitForFunction(() => !document.querySelector('.car-pop') && document.activeElement && document.activeElement.matches('.car-name') && /胖虎/.test(document.activeElement.textContent), null, { timeout: 10000 });
+  });
+  // 手機：設定的開關維持 46×28（以前被觸控 44px 規則撐成圓球）、座位上的標記不被撐成 44px 方塊
+  {
+    const mctx = await browser.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
+    await mctx.addInitScript(() => { try { localStorage.setItem('sekai-guide-hide', '1'); localStorage.setItem('sekai-car-guide-hide', '1'); } catch (e) {} });
+    const page = await mctx.newPage(); let why = '';
+    try {
+      await page.goto(BASE + '?page=car&carmock=admin&carTab=settings', { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await page.waitForSelector('[data-sec="settings"] button[aria-expanded]', { timeout: 30000 });
+      await page.evaluate(() => document.querySelectorAll('[data-sec="settings"] button[aria-expanded="false"]').forEach(b => b.click()));
+      await page.waitForSelector('button.ui-sw', { timeout: 10000 });
+      const sw = await page.$eval('button.ui-sw', e => { const b = e.getBoundingClientRect(); return Math.round(b.width) + 'x' + Math.round(b.height); });
+      if (sw !== '46x28') why = '開關被撐成 ' + sw;
+      await page.goto(BASE + '?page=car&carmock=admin', { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await page.waitForSelector('#carPg button.car-tag', { timeout: 30000 });
+      const tg = await page.$eval('#carPg button.car-tag', e => Math.round(e.getBoundingClientRect().height));
+      if (!why && tg > 30) why = '座位標記高 ' + tg + 'px';
+    } catch (e) { why = e.message.slice(0, 160); }
+    console.log((why ? 'FAIL' : 'ok  ') + ' car-auth 手機開關與標記大小' + (why ? ' — ' + why : ''));
+    if (why) fail++;
+    await mctx.close();
+  }
   await ctx.close();
 }
 await browser.close();
