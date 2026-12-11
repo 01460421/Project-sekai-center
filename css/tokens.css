@@ -48,8 +48,8 @@
 --brand-cyan-bright:#33cfe0;--sh-1:0 1px 2px rgba(20,29,51,.06);--sh-2:0 2px 6px rgba(20,29,51,.06), 0 12px 32px rgba(20,29,51,.10);--sh-3:0 8px 20px rgba(20,29,51,.10), 0 28px 70px rgba(20,29,51,.18);
 --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;
 --space-5:20px;--space-6:24px;--space-8:32px;--space-10:40px;
---space-12:48px;--space-16:64px;--r-xs:4px;--r-sm:8px;
---r-md:12px;--r-lg:16px;--r-pill:10px;--z-sticky:10;
+--space-12:48px;--space-16:64px;--r-xs:4px;--r-sm:6px;
+--r-md:8px;--r-lg:12px;--r-pill:8px;--z-sticky:10;
 --z-header:30;--z-dock:35;--z-float:40;--z-popover:50;
 --z-modal:60;--z-toast:70;--font-sans:'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;--font-display:'Archivo','Noto Sans TC','PingFang TC',system-ui,sans-serif;
 --font-mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;--font-rounded:'Huninn','M PLUS Rounded 1c','Noto Sans TC',sans-serif;--text-caption-11:500 11px/16px var(--font-sans);--text-label-12:600 12px/16px var(--font-sans);

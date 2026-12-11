@@ -78,7 +78,7 @@ button[data-v="virtual"][aria-pressed],button[data-v="sekai"][aria-pressed]{min-
 /* 語言切換四格在窄螢幕改 2×2 */
 @media (max-width:440px){.srv-seg4{grid-template-columns:repeat(2,1fr)!important}.srv-seg4>button{min-height:40px}}
 /* 角色按鈕：手機上說明不要整個藏起來，縮成第二行；選中加 ✓ */
-@media (max-width:640px){.roles .role{flex-direction:column;align-items:flex-start;gap:1px;border-radius:14px}.roles .role > span{display:block!important;font-size:11px;line-height:1.4}}
+@media (max-width:640px){.roles .role{flex-direction:column;align-items:flex-start;gap:1px;border-radius:10px}.roles .role > span{display:block!important;font-size:11px;line-height:1.4}}
 .role[aria-pressed="true"] b::before{content:"✓ ";color:var(--accent-solid)}
 /* 帳號頁「儲存密碼」不到 8 字時停用，要看得出來 */
 [data-k="pwNew"] ~ div > button:disabled{opacity:.45;cursor:not-allowed}
@@ -89,8 +89,8 @@ body{font-variant-emoji:text}
 /* 手機頁首：綁了玩家 ID 之後頭像鈕也擠進來，標題只剩一個字。窄螢幕收掉深淺色鈕（設定頁和「更多」裡都有）與伺服器鈕上的語言小標，間距縮一點 */
 @media (max-width:480px){.app-head{gap:8px!important}.app-head .hd-th,.app-head .srv-btn .srv-lang{display:none!important}}
 /* 設定頁對齊設計系統：分類跳轉改成跟分頁籤同款的分段控制（以前是一排大膠囊）；「你最常做的是」改成等寬卡片（手機兩欄、寬螢幕四欄） */
-.set-toc{display:flex!important;flex-wrap:nowrap!important;align-self:flex-start;width:max-content;max-width:100%;contain:none!important;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:none!important;mask-image:none!important;gap:4px!important;padding:4px!important;border:1px solid var(--border);border-radius:20px;background:color-mix(in oklab,var(--bg-soft) 90%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-.set-toc .mk-chip{min-height:44px!important;height:44px;padding:0 14px;border:0!important;border-radius:16px;background:transparent!important;color:var(--text-2)!important;font-size:13px!important;font-weight:700;box-shadow:none!important}
+.set-toc{display:flex!important;flex-wrap:nowrap!important;align-self:flex-start;width:max-content;max-width:100%;contain:none!important;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:none!important;mask-image:none!important;gap:4px!important;padding:4px!important;border:1px solid var(--border);border-radius:12px;background:color-mix(in oklab,var(--bg-soft) 90%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.set-toc .mk-chip{min-height:44px!important;height:44px;padding:0 14px;border:0!important;border-radius:12px;background:transparent!important;color:var(--text-2)!important;font-size:13px!important;font-weight:700;box-shadow:none!important}
 .set-toc .mk-chip:hover,.set-toc .mk-chip:focus-visible{background:var(--card)!important;color:var(--ink)!important}
 /* 捲到哪一段，那一顆就是選中（js/uxfix.js 標 aria-current）；選中樣式跟全站一樣：主色實心＋白字 */
 .set-toc .mk-chip[aria-current="true"]{background:var(--cta)!important;color:#fff!important}
@@ -184,7 +184,7 @@ details>summary:has(.chv){list-style:none}details>summary:has(.chv)::-webkit-det
 .hx-rm::after,.hx-go::after{content:"";position:absolute;inset:-5px -2px}
 .hx-rm:hover{background:rgba(16,21,42,.72)}
 .rk-settle{margin-bottom:10px;padding:9px 14px;border:1px solid color-mix(in oklab,var(--accent) 35%,var(--border));border-radius:var(--r-md);background:color-mix(in oklab,var(--accent) 9%,var(--card));color:var(--text);font-size:13px;font-weight:700;line-height:1.55}
-.hx-next{display:inline-block;margin-top:9px;padding:5px 12px;border-radius:var(--r-md,10px);background:rgba(16,21,42,.55);font-size:13px;font-weight:800;line-height:1.5;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.hx-next{display:inline-block;margin-top:9px;padding:5px 12px;border-radius:var(--r-md);background:rgba(16,21,42,.55);font-size:13px;font-weight:800;line-height:1.5;text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .hx-go{position:relative;display:inline-flex;align-items:center;min-height:36px;margin-top:8px;padding:0 14px;border:1px solid rgba(255,255,255,.4);border-radius:var(--r-pill);background:rgba(16,21,42,.45);color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 /* 彩蛋星：移出搜尋列（不再跟「自訂首頁」齒輪並排、像一顆停用的按鈕），改成主視覺右上角夜空裡的一顆星 */
 .se-hero .egg-star{position:absolute;z-index:2;top:2px;right:2px;width:44px;height:44px;color:#fff;opacity:.5;margin:0}
@@ -559,11 +559,11 @@ html.nb-home .hm-rank{display:none}
 .side-top>button>span:last-child:not(:first-of-type){display:none}
 .guide-dlg .skin-pick-wrap{margin-top:12px}
 /* 卡池：類型標籤點了跳的白話說明（js/app.js 的 _gTip）、卡池詳情底下的「這類池是什麼＋新手建議」 */
-.gtip-pop{position:fixed;z-index:120;padding:9px 12px;border:1px solid var(--border-2,var(--border));border-radius:var(--r-md,10px);background:var(--card);color:var(--ink);font-size:13px;line-height:1.6;box-shadow:var(--sh-lg);pointer-events:none}
+.gtip-pop{position:fixed;z-index:120;padding:9px 12px;border:1px solid var(--border-2,var(--border));border-radius:var(--r-md);background:var(--card);color:var(--ink);font-size:13px;line-height:1.6;box-shadow:var(--sh-lg);pointer-events:none}
 .gtip-pop[hidden]{display:none}
 .gtag,.gp-tags>span:first-child,button[data-gid]>span:first-child{cursor:help}
 .gtag{font:inherit;font-size:11px;font-weight:700;padding:2.5px 10px;border:0;border-radius:var(--r-pill);text-decoration:underline dotted;text-underline-offset:3px}
-.gi-tip{margin-top:10px;padding:9px 12px;border-radius:var(--r-md,10px);background:var(--card-2);color:var(--text-2);font-size:13px;line-height:1.7;white-space:pre-line}
+.gi-tip{margin-top:10px;padding:9px 12px;border-radius:var(--r-md);background:var(--card-2);color:var(--text-2);font-size:13px;line-height:1.7;white-space:pre-line}
 .mr-h{font-size:11px;font-weight:800;color:var(--text-3)}
 .sg-dg{display:grid;gap:8px;margin-bottom:13px}
 .sg-jp{font-size:12px;color:var(--text-2)}
@@ -694,7 +694,7 @@ html.nb-home .hm-rank{display:none}
   :root .app-head .page-sub{display:none}
   :root .db-search{position:static!important}
   :root .dock{bottom:0!important}
-  :root .dock-bar{border-radius:14px 14px 0 0!important;padding:2px 4px!important;box-shadow:0 -1px 0 var(--border)!important}
+  :root .dock-bar{border-radius:10px 14px 0 0!important;padding:2px 4px!important;box-shadow:0 -1px 0 var(--border)!important}
   :root .dock-bar::before{display:none}
   :root .dock-bar button{flex-direction:row!important;width:auto!important;min-width:44px;height:40px!important;padding:0 10px!important;gap:5px!important}
   :root .dock-bar button .ico{width:18px;height:18px}
@@ -774,12 +774,12 @@ a.bot-doc{display:block;text-decoration:none;color:inherit}a.bot-doc:hover{borde
 @media (min-width:561px){.bot-map{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(120px,1fr) auto;column-gap:12px}.bot-map-r{grid-column:1/-1;grid-template-columns:subgrid}}
 /* 教學大全：第一週新手的步驟示意（tools/tutorial_site.py 的 steps()、fire_chart()）與「看完了」 */
 .tut-a .tut-steps{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin:2px 0 14px;padding:0;counter-reset:ts}
-.tut-a .tut-steps li{position:relative;display:flex;flex-direction:column;gap:2px;margin:0;padding:10px 10px 10px 12px;border:1px solid var(--border);border-radius:var(--r-md,12px);background:var(--card-2);line-height:1.45;counter-increment:ts}
+.tut-a .tut-steps li{position:relative;display:flex;flex-direction:column;gap:2px;margin:0;padding:10px 10px 10px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);line-height:1.45;counter-increment:ts}
 .tut-a .tut-steps li::before{content:counter(ts);position:absolute;top:8px;right:10px;font:800 11px/1 var(--font-num,system-ui);color:var(--text-3)}
 .tut-a .tut-steps .tut-ic{width:24px;height:24px;color:var(--accent-deep,var(--accent));margin-bottom:4px}
 .tut-a .tut-steps strong{font-size:13px;color:var(--ink,var(--text))}
 .tut-a .tut-steps span{font-size:12px;color:var(--text-3)}
-.tut-a .tut-fire{margin:2px 0 14px;padding:10px 12px 8px;border:1px solid var(--border);border-radius:var(--r-md,12px);background:var(--card-2);color:var(--accent-deep,var(--accent))}
+.tut-a .tut-fire{margin:2px 0 14px;padding:10px 12px 8px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep,var(--accent))}
 .tut-a .tut-fire svg{display:block;width:100%;max-width:440px;height:auto;margin:0 auto}
 .tut-a .tut-fire text{font:700 9.5px var(--font-num,system-ui);fill:var(--text-2)}
 .tut-a .tut-fire text.k{fill:var(--text-3);font-weight:600}
@@ -1011,7 +1011,7 @@ details.mt-more .mt-more-in>.set-btn{min-height:44px;justify-content:flex-start}
   .u-a3:has(.mf-sheet) .db-search>.db-cnt{flex:1 1 100%}
   .mf-top>input[type="search"],.mf-top>span:first-child{min-width:min(190px,100% - 110px)!important}
   .mf-sheet,.mf-sheet.mf-c{display:none}
-  html.mf-open .mf-sheet{display:block;position:fixed;left:0;right:0;bottom:0;z-index:1001;max-height:min(82vh,680px);overflow-y:auto;overscroll-behavior:contain;margin:0;padding:0 16px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box;background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(10,14,28,.28);animation:mfUp .22s cubic-bezier(.2,.8,.3,1)}
+  html.mf-open .mf-sheet{display:block;position:fixed;left:0;right:0;bottom:0;z-index:1001;max-height:min(82vh,680px);overflow-y:auto;overscroll-behavior:contain;margin:0;padding:0 16px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box;background:var(--card);border-radius:12px 20px 0 0;box-shadow:0 -10px 40px rgba(10,14,28,.28);animation:mfUp .22s cubic-bezier(.2,.8,.3,1)}
   html.mf-open .mf-sheet.mf-c{display:flex;flex-wrap:wrap;gap:12px 8px;align-content:flex-start;align-items:center}
   html.mf-open .mf-c>:is(.chips-scroll,.sf-row,.sg-pre,.ol-note,.mf-hd){flex:1 1 100%}
   .mf-sheet .mf-hd{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:2;margin:0 -16px 12px;padding:14px 16px 10px;background:var(--card);border-bottom:1px solid var(--border)}
