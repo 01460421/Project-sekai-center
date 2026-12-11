@@ -151,6 +151,14 @@ const verOf = n => (String(n).match(/(\d+(?:\.\d+)?)/) || [0, 0])[1] * 1;
 export async function pickAudioModel(env, fetchImpl = fetch, force) {
   if (env.AI_ASR_MODEL) return env.AI_ASR_MODEL;
   if (!force && _audioModel.name && Date.now() - _audioModel.at < 6 * 3600e3) return _audioModel.name;
+  // 分段辨識會同時送好幾段：還沒挑好模型時，每一段各問一次 ListModels（同一份清單問 3～5 次）。正在問的就共用同一個結果
+  if (!force && _pickP) return _pickP;
+  const p = listAudioModel(env, fetchImpl);
+  if (!force) { _pickP = p; p.then(() => { if (_pickP === p) _pickP = null; }); }
+  return p;
+}
+let _pickP = null;
+async function listAudioModel(env, fetchImpl) {
   try {
     const r = await aiFetch(env, fetchImpl)('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', { headers: { 'x-goog-api-key': env.GEMINI_API_KEY }, signal: AbortSignal.timeout(20_000) });
     const d = await r.json();
