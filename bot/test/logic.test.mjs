@@ -473,6 +473,22 @@ test('live：HiSekai 直連失敗退到網站代理再退到 Haruki 備援；兩
   resetFetch();
 });
 
+test('live：同時多個請求只打一次；來源回 null 視為失敗改用備援；全部失敗可再試', async () => {
+  let n = 0, up = true;
+  useFetch(async url => {
+    n++;
+    if (!up) return new Response('', { status: 503 });
+    if (String(url).startsWith('https://api.hisekai.org')) return new Response('null', { status: 200 });
+    return new Response(JSON.stringify({ event: { id: 7, name: 'E' }, player_top_100_rankings: [{ rank: 1, score: 5 }] }), { status: 200 });
+  });
+  const [a, b] = await Promise.all([fetchLive('top100'), fetchLive('top100')]);
+  assert.equal(a, b); assert.equal(a.event.id, 7); assert.equal(n, 2, 'HiSekai 回 null → 代理；兩個呼叫共用同一次');
+  clearCache(); up = false; n = 0;
+  await assert.rejects(fetchLive('top100')); assert.equal(n, 3);
+  up = true; assert.equal((await fetchLive('top100')).event.id, 7, '失敗不會卡住，下一次重新抓');
+  resetFetch();
+});
+
 test('trend：最新一筆與一小時前那一筆的差', () => {
   const h = { tiers: [100, 1000], samples: [[1000, 10, 5], [2800, 20, 8], [4700, 35, 9]], top1: [[4700, 99]] };
   const t = trend(h, 1); assert.equal(t.lines[0].score, 35); assert.equal(t.lines[0].delta, 25); assert.equal(t.lines[1].delta, 4); assert.equal(t.top1, 99);
@@ -560,4 +576,66 @@ test('/card：自動完成、依 id 查、模糊查多張、技能敘述有數�
   // AI 的 run_command 也能用這些
   const rf = await runFeature(one.ctx, { name: 'card', sub: '', options: '{"name":"4"}' }); assert.match(rf.text, /技能/); assert.equal(rf.extra.embeds.length, 1);
   assert.deepEqual(bot.errors, []);
+});
+
+test('問答獎勵設成 0 就真的不發（不會退回預設獎勵）', async () => {
+  const bot = await makeBot(); bot.store.guild(GUILD).settings.quizReward = 0;
+  const r = await runCmd(bot, 'quiz', { options: { kind: 'trivia' } }); const sid = buttonsOf(r.last)[0].id.split(':')[2];
+  const ans = bot.sessions.get('quiz', sid).q.ans;
+  const ok = await press(bot, buttonsOf(r.last)[ans].id); assert.match(textOf(ok.last), /\+0 水晶/);
+  assert.equal(bot.store.user(GUILD, USERS.alice.id).crystals, 0); assert.deepEqual(bot.errors, []);
+});
+
+test('計數器：名稱含冒號照樣能按；名稱撞到 Object 內建屬性不會污染原型', async () => {
+  const bot = await makeBot();
+  const r = await runCmd(bot, 'counter', { options: { name: '協力:第一場' } }); const [plus, , , reset] = buttonsOf(r.last);
+  const a = await press(bot, plus.id); assert.match(textOf(a.last), /# 1/); assert.equal(bot.store.guild(GUILD).counters['協力:第一場'].v, 1);
+  const z = await press(bot, reset.id); assert.match(textOf(z.last), /# 0/);
+  for (const name of ['constructor', '__proto__']) {
+    const c = await runCmd(bot, 'counter', { options: { name, set: 7 } }); assert.match(textOf(c.last), /# 7/, name);
+    const p = await press(bot, buttonsOf(c.last)[0].id); assert.match(textOf(p.last), /# 8/, name);
+  }
+  assert.equal({}.v, undefined, 'Object.prototype 沒被寫入'); assert.equal(Object.v, undefined); assert.deepEqual(bot.errors, []);
+});
+
+test('提醒：送出途中新增的提醒不會被蓋掉；上一輪還在送時下一輪不重送', async () => {
+  const bot = await makeBot(); const list = bot.store.global('reminders', () => []);
+  await runCmd(bot, 'remind', { sub: 'set', options: { minutes: 1, text: '第一則' } });
+  let release; const gate = new Promise(res => { release = res; }); const sent = [];
+  bot._send = async (ch, msg) => { sent.push(msg.content); await gate; };
+  const later = Date.now() + 61e3; const t1 = bot.tick(later);
+  await new Promise(res => setImmediate(res));
+  list.push({ uid: USERS.bob.id, channelId: CHANNEL, at: later + 3600e3, text: '途中新增' });
+  await bot.tick(later); assert.equal(sent.length, 1, '同一則不重送');
+  release(); await t1;
+  assert.deepEqual(list.map(r => r.text), ['途中新增']); assert.deepEqual(bot.errors, []);
+});
+
+test('結婚天數用台灣日期算：台灣凌晨剛結婚不會顯示 -1 天', async () => {
+  const bot = await makeBot(); const u = bot.store.user(GUILD, USERS.alice.id);
+  u.marriedTo = USERS.bob.id; u.marriedAt = todayTW();
+  assert.match(textOf((await runCmd(bot, 'marry', { sub: 'status' })).last), /已經 0 天/);
+  u.marriedAt = todayTW(Date.now() - 3 * 86400e3);
+  assert.match(textOf((await runCmd(bot, 'marry', { sub: 'status' })).last), /已經 3 天/);
+});
+
+test('21 點：結算時押注不能超過當下餘額（同時開多局不會憑空生錢）', async () => {
+  const bot = await makeBot(); const u = bot.store.user(GUILD, USERS.alice.id); u.crystals = 100;
+  const games = []; for (let i = 0; i < 6; i++) games.push((await runCmd(bot, 'blackjack', { options: { bet: 100 } })).last);
+  u.crystals = 0;   // 開完局把錢花光（例如轉給別人）
+  for (const g of games) { const st = buttonsOf(g).find(b => b.id.includes(':stand:')); if (st) await press(bot, st.id, { message: g }); }
+  assert.equal(u.crystals, 0, '沒有本金就沒有輸贏'); assert.deepEqual(bot.errors, []);
+});
+
+test('接龍：起始詞只有空白時改用隨機詞，不會存進空字串', async () => {
+  const bot = await makeBot();
+  const r = await runCmd(bot, 'wordchain', { sub: 'start', options: { word: '   ' } }); assert.doesNotMatch(textOf(r.last), /undefined/);
+  assert.ok(bot.store.guild(GUILD).chains[CHANNEL].words[0].length > 0);
+});
+
+test('歡迎訊息：伺服器名稱裡的 $& 不會被當成取代樣式', async () => {
+  const bot = await makeBot();
+  await runCmd(bot, 'welcome', { sub: 'set', options: { channel: { id: CHANNEL }, text: '歡迎 {user} 來到 {server}' }, admin: true });
+  await bot.emit('memberJoin', { guildId: GUILD, guildName: 'A$&B', userId: USERS.bob.id });
+  assert.equal(bot.sent[bot.sent.length - 1].msg.content, `歡迎 <@${USERS.bob.id}> 來到 A$&B`);
 });

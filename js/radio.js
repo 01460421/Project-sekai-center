@@ -138,7 +138,9 @@ async function prep() {
   const c = djFor(nx), me = R.next = { id: nx.id, cid: c, url: '' }, path = voicePath(c, nx);
   for (const h of HOSTS) {
     try {
-      const r = await fetch(h + path, { referrerPolicy: 'no-referrer' });
+      // 加逾時：素材站卡住不回時這支會一直掛著，輪不到下一個鏡像，這首的串場就沒有語音
+      const r = await (A.fetchT ? A.fetchT(h + path, { referrerPolicy: 'no-referrer' }, 8000) : fetch(h + path, { referrerPolicy: 'no-referrer' }));
+      if (!R || R.next !== me) return;   // 等的時候已經換歌／換台：不必再抓
       if (!r.ok) continue;
       const b = await r.blob();
       if (R && R.next === me && b.size > 1000) me.url = URL.createObjectURL(b);

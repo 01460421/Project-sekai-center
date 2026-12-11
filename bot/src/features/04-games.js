@@ -205,6 +205,9 @@ function bjStart(ctx, bet, owner = ctx.user.id, name = ctx.user.name) {
 }
 function bjSettle(ctx, sid, s, natural = false) {
   ctx.bot.sessions.del('blackjack', sid);
+  // 押注開局時只檢查餘額、結算才扣款：同時開好幾局（或開局後把錢轉走）輸了扣到 0 為止、贏了卻照押注全額入帳，等於憑空生錢。
+  // 結算時把押注壓回當下付得起的金額，輸贏才對等。
+  s.bet = Math.min(s.bet, ctx.u(s.owner).crystals);
   while (handValue(s.dealer) < 17) s.dealer.push(s.deck.pop());
   const p = handValue(s.player), d = handValue(s.dealer);
   let result, delta;

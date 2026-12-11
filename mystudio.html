@@ -497,7 +497,7 @@ const drop = $('#drop');
 drop.addEventListener('drop', e => { const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) loadFile(f); });
 $('#file').onchange = e => { const f = e.target.files[0]; if (f) loadFile(f); e.target.value = ''; };
 document.addEventListener('paste', e => { if (!$('#m-pixel').classList.contains('on')) return; const it = [...(e.clipboardData.items || [])].find(i => i.type.startsWith('image/')); if (it) loadFile(it.getAsFile()); });
-function loadFile(f) { if (!f.type.startsWith('image/')) return toast('請放圖片檔'); const url = URL.createObjectURL(f); const im = new Image(); im.onload = () => { setAuto(true); setImage(im, f.name.replace(/\.[^.]+$/, '')); URL.revokeObjectURL(url); }; im.onerror = () => toast('讀不到這張圖'); im.src = url; }
+function loadFile(f) { if (!f || !f.type.startsWith('image/')) return toast('請放圖片檔'); const url = URL.createObjectURL(f); const im = new Image(); im.onload = () => { setAuto(true); setImage(im, f.name.replace(/\.[^.]+$/, '')); URL.revokeObjectURL(url); }; im.onerror = () => { URL.revokeObjectURL(url); toast('讀不到這張圖'); }; im.src = url; }   // 貼上的項目 getAsFile() 可能是 null（以前直接丟錯）；讀圖失敗時 object URL 也要釋放
 function fitZoom() { const cv = $('#m-pixel .cv'); const z = clamp(Math.floor((cv.clientWidth - 30) / P.w), 4, 40); P.zoom = z; $('#zoom').value = z; }
 function setImage(im, name) {
   P.img = im; P.name = name || '像素畫';
@@ -679,9 +679,11 @@ $('#copyMat').onclick = () => copy('【' + P.name + '】' + { b1: '彩色方塊 
 $('#copySteps').onclick = () => copy('【' + P.name + '】建築步驟（' + { row: '逐列', color: '逐色', center: '由中心' }[P.order] + '；座標從左上 (1,1) 起算）\n' + P.steps.map((s, i) => (i + 1) + '. 第 ' + (s.y + 1) + ' 列 x ' + (s.x0 + 1) + (s.n > 1 ? '–' + (s.x1 + 1) : '') + '：' + P.pal[s.pi][1].replace(/^彩色(方塊|瓷磚)\//, '') + (s.n > 1 ? ' ×' + s.n : '')).join('\n'));
 /* 分享：媒材＋尺寸＋每格色索引（RLE），hash 裡不帶圖片 */
 function encodePixel() { if (!P.grid) return ''; const out = [0, P.medium === 'b1' ? 0 : P.medium === 'b2' ? 1 : 2, P.w, P.h, P.tex ? 1 : 0]; let i = 0; while (i < P.grid.length) { const v = P.grid[i]; let n = 1; while (i + n < P.grid.length && P.grid[i + n] === v && n < 255) n++; out.push(v + 1, n); i += n; } const nm = new TextEncoder().encode(P.name.slice(0, 40)); return b64u.enc(Uint8Array.from([...out, 0, 0, ...nm])); }
-function decodePixel(s) { try { const u = b64u.dec(s); if (u[0] !== 0) return false; P.medium = ['b1', 'b2', 't2'][u[1]]; segSet('#medium', P.medium); P.w = u[2]; P.h = u[3]; P.tex = !!u[4]; $('#tex').checked = P.tex; $('#pw').value = P.w; $('#ph').value = P.h; buildPal(); const g = new Int16Array(P.w * P.h).fill(-1); let i = 5, k = 0; while (i + 1 < u.length && !(u[i] === 0 && u[i + 1] === 0)) { const v = u[i] - 1, n = u[i + 1]; for (let j = 0; j < n && k < g.length; j++) g[k++] = v; i += 2; } P.grid = g; P.name = new TextDecoder().decode(u.slice(i + 2)) || '分享的像素畫'; P.img = null; $('#px').hidden = false; $('#pxEmpty').hidden = true; fitZoom(); buildSteps(); drawPixel(); renderCounts(); return true; } catch (e) { return false; } }
+/* 分享連結與存檔的內容不可信：以前表頭不對（媒材代號、0 格寬）或色索引超出調色盤時，會先把 P 改掉一半才丟錯，之後每個按鈕都壞。
+   現在表頭不合就整個不收（P 不動），超出調色盤的色索引當空格 */
+function decodePixel(s) { try { const u = b64u.dec(s); if (u[0] !== 0 || !(u[1] <= 2) || !(u[2] >= 1) || !(u[3] >= 1)) return false; P.medium = ['b1', 'b2', 't2'][u[1]]; segSet('#medium', P.medium); P.w = u[2]; P.h = u[3]; P.tex = !!u[4]; $('#tex').checked = P.tex; $('#pw').value = P.w; $('#ph').value = P.h; buildPal(); const g = new Int16Array(P.w * P.h).fill(-1); let i = 5, k = 0; while (i + 1 < u.length && !(u[i] === 0 && u[i + 1] === 0)) { const v = u[i] - 1 < P.pal.length ? u[i] - 1 : -1, n = u[i + 1]; for (let j = 0; j < n && k < g.length; j++) g[k++] = v; i += 2; } P.grid = g; P.name = new TextDecoder().decode(u.slice(i + 2)) || '分享的像素畫'; P.img = null; $('#px').hidden = false; $('#pxEmpty').hidden = true; fitZoom(); buildSteps(); drawPixel(); renderCounts(); syncEmpty(); return true; } catch (e) { return false; } }
 $('#share').onclick = () => { const s = encodePixel(); if (!s) return toast('還沒有像素畫'); const url = location.origin + location.pathname + '#p=' + s; copy(url).then(() => toast('分享連結已複製（' + Math.round(url.length / 1024 * 10) / 10 + ' KB）')); };
-$('#save').onclick = () => { if (!P.grid) return toast('還沒有像素畫'); const name = prompt('作品名稱', P.name) ; if (name == null) return; P.name = name || P.name; saveWork({ type: 'pixel', name: P.name, data: encodePixel(), w: P.w, h: P.h }); toast('已儲存到「我的作品」'); };
+$('#save').onclick = () => { if (!P.grid) return toast('還沒有像素畫'); const name = prompt('作品名稱', P.name) ; if (name == null) return; P.name = name || P.name; if (saveWork({ type: 'pixel', name: P.name, data: encodePixel(), w: P.w, h: P.h })) toast('已儲存到「我的作品」'); };
 $('#toLayout').onclick = () => { if (!P.grid) return toast('還沒有像素畫'); const side = cellSide(), byKey = {}; P.pal.forEach(p => byKey[p[0]] = p); pushUndo(); const ox = Math.max(0, Math.floor((L.w - P.w * side) / 2)), oy = Math.max(0, Math.floor((L.d - P.h * side) / 2)); let n = 0; for (let j = 0; j < P.h; j++) for (let i = 0; i < P.w; i++) { const pi = P.grid[j * P.w + i]; if (pi < 0) continue; const fid = P.pal[pi][0]; if (ox + i * side + side > L.w || oy + j * side + side > L.d) continue; L.items.push({ id: ++L.seq, fid, x: ox + i * side, y: oy + j * side, rot: 0 }); n++; } L.dirty = true; renderItems(); drawLayout(); setMode('layout'); toast('放進 ' + n + ' 塊（場地放不下的部分略過）'); };
 
 /* ================= 內部設計（等距 3D、可堆疊、場地格數照遊戲資料） ================= */
@@ -819,10 +821,13 @@ $('#lProg').oninput = e => { L.play.on = false; $('#lPlay').textContent = '▶ �
 $('#lExp').onclick = () => { const was = L.sel; L.sel = null; drawLayout(); dl(lay, '豆森內部設計.png'); L.sel = was; drawLayout(); };
 function encodeLayout() { return b64u.enc(new TextEncoder().encode(JSON.stringify({ v: 2, k: L.key, s: L.site, w: L.w, d: L.d, h: L.h, i: L.items.map(it => [it.fid, it.x, it.y, it.rot, it.z]) }))); }
 function decodeLayout(s) { try { const o = JSON.parse(new TextDecoder().decode(b64u.dec(s))); if (o.v !== 1 && o.v !== 2) return false;
-  if (o.v === 2 && o.k && o.k !== 'custom' && SITES.some(x => x[0] + ':' + x[4] === o.k)) applySite(o.k, false); else { L.key = 'custom'; L.site = o.s === 'room' || o.s === 'home' ? o.s : 'any'; L.w = clamp(o.w, 4, 150); L.d = clamp(o.d, 4, 150); L.h = clamp(o.h || 15, 1, 30); $('#siteSel').value = 'custom'; ['lw', 'ld', 'lh'].forEach(k => $('#' + k).disabled = false); $('#lApply').hidden = false; $('#lw').value = L.w; $('#ld').value = L.d; $('#lh').value = L.h; }
-  L.items = o.i.filter(a => fxById[a[0]]).map(a => ({ id: ++L.seq, fid: a[0], x: a[1], y: a[2], rot: a[3] || 0, z: a[4] || 0 })); L.sel = null; buildCat(); fitLayoutZoom(); renderItems(); drawLayout(); return true; } catch (e) { return false; } }
+  if (o.v === 2 && o.k && o.k !== 'custom' && SITES.some(x => x[0] + ':' + x[4] === o.k)) applySite(o.k, false); else { L.key = 'custom'; L.site = o.s === 'room' || o.s === 'home' ? o.s : 'any'; L.w = clamp(Math.round(+o.w) || 36, 4, 150); L.d = clamp(Math.round(+o.d) || 36, 4, 150); L.h = clamp(Math.round(+o.h) || 15, 1, 30); $('#siteSel').value = 'custom'; ['lw', 'ld', 'lh'].forEach(k => $('#' + k).disabled = false); $('#lApply').hidden = false; $('#lw').value = L.w; $('#ld').value = L.d; $('#lh').value = L.h; }
+  /* 分享連結（#l=）與存檔裡的座標不可信：以前原樣放進 L.items，而清單是用 innerHTML 拼「(x+1,y+1)」，座標放字串就能插進標籤執行腳本。
+     一律轉成整數並夾在場地內，轉向只收 0～3 */
+  const gi = (v, hi) => clamp(Math.round(+v) || 0, 0, Math.max(0, hi));
+  L.items = (Array.isArray(o.i) ? o.i : []).filter(a => Array.isArray(a) && fxById[a[0]]).map(a => { const r = fxById[a[0]], rot = gi(a[3], 3), [w, d] = fxSize(r, rot); return { id: ++L.seq, fid: r[0], x: gi(a[1], L.w - w), y: gi(a[2], L.d - d), rot, z: gi(a[4], L.h - fxH(r)) }; }); L.sel = null; buildCat(); fitLayoutZoom(); renderItems(); drawLayout(); return true; } catch (e) { return false; } }
 $('#lShare').onclick = () => { if (!L.items.length) return toast('先放一些家具'); copy(location.origin + location.pathname + '#l=' + encodeLayout()); };
-$('#lSave').onclick = () => { if (!L.items.length) return toast('先放一些家具'); const name = prompt('作品名稱', '內部設計 ' + new Date().toLocaleDateString()); if (name == null) return; saveWork({ type: 'layout', name: name || '內部設計', data: encodeLayout(), n: L.items.length }); toast('已儲存到「我的作品」'); };
+$('#lSave').onclick = () => { if (!L.items.length) return toast('先放一些家具'); const name = prompt('作品名稱', '內部設計 ' + new Date().toLocaleDateString()); if (name == null) return; if (saveWork({ type: 'layout', name: name || '內部設計', data: encodeLayout(), n: L.items.length })) toast('已儲存到「我的作品」'); };
 /* 像素畫 → 內部設計：平放在地上，或立起來當牆面（列數變高度，超過場地高度的列略過） */
 function pixelToLayout(wall) {
   if (!P.grid) return toast('還沒有像素畫');
@@ -843,18 +848,21 @@ async function aiDesign(refine) {
   const body = { prompt, site: { key: L.key, name: ($('#siteSel').selectedOptions[0] || {}).textContent || L.key, kind: L.site, w: L.w, d: L.d, h: L.h }, cat: aiCatalogue(), lang: 'zh' };
   if (refine) body.current = L.items.map(it => [it.fid, it.x, it.y, it.rot, it.z]);
   $('#aiGo').disabled = true; $('#aiRefine').disabled = true; $('#aiMsg').textContent = '設計中…（約 20～60 秒）'; $('#aiOut').hidden = true;
+  // 以前沒有期限，伺服器沒回應時兩顆按鈕一直停用；回應不是預期的形狀時則顯示成「連不上伺服器」。現在 2 分鐘逾時（正常 20～60 秒），格式不對另外說
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 120000);
   try {
-    const r = await fetch(GAMES + '/api/mysekai/design', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await fetch(GAMES + '/api/mysekai/design', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ac.signal });
     let d = null; try { d = await r.json(); } catch (e) {}
     if (!r.ok) { const m = (d && d.message) || ('HTTP ' + r.status); $('#aiMsg').textContent = r.status === 401 ? '請先在主站登入（我的帳號），再回來生成' : r.status === 403 ? '帳號還沒核准，核准後就能用' : m; toast(r.status === 401 ? '請先登入主站' : m); return; }
-    aiLast = d; $('#aiOut').hidden = false; $('#aiTitle').textContent = d.title; $('#aiConcept').textContent = d.concept || ''; $('#aiTips').innerHTML = (d.tips || []).map(t => '<li>' + esc(t) + '</li>').join('');
+    if (!d || !Array.isArray(d.items)) { $('#aiMsg').textContent = '伺服器回應格式不對，請再試一次'; return; }
+    aiLast = d; $('#aiOut').hidden = false; $('#aiTitle').textContent = d.title || ''; $('#aiConcept').textContent = d.concept || ''; $('#aiTips').innerHTML = (Array.isArray(d.tips) ? d.tips : []).map(t => '<li>' + esc(t) + '</li>').join('');
     $('#aiN').textContent = d.items.length + ' 件' + (d.dropped && d.dropped.length ? '（' + d.dropped.length + ' 件目錄外或放不下的略過）' : '') + (d.quota && d.quota.ops_cap ? '・今日 AI 操作 ' + d.quota.ops_used + '／' + d.quota.ops_cap : '');
     $('#aiMsg').textContent = refine ? '已依指令調整，按「套用」替換現有擺設' : '設計好了，按「套用」放進畫布';
-  } catch (e) { $('#aiMsg').textContent = '連不上伺服器：' + (e.message || ''); }
-  finally { $('#aiGo').disabled = false; $('#aiRefine').disabled = !L.items.length; }
+  } catch (e) { $('#aiMsg').textContent = e.name === 'AbortError' ? '等了 2 分鐘沒有回應，請再試一次' : '連不上伺服器：' + (e.message || ''); }
+  finally { clearTimeout(tm); $('#aiGo').disabled = false; $('#aiRefine').disabled = !L.items.length; }
 }
 function aiApply(append) {
-  if (!aiLast) return; pushUndo(); if (!append) { L.items = []; L.sel = null; }
+  if (!aiLast || !Array.isArray(aiLast.items)) return; pushUndo(); if (!append) { L.items = []; L.sel = null; }
   let n = 0, miss = 0; const stackWas = L.stack; L.stack = true;
   aiLast.items.forEach(it => { const r = fxById[it.fid]; if (!r) { miss++; return; } const [w, d] = fxSize(r, it.rot); const placed = place(it.fid, clamp(it.x, 0, Math.max(0, L.w - w)), clamp(it.y, 0, Math.max(0, L.d - d)), it.rot); if (placed) n++; else miss++; });
   L.stack = stackWas; renderItems(); fitLayoutZoom(); drawLayout(); $('#aiRefine').disabled = !L.items.length;
@@ -894,14 +902,16 @@ $('#bdCake').onclick = () => { if (!bdChar) return toast('先選一位角色'); 
 
 /* ================= 我的作品 ================= */
 const KEY = 'sekai-mystudio-v1';
-const loadWorks = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
-function saveWork(w) { const list = loadWorks(); w.id = Date.now(); w.at = w.id; list.unshift(w); try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, 60))); } catch (e) { toast('儲存空間不足'); } }
+// 存檔內容不是陣列、或夾了不是物件的項目時當成沒有（以前整個「我的作品」分頁丟錯、也存不進新的）
+const loadWorks = () => { try { const l = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(l) ? l.filter(w => w && typeof w === 'object') : []; } catch (e) { return []; } };
+// 回傳有沒有存成功：以前寫入失敗先跳「儲存空間不足」，呼叫端接著又跳「已儲存」把它蓋掉
+function saveWork(w) { const list = loadWorks(); w.id = Date.now(); w.at = w.id; list.unshift(w); try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, 60))); return true; } catch (e) { toast('儲存空間不足'); return false; } }
 function renderWorks() {
   const list = loadWorks(), el = $('#works'); el.innerHTML = ''; $('#worksEmpty').hidden = !!list.length;
   list.forEach(w => { const d = document.createElement('div'); d.className = 'wk'; const c = document.createElement('canvas'); c.width = c.height = 160; d.appendChild(c);
-    const b = document.createElement('div'); b.className = 'b'; b.innerHTML = '<b>' + esc(w.name) + '</b><span class="dim">' + (w.type === 'pixel' ? '像素畫 ' + w.w + '×' + w.h : '內部設計 ' + w.n + ' 件') + '・' + new Date(w.at).toLocaleDateString() + '</span><div class="row" style="margin-top:6px"><button class="btn sm pri">開啟</button><button class="btn sm">刪除</button></div>'; d.appendChild(b);
-    b.querySelectorAll('button')[0].onclick = () => { if (w.type === 'pixel') { decodePixel(w.data); setMode('pixel'); } else { decodeLayout(w.data); setMode('layout'); } };
-    b.querySelectorAll('button')[1].onclick = () => { if (!confirm('刪除「' + w.name + '」？')) return; localStorage.setItem(KEY, JSON.stringify(loadWorks().filter(x => x.id !== w.id))); renderWorks(); };
+    const b = document.createElement('div'); b.className = 'b'; b.innerHTML = '<b>' + esc(w.name) + '</b><span class="dim">' + (w.type === 'pixel' ? '像素畫 ' + esc(w.w) + '×' + esc(w.h) : '內部設計 ' + esc(w.n) + ' 件') + '・' + new Date(w.at).toLocaleDateString() + '</span><div class="row" style="margin-top:6px"><button class="btn sm pri">開啟</button><button class="btn sm">刪除</button></div>'; d.appendChild(b);
+    b.querySelectorAll('button')[0].onclick = () => { const px = w.type === 'pixel'; if (!(px ? decodePixel(w.data) : decodeLayout(w.data))) return toast('這份作品的資料讀不出來'); setMode(px ? 'pixel' : 'layout'); };   // 以前讀不出來也照樣切分頁，看到的是上一份作品
+    b.querySelectorAll('button')[1].onclick = () => { if (!confirm('刪除「' + w.name + '」？')) return; try { localStorage.setItem(KEY, JSON.stringify(loadWorks().filter(x => x.id !== w.id))); } catch (e) { toast('刪除失敗'); } renderWorks(); };
     el.appendChild(d);
     // 縮圖：像素畫畫格子；內部設計畫色塊
     const x = c.getContext('2d');
@@ -913,9 +923,10 @@ function renderWorks() {
 /* ================= 啟動 ================= */
 buildPal(); buildChars(); buildSites(); applySite('1:1', false);
 const hash = new URLSearchParams(location.hash.slice(1));
-if (hash.get('p')) { if (decodePixel(hash.get('p'))) toast('已載入分享的像素畫'); }
-else if (hash.get('l')) { if (decodeLayout(hash.get('l'))) { setMode('layout'); toast('已載入分享的設計'); } }
-else if (hash.get('m')) setMode(hash.get('m'));
+// 分享連結讀不出來（複製時被截斷）以前什麼都不說，看起來像沒點到連結；#m= 填了不存在的分頁會把四個分頁全部藏起來
+if (hash.get('p')) toast(decodePixel(hash.get('p')) ? '已載入分享的像素畫' : '分享連結的資料讀不出來');
+else if (hash.get('l')) { if (decodeLayout(hash.get('l'))) { setMode('layout'); toast('已載入分享的設計'); } else toast('分享連結的資料讀不出來'); }
+else if (hash.get('m') && $$('.tab').some(t => t.dataset.m === hash.get('m'))) setMode(hash.get('m'));
 window.__mystudio = { P, L, recalc, textToImage, decodePixel, applySite, place, aiCatalogue, aiApply: d => { aiLast = d; aiApply(false); } };
 /* 內嵌在 app 裡：把內容高度回報給外層，iframe 跟著長 */
 if (document.documentElement.classList.contains('embed') && window.parent !== window) { const post = () => parent.postMessage({ sekaiCalcHeight: Math.ceil(document.body.getBoundingClientRect().height) }, '*'); new ResizeObserver(post).observe(document.body); setInterval(post, 1500); post(); document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href') || ''; if (/app\.html|^\.\/(mystudio|profile|plan)\.html/.test(h)) { e.preventDefault(); const m = /page=([a-z0-9_]+)/.exec(h); const pg = m ? m[1] : (/\/(mystudio|profile|plan)\.html/.exec(h) || [])[1]; try { parent.postMessage({ sekaiGoto: pg || 'home' }, '*'); } catch (err) { window.top.location.href = h; } } }); }

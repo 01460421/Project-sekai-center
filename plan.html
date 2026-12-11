@@ -166,12 +166,12 @@ S.months = Math.min(36, Math.max(1, Math.round(S.months) || 12));
 { const pk = {}; if (S.picks && typeof S.picks === 'object') for (const k of Object.keys(S.picks)) { const v = Number(S.picks[k]); if (/^\d+$/.test(k) && isFinite(v) && v > 0) pk[k] = Math.min(3000, Math.round(v)); } S.picks = pk; }
 S.pid = /^\d{1,24}$/.test(String(S.pid || '')) ? String(S.pid) : ''; if (!['main', 'all', 'picked', 'miss'].includes(S.filt)) S.filt = 'main'; S.own = null;
 if (q.get('id')) S.pid = q.get('id'); if (!S.pid) { try { S.pid = localStorage.getItem('sekai-profile-last') || localStorage.getItem('sekai-app-pid') || ''; } catch (e) {} }
-['free', 'paid', 'ticket', 'perDay', 'perEv', 'perMo', 'months'].forEach(k => { $('#' + k).value = S[k]; $('#' + k).oninput = () => { S[k] = +$('#' + k).value || 0; save(); render(); }; });
+['free', 'paid', 'ticket', 'perDay', 'perEv', 'perMo', 'months'].forEach(k => { $('#' + k).value = S[k]; $('#' + k).oninput = () => { S[k] = Math.max(0, +$('#' + k).value || 0); save(); render(); }; });   // 負數不收（min=0 擋不住手打），跟載入時的檢查一致，不然重新整理後數字會自己變
 $('#pid').value = S.pid;
 function save() { if (SHARED) return; try { localStorage.setItem(KEY, JSON.stringify({ free: S.free, paid: S.paid, ticket: S.ticket, perDay: S.perDay, perEv: S.perEv, perMo: S.perMo, months: S.months, picks: S.picks, pid: $('#pid').value.trim(), evTier: S.evTier, evOther: S.evOther })); } catch (e) {} }
 /* 依排名檔位推算每期活動收入：排名獎勵的水晶照最近一期活動的獎勵表（data/event-info.js 的 rw，選了才載），
    再加上自己填的「排名以外」（活動 P 累積獎勵、任務等，沒有資料就不猜）。選了檔位時「每期活動收入」改成算出來的值、不能手改 */
-let RW = null;
+let RW = null, rwP = null, rwErr = false;
 function tierRows() {
   if (!RW) return [];
   const out = []; let last = -1;
@@ -183,20 +183,22 @@ function tierApply() {
   $('#evOtherF').hidden = !on; $('#perEv').readOnly = on;
   if (on && t) { S.perEv = t[2] + S.evOther; $('#perEv').value = S.perEv; }
   const nt = $('#evTierN'); nt.hidden = !on;
-  if (on) nt.textContent = t ? '每期活動收入 = 排名獎勵水晶 ' + n(t[2]) + ' 顆（第 ' + RW.ev + ' 期的獎勵表，第 ' + n(t[0]) + '～' + n(t[1]) + ' 名）＋ 排名以外 ' + n(S.evOther) + ' 顆。活動 P 累積獎勵與任務送的水晶沒有資料，請自己填在「排名以外」。' : '讀取排名獎勵表…';
+  if (on) nt.textContent = t ? '每期活動收入 = 排名獎勵水晶 ' + n(t[2]) + ' 顆（第 ' + RW.ev + ' 期的獎勵表，第 ' + n(t[0]) + '～' + n(t[1]) + ' 名）＋ 排名以外 ' + n(S.evOther) + ' 顆。活動 P 累積獎勵與任務送的水晶沒有資料，請自己填在「排名以外」。' : rwErr ? '排名獎勵表載入失敗，請再點一次選單重試。' : '讀取排名獎勵表…';
 }
-async function tierLoad() {
-  if (RW) return;
+/* 選單的 pointerdown 和 focus 會連續各叫一次：以前兩次都通過「還沒載」的檢查，選項被加兩輪。進行中的那次共用（rwP）；
+   失敗時清掉 rwP 讓下次再試，並記下 rwErr，說明文字才不會永遠停在「讀取排名獎勵表…」 */
+function tierLoad() { if (RW) return Promise.resolve(); return rwP || (rwP = tierLoad1().finally(() => { rwP = null; })); }
+async function tierLoad1() {
   try {
     const m = await import('./data/event-info.js?v=7a440b360e'), E = m.EVENT_INFO, now = Date.now();
     const ev = E.ev.filter(e => e[5] < now && E.rw[e[14]]).pop(); if (!ev) throw new Error('no');
-    RW = E.rw[ev[14]].map(t => [t[0], t[1], t[2].map(i => E.it[i]).filter(x => x[0] === 'jewel').reduce((a, x) => a + x[2], 0)]); RW.ev = ev[0];
+    const rw = E.rw[ev[14]].map(t => [t[0], t[1], t[2].map(i => E.it[i]).filter(x => x[0] === 'jewel').reduce((a, x) => a + x[2], 0)]); rw.ev = ev[0]; RW = rw; rwErr = false;
     const sel = $('#evTier');
     tierRows().forEach(t => { const o = document.createElement('option'); o.value = t[1]; o.textContent = (t[0] === t[1] ? '第 ' + n(t[0]) + ' 名' : n(t[0]) + '～' + n(t[1]) + ' 名') + '（' + n(t[2]) + ' 顆）'; sel.appendChild(o); });
     const o = document.createElement('option'); o.value = RW[RW.length - 1][1] + 1; o.textContent = n(RW[RW.length - 1][1]) + ' 名以外（0 顆）'; sel.appendChild(o);
     RW.push([RW[RW.length - 1][1] + 1, 1e9, 0]);
     if (S.evTier) sel.value = [...sel.options].map(x => +x.value).filter(v => v >= S.evTier).sort((a, b) => a - b)[0] || '';
-  } catch (e) { toast('排名獎勵表載入失敗'); }
+  } catch (e) { rwErr = true; toast('排名獎勵表載入失敗'); }
   tierApply(); render();
 }
 $('#evOther').value = S.evOther || 0;
@@ -222,10 +224,16 @@ $('#shareImg').onclick = () => { if (!SR) return; import('./js/share-result.js?v
 $('#loadOwn').onclick = async () => {
   const id = ($('#pid').value.match(/\d{6,20}/g) || []).pop(); if (!id) return toast('請填玩家 ID');
   $('#ownT').textContent = '讀取 Haruki 公開 suite…'; $('#loadOwn').disabled = true;
-  try { const r = await fetch(GAMES + '/haruki/public/tw/suite/' + id); if (!r.ok) throw new Error(r.status === 404 ? '沒有公開 suite（要在 Haruki 工具箱上傳並開公開 API）' : 'HTTP ' + r.status);
-    const t = await r.text(); const p = JSON.parse(t.replace(/("(?:[^"\\]|\\.)*")\s*:\s*(\d{16,})(?=\s*[,}\]])/g, '$1:"$2"')); const u = p && p.updatedData !== undefined ? p.updatedData : p;
-    S.own = new Set((u.userCards || []).map(c => +c.cardId)); S.pid = id; save(); ownPut(S.own); $('#ownT').textContent = '持卡 ' + S.own.size + ' 張（已同步到收集率）'; render(); }
-  catch (e) { $('#ownT').textContent = '讀不到：' + e.message; }
+  /* 以前沒有期限（對方卡住時按鈕一直停用）、回應不是 JSON 時顯示「Unexpected token」；
+     更糟的是回應裡沒有 userCards 也當成功，把收集率共用的持卡紀錄寫成空的。現在 90 秒逾時（整份約 8 MB），沒有持卡清單就當失敗、不動原本的紀錄 */
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 90000);
+  try { const r = await fetch(GAMES + '/haruki/public/tw/suite/' + id, { signal: ac.signal }); if (!r.ok) throw new Error(r.status === 404 ? '沒有公開 suite（要在 Haruki 工具箱上傳並開公開 API）' : 'HTTP ' + r.status);
+    const t = await r.text(); let p = null; try { p = JSON.parse(t.replace(/("(?:[^"\\]|\\.)*")\s*:\s*(\d{16,})(?=\s*[,}\]])/g, '$1:"$2"')); } catch (e) {} const u = p && p.updatedData !== undefined ? p.updatedData : p;
+    const own = new Set((u && Array.isArray(u.userCards) ? u.userCards : []).map(c => c && +c.cardId).filter(i => i > 0 && i < 1e5 && i % 1 === 0));
+    if (!own.size) throw new Error('回應裡沒有持卡清單');
+    S.own = own; S.pid = id; save(); ownPut(S.own); $('#ownT').textContent = '持卡 ' + S.own.size + ' 張（已同步到收集率）'; render(); }
+  catch (e) { $('#ownT').textContent = '讀不到：' + (e.name === 'AbortError' ? '連線逾時，請再按一次' : e.name === 'TypeError' ? '連不上伺服器' : e.message); }
+  clearTimeout(tm);
   $('#loadOwn').disabled = false;
 };
 /* 持卡跟收集率、卡片圖鑑共用同一份 localStorage（sekai-cards-own：卡片 id 的 bitmap → base64，格式同 js/app.js 的 ownCode）。
@@ -274,7 +282,8 @@ function render() {
       '<div class="pl"><div class="row"><label class="f" style="flex-direction:row;align-items:center;gap:6px">想抽<input type="number" min="0" max="1000" value="' + r.pulls + '" data-g="' + r.id + '" class="pulls" aria-label="計畫抽數"> 抽</label>' + qsel + '</div><div class="row qbtn">' + quick + '<button class="btn sm" data-g="' + r.id + '" data-v="0">不抽</button></div>' + proj + '</div></div>';
   }).join('') + (rest > 0 ? '<div class="row" style="justify-content:center;padding:10px 0"><button class="btn" id="moreG">再顯示 ' + Math.min(30, rest) + ' 池（還有 ' + rest + ' 池）</button></div>' : '') || '<div class="empty">這個篩選沒有卡池。</div>';
   if ($('#moreG')) $('#moreG').onclick = () => { S.lim = lim + 30; render(); };
-  $$('#list .pulls').forEach(i => i.onchange = () => { const v = Math.max(0, +i.value || 0); if (v) S.picks[i.dataset.g] = v; else delete S.picks[i.dataset.g]; save(); render(); });
+  $$('#list .pulls').forEach(i => i.onchange = () => { const v = Math.min(3000, Math.max(0, Math.round(+i.value || 0)));   // 跟載入時的檢查同一個範圍（整數、最多 3000）
+    if (v) S.picks[i.dataset.g] = v; else delete S.picks[i.dataset.g]; save(); render(); });
   $$('#list .qsel').forEach(q => q.onchange = () => { if (q.value === '') return; const v = +q.value; if (v) S.picks[q.dataset.g] = v; else delete S.picks[q.dataset.g]; save(); render(); });
   $$('#list .btn[data-v]').forEach(b => b.onclick = () => { const v = +b.dataset.v; if (v) S.picks[b.dataset.g] = v; else delete S.picks[b.dataset.g]; save(); render(); });
 }

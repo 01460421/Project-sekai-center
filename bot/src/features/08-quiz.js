@@ -30,11 +30,13 @@ async function quizAnswer(ctx, feature, reward = 15) {
   if (s.owner && !ctx.isOwner(s.owner)) return ctx.reply({ content: `這是別人的題目，想玩請用 /${feature}。`, ephemeral: true });
   if (!s.owner && s.tried.has(ctx.user.id)) return ctx.reply({ content: '你已經答過這題了。', ephemeral: true });
   const right = +kS === s.q.ans; const u = ctx.u();
-  if (right) { u.quiz.right++; u.quiz.pts += reward; award(ctx, ctx.settings.quizReward || reward); quest(ctx, 'quiz'); ctx.bot.sessions.del(feature, sid); }
+  // 管理員把問答獎勵設成 0 時，|| 會把 0 當成沒設定而照發預設獎勵；改用 ?? 才真的是 0
+  const prize = ctx.settings.quizReward ?? reward;
+  if (right) { u.quiz.right++; u.quiz.pts += reward; award(ctx, prize); quest(ctx, 'quiz'); ctx.bot.sessions.del(feature, sid); }
   else { u.quiz.wrong++; if (s.owner) ctx.bot.sessions.del(feature, sid); else s.tried.add(ctx.user.id); }
   const fresh = checkAchievements(ctx);
   if (!right && !s.owner) return ctx.reply({ content: `❌ 不對喔。`, ephemeral: true });
-  const e = embed({ title: right ? '✅ 答對了！' : '❌ 答錯了', color: right ? COLORS.green : COLORS.red, description: `**${s.q.q}**\n正解：${LETTER_EMOJI[s.q.ans]} ${s.q.opts[s.q.ans]}\n${right ? `${mention(ctx.user.id)} +${ctx.settings.quizReward || reward} ${ctx.currency}` : `你選了 ${LETTER_EMOJI[+kS]}`}${achievementLine(fresh)}` });
+  const e = embed({ title: right ? '✅ 答對了！' : '❌ 答錯了', color: right ? COLORS.green : COLORS.red, description: `**${s.q.q}**\n正解：${LETTER_EMOJI[s.q.ans]} ${s.q.opts[s.q.ans]}\n${right ? `${mention(ctx.user.id)} +${prize} ${ctx.currency}` : `你選了 ${LETTER_EMOJI[+kS]}`}${achievementLine(fresh)}` });
   await ctx.update({ embeds: [e], components: [row(button({ id: cid(feature, 'next', s.owner || '-', s.kind || '-'), label: '下一題', style: Style.secondary }))] });
 }
 
@@ -177,15 +179,15 @@ function calendarMsg() {
   return { embeds: [embed({ title: '📅 活動與卡池', color: COLORS.green, description: fields.length ? '想看榜線用 /event border、前百 /event top、歷史榜線 /event history。' : '資料範圍內沒有活動或卡池。', fields, footer: '時間依 Discord 時區顯示・資料來源 SEKAI 資源中心' })] };
 }
 async function borderMsg() {
-  const live = await fetchLive('border');
+  // 榜線、前百、快照索引三個來源互不相依，一起發：以前一個接一個等，來源全掛時要等到三輪逾時（每輪最多 24 秒）才看得到錯誤訊息。
+  // 前百與索引只是加值資料，抓不到就當沒有，不能拖垮榜線本身。
+  const [live, top, idx] = await Promise.all([fetchLive('border'), fetchLive('top100').catch(() => null), fetchHistoryIndex().catch(() => null)]);
   // 榜線端點的 T100 會凍住好幾個小時；顯示的 T100 改對齊前百端點的第 100 名（與網站、trend() 同一套做法）。前百抓不到就照原值。
   let rows = live.rows;
-  try {
-    const r100 = (await fetchLive('top100')).rows.find(r => r.rank === 100);
-    if (r100 && r100.score) rows = rows.map(r => r.rank === 100 ? { ...r, score: r100.score } : r);
-  } catch {}
+  const r100 = top && top.rows.find(r => r.rank === 100);
+  if (r100 && r100.score) rows = rows.map(r => r.rank === 100 ? { ...r, score: r100.score } : r);
   let tr = null;
-  try { const idx = await fetchHistoryIndex(); if (live.event.id && Array.isArray(idx) && idx.includes(live.event.id)) tr = trend(await fetchHistory(live.event.id), 1); } catch {}
+  try { if (live.event.id && Array.isArray(idx) && idx.includes(live.event.id)) tr = trend(await fetchHistory(live.event.id), 1); } catch {}
   const delta = new Map(((tr && tr.lines) || []).map(l => [l.tier, l.delta]));
   const main = rows.map(r => `T${num(r.rank)}　**${num(r.score)}**${deltaStr(delta.get(r.rank))}`).join('\n');
   const fields = live.wl.map(c => ({ name: chapterName(c), value: c.rows.map(r => `T${num(r.rank)}　${num(r.score)}`).join('\n') || '—', inline: true }));
@@ -231,15 +233,15 @@ async function jpMsg() {
     footer: '完整內容：網站「日服現況」頁' })] };
 }
 async function historyMsg(eventId) {
-  const db = await fetchBordersDb(); const list = db.borders || [];
+  const db = await fetchBordersDb(); const list = Array.isArray(db.borders) ? db.borders : [];
   const target = eventId ? list.find(b => b.id === eventId) : list[list.length - 1];
   if (!target) return { content: eventId ? `歷史榜線紀錄裡沒有第 ${eventId} 期（目前有第 ${list[0] ? list[0].id : '?'}～${list.length ? list[list.length - 1].id : '?'} 期）。` : '目前沒有歷史榜線資料。', ephemeral: true };
   const meta = (db.events || []).find(e => e.id === target.id) || {};
   const tiers = db.tiers || [];
-  const pick = [1, 10, 50, 100, 500, 1000, 2000, 5000].map(t => { const i = tiers.indexOf(t); const v = i >= 0 ? target.t[i] : null; return v != null ? `T${num(t)}　**${num(v)}**` : null; }).filter(Boolean);
+  const pick = [1, 10, 50, 100, 500, 1000, 2000, 5000].map(t => { const i = tiers.indexOf(t); const v = i >= 0 ? (target.t || [])[i] : null; return v != null ? `T${num(t)}　**${num(v)}**` : null; }).filter(Boolean);
   const wl = (db.wl || []).filter(w => String(w.id).split('.')[0] === String(target.id));
   const wt = db.wlTiers || [];
-  const fields = wl.map(w => ({ name: `${w.name}${w.round ? `・${w.round}` : ''}${w.bonus ? `・加成 ${w.bonus}` : ''}`, value: [1, 100, 1000, 5000].map(t => { const i = wt.indexOf(t); const v = i >= 0 ? w.t[i] : null; return v != null ? `T${num(t)}　${num(v)}` : null; }).filter(Boolean).join('\n') || '—', inline: true }));
+  const fields = wl.map(w => ({ name: `${w.name}${w.round ? `・${w.round}` : ''}${w.bonus ? `・加成 ${w.bonus}` : ''}`, value: [1, 100, 1000, 5000].map(t => { const i = wt.indexOf(t); const v = i >= 0 ? (w.t || [])[i] : null; return v != null ? `T${num(t)}　${num(v)}` : null; }).filter(Boolean).join('\n') || '—', inline: true }));
   return { embeds: [embed({ title: `📚 歷史榜線・第 ${target.id} 期 ${target.name}`, color: COLORS.purple, description: `${meta.start || ''}～${meta.end || ''}・${target.days} 天・${target.type}${meta.attr ? `・${meta.attr}` : ''}・${target.chara}（${target.unit}）\n\n${pick.join('\n') || '（沒有段位資料）'}`, fields, footer: `${db.source || ''}・用 /event history event:期數 看其他期` })] };
 }
 const event = {

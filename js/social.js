@@ -60,7 +60,8 @@ export function socialMembers() {
       hook(new Set(keys));
       if (!this._syncVis) {
         this._syncVis = 1;
-        document.addEventListener('visibilitychange', () => { if (!document.hidden && this.syncAuto() && Date.now() - (this._syncAt || 0) > 60e3) this.syncNow().catch(() => {}); });
+        // 登出後不再同步（同 syncSoon 的條件）：以前登出後每次切回分頁都打一次、拿 401，卡片顯示「上次同步失敗」
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && this.syncAuto() && this.state.me && this.state.me.status === 'approved' && Date.now() - (this._syncAt || 0) > 60e3) this.syncNow().catch(() => {}); });
       }
       if (this.syncAuto()) return this.syncNow().catch(() => {});
       return this.pullCloud();   // 關掉自動同步：維持舊行為（只補本機沒有的）
@@ -75,7 +76,8 @@ export function socialMembers() {
       this._syncBusy = 1; this.setState({ syBusy: true });
       try {
         const keys = this.syncKeys(), meta = lsJson(META, {}) || {}, t = nowS();
-        const R = await this.api('/api/prefs/sync');
+        // 逾時 30 秒：api() 預設保底 240 秒，連線卡住時「同步中…」會鎖四分鐘，手動同步也按不動
+        const R = await this.api('/api/prefs/sync', { timeout: 30000 });
         const rp = (R && R.prefs) || {}, ra = (R && R.at) || {};
         const set = {}, at = {}, applied = [], bak = {}, pend = {};
         const apply = (k, rv, rt) => {
@@ -98,11 +100,11 @@ export function socialMembers() {
         }
         let wrote = [];
         if (Object.keys(set).length) {
-          const W = await this.api('/api/prefs/sync', { method: 'POST', body: { set, at } });
-          wrote = (W && W.wrote) || [];
+          const W = await this.api('/api/prefs/sync', { method: 'POST', body: { set, at }, timeout: 30000 });
+          wrote = (W && Array.isArray(W.wrote) && W.wrote) || [];
           wrote.forEach(k => { meta[k] = { h: pend[k], t: Math.min(at[k], t) }; });
           /* 沒寫進去的：雲端剛好有更新的一份（另一台同時送了），換成雲端的 */
-          Object.keys(set).filter(k => wrote.indexOf(k) < 0).forEach(k => { if (W && W.prefs && k in W.prefs) apply(k, W.prefs[k], Number(W.at[k]) || t); });
+          Object.keys(set).filter(k => wrote.indexOf(k) < 0).forEach(k => { if (W && W.prefs && k in W.prefs) apply(k, W.prefs[k], Number((W.at || {})[k]) || t); });
         }
         keys.forEach(k => { if (STAMP[k] && meta[k] && meta[k].t >= STAMP[k]) delete STAMP[k]; });
         try { localStorage.setItem(META, JSON.stringify(meta)); } catch (e) {}
@@ -149,7 +151,7 @@ export function socialMembers() {
 
     /* ===================== 二、公開個人頁 ===================== */
     async pbLoad() {
-      try { const d = await this.api('/api/pub'); this.setState({ pbPub: (d && d.pub) || null, pbLoaded: true }); }
+      try { const d = await this.api('/api/pub', { timeout: 20000 }); this.setState({ pbPub: (d && d.pub) || null, pbLoaded: true }); }
       catch (e) { this.setState({ pbLoaded: true, pbErr: true }); }
     },
     pbOpt() { const o = lsJson(PB_OPT, null) || {}; return { cards: o.cards !== false, b30: o.b30 !== false, oshi: o.oshi !== false, name: typeof o.name === 'string' ? o.name : '' }; },
@@ -202,7 +204,8 @@ export function socialMembers() {
       try {
         const data = await this.pbCompose();
         if (!Object.keys(data.parts).length) { this.setState({ pbMsg: '勾選的項目都還沒有資料：先到收集率勾持卡、到 B30 勾成績，或設定推角。' }); return; }
-        const d = await this.api('/api/pub', { method: 'POST', body: { data } });
+        const d = await this.api('/api/pub', { method: 'POST', body: { data }, timeout: 30000 });
+        if (!d || !d.pub) throw new Error('公開失敗');   // 回應不是預期的形狀：以前會顯示「已公開」卻沒有網址（或直接丟 TypeError 的英文訊息）
         this.setState({ pbPub: d.pub, pbPrev: data, pbMsg: '已公開。內容是現在的快照，之後改了想更新再按一次。' });
       } catch (e) { this.setState({ pbMsg: ((e && e.data && e.data.message) || (e && e.message) || '公開失敗') }); }
       finally { this.setState({ pbBusy: false }); }
@@ -210,7 +213,7 @@ export function socialMembers() {
     async pbOff() {
       if (this.state.pbBusy || !confirm('取消公開？網址會立刻失效，之後再公開會是新的網址。')) return;
       this.setState({ pbBusy: true, pbMsg: '' });
-      try { await this.api('/api/pub/off', { method: 'POST', body: {} }); this.setState({ pbPub: null, pbMsg: '已取消公開，網址已失效。' }); }
+      try { await this.api('/api/pub/off', { method: 'POST', body: {}, timeout: 20000 }); this.setState({ pbPub: null, pbMsg: '已取消公開，網址已失效。' }); }
       catch (e) { this.setState({ pbMsg: '取消失敗，請稍後再試。' }); }
       finally { this.setState({ pbBusy: false }); }
     },
@@ -256,7 +259,7 @@ export function socialMembers() {
       if (P.cards) rows.push({ k: '持卡', v: this.n(P.cards.own) + ' 張', s: F('共 {0} 張 · {1}%', this.n(P.cards.total), Math.round(P.cards.own / P.cards.total * 100)) });
       if (P.b30) rows.push({ k: 'Best 30', v: P.b30.rating.toFixed(2), s: F('第 1 名 {0}', P.b30.list[0] ? P.b30.list[0].c.toFixed(1) : '—') });
       if (!rows.length) { this.setState({ pbMsg: '勾選的項目都還沒有資料，畫不出分享圖。' }); return; }
-      const cv = this.socCanvas(d.name || '我的 SEKAI', d.srv === 'jp' ? '日服' : '台服', rows, this.state.pbPub ? this.state.pbPub.url.replace(/^https:\/\//, '') : 'project-sekai-center.com');
+      const cv = this.socCanvas(d.name || '我的 SEKAI', d.srv === 'jp' ? '日服' : '台服', rows, this.state.pbPub && this.state.pbPub.url ? this.state.pbPub.url.replace(/^https:\/\//, '') : 'project-sekai-center.com');
       await this.socSave(cv, 'sekai-profile.png');
     },
 

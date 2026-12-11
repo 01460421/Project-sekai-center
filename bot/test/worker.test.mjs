@@ -279,3 +279,36 @@ test('Discord REST：429 照 retry_after 等了再試、5xx 重試一次、400 �
   const bad = createRest({ token: 't', appId: '1', fetchImpl: async () => new Response('{"message":"bad"}', { status: 400 }), wait: async () => {} });
   await assert.rejects(bad.call('POST', '/x', {}), /400/);
 });
+
+test('/bootstrap：有設 BOOTSTRAP_SECRET 就要帶對密鑰，沒帶或帶錯都不會去問 Discord、也不會綁定', async () => {
+  const storage = fakeStorage();
+  const env = makeEnv({ storage, noSecrets: true }); env.BOOTSTRAP_SECRET = 'deploy-key';
+  const post = headers => worker.fetch(new Request('https://pjsk-bot.example.workers.dev/bootstrap', { method: 'POST', headers, body: JSON.stringify({ token: 'good-token' }) }), env);
+  const none = await post({}); assert.equal(none.status, 401); assert.match((await none.json()).error, /BOOTSTRAP_SECRET/);
+  assert.equal((await post({ authorization: 'Bearer nope' })).status, 401);
+  assert.equal((await post({ authorization: 'Bearer deploy-key-x' })).status, 401);
+  assert.equal(env.calls.length, 0, '密鑰不對就不碰 Discord'); assert.equal(storage.map.has('cfg'), false);
+  const ok = await post({ authorization: 'Bearer deploy-key' }); assert.equal(ok.status, 200); assert.equal(storage.map.get('cfg').appId, '123');
+  const html = await (await worker.fetch(new Request('https://bot.example/setup'), env)).text(); assert.match(html, /location\.hash/, '/setup 從網址 # 帶密鑰');
+});
+
+test('storage 寫入失敗：碰過的鍵留著，下一次再寫；載入失敗不會卡死之後的請求', async () => {
+  const storage = fakeStorage(); const put = storage.put.bind(storage); let fail = true;
+  storage.put = async (k, v) => { if (fail) throw new Error('storage down'); return put(k, v); };
+  const store = new DOStore(storage); store.user('g', 'u').crystals = 7;
+  await assert.rejects(store.flush(), /storage down/); assert.equal(store.touched.has('u:g:u'), true);
+  fail = false; await store.flush(); assert.equal(storage.map.get('u:g:u').crystals, 7); assert.equal(store.touched.size, 0);
+  // 第一次 list() 失敗 → 500；第二次請求要能重新載入
+  const flaky = fakeStorage(); const list = flaky.list.bind(flaky); let n = 0; flaky.list = async () => { if (n++ === 0) throw new Error('list down'); return list(); };
+  const env = makeEnv({ storage: flaky });
+  assert.equal((await worker.fetch(new Request('https://bot.example/health'), env)).status, 500);
+  const h = await worker.fetch(new Request('https://bot.example/health'), env); assert.equal(h.status, 200); assert.equal((await h.json()).ok, true);
+});
+
+test('registerCommands：伺服器 ID 不是純數字就拒絕，不會拼進 Discord 路徑', async () => {
+  const { createRest } = await import('../src/core/discord-http.js');
+  const urls = []; const rest = createRest({ token: 't', appId: '1', fetchImpl: async url => { urls.push(url); return new Response('[]', { status: 200 }); } });
+  await assert.rejects(rest.registerCommands([], '123/../../channels/9'), /伺服器 ID/); assert.equal(urls.length, 0);
+  await rest.registerCommands([], '900000000000000001'); assert.match(urls[0], /\/applications\/1\/guilds\/900000000000000001\/commands$/);
+  await rest.registerCommands([], ''); assert.match(urls[1], /\/applications\/1\/commands$/);
+});

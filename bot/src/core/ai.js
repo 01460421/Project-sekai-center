@@ -44,7 +44,8 @@ export function createAI(env = process.env, { store, client: injected } = {}) {
   const isBusy = e => !!e && ((sdk && (e instanceof sdk.RateLimitError || e instanceof sdk.APIConnectionTimeoutError)) || e.status === 429 || e.status === 529 || (e.error && e.error.type === 'overloaded_error'));
 
   async function client() {
-    if (!clientPromise) clientPromise = import('@anthropic-ai/sdk').then(m => { sdk = m.default; return new m.default({ apiKey, timeout: 25_000, maxRetries: 1 }); });
+    // 載入失敗不能留著壞掉的 promise：以前第一次 import 失敗，之後每次 AI 呼叫都直接拿到同一個錯誤，要重啟才會好
+    if (!clientPromise) clientPromise = import('@anthropic-ai/sdk').then(m => { sdk = m.default; return new m.default({ apiKey, timeout: 25_000, maxRetries: 1 }); }).catch(e => { clientPromise = null; throw e; });
     return clientPromise;
   }
 
@@ -76,7 +77,8 @@ export function createAI(env = process.env, { store, client: injected } = {}) {
     return usage[`${todayTW()}:${userId}${kind === 'chat' ? ':chat' : ''}`] || 0;
   }
 
-  const textOf = res => res.content.filter(b => b.type === 'text').map(b => b.text).join('').trim();
+  const blocksOf = res => (res && Array.isArray(res.content) ? res.content : []);   // 回應沒有 content 陣列時當空的
+  const textOf = res => blocksOf(res).filter(b => b.type === 'text').map(b => b.text).join('').trim();
 
   return {
     model, caps, enabled: true, used, fallback: !!fallback.fallbacks,
@@ -119,7 +121,7 @@ export function createAI(env = process.env, { store, client: injected } = {}) {
           if (tools.length) req.tools = tools;
           const res = await c.beta.messages.create(req);
           if (res.stop_reason === 'refusal') return { text: '', refused: true };
-          const calls = res.content.filter(b => b.type === 'tool_use');
+          const calls = blocksOf(res).filter(b => b.type === 'tool_use');
           if (res.stop_reason !== 'tool_use' || !calls.length || !runTool || round === maxRounds) return { text: textOf(res) + (res.stop_reason === 'max_tokens' ? '…' : ''), toolExtras: extras, stop: res.stop_reason };
           history.push({ role: 'assistant', content: res.content });
           const results = [];

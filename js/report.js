@@ -317,7 +317,7 @@ function onClick(e) {
   else if (a === 'shot') grab();
   else if (a === 'rmimg') { img = null; renderPv(); }
   else if (a === 'send') send();
-  else if (a === 'copy') { const id = b.dataset.id; try { navigator.clipboard.writeText('#' + id); b.querySelector('span').textContent = tr('已複製'); } catch (er) {} }
+  else if (a === 'copy') { const id = b.dataset.id; try { navigator.clipboard.writeText('#' + id).then(() => { b.querySelector('span').textContent = tr('已複製'); }, () => {}); } catch (er) {} }   // 寫入是非同步的：被瀏覽器拒絕時以前照樣顯示「已複製」
 }
 function renderChecks() {
   if (!el || !info0) return;
@@ -378,6 +378,7 @@ async function send() {
   if (!el || busy) return;
   const d = el.querySelector('#rp-d').value.trim(); if (!d) return;
   busy = true; const go = el.querySelector('[data-a="send"]'); go.disabled = true; go.textContent = tr('送出中…'); msg('');
+  const me = el;   // 送出途中關掉又重開表單：舊請求的結果不能寫到新表單上（以前會把新打的內容換成「已收到」或貼上舊的錯誤）
   try {
     if (!info0) info0 = await collect();
     const info = buildInfo(info0, on);

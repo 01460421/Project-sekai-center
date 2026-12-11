@@ -191,9 +191,9 @@ export class BotDO {
       try { return await this.interaction(req, t0); }
       catch (e) { console.error('[do]', e); return json({ error: String((e && e.message) || e) }, 500); }
     }
-    await this.init();
     try {
-      if (url.pathname === '/bootstrap') return this.bootstrap(req);
+      await this.init();   // 放進 try：載入失敗回 JSON 的 500（/setup 頁面才顯示得出原因），不是讓例外直接衝出 DO
+      if (url.pathname === '/bootstrap') return await this.bootstrap(req);
       if (url.pathname === '/register') {
         if (!this.env.REGISTER_SECRET || !safeEq(req.headers.get('authorization') || '', `Bearer ${this.env.REGISTER_SECRET}`)) return new Response('unauthorized', { status: 401 });
         if (!this.configured) return json({ error: '尚未設定 Discord（POST /bootstrap 或 wrangler secret put）' }, 409);

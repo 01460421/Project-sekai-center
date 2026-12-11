@@ -6,13 +6,15 @@ import { CATEGORIES } from '../core/registry.js';
 import { STYLES, DEFAULT_NAME } from './11-ai.js';
 
 /* ---------- 歡迎訊息 ---------- */
+/* 取代值用函式給：伺服器名稱裡有 $&、$1 這類字樣時，字串形式的 replace 會把它當成特殊樣式展開 */
+const fillWelcome = (text, uid, server) => String(text).replace(/\{user\}/g, () => mention(uid)).replace(/\{server\}/g, () => server || '本伺服器');
 const welcome = {
   name: 'welcome', description: '設定新成員歡迎訊息（{user} 會換成 @ 對方，{server} 換成伺服器名）', category: 'server', admin: true,
   options: [sub('set', '設定', [channelOpt('channel', '發到哪個頻道', { required: true }), str('text', '訊息內容', { required: true, maxLen: 300 })]), sub('off', '關閉'), sub('test', '測試一次')],
   async run(ctx) {
     const s = ctx.settings;
     if (ctx.sub === 'off') { s.welcomeChannel = ''; s.welcomeText = ''; ctx.store.touch(); return ctx.reply({ content: '已關閉歡迎訊息。', ephemeral: true }); }
-    if (ctx.sub === 'test') { if (!s.welcomeChannel) return ctx.reply({ content: '還沒設定。', ephemeral: true }); await ctx.send(s.welcomeChannel, { content: s.welcomeText.replace(/\{user\}/g, mention(ctx.user.id)).replace(/\{server\}/g, ctx.guildName || '本伺服器') }); return ctx.reply({ content: '已送出測試訊息。', ephemeral: true }); }
+    if (ctx.sub === 'test') { if (!s.welcomeChannel) return ctx.reply({ content: '還沒設定。', ephemeral: true }); await ctx.send(s.welcomeChannel, { content: fillWelcome(s.welcomeText, ctx.user.id, ctx.guildName) }); return ctx.reply({ content: '已送出測試訊息。', ephemeral: true }); }
     const ch = ctx.opt('channel'); if (!ch) return ctx.reply({ content: '請選頻道。', ephemeral: true });
     s.welcomeChannel = ch.id; s.welcomeText = String(ctx.opt('text') || '歡迎 {user} 加入 {server}！').slice(0, 300); ctx.store.touch();
     await ctx.reply({ content: `已設定：<#${ch.id}>\n${clean(s.welcomeText)}`, ephemeral: true });
@@ -21,7 +23,7 @@ const welcome = {
     async memberJoin(bot, m) {
       const s = bot.store.guild(m.guildId).settings;
       if (!s.welcomeChannel || !s.welcomeText) return;
-      await bot.send(s.welcomeChannel, { content: s.welcomeText.replace(/\{user\}/g, mention(m.userId)).replace(/\{server\}/g, m.guildName || '本伺服器') });
+      await bot.send(s.welcomeChannel, { content: fillWelcome(s.welcomeText, m.userId, m.guildName) });
     },
   },
 };
@@ -41,7 +43,7 @@ const autoreact = {
     async messageCreate(bot, m) {
       if (m.isBot || m.guildId === 'dm') return;
       const map = bot.store.guild(m.guildId).settings.autoreact || {};
-      const text = m.content.toLowerCase(); let n = 0;
+      const text = String(m.content || '').toLowerCase(); let n = 0;
       for (const [k, e] of Object.entries(map)) if (text.includes(k) && n++ < 3) await m.react(e).catch(() => {});
     },
   },

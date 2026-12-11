@@ -193,7 +193,8 @@ async function pickModel() {
 async function loadModel() {
   const { srv, e } = await pickModel();
   const dir = MODEL_ORIGIN + '/' + BUCKET[srv] + '/live2d/model/' + e[0] + '/';
-  const json = await fetch(dir + e[1]).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  // 加逾時：素材站連線卡住時以前既不出現模型也不報錯，桌寵一直停在 Q 版圖
+  const json = await (A && A.fetchT ? A.fetchT(dir + e[1], {}, 15000) : fetch(dir + e[1])).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
   json.url = dir + e[1];
   const { Live2DModel } = window.PIXI.live2d, opt = { autoInteract: false, autoUpdate: false };
   const withTex = t => Live2DModel.from(Object.assign({}, json, { FileReferences: Object.assign({}, json.FileReferences, { Textures: t }) }), opt);

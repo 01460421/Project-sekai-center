@@ -50,8 +50,9 @@ export function helpMembers() {
     try { msgs = JSON.parse(sessionStorage.getItem(BOT_KEY) || '[]'); } catch (e) {}
     let seen = {};
     try { seen = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {}; } catch (e) {}
-    this._hpSeen = seen;
-    this.setState({ hpMsgs: Array.isArray(msgs) ? msgs.slice(-60) : [] });
+    this._hpSeen = seen && typeof seen === 'object' ? seen : {};
+    /* 存的內容不是預期的形狀（壞掉、被別的版本寫過）時，以前 hpVals 讀 m.who 會丟例外、整個客服視窗畫不出來 */
+    this.setState({ hpMsgs: Array.isArray(msgs) ? msgs.filter(m => m && typeof m === 'object' && typeof m.text === 'string').slice(-60) : [] });
     clearInterval(this._hpPoll);
     this._hpPoll = setInterval(() => this.hpPollTick(), 15000);
     setTimeout(() => this.hpLoadThreads(true), 1500);
@@ -267,7 +268,8 @@ export function helpMembers() {
     const curLine = e => evLine(e) + (now < e[5] ? '，' + fdt(e[5]) + ' 結算（還有 ' + this.dur(e[5] - now) + '）' : '，已結算、等待公布結果');
     const songs = (D.songs || []).slice(0, 5);
     const songLine = m => '「' + m[1] + '」' + (m[3] && m[3] !== '-' ? '（' + m[3] + '）' : '') + (m[4] > now ? '　' + fd(m[4]) + ' 公開' : '　' + fd(m[4]) + ' 已公開');
-    const built = '（日服 v' + (D.ver.app || '?') + '，資料整理於 ' + fd(D.built) + '，時間是你裝置的時區）';
+    const ver = D.ver || {};   // 資料少了 ver 時不要整題答不出來
+    const built = '（日服 v' + (ver.app || '?') + '，資料整理於 ' + fd(D.built) + '，時間是你裝置的時區）';
     const go = [{ l: '日服現況', k: 'go', a: 'jpnow' }];
     const me = this.state.me, aiOk = !!(me && me.status === 'approved');
     const ai = q => aiOk ? [{ l: '問 AI 助手（含最新公告）', k: 'ai', a: q }] : [];
@@ -279,7 +281,7 @@ export function helpMembers() {
       return { text: '日服最新的遊戲內公告（日文原文）：\n' + news.slice(0, 6).map(x => ' · ' + newsLine(x)).join('\n') + (aiOk ? '\n要中文翻譯與重點整理，交給 AI 助手。' : ''),
         acts: news.slice(0, 3).filter(x => x.url).map(x => ({ l: x.t.length > 18 ? x.t.slice(0, 18) + '…' : x.t, k: 'open', a: x.url })).concat(ai('幫我翻譯整理日服最新的公告')) };
     }
-    if (kind === 'ver') return { text: '日服現在是 v' + (D.ver.app || '?') + '（資料版本 ' + (D.ver.data || '?') + '）。', acts: go };
+    if (kind === 'ver') return { text: '日服現在是 v' + (ver.app || '?') + '（資料版本 ' + (ver.data || '?') + '）。', acts: go };
     if (kind === 'songs') {
       if (!songs.length) return { text: '日服新曲的資料是空的，直接看日服現況：', acts: go };
       return { text: '日服最近的新曲（新到舊）：\n' + songs.map(m => ' · ' + songLine(m)).join('\n') + '\n' + built, acts: go.concat([{ l: '樂曲資料庫', k: 'go', a: 'songs' }]) };
@@ -349,18 +351,23 @@ export function helpMembers() {
       try { if (!this.state.jpNow && !this._hpJp) this._hpJp = await this.loadJpNow(); } catch (e) {}
       try { if (!this._hpChars) this._hpChars = (await import(scData(this.SRV === 'jp' ? 'cards-index-jp.js' : 'cards-index.js'))).CHARAS || []; } catch (e) {}
       /* 日服遊戲內公告：下一期活動、新卡池常常先出現在這裡（master 要等更新才有）；十分鐘內不重抓 */
-      if (!this._hpJpNewsAt || Date.now() - this._hpJpNewsAt > 600000) {
-        try {
-          const u = await fetch(this.JP_MASTER + '/userInformations.json', { signal: AbortSignal.timeout(5000) }).then(r => r.ok ? r.json() : null);
-          if (u) {
-            const now = Date.now();
-            this._hpJpNews = u.filter(x => x.title && (x.startAt || 0) <= now).sort((a, b) => (b.startAt || 0) - (a.startAt || 0) || b.id - a.id).slice(0, 12)
-              .map(x => ({ t: x.title, s: x.startAt || 0, tag: x.informationTag || '',
+      /* 連問兩題共用同一次請求；抓不到（逾時、被擋）一分鐘內不再抓——以前每問一題都重抓，每題都多等 5 秒才回 */
+      if (!this._hpJpNewsP && (!this._hpJpNewsAt || Date.now() - this._hpJpNewsAt > 600000)) {
+        const ctl = typeof AbortController === 'function' ? new AbortController() : null, tm = setTimeout(() => { try { ctl && ctl.abort(); } catch (e) {} }, 5000);   // 舊 Safari 沒有 AbortSignal.timeout
+        this._hpJpNewsP = fetch(this.JP_MASTER + '/userInformations.json', ctl ? { signal: ctl.signal } : undefined).then(r => r.ok ? r.json() : null).catch(() => null).then(u => {
+          clearTimeout(tm); this._hpJpNewsP = null;
+          const now = Date.now();
+          this._hpJpNewsAt = now - 540000;
+          if (!Array.isArray(u)) return;
+          try {
+            this._hpJpNews = u.filter(x => x && x.title && (x.startAt || 0) <= now).sort((a, b) => (b.startAt || 0) - (a.startAt || 0) || b.id - a.id).slice(0, 12)
+              .map(x => ({ t: String(x.title), s: x.startAt || 0, tag: x.informationTag || '',
                 url: /^https?:/.test(x.path || '') ? x.path : x.path ? 'https://production-web.sekai.colorfulpalette.org/' + String(x.path).replace(/^\/+/, '') : '' }));
             this._hpJpNewsAt = now;
-          }
-        } catch (e) {}
+          } catch (e) {}
+        });
       }
+      if (this._hpJpNewsP) await this._hpJpNewsP;
     }
     let ans;
     try { ans = this.hpAnswer(q); } catch (e) { ans = { text: '我這邊出了點狀況，再問一次看看？', acts: [] }; }
@@ -369,8 +376,9 @@ export function helpMembers() {
   hpAct(k, a, label) {
     if (k === 'ask') { this.hpAsk(a); return; }
     if (k === 'go') {
-      const [page, pj] = String(a).split('|');
+      const s0 = String(a), cut = s0.indexOf('|'), page = cut < 0 ? s0 : s0.slice(0, cut), pj = cut < 0 ? '' : s0.slice(cut + 1);   // 只切第一個 |：JSON 的值裡也可能有 |
       let patch = {}; try { patch = pj ? JSON.parse(pj) : {}; } catch (e) {}
+      if (!patch || typeof patch !== 'object' || Array.isArray(patch)) patch = {};
       this.go(page);
       if (Object.keys(patch).length) this.setState(patch);
       if (this.state.mobile) this.hpToggle(false);
@@ -387,8 +395,9 @@ export function helpMembers() {
     if (k === 'lang') { this.setLang(a); this.hpReply({ text: a === 'zh-TW' ? '換回繁體中文了。' : '好了，換過去了。想再換可以按右上角的「伺服器 · 語言」。' }); return; }
     if (k === 'tab') { this.hpSetTab(a); return; }
     if (k === 'ai') { this.hpSetTab('ai'); this.hpAiSend(a); return; }
-    if (k === 'url') { location.href = a; return; }
-    if (k === 'open') { try { window.open(a, '_blank', 'noopener'); } catch (e) {} return; }
+    /* 按鈕的內容存在 sessionStorage、公告連結來自外部資料：只放行本站登入網址與 http(s) 連結 */
+    if (k === 'url') { if (String(a).indexOf(this.GAMES_API + '/auth/') === 0) location.href = a; return; }
+    if (k === 'open') { try { if (/^https?:\/\//i.test(a)) window.open(a, '_blank', 'noopener'); } catch (e) {} return; }
     if (k === 'cat') { this.setState({ hpNewCat: a }); setTimeout(() => { try { const el = document.querySelector('.hp-input'); if (el) el.focus(); } catch (e) {} }, 60); return; }
     if (k === 'clear') { this.setState({ hpMsgs: [] }); try { sessionStorage.removeItem(BOT_KEY); } catch (e) {} this.hpGreet(); }
   },
@@ -407,16 +416,21 @@ export function helpMembers() {
     if (!this.state.me) { if (!quiet) this.setState({ hpThreads: [] }); return; }
     if (!quiet) this.setState({ hpThLoad: !this.state.hpThreads });
     try {
-      const d = await this.api('/api/qa?kind=support');
-      const list = (d && d.threads) || [];
+      const d = await this.api('/api/qa?kind=support', { timeout: 20000 });   // 背景輪詢：不要用預設的 240 秒卡著
+      const list = (d && Array.isArray(d.threads)) ? d.threads : [];
       const unread = list.filter(t => (t.reply_count || 0) > ((this._hpSeen || {})[t.id] || 0)).length;
       this.setState({ hpThreads: list, hpThLoad: false, hpUnread: unread, hpIsAdmin: !!(d && d.is_admin) });
-    } catch (e) { this.setState({ hpThLoad: false }); }
+    } catch (e) {
+      /* 以前讀不到時靜靜收掉，畫面跟「還沒有留言」一樣；使用者自己打開時要說讀取失敗（背景輪詢不吵） */
+      this.setState(quiet ? { hpThLoad: false } : { hpThLoad: false, hpMsgErr: '讀取留言失敗，請稍後再試' });
+    }
   },
   async hpOpenThread(id, quiet) {
     if (!quiet) this.setState({ hpThread: id, hpPosts: null, hpThInfo: null });
+    else if (this._hpThBusy) return;   // 15 秒輪詢：上一次還沒回來就不再疊一個
+    this._hpThBusy = (this._hpThBusy || 0) + 1;
     try {
-      const d = await this.api('/api/qa/' + encodeURIComponent(id));
+      const d = await this.api('/api/qa/' + encodeURIComponent(id), { timeout: 20000 });
       if (this.state.hpThread !== id) return;
       const posts = (d && d.posts) || [];
       const old = (this.state.hpPosts || []).length;
@@ -426,7 +440,10 @@ export function helpMembers() {
       const unread = (this.state.hpThreads || []).filter(t => (t.reply_count || 0) > ((this._hpSeen || {})[t.id] || 0)).length;
       this.setState({ hpUnread: unread });
       if (!quiet || posts.length > old) this.hpScroll(!quiet);
-    } catch (e) { if (!quiet) this.setState({ hpMsgErr: '讀取留言失敗，請稍後再試' }); }
+    } catch (e) {
+      /* 已經換到別串／回列表就不要把這一串的錯誤貼上去；hpPosts 補成空陣列，不然「讀取中」會一直轉（之後的輪詢會再抓） */
+      if (!quiet && this.state.hpThread === id) this.setState({ hpMsgErr: '讀取留言失敗，請稍後再試', hpPosts: this.state.hpPosts || [] });
+    } finally { this._hpThBusy--; }
   },
   async hpSendMsg() {
     const text = String(this.state.hpMsgText || '').trim();
@@ -437,18 +454,20 @@ export function helpMembers() {
       const id = this.state.hpThread;
       let d;
       if (id) {
-        d = await this.api('/api/qa/' + encodeURIComponent(id) + '/reply', { method: 'POST', body: { body: text } });
+        d = await this.api('/api/qa/' + encodeURIComponent(id) + '/reply', { method: 'POST', body: { body: text }, timeout: 30000 });
       } else {
         const cat = (CATS.find(c => c[0] === this.state.hpNewCat) || CATS[3])[1];
         const where = (this.PAGES[this.state.page] || [''])[0];
         const title = '【' + cat + '】' + text.replace(/\s+/g, ' ').slice(0, 40);
         const body = text + '\n\n——\n來自：' + where + (this.SRV === 'jp' ? '（日服模式）' : '') + ' · ' + (this.state.mobile ? '手機' : '電腦') + ' · ' + (navigator.language || '');
-        d = await this.api('/api/qa', { method: 'POST', body: { kind: 'support', title, body } });
-        if (d && d.id) this.setState({ hpThread: d.id });
+        d = await this.api('/api/qa', { method: 'POST', body: { kind: 'support', title, body }, timeout: 30000 });
+        if (d && d.id && !this.state.hpThread) this.setState({ hpThread: d.id });
       }
       if (d && (d.ok || d.id)) {
         this.setState({ hpMsgText: '', hpSending: false, hpNewCat: '', hpJustSent: Date.now() });
-        await this.hpOpenThread(this.state.hpThread, false);
+        /* 送出途中按了返回（hpThread 變 null）：以前會去抓 /api/qa/null，跳出「讀取留言失敗」 */
+        const tid = id || (d && d.id);
+        if (tid && this.state.hpThread === tid) await this.hpOpenThread(tid, false);
         this.hpLoadThreads(true);
       } else {
         this.setState({ hpSending: false, hpMsgErr: (d && (d.message || d.error)) || '送出失敗' });

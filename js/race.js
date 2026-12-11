@@ -196,7 +196,7 @@ function updPins(el) {
   const sd = (a, b) => (a == null || b == null ? '' : `<small class="${dcls(b - a)}">${b - a >= 0 ? '+' : ''}${SH(b - a, '/h')}</small>`);
   const body = cur.map(u => {
     const r = rows.find(x => APP.sameUid(x.uid, u));
-    if (!r) return `<tr><td class="rc-l">${esc(tr('已不在前百'))}<small>${esc(u.slice(0, 6))}…</small></td><td colspan="5">—</td><td><button type="button" class="rc-x" data-a="rm" data-u="${esc(u)}" aria-label="${esc(tr('移除'))}">×</button></td></tr>`;
+    if (!r) return `<tr><td class="rc-l">${esc(tr('已不在前百'))}<small>${esc(u.slice(0, 6))}…</small></td><td colspan="4">—</td><td><button type="button" class="rc-x" data-a="rm" data-u="${esc(u)}" aria-label="${esc(tr('移除'))}">×</button></td></tr>`;
     const h1 = spd(r, 'h1'), h3 = spd(r, 'h3'), gap = myScore != null ? r.score - myScore : null;
     return `<tr><td class="rc-l">#${r.rank} ${esc(r.name || '—')}</td><td>${N(r.score)}${gap != null ? `<small class="${dcls(-gap)}">${gap > 0 ? fill('領先我 {0}', SH(gap)) : fill('落後我 {0}', SH(-gap))}</small>` : ''}</td>
       <td>${h1 != null ? SH(h1, '/h') : '—'}${sd(h1, my1)}</td><td>${jp() ? '—' : h3 != null ? SH(h3, '/h') : '—'}${jp() ? '' : sd(h3, my3)}</td>
@@ -212,13 +212,16 @@ function updPins(el) {
 const prevCache = {};
 async function prevHist(curId) {
   if (prevCache[curId]) return prevCache[curId];
+  /* 加逾時；網路失敗（不是真的沒有那一期）只記 60 秒：以前連線卡住就一直停在「載入上一期的時序…」，
+     失敗一次也會整個分頁都顯示「找不到上一期的時序資料」，要重新整理才會好 */
   prevCache[curId] = (async () => {
-    let ids = [];
-    try { ids = await fetch(APP.HIST + '/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []); } catch (e) {}
-    const cand = (ids || []).map(Number).filter(x => x < +curId).sort((a, b) => b - a).slice(0, 3);
+    let ids = [], bad = false;
+    try { ids = await APP.fetchT(APP.HIST + '/index.json', { cache: 'no-cache' }, 15000).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); } catch (e) { bad = true; }
+    const cand = (Array.isArray(ids) ? ids : []).map(Number).filter(x => x < +curId).sort((a, b) => b - a).slice(0, 3);
     for (const id of cand) {
-      try { const d = await fetch(APP.HIST + '/' + id + '.json').then(r => r.ok ? r.json() : null); if (d && Array.isArray(d.samples) && d.samples.length) return d; } catch (e) {}
+      try { const d = await APP.fetchT(APP.HIST + '/' + id + '.json', {}, 20000).then(r => { if (r.ok) return r.json(); if (r.status >= 500) bad = true; return null; }); if (d && Array.isArray(d.samples) && d.samples.length) return d; } catch (e) { bad = true; }
     }
+    if (bad) setTimeout(() => { delete prevCache[curId]; }, 60000);
     return null;
   })().catch(() => null);
   return prevCache[curId];
@@ -236,7 +239,7 @@ function updPrev(el) {
   const ck = APP.eventClock(); if (!ck) { out.innerHTML = `<div class="rc-note">${esc(tr('等待即時排名資料…'))}</div>`; return; }
   out.innerHTML = `<div class="rc-note">${esc(tr('載入上一期的時序…'))}</div>`;
   prevHist(ck.id).then(h => {
-    if (!el.isConnected) return;
+    if (!el.isConnected || !$(el, '[data-k=on]').checked) return;   // 等資料時把開關關掉：以前回來照樣把表格畫出來
     if (!h) { out.innerHTML = `<div class="rc-note">${esc(tr('找不到上一期的時序資料。'))}</div>`; return; }
     const pst = new Date(h.startAt).getTime(), pen = new Date(h.aggregateAt).getTime();
     const el0 = Math.min(ck.now, ck.en) - ck.st, at = Math.min(pst + el0, pen) / 1000;
@@ -281,7 +284,7 @@ function updOvl(el) {
   $(el, '[data-k=ty]').textContent = fill('{0} · {1} 天 · 對照 {2} 期', me.type || '', me.days || '', same.length);
   if (!same.length) { $(el, '[data-k=ch]').innerHTML = `<div class="rc-note">${esc(tr('榜線資料庫裡沒有同型態、同天數的前幾期。'))}</div>`; $(el, '[data-k=tbl]').innerHTML = ''; return; }
   const tiers = T.filter(t => cur.some(c => +c.rank === t)).filter(t => same.some(b => b.t[T.indexOf(t)] != null));
-  if (tiers.length < 2) { $(el, '[data-k=ch]').innerHTML = ''; return; }
+  if (tiers.length < 2) { $(el, '[data-k=ch]').innerHTML = ''; $(el, '[data-k=tbl]').innerHTML = ''; return; }   // 表格也清掉：以前圖沒了，下面還留著上一次的數字
   const narrow = (el.clientWidth || 720) < 560, W = narrow ? 400 : 720, H = narrow ? 260 : 300, L = narrow ? 58 : 70, R = narrow ? 18 : 26, TP = 14, B = 30;
   const vals = []; tiers.forEach(t => { const c = cur.find(x => +x.rank === t); if (c) vals.push(c.score); same.forEach(b => { const v = b.t[T.indexOf(t)]; if (v) vals.push(v); }); });
   const lo = Math.log10(Math.max(1, Math.min(...vals))), hi = Math.log10(Math.max(...vals));

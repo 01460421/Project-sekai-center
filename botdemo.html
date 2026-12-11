@@ -653,24 +653,29 @@ const Music = (() => {
   const UNIT = { ln: 'Leo/need', mmj: 'MORE MORE JUMP！', vbs: 'Vivid BAD SQUAD', wxs: 'ワンダーランズ×ショウタイム', n25: '25時、ナイトコードで。' };
   const BASE = 'https://storage.sekai.best/sekai-jp-assets/music/long/';
   const START = 12, VOL = .7, FIN = 2.5, FOUT = 3;
-  let list = null, a = null, on = true, cur = null, fadeT = 0, tries = 0;
+  let list = null, a = null, on = true, cur = null, fadeT = 0, tries = 0, want = false, picking = null;
   const lbl = () => document.getElementById('song');
+  /* 曲庫載入失敗（離線、斷線）不記成空清單：以前一失敗就 list = []，之後再按播放、再看一次都不會重試，整個分頁從此沒有配樂 */
   async function load() {
     if (list) return list;
     try {
       const [m, s] = await Promise.all([import('./data/song-meta.js'), import('./data/songs-index.js')]);
       const title = {}; for (const x of s.SONGS) title[x.id] = x.title;
-      list = Object.entries(m.SONG_META).filter(([, v]) => (v[6] || '').includes('w') && v[1].split(',').some(u => UNIT[u]))
-        .map(([id, v]) => ({ id, title: v[0] || title[id] || '', unit: UNIT[v[1].split(',').find(u => UNIT[u])], abn: v[11] || v[10] })).filter(x => x.abn && x.title);
-    } catch (e) { list = []; }
-    return list;
+      const units = v => String((v && v[1]) || '').split(',');   // 缺欄位的一列只跳過那一首，不要整份清單一起丟掉
+      const L = Object.entries(m.SONG_META).filter(([, v]) => v && (v[6] || '').includes('w') && units(v).some(u => UNIT[u]))
+        .map(([id, v]) => ({ id, title: v[0] || title[id] || '', unit: UNIT[units(v).find(u => UNIT[u])], abn: v[11] || v[10] })).filter(x => x.abn && x.title);
+      if (L.length) list = L;
+      return L;
+    } catch (e) { return []; }
   }
   function fade(to, sec, done) {
     if (!a) return; cancelAnimationFrame(fadeT); const from = a.volume, t0 = performance.now(), el = a;
     const step = now => { const x = Math.min(1, (now - t0) / (sec * 1000)); try { el.volume = Math.max(0, Math.min(1, from + (to - from) * x)); } catch (e) {} if (x < 1) fadeT = requestAnimationFrame(step); else if (done) done(); };
     fadeT = requestAnimationFrame(step);
   }
-  async function pick() {
+  /* 曲庫還在載時連按兩次播放（點章節鈕會 seek 再 play），會各建一個 Audio，先建的那個沒人管卻照樣下載整首：同一輪共用 */
+  function pick() { return picking || (picking = pick1().finally(() => { picking = null; })); }
+  async function pick1() {
     const L = await load(); if (!L.length) return null;
     const s = L[Math.floor(Math.random() * L.length)];
     const el = new Audio(); el.preload = 'auto'; el.crossOrigin = null; el.volume = 0; el.src = BASE + s.abn + '/' + s.abn + '.mp3';
@@ -681,10 +686,14 @@ const Music = (() => {
   }
   function showLbl() { const e = lbl(); if (e) e.textContent = cur ? '♪ ' + cur.title + ' — ' + cur.unit : ''; }
   let lastT = 0, lastD = 0;
+  /* want：展示現在是不是在播。曲庫或音檔還在載的時候按了暫停（或切到別的分頁），以前載完照樣開始播，畫面停著音樂卻在響 */
   async function start(t, D) {
-    if (t != null) { lastT = t; lastD = D; }
-    if (!a) await pick(); if (!a) return;
-    try { await a.play(); } catch (e) { return; }
+    if (t != null) { lastT = t; lastD = D; want = true; }
+    if (!want) return;
+    if (!a) await pick(); if (!a || !want) return;
+    const el = a;
+    try { await el.play(); } catch (e) { return; }
+    if (!want || el !== a) { try { el.pause(); } catch (e) {} return; }
     fade(on ? VOL * edge(lastT, lastD) : 0, FIN);
   }
   const edge = (t, D) => (D && t > D - FOUT) ? Math.max(0, (D - t) / FOUT) : 1;
@@ -692,9 +701,9 @@ const Music = (() => {
     get on() { return on; },
     start,
     tick(t, D) { lastT = t; lastD = D; if (a && on && t > D - FOUT) { try { a.volume = VOL * edge(t, D); } catch (e) {} } },
-    pause() { if (a) { const el = a; fade(0, .5, () => { try { el.pause(); } catch (e) {} }); } },
+    pause() { want = false; if (a) { const el = a; fade(0, .5, () => { try { el.pause(); } catch (e) {} }); } },
     toggle(t, D, playing) { on = !on; if (!a) return; if (on && playing) { if (a.paused) a.play().catch(() => {}); fade(VOL * edge(t, D), .6); } else fade(0, .4); },
-    reroll() { if (a) { try { a.pause(); } catch (e) {} } a = null; cur = null; tries = 0; showLbl(); }
+    reroll() { if (a) { try { a.pause(); a.removeAttribute('src'); a.load(); } catch (e) {} } a = null; cur = null; tries = 0; showLbl(); }   // 清掉 src：只 pause 的話舊的那首會繼續下載到完
   };
 })();
 
@@ -716,9 +725,13 @@ const Music = (() => {
   CH.forEach(([n, a], i) => { if (i) { const k = document.createElement('i'); k.className = 'tick'; k.style.left = (a / D * 100) + '%'; bar.appendChild(k); }
     const b = document.createElement('button'); b.className = 'chb'; b.textContent = n; b.onclick = e => { e.stopPropagation(); seek(a + .01); if (!playing) play(); }; $('#chs').appendChild(b); });
   function curCh() { let k = 0; CH.forEach(([, a], i) => { if (t >= a) k = i; }); return k; }
-  function ui() { const f = t / D * 100; fill.style.width = f + '%'; knob.style.left = f + '%'; tm.textContent = fmt(t) + ' / ' + fmt(D);
-    const k = curCh(); chName.textContent = CH[k][0]; [...$('#chs').children].forEach((b, i) => b.classList.toggle('on', i === k));
-    $('#pp').innerHTML = playing ? ICP.pause : ICP.play; $('#pp').setAttribute('aria-label', playing ? '暫停' : '播放'); }
+  /* ui() 每一幀都跑：時間字、章節、播放鈕只在真的變了才寫。以前每幀重塞一次播放鈕的 SVG、掃一遍章節鈕；
+     進度條的 aria-valuenow 則從頭到尾停在 0，螢幕報讀器讀不到播到哪 */
+  let uiSec = -1, uiCh = -1, uiPlay = null;
+  function ui() { const f = t / D * 100; fill.style.width = f + '%'; knob.style.left = f + '%';
+    const sec = Math.floor(t); if (sec !== uiSec) { uiSec = sec; tm.textContent = fmt(t) + ' / ' + fmt(D); bar.setAttribute('aria-valuenow', String(sec)); bar.setAttribute('aria-valuetext', fmt(t)); }
+    const k = curCh(); if (k !== uiCh) { uiCh = k; chName.textContent = CH[k][0]; [...$('#chs').children].forEach((b, i) => b.classList.toggle('on', i === k)); }
+    if (playing !== uiPlay) { uiPlay = playing; $('#pp').innerHTML = playing ? ICP.pause : ICP.play; $('#pp').setAttribute('aria-label', playing ? '暫停' : '播放'); } }
   function frame(now) { if (!playing) return;
     // rAF 給的 now 是這一幀開始的時間，可能比 play() 記下的 performance.now() 還早（電腦忙時更明顯）→ dt 變負數、時間倒退，
     // 點章節後會退回上一章的尾巴（章節標題還是上一章）。負的一律當 0。
@@ -743,7 +756,7 @@ const Music = (() => {
   // 配樂開關
   $('#mu').onclick = e => { e.stopPropagation(); Music.toggle(t, D, playing); $('#mu').innerHTML = Music.on ? ICP.mus : ICP.musOff; $('#mu').setAttribute('aria-label', Music.on ? '關閉配樂' : '開啟配樂'); toast(Music.on ? '配樂：開' : '配樂：關'); };
   // 全螢幕
-  $('#fs').onclick = e => { e.stopPropagation(); const d = document; if (d.fullscreenElement) d.exitFullscreen(); else (wrap.requestFullscreen || wrap.webkitRequestFullscreen || (() => {})).call(wrap); };
+  $('#fs').onclick = e => { e.stopPropagation(); const d = document; const p = d.fullscreenElement ? d.exitFullscreen() : (wrap.requestFullscreen || wrap.webkitRequestFullscreen || (() => {})).call(wrap); if (p && p.catch) p.catch(() => {}); };   // 被瀏覽器拒絕（iPhone、iframe）時 Promise 會 reject，不接會變成未處理的錯誤
   // 分享：網址帶目前時間點
   function link(withT) { const u = new URL(location.href); u.search = ''; u.hash = ''; if (withT && t > 1 && t < D - 1) u.searchParams.set('t', Math.floor(t)); return u.toString(); }
   function copy(s, msg) { (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(() => toast(msg)).catch(() => { const a = document.createElement('textarea'); a.value = s; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); toast(msg); } catch (e) { toast('複製失敗'); } a.remove(); }); }
@@ -756,6 +769,7 @@ const Music = (() => {
   function poke() { wrap.classList.add('ctl'); clearTimeout(hideT); if (playing) hideT = setTimeout(() => wrap.classList.remove('ctl'), 2600); }
   ['pointermove', 'pointerdown', 'keydown'].forEach(ev => addEventListener(ev, poke));
   addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input,textarea')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;   // Ctrl/⌘+F 找字、⌘+M 縮小視窗不該順便切全螢幕、關配樂
     if (e.key === ' ' || e.key === 'k') { e.preventDefault(); playing ? pause() : play(); }
     else if (e.key === 'ArrowRight') seek(t + 5); else if (e.key === 'ArrowLeft') seek(t - 5);
     else if (e.key === 'm') $('#mu').click(); else if (e.key === 'f') $('#fs').click(); });

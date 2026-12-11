@@ -10,6 +10,7 @@ const DEFAULT_GATEWAY = 'wss://gateway.discord.gg/?v=10&encoding=json';
 const FATAL_CLOSE = new Set([4004, 4010, 4011, 4012, 4013, 4014]);   // 壞 token、分片／intents 問題：重連也沒用
 const FRESH_CLOSE = new Set([4007, 4009]);   // seq 錯誤、session 逾時：不能 resume，要重新 identify
 const STABLE_MS = 60000;                      // 連線撐過一分鐘才把退避歸零；READY 後馬上斷的循環會一路退避上去
+const HELLO_TIMEOUT_MS = 30000;               // 開始連線到收到 Hello 的期限
 const IDENTIFY_DAILY_CAP = 900;               // Discord 一天 1000 次 identify，超過會被重設 token；留 100 次餘裕
 const dayOf = ms => new Date(ms).toISOString().slice(0, 10);
 
@@ -78,7 +79,20 @@ export class GatewayPresence {
     await this.loadSession();
     if (this.identifyBlocked()) { this.connecting = false; this.lastError = `今天的 identify 已用 ${this.idCount} 次，明天（UTC）再連`; return; }
     const url = (this.sessionId && this.resumeUrl) ? this.resumeUrl + (this.resumeUrl.includes('?') ? '' : '/?v=10&encoding=json') : (this.gatewayUrl || DEFAULT_GATEWAY);
-    const ws = await this.connect(url);
+    /* 連線卡住（升級請求不回、或連上了卻等不到 Hello）以前沒有期限：ws／connecting 一直佔著，ensure() 看門狗永遠以為「正在連」。
+       借用心跳計時器當期限，Hello 一到 scheduleHeartbeat 就會把它換掉。 */
+    if (this.hbTimer) this.timers.clear(this.hbTimer);
+    this.hbTimer = this.timers.set(() => { this.hbTimer = null; if (gen !== this.gen) return; this.lastError = 'Gateway 沒有回應（等不到 Hello）'; this.reconnect(true); }, HELLO_TIMEOUT_MS);
+    if (this.hbTimer && this.hbTimer.unref) this.hbTimer.unref();
+    let ws;
+    try { ws = await this.connect(url); }
+    catch (e) {
+      if (gen !== this.gen) return;
+      // 連線失敗要把 connecting 放掉：以前旗標留著，重連計時器到了 ensure() 直接返回，從此不再重連（要等 DO 重建）
+      this.connecting = false;
+      if (this.hbTimer) { this.timers.clear(this.hbTimer); this.hbTimer = null; }
+      throw e;
+    }
     if (gen !== this.gen) { try { ws.close(1000, 'superseded'); } catch {} return; }
     this.ws = ws; this.connecting = false;
     const on = (ev, fn) => (ws.addEventListener ? ws.addEventListener(ev, fn) : (ws['on' + ev] = fn));
@@ -111,7 +125,7 @@ export class GatewayPresence {
         break;
       }
       case 0: {                                                       // Dispatch：只關心 READY / RESUMED
-        if (p.t === 'READY') { this.sessionId = p.d.session_id; this.resumeUrl = p.d.resume_gateway_url || null; this.saveSession(); this.markConnected(); }
+        if (p.t === 'READY' && p.d) { this.sessionId = p.d.session_id; this.resumeUrl = p.d.resume_gateway_url || null; this.saveSession(); this.markConnected(); }
         else if (p.t === 'RESUMED') this.markConnected();
         break;
       }
@@ -125,7 +139,9 @@ export class GatewayPresence {
   identify() {
     const now = this.now();
     const wait = Math.max(0, this.lastIdentify + 5500 - now);        // identify 每 5 秒最多一次
+    const gen = this.gen;
     const go = () => {
+      if (gen !== this.gen) return;   // 等節流的這幾秒連線已經換過：以前照送，會在新連線（可能正在 resume）上多送一次 identify
       if (this.identifyBlocked()) { this.lastError = `今天的 identify 已用 ${this.idCount} 次，明天（UTC）再連`; this.stop('identify-cap'); return; }
       this.lastIdentify = this.now();
       this.countIdentify();

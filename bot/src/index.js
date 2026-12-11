@@ -188,7 +188,17 @@ client.once(Events.ClientReady, c => {
   setInterval(() => { bot.guildCount = c.guilds.cache.size; bot.tick().catch(e => console.error('[tick]', e)); }, 30e3).unref();
 });
 
-for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, async () => { console.log('關閉中…'); await store.close(); client.destroy(); process.exit(0); });
+/* 沒有人聽 'error' 事件的話，Gateway 一次連線錯誤就會變成未捕捉例外、整個程序直接結束（還來不及把狀態寫回檔案） */
+client.on(Events.Error, e => console.error('[discord]', e));
+
+/* 關機時狀態寫入失敗也要照常結束：以前 store.close() 一丟例外，後面的 destroy／exit 都不會跑 */
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, async () => {
+  console.log('關閉中…');
+  let code = 0;
+  try { await store.close(); } catch (e) { code = 1; console.error('[store] 關閉時寫入失敗:', e && e.message ? e.message : e); }
+  try { await client.destroy(); } catch {}
+  process.exit(code);
+});
 
 client.login(token).catch(e => { console.error('登入失敗:', e.message); process.exit(1); });
 

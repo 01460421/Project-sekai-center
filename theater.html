@@ -189,6 +189,7 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
 .loading b{font-family:var(--serif);font-size:clamp(28px,5vw,46px);font-weight:600;letter-spacing:5px}
 .loading i{display:block;width:160px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);position:relative;overflow:hidden}
 .loading i::after{content:'';position:absolute;left:-40%;top:0;width:40%;height:100%;background:var(--gold-2);animation:sweep 1.4s ease-in-out infinite}
+.loading.err i::after{display:none}
 @keyframes sweep{to{left:100%}}
 .loading span{font-family:var(--serif);color:var(--ink-2);letter-spacing:2px;font-size:13px}
 .help{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:20px;background:color-mix(in oklab,var(--bg) 60%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
@@ -300,7 +301,7 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
 
 <div class="tip" id="tip"></div>
 <div class="toast" id="toast"></div>
-<div class="loading" id="loading"><div class="sc">Border Theatre</div><b>衝榜劇場</b><i></i><span id="loadMsg">正在尋找進行中的活動</span></div>
+<div class="loading" id="loading"><div class="sc">Border Theatre</div><b>衝榜劇場</b><i></i><span id="loadMsg">正在尋找進行中的活動</span><button class="btn" id="retry" type="button" style="display:none;pointer-events:auto">重試</button></div>
 <div class="help" id="help" role="dialog" aria-modal="true" aria-labelledby="helpT">
   <div class="card">
     <button class="ib close" id="helpX" type="button" aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -385,23 +386,35 @@ const tOf = (x, r) => ((x - r.x - view.tx) / (r.w * view.k)) * span();
 const yOf = (rank, r) => r.y + (rank - .5) / 100 * r.h;
 
 /* ========== 活動清單與資料 ========== */
-async function fetchJson(u, opt) { const r = await fetch(u, opt); if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + u); return r.json(); }
+/* 每個請求都有逾時（含下載本體）：以前沒有，追蹤器或 HiSekai 卡住時整頁就停在「正在尋找進行中的活動」不會結束 */
+async function fetchJson(u, ms = 15000) {
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms);
+  try { const r = await fetch(u, { signal: ac.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  catch (e) { throw ac.signal.aborted ? new Error('連線逾時') : e; }
+  finally { clearTimeout(tm); }
+}
+const fin = v => Number.isFinite(v) ? v : 0;   // 壞日期（NaN）當成沒有，讓後面的備援日期接手；NaN 進到 span() 整張圖會壞
 function dbEvent(id) { const db = window.BORDERS_DB; const e = db && (db.events || []).find(x => +x.id === +id); return e || null; }
 async function loadEventList() {
   let list = [];
-  try { list = await fetchJson(HISEKAI + '/event/list'); } catch (e) {}
-  (list || []).forEach(e => { EVENTS.set(+e.id, { id: +e.id, name: e.name, start: Date.parse(e.start_at) / 1000, end: Date.parse(e.aggregate_at) / 1000, wl: (e.chapters || []).length > 0 }); });
+  try { list = await fetchJson(HISEKAI + '/event/list', 10000); } catch (e) {}
+  /* 回應不是陣列（錯誤物件）或列裡缺欄位時不能丟例外：這裡一丟，後面的榜線資料庫備援也跟著不跑 */
+  (Array.isArray(list) ? list : []).forEach(e => { if (!e || !(+e.id > 0)) return; EVENTS.set(+e.id, { id: +e.id, name: e.name, start: fin(Date.parse(e.start_at) / 1000), end: fin(Date.parse(e.aggregate_at) / 1000), wl: (e.chapters || []).length > 0 }); });
   (window.BORDERS_DB && window.BORDERS_DB.events || []).forEach(e => {   // 沒有 HiSekai 時用榜線資料庫的日期（當地 15:00 開、21:00 結）
-    const cur = EVENTS.get(+e.id) || {}; const st = cur.start || (Date.parse(String(e.start).replace(/\//g, '-') + 'T07:00:00Z') / 1000); const en = cur.end || (Date.parse(String(e.end).replace(/\//g, '-') + 'T12:59:59Z') / 1000);
+    const cur = EVENTS.get(+e.id) || {}; const st = cur.start || fin(Date.parse(String(e.start).replace(/\//g, '-') + 'T07:00:00Z') / 1000); const en = cur.end || fin(Date.parse(String(e.end).replace(/\//g, '-') + 'T12:59:59Z') / 1000);
     EVENTS.set(+e.id, Object.assign({ id: +e.id, name: e.name }, cur, { start: st, end: en, chara: e.chara, unit: e.unit, type: e.type, attr: e.attr }));
   });
 }
-async function loadStatus() { try { return await fetchJson(GAMES + '/status'); } catch (e) { return null; } }
-function loadingMsg(m) { $('#loadMsg').textContent = m; }
+async function loadStatus() { try { return await fetchJson(GAMES + '/status', 10000); } catch (e) { return null; } }
+function loadingMsg(m) { $('#loadMsg').textContent = m; $('#loading').classList.remove('err'); $('#retry').style.display = 'none'; }
+/* 載入失敗：停掉掃光、給一顆重試。以前只換一行字，掃光照跑，看起來像還在載，而且除了重新整理沒有別的路 */
+function loadFail(m, again) { loadingMsg(m); $('#loading').classList.add('err'); const b = $('#retry'); b.style.display = ''; b.onclick = () => { b.style.display = 'none'; again(); }; }
+const gamesOk = d => !!d && Array.isArray(d.games);
 async function loadGames(id) {
   loadingMsg('正在載入第 ' + id + ' 期的逐場紀錄');
-  const d = await fetchJson(GAMES + '/games?ev=' + id);
-  ingest(d, true);
+  const d = await fetchJson(GAMES + '/games?ev=' + id, 45000);   // 整期可達數 MB，逾時放寬
+  if (!gamesOk(d)) throw new Error('回應格式不正確');
+  return d;
 }
 function ingest(d, reset) {
   const rows = d.games || [];
@@ -790,34 +803,52 @@ function syncUrl() {
 }
 
 /* ========== 活動切換與即時更新 ========== */
-let liveTimer = 0;
+let liveTimer = 0, openSeq = 0, opening = false, polling = false;
 async function openEvent(id, q) {
-  S.ev = id; S.meta = EVENTS.get(id) || { id, name: '第 ' + id + ' 期', start: 0, end: 86400 }; S.sel = null; S.hover = -1; playerBox.classList.remove('on');
+  /* 後開的活動為準：連續切換時，先送出的那一期若比較晚回來，會把畫面蓋回舊的一期（下拉選單卻停在新的）。
+     載入期間也先停掉即時更新、清掉上一期的局：不然上一期的點會畫在新一期的時間軸上，輪詢還會把新一期的局接在舊資料後面 */
+  const seq = ++openSeq; opening = true; clearInterval(liveTimer); liveTimer = 0;
+  const m0 = EVENTS.get(id);
+  S.ev = id; S.meta = m0 && m0.start > 0 && m0.end > m0.start ? m0 : { id, name: (m0 && m0.name) || '第 ' + id + ' 期', start: 0, end: 86400 }; S.sel = null; S.hover = -1; playerBox.classList.remove('on');
+  S.playing = false; updatePlay(); ingest({ games: [] }, true); dirty = true; kick();
   S.live = Date.now() / 1000 < S.meta.end && Date.now() / 1000 >= S.meta.start; $('#evsel').classList.toggle('on', S.live);
   $('#loading').hidden = false;
   /* 舊活動要載很久：面板先換成載入中，不要繼續顯示上一期的數字 */
   panel.innerHTML = `<h2>${esc(S.meta.name || '第 ' + id + ' 期')}</h2><div class="note" role="status">正在載入第 ${id} 期的逐場紀錄…</div>`;
-  try { await loadGames(id); } catch (e) { loadingMsg('逐場紀錄載入失敗：' + e.message); return; }
+  let d;
+  try { d = await loadGames(id); } catch (e) {
+    if (seq !== openSeq) return;
+    const msg = '逐場紀錄載入失敗：' + e.message;
+    panel.innerHTML = `<h2>${esc(S.meta.name || '第 ' + id + ' 期')}</h2><div class="note" role="status">${esc(msg)}</div>`;   // 面板也要換掉，不然一直寫「正在載入」
+    loadFail(msg, () => openEvent(id, q)); return;
+  }
+  if (seq !== openSeq) return;
+  ingest(d, true); opening = false;
   if (!G.n) { loadingMsg('追蹤器沒有第 ' + id + ' 期的紀錄'); }
   else $('#loading').hidden = true;
-  const qt = q && q.get('t') != null ? +q.get('t') : null;
+  /* ?t= 不是數字時（手改網址、壞連結）當作沒給：NaN 進到 S.T 之後統計、時間軸、面板全部會壞 */
+  const qt = q && q.get('t') != null && q.get('t') !== '' && Number.isFinite(+q.get('t')) ? +q.get('t') : null;
   S.follow = S.live && qt == null; $('#liveBtn').setAttribute('aria-pressed', S.follow);
   S.T = qt != null ? Math.max(0, Math.min(span(), qt)) : (S.live ? liveT() : span());
   fitTo(S.live ? liveT() + 2 * 3600 : span());
   if (q && q.get('p') != null && G.byUser.has(+q.get('p'))) { S.sel = +q.get('p'); renderPlayer(); playerBox.classList.add('on'); }
   onTimeChanged(false); drawScrub(); syncUrl(); dirty = true; kick();
-  clearInterval(liveTimer);
   if (S.live && !OG) liveTimer = setInterval(pollLive, 15000);
   document.title = (S.meta.name || '第 ' + id + ' 期') + ' — 衝榜劇場 | Project SEKAI 資源中心';
 }
 async function pollLive() {
-  if (!S.live || document.visibilityState !== 'visible') return;
+  /* 一次只跑一個、而且只在這一期載完之後：定時器與「切回分頁」會同時觸發，兩個請求帶同一個 since，回來各接一次，每一局就重複兩筆；
+     請求在路上時換了活動，舊一期的局也不能接到新一期後面 */
+  if (!S.live || opening || polling || document.visibilityState !== 'visible') return;
+  const seq = openSeq; polling = true;
   try {
-    const d = await fetchJson(GAMES + '/games?ev=' + S.ev + '&since=' + (G.lastT + 1));
+    const d = await fetchJson(GAMES + '/games?ev=' + S.ev + '&since=' + (G.lastT + 1), 12000);
+    if (seq !== openSeq || opening || !gamesOk(d)) return;
     const had = G.n; ingest(d, false);
+    if (!had && G.n) $('#loading').hidden = true;   // 剛開活時一局都沒有，「沒有紀錄」的字會留在畫面中央；第一局進來就收掉
     if (Date.now() / 1000 >= S.meta.end) { S.live = false; $('#evsel').classList.remove('on'); clearInterval(liveTimer); }
     if (S.follow) { setT(liveT()); ensureVisible(S.T); } else if (G.n !== had) { if (!mobile() || S.panelOpen) renderPanel(); drawScrub(); dirty = true; kick(); }
-  } catch (e) {}
+  } catch (e) {} finally { polling = false; }
 }
 $('#ev').addEventListener('change', e => { openEvent(+e.target.value); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.live) pollLive(); });
@@ -825,16 +856,22 @@ addEventListener('resize', scheduleResize);
 if (document.fonts && document.fonts.load) Promise.all(['600 12px "Cormorant Garamond"', '500 12px "Noto Serif TC"'].map(f => document.fonts.load(f).catch(() => null))).then(() => { readTheme(); resize(); });
 
 /* ========== 開場 ========== */
-(async () => {
-  readTheme(); resize();
+readTheme(); resize();
+async function boot() {
   const q = new URLSearchParams(location.search);
+  loadingMsg('正在尋找進行中的活動');
   await loadEventList();
-  const st = await loadStatus(); const curId = st && st.event ? +st.event.id : 0;
-  if (st && st.event) { const cur = EVENTS.get(curId) || { id: curId }; EVENTS.set(curId, Object.assign({}, cur, { id: curId, name: cur.name || st.event.name, start: cur.start || st.event.startAt / 1000, end: cur.end || st.event.aggregateAt / 1000 })); }
+  const st = await loadStatus(); let curId = st && st.event && +st.event.id > 0 ? +st.event.id : 0;
+  if (curId) { const cur = EVENTS.get(curId) || { id: curId }; EVENTS.set(curId, Object.assign({}, cur, { id: curId, name: cur.name || st.event.name, start: cur.start || fin(st.event.startAt / 1000), end: cur.end || fin(st.event.aggregateAt / 1000) })); }
+  /* /status 一時沒回來不代表追蹤器沒資料：改用活動清單裡已經開始的最新一期當起點。以前 curId 是 0，下面一期都不問就寫「沒有任何逐場紀錄」 */
+  else { const nowS = Date.now() / 1000; EVENTS.forEach(e => { if (e.start > 0 && e.start <= nowS && e.id > curId) curId = e.id; }); }
   /* 追蹤器從第 176 期起有紀錄：列出有資料的期數（問一次每期的名單，很輕） */
   const ids = []; for (let id = Math.max(176, curId - 8); id <= curId; id++) ids.push(id);
-  const avail = await Promise.all(ids.map(id => fetchJson(GAMES + '/games?ev=' + id + '&uidx=-1').then(d => (d.users || []).length > 0).catch(() => false)));
+  let failed = 0;
+  const avail = await Promise.all(ids.map(id => fetchJson(GAMES + '/games?ev=' + id + '&uidx=-1', 12000).then(d => ((d && d.users) || []).length > 0).catch(() => { failed++; return false; })));
   const list = ids.filter((id, i) => avail[i]);
+  /* 連不上跟真的沒資料要分開講，連不上要能重試 */
+  if (!list.length && (failed || !curId)) { loadFail('追蹤器連線失敗', boot); return; }
   /* 「進行中」跟首頁同一個判斷：現在還沒到 aggregate_at（結算時間）。以前看追蹤器 /status 的期數，結算後到下期開始前一直寫進行中 */
   const nowS = Date.now() / 1000, tag = e => e.start > nowS ? '（未開始）' : e.end > nowS ? '（進行中）' : '（已結算）';
   const sel = $('#ev'); sel.innerHTML = list.slice().reverse().map(id => { const e = EVENTS.get(id) || {}; return `<option value="${id}">第 ${id} 期 · ${esc(e.name || '')}${id === curId && e.end ? tag(e) : ''}</option>`; }).join('');
@@ -843,7 +880,8 @@ if (document.fonts && document.fonts.load) Promise.all(['600 12px "Cormorant Gar
   if (q.get('m') === 'rhythm') setMode('rhythm');
   await openEvent(id, q);
   window.__theater = { S, G, view, hit, rect, xOf, yOf, tOf };   // 給煙霧測試用
-})();
+}
+boot();
 </script>
 </body>
 </html>

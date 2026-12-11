@@ -53,7 +53,8 @@ export function createRest({ token, appId, fetchImpl, base = 'https://discord.co
         throw lastErr;
       }
       const text = await res.text();
-      if (res.ok) return text ? JSON.parse(text) : null;
+      // 2xx 但內容不是 JSON（中間的代理／閘道頁）：給看得懂的錯誤，不要丟一個沒頭沒尾的 SyntaxError
+      if (res.ok) { if (!text) return null; try { return JSON.parse(text); } catch { throw new Error(`Discord ${method} ${path} → ${res.status} 回應不是 JSON`); } }
       lastErr = new Error(`Discord ${method} ${path} → ${res.status} ${text.slice(0, 300)}`);
       if (res.status === 429 && ++limited < REST_TRIES) {
         let after = Number(res.headers && res.headers.get && res.headers.get('retry-after'));
@@ -65,15 +66,20 @@ export function createRest({ token, appId, fetchImpl, base = 'https://discord.co
     }
   }
   const memberOf = m => ({ id: m.user.id, name: m.nick || m.user.global_name || m.user.username, bot: !!m.user.bot });
+  const listOf = v => (Array.isArray(v) ? v : []);   // 回應不是陣列（錯誤物件）就當空的，不要在 .map 炸掉
   return {
     call, appId,
     send: (channelId, msg) => call('POST', `/channels/${channelId}/messages`, toApi(msg)),
     followUp: (itoken, msg) => call('POST', `/webhooks/${appId}/${itoken}`, toApi(msg)),
     editOriginal: (itoken, msg) => call('PATCH', `/webhooks/${appId}/${itoken}/messages/@original`, toApi(msg)),
     deleteOriginal: itoken => call('DELETE', `/webhooks/${appId}/${itoken}/messages/@original`),
-    members: guildId => call('GET', `/guilds/${guildId}/members?limit=1000`).then(list => (list || []).map(memberOf)),
-    guildCount: () => call('GET', '/users/@me/guilds?limit=200').then(list => (list || []).length),
-    registerCommands: (json, guildId) => call('PUT', guildId ? `/applications/${appId}/guilds/${guildId}/commands` : `/applications/${appId}/commands`, json),
+    members: guildId => call('GET', `/guilds/${guildId}/members?limit=1000`).then(list => listOf(list).filter(m => m && m.user).map(memberOf)),
+    guildCount: () => call('GET', '/users/@me/guilds?limit=200').then(list => listOf(list).length),
+    /* guildId 來自 /register?guild= 與 /bootstrap 的請求內容，直接拼進路徑：不是純數字 ID 就拒絕，免得帶 ../ 或 ? 打到別的 Discord 端點 */
+    registerCommands: async (json, guildId) => {
+      if (guildId && !/^\d{5,25}$/.test(String(guildId))) throw new Error('伺服器 ID 格式不正確（要是純數字）');
+      return call('PUT', guildId ? `/applications/${appId}/guilds/${guildId}/commands` : `/applications/${appId}/commands`, json);
+    },
   };
 }
 

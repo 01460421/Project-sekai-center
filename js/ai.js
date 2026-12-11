@@ -4104,6 +4104,8 @@ export function aiMembers() {
            而使用者在卡庫頁真正在做的是「先篩再排」——排序基準是綜合力、篩選軸是技能類型與取得類別，
            回傳欄位與分頁需求都不一樣，硬塞成一支只會兩邊都不好用。 */
         await this.loadCards();
+        // loadCards 遇到別處已經在載（rateLoad）會直接 return，不等它寫回 state 就會誤報「尚未載入」
+        for (let i = 0; i < 50 && this.state.rateLoad; i++) await new Promise(r => setTimeout(r, 100));
         const idx = this.state.rateCards || [];
         if (!idx.length) return { error: '卡片索引尚未載入（' + (this.state.rateErr || '請先開啟「收集率」頁') + '）' };
         const chars = this.state.rateChars || [];
@@ -4113,12 +4115,13 @@ export function aiMembers() {
            載入方式照抄 get_card_skills，並刻意共用同一個 _cardSkillCache——
            同一次對話裡兩支工具只會抓一次 cards.json / skills.json。 */
         const DB = 'https://raw.githubusercontent.com/Sekai-World/sekai-master-db-tc-diff/main';
+        /* 以前是裸 fetch：沒有逾時（GitHub raw 卡住時這支工具永遠不回，對話就停在「查詢中」），
+           也不看 r.ok（404／429 的錯誤頁被拿去 r.json()，報出來的是看不懂的語法錯誤）。 */
+        const mj = (f, ms) => this.fetchT(DB + '/' + f, {}, ms).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
         if (!this._cardSkillCache) {
           try {
-            const [mc, ms] = await Promise.all([
-              fetch(DB + '/cards.json').then(r => r.json()),
-              fetch(DB + '/skills.json').then(r => r.json()),
-            ]);
+            const [mc, ms] = await Promise.all([mj('cards.json', 25000), mj('skills.json', 25000)]);
+            if (!Array.isArray(mc) || !Array.isArray(ms)) throw new Error('資料格式不符');
             const byId = {}; ms.forEach(k => { byId[k.id] = k; });
             this._cardSkillCache = { cards: mc, skills: byId };
           } catch (e) { return { error: '官方卡片／技能資料載入失敗：' + (e.message || '') }; }
@@ -4270,7 +4273,8 @@ export function aiMembers() {
           const fresh = this._gachaLive && (Date.now() - this._gachaLive.at < 1800000);
           if (!fresh) {
             try {
-              const gs = await fetch(DB + '/gachas.json').then(r => r.json());
+              const gs = await mj('gachas.json', 30000);
+              if (!Array.isArray(gs)) throw new Error('資料格式不符');
               const now = Date.now(), byCard = {};
               (gs || []).forEach(g => {
                 const st = +g.startAt || 0, en = +g.endAt || 0;
@@ -4852,8 +4856,9 @@ export function aiMembers() {
           /* roster 走的是 GitHub 上的公用快照（每 5～10 分一筆），跟 live 是兩份資料，
              沒載到就得自己補載；loadBorderHistory 用 _histFor 去重，重複呼叫不會多打。 */
           if (!this.state.hist) { try { await this.loadBorderHistory(); } catch (e) {} }
-          // 上一次呼叫可能還在飛（去重旗標已設、資料還沒回），await 完再輪詢才保險
-          for (let i = 0; i < 20 && !this.state.hist; i++) await new Promise(r => setTimeout(r, 150));
+          // 上一次呼叫可能還在飛（去重旗標已設、資料還沒回），await 完再輪詢才保險。
+          // 只在真的還在飛（_histFor 是本期）時等：以前載入失敗或日服（沒有時序）也照樣白等滿 3 秒
+          for (let i = 0; i < 20 && !this.state.hist && this._histFor === ev.id; i++) await new Promise(r => setTimeout(r, 150));
           const h = this.state.hist;
           if (!h || h.eventId !== ev.id || !Array.isArray(h.roster) || !h.roster.length) {
             out.series = null;
@@ -5145,6 +5150,8 @@ export function aiMembers() {
         const curId = this.eventOf(this.state.live).id;
         const evId = (a.event_id != null && a.event_id !== '') ? +a.event_id : (curId != null ? +curId : null);
         if (evId == null) return { error: '取不到活動期數，即時排名資料尚未載入' };
+        // evId 會直接拼進時序檔的網址；以前 "abc"／1.5 會去抓 NaN.json，再回一句「第 NaN 期沒有時序」
+        if (!Number.isInteger(evId) || evId <= 0) return { error: 'event_id 必須是活動期數（正整數），收到的是「' + a.event_id + '」' };
         const isCur = (curId != null && +curId === evId);
 
         let pts = [], avail = [], evName = null, stMs = 0, enMs = 0, source = '', localN = 0;
@@ -5152,6 +5159,8 @@ export function aiMembers() {
           // 當期直接用站上那條合併好的時間軸：公用時序 ＋ 這台瀏覽器自己記的快照。
           // 跟 analysis 頁的走勢圖、實測時速吃的是同一個 snapList，數字才不會兩套。
           if (!this.state.hist) { try { await this.loadBorderHistory(); } catch (e) {} }
+          // 頁面那一次還在飛時 loadBorderHistory 會直接 return（_histFor 去重）；不等就只剩本機快照，甚至誤報「還沒有任何快照」
+          for (let i = 0; i < 20 && !this.state.hist && this._histFor === curId; i++) await new Promise(r => setTimeout(r, 150));
           const list = this.snapList(evId);
           if (!list.length) return { error: '第 ' + evId + ' 期還沒有任何榜線快照' };
           const h = (this.state.hist && this.state.hist.eventId === evId) ? this.state.hist : {};
@@ -5174,15 +5183,20 @@ export function aiMembers() {
           // 過去期數自己抓，刻意不走 loadBorderHistory —— 那支會 setState({hist})，
           // 把 analysis 頁正在畫的走勢圖整個換成別期。這裡只讀不寫 state。
           // 檔案不小（#176 那種 12 天 WL 期有 3MB），所以在實例上留一份快取。
+          // data/history 只記台服；日服同一個期數是另一期活動，以前會把台服那期的走勢當成日服的回出去
+          if (this.SRV === 'jp') return { error: '日服只查得到當期的榜線走勢；過去期數的公用時序只有台服有記' };
           this._btsCache = this._btsCache || {};
           let d = this._btsCache[evId];
           if (!d) {
+            /* 以前沒有逾時，而且斷線／5xx 也一律回「這期沒有時序（175 期才開始記）」——
+               模型會照著跟使用者說資料不存在。只有 404 才是真的沒有，其餘照實報載入失敗讓它重試。 */
             try {
-              d = await fetch(this.HIST + '/' + evId + '.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null);
-            } catch (e) { d = null; }
+              const r = await this.fetchT(this.HIST + '/' + evId + '.json', { cache: 'no-cache' }, 30000);
+              if (r.status !== 404) { if (!r.ok) throw new Error('HTTP ' + r.status); d = await r.json(); }
+            } catch (e) { return { error: '第 ' + evId + ' 期的榜線時序載入失敗（' + ((e && e.message) || '網路錯誤') + '），請稍後再試' }; }
             if (!d || !Array.isArray(d.samples) || !d.samples.length) {
               let ids = null;
-              try { ids = await fetch(this.HIST + '/index.json').then(r => r.ok ? r.json() : null); } catch (e) {}
+              try { ids = await this.fetchT(this.HIST + '/index.json', {}, 8000).then(r => r.ok ? r.json() : null); } catch (e) {}
               return { error: '第 ' + evId + ' 期沒有公用榜線時序（本站是從第 175 期才開始記的）',
                        available_event_ids: Array.isArray(ids) ? ids : null };
             }
@@ -5689,7 +5703,8 @@ export function aiMembers() {
         const NOW = Date.now();
         const onSale = r => (!r.s || r.s <= NOW) && (!r.e || r.e >= NOW);
         const catOf = r => r.t === 'jewel' ? 'jewel' : r.t === 'value_set' ? 'set' : r.t === 'costume_3d' ? 'costume' : 'pass';
-        const fd = ms => { const d = new Date(ms); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); };
+        // 販售截止是台服時間（UTC+8）：以前用裝置時區的 getter，人在海外時 ends 會差一天（get_shop_items 已是這個寫法）
+        const fd = ms => { const d = new Date(ms + 8 * 3600000); return d.getUTCFullYear() + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };
         const limTxt = r => {
           const L = r.lim || {};
           if (L.t === 'live_point') return '需當月 LIVE P 達 ' + this.n(L.v) + '（每月重置）';

@@ -14,8 +14,9 @@ export function recapMembers() {
     RECAP_TIERS: [100, 500, 1000, 2000, 5000, 10000, 50000],
     async loadAccuracy() {
       if (this._accP) return this._accP;
-      this._accP = fetch('data/border-accuracy.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
-        .then(d => { this.setState({ accData: d || { missing: true } }); return d; })
+      // 加逾時、5xx 當失敗：以前連線卡住就一直停在載入中，暫時性的 5xx 也被當成「沒有這份資料」記住、整個分頁不再重抓
+      this._accP = this.fetchT('data/border-accuracy.json', { cache: 'no-cache' }, 15000).then(r => { if (r.ok) return r.json(); if (r.status >= 500) throw new Error('HTTP ' + r.status); return null; })
+        .then(d => { this.setState({ accData: d && typeof d === 'object' ? d : { missing: true } }); return d; })
         .catch(() => { this._accP = null; this.setState({ accData: { missing: true } }); return null; });
       return this._accP;
     },
@@ -23,18 +24,28 @@ export function recapMembers() {
        borders-db.js 是 window.BORDERS_DB=… 的 script，這裡抓文字、去掉前綴當 JSON 解析 */
     rcTw() {
       if (this._rcTwP) return this._rcTwP;
-      const db = fetch(window.scData('borders-db.js')).then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status)))
+      const db = this.fetchT(window.scData('borders-db.js'), {}, 20000).then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status)))
         .then(t => JSON.parse(t.slice(t.indexOf('window.BORDERS_DB=') + 18).trim().replace(/;\s*$/, '')));
       const ei = import(window.scData('event-info.js')).then(m => ((m.EVENT_INFO || {}).ev || []).map(r => ({ id: r[0], name: r[1], type: r[2], unit: r[3], abn: r[4], s: r[5] })));
-      this._rcTwP = Promise.all([db.catch(() => null), ei.catch(() => [])]).then(([d, e]) => { this._rcTwDB = d; this._rcTwEi = e; this.setState({ rcTwV: Date.now() }); });
+      this._rcTwP = Promise.all([db.catch(() => null), ei.catch(() => [])]).then(([d, e]) => {
+        // 任一份沒載到就不留著這個 promise：以前失敗一次，整個分頁的日服回顧都沒有名稱與官方終線，下次進頁再抓
+        if (!d || !e.length) this._rcTwP = null;
+        if (d) this._rcTwDB = d; if (e.length) this._rcTwEi = e; this.setState({ rcTwV: Date.now() });
+      });
       return this._rcTwP;
     },
     async loadRecap(id) {
       this.loadBorderDB(); this.loadEvInfo(); this.loadAccuracy();
       if (this.SRV === 'jp') this.rcTw();
-      try {
-        if (!this._histIdx) this._histIdx = await fetch(this.HIST + '/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []).catch(() => []);
-      } catch (e) { this._histIdx = []; }
+      // 連點不同期數：只認最後一次（以前較慢的那個回來會把畫面蓋回舊的期數，上面選中的卻是新的）
+      const tok = this._recapTok = (this._recapTok || 0) + 1;
+      // 期數清單抓失敗不記住：以前失敗就存成 []，整個分頁都是「沒有這一期的榜線紀錄」，要重新整理才會好
+      let idxFail = false;
+      if (!this._histIdx) {
+        const ix = await this.fetchT(this.HIST + '/index.json', { cache: 'no-cache' }, 15000).then(r => r.ok ? r.json() : null).catch(() => null);
+        if (Array.isArray(ix)) this._histIdx = ix; else idxFail = true;
+        if (tok !== this._recapTok) return;
+      }
       const ids = (this._histIdx || []).map(Number).filter(Boolean).sort((a, b) => b - a);
       let want = +(id || this.state.recapEv) || 0;
       if (!ids.includes(want)) want = 0;
@@ -42,22 +53,26 @@ export function recapMembers() {
       const now = Date.now();
       const ended = h => h && h.aggregateAt && Date.parse(h.aggregateAt) + 3600e3 < now;
       const get = async i => {
-        if (!this._recapCache[i]) this._recapCache[i] = fetch(this.HIST + '/' + i + '.json', { cache: 'force-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
+        // 失敗（逾時、非 2xx、形狀不對）不留在快取，再點一次那一期就會重抓
+        if (!this._recapCache[i]) this._recapCache[i] = this.fetchT(this.HIST + '/' + i + '.json', { cache: 'force-cache' }, 20000).then(r => r.ok ? r.json() : null).catch(() => null)
+          .then(h => { if (!h || typeof h !== 'object') { delete this._recapCache[i]; return null; } return h; });
         return this._recapCache[i];
       };
       this.setState({ recapLoad: true, recapErr: '', recapIds: ids });
       try {
         if (!want) {   // 預設最近一期已結算的（最新的那期通常還在進行中）
-          for (const i of ids) { const h = await get(i); if (ended(h)) { want = i; break; } }
+          for (const i of ids.slice(0, 4)) { const h = await get(i); if (tok !== this._recapTok) return; if (ended(h)) { want = i; break; } }   // 最多往回找 4 期：全部失敗時以前會把整份清單逐一打過
           if (!want) want = ids[0] || 0;
         }
         const h = want ? await get(want) : null;
-        if (!h) throw new Error('沒有這一期的榜線紀錄');
+        if (tok !== this._recapTok) return;
+        if (!h) throw new Error(idxFail ? '載入失敗' : '沒有這一期的榜線紀錄');
         this.setState({ recapLoad: false, recapEv: String(want), recapHist: h });
         // 這一期的玩家回報（群眾榜線）：人數顯示在前百那一區；失敗就不顯示
-        fetch(this.GAMES_API + '/contrib?ev=' + want + '&srv=tw', { headers: { Accept: 'application/json' } }).then(r => r.ok ? r.json() : null)
+        this.fetchT(this.GAMES_API + '/contrib?ev=' + want + '&srv=tw', { headers: { Accept: 'application/json' } }, 10000).then(r => r.ok ? r.json() : null)
           .then(d => { if (String(this.state.recapEv) === String(want)) this.setState({ recapContrib: d || null }); }).catch(() => {});
       } catch (e) {
+        if (tok !== this._recapTok) return;
         this.setState({ recapLoad: false, recapErr: (e && e.message) || '載入失敗' });
       }
     },

@@ -11,14 +11,24 @@ export const SITE = 'https://project-sekai-center.com';
 
 let _fetch = (...a) => globalThis.fetch(...a);
 export function useFetch(fn) { _fetch = fn || ((...a) => globalThis.fetch(...a)); clearCache(); }
-const cache = new Map();
-export function clearCache() { cache.clear(); }
-async function cached(key, ttlMs, load) {
+const cache = new Map(), inflight = new Map();
+export function clearCache() { cache.clear(); inflight.clear(); }
+/* 同一個鍵同時只打一次：以前快取過期的瞬間，幾個人同時下指令就各自把三段來源都打一輪。
+   staleMs：重新抓失敗時，上一份成功的資料在這段時間內照用（只給每天才重建的靜態檔；即時榜線不用，過期的分數不能當現在的）。 */
+function cached(key, ttlMs, load, staleMs = 0) {
   const hit = cache.get(key);
-  if (hit && hit.exp > Date.now()) return hit.value;
-  const value = await load();
-  cache.set(key, { value, exp: Date.now() + ttlMs });
-  return value;
+  if (hit && hit.exp > Date.now()) return Promise.resolve(hit.value);
+  let p = inflight.get(key);
+  if (!p) {
+    p = (async () => {
+      try { const value = await load(); cache.set(key, { value, exp: Date.now() + ttlMs }); return value; }
+      catch (e) { if (hit && hit.exp + staleMs > Date.now()) return hit.value; throw e; }
+    })();
+    inflight.set(key, p);
+    const done = () => { if (inflight.get(key) === p) inflight.delete(key); };   // 成功失敗都要清，失敗的才能再試
+    p.then(done, done);
+  }
+  return p;
 }
 
 /* 19 位 userId 超過安全整數：parse 前把「"key": 16 位以上整數」轉成字串（與網站同一招） */
@@ -31,7 +41,14 @@ async function getText(url, timeoutMs = 8000) {
 }
 async function firstOk(urls, timeoutMs) {
   let err;
-  for (const u of urls) { try { return parseSafe(await getText(u, timeoutMs)); } catch (e) { err = e; } }
+  for (const u of urls) {
+    try {
+      const d = parseSafe(await getText(u, timeoutMs));
+      // 200 但內容是 null／陣列／純字串（來源壞掉時會這樣）：以前當成功，正規化成「沒有資料」，備援來源根本沒機會試
+      if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('回應格式非預期');
+      return d;
+    } catch (e) { err = e; }
+  }
   throw err || new Error('fetch failed');
 }
 
@@ -92,11 +109,11 @@ export const fetchJpNow = () => cached('jp-now', 30 * 60e3, async () => {
   const i = text.indexOf('{'); const j = text.lastIndexOf('}');
   if (i < 0 || j < 0) throw new Error('jp-now 格式非預期');
   return JSON.parse(text.slice(i, j + 1));
-});
+}, 24 * 3600e3);
 export const fetchJpLive = kind => cached(`jplive:${kind}`, 60e3, async () => normalizeLive(kind, parseSafe(await getText(`${GAMES_API}/haruki/jp/event/live/${kind}`))));
 export const fetchBordersDb = () => cached('borders-db', 6 * 3600e3, async () => {
   const text = await getText(`${SITE}/data/borders-db.js`, 15000);
   const i = text.indexOf('{'); const j = text.lastIndexOf('}');
   if (i < 0 || j < 0) throw new Error('borders-db 格式非預期');
   return JSON.parse(text.slice(i, j + 1));
-});
+}, 24 * 3600e3);

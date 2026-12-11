@@ -180,7 +180,7 @@ async function loadCues(rd) {
   const out = { first: '', cues: {}, gid: {} };
   const u = rd.got || (rd.urls || [])[0]; if (!u) return out;
   const [data, c2d] = await Promise.all([
-    fetch(u).then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status))).then(t => JSON.parse(t)),
+    (A.fetchT ? A.fetchT(u, {}, 8000) : fetch(u)).then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status))).then(t => JSON.parse(t)),
     Array.isArray(A._c2d) ? A._c2d : Promise.resolve(A.dbGet ? A.dbGet('character2ds') : []).catch(() => []),
   ]);
   const byId = {}; (Array.isArray(c2d) ? c2d : []).forEach(c => { byId[c.id] = c; });
@@ -268,7 +268,7 @@ function mountUi() {
   document.body.appendChild(f); ui = f;
   const rg = $('.dr-rg');
   rg.addEventListener('input', () => { if (S) $('.dr-cnt').textContent = (+rg.value + 1) + ' / ' + S.steps.length; });
-  rg.addEventListener('change', () => { if (S && S.steps.length) go(+rg.value, true); });
+  rg.addEventListener('change', () => { if (S && S.steps.length && !S.loading) go(+rg.value, true); });
   f.addEventListener('click', onClick);
   const av = $('.dr-av img');
   av.addEventListener('load', () => { av.parentNode.hidden = false; });
@@ -468,7 +468,9 @@ async function start(rd) {
   $('.dr-end').hidden = true;
   const first = S.steps[0]; setBg(first.bg);
   $('.dr-box').classList.remove('off'); $('.dr-nm').textContent = ''; $('.dr-txt').textContent = tr('準備中…');
-  S.paused = true; updCtl();
+  /* 準備中（抓音效表、等 AI 翻譯，最長 90 秒）標成 loading：以前這時按播放鍵或空白鍵會 resume()，
+     過一下就自己從第一句開演（沒翻譯、沒音效），等準備好又被拉回第一句重來 */
+  S.paused = true; S.loading = true; updCtl();
   const me = S;
   let cue = { first: '', cues: {}, gid: {} };
   /* 台服模式、這一話只有日文原文（日服先行等）：先拿 AI 中文翻譯（後台多半已預先翻好，直接是快取）；台服有翻譯的照舊 */
@@ -483,6 +485,7 @@ async function start(rd) {
   try { cue = await Promise.race([loadCues(rd), new Promise(r => setTimeout(() => r(null), 6000))]) || cue; } catch (e) {}
   const trT = await trP;
   if (S !== me || !ui) return;
+  S.loading = false;
   if (trT) { const L = A.stxTrApply(rd.lines, trT); S.steps.forEach(st => { st.l = L[st.li] || st.l; }); }
   S.cue = cue; applyCues(cue); S.paused = false;
   bgmTo(cue.first || '', 1, 800);
@@ -492,7 +495,7 @@ async function start(rd) {
 
 /* ---- 操作 ---- */
 function act(a) {
-  if (!S) return;
+  if (!S || (S.loading && a !== 'close')) return;
   if (a === 'close') close();
   else if (a === 'toggle') S.paused ? resume() : pause();
   else if (a === 'prev') go(Math.max(0, S.i - 1), true);

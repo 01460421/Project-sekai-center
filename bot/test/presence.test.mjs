@@ -136,3 +136,16 @@ test('identify 一天最多 900 次：額度用完又沒有 session 可 resume �
   sockets[0].serverSend({ op: 10, d: { heartbeat_interval: 41250 } });
   assert.deepEqual(storage.m.get('gwIdentify'), { day: '2026-10-31', n: 1 });
 });
+
+test('連線失敗（connect 丟例外）會退避後重試，不會卡在「正在連」；等不到 Hello 也會重連', async () => {
+  let fail = 2; const sockets = [];
+  const { gp, timers } = make({ connect: async url => { if (fail-- > 0) throw new Error('boom'); const ws = new FakeWS(url); sockets.push(ws); return ws; } });
+  gp.ensure(); await tick();
+  assert.equal(gp.connecting, false); assert.match(gp.lastError, /boom/); assert.equal(timers.pending.size, 1, '只剩重連計時器');
+  await timers.flush(); await tick(); assert.equal(sockets.length, 0);
+  await timers.flush(); await tick(); assert.equal(sockets.length, 1, '第三次連上');
+  // 連上了但 Gateway 一直不送 Hello：期限到就關掉重連
+  await timers.flush(); assert.equal(sockets[0].closed.reason, 'reconnect'); assert.match(gp.lastError, /Hello/);
+  await timers.flush(); await tick(); assert.equal(sockets.length, 2);
+  sockets[1].serverSend({ op: 10, d: { heartbeat_interval: 1000 } }); ready(sockets[1]); assert.equal(gp.connected, true);
+});
