@@ -269,7 +269,8 @@ export function createGame(E) {
   /* 判定窗（秒，實際時間）：種類 × 寬鬆度 × 前後不對稱 */
   const winOf = (kind, early) => winsOf(S(), kind, early);
   const kindOf = it => it.k === 'flick' ? (it.c ? 'critFlick' : 'flick') : it.k === 'trace' ? 'trace' : it.end ? 'end' : it.c ? 'crit' : 'tap';
-  const maxEarly = kind => (winOf(kind, true)[3] + .0002) * rate(), maxLate = kind => (winOf(kind, false)[3] + .0002) * rate();
+  const maxEarly = kind => (winOf(kind, true)[kind === 'end' || kind === 'flick' || kind === 'critFlick' ? 3 : 2] + .0002) * rate(),   // 點擊、長押頭、Trace 提早只收到 Good 窗：再早就是「還沒到的音符」，不吃也不判（像遊戲）；Flick 照撥出時間判，按下只是先記著，所以仍收到 Bad 窗；長押終點的提早放開也照 Bad 窗
+        maxLate = kind => (winOf(kind, false)[3] + .0002) * rate();
   const MAXW = () => Math.max(maxEarly('critFlick'), maxEarly('flick'), maxEarly('crit'), maxEarly('tap'));
   const gradeOf = (kind, dtChart) => { const real = dtChart / rate(), W = winOf(kind, real < 0), a = Math.abs(real); for (let i = 0; i < 4; i++) if (a <= W[i] + .0002) return GW[i]; /* 邊界含 0.2ms 容差（時間換算的捨入） */ return 'miss'; };
   const tol = () => S().laneTol;
@@ -545,7 +546,7 @@ export function createGame(E) {
       const it = p.pre, kind = kindOf(it);
       if (it.done) p.pre = null;
       else if (now >= it.t - maxEarly(kind)) {   // 進窗時手指還在那顆的軌道範圍內才算（只在寬容內不算，免得吃到旁邊的）
-        p.pre = null; const tE = it.t - winOf(kind, true)[3] * R;
+        p.pre = null; const tE = it.t - winOf(kind, true)[2] * R;
         if (!inside(p, [it.u, it.u + it.w])) { if (S().missWhy) mark(p.cx, p.cy, WHY.early); }
         else if (it.m === 'flick' && !p.key) { p.ate = it; arm(p, it, tE, p.x, p.y); }   // 早按的 Flick：先記著，等進窗後真的撥出去，照撥的時間判（不再以窗口最早邊緣判成 Bad）
         else hit(p, it, tE - it.t);
