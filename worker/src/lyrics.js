@@ -200,6 +200,8 @@ async function geminiAudio(env, body, fetchImpl) {
 const AUDIO = [
   ['https://storage.sekai.best/sekai-jp-assets/', 'jp'], ['https://storage.pjsk.moe/sekai-jp-assets/', 'jp'],
   ['https://storage.sekai.best/sekai-tc-assets/', 'tc'], ['https://storage.pjsk.moe/sekai-tw-assets/', 'tc'],
+  // 兩個素材站都沒有音檔的歌（例：アサガオの散る頃に），網站自己存了一份（js/sb-fallback.js 的 LOCAL_AUDIO）：最後試本站
+  ['https://project-sekai-center.com/audio/', 'site'],
 ];
 let _asrSchema = null;
 export function _resetAsrSchema() { _asrSchema = null; }

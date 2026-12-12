@@ -20582,5 +20582,8 @@
 "機器人管理：菜根站長功能（菜根更新並驗收後填 1；空白或 0＝關閉）": "Bot admin: owner features for the Caigen bot (enter 1 after Caigen is updated and accepted; blank or 0 = off)",
 "歌曲團體標籤修正": "Song unit tags fixed",
 "原唱者不再被誤算成角色，修正 143 首歌的團體（例：生きる 不是 VBS）": "Original singers no longer counted as characters; 143 songs' units fixed",
-"原唱者不再被誤算成角色，修正 143 首歌的團體（例：生きる 不是 VBS）。": "Original singers no longer counted as characters; 143 songs' units fixed."
+"原唱者不再被誤算成角色，修正 143 首歌的團體（例：生きる 不是 VBS）。": "Original singers no longer counted as characters; 143 songs' units fixed.",
+"AI 歌詞辨識補音檔來源": "AI lyrics audio fallback",
+"素材站沒音檔的歌改抓本站存的檔，辨識不再失敗": "Songs missing on asset hosts now use the site's own audio for recognition",
+"素材站沒音檔的歌改抓本站存的檔，辨識不再失敗。": "Songs missing on asset hosts now use the site's own audio for recognition."
 }
