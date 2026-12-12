@@ -47,6 +47,8 @@
       <sc-if value="{{ gachaEmpty }}">
         <div class="empty in-list">沒有符合條件的卡池，試著清空搜尋或改選團體／類型</div>
       </sc-if>
+      <!-- 卡池資料沒載到時給一顆重試鈕（文字由 js/app.js 的 gachaErr 帶進來）；以前這裡只會是空白或寫成「沒有符合條件的卡池」 -->
+      <sc-if value="{{ gachaHasErr }}"><button type="button" onClick="{{ onGachaRetry }}" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer;margin-top:10px">{{ gachaErr }}</button></sc-if>
     </div>
 
     <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-top:16px;flex-wrap:wrap">

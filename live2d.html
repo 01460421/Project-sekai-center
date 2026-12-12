@@ -122,7 +122,7 @@
 <script src="https://cdn.jsdelivr.net/npm/pixi-live2d-display@0.4.0/dist/cubism4.min.js"></script>
 <script type="module">
 import { LIVE2D } from './data/live2d-models.js?v=20307a9492';
-import { baseOf, listOf, clipOf, evalCurve, crc32, motionLabel, faceLabel } from './js/l2danim.js?v=bda2c627d8';
+import { baseOf, listOf, clipOf, evalCurve, crc32, motionLabel, faceLabel } from './js/l2danim.js?v=8ba7607067';
 const ORIGIN = 'https://storage.pjsk.moe', BUCKET = { tw: 'sekai-tw-assets', jp: 'sekai-jp-assets' };
 const NAMES = ['', '星乃一歌', '天馬咲希', '望月穗波', '日野森志步', '花里實乃理', '桐谷遙', '桃井愛莉', '日野森雫', '小豆澤心羽', '白石杏', '東雲彰人', '青柳冬彌',
   '天馬司', '鳳笑夢', '草薙寧寧', '神代類', '宵崎奏', '朝比奈真冬', '東雲繪名', '曉山瑞希', '初音未來', '鏡音鈴', '鏡音連', '巡音流歌', 'MEIKO', 'KAITO'];
@@ -134,6 +134,10 @@ const SUBN = { airi: '愛莉', an: '杏', akito: '彰人', haruka: '遙', kanade
 const SUBW = /(child|father|mother|young|black|brother|fan|princess)$/;
 function tagOf(p, deep = 0) { const n = (p.match(/\d+$/) || [''])[0], k = p.replace(/\d+$/, ''), sfx = n ? ' ' + n : ''; if (TAG[k]) return TAG[k] + sfx; if (SUBN[k]) return SUBN[k] + sfx; const m = deep < 3 && SUBW.exec(k); if (m && m.index) return tagOf(k.slice(0, m.index), deep + 1) + '・' + TAG[m[1]] + sfx; return p; }
 const $ = id => document.getElementById(id);
+/* 動作、表情名稱是素材站回的資料，塞進 innerHTML 前要跳脫（以前直接串進 <option>） */
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+/* 逾時用的 signal：以前抓 model3.json 沒有時限，連線卡住就永遠停在「載入模型…」 */
+const tmo = ms => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
 const st = { srv: 'tw', chara: '1', q: '', cur: '' };
 
 function charaOf(name) { const m = /^(?:v2_)?(\d\d)/.exec(name); return m ? String(+m[1]) : /^clb/.test(name) ? 'clb' : 'sub'; }
@@ -187,8 +191,10 @@ function applyLayers() {
 async function setLayer(kind, name) {
   const face = kind === 'facial', key = face ? 'face' : 'body', old = layers[key], m = model;
   if (!name) { if (old && old.cs) layers[key] = { reset: old.cs.map(x => x[0]) }; if (face && blink0) { m.internalModel.eyeBlink = blink0; blink0 = null; } nudge(); return; }
-  let clip; try { clip = await clipOf(moBase, kind, name); } catch (e) { $('msg').textContent = (face ? '表情' : '動作') + '檔載不到，換一個試試'; return; }
-  if (m !== model || !P) return;
+  /* 連續換選項時只認最後選的那個：以前先選的檔比較晚到，會蓋掉後選的（選單顯示 B、畫面播 A），失敗訊息也會錯報 */
+  const stale = () => m !== model || !P || $(face ? 'fa' : 'mo').value !== name;
+  let clip; try { clip = await clipOf(moBase, kind, name); } catch (e) { if (!stale()) $('msg').textContent = (face ? '表情' : '動作') + '檔載不到，換一個試試'; return; }
+  if (stale()) return;
   const cs = [];
   for (const c of clip.curves) { const i = pidx.get(c.h); if (i === undefined) continue; const id = P.ids[i]; if (SKIP_ALL.test(id) || (face && SKIP_FACE.test(id))) continue; cs.push([i, c]); }
   if (!cs.length) { $('msg').textContent = '這個' + (face ? '表情' : '動作') + '跟這套模型對不上，換一個試試'; return; }
@@ -201,8 +207,9 @@ async function setLayer(kind, name) {
 }
 /* 暫停中換了動作或表情：推進到動作播完（停在最後一格），畫面才看得到改變 */
 function nudge() { if (!paused || !model) return; const L = layers.body || layers.face; const d = L && L.clip ? Math.max(0.4, L.clip.dur) : 0.4; for (let t = 0; t < d; t += 1 / 30) { vt += 1 / 30; model.update(1000 / 30); } }
-function fillPose(srvName) {
+function fillPose(srvName, tries) {
   const mo = $('mo'), fa = $('fa');
+  clearTimeout(fillPose.tm);   // 上一次排的自動重試作廢：換到別的模型又換回來時，舊的計時器會把已經載好的清單（和選好的動作）再清掉一次
   moBase = baseOf(srvName);
   ['mo', 'fa', 'replay', 'pause', 'step'].forEach(id => { $(id).disabled = true; });
   if (!moBase) { mo.innerHTML = fa.innerHTML = '<option value="">（這個模型沒有動作檔）</option>'; return; }
@@ -212,11 +219,14 @@ function fillPose(srvName) {
     if (want !== moBase) return;
     const grp = {};
     l.motions.forEach(n => { const g = motionLabel(n).split('・')[0]; (grp[g] = grp[g] || []).push(n); });
-    mo.innerHTML = '<option value="">（無：預設姿勢）</option>' + Object.keys(grp).map(g => '<optgroup label="' + g + '">' + grp[g].map(n => '<option value="' + n + '">' + motionLabel(n).replace(/^[^・]*・/, '') + '　' + n + '</option>').join('') + '</optgroup>').join('');
-    fa.innerHTML = '<option value="">（無：預設表情）</option>' + l.facials.map(n => '<option value="' + n + '">' + faceLabel(n) + '　' + n + '</option>').join('');
+    mo.innerHTML = '<option value="">（無：預設姿勢）</option>' + Object.keys(grp).map(g => '<optgroup label="' + esc(g) + '">' + grp[g].map(n => '<option value="' + esc(n) + '">' + esc(motionLabel(n).replace(/^[^・]*・/, '') + '　' + n) + '</option>').join('') + '</optgroup>').join('');
+    fa.innerHTML = '<option value="">（無：預設表情）</option>' + l.facials.map(n => '<option value="' + esc(n) + '">' + esc(faceLabel(n) + '　' + n) + '</option>').join('');
     ['mo', 'fa', 'replay', 'pause', 'step'].forEach(id => { $(id).disabled = false; });
     $('step').disabled = !paused;
-  }).catch(() => { if (want !== moBase) return; mo.innerHTML = fa.innerHTML = '<option value="">（動作清單載不到）</option>'; });
+  }).catch(() => { if (want !== moBase) return; mo.innerHTML = fa.innerHTML = '<option value="">（動作清單載不到）</option>';
+    /* 自動再試兩次（隔 4 秒，只重抓那份小清單）：以前載不到就一直停用，唯一的辦法是再點一次服裝、把整個模型重載。等的時候換了模型就不試了 */
+    if ((tries || 0) < 2) fillPose.tm = setTimeout(function () { if (want === moBase) fillPose(srvName, (tries || 0) + 1); }, 4000);
+  });
 }
 
 function fit() {
@@ -228,12 +238,12 @@ function fit() {
   base = { x: w / 2, y: h / 2, s };
 }
 async function show(name) {
-  const e = list().find(x => x[0] === name); if (!e) return;
+  const e = list().find(x => x[0] === name); if (!e) { if (!model) $('msg').textContent = '這個伺服器目前沒有可以顯示的模型'; return; }   // 以前清單是空的就一直停在「載入中…」
   st.cur = name; fillOutfits(); writeHash();
   $('msg').textContent = '載入模型 ' + label(name) + '…';
   const dir = ORIGIN + '/' + BUCKET[st.srv] + '/live2d/model/' + e[0] + '/';
   try {
-    const json = await fetch(dir + e[1]).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    const json = await fetch(dir + e[1], { signal: tmo(20000) }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
     json.url = dir + e[1];
     json.FileReferences = Object.assign({}, json.FileReferences, { Textures: e[2] });   // 改成資料夾根目錄的貼圖
     const m = await Live2DModel.from(json, { autoInteract: $('follow').checked, autoUpdate: false });
@@ -243,7 +253,7 @@ async function show(name) {
     model.update(16);   // 暫停中換模型也要先算一格，不然畫面是空的
     fillPose(name);
     $('msg').textContent = label(name) + '（' + name + '）';
-  } catch (err) { console.warn(err); $('msg').textContent = '模型載入失敗，請換一套或稍後再試'; }
+  } catch (err) { console.warn(err); if (st.cur === name) $('msg').textContent = '模型載入失敗，請換一套或稍後再試'; }   // 已經換到別套就不報：以前舊的那套失敗會蓋掉新那套的狀態
 }
 function writeHash() { const h = '#' + st.srv + '/' + st.cur; if (location.hash !== h) history.replaceState(null, '', h); }
 
@@ -308,7 +318,7 @@ $('rec').onclick = async () => {
   if ($('rre').checked) $('replay').onclick();
   const fmt = $('rfmt').value;
   try {
-    const R = await import('./js/l2drec.js?v=10028615ef');
+    const R = await import('./js/l2drec.js?v=4749bc3410');
     const out = await R.record($('cv'), { fmt, sec: +$('rsec').value, bg: $('bg').value, stop: () => recStop,
       onTick: n => { $('msg').textContent = '錄影中… 剩 ' + n + ' 秒（再按一次「停止」提前結束）'; }, onStage: t => { $('msg').textContent = t; } });
     const d = new Date(), ymd = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
@@ -334,7 +344,8 @@ document.querySelector('.seg').addEventListener('click', e => { const b = e.targ
 $('outfits').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; show(b.dataset.m); if (matchMedia('(max-width:860px)').matches) $('stage').scrollIntoView({ behavior: 'smooth', block: 'start' }); });   // 手機舞台在清單下面：選了就捲過去
 window.addEventListener('resize', () => setTimeout(fit, 50));
 
-const hm = /^#(tw|jp)\/(.+)$/.exec(decodeURIComponent(location.hash || ''));
+/* 網址 # 後面有壞掉的 % 編碼時 decodeURIComponent 會丟例外，以前整頁就停在「載入中…」 */
+const hm = /^#(tw|jp)\/(.+)$/.exec((() => { try { return decodeURIComponent(location.hash || ''); } catch (e) { return ''; } })());
 if (hm) { st.srv = hm[1]; st.chara = charaOf(hm[2]); }
 else { try { if (localStorage.getItem('sekai-srv') === 'jp') st.srv = 'jp'; } catch (e) {} }   // 沒指定就跟主站選的伺服器
 document.querySelectorAll('[data-srv]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.srv === st.srv)));

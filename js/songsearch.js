@@ -9,7 +9,7 @@
    js/gx.js 開站後載（主程式沒有預算）。 */
 
 const PUNCT = /[\s　・·'’"“”!！?？.,，、。:：;；~〜～\-‐–—_()（）[\]［］「」『』【】]/g;
-let AL = null, alP = null, ver = 0, TS = null;
+let AL = null, alP = null, ver = 0, TS = null, failAt = 0;
 /* 正體→簡體（逐字）：兩邊都轉成簡體再比，繁體輸入也找得到只有簡體譯名的歌，反之亦然。只在含漢字時才算 */
 const HAN = /[\u3400-\u9fff]/;
 const toS = x => { if (!TS || !HAN.test(x)) return ''; let o = ''; for (const c of x) o += TS.get(c) || c; return o; };
@@ -55,6 +55,8 @@ export const loose = r => String(r || '').replace(/[^a-z0-9 ]/g, '')
 /* ---- 別名資料 ---- */
 export function ready() {
   if (AL) return Promise.resolve(AL);
+  /* 載入失敗後 15 秒內不重抓：歌曲清單每次篩選、選歌視窗每次打字都會來問，離線時以前每按一個鍵就重抓一次 */
+  if (!alP && Date.now() - failAt < 15000) return Promise.resolve(null);
   if (!alP) {
     const v = (self.SC_DATA_V || {})['song-alias.js'] || new Date().toISOString().slice(0, 10);
     // 繁簡對照（data/t2s-chars.js，約 14 KB gzip）一起載：載不到就只是少了繁簡互通，不影響別名
@@ -62,7 +64,7 @@ export function ready() {
     const tsP = import(new URL('../data/t2s-chars.js?v=' + tv, import.meta.url).href).then(m => { const S = [...m.S]; TS = new Map([...m.T].map((c, i) => [c, S[i]])); }, () => {});
     alP = Promise.all([import(new URL('../data/song-alias.js?v=' + v, import.meta.url).href), tsP])
       .then(([m]) => { AL = m.SONG_ALIAS || {}; cache.clear(); ver++; return AL; })
-      .catch(() => { alP = null; return null; });
+      .catch(() => { alP = null; failAt = Date.now(); return null; });
   }
   return alP;
 }

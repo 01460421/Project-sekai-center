@@ -9,7 +9,7 @@
    · 下一首的封面與歌詞先抓好；手機往下滑收合、Esc 收合、空白鍵播放暫停、方向鍵快轉
    · SEKAI 電台（曲庫面板最上面）：依團體／角色／推角／心情無限接歌、DJ 串場；邏輯在 js/radio.js，第一次按電台才載入 */
 
-import { show as errShow } from '/js/errmsg.js?v=6b9dfee5d6';   // 錯誤提示：講清楚原因＋重試／回報（js/errmsg.js）
+import { show as errShow } from '/js/errmsg.js?v=b1623a0061';   // 錯誤提示：講清楚原因＋重試／回報（js/errmsg.js）
 const MAX_PL = 10, PLK = 'sekai-amp-pls';
 const UNIT_COL = { ln: '#4455dd', mmj: '#88cc44', vbs: '#ee6644', wxs: '#ffbb33', n25: '#aa66cc', vs: '#44cccc' };
 /* 團體名稱表（全播放器只用這一份）：[短名, 正式名]。短名給電台卡片、佇列副標、迷你播放列這種小地方；正式名給標題（電台名稱、正在播放）。
@@ -332,7 +332,8 @@ const playing = () => !!(A && A.state && A.state.playAbn);
 const subOf = (s, full) => !s ? '' : [(s.units || []).map(u => unitName(u, full)).slice(0, 2).join(' × '), s.composer].filter(Boolean).join(' · ');   // full：正在播放那一列用正式名；佇列、迷你播放列用短名
 
 /* ---- 我的播放清單（最多 10 個；存歌曲 id） ---- */
-const loadPls = () => { try { const a = JSON.parse(localStorage.getItem(PLK) || '[]'); return Array.isArray(a) ? a.slice(0, MAX_PL) : []; } catch (e) { return []; } };
+/* 存的內容可能被別的版本／分頁／手動改壞：少了 ids 或 name 的清單以前會讓整個曲庫面板畫到一半丟例外（pl.ids.map），之後再也打不開 */
+const loadPls = () => { try { const a = JSON.parse(localStorage.getItem(PLK) || '[]'); return Array.isArray(a) ? a.filter(x => x && typeof x === 'object' && x.id != null).slice(0, MAX_PL).map(x => { x.id = String(x.id); x.name = String(x.name == null ? '' : x.name); if (!Array.isArray(x.ids)) x.ids = []; return x; }) : []; } catch (e) { return []; } };
 const savePls = p => { try { localStorage.setItem(PLK, JSON.stringify(p.slice(0, MAX_PL))); } catch (e) { errShow(e, { what: '播放清單', op: 'save' }); } };
 const newPl = name => { const p = loadPls(); if (p.length >= MAX_PL) { toast(tr('最多 10 個播放清單')); return null; } const pl = { id: 'p' + Date.now().toString(36), name: (name || '').trim().slice(0, 30) || tr('我的清單') + ' ' + (p.length + 1), ids: [] }; p.push(pl); savePls(p); return pl; };
 const addToPl = (pid, ids) => { const p = loadPls(), pl = p.find(x => x.id === pid); if (!pl) return; let n = 0; ids.forEach(id => { if (!pl.ids.includes(id)) { pl.ids.push(id); n++; } }); savePls(p); toast(n ? tr('已加入「{0}」').replace('{0}', pl.name) : tr('已經在清單裡了')); };
@@ -371,33 +372,46 @@ function paletteOf(s) {
     im.src = jk(s);
   });
 }
+let bpmAt = 0;   // 之前載失敗就把空表記到關站為止（心情電台、極光節拍整段時間都沒有 BPM）；現在失敗只擋 60 秒，之後可以再試
 async function loadBpm() {
   if (bpmMap) return bpmMap;
-  try { const v = (self.SC_DATA_V || {})['song-bpm.js']; const m = await import(new URL('/data/song-bpm.js?v=' + (v || new Date().toISOString().slice(0, 10)), location.origin).href); bpmMap = m.SONG_BPM || {}; } catch (e) { bpmMap = {}; }
+  if (Date.now() - bpmAt < 60000) return {};
+  try { const v = (self.SC_DATA_V || {})['song-bpm.js']; const m = await import(new URL('/data/song-bpm.js?v=' + (v || new Date().toISOString().slice(0, 10)), location.origin).href); bpmMap = m.SONG_BPM || {}; } catch (e) { bpmAt = Date.now(); return {}; }
   return bpmMap;
 }
 
 /* ---- 歌詞：只讀已經辨識好的（不花 AI 額度）；沒有的讓使用者自己按「請 AI 辨識」 ---- */
-async function asrList() {
-  if (asrSet) return asrSet;
-  try { const r = await fetch(A.GAMES_API + '/lyrics/asr-list'); const d = await r.json(); asrSet = new Set(d.abn || []); } catch (e) { asrSet = new Set(); }
-  setTimeout(() => { asrSet = null; }, 5 * 60 * 1000);
-  return asrSet;
+/* 之前這兩支都沒有逾時、也沒看 r.ok：清單抓失敗會把「空清單」當成功快取 5 分鐘，那段時間每首都顯示「這首還沒有歌詞」（其實是連不上）；
+   連不上時畫面只有一句錯誤、沒得重試；同一首（目前這首＋預抓下一首）還會各抓一次。現在：逾時、失敗不快取、同一個請求共用、錯誤附重試（re：1＝重抓、2＝重新辨識）。 */
+const tmo = ms => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : {});
+let asrP = null; const lyrBusy = new Map();
+function asrList() {
+  if (asrSet) return Promise.resolve(asrSet);
+  return asrP || (asrP = fetch(A.GAMES_API + '/lyrics/asr-list', tmo(15000)).then(r => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))).then(d => {
+    if (!d || !Array.isArray(d.abn)) throw new Error('shape');
+    const set = asrSet = new Set(d.abn); setTimeout(() => { if (asrSet === set) asrSet = null; }, 5 * 60 * 1000);
+    return set;
+  }).finally(() => { asrP = null; }));
 }
 const abnOf = s => { try { const a = audio(); return (a && a._abn && !/^ost:/.test(a._abn) ? a._abn : '') || (s ? A.songAbn(s) : ''); } catch (e) { return ''; } };
-async function fetchLyrics(abn, force) {
-  if (!abn) return { none: true };
-  if (lyrCache.has(abn) && !force) return lyrCache.get(abn);
-  const set = await asrList();
-  if (!force && !set.has(abn)) { const r = { none: true }; return r; }
-  try {
-    const r = await fetch(A.GAMES_API + '/lyrics/asr?v=5&abn=' + encodeURIComponent(abn)); const d = await r.json().catch(() => ({}));
-    if (r.ok && d.lines && d.lines.length) {
-      const out = { lines: d.lines.map(x => ({ t: +x.t, text: String(x.text || '') })), map: d.map || null, by: d.fixBy || '' };
-      lyrCache.set(abn, out); return out;
-    }
-    return { err: d.error === 'cap_day' || d.error === 'cap_ip' ? tr('今天的 AI 辨識額度用完了，明天再來') : d.error === 'no_ai' ? tr('AI 辨識目前沒有開放') : tr('AI 辨識沒成功，等一下再試') };
-  } catch (e) { return { err: tr('連不上歌詞服務') }; }
+function fetchLyrics(abn, force) {
+  if (!abn) return Promise.resolve({ none: true });
+  if (lyrCache.has(abn) && !force) return Promise.resolve(lyrCache.get(abn));
+  const k = (force ? 'f|' : '') + abn; if (lyrBusy.has(k)) return lyrBusy.get(k);
+  const p = (async () => {
+    const down = { err: tr('連不上歌詞服務'), re: force ? 2 : 1 };
+    if (!force) { let set = null; try { set = await asrList(); } catch (e) { return down; } if (!set.has(abn)) return { none: true }; }
+    try {
+      const r = await fetch(A.GAMES_API + '/lyrics/asr?v=5&abn=' + encodeURIComponent(abn), tmo(force ? 300000 : 20000)); const d = (await r.json().catch(() => null)) || {};   // 第一次辨識要 1～3 分鐘（後端抓音檔 30 秒＋辨識 150 秒＋翻譯 110 秒，240 秒會先斷，重試又算一次額度；跟練歌房一樣等 300 秒）；已辨識好的只是讀快取
+      if (r.ok && Array.isArray(d.lines) && d.lines.length) {
+        const out = { lines: d.lines.map(x => ({ t: +(x && x.t) || 0, text: String((x && x.text) || '') })), map: d.map && typeof d.map === 'object' ? d.map : null, by: d.fixBy || '' };
+        lyrCache.set(abn, out); return out;
+      }
+      return d.error === 'cap_day' || d.error === 'cap_ip' ? { err: tr('今天的 AI 辨識額度用完了，明天再來') } : d.error === 'no_ai' ? { err: tr('AI 辨識目前沒有開放') } : { err: tr('AI 辨識沒成功，等一下再試'), re: force ? 2 : 1 };
+    } catch (e) { return down; }
+  })();
+  lyrBusy.set(k, p); p.then(() => lyrBusy.delete(k));
+  return p;
 }
 
 /* ---- 迷你播放器 ---- */
@@ -529,7 +543,7 @@ function syncMini() {
 /* ---- 全螢幕 ---- */
 function openFull(p) {
   if (open) { if (p != null) setPanel(p); return; }
-  open = true; panel = p || ''; plView = null; cpView = null;
+  open = true; panel = p || ''; plView = null; cpView = null; libTried = false;
   const f = document.createElement('div');
   f.className = 'amp-full'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-modal', 'true'); f.setAttribute('aria-label', tr('正在播放'));
   f.innerHTML = `<div class="amp-aur"><i></i><i></i><i></i><i></i><b></b></div><div class="amp-shade"></div><span class="amp-grab"></span>
@@ -706,7 +720,7 @@ function renderLyrics(msg) {
   if (msg) { box.innerHTML = `<div class="amp-msg">${msg}</div>`; return; }
   if (!lyr) { box.innerHTML = `<div class="amp-msg">${esc(tr('歌詞載入中…'))}</div>`; return; }
   if (lyr.none) { box.innerHTML = `<div class="amp-msg">${esc(tr('這首還沒有歌詞。'))}<br><button type="button" data-act="asr">${esc(tr('請 AI 聽歌辨識歌詞'))}</button><div style="font-size:12px;opacity:.7;margin-top:8px">${esc(tr('第一次約 1～3 分鐘，之後大家共用'))}</div></div>`; return; }
-  if (lyr.err) { box.innerHTML = `<div class="amp-msg">${esc(lyr.err)}</div>`; return; }
+  if (lyr.err) { box.innerHTML = `<div class="amp-msg">${esc(lyr.err)}${lyr.re ? `<br><button type="button" data-act="asr">${esc(tr('重試'))}</button>` : ''}</div>`; return; }
   if (lyr.loading) { box.innerHTML = `<div class="amp-msg">${esc(tr('AI 正在聽歌辨識歌詞…（第一次約 1～3 分鐘，之後大家共用）'))}</div>`; return; }
   const map = lyr.map || {};
   const f0 = lyr.lines.findIndex(l => l.text);
@@ -770,7 +784,7 @@ function moveItem(kind, from, to) {
   keepScroll(renderSide);
   const h = side0().querySelector && side0().querySelector(`.amp-list .hd[data-i="${to}"]`); if (h && kind === dndKey) { try { h.focus({ preventScroll: true }); } catch (e) {} }
 }
-let dndKey = '';
+let dndKey = '', libTried = false;
 function dnd(side) {
   const list = $('.amp-list[data-dnd]', side); if (!list) return;
   const kind = list.dataset.dnd;
@@ -852,7 +866,14 @@ function composerHTML() {
     <div class="amp-cpl">${a.map(o => `<button type="button" class="amp-cp" data-act="cpopen" data-n="${esc(o.n)}" data-k="${esc(o.n.toLowerCase())}"><img src="${esc(jk(o.list[0]))}" alt="" loading="lazy" referrerpolicy="no-referrer"><b>${esc(o.n)}</b><span>${o.list.length}</span></button>`).join('')}</div>`;
 }
 function renderLib(side) {
-  if (!songs().length) { side.innerHTML = `<div class="amp-msg">${esc(tr('曲庫載入中…'))}</div>`; Promise.resolve(A.loadSongs && A.loadSongs()).then(() => setTimeout(() => { if (open && panel === 'lib') renderSide(); }, 300)); return; }
+  if (!songs().length) {
+    /* 之前：曲庫載不到時每 300ms 重畫一次、每次重畫又叫一次 loadSongs（失敗時是六個 master 檔）——離線開著這個面板就無限重抓，
+       畫面永遠停在「載入中」。現在試過一次還是空的（而且不是別處正在載）就顯示錯誤與重試鈕 */
+    const st = A.state || {};
+    if (libTried && !st.songLoad) { side.innerHTML = `<div class="amp-msg">${esc(tr(st.songErr || '歌曲資料載入失敗'))}<br><button type="button" data-act="libretry">${esc(tr('重試'))}</button></div>`; return; }
+    libTried = true; side.innerHTML = `<div class="amp-msg">${esc(tr('曲庫載入中…'))}</div>`;
+    Promise.resolve(A.loadSongs && A.loadSongs()).catch(() => {}).then(() => setTimeout(() => { if (open && panel === 'lib') renderSide(); }, 300)); return;
+  }
   const pls = loadPls();
   if (cpView) return renderComposer(side);
   if (plView) {
@@ -906,7 +927,7 @@ function oshiId() {
 }
 function radioMod() {
   if (RM) return Promise.resolve(RM);
-  return rmP || (rmP = import(new URL('/js/radio.js?v=bb76cdcda0', location.origin).href).then(m => {
+  return rmP || (rmP = import(new URL('/js/radio.js?v=3ad491f278', location.origin).href).then(m => {
     m.init({ A, tr, songs, playable, loadBpm, toast, UNIT_N, UNIT_COL, MOOD, dj: showDj, changed: rdChanged }); RM = m; return m;
   }).catch(e => { rmP = null; throw e; }));
 }
@@ -969,7 +990,7 @@ function askName(def, cb) {
   box.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('[data-ok]')) done(true); else if (e.target.closest('[data-no]')) done(false); });
 }
 async function pick(title, onPick) {
-  try { const m = await import(new URL('/js/songpick.js?v=d7251c79f9', location.origin).href); m.openSongPick({ title, tr, songs: songs(), onPick }); } catch (e) { errShow(e, { what: '選歌視窗', module: true }); }
+  try { const m = await import(new URL('/js/songpick.js?v=480e35e603', location.origin).href); m.openSongPick({ title, tr, songs: songs(), onPick }); } catch (e) { errShow(e, { what: '選歌視窗', module: true }); }
 }
 function playList(list, start, shuffle) {
   list = list.filter(s => { try { return A.songAbn(s); } catch (e) { return false; } });
@@ -984,7 +1005,8 @@ function doAct(act, d, el) {
   if (act === 'qjump') { const i = +d.i; if (A._queue && A._queue[i]) { A._qIdx = i; A._playSong(A._queue[i]); A._bumpQ(); setTimeout(() => { sync(true); }, 120); } return; }
   if (act === 'qrm') { const h = handlers(); h.onQueueRemove && h.onQueueRemove({ currentTarget: { dataset: { i: d.i } }, stopPropagation() {} }); return setTimeout(rerender, 60); }
   if (act === 'saveq') { if (pls.length >= MAX_PL) return toast(tr('最多 10 個播放清單')); return askName(tr('我的清單') + ' ' + (pls.length + 1), name => { const p = newPl(name); if (!p) return; addToPl(p.id, (A._queue || []).map(s => s.id)); }); }
-  if (act === 'asr') { const s = curSong(), abn = abnOf(s); lyr = { loading: true }; renderLyrics(); fetchLyrics(abn, true).then(r => { if (abnOf(curSong()) !== abn) return; lyr = r; if (r.lines) asrSet && asrSet.add(abn); renderLyrics(); }); return; }
+  if (act === 'asr') { const s = curSong(), abn = abnOf(s), f = !(lyr && lyr.re === 1); lyr = f ? { loading: true } : null; renderLyrics(); fetchLyrics(abn, f).then(r => { if (abnOf(curSong()) !== abn) return; lyr = r; if (r.lines) asrSet && asrSet.add(abn); renderLyrics(); }); return; }   // re＝1：只是沒抓到已經辨識好的歌詞，重抓就好，不要叫 AI 重新辨識（會算額度）
+  if (act === 'libretry') { libTried = false; return rerender(); }
   if (act === 'plnew') return askName('', name => { const p = newPl(name); if (p) { plView = p.id; rerender(); } });
   if (act === 'plopen') { plView = d.id; return rerender(); }
   if (act === 'plback') { plView = null; return rerender(); }
@@ -1070,8 +1092,8 @@ function sync(force) {
     if (hi && hi !== src && big && big._hi !== hi) { big._hi = hi; const pre = new Image(); pre.referrerPolicy = 'no-referrer'; pre.onload = () => { if (big._hi === hi) big.src = hi; }; pre.src = hi; }
     f.querySelectorAll('.amp-meta b').forEach(x => { x.textContent = s ? s.title : tr('沒有播放中的歌曲'); });
     f.querySelectorAll('.amp-meta span').forEach(x => { x.textContent = s ? subOf(s, !x.closest('.amp-mctl')) : tr('從「我的播放清單」或歌曲頁挑歌'); });
-    paletteOf(s).then(c => { if (!ui.full) return; const st = ui.full.style; ['--a0', '--a1', '--a2', '--a3', '--a4'].forEach((k, i) => st.setProperty(k, c[i] || c[1])); });
-    loadBpm().then(m => { if (!ui.full) return; const b = s && m[s.id] && m[s.id][0]; ui.full.style.setProperty('--beat', (b ? 60 / b * 2 : 1.2).toFixed(3) + 's'); });
+    paletteOf(s).then(c => { if (!ui.full || key !== lastKey) return; const st = ui.full.style; ['--a0', '--a1', '--a2', '--a3', '--a4'].forEach((k, i) => st.setProperty(k, c[i] || c[1])); });
+    loadBpm().then(m => { if (!ui.full || key !== lastKey) return; const b = s && m[s.id] && m[s.id][0]; ui.full.style.setProperty('--beat', (b ? 60 / b * 2 : 1.2).toFixed(3) + 's'); });
     if (changed) {
       lyr = null; if (panel === 'lyr') renderLyrics();
       const abn = abnOf(s);
@@ -1174,9 +1196,9 @@ export function mount(app) {
   ui = { mini: buildMini(), full: null };
   guardEnded();
   bgReuse();
-  import(new URL('/js/prefetch.js?v=9265340a91', location.origin).href).then(m => m.init(A)).catch(() => {});   // 接下來幾首先抓進快取、沿用預載好的下一首（js/prefetch.js；sekai-pf=0 關掉）
-  const pg = () => import(new URL('/js/playguard.js?v=25864ae5f2', location.origin).href).then(m => m.init(A, { tr })).catch(() => {});   // 卡住看門狗、斷網接續、重複前進防護、鎖定畫面控制（js/playguard.js）；在 offline.js 之後包，才會在最外層
-  import(new URL('/js/offline.js?v=08b5f62f4d', location.origin).href).then(m => { m.init(A, { tr, toast, loadPls, songById }); OM = m; if (open && panel === 'lib') keepScroll(renderSide); pg(); }).catch(pg);   // 播放清單下載到這台裝置、離線時只播下載了的歌（js/offline.js）
+  import(new URL('/js/prefetch.js?v=fd321e8c2f', location.origin).href).then(m => m.init(A)).catch(() => {});   // 接下來幾首先抓進快取、沿用預載好的下一首（js/prefetch.js；sekai-pf=0 關掉）
+  const pg = () => import(new URL('/js/playguard.js?v=39b14ecd51', location.origin).href).then(m => m.init(A, { tr })).catch(() => {});   // 卡住看門狗、斷網接續、重複前進防護、鎖定畫面控制（js/playguard.js）；在 offline.js 之後包，才會在最外層
+  import(new URL('/js/offline.js?v=181234605f', location.origin).href).then(m => { m.init(A, { tr, toast, loadPls, songById }); OM = m; if (open && panel === 'lib') keepScroll(renderSide); pg(); }).catch(pg);   // 播放清單下載到這台裝置、離線時只播下載了的歌（js/offline.js）
   import(new URL('/js/musicx.js?v=c83ac3cd3f', location.origin).href).then(m => { MX = m; m.init(A, { tr, toast, songById, openFull, newPl, addToPl, playList, openPl: id => { plView = id; cpView = null; if (open) setPanel('lib'); } }); }).catch(() => {});   // 睡眠定時器、播放清單分享連結（js/musicx.js）
   viz();
   sync(true);

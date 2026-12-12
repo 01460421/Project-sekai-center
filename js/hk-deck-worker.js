@@ -13,9 +13,17 @@ async function engine(pkg) {
     let last = null;
     for (const base of ['https://cdn.jsdelivr.net/npm/' + pkg + '/', 'https://unpkg.com/' + pkg + '/']) {
       try {
-        const m = await import(base + 'index.js');
-        return await m.createSekaiDeckRecommend({ wasmUrl: base + 'sekai_deck_recommend.wasm',
-          moduleOptions: { printErr: t => { if (!/not found/.test(String(t))) console.warn(t); } } });
+        /* import() 與引擎自己抓 wasm 都沒辦法帶逾時：CDN 連上了卻不回時，畫面會永遠停在「準備組卡引擎…」、按鈕也按不了。
+           每個來源最多等 2 分鐘，過了就換下一個 */
+        let t;
+        const load = (async () => {
+          const m = await import(base + 'index.js');
+          return await m.createSekaiDeckRecommend({ wasmUrl: base + 'sekai_deck_recommend.wasm',
+            moduleOptions: { printErr: t => { if (!/not found/.test(String(t))) console.warn(t); } } });
+        })();
+        load.catch(() => {});
+        try { return await Promise.race([load, new Promise((_, rej) => { t = setTimeout(() => rej(new Error('逾時')), 120000); })]); }
+        finally { clearTimeout(t); }
       } catch (e) { last = e; }
     }
     throw new Error('組卡引擎下載失敗：' + ((last && last.message) || last));
@@ -24,10 +32,12 @@ async function engine(pkg) {
   return engineP;
 }
 
+/* 每個來源 2 分鐘逾時（含下載內容；幾十個檔同時下載共約 17 MB，慢速行動網路要留夠時間）：
+   原本沒有，GitHub 卡住一個檔就整個組卡停在下載、不會換備援也不會報錯 */
 async function getJson(urls) {
   let last = null;
   for (const u of urls) {
-    try { const r = await fetch(u); if (r.ok) return await r.json(); last = new Error('HTTP ' + r.status); } catch (e) { last = e; }
+    try { const r = await fetch(u, self.AbortSignal && AbortSignal.timeout ? { signal: AbortSignal.timeout(120000) } : undefined); if (r.ok) return await r.json(); last = new Error('HTTP ' + r.status); } catch (e) { last = e; }
   }
   throw last || new Error('fetch failed');
 }
@@ -49,7 +59,9 @@ async function ensureData(d) {
         done++; if (done % 6 === 0) post('progress', '下載 master 資料 ' + done + ' / ' + d.files.length + '…');
       }));
       post('progress', '下載 music metas…');
-      metas = await getJson([d.metasUrl]);
+      const mm = await getJson([d.metasUrl]);
+      if (!Array.isArray(mm)) throw new Error('music metas 格式不對');   // 轉送端回 200 但內容是錯誤物件時，別讓引擎吃進去才丟看不懂的錯
+      metas = mm;
       titles = {}; (master.musics || []).forEach(m => { titles[m.id] = m.title; });
       post('progress', '載入引擎…');
       e.loadMasterData('tw', master);

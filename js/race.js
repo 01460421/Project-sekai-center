@@ -109,8 +109,9 @@ function kick() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; tick();
 
 function tick() {
   if (!APP) return;
-  const s = S(), sig = [s.page, s.rankTab, s.anaTab, s.ctab, s.srv, s.live && s.live.id, s.borders && (s.borders.player_border_rankings || []).length, s.pid, s.rOwnV, s.evInfo ? 1 : 0, (s.rateCards || []).length, (s.epSongs || []).length, s.bonus, s.power, s.skill, s.mode, s.songKey, s.diff, s.energy, s.interval, s.carStates ? Object.keys(s.carStates).length : 0, s.car, s.accData ? 1 : 0, s.bdbReady, s.lang, s._liveAt, s.liveStaleAt].join('|') + '|' + (APP._liveAt || 0) + '|' + (document.querySelector('.cv-brow') ? 1 : 0) + (pageRoot() ? 1 : 0);
+  const s = S(), sig = [s.page, s.rankTab, s.anaTab, s.ctab, s.srv, s.live && s.live.id, s.borders && (s.borders.player_border_rankings || []).length, s.pid, s.rOwnV, s.evInfo ? 1 : 0, (s.rateCards || []).length, (s.epSongs || []).length, s.bonus, s.power, s.skill, s.mode, s.songKey, s.diff, s.energy, s.interval, s.carStates ? Object.keys(s.carStates).length : 0, s.car, s.accData ? 1 : 0, s.bdbReady, s.lang, s._liveAt, s.liveStaleAt, s.epErr].join('|') + '|' + (APP._liveAt || 0) + '|' + (document.querySelector('.cv-brow') ? 1 : 0) + (pageRoot() ? 1 : 0);
   /* DOM 換了（換頁、模板重畫掉我們的容器）或狀態換了才重算 */
+  /* 簽章裡要有 epErr：曲庫載入失敗／按了重試時 epSongs 的長度沒變，少了它 epWait() 那句「載入失敗，點此重試」根本不會被畫出來 */
   const lost = ['rc-rank', 'rc-ana', 'rc-ev', 'rc-calc', 'rc-car'].some(id => { const e = document.getElementById(id); return e && !e.isConnected; });
   const want = { rank: 'rc-rank', analysis: 'rc-ana', event: 'rc-ev', calc: 'rc-calc', car: 'rc-car' }[s.page];
   const missing = want && !document.getElementById(want);
@@ -196,7 +197,7 @@ function updPins(el) {
   const sd = (a, b) => (a == null || b == null ? '' : `<small class="${dcls(b - a)}">${b - a >= 0 ? '+' : ''}${SH(b - a, '/h')}</small>`);
   const body = cur.map(u => {
     const r = rows.find(x => APP.sameUid(x.uid, u));
-    if (!r) return `<tr><td class="rc-l">${esc(tr('已不在前百'))}<small>${esc(u.slice(0, 6))}…</small></td><td colspan="5">—</td><td><button type="button" class="rc-x" data-a="rm" data-u="${esc(u)}" aria-label="${esc(tr('移除'))}">×</button></td></tr>`;
+    if (!r) return `<tr><td class="rc-l">${esc(tr('已不在前百'))}<small>${esc(u.slice(0, 6))}…</small></td><td colspan="4">—</td><td><button type="button" class="rc-x" data-a="rm" data-u="${esc(u)}" aria-label="${esc(tr('移除'))}">×</button></td></tr>`;
     const h1 = spd(r, 'h1'), h3 = spd(r, 'h3'), gap = myScore != null ? r.score - myScore : null;
     return `<tr><td class="rc-l">#${r.rank} ${esc(r.name || '—')}</td><td>${N(r.score)}${gap != null ? `<small class="${dcls(-gap)}">${gap > 0 ? fill('領先我 {0}', SH(gap)) : fill('落後我 {0}', SH(-gap))}</small>` : ''}</td>
       <td>${h1 != null ? SH(h1, '/h') : '—'}${sd(h1, my1)}</td><td>${jp() ? '—' : h3 != null ? SH(h3, '/h') : '—'}${jp() ? '' : sd(h3, my3)}</td>
@@ -212,13 +213,16 @@ function updPins(el) {
 const prevCache = {};
 async function prevHist(curId) {
   if (prevCache[curId]) return prevCache[curId];
+  /* 加逾時；網路失敗（不是真的沒有那一期）只記 60 秒：以前連線卡住就一直停在「載入上一期的時序…」，
+     失敗一次也會整個分頁都顯示「找不到上一期的時序資料」，要重新整理才會好 */
   prevCache[curId] = (async () => {
-    let ids = [];
-    try { ids = await fetch(APP.HIST + '/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []); } catch (e) {}
-    const cand = (ids || []).map(Number).filter(x => x < +curId).sort((a, b) => b - a).slice(0, 3);
+    let ids = [], bad = false;
+    try { ids = await APP.fetchT(APP.HIST + '/index.json', { cache: 'no-cache' }, 15000).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); } catch (e) { bad = true; }
+    const cand = (Array.isArray(ids) ? ids : []).map(Number).filter(x => x < +curId).sort((a, b) => b - a).slice(0, 3);
     for (const id of cand) {
-      try { const d = await fetch(APP.HIST + '/' + id + '.json').then(r => r.ok ? r.json() : null); if (d && Array.isArray(d.samples) && d.samples.length) return d; } catch (e) {}
+      try { const d = await APP.fetchT(APP.HIST + '/' + id + '.json', {}, 45000).then(r => { if (r.ok) return r.json(); if (r.status >= 500) bad = true; return null; }); if (d && Array.isArray(d.samples) && d.samples.length) return d; } catch (e) { bad = true; }
     }
+    if (bad) setTimeout(() => { delete prevCache[curId]; }, 60000);
     return null;
   })().catch(() => null);
   return prevCache[curId];
@@ -236,7 +240,7 @@ function updPrev(el) {
   const ck = APP.eventClock(); if (!ck) { out.innerHTML = `<div class="rc-note">${esc(tr('等待即時排名資料…'))}</div>`; return; }
   out.innerHTML = `<div class="rc-note">${esc(tr('載入上一期的時序…'))}</div>`;
   prevHist(ck.id).then(h => {
-    if (!el.isConnected) return;
+    if (!el.isConnected || !$(el, '[data-k=on]').checked) return;   // 等資料時把開關關掉：以前回來照樣把表格畫出來
     if (!h) { out.innerHTML = `<div class="rc-note">${esc(tr('找不到上一期的時序資料。'))}</div>`; return; }
     const pst = new Date(h.startAt).getTime(), pen = new Date(h.aggregateAt).getTime();
     const el0 = Math.min(ck.now, ck.en) - ck.st, at = Math.min(pst + el0, pen) / 1000;
@@ -281,7 +285,7 @@ function updOvl(el) {
   $(el, '[data-k=ty]').textContent = fill('{0} · {1} 天 · 對照 {2} 期', me.type || '', me.days || '', same.length);
   if (!same.length) { $(el, '[data-k=ch]').innerHTML = `<div class="rc-note">${esc(tr('榜線資料庫裡沒有同型態、同天數的前幾期。'))}</div>`; $(el, '[data-k=tbl]').innerHTML = ''; return; }
   const tiers = T.filter(t => cur.some(c => +c.rank === t)).filter(t => same.some(b => b.t[T.indexOf(t)] != null));
-  if (tiers.length < 2) { $(el, '[data-k=ch]').innerHTML = ''; return; }
+  if (tiers.length < 2) { $(el, '[data-k=ch]').innerHTML = ''; $(el, '[data-k=tbl]').innerHTML = ''; return; }   // 表格也清掉：以前圖沒了，下面還留著上一次的數字
   const narrow = (el.clientWidth || 720) < 560, W = narrow ? 400 : 720, H = narrow ? 260 : 300, L = narrow ? 58 : 70, R = narrow ? 18 : 26, TP = 14, B = 30;
   const vals = []; tiers.forEach(t => { const c = cur.find(x => +x.rank === t); if (c) vals.push(c.score); same.forEach(b => { const v = b.t[T.indexOf(t)]; if (v) vals.push(v); }); });
   const lo = Math.log10(Math.max(1, Math.min(...vals))), hi = Math.log10(Math.max(...vals));
@@ -370,7 +374,8 @@ function buildGoal(el) {
   el.addEventListener('input', () => { const o = {}; ['cur', 'h', 'spd'].forEach(k => { o[k] = $(el, '[data-k=' + k + ']').value; }); lsSet('sekai-race-goal', o); updGoal(el); });
 }
 function updGoal(el) {
-  if (!S().accData && APP.loadAccData) APP.loadAccData();
+  // accData.failed＝上次是連線失敗（不是沒有這份檔案）：再試一次；loadAccData 自己有 60 秒冷卻，不會每按一個字就打一次
+  const a = S().accData; if ((!a || a.failed) && APP.loadAccData) APP.loadAccData();
   const ba = APP.borderAnalysis(), tb = $(el, '[data-k=tbl]'), note = $(el, '[data-k=note]');
   const ck = ba && ba.clock;
   if (!ba || !ck) { tb.innerHTML = ''; note.textContent = tr('等待即時排名資料…'); return; }
@@ -493,11 +498,19 @@ function buildExact(el) {
   const on = () => { lsSet('sekai-race-exact', { t: $(el, '[data-k=t]').value, f: +$(el, '[data-k=f]').value }); updExact(el); };
   el.addEventListener('input', on); el.addEventListener('change', on);
 }
+/* 曲庫還沒載到：以前一律寫「載入曲庫…」，載入失敗（state.epErr）也看不出來、沒得重試。失敗時改顯示那句錯誤，點一下重抓 */
+function epWait(note) {
+  const er = S().epErr;
+  if (!er && APP.loadEpSongs) APP.loadEpSongs();
+  note.textContent = er ? tr(er) : tr('載入曲庫…');
+  note.style.cursor = er ? 'pointer' : ''; note.onclick = er && APP.loadEpSongs ? () => APP.loadEpSongs(true) : null;
+}
 function updExact(el) {
   const s = S(), multi = (APP.ctrlModeOf ? APP.ctrlModeOf(s) : (s.mode === 'multi' || s.mode === 'cheer' ? 'multi' : 'solo')) === 'multi';
   $(el, '[data-k=mode]').textContent = fill('{0} · 加成 {1}%', multi ? tr('協力') : tr('單人'), +s.bonus || 0);
   const T = num(el, '[data-k=t]', 0), fmax = +$(el, '[data-k=f]').value, out = $(el, '[data-k=out]'), note = $(el, '[data-k=note]');
-  if (!(s.epSongs || []).length) { if (APP.loadEpSongs) APP.loadEpSongs(); out.innerHTML = ''; note.textContent = tr('載入曲庫…'); return; }
+  if (!(s.epSongs || []).length) { out.innerHTML = ''; epWait(note); return; }
+  note.style.cursor = ''; note.onclick = null;   // 曲庫有了：收掉「點此重試」
   if (!(T > 0)) { out.innerHTML = ''; note.textContent = tr('填一個正整數，例如 1234。'); return; }
   if (T > 60000) { out.innerHTML = ''; note.textContent = tr('單局活動 P 最多幾萬，這個數字一局打不到；總量請用上面的「目前／目標活動 P」。'); return; }
   const bo = +s.bonus || 0, pw = +s.power || 0, step = multi ? 17000 : 20000, B0 = multi ? 123 : 100, C = multi ? 0.075 * pw * 5 : 0;
@@ -592,7 +605,9 @@ function buildCrew(el) {
 }
 function updCrew(el) {
   const s = S();
-  if (!(s.epSongs || []).length) { if (APP.loadEpSongs) APP.loadEpSongs(); $(el, '[data-k=note]').textContent = tr('載入曲庫…'); return; }
+  const note = $(el, '[data-k=note]');
+  if (!(s.epSongs || []).length) { epWait(note); return; }
+  note.style.cursor = ''; note.onclick = null;
   const song = APP.songById(s.songKey) || (s.epSongs || [])[0], d = song && song.d && (song.d[s.diff] || song.d.M);
   if (!song || !d) return;
   $(el, '[data-k=song]').textContent = fill('{0} · 曲目係數 {1}% · {2} 秒＋間隔 {3} 秒（計算中心的共用設定）', song.t, song.rate, song.time, APP.ivOf());

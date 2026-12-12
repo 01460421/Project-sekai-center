@@ -4,7 +4,7 @@
 
 const SRV = [['tw', '台服'], ['jp', '日服']];
 const LANG = [['zh-TW', '繁體中文'], ['en', 'English'], ['ja', '日本語']];
-let APP = null, HOST = null, BASE = '', ROWS = null, EDIT = null, MSG = '', BUSY = false;
+let APP = null, HOST = null, BASE = '', ROWS = null, EDIT = null, MSG = '', BUSY = false, FAIL = false;
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const z = n => String(n).padStart(2, '0');
@@ -12,14 +12,17 @@ const toLocal = ms => { if (!ms) return ''; const d = new Date(ms); return d.get
 const fmt = ms => (ms ? toLocal(ms).replace('T', ' ') : '不限');
 async function call(path, body) {
   if (APP && APP.api) return APP.api(path, body ? { method: 'POST', body } : undefined);
-  const r = await fetch(BASE + path, body ? { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { credentials: 'include' });
+  const o = body ? { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { credentials: 'include' };
+  if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) o.signal = AbortSignal.timeout(20000);   // 沒有 APP.api 可用時自己加逾時，連線卡住才不會一直「儲存中…」
+  const r = await fetch(BASE + path, o);
   const j = await r.json().catch(() => null);
   if (!r.ok) throw new Error((j && (j.message || j.error)) || 'HTTP ' + r.status);
   return j;
 }
 async function load() {
-  try { const d = await call('/admin/ann'); ROWS = (d && d.ann) || []; }
-  catch (e) { ROWS = []; MSG = '讀不到公告：' + (e.message || ''); }
+  // 讀失敗時留著上次讀到的清單（以前清成空的，畫面寫「還沒有公告」，剛存好的那則也跟著不見）；一次都沒讀到就給「重試」
+  try { const d = await call('/admin/ann'); ROWS = (d && Array.isArray(d.ann)) ? d.ann : []; FAIL = false; }
+  catch (e) { FAIL = true; MSG = '讀不到公告：' + (e.message || ''); }
   draw();
 }
 const blank = () => ({ id: 0, text: '', link: '', level: 'info', srv: [], langs: [], start: 0, end: 0, enabled: true });
@@ -28,7 +31,7 @@ function draw() {
   if (!HOST || !HOST.isConnected) return;
   const e = EDIT || blank();
   const box = (name, list, cur) => list.map(([v, n]) => `<label class="aa-ck"><input type="checkbox" name="${name}" value="${v}"${cur.includes(v) ? ' checked' : ''}> ${n}</label>`).join('');
-  const who = a => [(a.srv.length ? a.srv.map(v => (SRV.find(x => x[0] === v) || [v, v])[1]).join('、') : '全部伺服器'), (a.langs.length ? a.langs.map(v => (LANG.find(x => x[0] === v) || [v, v])[1]).join('、') : '全部語言')].join(' · ');
+  const who = a => { const sv = a.srv || [], lg = a.langs || []; return [(sv.length ? sv.map(v => (SRV.find(x => x[0] === v) || [v, v])[1]).join('、') : '全部伺服器'), (lg.length ? lg.map(v => (LANG.find(x => x[0] === v) || [v, v])[1]).join('、') : '全部語言')].join(' · '); };
   const now = Date.now();
   const state = a => !a.enabled ? '停用' : a.end && a.end <= now ? '已結束' : a.start && a.start > now ? '未開始' : '顯示中';
   HOST.innerHTML = `<style>
@@ -46,14 +49,14 @@ function draw() {
 <form>
 <textarea name="text" maxlength="200" placeholder="公告內容（純文字，最多 200 字）" aria-label="公告內容">${esc(e.text)}</textarea>
 <div class="row"><b>連結</b><input type="text" name="link" value="${esc(e.link)}" placeholder="https://… 或 /event/rank（選填）" aria-label="連結" style="flex:1 1 240px"></div>
-<div class="row"><b>伺服器</b>${box('srv', SRV, e.srv)}</div>
-<div class="row"><b>語言</b>${box('langs', LANG, e.langs)}</div>
+<div class="row"><b>伺服器</b>${box('srv', SRV, e.srv || [])}</div>
+<div class="row"><b>語言</b>${box('langs', LANG, e.langs || [])}</div>
 <div class="row"><b>期間</b><input type="datetime-local" name="start" value="${toLocal(e.start)}" aria-label="開始時間">～<input type="datetime-local" name="end" value="${toLocal(e.end)}" aria-label="結束時間"></div>
 <div class="row"><b>樣式</b><select name="level" aria-label="樣式"><option value="info"${e.level !== 'warn' ? ' selected' : ''}>一般</option><option value="warn"${e.level === 'warn' ? ' selected' : ''}>注意（橘色）</option></select>
 <label class="aa-ck"><input type="checkbox" name="enabled"${e.enabled ? ' checked' : ''}> 啟用</label></div>
 <div class="row"><button type="submit" class="p"${BUSY ? ' disabled' : ''}>${e.id ? '儲存修改' : '新增公告'}</button>${e.id ? '<button type="button" data-a="cancel">取消編輯</button>' : ''}<span role="status" style="color:var(--accent-deep);font-size:12px">${esc(MSG)}</span></div>
 </form>
-${ROWS == null ? '<p class="n">讀取中…</p>' : ROWS.length ? '<ul>' + ROWS.map(a => `<li><div class="t"><span class="st">${state(a)}</span>${esc(a.text)}</div><div class="m">${esc(who(a))} · ${esc(fmt(a.start))} ～ ${esc(fmt(a.end))}${a.link ? ' · 連結 ' + esc(a.link) : ''}${a.level === 'warn' ? ' · 注意' : ''}</div><div class="row"><button type="button" data-a="edit" data-id="${a.id}">編輯</button><button type="button" data-a="toggle" data-id="${a.id}">${a.enabled ? '停用' : '啟用'}</button><button type="button" class="d" data-a="del" data-id="${a.id}">刪除</button></div></li>`).join('') + '</ul>' : '<p class="n">還沒有公告。</p>'}
+${ROWS == null ? (FAIL ? '<p class="n">讀不到公告。 <button type="button" data-a="reload">重試</button></p>' : '<p class="n">讀取中…</p>') : ROWS.length ? '<ul>' + ROWS.map(a => `<li><div class="t"><span class="st">${state(a)}</span>${esc(a.text)}</div><div class="m">${esc(who(a))} · ${esc(fmt(a.start))} ～ ${esc(fmt(a.end))}${a.link ? ' · 連結 ' + esc(a.link) : ''}${a.level === 'warn' ? ' · 注意' : ''}</div><div class="row"><button type="button" data-a="edit" data-id="${a.id}">編輯</button><button type="button" data-a="toggle" data-id="${a.id}">${a.enabled ? '停用' : '啟用'}</button><button type="button" class="d" data-a="del" data-id="${a.id}">刪除</button></div></li>`).join('') + '</ul>' : '<p class="n">還沒有公告。</p>'}
 </div>`;
   const f = HOST.querySelector('form');
   f.addEventListener('submit', ev => {
@@ -65,10 +68,11 @@ ${ROWS == null ? '<p class="n">讀取中…</p>' : ROWS.length ? '<ul>' + ROWS.m
   });
   HOST.querySelectorAll('button[data-a]').forEach(b => b.addEventListener('click', () => {
     const a = b.dataset.a, row = (ROWS || []).find(x => x.id === +b.dataset.id);
-    if (a === 'cancel') { EDIT = null; MSG = ''; draw(); }
+    if (a === 'reload') { FAIL = false; MSG = ''; draw(); load(); }
+    else if (a === 'cancel') { EDIT = null; MSG = ''; draw(); }
     else if (a === 'edit' && row) { EDIT = Object.assign({}, row); MSG = ''; draw(); HOST.querySelector('textarea').focus(); }
     else if (a === 'toggle' && row) save(Object.assign({}, row, { enabled: !row.enabled }), true);
-    else if (a === 'del' && row && confirm('刪除這則公告？')) { BUSY = true; call('/admin/ann/del', { id: row.id }).then(() => { MSG = '已刪除。'; if (EDIT && EDIT.id === row.id) EDIT = null; }).catch(er => { MSG = '刪除失敗：' + (er.message || ''); }).finally(() => { BUSY = false; load(); }); }
+    else if (a === 'del' && row && !BUSY && confirm('刪除這則公告？')) { BUSY = true; call('/admin/ann/del', { id: row.id }).then(() => { MSG = '已刪除。'; if (EDIT && EDIT.id === row.id) EDIT = null; }).catch(er => { MSG = '刪除失敗：' + (er.message || ''); }).finally(() => { BUSY = false; load(); }); }
   }));
 }
 function save(b, keepEdit) {

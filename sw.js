@@ -17,16 +17,29 @@
    v3：音檔先查離線下載（OFFLINE，js/offline.js）再查 AUDIO；v2 快取搬進 v3。 */
 const VER = 'v3';
 /* 殼層雜湊（tools/stamp-assets.py 寫入）：程式一換 sw.js 就變 → 裝新 SW → 頁面提示有新版本（js/swup.js） */
-const BUILD = '5191292db2';
+const BUILD = 'fe8c083290';
 self.SEKAI_BUILD = BUILD;
 const STATIC_MAX = 160;   // 保險絲：同時最多留這麼多個資產
 const PAGES = 'pages-' + VER, STATIC = 'static-' + VER;
 const STATIC_RE = /^\/(js|css|data|vendor|icons|tut-img|templates)\/|^\/support\.js$/;   // templates/：每一頁的模板（app.html 進頁才抓），帶 ?v= 戳記
-/* 殼層：/、/app、/app.html，以及 /songs、/recap 這種路徑形式的分頁（vercel.json 的 catch-all 都回 app.html）。
-   獨立頁（starmap、theater…）雖然也是沒有副檔名的路徑，但它們是自己的 HTML，不能當殼層。 */
-const STANDALONE_RE = /^\/(starmap|theater|soundprint|echoes|classic|tutorial|ep-calculator|mystudio|profile|plan|namecard|ep-calc|botdemo|pick|manual|live2d|assets)$/;
-const SHELL_RE = /^\/(?:[A-Za-z0-9_]*|(?:today|event|db|tool|me)(?:\/[A-Za-z0-9_]+){1,2})$/;   // 2.0 網址：/db/cards、/event/rank/borderdb 也是殼層
-const isShell = p => SHELL_RE.test(p) && !STANDALONE_RE.test(p);
+/* 殼層：/、/app、/app.html 與 vercel.json 會回 app.html 的路徑（/db/cards、舊的 /songs）。以前任意一段英數都算，
+   伺服器回 404 的網址裝了 SW 卻拿到首頁殼；改成白名單（tests/routes.mjs 對照），沒列到的照原網址抓。
+   NAV：空間>家族[=入口頁 id],子頁,… */
+const NAV = 'db>cards,art,bonuscards,cardlib,skillmult;chars,collect,cos3d,costumes;items=materials,exchanges;mysekai=fixtures,bdayparty,dolls,mstalk;songs,karaoke,ost;story,comics|event>car,bot;event,evinfo,jpnow,recap;rank,accuracy,analysis,borderdb,lookup;schedule=calendar,distrib,gacha,lives,news,sched,twpend;wl=wl3,wl3pow,wlsup|me>account,admin,botadm,settings;help=tut,android,assistant,credits,mac,qa,res,status,updates,whatsnew,windows;profile,haruki,rate|today>favs,notices|tool>calc,deckpro,teampower;gacha=gachasim,plan,shop;make=b30,chart,chartsim,mystudio,namecard,songcard,stickers,wallpaper;play=guesswho,guessjacket';
+const SHELL = new Set(['/', '/app', '/home', '/hubCom', '/hubDb', '/hubEvent', '/hubMe', '/hubTool']);
+for (const sp of NAV.split('|')) {
+  const [s, fams] = sp.split('>');
+  SHELL.add('/' + s);
+  for (const f of fams.split(';')) {
+    const [h, ...kids] = f.split(','), [slug, id] = h.split('='), base = '/' + s + '/' + slug;
+    SHELL.add(base); SHELL.add('/' + (id || slug));
+    for (const k of kids) { SHELL.add(base + '/' + k); SHELL.add('/' + k); }
+  }
+}
+for (const p of ['profile', 'plan', 'mystudio', 'namecard']) SHELL.delete('/' + p);   // 同名的獨立頁
+/* HTML 才進 PAGES（以前只看 r.ok） */
+const isPage = r => r.ok && /^text\/html/i.test(r.headers.get('Content-Type') || '');
+const hit = key => caches.open(PAGES).then(x => x.match(key)).catch(() => {});
 const AUDIO = 'sekai-audio-v1', AKEY = 'https://sekai-audio/', AUDIO_RE = /^https:\/\/(?:storage\.(?:sekai\.best|pjsk\.moe)\/[^/?#]+|[^/?#]+\/audio)\/(music\/long\/([^/?#]+)\/\2\.mp3)(?:[?#]|$)/;
 let pf = new Set();   // 快取裡有的音檔鍵：SW 每次被叫醒都從快取補一次，頁面建 audio 前也會送來（訊息比音檔請求先到）
 caches.has(AUDIO).then(h => h && caches.open(AUDIO).then(c => c.keys())).then(ks => { if (ks) for (const k of ks) pf.add(k.url.slice(AKEY.length)); }).catch(() => {});
@@ -59,7 +72,7 @@ self.addEventListener('message', e => {
 /* 安裝時先把殼層抓一份：PAGES 裡立刻有離線可用的 app.html，HTTP 快取也先有 /app.html 這個項目，
    SW 第一次接手的那次導覽才是 304 而不是再抓一次完整的檔；抓不到（離線安裝）也不擋安裝 */
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(PAGES).then(c => fetch(shellReq(self.location.origin + '/app.html', 'default')).then(r => { if (r.ok) return c.put(self.location.origin + '/app.html', r); }).catch(() => {})));
+  e.waitUntil(caches.open(PAGES).then(c => fetch(shellReq(self.location.origin + '/app.html', 'default')).then(r => { if (isPage(r)) return c.put(self.location.origin + '/app.html', r); }).catch(() => {})));
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
@@ -79,22 +92,27 @@ self.addEventListener('fetch', e => {
     if (DEX_X.test(req.url) && (Date.now() <= dexRec || dex.has(req.url))) e.respondWith(fetch(req).then(r => { dexPut(req, r); return r; }, () => dexGet(req)));
     return;
   }
-  if (req.mode === 'navigate' || (/\.html$/.test(url.pathname) && !url.pathname.startsWith('/templates/')) || url.pathname === '/') {
-    const path = isShell(url.pathname) ? '/app.html' : url.pathname;
+  /* 導覽到非 .html 的檔（安裝檔、PDF）不接手：以前整個檔進了 PAGES */
+  if ((/\.html$/.test(url.pathname) && !url.pathname.startsWith('/templates/')) || url.pathname === '/' || (req.mode === 'navigate' && !/\.[A-Za-z0-9]+$/.test(url.pathname))) {
+    const path = SHELL.has(url.pathname) ? '/app.html' : url.pathname;
     const key = url.origin + path;   // 查詢字串不進鍵：同一個殼層只存一份，去抓也只抓這個路徑
     /* redirect:'manual' 不能省：導覽請求本來就是 manual，自建的 Request 預設是 follow，
        /songcard、/chart 這種 308（vercel.json）會被跟到底再交回瀏覽器，瀏覽器對導覽拒收跟過轉址的回應 → ERR_FAILED。
        manual 拿到的是 opaqueredirect（status 0、ok 為 false）：不進快取，瀏覽器自己跟 308 再進一次這裡。
-       cache 沿用原請求：重新整理（F5）時瀏覽器要求略過 HTTP 快取，這裡照辦。 */
-    e.respondWith(fetch(shellReq(key, req.cache)).then(r => { if (r.ok) { const c = r.clone(); caches.open(PAGES).then(x => x.put(key, c)); } return r; })
-      .catch(() => offline(url.origin, path)));
+       cache 沿用原請求：重新整理（F5）時瀏覽器要求略過 HTTP 快取，這裡照辦。
+       5xx 有快取就用快取；8 秒沒回應且有快取就先給快取（以前等到瀏覽器逾時）。 */
+    const net = fetch(shellReq(key, req.cache)).then(r => { keep(e, key, r, isPage(r)); return r.status >= 500 ? hit(key).then(c => c || r) : r; });
+    e.respondWith(new Promise(ok => {
+      const tm = setTimeout(() => hit(key).then(c => c && ok(c)), 8000);
+      net.then(r => { clearTimeout(tm); ok(r); }, () => { clearTimeout(tm); ok(offline(url.origin, path)); });
+    }));
     return;
   }
   /* data/stamps.js（資料檔戳記表）也是網路優先：離線時拿上次那份，資料檔網址才對得上快取裡的版本 */
   if (url.pathname === '/data/stamps.js') {
     const key = url.origin + url.pathname;
-    e.respondWith(fetch(req).then(r => { if (r.ok) { const c = r.clone(); caches.open(PAGES).then(x => x.put(key, c)); } return r; })
-      .catch(() => caches.open(PAGES).then(x => x.match(key)).then(r => r || Response.error())));
+    e.respondWith(fetch(req).then(r => { keep(e, key, r, r.ok); return r.status >= 500 ? hit(key).then(c => c || r) : r; })
+      .catch(() => hit(key).then(r => r || Response.error())));
     return;
   }
   if (STATIC_RE.test(url.pathname) && url.searchParams.has('v') && !NO_CACHE_RE.test(url.pathname)) {
@@ -105,6 +123,11 @@ self.addEventListener('fetch', e => {
     }, () => dexGet(req)); })));
   }
 });
+function keep(e, key, r, ok) {
+  if (!ok) return;
+  const c = r.clone(), p = caches.open(PAGES).then(x => x.put(key, c)).catch(() => {});
+  try { e.waitUntil(p); } catch (err) {}
+}
 /* 快取裡的整首音檔：沒有 Range 回 200 全檔；bytes=a-、a-b、-n 回 206 片段；看不懂的 Range 回 null（交給網路） */
 async function audio(req, k, cn) {
   const r = await caches.open(cn || AUDIO).then(c => c.match(AKEY + k, { ignoreSearch: true, ignoreVary: true }));
@@ -155,13 +178,15 @@ const API = 'https://games.project-sekai-center.com';
 self.addEventListener('push', e => {
   e.waitUntil((async () => {
     let title = 'SEKAI 中心', body = '有新的通知，點開查看。', n = 1;
+    /* 逾時包到讀完本體（以前拿到標頭就停）；非 2xx 不解析 */
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 5000);
     try {
-      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 5000);
       const r = await fetch(API + '/api/events?limit=3', { credentials: 'include', signal: ctl.signal });
-      clearTimeout(tm);
-      const d = await r.json(); const ev = (d && d.events) || [];
-      if (ev.length) { title = ev[0].title || title; body = ev.length > 1 && d.unread > 1 ? ('還有 ' + (d.unread - 1) + ' 則未讀') : String(ev[0].body || '').slice(0, 120); n = d.unread || ev.length; }
+      const d = r.ok ? await r.json() : null, ev = d && Array.isArray(d.events) ? d.events : [], un = (d && +d.unread) || 0;
+      const s = v => typeof v === 'string' ? v : '';   // 不是字串就不用（String(物件) 會是 [object Object]）
+      if (ev[0]) { title = s(ev[0].title) || title; body = ev.length > 1 && un > 1 ? ('還有 ' + (un - 1) + ' 則未讀') : s(ev[0].body).slice(0, 120); n = un || ev.length; }
     } catch (err) {}
+    clearTimeout(tm);
     await self.registration.showNotification(title, { body, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: 'sekai-notice', renotify: true, data: { url: '/app.html?page=notices' } });
     try { if (navigator.setAppBadge) await navigator.setAppBadge(n); } catch (err) {}
   })());
@@ -170,7 +195,7 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = (e.notification.data && e.notification.data.url) || '/app.html?page=notices';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    for (const c of list) { if ('focus' in c) { if (c.navigate) c.navigate(url); return c.focus(); } }
+    for (const c of list) { if ('focus' in c) { if (c.navigate) c.navigate(url).catch(() => {}); return c.focus(); } }
     return self.clients.openWindow(url);
   }));
 });

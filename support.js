@@ -161,9 +161,11 @@
     const rootName = rootNameForDocument(doc, location);
     /* 邏輯在外部檔的話先抓回來再繼續。這一步之前只做了「解析模板」，
        DOM 還沒動（x-dc 仍在、仍被 hideRawTemplate 藏著），所以延後啟動對畫面沒有影響。
-       抓失敗就留在主控台 —— 頁面本來也不會有東西，沒必要再包裝一層。 */
+       抓失敗就留在主控台 —— 頁面本來也不會有東西，沒必要再包裝一層。
+       但網路瞬斷不該整站停在開機畫面：失敗隔 1.5 秒再抓一次（只一次）。 */
     if (!parsed.js && parsed.jsSrc) {
-      fetch(parsed.jsSrc).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+      const get = () => fetch(parsed.jsSrc).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); });
+      get().catch(() => new Promise((res) => setTimeout(res, 1500)).then(get))
         .then((t) => { parsed.js = t; finishBoot(runtime, doc, parsed, rootName); })
         .catch((err) => console.error("dc-script load failed:", parsed.jsSrc, err));
       return rootName;
@@ -223,37 +225,42 @@
   // src/expr.ts
   var IDENT_RE = /^[A-Za-z_$][A-Za-z0-9_$]*/;
   var NUMBER_RE = /^-?\d+(\.\d+)?$/;
-  function resolve(vals, src) {
-    const expr = String(src).trim();
-    if (!expr) return void 0;
+  // 效能：{{ }} 運算式以前每次 render 都重新解析字串（一頁幾千個）；改成只解析一次、編成取值函式，規則不變
+  var EXPR_CACHE = /* @__PURE__ */ new Map();
+  var constant = (c) => () => c;
+  function compileExpr(src) {
+    let f = EXPR_CACHE.get(src);
+    if (!f) EXPR_CACHE.set(src, f = buildExpr(String(src).trim()));
+    return f;
+  }
+  function buildExpr(expr) {
+    if (!expr || expr === "undefined") return constant();
     if (expr[0] === "(" && expr[expr.length - 1] === ")" && parensWrapWhole(expr)) {
-      return resolve(vals, expr.slice(1, -1));
+      return compileExpr(expr.slice(1, -1));
     }
     const eq = findTopLevelEquality(expr);
     if (eq) {
-      const lv = resolve(vals, expr.slice(0, eq.index));
-      const rv = resolve(vals, expr.slice(eq.index + eq.op.length));
-      switch (eq.op) {
-        case "===":
-          return lv === rv;
-        case "!==":
-          return lv !== rv;
-        case "==":
-          return lv == rv;
-        default:
-          return lv != rv;
-      }
+      const l = compileExpr(expr.slice(0, eq.index));
+      const r = compileExpr(expr.slice(eq.index + eq.op.length));
+      const strict = eq.op.length === 3;
+      const neg = eq.op[0] === "!";
+      return (vals) => {
+        const lv = l(vals), rv = r(vals);
+        return (strict ? lv === rv : lv == rv) !== neg;
+      };
     }
-    if (expr[0] === "!") return !resolve(vals, expr.slice(1));
-    if (expr === "true") return true;
-    if (expr === "false") return false;
-    if (expr === "null") return null;
-    if (expr === "undefined") return void 0;
-    if (NUMBER_RE.test(expr)) return Number(expr);
+    if (expr[0] === "!") {
+      const f = compileExpr(expr.slice(1));
+      return (vals) => !f(vals);
+    }
+    if (expr === "true") return constant(true);
+    if (expr === "false") return constant(false);
+    if (expr === "null") return constant(null);
+    if (NUMBER_RE.test(expr)) return constant(Number(expr));
     if (expr.length >= 2 && (expr[0] === '"' || expr[0] === "'") && expr[expr.length - 1] === expr[0]) {
-      return expr.slice(1, -1);
+      return constant(expr.slice(1, -1));
     }
-    return resolvePath(vals, expr);
+    return buildPath(expr);
   }
   function parensWrapWhole(expr) {
     let depth = 0;
@@ -281,16 +288,17 @@
     }
     return null;
   }
-  function resolvePath(vals, expr) {
+  function buildPath(expr) {
     const head = expr.match(IDENT_RE);
-    if (!head) return void 0;
-    let cur = vals == null ? void 0 : vals[head[0]];
-    let i = head[0].length;
+    if (!head) return constant();
+    const name = head[0];
+    const steps = [];
+    let i = name.length;
     while (i < expr.length) {
       if (expr[i] === ".") {
         const m = expr.slice(i + 1).match(IDENT_RE) || expr.slice(i + 1).match(/^\d+/);
-        if (!m) return void 0;
-        cur = cur == null ? void 0 : cur[m[0]];
+        if (!m) return constant();
+        steps.push(m[0]);
         i += 1 + m[0].length;
       } else if (expr[i] === "[") {
         let depth = 1;
@@ -303,15 +311,21 @@
           }
           j++;
         }
-        if (depth !== 0) return void 0;
-        const key = resolve(vals, expr.slice(i + 1, j));
-        cur = cur == null ? void 0 : cur[key];
+        if (depth !== 0) return constant();
+        steps.push(compileExpr(expr.slice(i + 1, j)));
         i = j + 1;
       } else {
-        return void 0;
+        return constant();
       }
     }
-    return cur;
+    return (vals) => {
+      let cur = vals == null ? void 0 : vals[name];
+      for (let s = 0; s < steps.length; s++) {
+        const key = typeof steps[s] === "string" ? steps[s] : steps[s](vals);
+        cur = cur == null ? void 0 : cur[key];
+      }
+      return cur;
+    };
   }
 
   // src/encode.ts
@@ -421,13 +435,13 @@
   }
   function compileAttr(raw) {
     const whole = raw.match(/^\s*\{\{([\s\S]+?)\}\}\s*$/);
-    if (whole) {
-      const path = whole[1];
-      return (vals) => resolve(vals, path);
+    // 頭尾都是綁定的多段寫法（title="{{ a }} · {{ b }}"）以前被上面的正規式整串當成一個運算式，值永遠是 undefined、屬性整個不見
+    if (whole && !whole[1].includes("{{")) {
+      return compileExpr(whole[1]);
     }
     if (raw.includes("{{")) {
-      const parts = raw.split(/\{\{([\s\S]+?)\}\}/g);
-      return (vals) => parts.map((s, i) => i & 1 ? resolve(vals, s) ?? "" : s).join("");
+      const parts = raw.split(/\{\{([\s\S]+?)\}\}/g).map((s, i) => i & 1 ? compileExpr(s) : s);
+      return (vals) => parts.map((s, i) => i & 1 ? s(vals) ?? "" : s).join("");
     }
     return () => raw;
   }
@@ -599,12 +613,13 @@
       return () => txt;
     }
     const parts = txt.split(/\{\{([\s\S]+?)\}\}/g);
+    const gets = parts.map((p, i) => i & 1 ? compileExpr(p) : null);
     return (vals, ctx, key) => h(
       getReact().Fragment,
       { key },
       ...parts.map((p, i) => {
         if (!(i & 1)) return p;
-        const v = resolve(vals, p);
+        const v = gets[i](vals);
         if (v === void 0) {
           if (!ctx?.__streamingNow) {
             if (document.body?.hasAttribute("data-dc-editor-on")) {
@@ -662,7 +677,7 @@
         { key },
         list.map((item, i) => {
           // 效能：以前是 { ...vals, … }，每一列都把整包 renderVals（上千個鍵）複製一次；
-          // 範本查值一律走 vals[name]（resolvePath），原型鏈上的鍵照樣查得到，巢狀 sc-for 也是一層層往上找
+          // 範本查值一律走 vals[name]（buildPath），原型鏈上的鍵照樣查得到，巢狀 sc-for 也是一層層往上找
           const sub = Object.create(vals == null ? null : vals);
           sub[asName] = item;
           sub.$index = i;
@@ -841,12 +856,25 @@
     )
   );
   var NOT_INLINE_SELECTOR = ":not(" + [...INLINE_TEXT_TAGS].join(",") + ")";
+  // 安全：遠端資料進到網址屬性時 React 18 不擋 javascript:（比對同 React 19），這裡換成不做事的 javascript:void 0
+  var URL_ATTRS = new Set(["href", "xlink:href", "xlinkHref", "src", "action", "formaction", "formAction"]);
+  var SCRIPT_URL_RE = /^[\u0000-\u001F ]*j[\r\n\t]*a[\r\n\t]*v[\r\n\t]*a[\r\n\t]*s[\r\n\t]*c[\r\n\t]*r[\r\n\t]*i[\r\n\t]*p[\r\n\t]*t[\r\n\t]*:/i;
   function walkElement(el, host) {
     const realTag = RAW_UNWRAP[el.localName] || el.localName;
     const tplId = el.getAttribute("data-dc-tpl");
     const inlineOnly = el.childNodes.length > 0 && !NEVER_CONTENT_KEYED.has(realTag) && el.querySelector(NOT_INLINE_SELECTOR) === null;
     const keySuffix = inlineOnly ? "|" + contentKey(el) : "";
+    // 效能：寫死的 style 只切一次（以前每次 render 重切）
+    const styleRaw = el.getAttribute("style");
+    const staticStyle = styleRaw != null && !styleRaw.includes("{{") ? cssToObj(styleRaw) : null;
     const { propGetters, pseudoClasses } = collectProps(el, "dom", host);
+    for (const pg of propGetters) if (URL_ATTRS.has(pg[0])) {
+      const g = pg[1];
+      pg[1] = (vals) => {
+        const v = g(vals);
+        return typeof v === "string" && SCRIPT_URL_RE.test(v) ? "javascript:void 0" : v;
+      };
+    }
     const deckKeyed = isDeckMountTag(el) ? walkDeckChildren(el, host) : null;
     const kids = deckKeyed ? deckKeyed.kids : walkChildren(el, host);
     const kidKeys = deckKeyed?.keys ?? null;
@@ -857,7 +885,7 @@
       };
       for (const [k, g] of propGetters) {
         let v = g(vals);
-        if (k === "style" && typeof v === "string") v = cssToObj(v);
+        if (k === "style" && typeof v === "string") v = staticStyle || cssToObj(v);
         if ((k === "value" || k === "checked") && v === void 0) {
           v = k === "checked" ? false : "";
         }
@@ -999,6 +1027,7 @@
         return { __err: e instanceof Error && e.message ? e.message : String(e) };
       }
       componentDidCatch(e, info) {
+        this.__errAt = Date.now();
         console.error(
           "[dc-runtime] render error in <" + this.__name + ">:",
           e,
@@ -1038,7 +1067,8 @@
         const prev = this.logic.state;
         const patch = typeof update === "function" ? update(prev) : update;
         this.logic.state = { ...prev, ...patch };
-        this.setState((s) => ({ __v: s.__v + 1 }), cb);
+        // render 丟過例外後以前整站停在錯誤框；之後的 setState 重畫一次試試（一秒最多一次）
+        this.setState((s) => s.__err && Date.now() - (this.__errAt || 0) > 1e3 ? { __v: s.__v + 1, __err: null } : { __v: s.__v + 1 }, cb);
       }
       /** Swap the logic instance when the registry's Logic class changed
        *  (streaming completion, hot reload). State carries over; didMount

@@ -7,7 +7,7 @@
 
 const GAMES = 'https://games.project-sekai-center.com';
 const HK = 'sekai-ann-hide';
-const AD_URL = '/js/admann.js?v=28f71d1b87';
+const AD_URL = '/js/admann.js?v=d380cf4b06';
 let APP = null, LIST = [], EL = null;
 
 const lsHide = () => { try { const v = JSON.parse(localStorage.getItem(HK) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
@@ -68,7 +68,7 @@ export function mount(app) {
   setInterval(() => { if (EL) place(); }, 1500);
   APP = app;
   const base = (app && app.GAMES_API) || GAMES;
-  fetch(base + '/ann', { credentials: 'omit' }).then(r => (r.ok ? r.json() : { ann: [] })).then(d => { LIST = (d && d.ann) || []; render(); }).catch(() => {});
+  fetch(base + '/ann', { credentials: 'omit', signal: AbortSignal.timeout && AbortSignal.timeout(1e4) }).then(r => (r.ok ? r.json() : { ann: [] })).then(d => { LIST = (d && d.ann) || []; render(); }).catch(() => {});
   try { new MutationObserver(() => render()).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (e) {}
   /* 後台分頁 */
   let q = 0, loaded = false;

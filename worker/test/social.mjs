@@ -284,6 +284,17 @@ fresh();
   const req = new Request('https://games.test/admin/ann', { method: 'POST', headers: { Origin: 'https://evil.example', 'content-type': 'application/json' }, body: '{"text":"hack"}' });
   const rr = await handleAdmin(req, env, new URL(req.url), U('ad'));
   ok(rr.status === 403, '別站送來的 POST 擋掉');
+
+  /* 後台回應的 CORS 標頭要跟著「自己那個請求」走（以前 req 存在模組變數，同時進來的請求會互相蓋掉） */
+  const get = (origin) => { const q = new Request('https://games.test/admin/log', { headers: { Origin: origin } }); return handleAdmin(q, env, new URL(q.url), U('ad')); };
+  const [ra, rb] = await Promise.all([get('https://project-sekai-center.com'), get('http://localhost:5173')]);
+  ok(ra.headers.get('access-control-allow-origin') === 'https://project-sekai-center.com' && rb.headers.get('access-control-allow-origin') === 'http://localhost:5173',
+    '同時進來的兩個後台請求各拿到自己的 Allow-Origin', [ra.headers.get('access-control-allow-origin'), rb.headers.get('access-control-allow-origin')]);
+  r = await adm(U('ad'), '/admin/users/review', null);
+  ok(r.status === 400, 'POST 內容是 null：回 400 而不是 500', r);
+  for (let i = 0; i < 3; i++) sq.prepare('INSERT INTO admin_log (id, user_id, prompt, reply, created_at) VALUES (?, ?, ?, ?, ?)').run('lg' + i, 'ad', 'p', 'r', i + 1);
+  r = await adm(U('ad'), '/admin/log?limit=-1');
+  ok(r.status === 200 && r.j.log.length === 1, '稽核紀錄 limit=-1 不會變成不限筆數', r.j.log && r.j.log.length);
 }
 
 /* ===== 7. 意見回饋的頁面狀態 ===== */

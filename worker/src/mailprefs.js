@@ -91,9 +91,10 @@ export async function handleMailApi(req, env, url, user, out, readJson) {
     if (sends.length >= SEND_MAX) return out({ error: 'too_many', message: '今天寄出的驗證信太多了，請明天再試。' }, 429);
     if (await sentToday(db) >= dailyCap(env)) return out({ error: 'daily_cap', message: '站方今天的寄信額度已經用完，請明天再試。' }, 503);
 
+    /* 先簽再寫入：SESSION_SECRET 沒設時簽章會丟錯，原本那時已經記了一次寄送、留下一個永遠驗證不了的 pending */
+    const tok = await signMailToken(env, { p: 'v', u: user.id, m: addr, e: t + VERIFY_TTL });
     sends.push(t);
     await upsert(db, user.id, { pending: addr, pending_at: t, sends: sends.join(',') });
-    const tok = await signMailToken(env, { p: 'v', u: user.id, m: addr, e: t + VERIFY_TTL });
     const link = `${workerBase(env)}/mail/verify?t=${tok}`;
     const mail = renderVerify(env, link, addr, user.name);
     const r = await sendMail(env, { to: addr, subject: mail.subject, html: mail.html, text: mail.text });

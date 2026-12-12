@@ -112,6 +112,7 @@ export function openStandby(o) {
   const tr = o.tr || (x => x);
   const T = (s, ...a) => { let t = tr(s); a.forEach((v, i) => { t = t.split('{' + i + '}').join(String(v)); }); return t; };
   let cfg = loadSettings();
+  if (!(+cfg.every >= 5)) cfg.every = DEF.every;   // 存壞的設定（0、非數字）：以前換卡計時器變成 0 毫秒，卡面不停地換、一直抓圖
   /* 時鐘用 Inter Tight 的細字重（200／300／500，只有拉丁字與數字，約 40 KB）：只在打開待機畫面時才載，載到之前用系統字 */
   if (!document.getElementById('sb-font')) { const l = document.createElement('link'); l.id = 'sb-font'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;500&display=swap'; document.head.appendChild(l); }
   if (!document.getElementById('sb-css')) { const st = document.createElement('style'); st.id = 'sb-css'; st.textContent = CSS; document.head.appendChild(st); }
@@ -271,7 +272,7 @@ export function openStandby(o) {
 
   /* ---- 螢幕常亮、全螢幕 ---- */
   let lock = null, wentFs = false, fsTried = false;
-  const wake = async () => { try { if (navigator.wakeLock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); } } catch (e) { lock = null; } };
+  const wake = async () => { try { if (navigator.wakeLock && document.visibilityState === 'visible') { const l = await navigator.wakeLock.request('screen'); if (closed) { l.release().catch(() => {}); return; } lock = l; } } catch (e) { lock = null; } };   // 還沒拿到鎖就關掉待機畫面：以前鎖在關掉之後才到手、沒人釋放，螢幕一直亮著
   const onVis = () => { if (document.visibilityState === 'visible') { wake(); tick(); sched(); } else { clearTimeout(tickT); clearTimeout(rotT); } };
   document.addEventListener('visibilitychange', onVis);
   wake();

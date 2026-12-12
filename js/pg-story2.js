@@ -36,10 +36,11 @@ export function pgStory2Members() {
     st2Css() { if (this._st2Css) return; this._st2Css = 1; try { const el = document.createElement('style'); el.id = 'st2css'; el.textContent = CSS; document.head.appendChild(el); } catch (e) {} },
     st2Cfg() { return Object.assign({ lh: 'm', bg: '', plain: 0 }, lsJ(LS_CFG, {}), this.state.rdCfg || {}); },
     /* 進度：sid → 讀到幾 %（0–100）。以前只記「開過」（sekai-st-read）：開過但沒有百分比紀錄的算讀完 */
-    st2PG() { return this._st2Pg || (this._st2Pg = lsJ(LS_PG, {})); },
+    // 存檔被改成字串／陣列時當成沒有紀錄（對字串寫屬性在 module 嚴格模式會丟錯，整個閱讀器開不起來）
+    st2PG() { if (!this._st2Pg) { const v = lsJ(LS_PG, {}); this._st2Pg = v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } return this._st2Pg; },
     st2Pct(sid) { const v = this.st2PG()[sid]; return v != null ? v : this.stReadSet().has(sid) ? 100 : 0; },
     st2Mark(sid) { const p = this.st2Pct(sid); return p >= 90 ? ['✓', '已讀'] : p > 0 ? [p + '%', '讀到 ' + p + '%'] : ['', '']; },
-    st2Bm() { return lsJ(LS_BM, null); },
+    st2Bm() { const b = lsJ(LS_BM, null); return b && typeof b === 'object' && b.sid ? b : null; },   // 壞掉的存檔不當書籤（不然目錄頂端會寫「上次讀到：undefined」）
     // 第一次打開的話從 0% 起算（蓋過 app.js 的 stMarkRead：那邊只記「開過」）
     stMarkRead(sid) {
       if (!sid) return; const set = this.stReadSet(); if (set.has(sid)) return;
@@ -123,15 +124,17 @@ export function pgStory2Members() {
         j = this._st2J = { key, q, ch, nq: this.normSong(q), rows, queue: rows.map((r, i) => i), hits: [], total: 0, done: 0, fail: 0, jp: 0, run: false, stop: false };
       }
       j.run = true; j.stop = false;
-      const c2d = this._c2d || (this._c2d = await this.dbGet('character2ds').catch(() => []));
-      const mobs = this._mobs || (this._mobs = await this.dbGet('mobCharacters').catch(() => []));
+      // 抓失敗只這一次用空表，不寫回 this._c2d／_mobs（以前寫了空陣列，之後閱讀器整個工作階段都認不出角色）
+      const c2d = this._c2d || await this.dbGet('character2ds').then(x => (this._c2d = x), () => []);
+      const mobs = this._mobs || await this.dbGet('mobCharacters').then(x => (this._mobs = x), () => []);
       const C = this._st2C || (this._st2C = new Map()), live = () => this._st2J === j && !j.stop;
       const one = async ri => {
         const r = j.rows[ri], ck = r.kind + ':' + r.abn + ':' + r.sid;
         let L = C.get(ck);
         if (!L) {
           for (const u of [].concat.apply([], this.stPaths(r.kind, r).map(x => this.stUrls(x)))) {
-            try { const res = await fetch(u); if (!res.ok) continue; const ls = this.stParse(JSON.parse(await res.text()), { voiceBase: '' }, c2d || [], mobs || []);
+            // 20 秒逾時：連線卡住時那一路不會永遠佔著、「停止」也才停得下來
+            try { const res = await this.fetchT(u, {}, 20000); if (!res.ok) continue; const ls = this.stParse(JSON.parse(await res.text()), { voiceBase: '' }, c2d || [], mobs || []);
               L = ls.map((l, i) => l.t === 'talk' ? [i, l.cid || 0, l.name, l.body] : l.t === 'telop' ? [i, -1, '旁白', l.text] : null).filter(Boolean); L.jp = this.SRV !== 'jp' && /sekai-jp-assets/.test(u); break; } catch (e) {}
           }
           if (!L) { j.fail++; j.done++; return; }

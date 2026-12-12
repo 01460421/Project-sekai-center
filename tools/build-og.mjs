@@ -16,7 +16,7 @@ const src = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
 const block = src.slice(src.indexOf('  PAGES = {'));
 const body = block.slice(0, block.indexOf('\n  };'));
 // 不做分享預覽的頁：管理後台（只有管理員進得去，不該有公開預覽）、hubCom（舊的「社群」樞紐，網址直接換成 hubMe，跟「我的」是同一頁）
-const NO_SHARE = ['admin', 'hubCom'];
+const NO_SHARE = ['admin', 'botadm', 'hubCom'];   // botadm＝機器人管理：要登入、內容因人而異，不做公開預覽
 const pages = [...body.matchAll(/^\s{4}(\w+):\s*\['([^']*)',\s*'([^']*)'/gm)].map(m => ({ k: m[1], t: m[2], d: m[3] })).filter(p => !NO_SHARE.includes(p.k));
 if (!pages.length) { console.error('PAGES 表解析不到任何頁面'); process.exit(1); }
 

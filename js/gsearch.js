@@ -25,9 +25,9 @@
      結果放在 window.__gsPerf（last／max／avg／n；base＝主程式原本那份、own＝這裡的比對、parts＝各組耗時，毫秒）；按 Enter 時若還在等，就立刻算好再交給原本的 Enter 處理 */
 
 const DEB = 90, RK = 'sekai-gs-recent', RMAX = 8, CAP = 5;
-const SS_URL = '/js/songsearch.js?v=88fe3f1118';
+const SS_URL = '/js/songsearch.js?v=e8eb588a87';
 let APP = null, SS = null, AL = null, TS = null, CARDS = null, CHARAS = null, ST = null, EVALT = null;
-let ver = 0, loading = false, stLoading = false;
+let ver = 0, loading = false, stT = 0;
 const perf = { last: 0, max: 0, avg: 0, n: 0 };
 
 /* ---------- 正規化（同 js/songsearch.js 的規則，這支自己帶一份，資料還沒載完也能比） ---------- */
@@ -47,7 +47,7 @@ const F = t => { const n = norm(t); return [n, toS(n)]; };   // 一個欄位：[
    「29+」「Lv31+」：官方等級（日服 v7.2.0 新制，含 +；js/offlv.js，第一次搜才載）＝ 29+ 的 EXPERT／MASTER／APPEND 譜面；
    「Lv31」（要打 Lv）：遊戲內等級 31（歌曲清單開著官方等級時照官方等級）。單打數字照舊是找曲名（「8.32」「25時」） */
 const LV_D = [['expert', 'EXPERT'], ['master', 'MASTER'], ['append', 'APPEND']];
-let olvWait = 0;
+let olvWait = 0, olvFail = 0;
 function lvQ(raw) {
   let t = String(raw == null ? '' : raw); try { t = t.normalize('NFKC'); } catch (e) {}
   const m = /^(?:(lv)\.?\s*)?(\d{1,2})\s*(\+)?$/i.exec(t.trim());
@@ -146,25 +146,35 @@ function prebuild() {
   } catch (e) {}
   ver++; refresh();
 }
+/* 每份資料各記各的（1＝載入中或已載好，失敗記時間）：以前只有一個 loading 旗標，第一次打字剛好斷線的話，
+   別名、繁簡表、卡片、劇情這一整個分頁都不會再載（搜不到卡片與譯名，要重新整理才好）。現在失敗的那一份隔 30 秒、下次打字時再試 */
+const LD = {};
+function once(k, fn) {
+  if (LD[k] === 1 || Date.now() - (LD[k] || 0) < 3e4) return;
+  LD[k] = 1;
+  try { fn().catch(() => { LD[k] = Date.now(); }); } catch (e) { LD[k] = Date.now(); }
+}
 function load() {
-  if (loading) return; loading = true;
-  import(new URL(SS_URL, location.origin).href).then(m => { SS = m; bump('ch cd sg'); return m.ready(); }).then(al => { AL = al || {}; bump('sg'); }).catch(() => {});
-  import(dataUrl('t2s-chars.js')).then(m => { const S = [...m.S]; TS = new Map([...m.T].map((c, i) => [c, S[i]])); bump('*'); }).catch(() => {});
-  import(dataUrl(srvJp() ? 'cards-index-jp.js' : 'cards-index.js')).then(m => {
+  once('ss', () => import(new URL(SS_URL, location.origin).href).then(m => { if (!SS) { SS = m; bump('ch cd sg'); } return m.ready(); }).then(al => { if (!al) throw new Error('alias'); AL = al; bump('sg'); }));
+  once('ts', () => import(dataUrl('t2s-chars.js')).then(m => { const S = [...m.S]; TS = new Map([...m.T].map((c, i) => [c, S[i]])); bump('*'); }));
+  once('cd', () => import(dataUrl(srvJp() ? 'cards-index-jp.js' : 'cards-index.js')).then(m => {
     CARDS = (m.CARDS || []).filter(c => c[8] && c[9] !== 0); CHARAS = m.CHARAS || []; bump('ch cd');
-  }).catch(() => {});
-  try { if (APP.state && !(APP.state.songs || []).length && APP.loadSongs) APP.loadSongs(); } catch (e) {}
+  }));
+  if (!loading) { loading = true; try { if (APP.state && !(APP.state.songs || []).length && APP.loadSongs) APP.loadSongs(); } catch (e) {} }
   // 劇情目錄最大（約 95 KB gzip），晚一點、跟另一服的活動名一起抓
-  setTimeout(() => {
-    if (stLoading) return; stLoading = true;
-    import(dataUrl(srvJp() ? 'stories-index-jp.js' : 'stories-index.js')).then(m => { ST = { events: m.ST_EVENTS || [], units: m.ST_UNITS || [], special: m.ST_SPECIAL || [] }; bump('ev st'); }).catch(() => { stLoading = false; });
+  if (stT || (LD.st === 1 && LD.ea === 1)) return;
+  stT = setTimeout(() => {
+    stT = 0;
+    once('st', () => import(dataUrl(srvJp() ? 'stories-index-jp.js' : 'stories-index.js')).then(m => { ST = { events: m.ST_EVENTS || [], units: m.ST_UNITS || [], special: m.ST_SPECIAL || [] }; bump('ev st'); }));
     /* 另一服的活動名：榜線資料庫是設定 window.BORDERS_DB 的一般腳本，主程式自己會載本服那份 —— 這裡只當文字抓、挑出 events 那一段，不碰全域 */
-    fetch(dataUrl(srvJp() ? 'borders-db.js' : 'borders-db-jp.js')).then(r => r.ok ? r.text() : '').then(t => {
+    once('ea', () => fetch(dataUrl(srvJp() ? 'borders-db.js' : 'borders-db-jp.js'), typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(20000) } : {}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(t => {
       const i = t.indexOf('"events":'), j = i < 0 ? -1 : t.indexOf('],"borders"', i);
       if (j < 0) return;
-      const m = new Map(); JSON.parse(t.slice(i + 9, j + 1)).forEach(e => { if (e && e.id) m.set(+e.id, String(e.name || '')); });
+      let a = null; try { a = JSON.parse(t.slice(i + 9, j + 1)); } catch (e) {}   // 格式對不上：不是連線問題，不重抓
+      if (!Array.isArray(a)) return;
+      const m = new Map(); a.forEach(e => { if (e && e.id) m.set(+e.id, String(e.name || '')); });
       EVALT = m; bump('ev');
-    }).catch(() => {});
+    }));
   }, 30);
 }
 
@@ -518,7 +528,8 @@ function compute(app, orig, q) {
   if (LQ) {
     const O = A._olv || null;
     if (LQ.plus && !O) {
-      if (!olvWait && A.olvMod) { olvWait = 1; Promise.resolve(A.olvMod()).then(() => { olvWait = 0; bump(''); }, () => { olvWait = 0; }); }
+      /* olvMod() 載入失敗時也是 resolve（主程式自己接住了）：以前這裡照樣 bump → 重畫 → 還是沒有資料 → 再載，離線時搜「29+」會無限重試；現在載到了才重畫，失敗隔 30 秒才再試 */
+      if (!olvWait && A.olvMod && Date.now() - olvFail > 3e4) { olvWait = 1; const end = () => { olvWait = 0; if (A._olv) bump(''); else olvFail = Date.now(); }; Promise.resolve(A.olvMod()).then(end, end); }
       put('guide', 59, { tag: '建議', tagBg: '#2fbf8f', main: '載入官方等級（日服新制，含 +）…', sub: '找官方等級 ' + LQ.t + ' 的譜面', run: lvGo(LQ) });
     } else {
       const useO = !!(O && (LQ.plus || s.olv)), lvOf = (x, d) => useO ? O.key(O.get(x.id, d, x.lv[d])) : +x.lv[d], shown = (x, d) => useO ? O.get(x.id, d, x.lv[d]) : x.lv[d];

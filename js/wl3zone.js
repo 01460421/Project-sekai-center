@@ -33,6 +33,7 @@ export function wzMembers() {
       const fd = t => { const d = Z8(t); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };
       const fmd = t => { const d = Z8(t); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + ' ' + p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()); };
       const fdy = t => { const d = Z8(t); return d.getUTCFullYear() + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };
+      const fdyJ = t => fdy(t + (9 * 3600000 - TZ));   // 標「日服」的日期一律日本時間：台服模式下以前拿台服時區去換日服的時刻
       const tzN = jp ? '日本時間' : '台服時間';
       const nm = e => (jpName || !e.tw ? e.jp : e.tw);
       const chip = on => on ? { bg: 'var(--cta)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
@@ -67,7 +68,7 @@ export function wzMembers() {
       out.wzLive = !!curE;
       // 只有台服 master 已排的期數算「已公布」，其餘是預測，講清楚
       const offN = E.filter(e => e.twOff).length;
-      out.wzRange = srvN + ' ' + fdy(st) + ' – ' + fdy(en) + (jp ? '' : (offN >= E.length ? '（全部已公布）' : offN ? '（前 ' + offN + ' 期已公布，之後為預測：日服加一年）' : '（預測：日服加一年）') + ' · 日服 ' + fdy(first.jpT[0]) + ' – ' + fdy(last.jpT[1]));
+      out.wzRange = srvN + ' ' + fdy(st) + ' – ' + fdy(en) + (jp ? '' : (offN >= E.length ? '（全部已公布）' : offN ? '（前 ' + offN + ' 期已公布，之後為預測：日服加一年）' : '（預測：日服加一年）') + ' · 日服 ' + fdyJ(first.jpT[0]) + ' – ' + fdyJ(last.jpT[1]));
       out.wzTzNote = jp ? '時間是日本時間（UTC+9）。' : '時間是台服時間（UTC+8）；台服 master 還沒有的期數照「日服同一時刻加一年」推估，逐期回測命中率見排程預測頁。';
 
       /* ---- 重點數字 ---- */
@@ -88,7 +89,7 @@ export function wzMembers() {
           id: String(e.id), tag: evTag(e), name: nm(e), sub: !jpName && e.tw && e.tw !== e.jp ? e.jp : '', hasSub: false,
           logo: this.ASSET + '/event/' + e.abn + '/logo/logo.webp',
           when: fdt(a) + ' – ' + fdt(b), whenTag: jp ? '日服' : (e.twOff ? '台服公布' : '台服預估'),
-          other: jp ? '' : '日服 ' + fdy(e.jpT[0]) + ' – ' + fdy(e.jpT[1]),
+          other: jp ? '' : '日服 ' + fdyJ(e.jpT[0]) + ' – ' + fdyJ(e.jpT[1]),
           st: on ? '進行中' : done ? '已結束' : '還沒開始', stC: on ? '#3ec49a' : done ? 'var(--text-3)' : 'var(--accent-deep)',
           hasInfo: jp || e.twOff,
           infoPatch: JSON.stringify({ eiId: e.id }),

@@ -49,8 +49,14 @@ def main():
     try:
         dur = get(DUR)['data']
     except Exception as e:
-        print(f'歌長抓取失敗({e}),本輪不帶歌長')
+        # 以前直接當成沒有歌長:每首歌的歌長那一輪全部寫成 0 還照樣提交。改成沿用上一版檔案裡的歌長。
         dur = {}
+        try:
+            old = json.loads(OUT.read_text(encoding='utf-8').split('export const SONG_BPM = ', 1)[1].rstrip().rstrip(';'))
+            dur = {k: v[3] for k, v in old.items() if len(v) > 3 and v[3]}
+        except Exception:
+            pass
+        print(f'歌長抓取失敗({e}),沿用上一版的歌長({len(dur)} 首)')
     out = {}
     for row in rows:
         mid = row.get('id')

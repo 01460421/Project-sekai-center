@@ -335,7 +335,7 @@ body::before{content:'';position:fixed;inset:-18%;z-index:0;pointer-events:none;
 }
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
-<script src="./js/sb-fallback.js?v=1aff0a23a9"></script>
+<script src="./js/sb-fallback.js?v=4f13342548"></script>
 <link rel="stylesheet" href="./css/polish.css?v=17ac610a67">
 </head>
 <body>
@@ -699,7 +699,7 @@ function draw(time = 0) {
   ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
   if ('letterSpacing' in ctx) ctx.letterSpacing = '1px';
   // 刻度數字：13px、用有等高數字的字型（Cormorant 的舊式數字看起來只有 9px），深色底上提高對比
-  ctx.strokeStyle = rgba(gold, light ? .22 : .11); ctx.fillStyle = rgba(cssVar('ink-2') || gold, light ? .95 : .92);
+  ctx.strokeStyle = rgba(gold, light ? .22 : .11); ctx.fillStyle = rgba(colors['ink-2'] || gold, light ? .95 : .92);   // 用 makeSprites 存好的色：以前每幀 getComputedStyle 一次
   ctx.font = '600 13px ' + FONT_SERIF; ctx.textBaseline = 'bottom';
   const xt = P.xtick === 'year' ? yearTicks(dx0, dx1, r.w) : niceTicks(dx0, dx1, Math.max(3, Math.round(r.w / 110))).map(v => ({ v, l: String(P.xfmt(v)) }));
   ctx.textAlign = 'center';
@@ -914,28 +914,38 @@ function renderPanel(s) {
    與站上曲庫頁同一個音源（全曲版），第 10 秒起 60 秒、淡入淡出 3 秒；帶 Referer 會被擋，整頁已是 no-referrer。
    先以 crossOrigin 載入好接分析器（正式站有 CORS 標頭），不行就退回一般載入（只少了隨音量呼吸）；日服桶沒有再試台服桶。 */
 const AUDIO = ['https://storage.sekai.best/sekai-jp-assets/music/long/', 'https://storage.sekai.best/sekai-tc-assets/music/long/'];
-const audioUrl = (b, abn) => { try { const o = window.sbFallback && window.sbFallback.localAudio && window.sbFallback.localAudio(abn); if (o) return o; } catch (e) {} return AUDIO[b] + abn + '/' + abn + '.mp3'; };   // 素材站沒有音檔、本站自存的歌先用本站的檔（js/sb-fallback.js 的 LOCAL_AUDIO）
+/* 候選來源照順序試：本站自存（js/sb-fallback.js 的 LOCAL_AUDIO）→ 日服桶 → 日服鏡像 → 台服桶 → 台服鏡像；sekai.best 已判定連不上就鏡像排前面。
+   以前只試 sekai.best 兩個桶，而且自己的 onerror 會把 sb-fallback 剛換上的鏡像網址又蓋回 sekai.best：素材站一掛（或 iPhone 被防盜連擋）就整頁沒有試聽 */
+const audioUrls = abn => {
+  const sb = AUDIO.map(b => b + abn + '/' + abn + '.mp3'); let own = '', mr = [], down = false;
+  try { const f = window.sbFallback; if (f) { own = (f.localAudio && f.localAudio(abn)) || ''; if (f.media) mr = sb.map(u => f.media(u)); down = !!(f.down && f.down()); } } catch (e) {}
+  const l = (down ? mr.concat(sb) : [sb[0], mr[0], sb[1], mr[1]]).filter(Boolean);
+  return own ? [own].concat(l) : l;
+};
 const PV = { start: 10, clip: 60, fin: 3, fout: 3, vol: .88 };
 let vocalPref = 'virtual'; try { vocalPref = localStorage.getItem('sekai-starmap-vocal') || 'virtual'; } catch (e) {}
-const P = { a: null, star: null, abn: '', state: 'idle', radio: false, hist: [], actx: null, an: null, buf: null, level: 0, fade: 0, startAt: 0, endAt: 0 };
+const P = { a: null, star: null, abn: '', state: 'idle', radio: false, hist: [], actx: null, src: null, an: null, buf: null, level: 0, fade: 0, fails: 0, startAt: 0, endAt: 0 };
 const np = $('#np'), radioBtn = $('#radioBtn');
 const abnOf = s => vocalPref === 'sekai' ? (s.abnS || s.abnV) : (s.abnV || s.abnS);
 const verName = (s, abn) => (abn && abn === s.abnS && s.abnS !== s.abnV) ? 'SEKAI ver.' : 'VIRTUAL SINGER ver.';
+/* 淡入淡出用計時器、不用 requestAnimationFrame：分頁在背景時 rAF 完全不跑，電台切到背景後新歌音量停在 0（整台沒聲音）、
+   片尾淡出也收不了尾（放完整首才換歌），被換掉的舊歌也不會停 */
 function fadeTo(a, target, dur, done) {
-  cancelAnimationFrame(P.fade); const v0 = a.volume, t0 = performance.now();
-  const step = () => { if (P.a !== a) return; const k = Math.min(1, (performance.now() - t0) / (dur * 1000)); try { a.volume = v0 + (target - v0) * k; } catch (e) {} if (k < 1) P.fade = requestAnimationFrame(step); else if (done) done(); };
-  P.fade = requestAnimationFrame(step);
+  clearTimeout(P.fade); const v0 = a.volume, t0 = performance.now();
+  const step = () => { if (P.a !== a) return; const k = Math.min(1, (performance.now() - t0) / (dur * 1000)); try { a.volume = v0 + (target - v0) * k; } catch (e) {} if (k < 1) P.fade = setTimeout(step, 40); else if (done) done(); };
+  P.fade = setTimeout(step, 40);
 }
 function stopAudio(fade) {
-  const a = P.a; if (!a) return; P.a = null; P.an = null; cancelAnimationFrame(P.fade);
-  const kill = () => { try { a.pause(); a.removeAttribute('src'); a.load(); } catch (e) {} };
-  if (fade && !a.paused) { const t0 = performance.now(), v0 = a.volume; const step = () => { const k = Math.min(1, (performance.now() - t0) / 250); try { a.volume = v0 * (1 - k); } catch (e) {} if (k < 1) requestAnimationFrame(step); else kill(); }; requestAnimationFrame(step); } else kill();
+  const a = P.a; if (!a) return; const src = P.src, an = P.an; P.a = null; P.src = null; P.an = null; clearTimeout(P.fade);
+  /* 分析器節點要拆掉：以前每首歌都留一組 MediaElementSource→Analyser 接在 destination 上，電台開久了越積越多 */
+  const kill = () => { try { a.pause(); a.removeAttribute('src'); a.load(); } catch (e) {} try { if (src) src.disconnect(); if (an) an.disconnect(); } catch (e) {} };
+  if (fade && !a.paused) { const t0 = performance.now(), v0 = a.volume; const step = () => { const k = Math.min(1, (performance.now() - t0) / 250); try { a.volume = v0 * (1 - k); } catch (e) {} if (k < 1) setTimeout(step, 30); else kill(); }; setTimeout(step, 30); } else kill();
 }
 function wireAnalyser(a) {
   try {
     if (!P.actx) P.actx = new (window.AudioContext || window.webkitAudioContext)();
     const src = P.actx.createMediaElementSource(a), an = P.actx.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = .7;
-    src.connect(an); an.connect(P.actx.destination); P.an = an; P.buf = new Uint8Array(an.frequencyBinCount);
+    src.connect(an); an.connect(P.actx.destination); P.src = src; P.an = an; P.buf = new Uint8Array(an.frequencyBinCount);
     if (P.actx.state === 'suspended') P.actx.resume();
   } catch (e) { P.an = null; }
 }
@@ -943,13 +953,23 @@ function playStar(s, opts = {}) {
   const abn = abnOf(s); if (!abn) { toast('這首還沒有音源'); if (P.radio) setTimeout(radioNext, 300); return; }
   stopAudio(true);
   P.star = s; P.abn = abn; P.state = 'loading'; P.level = 0; P.startAt = 0; P.endAt = PV.clip;
-  const a = new Audio(); P.a = a; a.preload = 'auto'; a.volume = 0;
-  let bucket = 0, cors = true;
-  const load = () => { if (cors) a.crossOrigin = 'anonymous'; else a.removeAttribute('crossorigin'); a.src = audioUrl(bucket, abn); a.load(); };
-  a.onerror = () => { if (P.a !== a) return; if (cors) { cors = false; load(); return; } if (bucket === 0) { bucket = 1; cors = true; load(); return; } P.a = null; P.state = 'idle'; toast('音源載入失敗'); updateNp(); if (P.radio) setTimeout(radioNext, 600); };
+  const a = new Audio(); P.a = a; a.__sbOwn = true; a.preload = 'auto'; a.volume = 0;   // __sbOwn：來源備援由這裡照順序換，js/sb-fallback.js 不要同時改網址
+  const urls = audioUrls(abn); let ui = 0, cors = true, wd = 0;
+  /* 每個來源最多等 15 秒：連線被吊著（不回應也不報錯）時以前永遠停在「載入中」，電台也就卡死在這一首 */
+  const load = () => { if (cors) a.crossOrigin = 'anonymous'; else a.removeAttribute('crossorigin'); a.src = urls[ui]; a.load(); clearTimeout(wd); wd = setTimeout(() => { if (P.a === a && P.state === 'loading') { cors = false; next(); } }, 15000); };
+  /* 全部來源都失敗。電台連續 3 首都失敗（多半是斷線）就停台：以前每 0.6 秒換一首、無止境地重試 */
+  const fail = () => {
+    clearTimeout(wd); stopAudio(false); P.state = 'idle'; toast('音源載入失敗'); updateNp();
+    if (!P.radio) return;
+    if (++P.fails >= 3) { P.fails = 0; P.radio = false; radioBtn.setAttribute('aria-pressed', 'false'); toast('連續 3 首載入失敗，星空電台已停止'); }
+    else setTimeout(() => { if (P.radio && !P.a) radioNext(); }, 600);   // 這 0.6 秒內關了電台或自己點了別首就不要再跳
+  };
+  const next = () => { if (cors) { cors = false; load(); } else if (++ui < urls.length) { cors = true; load(); } else fail(); };
+  /* 已經在播才斷線：不能再走「去掉 crossOrigin 重載」，那會停在「播放中」卻沒有聲音（oncanplay 只認載入中；接了分析器的非 CORS 音源也只會輸出靜音） */
+  a.onerror = () => { if (P.a !== a) return; if (P.state === 'loading') next(); else fail(); };
   a.onloadedmetadata = () => { if (P.a !== a) return; const st = a.duration > PV.start + PV.clip + 4 ? PV.start : 0; P.startAt = st; P.endAt = Math.min(a.duration || 1e9, st + PV.clip); try { a.currentTime = st; } catch (e) {} };
   a.oncanplay = () => { if (P.a !== a || P.state !== 'loading') return; if (P.startAt && a.currentTime < P.startAt - 1) { try { a.currentTime = P.startAt; } catch (e) {} }
-    a.play().then(() => { if (P.a !== a) return; P.state = 'playing'; if (cors) wireAnalyser(a); fadeTo(a, PV.vol, PV.fin); updateNp(); kick(); }).catch(() => { if (P.a !== a) return; P.state = 'paused'; toast('瀏覽器擋了自動播放，請再按一次播放'); updateNp(); }); };
+    a.play().then(() => { if (P.a !== a) return; P.state = 'playing'; P.fails = 0; if (cors) wireAnalyser(a); fadeTo(a, PV.vol, PV.fin); updateNp(); kick(); }).catch(() => { if (P.a !== a) return; P.state = 'paused'; toast('瀏覽器擋了自動播放，請再按一次播放'); updateNp(); }); };
   a.ontimeupdate = () => { if (P.a !== a) return; if (P.state === 'playing' && a.currentTime >= P.endAt - PV.fout) { P.state = 'ending'; fadeTo(a, 0, PV.fout, () => { if (P.a !== a) return; stopAudio(false); P.state = 'idle'; if (P.radio) radioNext(); else updateNp(); }); } updateNp(true); };
   a.onended = () => { if (P.a !== a) return; stopAudio(false); P.state = 'idle'; if (P.radio) radioNext(); else updateNp(); };
   load(); updateNp();
@@ -958,7 +978,7 @@ function playStar(s, opts = {}) {
 function togglePlay() {
   const a = P.a; if (!a) { if (P.star) playStar(P.star); else if (S.sel) playStar(S.sel); return; }
   if (P.state === 'playing' || P.state === 'ending') { a.pause(); P.state = 'paused'; }
-  else if (P.state === 'paused') { a.play().then(() => { P.state = 'playing'; if (P.actx && P.actx.state === 'suspended') P.actx.resume(); kick(); updateNp(); }).catch(() => {}); }
+  else if (P.state === 'paused') { a.play().then(() => { if (P.a !== a) return; P.state = 'playing'; if (P.actx && P.actx.state === 'suspended') P.actx.resume(); kick(); updateNp(); }).catch(() => {}); }
   updateNp();
 }
 function radioNext() {
@@ -974,7 +994,7 @@ function radioNext() {
 function updateNp(timeOnly) {
   const s = P.star, a = P.a;
   if (!s || P.state === 'idle' || !a) { np.classList.remove('on'); syncPanelPlay(); dirty = true; return; }
-  if (!timeOnly) { np.classList.add('on'); $('#npTitle').textContent = s.tc || s.t; const img = $('#npJk'); const url = JP_ASSET + s.jkt + '.webp'; if (img.dataset.src !== url) { img.dataset.src = url; img.src = url; img.onerror = () => { if (!img.dataset.alt) { img.dataset.alt = '1'; img.src = TC_ASSET + s.jkt + '.webp'; } }; } }
+  if (!timeOnly) { np.classList.add('on'); $('#npTitle').textContent = s.tc || s.t; const img = $('#npJk'); const url = JP_ASSET + s.jkt + '.webp'; if (img.dataset.src !== url) { img.dataset.src = url; img.dataset.alt = ''; img.src = url; img.onerror = () => { if (!img.dataset.alt) { img.dataset.alt = '1'; img.src = TC_ASSET + s.jkt + '.webp'; } }; } }
   const live = P.state === 'playing' || P.state === 'ending' || P.state === 'loading';
   np.classList.toggle('paused', !live); $('#npPlay').classList.toggle('playing', live);
   const cur = Math.max(0, (a.currentTime || 0) - P.startAt), total = Math.max(1, (P.endAt - P.startAt) || PV.clip);
@@ -993,7 +1013,7 @@ $('#npX').addEventListener('click', () => { stopAudio(true); P.state = 'idle'; P
 $('#npT').addEventListener('click', () => { if (P.star) select(P.star, true); });
 $('#npT').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (P.star) select(P.star, true); } });
 radioBtn.addEventListener('click', () => {
-  P.radio = !P.radio; radioBtn.setAttribute('aria-pressed', P.radio);
+  P.radio = !P.radio; P.fails = 0; radioBtn.setAttribute('aria-pressed', P.radio);   // 每次開關電台，「連續 3 首失敗就停台」重新算起：以前上一輪累積的次數會留到下一輪，新開的電台第一首失敗就停
   if (P.radio) { if (P.a && P.state !== 'idle') { if (P.state === 'paused') togglePlay(); else updateNp(); } else radioNext(); }
   else updateNp();
 });
@@ -1048,6 +1068,7 @@ let olP = null;
 function setOl(on, quiet) {
   const chip = $('#olChip');
   if (!on) { S.ol = false; chip.setAttribute('aria-pressed', 'false'); try { localStorage.setItem('sekai-olv', '0'); } catch (e) {} layout(); if (S.sel) renderPanel(S.sel); syncUrl(); return; }
+  if (chip.getAttribute('aria-busy') === 'true') return;   // 還在載時再按：以前會多掛一次 then，載到後重排兩次、提示跳兩次
   chip.setAttribute('aria-busy', 'true');
   olP = olP || import(new URL('./js/offlv.js?v=b3373d08e9', location.href).href).then(m => m.load().then(() => m));
   olP.then(m => {
@@ -1115,7 +1136,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Tab' && $('#help').classList.contains('on')) { e.preventDefault(); $('#helpX').focus(); }   // 對話框開著時焦點留在裡面
   else if (e.key === 'Escape') { if ($('#help').classList.contains('on')) closeHelp(); else if (menu.classList.contains('on')) closeMenu(); else if (!typing && S.sel) select(null); }
   else if (e.key === '?' && !typing) { if ($('#help').classList.contains('on')) closeHelp(); else openHelp(); }
-  else if (e.key === ' ' && !typing && P.star && !(e.target && /^button$/i.test(e.target.tagName || ''))) { e.preventDefault(); togglePlay(); }
+  else if (e.key === ' ' && !typing && !e.defaultPrevented && P.star && !(e.target && /^button$/i.test(e.target.tagName || ''))) { e.preventDefault(); togglePlay(); }
 });
 let toastT = 0;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
@@ -1125,7 +1146,7 @@ function syncUrl() {
   if (S.proj !== 'tempo') p.set('p', S.proj); if (S.diff !== 'M') p.set('d', S.diff);
   if (S.units.size !== UNIT_KEYS.length) p.set('u', [...S.units].join(','));
   if (S.ol) p.set('ol', '1'); if (S.tw) p.set('tw', '1'); if (S.nw) p.set('nw', '1'); if (S.sel) p.set('s', S.sel.id); if (S.cons) p.set('c', S.cons);
-  const qs = p.toString(); history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+  const qs = p.toString(); try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '')); } catch (e) {}   // Safari 30 秒內超過 100 次會丟 SecurityError，不能讓它中斷選星／篩選
 }
 function readUrl() {
   const p = new URLSearchParams(location.search);
@@ -1143,7 +1164,7 @@ function readUrl() {
 addEventListener('resize', scheduleResize);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') kick(); });
 /* 畫布上的字不會自己觸發網頁字型載入：先把要用的字型請進來，到了再重畫一次 */
-if (document.fonts && document.fonts.load) Promise.all(['600 12px "Cormorant Garamond"', '500 12px "Noto Serif TC"', '600 13px "Noto Serif TC"'].map(f => document.fonts.load(f).catch(() => null))).then(() => { resize(); });
+if (document.fonts && document.fonts.load) Promise.all(['600 12px "Cormorant Garamond"', '500 12px "Noto Serif TC"', '600 13px "Noto Serif TC"'].map(f => document.fonts.load(f).catch(() => null))).then(() => { resize(); dirty = true; kick(); });   // resize 在尺寸沒變時直接返回；減少動態效果模式平常不重畫，要自己補一幀
 
 /* ========== 開場 ========== */
 makeSprites(); renderUnits(); resize();

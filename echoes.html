@@ -1070,18 +1070,63 @@ function freshState() {
   };
 }
 let S;
+const isO = x => !!x && typeof x === 'object' && !Array.isArray(x);
+const own = (t, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(t, k);
+const num = (v, d = 0) => Number.isFinite(+v) ? +v : d;
+/* 遠征紀錄是存在存檔裡的 HTML，畫面上直接 innerHTML。存檔可以被匯入（別人給的字串），
+   所以讀回來時只留遊戲自己會寫的 <b>/<span> 與 class、顏色樣式，其餘標籤與屬性全部拿掉。 */
+function cleanLog(h) {
+  const t = document.createElement('template'); t.innerHTML = String(h);
+  t.content.querySelectorAll('*').forEach(n => {
+    if (n.tagName !== 'B' && n.tagName !== 'SPAN') return n.remove();
+    [...n.attributes].forEach(a => { const re = a.name === 'class' ? /^[\w -]*$/ : a.name === 'style' ? /^(--kc|color):[#\w()\-,.% ]+$/ : null; if (!re || !re.test(a.value)) n.removeAttribute(a.name); });
+  });
+  return t.innerHTML;
+}
+/* 存檔是外來資料：以前整包 Object.assign 進來就用，欄位型別不對（被改過、匯入壞字串、舊版留下的 null）
+   會讓開機直接當掉，而且每次重整都當；數字欄位塞字串還會原樣進 innerHTML。這裡把形狀修回預設值。 */
+function fixShape(o, f) {
+  const bad = (a, b) => b === null ? !(a === null || isO(a)) : a === null || typeof a !== typeof b || Array.isArray(a) !== Array.isArray(b);
+  for (const k in f) if (k in o && bad(o[k], f[k])) delete o[k];
+  /* 以前是先整包蓋掉再「合併」st/set/daily，那時 f.st 已經就是 o.st，等於沒合併：
+     舊存檔缺的新統計欄位一 ++ 就變 NaN（存成 null），相關成就永遠解不開。改成先逐欄補齊再蓋。 */
+  for (const k of ['st', 'set', 'daily', 'alloc']) if (k in o) { for (const j in f[k]) if (j in o[k] && bad(o[k][j], f[k][j])) delete o[k][j]; o[k] = Object.assign(f[k], o[k]); }
+}
+function fixSave() {
+  const loc = id => id === 'town' || own(WBY, id);
+  S.lv = clamp(Math.floor(S.lv) || 1, 1, LV_CAP); S.unl = clamp(Math.floor(S.unl) || 0, 0, WORLDS.length - 1);
+  if (!loc(S.loc)) S.loc = 'town';
+  const tr = S.travel; if (tr && !(loc(tr.to) && loc(tr.from) && tr.ms > 0 && tr.at <= now() + tr.ms)) S.travel = null;   // 時鐘被調過時 at 會在很久以後，人就永遠卡在路上
+  S.items = S.items.filter(it => isO(it) && SLOT_KEYS.includes(it.slot) && (it.slot !== 'inst' || own(INST, it.type)) && Number.isInteger(it.q) && !!Q[it.q] && Number.isFinite(it.id) && isO(it.st));
+  S.items.forEach(it => { it.name = String(it.name); it.seed = num(it.seed); it.pw = num(it.pw); for (const k in it.st) if (!STAT_ORDER.includes(k) || typeof it.st[k] !== 'number') delete it.st[k]; });
+  S.nid = S.items.reduce((m, it) => Math.max(m, it.id + 1), Math.floor(S.nid) || 1);
+  for (const k in S.mats) if (typeof S.mats[k] !== 'number' || !(S.mats[k] > 0)) delete S.mats[k];
+  for (const m of [S.best, S.cleared]) for (const k in m) m[k] = Math.floor(num(m[k]));
+  for (const k in S.codex) { const c = S.codex[k]; if (isO(c)) { c.s = num(c.s); c.k = num(c.k); } else delete S.codex[k]; }
+  S.skills = S.skills.map(id => own(SK, id) ? id : null); S.tal = S.tal.filter(id => TALENTS.some(t => t.id === id));
+  S.buffs = S.buffs.filter(isO); S.buffs.forEach(b => { b.left = num(b.left); });
+  const d = S.dish; if (d && !(own(DISHES, d.id) && isO(d.fx))) S.dish = null; else if (d) d.left = num(d.left);
+  S.daily.quests = S.daily.quests.filter(q => isO(q) && QUESTS.some(x => x.id === q.id)); S.daily.quests.forEach(q => { q.n = num(q.n, 1); q.p = num(q.p); q.rw = num(q.rw); });
+  const r = S.run;
+  if (r && !(r.w === S.loc && own(WBY, r.w) && r.f >= 1 && Array.isArray(r.augs) && Array.isArray(r.log) && isO(r.loot))) S.run = null;
+  else if (r) { r.f = Math.floor(num(r.f, 1)); r.prog = num(r.prog); r.mom = num(r.mom); for (const k of ['gold', 'xp', 'kills', 'items', 'mats']) r.loot[k] = num(r.loot[k]); r.log = r.log.slice(0, 60).map(cleanLog); }
+}
 function load() {
-  try { const raw = localStorage.getItem(SAVE_KEY); if (raw) { const o = JSON.parse(raw); const f = freshState(); S = Object.assign(f, o); S.st = Object.assign(f.st, o.st); S.set = Object.assign(f.set, o.set); S.daily = Object.assign(f.daily, o.daily); return true; } } catch (e) {}
+  try { const raw = localStorage.getItem(SAVE_KEY); if (raw) { const o = JSON.parse(raw); if (!isO(o)) throw 0; const f = freshState(); fixShape(o, f); S = Object.assign(f, o); fixSave(); return true; } } catch (e) {}
   S = freshState(); return false;
 }
-let saveT = 0;
+/* saveOff：開場畫面還沒按「開始」之前、以及匯入／刪除存檔後等重新整理的那一瞬間都不准寫檔。
+   以前 pagehide 一定會存：重新整理時把記憶體裡的舊進度又寫回去，所以「匯入」和「刪除存檔」其實都沒有作用；
+   新玩家停在開場畫面就離開，也會存下一份沒有起始樂器的空存檔，下次進來連開場都跳過。 */
+let saveT = 0, saveOff = false;
 function save(soon) {
+  if (saveOff) return;
   if (soon) { clearTimeout(saveT); saveT = setTimeout(() => save(), 400); return; }
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
 }
 addEventListener('pagehide', () => save());
 function tickStamina() {
-  const t = now(); if (S.stam >= STAM_MAX) { S.stamAt = t; return; }
+  const t = now(); if (S.stam >= STAM_MAX || S.stamAt > t) { S.stamAt = t; return; }   // 時鐘往回調過：起算點在未來的話體力會一直不回
   const n = Math.floor((t - S.stamAt) / STAM_MS); if (n > 0) { S.stam = Math.min(STAM_MAX, S.stam + n); S.stamAt += n * STAM_MS; if (S.stam >= STAM_MAX) S.stamAt = t; }
 }
 function addMat(id, n) { S.mats[id] = (S.mats[id] || 0) + n; if (S.mats[id] <= 0) delete S.mats[id]; }
@@ -1376,7 +1421,9 @@ const Sound = (() => {
     click: () => tone(hz(12), .06, 'triangle', .25),
     hover: () => tone(hz(19), .04, 'sine', .06),
     step: (i = 0, judge = 'good') => { tone(hz(PENT[i % PENT.length]), judge === 'perfect' ? .32 : .2, judge === 'perfect' ? 'triangle' : 'sine', judge === 'miss' ? .12 : .4); if (judge === 'perfect') tone(hz(PENT[i % PENT.length] + 12), .25, 'sine', .15, .03); },
-    tick: (acc) => tone(hz(acc ? 24 : 19), .03, 'square', acc ? .06 : .03),
+    /* 節拍聲是畫面迴圈自己響的，不是使用者按出來的：音訊還沒被第一次點擊解鎖時（重新整理後停在遠征頁）
+       每一拍都會排一個振盪器在暫停的時鐘上，點下去的瞬間幾百個一起響。沒在跑就不排。 */
+    tick: (acc) => { if (ac && ac.state === 'running') tone(hz(acc ? 24 : 19), .03, 'square', acc ? .06 : .03); },
     hit: (crit) => { noise(crit ? .12 : .06, crit ? .35 : .2, crit ? 800 : 1800); tone(hz(crit ? -5 : 0, 110), .12, 'square', .2, 0, 55); },
     hurt: () => tone(hz(-12, 110), .2, 'sawtooth', .18, 0, 50),
     heal: () => { tone(hz(7), .3, 'sine', .25); tone(hz(12), .4, 'sine', .2, .08); },
@@ -1452,7 +1499,9 @@ function hexA(hex, a) {
   const n = parseInt(h, 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
 }
 const SKIN_STYLE = { poly: ['poly', 6], star: ['star', 5], petal: ['petal', 3], orbit: ['soft', 6], wave: ['wave', 8], negi: ['negi', 1] };
-function playerGlyph() { const [style, v] = SKIN_STYLE[S.skin] || SKIN_STYLE.poly; return { style, v, c: S.loc !== 'town' && WBY[S.loc] ? WBY[S.loc].c : css('--acc') || '#8fa3ff', seed: 7 }; }
+/* ACC＝applyAccent 寫進 --acc 的值。頭像每一格都要這個顏色，以前每格都 getComputedStyle 一次（強制重算樣式）。 */
+let ACC = '#8fa3ff';
+function playerGlyph() { const [style, v] = SKIN_STYLE[S.skin] || SKIN_STYLE.poly; return { style, v, c: S.loc !== 'town' && WBY[S.loc] ? WBY[S.loc].c : ACC, seed: 7 }; }
 /* 小畫布：HUD 頭像、圖鑑、開場 */
 const Minis = new Set();
 function miniCanvas(cv, getOpt, scale = .36) {
@@ -1646,7 +1695,7 @@ function mix(a, b, t) { const p = h => { h = h.replace('#', ''); const n = parse
 function applyAccent() {
   const light = document.documentElement.classList.contains('light');
   const w = S.loc !== 'town' && WBY[S.loc]; let c = w ? w.c : '#8fa3ff';
-  const acc = light ? mix(c, '#000000', .38) : c;
+  const acc = ACC = light ? mix(c, '#000000', .38) : c;
   document.documentElement.style.setProperty('--acc', acc);
   document.documentElement.style.setProperty('--acc-2', light ? mix(c, '#000000', .5) : mix(c, '#ffffff', .45));
   BG.setColor(c); $('meta[name=theme-color]')?.setAttribute('content', light ? '#f2efe8' : '#06070c');
@@ -1856,7 +1905,8 @@ function arrive() {
   const to = S.travel.to; S.travel = null; S.loc = to; applyAccent(); save();
   if (to === 'town') { const c = calc(); S.hp = c.hp; S.mp = c.mp; toast('回到城鎮', '在調音廣場的長椅上休息了一下。生命與音量全滿。', 'var(--ok)'); }
   else toast('抵達 ' + WBY[to].name, esc(WBY[to].desc), WBY[to].c, 5000);
-  Sound.chord([0, 4, 7, 12]); renderHUD(); if (VIEW === 'map') render(false);
+  /* 遠征與礦脈頁在移動中只顯示「先去某個 SEKAI」，人到了也要重畫，不然會一直停在那句話 */
+  Sound.chord([0, 4, 7, 12]); renderHUD(); if (VIEW === 'map' || VIEW === 'exp' || VIEW === 'gather') render(false);
 }
 
 /* =====================================================================
@@ -2051,10 +2101,13 @@ ACT.toggle = k => {
   else { S.set[k] = !S.set[k]; save(true); if (k === 'calm') document.documentElement.classList.toggle('calm', S.set.calm); if (k === 'cursor') Cursor.enable(S.set.cursor); }
   render(false);
 };
-ACT.exportSave = () => { save(); const s = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); $('#save-box').value = s; try { navigator.clipboard.writeText(s); toast('已匯出', '也複製到剪貼簿了。', 'var(--ok)'); } catch (e) { toast('已匯出', '把下面的字串存起來。', 'var(--ok)'); } };
-ACT.importSave = () => { const v = $('#save-box').value.trim(); if (!v) return toast('沒有東西可以匯入', '先把字串貼進框框裡。', 'var(--bad)'); try { const o = JSON.parse(decodeURIComponent(escape(atob(v)))); if (!o || o.v !== 1) throw 0; localStorage.setItem(SAVE_KEY, JSON.stringify(o)); location.reload(); } catch (e) { toast('匯入失敗', '這串字看起來不是存檔。', 'var(--bad)'); } };
+ACT.exportSave = () => { save(); const s = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); $('#save-box').value = s;
+  /* writeText 回傳 Promise：被拒絕（沒有權限、不是安全來源）時 try/catch 接不到，以前照樣顯示「也複製到剪貼簿了」 */
+  const manual = () => toast('已匯出', '把下面的字串存起來。', 'var(--ok)');
+  try { navigator.clipboard.writeText(s).then(() => toast('已匯出', '也複製到剪貼簿了。', 'var(--ok)'), manual); } catch (e) { manual(); } };
+ACT.importSave = () => { const v = $('#save-box').value.trim(); if (!v) return toast('沒有東西可以匯入', '先把字串貼進框框裡。', 'var(--bad)'); try { const o = JSON.parse(decodeURIComponent(escape(atob(v)))); if (!isO(o) || o.v !== 1) throw 0; localStorage.setItem(SAVE_KEY, JSON.stringify(o)); saveOff = true; location.reload(); } catch (e) { toast('匯入失敗', '這串字看起來不是存檔。', 'var(--bad)'); } };
 ACT.resetSave = () => Modal.open(`<h2>真的要刪除存檔嗎？</h2><p class="dim2" style="margin:8px 0 16px">等級、裝備、成就、你辛苦踩出來的每一個 Perfect，都會消失。這個動作無法復原。</p><div class="row"><span class="sp"></span><button class="btn" data-act="modalClose">不要</button><button class="btn danger" data-act="resetOk">刪除</button></div>`);
-ACT.resetOk = () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); };
+ACT.resetOk = () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} saveOff = true; location.reload(); };
 
 /* =====================================================================
    遠征：踩著節拍往深處走。光環收縮到核心的那一刻按下前進＝Perfect。
@@ -2126,6 +2179,8 @@ const Exp = {
   get w() { return WBY[S.run.w]; },
   get period() { return 60000 / this.w.bpm; },
   mount() {
+    /* 換頁淡出的 0.18 秒內又切回遠征時，這一頁會被畫兩次、mount 兩次：舊的畫面迴圈和 ResizeObserver 沒收掉，隧道就以兩倍速跑 */
+    cancelAnimationFrame(this.raf); this.ro?.disconnect();
     this.cv = $('#tunnel'); this.g = this.cv.getContext('2d'); this.size(); this.t0 = performance.now(); this.mounted = true; this.battle = null; this.busy = false;
     this.streams = Array.from({ length: 70 }, () => this.newStream(true));
     this.ro = new ResizeObserver(() => this.size()); this.ro.observe(this.cv);
@@ -2240,6 +2295,8 @@ const Exp = {
   evDone() {
     Modal.close(true); this.busy = false;
     if (this.pendingFight) { const pf = this.pendingFight; this.pendingFight = null; this.encounter({ mul: pf.mul, mirror: pf.mirror }); }
+    /* 和弦三選一是延遲跳出的；那時剛好開著事件視窗就會被略過，這一次選擇就不見了。事件關掉後補上 */
+    if (S.run?.pendingAug) this.augChoice();
   },
   /* ---------- 和弦三選一 ---------- */
   augChoice() {
@@ -2252,7 +2309,7 @@ const Exp = {
       <div class="aug">${picks.map((a, i) => `<button class="augc" style="--i:${i};--ac:${AUG_RC[a.r]}" data-act="augPick" data-arg="${a.id}">${sigil(hashStr(a.id), AUG_RC[a.r])}<div><small>${AUG_RN[a.r]}</small><b style="display:block">${a.n}</b><p>${esc(a.d)}</p></div></button>`).join('')}</div>`, { noClose: true, wide: true });
   },
   augPick(id) {
-    const r = S.run, a = AUGS.find(x => x.id === id); if (!r || !a) return;
+    const r = S.run, a = AUGS.find(x => x.id === id); if (!r || !a || !r.pendingAug) return;   // 視窗關掉前的 0.38 秒再點一次會多拿一個和弦
     r.augs.push(id); r.pendingAug = false; S.st.maxAugs = Math.max(S.st.maxAugs, r.augs.length);
     if (a.fx.healNow) { const C = calc(); S.hp = Math.min(C.hp, S.hp + C.hp * a.fx.healNow); }
     FX.burstEl($(`.augc[data-arg="${id}"]`), AUG_RC[a.r], 50, 6); Sound.chord(a.r === 2 ? [0, 4, 7, 11, 14, 18] : a.r ? [0, 4, 7, 11] : [0, 4, 7]);
@@ -2420,7 +2477,7 @@ class BattleView {
     Battle.cur = null; this.host.afterBattle(win || timeout, this.foe, timeout);
   }
   flee() {
-    if (this.done) return; const ok = Math.random() < (this.foe.boss ? .25 : .6);
+    if (this.done || this.b.over) return; const ok = Math.random() < (this.foe.boss ? .25 : .6);   // 勝負已經算完、只是動畫還沒播到：這時逃跑成功會把已經輸掉的戰鬥變成全身而退
     if (ok) { this.abort = true; this.done = true; S.hp = Math.max(1, Math.round(this.b.P.hp)); S.mp = Math.round(this.b.P.mp); this.el.classList.add('out'); setTimeout(() => { this.el.remove(); const c = $('#ctrl'); if (c) c.style.display = ''; }, 450); Battle.cur = null; this.host.afterBattle(false, this.foe, true); }
     else { this.log('<b>逃跑失敗</b>——你被絆了一下。'); const ev = []; this.b.hit(this.b.E, this.b.P, 1, { ev }); this.b.check(ev); this.push(ev); }
   }
@@ -2476,8 +2533,10 @@ const Gather = {
   setup(cv) {
     this.cv = cv; this.g = cv.getContext('2d'); const d = Math.min(devicePixelRatio || 1, 2); this.W = cv.clientWidth; this.H = cv.clientHeight; cv.width = this.W * d; cv.height = this.H * d; this.g.setTransform(d, 0, 0, d, 0, 0);
     const w = WBY[S.loc]; this.kinds = [...w.mats, w.food, 'noise']; this.chain = []; this.ptr = null; this.got = {}; this.pops = [];
-    if (!this.bound) {
-      this.bound = true;
+    /* 每次重畫這一頁都是新的 canvas。以前只綁第一張：採完一輪（或換頁再回來）之後的畫布沒有任何指標事件，
+       體力照扣卻什麼都連不起來。改成記住綁過的是哪一張。 */
+    if (this.bound !== cv) {
+      this.bound = cv;
       const pos = e => { const r = this.cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
       cv.addEventListener('pointerdown', e => { if (!this.on) return; cv.setPointerCapture(e.pointerId); this.ptr = pos(e); this.chain = []; this.tryAdd(); });
       cv.addEventListener('pointermove', e => { if (!this.on || !this.ptr) return; this.ptr = pos(e); this.tryAdd(); });
@@ -2526,11 +2585,12 @@ const Gather = {
       if (!this.cv || !this.cv.isConnected) return; const g = this.g, W = this.W, H = this.H;
       g.clearRect(0, 0, W, H);
       if (this.on) { const left = this.end - t; const tl = $('#g-time'); if (tl) tl.innerHTML = `<span class="mono" style="font-size:20px">${Math.max(0, left / 1000).toFixed(1)}</span> 秒`; if (left <= 0) { this.finish(); return; } }
+      const cols = this.kinds.map(matColor);   // 一格算一次：以前每條線、每個節點都各查一次（淺色主題還要重新混色）
       // 鄰近同色節點之間的細線
-      for (let i = 0; i < this.nodes.length; i++) for (let j = i + 1; j < this.nodes.length; j++) { const a = this.nodes[i], b = this.nodes[j]; if (a.k !== b.k) continue; const d = Math.hypot(a.x - b.x, a.y - b.y); if (d < 190) { g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.strokeStyle = hexA(matColor(this.kinds[a.k]), (1 - d / 190) * .18); g.lineWidth = 1; g.stroke(); } }
+      for (let i = 0; i < this.nodes.length; i++) for (let j = i + 1; j < this.nodes.length; j++) { const a = this.nodes[i], b = this.nodes[j]; if (a.k !== b.k) continue; const d = Math.hypot(a.x - b.x, a.y - b.y); if (d < 190) { g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.strokeStyle = hexA(cols[a.k], (1 - d / 190) * .18); g.lineWidth = 1; g.stroke(); } }
       for (const n of this.nodes) {
         n.x += n.vx; n.y += n.vy; if (n.x < 20 || n.x > W - 20) n.vx *= -1; if (n.y < 40 || n.y > H - 20) n.vy *= -1;
-        const c = matColor(this.kinds[n.k]), born = clamp((t - n.born) / 400, 0, 1), inC = this.chain.includes(n);
+        const c = cols[n.k], born = clamp((t - n.born) / 400, 0, 1), inC = this.chain.includes(n);
         const rr = n.r * born * (1 + .08 * Math.sin(t / 300 + n.ph)) * (inC ? 1.25 : 1);
         g.beginPath(); g.arc(n.x, n.y, rr * 1.9, 0, TAU); g.fillStyle = hexA(c, n.glow ? .22 + .12 * Math.sin(t / 150) : .08); g.fill();
         g.beginPath(); g.arc(n.x, n.y, rr, 0, TAU); g.fillStyle = hexA(c, inC ? .9 : .55); g.fill();
@@ -2579,10 +2639,12 @@ function forgeHTML() {
     <div class="card"><h3>素材<span class="r">點一下放進軌道</span></h3><div class="matlist">${mats.length ? mats.map(id => { const M = MATS[id]; const left = S.mats[id] - used(id); return `<button class="mrow" data-act="fadd" data-arg="${id}" ${left > 0 && F.mats.length < 5 ? '' : 'disabled'}><span class="mat-dot" style="--mc:${matColor(id)}"></span><b>${M.n}<small>${Object.entries(M.st).map(([k, v]) => STATN[k] + (k === 'crit' || k === 'mag' ? ' ' + (v * 100).toFixed(1) + '%' : ' ' + v)).join('・')}</small></b><span class="n">${left}</span></button>`; }).join('') : '<div class="empty-s">沒有可以鍛造的素材。去遠征或礦脈弄一點吧。</div>'}</div>
       <p class="flavor" style="margin-top:12px">放進虹色音符，並且調音調得夠準，就有機會鍛造出神器。只是有機會。</p></div></div>`;
 }
-ACT.fslot = k => { Forge.slot = k; render(false); };
-ACT.ftype = k => { Forge.type = k; render(false); };
-ACT.fadd = id => { if (Forge.mats.length >= 5) return; if ((S.mats[id] || 0) - Forge.mats.filter(x => x === id).length <= 0) return; Forge.mats.push(id); Forge.tune = null; Sound.plop(Forge.mats.length); render(false); };
-ACT.fclear = () => { Forge.mats = []; Forge.tune = null; render(false); };
+/* 鍛造動畫的 1.6 秒內不能再動爐子：以前這時還能加料、清空、換部位——扣的是原本那三個素材，
+   成品卻照動畫結束時爐裡的東西算（補一顆沒被扣掉的虹色音符就保底輝光；按清空則材料白花、品質變 NaN）。 */
+ACT.fslot = k => { if (Forge.busy) return; Forge.slot = k; render(false); };
+ACT.ftype = k => { if (Forge.busy) return; Forge.type = k; render(false); };
+ACT.fadd = id => { if (Forge.busy || Forge.mats.length >= 5) return; if ((S.mats[id] || 0) - Forge.mats.filter(x => x === id).length <= 0) return; Forge.mats.push(id); Forge.tune = null; Sound.plop(Forge.mats.length); render(false); };
+ACT.fclear = () => { if (Forge.busy) return; Forge.mats = []; Forge.tune = null; render(false); };
 Forge.mount = function () {
   const cv = $('#fcv'); if (!cv) return; const d = Math.min(devicePixelRatio || 1, 2); const W = cv.clientWidth, H = cv.clientHeight; cv.width = W * d; cv.height = H * d; const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
   this.anim = 0; this.target = rnd(.35, .85); this.freq = .2; this.hold = false; this.acc = null;
@@ -2590,9 +2652,9 @@ Forge.mount = function () {
   tune.onpointerdown = e => { if (this.busy || this.mats.length < 3) return; tune.setPointerCapture(e.pointerId); this.hold = true; this.acc = null; this.freq = .1; this.h0 = performance.now(); };
   tune.onpointerup = tune.onpointercancel = () => { if (!this.hold) return; this.hold = false; this.acc = clamp(1 - Math.abs(this.freq - this.target) / .25, 0, 1); this.tune = this.acc; Sound.step(0, this.acc > .9 ? 'perfect' : this.acc > .6 ? 'good' : 'miss'); toast(this.acc > .9 ? '完美的音準' : this.acc > .6 ? '還算準' : '有點走音', `音準 ${(this.acc * 100).toFixed(0)}%。${this.acc > .9 ? '鄰居的狗都安靜了。' : this.acc > .6 ? '大部分人聽不出來。' : '你自己也聽得出來。'}`, this.acc > .9 ? 'var(--xp)' : 'var(--acc)', 2400); };
   const loop = t => {
-    if (!cv.isConnected) return; const tt = t / 1000, cx = W / 2, cy = H / 2, R = Math.min(W, H) * .36;
+    if (!cv.isConnected) return; const tt = t / 1000, cx = W / 2, cy = H / 2, R = Math.min(W, H) * .36;   // 下面的主題色用 ACC：以前每一格 getComputedStyle 五、六次
     g.clearRect(0, 0, W, H);
-    for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(cx, cy, R * (.55 + i * .25), 0, TAU); g.strokeStyle = hexA(css('--acc') || '#8fa3ff', .1 + i * .04); g.setLineDash(i === 1 ? [3, 6] : []); g.lineWidth = 1; g.stroke(); } g.setLineDash([]);
+    for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(cx, cy, R * (.55 + i * .25), 0, TAU); g.strokeStyle = hexA(ACC, .1 + i * .04); g.setLineDash(i === 1 ? [3, 6] : []); g.lineWidth = 1; g.stroke(); } g.setLineDash([]);
     const k = this.anim ? clamp((t - this.anim) / 1600, 0, 1) : 0, e = k * k * k;
     this.mats.forEach((id, i) => {
       const a = tt * (.5 + i * .07) + i / this.mats.length * TAU, rr = R * (.8 - .15 * Math.sin(tt + i)) * (1 - e);
@@ -2601,14 +2663,14 @@ Forge.mount = function () {
       g.beginPath(); g.moveTo(cx, cy); g.lineTo(x, y); g.strokeStyle = hexA(c, .15); g.stroke();
     });
     const pulse = this.mats.length ? .5 + .5 * Math.sin(tt * 3) : 0;
-    g.beginPath(); g.arc(cx, cy, 8 + pulse * 4 + e * 30, 0, TAU); g.fillStyle = hexA(css('--acc') || '#8fa3ff', .3 + e * .6); g.shadowColor = css('--acc'); g.shadowBlur = 20 + e * 60; g.fill(); g.shadowBlur = 0;
+    g.beginPath(); g.arc(cx, cy, 8 + pulse * 4 + e * 30, 0, TAU); g.fillStyle = hexA(ACC, .3 + e * .6); g.shadowColor = ACC; g.shadowBlur = 20 + e * 60; g.fill(); g.shadowBlur = 0;
     // 調音波形
     if (this.hold) this.freq = Math.min(1.1, .1 + (t - this.h0) / 1000 * .36);
     tg.clearRect(0, 0, TW, TH);
     const wave = (f, col, dash, amp) => { tg.beginPath(); for (let x = 0; x <= TW; x += 2) { const y = TH / 2 + Math.sin(x / TW * TAU * (1 + f * 7) - tt * 4) * amp; x ? tg.lineTo(x, y) : tg.moveTo(x, y); } tg.strokeStyle = col; tg.setLineDash(dash); tg.lineWidth = 1.6; tg.stroke(); tg.setLineDash([]); };
     wave(this.target, hexA('#ffd36a', .7), [4, 5], TH * .28);
     const close = 1 - Math.min(1, Math.abs(this.freq - this.target) / .25);
-    wave(this.freq, this.hold ? hexA(css('--acc') || '#8fa3ff', .5 + close * .5) : hexA('#8a90a3', .5), [], TH * .28 * (this.hold ? 1 : .5));
+    wave(this.freq, this.hold ? hexA(ACC, .5 + close * .5) : hexA('#8a90a3', .5), [], TH * .28 * (this.hold ? 1 : .5));
     if (this.acc != null) { tg.fillStyle = css('--ink-2'); tg.font = '500 12px JetBrains Mono, monospace'; tg.textAlign = 'right'; tg.fillText(`音準 ${(this.acc * 100).toFixed(0)}%`, TW - 12, 18); }
     requestAnimationFrame(loop);
   };
@@ -2686,7 +2748,7 @@ const Stir = {
     const pos = e => { const r = cv.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - cy, e.clientX - r.left - cx); };
     box.onpointerdown = e => { box.setPointerCapture(e.pointerId); last = pos(e); if (!t0) t0 = performance.now(); };
     box.onpointermove = e => { if (last == null || done) return; const a = pos(e); let da = a - last; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU; last = a; total += Math.abs(da); jerk += Math.abs(Math.abs(da) - .08); ang += da; trail.push({ a: ang, t: performance.now() }); if (Math.random() < .2) Sound.scrub(); if (total >= TAU * 3) { done = true; this.finish(id, clamp(1 - jerk / (total * 6), 0, 1)); } };
-    box.onpointerup = () => { last = null; };
+    box.onpointerup = box.onpointercancel = () => { last = null; };
     const loop = t => {
       if (!this.alive) return; g.clearRect(0, 0, W, H);
       g.beginPath(); g.arc(cx, cy, R * 1.12, 0, TAU); g.strokeStyle = css('--line-3'); g.lineWidth = 2; g.stroke();
@@ -2731,6 +2793,7 @@ const Wash = {
     for (let i = 0; i < 900; i++) { m.fillStyle = `rgba(${ri(80, 140)},${ri(80, 120)},${ri(90, 150)},${rnd(.3, .9)})`; m.fillRect(cx + rnd(-R, R), cy + rnd(-R, R), rnd(2, 14), rnd(1, 4)); }
     m.globalCompositeOperation = 'destination-out';
     let rot = 0, down = false, lx = 0, ly = 0, done = false, chk = 0; this.alive = true; const col = pick(WORLDS).c;
+    const gen = this.gen = (this.gen || 0) + 1;   // 「換一張」是在同一張 canvas 上再 mount 一次：舊的畫面迴圈要認得自己過期了，不然每按一次就多一個迴圈在跑
     const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const wipe = (x, y) => { m.lineCap = 'round'; m.lineWidth = 34; m.beginPath(); m.moveTo(lx, ly); m.lineTo(x, y); m.stroke(); lx = x; ly = y; if (Math.random() < .3) Sound.scrub(); if (++chk % 6 === 0) this.check(); };
     box.onpointerdown = e => { if (done) return; box.setPointerCapture(e.pointerId); down = true; [lx, ly] = pos(e); wipe(lx + .1, ly); };
@@ -2743,7 +2806,7 @@ const Wash = {
       if (p >= .92 && !done) { done = true; this.reward(); }
     };
     const loop = t => {
-      if (!cv.isConnected || !this.alive) return; rot += done ? .03 : .004; g.clearRect(0, 0, W, H);
+      if (!cv.isConnected || !this.alive || gen !== this.gen) return; rot += done ? .03 : .004; g.clearRect(0, 0, W, H);
       g.save(); g.translate(cx, cy); g.rotate(rot);
       g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fillStyle = '#0b0c12'; g.fill();
       for (let i = 0; i < 26; i++) { g.beginPath(); g.arc(0, 0, R * (.32 + i * .025), 0, TAU); g.strokeStyle = `rgba(255,255,255,${.03 + (i % 3) * .015})`; g.lineWidth = 1; g.stroke(); }
@@ -2846,7 +2909,7 @@ function pressAward(k) {
   // 閃光燈
   if (!S.set.calm) for (let i = 0; i < 6; i++) setTimeout(() => FX.burst(rnd(0, innerWidth), rnd(0, innerHeight * .4), '#ffffff', 6, 2, 20), i * 90);
   G.players.forEach((p, i) => { if (i === G.judge) return; const used = G.subs.find(x => x.pi === i)?.cards || []; p.hand = p.hand.filter(ci => !used.includes(ci)); while (p.hand.length < 7 && G.deck.length) p.hand.push(G.deck.pop()); });
-  if (G.deck.length < 20) G.deck.unshift(...PRESS_CARDS.map((c, i) => i).filter(i => !G.players.some(p => p.hand.includes(i))).sort(() => Math.random() - .5));
+  if (G.deck.length < 20) G.deck.unshift(...PRESS_CARDS.map((c, i) => i).filter(i => !G.deck.includes(i) && !G.players.some(p => p.hand.includes(i))).sort(() => Math.random() - .5));   // 牌堆裡還剩的也要排除，不然同一張字卡會出現兩次
   if (P.score >= G.target) {
     G.over = true; const meWin = P.me; if (meWin) { S.st.pressWins++; S.tok += 10; } else S.tok += 2;
     G.react += `<br><br><b style="font-size:18px">${meWin ? '你贏得了這場記者會！✦ 10' : `${esc(P.n)} 贏得了這場記者會。✦ 2 出席費`}</b><br><span class="dim">${meWin ? '公關部想挖角你。' : '下次會更好的。大概。'}</span>`;
@@ -2873,7 +2936,9 @@ function intro(done) {
     <div class="row" style="justify-content:center"><input class="input" id="intro-name" maxlength="14" placeholder="無名的迴響" aria-label="你的名字" style="width:200px;text-align:center"><button class="btn pri lg" id="intro-go">開始迴響</button></div>
     <p class="intro-hint">聲音會在第一次點擊後開啟。存檔只在這台裝置。</p>`;
   miniCanvas($('#intro-cv'), () => ({ style: 'poly', v: 6, c: '#8fa3ff', seed: 7 }), .3);
-  const go = () => { const v = $('#intro-name').value.trim(); if (v) S.name = v.slice(0, 14); Sound.unlock(); Sound.chord([0, 4, 7, 11, 14]); el.classList.add('out'); setTimeout(() => { el.hidden = true; el.innerHTML = ''; }, 1100); save(); done(); };
+  /* 只能開始一次：淡出的 1.1 秒內按鈕還在，連點或 Enter 加點擊會發兩份起始裝備 */
+  let gone = false;
+  const go = () => { if (gone) return; gone = true; saveOff = false; const v = $('#intro-name').value.trim(); if (v) S.name = v.slice(0, 14); Sound.unlock(); Sound.chord([0, 4, 7, 11, 14]); el.classList.add('out'); setTimeout(() => { el.hidden = true; el.innerHTML = ''; }, 1100); save(); done(); };
   $('#intro-go').onclick = go; $('#intro-name').onkeydown = e => { if (e.key === 'Enter') go(); };
 }
 function welcome(first) {
@@ -2896,9 +2961,10 @@ function welcome(first) {
   const h = location.hash.slice(1); if (NAV.some(n => n[0] === h)) VIEW = h;
   renderHUD(); render(true);
   requestAnimationFrame(frame);
-  if (!had) intro(() => { renderHUD(); welcome(true); render(false); });
+  if (!had) { saveOff = true; intro(() => { renderHUD(); welcome(true); render(false); }); }
   else welcome(false);
-  S.seenAt = now(); setInterval(() => { S.seenAt = now(); tickStamina(); if (!Exp.battle) updateHUD(); if (S.travel && S.travel.at <= now() && VIEW !== 'map') arrive(); save(); }, 15000);
+  /* rollDaily 也放進來：以前只在開機時換委託，頁面開著過午夜就一直是昨天那四個 */
+  S.seenAt = now(); setInterval(() => { S.seenAt = now(); rollDaily(); tickStamina(); if (!Exp.battle) updateHUD(); if (S.travel && S.travel.at <= now() && VIEW !== 'map') arrive(); save(); }, 15000);
   addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h !== VIEW && NAV.some(n => n[0] === h)) go(h); });
   addEventListener('resize', () => { initSegs(); });
   /* 數字鍵 1–0 切換頁面（不在輸入框、不在遠征時） */

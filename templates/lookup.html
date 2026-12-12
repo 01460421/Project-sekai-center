@@ -22,7 +22,7 @@
           <div style="min-width:0;flex:1"><div class="u-fc2">{{ luTr.ev }} · 活動即時紀錄</div><div class="lu-name notranslate">{{ luTr.name }}</div><sc-if value="{{ luTr.word }}"><div class="lu-word notranslate">{{ luTr.word }}</div></sc-if></div>
           <div style="text-align:right;flex:none"><div class="lu-rank">{{ luTr.rank }}</div><div style="font-family:var(--font-num);font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums">{{ luTr.score }}</div></div>
         </div>
-        <div class="u-fc2" style="margin-top:8px">{{ luTr.gap }}</div>
+        <sc-if value="{{ luTr.gap }}"><div class="u-fc2" style="margin-top:8px">{{ luTr.gap }}</div></sc-if>
         <div class="lu-stats" style="margin-top:10px">
           <div class="lu-stat"><span>近一小時</span><b>{{ luTr.h1 }}</b></div>
           <div class="lu-stat"><span>平均</span><b>{{ luTr.h1avg }}</b></div>

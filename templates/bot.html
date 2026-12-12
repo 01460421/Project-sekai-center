@@ -1,15 +1,65 @@
 <!-- isBot 這一頁的模板。殼層 app.html 在 isBot 成立時才抓這個檔（js/app.js 的 loadTpl）。
-     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
-  <div style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column;gap:16px">
+     寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals 與 js/pg-bot.js 的 pgBotVals。 -->
+<style>
+/* 這頁專用的補充樣式（共用的 .bot-* 在 app.html）。放在模板裡：只有進這頁才載，也不佔首屏預算 */
+/* 段落標題改成真的 h2／h3（螢幕報讀器可以照標題跳），瀏覽器預設的標題字級與邊距要歸零，外觀照舊由 .bot-* 決定 */
+#botPg :is(h2,h3){margin:0;font-size:inherit;font-weight:inherit;line-height:inherit;letter-spacing:inherit}
+#botPg h2.bot-h2{font-size:16px;font-weight:800}
+#botPg h3.bot-feat-t{font-size:14px;font-weight:800}
+#botPg h3.bot-step-t{font-size:14px;font-weight:800;margin:8px 0 6px}
+#botPg h3.bot-h3{margin:16px 0 8px;font-size:14px;font-weight:800;color:var(--ink)}
+/* 「看指令清單圖」等跳段落：標題不要被黏在上面的頁首蓋住；程式把焦點移過去時不畫整張卡的外框 */
+#botPg .bot-card{scroll-margin-top:calc(var(--head-h,58px) + 12px)}
+#botPg .bot-card[tabindex="-1"]:focus{outline:none}
+/* 網頁那一欄是分頁／按鈕名稱，不是指令：同樣的膠囊外觀，但不能點、游標也不是手指 */
+#botPg .bot-code.ui{cursor:default;font-family:inherit;color:var(--ink);border-color:var(--border);background:var(--card)}
+#botPg .bot-side-h:has(.bot-side-go){flex-wrap:wrap;row-gap:2px}
+#botPg .bot-side-go{margin-left:auto;font-size:12px;font-weight:800;color:var(--accent-deep);text-decoration:none;white-space:nowrap}
+#botPg .bot-side-go::after{content:" →"}
+#botPg .bot-side-go:hover{text-decoration:underline}
+#botPg .bot-lead-a{background:none;border:0;padding:0;font:inherit;font-weight:800;color:var(--accent-deep);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#botPg .bot-more{display:none}
+/* 圖載不到：清單圖換成全站統一的佔位圖（js/sb-fallback.js），這時點下去只會開一張壞掉的圖，乾脆不給點；主視覺直接收掉 */
+#botPg .bot-shot:has(img.img-ph){pointer-events:none}
+#botPg .bot-shot img{color:var(--text-3);font-size:12px}
+#botPg .bot-hero-art img.img-ph{display:none}
+/* 深色主題：插畫是亮的，淡入拉長一點、稍微壓暗，才不會像一塊亮板貼在深色卡片上 */
+:root.theme-dark #botPg .bot-hero-art img{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 62%);mask-image:linear-gradient(90deg,transparent 0,#000 62%);filter:brightness(.86)}
+@media (prefers-color-scheme:dark){:root:not(.theme-light) #botPg .bot-hero-art img{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 62%);mask-image:linear-gradient(90deg,transparent 0,#000 62%);filter:brightness(.86)}}
+/* 版面看的是內容欄的寬度（有沒有側欄差很多），不是視窗寬度：用容器查詢 */
+#botPg{container:botpg/inline-size}
+@container botpg (max-width:760px){
+  #botPg .bot-hero{grid-template-columns:1fr}
+  #botPg .bot-hero-art{order:-1;min-height:120px;max-height:120px}
+  #botPg .bot-hero-art img{object-position:left 22%;-webkit-mask-image:linear-gradient(180deg,#000 58%,transparent);mask-image:linear-gradient(180deg,#000 58%,transparent)}
+  #botPg .bot-hero-in{padding:6px 18px 22px}
+}
+/* 三張並排的格子（三邊、三個步驟）：寬度只夠兩欄時，第三張自己佔滿一整列，不要剩半張寬 */
+@container botpg (min-width:541px) and (max-width:780px){
+  #botPg .bot-grid3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #botPg .bot-grid3>:nth-child(3):last-child{grid-column:1/-1}
+}
+@container botpg (max-width:540px){
+  #botPg .bot-grid3{grid-template-columns:minmax(0,1fr)}
+  /* 八張清單圖內容一樣、只差配色：手機上兩張一列，不用滑 1800px */
+  #botPg .bot-gal{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #botPg .bot-shot-cap{padding:7px 9px;font-size:12px}
+  /* 功能卡手機上先看前 6 張，按「展開全部」再看其餘的（桌機不收，找字也找得到） */
+  #botPg .bot-feats[data-all="false"]>.bot-feat:nth-of-type(n+7){display:none}
+  #botPg .bot-more{display:flex;justify-content:center;width:100%;margin-top:10px}
+}
+</style>
+  <div id="botPg" style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column;gap:16px">
 
     <div class="bot-hero">
       <div class="bot-hero-in">
         <div class="bot-eyebrow">DISCORD · QQ · 網頁</div>
         <div class="bot-h1">菜根機器人</div>
         <div class="bot-lead">車隊排班、查榜、點歌、時數統計，一個機器人包辦。同一張班表在 Discord、QQ 群和網頁三邊同步，誰在哪一邊報班都算數。</div>
+        <div class="bot-lead" style="margin-top:6px"><button type="button" class="bot-lead-a" onClick="{{ onBotJump }}" data-to="bot-join">想讓自己的車隊也用？</button></div>
         <div style="display:flex;flex-wrap:wrap;gap:9px;margin-top:18px">
           <button type="button" class="bot-cta" onClick="{{ onGo }}" data-p="car">開啟私車排班</button>
-          <button type="button" class="bot-cta ghost" onClick="{{ onBotSheets }}">看指令清單圖</button>
+          <button type="button" class="bot-cta ghost" onClick="{{ onBotJump }}" data-to="bot-sheets">看指令清單圖</button>
           <a class="bot-cta ghost" href="manual.html#sched" target="_blank" rel="noopener">排班與語音說明書 ↗︎</a>
           <a class="bot-cta ghost" href="botdemo.html">看功能展示（1 分半）</a>
         </div>
@@ -19,58 +69,18 @@
           </sc-for>
         </div>
       </div>
-      <div class="bot-hero-art"><img src="{{ botHeroImg }}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer"></div>
+      <div class="bot-hero-art"><img src="{{ botHeroImg }}" alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="hidden"></div>
     </div>
 
-    <div class="bot-card">
-      <div class="bot-h2">能做什麼</div>
-      <div class="bot-sub">從報班到結算時數，車隊管理會用到的事都在裡面。標 NEW 的是最近幾個月新加的。</div>
-      <div class="bot-grid">
-        <sc-for list="{{ botFeatures }}" as="f" hint-placeholder-count="12">
-          <div class="bot-feat">
-            <div class="bot-feat-t">{{ f.t }}<sc-if value="{{ f.isNew }}"><span class="bot-new">NEW</span></sc-if></div>
-            <div class="bot-feat-d">{{ f.d }}</div>
-          </div>
-        </sc-for>
-      </div>
-    </div>
-
-    <div class="bot-card">
-      <div class="bot-h2">三邊怎麼用</div>
-      <div class="bot-sub">同一件事三邊都能做，挑你順手的。QQ 群 @官方機器人，或直接裸打給小號；指令用簡體。指令框點一下就能複製。</div>
-      <div class="bot-grid3">
-        <sc-for list="{{ botSides }}" as="sd" hint-placeholder-count="3">
-          <div class="bot-side">
-            <div class="bot-side-h"><i style="background:{{ sd.c }}"></i>{{ sd.n }}<span>{{ sd.s }}</span></div>
-            <sc-for list="{{ sd.rows }}" as="r" hint-placeholder-count="5">
-              <div class="bot-row"><button type="button" class="bot-code" onClick="{{ onBotCopy }}" data-v="{{ r.c }}" title="點一下複製" aria-label="複製指令 {{ r.c }}">{{ r.c }}</button><span>{{ r.d }}</span></div>
-            </sc-for>
-          </div>
-        </sc-for>
-      </div>
-    </div>
-
-    <div class="bot-card" id="bot-sheets">
-      <div class="bot-h2">指令清單圖</div>
-      <div class="bot-sub">Discord、QQ、網頁三邊並排對照，一張看完。同一份內容配八種卡面，點圖會開原圖，可以存下來貼到群公告。{{ botSheetNote }}</div>
-      <div class="bot-gal">
-        <sc-for list="{{ botSheets }}" as="g" hint-placeholder-count="8">
-          <a class="bot-shot" href="{{ g.full }}" target="_blank" rel="noopener">
-            <img src="{{ g.thumb }}" alt="{{ g.alt }}" loading="lazy" decoding="async" width="800" height="450" referrerpolicy="no-referrer">
-            <span class="bot-shot-cap">{{ g.n }}<span>{{ g.tone }}</span></span>
-          </a>
-        </sc-for>
-      </div>
-    </div>
-
-    <div class="bot-card">
-      <div class="bot-h2">第一次用，先做這三件事</div>
+    <!-- 第一次用的三步放在主視覺正下方：以前排在 23 張功能卡與 8 張圖後面，手機要滑 8000px 才看得到 -->
+    <div class="bot-card" id="bot-steps">
+      <h2 class="bot-h2">第一次用，先做這三件事</h2>
       <div class="bot-sub">順序不能反。跳過第一步，報班一定會被擋。</div>
       <div class="bot-grid3">
         <sc-for list="{{ botSteps }}" as="sp" hint-placeholder-count="3">
           <div class="bot-side">
             <div class="bot-step-n">{{ sp.n }}</div>
-            <div class="bot-step-t">{{ sp.t }}</div>
+            <h3 class="bot-step-t">{{ sp.t }}</h3>
             <sc-for list="{{ sp.rows }}" as="r" hint-placeholder-count="2">
               <div class="bot-row"><button type="button" class="bot-code" onClick="{{ onBotCopy }}" data-v="{{ r.c }}" title="點一下複製" aria-label="複製指令 {{ r.c }}">{{ r.c }}</button><span>{{ r.d }}</span></div>
             </sc-for>
@@ -80,20 +90,64 @@
       </div>
     </div>
 
+    <div class="bot-card">
+      <h2 class="bot-h2">能做什麼</h2>
+      <div class="bot-sub">從報班到結算時數，車隊管理會用到的事都在裡面。標 NEW 的是最近幾個月新加的。</div>
+      <div class="bot-grid bot-feats" id="bot-feats" data-all="{{ botFeatAll }}">
+        <sc-for list="{{ botFeatures }}" as="f" hint-placeholder-count="12">
+          <div class="bot-feat">
+            <h3 class="bot-feat-t">{{ f.t }}<sc-if value="{{ f.isNew }}"><span class="bot-new">NEW</span></sc-if></h3>
+            <div class="bot-feat-d">{{ f.d }}</div>
+          </div>
+        </sc-for>
+      </div>
+      <button type="button" class="bot-cta ghost bot-more" onClick="{{ onBotFeatAll }}" aria-expanded="{{ botFeatAll }}" aria-controls="bot-feats">{{ botFeatMore }}</button>
+    </div>
+
+    <div class="bot-card">
+      <h2 class="bot-h2">三邊怎麼用</h2>
+      <div class="bot-sub">同一件事三邊都能做，挑你順手的。QQ 群 @官方機器人，或直接裸打給小號；指令用簡體。Discord 和 QQ 的指令框點一下就能複製。</div>
+      <div class="bot-grid3">
+        <sc-for list="{{ botSides }}" as="sd" hint-placeholder-count="3">
+          <div class="bot-side">
+            <div class="bot-side-h"><i style="background:{{ sd.c }}"></i>{{ sd.n }}<span>{{ sd.s }}</span><sc-if value="{{ sd.web }}"><a class="bot-side-go" href="?page=car" onClick="{{ onGo }}" data-p="car">開啟私車排班</a></sc-if></div>
+            <sc-for list="{{ sd.rows }}" as="r" hint-placeholder-count="5">
+              <div class="bot-row"><sc-if value="{{ r.cp }}"><button type="button" class="bot-code" onClick="{{ onBotCopy }}" data-v="{{ r.c }}" title="點一下複製" aria-label="複製指令 {{ r.c }}">{{ r.c }}</button></sc-if><sc-if value="{{ r.ui }}"><span class="bot-code ui">{{ r.c }}</span></sc-if><span>{{ r.d }}</span></div>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div class="bot-card" id="bot-sheets">
+      <h2 class="bot-h2">指令清單圖</h2>
+      <div class="bot-sub">Discord、QQ、網頁三邊並排對照，一張看完。同一份內容配八種卡面，點圖會開原圖，可以存下來貼到群公告。{{ botSheetNote }}</div>
+      <div class="bot-gal">
+        <sc-for list="{{ botSheets }}" as="g" hint-placeholder-count="8">
+          <a class="bot-shot" href="{{ g.full }}" target="_blank" rel="noopener">
+            <img src="{{ g.thumb }}" alt="{{ g.alt }}" loading="lazy" decoding="async" width="800" height="450" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="opacity">
+            <span class="bot-shot-cap">{{ g.n }}<span>{{ g.tone }}</span></span>
+          </a>
+        </sc-for>
+      </div>
+    </div>
+
     <!-- 說明書與網站對照：說明書（manual.html）的段落直接連過去；查詢指令對到網站上的頁面（js/pg-bot.js 的 BOT_DOCS／BOT_LINKS） -->
     <div class="bot-card" id="bot-docs">
-      <div class="bot-h2">指令說明書與網站對照</div>
+      <h2 class="bot-h2">指令說明書與網站對照</h2>
       <div class="bot-sub">完整說明在說明書裡，點了直接跳到那一節。機器人查得到的資料，網站上大多有一頁看得更完整。</div>
       <div class="bot-grid">
         <sc-for list="{{ botDocs }}" as="d" hint-placeholder-count="7">
           <a class="bot-feat bot-doc" href="{{ d.h }}" target="_blank" rel="noopener">
-            <div class="bot-feat-t">{{ d.t }} ↗︎</div>
+            <h3 class="bot-feat-t">{{ d.t }} ↗︎</h3>
             <div class="bot-feat-d">{{ d.d }}</div>
           </a>
         </sc-for>
       </div>
-      <div class="bot-h3" style="margin:16px 0 8px;font-size:14px;font-weight:800;color:var(--ink)">指令在網站上看</div>
+      <h3 class="bot-h3">指令在網站上看</h3>
       <div role="table" aria-label="指令與網站頁面對照" class="bot-map">
+        <!-- 表頭列只給螢幕報讀器（畫面上欄位一看就懂），讀到每一格時才知道是哪一欄 -->
+        <div role="row" class="sr-only"><span role="columnheader">指令</span><span role="columnheader">查什麼</span><span role="columnheader">網站頁面</span></div>
         <sc-for list="{{ botLinks }}" as="r" hint-placeholder-count="7">
           <div role="row" class="bot-map-r">
             <span role="cell" class="bot-map-c" translate="no">{{ r.c }}</span>
@@ -104,14 +158,26 @@
       </div>
     </div>
 
-    <div class="bot-card" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+    <div class="bot-card" id="bot-join" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
       <div style="flex:1 1 260px;min-width:0">
-        <div class="bot-h2">想讓自己的車隊也用？</div>
+        <h2 class="bot-h2">想讓自己的車隊也用？</h2>
         <div class="bot-sub">機器人目前由 omega 代管。想讓自己的車隊也用，可以到提問所留言，寫上車隊用 Discord 還是 QQ、大概幾個人。已經在用的車隊，直接登入私車排班就能看到自己的班表。</div>
       </div>
       <div style="display:flex;gap:9px;flex-wrap:wrap">
         <button type="button" class="bot-cta" onClick="{{ onGo }}" data-p="qa">到提問所留言</button>
+        <button type="button" class="bot-cta ghost" onClick="{{ onGo }}" data-p="car">登入私車排班</button>
         <button type="button" class="bot-cta ghost" onClick="{{ onGo }}" data-p="tut">看教學大全</button>
+      </div>
+    </div>
+
+    <!-- 伺服器管理員的入口：機器人管理頁（page=botadm，要登入；能管哪些伺服器由後端判斷） -->
+    <div class="bot-card" id="bot-admin" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+      <div style="flex:1 1 260px;min-width:0">
+        <h2 class="bot-h2">伺服器管理員：在網頁管理機器人</h2>
+        <div class="bot-sub">機器人已經在你管理的伺服器裡？到「機器人管理」可以查看它在哪些伺服器、調整設定、看操作紀錄，也能讓機器人離開。</div>
+      </div>
+      <div style="display:flex;gap:9px;flex-wrap:wrap">
+        <button type="button" class="bot-cta ghost" onClick="{{ onGo }}" data-p="botadm">管理機器人</button>
       </div>
     </div>
 

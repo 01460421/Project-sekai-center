@@ -14,7 +14,7 @@
   var TO2 = ['https://storage.pjsk.moe/sekai-jp-assets/', 'https://storage.pjsk.moe/sekai-tw-assets/'];
   var SEL = 'img[src^="' + HOST + '"],source[src^="' + HOST + '"],audio[src^="' + HOST + '"]';
   var KEY = 'sb-down-at', TTL = 10 * 60 * 1000;
-  var fails = 0, probing = false;
+  var fails = 0, probing = false, probeAt = 0;
 
   function down() {
     try { return Date.now() - Number(sessionStorage.getItem(KEY) || 0) < TTL; } catch (e) { return fails >= 3; }
@@ -43,8 +43,11 @@
   function probe() {
     if (probing || down() || !window.fetch) return;
     probing = true;
-    _fetch(FROMS[0] + 'thumbnail/material/material1.webp', { mode: 'no-cors', cache: 'no-store' })
-      .then(function () { probing = false; }, function () { probing = false; markDown(); rewriteAll(); });
+    // 探測自己也要有逾時：連上了卻不回資料時以前永遠不結束，probing 一直是 true，之後就再也不探測了（10 秒沒回應算掛了）
+    var c = typeof AbortController === 'function' ? new AbortController() : null;
+    var t = setTimeout(function () { try { c && c.abort(); } catch (e) {} }, 10000);
+    _fetch(FROMS[0] + 'thumbnail/material/material1.webp', c ? { mode: 'no-cors', cache: 'no-store', signal: c.signal } : { mode: 'no-cors', cache: 'no-store' })
+      .then(function () { clearTimeout(t); probing = false; }, function () { clearTimeout(t); probing = false; markDown(); rewriteAll(); });
   }
 
   // 音檔（歌曲、原聲帶）第一個鏡像沒有，只有第二層鏡像有：音檔直接換到第二層
@@ -148,8 +151,10 @@
       var a = alt(u);
       // 3D 模型（live_pv/model/…/model.fbx）只有 sekai.best 有，兩個鏡像都沒有：一律抓原站，不轉（3D 試衣間）
       if (!a || /\/live_pv\/model\/.+\.fbx(?:[?#]|$)/.test(u) || (init && init.method && String(init.method).toUpperCase() !== 'GET')) return _fetch(input, init);
-      var b = alt2(u);
+      var b = alt2(u), media = isMedia(null, u);
       var mirror = function (orig) {   // 鏡像一 → 鏡像二；都不行就回原本的結果／錯誤
+        // 音檔只有第二層鏡像有（同 swap()）：跳過第一個鏡像，不然 sekai.best 掛掉時每抓一首歌都先白打一次一定失敗的請求
+        if (media && b) return _fetch(b, init).then(function (r2) { return r2.ok ? r2 : (orig || r2); }, function (e2) { if (orig) return orig; throw e2; });
         return _fetch(a, init).then(function (r1) {
           if (r1.ok) return r1;
           return b ? _fetch(b, init).then(function (r2) { return r2.ok ? r2 : (orig || r1); }, function () { return orig || r1; }) : (orig || r1);
@@ -163,6 +168,13 @@
         if (r.ok || r.type === 'opaque') return r;
         return mirror(r).catch(function () { return r; });
       }, function (err) {
+        // 呼叫端自己中止的請求（換頁、換歌）不是 sekai.best 掛了：以前照樣記成「掛了」，之後 10 分鐘全站都改走鏡像。
+        // 逾時（TimeoutError）照舊算掛了；其他中止改成探測一次再決定（30 秒內最多探一次）。訊號已中止時抓鏡像也只會立刻失敗，直接丟回原本的錯誤
+        if (init && init.signal && init.signal.aborted) {
+          if (err && err.name === 'TimeoutError') markDown();
+          else if (Date.now() - probeAt > 30000) { probeAt = Date.now(); probe(); }
+          throw err;
+        }
         markDown();
         return mirror(null).catch(function () { throw err; });
       });

@@ -1187,8 +1187,11 @@ var MSPT=[0,4.5,9.0,13.5,18.0,22.5,27.0,31.5,36.0,40.5];
 
 function $(id){return document.getElementById(id)}
 function nf(n){return isFinite(n)?n.toLocaleString():'∞'}
-function fT(m){if(!isFinite(m)||m<=0)return'—';if(m<60)return Math.round(m)+'分';return Math.floor(m/60)+'時'+Math.round(m%60)+'分'}
-function fDur(s){if(!s)return'—';return Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0')}
+/* 先把整體四捨五入再拆時／分（分／秒）：以前只對餘數四捨五入，119.6 秒會顯示成「1:60」、119.6 分會顯示成「1時60分」 */
+function fT(m){if(!isFinite(m)||m<=0)return'—';m=Math.round(m);if(m<60)return m+'分';return Math.floor(m/60)+'時'+(m%60)+'分'}
+function fDur(s){if(!s)return'—';s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+/* 讀數字欄位：只有空白或不是數字才用預設值。以前寫 parseFloat(...)||預設，使用者填 0（欄位 min 就是 0）會被悄悄換成預設值 */
+function num(id,def){var v=parseFloat($(id).value);return isFinite(v)?v:def}
 function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
 
 /* Parse song data */
@@ -1340,7 +1343,8 @@ function updateEpScorePreview(){
 function calcEPValue(liveType,score,eventRate,bonus,boostRate,power,life){
   var musicRate0=eventRate/100;
   var deckRate=bonus/100+1;
-  life=life||1000;
+  /* 殘餘 Life 填 0 是合法輸入（lifeRate 取下限 1.25）；以前 life||1000 會把 0 當成 1000，算成上限 1.35 */
+  life=(life==null||isNaN(life))?1000:life;
   power=power||0;
   if(liveType==='solo'||liveType==='auto'){
     var baseScore=100+Math.floor(score/20000);
@@ -1362,7 +1366,7 @@ function calcEP(){
   var bonus=parseInt($('epBonus').value)||0;
   var energy=parseInt(gv('ltEnergy'))||0;
   var boostRate=EM[energy]||1;
-  var life=parseInt($('epLife').value)||0;
+  var life=num('epLife',1000);
 
   var s=songs.find(function(x){return x.id===selSongId});
   var eventRate=s?s.rate:100;
@@ -1380,6 +1384,8 @@ function calcEP(){
     if(!s||!s.diffs[diff]||s.diffs[diff].length<11){
       $('epResult').style.display='';
       $('epSummary').innerHTML='<div class="s-item" style="grid-column:1/-1"><div class="s-val" style="font-size:14px;color:var(--red)">請先選擇歌曲'+(s&&!s.diffs[diff]?'（該難度不存在）':'')+'</div></div>';
+      /* 上一次算出的效率表與 TOP 15 還留在下面，會被當成這次的結果 */
+      $('epEffBody').innerHTML='';$('epTopBody').innerHTML='';
       return;
     }
     score=calcSongScore(s.diffs[diff],liveType,power,skillMag,s6);
@@ -1495,9 +1501,9 @@ function getEnvyEasyData(){
 function updateSaPreview(){
   var ed=getEnvyEasyData();
   if(!ed){$('saScorePreview').textContent='Envy Easy 資料不存在';return;}
-  var power=parseFloat($('saPower').value)||0;
-  var skillMag=parseFloat($('saSkill').value)||0;
-  var s6=parseFloat($('saS6').value)||0;
+  var power=num('saPower',250000);
+  var skillMag=num('saSkill',2.5);
+  var s6=num('saS6',2.5);
   var maxScore=calcSongScore(ed.diff,'solo',power,skillMag,s6);
   var brackets=Math.floor(maxScore/20000);
   $('saScorePreview').textContent=nf(maxScore)+' ('+brackets+' 級距)';
@@ -1510,10 +1516,11 @@ function calcArt(){
   var curEP=parseInt($('saCur').value)||0;
   var tgtEP=parseInt($('saTgt').value)||0;
   var maxBonus=parseInt($('saBonus').value)||300;
-  var maxPow=parseFloat($('saPow').value)||25.5;
-  var power=parseFloat($('saPower').value)||250000;
-  var skillMag=parseFloat($('saSkill').value)||2.5;
-  var s6val=parseFloat($('saS6').value)||2.5;
+  /* 與上方「推算最大 Envy Easy 分數」預覽用同一套數字：以前填 0 時預覽照 0 算、搜尋卻改用預設值，兩邊對不起來 */
+  var maxPow=num('saPow',25.5);
+  var power=num('saPower',250000);
+  var skillMag=num('saSkill',2.5);
+  var s6val=num('saS6',2.5);
   var envy0Only=$('saEnvy0').checked;
   var allowNonMod5=$('saMod5').checked;
 
@@ -1581,20 +1588,25 @@ function calcArt(){
   var maxSolutions=50;
   var maxMySekaiCount=mySekaiEP>0?Math.floor(gap/mySekaiEP):0;
 
-  /* DP for envy reachability */
+  /* DP for envy reachability：記「最少要幾場」（255＝湊不出來），不只記湊不湊得出來。
+     只記可否時，搜尋會把節點額度耗在根本到不了的餘額上（例如勾「Envy 0分 Only」、差額 2,626：
+     9 場就有解，卻在 7、8 場那兩輪把額度用光，顯示成「找不到精確組合」） */
   var dpLimit=Math.min(gap,200000);
   var envyReachable;
   try{envyReachable=new Uint8Array(dpLimit+1)}catch(e){dpLimit=50000;envyReachable=new Uint8Array(dpLimit+1)}
-  envyReachable[0]=1;
+  envyReachable.fill(255);
+  envyReachable[0]=0;
   for(var ei=0;ei<envyEps.length;ei++){
     var ev=envyEps[ei];
     if(ev>dpLimit)continue;
     for(var ss=ev;ss<=dpLimit;ss++){
-      if(envyReachable[ss-ev])envyReachable[ss]=1;
+      var pc=envyReachable[ss-ev]+1;
+      if(pc<envyReachable[ss])envyReachable[ss]=pc;
     }
   }
 
   /* Search */
+  var budget={n:3000000}; /* 整次搜尋的節點上限：超過就以已找到的組合為準，不讓分頁卡死 */
   for(var mc=maxMySekaiCount;mc>=0;mc--){
     var remainder=gap-mySekaiEP*mc;
     if(remainder<0)continue;
@@ -1604,15 +1616,15 @@ function calcArt(){
       continue;
     }
     if(remainder>dpLimit)continue;
-    if(!envyReachable[remainder])continue;
+    if(envyReachable[remainder]>20)continue;
 
     /* Find envy combinations for remainder using greedy */
-    var found=findEnvyCombos(remainder,envyEps,20);
+    var found=findEnvyCombos(remainder,envyEps,20,budget,envyReachable);
     for(var fi=0;fi<found.length;fi++){
       solutions.push({ms:mc,envyList:found[fi]});
       if(solutions.length>=maxSolutions)break;
     }
-    if(solutions.length>=maxSolutions)break;
+    if(solutions.length>=maxSolutions||budget.n<0)break;
   }
 
   /* Render */
@@ -1657,25 +1669,32 @@ function calcArt(){
   $('saResult').innerHTML=html;
 }
 
-function findEnvyCombos(target,eps,maxPlays){
+/* 逐層加深：每一輪只收「剛好 mp 場」的組合。
+   以前每輪都收「≤ mp 場」，同一個組合會在之後每一輪再被收一次（結果裡出現重複的方案）；
+   也沒有上下界剪枝，餘額需要 5 場以上時前幾輪會把 600 種 EP 值的所有組合窮舉完才放棄，分頁直接卡死。
+   eps 由大到小排序：剩 left 場時最多湊到 eps[i]×left、最少 lo×left，湊不到就不用往下走。
+   mn[x]＝湊出 x 最少要幾場（calcArt 的 DP）：剩下的場數不夠就剪掉，並直接從最少場數那一輪開始。 */
+function findEnvyCombos(target,eps,maxPlays,budget,mn){
   var results=[];
   var maxResults=5;
-  function dfs(rem,combo,startIdx){
-    if(results.length>=maxResults)return;
-    if(rem===0){results.push(combo.slice());return}
-    if(combo.length>=maxPlays)return;
+  if(!eps.length)return results;
+  budget=budget||{n:3000000};
+  var lo=eps[eps.length-1];
+  function dfs(rem,combo,startIdx,left){
+    if(left===0){if(rem===0)results.push(combo.slice());return}
+    if(rem<lo*left||(mn&&mn[rem]>left))return;
     for(var i=startIdx;i<eps.length;i++){
       if(eps[i]>rem)continue;
+      if(eps[i]*left<rem)break;
+      if(--budget.n<0)return;
       combo.push(eps[i]);
-      dfs(rem-eps[i],combo,i);
+      dfs(rem-eps[i],combo,i,left-1);
       combo.pop();
-      if(results.length>=maxResults)return;
+      if(results.length>=maxResults||budget.n<0)return;
     }
   }
-  /* Try increasing play count limits */
-  for(var mp=1;mp<=20&&results.length<maxResults;mp++){
-    maxPlays=mp;
-    dfs(target,[],0);
+  for(var mp=Math.max(1,mn?mn[target]:Math.ceil(target/eps[0]));mp<=maxPlays&&results.length<maxResults&&budget.n>=0;mp++){
+    dfs(target,[],0,mp);
   }
   return results;
 }
@@ -1687,6 +1706,7 @@ function findEnvyCombos(target,eps,maxPlays){
 var rkData=[];
 var rkSort='ep'; /* ep | epm | time */
 var rkFilter='';
+var rkDiffShown='all'; /* 產生排行當下的難度：之後只改上面的難度鈕再按排序時，「各難度分列」的說明要跟著表內資料而不是跟著按鈕 */
 
 /* diff array (11 values): [lv, notes, base, baseAuto, ss5S, ss6S, ss5M, ss6M, ss5A, ss6A, fever]
    skillMag: average skill multiplier (e.g. 3.0)
@@ -1708,15 +1728,16 @@ function calcSongScore(diffArr, liveType, power, skillMag, s6){
 
 function genRanking(){
   var liveType=gv('rkType');
-  var power=parseFloat($('rkPower').value)||250000;
-  var skillMag=parseFloat($('rkSkill').value)||2.5;
-  var s6=parseFloat($('rkS6').value)||2.5;
+  var power=num('rkPower',250000);
+  var skillMag=num('rkSkill',2.5);
+  var s6=num('rkS6',2.5);
   var bonus=parseInt($('rkBonus').value)||0;
   var energy=parseInt($('rkEnergy2').value)||0;
   var boostRate=EM[energy]||1;
-  var interval=parseFloat($('rkInterval').value)||50;
+  var interval=Math.max(0,num('rkInterval',50)); /* 負數會讓 cycle ≤ 0，時速變成無限大或負值 */
   var diff=gv('rkDiff')||'all';
-  var life=parseInt($('rkLife').value)||800;
+  var life=num('rkLife',800);
+  rkDiffShown=diff;
 
   rkData=[];
   songs.forEach(function(s){
@@ -1754,16 +1775,21 @@ function sortAndRenderRanking(){
   else if(rkSort==='eps')sorted.sort(function(a,b){return b.eps-a.eps||b.ep-a.ep});
   else if(rkSort==='time')sorted.sort(function(a,b){return a.time-b.time||b.eph-a.eph});
 
+  /* 外框（排序鈕、篩選框）只建一次，之後只換清單。
+     以前每打一個字就把整塊連同篩選框一起重建：輸入框被換成空白的新元素並失去焦點，
+     實際上只能篩一個字，中日文輸入法的組字也會被打斷；重新產生排行後舊篩選還在作用但框是空的。 */
+  if(!$('rkQ')){
+    $('rkResult').innerHTML='<div class="cd"><div class="ct">排行結果</div><div id="rkBtns" style="display:flex;gap:6px;margin-bottom:10px"></div><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><div id="rkCount" style="font-size:12px;color:var(--text-muted)"></div><input type="text" class="srch" id="rkQ" style="flex:1;min-width:160px;max-width:280px;padding:5px 10px;font-size:12px" placeholder="篩選歌曲…" oninput="rkFilter=this.value.toLowerCase();sortAndRenderRanking()"></div><div id="rkList"></div></div>';
+  }
   var sortLabels={eph:'依時速',ep:'依單場EP',eps:'依秒速',time:'依時間'};
-  var btnHtml='<div style="display:flex;gap:6px;margin-bottom:10px">';
+  var btnHtml='';
   ['eph','ep','eps','time'].forEach(function(k){
     btnHtml+='<div class="tg'+(rkSort===k?' on':'')+'" style="padding:5px 14px;cursor:pointer" onclick="rkSort=\''+k+'\';sortAndRenderRanking()">'+sortLabels[k]+'</div>';
   });
-  btnHtml+='</div>';
+  $('rkBtns').innerHTML=btnHtml;
+  $('rkCount').innerHTML='共 <b style="color:var(--link)">'+sorted.length+'</b> 項'+(rkDiffShown==='all'?' (各難度分列)':'');
 
-  var diff=gv('rkDiff')||'all';
-  var html=btnHtml+'<div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><div style="font-size:12px;color:var(--text-muted)">共 <b style="color:var(--link)">'+sorted.length+'</b> 項'+(diff==='all'?' (各難度分列)':'')+'</div><input type="text" class="srch" style="flex:1;min-width:160px;max-width:280px;padding:5px 10px;font-size:12px" placeholder="篩選歌曲…" oninput="rkFilter=this.value.toLowerCase();sortAndRenderRanking()"></div>';
-  html+='<div style="overflow-x:auto"><table><thead><tr>';
+  var html='<div style="overflow-x:auto"><table><thead><tr>';
   html+='<th style="width:32px">#</th><th style="text-align:left">歌曲</th>';
   html+='<th>難度</th><th>Lv</th>';
   html+='<th>秒數</th><th>單場EP</th><th>時速</th><th>秒速</th><th>耗體/時</th>';
@@ -1785,7 +1811,7 @@ function sortAndRenderRanking(){
   });
   html+='</tbody></table></div>';
   if(sorted.length>showLimit) html+='<div style="text-align:center;color:var(--text-muted);font-size:12px;padding:8px">顯示前 '+showLimit+' 項 / 共 '+sorted.length+' 項</div>';
-  $('rkResult').innerHTML='<div class="cd"><div class="ct">排行結果</div>'+html+'</div>';
+  $('rkList').innerHTML=html;
 }
 
 /* ================================================================

@@ -52,11 +52,13 @@ export function evalCurve(clip, c, t) {
 }
 
 /* 抓一個動作／表情並解好（同一個網址只抓一次；最多留 60 個，最舊的先丟）。抓不到就 reject，快取也不留 */
+/* 素材站連線卡住時 fetch 不會自己結束：以前同一個網址的 Promise 永遠懸著，之後再選這個動作也拿到同一個卡住的請求。加上逾時就會 reject、下次能重抓 */
+const sig = ms => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : undefined);
 const clipCache = new Map();
 export function clipOf(base, kind, name) {
   const url = base + kind + '/' + name + '.anim';
   if (!clipCache.has(url)) {
-    clipCache.set(url, fetch(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(parseAnim).catch(e => { clipCache.delete(url); throw e; }));
+    clipCache.set(url, fetch(url, sig(20000)).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(parseAnim).catch(e => { clipCache.delete(url); throw e; }));
     if (clipCache.size > 60) clipCache.delete(clipCache.keys().next().value);
   }
   return clipCache.get(url);

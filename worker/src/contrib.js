@@ -85,7 +85,13 @@ export async function handleContrib(req, env, url) {
   if (req.method === 'GET') {
     const ev = Number(url.searchParams.get('ev') || 0);
     if (!Number.isInteger(ev) || ev < 1) return new Response(JSON.stringify({ error: 'bad_ev' }), { status: 400, headers: { ...h, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
-    const rep = await contribReport(env.DB, url.searchParams.get('srv'), ev);
+    let rep;
+    try { rep = await contribReport(env.DB, url.searchParams.get('srv'), ev); }
+    catch (e) {
+      /* D1 出錯以前直接丟例外，回的錯誤頁沒有 CORS 標頭；改回 503 JSON，前端看得出是伺服器暫時查不到 */
+      console.error('contrib report', e && e.message);
+      return new Response(JSON.stringify({ error: 'db' }), { status: 503, headers: { ...h, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+    }
     return new Response(JSON.stringify(rep), { headers: { ...h, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60' } });
   }
   h['cache-control'] = 'no-store';

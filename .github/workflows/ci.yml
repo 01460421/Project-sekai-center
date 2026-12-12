@@ -47,6 +47,12 @@ jobs:
         run: node worker/test/health.mjs
       - name: Email 通知（Gmail API／Resend 選擇、RFC 2822 與標題編碼、驗證與退訂連結、不重寄；D1 用 node:sqlite 模擬、Google 用假 fetch）
         run: node worker/test/mail.mjs
+      - name: Worker 的額度與歸屬（每日 AI 操作、訂閱數、訂單、推播端點）、推播白名單、對話紀錄、排程任務與最外層例外（D1 用 node:sqlite 模擬、對外用假 fetch）
+        run: node worker/test/apidb.mjs && node worker/test/push.mjs && node worker/test/chats.mjs && node worker/test/tasks.mjs
+      - name: Worker 的機器人管理（站長判定、稽核紀錄、簽章、/api/botadmin、菜根代理的站長模式）
+        run: node worker/test/botadm_core.mjs && node worker/test/botadmin.mjs && node worker/test/carowner.mjs
+      - name: Worker 的安全性回歸、問題回報、行程提醒與橋接簽章向量（以前只在部署前跑）
+        run: node worker/test/security.mjs && node worker/test/report.mjs && node worker/test/watch-sched.mjs && node worker/test/sign_vector.mjs
       - name: Haruki 專區的純函式（角色任務 EXP、目前隊伍、compact 展開）
         run: node tests/haruki-zone.mjs
       - name: 壓縮檔與戳記是否過期（不改檔，過期就失敗）
@@ -103,6 +109,10 @@ jobs:
         run: node tests/wl3pow.mjs
       - name: 組隊綜合力與倍率（加成表形狀、綜合力跟 WL3 計算器逐隊對帳、團分／推隊倍率）
         run: node tests/teampower.mjs
+      - name: 機器人管理頁（假後端：站長／伺服器管理員、設定儲存、確認文字、各種錯誤狀態、手機版；用上面 8765 的伺服器）
+        run: node tests/botadm.mjs
+      - name: 全模擬譜面預覽的 Flick 與長條判定（不用瀏覽器，直接驅動 js/csplay.js：照撥動時刻判、提早放開、A-B 段落）
+        run: node tests/csplay-flick.mjs
       - name: Live2D 動作解碼（檢視器與桌寵共用的 js/l2dclip.js：CRC32、三種 AnimationClip 曲線）
         run: node tests/l2dclip.mjs
   # 伺服器機器人（bot/）：核心與功能不依賴 discord.js，測試不必 npm install、不需要 token

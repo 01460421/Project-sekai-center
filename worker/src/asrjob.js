@@ -30,8 +30,15 @@ let _list = { at: 0, items: null };
 export async function asrTargets(env, fetchImpl = fetch) {
   if (_list.items && Date.now() - _list.at < 3600e3) return _list.items;
   const base = env.SITE_BASE || 'https://project-sekai-center.com';
-  const [yt, ki] = await Promise.all(['/data/karaoke-yt.js', '/data/karaoke-index.js'].map(p =>
-    fetchImpl(base + p, { signal: AbortSignal.timeout(20_000) }).then(r => { if (!r.ok) throw new Error('site_' + r.status); return r.text(); })));
+  let yt, ki;
+  try {
+    [yt, ki] = await Promise.all(['/data/karaoke-yt.js', '/data/karaoke-index.js'].map(p =>
+      fetchImpl(base + p, { signal: AbortSignal.timeout(20_000) }).then(r => { if (!r.ok) throw new Error('site_' + r.status); return r.text(); })));
+  } catch (e) {
+    // 清單滿一小時要重抓時剛好抓不到（網站正在部署、暫時 5xx）：以前直接丟錯，那一輪排程就空轉。手上有舊清單就先照舊的做，下一輪再重抓
+    if (_list.items) return _list.items;
+    throw e;
+  }
   const rows = (text, re) => { const o = {}; for (const m of text.matchAll(re)) { try { o[+m[1]] = JSON.parse(m[2]); } catch (e) {} } return o; };
   const YT = rows(yt, /^(\d+):(\{.*\}),?$/gm), VOC = rows(ki, /^(\d+):(\[\[.*\]\]),?$/gm);
   const ids = [...new Set([...Object.keys(YT), ...Object.keys(VOC)].map(Number))].sort((a, b) => b - a);

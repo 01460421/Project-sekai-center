@@ -9,7 +9,7 @@ import { MemoryStore } from '../src/core/store.js';
 import { FileStore } from '../src/core/store-file.js';
 import { cid, parseCid, embed, todayTW } from '../src/core/ui.js';
 import { signOf, findSign, zodiacOf, reduceNum, parseBirthday, dailyRng, scoreOf } from '../src/core/oracle.js';
-import { levelFor, xpForLevel } from '../src/core/helpers.js';
+import { levelFor, xpForLevel, debit, singleFlight } from '../src/core/helpers.js';
 import { tttWinner, tttBot, tttMsg, c4Winner, c4Drop, c4Bot, c4Msg, handValue, newDeck, spinSlots, slotPayout, makeMines, reveal, neighbors, wordleScore } from '../src/features/04-games.js';
 import { Sessions, Cooldowns } from '../src/core/sessions.js';
 import { parseDice } from '../src/features/05-fun.js';
@@ -19,7 +19,7 @@ import { dailyAmount } from '../src/features/06-economy.js';
 import { hexByLines, HEXAGRAMS } from '../src/content/iching.js';
 import { TAROT } from '../src/content/tarot.js';
 import { makeBot, loadRegistry, runCmd, press, sendMessage, buttonsOf, selectsOf, textOf, USERS, GUILD, CHANNEL, fakeClaude, aiText, aiTool, aiRefusal, mockLive, resetFetch } from './harness.js';
-import { normalizeLive, trend, histT100, fetchLive, parseSafe, clearCache, useFetch } from '../src/core/live.js';
+import { normalizeLive, trend, histT100, fetchLive, parseSafe, clearCache, useFetch, firstOk, fetchJpNow, fetchBordersDb } from '../src/core/live.js';
 import { searchCards, cardExtra, skillText } from '../src/core/sekai.js';
 import { createAI } from '../src/core/ai.js';
 import { runFeature, buildSystem, STYLES } from '../src/features/11-ai.js';
@@ -473,6 +473,22 @@ test('live：HiSekai 直連失敗退到網站代理再退到 Haruki 備援；兩
   resetFetch();
 });
 
+test('live：同時多個請求只打一次；來源回 null 視為失敗改用備援；全部失敗可再試', async () => {
+  let n = 0, up = true;
+  useFetch(async url => {
+    n++;
+    if (!up) return new Response('', { status: 503 });
+    if (String(url).startsWith('https://api.hisekai.org')) return new Response('null', { status: 200 });
+    return new Response(JSON.stringify({ event: { id: 7, name: 'E' }, player_top_100_rankings: [{ rank: 1, score: 5 }] }), { status: 200 });
+  });
+  const [a, b] = await Promise.all([fetchLive('top100'), fetchLive('top100')]);
+  assert.equal(a, b); assert.equal(a.event.id, 7); assert.equal(n, 2, 'HiSekai 回 null → 代理；兩個呼叫共用同一次');
+  clearCache(); up = false; n = 0;
+  await assert.rejects(fetchLive('top100')); assert.equal(n, 3);
+  up = true; assert.equal((await fetchLive('top100')).event.id, 7, '失敗不會卡住，下一次重新抓');
+  resetFetch();
+});
+
 test('trend：最新一筆與一小時前那一筆的差', () => {
   const h = { tiers: [100, 1000], samples: [[1000, 10, 5], [2800, 20, 8], [4700, 35, 9]], top1: [[4700, 99]] };
   const t = trend(h, 1); assert.equal(t.lines[0].score, 35); assert.equal(t.lines[0].delta, 25); assert.equal(t.lines[1].delta, 4); assert.equal(t.top1, 99);
@@ -559,5 +575,215 @@ test('/card：自動完成、依 id 查、模糊查多張、技能敘述有數�
   const gs = await runCmd(bot, 'gachastats'); assert.match(textOf(gs.last), /距上次 4★/); assert.match(textOf(gs.last), /還差 180 抽/);
   // AI 的 run_command 也能用這些
   const rf = await runFeature(one.ctx, { name: 'card', sub: '', options: '{"name":"4"}' }); assert.match(rf.text, /技能/); assert.equal(rf.extra.embeds.length, 1);
+  assert.deepEqual(bot.errors, []);
+});
+
+test('問答獎勵設成 0 就真的不發（不會退回預設獎勵）', async () => {
+  const bot = await makeBot(); bot.store.guild(GUILD).settings.quizReward = 0;
+  const r = await runCmd(bot, 'quiz', { options: { kind: 'trivia' } }); const sid = buttonsOf(r.last)[0].id.split(':')[2];
+  const ans = bot.sessions.get('quiz', sid).q.ans;
+  const ok = await press(bot, buttonsOf(r.last)[ans].id); assert.match(textOf(ok.last), /\+0 水晶/);
+  assert.equal(bot.store.user(GUILD, USERS.alice.id).crystals, 0); assert.deepEqual(bot.errors, []);
+});
+
+test('計數器：名稱含冒號照樣能按；名稱撞到 Object 內建屬性不會污染原型', async () => {
+  const bot = await makeBot();
+  const r = await runCmd(bot, 'counter', { options: { name: '協力:第一場' } }); const [plus, , , reset] = buttonsOf(r.last);
+  const a = await press(bot, plus.id); assert.match(textOf(a.last), /# 1/); assert.equal(bot.store.guild(GUILD).counters['協力:第一場'].v, 1);
+  const z = await press(bot, reset.id); assert.match(textOf(z.last), /# 0/);
+  for (const name of ['constructor', '__proto__']) {
+    const c = await runCmd(bot, 'counter', { options: { name, set: 7 } }); assert.match(textOf(c.last), /# 7/, name);
+    const p = await press(bot, buttonsOf(c.last)[0].id); assert.match(textOf(p.last), /# 8/, name);
+  }
+  assert.equal({}.v, undefined, 'Object.prototype 沒被寫入'); assert.equal(Object.v, undefined); assert.deepEqual(bot.errors, []);
+});
+
+test('提醒：送出途中新增的提醒不會被蓋掉；上一輪還在送時下一輪不重送', async () => {
+  const bot = await makeBot(); const list = bot.store.global('reminders', () => []);
+  await runCmd(bot, 'remind', { sub: 'set', options: { minutes: 1, text: '第一則' } });
+  let release; const gate = new Promise(res => { release = res; }); const sent = [];
+  bot._send = async (ch, msg) => { sent.push(msg.content); await gate; };
+  const later = Date.now() + 61e3; const t1 = bot.tick(later);
+  await new Promise(res => setImmediate(res));
+  list.push({ uid: USERS.bob.id, channelId: CHANNEL, at: later + 3600e3, text: '途中新增' });
+  await bot.tick(later); assert.equal(sent.length, 1, '同一則不重送');
+  release(); await t1;
+  assert.deepEqual(list.map(r => r.text), ['途中新增']); assert.deepEqual(bot.errors, []);
+});
+
+test('提醒：同一批前面已送出的，後面還在送時下一輪不會重送', async () => {
+  const bot = await makeBot(); const list = bot.store.global('reminders', () => []);
+  await runCmd(bot, 'remind', { sub: 'set', options: { minutes: 1, text: '甲' } });
+  await runCmd(bot, 'remind', { sub: 'set', options: { minutes: 1, text: '乙' } });
+  let release; const gate = new Promise(res => { release = res; }); const sent = [];
+  bot._send = async (ch, msg) => { sent.push(msg.content); if (sent.length === 2) await gate; };
+  const later = Date.now() + 61e3; const t1 = bot.tick(later);
+  await new Promise(res => setImmediate(res));
+  await bot.tick(later); assert.equal(sent.length, 2, '甲不重送');
+  release(); await t1;
+  assert.equal(list.length, 0); assert.deepEqual(bot.errors, []);
+});
+
+test('結婚天數用台灣日期算：台灣凌晨剛結婚不會顯示 -1 天', async () => {
+  const bot = await makeBot(); const u = bot.store.user(GUILD, USERS.alice.id);
+  u.marriedTo = USERS.bob.id; u.marriedAt = todayTW();
+  assert.match(textOf((await runCmd(bot, 'marry', { sub: 'status' })).last), /已經 0 天/);
+  u.marriedAt = todayTW(Date.now() - 3 * 86400e3);
+  assert.match(textOf((await runCmd(bot, 'marry', { sub: 'status' })).last), /已經 3 天/);
+});
+
+test('21 點：結算時押注不能超過當下餘額（同時開多局不會憑空生錢）', async () => {
+  const bot = await makeBot(); const u = bot.store.user(GUILD, USERS.alice.id); u.crystals = 100;
+  const games = []; for (let i = 0; i < 6; i++) games.push((await runCmd(bot, 'blackjack', { options: { bet: 100 } })).last);
+  u.crystals = 0;   // 開完局把錢花光（例如轉給別人）
+  for (const g of games) { const st = buttonsOf(g).find(b => b.id.includes(':stand:')); if (st) await press(bot, st.id, { message: g }); }
+  assert.equal(u.crystals, 0, '沒有本金就沒有輸贏'); assert.deepEqual(bot.errors, []);
+});
+
+test('接龍：起始詞只有空白時改用隨機詞，不會存進空字串', async () => {
+  const bot = await makeBot();
+  const r = await runCmd(bot, 'wordchain', { sub: 'start', options: { word: '   ' } }); assert.doesNotMatch(textOf(r.last), /undefined/);
+  assert.ok(bot.store.guild(GUILD).chains[CHANNEL].words[0].length > 0);
+});
+
+test('歡迎訊息：伺服器名稱裡的 $& 不會被當成取代樣式', async () => {
+  const bot = await makeBot();
+  await runCmd(bot, 'welcome', { sub: 'set', options: { channel: { id: CHANNEL }, text: '歡迎 {user} 來到 {server}' }, admin: true });
+  await bot.emit('memberJoin', { guildId: GUILD, guildName: 'A$&B', userId: USERS.bob.id });
+  assert.equal(bot.sent[bot.sent.length - 1].msg.content, `歡迎 <@${USERS.bob.id}> 來到 A$&B`);
+});
+
+test('live：整串備援共用一個期限，三個來源都卡住也不會各等一輪', async () => {
+  const waits = [];
+  // 永遠不回應的來源：只有 signal 逾時才會結束（跟真的 fetch 一樣）
+  useFetch((url, init) => new Promise((_, rej) => { const t0 = Date.now(); const keep = setTimeout(() => {}, 60e3);   // AbortSignal.timeout 的計時器不會撐住事件迴圈，測試裡自己撐
+    init.signal.addEventListener('abort', () => { clearTimeout(keep); waits.push(Date.now() - t0); rej(new Error('timeout')); }); }));
+  const t0 = Date.now();
+  await assert.rejects(firstOk(['https://a.example/x', 'https://b.example/x', 'https://c.example/x'], 8000, 400));
+  const took = Date.now() - t0;
+  assert.ok(took < 1200, `合計不能超過期限太多（實際 ${took} ms）`); assert.equal(waits.length, 3, '三個來源都有機會試');
+  assert.ok(waits[0] <= 320, '第一個最多用掉一半，留時間給備援');
+  // 期限已經用完：剩下的來源直接放棄，不再發請求
+  let n = 0; useFetch(async () => { n++; await new Promise(r => setTimeout(r, 60)); return new Response('', { status: 500 }); });
+  await assert.rejects(firstOk(['https://a.example/x', 'https://b.example/x', 'https://c.example/x'], 8000, 50)); assert.equal(n, 1);
+  resetFetch();
+});
+
+test('live：排名欄位不是陣列時當成沒有資料，活動資訊照樣留著；靜態檔形狀不對視為失敗', async () => {
+  const n = normalizeLive('border', { event: { id: 9, name: 'E' }, player_border_rankings: { oops: 1 }, world_link_border_rankings: 'x' });
+  assert.equal(n.event.id, 9); assert.deepEqual(n.rows, []); assert.deepEqual(n.wl, []);
+  const m = normalizeLive('border', { event: { id: 9 }, player_border_rankings: [null, 5, { rank: 100, score: 3 }], world_link_border_rankings: [null, { chapter: 1, player_border_rankings: {} }] });
+  assert.equal(m.rows.length, 1); assert.deepEqual(m.wl, []);
+  for (const body of ['export const JP_NOW={"built":1};', 'export const JP_NOW={"events":{}};', 'x={"events":[],"gachas":5}', '<html>{oops}</html>', 'null']) {
+    mockLive({ '/data/jp-now.js': body }); await assert.rejects(fetchJpNow(), /jp-now/, body);
+  }
+  mockLive({ '/data/jp-now.js': 'export const JP_NOW={"events":[]};' }); assert.deepEqual((await fetchJpNow()).events, []);
+  for (const body of ['window.BORDERS_DB={"events":[]};', 'window.BORDERS_DB={"borders":{}};', 'window.BORDERS_DB={"borders":[],"wl":{}};']) {
+    mockLive({ '/data/borders-db.js': body }); await assert.rejects(fetchBordersDb(), /borders-db/, body);
+  }
+  mockLive({ '/data/borders-db.js': 'window.BORDERS_DB={"borders":[]};' }); assert.deepEqual((await fetchBordersDb()).borders, []);
+  resetFetch();
+});
+
+test('/event jp：時間欄位缺漏時不會顯示 <t:NaN>', async () => {
+  const bot = await makeBot(); const now = Date.now(), H = 3600e3;
+  const D = { ver: { app: '7.2.0' },   // 沒有 built
+    events: [[222, 'Now', 'marathon', 'idol', now - 9 * H, null, now + 10 * H, 'b', 'cool'], [223, 'Next', 'marathon', 'idol', now + 20 * H], 'junk', null],
+    gachas: [[1, 'Pool', 'ceil', now - H, now + H, 'g', 'not-array'], [2, 'Soon', 'x', now + H], null],
+    songs: [[700, 'Song', '-', 'A'], null] };
+  mockLive({ '/data/jp-now.js': 'export const JP_NOW=' + JSON.stringify(D) + ';' });
+  const r = await runCmd(bot, 'event', { sub: 'jp' }); const t = JSON.stringify(r.edits[0]);
+  assert.doesNotMatch(t, /NaN/); assert.match(t, /日服 v7\.2\.0（每天從日服 master 重建）/, '沒有 built 就不寫整理時間');
+  assert.match(t, /第 222 期「Now」/); assert.match(t, /時間未定/); assert.match(t, /Pool/); assert.match(t, /Song/);
+  resetFetch(); assert.deepEqual(bot.errors, []);
+});
+
+test('debit：回傳實際扣到的數量，餘額不夠時不會多算；轉帳、樂透、比大小照實際扣到的入帳', async () => {
+  const bot = await makeBot(); const u = bot.store.user(GUILD, USERS.alice.id);
+  const ctx = { user: { id: USERS.alice.id }, u: id => bot.store.user(GUILD, id || USERS.alice.id), store: bot.store };
+  u.crystals = 30; assert.equal(debit(ctx, 20), 20); assert.equal(u.crystals, 10);
+  assert.equal(debit(ctx, 50), 10, '只扣得到剩下的'); assert.equal(u.crystals, 0);
+  assert.equal(debit(ctx, -5), 0, '負數不會變成加錢'); assert.equal(debit(ctx, NaN), 0); assert.equal(u.crystals, 0);
+  // 規則不變：餘額夠的時候結果跟以前一樣
+  u.crystals = 500; const b = bot.store.user(GUILD, USERS.bob.id); const b0 = b.crystals;
+  await runCmd(bot, 'pay', { options: { user: USERS.bob, amount: 200 } }); assert.equal(u.crystals, 300); assert.equal(b.crystals, b0 + 200);
+  await runCmd(bot, 'lottery', { sub: 'buy', options: { count: 2 } }); assert.equal(u.crystals, 200); assert.equal(bot.store.guild(GUILD).lottery.pot, 90);
+  assert.equal(bot.store.guild(GUILD).lottery.tickets[USERS.alice.id], 2, '彩券要記到帳上'); assert.match(textOf((await runCmd(bot, 'lottery', { sub: 'info' })).last), /你有 2 張/);
+  const h = await runCmd(bot, 'hilo', { options: { bet: 50 } }); assert.equal(u.crystals, 150); assert.match(textOf(h.last), /彩池 50/);
+  const over = await runCmd(bot, 'pay', { options: { user: USERS.bob, amount: 9999 } }); assert.match(textOf(over.last), /你只有/); assert.equal(u.crystals, 150);
+  assert.deepEqual(bot.errors, []);
+});
+
+test('singleFlight：上一輪沒跑完就跳過；跑完（成功或失敗）才放行；卡太久視為死掉', async () => {
+  let runs = 0, release; const slow = singleFlight(() => { runs++; return new Promise(r => { release = r; }); });
+  const p = slow(); assert.equal(slow(), false, '還在跑：跳過'); assert.equal(slow(), false); assert.equal(runs, 1);
+  release(); await p; assert.ok(slow() instanceof Promise); assert.equal(runs, 2);
+  let fail = true; const flaky = singleFlight(async () => { if (fail) throw new Error('boom'); return 'ok'; });
+  await assert.rejects(flaky(), /boom/); fail = false; assert.equal(await flaky(), 'ok', '失敗後不會鎖死');
+  const thrower = singleFlight(() => { throw new Error('sync'); }); await assert.rejects(thrower(), /sync/); await assert.rejects(thrower(), /sync/);
+  let t = 1000, n = 0; const hung = singleFlight(() => { n++; return new Promise(() => {}); }, { staleMs: 100, now: () => t });
+  hung(); t += 50; assert.equal(hung(), false); t += 60; assert.ok(hung() instanceof Promise, '超過 staleMs 就放行'); assert.equal(n, 2);
+});
+
+test('計數器名稱叫 __proto__：存檔再讀回還是自己的屬性（FileStore）', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bot-store-')); const file = path.join(dir, 'state.json');
+  const s = new FileStore(file, { debounceMs: 1 }); const g = s.guild('g');
+  Object.defineProperty(g.counters, '__proto__', { value: { v: 7, by: {} }, enumerable: true, writable: true, configurable: true });
+  g.counters.constructor = { v: 3, by: {} };
+  await s.close();
+  assert.match(fs.readFileSync(file, 'utf8'), /"__proto__":\{"v":7/, '有寫進檔案');
+  const c = new FileStore(file).guild('g').counters;
+  assert.equal(Object.hasOwn(c, '__proto__'), true); assert.equal(c['__proto__'].v, 7); assert.equal(Object.getPrototypeOf(c), Object.prototype, '沒有變成原型');
+  assert.equal(Object.hasOwn(c, 'constructor'), true); assert.equal(c.constructor.v, 3); assert.equal(Object.hasOwn(c, 'toString'), false);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('/botstats：伺服器數拿滿一頁時顯示成「200+」', async () => {
+  const bot = await makeBot(); bot.guildCount = 200;
+  assert.doesNotMatch(JSON.stringify((await runCmd(bot, 'botstats')).last), /"200\+"/);
+  bot.guildCountCapped = true; assert.match(JSON.stringify((await runCmd(bot, 'botstats')).last), /"伺服器數","value":"200\+"/);
+});
+
+/* ---------- 設定改走 core/settings-schema.js 之後：三個管理指令的行為不變 ---------- */
+test('/settings、/welcome、/autoreact 改用共用驗證後行為不變；歡迎訊息只允許 @ 使用者', async () => {
+  const bot = await makeBot();
+  const s = () => bot.store.guild(GUILD).settings;
+  const cur = await runCmd(bot, 'settings', { sub: 'currency', options: { name: '金幣' }, admin: true });
+  assert.match(textOf(cur.last), /貨幣名稱改為「金幣」/); assert.equal(s().currency, '金幣');
+  const blank = await runCmd(bot, 'settings', { sub: 'currency', options: { name: '   ' }, admin: true });
+  assert.ok(blank.last.ephemeral); assert.equal(s().currency, '金幣', '空白名稱不收');
+  const bad = await runCmd(bot, 'settings', { sub: 'quizreward', options: { amount: '2000' }, admin: true });
+  assert.match(textOf(bad.last), /0～1000/); assert.equal(s().quizReward, 15);
+  await runCmd(bot, 'settings', { sub: 'quizreward', options: { amount: '30' }, admin: true }); assert.equal(s().quizReward, 30);
+  await runCmd(bot, 'settings', { sub: 'xp', options: { enabled: false }, admin: true }); assert.equal(s().xp, false);
+  const ai = await runCmd(bot, 'settings', { sub: 'ai', options: { enabled: false, style: 'calm', name: '  阿世  ', persona: '最愛珍奶' }, admin: true });
+  assert.match(textOf(ai.last), /已更新：AI 對話 關閉、風格「正經」、名字「阿世」、額外人設已更新/);
+  assert.deepEqual(s().ai, { enabled: false, style: 'calm', persona: '最愛珍奶', name: '阿世' });
+  await runCmd(bot, 'settings', { sub: 'ai', options: { persona: '清除', style: 'nope' }, admin: true });
+  assert.equal(s().ai.persona, ''); assert.equal(s().ai.style, 'calm', '不認得的風格忽略');
+  // 固定頻道：滿 25 個再加會被截掉
+  for (let i = 0; i < 26; i++) await runCmd(bot, 'settings', { sub: 'channel', options: { action: 'add', channel: { id: String(810000000000000000n + BigInt(i)) } }, admin: true });
+  assert.equal(s().channels.length, 25);
+  await runCmd(bot, 'settings', { sub: 'channel', options: { action: 'remove', channel: { id: '810000000000000000' } }, admin: true }); assert.equal(s().channels.length, 24);
+  await runCmd(bot, 'settings', { sub: 'channel', options: { action: 'clear' }, admin: true }); assert.deepEqual(s().channels, []);
+  // 自動反應
+  await runCmd(bot, 'autoreact', { sub: 'add', options: { keyword: 'HeLLo', emoji: '👋' }, admin: true });
+  assert.deepEqual(s().autoreact, { hello: '👋' });
+  for (let i = 0; i < 29; i++) await runCmd(bot, 'autoreact', { sub: 'add', options: { keyword: 'k' + i, emoji: 'x' }, admin: true });
+  const full = await runCmd(bot, 'autoreact', { sub: 'add', options: { keyword: 'more', emoji: 'x' }, admin: true });
+  assert.match(textOf(full.last), /最多 30 個/);
+  await runCmd(bot, 'autoreact', { sub: 'remove', options: { keyword: 'HELLO' }, admin: true }); assert.equal(s().autoreact.hello, undefined);
+  const list = await runCmd(bot, 'autoreact', { sub: 'list', admin: true }); assert.match(textOf(list.last), /k0 → x/);
+  // 歡迎訊息
+  await runCmd(bot, 'welcome', { sub: 'set', options: { channel: { id: CHANNEL }, text: '@everyone 歡迎 {user}' }, admin: true });
+  assert.equal(s().welcomeChannel, CHANNEL); assert.equal(s().welcomeText, '@everyone 歡迎 {user}');
+  await bot.emit('memberJoin', { guildId: GUILD, userId: USERS.bob.id, guildName: 'G' });
+  const sent = bot.sent[bot.sent.length - 1];
+  assert.equal(sent.channelId, CHANNEL); assert.deepEqual(sent.msg.allowed_mentions, { parse: ['users'] });
+  await runCmd(bot, 'welcome', { sub: 'test', admin: true });
+  assert.deepEqual(bot.sent[bot.sent.length - 1].msg.allowed_mentions, { parse: ['users'] }, '測試訊息也一樣');
+  const dflt = await runCmd(bot, 'welcome', { sub: 'set', options: { channel: { id: CHANNEL } }, admin: true });
+  assert.match(textOf(dflt.last), /歡迎 \{user\} 加入 \{server\}！/);
+  await runCmd(bot, 'welcome', { sub: 'off', admin: true }); assert.equal(s().welcomeChannel, ''); assert.equal(s().welcomeText, '');
   assert.deepEqual(bot.errors, []);
 });

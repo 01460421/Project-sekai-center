@@ -54,7 +54,8 @@ export function pgStoryMembers() {
       let map = null, err = '';
       const names = {};
       // 區域對話可能有兩個劇本（sid2）：每個都翻，對照表併在一起；有一個成功就算成功
-      const res = await Promise.all(rd.paths.map(p => fetch(this.GAMES_API + '/story/tr?v=lore2&path=' + encodeURIComponent(p))
+      // 加逾時（第一次翻最久約一分鐘，給 150 秒）：以前連線卡住時 busy 永遠不放，按鈕一直藏著、只能重新整理
+      const res = await Promise.all(rd.paths.map(p => this.fetchT(this.GAMES_API + '/story/tr?v=lore2&path=' + encodeURIComponent(p), {}, 150000)
         .then(r => r.json().catch(() => null).then(b => ({ st: r.status, b })), () => ({ st: 0, b: null }))));
       res.forEach(x => {
         if (x.b && x.b.ok && x.b.map) { map = Object.assign(map || {}, x.b.map); Object.assign(names, x.b.names || {}); }
@@ -77,7 +78,13 @@ export function pgStoryMembers() {
       out.stAreaChips2 = groups.filter(g => g.ty === 'spirit_world').map(mk); out.stHasArea2 = out.stAreaChips2.length > 0;
       const areaName = id => (d.areas.find(a => a[0] === id) || [])[1] || '';
       /* 角色 id 是 character2d 編號：26 以後是各團版虛擬歌手與路人，用 character2ds 對回本尊，路人用 mobCharacters 的名字 */
-      if (!this._c2d && !this._stC2dP) this._stC2dP = Promise.all([this.dbGet('character2ds').catch(() => []), this.dbGet('mobCharacters').catch(() => [])]).then(([c2, mb]) => { this._c2d = c2 || []; this._mobs = this._mobs || mb || []; this.setState({ stC2dAt: Date.now() }); });
+      // 抓失敗不把空陣列寫進 _c2d／_mobs：以前一次斷線就整個工作階段都是「#編號」，閱讀器與台詞搜尋（共用這兩份）也跟著認不出角色。
+      // 失敗記 _stC2dF（分享連結不再空等），30 秒後才准再試一次，不會每次重繪都重抓
+      if (!this._c2d && !this._stC2dP) this._stC2dP = Promise.all([this.dbGet('character2ds').catch(() => null), this.dbGet('mobCharacters').catch(() => null)]).then(([c2, mb]) => {
+        if (Array.isArray(c2)) this._c2d = c2; else { this._stC2dF = 1; setTimeout(() => { this._stC2dP = null; }, 30000); }
+        if (Array.isArray(mb) && !this._mobs) this._mobs = mb;
+        this.setState({ stC2dAt: Date.now() });
+      });
       const c2 = {}; (this._c2d || []).forEach(c => { c2[c.id] = c; }); const mobN = {}; (this._mobs || []).forEach(m => { mobN[m.id] = m.name; });
       const tcid = c => { const x = c2[c]; return x ? (x.characterType === 'game_character' ? x.characterId : 0) : (c <= 26 ? c : 0); };
       const tName = c => { const x = c2[c], g = tcid(c); return (g && this.charShort(g)) || (x && x.characterType !== 'game_character' && mobN[x.characterId]) || this.charShort(c) || ('#' + c); };
@@ -115,7 +122,7 @@ export function pgStoryMembers() {
         let txt = '';
         for (const u of [].concat.apply([], this.stPaths('talk', r).map(x => this.stUrls(x)))) {
           try {
-            const res = await fetch(u); if (!res.ok) continue;
+            const res = await this.fetchT(u, {}, 15000); if (!res.ok) continue;   // 逾時：素材站卡住時這一列不會永遠停在「…」、也不佔住 4 個名額
             const j = JSON.parse(await res.text()), T = j.TalkData || [];
             const sn = (j.Snippets || []).find(x => x.Action === 1), td = sn ? T[sn.ReferenceIndex] : T[0];
             if (td) txt = (td.WindowDisplayName ? td.WindowDisplayName + '：' : '') + String(td.Body || '').replace(/\s+/g, ' ').trim();
@@ -197,7 +204,7 @@ export function pgStoryMembers() {
         if (nm) row = { kind: 'self', sid: ep, abn: '', title: nm + ' 的個人劇情', sub: '個人劇情' };
       } else {
         row = (this._stNav || []).find(r => String(r.sid) === ep) || null;
-        if (!row && s.stTab === 'talk') wait = !this._c2d;
+        if (!row && s.stTab === 'talk') wait = !this._c2d && !this._stC2dF;
       }
       if (wait) return;
       this._stxRk = key;

@@ -20,7 +20,8 @@ function fonts() {
   if (![...document.styleSheets].some(s => /fonts\.css/.test(s.href || ''))) {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = asset('css/fonts.css'); document.head.appendChild(l);
   }
-  fontsP = Promise.all(['600 200px "JetBrains Mono"', '600 28px "JetBrains Mono"'].map(f => document.fonts.load(f, '0123456789#%').catch(() => {})))
+  // 字型檔連線卡住時 fonts.load 不會自己結束：以前預覽一直空白、下載與複製連結也沒反應。最多等 5 秒，到時用系統等寬字先畫
+  fontsP = Promise.race([Promise.all(['600 200px "JetBrains Mono"', '600 28px "JetBrains Mono"'].map(f => document.fonts.load(f, '0123456789#%').catch(() => {}))), new Promise(r => setTimeout(r, 5000))])
     .then(() => new Promise(r => setTimeout(r, 50)));
   return fontsP;
 }
@@ -121,7 +122,7 @@ export async function openShareResult(spec) {
   document.body.appendChild(bg);
   const $ = q => bg.querySelector(q), im = $('img');
   let blob = null;
-  const close = () => { bg.remove(); document.removeEventListener('keydown', key); try { prev && prev.focus(); } catch (e) {} };
+  const close = () => { bg.remove(); document.removeEventListener('keydown', key); if (/^blob:/.test(im.src)) URL.revokeObjectURL(im.src); try { prev && prev.focus(); } catch (e) {} };   // 預覽圖的 blob 網址關掉時要還，不然每開一次分享就留一張 PNG 在記憶體
   const key = e => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', key);
   bg.addEventListener('click', e => { if (e.target === bg) close(); });

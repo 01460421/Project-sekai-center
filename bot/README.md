@@ -53,6 +53,8 @@ repo 已經有 `CLOUDFLARE_API_TOKEN`／`CLOUDFLARE_ACCOUNT_ID`（`worker/` 就�
 
 **不想把 token 放進 GitHub？** 合併後 Worker 已部署，開 `https://pjsk-bot.<你的子網域>.workers.dev/setup`，貼上 Bot token 按一下：Worker 會向 Discord 驗明正身、把設定存進自己的儲存空間、設好 Interactions Endpoint、註冊 100 個指令，並給你邀請連結。這條路完全不需要 Cloudflare 金鑰，換 token 時重貼一次即可（只接受同一個應用程式的 token）。命令列版：`curl -X POST https://…/bootstrap -H 'content-type: application/json' -d '{"token":"<Bot token>"}'`。
 
+**建議先設 `BOOTSTRAP_SECRET`。** 還沒綁定的 Worker 會接受第一個送來的有效 Bot token，剛部署、還沒設定的那段時間，知道網址的人可以搶先綁上自己的應用程式。先 `wrangler secret put BOOTSTRAP_SECRET`（自訂一串長亂數）之後，`/bootstrap` 一律要帶這把密鑰：網頁版改開 `https://…/setup#<密鑰>`（密鑰放在 `#` 後面，只留在瀏覽器，不會送進伺服器的存取紀錄），命令列版加上 `-H 'authorization: Bearer <密鑰>'`。沒帶或帶錯會回 401，Worker 不會去問 Discord、也不會綁定。沒設這個變數時行為與以前相同。
+
 手動做也行（在 `bot/`，第一次會開瀏覽器登入 Cloudflare）：
 ```bash
 npm install
@@ -64,6 +66,27 @@ DISCORD_TOKEN=… WORKER_URL=https://pjsk-bot.xxx.workers.dev node scripts/setup
 本機驗證（不需要任何帳號，會啟動真的 workerd 執行環境，模擬 Discord 簽過名的互動打進來）：`node scripts/probe-workers.mjs`。
 
 Workers 版的內部設計：單例 Durable Object 收所有互動、狀態放它的 SQLite storage（每個玩家、每個伺服器各一個鍵，只寫回這次碰到的鍵），所有互動排隊處理所以經濟系統沒有競態；進行中的遊戲／測驗與指令冷卻也一起落地（Durable Object 閒置 10 秒就會休眠、記憶體清空，所以不能只放記憶體），玩家在兩次按鈕之間停多久都沒關係；功能跑超過 2.2 秒（例如 AI 解讀）會先回「延遲」再用 REST 補上結果；每分鐘的 Cron 打 `/tick` 處理提醒、倒數、抽獎。
+
+### 網站「機器人管理」（Workers 版）
+
+網站的 `/me/account/botadm` 頁面可以直接管理這個機器人，不必進 Discord 打指令：
+
+- **站台管理員**（網站上已核准的 `is_admin` 帳號）：看機器人所在的所有伺服器（含已離開但還留有資料的）、改任何伺服器的設定、改機器人的在線狀態與狀態文字、讓機器人離開、清除資料（7 天內可復原）、封鎖／解除封鎖伺服器。
+- **伺服器管理員**（在 Discord 是伺服器擁有者，或有「管理伺服器」權限）：只看得到自己管理、而且機器人在裡面的伺服器，可以改設定；擁有者或有「管理員」權限的人還可以讓機器人離開、清除自己伺服器的資料（看下面的 `ADMIN_GUILD_DESTRUCTIVE`）。封鎖只有站台管理員能做。
+
+網站送來的是 `POST /admin/<op>`，用共用密鑰做 HMAC 簽章（含時間戳與一次性亂數，擋重放），機器人驗完簽章後**自己再向 Discord 確認一次權限**，不採信網站的判斷。設定與操作紀錄（誰、什麼時候、改了什麼）存在網站那邊。
+
+| 設定 | 位置 | 說明 |
+|---|---|---|
+| `BOT_ADMIN_SECRET` | 機密（`wrangler secret put BOT_ADMIN_SECRET`），**兩個 Worker 要設同一串** | 至少 32 字的隨機字串（例如 `openssl rand -hex 32`）。沒設或太短時 `/admin/*` 一律回 503，網頁管理等於關閉 |
+| `ADMIN_GUILD_DESTRUCTIVE` | `wrangler.toml` 的 `[vars]` | 伺服器管理員（擁有者或「管理員」權限）可以做的事：`leave+clear`（預設，可離開、可清除／復原）、`leave`（只能離開）、`none`（都不行）。打錯字當成 `none` |
+| `BOT_OWNER_UIDS` | `wrangler.toml` 的 `[vars]` | 選用。網站帳號 id（逗號分隔）。有設時只有這些帳號算站台管理員；任何站台管理員都能把別人升成管理員，所以設定好之後建議填上 |
+
+- 封鎖的伺服器：互動一律只回一句「本機器人已停止為這個伺服器提供服務。」、不跑任何功能，背景每 10 分鐘最多試一次離開；每 30 分鐘的伺服器盤點（翻頁列出所有伺服器，也是 `/botstats` 的伺服器數）也會把機器人請出去。
+- 清除的資料放在 Durable Object 的 `t:` 鍵（回收區），7 天後由 cron 丟掉；回收區不會在 Worker 啟動時讀進記憶體。
+- 網站設定的在線狀態存在 Worker 自己的儲存空間，重新部署或休眠醒來都會沿用，優先於 `PRESENCE_TEXT`／`PRESENCE_TYPE`。
+- **緊急開關**：`wrangler secret delete BOT_ADMIN_SECRET`，網頁管理立刻停用（`/admin/*` 回 503），機器人本身照常運作。
+- 容器版沒有對外的 HTTP 介面，不能從網站管理；它會照封鎖名單與存下來的狀態行事（需要共用同一份資料時）。
 
 ### 🐳 部署成容器（完整功能）
 
@@ -148,6 +171,10 @@ WantedBy=multi-user.target
 | `APP_ID` | 註冊指令時 | Application ID |
 | `DISCORD_PUBLIC_KEY` | Workers 版 | 驗證 Discord 請求簽章 |
 | `REGISTER_SECRET` | Workers 版（選用） | `POST /register` 的密鑰 |
+| `BOOTSTRAP_SECRET` | Workers 版（選用，建議設） | 設了之後 `POST /bootstrap` 要帶 `Authorization: Bearer <密鑰>`，網頁版開 `/setup#<密鑰>`；沒設時，還沒綁定的 Worker 誰先送有效 token 就綁誰 |
+| `BOT_ADMIN_SECRET` | Workers 版（選用） | 網站「機器人管理」的簽章密鑰，至少 32 字，網站 Worker 要設同一串；沒設＝網頁管理關閉 |
+| `ADMIN_GUILD_DESTRUCTIVE` | Workers 版（選用） | `leave+clear`（預設）／`leave`／`none`：伺服器管理員能不能從網站讓機器人離開、清除資料 |
+| `BOT_OWNER_UIDS` | Workers 版（選用） | 只讓這些網站帳號 id 當站台管理員（逗號分隔）；沒設＝所有已核准的網站管理員 |
 | `GUILD_ID` | 否 | 設了就只註冊到這個伺服器（開發用） |
 | `STATE_FILE` | 否 | 容器版狀態檔路徑，預設 `bot/state/state.json`（Docker 映像預設 `/data/state.json`） |
 | `ANTHROPIC_API_KEY` | 否 | 啟用 AI：`/chat` 對話、@機器人 回話（容器版）、占卜／測驗解讀 |

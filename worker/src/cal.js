@@ -22,9 +22,9 @@ export function buildIcs(events, gachas, now, supports, extra) {
     L.push('END:VEVENT');
   };
   (events || []).filter(e => e && e.startAt && e.aggregateAt && e.aggregateAt > since && e.startAt < until)
-    .forEach(e => add('event-' + e.id, '活動：' + e.name, e.startAt, e.aggregateAt, '第 ' + e.id + ' 期' + (e.eventType ? ' · ' + e.eventType : ''), SITE + '?page=event'));
+    .forEach(e => add('event-' + e.id, '活動：' + (e.name || ''), e.startAt, e.aggregateAt, '第 ' + e.id + ' 期' + (e.eventType ? ' · ' + e.eventType : ''), SITE + '?page=event'));
   (gachas || []).filter(g => g && g.startAt && g.endAt && g.endAt > since && g.startAt < until)
-    .forEach(g => add('gacha-' + g.id, '卡池：' + g.name, g.startAt, g.endAt, g.gachaType || '', SITE + '?page=gacha'));
+    .forEach(g => add('gacha-' + g.id, '卡池：' + (g.name || ''), g.startAt, g.endAt, g.gachaType || '', SITE + '?page=gacha'));
   (supports || []).filter(x => x && x.startAt && x.aggregateAt && x.aggregateAt > since && x.startAt < until)
     // Haruki 的 6.4 master 把應援活動重新編號（id 5、6、101…），id 不再等於「第幾回」，標題改成不帶回數；uid 加 hk 前綴避免跟舊編號撞
     .forEach(x => add('sup-hk-' + x.id, x.eventType === 'v2' ? '應援活動（棋盤版）' : '應援活動', x.startAt, x.aggregateAt, '結算後領獎到 ' + new Date(x.closeAt || x.aggregateAt).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' }), SITE + '?page=calc&ctab=support'));
@@ -46,7 +46,8 @@ export function buildIcs(events, gachas, now, supports, extra) {
 }
 
 async function getFrom(base, name) {
-  const r = await fetch(base + '/' + name, { cf: { cacheTtl: 3600, cacheEverything: true } });
+  // 逾時：GitHub raw 卡住不回時，行事曆、每日桌布與 Haruki 排名備援（逐局追蹤器也用）會一起乾等
+  const r = await fetch(base + '/' + name, { cf: { cacheTtl: 3600, cacheEverything: true }, signal: AbortSignal.timeout(10000) });
   if (!r.ok) throw new Error(name + ' HTTP ' + r.status);
   return r.json();
 }

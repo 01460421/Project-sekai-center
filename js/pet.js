@@ -21,7 +21,7 @@ const LIBS = [
 ];
 const MODEL_ORIGIN = 'https://storage.pjsk.moe', BUCKET = { tw: 'sekai-tw-assets', jp: 'sekai-jp-assets' };
 /* 動作解碼（CRC32、AnimationClip、曲線求值、動作檔網址與快取）跟 Live2D 檢視器共用 js/l2dclip.js */
-import { BEST, SLUG, crc32, motionBase, evalCurve, clipOf, clearClips } from '/js/l2dclip.js?v=e34f86dec5';
+import { BEST, SLUG, crc32, motionBase, evalCurve, clipOf, clearClips } from '/js/l2dclip.js?v=688ca3a3c6';
 const NAME = ['', '星乃一歌', '天馬咲希', '望月穗波', '日野森志步', '花里實乃理', '桐谷遙', '桃井愛莉', '日野森雫', '小豆澤心羽', '白石杏', '東雲彰人', '青柳冬彌',
   '天馬司', '鳳笑夢', '草薙寧寧', '神代類', '宵崎奏', '朝比奈真冬', '東雲繪名', '曉山瑞希', '初音未來', '鏡音鈴', '鏡音連', '巡音流歌', 'MEIKO', 'KAITO'];
 // 生日（虛擬歌手是紀念日），月日；跟 tools/build-pet-lines.py 的 BDAY 同一份
@@ -193,7 +193,8 @@ async function pickModel() {
 async function loadModel() {
   const { srv, e } = await pickModel();
   const dir = MODEL_ORIGIN + '/' + BUCKET[srv] + '/live2d/model/' + e[0] + '/';
-  const json = await fetch(dir + e[1]).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  // 加逾時：素材站連線卡住時以前既不出現模型也不報錯，桌寵一直停在 Q 版圖
+  const json = await (A && A.fetchT ? A.fetchT(dir + e[1], {}, 15000) : fetch(dir + e[1])).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
   json.url = dir + e[1];
   const { Live2DModel } = window.PIXI.live2d, opt = { autoInteract: false, autoUpdate: false };
   const withTex = t => Live2DModel.from(Object.assign({}, json, { FileReferences: Object.assign({}, json.FileReferences, { Textures: t }) }), opt);
@@ -267,7 +268,7 @@ let told = false;
 function why(e) {
   if (told) return; told = true;
   const m = String((e && e.message) || '');
-  import(new URL('/js/errmsg.js?v=6b9dfee5d6', location.origin).href).then(em => {
+  import(new URL('/js/errmsg.js?v=b1623a0061', location.origin).href).then(em => {
     if (m === 'webgl') return em.notice({ title: tr('這台裝置不支援 Live2D 桌寵'), hint: tr('桌寵要用 WebGL（瀏覽器的 3D 繪圖）；這個瀏覽器沒有開啟，可以換個瀏覽器，或在瀏覽器設定打開硬體加速。') });
     if (/^load |^live2d$/.test(m)) return em.show(/^load /.test(m) ? 'Failed to fetch' : e, { what: 'Live2D 元件', src: 'Live2D 元件的伺服器（cubism.live2d.com、cdnjs、jsdelivr）' });
     em.show(e, { what: '桌寵模型', src: '素材站', hint: '模型來自外部素材站，可能暫時連不上；之後重新打開「快速開關」的 Live2D 桌寵再試。' });

@@ -10,12 +10,14 @@ export function pgChartsimMembers() {
     pgChartsimVals() {
       return { csRef: this._csRefFn || (this._csRefFn = el => this._csMount(el)) };
     },
-    /* 日服／台服 musics.json：fillerSec 與日文曲名（搜尋用）。兩邊都抓，日服優先（音檔走日服桶） */
+    /* 日服／台服 musics.json：fillerSec 與日文曲名（搜尋用）。兩邊都抓，日服優先（音檔走日服桶）。
+       兩邊的失敗都會變成空清單（不會 reject），所以「抓失敗」要自己看日服清單是不是空的。 */
     _csMusics() {
       if (this._csMuP) return this._csMuP;
       const j = u => fetch(u).then(r => r.ok ? r.json() : []).catch(() => []);
       this._csMuP = Promise.all([j(JDB + '/musics.json'), this.tdbJson('musics.json').catch(() => [])]).then(([jp, tw]) => {
         const m = {}; (tw || []).forEach(x => { m[x.id] = { f: x.fillerSec, t: '' }; }); (jp || []).forEach(x => { m[x.id] = { f: x.fillerSec != null ? x.fillerSec : (m[x.id] || {}).f, t: x.title || '' }; });
+        if (!(jp && jp.length)) this._csMuP = null;   // 日服那份沒抓到（斷線、被擋）就不記住這次的結果：這次先用台服的，下次載歌再抓一次，免得整個工作階段 fillerSec 都是 0、譜面跟音樂對不上
         this._csMu = m; return m;
       }).catch(() => { this._csMuP = null; return {}; });
       return this._csMuP;
@@ -27,7 +29,7 @@ export function pgChartsimMembers() {
       this._csEl = el;
       el.textContent = '模擬器載入中…';
       this.loadSongs(); this._csMusics();
-      import(new URL('/js/chartsim.min.js?v=e756b18f3b', location.origin).href).then(m => {
+      import(new URL('/js/chartsim.min.js?v=f0a2f8acab', location.origin).href).then(m => {
         if (this._csEl !== el || !el.isConnected) return;
         el.textContent = '';
         this._cs = m.mountChartSim(el, {

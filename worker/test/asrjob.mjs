@@ -80,5 +80,12 @@ ok(!(await asrJobReport(env, f)).paused, '繼續');
   ok(!sq.prepare("SELECT 1 FROM lyrics_asr WHERE abn = 'yt5:MVzzzzzzzzz'").get(), '抄舊結果整批只做一次'); }
 const log = sq.prepare("SELECT COUNT(*) AS n FROM lyrics_ai_log WHERE ip = 'cron'").get();
 ok(log.n >= 4, '每次叫 AI 都記在 AI 歌詞紀錄（來源標 cron）', log);
+/* 清單過期（> 1 小時）要重抓時網站剛好抓不到：先照舊清單做，不要整輪丟錯；完全沒有清單時才報錯 */
+{ const real = Date.now, fresh = await asrTargets(env, f); let got = null, msg = '';
+  Date.now = () => real() + 2 * 3600e3;
+  try { got = await asrTargets(env, async () => new Response('', { status: 503 })); } catch (e) {}
+  Date.now = real; _resetAsrJob();
+  try { await asrTargets(env, async () => new Response('', { status: 503 })); } catch (e) { msg = e.message; }
+  ok(got === fresh && msg === 'site_503', '清單重抓失敗時沿用舊清單；沒有舊清單才報錯', { n: got && got.length, msg }); }
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);

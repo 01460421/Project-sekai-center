@@ -262,6 +262,8 @@ html.kr-picking .m-dock,html.kr-picking .dock,html.kr-picking .hp-fab{display:no
 const pad = n => String(n).padStart(2, '0');
 const fmt = s => (s && isFinite(s)) ? Math.floor(s / 60) + ':' + pad(Math.floor(s % 60)) : '0:00';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+/* fetch 的逾時：以前這裡的請求都沒有期限，連線卡住就一直停在「…中」（修正面板的按鈕也跟著永遠不能按）。秒數要比 Worker 那邊一趟最久的時間長（抓音檔 30 秒＋Gemini 150 秒＋翻譯 110 秒），不然慢的時候會把快做完的請求砍掉 */
+const tmo = ms => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : {});
 /* 跟 worker/src/lyrics.js 的 lyricLines 同一套切行規則：翻譯用「原文那一行」對回來 */
 export function parseLyrics(rec) {
   const out = [];
@@ -493,7 +495,7 @@ export function mountKaraoke(root, ctx) {
   /* 搜尋也比對中文譯名、英文名、暱稱與羅馬拼音（js/songsearch.js，第一次打字才載；別名資料載好再重畫一次）。模組還沒到就照舊只比曲名與作曲者 */
   let SS = null, ssP = null;
   const ssLoad = () => {
-    if (!ssP) ssP = import(new URL('/js/songsearch.js?v=88fe3f1118', location.origin).href).then(m => { SS = m; if (!closed && query.trim()) renderList(); }).catch(() => { ssP = null; });
+    if (!ssP) ssP = import(new URL('/js/songsearch.js?v=e8eb588a87', location.origin).href).then(m => { SS = m; if (!closed && query.trim()) renderList(); }).catch(() => { ssP = null; });
     return ssP;
   };
   const lvOf = (s, d) => (s.lv && s.lv[d]) || 0;
@@ -795,11 +797,12 @@ export function mountKaraoke(root, ctx) {
      時間借 AI 的；對不上的句子保留 AI 的。使用者修正過（自己的修正或公開的修正）就不改字，只貼分部／拼音／英譯。 */
   let spIdx = null, spMod = null, spIdxV = null;
   const spCache = new Map();
-  const spIndex = () => spIdx || (spIdx = import(ctx.scData('sp-index.js')).then(m => { spIdxV = m.SP || {}; return m; }).catch(() => ({})));
+  const spIndex = () => spIdx || (spIdx = import(ctx.scData('sp-index.js')).then(m => { spIdxV = m.SP || {}; return m; }).catch(() => { spIdx = null; return {}; }));   // 沒載到不要記住失敗的結果，下一首再試
   const spLoad = async id => {
     const ix = await spIndex(), h = ix.SP && ix.SP[id];
     if (!h) return null;
-    if (!spCache.has(id)) spCache.set(id, fetch('./data/sp-lyrics/' + id + '.json?v=' + h).then(r => (r.ok ? r.json() : null)).catch(() => null));
+    if (!spCache.has(id)) spCache.set(id, fetch('./data/sp-lyrics/' + id + '.json?v=' + h, tmo(15000)).then(r => (r.ok ? r.json() : null)).catch(() => null)
+      .then(v => { if (!v) spCache.delete(id); return v; }));   // 以前失敗的 null 會一直留在快取裡，這首到離開練歌房都拿不到 Sekaipedia 歌詞
     return spCache.get(id);
   };
   async function spSync() {
@@ -840,7 +843,7 @@ export function mountKaraoke(root, ctx) {
       sp: lyr.sp ? lyr.lines.map(l => (l.p ? l.p.filter(x => chars.includes(x)) : null)) : null,
       noPeek: !lyr.sp && !!(lyr.asr && cur && spIdxV && spIdxV[cur.id]) };   // 這首有 Sekaipedia 資料：等它對好就有分部，不必先去問 AI 分部的快取   // Sekaipedia 的分部（團名展開的成員跟這個版本的歌手取交集）
     if (parts) { parts.set(c); parts.decorate(); return; }
-    (partsP || (partsP = import(new URL('/js/krparts.js?v=a16cac3024', location.origin).href))).then(m => {
+    (partsP || (partsP = import(new URL('/js/krparts.js?v=2530006c0f', location.origin).href))).then(m => {
       if (closed) return;
       if (!parts) parts = m.createParts({ host: $('.kr-parts'), box: $('.kr-lyrics'), tr, api: ctx.api, names: ctx.names, onChange: () => setSub() });
       partsSync();
@@ -955,13 +958,13 @@ export function mountKaraoke(root, ctx) {
     renderLyrics(tr('正在找歌詞…'));
     let res = [];
     try {
-      const r = await fetch('https://lrclib.net/api/search?track_name=' + encodeURIComponent(s.title));
+      const r = await fetch('https://lrclib.net/api/search?track_name=' + encodeURIComponent(s.title), tmo(10000));   // LRCLIB 卡住時不要一直「正在找歌詞…」，10 秒沒回就直接走 AI 辨識
       res = r.ok ? await r.json() : [];
     } catch (e) { res = null; }
     if (tok !== findLyrics.tok || closed) return;
     const asrOpt = `<option value="asr">${esc(tr('AI 即時辨識'))} (Beta)</option>`;
     if (res === null) { $('.kr-lyr').innerHTML = asrOpt; $('.kr-lyr').value = 'asr'; useAsr(); return; }   // LRCLIB 連不上：直接 AI 辨識
-    cands = (res || []).filter(c => c && (c.syncedLyrics || c.plainLyrics) && !c.instrumental)
+    cands = (Array.isArray(res) ? res : []).filter(c => c && (c.syncedLyrics || c.plainLyrics) && !c.instrumental)
       .map(c => Object.assign(c, { _sc: scoreCand(c, s, v) })).sort((a, b) => b._sc - a._sc).slice(0, 12);
     $('.kr-lyr').innerHTML = cands.length
       ? cands.map((c, i) => `<option value="${i}">${esc((c.artistName || '?').slice(0, 30))} · ${c.syncedLyrics ? esc(tr('有時間軸')) : esc(tr('純文字'))} · ${fmt(c.duration)}</option>`).join('')
@@ -990,10 +993,10 @@ export function mountKaraoke(root, ctx) {
     const tok = ++alignTok, base = lyr.aligned ? fullLyr : lyr;
     status(tr('自動對齊中：AI 正在聽遊戲版…（第一次約 30～60 秒，之後大家共用）'));
     try {
-      const r = await fetch(ctx.api + '/lyrics/align?id=' + c.id + '&abn=' + encodeURIComponent(abn));
-      const d = await r.json().catch(() => ({}));
+      const r = await fetch(ctx.api + '/lyrics/align?id=' + c.id + '&abn=' + encodeURIComponent(abn), tmo(210000));
+      const d = (await r.json().catch(() => null)) || {};
       if (tok !== alignTok || closed || trId !== c.id || P !== G || !pref.aa) return;
-      if (r.ok && d.lines && d.lines.length) {
+      if (r.ok && Array.isArray(d.lines) && d.lines.length) {
         fullLyr = base; lyr = { synced: true, lines: d.lines.map(x => ({ t: +x.t, text: String(x.text) })), aligned: key };
         active = -1; loadOff(); renderLyrics(); status(tr('已自動對齊到遊戲版'));
         setTimeout(() => { if (tok === alignTok && !closed && $('.kr-status').textContent === tr('已自動對齊到遊戲版')) status(''); }, 4000);
@@ -1022,9 +1025,9 @@ export function mountKaraoke(root, ctx) {
     if (!src || !ctx.api) { renderLyrics(tr('LRCLIB 還沒有這首歌的歌詞。')); return; }
     renderLyrics(tr(again ? 'AI 辨識重試中…' : 'AI 正在聽歌辨識歌詞…（第一次約 1～3 分鐘，之後大家共用）'));
     let d = {}, r = null;
-    try { r = await fetch(ctx.api + '/lyrics/asr?v=5&' + src.q + (bust ? '&b=' + Date.now() : '')); d = await r.json().catch(() => ({})); } catch (e) { r = null; }
+    try { r = await fetch(ctx.api + '/lyrics/asr?v=5&' + src.q + (bust ? '&b=' + Date.now() : ''), tmo(300000)); d = (await r.json().catch(() => null)) || {}; } catch (e) { r = null; }
     if (tok !== asrTok || closed) return;
-    if (r && r.ok && d.lines && d.lines.length) {
+    if (r && r.ok && Array.isArray(d.lines) && d.lines.length) {
       const ls = d.lines.map(x => Object.assign({ t: +x.t, text: String(x.text) }, x.e ? { e: +x.e } : {}, Array.isArray(x.w) && x.w.length ? { w: x.w.map(p => [+p[0], String(p[1])]) } : {}));
       lyr = { synced: true, lines: ls, asr: src.key, fixBy: d.fixBy || '', precise: ls.filter(x => x.w).length >= ls.length * 0.6 }; trMap = d.map || null; active = -1; loadOff();
       pubLyr = { lines: ls, map: d.map || null, by: d.fixBy || '' };
@@ -1035,11 +1038,13 @@ export function mountKaraoke(root, ctx) {
     }
     // 網路中斷或 AI 暫時失敗（不是額度、沒開放）：自動再試一次
     if (!again && (!r || d.error === 'ai' || (r.status >= 500 && d.error !== 'no_ai'))) { setTimeout(() => { if (tok === asrTok && !closed) useAsr(fb, true); }, 3000); return; }
-    asrFail(fb, d.error === 'cap_day' || d.error === 'cap_ip' ? tr('今天的 AI 辨識額度用完了，明天再來') : d.error === 'no_ai' ? tr('AI 辨識目前沒有開放') : !r && offline() ? tr('網路好像斷了，AI 歌詞載不到：連上網路後再選一次「AI 即時辨識」') : tr('AI 辨識沒成功，等一下再選一次「AI 即時辨識」'));
+    const cap = d.error === 'cap_day' || d.error === 'cap_ip';
+    asrFail(fb, cap ? tr('今天的 AI 辨識額度用完了，明天再來') : d.error === 'no_ai' ? tr('AI 辨識目前沒有開放') : !r && offline() ? tr('網路好像斷了，AI 歌詞載不到：連上網路後再選一次「AI 即時辨識」') : tr('AI 辨識沒成功，等一下再選一次「AI 即時辨識」'), cap);
   };
   // 預設走 AI 歌詞卻失敗：有 LRCLIB 歌詞就自動換過去（會再自動對齊到遊戲版）
-  const asrFail = (fb, msg) => {
-    if (fb && cands.length) { $('.kr-lyr').value = '0'; useLyrics(0); status(tr('AI 歌詞暫時不能用，先顯示 LRCLIB 的歌詞')); return; }
+  const asrFail = (fb, msg, cap) => {
+    // 額度用完（429 cap_day／cap_ip）要照實說，不要講成「暫時不能用」讓人一直重試
+    if (fb && cands.length) { $('.kr-lyr').value = '0'; useLyrics(0); status(cap ? msg : tr('AI 歌詞暫時不能用，先顯示 LRCLIB 的歌詞')); return; }
     renderLyrics(msg);
   };
   /* ---- 手動修正歌詞（＋自動對齊）：只用在 AI 歌詞（lyrics_asr）。
@@ -1059,8 +1064,8 @@ export function mountKaraoke(root, ctx) {
       localStorage.setItem(FIXK, JSON.stringify(all));
     } catch (e) {}
   };
-  const fixApi = (path, body) => fetch(ctx.api + path, body ? { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { credentials: 'include' })
-    .then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(d.error || ('HTTP ' + r.status)), { code: d.error, status: r.status }); return d; });
+  const fixApi = (path, body) => fetch(ctx.api + path, Object.assign(body ? { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { credentials: 'include' }, tmo(body && body.lines ? (body.align ? 300000 : 130000) : 30000)))
+    .then(async r => { const d = (await r.json().catch(() => null)) || {}; if (!r.ok) throw Object.assign(new Error(d.error || ('HTTP ' + r.status)), { code: d.error, status: r.status }); return d; });
   const showFixed = (lines, map, key, msg) => {
     const ls = lines.map(x => Object.assign({ t: +x.t, text: String(x.text) }, x.e ? { e: +x.e } : {}, Array.isArray(x.w) && x.w.length ? { w: x.w } : {}));
     lyr = { synced: true, lines: ls, asr: key, fixed: true, precise: ls.filter(x => x.w).length >= ls.length * 0.6 };
@@ -1173,8 +1178,8 @@ export function mountKaraoke(root, ctx) {
     const id = trId;
     status(tr('翻譯與拼音準備中…（第一次約 20～40 秒）'));
     try {
-      const r = await fetch(ctx.api + '/lyrics/tr?id=' + id);
-      const d = await r.json().catch(() => ({}));
+      const r = await fetch(ctx.api + '/lyrics/tr?id=' + id, tmo(130000));
+      const d = (await r.json().catch(() => null)) || {};
       if (id !== trId || closed) return;
       if (r.ok && d.map) { trMap = d.map; status(''); renderLyrics(); return; }
       status(d.error === 'cap_day' || d.error === 'cap_ip' ? tr('今天的翻譯額度用完了，明天再來；原文照常顯示') : tr('翻譯暫時失敗，原文照常顯示'));
@@ -1553,10 +1558,10 @@ export function mountKaraoke(root, ctx) {
     SONGS = (si.SONGS || []).slice().sort((a, b) => (b.published || 0) - (a.published || 0));
     VOC = ki.VOC || {}; MVO = new Set(ki.MV_O || []); MVS = new Set(ki.MV_S || []); YTD = yi.YT || {};
     // 完整版伴奏：VocaDB 沒登的，Worker 用 YouTube Data API 搜到的補進來（去人聲時完整版直接換播伴奏影片）
-    if (ctx.api) fetch(ctx.api + '/lyrics/yt-inst').then(r => r.json()).then(d => {
+    if (ctx.api) fetch(ctx.api + '/lyrics/yt-inst', tmo(15000)).then(r => (r.ok ? r.json() : null)).then(d => {
       Object.entries((d && d.map) || {}).forEach(([id, v]) => { if (YTD[id] && !YTD[id].i && Array.isArray(v) && v[0]) YTD[id].i = [String(v[0]), +v[1] || 0]; });
     }).catch(() => {});
-    if (ctx.api) fetch(ctx.api + '/lyrics/asr-list').then(r => r.json()).then(d => {
+    if (ctx.api) fetch(ctx.api + '/lyrics/asr-list', tmo(15000)).then(r => (r.ok ? r.json() : null)).then(d => {
       if (closed) return;
       const byAbn = {}; for (const id in VOC) (VOC[id] || []).forEach(v => { byAbn[v[0]] = +id; });
       SONGS.forEach(x => { [x.abnS, x.abnV].forEach(a => { if (a && !byAbn[a]) byAbn[a] = x.id; }); });   // 沒有演唱版本清單的歌：用歌曲索引的音檔名

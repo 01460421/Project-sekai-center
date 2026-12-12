@@ -19,16 +19,27 @@ export function carMembers() {
       if (gid) q.set('gid', String(gid));
       q.set('car', String(o.car || this.carNo()));
     }
+    if (this.state.carAs) q.set('as', this.state.carAs);   // 站長從機器人管理頁以管理員身分開某個伺服器（網址 carAs）：轉成 as=<gid>，只有站長且後端開了 CAIBOT_OWNER 才算數，其他人會被後端忽略
     const qs = q.toString();
     const init = { method: o.body ? 'POST' : 'GET', credentials: 'include', headers: {} };
     if (o.body) {
       init.headers['Content-Type'] = 'application/json';
       init.body = JSON.stringify(o.gid === false ? o.body : Object.assign({}, o.body, { gid: q.get('gid'), car: +q.get('car') }));
     }
-    let r;
-    try { r = await fetch(this.GAMES_API + '/car/api' + path + (qs ? '?' + qs : ''), init); }
-    catch (e) { throw Object.assign(new Error('連不上伺服器，請檢查網路後再試'), { code: 'network', status: 0 }); }
-    let d = null; try { d = await r.json(); } catch (e) {}
+    /* 以前沒有逾時：連線卡住不回時，寫入會一直佔著 carActBusy（按鈕全停在「處理中…」）、分頁停在骨架。
+       Worker 等機器人最多 20 秒，這裡預設 30 秒；內容也在逾時內讀完（讀到一半斷線以前會被當成空物件＝成功） */
+    let r, txt = '';
+    try { r = await this.fetchT(this.GAMES_API + '/car/api' + path + (qs ? '?' + qs : ''), init, +o.timeout || 30000); txt = await r.text(); }
+    catch (e) {
+      const to = !!e && (e.name === 'TimeoutError' || e.name === 'AbortError');
+      throw Object.assign(new Error(to ? '伺服器太久沒有回應，請稍後再試' : '連不上伺服器，請檢查網路後再試'), { code: to ? 'timeout' : 'network', status: 0 });
+    }
+    /* 16 位以上的數字（Discord／玩家 ID）先包成字串再解析：JSON.parse 會丟精度（跟 app.js 其他 API 同一招）。
+       沒有這種數字就不跑取代：很長的字串（底圖預覽的 base64）會讓這條正則堆疊溢位，好好的回應被當成格式錯誤 */
+    let d = null, bad = false, js = txt;
+    if (/:\s*\d{16}/.test(txt)) try { js = txt.replace(/("(?:[^"\\]|\\.)*")\s*:\s*(\d{16,})(?=\s*[,}\]])/g, '$1:"$2"'); } catch (e) {}
+    try { if (txt.trim()) d = JSON.parse(js); } catch (e) { bad = true; }
+    if (r.ok && bad) throw Object.assign(new Error('伺服器回應格式不正確，請稍後再試'), { status: r.status, code: 'bad_response' });
     if (!r.ok) {
       const code = (d && d.error) || ('HTTP ' + r.status);
       let msg = String(code);
@@ -130,6 +141,8 @@ export function carMembers() {
 
   carDayOf(st, want) {
     const days = (st && st.days) || [];
+    // 網址記住的日期過期了（昨天分享的連結）就回今天，不然會落到昨天的跨日清單；這次進頁自己點過日期（_carDateSel）才照點的
+    if (want && st && want < st.today && !this._carDateSel) want = '';
     return days.find(d => d.date === want && !d.xday) || days.find(d => d.date === want)
       || days.find(d => !d.xday && st && d.date === st.today) || days.find(d => !d.xday) || days[0] || null;
   },
@@ -153,7 +166,12 @@ export function carMembers() {
       if (g) this.carGuideAuto();   // 第一次進車隊頁：跳設定引導（看 sekai-car-guide-hide；同一分頁只跳一次）
     } catch (e) {
       const need = e.code === 'need_identity' ? 'identity' : e.code === 'need_login' ? 'login' : '';
-      this.setState({ carMe: null, carNeed: need, carErr: need ? '' : e.message, carErrBot: !need && !!(e && e.botSide) });
+      /* 已經載入過、這次只是網路／機器人暫時不通（按「重新整理」剛好斷線）：留著畫面上的班表，只在上面顯示錯誤與重試；以前整頁會被清空 */
+      const keep = !need && !!this.state.carMe && (!e.status || e.status >= 500);
+      this.setState(Object.assign({ carNeed: need, carErr: need ? '' : e.message, carErrBot: !need && !!(e && e.botSide) }, keep ? {} : { carMe: null }));
+      /* 重新進頁剛好斷線時，統計分頁的 10 秒輪詢沒有人重開：離開車隊頁時 carStTick 會自己停掉計時器，平常靠上面的 carLoadSec → carSec_stats 重開，
+         這次沒走到。舊資料既然留在畫面上，就照 carSec_stats 的寫法把輪詢接回來（carStTick 發現頁面／分頁／車隊不對會自己再停） */
+      if (keep && this.state.carTab === 'stats' && !this._carStT) this._carStT = setInterval(() => this.carStTick(), 10000);
     } finally { this._carLoading = false; this.setState({ carBusy: false }); }
   },
 
@@ -164,13 +182,21 @@ export function carMembers() {
     if (car !== +this.state.car) this.setState({ car });
     const list = only ? cars.filter(c => c.no === +only) : cars;
     if (!list.length) return;
+    /* 每台車只收「最後送出」的那一次：操作前送出的重抓（切分頁的 8 秒更新、5 秒後補抓）晚到時，以前會把操作後的新班表蓋回舊的 */
+    const sq = this._carStSq || (this._carStSq = {}), mine = {};
+    list.forEach(c => { mine[c.no] = sq[c.no] = (sq[c.no] || 0) + 1; });
     const res = await Promise.all(list.map(c => this.carApi('/state', { gid, car: c.no })
       .then(d => [c.no, d, ''], e => [c.no, null, e.message || '讀取失敗'])));
     if (String(this.state.g) !== gid) return;             // 抓的途中換了車隊，結果作廢
-    const st = Object.assign({}, only ? (this.state.carStates || {}) : {});
-    const errs = Object.assign({}, only ? (this.state.carStErr || {}) : {});
-    res.forEach(([no, d, err]) => { if (d) { st[no] = d; delete errs[no]; } else { delete st[no]; errs[no] = err; } });
-    this.setState({ carStates: st, carStErr: errs });
+    const old = this.state.carStates || {}, oldE = this.state.carStErr || {};
+    const st = Object.assign({}, only ? old : {});
+    const errs = Object.assign({}, only ? oldE : {});
+    res.forEach(([no, d, err]) => {
+      if (sq[no] !== mine[no]) { if (old[no]) st[no] = old[no]; if (oldE[no]) errs[no] = oldE[no]; return; }
+      if (d) { st[no] = d; delete errs[no]; }
+      else errs[no] = err;                                // 單車重抓失敗：留著上一份班表（錯誤與「重試」照樣顯示在上面）；以前整張表會被清掉
+    });
+    this.setState({ carStates: st, carStErr: errs, carStAt: Date.now() });
     if (!only || !this.state.carTags) this.carLoadTags();
   },
 
@@ -181,17 +207,24 @@ export function carMembers() {
       const d = await this.carApi('/tags', { car: no });
       if (this.state.g + ':' + this.carNo() !== key) return;
       this.setState({ carTags: { key, pal: Array.isArray(d.tags) ? d.tags : [], colors: (Array.isArray(d.colors) ? d.colors : []).filter(c => this.CAR_HEX.test(String(c))) } });
-    } catch (e) { this.setState({ carTags: { key, pal: [], colors: [] } }); }
+    } catch (e) {
+      /* 失敗時：已經切到別台車就不動（以前晚到的失敗會把新那台的標籤盤蓋成空的）；同一台已有標籤盤就留著 */
+      if (this.state.g + ':' + this.carNo() !== key) return;
+      const cur = this.state.carTags;
+      if (!cur || cur.key !== key) this.setState({ carTags: { key, pal: [], colors: [] } });
+    }
   },
 
   async carLoadMembers() {
     const key = this.state.g + ':' + this.carNo();
-    if (this.state.carMembers && this.state.carMembers.key === key) return;
+    if ((this.state.carMembers && this.state.carMembers.key === key) || this._carMemKey === key) return;   // 同一份正在抓就不重送
+    this._carMemKey = key;
     try {
       const d = await this.carApi('/members');
       const list = (Array.isArray(d.members) ? d.members : []).map(m => ({ name: String(m.name || ''), bonus: m.bonus, s6: m.s6_bonus })).filter(m => m.name);
-      this.setState({ carMembers: { key, list } });
-    } catch (e) { this.setState({ carMembers: { key, list: [] } }); }
+      if (this.state.g + ':' + this.carNo() === key) this.setState({ carMembers: { key, list } });
+    } catch (e) {}                                          // 失敗不記成「空名單」：以前記了就不再重抓，建議名單一直是空的；下次開小視窗會再試
+    finally { if (this._carMemKey === key) this._carMemKey = ''; }
   },
 
   CAR_TABS: [['sched', '班表'], ['members', '成員'], ['stats', '統計'], ['music', '點歌'], ['bridge', '合班'], ['settings', '設定', 1], ['log', '紀錄', 1], ['system', '系統', 1]],
@@ -209,11 +242,25 @@ export function carMembers() {
     const cur = this.carSecOf(key);
     if (cur && !force && (cur.busy || (cur.data && Date.now() - (cur.at || 0) < 15000))) return cur.data;
     const g0 = String(this.state.g || '');
-    this.carSecPut(key, { busy: true, err: '' });
+    /* 同一個 key 連續重抓（操作後重抓＋輪詢）只收最後送出的那一次，舊回應晚到不蓋掉新的 */
+    const sq = this._carSecSq || (this._carSecSq = {}), seq = sq[key] = (sq[key] || 0) + 1;
+    this.carSecPut(key, cur && cur.data ? { busy: true } : { busy: true, err: '' });
     let data = null, err = '';
     try { data = await this.carApi(path, opt || {}); }
     catch (e) { err = (e && e.code === 'not_found') ? '機器人版本不支援這個功能，請更新機器人' : ((e && e.message) || '讀取失敗'); }
-    if (String(this.state.g || '') !== g0) return null;          // 讀到一半切了車隊：結果丟掉
+    if (String(this.state.g || '') !== g0) {                     // 讀到一半切了車隊：結果丟掉（busy 要放掉，不然切回來這個 key 永遠不再抓）
+      if (this.carSecOf(key)) this.carSecPut(key, { busy: false });
+      return null;
+    }
+    if (sq[key] !== seq) return data;
+    /* 重抓失敗但畫面上有上一份資料：留著（以前會清成 null：輪詢時偶爾斷一次，合班／試算表／判定分析整塊變成錯誤畫面，
+       判定分析還因此不再自動更新）。at 不動，下次進來會再抓；force 傳 'poll' 的背景輪詢不跳提示 */
+    const had = err ? this.carSecOf(key) : null;
+    if (had && had.data) {
+      this.carSecPut(key, { err, busy: false });
+      if (force !== 'poll' && this.state.page === 'car') this._toast(err);
+      return null;
+    }
     this.carSecPut(key, { data, err, busy: false, at: Date.now() });
     return data;
   },
@@ -293,8 +340,11 @@ export function carMembers() {
     } finally { this._carABusy = false; this.setState({ carABusy: false }); }
   },
 
-  carABulkEnd(r, okTxt, no, date) {
+  carABulkEnd(r, okTxt, no, date, bad) {
     if (!r) return;
+    // 結果留在工具卡片裡（底部提示幾秒就消失）；bad＝什麼都沒做到，用失敗的樣子顯示，也不跳日期
+    if (!r.fail && okTxt) this.setState({ carAMsg: okTxt, carAMsgBad: bad ? '1' : '' });
+    if (bad) date = '';
     const pend = r.out.filter(d => d && d.pending);
     if (r.fail) { if (r.out.length) this._toast(String(this.state.toast || '操作失敗') + '（前 ' + r.out.length + ' 個已完成）', 4000); }
     else if (pend.length) this._toast(String(pend[0].msg || '機器人還在處理，稍後會更新'), 4000);
@@ -309,8 +359,10 @@ export function carMembers() {
   },
 
   carAInput(st, key) {
+    if (this._carABusy || this._carActBusy) { this._toast('上一個操作還在處理中'); return null; }
     const date = this.carADate(st), rg = this.carARange(date, this.state[key || 'carAR']);
     if (!rg) this._toast('時段格式：20-22（跨午夜寫 22-26，單一小時寫 20）');
+    else this.setState({ carAD: date });   // 釘住工具的日期：跨午夜的時段做完畫面會跳到隔天，日期欄不能跟著跳
     return rg ? { date, rg, when: this.carADayTxt(date) + ' ' + rg.txt } : null;
   },
 
@@ -336,7 +388,7 @@ export function carMembers() {
     const r = await this.carABulk(x.rg.groups, g => this.carAct('/signup', Object.assign({ date: g.date, hours: g.hours, uid: mem.uid, action: act === 'cancel' ? 'cancel' : 'add', role }, mu ? { multi: mu } : {}), null, no));
     const sum = k => r ? r.out.reduce((n, d) => n + (Array.isArray(d[k]) ? d[k].length : 0), 0) : 0;
     const who = String((r && r.out[0] && r.out[0].name) || mem.name);
-    this.carABulkEnd(r, r && who + '：' + (act === 'cancel' ? '已取消 ' : '已報 ') + sum('done') + ' 個時段' + (sum('skip') ? '（跳過 ' + sum('skip') + '：沒開班' + (act === 'cancel' ? '或沒有他的報班' : '') + '）' : ''), no, x.rg.groups[0].date);
+    this.carABulkEnd(r, r && who + '：' + (sum('done') ? (act === 'cancel' ? '已取消 ' : '已報 ') + sum('done') + ' 個時段' : '沒有任何時段成功') + (sum('skip') ? '（跳過 ' + sum('skip') + '：沒開班' + (act === 'cancel' ? '或沒有他的報班' : '') + '）' : ''), no, x.rg.groups[0].date, r && !sum('done'));
   },
 
   async carASelf(act) {
@@ -348,8 +400,8 @@ export function carMembers() {
     const sum = k => r ? r.out.reduce((n, d) => n + (Array.isArray(d[k]) ? d[k].length : 0), 0) : 0;
     /* 報班限制／取消期限擋下的原因（機器人回 why）優先顯示，比「沒開班或已鎖班」準 */
     const why = r ? r.out.reduce((a, d) => a.concat(Array.isArray(d && d.why) ? d.why : []), []).map(t => this.carFTxt(t)).filter((t, i, a) => t && a.indexOf(t) === i).join('；') : '';
-    this.carABulkEnd(r, r && (act === 'cancel' ? '已取消 ' : '已報班 ') + sum('done') + ' 個時段'
-      + (sum('skip') ? '（跳過 ' + sum('skip') + '：' + (why || (act === 'cancel' ? '這些時段沒有你的報班' : '沒開班或已鎖班')) + '）' : ''), no, x.rg.groups[0].date);
+    this.carABulkEnd(r, r && (sum('done') ? (act === 'cancel' ? '已取消 ' : '已報班 ') + sum('done') + ' 個時段' : '沒有任何時段成功')
+      + (sum('skip') ? '（跳過 ' + sum('skip') + '：' + (why || (act === 'cancel' ? '這些時段沒有你的報班' : '沒開班或已鎖班')) + '）' : ''), no, x.rg.groups[0].date, r && !sum('done'));
   },
 
   async carACopy(withPeople) {
@@ -357,6 +409,7 @@ export function carMembers() {
     const f = this.carACpFrom(st), t = this.carACpTo(st, f);
     if (!f || !t) return;
     if (f === t) { this._toast('來源與目標相同'); return; }
+    if (this._carABusy || this._carActBusy) { this._toast('上一個操作還在處理中'); return; }
     const lf = this.carADayTxt(f), lt = this.carADayTxt(t);
     if (!window.confirm('把 ' + lf + ' 的班表複製到 ' + lt + (withPeople ? '（含人員）' : '（只複製開班時段）') + '？\n' + lt + ' 同一時段原本的安排會被覆蓋。')) return;
     const d = await this.carAct('/batch', { action: 'copy', from: f, to: t, with_people: !!withPeople }, r => String(r.msg || '已複製'), no);
@@ -382,12 +435,14 @@ export function carMembers() {
     if (act === 'clear' && !window.confirm('清空 ' + x.when + ' 的所有人員？\n座位、報班與候補都會清掉，開班狀態保留。')) return;
     const body = g => act === 'clear' ? { action: 'clear_range', date: g.date, hours: g.hours } : { action: 'lock', date: g.date, hours: g.hours, value: act === 'lock' };
     const r = await this.carABulk(x.rg.groups, g => this.carAct('/batch', body(g), null, no));
-    this.carABulkEnd(r, r && (r.out.map(d => String(d.msg || '')).filter(Boolean).join('；') || '完成'), no, x.rg.groups[0].date);
+    const open = x.rg.groups.some(g => ((st.days || []).find(d => d.date === g.date && !d.xday) || {}).rows?.some(w => g.hours.includes(w.hour)));
+    this.carABulkEnd(r, r && (open ? r.out.map(d => String(d.msg || '')).filter(Boolean).join('；') || '完成' : '沒有任何時段成功：' + x.when + ' 還沒開班'), no, x.rg.groups[0].date, !open);
   },
 
   async carAQuick(act) {
     const no = this.carNo();
     const a = act === 'board' ? 'board' : 'reseat';
+    if (this._carABusy || this._carActBusy) { this._toast('上一個操作還在處理中'); return; }
     if (a === 'reseat' && !window.confirm('依報班與倍率重新排這一車今天以後的所有班？\n手動排過的時段只會補空位，其他時段的座位可能會變動。')) return;
     const d = await this.carAct('/action', { action: a }, r => String(r.msg || (a === 'board' ? '班表看板已重繪' : '已重排')), no);
     if (!d) return;
@@ -513,6 +568,8 @@ export function carMembers() {
     if (!day || !row) { this._toast('班表已變動，請重新整理'); this.carLoadStates(p.no); return; }
     const who = reset ? '' : this.carRunWho(this.state.carRunName);
     if (!reset && !who) { this._toast('輸入或選一位跑者'); return; }
+    const cur = row.p1 && row.p1.custom && String(row.p1.name || '');
+    if (!reset && cur && cur !== who && !window.confirm('用 ' + who + ' 換掉 ' + this.carSlot(p.hour) + ' 的跑者 ' + cur + '？')) return;
     await this.carRunSend(p.date, this.carRunHours(day, p.hour, !!this.state.carRunChain), who, p.no);
   },
 
@@ -592,9 +649,8 @@ export function carMembers() {
     team = !!team;
     if (!!st.team_mode === team) return;
     if (!team) {
-      const day = this.carDayOf(st, this.state.carDate);
-      const any = !!day && (day.rows || []).some(r => r && r.p1 && r.p1.custom);
-      if (any && !window.confirm('切回私車後，各時段指定的跑者仍會保留並照樣顯示，只是不能在網頁上再調整；確定要切換嗎？')) return;
+      const any = Object.values(this.state.carStates || {}).some(c => ((c && c.days) || []).some(d => (d.rows || []).some(r => r && r.p1 && r.p1.custom)));
+      if (any && !window.confirm('這個開關整個車隊每一車共用。切回私車後，各時段指定的跑者仍會保留並照樣顯示，只是不能在網頁上再調整；確定要切換嗎？')) return;
     }
     const d = await this.carAct('/setting', { key: 'team_mode', value: team }, team ? '已切換成車隊模式' : '已切換成私車模式', no);
     if (!d) return;
@@ -604,6 +660,7 @@ export function carMembers() {
 
   carSec_sched(force) {
     const gd = this.carGuild(); if (!gd) return;
+    this._carPollOn();   // 班表開著時每分鐘自己更新一次（本體在 js/app.js：car.min.js 的大小預算已經到頂）
     const no = this.carNo(), st = (this.state.carStates || {})[no];
     if (force) this._carASchedAt = Date.now();
     else if (st && Date.now() - (this._carASchedAt || 0) > 8000) { this._carASchedAt = Date.now(); this.carLoadStates(no); }
@@ -721,7 +778,7 @@ export function carMembers() {
       onCarP1Cell: e => { if (e.target && e.target.closest && e.target.closest('button')) return; this.carRunClick(e.currentTarget, false); },       // 表格：整個 P1 格都能點
       onCarARunner: e => { e.stopPropagation(); this.carRunClick(e.currentTarget, true); },
       onCarAP1Cell: e => { if (e.target && e.target.closest && e.target.closest('button')) return; this.carRunClick(e.currentTarget, true); },   // 整個 P1 格都能點（名字那顆按鈕自己處理）
-      onCarRunSet: () => this.carRunSubmit(false),
+      onCarRunSet: () => this._carBack(this.carRunSubmit(false)),
       onCarRunReset: () => this.carRunSubmit(true),
       onCarRunKey: e => { if (this.carFEnter(e)) { e.preventDefault(); this.carRunSubmit(false); } },
       onCarRunChain: e => this.setState({ carRunChain: !!e.target.checked }),
@@ -1090,7 +1147,9 @@ export function carMembers() {
 
   carStTick() {
     const s = this.state;
-    if (s.page !== 'car' || s.carTab !== 'stats' || (typeof document !== 'undefined' && document.hidden) || !this.carGuild()) return;
+    /* 離開統計分頁就把計時器收掉（以前開過一次就每 10 秒空轉到關分頁）；回來時 carSec_stats 會再開 */
+    if (s.page !== 'car' || s.carTab !== 'stats' || !this.carGuild()) { clearInterval(this._carStT); this._carStT = null; return; }
+    if (typeof document !== 'undefined' && document.hidden) return;
     const v = this.carStView(), now = Date.now();
     if (v === 'insight') {
       const key = this.carSecKey('insight', true), cur = this.carSecOf(key);
@@ -1105,7 +1164,7 @@ export function carMembers() {
         if (pv && !pv.busy && now - Math.max(pv.at || 0, pv.errAt || 0) >= (pv.err ? 15000 : 60000)) this.carSeiPv(true);
       } else if (det) {                           // 完整紀錄頁：判定分析每 60 秒更新
         const an = this.carSecOf(this.carSeiAnKey(det.pid));
-        if (an && an.data && !an.busy && now - (an.at || 0) >= 60000) this.carSeiAnLoad(det.pid, true);
+        if (an && an.data && !an.busy && now - (an.at || 0) >= 60000) this.carSeiAnLoad(det.pid, 'poll');
       } else {
         const cur = this.carSecOf(this.carSecKey('seidan'));
         if (cur && cur.data && !cur.busy && cur.live !== 'busy' && now - (cur.at || 0) >= 60000) this.carStSeiLoad(true);
@@ -1721,7 +1780,7 @@ export function carMembers() {
       let g = groups[groups.length - 1];
       if (!g || g.date !== date) groups.push(g = { date, day: this.carDayLabel(date, today, false), rows: [] });
       const lk = (Array.isArray(x.lack) ? x.lack : []).map(v => String(v)).filter(Boolean);
-      g.rows.push({ d: date, slot: this.carSlot(x.hour), lackTxt: lk.length ? '缺 ' + lk.join('、') : '缺人', noS6: !!x.no_s6,
+      g.rows.push({ d: date, hour: x.hour, slot: this.carSlot(x.hour), lackTxt: lk.length ? '缺 ' + lk.join('、') : '缺人', noS6: !!x.no_s6,
         wl: wl.length ? '候補 ' + wl.join('、') : '沒有候補', wlFg: wl.length ? 'var(--text-2)' : 'var(--text-3)' });
     });
     const top = rank.reduce((a, x) => Math.max(a, +x.count || 0), 0) || 1;
@@ -1743,7 +1802,7 @@ export function carMembers() {
         const v = String(e.currentTarget.dataset.d || '');
         this.setState({ carTab: 'sched', carDate: v, carPop: null, carTagMgr: false });
         setTimeout(() => this.carLoadSec('sched'), 0);
-        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (er) {}
+        this._carGoRow(e.currentTarget.dataset.h, v);   // 捲到那個時段（以前只回頁首，手機上還要自己往下找）
       },
     };
   },
@@ -1769,7 +1828,7 @@ export function carMembers() {
       if (+r.applicants) note.push('報班 ' + (+r.applicants));
       const rp = r.p1 && typeof r.p1 === 'object' && r.p1.name != null && String(r.p1.name) !== '' ? r.p1 : null;
       const runner = rp ? String(rp.name) : (dflt || '—'), rb = rp && +rp.bonus > 0 ? fmt(rp.bonus) : '';
-      return { slot: this.carSlot(r.hour), ctype: String(r.car_type || ''), locked: !!r.locked, manual: !!r.manual, cells, note: note.join(' · ') || '—',
+      return { slot: this.carSlot(r.hour), ctype: String(r.car_type || ''), locked: !!r.locked, manual: !!r.manual, cells, note: note.join(' · '),
         runner, rSub: [String(r.car_type || ''), rb].filter(Boolean).join(' · '), rM: '跑者 ' + runner + (r.car_type ? ' · ' + String(r.car_type) : '') };
     });
     /* 資料來源：現用班表／第 N 期封存／這天沒有留下班表資料 */
@@ -2284,7 +2343,7 @@ export function carMembers() {
       if (String(this.state.g || '') !== gid || this.carBrUiOf().code !== code) { stop(); return; }
       if (Date.now() > exp) { stop(); this.carBrUi({ codeTick: Date.now() }); return; }   // 讓畫面換成「已過期」
       if (this.state.page !== 'car' || this.state.carTab !== 'bridge' || document.hidden || this._carActBusy) return;
-      const d = await this.carSec_bridge(true);
+      const d = await this.carSec_bridge('poll');
       if (String(this.state.g || '') !== gid || this.carBrUiOf().code !== code) return;
       const n = d && d.bridged && Array.isArray(d.peers) ? d.peers.length : 0;
       if (n > n0) { stop(); this.carBrUi({ code: '', codeExp: 0 }); this._toast('有車隊用配對碼加入了'); this.carLoadStates(1); }
@@ -2623,15 +2682,17 @@ export function carMembers() {
   },
 
   async carFBgPreview(id) {
-    const g0 = String(this.state.g || '');
+    /* seq：連點兩張只顯示後點的那張、關掉之後晚到的回應不再把預覽打開；換了車隊要把「讀取中」收掉（以前會一直卡著） */
+    const g0 = String(this.state.g || ''), seq = this._carFBgPvSeq = (this._carFBgPvSeq || 0) + 1;
     this.setState({ carFBgPv: { busy: true } });
     try {
       const d = await this.carApi('/schedbg', { body: { action: 'preview', id: String(id || '') } });
-      if (String(this.state.g || '') !== g0) return;
+      if (seq !== this._carFBgPvSeq) return;
+      if (String(this.state.g || '') !== g0) { this.setState({ carFBgPv: null }); return; }
       const u = d && String(d.preview || '');
       this.setState({ carFBgPv: /^data:image\/jpeg;base64,/.test(u) ? { url: u } : null });
       if (!/^data:image\/jpeg;base64,/.test(u)) this._toast('預覽失敗');
-    } catch (e) { this.setState({ carFBgPv: null }); this._toast(e.message || '預覽失敗'); }
+    } catch (e) { if (seq !== this._carFBgPvSeq) return; this.setState({ carFBgPv: null }); this._toast(e.message || '預覽失敗'); }
   },
 
   carFBgShrink(file) {
@@ -2680,7 +2741,7 @@ export function carMembers() {
           for (let i = 0; i < parts.length; i++) {
             if (String(this.state.g || '') !== g0) return;
             this.setState({ carFBgUp: { name, i: i + 1, n: parts.length } });
-            d = await this.carApi('/schedbg', { body: { action: 'chunk', up, i, n: parts.length, data: parts[i], name } });
+            d = await this.carApi('/schedbg', { body: { action: 'chunk', up, i, n: parts.length, data: parts[i], name }, timeout: 60000 });   // 每段約 180 KB，慢的行動網路上傳要久一點
           }
         } catch (e) { this._toast('「' + name + '」上傳失敗：' + (e.message || '')); continue; }
         if (d && Array.isArray(d.items)) { this.carSecPut(key, { data: d, err: '', at: Date.now() }); ok++; }
@@ -2894,7 +2955,7 @@ export function carMembers() {
     const tick = async () => {
       this._carFShPollT = null;
       if (String(this.state.g || '') !== g0 || this.carNo() !== no) return;
-      const d = await this.carSecFetch(key, '/sheet', { body: { action: 'info' }, car: no }, true);
+      const d = await this.carSecFetch(key, '/sheet', { body: { action: 'info' }, car: no }, 'poll');
       if (String(this.state.g || '') !== g0) return;
       const fin = !!d && (d.busy != null ? !d.busy : sig(d) !== s0), late = Date.now() - t0 > 90000;
       if (!fin && !late) { this._carFShPollT = setTimeout(tick, 4000); return; }
@@ -2954,6 +3015,7 @@ export function carMembers() {
         const cv = v == null ? '' : String(v);
         if (!opts.some(x => x.v === cv)) opts.unshift({ v: cv, n: cv ? '目前：' + cv : '（未設定）' });
         o.opts = opts; o.cur = cv;
+        o.curN = ((opts.find(x => x.v === cv) || {}).n || '').replace(/^.{0,16}$/, '');   // 手機上長選項會被下拉切掉：在下面補一行全文
       }
       if (o.isChan) {
         const list = t === 'voice1' ? vchans : t === 'role1' ? roles : chans, cv = v ? String(v) : '';
@@ -3206,7 +3268,7 @@ export function carMembers() {
       },
       onCarFBgPick: e => { const fl = Array.from((e.target && e.target.files) || []); try { e.target.value = ''; } catch (er) {} this.carFBgUpload(fl); },
       onCarFBgPreview: e => { this.carFBgPreview(String(e.currentTarget.dataset.id || '')); },
-      onCarFBgPvClose: () => this.setState({ carFBgPv: null }),
+      onCarFBgPvClose: () => { this._carFBgPvSeq = (this._carFBgPvSeq || 0) + 1; this.setState({ carFBgPv: null }); },
       onCarFSetAll: () => { const o = Object.assign({}, s.carFSetOpen); secs.forEach(x => { o[x.sec] = !allOpen; }); this.setState({ carFSetOpen: o }); },
       onCarFSetBool: e => {
         const k = String(e.currentTarget.dataset.k || ''), { m } = this.carFMeta(k); if (!m) return;
@@ -3324,7 +3386,7 @@ export function carMembers() {
     const key = this.carSecKey('status', false), cur = this.carSecOf(key);
     if (cur && cur.busy) return;
     if (wake && cur && cur.at && Date.now() - cur.at < 4000) return;
-    this.carSecFetch(key, '/status', {}, true);
+    this.carSecFetch(key, '/status', {}, 'poll');
   },
 
   async carFAction(a) {
@@ -3437,7 +3499,8 @@ export function carMembers() {
 
   carSecVals_system(c) {
     const { s, carNo, segOn } = c, qq = this.carFQQ(), busy = !!s.carActBusy;
-    const sec = this.carSecOf(this.carSecKey('status', false)), d = sec && sec.data;
+    /* 這頁是機器人的即時狀態：carSecFetch 重抓失敗會留著上一份資料，這裡不能拿來用（連不上還顯示「機器人在線」） */
+    const sec = this.carSecOf(this.carSecKey('status', false)), d = sec && !sec.err ? sec.data : null;
     const ok = 'color-mix(in oklab,#2f9e57 55%,var(--car-fg))', bad = 'color-mix(in oklab,#ee6644 55%,var(--car-fg))';
     const num = x => (x === null || x === undefined || x === '' || typeof x === 'boolean' || !isFinite(+x)) ? null : +x;
     let stats = [];
@@ -3481,7 +3544,7 @@ export function carMembers() {
       carFSysNowSub: p ? fd(p.pos) + ' / ' + fd(p.duration) + (p.requester ? ' · ' + String(p.requester) + ' 點播' : '') : '',
       carFSysNowW: pct.toFixed(1) + '%',
       carFCmd: s.carFCmd || '', carFCmdEx: ex,
-      carFCmdPh: qq ? '快速指令：20-22 開班 ／ 砍 20-22 ／ 小婉 補 20-22 p3' : '快速指令：20-22 開班 ／ 砍 20-22 ／ 小婉 補 20-22 p3 ／ 播放 歌名 ／ 音量 80',
+      carFCmdPh: '例：20-22 開班',   // 提示字要短（手機上長的會被切掉）；其他寫法看下面的範例
       carFCmdBtn: busy ? '處理中…' : '執行',
       carFCmdHelp: '開班「20-22」或「20-22 開班 明天」；砍班「砍 20-22」；換人「小婉 補 20-22 p3」（今天，位置可寫 p2～p5 或 s6）；「重排」重排補位、「看板」重繪看板'
         + (qq ? '。' : '；音樂「播放 歌名」、「音量 80」、「跳過」、「停止」。') + '班表指令作用在「' + cn + '」。',
@@ -3503,15 +3566,17 @@ export function carMembers() {
   async carAct(path, body, okMsg, no, soft) {
     if (this._carActBusy) { this._toast('上一個操作還在處理中'); return null; }
     no = no || this.carNo();
-    this._carActBusy = true; this.setState({ carActBusy: true });
+    this._carActBusy = true; this.setState({ carActBusy: true, carAMsg: '' });
     try {
       const d = await this.carApi(path, { body, car: no });
       if (okMsg) this._toast(typeof okMsg === 'function' ? okMsg(d) : okMsg);
       return d;
     } catch (e) {
       if (typeof soft === 'function') { let v = null; try { v = soft(e); } catch (er) {} if (v) return v; }
-      this._toast(e.message || '操作失敗');
-      if (e.status === 409 || (e.status === 404 && e.code !== 'bot_not_updated')) this.carLoadStates(no);
+      this._toast(e.message || '操作失敗', 5000);
+      this.setState({ carAMsg: e.message || '操作失敗', carAMsgBad: '1' });
+      /* 逾時不代表沒做：機器人可能慢了一點還是寫進去了，重抓班表讓畫面跟實際一致（不然會照著舊畫面再按一次） */
+      if (e.status === 409 || (e.status === 404 && e.code !== 'bot_not_updated') || e.code === 'timeout' || e.code === 'bot_timeout') this.carLoadStates(no);
       return null;
     } finally { this._carActBusy = false; this.setState({ carActBusy: false }); }
   },
@@ -3524,6 +3589,7 @@ export function carMembers() {
     if (kind === 'empty' || kind === 'seat') Object.assign(patch, { carPick: '', carPickRole: '' });
     if (kind === 'runner') Object.assign(patch, { carRunName: '', carRunChain: false });
     this.setState(patch);
+    this._carPopFocus();
     const st = (this.state.carStates || {})[pop.no];
     if (st && this.carIsSched(st) && (kind === 'empty' || kind === 'seat')) this.carLoadMembers();
     if (st && this.carIsSched(st) && kind === 'runner') this.carAMemLoad(false);      // 跑者的建議名單用班表分頁那份名冊（有別名與身分）
@@ -3531,7 +3597,7 @@ export function carMembers() {
 
   async carSign(date, hour, act, role) {
     const no = this.carNo();
-    if (act === 'cancel' && !window.confirm('確定取消 ' + this.carSlot(hour) + ' 這一班？')) return;
+    if (act === 'cancel' && !window.confirm('確定取消 ' + this.CAR_NAMES[no] + ' ' + this.carADayTxt(date) + ' ' + this.carSlot(hour) + ' 這一班？')) return;
     const d = await this.carAct('/signup', { date, hours: [hour], action: act === 'cancel' ? 'cancel' : 'add', role: role === 's6' ? 's6' : 'pusher' }, null, no);
     if (!d) return;
     const ok = (d.done || []).indexOf(hour) >= 0;
@@ -3583,7 +3649,7 @@ export function carMembers() {
     if ([src.d, t.d].some(x => x && st0 && st0.today && String(x) < st0.today)) { this._toast('跨日時段已過日期，只能貼標記'); return; }
     const dropRole = this.state.carARole === 's6' || this.state.carARole === 'pusher' ? this.state.carARole : '';
     if (t.zone === 'out') {
-      if (!src.h) return;
+      if (!src.h || !window.confirm('把 ' + src.nm + ' 移出 ' + this.carSlot(src.h) + ' ' + src.pos.toUpperCase() + '？')) return;
       const d = await this.carAct('/swap', { date, hour: src.h, pos: src.pos, new: '' }, '已移出 ' + src.nm, no);
       if (d) this.carLoadStates(no);
       return;
@@ -3889,7 +3955,8 @@ export function carMembers() {
           tags: tags.slice(0, 3), hasMore: tags.length > 3, tagMore: '+' + Math.max(0, tags.length - 3),
           canTag: admin && has && !!se.fp,
           drag: admin && has && !xd ? 'true' : 'false',
-          emptyTxt: xd ? '缺' : admin ? '缺 · 點此排人' : (r.locked ? '缺 · 已鎖班' : '缺 · 點此報班'),
+          emptyTxt: xd ? '缺' : admin ? '缺 · 排人' : (r.locked ? '缺 · 已鎖' : '缺 · 報班'),   // 字要短：桌機欄寬只有 70px，以前會折成兩行
+          aria: this.carSlot(r.hour) + ' ' + pos.toUpperCase() + ' ' + (se.name || '缺'),
           emptyBtn: !xd, emptyRo: xd,
           bg: isMine ? 'color-mix(in oklab,var(--accent) 13%,transparent)' : hold ? 'color-mix(in oklab,var(--car-s6,#3b82f6) 9%,transparent)' : 'transparent',
           mine: isMine,
@@ -3909,8 +3976,9 @@ export function carMembers() {
       }
       let signShow = false, signTxt = '', signAct = '';
       if (!admin && !xd) {
-        if (my) { signShow = true; signAct = 'cancel'; signTxt = my.seat ? '砍班' : (my.waitlist ? '取消候補' : '取消報班'); }
-        else if (!r.locked) { signShow = true; signAct = 'add'; signTxt = '報班'; }
+        // 成員這顆只取消自己的（管理員的「砍班」是砍掉整個時段，兩邊不能同名）；四個位子都有人（車隊佔位不算）時先講會進候補
+        if (my) { signShow = true; signAct = 'cancel'; signTxt = my.seat ? '取消我的班' : (my.waitlist ? '取消候補' : '取消報班'); }
+        else if (!r.locked) { signShow = true; signAct = 'add'; signTxt = cells.every(c => c.has && c.bonus !== '佔位') ? '已滿 · 排候補' : '報班'; }
       }
       // 報了但還沒上位也不在候補＝等管理員確認（車隊沒開自動確認時，網頁報班都是這個狀態）
       const myTxt = my ? (my.seat ? '我在 ' + my.seat.toUpperCase() : my.waitlist ? '我在候補' : '我已報班 · 待確認') : '';
@@ -3920,7 +3988,7 @@ export function carMembers() {
         rFg: rCustom ? 'var(--accent-deep)' : 'var(--ink)', rFg2: rCustom ? 'var(--accent-deep)' : 'var(--text-3)',
         rEdit: runEdit, rRo: !runEdit, rCur: runEdit ? 'pointer' : 'default', rTitle: '點一下指定這個時段的跑者',
         locked: !!r.locked, manual: !!r.manual, cells, filled,
-        note: noteParts.join(' · ') || (myTxt ? '' : '—'), myTxt, hasMy: !!myTxt,
+        note: noteParts.join(' · '), myTxt, hasMy: !!myTxt, live,   // 沒有備註時的「—」交給樣式補（手機上不顯示，省一行）
         signShow: signShow && !rMine, signTxt, signAct,
         rsShow, rsTxt, rsAct, rMine, rs2Show,
         lockShow: admin && !xd, lockTxt: r.locked ? '解鎖' : '鎖班', lockV: r.locked ? '0' : '1',
@@ -3942,9 +4010,9 @@ export function carMembers() {
       const n = cd ? (cd.rows || []).length : 0;
       const full = cd ? (cd.rows || []).filter(r => (r.seats || []).filter(x => x && x.name).length >= 4).length : 0;
       const on = c.no === carNo;
-      return Object.assign({ v: String(c.no), n: c.name, cnt: cs ? (n ? full + '/' + n : '—') : ((s.carStErr || {})[c.no] ? '!' : '…'), cntFg: on ? 'var(--accent-deep)' : 'var(--text-3)' }, segOn(on));
+      return Object.assign({ v: String(c.no), n: c.name, sel: String(on), cnt: cs ? (n ? full + '/' + n : '—') : ((s.carStErr || {})[c.no] ? '!' : '…'), cntFg: on ? 'var(--accent-deep)' : 'var(--text-3)' }, segOn(on));
     });
-    const dates = ((st && st.days) || []).map(d => Object.assign({ v: d.date, x: d.xday ? '1' : '', n: this.carDayLabel(d.date, today, d.xday) }, pill(day && d.date === day.date && !!d.xday === !!day.xday)));
+    const dates = ((st && st.days) || []).map(d => Object.assign({ v: d.date, x: d.xday ? '1' : '', n: this.carDayLabel(d.date, today, d.xday), sel: String(!!day && d.date === day.date && !!d.xday === !!day.xday) }, pill(day && d.date === day.date && !!d.xday === !!day.xday)));
 
     /* 我的班：三車合併，同一天連續、同座位的時段併成一段 */
     const myList = [];
@@ -3959,11 +4027,15 @@ export function carMembers() {
           const v = st2(x), h = +x.hour.slice(0, 2);
           if (seg && seg.v === v && seg.b === h) { seg.b = h + 1; return; }
           if (seg) myList.push(seg);
-          seg = { c: c.name, d, a: h, b: h + 1, v };
+          seg = { c: c.name, no: c.no, d, a: h, b: h + 1, v };
         });
         if (seg) myList.push(seg);
       });
     });
+    /* 照時間排（以前照車排，明天的班會排在今天前面）；已經過去的變淡，第一個還沒過的放到最上面的「我的下一班」 */
+    myList.sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : x.a - y.a || x.no - y.no);
+    myList.forEach(x => { const o = x.d < today ? 24 : x.d > today ? -99 : 0; x.past = x.b - o <= nowH; x.live = !x.past && x.a - o <= nowH; });
+    const nx = myList.find(x => !x.past);
     const pad = n => String(n % 24).padStart(2, '0');
     const dayShort = d => { const t = this.carDayLabel(d, today, false); return t.replace(/（.）$/, ''); };
 
@@ -4025,7 +4097,7 @@ export function carMembers() {
         carPopCanTag: admin && !!(seat && seat.fp),
         carPopMine: !admin && !!(my && my.seat === p.pos) && !pxd,
         carPopCanSign: !admin && p.kind === 'empty' && !(row && row.locked) && !my && !pxd,
-        carPopLockedTxt: !admin && p.kind === 'empty' ? (pxd ? '跨日時段已過日期，不能報班。' : (row && row.locked) ? '這個時段已鎖班，暫時不能報。' : (my ? '你已經在這個時段了（' + (my.seat ? my.seat.toUpperCase() : my.waitlist ? '候補' : '待確認') + '）。' : '報班後由管理員確認（車隊開了自動確認就會直接依倍率排位）；想排 S6 請選「報 S6」。')) : '',
+        carPopLockedTxt: !admin && p.kind === 'empty' ? (pxd ? '跨日時段已過日期，不能報班。' : (row && row.locked) ? '這個時段已鎖班，暫時不能報。' : (my ? '你已經在這個時段了（' + (my.seat ? my.seat.toUpperCase() : my.waitlist ? '候補' : '待確認') + '）。' : (row && (row.seats || []).filter(x => x && x.name && !this.carIsHold(x)).length > 3 ? '這個時段目前已滿，報班會進候補。' : '') + '報班後由管理員確認（車隊開了自動確認就會直接依倍率排位）；想排 S6 請選「報 S6」。')) : '',
         carPopH: p.hour, carPopD: p.date, carPopPos: p.pos,
         carPick: s.carPick || '', carPickRole: s.carPickRole || '',
         carMemOpts: mem.slice(0, 300).map(m => ({ v: m.name, n: m.name + (m.bonus ? ' · ' + fmt(m.bonus) : '') + (m.s6 ? ' · S6 ' + fmt(m.s6) : '') })),
@@ -4110,12 +4182,12 @@ export function carMembers() {
       carGNameErr: s.carGNameErr || '',
       carGuildOpen: guilds.length > 1 && !!s.carGuildOpen, carGuildArrow: s.carGuildOpen ? '▴' : '▾', carMultiGuild: guilds.length > 1,
       carCarTabs: carTabs, carMultiCar: cars.length > 1,
-      carViewTabs: [['table', '表格'], ['board', '看板']].map(([v, n]) => Object.assign({ v, n }, segOn((s.carView || 'table') === v))),
+      carViewTabs: [['table', '表格'], ['board', '看板']].map(([v, n]) => Object.assign({ v, n, sel: String((s.carView || 'table') === v) }, segOn((s.carView || 'table') === v))),
       carIsTable: (s.carView || 'table') !== 'board', carIsBoard: s.carView === 'board',
       carIsAdmin: admin,
       carTagMgrBtn: fullAdmin,                      // 標籤盤是設定類，排班身份組不能改（carTagMgrShow 是彈窗開關，別撞名）
       carOpenBtn: open ? '停止報班' : '開放報班', carOpenBg: open ? 'var(--card-2)' : 'var(--cta)', carOpenFg: open ? 'var(--text-2)' : '#fff', carOpenBd: open ? 'var(--border)' : 'transparent',
-      carLockBtn: allLocked ? '解鎖全天' : '鎖班', carLockV: allLocked ? '0' : '1', carLockShow: admin && !!day && !xd,
+      carLockBtn: allLocked ? '解鎖全天' : '鎖定全天', carLockV: allLocked ? '0' : '1', carLockShow: admin && !!day && !xd,
       carDates: dates, carHasDates: dates.length > 0,
       carStLoading: !st && !carErrNo, carStErr: carErrNo,
       carNoRows: !!st && rows.length === 0,
@@ -4129,7 +4201,10 @@ export function carMembers() {
       carStatusFg: allLocked ? 'color-mix(in oklab,#ee6644 55%,var(--car-fg))' : open ? 'color-mix(in oklab,#2f9e57 55%,var(--car-fg))' : 'var(--text-3)',
       carAvg: bon.length ? (bon.reduce((a, b) => a + b, 0) / bon.length).toFixed(2) : '—', carMiss: String(miss),
       carRows: rows,
-      carMine: myList.map(x => ({ t: x.c + ' · ' + dayShort(x.d) + ' ' + pad(x.a) + '-' + pad(x.b), v: x.v })),
+      carMine: myList.map(x => ({ t: x.c + ' · ' + dayShort(x.d) + ' ' + pad(x.a) + '-' + pad(x.b), v: x.v, no: x.no, d: x.d, h: String(x.a).padStart(2, '0') + ':00', op: x.past ? '.5' : '1' })),
+      carNxtShow: !!nx, carNxtTxt: nx ? nx.c + ' · ' + dayShort(nx.d) + ' ' + pad(nx.a) + '-' + pad(nx.b) + ' · ' + nx.v : '', carNxtLive: !!nx && nx.live,
+      carNxtNo: nx ? nx.no : '', carNxtD: nx ? nx.d : '', carNxtH: nx ? String(nx.a).padStart(2, '0') + ':00' : '',
+      carNotToday: !!day && (xd || day.date !== today), carOpenTip: open ? '停止「' + curCar.name + '」的報班' : '開放「' + curCar.name + '」的報班',   // 這顆只管目前這一車；車名放「」裡英日介面才翻得到（js/i18n.js 的句型只換「」與數字）
       carMineEmpty: !myList.length,
       carMineTxt: admin && !(st && st.me) ? '管理員畫面不列出自己的班，請看左邊的表格。' : '這幾天還沒有你的班。',
       carPal: palChips, carHasPal: palChips.length > 0,

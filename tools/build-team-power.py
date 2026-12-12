@@ -30,7 +30,7 @@ import sys
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from tc_source import TC, tc_json  # noqa: E402
+from tc_source import TC, only_404, tc_json  # noqa: E402
 from jp_master import get_jp  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -207,8 +207,9 @@ def main():
         tw_names = {'item': {a['id']: a['name'] for a in tc_json(f'{TC}/areaItems.json')},
                     'area': {a['id']: a['name'] for a in tc_json(f'{TC}/areas.json')},
                     'gate': {g['id']: g['name'] for g in tc_json(f'{TC}/mysekaiGates.json')}}
-    except Exception as e:   # 台服抓不到：日服那份就用日文名
+    except Exception as e:   # 台服沒有這些表（404）：日服那份就用日文名；逾時、5xx 不算，免得繁中名那一輪整批變日文
         print(f'台服名稱抓不到（{e}），日服那份用日文名', file=sys.stderr)
+        only_404(e)
     for srv in want:
         M = load(srv)
         names = tw_names if srv == 'jp' else {'item': {}, 'area': {}, 'gate': {}}

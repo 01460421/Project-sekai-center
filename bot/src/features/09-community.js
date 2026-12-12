@@ -102,14 +102,20 @@ const streak = {
 
 /* 到期的提醒／倒數：一則一則送。送失敗（頻道被刪、沒權限、Discord 一時出錯）的留下來下一分鐘再試，最多 3 次。
    以前是先整批移除再送，第一則失敗就拋錯，後面同一批的全部跟著消失。 */
+const sending = new WeakSet();   // 正在送的：tick 每 30 秒一次且不等上一輪，送得慢時下一輪不能把同一則再送一次
 async function deliverDue(bot, list, now, text) {
-  const due = list.filter(r => r.at <= now); if (!due.length) return;
-  const keep = list.filter(r => r.at > now);
+  const due = list.filter(r => r.at <= now && !sending.has(r)); if (!due.length) return;
+  const gone = new Set(due);
   for (const r of due) {
+    sending.add(r);
     try { await bot.send(r.channelId, { content: text(r) }); }
-    catch (e) { r.tries = (r.tries || 0) + 1; if (r.tries < 3) keep.push(r); bot.log(`到期通知送不出去（第 ${r.tries} 次）:`, e && e.message ? e.message : e); }
+    catch (e) { r.tries = (r.tries || 0) + 1; if (r.tries < 3) gone.delete(r); bot.log(`到期通知送不出去（第 ${r.tries} 次）:`, e && e.message ? e.message : e); }
   }
+  // 送完才從「現在的」清單拿掉已處理的：以前用送之前算好的名單整個蓋回去，等待送出的那幾秒裡有人新增的提醒／倒數會被蓋掉
+  const keep = list.filter(r => !gone.has(r));
   list.length = 0; list.push(...keep); bot.store.touch();
+  // 整批都從清單拿掉之後才解除標記：送完一則就解除的話，同一批後面的還在送時，下一輪會把已送出、還留在清單裡的那則再送一次
+  for (const r of due) sending.delete(r);
 }
 
 /* ---------- 抽獎 ---------- */
@@ -199,16 +205,20 @@ const counter = {
   options: [str('name', '計數器名稱', { required: true, maxLen: 30 }), int('set', '直接設定成某個數', { min: 0 })],
   async run(ctx) {
     const g = ctx.g(); const name = String(ctx.opt('name')).slice(0, 30);
-    if (!g.counters[name]) g.counters[name] = { v: 0, by: {} };
+    // 名稱是使用者打的字：叫 constructor、__proto__ 時 g.counters[name] 會拿到 Object 內建的東西而不是計數器，
+    // 接著的 .v = … 就寫到所有物件的原型上。一律只認自己的屬性，建立時用 defineProperty（直接指定 __proto__ 不會產生屬性）。
+    if (!Object.hasOwn(g.counters, name)) Object.defineProperty(g.counters, name, { value: { v: 0, by: {} }, enumerable: true, writable: true, configurable: true });
     if (ctx.opt('set') != null) g.counters[name].v = ctx.opt('set');
     ctx.store.touch();
     await ctx.reply(counterMsg(name, g.counters[name]));
   },
   buttons: {
-    async add(ctx) { const [name, d] = ctx.data; const g = ctx.g(); const c = g.counters[name]; if (!c) return ctx.update({ content: '這個計數器已被刪除。', embeds: [], components: [] }); c.v = Math.max(0, c.v + (+d)); c.by[ctx.user.id] = (c.by[ctx.user.id] || 0) + (+d); ctx.store.touch(); await ctx.update(counterMsg(name, c)); },
-    async reset(ctx) { const g = ctx.g(); const c = g.counters[ctx.data[0]]; if (!c) return ctx.defer(); c.v = 0; c.by = {}; ctx.store.touch(); await ctx.update(counterMsg(ctx.data[0], c)); },
+    // 名稱可能含「:」（custom_id 的分隔字元），不能直接解構：最後一段是加減值，前面全部接回去才是名稱
+    async add(ctx) { const d = ctx.data[ctx.data.length - 1]; const name = ctx.data.slice(0, -1).join(':'); const g = ctx.g(); const c = counterOf(g, name); if (!c) return ctx.update({ content: '這個計數器已被刪除。', embeds: [], components: [] }); c.v = Math.max(0, c.v + (+d)); c.by[ctx.user.id] = (c.by[ctx.user.id] || 0) + (+d); ctx.store.touch(); await ctx.update(counterMsg(name, c)); },
+    async reset(ctx) { const name = ctx.data.join(':'); const g = ctx.g(); const c = counterOf(g, name); if (!c) return ctx.defer(); c.v = 0; c.by = {}; ctx.store.touch(); await ctx.update(counterMsg(name, c)); },
   },
 };
+const counterOf = (g, name) => (Object.hasOwn(g.counters, name) ? g.counters[name] : null);
 function counterMsg(name, c) {
   const top = Object.entries(c.by).sort((a, b) => b[1] - a[1]).slice(0, 5);
   return { embeds: [embed({ title: `🔢 ${name}`, color: COLORS.brand, description: `# ${num(c.v)}`, fields: top.length ? [{ name: '貢獻', value: top.map(([u, n]) => `${mention(u)} ${n > 0 ? '+' : ''}${n}`).join('\n') }] : [] })], components: [row(button({ id: cid('counter', 'add', name, 1), label: '+1', style: Style.success }), button({ id: cid('counter', 'add', name, 5), label: '+5', style: Style.success }), button({ id: cid('counter', 'add', name, -1), label: '-1', style: Style.danger }), button({ id: cid('counter', 'reset', name), label: '歸零', style: Style.secondary }))] };

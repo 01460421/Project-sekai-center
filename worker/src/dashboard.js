@@ -37,7 +37,7 @@ const TASK_FAIL_WINDOW_S = 86400;
 const TASK_STALL_S = 1800;
 
 /* 每支 migration 用一個「跑過才會有」的表或欄位當記號，從 sqlite_master 的建表語句判斷有沒有套用。
-   auto：Worker 自己會 CREATE … IF NOT EXISTS 補上的（push.js、telemetry.js、contrib.js），沒有也不算錯。
+   auto：Worker 自己會 CREATE … IF NOT EXISTS 補上的（push.js、telemetry.js、contrib.js、botadm-core.js），沒有也不算錯。
    沒有 migration 檔、完全由模組第一次用到時自己建的表（reports、survey_resp、site_rating…）不列在這裡，也就不會被當成缺 migration。 */
 export const MIGRATIONS = [
   { file: '002_approval.sql', table: 'users', col: 'status' },
@@ -58,6 +58,7 @@ export const MIGRATIONS = [
   { file: '018_haruki_grants.sql', table: 'haruki_grants' },
   { file: '019_telemetry.sql', table: 'ops_state', auto: true },
   { file: '020_contrib.sql', table: 'contrib_pts', auto: true },
+  { file: '021_bot_audit.sql', table: 'bot_audit', auto: true },
 ];
 
 /* tables：sqlite_master 的 [{name, sql}]。ALTER TABLE ADD COLUMN 會改寫存著的 CREATE TABLE 語句，
@@ -183,7 +184,9 @@ async function overview(db) {
     firstRow(db, `SELECT COUNT(*) AS total,
         SUM(date(created_at,'unixepoch','+8 hours') = date('now','+8 hours')) AS today,
         SUM(created_at >= ?)        AS last_7d,
-        SUM(mailed_at IS NULL)      AS unmailed,
+        /* 少了 no_mail = 0 的話，純站內通知（申請審核、提問所回覆，永遠不會寄）會一直被算成
+           「未寄出」，數字只增不減，也跟健康頁（health）對不起來 */
+        SUM(mailed_at IS NULL AND no_mail = 0) AS unmailed,
         SUM(mail_error IS NOT NULL AND mail_error <> '' AND mail_error NOT LIKE 'skip:%') AS failed
       FROM events`, d7),
 

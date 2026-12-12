@@ -15,7 +15,8 @@ const OPT_D = {
 export function mailSetMembers() {
   return {
     async loadMailData() {
-      try { const d = await this.api('/api/mail'); this.setState({ mailSet: (d && d.mail) || null, msErr: false }); }
+      // 逾時自己訂（預設 240 秒是給 AI 對話的）：卡住時 20 秒就顯示讀取失敗，按鈕也不會鎖四分鐘
+      try { const d = await this.api('/api/mail', { timeout: 20000 }); this.setState({ mailSet: (d && d.mail) || null, msErr: false }); }
       catch (e) { this.setState({ msErr: true }); }
       /* 從通知頁或信裡的「調整提醒設定」連過來（#ac-mail）：資料到了再捲到提醒設定卡 */
       try { if (/^#ac-mail$/.test(location.hash) && !this._msJumped) { this._msJumped = 1; setTimeout(() => { const el = document.getElementById('ac-mail'); if (el) el.scrollIntoView({ block: 'start' }); }, 300); } } catch (e) {}
@@ -24,7 +25,7 @@ export function mailSetMembers() {
       if (this.state.msBusy) return;
       this.setState({ msBusy: true, msMsg: '' });
       try {
-        const d = await this.api('/api/mail/' + path, { method: 'POST', body: body || {} });
+        const d = await this.api('/api/mail/' + path, { method: 'POST', body: body || {}, timeout: 30000 });
         this.setState({ mailSet: (d && d.mail) || this.state.mailSet, msMsg: okMsg ? okMsg(d) : '', msEdit: false });
       } catch (e) {
         const j = (e && e.data) || {};

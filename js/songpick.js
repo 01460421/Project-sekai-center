@@ -98,8 +98,9 @@ export async function openSongPick(o) {
   ov.addEventListener('click', e => { if (e.target === ov) close(); });
   ov.querySelector('.spk-x').addEventListener('click', () => close());
 
+  document.addEventListener('keydown', onKey, true);   // 曲庫載入前就掛：以前要等曲庫載完才掛，載入中（連線慢）按 Esc 關不掉、Tab 也跑得出視窗
   let SS = null;
-  import(new URL('/js/songsearch.js?v=88fe3f1118', location.origin).href).then(m => { SS = m; try { if (!done && q.value) render(); } catch (e) {} }).catch(() => {});   // 曲庫還沒載好（render 還沒定義）時打的字，載好後 render() 會一起算
+  import(new URL('/js/songsearch.js?v=e8eb588a87', location.origin).href).then(m => { SS = m; try { if (!done && q.value) render(); } catch (e) {} }).catch(() => {});   // 曲庫還沒載好（render 還沒定義）時打的字，載好後 render() 會一起算
   const idx = (o.songs && o.songs.length ? o.songs : null) || await loadIndex();
   if (done) return;
   const meta = new Map(idx.map(x => [x.id, x]));
@@ -205,5 +206,4 @@ export async function openSongPick(o) {
     if (n) { e.preventDefault(); n.focus(); n.scrollIntoView({ block: 'nearest' }); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); q.focus(); }
   }
-  document.addEventListener('keydown', onKey, true);
 }

@@ -42,6 +42,7 @@
 .cs-goto{display:inline-flex;align-items:center;gap:4px;margin:0}
 .cs-goto label{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text-2)}
 .cs-goto .mk-in{width:66px;min-height:36px;padding:6px 8px}
+.cs-goto .mk-in::placeholder{opacity:0}   /* 「小節」字樣在旁邊時不重複；≤520px 字樣藏起來才顯示 placeholder */
 .cs-go{min-width:40px;height:36px}
 .cs-rate{width:auto;min-height:36px;padding:6px 8px;font-weight:700}
 .cs-sp{flex:1}
@@ -93,6 +94,7 @@
   .cs-ctl{gap:5px}
   .cs-ib,.cs-tb{min-width:38px;height:38px}
   .cs-goto span{display:none}
+  .cs-goto .mk-in::placeholder{opacity:1}
   .cs-row{grid-template-columns:6.4em minmax(0,1fr)}
 }
 /* 全螢幕外殼／遊玩層（js/chartsim.js 的 shellEnter）：掛在 body 下蓋滿畫面，網站其他介面隱藏、捲動與縮放鎖住 */
@@ -105,6 +107,9 @@ html.cs-gaming body>*:not(.csg-layer),html.cs-gaming body>*:not(.csg-layer) *{an
 .csg-layer [hidden]{display:none!important}
 .csg-layer .cs-stage{position:absolute;inset:0;border:0;border-radius:0;box-shadow:none;background:#000}
 .csg-layer .cs-cv{position:absolute;inset:0;width:100%;height:100%}
+/* 觀看全螢幕停著時底部讓給控制列（--csg-bh 由 js/chartsim.js 的 layout 設，播放中是 0）；控制列裡的時間不換行（手機版 order:3 會多佔一行） */
+.csg-layer:not(.csg-game) .cs-cv{height:calc(100% - var(--csg-bh,0px))}
+.csg-layer .cs-time{order:0}
 .csg-layer .cs-bar{position:absolute;left:0;right:0;bottom:0;padding:10px max(10px,var(--sar)) max(8px,var(--sab)) max(10px,var(--sal));background:color-mix(in srgb,var(--card) 88%,transparent);transition:opacity .25s,transform .25s}
 .csg-layer .cs-recdot{top:calc(50px + var(--sat));left:max(10px,var(--sal))}
 .csg-idle .cs-bar{opacity:0;transform:translateY(12px);pointer-events:none}
@@ -112,9 +117,18 @@ html.cs-gaming body>*:not(.csg-layer),html.cs-gaming body>*:not(.csg-layer) *{an
 .csg-a2hs{position:absolute;left:50%;top:calc(12px + var(--sat));transform:translateX(-50%);width:min(92vw,520px);padding:10px 14px;border-radius:12px;background:rgba(8,14,34,.88);color:#fff;font-size:13px;line-height:1.5;pointer-events:none}
 /* 遊玩模式：只留畫面、暫停鈕與選單；觸控、選字、長按選單、雙擊與捏合縮放、下拉重新整理全部擋掉 */
 .csg-game,.csg-game *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* 例外：結算卡與暫停卡在矮螢幕上要能上下捲。touch-action 不會繼承，上一行的 * 會把卡片裡每個字、每張圖都設成 none（從字上開始拖就捲不動），所以連子孫一起放行直向捲動；
+   卡片外的遮罩、譜面與暫停鈕維持 none。這條比下面按鈕的 touch-action:manipulation 優先，所以遊玩層裡的按鈕也只放行直向捲動（不給捏合縮放） */
+.csg-game .csr,.csg-game .csr *,.csg-game .csg-card,.csg-game .csg-card *{touch-action:pan-y}
+/* 暫停選單的速度／延遲校正列（js/csplay.js 的 adj）與偏差說明 */
+.csg-adj{grid-column:1/-1;display:grid;grid-template-columns:1fr 46px 4.5em 46px;gap:8px;align-items:center;text-align:left;font:700 14px system-ui,sans-serif}
+.csg-adj b{text-align:center}
+.csg-bias{grid-column:1/-1;color:#9fb0d0;font:600 12px system-ui,sans-serif}
 .csg-game .cs-bar,.csg-game .cs-big,.csg-game .cs-msg,.csg-game .cs-recdot{display:none!important}
 .csg-game .cs-cv{cursor:crosshair}
-.csg-layer{--q:min(100vh,56.25vw);--pz:max(32px,calc(var(--q)*.075))}
+/* 倒數完音源還在解碼（慢網路）：遊玩層裡的等待提示（js/csplay.js），網站的 toast 在外殼裡看不到 */
+.csg-wait{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);padding:10px 16px;border-radius:12px;background:rgba(8,14,34,.85);color:#fff;font:700 15px/1.3 system-ui,sans-serif;pointer-events:none;z-index:2}
+.csg-layer{--q:min(100vh,56.25vw);--pz:max(40px,calc(var(--q)*.075))}   /* 下限 40px：手機上照比例只剩 32px 太難按；js/csplay.js 的 PZ 要跟著改（右上 LIFE 讓位） */
 .csg-pause{position:absolute;top:calc(var(--q)*.023 + var(--sat));right:calc(var(--q)*.041 + var(--sar));width:var(--pz);height:var(--pz);border-radius:50%;border:1.5px solid rgba(255,255,255,.55);background:rgba(10,16,36,.55);color:#fff;display:grid;place-items:center;cursor:pointer;z-index:2;--p:0}
 .csg-pause::after{content:"";position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(#7ff0ff calc(var(--p)*1turn),transparent 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));opacity:0}
 .csg-pause.hold::after{opacity:1;animation:csgHold .5s linear forwards}

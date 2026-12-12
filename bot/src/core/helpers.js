@@ -13,6 +13,31 @@ export function award(ctx, amount, uid = ctx.user.id) {
   ctx.store.touch();
   return u.crystals;
 }
+/* 扣水晶（付款、下注用），回傳「實際扣到」的數量。
+   award() 給負數時餘額見底就停在 0，呼叫端卻照原本的金額把錢算進彩池或轉給別人，不夠扣的部分等於憑空生出來
+   （二十一點開多局就是這樣被鑽的）。付款一律用這個，後續拿回傳值去入帳。規則不變：餘額夠的時候回傳值就是 amount。 */
+export function debit(ctx, amount, uid = ctx.user.id) {
+  const u = ctx.u(uid);
+  const want = Math.max(0, Math.floor(Number(amount) || 0));
+  const before = Math.max(0, Math.floor(Number(u.crystals) || 0));
+  const taken = Math.min(want, before);
+  u.crystals = before - taken;
+  ctx.store.touch();
+  return taken;
+}
+/* 同一時間只跑一個：上一輪還沒結束就跳過這一輪（回傳 false）。給定時的 tick 用，免得一輪慢了下一輪疊上來、同一件事做兩次。
+   staleMs：上一輪卡超過這麼久就當它死了、放行下一輪，不然一個永遠不回來的請求會讓之後的 tick 全部停擺。 */
+export function singleFlight(fn, { staleMs = 5 * 60e3, now = Date.now } = {}) {
+  let startedAt = 0, gen = 0;
+  return (...a) => {
+    if (startedAt && now() - startedAt < staleMs) return false;
+    startedAt = now(); const mine = ++gen;
+    const done = () => { if (gen === mine) startedAt = 0; };
+    let p; try { p = Promise.resolve(fn(...a)); } catch (e) { p = Promise.reject(e); }
+    p.then(done, done);
+    return p;
+  };
+}
 
 /* 每日任務進度：questId 見 content/words.js QUESTS */
 export function quest(ctx, questId, uid = ctx.user.id) {

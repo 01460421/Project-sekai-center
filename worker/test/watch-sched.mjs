@@ -74,5 +74,13 @@ ok(rb.fires.length === 1 && /桐谷遙/.test(rb.fires[0].title) && /角色生日
 const rb2 = await _test.detectSchedule({}, { what: 'bday', before_h: 24, chara: '6,17' }, rb.state, snap, tb + 600);
 ok(rb2.fires.length === 0, '同一年的生日不重複提醒');
 
+/* 5. 冷卻中到期的提醒：撐不到冷卻結束的要放行（urgent），撐得到的照舊交給主迴圈擋 */
+const cA = await _test.detectSchedule({ last_fired: t - 60, cooldown_s: 3 * 3600 }, { what: 'event_end', before_h: 3 }, null, snap, t);
+ok(cA.urgent === true && cA.fires.length === 1 && cA.state.notified.some((x) => x.k === 'ev:187:aggregate'), '冷卻結束前就過期的目標：冷卻中也送', cA);
+const cB = await _test.detectSchedule({ last_fired: t - 60, cooldown_s: 300 }, { what: 'event_end', before_h: 3 }, null, snap, t);
+ok(cB.urgent === false && cB.fires.length === 1, '冷卻過後還來得及的不放行', cB.urgent);
+const cC = await _test.detectSchedule({ last_fired: t - 60, cooldown_s: 3 * 3600 }, { what: 'event_end', before_h: 3 }, cA.state, snap, t + 60);
+ok(cC.fires.length === 0 && cC.urgent === false, '放行過的不重複', cC.fires.length);
+
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);

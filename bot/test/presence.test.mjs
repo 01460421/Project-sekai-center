@@ -136,3 +136,76 @@ test('identify 一天最多 900 次：額度用完又沒有 session 可 resume �
   sockets[0].serverSend({ op: 10, d: { heartbeat_interval: 41250 } });
   assert.deepEqual(storage.m.get('gwIdentify'), { day: '2026-10-31', n: 1 });
 });
+
+test('連線失敗（connect 丟例外）會退避後重試，不會卡在「正在連」；等不到 Hello 也會重連', async () => {
+  let fail = 2; const sockets = [];
+  const { gp, timers } = make({ connect: async url => { if (fail-- > 0) throw new Error('boom'); const ws = new FakeWS(url); sockets.push(ws); return ws; } });
+  gp.ensure(); await tick();
+  assert.equal(gp.connecting, false); assert.match(gp.lastError, /boom/); assert.equal(timers.pending.size, 1, '只剩重連計時器');
+  await timers.flush(); await tick(); assert.equal(sockets.length, 0);
+  await timers.flush(); await tick(); assert.equal(sockets.length, 1, '第三次連上');
+  // 連上了但 Gateway 一直不送 Hello：期限到就關掉重連
+  await timers.flush(); assert.equal(sockets[0].closed.reason, 'reconnect'); assert.match(gp.lastError, /Hello/);
+  await timers.flush(); await tick(); assert.equal(sockets.length, 2);
+  sockets[1].serverSend({ op: 10, d: { heartbeat_interval: 1000 } }); ready(sockets[1]); assert.equal(gp.connected, true);
+});
+
+/* ---------- 網站改狀態（op 3）：存起來、連著線才送、5 秒內合併、identify 與 resume 都帶最新的 ---------- */
+test('setPresence：連著線送 op 3，沒連線只記下來（applied:false），連上時 identify 帶它', async () => {
+  const { gp, sockets } = make();
+  const off = gp.setPresence({ status: 'idle', type: 'watching', text: '活動' });
+  assert.equal(off.applied, false, '沒連線');
+  gp.ensure(); await tick();
+  sockets[0].serverSend({ op: 10, d: { heartbeat_interval: 41250 } });
+  const idf = sockets[0].sent.find(p => p.op === 2);
+  assert.deepEqual(idf.d.presence, { status: 'idle', since: null, afk: false, activities: [{ name: '活動', type: 3 }] }, 'identify 用存下來的狀態，不是寫死的 online');
+  assert.equal(sockets[0].sent.filter(p => p.op === 3).length, 0, '還沒 READY 不送 op 3');
+  ready(sockets[0]); await tick();
+  const on = gp.setPresence({ status: 'dnd', type: 'custom', text: '維修中' });
+  assert.equal(on.applied, true);
+  const op3 = sockets[0].sent.filter(p => p.op === 3);
+  assert.equal(op3.length, 1);
+  assert.deepEqual(op3[0].d, { since: null, activities: [{ name: 'Custom Status', type: 4, state: '維修中' }], status: 'dnd', afk: false }, '自訂狀態的文字放 state');
+  assert.equal(sockets[0].sent.filter(p => p.op === 2).length, 1, '改狀態不會重新 identify');
+});
+
+test('5 秒內連續改狀態：記下最後一個，時間到才送一次', async () => {
+  let now = 1_000_000;
+  const { gp, sockets, timers } = make({ now: () => now });
+  gp.ensure(); await tick(); sockets[0].serverSend({ op: 10, d: { heartbeat_interval: 41250 } }); ready(sockets[0]); await tick();
+  const ws = sockets[0]; const op3 = () => ws.sent.filter(p => p.op === 3);
+  gp.setPresence({ status: 'idle', type: '', text: '' }); assert.equal(op3().length, 1);
+  now += 1000; assert.equal(gp.setPresence({ status: 'dnd', type: 'playing', text: 'A' }).applied, true);
+  now += 1000; gp.setPresence({ status: 'online', type: 'listening', text: 'B' });
+  assert.equal(op3().length, 1, '窗口內不送');
+  const pending = [...timers.pending.values()].filter(p => p.at === 4000);
+  assert.equal(pending.length, 1, '只排一個計時器（等到第一次送出後 5 秒）');
+  now += 3000; await timers.flush();
+  assert.equal(op3().length, 2);
+  assert.deepEqual(op3()[1].d, { since: null, activities: [{ name: 'B', type: 2 }], status: 'online', afk: false }, '送的是最後一個');
+});
+
+test('resume 後補送一次狀態；恢復預設；存下來的狀態優先於環境變數', async () => {
+  const { gp, sockets, timers } = make({ presence: { status: 'idle', type: 'competing', text: '比賽' } });
+  assert.deepEqual(gp.presence(), { status: 'idle', type: 'competing', text: '比賽' });
+  assert.deepEqual(gp.defaults, { status: 'online', type: 'playing', text: '/說明' });
+  gp.ensure(); await tick(); const ws = sockets[0];
+  ws.serverSend({ op: 10, d: { heartbeat_interval: 1000 } });
+  assert.deepEqual(ws.sent.find(p => p.op === 2).d.presence.activities, [{ name: '比賽', type: 5 }]);
+  ready(ws); ws.serverSend({ op: 7 });                     // 要求重連（resume）
+  await timers.flush(); await tick();
+  sockets[1].serverSend({ op: 10, d: { heartbeat_interval: 1000 } });
+  assert.ok(sockets[1].sent.find(p => p.op === 6));
+  assert.equal(sockets[1].sent.filter(p => p.op === 3).length, 0);
+  sockets[1].serverSend({ op: 0, t: 'RESUMED', s: 3 });
+  const re = sockets[1].sent.filter(p => p.op === 3);
+  assert.equal(re.length, 1, 'RESUMED 後補送'); assert.equal(re[0].d.status, 'idle');
+  const r = gp.resetPresence(); assert.equal(r.applied, true);
+  assert.deepEqual(gp.presence(), { status: 'online', type: 'playing', text: '/說明' });
+  // 沒有活動文字＝不帶 activities；不認得的狀態退回預設
+  gp.setPresence({ status: 'invisible', type: 'custom', text: '' });
+  assert.deepEqual(gp.presence(), { status: 'online', type: '', text: '' });
+  assert.deepEqual(gp.presencePayload().activities, []);
+  // 沒有任何狀態文字的環境
+  const bare = make({ activity: '' }); assert.deepEqual(bare.gp.presence(), { status: 'online', type: '', text: '' });
+});

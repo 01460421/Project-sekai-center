@@ -38,10 +38,19 @@ curl https://pjsk-games.<你的子網域>.workers.dev/ensure   # 啟動 alarm �
 
 | 路徑 | 用途 |
 |---|---|
-| `GET /status` | 目前活動、累計局數、失敗次數、下次 alarm 時間 |
+| `GET /status` | 目前活動、累計局數、失敗次數、下次 alarm 時間；`lastError` 是最近一次錯誤（見下） |
 | `GET /games?ev=176&since=0&uidx=3` | 前端讀取。`since` 增量拉、`uidx` 只拉單一玩家 |
 | `GET /ensure` | 沒排程就補排（看門狗每分鐘打這支，也可手動啟動） |
 | `GET /stop` | 手動停止（維護用） |
+| `GET /proxy/hisekai/<路徑>` | 排名 API 的代理（前端直連 HiSekai 失敗時用）。只放行 `event/…` 與 `user/<uid>/profile`，邊緣快取 30 秒 |
+
+`/status` 的 `lastError`（`{ at, msg }`）除了「來源站抓不到」之外，也會記每一輪（15 秒一次）裡沒料到的例外，
+例如上游回應形狀不對、SQL 寫入失敗。這類錯誤現在吞在該輪、下一輪照常跑，所以 `lastError` 有值不代表追蹤停了；
+要看是否還在跑請看 `lastOk` 與下次 alarm 時間。
+
+`/proxy/hisekai/…` 不看查詢字串：`?` 後面的內容不會轉給 HiSekai，也不進快取鍵
+（網站打的這幾條路徑本來就都不帶參數；以前原樣接上去，加個亂數參數就能每次繞過快取直打來源站）。
+所以 `…/top100?cb=123` 跟 `…/top100` 拿到的是同一份 30 秒內的快取，想靠參數強制重抓是沒有用的。
 
 `/games` 回傳精簡陣列 `[玩家索引, 相對秒數, 增量P, 當下名次]`，每局約 17 bytes；
 整期前 100 名推估約 3 MB。

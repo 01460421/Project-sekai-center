@@ -32,6 +32,8 @@ const UA = 'project-sekai-center/1.0 (+https://project-sekai-center.com) watch-e
    走 Cloudflare 快取而不是自己記在記憶體裡，因為 Worker isolate 隨時會被回收。 */
 const LIVE_TTL = 60;
 const DATA_TTL = 3600;
+/* 每個外部請求的逾時。原本沒有：來源掛著不回應時整輪偵測卡住，cron 後面的寄信、推播也跟著不跑。 */
+const FETCH_MS = 12000;
 
 const SEC_H = 3600;
 const TW_OFF = 8 * SEC_H;      // 台服的一切都用 UTC+8 讀
@@ -74,9 +76,15 @@ async function apiJSON(path, ttl) {
     headers: { 'user-agent': UA, 'accept-encoding': 'br, gzip' },
     // JSON 不在 Cloudflare 預設會快取的型別裡，要 cacheEverything 才吃得到 cacheTtl
     cf: { cacheTtl: ttl, cacheEverything: true },
+    signal: AbortSignal.timeout(FETCH_MS),
   });
   if (!r.ok) throw new Error(`HiSekai ${path} 回 HTTP ${r.status}`);
-  return parseSafe(await r.text());
+  let d = null;
+  // 回 200 但不是 JSON（維護頁、被 CDN 擋下）：講清楚是哪一支，不要讓 SyntaxError 原樣寫進訂閱的錯誤欄
+  try { d = parseSafe(await r.text()); } catch (e) { throw new Error(`HiSekai ${path} 回應不是 JSON`); }
+  // 回 null／純量時後面讀欄位只會丟出看不懂的 TypeError，在這裡講清楚是哪一支
+  if (!d || typeof d !== 'object') throw new Error(`HiSekai ${path} 回應格式不對`);
+  return d;
 }
 
 /** 卡池排程：抓主站的靜態 JS，用正則把 GACHAS 陣列挖出來（後面還接著 DOLLS，要非貪婪）。 */
@@ -84,6 +92,7 @@ async function fetchGachas() {
   const r = await fetch(GACHA_URL, {
     headers: { 'user-agent': UA },
     cf: { cacheTtl: DATA_TTL, cacheEverything: true },
+    signal: AbortSignal.timeout(FETCH_MS),
   });
   if (!r.ok) throw new Error(`卡池排程 ${GACHA_URL} 回 HTTP ${r.status}`);
   const m = /export const GACHAS\s*=\s*(\[[\s\S]*?\]);/.exec(await r.text());
@@ -117,7 +126,7 @@ export function eventHasChara(map, evId, chara) {
 let _evinfo = null, _evinfoAt = 0;
 async function fetchEventInfo() {
   if (_evinfo && Date.now() - _evinfoAt < DATA_TTL * 1000) return _evinfo;
-  const r = await fetch(EVINFO_URL, { headers: { 'user-agent': UA }, cf: { cacheTtl: DATA_TTL, cacheEverything: true } });
+  const r = await fetch(EVINFO_URL, { headers: { 'user-agent': UA }, cf: { cacheTtl: DATA_TTL, cacheEverything: true }, signal: AbortSignal.timeout(FETCH_MS) });
   if (!r.ok) throw new Error(`活動資料 ${EVINFO_URL} 回 HTTP ${r.status}`);
   _evinfo = parseEventInfo(await r.text()); _evinfoAt = Date.now();
   return _evinfo;
@@ -764,6 +773,17 @@ async function detectSchedule(w, p, st, snap, t) {
     });
   }
 
+  /* 冷卻中到期的提醒原本會被主迴圈整批擋下，等冷卻結束時目標時間已經過了（future 只留未來的），
+     就永遠不會送。例：冷卻 1 小時、提前 0.5 小時，一小時內的第二個目標必漏。
+     所以冷卻中只放行「撐不到冷卻結束」的那幾則（多留兩分鐘給 cron 的間隔），其餘照舊等冷卻過後再送。
+     future 已依時間排序，要放行的一定排在最前面。 */
+  const coolEnd = w && w.last_fired != null ? Number(w.last_fired) + (Number(w.cooldown_s) || 0) : 0;
+  let urgent = false;
+  if (t < coolEnd) {
+    const n = hit.filter((x) => x.at <= coolEnd + 120).length;
+    if (n) { hit.length = n; fires.length = n; urgent = true; }
+  }
+
   hit.forEach((x) => notifiedMap.set(x.key, x.at));
   const next = future[0] || null;
   /* 目標時間過了三天才清掉：留一點餘裕,免得剛過期就被清、又被同一輪的其他判斷
@@ -776,7 +796,7 @@ async function detectSchedule(w, p, st, snap, t) {
     notified: keep,
     next: next ? { key: next.key, at: next.at, name: next.name } : null,
   };
-  return { fires, state };
+  return { fires, state, urgent };
 }
 
 const DETECT = {
@@ -833,7 +853,8 @@ export async function runWatches(env) {
       if (res.unresolved) stats.unresolved++;
 
       const fires = res.fires || [];
-      const cooling = w.last_fired != null && (t - w.last_fired) < w.cooldown_s;
+      // urgent：排程提醒再等就過期了（見 detectSchedule），不受冷卻擋
+      const cooling = !res.urgent && w.last_fired != null && (t - w.last_fired) < w.cooldown_s;
 
       if (fires.length && cooling) {
         // 冷卻中：連狀態都不寫。寫下去這個邊緣就消失了，冷卻結束也補不回來。

@@ -72,7 +72,8 @@ const marry = {
     if (ctx.sub === 'status') {
       const t = ctx.opt('user') || ctx.user; const u = ctx.u(t.id);
       if (!u.marriedTo) return ctx.reply({ content: `${clean(t.name)} 目前單身。` });
-      const days = Math.floor((Date.now() - Date.parse(u.marriedAt || todayTW())) / 86400e3);
+      // marriedAt 是台灣日期字串，Date.parse 會當成 UTC 零點；拿 Date.now() 去減，台灣凌晨 0～8 點查剛結婚的人會算出 -1 天。兩邊都用台灣日期相減
+      const days = Math.max(0, Math.round((Date.parse(todayTW()) - Date.parse(u.marriedAt || todayTW())) / 86400e3)) || 0;
       return ctx.reply({ embeds: [embed({ title: '💍 婚姻狀態', color: COLORS.pink, description: `${mention(t.id)} 與 ${mention(u.marriedTo)} 結婚於 ${u.marriedAt}，已經 ${days} 天。` })] });
     }
     const t = ctx.opt('user');
@@ -227,7 +228,9 @@ const confess = {
   async run(ctx) {
     const text = (ctx.opt('text') || '').trim();
     if (!text) return ctx.reply({ content: '什麼都沒寫。', ephemeral: true });
-    await ctx.send(ctx.channelId, { embeds: [embed({ title: '💌 匿名留言', color: COLORS.pink, description: text.slice(0, 300), footer: '由 /confess 匿名送出' })] });
+    // 送不出去（機器人在這個頻道沒有發言權限等）時，指令的 5 分鐘冷卻已經先上鎖了：解開它，使用者換個頻道才能馬上重試
+    try { await ctx.send(ctx.channelId, { embeds: [embed({ title: '💌 匿名留言', color: COLORS.pink, description: text.slice(0, 300), footer: '由 /confess 匿名送出' })] }); }
+    catch (e) { ctx.bot.cooldowns.clear(`confess:${ctx.guildId}:${ctx.user.id}`); throw e; }
     await ctx.reply({ content: '已匿名送出。', ephemeral: true });
   },
 };

@@ -46,7 +46,7 @@ export async function handleWallpaper(req, env, url, get = null) {
   const now = Date.now(), date = taipeiDate(now), age = Math.min(3600, toMidnight(now));
   let cards;
   try {
-    cards = await (get ? get(srv) : srv === 'jp' ? fetch(JP + '/cards.json', { cf: { cacheTtl: 3600, cacheEverything: true } }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }) : getJson('cards.json'));
+    cards = await (get ? get(srv) : srv === 'jp' ? fetch(JP + '/cards.json', { cf: { cacheTtl: 3600, cacheEverything: true }, signal: AbortSignal.timeout(10000) }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }) : getJson('cards.json'));
   } catch (e) { return new Response('upstream error: ' + ((e && e.message) || e), { status: 502, headers: { 'content-type': 'text/plain; charset=utf-8', ...CORS } }); }
   const card = pickDaily(eligible(cards, now, { srv, char }), date, { srv, char });
   if (!card) return new Response('no card', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', ...CORS } });

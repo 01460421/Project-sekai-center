@@ -191,7 +191,8 @@ async function aiJudge(env, noteText) {
     tool_choice: { type: 'tool', name: 'submit_review' },
     messages: [{
       role: 'user',
-      content: '<applicant_text>\n' + noteText + '\n</applicant_text>',
+      // 文字裡自己寫一個 </applicant_text> 就能提早「關掉」標籤、讓後面的字看起來像在標籤外，先拆掉
+      content: '<applicant_text>\n' + String(noteText).replace(/<\/?\s*applicant_text/gi, '') + '\n</applicant_text>',
     }],
   };
   const r = await aiFetch(env)('https://api.anthropic.com/v1/messages', {
@@ -206,8 +207,11 @@ async function aiJudge(env, noteText) {
   });
   const txt = await r.text();
   if (!r.ok) throw new Error('Claude ' + r.status + '：' + txt.slice(0, 200));
-  const d = JSON.parse(txt);
-  const use = (d.content || []).find(x => x.type === 'tool_use' && x.name === 'submit_review');
+  // 200 但不是 JSON（中繼站的錯誤頁）時給看得懂的訊息，不要讓 SyntaxError 的原文進通知
+  let d = null;
+  try { d = JSON.parse(txt); } catch (e) { /* 下面統一處理 */ }
+  if (!d || typeof d !== 'object') throw new Error('Claude 回應不是 JSON');
+  const use = (Array.isArray(d.content) ? d.content : []).find(x => x && x.type === 'tool_use' && x.name === 'submit_review');
   if (!use || !use.input) throw new Error('模型沒有回傳結構化判定');
   const i = use.input;
   // 形狀不對就當成有問題（fail-closed），不要猜它的意思
@@ -221,8 +225,13 @@ async function aiJudge(env, noteText) {
       confidence: ['low', 'medium', 'high'].indexOf(i.confidence) >= 0 ? i.confidence : 'low',
     },
     summary: String(i.summary || '').slice(0, 300),
+    /* 以前沒回 model，呼叫端記帳時寫進空字串，pricing.js 就拿主模型（AI_MODEL）的單價去算，
+       Haiku 的審核被記成貴好幾倍的費用。快取用量同理原本恆為 0。 */
+    model: String(d.model || body.model),
     tokens_in: Number(u.input_tokens) || 0,
     tokens_out: Number(u.output_tokens) || 0,
+    cache_read: Number(u.cache_read_input_tokens) || 0,
+    cache_write: Number(u.cache_creation_input_tokens) || 0,
   };
 }
 
@@ -298,9 +307,14 @@ async function notifyAdmins(env, rec) {
   const body = L.join('\n');
   let n = 0;
   for (const a of admins) {
-    // watch_id 用 apply: 前綴，讓後台助手的快照能整段排除掉這類事件
-    await addEvent(env.DB, { watch_id: 'apply:' + rec.user_id, user_id: a.id, title, body, no_mail: 1 });
-    n++;
+    /* 一位管理員寫入失敗不能讓整個流程丟錯：這時核准與審核紀錄都已經寫進去了，
+       丟出去的話 /api/apply 會對「其實已經核准」的申請者回錯誤，背景任務重試時又因為
+       狀態不是 pending 直接略過 —— 其餘管理員就永遠收不到這則通知。 */
+    try {
+      // watch_id 用 apply: 前綴，讓後台助手的快照能整段排除掉這類事件
+      await addEvent(env.DB, { watch_id: 'apply:' + rec.user_id, user_id: a.id, title, body, no_mail: 1 });
+      n++;
+    } catch (e) { console.error('review notify', (e && e.message) || e); }
   }
   return n;
 }
@@ -413,7 +427,7 @@ export async function runApplyReview(env, userId) {
         rec.ai = { flags: j.flags, summary: j.summary };
         // 記進 admin_log，讓既有的每日額度統計也管得到自動審核
         await logAdmin(env.DB, userId, '[auto_review]', JSON.stringify(j.flags), j.tokens_in, j.tokens_out,
-                       { model: j.model || env.AI_REVIEW_MODEL || '', cache_read: j.cache_read, cache_write: j.cache_write, kind: 'review' });
+                       { model: j.model || env.AI_REVIEW_MODEL || REVIEW_MODEL, cache_read: j.cache_read, cache_write: j.cache_write, kind: 'review' });
       } catch (e) {
         // 呼叫失敗一律 fail-closed:當成「有問題」轉人工,不當成「沒問題」
         rec.ai_error = 'AI 判定失敗：' + String((e && e.message) || e).slice(0, 200);

@@ -8,7 +8,9 @@ const sq = new DatabaseSync(':memory:');
 const norm = a => a.map(v => (v === undefined ? null : typeof v === 'boolean' ? Number(v) : v));
 const mk = (sql, args = []) => ({ bind: (...a) => mk(sql, a), first: async () => sq.prepare(sql).get(...norm(args)) ?? null,
   all: async () => ({ results: sq.prepare(sql).all(...norm(args)) }), run: async () => { const r = sq.prepare(sql).run(...norm(args)); return { meta: { changes: Number(r.changes) } }; } });
-const env = { DB: { prepare: sql => mk(sql) }, SITE_BASE: 'https://project-sekai-center.com', SESSION_SECRET: 'test-secret' };
+/* batch：D1 是一筆交易，其中一句失敗整批還原 */
+const batch = async sts => { sq.exec('BEGIN'); try { const out = []; for (const s of sts) out.push(await s.run()); sq.exec('COMMIT'); return out; } catch (e) { sq.exec('ROLLBACK'); throw e; } };
+const env = { DB: { prepare: sql => mk(sql), batch }, SITE_BASE: 'https://project-sekai-center.com', SESSION_SECRET: 'test-secret' };
 _resetRate();
 const SITE = 'https://project-sekai-center.com', W = 'https://games.project-sekai-center.com';
 let who = null;
@@ -113,5 +115,19 @@ ok(r.s === 200 && r.b.comments.length === 1 && r.b.more === true && Array.isArra
 const ms = migrationState([{ name: 'site_rating', sql: 'CREATE TABLE site_rating (id INTEGER)' }]);
 ok(!ms.some(m => /site_rating|rate/i.test(m.file + m.marker)), 'site_rating 不在 MIGRATIONS 裡（自己建的表）');
 
+{ /* 覆蓋舊評分與寫新的一筆是同一筆交易：新的寫不進去，舊的不能被標成 replaced */
+  const cid = CID('atom');
+  await post({ stars: 4, cid }, { ip: '6.1.1.1' });
+  const real = env.DB;
+  env.DB = { prepare: sql => (/^INSERT INTO site_rating/.test(sql) ? mk('INSERT INTO no_such_table VALUES (?,?,?,?,?,?,?,?,?,?,?,?)') : mk(sql)), batch };
+  const bad = await post({ stars: 1, cid }, { ip: '6.1.1.2' });
+  env.DB = real;
+  const uid = sq.prepare('SELECT uid FROM site_rating ORDER BY id DESC LIMIT 1').get().uid;
+  ok(bad.s === 500 && bad.b.error === 'server_error' && bad.h.get('access-control-allow-origin') === SITE, 'D1 出錯回 500 JSON（帶 CORS）', bad);
+  ok(sq.prepare('SELECT COUNT(*) AS n FROM site_rating WHERE uid = ? AND replaced = 0 AND stars = 4').get(uid).n === 1, '新的沒寫成：舊評分還在統計裡');
+  who = { id: 'u1', is_admin: 1 };
+  const fr = await call('/rate/stats?limit=1.5&weeks=2.5');
+  ok(fr.s === 200 && fr.b.weekly.length === 2 && fr.b.comments.length <= 1, 'limit／weeks 帶小數：取整，不報錯', fr);
+}
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);

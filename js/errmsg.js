@@ -39,7 +39,7 @@ let APP = null;
 const root = document.documentElement;
 const tr = s => { try { return APP && APP._introTr ? APP._introTr(s) : s; } catch (e) { return s; } };
 const cap = t => /^[a-z]/.test(t) ? t[0].toUpperCase() + t.slice(1) : t;   // 英文介面：「the asset server is down」句首大寫
-const fill = (s, ...a) => cap(a.reduce((t, v, i) => t.replace('{' + i + '}', v == null ? '' : tr(String(v))), tr(s)));
+const fill = (s, ...a) => cap(a.reduce((t, v, i) => t.replace('{' + i + '}', () => (v == null ? '' : tr(String(v)))), tr(s)));   // 用函式填：值裡的 $& 之類不會被 replace 當成特殊記號
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const isOnline = () => { try { return navigator.onLine !== false; } catch (e) { return true; } };
 
@@ -376,7 +376,8 @@ function hookTpl(app) {
     const P = this._tplP || (this._tplP = {});
     if (P[src]) return P[src];
     const reg = window.__dcTpl || (window.__dcTpl = {});
-    P[src] = fetch(src).then(r => { if (!r.ok) throw httpError(r); return r.text(); })
+    /* 主程式原本的 loadTpl 有 20 秒逾時，這裡包住後變成沒有：連線卡住時那一頁會一直停在「載入中…」，重試鈕也出不來 */
+    P[src] = (typeof this.fetchT === 'function' ? this.fetchT(src, {}, 20000) : fetch(src)).then(r => { if (!r.ok) throw httpError(r); return r.text(); })
       .then(t => { reg[src] = t; tplFailed.delete(src); }, e => {
         reg[src] = tplHtml(e); tplFailed.add(src);
         setTimeout(() => { if (tplFailed.has(src)) tplAgain(app, src); }, 30000);   // 30 秒後允許下一次畫面更新再抓（同原本的行為）

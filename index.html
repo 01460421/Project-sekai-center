@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="css/tokens.css?v=64bf1bb9a5">
     <link rel="stylesheet" href="css/fonts.css?v=04d34c69c7">
     <link rel="stylesheet" href="css/core.css?v=40a0ca9921">
-<script src="./js/sb-fallback.js?v=1aff0a23a9"></script>
+<script src="./js/sb-fallback.js?v=4f13342548"></script>
 <link rel="stylesheet" href="./css/polish.css?v=17ac610a67">
 </head>
 <body>
@@ -194,7 +194,7 @@
         <!-- 二、活動排名追蹤 -->
         <section id="event-tracking">
             <h2>二、活動排名追蹤 <span class="en">Event Ranking</span></h2>
-            <div class="note">即時活動排名（資料來源：<a href="https://hisekai.org/tw" target="_blank" class="external">HiSekai API</a>）<br><small style="opacity:.8;">每 60 秒自動更新</small></div>
+            <div class="note">即時活動排名（資料來源：<a href="https://hisekai.org/tw" target="_blank" rel="noopener" class="external">HiSekai API</a>）<br><small style="opacity:.8;">每 60 秒自動更新</small></div>
 
             <div class="tabs">
                 <button class="tab-btn active" onclick="switchEventTab('event-live')">即時排名</button>
@@ -412,7 +412,7 @@
                         </tbody>
                     </table>
                 </div>
-                <p style="font-size:12px;color:var(--text-light);margin-top:8px;">具體各期加成卡名稱請參閱：<a href="https://sekai.best/card" target="_blank" class="external">Sekai.best 卡牌資料庫</a>或 HiSekai 活動頁面。</p>
+                <p style="font-size:12px;color:var(--text-light);margin-top:8px;">具體各期加成卡名稱請參閱：<a href="https://sekai.best/card" target="_blank" rel="noopener" class="external">Sekai.best 卡牌資料庫</a>或 HiSekai 活動頁面。</p>
             </div>
         </section>
 
@@ -584,7 +584,7 @@
         <!-- 九、歌曲清單 -->
         <section id="songs">
             <h2>九、歌曲清單 <span class="en">Song List</span></h2>
-            <div class="note">完整歌曲資料庫（資料來源：<a href="https://sekai.best/" target="_blank" class="external">Sekai.best API</a>）　用歌曲算效率/分數 → <a href="#run-studio" class="external">跑榜工作室</a>、<a href="#event-calc" class="external">活動 P/分數估算</a></div>
+            <div class="note">完整歌曲資料庫（資料來源：<a href="https://sekai.best/" target="_blank" rel="noopener" class="external">Sekai.best API</a>）　用歌曲算效率/分數 → <a href="#run-studio" class="external">跑榜工作室</a>、<a href="#event-calc" class="external">活動 P/分數估算</a></div>
 
             <div class="song-stats" id="songStats">
                 <div class="stat">總曲數：<span class="stat-value" id="statTotal">-</span></div>
@@ -680,7 +680,7 @@
             </div>
 
             <div id="song-eff" class="tab-content">
-                <div class="note" style="margin-top:0;">刷活動 P 的效率排行,依模式、分數、加成與火數算每局 EP,再除以歌長估每分鐘 EP。資料來自 <a href="https://sekai.best/" target="_blank" class="external">sekai.best music_metas</a>。</div>
+                <div class="note" style="margin-top:0;">刷活動 P 的效率排行,依模式、分數、加成與火數算每局 EP,再除以歌長估每分鐘 EP。資料來自 <a href="https://sekai.best/" target="_blank" rel="noopener" class="external">sekai.best music_metas</a>。</div>
                 <div class="song-filters" style="align-items:center;">
                     <select id="seMode" onchange="SongEff.render()">
                         <option value="solo">單人 Live</option>
@@ -763,10 +763,10 @@
                 <table>
                     <thead><tr><th>名稱</th><th>說明</th></tr></thead>
                     <tbody>
-                        <tr><td><a href="https://project-sekai.com/tw/" target="_blank" class="external">Project SEKAI 台服官網</a></td><td class="description">台灣官方網站</td></tr>
-                        <tr><td><a href="https://twitter.com/pjsekai_tw" target="_blank" class="external">@pjsekai_tw</a></td><td class="description">官方 Twitter/X</td></tr>
-                        <tr><td><a href="https://www.facebook.com/pjsekaitw" target="_blank" class="external">Facebook 粉絲頁</a></td><td class="description">官方 Facebook</td></tr>
-                        <tr><td><a href="https://pjsekai.sega.jp/" target="_blank" class="external">日服官網</a></td><td class="description">日本官方網站（先行資訊）</td></tr>
+                        <tr><td><a href="https://project-sekai.com/tw/" target="_blank" rel="noopener" class="external">Project SEKAI 台服官網</a></td><td class="description">台灣官方網站</td></tr>
+                        <tr><td><a href="https://twitter.com/pjsekai_tw" target="_blank" rel="noopener" class="external">@pjsekai_tw</a></td><td class="description">官方 Twitter/X</td></tr>
+                        <tr><td><a href="https://www.facebook.com/pjsekaitw" target="_blank" rel="noopener" class="external">Facebook 粉絲頁</a></td><td class="description">官方 Facebook</td></tr>
+                        <tr><td><a href="https://pjsekai.sega.jp/" target="_blank" rel="noopener" class="external">日服官網</a></td><td class="description">日本官方網站（先行資訊）</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -779,11 +779,11 @@
                 <table>
                     <thead><tr><th>名稱</th><th>說明</th></tr></thead>
                     <tbody>
-                        <tr><td><a href="https://sekai.best/" target="_blank" class="external">Sekai.best (Sekai Viewer)</a></td><td class="description">英文綜合資料庫（卡牌、活動、歌曲、榜線時序 API）</td></tr>
-                        <tr><td><a href="https://pjsk.moe/zh-tw/" target="_blank" class="external">pjsk.moe</a></td><td class="description">繁中全功能站（圖鑑、玩家 profile、樂曲、劇情）</td></tr>
-                        <tr><td><a href="https://haruki.seiunx.com/friend-links" target="_blank" class="external">Haruki 友情連結</a></td><td class="description">台服工具/社群友站集合</td></tr>
-                        <tr><td><a href="https://hisekai.org/tw" target="_blank" class="external">HiSekai (台服)</a></td><td class="description">台服即時排名、歷史數據</td></tr>
-                        <tr><td><a href="https://project-sekai-center.com/" target="_blank" class="external">SEKAI 資源中心</a></td><td class="description">本站</td></tr>
+                        <tr><td><a href="https://sekai.best/" target="_blank" rel="noopener" class="external">Sekai.best (Sekai Viewer)</a></td><td class="description">英文綜合資料庫（卡牌、活動、歌曲、榜線時序 API）</td></tr>
+                        <tr><td><a href="https://pjsk.moe/zh-tw/" target="_blank" rel="noopener" class="external">pjsk.moe</a></td><td class="description">繁中全功能站（圖鑑、玩家 profile、樂曲、劇情）</td></tr>
+                        <tr><td><a href="https://haruki.seiunx.com/friend-links" target="_blank" rel="noopener" class="external">Haruki 友情連結</a></td><td class="description">台服工具/社群友站集合</td></tr>
+                        <tr><td><a href="https://hisekai.org/tw" target="_blank" rel="noopener" class="external">HiSekai (台服)</a></td><td class="description">台服即時排名、歷史數據</td></tr>
+                        <tr><td><a href="https://project-sekai-center.com/" target="_blank" rel="noopener" class="external">SEKAI 資源中心</a></td><td class="description">本站</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -796,10 +796,10 @@
                 <table>
                     <thead><tr><th>平台</th><th>名稱</th><th>說明</th></tr></thead>
                     <tbody>
-                        <tr><td>PTT</td><td><a href="https://www.ptt.cc/bbs/ProjectSekai/index.html" target="_blank" class="external">ProjectSekai</a></td><td class="description">批踢踢專板</td></tr>
-                        <tr><td>巴哈姆特</td><td><a href="https://forum.gamer.com.tw/B.php?bsn=36276" target="_blank" class="external">哈啦板</a></td><td class="description">台灣討論板</td></tr>
-                        <tr><td>Reddit</td><td><a href="https://www.reddit.com/r/ProjectSekai/" target="_blank" class="external">r/ProjectSekai</a></td><td class="description">國際社群</td></tr>
-                        <tr><td>Discord</td><td><a href="https://discord.gg/pjsekai" target="_blank" class="external">世界計畫</a></td><td class="description">中文伺服器</td></tr>
+                        <tr><td>PTT</td><td><a href="https://www.ptt.cc/bbs/ProjectSekai/index.html" target="_blank" rel="noopener" class="external">ProjectSekai</a></td><td class="description">批踢踢專板</td></tr>
+                        <tr><td>巴哈姆特</td><td><a href="https://forum.gamer.com.tw/B.php?bsn=36276" target="_blank" rel="noopener" class="external">哈啦板</a></td><td class="description">台灣討論板</td></tr>
+                        <tr><td>Reddit</td><td><a href="https://www.reddit.com/r/ProjectSekai/" target="_blank" rel="noopener" class="external">r/ProjectSekai</a></td><td class="description">國際社群</td></tr>
+                        <tr><td>Discord</td><td><a href="https://discord.gg/pjsekai" target="_blank" rel="noopener" class="external">世界計畫</a></td><td class="description">中文伺服器</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -812,10 +812,10 @@
                 <table>
                     <thead><tr><th>名稱</th><th>語言</th></tr></thead>
                     <tbody>
-                        <tr><td><a href="https://pjsekai.com/" target="_blank" class="external">プロセカ攻略 wiki</a></td><td>日文</td></tr>
-                        <tr><td><a href="https://gamerch.com/pjsekai/" target="_blank" class="external">Gamerch Wiki</a></td><td>日文</td></tr>
-                        <tr><td><a href="https://projectsekai.fandom.com/" target="_blank" class="external">Fandom Wiki</a></td><td>英文</td></tr>
-                        <tr><td><a href="https://www.sekaipedia.org/" target="_blank" class="external">Sekaipedia</a></td><td>英文</td></tr>
+                        <tr><td><a href="https://pjsekai.com/" target="_blank" rel="noopener" class="external">プロセカ攻略 wiki</a></td><td>日文</td></tr>
+                        <tr><td><a href="https://gamerch.com/pjsekai/" target="_blank" rel="noopener" class="external">Gamerch Wiki</a></td><td>日文</td></tr>
+                        <tr><td><a href="https://projectsekai.fandom.com/" target="_blank" rel="noopener" class="external">Fandom Wiki</a></td><td>英文</td></tr>
+                        <tr><td><a href="https://www.sekaipedia.org/" target="_blank" rel="noopener" class="external">Sekaipedia</a></td><td>英文</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -828,10 +828,10 @@
                 <table>
                     <thead><tr><th>工具</th><th>說明</th></tr></thead>
                     <tbody>
-                        <tr><td><a href="https://sekai.best/gacha" target="_blank" class="external">抽卡模擬器</a></td><td class="description">模擬抽卡</td></tr>
-                        <tr><td><a href="https://sekai.best/eventcalc" target="_blank" class="external">活動計算器</a></td><td class="description">PT 計算</td></tr>
-                        <tr><td><a href="https://sekai.best/music" target="_blank" class="external">譜面預覽</a></td><td class="description">歌曲譜面</td></tr>
-                        <tr><td><a href="https://sekai.best/card" target="_blank" class="external">卡牌資料庫</a></td><td class="description">卡牌資訊</td></tr>
+                        <tr><td><a href="https://sekai.best/gacha" target="_blank" rel="noopener" class="external">抽卡模擬器</a></td><td class="description">模擬抽卡</td></tr>
+                        <tr><td><a href="https://sekai.best/eventcalc" target="_blank" rel="noopener" class="external">活動計算器</a></td><td class="description">PT 計算</td></tr>
+                        <tr><td><a href="https://sekai.best/music" target="_blank" rel="noopener" class="external">譜面預覽</a></td><td class="description">歌曲譜面</td></tr>
+                        <tr><td><a href="https://sekai.best/card" target="_blank" rel="noopener" class="external">卡牌資料庫</a></td><td class="description">卡牌資訊</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -840,7 +840,7 @@
         <!-- 十七、EP 計算器 -->
         <section id="ep-calc">
             <h2>十七、EP 計算器 <span class="en">EP Calculator</span></h2>
-            <p style="margin-bottom:16px">基於 <a href="https://github.com/pjsek-ai/sekai-calculator" target="_blank" class="external">sekai-calculator</a> v0.17 公式精確計算活動 EP，內建 640 首歌曲完整資料庫。</p>
+            <p style="margin-bottom:16px">基於 <a href="https://github.com/pjsek-ai/sekai-calculator" target="_blank" rel="noopener" class="external">sekai-calculator</a> v0.17 公式精確計算活動 EP，內建 640 首歌曲完整資料庫。</p>
             <div class="table-wrapper">
                 <table>
                     <thead><tr><th>功能</th><th>說明</th></tr></thead>
@@ -880,7 +880,7 @@
             </div>
             <p style="margin-top:14px;text-align:center;font-size:13px;color:var(--text-light);">
                 編輯群教學文檔（含所有圖片與最新版本）：<br>
-                <a href="https://docs.google.com/document/d/1LWN-V9qC58GQsp7-itFBUwuR2rMnTc-jlk_ywYM6-mQ/edit?usp=drivesdk" target="_blank" class="external">Google 文檔 ↗︎</a>
+                <a href="https://docs.google.com/document/d/1LWN-V9qC58GQsp7-itFBUwuR2rMnTc-jlk_ywYM6-mQ/edit?usp=drivesdk" target="_blank" rel="noopener" class="external">Google 文檔 ↗︎</a>
             </p>
         </section>
 
@@ -1316,7 +1316,7 @@
             <p class="omega">Ω</p>
         </footer>
     </div>
-    <script src="js/core.js?v=e9b8569e39"></script>
+    <script src="js/core.js?v=cf69da30f3"></script>
     <script>
     /* 內嵌模式：SEKAI App 以 iframe 載入 index.html?embed=calc 時，注入分頁列並回報高度做自適應 */
     (function(){

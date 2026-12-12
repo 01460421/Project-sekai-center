@@ -39,9 +39,9 @@ export function pgGachasimMembers() {
       const stat = P.rates.map(rt => { const ri = RAR[rt.r] || [rt.r, '#888'], got = P.tally[rt.r] || 0, pct = tot ? got / tot * 100 : 0, scale = Math.max(rt.rate * 2, pct * 1.15, 1);
         return { n: ri[0], c: ri[1], bd: +rt.r === 9 ? 'img/ui/rar-bday.svg' : '', got, pct: pct.toFixed(2) + '%', rate: rt.rate + '%', w: Math.min(100, pct / scale * 100).toFixed(1) + '%', mark: Math.min(100, rt.rate / scale * 100).toFixed(1) + '%' }; });
       const nx = this.GS_BPT.find(t => P.bpt < t[0]);
-      // 日服的池照日服其他頁的慣例用日本時間（UTC+9）的日期，台服用裝置時區
+      // 卡池日期照伺服器的時區算：日服日本時間（UTC+9）、台服台灣時間（UTC+8）。台服以前用裝置時區，人在海外時開池／結束日會差一天
       const now = Date.now(), ph = this.gsPhase(g, now), PH = ['開放中', '尚未開放', '已結束'];
-      const ms = t => { const d = new Date(jp ? t + 9 * 3600000 : t), f = jp ? 'getUTC' : 'get'; return d[f + 'FullYear']() + '/' + String(d[f + 'Month']() + 1).padStart(2, '0') + '/' + String(d[f + 'Date']()).padStart(2, '0'); };
+      const ms = t => { const d = new Date(t + (jp ? 9 : 8) * 3600000); return d.getUTCFullYear() + '/' + String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + String(d.getUTCDate()).padStart(2, '0'); };
       Object.assign(out, {
         gsName: this.tl(g.name) || ('#' + g.id), gsId: '#' + g.id, gsPeriod: g.startAt ? ms(g.startAt) + (g.endAt && g.endAt < 4e12 ? '～' + ms(g.endAt).slice(ms(g.endAt).slice(0, 5) === ms(g.startAt).slice(0, 5) ? 5 : 0) : ' 起') + (jp ? '（日本時間）' : '') + ' · ' + PH[ph] : '',
         gsSrcNote: jp ? '機率與卡池皆取自日服官方 master' : '機率與卡池皆取自台服官方 master',

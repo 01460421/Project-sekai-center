@@ -11,27 +11,53 @@ export const SITE = 'https://project-sekai-center.com';
 
 let _fetch = (...a) => globalThis.fetch(...a);
 export function useFetch(fn) { _fetch = fn || ((...a) => globalThis.fetch(...a)); clearCache(); }
-const cache = new Map();
-export function clearCache() { cache.clear(); }
-async function cached(key, ttlMs, load) {
+const cache = new Map(), inflight = new Map();
+export function clearCache() { cache.clear(); inflight.clear(); }
+/* 同一個鍵同時只打一次：以前快取過期的瞬間，幾個人同時下指令就各自把三段來源都打一輪。
+   staleMs：重新抓失敗時，上一份成功的資料在這段時間內照用（只給每天才重建的靜態檔；即時榜線不用，過期的分數不能當現在的）。 */
+function cached(key, ttlMs, load, staleMs = 0) {
   const hit = cache.get(key);
-  if (hit && hit.exp > Date.now()) return hit.value;
-  const value = await load();
-  cache.set(key, { value, exp: Date.now() + ttlMs });
-  return value;
+  if (hit && hit.exp > Date.now()) return Promise.resolve(hit.value);
+  let p = inflight.get(key);
+  if (!p) {
+    p = (async () => {
+      try { const value = await load(); cache.set(key, { value, exp: Date.now() + ttlMs }); return value; }
+      catch (e) { if (hit && hit.exp + staleMs > Date.now()) return hit.value; throw e; }
+    })();
+    inflight.set(key, p);
+    const done = () => { if (inflight.get(key) === p) inflight.delete(key); };   // 成功失敗都要清，失敗的才能再試
+    p.then(done, done);
+  }
+  return p;
 }
 
 /* 19 位 userId 超過安全整數：parse 前把「"key": 16 位以上整數」轉成字串（與網站同一招） */
 export const parseSafe = text => JSON.parse(String(text).replace(/("(?:[^"\\]|\\.)*")\s*:\s*(\d{16,})(?=\s*[,}\]])/g, '$1:"$2"'));
 
-async function getText(url, timeoutMs = 8000) {
-  const r = await _fetch(url, { headers: { accept: 'application/json, text/plain, */*', 'user-agent': 'sekai-center-bot/1.0 (+https://project-sekai-center.com)' }, signal: AbortSignal.timeout(timeoutMs) });
+/* deadline（毫秒時間戳，選填）：整串備援共用的期限，剩多少就最多等多少 */
+async function getText(url, timeoutMs = 8000, deadline = 0) {
+  const wait = deadline ? Math.min(timeoutMs, deadline - Date.now()) : timeoutMs;
+  if (!(wait > 0)) throw new Error('來源回應逾時');
+  const r = await _fetch(url, { headers: { accept: 'application/json, text/plain, */*', 'user-agent': 'sekai-center-bot/1.0 (+https://project-sekai-center.com)' }, signal: AbortSignal.timeout(Math.ceil(wait)) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.text();
 }
-async function firstOk(urls, timeoutMs) {
-  let err;
-  for (const u of urls) { try { return parseSafe(await getText(u, timeoutMs)); } catch (e) { err = e; } }
+/* 整串備援合計最多等 TOTAL_MS：以前每個網址各等 8 秒，三個來源都卡住就是 24 秒，
+   Workers 版的延遲回覆撐不到那時候，使用者只會一直看到「思考中…」。
+   還有備援沒試時，這一個最多用掉剩餘時間的一半，後面的來源才有機會；最後一個把剩下的用完。 */
+const TOTAL_MS = 12000;
+export async function firstOk(urls, timeoutMs = 8000, totalMs = TOTAL_MS) {   // export 只為了測試能把期限調短
+  let err; const deadline = Date.now() + totalMs;
+  for (let n = 0; n < urls.length; n++) {
+    const left = deadline - Date.now();
+    if (left <= 0) { err = err || new Error('來源回應逾時'); break; }
+    try {
+      const d = parseSafe(await getText(urls[n], n < urls.length - 1 ? Math.min(timeoutMs, left / 2) : timeoutMs, deadline));
+      // 200 但內容是 null／陣列／純字串（來源壞掉時會這樣）：以前當成功，正規化成「沒有資料」，備援來源根本沒機會試
+      if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('回應格式非預期');
+      return d;
+    } catch (e) { err = e; }
+  }
   throw err || new Error('fetch failed');
 }
 
@@ -43,8 +69,10 @@ const row = r => ({ rank: r.rank, score: Number(r.score) || 0, name: String(r.na
 export function normalizeLive(kind, d) {
   const ev = eventOf(d);
   const key = kind === 'top100' ? 'player_top_100_rankings' : 'player_border_rankings';
-  const rowsOf = o => ((o && (o[key] || o.player_rankings || o.player_borders)) || []).map(row).filter(r => r.rank);
-  const wl = ((d && (kind === 'top100' ? d.world_link_top_100_rankings : d.world_link_border_rankings)) || []).map(c => ({ chapter: c.chapter, character: c.character || c.game_character_id || null, start: toMs(c.start_at), end: toMs(c.aggregate_at || c.ranking_announce_at || c.closed_at), rows: rowsOf(c) })).filter(c => c.rows.length);
+  // 來源偶爾把排名欄位給成物件或字串：不是陣列就當沒有資料，不要在 .map 丟例外把整份回應（活動名稱、其他章節）一起賠掉
+  const list = v => (Array.isArray(v) ? v : []);
+  const rowsOf = o => list(o && (o[key] || o.player_rankings || o.player_borders)).filter(r => r && typeof r === 'object').map(row).filter(r => r.rank);
+  const wl = list(d && (kind === 'top100' ? d.world_link_top_100_rankings : d.world_link_border_rankings)).filter(c => c && typeof c === 'object').map(c => ({ chapter: c.chapter, character: c.character || c.game_character_id || null, start: toMs(c.start_at), end: toMs(c.aggregate_at || c.ranking_announce_at || c.closed_at), rows: rowsOf(c) })).filter(c => c.rows.length);
   return {
     event: { id: ev.id != null ? Number(ev.id) : null, name: String(ev.name || ''), start: toMs(ev.start_at || ev.startAt), end: toMs(ev.aggregate_at || ev.aggregateAt || ev.closed_at) },
     rows: rowsOf(d), wl, partial: !!(d && d.partial), source: (d && d.source) || 'hisekai',
@@ -87,16 +115,19 @@ export function trend(h, hoursAgo = 1) {
 /* 歷史最終榜線（good果汁表）：{ events, borders:[{id,name,chara,unit,days,type,t[]}], tiers, wl:[{id:'112.1',name,round,bonus,t[]}], wlTiers } */
 /* 日服現況：網站每天從日服 master 重建的 data/jp-now.js（版本、近期活動、卡池、新曲；欄位見 tools/build-jp-now.py），
    即時榜線走 Worker 的 Haruki 日服追蹤器（HiSekai 只有台服） */
-export const fetchJpNow = () => cached('jp-now', 30 * 60e3, async () => {
-  const text = await getText(`${SITE}/data/jp-now.js`, 15000);
+/* 網站的靜態資料檔是「註解＋變數宣告＋一個大物件」：取第一個 { 到最後一個 } 之間解析，並確認形狀對得上。
+   檔案被截斷、或換成別的東西（錯誤頁、null）時要當失敗（有上一份就沿用），不能把半套資料快取起來：
+   以前缺 built 會讓 /event jp 顯示 <t:NaN:d>，缺 borders 則整個指令變成「來源沒回應」。 */
+function staticObject(text, label, check) {
   const i = text.indexOf('{'); const j = text.lastIndexOf('}');
-  if (i < 0 || j < 0) throw new Error('jp-now 格式非預期');
-  return JSON.parse(text.slice(i, j + 1));
-});
+  if (i < 0 || j < i) throw new Error(`${label} 格式非預期`);
+  let d; try { d = JSON.parse(text.slice(i, j + 1)); } catch { throw new Error(`${label} 格式非預期`); }
+  if (!d || typeof d !== 'object' || Array.isArray(d) || !check(d)) throw new Error(`${label} 內容不完整`);
+  return d;
+}
+const arrOrNone = v => v == null || Array.isArray(v);
+export const fetchJpNow = () => cached('jp-now', 30 * 60e3, async () =>
+  staticObject(await getText(`${SITE}/data/jp-now.js`, 15000), 'jp-now', d => Array.isArray(d.events) && arrOrNone(d.gachas) && arrOrNone(d.songs)), 24 * 3600e3);
 export const fetchJpLive = kind => cached(`jplive:${kind}`, 60e3, async () => normalizeLive(kind, parseSafe(await getText(`${GAMES_API}/haruki/jp/event/live/${kind}`))));
-export const fetchBordersDb = () => cached('borders-db', 6 * 3600e3, async () => {
-  const text = await getText(`${SITE}/data/borders-db.js`, 15000);
-  const i = text.indexOf('{'); const j = text.lastIndexOf('}');
-  if (i < 0 || j < 0) throw new Error('borders-db 格式非預期');
-  return JSON.parse(text.slice(i, j + 1));
-});
+export const fetchBordersDb = () => cached('borders-db', 6 * 3600e3, async () =>
+  staticObject(await getText(`${SITE}/data/borders-db.js`, 15000), 'borders-db', d => Array.isArray(d.borders) && arrOrNone(d.tiers) && arrOrNone(d.wl)), 24 * 3600e3);

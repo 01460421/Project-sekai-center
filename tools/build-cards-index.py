@@ -23,6 +23,7 @@ import sys
 import concurrent.futures
 import json
 import pathlib
+import time
 import urllib.error
 import urllib.request
 
@@ -43,13 +44,22 @@ def art_exists(abn):
     req = urllib.request.Request(
         f'{ASSET}/character/member/{abn}/card_normal.png',
         headers={'Range': 'bytes=0-99', 'User-Agent': 'pjsk-center-build/1.0 (+https://project-sekai-center.com)'})
-    try:
-        with urllib.request.urlopen(req, timeout=10) as r:
-            return r.status in (200, 206)
-    except urllib.error.HTTPError as e:
-        return e.code in (200, 206, 416)     # 416＝檔案比 100 bytes 還小,仍然算存在
-    except Exception:
-        return False
+    # 回 True＝有、False＝確定沒有（404／410）、None＝問不出來（逾時、403、5xx、DNS）。
+    # 以前問不出來也回 False：素材站一掛，最後 300 張日服卡全被標成未上架，照樣寫檔提交，卡面下載與圖鑑一次少一大片。
+    for attempt in range(2):
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return True if r.status in (200, 206) else None
+        except urllib.error.HTTPError as e:
+            if e.code == 416:                    # 416＝檔案比 100 bytes 還小,仍然算存在
+                return True
+            if e.code in (404, 410):
+                return False
+        except Exception:
+            pass
+        if not attempt:
+            time.sleep(1)
+    return None
 
 
 from tc_source import SRV, TC, TC_SW, tc_json  # 台服 master：Haruki 為主，缺檔退回 Sekai-World（MASTER_SRV=jp 時 TC 就是日服）
@@ -74,25 +84,31 @@ SUPPLY_ORDER = ['normal', 'birthday', 'term_limited', 'colorful_festival_limited
 def get(db, name):
     if db == TC:
         return tc_json(f'{db}/{name}', 120)
-    with urllib.request.urlopen(f'{db}/{name}') as r:
+    # 以前沒設 timeout：連線卡住時整個排程步驟會一直掛到 job 逾時（cards.json 34 MB、gachas.json 49 MB，給足 300 秒）
+    with urllib.request.urlopen(f'{db}/{name}', timeout=300) as r:
         return json.load(r)
 
 
-def prev_gacha_flags(fname):
-    """上一版索引裡標為「卡池可得」的卡 id（見 build 內的說明）。"""
+def prev_rows(fname):
+    """上一版索引的每一列（讀不到就是空的）。"""
     out = ROOT / 'data' / fname
-    ids = set()
+    rows = []
     if not out.exists():
-        return ids
+        return rows
     for line in out.read_text(encoding='utf-8').split('\n'):
         if line.startswith('[') and line.endswith('],'):
             try:
                 r = json.loads(line[:-1])
-                if r[6] == 1:
-                    ids.add(r[0])
+                if isinstance(r, list) and len(r) >= 9:
+                    rows.append(r)
             except Exception:
                 pass
-    return ids
+    return rows
+
+
+def prev_gacha_flags(fname):
+    """上一版索引裡標為「卡池可得」的卡 id（見 build 內的說明）。"""
+    return {r[0] for r in prev_rows(fname) if r[6] == 1}
 
 
 def build(server):
@@ -157,6 +173,15 @@ def build(server):
         print(f'確認最後 {len(tail)} 張的素材是否已上架…')
         with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
             ok = list(ex.map(lambda r: art_exists(r[8]), tail))
+        # 問不出來的：太多（超過一成）就是素材站或網路有問題，整份不寫、保留舊檔；
+        # 零星幾張就沿用上一版的判斷，上一版沒有的新卡先當未上架（下一輪問得到就會補回來，不會出現破圖）。
+        unknown = sum(1 for has in ok if has is None)
+        if unknown > max(5, len(tail) // 10):
+            raise RuntimeError(f'素材站有 {unknown}/{len(tail)} 張問不出結果，不更新 {fname}')
+        if unknown:
+            prev_has = {r[0]: not (len(r) > 9 and r[9] == 0) for r in prev_rows(fname)}
+            ok = [prev_has.get(r[0], False) if has is None else has for r, has in zip(tail, ok)]
+            print(f'  有 {unknown} 張問不出結果，沿用上一版的判斷')
         missing = 0
         for r, has in zip(tail, ok):
             if not has:

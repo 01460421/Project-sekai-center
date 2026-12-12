@@ -10,6 +10,9 @@
 //   帳號名填 taken（註冊）→ 作廢 reason username_taken；填 contested（重設）→ 作廢 reason contested
 // QQ 忘記密碼重設成功時，跟正式 Worker 一樣順便登入（之後變成 qq 模式）
 // 本機帳號密碼登入：demo / password1（登入後變成 member 模式）
+// owner＝站長（is_admin、綁 Discord）：給機器人管理頁（page=botadm）用；/api/botadmin/* 由 tests/botadm-mock.js 回答
+
+import { baMock } from './botadm-mock.js';
 
 const today = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
 const addDay = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -143,9 +146,9 @@ export function install(BASE, mode0) {
   let polls = 0, pending = null, failWhy = '';
   const user = () => {
     if (mode === 'out') return null;
-    const u = { id: 7, name: mode === 'qq' ? 'QQ 玩家' : '菜根', picture: '', email: mode === 'admin' ? 'demo@example.com' : null, status: 'approved', is_admin: false,
+    const u = { id: 7, name: mode === 'qq' ? 'QQ 玩家' : '菜根', picture: '', email: mode === 'admin' ? 'demo@example.com' : null, status: 'approved', is_admin: mode === 'owner',
       username: mode === 'member' || mode === 'qq' ? 'demo' : null, hasPassword: mode === 'member' || mode === 'qq',
-      discord: (mode === 'admin' || mode === 'sched' || mode === 'member' || mode === 'down' || mode === 'badsig' || mode === 'botold' || mode === 'gw530' || mode === 'timeout') ? { id: '123', name: '菜根#0001' } : null,
+      discord: (mode === 'owner' || mode === 'admin' || mode === 'sched' || mode === 'member' || mode === 'down' || mode === 'badsig' || mode === 'botold' || mode === 'gw530' || mode === 'timeout') ? { id: '123', name: '菜根#0001' } : null,
       qq: mode === 'qq' ? [{ g: 'GROUPOPENID1234567', n: 'QQ 玩家' }] : [] };
     return u;
   };
@@ -181,6 +184,7 @@ export function install(BASE, mode0) {
       return J({ ok: true });
     }
     if (path === '/auth/password/set') return J({ ok: true });
+    if (path.startsWith('/api/botadmin/')) return baMock(path, q, m, body, mode, J);   // 機器人管理頁的假後端（tests/botadm-mock.js）
     if (!path.startsWith('/car/api/')) return orig(input, init);
     if (mode === 'out') return J({ error: 'need_login' }, 401);
     if (mode === 'noid') return J({ error: 'need_identity' }, 403);

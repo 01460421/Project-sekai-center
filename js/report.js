@@ -13,7 +13,7 @@
        不收帳號、密碼、cookie、localStorage 的內容；送出時不帶 cookie（credentials: 'omit'）。IP 只在 Worker 端存雜湊。
    四、後台「使用者回報」分頁：模板 templates/admin-page.html 的 #rp-adm 出現時畫列表／詳細內容／標記已處理（Worker 的 /report/list、/report/<id>）。 */
 
-import { describe } from '/js/errmsg.js?v=6b9dfee5d6';   // 錯誤說法共用 js/errmsg.js
+import { describe } from '/js/errmsg.js?v=b1623a0061';   // 錯誤說法共用 js/errmsg.js
 const GAMES = 'https://games.project-sekai-center.com';
 const MAX_DESC = 1000, MAX_IMG = 300 * 1024, LONG = 1600, MAX_INFO = 30 * 1024;
 const SENS = /token|code|key|secret|pass|auth|session|sig|state|email|mail/i;   // 網址參數名稱像這些的，值一律不送
@@ -88,7 +88,7 @@ function themeNow() {
 function appVer() { const sc = document.querySelector('script[src*="app.min.js"],script[src*="app.js"]'); const m = sc && /[?&]v=([0-9a-f]+)/.exec(sc.getAttribute('src') || ''); return m ? m[1] : ''; }
 function pfStats() {
   /* 跟 js/amp.js 載的是同一個網址（同一份模組），所以 stats() 讀得到播放器那邊累積的數字；播放器沒開過就是一份空的 */
-  return import(new URL('/js/prefetch.js?v=9265340a91', location.origin).href).then(m => (m && typeof m.stats === 'function' ? m.stats() : null)).catch(() => null);
+  return import(new URL('/js/prefetch.js?v=fd321e8c2f', location.origin).href).then(m => (m && typeof m.stats === 'function' ? m.stats() : null)).catch(() => null);
 }
 async function collect() {
   const s = (APP && APP.state) || {}, q = {};
@@ -317,7 +317,7 @@ function onClick(e) {
   else if (a === 'shot') grab();
   else if (a === 'rmimg') { img = null; renderPv(); }
   else if (a === 'send') send();
-  else if (a === 'copy') { const id = b.dataset.id; try { navigator.clipboard.writeText('#' + id); b.querySelector('span').textContent = tr('已複製'); } catch (er) {} }
+  else if (a === 'copy') { const id = b.dataset.id; try { navigator.clipboard.writeText('#' + id).then(() => { b.querySelector('span').textContent = tr('已複製'); }, () => {}); } catch (er) {} }   // 寫入是非同步的：被瀏覽器拒絕時以前照樣顯示「已複製」
 }
 function renderChecks() {
   if (!el || !info0) return;
@@ -378,6 +378,7 @@ async function send() {
   if (!el || busy) return;
   const d = el.querySelector('#rp-d').value.trim(); if (!d) return;
   busy = true; const go = el.querySelector('[data-a="send"]'); go.disabled = true; go.textContent = tr('送出中…'); msg('');
+  const me = el;   // 送出途中關掉又重開表單：舊請求的結果不能寫到新表單上（以前會把新打的內容換成「已收到」或貼上舊的錯誤）
   try {
     if (!info0) info0 = await collect();
     const info = buildInfo(info0, on);
@@ -389,9 +390,10 @@ async function send() {
     finally { clearTimeout(to); }
     let j = null; try { j = await r.json(); } catch (e) {}
     if (!r.ok || !j || !j.ok) throw Object.assign(new Error((j && j.message) || ''), { st: r.status, code: j && j.error });
-    done(j.id);
+    if (el === me) done(j.id);
   } catch (e) {
-    busy = false; if (!el) return;
+    if (el !== me) return;
+    busy = false;
     go.disabled = false; go.textContent = tr('送出回報');
     msg(sendErr(e));
   }
@@ -423,30 +425,40 @@ async function adApi(path, opts) {
   if (!r.ok) throw new Error((j && (j.message || j.error)) || 'HTTP ' + r.status);
   return j;
 }
+/* 最新的請求才算數：連點「未處理／已處理」或開了一筆又按返回時，慢的那個回應以前會蓋掉後來的畫面 */
+let adSeq = 0;
 async function adLoad(more) {
   const box = document.getElementById('rp-adm'); if (!box) return;
+  const seq = ++adSeq;
   AD.busy = true; AD.err = ''; if (!more) { AD.items = null; AD.one = null; } adRender();
   try {
     const last = more && AD.items && AD.items.length ? AD.items[AD.items.length - 1].at : 0;
-    const j = await adApi('/report/list?status=' + AD.st + '&limit=50' + (last ? '&before=' + last : ''));
-    AD.items = (more && AD.items ? AD.items : []).concat(j.items || []); AD.counts = j.counts || null; AD.more = !!j.more;
-  } catch (e) { AD.err = (e && e.message) || '載入失敗'; if (!AD.items) AD.items = []; }
+    const j = await adApi('/report/list?status=' + AD.st + '&limit=50' + (last ? '&before=' + last : ''), { timeout: 20000 });
+    if (seq !== adSeq) return;
+    AD.items = (more && AD.items ? AD.items : []).concat((j && j.items) || []); AD.counts = (j && j.counts) || null; AD.more = !!(j && j.more);
+  } catch (e) { if (seq !== adSeq) return; AD.err = (e && e.message) || '載入失敗'; if (!AD.items) AD.items = []; }
   AD.busy = false; adRender();
 }
 async function adOpen(id) {
+  const seq = ++adSeq;
   AD.busy = true; adRender();
-  try { AD.one = await adApi('/report/' + encodeURIComponent(id)); AD.err = ''; } catch (e) { AD.err = (e && e.message) || '載入失敗'; }
+  try { const one = await adApi('/report/' + encodeURIComponent(id), { timeout: 20000 }); if (seq !== adSeq) return; if (!one) throw new Error('載入失敗'); AD.one = one; AD.err = ''; }
+  catch (e) { if (seq !== adSeq) return; AD.err = (e && e.message) || '載入失敗'; }
   AD.busy = false; adRender();
   const box = document.getElementById('rp-adm'); if (box) box.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
+let adDoing = false;
 async function adDone(id, done) {
+  if (adDoing) return;   // 連點兩下會送兩次，上面的未處理／已處理數字就各多算一次
+  adDoing = true;
   try {
-    await adApi('/report/' + encodeURIComponent(id) + '/done', { method: 'POST', body: { done } });
+    await adApi('/report/' + encodeURIComponent(id) + '/done', { method: 'POST', body: { done }, timeout: 20000 });
     if (AD.one && AD.one.id === id) AD.one.status = done ? 'done' : 'new';
     if (AD.items) AD.items = AD.items.filter(x => x.id !== id || AD.st === 'all').map(x => (x.id === id ? Object.assign({}, x, { status: done ? 'done' : 'new' }) : x));
     if (AD.counts) { AD.counts.new += done ? -1 : 1; AD.counts.done += done ? 1 : -1; }
     try { APP && APP._toast && APP._toast(done ? '已標記為已處理' : '已改回未處理'); } catch (e) {}
   } catch (e) { AD.err = (e && e.message) || '更新失敗'; }
+  adDoing = false;
   adRender();
 }
 function kv(o, keys) {
@@ -483,7 +495,7 @@ function adRender() {
       ${i.pf ? `<div class="rpa-sec">預抓狀態</div><div class="rpa-log" translate="no">${esc(JSON.stringify(i.pf, null, 1))}</div>` : ''}`;
     return;
   }
-  const chip = (v, n, k) => `<button type="button" class="rpa-chip" data-ra="st" data-v="${v}" aria-pressed="${AD.st === v}">${n}${k != null ? ' ' + k : ''}</button>`;
+  const chip = (v, n, k) => `<button type="button" class="rpa-chip" data-ra="st" data-v="${v}" aria-pressed="${AD.st === v}">${n}${k != null ? ' ' + esc(k) : ''}</button>`;
   const list = AD.items == null ? '<div class="rpa-empty">載入中…</div>' : !AD.items.length ? `<div class="rpa-empty">${AD.err ? '' : AD.st === 'new' ? '目前沒有未處理的回報。' : '沒有回報。'}</div>`
     : AD.items.map(x => `<button type="button" class="rpa-row" data-ra="open" data-id="${esc(x.id)}"><span class="rpa-t">${esc(fmt(x.at).slice(5))}<br><span translate="no">#${esc(x.id)}</span></span>
       <span class="rpa-d" translate="no">${esc(x.descr)}${x.more ? '…' : ''}</span>
@@ -503,10 +515,10 @@ function adClick(e) {
   else if (a === 'reload') adLoad();
   else if (a === 'more') adLoad(true);
   else if (a === 'open') adOpen(b.dataset.id);
-  else if (a === 'back') { AD.one = null; AD.err = ''; adRender(); }
+  else if (a === 'back') { adSeq++; AD.busy = false; AD.one = null; AD.err = ''; adRender(); }
   else if (a === 'done') adDone(b.dataset.id, b.dataset.v === '1');
   else if (a === 'zoom') b.classList.toggle('zoom');
-  else if (a === 'copy' && AD.one) { try { navigator.clipboard.writeText(textOf(AD.one)); APP && APP._toast && APP._toast('已複製'); } catch (er) {} }
+  else if (a === 'copy' && AD.one) { try { navigator.clipboard.writeText(textOf(AD.one)).then(() => { APP && APP._toast && APP._toast('已複製'); }, () => {}); } catch (er) {} }
 }
 let adEl = null;
 function adWatch() {

@@ -4,11 +4,12 @@
 台服沒有任何現成的榜線時序來源:
   - HiSekai API 只給當下數值,/history、/graph、/trend 全是 404
   - api.sekai.best 有完整時序,但 region=tw 回空(它只追日服)
-所以只能自己定時記。這支由 .github/workflows/border-snapshot.yml
-每 10 分鐘跑一次,把結果 append 進 data/history/{eventId}.json,
+所以只能自己定時記。這支由 .github/workflows/border-snapshot.yml 的排程(cron */30,GitHub 實際間隔常是 1.5～3.5 小時)
+觸發:每次先把自家 Worker 每 5 分鐘記的快照補進來、再記當下這一筆(Worker 沒在記時 workflow 才退回每 5 分鐘連續取樣),
+把結果 append 進 data/history/{eventId}.json,
 網站再從 raw.githubusercontent.com 讀,所有訪客都看得到同一份完整曲線。
 
-檔案格式(刻意壓扁,一天 48 筆、一期約 340 筆也才幾十 KB):
+檔案格式(刻意壓扁:含 Worker 補進來的每 5 分鐘一筆,一天最多約 288 筆):
 {
   "eventId": 175,
   "name": "...",
@@ -210,7 +211,8 @@ def backfill(data, ev_id):
         print(f'Worker 快照讀取失敗（{e}），本次不補', file=sys.stderr)
         return 0
     n = 0
-    for snap in (d.get('snaps') or []):
+    # 回來的不是物件（錯誤頁被當成 JSON 陣列／字串）時 d.get 會丟例外、連當下這一筆都記不到：當成沒有可補的
+    for snap in ((d.get('snaps') if isinstance(d, dict) else None) or []):
         try:
             ts, rows, tops, wl = snap[0], snap[1] or [], snap[2] or [], snap[3] or []
             tiers = [r[0] for r in rows]

@@ -25,7 +25,7 @@ import sys
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from tc_source import TC, SRV, SRV_LABEL, srv_out, tc_json
+from tc_source import TC, SRV, SRV_LABEL, only_404, srv_out, tc_json
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'data' / srv_out('bday-party.js')
@@ -34,8 +34,9 @@ OUT = ROOT / 'data' / srv_out('bday-party.js')
 def load(name):
     try:
         return tc_json(f'{TC}/{name}.json') or []
-    except Exception as e:   # 單一張表抓不到就當空表
+    except Exception as e:   # 上游沒有這張表（404）就當空表；逾時、5xx 不算（only_404 會往外丟，保留舊檔）
         print(f'{name}.json 抓不到：{e}', file=sys.stderr)
+        only_404(e)
         return []
 
 

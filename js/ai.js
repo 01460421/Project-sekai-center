@@ -571,8 +571,12 @@ export function aiMembers() {
       case 'set_my_uid': {
         const uid = String(a.uid || '').replace(/\D/g, '');
         if (!uid) return { error: 'uid 必須是數字' };
-        this.setState({ pid: uid });
-        try { localStorage.setItem('sekai-pid', uid); } catch (e) {}
+        /* 以前寫進 'sekai-pid'——站上沒有任何地方讀這把鍵（開站讀的是 PID_KEY），重新整理後綁定就不見了；
+           也沒清 pdata，get_my_status 會拿上一個 uid 的分數當成新 uid 的。比照 bindPid()。 */
+        const chg = String(this.state.pid || '') !== uid;
+        this.setState(chg ? { pid: uid, pErr: '', pdata: null } : { pid: uid });
+        try { localStorage.setItem(this.PID_KEY, uid); } catch (e) {}
+        if (chg) Promise.resolve(this.loadPlayer(uid)).catch(() => {});
         if (this.state.me && this.state.me.status === 'approved') { try { await this.pushCloud(); } catch (e) {} }
         const r = this.ranksOf(this.state.live).find(x => this.sameUid(x.uid, uid));
         return { ok: true, uid, found_in_top100: !!r, current: r ? { rank: r.rank, score: r.score, name: r.name } : null };
@@ -580,6 +584,8 @@ export function aiMembers() {
       case 'get_my_status': {
         const uid = this.state.pid;
         if (!uid) return { error: '還沒設定 uid,請先用 set_my_uid' };
+        // 開站那次排名沒抓到（或還沒回來）時以前直接回 null，再問幾次都一樣；比照 analyze_player 補抓一次
+        if (!this.state.live) { try { await this.loadLive(); } catch (e) {} }
         const B = this.borderAnalysis();
         const me = this.ranksOf(this.state.live).find(x => this.sameUid(x.uid, uid));
         const pd = this.state.pdata || {};
@@ -598,6 +604,7 @@ export function aiMembers() {
         };
       }
       case 'get_current_event': {
+        if (!this.state.live) { try { await this.loadLive(); } catch (e) {} }   // 同上：沒載到就補抓，不然永遠回「尚未載入」
         const ck = this.eventClock();
         if (!ck) return { error: '當期活動資料尚未載入' };
         const ev = this.eventOf(this.state.live);
@@ -628,7 +635,7 @@ export function aiMembers() {
         const card = c => ({ card_id: c[0], character: nm(c[1]), rarity: c[2] === 9 ? '生日' : '★' + c[2], attribute: attr(c[3]), skill: c[4] === 'birthday' ? '生日' : skill(c[4]) });
         const chars = list => { const ids = [...new Set((list || []).map(x => x[0]))]; return ids.length >= 26 ? ['全部 26 位角色'] : ids.map(nm); };
         const out = { now: when(now), built_at: when(D.built), source: '日服 master（Sekai-World／Haruki）每天重建；公告讀日服 master 的 userInformations；榜線來自 Haruki 日服追蹤器' };
-        if (want.has('version')) out.version = { app: D.ver.app, data: D.ver.data, asset: D.ver.asset };
+        if (want.has('version')) { const V = D.ver || {}; out.version = { app: V.app, data: V.data, asset: V.asset }; }
         if (want.has('events')) {
           const ev = e => {
             const st = now < e[4] ? 'upcoming' : now < e[5] ? 'running' : now < e[6] ? 'aggregated' : 'ended';
@@ -660,8 +667,9 @@ export function aiMembers() {
         }
         if (want.has('news')) {
           try {
-            const u = await fetch(this.JP_MASTER + '/userInformations.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
-            out.news = (u || []).filter(x => x.title && (x.startAt || 0) <= now && (!x.endAt || x.endAt > now - 30 * 86400000))
+            // 以前沒有逾時：GitHub raw 卡住時整個工具（連帶這一輪對話）跟著乾等
+            const u = await this.fetchT(this.JP_MASTER + '/userInformations.json', {}, 12000).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+            out.news = (Array.isArray(u) ? u : []).filter(x => x && typeof x === 'object').filter(x => x.title && (x.startAt || 0) <= now && (!x.endAt || x.endAt > now - 30 * 86400000))
               .sort((x, y) => (y.startAt || 0) - (x.startAt || 0) || y.id - x.id).slice(0, lim)
               .map(x => ({ title: x.title, tag: x.informationTag || '', date: when(x.startAt),
                 url: /^https?:/.test(x.path || '') ? x.path : x.path ? 'https://production-web.sekai.colorfulpalette.org/' + String(x.path).replace(/^\/+/, '') : '' }));
@@ -669,7 +677,7 @@ export function aiMembers() {
           } catch (e) { out.news_error = '日服公告抓不到（' + ((e && e.message) || e) + '）'; }
         }
         if (want.has('border')) {
-          const get = k => fetch(this.GAMES_API + '/haruki/jp/event/live/' + k, { headers: { Accept: 'application/json' } })
+          const get = k => this.fetchT(this.GAMES_API + '/haruki/jp/event/live/' + k, { headers: { Accept: 'application/json' } }, 12000)   // 同上，補逾時
             .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
             .then(t => JSON.parse(t.replace(/("(?:[^"\\]|\\.)*")\s*:\s*(\d{16,})(?=\s*[,}\]])/g, '$1:"$2"')));
           const [t, b] = await Promise.allSettled([get('top100'), get('border')]);
@@ -688,10 +696,11 @@ export function aiMembers() {
         const list = await this.loadEvList();
         const now = Date.now();
         return { events: (list || []).filter(e => new Date(e.start_at).getTime() > now - 86400000)
-          .sort((x, y) => x.id - y.id).slice(0, Math.min(8, +a.n || 3))
+          .sort((x, y) => x.id - y.id).slice(0, Math.max(1, Math.min(8, Math.round(+a.n) || 3)))   // 負數會變成 slice(0,-n)，回的是「去掉最後幾期」
           .map(e => ({ id: e.id, name: e.name, start: e.start_at, end: e.aggregate_at || e.closed_at })) };
       }
       case 'get_borders': {
+        if (!this.state.live) { try { await this.loadLive(); } catch (e) {} }   // 同 get_current_event
         const B = this.borderAnalysis();
         if (!B) return { error: '榜線資料尚未載入' };
         const want = Array.isArray(a.tiers) && a.tiers.length ? a.tiers.map(Number) : null;
@@ -709,6 +718,9 @@ export function aiMembers() {
         const pdt = x => { const d = this.pd(x); return d ? d.getTime() : null; };
         const from = a.from ? pdt(a.from) : Date.now() - 86400000;
         const to = a.to ? pdt(a.to) : from + 90 * 86400000;
+        /* 日期寫成 2026-08-01 之類時 pd() 解不出來（null／NaN），下面的比較全部變 false 或全部變 true：
+           不是整張表不篩就是回 0 筆，模型會照著講「這段期間沒有卡池」。解不出來就明講。 */
+        if (!Number.isFinite(from) || !Number.isFinite(to)) return { error: 'from／to 日期格式要是 YYYY/MM/DD' };
         const list = (this.state.gachas || []).filter(g => {
           const st = pdt(g.s); if (st == null) return false;
           if (st < from || st > to) return false;
@@ -728,7 +740,7 @@ export function aiMembers() {
         if (a.type) rows = rows.filter(b => b.type === a.type);
         if (a.days) rows = rows.filter(b => b.days === +a.days);
         if (a.unit) rows = rows.filter(b => b.unit === a.unit);
-        rows = rows.sort((x, y) => y.id - x.id).slice(0, Math.min(30, +a.limit || 12));
+        rows = rows.sort((x, y) => y.id - x.id).slice(0, Math.max(1, Math.min(30, Math.round(+a.limit) || 12)));
         return { tiers: D.tiers, events: rows.map(b => ({
           id: b.id, name: b.name, type: b.type, days: b.days, unit: b.unit, chara: b.chara, borders: b.t })) };
       }
@@ -755,14 +767,20 @@ export function aiMembers() {
         const uid = this.state.pid;
         if (!uid) return { error: '還沒設定 uid' };
         try {
-          const d = await fetch(this.API + '/user/' + encodeURIComponent(uid) + '/profile').then(r => r.ok ? r.json() : null);
-          if (!d) return { error: '查不到這個 uid 的公開資料' };
+          /* 以前直接 fetch HiSekai：沒有逾時、直連被擋的人沒有代理備援。改走 apiFetch（每個來源 8 秒逾時＋自家代理），
+             跟 get_player_profile 同一條路。 */
+          const d = await this.apiFetch('/user/' + encodeURIComponent(uid) + '/profile');
+          if (!d || typeof d !== 'object') return { error: '查不到這個 uid 的公開資料' };
           const cards = (d.userCards || []).slice(0, 400);
           return { uid, card_count: (d.userCards || []).length,
             deck: (d.userDeck || null),
             cards: cards.map(c => ({ id: c.cardId, level: c.level, master_rank: c.masterRank,
               trained: c.specialTrainingStatus === 'done' })).slice(0, 200) };
-        } catch (e) { return { error: '取得失敗:' + (e.message || '') }; }
+        } catch (e) {
+          /* uid 不存在時 apiFetch 丟的是 HTTP 404，直接回「取得失敗:HTTP 404」模型看不懂是 uid 的問題；
+             比照 get_player_profile 用同一句，原因附在括號裡。 */
+          return { error: '查不到這個 uid 的公開資料（' + ((e && e.message) || '請求失敗') + '）' };
+        }
       }
       case 'schedule_task': {
         if (!(this.state.me && this.state.me.is_admin)) return { error: '排程需要管理員權限' };
@@ -793,7 +811,7 @@ export function aiMembers() {
         const bonus = a.bonus != null ? +a.bonus || 0 : +s.bonus || 0;
         const skill = a.skill != null ? +a.skill || 0 : +s.skill || 0;
         const s6 = a.s6 != null ? +a.s6 || 0 : +s.s6 || 0;
-        const life = a.life != null ? +a.life || 0 : +s.life || 0;
+        const life = Math.max(1, a.life != null ? +a.life || 0 : +s.life || 0);   // 0 會被 calcEPValue 當成沒填（1000）；跟 app.js 的 _epLife 一樣墊成 1
         const energy = a.energy != null ? Math.max(0, Math.min(10, Math.round(+a.energy || 0))) : (+s.energy || 0);
         const F = this.EM[energy] || 1;
         const song = this.songById(a.song_id != null ? a.song_id : s.songKey);
@@ -842,7 +860,7 @@ export function aiMembers() {
         const bonus = a.bonus != null ? +a.bonus || 0 : +s.bonus || 0;
         const skill = a.skill != null ? +a.skill || 0 : +s.skill || 0;
         const s6 = a.s6 != null ? +a.s6 || 0 : +s.s6 || 0;
-        const life = +s.life || 0;
+        const life = Math.max(1, +s.life || 0);
         const energy = a.energy != null ? Math.max(0, Math.min(10, Math.round(+a.energy || 0))) : (+s.energy || 0);
         const iv = a.interval != null ? Math.max(0, +a.interval || 0) : (+s.interval || 50);
         const F = this.EM[energy] || 1;
@@ -944,9 +962,10 @@ export function aiMembers() {
         const bonus = a.bonus != null ? +a.bonus || 0 : +s.bonus || 0;
         const fever = a.fever != null ? (+a.fever || 1) : (+s.msFever || 1);
         const stam = a.stamina != null ? Math.max(0, +a.stamina || 0) : (+s.msStam || 0);
-        // 與 mysekai() 同式
-        const av = Math.floor(power / 450000 * 100) / 100;
-        const b = Math.floor((av + 1) * (bonus + 100) / 100);
+        // 與 mysekai() 同式。寫成 power / 4500 而不是 power / 450000 * 100：後者的浮點誤差會讓 4500 的整倍數少 0.01
+        //（513000 算成 1.13，正確是 1.14）。
+        const av = Math.floor(power / 4500) / 100;
+        const b = Math.floor((Math.floor(power / 4500) + 100) * (bonus + 100) / 10000);   // 先乘完整數再除，剛好整除的組合才不會少 1
         const per = b * 100 * fever;
         return {
           inputs: { power, bonus_pct: bonus, fever_multiplier: fever, stamina: stam },
@@ -1024,7 +1043,7 @@ export function aiMembers() {
         const off = Math.max(0, +a.offset || 0);
         return {
           total, sorted_by: sort, level_difficulty: dk,
-          songs: list.slice(0, lim).map(x => {
+          songs: list.slice(off, off + lim).map(x => {   // 以前寫 slice(0, lim)：offset 算了沒用，翻頁永遠拿到同一批
             const e = ep(x.id);
             return {
               id: x.id, title: x.title, composer: x.composer,
@@ -1081,7 +1100,8 @@ export function aiMembers() {
         await this.loadGames(uid);
         for (let i = 0; i < 40 && this.state.gamesLoad; i++) await new Promise(r => setTimeout(r, 150));
         if (this.state.gamesErr) return { error: this.state.gamesErr };
-        const all = this.state.gamesRows;
+        // 等待期間使用者在畫面上點了別的玩家：state 裡已經是那個人的紀錄，不能掛這個 uid 回出去
+        const all = this.state.gamesUid === uid ? this.state.gamesRows : null;
         if (!all) return { error: '逐局紀錄尚未載入完成，請稍後再問一次' };
         if (!all.length) return { uid, total: 0, games: [],
           note: '這位玩家沒有逐局紀錄。逐局紀錄只涵蓋當期前 100 名（公開資料對第 101 名之後不給本期分數），且從開始追蹤後才累積，不會回溯。' };
@@ -1357,7 +1377,7 @@ export function aiMembers() {
           const k = [diff, 'M', 'X', 'H', 'N', 'E', 'A'].find(x => song.d[x]);
           score = k ? this.calcSongScore(song.d[k], mode, power, skill, s6) : 0;
         } else score = +s.score || 0;
-        const ep = this.calcEPValue(mode, score, rate, bonus, F, power, +s.life || 0);
+        const ep = this.calcEPValue(mode, score, rate, bonus, F, power, Math.max(1, +s.life || 0));
         const cycle = time + this.ohOf(mode);
         if (!(ep > 0)) return { error: '算出來單場 0 P，請檢查綜合力／加成／歌曲設定' };
 
@@ -1472,7 +1492,8 @@ export function aiMembers() {
             this._b30Loading = new Promise(res => {
               const s = document.createElement('script');
               s.src = scData('b30-consts.js');
-              s.onload = () => res();
+              // 檔案載到了但沒有掛出 B30_CONSTS（內容壞掉／被中間層換成別的東西）也要清掉，不然之後永遠不會重試
+              s.onload = () => { if (!window.B30_CONSTS) this._b30Loading = null; res(); };
               s.onerror = () => { this._b30Loading = null; res(); };   // 清掉才允許下次重試
               document.head.appendChild(s);
             });
@@ -1645,16 +1666,17 @@ export function aiMembers() {
 
         if (!this._bonusCache) {
           try {
+            /* 以前沒有逾時也不看 r.ok：GitHub raw 卡住就整個工具乾等；回 404/429 的錯誤頁則是 r.json() 丟一句看不懂的
+               SyntaxError。回來的不是陣列（{message:…}）時也不能進快取，不然之後每次都壞在同一份資料上。 */
+            const mj = f => this.fetchT(this.TDB + '/' + f, {}, 15000).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+              .then(j => { if (!Array.isArray(j)) throw new Error(f + ' 格式不符'); return j; });
             const [deck, evCards, rar, gcu] = await Promise.all([
-              fetch(this.TDB + '/eventDeckBonuses.json').then(r => r.json()),
-              fetch(this.TDB + '/eventCards.json').then(r => r.json()),
-              fetch(this.TDB + '/eventRarityBonusRates.json').then(r => r.json()),
-              fetch(this.TDB + '/gameCharacterUnits.json').then(r => r.json()),
+              mj('eventDeckBonuses.json'), mj('eventCards.json'), mj('eventRarityBonusRates.json'), mj('gameCharacterUnits.json'),
             ]);
-            const g = {}; (gcu || []).forEach(x => { g[x.id] = { cid: x.gameCharacterId, unit: x.unit }; });
-            const m = {}; (rar || []).forEach(x => { (m[x.cardRarityType] = m[x.cardRarityType] || {})[x.masterRank] = Math.round(x.bonusRate * 10) / 10; });
-            this._bonusCache = { deck: deck || [], evCards: evCards || [], mr: m, gcu: g };
-          } catch (e) { return { error: '活動加成資料載入失敗:' + (e.message || '') }; }
+            const g = {}; gcu.forEach(x => { if (x) g[x.id] = { cid: x.gameCharacterId, unit: x.unit }; });
+            const m = {}; rar.forEach(x => { if (x) (m[x.cardRarityType] = m[x.cardRarityType] || {})[x.masterRank] = Math.round(x.bonusRate * 10) / 10; });
+            this._bonusCache = { deck: deck.filter(Boolean), evCards: evCards.filter(Boolean), mr: m, gcu: g };
+          } catch (e) { return { error: '活動加成資料載入失敗:' + ((e && e.message) || '') }; }
         }
         const { deck: DECK, evCards: EVC, mr: MR, gcu: GCU } = this._bonusCache;
 
@@ -1832,8 +1854,9 @@ export function aiMembers() {
           const mo = +mm[2]; if (mo < 1 || mo > 12) return null; return mm[1] + '/' + String(mo).padStart(2, '0'); };
         const shift = (ym, k) => { const p = ym.split('/'); const d = new Date(+p[0], +p[1] - 1 + k, 1);
           return d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
-        const now = new Date();
-        const curYm = now.getFullYear() + '/' + String(now.getMonth() + 1).padStart(2, '0');
+        // 「本月」照該服的時區算（台服 UTC+8、日服 UTC+9）：以前用裝置時區，海外使用者在月初／月底那幾個小時會被指到上個月或下個月的玩偶
+        const now = new Date(Date.now() + (server === 'jp' ? 9 : 8) * 3600000);
+        const curYm = now.getUTCFullYear() + '/' + String(now.getUTCMonth() + 1).padStart(2, '0');
         // 原始資料的 chars 是逗號字串，切成陣列模型才好逐一比對；空字串＝官方尚未公布，不是「沒有玩偶」
         const row = d => ({ tw: d.tw, jp: d.jp, type: d.type, round: d.round,
           characters: d.chars ? d.chars.split(',').map(x => x.trim()).filter(Boolean) : [],
@@ -2310,7 +2333,8 @@ export function aiMembers() {
         if (!total) return { total: 0, items: [], note: '沒有符合條件的商品；可放寬 availability（改 "all" 含已結束/未開賣）或改用關鍵字搜尋。' };
         const lim = Math.max(1, Math.min(60, +a.limit || 15));
         const off = Math.max(0, +a.offset || 0);
-        const fd = ms => { const d = new Date(ms); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); };
+        // 販售起訖是台服時間：以前用裝置時區的 getter，人在海外時日期會差一天，也跟 system prompt 給模型的「今天」(UTC+8) 對不上
+        const fd = ms => { const d = new Date(ms + 8 * 3600000); return d.getUTCFullYear() + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };
         return {
           currency: 'TWD（新台幣，商店標價）',
           data_built_at: D.builtAt ? new Date(D.builtAt).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : null,
@@ -2581,7 +2605,8 @@ export function aiMembers() {
         const all = isWL ? (D.wl || []) : (D.borders || []);
         const tiers = isWL ? (D.wlTiers || []) : (D.tiers || []);
         if (!all.length) return { error: isWL ? '這份資料沒有 World Link 章節榜線' : '榜線總表是空的' };
-        const tier = (a.tier == null || a.tier === '') ? 100 : +a.tier;
+        // 模型常照回傳格式寫成 "T1000"：以前 +"T1000" 是 NaN，直接回「TNaN 不是這份資料有的段位」
+        const tier = (a.tier == null || a.tier === '') ? 100 : +String(a.tier).trim().replace(/^t/i, '');
         const ti = tiers.indexOf(tier);
         if (ti < 0) return { error: 'T' + tier + ' 不是這份資料有的段位，可用段位：' + tiers.map(t => 'T' + t).join('、') };
 
@@ -2824,7 +2849,8 @@ export function aiMembers() {
         await this.loadCollect();
         // loadCollect 碰到「別處正在載入中」會直接 return，此時 state 還是空的；
         // 不等一下就判定失敗會誤報，所以這裡輪詢等它填好
-        for (let i = 0; i < 25 && !(this.state.stamps || []).length && !(this.state.honors || []).length; i++) await new Promise(r => setTimeout(r, 100));
+        // 已經確定載入失敗（colErr）就不用再等：以前失敗時還會白等滿 2.5 秒才回錯誤
+        for (let i = 0; i < 25 && !this.state.colErr && !(this.state.stamps || []).length && !(this.state.honors || []).length; i++) await new Promise(r => setTimeout(r, 100));
         const stamps = this.state.stamps || [], honors = this.state.honors || [];
         if (!stamps.length && !honors.length) return { error: '收集室資料尚未載入（' + (this.state.colErr || '請稍後再試') + '）' };
 
@@ -2914,14 +2940,9 @@ export function aiMembers() {
       case 'shop_recommend': {
         // 儲值商品是懶載入的靜態檔(只有「儲值分析」頁會掛),AI 這邊得自己掛一次;
         // 沒載到要回 error,不能讓後面拿空陣列去解、算出一個「不用花錢」的假方案。
-        if (typeof BILLING_DATA === 'undefined') {
-          await new Promise(res => {
-            const s = document.createElement('script');
-            s.src = scData('billing.js');   // CI 每 30~90 分鐘重建,vercel.json 已設 must-revalidate,不帶版本參數
-            s.onload = res; s.onerror = res;
-            document.head.appendChild(s);
-          });
-        }
+        // 以前這裡自己再插一支 <script>：跟 get_shop_items 同時被呼叫會重複下載,每失敗一次又多留一個節點;
+        // 改走共用的 loadBilling()(Promise 去重,失敗會清掉可重試)。
+        if (typeof BILLING_DATA === 'undefined') await this.loadBilling();
         const D = (typeof BILLING_DATA !== 'undefined') ? BILLING_DATA : null;
         if (!D || !Array.isArray(D.items) || D.items.length < 100) {
           return { error: '儲值商品資料載入失敗,請稍後再試一次' };
@@ -3018,7 +3039,7 @@ export function aiMembers() {
               const ns = Math.min(N, s + b.ju), nc = dp[s] + b.cost;
               if (nc < dp[ns] - 1e-7) { dp[ns] = nc; par[ns] = s; }
             }
-            layers.push({ par, val: dp.slice() });
+            layers.push(par);   // 以前每層還多存一份 dp 快照(Float64)只為了回溯時判斷「這層有沒有選」,par>=0 就是同一件事,記憶體省 2/3
           }
           // 目標可能因限購上限根本達不到:退而求其次取可達的最高水位
           let goal = N;
@@ -3027,13 +3048,11 @@ export function aiMembers() {
           const counts = {};
           let s = goal;
           for (let bi = L.length - 1; bi >= 0; bi--) {
-            const prev = bi > 0 ? layers[bi - 1].val : null;
-            const pv = prev ? prev[s] : (s === 0 ? 0 : Infinity);
-            if (layers[bi].val[s] < pv - 1e-7) {   // 這層值比上一層小 = 有選這包
+            const p = layers[bi][s];
+            if (p >= 0) {   // 這層有把 dp[s] 往下更新 = 有選這包
               const b = L[bi];
               counts[b.ci] = (counts[b.ci] || 0) + b.cnt;
-              s = layers[bi].par[s];
-              if (s < 0) break;
+              s = p;
             }
           }
           let cost = 0, gotJ = 0;
@@ -3237,7 +3256,8 @@ export function aiMembers() {
         let type = src.type || null;
         if (!type) {
           try {
-            const wb = isJP ? await fetch(RunStudio.JP + '/worldBlooms.json').then(r => r.json())
+            // 以前裸 fetch：沒有逾時(GitHub raw 卡住整支工具就不回)、也沒看 r.ok(404 頁被當 JSON 解)
+            const wb = isJP ? await this.fetchT(RunStudio.JP + '/worldBlooms.json', {}, 12000).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
                             : await MasterDB.get('worldBlooms.json');
             type = (wb || []).some(w => w.eventId === evId) ? 'world_bloom' : 'marathon';
           } catch (e) { type = null; }
@@ -3251,8 +3271,9 @@ export function aiMembers() {
           const uid = this.state.pid;
           if (uid) {
             try {
-              const d = await fetch(this.API + '/user/' + encodeURIComponent(uid) + '/profile').then(r => r.ok ? r.json() : null);
-              const uc = (d && d.userCards) || [];
+              // 以前直接 fetch HiSekai：沒有逾時、直連被擋的人也沒有代理備援;改走 apiFetch,跟 get_my_cards 同一條路
+              const d = await this.apiFetch('/user/' + encodeURIComponent(uid) + '/profile');
+              const uc = (d && Array.isArray(d.userCards)) ? d.userCards : [];
               if (uc.length) {
                 own = new Set(uc.map(x => x.cardId));
                 mrOf = {}; uc.forEach(x => { mrOf[x.cardId] = x.masterRank || 0; });
@@ -3702,7 +3723,11 @@ export function aiMembers() {
 
         // _isJP 靠 _twMax 判斷資料源要走台服還是日服 master,一定要先填
         const evList = await this.loadEvList().catch(() => []);
-        RS._twMax = (evList || []).reduce((m, x) => Math.max(m, x.id), 0);
+        /* 活動清單沒載到時以前照樣把 _twMax 寫成 0 —— 於是每一期都被 _isJP 當成「日服未來檔期」,
+           台服當期會無聲改用日服 master 算出一隊不對的卡。沒拿到就保留引擎原有的值,真的沒有才回錯誤。 */
+        const twMax = (evList || []).reduce((m, x) => Math.max(m, +x.id || 0), 0);
+        if (twMax) RS._twMax = twMax;
+        if (!RS._twMax) return { error: '活動清單載入失敗，無法判斷期數屬於台服還是日服資料，請稍後再試一次' };
 
         // 期數：省略就用當期（eventClock 讀 state.live,沒載就補載一次）
         let evId = a.event_id != null ? +a.event_id : null;
@@ -3733,7 +3758,9 @@ export function aiMembers() {
         const energy = a.energy != null
           ? Math.max(0, Math.min(10, Math.round(+a.energy || 0)))
           : (+this.state.energy || 0);
-        const areaLv = a.area_item_level ? Math.max(1, Math.min(20, +a.area_item_level)) : E.PowerEngine.areaSpec();
+        // 非數字以前會變 NaN 直接送進引擎;不合法就當沒給,並取整(道具等級只有整數)
+        const alv = Math.round(+a.area_item_level);
+        const areaLv = alv > 0 ? Math.min(20, alv) : E.PowerEngine.areaSpec();
         const charRank = Math.max(1, Math.min(200, +a.character_rank || 100));
 
         /* 注意：唯一會碰 DOM 的地方：_computeBest 內部用 this._ownedOn() 決定要不要只算持有卡,
@@ -3922,6 +3949,7 @@ export function aiMembers() {
         if (isFinale && a.leader_character != null && String(a.leader_character).trim() !== '') {
           const q = String(a.leader_character).trim();
           if (/^\d+$/.test(q) && +q >= 1 && +q <= 26) leaderId = +q;
+          else if (this.CHARA_ID && this.CHARA_ID[q]) leaderId = this.CHARA_ID[q];   // 別名（初音、未來…）先直接查表：chNameOf 每個 id 只回一個名字
           else for (let i = 1; i <= 26; i++) {
             const nm = this.chNameOf(i) || '';
             if (nm && (nm === q || nm.indexOf(q) >= 0 || q.indexOf(nm) >= 0)) { leaderId = i; break; }
@@ -4083,6 +4111,8 @@ export function aiMembers() {
            而使用者在卡庫頁真正在做的是「先篩再排」——排序基準是綜合力、篩選軸是技能類型與取得類別，
            回傳欄位與分頁需求都不一樣，硬塞成一支只會兩邊都不好用。 */
         await this.loadCards();
+        // loadCards 遇到別處已經在載（rateLoad）會直接 return，不等它寫回 state 就會誤報「尚未載入」
+        for (let i = 0; i < 50 && this.state.rateLoad; i++) await new Promise(r => setTimeout(r, 100));
         const idx = this.state.rateCards || [];
         if (!idx.length) return { error: '卡片索引尚未載入（' + (this.state.rateErr || '請先開啟「收集率」頁') + '）' };
         const chars = this.state.rateChars || [];
@@ -4092,12 +4122,13 @@ export function aiMembers() {
            載入方式照抄 get_card_skills，並刻意共用同一個 _cardSkillCache——
            同一次對話裡兩支工具只會抓一次 cards.json / skills.json。 */
         const DB = 'https://raw.githubusercontent.com/Sekai-World/sekai-master-db-tc-diff/main';
+        /* 以前是裸 fetch：沒有逾時（GitHub raw 卡住時這支工具永遠不回，對話就停在「查詢中」），
+           也不看 r.ok（404／429 的錯誤頁被拿去 r.json()，報出來的是看不懂的語法錯誤）。 */
+        const mj = (f, ms) => this.fetchT(DB + '/' + f, {}, ms).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
         if (!this._cardSkillCache) {
           try {
-            const [mc, ms] = await Promise.all([
-              fetch(DB + '/cards.json').then(r => r.json()),
-              fetch(DB + '/skills.json').then(r => r.json()),
-            ]);
+            const [mc, ms] = await Promise.all([mj('cards.json', 25000), mj('skills.json', 25000)]);
+            if (!Array.isArray(mc) || !Array.isArray(ms)) throw new Error('資料格式不符');
             const byId = {}; ms.forEach(k => { byId[k.id] = k; });
             this._cardSkillCache = { cards: mc, skills: byId };
           } catch (e) { return { error: '官方卡片／技能資料載入失敗：' + (e.message || '') }; }
@@ -4249,7 +4280,8 @@ export function aiMembers() {
           const fresh = this._gachaLive && (Date.now() - this._gachaLive.at < 1800000);
           if (!fresh) {
             try {
-              const gs = await fetch(DB + '/gachas.json').then(r => r.json());
+              const gs = await mj('gachas.json', 30000);
+              if (!Array.isArray(gs)) throw new Error('資料格式不符');
               const now = Date.now(), byCard = {};
               (gs || []).forEach(g => {
                 const st = +g.startAt || 0, en = +g.endAt || 0;
@@ -4650,9 +4682,10 @@ export function aiMembers() {
         /* 注意：三處覆蓋(都在同步區間內,結束一定還原;引擎是共用單例)：
            1. GS._render —— doSpin 收尾會呼叫它去抓 #gachaSimCard 重繪。本頁沒有那個節點
               (它在 index.html?embed=gachasim 的 iframe 裡),而且工具本來就不該動畫面。
-           2. GS.spin —— doSpin 內部寫死 `this.spin(n, guard ? 3 : 0)`,吃不到
-              over_rarity_4_once(必中★4,例如「必中★4成員招募」、5週年高級禮物招募)。
-              包一層把正確的保底階級傳進去。
+           2. GS.spin —— 保底階級(3 或 4)要照這一池的 guarantee_rank 逐批換,
+              例如 over_rarity_4_once(必中★4:「必中★4成員招募」、5週年高級禮物招募)。
+              doSpin 現在收得下數字 guard,但這裡統一傳 false、由這層包裝把 curGuar 帶進 spin,
+              保底只有這一個來源,不會兩邊各算一次。
            3. Math.random —— 引擎的 _rollRarity / _drawOne / _bptAward 都用它,換成種子化 RNG
               才有可重現性。這段全同步、沒有 await,不會跟其他程式交錯。 */
         const oRandom = Math.random, oSpin = GS.spin, oRender = GS._render;
@@ -4831,8 +4864,9 @@ export function aiMembers() {
           /* roster 走的是 GitHub 上的公用快照（每 5～10 分一筆），跟 live 是兩份資料，
              沒載到就得自己補載；loadBorderHistory 用 _histFor 去重，重複呼叫不會多打。 */
           if (!this.state.hist) { try { await this.loadBorderHistory(); } catch (e) {} }
-          // 上一次呼叫可能還在飛（去重旗標已設、資料還沒回），await 完再輪詢才保險
-          for (let i = 0; i < 20 && !this.state.hist; i++) await new Promise(r => setTimeout(r, 150));
+          // 上一次呼叫可能還在飛（去重旗標已設、資料還沒回），await 完再輪詢才保險。
+          // 只在真的還在飛（_histFor 是本期）時等：以前載入失敗或日服（沒有時序）也照樣白等滿 3 秒
+          for (let i = 0; i < 20 && !this.state.hist && this._histFor === ev.id; i++) await new Promise(r => setTimeout(r, 150));
           const h = this.state.hist;
           if (!h || h.eventId !== ev.id || !Array.isArray(h.roster) || !h.roster.length) {
             out.series = null;
@@ -4919,7 +4953,7 @@ export function aiMembers() {
         const bonus = a.bonus != null ? +a.bonus || 0 : +s.bonus || 0;
         const skill = a.skill != null ? +a.skill || 0 : +s.skill || 0;
         const s6 = a.s6 != null ? +a.s6 || 0 : +s.s6 || 0;
-        const life = a.life != null ? +a.life || 0 : +s.life || 0;
+        const life = Math.max(1, a.life != null ? +a.life || 0 : +s.life || 0);   // 0 會被 calcEPValue 當成沒填（1000）；跟 app.js 的 _epLife 一樣墊成 1
 
         if (a.song_id != null && !songs.length) return { error: 'EP 曲庫尚未載入，請先開啟「計算中心」頁再問一次' };
         const song = this.songById(a.song_id != null ? a.song_id : s.songKey);
@@ -5040,7 +5074,7 @@ export function aiMembers() {
             try {
               // 進行中的那期 T100 取前百第 100 名（榜線端點更新比前百慢）。頁面每分鐘輪詢的 live 前百就是同一期、
               // 而且比 /event/<期數>/top100（上游快取最長 1 小時的快照）新，有就直接重用、不多打；
-              // 沒有才並行抓一次，最多等 5 秒（apiFetch 沒有逾時，前百卡住不能拖住榜線）。拿不到就照舊用榜線端點的值。
+              // 沒有才並行抓一次，最多等 5 秒（apiFetch 每個來源各 8 秒、最多三個來源，前百卡住不能拖住榜線）。拿不到就照舊用榜線端點的值。
               // 已結算的期數兩邊相同，不多打。
               const fin = isFinal(e);
               const lv = this.state.live;
@@ -5124,6 +5158,8 @@ export function aiMembers() {
         const curId = this.eventOf(this.state.live).id;
         const evId = (a.event_id != null && a.event_id !== '') ? +a.event_id : (curId != null ? +curId : null);
         if (evId == null) return { error: '取不到活動期數，即時排名資料尚未載入' };
+        // evId 會直接拼進時序檔的網址；以前 "abc"／1.5 會去抓 NaN.json，再回一句「第 NaN 期沒有時序」
+        if (!Number.isInteger(evId) || evId <= 0) return { error: 'event_id 必須是活動期數（正整數），收到的是「' + a.event_id + '」' };
         const isCur = (curId != null && +curId === evId);
 
         let pts = [], avail = [], evName = null, stMs = 0, enMs = 0, source = '', localN = 0;
@@ -5131,6 +5167,8 @@ export function aiMembers() {
           // 當期直接用站上那條合併好的時間軸：公用時序 ＋ 這台瀏覽器自己記的快照。
           // 跟 analysis 頁的走勢圖、實測時速吃的是同一個 snapList，數字才不會兩套。
           if (!this.state.hist) { try { await this.loadBorderHistory(); } catch (e) {} }
+          // 頁面那一次還在飛時 loadBorderHistory 會直接 return（_histFor 去重）；不等就只剩本機快照，甚至誤報「還沒有任何快照」
+          for (let i = 0; i < 20 && !this.state.hist && this._histFor === curId; i++) await new Promise(r => setTimeout(r, 150));
           const list = this.snapList(evId);
           if (!list.length) return { error: '第 ' + evId + ' 期還沒有任何榜線快照' };
           const h = (this.state.hist && this.state.hist.eventId === evId) ? this.state.hist : {};
@@ -5153,15 +5191,20 @@ export function aiMembers() {
           // 過去期數自己抓，刻意不走 loadBorderHistory —— 那支會 setState({hist})，
           // 把 analysis 頁正在畫的走勢圖整個換成別期。這裡只讀不寫 state。
           // 檔案不小（#176 那種 12 天 WL 期有 3MB），所以在實例上留一份快取。
+          // data/history 只記台服；日服同一個期數是另一期活動，以前會把台服那期的走勢當成日服的回出去
+          if (this.SRV === 'jp') return { error: '日服只查得到當期的榜線走勢；過去期數的公用時序只有台服有記' };
           this._btsCache = this._btsCache || {};
           let d = this._btsCache[evId];
           if (!d) {
+            /* 以前沒有逾時，而且斷線／5xx 也一律回「這期沒有時序（175 期才開始記）」——
+               模型會照著跟使用者說資料不存在。只有 404 才是真的沒有，其餘照實報載入失敗讓它重試。 */
             try {
-              d = await fetch(this.HIST + '/' + evId + '.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null);
-            } catch (e) { d = null; }
+              const r = await this.fetchT(this.HIST + '/' + evId + '.json', { cache: 'no-cache' }, 30000);
+              if (r.status !== 404) { if (!r.ok) throw new Error('HTTP ' + r.status); d = await r.json(); }
+            } catch (e) { return { error: '第 ' + evId + ' 期的榜線時序載入失敗（' + ((e && e.message) || '網路錯誤') + '），請稍後再試' }; }
             if (!d || !Array.isArray(d.samples) || !d.samples.length) {
               let ids = null;
-              try { ids = await fetch(this.HIST + '/index.json').then(r => r.ok ? r.json() : null); } catch (e) {}
+              try { ids = await this.fetchT(this.HIST + '/index.json', {}, 8000).then(r => r.ok ? r.json() : null); } catch (e) {}
               return { error: '第 ' + evId + ' 期沒有公用榜線時序（本站是從第 175 期才開始記的）',
                        available_event_ids: Array.isArray(ids) ? ids : null };
             }
@@ -5285,7 +5328,8 @@ export function aiMembers() {
             this._b30Loading = new Promise(res => {
               const s = document.createElement('script');
               s.src = scData('b30-consts.js');
-              s.onload = () => res();
+              // 檔案載到了但沒有掛出 B30_CONSTS（內容壞掉／被中間層換成別的東西）也要清掉，不然之後永遠不會重試
+              s.onload = () => { if (!window.B30_CONSTS) this._b30Loading = null; res(); };
               s.onerror = () => { this._b30Loading = null; res(); };   // 清掉才允許下次重試
               document.head.appendChild(s);
             });
@@ -5668,7 +5712,8 @@ export function aiMembers() {
         const NOW = Date.now();
         const onSale = r => (!r.s || r.s <= NOW) && (!r.e || r.e >= NOW);
         const catOf = r => r.t === 'jewel' ? 'jewel' : r.t === 'value_set' ? 'set' : r.t === 'costume_3d' ? 'costume' : 'pass';
-        const fd = ms => { const d = new Date(ms); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); };
+        // 販售截止是台服時間（UTC+8）：以前用裝置時區的 getter，人在海外時 ends 會差一天（get_shop_items 已是這個寫法）
+        const fd = ms => { const d = new Date(ms + 8 * 3600000); return d.getUTCFullYear() + '/' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };
         const limTxt = r => {
           const L = r.lim || {};
           if (L.t === 'live_point') return '需當月 LIVE P 達 ' + this.n(L.v) + '（每月重置）';
@@ -6627,6 +6672,8 @@ export function aiMembers() {
 
         /* 角色名／團體對照要靠 cards-index 的 CHARAS，備份碼解讀也要 CARDS，一次載齊 */
         await this.loadCards();
+        // loadCards 遇到別處正在載（rateLoad）會直接 return：不等的話角色對照是空的，團體統計會靜靜地少算
+        for (let i = 0; i < 50 && this.state.rateLoad; i++) await new Promise(r => setTimeout(r, 100));
         const CARDS = this.state.rateCards || [], CHARAS = this.state.rateChars || [];
         const nameOf = {}, unitOf = {};
         CHARAS.forEach(c => { nameOf[c[0]] = c[1]; unitOf[c[0]] = this.UNIT_OF[c[2]] || 'vs'; });
@@ -7068,6 +7115,8 @@ export function aiMembers() {
            的卡，日服＋365 天與台服實際排定日的誤差中位數 0 天、99% 落在 ±31 天內 ——
            台服基本上是把日服的排程整份往後推一年，所以這個平移敢拿來用。 */
         await this.loadCards();
+        // 別處正在載時 loadCards 直接 return，要等它寫回 state，否則誤報「尚未載入」
+        for (let i = 0; i < 50 && this.state.rateLoad; i++) await new Promise(r => setTimeout(r, 100));
         const cards = this.state.rateCards || [];
         if (!cards.length) return { error: '卡片索引尚未載入（' + (this.state.rateErr || '請先開啟「收集率」頁') + '）' };
 
@@ -7285,6 +7334,7 @@ export function aiMembers() {
         /* 超高清卡面的下載連結。直連官方素材庫,本站不轉存 —— 回傳的網址就是
            資料庫裡那一份。特訓後只有 ★3/★4 才有(生日卡實測 404,不要憑稀有度猜)。 */
         await this.loadCards();
+        for (let i = 0; i < 50 && this.state.rateLoad; i++) await new Promise(r => setTimeout(r, 100));   // 同上：等別處那次載完
         const cards = this.state.rateCards || [];
         if (!cards.length) return { error: '卡片索引尚未載入（' + (this.state.rateErr || '請稍後再試') + '）' };
         const nOf = {}; (this.state.rateChars || []).forEach(c => { nOf[c[0]] = c[1]; });
@@ -7329,12 +7379,12 @@ export function aiMembers() {
         if (!me) return { error: '尚未登入，看不到訂閱清單' };
         if (me.status !== 'approved') return { error: '帳號目前狀態是「' + (me.status || '未知') + '」，通過審核後才會有訂閱' };
         let d;
-        try { d = await this.api('/api/watches'); }
+        try { d = await this.api('/api/watches', { timeout: 20000 }); }   // 預設逾時是給 AI 對話用的 240 秒，小查詢卡住不該讓對話陪等四分鐘
         catch (e) { return { error: (e && e.message) || '讀取訂閱失敗' }; }
         const ws = (d && d.watches) || [];
         let evs = null;
         if (a.include_events !== false) {
-          try { const e = await this.api('/api/events?limit=10'); evs = (e && e.events) || []; } catch (er) { evs = null; }
+          try { const e = await this.api('/api/events?limit=10', { timeout: 20000 }); evs = (e && e.events) || []; } catch (er) { evs = null; }
         }
         // 順便讓「帳號」頁同步；沒查通知就別把既有的 wEvents 清掉
         this.setState(evs ? { watches: ws, wEvents: evs } : { watches: ws });
@@ -7383,14 +7433,21 @@ export function aiMembers() {
 
         if (want.indexOf('song') >= 0) {
           await this.loadSongs();
+          // 曲庫別處正在載時 loadSongs 直接 return，不等就會把「還沒載完」當成「沒有這首歌」
+          for (let i = 0; i < 50 && this.state.songLoad && !(this.state.songs || []).length; i++) await new Promise(r => setTimeout(r, 100));
           const songs = this.state.songs || [];
           const ex = songs.filter(x => hit(x.title) || hit(x.composer));
           /* 玩家說「余花那期」時,指的是那首歌所屬的活動,不是歌本身。
              eventMusics 有這層關聯（余花にみとれて → 第 150 期）,查到就一併帶出來,
              否則助手只會回一首歌,答非所問。 */
+          /* 以前失敗時把 [] 存進 _evMusic（空陣列是 truthy）→ 之後整場對話都不再重抓，曲子永遠對不到活動期；
+             也沒有逾時、不看 r.ok。現在只有真的拿到資料才快取，失敗下次再試。 */
           if (ex.length && !this._evMusic) {
-            this._evMusic = await fetch(this.TDB + '/eventMusics.json')
-              .then(r => r.json()).catch(() => []);
+            try {
+              const em = await this.fetchT(this.TDB + '/eventMusics.json', {}, 15000)
+                .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+              if (Array.isArray(em) && em.length) this._evMusic = em;
+            } catch (e) {}
           }
           const evl = ex.length ? await this.loadEvList().catch(() => []) : [];
           const evOf = id => (evl || []).find(x => +x.id === +id) || null;
@@ -7418,7 +7475,15 @@ export function aiMembers() {
           if (!ex.length && evs.length) near.events = evs.filter(x => loose(x.name)).slice(0, 5).map(x => x.name);
         }
         if (want.indexOf('gacha') >= 0) {
-          const gs = this.state.gachas || [];
+          let gs = this.state.gachas || [];
+          // 卡池表是開站後非同步 import 的：還沒進來（或那次失敗）時比照 get_calendar 自己補載，否則卡池類永遠搜不到
+          if (!gs.length) {
+            try {
+              const m = await import(scData('sekai-data.js'));
+              gs = m.GACHAS || [];
+              if (gs.length) this.setState({ gachas: gs, dolls: (this.state.dolls || []).length ? this.state.dolls : (m.DOLLS || []) });
+            } catch (e) {}
+          }
           /* 「bfes 那期」「cfes 那期」指的是那種池伴生的活動。note 欄位就寫著
              「4.25 BFES/153期伴生」,所以類型關鍵字也要一起比對,並把 eid 帶出來。 */
           const ex = gs.filter(x => hit(x.n) || hit(x.ch) || hit(x.t) || hit(x.note));
@@ -7439,10 +7504,10 @@ export function aiMembers() {
           try {
             const DBU = 'https://raw.githubusercontent.com/Sekai-World/sekai-master-db-tc-diff/main';
             if (!this._cardSkillCache) {
-              const [cards, skills] = await Promise.all([
-                fetch(DBU + '/cards.json').then(r => r.json()),
-                fetch(DBU + '/skills.json').then(r => r.json()),
-              ]);
+              // 裸 fetch 沒有逾時（GitHub raw 卡住時整支工具不回）也不看 r.ok（錯誤頁被當 JSON 解）
+              const mj = f => this.fetchT(DBU + '/' + f, {}, 25000).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+              const [cards, skills] = await Promise.all([mj('cards.json'), mj('skills.json')]);
+              if (!Array.isArray(cards) || !Array.isArray(skills)) throw new Error('資料格式不符');
               const byId = {}; skills.forEach(k => { byId[k.id] = k; });
               this._cardSkillCache = { cards, skills: byId };
             }
@@ -7520,10 +7585,10 @@ export function aiMembers() {
         const DB = 'https://raw.githubusercontent.com/Sekai-World/sekai-master-db-tc-diff/main';
         if (!this._cardSkillCache) {
           try {
-            const [cards, skills] = await Promise.all([
-              fetch(DB + '/cards.json').then(r => r.json()),
-              fetch(DB + '/skills.json').then(r => r.json()),
-            ]);
+            // 同 search_anything：補逾時與 r.ok，格式不對不寫進快取
+            const mj = f => this.fetchT(DB + '/' + f, {}, 25000).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+            const [cards, skills] = await Promise.all([mj('cards.json'), mj('skills.json')]);
+            if (!Array.isArray(cards) || !Array.isArray(skills)) throw new Error('資料格式不符');
             const byId = {}; skills.forEach(k => { byId[k.id] = k; });
             this._cardSkillCache = { cards, skills: byId };
           } catch (e) { return { error: '技能資料載入失敗：' + (e.message || '') }; }
@@ -7538,9 +7603,12 @@ export function aiMembers() {
         if (a.mine) {
           const uid = this.state.pid;
           if (!uid) return { error: '還沒設定 uid,請先用 set_my_uid' };
+          /* 以前是裸 fetch：沒有逾時、不走備援代理，而且 HTTP 錯誤時當成「持卡是空的」，
+             回給模型的是「沒有符合條件的卡」—— 查詢失敗被講成使用者一張卡都沒有。 */
           try {
-            const d = await fetch(this.API + '/user/' + encodeURIComponent(uid) + '/profile').then(r => r.ok ? r.json() : null);
-            const own = new Set(((d && d.userCards) || []).map(x => x.cardId));
+            const d = await this.apiFetch('/user/' + encodeURIComponent(uid) + '/profile');
+            if (!d || !Array.isArray(d.userCards)) return { error: '取得持卡失敗' };
+            const own = new Set(d.userCards.map(x => x.cardId));
             pool = pool.filter(c => own.has(c.id));
           } catch (e) { return { error: '取得持卡失敗' }; }
         }
@@ -7615,7 +7683,7 @@ export function aiMembers() {
 
         const rows = pool.map(c => ({ c, v: val(c) })).filter(x => x.v)
           .sort((x, y) => (y.v.max || 0) - (x.v.max || 0))
-          .slice(0, Math.min(30, +a.top || 15));
+          .slice(0, Math.max(1, Math.min(30, Math.floor(+a.top) || 15)));   // 負數會變成 slice(0,-n) 從尾巴砍
         return {
           count: rows.length, total_matched: pool.length,
           note: 'skill_base_percent 是保底值,skill_max_percent 是條件拉滿的上限（角色等級型滿級、'
@@ -7877,49 +7945,75 @@ export function aiMembers() {
 
   async loadChats() {
     if (this.state.me === null) return;   // 沒登入就不打（只會 401）
-    try { const d = await this.api('/api/chats'); this.setState({ chatList: (d && d.chats) || [] }); }
-    catch (e) { this.setState({ chatList: [] }); }
+    // 失敗時留著上一份清單（以前直接清成空的，一次網路抖動就像對話全不見了）
+    try { const d = await this.api('/api/chats', { timeout: 20000 }); this.setState({ chatList: (d && d.chats) || [] }); }
+    catch (e) {}
   },
 
+  /* _chatSes：目前畫面上是「哪一段對話」的流水號，newChat／openChat／刪掉當前對話時 +1。
+     以前存檔與 aiSend 的 await 回來後不看對話換了沒：存到一半按「新對話」，回來的那筆會把
+     chatId／_savedN 寫回舊對話的值，新對話的訊息不是存不進去就是接到舊對話後面。
+     _saving：上一筆還沒回來又存一次時，chatId 還是空的 → 會開出兩個重複的對話，改成排隊。 */
   async saveChat() {
+    if (this._saving) { this._saveMore = true; return; }
+    const ses = this._chatSes || 0;
     const msgs = this.state.aiMsgs || [];
     const saved = this._savedN || 0;
     const fresh = msgs.slice(saved);
     if (!fresh.length) return;
     const pack = fresh.map(m => ({ role: m.role, content: typeof m.content === 'string' ? m.content : JSON.stringify(m.content) }));
+    this._saving = true;
     try {
       if (!this.state.chatId) {
-        const d = await this.api('/api/chats', { method: 'POST', body: { messages: pack } });
-        if (d && d.chat) { this.setState({ chatId: d.chat.id }); this._savedN = msgs.length; this.loadChats(); }
+        const d = await this.api('/api/chats', { method: 'POST', body: { messages: pack }, timeout: 30000 });
+        if (d && d.chat && (this._chatSes || 0) === ses) { this.setState({ chatId: d.chat.id }); this._savedN = msgs.length; }
+        if (d && d.chat) this.loadChats();
       } else {
-        await this.api('/api/chats/' + encodeURIComponent(this.state.chatId) + '/messages', { method: 'POST', body: { messages: pack } });
-        this._savedN = msgs.length;
+        await this.api('/api/chats/' + encodeURIComponent(this.state.chatId) + '/messages', { method: 'POST', body: { messages: pack }, timeout: 30000 });
+        if ((this._chatSes || 0) === ses) this._savedN = msgs.length;
         this.loadChats();
       }
     } catch (e) { /* 存檔失敗不該打斷對話,下一輪會再試 */ }
+    finally {
+      this._saving = false;
+      if (this._saveMore) { this._saveMore = false; this.saveChat(); }
+    }
   },
 
   async openChat(id) {
+    const seq = this._openSeq = (this._openSeq || 0) + 1;   // 連點兩個對話：只認最後點的那個，慢回來的不能蓋掉
+    this._openId = id;   // 記住最後一次要開的是哪段：deleteChat 刪到它時才知道要把這次載入作廢
     try {
-      const d = await this.api('/api/chats/' + encodeURIComponent(id));
+      const d = await this.api('/api/chats/' + encodeURIComponent(id), { timeout: 20000 });
+      if (seq !== this._openSeq) return;
       const ms = ((d && d.chat && d.chat.messages) || []).map(m => {
         let c = m.content;
-        // content 存的是 JSON 字串(助手訊息含 tool_use 區塊),能解就解回陣列
-        if (typeof c === 'string' && (c.startsWith('[') || c.startsWith('{'))) { try { c = JSON.parse(c); } catch (e) {} }
+        /* content 存的是 JSON 字串(助手訊息含 tool_use 區塊),能解就解回陣列。
+           只認「內容區塊陣列」：使用者自己打的「[1,2]」「{"a":1}」也是合法 JSON，
+           以前會被解成陣列／物件，畫面畫不出來，下一輪送給模型也會被退件。 */
+        if (typeof c === 'string' && c.startsWith('[')) {
+          try { const j = JSON.parse(c); if (Array.isArray(j) && j.length && j.every(x => x && typeof x.type === 'string')) c = j; } catch (e) {}
+        }
         return { role: m.role, content: c };
       });
+      this._chatSes = (this._chatSes || 0) + 1;
       this._savedN = ms.length;
       this.setState({ aiMsgs: ms, chatId: id, aiErr: '' });
-    } catch (e) { this.setState({ aiErr: '載入對話失敗' }); }
+    } catch (e) { if (seq === this._openSeq) this.setState({ aiErr: '載入對話失敗' }); }
   },
 
   async deleteChat(id) {
-    try { await this.api('/api/chats/' + encodeURIComponent(id), { method: 'DELETE' });
-          if (this.state.chatId === id) { this._savedN = 0; this.setState({ aiMsgs: [], chatId: null }); }
+    try { await this.api('/api/chats/' + encodeURIComponent(id), { method: 'DELETE', timeout: 20000 });
+          /* 還在路上的 openChat 只有「載的就是被刪的這段」才作廢（_openSeq +1）：不然晚回來的回應會把已刪的對話擺回畫面、
+             chatId 指向不存在的對話，之後每次存檔都靜默失敗。載的是別段就不能動——使用者點了 B 再刪掉畫面上的 A，B 還是要開得起來。 */
+          if (this._openId === id) this._openSeq = (this._openSeq || 0) + 1;
+          if (this.state.chatId === id) { this._chatSes = (this._chatSes || 0) + 1; this._savedN = 0; this.setState({ aiMsgs: [], chatId: null }); }
           this.loadChats(); } catch (e) {}
   },
 
-  newChat() { this._savedN = 0; this.setState({ aiMsgs: [], chatId: null, aiErr: '' }); },
+  /* 開新對話也要讓 _openSeq +1：先點了一段舊對話、還沒載回來就按「新對話」時，
+     晚到的 openChat 回應會因為序號對不上而被丟掉，不會蓋掉剛開的空白對話。 */
+  newChat() { this._openSeq = (this._openSeq || 0) + 1; this._chatSes = (this._chatSes || 0) + 1; this._savedN = 0; this.setState({ aiMsgs: [], chatId: null, aiErr: '' }); },
 
   setAiDual(on) {
     const v = !!on;
@@ -7961,14 +8055,22 @@ export function aiMembers() {
     if (!q || this.state.admBusy) return;
     let cur = (this.state.aiMsgs || []).concat([{ role: 'user', content: q }]);
     this.setState({ aiMsgs: cur, admBusy: true, admAsk: '', aiErr: '' });
+    /* 等回應的途中使用者按了「新對話」：以前這個迴圈照樣把舊對話整串 setState 回去，
+       新對話被蓋掉、存檔也接錯對話。對話換了（_chatSes 變了）就不再動畫面。 */
+    const ses = this._chatSes || 0, live = () => (this._chatSes || 0) === ses;
+    let done = false;
     try {
       const op = await this.aiOpStart('chat');
-      for (let guard = 0; guard < 12; guard++) {
+      for (let guard = 0; guard < 12 && live(); guard++) {
         const r = await this.api('/api/chat', { method: 'POST', body: {
           messages: cur, tools: this.AI_TOOLS, system: this.aiSystem(), op,
           dual: !!this.state.aiDual } });
         if (r && r.quota) this.setState({ aiQuota: r.quota });
-        const content = (r && r.content) || [];
+        if (!live()) break;
+        const content = (r && Array.isArray(r.content)) ? r.content : [];
+        /* 空回應不能當成助手訊息存進對話：content 是空陣列的訊息會讓之後每一次送出都被模型 API 退件，
+           整段對話就卡死到按「新對話」為止。 */
+        if (!content.length) throw new Error('助手這次沒有回覆內容，請再送一次');
         /* 只有主路的工具會真的執行。aiRun 裡的 set_my_uid／schedule_task 有副作用,
            兩路各跑一次會寫兩份。副路只取它的文字結論拿來對照。 */
         const alt = (() => {
@@ -7985,23 +8087,28 @@ export function aiMembers() {
         cur = cur.concat([amsg]);
         this.setState({ aiMsgs: cur });
         const calls = content.filter(c => c.type === 'tool_use');
-        if (!calls.length) break;
+        if (!calls.length) { done = true; break; }
         const results = [];
         for (const c of calls) {
-          let out;
-          try { out = await this.aiRun(c.name, c.input); }
-          catch (e) { out = { error: (e && e.message) || String(e) }; }
+          /* 序列化也包進 try：工具回 undefined 或含循環參照時 JSON.stringify 會丟例外／回 undefined，
+             以前整輪中斷，對話裡留下一則沒有 tool_result 的 tool_use，之後每次送出都被退件。 */
+          let txt;
+          try { txt = JSON.stringify(await this.aiRun(c.name, c.input)); }
+          catch (e) { txt = JSON.stringify({ error: (e && e.message) || String(e) }); }
           results.push({ type: 'tool_result', tool_use_id: c.id,
-                         content: JSON.stringify(out).slice(0, 24000) });
+                         content: String(txt == null ? '{"error":"工具沒有回傳內容"}' : txt).slice(0, 24000) });
         }
         cur = cur.concat([{ role: 'user', content: results }]);
+        if (!live()) break;
         this.setState({ aiMsgs: cur });
       }
+      // 跑滿 12 輪還在要工具：以前迴圈安靜結束，畫面停在一排「已查詢」卻沒有任何結論或錯誤
+      if (!done && live()) this.setState({ aiErr: '助手查了很多輪還沒有結論，請把問題拆小一點再問一次' });
     } catch (e) {
-      this.setState({ aiErr: (e && e.message) || '呼叫失敗' });
+      if (live()) this.setState({ aiErr: (e && e.message) || '呼叫失敗' });
     } finally {
       this.setState({ admBusy: false });
-      if (this.state.me && this.state.me.status === 'approved') this.saveChat();
+      if (live() && this.state.me && this.state.me.status === 'approved') this.saveChat();
     }
   },
 
@@ -8020,16 +8127,17 @@ export function aiMembers() {
         messages: cur, tools: this.AI_TOOLS, system: this.aiSystem(), op,
         dual: !!this.state.aiDual } });
       if (r && r.quota) this.setState({ aiQuota: r.quota });
-      const content = (r && r.content) || [];
+      const content = (r && Array.isArray(r.content)) ? r.content : [];
+      if (!content.length) break;   // 空回應再送回去只會被模型 API 退件（訊息內容不可為空）
       cur = cur.concat([{ role: 'assistant', content }]);
       text = content.filter(c => c.type === 'text').map(c => c.text).join('\n').trim() || text;
       const calls = content.filter(c => c.type === 'tool_use');
       if (!calls.length) break;
       const results = [];
       for (const c of calls) {
-        let out;
-        try { out = await this.aiRun(c.name, c.input); } catch (e) { out = { error: (e && e.message) || String(e) }; }
-        results.push({ type: 'tool_result', tool_use_id: c.id, content: JSON.stringify(out).slice(0, 24000) });
+        let txt;   // 與 aiSend 相同：序列化失敗也要回一則 tool_result
+        try { txt = JSON.stringify(await this.aiRun(c.name, c.input)); } catch (e) { txt = JSON.stringify({ error: (e && e.message) || String(e) }); }
+        results.push({ type: 'tool_result', tool_use_id: c.id, content: String(txt == null ? '{"error":"工具沒有回傳內容"}' : txt).slice(0, 24000) });
       }
       cur = cur.concat([{ role: 'user', content: results }]);
     }

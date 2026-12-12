@@ -9,6 +9,7 @@
    否則攻擊者可以把自己的 state＋code 塞給受害者,讓受害者登入成攻擊者（登入 CSRF）。 */
 
 import { upsertGoogleUser, getUser, userByDiscord, createDiscordUser, linkDiscordSafe } from './db.js';
+import { snapAfterOAuth } from './botadm-snap.js';
 
 const enc = new TextEncoder();
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -40,11 +41,15 @@ export async function signToken(secret, obj) {
   return p + '.' + await hmac(secret, p);
 }
 export async function verifyToken(secret, tok) {
+  /* 沒設 SESSION_SECRET 時金鑰會變成空字串：有的執行環境直接拋錯（整個請求 500）,
+     有的照簽 —— 那等於任何人都能自己簽 session。一律當驗不過。 */
+  if (!secret) return null;
   if (!tok || tok.indexOf('.') < 0) return null;
   const [p, sig] = tok.split('.');
   if (!p || !sig) return null;
   if (!safeEq(sig, await hmac(secret, p))) return null;
   let obj; try { obj = JSON.parse(unb64u(p)); } catch (e) { return null; }
+  if (!obj || typeof obj !== 'object') return null;      // 簽過章的 "null"／數字：下一行讀 obj.e 會拋錯
   if (obj.e && obj.e < Math.floor(Date.now() / 1000)) return null;
   return obj;
 }
@@ -96,6 +101,10 @@ const oauthCookie = list =>
   `${OAUTH_COOKIE}=${list.join('.')}; Path=/auth/; Max-Age=${list.length ? 600 : 0}; HttpOnly; Secure; SameSite=Lax`;
 const randHex = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => b.toString(16).padStart(2, '0')).join('');
 
+/* 供應商沒回應時 fetch 會一直掛著,登入回呼頁就白畫面到 Worker 被平台砍掉；
+   設上限,逾時照一般失敗處理（回呼的 catch 會顯示「登入流程失敗」）。 */
+const OAUTH_TIMEOUT = 10000;
+
 /* ---------- Google ---------- */
 
 export function googleAuthUrl(env, state) {
@@ -117,6 +126,7 @@ export async function googleExchange(env, code) {
       code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET,
       redirect_uri: env.OAUTH_BASE + '/auth/google/callback', grant_type: 'authorization_code',
     }),
+    signal: AbortSignal.timeout(OAUTH_TIMEOUT),
   });
   if (!r.ok) throw new Error('google token ' + r.status + ' ' + (await r.text()).slice(0, 200));
   const tk = await r.json();
@@ -147,11 +157,13 @@ export async function discordExchange(env, code) {
       code, client_id: env.DISCORD_CLIENT_ID, client_secret: env.DISCORD_CLIENT_SECRET,
       redirect_uri: env.OAUTH_BASE + '/auth/discord/callback', grant_type: 'authorization_code',
     }),
+    signal: AbortSignal.timeout(OAUTH_TIMEOUT),
   });
   if (!r.ok) throw new Error('discord token ' + r.status + ' ' + (await r.text()).slice(0, 200));
   const tk = await r.json();
   const me = await fetch('https://discord.com/api/users/@me', {
     headers: { Authorization: 'Bearer ' + tk.access_token },
+    signal: AbortSignal.timeout(OAUTH_TIMEOUT),
   }).then(x => x.json());
   if (!me || !me.id) throw new Error('discord @me failed');
   const avatar = me.avatar ? `https://cdn.discordapp.com/avatars/${me.id}/${me.avatar}.png?size=128` : '';
@@ -265,6 +277,9 @@ export async function handleAuth(req, env, url) {
         let user = await userByDiscord(env.DB, d.id);
         if (!user) user = await createDiscordUser(env.DB, d);
         if (!user) return html('建立帳號失敗，請重新登入。', 500);
+        /* 機器人管理要用的「我管理的伺服器」快照：趁手上還有 token 時問一次（最多 10 秒、絕不讓登入失敗）。
+           token 只用在這個請求，之後照舊丟掉。見 botadm-snap.js。 */
+        await snapAfterOAuth(env.DB, user.id, d);
         const res = bounce(site + safePath(st.r));
         res.headers.append('Set-Cookie', await issueSession(env, user));
         return withNonce(res);
@@ -278,6 +293,9 @@ export async function handleAuth(req, env, url) {
          但現在可以只靠 Discord 登入,清掉就等於把那個帳號變成永遠登不進去的孤兒。 */
       if (r.taken) return withNonce(bounce(withParam(site + safePath(st.r), 'auth_error', 'discord_taken'),
         '這個 Discord 已經綁定在另一個網站帳號上，沒有綁定。請先用 Discord 登入那個帳號並解除綁定，再回來綁。'));
+      /* 綁定成功才更新快照（被別人綁走時不碰，免得把別人的伺服器清單記到這個帳號）。
+         換綁成另一個 Discord 而這次又拿不到清單時，snapAfterOAuth 會刪掉舊帳號的快照。 */
+      await snapAfterOAuth(env.DB, me.id, d);
       return withNonce(bounce(site + safePath(st.r), 'Discord 已綁定，正在返回…'));
     } catch (e) {
       // 例外訊息裡可能帶有供應商回應的原文,只記到 log,不吐回瀏覽器

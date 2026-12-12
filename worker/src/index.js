@@ -22,8 +22,10 @@ import { handlePubPublic } from './pub.js';
 import { handleTr } from './tr.js';
 import { goodBody, staleSave, staleLoad } from './stale.js';
 import { handleAuth, currentUser } from './auth.js';
+import { corsHeaders } from './cors.js';
 import { handleAccounts } from './accounts.js';
 import { handleCar } from './car.js';
+import { handleBotAdmin } from './botadmin.js';
 import { handleApi } from './api.js';
 import { handleAdmin } from './admin.js';
 import { runWatches } from './watch.js';
@@ -79,9 +81,15 @@ async function fetchHisekaiTop100() {
   const r = await fetch(API, {
     headers: { 'user-agent': UA, 'accept-encoding': 'br, gzip' },
     cf: { cacheTtl: 0, cacheEverything: false },   // 這支要的是「此刻」，不能吃快取
+    /* 以前沒有逾時：HiSekai 接了連線卻不回時整個 alarm 卡住，Haruki 備援輪不到、下一棒也被拖住。
+       10 秒比一個週期短，留時間給備援。 */
+    signal: AbortSignal.timeout(10_000),
   });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return parseSafe(await r.text());
+  const d = parseSafe(await r.text());
+  // 200 但內容是 null／陣列／字串：當失敗換備援，不然後面讀欄位會直接拋錯
+  if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('bad body');
+  return d;
 }
 /* HiSekai 失敗就改讀 Haruki（已轉成同樣的形狀）；兩邊都失敗才算這一輪失敗。
    回傳 [資料, 來源]，來源寫進 /status 方便看目前吃哪一家。 */
@@ -268,13 +276,23 @@ export class GameTracker {
   async alarm() {
     // 先把下一棒排好再做事——這樣即使本輪拋錯，鏈也不會斷
     await this.ctx.storage.setAlarm(Date.now() + TICK_MS);
+    /* 本輪任何沒料到的錯（上游形狀不對、SQL 寫入失敗）都吞在這裡、記到 /status：
+       以前直接拋出去，alarm 改走指數退避重試，重試耗盡就只剩每分鐘的看門狗救。 */
+    try { await this.tick(); }
+    catch (e) {
+      try { this.put('lastError', { at: Date.now(), msg: String((e && e.message) || e).slice(0, 200) }); } catch (e2) {}
+    }
+  }
 
-    let d;
+  async tick() {
+    let d, srcKey;
     try {
       let src;
       [d, src] = await fetchTop100(this.env);
       this.put('fails', 0);
       this.put('src', src);
+      // Haruki 備援底下還有三個來源（Event Tracker／Moesekai／公開 API），一起記進來才分得出換了哪一家
+      srcKey = src === 'haruki' ? 'haruki:' + (d.via || d.source || '') : src;
     } catch (e) {
       // 失敗退避：不改排程間隔（下一棒已排），只記錄失敗次數供 /status 觀察
       const fails = (this.get('fails', 0) || 0) + 1;
@@ -303,9 +321,15 @@ export class GameTracker {
 
     const ev = { id: d.id, name: d.name, startAt, aggregateAt: endAt };
     const prevEv = this.get('event');
+    const srcWas = this.get('srcKey');
+    if (srcWas !== srcKey) this.put('srcKey', srcKey);
     if (!prevEv || prevEv.id !== ev.id) {
       this.put('event', ev);
       this.put('prev', {});          // 換期：基準重來，第一輪不算增量
+    } else if (srcWas && srcWas !== srcKey) {
+      /* 換來源：基準重來。各家的新舊程度不同（Moesekai 有 15 秒快取），來回切換時較舊的那家會把基準拉低，
+         切回來同一局就被記第二次；Event Tracker 的玩家 ID 又是每期匿名的，跟 HiSekai 的對不上。 */
+      this.put('prev', {});
     }
 
     const t = Math.floor((now - startAt) / 1000);
@@ -324,9 +348,12 @@ export class GameTracker {
     const cur = {};
 
     for (const r of (d.player_top_100_rankings || []).slice(0, TOP_N)) {
-      const uid = r.last_player_info?.profile?.id;
-      if (!uid) continue;
-      cur[uid] = r.score;
+      /* uid 一律當字串：users.uid 是 TEXT，不到 16 位的 ID parseSafe 不會轉字串，
+         數字去查 idxMap 永遠查不到，每 15 秒就多插一列 users。分數不是數字的列不當基準（null 會讓下一輪整個分數被記成一局）。 */
+      const uid = r && String(r.last_player_info?.profile?.id ?? '');
+      const score = r && r.score != null ? Number(r.score) : NaN;
+      if (!uid || !Number.isFinite(score)) continue;
+      cur[uid] = score;
       let ui = idxMap.get(uid);
       if (ui === undefined) {
         ui = nextIdx++;
@@ -337,9 +364,9 @@ export class GameTracker {
       const old = prev[uid];
       // 第一輪、或玩家剛進榜：沒有基準值，這筆不能當成一局。
       // 同一期分數只會增加；變少代表上一輪是過期資料（換期瞬間），不算一局，直接換基準
-      if (old !== undefined && r.score > old) {
+      if (old !== undefined && score > old) {
         this.sql.exec('INSERT INTO games (ev, uidx, t, delta, rank) VALUES (?, ?, ?, ?, ?)',
-          ev.id, ui, t, r.score - old, r.rank);
+          ev.id, ui, t, score - old, Number(r.rank) || 0);
       }
     }
 
@@ -356,19 +383,23 @@ async function proxyHisekai(req, url, ctx) {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
   if (req.method !== 'GET') return new Response(JSON.stringify({ error: 'method_not_allowed' }), { status: 405, headers: { ...CORS, 'content-type': 'application/json' } });
   if (!PROXY_OK.test(url.pathname)) return new Response(JSON.stringify({ error: 'not_allowed' }), { status: 403, headers: { ...CORS, 'content-type': 'application/json' } });
-  const upstream = 'https://api.hisekai.org/tw/' + url.pathname.slice('/proxy/hisekai/'.length) + url.search;
+  /* 查詢字串整個不轉送、也不進快取鍵：網站打的這幾條路徑都不帶參數，以前原樣接上去，
+     任何人加亂數參數就能每次繞過 30 秒邊緣快取直打 HiSekai，還各存一份「最後好資料」。 */
+  url = new URL(url.pathname, url.origin);
+  const upstream = 'https://api.hisekai.org/tw/' + url.pathname.slice('/proxy/hisekai/'.length);
   const cache = (typeof caches !== 'undefined' && caches.default) || null;
   const h = new Headers(CORS);
   h.set('content-type', 'application/json; charset=utf-8');
-  let up = null, why = '';
+  let up = null, why = '', text = null;
   try {
     up = await fetch(upstream, { headers: { 'user-agent': 'pjsk-center/1.0 (+https://project-sekai-center.com)', accept: 'application/json' },
       cf: { cacheTtl: 30, cacheEverything: true }, signal: AbortSignal.timeout(15000) });
+    // 本體也在 try 裡讀：傳到一半逾時或斷線以前會直接變 500，輪不到下面的「最後一份好資料」
+    if (up.ok) text = await up.text();
   } catch (e) {
     why = String((e && e.message) || e).slice(0, 120);
   }
-  if (up && up.ok) {
-    const text = await up.text();
+  if (up && up.ok && text != null) {
     if (goodBody(text)) {
       // 存一份「最後一份好資料」（stale.js）：HiSekai 之後掛掉時改回這份
       const save = staleSave(cache, url, text);
@@ -377,7 +408,7 @@ async function proxyHisekai(req, url, ctx) {
       return new Response(text, { status: 200, headers: h });
     }
     why = 'bad_body';
-  } else if (up) {
+  } else if (up && !up.ok) {
     why = 'HTTP ' + up.status;
   }
   // 上游連不上、回錯誤、或內容不對 → 最後一份好資料（帶 _stale_at）；沒有才回錯誤，前端會再換 Haruki 備援
@@ -391,125 +422,163 @@ async function proxyHisekai(req, url, ctx) {
   return new Response(JSON.stringify({ error: 'upstream', message: why }), { status: up && up.status >= 400 ? up.status : 502, headers: h });
 }
 
-export default {
-  async fetch(req, env, ctx) {
-    await injectSecrets(env);   // 後台設定的金鑰（Cloudflare 沒設的才補），見 secrets.js
-    const url = new URL(req.url);
-    const p = url.pathname;
+/* 路由分派。本體原本直接寫在 fetch() 裡；搬出來是為了讓 fetch() 能用一個 try/catch 包住全部（見下面）。 */
+async function dispatch(req, env, ctx) {
+  await injectSecrets(env);   // 後台設定的金鑰（Cloudflare 沒設的才補），見 secrets.js
+  const url = new URL(req.url);
+  const p = url.pathname;
 
-    /* 帳號與 API 走 D1，跟逐局追蹤的 DO 無關，所以要在轉給 DO 之前先攔下來。
-       這些路由自己處理 CORS（要帶 cookie，Allow-Origin 不能用萬用字元），
-       所以不要套用下面那組給 /games 用的寬鬆 CORS。 */
-    if (p.startsWith('/auth/')) {
-      // 帳密與 QQ 綁定回 JSON（前端 fetch 呼叫）,OAuth 那幾支回 HTML 跳轉頁,分開兩個模組
-      const r = (await handleAccounts(req, env, url)) || (await handleAuth(req, env, url));
-      if (r) return r;
+  /* 帳號與 API 走 D1，跟逐局追蹤的 DO 無關，所以要在轉給 DO 之前先攔下來。
+     這些路由自己處理 CORS（要帶 cookie，Allow-Origin 不能用萬用字元），
+     所以不要套用下面那組給 /games 用的寬鬆 CORS。 */
+  if (p.startsWith('/auth/')) {
+    // 帳密與 QQ 綁定回 JSON（前端 fetch 呼叫）,OAuth 那幾支回 HTML 跳轉頁,分開兩個模組
+    /* OAuth 那幾支是瀏覽器整頁導過來的：D1 出錯時回一頁看得懂的 HTML，而不是平台錯誤頁或一段 JSON。
+       handleAccounts 自己有 catch（回 JSON），會走到這裡的是 handleAuth。 */
+    let r;
+    try {
+      r = (await handleAccounts(req, env, url)) || (await handleAuth(req, env, url));
+    } catch (e) {
+      console.error('auth', e && (e.stack || e.message) || e);
+      return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+        + '<title>登入暫時無法使用</title><p>登入服務暫時發生錯誤，請稍後再試一次。</p>',
+        { status: 500, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
     }
-    /* 私車排班頁：/car/api/* 代理到菜根機器人（加簽章）,/car/qqbind 收機器人回呼。 */
-    if (p.startsWith('/car/')) {
-      const r = await handleCar(req, env, url);
-      if (r) return r;
-    }
-    /* 匿名使用統計與前端錯誤回報：不帶 cookie、text/plain、只收本站 Origin（telemetry.js） */
-    if (p === '/t' || p === '/t/vitals') return handleTelemetry(req, env, url);   // /t/vitals：公開的 Web Vitals 彙總（說明頁）
-    /* 錯誤週報：/t 收到的前端錯誤正規化後分組（管理員登入或 x-weekly-token 機器金鑰，見 teleweekly.js） */
-    if (p === '/tele/weekly') return handleTeleWeekly(req, env, url, () => currentUser(req, env));
-    /* 玩家榜線回報（群眾榜線）：POST 收一筆、GET 給這一期每個人最新的點（contrib.js） */
-    if (p === '/contrib') return handleContrib(req, env, url);
-    /* 通知信裡的免登入連結：確認信箱、一鍵取消 Email 通知（含 Gmail 的 List-Unsubscribe-Post，見 mailprefs.js） */
-    if (p === '/mail/verify' || p === '/mail/unsub') return handleMailPublic(req, env, url);
-    /* 練歌房：歌詞的繁中翻譯＋羅馬拼音（LRCLIB 的歌詞 id → AI 翻一次、存 D1，見 lyrics.js） */
-    if (p === '/lyrics/tr') return handleLyrics(req, env, url);
-    /* 劇情閱讀器：台服還沒有的劇情，日文劇本 AI 翻成繁中（劇本路徑 → 抓日文原文 → 翻一次、存 D1，見 story.js） */
-    if (p === '/story/tr') return handleStoryTr(req, env, url);
-    /* 練歌房：LRCLIB 沒有歌詞的歌，AI 聽遊戲版音檔辨識歌詞＋時間軸（見 lyrics.js 的 handleAsr） */
-    if (p === '/lyrics/asr') return handleAsr(req, env, url);
-    /* 首頁的二選一問卷：匿名收答案（survey.js） */
-    if (p === '/survey') return handleSurvey(req, env);
-    /* 站內公告：公開、只讀、邊緣快取 60 秒；前端依伺服器與語言篩選（ann.js） */
-    if (p === '/ann') return handleAnnPublic(req, env);
-    /* 公開個人頁：本人按「公開」才有的快照（持卡、B30、推角），見 pub.js */
-    if (p.startsWith('/u/')) return handlePubPublic(req, env, url);
-    /* 英日介面的「翻譯這段」：翻不到的整段中文（台服遊戲文字）按了才交給 AI 翻，結果存 D1、有速率限制（tr.js） */
-    if (p === '/tr') return handleTr(req, env);
-    /* 站內「回報問題」：POST 收一筆（匿名、IP 只存雜湊、限流）；/report/list、/report/<id> 是管理員看的（report.js） */
-    if (p === '/report' || p.startsWith('/report/')) return handleReport(req, env, url, () => currentUser(req, env));
-    /* 全站滿意度評分：POST 收一筆（匿名、cid／IP 只存雜湊、限流、30 天內以新的為準）；/rate/stats 是管理員看的統計（rate.js） */
-    if (p === '/rate' || p.startsWith('/rate/')) return handleRate(req, env, url, () => currentUser(req, env));
-    /* 練歌房：已經辨識好的清單（只有音檔名／影片 id，給「已辨識」篩選用） */
-    if (p === '/lyrics/asr-list') return handleAsrList(req, env);
-    /* 練歌房：完整版伴奏影片（YouTube Data API 搜到的，見 ytinst.js） */
-    if (p === '/lyrics/yt-inst') return handleYtInst(req, env);
-    /* 練歌房：完整版歌詞自動對齊到遊戲版（AI 聽音檔找出唱了哪幾行、各從幾秒開始） */
-    if (p === '/lyrics/align') return handleAlign(req, env, url);
-    /* 練歌房：對唱分部（AI 依演唱者清單標每句是誰唱的；peek=1 只查快取，見 lyrics.js 的 handleParts） */
-    if (p === '/lyrics/parts') return handleParts(req, env, url);
-    /* 練歌房：手動修正 AI 歌詞（只改字／改字後自動對齊）；管理員直接套用，其他人送審（見 lyrics.js 的 handleLyricsFix） */
-    if (p === '/lyrics/fix' || p === '/lyrics/fix/review' || p === '/lyrics/fix/mine') return handleLyricsFix(req, env, url);
-    /* 系統狀態（公開、只讀）：資料管線最近一次檢查 + 逐局追蹤器自己的狀態。給網站的「系統狀態」頁。 */
-    if (p === '/ops/status') {
-      if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
-      let tracker = null;
-      try {
-        const stub = env.TRACKER.get(env.TRACKER.idFromName('main'));
-        tracker = await (await stub.fetch(new Request('https://do/status'))).json();
-      } catch (e) { tracker = { error: String((e && e.message) || e).slice(0, 120) }; }
-      const pipe = env.DB ? await pipelineStatus(env).catch(e => ({ error: String((e && e.message) || e).slice(0, 120), items: [] })) : { items: [] };
-      return new Response(JSON.stringify({ now: Date.now(), pipeline: pipe, tracker }), {
-        headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=120', ...CORS },
+    if (r) return r;
+  }
+  /* 私車排班頁：/car/api/* 代理到菜根機器人（加簽章）,/car/qqbind 收機器人回呼。 */
+  if (p.startsWith('/car/')) {
+    const r = await handleCar(req, env, url);
+    if (r) return r;
+  }
+  /* 匿名使用統計與前端錯誤回報：不帶 cookie、text/plain、只收本站 Origin（telemetry.js） */
+  if (p === '/t' || p === '/t/vitals') return handleTelemetry(req, env, url);   // /t/vitals：公開的 Web Vitals 彙總（說明頁）
+  /* 錯誤週報：/t 收到的前端錯誤正規化後分組（管理員登入或 x-weekly-token 機器金鑰，見 teleweekly.js） */
+  if (p === '/tele/weekly') return handleTeleWeekly(req, env, url, () => currentUser(req, env));
+  /* 玩家榜線回報（群眾榜線）：POST 收一筆、GET 給這一期每個人最新的點（contrib.js） */
+  if (p === '/contrib') return handleContrib(req, env, url);
+  /* 通知信裡的免登入連結：確認信箱、一鍵取消 Email 通知（含 Gmail 的 List-Unsubscribe-Post，見 mailprefs.js） */
+  if (p === '/mail/verify' || p === '/mail/unsub') return handleMailPublic(req, env, url);
+  /* 練歌房：歌詞的繁中翻譯＋羅馬拼音（LRCLIB 的歌詞 id → AI 翻一次、存 D1，見 lyrics.js） */
+  if (p === '/lyrics/tr') return handleLyrics(req, env, url);
+  /* 劇情閱讀器：台服還沒有的劇情，日文劇本 AI 翻成繁中（劇本路徑 → 抓日文原文 → 翻一次、存 D1，見 story.js） */
+  if (p === '/story/tr') return handleStoryTr(req, env, url);
+  /* 練歌房：LRCLIB 沒有歌詞的歌，AI 聽遊戲版音檔辨識歌詞＋時間軸（見 lyrics.js 的 handleAsr） */
+  if (p === '/lyrics/asr') return handleAsr(req, env, url);
+  /* 首頁的二選一問卷：匿名收答案（survey.js） */
+  if (p === '/survey') return handleSurvey(req, env);
+  /* 站內公告：公開、只讀、邊緣快取 60 秒；前端依伺服器與語言篩選（ann.js） */
+  if (p === '/ann') return handleAnnPublic(req, env);
+  /* 公開個人頁：本人按「公開」才有的快照（持卡、B30、推角），見 pub.js */
+  if (p.startsWith('/u/')) return handlePubPublic(req, env, url);
+  /* 英日介面的「翻譯這段」：翻不到的整段中文（台服遊戲文字）按了才交給 AI 翻，結果存 D1、有速率限制（tr.js） */
+  if (p === '/tr') return handleTr(req, env);
+  /* 站內「回報問題」：POST 收一筆（匿名、IP 只存雜湊、限流）；/report/list、/report/<id> 是管理員看的（report.js） */
+  if (p === '/report' || p.startsWith('/report/')) return handleReport(req, env, url, () => currentUser(req, env));
+  /* 全站滿意度評分：POST 收一筆（匿名、cid／IP 只存雜湊、限流、30 天內以新的為準）；/rate/stats 是管理員看的統計（rate.js） */
+  if (p === '/rate' || p.startsWith('/rate/')) return handleRate(req, env, url, () => currentUser(req, env));
+  /* 練歌房：已經辨識好的清單（只有音檔名／影片 id，給「已辨識」篩選用） */
+  if (p === '/lyrics/asr-list') return handleAsrList(req, env);
+  /* 練歌房：完整版伴奏影片（YouTube Data API 搜到的，見 ytinst.js） */
+  if (p === '/lyrics/yt-inst') return handleYtInst(req, env);
+  /* 練歌房：完整版歌詞自動對齊到遊戲版（AI 聽音檔找出唱了哪幾行、各從幾秒開始） */
+  if (p === '/lyrics/align') return handleAlign(req, env, url);
+  /* 練歌房：對唱分部（AI 依演唱者清單標每句是誰唱的；peek=1 只查快取，見 lyrics.js 的 handleParts） */
+  if (p === '/lyrics/parts') return handleParts(req, env, url);
+  /* 練歌房：手動修正 AI 歌詞（只改字／改字後自動對齊）；管理員直接套用，其他人送審（見 lyrics.js 的 handleLyricsFix） */
+  if (p === '/lyrics/fix' || p === '/lyrics/fix/review' || p === '/lyrics/fix/mine') return handleLyricsFix(req, env, url);
+  /* 系統狀態（公開、只讀）：資料管線最近一次檢查 + 逐局追蹤器自己的狀態。給網站的「系統狀態」頁。 */
+  if (p === '/ops/status') {
+    if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+    let tracker = null;
+    try {
+      const stub = env.TRACKER.get(env.TRACKER.idFromName('main'));
+      tracker = await (await stub.fetch(new Request('https://do/status'))).json();
+    } catch (e) { tracker = { error: String((e && e.message) || e).slice(0, 120) }; }
+    const pipe = env.DB ? await pipelineStatus(env).catch(e => ({ error: String((e && e.message) || e).slice(0, 120), items: [] })) : { items: [] };
+    return new Response(JSON.stringify({ now: Date.now(), pipeline: pipe, tracker }), {
+      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=120', ...CORS },
+    });
+  }
+  /* 前端排名 API 的代理：直連 api.hisekai.org 被 CORS 或網路擋下時，先走這裡再退到公共代理。
+     只放行固定幾條路徑、只讀、邊緣快取 30 秒，不帶 cookie。 */
+  if (p.startsWith('/proxy/hisekai/')) return proxyHisekai(req, url, ctx);
+  /* Haruki：HiSekai 的備援排名（轉成同樣的形狀）與 OAuth 設定。公開、只讀、邊緣快取 30 秒。 */
+  if (p.startsWith('/haruki/')) return handleHaruki(req, env, url);
+  /* 行事曆訂閱源：公開、只讀、邊緣快取一小時 */
+  if (p.startsWith('/cal/')) return handleCal(req, env, url);
+  /* 桌布專區「每天換一張」：今天的卡面原圖（302）與 JSON，公開、只讀、快取到台北午夜（見 wallpaper.js） */
+  if (p.startsWith('/wallpaper/')) return handleWallpaper(req, env, url);
+  /* 機器人管理（/me/account/botadm 頁）：登入、跨站、限流、稽核都在 botadmin.js 裡；必須排在 /api/* 之前 */
+  if (p.startsWith('/api/botadmin/')) return handleBotAdmin(req, env, url);
+  /* 菜根機器人讀玩家授權過的 Haruki 存檔：橋接簽章，不看 cookie */
+  if (p.startsWith('/api/bot/haruki/')) return handleHarukiBot(req, env, url);
+  /* 每日客服排程：讀客服留言、回覆（只認 x-support-token 金鑰，不看 cookie），見 supportbot.js */
+  if (p === '/api/bot/support' || p === '/api/bot/support/reply') return handleSupportBot(req, env, url);
+  if (p.startsWith('/api/') || p === '/api') {
+    const user = await currentUser(req, env);
+    const r = await handleApi(req, env, url, user);
+    if (r) return r;
+  }
+  if (p.startsWith('/admin')) {
+    const user = await currentUser(req, env);
+    const r = await handleAdmin(req, env, url, user);
+    if (r) return r;
+  }
+
+  /* /stop 會直接刪掉 alarm,等於把逐局追蹤整個停掉;/ensure 則會把它重新排起來。
+     這兩個是維護用的控制面,不該對外開放 —— cron 是透過 DO stub 直接呼叫,
+     不經過這裡,所以擋掉外部 HTTP 不影響看門狗。 */
+  if (p === '/stop' || p === '/ensure') {
+    const user = await currentUser(req, env);
+    if (!user || !user.is_admin) {
+      return new Response(JSON.stringify({ error: 'not_admin' }), {
+        status: 403, headers: { 'content-type': 'application/json; charset=utf-8' },
       });
     }
-    /* 前端排名 API 的代理：直連 api.hisekai.org 被 CORS 或網路擋下時，先走這裡再退到公共代理。
-       只放行固定幾條路徑、只讀、邊緣快取 30 秒，不帶 cookie。 */
-    if (p.startsWith('/proxy/hisekai/')) return proxyHisekai(req, url, ctx);
-    /* Haruki：HiSekai 的備援排名（轉成同樣的形狀）與 OAuth 設定。公開、只讀、邊緣快取 30 秒。 */
-    if (p.startsWith('/haruki/')) return handleHaruki(req, env, url);
-    /* 行事曆訂閱源：公開、只讀、邊緣快取一小時 */
-    if (p.startsWith('/cal/')) return handleCal(req, env, url);
-    /* 桌布專區「每天換一張」：今天的卡面原圖（302）與 JSON，公開、只讀、快取到台北午夜（見 wallpaper.js） */
-    if (p.startsWith('/wallpaper/')) return handleWallpaper(req, env, url);
-    /* 菜根機器人讀玩家授權過的 Haruki 存檔：橋接簽章，不看 cookie */
-    if (p.startsWith('/api/bot/haruki/')) return handleHarukiBot(req, env, url);
-    /* 每日客服排程：讀客服留言、回覆（只認 x-support-token 金鑰，不看 cookie），見 supportbot.js */
-    if (p === '/api/bot/support' || p === '/api/bot/support/reply') return handleSupportBot(req, env, url);
-    if (p.startsWith('/api/') || p === '/api') {
-      const user = await currentUser(req, env);
-      const r = await handleApi(req, env, url, user);
-      if (r) return r;
-    }
-    if (p.startsWith('/admin')) {
-      const user = await currentUser(req, env);
-      const r = await handleAdmin(req, env, url, user);
-      if (r) return r;
-    }
+  }
 
-    /* /stop 會直接刪掉 alarm,等於把逐局追蹤整個停掉;/ensure 則會把它重新排起來。
-       這兩個是維護用的控制面,不該對外開放 —— cron 是透過 DO stub 直接呼叫,
-       不經過這裡,所以擋掉外部 HTTP 不影響看門狗。 */
-    if (p === '/stop' || p === '/ensure') {
-      const user = await currentUser(req, env);
-      if (!user || !user.is_admin) {
-        return new Response(JSON.stringify({ error: 'not_admin' }), {
-          status: 403, headers: { 'content-type': 'application/json; charset=utf-8' },
-        });
-      }
-    }
+  if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+  // 單例：整個追蹤器只有一個 DO 實例
+  const stub = env.TRACKER.get(env.TRACKER.idFromName('main'));
+  return stub.fetch(new Request(new URL(url.pathname + url.search, 'https://do'), req));
+}
 
-    if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
-    // 單例：整個追蹤器只有一個 DO 實例
-    const stub = env.TRACKER.get(env.TRACKER.idFromName('main'));
-    return stub.fetch(new Request(new URL(url.pathname + url.search, 'https://do'), req));
+/* 分派時漏接的例外的最後一道。沒有這層的話任何一支 handler 拋錯都會變成 Cloudflare 的錯誤頁，
+   上面沒有 CORS 標頭，瀏覽器只會報「連不上」，前端分不出是斷線還是伺服器壞了。
+   帶 cookie 的路由（/api、/admin、/auth、/car）照 cors.js 的規則回具體來源，其餘用公開路由那組萬用字元。
+   例外訊息只進 log，不回給前端。 */
+function crashResponse(req, env, e) {
+  console.error('fetch', e && (e.stack || e.message) || e);
+  let h = CORS;
+  try {
+    const p = new URL(req.url).pathname;
+    if (/^\/(?:api|admin|auth|car)(?:\/|$)/.test(p)) h = corsHeaders(req, env || {});
+  } catch (e2) { /* 網址壞了就用公開那組 */ }
+  return new Response(JSON.stringify({ error: 'server_error' }), {
+    status: 500, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...h },
+  });
+}
+
+export default {
+  async fetch(req, env, ctx) {
+    try { return await dispatch(req, env, ctx); }
+    catch (e) { return crashResponse(req, env, e); }
   },
 
   /** 每分鐘一次。原本只有看門狗，現在順便帶動偵測、寄信與排程 ——
       這三件事都是分鐘等級的需求，共用同一個 cron 不必另外開。
       各自包 try/catch：偵測掛掉不能連帶讓 alarm 看門狗失效，那是整個追蹤器的命脈。 */
   async scheduled(_evt, env, ctx) {
-    const stub = env.TRACKER.get(env.TRACKER.idFromName('main'));
-    ctx.waitUntil(stub.fetch(new Request('https://do/ensure')));
+    /* 看門狗自己也包起來：以前 stub 拿不到或 /ensure 失敗會直接拋出去，下面整串跟著不跑 */
+    try {
+      const stub = env.TRACKER.get(env.TRACKER.idFromName('main'));
+      ctx.waitUntil(stub.fetch(new Request('https://do/ensure')).catch(e => console.error('ensure', e && e.message)));
+    } catch (e) { console.error('ensure', e && e.message); }
 
     if (!env.DB) return;                 // D1 還沒綁上就只做看門狗
-    await injectSecrets(env);            // 後台設定的金鑰（排程也要用得到，例如 YOUTUBE_API_KEY）
+    // 後台設定的金鑰（排程也要用得到，例如 YOUTUBE_API_KEY）。讀不到就用 Cloudflare 上原有的繼續跑，不能讓整輪排程停擺
+    try { await injectSecrets(env); } catch (e) { console.error('injectSecrets', e && e.message); }
     /* 練歌房 AI 歌詞預先辨識：每一首的原版（完整版 MV）與遊戲版都先讓 AI 聽一遍存進 D1（見 asrjob.js）。
        一次要 1～3 分鐘，所以單獨一個 waitUntil，不拖慢下面每分鐘的工作；租約保證同時只跑一個 */
     ctx.waitUntil(runAsrJob(env).catch(e => console.error('asrjob', e && e.message)));
@@ -523,27 +592,46 @@ export default {
             const next = r.quota ? (Math.floor(Date.now() / 86400e3) + 1) * 86400e3 + 600e3 : Date.now() + (r.left ? 15 * 60e3 : 6 * 3600e3);
             await stateSet(env.DB, 'ytinst:next', next);
           }
-        } catch (e) { console.error('ytinst', e && e.message); }
+        } catch (e) {
+          console.error('ytinst', e && e.message);
+          /* 拋錯（非額度的 YouTube 錯誤、主站歌單抓不到）時也要往後排：以前 ytinst:next 沒更新，
+             等於每分鐘重試一次，壞在最新那首歌上就是每分鐘燒 100 點 YouTube 額度。10 分鐘後再試。 */
+          try { await stateSet(env.DB, 'ytinst:next', Date.now() + 10 * 60e3); } catch (e2) { console.error('ytinst backoff', e2 && e2.message); }
+        }
       }
       try { await runWatches(env); } catch (e) { console.error('runWatches', e && e.message); }
       try { await runDueTasks(env); } catch (e) { console.error('runDueTasks', e && e.message); }
       /* 通知改成站內為主:沒設定寄信服務（Gmail 或 Resend）就不必每分鐘撈一次待寄清單。
          事件寫進 events 的當下使用者在網站上就看得到了,寄信是額外的（見 mail.js）。 */
-      if (mailTransport(env)) {
+      /* mailTransport／pushEnabled 的判斷也放進 try：它們拋錯的話後面的推播與每小時檢查會整串被跳過 */
+      let mail = false, push = false;
+      try { mail = !!mailTransport(env); } catch (e) { console.error('mailTransport', e && e.message); }
+      if (mail) {
         try { await flushMail(env); } catch (e) { console.error('flushMail', e && e.message); }
         /* 每週摘要信：只有勾了的人、週一 10:00 起寄、每日有上限（見 weekly.js） */
         try { await runWeeklyDigest(env); } catch (e) { console.error('weekly', e && e.message); }
       }
       /* 瀏覽器推播：有設 VAPID 金鑰才跑；一人一輪只叮一次 */
-      if (pushEnabled(env)) {
+      try { push = !!pushEnabled(env); } catch (e) { console.error('pushEnabled', e && e.message); }
+      if (push) {
         try { await flushPush(env); } catch (e) { console.error('flushPush', e && e.message); }
       }
       /* 每小時一次（看上次檢查距今多久，而不是看分鐘數：cron 偶爾會漏一分鐘）：
          資料管線檢查（GitHub Actions 的排程工作有沒有失敗或太久沒成功）與統計原始列的清理 */
       try {
         const last = await stateGet(env.DB, 'pipeline:summary');
-        if (!last || Date.now() / 1000 - last.t >= 3600 - 30) {
-          try { await checkPipeline(env); } catch (e) { console.error('checkPipeline', e && e.message); }
+        /* GitHub 拿不到時 checkPipeline 只寫 pipeline:error、不動 summary：以前這樣會變成每分鐘重打一次
+           （沒 token 時每小時才 60 次額度，越打越拿不到），統計清理也跟著每分鐘跑。失敗後隔 10 分鐘再試。 */
+        const err = await stateGet(env.DB, 'pipeline:error');
+        const nowS = Date.now() / 1000;
+        if ((!last || nowS - last.t >= 3600 - 30) && !(err && err.val && nowS - err.t < 600)) {
+          try { await checkPipeline(env); } catch (e) {
+            console.error('checkPipeline', e && e.message);
+            /* GitHub 抓到了、後面才拋錯（多半是 D1）：summary 與 error 都沒寫，上面的 10 分鐘間隔就不成立，
+               又變回每分鐘打一次 GitHub。這裡補寫 pipeline:error；連這筆都寫不進去就只能下一分鐘再說。
+               /ops/status 會把這欄公開，所以只寫固定文字，例外訊息留在 log。 */
+            try { await stateSet(env.DB, 'pipeline:error', '檢查中斷（內部錯誤，詳見 Worker log）'); } catch (e2) { console.error('pipeline:error', e2 && e2.message); }
+          }
           try { await teleMaintain(env.DB); } catch (e) { console.error('teleMaintain', e && e.message); }
         }
       } catch (e) { console.error('hourly', e && e.message); }
@@ -576,7 +664,8 @@ async function runDueTasks(env) {
         const r = await runApplyReview(env, params.user_id || t.user_id);
         await finishTask(env.DB, t, true, r);
       } else {
-        await finishTask(env.DB, t, false, '未知的 action：' + t.action);
+        // 重跑也不會好，週期任務也直接標 failed（其餘失敗見 db.js finishTask：週期任務照常排下一次）
+        await finishTask(env.DB, t, false, '未知的 action：' + t.action, { permanent: true });
       }
     } catch (e) {
       await finishTask(env.DB, t, false, (e && e.message) || String(e));

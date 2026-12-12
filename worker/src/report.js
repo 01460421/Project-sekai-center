@@ -68,9 +68,18 @@ export function checkImage(img) {
   return { mime: 'image/' + m[1], bytes, data: String(img) };
 }
 
+/* D1 一時出錯以前是直接丟例外：Worker 回的錯誤頁沒有 CORS 標頭，瀏覽器當成連線失敗，
+   前端就跟使用者說「網路不通」。接住改回帶 CORS 的 JSON 500，前端才分得出是伺服器的問題 */
 export async function handleReport(req, env, url, getUser) {
-  const p = url.pathname;
   const h = Object.assign({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }, corsHeaders(req, env));
+  try { return await route(req, env, url, getUser, h); }
+  catch (e) {
+    console.error('report', e && e.message);
+    return new Response(JSON.stringify({ error: 'server_error' }), { status: 500, headers: h });
+  }
+}
+async function route(req, env, url, getUser, h) {
+  const p = url.pathname;
   const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: h });
   if (req.method === 'OPTIONS') return preflight(req, env);
   if (!env.DB) return json({ error: 'no_db' }, 503);
@@ -130,7 +139,7 @@ export async function handleReport(req, env, url, getUser) {
 
   if (p === '/report/list' && req.method === 'GET') {
     const st = url.searchParams.get('status') || 'new';
-    const limit = Math.max(1, Math.min(200, +url.searchParams.get('limit') || 50));
+    const limit = Math.max(1, Math.min(200, Math.floor(+url.searchParams.get('limit')) || 50));   // 帶小數的 LIMIT 會讓 SQLite 報錯
     const before = +url.searchParams.get('before') || 0;
     const where = [], args = [];
     if (st === 'new' || st === 'done') { where.push('status = ?'); args.push(st); }

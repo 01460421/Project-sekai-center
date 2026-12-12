@@ -3,7 +3,7 @@
 // 補了翻譯讓數字變少時，請把 MAX 往下調（只能往下）。
 // 用法：node tests/i18n-gap.mjs
 import { spawnSync } from 'node:child_process';
-const MAX = 1;   // 100 項優化整批合併後的實際缺口（技術組合併最新 main 後量）
+const MAX = 0;   // 第二輪補齊英日翻譯後的實際缺口（多句段落逐句、模板 {{ }} 前後的片段、日期併成一個數字的句型都補了）
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

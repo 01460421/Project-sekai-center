@@ -64,7 +64,7 @@ export function pgTeampowerMembers() {
         const D = { srv, P: T.TP, X: ex, SK: X.SKILLS || {}, PAR: C.CARD_PARAMS || {}, U: I.UNITS || [], A: I.ATTRS || [], rows, by: new Map(rows.map(r => [r[0], r])), chars: I.CHARAS || [], _c: {} };
         (this._tpD || (this._tpD = {}))[srv] = D;
         this.setState({ tpErr: '', tpV: (this.state.tpV || 0) + 1 });
-      }, e => { delete P[srv]; this.setState({ tpErr: '資料載入失敗（' + ((e && e.message) || '原因不明') + '），點此重試' }); });
+      }, e => { delete P[srv]; if ((this.state.tp || {}).srv === srv) this.setState({ tpErr: '資料載入失敗（' + ((e && e.message) || '原因不明') + '），點此重試' }); });   // 已經切到另一個伺服器就不要把這邊的錯誤蓋上去
       return P[srv];
     },
     /* 卡號 → 算式要的卡片物件（解開各等級數值，留快取） */
@@ -101,7 +101,9 @@ export function pgTeampowerMembers() {
       const out = { tpSrvTw: srv === 'tw', tpSrvJp: srv === 'jp', tpMsg: s.tpMsg || '', tpHasMsg: !!s.tpMsg, tpErr: s.tpErr || '', tpErrOn: !!s.tpErr, tpLoading: !D && !s.tpErr, tpOn: !!D };
       out.tpSrvNote = srv === 'jp' ? '日服進度：日服 master 的卡片與加成（含台服還沒有的卡、區域道具 Lv20、大門 Lv70 與想いの大樹）。' : '台服：台服目前上線的卡片與台服 master 的加成表。';
       Object.assign(out, this.tpH());
-      if (!D) { this.tpLoad(srv); return out; }
+      /* 有錯誤時不自動重抓：以前失敗 → setState(tpErr) → 重畫 → 這裡又 tpLoad → 再失敗…，斷線時是停不下來的迴圈。
+         重試交給「重試」按鈕（onTpRetry）或切換伺服器（onTpSrv 會清掉 tpErr）。 */
+      if (!D) { if (!s.tpErr) this.tpLoad(srv); return out; }
       const F = this._tpF, P = D.P;
       if (t.fresh && !t.slots.some(Boolean)) { t.slots = this.tpSample(D); t.fresh = false; }
       const members = t.slots.map(x => { if (!x || !x.id) return null; const c = this.tpCard(D, x.id); return c ? { c, lv: +x.lv || 0, trained: c.auto || !!x.tr, ep: !!x.ep, canvas: !!x.cv, mr: +x.mr || 0, sl: +x.sl || 4 } : null; });
@@ -222,7 +224,7 @@ export function pgTeampowerMembers() {
       const D = () => (this._tpD || {})[t().srv];
       return (this._tpHs = {
         onTpRetry: () => { this.setState({ tpErr: '' }); this.tpLoad(t().srv); },
-        onTpSrv: e => { const v = d(e).v === 'jp' ? 'jp' : 'tw'; if (v !== t().srv) this.setState({ tp: Object.assign({}, t(), { srv: v }), tpMsg: '' }); },
+        onTpSrv: e => { const v = d(e).v === 'jp' ? 'jp' : 'tw'; if (v !== t().srv) this.setState({ tp: Object.assign({}, t(), { srv: v }), tpMsg: '', tpErr: '' }); },
         onTpOpen: e => { const i = +d(e).i; this.setState({ tpPick: this.state.tpPick === i ? -1 : i, tpN: 48 }); setTimeout(() => { try { const el = document.getElementById('tpPicker'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); const q = document.getElementById('tpQ'); if (q && !this.state.mobile) q.focus({ preventScroll: true }); } catch (er) {} }, 60); },
         onTpClose: () => this.setState({ tpPick: -1 }),
         onTpQ: e => this.setState({ tpQ: val(e), tpN: 48 }),

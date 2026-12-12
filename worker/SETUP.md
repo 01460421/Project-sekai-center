@@ -215,6 +215,33 @@ Worker 代為換 token、讀 game-data 原樣轉回。任何回應都不含 toke
 
 測試：`node worker/test/haruki_grant.mjs`（Node 22.5+，D1 用 node:sqlite 模擬、Haruki 用假 fetch）。
 
+## 公開 AI 端點的每日上限（練歌房歌詞、劇情翻譯）
+
+這幾支端點不必登入就能用，每次沒命中快取都要叫一次 AI（要錢），所以各有一組每日上限。
+沒設定時用下表的預設值；以台灣時間 00:00 為一天的分界，叫了 AI 但失敗的也算一次（AI 服務直接回 HTTP 錯誤、沒有計費的那種不算）。
+
+| 端點 | 全站每天 | 每個來源 IP 每天 |
+|---|---|---|
+| `/lyrics/tr` 歌詞翻譯 | `LYRICS_CAP_DAY`＝300 | `LYRICS_CAP_IP`＝30 |
+| `/lyrics/asr` 歌詞辨識 | `LYRICS_ASR_CAP_DAY`＝150 | `LYRICS_ASR_CAP_IP`＝15 |
+| `/lyrics/align` 歌詞對齊 | `LYRICS_ALIGN_CAP_DAY`＝200 | `LYRICS_ALIGN_CAP_IP`＝20 |
+| `/lyrics/parts` 對唱分部 | `LYRICS_PARTS_CAP_DAY`＝300 | `LYRICS_PARTS_CAP_IP`＝30 |
+| `/story/tr` 劇情翻譯 | `STORY_CAP_DAY`＝300 | `STORY_CAP_IP`＝30 |
+
+`/lyrics/fix`（改字後重新對齊）預設不限，要限才設 `LYRICS_FIX_CAP_DAY`／`LYRICS_FIX_CAP_IP`。
+
+要改就把變數寫進 `wrangler.toml` 的 `[vars]` 後重新部署（或在 Cloudflare 後台的 Variables 設），例如：
+
+```toml
+[vars]
+LYRICS_ASR_CAP_DAY = "300"   # 調高
+STORY_CAP_IP = "0"           # 0／off／none：這一項不限
+```
+
+- 設成正整數就用那個數字；設成 `0`、`off` 或 `none` 是關掉這一項上限；空字串或看不懂的值退回預設（見 `src/lyrics.js` 的 `capOf`／`CAP_DEF`、`src/story.js` 的 `STORY_CAP_DEF`）。
+- 例外：`LYRICS_PARTS_CAP_DAY`／`LYRICS_PARTS_CAP_IP` 不走 `capOf`，只能改數字，設 `0` 會退回預設而不是關掉。
+- 關掉上限等於任何人都能無限次讓站方付 AI 費用，除非另有防護，否則不建議。
+
 ## 每次改完 Worker 都要
 
 ```bash
@@ -280,3 +307,39 @@ OAuth（Google／Discord）發起時種 `oauth_n` cookie（只在 Worker 網域�
 安全回歸測試（審查的重現步驟）：`node worker/test/security.mjs`（Node 22.5+，D1 用 node:sqlite 模擬）；
 也可以打本機 `wrangler dev --local`：`node worker/test/security.mjs --http http://localhost:8801 <本機 D1 sqlite 檔>`
 （dev 要帶 `--var CAIBOT_BRIDGE_SECRET:test-secret --var CAIBOT_API_BASE:http://127.0.0.1:8802`）。
+
+## 2026-12 遷移：機器人管理（我的帳號 → 機器人管理，`/api/botadmin/*`）
+
+站台擁有者可以看兩個機器人（SEKAI 伺服器機器人 `sekai`＝本 repo 的 `bot/`、菜根機器人 `caigen`）所在的全部伺服器、
+改機器人狀態、離開／清除／封鎖伺服器；伺服器管理員只能管自己的伺服器（由機器人依 Discord 權限判斷，站台不自己認定）。
+
+1. 遷移（可重跑）：
+   ```
+   npx wrangler d1 execute pjsk-users --remote --file=sql/021_bot_audit.sql
+   ```
+   新增 `bot_audit`（稽核紀錄：誰、以什麼身分、對哪個機器人／伺服器、改了什麼、前後值、理由、IP〔IPv6 只存 /64〕、結果）。
+   **沒跑也不會壞**：Worker 第一次用到時會自己 `CREATE TABLE IF NOT EXISTS`（`src/botadm-core.js` 的 `ensureBotAudit`），
+   後台「系統健康」也不會把它當成缺 migration（`MIGRATIONS` 標 `auto`）。每一個寫入動作都先寫一列 `started` 才去呼叫機器人，
+   之後改成 `ok`／`fail`／`unknown`（逾時、不知道機器人做了沒）；這一列寫不進去就整個操作不做（回 500 `audit_failed`）。
+   超過 400 天的列由 Worker 寫入時順手清掉。刻意不用 `admin_log`：那張的每一列都會被 AI 每日額度與費用報表算進去。
+2. 設定（站台 Worker）：
+
+| 名稱 | 種類 | 說明 |
+|---|---|---|
+| `BOT_ADMIN_SECRET` | 機密，至少 32 字元，建議 `openssl rand -hex 32`。**上線後在網站後台「金鑰」區貼上即可**（AES-GCM 加密存 D1），或 `npx wrangler secret put BOT_ADMIN_SECRET`（Cloudflare 的值優先） | 簽 `/admin/<op>` 請求；機器人 Worker（`pjsk-bot`）要設同一個值（GitHub repo secret `BOT_ADMIN_SECRET`，`bot-deploy` 會自動寫進機器人 Worker）。沒設＝`sekai` 回 503 `bot_not_configured` |
+| `BOT_API_BASE` | var（留空字串）或後台「金鑰」區 | 機器人 Worker 的網址（例如 `https://pjsk-bot.<帳號>.workers.dev`），沒有 service binding 時用 |
+| `SEKAI_BOT` | service binding（`[[services]] binding="SEKAI_BOT" service="pjsk-bot"`，預設註解掉） | 兩個 Worker 在同一個 Cloudflare 帳號時優先用它，不走公開網路 |
+| `BOT_OWNER_UIDS` | var，選填 | 站上使用者 id，逗號或空白分隔。沒設＝所有「已核准」的站台管理員（`is_admin=1`）都算機器人擁有者；任何管理員都能把別人設成管理員，所以設定好之後建議把名單釘住 |
+| `CAIBOT_OWNER` | var（預設空字串＝關）或後台「金鑰」區 | 菜根機器人更新、`CAIBOT_OWNER_UIDS` 也設好之後才改成 `"1"`；在那之前送給菜根的身分與現在逐位元組相同 |
+
+   機器人 Worker 那邊的設定（`BOT_ADMIN_SECRET`、`ADMIN_GUILD_DESTRUCTIVE`、`BOT_OWNER_UIDS`）見 `bot/README.md`。
+   緊急關閉：刪掉機器人 Worker 的 `BOT_ADMIN_SECRET`（`/admin/*` 回 503），並把 `CAIBOT_OWNER` 清空或設回 `"0"`（後台或 Cloudflare 都可以）。
+3. 簽章（站台 → 機器人 Worker，`POST /admin/<op>`；格式只在 `botadm-core.js` 的 `adminSignString()` 組）：
+   ```
+   Authorization: SekaiAdmin ts=<unix 毫秒>,nonce=<32 hex>,sig=<64 hex>
+   sig = HMAC-SHA256-hex(BOT_ADMIN_SECRET, "sekai-admin-v1\nPOST\n/admin/<op>\n<ts>\n<nonce>\n<sha256hex(原始 body)>")
+   ```
+   操作者（actor）在被簽的 body 裡。時間差上限 60 秒。測試向量見 `worker/test/botadm_core.mjs`（機器人端測試用同一組）。
+4. 限流（沿用 `login_fail` 表，kind 不會被登入成功清掉）：`baw` 每人 10 分鐘 60 次寫入；`bad` 每人每小時 10 次危險動作 → 429 `too_many`。
+
+測試：`node worker/test/botadm_core.mjs`（擁有者判斷、簽章向量、限流、稽核表自動建立／先寫再做／只轉一次／列表範圍／清舊列）。

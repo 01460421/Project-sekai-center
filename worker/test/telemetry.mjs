@@ -141,6 +141,14 @@ ok(!JSON.stringify(vj).includes('vh') && !JSON.stringify(vj).includes('1.2.3.4')
 ok((await vget('3.3.3.3', 'POST')).status === 405, 'POST /t/vitals → 405');
 let vlast; for (let i = 0; i < 21; i++) vlast = await vget('4.4.4.4');
 ok(vlast.status === 429, '/t/vitals 同 IP 一分鐘第 21 次 → 429');
+{ /* 快取過期後 D1 查不到：繼續給上一份，不回 503 */
+  const realNow = Date.now, realDB = env.DB;
+  Date.now = () => realNow() + 31 * 60e3;
+  env.DB = { prepare: () => { throw new Error('D1 down'); }, batch: async () => { throw new Error('D1 down'); } };
+  const st = await vget('5.5.5.5');
+  env.DB = realDB; Date.now = realNow;
+  ok(st.status === 200 && (await st.json()).metrics.LCP.p75 === 3000, '/t/vitals 重算失敗：沿用上一份');
+}
 _resetRate();
 
 /* 7. 清理：90 天前的刪掉 */
@@ -203,6 +211,14 @@ ok(st.checkedAt > 0 && st.items.length === items.length && !st.error, '/ops/stat
 ghStatus = 403;
 res = await checkPipeline(env);
 ok(!res.ok && (await pipelineStatus(env)).error.includes('403') && (await pipelineStatus(env)).items.length === items.length, 'GitHub 拿不到：記錯誤、沿用上次結果');
+// 200 但沒有 workflow_runs（以前當成「沒有任何執行紀錄」，每個排程工作都誤報太久沒成功）
+ghStatus = 200;
+const ghFetch = globalThis.fetch;
+globalThis.fetch = async () => new Response(JSON.stringify({ message: 'weird' }), { status: 200 });
+const nBefore = nEv();
+res = await checkPipeline(env);
+ok(!res.ok && nEv() === nBefore && (await pipelineStatus(env)).items.length === items.length, 'GitHub 回應格式不對：當成拿不到，不誤報');
+globalThis.fetch = ghFetch;
 
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);

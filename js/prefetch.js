@@ -159,10 +159,19 @@ async function seq(want, curAbn) {
 async function grab(c, w, signal) {
   for (const u of w.cands) {
     if (signal.aborted) return false;
-    let r;
-    try { r = await fetch(u, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', signal }); } catch (e) { if (signal.aborted) return false; continue; }
-    if (r.status !== 200 || /text|xml|html|json/.test(r.headers.get('content-type') || '')) continue;
-    const b = await r.blob();
+    /* 以前沒有逾時：某個來源連上了卻不回資料時，這首的預抓永遠不結束，排在後面的也跟著不抓（一次只抓一首）。
+       20 秒沒有回應、或整首 3 分鐘還沒下完，就放棄這個來源換下一個 */
+    const tc = new AbortController(), ab = () => { try { tc.abort(); } catch (e) {} };
+    signal.addEventListener('abort', ab, { once: true });
+    let r, b, tm = setTimeout(ab, 20000);
+    try {
+      r = await fetch(u, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', signal: tc.signal });
+      clearTimeout(tm);
+      if (r.status !== 200 || /text|xml|html|json/.test(r.headers.get('content-type') || '')) { ab(); continue; }
+      tm = setTimeout(ab, 180000);
+      b = await r.blob();
+    } catch (e) { if (signal.aborted) return false; continue; }
+    finally { clearTimeout(tm); signal.removeEventListener('abort', ab); }
     if (b.size < 65536) continue;
     const h = new Uint8Array(await b.slice(0, 3).arrayBuffer());
     if (!((h[0] === 0x49 && h[1] === 0x44 && h[2] === 0x33) || (h[0] === 0xff && (h[1] & 0xe0) === 0xe0))) continue;   // ID3 或 MPEG 同步字

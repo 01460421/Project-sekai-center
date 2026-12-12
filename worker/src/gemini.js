@@ -218,6 +218,10 @@ export async function chatGemini(env, { messages, tools, system, profile }) {
       : '';
     throw new Error('Gemini API ' + r.status + (st ? ' ' + st : '') + '：' + msg + hint);
   }
+  /* 整個提問被擋（promptFeedback.blockReason，一個 candidate 都沒有）：以前照樣回空的 content、stop_reason 還是 end_turn，
+     前端只看到一個空白泡泡、也不知道要換個問法。改成照實報錯，由 runLanes 標成這一路失敗。 */
+  const blocked = d && !(d.candidates && d.candidates.length) && d.promptFeedback && d.promptFeedback.blockReason;
+  if (blocked) throw new Error('Gemini API：這次的提問被擋下（' + String(blocked).slice(0, 40) + '），沒有回覆');
   const { content, stop_reason } = fromGemini(d);
   const u = (d && d.usageMetadata) || {};
   return {
@@ -233,7 +237,8 @@ export async function chatGemini(env, { messages, tools, system, profile }) {
    /admin/diag/gemini 會用到 —— 第一次接上時最常見的錯就是模型 id 不對。 */
 export async function listGeminiModels(env) {
   if (!hasGemini(env)) throw new Error('尚未設定 GEMINI_API_KEY');
-  const r = await aiFetch(env)(`${API}/models`, {
+  // pageSize：沒帶時一頁只有 50 個，Google 的模型一多，最新的型號落在第二頁就永遠挑不到（lyrics.js 的 pickAudioModel 也是帶 1000）
+  const r = await aiFetch(env)(`${API}/models?pageSize=1000`, {
     headers: { 'x-goog-api-key': env.GEMINI_API_KEY },
     signal: AbortSignal.timeout(30_000),
   });

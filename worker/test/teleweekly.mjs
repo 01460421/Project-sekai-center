@@ -198,5 +198,9 @@ ok(r.status === 204 && r.headers.get('access-control-allow-origin') === SITE, 'O
 r = await call({ env: { SITE_BASE: SITE }, user: { id: 'a', is_admin: 1 } });
 ok(r.status === 503, '沒綁 D1 → 503');
 
+{ /* 頁面 id、版本戳叫 constructor：計數不能讀到繼承來的函式 */
+  const g = aggregate([{ t: 1, day: 'd', k: 'err', msg: 'e', vh: 'a', page: 'constructor', ver: 'toString', dev: 'm', ua: 'x' }], [], 5).groups[0];
+  ok(g.pages[0].v === 'constructor' && g.pages[0].n === 1 && g.vers[0].v === 'toString' && g.vers[0].n === 1, '頁面／版本叫 constructor、toString 也數得對', g);
+}
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);

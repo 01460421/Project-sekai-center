@@ -36,10 +36,22 @@ function dayStart(now) {   // 台灣時間（UTC+8）今天 00:00 的毫秒數
   return t - (t % 86400e3) - 8 * 3600e3;
 }
 
-async function ipHash(req) {
+/* IP 雜湊加 SESSION_SECRET 當鹽（跟 tr.js／report.js／rate.js 一致）：以前沒加鹽，IPv4 只有 43 億種，拿到資料庫的人可以整個窮舉還原。
+   回 [加鹽的, 舊的沒加鹽的]：新資料只存加鹽的；算每日上限時兩個都認，換版當天已經存的舊列才不會漏算（上限每天重置，隔天起舊的就對不到任何列）。 */
+export async function ipHashes(req, env, tag = 'lyrics') {
   const ip = req.headers.get('cf-connecting-ip') || req.headers.get('x-forwarded-for') || '';
-  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('lyrics:' + ip));
-  return [...new Uint8Array(d)].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
+  const hx = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
+  return [await hx(tag + ':' + String((env && env.SESSION_SECRET) || '') + ':' + ip), await hx(tag + ':' + ip)];
+}
+/* LRCLIB 抓歌詞：以前沒設逾時、也沒包 try，LRCLIB 卡住或回的不是 JSON 時整個請求變成沒有 CORS 標頭的 500，前端只看得到「連不上」。
+   回 { rec } 或 { error, status } */
+async function fetchLrc(id, fetchImpl) {
+  let lr;
+  try { lr = await fetchImpl(LRCLIB + id, { headers: { 'user-agent': 'project-sekai-center/1.0 (+https://project-sekai-center.com) karaoke' }, signal: AbortSignal.timeout(15_000) }); }
+  catch (e) { return { error: 'lrclib_fetch', status: 502 }; }
+  if (lr.status === 404) return { error: 'not_found', status: 404 };
+  if (!lr.ok) return { error: 'lrclib_' + lr.status, status: 502 };
+  try { return { rec: await lr.json() }; } catch (e) { return { error: 'lrclib_bad', status: 502 }; }
 }
 
 const SYSTEM = `你是日文歌詞的翻譯與注音助手，服務台灣的音樂遊戲玩家（Project SEKAI）。
@@ -94,16 +106,14 @@ export async function handleLyrics(req, env, url, fetchImpl = fetch) {
   if (hit) return json({ ok: true, cached: true, map: JSON.parse(hit.map) }, 200, Object.assign({ 'cache-control': 'public, max-age=86400' }, h));
 
   if (!env.ANTHROPIC_API_KEY) return json({ error: 'no_ai' }, 503, h);
-  const now = Date.now(), since = dayStart(now), ip = await ipHash(req);
-  // 上限：預設不限（一般用戶也能無限翻譯，跟 AI 辨識一樣）；有設 LYRICS_CAP_DAY／LYRICS_CAP_IP 才擋。每次叫 AI 都記進 lyrics_ai_log
-  const cap = await overCap(env, 'lyrics_tr', since, ip, 'LYRICS_CAP_DAY', 'LYRICS_CAP_IP');
+  const now = Date.now(), since = dayStart(now), ips = await ipHashes(req, env), ip = ips[0];
+  // 上限：預設全站每天 300 份、每個 IP 30 份（LYRICS_CAP_DAY／LYRICS_CAP_IP 可改，設 0 才不限）。每次叫 AI 都記進 lyrics_ai_log
+  const cap = await overCap(env, 'lyrics_tr', since, ips, 'LYRICS_CAP_DAY', 'LYRICS_CAP_IP', ['tr']);
   if (cap) return json({ error: cap }, 429, h);
 
-  const lr = await fetchImpl(LRCLIB + id, { headers: { 'user-agent': 'project-sekai-center/1.0 (+https://project-sekai-center.com) karaoke' } });
-  if (lr.status === 404) return json({ error: 'not_found' }, 404, h);
-  if (!lr.ok) return json({ error: 'lrclib_' + lr.status }, 502, h);
-  const rec = await lr.json();
-  const texts = [...new Set(lyricLines(rec).filter(Boolean))];
+  const lr = await fetchLrc(id, fetchImpl);
+  if (lr.error) return json({ error: lr.error }, lr.status, h);
+  const texts = [...new Set(lyricLines(lr.rec).filter(Boolean))];
   if (!texts.length) return json({ error: 'empty' }, 422, h);
   if (texts.length > MAX_LINES || texts.join('').length > MAX_CHARS) return json({ error: 'too_long' }, 422, h);
 
@@ -141,6 +151,14 @@ const verOf = n => (String(n).match(/(\d+(?:\.\d+)?)/) || [0, 0])[1] * 1;
 export async function pickAudioModel(env, fetchImpl = fetch, force) {
   if (env.AI_ASR_MODEL) return env.AI_ASR_MODEL;
   if (!force && _audioModel.name && Date.now() - _audioModel.at < 6 * 3600e3) return _audioModel.name;
+  // 分段辨識會同時送好幾段：還沒挑好模型時，每一段各問一次 ListModels（同一份清單問 3～5 次）。正在問的就共用同一個結果
+  if (!force && _pickP) return _pickP;
+  const p = listAudioModel(env, fetchImpl);
+  if (!force) { _pickP = p; p.then(() => { if (_pickP === p) _pickP = null; }); }
+  return p;
+}
+let _pickP = null;
+async function listAudioModel(env, fetchImpl) {
   try {
     const r = await aiFetch(env, fetchImpl)('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', { headers: { 'x-goog-api-key': env.GEMINI_API_KEY }, signal: AbortSignal.timeout(20_000) });
     const d = await r.json();
@@ -386,11 +404,28 @@ export async function aiLogReport(env, limit = 50) {
 /* 同一首正在辨識中又有人來要：等同一個結果，不重複叫 AI（每個執行個體內） */
 const _inflight = new Map();
 const once = (k, fn) => { if (!_inflight.has(k)) _inflight.set(k, fn().finally(() => _inflight.delete(k))); return _inflight.get(k); };
-/* 上限：預設不限（一般用戶也能無限辨識）；有設環境變數才擋 */
-async function overCap(env, table, since, ip, dayVar, ipVar) {
-  const capDay = +env[dayVar] || 0, capIp = +env[ipVar] || 0;
-  if (capDay) { const all = await env.DB.prepare('SELECT COUNT(*) AS n FROM ' + table + ' WHERE created_at >= ?').bind(since).first(); if (all && all.n >= capDay) return 'cap_day'; }
-  if (capIp) { const mine = await env.DB.prepare('SELECT COUNT(*) AS n FROM ' + table + ' WHERE created_at >= ? AND ip = ?').bind(since, ip).first(); if (mine && mine.n >= capIp) return 'cap_ip'; }
+/* 上限：沒設環境變數時用檔頭寫的預設值（翻譯 300／30、辨識 150／15、對齊 200／20；修正歌詞沒有預設＝不限，那條要登入）。
+   這些端點不用登入、不帶 Origin 的請求也會通過來源檢查，預設不限的話任何人寫支腳本換著 id 打就能一直花 AI 額度。
+   要放寬就設大一點的數字；設成 "0" 或 "off" 才是不限。 */
+const CAP_DEF = { LYRICS_CAP_DAY: 300, LYRICS_CAP_IP: 30, LYRICS_ASR_CAP_DAY: 150, LYRICS_ASR_CAP_IP: 15, LYRICS_ALIGN_CAP_DAY: 200, LYRICS_ALIGN_CAP_IP: 20 };
+export const capOf = (env, name, defs = CAP_DEF) => { const v = env[name]; if (v == null || v === '') return defs[name] || 0; if (/^(0|off|none)$/i.test(String(v).trim())) return 0; const n = +v; return n > 0 ? n : defs[name] || 0; };
+/* 今天「叫了 AI 但失敗」的次數（lyrics_ai_log 的 ok = 0）。以前上限只數成功存進去的列，失敗的永遠不算：
+   拿一份 AI 一定做不好的內容（純音樂、回的行數對不上）反覆打，每次都花錢卻永遠碰不到上限。
+   - 沒叫到 AI 的失敗（沒有音檔、影片不在清單）與排程自己跑的（ip = 'cron'）不算。
+   - 上游直接拒絕的（*_http_*：限流、過載，沒計費）也不算：AI 服務中斷時才不會把全站當天的額度耗光，也不會讓剛好在那段時間開了幾首歌的人被擋到隔天。
+   - ips 有給＝只算這個來源（新舊兩種雜湊都認）；沒給＝全站。
+   紀錄表讀不到就當 0（跟以前一樣只數成功的）。 */
+export async function aiFails(env, kinds, since, ips) {
+  try {
+    await logSchema(env.DB);
+    const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM lyrics_ai_log WHERE created_at >= ? AND ok = 0 AND ip <> 'cron' AND detail NOT IN ('no_audio', 'unknown_yt') AND kind IN (" + kinds.map(() => '?').join(',') + ')'
+      + " AND detail NOT LIKE 'ai_http_%' AND detail NOT LIKE 'gemini_http_%'" + (ips ? ' AND ip IN (?, ?)' : '')).bind(since, ...kinds, ...(ips || [])).first();
+    return (r && r.n) || 0;
+  } catch (e) { return 0; }
+}
+async function overCap(env, table, since, ips, dayVar, ipVar, kinds, capDay = capOf(env, dayVar), capIp = capOf(env, ipVar)) {
+  if (capDay) { const all = await env.DB.prepare('SELECT COUNT(*) AS n FROM ' + table + ' WHERE created_at >= ?').bind(since).first(); if (((all && all.n) || 0) + await aiFails(env, kinds, since) >= capDay) return 'cap_day'; }
+  if (capIp) { const mine = await env.DB.prepare('SELECT COUNT(*) AS n FROM ' + table + ' WHERE created_at >= ? AND ip IN (?, ?)').bind(since, ips[0], ips[1]).first(); if (((mine && mine.n) || 0) + await aiFails(env, kinds, since, ips) >= capIp) return 'cap_ip'; }
   return '';
 }
 
@@ -439,8 +474,8 @@ export async function handleAsr(req, env, url, fetchImpl = fetch) {
   }
 
   if (!env.GEMINI_API_KEY) return json({ error: 'no_ai' }, 503, h);
-  const now = Date.now(), since = dayStart(now), ip = await ipHash(req);
-  const cap = await overCap(env, 'lyrics_asr', since, ip, 'LYRICS_ASR_CAP_DAY', 'LYRICS_ASR_CAP_IP');
+  const now = Date.now(), since = dayStart(now), ips = await ipHashes(req, env), ip = ips[0];
+  const cap = await overCap(env, 'lyrics_asr', since, ips, 'LYRICS_ASR_CAP_DAY', 'LYRICS_ASR_CAP_IP', ['asr', 'asr-yt']);
   if (cap) return json({ error: cap }, 429, h);
   const out = await once('asr|' + key, async () => {
     const t0 = Date.now();
@@ -589,16 +624,15 @@ export async function handleAlign(req, env, url, fetchImpl = fetch) {
   if (hit) return json({ ok: true, cached: true, lines: JSON.parse(hit.lines) }, 200, Object.assign({ 'cache-control': 'public, max-age=86400' }, h));
 
   if (!env.GEMINI_API_KEY) return json({ error: 'no_ai' }, 503, h);
-  const now = Date.now(), since = dayStart(now), ip = await ipHash(req);
-  const cap = await overCap(env, 'lyrics_align', since, ip, 'LYRICS_ALIGN_CAP_DAY', 'LYRICS_ALIGN_CAP_IP');
+  const now = Date.now(), since = dayStart(now), ips = await ipHashes(req, env), ip = ips[0];
+  const cap = await overCap(env, 'lyrics_align', since, ips, 'LYRICS_ALIGN_CAP_DAY', 'LYRICS_ALIGN_CAP_IP', ['align']);
   if (cap) return json({ error: cap }, 429, h);
   const t0 = Date.now();
   const done = async (status, body, model) => { await aiLog(env, { kind: 'align', src: id + '|' + abn, ok: status === 200, detail: body.detail || body.error, lines: (body.lines || []).length, model, ms: Date.now() - t0, ip }); return json(body, status, h); };
 
-  const lr = await fetchImpl(LRCLIB + id, { headers: { 'user-agent': 'project-sekai-center/1.0 (+https://project-sekai-center.com) karaoke' } });
-  if (lr.status === 404) return json({ error: 'not_found' }, 404, h);
-  if (!lr.ok) return json({ error: 'lrclib_' + lr.status }, 502, h);
-  const texts = lyricLines(await lr.json()).filter(Boolean);
+  const lr = await fetchLrc(id, fetchImpl);
+  if (lr.error) return json({ error: lr.error }, lr.status, h);
+  const texts = lyricLines(lr.rec).filter(Boolean);
   if (!texts.length) return json({ error: 'empty' }, 422, h);
   if (texts.length > MAX_LINES || texts.join('').length > MAX_CHARS) return json({ error: 'too_long' }, 422, h);
   const buf = await fetchGameAudio(abn, fetchImpl);
@@ -740,7 +774,7 @@ export async function handleLyricsFix(req, env, url, fetchImpl = fetch, getUser 
   if (!origin) return json({ error: 'origin' }, 403, h);
   let body = null;
   try { const t = await req.text(); if (t.length > 60000) return json({ error: 'too_big' }, 413, h); body = JSON.parse(t); } catch (e) { return json({ error: 'bad_json' }, 400, h); }
-  const user = await getUser(req, env), now = Date.now(), ip = await ipHash(req);
+  const user = await getUser(req, env), now = Date.now(), ips = await ipHashes(req, env), ip = ips[0];
   if (!user) return json({ error: 'login', message: '登入後才能存到帳號並送審' }, 401, h);
 
   if (mineOp) {
@@ -775,7 +809,7 @@ export async function handleLyricsFix(req, env, url, fetchImpl = fetch, getUser 
   if (items.length < 2) return json({ error: 'empty' }, 400, h);
   if (items.length > MAX_LINES || items.reduce((n, x) => n + x.text.length, 0) > MAX_CHARS) return json({ error: 'too_long' }, 422, h);
   const align = !!(body && body.align);
-  const cap = await overCap(env, 'lyrics_fix', dayStart(now), ip, 'LYRICS_FIX_CAP_DAY', 'LYRICS_FIX_CAP_IP');
+  const cap = await overCap(env, 'lyrics_fix', dayStart(now), ips, 'LYRICS_FIX_CAP_DAY', 'LYRICS_FIX_CAP_IP', ['fix-align']);
   if (cap) return json({ error: cap }, 429, h);
   if (!user.is_admin) {
     const mine = await env.DB.prepare("SELECT COUNT(*) AS n FROM lyrics_fix WHERE user_id = ? AND created_at >= ?").bind(String(user.id), dayStart(now)).first();
@@ -915,12 +949,9 @@ export async function handleParts(req, env, url, fetchImpl = fetch) {
   if (peek) return json({ ok: true, parts: null, h: hash }, 200, Object.assign({ 'cache-control': 'public, max-age=300' }, h));   // 只查快取：沒有就說沒有，不叫 AI
 
   if (!env.GEMINI_API_KEY) return json({ error: 'no_ai' }, 503, h);
-  const now = Date.now(), since = dayStart(now), ip = await ipHash(req);
-  const capDay = +env.LYRICS_PARTS_CAP_DAY || 300, capIp = +env.LYRICS_PARTS_CAP_IP || 30;
-  const all = await env.DB.prepare('SELECT COUNT(*) AS n FROM lyrics_parts WHERE created_at >= ?').bind(since).first();
-  if (all && all.n >= capDay) return json({ error: 'cap_day' }, 429, h);
-  const mine = await env.DB.prepare('SELECT COUNT(*) AS n FROM lyrics_parts WHERE created_at >= ? AND ip = ?').bind(since, ip).first();
-  if (mine && mine.n >= capIp) return json({ error: 'cap_ip' }, 429, h);
+  const now = Date.now(), since = dayStart(now), ips = await ipHashes(req, env), ip = ips[0];
+  const cap = await overCap(env, 'lyrics_parts', since, ips, '', '', ['parts'], +env.LYRICS_PARTS_CAP_DAY || 300, +env.LYRICS_PARTS_CAP_IP || 30);
+  if (cap) return json({ error: cap }, 429, h);
   const out = await once('parts|' + k, async () => {
     const t0 = Date.now();
     const done = (status, body, model) => aiLog(env, { kind: 'parts', src: abn + '|' + who.join(','), ok: status === 200, detail: body.detail || body.error, lines: lines.length, model, ms: Date.now() - t0, ip }).then(() => ({ status, body }));

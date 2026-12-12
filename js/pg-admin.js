@@ -214,7 +214,7 @@ export function pgAdminMembers() {
               }
               let ai = '';
               if (rv && rv.ai) {
-                const f = rv.ai.flags, on = [];
+                const f = rv.ai.flags || {}, on = [];   // 舊紀錄或 AI 回傳不完整時沒有 flags：以前讀 f.spam 丟錯，整個後台畫不出來
                 if (f.spam) on.push('廣告');
                 if (f.abusive) on.push('辱罵');
                 if (f.nonsense) on.push('亂填');
@@ -239,7 +239,7 @@ export function pgAdminMembers() {
             /* AI 金鑰（worker/src/secrets.js）：後台貼上就加密存 D1，Cloudflare 沒設的才會用到；這裡只看得到狀態與末四碼 */
             secRows: (s.admSecrets || []).map(x => ({
               name: x.name,
-              label: x.name === 'GEMINI_API_KEY' ? 'Gemini（AI 聽歌辨識歌詞、站內助手的 Gemini 路）' : x.name === 'YOUTUBE_API_KEY' ? 'YouTube Data API v3（搜完整版伴奏，讓完整版也能去人聲）' : x.name === 'SUPPORT_BOT_TOKEN' ? '每日客服排程金鑰（自己產生一串 32 字以上的亂碼，同一串也要存到 Claude 的排程環境）' : x.name,
+              label: x.name === 'GEMINI_API_KEY' ? 'Gemini（AI 聽歌辨識歌詞、站內助手的 Gemini 路）' : x.name === 'YOUTUBE_API_KEY' ? 'YouTube Data API v3（搜完整版伴奏，讓完整版也能去人聲）' : x.name === 'SUPPORT_BOT_TOKEN' ? '每日客服排程金鑰（自己產生一串 32 字以上的亂碼，同一串也要存到 Claude 的排程環境）' : x.name === 'BOT_ADMIN_SECRET' ? '機器人管理的簽章密鑰（32 字以上的亂碼；SEKAI 機器人那邊要設同一串）' : x.name === 'BOT_API_BASE' ? '機器人管理：SEKAI 機器人 Worker 的網址（https://… 開頭）' : x.name === 'CAIBOT_OWNER' ? '機器人管理：菜根站長功能（菜根更新並驗收後填 1；空白或 0＝關閉）' : x.name,
               status: !x.set ? '尚未設定' : x.source === 'cloudflare' ? '已設定（Cloudflare）' + (x.overridden ? '，後台存的這把不會用到' : '') : '已設定（後台，末四碼 ' + (x.last4 || '????') + '，' + (x.updated_at ? new Date(x.updated_at).toLocaleString('zh-TW', { hour12: false }) : '') + '）',
               fg: x.set ? 'var(--good,#1f9d63)' : 'var(--bad,#d0435a)',
               canDel: x.source === 'admin' || !!x.last4,
@@ -275,7 +275,7 @@ export function pgAdminMembers() {
                 return { q: q.q, a0: q.a[0] + ' ' + x[1] + '（' + p0 + '%）', a1: q.a[1] + ' ' + x[2] + '（' + (100 - p0) + '%）', w0: p0 + '%', fb: q.k === 'fb' ? '反饋' : '設定' }; }); })(),
             svNotes: ((s.admSurvey && s.admSurvey.notes) || []).map(n => ({ t: n.note, when: new Date(n.at).toLocaleString('zh-TW', { hour12: false }) })),
             svNone: !(s.admSurvey && s.admSurvey.n),
-            asrJobFails: ((s.admAsrJob && s.admAsrJob.fails) || []).map(x => ({ id: '#' + x.song, t: (/^yt\d+:/.test(x.key) ? '原版 ' : '遊戲版 ') + x.key.replace(/^\w+:/, '') + '：' + (x.err || '') })),
+            asrJobFails: ((s.admAsrJob && s.admAsrJob.fails) || []).map(x => ({ id: '#' + x.song, t: (/^yt\d+:/.test(x.key) ? '原版 ' : '遊戲版 ') + String(x.key || '').replace(/^\w+:/, '') + '：' + (x.err || '') })),
             secMsg: s.secMsg || '',
             secBusy: !!s.secBusy,
             /* 自動核准、還沒有人覆核過的帳號。它們在試用額度下(AI 次數被壓到很低),
@@ -323,19 +323,25 @@ export function pgAdminMembers() {
         })(),
         /* 訊息寫進 admMsg 而不是 aiErr —— aiErr 只渲染在站內助手頁,
            管理後台是另一段模板,按失敗會完全沒有反應。 */
+        /* 審核與入帳一次只送一筆（_admAct）：以前連點兩下會送兩次，第二次被後端擋下（409「不是待付款狀態」），
+           畫面上的「已入帳」就被「入帳失敗」蓋掉，看起來像沒成功。 */
         onApprove: async e => {
           const id = e.currentTarget.dataset.id;
+          if (this._admAct) return; this._admAct = true;
           this.setState({ admMsg: '處理中…' });
-          try { await this.api('/admin/users/review', { method: 'POST', body: { id, status: 'approved' } });
+          try { await this.api('/admin/users/review', { method: 'POST', body: { id, status: 'approved' }, timeout: 20000 });
                 this.setState({ admMsg: '已核准。' }); this.loadAdmin(); }
           catch (er) { this.setState({ admMsg: '核准失敗：' + (er.message || '') }); }
+          finally { this._admAct = false; }
         },
         onReject: async e => {
           const id = e.currentTarget.dataset.id;
+          if (this._admAct) return; this._admAct = true;
           this.setState({ admMsg: '處理中…' });
-          try { await this.api('/admin/users/review', { method: 'POST', body: { id, status: 'rejected' } });
+          try { await this.api('/admin/users/review', { method: 'POST', body: { id, status: 'rejected' }, timeout: 20000 });
                 this.setState({ admMsg: '已拒絕。' }); this.loadAdmin(); }
           catch (er) { this.setState({ admMsg: '拒絕失敗：' + (er.message || '') }); }
+          finally { this._admAct = false; }
         },
         onDashTab: e => { const v = e.currentTarget.dataset.v; this.setState({ dashTab: v }); this.loadDash(v); },
         onDashReload: () => this.loadDash(this.state.dashTab),
@@ -350,14 +356,14 @@ export function pgAdminMembers() {
           const name = (e && e.currentTarget && e.currentTarget.dataset.name) || 'GEMINI_API_KEY', value = String((this.state.secVals || {})[name] || '').trim();
           if (!value) { this.setState({ secMsg: '先在 ' + name + ' 這一欄貼上金鑰' }); return; }
           this.setState({ secBusy: true, secMsg: '儲存中…' });
-          try { const r = await this.api('/admin/secrets', { method: 'POST', body: { name, value } });
+          try { const r = await this.api('/admin/secrets', { method: 'POST', body: { name, value }, timeout: 20000 });
             this.setState(st => ({ secBusy: false, secVals: Object.assign({}, st.secVals, { [name]: '' }), admSecrets: r.secrets || st.admSecrets, secMsg: '已加密保存，一分鐘內全站生效。可以按「測試」確認。' })); }
           catch (er) { this.setState({ secBusy: false, secMsg: '儲存失敗：' + ((er && er.message) || '') }); }
         },
         onAsrJobToggle: async () => {
           const j = this.state.admAsrJob; if (!j) return;
           this.setState({ asrJobBusy: true });
-          try { const r = await this.api('/admin/asr-job', { method: 'POST', body: { paused: !j.paused } }); this.setState({ asrJobBusy: false, admAsrJob: r }); }
+          try { const r = await this.api('/admin/asr-job', { method: 'POST', body: { paused: !j.paused }, timeout: 20000 }); this.setState({ asrJobBusy: false, admAsrJob: r }); }
           catch (er) { this.setState({ asrJobBusy: false, secMsg: '排程設定失敗：' + ((er && er.message) || '') }); }
         },
         onSecField: e => { const n = e.currentTarget.dataset.name, v = e.currentTarget.value; this.setState(st => ({ secVals: Object.assign({}, st.secVals, { [n]: v }) })); },
@@ -365,7 +371,7 @@ export function pgAdminMembers() {
         onSecDel: async (e) => {
           const name = (e && e.currentTarget && e.currentTarget.dataset.name) || 'GEMINI_API_KEY';
           if (!window.confirm('確定刪除後台存的 ' + name + '？')) return;
-          try { const r = await this.api('/admin/secrets', { method: 'POST', body: { name, value: '' } });
+          try { const r = await this.api('/admin/secrets', { method: 'POST', body: { name, value: '' }, timeout: 20000 });
             this.setState({ admSecrets: r.secrets || this.state.admSecrets, secMsg: '已刪除。' }); }
           catch (er) { this.setState({ secMsg: '刪除失敗：' + ((er && er.message) || '') }); }
         },
@@ -394,11 +400,13 @@ export function pgAdminMembers() {
         onAiClear: () => this.loadAi().then(() => this.newChat()).catch(() => {}),
         onConfirmOrder: async e => {
           const id = e.currentTarget.dataset.id;
+          if (this._admAct) return; this._admAct = true;
           this.setState({ admMsg: '入帳中…' });
-          try { const r = await this.api('/admin/credits/confirm', { method: 'POST', body: { id } });
+          try { const r = await this.api('/admin/credits/confirm', { method: 'POST', body: { id }, timeout: 20000 });
                 this.setState({ admMsg: '已入帳 ' + ((r && r.order && r.order.points) || '') + ' 點。' });
                 this.loadAdmin(); }
           catch (er) { this.setState({ admMsg: '入帳失敗：' + (er.message || '') }); }
+          finally { this._admAct = false; }
         },
         onAiDual: () => this.loadAi().then(() => this.setAiDual(!this.state.aiDual)).catch(() => {}),
       };

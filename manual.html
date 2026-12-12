@@ -1637,7 +1637,8 @@ mark.cur{outline:2px solid var(--acc);background:var(--mark)}
 
   // 網址：#sched 或 #sched-s4-1（說明書 id 開頭）；舊連結 ?doc= 也接受
   function route() {
-    var h = decodeURIComponent(location.hash.slice(1)), doc = h.split('-')[0];
+    var h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) {}   // 壞掉的 % 編碼會丟例外，以前整頁沒有任何一份說明書顯示
+    var doc = h.split('-')[0];
     if (!doc) { try { doc = new URLSearchParams(location.search).get('doc') || ''; } catch (e) {} }
     show(doc || DOCS[0].id, !!h && h.indexOf('-') > 0);
     if (h.indexOf('-') > 0) { var el = document.getElementById(h); if (el) setTimeout(function () { el.scrollIntoView({ block: 'start' }); }, 30); }

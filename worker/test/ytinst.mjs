@@ -40,5 +40,7 @@ ok(JSON.stringify(map) === JSON.stringify({ 18: ['A1aaaaaaaaa', 178] }), '挑到
 r = await runYtInst(env, 5, f); ok(r.done === 0 && searches === 2, '找過的不重搜（沒找到的 30 天後才再搜）', r);
 sq.prepare('DELETE FROM yt_inst').run(); quotaAfter = 2;
 r = await runYtInst(env, 5, f); ok(r.quota === true && r.done === 0, '額度用完回 quota（排程會停到隔天）', r);
+{ let msg = ''; try { await runYtInst(env, 5, async u => String(u).includes('/data/') ? new Response('<html>502</html>', { status: 502 }) : f(u)); } catch (e) { msg = e.message; }
+  ok(msg === 'site_502', '網站清單抓不到（5xx）要報錯，不是當成 0 首待找', msg); }
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);

@@ -56,7 +56,7 @@ export function bpMembers() {
       const p = P.find(x => String(x[0]) === String(s.bpId)) || cur;
       const [pid, cid, st, bd, en, dewId, flId, per, bonus, totals] = p;
       const dew = nm('material:' + dewId), fl = nm('mysekai_material:' + flId), who = this.charShort(cid) || ('#' + cid);
-      const f = ms => this.dbDate(ms, true), md = ms => { const d = new Date(ms); return (d.getMonth() + 1) + '/' + d.getDate(); };
+      const f = ms => this.dbDate(ms, true), md = ms => { const d = new Date(ms + (this.SRV === 'jp' ? 9 : 8) * 36e5); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate(); };   // 生日是伺服器的日期：以前用裝置時區，在台灣看日服（生日 00:00 JST＝前一天 23:00）每位都少一天
       const left = ms => { const m = Math.max(0, Math.round(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); return d ? d + ' 天 ' + h + ' 小時' : h ? h + ' 小時 ' + (m % 60) + ' 分' : (m % 60) + ' 分'; };
       const phase = now < st ? 'soon' : now < bd ? 'collect' : now <= en ? 'pour' : 'over';
       const PH = { soon: ['還沒開始', left(st - now) + '後開始收集露水', '#8b93ac'], collect: ['收集露水中', '收集截止還有 ' + left(bd - now), '#3ea76a'],   // 生日當天 00:00 就是收集截止，直接講截止

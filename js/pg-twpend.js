@@ -10,18 +10,22 @@ export function pgTwpendMembers() {
   const EVT = { marathon: '馬拉松', cheerful_carnival: '歡樂嘉年華', world_bloom: 'World Link' };
   const UK = { light_sound: 'ln', idol: 'mmj', street: 'vbs', theme_park: 'wxs', school_refusal: 'n25', piapro: 'vs' };
   const DAY = 86400e3;
+  const NOSRC = ['', '#8b93ac'];   // 資料檔多了這裡不認得的來源代號：不標來源就好（以前讀 undefined[0]，整頁畫不出來）
   return {
     twpLoad() {
       if (this._twpP) return this._twpP;
       this.loadCards();   // 角色名（charName 讀卡片索引裡的角色表）
       this._twpP = import(scData('tw-pending.js'))
-        .then(m => { this._twp = m.TW_PENDING || null; this.setState({ twpV: (this.state.twpV || 0) + 1 }); })
+        .then(m => { if (!m.TW_PENDING) throw new Error('TW_PENDING missing');   // 檔案在但內容不對：以前 _twp 是 null 又不算錯，畫面永遠停在載入中
+          this._twp = m.TW_PENDING; this.setState({ twpV: (this.state.twpV || 0) + 1 }); })
         .catch(e => { this._twpP = null; this.setState({ twpErr: '資料載入失敗，重新整理再試一次' }); this.teleErr && this.teleErr('data tw-pending.js：' + ((e && e.message) || ''), 'dat'); });
       return this._twpP;
     },
     pgTwpendVals(s) {
       if (s.page !== 'twpend') return {};
-      if (!this._twp) { if (!s.twpErr) Promise.resolve().then(() => this.twpLoad()); return { twpLoading: !s.twpErr, twpHasErr: !!s.twpErr, twpErr: s.twpErr || '' }; }
+      /* onTwpRetry：載入失敗後的「重試」。清掉 twpErr，下一次重畫這裡就會再叫 twpLoad（失敗時 _twpP 已經歸零）；以前只能整頁重新整理。
+         放在這個提早 return 裡，是因為失敗時下面那幾個 onTwp* 根本不會回傳 */
+      if (!this._twp) { if (!s.twpErr) Promise.resolve().then(() => this.twpLoad()); return { twpLoading: !s.twpErr, twpHasErr: !!s.twpErr, twpErr: s.twpErr || '', onTwpRetry: () => this.setState({ twpErr: '' }) }; }
       const D = this._twp, now = Date.now(), kind = s.twpK || 'all', q = String(s.twpQ || '').trim().toLowerCase();
       const ym = t => { const d = new Date(t); return s.lang === 'en' ? 'JanFebMarAprMayJunJulAugSepOctNovDec'.substr(d.getMonth() * 3, 3) + ' ' + d.getFullYear() : d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0'); };   // 分組標題：英文介面寫 Dec 2026
       const left = t => { const d = Math.round((t - now) / DAY); return d > 0 ? this.fmt('約 {0} 天後', d) : d === 0 ? '今天' : this.fmt('預測日已過 {0} 天', -d); };
@@ -35,7 +39,7 @@ export function pgTwpendMembers() {
       const hit = rows.filter(r => !q || (r.t + ' ' + r.sub).toLowerCase().includes(q) || String(r.id) === q);
       hit.sort((a, b) => a.tw - b.tw || a.jp - b.jp);
       const view = r => ({ id: r.id, t: r.t, sub: r.sub, img: r.img, tag: r.tag, wide: r.wide ? 'wide' : '', attrIc: r.attrIc || '', hasAttr: !!r.attrIc,
-        jpWhen: this.fmt('日服 {0}', this.ymd(r.jp, 1)), twWhen: this.ymd(r.tw, 1), left: left(r.tw), src: SRC[r.src][0], srcC: SRC[r.src][1], kid: r.k + ':' + r.id });
+        jpWhen: this.fmt('日服 {0}', this.ymd(r.jp, 1)), twWhen: this.ymd(r.tw, 1), left: left(r.tw), src: (SRC[r.src] || NOSRC)[0], srcC: (SRC[r.src] || NOSRC)[1], kid: r.k + ':' + r.id });
       const live = hit.filter(r => r.tw >= now - 30 * DAY), late = hit.filter(r => r.tw < now - 30 * DAY);
       /* 依預測的台服月份分組 */
       const groups = [];

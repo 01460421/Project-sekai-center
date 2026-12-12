@@ -62,6 +62,10 @@ export function mount(app) {
 /* ---------- 小工具 ---------- */
 const own = app => { if (!app._own || !app._mineOwn) { app._mineOwn = 1; app.ownLoad(); } return app.ownSet(); };   // ownSet() 會先給空集合，不能只看 _own 有沒有
 const daysTo = ms => Math.ceil(ms / DAY);
+/* 這裡的載入都是從 renderVals（每次重畫）叫的：載失敗時資料還是空的，下一次重畫又叫、失敗的 setState 再觸發重畫，停不下來。
+   同一份資料 20 秒內只叫一次（跟 app.loadGachaPk 失敗後的等待時間一樣） */
+const again = (app, k) => { k += app.SRV || ''; const t = Date.now();   // 切台服／日服是另一份資料，各算各的
+  if (t - (app[k] || 0) < 20000) return false; app[k] = t; return true; };
 function gOpen(app, g, now) {   // [開始, 結束(含當天)] 毫秒
   const a = app.pd(g.s), b = app.pd(g.e); if (!a || !b) return null;
   return [a.getTime(), new Date(b.getFullYear(), b.getMonth(), b.getDate() + 1).getTime()];
@@ -161,10 +165,10 @@ function gachaVals(app, o, s, now) {
     if (app.state.wBusyM) return;
     app.setState({ wBusyM: 1 });
     try {
-      if (w) { await app.api('/api/watches?id=' + encodeURIComponent(w.id), { method: 'DELETE' }); app._toast('已取消提醒'); }
+      if (w) { await app.api('/api/watches?id=' + encodeURIComponent(w.id), { method: 'DELETE', timeout: 20000 }); app._toast('已取消提醒'); }
       else {
         const params = two ? { what: 'gacha_end', before_h: 24, ch: osShort } : { what: 'gacha_end', before_h: 24, gid: String(gid) };
-        await app.api('/api/watches', { method: 'POST', body: { kind: 'schedule', name: two ? app.fmt('推角{0}的卡池結束', osShort) : app.fmt('卡池結束：{0}', app.gn(g.n)), params, cooldown_s: 300 } });
+        await app.api('/api/watches', { method: 'POST', body: { kind: 'schedule', name: two ? app.fmt('推角{0}的卡池結束', osShort) : app.fmt('卡池結束：{0}', app.gn(g.n)), params, cooldown_s: 300 }, timeout: 20000 });
         app._toast('已設定：結束前一天用推播與 Email 通知（照「我的帳號」的通知設定）');
       }
       await app.loadWatches();
@@ -241,7 +245,7 @@ function cosDetail(app, o, s, now) {
   if (r[4] === 0 && r[9].length) {
     if (!s.gachaPk && !s.gachaPkErr) app.loadGachaPk();
     const cards = s.rateCards || [], byId = {}; cards.forEach(c => { byId[c[0]] = c; });
-    if (!cards.length) app.loadCards();
+    if (!cards.length && !s.rateLoad && again(app, '_mineCardsAt')) app.loadCards();
     const GP = s.gachaPk || {}, gs = s.gachas || [];
     const src = [], openNow = [];
     r[9].forEach(cid => Object.keys(GP).forEach(gid => {
@@ -284,7 +288,7 @@ function cmpVals(app, o, s) {
   o.cmpHint = !on ? '' : ids.length < 2 ? app.fmt('點卡片左下角的「比較」選卡，已選 {0} / 4 張', ids.length) : app.fmt('並排比較 {0} 張', ids.length);
   if (!ids.length) { o.cmpCols = []; o.cmpHas = false; return; }
   const X = s.cardX, cards = s.rateCards || [];
-  if (!X) app.loadCardX();
+  if (!X && again(app, '_mineCxAt')) app.loadCardX();
   const cols = ids.map(id => {
     const r = cards.find(x => x[0] === id); if (!r) return null;
     const ex = X && X.extra && X.extra[id], tr = r[2] === 3 || r[2] === 4;
@@ -341,7 +345,8 @@ function rateVals(app, o, s) {
       if (cur && !window.confirm(app.fmt('用檔案裡的 {0} 張取代目前的 {1} 張？（取代前的紀錄可以在收集率頁還原）', ids.length, cur))) return;
       put('sekai-cards-own-prev', get(app.CARD_KEY) || '');
       app._own = new Set(ids); app.ownSave();
-      if (lv && typeof lv === 'object' && app.lvAll) { Object.assign(app.lvAll(), lv); app.lvSave(); }
+      // 檔案是外來的：只收「卡片編號 → 陣列」（lvAll 的格式）。以前整包 Object.assign，裡面有 __proto__ 或亂七八糟的鍵也照寫進等級表再存回 localStorage
+      if (lv && typeof lv === 'object' && !Array.isArray(lv) && app.lvAll) { const L = app.lvAll(); Object.keys(lv).forEach(k => { if (/^\d{1,5}$/.test(k) && Array.isArray(lv[k])) L[k] = lv[k]; }); app.lvSave(); }
       app._toast(app.fmt('已匯入 {0} 張持卡', ids.length));
     };
     fr.readAsText(f);
@@ -349,7 +354,7 @@ function rateVals(app, o, s) {
 }
 
 /* 抽卡模擬：歷史紀錄與歐非指數 */
-function gsHist() { try { const a = JSON.parse(get(GS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function gsHist() { try { const a = JSON.parse(get(GS_KEY) || '[]'); return Array.isArray(a) ? a.filter(r => r && typeof r === 'object') : []; } catch (e) { return []; } }   // 混進 null 之類的壞紀錄時，下面讀 r.pulls 會丟例外、整個抽卡模擬頁的延伸欄位都不見
 function gsVals(app, o, s) {
   const H = gsHist();
   const P = app._gs && app.gsEnsure ? (o.gsReady ? app.gsEnsure() : null) : null;

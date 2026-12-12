@@ -15,7 +15,7 @@
    · 提醒：倒數計時器、鬧鐘、活動結束前 N 分鐘；到點播推角語音＋畫面提醒（可加系統通知）。設定存 localStorage['sekai-oshi-alarm']。
      網頁要開著才會響：背景分頁的 setTimeout 會被瀏覽器放慢，所以每 30 秒以內重排一次，回到前景（visibilitychange）時再補判一次。 */
 
-import { describe as errDescribe, box as errBox, show as errShow } from '/js/errmsg.js?v=6b9dfee5d6';   // 錯誤提示：講清楚原因＋重試／回報
+import { describe as errDescribe, box as errBox, show as errShow } from '/js/errmsg.js?v=b1623a0061';   // 錯誤提示：講清楚原因＋重試／回報
 const OK = 'sekai-oshi', AK = 'sekai-oshi-alarm';
 const S3 = 'https://storage.sekai.best/sekai-jp-assets', MIRROR = 'https://storage.pjsk.moe/sekai-jp-assets';
 /* 生日（月, 日）：data/bday-party-jp.js 每一場生日派對的生日當天（日服 26 人齊全），寫成常數免得為了日期載整份派對資料 */
@@ -165,10 +165,13 @@ function needStories() {
 function needEv() {
   if (D.ev) return Promise.resolve(D.ev);
   let p = null; try { p = A.loadEvInfo(); } catch (e) {}
-  return Promise.resolve(p).then(() => waitFor(() => A.state.evInfo || null, 15000)).then(v => (D.ev = v));
+  // loadEvInfo 自己回 null＝這次確定沒載到：之前還會再空等 15 秒（離線 4 秒）才顯示結果
+  return Promise.resolve(p).then(v => v || (p ? null : waitFor(() => A.state.evInfo || null, 15000))).then(v => (D.ev = v));
 }
 
 /* ---------------- 素材站目錄（S3 列表 → 鏡像 JSON 目錄） ---------------- */
+/* 之前這兩支目錄請求沒有逾時：素材站卡住不回時「語音清單載入中…」會一直轉。逾時就不再試同一站的另外兩個網址，直接換鏡像 */
+const tmo = ms => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : {});
 const dirCache = {};
 async function s3List(prefix) {
   const files = [], dirs = [];
@@ -177,9 +180,9 @@ async function s3List(prefix) {
     let txt = '';
     for (const r of ['', '&r=1', '&r=2']) {
       try {
-        const res = await fetch(S3 + '/?list-type=2&delimiter=/&prefix=' + encodeURIComponent(prefix) + (token ? '&continuation-token=' + encodeURIComponent(token) : '') + r);
+        const res = await fetch(S3 + '/?list-type=2&delimiter=/&prefix=' + encodeURIComponent(prefix) + (token ? '&continuation-token=' + encodeURIComponent(token) : '') + r, tmo(8000));
         if (res.ok) { txt = await res.text(); if (/ListBucketResult/.test(txt)) break; }
-      } catch (e) {}
+      } catch (e) { if (e && (e.name === 'TimeoutError' || e.name === 'AbortError')) throw e; }
       txt = '';
     }
     if (!txt) throw new Error('list');
@@ -192,13 +195,14 @@ async function s3List(prefix) {
   return { base: S3, files, dirs };
 }
 async function mirrorList(prefix) {
-  const r = await fetch(MIRROR + '/' + prefix);
+  const r = await fetch(MIRROR + '/' + prefix, tmo(10000));
   if (!r.ok) throw new Error('HTTP ' + r.status);
-  const j = await r.json();
-  return { base: MIRROR, files: (j.files || []).map(f => f.name), dirs: j.directories || [] };
+  const j = await r.json(), str = a => (Array.isArray(a) ? a : []).filter(x => typeof x === 'string');   // 形狀不對（不是陣列、沒有 name）就當空的，不要丟例外或混進 undefined
+  if (!j || typeof j !== 'object') throw new Error('shape');
+  return { base: MIRROR, files: str((Array.isArray(j.files) ? j.files : []).map(f => f && f.name)), dirs: str(j.directories) };
 }
 function listDir(prefix) {
-  if (!dirCache[prefix]) dirCache[prefix] = s3List(prefix).catch(() => mirrorList(prefix)).catch(() => { delete dirCache[prefix]; return { base: S3, files: [], dirs: [] }; });
+  if (!dirCache[prefix]) dirCache[prefix] = s3List(prefix).catch(() => mirrorList(prefix)).catch(() => { delete dirCache[prefix]; return { base: S3, files: [], dirs: [], fail: 1 }; });   // fail：兩站都抓不到（跟「目錄是空的」分開，呼叫端才不會說成「沒有語音」）
   return dirCache[prefix];
 }
 
@@ -212,15 +216,16 @@ function voices(id) {
   if (voiceCache[id]) return voiceCache[id];
   voiceCache[id] = (async () => {
     const me = c3(id), out = [];
+    let bad = 0;   // 有目錄沒抓到：這次的清單不完整，只記一分鐘（之前只抓到一部分也會整場沿用，缺的分類要重新整理才回得來）
     const add = (cat, url, label, sort) => out.push({ cat, url, label, sort: sort || label });
     const vsTag = n => { const m = new RegExp('_' + me + '_([a-z_]+?)_\\d').exec(n) || new RegExp('_' + me + '_([a-z_]+)\\.mp3$').exec(n); return m && VS_UNIT[m[1]] ? '（' + VS_UNIT[m[1]] + '）' : ''; };
     // 主畫面語音：voicepack_<id>（虛擬歌手 21 是 voicepack_21_<團>）＋週年 voicepack_anniv_<id>_<年>
-    const root = await listDir('sound/system_live2d/voice/');
+    const root = await listDir('sound/system_live2d/voice/'); bad |= root.fail;
     const packs = root.dirs.filter(d => new RegExp('^voicepack_' + id + '(_[a-z_]+)?$').test(d) || new RegExp('^voicepack_anniv_' + id + '_\\d{4}$').test(d));
     const lists = await Promise.all(packs.map(p => listDir('sound/system_live2d/voice/' + p + '/').then(l => ({ p, l }))));
     const n = {};
     const num = k => (n[k] = (n[k] || 0) + 1);
-    lists.forEach(({ p, l }) => l.files.filter(f => /\.mp3$/.test(f)).sort().forEach(f => {
+    lists.forEach(({ p, l }) => { bad |= l.fail; l.files.filter(f => /\.mp3$/.test(f)).sort().forEach(f => {
       const url = l.base + '/sound/system_live2d/voice/' + p + '/' + f, nm = f.replace(/^system_/, '').replace(/\.mp3$/, '');
       const ty = nm.split('_')[0], tag = vsTag(f);
       if (ty === 'birthday') {
@@ -234,16 +239,16 @@ function voices(id) {
       else if (ty === 'anniversary' || ty === '3rdaniv') { const yr = (/add(\d{4})/.exec(nm) || [])[1] || ''; add('anniv', url, tr('週年') + ' ' + num('anniv') + (yr ? ' · ' + yr : '')); }
       else if (ty === 'partvoice') add('part', url, tr('互動') + ' ' + num('part') + tag);
       else add('etc', url, tr('其他') + ' ' + num('etc') + tag);
-    }));
+    }); });
     // 遊戲系統語音：sound/system/voice/<NN><名字>/
-    const sd = pad(id) + ROMA[id], sl = await listDir('sound/system/voice/' + sd + '/');
+    const sd = pad(id) + ROMA[id], sl = await listDir('sound/system/voice/' + sd + '/'); bad |= sl.fail;
     sl.files.filter(f => /\.mp3$/.test(f)).sort().forEach(f => {
       const nm = f.replace(/^system_/, '').replace(/\.mp3$/, ''), ty = nm.slice(0, nm.indexOf('_' + me));
       const lb = SYS_N[ty] || ty;
       add('sys', sl.base + '/sound/system/voice/' + sd + '/' + f, tr(lb) + ' ' + num('sys:' + ty) + vsTag(f), ty + nm);
     });
     // 招募語音：sound/gacha/get_voice/res<id>_noXXX/（目錄名＝卡片素材名）
-    const gl = await listDir('sound/gacha/get_voice/');
+    const gl = await listDir('sound/gacha/get_voice/'); bad |= gl.fail;
     const cards = {}; (D.cards || []).forEach(c => { cards[c[8]] = c; });
     gl.dirs.filter(d => d.indexOf('res' + me + '_') === 0).forEach(d => {
       const c = cards[d];
@@ -251,8 +256,10 @@ function voices(id) {
     });
     out.sort((a, b) => a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0);
     if (!out.length) delete voiceCache[id];
+    else if (bad) { const pr = voiceCache[id]; setTimeout(() => { if (voiceCache[id] === pr) delete voiceCache[id]; }, 60000); }
+    out.bad = bad;   // 清單不完整：「找不到生日語音」要改說抓不到
     return out;
-  })();
+  })().catch(() => { delete voiceCache[id]; return []; });   // 中途丟例外：不要留一個永遠失敗的 Promise
   return voiceCache[id];
 }
 // 一定能播的保底：主畫面的登入語音（虛擬歌手的檔名多了團名）
@@ -551,6 +558,8 @@ export function open(app, id) {
   ensureCss();
   if (id) { const l = getList(); setList([+id].concat(l.filter(v => v !== +id))); }   // data-oshi-id：設成主推，其他推角留著
   cid = getOshi();
+  if (evSt === 2) evSt = 0;   // 重新打開推角頁：活動資料再試一次
+  if (A._oshiW === 2) A._oshiW = 0;   // 訂閱清單上次沒載到：也再試一次
   picking = !cid; pickSel = getList();
   if (!el) build();
   render();
@@ -893,11 +902,18 @@ function voicePaint() {
 /* ---------------- 提醒（計時器、鬧鐘、活動結束） ---------------- */
 function loadS() {
   let s = null; try { s = JSON.parse(localStorage.getItem(AK) || 'null'); } catch (e) {}
-  s = s && typeof s === 'object' ? s : {};
-  s.tm = Object.assign({ min: 25, end: 0, left: 0, lab: '' }, s.tm || {});
-  s.al = Object.assign({ on: 0, t: '07:30', rep: 1, next: 0 }, s.al || {});
-  s.ev = Object.assign({ on: 0, min: 30, done: [] }, s.ev || {});
-  s.vo = s.vo || null; s.nt = s.nt ? 1 : 0;
+  /* 存的內容不一定是這支寫的那個樣子（舊版、手動改、別的分頁寫到一半）：以前 done 不是陣列時 sched() 每次開站都丟例外、提醒整個不排；
+     min 這些數字直接拼進 HTML 屬性，提醒語音網址直接拿去播。這裡一律轉回該有的型別與範圍，語音只收素材站的網址 */
+  const o = v => (v && typeof v === 'object' ? v : {}), n = (v, lo, hi, d) => Math.max(lo, Math.min(hi, Math.round(+v) || d));
+  s = o(s);
+  s.tm = Object.assign({ min: 25, end: 0, left: 0, lab: '' }, o(s.tm));
+  s.al = Object.assign({ on: 0, t: '07:30', rep: 1, next: 0 }, o(s.al));
+  s.ev = Object.assign({ on: 0, min: 30, done: [] }, o(s.ev));
+  s.tm.min = n(s.tm.min, 1, 600, 25); s.tm.end = +s.tm.end || 0; s.tm.left = Math.max(0, +s.tm.left || 0); s.tm.lab = String(s.tm.lab == null ? '' : s.tm.lab).slice(0, 40);
+  s.al.t = /^\d{1,2}:\d{2}$/.test(s.al.t) ? s.al.t : '07:30'; s.al.next = +s.al.next || 0;
+  s.ev.min = n(s.ev.min, 1, 1440, 30); if (!Array.isArray(s.ev.done)) s.ev.done = [];
+  const vo = o(s.vo), u = typeof vo.u === 'string' ? vo.u : '';
+  s.vo = u.indexOf(S3 + '/') === 0 || u.indexOf(MIRROR + '/') === 0 ? { u, n: String(vo.n == null ? '' : vo.n) } : null; s.nt = s.nt ? 1 : 0;
   return s;
 }
 function saveS(s) { try { localStorage.setItem(AK, JSON.stringify(s)); } catch (e) {} sched(); }
@@ -1011,9 +1027,12 @@ const md = t => { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.get
 const mmss = ms => { ms = Math.max(0, ms); const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60; return (h ? h + ':' + pad(m) : pad(m)) + ':' + pad(x); };
 const dhm = ms => { ms = Math.max(0, ms); const d = Math.floor(ms / 86400000), h = Math.floor(ms % 86400000 / 3600000), m = Math.floor(ms % 3600000 / 60000); return (d ? d + ' 天 ' : '') + (d || h ? h + ' 小時 ' : '') + m + ' 分'; };
 
+/* 活動資料載不到時，之前是「載完 → 重畫 → 還是沒有 → 再載」一直繞（離線開著這頁就不停重抓），畫面也永遠寫「載入中…」。
+   現在一次失敗就停（evSt：0 沒問過、1 載入中、2 失敗），顯示失敗與重試 */
+let evSt = 0;
 function paneAlarm(p) {
   const s = loadS(), now = Date.now(), e = curEvent();
-  if (!D.ev) needEv().then(() => { if (el && tab === 'alarm') renderPane(); });
+  if (!D.ev && !evSt) { evSt = 1; needEv().then(v => { evSt = v ? 0 : 2; if (el && tab === 'alarm') renderPane(); }); }
   const tmRun = !!s.tm.end, tmPause = !tmRun && s.tm.left > 0;
   const tmShow = tmRun ? s.tm.end - now : tmPause ? s.tm.left : s.tm.min * 60000;
   const nPerm = typeof Notification === 'undefined' ? 'na' : Notification.permission;
@@ -1036,7 +1055,7 @@ function paneAlarm(p) {
     // 活動結束
     + '<div class="os-pn"><h3>' + IC.clock + T('活動結束提醒') + '</h3>'
     + (e ? '<div class="os-sub"><b>' + esc(e.name) + '</b><br>' + esc(tr('結束時間 ' + md(e.end) + ' ' + hm(e.end))) + '<br><span id="osEvLeft">' + esc(tr('還有 ' + dhm(e.end - now))) + '</span></div>'
-      : '<div class="os-sub">' + T(D.ev ? '目前沒有進行中的活動' : '活動資料載入中…') + '</div>')
+      : '<div class="os-sub">' + (!D.ev && evSt === 2 ? '<button type="button" class="os-lnk" data-act="evRetry">' + T('活動資料載入失敗，點此重試') + '</button>' : T(D.ev ? '目前沒有進行中的活動' : '活動資料載入中…')) + '</div>')
     + '<div class="os-line"><label for="osEvMin">' + T('結束前') + '</label><input class="os-in" id="osEvMin" type="number" min="1" max="1440" inputmode="numeric" value="' + s.ev.min + '" data-ch="evMin"><label>' + T('分鐘提醒') + '</label></div>'
     + '<label class="os-sw"><input type="checkbox" role="switch" data-ch="evOn"' + (s.ev.on ? ' checked' : '') + '><i></i><span>' + T('開啟活動結束提醒') + '</span></label>'
     + (e && s.ev.on ? '<div class="os-sub">' + (s.ev.done.includes(e.id) ? T('這一期已經提醒過了') : esc(tr('預計 ' + md(e.end - s.ev.min * 60000) + ' ' + hm(e.end - s.ev.min * 60000) + ' 提醒'))) + '</div>' : '') + '</div>'
@@ -1171,13 +1190,18 @@ function rmdParams(what) {
   return p;
 }
 const rmdName = what => tr('推角提醒') + '：' + tr(RMD.find(r => r[0] === what)[1]) + '（' + getList().map(shortName).join('、') + '）';
+/* 訂閱清單有沒有重新載到：loadWatches 有回傳就看回傳，沒有（舊版）就看 state.watches 有沒有換新陣列。
+   寫入成功但清單沒載到時不能照舊資料畫開關（會重複建立或刪到已刪的），改顯示「載入失敗／重試」 */
+const wOk = (r, w0) => r === undefined ? A.state.watches !== w0 : !!r;
+function wBad() { A._oshiWok = 0; A._oshiW = 2; const x = el && el.querySelector('#osSet'); if (x) x.innerHTML = setHtml(); }
 async function rmdToggle(inp) {
   const what = inp.dataset.w, w = rmdFind(what), on = inp.checked;
   inp.disabled = true;
   try {
-    if (!on && w) await A.api('/api/watches?id=' + encodeURIComponent(w.id), { method: 'DELETE' });
-    else if (on && !w) await A.api('/api/watches', { method: 'POST', body: { kind: 'schedule', name: rmdName(what), params: rmdParams(what), cooldown_s: 300 } });
-    await A.loadWatches();
+    if (!on && w) await A.api('/api/watches?id=' + encodeURIComponent(w.id), { method: 'DELETE', timeout: 20000 });
+    else if (on && !w) await A.api('/api/watches', { method: 'POST', body: { kind: 'schedule', name: rmdName(what), params: rmdParams(what), cooldown_s: 300 }, timeout: 20000 });
+    const w0 = A.state.watches, r = await A.loadWatches();
+    if (!wOk(r, w0)) wBad();
     toast(tr(on ? '已開啟：照「我的帳號」的通知設定用推播或 Email 通知' : '已關閉這項提醒'));
   } catch (er) {
     inp.checked = !on;
@@ -1192,12 +1216,12 @@ async function rmdSync() {
   for (const [what] of RMD) {
     const w = rmdFind(what); if (!w) continue;
     try {
-      if (!l.length) { await A.api('/api/watches?id=' + encodeURIComponent(w.id), { method: 'DELETE' }); continue; }
+      if (!l.length) { await A.api('/api/watches?id=' + encodeURIComponent(w.id), { method: 'DELETE', timeout: 20000 }); continue; }
       const p = rmdParams(what), q = wParams(w);
-      if (p.ch !== q.ch || p.chara !== q.chara) await A.api('/api/watches?id=' + encodeURIComponent(w.id), { method: 'PATCH', body: { params: p, name: rmdName(what) } });
+      if (p.ch !== q.ch || p.chara !== q.chara) await A.api('/api/watches?id=' + encodeURIComponent(w.id), { method: 'PATCH', body: { params: p, name: rmdName(what) }, timeout: 20000 });
     } catch (e) {}
   }
-  try { await A.loadWatches(); } catch (e) {}
+  try { const w0 = A.state.watches; if (!wOk(await A.loadWatches(), w0)) wBad(); } catch (e) {}
 }
 function setHtml() {
   const on = themeOn(), me = A.state && A.state.me;
@@ -1205,7 +1229,10 @@ function setHtml() {
   h += '<h4>' + T('推角提醒') + '</h4>';
   if (me === null) return h + '<p class="os-note">' + T('登入後可以在卡池開放、生日、活動開始前一天收到推播或 Email。') + '</p><button type="button" class="os-btn" data-act="login">' + T('登入') + '</button>';
   if (!me || !A._oshiWok) {   // 訂閱清單這次開站還沒抓過：抓完再畫開關（不然全部看起來是關的）
-    if (me && !A._oshiW) { A._oshiW = 1; Promise.resolve(A.loadWatches()).then(() => { A._oshiWok = 1; const s = el && el.querySelector('#osSet'); if (s) s.innerHTML = setHtml(); }, () => { A._oshiW = 0; }); }
+    /* loadWatches 失敗時不會丟例外（自己吞掉、只寫 wBusy），之前一律當成功：開關全部畫成「關」，這時再打開會多建一筆重複的訂閱。
+       成功時 state.watches 一定換成新陣列，沒換＝沒載到：顯示失敗與重試（_oshiW＝2），不畫開關 */
+    if (me && !A._oshiW) { A._oshiW = 1; const w0 = A.state.watches; Promise.resolve(A.loadWatches()).catch(() => {}).then(r => { const ok = wOk(r, w0); A._oshiWok = ok ? 1 : 0; A._oshiW = ok ? 1 : 2; const s = el && el.querySelector('#osSet'); if (s) s.innerHTML = setHtml(); }); }
+    if (me && A._oshiW === 2) return h + '<p class="os-note">' + T('載入失敗') + ' <button type="button" class="os-lnk" data-act="rmdRetry">' + T('重試') + '</button></p>';
     return h + loading();
   }
   const jp = A.SRV === 'jp';
@@ -1231,6 +1258,7 @@ function paneOv(p) {
   needEv().then(ev => {
     if (!alive()) return;
     const all = timeline(ids, ev, now), b = $('osTl');
+    if (!ev && !all.length) { b.innerHTML = failBox('活動資料'); return; }   // 活動資料沒載到、又沒有別的可列：之前會說成「最近沒有推角的卡池、活動或生日」
     const n = all.filter(x => x.e > now).length;
     sm('tl', n ? F('{0} 項', n) : '');
     b.innerHTML = all.length ? '<div class="os-tls">' + all.slice(0, V.tlN).map(x => tlRow(x, now)).join('') + '</div>'
@@ -1313,6 +1341,8 @@ function onClick(e) {
   switch (a) {
     case 'close': return close();
     case 'retryPane': return renderPane();
+    case 'evRetry': evSt = 0; return renderPane();
+    case 'rmdRetry': { A._oshiW = 0; const x = el.querySelector('#osSet'); if (x) x.innerHTML = setHtml(); return; }
     case 'pickOpen': picking = true; pickSel = getList(); return render();
     case 'pickBack': picking = false; return render();
     case 'pickClear': setList([]); cid = 0; return close();
@@ -1355,7 +1385,9 @@ function onClick(e) {
       b.disabled = true;
       return needCards().then(() => voices(id)).then(l => {
         b.disabled = false;
+        if (!el || id !== cid) return;   // 等清單時已經關掉推角頁或換了人：不要再出聲（關掉後沒有地方可以停）
         const own = l.filter(v => v.cat === 'bd'), pool = own.length ? own : l.filter(v => v.cat === 'logbo');
+        if (!l.length || (!pool.length && l.bad)) return errShow(null, { what: '語音清單', src: '素材站', title: '語音清單抓不到', hint: '語音來自外部素材站，可能暫時連不上；稍後再試。' });
         if (!pool.length) return toast(tr('找不到生日語音'));
         const v = pool[Math.floor(Math.random() * pool.length)];
         playVoice(v.url, () => {}).then(ok => { if (ok) toast(v.label); });
@@ -1373,6 +1405,8 @@ function onClick(e) {
       const c = cardList[V.lb]; if (!c) return;
       if (vaUrl) { stopVoice(); return; }
       return listDir('sound/gacha/get_voice/').then(l => {
+        if (!el || cardList[V.lb] !== c) return;   // 等目錄時已經關掉或換到別張：不要播上一張的語音
+        if (l.fail) return errShow(null, { what: '語音清單', src: '素材站', title: '語音清單抓不到', hint: '語音來自外部素材站，可能暫時連不上；稍後再試。' });   // 之前目錄抓不到也說成「這張卡沒有招募語音」
         if (!l.dirs.includes(c[8])) return toast(tr('這張卡沒有招募語音'));
         playVoice(l.base + '/sound/gacha/get_voice/' + c[8] + '/' + c[8] + '.mp3');
       });

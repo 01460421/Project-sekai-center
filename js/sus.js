@@ -54,7 +54,8 @@ export function parseSus(text) {
     for (const n of st.notes) { if (!cur) { cur = { type: st.type, notes: [] }; slides.push(cur); } cur.notes.push(n); if (n.type === 2) cur = null; }
   }
   let maxTick = 0;
-  taps.forEach(n => { maxTick = Math.max(maxTick, n.tick); }); slides.forEach(s => s.notes.forEach(n => { maxTick = Math.max(maxTick, n.tick); }));
+  taps.forEach(n => { maxTick = Math.max(maxTick, n.tick); }); airs.forEach(n => { if (n.type === 1 || n.type === 3 || n.type === 4) maxTick = Math.max(maxTick, n.tick); });   // 只有方向記號的滑鍵也是音符，譜面結尾在它身上時小節要算到
+  slides.forEach(s => s.notes.forEach(n => { maxTick = Math.max(maxTick, n.tick); }));
   const measures = []; let m = 0, start = 0;
   while (start <= maxTick || measures.length < 1) { const len = barOf(m).tpm; measures.push({ m, start, len }); start += len; m++; if (m > 2000) break; }
   /* 變速時間線："小節'小節內tick:倍率"，用逗號分開；順序不一定照時間（官方檔常見），這裡排好。倍率可以是 0、負數或 10000（瞬間移動） */
@@ -72,7 +73,10 @@ export function parseSus(text) {
 }
 
 /* 譜面模型（照 pjsekai 引擎的 SUS→USC 規則）：單點與長條點重疊（同軌道同 tick）時單點只當修飾：2＝關鍵、5／6＝軌跡、3＝中繼改附著、7／8＝起終點不判定。
-   長條每半拍一個隱藏判定點（起終點之間），可見中繼、附著中繼與起終點都算 combo，隱形中繼不算；用五張官方譜面對過官方 Notes 數全部一致。 */
+   長條每半拍一個隱藏判定點（起終點之間），可見中繼、附著中繼與起終點都算 combo，隱形中繼不算。
+   引導線（9x）整條都不判定：它的可見中繼只當形狀的節點（ignore），不算 combo。
+   長條終點同時有滑鍵方向與 7／8 號單點時照樣是一顆滑鍵終點（只有一張官方譜面有，照官方 Notes 數推的）。
+   拿快取的 3,940 張官方譜面對過官方 Notes 數。 */
 export function buildChart(sc) {
   const key = n => n.lane + '-' + Math.round(n.tick);
   const prevent = new Set();
@@ -88,6 +92,13 @@ export function buildChart(sc) {
     const k = key(t); if (prevent.has(k) || seen.has(k)) continue; seen.add(k);
     singles.push({ tick: t.tick, lane: t.lane, width: t.width, critical: t.type === 2 || t.type === 6, trace: t.type === 5 || t.type === 6, flick: flick.get(k) || null, hs: t.hs || '00' });
   }
+  /* 較新的官方譜面有「只寫方向記號、底下沒有單點也沒有長條點」的滑鍵：遊戲照樣當一顆滑鍵，這裡補上（不補的話不畫、不判定、Notes 也少算）。
+     是不是關鍵從 Notes 數對不出來，只有同位置有 8 號單點才當關鍵。 */
+  for (const a of sc.airs) {
+    if (a.lane <= 1 || a.lane >= 14 || !(a.type === 1 || a.type === 3 || a.type === 4)) continue;
+    const k = key(a); if (prevent.has(k) || seen.has(k)) continue; seen.add(k);
+    singles.push({ tick: a.tick, lane: a.lane, width: a.width, critical: crit.has(k), trace: false, flick: flick.get(k), hs: a.hs || '00' });
+  }
   const slides = [], dedupe = new Map();
   for (const sl of sc.slides) {
     const start = sl.notes.find(n => n.type === 1 || n.type === 2); if (!start) continue;
@@ -96,8 +107,8 @@ export function buildChart(sc) {
     for (const n of sl.notes) {
       const k = key(n), e = ease.get(k) || 'linear', base = { tick: n.tick, lane: n.lane, width: n.width, ease: e, hs: n.hs || '00' };
       if (n.type === 1) o.conns.push(Object.assign(base, (!active || endRemove.has(k)) ? { type: 'ignore' } : { type: 'start', trace: trace.has(k), critical: critical || crit.has(k) }));
-      else if (n.type === 2) o.conns.push(Object.assign(base, (!active || endRemove.has(k)) ? { type: 'ignore' } : { type: 'end', trace: trace.has(k), critical: critical || crit.has(k), flick: flick.get(k) || null }));
-      else if (n.type === 3) { if (tickRemove.has(k)) o.conns.push({ type: 'attach', tick: n.tick, critical: critical || crit.has(k), hs: n.hs || '00' }); else o.conns.push(Object.assign(base, { type: 'tick', trace: trace.has(k), critical: critical || crit.has(k) })); }
+      else if (n.type === 2) o.conns.push(Object.assign(base, (!active || (endRemove.has(k) && !flick.has(k))) ? { type: 'ignore' } : { type: 'end', trace: trace.has(k), critical: critical || crit.has(k), flick: flick.get(k) || null }));
+      else if (n.type === 3) { if (!active) { if (!tickRemove.has(k)) o.conns.push(Object.assign(base, { type: 'ignore' })); } else if (tickRemove.has(k)) o.conns.push({ type: 'attach', tick: n.tick, critical: critical || crit.has(k), hs: n.hs || '00' }); else o.conns.push(Object.assign(base, { type: 'tick', trace: trace.has(k), critical: critical || crit.has(k) })); }
       else if (n.type === 5) { if (!tickRemove.has(k)) o.conns.push(Object.assign(base, { type: 'ignore' })); }
     }
     o.conns.sort((a, b) => a.tick - b.tick);

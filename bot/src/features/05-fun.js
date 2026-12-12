@@ -176,7 +176,8 @@ const wordchain = {
   async run(ctx) {
     const g = ctx.g(); const ch = ctx.channelId;
     if (ctx.sub === 'start') {
-      const w = (ctx.opt('word') || ctx.rng.pick(['音樂', '世界', '星星', '未來', '夢想', '奇蹟', '舞台', '天空'])).trim();
+      // 起始詞只有空白時 trim 完是空字串，之後取最後一個字會是 undefined、下一個人一接就拋錯；空的就當沒給
+      const w = String(ctx.opt('word') || '').trim() || ctx.rng.pick(['音樂', '世界', '星星', '未來', '夢想', '奇蹟', '舞台', '天空']);
       g.chains[ch] = { words: [w], by: {}, last: '' , at: Date.now() };
       return ctx.reply({ content: `🔗 接龍開始！第一個詞：**${clean(w)}**\n用 /wordchain play 接「${lastChar(w)}」開頭的詞。` });
     }

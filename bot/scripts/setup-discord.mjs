@@ -2,7 +2,7 @@
      DISCORD_TOKEN=… WORKER_URL=https://pjsk-bot.xxx.workers.dev node scripts/setup-discord.mjs
    做的事：
      1. GET /applications/@me 取得 Application ID 與 Public Key（不用手抄）
-     2. wrangler secret bulk 把 DISCORD_TOKEN / DISCORD_PUBLIC_KEY / APP_ID（＋選用的 ANTHROPIC_API_KEY、REGISTER_SECRET）寫進 Worker
+     2. wrangler secret bulk 把 DISCORD_TOKEN / DISCORD_PUBLIC_KEY / APP_ID（＋選用的 ANTHROPIC_API_KEY、REGISTER_SECRET、BOOTSTRAP_SECRET、BOT_ADMIN_SECRET）寫進 Worker
      3. PATCH /applications/@me 把 Interactions Endpoint URL 設成 Worker 網址（Discord 會當場 PING 驗證）
      4. 註冊 100 個斜線指令（GUILD_ID 有設就只註冊到該伺服器）
    加 --skip-secrets 可跳過第 2 步（例如容器版只想設定指令）。GitHub Actions 的 bot-deploy.yml 就是呼叫這支。 */
@@ -38,7 +38,9 @@ console.log(`應用程式：${app.name}（${appId}）`);
 /* 2. Worker 機密 */
 if (workerUrl && !skipSecrets) {
   const secrets = { DISCORD_TOKEN: token, DISCORD_PUBLIC_KEY: publicKey, APP_ID: appId };
-  for (const k of ['ANTHROPIC_API_KEY', 'REGISTER_SECRET', 'AI_MODEL']) if ((process.env[k] || '').trim()) secrets[k] = process.env[k].trim();
+  // BOOTSTRAP_SECRET：有設就一起上傳，Worker 的 /bootstrap 才會要求密鑰（沒上傳的話等於沒保護）
+  // BOT_ADMIN_SECRET：網站「機器人管理」的簽章密鑰；機器人端以機密保存，不放 wrangler.toml（那是明文、會進 git）
+  for (const k of ['ANTHROPIC_API_KEY', 'REGISTER_SECRET', 'BOOTSTRAP_SECRET', 'BOT_ADMIN_SECRET', 'AI_MODEL']) if ((process.env[k] || '').trim()) secrets[k] = process.env[k].trim();
   const file = path.join(root, '.secrets.tmp.json');
   fs.writeFileSync(file, JSON.stringify(secrets));
   try {

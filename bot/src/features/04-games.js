@@ -2,7 +2,7 @@
 
 import { str, int, sub, user as userOpt } from '../core/opts.js';
 import { embed, button, row, grid, modal, cid, COLORS, Style, mention, num, clean } from '../core/ui.js';
-import { award, gameResult, achievementLine } from '../core/helpers.js';
+import { award, debit, gameResult, achievementLine } from '../core/helpers.js';
 import { HANGMAN_WORDS, WORDLE_WORDS } from '../content/words.js';
 
 const done = (ctx, uid, won) => achievementLine(gameResult(ctx, won, uid));
@@ -205,6 +205,9 @@ function bjStart(ctx, bet, owner = ctx.user.id, name = ctx.user.name) {
 }
 function bjSettle(ctx, sid, s, natural = false) {
   ctx.bot.sessions.del('blackjack', sid);
+  // 押注開局時只檢查餘額、結算才扣款：同時開好幾局（或開局後把錢轉走）輸了扣到 0 為止、贏了卻照押注全額入帳，等於憑空生錢。
+  // 結算時把押注壓回當下付得起的金額，輸贏才對等。
+  s.bet = Math.min(s.bet, ctx.u(s.owner).crystals);
   while (handValue(s.dealer) < 17) s.dealer.push(s.deck.pop());
   const p = handValue(s.player), d = handValue(s.dealer);
   let result, delta;
@@ -287,8 +290,8 @@ const hilo = {
   async run(ctx) {
     const bet = ctx.opt('bet') || 10;
     if (bet > ctx.u().crystals) return ctx.reply({ content: `你只有 ${num(ctx.u().crystals)} ${ctx.currency}。`, ephemeral: true });
-    award(ctx, -bet);
-    const s = { owner: ctx.user.id, bet, pot: bet, cur: ctx.rng.int(1, 13), streak: 0 };
+    const paid = debit(ctx, bet);   // 彩池只放實際扣到的（上面已經檢查過餘額，正常情況就是 bet）
+    const s = { owner: ctx.user.id, bet: paid, pot: paid, cur: ctx.rng.int(1, 13), streak: 0 };
     const sid = ctx.bot.sessions.create('hilo', s);
     await ctx.reply(hiloMsg(sid, s));
   },

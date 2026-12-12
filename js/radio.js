@@ -12,7 +12,7 @@
    · A.__rEnd：amp.js 的 guardEnded（誤報防護）判斷「真的播完」之後才交給這裡決定要不要先串場，誤報不會插進 DJ
    · 電台佇列裡的歌都是複本，帶 _radio＝這次電台的代號；目前這首不是電台的歌（使用者改播別的清單、清空佇列）就自動結束電台 */
 
-import { show as errShow, isOnline } from '/js/errmsg.js?v=6b9dfee5d6';   // 錯誤提示：講清楚原因＋重試／回報
+import { show as errShow, isOnline } from '/js/errmsg.js?v=b1623a0061';   // 錯誤提示：講清楚原因＋重試／回報
 const HUMAN = ['ln', 'mmj', 'vbs', 'wxs', 'n25'];
 const UNIT_CH = { ln: [1, 2, 3, 4], mmj: [5, 6, 7, 8], vbs: [9, 10, 11, 12], wxs: [13, 14, 15, 16], n25: [17, 18, 19, 20], vs: [21, 22, 23, 24, 25, 26] };
 const CH_UNIT = c => c <= 4 ? 'ln' : c <= 8 ? 'mmj' : c <= 12 ? 'vbs' : c <= 16 ? 'wxs' : c <= 20 ? 'n25' : 'vs';
@@ -138,7 +138,9 @@ async function prep() {
   const c = djFor(nx), me = R.next = { id: nx.id, cid: c, url: '' }, path = voicePath(c, nx);
   for (const h of HOSTS) {
     try {
-      const r = await fetch(h + path, { referrerPolicy: 'no-referrer' });
+      // 加逾時：素材站卡住不回時這支會一直掛著，輪不到下一個鏡像，這首的串場就沒有語音
+      const r = await (A.fetchT ? A.fetchT(h + path, { referrerPolicy: 'no-referrer' }, 8000) : fetch(h + path, { referrerPolicy: 'no-referrer' }));
+      if (!R || R.next !== me) return;   // 等的時候已經換歌／換台：不必再抓
       if (!r.ok) continue;
       const b = await r.blob();
       if (R && R.next === me && b.size > 1000) me.url = URL.createObjectURL(b);

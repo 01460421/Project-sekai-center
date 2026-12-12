@@ -35,10 +35,12 @@ export function pgWlsupMembers() {
         wlsShotMsg: first ? '第一次上傳要載入卡面指紋庫，會比之後慢，請勿關閉或重複點按。' : '' });
       try {
         const img = await new Promise((res, rej) => {
-          const im = new Image();
-          im.onload = () => res(im);
-          im.onerror = () => rej(new Error('圖片讀取失敗'));
-          im.src = URL.createObjectURL(f);
+          /* 圖解完碼就把 blob 網址放掉:以前每張截圖（十幾 MB）的網址都留到關頁才釋放,
+             連傳幾十張記憶體一路往上疊。解碼後的 img 仍可畫到 canvas,不受影響。 */
+          const im = new Image(), u = URL.createObjectURL(f);
+          im.onload = () => { URL.revokeObjectURL(u); res(im); };
+          im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('圖片讀取失敗')); };
+          im.src = u;
         });
         /* 送給模型的那份一律重新轉檔。手機截圖動輒 3000px、HEIC/PNG 原檔十幾 MB,
            base64 之後會超過後端上限 —— 以前是丟一句「圖片太大，請裁掉空白再試」,
@@ -996,13 +998,19 @@ export function pgWlsupMembers() {
         onWlsShot: async e => {
           const files = Array.prototype.slice.call(e.currentTarget.files || []);
           e.currentTarget.value = '';
-          if (!files.length || this.state.wlsShotBusy) return;
-          // 一批截圖算一次操作:先開,再逐張跑;開不了(額度用完)就把後端的理由顯示出來
-          try { this._wlsOp = await this.aiOpStart('scan'); }
-          catch (err) { this.setState({ wlsShotMsg: (err && err.message) || '無法開始辨識' }); return; }
-          for (let i = 0; i < files.length; i++) {
-            await this.wlsScanOne(files[i], i + 1, files.length);
-          }
+          /* wlsShotBusy 要到 wlsScanOne 裡才設,而且兩張之間會短暫放掉:
+             等 aiOpStart 回來前、或兩張的空檔再選一次檔案,以前會同時跑兩批（多扣一次額度、進度條互搶）。
+             整批用一個旗標擋住。 */
+          if (!files.length || this.state.wlsShotBusy || this._wlsBatch) return;
+          this._wlsBatch = true;
+          try {
+            // 一批截圖算一次操作:先開,再逐張跑;開不了(額度用完)就把後端的理由顯示出來
+            try { this._wlsOp = await this.aiOpStart('scan'); }
+            catch (err) { this.setState({ wlsShotMsg: (err && err.message) || '無法開始辨識' }); return; }
+            for (let i = 0; i < files.length; i++) {
+              await this.wlsScanOne(files[i], i + 1, files.length);
+            }
+          } finally { this._wlsBatch = false; }
         },
         onWlsFilter: e => this.setState({ wlsFilter: e.currentTarget.dataset.v }),
         onWlsRetry: () => { this.setState({ wlsErr: '' }, () => this.loadWLSup()); },

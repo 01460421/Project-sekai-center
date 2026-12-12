@@ -34,7 +34,10 @@ export async function fetchRuns(env) {
   const r = await fetch(`https://api.github.com/repos/${REPO}/actions/runs?per_page=100`, { headers: h, signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw new Error('GitHub API HTTP ' + r.status);
   const j = await r.json();
-  return Array.isArray(j.workflow_runs) ? j.workflow_runs : [];
+  /* 形狀不對要當成「拿不到」拋出去（沿用上次結果）：以前回空陣列，每個排程工作都會變成
+     「找不到成功紀錄」，一次誤發一整排「太久沒成功」。 */
+  if (!j || !Array.isArray(j.workflow_runs)) throw new Error('GitHub API 回應格式不對');
+  return j.workflow_runs;
 }
 
 /* 把 runs 整理成每個 workflow 一列。純函式，測試直接餵假資料。 */
@@ -116,11 +119,15 @@ export async function checkPipeline(env, opts) {
   let sent = 0;
   for (const a of alerts) {
     if (await stateGet(db, 'alert:' + a.key)) continue;   // 已通知過
-    await stateSet(db, 'alert:' + a.key, '1');
+    /* 先寄再記「已通知」，每位管理員各自 try：以前先記再寄，addEvent 一拋錯這則就永遠不會再發，
+       而且整個檢查中斷、summary 沒更新，下一分鐘又重打一次 GitHub。 */
+    let okN = 0;
     for (const u of admins) {
-      await addEvent(db, { watch_id: 'pipeline', user_id: u.id, title: a.title, body: a.body });
-      sent++;
+      try { await addEvent(db, { watch_id: 'pipeline', user_id: u.id, title: a.title, body: a.body }); okN++; }
+      catch (e) { console.error('pipeline alert', e && e.message); }
     }
+    sent += okN;
+    if (okN || !admins.length) await stateSet(db, 'alert:' + a.key, '1');
   }
   const states = {}; items.forEach(it => { states[it.file] = it.state; });
   await stateSet(db, 'pipeline:states', JSON.stringify(states));

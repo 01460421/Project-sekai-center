@@ -54,16 +54,23 @@ function getFbx(urls, onBytes) {
   const p = (async () => {
     let last = '';
     for (const u of urls) {
-      let r;
-      try { r = await fetch(u); } catch (e) { last = '連不上素材站'; continue; }
-      if (!r.ok) { last = 'HTTP ' + r.status; continue; }
-      let text;
-      if (r.body && r.body.getReader && onBytes) {
-        const rd = r.body.getReader(), parts = []; let n = 0;
-        for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; onBytes(n); }
-        const all = new Uint8Array(n); let o = 0; for (const x of parts) { all.set(x, o); o += x.length; }
-        text = new TextDecoder().decode(all);
-      } else text = await r.text();
+      /* 以前沒有逾時：素材站連線卡住時畫面一直停在「下載模型…」；下載到一半斷線則整個 reject、連備用網址都不試。
+         模型檔有好幾 MB，不能限總時間 → 改成「20 秒沒有任何進度」才放棄（每收到一段就重新計時），斷線照樣試下一個網址 */
+      const ac = new AbortController(); let tm = 0;
+      const arm = () => { clearTimeout(tm); tm = setTimeout(() => ac.abort(), 20000); };
+      let r, text;
+      try {
+        arm();
+        r = await fetch(u, { signal: ac.signal });
+        if (!r.ok) { last = 'HTTP ' + r.status; continue; }
+        if (r.body && r.body.getReader && onBytes) {
+          const rd = r.body.getReader(), parts = []; let n = 0;
+          for (;;) { const { done, value } = await rd.read(); if (done) break; arm(); parts.push(value); n += value.length; onBytes(n); }
+          const all = new Uint8Array(n); let o = 0; for (const x of parts) { all.set(x, o); o += x.length; }
+          text = new TextDecoder().decode(all);
+        } else text = await r.text();
+      } catch (e) { last = '連不上素材站'; continue; }
+      finally { clearTimeout(tm); }
       if (!/FBXVersion/.test(text.slice(0, 2000))) { last = '不是模型檔'; continue; }
       return { dir: u.slice(0, u.lastIndexOf('/') + 1), text: fixFbx(text) };
     }
@@ -85,7 +92,10 @@ async function findTex(url) {
     const alt = d => d.replace('/characterv2/', '/character/');
     const src = d => d.replace(/fbx\/$/, 'sourceimages/');
     const cands = [dir + name, alt(dir) + name, src(dir) + name.toLowerCase(), alt(src(dir)) + name.toLowerCase()];
-    for (const u of [...new Set(cands)]) { try { const r = await fetch(u, { method: 'HEAD' }); if (r.ok) return u; } catch (e) {} }
+    /* HEAD 也要逾時（卡住時整個模型停在「組合模型…」）；連線失敗的不記：以前斷線那一次的「找不到」會留到重新整理為止，網路回來貼圖還是空的 */
+    let bad = false;
+    for (const u of [...new Set(cands)]) { try { const r = await fetch(u, { method: 'HEAD', signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined }); if (r.ok) return u; } catch (e) { bad = true; } }
+    if (bad) texFound.delete(url);
     return url;
   })();
   texFound.set(url, p);
@@ -200,7 +210,14 @@ export async function createViewer(host, onStatus) {
   const texLoader = new T.TextureLoader(); texLoader.setCrossOrigin('anonymous');
   const loadTex = async urls => { for (const u of urls) { try { return await texLoader.loadAsync(u); } catch (e) {} } return null; };
 
+  /* 回傳 false＝這次沒載成（c3Apply 靠它讓同一套組合可以再試一次）。組合途中任何一步丟例外（貼圖、骨架、解析）以前沒人接，
+     狀態就一直停在「組合模型…」：包一層，還是最新那一次才報錯 */
   async function show(spec) {
+    const my = seq + 1;
+    try { return await show0(spec); }
+    catch (e) { if (my === seq) onStatus && onStatus({ busy: false, err: true, text: '模型解析失敗：' + ((e && e.message) || e) }); return false; }
+  }
+  async function show0(spec) {
     const my = ++seq;
     const parts = [['body', URLS.body(spec.body, spec.bt)], ['face', URLS.face(spec.face)]].concat((spec.accs || []).map((a, i) => ['acc' + i, URLS.acc(a.path)]));
     const got = {}; let total = 0; const per = {};
@@ -211,7 +228,7 @@ export async function createViewer(host, onStatus) {
     if (!got.body || !got.face) {
       const why = res.map(r => r.status === 'rejected' ? r.reason && r.reason.message : '').filter(Boolean)[0] || '';
       onStatus && onStatus({ busy: false, err: true, text: (got.body ? '頭部' : '服裝') + '模型載不到（' + why + '）。素材站可能還沒有這件，換一件試試。' });
-      return;
+      return false;
     }
     onStatus && onStatus({ busy: true, text: '組合模型…' });
     await new Promise(r => setTimeout(r, 16));
@@ -224,7 +241,7 @@ export async function createViewer(host, onStatus) {
     const parse = g => new Loader(mgr).parse(new TextEncoder().encode(g.text).buffer, g.dir);
     const group = new T.Group();
     let body, face;
-    try { body = parse(got.body); face = parse(got.face); } catch (e) { onStatus && onStatus({ busy: false, err: true, text: '模型解析失敗：' + e.message }); return; }
+    try { body = parse(got.body); face = parse(got.face); } catch (e) { onStatus && onStatus({ busy: false, err: true, text: '模型解析失敗：' + e.message }); return false; }
     group.add(body); group.add(face); group.updateMatrixWorld(true);
     // 頭接到身體：讓頭的 Neck 骨骼跟身體的 Neck 重合
     const bn = skelBone(body, 'Neck'), fn = skelBone(face, 'Neck');
@@ -259,6 +276,7 @@ export async function createViewer(host, onStatus) {
     // 貼圖是非同步載入的：載完再畫一次
     setTimeout(() => { need = true; }, 400); setTimeout(() => { need = true; }, 1500);
     onStatus && onStatus({ busy: false, text: '' });
+    return true;
   }
 
   return {
@@ -400,7 +418,8 @@ export function c3Members() {
       const v = this._c3V, spec = this.c3Spec(this.state);
       if (!v || !spec) return;
       const k = JSON.stringify(spec); if (k === this._c3Last) return; this._c3Last = k;
-      v.show(spec);
+      // 載失敗（斷線、逾時）後 _c3Last 還記著這一套，再點同一件被當成「沒變」直接跳過，只能先換別件再換回來：失敗就清掉，再點一次會重試
+      v.show(spec).then(ok => { if (ok === false && this._c3Last === k) this._c3Last = ''; });
     },
     /* 存成圖片：檔名「角色-服裝-日期-倍率.png」，倍率與底色照「存成圖片」旁的兩個選單 */
     c3Shot(sheet) {

@@ -140,19 +140,21 @@ export function createParts(o) {
       setTimeout(() => URL.revokeObjectURL(u), 4000);
     } catch (e) {}
   };
+  /* fetch 的逾時：以前連線卡住時 busy 一直是 true，「AI 標分部」按鈕到換歌前都不能再按 */
+  const tmo = ms => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : {});
   const url = peek => o.api + '/lyrics/parts?abn=' + encodeURIComponent(cx.abn) + '&who=' + cx.chars.join(',') + (peek ? '&peek=1' : '');
   const useAi = d => { if (d && Array.isArray(d.parts) && d.parts.length) { ai = mapAi(d.parts, cx.lines); return true; } return false; };
   /* 打開歌：只查快取（peek），沒有就顯示「AI 標分部」按鈕，不會自己叫 AI */
   const peek = async () => {
     if (!o.api || !cx.abn) return;
     const my = tok;
-    try { const r = await fetch(url(true)); const d = r.ok ? await r.json() : null; if (my !== tok || disposed) return; if (useAi(d)) changed(); } catch (e) {}
+    try { const r = await fetch(url(true), tmo(15000)); const d = r.ok ? await r.json() : null; if (my !== tok || disposed) return; if (useAi(d)) changed(); } catch (e) {}
   };
   const askAi = async () => {
     if (busy || !cx.abn) return;
     const my = tok; busy = true; note = tr('AI 正在聽歌標分部…（第一次約 30～90 秒，之後大家共用）'); render();
     let d = {}, r = null;
-    try { r = await fetch(url(false)); d = await r.json().catch(() => ({})); } catch (e) { r = null; }
+    try { r = await fetch(url(false), tmo(210000)); d = (await r.json().catch(() => null)) || {}; } catch (e) { r = null; }
     if (my !== tok || disposed) return;
     busy = false;
     if (r && r.ok && useAi(d)) note = '';

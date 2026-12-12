@@ -110,6 +110,9 @@ ok(REC.total === 2 && REC.got === 1 && REC.cats[0].tag === 'idol' && REC.cats[0]
 const W = hzMysWeather(mys, T0);
 ok(W.length === 2 && W[0].from === Date.UTC(2026, 8, 24, 21, 0) && W[1].from === Date.UTC(2026, 8, 25, 9, 0) && W[0].id === 3, '天氣：從上一次 5:00 起每 12 小時一段');
 ok(hzMysWeather(mys, Date.UTC(2026, 8, 25, 10, 0))[0].from === Date.UTC(2026, 8, 24, 21, 0), '17:00 之後也從當天 5:00 那段算起');
+// 日服是 UTC+9：同一個時刻的重置點比台服早一小時（原本寫死 +8，日服資料晚一小時才算過期）
+ok(hzMysLastReset(Date.UTC(2026, 8, 24, 20, 30), 9) === Date.UTC(2026, 8, 24, 20, 0) && hzMysLastReset(Date.UTC(2026, 8, 24, 20, 30)) === Date.UTC(2026, 8, 24, 9, 0), '上一次重置：日服用 UTC+9，不給時區照舊是台服');
+ok(hzMysWeather(mys, Date.UTC(2026, 8, 25, 10, 0), 9)[0].from === Date.UTC(2026, 8, 24, 20, 0), '天氣：日服從日本時間 5:00 起算');
 
 /* app.js 的 hkExpandCompact / hkNormalize（從原始碼抽出來測，不載整個 App） */
 const src = fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
