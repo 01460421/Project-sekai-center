@@ -104,14 +104,16 @@ CAIBOT_API_BASE = "https://bot.project-sekai-center.com"
 # 機器人管理（/api/botadmin/*，src/botadmin.js）：
 # - BOT_API_BASE：SEKAI 機器人 Worker 的網址（例 https://pjsk-bot.<帳號>.workers.dev）。空字串＝沒設；
 #   下面的 SEKAI_BOT service binding 有開就優先走 binding，這個可以留空。兩者都沒有 → 回 503 bot_not_configured。
-# - 簽章密鑰 BOT_ADMIN_SECRET（≥ 32 字，跟機器人 Worker 同一串）是機密：只能 `wrangler secret put BOT_ADMIN_SECRET`，
-#   不要寫在這裡，也不要放進後台「金鑰」（那會存在 D1）。
+# - 簽章密鑰 BOT_ADMIN_SECRET（≥ 32 字，跟機器人 Worker 同一串）是機密：用 `wrangler secret put BOT_ADMIN_SECRET`
+#   或後台「金鑰」區（AES-GCM 加密存 D1）設定，不要寫在這裡（這個檔案是明文、會進 git）。
 # - BOT_OWNER_UIDS：選填，逗號分隔的站上使用者 id；有設時只有名單內的站台管理員算「機器人擁有者」。
 # - CAIBOT_OWNER："1" 才會對菜根送 own:1（擁有者 API 與 as= 代管）。菜根照 docs/caigen-admin-contract.md 更新、
-#   設好 CAIBOT_OWNER_UIDS 並通過驗收之前保持 "0"（送出的 ident 跟以前逐位元組相同）。
+#   設好 CAIBOT_OWNER_UIDS 並通過驗收之前保持關閉：空字串或 "0" 都算關（送出的 ident 跟以前逐位元組相同）。
+# - 這三個（BOT_ADMIN_SECRET、BOT_API_BASE、CAIBOT_OWNER）也可以上線後在網站後台「金鑰」區填（worker/src/secrets.js），
+#   這裡留空字串才會用後台的值；這裡填了值就以這裡為準。
 BOT_API_BASE = ""
 BOT_OWNER_UIDS = ""
-CAIBOT_OWNER = "0"
+CAIBOT_OWNER = ""
 
 # 申請自動審核。
 # AI_REVIEW_MODEL 跟站內助手分開:這裡只是判斷一句話是不是廣告或亂填,

@@ -12,6 +12,7 @@ name: bot-deploy
 #   DISCORD_TOKEN                                  Discord 開發者後台 → Bot → Reset Token；沒設就只部署、不接 Discord
 #   ANTHROPIC_API_KEY（選用）                      占卜／測驗的 AI 解讀
 #   REGISTER_SECRET（選用）                        想用 curl 打 /register 才需要
+#   BOT_ADMIN_SECRET（選用）                       網站「機器人管理」的簽章密鑰；網站後台「金鑰」區要貼同一串。沒設＝網頁管理關閉
 # 可選的 variable：WORKER_URL（自訂網域時填，例如 https://discord.project-sekai-center.com；不填就用 wrangler 印出的 workers.dev 網址）
 on:
   workflow_dispatch:
@@ -45,6 +46,7 @@ jobs:
       DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       REGISTER_SECRET: ${{ secrets.REGISTER_SECRET }}
+      BOT_ADMIN_SECRET: ${{ secrets.BOT_ADMIN_SECRET }}
       WORKER_URL: ${{ vars.WORKER_URL }}
     steps:
       - uses: actions/checkout@v4

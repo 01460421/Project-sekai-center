@@ -3,7 +3,9 @@
    - Cloudflare 上用 wrangler secret 設的同名金鑰永遠優先；後台存的只在 Cloudflare 沒設時補上。
    - 每個 Worker 執行個體最多每 60 秒讀一次 D1，改完一分鐘內全站生效。
    - 後台只看得到「有沒有設、來源、末四碼、更新時間」，原文不會再回傳給任何人。 */
-export const SECRET_NAMES = ['GEMINI_API_KEY', 'YOUTUBE_API_KEY', 'SUPPORT_BOT_TOKEN', 'ERROR_WEEKLY_TOKEN', 'GMAIL_CLIENT_ID', 'GMAIL_CLIENT_SECRET', 'GMAIL_REFRESH_TOKEN', 'GMAIL_SENDER'];   // SUPPORT_BOT_TOKEN：每日客服排程讀留言用（supportbot.js）；ERROR_WEEKLY_TOKEN：錯誤週報 workflow 用（teleweekly.js）
+/* BOT_ADMIN_SECRET／BOT_API_BASE／CAIBOT_OWNER：機器人管理台（botadmin.js）的設定，上線後由站長在後台填，不必進 Cloudflare。
+   密鑰一樣加密存 D1；Cloudflare 有設同名值時一律以 Cloudflare 為準（緊急關閉時刪掉後台這筆或改 Cloudflare 都可以）。 */
+export const SECRET_NAMES = ['GEMINI_API_KEY', 'YOUTUBE_API_KEY', 'SUPPORT_BOT_TOKEN', 'ERROR_WEEKLY_TOKEN', 'GMAIL_CLIENT_ID', 'GMAIL_CLIENT_SECRET', 'GMAIL_REFRESH_TOKEN', 'GMAIL_SENDER', 'BOT_ADMIN_SECRET', 'BOT_API_BASE', 'CAIBOT_OWNER'];   // SUPPORT_BOT_TOKEN：每日客服排程讀留言用（supportbot.js）；ERROR_WEEKLY_TOKEN：錯誤週報 workflow 用（teleweekly.js）
 const TTL = 60_000;
 let _cache = { at: 0, vals: {} }, _schema = null;
 const _inj = new WeakMap();   // env → 這個 env 上哪些金鑰是後台補進去的（區分 Cloudflare 原本就有的）

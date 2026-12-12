@@ -239,7 +239,7 @@ export function pgAdminMembers() {
             /* AI 金鑰（worker/src/secrets.js）：後台貼上就加密存 D1，Cloudflare 沒設的才會用到；這裡只看得到狀態與末四碼 */
             secRows: (s.admSecrets || []).map(x => ({
               name: x.name,
-              label: x.name === 'GEMINI_API_KEY' ? 'Gemini（AI 聽歌辨識歌詞、站內助手的 Gemini 路）' : x.name === 'YOUTUBE_API_KEY' ? 'YouTube Data API v3（搜完整版伴奏，讓完整版也能去人聲）' : x.name === 'SUPPORT_BOT_TOKEN' ? '每日客服排程金鑰（自己產生一串 32 字以上的亂碼，同一串也要存到 Claude 的排程環境）' : x.name,
+              label: x.name === 'GEMINI_API_KEY' ? 'Gemini（AI 聽歌辨識歌詞、站內助手的 Gemini 路）' : x.name === 'YOUTUBE_API_KEY' ? 'YouTube Data API v3（搜完整版伴奏，讓完整版也能去人聲）' : x.name === 'SUPPORT_BOT_TOKEN' ? '每日客服排程金鑰（自己產生一串 32 字以上的亂碼，同一串也要存到 Claude 的排程環境）' : x.name === 'BOT_ADMIN_SECRET' ? '機器人管理的簽章密鑰（32 字以上的亂碼；SEKAI 機器人那邊要設同一串）' : x.name === 'BOT_API_BASE' ? '機器人管理：SEKAI 機器人 Worker 的網址（https://… 開頭）' : x.name === 'CAIBOT_OWNER' ? '機器人管理：菜根站長功能（菜根更新並驗收後填 1；空白或 0＝關閉）' : x.name,
               status: !x.set ? '尚未設定' : x.source === 'cloudflare' ? '已設定（Cloudflare）' + (x.overridden ? '，後台存的這把不會用到' : '') : '已設定（後台，末四碼 ' + (x.last4 || '????') + '，' + (x.updated_at ? new Date(x.updated_at).toLocaleString('zh-TW', { hour12: false }) : '') + '）',
               fg: x.set ? 'var(--good,#1f9d63)' : 'var(--bad,#d0435a)',
               canDel: x.source === 'admin' || !!x.last4,

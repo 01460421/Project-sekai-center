@@ -326,14 +326,14 @@ OAuth（Google／Discord）發起時種 `oauth_n` cookie（只在 Worker 網域�
 
 | 名稱 | 種類 | 說明 |
 |---|---|---|
-| `BOT_ADMIN_SECRET` | 機密（`npx wrangler secret put BOT_ADMIN_SECRET`），至少 32 字元，建議 `openssl rand -hex 32` | 簽 `/admin/<op>` 請求；機器人 Worker（`pjsk-bot`）要設同一個值。**只放 Cloudflare 機密，不要加進後台「金鑰」頁（`SECRET_NAMES`）**——那裡的值存在 D1。沒設＝`sekai` 回 503 `bot_not_configured` |
-| `BOT_API_BASE` | var | 機器人 Worker 的網址（例如 `https://pjsk-bot.<帳號>.workers.dev`），沒有 service binding 時用 |
+| `BOT_ADMIN_SECRET` | 機密，至少 32 字元，建議 `openssl rand -hex 32`。**上線後在網站後台「金鑰」區貼上即可**（AES-GCM 加密存 D1），或 `npx wrangler secret put BOT_ADMIN_SECRET`（Cloudflare 的值優先） | 簽 `/admin/<op>` 請求；機器人 Worker（`pjsk-bot`）要設同一個值（GitHub repo secret `BOT_ADMIN_SECRET`，`bot-deploy` 會自動寫進機器人 Worker）。沒設＝`sekai` 回 503 `bot_not_configured` |
+| `BOT_API_BASE` | var（留空字串）或後台「金鑰」區 | 機器人 Worker 的網址（例如 `https://pjsk-bot.<帳號>.workers.dev`），沒有 service binding 時用 |
 | `SEKAI_BOT` | service binding（`[[services]] binding="SEKAI_BOT" service="pjsk-bot"`，預設註解掉） | 兩個 Worker 在同一個 Cloudflare 帳號時優先用它，不走公開網路 |
 | `BOT_OWNER_UIDS` | var，選填 | 站上使用者 id，逗號或空白分隔。沒設＝所有「已核准」的站台管理員（`is_admin=1`）都算機器人擁有者；任何管理員都能把別人設成管理員，所以設定好之後建議把名單釘住 |
-| `CAIBOT_OWNER` | var，預設 `"0"` | 菜根機器人更新、`CAIBOT_OWNER_UIDS` 也設好之後才改成 `"1"`；在那之前送給菜根的身分與現在逐位元組相同 |
+| `CAIBOT_OWNER` | var（預設空字串＝關）或後台「金鑰」區 | 菜根機器人更新、`CAIBOT_OWNER_UIDS` 也設好之後才改成 `"1"`；在那之前送給菜根的身分與現在逐位元組相同 |
 
    機器人 Worker 那邊的設定（`BOT_ADMIN_SECRET`、`ADMIN_GUILD_DESTRUCTIVE`、`BOT_OWNER_UIDS`）見 `bot/README.md`。
-   緊急關閉：刪掉機器人 Worker 的 `BOT_ADMIN_SECRET`（`/admin/*` 回 503），並把 `CAIBOT_OWNER` 設回 `"0"`。
+   緊急關閉：刪掉機器人 Worker 的 `BOT_ADMIN_SECRET`（`/admin/*` 回 503），並把 `CAIBOT_OWNER` 清空或設回 `"0"`（後台或 Cloudflare 都可以）。
 3. 簽章（站台 → 機器人 Worker，`POST /admin/<op>`；格式只在 `botadm-core.js` 的 `adminSignString()` 組）：
    ```
    Authorization: SekaiAdmin ts=<unix 毫秒>,nonce=<32 hex>,sig=<64 hex>

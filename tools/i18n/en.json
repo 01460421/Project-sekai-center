@@ -20576,5 +20576,8 @@
 "玩家資料": "Player data",
 "封鎖": "Block",
 "確認：": "Confirm: ",
-"會清除：": "Will clear: "
+"會清除：": "Will clear: ",
+"機器人管理的簽章密鑰（32 字以上的亂碼；SEKAI 機器人那邊要設同一串）": "Bot admin signing secret (a random string of 32+ characters; set the same value on the SEKAI bot)",
+"機器人管理：SEKAI 機器人 Worker 的網址（https://… 開頭）": "Bot admin: URL of the SEKAI bot Worker (starts with https://…)",
+"機器人管理：菜根站長功能（菜根更新並驗收後填 1；空白或 0＝關閉）": "Bot admin: owner features for the Caigen bot (enter 1 after Caigen is updated and accepted; blank or 0 = off)"
 }
