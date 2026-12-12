@@ -5895,7 +5895,7 @@ class Component extends DCLogic {
         const um = {}, vV = {}, vS = {}, vAny = {};   // 音源版本：虛擬歌手 ver／世界 ver／任一
         vlist.forEach(v => {
           (um[v.musicId] = um[v.musicId] || new Set());
-          (v.characters || []).forEach(c => { if (c.characterId) um[v.musicId].add(cu(c.characterId)); });
+          (v.characters || []).forEach(c => { if (c.characterId && (c.characterType || 'game_character') === 'game_character') um[v.musicId].add(cu(c.characterId)); });   // 原唱者（outside_character）的編號不是角色編號
           const abn = v.assetbundleName; if (!abn) return;
           if (!vAny[v.musicId]) vAny[v.musicId] = abn;
           const t = v.musicVocalType;
