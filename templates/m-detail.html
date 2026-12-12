@@ -1,7 +1,7 @@
 <!-- 排名詳情（點排名列）：從殼層 app.html 搬出來（首屏用不到），打開時才畫；js/gx.js 開站閒下來後先抓好。
      值與處理函式照舊在 js/app.js 的 renderVals。 -->
 <div onClick="{{ onDetailClose }}" style="position:fixed;inset:0;z-index:74;background:rgba(10,14,28,.45);backdrop-filter:blur(6px);animation:fadeIn .3s ease"></div>
-<div style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:75;width:min(560px,calc(100vw - 24px));max-height:82vh;overflow-y:auto;padding:20px;border:1px solid var(--border);border-radius:var(--r-lg);background:color-mix(in oklab,var(--card) 96%,transparent);backdrop-filter:blur(24px);box-shadow:var(--sh-lg);animation:popCenter .3s cubic-bezier(.34,1.4,.44,1)">
+<div class="modal rkd-modal" role="dialog" aria-modal="true" aria-label="排名詳情" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:75;width:min(560px,calc(100vw - 24px));max-height:82vh;overflow-y:auto;padding:20px;border:1px solid var(--border);border-radius:var(--r-lg);background:color-mix(in oklab,var(--card) 96%,transparent);backdrop-filter:blur(24px);box-shadow:var(--sh-lg);animation:popCenter .3s cubic-bezier(.34,1.4,.44,1)">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px">
     <span style="font-size:16px;font-weight:800;color:var(--ink)">{{ detailData.title }}</span>
     <button type="button" onClick="{{ onDetailClose }}" style="width:30px;height:30px;flex:none;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font-size:14px;cursor:pointer">✕</button>
@@ -12,6 +12,76 @@
     <span>1 小時均速 <b class="u-cf6">{{ detailData.speed1h }}</b></span>
     <span>最後 <b class="u-c11">{{ detailData.lastPlayed }}</b></span>
   </div>
+  <!-- 玩家 ID／隊伍理論 pt／效率／效益（js/rkdetail.js 點開才載） -->
+  <sc-if value="{{ detailData.rkdLoading }}"><div style="font-size:12px;color:var(--text-3);margin-bottom:12px">載入玩家詳情…</div></sc-if>
+  <sc-if value="{{ detailData.rkdOn }}">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:9px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2)">
+      <span style="font-size:12px;color:var(--text-3);font-weight:700">玩家 ID</span>
+      <span style="font-family:var(--font-num);font-size:13px;font-weight:800;color:var(--ink);user-select:all;overflow-wrap:anywhere;min-width:0">{{ detailData.rkdId }}</span>
+      <sc-if value="{{ detailData.rkdHasId }}"><button type="button" class="set-btn" style="margin:0;padding:5px 11px;font-size:12px" onClick="{{ onCopyText }}" data-copy="{{ detailData.rkdIdCopy }}">複製</button></sc-if>
+      <span class="u-f1"></span>
+      <sc-if value="{{ detailData.rkdCanProf }}">
+        <button type="button" class="set-btn" style="margin:0;padding:5px 11px;font-size:12px" onClick="{{ onRkdProfile }}" data-uid="{{ detailData.rkdIdCopy }}">帳號分析 →</button>
+        <button type="button" class="set-btn" style="margin:0;padding:5px 11px;font-size:12px" onClick="{{ onRkdLookup }}" data-uid="{{ detailData.rkdIdCopy }}">玩家查詢 →</button>
+      </sc-if>
+      <sc-if value="{{ detailData.rkdIdNote }}"><div style="flex-basis:100%;font-size:11px;color:var(--text-3)">{{ detailData.rkdIdNote }}</div></sc-if>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin-bottom:14px">
+      <!-- 效率 -->
+      <div style="border:1px solid var(--border);border-radius:var(--r-md);padding:10px 12px">
+        <div style="font-size:12px;font-weight:800;color:var(--ink);margin-bottom:6px">效率（實際時速）</div>
+        <div style="display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--text-2);padding:2px 0"><span>近 1 小時</span><b class="u-cf6">{{ detailData.rkdSp1 }}</b></div>
+        <div style="display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--text-2);padding:2px 0"><span>近 24 小時</span><b class="u-cf6">{{ detailData.rkdSp24 }}</b></div>
+        <div style="display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--text-2);padding:2px 0"><span>開跑至今平均</span><b class="u-cf6">{{ detailData.rkdSpAll }}</b></div>
+        <div style="font-size:11px;color:var(--text-3);margin-top:3px">{{ detailData.rkdSpAllNote }}</div>
+      </div>
+      <!-- 效益 -->
+      <div style="border:1px solid var(--border);border-radius:var(--r-md);padding:10px 12px">
+        <div style="font-size:12px;font-weight:800;color:var(--ink);margin-bottom:6px">效益（每場實得）</div>
+        <div style="display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--text-2);padding:2px 0"><span>每場實得</span><b class="u-cf6">{{ detailData.rkdAct }}</b></div>
+        <sc-if value="{{ detailData.rkdHasEff }}">
+          <div style="display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--text-2);padding:2px 0"><span>推估火數</span><b class="u-cf6">{{ detailData.rkdFireEst }}</b></div>
+          <div style="display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--text-2);padding:2px 0"><span>該火數理論值</span><b class="u-cf6">{{ detailData.rkdTh }}</b></div>
+          <div style="display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--text-2);padding:2px 0"><span>實際／理論</span><b style="font-family:var(--font-num);color:{{ detailData.rkdPctC }}">{{ detailData.rkdPct }}</b></div>
+        </sc-if>
+        <div style="font-size:11px;color:var(--text-3);margin-top:3px">{{ detailData.rkdActSrc }}</div>
+      </div>
+    </div>
+
+    <!-- 該隊伍理論 pt -->
+    <div style="margin-bottom:14px;padding:11px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:color-mix(in oklab,var(--accent) 6%,transparent)">
+      <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+        <span style="font-size:13px;font-weight:800;color:var(--ink)">該隊伍理論 pt（每場，估計）</span>
+        <sc-if value="{{ detailData.rkdHas }}"><span style="font-size:12px;color:var(--text-2)">0 火 <b style="font-family:var(--font-num);font-size:15px;color:var(--accent-deep)">{{ detailData.rkdEp0 }}</b></span></sc-if>
+      </div>
+      <sc-if value="{{ detailData.rkdBusy }}"><div style="font-size:12px;color:var(--text-3)">讀取玩家公開隊伍並計算中…</div></sc-if>
+      <sc-if value="{{ detailData.rkdErr }}"><div style="font-size:12px;color:var(--text-2);line-height:1.6"><b>無法取得隊伍資料</b>：{{ detailData.rkdErr }}</div></sc-if>
+      <sc-if value="{{ detailData.rkdHas }}">
+        <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-bottom:8px">
+          <sc-for list="{{ detailData.rkdFires }}" as="f" hint-placeholder-count="6">
+            <div style="border:1px solid var(--border);border-radius:var(--r-sm);background:var(--card);padding:5px 4px;text-align:center">
+              <div style="font-size:11px;color:var(--text-3)">{{ f.f }}</div>
+              <div style="font-family:var(--font-num);font-size:12px;font-weight:800;color:var(--ink)">{{ f.v }}</div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--text-2);margin-bottom:6px">
+          <span>綜合力 <b class="u-cf6">{{ detailData.rkdPower }}</b></span>
+          <span>活動加成 <b class="u-cf6">{{ detailData.rkdBonus }}</b></span>
+          <span>技能實效 <b class="u-cf6">{{ detailData.rkdSkill }}</b></span>
+          <span>推算分數 <b class="u-cf6">{{ detailData.rkdScore }}</b></span>
+        </div>
+        <sc-if value="{{ detailData.rkdHasEff }}"><div style="font-size:12px;color:var(--text-2);margin-bottom:6px">理論時速（推估火數）<b class="u-cf6">{{ detailData.rkdThH }}</b> <span style="color:var(--accent-deep);font-weight:700">{{ detailData.rkdThHPct }}</span><div style="font-size:11px;color:var(--text-3)">{{ detailData.rkdThHNote }}</div></div></sc-if>
+        <div style="font-size:11px;color:var(--text-3);line-height:1.6">{{ detailData.rkdAssume }}</div>
+        <div style="font-size:11px;color:var(--text-3);line-height:1.6">{{ detailData.rkdDeckNote }}</div>
+        <sc-if value="{{ detailData.rkdWlNote }}"><div style="font-size:11px;color:var(--text-3);line-height:1.6">{{ detailData.rkdWlNote }}</div></sc-if>
+        <sc-if value="{{ detailData.rkdMissNote }}"><div style="font-size:11px;color:var(--text-3);line-height:1.6">{{ detailData.rkdMissNote }}</div></sc-if>
+        <div style="font-size:11px;color:var(--text-3);line-height:1.6">推估火數＝每場實得 ÷ 0 火理論值，取最接近的體力倍率；換歌、隊友綜合力不同、或公開隊伍不是跑活動的那隊時會偏。</div>
+      </sc-if>
+    </div>
+  </sc-if>
+
   <sc-if value="{{ detailData.hasUid }}">
     <button type="button" onClick="{{ onRankDeck }}" data-uid="{{ detailData.uid }}" style="width:100%;margin-bottom:14px;padding:11px;border:none;border-radius:var(--r-md);background:var(--cta);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(37,125,220,.26)">查看這位玩家的編組與加成 →</button>
   </sc-if>

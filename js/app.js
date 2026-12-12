@@ -5410,6 +5410,12 @@ class Component extends DCLogic {
     document.body.appendChild(a); a.click();
     setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 5000);
   }
+  /* 排名詳情的隊伍理論 pt／效率／效益（js/rkdetail.js）：第一次點開詳情才載模組，載完算這位玩家的隊伍 */
+  _rkdKick(uid) {
+    if (!this._rkdMod) this._rkdMod = import('./js/rkdetail.js?v=22bbd852d0').then(m => { Object.assign(this, m.rkdMembers.call(this)); this.setState(s => ({ rkdV: (s.rkdV || 0) + 1 })); return true; })
+      .catch(() => { this._rkdMod = null; return false; });
+    this._rkdMod.then(ok => { if (ok && uid && this.rkdLoad) this.rkdLoad(uid); });
+  }
   async loadGames(uid) {
     if (!uid) return;
     /* 同一人：一分鐘內（或還在抓）不重抓；超過一分鐘再點就在背景重抓——以前同一人整個工作階段只抓一次，
@@ -9893,11 +9899,11 @@ class Component extends DCLogic {
       hasSub: s.mobile || tab === 'border',
       rankColor: r.rank === 1 ? this.txt('#eab308') : r.rank === 2 ? this.txt('#94a3b8') : r.rank === 3 ? this.txt('#e28743') : 'var(--ink)',
       rowBg: s.pid && this.sameUid(r.uid, s.pid) ? 'color-mix(in oklab,var(--accent) 10%,transparent)' : 'transparent',
-      canDetail: tab !== 'border' && !!(r.stats && (r.stats.h1 || r.stats.h3 || r.stats.h24)),
-      // 點不開詳情的列（分段榜線、沒有統計）不要長得像按鈕
-      role: (tab !== 'border' && !!(r.stats && (r.stats.h1 || r.stats.h3 || r.stats.h24))) ? 'button' : null,
-      tabi: (tab !== 'border' && !!(r.stats && (r.stats.h1 || r.stats.h3 || r.stats.h24))) ? '0' : null,
-      cur: (tab !== 'border' && !!(r.stats && (r.stats.h1 || r.stats.h3 || r.stats.h24))) ? 'pointer' : 'default'
+      canDetail: tab !== 'border' && !!((r.stats && (r.stats.h1 || r.stats.h3 || r.stats.h24)) || r.uid),
+      // 點不開詳情的列（分段榜線、沒有統計也沒有玩家 ID）不要長得像按鈕
+      role: (tab !== 'border' && !!((r.stats && (r.stats.h1 || r.stats.h3 || r.stats.h24)) || r.uid)) ? 'button' : null,
+      tabi: (tab !== 'border' && !!((r.stats && (r.stats.h1 || r.stats.h3 || r.stats.h24)) || r.uid)) ? '0' : null,
+      cur: (tab !== 'border' && !!((r.stats && (r.stats.h1 || r.stats.h3 || r.stats.h24)) || r.uid)) ? 'pointer' : 'default'
       };
     };
     const rankRows = rankList.slice(0, 100).map((r, idx) => mkRankRow(r, idx, s.rankTab));
@@ -9924,6 +9930,7 @@ class Component extends DCLogic {
       lastScore: dt.lastScore != null ? this.n(dt.lastScore) : '—',
       lastPlayed: dt.lastPlayed ? this.ago(dt.lastPlayed) : '—',
       uid: dt.uid || '', hasUid: !!dt.uid,
+      ...(this.rkdView ? this.rkdView(dt) : { rkdOn: false, rkdLoading: true }),   // ID／隊伍理論 pt／效率／效益：js/rkdetail.js（點開詳情才載）
       rows: [perRow('近 1 小時', dt.stats && dt.stats.h1), perRow('近 3 小時', dt.stats && dt.stats.h3), perRow('近 24 小時', dt.stats && dt.stats.h24)],
       ...(() => {                       // 直接嵌在詳情裡的名次走勢圖，不另開視窗
         // WL 個榜沒有逐名次序列（公用快照只記各段榜線），硬套主榜的走勢圖會畫出錯的資料。
@@ -11624,15 +11631,18 @@ class Component extends DCLogic {
       onRankClick: e => {
         this.loadBorderHistory();
         const r = (this._rankList || [])[+e.currentTarget.dataset.i];
-        if (r && r.stats && (r.stats.h1 || r.stats.h3 || r.stats.h24)) {
+        if (r && ((r.stats && (r.stats.h1 || r.stats.h3 || r.stats.h24)) || r.uid)) {   // 沒有逐時段統計但有玩家 ID 的列也開：ID、隊伍理論 pt 照樣看得到
           const wl = this.state.rankTab === 'wl';
           const p = this._wlPick || {};
           // WL 列：詳情面板一樣開（1h/3h/24h 周回、場均、時速都在），但標記 wl 讓走勢圖與逐局紀錄走 WL 分支
-          this.setState({ detail: wl ? Object.assign({}, r, { wl: true, wlChapter: p.chapter, wlName: p.name }) : r });
+          this.setState({ detail: wl ? Object.assign({}, r, { wl: true, wlChapter: p.chapter, wlName: p.name, wlStart: p.start, wlEnd: p.end }) : r });
           if (r.uid && !wl) this.loadGames(r.uid);   // 逐局紀錄:非同步載,載完自己重繪（只採樣主榜）
+          this._rkdKick(r.uid);
         }
       },
       onDetailClose: () => this.setState({ detail: null }),
+      onRkdProfile: e => { const id = e.currentTarget.dataset.uid; if (!id) return; this.setState({ detail: null, pfId: String(id), pfVs: '' }); this.go('profile'); },
+      onRkdLookup: e => { const id = e.currentTarget.dataset.uid; if (!id) return; this.setState({ detail: null, luId: String(id) }, () => { this.go('lookup'); this.luLookup(); }); },
       onGsxSearch: () => this.gsxSearch(),
       // Enter 可能比 onInput 的 setState 先到，直接拿輸入框當下的值
       onGsxKey: e => { if (e.key !== 'Enter') return; const k = e.currentTarget.dataset.k, v = e.currentTarget.value; this.setState({ [k]: v }); this.gsxSearch(k === 'gsxQ' ? v : null, k === 'gsxEv' ? v : null); },
@@ -11696,7 +11706,7 @@ class Component extends DCLogic {
         // 讓使用者在正確的頁面裡看，而不是打開一張圖表對不上的詳情卡。
         if (this.state.homeBoard === 'wl' && this.isWL()) { this.setState({ rankTab: 'wl' }); this.go('rank'); return; }
         const me = (this.ranksOf(this.state.live) || []).find(r => this.sameUid(r.uid, this.state.pid));
-        if (me && me.stats && (me.stats.h1 || me.stats.h3 || me.stats.h24)) this.setState({ detail: me });
+        if (me && me.stats && (me.stats.h1 || me.stats.h3 || me.stats.h24)) { this.setState({ detail: me }); this._rkdKick(me.uid); }
         else this.go('rank');   // 沒進前百 → 導去完整榜
       },
       onDeckDetail: () => { if (this.state.pid) { this.setState({ deckPid: this.state.pid }); this._deckJpRetry(this.state.pid); } },
