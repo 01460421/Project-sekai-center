@@ -51,6 +51,9 @@ def build(mlist, dlist, vlist, jp):
         u = um.setdefault(v['musicId'], [])
         for c in v.get('characters') or []:
             cid = c.get('characterId')
+            # 只有遊戲角色算團體；outside_character（原唱者等）的編號跟角色編號是兩套，以前 9 號原唱被當成心羽 → 誤標 VBS
+            if c.get('characterType', 'game_character') != 'game_character':
+                continue
             if cid and cu(cid) not in u:
                 u.append(cu(cid))
         abn = v.get('assetbundleName')

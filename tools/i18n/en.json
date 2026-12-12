@@ -20579,5 +20579,8 @@
 "會清除：": "Will clear: ",
 "機器人管理的簽章密鑰（32 字以上的亂碼；SEKAI 機器人那邊要設同一串）": "Bot admin signing secret (a random string of 32+ characters; set the same value on the SEKAI bot)",
 "機器人管理：SEKAI 機器人 Worker 的網址（https://… 開頭）": "Bot admin: URL of the SEKAI bot Worker (starts with https://…)",
-"機器人管理：菜根站長功能（菜根更新並驗收後填 1；空白或 0＝關閉）": "Bot admin: owner features for the Caigen bot (enter 1 after Caigen is updated and accepted; blank or 0 = off)"
+"機器人管理：菜根站長功能（菜根更新並驗收後填 1；空白或 0＝關閉）": "Bot admin: owner features for the Caigen bot (enter 1 after Caigen is updated and accepted; blank or 0 = off)",
+"歌曲團體標籤修正": "Song unit tags fixed",
+"原唱者不再被誤算成角色，修正 143 首歌的團體（例：生きる 不是 VBS）": "Original singers no longer counted as characters; 143 songs' units fixed",
+"原唱者不再被誤算成角色，修正 143 首歌的團體（例：生きる 不是 VBS）。": "Original singers no longer counted as characters; 143 songs' units fixed."
 }
