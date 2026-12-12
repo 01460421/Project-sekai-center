@@ -693,7 +693,7 @@ const Music = (() => {
   async function load() {
     if (list) return list;
     try {
-      const [m, s] = await Promise.all([import('./data/song-meta.js?v=77084b68cd'), import('./data/songs-index.js?v=9399631e09')]);
+      const [m, s] = await Promise.all([import('./data/song-meta.js?v=761597f373'), import('./data/songs-index.js?v=9399631e09')]);
       const title = {}; for (const x of s.SONGS) title[x.id] = x.title;
       const units = v => String((v && v[1]) || '').split(',');   // 缺欄位的一列只跳過那一首，不要整份清單一起丟掉
       const L = Object.entries(m.SONG_META).filter(([, v]) => v && (v[6] || '').includes('w') && units(v).some(u => UNIT[u]))
