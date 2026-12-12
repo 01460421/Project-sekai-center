@@ -111,7 +111,7 @@ CAIBOT_API_BASE = "https://bot.project-sekai-center.com"
 #   設好 CAIBOT_OWNER_UIDS 並通過驗收之前保持關閉：空字串或 "0" 都算關（送出的 ident 跟以前逐位元組相同）。
 # - 這三個（BOT_ADMIN_SECRET、BOT_API_BASE、CAIBOT_OWNER）也可以上線後在網站後台「金鑰」區填（worker/src/secrets.js），
 #   這裡留空字串才會用後台的值；這裡填了值就以這裡為準。
-BOT_API_BASE = ""
+BOT_API_BASE = "https://pjsk-bot.gsat-english.workers.dev"
 BOT_OWNER_UIDS = ""
 CAIBOT_OWNER = ""
 
