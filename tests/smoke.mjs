@@ -153,9 +153,9 @@ for (const mobile of [false, true]) {
     try {
       await page.goto(ORIGIN + '/plan.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
       await page.waitForFunction(() => window.__plan && document.querySelectorAll('#list .g').length > 5, null, { timeout: 30000 });
-      // 手機的快速抽數是一個下拉（10／50／100／天井／不抽），桌機是一排按鈕
+      // 手機的快速抽數是一個下拉（10／50／100／天井／不抽），桌機是一排按鈕；天井（值 c）只有有天井的池才有
       await page.fill('#free', '30000');
-      if (mobile) await page.selectOption('#list .g .qsel >> nth=0', '300'); else await page.click('#list .g .btn[data-v="300"]');
+      if (mobile) await page.selectOption('#list .g .qsel:has(option[value="c"]) >> nth=0', 'c'); else await page.click('#list .g .btn[data-v="c"] >> nth=0');
       await page.waitForTimeout(200);
       const r = await page.evaluate(() => ({ rows: document.querySelectorAll('#list .g').length, picks: Object.keys(window.__plan.S.picks).length, circles: document.querySelectorAll('#chart circle').length, tiles: document.querySelectorAll('#tiles .tile').length }));
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
