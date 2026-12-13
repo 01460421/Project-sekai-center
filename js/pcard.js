@@ -1,4 +1,4 @@
-/* ---------- 個人檔案卡（帳號分析 profile.html 的「個人檔案」分頁，切到那一頁才載） ----------
+/* ---------- 個人檔案卡（帳號分析的「個人檔案」分頁，js/pg-profile.js 切到那一頁才載） ----------
    把公開檔案（台服 HiSekai /user/{id}/profile；日服或補充用 Haruki 公開 suite）排成一張個人檔案：
    左欄 隊長卡頭像、暱稱、伺服器與 ID、Rank、X 帳號、自我介紹、名片上的三個稱號、目前隊伍五張卡（等級、星數與特訓、專精、屬性）；
    右欄 各難度 Clear／Full Combo／All Perfect、26 位角色等級、挑戰 Live 最高分、協力 MVP 與 SUPERSTAR 次數。
@@ -105,8 +105,16 @@ function palette(s, CH, siteDark) {
   return p;
 }
 // 「跟著網站」主題：從頁面的 CSS 變數讀實際顏色（Canvas 不認得 var()）；color-mix 之類的值先交給瀏覽器算，再從 1px 畫布讀回 rgba
-function resolveSite(p) {
-  const el = document.createElement('i'); el.style.display = 'none'; document.body.appendChild(el);
+// 網站目前是不是深色：獨立頁用 :root.dark；主站用 :root.theme-dark，「跟隨系統」時兩個都沒有、看系統設定（<html data-auto-theme>）
+function siteIsDark() {
+  const r = document.documentElement, c = r.classList;
+  if (c.contains('dark') || c.contains('theme-dark')) return true;
+  if (c.contains('theme-light') || !r.hasAttribute('data-auto-theme')) return false;
+  try { return matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; }
+}
+// host：讀色票的探針放在哪個元素底下（主站的帳號分析把舊變數名 --panel、--bg-3… 只定義在頁面容器上，放 body 底下讀不到）
+function resolveSite(p, host) {
+  const el = document.createElement('i'); el.style.display = 'none'; (host || document.body).appendChild(el);
   const cv = document.createElement('canvas'); cv.width = cv.height = 1; const g = cv.getContext('2d');
   const read = v => { el.style.color = ''; el.style.color = v; const c = getComputedStyle(el).color; g.clearRect(0, 0, 1, 1); g.fillStyle = '#000'; g.fillStyle = c; g.fillRect(0, 0, 1, 1); const d = g.getImageData(0, 0, 1, 1).data; return hex([d[0], d[1], d[2]]); };
   const o = { dark: p.dark, panel: read('var(--panel)'), panel2: read('var(--bg-2)'), ink: read('var(--ink)'), ink2: read('var(--ink-3)'), line: read('var(--border)'), acc: p.acc && HEX.test(p.acc) ? deep(p.acc, p.dark) : read('var(--acc)'), g1: read('var(--bg)'), g2: read('var(--bg-3)') };
@@ -401,7 +409,7 @@ export function mountCard(root, P, env) {
     st.s = fromUrl || loadLocal() || clean(null);
   }
   st.P = P; st.env = env; st.hons = null;
-  const siteDark = () => document.documentElement.classList.contains('dark');
+  const siteDark = siteIsDark;
   const draw = () => {
     const s = st.s, M = model(P, env, s), p = palette(s, env.CH, siteDark());
     const src = bgSrc(s, M, env), scrim = src ? rgba(p.site ? (p.dark ? '#0f1428' : '#ffffff') : (HEX.test(p.g1) ? p.g1 : '#ffffff'), p.dark ? 0.35 : 0.22) : '';
@@ -637,8 +645,8 @@ function drawHonor(g, L, x, y, w) {
 async function renderPng(P, s, env, hons) {
   if (document.fonts && document.fonts.load) await Promise.race([Promise.all(['500 20px "Noto Sans TC"', '800 20px "Noto Sans TC"', '600 20px "JetBrains Mono"'].map(f => document.fonts.load(f, '0123456789ABC' + String.fromCharCode(0x4e2d)).catch(() => {}))), new Promise(r => setTimeout(r, 4000))]);
   const M = model(P, env, s);
-  let p = palette(s, env.CH, document.documentElement.classList.contains('dark'));
-  if (p.site) p = resolveSite(p);
+  let p = palette(s, env.CH, siteIsDark());
+  if (p.site) p = resolveSite(p, env.probe);
   if (!hons) { try { hons = await honorViews(P, env); } catch (e) { hons = []; } }
   const k = s.fs / 100, compact = s.ly === 'compact', two = s.ly !== 'stack';
   const W = two ? (compact ? 1400 : 1600) : 960, pad = compact ? 28 : 44, gap = compact ? 14 : 24, bp = compact ? 18 : 26, R = s.rd * 1.6;

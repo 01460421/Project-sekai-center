@@ -541,7 +541,8 @@ class Component extends DCLogic {
     twpend: ['./js/pg-twpend.min.js?v=c29e81f824', 'pgTwpendMembers', ['twpend'], ['twpend']],
     story: ['./js/pg-story.min.js?v=3354efb33e', 'pgStoryMembers', [], ['story']],   // 劇情閱讀器的時間線、生日一覽、區域對話預覽、分享網址（模板跟圖鑑共用 db-page，不擋模板）
     story2: ['./js/pg-story2.min.js?v=675e0312a7', 'pgStory2Members', [], ['story']],   // 劇情閱讀器：全站台詞搜尋、閱讀設定、書籤與閱讀進度、劇中時序、歌名連結
-    chartsim: ['./js/pg-chartsim.min.js?v=62b667ccce', 'pgChartsimMembers', ['chartsim'], ['chartsim']],   // 全模擬譜面預覽：掛載與站上資料的交接；引擎 js/chartsim.js 進頁後再載
+    chartsim: ['./js/pg-chartsim.min.js?v=62b667ccce', 'pgChartsimMembers', ['chartsim'], ['chartsim']],
+    profile: ['./js/pg-profile.min.js?v=99d4003fad', 'pgProfileMembers', ['profile'], ['profile']],   // 帳號分析（以前是 iframe 內嵌的 profile.html）：查詢、各分頁、比較、個人檔案卡（js/pcard.js 切到那一頁才載）   // 全模擬譜面預覽：掛載與站上資料的交接；引擎 js/chartsim.js 進頁後再載
   };
   get PM_TPL() { if (!this._pmT) { const T = this._pmT = {}; for (const k in this.PM) for (const t of this.PM[k][2]) (T[t] = T[t] || []).push(k); } return this._pmT; }
   pmOf(p) { return Object.keys(this.PM).filter(k => this.PM[k][3].includes(p)); }
@@ -626,7 +627,7 @@ class Component extends DCLogic {
     luId: '', luLoad: false, luErr: '', luData: null,   // 玩家查詢（原生頁）
     rs: '',   // 進階計算（跑榜工作室）分享連結帶來的設定：base64url JSON，原封不動轉給內嵌的 index.html?embed=calc
     luTr: null, luTrLoad: false, luTrErr: '', luTrId: '',
-    pfId: '', pfVs: '', pfTab: '',   // 帳號分析（內嵌 profile.html）要查的 ID 與比較對象   // 玩家查詢：活動即時紀錄（Haruki 追蹤器）
+    pfId: '', pfVs: '', pfTab: '', pfPcs: '',   // 帳號分析（js/pg-profile.js）要查的 ID、比較對象、分頁（card＝個人檔案）與個人檔案卡的樣式（pcard.js 的編碼）   // 玩家查詢：活動即時紀錄（Haruki 追蹤器）
     clQ: '', clRar: 'all', clAttr: 'all', clSk: 'all', clChar: 'all', clSort: 'new', clFut: 0, clN: 48, clPick: null,   // 卡片技能庫（原生頁）；clFut＝含台服未上線卡
     gachaPk: null, gachaPkErr: false,   // 卡池詳情的 PU 卡（data/gacha-pickups.js，開第一個卡池時才載）
     gsList: null, gsErr: '', gsGid: '', gsQ: '', gsV: 0,   // 抽卡模擬（原生頁；池子與統計放 this._gs，gsV 只用來觸發重繪）
@@ -1109,21 +1110,11 @@ class Component extends DCLogic {
         });
         return;
       }
-      // 帳號分析查完一位玩家：把 ID 寫進 app 網址（重新整理、分享才不會掉），但不要讓 iframe 因 src 變了又重抓一次
-      if (d && d.sekaiProfile && typeof d.sekaiProfile === 'object') {
-        const f = document.getElementById('profileFrame');
-        if (f && f.contentWindow === e.source) {
-          const id = String(d.sekaiProfile.id || ''), vs = String(d.sekaiProfile.vs || '');
-          if (/^\d{6,20}$/.test(id)) { this._pfHold = { id, vs, tab: this.state.pfTab || '', srv: this.SRV, src: f.getAttribute('src') }; this.setState({ pfId: id, pfVs: vs }); }
-        }
-        return;
-      }
       if (!d || typeof d.sekaiCalcHeight !== 'number') return;
       // gachaSimFrame 也要跟著內容長高，否則十連的第二排會被固定高度切掉
-      ['deckProFrame', 'miniStudioFrame', 'deckInfoFrame', 'shopFrame', 'b30Frame', 'mystudioFrame', 'profileFrame', 'planFrame', 'namecardFrame'].forEach(id => {
+      ['deckProFrame', 'miniStudioFrame', 'deckInfoFrame', 'shopFrame', 'b30Frame', 'mystudioFrame', 'planFrame', 'namecardFrame'].forEach(id => {
         const f = document.getElementById(id);
-        // 帳號分析的空狀態只有約 260px，下限 560 會在下面留一大片空白，所以它照回報的高度走（下限 240）
-        if (f && f.contentWindow === e.source) d.sekaiReady && (f.dataset.ok = 1), f.dataset.sized = 1, f.style.height = Math.max(id === 'profileFrame' ? 240 : ['deckProFrame', 'shopFrame', 'b30Frame', 'mystudioFrame', 'planFrame', 'namecardFrame'].includes(id) ? 560 : 260, d.sekaiCalcHeight + 8) + 'px';
+        if (f && f.contentWindow === e.source) d.sekaiReady && (f.dataset.ok = 1), f.dataset.sized = 1, f.style.height = Math.max(['deckProFrame', 'shopFrame', 'b30Frame', 'mystudioFrame', 'planFrame', 'namecardFrame'].includes(id) ? 560 : 260, d.sekaiCalcHeight + 8) + 'px';
       });
     };
     window.addEventListener('message', this._frameMsg);
@@ -2414,7 +2405,7 @@ class Component extends DCLogic {
     const spec = this.shareSpec(kind);
     if (!spec) return;
     try {
-      const m = await import('./js/share-result.js?v=884682164e');
+      const m = await import('./js/share-result.js?v=f5a439f356');
       m.openShareResult(Object.assign({ file: kind, url: location.href, tr: x => this._introTr(x), toast: t => this._toast(t) }, spec));
     } catch (e) { this._toast('圖卡產生失敗'); }
   }
@@ -8601,7 +8592,8 @@ class Component extends DCLogic {
     if (p === 'costumes') { this.loadCostumes(); this.loadCards(); }
     if (p === 'cos3d') this.loadCos3d(); else if (this.c3Dispose) this.c3Dispose();
     if (p !== 'karaoke' && this._kr) { this._kr.dispose(); this._kr = null; this._krEl = null; }   // 離開練歌房就停掉音檔與 MV   // 離開 3D 試衣間就收掉 WebGL
-    if (p !== 'chartsim' && this.csDispose) this.csDispose();   // 離開全模擬譜面預覽：停掉音樂、錄影與畫面迴圈
+    if (p !== 'chartsim' && this.csDispose) this.csDispose();
+    if (p !== 'profile' && this.pfDispose) this.pfDispose();   // 離開帳號分析：收掉掛載點（查過的結果留著，回來不用重抓）   // 離開全模擬譜面預覽：停掉音樂、錄影與畫面迴圈
     if (p === 'exchanges') { this.loadExchanges(); this.loadCards(); }
     if (p === 'mstalk') { this.loadMst(); this.loadFixtures(); }
     if (p === 'materials') { this.loadMats(); this.loadFixtures(); }
@@ -8736,7 +8728,7 @@ class Component extends DCLogic {
     cards: ['dbq', 'cdUnit', 'cdChar', 'cdAttr', 'cdRar', 'cdSup', 'cdSort', 'cdFut'], chars: ['dbq'], fixtures: ['dbq', 'fixGenre', 'fixSub', 'fixChar', 'fixAttr', 'fixSort'], costumes: ['dbq', 'cosPart', 'cosSrc', 'cosRar', 'cosSex', 'cosChar', 'cosSort', 'cosFut', 'cosImgOk'], exchanges: ['dbq', 'exCat', 'exStat'], mstalk: ['dbq', 'mstView', 'mstUnit', 'mstChar', 'mstStat', 'mstKind', 'mstOwnF'], materials: ['dbq', 'matType'], comics: ['dbq'],
     ost: ['dbq', 'ostCat', 'ostUnit'], karaoke: ['krSong'], chartsim: ['csSong', 'csDiff'], lives: ['dbq', 'liveType', 'liveStat'], news: ['dbq', 'newsTag', 'newsStat'], story: ['stTab', 'stEvent', 'stChar', 'stArea', 'dbq', 'stEp', 'stL', 'stTk', 'stLU', 'stLO', 'stEU', 'stEO', 'stLM'], stickers: ['stkChar', 'stkq'],
     guesswho: ['qzDiff', 'qzTime'], guessjacket: ['qzDiff', 'qzOpts', 'qzTime'], car: ['g', 'car', 'carView', 'carTab', 'carStView', 'carDate', 'carAs'], botadm: ['bb', 'bg', 'bt'],
-    lookup: ['luId'], profile: ['pfId', 'pfVs', 'pfTab'], deckpro: ['rs'], teampower: ['tpq'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort', 'clFut', 'clPick'], gachasim: ['gsGid'], wallpaper: ['bzs', 'bzd'], tut: ['tcat'] };
+    lookup: ['luId'], profile: ['pfId', 'pfVs', 'pfTab', 'pfPcs'], deckpro: ['rs'], teampower: ['tpq'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort', 'clFut', 'clPick'], gachasim: ['gsGid'], wallpaper: ['bzs', 'bzd'], tut: ['tcat'] };
   /* 路徑形式的網址（/songs、/recap?recapEv=183）：正式站一律用；本機 python http.server 只會給 /app.html，
      所以主機名是 localhost／127.0.0.1 且目前在 .html 上時維持 ?page=（重新整理才不會 404）。讀網址兩種都認得。 */
   _pathMode() {
@@ -10247,12 +10239,7 @@ class Component extends DCLogic {
       isLookup: s.page === 'lookup', isDistrib: s.page === 'distrib',
       isMystudio: s.page === 'mystudio', isProfile: s.page === 'profile', isPlan: s.page === 'plan', isNamecard: s.page === 'namecard', namecardSrc: './namecard.html?embed=1',
       mystudioSrc: './mystudio.html?embed=1', planSrc: './plan.html?embed=1' + (s.pid && this.SRV !== 'jp' ? '&id=' + encodeURIComponent(s.pid) : ''),
-      profileSrc: (() => {
-        const h = this._pfHold;   // iframe 自己查的那位：網址跟著變，iframe 保持原 src 不重載
-        if (h && h.id === s.pfId && h.vs === (s.pfVs || '') && h.tab === (s.pfTab || '') && h.srv === this.SRV && h.src) return h.src;
-        this._pfHold = null;
-        return './profile.html?embed=1' + (s.pfId || s.pid ? '&id=' + encodeURIComponent(s.pfId || s.pid) : '') + (s.pfVs ? '&vs=' + encodeURIComponent(s.pfVs) : '') + (this.SRV === 'jp' ? '&srv=jp' : '') + (s.pfTab === 'card' ? '&tab=card' : '');   // pfTab：排名詳情、玩家查詢直接開「個人檔案」分頁
-      })(),
+      ...(this.pgProfileVals ? this.pgProfileVals(s) : {}),   // 帳號分析（page=profile）：js/pg-profile.js（進頁才載）；pfTab＝card 時直接開「個人檔案」分頁（排名詳情、玩家查詢）
       ...(s.page === 'skillmult' ? this.smView() : { isSkillMult: false }),
       ...(() => {
         /* 卡面下載。直連官方素材庫,本站不轉存 —— 所以這裡做的只有「把 1,249 張卡

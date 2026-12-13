@@ -1,4 +1,4 @@
-/* 內嵌工具頁（帳號分析 profile.html、豆森工作室 mystudio.html、存石規劃 plan.html、名片拼圖 namecard.html）的外觀，對齊主站設計系統。
+/* 內嵌工具頁（豆森工作室 mystudio.html、存石規劃 plan.html、名片拼圖 namecard.html；帳號分析 2026/12 搬進主站，見 js/pg-profile.js）的外觀，對齊主站設計系統。
    這四頁以前各帶一套米色底＋自己強調色（藍／綠／紫／粉）、圓體標題、14px 圓角與大陰影，放進 app 裡像另一個網站。
    現在：色票一律來自 css/tokens.css（要先載），元件照主站的卡片、分段控制、按鈕、輸入框、表格、數字卡做。
    內嵌時 js/tool-theme.js 會把外層 <html> 算好的色票（含顯示版本、配色風格、團體主題色）抄到這頁的 <html> 上，
