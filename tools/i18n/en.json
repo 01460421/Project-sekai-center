@@ -20875,6 +20875,15 @@
 "伺服器跟著全站台服／日服切換，離開再回來會保留查詢結果": "Server follows the site TW/JP switch, and results stay when you come back",
 "舊的 profile.html 分享連結會自動轉到新頁面": "Old profile.html share links redirect to the new page",
 "帳號分析改成主站的頁面，不再另開內嵌頁，跟著全站頂欄、深色模式與語言。伺服器跟著全站台服／日服切換，離開再回來會保留查詢結果。舊的 profile.html 分享連結會自動轉到新頁面。": "Account analysis is now a native page with the site header, dark mode and language. Server follows the site TW/JP switch, and results stay when you come back. Old profile.html share links redirect to the new page.",
+"B30 台服獨佔曲封面": "B30 covers for TW-only songs",
+"B30 圖片裡的華立聯動曲、ヒマン=ヒダイ焦燥曲等台服獨佔曲補上封面": "B30 images now show covers for TW-only songs such as the Huali collab songs",
+"B30 圖片裡的華立聯動曲、ヒマン=ヒダイ焦燥曲等台服獨佔曲補上封面。": "B30 images now show covers for TW-only songs such as the Huali collab songs.",
+"存石規劃改版": "Crystal planner update",
+"每池照自己的扣費：免費招募不扣、有償池只扣有償水晶，結餘分免費／付費": "Each pool uses its own cost: free pools cost nothing, paid pools use paid crystals only; balances split free/paid",
+"新增粉券：1 張抵 10 抽天井，自動算出還要抽幾抽": "Exchange tickets count toward pity, 1 ticket = 10 pulls",
+"新增每月固定收入（月卡、固定禮包…，可自訂）": "Editable monthly income such as monthly pass and packs",
+"卡池列表可以捲到底，時間軸延伸到日服最新卡池（標日服先行）": "Pool list scrolls to the end; timeline extends to the latest JP pools",
+"每池照自己的扣費：免費招募不扣、有償池只扣有償水晶，結餘分免費／付費。新增粉券：1 張抵 10 抽天井，自動算出還要抽幾抽。新增每月固定收入（月卡、固定禮包…，可自訂）。卡池列表可以捲到底，時間軸延伸到日服最新卡池（標日服先行）。": "Each pool uses its own cost: free pools cost nothing, paid pools use paid crystals only; balances split free/paid. Exchange tickets count toward pity, 1 ticket = 10 pulls. Editable monthly income such as monthly pass and packs. Pool list scrolls to the end; timeline extends to the latest JP pools.",
 "1～{0} 台": "1–{0} rooms",
 "同一個群要開幾台車都可以，各車分開排班、分開鎖班；指令後面加車號，或在綁定的頻道直接報": "One group can run as many rooms as it needs, each scheduled and locked separately; add the room number after a command, or sign up directly in a linked channel",
 "橋接／合班的隊也能多車，整組共用": "Bridged/merged teams can also have multiple rooms, shared by the whole group",
@@ -20982,5 +20991,9 @@
 "九十七車": "Room 97",
 "九十八車": "Room 98",
 "九十九車": "Room 99",
-"多車": "Multi-room"
+"多車": "Multi-room",
+"多車排班不限車數": "Unlimited cars in multi-car scheduling",
+"「同時開幾台車」改成可加減的數字（最多 99 台），車名欄依車數顯示": "Number of cars is now a stepper up to 99, with a name field per car",
+"車很多時切換分頁可橫向捲動；機器人未更新前照它回報的車數顯示": "Car tabs scroll sideways when there are many; older bots keep their own limit",
+"「同時開幾台車」改成可加減的數字（最多 99 台），車名欄依車數顯示。車很多時切換分頁可橫向捲動；機器人未更新前照它回報的車數顯示。": "Number of cars is now a stepper up to 99, with a name field per car. Car tabs scroll sideways when there are many; older bots keep their own limit."
 }

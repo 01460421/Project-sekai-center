@@ -7180,7 +7180,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     im.referrerPolicy = 'no-referrer';
                     const to = setTimeout(() => res(null), 15000);
                     im.onload = () => { clearTimeout(to); res(im); };
-                    im.onerror = () => { clearTimeout(to); res(null); };
+                    // 台服獨佔曲（華立聯動、ヒマン=ヒダイ焦燥曲…）的封面只在台服桶：日服桶載不到就換台服桶再試一次
+                    im.onerror = () => { if (!im.dataset.tc && /sekai-jp-assets/.test(im.src)) { im.dataset.tc = '1'; im.src = im.src.replace('sekai-jp-assets', 'sekai-tc-assets'); return; } clearTimeout(to); res(null); };
                     im.src = src;
                 });
             },

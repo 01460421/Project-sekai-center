@@ -12,7 +12,8 @@
   evBack 每列 [台服 id, 名稱, 類型, 日服開始, 台服實際開始, 預測開始, 用的規則, 偏差小時, 命中, 長度差小時]
   evFuture 每列 [id, 名稱, 類型, 開始, 結算, 結束, 來源 tw|pred, 日服 id, 模型是否同意]
   gaBack 每列 [id, 名稱, 池型, 分類, 日服開始, 台服實際開始, 預測開始, 偏差小時, 命中]
-  gaFuture 每列 [id, 名稱, 池型, 分類, 開始, 結束, [[卡 id, 角色, 星級, 素材名]…], 活動 id, 站上列表差幾天|null, 來源 tw|pred|jp, 信心, (jp) 日服推估開始, 規則名]
+  gaFuture 每列 [id, 名稱, 池型, 分類, 開始, 結束, [[卡 id, 角色, 星級, 素材名]…], 活動 id, 站上列表差幾天|null, 來源 tw|pred|jp, 信心, 日服開始（pred 實際、jp 推估；tw 為 null）, (jp) 規則名, (jp) 提示, 扣費規則]
+  扣費規則 [j 一般|p 有償池|f 免費|t 專用券, 每抽水晶, 最多幾抽(0=不限), 推估?]（cost_of；日服還沒公布的照同類卡池推估）
   evFuture 來源 jp（日服還沒公布、用日服自己的規律推估）的列多 [日服推估開始, 團體候選1, 候選2, 混活比例, 規則名]
   evInfo：已知期數的活動 {id: [加成屬性, [[角色, 團]…], [[卡 id, 角色, 稀有度, 屬性, 技能分類, 素材名]…]]}；
   gaFuture 的 PU 卡每張 [卡 id, 角色, 稀有度, 素材名, 屬性, 技能分類]；第二層卡池第 14 欄 [角色, 屬性候選, birthday|event]；
@@ -111,6 +112,41 @@ def category(name, gtype):
         if rx.search(name or ''):
             return cat
     return 'pickup' if gtype == 'ceil' else 'beginner' if gtype == 'beginner' else 'gift' if gtype == 'gift' else 'normal'
+
+
+def cost_of(g):
+    """卡池的扣費規則（存石規劃 plan.html 用），照 master 的 gachaBehaviors：
+    [種類, 每抽水晶, 最多幾抽(0=不限), 是否推估]；種類 j=一般（免費＋付費水晶都能用、招募券也能用）、
+    p=有償池（只能用付費水晶）、f=免費池（每週一次之類，不花水晶）、t=只能用專用券（不花水晶）。
+    每天一次的付費單抽（paid_jewel 100、once_a_day）與每日免費單抽不算：一般池幾乎都有，不影響這池怎麼付。"""
+    bs = [b for b in (g.get('gachaBehaviors') or []) if b.get('gachaBehaviorType') not in ('once_a_day', 'once_a_week')]
+    spin = lambda b: max(1, b.get('spinCount') or 1)
+    jw = [b for b in bs if b.get('costResourceType') == 'jewel' and (b.get('costResourceQuantity') or 0) > 0]
+    if jw:
+        return ['j', round(min(b['costResourceQuantity'] / spin(b) for b in jw)), 0, 0]
+    pj = [b for b in bs if b.get('costResourceType') == 'paid_jewel' and (b.get('costResourceQuantity') or 0) > 0]
+    if pj:
+        if all(b.get('executeLimit') for b in pj):   # 每段都有次數限制（一次性的確定池、階梯池）：算總價／總抽數
+            n = sum(spin(b) * b['executeLimit'] for b in pj)
+            return ['p', round(sum(b['costResourceQuantity'] * b['executeLimit'] for b in pj) / n), n, 0]
+        return ['p', round(min(b['costResourceQuantity'] / spin(b) for b in pj if not b.get('executeLimit'))), 0, 0]
+    if any(b.get('costResourceType') == 'gacha_ticket' for b in bs):
+        return ['t', 0, 0, 0]
+    return ['f', 0, 0, 0]
+
+
+def cost_guess(jp_ga, now):
+    """日服還沒公布的卡池沒有 master：用最近兩年同分類、同池型的日服卡池最常見的扣費規則（第 4 欄標 1＝推估）。"""
+    c = collections.defaultdict(collections.Counter)
+    for g in jp_ga:
+        if g['startAt'] > now - 730 * D and not is_test(g.get('name')):
+            c[(category(g.get('name'), g.get('gachaType')), g.get('gachaType'))][tuple(cost_of(g)[:3])] += 1
+    def guess(cat, gtype):
+        k = c.get((cat, gtype))
+        if k:
+            return list(k.most_common(1)[0][0]) + [1]
+        return ['j', 300, 0, 1] if gtype == 'ceil' else ['f', 0, 0, 1] if cat in ('pass', 'free') else ['p', 300, 10, 1]
+    return guess
 
 
 def rh(x):
@@ -631,7 +667,7 @@ def main():
             j = jpg.get(g['id']) or {}
             cat = category(j.get('name') or g.get('name'), g.get('gachaType'))
             pk = [[c, *jp_cards.get(c, (0, 0, '', '', ''))] for c in [p.get('cardId') for p in g.get('gachaPickups', [])] if c][:6]
-            ga_future.append([g['id'], g.get('name') or '', g.get('gachaType') or '', cat, g['startAt'], g['endAt'], pk, event_of(j['startAt']) if j else 0, manual_diff(g['id'], g['startAt']), 'tw', 1.0])
+            ga_future.append([g['id'], g.get('name') or '', g.get('gachaType') or '', cat, g['startAt'], g['endAt'], pk, event_of(j['startAt']) if j else 0, manual_diff(g['id'], g['startAt']), 'tw', 1.0, None, None, None, cost_of(g)])
     for j in sorted(jp_ga, key=lambda x: x['startAt']):
         if j['id'] in twg or (j['endAt'] - j['startAt']) >= 400 * D or is_test(j.get('name')):
             continue
@@ -643,7 +679,7 @@ def main():
         e = RULES[active_rule](j['endAt'], prev_lag) + corr
         pk = [[c, *jp_cards.get(c, (0, 0, '', '', ''))] for c in [p.get('cardId') for p in j.get('gachaPickups', [])] if c][:6]
         conf = (cats[cat]['hit'] / cats[cat]['n']) if cats[cat]['n'] else (hit30 / max(1, len(done[-30:])))
-        ga_future.append([j['id'], j.get('name') or '', j.get('gachaType') or '', cat, s, e, pk, event_of(j['startAt']), manual_diff(j['id'], s), 'pred', round(conf, 2)])
+        ga_future.append([j['id'], j.get('name') or '', j.get('gachaType') or '', cat, s, e, pk, event_of(j['startAt']), manual_diff(j['id'], s), 'pred', round(conf, 2), j['startAt'], None, None, cost_of(j)])
     ga_future.sort(key=lambda r: (r[4], r[0]))
 
     # ---------- 第二層：日服還沒公布的期數，用日服自己的規律推估，再照台服規則換算 ----------
@@ -677,6 +713,7 @@ def main():
             cnames[c['id']] = (c.get('firstName') or '') + (c.get('givenName') or '')
     except Exception as e:
         print('角色生日讀不到：' + str(e), file=sys.stderr)
+    guess_cost = cost_guess(jp_ga, now)
     ga_rules, jp_ga_future, jp_ga_last = jp_self_gachas(jp_ga, jp_ev, jp_future, bdays, cnames, jp_cards)
     for f in jp_ga_future:
         corr = cats.get(f['cat'], {}).get('corr', 0) * H
@@ -686,7 +723,7 @@ def main():
             hint = [f['chara'], bn[0], 'birthday', bn[1]]
         elif f['cat'] == 'pickup' and f['evId'] in ev_pred:
             hint = [0, ev_pred[f['evId']][0], 'event']
-        ga_future.append([0, f['name'], f['gtype'], f['cat'], RULES[active_rule](f['start'], prev_lag) + corr, RULES[active_rule](f['end'], prev_lag) + corr, [], f['evId'], None, 'jp', f['conf'], f['start'], f['rule'], hint])
+        ga_future.append([0, f['name'], f['gtype'], f['cat'], RULES[active_rule](f['start'], prev_lag) + corr, RULES[active_rule](f['end'], prev_lag) + corr, [], f['evId'], None, 'jp', f['conf'], f['start'], f['rule'], hint, guess_cost(f['cat'], f['gtype'])])
     ga_future.sort(key=lambda r: (r[4], r[0]))
     jp_stats['gaRules'] = {c: dict(r, catName=CAT_NAME.get(c, c)) for c, r in ga_rules.items()}
     jp_stats['gaFutureN'] = len(jp_ga_future); jp_stats['gaLatestStart'] = jp_ga_last
