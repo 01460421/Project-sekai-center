@@ -486,6 +486,7 @@ export function mountCard(root, P, env) {
       const im = e.target; if (!im || im.tagName !== 'IMG') return;
       const s = im.getAttribute('src') || '';
       if (!im.dataset.sw && /sekai-tc-assets/.test(s)) { im.dataset.sw = 1; im.src = s.replace('sekai-tc-assets', 'sekai-jp-assets'); return; }
+      if (!im.dataset.sw && s.indexOf('storage.pjsk.moe/sekai-tw-assets') > 0) { im.dataset.sw = 1; im.src = s.replace('storage.pjsk.moe/sekai-tw-assets', 'storage.sekai.best/sekai-jp-assets'); return; }
       im.style.visibility = 'hidden';
     }, true);
   }
@@ -533,6 +534,7 @@ async function loadAsset(url) {
   if (!/^https:/.test(url)) return loadImage(url, false);
   const list = [url];
   if (/sekai-tc-assets/.test(url)) list.push(url.replace('sekai-tc-assets', 'sekai-jp-assets'));
+  if (url.indexOf('storage.pjsk.moe/sekai-tw-assets') > 0) list.push(url.replace('storage.pjsk.moe/sekai-tw-assets', 'storage.sekai.best/sekai-jp-assets'));
   list.slice().forEach(u => { if (/storage\.sekai\.best\//.test(u)) list.push(u.replace('storage.sekai.best/', 'storage.pjsk.moe/')); });
   for (let i = 0; i < list.length; i++) { const im = await loadImage(list[i], true); if (im) return im; }
   return null;
