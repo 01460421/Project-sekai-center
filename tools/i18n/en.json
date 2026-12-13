@@ -20869,5 +20869,10 @@
 "每位角色的分數要有 Haruki 公開 suite；這裡先用公開檔案裡的關卡進度": "Per-character scores need the public Haruki suite; stage progress from the public profile is shown for now",
 "{0}% 收集率": "{0}% collected",
 "挑戰 Live {0}{1}{2}挑戰 Live 每位角色每天一次，分數只跟該角色的卡與技能有關；關卡獎勵（水晶、素材）是固定的，進度落後的角色先推關最划算": "Challenge Live {0}{1}{2}Challenge Live can be played once a day per character, and the score only depends on that character's cards and skills; stage rewards (crystals, materials) are fixed, so pushing the characters that are behind pays off most",
-"關卡 {0}／{1}": "Stages {0} / {1}"
+"關卡 {0}／{1}": "Stages {0} / {1}",
+"帳號分析搬進主站": "Account analysis now inside the site",
+"帳號分析改成主站的頁面，不再另開內嵌頁，跟著全站頂欄、深色模式與語言": "Account analysis is now a native page with the site header, dark mode and language",
+"伺服器跟著全站台服／日服切換，離開再回來會保留查詢結果": "Server follows the site TW/JP switch, and results stay when you come back",
+"舊的 profile.html 分享連結會自動轉到新頁面": "Old profile.html share links redirect to the new page",
+"帳號分析改成主站的頁面，不再另開內嵌頁，跟著全站頂欄、深色模式與語言。伺服器跟著全站台服／日服切換，離開再回來會保留查詢結果。舊的 profile.html 分享連結會自動轉到新頁面。": "Account analysis is now a native page with the site header, dark mode and language. Server follows the site TW/JP switch, and results stay when you come back. Old profile.html share links redirect to the new page."
 }
