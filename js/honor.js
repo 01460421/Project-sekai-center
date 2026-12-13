@@ -49,7 +49,7 @@ export function honorCss() {
     '.hon-lv{z-index:4;left:0;top:0;width:100%;height:100%}' +
     '.hon-d{position:absolute;top:' + P(61, 80) + ';width:' + P(16, 380) + ';height:' + P(16, 80) + ';background:url(' + IMG + 'lv.webp) center/100% 100% no-repeat}' +
     '.hon-s .hon-d{width:' + P(16, 180) + '}' +
-    '.hon-d.hi{filter:hue-rotate(150deg) saturate(1.6) brightness(1.05)}' +
+    '.hon-d.hi{filter:hue-rotate(105deg) saturate(1.35) brightness(.95)}.hon-d.hi2{filter:hue-rotate(-125deg) saturate(1.7) brightness(1.15)}' +
     '.hon-d.hon-di{top:' + P(60, 80) + ';width:' + P(19, 380) + ';height:' + P(18, 80) + ';background-size:100% 100%}.hon-s .hon-d.hon-di{width:' + P(19, 180) + '}' +
     // 名次圖
     '.hon-rk{z-index:5;left:' + P(190, 380) + ';top:0;width:' + P(150, 380) + ';height:' + P(78, 80) + ';object-fit:fill}' +
@@ -61,9 +61,9 @@ export function honorCss() {
     '.hon-sc{z-index:5;left:' + P(215, 380) + ';top:' + P(3, 80) + ';width:' + P(101, 380) + ';height:' + P(75, 80) + '}' +
     '.hon-s .hon-sc{left:' + P(39.5, 180) + ';width:' + P(101, 180) + '}' +
     '.hon-sc img{position:absolute;left:0;top:0;width:100%;height:100%}' +
-    '.hon-sc b{position:absolute;left:6%;right:14%;top:63%;height:30%;display:flex;align-items:center;justify-content:center;font:italic 900 12px/1 "HonNum","Archivo",system-ui,sans-serif;font-size:calc(100cqw * 21 / 380);color:#fff;' +
-    '-webkit-text-stroke:2px #3c3a78;-webkit-text-stroke-width:calc(100cqw * 4 / 380);paint-order:stroke fill;letter-spacing:.01em;white-space:nowrap;font-variant-numeric:tabular-nums}' +
-    '.hon-s .hon-sc b{font-size:calc(100cqw * 21 / 180);-webkit-text-stroke-width:calc(100cqw * 4 / 180)}' +
+    '.hon-sc b{position:absolute;left:8%;right:14%;top:66%;height:28%;display:flex;align-items:center;justify-content:center;font:normal 900 12px/1 "HonNum","Archivo",system-ui,sans-serif;font-size:calc(100cqw * 18 / 380);color:#fff;' +
+    'text-shadow:0 0 1px rgba(40,20,60,.55),0 1px 1px rgba(40,20,60,.35);letter-spacing:.02em;white-space:nowrap;font-variant-numeric:tabular-nums}' +
+    '.hon-s .hon-sc b{font-size:calc(100cqw * 18 / 180)}' +
     '.hon img.img-ph,.hon img.sb-miss{visibility:hidden!important}' +   // 載不到的層：不要蓋上全站的「圖片無法載入」佔位圖
     // 羈絆稱號：x=10～370 的圓角膠囊，左右兩人代表色，內側白邊，Q 版在兩端
     '.hon-bg{z-index:1;left:' + P(10, 380) + ';top:0;width:' + P(360, 380) + ';height:100%;border-radius:' + P(40, 360) + '/50%;overflow:hidden;background:linear-gradient(90deg,var(--c1,#9aa6c4) 50%,var(--c2,#c4a6b8) 50%)}' +
@@ -89,13 +89,15 @@ const roots = env => {
 };
 const lvNum = d => { const m = /(\d[\d,]*)/.exec(String(d || '')); return m ? m[1].replace(/,/g, '') : ''; };
 
-/* 等級圖示：只畫已達成的等級（最多 5 顆）；6～10 級時前 (等級-5) 顆換成高階色。max ≤ 1 的稱號不畫 */
+/* 等級圖示：只畫已達成的等級（最多 5 顆）；6～10 級前幾顆換紫色，11 級以上再換金色。max ≤ 1 的稱號不畫 */
 function diamonds(lv, max, icon, sub) {
   const out = [];
   if (max <= 1) return out;
-  lv = Math.max(1, Math.min(lv, max)); if (lv > 10) lv -= 10;
-  const n = Math.min(5, lv), hi = lv > 5 ? lv - 5 : 0, W = sub ? 180 : 380, step = icon ? 17 : 16;
-  for (let i = 0; i < n; i++) out.push({ c: 'hon-d on' + (icon ? ' hon-di' : '') + (i < hi ? ' hi' : ''), st: 'left:' + P(50 + step * i, W) + (icon ? ';background-image:url(' + icon + ')' : '') });
+  lv = Math.max(1, Math.min(lv, max));
+  // 1～5：青色顆數；6～10：前 (等級-5) 顆變紫；11 以上：五顆紫底，前 (等級-10) 顆再升成金色
+  const top = lv > 10 ? Math.min(5, lv - 10) : 0;
+  const n = lv > 10 ? 5 : Math.min(5, lv), hi = lv > 10 ? 5 : (lv > 5 ? lv - 5 : 0), W = sub ? 180 : 380, step = icon ? 17 : 16;
+  for (let i = 0; i < n; i++) out.push({ c: 'hon-d on' + (icon ? ' hon-di' : '') + (i < top ? ' hi2' : (i < hi ? ' hi' : '')), st: 'left:' + P(50 + step * i, W) + (icon ? ';background-image:url(' + icon + ')' : '') });
   return out;
 }
 
