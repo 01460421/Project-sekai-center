@@ -192,7 +192,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
       <sc-if value="{{ carTabIs.sched }}">
       <!-- 車／檢視／管理員操作 -->
       <div class="car-top" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
-        <div class="car-seg" role="tablist" aria-label="選擇車" style="overflow-x:auto;scrollbar-width:none">
+        <div class="car-seg" role="tablist" aria-label="選擇車" style="overflow-x:auto;scrollbar-width:none;max-width:100%;min-width:0">
           <sc-for list="{{ carCarTabs }}" as="c">
             <button type="button" role="tab" aria-selected="{{ c.sel }}" onClick="{{ onCarNo }}" data-v="{{ c.v }}" style="background:{{ c.bg }};color:{{ c.fg }};box-shadow:{{ c.sh }}">{{ c.n }}<span style="font-family:var(--font-num);font-size:12px;color:{{ c.cntFg }}">{{ c.cnt }}</span></button>
           </sc-for>
@@ -799,7 +799,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
               <sc-for list="{{ carStViews }}" as="v"><button type="button" role="tab" aria-selected="{{ v.sel }}" onClick="{{ onCarStView }}" data-v="{{ v.v }}" style="background:{{ v.bg }};color:{{ v.fg }};box-shadow:{{ v.sh }}">{{ v.n }}<sc-if value="{{ v.badge }}"><span style="font-family:var(--font-num);font-size:12px;color:{{ v.bfg }}">{{ v.badge }}</span></sc-if></button></sc-for>
             </div>
             <sc-if value="{{ carStCarSeg }}">
-              <div class="car-seg" role="tablist" aria-label="選擇車" style="overflow-x:auto;scrollbar-width:none">
+              <div class="car-seg" role="tablist" aria-label="選擇車" style="overflow-x:auto;scrollbar-width:none;max-width:100%;min-width:0">
                 <sc-for list="{{ carCarTabs }}" as="c"><button type="button" role="tab" aria-selected="{{ c.sel }}" onClick="{{ onCarNo }}" data-v="{{ c.v }}" style="background:{{ c.bg }};color:{{ c.fg }};box-shadow:{{ c.sh }}">{{ c.n }}</button></sc-for>
               </div>
             </sc-if>
@@ -1597,7 +1597,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
               <span class="car-bn">{{ carFSetCount }}</span>
               <div class="u-f1"></div>
               <sc-if value="{{ carMultiCar }}">
-                <div class="car-seg" role="tablist" aria-label="設定哪一車" style="overflow-x:auto;scrollbar-width:none">
+                <div class="car-seg" role="tablist" aria-label="設定哪一車" style="overflow-x:auto;scrollbar-width:none;max-width:100%;min-width:0">
                   <sc-for list="{{ carFCarSeg }}" as="c"><button type="button" role="tab" aria-selected="{{ c.sel }}" onClick="{{ onCarNo }}" data-v="{{ c.v }}" style="background:{{ c.bg }};color:{{ c.fg }};box-shadow:{{ c.sh }}">{{ c.n }}</button></sc-for>
                 </div>
               </sc-if>
@@ -1609,8 +1609,16 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
                 <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
                   <div style="font-size:14px;font-weight:800;color:var(--ink)">多車平行排班</div>
                   <div class="u-f1"></div>
-                  <div class="car-seg" role="radiogroup" aria-label="同時開幾台車">
-                    <sc-for list="{{ carFCarsSeg }}" as="o"><button type="button" role="radio" aria-checked="{{ o.sel }}" onClick="{{ onCarFCars }}" data-v="{{ o.v }}" style="background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.sh }}">{{ o.n }}</button></sc-for>
+                  <!-- 車數步進器（1～機器人的上限；舊機器人只到 3）：− ＋／輸入只改草稿，「套用」或 Enter 才存 -->
+                  <div class="car-step" role="group" aria-label="同時開幾台車" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                    <button type="button" class="car-mini" onClick="{{ onCarFCarsStep }}" data-d="-1" disabled="{{ carFCarsDecOff }}" aria-label="少開一台" style="width:40px;min-height:40px;padding:0;font-size:18px;line-height:1">−</button>
+                    <input class="car-in" type="text" inputmode="numeric" enterkeyhint="done" maxlength="2" value="{{ carFCarsN }}" onInput="{{ onCarFCarsIn }}" onKeyDown="{{ onCarFCarsKey }}" aria-label="同時開幾台車" title="{{ carFCarsHint }}" style="width:58px;min-height:40px;padding:6px 4px;text-align:center;font-family:var(--font-num);font-size:16px;font-weight:800">
+                    <button type="button" class="car-mini" onClick="{{ onCarFCarsStep }}" data-d="1" disabled="{{ carFCarsIncOff }}" aria-label="多開一台" style="width:40px;min-height:40px;padding:0;font-size:18px;line-height:1">+</button>
+                    <span style="font-size:13px;font-weight:800;color:var(--text-2)">台</span>
+                    <sc-if value="{{ carFCarsDirty }}">
+                      <button type="button" class="car-mini pri" onClick="{{ onCarFCars }}" style="min-height:40px">套用</button>
+                      <button type="button" class="car-mini" onClick="{{ onCarFCarsUndo }}" style="min-height:40px">取消</button>
+                    </sc-if>
                   </div>
                 </div>
                 <div class="car-note" style="margin-top:8px;color:var(--text-3)">每台車各自一份班表、報班開關、鎖班與看板，成員、倍率與標記全車隊共用。合班／橋接中也能開多車：車數與每台車的班表整組共用，各隊自己的頻道用「綁定」綁到要的車。</div>
