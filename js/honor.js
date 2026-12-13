@@ -32,6 +32,7 @@ export function honorCss() {
   const el = document.createElement('style');
   el.id = 'hon-css';
   el.textContent =
+    "@font-face{font-family:'HonNum';font-weight:900;font-display:swap;src:url(" + IMG + "num.woff2) format('woff2');unicode-range:U+30-39}" +   // 數字字型：M PLUS 1 Black（OFL，只取 0-9），接近遊戲內的粗黑數字
     '.hon{position:relative;display:block;width:100%;aspect-ratio:380/80;container-type:inline-size;isolation:isolate;overflow:hidden;-webkit-user-select:none;user-select:none}' +
     '.hon.hon-s{aspect-ratio:180/80}' +
     '@supports not (aspect-ratio:1){.hon{height:0;padding-top:21.0526%}.hon.hon-s{padding-top:44.4444%}}' +
@@ -60,7 +61,7 @@ export function honorCss() {
     '.hon-sc{z-index:5;left:' + P(215, 380) + ';top:' + P(3, 80) + ';width:' + P(101, 380) + ';height:' + P(75, 80) + '}' +
     '.hon-s .hon-sc{left:' + P(39.5, 180) + ';width:' + P(101, 180) + '}' +
     '.hon-sc img{position:absolute;left:0;top:0;width:100%;height:100%}' +
-    '.hon-sc b{position:absolute;left:6%;right:14%;top:63%;height:30%;display:flex;align-items:center;justify-content:center;font:italic 900 12px/1 "Archivo",system-ui,sans-serif;font-size:calc(100cqw * 21 / 380);color:#fff;' +
+    '.hon-sc b{position:absolute;left:6%;right:14%;top:63%;height:30%;display:flex;align-items:center;justify-content:center;font:italic 900 12px/1 "HonNum","Archivo",system-ui,sans-serif;font-size:calc(100cqw * 21 / 380);color:#fff;' +
     '-webkit-text-stroke:2px #3c3a78;-webkit-text-stroke-width:calc(100cqw * 4 / 380);paint-order:stroke fill;letter-spacing:.01em;white-space:nowrap;font-variant-numeric:tabular-nums}' +
     '.hon-s .hon-sc b{font-size:calc(100cqw * 21 / 180);-webkit-text-stroke-width:calc(100cqw * 4 / 180)}' +
     '.hon img.img-ph,.hon img.sb-miss{visibility:hidden!important}' +   // 載不到的層：不要蓋上全站的「圖片無法載入」佔位圖
@@ -115,9 +116,16 @@ export function honorView(h, g, o, env) {
 }
 function buildHonor(h, g, o, env) {
   const R = roots(env), sub = !!o.sub, MS = sub ? 'sub' : 'main', levels = h.levels || [];
-  const max = Math.max(1, levels.length), lv = Math.max(1, Math.min(max, +o.lv || max));
-  const L = levels[lv - 1] || {};
-  const mission = !h.assetbundleName && !!L.assetbundleName;   // LIVE Master：每個等級自己的 abn 與稀有度
+  const max = Math.max(1, levels.length);
+  let lv = Math.max(1, Math.min(max, +o.lv || max));
+  const mission = !h.assetbundleName && !!(levels[0] && levels[0].assetbundleName);
+  // LIVE Master：每 100 首換一個 abn（卷軸顏色跟著變）→ 有給玩家的數字就照數字挑等級（達成條件 ≤ 數字的最高等級）
+  if (mission && o.num != null && o.num !== '' && isFinite(+o.num)) {
+    let k = 0;
+    for (let i = 0; i < levels.length; i++) { const need = +lvNum(levels[i].description); if (need > 0 && need <= +o.num) k = i + 1; }
+    if (k) lv = k;
+  }
+  const L = levels[lv - 1] || {};   // LIVE Master：每個等級自己的 abn 與稀有度
   const abn = mission ? L.assetbundleName : (h.assetbundleName || '');
   const rar = (mission && L.honorRarity) || h.honorRarity || 'low', rn = HON_RN[rar] || 1;
   const v = { cls: 'hon ' + (sub ? 'hon-s' : 'hon-m') + ' hon-r' + rn, base: '', fr: '', rk: '', rkc: 'hon-rk', scr: '', num: '', lv: [], hasLv: false, bonds: false, alt: h.name || '' };

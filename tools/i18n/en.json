@@ -20635,5 +20635,9 @@
 "換用遊戲原版外框，修正名次圖、等級圖示與羈絆版面。": "Game frames, fixed rank overlays, level icons and bonds layout.",
 "LIVE Master 數字對齊": "LIVE Master number alignment",
 "LIVE Master 稱號的數字移到緞帶正中間，不再壓到上緣": "The LIVE Master title number now sits centred on the ribbon instead of over its top edge",
-"LIVE Master 稱號的數字移到緞帶正中間，不再壓到上緣。": "The LIVE Master title number now sits centred on the ribbon instead of over its top edge."
+"LIVE Master 稱號的數字移到緞帶正中間，不再壓到上緣。": "The LIVE Master title number now sits centred on the ribbon instead of over its top edge.",
+"LIVE Master 卷軸顏色與數字字型": "LIVE Master scroll colour and number font",
+"LIVE Master 卷軸照玩家的數字每 100 換一次顏色，跟遊戲一樣": "LIVE Master scrolls now change colour every 100 based on the player's count, as in game",
+"卷軸上的數字改用粗黑圓角字型，更接近遊戲內": "The scroll number now uses a heavy rounded font closer to the game",
+"LIVE Master 卷軸照玩家的數字每 100 換一次顏色，跟遊戲一樣。卷軸上的數字改用粗黑圓角字型，更接近遊戲內。": "LIVE Master scrolls now change colour every 100 based on the player's count, as in game. The scroll number now uses a heavy rounded font closer to the game."
 }
