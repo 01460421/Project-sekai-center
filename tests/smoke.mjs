@@ -115,8 +115,8 @@ for (const mobile of [false, true]) {
   }
 }
 
-// 獨立頁：帳號分析（profile.html）。桌機與手機各開一次：用範例 ID 查，HiSekai 或 Haruki 任一來源有資料就要長出總覽格子；
-// 兩個來源都連不上時要顯示「讀不到資料」而不是白頁；不能有 JS 錯誤、手機不能橫向溢出。
+// 帳號分析（app 內的 page=profile，js/pg-profile.js；舊的 profile.html?id= 要轉進來）。桌機與手機各開一次：用範例 ID 查，HiSekai 或 Haruki 任一來源有資料就要長出總覽格子；
+// 兩個來源都連不上時要顯示「讀不到資料」而不是白頁；不能有 iframe、不能有 JS 錯誤、手機不能橫向溢出。
 {
   const ORIGIN = new URL(BASE).origin;
   for (const mobile of [false, true]) {
@@ -126,12 +126,14 @@ for (const mobile of [false, true]) {
     let ok = false, why = '';
     try {
       await page.goto(ORIGIN + '/profile.html?id=7268542269496662785', { waitUntil: 'domcontentloaded', timeout: 30000 });
-      await page.waitForFunction(() => !document.querySelector('#res').hidden || !document.querySelector('#err').hidden, null, { timeout: 90000 });
-      const r = await page.evaluate(() => ({ tiles: document.querySelectorAll('#p-ov .tile').length, err: document.querySelector('#err').textContent, hidden: document.querySelector('#res').hidden }));
-      if (!r.hidden) { await page.click('.tab[data-t="sg"]'); await page.waitForTimeout(300); await page.click('.tab[data-t="vs"]'); await page.waitForTimeout(200); }
+      await page.waitForSelector('.pfa #pfa-pid', { timeout: 60000 });
+      await page.waitForFunction(() => { const r = document.querySelector('#pfa-res'), e = document.querySelector('#pfa-err'); return (r && !r.hidden) || (e && !e.hidden); }, null, { timeout: 90000 });
+      const r = await page.evaluate(() => ({ tiles: document.querySelectorAll('#pfa-p-ov .pfa-tile').length, err: document.querySelector('#pfa-err').textContent, hidden: document.querySelector('#pfa-res').hidden, frames: document.querySelectorAll('iframe#profileFrame').length }));
+      const tab = async v => { const bar = page.locator('.pfa-tabs'); if (await bar.evaluate(el => el.hasAttribute('data-tb-c') && !el.hasAttribute('data-tb-open'))) await bar.click(); await page.click('.pfa-tabs [data-v="' + v + '"]'); await page.waitForTimeout(300); };
+      if (!r.hidden) { await tab('sg'); await tab('vs'); }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
-      ok = !errors.length && (r.tiles >= 3 || /讀不到資料/.test(r.err)) && !(mobile && overflow);
-      why = errors[0] || (r.tiles < 3 && !/讀不到資料/.test(r.err) ? '總覽只有 ' + r.tiles + ' 格' : overflow ? '橫向溢出' : '');
+      ok = !errors.length && !r.frames && (r.tiles >= 3 || /讀不到資料/.test(r.err)) && !(mobile && overflow);
+      why = errors[0] || (r.frames ? '還是 iframe' : r.tiles < 3 && !/讀不到資料/.test(r.err) ? '總覽只有 ' + r.tiles + ' 格' : overflow ? '橫向溢出' : '');
       if (ok && r.tiles < 3) why = '（外部資料源連不上，只驗了錯誤畫面）';
     } catch (e) { why = e.message.slice(0, 120); }
     console.log((ok ? 'ok  ' : 'FAIL') + ' ' + (mobile ? 'mobile ' : 'desktop') + ' profile' + (why ? ' — ' + why : ''));
