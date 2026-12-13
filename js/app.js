@@ -6123,7 +6123,7 @@ class Component extends DCLogic {
   /* 稱號合成（js/honor.js，收集室、Haruki、活動資料用到才載）：底圖、外框、等級菱形、名次圖照遊戲內的疊法 */
   honLoad() {
     // 台服桶還沒有的稱號素材清單（data/collection-assets.js 的 HONOR_TC_MISS）一起載：那些直接走日服桶，不先撞 404
-    if (!this._honP) this._honP = Promise.all([import('./js/honor.min.js?v=38f67405ef'), this.SRV === 'jp' ? {} : import(scData('collection-assets.js')).catch(() => ({}))])
+    if (!this._honP) this._honP = Promise.all([import('./js/honor.min.js?v=dea8dff25a'), this.SRV === 'jp' ? {} : import(scData('collection-assets.js')).catch(() => ({}))])
       .then(([m, ok]) => { if (ok.HONOR_TC_MISS) this._honMiss = new Set(ok.HONOR_TC_MISS); this.HON = m; this.setState({ honOk: 1 }); }, () => { this._honP = null; });
     return this._honP;
   }
