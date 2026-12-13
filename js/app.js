@@ -626,7 +626,7 @@ class Component extends DCLogic {
     luId: '', luLoad: false, luErr: '', luData: null,   // 玩家查詢（原生頁）
     rs: '',   // 進階計算（跑榜工作室）分享連結帶來的設定：base64url JSON，原封不動轉給內嵌的 index.html?embed=calc
     luTr: null, luTrLoad: false, luTrErr: '', luTrId: '',
-    pfId: '', pfVs: '',   // 帳號分析（內嵌 profile.html）要查的 ID 與比較對象   // 玩家查詢：活動即時紀錄（Haruki 追蹤器）
+    pfId: '', pfVs: '', pfTab: '',   // 帳號分析（內嵌 profile.html）要查的 ID 與比較對象   // 玩家查詢：活動即時紀錄（Haruki 追蹤器）
     clQ: '', clRar: 'all', clAttr: 'all', clSk: 'all', clChar: 'all', clSort: 'new', clFut: 0, clN: 48, clPick: null,   // 卡片技能庫（原生頁）；clFut＝含台服未上線卡
     gachaPk: null, gachaPkErr: false,   // 卡池詳情的 PU 卡（data/gacha-pickups.js，開第一個卡池時才載）
     gsList: null, gsErr: '', gsGid: '', gsQ: '', gsV: 0,   // 抽卡模擬（原生頁；池子與統計放 this._gs，gsV 只用來觸發重繪）
@@ -1114,7 +1114,7 @@ class Component extends DCLogic {
         const f = document.getElementById('profileFrame');
         if (f && f.contentWindow === e.source) {
           const id = String(d.sekaiProfile.id || ''), vs = String(d.sekaiProfile.vs || '');
-          if (/^\d{6,20}$/.test(id)) { this._pfHold = { id, vs, srv: this.SRV, src: f.getAttribute('src') }; this.setState({ pfId: id, pfVs: vs }); }
+          if (/^\d{6,20}$/.test(id)) { this._pfHold = { id, vs, tab: this.state.pfTab || '', srv: this.SRV, src: f.getAttribute('src') }; this.setState({ pfId: id, pfVs: vs }); }
         }
         return;
       }
@@ -8736,7 +8736,7 @@ class Component extends DCLogic {
     cards: ['dbq', 'cdUnit', 'cdChar', 'cdAttr', 'cdRar', 'cdSup', 'cdSort', 'cdFut'], chars: ['dbq'], fixtures: ['dbq', 'fixGenre', 'fixSub', 'fixChar', 'fixAttr', 'fixSort'], costumes: ['dbq', 'cosPart', 'cosSrc', 'cosRar', 'cosSex', 'cosChar', 'cosSort', 'cosFut', 'cosImgOk'], exchanges: ['dbq', 'exCat', 'exStat'], mstalk: ['dbq', 'mstView', 'mstUnit', 'mstChar', 'mstStat', 'mstKind', 'mstOwnF'], materials: ['dbq', 'matType'], comics: ['dbq'],
     ost: ['dbq', 'ostCat', 'ostUnit'], karaoke: ['krSong'], chartsim: ['csSong', 'csDiff'], lives: ['dbq', 'liveType', 'liveStat'], news: ['dbq', 'newsTag', 'newsStat'], story: ['stTab', 'stEvent', 'stChar', 'stArea', 'dbq', 'stEp', 'stL', 'stTk', 'stLU', 'stLO', 'stEU', 'stEO', 'stLM'], stickers: ['stkChar', 'stkq'],
     guesswho: ['qzDiff', 'qzTime'], guessjacket: ['qzDiff', 'qzOpts', 'qzTime'], car: ['g', 'car', 'carView', 'carTab', 'carStView', 'carDate', 'carAs'], botadm: ['bb', 'bg', 'bt'],
-    lookup: ['luId'], profile: ['pfId', 'pfVs'], deckpro: ['rs'], teampower: ['tpq'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort', 'clFut', 'clPick'], gachasim: ['gsGid'], wallpaper: ['bzs', 'bzd'], tut: ['tcat'] };
+    lookup: ['luId'], profile: ['pfId', 'pfVs', 'pfTab'], deckpro: ['rs'], teampower: ['tpq'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort', 'clFut', 'clPick'], gachasim: ['gsGid'], wallpaper: ['bzs', 'bzd'], tut: ['tcat'] };
   /* 路徑形式的網址（/songs、/recap?recapEv=183）：正式站一律用；本機 python http.server 只會給 /app.html，
      所以主機名是 localhost／127.0.0.1 且目前在 .html 上時維持 ?page=（重新整理才不會 404）。讀網址兩種都認得。 */
   _pathMode() {
@@ -10249,9 +10249,9 @@ class Component extends DCLogic {
       mystudioSrc: './mystudio.html?embed=1', planSrc: './plan.html?embed=1' + (s.pid && this.SRV !== 'jp' ? '&id=' + encodeURIComponent(s.pid) : ''),
       profileSrc: (() => {
         const h = this._pfHold;   // iframe 自己查的那位：網址跟著變，iframe 保持原 src 不重載
-        if (h && h.id === s.pfId && h.vs === (s.pfVs || '') && h.srv === this.SRV && h.src) return h.src;
+        if (h && h.id === s.pfId && h.vs === (s.pfVs || '') && h.tab === (s.pfTab || '') && h.srv === this.SRV && h.src) return h.src;
         this._pfHold = null;
-        return './profile.html?embed=1' + (s.pfId || s.pid ? '&id=' + encodeURIComponent(s.pfId || s.pid) : '') + (s.pfVs ? '&vs=' + encodeURIComponent(s.pfVs) : '') + (this.SRV === 'jp' ? '&srv=jp' : '');
+        return './profile.html?embed=1' + (s.pfId || s.pid ? '&id=' + encodeURIComponent(s.pfId || s.pid) : '') + (s.pfVs ? '&vs=' + encodeURIComponent(s.pfVs) : '') + (this.SRV === 'jp' ? '&srv=jp' : '') + (s.pfTab === 'card' ? '&tab=card' : '');   // pfTab：排名詳情、玩家查詢直接開「個人檔案」分頁
       })(),
       ...(s.page === 'skillmult' ? this.smView() : { isSkillMult: false }),
       ...(() => {
@@ -11641,7 +11641,7 @@ class Component extends DCLogic {
         }
       },
       onDetailClose: () => this.setState({ detail: null }),
-      onRkdProfile: e => { const id = e.currentTarget.dataset.uid; if (!id) return; this.setState({ detail: null, pfId: String(id), pfVs: '' }); this.go('profile'); },
+      onRkdProfile: e => { const id = e.currentTarget.dataset.uid; if (!id) return; this.setState({ detail: null, pfId: String(id), pfVs: '', pfTab: 'card' }); this.go('profile'); },
       onRkdLookup: e => { const id = e.currentTarget.dataset.uid; if (!id) return; this.setState({ detail: null, luId: String(id) }, () => { this.go('lookup'); this.luLookup(); }); },
       onGsxSearch: () => this.gsxSearch(),
       // Enter 可能比 onInput 的 setState 先到，直接拿輸入框當下的值
@@ -11880,7 +11880,8 @@ class Component extends DCLogic {
       },
       onWNew: () => this.setState({ wForm: { kind: 'border', mode: 'tier_score', vals: {}, name: '' }, wBusy: '' }),
       /* 其他頁的「提醒我」：帶好訂閱表單再跳到帳號頁的偵測訂閱區（沒登入就先去登入，表單留著） */
-      onLuProfile: () => { const d = this.state.luData; if (d) this.setState({ pfId: String(d.id) }); this.go('profile'); },
+      onLuProfile: () => { const d = this.state.luData; if (d) this.setState({ pfId: String(d.id), pfTab: '' }); this.go('profile'); },
+      onLuCard: () => { const d = this.state.luData; if (d) this.setState({ pfId: String(d.id), pfVs: '', pfTab: 'card' }); this.go('profile'); },
       onWatchGo: e => {
         e.stopPropagation && e.stopPropagation();
         const d = e.currentTarget.dataset, k = d.k, v = d.v || '', uid = this.state.pid || '';

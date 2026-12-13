@@ -101,9 +101,9 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 8px;b
   <div id="res" hidden>
     <div class="card" id="hero"></div>
     <div class="tabs" role="tablist">
-      <button class="tab" role="tab" data-t="ov" aria-selected="true">總覽</button><button class="tab" role="tab" data-t="ch" aria-selected="false">角色</button><button class="tab" role="tab" data-t="sg" aria-selected="false">歌曲</button><button class="tab" role="tab" data-t="cl" aria-selected="false">挑戰 Live</button><button class="tab" role="tab" data-t="cd" aria-selected="false">卡片</button><button class="tab" role="tab" data-t="ms" aria-selected="false">豆森</button><button class="tab" role="tab" data-t="vs" aria-selected="false">比較</button>
+      <button class="tab" role="tab" data-t="ov" aria-selected="true">總覽</button><button class="tab" role="tab" data-t="pc" aria-selected="false">個人檔案</button><button class="tab" role="tab" data-t="ch" aria-selected="false">角色</button><button class="tab" role="tab" data-t="sg" aria-selected="false">歌曲</button><button class="tab" role="tab" data-t="cl" aria-selected="false">挑戰 Live</button><button class="tab" role="tab" data-t="cd" aria-selected="false">卡片</button><button class="tab" role="tab" data-t="ms" aria-selected="false">豆森</button><button class="tab" role="tab" data-t="vs" aria-selected="false">比較</button>
     </div>
-    <div class="pane on" id="p-ov"></div><div class="pane" id="p-ch"></div><div class="pane" id="p-sg"></div><div class="pane" id="p-cl"></div><div class="pane" id="p-cd"></div><div class="pane" id="p-ms"></div><div class="pane" id="p-vs"></div>
+    <div class="pane on" id="p-ov"></div><div class="pane" id="p-pc"></div><div class="pane" id="p-ch"></div><div class="pane" id="p-sg"></div><div class="pane" id="p-cl"></div><div class="pane" id="p-cd"></div><div class="pane" id="p-ms"></div><div class="pane" id="p-vs"></div>
   </div>
   <div class="card empty" id="intro"><b>填玩家 ID 開始</b>自己的 ID 在遊戲右上角選單 → 個人檔案；查別人也可以，只讀公開資料。</div>
 </main>
@@ -144,7 +144,14 @@ let SRV = 'tw';
 const EMBED = document.documentElement.classList.contains('embed') && window.parent !== window;
 $('#srv').querySelectorAll('button').forEach(b => b.onclick = () => { $('#srv').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); SRV = b.dataset.v; });
 $$('.tab').forEach(t => t.onclick = () => setTab(t.dataset.t));
-function setTab(k) { $$('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.t === k))); $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + k)); }
+function setTab(k) {
+  $$('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.t === k))); $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + k));
+  TAB = k;
+  // 個人檔案分頁記在網址（tab=card），重新整理、分享都回到這一頁
+  try { const u = new URL(location.href); if (k === 'pc') u.searchParams.set('tab', 'card'); else { u.searchParams.delete('tab'); u.searchParams.delete('pcs'); } history.replaceState(null, '', u); } catch (e) {}
+  if (k === 'pc') showCard();
+}
+let TAB = 'ov';
 
 /* ===== 讀資料：HiSekai 公開檔案（台服）＋ Haruki 公開 suite（兩服） ===== */
 /* 以前這兩個請求都沒有期限：對方卡住時進度條停在原地、「分析」鈕一直停用，只能重新整理。
@@ -154,11 +161,16 @@ const watchdog = ms => { const c = new AbortController(); let t = 0; const kick 
 const netMsg = e => !e ? '讀取失敗' : e.name === 'AbortError' || e.name === 'TimeoutError' ? '連線逾時，請稍後再試' : e.name === 'TypeError' ? '連不上伺服器（網路中斷或對方暫時沒回應）' : e.message || '讀取失敗';
 // 回應不是 JSON 物件（閘道錯誤頁、被截斷）時給看得懂的訊息，不要把「Unexpected token <」丟給使用者，也不要讓 build() 對著字串跑
 const parseObj = (t, who) => { let p = null; try { p = parseBig(t); } catch (e) {} if (!p || typeof p !== 'object' || Array.isArray(p)) throw new Error(who + ' 回應格式不對'); return p; };
+/* 直連 api.hisekai.org 被 CORS 或網路擋下時，改走本站 Worker 代理（/proxy/hisekai/user/{id}/profile，worker/src/index.js 的 PROXY_OK 白名單；同 js/app.js 的 apiFetch） */
 async function fetchHs(id) {
+  try { return await fetchHs1(HS + '/user/' + id + '/profile'); }
+  catch (e) { if (e.status === 404 || !/^\d{15,20}$/.test(id)) throw e; return fetchHs1(GAMES + '/proxy/hisekai/user/' + id + '/profile'); }
+}
+async function fetchHs1(url) {
   const w = watchdog(15000);
   try {
-    const r = await fetch(HS + '/user/' + id + '/profile', { headers: { Accept: 'application/json' }, signal: w.signal });
-    if (!r.ok) throw new Error(r.status === 404 ? '找不到這個 ID，或玩家沒有公開個人檔案' : 'HiSekai HTTP ' + r.status);
+    const r = await fetch(url, { headers: { Accept: 'application/json' }, signal: w.signal });
+    if (!r.ok) { const e = new Error(r.status === 404 ? '找不到這個 ID，或玩家沒有公開個人檔案' : 'HiSekai HTTP ' + r.status); e.status = r.status; throw e; }
     return parseObj(await r.text(), 'HiSekai');
   } finally { w.done(); }
 }
@@ -184,6 +196,10 @@ const RES = { not_clear: -1, clear: 0, full_combo: 1, full_perfect: 2 };
 const arr = v => Array.isArray(v) ? v.filter(Boolean) : [];
 function build(id, srv, hs, hk) {
   const P = { id, srv, name: '', rank: 0, word: '', twitter: '', hs: !!hs, hk: !!hk, power: null, diff: {}, multi: null, chars: {}, chal: { best: null, per: {} }, res: new Map(), unlocked: null, cards: null, mats: null, honors: null, decks: [], upload: 0 };
+  /* 個人檔案分頁（js/pcard.js）要的：名片上的三個稱號、目前隊伍五張卡（等級、專精、特訓、預設卡面）、隊長 */
+  P.pf = { honors: [], prog: {}, deck: [], leader: 0 };
+  const pfHon = list => arr(list).map(h => ({ t: h.profileHonorType === 'bonds' ? 'bonds' : 'normal', id: +h.honorId || 0, lv: +h.honorLevel || 1, seq: +h.seq || 0, w: +h.bondsHonorWordId || 0 })).filter(h => h.id);
+  const pfDeck = (d, cards) => { const uc = {}; arr(cards).forEach(c => { uc[+c.cardId] = c; }); P.pf.deck = [1, 2, 3, 4, 5].map(i => +d['member' + i]).filter(Boolean).map(id => { const u = uc[id] || {}; return { id, lv: +u.level || 0, mr: +u.masterRank || 0, tr: u.specialTrainingStatus === 'done', art: u.defaultImage === 'special_training' }; }); P.pf.leader = +d.leader || +d.member1 || 0; };
   if (hs) {
     const u = hs.user || {}, pf = hs.userProfile || {}, tp = hs.totalPower || {};
     P.name = u.name || ''; P.rank = +u.rank || 0; P.word = pf.word || ''; P.twitter = pf.twitterId || '';
@@ -197,6 +213,9 @@ function build(id, srv, hs, hk) {
     P.honors = arr(hs.userHonors).length || null;
     if (hs.userDeck) P.decks = [{ name: hs.userDeck.name, m: [1, 2, 3, 4, 5].map(i => hs.userDeck['member' + i]).filter(Boolean) }];
     P.deckCards = {}; arr(hs.userCards).forEach(c => { P.deckCards[c.cardId] = c; });
+    P.pf.honors = pfHon(hs.userProfileHonors);
+    arr(hs.userHonors).forEach(x => { if (Array.isArray(x)) P.pf.prog[x[0]] = x[2]; else if (x.honorId) P.pf.prog[x.honorId] = x.progress; });
+    if (hs.userDeck) pfDeck(hs.userDeck, hs.userCards);
   }
   if (hk) {
     const g = hk.userGamedata || hk.user || {}, pf = hk.userProfile || {};
@@ -215,6 +234,9 @@ function build(id, srv, hs, hk) {
     P.mats = arr(hk.userMysekaiMaterials).map(m => ({ id: +m.mysekaiMaterialId, q: +m.quantity || 0, at: +m.lastObtainedAt || 0 }));
     P.honors = Math.max(P.honors || 0, arr(hk.userHonors).length) || P.honors;
     if (arr(hk.userDecks).length) P.decks = arr(hk.userDecks).map(d => ({ name: d.name, m: [1, 2, 3, 4, 5].map(i => d['member' + i]).filter(Boolean) }));
+    if (!P.pf.honors.length) P.pf.honors = pfHon(hk.userProfileHonors);
+    arr(hk.userHonors).forEach(x => { if (x.honorId && P.pf.prog[x.honorId] == null) P.pf.prog[x.honorId] = x.progress; });
+    if (!P.pf.deck.length) { const dk = arr(hk.userDecks), cur = +((hk.userGamedata || {}).deck) || 0, d = dk.filter(x => +x.deckId === cur)[0] || dk[0]; if (d) pfDeck(d, hk.userCards); }
     let up = +(hk.upload_time || hk.uploadTime || 0); if (up && up < 1e12) up *= 1000; P.upload = up;
   }
   P.name = P.name || ('玩家 ' + id);
@@ -223,11 +245,11 @@ function build(id, srv, hs, hk) {
 }
 const state = { A: null, B: null, loading: false };
 let loadHideT = 0;
-async function loadPlayer(id, srv, label) {
+async function loadPlayer(id, srv, label, onHs) {
   // 先取消上一位讀完時排的「收起進度條」：以前讀比較對象時，進度條 0.3 秒後就被第一位留下的計時器收掉
   const L = $('#load'), T = $('#loadT'), B = $('#loadB'); clearTimeout(loadHideT); L.hidden = false; B.style.width = '5%';
   let hs = null, hk = null, hsErr = '', hkErr = '', hkFail = false;
-  if (srv === 'tw') { T.textContent = label + '：讀取 HiSekai 公開檔案…'; try { hs = await fetchHs(id); } catch (e) { hsErr = netMsg(e); } B.style.width = '25%'; }
+  if (srv === 'tw') { T.textContent = label + '：讀取 HiSekai 公開檔案…'; try { hs = await fetchHs(id); } catch (e) { hsErr = netMsg(e); } B.style.width = '25%'; if (hs && onHs) { try { onHs(hs); } catch (e) {} } }
   T.textContent = label + '：讀取 Haruki 工具箱公開 suite…（約 5～10 MB）';
   // content-length 是壓縮後的大小、讀到的是解壓後的位元組，比總量大時就不顯示總量，進度條停在 95%
   try { hk = await fetchHk(id, srv, (got, total) => { const ok = total && got <= total; T.textContent = label + '：讀取 Haruki 公開 suite… ' + (got / 1048576).toFixed(1) + ' MB' + (ok ? '／' + (total / 1048576).toFixed(1) + ' MB' : ''); B.style.width = (25 + (total ? Math.min(1, got / total) * 70 : 40)) + '%'; }); }
@@ -244,7 +266,8 @@ async function go() {
   $('#err').hidden = true; $('#err').classList.remove('bad'); $('#go').disabled = true;
   try {
     const jc = srv === 'jp' ? loadJpCards() : null;   // 跟玩家資料同時載，畫面出來前等它
-    state.A = await loadPlayer(id, srv, '玩家'); state.Berr = '';
+    // 在「個人檔案」分頁時，HiSekai 一到就先畫（只要公開檔案就畫得出來），Haruki suite 讀完再補
+    state.A = await loadPlayer(id, srv, '玩家', hs => { if (TAB !== 'pc') return; const E = build(id, srv, hs, null); E.hkLoading = true; state.A = E; render(); }); state.Berr = '';
     state.B = vs ? await loadPlayer(vs, srv, '比較對象').catch(e => { state.Berr = e.message; toast('比較對象讀不到：' + e.message); return null; }) : null;
     try { if (srv === 'tw') localStorage.setItem('sekai-profile-last', id); } catch (e) {}
     const u = new URL(location.href); u.searchParams.set('id', id); if (vs) u.searchParams.set('vs', vs); else u.searchParams.delete('vs'); u.searchParams.set('srv', srv); history.replaceState(null, '', u);
@@ -268,6 +291,7 @@ function render() {
   $('#hero').innerHTML = hero(P);
   $('#p-ov').innerHTML = overview(P); $('#p-ch').innerHTML = charsPane(P); $('#p-sg').innerHTML = songsPane(P); $('#p-cl').innerHTML = chalPane(P); $('#p-cd').innerHTML = cardsPane(P); $('#p-ms').innerHTML = matsPane(P); $('#p-vs').innerHTML = comparePane(state.A, state.B, state.Berr);
   const hr = $('#heroRetry'); if (hr) hr.onclick = go;
+  if (TAB === 'pc') showCard();
   $$('#p-sg .seg button').forEach(b => b.onclick = () => { const seg = b.parentElement; seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $$('#p-sg [data-d]').forEach(x => x.hidden = x.dataset.d !== b.dataset.v); });
   const cp = $('#copySum'); if (cp) cp.onclick = () => navigator.clipboard.writeText(summaryText(P)).then(() => toast('已複製摘要')).catch(() => toast('複製失敗'));
   /* 結果分享圖卡（js/share-result.js，按下才載入）。暱稱與 ID 預設不放，視窗裡勾選才加上 */
@@ -283,10 +307,10 @@ function render() {
 function hero(P) {
   const up = P.upload ? new Date(P.upload).toLocaleString() : '';
   return '<div class="hero"><div style="flex:1;min-width:0"><div class="nm">' + esc(P.name) + '</div><div class="id">ID ' + esc(P.id) + (P.rank ? ' · Rank ' + P.rank : '') + (P.twitter ? ' · @' + esc(P.twitter) : '') + '</div>' + (P.word ? '<div class="dim2" style="font-size:12px;margin-top:4px">' + esc(P.word) + '</div>' : '') + '</div>' +
-    '<div class="row"><span class="src ' + (P.hs ? 'ok' : 'no') + '" title="' + esc(P.hsErr || '') + '">' + (P.srv === 'tw' ? (P.hs ? '✓ HiSekai 公開檔案' : '✗ HiSekai') : '日服') + '</span><span class="src ' + (P.hk ? 'ok' : 'no') + '" title="' + esc(P.hkErr || '') + '">' + (P.hk ? '✓ Haruki suite' + (up ? '（' + up + ' 上傳）' : '') : '✗ Haruki suite') + '</span></div>' +
+    '<div class="row"><span class="src ' + (P.hs ? 'ok' : 'no') + '" title="' + esc(P.hsErr || '') + '">' + (P.srv === 'tw' ? (P.hs ? '✓ HiSekai 公開檔案' : '✗ HiSekai') : '日服') + '</span><span class="src ' + (P.hk ? 'ok' : 'no') + '" title="' + esc(P.hkErr || '') + '">' + (P.hkLoading ? '… Haruki suite 讀取中' : P.hk ? '✓ Haruki suite' + (up ? '（' + up + ' 上傳）' : '') : '✗ Haruki suite') + '</span></div>' +
     '<div class="row"><button class="btn sm" id="copySum">複製摘要</button><button class="btn sm" id="shareImg">分享圖卡</button><button class="btn sm" id="shareBtn">分享連結</button><a class="btn sm" href="./app.html?page=lookup&luId=' + esc(P.id) + '">玩家查詢頁</a></div></div>' +
     // suite 是逾時／伺服器錯誤而不是「沒公開」時，不能叫玩家去上傳，給重試
-    (!P.hk && P.hkFail ? '<p class="note" style="margin-top:8px">Haruki 公開 suite 這次沒讀到（' + esc(P.hkErr) + '），歌曲、卡片、豆森材料與每位角色的挑戰分數暫時看不到。<button class="btn sm" id="heroRetry">重試</button></p>' : !P.hk ? '<p class="note" style="margin-top:8px">沒有 Haruki 公開 suite：歌曲、卡片、豆森材料與每位角色的挑戰分數需要它。玩家在 <a href="https://haruki.seiunx.com/" target="_blank" rel="noopener">Haruki 工具箱</a> 上傳遊戲資料並把 suite 設成「允許公開 API」後再查一次。</p>' : '');
+    (P.hkLoading ? '' : !P.hk && P.hkFail ? '<p class="note" style="margin-top:8px">Haruki 公開 suite 這次沒讀到（' + esc(P.hkErr) + '），歌曲、卡片、豆森材料與每位角色的挑戰分數暫時看不到。<button class="btn sm" id="heroRetry">重試</button></p>' : !P.hk ? '<p class="note" style="margin-top:8px">沒有 Haruki 公開 suite：歌曲、卡片、豆森材料與每位角色的挑戰分數需要它。玩家在 <a href="https://haruki.seiunx.com/" target="_blank" rel="noopener">Haruki 工具箱</a> 上傳遊戲資料並把 suite 設成「允許公開 API」後再查一次。</p>' : '');
 }
 /* 分母跟著伺服器：日服帳號以前也用台服曲目（少了台服還沒實裝的一百多首）當分母，FC／AP 率會超過 100%，歌曲頁也漏掉那些曲子 */
 const songsOf = P => P.srv === 'jp' ? SONGS : SONGS.filter(s => !s.jp);
@@ -397,12 +421,45 @@ function summaryText(P) {
   L.push('— project-sekai-center.com/profile?id=' + P.id);
   return L.join('\n');
 }
+/* ===== 個人檔案（js/pcard.js，切到「個人檔案」分頁才載；稱號圖用 js/honor.js 合成） ===== */
+const MASTER = { tw: ['https://raw.githubusercontent.com/Team-Haruki/haruki-sekai-tc-master/main/master', 'https://raw.githubusercontent.com/Sekai-World/sekai-master-db-tc-diff/main'], jp: ['https://raw.githubusercontent.com/Sekai-World/sekai-master-db-diff/main'] };
+const masterP = {};
+// master 單檔（稱號表等）：台服先 Haruki TC、失敗或空表改 Sekai-World（同 js/app.js 的 tdbJson）；日服讀 Sekai-World 日服 master
+function masterJson(srv, name) {
+  const k = srv + ':' + name; if (masterP[k]) return masterP[k];
+  const one = u => { const w = watchdog(30000); return fetch(u, { signal: w.signal }).then(r => { w.done(); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }, e => { w.done(); throw e; }); };
+  const list = MASTER[srv === 'jp' ? 'jp' : 'tw'];
+  const p = list.reduce((acc, base) => acc.then(d => Array.isArray(d) && d.length ? d : one(base + '/' + name + '.json').catch(() => d)), Promise.resolve(null))
+    .then(d => { if (!Array.isArray(d)) throw new Error('master'); return d; });
+  masterP[k] = p.catch(e => { delete masterP[k]; throw e; });
+  return masterP[k];
+}
+let pcP = null;
+const loadPc = () => pcP || (pcP = Promise.all([import('./js/pcard.min.js?v=80240cf473'), import('./js/honor.min.js?v=dea8dff25a'), import('./data/collection-assets.js?v=948cb89467').catch(() => ({}))])
+  .then(([pc, H, ca]) => ({ pc, H, miss: ca.HONOR_TC_MISS ? new Set(ca.HONOR_TC_MISS) : null }), e => { pcP = null; throw e; }));
+function showCard() {
+  const P = state.A, el = $('#p-pc'); if (!P || !el || el.__pcFor === P) return;
+  if (!el.__pcFor) el.innerHTML = '<div class="card empty">個人檔案載入中…</div>';
+  loadPc().then(m => {
+    if (state.A !== P || TAB !== 'pc') return;
+    el.__pcFor = P;
+    const pcs = new URLSearchParams(location.search).get('pcs') || '';
+    m.pc.mountCard(el, P, {
+      ASSET, srv: P.srv, CH, cardOf: id => cardOf(P, id), H: m.H, miss: P.srv === 'jp' ? null : m.miss, toast, styleParam: pcs,
+      master: name => masterJson(P.srv, name),
+      // 分享連結一律給獨立頁（拿掉內嵌參數），帶上玩家、伺服器、分頁與樣式
+      shareUrl: enc => { const u = new URL(location.href); ['embed', 'vs', 'pcs'].forEach(k => u.searchParams.delete(k)); u.searchParams.set('id', P.id); u.searchParams.set('srv', P.srv); u.searchParams.set('tab', 'card'); if (enc) u.searchParams.set('pcs', enc); return u.href; },
+      onStyle: enc => { try { const u = new URL(location.href); if (enc) u.searchParams.set('pcs', enc); else u.searchParams.delete('pcs'); history.replaceState(null, '', u); } catch (e) {} }
+    });
+  }).catch(() => { if (state.A === P) el.innerHTML = '<div class="card empty"><b>個人檔案載入失敗</b>網路不穩時會這樣，切到別的分頁再切回來重試。</div>'; });
+}
 /* ===== 啟動 ===== */
 const q = new URLSearchParams(location.search);
 if (q.get('srv') === 'jp') { SRV = 'jp'; $('#srv').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === 'jp'))); }
 let pid = q.get('id') || ''; try { pid = pid || localStorage.getItem('sekai-profile-last') || localStorage.getItem('sekai-app-pid') || ''; } catch (e) {}
 $('#pid').value = pid; $('#vs').value = q.get('vs') || '';
 window.__profile = { state, go, build, loadPlayer };
+if (q.get('tab') === 'card') setTab('pc');
 if (q.get('id')) go();
 
 /* 內嵌在 app 裡：回報內容高度給外層、站內連結改在外層開 */
