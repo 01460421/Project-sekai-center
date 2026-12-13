@@ -20632,5 +20632,8 @@
 "點排名列可看玩家 ID、隊伍理論 pt、時速、效益與個人資料連結。": "Tap a ranking row for player ID, team theory pt, speed, efficiency and profile link.",
 "稱號外觀照遊戲重做": "Titles redrawn like in-game",
 "換用遊戲原版外框，修正名次圖、等級圖示與羈絆版面": "Game frames, fixed rank overlays, level icons and bonds layout",
-"換用遊戲原版外框，修正名次圖、等級圖示與羈絆版面。": "Game frames, fixed rank overlays, level icons and bonds layout."
+"換用遊戲原版外框，修正名次圖、等級圖示與羈絆版面。": "Game frames, fixed rank overlays, level icons and bonds layout.",
+"LIVE Master 數字對齊": "LIVE Master number alignment",
+"LIVE Master 稱號的數字移到緞帶正中間，不再壓到上緣": "The LIVE Master title number now sits centred on the ribbon instead of over its top edge",
+"LIVE Master 稱號的數字移到緞帶正中間，不再壓到上緣。": "The LIVE Master title number now sits centred on the ribbon instead of over its top edge."
 }

@@ -60,7 +60,7 @@ export function honorCss() {
     '.hon-sc{z-index:5;left:' + P(215, 380) + ';top:' + P(3, 80) + ';width:' + P(101, 380) + ';height:' + P(75, 80) + '}' +
     '.hon-s .hon-sc{left:' + P(39.5, 180) + ';width:' + P(101, 180) + '}' +
     '.hon-sc img{position:absolute;left:0;top:0;width:100%;height:100%}' +
-    '.hon-sc b{position:absolute;left:6%;right:6%;top:55%;height:30%;display:flex;align-items:center;justify-content:center;font:italic 900 12px/1 "Archivo",system-ui,sans-serif;font-size:calc(100cqw * 21 / 380);color:#fff;' +
+    '.hon-sc b{position:absolute;left:6%;right:14%;top:63%;height:30%;display:flex;align-items:center;justify-content:center;font:italic 900 12px/1 "Archivo",system-ui,sans-serif;font-size:calc(100cqw * 21 / 380);color:#fff;' +
     '-webkit-text-stroke:2px #3c3a78;-webkit-text-stroke-width:calc(100cqw * 4 / 380);paint-order:stroke fill;letter-spacing:.01em;white-space:nowrap;font-variant-numeric:tabular-nums}' +
     '.hon-s .hon-sc b{font-size:calc(100cqw * 21 / 180);-webkit-text-stroke-width:calc(100cqw * 4 / 180)}' +
     '.hon img.img-ph,.hon img.sb-miss{visibility:hidden!important}' +   // 載不到的層：不要蓋上全站的「圖片無法載入」佔位圖
