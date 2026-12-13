@@ -293,7 +293,7 @@ function blockHTML(k, P, M, env, s, hons) {
   }
   if (k === 'T') {
     const list = hons || (P.pf.honors || []).slice(0, 3).map((h, i) => ({ v: null, sub: i > 0, name: '' }));
-    return '<div class="pc-blk pc-tt">' + H('稱號') + '<div class="pc-hons">' + list.map(x => '<div class="' + (x.sub ? 's' : 'm') + '">' + honHTML(x) + '</div>').join('') + '</div>' +
+    return '<div class="pc-blk pc-tt">' + H('稱號') + '<div class="pc-hons">' + list.map(x => '<div class="' + (x.sub ? 's' : 'm') + '">' + (x.v && env.H && env.H.honorHtml ? env.H.honorHtml(x.v) : honHTML(x)) + '</div>').join('') + '</div>' +
       (hons ? '' : '<div class="pc-miss" style="margin-top:6px">稱號圖載入中…</div>') + '</div>';
   }
   if (k === 'D') {
@@ -578,65 +578,58 @@ function fillFrame(g, r, x, y, w, h) {
   if (!stops) return r === 2 ? '#7cc4e8' : '#b9c2d0';
   const gr = g.createLinearGradient(x, y, x + w, y + h); stops.forEach((c, i) => gr.addColorStop(i / (stops.length - 1), c)); return gr;
 }
-// 稱號的「自己畫的外框」：從 js/honor.js 注入的 CSS 讀 --hon-f（SVG data URI），補上寬高讓 Canvas 畫得出來
-function honFrameUrl(cls) {
-  const el = document.createElement('div'); el.className = cls; el.style.cssText = 'position:absolute;left:-9999px;width:380px'; document.body.appendChild(el);
-  const v = getComputedStyle(el).getPropertyValue('--hon-f').trim(); el.remove();
-  // 值長這樣：url("data:image/svg+xml,%3Csvg…")；SVG 裡有沒編碼的括號與引號，不能用正規式抓到第一個 ) 為止
-  let u = v.replace(/^url\(\s*/, '').replace(/\s*\)$/, '');
-  if (/^["']/.test(u)) u = u.slice(1, -1);
-  u = u.replace(/\\(["'\\])/g, '$1');
-  if (u.indexOf('data:image/svg+xml,') !== 0) return '';
-  try {
-    const sub = / hon-s/.test(' ' + cls), svg = decodeURIComponent(u.slice('data:image/svg+xml,'.length));
-    return 'data:image/svg+xml,' + encodeURIComponent(svg.replace('<svg ', '<svg width="' + (sub ? 180 : 380) + '" height="80" '));
-  } catch (e) { return ''; }
+/* 稱號進 Canvas：把 js/honor.js 組好的稱號 HTML 放到畫面外量每一層的位置（比例），再照同樣的位置、z 順序畫。
+   不在這裡重抄 honor.js 的座標，那邊改版面這裡自動跟著。 */
+const zOf = (el, root) => { let e = el; while (e.parentElement && e.parentElement !== root) e = e.parentElement; const z = parseInt(getComputedStyle(e).zIndex, 10); return isFinite(z) ? z : 0; };
+async function prepHonor(x, env) {
+  if (!x || !x.v) return null;
+  const host = document.createElement('div'); host.style.cssText = 'position:absolute;left:-10000px;top:0;width:' + (x.sub ? 180 : 380) + 'px';
+  host.innerHTML = env.H && env.H.honorHtml ? env.H.honorHtml(x.v, { lazy: false, onerr: '' }) : honHTML(x);
+  document.body.appendChild(host);
+  const root = host.firstElementChild, R0 = root.getBoundingClientRect(), ops = [];
+  if (!R0.width) { host.remove(); return null; }
+  const rel = r => ({ x: (r.left - R0.left) / R0.width, y: (r.top - R0.top) / R0.width, w: r.width / R0.width, h: r.height / R0.width });
+  Array.prototype.forEach.call(root.querySelectorAll('*'), (el, i) => {
+    const cs = getComputedStyle(el), r = el.getBoundingClientRect(); if (!r.width || cs.display === 'none' || cs.visibility === 'hidden') return;
+    const o = { i, z: zOf(el, root), r: rel(r) };
+    const bg = el.closest('.hon-bg'); if (bg && bg !== el) o.clip = rel(bg.getBoundingClientRect());
+    if (el.tagName === 'IMG') { o.t = 'img'; o.src = el.getAttribute('src'); o.fit = cs.objectFit; o.flip = /matrix\(-1/.test(cs.transform); }
+    else if (el.classList.contains('hon-bg')) { o.t = 'bg'; o.c1 = cs.getPropertyValue('--c1').trim() || '#9aa6c4'; o.c2 = cs.getPropertyValue('--c2').trim() || '#c4a6b8'; }
+    else if (/^url\(/.test(cs.backgroundImage)) { o.t = 'img'; o.src = cs.backgroundImage.replace(/^url\(\s*["']?/, '').replace(/["']?\s*\)$/, ''); o.fit = 'fill'; o.filter = cs.filter && cs.filter !== 'none' ? cs.filter : ''; o.op = +cs.opacity; }
+    else if (el.tagName === 'B') { o.t = 'txt'; o.txt = el.textContent; o.fz = parseFloat(cs.fontSize) / R0.width; o.fw = cs.fontWeight; o.ff = cs.fontFamily; o.col = cs.color; o.sh = cs.textShadow !== 'none'; }
+    else return;
+    ops.push(o);
+  });
+  const ar = R0.height / R0.width;
+  host.remove();
+  ops.sort((a, b) => a.z - b.z || a.i - b.i);
+  if (document.fonts && document.fonts.load) await Promise.race([document.fonts.load('900 20px HonNum', '0123456789').catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
+  await Promise.all(ops.filter(o => o.t === 'img').map(o => loadAsset(new URL(o.src, location.href).href).then(im => { o.im = im; })));
+  return { ops, ar };
 }
-async function prepHonor(v) {
-  if (!v) return null;
-  const L = {};
-  const jobs = [['b', v.base], ['f', v.fr], ['r', v.rk], ['s', v.scr], ['w', v.word], ['c1', v.s1], ['c2', v.s2]].map(x => loadAsset(x[1]).then(im => { L[x[0]] = im; }));
-  if (!/hon-fi/.test(v.cls)) jobs.push(loadImage(honFrameUrl(v.cls), false).then(im => { L.svg = im; }));
-  (v.lv || []).forEach((d, i) => { const m = /url\(([^)]+)\)/.exec(d.st || ''); if (m) jobs.push(loadAsset(m[1].replace(/["']/g, '')).then(im => { L['d' + i] = im; })); });
-  await Promise.all(jobs);
-  return L;
-}
-function drawHonor(g, v, L, x, y, w) {
-  const sub = / hon-s/.test(' ' + v.cls), h = w * 80 / (sub ? 180 : 380), P = (a, b, c, d) => [x + w * a, y + h * b, w * c, h * d];
-  g.save(); rr(g, x, y, w, h, h / 2); g.clip();
-  if (v.bonds) {
-    const b = P(0.0263, 0.019, 0.9474, 0.962);
-    g.save(); rr(g, b[0], b[1], b[2], b[3], b[3] / 2); g.clip();
-    const c = /--c1:([^;]+);--c2:(.+)$/.exec(v.bst || '') || [], gr = g.createLinearGradient(b[0], 0, b[0] + b[2], 0);
-    gr.addColorStop(0, c[1] || '#9aa6c4'); gr.addColorStop(0.495, c[1] || '#9aa6c4'); gr.addColorStop(0.495, '#fff'); gr.addColorStop(0.505, '#fff'); gr.addColorStop(0.505, c[2] || '#c4a6b8'); gr.addColorStop(1, c[2] || '#c4a6b8');
-    g.fillStyle = gr; g.fillRect(b[0], b[1], b[2], b[3]);
-    const sd = (im, right) => { if (!im) return; const ih = b[3] * 1.12, iw = im.width * ih / im.height, ix = right ? b[0] + b[2] - b[2] * (sub ? -0.04 : 0.06) - iw : b[0] + b[2] * (sub ? -0.04 : 0.06), iy = b[1] + b[3] * 1.06 - ih;
-      if (right) { g.save(); g.translate(ix + iw, iy); g.scale(-1, 1); g.drawImage(im, 0, 0, iw, ih); g.restore(); } else g.drawImage(im, ix, iy, iw, ih); };
-    sd(L.c1, false); sd(L.c2, true);
+function drawHonor(g, L, x, y, w) {
+  const h = w * L.ar, B = r => [x + r.x * w, y + r.y * w, r.w * w, r.h * w];
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+  L.ops.forEach(o => {
+    const b = B(o.r); g.save();
+    if (o.clip) { const c = B(o.clip); rr(g, c[0], c[1], c[2], c[3], c[3] / 2); g.clip(); }
+    if (o.t === 'bg') {
+      rr(g, b[0], b[1], b[2], b[3], b[3] / 2); g.clip();
+      g.fillStyle = o.c1; g.fillRect(b[0], b[1], b[2] / 2, b[3]); g.fillStyle = o.c2; g.fillRect(b[0] + b[2] / 2, b[1], b[2] / 2, b[3]);
+      rr(g, b[0] + 2, b[1] + 2, b[2] - 4, b[3] - 4, (b[3] - 4) / 2); g.lineWidth = w * 8 / 380; g.strokeStyle = 'rgba(255,255,255,.92)'; g.stroke();
+    } else if (o.t === 'img' && o.im) {
+      if (o.op < 1) g.globalAlpha = o.op;
+      if (o.filter && 'filter' in g) g.filter = o.filter;
+      if (o.flip) { g.translate(b[0] + b[2], b[1]); g.scale(-1, 1); b[0] = 0; b[1] = 0; }
+      if (o.fit === 'contain') contain(g, o.im, b[0], b[1], b[2], b[3]); else if (o.fit === 'cover') cover(g, o.im, b[0], b[1], b[2], b[3]); else g.drawImage(o.im, b[0], b[1], b[2], b[3]);
+    } else if (o.t === 'txt') {
+      g.font = o.fw + ' ' + (o.fz * w) + 'px ' + o.ff; g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (o.sh) { g.shadowColor = 'rgba(40,20,60,.55)'; g.shadowBlur = 1.5; g.shadowOffsetY = 1; }
+      g.fillStyle = o.col; g.fillText(o.txt, b[0] + b[2] / 2, b[1] + b[3] / 2);
+    }
     g.restore();
-    if (L.w) g.drawImage(L.w, x, y, w, h);
-  }
-  if (L.b) g.drawImage(L.b, x, y, w, h);
+  });
   g.restore();
-  if (L.f) g.drawImage(L.f, x, y, w, h); else if (L.svg) g.drawImage(L.svg, x, y, w, h);
-  if (v.hasLv && v.lv.length) {
-    const a = sub ? P(0.30, 0.80, 0.4444, 0.20) : P(0.1421, 0.80, 0.2105, 0.20), cw = a[2] / v.lv.length;
-    v.lv.forEach((d, i) => {
-      const cx = a[0] + cw * (i + 0.5), cy = a[1] + a[3] / 2, r = Math.min(cw, a[3]) * 0.3 * Math.SQRT2;
-      if (L['d' + i]) { g.save(); if (!/\bon\b/.test(d.c)) g.globalAlpha = 0.3; contain(g, L['d' + i], a[0] + cw * i, a[1], cw, a[3]); g.restore(); return; }
-      diamondPath(g, cx, cy, r);
-      if (/\bhi\b/.test(d.c)) { const gr = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r); gr.addColorStop(0, '#fff0fa'); gr.addColorStop(0.48, '#ff7cc6'); gr.addColorStop(1, '#9a6bff'); g.fillStyle = gr; }
-      else if (/\bon\b/.test(d.c)) { const gr = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r); gr.addColorStop(0, '#fffbe0'); gr.addColorStop(0.48, '#ffd23f'); gr.addColorStop(1, '#f39a12'); g.fillStyle = gr; }
-      else g.fillStyle = 'rgba(40,40,72,.38)';
-      g.fill(); g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,.85)'; g.stroke();
-    });
-  }
-  if (L.r) { const a = v.rkc === 'hon-rkm' ? (sub ? P(0.0611, 0.50, 0.8778, 0.50) : P(0.50, 0, 0.4737, 0.975)) : (sub ? P(0.1667, 0.525, 0.6667, 0.475) : P(0.50, 0, 0.3947, 0.975)); contain(g, L.r, a[0], a[1], a[2], a[3]); }
-  if (v.hasNum && L.s) {
-    const a = sub ? P(0.2194, 0.0375, 0.5611, 0.9375) : P(0.6395, 0.0375, 0.2658, 0.9375); g.drawImage(L.s, a[0], a[1], a[2], a[3]);
-    const fz = w * 19 / (sub ? 180 : 380); g.font = '900 ' + fz + 'px ' + SANS; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.lineJoin = 'round'; g.lineWidth = w * 3 / (sub ? 180 : 380); g.strokeStyle = '#2b2f6e'; g.strokeText(v.num, a[0] + a[2] / 2, a[1] + a[3] * 0.68); g.fillStyle = '#fff'; g.fillText(v.num, a[0] + a[2] / 2, a[1] + a[3] * 0.68);
-  }
 }
 
 async function renderPng(P, s, env, hons) {
@@ -662,7 +655,7 @@ async function renderPng(P, s, env, hons) {
   want('logo', 'icons/icon-192.png', false);
   const bsrc = bgSrc(s, M, env); if (bsrc) want('bg', bsrc, !/^data:/.test(bsrc));
   const HL = [];
-  (hons || []).forEach((x, i) => { jobs.push(prepHonor(x && x.v).then(L => { HL[i] = L; })); });
+  (hons || []).forEach((x, i) => { jobs.push(prepHonor(x, env).then(L => { HL[i] = L; }, () => {})); });
   await Promise.all(jobs);
 
   const blocks = blockOrder(s).filter(kk => M.has[kk]);
@@ -704,7 +697,7 @@ async function renderPng(P, s, env, hons) {
     T(g, D, x, y, w) {
       let cy = y + bp; cy += head(g, D, x + bp, cy, '稱號');
       const iw = w - bp * 2, hg = 12, list = (hons || []).slice(0, 3), unit = (iw - hg * 2) / 740, h = 380 * unit * 80 / 380;
-      if (D) { let cx = x + bp; list.forEach((xx, i) => { const ww = (xx.sub ? 180 : 380) * unit; if (xx.v && HL[i]) drawHonor(g, xx.v, HL[i], cx, cy, ww); else { rr(g, cx, cy, ww, h, h / 2); g.setLineDash([6, 5]); g.strokeStyle = p.line; g.lineWidth = 2; g.stroke(); g.setLineDash([]); g.fillStyle = p.ink2; g.font = F(500, 14); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(fit(g, xx.name, ww - 20), cx + ww / 2, cy + h / 2); } cx += ww + hg; }); }
+      if (D) { let cx = x + bp; list.forEach((xx, i) => { const ww = (xx.sub ? 180 : 380) * unit; if (xx.v && HL[i]) drawHonor(g, HL[i], cx, cy, ww); else { rr(g, cx, cy, ww, h, h / 2); g.setLineDash([6, 5]); g.strokeStyle = p.line; g.lineWidth = 2; g.stroke(); g.setLineDash([]); g.fillStyle = p.ink2; g.font = F(500, 14); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(fit(g, xx.name, ww - 20), cx + ww / 2, cy + h / 2); } cx += ww + hg; }); }
       return cy + h + bp - y;
     },
     D(g, D, x, y, w) {
