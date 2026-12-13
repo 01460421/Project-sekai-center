@@ -33,6 +33,7 @@ TARGETS = [
     (ROOT / 'js' / 'social.js', ROOT / 'js' / 'social.min.js', True),   # 設定跨裝置同步、公開個人頁、年度回顧（登入核准或進「我的帳號」才載）
     (ROOT / 'js' / 'race.js', ROOT / 'js' / 'race.min.js', True),   # 衝榜與活動工具：時速監控、目標線、控分精準 P、持卡組隊、車隊試算與班表匯出（js/gx.js 進相關頁才載）
     (ROOT / 'js' / 'honor.js', ROOT / 'js' / 'honor.min.js', True),   # 稱號合成：底圖＋稀有度外框＋等級菱形＋名次圖（收集室、Haruki、活動資料用到才載）
+    (ROOT / 'js' / 'pcard.js', ROOT / 'js' / 'pcard.min.js', True),   # 帳號分析的「個人檔案」分頁：檔案卡、自訂樣式、下載成圖片（切到那一頁才載）
 ]
 # 頁面模組（js/pg-*.js，app.js 的 PM／loadPm 進頁才載）：一樣壓成 .min.js，換頁時少下載、少解析
 TARGETS += [(p, p.with_name(p.stem + '.min.js'), True) for p in sorted((ROOT / 'js').glob('pg-*.js')) if not p.name.endswith('.min.js')]
