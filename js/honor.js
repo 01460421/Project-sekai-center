@@ -1,88 +1,81 @@
 /* ---------- 稱號合成：照遊戲內名片的疊法把稱號畫出來 ----------
-   收集室（稱號分頁列表與詳情）、Haruki 專區（名片上的稱號、持有稱號）、活動資料（排名獎勵）共用。
-   只用 storage.sekai.best 上的官方素材，由這支程式疊圖；遊戲內建在主程式、素材庫沒有的部分（一般稱號的稀有度外框、
-   等級菱形、羈絆稱號的底色）用 CSS／SVG 自己畫，形狀與位置照遊戲的 380×80（主稱號）／180×80（副稱號）座標。
+   收集室（稱號分頁列表與詳情）、Haruki 專區（名片上的稱號、持有稱號）、活動資料（排名獎勵）、玩家名片頁共用。
+   座標全部照遊戲的 380×80（主稱號）／180×80（副稱號），CSS 用百分比換算，所以任何寬度、任何 devicePixelRatio 都對得齊。
 
-   疊圖順序（下 → 上）：底圖 → 外框（依稀有度）→ 等級菱形 → 名次／段位圖或卷軸＋數字
-   素材路徑（2026/12 用 S3 列舉確認過）：
-   ・底圖        honor/<abn>/degree_main.webp、degree_sub.webp（台服桶有中文字版；稱號組有 backgroundAssetbundleName 的名次稱號用組的）
-   ・名次圖      honor/<abn>/rank_main.webp（150×78）、rank_sub.webp（120×38）
-   ・段位賽      底圖 rank_live/honor/<賽季>/degree_main.webp；段位圖 rank_live/honor/common/tier_NN/main.webp（180×78）、sub.webp（158×40）：只在日服桶
-   ・LIVE Master 底圖 honor/honor_3013_100/degree_main.webp（各等級的 abn 不同）＋卷軸 scroll.webp（101×75），數字由程式寫上
-   ・稱號組外框  honor_frame/<frameName>/frame_degree_m_<1-4>.webp、frame_degree_s_<1-4>.webp、等級圖 frame_degree_level_<1-4>.webp
-                （生日稱號四種都有；活動組只有 3、4；應援祭 supportv2 沒有圖）：只在日服桶
-   ・羈絆稱號    bonds_honor/word/<稱號語 abn>_0N.webp（字，380×80）＋ bonds_honor/character/chr_sd_<角色團體 id>_01.webp（Q 版，160×136）
-   素材網址：台服先走台服桶（中文字），台服桶沒有的（外框、段位）固定日服桶；載不到時 js/app.js 的 onImgErr 會再換另一個桶。 */
+   疊圖順序（下 → 上）：底圖 → 外框 → 等級圖示 → 名次／段位圖或卷軸＋數字
+   ・底圖        稱號組有 backgroundAssetbundleName 就用組的（名次、メモリアル、生日稱號都共用組的底圖），沒有才用稱號自己的
+                 honor/<abn>/degree_main.webp（380×80）、degree_sub.webp（180×80）
+   ・名次圖      名稱是 TOPxx／x位／第x名，或 abn 是 honor_top_*、honor_memorial：honor/<abn>/rank_main.webp
+                 一般是 150×78（主稱號放在 x=190）、120×38（副稱號放在 x=30, y=42）；
+                 有自訂外框的活動（abn 形如 honor_top_000100_event_xxx）是整張 380×80／180×80 的疊圖
+   ・段位賽      底圖 rank_live/honor/<賽季>/degree_*.webp；段位圖 rank_live/honor/<abn>/main.webp（180×78，x=190）、sub.webp（158×40，x=11, y=40）
+   ・LIVE Master 每個等級自己的 abn：底圖＋ scroll.webp（101×75，主稱號 x=215, y=3；副稱號置中），卷軸下緣寫數字
+   ・外框        遊戲內建的稀有度外框 img/honor/fm_1..4.webp、fs_1..4.webp（遊戲解包圖；low 只有 364／164 寬，放在 x=8）
+                 稱號組有 frameName：honor_frame/<frameName>/frame_degree_m|s_<1-4>.webp（生日四種都有；活動組只有 3、4，其餘照用內建）
+   ・等級圖示    img/honor/lv.webp（16×16）從 x=50 起每 16px 一顆、y=61，只畫已達成的等級；6～10 級的前 (等級-5) 顆換成高階色
+                 生日組用 honor_frame/<frameName>/frame_degree_level_<稀有度>.webp（19×18）
+   ・羈絆稱號    兩人的代表色左右各半（x=10～370 的圓角膠囊）＋內側白邊＋兩人的 Q 版（bonds_honor/character/chr_sd_<角色團體 id>_01.webp，160×136）
+                 ＋稱號語（bonds_honor/word/<abn>_0N.webp，380×80，只有主稱號）＋等級圖示＋外框；副稱號只露出兩人各半邊
+   素材網址：台服先走台服桶（中文字），台服桶沒有的（外框、段位、HONOR_TC_MISS）固定日服桶；載不到時 js/app.js 的 onImgErr 會再換另一個桶，
+   兩個桶都沒有就把那一層藏起來，底下的 .hon::before 會露出稱號名稱的膠囊，不會出現破圖。 */
 
 export const HON_RN = { low: 1, middle: 2, high: 3, highest: 4 };
-const RANKED = /^(第\s*\d+\s*名|TOP\s*\d+|\d+\s*位)$/i;
+const RANKED = /^(第\s*\d+\s*名|TOP\s*\d+|\d+\s*位)/i;
+const IMG = '/img/honor/';
+const P = (n, d) => +(n * 100 / d).toFixed(4) + '%';   // 遊戲座標 → 百分比
 
-/* ---- 外框（遊戲內建、素材庫沒有）：自己畫的 SVG，膠囊外框＋依稀有度加裝飾 ---- */
-function frameSvg(w, r) {
-  const x0 = 9.5, x1 = w - 9.5, cy = 40;
-  const g = '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' + ({
-    1: '<stop offset="0" stop-color="#8a89ad"/><stop offset="1" stop-color="#626188"/>',
-    2: '<stop offset="0" stop-color="#eef2f8"/><stop offset=".5" stop-color="#a7b1c4"/><stop offset="1" stop-color="#d6dce8"/>',
-    3: '<stop offset="0" stop-color="#fff0b8"/><stop offset=".45" stop-color="#e3a933"/><stop offset="1" stop-color="#ffd56a"/>',
-    4: '<stop offset="0" stop-color="#ff9fd2"/><stop offset=".33" stop-color="#ffd76a"/><stop offset=".66" stop-color="#8fe3ff"/><stop offset="1" stop-color="#c89bff"/>'
-  })[r] + '</linearGradient></defs>';
-  let s = g + '<rect x="' + x0 + '" y="1.5" width="' + (x1 - x0) + '" height="77" rx="38.5" fill="none" stroke="url(#g)" stroke-width="' + (r > 2 ? 3.4 : 3) + '"/>';
-  if (r >= 2) s += '<rect x="' + (x0 + 3) + '" y="4.5" width="' + (x1 - x0 - 6) + '" height="71" rx="35.5" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1"/>';
-  const both = f => f(1) + f(-1);   // 左右對稱：-1 ＝ 右端
-  const X = (d, x) => d > 0 ? x : w - x;
-  const star = (x, y, k, c) => '<path d="M' + x + ' ' + (y - k) + 'Q' + x + ' ' + y + ' ' + (x + k) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + k) + 'Q' + x + ' ' + y + ' ' + (x - k) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - k) + 'Z" fill="' + c + '" stroke="#fff" stroke-width=".8"/>';
-  if (r === 2) s += both(d => star(X(d, 15), 13, 6, '#c3cbdb') + star(X(d, 9), 61, 4.5, '#dfe4ee'));
-  if (r >= 3) {
-    // 月桂葉：沿兩端的半圓排一串葉子
-    const leaf = (d, a, c) => { const rad = a * Math.PI / 180, ccx = X(d, 48), x = ccx - d * Math.cos(rad) * 39, y = cy - Math.sin(rad) * 39;
-      return '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="6.2" ry="2.6" fill="' + c + '" stroke="#fff" stroke-width=".7" transform="rotate(' + (d * (90 - a) + (d > 0 ? 30 : -30)).toFixed(0) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>'; };
-    const cols = r === 4 ? ['#f7c548', '#9fd86b', '#f7c548', '#9fd86b', '#f7c548'] : ['#e7b23c', '#d39a22', '#e7b23c', '#d39a22', '#e7b23c'];
-    s += both(d => [-52, -26, 0, 26, 52].map((a, i) => leaf(d, a, cols[i])).join(''));
-    if (r === 4) {
-      const flower = (x, y, c) => [0, 72, 144, 216, 288].map(a => { const rad = a * Math.PI / 180; return '<circle cx="' + (x + Math.cos(rad) * 3.2).toFixed(1) + '" cy="' + (y + Math.sin(rad) * 3.2).toFixed(1) + '" r="2.6" fill="' + c + '"/>'; }).join('') + '<circle cx="' + x + '" cy="' + y + '" r="1.8" fill="#fff6b0"/>';
-      s += both(d => flower(X(d, 20), 9, '#ff8fc8') + flower(X(d, 6), 40, '#8fd4ff') + flower(X(d, 20), 71, '#ffb36b'));
-      s += star(w / 2, 3, 4.5, '#ffe27a') + star(w / 2, 77, 4.5, '#ffe27a');
-    } else s += star(w / 2, 2.5, 4, '#ffe08a');
-  }
-  return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' 80" preserveAspectRatio="none">' + s + '</svg>') + '")';
-}
-
-// 相容性：不用正規式 lookbehind／具名群組；字級用 cqw 時先給固定值當備援（iPad 舊版 WebKit）
+// 相容性：不用正規式 lookbehind／具名群組／:has()；字級用 cqw 時先給固定值當備援（iPad 舊版 WebKit）
 let cssOn = false;
 export function honorCss() {
   if (cssOn || typeof document === 'undefined') return;
   cssOn = true;
-  const F = [1, 2, 3, 4].map(r => '.hon-m.hon-r' + r + '{--hon-f:' + frameSvg(380, r) + '}.hon-s.hon-r' + r + '{--hon-f:' + frameSvg(180, r) + '}').join('');
   const el = document.createElement('style');
   el.id = 'hon-css';
-  el.textContent = F +
-    '.hon{position:relative;display:block;width:100%;aspect-ratio:380/80;container-type:inline-size;isolation:isolate;overflow:hidden}' +
+  el.textContent =
+    '.hon{position:relative;display:block;width:100%;aspect-ratio:380/80;container-type:inline-size;isolation:isolate;overflow:hidden;-webkit-user-select:none;user-select:none}' +
     '.hon.hon-s{aspect-ratio:180/80}' +
-    '.hon>*{position:absolute;pointer-events:none;margin:0}' +
-    '.hon-b,.hon-f,.hon-w{left:0;top:0;width:100%;height:100%;display:block;object-fit:fill;z-index:0}' +
-    '.hon::after{content:"";position:absolute;inset:0;z-index:1;background:var(--hon-f) center/100% 100% no-repeat;pointer-events:none}' +
-    '.hon.hon-fi::after{display:none}.hon-f{z-index:1}' +
-    '.hon-lv{z-index:2;display:flex;left:14.21%;top:80%;width:21.05%;height:20%}' +
-    '.hon-s .hon-lv{left:30%;width:44.44%}' +
-    '.hon-d{flex:1 1 0;position:relative;height:100%}' +
-    '.hon-d::before{content:"";position:absolute;inset:20%;transform:rotate(45deg);border-radius:1.5px;background:rgba(40,40,72,.38);box-shadow:inset 0 0 0 1px rgba(255,255,255,.75)}' +
-    '.hon-d.on::before{background:linear-gradient(135deg,#fffbe0,#ffd23f 48%,#f39a12);box-shadow:inset 0 0 0 1px #fff,0 0 0 .6px #a8640a}' +
-    '.hon-d.hi::before{background:linear-gradient(135deg,#fff0fa,#ff7cc6 48%,#9a6bff);box-shadow:inset 0 0 0 1px #fff,0 0 0 .6px #7a3aa8}' +
-    '.hon-d.hon-di{background:center/contain no-repeat}.hon-d.hon-di::before{display:none}.hon-d.hon-di:not(.on){opacity:.3;filter:grayscale(1)}' +
-    '.hon-rk{z-index:3;left:50%;top:0;width:39.47%;height:97.5%;object-fit:contain}' +
-    '.hon-s .hon-rk{left:16.67%;top:52.5%;width:66.67%;height:47.5%}' +
-    '.hon-rkm{z-index:3;left:50%;top:0;width:47.37%;height:97.5%;object-fit:contain}' +
-    '.hon-s .hon-rkm{left:6.11%;top:50%;width:87.78%;height:50%}' +
-    '.hon-sc{z-index:3;left:63.95%;top:3.75%;width:26.58%;height:93.75%}' +
-    '.hon-s .hon-sc{left:21.94%;width:56.11%}' +
-    '.hon-sc img{display:block;width:100%;height:100%}' +
+    '@supports not (aspect-ratio:1){.hon{height:0;padding-top:21.0526%}.hon.hon-s{padding-top:44.4444%}}' +
+    // 底：稱號名稱的膠囊（圖還沒載到或兩個桶都沒有時看到的就是它）
+    '.hon::before{content:attr(aria-label);position:absolute;left:2.6316%;right:2.6316%;top:2.5%;bottom:2.5%;border-radius:999px;z-index:0;display:flex;align-items:center;justify-content:center;padding:0 8%;' +
+    'background:linear-gradient(180deg,#f4f6fb,#dfe3ee);color:#5a5f7a;font:700 12px/1.15 system-ui,sans-serif;font-size:calc(100cqw * 22 / 380);text-align:center;overflow:hidden;box-sizing:border-box}' +
+    '.hon-s::before{left:5.5556%;right:5.5556%;font-size:calc(100cqw * 16 / 180);padding:0 10%}' +
+    '.hon>*{position:absolute;pointer-events:none;margin:0;max-width:none}' +
+    '.hon img{display:block;border:0;-webkit-user-drag:none}' +
+    '.hon-b,.hon-w{left:0;top:0;width:100%;height:100%;object-fit:fill;z-index:1}' +
+    '.hon-f{left:0;top:0;width:100%;height:100%;object-fit:fill;z-index:3}' +
+    '.hon-m.hon-f1 .hon-f{left:' + P(8, 380) + ';width:' + P(364, 380) + '}.hon-s.hon-f1 .hon-f{left:' + P(8, 180) + ';width:' + P(164, 180) + '}' +
+    // 等級圖示：每顆自己定位（left 由 style 給）
+    '.hon-lv{z-index:4;left:0;top:0;width:100%;height:100%}' +
+    '.hon-d{position:absolute;top:' + P(61, 80) + ';width:' + P(16, 380) + ';height:' + P(16, 80) + ';background:url(' + IMG + 'lv.webp) center/100% 100% no-repeat}' +
+    '.hon-s .hon-d{width:' + P(16, 180) + '}' +
+    '.hon-d.hi{filter:hue-rotate(150deg) saturate(1.6) brightness(1.05)}' +
+    '.hon-d.hon-di{top:' + P(60, 80) + ';width:' + P(19, 380) + ';height:' + P(18, 80) + ';background-size:100% 100%}.hon-s .hon-d.hon-di{width:' + P(19, 180) + '}' +
+    // 名次圖
+    '.hon-rk{z-index:5;left:' + P(190, 380) + ';top:0;width:' + P(150, 380) + ';height:' + P(78, 80) + ';object-fit:fill}' +
+    '.hon-s .hon-rk{left:' + P(30, 180) + ';top:' + P(42, 80) + ';width:' + P(120, 180) + ';height:' + P(38, 80) + '}' +
+    '.hon-rkf,.hon-s .hon-rkf{z-index:5;left:0;top:0;width:100%;height:100%;object-fit:fill}' +
+    '.hon-rkm{z-index:5;left:' + P(190, 380) + ';top:0;width:' + P(180, 380) + ';height:' + P(78, 80) + ';object-fit:fill}' +
+    '.hon-s .hon-rkm{left:' + P(11, 180) + ';top:' + P(40, 80) + ';width:' + P(158, 180) + ';height:' + P(40, 80) + '}' +
+    // LIVE Master 卷軸＋數字
+    '.hon-sc{z-index:5;left:' + P(215, 380) + ';top:' + P(3, 80) + ';width:' + P(101, 380) + ';height:' + P(75, 80) + '}' +
+    '.hon-s .hon-sc{left:' + P(39.5, 180) + ';width:' + P(101, 180) + '}' +
+    '.hon-sc img{position:absolute;left:0;top:0;width:100%;height:100%}' +
+    '.hon-sc b{position:absolute;left:6%;right:6%;top:55%;height:30%;display:flex;align-items:center;justify-content:center;font:italic 900 12px/1 "Archivo",system-ui,sans-serif;font-size:calc(100cqw * 21 / 380);color:#fff;' +
+    '-webkit-text-stroke:2px #3c3a78;-webkit-text-stroke-width:calc(100cqw * 4 / 380);paint-order:stroke fill;letter-spacing:.01em;white-space:nowrap;font-variant-numeric:tabular-nums}' +
+    '.hon-s .hon-sc b{font-size:calc(100cqw * 21 / 180);-webkit-text-stroke-width:calc(100cqw * 4 / 180)}' +
     '.hon img.img-ph,.hon img.sb-miss{visibility:hidden!important}' +   // 載不到的層：不要蓋上全站的「圖片無法載入」佔位圖
-    '.hon-sc b{position:absolute;left:4%;right:4%;top:51%;height:34%;display:flex;align-items:center;justify-content:center;font:900 12px/1 var(--font-num,system-ui),system-ui,sans-serif;font-size:calc(100cqw * 19 / 380);color:#fff;-webkit-text-stroke:2px #2b2f6e;-webkit-text-stroke-width:calc(100cqw * 3 / 380);paint-order:stroke fill;letter-spacing:.02em}' +
-    '.hon-s .hon-sc b{font-size:calc(100cqw * 19 / 180);-webkit-text-stroke-width:calc(100cqw * 3 / 180)}' +
-    '.hon-bg{z-index:0;left:2.63%;top:1.9%;right:2.63%;bottom:1.9%;border-radius:var(--r-pill);overflow:hidden;background:linear-gradient(100deg,var(--c1,#9aa) 0 49.5%,#fff 49.5% 50.5%,var(--c2,#a9b) 50.5%)}' +
-    '.hon-bg img{position:absolute;bottom:-6%;height:112%;width:auto}' +
-    '.hon-bg .hon-c1{left:6%}.hon-bg .hon-c2{right:6%;transform:scaleX(-1)}' +
-    '.hon-s .hon-bg .hon-c1{left:-4%}.hon-s .hon-bg .hon-c2{right:-4%}';
+    // 羈絆稱號：x=10～370 的圓角膠囊，左右兩人代表色，內側白邊，Q 版在兩端
+    '.hon-bg{z-index:1;left:' + P(10, 380) + ';top:0;width:' + P(360, 380) + ';height:100%;border-radius:' + P(40, 360) + '/50%;overflow:hidden;background:linear-gradient(90deg,var(--c1,#9aa6c4) 50%,var(--c2,#c4a6b8) 50%)}' +
+    '.hon-s .hon-bg{left:' + P(10, 180) + ';width:' + P(160, 180) + ';border-radius:25%/50%}' +
+    '.hon-bg::before{content:"";position:absolute;left:' + P(2, 360) + ';right:' + P(2, 360) + ';top:' + P(2, 80) + ';bottom:' + P(2, 80) + ';border-radius:' + P(38, 356) + '/50%;' +
+    'box-shadow:inset 0 0 0 6px rgba(255,255,255,.92);box-shadow:inset 0 0 0 calc(100cqw * 8 / 380) rgba(255,255,255,.92);background:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.35),rgba(255,255,255,0) 65%)}' +
+    '.hon-s .hon-bg::before{left:' + P(2, 160) + ';right:' + P(2, 160) + ';border-radius:' + P(38, 156) + '/50%;box-shadow:inset 0 0 0 4px rgba(255,255,255,.92);box-shadow:inset 0 0 0 calc(100cqw * 6 / 180) rgba(255,255,255,.92)}' +
+    '.hon-bg img{position:absolute;top:' + P(-43, 80) + ';width:' + P(160, 360) + ';height:' + P(136, 80) + '}' +
+    '.hon-bg .hon-c1{left:' + P(-10, 360) + '}.hon-bg .hon-c2{left:' + P(208, 360) + '}' +
+    '.hon-s .hon-bg img{top:' + P(-21, 80) + ';width:' + P(120, 160) + ';height:' + P(102, 80) + '}' +
+    '.hon-s .hon-bg .hon-c1{left:' + P(-10, 160) + ';-webkit-clip-path:inset(0 25% 0 0);clip-path:inset(0 25% 0 0)}' +
+    '.hon-s .hon-bg .hon-c2{left:' + P(50, 160) + ';-webkit-clip-path:inset(0 0 0 25%);clip-path:inset(0 0 0 25%)}' +
+    '.hon-w{z-index:2}';
   document.head.appendChild(el);
 }
 
@@ -91,68 +84,107 @@ const roots = env => {
   const jp = env.jp || 'https://storage.sekai.best/sekai-jp-assets';
   const tc = env.srv === 'jp' ? jp : jp.replace('sekai-jp-assets', 'sekai-tc-assets'), miss = env.miss;
   // 台服桶還沒有的（data/collection-assets.js 的 HONOR_TC_MISS）直接走日服桶
-  return { jp, loc: tc, of: abn => (miss && miss.has && miss.has(abn) ? jp : tc) };
+  return { jp, loc: tc, img: env.img || IMG, of: abn => (miss && miss.has && miss.has(abn) ? jp : tc) };
 };
 const lvNum = d => { const m = /(\d[\d,]*)/.exec(String(d || '')); return m ? m[1].replace(/,/g, '') : ''; };
 
-/* 等級菱形：最多 5 格；6～10 級時前 (等級-5) 格換成高階色（遊戲 10 級稱號的升階） */
-function diamonds(lv, max, icon) {
-  const n = Math.min(5, max), out = [];
+/* 等級圖示：只畫已達成的等級（最多 5 顆）；6～10 級時前 (等級-5) 顆換成高階色。max ≤ 1 的稱號不畫 */
+function diamonds(lv, max, icon, sub) {
+  const out = [];
   if (max <= 1) return out;
-  const hi = lv > 5 ? lv - 5 : 0, on = Math.min(lv, 5);
-  for (let i = 0; i < n; i++) out.push({ c: 'hon-d' + (icon ? ' hon-di' : '') + (i < on ? ' on' : '') + (!icon && i < hi ? ' hi' : ''), st: icon ? 'background-image:url(' + icon + ')' : '' });
+  lv = Math.max(1, Math.min(lv, max)); if (lv > 10) lv -= 10;
+  const n = Math.min(5, lv), hi = lv > 5 ? lv - 5 : 0, W = sub ? 180 : 380, step = icon ? 17 : 16;
+  for (let i = 0; i < n; i++) out.push({ c: 'hon-d on' + (icon ? ' hon-di' : '') + (i < hi ? ' hi' : ''), st: 'left:' + P(50 + step * i, W) + (icon ? ';background-image:url(' + icon + ')' : '') });
   return out;
 }
+
+/* 合成結果快取：同一個稱號、同一組參數回傳同一個物件（列表重繪時不用重算，React 也少比對） */
+const CACHE = new Map();
+const memo = (k, f) => { let v = CACHE.get(k); if (!v) { if (CACHE.size > 3000) CACHE.clear(); v = f(); CACHE.set(k, v); } return v; };
+const envKey = env => (env.srv || '') + '|' + (env.jp || '') + '|' + (env.miss && env.miss.size || 0) + '|' + (env.img || '');
 
 /* 一個一般稱號的畫面資料。
    h：master 的 honors 列（id、name、assetbundleName、honorRarity、levels…）
    g：它的 honorGroups 列（honorType、backgroundAssetbundleName、frameName），沒有給 {}
    o：{ lv：顯示的等級（預設最高）, sub：半寬（副稱號）, num：LIVE Master 的數字（沒給就用該等級條件裡的數字） }
-   env：{ jp：日服桶網址, srv：'tw'｜'jp' } */
+   env：{ jp：日服桶網址, srv：'tw'｜'jp', miss：台服桶缺的 abn Set, img：內建外框圖的資料夾（預設 /img/honor/） } */
 export function honorView(h, g, o, env) {
-  h = h || {}; g = g || {}; o = o || {};
-  const R = roots(env || {}), sub = !!o.sub, MS = sub ? 'sub' : 'main', levels = h.levels || [];
+  h = h || {}; g = g || {}; o = o || {}; env = env || {};
+  const k = [h.id, h.assetbundleName, h.honorRarity, h.name, (h.levels || []).length, g.id, g.honorType, g.backgroundAssetbundleName, g.frameName, o.lv, o.sub ? 1 : 0, o.num, envKey(env)].join('|');
+  return memo('h|' + k, () => buildHonor(h, g, o, env));
+}
+function buildHonor(h, g, o, env) {
+  const R = roots(env), sub = !!o.sub, MS = sub ? 'sub' : 'main', levels = h.levels || [];
   const max = Math.max(1, levels.length), lv = Math.max(1, Math.min(max, +o.lv || max));
   const L = levels[lv - 1] || {};
   const mission = !h.assetbundleName && !!L.assetbundleName;   // LIVE Master：每個等級自己的 abn 與稀有度
   const abn = mission ? L.assetbundleName : (h.assetbundleName || '');
   const rar = (mission && L.honorRarity) || h.honorRarity || 'low', rn = HON_RN[rar] || 1;
   const v = { cls: 'hon ' + (sub ? 'hon-s' : 'hon-m') + ' hon-r' + rn, base: '', fr: '', rk: '', rkc: 'hon-rk', scr: '', num: '', lv: [], hasLv: false, bonds: false, alt: h.name || '' };
+  const bg = g.backgroundAssetbundleName || '';
   if (g.honorType === 'rank_match') {
-    v.base = g.backgroundAssetbundleName ? R.jp + '/rank_live/honor/' + g.backgroundAssetbundleName + '/degree_' + MS + '.webp' : '';
+    v.base = bg ? R.jp + '/rank_live/honor/' + bg + '/degree_' + MS + '.webp' : '';
     v.rk = abn ? R.jp + '/rank_live/honor/' + abn + '/' + MS + '.webp' : ''; v.rkc = 'hon-rkm';
-  } else if (RANKED.test(h.name || '')) {
-    const bg = g.backgroundAssetbundleName || abn;
-    v.base = bg ? R.of(bg) + '/honor/' + bg + '/degree_' + MS + '.webp' : '';
-    v.rk = abn ? R.of(abn) + '/honor/' + abn + '/rank_' + MS + '.webp' : '';
   } else {
-    const bg = abn || g.backgroundAssetbundleName;
-    v.base = bg ? R.of(bg) + '/honor/' + bg + '/degree_' + MS + '.webp' : '';
+    const b = bg || abn;
+    v.base = b ? R.of(b) + '/honor/' + b + '/degree_' + MS + '.webp' : '';
+    if (abn && !mission && (RANKED.test(h.name || '') || /^honor_top_/.test(abn) || abn === 'honor_memorial')) {
+      v.rk = R.of(abn) + '/honor/' + abn + '/rank_' + MS + '.webp';
+      if (/^honor_top_\d+_event_/.test(abn)) v.rkc = 'hon-rkf';   // 自訂外框活動的名次圖是整張疊圖
+    }
   }
   if (mission) { v.scr = R.of(abn) + '/honor/' + abn + '/scroll.webp'; v.num = String(o.num != null && o.num !== '' ? o.num : lvNum(L.description)); }
-  // 稱號組自己的外框（生日四種都有；活動組只有稀有、最高；應援祭 supportv2 沒有圖 → 用畫的）
+  // 外框：稱號組自己的（生日四種都有；活動組只有稀有、最高；應援祭 supportv2 沒有圖）→ 其餘用遊戲內建的稀有度外框
   const fn = g.frameName || '';
   let lvIcon = '';
   if (fn && !/supportv2/.test(fn) && (/birthday/.test(fn) || rn >= 3)) {
     v.fr = R.jp + '/honor_frame/' + fn + '/frame_degree_' + (sub ? 's' : 'm') + '_' + rn + '.webp'; v.cls += ' hon-fi';
     if (/birthday/.test(fn)) lvIcon = R.jp + '/honor_frame/' + fn + '/frame_degree_level_' + rn + '.webp';
+  } else {
+    v.fr = R.img + 'f' + (sub ? 's' : 'm') + '_' + rn + '.webp';
+    if (rn === 1) v.cls += ' hon-f1';
   }
-  if (!mission) { v.lv = diamonds(lv, max, lvIcon); v.hasLv = v.lv.length > 0; }
+  if (!mission) { v.lv = diamonds(lv, max, lvIcon, sub); v.hasLv = v.lv.length > 0; }
   v.hasNum = !!v.scr;
   return v;
 }
 
-/* 羈絆稱號：o = { u1, u2：角色團體 id（gameCharacterUnitId）, c1, c2：兩人的代表色, word：稱號語 abn（沒有就只有兩人）, rarity, lv, max, sub } */
+/* 羈絆稱號：o = { u1, u2：角色團體 id（gameCharacterUnitId）, c1, c2：兩人的代表色, word：稱號語 abn（沒有就只有兩人）, rarity, lv, max, sub,
+   swap：左右對調（遊戲的 viewType reverse）, wordVar：稱號語圖的版本 1～3（預設依稀有度） } */
 export function bondsView(o, env) {
-  o = o || {};
-  const R = roots(env || {}), sub = !!o.sub, rn = HON_RN[o.rarity] || 1, pad = n => String(n).padStart(2, '0');
+  o = o || {}; env = env || {};
+  const k = [o.u1, o.u2, o.c1, o.c2, o.word, o.rarity, o.lv, o.max, o.sub ? 1 : 0, o.swap ? 1 : 0, o.wordVar, o.name, envKey(env)].join('|');
+  return memo('b|' + k, () => buildBonds(o, env));
+}
+function buildBonds(o, env) {
+  const R = roots(env), sub = !!o.sub, rn = HON_RN[o.rarity] || 1, pad = n => String(n).padStart(2, '0');
   const lv = Math.max(1, +o.lv || 1), max = Math.max(1, +o.max || 1);
-  const v = { cls: 'hon ' + (sub ? 'hon-s' : 'hon-m') + ' hon-r' + rn, base: '', fr: '', rk: '', rkc: 'hon-rk', scr: '', num: '', hasNum: false, bonds: true, alt: o.name || '',
-    bst: '--c1:' + (o.c1 || '#9aa6c4') + ';--c2:' + (o.c2 || '#c4a6b8'),
-    s1: o.u1 ? R.jp + '/bonds_honor/character/chr_sd_' + pad(o.u1) + '_01.webp' : '', s2: o.u2 ? R.jp + '/bonds_honor/character/chr_sd_' + pad(o.u2) + '_01.webp' : '',
-    word: !sub && o.word ? R.loc + '/bonds_honor/word/' + o.word + '_' + pad(Math.min(3, rn)) + '.webp' : '' };
-  v.lv = diamonds(Math.min(lv, max), max, ''); v.hasLv = v.lv.length > 0;
+  const sw = !!o.swap, u1 = sw ? o.u2 : o.u1, u2 = sw ? o.u1 : o.u2, c1 = sw ? o.c2 : o.c1, c2 = sw ? o.c1 : o.c2;
+  const wv = Math.max(1, Math.min(3, +o.wordVar || Math.min(3, rn)));
+  const v = { cls: 'hon ' + (sub ? 'hon-s' : 'hon-m') + ' hon-r' + rn + (rn === 1 ? ' hon-f1' : ''), base: '', fr: R.img + 'f' + (sub ? 's' : 'm') + '_' + rn + '.webp', rk: '', rkc: 'hon-rk', scr: '', num: '', hasNum: false, bonds: true, alt: o.name || '',
+    bst: '--c1:' + (c1 || '#9aa6c4') + ';--c2:' + (c2 || '#c4a6b8'),
+    s1: u1 ? R.jp + '/bonds_honor/character/chr_sd_' + pad(u1) + '_01.webp' : '', s2: u2 ? R.jp + '/bonds_honor/character/chr_sd_' + pad(u2) + '_01.webp' : '',
+    word: !sub && o.word ? R.loc + '/bonds_honor/word/' + o.word + '_' + pad(wv) + '.webp' : '' };
+  v.lv = diamonds(Math.min(lv, max), max, '', sub); v.hasLv = v.lv.length > 0;
   return v;
+}
+
+/* 把 honorView／bondsView 的結果組成 HTML 字串（不用範本引擎的頁面用，例如玩家名片頁）。
+   opts：{ lazy：預設 true（loading="lazy"）, onerr：img 的 onerror 屬性字串（預設：換另一個桶再試一次，仍失敗就藏起來） } */
+const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const ERR = "var u=this.src;if(!this.dataset.a&&/sekai-(jp|tc)-assets/.test(u)){this.dataset.a=1;this.src=u.indexOf('sekai-jp-assets')>0?u.replace('sekai-jp-assets','sekai-tc-assets'):u.replace('sekai-tc-assets','sekai-jp-assets')}else this.style.visibility='hidden'";
+export function honorHtml(v, opts) {
+  if (!v) return '';
+  opts = opts || {};
+  const lz = opts.lazy === false ? '' : ' loading="lazy"', oe = opts.onerr != null ? opts.onerr : ERR;
+  const im = (c, src) => src ? '<img' + (c ? ' class="' + c + '"' : '') + ' src="' + esc(src) + '" alt=""' + lz + ' decoding="async" referrerpolicy="no-referrer"' + (oe ? ' onerror="' + esc(oe) + '"' : '') + '>' : '';
+  let s = '<div class="' + esc(v.cls) + '" role="img" aria-label="' + esc(v.alt) + '">';
+  if (v.bonds) s += '<span class="hon-bg" style="' + esc(v.bst) + '">' + im('hon-c1', v.s1) + im('hon-c2', v.s2) + '</span>' + im('hon-w', v.word);
+  s += im('hon-b', v.base) + im('hon-f', v.fr);
+  if (v.hasLv) s += '<span class="hon-lv">' + v.lv.map(d => '<i class="' + esc(d.c) + '" style="' + esc(d.st) + '"></i>').join('') + '</span>';
+  s += im(v.rkc, v.rk);
+  if (v.hasNum) s += '<span class="hon-sc">' + im('', v.scr) + '<b>' + esc(v.num) + '</b></span>';
+  return s + '</div>';
 }
 
 honorCss();
