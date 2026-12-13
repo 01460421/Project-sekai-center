@@ -3,9 +3,19 @@
    跟 haruki.js 同一套做法：匯出一個回傳成員物件的函式，App 載入後 Object.assign 到實例上；方法裡的 this 就是 App。
    登入卡與帳號頁共用的 lgVals 留在 app.js，車隊頁自己的資料在這裡的 carPageVals(s, out)。
    改這裡要記得 python3 tools/build-min.py && python3 tools/stamp-assets.py。 */
+/* 多車平行排班不限車數：機器人只留 99 台的保險上限（新機器人在 settings_meta 的 cars_enabled.max 帶這個數字；舊機器人只有 1～3 台的選項）。
+   預設車名跟機器人一樣用中文數字：一車、二車 … 十車、十一車 … 九十九車 */
+const CAR_MAX = 99;
+/* 中文數字用字碼組出來（一…九、十）：直接寫成中文字串會被 tools/i18n-strings.mjs 當成要翻譯的介面文字 */
+const CN_U = [0x4e00, 0x4e8c, 0x4e09, 0x56db, 0x4e94, 0x516d, 0x4e03, 0x516b, 0x4e5d].map(c => String.fromCharCode(c)), CN_TEN = String.fromCharCode(0x5341);
+const carCn = n => { const t = Math.floor(n / 10), r = n % 10; return t ? (t === 1 ? '' : CN_U[t - 1]) + CN_TEN + (r ? CN_U[r - 1] : '') : CN_U[r - 1]; };
+const CAR_NAMES0 = [''];
+for (let i = 1; i <= CAR_MAX; i++) CAR_NAMES0.push(carCn(i) + '車');
+
 export function carMembers() {
   return {
-  CAR_NAMES: ['', '一車', '二車', '三車'],
+  CAR_NAMES: CAR_NAMES0,
+  CAR_MAX,
   CAR_HOLD: '車隊',                 // 車隊佔位：座位上放「車隊」先佔著（機器人 HOLD_NAME）
 
   CAR_HEX: /^#[0-9a-fA-F]{6}$/,
@@ -104,7 +114,7 @@ export function carMembers() {
   carCars(gd) {
     const cs = (gd && Array.isArray(gd.cars) && gd.cars.length) ? gd.cars : [{ no: 1 }];
     return cs.map(c => ({ no: +c.no || 1, name: String(c.name || this.CAR_NAMES[+c.no] || (c.no + '車')) }))
-      .filter(c => c.no >= 1 && c.no <= 3).slice(0, 3);
+      .filter(c => c.no >= 1 && c.no <= this.CAR_MAX).slice(0, this.CAR_MAX);
   },
 
   carSlot(h) {
@@ -175,18 +185,32 @@ export function carMembers() {
     } finally { this._carLoading = false; this.setState({ carBusy: false }); }
   },
 
+  /* 一次最多同時送 n 個請求（車數不限：開了二十台車也不要一口氣打二十個 /state 給機器人）；結果照 list 的順序 */
+  async carPool(list, n, fn) {
+    const out = new Array(list.length);
+    let i = 0;
+    const run = async () => { while (i < list.length) { const k = i++; out[k] = await fn(list[k], k); } };
+    const ws = [];
+    for (let w = 0; w < Math.min(n, list.length); w++) ws.push(run());
+    await Promise.all(ws);
+    return out;
+  },
+
   async carLoadStates(only) {
     const gd = this.carGuild(); if (!gd) return;
     const gid = gd.gid, cars = this.carCars(gd);
     const car = this.carNo();
     if (car !== +this.state.car) this.setState({ car });
-    const list = only ? cars.filter(c => c.no === +only) : cars;
+    const want = only == null ? null : (Array.isArray(only) ? only : [only]).map(Number);
+    const list = want ? cars.filter(c => want.indexOf(c.no) >= 0) : cars;
     if (!list.length) return;
     /* 每台車只收「最後送出」的那一次：操作前送出的重抓（切分頁的 8 秒更新、5 秒後補抓）晚到時，以前會把操作後的新班表蓋回舊的 */
     const sq = this._carStSq || (this._carStSq = {}), mine = {};
     list.forEach(c => { mine[c.no] = sq[c.no] = (sq[c.no] || 0) + 1; });
-    const res = await Promise.all(list.map(c => this.carApi('/state', { gid, car: c.no })
-      .then(d => [c.no, d, ''], e => [c.no, null, e.message || '讀取失敗'])));
+    /* 目前這台車先抓（畫面先出來），其他車最多 4 個一起抓 */
+    const ord = list.slice().sort((a, b) => (b.no === car) - (a.no === car));
+    const res = await this.carPool(ord, 4, c => this.carApi('/state', { gid, car: c.no })
+      .then(d => [c.no, d, ''], e => [c.no, null, e.message || '讀取失敗']));
     if (String(this.state.g) !== gid) return;             // 抓的途中換了車隊，結果作廢
     const old = this.state.carStates || {}, oldE = this.state.carStErr || {};
     const st = Object.assign({}, only ? old : {});
@@ -474,7 +498,7 @@ export function carMembers() {
   carAClosed(gid, ne) {
     const cm = this.state.carMe, gd = cm && (cm.guilds || []).find(x => String(x.gid) === String(gid));
     if (!gd) return this.CAR_NAMES[1];
-    const n = Math.max(1, Math.min(3, +ne || 1));
+    const n = Math.max(1, Math.min(this.CAR_MAX, +ne || 1));
     const keep = this.carCars(gd).filter(c => c.no <= n);
     const list = keep.length ? keep : [{ no: 1, name: this.CAR_NAMES[1] }];
     const moved = String(this.state.g) === String(gid) && +this.state.car > n;
@@ -490,7 +514,7 @@ export function carMembers() {
     const cm = this.state.carMe; if (!cm || !gid) return;
     const gd = (cm.guilds || []).find(x => String(x.gid) === String(gid)); if (!gd) return;
     const next = (Array.isArray(list) ? list : []).map(c => { const no = +(c && c.no) || 0; return { no, name: String((c && c.name) || this.CAR_NAMES[no] || (no + '車')) }; })
-      .filter(c => c.no >= 1 && c.no <= 3).slice(0, 3);
+      .filter(c => c.no >= 1 && c.no <= this.CAR_MAX).slice(0, this.CAR_MAX);
     if (!next.length) return;
     const cur = this.carCars(gd);
     if (cur.length === next.length && cur.every((c, i) => c.no === next[i].no && c.name === next[i].name)) return;
@@ -503,7 +527,7 @@ export function carMembers() {
     this.setState(patch);
     if (!here) return;
     setTimeout(() => {
-      added.forEach(no => this.carLoadStates(no));
+      if (added.length) this.carLoadStates(added);
       if (move) { if (!(this.state.carStates || {})[next[0].no]) this.carLoadStates(next[0].no); this.carLoadTags(next[0].no); this.carLoadSec(this.state.carTab); }
     }, 0);
   },
@@ -949,9 +973,9 @@ export function carMembers() {
       const why = e => (e && e.code === 'not_found') ? '機器人版本不支援這個功能，請更新機器人'
         : (e && e.status === 503 && e.data && typeof e.data.error === 'string' && /[^\x00-\x7f]/.test(e.data.error)) ? ('機器人回報：' + e.data.error.slice(0, 80))
         : ((e && e.message) || '讀取失敗');
-      const res = await Promise.all(cars.map(c => this.carApi('/online', { gid, car: c.no }).then(
+      const res = await this.carPool(cars, 4, c => this.carApi('/online', { gid, car: c.no }).then(
         d => ({ no: c.no, name: c.name, d, err: '' }),
-        e => ({ no: c.no, name: c.name, d: null, err: why(e) }))));
+        e => ({ no: c.no, name: c.name, d: null, err: why(e) })));
       if (String(this.state.g || '') !== gid) return null;          // 讀到一半換了車隊
       const ok = res.some(r => r.d), prev = this.carSecOf(key);
       const firstErr = (res.find(r => r.err) || {}).err || '讀取失敗';
@@ -2639,6 +2663,37 @@ export function carMembers() {
 
   carFAddDay(ymd, n) { const p = String(ymd).split('-').map(Number); return this.carFYmd(new Date(p[0], p[1] - 1, p[2] + n)); },
 
+  /* 這台機器人最多能開幾台車：新機器人 cars_enabled 帶 max；舊機器人只看得出選項（1～3） */
+  carFCarsMax() {
+    const { m } = this.carFMeta('cars_enabled');
+    if (!m) return 1;
+    const mx = parseInt(m.max, 10), opts = (Array.isArray(m.options) ? m.options : []).map(x => parseInt(x && x.value, 10)).filter(n => n >= 1);
+    const n = mx >= 1 ? mx : (opts.length ? Math.max.apply(null, opts) : 1);
+    return Math.max(1, Math.min(this.CAR_MAX, n));
+  },
+
+  carFCarsApply(nOn, carsMax) {
+    const dr = (this.state.carFSetDraft || {})[this.carFDk('cars_enabled')];
+    const n = parseInt(dr == null ? nOn : dr, 10), { m } = this.carFMeta('cars_enabled');
+    if (!m) return;
+    if (!(n >= 1 && n <= carsMax)) { this._toast('車數要在 1～' + carsMax + ' 台之間'); return; }
+    if (n === nOn) { this.carFSetDraft('cars_enabled', null); return; }
+    /* 新機器人帶 max（選項 1～99）；舊機器人只收選項裡有的值 → 沒有就不送 */
+    const opt = (Array.isArray(m.options) ? m.options : []).find(x => x && String(x.value) === String(n));
+    if (!opt && !(parseInt(m.max, 10) >= n)) { this._toast('機器人不支援這個車數'); return; }
+    const off = [];
+    for (let x = n + 1; x <= nOn && off.length < 8; x++) off.push(this.carFCarName(x));
+    const offTxt = off.join('、') + (nOn - n > 8 ? '…' : '');
+    if (n < nOn && !window.confirm('改成只開 ' + n + ' 台車：' + offTxt + ' 會停止報班並從車隊頁隱藏（班表資料保留，之後再開回來就會出現）。確定？')) return;
+    this.carFSetSave('cars_enabled', opt ? opt.value : String(n), '已改成同時開 ' + n + ' 台車').then(d => {
+      if (!d) return;
+      this.carFSetDraft('cars_enabled', null);
+      /* 舊機器人可能把車數夾回去（或回的值跟送出的不一樣）：以機器人回的為準，提示一下 */
+      const got = parseInt(d.value, 10);
+      if (got >= 1 && got !== n) this._toast('機器人目前開 ' + got + ' 台車（這台機器人不支援 ' + n + ' 台）', 4000);
+    });
+  },
+
   carFCarName(no) {
     const gd = this.carGuild(), c = gd ? this.carCars(gd).find(x => x.no === +no) : null;
     return c ? c.name : (this.CAR_NAMES[+no] || (no + '車'));
@@ -2779,6 +2834,7 @@ export function carMembers() {
     /* 文字欄以機器人整理過的值為準（例：鎖班時間 0:30 → 00:30、留空 → 預設 23:00）；草稿比對用送出的值 */
     const sent = value;
     if (m.type === 'text' && typeof d.value === 'string') value = d.value;
+    if (key === 'cars_enabled' && d.value != null && String(d.value).trim() !== '') value = String(d.value);   // 車數以機器人回的為準（舊機器人可能夾到 3）
     this.setState(st => {
       const sts = Object.assign({}, st.carStates);
       Object.keys(sts).forEach(n => {
@@ -2791,7 +2847,7 @@ export function carMembers() {
       if (dr[dk] != null && (m.type === 'range' || String(dr[dk]).trim() === String(value).trim() || String(dr[dk]).trim() === String(sent).trim())) delete dr[dk];
       return { carStates: sts, carFSetPend: dropPend(st), carFSetDraft: dr };
     });
-    if (key === 'cars_enabled' || /^car_name_\d$/.test(key)) this.carLoad();      // 車的數量／名稱來自 /car/me：重抓，分頁才會跟著變
+    if (key === 'cars_enabled' || /^car_name_\d+$/.test(key)) this.carLoad();      // 車的數量／名稱來自 /car/me：重抓，分頁才會跟著變
     return d;
   },
 
@@ -2802,7 +2858,7 @@ export function carMembers() {
     const dr = (this.state.carFSetDraft || {})[this.carFDk(key)];
     if (dr == null) return;
     let nv = String(dr);
-    if (/^car_name_\d$/.test(key)) { nv = nv.trim(); if ([...nv].length > 12) { this._toast('車名最多 12 個字'); return; } }
+    if (/^car_name_\d+$/.test(key)) { nv = nv.trim(); if ([...nv].length > 12) { this._toast('車名最多 12 個字'); return; } }
     else nv = nv.slice(0, 200);
     if (nv === String(v == null ? '' : v)) { this.carFSetDraft(key, null); return; }
     this.carFSetSave(key, nv, this.carFShort(m) + (nv ? ' 已更新' : ' 已恢復預設'));
@@ -3041,7 +3097,7 @@ export function carMembers() {
       }
       return o;
     };
-    const MULTI = /^(cars_enabled|car_name_[123])$/;
+    const MULTI = /^(cars_enabled|car_name_\d+)$/;
     const q = String(s.carFSetQ || '').trim().toLowerCase(), openMap = s.carFSetOpen || {};
     const names = [];
     (Array.isArray(st.sections) ? st.sections : []).concat(meta.map(m => m.section)).forEach(x => { const n = String(x || '其他'); if (names.indexOf(n) < 0) names.push(n); });
@@ -3059,13 +3115,18 @@ export function carMembers() {
     }).filter(Boolean);
     const allOpen = secs.length > 0 && secs.every(x => x.open);
 
-    /* 多車平行排班：cars_enabled＋三個車名（改完會重抓 /car/me） */
+    /* 多車平行排班：cars_enabled＋每台車的車名（改完會重抓 /car/me）。車數上限看機器人：
+       新機器人 cars_enabled 帶 max（99），舊機器人只有 1～3 台的選項 → 步進器就只到 3，不會送出舊機器人不收的車數 */
     const hasMulti = meta.some(m => m.key === 'cars_enabled');
-    const nOn = Math.max(1, Math.min(3, parseInt(cur('cars_enabled'), 10) || 1));
-    const carNames = [1, 2, 3].filter(n => n <= nOn && meta.some(m => m.key === 'car_name_' + n)).map(n => {
+    const carsMax = this.carFCarsMax();
+    const nOn = Math.max(1, Math.min(carsMax, parseInt(cur('cars_enabled'), 10) || 1));
+    const nDr = dr[dk('cars_enabled')], nTxt = nDr != null ? String(nDr) : String(nOn), nWant = parseInt(nTxt, 10);
+    const carNames = [];
+    for (let n = 1; n <= nOn; n++) {
+      if (!meta.some(m => m.key === 'car_name_' + n)) continue;
       const k = 'car_name_' + n, saved = vals[k] == null ? '' : String(vals[k]), d = dr[dk(k)];
-      return { k, lbl: this.CAR_NAMES[n] + '名稱', tv: d != null ? String(d) : saved, dirty: d != null && String(d) !== saved, ph: '留空＝' + this.CAR_NAMES[n] };
-    });
+      carNames.push({ k, lbl: this.CAR_NAMES[n] + '名稱', tv: d != null ? String(d) : saved, dirty: d != null && String(d) !== saved, ph: '留空＝' + this.CAR_NAMES[n] });
+    }
 
     /* Google 試算表（這一車） */
     const shKey = this.carSecKey('sheet', true), sh = this.carSecOf(shKey), info = sh && sh.data;
@@ -3181,7 +3242,9 @@ export function carMembers() {
       carFSetAllTxt: allOpen ? '全部收合' : '全部展開',
       carFSetCarNote: '標「此項分車」的設定只改目前選的「' + this.carFCarName(no) + '」；其他設定整個車隊共用。',
       carFMultiShow: hasMulti && !q,
-      carFCarsSeg: [1, 2, 3].map(n => Object.assign({ v: String(n), n: n + ' 台', sel: n === nOn ? 'true' : 'false' }, segOn(n === nOn))),
+      carFCarsN: nTxt, carFCarsMaxS: String(carsMax), carFCarsHint: '1～' + carsMax + ' 台',
+      carFCarsDecOff: !(nWant > 1), carFCarsIncOff: !(nWant < carsMax) && !(isNaN(nWant)),
+      carFCarsDirty: nDr != null && nWant !== nOn,
       carFCarNames: carNames,
       carFShShow: !q,
       carFShOpen: shOpen, carFShExp: shOpen ? 'true' : 'false', carFShArrow: shOpen ? '▲' : '▼',
@@ -3300,13 +3363,16 @@ export function carMembers() {
       onCarFSetText: e => { const k = String(e.currentTarget.dataset.k || ''); if (k) this.carFSetDraft(k, String(e.target.value)); },
       onCarFSetTextKey: e => { if (this.carFEnter(e)) { e.preventDefault(); this.carFSetText(String(e.currentTarget.dataset.k || '')); } },
       onCarFSetTextSave: e => this.carFSetText(String(e.currentTarget.dataset.k || '')),
-      onCarFCars: e => {
-        const n = parseInt(e.currentTarget.dataset.v, 10), { m } = this.carFMeta('cars_enabled'); if (!m || !(n >= 1 && n <= 3) || n === nOn) return;
-        const opt = (Array.isArray(m.options) ? m.options : []).find(x => x && String(x.value) === String(n));
-        if (!opt) { this._toast('機器人不支援這個車數'); return; }
-        if (n < nOn && !window.confirm('改成只開 ' + n + ' 台車：' + [2, 3].filter(x => x > n && x <= nOn).map(x => this.carFCarName(x)).join('、') + ' 會停止報班並從車隊頁隱藏（班表資料保留，之後再開回來就會出現）。確定？')) return;
-        this.carFSetSave('cars_enabled', opt.value, '已改成同時開 ' + n + ' 台車');
+      /* 車數步進器：− ＋ 與輸入框只改草稿，按「套用」（或 Enter）才送出；跟以前的分段按鈕一樣走 onCarFCars → carFSetSave */
+      onCarFCarsStep: e => {
+        const dlt = +e.currentTarget.dataset.d || 0, b = parseInt(nTxt, 10);
+        const n = Math.max(1, Math.min(carsMax, (isNaN(b) ? nOn : b) + dlt));
+        this.carFSetDraft('cars_enabled', n === nOn ? null : String(n));
       },
+      onCarFCarsIn: e => { const v = String(e.target.value || '').replace(/[^0-9]/g, '').slice(0, 2); this.carFSetDraft('cars_enabled', v === String(nOn) ? null : v); },
+      onCarFCarsKey: e => { if (this.carFEnter(e)) { e.preventDefault(); this.carFCarsApply(nOn, carsMax); } },
+      onCarFCars: () => this.carFCarsApply(nOn, carsMax),
+      onCarFCarsUndo: () => this.carFSetDraft('cars_enabled', null),
       onCarFShId: e => { const v = String(e.target.value); this.setState(st2 => ({ carFSetDraft: Object.assign({}, st2.carFSetDraft, { [no + ':__sheet']: v }) })); },
       onCarFShIdKey: e => { if (this.carFEnter(e)) { e.preventDefault(); this.carFSheet('config'); } },
       onCarFShSave: () => this.carFSheet('config'),
@@ -4004,7 +4070,7 @@ export function carMembers() {
     const open = admin && st && st.settings ? !!st.settings.schedule_open : null;
     const allLocked = rows.length > 0 && rows.every(r => r.locked);
 
-    /* 三車分頁：每車顯示同一天「滿員時段／總時段」 */
+    /* 車分頁（車數不限，太多時橫向捲動）：每車顯示同一天「滿員時段／總時段」 */
     const carTabs = cars.map(c => {
       const cs = sts[c.no], cd = cs && day ? ((cs.days || []).find(x => x.date === day.date && !!x.xday === !!day.xday)) : null;
       const n = cd ? (cd.rows || []).length : 0;
@@ -4014,7 +4080,7 @@ export function carMembers() {
     });
     const dates = ((st && st.days) || []).map(d => Object.assign({ v: d.date, x: d.xday ? '1' : '', n: this.carDayLabel(d.date, today, d.xday), sel: String(!!day && d.date === day.date && !!d.xday === !!day.xday) }, pill(day && d.date === day.date && !!d.xday === !!day.xday)));
 
-    /* 我的班：三車合併，同一天連續、同座位的時段併成一段 */
+    /* 我的班：每台車合併，同一天連續、同座位的時段併成一段 */
     const myList = [];
     cars.forEach(c => {
       const cs = sts[c.no]; if (!cs || !cs.me || typeof cs.me !== 'object') return;
