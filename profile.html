@@ -435,7 +435,7 @@ function masterJson(srv, name) {
   return masterP[k];
 }
 let pcP = null;
-const loadPc = () => pcP || (pcP = Promise.all([import('./js/pcard.min.js?v=80240cf473'), import('./js/honor.min.js?v=dea8dff25a'), import('./data/collection-assets.js?v=948cb89467').catch(() => ({}))])
+const loadPc = () => pcP || (pcP = Promise.all([import('./js/pcard.min.js?v=0f7050e856'), import('./js/honor.min.js?v=2e331027c8'), import('./data/collection-assets.js?v=948cb89467').catch(() => ({}))])
   .then(([pc, H, ca]) => ({ pc, H, miss: ca.HONOR_TC_MISS ? new Set(ca.HONOR_TC_MISS) : null }), e => { pcP = null; throw e; }));
 function showCard() {
   const P = state.A, el = $('#p-pc'); if (!P || !el || el.__pcFor === P) return;

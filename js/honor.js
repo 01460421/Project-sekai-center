@@ -85,7 +85,9 @@ const roots = env => {
   const jp = env.jp || 'https://storage.sekai.best/sekai-jp-assets';
   const tc = env.srv === 'jp' ? jp : jp.replace('sekai-jp-assets', 'sekai-tc-assets'), miss = env.miss;
   // 台服桶還沒有的（data/collection-assets.js 的 HONOR_TC_MISS）直接走日服桶
-  return { jp, loc: tc, img: env.img || IMG, of: abn => (miss && miss.has && miss.has(abn) ? jp : tc) };
+  // 段位賽（rank_live）sekai.best 的台服桶沒有 → 台服改用 pjsk.moe 的台服桶（中文字的段位圖）
+  const rk = env.srv === 'jp' ? jp : (env.tw || 'https://storage.pjsk.moe/sekai-tw-assets');
+  return { jp, rk, loc: tc, img: env.img || IMG, of: abn => (miss && miss.has && miss.has(abn) ? jp : tc) };
 };
 const lvNum = d => { const m = /(\d[\d,]*)/.exec(String(d || '')); return m ? m[1].replace(/,/g, '') : ''; };
 
@@ -133,8 +135,8 @@ function buildHonor(h, g, o, env) {
   const v = { cls: 'hon ' + (sub ? 'hon-s' : 'hon-m') + ' hon-r' + rn, base: '', fr: '', rk: '', rkc: 'hon-rk', scr: '', num: '', lv: [], hasLv: false, bonds: false, alt: h.name || '' };
   const bg = g.backgroundAssetbundleName || '';
   if (g.honorType === 'rank_match') {
-    v.base = bg ? R.jp + '/rank_live/honor/' + bg + '/degree_' + MS + '.webp' : '';
-    v.rk = abn ? R.jp + '/rank_live/honor/' + abn + '/' + MS + '.webp' : ''; v.rkc = 'hon-rkm';
+    v.base = bg ? R.rk + '/rank_live/honor/' + bg + '/degree_' + MS + '.webp' : '';
+    v.rk = abn ? R.rk + '/rank_live/honor/' + abn + '/' + MS + '.webp' : ''; v.rkc = 'hon-rkm';
   } else {
     const b = bg || abn;
     v.base = b ? R.of(b) + '/honor/' + b + '/degree_' + MS + '.webp' : '';
@@ -182,7 +184,7 @@ function buildBonds(o, env) {
 /* 把 honorView／bondsView 的結果組成 HTML 字串（不用範本引擎的頁面用，例如玩家名片頁）。
    opts：{ lazy：預設 true（loading="lazy"）, onerr：img 的 onerror 屬性字串（預設：換另一個桶再試一次，仍失敗就藏起來） } */
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const ERR = "var u=this.src;if(!this.dataset.a&&/sekai-(jp|tc)-assets/.test(u)){this.dataset.a=1;this.src=u.indexOf('sekai-jp-assets')>0?u.replace('sekai-jp-assets','sekai-tc-assets'):u.replace('sekai-tc-assets','sekai-jp-assets')}else this.style.visibility='hidden'";
+const ERR = "var u=this.src;if(!this.dataset.a&&u.indexOf('storage.pjsk.moe/sekai-tw-assets')>0){this.dataset.a=1;this.src=u.replace('storage.pjsk.moe/sekai-tw-assets','storage.sekai.best/sekai-jp-assets')}else if(!this.dataset.a&&/sekai-(jp|tc)-assets/.test(u)){this.dataset.a=1;this.src=u.indexOf('sekai-jp-assets')>0?u.replace('sekai-jp-assets','sekai-tc-assets'):u.replace('sekai-tc-assets','sekai-jp-assets')}else this.style.visibility='hidden'";
 export function honorHtml(v, opts) {
   if (!v) return '';
   opts = opts || {};
