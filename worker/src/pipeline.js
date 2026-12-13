@@ -17,12 +17,15 @@ import { stateGet, stateSet, dayKey } from './telemetry.js';
 export const REPO = '01460421/Project-sekai-center';
 const UA = 'project-sekai-center/1.0 (+https://project-sekai-center.com) pipeline-check';
 
-/* 排程工作：多久沒成功算異常（小時）。沒列在這裡的工作只看「最新一次有沒有失敗」。 */
+/* 排程工作：多久沒成功算異常（小時）。沒列在這裡的工作只看「最新一次有沒有失敗」。
+   maxAgeH 填 null = 不看「多久沒成功」，只看最新一次有沒有失敗。榜線快照就是這樣：GitHub 對 cron 每 30 分鐘 的排程
+   實際一天只觸發 1～3 次，3 小時的門檻每天都誤報；快照本身由 Worker 每 5 分鐘記一筆（/ops/status 的 tracker.lastSnap），
+   repo 檔案晚幾個小時不會缺資料，下次執行會從 /snaps 補齊。 */
 export const SCHEDULED = {
   'billing-refresh.yml': { label: '儲值商品與每日資料更新', every: '每日', maxAgeH: 36 },
   'ep-songs-refresh.yml': { label: 'EP 曲庫與圖鑑索引更新', every: '每日', maxAgeH: 36 },
   'bot-deploy.yml': { label: '機器人部署', every: '每日', maxAgeH: 36 },
-  'border-snapshot.yml': { label: '榜線快照', every: '每 30 分鐘', maxAgeH: 3 },
+  'border-snapshot.yml': { label: '榜線快照', every: '每 30 分鐘', maxAgeH: null },
   'canary.yml': { label: '正式站探針', every: '每小時', maxAgeH: 3 },
 };
 const LABELS = { 'ci.yml': 'CI 測試', 'og-refresh.yml': '分享預覽圖', 'worker-deploy.yml': 'Worker 部署', 'worker-push-setup.yml': 'Worker 推播設定', 'd1-migrate.yml': 'D1 遷移', 'live-games.yml': '逐局紀錄（手動）', 'error-weekly.yml': '錯誤週報' };
@@ -62,7 +65,7 @@ export function summarize(runs, nowMs) {
     const okAgeH = w.lastOk ? (now - w.lastOk.t) / 3600e3 : null;
     let state = 'ok';
     if (w.lastDone && BAD.has(w.lastDone.conclusion)) state = 'fail';
-    if (spec && (okAgeH == null || okAgeH > spec.maxAgeH)) state = state === 'fail' ? 'fail' : 'stale';
+    if (spec && spec.maxAgeH != null && (okAgeH == null || okAgeH > spec.maxAgeH)) state = state === 'fail' ? 'fail' : 'stale';
     out.push({
       file, label: (spec && spec.label) || LABELS[file] || w.name, scheduled: !!spec, every: spec ? spec.every : '',
       maxAgeH: spec ? spec.maxAgeH : null, state,

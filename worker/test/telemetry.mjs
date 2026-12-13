@@ -180,6 +180,13 @@ ok(by['billing-refresh.yml'].state === 'ok' && by['billing-refresh.yml'].schedul
 ok(by['ep-songs-refresh.yml'].state === 'fail' && by['ep-songs-refresh.yml'].lastRunId === 3, '最新一次失敗 → fail（優先於 stale）', by['ep-songs-refresh.yml']);
 ok(by['border-snapshot.yml'].state === 'ok' && by['border-snapshot.yml'].running, '進行中的不算失敗，標 running');
 ok(by['bot-deploy.yml'] && by['bot-deploy.yml'].state === 'stale' && by['bot-deploy.yml'].lastOkAt === null, '完全沒紀錄的排程工作 → stale');
+// 榜線快照不看「多久沒成功」（GitHub 一天只觸發 1～3 次，3 小時的門檻每天誤報）：隔很久、甚至完全沒紀錄都是 ok，最新一次失敗才算
+const snapOld = Object.fromEntries(summarize([run('border-snapshot.yml', '榜線快照', 14, 'completed', 'success', 40)], NOW).map(i => [i.file, i]))['border-snapshot.yml'];
+ok(snapOld.state === 'ok' && snapOld.scheduled && snapOld.maxAgeH === null, '榜線快照 14 小時前成功 → ok，不算太久沒成功', snapOld);
+ok(Object.fromEntries(summarize([], NOW).map(i => [i.file, i]))['border-snapshot.yml'].state === 'ok', '榜線快照完全沒紀錄 → 也不報太久沒成功');
+const snapBad = Object.fromEntries(summarize([run('border-snapshot.yml', '榜線快照', 14, 'completed', 'success', 40), run('border-snapshot.yml', '榜線快照', 1, 'completed', 'failure', 41)], NOW).map(i => [i.file, i]))['border-snapshot.yml'];
+ok(snapBad.state === 'fail' && snapBad.lastRunId === 41, '榜線快照最新一次失敗 → 仍然是 fail', snapBad);
+ok(!diffAlerts(summarize([run('border-snapshot.yml', '榜線快照', 14, 'completed', 'success', 40)], NOW), {}, NOW, '2026-11-07').some(a => a.key.includes('border-snapshot')), '榜線快照隔很久不會發通知');
 ok(by['canary.yml'] && by['canary.yml'].state === 'stale', '探針沒跑過 → stale');
 ok(by['ci.yml'].state === 'fail' && !by['ci.yml'].scheduled, '非排程工作只看失敗');
 ok(items[0].scheduled && items.findIndex(i => !i.scheduled) > items.filter(i => i.scheduled).length - 1, '排程的排前面');
