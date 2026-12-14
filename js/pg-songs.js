@@ -17,7 +17,7 @@ const cpOf = c => String(c || '').split(/\s*(?:×|&|＆|\/|／|、|,|，|feat\.?
 /* 社群指法攻略：github.com/Sbotga/strategies（MIT）。總表列出有攻略的曲目 id，各曲的 {id}/meta.json 依難度列出整首與分段攻略 */
 const ST_ROOT = 'https://raw.githubusercontent.com/Sbotga/strategies/refs/heads/main/', ST_REPO = 'https://github.com/Sbotga/strategies';
 const ST = { ids: null, p: null, by: {} };
-const ST_DF = [['append', 'APPEND', '#d588ec'], ['master', 'MASTER', '#cc33ff'], ['expert', 'EXPERT', '#ff4477'], ['hard', 'HARD', '#e0a800'], ['normal', 'NORMAL', '#33aadd'], ['easy', 'EASY', '#11bb66']];
+const ST_DF = [['append', 'APPEND', 'A'], ['master', 'MASTER', 'M'], ['expert', 'EXPERT', 'X'], ['hard', 'HARD', 'H'], ['normal', 'NORMAL', 'N'], ['easy', 'EASY', 'E']];   // 難度色用全站的 DIFF_COLOR
 /* 上線日：台服以 UTC+8、日服以 UTC+9 取日期（跟 tools/build-song-meta.py 一樣，零點上架的歌用 UTC 會早一天） */
 const ymd = (ms, h) => { const d = new Date(ms + h * 3600000); return d.getUTCFullYear() + '/' + String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + String(d.getUTCDate()).padStart(2, '0'); };
 const CSS = `.sg-pre{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 12px;font-size:12px;font-weight:700;color:var(--text-2)}
@@ -42,7 +42,7 @@ const CSS = `.sg-pre{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;
 .sg-prb{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;margin-top:6px}
 .sg-st{margin:14px 0 4px}
 .sg-st-d{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin:6px 0}
-.sg-st-d>b{flex:none;min-width:64px;font-size:11px;font-weight:800;letter-spacing:.4px}
+.sg-st-d>b{flex:none;min-width:64px;padding-left:6px;border-left:3px solid var(--border);font-size:11px;font-weight:800;letter-spacing:.4px;color:var(--ink)}
 .sg-st-d a{display:inline-flex;flex-direction:column;max-width:100%;min-height:36px;justify-content:center;padding:5px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--ink);font-size:12.5px;font-weight:700;line-height:1.35;text-decoration:none;overflow-wrap:anywhere}
 .sg-st-d a:hover{border-color:var(--accent)}
 .sg-st-d a small{font-size:11px;font-weight:600;color:var(--text-3)}
@@ -95,7 +95,7 @@ export function pgSongsMembers() {
           const sec = secs[sn] || {}, ms = sec.start_measure != null ? (sec.end_measure != null && sec.end_measure !== sec.start_measure ? '第 ' + sec.start_measure + '–' + sec.end_measure + ' 小節' : '第 ' + sec.start_measure + ' 小節') : '';
           (Array.isArray(sec.strategies) ? sec.strategies : []).forEach(o => { if (o && o.path) items.push({ t: sn + (o.title ? ': ' + o.title : ''), sub: sub(o, ms), au: String(o.author || ''), href: url(o.path), tip: o.description || '' }); });
         });
-        if (items.length) out.push({ n, c, items: items.slice(0, 24) });
+        if (items.length) out.push({ n, c: (this.DIFF_COLOR || {})[c] || 'var(--border)', items: items.slice(0, 24) });
       });
       return out.length ? out : null;
     },

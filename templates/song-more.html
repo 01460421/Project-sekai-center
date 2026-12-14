@@ -15,7 +15,7 @@
     <div class="sg-st">
       <h4>社群指法攻略 <small translate="no">Sbotga/strategies</small><a href="{{ sgMore.stRepo }}" target="_blank" rel="noopener noreferrer" style="margin-left:auto;font-size:12px;font-weight:700;color:var(--accent-deep,var(--accent))">GitHub →</a></h4>
       <sc-for list="{{ sgMore.st }}" as="d" hint-placeholder-count="1">
-        <div class="sg-st-d"><b style="color:{{ d.c }}">{{ d.n }}</b>
+        <div class="sg-st-d"><b style="border-left-color:{{ d.c }}">{{ d.n }}</b>
           <sc-for list="{{ d.items }}" as="i" hint-placeholder-count="2"><a href="{{ i.href }}" target="_blank" rel="noopener noreferrer" title="{{ i.tip }}"><span>{{ i.t }}</span><small>{{ i.sub }}<sc-if value="{{ i.au }}"> · <span translate="no">{{ i.au }}</span></sc-if></small></a></sc-for>
         </div>
       </sc-for>
