@@ -29,6 +29,7 @@ TARGETS = [
     (ROOT / 'js' / 'stkclean.js', ROOT / 'js' / 'stkclean.min.js', True),   # 貼圖製作器的「去掉原本的字」與筆刷（按了才載）
     (ROOT / 'js' / 'csplay.js', ROOT / 'js' / 'csplay.min.js', True),   # 全模擬譜面預覽的遊玩模式（關掉 AUTO 才載）
     (ROOT / 'js' / 'csdiag.js', ROOT / 'js' / 'csdiag.min.js', True),   # 遊玩模式的診斷記錄（設定「錄製診斷記錄」打開才載）
+    (ROOT / 'js' / 'csfun.js', ROOT / 'js' / 'csfun.min.js', True),   # 譜面模擬器的趣味模式（練習分頁打開才載）
     (ROOT / 'js' / 'chartsim.js', ROOT / 'js' / 'chartsim.min.js', True),   # 全模擬譜面預覽的引擎（js/pg-chartsim.js 進頁才載）
     (ROOT / 'js' / 'mine.js', ROOT / 'js' / 'mine.min.js', True),   # 收藏延伸（js/gx.js 開站後載）
     (ROOT / 'js' / 'social.js', ROOT / 'js' / 'social.min.js', True),   # 設定跨裝置同步、公開個人頁、年度回顧（登入核准或進「我的帳號」才載）
