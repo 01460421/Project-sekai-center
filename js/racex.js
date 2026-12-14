@@ -175,11 +175,17 @@ function evWin(ev) {
 }
 /* 抓一次、記在記憶體：key 是「期數|對象」 */
 /* maxAge 毫秒：舊資料超過這麼久就在背景重抓（畫面先留著舊的）；失敗的 1 分鐘後才再試 */
-function load(key, url, cb, maxAge) {
+/* inc：重抓時只要上次最後一局之後的（/games 的 since＝距開跑秒數，回 t >= since 的局），前百合計整期約 2 MB，不用每 5 分鐘整包重下 */
+function load(key, url, cb, maxAge, inc) {
   const c = HM.cache[key], age = Date.now() - (HM.at[key] || 0);
   if (HM.busy[key] || (c && !(c.err ? age > 60000 : maxAge && age > maxAge))) return;
   HM.busy[key] = 1;
-  getJSON(url, 30000).then(d => { HM.cache[key] = d || {}; }).catch(() => { if (!c || c.err) HM.cache[key] = { err: 1 }; })
+  const old = inc && c && !c.err && Array.isArray(c.games) && c.games.length ? c.games : null, since = old ? old[old.length - 1][1] : 0;
+  getJSON(url + (old ? '&since=' + since : ''), 30000).then(d => {
+    d = d || {};
+    if (old && Array.isArray(d.games)) d.games = old.filter(g => g[1] < since).concat(d.games);
+    HM.cache[key] = d;
+  }).catch(() => { if (!c || c.err) HM.cache[key] = { err: 1 }; })
     .then(() => { HM.at[key] = Date.now(); HM.busy[key] = 0; cb(); });
 }
 /* 名單時序（誰在前百）：當期用主程式已經載好的 data/history，舊期自己抓同一份檔；之後的空檔用 /snaps 補 */
@@ -228,7 +234,7 @@ function updHeat(el) {
   whoSel.dataset.v = whoSel.value;
   const who = whoSel.value || 'all', one = who !== 'all';
   const gk = ev + '|' + who;
-  load(gk, API() + '/games?ev=' + ev + (one ? '&uid=' + encodeURIComponent(who) : ''), redo, liveEv ? 300000 : 0);   // 進行中的那期：5 分鐘後在背景重抓
+  load(gk, API() + '/games?ev=' + ev + (one ? '&uid=' + encodeURIComponent(who) : ''), redo, liveEv ? 300000 : 0, true);   // 進行中的那期：5 分鐘後在背景重抓
   const gd = HM.cache[gk];
   if (!gd) { tbl.innerHTML = ''; note.textContent = tr('讀取逐局紀錄…'); return; }
   if (gd.err) { tbl.innerHTML = ''; note.textContent = tr('逐局紀錄載入失敗，稍後會自動再試。'); return; }
@@ -300,7 +306,7 @@ function updHeat(el) {
   let head = '';
   for (let h = 0; h < 24; h++) head += `<th>${h}</th>`;
   tbl.innerHTML = `<table class="rx-hm"><thead><tr><th class="rx-d"></th>${head}<th>${esc(tr('合計'))}</th></tr></thead><tbody>${body}</tbody></table>`;
-  st.textContent = fill('共 {0} 場', N(tot)) + (gaps.length ? '　' + fill('追蹤中斷 {0} 段', gaps.length) : '');
+  st.textContent = fill('這期共 {0} 場', N(tot)) + (gaps.length ? '　' + fill('追蹤中斷 {0} 段', gaps.length) : '');
   note.textContent = (one ? tr('只算得到玩家在前 100 名時的場數；中斷之後的第一筆可能是幾場合併成一筆，所以缺漏的格子是下限。') : tr('前百合計是每一小時所有在前百的玩家加總；名單會隨時間換人。'))
     + (one && !pres ? ' ' + tr('這一期的前百名單時序還沒載到，暫時不標 ND／N+。') : '');
 }
@@ -397,7 +403,8 @@ function updOver(el) {
   const all = series.filter(se => se.pts && se.pts.length);
   if (!all.some(se => se.pts.length >= 2)) { box.innerHTML = ''; OV.g = null; $(el, '[data-k=leg]').innerHTML = ''; $(el, '[data-k=st]').textContent = ''; note.textContent = s.hist ? tr('這一段還沒有足夠的時序資料。') : tr('讀取榜線時序…'); return; }
   /* 座標 */
-  const W = 640, Hh = 250, PL = 46, PR = 10, PT = 10, PB = 24;
+  /* viewBox 跟著容器寬度：固定 640 寬在手機上會縮到一半，刻度字只剩 6px */
+  const W = Math.round(Math.max(300, Math.min(720, box.clientWidth || 640))), Hh = W < 480 ? 220 : 250, PL = 46, PR = 10, PT = 10, PB = 24;
   let t0 = Infinity, t1 = -Infinity, lo = Infinity, hi = -Infinity;
   all.forEach(se => se.pts.forEach(p => { if (p[0] < t0) t0 = p[0]; if (p[0] > t1) t1 = p[0]; if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; }));
   if (t1 <= t0) t1 = t0 + H;
@@ -406,7 +413,8 @@ function updOver(el) {
   OV.g = { W, PL, PR, t0, t1, X, series: all };
   let g = '';
   for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, y = Y(v).toFixed(1); g += `<line x1="${PL}" x2="${W - PR}" y1="${y}" y2="${y}" stroke="var(--border)" stroke-width="1"${i ? ' stroke-dasharray="3 4"' : ''}></line><text x="${PL - 6}" y="${(+y + 4).toFixed(1)}" text-anchor="end">${kmb(v)}</text>`; }
-  for (let i = 0; i <= 3; i++) { const t = t0 + (t1 - t0) * i / 3; g += `<text x="${X(t).toFixed(1)}" y="${Hh - 6}" text-anchor="${i === 0 ? 'start' : i === 3 ? 'end' : 'middle'}">${esc(APP.srvT(t))}</text>`; }
+  const nT = W < 480 ? 2 : 3;   // 窄的只標頭、中、尾三個時間，不然字會疊在一起
+  for (let i = 0; i <= nT; i++) { const t = t0 + (t1 - t0) * i / nT; g += `<text x="${X(t).toFixed(1)}" y="${Hh - 6}" text-anchor="${i === 0 ? 'start' : i === nT ? 'end' : 'middle'}">${esc(APP.srvT(t))}</text>`; }
   /* 實線、虛線分兩條 path：相鄰兩點相隔超過 GAP_S 秒就歸到虛線那條 */
   let gapN = 0;
   const paths = all.map(se => {
