@@ -4,6 +4,18 @@
 /* 團名不在「/」後面折斷（Leo/need）：小表第一欄不換行、手機上寬一點 */
 .sm-row.one>.sm-h:first-child{white-space:nowrap;overflow-wrap:normal}
 .sm-swipe{display:none}
+.sm-isv{margin-top:10px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);font-size:12px;color:var(--text-2);line-height:1.6}
+.sm-isv-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.sm-isv-v{font-size:16px;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums}
+.sm-isv details{margin-top:6px}
+.sm-isv summary{cursor:pointer;font-weight:700;color:var(--accent-deep);min-height:28px;display:flex;align-items:center}
+.sm-isv ol{margin:4px 0 0;padding:0;list-style:none;display:grid;gap:4px}
+.sm-isv li{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:baseline;padding:4px 0;border-top:1px dashed var(--border)}
+.sm-isv li b{font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.sm-isv-p{display:flex;flex-wrap:wrap;gap:2px 10px;min-width:0;overflow-wrap:anywhere}
+.sm-isv-note{margin-top:6px;font-size:11px;color:var(--text-3)}
+.sm-isv-sl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 12px}
+.sm-isv-sl .mt-tabs{margin:0;flex:0 1 260px;min-width:200px}
 @media (max-width:640px){.sm-row.one{grid-template-columns:116px minmax(120px,1fr)}.sm-swipe{display:flex;align-items:center;gap:6px;margin:0 2px 6px;font-size:12px;font-weight:700;color:var(--text-3)}}
   </style>
   <div class="u-a3">
@@ -56,6 +68,7 @@
           <span style="font-size:16px;font-weight:900;color:var(--ink)">{{ smPick.title }}</span>
           <span class="u-fc19">隊長放第一張；每張卡下面是在這支隊伍裡的技能值</span>
         </div>
+        <div class="sm-isv-sl"><span class="u-fc19">隊伍技能值（ISV）的技能等級</span><div class="mt-tabs" role="tablist" aria-label="技能等級"><sc-for list="{{ smIsvSls }}" as="t" hint-placeholder-count="4"><button type="button" role="tab" aria-selected="{{ t.on }}" onClick="{{ onSmIsvSl }}" data-v="{{ t.v }}">{{ t.n }}</button></sc-for></div></div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px">
           <div>
             <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:8px"><span class="sm-tag" style="background:color-mix(in oklab,var(--accent) 16%,transparent);color:var(--accent-deep)">台服當前</span><span style="font-size:20px;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums">{{ smPick.twM }}</span><span class="u-fc2">{{ smPick.twPool }}</span></div>
@@ -68,6 +81,16 @@
                 </div>
               </sc-for>
             </div>
+            <sc-if value="{{ smPick.twIsv }}"><div class="sm-isv">
+              <sc-if value="{{ smPick.twIsv.loading }}"><sc-if value="{{ !smIsvErr }}"><span>隊伍技能值計算中…</span></sc-if><sc-if value="{{ smIsvErr }}"><button type="button" class="set-btn" onClick="{{ onSmIsvRetry }}">技能資料載入失敗，點此重試</button></sc-if></sc-if>
+              <sc-if value="{{ smPick.twIsv.text }}">
+                <div class="sm-isv-h"><span>隊伍技能值（隊長／總和）</span><span class="sm-isv-v">{{ smPick.twIsv.text }}</span><span>加成 <b class="sm-isv-v">{{ smPick.twIsv.pct }}</b></span><sc-if value="{{ smPick.twIsv.star }}"><span aria-hidden="true">*</span></sc-if></div>
+                <details><summary>每張卡怎麼算</summary>
+                  <ol><sc-for list="{{ smPick.twIsv.rows }}" as="r" hint-placeholder-count="5"><li><b>#{{ r.idx }}<sc-if value="{{ r.lead }}"> 隊長</sc-if> {{ r.v }}<sc-if value="{{ r.star }}">*</sc-if></b><span class="sm-isv-p"><sc-for list="{{ r.parts }}" as="p" hint-placeholder-count="2"><span>{{ p.t }}<sc-if value="{{ p.star }}">*</sc-if></span></sc-for></span></li></sc-for></ol>
+                </details>
+                <div class="sm-isv-note">加成 ＝ 隊長 ＋（總和 − 隊長）÷ 5；角色等級 100。<sc-if value="{{ smPick.twIsv.star }}">標 * 的是吸技卡：遊戲隨機吸一位隊友，這裡取平均，不保證。</sc-if>計算方式參考 SYSbuga</div>
+              </sc-if>
+            </div></sc-if>
             <sc-if value="{{ smPick.twHasAlts }}">
             <div class="sm-alts"><div class="sm-alts-h">同倍率替代卡 {{ smPick.twAltN }} 張<span>換上去整隊倍率不變；「第幾張」對應上面卡片右上角的編號</span></div>
               <div class="sm-alt-list">
@@ -92,6 +115,16 @@
                 </div>
               </sc-for>
             </div>
+            <sc-if value="{{ smPick.jpIsv }}"><div class="sm-isv">
+              <sc-if value="{{ smPick.jpIsv.loading }}"><sc-if value="{{ !smIsvErr }}"><span>隊伍技能值計算中…</span></sc-if><sc-if value="{{ smIsvErr }}"><button type="button" class="set-btn" onClick="{{ onSmIsvRetry }}">技能資料載入失敗，點此重試</button></sc-if></sc-if>
+              <sc-if value="{{ smPick.jpIsv.text }}">
+                <div class="sm-isv-h"><span>隊伍技能值（隊長／總和）</span><span class="sm-isv-v">{{ smPick.jpIsv.text }}</span><span>加成 <b class="sm-isv-v">{{ smPick.jpIsv.pct }}</b></span><sc-if value="{{ smPick.jpIsv.star }}"><span aria-hidden="true">*</span></sc-if></div>
+                <details><summary>每張卡怎麼算</summary>
+                  <ol><sc-for list="{{ smPick.jpIsv.rows }}" as="r" hint-placeholder-count="5"><li><b>#{{ r.idx }}<sc-if value="{{ r.lead }}"> 隊長</sc-if> {{ r.v }}<sc-if value="{{ r.star }}">*</sc-if></b><span class="sm-isv-p"><sc-for list="{{ r.parts }}" as="p" hint-placeholder-count="2"><span>{{ p.t }}<sc-if value="{{ p.star }}">*</sc-if></span></sc-for></span></li></sc-for></ol>
+                </details>
+                <div class="sm-isv-note">加成 ＝ 隊長 ＋（總和 − 隊長）÷ 5；角色等級 100。<sc-if value="{{ smPick.jpIsv.star }}">標 * 的是吸技卡：遊戲隨機吸一位隊友，這裡取平均，不保證。</sc-if>計算方式參考 SYSbuga</div>
+              </sc-if>
+            </div></sc-if>
             <sc-if value="{{ smPick.jpHasAlts }}">
             <div class="sm-alts"><div class="sm-alts-h">同倍率替代卡 {{ smPick.jpAltN }} 張<span>換上去整隊倍率不變；「第幾張」對應上面卡片右上角的編號</span></div>
               <div class="sm-alt-list">

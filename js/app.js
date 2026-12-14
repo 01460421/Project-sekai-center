@@ -668,6 +668,7 @@ class Component extends DCLogic {
     /* 收集率 */
     rateCards: [], rateChars: [], rateLoad: false, rateErr: '',
     smPick: '',   // 理論技能倍率表：選中的格（'團:色'、'u:團'、'a:色'）
+    smIsvSl: 4,   // 理論技能倍率表詳情的隊伍技能值（ISV）：技能等級 1～4（js/isv.js）
     /* Haruki 專區（程式在 js/haruki.js，進頁才載） */
     mkReady: false, mkErr: '', mkDb: 0, sc: null, cp: null,
     wzReady: false, wzErr: '', wz: null,   // WL3 專區（js/wl3zone.js）
@@ -3701,7 +3702,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=724a371532';
+      el.src = './js/core.js?v=2c9d1d682b';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);
@@ -5400,6 +5401,12 @@ class Component extends DCLogic {
     a.download = 'games-' + (this.state.gsxEvUsed || '') + '-' + u.uid + '.csv';
     document.body.appendChild(a); a.click();
     setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 5000);
+  }
+  /* 理論技能倍率表詳情的隊伍技能值（js/isv.js）：第一次點開詳情才載模組與 skills.json */
+  _isvKick() {
+    if (!this._isvMod) this._isvMod = import('./js/isv.js?v=13e208bb07').then(m => { Object.assign(this, m.isvMembers.call(this)); this.isvLoad(); this.setState(s => ({ isvV: (s.isvV || 0) + 1 })); return true; })
+      .catch(() => { this._isvMod = null; this.setState({ isvErr: 1 }); return false; });
+    return this._isvMod;
   }
   /* 排名詳情的隊伍理論 pt／效率／效益（js/rkdetail.js）：第一次點開詳情才載模組，載完算這位玩家的隊伍 */
   _rkdKick(uid) {
@@ -8134,11 +8141,17 @@ class Component extends DCLogic {
             type: r[7] ? '團分' : (r[9] ? '吸技' : (r[11] ? '混團' : '')), rar: r[4] === 9 ? '生日' : '★' + r[4], color: this.CHARA_COLOR[r[1]] || 'var(--border)', owned: true, missing: false }; })
         };
       }
+      /* 隊伍技能值（ISV）：隊長% ／ 總和%、每張卡怎麼算、技能等級 1～4 可切；js/isv.js 點開詳情才載 */
+      if (!this._isvSk) this._isvKick();
+      const isvSl = s.smIsvSl || 4;
+      const isv = c => (c && this.isvView) ? this.isvView(c.deck, isvSl) : (c ? { loading: true } : null);
+      out.smIsvSls = [1, 2, 3, 4].map(v => ({ v, n: 'SL' + v, on: v === isvSl }));
+      out.smIsvErr = !!s.isvErr && !this._isvSk;
       out.smPick = { title, twM: fmt(tw && tw.m), jpM: fmt(jp && jp.m), twDeck: deck(tw, false), jpDeck: deck(jp, true), twPool: pool(tw), jpPool: pool(jp),
         twEmpty: !tw, jpEmpty: !jp, jpNew: jp ? jp.deck.filter(d => d.new).length : 0,
         twAlts: twA, jpAlts: jpA, twAltN: twA.length, jpAltN: jpA.length, twHasAlts: twA.length > 0, jpHasAlts: jpA.length > 0,
         twNoAlts: !!tw && twA.length === 0, jpNoAlts: !!jp && jpA.length === 0,
-        mine: my, noOwn: !hasOwn };
+        mine: my, noOwn: !hasOwn, twIsv: isv(tw), jpIsv: isv(jp) };
     }
     out.smHasPick = !!out.smPick;
     return out;
@@ -11471,6 +11484,8 @@ class Component extends DCLogic {
       onGo: e => { if (!this._navClick(e)) return; const p = e.currentTarget.dataset.p; if (p) this.go(p); },
       // 詳情面板在所有表格下方：點了把面板捲進畫面（下方小表點了不會被往下推），關閉時捲回原本那格
       onSmPick: e => { const k = e.currentTarget.dataset.k || '', open = this.state.smPick !== k; this.setState({ smPick: open ? k : '' }, () => { const el = open && document.getElementById('smDetail'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }); },
+      onSmIsvSl: e => { const v = +e.currentTarget.dataset.v || 4; this.setState({ smIsvSl: Math.max(1, Math.min(4, v)) }); },
+      onSmIsvRetry: () => { this._isvP = null; this.setState({ isvErr: 0 }, () => { if (this.isvLoad) this.isvLoad(); else this._isvKick(); }); },
       onSmClose: () => { const k = this.state.smPick; this.setState({ smPick: '' }, () => { const c = k && document.querySelector('.sm-cell[data-k="' + k + '"]'); if (c) { c.scrollIntoView({ block: 'center' }); c.focus({ preventScroll: true }); } }); },
       onSmReload: () => this.setState({ dbErr: '', skillTable: null }, () => this.loadSkillTable()),
       onStarEgg: () => this.openStarmap(true),   // 首頁右上角那顆會閃的小星（彩蛋）

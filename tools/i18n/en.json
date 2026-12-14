@@ -21017,5 +21017,21 @@
 "新增「錄製診斷記錄」：打完可下載診斷檔回報漏判、吃鍵問題（只含裝置資訊，不自動上傳）": "Record a diagnostic log during play and download it to report missed or eaten notes",
 "新增「顯示觸控點」：畫出網站判斷你按在哪一軌": "Show touch points: see which lane each tap maps to",
 "120Hz 螢幕下時鐘修正照實際時間計算": "Clock smoothing is now time-based on 120Hz displays",
-"新增「錄製診斷記錄」：打完可下載診斷檔回報漏判、吃鍵問題（只含裝置資訊，不自動上傳）。新增「顯示觸控點」：畫出網站判斷你按在哪一軌。120Hz 螢幕下時鐘修正照實際時間計算。": "Record a diagnostic log during play and download it to report missed or eaten notes. Show touch points: see which lane each tap maps to. Clock smoothing is now time-based on 120Hz displays."
+"新增「錄製診斷記錄」：打完可下載診斷檔回報漏判、吃鍵問題（只含裝置資訊，不自動上傳）。新增「顯示觸控點」：畫出網站判斷你按在哪一軌。120Hz 螢幕下時鐘修正照實際時間計算。": "Record a diagnostic log during play and download it to report missed or eaten notes. Show touch points: see which lane each tap maps to. Clock smoothing is now time-based on 120Hz displays.",
+"不斷 combo 時 {0}%": "{0}% while combo holds",
+"全員同團 +{0}%": "All same unit +{0}%",
+"加成 ＝ 隊長 ＋（總和 − 隊長）÷ 5；角色等級 100。": "Bonus = leader + (total − leader) ÷ 5; character rank 100.",
+"同團隊友 {0} 人 × {1}%": "{0} same-unit teammates × {1}%",
+"吸技：隊友最大值 × {0}%（上限 {1}%）平均 +{2}%": "Encore: teammate max × {0}% (cap {1}%), average +{2}%",
+"基本 {0}%": "Base {0}%",
+"技能資料載入失敗，點此重試": "Couldn't load skill data. Tap to retry",
+"標 * 的是吸技卡：遊戲隨機吸一位隊友，這裡取平均，不保證。": "* marks encore cards: the game references a random teammate, so this is an average, not guaranteed.",
+"每張卡怎麼算": "How each card is calculated",
+"血量全滿時 {0}%": "{0}% at full life",
+"角色等級 {0} 達標 +{1}%": "Character rank {0} reached +{1}%",
+"計算方式參考 SYSbuga": "Calculation based on SYSbuga",
+"隊伍技能值計算中…": "Calculating team skill value…",
+"隊伍技能值（ISV）的技能等級": "Skill level for team skill value (ISV)",
+"隊伍技能值（隊長／總和）": "Team skill value (leader / total)",
+"加成 ＝ 隊長 ＋（總和 − 隊長）÷ 5；角色等級 {0}。": "Bonus = leader + (total − leader) ÷ 5; character rank {0}."
 }
