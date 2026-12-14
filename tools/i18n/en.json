@@ -21012,5 +21012,10 @@
 "遊玩時在記憶體裡記下觸控事件、換算到的軌道、每顆的判定與畫面更新間隔；結算畫面與暫停選單可下載診斷檔或複製摘要": "While playing, keeps a log in memory of touch events, the lanes they map to, every judgment and frame timing; download the file or copy a summary from the results screen or the pause menu",
 "只含裝置與瀏覽器資訊和這一局的設定，不含個人資料，也不會自動上傳": "Contains only device and browser info and this play's settings; no personal data, and nothing is uploaded automatically",
 "遊玩時在記憶體裡記下觸控事件、換算到的軌道、每顆的判定與畫面更新間隔；結算畫面與暫停選單可下載診斷檔或複製摘要。只含裝置與瀏覽器資訊和這一局的設定，不含個人資料，也不會自動上傳。": "While playing, keeps a log in memory of touch events, the lanes they map to, every judgment and frame timing; download the file or copy a summary from the results screen or the pause menu. Contains only device and browser info and this play's settings; no personal data, and nothing is uploaded automatically.",
-"遊玩時在記憶體裡記下觸控事件、換算到的軌道、每顆的判定與畫面更新間隔；結算畫面與暫停選單可下載診斷檔或複製摘要。只含裝置與瀏覽器資訊和這一局的設定，不含個人資料，也不會自動上傳": "While playing, keeps a log in memory of touch events, the lanes they map to, every judgment and frame timing; download the file or copy a summary from the results screen or the pause menu. Contains only device and browser info and this play's settings; no personal data, and nothing is uploaded automatically"
+"遊玩時在記憶體裡記下觸控事件、換算到的軌道、每顆的判定與畫面更新間隔；結算畫面與暫停選單可下載診斷檔或複製摘要。只含裝置與瀏覽器資訊和這一局的設定，不含個人資料，也不會自動上傳": "While playing, keeps a log in memory of touch events, the lanes they map to, every judgment and frame timing; download the file or copy a summary from the results screen or the pause menu. Contains only device and browser info and this play's settings; no personal data, and nothing is uploaded automatically",
+"譜面模擬器診斷記錄": "Chart simulator diagnostics",
+"新增「錄製診斷記錄」：打完可下載診斷檔回報漏判、吃鍵問題（只含裝置資訊，不自動上傳）": "Record a diagnostic log during play and download it to report missed or eaten notes",
+"新增「顯示觸控點」：畫出網站判斷你按在哪一軌": "Show touch points: see which lane each tap maps to",
+"120Hz 螢幕下時鐘修正照實際時間計算": "Clock smoothing is now time-based on 120Hz displays",
+"新增「錄製診斷記錄」：打完可下載診斷檔回報漏判、吃鍵問題（只含裝置資訊，不自動上傳）。新增「顯示觸控點」：畫出網站判斷你按在哪一軌。120Hz 螢幕下時鐘修正照實際時間計算。": "Record a diagnostic log during play and download it to report missed or eaten notes. Show touch points: see which lane each tap maps to. Clock smoothing is now time-based on 120Hz displays."
 }
