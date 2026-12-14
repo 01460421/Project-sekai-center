@@ -1524,8 +1524,18 @@ export function mountKaraoke(root, ctx) {
     vocs = (VOC[s.id] || [[s.abnS, 's', 'SEKAI 版', []], [s.abnV, 'v', '虛擬歌手版', []]].filter(v => v[0])).slice()
       .sort((a, b) => (TYPE_ORDER[a[1]] ?? 9) - (TYPE_ORDER[b[1]] ?? 9));
     // 版本名統一成中文（資料裡混著「バーチャル・シンガーver.」「虛擬歌手ver.」「セカイver.」），角色名一律用 ctx.names 的中文名
-    const VN = [[/^(バーチャル・シンガー|虛擬歌手|Virtual Singer) ?ver\.$/i, '虛擬歌手版'], [/^(セカイ|「世界」|SEKAI) ?ver\.$/i, 'SEKAI 版'], [/^アナザーボーカル ?ver\.$/, 'Another Vocal ver.'], [/^コネクトライブ/, 'Connect Live ']];
-    const vLabel = n => { for (const [re, to] of VN) if (re.test(n)) return re.source.startsWith('^コネクト') ? n.replace(re, to).replace(/ ?ver\.$/, ' ver.') : tr(to); return n; };
+    // 其他版本：愚人節、伴奏、翻唱、聯動、劇場版、連線演唱會（DAY1／DAY2、晝場／夜場）也換成固定的中文名，英日介面才查得到官方叫法
+    const VN = [[/^(バーチャル・シンガー|虛擬歌手|Virtual Singer) ?ver\.$/i, '虛擬歌手版'], [/^(セカイ|「世界」|SEKAI) ?ver\.$/i, 'SEKAI 版'], [/^(アナザーボーカル|Another Vocal) ?ver\.$/i, 'Another Vocal ver.'],
+      [/^(愚人節|エイプリルフール|April Fools?'?) ?ver\.$/i, '愚人節版'], [/^(Inst\.?|インスト|Instrumental) ?ver\.$/i, '伴奏版'], [/^(カバー|翻唱|Cover) ?ver\.$/i, '翻唱版'],
+      [/^(偶像夢幻祭2?聯動|あんさんぶるスターズ.*コラボ|Ensemble Stars.*Crossover) ?ver\.$/i, '偶像夢幻祭2聯動版'], [/^(「劇場版世界計畫」|「劇場版プロジェクトセカイ」|COLORFUL STAGE! The Movie) ?ver\.$/i, '「劇場版世界計畫」版']];
+    const CL = /^(コネクトライブ|連線演唱會|Connect Live) ?(?:[(（] ?(DAY ?1|DAY ?2|DAY ?1\/DAY ?2) ?(昼|晝|夜|Day|Night)?[)）])? ?ver\.$/i;
+    const vLabel = n => {
+      for (const [re, to] of VN) if (re.test(n)) return tr(to);
+      const c = n.match(CL);
+      if (c) { const d = c[2] ? c[2].replace(/ /g, '').toUpperCase() : '', h = c[3] ? (/^(昼|晝|Day)$/i.test(c[3]) ? '晝場' : '夜場') : ''; return tr(!d ? '連線演唱會版' : h ? '連線演唱會 ' + d + ' ' + h + '版' : '連線演唱會 ' + d + ' 版'); }
+      const u = n.match(/^(.*[㐀-鿿].*?) ?ver\.$/);   // 團體版本（「25點，Nightcord見。ver.」）：名稱照介面語言換，後面接 ver.
+      return u ? tr(u[1]) + ' ver.' : n;
+    };
     const vName = v => vLabel(String(v[2] || '')) + ((v[3] || []).length ? '：' + v[3].map(i => (ctx.names || {})[i] || CH_JP[i] || '#' + i).join('、') : '');
     // 版本清單：完整版（YouTube：原曲 MV、各演唱版本的完整音源）＋ 遊戲版（每個演唱版本）
     const y = YTD[s.id] || {};
