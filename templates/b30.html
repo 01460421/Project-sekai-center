@@ -1,5 +1,46 @@
 <!-- isB30 這一頁的模板。殼層 app.html 在 isB30 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+<style>
+.rc-wrap{display:flex;flex-direction:column;gap:12px}
+.rc-card{border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;background:var(--card);box-shadow:var(--sh-sm);min-width:0}
+.rc-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:14px;font-weight:800;color:var(--text);margin-bottom:10px}
+.rc-h b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--card-2);border:1px solid var(--border);font:800 12px/1 var(--font-num);color:var(--text-2)}
+.rc-h span{font-size:12px;font-weight:600;color:var(--text-3)}
+.rc-q{width:100%;min-height:44px;padding:0 14px;border:1.5px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text);font:inherit;font-size:14px;box-sizing:border-box}
+.rc-hits{display:flex;flex-direction:column;margin-top:8px;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden}
+.rc-hit{display:flex;align-items:center;gap:8px;min-height:42px;padding:6px 10px;border:0;border-top:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.rc-hit:first-child{border-top:0}
+.rc-hit:hover{background:var(--card-2)}
+.rc-hit-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.rc-d{flex:none;padding:2px 7px;border-radius:var(--r-pill);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.3px}
+.rc-c{flex:none;font:800 13px/1.2 var(--font-num);color:var(--text)}
+.rc-c em{font-style:normal;font-size:10.5px;font-weight:700;color:var(--text-3);margin-left:4px}
+.rc-sel{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;margin-bottom:10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2)}
+.rc-sel img{flex:none;width:48px;height:48px;border-radius:8px;object-fit:cover}
+.rc-sel-t{flex:1 1 140px;min-width:0;font-size:14px;font-weight:800;color:var(--text)}
+.rc-sel-t>div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc-sel-t small{display:block;font-size:11px;font-weight:600;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.rc-js{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
+.rc-f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.rc-f>span{font-size:11.5px;font-weight:800;color:var(--text-2);letter-spacing:.2px}
+.rc-f input{width:100%;min-width:0;min-height:40px;padding:0 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font:700 15px/1 var(--font-num);box-sizing:border-box}
+.rc-f input[readonly]{background:var(--card-2);color:var(--text-2)}
+.rc-j[data-j=p]>span{color:#c9a400}.rc-j[data-j=g]>span{color:#e0609e}.rc-j[data-j=gd]>span{color:#3a9fd8}.rc-j[data-j=b]>span{color:#3fae6b}.rc-j[data-j=m]>span{color:var(--text-3)}
+.rc-msg{margin:8px 0 0;font-size:12px;line-height:1.6;color:var(--text-3)}
+.rc-warn{color:var(--bad)}
+.rc-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.rc-stats>div{display:flex;flex-direction:column;gap:2px;min-width:0;padding:8px 10px;border-radius:var(--r-md);background:var(--card-2)}
+.rc-stats small{font-size:11px;font-weight:700;color:var(--text-3)}
+.rc-stats b{font:800 17px/1.25 var(--font-num);color:var(--text);overflow-wrap:anywhere}
+.rc-stats .rc-big{font-size:22px;color:var(--accent-deep)}
+.rc-tiers{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin-top:12px}
+.rc-tier{display:flex;flex-direction:column;gap:1px;padding:6px 9px;border:1px solid var(--border);border-radius:var(--r-md);font-size:12px;font-weight:700;color:var(--text-2)}
+.rc-tier small{font:600 10.5px/1.3 var(--font-num);color:var(--text-3)}
+.rc-tier[data-on=true]{border-color:var(--accent);background:rgba(94,201,242,.12);background:color-mix(in oklab,var(--accent) 12%,transparent);color:var(--ink)}
+.rc-notes{margin:0;padding:0 0 0 18px;font-size:11.5px;line-height:1.75;color:var(--text-3)}
+@media (max-width:560px){.rc-js{grid-template-columns:repeat(3,minmax(0,1fr))}.rc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.rc-card{padding:12px}}
+</style>
   <div class="u-a3">
     <!-- 「製作」家族的入口頁：素材總覽與二創參考（js/mkguide.js 的對話框，按了才載）。寫清楚非官方、以官方規範為準 -->
     <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 16px;background:var(--card-2);margin-bottom:12px;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap">
@@ -16,5 +57,67 @@
       </div>
       <a href="{{ b30Src }}" target="_blank" rel="noopener" style="flex:none;padding:8px 15px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap">新分頁開啟 ↗︎</a>
     </div>
+    <!-- 分頁籤：B30 產生器（iframe）／單曲評分計算（js/pg-ratecalc.js，進頁才載；模組還沒到就只有 B30） -->
+    <sc-if value="{{ rcOn }}"><div class="mt-tabs" role="tablist" aria-label="B30 工具"><sc-for list="{{ rcTabs }}" as="t" hint-placeholder-count="2"><button type="button" role="tab" aria-selected="{{ t.on }}" onClick="{{ onRcTab }}" data-v="{{ t.v }}">{{ t.n }}</button></sc-for></div></sc-if>
+    <sc-if value="{{ rcIsRate }}">
+    <div class="rc-wrap">
+      <sc-if value="{{ rcLoading }}"><div class="empty loading hold">定數資料載入中…</div></sc-if>
+      <sc-if value="{{ rcErr }}"><div class="empty">{{ rcErr }}<div style="margin-top:10px"><button type="button" class="set-btn" onClick="{{ onRcRetry }}">重試</button></div></div></sc-if>
+      <sc-if value="{{ rcReady }}">
+      <div class="rc-card">
+        <div class="rc-h"><b>1</b>選譜面<span>搜尋曲名（日文原名或中文譯名）或曲目編號</span></div>
+        <sc-if value="{{ rcHasSel }}">
+          <div class="rc-sel">
+            <sc-if value="{{ rcSel.jkt }}"><img src="{{ rcSel.jkt }}" alt="" width="48" height="48" loading="lazy" referrerpolicy="no-referrer"></sc-if>
+            <div class="rc-sel-t"><div class="notranslate">{{ rcSel.n }}</div><sc-if value="{{ rcSel.sub }}"><small class="notranslate" lang="ja">{{ rcSel.sub }}</small></sc-if></div>
+            <span class="rc-d" style="background:{{ rcSel.dc }}">{{ rcSel.dn }}</span>
+            <span class="rc-c">{{ rcSel.ct }}<sc-if value="{{ rcSel.tag }}"><em>{{ rcSel.tag }}</em></sc-if></span>
+            <button type="button" class="set-btn set-btn-s" onClick="{{ onRcClear }}">換一張</button>
+          </div>
+        </sc-if>
+        <input class="rc-q" type="search" value="{{ rcQ }}" onInput="{{ onRcQ }}" placeholder="例如：ヒバナ、劣等上等、74" aria-label="搜尋譜面" autocomplete="off">
+        <sc-if value="{{ rcHasHits }}"><div class="rc-hits"><sc-for list="{{ rcHits }}" as="h"><button type="button" class="rc-hit" onClick="{{ onRcPick }}" data-k="{{ h.k }}"><span class="rc-d" style="background:{{ h.dc }}">{{ h.dn }}</span><span class="rc-hit-t notranslate">{{ h.n }}</span><span class="rc-c">{{ h.ct }}</span></button></sc-for></div></sc-if>
+        <sc-if value="{{ rcNoHit }}"><p class="rc-msg">找不到這首；難易度表還沒評定的譜面不在清單裡，可以直接在下面填定數。</p></sc-if>
+        <div class="rc-grid2">
+          <label class="rc-f"><span>定數</span><input type="number" inputmode="decimal" step="0.1" min="1" max="45" value="{{ rcC }}" onInput="{{ onRcField }}" data-k="c" placeholder="例如 32.5"></label>
+          <label class="rc-f"><span>總音符數</span><input type="number" inputmode="numeric" step="1" min="1" value="{{ rcN }}" onInput="{{ onRcField }}" data-k="n" placeholder="例如 1200"></label>
+        </div>
+      </div>
+      <div class="rc-card">
+        <div class="rc-h"><b>2</b>輸入判定<span>空白當 0</span></div>
+        <button type="button" class="ol-tg" onClick="{{ onRcAuto }}" aria-pressed="{{ rcAuto }}">PERFECT 由總音符數自動算</button>
+        <div class="rc-js">
+          <sc-for list="{{ rcJ }}" as="j"><label class="rc-f rc-j" data-j="{{ j.k }}"><span>{{ j.l }}</span><input type="number" inputmode="numeric" step="1" min="0" value="{{ j.v }}" onInput="{{ onRcJ }}" data-k="{{ j.k }}" readonly="{{ j.ro }}" placeholder="0"></label></sc-for>
+        </div>
+        <div style="margin-top:8px"><button type="button" class="set-btn set-btn-s" onClick="{{ onRcReset }}">清空判定</button></div>
+        <sc-if value="{{ rcBad }}"><p class="rc-msg rc-warn" role="status">{{ rcBad }}</p></sc-if>
+      </div>
+      <sc-if value="{{ rcHasOut }}">
+      <div class="rc-card rc-out" role="status">
+        <div class="rc-stats">
+          <div><small>準確率</small><b>{{ rcOut.acc }}</b></div>
+          <div><small>修正值</small><b>{{ rcOut.mod }}</b></div>
+          <div><small>評分</small><b class="rc-big">{{ rcOut.rate }}</b></div>
+          <div><small>段位</small><b>{{ rcOut.tier }}</b></div>
+        </div>
+        <sc-if value="{{ rcOut.noC }}"><p class="rc-msg">{{ rcOut.noC }}</p></sc-if>
+        <sc-if value="{{ rcOut.mis }}"><p class="rc-msg rc-warn">{{ rcOut.mis }}</p></sc-if>
+        <div class="rc-tiers"><sc-for list="{{ rcTiers }}" as="t"><div class="rc-tier" data-on="{{ t.on }}"><span>{{ t.n }}</span><small>{{ t.r }}</small></div></sc-for></div>
+      </div>
+      </sc-if>
+      <ul class="rc-notes">
+        <li>評分＝定數＋修正值；準確率以 PERFECT 1、GREAT 2/3、GOOD 1/3、BAD 與 MISS 0 計算。</li>
+        <li>修正值：準確率 99% 以上每 1% 加 2（全 PERFECT 為 +4）；97%～99% 每 1% 加 1；97% 以下每 1% 減 2/3。</li>
+        <li>定數是社群玩家的主觀評估，每個人體感不同，僅供參考。</li>
+        <li>MASTER／APPEND 定數：<span lang="ja">{{ rcSrcA }}</span>（AP 基準）</li>
+        <li>EXPERT 定數：<span>{{ rcSrcB }}</span>；沒收錄的以遊戲等級計</li>
+        <li>定數一律無條件進位到小數一位；難易度表還沒評定的譜面不在清單裡，可以自己填定數。</li>
+        <li>計算方式參考 SYSbuga（修正值分段與段位門檻）；段位名稱是本站自訂。</li>
+      </ul>
+      </sc-if>
+    </div>
+    </sc-if>
+    <div style="display:{{ rcB30Disp }}">
     <iframe id="b30Frame" data-src="{{ b30Src }}" title="B30 產生器" scrolling="no" style="width:100%;height:86vh;min-height:560px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);display:block"></iframe>
+    </div>
   </div>
