@@ -87,6 +87,104 @@ export function query(q) {
 export const match = (key, qq) => !qq.k || key.h.includes(qq.k) || (!!qq.t && !!key.t && key.t.includes(qq.t)) || (!!qq.r && qq.r.length >= 2 && (key.r.includes(qq.r) || key.s.includes(qq.k)));
 export const hit = (id, base, q) => match(prep(id, base), typeof q === 'string' ? query(q) : q);
 
+/* ---- 容錯比對（打錯字也找得到）：token-set 比對 ＋ Levenshtein 編輯距離 ----
+   做法參考 SYSbuga（github.com/Sbotga/sysbuga）的歌名搜尋：相似度＝0.8 × token-set ＋ 0.2 × 整串編輯距離比，0.6 以上才算像；
+   同分取編輯距離小的。程式是這裡自己寫的。用在：歌曲清單「一般比對都沒結果」時的備援、小遊戲打字作答的判定。 */
+const SAME = { 131: [388], 388: [131] };   // 同一首歌在遊戲裡有兩個編號（初音ミクの激唱：131 一般、388 是 APPEND 用的另一筆）
+export const same = (a, b) => +a === +b || (SAME[+a] || []).indexOf(+b) >= 0;
+export const sameIds = id => [+id].concat(SAME[+id] || []);
+const SEP = /[\s　・·'’"“”!！?？.,，、。:：;；~〜～\-‐–—_()（）[\]［］「」『』【】/／]+/;
+const toks = t => { let x = String(t == null ? '' : t); try { x = x.normalize('NFKC'); } catch (e) {} return kata2hira(x.toLowerCase()).split(SEP).filter(Boolean); };
+export function lev(a, b) {
+  if (a === b) return 0;
+  if (a.length > 80) a = a.slice(0, 80);
+  if (b.length > 80) b = b.slice(0, 80);
+  if (!a.length) return b.length; if (!b.length) return a.length;
+  let prev = new Array(b.length + 1), cur = new Array(b.length + 1);
+  for (let j = 0; j <= b.length; j++) prev[j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    cur[0] = i; const ca = a.charCodeAt(i - 1);
+    for (let j = 1; j <= b.length; j++) {
+      const c = ca === b.charCodeAt(j - 1) ? 0 : 1;
+      const v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + c);
+      cur[j] = v;
+    }
+    const t = prev; prev = cur; cur = t;
+  }
+  return prev[b.length];
+}
+const ratio = (a, b) => { const m = Math.max(a.length, b.length); return m ? 1 - lev(a, b) / m : 1; };
+/* 兩段文字的相似度：{ s: 0～1, d: 編輯距離 } */
+export function sim(a, b) {
+  const ta = toks(a), tb = toks(b), A = ta.join(''), B = tb.join('');
+  if (!A || !B) return { s: 0, d: Math.max(A.length, B.length) };
+  const sb = new Set(tb), sa = new Set(ta);
+  const inter = ta.filter((x, i) => sb.has(x) && ta.indexOf(x) === i).sort();
+  const onlyA = ta.filter((x, i) => !sb.has(x) && ta.indexOf(x) === i).sort(), onlyB = tb.filter((x, i) => !sa.has(x) && tb.indexOf(x) === i).sort();
+  const I = inter.join(''), IA = I + onlyA.join(''), IB = I + onlyB.join('');
+  const ts = Math.max(I ? ratio(I, IA) : 0, I ? ratio(I, IB) : 0, ratio(IA, IB));
+  const d = lev(A, B);
+  return { s: 0.8 * ts + 0.2 * (1 - d / Math.max(A.length, B.length)), d };
+}
+export const FUZZ_MIN = 0.6;
+/* 一首歌拿來比的各種名字：曲名、別名（台服名、英文名、譯名、暱稱）、羅馬拼音 */
+function names(id, title) {
+  const a = aliasOf(id), i = a.indexOf('|'), kana = i < 0 ? a : a.slice(0, i), al = i < 0 ? [] : a.slice(i + 1).split('|');
+  const out = [String(title || '')].concat(al);
+  if (kana) { out.push(kana); out.push(romaji(kana)); }
+  return out.filter(Boolean);
+}
+/* 難度縮寫：「ロキ mas」「tyw apd」查詢後面接的難度。單獨打「mas」不算（可能就是曲名的一部分） */
+const DIFF_AB = { easy: ['ez', 'easy', 'eas'], normal: ['norm', 'normal', 'nor', 'nm'], hard: ['hard', 'hrd', 'hd'], expert: ['exp', 'expert', 'ex'], master: ['mas', 'master', 'mst', 'ma'], append: ['apd', 'append', 'apnd'] };
+const DIFF_OF = {}; Object.keys(DIFF_AB).forEach(d => DIFF_AB[d].forEach(a => { DIFF_OF[a] = d; }));
+/* 拆查詢：{ text: 去掉難度縮寫後的字, diff: 難度或 '', id: 「#39」「id39」指定的編號或 0, num: 純數字查詢的數字或 0 } */
+export function parse(q) {
+  let t = String(q == null ? '' : q).trim(); try { t = t.normalize('NFKC'); } catch (e) {}
+  let diff = '';
+  const parts = t.split(/\s+/);
+  if (parts.length > 1) {
+    const last = parts[parts.length - 1].toLowerCase(), first = parts[0].toLowerCase();
+    if (DIFF_OF[last]) { diff = DIFF_OF[last]; parts.pop(); } else if (DIFF_OF[first]) { diff = DIFF_OF[first]; parts.shift(); }
+  }
+  t = parts.join(' ');
+  const m = /^(?:#|id[:：]?\s*)(\d{1,4})$/i.exec(t);
+  return { text: m ? '' : t, diff, id: m ? +m[1] : 0, num: /^\d{1,4}$/.test(t) ? +t : 0 };
+}
+/* 依容錯相似度排出最像的歌：list 是 [{ id, title }]，回 [{ x, s, d }]（s ≥ 0.6，高到低，同分距離小的先） */
+const rankCache = { k: '', l: null, v: null };
+export function rank(q, list, min) {
+  const t = typeof q === 'string' ? q : (q && q.text) || '';
+  const k = norm(t); if (k.length < 2) return [];
+  const ck = k + '\u0001' + ver + '\u0001' + list.length + '\u0001' + (min || '');
+  if (rankCache.k === ck && rankCache.l === list) return rankCache.v;
+  const out = [];
+  for (const x of list) {
+    let best = null;
+    for (const n of names(x.id, x.title)) { const r = sim(t, n); if (!best || r.s > best.s || (r.s === best.s && r.d < best.d)) best = r; }
+    if (best && best.s >= (min || FUZZ_MIN)) out.push({ x, s: best.s, d: best.d });
+  }
+  out.sort((a, b) => (b.s - a.s) || (a.d - b.d) || (a.x.id - b.x.id));
+  rankCache.k = ck; rankCache.l = list; rankCache.v = out;
+  return out;
+}
+/* 把一段輸入認成一首歌（小遊戲打字作答用）：回 { x, how: 'title'|'id'|'fuzzy', s } 或 null
+   順序：「#39」指定編號 → 曲名／別名直接相符（純數字也先當曲名，例如「39」「1925」）→ 純數字當編號 → 容錯比對 */
+export function resolve(q, list) {
+  const p = parse(q); if (!p.text && !p.id) return null;
+  const byId = id => list.find(x => +x.id === id) || null;
+  if (p.id) { const x = byId(p.id); return x ? { x, how: 'id', s: 1 } : null; }
+  const k = norm(p.text); if (!k) return null;
+  const exact = list.filter(x => names(x.id, x.title).some(n => norm(n) === k));
+  if (exact.length) return { x: exact[0], how: 'title', s: 1 };
+  const qq = query(p.text);
+  const sub = k.length >= 2 ? list.filter(x => match(prep(x.id, x.title), qq)) : [];
+  if (sub.length === 1) return { x: sub[0], how: 'title', s: 1 };
+  if (p.num) { const x = byId(p.num); if (x && !sub.length) return { x, how: 'id', s: 1 }; }
+  const r = rank(p.text, sub.length ? sub : list);
+  if (r.length) return { x: r[0].x, how: sub.length ? 'title' : 'fuzzy', s: r[0].s };
+  return sub.length ? { x: sub[0], how: 'title', s: 1 } : null;
+}
+
 /* ---- 掛到主程式 ---- */
 export function mount(app) {
   if (!app || app.__ssOn) return; app.__ssOn = true;
@@ -97,8 +195,17 @@ export function mount(app) {
   if (typeof fs === 'function') app._filteredSongs = function (s, q) {
     if (!q || /^(?:lv\.?\s*)?\d{1,2}\s*[+＋]$/i.test(q.trim())) return fs.call(this, s, q);   // 「29+」是官方等級搜尋（js/app.js 用 js/offlv.js 處理），不當曲名比
     need();
-    const qq = query(q);
-    return fs.call(this, s, '').filter(x => match(prep(x.id, x.title + ' ' + (x.composer || '')), qq));
+    /* 「ロキ mas」「tyw apd」：後面的難度縮寫拿掉再比，APPEND 只留有 APPEND 譜面的歌；「#39」直接找編號 39 */
+    const p = parse(q), all = fs.call(this, s, '').filter(x => !p.diff || !x.lv || x.lv[p.diff] != null);
+    if (p.id) return all.filter(x => +x.id === p.id);
+    if (!p.text) return all;
+    const qq = query(p.text);
+    const hits = all.filter(x => match(prep(x.id, x.title + ' ' + (x.composer || '')), qq));
+    if (hits.length) return hits;
+    // 純數字（例如「39」）先當曲名比，比不到才當編號
+    if (p.num) { const byId = all.filter(x => +x.id === p.num); if (byId.length) return byId; }
+    // 都沒有：打錯字的容錯比對，最像的排前面
+    return AL ? rank(p.text, all).map(r => r.x) : hits;
   };
   // 摸魚表、指令面板：它們用 normSong(關鍵字) 去比 songHay(歌)，所以這裡把別名與兩種羅馬拼音接在後面
   const sh = app.songHay;
