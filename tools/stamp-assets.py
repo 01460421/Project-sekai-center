@@ -124,8 +124,7 @@ def check_min():
     """app.html 載 js/app.min.js、app.js 動態載 js/ai.min.js、js/car.min.js 與頁面模組 js/pg-*.min.js；每個壓縮檔的檔頭都記著來源的雜湊
     （去掉 ?v= 戳記算的）。對不上代表改了來源沒重新壓縮 —— 直接失敗，別讓舊程式碼上線。"""
     pg = tuple(sorted(p.stem for p in (ROOT / 'js').glob('pg-*.js') if not p.name.endswith('.min.js')))   # 頁面模組（js/pg-*.js）
-    for name in ('app', 'ai', 'car', 'stkclean', 'csplay', 'csdiag', 'csfun', 'chartsim') + pg:
-    for name in ('app', 'ai', 'car', 'stkclean', 'csplay', 'csdiag', 'chartsim', 'racex') + pg:
+    for name in ('app', 'ai', 'car', 'stkclean', 'csplay', 'csdiag', 'csfun', 'chartsim', 'racex') + pg:
         src, out = ROOT / 'js' / f'{name}.js', ROOT / 'js' / f'{name}.min.js'
         if not out.is_file():
             continue
