@@ -100,7 +100,8 @@
 /* 全螢幕外殼／遊玩層（js/chartsim.js 的 shellEnter）：掛在 body 下蓋滿畫面，網站其他介面隱藏、捲動與縮放鎖住 */
 html.cs-gaming,html.cs-gaming body{overflow:hidden!important;overscroll-behavior:none!important;touch-action:none;height:100%}
 html.cs-gaming body>*:not(.csg-layer){visibility:hidden!important}
-html.cs-gaming body>*:not(.csg-layer),html.cs-gaming body>*:not(.csg-layer) *{animation-play-state:paused!important}
+/* 偽元素（::before／::after）不在 * 裡：頁首彩虹條、浮動鈕的光圈、側欄角色的晃動都掛在偽元素上，不另外停的話遊玩中每一格都要重算樣式 */
+html.cs-gaming body>*:not(.csg-layer),html.cs-gaming body>*:not(.csg-layer) *,html.cs-gaming body>*:not(.csg-layer)::before,html.cs-gaming body>*:not(.csg-layer)::after,html.cs-gaming body>*:not(.csg-layer) ::before,html.cs-gaming body>*:not(.csg-layer) ::after,html.cs-gaming body::before,html.cs-gaming body::after{animation-play-state:paused!important}
 .csg-layer{--sat:var(--csg-sat,env(safe-area-inset-top,0px));--sar:var(--csg-sar,env(safe-area-inset-right,0px));--sab:var(--csg-sab,env(safe-area-inset-bottom,0px));--sal:var(--csg-sal,env(safe-area-inset-left,0px));position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:2147483600;background:#000;visibility:visible!important;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 .csg-layer:fullscreen{width:100%;height:100%}
 .csg-safe{position:absolute;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:var(--sat) var(--sar) var(--sab) var(--sal)}
