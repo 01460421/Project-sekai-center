@@ -4,7 +4,8 @@
    · 練習清單：想練的譜面（鍵跟 B30 一樣：難度首字母＋曲目 id，例 m123），B30 推薦、星圖框選、歌曲詳情都能加；
      歌曲清單可以只看練習清單裡的歌
    · 英文介面：曲名旁邊加英文服官方曲名，英文服還沒有的用讀音轉的羅馬拼音（data/song-en.js）
-   · 歌曲詳情：同作曲家、同團的其他歌 */
+   · 歌曲詳情：同作曲家、同團的其他歌；各伺服器收錄（台服／日服上線日、APPEND）與 BPM 變化；
+     社群指法攻略：Sbotga/strategies（MIT 授權）的 meta.json，開詳情時才抓，只放連結（圖片不存到本站） */
 const PK = 'sekai-song-presets', RK = 'sekai-practice', MAX_PRE = 8;
 const KEYS = ['sq', 'su', 'sv', 'ssort', 'sdf', 'slv0', 'slv1', 'sc0', 'sc1'];
 const DEF = { sq: '', su: 'all', sv: 'all', ssort: 'id', sdf: 'all', slv0: '', slv1: '', sc0: '', sc1: '' };
@@ -13,6 +14,12 @@ const ld = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'nu
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 /* 作曲家欄常是「A × B」「A/B」：拆開來比，合作曲也找得到各自的歌 */
 const cpOf = c => String(c || '').split(/\s*(?:×|&|＆|\/|／|、|,|，|feat\.?)\s*/i).map(x => x.trim()).filter(x => x && x !== '-' && x !== '—');
+/* 社群指法攻略：github.com/Sbotga/strategies（MIT）。總表列出有攻略的曲目 id，各曲的 {id}/meta.json 依難度列出整首與分段攻略 */
+const ST_ROOT = 'https://raw.githubusercontent.com/Sbotga/strategies/refs/heads/main/', ST_REPO = 'https://github.com/Sbotga/strategies';
+const ST = { ids: null, p: null, by: {} };
+const ST_DF = [['append', 'APPEND', '#d588ec'], ['master', 'MASTER', '#cc33ff'], ['expert', 'EXPERT', '#ff4477'], ['hard', 'HARD', '#e0a800'], ['normal', 'NORMAL', '#33aadd'], ['easy', 'EASY', '#11bb66']];
+/* 上線日：台服以 UTC+8、日服以 UTC+9 取日期（跟 tools/build-song-meta.py 一樣，零點上架的歌用 UTC 會早一天） */
+const ymd = (ms, h) => { const d = new Date(ms + h * 3600000); return d.getUTCFullYear() + '/' + String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + String(d.getUTCDate()).padStart(2, '0'); };
 const CSS = `.sg-pre{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 12px;font-size:12px;font-weight:700;color:var(--text-2)}
 .sg-pre>b{font-size:12px;color:var(--text-3);margin-right:2px}
 .sg-pc{display:inline-flex;align-items:stretch;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);overflow:hidden}
@@ -33,6 +40,14 @@ const CSS = `.sg-pre{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;
 .sg-rail img{display:block;width:84px;height:84px;border-radius:var(--r-sm,8px);object-fit:cover;background:var(--card-2);box-shadow:var(--sh-xs)}
 .sg-rail span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:5px;font-size:11.5px;font-weight:700;line-height:1.3}
 .sg-prb{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;margin-top:6px}
+.sg-st{margin:14px 0 4px}
+.sg-st-d{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin:6px 0}
+.sg-st-d>b{flex:none;min-width:64px;font-size:11px;font-weight:800;letter-spacing:.4px}
+.sg-st-d a{display:inline-flex;flex-direction:column;max-width:100%;min-height:36px;justify-content:center;padding:5px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--ink);font-size:12.5px;font-weight:700;line-height:1.35;text-decoration:none;overflow-wrap:anywhere}
+.sg-st-d a:hover{border-color:var(--accent)}
+.sg-st-d a small{font-size:11px;font-weight:600;color:var(--text-3)}
+.sg-st-n{margin:6px 0 0;font-size:11px;line-height:1.5;color:var(--text-3)}
+.sg-st-n a{color:var(--accent-deep,var(--accent))}
 .sg-prb[aria-pressed="true"]{background:color-mix(in oklab,var(--accent) 14%,var(--card));border-color:var(--accent);color:var(--accent-deep,var(--accent))}`;
 
 export function pgSongsMembers() {
@@ -55,6 +70,47 @@ export function pgSongsMembers() {
       if (!this._sgEnP) this._sgEnP = import(window.scData('song-en.js')).then(m => { this._sgEn = m.SONG_EN || {}; this.setState({ sgPv: (this.state.sgPv || 0) + 1 }); }).catch(() => { this._sgEnP = null; });
       const v = this._sgEn && this._sgEn[x.id];
       return v ? (v.charAt(0) === '~' ? { t: v.slice(1), r: 1 } : { t: v, r: 0 }) : null;
+    },
+    /* 社群指法攻略：先抓總表（哪些曲目有），有這首才抓它的 meta.json；抓不到就整塊不顯示 */
+    sgStrat(id) {
+      const bump = () => this.setState({ sgPv: (this.state.sgPv || 0) + 1 });
+      const get = u => (this.fetchT ? this.fetchT(u, {}, 15000) : fetch(u)).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+      if (!ST.ids) {
+        if (!ST.p) ST.p = get(ST_ROOT + 'meta.json').then(m => { ST.ids = new Set((m && m.exists || []).map(Number)); bump(); }).catch(() => { ST.ids = new Set(); });
+        return null;
+      }
+      if (!ST.ids.has(id)) return null;
+      const v = ST.by[id];
+      if (v === undefined) { ST.by[id] = 0; get(ST_ROOT + id + '/meta.json').then(m => { ST.by[id] = m && typeof m === 'object' ? m : null; bump(); }).catch(() => { ST.by[id] = null; }); return null; }
+      if (!v) return null;
+      const url = p => ST_ROOT + id + '/' + String(p || '').split('/').map(encodeURIComponent).join('/');
+      const sub = (o, ex) => [ex || '', o.fingers ? o.fingers + ' 指' : ''].filter(Boolean).join(' · ');   // 作者名另放（英文名不進翻譯）
+      const out = [];
+      ST_DF.forEach(([k, n, c]) => {
+        const d = v[k]; if (!d || typeof d !== 'object') return;
+        const items = [];
+        (Array.isArray(d.strats) ? d.strats : []).forEach(o => { if (o && o.path) items.push({ t: o.title || '整首譜面', sub: sub(o), au: String(o.author || ''), href: url(o.path), tip: o.description || '' }); });
+        const secs = d.sections && typeof d.sections === 'object' ? d.sections : {};
+        Object.keys(secs).forEach(sn => {
+          const sec = secs[sn] || {}, ms = sec.start_measure != null ? (sec.end_measure != null && sec.end_measure !== sec.start_measure ? '第 ' + sec.start_measure + '–' + sec.end_measure + ' 小節' : '第 ' + sec.start_measure + ' 小節') : '';
+          (Array.isArray(sec.strategies) ? sec.strategies : []).forEach(o => { if (o && o.path) items.push({ t: sn + (o.title ? ': ' + o.title : ''), sub: sub(o, ms), au: String(o.author || ''), href: url(o.path), tip: o.description || '' }); });
+        });
+        if (items.length) out.push({ n, c, items: items.slice(0, 24) });
+      });
+      return out.length ? out : null;
+    },
+    /* 歌曲詳情「資料」：各伺服器收錄（台服／日服上線日、APPEND 兩服的等級）與 BPM 變化 */
+    sgAvVals(s) {
+      const x = s.songId && (s.songs || []).find(y => y.id === s.songId); if (!x) return null;
+      const now = Date.now(), rows = [], lv = x.lv || {};
+      rows.push({ l: '台服', v: x.jp ? '尚未實裝' : !x.published ? '已收錄' : x.published > now ? '預定 ' + ymd(x.published, 8) + ' 上線' : '已收錄（' + ymd(x.published, 8) + ' 上線）' });
+      const jpAt = x.jp ? x.published : x.jpp;
+      rows.push({ l: '日服', v: jpAt ? (jpAt > now ? '預定 ' + ymd(jpAt, 9) + ' 上線' : '已收錄（' + ymd(jpAt, 9) + ' 上線）') : x.jp ? '已收錄' : '日服資料沒有這首（台服獨佔或已下架）' });
+      const aTw = x.jp ? null : lv.append, aJp = x.jp ? lv.append : x.jpa;
+      if (aTw || aJp) rows.push({ l: 'APPEND', v: [aTw ? '台服 Lv' + aTw : '台服尚未實裝', aJp ? '日服 Lv' + aJp : '日服沒有'].join(' · ') });
+      const b = s.songBpm && s.songBpm[x.id];
+      if (b && Array.isArray(b[4]) && b[4].length > 1) rows.push({ l: 'BPM 變速', v: b[4].join(' → ') });
+      return { rows: rows.map((r, i, a) => Object.assign(r, { col: i === a.length - 1 && a.length % 2 ? '1/-1' : 'auto' })) };
     },
     sgSummary(f) {
       const U = this.UNITS || {};
@@ -92,7 +148,7 @@ export function pgSongsMembers() {
           if (!s.spr && !this.sgPracList().length) { this._toast && this._toast('練習清單是空的：在歌曲詳情、B30 推薦或星圖框選加入想練的譜面', 3200); return; }
           this._fsKey = null; this.setState({ spr: !s.spr, sp: 1 });
         },
-        sgMore: this.sgMoreVals(s),
+        sgMore: this.sgMoreVals(s), sgAv: this.sgAvVals(s),
         onSgPracSong: e => { const on = this.sgPracToggle('m' + e.currentTarget.dataset.id); this._toast && this._toast(on ? '已把 MASTER 譜加入練習清單' : '已從練習清單移除', 2000); },
       };
     },
@@ -115,6 +171,7 @@ export function pgSongsMembers() {
         unitOn: unit.length > 0, unit: unit.slice(0, 12).map(item), unitName: U ? U.n : u, unitN: unit.length > 12 ? '共 ' + unit.length + ' 首' : '',
         unitPatch: JSON.stringify({ su: u, sq: '', sv: 'all', sp: 1 }),
         pracOn: String(on), pracLbl: on ? '已在練習清單（按一下移除）' : '把 MASTER 譜加入練習清單', id: x.id, hasMaster: x.lv && x.lv.master != null,
+        ...(() => { const st = this.sgStrat(x.id); return { stOn: !!st, st: st || [], stRepo: ST_REPO + '/tree/main/' + x.id }; })(),
       };
     },
   };

@@ -1,4 +1,4 @@
-<!-- 歌曲詳情的「同作曲家、同團的其他歌」與「加入練習清單」。殼層 app.html 的歌曲詳情用 <sc-tpl> 抓這個檔，
+<!-- 歌曲詳情的「同作曲家、同團的其他歌」、「加入練習清單」與「社群指法攻略」（Sbotga/strategies，只放連結）。殼層 app.html 的歌曲詳情用 <sc-tpl> 抓這個檔，
      值都來自 js/pg-songs.js 的 sgMoreVals（模組載好之前這段不顯示）。 -->
 <sc-if value="{{ sgMore }}">
 <div class="sg-more">
@@ -10,6 +10,17 @@
   <sc-if value="{{ sgMore.unitOn }}">
     <h4>同團的其他歌 <small>{{ sgMore.unitName }}</small><button type="button" onClick="{{ onDbRelated }}" data-p="songs" data-patch="{{ sgMore.unitPatch }}">在歌曲清單看全部 →</button></h4>
     <div class="sg-rail"><sc-for list="{{ sgMore.unit }}" as="y" hint-placeholder-count="4"><button type="button" onClick="{{ onSongDetail }}" data-id="{{ y.id }}" title="{{ y.tip }}"><img alt="" src="{{ y.jk }}" loading="lazy" referrerpolicy="no-referrer" onerror="{{ onImgErr }}" data-fb="opacity"><span>{{ y.t }}</span></button></sc-for></div>
+  </sc-if>
+  <sc-if value="{{ sgMore.stOn }}">
+    <div class="sg-st">
+      <h4>社群指法攻略 <small translate="no">Sbotga/strategies</small><a href="{{ sgMore.stRepo }}" target="_blank" rel="noopener noreferrer" style="margin-left:auto;font-size:12px;font-weight:700;color:var(--accent-deep,var(--accent))">GitHub →</a></h4>
+      <sc-for list="{{ sgMore.st }}" as="d" hint-placeholder-count="1">
+        <div class="sg-st-d"><b style="color:{{ d.c }}">{{ d.n }}</b>
+          <sc-for list="{{ d.items }}" as="i" hint-placeholder-count="2"><a href="{{ i.href }}" target="_blank" rel="noopener noreferrer" title="{{ i.tip }}"><span>{{ i.t }}</span><small>{{ i.sub }}<sc-if value="{{ i.au }}"> · <span translate="no">{{ i.au }}</span></sc-if></small></a></sc-for>
+        </div>
+      </sc-for>
+      <p class="sg-st-n">攻略圖由社群玩家繪製，來源：<a href="https://github.com/Sbotga/strategies" target="_blank" rel="noopener noreferrer">Sbotga/strategies</a>（MIT 授權），點開會在新分頁顯示原圖；資料格式參考 SYSbuga。</p>
+    </div>
   </sc-if>
 </div>
 </sc-if>
