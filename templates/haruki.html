@@ -539,6 +539,7 @@
         <div style="border:1px solid var(--border);border-radius:var(--r-lg);padding:12px 14px;background:var(--card);box-shadow:var(--sh-xs);margin-bottom:10px">
           <div class="u-ffc14" style="margin-bottom:8px">排位賽季</div>
           <sc-for list="{{ hzBagSeasons }}" as="x" hint-placeholder-count="6"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--border);font-size:12px;color:var(--text-2)"><span style="font-weight:800;color:var(--ink)">{{ x.n }}</span><span style="font-weight:800;color:var(--accent-deep)">{{ x.tier }}</span><span>{{ x.pts }} 點</span><span>{{ x.rec }}</span><span class="u-fc2">{{ x.plays }}</span><span class="u-fc2">{{ x.streak }}</span></div></sc-for>
+          <div class="mk-note" style="margin-top:6px">勝率不計和局；大師段位顯示累積的 ♪ 數。計算方式參考 SYSbuga</div>
         </div>
         </sc-if>
       </sc-if>
