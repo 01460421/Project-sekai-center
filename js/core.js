@@ -4571,8 +4571,33 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     <thead><tr><th>#</th><th>角色</th><th>卡名</th><th>取得/復刻</th><th>加成</th><th>技能%</th><th>綜合力</th></tr></thead>
                     <tbody>${chosen.map((x, i) => `<tr><td>${i + 1}</td><td>${EC_cidName(x.c.characterId)}</td><td style="font-size:12px;">${_escH(x.c.prefix || ('#' + x.c.id))}</td><td style="font-size:10px;color:var(--text-light);">${x.special ? '<span style="color:var(--primary);">當期特效</span>' : RerunModule.label(x.c.id)}</td><td class="score">＋${x.bonus}%</td><td class="score">${best.skills[i]}%</td><td class="score">${best.pw.per[i].total.toLocaleString()}</td></tr>`).join('')}</tbody>
                     </table></div>
+                    <div id="rsIsv" class="note" style="margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;"></div>
                     <div class="calc-result" style="margin-top:8px;"><div class="label">最佳隊(前 20 候選窮舉,${useEP ? '目標=協力場均活動 P' : '目標=綜合力×加成'})</div><div class="value" style="font-size:20px;">${useEP ? '場均活動 P ' + Math.round(bestObj).toLocaleString() : '綜合力 ' + best.pw.total.toLocaleString()}</div><div class="formula">綜合力 ${best.pw.total.toLocaleString()} · 加成 ＋${totalBonus}%${useEP ? ' · 已依技能逐卡最佳化(含Fes角色等級/同團技能)' : ''};已帶入下方</div>${r.wl ? `<div class="formula">WL 分解:逐卡 ＋${r.wl.cardSum}% · 異色(${r.wl.colors}色)＋${r.wl.attrBonus}% · ${r.wl.finale ? `隊長 ＋${r.wl.leaderBonus}% · ` : ''}${r.wl.hasShuffle ? `混團 ＋${r.wl.unitBonus}% · ` : ''}${r.wl.hasSup ? `支援隊伍(理論滿配,以${r.wl.label}為主)＋${r.wl.support}%——合計已含支援,別再手動加` : '支援隊伍未估(終章或章節資料缺):合計未含支援,請自行加上'}</div>` : ''}</div>
                     <div class="note" style="margin-top:4px;">假設：全卡持有、MR5、滿級、SL4、區域道具 ${PowerEngine.areaLabel(areaLv)}、角色等級 100；協力隊友倍率${mateSkill ? '＝隊友欄位平均 ' + Math.round(mateSkill) + '%' : '取我方五張平均（隊友欄位留空）'}。${r.wl ? (r.wl.finale ? ('　WL 終章：每一隊五個隊長人選各算一次（隊長是 WL 限定卡 ＋' + r.wl.leaderBonus + '%、支援隊跟隊長角色走）；' + (r.wl.memberLimit >= 5 ? '限定卡五張都算' : '限定卡最多計 ' + r.wl.memberLimit + ' 張') + (r.wl.hasShuffle ? '；混團加成照隊內團體數（VS 卡算 VIRTUAL SINGER）' : '') + '；稱號 ＋50% 未計，有的話自己加。技能上限' + (r.wl.skillCap != null ? ' ＋' + r.wl.skillCap + '%' : '無') + '、玩偶綜合力上限 ' + (r.wl.dollPct != null ? r.wl.dollPct + '%' : '無') + '（皆讀 master）。') : '　WL：已按異色數加成最佳化，支援隊伍以本章主角、MR5/SL4 估算。') : ''}${r.wl && r.wl.powerCap ? '　總合力上限 ' + r.wl.powerCap.toLocaleString() + '（讀 master eventTotalPowerLimits，超過的部分不計分）。' : ''}${useEP ? '' : '　未選歌：退回 綜合力×加成。'}</div>`;
+                this._isvTeam = { cards: chosen.map(x => x.c), leaderIdx: best.leaderIdx, charRank: +document.getElementById('rsCharRank').value || 100 };
+                this._isvRender();
+            },
+            /* 隊伍技能值（ISV）：隊長% ／ 總和%、加成%、每張卡怎麼算；規則在 js/isv.js（理論技能倍率表的詳情也用同一支）。
+               最佳化本身照舊用 SkillEngine.effSkillTeam；這一行另外照 master 逐效果重算，吸技卡取「隨機吸一位隊友」的平均並標 *。 */
+            _isvSl: 4,
+            _isvRender() {
+                const box = document.getElementById('rsIsv'), t = this._isvTeam;
+                if (!box || !t) return;
+                const sl = this._isvSl;
+                const P = this._isvMod || (this._isvMod = import(new URL('js/isv.js?v=13e208bb07', document.baseURI).href).catch(e => { this._isvMod = null; throw e; }));
+                P.then(m => {
+                    if (this._isvTeam !== t) return;
+                    const mem = t.cards.map(c => ({ sid: c.specialTrainingSkillId || c.skillId, ch: c.characterId, sup: c.supportUnit, sl, rank: t.charRank }));
+                    const r = m.isvTeam(mem, SkillEngine.skills, t.leaderIdx);
+                    if (r.missing) { box.innerHTML = ''; return; }
+                    const f = m.isvFmt;
+                    const opts = [1, 2, 3, 4].map(v => `<option value="${v}"${v === sl ? ' selected' : ''}>SL${v}</option>`).join('');
+                    const rows = r.per.map((p, i) => `<li><b>#${i + 1}${i === r.leaderIdx ? ' 隊長' : ''} ${f(p.v)}%${p.star ? '*' : ''}</b> ${p.parts.map(x => _escH(m.isvPartText(x)) + (x.star ? '*' : '')).join('、')}</li>`).join('');
+                    box.innerHTML = `<b>隊伍技能值（ISV）</b><span style="font-weight:800;font-variant-numeric:tabular-nums;">${f(r.leader)}/${f(r.total)}${r.star ? '*' : ''}</span><span>加成 ${f(r.pct)}%</span>`
+                        + `<label style="display:inline-flex;align-items:center;gap:4px;">技能等級 <select id="rsIsvSl" onchange="RunStudio._isvSl=+this.value||4;RunStudio._isvRender()">${opts}</select></label>`
+                        + `<details style="flex-basis:100%;"><summary style="cursor:pointer;">每張卡怎麼算</summary><ol style="margin:4px 0 0;padding-left:0;list-style:none;line-height:1.7;">${rows}</ol>`
+                        + `<div style="font-size:11px;">加成 ＝ 隊長 ＋（總和 − 隊長）÷ 5；角色等級 ${t.charRank}。${r.star ? '標 * 的是吸技卡：遊戲隨機吸一位隊友，這裡取平均，不保證。' : ''}計算方式參考 SYSbuga</div></details>`;
+                }).catch(() => { if (box) box.textContent = ''; });
             },
             calc() {
                 if (!this._ready) return;
@@ -7722,7 +7747,7 @@ function scCoverPick(selId, title) {
     const items = rs ? RunStudio._songList.map(s => ({ id: s.id, t: s.title, sub: s.composer || '' }))
         : Array.from(sel.options).filter(o => +o.value).map(o => ({ id: +o.value, t: o.textContent }));
     if (!items.length) return;
-    import(new URL('js/songpick.js?v=480e35e603', document.baseURI).href).then(m => m.openSongPick({ title: title || '選歌', items, value: sel.value, onPick: id => {
+    import(new URL('js/songpick.js?v=b76edd5744', document.baseURI).href).then(m => m.openSongPick({ title: title || '選歌', items, value: sel.value, onPick: id => {
         const q = document.getElementById('rsSongSearch');
         if (rs && q && q.value) { q.value = ''; RunStudio.filterSongs(); }
         sel.value = id; sel.dispatchEvent(new Event('change'));
