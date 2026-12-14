@@ -196,7 +196,11 @@ export function mount(app) {
     if (!q || /^(?:lv\.?\s*)?\d{1,2}\s*[+＋]$/i.test(q.trim())) return fs.call(this, s, q);   // 「29+」是官方等級搜尋（js/app.js 用 js/offlv.js 處理），不當曲名比
     need();
     /* 「ロキ mas」「tyw apd」：後面的難度縮寫拿掉再比，APPEND 只留有 APPEND 譜面的歌；「#39」直接找編號 39 */
-    const p = parse(q), all = fs.call(this, s, '').filter(x => !p.diff || !x.lv || x.lv[p.diff] != null);
+    const full = fs.call(this, s, '');
+    /* 整串原樣先比一次：曲名本身就以「ex」「hard」這類字結尾或開頭時，不要被當成難度縮寫拿掉 */
+    const qf = query(q), whole = full.filter(x => match(prep(x.id, x.title + ' ' + (x.composer || '')), qf));
+    if (whole.length) return whole;
+    const p = parse(q), all = full.filter(x => !p.diff || !x.lv || x.lv[p.diff] != null);
     if (p.id) return all.filter(x => +x.id === p.id);
     if (!p.text) return all;
     const qq = query(p.text);

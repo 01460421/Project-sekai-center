@@ -4,7 +4,7 @@
    載入後 Object.assign 到 App 實例上，方法裡的 this 就是 App。
    猜封面的極小裁切、黑白、音符數模式，分段文字提示、跳過門檻與最低分，聽歌猜曲的 1／3／5／8 秒片段：
    玩法參考 SYSbuga（github.com/Sbotga/sysbuga）的猜歌指令，數值與程式是這裡自己寫的。 */
-const SS_URL = '/js/songsearch.js?v=5652d24b17';
+const SS_URL = '/js/songsearch.js?v=860456b68e';
 const KIND_OF = { guesswho: 'who', guessjacket: 'jacket', guessmusic: 'music' };
 /* 猜封面的出題方式：[名稱, 分數倍率, 裁切邊長（原圖像素，0＝照難度比例）, 強制濾鏡] */
 const JMODE = { crop: ['一般裁切', 1, 0, ''], tiny: ['30px 極小', 1.6, 30, ''], tinygray: ['黑白＋30px', 2, 30, 'gray'], notes: ['音符數', 1.5, 0, ''] };
@@ -220,7 +220,7 @@ export function pgQuizMembers() {
         a.onloadedmetadata = () => {
           clearTimeout(to);
           const cur = this._qzLive(tk, r); if (!cur) { try { a.pause(); } catch (e) {} return; }
-          const d = a.duration || 0, lo = 14, hi = d - 20 - CLIPS[CLIPS.length - 1];
+          const d = isFinite(a.duration) ? a.duration : 0, lo = 14, hi = d - 20 - CLIPS[CLIPS.length - 1];
           const st = hi > lo ? lo + Math.random() * (hi - lo) : Math.max(0, Math.min(5, d - CLIPS[CLIPS.length - 1]));
           r.st = st;
           this._qzReady({ img: r.urls[0], crop: null, distort: 'none', playing: false });
@@ -316,7 +316,7 @@ export function pgQuizMembers() {
       const q = this.state.qz; if (!q || q.fb || q.loading) return;
       const t = String(text || '').trim(); if (!t) return;
       const run = m => {
-        const cur = this.state.qz; if (!cur || cur !== q) return;
+        const cur = this.state.qz; if (!cur || cur.phase !== 'play' || cur.fb || cur.rounds[cur.i] !== q.rounds[q.i]) return;   // 限時模式每 0.25 秒換一次 qz 物件，所以比的是「還是同一題」
         if (!m) { this.setState({ qz: Object.assign({}, cur, { note: '搜尋功能載入失敗，請改用選項作答' }) }); return; }
         const res = m.resolve(t, this.state.songs || []);
         if (!res) { this.setState({ qz: Object.assign({}, cur, { note: '找不到「' + t + '」這首歌，換個寫法試試（不扣機會）' }) }); return; }
