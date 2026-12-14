@@ -20996,5 +20996,11 @@
 "「同時開幾台車」改成可加減的數字（最多 99 台），車名欄依車數顯示": "Number of cars is now a stepper up to 99, with a name field per car",
 "車很多時切換分頁可橫向捲動；機器人未更新前照它回報的車數顯示": "Car tabs scroll sideways when there are many; older bots keep their own limit",
 "「同時開幾台車」改成可加減的數字（最多 99 台），車名欄依車數顯示。車很多時切換分頁可橫向捲動；機器人未更新前照它回報的車數顯示。": "Number of cars is now a stepper up to 99, with a name field per car. Car tabs scroll sideways when there are many; older bots keep their own limit.",
-"遊戲標準數值參考社群實測與 Sonolus 開源重製引擎，非官方": "Game-standard values are based on community measurements and the open-source Sonolus remake engines; not official"
+"遊戲標準數值參考社群實測與 Sonolus 開源重製引擎，非官方": "Game-standard values are based on community measurements and the open-source Sonolus remake engines; not official",
+"譜面模擬器判定修正": "Chart simulator judgment fixes",
+"修正手指在 Trace 上時會提早吃掉隔壁軌點擊的問題": "Fingers on a trace no longer eat taps in the next lane early",
+"「遊戲標準」判定照社群實測與開源重製引擎調整：Flick、關鍵點擊、長押尾各自分開": "Game-standard windows updated per note type from community measurements and open-source engines",
+"斜向 Flick 方向錯改為 Perfect 降 Great、不斷 combo；Trace 與長押節點不顯示 FAST/LATE": "Wrong-direction flicks downgrade to Great; traces and hold ticks show no FAST/LATE",
+"音樂晚到時也能切回精準時鐘，遊玩中停掉背景動畫，舊平板更順": "Precise clock even when audio loads late; background animations pause during play",
+"修正手指在 Trace 上時會提早吃掉隔壁軌點擊的問題。「遊戲標準」判定照社群實測與開源重製引擎調整：Flick、關鍵點擊、長押尾各自分開。斜向 Flick 方向錯改為 Perfect 降 Great、不斷 combo；Trace 與長押節點不顯示 FAST/LATE。音樂晚到時也能切回精準時鐘，遊玩中停掉背景動畫，舊平板更順。": "Fingers on a trace no longer eat taps in the next lane early. Game-standard windows updated per note type from community measurements and open-source engines. Wrong-direction flicks downgrade to Great; traces and hold ticks show no FAST/LATE. Precise clock even when audio loads late; background animations pause during play."
 }
