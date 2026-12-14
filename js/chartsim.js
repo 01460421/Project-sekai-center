@@ -170,7 +170,7 @@ function prepare(sc) {
   const kindOf = (o, slide) => o.flick ? 'flick' : o.trace ? 'trace' : slide ? 'slide' : 'tap';
   for (const s of ch.singles) {
     const t = T.t2s(s.tick), u = s.lane - 2, k = kindOf(s, false);
-    notes.push({ t, s: T.scaled(s.hs, t), g: s.hs, u, w: s.width, k, c: s.critical, dir: s.flick });
+    notes.push({ t, s: T.scaled(s.hs, t), g: s.hs, u, w: s.width, k, c: s.critical, dir: s.flick, tr: !!s.trace });   // tr：Trace Flick（k 是 flick）
     hits.push({ t, u, w: s.width, k, c: s.critical, dir: s.flick });
     addSim(s.tick, s.hs, u + s.width / 2);
   }
@@ -188,7 +188,7 @@ function prepare(sc) {
       const t = T.t2s(c.tick);
       if (c.type === 'start' || c.type === 'end') {
         const k = kindOf(c, true), u = c.lane - 2;
-        notes.push({ t, s: T.scaled(c.hs, t), g: c.hs, u, w: c.width, k, c: c.critical, dir: c.flick || null, sl: c.type === 'start' ? sl : null, slr: sl, end: c.type === 'end' });
+        notes.push({ t, s: T.scaled(c.hs, t), g: c.hs, u, w: c.width, k, c: c.critical, dir: c.flick || null, tr: !!c.trace, sl: c.type === 'start' ? sl : null, slr: sl, end: c.type === 'end' });
         hits.push({ t, u, w: c.width, k: c.type === 'end' && !c.flick && !c.trace ? 'end' : k, c: c.critical, dir: c.flick || null });
         addSim(c.tick, c.hs, u + c.width / 2);
       } else if (c.type === 'tick' || c.type === 'attach') {
@@ -515,7 +515,7 @@ export function mountChartSim(root, ctx) {
     a.addEventListener('error', () => { if (st.audio === a && a.error && a.error.code !== 1) next(); });
     a.addEventListener('canplay', () => {
       if (st.audio !== a) return; const first = !st.audioOk; st.audioOk = true; st.audioCors = cors;
-      if (first) { renderInfo(); a.playbackRate = S.rate; if (st.playing) { const pos = audioNow() + st.filler; if (pos >= 0) { try { a.currentTime = pos; } catch (e) {} st.aHold = a.currentTime; a.play().catch(() => {}); st.audioWait = false; } else st.audioWait = true; } }
+      if (first) { renderInfo(); a.playbackRate = S.rate; if (st.game) waLoad(); if (st.playing) { const pos = audioNow() + st.filler; if (pos >= 0) { try { a.currentTime = pos; } catch (e) {} st.aHold = a.currentTime; a.play().catch(() => {}); st.audioWait = false; } else st.audioWait = true; } }
     });
     a.addEventListener('ended', () => { if (st.audio !== a) return; const show = st.playing && S.auto && !st.game && S.showRes && st.now > st.D.last; pause(); if (show) autoRes(); });
     a.volume = S.musVol / 100; a.playbackRate = S.rate;
@@ -532,14 +532,16 @@ export function mountChartSim(root, ctx) {
     const w = st.wa = { url, buf: undefined };
     w.p = fetch(url, { referrerPolicy: 'no-referrer' }).then(r => r.ok ? r.arrayBuffer() : null)
       .then(ab => ab ? new Promise((res, rej) => { const p = ac.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); }) : null)
-      .catch(() => null).then(b => { w.buf = b || null; });
+      .catch(() => null).then(b => { w.buf = b || null;
+        /* 遊玩已經用 <audio> 開始了（音檔晚到、倒數關掉）：解碼好就當場換成 WebAudio，後面都在同一個時鐘上，不用一直追 <audio> */
+        if (b && st.wa === w && st.game && st.playing && !st.ws && S.rate === 1 && audioMode()) { try { st.audio.pause(); } catch (e) {} waStart(1); resetSched(); } });
   }
-  function waStart() {
+  function waStart(cont) {   // cont：播放中途換手，從 0.06 秒後的位置接著播，時鐘不停頓
     const ac = ensureAC(), b = st.wa.buf; waStop();
     if (!st.waG) { st.waG = ac.createGain(); st.waG.connect(st.master); }
     st.waG.gain.value = S.musVol / 100;
     const pos = audioNow() + st.filler, src = ac.createBufferSource(); src.buffer = b; src.connect(st.waG);
-    const when = ac.currentTime + .06 + Math.max(0, -pos), off = Math.max(0, pos);
+    const when = ac.currentTime + .06 + Math.max(0, -pos), off = Math.max(0, pos) + (cont && pos > 0 ? .06 : 0);
     try { src.start(when, Math.min(off, b.duration)); } catch (e) {}
     st.ws = { src, when, off }; st.wD = null; st.wOT = false;
   }
@@ -651,6 +653,7 @@ export function mountChartSim(root, ctx) {
     ensureAC(); ctx.onPlay();
     if (st.now >= endTime() - .05) seekTo(startTime());
     st.playing = true; clkReset(st.now);
+    if (st.game && !st.wa && S.rate === 1) waLoad();   // 進遊玩時音檔還沒能播（慢網路先按了開始）：startGame 那次 waLoad 沒做事，這裡補，不然整局都退回 <audio> 時鐘（要一直追、會抖）
     if (st.game && st.wa && S.rate === 1) {   // 遊玩（1 倍速）：音樂改用解碼好的 AudioBuffer 在 AudioContext 上播，時鐘跟打擊音同一個
       if (st.wa.buf === undefined) {   // 還在解碼：等它好了再開始（倒數通常已經蓋過這段時間）
         st.playing = false;
@@ -964,7 +967,8 @@ export function mountChartSim(root, ctx) {
     if (S.showBpm) for (const b of D.bpmMarks) { const p = (b.s - sMain) / lead; if (p < -.02 || p > 1.02 || b.t < now - .3) continue; c.save(); c.setLineDash([6 * dpr, 5 * dpr]); lineAt(p, 'rgba(255,200,90,.8)', 1.5 * dpr, ''); c.restore(); const z = zOf(p); c.fillStyle = '#ffd27a'; c.font = '700 ' + Math.round(11 * dpr) + 'px ' + FONT; c.textAlign = S.mirror ? 'right' : 'left'; tx(c, 'BPM ' + b.bpm, xOf(S.mirror ? 0 : 12, z) + (S.mirror ? -6 : 6) * dpr, yOf(p, z)); }
     if (S.showSkill) for (const k of D.skills) { const p = (k.s - sMain) / lead; if (p < -.02 || p > 1.02 || k.t < now - .3) continue; c.save(); c.setLineDash([3 * dpr, 4 * dpr]); lineAt(p, 'rgba(120,240,230,.8)', 1.5 * dpr, 'SKILL', '#8ff0ee'); c.restore(); }
     /* Guide 與長押身體 */
-    const C = S.col, held = [], mono = !Object.keys(T.groups).length;
+    const C = S.col, held = st.heldA || (st.heldA = []), mono = D.mono != null ? D.mono : (D.mono = !Object.keys(T.groups).length);   // 每格重用同一個陣列、mono 每份譜面算一次：舊 iPad 上少一點每格配置與 GC
+    held.length = 0;
     for (const sl of D.slides) {
       if (sl.t1 < now) continue;
       if (sl.t0 > now + 90) break;
@@ -984,7 +988,7 @@ export function mountChartSim(root, ctx) {
       }
     }
     /* 音符（遠的先畫） */
-    const vis = [];
+    const vis = st.visA || (st.visA = []); vis.length = 0;
     for (let i = bs(D.notes, (auto ? now : now - 1.2) - 1e-9, n => n.t); i < D.notes.length; i++) {
       const n = D.notes[i]; if (!auto && n.j) continue;
       const p = pOf(n.s, n.g); if (p > 1) { if (mono) break; continue; } if (p < (st.game ? -.035 : -.3)) continue;   // 遊玩中：過了判定線就不再往下畫（像遊戲，打到的、沒打到的都不會跑到線下）
@@ -1350,7 +1354,7 @@ export function mountChartSim(root, ctx) {
 
   /* ---------- 遊玩模式（js/csplay.js，關掉 AUTO 時預先載） ---------- */
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=3fe10c6c65', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=95badba55f', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
     lanesAt, hitFx, rr: rrect, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
@@ -1384,8 +1388,10 @@ export function mountChartSim(root, ctx) {
     }).catch(() => {});
   }
   /* 第一次進遊玩：先選判定寬鬆度（之後記住，設定裡可改） */
+  const JSRC = '遊戲標準數值參考社群實測與 Sonolus 開源重製引擎，非官方';
   function pickJudge(then) {
-    const box = mk('div', 'csr cs-jpick'); box.innerHTML = '<div class="csr-card"><div class="csr-ttl">判定要多寬？</div><p class="csr-note">之後可在「進階 → 判定」改。</p><div class="csr-btns"></div></div>';
+    const box = mk('div', 'csr cs-jpick'); box.innerHTML = '<div class="csr-card"><div class="csr-ttl">判定要多寬？</div><p class="csr-note">之後可在「進階 → 判定」改。</p><div class="csr-btns"></div><p class="csr-note"></p></div>';
+    box.querySelector('.csr-btns+.csr-note').textContent = JSRC;
     const bb = box.querySelector('.csr-btns');
     [['game', '遊戲標準', '照音符種類分開的窗，接近遊戲'], ['easy', '寬鬆', 'Perfect ±60ms'], ['easier', '更寬鬆', 'Perfect ±75ms']].forEach(([v, n, h], i) => {
       const b = mk('button', i ? '' : 'p'); b.type = 'button'; b.innerHTML = '<b></b><small></small>'; b.querySelector('b').textContent = n; b.querySelector('small').textContent = h;
@@ -1571,17 +1577,17 @@ export function mountChartSim(root, ctx) {
   }
   /* 判定寬鬆度：三檔＋自訂（滑桿調 Perfect 窗，其餘照標準的比例），下面即時顯示各窗毫秒數 */
   function judgeBox() {
-    const box = mk('div', 'cs-judge'), info = mk('p', 'mk-note cs-jw');
+    const box = mk('div', 'cs-judge'), info = mk('p', 'mk-note cs-jw'), src = mk('p', 'mk-note cs-jw'); src.textContent = JSRC;
     const T = { easy: [60, 100, 130, 160], easier: [75, 120, 150, 180] }, fr = x => Math.round(x / 60 * 10000) / 10;
     const show = () => { const f = a => a.map(x => '±' + (Math.round(x * 10) / 10)).join('／');
-      if (S.judgeLv === 'game') info.textContent = F('點擊 ±{0}／{1}／{2}／{3} ms；關鍵點擊 Perfect ±{4} ms；Flick 早 {5}／晚 {6} ms 起；長押終點與 Trace 較寬（各音符種類分開、早晚不對稱，數值為近似）', fr(2.5), fr(5), fr(6.5), fr(7.5), fr(3.3), fr(2.5), fr(4));
+      if (S.judgeLv === 'game') info.textContent = F('點擊 ±{0}／{1}／{2}／{3} ms；關鍵點擊 Perfect ±{4} ms；Flick 早 {5}／晚 {6} ms 起；長押終點與 Trace 較寬（各音符種類分開、早晚不對稱，數值為近似）', fr(2.5), fr(5), fr(6.5), fr(7.5), fr(3.3), fr(2.5), fr(2.5));
       else { const w = S.judgeLv === 'custom' ? T.easy.map(x => x * S.judgePerf / 60) : T[S.judgeLv] || T.easy; info.textContent = F('點擊 Perfect／Great／Good／Bad：{0} ms；Flick、Trace、長押終點：{1} ms', f(w), f(w.map(x => x * 1.2))); }
-      pr.hidden = S.judgeLv !== 'custom'; };
+      pr.hidden = S.judgeLv !== 'custom'; src.hidden = S.judgeLv !== 'game'; };
     const ch = chips('judgeLv', '判定寬鬆度', [['game', '遊戲標準'], ['easy', '寬鬆'], ['easier', '更寬鬆'], ['custom', '自訂']]);
     ch.querySelectorAll('.mk-chip').forEach(b => b.addEventListener('click', show));
     const pr = range('judgePerf', '自訂 Perfect 窗', 30, 120, 1, null, ' ms', '其餘三個窗照「寬鬆」的比例跟著放大縮小');
     pr.querySelector('input').addEventListener('input', show);
-    box.append(ch, pr, info); show(); return box;
+    box.append(ch, pr, info, src); show(); return box;
   }
   /* 隊伍：總綜合力（或 5 張各自的綜合力）、5 張卡的技能（加分／判定強化／回復），第 1 張是隊長 */
   function teamBox() {
@@ -1680,7 +1686,7 @@ export function mountChartSim(root, ctx) {
     },
     load(id, diff) { const s = (ctx.songs() || []).find(x => x.id === id); if (s && !st.disposed) loadSong(s, diff); },
     play, pause, seek: seekTo, gotoMeasure, setRate,
-    stats: () => ({ fps: st.fps, drawMs: st.drawMs.length ? st.drawMs.reduce((a, b) => a + b, 0) / st.drawMs.length : 0, p95: st.drawMs.slice().sort((a, b) => a - b)[Math.floor(st.drawMs.length * .95)] || 0, frames: st.frames.slice(), W, H, now: st.now, playing: st.playing, audio: audioMode(), notes: st.D ? st.D.notes.length : 0, total: st.D ? st.D.total : 0, combo: st.D ? comboAt(st.now) : 0 }),
+    stats: () => ({ clk: st.ws ? 'webaudio' : audioMode() ? 'audio' : 'chart', wa: st.wa ? (st.wa.buf === undefined ? 'loading' : st.wa.buf ? 'ok' : 'fail') : st.audioCors ? 'none' : 'nocors', fps: st.fps, drawMs: st.drawMs.length ? st.drawMs.reduce((a, b) => a + b, 0) / st.drawMs.length : 0, p95: st.drawMs.slice().sort((a, b) => a - b)[Math.floor(st.drawMs.length * .95)] || 0, frames: st.frames.slice(), W, H, now: st.now, playing: st.playing, audio: audioMode(), notes: st.D ? st.D.notes.length : 0, total: st.D ? st.D.total : 0, combo: st.D ? comboAt(st.now) : 0 }),
     settings: () => JSON.parse(JSON.stringify(S)), apply: o => { S = clean(Object.assign(JSON.parse(JSON.stringify(S)), o, { col: Object.assign({}, S.col, (o && o.col) || {}) })); saveSoon(); dirty.size = dirty.sprites = dirty.bg = true; buildPane(); updateCtl(); },
     data: () => st.D,
     audioLat: () => st.ac ? { base: st.ac.baseLatency || 0, out: st.ac.outputLatency || 0, est: outLat() } : null,
