@@ -710,4 +710,6 @@ export function mount(app) {
   new MutationObserver(kick).observe(document.body, { childList: true, subtree: true });
   setInterval(() => { if (!document.hidden) kick(); }, 4000);   // 即時排名每分鐘更新：狀態簽章換了才會重算
   kick();
+  /* 名次變化、每小時場數熱力圖、活動 P 疊圖（js/racex.js）：另一支，掛在這支之後才載 */
+  import(new URL('/js/racex.min.js?v=98a32621a2', location.origin).href).then(m => m.mount(app)).catch(() => {});
 }
