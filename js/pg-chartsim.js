@@ -29,7 +29,7 @@ export function pgChartsimMembers() {
       this._csEl = el;
       el.textContent = '模擬器載入中…';
       this.loadSongs(); this._csMusics();
-      import(new URL('/js/chartsim.min.js?v=4254fdd1ef', location.origin).href).then(m => {
+      import(new URL('/js/chartsim.min.js?v=bfac1c3f15', location.origin).href).then(m => {
         if (this._csEl !== el || !el.isConnected) return;
         el.textContent = '';
         this._cs = m.mountChartSim(el, {
