@@ -25,7 +25,7 @@ const STATIC_RE = /^\/(js|css|data|vendor|icons|tut-img|templates)\/|^\/support\
 /* 殼層：/、/app、/app.html 與 vercel.json 會回 app.html 的路徑（/db/cards、舊的 /songs）。以前任意一段英數都算，
    伺服器回 404 的網址裝了 SW 卻拿到首頁殼；改成白名單（tests/routes.mjs 對照），沒列到的照原網址抓。
    NAV：空間>家族[=入口頁 id],子頁,… */
-const NAV = 'db>cards,art,bonuscards,cardlib,skillmult;chars,collect,cos3d,costumes;items=materials,exchanges;mysekai=fixtures,bdayparty,dolls,mstalk;songs,karaoke,ost;story,comics|event>car,bot;event,evinfo,jpnow,recap;rank,accuracy,analysis,borderdb,lookup;schedule=calendar,distrib,gacha,lives,news,sched,twpend;wl=wl3,wl3pow,wlsup|me>account,admin,botadm,settings;help=tut,android,assistant,credits,mac,qa,res,status,updates,whatsnew,windows;profile,haruki,rate|today>favs,notices|tool>calc,deckpro,teampower;gacha=gachasim,plan,shop;make=b30,chart,chartsim,mystudio,namecard,songcard,stickers,wallpaper;play=guesswho,guessjacket';
+const NAV = 'db>cards,art,bonuscards,cardlib,skillmult;chars,collect,cos3d,costumes;items=materials,exchanges;mysekai=fixtures,bdayparty,dolls,mstalk;songs,karaoke,ost;story,comics|event>car,bot;event,evinfo,jpnow,recap;rank,accuracy,analysis,borderdb,lookup;schedule=calendar,distrib,gacha,lives,news,sched,twpend;wl=wl3,wl3pow,wlsup|me>account,admin,botadm,settings;help=tut,android,assistant,credits,mac,qa,res,status,updates,whatsnew,windows;profile,haruki,rate|today>favs,notices|tool>calc,deckpro,teampower;gacha=gachasim,plan,shop;make=b30,chart,chartsim,mystudio,namecard,songcard,stickers,wallpaper;play=guesswho,guessjacket,guessmusic';
 const SHELL = new Set(['/', '/app', '/home', '/hubCom', '/hubDb', '/hubEvent', '/hubMe', '/hubTool']);
 for (const sp of NAV.split('|')) {
   const [s, fams] = sp.split('>');
