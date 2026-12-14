@@ -26,7 +26,9 @@
 .rc-f>span{font-size:11.5px;font-weight:800;color:var(--text-2);letter-spacing:.2px}
 .rc-f input{width:100%;min-width:0;min-height:40px;padding:0 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font:700 15px/1 var(--font-num);box-sizing:border-box}
 .rc-f input[readonly]{background:var(--card-2);color:var(--text-2)}
-.rc-j[data-j=p]>span{color:#c9a400}.rc-j[data-j=g]>span{color:#e0609e}.rc-j[data-j=gd]>span{color:#3a9fd8}.rc-j[data-j=b]>span{color:#3fae6b}.rc-j[data-j=m]>span{color:var(--text-3)}
+.rc-j[data-j=p]>span{color:#8a6a00}.rc-j[data-j=g]>span{color:#b8326f}.rc-j[data-j=gd]>span{color:#1f6a9c}.rc-j[data-j=b]>span{color:#237445}.rc-j[data-j=m]>span{color:var(--text-3)}
+:root.theme-dark .rc-j[data-j=p]>span{color:#e8c84a}:root.theme-dark .rc-j[data-j=g]>span{color:#f28dbd}:root.theme-dark .rc-j[data-j=gd]>span{color:#7cc3ee}:root.theme-dark .rc-j[data-j=b]>span{color:#6fd29a}
+@media (prefers-color-scheme:dark){:root:not(.theme-light) .rc-j[data-j=p]>span{color:#e8c84a}:root:not(.theme-light) .rc-j[data-j=g]>span{color:#f28dbd}:root:not(.theme-light) .rc-j[data-j=gd]>span{color:#7cc3ee}:root:not(.theme-light) .rc-j[data-j=b]>span{color:#6fd29a}}
 .rc-msg{margin:8px 0 0;font-size:12px;line-height:1.6;color:var(--text-3)}
 .rc-warn{color:var(--bad)}
 .rc-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
@@ -87,7 +89,7 @@
         <div class="rc-h"><b>2</b>輸入判定<span>空白當 0</span></div>
         <button type="button" class="ol-tg" onClick="{{ onRcAuto }}" aria-pressed="{{ rcAuto }}">PERFECT 由總音符數自動算</button>
         <div class="rc-js">
-          <sc-for list="{{ rcJ }}" as="j"><label class="rc-f rc-j" data-j="{{ j.k }}"><span>{{ j.l }}</span><input type="number" inputmode="numeric" step="1" min="0" value="{{ j.v }}" onInput="{{ onRcJ }}" data-k="{{ j.k }}" readonly="{{ j.ro }}" placeholder="0"></label></sc-for>
+          <sc-for list="{{ rcJ }}" as="j"><label class="rc-f rc-j" data-j="{{ j.k }}"><span>{{ j.l }}</span><input type="number" inputmode="numeric" step="1" min="0" value="{{ j.v }}" onInput="{{ onRcJ }}" data-k="{{ j.k }}" readOnly="{{ j.ro }}" placeholder="0"></label></sc-for>
         </div>
         <div style="margin-top:8px"><button type="button" class="set-btn set-btn-s" onClick="{{ onRcReset }}">清空判定</button></div>
         <sc-if value="{{ rcBad }}"><p class="rc-msg rc-warn" role="status">{{ rcBad }}</p></sc-if>
