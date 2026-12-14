@@ -27,6 +27,20 @@ export function pgProfileMembers() {
   const watchdog = ms => { const c = new AbortController(); let t = 0; const kick = m => { clearTimeout(t); t = setTimeout(() => c.abort(), m || ms); }; kick(); return { signal: c.signal, kick, done: () => clearTimeout(t) }; };
   const netMsg = e => !e ? '讀取失敗' : e.name === 'AbortError' || e.name === 'TimeoutError' ? '連線逾時，請稍後再試' : e.name === 'TypeError' ? '連不上伺服器（網路中斷或對方暫時沒回應）' : e.message || '讀取失敗';
   const parseObj = (t, who) => { let p = null; try { p = parseBig(t); } catch (e) {} if (!p || typeof p !== 'object' || Array.isArray(p)) throw new Error(who + ' 回應格式不對'); return p; };
+  /* 建立帳號的大概日期：日服玩家 ID 是 snowflake 式，右移 22 位元就是 2020-09-16 起算的毫秒（算法參考 SYSbuga）。
+     台服 ID 套同一個式子會算出 2070 年代，規則不同，所以台服不顯示。不用 BigInt（舊 iPad）：19 位數轉成 Number 會掉尾數，
+     但除以 2^22 之後誤差不到 1 毫秒。算出來不在「上線前後～今天」之間就當作不適用 */
+  const joinedAt = (id, srv) => { if (srv !== 'jp' || !/^\d{15,20}$/.test(id)) return 0; const t = Math.floor(Number(id) / 4194304) + 1600218000000; return t > 1598918400000 && t < Date.now() + 864e5 ? t : 0; };
+  const ymd = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  /* 排位：tierId 每 4 個一個段位（第 7 段大師不分 Class，tierPoint 是累積的 ♪ 數）；勝率不計和局（計算方式參考 SYSbuga） */
+  const GRADE = ['', '新手', '青銅', '白銀', '黃金', '白金', '鑽石', '大師'];
+  const rkSeason = s => { const tid = +s.rankMatchTierId || 0, g = tid ? Math.min(Math.floor((tid - 1) / 4) + 1, 7) : 0, plays = +s.playCount || 0, win = +s.winCount || 0, draw = +s.drawCount || 0;
+    return { id: +s.rankMatchSeasonId || 0, g, cls: g && g < 7 ? (tid - 4 * (g - 1)) || 4 : 0, tp: s.tierPoint != null ? +s.tierPoint || 0 : null, plays, win, lose: +s.loseCount || 0, draw,
+      cur: s.consecutiveWinCount != null ? +s.consecutiveWinCount || 0 : null, max: +s.maxConsecutiveWinCount || 0, rate: plays - draw > 0 ? win / (plays - draw) : null }; };
+  const rkLabel = r => (GRADE[r.g] || '—') + (r.g >= 7 ? (r.tp != null ? ' ♪×' + n(r.tp) : '') : r.cls ? ' Class ' + r.cls : '');
+  const rkRate = r => r.rate == null ? '—' : (Math.round(r.rate * 1000) / 10).toFixed(1) + '%';
+  /* 各難度環圖：圓周 100 的 SVG 圓（r=15.915），用 stroke-dasharray 畫一段一段；不用 conic-gradient，舊 WebKit 也畫得出來 */
+  const ring = segs => { let off = 0; return '<svg viewBox="0 0 36 36" aria-hidden="true"><circle class="trk" cx="18" cy="18" r="15.915"></circle>' + segs.map(x => { const v = Math.max(0, Math.min(100 - off, x[0])); const c = v > 0 ? '<circle class="' + x[1] + '" cx="18" cy="18" r="15.915" stroke-dasharray="' + v.toFixed(3) + ' ' + (100 - v).toFixed(3) + '" stroke-dashoffset="' + (-off).toFixed(3) + '"></circle>' : ''; off += v; return c; }).join('') + '</svg>'; };
   const MASTER = { tw: ['https://raw.githubusercontent.com/Team-Haruki/haruki-sekai-tc-master/main/master', 'https://raw.githubusercontent.com/Sekai-World/sekai-master-db-tc-diff/main'], jp: ['https://raw.githubusercontent.com/Sekai-World/sekai-master-db-diff/main'] };
 
   /* 頁面狀態放在 App 實例上（this._pf），離開這頁再回來時查過的結果還在，不用重抓 */
@@ -93,6 +107,9 @@ export function pgProfileMembers() {
     const P = { id, srv, name: '', rank: 0, word: '', twitter: '', hs: !!hs, hk: !!hk, power: null, diff: {}, multi: null, chars: {}, chal: { best: null, per: {} }, res: new Map(), unlocked: null, cards: null, mats: null, honors: null, decks: [], upload: 0 };
     /* 個人檔案分頁（js/pcard.js）要的：名片上的三個稱號、目前隊伍五張卡（等級、專精、特訓、預設卡面）、隊長 */
     P.pf = { honors: [], prog: {}, deck: [], leader: 0 };
+    P.joined = joinedAt(String(id), srv);
+    const rk = arr((hk && hk.userRankMatchSeasons) || (hs && hs.userRankMatchSeasons)).map(rkSeason).filter(r => r.id).sort((a, b) => b.id - a.id);
+    P.ranked = rk.length ? rk : null;
     const pfHon = list => arr(list).map(h => ({ t: h.profileHonorType === 'bonds' ? 'bonds' : 'normal', id: +h.honorId || 0, lv: +h.honorLevel || 1, seq: +h.seq || 0, w: +h.bondsHonorWordId || 0 })).filter(h => h.id);
     const pfDeck = (d, cards) => { const uc = {}; arr(cards).forEach(c => { uc[+c.cardId] = c; }); P.pf.deck = [1, 2, 3, 4, 5].map(i => +d['member' + i]).filter(Boolean).map(cid => { const u = uc[cid] || {}; return { id: cid, lv: +u.level || 0, mr: +u.masterRank || 0, tr: u.specialTrainingStatus === 'done', art: u.defaultImage === 'special_training' }; }); P.pf.leader = +d.leader || +d.member1 || 0; };
     if (hs) {
@@ -292,6 +309,7 @@ export function pgProfileMembers() {
       q('#pfa-p-ov').innerHTML = this._pfOverview(P); q('#pfa-p-ch').innerHTML = this._pfChars(P); q('#pfa-p-sg').innerHTML = this._pfSongs(P);
       q('#pfa-p-cl').innerHTML = this._pfChal(P); q('#pfa-p-cd').innerHTML = this._pfCards(P); q('#pfa-p-ms').innerHTML = this._pfMats(P); q('#pfa-p-vs').innerHTML = this._pfCompare(F.st.A, F.st.B, F.st.Berr);
       const hr = q('#pfa-heroRetry'); if (hr) hr.onclick = () => this._pfGo();
+      const an = q('#pfa-anon'); if (an) an.onclick = () => { F.anon = !this._pfAnon(); try { localStorage.setItem('sekai-profile-anon', F.anon ? '1' : '0'); } catch (e) {} this._pfRender(); const b = this._pfQ('#pfa-anon'); if (b) b.focus(); };
       if (F.tab === 'pc') this._pfCard();
       F.root.querySelectorAll('#pfa-p-sg .pfa-seg button').forEach(b => { b.onclick = () => { b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); F.root.querySelectorAll('#pfa-p-sg [data-d]').forEach(x => { x.hidden = x.dataset.d !== b.dataset.v; }); }; });
       const cp = q('#pfa-copySum'); if (cp) cp.onclick = () => this._pfCopy(this._pfSummary(P), '已複製摘要');
@@ -300,7 +318,7 @@ export function pgProfileMembers() {
         const d = P.diff || {}, top = ['append', 'master', 'expert'].filter(k => d[k])[0];
         const kv = [P.rank ? ['Rank', String(P.rank)] : null, P.avgRank ? ['角色平均等級', P.avgRank.toFixed(1)] : null, top ? [DN[top] + ' AP', n(d[top].ap)] : null, P.cards ? ['持有卡片', n(P.cards.length) + ' 張'] : null].filter(Boolean);
         const spec = P.power ? { label: '綜合力', big: n(P.power.total) } : { label: 'Rank', big: String(P.rank || '—') };
-        import(new URL('/js/share-result.js?v=f5a439f356', location.origin).href).then(m => m.openShareResult(Object.assign({ ov: ['帳號分析', P.srv === 'tw' ? '台服' : '日服'], kv: kv.filter(x => x[0] !== spec.label).slice(0, 3), who: P.name + ' · ID ' + P.id, file: 'profile', url: this._pfLink(P), toast: m2 => this._pfToast(m2) }, spec))).catch(() => this._pfToast('圖卡產生失敗'));
+        import(new URL('/js/share-result.js?v=f5a439f356', location.origin).href).then(m => m.openShareResult(Object.assign({ ov: ['帳號分析', P.srv === 'tw' ? '台服' : '日服'], kv: kv.filter(x => x[0] !== spec.label).slice(0, 3), who: this._pfAnon() ? '' : P.name + ' · ID ' + P.id, file: 'profile', url: this._pfLink(P), toast: m2 => this._pfToast(m2) }, spec))).catch(() => this._pfToast('圖卡產生失敗'));
       };
       const sh = q('#pfa-shareBtn'); if (sh) sh.onclick = () => this._pfCopy(this._pfLink(P), '連結已複製');
     },
@@ -315,16 +333,20 @@ export function pgProfileMembers() {
       if (F.jpAgain || !jpMiss(P)) return; F.jpAgain = true;
       loadJpCards().then(() => { F.jpAgain = false; if (F.jp && F.st.A === P && !F.st.loading) this._pfRender(); });
     },
+    /* 「隱藏名稱與 ID」：截圖分享用，暱稱、ID、推特、簡介都不畫（重新整理後照上次的選擇） */
+    _pfAnon() { if (F.anon == null) { F.anon = false; try { F.anon = localStorage.getItem('sekai-profile-anon') === '1'; } catch (e) {} } return F.anon; },
+    _pfName(P) { return this._pfAnon() ? (P === F.st.B ? '比較對象' : '玩家') : P.name; },
     _pfHero(P) {
-      const up = P.upload ? new Date(P.upload).toLocaleString() : '';
-      return '<div class="pfa-hero"><div style="flex:1;min-width:0"><div class="pfa-nm notranslate">' + esc(P.name) + '</div><div class="pfa-id">ID ' + esc(P.id) + (P.rank ? ' · Rank ' + P.rank : '') + (P.twitter ? ' · @' + esc(P.twitter) : '') + '</div>' + (P.word ? '<div class="pfa-word notranslate">' + esc(P.word) + '</div>' : '') + '</div>' +
+      const up = P.upload ? new Date(P.upload).toLocaleString() : '', anon = this._pfAnon();
+      const idLine = [anon ? '' : 'ID ' + esc(P.id), P.rank ? 'Rank ' + P.rank : '', !anon && P.twitter ? '@' + esc(P.twitter) : '', P.joined ? '<span title="由日服玩家 ID 推算；計算方式參考 SYSbuga">建立帳號約於 ' + ymd(P.joined) + '</span>' : ''].filter(Boolean).join(' · ');
+      return '<div class="pfa-hero"><div style="flex:1;min-width:0"><div class="pfa-nm' + (anon ? '' : ' notranslate') + '">' + esc(this._pfName(P)) + '</div>' + (idLine ? '<div class="pfa-id">' + idLine + '</div>' : '') + (P.word && !anon ? '<div class="pfa-word notranslate">' + esc(P.word) + '</div>' : '') + '</div>' +
         '<div class="pfa-row"><span class="pfa-src ' + (P.hs ? 'ok' : 'no') + '" title="' + esc(P.hsErr || '') + '">' + (P.srv === 'tw' ? (P.hs ? 'HiSekai 公開檔案' : 'HiSekai 沒讀到') : '日服') + '</span><span class="pfa-src ' + (P.hk ? 'ok' : 'no') + '" title="' + esc(P.hkErr || '') + '">' + (P.hkLoading ? 'Haruki suite 讀取中…' : P.hk ? 'Haruki suite' + (up ? '（<span>上傳時間</span> <span class="notranslate">' + esc(up) + '</span>）' : '') : 'Haruki suite 沒讀到') + '</span></div>' +
-        '<div class="pfa-row"><button type="button" class="set-btn" id="pfa-copySum">複製摘要</button><button type="button" class="set-btn" id="pfa-shareImg">分享圖卡</button><button type="button" class="set-btn" id="pfa-shareBtn">分享連結</button><a class="set-btn" href="' + esc(this._linkTo('lookup', { luId: P.id })) + '" data-pfa-go="lookup" data-id="' + esc(P.id) + '">玩家查詢頁</a></div></div>' +
+        '<div class="pfa-row"><button type="button" class="set-btn" id="pfa-copySum">複製摘要</button><button type="button" class="set-btn" id="pfa-shareImg">分享圖卡</button><button type="button" class="set-btn" id="pfa-shareBtn">分享連結</button><a class="set-btn" href="' + esc(this._linkTo('lookup', { luId: P.id })) + '" data-pfa-go="lookup" data-id="' + esc(P.id) + '">玩家查詢頁</a><button type="button" class="set-btn" id="pfa-anon" aria-pressed="' + anon + '">' + (anon ? '顯示名稱與 ID' : '隱藏名稱與 ID') + '</button></div></div>' +
         // suite 是逾時／伺服器錯誤而不是「沒公開」時，不能叫玩家去上傳，給重試
         (P.hkLoading ? '' : !P.hk && P.hkFail ? '<p class="pfa-note" style="margin-top:8px">Haruki 公開 suite 這次沒讀到（' + esc(P.hkErr) + '），歌曲、卡片、豆森材料與每位角色的挑戰分數暫時看不到。<button type="button" class="set-btn" id="pfa-heroRetry">重試</button></p>' : !P.hk ? '<p class="pfa-note" style="margin-top:8px">沒有 Haruki 公開 suite：歌曲、卡片、豆森材料與每位角色的挑戰分數需要它。玩家在 <a href="https://haruki.seiunx.com/" target="_blank" rel="noopener">Haruki 工具箱</a> 上傳遊戲資料並把 suite 設成「允許公開 API」後再查一次。</p>' : '');
     },
     _pfOverview(P) {
-      const d = P.diff, tot = {}, pool = songsOf(P), CH = F.D.CH; DIFFS.forEach(k => { tot[k] = pool.filter(s => s.lv && s.lv[k] != null).length; });
+      const d = P.diff, tot = {}, now = Date.now(), pool = songsOf(P).filter(s => { const t = P.srv === 'jp' ? s.jpp || s.published : s.published; return !t || t <= now; }), CH = F.D.CH; DIFFS.forEach(k => { tot[k] = pool.filter(s => s.lv && s.lv[k] != null).length; });
       const t = [];
       if (P.power) t.push(['綜合力', n(P.power.total), '卡片 ' + n(P.power.basic)]);
       if (P.rank) t.push(['玩家等級', 'Rank ' + P.rank, '']);
@@ -340,8 +362,17 @@ export function pgProfileMembers() {
         const p = P.power, parts = [['卡片基礎', p.basic, '#5b8def'], ['區域道具', p.area, '#49b36b'], ['角色等級', p.charRank, '#f0a030'], ['稱號', p.honor, '#c060c0'], ['豆森家具', p.fixture, '#2fb5a8'], ['豆森大門', p.gate, '#8e6cd6']].filter(x => x[1] > 0), sum = parts.reduce((s, x) => s + x[1], 0) || 1;
         h += '<div class="pfa-card"><h2>綜合力拆解 <span class="n">合計 ' + n(p.total) + '</span></h2><div class="pfa-bar">' + parts.map(x => '<i style="width:' + (x[1] / sum * 100) + '%;background:' + x[2] + '" title="' + x[0] + ' ' + n(x[1]) + '"></i>').join('') + '</div><div class="pfa-legend">' + parts.map(x => '<span><i style="background:' + x[2] + '"></i>' + x[0] + ' <b class="pfa-mono">' + n(x[1]) + '</b> <span class="pfa-dim">' + pct(x[1], sum) + '</span></span>').join('') + '</div><p class="pfa-note" style="margin-top:8px">區域道具與豆森加成不吃卡，升角色等級與擺豆森家具是「不抽卡也能漲」的部分。</p></div>';
       }
-      if (Object.keys(d).length) h += '<div class="pfa-card"><h2>各難度進度 <span class="n">' + (P.srv === 'jp' ? '日服' : '台服') + '曲目數為分母</span></h2><div class="pfa-tw"><table class="pfa-t"><thead><tr><th>難度</th><th class="num">曲數</th><th class="num">通關</th><th class="num">FC</th><th class="num">AP</th><th>FC 率</th><th>AP 率</th></tr></thead><tbody>' +
-        DIFFS.filter(k => d[k]).map(k => { const x = d[k], T = tot[k] || 0; return '<tr><td><b class="pfa-d-' + k + '">' + DN[k] + '</b></td><td class="num">' + n(T) + '</td><td class="num">' + n(x.clear) + '</td><td class="num">' + n(x.fc) + '</td><td class="num">' + n(x.ap) + '</td><td><div class="pfa-bar sm"><i style="width:' + (T ? x.fc / T * 100 : 0) + '%;background:var(--accent)"></i></div><span class="pfa-dim pfa-mono" style="font-size:11px">' + pct(x.fc, T) + '</span></td><td><div class="pfa-bar sm"><i style="width:' + (T ? x.ap / T * 100 : 0) + '%;background:#c060c0"></i></div><span class="pfa-dim pfa-mono" style="font-size:11px">' + pct(x.ap, T) + '</span></td></tr>'; }).join('') + '</tbody></table></div></div>';
+      if (Object.keys(d).length) h += '<div class="pfa-card"><h2>各難度進度 <span class="n">分母是' + (P.srv === 'jp' ? '日服' : '台服') + '已上線的譜面數</span></h2><div class="pfa-rings">' +
+        DIFFS.filter(k => d[k]).map(k => { const x = d[k], T = tot[k] || 0, ap = Math.min(x.ap, T), fc = Math.min(Math.max(x.fc, ap), T), cl = Math.min(Math.max(x.clear, fc), T), p = v => T ? v / T * 100 : 0;
+          const row = (cls, label, v) => '<li><i class="' + cls + '"></i>' + label + ' <b class="pfa-mono">' + n(v) + '</b> <span class="pfa-dim pfa-mono">' + pct(Math.min(v, T), T) + '</span></li>';
+          return '<div class="pfa-ring"><div class="pfa-rw">' + ring([[p(ap), 'ap'], [p(fc - ap), 'fc'], [p(cl - fc), 'cl']]) + '<span class="pfa-d-' + k + '">' + DN[k] + '</span></div><ul>' + row('ap', 'AP', x.ap) + row('fc', 'FC', x.fc) + row('cl', '通關', x.clear) + '<li class="pfa-dim"><i class="no"></i>總譜面 <b class="pfa-mono">' + n(T) + '</b></li></ul></div>'; }).join('') +
+        '</div><p class="pfa-note">環圖從頂端順時針依序是 AP、FC（未 AP）、通關（未 FC），灰色是還沒通關；FC 含 AP、通關含 FC。期間限定或已下架的曲子站上的資料分不出來，仍算在分母裡。</p></div>';
+      if (P.ranked) {
+        const r = P.ranked[0], tiles = [['段位', rkLabel(r), r.g && r.g < 7 && r.tp != null ? '本級 ' + r.tp + '／5' : ''], ['勝率', rkRate(r), '不計和局'], ['戰績', r.win + ' 勝 ' + r.lose + ' 敗' + (r.draw ? ' ' + r.draw + ' 平' : ''), n(r.plays) + ' 場'], ['目前連勝', r.cur != null ? n(r.cur) : '—', '最高 ' + n(r.max)]];
+        h += '<div class="pfa-card"><h2>排位賽 <span class="n">賽季 #' + r.id + '</span></h2><div class="pfa-tiles">' + tiles.map(x => '<div class="pfa-tile"><span>' + x[0] + '</span><b>' + x[1] + '</b>' + (x[2] ? '<small>' + x[2] + '</small>' : '') + '</div>').join('') + '</div>' +
+          (P.ranked.length > 1 ? '<div class="pfa-tw" style="margin-top:10px"><table class="pfa-t"><thead><tr><th>賽季</th><th>段位</th><th class="num">場數</th><th class="num">勝率</th><th class="num">最高連勝</th></tr></thead><tbody>' + P.ranked.slice(1, 13).map(x => '<tr><td class="pfa-mono">#' + x.id + '</td><td>' + rkLabel(x) + '</td><td class="num">' + n(x.plays) + '</td><td class="num">' + rkRate(x) + '</td><td class="num">' + n(x.max) + '</td></tr>').join('') + '</tbody></table></div>' : '') +
+          '<p class="pfa-note">勝率＝勝場 ÷（總場數 − 和局）；大師段位顯示累積的 ♪ 數。計算方式參考 SYSbuga</p></div>';
+      }
       if (P.decks.length) {
         const dk = P.decks[0];
         h += '<div class="pfa-card"><h2>' + (P.decks.length > 1 ? '第一隊' : '目前編組') + ' <span class="n notranslate">' + esc(dk.name || '') + '</span></h2><div class="pfa-row">' + dk.m.map(id => {
@@ -423,11 +454,11 @@ export function pgProfileMembers() {
         ['持有卡片', P => P.cards && P.cards.length], ['專精 5 張數', P => P.cards && P.cards.filter(c => c.mr >= 5).length], ['稱號數', P => P.honors]];
       ['expert', 'master', 'append'].forEach(d => { M.push([DN[d] + ' 通關', P => P.diff[d] && P.diff[d].clear], [DN[d] + ' FC', P => P.diff[d] && P.diff[d].fc], [DN[d] + ' AP', P => P.diff[d] && P.diff[d].ap]); });
       const cls = (x, y) => x > y ? 'win' : x < y ? 'lose' : '';
-      let h = '<div class="pfa-card"><h2>比較 <span class="n notranslate">' + esc(A.name) + ' vs ' + esc(B.name) + '</span></h2><div class="pfa-tw"><table class="pfa-t pfa-cmp"><thead><tr><th>項目</th><th class="num notranslate">' + esc(A.name) + '</th><th class="num notranslate">' + esc(B.name) + '</th><th class="num">差</th></tr></thead><tbody>';
+      let h = '<div class="pfa-card"><h2>比較 <span class="n notranslate">' + esc(this._pfName(A)) + ' vs ' + esc(this._pfName(B)) + '</span></h2><div class="pfa-tw"><table class="pfa-t pfa-cmp"><thead><tr><th>項目</th><th class="num notranslate">' + esc(this._pfName(A)) + '</th><th class="num notranslate">' + esc(this._pfName(B)) + '</th><th class="num">差</th></tr></thead><tbody>';
       M.forEach(m => { const a = m[1](A), b = m[1](B); if (a == null && b == null) return; const ok = a != null && b != null, da = ok ? a - b : null; h += '<tr><td>' + m[0] + '</td><td class="a ' + (ok ? cls(a, b) : '') + '">' + n(a) + '</td><td class="b ' + (ok ? cls(b, a) : '') + '">' + n(b) + '</td><td class="num pfa-dim">' + (da == null ? '—' : (da > 0 ? '+' : '') + n(Math.round(da * 10) / 10)) + '</td></tr>'; });
       h += '</tbody></table></div></div>';
       const ids = Object.keys(CH).map(Number).filter(id => (A.chars[id] || B.chars[id]));
-      if (ids.length) h += '<div class="pfa-card"><h2>角色等級</h2><div class="pfa-tw"><table class="pfa-t pfa-cmp"><thead><tr><th>角色</th><th class="num notranslate">' + esc(A.name) + '</th><th class="num notranslate">' + esc(B.name) + '</th><th class="num">差</th></tr></thead><tbody>' + ids.map(id => { const a = (A.chars[id] || {}).rank || 0, b = (B.chars[id] || {}).rank || 0, d = a - b; return '<tr><td><span class="pfa-chip"><i style="background:' + CH[id].color + '"></i>' + esc(CH[id].name) + '</span></td><td class="a ' + cls(a, b) + '">' + a + '</td><td class="b ' + cls(b, a) + '">' + b + '</td><td class="num pfa-dim">' + (d > 0 ? '+' : '') + d + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+      if (ids.length) h += '<div class="pfa-card"><h2>角色等級</h2><div class="pfa-tw"><table class="pfa-t pfa-cmp"><thead><tr><th>角色</th><th class="num notranslate">' + esc(this._pfName(A)) + '</th><th class="num notranslate">' + esc(this._pfName(B)) + '</th><th class="num">差</th></tr></thead><tbody>' + ids.map(id => { const a = (A.chars[id] || {}).rank || 0, b = (B.chars[id] || {}).rank || 0, d = a - b; return '<tr><td><span class="pfa-chip"><i style="background:' + CH[id].color + '"></i>' + esc(CH[id].name) + '</span></td><td class="a ' + cls(a, b) + '">' + a + '</td><td class="b ' + cls(b, a) + '">' + b + '</td><td class="num pfa-dim">' + (d > 0 ? '+' : '') + d + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
       return h;
     },
     _pfSummary(P) {
@@ -438,6 +469,7 @@ export function pgProfileMembers() {
       if (P.multi) L.push('多人 MVP ' + n(P.multi.mvp) + (P.multi.superStar != null ? '、SUPERSTAR ' + n(P.multi.superStar) : ''));
       if (P.chal.best) L.push('挑戰 Live 最高 ' + n(P.chal.best.score) + '（' + ((CH[P.chal.best.id] || {}).name || '') + '）');
       if (P.cards) L.push('持有卡片 ' + n(P.cards.length) + ' 張');
+      if (P.ranked) L.push('排位 ' + rkLabel(P.ranked[0]) + '，勝率 ' + rkRate(P.ranked[0]) + '（不計和局）');
       L.push('— ' + this._pfLink(P, { pfVs: '', pfTab: '', pfPcs: '' }));
       return L.join('\n');
     },

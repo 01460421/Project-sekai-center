@@ -332,7 +332,11 @@ export function hzBagEvents(suite, M) {
   events.sort((a, b) => b.id - a.id);
   const T = hzById(M.rankMatchTiers), GR = hzById(M.rankMatchGrades), SE = hzById(M.rankMatchSeasons);
   const seasons = (suite.userRankMatchSeasons || []).map(s => { const t = T[+s.rankMatchTierId] || {}, g = GR[+t.rankMatchGradeId] || {}, se = SE[+s.rankMatchSeasonId] || {};
-    return { id: +s.rankMatchSeasonId, name: se.name || ('賽季 #' + s.rankMatchSeasonId), grade: g.name || '', tier: +t.tier || 0, points: +s.totalTierPoint || 0, plays: +s.playCount || 0, win: +s.winCount || 0, lose: +s.loseCount || 0, draw: +s.drawCount || 0, streak: +s.maxConsecutiveWinCount || 0 }; })
+    /* 段位：每 4 個 tier 一個 grade，第 7 級（大師）不分 Class、tierPoint 是累積的 ♪ 數；勝率不計和局（計算方式參考 SYSbuga） */
+    const tid = +s.rankMatchTierId || 0, gid = +t.rankMatchGradeId || (tid ? Math.min(Math.floor((tid - 1) / 4) + 1, 7) : 0), plays = +s.playCount || 0, win = +s.winCount || 0, draw = +s.drawCount || 0;
+    return { id: +s.rankMatchSeasonId, name: se.name || ('賽季 #' + s.rankMatchSeasonId), grade: g.name || '', tier: +t.tier || 0, points: +s.totalTierPoint || 0, plays, win, lose: +s.loseCount || 0, draw, streak: +s.maxConsecutiveWinCount || 0,
+      gradeId: gid, master: gid >= 7, cls: gid && gid < 7 ? (tid - 4 * (gid - 1)) || 4 : 0, tp: s.tierPoint != null ? +s.tierPoint || 0 : null, tpMax: +t.point || 5,
+      cur: s.consecutiveWinCount != null ? +s.consecutiveWinCount || 0 : null, rate: plays - draw > 0 ? win / (plays - draw) : null }; })
     .sort((a, b) => b.id - a.id);
   return { events, seasons };
 }
@@ -1705,7 +1709,7 @@ export function hzMembers() {
           out.hzBagEvents = Ev.events.map(e => { const r = RK[e.id]; return { no: '第 ' + e.id + ' 期', n: e.name, t: e.typeName, pts: e.points ? this.n(e.points) : '－', when: e.start ? dt(e.start) + ' – ' + dt(e.end) : '',
             rank: r == null ? '查詢中…' : r > 0 ? '第 ' + this.n(r) + ' 名' : r === 0 ? '未入前百' : '查不到', rc: r > 0 ? '#15803d' : 'var(--text-3)', wl: e.wl.map(w => ({ n: w.name, img: w.chara ? this.charaSd(w.chara) : '', rank: w.rank ? '第 ' + this.n(w.rank) + ' 名' : '－', pts: this.n(w.points) })), hasWl: e.wl.length > 0 }; });
           out.hzBagHasEvents = Ev.events.length > 0;
-          out.hzBagSeasons = Ev.seasons.map(x => ({ n: x.name, tier: (x.grade || '') + (x.tier ? ' ' + x.tier : ''), pts: this.n(x.points), rec: x.win + ' 勝 ' + x.lose + ' 敗' + (x.draw ? ' ' + x.draw + ' 平' : ''), plays: x.plays + ' 場', streak: x.streak ? '最高連勝 ' + x.streak : '' }));
+          out.hzBagSeasons = Ev.seasons.map(x => ({ n: x.name, tier: (x.grade || '') + (x.master ? (x.tp != null ? ' ♪×' + this.n(x.tp) : '') : x.cls ? ' Class ' + x.cls + (x.tp != null ? '（' + x.tp + '/' + x.tpMax + '）' : '') : x.tier ? ' ' + x.tier : ''), pts: this.n(x.points), rec: x.win + ' 勝 ' + x.lose + ' 敗' + (x.draw ? ' ' + x.draw + ' 平' : '') + (x.rate != null ? ' · 勝率 ' + (Math.round(x.rate * 1000) / 10) + '%' : ''), plays: x.plays + ' 場', streak: [x.cur != null ? '目前連勝 ' + x.cur : '', x.streak ? '最高連勝 ' + x.streak : ''].filter(Boolean).join(' · ') }));
           out.hzBagHasSeasons = Ev.seasons.length > 0;
           out.hzBagEventNote = '活動 P 是遊戲資料裡的數字（公開資料只留最近幾期）；前百名次查的是本站的歷期前百快照，第 101 名之後查不到，「未入前百」不代表沒打。';
         }
