@@ -318,7 +318,7 @@ export function pgProfileMembers() {
         const d = P.diff || {}, top = ['append', 'master', 'expert'].filter(k => d[k])[0];
         const kv = [P.rank ? ['Rank', String(P.rank)] : null, P.avgRank ? ['角色平均等級', P.avgRank.toFixed(1)] : null, top ? [DN[top] + ' AP', n(d[top].ap)] : null, P.cards ? ['持有卡片', n(P.cards.length) + ' 張'] : null].filter(Boolean);
         const spec = P.power ? { label: '綜合力', big: n(P.power.total) } : { label: 'Rank', big: String(P.rank || '—') };
-        import(new URL('/js/share-result.js?v=f5a439f356', location.origin).href).then(m => m.openShareResult(Object.assign({ ov: ['帳號分析', P.srv === 'tw' ? '台服' : '日服'], kv: kv.filter(x => x[0] !== spec.label).slice(0, 3), who: P.name + ' · ID ' + P.id, file: 'profile', url: this._pfLink(P), toast: m2 => this._pfToast(m2) }, spec))).catch(() => this._pfToast('圖卡產生失敗'));
+        import(new URL('/js/share-result.js?v=f5a439f356', location.origin).href).then(m => m.openShareResult(Object.assign({ ov: ['帳號分析', P.srv === 'tw' ? '台服' : '日服'], kv: kv.filter(x => x[0] !== spec.label).slice(0, 3), who: this._pfAnon() ? '' : P.name + ' · ID ' + P.id, file: 'profile', url: this._pfLink(P), toast: m2 => this._pfToast(m2) }, spec))).catch(() => this._pfToast('圖卡產生失敗'));
       };
       const sh = q('#pfa-shareBtn'); if (sh) sh.onclick = () => this._pfCopy(this._pfLink(P), '連結已複製');
     },
@@ -346,7 +346,7 @@ export function pgProfileMembers() {
         (P.hkLoading ? '' : !P.hk && P.hkFail ? '<p class="pfa-note" style="margin-top:8px">Haruki 公開 suite 這次沒讀到（' + esc(P.hkErr) + '），歌曲、卡片、豆森材料與每位角色的挑戰分數暫時看不到。<button type="button" class="set-btn" id="pfa-heroRetry">重試</button></p>' : !P.hk ? '<p class="pfa-note" style="margin-top:8px">沒有 Haruki 公開 suite：歌曲、卡片、豆森材料與每位角色的挑戰分數需要它。玩家在 <a href="https://haruki.seiunx.com/" target="_blank" rel="noopener">Haruki 工具箱</a> 上傳遊戲資料並把 suite 設成「允許公開 API」後再查一次。</p>' : '');
     },
     _pfOverview(P) {
-      const d = P.diff, tot = {}, now = Date.now(), pool = songsOf(P).filter(s => !s.published || s.published <= now), CH = F.D.CH; DIFFS.forEach(k => { tot[k] = pool.filter(s => s.lv && s.lv[k] != null).length; });
+      const d = P.diff, tot = {}, now = Date.now(), pool = songsOf(P).filter(s => { const t = P.srv === 'jp' ? s.jpp || s.published : s.published; return !t || t <= now; }), CH = F.D.CH; DIFFS.forEach(k => { tot[k] = pool.filter(s => s.lv && s.lv[k] != null).length; });
       const t = [];
       if (P.power) t.push(['綜合力', n(P.power.total), '卡片 ' + n(P.power.basic)]);
       if (P.rank) t.push(['玩家等級', 'Rank ' + P.rank, '']);
@@ -366,7 +366,7 @@ export function pgProfileMembers() {
         DIFFS.filter(k => d[k]).map(k => { const x = d[k], T = tot[k] || 0, ap = Math.min(x.ap, T), fc = Math.min(Math.max(x.fc, ap), T), cl = Math.min(Math.max(x.clear, fc), T), p = v => T ? v / T * 100 : 0;
           const row = (cls, label, v) => '<li><i class="' + cls + '"></i>' + label + ' <b class="pfa-mono">' + n(v) + '</b> <span class="pfa-dim pfa-mono">' + pct(Math.min(v, T), T) + '</span></li>';
           return '<div class="pfa-ring"><div class="pfa-rw">' + ring([[p(ap), 'ap'], [p(fc - ap), 'fc'], [p(cl - fc), 'cl']]) + '<span class="pfa-d-' + k + '">' + DN[k] + '</span></div><ul>' + row('ap', 'AP', x.ap) + row('fc', 'FC', x.fc) + row('cl', '通關', x.clear) + '<li class="pfa-dim"><i class="no"></i>總譜面 <b class="pfa-mono">' + n(T) + '</b></li></ul></div>'; }).join('') +
-        '</div><p class="pfa-note">環圖由內到外依序是 AP、FC（未 AP）、通關（未 FC），灰色是還沒通關；FC 含 AP、通關含 FC。期間限定或已下架的曲子站上的資料分不出來，仍算在分母裡。</p></div>';
+        '</div><p class="pfa-note">環圖從頂端順時針依序是 AP、FC（未 AP）、通關（未 FC），灰色是還沒通關；FC 含 AP、通關含 FC。期間限定或已下架的曲子站上的資料分不出來，仍算在分母裡。</p></div>';
       if (P.ranked) {
         const r = P.ranked[0], tiles = [['段位', rkLabel(r), r.g && r.g < 7 && r.tp != null ? '本級 ' + r.tp + '／5' : ''], ['勝率', rkRate(r), '不計和局'], ['戰績', r.win + ' 勝 ' + r.lose + ' 敗' + (r.draw ? ' ' + r.draw + ' 平' : ''), n(r.plays) + ' 場'], ['目前連勝', r.cur != null ? n(r.cur) : '—', '最高 ' + n(r.max)]];
         h += '<div class="pfa-card"><h2>排位賽 <span class="n">賽季 #' + r.id + '</span></h2><div class="pfa-tiles">' + tiles.map(x => '<div class="pfa-tile"><span>' + x[0] + '</span><b>' + x[1] + '</b>' + (x[2] ? '<small>' + x[2] + '</small>' : '') + '</div>').join('') + '</div>' +
