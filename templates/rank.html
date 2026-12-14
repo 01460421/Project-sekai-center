@@ -142,7 +142,7 @@
       </div>
       <sc-for list="{{ boardRows }}" as="r" hint-placeholder-count="10">
         <div class="cv-brow rk-grid" role="{{ r.role }}" tabindex="{{ r.tabi }}" onClick="{{ onRankClick }}" data-i="{{ r.i }}" style="display:grid;grid-template-columns:{{ rankCols }};gap:{{ rankGap }};padding:10px {{ rankPad }};border-top:1px solid var(--border);align-items:center;background:{{ r.rowBg }};transition:background .18s;cursor:{{ r.cur }}" style-hover="background:var(--bg-soft)">
-          <span style="font-family:var(--font-num);font-size:14px;font-weight:800;color:{{ r.rankColor }}">{{ r.rank }}</span>
+          <span style="font-family:var(--font-num);font-size:14px;font-weight:800;color:{{ r.rankColor }};line-height:1.15">{{ r.rank }}<sc-if value="{{ r.mv }}"><small title="與 1 小時前相比" style="display:block;font-size:10px;font-weight:800;color:{{ r.mvFg }};white-space:nowrap">{{ r.mv }}</small></sc-if></span>
           <span style="min-width:0;display:flex;align-items:center;gap:9px">
             <span title="{{ r.avTitle }}" style="position:relative;width:{{ rankAv }};height:{{ rankAv }};flex:none;border-radius:50%;background:{{ r.avatarBg }};display:grid;place-items:center;overflow:hidden">
               <sc-if value="{{ r.hasAv }}"><img src="{{ r.avatar }}" referrerpolicy="no-referrer" decoding="async" alt="" width="250" height="200" style="width:32px;height:32px;object-fit:contain;object-position:center 22%;display:block"></sc-if>
@@ -156,7 +156,7 @@
           <span style="text-align:right;font-family:var(--font-num);font-size:14px;font-weight:800;color:var(--ink)">{{ r.score }}</span>
           <sc-if value="{{ rankNotBorder }}"><span style="text-align:right;font-family:var(--font-num);font-size:12px;color:var(--text-3)">{{ r.extra }}</span></sc-if>
           <sc-if value="{{ rankWideCols }}">
-            <span style="text-align:right;font-family:var(--font-num);font-size:12px;color:var(--text-3)">{{ r.rounds }}</span>
+            <span style="text-align:right;font-family:var(--font-num);font-size:12px;color:var(--text-3)">{{ r.rounds }}<sc-if value="{{ r.avg }}"><small style="display:block;font-size:11px;white-space:nowrap">{{ r.avg }}</small></sc-if></span>
             <span style="text-align:right;font-size:12px;color:var(--text-3)">{{ r.seen }}</span>
           </sc-if>
         </div>
@@ -167,6 +167,7 @@
         </div>
       </sc-if>
     </div>
+    <sc-if value="{{ rankMvNote }}"><div style="font-size:11px;color:var(--text-3);margin-top:8px;line-height:1.6">{{ rankMvNote }}</div></sc-if>
     <sc-if value="{{ rankJpNote }}"><div style="font-size:11px;color:var(--text-3);margin-top:8px;line-height:1.6">{{ rankJpNote }}</div></sc-if>
     <sc-if value="{{ wlRMore }}">
           <button type="button" onClick="{{ onWlMoreR }}" style="width:100%;margin-top:9px;padding:10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer;box-shadow:var(--sh-xs)">顯示完整前百 ▾</button>
