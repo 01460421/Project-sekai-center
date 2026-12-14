@@ -446,9 +446,9 @@ export function mountChartSim(root, ctx) {
     const parts = [st.title, (st.diff ? st.diff.toUpperCase() : 'CUSTOM') + (st.level ? ' ' + st.level : ''), 'Notes ' + D.total, 'BPM ' + (bpms.length > 1 ? Math.min(...bpms) + '–' + Math.max(...bpms) : bpms[0]),
       D.sc.measures.length + ' bars', fmt(D.last)];
     if (hsN) parts.push('Hi-speed ×' + hsN);
-    if (st.fun.note || st.fun.spd || st.fun.half) parts.push('趣味模式');
     infoEl.innerHTML = ''; const b = mk('b'); b.setAttribute('translate', 'no'); b.textContent = parts.shift(); infoEl.appendChild(b);
     infoEl.appendChild(document.createTextNode(' · ' + parts.join(' · ')));
+    if (st.fun.note || st.fun.spd || st.fun.half) { infoEl.appendChild(document.createTextNode(' · ')); const f = mk('span'); f.textContent = '趣味模式'; infoEl.appendChild(f); }   // 自己一個文字節點，英日才翻得到
     const a = mk('span', 'cs-astate'); a.textContent = st.audio ? (st.audioOk ? '音源已就緒' : '音源載入中…') : (st.loading ? '' : '沒有音源：用譜面時鐘播放（可開節拍器）'); infoEl.appendChild(a);
   }
 
@@ -1368,7 +1368,7 @@ export function mountChartSim(root, ctx) {
   /* ---------- 遊玩模式（js/csplay.js，關掉 AUTO 時預先載） ---------- */
   /* 趣味模式（js/csfun.js）：練習分頁打開才載。音符變換要重算譜面（照原始解析結果重新 prepare，時間位置、A／B 點不動） */
   let funMod = null, funP = null;
-  const loadFun = () => funP || (funP = import(new URL('/js/csfun.min.js?v=16b55c2f52', location.origin).href).then(m => (funMod = m)).catch(e => { funP = null; throw e; }));
+  const loadFun = () => funP || (funP = import(new URL('/js/csfun.min.js?v=b6b2613111', location.origin).href).then(m => (funMod = m)).catch(e => { funP = null; throw e; }));
   function funFx() { const k = st.fun.note; return k && funMod ? ch => funMod.funChart(ch, k) : null; }
   function funSet(k, v) {
     if (st.game) return;
@@ -1474,7 +1474,7 @@ export function mountChartSim(root, ctx) {
     saveSoon();
     if (kind === 'size') dirty.size = true; else if (kind === 'bg') dirty.bg = true; else if (kind === 'sprite') { dirty.sprites = true; dirty.bg = true; }
     if (k === 'rate') setRate(v); if (/Vol$/.test(k)) applyVol(); if (k === 'hit') st.soundKey = '';
-    if (k === 'speed') st.fun.spd = 0;   // 自己調了音符速度：趣味模式的速度覆寫就不再套用
+    if (k === 'speed' && st.fun.spd) { st.fun.spd = 0; renderInfo(); }   // 自己調了音符速度：趣味模式的速度覆寫就不再套用
     if (k === 'speed' || k === 'auto') resetSched(); if (k === 'auto') { st.autoBack = false; if (!v) loadGame().catch(() => {}); }
     if (k === 'dpr') dirty.size = true;
     if (k === 'gameLayout') buildPane();
@@ -1644,7 +1644,7 @@ export function mountChartSim(root, ctx) {
     if (!o || typeof o !== 'object') { ctx.toast('不是有效的設定'); return; }
     S = clean(o); saveSoon(); dirty.size = dirty.sprites = dirty.bg = true; setRate(S.rate); applyVol(); buildPane(); updateCtl(); ctx.toast('已匯入設定');
   }
-  function syncPanel() { pane.querySelectorAll('[data-k]').forEach(i => { const v = get(i.dataset.k); if (i.type === 'checkbox') i.checked = !!v; else if (document.activeElement !== i) { i.value = v; i.dispatchEvent(new Event('sync')); const o = i.parentElement.querySelector('output'); if (o && i.type === 'range') o.textContent = (+v).toFixed(+i.step < 1 ? (+i.step < .1 ? 2 : 1) : 0) + (o.textContent.replace(/^[-\d.]+/, '')); } }); }
+  function syncPanel() { const fp = pane.querySelector('.cs-fun'); if (fp && fp.sync) fp.sync(); pane.querySelectorAll('[data-k]').forEach(i => { const v = get(i.dataset.k); if (i.type === 'checkbox') i.checked = !!v; else if (document.activeElement !== i) { i.value = v; i.dispatchEvent(new Event('sync')); const o = i.parentElement.querySelector('output'); if (o && i.type === 'range') o.textContent = (+v).toFixed(+i.step < 1 ? (+i.step < .1 ? 2 : 1) : 0) + (o.textContent.replace(/^[-\d.]+/, '')); } }); }
   function syncPractice() { if (!practiceEls) return; practiceEls.ab.textContent = (st.A != null ? 'A ' + fmt(Math.max(0, st.A)) + '.' + String(Math.floor(Math.abs(st.A % 1) * 10)) : 'A —') + '　' + (st.B != null ? 'B ' + fmt(Math.max(0, st.B)) + '.' + String(Math.floor(Math.abs(st.B % 1) * 10)) : 'B —'); }
   function loadBgImage(f) {
     const im = new Image(), u = URL.createObjectURL(f);

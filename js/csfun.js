@@ -32,17 +32,20 @@ export function funChart(ch, mode) {
 
 /* 面板：api = { fun: 目前狀態 {note, spd, half}, set(k, v), rate: 目前播放速度, setRate(v), mk } */
 export function funPanel(api) {
-  const mk = api.mk, box = mk('div', 'cs-fun');
+  const mk = api.mk, box = mk('div', 'cs-fun'), syncs = [];
   const chipRow = (label, opts, cur, on) => {
     const r = mk('div', 'cs-row cs-row-chips'), t = mk('span', 'cs-l'), cb = mk('span', 'mk-chips cs-chips');
+    const sync = () => cb.querySelectorAll('.mk-chip').forEach(x => x.classList.toggle('on', x.dataset.v === String(cur())));
     t.textContent = label;
     for (const [v, n] of opts) {
-      const b = mk('button', 'mk-chip' + (cur() === v ? ' on' : '')); b.type = 'button'; b.textContent = n; b.dataset.v = String(v);
-      b.addEventListener('click', () => { on(v); cb.querySelectorAll('.mk-chip').forEach(x => x.classList.toggle('on', x.dataset.v === String(cur()))); });
+      const b = mk('button', 'mk-chip'); b.type = 'button'; b.textContent = n; b.dataset.v = String(v);
+      b.addEventListener('click', () => { on(v); sync(); });
       cb.appendChild(b);
     }
+    sync(); syncs.push(sync);
     r.append(t, cb); return r;
   };
+  box.sync = () => syncs.forEach(f => f());   // 播放速度滑桿、暫停選單調速度之後，chartsim 的 syncPanel 會叫這個讓選取狀態跟上
   const F = api.fun;
   box.append(
     chipRow('音符變換', NOTE, () => F.note, v => api.set('note', v)),
