@@ -162,8 +162,9 @@ function makeTiming(sc) {
 }
 
 /* ===================== 譜面 → 模擬用的資料 ===================== */
-function prepare(sc) {
+function prepare(sc, fx) {
   const ch = buildChart(sc), T = makeTiming(sc);
+  if (fx) fx(ch);   // 趣味模式的音符變換（js/csfun.js；平常沒有）
   const main = Object.keys(T.groups)[0] || '00';
   const notes = [], hits = [], sims = new Map(), slides = [], hid = [];
   const addSim = (tick, hs, u) => { const k = Math.round(tick) + '|' + hs; const a = sims.get(k); if (a) a.us.push(u); else sims.set(k, { tick, hs, us: [u] }); };
@@ -332,6 +333,7 @@ export function mountChartSim(root, ctx) {
     playing: false, now: -2, base: -2, perf: 0, A: null, B: null, audio: null, audioOk: false, audioCors: false, abn: '', localAudio: null,
     ac: null, master: null, hitGain: null, musGain: null, recDest: null, mes: null, sounds: null, soundKey: '',
     schedT: -1e9, hitIdx: 0, metIdx: 0, fxIdx: 0, fx: [], flash: [], comboShown: 0, pulse: 0,
+    fun: { note: '', spd: 0, half: '' }, sc: null,   // fun：趣味模式（js/csfun.js，這次瀏覽才有、不存）；sc：目前譜面的原始解析結果（換趣味模式時重算用）
     pend: [], rec: null, recChunks: [], recT0: 0, raf: 0, last: 0, frames: [], drawMs: [], fps: 0, disposed: false, dragging: null,
   };
   const dirty = { bg: true, sprites: true, size: true };
@@ -446,6 +448,7 @@ export function mountChartSim(root, ctx) {
     if (hsN) parts.push('Hi-speed ×' + hsN);
     infoEl.innerHTML = ''; const b = mk('b'); b.setAttribute('translate', 'no'); b.textContent = parts.shift(); infoEl.appendChild(b);
     infoEl.appendChild(document.createTextNode(' · ' + parts.join(' · ')));
+    if (st.fun.note || st.fun.spd || st.fun.half) { infoEl.appendChild(document.createTextNode(' · ')); const f = mk('span'); f.textContent = '趣味模式'; infoEl.appendChild(f); }   // 自己一個文字節點，英日才翻得到
     const a = mk('span', 'cs-astate'); a.textContent = st.audio ? (st.audioOk ? '音源已就緒' : '音源載入中…') : (st.loading ? '' : '沒有音源：用譜面時鐘播放（可開節拍器）'); infoEl.appendChild(a);
   }
 
@@ -490,7 +493,7 @@ export function mountChartSim(root, ctx) {
   }
   function setChart(text, sc) {
     sc = sc || readSus(text); if (!sc) return false;
-    st.D = prepare(sc); st.A = st.B = null;
+    st.sc = sc; st.D = prepare(sc, funFx()); st.A = st.B = null;
     seekTo(startTime()); renderInfo(); updateCtl(); return true;
   }
   function loadJacket(song) {
@@ -647,7 +650,7 @@ export function mountChartSim(root, ctx) {
   /* ---------- 時鐘與播放 ---------- */
   const startTime = () => { const D = st.D; if (!D) return 0; const first = D.notes.length ? D.notes[0].t : 0; return Math.min(first - 1.5, -leadTime()); };   // 音檔開頭之前（極少見）由時鐘先走，到 0 秒再開音樂
   const endTime = () => { const D = st.D; if (!D) return 0; const ad = st.audio && isFinite(st.audio.duration) ? st.audio.duration - st.filler : 0; return Math.max(D.last + 2, ad > 0 ? Math.min(ad, D.last + 8) : 0); };
-  const leadTime = () => 0.35 + 3.65 * Math.pow((12 - S.speed) / 11, 1.31);   // 落下時間（秒）：速度 1→4 秒、12→0.35 秒，曲線同 pjsekai 引擎
+  const leadTime = () => { const v = st.fun.spd || S.speed; return v > 12 ? .35 * 12 / v : 0.35 + 3.65 * Math.pow((12 - v) / 11, 1.31); };   // 落下時間（秒）：速度 1→4 秒、12→0.35 秒，曲線同 pjsekai 引擎
   function play() {
     if (!st.D) { ctx.toast('先選一首歌'); return; }
     if (!S.auto && !st.game) { startGame(); return; }   // 關掉 AUTO：進遊玩模式（js/csplay.js）
@@ -1008,6 +1011,7 @@ export function mountChartSim(root, ctx) {
     /* Hidden／Sudden 的遮板 */
     if (S.hidden > 0) cover(0, hidP);
     if (S.sudden > 0) cover(sudP, 1.02);
+    if (st.fun.half) halfCover(st.fun.half === 'left');
     /* 判定：特效、combo */
     if (auto && st.playing) {
       while (st.fxIdx < D.hits.length && D.hits[st.fxIdx].t <= now) {
@@ -1024,6 +1028,14 @@ export function mountChartSim(root, ctx) {
     c.beginPath(); c.moveTo(xOf(0, za) - 4, ya); c.lineTo(xOf(12, za) + 4, ya); c.lineTo(xOf(12, zb) + 4, yb); c.lineTo(xOf(0, zb) - 4, yb); c.closePath();
     c.fillStyle = rgba(S.col.stage, .94); c.fill();
     c.strokeStyle = rgba(S.col.judge, .8); c.lineWidth = 2 * dpr; const ey = pa === 0 ? yb : ya, ez = pa === 0 ? zb : za; c.beginPath(); c.moveTo(xOf(0, ez), ey); c.lineTo(xOf(12, ez), ey); c.stroke();
+  }
+  /* 趣味模式「遮住半邊」：畫面上的左半或右半軌道（不管鏡像）從判定線前一小段蓋到最上面 */
+  function halfCover(left) {
+    const c = g2, pa = .14, pb = 1.02, za = zOf(pa), zb = zOf(pb), ya = yOf(pa, za), yb = yOf(pb, zb), x = (u, z) => G.cx + (u - 6) * G.lu * z + (u === 0 ? -4 : u === 12 ? 4 : 0);
+    const u0 = left ? 0 : 6, u1 = left ? 6 : 12;
+    c.beginPath(); c.moveTo(x(u0, za), ya); c.lineTo(x(u1, za), ya); c.lineTo(x(u1, zb), yb); c.lineTo(x(u0, zb), yb); c.closePath();
+    c.fillStyle = S.col.stage; c.fill();
+    c.strokeStyle = rgba(S.col.judge, .7); c.lineWidth = 2 * dpr; c.beginPath(); c.moveTo(x(u0, za), ya); c.lineTo(x(u1, za), ya); c.moveTo(x(6, za), ya); c.lineTo(x(6, zb), yb); c.stroke();
   }
   /* 長押身體：每段依 tick 取樣，左邊往前、右邊往回，一次填滿 */
   const PL = new Float32Array(2048), PR = new Float32Array(2048);
@@ -1354,6 +1366,17 @@ export function mountChartSim(root, ctx) {
   window.addEventListener('scroll', dropRect, true);
 
   /* ---------- 遊玩模式（js/csplay.js，關掉 AUTO 時預先載） ---------- */
+  /* 趣味模式（js/csfun.js）：練習分頁打開才載。音符變換要重算譜面（照原始解析結果重新 prepare，時間位置、A／B 點不動） */
+  let funMod = null, funP = null;
+  const loadFun = () => funP || (funP = import(new URL('/js/csfun.min.js?v=b6b2613111', location.origin).href).then(m => (funMod = m)).catch(e => { funP = null; throw e; }));
+  function funFx() { const k = st.fun.note; return k && funMod ? ch => funMod.funChart(ch, k) : null; }
+  function funSet(k, v) {
+    if (st.game) return;
+    st.fun[k] = v;
+    if (k === 'note' && st.sc) { const t = st.now, A = st.A, B = st.B; st.D = prepare(st.sc, funFx()); st.A = A; st.B = B; seekTo(t); updateCtl(); }
+    if (k === 'spd') resetSched();
+    dirty.bg = true; renderInfo();
+  }
   let gameMod = null, gameP = null;
   const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=be530c9619', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
@@ -1451,6 +1474,7 @@ export function mountChartSim(root, ctx) {
     saveSoon();
     if (kind === 'size') dirty.size = true; else if (kind === 'bg') dirty.bg = true; else if (kind === 'sprite') { dirty.sprites = true; dirty.bg = true; }
     if (k === 'rate') setRate(v); if (/Vol$/.test(k)) applyVol(); if (k === 'hit') st.soundKey = '';
+    if (k === 'speed' && st.fun.spd) { st.fun.spd = 0; renderInfo(); }   // 自己調了音符速度：趣味模式的速度覆寫就不再套用
     if (k === 'speed' || k === 'auto') resetSched(); if (k === 'auto') { st.autoBack = false; if (!v) loadGame().catch(() => {}); }
     if (k === 'dpr') dirty.size = true;
     if (k === 'gameLayout') buildPane();
@@ -1509,6 +1533,8 @@ export function mountChartSim(root, ctx) {
       add(toggleRow('auto', '自動演奏', null, '關掉後按播放就是遊玩模式：用手指（可多指）、鍵盤或滑鼠實際打'));
       add(toggleRow('metro', '節拍器', null, '每拍一聲、小節第一拍較高；沒有音源時也能跟著練'));
       add(range('metVol', '節拍器音量', 0, 100, 1, null, '%'));
+      const fb = mk('div'); add(head('趣味模式'), fb);
+      loadFun().then(m => { if (fb.isConnected) fb.appendChild(m.funPanel({ fun: st.fun, set: funSet, rate: () => S.rate, setRate: v => { setRate(v); syncPanel(); }, mk })); }, () => { fb.textContent = '趣味模式載入失敗，請檢查網路後再試'; });
       practiceEls = { ab: ab.querySelector('.cs-abv') };
       syncPractice();
     } else if (tab === 'adv') {
@@ -1618,7 +1644,7 @@ export function mountChartSim(root, ctx) {
     if (!o || typeof o !== 'object') { ctx.toast('不是有效的設定'); return; }
     S = clean(o); saveSoon(); dirty.size = dirty.sprites = dirty.bg = true; setRate(S.rate); applyVol(); buildPane(); updateCtl(); ctx.toast('已匯入設定');
   }
-  function syncPanel() { pane.querySelectorAll('[data-k]').forEach(i => { const v = get(i.dataset.k); if (i.type === 'checkbox') i.checked = !!v; else if (document.activeElement !== i) { i.value = v; i.dispatchEvent(new Event('sync')); const o = i.parentElement.querySelector('output'); if (o && i.type === 'range') o.textContent = (+v).toFixed(+i.step < 1 ? (+i.step < .1 ? 2 : 1) : 0) + (o.textContent.replace(/^[-\d.]+/, '')); } }); }
+  function syncPanel() { const fp = pane.querySelector('.cs-fun'); if (fp && fp.sync) fp.sync(); pane.querySelectorAll('[data-k]').forEach(i => { const v = get(i.dataset.k); if (i.type === 'checkbox') i.checked = !!v; else if (document.activeElement !== i) { i.value = v; i.dispatchEvent(new Event('sync')); const o = i.parentElement.querySelector('output'); if (o && i.type === 'range') o.textContent = (+v).toFixed(+i.step < 1 ? (+i.step < .1 ? 2 : 1) : 0) + (o.textContent.replace(/^[-\d.]+/, '')); } }); }
   function syncPractice() { if (!practiceEls) return; practiceEls.ab.textContent = (st.A != null ? 'A ' + fmt(Math.max(0, st.A)) + '.' + String(Math.floor(Math.abs(st.A % 1) * 10)) : 'A —') + '　' + (st.B != null ? 'B ' + fmt(Math.max(0, st.B)) + '.' + String(Math.floor(Math.abs(st.B % 1) * 10)) : 'B —'); }
   function loadBgImage(f) {
     const im = new Image(), u = URL.createObjectURL(f);
