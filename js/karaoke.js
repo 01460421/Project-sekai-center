@@ -495,7 +495,7 @@ export function mountKaraoke(root, ctx) {
   /* 搜尋也比對中文譯名、英文名、暱稱與羅馬拼音（js/songsearch.js，第一次打字才載；別名資料載好再重畫一次）。模組還沒到就照舊只比曲名與作曲者 */
   let SS = null, ssP = null;
   const ssLoad = () => {
-    if (!ssP) ssP = import(new URL('/js/songsearch.js?v=e8eb588a87', location.origin).href).then(m => { SS = m; if (!closed && query.trim()) renderList(); }).catch(() => { ssP = null; });
+    if (!ssP) ssP = import(new URL('/js/songsearch.js?v=860456b68e', location.origin).href).then(m => { SS = m; if (!closed && query.trim()) renderList(); }).catch(() => { ssP = null; });
     return ssP;
   };
   const lvOf = (s, d) => (s.lv && s.lv[d]) || 0;
