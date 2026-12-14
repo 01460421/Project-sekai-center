@@ -34,7 +34,7 @@ const DEF = {
   showBpm: true, showBar: true, showBarNo: true, showBeat: true, showSkill: false, showInfo: true, showFps: false,
   hit: 'game', hitVol: 70, tickSnd: true, flickSnd: true, musVol: 80, metro: false, metVol: 60, offset: 0, ver: 5, lay: 3,
   fps: 60, dpr: 0, rate: 1, preroll: 1, loop: false,
-  touchH: 50, touchW: 100, touchFb: true, playSnd: true, keys: 'qwertyuiop[]', lockLand: true, barHide: true, noDie: false, showRes: true, judgeLv: 'game', judgePicked: false, judgePerf: 60, judgeAsym: false, laneTol: .75, holdGap: 150, missWhy: false, touchMap: 'lane', touchGrid: false, countdown: true, resumeBack: true, visOff: 0, vib: true, skillFx: true, holdSnd: true, jdgShow: true, jdgSize: 100, jdgY: 30, comboSize: 100, comboPos: 'right', playW: 100,
+  touchH: 50, touchW: 100, touchFb: true, playSnd: true, keys: 'qwertyuiop[]', lockLand: true, barHide: true, noDie: false, showRes: true, judgeLv: 'game', judgePicked: false, judgePerf: 60, judgeAsym: false, laneTol: .75, holdGap: 150, missWhy: false, touchMap: 'lane', touchGrid: false, countdown: true, resumeBack: true, visOff: 0, vib: true, skillFx: true, holdSnd: true, jdgShow: true, jdgSize: 100, jdgY: 30, comboSize: 100, comboPos: 'right', playW: 100, touchDots: false, diag: false,
   team: { power: 250000, order: 'seq', cards: [115, 110, 110, 110, 110].map(v => ({ t: 'score', v, h: 0, p: 0 })) },   // 預設同計算中心
 };
 /* [鍵, 最小, 最大]（數字）；列舉；布林。匯入或讀回時照這張表檢查，壞值換回預設 */
@@ -553,7 +553,8 @@ export function mountChartSim(root, ctx) {
     try { const o = ac.getOutputTimestamp && ac.getOutputTimestamp(); if (o && o.performanceTime > 0 && o.contextTime > 0) d = o.contextTime - o.performanceTime / 1000; } catch (e) {}
     if (d == null) { if (st.wOT && st.wD != null) return st.wD; d = ac.currentTime - performance.now() / 1000 - (ac.outputLatency || ac.baseLatency || 0); }   // 有過 getOutputTimestamp 就沿用上一個值，不跟粗估的混
     else if (!st.wOT) { st.wOT = true; st.wD = null; }
-    st.wD = st.wD == null || Math.abs(d - st.wD) > .08 ? d : st.wD + (d - st.wD) * .1;
+    const pn = performance.now(), a = st.wDt ? 1 - Math.exp(-(pn - st.wDt) / 158) : 1; st.wDt = pn;   // 平滑照經過的時間（約 0.16 秒時間常數），不照格數：120Hz 的 iPad Pro 跟 60Hz 一樣快收斂
+    st.wD = st.wD == null || Math.abs(d - st.wD) > .08 ? d : st.wD + (d - st.wD) * Math.min(1, a);
     return st.wD;
   }
   /* iPhone／iPad：倒數 3 秒後才 play() 會被擋（不在使用者手勢裡）。開始、繼續、重來的那一下先在手勢裡 play()＋pause() 解鎖、喚醒 AudioContext */
@@ -1354,7 +1355,7 @@ export function mountChartSim(root, ctx) {
 
   /* ---------- 遊玩模式（js/csplay.js，關掉 AUTO 時預先載） ---------- */
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=95badba55f', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=be530c9619', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
     lanesAt, hitFx, rr: rrect, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
@@ -1519,6 +1520,8 @@ export function mountChartSim(root, ctx) {
         head('觸控'), ...(S.gameLayout ? [range('playW', '軌道寬度', 80, 100, 1, 'size', '%', '遊玩時判定線上 12 軌的總寬（預設：平板約畫面寬 90%、手機照遊戲比例）；觸控範圍跟著畫面上的軌道')] : []), range('touchH', '觸控區高度', 0, 80, 1, null, '%', '判定帶往判定線上方延伸多高（軌道高度的百分比，預設一半）；往下一直到畫面底邊（只留手勢條），帶子外的按下不算'), range('touchW', '觸控軌道寬度', 70, 150, 1, null, '%', '大於 100% 時手指可以按得比畫面上的軌道寬'),
         chips('touchMap', '觸控換算', [['full', '全螢幕寬度'], ['lane', '跟畫面軌道一致']]), toggleRow('touchGrid', '顯示觸控區', null, '淡淡標出收觸點的判定帶與 12 軌分隔線，方便對位'),
         range('laneTol', '軌道邊界寬容', 0, 1, .05, null, ' 軌', '手指落在兩軌交界時，左右各多算這麼寬'), toggleRow('missWhy', '顯示漏判原因', null, '沒打到音符時，在手指位置短暫標出原因（帶外、邊緣、無音符、太早、太晚、沒撥、方向錯），方便回報問題'),
+        toggleRow('touchDots', '顯示觸控點', null, '每次按下都短暫標出手指位置、換算到的那一軌（黃色）與軌道編號，方便確認網站以為你按在哪裡'),
+        toggleRow('diag', '錄製診斷記錄（回報問題用）', null, '遊玩時在記憶體裡記下觸控事件、換算到的軌道、每顆的判定與畫面更新間隔；結算畫面與暫停選單可下載診斷檔或複製摘要。只含裝置與瀏覽器資訊和這一局的設定，不含個人資料，也不會自動上傳'),
         toggleRow('touchFb', '顯示觸控點回饋', null, '手指位置的圓圈、按著的軌道發亮與觸控區上緣'), toggleRow('lockLand', '遊玩時鎖橫向', null, '支援的手機（Android 的 Chrome 等）全螢幕後自動轉成橫向'));
       const kr = mk('label', 'cs-row'); kr.innerHTML = '<span class="cs-l">鍵盤（12 軌）</span><input class="mk-in" maxlength="12" autocomplete="off" spellcheck="false" aria-label="12 軌對應的按鍵"><small class="cs-h">由左到右 12 個鍵，不能重複；空白鍵或 Esc 暫停</small>';
       const ki = kr.querySelector('input'); ki.value = S.keys; ki.addEventListener('change', () => { const t = ki.value.toLowerCase(); if ([...t].length === 12 && new Set(t).size === 12 && !/\s/.test(t)) { set('keys', t); ctx.toast(F('鍵盤改成「{0}」', t)); } else { ki.value = S.keys; ctx.toast('要剛好 12 個不重複的鍵'); } }); add(kr);
@@ -1692,7 +1695,8 @@ export function mountChartSim(root, ctx) {
     audioLat: () => st.ac ? { base: st.ac.baseLatency || 0, out: st.ac.outputLatency || 0, est: outLat() } : null,
     perfAt: t => st.perf + (t - st.base) / S.rate / (st.k || 1) * 1000,   // 測試：譜面時間 t 對應的 performance.now
     clock: () => st.playing ? clkAt(performance.now()) : st.now,
-    game: () => st.game ? st.game.stats() : null, result: () => st.resEl ? st.resEl.textContent : '', loadGame: () => loadGame(), fs: () => shell ? { mode: shell.mode, fs: shell.fs, idle: shell.layer.classList.contains('csg-idle') } : null, full: fullscreen, layout: () => G && { cx: G.cx, judgeY: G.judgeY, topY: G.topY, lu: G.lu, W, H, dpr, sa: G.sa, game: !!G.game, yv: G.yv },
+    game: () => st.game ? st.game.stats() : null, diag: () => st.game && st.game.diag ? st.game.diag() : null,   // diag：遊玩模式的診斷記錄（設定打開時；測試用）
+    result: () => st.resEl ? st.resEl.textContent : '', loadGame: () => loadGame(), fs: () => shell ? { mode: shell.mode, fs: shell.fs, idle: shell.layer.classList.contains('csg-idle') } : null, full: fullscreen, layout: () => G && { cx: G.cx, judgeY: G.judgeY, topY: G.topY, lu: G.lu, W, H, dpr, sa: G.sa, game: !!G.game, yv: G.yv },
     /* 測試用：視窗 x 座標 → 遊玩時換算到的軌道座標（0–12） */
     touchU: x => st.game ? st.game.laneU(x) : null,
     /* 測試用：軌道 i（0–11，畫面由左到右）在判定線上的中心，換成視窗座標 */
