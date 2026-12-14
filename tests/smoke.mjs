@@ -358,7 +358,8 @@ for (const mobile of [false, true]) {
   }
 }
 
-// 主站內嵌的獨立頁（?page=mystudio／profile／plan／namecard → iframe ?embed=1）：高度要收斂。
+// 主站內嵌的獨立頁（?page=mystudio／plan／namecard → iframe ?embed=1）：高度要收斂。
+// 帳號分析（page=profile）已搬進主站、不再用 iframe（#409），改由上面「帳號分析」那段測。
 // 以前 html{height:100%} + 回報 documentElement.scrollHeight（永遠 ≥ 視窗高）+ 外層 +8px，回報一次長一次，幾秒就長到幾萬 px。
 // 桌機開一次。等的是「條件」不是固定秒數：iframe 一開始是模板給的佔位高度（86vh≈774px／帳號分析 420px），
 // 裡面的頁面載完資料、第一次回報高度（外層掛上 data-sized）之前量到的只是佔位，CI 機器慢時第一次量到佔位、
@@ -368,21 +369,20 @@ for (const mobile of [false, true]) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await ctx.addInitScript(() => { try { localStorage.setItem('sekai-guide-hide', '1'); } catch (e) {} });
   await routeMdb(ctx);
-  for (const pg of ['mystudio', 'profile', 'plan', 'namecard']) {
+  for (const pg of ['mystudio', 'plan', 'namecard']) {
     const page = await ctx.newPage(); const errors = [];
     page.on('pageerror', e => errors.push(e.message.slice(0, 160)));
     let ok = false, why = '';
     try {
       await page.goto(BASE + '?page=' + pg, { waitUntil: 'domcontentloaded', timeout: 30000 });
       const id = pg + 'Frame';
-      // 帳號分析的空狀態只有約 260px（外層照回報高度走、下限 240），其他頁下限 560
       await page.waitForFunction(([id, min]) => {
         const f = document.getElementById(id), w = window.__embedSettle || (window.__embedSettle = { h: -1, t: 0 });
         if (!f || !f.dataset.sized || f.offsetHeight <= min) return false;
         const now = performance.now();
         if (f.offsetHeight !== w.h) { w.h = f.offsetHeight; w.t = now; return false; }
         return now - w.t >= 2000;
-      }, [id, pg === 'profile' ? 200 : 540], { timeout: 45000, polling: 250 });
+      }, [id, 540], { timeout: 45000, polling: 250 });
       const h1 = await page.evaluate(id => document.getElementById(id).offsetHeight, id);
       await page.waitForTimeout(2500);
       const h2 = await page.evaluate(id => document.getElementById(id).offsetHeight, id);
