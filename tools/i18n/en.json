@@ -21311,5 +21311,9 @@
 "譜面模擬器：撥完接長押、頭尾不判定的長押修正": "Chart simulator: holds after flicks and long notes without judged head or tail",
 "撥過 Flick 的手指留在長押上也算按著，跟遊戲一樣只看手指在不在範圍內": "A finger that flicked and stays on a long note now counts as holding it, as in the game",
 "頭尾都不判定的長押也能接手，中間的判定點不再白白 Miss": "Long notes whose head and tail aren't judged can now be held, so their hidden ticks no longer miss",
-"撥過 Flick 的手指留在長押上也算按著，跟遊戲一樣只看手指在不在範圍內。頭尾都不判定的長押也能接手，中間的判定點不再白白 Miss。": "A finger that flicked and stays on a long note now counts as holding it, as in the game. Long notes whose head and tail aren't judged can now be held, so their hidden ticks no longer miss."
+"撥過 Flick 的手指留在長押上也算按著，跟遊戲一樣只看手指在不在範圍內。頭尾都不判定的長押也能接手，中間的判定點不再白白 Miss。": "A finger that flicked and stays on a long note now counts as holding it, as in the game. Long notes whose head and tail aren't judged can now be held, so their hidden ticks no longer miss.",
+"大於 100% 時每顆音符左右的判定範圍加寬，小於 100% 時縮窄（手指對應的軌道位置不變）": "Above 100% widens each note's hit range on both sides, below 100% narrows it (the lane under your finger stays the same)",
+"譜面模擬器：邊緣軌道按不到修正": "Chart simulator: fix edge lanes being unreachable",
+"「觸控軌道寬度」調大時，以前會把整組軌道往外放大，最外側兩軌被推到螢幕外、按邊緣的音符偏向中間而漏判；現在手指永遠對應畫面上的軌道，這個設定只加寬每顆音符的判定範圍": "Raising touch lane width used to scale all lanes outward, pushing the outer lanes off-screen so edge notes registered toward the center and were missed; fingers now always map to the lanes on screen, and the setting only widens each note's hit range",
+"「觸控軌道寬度」調大時，以前會把整組軌道往外放大，最外側兩軌被推到螢幕外、按邊緣的音符偏向中間而漏判；現在手指永遠對應畫面上的軌道，這個設定只加寬每顆音符的判定範圍。": "Raising touch lane width used to scale all lanes outward, pushing the outer lanes off-screen so edge notes registered toward the center and were missed; fingers now always map to the lanes on screen, and the setting only widens each note's hit range."
 }

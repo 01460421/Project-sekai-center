@@ -1391,7 +1391,7 @@ export function mountChartSim(root, ctx) {
     dirty.bg = true; renderInfo();
   }
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=656ec06727', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=3a00578902', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
     lanesAt, hitFx, rr: rrect, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
@@ -1556,7 +1556,7 @@ export function mountChartSim(root, ctx) {
         head('判定'), judgeBox(), toggleRow('judgeAsym', '前後不對稱', null, '早按的窗略寬（×1.15）、晚按的略嚴（×0.85）'),
         range('holdGap', '長押放開容許', 0, 300, 10, null, ' ms', '長押中途（中繼點）手指短暫離開這麼久以內不算斷；終點提早放開不適用'),
         toggleRow('countdown', '開始與繼續前倒數 3 秒'), toggleRow('resumeBack', '繼續時倒回 1 小節', null, '從暫停繼續時先往回 1 小節，讓手準備好'),
-        head('觸控'), ...(S.gameLayout ? [range('playW', '軌道寬度', 80, 100, 1, 'size', '%', '遊玩時判定線上 12 軌的總寬（預設：平板約畫面寬 90%、手機照遊戲比例）；觸控範圍跟著畫面上的軌道')] : []), range('touchH', '觸控區高度', 0, 80, 1, null, '%', '判定帶往判定線上方延伸多高（軌道高度的百分比，預設一半）；往下一直到畫面底邊（只留手勢條），帶子外的按下不算'), range('touchW', '觸控軌道寬度', 70, 150, 1, null, '%', '大於 100% 時手指可以按得比畫面上的軌道寬'),
+        head('觸控'), ...(S.gameLayout ? [range('playW', '軌道寬度', 80, 100, 1, 'size', '%', '遊玩時判定線上 12 軌的總寬（預設：平板約畫面寬 90%、手機照遊戲比例）；觸控範圍跟著畫面上的軌道')] : []), range('touchH', '觸控區高度', 0, 80, 1, null, '%', '判定帶往判定線上方延伸多高（軌道高度的百分比，預設一半）；往下一直到畫面底邊（只留手勢條），帶子外的按下不算'), range('touchW', '觸控軌道寬度', 70, 150, 1, null, '%', '大於 100% 時每顆音符左右的判定範圍加寬，小於 100% 時縮窄（手指對應的軌道位置不變）'),
         chips('touchMap', '觸控換算', [['full', '全螢幕寬度'], ['lane', '跟畫面軌道一致']]), toggleRow('touchGrid', '顯示觸控區', null, '淡淡標出收觸點的判定帶與 12 軌分隔線，方便對位'),
         range('laneTol', '軌道邊界寬容', 0, 1, .05, null, ' 軌', '手指落在兩軌交界時，左右各多算這麼寬'), toggleRow('missWhy', '顯示漏判原因', null, '沒打到音符時，在手指位置短暫標出原因（帶外、邊緣、無音符、太早、太晚、沒撥、方向錯），方便回報問題'),
         toggleRow('touchDots', '顯示觸控點', null, '每次按下都短暫標出手指位置、換算到的那一軌（黃色）與軌道編號，方便確認網站以為你按在哪裡'),
@@ -1739,7 +1739,7 @@ export function mountChartSim(root, ctx) {
     /* 測試用：視窗 x 座標 → 遊玩時換算到的軌道座標（0–12） */
     touchU: x => st.game ? st.game.laneU(x) : null,
     /* 測試用：軌道 i（0–11，畫面由左到右）在判定線上的中心，換成視窗座標 */
-    laneClient: (i, above) => { const r = cv.getBoundingClientRect(); return { x: r.left + (G.cx + (i + .5 - 6) * G.lu * S.touchW / 100) / W * r.width, y: r.top + (G.judgeY - (above || 0) * dpr) / H * r.height }; },
+    laneClient: (i, above) => { const r = cv.getBoundingClientRect(); return { x: r.left + (G.cx + (i + .5 - 6) * G.lu) / W * r.width, y: r.top + (G.judgeY - (above || 0) * dpr) / H * r.height }; },
     /* 畫面時鐘（此刻推算）減音檔位置，毫秒；沒有音源回 null（同步實測用） */
     lag: () => { const a = st.audio; if (!audioMode() || !st.playing || a.paused) return null; return Math.round((clkAt(performance.now()) - (a.currentTime - st.filler - offS())) * 1000); },
   };

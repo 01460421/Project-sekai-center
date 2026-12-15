@@ -280,7 +280,10 @@ export function createGame(E) {
         maxLate = kind => (winOf(kind, false)[3] + .0002) * rate();
   const MAXW = () => Math.max(maxEarly('critFlick'), maxEarly('flick'), maxEarly('crit'), maxEarly('tap'));
   const gradeOf = (kind, dtChart) => { const real = dtChart / rate(), W = winOf(kind, real < 0), a = Math.abs(real); for (let i = 0; i < 4; i++) if (a <= W[i] + .0002) return GW[i]; /* 邊界含 0.2ms 容差（時間換算的捨入） */ return 'miss'; };
-  const tol = () => S().laneTol;
+  /* 寬容（軌）：設定的邊界寬容，加上「觸控軌道寬度」超過 100% 的部分（每 100% 左右各多 0.5 軌）。
+     以前觸控軌道寬度是把整組軌道以中心放大，150% 時最外側兩軌被推到螢幕外、按邊緣的音符一律偏向中間 1～1.5 軌而漏判；
+     現在手指對應的軌道永遠跟畫面一致，這個設定只加寬（或縮窄）每顆音符的判定範圍 */
+  const tol = () => Math.max(0, S().laneTol + (S().touchW - 100) / 200);
   const dist = (u, r) => u == null ? 99 : Math.max(0, r[0] - u, u - r[1]);
   const inRange = (u, r, extra) => dist(u, r) <= tol() + (extra || 0);
   /* 手指最近 0.45 秒的軌跡（含 coalesced 的中間點）：Trace 看「這段時間有沒有在範圍內」 */
@@ -325,7 +328,7 @@ export function createGame(E) {
     const r = E.rect(), G = E.G; if (!G || !r.width) return null;
     const x = clientX - r.left;
     let u;
-    if (S().touchMap === 'lane') { u = (x * E.W() / r.width - G.cx) / (G.lu * S().touchW / 100) + 6; u = u < 0 ? 0 : u > 12 ? 12 : u; }   // 跟畫面軌道一致：最外側兩軌延伸到螢幕邊
+    if (S().touchMap === 'lane') { u = (x * E.W() / r.width - G.cx) / G.lu + 6; u = u < 0 ? 0 : u > 12 ? 12 : u; }   // 跟畫面軌道一致：最外側兩軌延伸到螢幕邊
     else { const ed = edge(); u = (x - ed) / (r.width - ed * 2) * 12; }   // 全螢幕寬度：扣掉左右保留區後平均分 12 軌
     if (S().mirror) u = 12 - u;
     return u;
@@ -343,7 +346,7 @@ export function createGame(E) {
   }
   const zoneTop = () => { const G = E.G; return G.judgeY - (G.judgeY - G.topY) * S().touchH / 100; };
   const edge = () => Math.min(innerWidth, innerHeight) >= 600 ? 0 : EDGE;
-  const laneCss = () => { const r = E.rect(), G = E.G; return S().touchMap === 'lane' ? G.lu * S().touchW / 100 / E.dpr() : (r.width - edge() * 2) / 12; };
+  const laneCss = () => { const r = E.rect(), G = E.G; return S().touchMap === 'lane' ? G.lu / E.dpr() : (r.width - edge() * 2) / 12; };
   /* 按下：吃一顆（點擊、長押起點；Flick 先記著等滑動）。
      候選＝時間窗內、還沒判、手指在音符範圍左右各「軌道邊界寬容」內（寬音符整條都算）；先挑最早的，同時的挑最近的；
      最早那顆已經晚到 Great 窗外、後面還有一顆正在 Great 窗內的，改挑後面那顆（不會被上一顆剩下的 Bad 窗搶走）。
@@ -615,17 +618,17 @@ export function createGame(E) {
     const top = zoneTop(), lu = G.lu, full = S().touchMap !== 'lane', W0 = E.W(), ex = edge() * E.W() / (E.rect().width || 1);
     if (S().touchFb || pn < tipUntil) {
       c.save(); c.setLineDash([6 * dpr, 6 * dpr]); c.strokeStyle = 'rgba(255,255,255,' + (pn < tipUntil ? .5 : .16) + ')'; c.lineWidth = dpr;
-      c.beginPath(); if (full) { c.moveTo(ex, top); c.lineTo(W0 - ex, top); } else { c.moveTo(G.cx - lu * S().touchW / 100 * 6, top); c.lineTo(G.cx + lu * S().touchW / 100 * 6, top); } c.stroke(); c.restore();
+      c.beginPath(); if (full) { c.moveTo(ex, top); c.lineTo(W0 - ex, top); } else { c.moveTo(G.cx - lu * 6, top); c.lineTo(G.cx + lu * 6, top); } c.stroke(); c.restore();
     }
     if (S().touchGrid) {   // 顯示觸控區：淡淡的判定帶與分隔線（觸點實際換算成哪一軌）
       const bot = E.H() - Math.max(BOT * dpr, G.sa ? G.sa.b : 0);
       c.save(); c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(ex, top, W0 - ex * 2, bot - top);
       c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = dpr; c.beginPath();
-      for (let i = 0; i <= 12; i++) { const x = full ? ex + (W0 - ex * 2) * i / 12 : G.cx + (i - 6) * lu * S().touchW / 100; c.moveTo(x, top); c.lineTo(x, bot); }
+      for (let i = 0; i <= 12; i++) { const x = full ? ex + (W0 - ex * 2) * i / 12 : G.cx + (i - 6) * lu; c.moveTo(x, top); c.lineTo(x, bot); }
       c.moveTo(ex, bot); c.lineTo(W0 - ex, bot); c.stroke(); c.restore();
     }
     if (S().touchFb && ptrs.size) {
-      const tw = full ? (W0 - ex * 2) / 12 : lu * S().touchW / 100, x0 = full ? ex : G.cx - 6 * tw, gk = G.judgeY + '|' + top;
+      const tw = full ? (W0 - ex * 2) / 12 : lu, x0 = full ? ex : G.cx - 6 * tw, gk = G.judgeY + '|' + top;
       if (HUDC.gk !== gk) { HUDC.gk = gk; HUDC.gg = c.createLinearGradient(0, G.judgeY, 0, top); HUDC.gg.addColorStop(0, 'rgba(127,240,255,.28)'); HUDC.gg.addColorStop(1, 'rgba(127,240,255,0)'); }
       for (const p of ptrs.values()) {
       if (p.u == null) continue;
@@ -635,7 +638,7 @@ export function createGame(E) {
       }
     }
     if (dots.length) {   // 顯示觸控點：按下的位置（十字）、換算到的那一軌（黃色帶）與軌道編號／u；不收的寫原因。0.8 秒淡出
-      const tw = full ? (W0 - ex * 2) / 12 : lu * S().touchW / 100, x0 = full ? ex : G.cx - 6 * tw, bot = E.H() - Math.max(BOT * dpr, G.sa ? G.sa.b : 0), r = 14 * dpr;
+      const tw = full ? (W0 - ex * 2) / 12 : lu, x0 = full ? ex : G.cx - 6 * tw, bot = E.H() - Math.max(BOT * dpr, G.sa ? G.sa.b : 0), r = 14 * dpr;
       c.save(); c.font = '700 ' + Math.round(12 * dpr) + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.lineWidth = 2 * dpr;
       for (let i = dots.length - 1; i >= 0; i--) {
         const d = dots[i], a = 1 - (pn - d.t) / 800; if (a <= 0) { dots.splice(i, 1); continue; }
