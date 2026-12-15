@@ -26,7 +26,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <!-- defer：不擋解析，開機（DOMContentLoaded）前一定跑完 -->
 <script src="./data/stamps.js" defer></script>
-<link rel="preload" href="./js/app.min.js?v=28b94a56af" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=16cd376094" as="fetch" crossorigin>
 <!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
 <link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
 <link rel="preload" href="/vendor/react-dom.production.min.js?v=35f4f974f4" as="script">
@@ -2389,7 +2389,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 排名 ========== -->
   <sc-if value="{{ isRank }}">
-    <sc-tpl src="templates/rank.html?v=f317568e61"></sc-tpl>
+    <sc-tpl src="templates/rank.html?v=fc3821e162"></sc-tpl>
   </sc-if>
 
   <!-- ========== 計算中心 ========== -->
@@ -2405,9 +2405,9 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   <sc-if value="{{ isMystudio }}">
     <sc-tpl src="templates/mystudio.html?v=1b8ddd12d8"></sc-tpl>
   </sc-if>
-  <!-- 帳號分析：獨立頁 profile.html 內嵌（?embed=1 隱藏它自己的頂欄、回報高度）；直接開 /profile 也行 -->
+  <!-- 帳號分析：站內原生頁（js/pg-profile.js 建畫面）；舊的 /profile、profile.html?id=… 會轉址到這裡 -->
   <sc-if value="{{ isProfile }}">
-    <sc-tpl src="templates/profile.html?v=9776ba4721"></sc-tpl>
+    <sc-tpl src="templates/profile.html?v=256ca67e43"></sc-tpl>
   </sc-if>
   <!-- 存石規劃：獨立頁 plan.html 內嵌（?embed=1 隱藏它自己的頂欄、回報高度）；直接開 /plan 也行 -->
   <sc-if value="{{ isPlan }}">
@@ -2425,7 +2425,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== B30 產生器（iframe 內嵌完整引擎） ========== -->
   <sc-if value="{{ isB30 }}">
-    <sc-tpl src="templates/b30.html?v=4e8e00e0ef"></sc-tpl>
+    <sc-tpl src="templates/b30.html?v=a602a37e8a"></sc-tpl>
   </sc-if>
 
   <!-- ========== 教學大全 ========== -->
@@ -2449,7 +2449,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 私車排班 ========== -->
   <sc-if value="{{ isCar }}">
-    <sc-tpl src="templates/car.html?v=714961d547"></sc-tpl>
+    <sc-tpl src="templates/car.html?v=3a23e2ca7d"></sc-tpl>
   </sc-if>
 
   <!-- 菜根機器人：介紹與指令清單圖 -->
@@ -2463,7 +2463,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- Haruki 專區：程式在 js/haruki.js，組卡引擎在 js/hk-deck-worker.js -->
   <sc-if value="{{ isHaruki }}">
-    <sc-tpl src="templates/haruki.html?v=8fad596e4d"></sc-tpl>
+    <sc-tpl src="templates/haruki.html?v=2396a1c02e"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isWlsup }}">
@@ -2497,7 +2497,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isLookup }}">
-    <sc-tpl src="templates/lookup.html?v=bb7a79acee"></sc-tpl>
+    <sc-tpl src="templates/lookup.html?v=e82f66baba"></sc-tpl>
   </sc-if>
 
   <!-- 活動資料：任一期活動的時程、加成、活動卡、排名獎勵（data/event-info.js） -->
@@ -2518,7 +2518,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isSkillMult }}">
-    <sc-tpl src="templates/skill-mult.html?v=a36361cb0d"></sc-tpl>
+    <sc-tpl src="templates/skill-mult.html?v=94c85289e1"></sc-tpl>
   </sc-if>
 
   <!-- ========== WL3 綜合力計算器（程式在 js/wl3pow.js，資料在 data/wl3-power.js） ========== -->
@@ -2620,7 +2620,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 小遊戲：猜角色／猜封面（共用引擎 qz） ========== -->
   <sc-if value="{{ isQuiz }}">
-    <sc-tpl src="templates/quiz.html?v=5c4b38906b"></sc-tpl>
+    <sc-tpl src="templates/quiz.html?v=f9eb9fa297"></sc-tpl>
   </sc-if>
 
   <!-- ========== 貼圖製作器 ========== -->
@@ -2637,7 +2637,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   <sc-if value="{{ isChart }}">
     <sc-tpl src="templates/chart.html?v=675a6383ab"></sc-tpl>
   </sc-if>
-  <sc-if value="{{ isChartSim }}"><sc-tpl src="templates/chartsim.html?v=25425f11eb"></sc-tpl></sc-if>
+  <sc-if value="{{ isChartSim }}"><sc-tpl src="templates/chartsim.html?v=b3a6fc541f"></sc-tpl></sc-if>
 
   <!-- ========== 分析中心 ========== -->
   <sc-if value="{{ isAnalysis }}">
@@ -2754,7 +2754,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <sc-if value="{{ gachaOpen }}"><sc-tpl src="templates/m-gacha.html?v=98bb9b549d"></sc-tpl></sc-if>
 
 <!-- ========== 歌曲詳情（封面＋各難度） ========== -->
-<sc-if value="{{ songOpen }}"><sc-tpl src="templates/m-song.html?v=d85632d60f"></sc-tpl></sc-if>
+<sc-if value="{{ songOpen }}"><sc-tpl src="templates/m-song.html?v=1a67e342c6"></sc-tpl></sc-if>
 
 <!-- ========== 收集室：項目詳情 ========== -->
 <sc-if value="{{ colPickOpen }}"><sc-tpl src="templates/m-colpick.html?v=d563e0d50d"></sc-tpl></sc-if>
@@ -2788,7 +2788,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <sc-if value="{{ cmdkOpen }}"><sc-tpl src="templates/m-cmdk.html?v=8a03909655"></sc-tpl></sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=28b94a56af"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=16cd376094"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

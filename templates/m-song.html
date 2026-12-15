@@ -35,6 +35,14 @@
       </sc-for>
     </div>
   </sc-if>
+  <!-- 各伺服器收錄、APPEND 兩服等級、BPM 變速（js/pg-songs.js 的 sgAvVals；模組載好之前不顯示） -->
+  <sc-if value="{{ sgAv }}">
+    <div class="sg-cr" data-mts="info">
+      <sc-for list="{{ sgAv.rows }}" as="r" hint-placeholder-count="3">
+        <div style="grid-column:{{ r.col }}"><span>{{ r.l }}</span><span>{{ r.v }}</span></div>
+      </sc-for>
+    </div>
+  </sc-if>
   <div class="modal-related" data-mts="more"><span class="mr-h">相關</span>
     <button type="button" onClick="{{ onSongChart }}" data-id="{{ songDetailData.id }}" data-d="{{ songDetailData.chartD }}" class="rel-btn">看譜面 →</button>
     <button type="button" onClick="{{ onSongCalc }}" data-id="{{ songDetailData.id }}" title="到計算中心用這首歌算活動 P" class="rel-btn">算活動 P →</button>
@@ -55,5 +63,5 @@
   <sc-if value="{{ songDetailData.cstSrc }}"><p class="sg-src" data-mts="sum">{{ songDetailData.cstSrc }} <span lang="ja">{{ songDetailData.cstName }}</span><button type="button" onClick="{{ onDbRelated }}" data-p="b30" data-patch="{}" aria-label="定數說明（B30 產生器）">?</button></p></sc-if>
   <button type="button" onClick="{{ onPlaySong }}" data-abn="{{ songDetailData.abn }}" class="sg-play" data-mts="sum"><svg viewBox="0 0 24 24" width="15" height="15" fill="#fff"><path d="M8 5v14l11-7z"></path></svg>播放</button>
   <button type="button" onClick="{{ onQueueAdd }}" data-id="{{ songDetailData.id }}" class="sg-q" data-mts="sum">＋ 加入播放清單</button>
-  <div data-mts="more"><sc-tpl src="templates/song-more.html?v=34b4d22d83"></sc-tpl></div>
+  <div data-mts="more"><sc-tpl src="templates/song-more.html?v=0019bdfd40"></sc-tpl></div>
 </div>

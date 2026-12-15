@@ -115,8 +115,8 @@ for (const mobile of [false, true]) {
   }
 }
 
-// 獨立頁：帳號分析（profile.html）。桌機與手機各開一次：用範例 ID 查，HiSekai 或 Haruki 任一來源有資料就要長出總覽格子；
-// 兩個來源都連不上時要顯示「讀不到資料」而不是白頁；不能有 JS 錯誤、手機不能橫向溢出。
+// 帳號分析（app 內的 page=profile，js/pg-profile.js；舊的 profile.html?id= 要轉進來）。桌機與手機各開一次：用範例 ID 查，HiSekai 或 Haruki 任一來源有資料就要長出總覽格子；
+// 兩個來源都連不上時要顯示「讀不到資料」而不是白頁；不能有 iframe、不能有 JS 錯誤、手機不能橫向溢出。
 {
   const ORIGIN = new URL(BASE).origin;
   for (const mobile of [false, true]) {
@@ -126,12 +126,14 @@ for (const mobile of [false, true]) {
     let ok = false, why = '';
     try {
       await page.goto(ORIGIN + '/profile.html?id=7268542269496662785', { waitUntil: 'domcontentloaded', timeout: 30000 });
-      await page.waitForFunction(() => !document.querySelector('#res').hidden || !document.querySelector('#err').hidden, null, { timeout: 90000 });
-      const r = await page.evaluate(() => ({ tiles: document.querySelectorAll('#p-ov .tile').length, err: document.querySelector('#err').textContent, hidden: document.querySelector('#res').hidden }));
-      if (!r.hidden) { await page.click('.tab[data-t="sg"]'); await page.waitForTimeout(300); await page.click('.tab[data-t="vs"]'); await page.waitForTimeout(200); }
+      await page.waitForSelector('.pfa #pfa-pid', { timeout: 60000 });
+      await page.waitForFunction(() => { const r = document.querySelector('#pfa-res'), e = document.querySelector('#pfa-err'); return (r && !r.hidden) || (e && !e.hidden); }, null, { timeout: 90000 });
+      const r = await page.evaluate(() => ({ tiles: document.querySelectorAll('#pfa-p-ov .pfa-tile').length, err: document.querySelector('#pfa-err').textContent, hidden: document.querySelector('#pfa-res').hidden, frames: document.querySelectorAll('iframe#profileFrame').length }));
+      const tab = async v => { const bar = page.locator('.pfa-tabs'); if (await bar.evaluate(el => el.hasAttribute('data-tb-c') && !el.hasAttribute('data-tb-open'))) await bar.click(); await page.click('.pfa-tabs [data-v="' + v + '"]'); await page.waitForTimeout(300); };
+      if (!r.hidden) { await tab('sg'); await tab('vs'); }
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
-      ok = !errors.length && (r.tiles >= 3 || /讀不到資料/.test(r.err)) && !(mobile && overflow);
-      why = errors[0] || (r.tiles < 3 && !/讀不到資料/.test(r.err) ? '總覽只有 ' + r.tiles + ' 格' : overflow ? '橫向溢出' : '');
+      ok = !errors.length && !r.frames && (r.tiles >= 3 || /讀不到資料/.test(r.err)) && !(mobile && overflow);
+      why = errors[0] || (r.frames ? '還是 iframe' : r.tiles < 3 && !/讀不到資料/.test(r.err) ? '總覽只有 ' + r.tiles + ' 格' : overflow ? '橫向溢出' : '');
       if (ok && r.tiles < 3) why = '（外部資料源連不上，只驗了錯誤畫面）';
     } catch (e) { why = e.message.slice(0, 120); }
     console.log((ok ? 'ok  ' : 'FAIL') + ' ' + (mobile ? 'mobile ' : 'desktop') + ' profile' + (why ? ' — ' + why : ''));
@@ -151,9 +153,9 @@ for (const mobile of [false, true]) {
     try {
       await page.goto(ORIGIN + '/plan.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
       await page.waitForFunction(() => window.__plan && document.querySelectorAll('#list .g').length > 5, null, { timeout: 30000 });
-      // 手機的快速抽數是一個下拉（10／50／100／天井／不抽），桌機是一排按鈕
+      // 手機的快速抽數是一個下拉（10／50／100／天井／不抽），桌機是一排按鈕；天井（值 c）只有有天井的池才有
       await page.fill('#free', '30000');
-      if (mobile) await page.selectOption('#list .g .qsel >> nth=0', '300'); else await page.click('#list .g .btn[data-v="300"]');
+      if (mobile) await page.selectOption('#list .g .qsel:has(option[value="c"]) >> nth=0', 'c'); else await page.click('#list .g .btn[data-v="c"] >> nth=0');
       await page.waitForTimeout(200);
       const r = await page.evaluate(() => ({ rows: document.querySelectorAll('#list .g').length, picks: Object.keys(window.__plan.S.picks).length, circles: document.querySelectorAll('#chart circle').length, tiles: document.querySelectorAll('#tiles .tile').length }));
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
@@ -356,7 +358,8 @@ for (const mobile of [false, true]) {
   }
 }
 
-// 主站內嵌的獨立頁（?page=mystudio／profile／plan／namecard → iframe ?embed=1）：高度要收斂。
+// 主站內嵌的獨立頁（?page=mystudio／plan／namecard → iframe ?embed=1）：高度要收斂。
+// 帳號分析（page=profile）已搬進主站、不再用 iframe（#409），改由上面「帳號分析」那段測。
 // 以前 html{height:100%} + 回報 documentElement.scrollHeight（永遠 ≥ 視窗高）+ 外層 +8px，回報一次長一次，幾秒就長到幾萬 px。
 // 桌機開一次。等的是「條件」不是固定秒數：iframe 一開始是模板給的佔位高度（86vh≈774px／帳號分析 420px），
 // 裡面的頁面載完資料、第一次回報高度（外層掛上 data-sized）之前量到的只是佔位，CI 機器慢時第一次量到佔位、
@@ -366,21 +369,20 @@ for (const mobile of [false, true]) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await ctx.addInitScript(() => { try { localStorage.setItem('sekai-guide-hide', '1'); } catch (e) {} });
   await routeMdb(ctx);
-  for (const pg of ['mystudio', 'profile', 'plan', 'namecard']) {
+  for (const pg of ['mystudio', 'plan', 'namecard']) {
     const page = await ctx.newPage(); const errors = [];
     page.on('pageerror', e => errors.push(e.message.slice(0, 160)));
     let ok = false, why = '';
     try {
       await page.goto(BASE + '?page=' + pg, { waitUntil: 'domcontentloaded', timeout: 30000 });
       const id = pg + 'Frame';
-      // 帳號分析的空狀態只有約 260px（外層照回報高度走、下限 240），其他頁下限 560
       await page.waitForFunction(([id, min]) => {
         const f = document.getElementById(id), w = window.__embedSettle || (window.__embedSettle = { h: -1, t: 0 });
         if (!f || !f.dataset.sized || f.offsetHeight <= min) return false;
         const now = performance.now();
         if (f.offsetHeight !== w.h) { w.h = f.offsetHeight; w.t = now; return false; }
         return now - w.t >= 2000;
-      }, [id, pg === 'profile' ? 200 : 540], { timeout: 45000, polling: 250 });
+      }, [id, 540], { timeout: 45000, polling: 250 });
       const h1 = await page.evaluate(id => document.getElementById(id).offsetHeight, id);
       await page.waitForTimeout(2500);
       const h2 = await page.evaluate(id => document.getElementById(id).offsetHeight, id);

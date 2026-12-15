@@ -11,7 +11,7 @@ block = block[:block.index('\n  };')]
 keys = re.findall(r'^\s{4}(\w+):\s*\[', block, re.M)
 today = datetime.date.today().isoformat()
 BASE = 'https://project-sekai-center.com/'
-STANDALONE = ['ep-calculator.html', 'tutorial.html', 'starmap.html', 'theater.html', 'soundprint.html', 'echoes.html', 'mystudio.html', 'profile.html', 'plan.html', 'manual.html', 'botdemo.html', 'live2d.html', 'assets.html', 'namecard.html', 'ep-calc.html']   # 不在 PAGES 表裡的獨立頁面（以前漏了名片拼圖與摸魚表）
+STANDALONE = ['ep-calculator.html', 'tutorial.html', 'starmap.html', 'theater.html', 'soundprint.html', 'echoes.html', 'mystudio.html', 'plan.html', 'manual.html', 'botdemo.html', 'live2d.html', 'assets.html', 'namecard.html', 'ep-calc.html']   # 不在 PAGES 表裡的獨立頁面（以前漏了名片拼圖與摸魚表）
 
 
 def loc(f):

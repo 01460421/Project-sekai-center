@@ -1,8 +1,19 @@
-<!-- isQuiz 這一頁的模板。殼層 app.html 在 isQuiz 成立時才抓這個檔（js/app.js 的 loadTpl）。
+<!-- isQuiz 這一頁的模板（猜角色／猜封面／聽歌猜曲）。殼層 app.html 在 isQuiz 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
   <div class="u-a3">
     <sc-if value="{{ qzSetup }}">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:16px 18px">
+        <sc-if value="{{ qzIsJacket }}">
+      <div style="margin-bottom:12px">
+        <div style="font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--text-3);margin-bottom:6px">出題方式</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <sc-for list="{{ qzJModeChips }}" as="c" hint-placeholder-count="4">
+            <button type="button" onClick="{{ onQzChip }}" data-k="qzJMode" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-height:36px;padding:6px 13px;border:1px solid {{ c.bd }};border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
+          </sc-for>
+        </div>
+      </div>
+        </sc-if>
+        <sc-if value="{{ qzShowDiff }}">
       <div style="margin-bottom:12px">
         <div style="font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--text-3);margin-bottom:6px">難度</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px">
@@ -11,6 +22,7 @@
           </sc-for>
         </div>
       </div>
+        </sc-if>
       <div style="margin-bottom:12px">
         <div style="font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--text-3);margin-bottom:6px">團體（可複選，不選＝全部）</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px">
@@ -29,7 +41,17 @@
         </div>
       </div>
         </sc-if>
-        <sc-if value="{{ qzIsJacket }}">
+        <sc-if value="{{ qzSongKind }}">
+      <div style="margin-bottom:12px">
+        <div style="font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--text-3);margin-bottom:6px">作答方式</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <sc-for list="{{ qzAnsChips }}" as="c" hint-placeholder-count="2">
+            <button type="button" onClick="{{ onQzChip }}" data-k="qzAns" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="min-height:36px;padding:6px 13px;border:1px solid {{ c.bd }};border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer">{{ c.n }}</button>
+          </sc-for>
+        </div>
+      </div>
+        </sc-if>
+        <sc-if value="{{ qzShowOpts }}">
       <div style="margin-bottom:12px">
         <div style="font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--text-3);margin-bottom:6px">選項數</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px">
@@ -48,11 +70,13 @@
         </div>
       </div>
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px">
-          <button class="ui-btn-p" type="button" onClick="{{ onQzStart }}" style="padding:10px 22px;font-size:14px">開始（10 題）</button>
+          <button class="ui-btn-p" type="button" onClick="{{ onQzStart }}" style="padding:10px 22px;font-size:14px">{{ qzStartText }}</button>
           <span style="font-size:12px;color:var(--text-2);font-variant-numeric:tabular-nums">{{ qzPoolText }}</span>
           <span style="font-size:12px;color:var(--accent-deep);font-weight:700;font-family:var(--font-num)">{{ qzBestText }}</span>
         </div>
         <div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-top:12px">{{ qzRule }}分數＝1000 × 難度倍率 × 時間係數（越快越高，最低 0.5）×（1 − 0.3 × 猜錯次數）。{{ qzTimeNote }}</div>
+        <sc-if value="{{ qzHintRule }}"><div style="font-size:12px;color:var(--text-3);line-height:1.7;margin-top:6px">{{ qzHintRule }}</div></sc-if>
+        <sc-if value="{{ qzCredit }}"><div style="font-size:11px;color:var(--text-3);margin-top:8px">{{ qzCredit }}（github.com/Sbotga/sysbuga）</div></sc-if>
       </div>
     </sc-if>
 
@@ -74,9 +98,25 @@
       <!-- 手機上圖片限高（42vh），答案按鈕才不會被擠到底部 dock 後面 -->
       <div style="position:relative;aspect-ratio:1;max-width:min(420px,42vh);margin:0 auto;border-radius:var(--r-lg);overflow:hidden;border:1px solid var(--border);background:var(--card-2);box-shadow:var(--sh-xs)">
         <sc-if value="{{ qzLoading }}">
-          <div style="position:absolute;inset:0;display:grid;place-items:center;color:var(--text-3);font-size:13px"><span><span style="display:inline-block;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--border-2);border-top-color:var(--accent);animation:spin .8s linear infinite;vertical-align:-4px;margin-right:8px"></span>圖片載入中…</span></div>
+          <div style="position:absolute;inset:0;display:grid;place-items:center;color:var(--text-3);font-size:13px"><span><span style="display:inline-block;width:18px;height:18px;border-radius:50%;border:2.5px solid var(--border-2);border-top-color:var(--accent);animation:spin .8s linear infinite;vertical-align:-4px;margin-right:8px"></span>{{ qzLoadText }}</span></div>
         </sc-if>
         <div style="position:absolute;inset:0;background-repeat:no-repeat;{{ qzCropStyle }}"></div>
+        <sc-if value="{{ qzNotesQ }}">
+          <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;text-align:center">
+            <span style="font-size:12px;font-weight:800;letter-spacing:1.5px;color:var(--text-3)">MASTER 總音符數</span>
+            <span style="font-size:clamp(40px,14vw,72px);font-weight:800;color:var(--accent-deep);font-family:var(--font-num);line-height:1.1">{{ qzNotesNum }}</span>
+          </div>
+        </sc-if>
+        <sc-if value="{{ qzMusicQ }}">
+          <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center">
+            <button type="button" onClick="{{ onQzPlay }}" disabled="{{ qzPlaying }}" aria-label="{{ qzPlayText }}" style="width:96px;height:96px;border-radius:50%;border:none;background:var(--grad-cta,var(--cta));color:#fff;cursor:pointer;box-shadow:var(--sh-md);display:grid;place-items:center"><svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>
+            <span style="font-size:14px;font-weight:800;color:var(--ink)">{{ qzPlayText }}</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">
+              <sc-for list="{{ qzClipDots }}" as="d" hint-placeholder-count="4"><span style="min-width:34px;padding:2px 8px;border-radius:var(--r-pill);border:1px solid {{ d.bd }};background:{{ d.bg }};color:{{ d.fg }};font-size:11px;font-weight:800;font-family:var(--font-num)">{{ d.n }}</span></sc-for>
+            </div>
+            <sc-if value="{{ qzVocal }}"><span style="font-size:12px;font-weight:700;color:var(--accent-deep)">{{ qzVocal }}</span></sc-if>
+          </div>
+        </sc-if>
         <sc-if value="{{ qzHasDistort }}"><span style="position:absolute;left:10px;top:10px;padding:3px 10px;border-radius:var(--r-pill);background:#e0576a;color:#fff;font-size:11px;font-weight:800">{{ qzDistortNote }}</span></sc-if>
         <sc-if value="{{ qzHasTimer }}"><span style="position:absolute;right:10px;top:10px;padding:3px 10px;border-radius:var(--r-pill);background:rgba(10,14,28,.55);color:#fff;font-size:11px;font-weight:800;font-family:var(--font-num)">{{ qzLeft }}</span></sc-if>
       </div>
@@ -87,6 +127,30 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="set-btn set-btn-p" onClick="{{ onQzRetry }}">重試</button><button type="button" class="set-btn" onClick="{{ onQzQuit }}">回到設定</button></div>
         </div>
       </sc-if>
+      <sc-if value="{{ qzShowSkip }}">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:12px auto 0;max-width:640px">
+          <sc-if value="{{ qzCanLonger }}"><button type="button" class="set-btn" onClick="{{ onQzLonger }}">{{ qzLongerText }}</button></sc-if>
+          <sc-if value="{{ qzCanHint }}"><button type="button" class="set-btn" onClick="{{ onQzHint }}">{{ qzHintBtn }}</button></sc-if>
+          <button type="button" class="set-btn" onClick="{{ onQzSkipRound }}" disabled="{{ qzSkipOff }}" aria-disabled="{{ qzSkipOff }}">{{ qzSkipText }}</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{ qzHasHints }}">
+        <div style="margin:10px auto 0;max-width:640px;display:flex;flex-direction:column;gap:4px">
+          <sc-for list="{{ qzHintList }}" as="h" hint-placeholder-count="3"><div style="padding:7px 12px;border-radius:var(--r-md);background:var(--card-2);border:1px solid var(--border);font-size:13px;font-weight:700;color:var(--ink);overflow-wrap:anywhere">{{ h.t }}</div></sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{ qzTyped }}">
+        <div style="display:flex;gap:8px;margin:12px auto 0;max-width:640px">
+          <input id="qzType" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="輸入歌名、譯名、暱稱或羅馬拼音" aria-label="輸入歌名" onKeyDown="{{ onQzTypeKey }}" style="flex:1;min-width:0;padding:9px 13px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:16px;min-height:42px;outline:none" style-focus="border-color:var(--accent)">
+          <button class="ui-btn-p" type="button" onClick="{{ onQzType }}" style="padding:8px 18px;font-size:14px;flex:none">送出</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{ qzNote }}">
+        <div role="status" style="margin:8px auto 0;max-width:640px;font-size:12px;color:var(--text-2);line-height:1.6;text-align:center">{{ qzNote }}</div>
+      </sc-if>
+      <sc-if value="{{ qzNote2 }}">
+        <div style="margin:4px auto 0;max-width:640px;font-size:12px;color:var(--text-3);line-height:1.6;text-align:center">{{ qzNote2 }}</div>
+      </sc-if>
       <sc-if value="{{ qzFb }}">
         <div id="qzFb" style="margin:12px auto 0;max-width:640px;border:1px solid var(--border);border-radius:var(--r-lg);background:{{ qzFbBg }};padding:14px 16px;animation:fadeIn .25s ease">
           <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
@@ -94,6 +158,7 @@
               <div style="font-size:16px;font-weight:800;color:var(--ink)">{{ qzFbTitle }}</div>
               <div style="font-size:14px;font-weight:800;color:var(--accent-deep);margin-top:6px">{{ qzFbAnswer }}</div>
               <div style="font-size:12px;color:var(--text-3);margin-top:2px">{{ qzFbSub }}</div>
+              <sc-if value="{{ qzVocal }}"><div style="font-size:12px;color:var(--text-2);margin-top:2px">{{ qzVocal }}</div></sc-if>
               <button class="ui-btn-p" type="button" onClick="{{ onQzNext }}" style="padding:10px 22px;font-size:14px;margin-top:12px;padding:8px 18px">下一題 →</button>
             </div>
           </div>
@@ -112,7 +177,7 @@
           </sc-for>
         </div>
       </sc-if>
-      <sc-if value="{{ qzIsJacket }}">
+      <sc-if value="{{ qzSongKind }}">
         <!-- 手機兩欄、曲名最多兩行：10 選 1 時選項才不會落到 dock 下面 -->
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,{{ qzOptMin }}),1fr));gap:8px;margin-top:14px">
           <sc-for list="{{ qzOptions }}" as="o" hint-placeholder-count="6">

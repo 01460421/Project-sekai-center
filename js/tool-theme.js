@@ -1,4 +1,4 @@
-/* 內嵌工具頁（帳號分析 profile.html、豆森工作室 mystudio.html、存石規劃 plan.html、名片拼圖 namecard.html）跟著主站的深淺色與顯示版本走。
+/* 內嵌工具頁（豆森工作室 mystudio.html、存石規劃 plan.html、名片拼圖 namecard.html；帳號分析 2026/12 搬進主站，見 js/pg-profile.js）跟著主站的深淺色與顯示版本走。
    app 用同源 iframe 內嵌這四頁（?embed=1）：直接讀外層 <html> 算好的色票（顯示版本、配色風格、團體主題色、深淺色都已經套進去），
    抄到自己的 <html> 上（css/toolkit.css 只用這些名字），外層的 class 一變就再抄一次。
    以前只聽 postMessage({sekaiTheme})：帳號分析的 iframe 不在 app 的同步清單裡，外層切深色它還是淺色；文青版、セカイ版也完全不會跟。

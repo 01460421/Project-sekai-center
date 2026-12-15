@@ -6,7 +6,7 @@
    隱私：預設不放暱稱與 Player ID，spec.who 有值時才出現「放上暱稱與 ID」的勾選框，預設不勾。
    按「分享」先跳出預覽：下載圖片、用手機的分享面板傳出去（裝置支援才出現）、複製連結（開啟會帶回同一組設定）。
    用法：const m = await import('./js/share-result.js'); m.openShareResult({ ov, label, big, unit, kv: [[名, 值]×3], who, file, url, tr })
-   app.js 與 profile.html、plan.html 共用，按下按鈕才載入，不算進首屏。 */
+   app.js（含帳號分析 js/pg-profile.js）與 plan.html 共用，按下按鈕才載入，不算進首屏。 */
 
 const W = 1080, H = 1080;
 const C = { inv: '#141d33', on: '#f2f5fb', accent: '#0eb3c5', units: ['#4455dd', '#88cc44', '#ee6644', '#ffbb33', '#aa66cc', '#ff6699'] };

@@ -55,6 +55,21 @@ function mkCar(no) {
   const memTags = { u4: [{ tag: 't3', detail: '', by: '菜根' }], u1: [{ tag: 't6', detail: '倍率需要再確認', by: '菜根' }], u6: [{ tag: 't5', detail: '', by: '菜根' }] };
   return { sched, pal, seatTags, memTags, open: no === 1, p1: no === 1 ? '跑者A' : '跑者B' };
 }
+/* 多車不限車數（新機器人：cars_enabled 1～99、帶 max、car_name_<n> 依車數產生）。
+   sessionStorage sekai-carmockOld=1 → 模擬還沒更新的舊機器人（只有 1～3 台的選項、只收 car_name_1～3）。
+   sessionStorage sekai-carmockCars=7 → 菜根車隊一開始就開 7 台車（截圖用） */
+const carOld = () => { try { return sessionStorage.getItem('sekai-carmockOld') === '1'; } catch (e) { return false; } };
+const carCn = n => { const u = '一二三四五六七八九', t = Math.floor(n / 10), r = n % 10; return t ? (t === 1 ? '' : u.charAt(t - 1)) + '十' + (r ? u.charAt(r - 1) : '') : u.charAt(r - 1); };
+const carDef = n => carCn(n) + '車';
+const carMax = () => carOld() ? 3 : 99;
+const carsInit = () => { let v = ''; try { v = sessionStorage.getItem('sekai-carmockCars') || ''; } catch (e) {} const n = parseInt(v, 10); return n >= 1 ? String(Math.min(carMax(), n)) : '3'; };
+const carsOf = gid => {        // /car/me 與 /state 的 cars 清單：跟著設定頁改的 cars_enabled／car_name_<n> 走
+  const g = globalThis.__mockF && globalThis.__mockF.g && globalThis.__mockF.g[gid];
+  const n = Math.max(1, Math.min(carMax(), parseInt(g ? g.set.cars_enabled : (gid === '111' ? carsInit() : '1'), 10) || 1));
+  const out = [];
+  for (let k = 1; k <= n; k++) out.push({ no: k, name: String((g && g.set['car_name_' + k]) || '') || carDef(k) });
+  return out;
+};
 const DB = {};
 const carOf = (gid, no) => { const k = gid + ':' + no; if (!DB[k]) DB[k] = mkCar(gid === '222' ? 2 : +no); return DB[k]; };
 /* 車隊模式（R 組：跑者／私車車隊開關／歷史任意日期／試算表雙向同步）共用的假資料與測試開關。
@@ -212,7 +227,8 @@ export function install(BASE, mode0) {
       }
     }
     if (rest === '/car/me') {
-      const g = [{ gid: '111', name: '菜根車隊', role: role0, cars: [{ no: 1, name: '一車' }, { no: 2, name: '二車' }, { no: 3, name: '三車' }] }];
+      const g = [{ gid: '111', name: '菜根車隊', role: role0, cars: carsOf('111') }];
+      if (!carOld()) g[0].cars_max = 99;
       if (mode === 'admin') g.push({ gid: '222', name: '測試車隊', role: 'member', cars: [{ no: 1, name: '一車' }] });
       return J({ guilds: g });
     }
@@ -356,8 +372,8 @@ export function install(BASE, mode0) {
         const xr = y ? y.rows.filter(r => r.hour >= '24:00') : [];
         out.days = (xr.length ? [{ date: yd, rows: xr, xday: true }] : []).concat(out.days.filter(dy => dy.date >= today).slice(0, 7));
         if (out.me) Object.keys(out.me).forEach(d => { if (d < today) delete out.me[d]; });
-        const n = +(A.cars && A.cars[gid]) || (gid === '222' ? 1 : 3);
-        out.cars = [1, 2, 3].slice(0, n).map(k => ({ no: k, name: ['', '一車', '二車', '三車'][k] }));
+        const n = +(A.cars && A.cars[gid]) || 0;
+        out.cars = gid === '222' ? [{ no: 1, name: '一車' }] : (n ? carsOf(gid).slice(0, n) : carsOf(gid));
         out.car = no;
         return J(out);
       }
@@ -1248,12 +1264,25 @@ export function install(BASE, mode0) {
         CAT.push(...SRROWS.filter(r => r[3] === '報班鎖定'));
       }
       const ROLES = gid === '111' ? [{ id: '900000000000000001', name: '排班員' }, { id: '900000000000000002', name: '跑者' }] : [];      // R 組：新的設定鍵照樣從 settings_meta 進來
+      /* 多車：設定目錄裡的 cars_enabled 換成 1～99（舊機器人模式 1～3），car_name_<n>／car_channels_<n> 改成依車數產生 */
+      if (!F.carsCat) {
+        F.carsCat = 1;
+        for (let i = CAT.length - 1; i >= 0; i--) if (/^car_(name|channels)_\d+$/.test(CAT[i][0])) CAT.splice(i, 1);
+      }
+      const ce = CAT.find(r => r[0] === 'cars_enabled');
+      if (ce) { const o = []; for (let k = 1; k <= carMax(); k++) o.push([k === 1 ? '1 台（預設）' : k + ' 台', String(k)]); ce[5] = o; }
+      const carSpec = k => {
+        const mt = /^car_(name|channels)_(\d+)$/.exec(String(k || '')); if (!mt) return null;
+        const n = +mt[2], nm = carDef(n);
+        if (!(n >= 1 && n <= carMax()) || (mt[1] === 'channels' && n < 2)) return null;
+        return mt[1] === 'name' ? [k, nm + '顯示名稱（留空＝' + nm + '）', 'text', '多車排班', 'settings'] : [k, '綁定到' + nm + '的 Discord 頻道（在這些頻道報班＝' + nm + '）', 'channels', '多車排班', 'settings'];
+      };
       const CARK = F.cark || (F.cark = new Set(['schedule_open', 'schedule_auto_confirm', 's6_over_bonus', 'schedule_never_lock', 'signup_lock_enabled', 'signup_lock_allow_shortage', 'shortage_open_all', 'schedule_hidden_mode', 'schedule_board_channel', 'gsheet_id', 'gsheet_auto', 'gsheet_last_push', 'auto_lock_full', 'bonus_tie_step', 'min_bonus_pusher', 'min_bonus_s6', 'multi_open_policy', 'seat_order', 'signup_close_hours', 'signup_close_s6_hours', 'signup_lock_target_day', 'signup_lock_target_range', 'signup_lock_trigger_time', 'slot_applicant_cap']));
       const CH = gid === '111' ? [['1234567890123456789', '排班公告'], ['1234567890123456790', '報班區'], ['1234567890123456791', '聊天室'], ['1234567890123456792', '<b>小夫</b>的頻道'], ['1234567890123456793', '機器人指令']].map(([id, name]) => ({ id, name })) : [];
       const VCH = gid === '111' ? [['2234567890123456789', '語音大廳'], ['2234567890123456790', '車房一']].map(([id, name]) => ({ id, name })) : [];
       const ts = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); };
       const gF = F.g[gid] || (F.g[gid] = {
-        set: { cars_enabled: gid === '111' ? '3' : '1', welcome: true, reminder_enabled: true, reminder_lead_min: 10, reminder_channel: '1234567890123456789', shortcuts_channels: ['1234567890123456790'],
+        set: { cars_enabled: gid === '111' ? carsInit() : '1', welcome: true, reminder_enabled: true, reminder_lead_min: 10, reminder_channel: '1234567890123456789', shortcuts_channels: ['1234567890123456790'],
           voice_home_channel: '2234567890123456789', voice_volume_pct: 80, tts_voice: 'Kore', rank_theme: 'pjsk', schedule_theme: 'pjsk', art_grid: 'full', art_bonus: true, schedule_art_color: '#5C7AEA', car_name_2: '', car_name_3: '' },
         log: [
           { ts: '09-18 21:03:11', src: 'discord', action: '報跑', detail: '2026-09-19 20-24', who: '菜根' },
@@ -1267,8 +1296,8 @@ export function install(BASE, mode0) {
       });
       const cF = c.fF || (c.fF = { schedule_hidden_mode: 'off', schedule_auto_confirm: no === 1, signup_lock_enabled: true, schedule_board_channel: no === 1 ? '1234567890123456789' : '',
         gsheet_id: no === 1 ? '1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789' : '', gsheet_last_push: no === 1 ? '09-19 18:30' : '', gsheet_auto: false });
-      const carsN = () => Math.max(1, Math.min(3, parseInt(gF.set.cars_enabled, 10) || 1));
-      const carNm = n => String(gF.set['car_name_' + n] || '') || ['', '一車', '二車', '三車'][n];
+      const carsN = () => Math.max(1, Math.min(carMax(), parseInt(gF.set.cars_enabled, 10) || 1));
+      const carNm = n => String(gF.set['car_name_' + n] || '') || carDef(n);
       const sfx = () => carsN() > 1 ? '（' + carNm(no) + '）' : '';
       const logF = (action, detail) => { gF.log.push({ ts: ts(), src: 'web', action, detail: String(detail).slice(0, 180), who: '菜根' }); if (gF.log.length > 400) gF.log.splice(0, gF.log.length - 400); };
       const deny = () => J({ error: '此功能僅限管理員', role, need: 'admin' }, 403);
@@ -1276,15 +1305,25 @@ export function install(BASE, mode0) {
       if (rest === '/state' && m === 'GET' && sched) {
         const o = stateOut(gid, no, role), meta = [], vals = {};
         const lbl = carsN() > 1 ? '此項分車（目前：' + carNm(no) + '）' : '';
-        CAT.forEach(([key, label, type, section, target, opts]) => {
+        const CAT2 = [];
+        CAT.forEach(r => {
+          CAT2.push(r);
+          if (r[0] !== 'cars_enabled') return;
+          for (let k = 1; k <= (carOld() ? 3 : carsN()); k++) CAT2.push(carSpec('car_name_' + k));
+          for (let k = 2; k <= (carOld() ? 3 : carsN()); k++) CAT2.push(carSpec('car_channels_' + k));
+        });
+        CAT2.forEach(([key, label, type, section, target, opts]) => {
           const x = { key, label, type, section, target, options: type === 'select' ? opts.map(([a, b]) => ({ label: a, value: b })) : null };
           if (lbl && target === 'settings' && CARK.has(key)) x.car_label = lbl;
+          if (key === 'cars_enabled' && !carOld()) { x.min = 1; x.max = 99; }
+          const cn = /^car_(name|channels)_(\d+)$/.exec(key); if (cn && !carOld()) x.car_no = +cn[2];
           meta.push(x);
           const v0 = getV(key), v = (v0 == null || v0 === '') && Object.prototype.hasOwnProperty.call(SRD, key) ? SRD[key] : v0;
           vals[key] = type === 'bool' ? !!v : type === 'channels' ? (v || []).map(String) : (type === 'channel1' || type === 'voice1' || type === 'role1') ? (v ? String(v) : '') : key === 'voice_volume_pct' ? (+v || 100) : (v != null ? v : '');
         });
         const full = Object.assign(o, { settings: vals, settings_meta: meta, sections: meta.map(x => x.section).filter((s, i, a) => a.indexOf(s) === i), channels: CH, vchannels: VCH, roles: ROLES,
-          cars: [1, 2, 3].filter(n => n <= carsN()).map(n => ({ no: n, name: carNm(n) })), car: no });
+          cars: carsOf(gid), car: no });
+        if (!carOld()) full.cars_max = 99;
         if (role === 'scheduler') {           // 跟機器人一樣：排班員只拿幾個排班相關的值，沒有目錄／頻道／身分組清單
           const keep = ['schedule_open', 'signup_admin_only', 'team_mode', 'runner_self_signup', 'schedule_auto_confirm', 'shortage_open_all', 'shortage_open_hours', 'cars_enabled', 'schedule_board_channel'];
           const sv = {}; keep.forEach(k => { if (k in vals) sv[k] = vals[k]; });
@@ -1294,12 +1333,12 @@ export function install(BASE, mode0) {
       }
       if (rest === '/setting' && m === 'POST') {
         if (!admin && !(sched && body.key === 'schedule_open')) return deny();    // 排班身份組只能開關報班
-        const spec = CAT.find(r => r[0] === body.key); if (!spec) return J({ error: 'bad key' }, 400);
+        const spec = CAT.find(r => r[0] === body.key) || carSpec(body.key); if (!spec) return J({ error: 'bad key' }, 400);
         const [key, label, type, , , opts] = spec, raw = body.value;
         if (type === 'role1' && raw && !ROLES.some(r => r.id === String(raw))) return J({ error: String(raw) === '111' ? '不能用 @everyone 當排班身份組' : '找不到這個身分組' }, 400);
         let val;
         if (type === 'bool') val = !!raw;
-        else if (type === 'select') { if (!opts.some(o => o[1] === raw)) return J({ error: 'bad option' }, 400); val = raw; }      // 型別要一樣（跟 Python 的 in 一樣：5 ≠ '5'）
+        else if (type === 'select') { const r2 = key === 'cars_enabled' && typeof raw === 'number' && !carOld() ? String(raw) : raw; if (!opts.some(o => o[1] === r2)) return J({ error: 'bad option' }, 400); val = r2; }      // 型別要一樣（跟 Python 的 in 一樣：5 ≠ '5'）
         else if (type === 'channel1' || type === 'voice1' || type === 'role1') val = /^\d+$/.test(String(raw)) ? String(raw) : null;
         else if (type === 'channels') val = (Array.isArray(raw) ? raw : []).map(String).filter(x => /^\d+$/.test(x));
         else if (type === 'range') { const n = parseInt(raw, 10); if (isNaN(n)) return J({ error: 'bad value' }, 400); val = Math.max(5, Math.min(200, n)); }

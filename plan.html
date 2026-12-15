@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="./css/tokens.css?v=64bf1bb9a5">
 <script>try{if(new URLSearchParams(location.search).get('embed'))document.documentElement.classList.add('embed');}catch(e){}</script>
 <script>try{var _t=localStorage.getItem('sekai-plan-theme')||localStorage.getItem('sekai-theme')||localStorage.getItem('sekai-app-theme');if(_t==='dark')document.documentElement.classList.add('dark');}catch(e){}</script>
-<script src="./js/tool-theme.js?v=8e9842c539"></script>
+<script src="./js/tool-theme.js?v=9d894b1e9f"></script>
 <style>
 :root{--ease:cubic-bezier(.32,.72,.24,1);--spring:cubic-bezier(.34,1.56,.64,1)}   /* 顏色、字型、圓角、陰影都在 css/tokens.css ＋ css/toolkit.css（跟主站同一套） */
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}html{height:100%}
@@ -57,6 +57,8 @@ input[type=text],input[type=number],select{height:36px;padding:0 10px;border:1px
 .pu{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pu .c{display:flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;border-radius:999px;border:1px solid var(--border);background:var(--panel-2);font-size:12px}.pu .c img{width:30px;height:30px;border-radius:50%;object-fit:cover;background:var(--bg-3)}.pu .c.own{opacity:.5}.pu .c.own b::after{content:' ✓';color:var(--ok)}.pu .c.miss{border-color:var(--acc)}
 .pl{display:flex;flex-direction:column;gap:6px}.pl .row{gap:6px}.pl input[type=number]{width:80px;height:32px}
 .proj{font-size:12px;line-height:1.6}.proj b{font-family:var(--mono)}.proj .ok{color:var(--ok)}.proj .bad{color:var(--bad)}.proj .warn{color:var(--warn)}
+.inc{margin-top:8px;align-items:flex-end}.inc input[type=text]{width:140px}.inc input[type=number]{width:96px}.inc .incM{width:80px}
+.kind-p{background:var(--warn-soft,var(--bg-3));color:var(--warn)}.kind-f{color:var(--ok)}.jpf{color:var(--acc-2);font-weight:700}
 .src-tw{color:var(--ok)}.src-pred{color:#7a4f00}.src-jp{color:var(--acc-2)}:root.dark .src-pred{color:var(--warn)}
 svg.chart{width:100%;height:170px;display:block}
 .note{font-size:12px;color:var(--ink-3);line-height:1.7}.empty{padding:28px 16px;text-align:center;color:var(--ink-3);line-height:1.8}.empty b{display:block;color:var(--ink);font-family:var(--disp);font-size:15px}
@@ -75,6 +77,7 @@ main{display:flex;flex-direction:column}.card.sum{order:-1}
 details.adv>div.row:first-of-type{display:grid;grid-template-columns:1fr 1fr;gap:8px}details.adv>div.row:first-of-type input,details.adv>div.row:first-of-type select{width:100%;height:44px}
 .pl .qbtn{display:none}.qsel{display:block;flex:1;min-width:0;height:44px}.pl input[type=number]{height:44px;width:88px}
 .g{gap:6px}.chip{font-size:12px}
+.inc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.inc>input[type=text]{grid-column:1/-1;width:100%;height:44px}.inc input[type=number]{width:100%;height:44px}.inc .btn{height:44px}
 }
 @media (max-width:600px){.btn,.btn.sm{min-height:36px;height:auto;padding:6px 12px}.seg button{min-height:36px}
   .seg{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;padding-right:20px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 20px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 20px),transparent)}.seg button{flex:none;white-space:nowrap}
@@ -84,7 +87,7 @@ details.adv>div.row:first-of-type{display:grid;grid-template-columns:1fr 1fr;gap
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 :root.embed,:root.embed body{height:auto;min-height:0}:root.embed body{background:transparent}:root.embed header{display:none}:root.embed body::before{display:none}:root.embed main{padding:4px 2px}:root.embed .card{box-shadow:none}
 </style>
-<link rel="stylesheet" href="./css/toolkit.css?v=e09817f358">
+<link rel="stylesheet" href="./css/toolkit.css?v=c42c1ba2a8">
 <script src="./js/sb-fallback.js?v=4f13342548"></script>
 <link rel="stylesheet" href="./css/polish.css?v=17ac610a67">
 </head>
@@ -101,14 +104,14 @@ details.adv>div.row:first-of-type{display:grid;grid-template-columns:1fr 1fr;gap
       <label class="f">免費水晶<input type="number" id="free" min="0" step="100" value="0"></label>
       <label class="f">付費水晶<input type="number" id="paid" min="0" step="100" value="0"></label>
       <label class="f">招募券（張）<input type="number" id="ticket" min="0" value="0"></label>
-      <label class="f">每日收入（顆）<input type="number" id="perDay" min="0" value="40"></label>
+      <label class="f">粉券（張）<input type="number" id="pink" min="0" value="0" aria-describedby="pinkN"></label>
+      <label class="f">每日收入（免費，顆）<input type="number" id="perDay" min="0" value="40"></label>
     </div>
     <details class="adv" id="resAdv"><summary>活動收入、持卡與分享</summary>
     <div class="row">
       <label class="f">我的排名檔位<select id="evTier" aria-describedby="evTierN"><option value="">自己填每期收入</option></select></label>
       <label class="f" id="evOtherF" hidden>排名以外的活動收入（顆）<input type="number" id="evOther" min="0" step="100" value="0"></label>
       <label class="f">每期活動收入（顆）<input type="number" id="perEv" min="0" step="100" value="1500"></label>
-      <label class="f">每月額外（顆）<input type="number" id="perMo" min="0" step="100" value="800"></label>
       <label class="f">看幾個月<select id="months"><option value="6">6</option><option value="12" selected>12</option><option value="18">18</option><option value="24">24</option></select></label>
     </div>
     <div class="row" style="margin-top:10px">
@@ -119,14 +122,22 @@ details.adv>div.row:first-of-type{display:grid;grid-template-columns:1fr 1fr;gap
       <button class="btn sm" id="shareImg">分享圖卡</button><button class="btn sm" id="share">分享連結</button><button class="btn sm" id="reset">清空計畫</button>
     </div>
     <p class="note" id="evTierN" style="margin-top:8px" hidden></p>
-    <p class="note" style="margin-top:8px">收入是概估的預設值（每日任務、挑戰 Live、登入、每期活動獎勵），照你自己的習慣改。一抽 300 顆；一般池 300 抽天井、生日池 100 抽；指定 PU 每張 0.4%。卡池時間是「日服同一天加一年」的預測（<a href="./app.html?page=sched">排程預測</a> 的命中率在那裡看），官方已公布的會標綠。</p>
+    <p class="note" id="pinkN" style="margin-top:8px">粉券：1 張抵 10 抽的天井（交換）次數，只用在有天井的池；在每一池的「粉券」欄填這池要用幾張，按「天井」會自動先用還沒分配的粉券。</p>
+    <p class="note" style="margin-top:8px">收入是概估的預設值（每日任務、挑戰 Live、登入、每期活動獎勵），照你自己的習慣改。一般池一抽 300 顆，免費、付費水晶都能用（先扣免費的）、招募券也能用；有償池只能用付費水晶；免費招募不花水晶。一般池 300 抽天井、生日池 100 抽；指定 PU 每張 0.4%。卡池時間是「日服同一天加一年」的預測（<a href="./app.html?page=sched">排程預測</a> 的命中率在那裡看），官方已公布的會標綠。</p>
     </details>
+  </div>
+  <div class="card" id="incCard">
+    <h2>每月固定收入 <span class="n" id="incN"></span></h2>
+    <div class="row"><label class="f">遊戲內每月額外（免費，顆）<input type="number" id="perMo" min="0" step="100" value="800"></label></div>
+    <div id="incRows"></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" id="incAdd">新增一項</button><button class="btn sm" data-pre="月卡">＋ 月卡</button><button class="btn sm" data-pre="固定禮包">＋ 固定禮包</button></div>
+    <p class="note" style="margin-top:8px">每一項填「每個月」拿到的免費、付費水晶（月卡、每月固定買的禮包、其他固定收入），照天數平均攤到整條時間軸；「持續」填 0 表示一直都有。付費水晶分開記：有償池只能用它，一般池會先扣免費水晶。</p>
   </div>
   <div class="card sum">
     <h2>總結 <span class="n" id="sumN"></span></h2>
     <div class="tiles" id="tiles"></div>
     <svg class="chart" id="chart" viewBox="0 0 800 170" preserveAspectRatio="xMidYMid meet" role="img" aria-label="水晶走勢"></svg>
-    <div class="row" style="margin-top:6px;font-size:12px"><span class="chip"><i style="width:10px;height:10px;border-radius:3px;background:var(--acc)"></i>預估水晶（免費＋付費）</span><span class="chip"><i style="width:10px;height:10px;border-radius:3px;background:var(--bad)"></i>勾了想抽但不夠的池</span></div>
+    <div class="row" style="margin-top:6px;font-size:12px"><span class="chip"><i style="width:10px;height:10px;border-radius:3px;background:var(--acc)"></i>預估水晶（免費＋付費）</span><span class="chip"><i style="width:10px;height:3px;border-radius:2px;background:var(--warn)"></i>其中付費水晶</span><span class="chip"><i style="width:10px;height:10px;border-radius:3px;background:var(--bad)"></i>勾了想抽但不夠的池</span></div>
   </div>
   <div class="card">
     <h2>卡池時間軸 <span class="n" id="listN"></span></h2>
@@ -138,7 +149,7 @@ details.adv>div.row:first-of-type{display:grid;grid-template-columns:1fr 1fr;gap
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module">
-import { SCHED_FORECAST as F } from './data/schedule-forecast.js?v=d12ed7e173';
+import { SCHED_FORECAST as F } from './data/schedule-forecast.js?v=af99592321';
 import { CHARS } from './data/mysekai-studio.js?v=f8371d5a3f';
 import { CARDS } from './data/cards-index.js?v=9a2befa6cf';
 const ASSET = 'https://storage.sekai.best/sekai-jp-assets', GAMES = 'https://games.project-sekai-center.com';
@@ -153,22 +164,27 @@ const TYPE = { pickup: 'PU 池', rerun: '復刻', select: '選擇', pass: '通�
 const ATTR = { cute: '可愛', cool: '帥氣', pure: '純真', happy: '歡樂', mysterious: '神祕' }, SK = { score: '分數', judge: '判定', heal: '回血', perfect: 'P分', cfes_life: '七彩血分', unit: '團分', bfes_char: '絢爛角色', bfes_ref: '絢爛吸技', bfes_vs: '絢爛虛擬', birthday: '生日', good: 'Good' };
 const LIMITED = new Set(['fes', 'select', 'wl', 'newyear', 'anniv']);
 $('#themeBtn').onclick = () => { const d = document.documentElement.classList.toggle('dark'); try { localStorage.setItem('sekai-plan-theme', d ? 'dark' : 'light'); } catch (e) {} };
-/* 狀態：輸入值、想抽的池（id → 抽數）、持卡 */
-const S = { free: 0, paid: 0, ticket: 0, perDay: 40, perEv: 1500, perMo: 800, months: 12, picks: {}, own: null, pid: '', filt: 'main', evTier: 0, evOther: 0 };
+/* 狀態：輸入值、想抽的池（id → 抽數）、每池用幾張粉券（id → 張數）、每月固定收入（[{n 名稱, f 免費/月, p 付費/月, m 持續月數 0=一直}]）、持卡 */
+const S = { free: 0, paid: 0, ticket: 0, pink: 0, perDay: 40, perEv: 1500, perMo: 800, months: 12, picks: {}, pinkUse: {}, inc: [{ n: '月卡', f: 0, p: 0, m: 0 }, { n: '固定禮包', f: 0, p: 0, m: 0 }], own: null, pid: '', filt: 'main', evTier: 0, evOther: 0 };
 const KEY = 'sekai-plan-v1';
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
 let SHARED = false;   // 從分享連結載入的計畫：只是看，不寫進這台裝置自己存的計畫（以前一改欄位就把自己的計畫蓋掉）
 if (h.get('p')) { try { Object.assign(S, JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h.get('p').replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))))); SHARED = true; toast('已載入分享的計畫（不會覆蓋你自己存的計畫）'); } catch (e) {} }
 /* 分享連結與 localStorage 的內容不可信：只留已知的鍵、數字欄位轉成數字。這些值會拼進 innerHTML，以前 #p= 裡放字串就能執行腳本 */
-['free', 'paid', 'ticket', 'perDay', 'perEv', 'perMo', 'months', 'evTier', 'evOther'].forEach(k => { const v = Number(S[k]); S[k] = isFinite(v) && v >= 0 ? v : 0; });
-S.months = Math.min(36, Math.max(1, Math.round(S.months) || 12));
-{ const pk = {}; if (S.picks && typeof S.picks === 'object') for (const k of Object.keys(S.picks)) { const v = Number(S.picks[k]); if (/^\d+$/.test(k) && isFinite(v) && v > 0) pk[k] = Math.min(3000, Math.round(v)); } S.picks = pk; }
+['free', 'paid', 'ticket', 'pink', 'perDay', 'perEv', 'perMo', 'months', 'evTier', 'evOther'].forEach(k => { const v = Number(S[k]); S[k] = isFinite(v) && v >= 0 ? v : 0; });
+S.months = Math.min(36, Math.max(1, Math.round(S.months) || 12)); S.pink = Math.min(9999, Math.round(S.pink));
+/* 卡池鍵：有 id 的用 id；日服還沒公布的推估池 id 都是 0，用「x＋開始分鐘」分開（以前全部共用 0，勾一池等於勾了全部） */
+const okKey = k => /^(\d+|x\d+)$/.test(k);
+function cleanMap(o, max) { const pk = {}; if (o && typeof o === 'object') for (const k of Object.keys(o)) { const v = Number(o[k]); if (okKey(k) && k !== '0' && isFinite(v) && v > 0) pk[k] = Math.min(max, Math.round(v)); } return pk; }
+S.picks = cleanMap(S.picks, 3000); S.pinkUse = cleanMap(S.pinkUse, 100);
+S.inc = (Array.isArray(S.inc) ? S.inc : []).slice(0, 8).filter(x => x && typeof x === 'object').map(x => { const num = (v, mx) => { v = Number(v); return isFinite(v) && v > 0 ? Math.min(mx, Math.round(v)) : 0; }; return { n: String(x.n == null ? '' : x.n).slice(0, 20), f: num(x.f, 1e6), p: num(x.p, 1e6), m: num(x.m, 36) }; });
 S.pid = /^\d{1,24}$/.test(String(S.pid || '')) ? String(S.pid) : ''; if (!['main', 'all', 'picked', 'miss'].includes(S.filt)) S.filt = 'main'; S.own = null;
 if (q.get('id')) S.pid = q.get('id'); if (!S.pid) { try { S.pid = localStorage.getItem('sekai-profile-last') || localStorage.getItem('sekai-app-pid') || ''; } catch (e) {} }
-['free', 'paid', 'ticket', 'perDay', 'perEv', 'perMo', 'months'].forEach(k => { $('#' + k).value = S[k]; $('#' + k).oninput = () => { S[k] = Math.max(0, +$('#' + k).value || 0); save(); render(); }; });   // 負數不收（min=0 擋不住手打），跟載入時的檢查一致，不然重新整理後數字會自己變
+['free', 'paid', 'ticket', 'pink', 'perDay', 'perEv', 'perMo', 'months'].forEach(k => { $('#' + k).value = S[k]; $('#' + k).oninput = () => { S[k] = Math.max(0, +$('#' + k).value || 0); save(); render(); }; });   // 負數不收（min=0 擋不住手打），跟載入時的檢查一致，不然重新整理後數字會自己變
 $('#pid').value = S.pid;
-function save() { if (SHARED) return; try { localStorage.setItem(KEY, JSON.stringify({ free: S.free, paid: S.paid, ticket: S.ticket, perDay: S.perDay, perEv: S.perEv, perMo: S.perMo, months: S.months, picks: S.picks, pid: $('#pid').value.trim(), evTier: S.evTier, evOther: S.evOther })); } catch (e) {} }
+const planData = () => ({ free: S.free, paid: S.paid, ticket: S.ticket, pink: S.pink, perDay: S.perDay, perEv: S.perEv, perMo: S.perMo, months: S.months, picks: S.picks, pinkUse: S.pinkUse, inc: S.inc });
+function save() { if (SHARED) return; try { localStorage.setItem(KEY, JSON.stringify(Object.assign(planData(), { pid: $('#pid').value.trim(), evTier: S.evTier, evOther: S.evOther }))); } catch (e) {} }
 /* 依排名檔位推算每期活動收入：排名獎勵的水晶照最近一期活動的獎勵表（data/event-info.js 的 rw，選了才載），
    再加上自己填的「排名以外」（活動 P 累積獎勵、任務等，沒有資料就不猜）。選了檔位時「每期活動收入」改成算出來的值、不能手改 */
 let RW = null, rwP = null, rwErr = false;
@@ -214,12 +230,12 @@ document.querySelectorAll('.seg').forEach(el => {
   el.addEventListener('click', e => { if (e.target === el && e.clientX > el.getBoundingClientRect().right - 44) el.scrollBy({ left: el.clientWidth * .7, behavior: 'smooth' }); });
   u();
 });
-$('#reset').onclick = () => { if (!confirm('清掉所有「想抽」的勾選？')) return; S.picks = {}; save(); render(); };
-function shareUrl() { const o = { free: S.free, paid: S.paid, ticket: S.ticket, perDay: S.perDay, perEv: S.perEv, perMo: S.perMo, months: S.months, picks: S.picks }; const b = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); return location.origin + location.pathname + '#p=' + b; }
+$('#reset').onclick = () => { if (!confirm('清掉所有「想抽」的勾選？')) return; S.picks = {}; S.pinkUse = {}; save(); render(); };
+function shareUrl() { const o = planData(); const b = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); return location.origin + location.pathname + '#p=' + b; }
 $('#share').onclick = () => navigator.clipboard.writeText(shareUrl()).then(() => toast('連結已複製')).catch(() => toast('複製失敗'));
 /* 結果分享圖卡（js/share-result.js，按下才載入）：答案是 N 個月後預估剩下的水晶 */
 let SR = null;
-$('#shareImg').onclick = () => { if (!SR) return; import('./js/share-result.js?v=884682164e').then(m => m.openShareResult(Object.assign({ file: 'plan', url: shareUrl(), toast }, SR))).catch(() => toast('圖卡產生失敗')); };
+$('#shareImg').onclick = () => { if (!SR) return; import('./js/share-result.js?v=f5a439f356').then(m => m.openShareResult(Object.assign({ file: 'plan', url: shareUrl(), toast }, SR))).catch(() => toast('圖卡產生失敗')); };
 /* 持卡：Haruki 公開 suite 只拿 userCards 的 cardId（整份約 8 MB，只讀一次） */
 $('#loadOwn').onclick = async () => {
   const id = ($('#pid').value.match(/\d{6,20}/g) || []).pop(); if (!id) return toast('請填玩家 ID');
@@ -241,16 +257,39 @@ $('#loadOwn').onclick = async () => {
 function ownPut(set) { try { let m = 0; set.forEach(i => { if (i > m) m = i; }); const b = new Uint8Array((m >> 3) + 1); set.forEach(i => { b[i >> 3] |= 1 << (i & 7); }); localStorage.setItem('sekai-cards-own-prev', localStorage.getItem('sekai-cards-own') || ''); localStorage.setItem('sekai-cards-own', m ? btoa(String.fromCharCode(...b)) : ''); } catch (e) {} }
 if (!S.own) { try { const c = atob(localStorage.getItem('sekai-cards-own') || ''), o = new Set(); for (let i = 0; i < c.length; i++) for (let k = 0; k < 8; k++) if (c.charCodeAt(i) & (1 << k)) o.add((i << 3) + k); if (o.size) { S.own = o; $('#ownT').textContent = '持卡 ' + o.size + ' 張（跟收集率同一份）'; } } catch (e) {} }
 /* ===== 核心：收入模型與每池的可用水晶 ===== */
-const DAY = 86400e3, now = Date.now();
+const DAY = 86400e3, now = Date.now(), MO = 30.4 * DAY;
 const evs = (F.evFuture || []).map(r => r[3]).filter(t => t > now).sort((a, b) => a - b);   // 每期活動開始時當作入帳
-function income(t) { const days = Math.max(0, (t - now) / DAY); const nEv = evs.filter(e => e <= t).length; return days * S.perDay + nEv * S.perEv + Math.floor(days / 30) * S.perMo; }
+/* 收入分免費、付費兩條記：每日、每期活動、遊戲內每月額外都是免費水晶；「每月固定收入」每一項自己分免費／付費，照天數平均攤（持續 m 個月就攤到第 m 個月為止） */
+function incMonths(t, m) { const x = Math.max(0, (t - now) / MO); return m > 0 ? Math.min(m, x) : x; }
+function incFree(t) { const days = Math.max(0, (t - now) / DAY); const nEv = evs.filter(e => e <= t).length; return days * S.perDay + nEv * S.perEv + Math.floor(days / 30) * S.perMo + S.inc.reduce((a, x) => a + x.f * incMonths(t, x.m), 0); }
+function incPaid(t) { return S.inc.reduce((a, x) => a + x.p * incMonths(t, x.m), 0); }
+/* 每一池的扣費規則：data 第 15 欄（tools/build-schedule-forecast.py 的 cost_of，照 master 的 gachaBehaviors／costResourceType）。
+   j 一般池（jewel：免費＋付費水晶都能用、先扣免費的，招募券也能用）、p 有償池（paid_jewel：只能用付費水晶，可能有次數上限）、
+   f 免費招募（不花水晶）、t 只能用專用券（不花水晶）。舊資料沒有這欄時照池型猜，標成推估 */
+function costOf(g) { const c = g[14]; if (Array.isArray(c) && /^[jpft]$/.test(c[0])) return { k: c[0], per: +c[1] || 0, max: +c[2] || 0, est: !!c[3] }; return g[2] === 'ceil' ? { k: 'j', per: 300, max: 0, est: true } : g[3] === 'pass' || g[3] === 'free' ? { k: 'f', per: 0, max: 0, est: true } : { k: 'p', per: 300, max: 10, est: true }; }
+const KIND = { j: '一般池', p: '有償池', f: '免費招募', t: '專用券' };
+/* 時間軸至少排到日服已公布的最後一池（台服照日服加一年，大約一年後；以前固定照選的月數切，日服最新的幾池常常被切掉）；選的月數更長就照選的 */
+const jpLast = (F.gaFuture || []).filter(g => g[9] === 'pred').reduce((a, g) => Math.max(a, g[4]), 0);
+const horizon = () => Math.max(now + S.months * 30.5 * DAY, jpLast + DAY);
 function gachas() {
-  const lim = now + S.months * 30.5 * DAY;
-  return (F.gaFuture || []).filter(g => g[5] > now && g[4] <= lim).sort((a, b) => a[4] - b[4]).map(g => ({ id: g[0], name: g[1], ceil: g[2], type: g[3], s: g[4], e: g[5], pu: (g[6] || []).map(c => ({ id: c[0], ch: c[1], rar: c[2], abn: c[3], attr: c[4], sk: c[5] })), ev: g[7], src: g[9], conf: g[10], meta: g[13] }));
+  const lim = horizon();
+  return (F.gaFuture || []).filter(g => g[5] > now && g[4] <= lim).sort((a, b) => a[4] - b[4]).map(g => ({ id: g[0], key: g[0] ? String(g[0]) : 'x' + Math.round(g[4] / 60000), name: g[1], ceil: g[2], type: g[3], s: g[4], e: g[5], pu: (g[6] || []).map(c => ({ id: c[0], ch: c[1], rar: c[2], abn: c[3], attr: c[4], sk: c[5] })), ev: g[7], src: g[9], conf: g[10], jpS: g[11] || 0, meta: g[13], cost: costOf(g) }));
 }
+const ceilOf = r => r.ceil === 'ceil' && r.cost.k === 'j' ? (r.type === 'birthday' ? 100 : 300) : 0;   // 有天井（交換）的池才算：生日池 100 抽，其他 300 抽
+/* 照時間順序扣：招募券只用在一般池；一般池先扣免費水晶、不夠再扣付費；有償池只扣付費；粉券（1 張抵 10 抽的天井次數）也照順序分配，用超過持有數就標不夠 */
 function plan() {
-  const list = gachas(); let spent = 0, left = S.ticket; const rows = [];   // left：還沒用掉的招募券，照時間順序用（以前每一池都把全部的券再扣一次，兩池各 10 抽、10 張券會算成都不用水晶）
-  list.forEach(g => { const pulls = +S.picks[g.id] || 0; const have = S.free + S.paid + income(g.s) - spent; const tickets = left; const afford = Math.floor(Math.max(0, have) / 300) + tickets; const used = Math.min(tickets, pulls); const need = (pulls - used) * 300; const ok = need <= have; if (pulls) { spent += need; left -= used; } rows.push(Object.assign(g, { pulls, have, afford, need, ok, after: have - need })); });
+  const list = gachas(), z = v => Math.max(0, v); let sF = 0, sP = 0, left = S.ticket, pinkLeft = S.pink; const rows = [];
+  list.forEach(g => {
+    const c = g.cost, ceil = ceilOf(g), pulls = c.k === 'j' || c.k === 'p' ? +S.picks[g.key] || 0 : 0, pink = ceil ? Math.min(+S.pinkUse[g.key] || 0, Math.ceil(ceil / 10)) : 0;
+    const fH = S.free + incFree(g.s) - sF, pH = S.paid + incPaid(g.s) - sP, tk = left, pk = pinkLeft;
+    let tUsed = 0, needF = 0, needP = 0, afford = 0;
+    if (c.k === 'j') { tUsed = Math.min(z(tk), pulls); const need = (pulls - tUsed) * c.per; needF = Math.min(z(fH), need); needP = need - needF; afford = Math.floor((z(fH) + z(pH)) / (c.per || 300)) + z(tk); }
+    else if (c.k === 'p') { needP = pulls * c.per; afford = c.per ? Math.floor(z(pH) / c.per) : 0; if (c.max) afford = Math.min(afford, c.max); }
+    const over = !!(c.max && pulls > c.max), pinkOk = pink <= pk, short = needP - z(pH), ok = short <= 0 && !over && pinkOk;
+    if (pulls || pink) { sF += needF; sP += needP; left -= tUsed; pinkLeft -= pink; }
+    const exch = pulls + pink * 10;
+    rows.push(Object.assign(g, { pulls, pink, pinkAvail: pk, ceilN: ceil, exch, reach: !!ceil && exch >= ceil, needPulls: ceil ? Math.max(0, ceil - pink * 10) : 0, tUsed, fH, pH, have: fH + pH, afford, needF, needP, need: needF + needP, short, ok, over, pinkOk, after: fH + pH - needF - needP }));
+  });
   return rows;
 }
 function pOne(pulls, k) { const p = 0.004; return 1 - Math.pow(1 - p * (k || 1), pulls); }
@@ -258,61 +297,122 @@ function pOne(pulls, k) { const p = 0.004; return 1 - Math.pow(1 - p * (k || 1),
 function md(t) { const d = new Date(t); return ('0' + (d.getMonth() + 1)).slice(-2) + '/' + ('0' + d.getDate()).slice(-2); }
 function fd(t) { const y = new Date(t).getFullYear(); return (y !== new Date().getFullYear() ? y + '/' : '') + md(t); }
 function fr(a, b) { const y = new Date(b).getFullYear(); return fd(a) + '～' + (y !== new Date(a).getFullYear() ? y + '/' : '') + md(b); }
+/* 每月固定收入：每一項 名稱／免費／付費／持續月數；改數字立刻重算（列表只在新增、移除時重畫，打字時游標不會跳） */
+function incSum() { const f = S.inc.reduce((a, x) => a + x.f, 0) + S.perMo, p = S.inc.reduce((a, x) => a + x.p, 0); $('#incN').textContent = '每月合計：免費 ' + n(f) + ' · 付費 ' + n(p) + ' 顆'; }
+function incDraw() {
+  $('#incRows').innerHTML = S.inc.map((x, i) => '<div class="row inc" data-i="' + i + '"><input type="text" class="incName" maxlength="20" value="' + esc(x.n) + '" placeholder="名稱（例如月卡）" aria-label="收入名稱"><label class="f">免費／月<input type="number" class="incF" min="0" step="100" value="' + x.f + '"></label><label class="f">付費／月<input type="number" class="incP" min="0" step="100" value="' + x.p + '"></label><label class="f">持續幾個月（0＝一直）<input type="number" class="incM" min="0" max="36" value="' + x.m + '"></label><button class="btn sm incDel" aria-label="移除這一項">移除</button></div>').join('') || '<p class="note" style="margin-top:8px">還沒有固定收入，按下面的按鈕新增。</p>';
+  $$('#incRows .inc').forEach(el => {
+    const x = S.inc[+el.dataset.i];
+    el.querySelector('.incName').oninput = e => { x.n = e.target.value.slice(0, 20); save(); };
+    [['incF', 'f', 1e6], ['incP', 'p', 1e6], ['incM', 'm', 36]].forEach(a => { el.querySelector('.' + a[0]).oninput = e => { x[a[1]] = Math.min(a[2], Math.max(0, Math.round(+e.target.value || 0))); save(); render(); }; });
+    el.querySelector('.incDel').onclick = () => { S.inc.splice(S.inc.indexOf(x), 1); save(); incDraw(); render(); };
+  });
+}
+function incNew(nm) { if (S.inc.length >= 8) return toast('最多 8 項'); S.inc.push({ n: nm, f: 0, p: 0, m: 0 }); save(); incDraw(); render(); const ins = $$('#incRows .incF'); if (ins.length) ins[ins.length - 1].focus(); }
+$('#incAdd').onclick = () => incNew('');
+$$('#incCard [data-pre]').forEach(b => b.onclick = () => incNew(b.dataset.pre));
+incDraw();
+/* 抽數的快速鍵：一般池 10／50／100／天井；有償池照次數上限；c＝天井：先用還沒分配給別池的粉券（1 張抵 10 抽），剩下的才要抽 */
+let ROWS = [];
+function quickVals(r) { const c = r.cost; if (c.k === 'p') return c.max ? (c.max > 10 ? [10, c.max] : [c.max]) : [10, 50, 100]; return [10, 50, 100].concat(r.ceilN ? ['c'] : []); }
+function setPick(key, v) {
+  const r = ROWS.filter(x => x.key === key)[0];
+  if (v === 'c' && r && r.ceilN) {
+    const used = Object.keys(S.pinkUse).filter(k => k !== key).reduce((a, k) => a + S.pinkUse[k], 0), k = Math.max(0, Math.min(S.pink - used, Math.floor(r.ceilN / 10))), p = r.ceilN - k * 10;
+    if (k) S.pinkUse[key] = k; else delete S.pinkUse[key];
+    if (p) S.picks[key] = p; else delete S.picks[key];
+    if (k) toast('用 ' + k + ' 張粉券抵 ' + k * 10 + ' 抽，天井再抽 ' + p + ' 抽');
+  } else { v = +v || 0; if (v) S.picks[key] = v; else { delete S.picks[key]; delete S.pinkUse[key]; } }
+  save(); render();
+}
 function render() {
-  const rows = plan(), picked = rows.filter(r => r.pulls), bad = picked.filter(r => !r.ok), totalPulls = picked.reduce((s, r) => s + r.pulls, 0), totalNeed = picked.reduce((s, r) => s + r.need, 0);
-  const endT = now + S.months * 30.5 * DAY, endHave = S.free + S.paid + income(endT) - picked.reduce((s, r) => s + r.need, 0);
-  const miss = S.own ? rows.filter(r => r.pu.some(c => !S.own.has(c.id))).length : null;
-  SR = { ov: ['存石規劃', S.months + ' 個月'], label: S.months + ' 個月後預估', big: n(Math.max(0, Math.round(endHave))), unit: '顆', kv: [['現在可抽', n(Math.floor((S.free + S.paid) / 300) + S.ticket) + ' 抽'], ['想抽', picked.length + ' 池 · ' + totalPulls + ' 抽'], ['不夠的池', bad.length + ' 池']] };
-  $('#sumN').textContent = S.months + ' 個月 · ' + rows.length + ' 池' + (evs.length ? ' · ' + evs.filter(e => e <= endT).length + ' 期活動入帳' : '');
-  $('#tiles').innerHTML = [['現在可抽', n(Math.floor((S.free + S.paid) / 300) + S.ticket) + ' 抽', '水晶 ' + n(S.free + S.paid) + '＋券 ' + S.ticket], [S.months + ' 個月後預估', n(Math.max(0, Math.round(endHave))) + ' 顆', '扣掉想抽的 ' + n(totalNeed) + ' 顆'], ['想抽', picked.length + ' 池', totalPulls + ' 抽 · ' + n(totalNeed) + ' 顆'], ['不夠的池', bad.length + ' 池', bad.length ? '第一個：' + esc(bad[0].name) + '（' + fd(bad[0].s) + '）' : picked.length ? '照這個計畫都夠' : '還沒勾想抽的池，在下方時間軸點「想抽」'], ...(miss != null ? [['有缺 PU 卡的池', miss + ' 池', '持卡 ' + S.own.size + ' 張']] : [])]
+  const rows = ROWS = plan(), picked = rows.filter(r => r.pulls || r.pink), bad = picked.filter(r => !r.ok), totalPulls = picked.reduce((s, r) => s + r.pulls, 0), totalNeed = picked.reduce((s, r) => s + r.need, 0);
+  const endT = horizon(), endF = S.free + incFree(endT) - picked.reduce((s, r) => s + r.needF, 0), endP = S.paid + incPaid(endT) - picked.reduce((s, r) => s + r.needP, 0), endHave = endF + endP;
+  const endL = endT > now + S.months * 30.5 * DAY + DAY ? '到 ' + fd(endT) + ' 預估' : S.months + ' 個月後預估', pinkUsed = picked.reduce((s, r) => s + r.pink, 0);
+  const miss = S.own ? rows.filter(r => r.pu.some(c => !S.own.has(c.id))).length : null, z = v => n(Math.max(0, Math.round(v)));
+  incSum();
+  SR = { ov: ['存石規劃', S.months + ' 個月'], label: endL, big: z(endHave), unit: '顆', kv: [['現在可抽', n(Math.floor((S.free + S.paid) / 300) + S.ticket) + ' 抽'], ['想抽', picked.length + ' 池 · ' + totalPulls + ' 抽'], ['不夠的池', bad.length + ' 池']] };
+  const lastPred = rows.filter(r => r.src === 'pred').pop();
+  $('#sumN').textContent = rows.length + ' 池' + (lastPred ? ' · 排到日服已公布的最新一池（台服預估 ' + fd(lastPred.s) + '）' : '') + (evs.length ? ' · ' + evs.filter(e => e <= endT).length + ' 期活動入帳' : '');
+  $('#tiles').innerHTML = [['現在可抽', n(Math.floor((S.free + S.paid) / 300) + S.ticket) + ' 抽', '免費 ' + n(S.free) + '＋付費 ' + n(S.paid) + '＋券 ' + S.ticket], [endL, z(endHave) + ' 顆', '免費 ' + z(endF) + ' · 付費 ' + z(endP) + '；扣掉想抽的 ' + n(totalNeed) + ' 顆'], ['想抽', picked.length + ' 池', totalPulls + ' 抽 · ' + n(totalNeed) + ' 顆'], ['不夠的池', bad.length + ' 池', bad.length ? '第一個：' + esc(bad[0].name) + '（' + fd(bad[0].s) + '）' : picked.length ? '照這個計畫都夠' : '還沒勾想抽的池，在下方時間軸點「想抽」'], ...(S.pink || pinkUsed ? [['粉券', pinkUsed + '／' + S.pink + ' 張', pinkUsed > S.pink ? '分配的比持有的多 ' + (pinkUsed - S.pink) + ' 張' : '已分配的抵 ' + pinkUsed * 10 + ' 抽天井']] : []), ...(miss != null ? [['有缺 PU 卡的池', miss + ' 池', '持卡 ' + S.own.size + ' 張']] : [])]
     .map(x => '<div class="tile"><span>' + x[0] + '</span><b>' + x[1] + '</b><small>' + x[2] + '</small></div>').join('');
   drawChart(rows, endT);
-  const filt = S.filt, show = rows.filter(r => filt === 'all' ? true : filt === 'picked' ? r.pulls > 0 : filt === 'miss' ? (S.own && r.pu.some(c => !S.own.has(c.id))) : ['pickup', 'rerun', 'select', 'fes', 'wl', 'newyear', 'anniv', 'birthday'].includes(r.type));
+  const filt = S.filt, show = rows.filter(r => filt === 'all' ? true : filt === 'picked' ? (r.pulls > 0 || r.pink > 0) : filt === 'miss' ? (S.own && r.pu.some(c => !S.own.has(c.id))) : ['pickup', 'rerun', 'select', 'fes', 'wl', 'newyear', 'anniv', 'birthday'].includes(r.type));
   $('#listN').textContent = show.length + '／' + rows.length + ' 池';
   const near = show.filter(r => r.s <= now + 92 * DAY).length, lim = filt === 'picked' ? show.length : Math.max(S.lim || 0, near, Math.min(20, show.length)), rest = show.length - lim;
   $('#list').innerHTML = show.slice(0, lim).map(r => {
-    const puH = r.pu.length ? '<div class="pu">' + r.pu.map(c => { const own = S.own && S.own.has(c.id); const cd = CARD[c.id]; return '<span class="c ' + (own ? 'own' : S.own ? 'miss' : '') + '" title="' + esc((cd && cd[7]) || '') + '"><img src="' + ASSET + '/thumbnail/chara/' + c.abn + '_normal.webp" alt="" loading="lazy"><span><b>' + esc((CH[c.ch] || {}).name || '#' + c.ch) + '</b><br><span class="dim" style="font-size:10.5px">' + (c.rar === 9 ? '生日' : '★' + c.rar) + (ATTR[c.attr] ? ' · ' + ATTR[c.attr] : '') + (SK[c.sk] ? ' · ' + SK[c.sk] : '') + '</span></span></span>'; }).join('') + '</div>' : (r.meta ? '<div class="note">' + (r.meta[2] === 'event' ? '活動卡池（日服未公布，角色與屬性為推估）' : '') + '</div>' : '');
-    const missN = S.own ? r.pu.filter(c => !S.own.has(c.id)).length : null;
-    const ceil = r.type === 'birthday' ? 100 : 300, k = Math.max(1, r.pu.length);
-    const proj = '<div class="proj">到這天預估有 <b>' + n(Math.max(0, Math.round(r.have))) + '</b> 顆＝可抽 <b>' + n(r.afford) + '</b> 抽' + (r.pulls ? '<br>計畫 ' + r.pulls + ' 抽要 ' + n(r.need) + ' 顆：<b class="' + (r.ok ? 'ok' : 'bad') + '">' + (r.ok ? '夠，抽完剩 ' + n(Math.max(0, Math.round(r.after))) : '差 ' + n(Math.round(-r.after))) + '</b>' + (r.pu.length ? '<br>至少中 1 張指定 PU：' + (pOne(r.pulls) * 100).toFixed(1) + '%' + (k > 1 ? ' · 任一 PU ' + (pOne(r.pulls, k) * 100).toFixed(1) + '%' : '') : '') + (r.pulls >= ceil ? '<br><b class="ok">已到天井，可換 PU 卡</b>' : '') : '') + '</div>';
-    const qsel = '<select class="qsel" data-g="' + r.id + '" aria-label="快速設定抽數"><option value="">快速設定…</option>' + [10, 50, 100, ceil].map(v => '<option value="' + v + '">' + (v === ceil ? '天井 ' + v : v + ' 抽') + '</option>').join('') + '<option value="0">不抽</option></select>';
-    const quick = [10, 50, 100, ceil].map(v => '<button class="btn sm" data-g="' + r.id + '" data-v="' + v + '">' + (v === ceil ? '天井 ' + v : v) + '</button>').join('');
-    return '<div class="g' + (r.pulls ? '' : '') + '" id="g' + r.id + '"><div class="dt"><b>' + fd(r.s) + '</b>' + Math.ceil((r.s - now) / DAY) + ' 天後<br>' + fr(r.s, r.e) + '</div>' +
-      '<div><div class="nm">' + esc(r.name) + '</div><div class="row" style="margin-top:4px;gap:6px"><span class="chip">' + (TYPE[r.type] || r.type) + '</span>' + (LIMITED.has(r.type) ? '<span class="chip" style="background:var(--acc-soft);color:var(--acc-2)">限定</span>' : '') + '<span class="chip src-' + r.src + '">' + (r.src === 'tw' ? '官方已排' : r.src === 'pred' ? '模型預測' : '日服未公布 · 推估') + '</span>' + (missN != null && r.pu.length ? '<span class="chip" style="' + (missN ? 'color:var(--acc-2)' : 'color:var(--ok)') + '">' + (missN ? '缺 ' + missN + ' 張' : '全部都有') + '</span>' : '') + '</div>' + puH + '</div>' +
-      '<div class="pl"><div class="row"><label class="f" style="flex-direction:row;align-items:center;gap:6px">想抽<input type="number" min="0" max="1000" value="' + r.pulls + '" data-g="' + r.id + '" class="pulls" aria-label="計畫抽數"> 抽</label>' + qsel + '</div><div class="row qbtn">' + quick + '<button class="btn sm" data-g="' + r.id + '" data-v="0">不抽</button></div>' + proj + '</div></div>';
-  }).join('') + (rest > 0 ? '<div class="row" style="justify-content:center;padding:10px 0"><button class="btn" id="moreG">再顯示 ' + Math.min(30, rest) + ' 池（還有 ' + rest + ' 池）</button></div>' : '') || '<div class="empty">這個篩選沒有卡池。</div>';
+    const c = r.cost;
+    const puH = r.pu.length ? '<div class="pu">' + r.pu.map(c => { const own = S.own && S.own.has(c.id); const cd = CARD[c.id]; return '<span class="c ' + (own ? 'own' : S.own ? 'miss' : '') + '" title="' + esc((cd && cd[7]) || '') + '"><img src="' + ASSET + '/thumbnail/chara/' + c.abn + '_normal.webp" alt="" loading="lazy" referrerpolicy="no-referrer"><span><b>' + esc((CH[c.ch] || {}).name || '#' + c.ch) + '</b><br><span class="dim" style="font-size:10.5px">' + (c.rar === 9 ? '生日' : '★' + c.rar) + (ATTR[c.attr] ? ' · ' + ATTR[c.attr] : '') + (SK[c.sk] ? ' · ' + SK[c.sk] : '') + '</span></span></span>'; }).join('') + '</div>' : (r.meta ? '<div class="note">' + (r.meta[2] === 'event' ? '活動卡池（日服未公布，角色與屬性為推估）' : '') + '</div>' : '');
+    const missN = S.own ? r.pu.filter(c => !S.own.has(c.id)).length : null, k = Math.max(1, r.pu.length);
+    let proj;
+    if (c.k === 'f' || c.k === 't') proj = '<div class="proj">' + (c.k === 'f' ? '免費招募：不花水晶' : '要用這池的專用券，不花水晶') + (c.est ? '（日服還沒公布，照同類卡池推估）' : '') + '</div>';
+    else {
+      let h = c.k === 'p' ? '有償池只能用付費水晶（一抽 ' + n(c.per) + ' 顆' + (c.max ? '、最多 ' + c.max + ' 抽' : '') + (c.est ? '，推估' : '') + '）：到這天預估有付費水晶 <b>' + z(r.pH) + '</b> 顆＝可抽 <b>' + n(r.afford) + '</b> 抽'
+        : '到這天預估有 <b>' + z(r.have) + '</b> 顆（免費 ' + z(r.fH) + '＋付費 ' + z(r.pH) + '）＝可抽 <b>' + n(r.afford) + '</b> 抽';
+      if (r.pulls) {
+        h += '<br>計畫 ' + r.pulls + ' 抽' + (r.tUsed ? '（用招募券 ' + r.tUsed + ' 張）' : '') + '要 ' + n(r.need) + ' 顆' + (r.need ? '（' + (r.needF ? '免費 ' + n(r.needF) + (r.needP ? '＋' : '') : '') + (r.needP ? '付費 ' + n(r.needP) : '') + '）' : '') + '：';
+        h += r.over ? '<b class="bad">這池最多 ' + c.max + ' 抽</b>' : r.short > 0 ? '<b class="bad">差 ' + n(Math.round(r.short)) + (c.k === 'p' ? ' 顆付費水晶' : ' 顆') + '</b>' : '<b class="ok">夠，抽完剩 ' + (c.k === 'p' ? '付費 ' + z(r.pH - r.needP) : z(r.after)) + '</b>';
+        if (r.pu.length && c.k === 'j') h += '<br>至少中 1 張指定 PU：' + (pOne(r.pulls) * 100).toFixed(1) + '%' + (k > 1 ? ' · 任一 PU ' + (pOne(r.pulls, k) * 100).toFixed(1) + '%' : '');
+      }
+      if (r.ceilN && (r.pulls || r.pink)) {
+        if (r.pink) h += '<br>粉券 ' + r.pink + ' 張抵 ' + r.pink * 10 + ' 抽' + (r.pinkOk ? '' : ' <b class="bad">粉券不夠（輪到這池時只剩 ' + Math.max(0, r.pinkAvail) + ' 張）</b>') + '：天井只要再抽 <b>' + r.needPulls + '</b> 抽';
+        h += '<br>天井進度 ' + Math.min(r.exch, r.ceilN) + '／' + r.ceilN + (r.reach ? ' <b class="ok">已到天井，可換 PU 卡</b>' : '（還差 ' + (r.ceilN - r.exch) + ' 抽）');
+      }
+      proj = '<div class="proj">' + h + '</div>';
+    }
+    const qv = quickVals(r), lbl = v => v === 'c' ? '天井 ' + r.ceilN : v + (c.k === 'p' && v === c.max ? ' 抽（上限）' : ' 抽');
+    const qsel = '<select class="qsel" data-g="' + r.key + '" aria-label="快速設定抽數"><option value="">快速設定…</option>' + qv.map(v => '<option value="' + v + '">' + lbl(v) + '</option>').join('') + '<option value="0">不抽</option></select>';
+    const quick = qv.map(v => '<button class="btn sm" data-g="' + r.key + '" data-v="' + v + '">' + (v === 'c' ? '天井 ' + r.ceilN : v) + '</button>').join('');
+    const pinkI = r.ceilN && (S.pink || r.pink) ? '<label class="f" style="flex-direction:row;align-items:center;gap:6px">粉券<input type="number" min="0" max="' + Math.ceil(r.ceilN / 10) + '" value="' + r.pink + '" data-g="' + r.key + '" class="pinkI" aria-label="這池用幾張粉券"> 張</label>' : '';
+    const ctl = c.k === 'f' || c.k === 't' ? '' : '<div class="row"><label class="f" style="flex-direction:row;align-items:center;gap:6px">想抽<input type="number" min="0" max="' + (c.max || 1000) + '" value="' + r.pulls + '" data-g="' + r.key + '" class="pulls" aria-label="計畫抽數"> 抽</label>' + qsel + '</div>' + (pinkI ? '<div class="row">' + pinkI + '</div>' : '') + '<div class="row qbtn">' + quick + '<button class="btn sm" data-g="' + r.key + '" data-v="0">不抽</button></div>';
+    const srcC = r.src === 'tw' ? '<span class="chip src-tw">官方已排</span>' : r.src === 'pred' ? '<span class="chip src-jp" title="日服已經開過這一池，台服日期照日服加一年推估">日服先行</span>' : '<span class="chip src-pred" title="日服也還沒公布，照日服自己的排程規律推估">日服未公布 · 推估</span>';
+    const kindC = c.k === 'j' ? '' : '<span class="chip kind-' + (c.k === 'p' ? 'p' : 'f') + '">' + KIND[c.k] + (c.k === 'p' ? ' · 只能用付費水晶' : '') + (c.est ? '（推估）' : '') + '</span>';
+    return '<div class="g" id="g' + r.key + '"><div class="dt"><b>' + fd(r.s) + '</b>' + (r.src === 'tw' ? '' : '台服預估 · ') + Math.ceil((r.s - now) / DAY) + ' 天後<br>' + fr(r.s, r.e) + (r.src === 'pred' && r.jpS ? '<br><span class="jpf" title="日服開始日">日服 ' + new Date(r.jpS).getFullYear() + '/' + md(r.jpS) + '</span>' : '') + '</div>' +
+      '<div><div class="nm">' + esc(r.name) + '</div><div class="row" style="margin-top:4px;gap:6px"><span class="chip">' + esc(TYPE[r.type] || r.type) + '</span>' + (LIMITED.has(r.type) ? '<span class="chip" style="background:var(--acc-soft);color:var(--acc-2)">限定</span>' : '') + kindC + srcC + (missN != null && r.pu.length ? '<span class="chip" style="' + (missN ? 'color:var(--acc-2)' : 'color:var(--ok)') + '">' + (missN ? '缺 ' + missN + ' 張' : '全部都有') + '</span>' : '') + '</div>' + puH + '</div>' +
+      '<div class="pl">' + ctl + proj + '</div></div>';
+  }).join('') + (rest > 0 ? '<div class="row" style="justify-content:center;padding:10px 0"><button class="btn" id="moreG">再顯示 ' + Math.min(30, rest) + ' 池（還有 ' + rest + ' 池）</button>' + (rest > 30 ? '<button class="btn" id="allG">全部顯示</button>' : '') + '</div>' : '') || '<div class="empty">這個篩選沒有卡池。</div>';
   if ($('#moreG')) $('#moreG').onclick = () => { S.lim = lim + 30; render(); };
+  if ($('#allG')) $('#allG').onclick = () => { S.lim = 1e6; render(); };
   $$('#list .pulls').forEach(i => i.onchange = () => { const v = Math.min(3000, Math.max(0, Math.round(+i.value || 0)));   // 跟載入時的檢查同一個範圍（整數、最多 3000）
     if (v) S.picks[i.dataset.g] = v; else delete S.picks[i.dataset.g]; save(); render(); });
-  $$('#list .qsel').forEach(q => q.onchange = () => { if (q.value === '') return; const v = +q.value; if (v) S.picks[q.dataset.g] = v; else delete S.picks[q.dataset.g]; save(); render(); });
-  $$('#list .btn[data-v]').forEach(b => b.onclick = () => { const v = +b.dataset.v; if (v) S.picks[b.dataset.g] = v; else delete S.picks[b.dataset.g]; save(); render(); });
+  $$('#list .pinkI').forEach(i => i.onchange = () => { const v = Math.min(100, Math.max(0, Math.round(+i.value || 0))); if (v) S.pinkUse[i.dataset.g] = v; else delete S.pinkUse[i.dataset.g]; save(); render(); });
+  $$('#list .qsel').forEach(q => q.onchange = () => { if (q.value !== '') setPick(q.dataset.g, q.value); });
+  $$('#list .btn[data-v]').forEach(b => b.onclick = () => setPick(b.dataset.g, b.dataset.v));
+  if (window.__planPost) window.__planPost();
 }
 function drawChart(rows, endT) {
   const W = Math.max(300, Math.round(($('#chart').clientWidth || 800))), H = 170, pad = { l: 46, r: 10, t: 12, b: 22 };
-  $('#chart').setAttribute('viewBox', '0 0 ' + W + ' ' + H); const pts = []; let spent = 0; const picks = rows.filter(r => r.pulls).sort((a, b) => a.s - b.s);
-  const steps = 120; for (let i = 0; i <= steps; i++) { const t = now + (endT - now) * i / steps; while (picks.length && picks[0].s <= t) { spent += picks.shift().need; } pts.push([t, S.free + S.paid + income(t) - spent]); }
-  rows.filter(r => r.pulls).forEach(r => { const before = S.free + S.paid + income(r.s) - rows.filter(x => x.pulls && x.s < r.s).reduce((s, x) => s + x.need, 0); pts.push([r.s - 1, before], [r.s, before - r.need]); });
-  pts.sort((a, b) => a[0] - b[0]);
-  const ys = pts.map(p => p[1]), maxY = Math.max(300, ...ys), minY = Math.min(0, ...ys); const x = t => pad.l + (t - now) / (endT - now) * (W - pad.l - pad.r), y = v => pad.t + (maxY - v) / (maxY - minY || 1) * (H - pad.t - pad.b);
-  let d = ''; pts.forEach((p, i) => d += (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1) + ' ');
-  const span = (maxY - minY) || 1, raw = span / 4, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 5, 10].map(m => m * mag).find(v => v >= raw) || mag;
+  $('#chart').setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  /* 兩條線：免費＋付費的總數、其中付費的部分（有償池只能用它）。想抽的池在開始那一刻扣掉 */
+  const P = rows.filter(r => r.pulls || r.pink), ts = [];
+  const at = t => { let f = S.free + incFree(t), p = S.paid + incPaid(t); P.forEach(r => { if (r.s <= t) { f -= r.needF; p -= r.needP; } }); return [t, f + p, p]; };
+  const steps = 120; for (let i = 0; i <= steps; i++) ts.push(now + (endT - now) * i / steps);
+  P.forEach(r => ts.push(r.s - 1, r.s)); ts.sort((a, b) => a - b);
+  const pts = ts.map(at), ys = pts.map(p => p[1]).concat(pts.map(p => p[2]));
+  const maxY = Math.max(300, ...ys), minY = Math.min(0, ...ys); const x = t => pad.l + (t - now) / (endT - now) * (W - pad.l - pad.r), y = v => pad.t + (maxY - v) / (maxY - minY || 1) * (H - pad.t - pad.b);
+  let d = '', d2 = ''; pts.forEach((p, i) => { d += (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1) + ' '; d2 += (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[2]).toFixed(1) + ' '; });
+  const span = (maxY - minY) || 1, raw = span / 4, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 5, 10].map(m => m * mag).filter(v => v >= raw)[0] || mag;
   const grid = []; for (let v = Math.ceil(minY / step) * step; v <= maxY; v += step) grid.push(v);
-  const mStep = W < 500 ? Math.ceil(S.months / 4) : 1, months = []; for (let t = now; t <= endT; t += 30.5 * DAY * mStep) months.push(t);   // 窄螢幕月份標籤隔開放，不會疊在一起
-  const last = pts[pts.length - 1] || [endT, 0];
-  $('#chart').setAttribute('aria-label', '水晶走勢：現在 ' + n(Math.round(S.free + S.paid)) + ' 顆，' + S.months + ' 個月後約 ' + n(Math.round(last[1])) + ' 顆；最低 ' + n(Math.round(Math.min(...ys))) + ' 顆');
-  $('#chart').innerHTML = grid.map(v => '<line x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="currentColor" stroke-opacity=".12"/><text x="' + (pad.l - 4) + '" y="' + (y(v) + 4) + '" font-size="10" text-anchor="end" fill="currentColor" fill-opacity=".6">' + (v >= 1000 ? Math.round(v / 1000) + 'k' : v) + '</text>').join('') +
+  const mons = (endT - now) / (30.5 * DAY), mStep = W < 500 ? Math.ceil(mons / 4) : Math.ceil(mons / 12), months = []; for (let t = now; t <= endT; t += 30.5 * DAY * Math.max(1, mStep)) months.push(t);   // 窄螢幕月份標籤隔開放，不會疊在一起
+  const last = pts[pts.length - 1] || [endT, 0, 0];
+  $('#chart').setAttribute('aria-label', '水晶走勢：現在 ' + n(Math.round(S.free + S.paid)) + ' 顆（付費 ' + n(Math.round(S.paid)) + '），到 ' + fd(endT) + ' 約 ' + n(Math.round(last[1])) + ' 顆（付費 ' + n(Math.round(last[2])) + '）；最低 ' + n(Math.round(Math.min(...ys))) + ' 顆');
+  $('#chart').innerHTML = grid.map(v => '<line x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="currentColor" stroke-opacity=".12"/><text x="' + (pad.l - 4) + '" y="' + (y(v) + 4) + '" font-size="10" text-anchor="end" fill="currentColor" fill-opacity=".6">' + (Math.abs(v) >= 1000 ? Math.round(v / 1000) + 'k' : v) + '</text>').join('') +
     months.map(t => '<text x="' + x(t) + '" y="' + (H - 6) + '" font-size="10" text-anchor="middle" fill="currentColor" fill-opacity=".6">' + md(t) + '</text>').join('') +
     '<line x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="currentColor" stroke-opacity=".4"/>' +
+    '<path d="' + d2 + '" fill="none" stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>' +
     '<path d="' + d + '" fill="none" stroke="var(--acc)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>' +
-    rows.filter(r => r.pulls).map(r => '<circle cx="' + x(r.s) + '" cy="' + y(r.after) + '" r="4" fill="' + (r.ok ? 'var(--acc)' : 'var(--bad)') + '"><title>' + esc(r.name) + ' ' + r.pulls + ' 抽</title></circle>').join('');
+    P.map(r => '<circle cx="' + x(r.s) + '" cy="' + y(r.after) + '" r="4" fill="' + (r.ok ? 'var(--acc)' : 'var(--bad)') + '"><title>' + esc(r.name) + ' ' + r.pulls + ' 抽</title></circle>').join('');
 }
 render();
-let rzT; addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(render, 200); });
+/* 只有寬度變了才重畫（走勢圖照寬度畫）：內嵌時外層每次調 iframe 高度都會觸發 resize，以前每次都整個重畫，按鈕在點下去之前就被換掉 */
+let rzT, rzW = innerWidth; addEventListener('resize', () => { if (innerWidth === rzW) return; rzW = innerWidth; clearTimeout(rzT); rzT = setTimeout(render, 200); });
 window.__plan = { S, plan, render };
 if (S.pid && q.get('own') === '1') $('#loadOwn').click();
 
 /* 內嵌在 app 裡：回報內容高度給外層、站內連結改在外層開 */
-if (document.documentElement.classList.contains('embed') && window.parent !== window) { const post = () => parent.postMessage({ sekaiCalcHeight: Math.ceil(document.body.getBoundingClientRect().height) }, '*'); new ResizeObserver(post).observe(document.body); setInterval(post, 1500); post(); document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href') || ''; if (/app\.html|^\.\/(mystudio|profile|plan)\.html/.test(h)) { e.preventDefault(); const m = /page=([a-z0-9_]+)/.exec(h); const pg = m ? m[1] : (/\/(mystudio|profile|plan)\.html/.exec(h) || [])[1]; try { parent.postMessage({ sekaiGoto: pg || 'home' }, '*'); } catch (err) { window.top.location.href = h; } } }); }
+/* 高度：以前只靠 ResizeObserver，舊 iPad（Safari 13.0 以前）沒有它，整行丟錯、高度一次都沒回報，iframe 停在一開始的 86vh，後面的卡池捲不到。
+   現在 ResizeObserver 有才用，另外每次重畫、展開收合、點擊後與每 1.5 秒都再回報一次 */
+if (document.documentElement.classList.contains('embed') && window.parent !== window) { const post = () => { try { parent.postMessage({ sekaiCalcHeight: Math.ceil(document.body.getBoundingClientRect().height) }, '*'); } catch (e) {} }; window.__planPost = post; if (window.ResizeObserver) new ResizeObserver(post).observe(document.body); document.addEventListener('toggle', post, true); document.addEventListener('click', () => setTimeout(post, 60)); setInterval(post, 1500); post(); document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href') || ''; if (/app\.html|^\.\/(mystudio|profile|plan)\.html/.test(h)) { e.preventDefault(); const m = /page=([a-z0-9_]+)/.exec(h); const pg = m ? m[1] : (/\/(mystudio|profile|plan)\.html/.exec(h) || [])[1]; try { parent.postMessage({ sekaiGoto: pg || 'home' }, '*'); } catch (err) { window.top.location.href = h; } } }); }
 </script>
 </body>
 </html>
