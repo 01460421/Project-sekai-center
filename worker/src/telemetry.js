@@ -24,7 +24,7 @@ const MAX_EVENTS = 20;          // 一次最多幾筆
 const MAX_BODY = 8 * 1024;      // 一次最多幾 bytes
 const RATE_N = 30, RATE_MS = 60_000;   // 每個 IP 每分鐘最多幾次 POST
 const PAGE_RE = /^[a-z][a-z0-9_]{0,23}$/;
-const KINDS = new Set(['pv', 'err', 'dat', 'wv']);
+const KINDS = new Set(['pv', 'err', 'dat', 'wv', 'ck']);   // ck：宣傳卡等按鈕的點擊（m＝按鈕代號）
 /* Web Vitals：指標 → 合理範圍（超出的多半是分頁在背景、量錯，不收） */
 export const VITALS = { LCP: 60000, INP: 60000, CLS: 10 };
 const VITAL_DAYS = 28, VITAL_CAP = 20000, VRATE_N = 20;
@@ -246,6 +246,10 @@ export async function teleReport(db, days, ver) {
   const usage = (await all(`SELECT page, COUNT(*) AS n, COUNT(DISTINCT day || vh) AS u, MAX(t) AS last FROM tele_raw
       WHERE k='pv' AND t >= ? AND page <> '' GROUP BY page`, since))
     .map(r => ({ v: r.page, n: n(r.n), u: n(r.u), last: n(r.last) }));
+  /* 點擊（k='ck'）：按鈕代號 → 次數、人次（每日不重複） */
+  const clicks = (await all(`SELECT msg, COUNT(*) AS n, COUNT(DISTINCT day || vh) AS u FROM tele_raw
+      WHERE k='ck' AND t >= ? GROUP BY msg ORDER BY n DESC LIMIT 30`, since))
+    .map(r => ({ v: r.msg, n: n(r.n), u: n(r.u) }));
   const today = dayKey();
   const tot = daily.reduce((a, r) => ({ views: a.views + r.views, errs: a.errs + r.errs, dats: a.dats + r.dats }), { views: 0, errs: 0, dats: 0 });
   const uniq = n(((await all('SELECT COUNT(DISTINCT day || vh) AS u FROM tele_raw WHERE k=\'pv\' AND t >= ?', since))[0] || {}).u);
@@ -253,7 +257,7 @@ export async function teleReport(db, days, ver) {
   return {
     days: d, today: td, totals: { ...tot, uniq },   // uniq 是「每日不重複訪客」的加總（跨日無法辨識同一人）
     daily, pages: await dim('page', 60), devices: await dim('dev', 3), refs: await dim('ref', 25), langs: await dim('lang', 4), srv: await dim('srv', 2),
-    errors, usage, since, ver: vf, vers, vitals: await vitalsReport(db, d),
+    errors, usage, clicks, since, ver: vf, vers, vitals: await vitalsReport(db, d),
   };
 }
 
