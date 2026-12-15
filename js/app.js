@@ -5243,7 +5243,7 @@ class Component extends DCLogic {
   }
   /* 後台「流量與錯誤」分頁（含錯誤週報）的整理在 js/admtele.js，切到這個分頁才載（做法同 recap.js） */
   loadAdmTele() {
-    return this._atMod || (this._atMod = import('./js/admtele.js?v=82851c528e').then(m => { Object.assign(this, m.admTeleMembers()); })
+    return this._atMod || (this._atMod = import('./js/admtele.js?v=ee68907487').then(m => { Object.assign(this, m.admTeleMembers()); })
       .catch(e => { this._atMod = null; this.teleErr('module admtele.js：' + ((e && e.message) || ''), 'dat'); }));
   }
 
@@ -11914,7 +11914,8 @@ class Component extends DCLogic {
       onNoticeGo: () => { this.markLogSeen(); this.go('updates'); },
       onNoticeDismiss: e => { e.stopPropagation(); this.markLogSeen(); },
       onHomeCfg: () => this.setState(st => ({ homeCfg: !st.homeCfg })),
-      onParkHide: () => { try { localStorage.setItem('sekai-park-hide', '1'); } catch (e) {} this.setState({ parkShow: false }); },
+      onParkHide: () => { this.teleTrack('ck', { m: 'park-close' }); try { localStorage.setItem('sekai-park-hide', '1'); } catch (e) {} this.setState({ parkShow: false }); },
+      onParkJoin: () => { this.teleTrack('ck', { m: 'park-discord' }); this._teleFlush(); },   // 不擋連結：照樣開新分頁，送出點擊紀錄
       onHomeMore: () => this.setState(st => ({ homeMore: !st.homeMore })),
       onCmpToggle: () => this.setCompact(!this.compactOn()),
       onHkStart: () => this.hkStart(), onHkImport: () => this.hkImport(), onHkUndo: () => this.hkUndoCards(), onHkPublic: () => this.hkImport('public'),
