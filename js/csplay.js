@@ -681,6 +681,7 @@ export function createGame(E) {
       const x = S().comboPos === 'center' || (G.game && !G.comboSide) || room + tw / 2 > W - (G.sa ? G.sa.r : 0) - 8 * dpr ? G.cx : room, y = (G.game ? G.comboY : G.topY + (G.judgeY - G.topY) * .42) + dy;
       const img = E.comboSet && E.comboSet(stK === 'ap' ? 'ap' : 'n');   // 站上放了官方 combo 圖：AP 中一套、其他一套
       if (img) { E.drawComboSet(c, img, n, x, y, cpx, alpha, scale); return { x, y }; }
+      if (E.drawComboText) { E.drawComboText(c, n, x, y, cpx, stK, alpha, scale); return { x, y }; }   // 自繪 combo 跟自動演奏同一套（照遊戲畫面）
       c.globalAlpha = alpha;
       c.drawImage(lab.cv, x - lab.w / 2, y - cpx * (G.game ? .61 : .78) - lab.h / 2, lab.w, lab.h);
       let px = x - tw / 2; ds.forEach(d => { const cx0 = px + d.adv * .48; px += d.adv * .96; c.drawImage(d.cv, cx0 - d.w * scale / 2, y - d.h * scale / 2, d.w * scale, d.h * scale); });
