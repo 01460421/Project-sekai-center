@@ -79,7 +79,7 @@ function clean(raw) {
 /* 快速組合：一次換一整組外觀。只動 LOOK 列的外觀項（先回預設再套組合），速度、判定、按鍵、隊伍、校正這些玩法設定不碰 */
 const LOOK = 'gameLayout skin laneW persp judgeY topY theme noteH sTap sCrit sFlick sSlide sTrace sTick sArrow outline outW bodyA guideA simLine simW bg bgAng bgBlur bgDim laneStyle laneA laneEvery stageA stageEdge judgeW judgeGlow fx fxAmt fxColor laneFlash holdFx combo score showBeat showBarNo'.split(' ');
 const PRESETS = {
-  def: ['預設', {}],
+  def: ['照遊戲（預設）', {}],
   fam: ['玩家熟悉配色', { skin: 'site', theme: 'capsule', persp: 72, judgeY: 85, bodyA: 50, laneStyle: 'solid', col: { tap: '#36d6ff', crit: '#ffd02a', flick: '#ff4f8b', slide: '#2fe08a', body: '#3fe39a', bodyCrit: '#ffd84a', trace: '#c9f6ff', tick: '#effff6', judge: '#a9f3ff', lane: '#b6c4ff' } }],   // 只借用玩家看慣的「一般藍、關鍵金、Flick 粉紅、長押綠」配色與判定線位置，形狀質感都是本站自繪
   neon: ['霓虹夜', { skin: 'site', theme: 'neon', bg: 'grad', laneStyle: 'glow', laneA: 45, stageA: 55, col: { bg1: '#05010f', bg2: '#2b0b4a', tap: '#38e8ff', crit: '#ffe14d', flick: '#ff3fb4', slide: '#4dffb8', body: '#4dffb8', lane: '#c77dff', judge: '#ff7af5', fx: '#ff9cf5' }, fxColor: 'custom' }],
   clear: ['清爽', { skin: 'site', theme: 'flat', bg: 'theme', laneStyle: 'dashed', laneA: 25, stageA: 40, outline: false, bodyA: 40, judgeGlow: false, col: { stage: '#101830', tap: '#3db8ff', slide: '#2fcf8a', body: '#2fcf8a' } }],
@@ -827,7 +827,7 @@ export function mountChartSim(root, ctx) {
   /* ---------- 遊戲素材（音符來源＝遊戲）：執行時從解包站（sekai.best，掛了換鏡像）讀官方圖，不放進本站；沒載到的部分照畫本站自繪 ----------
      notes.png 是 354×188 一格、直排 7 格：金、長押頭尾、一般、Flick、Trace、金 Trace、Flick Trace；音符本體在格子裡 x 57–297、高 80（Trace 40），中心 y 94。
      箭頭照音符寬度選 01–06 號（左右用 diagonal、往右鏡像）；中繼點與 Trace 上的菱形各一張；長押身體顏色取自 longnoteline.png。 */
-  const GSK = { base: '/live/note/custom01/textures/', img: {}, ok: false, req: false };
+  const GSK = { base: '/live/note/custom01/textures/', img: {}, combo: {}, ok: false, req: false };
   const GROW = { crit: 0, slide: 1, tap: 2, flick: 3, trace: 4, critTrace: 5, flickTrace: 6 };
   const GBODY = { n: '#70ffe2', c: '#fdfaba' };   // longnoteline.png 中段的顏色（一般、金），透明度 0.8
   function gameSkin() {
@@ -837,6 +837,23 @@ export function mountChartSim(root, ctx) {
     const load = (k, path) => { const list = ctx.cands ? ctx.cands(ctx.asset + path) : [ctx.asset + path]; const tryU = () => { const u = list.shift(); if (!u) return; const im = new Image(); im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer'; im.onload = () => { if (im.decode) im.decode().catch(() => {}); GSK.img[k] = im; if (k === 'notes') GSK.ok = true; if (k === 'bg') dirty.bg = true; }; im.onerror = tryU; im.src = u; }; tryU(); };
     for (const k in names) load(k, GSK.base + names[k] + '.png');
     load('bg', '/live/2dmode/background/default.png');
+    /* 官方 combo 數字圖不在公開素材站：站長放進本站 img/chartsim/ 才用（AP 中一套 combo_ap_0～9＋combo_ap_label、一般一套 combo_0～9＋combo_label），
+       沒放就照畫本站自繪。每套先試 0，載不到就不再要其他張，免得每次進頁多一串 404 */
+    for (const set of ['ap', 'n']) {
+      const pre = UI_DIR + (set === 'ap' ? 'combo_ap_' : 'combo_'), box = GSK.combo[set] = { d: [], lab: null };
+      const one = (f, put, then) => { const im = new Image(); im.onload = () => { put(im); if (then) then(); }; im.src = pre + f + '.png'; };
+      one(0, im => { box.d[0] = im; }, () => { for (let i = 1; i <= 9; i++) one(i, im => { box.d[i] = im; }); one('label', im => { box.lab = im; }); });
+    }
+  }
+  const UI_DIR = '/img/chartsim/';
+  /* 某一套 combo 圖（'ap'／'n'）：音符素材是遊戲、十個數字都載到才回傳 */
+  const comboSet = k => { const b = S.skin === 'game' && GSK.combo[k]; return b && b.d.length === 10 && b.d.every(Boolean) ? b : null; };
+  /* 畫 combo 圖：數字等高並排、中心在 (x, y)，「COMBO」字樣在數字上方；h＝數字高 */
+  function drawComboSet(c, b, n, x, y, h, alpha, scale) {
+    const ds = String(n).split('').map(d => b.d[+d]), hs = h * (scale || 1), ws = ds.map(d => d.naturalWidth * hs / d.naturalHeight), tw = ws.reduce((a, v) => a + v, 0);
+    c.save(); c.globalAlpha = alpha; let px = x - tw / 2; ds.forEach((d, i) => { c.drawImage(d, px, y - hs / 2, ws[i], hs); px += ws[i]; });
+    if (b.lab) { const lh = h * .28, lw = b.lab.naturalWidth * lh / b.lab.naturalHeight; c.drawImage(b.lab, x - lw / 2, y - h * .5 - lh * 1.1, lw, lh); }
+    c.restore();
   }
   const useGame = () => S.skin === 'game' && GSK.ok;
   /* 音符本體：左右兩端（含光暈）固定比例、中間拉長；s＝貼圖像素換成畫面像素的倍率（本體高 80 對到音符高度） */
@@ -1181,9 +1198,13 @@ export function mountChartSim(root, ctx) {
     if (S.combo && S.auto && combo > 0) {
       const k = Math.max(0, 1 - (pn - st.pulse) / 160), sz = Math.round(Math.min(W, H) * .085 * (1 + k * .12));
       if (G.game) {   // 遊戲配置：combo 在軌道右側、畫面約 41% 高，「COMBO」字在數字上方
-        const gs = Math.round(G.comboSz * (1 + k * .12)), wide = G.comboSide, x = wide ? G.comboX : G.cx, y = G.comboY + gs * .36;
-        c.textAlign = 'center'; c.font = '800 ' + gs + 'px ' + FONT; c.fillStyle = 'rgba(255,255,255,' + (wide ? .95 : .4) + ')'; c.fillText(String(combo), x, y);
-        c.font = '700 ' + Math.round(gs * .21) + 'px ' + FONT; c.fillStyle = rgba(S.col.judge, wide ? .95 : .45); c.fillText('COMBO', x, y - gs * .9);
+        const gs = Math.round(G.comboSz * (1 + k * .12)), wide = G.comboSide, x = wide ? G.comboX : G.cx, y = G.comboY + gs * .36, set = comboSet('ap');   // 自動演奏一路都是 Perfect：用 AP 中的樣式
+        if (set) drawComboSet(c, set, combo, x, G.comboY, G.comboSz, wide ? 1 : .45, 1 + k * .12);
+        else {
+          if (G.apK !== gs + '|' + y) { G.apK = gs + '|' + y; G.apG = c.createLinearGradient(0, y - gs * .75, 0, y); G.apG.addColorStop(0, '#fffbe0'); G.apG.addColorStop(.5, '#ffd84a'); G.apG.addColorStop(1, '#f09a1a'); }   // AP 中：金色漸層（同遊玩時的 combo）
+          c.textAlign = 'center'; c.font = '800 ' + gs + 'px ' + FONT; c.globalAlpha = wide ? .95 : .45; c.fillStyle = G.apG; c.fillText(String(combo), x, y);
+          c.font = '700 ' + Math.round(gs * .21) + 'px ' + FONT; c.fillStyle = '#ffd84a'; c.fillText('COMBO', x, y - gs * .9); c.globalAlpha = 1;
+        }
       } else {
       const cx = G.cx + G.lu * 6 * 1.0 + Math.min(W * .18, G.lu * 3.2), wide = cx + sz * 1.6 < W;
       const x = wide ? cx : G.cx, y = wide ? G.judgeY - (G.judgeY - G.topY) * .45 : G.topY + (G.judgeY - G.topY) * .32;
@@ -1391,10 +1412,10 @@ export function mountChartSim(root, ctx) {
     dirty.bg = true; renderInfo();
   }
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=3a00578902', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=401ce5259f', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
-    lanesAt, hitFx, rr: rrect, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
+    lanesAt, hitFx, rr: rrect, comboSet, drawComboSet, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
     timeAt: ts => st.playing ? clkAt(ts) : st.now, evTime, tx, txn,
     /* 打擊音：AudioBuffer 預先合成好、每種音量一個預建的 GainNode，按下只建一個 BufferSource 立刻播 */
     sound: (k, vol) => { const ac = st.ac || ensureAC(); if (!ac || S.hit === 'off') return; const s = sounds(); const b = s && sndOf(s, k); if (!b) return; const key = k + vol;
@@ -1514,6 +1535,11 @@ export function mountChartSim(root, ctx) {
     tabsEl.querySelectorAll('.cs-tab').forEach(b => { const on = b.dataset.k === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
     pane.innerHTML = ''; practiceEls = null; const add = (...x) => x.forEach(e => pane.appendChild(e));
     if (tab === 'live') {
+      /* 一鍵照遊戲：外觀項（LOOK）回預設＝遊戲配置、遊戲音符素材與預設背景，再把打擊音與判定換回遊戲的；速度、校正、按鍵、隊伍不動 */
+      const gameOn = () => LOOK.every(x => JSON.stringify(S[x]) === JSON.stringify(DEF[x])) && S.hit === 'game' && S.judgeLv === 'game' && Object.keys(COLORS).every(c => S.col[c] === COLORS[c]);
+      const gr = mk('div', 'cs-row cs-btns'), gl = mk('span', 'cs-l'); gl.textContent = gameOn() ? '外觀、打擊音與判定都照遊戲' : '外觀、打擊音或判定有改過';
+      gr.append(gl, btn('全部照遊戲', () => { const base = JSON.parse(JSON.stringify(S)); for (const x of LOOK) base[x] = JSON.parse(JSON.stringify(DEF[x])); S = clean(Object.assign(base, { hit: 'game', judgeLv: 'game', col: Object.assign({}, COLORS) })); saveSoon(); dirty.size = dirty.sprites = dirty.bg = true; buildPane(); updateCtl(); ctx.toast('已改回照遊戲'); }, gameOn() ? '' : 'p'));
+      add(gr);
       add(range('speed', '音符速度', 1, 12, .1, null, '', '1.0–12.0，每 0.1 一格；數字越大落得越快（10.0 約 0.74 秒）'),
         range('noteH', '音符大小', 40, 220, 5, 'size', '%'),
         head('時機調整'), range('offset', '時機調整（音訊）', -400, 800, 1, null, ' ms', '移動判定與聲音的對齊：聲音比畫面晚聽到時調大；0 是本站的基準值（單位用毫秒，遊戲的單位未公開，近似）'),
