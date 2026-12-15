@@ -21295,5 +21295,10 @@
 "B30 產生器新增「單曲評分計算」分頁：選譜面、輸入 PERFECT／GREAT／GOOD／BAD／MISS，就能算出準確率、修正值、這次遊玩的評分和段位（計算方式參考 SYSbuga）": "The B30 generator adds a \"Single-play rating\" tab: pick a chart and enter PERFECT / GREAT / GOOD / BAD / MISS to get accuracy, modifier, the play's rating and rank (method from SYSbuga)",
 "Haruki 專區：排位賽季一併顯示勝率、目前連勝和 Class": "Haruki section: rank match seasons also show win rate, current streak and Class",
 "分析中心「活躍分析」新增每小時場數熱力圖：可選玩家或前百合計、可切時區，追蹤中斷和不在前百的時段會另外標示": "Analysis center \"Activity\" adds an hourly play-count heatmap: pick a player or the top-100 total, switch time zones, and gaps in tracking or hours outside the top 100 are marked",
-"分析中心「玩家分析」新增活動 P 走勢疊圖：玩家和榜線畫在同一張圖，資料中斷的區段畫虛線，World Link 可以切換章節": "Analysis center \"Player\" adds an event-points overlay chart: the player and border lines on one chart, gaps drawn dashed, and World Link chapters switchable"
+"分析中心「玩家分析」新增活動 P 走勢疊圖：玩家和榜線畫在同一張圖，資料中斷的區段畫虛線，World Link 可以切換章節": "Analysis center \"Player\" adds an event-points overlay chart: the player and border lines on one chart, gaps drawn dashed, and World Link chapters switchable",
+"譜面模擬器：iPad 準時卻漏判、吃鍵修正": "Chart simulator: fixes for on-time iPad taps being missed and wrong-note eating",
+"iPad Safari 偶爾回報過期的觸碰時間，準時的一下會被當成早按 0.25 秒而漏判；現在會偵測並改用實際時間": "iPad Safari sometimes reports a stale touch time, so an on-time tap counted as 0.25 s early and was missed; this is now detected and the real time is used",
+"剛打完一顆的手指不再順手撥掉隔壁軌的 Flick": "A finger that just hit a note no longer swipes away the Flick in the next lane",
+"手指壓在兩顆音符交界時，改成判時間比較近的那顆": "When a finger lands on the boundary between two notes, the one closer in time is judged",
+"iPad Safari 偶爾回報過期的觸碰時間，準時的一下會被當成早按 0.25 秒而漏判；現在會偵測並改用實際時間。剛打完一顆的手指不再順手撥掉隔壁軌的 Flick。手指壓在兩顆音符交界時，改成判時間比較近的那顆。": "iPad Safari sometimes reports a stale touch time, so an on-time tap counted as 0.25 s early and was missed; this is now detected and the real time is used. A finger that just hit a note no longer swipes away the Flick in the next lane. When a finger lands on the boundary between two notes, the one closer in time is judged."
 }
