@@ -291,7 +291,7 @@ export function createGame(E) {
     for (const g of gone) { if (g.t1 < ta) continue; if (g.t1 >= ta && inRange(g.u, r, .5)) return g; for (const h of g.hist) if (h[0] >= ta && h[0] <= tb && inRange(h[1], r, .5)) return g; }
     return null;
   };
-  const anyIn = (r, extra) => { for (const p of ptrs.values()) if (!p.flicked && inRange(p.u, r, extra)) return p; return null; };   // 滑過 Flick 的手指不再被當成按住長押
+  const anyIn = (r, extra) => { for (const p of ptrs.values()) if (inRange(p.u, r, extra)) return p; return null; };   // 像遊戲：長押範圍內有手指就算按著（撥過 Flick 的手指也算，撥完不放直接接長押很常見）
 
   function judge(it, dt, force, by, cap) {
     if (it.done) return;
@@ -556,15 +556,15 @@ export function createGame(E) {
     if (!stats || !st.playing) return;
     const D = E.D, R = rate(), gap = S().holdGap / 1000 * R;
     for (const sl of D.slides) {
-      if (!sl.active || !sl._end || sl._end.done && sl.t1 < now) continue;
+      if (!sl.active || (sl._end ? sl._end.done && sl.t1 < now : now > sl.t1 + .05)) continue;   // 沒有判定終點的長押（頭尾都藏起來）也要能接手：中間的隱藏判定點照樣要判
       if (now < sl.t0 - .02 || now > sl.t1 + .05) continue;
       const r = E.lanesAt(sl, D.T.s2t(now)), h = sl._hd != null && ptrs.get(sl._hd);
       /* 按著的手指不見了，或離開長押現在的位置（左右 1.5 軌＋邊界寬容以外）：當成放開（中繼點只看手指在不在）；滑回來可以再接手。鍵盤的鍵不會動，不看位置 */
       if (sl._hd != null && (!h || (!h.key && !inRange(h.u, r, 1.5)))) { sl._hd = null; if (sl._rel == null) sl._rel = now; }
       if (sl._hd == null && now >= sl.t0) {   // 長押接手：範圍內（含寬容）、沒在按別條長押、不是剛打了別顆點擊的手指
-        /* 沒有起點的長押（頭藏在同一位置的 Flick／點擊後面）：遊戲裡撥完不放的手指直接接著按，所以撥過、剛打了那顆的手指也能接 */
+        /* 撥過 Flick 的手指照樣能接（遊戲只看手指在不在範圍內）；剛打了別顆點擊的手指 0.12 秒內不搶，除非打的那顆就在這條沒有起點的長押開頭（撥完直接接） */
         const lead = p => !sl.head && p.ate && Math.abs(p.ate.t - sl.t0) < .02 * R;
-        for (const p of ptrs.values()) if ((!p.flicked || !sl.head) && inRange(p.u, r, .7) && !(p.hold && p.hold !== sl && p.hold._hd === p.id) && !(p.ate && p.ate.sl !== sl && !lead(p) && now - p.ate.t < CLAIM * R)) { sl._hd = p.id; sl._rel = null; p.hold = sl; break; }
+        for (const p of ptrs.values()) if (inRange(p.u, r, .7) && !(p.hold && p.hold !== sl && p.hold._hd === p.id) && !(p.ate && p.ate.sl !== sl && !lead(p) && now - p.ate.t < CLAIM * R)) { sl._hd = p.id; sl._rel = null; p.hold = sl; break; }
       }
     }
     for (const p of ptrs.values()) if (p.pre) {   // 太早按、手指還沒放開：音符一進窗就算打到（窗的最邊緣）
