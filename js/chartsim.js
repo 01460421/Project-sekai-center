@@ -200,6 +200,7 @@ function prepare(sc, fx) {
       const t = T.t2s(c.tick);
       if (c.type === 'start' || c.type === 'end') {
         const k = kindOf(c, true), u = c.lane - 2;
+        if (c.type === 'start') sl.head = true;   // 有判定的起點（沒有的＝接在 Flick／點擊後面、頭被藏起來的長押，模擬器讓撥過的手指也能接）
         notes.push({ t, s: T.scaled(c.hs, t), g: c.hs, u, w: c.width, k, c: c.critical, dir: c.flick || null, tr: !!c.trace, sl: c.type === 'start' ? sl : null, slr: sl, end: c.type === 'end' });
         hits.push({ t, u, w: c.width, k: c.type === 'end' && !c.flick && !c.trace ? 'end' : k, c: c.critical, dir: c.flick || null });
         addSim(c.tick, c.hs, u + c.width / 2);
@@ -1390,7 +1391,7 @@ export function mountChartSim(root, ctx) {
     dirty.bg = true; renderInfo();
   }
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=b04a298c93', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=dcad32c0d5', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
     lanesAt, hitFx, rr: rrect, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },

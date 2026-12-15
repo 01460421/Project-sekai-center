@@ -21304,5 +21304,8 @@
 "譜面模擬器：長押後上滑、點完同指撥的時間修正": "Chart simulator: timing fix for flicks after long notes and tap-then-flick",
 "撥的起點只算真的在快速移動的那一段，長押終點的上滑不再一律提早 0.1 秒判成 Great": "Flick start is now taken only from the fast part of the swipe, so slide-end flicks are no longer judged 0.1 s early as Great",
 "點完一顆後同一指直接撥，不會因為手指微微漂移被判成 Bad": "Tapping and then flicking with the same finger is no longer judged Bad because of slight finger drift",
-"撥的起點只算真的在快速移動的那一段，長押終點的上滑不再一律提早 0.1 秒判成 Great。點完一顆後同一指直接撥，不會因為手指微微漂移被判成 Bad。": "Flick start is now taken only from the fast part of the swipe, so slide-end flicks are no longer judged 0.1 s early as Great. Tapping and then flicking with the same finger is no longer judged Bad because of slight finger drift."
+"撥的起點只算真的在快速移動的那一段，長押終點的上滑不再一律提早 0.1 秒判成 Great。點完一顆後同一指直接撥，不會因為手指微微漂移被判成 Bad。": "Flick start is now taken only from the fast part of the swipe, so slide-end flicks are no longer judged 0.1 s early as Great. Tapping and then flicking with the same finger is no longer judged Bad because of slight finger drift.",
+"譜面模擬器：撥完接長押不再 Miss": "Chart simulator: holding a long note right after a flick no longer misses",
+"Flick 後面接著沒有頭的長押（撥完手指不放直接按住）時，撥過的手指也能接長押，不會判成沒手指在長押上": "When a headless long note follows a Flick, the finger that flicked can now keep holding it instead of being judged as no finger on the hold",
+"Flick 後面接著沒有頭的長押（撥完手指不放直接按住）時，撥過的手指也能接長押，不會判成沒手指在長押上。": "When a headless long note follows a Flick, the finger that flicked can now keep holding it instead of being judged as no finger on the hold."
 }
