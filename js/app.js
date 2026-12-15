@@ -617,6 +617,7 @@ class Component extends DCLogic {
   };
 
   state = {
+    parkShow: (() => { try { return localStorage.getItem('sekai-park-hide') !== '1'; } catch (e) { return true; } })(),   // 首頁普羅公園宣傳卡：按叉關掉後記住
     page: 'home', mobile: (() => { try { return window.matchMedia('(max-width: 900px)').matches; } catch (e) { return false; } })(),   // 一開始就照螢幕寬決定（以前先當桌機、didMount 才改，第一次 render 會用桌機版面）
     sheet: false, detail: null, deckPid: null, gachaGid: null, songId: null, songBpm: null, playAbn: '', playerOn: false, playerCur: '', playerJkt: '', playerMin: false, plOpen: false, plRepeat: 'all', plShuffle: false, plFull: true, plPos: 0, plDur: 0, plQ: 0, plToast: '', cmdk: false, cmdq: '', cmdi: 0, tick: 0,
     gachas: [], gachaErr: '', dolls: [],
@@ -11913,6 +11914,7 @@ class Component extends DCLogic {
       onNoticeGo: () => { this.markLogSeen(); this.go('updates'); },
       onNoticeDismiss: e => { e.stopPropagation(); this.markLogSeen(); },
       onHomeCfg: () => this.setState(st => ({ homeCfg: !st.homeCfg })),
+      onParkHide: () => { try { localStorage.setItem('sekai-park-hide', '1'); } catch (e) {} this.setState({ parkShow: false }); },
       onHomeMore: () => this.setState(st => ({ homeMore: !st.homeMore })),
       onCmpToggle: () => this.setCompact(!this.compactOn()),
       onHkStart: () => this.hkStart(), onHkImport: () => this.hkImport(), onHkUndo: () => this.hkUndoCards(), onHkPublic: () => this.hkImport('public'),
