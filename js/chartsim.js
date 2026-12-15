@@ -95,7 +95,18 @@ const mix = (hex, to, t) => { const a = rgb(hex), b = rgb(to); return '#' + a.ma
 const F = (s, ...a) => s.replace(/\{(\d)\}/g, (m, i) => a[i]);   // 句子整句寫成一個字串（{0} 填值），js/i18n.js 才能整句翻譯
 const fmt = s => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
 /* 輸入事件的時間：用事件自己的 timeStamp（跟 performance.now 同一個時鐘）；在未來或差超過 1 秒（少數舊瀏覽器給的是別的時基）就改用現在 */
-const evTime = e => { const n = performance.now(), t = e && e.timeStamp; return t > 0 && t <= n + 1 && n - t <= 1000 ? t : n; };
+/* iPad Safari 偶爾給「過期」的 timeStamp：比實際按下早 150～300 ms（同一下的 pointerdown 和 pointerup 帶同一個值），主執行緒卻沒卡。
+   照單全收會把準時的一下判成太早而漏判。所以：延遲超過「距上一格畫面的時間＋34 ms」（至少 60 ms）就當過期，改用現在減去平常的延遲。
+   主執行緒真的卡住時畫面也會停，上一格就很久以前，允許的延遲跟著變大，不會誤殺。 */
+const EVT = { lf: 0, ml: 12 };
+const evTime = e => {
+  const n = performance.now(), t = e && e.timeStamp;
+  if (!(t > 0 && t <= n + 1 && n - t <= 1000)) return n;
+  const lag = n - t, allow = Math.max(60, (EVT.lf ? n - EVT.lf : 0) + 34);
+  if (lag > allow) { EVT.stale = (EVT.stale || 0) + 1; return n - Math.min(EVT.ml, 40); }
+  EVT.ml = EVT.ml * .9 + lag * .1;
+  return t;
+};
 /* 每格要畫的短字（小節號、時間與曲名）：第一次畫成小圖快取，之後只貼圖（軟體繪圖時 fillText 很貴）。字型、顏色、基線、對齊照呼叫當下的 context。
    快取滿了只丟最久沒用到的一張（整個清掉會讓所有固定的字在同一格重畫）；k＝貼圖時的縮放（小節號隨遠近縮小，不必每種字級各畫一張）。
    每打一個音符就變的數字（分數、準確率、體力、倒數）用 txn：一個字一張圖、照字寬排，不會每個數值都新建一張畫布 */
@@ -913,6 +924,7 @@ export function mountChartSim(root, ctx) {
   /* ---------- 每一格 ---------- */
   function frame(pn) {
     st.raf = requestAnimationFrame(frame);
+    EVT.lf = performance.now();
     if (st.disposed) return;
     const minDt = S.fps > 0 && !st.game ? 1000 / S.fps : 0;   // 遊玩時不設上限，高更新率螢幕跟著跑
     if (minDt && pn - st.last < minDt - 1.5) return;
@@ -1378,7 +1390,7 @@ export function mountChartSim(root, ctx) {
     dirty.bg = true; renderInfo();
   }
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=be530c9619', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=819e209cd3', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
     lanesAt, hitFx, rr: rrect, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
