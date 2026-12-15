@@ -18,6 +18,15 @@ const DIFFS = ['easy', 'normal', 'hard', 'expert', 'master', 'append'];
 const DIFF_COL = { easy: '#5bd15b', normal: '#4aa8ff', hard: '#ffb340', expert: '#ff5a7a', master: '#c95cff', append: '#ff7fc0' };
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 const FONT = 'Archivo,"Noto Sans TC","PingFang TC",system-ui,sans-serif';
+/* combo 與判定字的字型：M PLUS 1 Black（OFL，Google Fonts 只取數字與 COMBO／PERFECT 等用到的大寫字母，2.6 KB），比 Archivo 更接近遊戲內的粗黑字。
+   進模擬器才載；載好前先用 Archivo，載好後判定字快取重畫（js/csplay.js 看 E.hudFont()） */
+const HUDF = '"CsHud",' + FONT;
+let hudFontP = null;
+function loadHudFont() {
+  if (hudFontP) return hudFontP;
+  try { const f = new FontFace('CsHud', 'url(/img/chartsim/hud.woff2) format("woff2")', { weight: '900' }); document.fonts.add(f); hudFontP = f.load().then(() => true, () => false); } catch (e) { hudFontP = Promise.resolve(false); }
+  return hudFontP;
+}
 const MONO = '"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace';
 
 /* ===================== 設定：預設值與每一項的範圍（存 localStorage、可匯出匯入） ===================== */
@@ -345,6 +354,7 @@ const COL_N = [['tap', '一般'], ['crit', '金色'], ['flick', 'Flick'], ['slid
 export function mountChartSim(root, ctx) {
   /* ---------- 狀態 ---------- */
   let S = clean((() => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } })());
+  loadHudFont().then(ok => { if (ok) st.hudFont = true; });
   let bgImg = null; try { const u = localStorage.getItem(KEY_IMG); if (u) { bgImg = new Image(); bgImg.onload = () => { dirty.bg = true; }; bgImg.src = u; } } catch (e) {}
   const st = {
     D: null, song: null, diff: '', level: 0, title: '', custom: false, jacket: null, filler: 0, req: 0, loading: '', err: '',
@@ -1208,14 +1218,14 @@ export function mountChartSim(root, ctx) {
         if (set) drawComboSet(c, set, combo, x, G.comboY, G.comboSz, wide ? 1 : .45, 1 + k * .12);
         else {
           if (G.apK !== gs + '|' + y) { G.apK = gs + '|' + y; G.apG = c.createLinearGradient(0, y - gs * .75, 0, y); G.apG.addColorStop(0, '#ffc6ee'); G.apG.addColorStop(.5, '#ffffff'); G.apG.addColorStop(1, '#bff2ff'); }   // AP 中：粉紅→白→淡青漸層（照遊戲畫面，同遊玩時的 combo）
-          c.textAlign = 'center'; c.font = '800 ' + gs + 'px ' + FONT; c.globalAlpha = wide ? .95 : .45; c.fillStyle = G.apG; c.fillText(String(combo), x, y);
-          c.font = '700 ' + Math.round(gs * .21) + 'px ' + FONT; c.shadowColor = 'rgba(255,120,215,.7)'; c.shadowBlur = gs * .12; c.fillStyle = '#ff9fe2'; c.fillText('COMBO', x, y - gs * .9); c.shadowBlur = 0; c.globalAlpha = 1;
+          c.textAlign = 'center'; c.font = '900 ' + gs + 'px ' + HUDF; c.globalAlpha = wide ? .95 : .45; c.fillStyle = G.apG; c.fillText(String(combo), x, y);
+          c.font = '900 ' + Math.round(gs * .21) + 'px ' + HUDF; c.shadowColor = 'rgba(255,120,215,.7)'; c.shadowBlur = gs * .12; c.fillStyle = '#ff9fe2'; c.fillText('COMBO', x, y - gs * .9); c.shadowBlur = 0; c.globalAlpha = 1;
         }
       } else {
       const cx = G.cx + G.lu * 6 * 1.0 + Math.min(W * .18, G.lu * 3.2), wide = cx + sz * 1.6 < W;
       const x = wide ? cx : G.cx, y = wide ? G.judgeY - (G.judgeY - G.topY) * .45 : G.topY + (G.judgeY - G.topY) * .32;
-      c.textAlign = 'center'; c.font = '800 ' + sz + 'px ' + FONT; c.fillStyle = 'rgba(255,255,255,' + (wide ? .95 : .38) + ')'; c.fillText(String(combo), x, y);
-      c.font = '700 ' + Math.round(sz * .26) + 'px ' + FONT; c.fillStyle = rgba(S.col.judge, wide ? .95 : .45); c.fillText('COMBO', x, y + sz * .38);
+      c.textAlign = 'center'; c.font = '900 ' + sz + 'px ' + HUDF; c.fillStyle = 'rgba(255,255,255,' + (wide ? .95 : .38) + ')'; c.fillText(String(combo), x, y);
+      c.font = '900 ' + Math.round(sz * .26) + 'px ' + HUDF; c.fillStyle = rgba(S.col.judge, wide ? .95 : .45); c.fillText('COMBO', x, y + sz * .38);
       }
     }
     if (S.score && S.auto) {   // 遊戲配置：分數條在左上
@@ -1418,10 +1428,10 @@ export function mountChartSim(root, ctx) {
     dirty.bg = true; renderInfo();
   }
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=e14d98144b', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=31183a0b9d', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
-    lanesAt, hitFx, rr: rrect, comboSet, drawComboSet, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
+    lanesAt, hitFx, rr: rrect, comboSet, drawComboSet, hudFont: () => !!st.hudFont, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
     timeAt: ts => st.playing ? clkAt(ts) : st.now, evTime, tx, txn,
     /* 打擊音：AudioBuffer 預先合成好、每種音量一個預建的 GainNode，按下只建一個 BufferSource 立刻播 */
     sound: (k, vol) => { const ac = st.ac || ensureAC(); if (!ac || S.hit === 'off') return; const s = sounds(); const b = s && sndOf(s, k); if (!b) return; const key = k + vol;
