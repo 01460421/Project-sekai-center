@@ -21315,5 +21315,10 @@
 "大於 100% 時每顆音符左右的判定範圍加寬，小於 100% 時縮窄（手指對應的軌道位置不變）": "Above 100% widens each note's hit range on both sides, below 100% narrows it (the lane under your finger stays the same)",
 "譜面模擬器：邊緣軌道按不到修正": "Chart simulator: fix edge lanes being unreachable",
 "「觸控軌道寬度」調大時，以前會把整組軌道往外放大，最外側兩軌被推到螢幕外、按邊緣的音符偏向中間而漏判；現在手指永遠對應畫面上的軌道，這個設定只加寬每顆音符的判定範圍": "Raising touch lane width used to scale all lanes outward, pushing the outer lanes off-screen so edge notes registered toward the center and were missed; fingers now always map to the lanes on screen, and the setting only widens each note's hit range",
-"「觸控軌道寬度」調大時，以前會把整組軌道往外放大，最外側兩軌被推到螢幕外、按邊緣的音符偏向中間而漏判；現在手指永遠對應畫面上的軌道，這個設定只加寬每顆音符的判定範圍。": "Raising touch lane width used to scale all lanes outward, pushing the outer lanes off-screen so edge notes registered toward the center and were missed; fingers now always map to the lanes on screen, and the setting only widens each note's hit range."
+"「觸控軌道寬度」調大時，以前會把整組軌道往外放大，最外側兩軌被推到螢幕外、按邊緣的音符偏向中間而漏判；現在手指永遠對應畫面上的軌道，這個設定只加寬每顆音符的判定範圍。": "Raising touch lane width used to scale all lanes outward, pushing the outer lanes off-screen so edge notes registered toward the center and were missed; fingers now always map to the lanes on screen, and the setting only widens each note's hit range.",
+"外觀、打擊音與判定都照遊戲": "Look, hit sounds and judgement all match the game",
+"外觀、打擊音或判定有改過": "Look, hit sounds or judgement changed",
+"全部照遊戲": "Match the game",
+"已改回照遊戲": "Back to matching the game",
+"照遊戲（預設）": "Match the game (default)"
 }
