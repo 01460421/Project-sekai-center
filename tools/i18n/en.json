@@ -21300,5 +21300,9 @@
 "iPad Safari 偶爾回報過期的觸碰時間，準時的一下會被當成早按 0.25 秒而漏判；現在會偵測並改用實際時間": "iPad Safari sometimes reports a stale touch time, so an on-time tap counted as 0.25 s early and was missed; this is now detected and the real time is used",
 "剛打完一顆的手指不再順手撥掉隔壁軌的 Flick": "A finger that just hit a note no longer swipes away the Flick in the next lane",
 "手指壓在兩顆音符交界時，改成判時間比較近的那顆": "When a finger lands on the boundary between two notes, the one closer in time is judged",
-"iPad Safari 偶爾回報過期的觸碰時間，準時的一下會被當成早按 0.25 秒而漏判；現在會偵測並改用實際時間。剛打完一顆的手指不再順手撥掉隔壁軌的 Flick。手指壓在兩顆音符交界時，改成判時間比較近的那顆。": "iPad Safari sometimes reports a stale touch time, so an on-time tap counted as 0.25 s early and was missed; this is now detected and the real time is used. A finger that just hit a note no longer swipes away the Flick in the next lane. When a finger lands on the boundary between two notes, the one closer in time is judged."
+"iPad Safari 偶爾回報過期的觸碰時間，準時的一下會被當成早按 0.25 秒而漏判；現在會偵測並改用實際時間。剛打完一顆的手指不再順手撥掉隔壁軌的 Flick。手指壓在兩顆音符交界時，改成判時間比較近的那顆。": "iPad Safari sometimes reports a stale touch time, so an on-time tap counted as 0.25 s early and was missed; this is now detected and the real time is used. A finger that just hit a note no longer swipes away the Flick in the next lane. When a finger lands on the boundary between two notes, the one closer in time is judged.",
+"譜面模擬器：長押後上滑、點完同指撥的時間修正": "Chart simulator: timing fix for flicks after long notes and tap-then-flick",
+"撥的起點只算真的在快速移動的那一段，長押終點的上滑不再一律提早 0.1 秒判成 Great": "Flick start is now taken only from the fast part of the swipe, so slide-end flicks are no longer judged 0.1 s early as Great",
+"點完一顆後同一指直接撥，不會因為手指微微漂移被判成 Bad": "Tapping and then flicking with the same finger is no longer judged Bad because of slight finger drift",
+"撥的起點只算真的在快速移動的那一段，長押終點的上滑不再一律提早 0.1 秒判成 Great。點完一顆後同一指直接撥，不會因為手指微微漂移被判成 Bad。": "Flick start is now taken only from the fast part of the swipe, so slide-end flicks are no longer judged 0.1 s early as Great. Tapping and then flicking with the same finger is no longer judged Bad because of slight finger drift."
 }
