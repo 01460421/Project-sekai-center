@@ -211,7 +211,7 @@ const diffLabel = E => (E.st.diff ? E.st.diff.toUpperCase() : 'CUSTOM') + (E.st.
 const JCOL = { perfect: ['#fffbe0', '#ffd84a', '#ff9a1f', 'rgba(255,196,60,.8)'], great: ['#ffe6f6', '#ff92d9', '#cf4ead', 'rgba(255,120,210,.7)'],
   good: ['#e2fbff', '#76e2ff', '#2b9ed6', 'rgba(90,210,255,.65)'], bad: ['#e8ebff', '#93a5ff', '#5862d2', 'rgba(140,150,255,.55)'], miss: ['#f3f4f8', '#b9bdcc', '#6d7186', 'rgba(0,0,0,0)'],
   FAST: ['#e6f6ff', '#7fd0ff', '#3c97d8', 'rgba(110,190,255,.5)'], SLOW: ['#fff0e8', '#ffa07f', '#e0603c', 'rgba(255,140,100,.5)'] };
-const CCOL = { n: ['#ffffff', '#eef4ff', '#b9c8e6', 'rgba(127,240,255,.35)'], fc: ['#effcff', '#94e8ff', '#3db4e6', 'rgba(110,215,255,.6)'], ap: ['#fffbe0', '#ffd84a', '#f09a1a', 'rgba(255,205,80,.65)'] };
+const CCOL = { n: ['#ffffff', '#eef4ff', '#b9c8e6', 'rgba(127,240,255,.35)'], fc: ['#effcff', '#94e8ff', '#3db4e6', 'rgba(110,215,255,.6)'], ap: ['#ffc6ee', '#ffffff', '#bff2ff', 'rgba(255,120,215,.6)'] };   // AP 中：粉紅→白→淡青、粉紅外光（照遊戲畫面）
 const JFONT = px => '900 ' + px + 'px Archivo,"Noto Sans TC",system-ui,sans-serif', CFONT = px => '800 ' + px + 'px "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace';
 function sprite(txt, px, col, font) {
   const c = document.createElement('canvas'), x = c.getContext('2d'); x.font = font(px);
@@ -673,7 +673,7 @@ export function createGame(E) {
         c.globalAlpha = 1;
       }
     }
-    /* Combo：等寬粗體＋描邊＋外光；+1 小脈動、每 50 一次光圈；AP 中金色、FC 中淡藍；斷掉時舊數字淡出 */
+    /* Combo：等寬粗體＋描邊＋外光；+1 小脈動、每 50 一次光圈；AP 中粉紅到淡青的漸層、FC 中淡藍；斷掉時舊數字淡出 */
     const sumBad = stats.good + stats.bad + stats.miss, cst = sumBad === 0 ? (stats.great === 0 ? 'ap' : 'fc') : 'n'; cfx.st = cst;
     const comboAt = (n, stK, alpha, scale, dy) => {
       const ds = String(n).split('').map(ch => H.d[stK][+ch]), adv = ds[0].adv * .98, tw = adv * ds.length, lab = H['lab' + stK];

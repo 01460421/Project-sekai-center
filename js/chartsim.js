@@ -22,17 +22,17 @@ const MONO = '"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace';
 
 /* ===================== 設定：預設值與每一項的範圍（存 localStorage、可匯出匯入） ===================== */
 const COLORS = { tap: '#4fd6ff', crit: '#ffcc3d', flick: '#ff5c9d', slide: '#3fe0a4', trace: '#b9f3ff', tick: '#eafff6', guide: '#7fb2ff', guideCrit: '#ffd76a',
-  body: '#3fe0a4', bodyCrit: '#ffcc3d', sim: '#ffffff', judge: '#7ff0ff', lane: '#9fb4ff', stage: '#070b1c', fx: '#9ff6ff', outline: '#ffffff', bg1: '#0b1230', bg2: '#3a1f5c' };
+  body: '#3fe0a4', bodyCrit: '#ffcc3d', sim: '#ffffff', judge: '#c58bff', lane: '#e6ecff', stage: '#070b1c', fx: '#9ff6ff', outline: '#ffffff', bg1: '#0b1230', bg2: '#3a1f5c' };
 const DEF = {
   speed: 10, gameLayout: true, skin: 'game', laneW: 80, persp: 70, judgeY: 84, topY: 5, mirror: false, hidden: 0, sudden: 0,
   theme: 'capsule', noteH: 100, sTap: 100, sCrit: 100, sFlick: 100, sSlide: 100, sTrace: 100, sTick: 100, sArrow: 100,
   outline: true, outW: 15, bodyA: 50, guideA: 40, simLine: true, simW: 100,
   col: Object.assign({}, COLORS),
-  bg: 'game', bgAng: 160, bgBlur: 30, bgDim: 42,
-  laneStyle: 'solid', laneA: 30, laneEvery: 2, stageA: 72, stageEdge: true, judgeW: 100, judgeGlow: true,
+  bg: 'game', bgAng: 160, bgBlur: 30, bgDim: 85,
+  laneStyle: 'solid', laneA: 30, laneEvery: 2, stageA: 45, stageEdge: true, judgeW: 100, judgeGlow: true,
   auto: true, fx: true, fxAmt: 100, fxColor: 'note', laneFlash: true, holdFx: true, combo: true, score: true,
   showBpm: true, showBar: true, showBarNo: true, showBeat: true, showSkill: false, showInfo: true, showFps: false,
-  hit: 'game', hitVol: 70, tickSnd: true, flickSnd: true, musVol: 80, metro: false, metVol: 60, offset: 0, ver: 5, lay: 3,
+  hit: 'game', hitVol: 70, tickSnd: true, flickSnd: true, musVol: 80, metro: false, metVol: 60, offset: 0, ver: 5, lay: 4,
   fps: 60, dpr: 0, rate: 1, preroll: 1, loop: false,
   touchH: 50, touchW: 100, touchFb: true, playSnd: true, keys: 'qwertyuiop[]', lockLand: true, barHide: true, noDie: false, showRes: true, judgeLv: 'game', judgePicked: false, judgePerf: 60, judgeAsym: false, laneTol: .75, holdGap: 150, missWhy: false, touchMap: 'lane', touchGrid: false, countdown: true, resumeBack: true, visOff: 0, vib: true, skillFx: true, holdSnd: true, jdgShow: true, jdgSize: 100, jdgY: 30, comboSize: 100, comboPos: 'right', playW: 100, touchDots: false, diag: false,
   team: { power: 250000, order: 'seq', cards: [115, 110, 110, 110, 110].map(v => ({ t: 'score', v, h: 0, p: 0 })) },   // 預設同計算中心
@@ -61,6 +61,12 @@ function clean(raw) {
   if (raw.lay == null) raw = Object.assign({}, raw, { laneEvery: 2, jdgY: 30 });   // 改成遊戲配置前存的設定：軌道線改每 2 軌一條、判定字位置照遊戲
   if (!(raw.lay >= 2)) raw = Object.assign({}, raw, { skin: 'game' }, raw.bg === 'jacket' || raw.bg == null ? { bg: 'game' } : {});   // 改成遊戲素材前存的設定：音符換遊戲素材、背景從曲繪模糊換遊戲預設背景
   if (!(raw.lay >= 3) && (raw.hit == null || raw.hit === 'click')) raw = Object.assign({}, raw, { hit: 'game' });   // 改成遊戲打擊音前存的設定：原本是預設音色的換成遊戲音效
+  if (!(raw.lay >= 4)) {   // 顏色照遊戲畫面重調前存的設定：還是舊預設的背景亮度、軌道不透明度、軌道線與判定線顏色換新（自己改過的不動）
+    const o = Object.assign({}, raw), c = o.col && typeof o.col === 'object' ? Object.assign({}, o.col) : null;
+    if (o.bgDim === 42) o.bgDim = 85; if (o.stageA === 72) o.stageA = 45;
+    if (c) { if (String(c.lane).toLowerCase() === '#9fb4ff') c.lane = '#e6ecff'; if (String(c.judge).toLowerCase() === '#7ff0ff') c.judge = '#c58bff'; o.col = c; }
+    raw = o;
+  }
   for (const k in DEF) {
     const v = raw[k];
     if (v === undefined) continue;
@@ -1201,9 +1207,9 @@ export function mountChartSim(root, ctx) {
         const gs = Math.round(G.comboSz * (1 + k * .12)), wide = G.comboSide, x = wide ? G.comboX : G.cx, y = G.comboY + gs * .36, set = comboSet('ap');   // 自動演奏一路都是 Perfect：用 AP 中的樣式
         if (set) drawComboSet(c, set, combo, x, G.comboY, G.comboSz, wide ? 1 : .45, 1 + k * .12);
         else {
-          if (G.apK !== gs + '|' + y) { G.apK = gs + '|' + y; G.apG = c.createLinearGradient(0, y - gs * .75, 0, y); G.apG.addColorStop(0, '#fffbe0'); G.apG.addColorStop(.5, '#ffd84a'); G.apG.addColorStop(1, '#f09a1a'); }   // AP 中：金色漸層（同遊玩時的 combo）
+          if (G.apK !== gs + '|' + y) { G.apK = gs + '|' + y; G.apG = c.createLinearGradient(0, y - gs * .75, 0, y); G.apG.addColorStop(0, '#ffc6ee'); G.apG.addColorStop(.5, '#ffffff'); G.apG.addColorStop(1, '#bff2ff'); }   // AP 中：粉紅→白→淡青漸層（照遊戲畫面，同遊玩時的 combo）
           c.textAlign = 'center'; c.font = '800 ' + gs + 'px ' + FONT; c.globalAlpha = wide ? .95 : .45; c.fillStyle = G.apG; c.fillText(String(combo), x, y);
-          c.font = '700 ' + Math.round(gs * .21) + 'px ' + FONT; c.fillStyle = '#ffd84a'; c.fillText('COMBO', x, y - gs * .9); c.globalAlpha = 1;
+          c.font = '700 ' + Math.round(gs * .21) + 'px ' + FONT; c.shadowColor = 'rgba(255,120,215,.7)'; c.shadowBlur = gs * .12; c.fillStyle = '#ff9fe2'; c.fillText('COMBO', x, y - gs * .9); c.shadowBlur = 0; c.globalAlpha = 1;
         }
       } else {
       const cx = G.cx + G.lu * 6 * 1.0 + Math.min(W * .18, G.lu * 3.2), wide = cx + sz * 1.6 < W;
@@ -1412,7 +1418,7 @@ export function mountChartSim(root, ctx) {
     dirty.bg = true; renderInfo();
   }
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=401ce5259f', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=e14d98144b', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
     lanesAt, hitFx, rr: rrect, comboSet, drawComboSet, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
