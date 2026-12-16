@@ -21409,5 +21409,8 @@
 "音符位置改成照螢幕更新時間等速前進，音樂時間的小抖動慢慢修正，120Hz 下不再一格快一格慢。": "Notes now advance evenly with the display refresh; tiny audio-clock jitter is corrected gradually, so no uneven steps at 120Hz.",
 "連擊數不再跑到中間": "Combo no longer jumps to the centre",
 "連擊數放不下時貼齊右緣，不會跳到畫面中間；數字與光圈一律不上色": "When the combo doesn't fit it hugs the right edge instead of jumping to the centre; digits and ring are uncoloured",
-"連擊數放不下時貼齊右緣，不會跳到畫面中間；數字與光圈一律不上色。": "When the combo doesn't fit it hugs the right edge instead of jumping to the centre; digits and ring are uncoloured."
+"連擊數放不下時貼齊右緣，不會跳到畫面中間；數字與光圈一律不上色。": "When the combo doesn't fit it hugs the right edge instead of jumping to the centre; digits and ring are uncoloured.",
+"連擊數顏色改回": "Combo colours restored",
+"連擊數恢復你改的有顏色版本，只保留「不跑到中間」的修正": "The coloured combo you set is back; only the stay-on-the-right fix is kept",
+"連擊數恢復你改的有顏色版本，只保留「不跑到中間」的修正。": "The coloured combo you set is back; only the stay-on-the-right fix is kept."
 }

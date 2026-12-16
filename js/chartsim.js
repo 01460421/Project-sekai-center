@@ -885,7 +885,7 @@ export function mountChartSim(root, ctx) {
   const comboSheet = new Image();
   comboSheet.src = '/img/chartsim/combo.png';
   function drawCombo(c, n, x, y, h, sty, alpha, scale) {
-    const row = 160, digits = String(n);   // 一律用灰階那列（連擊數不分 AP／FC 上色）
+    const row = sty === 'ap' ? 0 : 160, digits = String(n);
     const pad = (G.sa ? Math.max(G.sa.l, G.sa.r) : 0) + 6 * dpr;
     const width = Math.max(1.25, digits.length * .82 * scale);
     h = Math.min(h, (W - 2 * pad) / width);
@@ -1451,7 +1451,7 @@ export function mountChartSim(root, ctx) {
     dirty.bg = true; renderInfo();
   }
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=6872f525a5', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=96db96a285', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
     lanesAt, hitFx, rr: rrect, drawCombo, hudFont: () => !!st.hudFont, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
