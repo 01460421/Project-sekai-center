@@ -21345,5 +21345,10 @@
 "社群推薦・12/24 一週年": "Community pick · 1st anniversary 12/24",
 "宣傳點擊": "Promo clicks",
 "普羅公園：加入 Discord": "Pro Park: Join Discord",
-"普羅公園：按叉關閉": "Pro Park: Closed with X"
+"普羅公園：按叉關閉": "Pro Park: Closed with X",
+"譜面模擬器：吃鍵與長押尾 Flick 大修": "Chart simulator: major fix for wrong-note eating and slide-end flicks",
+"長押尾的 Flick 跟提早放開一樣給寬限，提早撥不再一律判 Great": "Slide-end flicks get the same early grace as early releases, so flicking a bit early no longer always gives Great",
+"打過點擊的手指不會再順手撥掉別顆 Flick；長押交叉後在終點的手指也能撥尾巴": "A finger that hit a tap no longer flicks away other Flicks; after slides cross, the finger at the end can flick it",
+"斜向 Flick 不被按下時的抖動決定方向；Trace Flick 不提早判；滑入長押不再搶走別指的起點": "Diagonal flick direction is no longer set by touchdown jitter; Trace Flicks aren't judged early; sliding into a long note no longer steals another finger's start",
+"長押尾的 Flick 跟提早放開一樣給寬限，提早撥不再一律判 Great。打過點擊的手指不會再順手撥掉別顆 Flick；長押交叉後在終點的手指也能撥尾巴。斜向 Flick 不被按下時的抖動決定方向；Trace Flick 不提早判；滑入長押不再搶走別指的起點。": "Slide-end flicks get the same early grace as early releases, so flicking a bit early no longer always gives Great. A finger that hit a tap no longer flicks away other Flicks; after slides cross, the finger at the end can flick it. Diagonal flick direction is no longer set by touchdown jitter; Trace Flicks aren't judged early; sliding into a long note no longer steals another finger's start."
 }
