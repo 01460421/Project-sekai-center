@@ -549,6 +549,7 @@ export function mountChartSim(root, ctx) {
 
   /* ---------- 音源 ---------- */
   function setAudio(cands, local) {
+    waFree();   // 換歌：放掉上一首解碼好的音檔
     if (st.audio) { try { st.audio.pause(); st.audio.removeAttribute('src'); st.audio.load(); } catch (e) {} }
     st.audio = null; st.audioOk = false; st.audioCors = false; st.mes = null;
     if (!cands || !cands.length) { renderInfo(); return; }
@@ -563,7 +564,8 @@ export function mountChartSim(root, ctx) {
     a.addEventListener('error', () => { if (st.audio === a && a.error && a.error.code !== 1) next(); });
     a.addEventListener('canplay', () => {
       if (st.audio !== a) return; const first = !st.audioOk; st.audioOk = true; st.audioCors = cors;
-      if (first) { renderInfo(); a.playbackRate = S.rate; if (st.game) waLoad(); if (st.playing) { const pos = audioNow() + st.filler; if (pos >= 0) { try { a.currentTime = pos; } catch (e) {} st.aHold = a.currentTime; a.play().catch(() => {}); st.audioWait = false; } else st.audioWait = true; } }
+      if (first) { renderInfo(); a.playbackRate = S.rate; if (st.game || !S.auto) waLoad();   // 遊玩模式（沒開自動演奏）：選好歌就先在背景下載＋解碼，按開始時不用再等「準備音源中」
+        if (st.playing) { const pos = audioNow() + st.filler; if (pos >= 0) { try { a.currentTime = pos; } catch (e) {} st.aHold = a.currentTime; a.play().catch(() => {}); st.audioWait = false; } else st.audioWait = true; } }
     });
     a.addEventListener('ended', () => { if (st.audio !== a) return; const show = st.playing && S.auto && !st.game && S.showRes && st.now > st.D.last; pause(); if (show) autoRes(); });
     a.volume = S.musVol / 100; a.playbackRate = S.rate;
@@ -1485,7 +1487,7 @@ export function mountChartSim(root, ctx) {
     outLat: () => outLat(),
     rawPlay: () => { if (st.game) play(); }, rawPause: () => { st.waWait = false; if (st.playing) { st.playing = false; waStop(); if (st.audio) try { st.audio.pause(); } catch (e) {} updateCtl(); } },
     shell: mode => shellEnter(mode), shellExit,
-    done: (silent, keep) => { st.game = null; st.dprCap = 0; waFree(); if (!keep) shellExit(); resetSched(); updateCtl(); },   // keep：結算按「看自動演奏」，外殼留著給 replay 直接換成觀看
+    done: (silent, keep) => { st.game = null; st.dprCap = 0; waStop(); st.waWait = false;   /* 解碼好的音檔留著：重打同一首不用再等（換歌或關掉模擬器才放掉） */ if (!keep) shellExit(); resetSched(); updateCtl(); },   // keep：結算按「看自動演奏」，外殼留著給 replay 直接換成觀看
     /* 結算的「看自動演奏」（E.replay）＝看一次自動演奏，不是重播玩家自己的輸入：AUTO 只是暫時打開（不存），離開觀看畫面時關回去，下次按播放還是遊玩；中途自己切了 AUTO 就照使用者的 */
     replay: () => { S.auto = st.autoBack = true; resetSched(); syncPanel(); updateCtl(); seekTo(startTime()); shellEnter('watch'); play(); },
     setSpeed: v => { set('speed', clamp(Math.round(v * 10) / 10, 1, 12)); syncPanel(); },   // 暫停選單的速度鈕。速度每格現算（leadTime），不必重排版面；判定照譜面時間，不受影響

@@ -21399,5 +21399,9 @@
 "打開選歌視窗快約 2 倍、選歌後載入快約 3 倍（慢速裝置實測）": "Opening the picker is about 2× faster and loading the picked song about 3× faster on slow devices",
 "高畫質封面改成快看到時才處理，不再逐張量位置": "Hi-res jackets are handled only when they come into view, without measuring every cover",
 "新功能提示與無障礙掃描減少不必要的版面計算": "Feature tips and accessibility scans do far less layout work",
-"打開選歌視窗快約 2 倍、選歌後載入快約 3 倍（慢速裝置實測）。高畫質封面改成快看到時才處理，不再逐張量位置。新功能提示與無障礙掃描減少不必要的版面計算。": "Opening the picker is about 2× faster and loading the picked song about 3× faster on slow devices. Hi-res jackets are handled only when they come into view, without measuring every cover. Feature tips and accessibility scans do far less layout work."
+"打開選歌視窗快約 2 倍、選歌後載入快約 3 倍（慢速裝置實測）。高畫質封面改成快看到時才處理，不再逐張量位置。新功能提示與無障礙掃描減少不必要的版面計算。": "Opening the picker is about 2× faster and loading the picked song about 3× faster on slow devices. Hi-res jackets are handled only when they come into view, without measuring every cover. Feature tips and accessibility scans do far less layout work.",
+"譜面模擬器：音檔先載好": "Chart sim: audio preloaded",
+"遊玩模式選好歌就在背景下載並解碼音檔，按開始不用再等「準備音源中」": "In play mode the song audio is downloaded and decoded in the background as soon as you pick it, so starting no longer waits",
+"重打同一首不用重新載入音檔": "Replaying the same song reuses the loaded audio",
+"遊玩模式選好歌就在背景下載並解碼音檔，按開始不用再等「準備音源中」。重打同一首不用重新載入音檔。": "In play mode the song audio is downloaded and decoded in the background as soon as you pick it, so starting no longer waits. Replaying the same song reuses the loaded audio."
 }
