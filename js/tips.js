@@ -33,7 +33,7 @@
      templates/songs.html    input[data-k="sq"]（歌曲搜尋框）、[data-yt-song] > a（js/ytlink.js 放的 YouTube 小圖示）
      app.html      .sc-page（首頁卡片的容器）、.spot／.new／.set-btn／.modal-x 的樣式、.more-sheet（手機「更多」） */
 
-const OV_URL = '/js/overlay.js?v=6fd13034ae', AMP_URL = '/js/amp.js?v=0be8f96877';
+const OV_URL = '/js/overlay.js?v=6fd13034ae', AMP_URL = '/js/amp.js?v=5a1d413353';
 const K_SEEN = 'sekai-tips-seen', K_USED = 'sekai-tips-used', K_OFF = 'sekai-tips-off', K_WKX = 'sekai-tips-wkx';
 const PRIO = 25, DAYS = 14, WK_MAX = 4, SEEN_MS = 2500;
 const root = document.documentElement;
@@ -238,6 +238,7 @@ function tips() {
   if (!OV) return;
   if (!on()) { if (cur) closeTip(false); return; }
   for (const t of TIPS) {
+    if (!(cur && cur.t === t) && !want(t)) { armed[t.id] = false; continue; }   // 看過或用過的不再量版面（量 getClientRects 很貴）
     const ok = !!target(t), was = armed[t.id];
     armed[t.id] = ok;
     if (cur && cur.t === t) { if (!ok && !cur.shown) { const c = cur; cur = null; OV.cancel(c.id); } continue; }
@@ -378,9 +379,16 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.tw-tip,.tw-tip.in{transition:none}.tw-ring{animation:none}}
 `;
 
-function soon() { if (!tickQ) tickQ = requestAnimationFrame(() => { tickQ = 0; tick(); }); }
+/* 畫面變動時最多每 400ms 掃一次（以前每個 DOM 變動的下一格都掃，選歌視窗一次插 700 多張封面就連續強迫排版好幾秒） */
+let lastTick = 0, tickT = 0;
+function soon() {
+  if (tickQ || tickT) return;
+  const wait = 400 - (Date.now() - lastTick);
+  if (wait > 0) { tickT = setTimeout(() => { tickT = 0; soon(); }, wait); return; }
+  tickQ = requestAnimationFrame(() => { tickQ = 0; lastTick = Date.now(); tick(); });
+}
 function tick() {
-  if (!A || document.documentElement.classList.contains('cs-gaming')) return;   // 譜面模擬器全螢幕／遊玩中（html.cs-gaming）網站介面都藏起來了：先不掃，離開時 DOM 變動會再叫一次
+  if (!A || document.documentElement.classList.contains('cs-gaming') || document.querySelector('.spk-ov')) return;   // 選歌視窗開著時也不掃（蓋住整頁，不會出提示）   // 譜面模擬器全螢幕／遊玩中（html.cs-gaming）網站介面都藏起來了：先不掃，離開時 DOM 變動會再叫一次
   try { rows(); } catch (e) {}
   if (ovReady) { try { week(); oldSpot(); } catch (e) {} }   // 排隊模組載好才畫，卡片才不會先閃一下
   try {   // 播歌時開著全螢幕播放器超過 12 秒：律動波紋看過了（小提示在這之前出）

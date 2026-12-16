@@ -21394,5 +21394,10 @@
 "外觀新增「圓角」音符形狀，可調圓角大小；預設外觀不變": "New rounded note shape with adjustable corner size; the default look is unchanged",
 "分數照社群整理的遊戲公式：Great 0.7、Good 0.5、Bad 0 分並斷 combo": "Score follows the community-documented game formula: Great 0.7, Good 0.5, Bad 0 and breaks combo",
 "長押尾 Flick 要真的撥出去才判，跟著長押橫移的手指不會提早判": "Slide-end flicks need a real flick; fingers following a moving slide are not judged early",
-"外觀新增「圓角」音符形狀，可調圓角大小；預設外觀不變。分數照社群整理的遊戲公式：Great 0.7、Good 0.5、Bad 0 分並斷 combo。長押尾 Flick 要真的撥出去才判，跟著長押橫移的手指不會提早判。": "New rounded note shape with adjustable corner size; the default look is unchanged. Score follows the community-documented game formula: Great 0.7, Good 0.5, Bad 0 and breaks combo. Slide-end flicks need a real flick; fingers following a moving slide are not judged early."
+"外觀新增「圓角」音符形狀，可調圓角大小；預設外觀不變。分數照社群整理的遊戲公式：Great 0.7、Good 0.5、Bad 0 分並斷 combo。長押尾 Flick 要真的撥出去才判，跟著長押橫移的手指不會提早判。": "New rounded note shape with adjustable corner size; the default look is unchanged. Score follows the community-documented game formula: Great 0.7, Good 0.5, Bad 0 and breaks combo. Slide-end flicks need a real flick; fingers following a moving slide are not judged early.",
+"選歌視窗與換歌變快": "Faster song picker and song switching",
+"打開選歌視窗快約 2 倍、選歌後載入快約 3 倍（慢速裝置實測）": "Opening the picker is about 2× faster and loading the picked song about 3× faster on slow devices",
+"高畫質封面改成快看到時才處理，不再逐張量位置": "Hi-res jackets are handled only when they come into view, without measuring every cover",
+"新功能提示與無障礙掃描減少不必要的版面計算": "Feature tips and accessibility scans do far less layout work",
+"打開選歌視窗快約 2 倍、選歌後載入快約 3 倍（慢速裝置實測）。高畫質封面改成快看到時才處理，不再逐張量位置。新功能提示與無障礙掃描減少不必要的版面計算。": "Opening the picker is about 2× faster and loading the picked song about 3× faster on slow devices. Hi-res jackets are handled only when they come into view, without measuring every cover. Feature tips and accessibility scans do far less layout work."
 }

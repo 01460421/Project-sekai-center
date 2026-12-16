@@ -25,8 +25,11 @@ function scan() {
   if (document.documentElement.classList.contains('cs-gaming')) return;   // 譜面模擬器全螢幕／遊玩中（html.cs-gaming）網站介面都藏起來了：先不掃，離開時 DOM 變動會再叫一次
   document.querySelectorAll('img[src*="/thumbnail/music_jacket/"]').forEach(im => {
     const src = im.getAttribute('src'), hi = hiOf(src);
-    if (!hi || bad.has(hi) || !big(im)) return;
-    load(hi).then(() => { if (im.getAttribute('src') === src) { im.srcset = ''; im.src = hi; } }, () => {});
+    if (!hi || bad.has(hi)) return;
+    /* 有 IntersectionObserver：交給它通知「進到畫面附近」，不再每張都量位置（選歌視窗 700 多張封面，逐張量會強迫排版好幾秒） */
+    if (io) { if (seen.get(im) !== src) { seen.set(im, src); io.unobserve(im); io.observe(im); } return; }
+    if (!big(im)) return;
+    swap(im, src, hi);
   });
   document.querySelectorAll('[style*="/thumbnail/music_jacket/"]').forEach(el => {
     const bg = el.style.backgroundImage || '', m = /url\(["']?([^"')]+)["']?\)/.exec(bg); if (!m) return;
@@ -36,6 +39,14 @@ function scan() {
   if (mo) mo.takeRecords();
 }
 const soon = () => { if (!t) t = setTimeout(scan, 250); };
+function swap(im, src, hi) { load(hi).then(() => { if (im.getAttribute('src') === src) { im.srcset = ''; im.src = hi; } }, () => {}); }
+const seen = new WeakMap();
+const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  const im = e.target, src = im.getAttribute('src'), hi = hiOf(src), r = e.boundingClientRect;
+  if (!hi || bad.has(hi) || !r.width || Math.max(r.width, r.height) * (devicePixelRatio || 1) <= NEED) return;
+  swap(im, src, hi);
+}), { rootMargin: '400px 0px' }) : null;
 
 export function mount() {
   if (mo) return;
