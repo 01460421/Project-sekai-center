@@ -18,3 +18,15 @@ Ubuntu 24.04 x86_64、~60GB；Python 3.13 / Git / OpenJDK 21 / Node 22；UnityPy
 .venv/bin/python -I tools/analyze_bundles.py <zip_url> <index.csv> reports/<prefix> 3
 .venv/bin/python -I tools/version_diff.py <old.csv> <new.csv> reports/<prefix>
 ```
+
+## Phase 7 伺服器雛形
+- server/sekai_server：FastAPI + SQLite + WebSocket；calc/（LGPL-2.1 移植）；docs/PROTOCOL.md
+- tests：test_calc.py、test_server.py、test_live_server.py（真實 uvicorn）→ 13 passed
+- client/sekai_client.py：真實網路測試客戶端；5 人房間端到端成功
+### 執行
+```
+SEKAI_MASTER=assets/masterdata_681 SEKAI_DB=sekai.db SEKAI_ADMIN_TOKEN=<secret> \
+  .venv/bin/uvicorn --app-dir server sekai_server.main:app --host 0.0.0.0 --port 8000
+.venv/bin/python client/sekai_client.py --server http://127.0.0.1:8000 --admin-token <secret> --players 5
+.venv/bin/python -m pytest -q tests
+```

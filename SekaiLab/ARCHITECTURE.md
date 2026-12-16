@@ -16,3 +16,15 @@ Client (Unity IL2CPP)
 ## 待確認
 - 客戶端如何指定 API / Photon 位址（需 APK：global-metadata 與字串）
 - GridlessSekai 採本機攔截而非網路伺服器；若要多人，必須改走網路伺服器
+
+## 目前實作（v0.1）
+```
+client/sekai_client.py ──HTTP──▶ FastAPI (server/sekai_server/main.py)
+        └──────────WS───────▶ /ws/rooms/{id}  ── RoomManager (rooms.py, in-memory)
+                                   │                  │
+                         calc/ (power, skill)    MasterData (read-only JSON snapshot)
+                                   │
+                               SQLite (db.py)
+```
+- 權威伺服器：成績由伺服器依 master totalNoteCount 驗證；玩家養成狀態只由管理 API 修改（經濟系統未實作）。
+- 尚不支援官方客戶端連線（需 Photon / API 協定研究）。

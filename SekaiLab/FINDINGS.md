@@ -40,3 +40,11 @@
 - 與 2.8.0 資源包 349 首完全對應（2.8.0.10/15 版缺 1 首，2.8.0.20 以後全對應）。
 - 表格 210→419：新增 210（mysekai 128、custom 9、event 9、birthday 7、worldBloom 6…），移除 1（reports/master_schema_diff.md）。
 - multiPlayVersion：2.8.0 = "miku"、6.8.1 = "kaito" → 多人協定版本代號，兩版本客戶端不能互連（推論）。
+
+## 伺服器雛形（Phase 7，2026-12-16）
+- 計算核心移植自 xfl03/sekai-calculator（LGPL-2.1，server/sekai_server/calc/，附 LICENSE 與 DEVIATIONS.md）：卡片/牌組戰力（含覺醒、劇情、突破、畫布、角色等級、區域道具、MySEKAI 家具與大門、稱號）與技能（含同組合加成、吸技能、組合數技能）。
+- 驗證：手算案例（card 1 Lv20、角色等級 10、區域道具 Lv5 → 9071）完全一致；float32 與 numpy 10,000 次比對一致；300 組隨機牌組不變量通過。
+- 原版 sekai-calculator 的差異：`score_up_unit_count` 封頂寫法使該分支失效（疑似筆誤）；難度係數公式與 master `ingamePlayLevels` 在 Lv1–4 不一致 → 以 master 為準。
+- master 官方值直接使用：配對戰力區間（configs）、技巧分數（ingameNoteJudgeTechnicalScores）、判定倍率（ingameNoteJudges）、combo 倍率（ingameCombos）、NG 字詞（ngWords）。
+- 測試：13 項（pytest），其中多人流程在真實 uvicorn + websockets 上執行；CLI 客戶端 5 人房間端到端成功。
+- Starlette TestClient 每條 WebSocket 各自一個 event loop，跨連線廣播會卡住 → 多人測試必須用真實伺服器。

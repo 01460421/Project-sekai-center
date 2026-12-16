@@ -10,3 +10,14 @@ Project SEKAI 客戶端資源與資料架構研究，以及多人私人伺服器
 - 環境：`python3 -m venv .venv && .venv/bin/pip install UnityPy remotezip requests`
 
 文件：PROGRESS.md、FINDINGS.md、RESEARCH.md、ARCHITECTURE.md、UNKNOWN.md、TODO.md。
+
+## 私人伺服器（v0.1）
+```
+.venv/bin/pip install UnityPy remotezip requests fastapi "uvicorn[standard]" httpx websockets pytest numpy
+SEKAI_MASTER=assets/masterdata_681 SEKAI_DB=sekai.db SEKAI_ADMIN_TOKEN=<secret> \
+  .venv/bin/uvicorn --app-dir server sekai_server.main:app --port 8000
+.venv/bin/python client/sekai_client.py --server http://127.0.0.1:8000 --admin-token <secret> --players 5
+.venv/bin/python -m pytest -q tests
+```
+- `server/sekai_server/calc/` 移植自 xfl03/sekai-calculator，依 LGPL-2.1 授權（見該目錄 LICENSE、DEVIATIONS.md）。
+- 協定：`docs/PROTOCOL.md`
