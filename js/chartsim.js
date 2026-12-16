@@ -384,6 +384,7 @@ export function mountChartSim(root, ctx) {
   loadHudFont().then(ok => { if (ok) st.hudFont = true; });
   let bgImg = null; try { const u = localStorage.getItem(KEY_IMG); if (u) { bgImg = new Image(); bgImg.onload = () => { dirty.bg = true; }; bgImg.src = u; } } catch (e) {}
   const st = {
+    slowN: 0, dprT: 0, relT: 0,
     D: null, song: null, diff: '', level: 0, title: '', custom: false, jacket: null, filler: 0, req: 0, loading: '', err: '',
     playing: false, now: -2, base: -2, perf: 0, A: null, B: null, audio: null, audioOk: false, audioCors: false, abn: '', localAudio: null,
     ac: null, master: null, hitGain: null, musGain: null, recDest: null, mes: null, sounds: null, soundKey: '',
@@ -444,7 +445,9 @@ export function mountChartSim(root, ctx) {
     '</div>';
   root.appendChild(wrap);
   let stageRef = null; const $ = s => wrap.querySelector(s) || (stageRef && stageRef.querySelector(s));   // 全螢幕時畫面（.cs-stage）搬到 body 下的遊玩層，兩邊都找
-  const cv = $('.cs-cv'), g2 = cv.getContext('2d', { desynchronized: true }), stage = stageRef = $('.cs-stage'), seek = $('.cs-seek'), sk = seek.getContext('2d');
+  /* 上層畫布不用 desynchronized（低延遲）：Android（含 App／TWA）與 ChromeOS 的 Chrome 會改成單一緩衝直接上螢幕，
+     這張又是透明的、每格先 clearRect 再畫音符 —— 畫到一半的那一刻就被顯示出來（音符、特效一閃一閃，控制列淡入淡出時整張忽明忽暗）。Android 平板預設「電腦版網站」時 UA 是 Linux 不含 Android，用「Linux＋觸控」一併認出來。其他平台照舊 */
+  const cv = $('.cs-cv'), g2 = cv.getContext('2d', { desynchronized: !(/Android|CrOS/.test(navigator.userAgent) || /Linux/.test(navigator.userAgent) && navigator.maxTouchPoints > 0) }), stage = stageRef = $('.cs-stage'), seek = $('.cs-seek'), sk = seek.getContext('2d');
   /* 背景＋軌道＋判定線畫在畫布底下另一張 canvas（.cs-bgc），只在版面或設定變了才重畫；每格只清空上層再畫音符與特效（錄影時才把背景一起畫進上層） */
   const bgc = mk('canvas', 'cs-bgc'), bgx = bgc.getContext('2d', { alpha: false }); bgc.setAttribute('aria-hidden', 'true'); cv.before(bgc);
   const msg = $('.cs-msg'), big = $('.cs-big'), timeEl = $('.cs-time'), rateSel = $('.cs-rate'), recDot = $('.cs-recdot'), recB = recDot.querySelector('b');
@@ -854,7 +857,7 @@ export function mountChartSim(root, ctx) {
        手機（短邊 < 600）照舊 94%（16:9 以上的手機由畫面高決定，碰不到這個上限） */
     const fit = Math.min(W, H) / dpr >= 600 ? .9 : .94;
     /* 版面數字跟上次一樣（全螢幕後 350／900ms 的重新量測、位置變了尺寸沒變）：沿用舊的 G，不重烘背景與 25 張音符圖 */
-    const fin = g => { const k = W + '|' + H + '|' + dpr + JSON.stringify(g); if (k !== st.lk) { st.lk = k; G = g; dirty.bg = dirty.sprites = true; } dirty.size = false; };
+    const fin = g => { const k = W + '|' + H + '|' + dpr + JSON.stringify(g); if (k !== st.lk) { st.lk = k; G = g; dirty.bg = dirty.sprites = true; st.relT = performance.now(); }   /* relT：版面真的變了（重配畫布、重做音符圖、重烘背景），之後 250ms 本來就慢，不算掉格（frame 的畫質自動降級） */ dirty.size = false; };
     if (S.gameLayout) return fin(gameGeom(avail, sa, fit));
     const lu = Math.min(avail * fit, (judgeY - topY) * k) * S.laneW / 100 / 12;
     const zFar = 1 - clamp(S.persp / 100, 0, .95) * .93, flat = zFar > .995;
@@ -1018,8 +1021,8 @@ export function mountChartSim(root, ctx) {
        （錄影中不算：改解析度會弄壞影片。有 FPS 上限時門檻改成上限間隔的 1.9 倍：上限跟螢幕更新率不整除時，正常的一格最長接近 2 倍） */
     const gm = st.game;
     if ((gm || shell && st.playing && !st.rec) && !(S.dpr > 0)) {
-      st.slowN = dt > Math.max(20, minDt * 1.9) ? (st.slowN || 0) + 1 : Math.max(0, (st.slowN || 0) - 2);
-      if (st.slowN > 15 && dpr > (gm ? 1.01 : 1.51) && pn - (st.dprT || 0) > 1000) { const avg = st.frames.slice(-15).reduce((x, y) => x + y, 0) / 15; st.dprCap = Math.max(gm ? 1 : 1.5, gm && avg > 28 ? 1 : dpr - .25); st.dprT = pn; st.slowN = 0; dirty.size = true; }
+      st.slowN = pn - st.relT < 250 ? st.slowN : dt > Math.max(20, minDt * 1.9) ? st.slowN + 1 : Math.max(0, st.slowN - 2);
+      if (st.slowN > 15 && dpr > (gm ? 1.01 : 1.51) && pn - st.dprT > 1000) { const avg = st.frames.slice(-15).reduce((x, y) => x + y, 0) / 15; st.dprCap = Math.max(gm ? 1 : 1.5, gm && avg > 28 ? 1 : dpr - .25); st.dprT = pn; st.slowN = 0; dirty.size = true; }
     }
     const t0 = performance.now();
     if (dirty.size) layout();
