@@ -25,7 +25,7 @@ export function admTeleMembers() {
         { k: 'JS 錯誤／資料失敗', v: f(tt.errs) + ' / ' + f(tt.dats), sub: '近 ' + (T.days || d.length) + ' 天' },
       ];
       const dim = (list, name, label) => { const m = Math.max(1, ...(list || []).map(x => x.n)); return { name, rows: (list || []).map(x => ({ v: label ? (label[x.v] || x.v) : x.v, n: f(x.n), u: f(x.u), w: Math.round(x.n / m * 100) + '%' })) }; };
-      const dims = [dim(T.devices, '裝置', { m: '手機', d: '桌機' }), dim(T.srv, '伺服器', { tw: '台服', jp: '日服' }), dim(T.langs, '介面語言'), dim(T.refs, '來源網站')];
+      const dims = [dim(T.devices, '裝置', { m: '手機', d: '桌機' }), dim(T.srv, '伺服器', { tw: '台服', jp: '日服' }), dim(T.langs, '介面語言'), dim(T.refs, '來源網站'), dim(T.clicks, '宣傳點擊', { 'park-discord': '普羅公園：加入 Discord', 'park-close': '普羅公園：按叉關閉' })];
       const pmax = Math.max(1, ...(T.pages || []).map(x => x.n));
       const pages = (T.pages || []).map(x => ({ v: (this.PAGES[x.v] || [x.v])[0], id: x.v, n: f(x.n), u: f(x.u), pct: (x.n / tot * 100).toFixed(1) + '%', w: Math.round(x.n / pmax * 100) + '%' }));
       const now = Date.now();

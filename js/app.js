@@ -542,7 +542,7 @@ class Component extends DCLogic {
     twpend: ['./js/pg-twpend.min.js?v=c29e81f824', 'pgTwpendMembers', ['twpend'], ['twpend']],
     story: ['./js/pg-story.min.js?v=3354efb33e', 'pgStoryMembers', [], ['story']],   // 劇情閱讀器的時間線、生日一覽、區域對話預覽、分享網址（模板跟圖鑑共用 db-page，不擋模板）
     story2: ['./js/pg-story2.min.js?v=675e0312a7', 'pgStory2Members', [], ['story']],   // 劇情閱讀器：全站台詞搜尋、閱讀設定、書籤與閱讀進度、劇中時序、歌名連結
-    chartsim: ['./js/pg-chartsim.min.js?v=4aa76e288d', 'pgChartsimMembers', ['chartsim'], ['chartsim']],
+    chartsim: ['./js/pg-chartsim.min.js?v=b49094dd96', 'pgChartsimMembers', ['chartsim'], ['chartsim']],
     profile: ['./js/pg-profile.min.js?v=51236642e2', 'pgProfileMembers', ['profile'], ['profile']],   // 帳號分析（以前是 iframe 內嵌的 profile.html）：查詢、各分頁、比較、個人檔案卡（js/pcard.js 切到那一頁才載）   // 全模擬譜面預覽：掛載與站上資料的交接；引擎 js/chartsim.js 進頁後再載
     ratecalc: ['./js/pg-ratecalc.min.js?v=80daf4822a', 'pgRatecalcMembers', [], ['b30']],   // B30 頁的「單曲評分計算」分頁（定數＋準確率修正值；不擋 B30 模板）
   };
@@ -617,6 +617,7 @@ class Component extends DCLogic {
   };
 
   state = {
+    parkShow: (() => { try { return localStorage.getItem('sekai-park-hide') !== '1'; } catch (e) { return true; } })(),   // 首頁普羅公園宣傳卡：按叉關掉後記住
     page: 'home', mobile: (() => { try { return window.matchMedia('(max-width: 900px)').matches; } catch (e) { return false; } })(),   // 一開始就照螢幕寬決定（以前先當桌機、didMount 才改，第一次 render 會用桌機版面）
     sheet: false, detail: null, deckPid: null, gachaGid: null, songId: null, songBpm: null, playAbn: '', playerOn: false, playerCur: '', playerJkt: '', playerMin: false, plOpen: false, plRepeat: 'all', plShuffle: false, plFull: true, plPos: 0, plDur: 0, plQ: 0, plToast: '', cmdk: false, cmdq: '', cmdi: 0, tick: 0,
     gachas: [], gachaErr: '', dolls: [],
@@ -5242,7 +5243,7 @@ class Component extends DCLogic {
   }
   /* 後台「流量與錯誤」分頁（含錯誤週報）的整理在 js/admtele.js，切到這個分頁才載（做法同 recap.js） */
   loadAdmTele() {
-    return this._atMod || (this._atMod = import('./js/admtele.js?v=82851c528e').then(m => { Object.assign(this, m.admTeleMembers()); })
+    return this._atMod || (this._atMod = import('./js/admtele.js?v=ee68907487').then(m => { Object.assign(this, m.admTeleMembers()); })
       .catch(e => { this._atMod = null; this.teleErr('module admtele.js：' + ((e && e.message) || ''), 'dat'); }));
   }
 
@@ -10884,7 +10885,7 @@ class Component extends DCLogic {
           noticeCount: fresh.length > 9 ? '9+' : fresh.length, noticeTitle: fresh.length ? fresh[0].t : '', noticeDate: fresh.length ? fresh[0].d : '',
           noticeMore: fresh.length > 1 ? '＋' + (fresh.length - 1) + ' 項' : '',
           /* 自訂首頁面板 */
-          homeCfgOpen: !!s.homeCfg,
+          homeCfgOpen: !!s.homeCfg, parkShow: s.parkShow !== false,   // 首頁普羅公園宣傳卡（按叉關掉才藏）
           /* 以前第三個分頁「資料設定」放的是全站設定（ID、主題、顯示版本、備份），已經搬到獨立的「設定」頁 */
           cfgTabs: [['layout', '版面'], ['info', '資訊顯示']].map(([v, n]) => Object.assign({ v, n }, chip((s.homeCfgTab || 'layout') === v))),
           cfgIsLayout: (s.homeCfgTab || 'layout') !== 'info', cfgIsInfo: s.homeCfgTab === 'info',
@@ -11913,6 +11914,8 @@ class Component extends DCLogic {
       onNoticeGo: () => { this.markLogSeen(); this.go('updates'); },
       onNoticeDismiss: e => { e.stopPropagation(); this.markLogSeen(); },
       onHomeCfg: () => this.setState(st => ({ homeCfg: !st.homeCfg })),
+      onParkHide: () => { this.teleTrack('ck', { m: 'park-close' }); try { localStorage.setItem('sekai-park-hide', '1'); } catch (e) {} this.setState({ parkShow: false }); },
+      onParkJoin: () => { this.teleTrack('ck', { m: 'park-discord' }); this._teleFlush(); },   // 不擋連結：照樣開新分頁，送出點擊紀錄
       onHomeMore: () => this.setState(st => ({ homeMore: !st.homeMore })),
       onCmpToggle: () => this.setCompact(!this.compactOn()),
       onHkStart: () => this.hkStart(), onHkImport: () => this.hkImport(), onHkUndo: () => this.hkUndoCards(), onHkPublic: () => this.hkImport('public'),

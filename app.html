@@ -26,7 +26,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <!-- defer：不擋解析，開機（DOMContentLoaded）前一定跑完 -->
 <script src="./data/stamps.js" defer></script>
-<link rel="preload" href="./js/app.min.js?v=16cd376094" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=9a8f459ff5" as="fetch" crossorigin>
 <!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
 <link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
 <link rel="preload" href="/vendor/react-dom.production.min.js?v=35f4f974f4" as="script">
@@ -2126,6 +2126,74 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     </div>
     </sc-if>
 
+    <!-- 宣傳：普羅公園共跑群（社群合作，12/24 一週年；按叉關掉後記在 localStorage sekai-park-hide。之後要拿掉或換內容直接改這段） -->
+    <sc-if value="{{ parkShow }}">
+    <section class="park-promo" style="order:{{ homeOrd.hero }}" aria-label="台烤第一休閒社交共跑群">
+      <style>
+        .park-promo{position:relative;overflow:hidden;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm,var(--sh-xs));padding:18px 18px 16px}
+        .park-promo .pk-bar{position:absolute;top:0;left:0;right:0;height:4px;background:var(--rainbow)}
+        .park-promo .pk-x{position:absolute;top:8px;right:8px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:var(--card-2);color:var(--text-2);cursor:pointer;z-index:1}
+        .park-promo .pk-x:hover{background:var(--bg-soft,var(--card-2));color:var(--ink)}
+        .park-promo .pk-x::after{content:"";position:absolute;inset:-6px}
+        .park-promo .pk-row{display:grid;grid-template-columns:180px minmax(0,1fr);gap:18px;align-items:start}
+.park-promo .pk-art{margin:0;grid-column:1;grid-row:1 / span 2}
+        .park-promo .pk-head{grid-column:2;grid-row:1;min-width:0}
+        .park-promo .pk-body{grid-column:2;grid-row:2;min-width:0}
+        .park-promo .pk-art img{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:var(--r-md);border:1px solid var(--border)}
+        .park-promo .pk-art figcaption{margin-top:4px;font-size:11px;color:var(--text-3);text-align:center}
+        .park-promo .pk-tag{display:inline-block;font-size:11px;font-weight:800;padding:3px 9px;border-radius:var(--r-pill);background:var(--card-2);color:var(--accent-deep)}
+        .park-promo .pk-title{margin:8px 44px 4px 0;font-size:clamp(21px,3.2vw,27px);font-weight:900;line-height:1.25;letter-spacing:.5px;background:linear-gradient(90deg,#33aaee,#ff6699 55%,#ffaa00);-webkit-background-clip:text;background-clip:text;color:transparent}
+        .park-promo .pk-sub{font-size:14px;font-weight:800;color:var(--ink)}
+        .park-promo .pk-meta{margin-top:2px;font-size:12.5px;font-weight:700;color:var(--text-2)}
+        .park-promo .pk-txt{margin:10px 0 0;font-size:13.5px;line-height:1.7;color:var(--text)}
+        .park-promo .pk-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:7px;font-size:13px;line-height:1.6;color:var(--text)}
+        .park-promo .pk-list li{display:grid;grid-template-columns:15px minmax(0,1fr);gap:8px;align-items:start}
+        .park-promo .pk-list svg{margin-top:3px}
+        .park-promo .pk-cta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px}
+        .park-promo .pk-join{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 20px;border-radius:var(--r-pill);background:#5865f2;color:#fff;font-size:15px;font-weight:800;text-decoration:none}
+        .park-promo .pk-join:hover{background:#4752c4}
+        .park-promo .pk-note{font-size:12px;color:var(--text-3)}
+        @media (max-width:600px){
+          .park-promo{padding:16px 14px 14px}
+          .park-promo .pk-row{grid-template-columns:96px minmax(0,1fr);gap:12px}
+          .park-promo .pk-art figcaption{font-size:10px}
+          .park-promo .pk-title{margin-right:30px}
+          .park-promo .pk-art{grid-row:1}
+          .park-promo .pk-head{align-self:center}
+          .park-promo .pk-body{grid-column:1 / -1;grid-row:2}
+          .park-promo .pk-join{width:100%}
+        }
+      </style>
+      <span class="pk-bar" aria-hidden="true"></span>
+      <button type="button" class="pk-x" onClick="{{ onParkHide }}" aria-label="關閉這則宣傳" title="關閉這則宣傳"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+      <div class="pk-row">
+        <figure class="pk-art">
+          <img src="/img/promo/pjsk-park.webp" width="720" height="720" loading="lazy" decoding="async" alt="普羅公園半週年賀圖">
+          <figcaption>繪製：景　靈感：貓伊</figcaption>
+        </figure>
+        <div class="pk-head">
+          <span class="pk-tag">社群推薦・12/24 一週年</span>
+          <h2 class="pk-title">台烤第一休閒社交共跑群</h2>
+          <div class="pk-sub">普羅公園共跑群一週年啦！</div>
+          <div class="pk-meta">0 門檻消體／共跑車・台日雙服・休閒共跑群</div>
+        </div>
+        <div class="pk-body">
+          <p class="pk-txt">本月 24 日，普羅公園即將迎來一週年！週年慶期間，群內將舉辦抽獎、團建、競猜等多項同樂活動，歡迎新舊朋友一起來共襄盛舉！</p>
+          <ul class="pk-list">
+            <li><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#22c55e"></circle><path d="M4.6 8.3 7 10.6l4.4-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg><span><b>每期穩定發車：</b>0 門檻消體車、共跑車隨你上，新手完全零壓力。</span></li>
+            <li><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#22c55e"></circle><path d="M4.6 8.3 7 10.6l4.4-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg><span><b>台服／日服全包：</b>新手友好環境，同時也是前排衝榜常客。</span></li>
+            <li><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#22c55e"></circle><path d="M4.6 8.3 7 10.6l4.4-5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg><span><b>氣氛絕佳好聊：</b>社交屬性滿點、話題不設限，跑榜之餘也能交到好朋友！</span></li>
+          </ul>
+          <div class="pk-cta">
+            <a class="pk-join" onClick="{{ onParkJoin }}" href="https://discord.gg/pjskpark" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M19.6 5.3A16.5 16.5 0 0 0 15.5 4l-.5 1a15.3 15.3 0 0 0-6 0l-.5-1a16.5 16.5 0 0 0-4.1 1.3C1.8 9.2 1.1 13 1.4 16.7a16.6 16.6 0 0 0 5 2.6l1.1-1.7a10.7 10.7 0 0 1-1.7-.8l.4-.3a11.8 11.8 0 0 0 11.6 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.7a16.6 16.6 0 0 0 5-2.6c.4-4.3-.7-8-3-11.4ZM8.7 14.4c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z"></path></svg>加入普羅公園 Discord</a>
+            <span class="pk-note">不論你想休閒消體還是衝刺前排，普羅公園都歡迎你的加入～</span>
+          </div>
+        </div>
+      </div>
+    </section>
+    </sc-if>
+
+
     <!-- 台服限定（data/tw-extra.js，官方公告）：進行中或兩天內開始的放在主視覺正下方，精簡模式也看得到 -->
     <sc-if value="{{ twxOn }}">
     <div style="order:{{ homeOrd.hero }};display:flex;flex-direction:column;gap:8px">
@@ -2788,7 +2856,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <sc-if value="{{ cmdkOpen }}"><sc-tpl src="templates/m-cmdk.html?v=8a03909655"></sc-tpl></sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=16cd376094"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=9a8f459ff5"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

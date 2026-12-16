@@ -211,8 +211,8 @@ const diffLabel = E => (E.st.diff ? E.st.diff.toUpperCase() : 'CUSTOM') + (E.st.
 const JCOL = { perfect: ['#fffbe0', '#ffd84a', '#ff9a1f', 'rgba(255,196,60,.8)'], great: ['#ffe6f6', '#ff92d9', '#cf4ead', 'rgba(255,120,210,.7)'],
   good: ['#e2fbff', '#76e2ff', '#2b9ed6', 'rgba(90,210,255,.65)'], bad: ['#e8ebff', '#93a5ff', '#5862d2', 'rgba(140,150,255,.55)'], miss: ['#f3f4f8', '#b9bdcc', '#6d7186', 'rgba(0,0,0,0)'],
   FAST: ['#e6f6ff', '#7fd0ff', '#3c97d8', 'rgba(110,190,255,.5)'], SLOW: ['#fff0e8', '#ffa07f', '#e0603c', 'rgba(255,140,100,.5)'] };
-const CCOL = { n: ['#ffffff', '#eef4ff', '#b9c8e6', 'rgba(127,240,255,.35)'], fc: ['#effcff', '#94e8ff', '#3db4e6', 'rgba(110,215,255,.6)'], ap: ['#fffbe0', '#ffd84a', '#f09a1a', 'rgba(255,205,80,.65)'] };
-const JFONT = px => '900 ' + px + 'px Archivo,"Noto Sans TC",system-ui,sans-serif', CFONT = px => '800 ' + px + 'px "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace';
+const CCOL = { n: ['#ffffff', '#eef4ff', '#b9c8e6', 'rgba(127,240,255,.35)'], fc: ['#effcff', '#94e8ff', '#3db4e6', 'rgba(110,215,255,.6)'], ap: ['#ffc6ee', '#ffffff', '#bff2ff', 'rgba(255,120,215,.6)'] };   // AP 中：粉紅→白→淡青、粉紅外光（照遊戲畫面）
+const JFONT = px => '900 ' + px + 'px "CsHud",Archivo,"Noto Sans TC",system-ui,sans-serif', CFONT = JFONT;   // CsHud＝M PLUS 1 Black 子集（js/chartsim.js 的 loadHudFont），接近遊戲內的粗黑字
 function sprite(txt, px, col, font) {
   const c = document.createElement('canvas'), x = c.getContext('2d'); x.font = font(px);
   const w = Math.ceil(x.measureText(txt).width + px * .9), h = Math.ceil(px * 1.7); c.width = w; c.height = h;
@@ -236,7 +236,7 @@ export function createGame(E) {
   let rmq = null; try { rmq = matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) {}
   const rm = () => !!(rmq && rmq.matches);   // MediaQueryList 建一次，每格只讀 .matches
   function hudCache(jpx, cpx) {   // 字級改變（換尺寸、設定）才重畫一次
-    const k = jpx + '|' + cpx; if (HUDC.k === k) return HUDC; HUDC.k = k;
+    const k = jpx + '|' + cpx + '|' + !!(E.hudFont && E.hudFont()); if (HUDC.k === k) return HUDC; HUDC.k = k;   // 字型載好後重畫一次
     HUDC.j = {}; for (const g of GRADES) HUDC.j[g] = sprite(GNAME[g], jpx, JCOL[g], JFONT);
     HUDC.fs = { FAST: sprite('FAST', Math.round(jpx * .36), JCOL.FAST, JFONT), SLOW: sprite('SLOW', Math.round(jpx * .36), JCOL.SLOW, JFONT) };
     HUDC.d = {}; for (const st0 in CCOL) { HUDC.d[st0] = []; for (let i = 0; i < 10; i++) HUDC.d[st0].push(sprite(String(i), cpx, CCOL[st0], CFONT)); HUDC['lab' + st0] = sprite('COMBO', Math.round(cpx * .22), CCOL[st0], JFONT); }
@@ -280,7 +280,10 @@ export function createGame(E) {
         maxLate = kind => (winOf(kind, false)[3] + .0002) * rate();
   const MAXW = () => Math.max(maxEarly('critFlick'), maxEarly('flick'), maxEarly('crit'), maxEarly('tap'));
   const gradeOf = (kind, dtChart) => { const real = dtChart / rate(), W = winOf(kind, real < 0), a = Math.abs(real); for (let i = 0; i < 4; i++) if (a <= W[i] + .0002) return GW[i]; /* 邊界含 0.2ms 容差（時間換算的捨入） */ return 'miss'; };
-  const tol = () => S().laneTol;
+  /* 寬容（軌）：設定的邊界寬容，加上「觸控軌道寬度」超過 100% 的部分（每 100% 左右各多 0.5 軌）。
+     以前觸控軌道寬度是把整組軌道以中心放大，150% 時最外側兩軌被推到螢幕外、按邊緣的音符一律偏向中間 1～1.5 軌而漏判；
+     現在手指對應的軌道永遠跟畫面一致，這個設定只加寬（或縮窄）每顆音符的判定範圍 */
+  const tol = () => Math.max(0, S().laneTol + (S().touchW - 100) / 200);
   const dist = (u, r) => u == null ? 99 : Math.max(0, r[0] - u, u - r[1]);
   const inRange = (u, r, extra) => dist(u, r) <= tol() + (extra || 0);
   /* 手指最近 0.45 秒的軌跡（含 coalesced 的中間點）：Trace 看「這段時間有沒有在範圍內」 */
@@ -291,7 +294,7 @@ export function createGame(E) {
     for (const g of gone) { if (g.t1 < ta) continue; if (g.t1 >= ta && inRange(g.u, r, .5)) return g; for (const h of g.hist) if (h[0] >= ta && h[0] <= tb && inRange(h[1], r, .5)) return g; }
     return null;
   };
-  const anyIn = (r, extra) => { for (const p of ptrs.values()) if (!p.flicked && inRange(p.u, r, extra)) return p; return null; };   // 滑過 Flick 的手指不再被當成按住長押
+  const anyIn = (r, extra) => { for (const p of ptrs.values()) if (inRange(p.u, r, extra)) return p; return null; };   // 像遊戲：長押範圍內有手指就算按著（撥過 Flick 的手指也算，撥完不放直接接長押很常見）
 
   function judge(it, dt, force, by, cap) {
     if (it.done) return;
@@ -325,7 +328,7 @@ export function createGame(E) {
     const r = E.rect(), G = E.G; if (!G || !r.width) return null;
     const x = clientX - r.left;
     let u;
-    if (S().touchMap === 'lane') { u = (x * E.W() / r.width - G.cx) / (G.lu * S().touchW / 100) + 6; u = u < 0 ? 0 : u > 12 ? 12 : u; }   // 跟畫面軌道一致：最外側兩軌延伸到螢幕邊
+    if (S().touchMap === 'lane') { u = (x * E.W() / r.width - G.cx) / G.lu + 6; u = u < 0 ? 0 : u > 12 ? 12 : u; }   // 跟畫面軌道一致：最外側兩軌延伸到螢幕邊
     else { const ed = edge(); u = (x - ed) / (r.width - ed * 2) * 12; }   // 全螢幕寬度：扣掉左右保留區後平均分 12 軌
     if (S().mirror) u = 12 - u;
     return u;
@@ -343,7 +346,7 @@ export function createGame(E) {
   }
   const zoneTop = () => { const G = E.G; return G.judgeY - (G.judgeY - G.topY) * S().touchH / 100; };
   const edge = () => Math.min(innerWidth, innerHeight) >= 600 ? 0 : EDGE;
-  const laneCss = () => { const r = E.rect(), G = E.G; return S().touchMap === 'lane' ? G.lu * S().touchW / 100 / E.dpr() : (r.width - edge() * 2) / 12; };
+  const laneCss = () => { const r = E.rect(), G = E.G; return S().touchMap === 'lane' ? G.lu / E.dpr() : (r.width - edge() * 2) / 12; };
   /* 按下：吃一顆（點擊、長押起點；Flick 先記著等滑動）。
      候選＝時間窗內、還沒判、手指在音符範圍左右各「軌道邊界寬容」內（寬音符整條都算）；先挑最早的，同時的挑最近的；
      最早那顆已經晚到 Great 窗外、後面還有一顆正在 Great 窗內的，改挑後面那顆（不會被上一顆剩下的 Bad 窗搶走）。
@@ -356,7 +359,7 @@ export function createGame(E) {
     return false;
   }
   function press(p, t, strict) {
-    let best = null, bd = 0, bs = 0, bi = false, bt = 0, bg = false, bgr = false, ba = 0, alt = null, ad = 0, pre = null, why = WHY.none, aim = false;
+    let best = null, bd = 0, bs = 0, bi = false, bt = 0, bg = false, bgr = false, ba = 0, bdp = 0, alt = null, ad = 0, pre = null, why = WHY.none, aim = false;
     const R = rate(), reach = tol() + (p.rad || 0), armed = it => { for (const q of ptrs.values()) if (q !== p && q.flk === it) return true; return false; };
     /* 手指正踩在判定窗內的 Trace 上（觸點中心在範圍內）：這一下是去碰 Trace 的。旁邊軌道、只靠寬容或觸點半徑碰到的音符，不在 Perfect 窗內就不吃、也不記著等它進窗
        （以前 Trace 後面 0.1 秒緊接隔壁一顆點擊時，碰 Trace 的手指會提早把那顆吃成 Good，真的去打它的手指反而沒東西打） */
@@ -375,19 +378,21 @@ export function createGame(E) {
       }
       if (d <= reach) {   // 觸點大小（pointer 的 width）也算進命中範圍
         if (!inn && (strict || claimed(it, p, t))) continue;
-        const dc = Math.abs(p.u - (it.u + it.w / 2)), stale = dt / R > winOf(kind, false)[it.m === 'flick' ? 0 : 1] ? 1 : 0,   /* stale：已經晚過 Great 窗（Flick 是 Perfect 窗：真的要撥的早就按下去了）的讓給窗內的下一顆 */
+        const dep = inn ? Math.min(p.u - it.u, it.u + it.w - p.u) : -d, dc = Math.abs(p.u - (it.u + it.w / 2)), stale = dt / R > winOf(kind, false)[it.m === 'flick' ? 0 : 1] ? 1 : 0,   /* stale：已經晚過 Great 窗（Flick 是 Perfect 窗：真的要撥的早就按下去了）的讓給窗內的下一顆 */
            tap = it.m === 'press' ? 0 : 1, W = winOf(kind, dt < 0), a = Math.abs(dt) / R, good = a <= W[0], great = a <= W[1];   // good：在 Perfect 窗內
         let take = !best;
         if (best) {
           /* 手指底下的優先；只有寬容內那顆在 Perfect 窗內、底下那顆比它差了 60ms 以上（明顯是在打另一顆）時才讓寬容的 */
           const better = inn !== bi ? inn : inn && (d === 0) !== (bt === 0) ? d === 0 : null;   // 都算底下（觸點半徑內）時，真的蓋在音符上的優先（同上）
-          if (better != null) take = better ? !(bg && a > ba + .06) : good && ba > a + .06;
+          /* 手指正好壓在兩顆的交界（各離邊界半軌內）：位置分不出要打哪顆，照時間 — 離現在近的那顆（以前交界上的手指會吃後面那顆成 Good，前面那顆反而 Miss） */
+          if (dep < .5 && dep > -.5 && bdp < .5 && bdp > -.5 && (dep > 0) !== (bdp > 0)) take = a < ba;
+          else if (better != null) take = better ? !(bg && a > ba + .06) : good && ba > a + .06;
           else if (stale !== bs) take = stale < bs;
           else if (Math.abs(it.t - best.t) > .001) take = false;   // 同一級裡先到的優先（照時間順序掃，先遇到的就是較早的）
           else if (inn) take = dc < bd;
           else take = d < bt - .01 || (Math.abs(d - bt) <= .01 && (tap < (best.m === 'press' ? 0 : 1) || dc < bd));   // 寬容：離得近的優先，一樣近時點擊優先於 Flick
         }
-        if (take) { best = it; bd = dc; bs = stale; bi = inn; bt = d; bg = good; bgr = great; ba = a; }
+        if (take) { best = it; bd = dc; bs = stale; bi = inn; bt = d; bg = good; bgr = great; ba = a; bdp = dep; }
       } else if (d <= reach + 1 && !best && !strict) {
         /* 和弦：同一時間的別顆已經被另一指吃掉（兩指按在同一顆寬音符上），這一指改吃旁邊這顆 */
         const chord = items.some(o => o !== it && o.done && Math.abs(o.t - it.t) < .002 && o.m === it.m);
@@ -452,6 +457,8 @@ export function createGame(E) {
       if (it.done || it.m !== 'flick' || t - it.t > maxLate(kindOf(it)) || t - it.t < -maxEarly(kindOf(it))) continue;
       if (p.ate && p.ate !== it && Math.abs(p.ate.t - it.t) < .1 * rate()) continue;
       const r = [it.u, it.u + it.w], inn = inside(p, r) || dist(p.au, r) <= 0, near = inRange(p.u, r) || inRange(p.au, r);   // p.au：這次滑動起點的軌道（鍵盤沒有）
+      /* 剛打了別顆的手指（0.3 秒內）：只撥真的在它底下的 Flick，不靠寬容去撥隔壁軌那顆（以前打完點擊的手指順手把 0.12 秒後隔壁的 Flick 吃成 Bad，真的去撥的手指沒東西撥） */
+      if (p.ate && p.ate !== it && !inn && it.t - p.ate.t < .3 * rate()) continue;
       let armed = false; for (const q of ptrs.values()) if (q !== p && q.flk === it) armed = true; if (armed && !inn) continue;   // 別指按著還沒撥：只在寬容內的不搶（和弦每指一顆）；真的在這顆上的可以撥（按著不動的那指不會害它 Miss）
       const mine = it.end && it.sl ? it.sl._hd === p.id || (it.sl._hd == null && near) : near && (inn || !claimed(it, p, t));
       if (mine && (!best || (inn && !bi) || (inn === bi && it.t < best.t - .001))) { best = it; bi = inn; }
@@ -460,9 +467,9 @@ export function createGame(E) {
   }
   /* Flick 的判定時間＝這一下「開始動」的那一刻，不是位移累積到門檻的那一刻：
      位移要累積 8～16px 才認得出是 Flick，慢一點的手指要 20～40ms，照認出來的時間判會一律偏晚。
-     往回找這次撥動裡最早還在動（≥ 0.15px/ms、最多回推 0.12 秒）的取樣點；不早於這次滑動的錨點，也不早於按下。
+     往回找這次撥動裡最早還在快速移動（≥ 0.5px/ms、最多回推 50ms）的取樣點；不早於這次滑動的錨點，也不早於按下。
      兩個取樣點隔超過 34ms（兩格）＝中間手指停著（停著不會有事件，手機瀏覽器還會把頭幾 px 的移動吞掉）：不把整段都當成在動
-     （不然按下後停不到 0.1 秒再撥的會照按下時間判），改用這一跳的距離以 0.6px/ms 估起動時刻，最多回推 34ms
+     （不然按下後停不到 0.1 秒再撥的會照按下時間判），改用這一跳的距離以 1.5px/ms 估起動時刻，最多回推 10ms
      （撥得快的第一格就跳 40px 以上，照距離回推會把踩在拍上的判成早 0.1 秒）。
      fx(t)：跟著長押滑的手指扣掉長押本身的橫移（moved 給），只看「相對於長押」的那一下。 */
   function flickAt(p, t, x, y, fx) {
@@ -472,8 +479,10 @@ export function createGame(E) {
       const dtm = (ct - g[0]) / R * 1000, gx = g[2] - fx(g[0]);
       if (dtm > 0) {
         const d = Math.hypot(cx - gx, cy - g[3]);
-        if (dtm > 34) { if (d >= 3) ts = Math.max(g[0], ct - Math.min(34, d / .6) / 1000 * R); break; }
-        if (d / dtm < .15 || t - g[0] > .12 * R) break;
+        if (dtm > 34) { if (d >= 3) ts = Math.max(g[0], ct - Math.min(10, d / 1.5) / 1000 * R); break; }
+        /* 只回推到「真的在撥」的取樣點（≥ 0.5px/ms，最多 50ms）：長押上跟著橫移、點完後手指微微漂移都比這慢，
+           以前門檻 0.15px/ms、回推 0.12 秒，會把撥的起點推到太早（長押終點 Flick 一律 -100ms 的 Great、點完同指撥判成 Bad） */
+        if (d / dtm < .5 || t - g[0] > .05 * R) break;
         ts = g[0];
       }
       ct = g[0]; cx = gx; cy = g[3];
@@ -550,13 +559,15 @@ export function createGame(E) {
     if (!stats || !st.playing) return;
     const D = E.D, R = rate(), gap = S().holdGap / 1000 * R;
     for (const sl of D.slides) {
-      if (!sl.active || !sl._end || sl._end.done && sl.t1 < now) continue;
+      if (!sl.active || (sl._end ? sl._end.done && sl.t1 < now : now > sl.t1 + .05)) continue;   // 沒有判定終點的長押（頭尾都藏起來）也要能接手：中間的隱藏判定點照樣要判
       if (now < sl.t0 - .02 || now > sl.t1 + .05) continue;
       const r = E.lanesAt(sl, D.T.s2t(now)), h = sl._hd != null && ptrs.get(sl._hd);
       /* 按著的手指不見了，或離開長押現在的位置（左右 1.5 軌＋邊界寬容以外）：當成放開（中繼點只看手指在不在）；滑回來可以再接手。鍵盤的鍵不會動，不看位置 */
       if (sl._hd != null && (!h || (!h.key && !inRange(h.u, r, 1.5)))) { sl._hd = null; if (sl._rel == null) sl._rel = now; }
       if (sl._hd == null && now >= sl.t0) {   // 長押接手：範圍內（含寬容）、沒在按別條長押、不是剛打了別顆點擊的手指
-        for (const p of ptrs.values()) if (!p.flicked && inRange(p.u, r, .7) && !(p.hold && p.hold !== sl && p.hold._hd === p.id) && !(p.ate && p.ate.sl !== sl && now - p.ate.t < CLAIM * R)) { sl._hd = p.id; sl._rel = null; p.hold = sl; break; }
+        /* 撥過 Flick 的手指照樣能接（遊戲只看手指在不在範圍內）；剛打了別顆點擊的手指 0.12 秒內不搶，除非打的那顆就在這條沒有起點的長押開頭（撥完直接接） */
+        const lead = p => !sl.head && p.ate && Math.abs(p.ate.t - sl.t0) < .02 * R;
+        for (const p of ptrs.values()) if (inRange(p.u, r, .7) && !(p.hold && p.hold !== sl && p.hold._hd === p.id) && !(p.ate && p.ate.sl !== sl && !lead(p) && now - p.ate.t < CLAIM * R)) { sl._hd = p.id; sl._rel = null; p.hold = sl; break; }
       }
     }
     for (const p of ptrs.values()) if (p.pre) {   // 太早按、手指還沒放開：音符一進窗就算打到（窗的最邊緣）
@@ -607,17 +618,17 @@ export function createGame(E) {
     const top = zoneTop(), lu = G.lu, full = S().touchMap !== 'lane', W0 = E.W(), ex = edge() * E.W() / (E.rect().width || 1);
     if (S().touchFb || pn < tipUntil) {
       c.save(); c.setLineDash([6 * dpr, 6 * dpr]); c.strokeStyle = 'rgba(255,255,255,' + (pn < tipUntil ? .5 : .16) + ')'; c.lineWidth = dpr;
-      c.beginPath(); if (full) { c.moveTo(ex, top); c.lineTo(W0 - ex, top); } else { c.moveTo(G.cx - lu * S().touchW / 100 * 6, top); c.lineTo(G.cx + lu * S().touchW / 100 * 6, top); } c.stroke(); c.restore();
+      c.beginPath(); if (full) { c.moveTo(ex, top); c.lineTo(W0 - ex, top); } else { c.moveTo(G.cx - lu * 6, top); c.lineTo(G.cx + lu * 6, top); } c.stroke(); c.restore();
     }
     if (S().touchGrid) {   // 顯示觸控區：淡淡的判定帶與分隔線（觸點實際換算成哪一軌）
       const bot = E.H() - Math.max(BOT * dpr, G.sa ? G.sa.b : 0);
       c.save(); c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(ex, top, W0 - ex * 2, bot - top);
       c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = dpr; c.beginPath();
-      for (let i = 0; i <= 12; i++) { const x = full ? ex + (W0 - ex * 2) * i / 12 : G.cx + (i - 6) * lu * S().touchW / 100; c.moveTo(x, top); c.lineTo(x, bot); }
+      for (let i = 0; i <= 12; i++) { const x = full ? ex + (W0 - ex * 2) * i / 12 : G.cx + (i - 6) * lu; c.moveTo(x, top); c.lineTo(x, bot); }
       c.moveTo(ex, bot); c.lineTo(W0 - ex, bot); c.stroke(); c.restore();
     }
     if (S().touchFb && ptrs.size) {
-      const tw = full ? (W0 - ex * 2) / 12 : lu * S().touchW / 100, x0 = full ? ex : G.cx - 6 * tw, gk = G.judgeY + '|' + top;
+      const tw = full ? (W0 - ex * 2) / 12 : lu, x0 = full ? ex : G.cx - 6 * tw, gk = G.judgeY + '|' + top;
       if (HUDC.gk !== gk) { HUDC.gk = gk; HUDC.gg = c.createLinearGradient(0, G.judgeY, 0, top); HUDC.gg.addColorStop(0, 'rgba(127,240,255,.28)'); HUDC.gg.addColorStop(1, 'rgba(127,240,255,0)'); }
       for (const p of ptrs.values()) {
       if (p.u == null) continue;
@@ -627,7 +638,7 @@ export function createGame(E) {
       }
     }
     if (dots.length) {   // 顯示觸控點：按下的位置（十字）、換算到的那一軌（黃色帶）與軌道編號／u；不收的寫原因。0.8 秒淡出
-      const tw = full ? (W0 - ex * 2) / 12 : lu * S().touchW / 100, x0 = full ? ex : G.cx - 6 * tw, bot = E.H() - Math.max(BOT * dpr, G.sa ? G.sa.b : 0), r = 14 * dpr;
+      const tw = full ? (W0 - ex * 2) / 12 : lu, x0 = full ? ex : G.cx - 6 * tw, bot = E.H() - Math.max(BOT * dpr, G.sa ? G.sa.b : 0), r = 14 * dpr;
       c.save(); c.font = '700 ' + Math.round(12 * dpr) + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.lineWidth = 2 * dpr;
       for (let i = dots.length - 1; i >= 0; i--) {
         const d = dots[i], a = 1 - (pn - d.t) / 800; if (a <= 0) { dots.splice(i, 1); continue; }
@@ -662,15 +673,18 @@ export function createGame(E) {
         c.globalAlpha = 1;
       }
     }
-    /* Combo：等寬粗體＋描邊＋外光；+1 小脈動、每 50 一次光圈；AP 中金色、FC 中淡藍；斷掉時舊數字淡出 */
+    /* Combo：等寬粗體＋描邊＋外光；+1 小脈動、每 50 一次光圈；AP 中粉紅到淡青的漸層、FC 中淡藍；斷掉時舊數字淡出 */
     const sumBad = stats.good + stats.bad + stats.miss, cst = sumBad === 0 ? (stats.great === 0 ? 'ap' : 'fc') : 'n'; cfx.st = cst;
     const comboAt = (n, stK, alpha, scale, dy) => {
-      const ds = String(n).split('').map(ch => H.d[stK][+ch]), adv = ds[0].adv * .98, tw = adv * ds.length, lab = H['lab' + stK];
+      const ds = String(n).split('').map(ch => H.d[stK][+ch]), tw = ds.reduce((a, d) => a + d.adv * .96, 0), lab = H['lab' + stK];   // 每個數字照自己的字寬排（字型不是等寬）
       const room = G.game ? G.comboX : G.cx + G.lu * 6 + cpx * .5 + tw / 2;   // 遊戲配置：combo 中心照遊戲（軌道右側、畫面約 41% 高）
       const x = S().comboPos === 'center' || (G.game && !G.comboSide) || room + tw / 2 > W - (G.sa ? G.sa.r : 0) - 8 * dpr ? G.cx : room, y = (G.game ? G.comboY : G.topY + (G.judgeY - G.topY) * .42) + dy;
+      const img = E.comboSet && E.comboSet(stK === 'ap' ? 'ap' : 'n');   // 站上放了官方 combo 圖：AP 中一套、其他一套
+      if (img) { E.drawComboSet(c, img, n, x, y, cpx, alpha, scale); return { x, y }; }
+      if (E.drawComboText) { E.drawComboText(c, n, x, y, cpx, stK, alpha, scale); return { x, y }; }   // 自繪 combo 跟自動演奏同一套（照遊戲畫面）
       c.globalAlpha = alpha;
       c.drawImage(lab.cv, x - lab.w / 2, y - cpx * (G.game ? .61 : .78) - lab.h / 2, lab.w, lab.h);
-      ds.forEach((d, i) => { const cx0 = x - tw / 2 + adv * (i + .5); c.drawImage(d.cv, cx0 - d.w * scale / 2, y - d.h * scale / 2, d.w * scale, d.h * scale); });
+      let px = x - tw / 2; ds.forEach(d => { const cx0 = px + d.adv * .48; px += d.adv * .96; c.drawImage(d.cv, cx0 - d.w * scale / 2, y - d.h * scale / 2, d.w * scale, d.h * scale); });
       c.globalAlpha = 1; return { x, y };
     };
     if (S().combo) {
