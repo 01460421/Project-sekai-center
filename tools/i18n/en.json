@@ -21455,5 +21455,20 @@
 "譜面模擬器：錄影不卡、譜面和音樂對齊": "Chart sim: smoother recordings with chart and music in sync",
 "錄影時音樂改用解碼好的音檔在同一個音訊時鐘上播，譜面、音樂、打擊音在影片裡對齊": "While recording, music plays from the decoded audio on the same clock, so chart, music and hit sounds line up in the video",
 "錄影畫面密度最多 1.5 倍，減少掉格": "Recording resolution is capped at 1.5× to reduce dropped frames",
-"錄影時音樂改用解碼好的音檔在同一個音訊時鐘上播，譜面、音樂、打擊音在影片裡對齊。錄影畫面密度最多 1.5 倍，減少掉格。": "While recording, music plays from the decoded audio on the same clock, so chart, music and hit sounds line up in the video. Recording resolution is capped at 1.5× to reduce dropped frames."
+"錄影時音樂改用解碼好的音檔在同一個音訊時鐘上播，譜面、音樂、打擊音在影片裡對齊。錄影畫面密度最多 1.5 倍，減少掉格。": "While recording, music plays from the decoded audio on the same clock, so chart, music and hit sounds line up in the video. Recording resolution is capped at 1.5× to reduce dropped frames.",
+"iPhone／iPad 開啟 120Hz 教學": "Enable 120Hz on iPhone/iPad",
+"iOS 18 以後：設定 → App → Safari → 進階 → 功能旗標，關掉「Prefer Page Rendering Updates near 60fps」": "iOS 18 or later: Settings → Apps → Safari → Advanced → Feature Flags, turn off “Prefer Page Rendering Updates near 60fps”",
+"iOS 17 以前：設定 → Safari → 進階 → 實驗性功能，關掉同名的選項": "iOS 17 or earlier: Settings → Safari → Advanced → Experimental Features, turn off the same option",
+"關掉「低耗電模式」（開著會鎖 60fps）": "Turn off Low Power Mode (it locks 60fps)",
+"設定 → 輔助使用 → 動作，關掉「限制影格速率」": "Settings → Accessibility → Motion, turn off “Limit Frame Rate”",
+"改完把 Safari 完全關掉再重開（加到主畫面的也一樣），設定裡的 FPS 上限選 120 或不限": "Then fully close and reopen Safari (also for Home Screen apps) and set the FPS limit to 120 or unlimited",
+"只有 ProMotion 螢幕的機型（iPad Pro、iPhone 13 Pro 以後的 Pro 機型）能到 120Hz。目前量到：": "Only ProMotion devices (iPad Pro, iPhone 13 Pro and later Pro models) reach 120Hz. Measured now: ",
+"播放後才量得到": "available after playback starts",
+"畫面只有 60fps：iPad Pro／iPhone Pro 可在設定 → App → Safari → 進階 → 功能旗標，關掉「Prefer Page Rendering Updates near 60fps」開到 120Hz（模擬器設定 → 進階有完整教學）": "Only 60fps: on iPad Pro/iPhone Pro turn off “Prefer Page Rendering Updates near 60fps” in Settings → Apps → Safari → Advanced → Feature Flags for 120Hz (full guide in simulator Settings → Advanced)",
+"譜面模擬器：iPhone／iPad 120Hz 開啟教學": "Chart sim: 120Hz guide for iPhone/iPad",
+"設定 → 進階加入 Safari 開啟 120Hz 的步驟，並顯示目前量到的 fps": "Settings → Advanced explains how to enable 120Hz in Safari and shows the measured fps",
+"在 iPhone／iPad 播放時一直只有 60fps 會提示一次": "A one-time tip appears if playback stays at 60fps on iPhone/iPad",
+"設定 → 進階加入 Safari 開啟 120Hz 的步驟，並顯示目前量到的 fps。在 iPhone／iPad 播放時一直只有 60fps 會提示一次。": "Settings → Advanced explains how to enable 120Hz in Safari and shows the measured fps. A one-time tip appears if playback stays at 60fps on iPhone/iPad.",
+"只有 ProMotion 螢幕的機型（iPad Pro、iPhone 13 Pro 以後的 Pro 機型）能到 120Hz": "Only ProMotion devices (iPad Pro, iPhone 13 Pro and later Pro models) reach 120Hz",
+"目前量到：{0}": "Measured now: {0}"
 }
