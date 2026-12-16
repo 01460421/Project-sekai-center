@@ -21378,5 +21378,12 @@
 "暫停鈕不用再長按 0.5 秒或兩指同時點，點一下就暫停": "The pause button no longer needs a 0.5 s hold or a two-finger tap; one tap pauses",
 "暫停鈕不用再長按 0.5 秒或兩指同時點，點一下就暫停。": "The pause button no longer needs a 0.5 s hold or a two-finger tap; one tap pauses.",
 "暫停鈕在右上角，點一下就暫停": "The pause button is at the top right; tap it once to pause",
-"遊玩中（點右上角暫停鈕暫停）": "Playing (tap the pause button at the top right to pause)"
+"遊玩中（點右上角暫停鈕暫停）": "Playing (tap the pause button at the top right to pause)",
+"依難度選": "By level",
+"譜面模擬器：選曲加「依難度選」": "Chart sim: “By level” song pick button",
+"選曲區多一顆「依難度選」，打開就照目前難度（EXPERT／MASTER／APPEND）由高到低排好，選了直接載入那個難度": "A “By level” button opens the picker sorted by the current difficulty, high to low, and loads that difficulty",
+"選曲區多一顆「依難度選」，打開就照目前難度（EXPERT／MASTER／APPEND）由高到低排好，選了直接載入那個難度。": "A “By level” button opens the picker sorted by the current difficulty, high to low, and loads that difficulty.",
+"譜面模擬器：Flick 晚一點才在判定線消失": "Chart sim: flicks vanish a little later at the line",
+"還沒撥到的 Flick 過了判定線後多留一下再消失，跟它比較寬的晚側判定一致": "Unflicked flicks stay a moment longer past the judge line, matching their wider late window",
+"還沒撥到的 Flick 過了判定線後多留一下再消失，跟它比較寬的晚側判定一致。": "Unflicked flicks stay a moment longer past the judge line, matching their wider late window."
 }
