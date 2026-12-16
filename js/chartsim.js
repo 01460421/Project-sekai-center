@@ -39,9 +39,9 @@ const DEF = {
   col: Object.assign({}, COLORS),
   bg: 'game', bgAng: 160, bgBlur: 30, bgDim: 85,
   laneStyle: 'solid', laneA: 30, laneEvery: 2, stageA: 45, stageEdge: true, judgeW: 100, judgeGlow: true,
-  auto: true, fx: true, fxAmt: 100, fxColor: 'note', laneFlash: true, holdFx: true, combo: true, score: true,
+  auto: true, fx: true, fxAmt: 100, fxColor: 'note', laneFlash: false, holdFx: true, combo: true, score: true,
   showBpm: true, showBar: true, showBarNo: true, showBeat: true, showSkill: false, showInfo: true, showFps: false,
-  hit: 'game', hitVol: 70, tickSnd: true, flickSnd: true, musVol: 80, metro: false, metVol: 60, offset: 0, ver: 5, lay: 4,
+  hit: 'game', hitVol: 70, tickSnd: true, flickSnd: true, musVol: 80, metro: false, metVol: 60, offset: 0, ver: 5, lay: 5,
   fps: 60, dpr: 0, rate: 1, preroll: 1, loop: false,
   touchH: 50, touchW: 100, touchFb: true, playSnd: true, keys: 'qwertyuiop[]', lockLand: true, barHide: true, noDie: false, showRes: true, judgeLv: 'game', judgePicked: false, judgePerf: 60, judgeAsym: false, laneTol: .75, holdGap: 150, missWhy: false, touchMap: 'lane', touchGrid: false, countdown: true, resumeBack: true, visOff: 0, vib: true, skillFx: true, holdSnd: true, jdgShow: true, jdgSize: 100, jdgY: 30, comboSize: 100, comboPos: 'right', playW: 100, touchDots: false, diag: false,
   team: { power: 250000, order: 'seq', cards: [115, 110, 110, 110, 110].map(v => ({ t: 'score', v, h: 0, p: 0 })) },   // 預設同計算中心
@@ -76,6 +76,7 @@ function clean(raw) {
     if (c) { if (String(c.lane).toLowerCase() === '#9fb4ff') c.lane = '#e6ecff'; if (String(c.judge).toLowerCase() === '#7ff0ff') c.judge = '#c58bff'; o.col = c; }
     raw = o;
   }
+  if (!(raw.lay >= 5)) raw = Object.assign({}, raw, { laneFlash: false }, raw.laneStyle === 'glow' ? { laneStyle: 'solid' } : {});   // 軌道特效預設關（按下時軌道亮起、發光軌道線）：舊設定一併關掉
   for (const k in DEF) {
     const v = raw[k];
     if (v === undefined) continue;
@@ -1050,7 +1051,7 @@ export function mountChartSim(root, ctx) {
       if (sl.t0 > now + 90) break;
       /* 還沒進畫面的：沒有變速的譜面照開始時間排，後面的也都還沒到；有變速的用整條最早的位置（sMin）判斷，超過 body() 會畫的範圍就整條跳過 */
       if (mono) { if ((sl.t0 - now) / lead > 1.05) break; } else if ((sl.sMin - sNow(sl.g)) / lead > 1.3) continue;
-      const gb = useGame() && sl.active, col = gb ? (sl.c ? GBODY.c : GBODY.n) : sl.active ? (sl.c ? C.bodyCrit : C.body) : (sl.c ? C.guideCrit : C.guide), a = (gb ? Math.max(S.bodyA, 80) : sl.active ? S.bodyA : S.guideA) / 100;
+      const gb = useGame() && sl.active, col = gb ? (sl.c ? GBODY.c : GBODY.n) : sl.active ? (sl.c ? C.bodyCrit : C.body) : (sl.c ? C.guideCrit : C.guide), a = (gb ? S.bodyA : sl.active ? S.bodyA : S.guideA) / 100;
       const hd = auto || (st.game && st.game.held(sl));
       if (a > 0) body(sl, now, col, a, pOf, hd || !!st.game);   // 遊玩中長押身體一律在判定線截掉（像遊戲：按著、沒按著都不會掉到判定線下面）
       if (sl.active && sl.t0 <= now && hd) held.push(sl);
