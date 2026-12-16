@@ -18,9 +18,8 @@ const DIFFS = ['easy', 'normal', 'hard', 'expert', 'master', 'append'];
 const DIFF_COL = { easy: '#5bd15b', normal: '#4aa8ff', hard: '#ffb340', expert: '#ff5a7a', master: '#c95cff', append: '#ff7fc0' };
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 const FONT = 'Archivo,"Noto Sans TC","PingFang TC",system-ui,sans-serif';
-/* combo 與判定字的字型：M PLUS 1 Black（OFL，Google Fonts 只取數字與 COMBO／PERFECT 等用到的大寫字母，2.6 KB），比 Archivo 更接近遊戲內的粗黑字。
+/* 判定字的字型：M PLUS 1 Black（OFL，Google Fonts 只取數字與 COMBO／PERFECT 等用到的大寫字母，2.6 KB），比 Archivo 更接近遊戲內的粗黑字。
    進模擬器才載；載好前先用 Archivo，載好後判定字快取重畫（js/csplay.js 看 E.hudFont()） */
-const HUDF = '"CsHud",' + FONT;
 let hudFontP = null;
 function loadHudFont() {
   if (hudFontP) return hudFontP;
@@ -488,7 +487,9 @@ export function mountChartSim(root, ctx) {
     const D = st.D;
     if (!D) { infoEl.textContent = st.loading || st.err || '選一首歌與難度（或上傳 SUS、看範例譜面）就能開始播放。'; return; }
     const bpms = [...new Set(D.sc.bpms.map(b => b.bpm))], hsN = Object.values(D.T.groups).reduce((a, E) => a + E.length, 0);
-    const parts = [st.title, (st.diff ? st.diff.toUpperCase() : 'CUSTOM') + (st.level ? ' ' + st.level : ''), 'Notes ' + D.total, 'BPM ' + (bpms.length > 1 ? Math.min(...bpms) + '–' + Math.max(...bpms) : bpms[0]),
+    const official = st.song?.nt?.[st.diff];
+    const count = official > 0 ? 'MAX COMBO ' + official + (official !== D.total ? ' (SUS ' + D.total + ')' : '') : 'Notes ' + D.total;
+    const parts = [st.title, (st.diff ? st.diff.toUpperCase() : 'CUSTOM') + (st.level ? ' ' + st.level : ''), count, 'BPM ' + (bpms.length > 1 ? Math.min(...bpms) + '–' + Math.max(...bpms) : bpms[0]),
       D.sc.measures.length + ' bars', fmt(D.last)];
     if (hsN) parts.push('Hi-speed ×' + hsN);
     infoEl.innerHTML = ''; const b = mk('b'); b.setAttribute('translate', 'no'); b.textContent = parts.shift(); infoEl.appendChild(b);
@@ -869,7 +870,7 @@ export function mountChartSim(root, ctx) {
   /* ---------- 遊戲素材（音符來源＝遊戲）：執行時從解包站（sekai.best，掛了換鏡像）讀官方圖，不放進本站；沒載到的部分照畫本站自繪 ----------
      notes.png 是 354×188 一格、直排 7 格：金、長押頭尾、一般、Flick、Trace、金 Trace、Flick Trace；音符本體在格子裡 x 57–297、高 80（Trace 40），中心 y 94。
      箭頭照音符寬度選 01–06 號（左右用 diagonal、往右鏡像）；中繼點與 Trace 上的菱形各一張；長押身體顏色取自 longnoteline.png。 */
-  const GSK = { base: '/live/note/custom01/textures/', img: {}, combo: {}, ok: false, req: false };
+  const GSK = { base: '/live/note/custom01/textures/', img: {}, ok: false, req: false };
   const GROW = { crit: 0, slide: 1, tap: 2, flick: 3, trace: 4, critTrace: 5, flickTrace: 6 };
   const GBODY = { n: '#70ffe2', c: '#fdfaba' };   // longnoteline.png 中段的顏色（一般、金），透明度 0.8
   function gameSkin() {
@@ -879,48 +880,27 @@ export function mountChartSim(root, ctx) {
     const load = (k, path) => { const list = ctx.cands ? ctx.cands(ctx.asset + path) : [ctx.asset + path]; const tryU = () => { const u = list.shift(); if (!u) return; const im = new Image(); im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer'; im.onload = () => { if (im.decode) im.decode().catch(() => {}); GSK.img[k] = im; if (k === 'notes') GSK.ok = true; if (k === 'bg') dirty.bg = true; }; im.onerror = tryU; im.src = u; }; tryU(); };
     for (const k in names) load(k, GSK.base + names[k] + '.png');
     load('bg', '/live/2dmode/background/default.png');
-    /* 官方 combo 數字圖不在公開素材站：站長放進本站 img/chartsim/ 才用（AP 中一套 combo_ap_0～9＋combo_ap_label、一般一套 combo_0～9＋combo_label），
-       沒放就照畫本站自繪。每套先試 0，載不到就不再要其他張，免得每次進頁多一串 404 */
-    for (const set of ['ap', 'n']) {
-      const pre = UI_DIR + (set === 'ap' ? 'combo_ap_' : 'combo_'), box = GSK.combo[set] = { d: [], lab: null };
-      const one = (f, put, then) => { const im = new Image(); im.onload = () => { put(im); if (then) then(); }; im.src = pre + f + '.png'; };
-      one(0, im => { box.d[0] = im; }, () => { for (let i = 1; i <= 9; i++) one(i, im => { box.d[i] = im; }); one('label', im => { box.lab = im; }); });
-    }
   }
-  const UI_DIR = '/img/chartsim/';
-  /* 某一套 combo 圖（'ap'／'n'）：音符素材是遊戲、十個數字都載到才回傳 */
-  const comboSet = k => { const b = S.skin === 'game' && GSK.combo[k]; return b && b.d.length === 10 && b.d.every(Boolean) ? b : null; };
-  /* 自繪 combo（沒放官方圖時）：照遊戲畫面——數字窄高（橫向壓到 84%）、深紫描邊、外光；AP 中粉紅→白→淡青漸層＋粉紅光，FC 中白→淡藍，其他白；
-     「COMBO」字約數字字級的 0.24、粉紅字帶淡青錯位。每個字先畫成離屏圖快取（字級、狀態、字型載好與否變了才重畫），每格只貼圖。遊玩模式（js/csplay.js）也用這套 */
-  const CGLY = { k: '', m: {} };
-  const CSTY = { ap: ['#ffb6ea', '#ffffff', '#b2efff', 'rgba(255,105,205,.8)'], fc: ['#ffffff', '#eaf6ff', '#9fdcff', 'rgba(110,200,255,.6)'], n: ['#ffffff', '#ffffff', '#dfe6f5', 'rgba(150,170,255,.35)'] };
-  function comboGlyph(txt, px, sty, label) {
-    const k = txt + '|' + px + '|' + sty + '|' + (label ? 1 : 0) + '|' + !!st.hudFont;
-    if (CGLY.k !== String(!!st.hudFont)) { CGLY.k = String(!!st.hudFont); CGLY.m = {}; }
-    if (CGLY.m[k]) return CGLY.m[k];
-    if (sty !== 'raw') sty = 'w';   // 連擊數一律白字（不再分 AP／FC 顏色）
-    const col = CSTY[sty] || CSTY.n, sx = label ? 1 : .84, cv = document.createElement('canvas'), x = cv.getContext('2d'), font = '900 ' + px + 'px ' + HUDF;
-    x.font = font; const adv = x.measureText(txt).width * sx, w = Math.ceil(adv + px * .9), h = Math.ceil(px * 1.7); cv.width = w; cv.height = h;
-    x.font = font; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.translate(w / 2, h / 2); x.scale(sx, 1);
-    x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = px * (label ? .2 : .25); x.lineWidth = px * (label ? .14 : .1); x.strokeStyle = 'rgba(20,20,32,.8)'; x.strokeText(txt, 0, 0); x.shadowBlur = 0;
-    x.fillStyle = '#fff'; x.fillText(txt, 0, 0);
-    return (CGLY.m[k] = { cv, w, h, adv });
-  }
-  /* 自繪 combo：數字中心在 (x, y)，px＝數字字級；回傳總寬 */
-  function drawComboText(c, n, x, y, px, sty, alpha, scale) {
-    px = Math.max(8, Math.round(px * 1.3)); scale = scale || 1;   // 遊戲的數字比原本自繪的大約 1.3 倍、字樣相對小
-    const ds = String(n).split('').map(d => comboGlyph(d, px, sty)), tw = ds.reduce((a, d) => a + d.adv * .97, 0), lab = comboGlyph('COMBO', Math.round(px * .24), sty, true);
+  // 由提供的錄影擷取。每列 160px，上列是 AP 原色，下列是同一組數字的灰階版。
+  const comboSheet = new Image();
+  comboSheet.src = '/img/chartsim/combo.png';
+  function drawCombo(c, n, x, y, h, sty, alpha, scale) {
+    const row = sty === 'ap' ? 0 : 160, digits = String(n);
+    const pad = (G.sa ? Math.max(G.sa.l, G.sa.r) : 0) + 6 * dpr;
+    const width = Math.max(1.25, digits.length * .82 * scale);
+    h = Math.min(h, (W - 2 * pad) / width);
+    if (x + width * h / 2 > W - pad) x = G.cx;
+    if (!comboSheet.naturalWidth) return { x, y };
+    const unit = h * scale / 100, advance = 82 * unit;
+    const left = x - digits.length * advance / 2;
     c.save(); c.globalAlpha = alpha;
-    c.drawImage(lab.cv, x - lab.w / 2, y - px * .56 - lab.h / 2);
-    let p = x - tw * scale / 2; for (const d of ds) { const cx = p + d.adv * .485 * scale; c.drawImage(d.cv, cx - d.w * scale / 2, y - d.h * scale / 2, d.w * scale, d.h * scale); p += d.adv * .97 * scale; }
-    c.restore(); return tw;
-  }
-  /* 畫 combo 圖：數字等高並排、中心在 (x, y)，「COMBO」字樣在數字上方；h＝數字高 */
-  function drawComboSet(c, b, n, x, y, h, alpha, scale) {
-    const ds = String(n).split('').map(d => b.d[+d]), hs = h * (scale || 1), ws = ds.map(d => d.naturalWidth * hs / d.naturalHeight), tw = ws.reduce((a, v) => a + v, 0);
-    c.save(); c.globalAlpha = alpha; let px = x - tw / 2; ds.forEach((d, i) => { c.drawImage(d, px, y - hs / 2, ws[i], hs); px += ws[i]; });
-    if (b.lab) { const lh = h * .28, lw = b.lab.naturalWidth * lh / b.lab.naturalHeight; c.drawImage(b.lab, x - lw / 2, y - h * .5 - lh * 1.1, lw, lh); }
+    c.drawImage(comboSheet, 0, row, 112, 34, x - h * .56, y - h * .94, h * 1.12, h * .34);
+    for (let i = 0; i < digits.length; i++) {
+      c.drawImage(comboSheet, Number(digits[i]) * 82, row + 42, 82, 112,
+        left + i * advance, y - 56 * unit, advance, 112 * unit);
+    }
     c.restore();
+    return { x, y };
   }
   const useGame = () => S.skin === 'game' && GSK.ok;
   /* 音符本體：左右兩端（含光暈）固定比例、中間拉長；s＝貼圖像素換成畫面像素的倍率（本體高 80 對到音符高度） */
@@ -1220,7 +1200,7 @@ export function mountChartSim(root, ctx) {
     st.fx.push({ k: 'ring', t: performance.now(), u: h.u + h.w / 2, w: h.w * (lv ? 1 : .6), col, ck: colKey, big, dir: h.dir, life: big ? 380 : 220 });
     if (big) for (let i = 0; i < Math.round((h.c ? 8 : 5) * amt * lv * (st.fxQ || 1)); i++) spark(h.u + h.w / 2, h.w, col, h.c ? 1.25 : 1);
     if (S.laneFlash && big) st.flash.push({ t: performance.now(), u: h.u, w: h.w, col });
-    st.pulse = performance.now();
+
   }
   function spark(u, w, col, power) {
     if (st.fx.length > 140) return;
@@ -1263,17 +1243,13 @@ export function mountChartSim(root, ctx) {
     const c = g2, D = st.D, now = st.now, combo = comboAt(now), u = dpr;
     c.textBaseline = 'alphabetic';
     if (S.combo && S.auto && combo > 0) {
-      const k = Math.max(0, 1 - (pn - st.pulse) / 160), sz = Math.round(Math.min(W, H) * .085 * (1 + k * .12));
-      if (G.game) {   // 遊戲配置：combo 在軌道右側、畫面約 41% 高，「COMBO」字在數字上方
-        const gs = Math.round(G.comboSz * (1 + k * .12)), wide = true, x = G.comboX, y = G.comboY + gs * .36, set = comboSet('ap');   // 自動演奏一路都是 Perfect：用 AP 中的樣式
-        if (set) drawComboSet(c, set, combo, x, G.comboY, G.comboSz, wide ? 1 : .45, 1 + k * .12);
-        else drawComboText(c, combo, x, G.comboY, G.comboSz, 'ap', wide ? 1 : .45, 1 + k * .12);   // 自動演奏一路都是 Perfect：AP 中的樣式
-      } else {
-      const cx = G.cx + G.lu * 6 * 1.0 + Math.min(W * .18, G.lu * 3.2), wide = cx + sz * 1.6 < W;
-      const x = wide ? cx : G.cx, y = wide ? G.judgeY - (G.judgeY - G.topY) * .45 : G.topY + (G.judgeY - G.topY) * .32;
-      c.textAlign = 'center'; c.font = '900 ' + sz + 'px ' + HUDF; c.fillStyle = 'rgba(255,255,255,' + (wide ? .95 : .38) + ')'; c.fillText(String(combo), x, y);
-      c.font = '900 ' + Math.round(sz * .26) + 'px ' + HUDF; c.fillStyle = rgba(S.col.judge, wide ? .95 : .45); c.fillText('COMBO', x, y + sz * .38);
-      }
+      if (combo !== st.comboShown) { st.comboShown = combo; st.pulse = pn; }
+      const scale = 1 + .12 * Math.max(0, 1 - (pn - st.pulse) / 160);
+      const h = (G.game ? G.comboSz : Math.min(W, H) * .085) * S.comboSize / 100;
+      const side = G.game ? G.comboX : G.cx + G.lu * 6 + Math.min(W * .18, G.lu * 3.2);
+      const wide = S.comboPos !== 'center' && (G.game ? G.comboSide : side + h * 1.6 < W);
+      const y = G.game ? G.comboY : G.topY + (G.judgeY - G.topY) * (wide ? .55 : .32);
+      drawCombo(c, combo, wide ? side : G.cx, y, h, 'ap', wide ? 1 : .65, scale);
     }
     if (S.score && S.auto) {   // 遊戲配置：分數條在左上
       const q = Math.min(H, W * .5625) / 414, w = G.game ? 203 * q : Math.min(W * .5, 420 * u), x = G.game ? 63 * q + G.sa.l : (W - w) / 2, y = G.game ? 21 * q + G.sa.t : 12 * u, h = G.game ? 9 * q : 8 * u, f = D.total ? combo / D.total : 0, score = Math.round(1e6 * f);   // 遊戲配置：位置同遊玩時的 SCORE 條
@@ -1475,10 +1451,10 @@ export function mountChartSim(root, ctx) {
     dirty.bg = true; renderInfo();
   }
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=bef1458b31', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=4ecdbd656c', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
-    lanesAt, hitFx, rr: rrect, comboSet, drawComboSet, drawComboText, hudFont: () => !!st.hudFont, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
+    lanesAt, hitFx, rr: rrect, drawCombo, hudFont: () => !!st.hudFont, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
     timeAt: ts => st.playing ? clkAt(ts) : st.now, evTime, tx, txn,
     /* 打擊音：AudioBuffer 預先合成好、每種音量一個預建的 GainNode，按下只建一個 BufferSource 立刻播 */
     sound: (k, vol) => { const ac = st.ac || ensureAC(); if (!ac || S.hit === 'off') return; const s = sounds(); const b = s && sndOf(s, k); if (!b) return; const key = k + vol;

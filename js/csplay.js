@@ -220,7 +220,7 @@ const JCOL = { perfect: ['#fffbe0', '#ffd84a', '#ff9a1f', 'rgba(255,196,60,.8)']
   good: ['#e2fbff', '#76e2ff', '#2b9ed6', 'rgba(90,210,255,.65)'], bad: ['#e8ebff', '#93a5ff', '#5862d2', 'rgba(140,150,255,.55)'], miss: ['#f3f4f8', '#b9bdcc', '#6d7186', 'rgba(0,0,0,0)'],
   FAST: ['#e6f6ff', '#7fd0ff', '#3c97d8', 'rgba(110,190,255,.5)'], SLOW: ['#fff0e8', '#ffa07f', '#e0603c', 'rgba(255,140,100,.5)'] };
 const CCOL = { n: ['#ffffff', '#eef4ff', '#b9c8e6', 'rgba(127,240,255,.35)'], fc: ['#effcff', '#94e8ff', '#3db4e6', 'rgba(110,215,255,.6)'], ap: ['#ffc6ee', '#ffffff', '#bff2ff', 'rgba(255,120,215,.6)'] };   // AP 中：粉紅→白→淡青、粉紅外光（照遊戲畫面）
-const JFONT = px => '900 ' + px + 'px "CsHud",Archivo,"Noto Sans TC",system-ui,sans-serif', CFONT = JFONT;   // CsHud＝M PLUS 1 Black 子集（js/chartsim.js 的 loadHudFont），接近遊戲內的粗黑字
+const JFONT = px => '900 ' + px + 'px "CsHud",Archivo,"Noto Sans TC",system-ui,sans-serif';   // CsHud＝M PLUS 1 Black 子集（js/chartsim.js 的 loadHudFont），接近遊戲內的粗黑字
 function sprite(txt, px, col, font) {
   const c = document.createElement('canvas'), x = c.getContext('2d'); x.font = font(px);
   const w = Math.ceil(x.measureText(txt).width + px * .9), h = Math.ceil(px * 1.7); c.width = w; c.height = h;
@@ -247,7 +247,6 @@ export function createGame(E) {
     const k = jpx + '|' + cpx + '|' + !!(E.hudFont && E.hudFont()); if (HUDC.k === k) return HUDC; HUDC.k = k;   // 字型載好後重畫一次
     HUDC.j = {}; for (const g of GRADES) HUDC.j[g] = sprite(GNAME[g], jpx, JCOL[g], JFONT);
     HUDC.fs = { FAST: sprite('FAST', Math.round(jpx * .36), JCOL.FAST, JFONT), SLOW: sprite('SLOW', Math.round(jpx * .36), JCOL.SLOW, JFONT) };
-    HUDC.d = {}; for (const st0 in CCOL) { HUDC.d[st0] = []; for (let i = 0; i < 10; i++) HUDC.d[st0].push(sprite(String(i), cpx, CCOL[st0], CFONT)); HUDC['lab' + st0] = sprite('COMBO', Math.round(cpx * .22), CCOL[st0], JFONT); }
     return HUDC;
   }
   const S = () => E.S;
@@ -726,22 +725,16 @@ export function createGame(E) {
         c.globalAlpha = 1;
       }
     }
-    /* Combo：等寬粗體＋描邊＋外光；+1 小脈動、每 50 一次光圈；AP 中粉紅到淡青的漸層、FC 中淡藍；斷掉時舊數字淡出 */
+    /* Combo：共用預覽的數字素材和 AP 指示。 */
     const sumBad = stats.good + stats.bad + stats.miss, cst = sumBad === 0 ? (stats.great === 0 ? 'ap' : 'fc') : 'n'; cfx.st = cst;
     const comboAt = (n, stK, alpha, scale, dy) => {
-      const ds = String(n).split('').map(ch => H.d[stK][+ch]), tw = ds.reduce((a, d) => a + d.adv * .96, 0), lab = H['lab' + stK];   // 每個數字照自己的字寬排（字型不是等寬）
+      const tw = cpx * Math.max(2, String(n).length * .8);
       const room = G.game ? G.comboX : G.cx + G.lu * 6 + cpx * .5 + tw / 2;   // 遊戲配置：combo 中心照遊戲（軌道右側、畫面約 41% 高）
-      const x = S().comboPos === 'center' ? G.cx : Math.min(room, W - (G.sa ? G.sa.r : 0) - 8 * dpr - tw / 2), y = (G.game ? G.comboY : G.topY + (G.judgeY - G.topY) * .42) + dy;
-      const img = E.comboSet && E.comboSet('n');   // 站上放了官方 combo 圖：AP 中一套、其他一套
-      if (img) { E.drawComboSet(c, img, n, x, y, cpx, alpha, scale); return { x, y }; }
-      if (E.drawComboText) { E.drawComboText(c, n, x, y, cpx, stK, alpha, scale); return { x, y }; }   // 自繪 combo 跟自動演奏同一套（照遊戲畫面）
-      c.globalAlpha = alpha;
-      c.drawImage(lab.cv, x - lab.w / 2, y - cpx * (G.game ? .61 : .78) - lab.h / 2, lab.w, lab.h);
-      let px = x - tw / 2; ds.forEach(d => { const cx0 = px + d.adv * .48; px += d.adv * .96; c.drawImage(d.cv, cx0 - d.w * scale / 2, y - d.h * scale / 2, d.w * scale, d.h * scale); });
-      c.globalAlpha = 1; return { x, y };
+      const x = S().comboPos === 'center' || (G.game && !G.comboSide) || room + tw / 2 > W - (G.sa ? G.sa.r : 0) - 8 * dpr ? G.cx : room, y = (G.game ? G.comboY : G.topY + (G.judgeY - G.topY) * .42) + dy;
+      return E.drawCombo(c, n, x, y, cpx, stK, alpha, scale);
     };
     if (S().combo) {
-      if (stats.combo >= 2) {
+      if (stats.combo >= 1) {
         const sc0 = still ? 1 : 1 + .1 * Math.max(0, 1 - (pn - cfx.t) / 110), pos = comboAt(stats.combo, cst, 1, sc0, 0);
         const ra = pn - cfx.ring;
         if (cfx.ring && ra < 480 && stats.combo >= 50) {
@@ -749,7 +742,7 @@ export function createGame(E) {
           c.save(); c.globalAlpha = (1 - e) * .9; c.strokeStyle = CCOL[cst][1]; c.lineWidth = Math.max(2, cpx * .08 * (1 - e)); c.shadowColor = CCOL[cst][3]; c.shadowBlur = cpx * .3;
           c.beginPath(); c.arc(pos.x, pos.y, r, 0, Math.PI * 2); c.stroke(); c.restore();
         }
-      } else if (cfx.breakN >= 2 && pn - cfx.breakT < 380) { const e = (pn - cfx.breakT) / 380; comboAt(cfx.breakN, cfx.breakSt || 'n', 1 - e, 1, still ? 0 : e * cpx * .3); }
+      } else if (cfx.breakN >= 2 && pn - cfx.breakT < 380) { const e = (pn - cfx.breakT) / 380; comboAt(cfx.breakN, 'n', 1 - e, 1, still ? 0 : e * cpx * .3); }
     }
     if (cd) {
       const e = (pn - cd.t0) / 1000, n = 3 - Math.floor(e), f = e - Math.floor(e), sz = Math.round(Math.min(W, E.H()) * .22 * (1.15 - f * .15));
