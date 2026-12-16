@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 沒有 Chrome 時的 WebView 畫面：不透明（App 整體用的 Theme.Translucent 會讓系統每一格都把後面的桌面也合成一次，
+         吃 GPU、影響高更新率；Android 8.0 上透明畫面改方向還會閃退）。底色跟網站的 theme-color 一樣，載入前不閃白。 -->
+    <style name="Theme.Sekai.WebView" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bar_light</item>
+        <item name="android:statusBarColor">@color/bar_light</item>
+        <item name="android:navigationBarColor">@color/bar_light</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
