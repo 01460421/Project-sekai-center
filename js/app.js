@@ -5129,7 +5129,7 @@ class Component extends DCLogic {
     } catch (e) {}
     return true;
   }
-  ANDROID_APK = { ver: '1.1.0', kb: 575, sha: '50ffd62a3db447bef519ae66e9717c03c440238c0dc9d3cea5346e623e25ca13' };
+  ANDROID_APK = { ver: '1.2.0', kb: 582, sha: '39c5538c2db425c6c153cb271328f858af13d7e74aba0c18924f137c75d286c5' };
   androidVals() {
     let ua = '', standalone = false, twa = false;
     try { ua = navigator.userAgent || ''; } catch (e) {}
