@@ -5,7 +5,16 @@ App 本身沒有網站內容，網站更新時不用重新發版。
 
 ## 功能
 - **全螢幕：** 沒有網址列。網站的 `/.well-known/assetlinks.json` 要對得上簽章指紋，才會全螢幕。
-- **長按圖示捷徑：** 活動、圖鑑、工具、我的。
+- **長按圖示捷徑：** 待機畫面、譜面模擬、活動、圖鑑、工具、我的（桌面通常只顯示前 4 個；部分舊版 Android 一個 App 最多 5 個捷徑，最後的「我的」可能被省略）。
+- **譜面模擬器（遊玩）：** 全螢幕、鎖橫向、螢幕常亮都是網頁自己做的（Fullscreen API、Screen Orientation、Screen Wake Lock），
+  Chrome 開的 App 直接支援，平常頁面保留狀態列（`DISPLAY_MODE=default`），進遊玩才藏狀態列與導覽列。
+  - **更新率：** 有 Chrome 時畫面是 Chrome 畫的，更新率由 Chrome 與系統決定（120 Hz 螢幕在動畫時通常跑滿），App 外殼無法指定也不會限制。
+  - **音訊延遲：** 由 Chrome／WebView 的 WebAudio 決定，TWA 外殼沒有可調的設定。
+  - **返回：** 返回鍵／手勢交給網站的上一頁（關彈窗、退出全螢幕）。`enableOnBackInvokedCallback=false`，之後調高 targetSdk 也不會變成預測返回而失效。
+- **沒有 Chrome 時的 WebView 畫面（`WebViewActivity`）：** 函式庫的 WebView 畫面加強版：不透明主題（不再每格合成後面的桌面）、
+  網頁全螢幕時連導覽列一起藏（邊緣滑才暫時出現）、螢幕常亮（WebView 不支援 Wake Lock）、
+  要求同解析度裡最高的更新率（部分手機對非白名單 App 預設 60 Hz；離開全螢幕就交還系統），狀態列／導覽列跟著系統深淺色；
+  轉向、分割畫面、摺疊機展開都不重建 WebView（遊玩中轉向不會整頁重載）。WebView 不支援鎖橫向，請自己把手機轉橫。
 - **通知：** 網站的通知交給 App 顯示（`DelegationService`）。Android 13 以上會跳系統的通知權限對話框。
 - **本站連結直接用 App 開：** 已設定 `autoVerify` 的 intent-filter。
 - **沒有 Chrome 的手機：** 改用 WebView 開（`FALLBACK_STRATEGY=webview`）。
@@ -16,6 +25,8 @@ App 本身沒有網站內容，網站更新時不用重新發版。
     WebView 不實作 `persist()`（一律回 false），網站會顯示「只有手機空間快滿時才可能被清掉」。
   - 這兩條路都不用改 App 外殼。
 - **最低版本：** Android 7.0（minSdk 24，androidbrowserhelper 2.8 的下限）。
+- **targetSdk 34：** 不上 Google Play，不受 Play 的 targetSdk 期限限制。調到 35 以上會強制 edge-to-edge（舊版 WebView 的標題列被狀態列蓋住），
+  36 以上還會預設預測返回；要調之前先在沒有 Chrome 的手機上測 WebView 畫面。
 
 ## 檔案
 - `app/src/main/AndroidManifest.xml`：網址、顏色、啟動畫面、捷徑、通知等設定。
@@ -25,7 +36,7 @@ App 本身沒有網站內容，網站更新時不用重新發版。
 - `../download/assetlinks.json`：`vercel.json` 把 `/.well-known/assetlinks.json` 導到這裡。
 
 ## 編譯
-需要 JDK 17 以上與 Android SDK（platform 36、build-tools 35）。
+需要 JDK 17 以上與 Android SDK（platform 36、build-tools 35）。Android Gradle Plugin 8.13、Gradle 8.14（wrapper）。
 
 ```sh
 export ANDROID_HOME=/path/to/android-sdk

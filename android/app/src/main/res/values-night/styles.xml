@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 深色模式版（說明見 values/styles.xml） -->
+    <style name="Theme.Sekai.WebView" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bar_dark</item>
+        <item name="android:statusBarColor">@color/bar_dark</item>
+        <item name="android:navigationBarColor">@color/bar_dark</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
