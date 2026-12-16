@@ -873,13 +873,12 @@ export function mountChartSim(root, ctx) {
     const k = txt + '|' + px + '|' + sty + '|' + (label ? 1 : 0) + '|' + !!st.hudFont;
     if (CGLY.k !== String(!!st.hudFont)) { CGLY.k = String(!!st.hudFont); CGLY.m = {}; }
     if (CGLY.m[k]) return CGLY.m[k];
+    if (sty !== 'raw') sty = 'w';   // 連擊數一律白字（不再分 AP／FC 顏色）
     const col = CSTY[sty] || CSTY.n, sx = label ? 1 : .84, cv = document.createElement('canvas'), x = cv.getContext('2d'), font = '900 ' + px + 'px ' + HUDF;
     x.font = font; const adv = x.measureText(txt).width * sx, w = Math.ceil(adv + px * .9), h = Math.ceil(px * 1.7); cv.width = w; cv.height = h;
     x.font = font; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.translate(w / 2, h / 2); x.scale(sx, 1);
-    x.shadowColor = col[3]; x.shadowBlur = px * (label ? .25 : .35); x.lineWidth = px * (label ? .16 : .11); x.strokeStyle = 'rgba(46,14,82,.85)'; x.strokeText(txt, 0, 0); x.shadowBlur = 0;
-    if (label) { x.fillStyle = '#86f2ff'; x.fillText(txt, px * .07, px * .07); }   // 淡青錯位
-    const g = x.createLinearGradient(-px * .3, -px * .5, px * .3, px * .5); g.addColorStop(0, label ? '#ff8fdc' : col[0]); g.addColorStop(.5, label ? '#ffc4ef' : col[1]); g.addColorStop(1, label ? '#ff9fe2' : col[2]);
-    x.fillStyle = g; x.fillText(txt, 0, 0);
+    x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = px * (label ? .2 : .25); x.lineWidth = px * (label ? .14 : .1); x.strokeStyle = 'rgba(20,20,32,.8)'; x.strokeText(txt, 0, 0); x.shadowBlur = 0;
+    x.fillStyle = '#fff'; x.fillText(txt, 0, 0);
     return (CGLY.m[k] = { cv, w, h, adv });
   }
   /* 自繪 combo：數字中心在 (x, y)，px＝數字字級；回傳總寬 */
@@ -1241,7 +1240,7 @@ export function mountChartSim(root, ctx) {
     if (S.combo && S.auto && combo > 0) {
       const k = Math.max(0, 1 - (pn - st.pulse) / 160), sz = Math.round(Math.min(W, H) * .085 * (1 + k * .12));
       if (G.game) {   // 遊戲配置：combo 在軌道右側、畫面約 41% 高，「COMBO」字在數字上方
-        const gs = Math.round(G.comboSz * (1 + k * .12)), wide = G.comboSide, x = wide ? G.comboX : G.cx, y = G.comboY + gs * .36, set = comboSet('ap');   // 自動演奏一路都是 Perfect：用 AP 中的樣式
+        const gs = Math.round(G.comboSz * (1 + k * .12)), wide = true, x = G.comboX, y = G.comboY + gs * .36, set = comboSet('ap');   // 自動演奏一路都是 Perfect：用 AP 中的樣式
         if (set) drawComboSet(c, set, combo, x, G.comboY, G.comboSz, wide ? 1 : .45, 1 + k * .12);
         else drawComboText(c, combo, x, G.comboY, G.comboSz, 'ap', wide ? 1 : .45, 1 + k * .12);   // 自動演奏一路都是 Perfect：AP 中的樣式
       } else {
@@ -1451,7 +1450,7 @@ export function mountChartSim(root, ctx) {
     dirty.bg = true; renderInfo();
   }
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=253fb3b00f', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=28d7a49c82', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
     lanesAt, hitFx, rr: rrect, comboSet, drawComboSet, drawComboText, hudFont: () => !!st.hudFont, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },

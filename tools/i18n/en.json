@@ -21350,5 +21350,11 @@
 "長押尾的 Flick 跟提早放開一樣給寬限，提早撥不再一律判 Great": "Slide-end flicks get the same early grace as early releases, so flicking a bit early no longer always gives Great",
 "打過點擊的手指不會再順手撥掉別顆 Flick；長押交叉後在終點的手指也能撥尾巴": "A finger that hit a tap no longer flicks away other Flicks; after slides cross, the finger at the end can flick it",
 "斜向 Flick 不被按下時的抖動決定方向；Trace Flick 不提早判；滑入長押不再搶走別指的起點": "Diagonal flick direction is no longer set by touchdown jitter; Trace Flicks aren't judged early; sliding into a long note no longer steals another finger's start",
-"長押尾的 Flick 跟提早放開一樣給寬限，提早撥不再一律判 Great。打過點擊的手指不會再順手撥掉別顆 Flick；長押交叉後在終點的手指也能撥尾巴。斜向 Flick 不被按下時的抖動決定方向；Trace Flick 不提早判；滑入長押不再搶走別指的起點。": "Slide-end flicks get the same early grace as early releases, so flicking a bit early no longer always gives Great. A finger that hit a tap no longer flicks away other Flicks; after slides cross, the finger at the end can flick it. Diagonal flick direction is no longer set by touchdown jitter; Trace Flicks aren't judged early; sliding into a long note no longer steals another finger's start."
+"長押尾的 Flick 跟提早放開一樣給寬限，提早撥不再一律判 Great。打過點擊的手指不會再順手撥掉別顆 Flick；長押交叉後在終點的手指也能撥尾巴。斜向 Flick 不被按下時的抖動決定方向；Trace Flick 不提早判；滑入長押不再搶走別指的起點。": "Slide-end flicks get the same early grace as early releases, so flicking a bit early no longer always gives Great. A finger that hit a tap no longer flicks away other Flicks; after slides cross, the finger at the end can flick it. Diagonal flick direction is no longer set by touchdown jitter; Trace Flicks aren't judged early; sliding into a long note no longer steals another finger's start.",
+"譜面模擬器：判定放寬、連擊數白字靠右": "Chart sim: looser timing, white combo on the right",
+"「遊戲標準」的點擊與 Flick，Perfect／Great 各放寬 1 幀（約 17ms）": "Game-standard Perfect/Great widened by 1 frame for taps and flicks",
+"連擊數改成白字，不再依 AP／FC 變色": "Combo counter is plain white instead of AP/FC colours",
+"連擊數固定在軌道右側，平板上不會跑到畫面中間": "Combo stays right of the lanes, no longer jumps to the centre on tablets",
+"修正早放上去、到拍才撥的手指撥不到 Flick": "Fix a finger placed early then flicked on the beat not counting",
+"「遊戲標準」的點擊與 Flick，Perfect／Great 各放寬 1 幀（約 17ms）。連擊數改成白字，不再依 AP／FC 變色。連擊數固定在軌道右側，平板上不會跑到畫面中間。修正早放上去、到拍才撥的手指撥不到 Flick。": "Game-standard Perfect/Great widened by 1 frame for taps and flicks. Combo counter is plain white instead of AP/FC colours. Combo stays right of the lanes, no longer jumps to the centre on tablets. Fix a finger placed early then flicked on the beat not counting."
 }

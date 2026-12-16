@@ -41,8 +41,10 @@
      Trace 只看手指在不在（實質上 Perfect 或 Miss），範圍取 Good 3.5～8 幀（近似，未查證）
    「寬鬆」±60／100／130／160ms、「更寬鬆」±75／120／150／180ms（Flick、Trace、長押終點再寬 20%），「自訂」照寬鬆等比例縮放到指定的 Perfect 窗。 */
 const FR = a => a.map(([e, l]) => [e / 60, l / 60]);
-export const GAMEW = { tap: FR([[2.5, 2.5], [5, 5], [6.5, 6.5], [7.5, 7.5]]), crit: FR([[3.3, 3.3], [4.5, 4.5], [6.5, 6.5], [7.5, 7.5]]),
-  flick: FR([[2.5, 2.5], [6.5, 7.5], [7.5, 9], [9, 10]]), critFlick: FR([[3.5, 3.5], [6.5, 7.5], [7.5, 9], [9, 10]]), end: FR([[3.5, 4], [6.5, 8], [7.5, 8.5], [8.5, 9]]), trace: FR([[3.5, 4], [6.5, 8], [7.5, 8], [8.5, 9]]) };
+/* 網頁補償：觸控、畫面、聲音在瀏覽器裡各多幾毫秒，點擊、Flick 的 Perfect 至少 ±PF 幀（3 幀＝±50ms）、Great 窗放寬 LOOSE 幀（長押終點本來就有提早放開的寬容，不動；2026/12 依玩家回饋「判定鬆一點」） */
+const LOOSE = 1, PF = 3, FRL = a => FR(a.map(([e, l], i) => i === 0 ? [Math.max(e, PF), Math.max(l, PF)] : i === 1 ? [e + LOOSE, l + LOOSE] : [Math.max(e, a[1][0] + LOOSE), Math.max(l, a[1][1] + LOOSE)]));
+export const GAMEW = { tap: FRL([[2.5, 2.5], [5, 5], [6.5, 6.5], [7.5, 7.5]]), crit: FRL([[3.3, 3.3], [4.5, 4.5], [6.5, 6.5], [7.5, 7.5]]),
+  flick: FRL([[2.5, 2.5], [6.5, 7.5], [7.5, 9], [9, 10]]), critFlick: FRL([[3.5, 3.5], [6.5, 7.5], [7.5, 9], [9, 10]]), end: FR([[3.5, 4], [6.5, 8], [7.5, 8.5], [8.5, 9]]), trace: FR([[3.5, 4], [6.5, 8], [7.5, 8], [8.5, 9]]) };
 export const TIERS = { easy: [.06, .1, .13, .16], easier: [.075, .12, .15, .18] };
 /* 某種音符、某一側（早／晚）的四個窗 */
 export function winsOf(S, kind, early) {
@@ -457,7 +459,7 @@ export function createGame(E) {
       if (it.done || it.m !== 'flick' || t - it.t > maxLate(kindOf(it)) || t - it.t < -maxEarly(kindOf(it))) continue;
       /* 一般 Flick 只給「在它的判定窗開始之後才按下」的手指（像遊戲：觸控的起點要在窗內）。以前點完點擊的手指放開時順手一滑，
          會把 0.1～0.2 秒後的 Flick 吃成早 150ms 的 Bad，真的去撥的手指沒東西撥。長押終點的 Flick 給按著那條長押的手指，不受這條限制 */
-      if (!(it.end && it.sl) && !it.tr && !p.key && p.flk !== it && (p.t0 < it.t - maxEarly(kindOf(it)) || (p.ate && p.ate !== it && p.ate.m === 'press'))) continue;   // 用過的觸控（打過點擊的）不再撥別顆一般 Flick
+      if (!(it.end && it.sl) && !it.tr && !p.key && p.flk !== it && ((p.t0 < it.t - maxEarly(kindOf(it)) && (p.ate || Math.abs(t - it.t) > winOf('flick', t < it.t)[0] * rate())) || (p.ate && p.ate !== it && p.ate.m === 'press'))) continue;   // 用過的觸控（打過點擊的）不再撥別顆一般 Flick
       if (p.ate && p.ate !== it && p.ate.m === 'flick' && it.t <= p.ate.t + .004) continue;   // 連撥只往後接：同一時間的另一顆 Flick 留給別的手指（和弦每指一顆）
       const r = [it.u, it.u + it.w], inn = inside(p, r) || dist(p.au, r) <= 0, near = inRange(p.u, r) || inRange(p.au, r);   // p.au：這次滑動起點的軌道（鍵盤沒有）
       /* 剛打了別顆的手指（0.3 秒內）：只撥真的在它底下的 Flick，不靠寬容去撥隔壁軌那顆（以前打完點擊的手指順手把 0.12 秒後隔壁的 Flick 吃成 Bad，真的去撥的手指沒東西撥） */
@@ -689,8 +691,8 @@ export function createGame(E) {
     const comboAt = (n, stK, alpha, scale, dy) => {
       const ds = String(n).split('').map(ch => H.d[stK][+ch]), tw = ds.reduce((a, d) => a + d.adv * .96, 0), lab = H['lab' + stK];   // 每個數字照自己的字寬排（字型不是等寬）
       const room = G.game ? G.comboX : G.cx + G.lu * 6 + cpx * .5 + tw / 2;   // 遊戲配置：combo 中心照遊戲（軌道右側、畫面約 41% 高）
-      const x = S().comboPos === 'center' || (G.game && !G.comboSide) || room + tw / 2 > W - (G.sa ? G.sa.r : 0) - 8 * dpr ? G.cx : room, y = (G.game ? G.comboY : G.topY + (G.judgeY - G.topY) * .42) + dy;
-      const img = E.comboSet && E.comboSet(stK === 'ap' ? 'ap' : 'n');   // 站上放了官方 combo 圖：AP 中一套、其他一套
+      const x = S().comboPos === 'center' ? G.cx : Math.min(room, W - (G.sa ? G.sa.r : 0) - 8 * dpr - tw / 2), y = (G.game ? G.comboY : G.topY + (G.judgeY - G.topY) * .42) + dy;
+      const img = E.comboSet && E.comboSet('n');   // 站上放了官方 combo 圖：AP 中一套、其他一套
       if (img) { E.drawComboSet(c, img, n, x, y, cpx, alpha, scale); return { x, y }; }
       if (E.drawComboText) { E.drawComboText(c, n, x, y, cpx, stK, alpha, scale); return { x, y }; }   // 自繪 combo 跟自動演奏同一套（照遊戲畫面）
       c.globalAlpha = alpha;
