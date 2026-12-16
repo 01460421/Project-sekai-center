@@ -1,5 +1,5 @@
 <!-- isChartSim 這一頁（全模擬譜面預覽）的模板。殼層 app.html 在 isChartSim 成立時才抓這個檔；頁面模組 js/pg-chartsim.js 到了才放出來（tplGate）。
-     畫面（選曲、播放畫面、控制列、設定面板）由 js/chartsim.js 自己建在 csRef 這個掛載點裡；這裡只放掛載點、樣式與說明。 -->
+     畫面（選曲、播放畫面、控制列、設定視窗）由 js/chartsim.js 自己建在 csRef 這個掛載點裡；這裡只放掛載點、樣式與說明。 -->
   <style>
 .cs{display:grid;gap:12px;min-width:0}
 .cs-pick{display:grid;gap:8px;margin:0}
@@ -16,7 +16,7 @@
 .cs-info{font-size:13px;color:var(--text-2);line-height:1.6}
 .cs-info b{color:var(--text);font-weight:800}
 .cs-astate{margin-left:8px;padding:1px 8px;border-radius:var(--r-pill);background:var(--card-2);border:1px solid var(--border);font-size:11.5px;color:var(--text-3);white-space:nowrap}
-.cs-body{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start}
+.cs-body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
 .cs-stagecol{display:grid;gap:8px;min-width:0}
 .cs-stage{position:relative;border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;background:#070b1c;box-shadow:var(--sh-xs);outline:0;--cs-dens:#5ec9f2}
 .cs-stage:focus-visible{box-shadow:0 0 0 3px var(--focus)}
@@ -51,11 +51,82 @@
 .cs-stage.cs-fake{position:fixed;inset:0;z-index:2000}
 .cs-stage:fullscreen .cs-cv,.cs-stage.cs-fake .cs-cv{flex:1 1 auto;height:0;min-height:0}
 .cs-stage:fullscreen .cs-bar,.cs-stage.cs-fake .cs-bar{padding-bottom:max(8px,env(safe-area-inset-bottom))}
-.cs-panel{margin:0;padding:10px 12px;position:sticky;top:70px;max-height:calc(100vh - 86px);display:flex;flex-direction:column;min-width:0}
-.cs-tabs{display:flex;flex-wrap:wrap;gap:4px;padding-bottom:8px;border-bottom:1px solid var(--border)}
-.cs-tab{padding:6px 9px;min-height:34px;border-radius:var(--r-pill);border:1px solid transparent;background:none;color:var(--text-2);font-size:13px;font-weight:700;cursor:pointer}
-.cs-tab.on{background:var(--accent-fill);color:var(--on-accent)}
-.cs-pane{overflow:auto;min-height:0;padding:4px 2px 8px;scrollbar-width:thin}
+.cs-setb{gap:6px}
+.cs-setb svg{flex:none}
+.cs-tb.cs-setb{background:var(--accent-tint);color:var(--accent-text);border-color:var(--accent);padding:0 12px;font-size:13px;letter-spacing:.02em}
+.cs-pick-row .cs-setb2{gap:6px}
+/* 設定視窗（js/chartsim.js 的 openSet）：掛在 body（全螢幕時掛在 .csg-layer）；電腦與平板置中、手機（≤640px）從下面拉起的全高面板 */
+html.csd-open,html.csd-open body{overflow:hidden}
+.csd{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483640;display:grid;place-items:center;padding:16px;visibility:visible!important}
+.csd[hidden],.csd [hidden]{display:none!important}
+.csd-bd{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(6,10,24,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.csd-win{position:relative;width:min(860px,94vw);height:min(720px,calc(100vh - 32px));height:min(720px,calc(100dvh - 32px));display:flex;flex-direction:column;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-lg);overflow:hidden;outline:0;font-size:14px;animation:csdIn .18s ease-out}
+@keyframes csdIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.csd-win{animation:none}}
+.csd-head{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 18px;border-bottom:1px solid var(--border)}
+.csd-t{display:flex;align-items:center;gap:8px;margin:0;font-size:17px;font-weight:800;white-space:nowrap;color:var(--text)}
+.csd-t svg{width:22px;height:22px;color:var(--accent-text)}
+.csd-search{flex:1;display:flex;align-items:center;gap:8px;min-width:0;padding:0 12px;min-height:42px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-3)}
+.csd-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--focus)}
+.csd-search .mk-in{flex:1;min-width:0;border:0;background:none;box-shadow:none;padding:8px 0;min-height:40px;font-size:15px;outline:0}
+.csd-x{flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--border);background:var(--card-2);color:var(--text);cursor:pointer}
+.csd-x svg{width:22px;height:22px}
+.csd-x:hover{border-color:var(--accent)}
+.csd-main{flex:1;min-height:0;display:grid;grid-template-columns:200px minmax(0,1fr)}
+.csd-nav{display:flex;flex-direction:column;gap:2px;padding:10px 8px;border-right:1px solid var(--border);background:var(--card-2);overflow:auto;scrollbar-width:thin}
+.csd-cat,.csd-gt{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:var(--r-md);background:none;color:var(--text-2);font:700 14px/1.2 inherit;text-align:left;cursor:pointer}
+.csd-cat svg,.csd-gt svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.csd-cat svg{flex:none;width:20px;height:20px;opacity:.85}
+.csd-cat:hover{background:var(--card);color:var(--text)}
+.csd-cat.on{background:var(--accent-fill);color:var(--on-accent)}
+.csd-cat.on svg{opacity:1}
+.csd-cat:focus-visible,.csd-gt:focus-visible,.csd-x:focus-visible{outline:0;box-shadow:0 0 0 3px var(--focus)}
+.csd-body{overflow:auto;min-height:0;padding:6px 22px 18px;scrollbar-width:thin;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.csd-ph{padding:12px 0 2px}
+.csd-pt{margin:0;font-size:19px;font-weight:800;color:var(--text)}
+.csd-pd{margin:4px 0 0;font-size:13px;color:var(--text-3);line-height:1.5}
+.csd-sec>.mk-btn{margin-top:8px}
+.csd-sec>.mk-note{margin:8px 0}
+.csd-grp{padding:6px 0 10px;border-bottom:1px solid var(--border)}
+.csd-grp:last-child{border-bottom:0}
+.csd-gt{min-height:40px;padding:0 10px 0 4px;margin:4px 0 -4px;color:var(--accent-text);font-size:15px;font-weight:800}
+.csd-gt svg{width:20px;height:20px;flex:none}
+.csd-gt:hover{text-decoration:underline}
+.csd-empty{margin:40px 0;text-align:center;color:var(--text-3);font-size:14px}
+.csd-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;padding-bottom:max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--card)}
+.csd-gs{flex:1 1 180px;font-size:12.5px;color:var(--text-3);min-width:0}
+.csd-fb{display:flex;flex-wrap:wrap;gap:8px}
+.csd-fb .mk-btn{min-height:42px}
+.csd .cs-sec{margin:20px 0 4px;font-size:12px;color:var(--text-2)}
+.csd .cs-row{grid-template-columns:11em minmax(0,1fr);padding:9px 0;font-size:14px}
+.csd .cs-row-chips{grid-template-columns:11em minmax(0,1fr)}
+.csd .cs-rg input{height:32px}
+.csd .cs-ck input{width:22px;height:22px}
+.csd .cs-chips .mk-chip{min-height:38px}
+.csd .mk-btn{min-height:40px}
+.csd-sec .cs-tgrid{max-width:620px}
+/* 全螢幕外殼裡（.csg-layer 有 touch-action:none 等）：視窗裡要能捲、能選 */
+.csg-layer .csd,.csg-layer .csd *{touch-action:manipulation;-webkit-user-select:text;user-select:text}
+.csg-layer .csd-body{touch-action:pan-y}
+@media (max-width:640px){
+  .csd{padding:0;place-items:end stretch}
+  .csd-win{width:100%;height:calc(100vh - 24px);height:calc(100dvh - 24px);border-radius:var(--r-lg) var(--r-lg) 0 0;border-bottom:0;animation-name:csdUp}
+  @keyframes csdUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+  .csd-head{flex-wrap:wrap;gap:8px;padding:10px 10px 10px 14px}
+  .csd-t{flex:1;font-size:16px}
+  .csd-search{order:3;flex-basis:100%}
+  .csd-main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .csd-nav{flex-direction:row;gap:4px;padding:8px 10px;border-right:0;border-bottom:1px solid var(--border);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  .csd-nav::-webkit-scrollbar{display:none}
+  .csd-cat{flex:none;min-height:40px;padding:0 12px;border-radius:var(--r-pill);gap:6px;font-size:13.5px;white-space:nowrap}
+  .csd-cat svg{width:18px;height:18px}
+  .csd-body{padding:4px 14px 16px}
+  .csd .cs-row,.csd .cs-row-chips{grid-template-columns:7.6em minmax(0,1fr)}
+  .csd-foot{padding-left:12px;padding-right:12px}
+  .csd-gs{flex-basis:100%}
+  .csd-fb{flex:1}
+  .csd-fb .mk-btn{flex:1 1 auto}
+}
 .cs-sec{margin:14px 0 2px;font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--text-3);text-transform:uppercase}
 .cs-row{display:grid;grid-template-columns:7.4em minmax(0,1fr);align-items:center;gap:2px 10px;padding:7px 0;border-bottom:1px dashed var(--border);font-size:13px;color:var(--text)}
 .cs-l{font-weight:700;color:var(--text-2);line-height:1.35}
@@ -72,24 +143,17 @@
 .cs-ab .cs-abv{font:600 12px/1.4 var(--font-mono,monospace);color:var(--text-2)}
 .cs-ab .cs-btns,.cs-jump .cs-btns{grid-column:1/-1}
 .cs-jump .mk-in{width:90px;min-height:36px;padding:6px 8px}
-.cs-pane>.mk-btn{margin-top:8px}
 .cs-cal{padding:8px 0;border-bottom:1px dashed var(--border)}
 .cs-calt{min-width:88px}
 .cs-ta{min-height:80px;margin-top:8px;font:12px/1.5 var(--font-mono,monospace)}
 .cs-help{margin-top:0}
 .cs-help summary{cursor:pointer;font-weight:700;color:var(--text-2);min-height:28px}
 .cs-help ul{margin:6px 0 0;padding-left:18px}
-@media (max-width:1100px){.cs-body{grid-template-columns:minmax(0,1fr) 300px}}
 @media (max-width:900px){
-  .cs-body{grid-template-columns:minmax(0,1fr)}
-  .cs-panel{position:static;max-height:none}
-  .cs-pane{overflow:visible}
   .cs-cv{height:min(64vh,560px)}
   .cs-time{order:3}
   .cs-keys{display:none}
 }
-/* 平板直向（單欄）：設定面板不要拉得跟整個螢幕一樣寬 */
-@media (min-width:600px) and (max-width:900px){.cs-pane{max-width:760px}.cs-row,.cs-row-chips{grid-template-columns:10em minmax(0,1fr)}.cs-tgrid{max-width:620px}}
 @media (max-width:520px){
   .cs-ctl{gap:5px}
   .cs-ib,.cs-tb{min-width:38px;height:38px}
@@ -194,12 +258,12 @@ html.cs-gaming body>*:not(.csg-layer),html.cs-gaming body>*:not(.csg-layer) *,ht
       <summary>說明：模擬怎麼算、哪些地方跟遊戲不同</summary>
       <ul>
         <li>譜面直接讀官方譜面檔（SUS），跟「譜面預覽產生器」用同一套解析：一般、金色、Flick（方向）、Trace、長押與中繼點、曲線長押、Guide、隱形中繼、BPM 變化與 hi-speed 變速都照譜面畫。</li>
-        <li>音樂與譜面的對齊照 musics.json 的開頭留白（fillerSec）；聽起來早或晚時用「音效」分頁的延遲校正（有校正小工具）。</li>
+        <li>音樂與譜面的對齊照 musics.json 的開頭留白（fillerSec）；聽起來早或晚時用「設定 → 遊玩與判定」的時機調整（有校正小工具）。</li>
         <li>變速播放用瀏覽器內建的保持音高，0.25 倍時音質會變粗；沒有音源的歌（或自己上傳的 SUS）用譜面時鐘，可開節拍器。</li>
         <li>遊玩模式（關掉自動演奏再按播放）：全螢幕、手指可十指同時按，軌道在判定線上拉到接近全寬、手指按在畫面上哪一軌就是哪一軌（判定線附近一條有高度的判定帶才收觸點）；按下的瞬間就判定（用觸控事件自己的時間），開始、重來、繼續前會倒數 3 秒。電腦可用鍵盤（預設 Q 到 ] 一排 12 鍵）或滑鼠。</li>
         <li>判定寬鬆度：「遊戲標準」照音符種類分開、早晚不對稱（以 60fps 幀數換算：一般點擊 Perfect ±2.5 幀≈41.7ms、Great ±5、Good ±6.5、Bad ±7.5；關鍵點擊 Perfect ±3.3；Flick 早 2.5／晚 4 幀起；長押終點與 Trace 較寬），數值取自社群整理、屬近似；「寬鬆」Perfect／Great／Good／Bad ±60／100／130／160ms、「更寬鬆」±75／120／150／180ms（Flick、Trace、長押終點再寬 20%）；也可自訂 Perfect 窗。太早按（在 Bad 窗之前）不吃音符也不算 Miss，過了最後的窗才算 Miss。準確率以 Perfect 100%、Great 75%、Good 50%、Bad 25% 計。</li>
         <li>設定分類比照遊戲 LIVE 設定的習慣（音符速度 1.0–12.0、時機調整、音量……），時機調整的單位用毫秒（遊戲的單位未公開，近似）；音符素材選「遊戲素材」（預設）時，音符、Flick 箭頭、中繼點與 Trace 菱形、長押顏色與預設背景用遊戲解包圖；軌道、判定線、特效與介面是本站自己畫的。選「本站自繪」則全部自繪（四套主題）。</li>
-        <li>「遊戲配置」（預設開，在「進階」分頁）：版面數值照遊戲畫面——判定線在畫面高 79%、軌道頂端貼齊上緣、透視收斂點在上緣外、12 軌在判定線上總寬約畫面寬 79%（16:9）、每 2 軌一條軌道線、兩側有外框；combo 在軌道右側約 41% 高、判定字在畫面中央偏下、分數左上、血量右上。數值取自社群重現的 pjsekai 引擎（MIT 授權）量測，屬近似；比 16:9 窄的畫面（直拿手機）只把軌道寬度縮到放得下。關掉就能自己調軌道寬度、透視、判定線與頂端。</li>
+        <li>「遊戲配置」（預設開，在「設定 → 速度與畫面」）：版面數值照遊戲畫面——判定線在畫面高 79%、軌道頂端貼齊上緣、透視收斂點在上緣外、12 軌在判定線上總寬約畫面寬 79%（16:9）、每 2 軌一條軌道線、兩側有外框；combo 在軌道右側約 41% 高、判定字在畫面中央偏下、分數左上、血量右上。數值取自社群重現的 pjsekai 引擎（MIT 授權）量測，屬近似；比 16:9 窄的畫面（直拿手機）只把軌道寬度縮到放得下。關掉就能自己調軌道寬度、透視、判定線與頂端。</li>
         <li>分數：floor(綜合力 × 4 × Σ[音符權重 × combo 加成 × 等級係數 × 判定係數 × (1 ＋ 技能%)] ÷ Σ音符權重)。音符權重一般 1、關鍵 2、Flick 1、關鍵 Flick 3、長押頭尾 1（關鍵 2）、中繼點與 Trace 0.1（關鍵 0.2）、長押每半拍的隱藏判定 0.1；combo 1–99 ×1.00、每 100 加 0.01、1000 以上 ×1.10；等級係數 1 ＋ (等級 − 5) × 0.005。這組數字是拿官方譜面反推計算中心用的 music_metas 對出來的（全 Perfect 時跟計算中心的分數一致），不是官方公開的。判定係數 Perfect 1.0、Great 0.7、Good 0.5、Bad 0，技能每段 5 秒（第 6 段隊長），血量與扣血量、評級線都是近似。</li>
         <li>分數條是自動演奏的示意（判定數 ÷ 總 Notes × 100 萬），不是遊戲的實際算分。</li>
         <li>遊戲素材在播放時才從解包站（sekai.best，連不上換鏡像）讀取，不存放在本站；載不到時自動改用本站自繪。打擊音預設也是遊戲音效（一般音符照判定分 Perfect／Great／Good 聲，金色、Flick、中繼點、Trace、長押持續音各用遊戲的檔），載到之前先用本站合成音；音色也可改回本站合成的五種。譜面資料與遊戲素材 © SEGA / Colorful Palette / Crypton Future Media。</li>
