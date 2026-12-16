@@ -21475,5 +21475,8 @@
 "沒有 Chrome 的手機（內建瀏覽器模式）打歌時隱藏狀態列與導覽列、螢幕不會變暗、盡量用螢幕最高更新率": "On phones without Chrome, play mode hides the system bars, keeps the screen on and uses the highest refresh rate",
 "旋轉、分割畫面、折疊機展開時不會重新載入頁面；深色模式的狀態列顏色正確": "Rotation, split screen and unfolding no longer reload the page; status bar follows dark mode",
 "長按圖示的捷徑新增「譜面模擬器」": "New app shortcut: chart simulator",
-"沒有 Chrome 的手機（內建瀏覽器模式）打歌時隱藏狀態列與導覽列、螢幕不會變暗、盡量用螢幕最高更新率。旋轉、分割畫面、折疊機展開時不會重新載入頁面；深色模式的狀態列顏色正確。長按圖示的捷徑新增「譜面模擬器」。": "On phones without Chrome, play mode hides the system bars, keeps the screen on and uses the highest refresh rate. Rotation, split screen and unfolding no longer reload the page; status bar follows dark mode. New app shortcut: chart simulator."
+"沒有 Chrome 的手機（內建瀏覽器模式）打歌時隱藏狀態列與導覽列、螢幕不會變暗、盡量用螢幕最高更新率。旋轉、分割畫面、折疊機展開時不會重新載入頁面；深色模式的狀態列顏色正確。長按圖示的捷徑新增「譜面模擬器」。": "On phones without Chrome, play mode hides the system bars, keeps the screen on and uses the highest refresh rate. Rotation, split screen and unfolding no longer reload the page; status bar follows dark mode. New app shortcut: chart simulator.",
+"安卓 App 1.2.0 可下載": "Android app 1.2.0 available",
+"下載頁的 APK 換成 1.2.0 正式簽章版，直接覆蓋安裝舊版即可": "The download page now serves the signed 1.2.0 APK; install over the old version",
+"下載頁的 APK 換成 1.2.0 正式簽章版，直接覆蓋安裝舊版即可。": "The download page now serves the signed 1.2.0 APK; install over the old version."
 }
