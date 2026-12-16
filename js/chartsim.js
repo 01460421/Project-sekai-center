@@ -1052,7 +1052,7 @@ export function mountChartSim(root, ctx) {
       if (mono) { if ((sl.t0 - now) / lead > 1.05) break; } else if ((sl.sMin - sNow(sl.g)) / lead > 1.3) continue;
       const gb = useGame() && sl.active, col = gb ? (sl.c ? GBODY.c : GBODY.n) : sl.active ? (sl.c ? C.bodyCrit : C.body) : (sl.c ? C.guideCrit : C.guide), a = (gb ? Math.max(S.bodyA, 80) : sl.active ? S.bodyA : S.guideA) / 100;
       const hd = auto || (st.game && st.game.held(sl));
-      if (a > 0) body(sl, now, col, a, pOf, hd);
+      if (a > 0) body(sl, now, col, a, pOf, hd || !!st.game);   // 遊玩中長押身體一律在判定線截掉（像遊戲：按著、沒按著都不會掉到判定線下面）
       if (sl.active && sl.t0 <= now && hd) held.push(sl);
     }
     /* 同時押連線 */
@@ -1450,7 +1450,7 @@ export function mountChartSim(root, ctx) {
     dirty.bg = true; renderInfo();
   }
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=b1e18c2802', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=edd476405f', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
     lanesAt, hitFx, rr: rrect, comboSet, drawComboSet, drawComboText, hudFont: () => !!st.hudFont, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
