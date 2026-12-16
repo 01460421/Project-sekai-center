@@ -1,0 +1,12 @@
+# SekaiLab
+
+Project SEKAI 客戶端資源與資料架構研究，以及多人私人伺服器開發。
+
+- 不包含任何遊戲資源、master data 或譜面；只包含分析工具、索引（檔名清單）與研究報告。
+- 重建資料：
+  - master data 6.8.1：`git -C sekai-master-db-diff archive 421d413b84892a9419dc0e8b7171f07c08a8f577 | tar -x -C assets/masterdata_681`
+  - master data 2.8.0：commit `4def0fc8e516d117815c53c407006b528824f36f` → `assets/masterdata_280`
+  - 譜面：`tools/extract_charts.py <zip_url> <index_csv> assets/charts_<ver>`（從你持有的資源包讀取）
+- 環境：`python3 -m venv .venv && .venv/bin/pip install UnityPy remotezip requests`
+
+文件：PROGRESS.md、FINDINGS.md、RESEARCH.md、ARCHITECTURE.md、UNKNOWN.md、TODO.md。

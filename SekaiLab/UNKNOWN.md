@@ -1,0 +1,12 @@
+# UNKNOWN
+- 資源包位置（容器內不存在，需使用者提供或在 Mac 上跑）
+- BlueStacks Air 的 ADB 連接方式與 Android/ABI 版本
+- Frida 閃退的實際原因（需 logcat）
+- 資源檔頭混淆的解碼是否納入範圍（涉及「不繞過加密」原則，待使用者決定）
+- 真實 Unity 引擎版本（bundle 內被清空；需 APK 中 libunity.so 或 globalgamemanagers）
+- GridlessSekai 客戶端如何與伺服器溝通（本機 hook 或模擬 API）— 無原始碼
+- GridlessSekai6 Release 內容（LICENSE 已確認為 AGPL-3.0）
+- 資源包 SHA-256 未計算（需完整下載）；目前僅以 zip CRC32 比對
+- sekai-master-db-diff 的授權（repo 無 LICENSE 檔）
+- multiPlayVersion "kaito" 的實際意義、Photon AppId/區域設定位置
+- musics 241、290 為何沒有 score bundle（可能在其他分包或已下架）
