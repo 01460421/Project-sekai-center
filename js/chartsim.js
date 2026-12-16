@@ -446,7 +446,7 @@ export function mountChartSim(root, ctx) {
       resEl.appendChild(b);
     }
   });
-  $('.cs-cover').addEventListener('click', () => ctx.pickSong(s => loadSong(s, st.diff || 'master')));
+  $('.cs-cover').addEventListener('click', () => ctx.pickSong((s, d) => loadSong(s, d || st.diff || 'master')));
   $('.cs-demo').addEventListener('click', () => loadText(DEMO, { title: 'DEMO', diff: 'master' }));
   $('.cs-file input').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; const rd = new FileReader(); rd.onload = () => loadText(String(rd.result), { title: f.name.replace(/\.\w+$/, '') }); rd.readAsText(f); });
   $('.cs-afile input').addEventListener('change', e => {
