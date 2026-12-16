@@ -268,7 +268,7 @@ export function createGame(E) {
     for (const p of plan) if (p.t0 < from - 1e-6 && p.t1 > from) p.fired = true;   // 開始點落在技能區間內：加成本來就會算進去，紀錄也標成已發動（不補橫幅、不補回復），兩邊才一致
     const th = theory(D, team, plan, st.level, from, to); theo = th; sc = scorer(D, team, plan, st.level, th.sumW);
     hp = HP0; failed = false; dts = []; offs = []; jlog = []; skBanner = null; lat.down.length = lat.proc.length = lat.paint.length = 0; pendPaint.length = 0;
-    jfx = null; ptrs.clear(); gone = []; dots.length = 0;
+    jfx = null; ptrs.clear(); gone = []; dpq = []; dots.length = 0;
     if (dg) dg.run(from, to);
   }
   const laneRange = (it, t) => {
@@ -290,7 +290,18 @@ export function createGame(E) {
   const inRange = (u, r, extra) => dist(u, r) <= tol() + (extra || 0);
   /* 手指最近 0.45 秒的軌跡（含 coalesced 的中間點）：Trace 看「這段時間有沒有在範圍內」 */
   /* Trace 放寬：範圍再多 0.5 軌；剛放開的手指（0.5 秒內）走過的點也算，快速點一下、或剛好在 Trace 那一刻放開都不會掉 */
-  let gone = [];
+  let gone = [], dpq = [];
+  /* 重複觸控：另一隻手指（0.05 秒內同時按下）已經按在同一顆上（吃了或正等著撥）：回傳那顆 */
+  function dupOf(p, t) {
+    const R = rate();
+    for (const q of [...ptrs.values(), ...gone]) {
+      if (q === p || q.t0 == null || Math.abs(q.t0 - p.t0) > .05 * R) continue;
+      const X = q.flk || q.ate; if (!X) continue;
+      if (Math.abs(X.t - t) / R > winOf(kindOf(X), X.t > t)[1]) continue;
+      if (dist(p.u, [X.u, X.u + X.w]) <= 0) return X;
+    }
+    return null;
+  }
   const wasIn = (r, ta, tb) => {
     for (const p of ptrs.values()) { if (inRange(p.u, r, .5) && ta <= tb) return p; for (const h of p.hist) if (h[0] >= ta && h[0] <= tb && inRange(h[1], r, .5)) return p; }
     for (const g of gone) { if (g.t1 < ta) continue; if (g.t1 >= ta && inRange(g.u, r, .5)) return g; for (const h of g.hist) if (h[0] >= ta && h[0] <= tb && inRange(h[1], r, .5)) return g; }
@@ -365,13 +376,15 @@ export function createGame(E) {
     const R = rate(), reach = tol() + (p.rad || 0), armed = it => { for (const q of ptrs.values()) if (q !== p && q.flk === it) return true; return false; };
     /* 手指正踩在判定窗內的 Trace 上（觸點中心在範圍內）：這一下是去碰 Trace 的。旁邊軌道、只靠寬容或觸點半徑碰到的音符，不在 Perfect 窗內就不吃、也不記著等它進窗
        （以前 Trace 後面 0.1 秒緊接隔壁一顆點擊時，碰 Trace 的手指會提早把那顆吃成 Good，真的去打它的手指反而沒東西打） */
+    const dup = p.key ? null : dupOf(p, t); let dpend = null; p.dup = dup;
     let trc = false;
     if (!p.key) for (let i = idx; i < items.length; i++) { const it = items[i]; if (it.t > t + MAXW()) break; if (it.m === 'trace' && !it.end && t - it.t >= -winOf('trace', true)[2] * R && t - it.t <= winOf('trace', false)[2] * R && dist(p.u, [it.u, it.u + it.w]) === 0) { trc = true; break; } }
     for (let i = idx; i < items.length; i++) {
       const it = items[i]; if (it.t > t + MAXW() + AIM * R) break;
       if (it.done || (it.m !== 'press' && !(it.m === 'flick' && (!it.end || p.key))) || armed(it)) continue;   // 長押終點的 Flick 只有鍵盤能用按的（鍵盤沒有撥的動作）
       const kind = kindOf(it), dt = t - it.t, r = [it.u, it.u + it.w], d = dist(p.u, r), inn = inside(p, r);
-      if (trc && d > 0 && Math.abs(dt) / R > winOf(kind, dt < 0)[0]) continue;
+      if (dup && dt / R < -winOf(kind, true)[1]) { if (!dpend && it.m === 'press' && inn && dt >= -maxEarly(kind)) dpend = it; continue; }
+      if (trc && d > 0 && Math.abs(dt) / R > winOf(kind, dt < 0)[1]) continue;
       if (dt > maxLate(kind)) { if (d <= reach) why = WHY.late; continue; }
       if (dt < -maxEarly(kind)) {   // 太早按：不吃也不算 Miss；手指底下的才記著等它進窗
         if (inn && dt >= -maxEarly(kind) - AIM * R) { aim = true; why = WHY.early; if (!pre && dt >= -maxEarly(kind) - PRE * R) pre = it; }
@@ -383,13 +396,14 @@ export function createGame(E) {
         const dep = inn ? Math.min(p.u - it.u, it.u + it.w - p.u) : -d, dc = Math.abs(p.u - (it.u + it.w / 2)), stale = dt / R > winOf(kind, false)[it.m === 'flick' ? 0 : 1] ? 1 : 0,   /* stale：已經晚過 Great 窗（Flick 是 Perfect 窗：真的要撥的早就按下去了）的讓給窗內的下一顆 */
            tap = it.m === 'press' ? 0 : 1, W = winOf(kind, dt < 0), a = Math.abs(dt) / R, good = a <= W[0], great = a <= W[1];   // good：在 Perfect 窗內
         let take = !best;
-        if (best) {
+        if (best && !!it.tr !== !!best.tr && Math.abs(it.t - best.t) < .05 * R) take = !it.tr;
+        else if (best) {
           /* 手指底下的優先；只有寬容內那顆在 Perfect 窗內、底下那顆比它差了 60ms 以上（明顯是在打另一顆）時才讓寬容的 */
           const better = inn !== bi ? inn : inn && (d === 0) !== (bt === 0) ? d === 0 : null;   // 都算底下（觸點半徑內）時，真的蓋在音符上的優先（同上）
           /* 手指正好壓在兩顆的交界（各離邊界半軌內）：位置分不出要打哪顆，照時間 — 離現在近的那顆（以前交界上的手指會吃後面那顆成 Good，前面那顆反而 Miss） */
-          if (dep < .5 && dep > -.5 && bdp < .5 && bdp > -.5 && (dep > 0) !== (bdp > 0)) take = a < ba;
+          if (dep < .5 && dep > -.5 && bdp < .5 && bdp > -.5 && (dep > 0) !== (bdp > 0) && Math.abs(a - ba) > .001) take = a < ba;
           else if (better != null) take = better ? !(bg && a > ba + .06) : good && ba > a + .06;
-          else if (stale !== bs) take = stale < bs;
+          else if (stale !== bs && (stale ? bgr : great)) take = stale < bs;
           else if (Math.abs(it.t - best.t) > .001) take = false;   // 同一級裡先到的優先（照時間順序掃，先遇到的就是較早的）
           else if (inn) take = dc < bd;
           else take = d < bt - .01 || (Math.abs(d - bt) <= .01 && (tap < (best.m === 'press' ? 0 : 1) || dc < bd));   // 寬容：離得近的優先，一樣近時點擊優先於 Flick
@@ -402,8 +416,9 @@ export function createGame(E) {
       }
     }
     if (best && !bi && !bgr && aim) best = null;   // 手指底下馬上有音符要來、寬容內這顆也不在 Great 窗內：不靠寬容吃旁邊那顆
-    if (strict && !best) { if (pre) { p.pre = pre; if (dg) dg.press(p, 'pre', pre, t); return null; } return SKIP; }
+    if (strict && !best) return SKIP;
     best = best || (aim ? null : alt);
+    if (!best && dpend && !strict) { dpq.push({ p, it: dpend, dt: t - dpend.t }); return null; }
     if (!best) {
       if (pre) { p.pre = pre; if (dg) dg.press(p, 'pre', pre, t); return null; }
       farTap(p, t);
@@ -460,7 +475,8 @@ export function createGame(E) {
       /* 一般 Flick 只給「在它的判定窗開始之後才按下」的手指（像遊戲：觸控的起點要在窗內）。以前點完點擊的手指放開時順手一滑，
          會把 0.1～0.2 秒後的 Flick 吃成早 150ms 的 Bad，真的去撥的手指沒東西撥。長押終點的 Flick 給按著那條長押的手指，不受這條限制 */
       if (!(it.end && it.sl) && !it.tr && !p.key && p.flk !== it && ((p.t0 < it.t - maxEarly(kindOf(it)) && (p.ate || Math.abs(t - it.t) > winOf('flick', t < it.t)[0] * rate())) || (p.ate && p.ate !== it && p.ate.m === 'press'))) continue;   // 用過的觸控（打過點擊的）不再撥別顆一般 Flick
-      if (p.ate && p.ate !== it && p.ate.m === 'flick' && it.t <= p.ate.t + .004) continue;   // 連撥只往後接：同一時間的另一顆 Flick 留給別的手指（和弦每指一顆）
+      if (p.ate && p.ate !== it && p.ate.m === 'flick' && it.t <= p.ate.t + .004) continue;
+      if (p.dup && !p.ate && it !== p.dup && !it.tr && !(it.end && it.sl) && (t - it.t) / rate() < -winOf(kindOf(it), true)[0]) continue;   // 連撥只往後接：同一時間的另一顆 Flick 留給別的手指（和弦每指一顆）
       const r = [it.u, it.u + it.w], inn = inside(p, r) || dist(p.au, r) <= 0, near = inRange(p.u, r) || inRange(p.au, r);   // p.au：這次滑動起點的軌道（鍵盤沒有）
       /* 剛打了別顆的手指（0.3 秒內）：只撥真的在它底下的 Flick，不靠寬容去撥隔壁軌那顆（以前打完點擊的手指順手把 0.12 秒後隔壁的 Flick 吃成 Bad，真的去撥的手指沒東西撥） */
       const own = it.end && it.sl && (it.sl._hd === p.id || (p.ate && p.ate.sl === it.sl));   // 自己按著的長押的終點
@@ -500,6 +516,7 @@ export function createGame(E) {
      停過以後同一隻手指不必放開就能再撥下一顆。
      先按在 Flick 上的手指（p.flk）：位移到門檻就算。沒先按的（按著長押滑到終點 Flick 的、早按沒被記住的、滑過來的）：
      要有速度（flickOk 的 sp），而且長押終點的 Flick 先扣掉長押自己的橫移 — 不然跟著斜的長押滑，一進窗就被當成撥了（判成 Bad／Miss，真的撥的那一下反而沒用）。 */
+  function okWin(fl, fx, x, y, t) { const R = rate(), ws = fl.t - maxEarly(kindOf(fl)), X = x - fx(t); for (let i = okWin.h.length - 1; i >= 0; i--) { const h = okWin.h[i]; if (h[0] < ws || h[0] < t - .07 * R) break; if (flickOk(X - h[2] + fx(h[0]), y - h[3], fl.dir, (t - h[0]) / R * 1000, 1)) return true; } return false; }
   function moved(p, x, y, t, last) {
     const R = rate(), pv = p.hist.length ? p.hist[p.hist.length - 1] : null; let jp = 0;
     if (pv && !last) {
@@ -531,8 +548,10 @@ export function createGame(E) {
         const W = winOf(kindOf(fl), true);
         let dj = Math.max(flickAt(p, t, x, y, fx), fl.t - W[Math.abs(fx(t) - fx(t - .1 * R)) >= 8 ? 1 : 3] * R) - fl.t;
         if (fl.end && fl.sl && dj < 0) dj = relDt(dj);   // 長押終點的 Flick 跟提早放開一樣給提早寬限（實測：遊戲能 AP 的玩家常比終點早 50～110ms 撥）
-        if (fl.tr) dj = Math.max(dj, -winOf('flick', true)[0] * R);   // Trace Flick：沿著 Trace 滑過來的手指不提早判
-        judge(fl, dj, null, p, wrong); p.flk = null; p.burst = p.flicked = p.chain = true; p.ate = fl; return;
+        if (fl.tr) dj = Math.max(dj, -winOf('flick', true)[0] * R);
+        if (!last && fl.end && fl.sl && !(okWin.h = p.hist, okWin(fl, fx, x, y, t))) { if (!fl._df) fl._df = { dj, wrong, p }; return; }
+        if (fl._df && Math.abs(fl._df.dj) < Math.abs(dj)) dj = fl._df.dj;   // Trace Flick：沿著 Trace 滑過來的手指不提早判
+        judge(fl, dj, null, p, wrong); p.flk = null; p.burst = p.flicked = p.chain = true; p.ate = fl; for (const q of [...ptrs.values()]) if (q !== p && q.flk === fl) { q.flk = null; if (q.ate === fl) q.ate = null; if (!q.key) press(q, q.t0); } return;
       }
       if (!un) return;
     }
@@ -560,7 +579,8 @@ export function createGame(E) {
         if (it.m === 'release') {
           if (dt >= -maxEarly(k)) judge(it, relDt(dt), null, p);   // 終點的判定窗內放開：Perfect 或 Great（見 relDt）；晚放不扣
           else sl._rel = t;   // 太早放開：先記著，馬上按回去可以接上
-        } else if (p.key && it.m === 'flick' && dt >= -maxEarly(k) && dt <= maxLate(k)) judge(it, dt, null, p);   // 鍵盤：按著長押的鍵在終點 Flick 的窗內放開＝撥（鍵盤沒有 moved）
+        } else if (p.key && it.m === 'flick' && dt >= -maxEarly(k) && dt <= maxLate(k)) judge(it, dt, null, p);
+        else if (it.m === 'flick' && it._df && dt <= maxLate(k)) { const d2 = dt < 0 ? relDt(dt) : dt; judge(it, Math.abs(d2) < Math.abs(it._df.dj) ? d2 : it._df.dj, null, p, it._df.wrong); }   // 鍵盤：按著長押的鍵在終點 Flick 的窗內放開＝撥（鍵盤沒有 moved）
       }
       sl._hd = null; if (sl._rel == null) sl._rel = t;
     }
@@ -591,12 +611,20 @@ export function createGame(E) {
         if (dg) dg.press(p, inside(p, [it.u, it.u + it.w]) ? 'prehit' : WHY.early, it, now);
         if (!inside(p, [it.u, it.u + it.w])) { if (S().missWhy) mark(p.cx, p.cy, WHY.early); }
         else if (it.m === 'flick' && !p.key) { p.ate = it; arm(p, it, tE, p.x, p.y); }   // 早按的 Flick：先記著，等進窗後真的撥出去，照撥的時間判（不再以窗口最早邊緣判成 Bad）
-        else hit(p, it, tE - it.t);
+        else it._pre = { p, dt: tE - it.t };
       }
     }
+    dpq = dpq.filter(q => {
+      if (q.it.done) return false;
+      if (now < q.it.t + winOf(kindOf(q.it), false)[0] * R) return true;
+      judge(q.it, q.dt, null, q.p); q.p.ate = q.it;
+      if (q.it.start && q.it.sl && ptrs.get(q.p.id) === q.p) { q.it.sl._hd = q.p.id; q.it.sl._rel = null; q.p.hold = q.it.sl; }
+      return false;
+    });
     const held = sl => sl && (sl._hd != null || (sl._rel != null && now - sl._rel <= gap));
     for (let i = idx; i < items.length; i++) {
       const it = items[i]; if (it.t > now + .05) break;
+      if (it._pre && !it.done && now >= it.t + winOf(kindOf(it), false)[0] * R) hit(it._pre.p, it, it._pre.dt);
       if (it.done) continue;
       if (it.m === 'tick') { if (now >= it.t) judge(it, 0, held(it.sl) || anyIn(laneRange(it, it.t), .7) ? 'perfect' : 'miss'); }
       else if (it.m === 'trace') {
@@ -611,7 +639,8 @@ export function createGame(E) {
       else if (it.m === 'flick') {   // 按下後一直到判定窗結束都能撥，照撥的時間判
         let am = null; for (const q of ptrs.values()) if (q.flk === it) am = q;
         const dl = it.t + maxLate(kindOf(it)) + LAG * R;
-        if (now > dl) { if (am) { am.flk = null; if (dg) dg.press(am, am.bd ? WHY.dir : WHY.noflick, it, now); if (S().missWhy) mark(am.cx, am.cy, am.bd ? WHY.dir : WHY.noflick); } judge(it, 0, 'miss'); }   // 按著沒撥：過了最晚的窗就是 Miss（以前按下後還多給 0.35 秒，而且照按下時間判）
+        if (now > dl && it._df) judge(it, it._df.dj, null, it._df.p, it._df.wrong);
+        else if (now > dl) { if (am) { am.flk = null; if (dg) dg.press(am, am.bd ? WHY.dir : WHY.noflick, it, now); if (S().missWhy) mark(am.cx, am.cy, am.bd ? WHY.dir : WHY.noflick); } judge(it, 0, 'miss'); }   // 按著沒撥：過了最晚的窗就是 Miss（以前按下後還多給 0.35 秒，而且照按下時間判）
       }
       else if (now > it.t + maxLate(kindOf(it)) + LAG * R) judge(it, 0, 'miss');   // 過了最後的窗才算 Miss（再等 LAG：事件晚到但時間戳在窗內的照樣算）
     }
@@ -779,6 +808,7 @@ export function createGame(E) {
   /* 同一批按下的手指：先各自收手指底下的音符，沒收到的再用寬容（和弦每指一顆，不會被旁邊的手指搶走） */
   function pressAll(ps, ets) {
     const h0 = performance.now(), rest = [];
+    if (ps.length > 1) { const nc = p => { let n = 0; for (let i = idx; i < items.length; i++) { const it = items[i]; if (it.t > p.t0 + MAXW()) break; if (it.done || (it.m !== 'press' && it.m !== 'flick') || it.end) continue; const k = kindOf(it), dt = p.t0 - it.t; if (dt > maxLate(k) || dt < -maxEarly(k)) continue; if (dist(p.u, [it.u, it.u + it.w]) <= tol() + (p.rad || 0)) n++; } return n; }; for (const p of ps) p.nc = nc(p); ps = ps.slice().sort((a, b) => a.nc - b.nc); }
     for (const p of ps) if (press(p, p.t0, ps.length > 1) === SKIP) rest.push(p);
     for (const p of rest) press(p, p.t0);
     const h1 = performance.now(); lat.down.push(h0 - ets); lat.proc.push(h1 - h0); pendPaint.push(ets);
@@ -795,7 +825,7 @@ export function createGame(E) {
     const t = E.timeAt(ets);
     if (st.playing && real && (x !== p.x || y !== p.y || p.flk)) { const u2 = laneU(x); if (u2 != null) p.u = u2; moved(p, x, y, t, true); }   // 放開那一刻才滑出去的 Flick：用「錨點→放開點」補判
     ptrs.delete(id);
-    if (st.playing) { gone = gone.filter(g => g.t1 > t - .5 * rate()); gone.push({ u: p.u, hist: p.hist.slice(), t1: t }); }
+    if (st.playing) { gone = gone.filter(g => g.t1 > t - .5 * rate()); gone.push({ u: p.u, hist: p.hist.slice(), t1: t, t0: p.t0, ate: p.ate, flk: p.flk }); }
     release(p, st.playing ? t : -1e9);
   }
   /* 新按下的觸點 id 已經在追蹤：上一下的放開漏掉了（Android 的觸點 id 會從 0 重用、滑鼠一律是 1）。舊的當成放開，不然 down() 會把這一下整個忽略 */
