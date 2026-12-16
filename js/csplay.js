@@ -56,6 +56,9 @@ export function winsOf(S, kind, early) {
 /* 判定帶（像遊戲一樣寬）：上緣是設定的「觸控區高度」（判定線往上、軌道高度的百分比，預設 50%），下緣一路到畫面底邊，只留底邊 BOT px（或手勢條安全區，取大）給系統的主畫面手勢。
    左右保留區：平板（短邊 ≥ 600px）沒有側邊返回手勢，不留；手機留 EDGE px。 */
 const BOT = 10, EDGE = 8, PRE = .04, AIM = .06, CLAIM = .12;   // PRE：太早按下、手指沒放開，音符在這段時間內進窗就算打到（像遊戲）；AIM：手指底下的音符再 0.06 秒就進窗時，不靠寬容去吃旁邊的；CLAIM：別的手指剛按下 0.12 秒內、還沒吃東西，它底下的音符不讓寬容搶
+/* 長押終點的 Flick（扣掉長押自己的橫移後）要「最近 FLW 秒內、相對長押至少 FLV px/ms」才算撥：跟著長押滑的手指常常落後或慢慢漂（實測 0.1～0.7px/ms），
+   以前只要 0.15px/ms、而且從錨點起算，開窗那一刻（早 140ms）就被當成撥了，判成 Great 下限、音效也提早響；真的撥出去的那一下是 1.5～4px/ms */
+const FLV = .8, FLW = .06;
 const SKIP = {};   // press() 第一輪（只收手指底下的音符）沒收到：等第二輪
 /* 不顯示 FAST／SLOW、不算進早晚統計與自動校準的音符種類（像遊戲）：Trace（含關鍵）、Trace Flick（含關鍵；判定照 Flick）、長押中繼點、長押每半拍的隱藏判定。
    鍵是 items 的 k，traceFlick 另外對 tr 旗標（Trace Flick 的 k 是 flick）。要增減只改這裡 */
@@ -65,7 +68,7 @@ const WHY = { band: '帶外', edge: '邊緣', none: '無音符', early: '太早'
 const GRADES = ['perfect', 'great', 'good', 'bad', 'miss'];
 const GNAME = { perfect: 'PERFECT', great: 'GREAT', good: 'GOOD', bad: 'BAD', miss: 'MISS' };
 const GCOL = { perfect: '#ffe46b', great: '#ff8fd8', good: '#6fe0ff', bad: '#8fa3ff', miss: '#b5b9c8' };
-const WEIGHT = { perfect: 1, great: .75, good: .5, bad: .25, miss: 0 };
+const WEIGHT = { perfect: 1, great: .75, good: .5, bad: .25, miss: 0 };   // 只給結算的「準確率」用（站上自訂的指標，遊戲裡沒有）；分數用下面的 JCOEF
 const svg = d => '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">' + d + '</svg>';
 const IC_PAUSE = svg('<path d="M7 5h4v14H7zm6 0h4v14h-4z"/>');
 
@@ -76,10 +79,11 @@ const IC_PAUSE = svg('<path d="M7 5h4v14H7zm6 0h4v14h-4z"/>');
    ・音符權重：一般 1／關鍵 2、Flick 1／關鍵 Flick 3、長押頭尾 1／關鍵 2、中繼點與 Trace 0.1／關鍵 0.2、長押每半拍的隱藏判定 0.1
    ・combo 加成：combo 數 1–99 ×1.00，每 100 加 0.01，1000 以上 ×1.10　・等級係數：1 ＋ (等級 − 5) × 0.005
    這幾條是拿官方譜面反推 music_metas（5 首／難度的 base_score 誤差 < 0.03%、六段 skill_score 誤差 < 0.06%）對出來的，不是官方公開的數值。
-   ・判定係數：Perfect 1.0／Great 0.9／Good 0.5／Bad 0.25（近似）　・技能：譜面的技能標記（沒有就平均分六段，近似），每段 5 秒；
+   ・判定係數：Perfect 1.0／Great 0.7／Good 0.5／Bad 0／Miss 0（社群實測：gamerch プロセカ wiki「スコア計算式」、appmedia「スコアの上げ方」都是 100／70／50／0；
+     以前寫 Great 0.9、Bad 0.25 沒有出處，已改）。Perfect、Great 接 combo，Good 以下斷 combo。　・技能：譜面的技能標記（沒有就平均分六段，近似），每段 5 秒；
      第 6 段固定是隊長，1–5 段照設定「隊長優先依序」或「隨機」。判定強化：發動中 Great／Good 算 Perfect。回復：發動時回血。
    ・血量 1000（近似）：Miss −40（中繼、Trace −10）、Bad −20；歸零就失敗（可開不死模式）。 */
-const JCOEF = { perfect: 1, great: .9, good: .5, bad: .25, miss: 0 };
+const JCOEF = { perfect: 1, great: .7, good: .5, bad: 0, miss: 0 };
 const SKDUR = 5, HP0 = 1000, PZ = 40;   // PZ：暫停鈕的最小尺寸（CSS px），跟 templates/chartsim.html 的 --pz 下限一致
 const noteW = it => { const c = it.c; if (it.k === 'hid') return .1; if (it.k === 'tick' || it.k === 'trace') return c ? .2 : .1; if (it.k === 'flick') return c ? 3 : 1; return c ? 2 : 1; };
 const comboRate = n => 1 + Math.min(10, Math.floor(n / 100)) * .01;
@@ -125,7 +129,9 @@ function theory(D, team, plan, level, from = -Infinity, to = Infinity) {
   for (const it of items) if (it.t >= from - 1e-6 && it.t <= to + 1e-6) sc.add(it, 'perfect');
   return { score: sc.score, sumW, curve: sc.curve, plan: p2 };
 }
-const RANKS = [[.9, 'S'], [.75, 'A'], [.6, 'B'], [.45, 'C'], [0, 'D']];
+const RANKS = [[.9, 'S'], [.75, 'A'], [.6, 'B'], [.45, 'C'], [0, 'D']];   // 評級門檻：遊戲裡每首歌的 S／A／B／C 分數線沒有公開的算式，這裡照「同隊全 Perfect 理論分」的比例近似
+/* 給 tests/csplay-score.mjs 用的計分引擎（純函式，不碰 DOM） */
+export const SCORE = { JCOEF, noteW, comboRate, buildItems, skillPlan, scorer, theory, rankOf: (s, t) => rankOf(s, t) };
 const RCOL = { S: '#ffe46b', A: '#ff8fd8', B: '#6fe0ff', C: '#8fa3ff', D: '#b5b9c8' };
 const rankOf = (score, theo) => { const r = theo > 0 ? score / theo : 0; return RANKS.find(x => r >= x[0])[1]; };
 const F = (s, ...a) => s.replace(/\{(\d)\}/g, (m, i) => a[i]);   // 整句一個字串（js/i18n.js 整句翻）
@@ -459,8 +465,8 @@ export function createGame(E) {
      一般 Flick（箭頭朝上）任何方向都算（像遊戲），左上／右上的斜 Flick 方向在箭頭 ±90° 內算對；方向不對的（先按在這顆上的手指）照樣算撥到，只是 Perfect 降成 Great（見 moved，社群實測與 Sonolus 重製引擎的做法，非官方）。
      sp（沒先按在這顆上的手指，見 moved）：位移那一條也要 ≥ 0.15px/ms — 慢慢漂過去、放開時手指滾一下不算撥 */
   function flickOk(dx, dy, dir, ms, sp) {
-    const d = Math.hypot(dx, dy), thr = Math.max(8, Math.min(16, laneCss() * .25)), v = ms > 0 ? d / ms : 0;
-    if (!((d >= thr && (!sp || v >= .15)) || (d >= 6 && v >= .3))) return false;
+    const d = Math.hypot(dx, dy), thr = Math.max(8, Math.min(16, laneCss() * .25)), v = ms > 0 ? d / ms : 0, vm = sp === true ? .15 : sp || 0;   // sp：true＝0.15px/ms；數字＝自訂最低速度（長押終點 Flick 用 FLV）
+    if (!((d >= thr && v >= vm) || (d >= 6 && v >= Math.max(.3, vm)))) return false;
     if (dir !== 'left' && dir !== 'right') return true;
     const sx = S().mirror ? -dx : dx, h = dir === 'left' ? -sx : sx;   // h：往箭頭那一側的水平分量
     return (h - dy) * Math.SQRT1_2 / d >= 0;   // 跟箭頭方向的夾角 ≤ 90°
@@ -525,24 +531,29 @@ export function createGame(E) {
       else if (sp < .08) { if (p.slow == null) p.slow = t; if (t - p.slow >= .08 * R) { p.ax = x; p.ay = y; p.at = t; p.au = p.u; p.burst = p.chain = false; } } else p.slow = null;
     }
     const ms = (t - p.at) / R * 1000;
-    let fx = () => 0, un = 0, fl = p.flk;
+    const ab = () => 0; let fx = ab, un = 0, fl = p.flk, sv = 0;
     /* 也看最近 70ms（沒先按的 100ms）內的這一下（從這段時間裡任一個取樣點算起）：先慢慢滑了一段再撥的，從起點算的方向會歪掉 */
-    const ok = dir => {
-      const X = x - fx(t);
-      if (flickOk(X - p.ax + fx(p.at), y - p.ay, dir, ms, un)) return true;
-      for (let i = p.hist.length - 1; i >= 0; i--) { const h = p.hist[i]; if (h[0] < t - (un ? .1 : .07) * R || h[0] <= p.at) break; if (flickOk(X - h[2] + fx(h[0]), y - h[3], dir, (t - h[0]) / R * 1000, un)) return true; }
+    /* f：扣掉的橫移（長押終點的 Flick 是長押的位置；ab：不扣，看手指本身） */
+    const ok0 = (dir, f) => {
+      const X = x - f(t), lb = (sv ? FLW : un ? .1 : .07) * R;
+      if ((!sv || t - p.at <= lb) && flickOk(X - p.ax + f(p.at), y - p.ay, dir, ms, sv || un)) return true;
+      for (let i = p.hist.length - 1; i >= 0; i--) { const h = p.hist[i]; if (h[0] < t - lb || h[0] <= p.at) break; if (flickOk(X - h[2] + f(h[0]), y - h[3], dir, (t - h[0]) / R * 1000, sv || un)) return true; }
       return false;
     };
+    /* 長押終點（sv）：相對長押、跟手指本身都要夠快才算撥 — 手指停著讓長押從底下滑過（相對速度＝長押的橫移）、或手指跟著長押滑（本身速度＝長押的橫移）都不算；
+       斜 Flick 的方向相對長押或手指本身對了都算（長押往右滑時往右撥，相對長押可能是往左） */
+    const ok = dir => !sv ? ok0(dir, fx) : ok0(null, fx) && ok0(null, ab) && (!dir || ok0(dir, fx) || ok0(dir, ab));
     if (fl && fl.done) { p.flk = null; return; }
     if (!fl && (!p.burst || p.chain) && (fl = flickFor(p, t))) {   // p.chain：剛撥完一顆、同一下還在滑：可以接著撥後面一串（樓梯 Flick）
       un = !(jp && (fl.end || pv[0] > p.t0));   /* 停著以後的第一個事件就跳過門檻＝一格內動了這麼多，本身就夠快（錨點時間是停下來那時，算不出速度）：不然撥一下只來一個事件就放開的會漏判。
          按下後還沒動過的（瀏覽器會把頭幾 px 的移動吞掉，慢慢漂也是一跳）照樣要速度，長押終點的 Flick 除外 */
-      if (fl.end && fl.sl) { const sl = fl.sl, k = laneCss() * (S().mirror ? -1 : 1); fx = a => { const r = E.lanesAt(sl, E.D.T.s2t(a)); return (r[0] + r[1]) / 2 * k; }; }
+      if (fl.end && fl.sl) { const sl = fl.sl, k = laneCss() * (S().mirror ? -1 : 1); fx = a => { const r = E.lanesAt(sl, E.D.T.s2t(a)); return (r[0] + r[1]) / 2 * k; }; if (un) sv = FLV; }
     }
     if (fl) {
       /* 一律照「撥出去的那一刻」判（像遊戲：按下只是把手指放上去，動了才判）。回推的起動時刻不早於判定窗的最早邊緣（進窗前就在動：算最早的 Bad，不是 Miss）；
          長押還在橫移時的終點 Flick 不早於 Great 窗 — 跟著滑的手指「什麼時候開始動」本來就不準，不因此斷 combo */
-      const wrong = !ok(fl.dir) && p.flk && (fl.dir === 'left' || fl.dir === 'right') && ok();   // 先按在斜 Flick 上、撥了但方向不對：照樣算撥到，Perfect 降成 Great（不斷 combo）
+      const wrong = !ok(fl.dir) && (p.flk || (sv && (last || t >= fl.t))) && (fl.dir === 'left' || fl.dir === 'right') && ok();   /* 先按在斜 Flick 上、撥了但方向不對：照樣算撥到，Perfect 降成 Great（不斷 combo）。
+         長押終點的斜 Flick（sv）到了終點時間（或放開那一下）還在反方向撥也一樣；終點前的反方向動作（預備動作、跟著長押、別的手指掃過去）不算，等真的那一下 */
       if (wrong && !last && (Math.hypot(x - p.ax, y - p.ay) < 16 || (t - p.t0) / R < .016)) return;   // 斜 Flick：剛按下的頭幾 px 抖動不決定方向，等後面的取樣
       if (wrong || ok(fl.dir)) {
         const W = winOf(kindOf(fl), true);

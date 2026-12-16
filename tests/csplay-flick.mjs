@@ -49,13 +49,13 @@ function mk(dir, slide, ab) {
   const D = { notes: [{ t: NT, u: 5, w: 2, k: 'flick', c: false, dir: dir || null }, { t: 30, u: 0, w: 2, k: 'tap', c: false }],   // 後面那顆只是讓這一局不會結算
     hid: [], slides: [], skills: [], measures: [{ t: 0 }], last: 30, T: { s2t: t => t } };
   if (slide) { const sl = { active: true, c: false, t0: NT, t1: NT + 1 }; D.slides.push(sl);   // 直的長押：2.000～3.000 秒、第 5～7 軌（取代 Flick）
-    D.notes.splice(0, 1, { t: NT, u: 5, w: 2, k: 'slide', c: false, sl, slr: sl }, { t: NT + 1, u: 5, w: 2, k: 'slide', c: false, slr: sl, end: true }); }
+    D.notes.splice(0, 1, { t: NT, u: 5, w: 2, k: 'slide', c: false, sl, slr: sl }, { t: NT + 1, u: 5, w: 2, k: slide === 2 ? 'flick' : 'slide', c: false, dir: null, slr: sl, end: true }); }   // slide＝2：終點是 Flick
   const E = { st: { playing: false, now: 0, level: 30, title: '' }, cv: el(), stage: el(), S, D,
     G: { cx: 600, lu: 100, judgeY: 500, topY: 100 }, W: () => 1200, H: () => 600, dpr: () => 1,
     rect: () => ({ left: 0, top: 0, width: 1200, height: 600 }), refreshRect() {}, dirtySize() {},
     shell: () => layer, prewarm() {}, unlock() {}, beep() {}, sound() {}, hitFx() {}, done() {},
     startTime: () => 0, endTime: () => 30, seekTo(t) { E.st.now = t; }, rawPlay() { E.st.playing = true; }, rawPause() { E.st.playing = false; },
-    evTime: e => e.timeStamp, timeAt: ms => ms / 1000, lanesAt: () => [5, 7], audioMode: () => 'none', setOffset() {}, setSpeed() {}, loopAB: () => ab || null, tx: s => s, txn: s => s };
+    evTime: e => e.timeStamp, timeAt: ms => ms / 1000, lanesAt: (sl, tk) => { const d = E.lanesDx ? E.lanesDx(tk) : 0; return [5 + d, 7 + d]; } /* lanesDx：讓長押橫移（第 8 組） */, audioMode: () => 'none', setOffset() {}, setSpeed() {}, loopAB: () => ab || null, tx: s => s, txn: s => s };
   const game = createGame(E); game.enter();
   if (!E.st.playing) throw new Error('假引擎沒有開始播放');
   const ev = (type, t, x, y) => ({ type, pointerId: 1, pointerType: 'touch', button: 0, clientX: x, clientY: y, width: 1, timeStamp: t * 1000, target: layer });
@@ -71,7 +71,7 @@ function mk(dir, slide, ab) {
       return [x + dx * Math.round(dur / .008) * 8 * v, y - Math.round(dur / .008) * 8 * v, t];
     },
     flick: () => game.stats().log.find(r => r[1] === 'flick') || null,   // [t, k, u, 判定, 偏差 ms, 手指]
-    end: () => game.stats().log.find(r => r[1] === 'slide' && r[0] === NT + 1) || null,   // 長押終點那一筆
+    end: () => game.stats().log.find(r => (r[1] === 'slide' || r[1] === 'flick') && r[0] === NT + 1) || null,   // 長押終點那一筆（含終點 Flick）
     run(a, b) { for (let t = a; t < b - 1e-9; t += .016) o.tick(t); },
   };
   return o;
@@ -170,6 +170,36 @@ const WL = winsOf({ judgeLv: 'game' }, 'flick', false), WE = winsOf({ judgeLv: '
   s = mk(null, 1); s.down(NT); s.tick(NT); s.run(NT + .016, ET + .05); r = s.end();
   ok('5f 按到終點還按著 → Perfect', !!r && r[3] === 'perfect', show(r));
   s.up(ET + .06, X, Y); ok('5g 之後才放開不會改判', s.game.stats().perfect === 2 && s.game.stats().log.length === 2, JSON.stringify(s.game.stats().log.map(q => q[3])));
+}
+
+/* 8. 長押終點的 Flick、長押最後 0.3 秒往右橫移（0.8px/ms）：照真的撥出去的那一刻判，跟著長押滑／讓長押從底下滑過都不是撥
+   （iPad 實測：跟著橫移的長押、手指慢慢落後或漂移 0.1～0.7px/ms，以前開窗那一刻（早 140ms）就被當成撥，判在 Great 下限、音效也提早響） */
+{
+  const ET = NT + 1, M0 = ET - .3, V = 8;   // V：每秒橫移幾軌（100px／軌 → 0.8px/ms）
+  const dx = t => Math.max(0, t - M0) * V;
+  const hold = (follow, flickAt) => {
+    const s = mk(null, 2); s.E.lanesDx = dx; s.down(NT); s.tick(NT); s.run(NT + .016, M0);
+    let x = X, t = M0;
+    for (; t < (flickAt == null ? ET + .3 : flickAt) - 1e-9; t += .008) { x = X + dx(t) * 100 * follow; s.move(t, x, Y); s.tick(t); }   // follow：手指跟上長押橫移的比例（0＝停著、1＝完全跟上、0.5＝落後一半）
+    return { s, x, t };
+  };
+  /* 8a：手指只跟上一半（0.4px/ms，iPad 實測常見的落後）、到終點才往上撥 */
+  let { s, x, t } = hold(.5, ET);
+  ok('8a 手指落後長押橫移：終點前不判', s.end() === null, show(s.end()));
+  let [x2, y2, t2] = s.swipe(t, .048, 1.5, x, Y); s.up(t2 + .008, x2, y2); s.run(t2 + .016, ET + .3);
+  let r = s.end(); ok('8b 終點才撥 → 照撥的時間判（約 0ms）Perfect', !!r && r[3] === 'perfect' && r[4] != null && Math.abs(r[4]) <= 20, show(r));
+  /* 8c：手指跟著長押往右滑，到終點才往上撥 */
+  ({ s, x, t } = hold(1, ET));
+  ok('8c 手指跟著長押橫移：終點前不判', s.end() === null, show(s.end()));
+  [x2, y2, t2] = s.swipe(t, .048, 1.5, x, Y); s.up(t2 + .008, x2, y2); s.run(t2 + .016, ET + .3);
+  r = s.end(); ok('8d 跟著滑、終點才撥 → 約 0ms Perfect', !!r && r[3] === 'perfect' && r[4] != null && Math.abs(r[4]) <= 20, show(r));
+  /* 8e：跟著長押滑過終點一直沒撥 → 不提早判成撥到（窗結束後 Miss） */
+  ({ s } = hold(.5, null));
+  r = s.end(); ok('8e 落後長押滑、一直不撥 → 不會被當成撥（Miss）', !!r && r[3] === 'miss', show(r));
+  /* 8f：提早寬限照舊：早 80ms 撥 → Perfect */
+  ({ s, x, t } = hold(.5, ET - .08));
+  [x2, y2, t2] = s.swipe(t, .048, 1.5, x, Y); s.up(t2 + .008, x2, y2); s.run(t2 + .016, ET + .3);
+  r = s.end(); ok('8f 終點前 80ms 撥（提早寬限）→ Perfect', !!r && r[3] === 'perfect', show(r));
 }
 
 /* 6. A-B 練習：A=1.5、B=2.5（Flick 在 2.0，後面 30 秒那顆在範圍外） */
