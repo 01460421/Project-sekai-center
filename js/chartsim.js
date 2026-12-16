@@ -1033,7 +1033,7 @@ export function mountChartSim(root, ctx) {
     st.drawMs.push(performance.now() - t0); if (st.drawMs.length > 120) st.drawMs.shift();
     const fN = st.fN = (st.fN | 0) + 1;   // 用自己的計數（st.frames 滿 120 後長度不再變，拿它取餘數會變成每格都算）
     if (fN % 30 === 0) { const dm = st.drawMs.slice(-30).reduce((a, b) => a + b, 0) / Math.min(30, st.drawMs.length); st.fxQ = clamp((st.fxQ || 1) * (dm > 10 ? .8 : dm < 6 ? 1.1 : 1), .3, 1); }   // 畫一格太久就自動減少粒子
-    if (fN % 15 === 0 && st.frames.length) { const avg = st.frames.reduce((a, b) => a + b, 0) / st.frames.length; st.fps = 1000 / avg; }
+    if (fN % 15 === 0 && st.frames.length) { const avg = st.frames.reduce((a, b) => a + b, 0) / st.frames.length; st.fps = 1000 / avg; if (!gm) hzTip(); }
     if (st.rec) { const s = Math.floor((performance.now() - st.recT0) / 1000); if (s !== st.recS) { st.recS = s; recB.textContent = fmt(s); } }   // 秒數變了才寫 DOM
     if (!gm) { const tt = fmt(Math.max(0, st.now)) + ' / ' + fmt(st.D ? st.D.last : 0); if (tt !== st.tt) { st.tt = tt; timeEl.textContent = tt; } }   // 遊玩中不動 DOM（站上其他模組的 MutationObserver 才不會每秒醒來）
   }
@@ -1637,6 +1637,26 @@ export function mountChartSim(root, ctx) {
   const head = t => { const h = mk('div', 'cs-sec'); h.textContent = t; return h; };
   function btn(label, fn, cls) { const b = mk('button', 'mk-btn ' + (cls || '')); b.type = 'button'; b.textContent = label; b.addEventListener('click', fn); return b; }
   const noteP = t => { const n = mk('p', 'mk-note'); n.textContent = t; return n; };
+  /* iPhone／iPad 的 Safari 預設把網頁限制在 60fps；ProMotion 機型（iPad Pro、iPhone 13 Pro 以後的 Pro）要關掉一個功能旗標才會跑 120Hz */
+  const HZ_STEPS = ['iOS 18 以後：設定 → App → Safari → 進階 → 功能旗標，關掉「Prefer Page Rendering Updates near 60fps」',
+    'iOS 17 以前：設定 → Safari → 進階 → 實驗性功能，關掉同名的選項',
+    '關掉「低耗電模式」（開著會鎖 60fps）',
+    '設定 → 輔助使用 → 動作，關掉「限制影格速率」',
+    '改完把 Safari 完全關掉再重開（加到主畫面的也一樣），設定裡的 FPS 上限選 120 或不限'];
+  function hzHelp() {
+    const d = mk('details', 'cs-hz'), s = mk('summary'); s.textContent = 'iPhone／iPad 開啟 120Hz 教學'; d.appendChild(s);
+    const ol = mk('ol'); HZ_STEPS.forEach(t => { const li = mk('li'); li.textContent = t; ol.appendChild(li); }); d.appendChild(ol);
+    d.appendChild(noteP('只有 ProMotion 螢幕的機型（iPad Pro、iPhone 13 Pro 以後的 Pro 機型）能到 120Hz。目前量到：' + (st.fps ? Math.round(st.fps) + ' fps' : '播放後才量得到')));
+    return d;
+  }
+  /* 在 iPhone／iPad 播放時一直只有 60fps：提示一次（每次開頁最多一次，按過「不再提醒」就不提示） */
+  const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let hzTipT = 0, hzTipped = false; try { hzTipped = localStorage.getItem(KEY + '-hztip') === '1'; } catch (e) {}
+  function hzTip() {
+    if (hzTipped || !IOS || !st.playing || !st.fps) return;
+    if (st.fps > 52 && st.fps < 66) { if (!hzTipT) hzTipT = performance.now(); else if (performance.now() - hzTipT > 6000) { hzTipped = true; ctx.toast('畫面只有 60fps：iPad Pro／iPhone Pro 可在設定 → App → Safari → 進階 → 功能旗標，關掉「Prefer Page Rendering Updates near 60fps」開到 120Hz（模擬器設定 → 進階有完整教學）'); } }
+    else hzTipT = 0;
+  }
   /* 視窗底部：一鍵照遊戲＋全部恢復預設（每個分類都看得到） */
   const gameOn = () => LOOK.every(x => JSON.stringify(S[x]) === JSON.stringify(DEF[x])) && S.hit === 'game' && S.judgeLv === 'game' && Object.keys(COLORS).every(c => S.col[c] === COLORS[c]);
   const gsEl = dlg.querySelector('.csd-gs'), fbEl = dlg.querySelector('.csd-fb');
@@ -1740,6 +1760,7 @@ export function mountChartSim(root, ctx) {
     } else if (cat === 'adv') {
       add(head('全螢幕'), toggleRow('barHide', '全螢幕時自動隱藏控制列', null, '播放中 2.5 秒沒動就收起，點一下畫面再出現'),
         head('效能'), chips('fps', 'FPS 上限', [[30, '30'], [60, '60'], [120, '120'], [0, '不限']]), chips('dpr', '畫質（像素密度）', [[0, '自動'], [.5, '0.5×'], [.75, '0.75×'], [1, '1×'], [1.5, '1.5×'], [2, '2×']], 'size'));
+      add(hzHelp());
       add(head('匯出／匯入'));
       const box = mk('div', 'cs-btns');
       box.append(btn('下載設定 JSON', () => download(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }), 'chartsim-settings.json')),
