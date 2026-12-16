@@ -114,7 +114,7 @@ export async function openSongPick(o) {
   const list = src.map((it, i) => {
     const m = meta.get(+it.id) || {};
     const t = it.t || m.title || ('#' + it.id);
-    return { id: it.id, t, sub: it.sub != null ? it.sub : (m.composer || ''), units: m.units || [], pub: m.published || 0, lvs: m.lv || [], jp: m.jp, img: jacketOf(it.id, meta.get(+it.id)), hay: norm(t + ' ' + (it.alt || '') + ' ' + (m.title || '') + ' ' + (m.composer || '') + ' #' + it.id + ' ' + it.id), base: t + ' ' + (it.alt || '') + ' ' + (m.title || '') + ' ' + (m.composer || ''), i };
+    return { id: it.id, t, sub: it.sub != null ? it.sub : (m.composer || ''), units: m.units || [], pub: m.published || 0, lvs: (() => { const v = m.lv || {}, D6 = ['easy', 'normal', 'hard', 'expert', 'master', 'append']; return D6.map((d, i) => +(v[d] != null ? v[d] : v[i]) || 0); })(),   // 曲庫的 lv 是 {master: 30, …}（也接受陣列） jp: m.jp, img: jacketOf(it.id, meta.get(+it.id)), hay: norm(t + ' ' + (it.alt || '') + ' ' + (m.title || '') + ' ' + (m.composer || '') + ' #' + it.id + ' ' + it.id), base: t + ' ' + (it.alt || '') + ' ' + (m.title || '') + ' ' + (m.composer || ''), i };
   });
   const tile = (x, small) => {
     const b = document.createElement('button');
@@ -163,6 +163,7 @@ export async function openSongPick(o) {
     });
   } else unitsEl.hidden = true;
   DN.forEach(([i]) => { if (!list.some(x => x.lvs[i])) sortSel.querySelectorAll('[value^="d' + i + '"]').forEach(e => e.remove()); });   // 這批歌沒有那個難度：不給那組排序
+  if (o.sort && sortSel.querySelector('[value="' + o.sort + '"]')) sortSel.value = o.sort;   // 呼叫端指定一開始的排序（譜面模擬器的「依難度選」）
   if (!list.some(x => x.pub)) { sortSel.querySelector('[value="new"]').textContent = tr('預設順序'); sortSel.querySelector('[value="old"]').remove(); }
   let shown = [];
   const render = () => {

@@ -376,6 +376,7 @@ export function mountChartSim(root, ctx) {
     '<div class="mk-card cs-pick">' +
       '<div class="cs-pick-row"><input class="mk-in cs-q" type="search" enterkeyhint="search" placeholder="搜尋曲名（中文、日文、編號或 29+）" aria-label="搜尋曲名">' +
       '<button type="button" class="mk-btn p cs-cover" aria-haspopup="dialog">看封面選</button>' +
+      '<button type="button" class="mk-btn cs-bylv" aria-haspopup="dialog">依難度選</button>' +
       '<label class="mk-btn cs-file">上傳 SUS<input type="file" accept=".sus,.txt,text/plain" hidden></label>' +
       '<label class="mk-btn cs-afile">自己的音檔<input type="file" accept="audio/*" hidden></label>' +
       '<button type="button" class="mk-btn cs-demo">範例譜面</button></div>' +
@@ -447,6 +448,8 @@ export function mountChartSim(root, ctx) {
     }
   });
   $('.cs-cover').addEventListener('click', () => ctx.pickSong((s, d) => loadSong(s, d || st.diff || 'master')));
+  /* 依難度選：同一個封面選歌視窗，一打開就是「目前難度（沒選過用 MASTER）高→低」的排序（EXPERT／MASTER／APPEND） */
+  $('.cs-bylv').addEventListener('click', () => ctx.pickSong((s, d) => loadSong(s, d || st.diff || 'master'), { sort: 'd' + Math.max(3, DIFFS.indexOf(st.diff || 'master')) }));
   $('.cs-demo').addEventListener('click', () => loadText(DEMO, { title: 'DEMO', diff: 'master' }));
   $('.cs-file input').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; const rd = new FileReader(); rd.onload = () => loadText(String(rd.result), { title: f.name.replace(/\.\w+$/, '') }); rd.readAsText(f); });
   $('.cs-afile input').addEventListener('change', e => {
@@ -1067,7 +1070,7 @@ export function mountChartSim(root, ctx) {
     const vis = st.visA || (st.visA = []); vis.length = 0;
     for (let i = bs(D.notes, (auto ? now : now - 1.2) - 1e-9, n => n.t); i < D.notes.length; i++) {
       const n = D.notes[i]; if (!auto && n.j) continue;
-      const p = pOf(n.s, n.g); if (p > 1) { if (mono) break; continue; } if (p < (st.game ? -.035 : -.3)) continue;   // 遊玩中：過了判定線就不再往下畫（像遊戲，打到的、沒打到的都不會跑到線下）
+      const p = pOf(n.s, n.g); if (p > 1) { if (mono) break; continue; } if (p < (st.game ? (n.dir ? -.1 : -.035) : -.3)) continue;   // 遊玩中：過了判定線就不再往下畫（像遊戲，打到的、沒打到的都不會跑到線下）；Flick 還沒撥到時多留一點再消失（判定晚側比點擊寬）
       vis.push(n, p);
     }
     for (let i = vis.length - 2; i >= 0; i -= 2) note(vis[i], vis[i + 1], pn);
