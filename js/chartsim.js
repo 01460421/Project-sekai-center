@@ -34,7 +34,7 @@ const COLORS = { tap: '#4fd6ff', crit: '#ffcc3d', flick: '#ff5c9d', slide: '#3fe
   body: '#3fe0a4', bodyCrit: '#ffcc3d', sim: '#ffffff', judge: '#c58bff', lane: '#e6ecff', stage: '#070b1c', fx: '#9ff6ff', outline: '#ffffff', bg1: '#0b1230', bg2: '#3a1f5c' };
 const DEF = {
   speed: 10, gameLayout: true, skin: 'game', laneW: 80, persp: 70, judgeY: 84, topY: 5, mirror: false, hidden: 0, sudden: 0,
-  theme: 'capsule', noteH: 100, sTap: 100, sCrit: 100, sFlick: 100, sSlide: 100, sTrace: 100, sTick: 100, sArrow: 100,
+  theme: 'capsule', noteShape: 'theme', noteR: 45, noteH: 100, sTap: 100, sCrit: 100, sFlick: 100, sSlide: 100, sTrace: 100, sTick: 100, sArrow: 100,
   outline: true, outW: 15, bodyA: 50, guideA: 40, simLine: true, simW: 100,
   col: Object.assign({}, COLORS),
   bg: 'game', bgAng: 160, bgBlur: 30, bgDim: 85,
@@ -48,10 +48,10 @@ const DEF = {
 };
 /* [鍵, 最小, 最大]（數字）；列舉；布林。匯入或讀回時照這張表檢查，壞值換回預設 */
 const NUM = { speed: [1, 12], laneW: [30, 100], persp: [0, 95], judgeY: [50, 95], topY: [0, 40], hidden: [0, 70], sudden: [0, 70], noteH: [40, 220],
-  sTap: [40, 200], sCrit: [40, 200], sFlick: [40, 200], sSlide: [40, 200], sTrace: [40, 200], sTick: [40, 200], sArrow: [40, 220], outW: [0, 60],
+  sTap: [40, 200], sCrit: [40, 200], sFlick: [40, 200], sSlide: [40, 200], sTrace: [40, 200], sTick: [40, 200], sArrow: [40, 220], outW: [0, 60], noteR: [0, 100],
   bodyA: [0, 100], guideA: [0, 100], simW: [20, 300], bgAng: [0, 360], bgBlur: [0, 80], bgDim: [0, 100], laneA: [0, 100], laneEvery: [1, 4], stageA: [0, 100],
   judgeW: [20, 400], fxAmt: [0, 200], hitVol: [0, 100], musVol: [0, 100], metVol: [0, 100], offset: [-400, 800], fps: [0, 240], dpr: [0, 3], rate: [0.25, 2], preroll: [0, 4], touchH: [0, 80], touchW: [70, 150], laneTol: [0, 1], holdGap: [0, 300], judgePerf: [30, 120], visOff: [-200, 200], jdgSize: [50, 200], jdgY: [5, 70], comboSize: [50, 200], playW: [80, 100] };
-const ENUM = { skin: ['game', 'site'], theme: ['capsule', 'prism', 'neon', 'flat'], bg: ['game', 'jacket', 'solid', 'grad', 'image', 'theme'], laneStyle: ['solid', 'dashed', 'glow', 'none'],
+const ENUM = { skin: ['game', 'site'], theme: ['capsule', 'prism', 'neon', 'flat'], noteShape: ['theme', 'round'], bg: ['game', 'jacket', 'solid', 'grad', 'image', 'theme'], laneStyle: ['solid', 'dashed', 'glow', 'none'],
   fxColor: ['note', 'custom'], judgeLv: ['game', 'easy', 'easier', 'custom'], touchMap: ['full', 'lane'], comboPos: ['right', 'center'], hit: ['game', 'click', 'wood', 'synth', 'bell', 'soft', 'off'] };
 const HEX = /^#[0-9a-f]{6}$/i;
 /* 延遲校正：介面上的值就是內部實際值（0 ＝不補償；2026/12 拿掉原本內部 -400 ms 的基準，那會讓畫面與判定比聽到的音樂早約 360ms）。
@@ -93,7 +93,7 @@ function clean(raw) {
   return S;
 }
 /* 快速組合：一次換一整組外觀。只動 LOOK 列的外觀項（先回預設再套組合），速度、判定、按鍵、隊伍、校正這些玩法設定不碰 */
-const LOOK = 'gameLayout skin laneW persp judgeY topY theme noteH sTap sCrit sFlick sSlide sTrace sTick sArrow outline outW bodyA guideA simLine simW bg bgAng bgBlur bgDim laneStyle laneA laneEvery stageA stageEdge judgeW judgeGlow fx fxAmt fxColor laneFlash holdFx combo score showBeat showBarNo'.split(' ');
+const LOOK = 'gameLayout skin laneW persp judgeY topY theme noteShape noteR noteH sTap sCrit sFlick sSlide sTrace sTick sArrow outline outW bodyA guideA simLine simW bg bgAng bgBlur bgDim laneStyle laneA laneEvery stageA stageEdge judgeW judgeGlow fx fxAmt fxColor laneFlash holdFx combo score showBeat showBarNo'.split(' ');
 const PRESETS = {
   def: ['照遊戲（預設）', {}],
   fam: ['玩家熟悉配色', { skin: 'site', theme: 'capsule', persp: 72, judgeY: 85, bodyA: 50, laneStyle: 'solid', col: { tap: '#36d6ff', crit: '#ffd02a', flick: '#ff4f8b', slide: '#2fe08a', body: '#3fe39a', bodyCrit: '#ffd84a', trace: '#c9f6ff', tick: '#effff6', judge: '#a9f3ff', lane: '#b6c4ff' } }],   // 只借用玩家看慣的「一般藍、關鍵金、Flick 粉紅、長押綠」配色與判定線位置，形狀質感都是本站自繪
@@ -282,17 +282,27 @@ function synth(ac, preset) {
 
 /* ===================== 精靈圖：音符外觀（四套主題）烘成小畫布 ===================== */
 function rrect(c, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
-function barSprite(theme, color, h, ow, oc) {
+/* rf：圓角音符（設定「音符形狀＝圓角」）時的圓角大小，佔半個高度的比例 0–1；沒給（null）就照主題原本的形狀 */
+function barSprite(theme, color, h, ow, oc, rf) {
   h = Math.max(4, Math.round(h));
-  const glow = theme === 'neon', pad = glow ? Math.ceil(h * .5) : Math.ceil(ow + 1), cap = Math.ceil(h * .62) + pad, mid = 6;
+  const rnd = rf != null, R = k => rnd ? h / 2 * rf : h * k;   // 各主題的圓角半徑：圓角模式時全部換成同一個
+  /* cap：兩端不拉伸的寬度。圓角模式只要包住圓角與內層裝飾的轉角就好（窄音符擠壓兩端時，圓角才不會被壓成橢圓） */
+  const glow = theme === 'neon', pad = glow ? Math.ceil(h * .5) : Math.ceil(ow + 1), cap = Math.ceil(rnd ? Math.max(h * .4, R(0) + h * .1) : h * .62) + pad, mid = 6;
   const W = cap * 2 + mid, H = h + pad * 2, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const c = cv.getContext('2d'), x0 = pad, y0 = pad, w = W - pad * 2;
   const lite = mix(color, '#ffffff', .5), dark = mix(color, '#000000', .38);
   if (theme === 'capsule') {
     const g = c.createLinearGradient(0, y0, 0, y0 + h); g.addColorStop(0, lite); g.addColorStop(.48, color); g.addColorStop(1, dark);
-    rrect(c, x0, y0, w, h, h / 2); c.fillStyle = g; c.fill();
-    if (ow > 0) { c.lineWidth = ow; c.strokeStyle = oc; rrect(c, x0 + ow / 2, y0 + ow / 2, w - ow, h - ow, (h - ow) / 2); c.stroke(); }
-    c.fillStyle = 'rgba(255,255,255,.55)'; rrect(c, x0 + h * .45, y0 + h * .2, w - h * .9, Math.max(1, h * .14), h * .07); c.fill();
+    rrect(c, x0, y0, w, h, R(.5)); c.fillStyle = g; c.fill();
+    if (ow > 0) { c.lineWidth = ow; c.strokeStyle = oc; rrect(c, x0 + ow / 2, y0 + ow / 2, w - ow, h - ow, rnd ? Math.max(0, R(0) - ow / 2) : (h - ow) / 2); c.stroke(); }
+    const hl = rnd ? Math.max(h * .2, R(0) * .9) : h * .45;
+    c.fillStyle = 'rgba(255,255,255,.55)'; rrect(c, x0 + hl, y0 + h * .2, w - hl * 2, Math.max(1, h * .14), h * .07); c.fill();
+  } else if (theme === 'prism' && rnd) {   // 稜鏡＋圓角：外形改圓角矩形，裡面照樣上亮下暗、中間一條主色
+    const r = R(0), path = () => rrect(c, x0, y0, w, h, r), ins = Math.max(h * .15, r * .5);
+    path(); c.fillStyle = dark; c.fill();
+    c.save(); path(); c.clip(); c.fillStyle = lite; c.fillRect(x0, y0, w, h / 2); c.restore();
+    c.fillStyle = color; rrect(c, x0 + ins, y0 + h * .3, w - ins * 2, h * .4, Math.min(r, h * .2)); c.fill();
+    if (ow > 0) { path(); c.lineWidth = ow; c.strokeStyle = oc; c.stroke(); }
   } else if (theme === 'prism') {
     const k = h * .5, yc = y0 + h / 2, x1 = x0 + w, path = () => { c.beginPath(); c.moveTo(x0, yc); c.lineTo(x0 + k, y0); c.lineTo(x1 - k, y0); c.lineTo(x1, yc); c.lineTo(x1 - k, y0 + h); c.lineTo(x0 + k, y0 + h); c.closePath(); };
     path(); c.fillStyle = dark; c.fill();
@@ -300,22 +310,25 @@ function barSprite(theme, color, h, ow, oc) {
     c.fillStyle = color; c.beginPath(); c.moveTo(x0 + k * .55, yc); c.lineTo(x0 + k, y0 + h * .3); c.lineTo(x1 - k, y0 + h * .3); c.lineTo(x1 - k * .55, yc); c.lineTo(x1 - k, y0 + h * .7); c.lineTo(x0 + k, y0 + h * .7); c.closePath(); c.fill();
     if (ow > 0) { path(); c.lineWidth = ow; c.strokeStyle = oc; c.lineJoin = 'round'; c.stroke(); }
   } else if (theme === 'neon') {
-    rrect(c, x0, y0, w, h, h * .32); c.fillStyle = rgba(color, .25); c.fill();
-    c.shadowColor = color; c.shadowBlur = h * .55; c.lineWidth = Math.max(2, h * .16); c.strokeStyle = color; rrect(c, x0 + h * .08, y0 + h * .08, w - h * .16, h - h * .16, h * .26); c.stroke();
+    rrect(c, x0, y0, w, h, R(.32)); c.fillStyle = rgba(color, .25); c.fill();
+    c.shadowColor = color; c.shadowBlur = h * .55; c.lineWidth = Math.max(2, h * .16); c.strokeStyle = color; rrect(c, x0 + h * .08, y0 + h * .08, w - h * .16, h - h * .16, rnd ? Math.max(0, R(0) - h * .08) : h * .26); c.stroke();
     c.shadowBlur = 0; c.lineWidth = Math.max(1, h * .06); c.strokeStyle = 'rgba(255,255,255,.9)'; c.stroke();
-    if (ow > 0) { c.lineWidth = ow * .6; c.strokeStyle = rgba(oc, .5); rrect(c, x0, y0, w, h, h * .32); c.stroke(); }
+    if (ow > 0) { c.lineWidth = ow * .6; c.strokeStyle = rgba(oc, .5); rrect(c, x0, y0, w, h, R(.32)); c.stroke(); }
   } else {
-    rrect(c, x0, y0, w, h, h * .2); c.fillStyle = color; c.fill();
-    c.fillStyle = dark; c.fillRect(x0 + h * .2, y0 + h * .72, w - h * .4, h * .16);
-    if (ow > 0) { c.lineWidth = ow; c.strokeStyle = oc; rrect(c, x0 + ow / 2, y0 + ow / 2, w - ow, h - ow, h * .2); c.stroke(); }
+    rrect(c, x0, y0, w, h, R(.2)); c.fillStyle = color; c.fill();
+    const fi = rnd ? Math.max(h * .2, R(0) * .8) : h * .2;
+    c.fillStyle = dark; c.fillRect(x0 + fi, y0 + h * .72, w - fi * 2, h * .16);
+    if (ow > 0) { c.lineWidth = ow; c.strokeStyle = oc; rrect(c, x0 + ow / 2, y0 + ow / 2, w - ow, h - ow, rnd ? Math.max(0, R(0) - ow / 2) : h * .2); c.stroke(); }
   }
   return { cv, cap, pad, mid, W, H, h };
 }
-function gemSprite(theme, color, d, ow, oc) {
+function gemSprite(theme, color, d, ow, oc, rf) {
   d = Math.max(4, Math.round(d));
   const glow = theme === 'neon', pad = glow ? Math.ceil(d * .45) : Math.ceil(ow + 1), S = d + pad * 2, cv = document.createElement('canvas'); cv.width = cv.height = S;
   const c = cv.getContext('2d'), m = S / 2, r = d / 2;
-  const path = () => { c.beginPath(); c.moveTo(m, m - r); c.lineTo(m + r, m); c.lineTo(m, m + r); c.lineTo(m - r, m); c.closePath(); };
+  const path = rf != null && rf > 0   // 圓角模式：菱形四個角也磨圓（從邊的中點起筆，四個角都走 arcTo）
+    ? () => { const q = r * .5 * rf; c.beginPath(); c.moveTo(m + r / 2, m - r / 2); c.arcTo(m + r, m, m, m + r, q); c.arcTo(m, m + r, m - r, m, q); c.arcTo(m - r, m, m, m - r, q); c.arcTo(m, m - r, m + r, m, q); c.closePath(); }
+    : () => { c.beginPath(); c.moveTo(m, m - r); c.lineTo(m + r, m); c.lineTo(m, m + r); c.lineTo(m - r, m); c.closePath(); };
   if (glow) { path(); c.fillStyle = rgba(color, .3); c.fill(); c.shadowColor = color; c.shadowBlur = d * .5; c.lineWidth = Math.max(2, d * .14); c.strokeStyle = color; c.stroke(); c.shadowBlur = 0; }
   else {
     const g = c.createLinearGradient(0, m - r, 0, m + r); g.addColorStop(0, mix(color, '#ffffff', .55)); g.addColorStop(1, mix(color, '#000000', theme === 'flat' ? .1 : .35));
@@ -915,13 +928,13 @@ export function mountChartSim(root, ctx) {
   let SP = null;
   function sprites() {
     if (S.skin === 'game') gameSkin();
-    const h = G.noteH, ow = S.outline ? S.outW / 10 * dpr : 0, oc = S.col.outline, th = S.theme, C = S.col;
-    const bar = (col, mul) => barSprite(th, col, h * mul / 100, ow, oc);
+    const h = G.noteH, ow = S.outline ? S.outW / 10 * dpr : 0, oc = S.col.outline, th = S.theme, C = S.col, rf = S.noteShape === 'round' ? S.noteR / 100 : null;
+    const bar = (col, mul) => barSprite(th, col, h * mul / 100, ow, oc, rf), barS = (t, col, hh, w, o) => barSprite(t, col, hh, w, o, rf), gemS = (t, col, d, w, o) => gemSprite(t, col, d, w, o, rf);
     SP = {
       tap: bar(C.tap, S.sTap), crit: bar(C.crit, S.sCrit), flick: bar(C.flick, S.sFlick), critFlick: bar(C.crit, S.sFlick), slide: bar(C.slide, S.sSlide), critSlide: bar(C.crit, S.sSlide),
-      trace: barSprite(th, C.trace, h * .55 * S.sTrace / 100, ow * .8, oc), critTrace: barSprite(th, C.crit, h * .55 * S.sTrace / 100, ow * .8, oc),
-      gem: gemSprite(th, C.tick, h * .9 * S.sTick / 100, ow, oc), critGem: gemSprite(th, C.crit, h * .9 * S.sTick / 100, ow, oc),
-      tgem: gemSprite(th, C.trace, h * .75 * S.sTrace / 100, ow, oc), critTgem: gemSprite(th, C.crit, h * .75 * S.sTrace / 100, ow, oc),
+      trace: barS(th, C.trace, h * .55 * S.sTrace / 100, ow * .8, oc), critTrace: barS(th, C.crit, h * .55 * S.sTrace / 100, ow * .8, oc),
+      gem: gemS(th, C.tick, h * .9 * S.sTick / 100, ow, oc), critGem: gemS(th, C.crit, h * .9 * S.sTick / 100, ow, oc),
+      tgem: gemS(th, C.trace, h * .75 * S.sTrace / 100, ow, oc), critTgem: gemS(th, C.crit, h * .75 * S.sTrace / 100, ow, oc),
       arrow: {}, col: {},
     };
     for (const d of ['up', 'left', 'right']) { SP.arrow[d] = arrowSprite(th, C.flick, G.lu * 1.5 * S.sArrow / 100, ow, oc, d); SP.arrow['c' + d] = arrowSprite(th, C.crit, G.lu * 1.5 * S.sArrow / 100, ow, oc, d); }
@@ -1453,7 +1466,7 @@ export function mountChartSim(root, ctx) {
     dirty.bg = true; renderInfo();
   }
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=694f33c78f', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=188214cd78', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
     lanesAt, hitFx, rr: rrect, comboSet, drawComboSet, drawComboText, hudFont: () => !!st.hudFont, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
@@ -1648,6 +1661,7 @@ export function mountChartSim(root, ctx) {
     }
     if (tab === 'adv') {
       add(head('音符外觀'), chips('skin', '音符素材', [['game', '遊戲素材'], ['site', '本站自繪']], 'sprite'), chips('theme', '自繪主題', Object.entries(THEME_N), 'sprite'),
+        chips('noteShape', '音符形狀', [['theme', '照主題'], ['round', '圓角']], 'sprite'), range('noteR', '圓角大小', 0, 100, 5, 'sprite', '%', '音符素材選「本站自繪」、形狀選「圓角」時有效；100% 是兩端全圓'),
         head('各種音符大小'), range('sTap', '一般', 40, 200, 5, 'sprite', '%'), range('sCrit', '金色', 40, 200, 5, 'sprite', '%'), range('sFlick', 'Flick', 40, 200, 5, 'sprite', '%'),
         range('sArrow', 'Flick 箭頭', 40, 220, 5, 'sprite', '%'), range('sSlide', '長押頭尾', 40, 200, 5, 'sprite', '%'), range('sTrace', 'Trace', 40, 200, 5, 'sprite', '%'), range('sTick', '中繼點', 40, 200, 5, 'sprite', '%'),
         head('外框與長押'), toggleRow('outline', '音符外框', 'sprite'), range('outW', '外框粗細', 0, 60, 1, 'sprite', ''), range('bodyA', '長押身體濃度', 0, 100, 1, null, '%'), range('guideA', 'Guide 濃度', 0, 100, 1, null, '%'),

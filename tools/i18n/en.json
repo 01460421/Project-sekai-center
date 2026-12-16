@@ -19814,7 +19814,7 @@
 "分數：floor(綜合力 × 4 × Σ[音符權重 × combo 加成 × 等級係數 × 判定係數 × (1 ＋ 技能%)] ÷ Σ音符權重)": "Score: floor(power × 4 × Σ[note weight × combo bonus × level factor × judgment factor × (1 + skill%)] ÷ Σ note weight)",
 "音符權重一般 1、關鍵 2、Flick 1、關鍵 Flick 3、長押頭尾 1（關鍵 2）、中繼點與 Trace 0.1（關鍵 0.2）、長押每半拍的隱藏判定 0.1；combo 1–99 ×1.00、每 100 加 0.01、1000 以上 ×1.10；等級係數 1 ＋ (等級 − 5) × 0.005": "Note weights: tap 1, critical 2, Flick 1, critical Flick 3, hold start/end 1 (critical 2), ticks and Trace 0.1 (critical 0.2), hidden half-beat hold checks 0.1; combo 1–99 ×1.00, +0.01 every 100, ×1.10 from 1000; level factor 1 + (level − 5) × 0.005",
 "這組數字是拿官方譜面反推計算中心用的 music_metas 對出來的（全 Perfect 時跟計算中心的分數一致），不是官方公開的": "These numbers were fitted by checking official charts against the music_metas data the Calculators use (all-Perfect scores match the Calculators); they aren't officially published",
-"判定係數 Perfect 1.0、Great 0.9、Good 0.5、Bad 0.25，技能每段 5 秒（第 6 段隊長），血量與扣血量、評級線都是近似": "Judgment factors Perfect 1.0, Great 0.9, Good 0.5, Bad 0.25; each skill lasts 5 s (the 6th is the leader's); HP, HP loss and rank lines are approximate",
+"判定係數 Perfect 1.0、Great 0.7、Good 0.5、Bad 0，技能每段 5 秒（第 6 段隊長），血量與扣血量、評級線都是近似": "Judgment factors Perfect 1.0, Great 0.7, Good 0.5, Bad 0; each skill lasts 5 s (the 6th is the leader's); HP, HP loss and rank lines are approximate",
 "分數累積曲線": "Cumulative score",
 "觸控": "Touch",
 "遊玩": "Play",
@@ -21385,5 +21385,9 @@
 "選曲區多一顆「依難度選」，打開就照目前難度（EXPERT／MASTER／APPEND）由高到低排好，選了直接載入那個難度。": "A “By level” button opens the picker sorted by the current difficulty, high to low, and loads that difficulty.",
 "譜面模擬器：Flick 晚一點才在判定線消失": "Chart sim: flicks vanish a little later at the line",
 "還沒撥到的 Flick 過了判定線後多留一下再消失，跟它比較寬的晚側判定一致": "Unflicked flicks stay a moment longer past the judge line, matching their wider late window",
-"還沒撥到的 Flick 過了判定線後多留一下再消失，跟它比較寬的晚側判定一致。": "Unflicked flicks stay a moment longer past the judge line, matching their wider late window."
+"還沒撥到的 Flick 過了判定線後多留一下再消失，跟它比較寬的晚側判定一致。": "Unflicked flicks stay a moment longer past the judge line, matching their wider late window.",
+"音符形狀": "Note shape",
+"照主題": "Follow theme",
+"圓角大小": "Corner radius",
+"音符素材選「本站自繪」、形狀選「圓角」時有效；100% 是兩端全圓": "Applies when note skin is \"Site-drawn\" and shape is \"Corners\"; 100% makes both ends fully round"
 }
