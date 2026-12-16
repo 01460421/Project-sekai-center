@@ -739,7 +739,7 @@ export function createGame(E) {
         const ra = pn - cfx.ring;
         if (cfx.ring && ra < 480 && stats.combo >= 50) {
           const e = ra / 480, r = cpx * (.7 + (still ? .6 : 1.6 * (1 - Math.pow(1 - e, 3))));
-          c.save(); c.globalAlpha = (1 - e) * .9; c.strokeStyle = CCOL.n[1]; c.lineWidth = Math.max(2, cpx * .08 * (1 - e)); c.shadowColor = CCOL.n[3]; c.shadowBlur = cpx * .3;
+          c.save(); c.globalAlpha = (1 - e) * .9; c.strokeStyle = CCOL[cst][1]; c.lineWidth = Math.max(2, cpx * .08 * (1 - e)); c.shadowColor = CCOL[cst][3]; c.shadowBlur = cpx * .3;
           c.beginPath(); c.arc(pos.x, pos.y, r, 0, Math.PI * 2); c.stroke(); c.restore();
         }
       } else if (cfx.breakN >= 2 && pn - cfx.breakT < 380) { const e = (pn - cfx.breakT) / 380; comboAt(cfx.breakN, 'n', 1 - e, 1, still ? 0 : e * cpx * .3); }
