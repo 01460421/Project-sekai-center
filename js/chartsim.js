@@ -885,11 +885,11 @@ export function mountChartSim(root, ctx) {
   const comboSheet = new Image();
   comboSheet.src = '/img/chartsim/combo.png';
   function drawCombo(c, n, x, y, h, sty, alpha, scale) {
-    const row = sty === 'ap' ? 0 : 160, digits = String(n);
+    const row = 160, digits = String(n);   // 一律用灰階那列（連擊數不分 AP／FC 上色）
     const pad = (G.sa ? Math.max(G.sa.l, G.sa.r) : 0) + 6 * dpr;
     const width = Math.max(1.25, digits.length * .82 * scale);
     h = Math.min(h, (W - 2 * pad) / width);
-    if (x + width * h / 2 > W - pad) x = G.cx;
+    if (x + width * h / 2 > W - pad) x = W - pad - width * h / 2;   // 放不下：貼齊右緣，不再跳到畫面中間
     if (!comboSheet.naturalWidth) return { x, y };
     const unit = h * scale / 100, advance = 82 * unit;
     const left = x - digits.length * advance / 2;
@@ -1247,9 +1247,9 @@ export function mountChartSim(root, ctx) {
       const scale = 1 + .12 * Math.max(0, 1 - (pn - st.pulse) / 160);
       const h = (G.game ? G.comboSz : Math.min(W, H) * .085) * S.comboSize / 100;
       const side = G.game ? G.comboX : G.cx + G.lu * 6 + Math.min(W * .18, G.lu * 3.2);
-      const wide = S.comboPos !== 'center' && (G.game ? G.comboSide : side + h * 1.6 < W);
+      const wide = S.comboPos !== 'center';   // 連擊數固定在右側（放不下就貼齊右緣，不再跑到中間）
       const y = G.game ? G.comboY : G.topY + (G.judgeY - G.topY) * (wide ? .55 : .32);
-      drawCombo(c, combo, wide ? side : G.cx, y, h, 'ap', wide ? 1 : .65, scale);
+      drawCombo(c, combo, wide ? Math.min(side, W - h * 1.2) : G.cx, y, h, 'ap', wide ? 1 : .65, scale);
     }
     if (S.score && S.auto) {   // 遊戲配置：分數條在左上
       const q = Math.min(H, W * .5625) / 414, w = G.game ? 203 * q : Math.min(W * .5, 420 * u), x = G.game ? 63 * q + G.sa.l : (W - w) / 2, y = G.game ? 21 * q + G.sa.t : 12 * u, h = G.game ? 9 * q : 8 * u, f = D.total ? combo / D.total : 0, score = Math.round(1e6 * f);   // 遊戲配置：位置同遊玩時的 SCORE 條
@@ -1451,7 +1451,7 @@ export function mountChartSim(root, ctx) {
     dirty.bg = true; renderInfo();
   }
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=4ecdbd656c', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=6872f525a5', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
     lanesAt, hitFx, rr: rrect, drawCombo, hudFont: () => !!st.hudFont, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },

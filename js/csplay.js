@@ -730,7 +730,7 @@ export function createGame(E) {
     const comboAt = (n, stK, alpha, scale, dy) => {
       const tw = cpx * Math.max(2, String(n).length * .8);
       const room = G.game ? G.comboX : G.cx + G.lu * 6 + cpx * .5 + tw / 2;   // 遊戲配置：combo 中心照遊戲（軌道右側、畫面約 41% 高）
-      const x = S().comboPos === 'center' || (G.game && !G.comboSide) || room + tw / 2 > W - (G.sa ? G.sa.r : 0) - 8 * dpr ? G.cx : room, y = (G.game ? G.comboY : G.topY + (G.judgeY - G.topY) * .42) + dy;
+      const x = S().comboPos === 'center' ? G.cx : Math.min(room, W - (G.sa ? G.sa.r : 0) - 8 * dpr - tw / 2), y = (G.game ? G.comboY : G.topY + (G.judgeY - G.topY) * .42) + dy;
       return E.drawCombo(c, n, x, y, cpx, stK, alpha, scale);
     };
     if (S().combo) {
@@ -739,7 +739,7 @@ export function createGame(E) {
         const ra = pn - cfx.ring;
         if (cfx.ring && ra < 480 && stats.combo >= 50) {
           const e = ra / 480, r = cpx * (.7 + (still ? .6 : 1.6 * (1 - Math.pow(1 - e, 3))));
-          c.save(); c.globalAlpha = (1 - e) * .9; c.strokeStyle = CCOL[cst][1]; c.lineWidth = Math.max(2, cpx * .08 * (1 - e)); c.shadowColor = CCOL[cst][3]; c.shadowBlur = cpx * .3;
+          c.save(); c.globalAlpha = (1 - e) * .9; c.strokeStyle = CCOL.n[1]; c.lineWidth = Math.max(2, cpx * .08 * (1 - e)); c.shadowColor = CCOL.n[3]; c.shadowBlur = cpx * .3;
           c.beginPath(); c.arc(pos.x, pos.y, r, 0, Math.PI * 2); c.stroke(); c.restore();
         }
       } else if (cfx.breakN >= 2 && pn - cfx.breakT < 380) { const e = (pn - cfx.breakT) / 380; comboAt(cfx.breakN, 'n', 1 - e, 1, still ? 0 : e * cpx * .3); }
