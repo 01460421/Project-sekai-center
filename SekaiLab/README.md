@@ -21,3 +21,7 @@ SEKAI_MASTER=assets/masterdata_681 SEKAI_DB=sekai.db SEKAI_ADMIN_TOKEN=<secret> 
 ```
 - `server/sekai_server/calc/` 移植自 xfl03/sekai-calculator，依 LGPL-2.1 授權（見該目錄 LICENSE、DEVIATIONS.md）。
 - 協定：`docs/PROTOCOL.md`
+
+### 網頁客戶端
+伺服器啟動後用瀏覽器開 `http://<伺服器位址>:8000/`（會轉到 `/app/`）。朋友連同一個網址即可：建立帳號、看卡片與編隊綜合力、加好友、開房／配對、房內聊天、準備、開始、送出成績、看排名與戰績。「管理」頁輸入 `SEKAI_ADMIN_TOKEN` 可發卡、設角色等級。
+目前打歌環節是手動輸入判定；下一步接上本站的譜面模擬器（js/csplay.js）。

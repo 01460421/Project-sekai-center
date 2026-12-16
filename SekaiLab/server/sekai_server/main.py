@@ -13,6 +13,8 @@ import os
 import secrets
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .calc.power import PowerCalculator
@@ -421,6 +423,15 @@ def create_app(master_dir: str, db_path: str, admin_token: str, start_delay: flo
             raise HTTPException(400, "kind must be gate|canvas|fixture")
         db.execute("INSERT OR REPLACE INTO user_mysekai(user_id,kind,key,value) VALUES(?,?,?,?)", (uid, body.kind, body.key, body.value))
         admin_log("set_mysekai", {"uid": uid, **body.model_dump()}); return {"ok": True}
+
+    # ---- web client (same origin as the API and the room WebSocket) -------------------------
+    web_dir = os.path.join(os.path.dirname(__file__), "web")
+    if os.path.isdir(web_dir):
+        app.mount("/app", StaticFiles(directory=web_dir, html=True), name="web")
+
+        @app.get("/", include_in_schema=False)
+        def root():
+            return RedirectResponse("/app/")
 
     return app
 
