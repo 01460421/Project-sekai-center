@@ -41,7 +41,7 @@ const DEF = {
   auto: true, fx: true, fxAmt: 100, fxColor: 'note', laneFlash: false, holdFx: true, combo: true, score: true,
   showBpm: true, showBar: true, showBarNo: true, showBeat: true, showSkill: false, showInfo: true, showFps: false,
   hit: 'game', hitVol: 70, tickSnd: true, flickSnd: true, musVol: 80, metro: false, metVol: 60, offset: 0, ver: 5, lay: 5,
-  fps: 60, dpr: 0, rate: 1, preroll: 1, loop: false,
+  fps: 60, dpr: 0, rate: 1, preroll: 1, loop: false, recFmt: 'mp4',
   touchH: 50, touchW: 100, touchFb: true, playSnd: true, keys: 'qwertyuiop[]', lockLand: true, barHide: true, noDie: false, showRes: true, judgeLv: 'game', judgePicked: false, judgePerf: 60, judgeAsym: false, laneTol: .75, holdGap: 150, missWhy: false, touchMap: 'lane', touchGrid: false, countdown: true, resumeBack: true, visOff: 0, vib: true, skillFx: true, holdSnd: true, jdgShow: true, jdgSize: 100, jdgY: 30, comboSize: 100, comboPos: 'right', playW: 100, touchDots: false, diag: false,
   team: { power: 250000, order: 'seq', cards: [115, 110, 110, 110, 110].map(v => ({ t: 'score', v, h: 0, p: 0 })) },   // 預設同計算中心
 };
@@ -51,7 +51,7 @@ const NUM = { speed: [1, 12], laneW: [30, 100], persp: [0, 95], judgeY: [50, 95]
   bodyA: [0, 100], guideA: [0, 100], simW: [20, 300], bgAng: [0, 360], bgBlur: [0, 80], bgDim: [0, 100], laneA: [0, 100], laneEvery: [1, 4], stageA: [0, 100],
   judgeW: [20, 400], fxAmt: [0, 200], hitVol: [0, 100], musVol: [0, 100], metVol: [0, 100], offset: [-400, 800], fps: [0, 240], dpr: [0, 3], rate: [0.25, 2], preroll: [0, 4], touchH: [0, 80], touchW: [70, 150], laneTol: [0, 1], holdGap: [0, 300], judgePerf: [30, 120], visOff: [-200, 200], jdgSize: [50, 200], jdgY: [5, 70], comboSize: [50, 200], playW: [80, 100] };
 const ENUM = { skin: ['game', 'site'], theme: ['capsule', 'prism', 'neon', 'flat'], noteShape: ['theme', 'round'], bg: ['game', 'jacket', 'solid', 'grad', 'image', 'theme'], laneStyle: ['solid', 'dashed', 'glow', 'none'],
-  fxColor: ['note', 'custom'], judgeLv: ['game', 'easy', 'easier', 'custom'], touchMap: ['full', 'lane'], comboPos: ['right', 'center'], hit: ['game', 'click', 'wood', 'synth', 'bell', 'soft', 'off'] };
+  fxColor: ['note', 'custom'], judgeLv: ['game', 'easy', 'easier', 'custom'], touchMap: ['full', 'lane'], comboPos: ['right', 'center'], recFmt: ['mp4', 'webm'], hit: ['game', 'click', 'wood', 'synth', 'bell', 'soft', 'off'] };
 const HEX = /^#[0-9a-f]{6}$/i;
 /* 延遲校正：介面上的值就是內部實際值（0 ＝不補償；2026/12 拿掉原本內部 -400 ms 的基準，那會讓畫面與判定比聽到的音樂早約 360ms）。
    ver 2 存的顯示值 v 原本代表內部 -400+v，ver 3 起照樣讀成 v；更舊的（沒有 ver，存內部值 x）跟以前一樣換成顯示值 x+400。
@@ -434,7 +434,7 @@ export function mountChartSim(root, ctx) {
               '<button type="button" class="cs-tb cs-setb" aria-haspopup="dialog" title="模擬器設定（O）">' + IC.gear + '<span>設定</span></button>' +
               '<span class="cs-sp"></span>' +
               '<button type="button" class="cs-ib" data-a="shot" aria-label="截圖 PNG" title="截圖 PNG（S）">' + IC.shot + '</button>' +
-              '<button type="button" class="cs-ib cs-recb" data-a="rec" aria-label="錄影 WebM" title="錄影 WebM（R）">' + IC.rec + '</button>' +
+              '<button type="button" class="cs-ib cs-recb" data-a="rec" aria-label="錄影" title="錄影（R）">' + IC.rec + '</button>' +
               '<button type="button" class="cs-ib" data-a="full" aria-label="全螢幕" title="全螢幕（F）">' + IC.full + '</button>' +
             '</div>' +
           '</div>' +
@@ -722,7 +722,7 @@ export function mountChartSim(root, ctx) {
     if (st.now >= endTime() - .05) seekTo(startTime());
     st.playing = true; clkReset(st.now);
     if (st.game && !st.wa && S.rate === 1) waLoad();   // 進遊玩時音檔還沒能播（慢網路先按了開始）：startGame 那次 waLoad 沒做事，這裡補，不然整局都退回 <audio> 時鐘（要一直追、會抖）
-    if (st.game && st.wa && S.rate === 1) {   // 遊玩（1 倍速）：音樂改用解碼好的 AudioBuffer 在 AudioContext 上播，時鐘跟打擊音同一個
+    if ((st.game || st.rec) && st.wa && S.rate === 1) {   // 遊玩或錄影（1 倍速）：音樂改用解碼好的 AudioBuffer 在 AudioContext 上播，時鐘跟打擊音同一個
       if (st.wa.buf === undefined) {   // 還在解碼：等它好了再開始（倒數通常已經蓋過這段時間）
         st.playing = false;
         if (!st.waWait) { st.waWait = true; if (!shell) ctx.toast('準備音源中…');   /* 外殼裡網站的 toast 被藏起來：等待中的提示改由 js/csplay.js 在遊玩層裡顯示 */ st.wa.p.then(() => { if (st.waWait && st.game && !st.playing) { st.waWait = false; play(); } }); }
@@ -768,7 +768,7 @@ export function mountChartSim(root, ctx) {
     const R = S.rate;
     let est = clkAt(pn);
     if (st.ws) {   // WebAudio：音樂在 AudioContext 上，聽到的位置直接換算，不用追
-      const tgt = st.ws.off + (waD() + pn / 1000 - st.ws.when) - st.filler - offS();
+      const tgt = st.ws.off + (waD() + pn / 1000 - st.ws.when) - st.filler - offS() + (st.rec ? outLat() : 0);   // 錄影：畫面對「錄進去的聲音」（AudioContext 內的時間），不對喇叭延遲後聽到的時間，影片裡譜面和音樂才對齊
       /* 畫面要每格等速前進：照 rAF 的垂直同步時間線性往前推，跟音訊位置的差每格只修 8%（差超過 30ms 才直接跳）。
          音訊時間戳本身有幾毫秒的抖動，直接拿來畫，120Hz 下音符會一格快一格慢（看起來不順） */
       const lin = st.now + Math.max(0, pn - (st.perf || pn)) / 1000 * R, err = tgt - lin;
@@ -1533,6 +1533,14 @@ export function mountChartSim(root, ctx) {
   }
   function startRec() {
     if (!st.D) { ctx.toast('還沒有譜面'); return; }
+    /* 錄影時音樂改用解碼好的 AudioBuffer 在 AudioContext 上播（跟打擊音同一個時鐘、樣本對齊），影片裡譜面、音樂、打擊音才不會越錄越偏。還沒解碼好先等 */
+    if (S.rate === 1 && st.audioOk && st.audioCors && (!st.wa || st.wa.buf === undefined)) {
+      waLoad(); if (st.wa && st.wa.p && !st.recWait) { st.recWait = true; ctx.toast('準備音源中…'); st.wa.p.then(() => { st.recWait = false; if (!st.rec) startRec(); }); }
+      return;
+    }
+    if (st.playing && !st.ws) pause();   // 正在用 <audio> 播：先停，下面開始錄影時改由 AudioBuffer 從同一個位置接著播
+    /* 錄影不卡：畫布像素密度最多 1.5（2× 的 iPad 畫面編碼太重會掉格），開始擷取前就先套用（錄到一半改解析度會弄壞影片） */
+    if (!(S.dpr > 0) && dpr > 1.5) { st.dprCap = 1.5; layout(); }
     if (!cv.captureStream || typeof MediaRecorder === 'undefined') { ctx.toast('這個瀏覽器不支援錄影（請用電腦版 Chrome、Edge 或 Firefox）'); return; }
     const ac = ensureAC(); const vt = cv.captureStream(Math.min(60, S.fps || 60)).getVideoTracks(), tracks = vt.slice();
     if (ac) {
@@ -1542,16 +1550,19 @@ export function mountChartSim(root, ctx) {
       }
       tracks.push(...st.recDest.stream.getAudioTracks());
     }
-    const types = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
+    /* 預設 MP4（手機、剪輯軟體、社群都能直接用）：Safari、新版 Chrome／Edge 支援；瀏覽器不支援 MP4 時退回 WebM 並提示 */
+    const MP4 = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4'], WEBM = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    const types = S.recFmt === 'webm' ? WEBM.concat(MP4) : MP4.concat(WEBM);
     const type = types.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
     let r; try { r = new MediaRecorder(new MediaStream(tracks), type ? { mimeType: type, videoBitsPerSecond: 8e6 } : undefined); } catch (e) { ctx.toast('無法開始錄影'); return; }
     st.recChunks = []; r.ondataavailable = e => { if (e.data && e.data.size) st.recChunks.push(e.data); };
     r.onstop = () => { vt.forEach(t => t.stop());   // 畫面擷取每次錄影新開一條，錄完就關（聲音那條 recDest 會重複用，不關）
       const blob = new Blob(st.recChunks, { type: r.mimeType || type || 'video/webm' }); download(blob, baseName() + (/mp4/.test(r.mimeType || type) ? '.mp4' : '.webm')); ctx.toast(st.audio && !st.mes ? '已下載錄影（這個音源不能錄進影片，只有打擊音）' : '已下載錄影'); };
+    if (S.recFmt !== 'webm' && !/mp4/.test(r.mimeType || type)) ctx.toast('這個瀏覽器不能錄 MP4，改錄 WebM（Safari 或新版 Chrome／Edge 可以錄 MP4）');
     r.start(500); st.rec = r; st.recT0 = performance.now(); st.recS = -1; recDot.hidden = false; $('.cs-recb').innerHTML = IC.stop; $('.cs-recb').classList.add('on');
     if (!st.playing) play();
   }
-  function stopRec() { const r = st.rec; st.rec = null; recDot.hidden = true; $('.cs-recb').innerHTML = IC.rec; $('.cs-recb').classList.remove('on'); try { r.stop(); } catch (e) {} }
+  function stopRec() { const r = st.rec; st.rec = null; if (!st.game && st.dprCap) { st.dprCap = 0; dirty.size = true; } recDot.hidden = true; $('.cs-recb').innerHTML = IC.rec; $('.cs-recb').classList.remove('on'); try { r.stop(); } catch (e) {} }
 
   /* ===================== 設定視窗 =====================
      設定不再是畫面旁邊的分頁卡片，而是按「設定」打開的視窗（role=dialog）：左邊分類（手機在上面一排）、右邊內容，最上面可以搜尋所有分類的設定。
@@ -1740,6 +1751,7 @@ export function mountChartSim(root, ctx) {
     } else if (cat === 'adv') {
       add(head('全螢幕'), toggleRow('barHide', '全螢幕時自動隱藏控制列', null, '播放中 2.5 秒沒動就收起，點一下畫面再出現'),
         head('效能'), chips('fps', 'FPS 上限', [[30, '30'], [60, '60'], [120, '120'], [0, '不限']]), chips('dpr', '畫質（像素密度）', [[0, '自動'], [.5, '0.5×'], [.75, '0.75×'], [1, '1×'], [1.5, '1.5×'], [2, '2×']], 'size'));
+      add(head('錄影'), chips('recFmt', '錄影格式', [['mp4', 'MP4'], ['webm', 'WebM']]));
       add(head('匯出／匯入'));
       const box = mk('div', 'cs-btns');
       box.append(btn('下載設定 JSON', () => download(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }), 'chartsim-settings.json')),
