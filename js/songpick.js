@@ -53,7 +53,7 @@ const CSS = `
 .spk-rec{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;scrollbar-width:thin}
 .spk-rec .spk-t{width:84px;flex:none}
 .spk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px}
-.spk-t{position:relative;display:flex;flex-direction:column;gap:5px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:12px;min-width:0}
+.spk-t{content-visibility:auto;contain-intrinsic-size:auto 112px auto 170px;position:relative;display:flex;flex-direction:column;gap:5px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:12px;min-width:0}
 .spk-t img,.spk-t .spk-ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:var(--card-2,#eef);display:block;box-shadow:0 2px 6px rgba(0,0,0,.12);transition:transform .15s ease}
 .spk-t .spk-ph{display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:var(--text-3,#889)}
 .spk-t:hover img,.spk-t:focus-visible img{transform:translateY(-2px)}

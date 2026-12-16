@@ -165,7 +165,9 @@ function undoAfterReload() {
 let lhEl = null, lhRo = null;
 function lhSize() {
   const el = document.querySelector('.lang-hint'), r = document.documentElement;
-  if (el !== lhEl) { if (lhRo) lhRo.disconnect(); lhEl = el; if (el && window.ResizeObserver) { lhRo = new ResizeObserver(lhSize); lhRo.observe(el); } }
+  if (el !== lhEl) { lhSize.dirty = true; if (lhRo) lhRo.disconnect(); lhRo = null; lhEl = el; if (el && window.ResizeObserver) { lhRo = new ResizeObserver(() => { lhSize.dirty = true; lhSize(); }); lhRo.observe(el); } }
+  if (el && el === lhEl && lhRo && !lhSize.dirty) return;   // 有 ResizeObserver 盯著：大小沒變就不再量（以前每次掃描都強迫排版）
+  lhSize.dirty = false;
   const v = el ? Math.ceil(el.getBoundingClientRect().height) + 'px' : '';
   if (r.style.getPropertyValue('--lh-h') !== v) { if (v) r.style.setProperty('--lh-h', v); else r.style.removeProperty('--lh-h'); }
 }
