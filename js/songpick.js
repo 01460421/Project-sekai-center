@@ -41,7 +41,7 @@ const CSS = `
 .spk-q:focus,.spk-sort:focus{border-color:var(--accent,#5b6cff)}
 
 .spk-apd{display:none;position:absolute;top:6px;left:6px;padding:2px 7px;border-radius:8px;background:rgba(20,20,32,.82);color:#fff;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.02em}
-.spk-grid.apd .spk-apd{display:block}
+.spk-grid.d3 .spk-d3,.spk-grid.d4 .spk-d4,.spk-grid.d5 .spk-d5{display:block}
 .spk-sort{padding:8px 10px;min-height:42px;border:1.5px solid var(--border,#dde);border-radius:12px;background:var(--card-2,#f6f7fb);color:inherit;font:inherit;font-size:13px}
 .spk-units{display:flex;gap:6px;padding:0 16px 10px;overflow-x:auto;scrollbar-width:none}
 .spk-units::-webkit-scrollbar{display:none}
@@ -76,12 +76,14 @@ export async function openSongPick(o) {
   const tr = typeof o.tr === 'function' ? o.tr : x => x;
   if (!document.getElementById('spk-css')) { const st = document.createElement('style'); st.id = 'spk-css'; st.textContent = CSS; document.head.appendChild(st); }
   const opener = document.activeElement;
+  /* 難度排序：EXPERT／MASTER／APPEND 各一組高→低、低→高（值 d<難度序號>、d<序號>a；只列有那個難度的歌） */
+  const DN = [[3, 'EXPERT'], [4, 'MASTER'], [5, 'APPEND']], DOPT = DN.map(([i, n]) => `<option value="d${i}">${esc(n + ' ' + tr('難度高→低'))}</option><option value="d${i}a">${esc(n + ' ' + tr('難度低→高'))}</option>`).join('');
   const ov = document.createElement('div');
   ov.className = 'spk-ov';
   ov.innerHTML = `<div class="spk" role="dialog" aria-modal="true" aria-label="${esc(tr(o.title || '選歌'))}">
     <div class="spk-hd"><h2>${esc(tr(o.title || '選歌'))} <small></small></h2><button type="button" class="spk-x" aria-label="${esc(tr('關閉'))}">×</button></div>
     <div class="spk-tools"><input class="spk-q" type="search" enterkeyhint="search" placeholder="${esc(tr('搜尋曲名、譯名、羅馬拼音或作曲者…'))}" aria-label="${esc(tr('搜尋曲名'))}">
-      <select class="spk-sort" aria-label="${esc(tr('排序'))}"><option value="new">${esc(tr('新歌在前'))}</option><option value="old">${esc(tr('舊歌在前'))}</option><option value="name">${esc(tr('依曲名'))}</option><option value="apd">${esc(tr('APPEND 難度高→低'))}</option><option value="apdA">${esc(tr('APPEND 難度低→高'))}</option></select></div>
+      <select class="spk-sort" aria-label="${esc(tr('排序'))}"><option value="new">${esc(tr('新歌在前'))}</option><option value="old">${esc(tr('舊歌在前'))}</option><option value="name">${esc(tr('依曲名'))}</option>${DOPT}</select></div>
     <div class="spk-units" role="group" aria-label="${esc(tr('團體'))}"></div>
     <div class="spk-body"><div class="spk-loading spk-empty">${esc(tr('曲庫載入中…'))}</div></div></div>`;
   document.body.appendChild(ov);
@@ -95,7 +97,7 @@ export async function openSongPick(o) {
     document.body.style.overflow = prevOverflow;
     ov.remove();
     if (picked === undefined) { if (o.onClose) o.onClose(); }
-    else { addRecent(picked); try { o.onPick && o.onPick(picked, { apd: sortSel.value.indexOf('apd') === 0 }); } catch (e) {} }
+    else { addRecent(picked); try { o.onPick && o.onPick(picked, { diff: /^d\d/.test(sortSel.value) ? ['easy', 'normal', 'hard', 'expert', 'master', 'append'][+sortSel.value[1]] : '', apd: sortSel.value.indexOf('d5') === 0 }); } catch (e) {} }
     try { opener && opener.focus && opener.focus({ preventScroll: true }); } catch (e) {}
   };
   ov.addEventListener('click', e => { if (e.target === ov) close(); });
@@ -112,14 +114,14 @@ export async function openSongPick(o) {
   const list = src.map((it, i) => {
     const m = meta.get(+it.id) || {};
     const t = it.t || m.title || ('#' + it.id);
-    return { id: it.id, t, sub: it.sub != null ? it.sub : (m.composer || ''), units: m.units || [], pub: m.published || 0, apd: (m.lv && m.lv[5]) || 0, jp: m.jp, img: jacketOf(it.id, meta.get(+it.id)), hay: norm(t + ' ' + (it.alt || '') + ' ' + (m.title || '') + ' ' + (m.composer || '') + ' #' + it.id + ' ' + it.id), base: t + ' ' + (it.alt || '') + ' ' + (m.title || '') + ' ' + (m.composer || ''), i };
+    return { id: it.id, t, sub: it.sub != null ? it.sub : (m.composer || ''), units: m.units || [], pub: m.published || 0, lvs: m.lv || [], jp: m.jp, img: jacketOf(it.id, meta.get(+it.id)), hay: norm(t + ' ' + (it.alt || '') + ' ' + (m.title || '') + ' ' + (m.composer || '') + ' #' + it.id + ' ' + it.id), base: t + ' ' + (it.alt || '') + ' ' + (m.title || '') + ' ' + (m.composer || ''), i };
   });
   const tile = (x, small) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'spk-t'; b.dataset.id = x.id;
     if (String(x.id) === cur) b.setAttribute('aria-current', 'true');
     const dots = x.units.length ? '<span class="spk-dots">' + x.units.map(u => { const c = UNITS.find(z => z[0] === u); return c ? `<i style="background:${c[2]}" title="${c[1]}"></i>` : ''; }).join('') + '</span>' : '';
-    b.innerHTML = (x.img ? `<img src="${esc(x.img)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span class="spk-ph">♪</span>`) + (small ? '' : dots) + (x.apd && !small ? `<i class="spk-apd">APPEND ${x.apd}</i>` : '') + `<b>${esc(x.t)}</b>` + (small ? '' : `<small>${esc(x.sub)}${x.jp ? ' · ' + esc(tr('日服')) : ''}</small>`);
+    b.innerHTML = (x.img ? `<img src="${esc(x.img)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span class="spk-ph">♪</span>`) + (small ? '' : dots) + (!small ? DN.map(([i, n]) => x.lvs[i] ? `<i class="spk-apd spk-d${i}">${n} ${x.lvs[i]}</i>` : '').join('') : '') + `<b>${esc(x.t)}</b>` + (small ? '' : `<small>${esc(x.sub)}${x.jp ? ' · ' + esc(tr('日服')) : ''}</small>`);
     b.title = x.t;
     const img = b.querySelector('img');
     if (img) img.addEventListener('error', () => { const p = document.createElement('span'); p.className = 'spk-ph'; p.textContent = '♪'; img.replaceWith(p); }, { once: true });
@@ -160,22 +162,22 @@ export async function openSongPick(o) {
       unitsEl.appendChild(b);
     });
   } else unitsEl.hidden = true;
-  if (!list.some(x => x.apd)) sortSel.querySelectorAll('[value^="apd"]').forEach(e => e.remove());   // 這批歌沒有 APPEND：不給這個排序
+  DN.forEach(([i]) => { if (!list.some(x => x.lvs[i])) sortSel.querySelectorAll('[value^="d' + i + '"]').forEach(e => e.remove()); });   // 這批歌沒有那個難度：不給那組排序
   if (!list.some(x => x.pub)) { sortSel.querySelector('[value="new"]').textContent = tr('預設順序'); sortSel.querySelector('[value="old"]').remove(); }
   let shown = [];
   const render = () => {
-    const k = norm(q.value), sort = sortSel.value;
+    const k = norm(q.value), sort = sortSel.value, dsi = /^d\d/.test(sort) ? +sort[1] : 0, dsa = /a$/.test(sort);
     // 中文譯名、英文名、暱稱、羅馬拼音：js/songsearch.js 比對（別名資料第一次有人打字才載，載好再重畫一次）
     if (k && SS && !SS.loaded()) SS.ready().then(r => { if (r && !done) render(); });
     const qq = k && SS ? SS.query(q.value) : null;
-    shown = list.filter(x => (!k || x.hay.includes(k) || (qq && SS.match(SS.prep(x.id, x.base), qq))) && (!unit || x.units.includes(unit)) && (sort.indexOf('apd') !== 0 || x.apd));   // APPEND 排序：只列有 APPEND 的歌
-    if (sort === 'apd' || sort === 'apdA') shown.sort((a, b) => (sort === 'apd' ? b.apd - a.apd : a.apd - b.apd) || (b.pub - a.pub) || (b.id - a.id));
+    shown = list.filter(x => (!k || x.hay.includes(k) || (qq && SS.match(SS.prep(x.id, x.base), qq))) && (!unit || x.units.includes(unit)) && (!dsi || x.lvs[dsi]));   // 難度排序：只列有那個難度的歌
+    if (dsi) shown.sort((a, b) => (dsa ? a.lvs[dsi] - b.lvs[dsi] : b.lvs[dsi] - a.lvs[dsi]) || (b.pub - a.pub) || (b.id - a.id));
     else if (sort === 'name') shown.sort((a, b) => a.t.localeCompare(b.t, 'ja'));
     else if (list.some(x => x.pub)) shown.sort((a, b) => sort === 'old' ? (a.pub - b.pub) || (a.id - b.id) : (b.pub - a.pub) || (b.id - a.id));
     else shown.sort((a, b) => a.i - b.i);
     const f = document.createDocumentFragment();
     shown.forEach(x => f.appendChild(x.el));
-    grid.replaceChildren(f); grid.classList.toggle('apd', sort.indexOf('apd') === 0);
+    grid.replaceChildren(f); ['d3', 'd4', 'd5'].forEach(c => grid.classList.toggle(c, c === 'd' + dsi));
     empty.hidden = !!shown.length;
     if (recWrap) recWrap.hidden = !!(k || unit);
     lbl.textContent = k || unit ? tr('符合') + ' ' + shown.length + ' ' + tr('首') : tr('全部歌曲');

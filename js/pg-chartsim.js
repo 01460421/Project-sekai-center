@@ -36,7 +36,7 @@ export function pgChartsimMembers() {
           asset: this.ASSET,
           songs: () => this.state.songs || [],
           loadSongs: () => this.loadSongs(),
-          pickSong: cb => this.pickSong({ title: '選曲（模擬播放）', value: '', onPick: (id, how) => this.loadSongs().then(() => { const s = (this.state.songs || []).find(x => x.id === +id); if (s) cb(s, how && how.apd ? 'append' : ''); }) }),
+          pickSong: cb => this.pickSong({ title: '選曲（模擬播放）', value: '', onPick: (id, how) => this.loadSongs().then(() => { const s = (this.state.songs || []).find(x => x.id === +id); if (s) cb(s, how && how.diff ? how.diff : ''); }) }),
           songAbn: s => this.songAbn(s),
           cands: u => this._audioCands(u),
           filler: id => this._csMusics().then(mu => (mu[id] && +mu[id].f) || 0),
