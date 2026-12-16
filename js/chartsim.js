@@ -1450,7 +1450,7 @@ export function mountChartSim(root, ctx) {
     dirty.bg = true; renderInfo();
   }
   let gameMod = null, gameP = null;
-  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=f40a331750', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
+  const loadGame = () => gameP || (gameP = import(new URL('/js/csplay.min.js?v=694f33c78f', location.origin).href).then(m => (gameMod = m)).catch(e => { gameP = null; throw e; }));
   const E = {
     st, cv, stage, get S() { return S; }, get D() { return st.D; }, get G() { return G; }, W: () => W, H: () => H, dpr: () => dpr,
     lanesAt, hitFx, rr: rrect, comboSet, drawComboSet, drawComboText, hudFont: () => !!st.hudFont, startTime, endTime, seekTo, dirtySize: () => { dirty.size = true; },
@@ -1615,7 +1615,7 @@ export function mountChartSim(root, ctx) {
       practiceEls = { ab: ab.querySelector('.cs-abv') };
       syncPractice();
     } else if (tab === 'adv') {
-      const n0 = mk('p', 'mk-note'); n0.textContent = '關掉「自動演奏」後按播放，就會全螢幕進入遊玩模式：手指點判定線附近的軌道（可十指同時），長押按住、Flick 按住後往箭頭方向滑。暫停鈕在右上角，要長按 0.5 秒或兩指同時點。'; add(n0);
+      const n0 = mk('p', 'mk-note'); n0.textContent = '關掉「自動演奏」後按播放，就會全螢幕進入遊玩模式：手指點判定線附近的軌道（可十指同時），長押按住、Flick 按住後往箭頭方向滑。暫停鈕在右上角，點一下就暫停。'; add(n0);
       add(toggleRow('auto', '自動演奏（關掉＝遊玩）'), btn('開始遊玩', () => { if (S.auto) { set('auto', false); syncPanel(); updateCtl(); } play(); }, 'p'),
         head('判定'), judgeBox(), toggleRow('judgeAsym', '前後不對稱', null, '早按的窗略寬（×1.15）、晚按的略嚴（×0.85）'),
         range('holdGap', '長押放開容許', 0, 300, 10, null, ' ms', '長押中途（中繼點）手指短暫離開這麼久以內不算斷；終點提早放開不適用'),

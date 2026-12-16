@@ -24,7 +24,7 @@
      比判定窗還早放開＝照中途放開處理（馬上按回去可以接上，沒接上終點就是 Miss），按到終點以後才放一律 Perfect；放開的時間不列入延遲統計。
      Good 以下斷 combo。準確率：Perfect 100%、Great 75%、Good 50%、Bad 25%、Miss 0。
    ・防誤觸：遊玩時把畫布搬進蓋滿畫面的遊玩層（掛在 <body> 下），網站其他介面全部隱藏；全螢幕、鎖橫向、Wake Lock（可用時）；
-     擋掉捲動、縮放、雙擊、長按選字與右鍵選單（暫停選單、結算卡自己可以捲）。暫停鈕要長按 0.5 秒或兩指同時點。
+     擋掉捲動、縮放、雙擊、長按選字與右鍵選單（暫停選單、結算卡自己可以捲）。暫停鈕點一下就暫停。
    ・暫停：分頁切到背景（倒數中、音源還在解碼時也算）或視窗失去焦點超過 0.15 秒就自動暫停；暫停選單可直接調音符速度與延遲校正，
      繼續、重來時會再要求一次全螢幕（使用者自己退出全螢幕以後）。
    ・A-B 練習：設定面板的「A-B 循環」開著而且設了 A、B 點時只打這一段：從 A 點前的預備時間開始，A 點以前、B 點以後的音符不判也不列入統計與理論分，
@@ -907,15 +907,14 @@ export function createGame(E) {
       ptrs.set(id, p); press(p, t); pendPaint.push(E.evTime(e));
     } else { keyDown.delete(id); const p = ptrs.get(id); if (p) { ptrs.delete(id); release(p, st.playing ? E.timeAt(E.evTime(e)) : -1e9); } }
   }
-  /* 暫停鈕：長按 0.5 秒，或兩指同時點 */
+  /* 暫停鈕：點一下就暫停（2026/12 依玩家要求從長按改成短觸） */
   function pauseBtn(b) {
     const down = new Map(); let timer = 0;
     const clear = () => { clearTimeout(timer); timer = 0; b.style.setProperty('--p', '0'); b.classList.remove('hold'); };
     on(b, 'pointerdown', e => {
       e.preventDefault(); e.stopPropagation(); down.set(e.pointerId, performance.now());
       try { b.setPointerCapture(e.pointerId); } catch (er) {}
-      if (down.size >= 2) { clear(); down.clear(); pause(); return; }
-      b.classList.add('hold'); clearTimeout(timer); timer = setTimeout(() => { down.clear(); clear(); pause(); }, 500);
+      clear(); down.clear(); pause();
     });
     const up = e => { down.delete(e.pointerId); if (!down.size) clear(); };
     on(b, 'pointerup', up); on(b, 'pointercancel', up);
@@ -925,9 +924,9 @@ export function createGame(E) {
   function card(html) { const d = document.createElement('div'); d.className = 'csg-card'; d.innerHTML = html; return d; }
   function enter() {
     layer = E.shell('game');   // 全螢幕外殼（js/chartsim.js）：搬進蓋滿畫面的遊玩層、隱藏網站介面、Fullscreen API 或仿全螢幕、鎖橫向
-    layer.setAttribute('role', 'application'); layer.setAttribute('aria-label', '遊玩中（長按右上角暫停鈕 0.5 秒或兩指同時點來暫停）');
+    layer.setAttribute('role', 'application'); layer.setAttribute('aria-label', '遊玩中（點右上角暫停鈕暫停）');
     const ui = document.createElement('div'); ui.className = 'csg-ui';
-    ui.innerHTML = '<button type="button" class="csg-pause" aria-label="暫停（長按 0.5 秒或兩指同時點）">' + IC_PAUSE + '</button><div class="csg-tip">長按暫停</div>' +
+    ui.innerHTML = '<button type="button" class="csg-pause" aria-label="暫停">' + IC_PAUSE + '</button>' +
       '<div class="csg-menu" hidden></div><div class="csg-wait" role="status" hidden>準備音源中…</div>';
     layer.appendChild(ui); uiEl = ui; waitEl = ui.querySelector('.csg-wait');
     menu = ui.querySelector('.csg-menu');
