@@ -455,7 +455,11 @@ export function createGame(E) {
     for (let i = idx; i < items.length; i++) {
       const it = items[i]; if (it.t > t + MAXW()) break;
       if (it.done || it.m !== 'flick' || t - it.t > maxLate(kindOf(it)) || t - it.t < -maxEarly(kindOf(it))) continue;
-      if (p.ate && p.ate !== it && Math.abs(p.ate.t - it.t) < .1 * rate()) continue;
+      /* 一般 Flick 只給「在它的判定窗開始之後才按下」的手指（像遊戲：觸控的起點要在窗內）。以前點完點擊的手指放開時順手一滑，
+         會把 0.1～0.2 秒後的 Flick 吃成早 150ms 的 Bad，真的去撥的手指沒東西撥。長押終點的 Flick 給按著那條長押的手指，不受這條限制 */
+      if (!(it.end && it.sl) && !p.key && p.t0 < it.t - maxEarly(kindOf(it)) - PRE * rate()) continue;
+      if (p.ate && p.ate !== it && p.ate.m === 'press' && Math.abs(p.ate.t - it.t) < .1 * rate()) continue;   // 剛打了點擊的手指不撥同一時間的 Flick（手抖不算）
+      if (p.ate && p.ate !== it && p.ate.m === 'flick' && it.t <= p.ate.t + .004) continue;   // 連撥只往後接：同一時間的另一顆 Flick 留給別的手指（和弦每指一顆）
       const r = [it.u, it.u + it.w], inn = inside(p, r) || dist(p.au, r) <= 0, near = inRange(p.u, r) || inRange(p.au, r);   // p.au：這次滑動起點的軌道（鍵盤沒有）
       /* 剛打了別顆的手指（0.3 秒內）：只撥真的在它底下的 Flick，不靠寬容去撥隔壁軌那顆（以前打完點擊的手指順手把 0.12 秒後隔壁的 Flick 吃成 Bad，真的去撥的手指沒東西撥） */
       if (p.ate && p.ate !== it && !inn && it.t - p.ate.t < .3 * rate()) continue;
@@ -498,8 +502,8 @@ export function createGame(E) {
     const R = rate(), pv = p.hist.length ? p.hist[p.hist.length - 1] : null; let jp = 0;
     if (pv && !last) {
       const dtm = (t - pv[0]) / R * 1000, sp = dtm > 0 ? Math.hypot(x - pv[2], y - pv[3]) / dtm : 0;
-      if (dtm >= 80) { p.ax = pv[2]; p.ay = pv[3]; p.au = pv[1]; p.at = pv[0]; p.burst = p.flicked = false; p.slow = null; jp = 1; }   // 錨點放在停著的那一點：停完後的第一個事件可能已經帶著整段位移
-      else if (sp < .08) { if (p.slow == null) p.slow = t; if (t - p.slow >= .08 * R) { p.ax = x; p.ay = y; p.at = t; p.au = p.u; p.burst = false; } } else p.slow = null;
+      if (dtm >= 80) { p.ax = pv[2]; p.ay = pv[3]; p.au = pv[1]; p.at = pv[0]; p.burst = p.flicked = p.chain = false; p.slow = null; jp = 1; }   // 錨點放在停著的那一點：停完後的第一個事件可能已經帶著整段位移
+      else if (sp < .08) { if (p.slow == null) p.slow = t; if (t - p.slow >= .08 * R) { p.ax = x; p.ay = y; p.at = t; p.au = p.u; p.burst = p.chain = false; } } else p.slow = null;
     }
     const ms = (t - p.at) / R * 1000;
     let fx = () => 0, un = 0, fl = p.flk;
@@ -511,7 +515,7 @@ export function createGame(E) {
       return false;
     };
     if (fl && fl.done) { p.flk = null; return; }
-    if (!fl && !p.burst && (fl = flickFor(p, t))) {
+    if (!fl && (!p.burst || p.chain) && (fl = flickFor(p, t))) {   // p.chain：剛撥完一顆、同一下還在滑：可以接著撥後面一串（樓梯 Flick）
       un = !(jp && (fl.end || pv[0] > p.t0));   /* 停著以後的第一個事件就跳過門檻＝一格內動了這麼多，本身就夠快（錨點時間是停下來那時，算不出速度）：不然撥一下只來一個事件就放開的會漏判。
          按下後還沒動過的（瀏覽器會把頭幾 px 的移動吞掉，慢慢漂也是一跳）照樣要速度，長押終點的 Flick 除外 */
       if (fl.end && fl.sl) { const sl = fl.sl, k = laneCss() * (S().mirror ? -1 : 1); fx = a => { const r = E.lanesAt(sl, E.D.T.s2t(a)); return (r[0] + r[1]) / 2 * k; }; }
@@ -520,7 +524,7 @@ export function createGame(E) {
       /* 一律照「撥出去的那一刻」判（像遊戲：按下只是把手指放上去，動了才判）。回推的起動時刻不早於判定窗的最早邊緣（進窗前就在動：算最早的 Bad，不是 Miss）；
          長押還在橫移時的終點 Flick 不早於 Great 窗 — 跟著滑的手指「什麼時候開始動」本來就不準，不因此斷 combo */
       const wrong = !ok(fl.dir) && p.flk && (fl.dir === 'left' || fl.dir === 'right') && ok();   // 先按在斜 Flick 上、撥了但方向不對：照樣算撥到，Perfect 降成 Great（不斷 combo）
-      if (wrong || ok(fl.dir)) { const W = winOf(kindOf(fl), true); judge(fl, Math.max(flickAt(p, t, x, y, fx), fl.t - W[Math.abs(fx(t) - fx(t - .1 * R)) >= 8 ? 1 : 3] * R) - fl.t, null, p, wrong); p.flk = null; p.burst = p.flicked = true; return; }
+      if (wrong || ok(fl.dir)) { const W = winOf(kindOf(fl), true); judge(fl, Math.max(flickAt(p, t, x, y, fx), fl.t - W[Math.abs(fx(t) - fx(t - .1 * R)) >= 8 ? 1 : 3] * R) - fl.t, null, p, wrong); p.flk = null; p.burst = p.flicked = p.chain = true; p.ate = fl; return; }
       if (!un) return;
     }
     /* 滑入接續：按著滑進別軌時，那一軌判定窗內的長押起點可以直接吃（像遊戲的滑動接續）；一般點擊不靠滑入觸發，正在按長押的手指也不吃 */
