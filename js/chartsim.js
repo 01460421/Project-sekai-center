@@ -586,7 +586,8 @@ export function mountChartSim(root, ctx) {
         /* 遊玩已經用 <audio> 開始了（音檔晚到、倒數關掉）：解碼好就當場換成 WebAudio，後面都在同一個時鐘上，不用一直追 <audio> */
         if (b && st.wa === w && st.game && st.playing && !st.ws && S.rate === 1 && audioMode()) { try { st.audio.pause(); } catch (e) {} waStart(1); resetSched(); } });
   }
-  function waStart(cont) {   // cont：播放中途換手，從 0.06 秒後的位置接著播，時鐘不停頓
+  function waStart(cont) {
+    st.wLin = false; st.wD0 = 0;   // cont：播放中途換手，從 0.06 秒後的位置接著播，時鐘不停頓
     const ac = ensureAC(), b = st.wa.buf; waStop();
     if (!st.waG) { st.waG = ac.createGain(); st.waG.connect(st.master); }
     st.waG.gain.value = S.musVol / 100;
@@ -603,7 +604,7 @@ export function mountChartSim(root, ctx) {
     try { const o = ac.getOutputTimestamp && ac.getOutputTimestamp(); if (o && o.performanceTime > 0 && o.contextTime > 0) d = o.contextTime - o.performanceTime / 1000; } catch (e) {}
     if (d == null) { if (st.wOT && st.wD != null) return st.wD; d = ac.currentTime - performance.now() / 1000 - (ac.outputLatency || ac.baseLatency || 0); }   // 有過 getOutputTimestamp 就沿用上一個值，不跟粗估的混
     else if (!st.wOT) { st.wOT = true; st.wD = null; }
-    const pn = performance.now(), a = st.wDt ? 1 - Math.exp(-(pn - st.wDt) / 158) : 1; st.wDt = pn;   // 平滑照經過的時間（約 0.16 秒時間常數），不照格數：120Hz 的 iPad Pro 跟 60Hz 一樣快收斂
+    const pn = performance.now(); st.wD0 = st.wD0 || pn; const a = st.wDt ? 1 - Math.exp(-(pn - st.wDt) / (pn - st.wD0 < 1500 ? 158 : 1500)) : 1; st.wDt = pn;   // 前 1.5 秒快速收斂，之後改 1.5 秒時間常數（實際偏移幾乎不變，抖動才是雜訊）   // 平滑照經過的時間（約 0.16 秒時間常數），不照格數：120Hz 的 iPad Pro 跟 60Hz 一樣快收斂
     st.wD = st.wD == null || Math.abs(d - st.wD) > .08 ? d : st.wD + (d - st.wD) * Math.min(1, a);
     return st.wD;
   }
@@ -744,13 +745,19 @@ export function mountChartSim(root, ctx) {
     rateSel.value = SPEEDS.includes(r) ? String(r) : ''; syncPanel(); resetSched();
   }
   /* 時鐘：st.now ＝ st.base ＋ (時間 − st.perf) × 速度 × st.k（st.k：追音訊用的微調倍率，平常 1）。每格在 rAF 時間 pn 重新錨定 */
-  function clkReset(t) { st.base = t; st.perf = performance.now(); st.k = 1; st.aq = []; st.aLast = null; st.aT = 0; }
+  function clkReset(t) { st.base = t; st.perf = performance.now(); st.k = 1; st.aq = []; st.aLast = null; st.aT = 0; st.wLin = false; }
   const clkAt = ts => st.base + (ts - st.perf) / 1000 * S.rate * (st.k == null ? 1 : st.k);
   function clock(pn) {
     st.hold = false; if (!st.playing) return;
     const R = S.rate;
     let est = clkAt(pn);
-    if (st.ws) { est = st.ws.off + (waD() + pn / 1000 - st.ws.when) - st.filler - offS(); st.k = 1; }   // WebAudio：音樂在 AudioContext 上，聽到的位置直接換算，不用追
+    if (st.ws) {   // WebAudio：音樂在 AudioContext 上，聽到的位置直接換算，不用追
+      const tgt = st.ws.off + (waD() + pn / 1000 - st.ws.when) - st.filler - offS();
+      /* 畫面要每格等速前進：照 rAF 的垂直同步時間線性往前推，跟音訊位置的差每格只修 8%（差超過 30ms 才直接跳）。
+         音訊時間戳本身有幾毫秒的抖動，直接拿來畫，120Hz 下音符會一格快一格慢（看起來不順） */
+      const lin = st.now + Math.max(0, pn - (st.perf || pn)) / 1000 * R, err = tgt - lin;
+      est = st.wLin && Math.abs(err) < .03 ? lin + err * .08 : tgt; st.wLin = true; st.k = 1;
+    }
     else if (audioMode()) {
       const a = st.audio;
       if (st.audioWait) { if (audioNow() + st.filler >= 0) { st.audioWait = false; try { a.currentTime = audioNow() + st.filler; } catch (e) {} st.aHold = a.currentTime; a.play().catch(() => {}); } }
