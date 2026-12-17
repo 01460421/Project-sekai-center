@@ -127,4 +127,10 @@
   <sc-if value="{{ dbPickHasLink }}">
     <a data-mts="more" href="{{ dbPickLink }}" target="_blank" rel="noopener" style="display:inline-block;margin-top:14px;padding:9px 18px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;text-decoration:none">{{ dbPickLinkLabel }}</a>
   </sc-if>
+  <sc-if value="{{ dbPickNav }}">
+    <div class="pn-nav" aria-label="上一筆／下一筆">
+      <sc-if value="{{ dbPv.on }}"><button type="button" class="pn-card" onClick="{{ onDbPrev }}"><img src="{{ dbPv.img }}" alt="" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="opacity"><span><small>‹ 上一筆</small><b>{{ dbPv.t }}</b></span></button></sc-if>
+      <sc-if value="{{ dbNx.on }}"><button type="button" class="pn-card pn-next" onClick="{{ onDbNext }}"><img src="{{ dbNx.img }}" alt="" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="opacity"><span><small>下一筆 ›</small><b>{{ dbNx.t }}</b></span></button></sc-if>
+    </div>
+  </sc-if>
 </div>

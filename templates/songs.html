@@ -48,7 +48,7 @@
     </div>
     </sc-if>
     </div></div><!-- /mf-sheet /mf-top -->
-    <div class="db-cnt" style="margin-bottom:6px">{{ songCount }}</div>
+    <div class="db-cnt" style="margin-bottom:6px">{{ songCount }}<sc-if value="{{ songBuilt }}"><span class="db-built"> · {{ songBuilt }}</span></sc-if></div>
     <!-- 長列表的索引跳轉（字首）與「回到列表頂端」：js/listnav.js 填進這兩個空容器 -->
     <div class="lnav" data-lnav="songs"></div>
     <!-- 難度圖例：每格只有顏色＋等級，第一次看不知道是哪個難度；APPEND 是另一套玩法（多指、可滑動）的譜面，等級另外算，所以排在 MASTER 後面、數字可能比較小 -->

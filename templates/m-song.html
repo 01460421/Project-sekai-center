@@ -64,4 +64,10 @@
   <button type="button" onClick="{{ onPlaySong }}" data-abn="{{ songDetailData.abn }}" class="sg-play" data-mts="sum"><svg viewBox="0 0 24 24" width="15" height="15" fill="#fff"><path d="M8 5v14l11-7z"></path></svg>播放</button>
   <button type="button" onClick="{{ onQueueAdd }}" data-id="{{ songDetailData.id }}" class="sg-q" data-mts="sum">＋ 加入播放清單</button>
   <div data-mts="more"><sc-tpl src="templates/song-more.html?v=0019bdfd40"></sc-tpl></div>
+  <sc-if value="{{ songDetailData.pos }}">
+    <div class="pn-nav" aria-label="上一首／下一首">
+      <sc-if value="{{ songDetailData.pv.on }}"><button type="button" class="pn-card" onClick="{{ onSongStep }}" data-d="-1"><img src="{{ songDetailData.pv.img }}" alt="" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="opacity"><span><small>‹ 上一首</small><b>{{ songDetailData.pv.t }}</b></span></button></sc-if>
+      <sc-if value="{{ songDetailData.nx.on }}"><button type="button" class="pn-card pn-next" onClick="{{ onSongStep }}" data-d="1"><img src="{{ songDetailData.nx.img }}" alt="" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="opacity"><span><small>下一首 ›</small><b>{{ songDetailData.nx.t }}</b></span></button></sc-if>
+    </div>
+  </sc-if>
 </div>

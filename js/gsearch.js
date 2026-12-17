@@ -471,13 +471,15 @@ function moreTarget(g, q, list) {
 }
 const MORE_DEST = { song: '歌曲清單', card: '卡片圖鑑', char: '角色圖鑑', ev: '活動資料', story: '劇情閱讀器', gacha: '卡池列表', tut: '教學大全', epsong: '計算中心' };
 
+// 結果列左邊的 32px 縮圖：歌曲封面（同 app.songJacket，直接用手上的那首，不再整份清單找一次）、卡片縮圖、角色頭像
+const jk = x => !x.jkt ? '' : /^(https?:|data:)/.test(x.jkt) ? x.jkt : APP.ASSET + '/thumbnail/music_jacket/' + x.jkt + '.webp';
 const ROW = {
   page: it => ({ tag: it.kind === 'page' ? '前往' : it.kind === 'extra' ? '特別專案' : '功能', tagBg: it.kind === 'page' ? '#3f8cf3' : it.kind === 'extra' ? '#c9a24a' : '#16a3a3', main: it.n, sub: it.sub,
     run: it.kind === 'act' ? () => act(it.id) : () => APP.go(it.id) }),
-  song: x => ({ tag: '歌曲', tagBg: '#8a5cd0', main: x.title, sub: (x.composer || '') + (x.jp ? '・日服' : ''), run: () => openSong(x.id) }),
+  song: x => ({ tag: '歌曲', tagBg: '#8a5cd0', main: x.title, sub: (x.composer || '') + (x.jp ? '・日服' : ''), th: jk(x), run: () => openSong(x.id) }),
   char: it => { const A = APP, u = A.UNIT_OF && it.unit != null ? A.UNIT_OF[it.unit] : '', un = u && A.UNITS[u] ? A.UNITS[u].n : '';
-    return { tag: '角色', tagBg: '#e2618f', main: it.full, sub: [it.jp !== it.full ? it.jp : '', it.en, un, '角色圖鑑'].filter(Boolean).join('・'), run: () => A.go('chars', { patch: { dbPick: { kind: 'char', id: it.cid } } }) }; },
-  card: it => { const c = it.c, rest = [it.ch ? it.ch.full : '', ATTR_N[c[3]] || ''].filter(Boolean).join('・'); return { tag: '卡片', tagBg: '#2f7fd8', main: c[7], sub: [RAR_N[c[2]] || '', rest].filter(Boolean).join('・'),
+    return { tag: '角色', tagBg: '#e2618f', th: A.charaSd ? A.charaSd(it.cid) : '', main: it.full, sub: [it.jp !== it.full ? it.jp : '', it.en, un, '角色圖鑑'].filter(Boolean).join('・'), run: () => A.go('chars', { patch: { dbPick: { kind: 'char', id: it.cid } } }) }; },
+  card: it => { const c = it.c, rest = [it.ch ? it.ch.full : '', ATTR_N[c[3]] || ''].filter(Boolean).join('・'); return { tag: '卡片', tagBg: '#2f7fd8', th: APP.cardImg ? APP.cardImg(c[8], c[2]) : '', main: c[7], sub: [RAR_N[c[2]] || '', rest].filter(Boolean).join('・'),
     rarBd: c[2] === 9 ? 'img/ui/rar-bday.svg' : '', subRest: rest,   /* 生日卡：結果列用生日標記取代「生日」兩字（sub 照舊留著給比對關鍵字） */ run: () => APP.go('cards', { patch: { dbPick: { kind: 'card', id: c[0] } } }) }; },
   ev: it => { const e = it.e; return { tag: '活動', tagBg: '#d9822b', main: e[1] || ('第 ' + e[0] + ' 期'), sub: ['第 ' + e[0] + ' 期', it.alt, '活動資料'].filter(Boolean).join('・'), run: () => { APP.setState({ eiId: e[0], eiQ: '' }); APP.go('evinfo'); } }; },
   story: it => ({ tag: '劇情', tagBg: '#6b6fd6', main: it.title, run: () => openStory(it),
@@ -539,7 +541,7 @@ function compute(app, orig, q) {
         const hit = LV_D.filter(([d]) => x.lv[d] != null && lvOf(x, d) === LQ.v); if (!hit.length) return;
         n++;
         const sub = hit.map(([d, nm]) => nm + ' ' + shown(x, d)).join('・') + (x.composer ? ' · ' + x.composer : '') + (x.jp ? '・日服' : '');
-        put('song', 46, { tag: '歌曲', tagBg: '#8a5cd0', main: x.title, sub, run: () => openSong(x.id) });
+        put('song', 46, { tag: '歌曲', tagBg: '#8a5cd0', main: x.title, sub, th: jk(x), run: () => openSong(x.id) });
       });
       put('guide', 59, { tag: '建議', tagBg: '#2fbf8f', main: '在歌曲清單看' + (useO ? '官方等級 ' : '等級 ') + LQ.t + ' 的全部譜面（' + n + ' 首）', sub: useO ? '官方等級：日服 v7.2.0 新制（含 +），跟定數不同' : '遊戲內等級（EXPERT／MASTER／APPEND）', run: lvGo(LQ) });
     }
