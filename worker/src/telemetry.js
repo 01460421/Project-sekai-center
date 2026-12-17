@@ -183,7 +183,12 @@ async function totals(env) {
     await ensureTeleSchema(env.DB);
     const r = await env.DB.prepare("SELECT COUNT(*) AS n, MIN(day) AS d FROM tele_raw WHERE k = 'pv'").first();
     const a = await stateGet(env.DB, 'tele:pvArchived'), arc = a ? JSON.parse(a.val) : { n: 0, since: '' };
-    _tcache = { at: now, body: JSON.stringify({ views: (Number(arc.n) || 0) + (Number(r && r.n) || 0), since: arc.since || (r && r.d) || '' }) };
+    /* 累積流量（Cloudflare 網域每日總請求數，worker/src/traffic.js 每天補）：有設 CF_ANALYTICS_TOKEN、補到資料才有 */
+    /* 兩個來源（Cloudflare cf:sync、Vercel vc:sync）都有時，用數字比較大的那個 */
+    const src = async k => { try { const c = await stateGet(env.DB, k); const j = c ? JSON.parse(c.val) : null; return j && j.total > 0 && j.since ? { requests: Math.round(j.total), since: j.since } : null; } catch (e) { return null; } };
+    const cf = await src('cf:sync'), vc = await src('vc:sync');
+    const traffic = cf && vc ? (cf.requests >= vc.requests ? cf : vc) : (cf || vc);
+    _tcache = { at: now, body: JSON.stringify(Object.assign({ views: (Number(arc.n) || 0) + (Number(r && r.n) || 0), since: arc.since || (r && r.d) || '' }, traffic ? { traffic } : {})) };
   }
   return JSON.parse(_tcache.body);
 }
@@ -209,7 +214,7 @@ async function publicPing(req, env, h) {
       _ocache = { at: now, n: Math.max(1, Number(r && r.n) || 0) };
     }
     const tot = await totals(env);
-    return new Response(JSON.stringify({ online: _ocache.n, views: tot.views, since: tot.since }), { status: 200, headers: jh });
+    return new Response(JSON.stringify(Object.assign({ online: _ocache.n }, tot)), { status: 200, headers: jh });
   } catch (e) {
     return new Response('{}', { status: 503, headers: jh });
   }

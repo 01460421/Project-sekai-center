@@ -531,7 +531,7 @@ class Component extends DCLogic {
     wlsup: ['./js/pg-wlsup.min.js?v=d8e2cdda61', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
     analysis: ['./js/pg-analysis.min.js?v=5328f58533', 'pgAnalysisMembers', ['analysis'], ['analysis']],
     borderdb: ['./js/pg-borderdb.min.js?v=d7f4da8af1', 'pgBorderdbMembers', ['border-db'], ['borderdb']],
-    admin: ['./js/pg-admin.min.js?v=a7f77565fc', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
+    admin: ['./js/pg-admin.min.js?v=2022cf76f2', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
     botadm: ['./js/pg-botadm.min.js?v=dc3bcb96ca', 'pgBotadmMembers', ['botadm'], ['botadm']],   // 機器人管理（伺服器清單、設定、管理動作、紀錄；權限由 /api/botadmin/* 決定）
     calc: ['./js/pg-calc.min.js?v=876b7d228c', 'pgCalcMembers', ['calc'], ['calc']],
     gachasim: ['./js/pg-gachasim.min.js?v=563711051b', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
@@ -10786,7 +10786,11 @@ class Component extends DCLogic {
         on: (s.vmode || '') === x.v ? 'true' : 'false', bd: (s.vmode || '') === x.v ? 'transparent' : 'var(--border)', bg: (s.vmode || '') === x.v ? 'var(--cta)' : 'var(--card)', fg: (s.vmode || '') === x.v ? '#fff' : 'var(--text-2)', ring: 'none' })),
       pageTitle: P[0], pageSub: P[1], betaOn: !!this.BETA[s.page] && (s.betaOpen || []).includes(s.page), betaFolded: !!this.BETA[s.page] && !(s.betaOpen || []).includes(s.page), betaNote: this.BETA[s.page] || '',
       stageHeadOn: s.page !== 'home',
-      pvTotalOn: !!(s.pvTotal && s.pvTotal.since), pvTotalTxt: s.pvTotal ? Number(s.pvTotal.views || 0).toLocaleString('en-US') : '', pvSinceTxt: s.pvTotal && s.pvTotal.since ? String(s.pvTotal.since).replace(/-/g, '.') : '', pvOnlineOn: !!(s.pvTotal && s.pvTotal.online > 0), pvOnlineTxt: s.pvTotal && s.pvTotal.online ? Number(s.pvTotal.online).toLocaleString('en-US') : '',   // 頁尾：開站到今天的累積瀏覽（GET /t/total）
+      pvTotalOn: !!(s.pvTotal && s.pvTotal.since), pvTotalTxt: s.pvTotal ? Number(s.pvTotal.views || 0).toLocaleString('en-US') : '', pvSinceTxt: s.pvTotal && s.pvTotal.since ? String(s.pvTotal.since).replace(/-/g, '.') : '', pvOnlineOn: !!(s.pvTotal && s.pvTotal.online > 0), ...(() => {   // 頁尾累積流量：worker 已經在兩個流量來源裡挑了數字比較大的那個（traffic）；兩個都還沒設定時用網站自己記的瀏覽數
+        const t = s.pvTotal || {}, tr = t.traffic && t.traffic.requests > 0 && t.traffic.since ? t.traffic : null;
+        const n = tr ? tr.requests : t.views, since = tr ? tr.since : t.since;
+        return { pvMainTxt: n ? Number(n).toLocaleString('en-US') : '', pvMainSince: since ? String(since).replace(/-/g, '.') : '' };
+      })(), pvOnlineTxt: s.pvTotal && s.pvTotal.online ? Number(s.pvTotal.online).toLocaleString('en-US') : '',   // 頁尾：開站到今天的累積瀏覽（GET /t/total）
       ...(() => { const hub = { hubEvent: 1, hubDb: 2, hubTool: 3, hubMe: 4, hubCom: 4 }[s.page]; const gi = hub != null ? hub : this.NAV_SECTIONS.findIndex(([, fams]) => fams.some(f => f[0] === navCur)); const flat = [].concat(...this.NAV_SECTIONS.map(([, fams]) => fams.map(f => f[0]))), ni = flat.indexOf(navCur); return { stageAct: gi >= 0 ? 'Act ' + ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][gi] : 'Encore', stageGroup: gi >= 0 ? this.NAV_SECTIONS[gi][0] : 'SEKAI', pageNo: String(ni >= 0 ? ni + 1 : Math.max(gi + 1, 0)).padStart(2, '0') }; })(),
       pageDate: (() => { const d = new Date(); return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0'); })(),
       stagePath: '/ ' + String(s.page || 'home').replace(/[A-Z]/g, c => '-' + c.toLowerCase()).toUpperCase(),

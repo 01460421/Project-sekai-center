@@ -21516,5 +21516,13 @@
 "頁尾即時在線人數": "Live online count in footer",
 "頁尾加上目前在線人數（近 2 分半有開著網站的人），每分鐘更新": "Footer now shows how many people are online (site open in the last 2.5 minutes), updated every minute",
 "頁尾加上目前在線人數（近 2 分半有開著網站的人），每分鐘更新。": "Footer now shows how many people are online (site open in the last 2.5 minutes), updated every minute.",
-"目前在線": "Online now"
+"目前在線": "Online now",
+"頁尾累積流量": "Total traffic in footer",
+"頁尾的累積數字改成開站以來的累積流量，兩個流量來源取數字比較大的那個": "The footer total now shows traffic since launch, taken from whichever traffic source has the larger number",
+"頁尾的累積數字改成開站以來的累積流量，兩個流量來源取數字比較大的那個。": "The footer total now shows traffic since launch, taken from whichever traffic source has the larger number.",
+"累積流量": "Total traffic",
+"次 · {0} 起": " · since {0}",
+"Cloudflare Zone ID（選填：網域總覽頁右下角；有填就不必 Zone Read 權限）": "Cloudflare Zone ID (optional: bottom right of the domain overview; if set, Zone Read is not needed)",
+"Cloudflare 流量權杖（頁尾「累積流量」用：Cloudflare → My Profile → API Tokens 建立，權限 Zone → Analytics → Read 與 Zone → Zone → Read，範圍選 project-sekai-center.com）": "Cloudflare traffic token (for the footer total: create in Cloudflare → My Profile → API Tokens with Zone → Analytics → Read and Zone → Zone → Read, scoped to project-sekai-center.com)",
+"Vercel API 權杖（頁尾「累積流量」的另一個來源：Vercel → Account Settings → Tokens 建立，範圍選這個 team；跟 Cloudflare 比，哪個數字大就顯示哪個）": "Vercel API token (second source for the footer total: create in Vercel → Account Settings → Tokens for this team; the larger of it and Cloudflare is shown)"
 }
