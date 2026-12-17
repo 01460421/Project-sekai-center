@@ -7,8 +7,16 @@
    · 歌曲詳情：同作曲家、同團的其他歌；各伺服器收錄（台服／日服上線日、APPEND）與 BPM 變化；
      社群指法攻略：Sbotga/strategies（MIT 授權）的 meta.json，開詳情時才抓，只放連結（圖片不存到本站） */
 const PK = 'sekai-song-presets', RK = 'sekai-practice', MAX_PRE = 8;
-const KEYS = ['sq', 'su', 'sv', 'ssort', 'sdf', 'slv0', 'slv1', 'sc0', 'sc1'];
-const DEF = { sq: '', su: 'all', sv: 'all', ssort: 'id', sdf: 'all', slv0: '', slv1: '', sc0: '', sc1: '' };
+const KEYS = ['sq', 'su', 'sv', 'ssort', 'sdf', 'slv0', 'slv1', 'sc0', 'sc1', 'smv', 'sor', 'sul', 'syr', 'sch'];
+const DEF = { sq: '', su: 'all', sv: 'all', ssort: 'id', sdf: 'all', slv0: '', slv1: '', sc0: '', sc1: '', smv: '', sor: '', sul: '', syr: '', sch: '' };
+/* 歌曲屬性（data/song-attr.js，tools/build-songs-index.py 產生）：第 1 碼 MV 位元（1 3D、2 2D、4 原曲 MV、8 靜態圖）、第 2 碼書き下ろし、第 3 碼解鎖方式、其後演唱角色 a–z。
+   音符組成（data/note-types.js，tools/build-note-types.mjs 產生）："一般.關鍵.滑鍵.軌跡.長條|…"，依 easy…append。兩份都是第一次用到才載 */
+const AT = { v: null, p: null }, NT = { v: null, p: null };
+const MV_F = [['3d', '3D MV', 1], ['2d', '2D MV', 2], ['orig', '原曲 MV', 4], ['none', '無 MV', 0]];
+const OR_F = [['w', '原創新曲'], ['c', '翻唱既有曲']];
+const UL_F = [['i', '初始'], ['s', '唱片行交換'], ['g', '領取禮物'], ['t', '主線劇情'], ['x', '無法取得']];
+const CH_S = '一歌|咲希|穗波|志步|實乃理|遙|愛莉|雫|心羽|杏|彰人|冬彌|司|笑夢|寧寧|類|奏|真冬|繪名|瑞希|未來|鈴|連|流歌|MEIKO|KAITO'.split('|');
+const NT_T = [['一般', '#4aa8ff'], ['關鍵', '#e9a92c'], ['滑鍵', '#ee5a82'], ['軌跡', '#8f74ec'], ['長條', '#2fb98c']];
 const SORT_N = { new: '最新加入', master: 'MASTER 高→低', masterAsc: 'MASTER 低→高', append: 'APPEND 高→低', appendAsc: 'APPEND 低→高', mc: '定數 高→低', mcAsc: '定數 低→高', bpm: 'BPM 高→低', bpmAsc: 'BPM 低→高', len: '歌長 長→短', lenAsc: '歌長 短→長' };
 const ld = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return Array.isArray(v) ? v : d; } catch (e) { return d; } };
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
@@ -20,39 +28,70 @@ const ST = { ids: null, p: null, by: {} };
 const ST_DF = [['append', 'APPEND', 'A'], ['master', 'MASTER', 'M'], ['expert', 'EXPERT', 'X'], ['hard', 'HARD', 'H'], ['normal', 'NORMAL', 'N'], ['easy', 'EASY', 'E']];   // 難度色用全站的 DIFF_COLOR
 /* 上線日：台服以 UTC+8、日服以 UTC+9 取日期（跟 tools/build-song-meta.py 一樣，零點上架的歌用 UTC 會早一天） */
 const ymd = (ms, h) => { const d = new Date(ms + h * 3600000); return d.getUTCFullYear() + '/' + String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + String(d.getUTCDate()).padStart(2, '0'); };
-const CSS = `.sg-pre{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 12px;font-size:12px;font-weight:700;color:var(--text-2)}
-.sg-pre>b{font-size:12px;color:var(--text-3);margin-right:2px}
-.sg-pc{display:inline-flex;align-items:stretch;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);overflow:hidden}
-.sg-pc button{min-height:34px;border:0;background:none;color:var(--text-2);font:inherit;cursor:pointer;padding:4px 6px 4px 12px;max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sg-pc button[aria-pressed="true"]{background:var(--cta);color:#fff}
-.sg-pc button.x{padding:4px 10px 4px 6px;color:var(--text-3);font-size:11px}
-.sg-pc button[aria-pressed="true"]+button.x{background:var(--cta);color:#fff}
-.sg-pre .sg-b{min-height:34px;padding:4px 12px;border:1px dashed var(--border-2,var(--border));border-radius:var(--r-pill);background:none;color:var(--text-2);font:inherit;cursor:pointer;white-space:nowrap}
-.sg-pre .sg-b[aria-pressed="true"]{border-style:solid;background:var(--cta);border-color:var(--cta);color:#fff}
-.sg-en{display:block;font-size:12px;color:var(--text-2);font-style:normal}
-.sg-en i{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.4px;color:var(--text-3);margin-right:4px}
-.sg-more{margin:12px 0 4px}
-.sg-more h4{display:flex;align-items:baseline;gap:8px;margin:12px 0 6px;font-size:13px;font-weight:800;color:var(--ink)}
-.sg-more h4 button{margin-left:auto;border:0;background:none;color:var(--accent-deep,var(--accent));font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:4px 2px;min-height:32px}
-.sg-more h4 small{font-size:11px;font-weight:700;color:var(--text-3)}
-.sg-rail{display:flex;gap:9px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
-.sg-rail button{flex:none;width:84px;border:0;background:none;padding:0;text-align:left;cursor:pointer;scroll-snap-align:start;color:var(--text)}
-.sg-rail img{display:block;width:84px;height:84px;border-radius:var(--r-sm,8px);object-fit:cover;background:var(--card-2);box-shadow:var(--sh-xs)}
-.sg-rail span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:5px;font-size:11.5px;font-weight:700;line-height:1.3}
-.sg-prb{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;margin-top:6px}
-.sg-st{margin:14px 0 4px}
-.sg-st-d{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin:6px 0}
-.sg-st-d>b{flex:none;min-width:64px;padding-left:6px;border-left:3px solid var(--border);font-size:11px;font-weight:800;letter-spacing:.4px;color:var(--ink)}
-.sg-st-d a{display:inline-flex;flex-direction:column;max-width:100%;min-height:36px;justify-content:center;padding:5px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--ink);font-size:12.5px;font-weight:700;line-height:1.35;text-decoration:none;overflow-wrap:anywhere}
-.sg-st-d a:hover{border-color:var(--accent)}
-.sg-st-d a small{font-size:11px;font-weight:600;color:var(--text-3)}
-.sg-st-n{margin:6px 0 0;font-size:11px;line-height:1.5;color:var(--text-3)}
-.sg-st-n a{color:var(--accent-deep,var(--accent))}
-.sg-prb[aria-pressed="true"]{background:color-mix(in oklab,var(--accent) 14%,var(--card));border-color:var(--accent);color:var(--accent-deep,var(--accent))}`;
+/* 樣式在 css/polish.css（「歌曲清單與歌曲詳情的附加功能」那段；以前在這裡注入 <style>，搬出去模組才不超過預算） */
 
 export function pgSongsMembers() {
-  if (typeof document !== 'undefined' && !document.getElementById('pg-songs-css')) { const st = document.createElement('style'); st.id = 'pg-songs-css'; st.textContent = CSS; document.head.appendChild(st); }
   return {
+    /* 歌曲屬性與音符組成：第一次用到才載，載好重畫（sgPv 也在歌曲清單篩選的快取鍵裡） */
+    sgData(o, f, k) {
+      if (!o.v && !o.p) o.p = import(window.scData(f)).then(m => { o.v = m[k] || {}; this._fsKey = null; this.setState({ sgPv: (this.state.sgPv || 0) + 1 }); }).catch(() => { o.p = null; });
+      return o.v;
+    },
+    sgAttr(id) { const A = this.sgData(AT, 'song-attr.js', 'SONG_ATTR'); return A ? A[id] || '' : null; },
+    /* 歌曲清單的 MV／原創／解鎖方式／上線年份／演唱角色篩選；屬性表還沒載好時先不篩（載好會重算） */
+    sgAttrFilter(list, s) {
+      if (!(s.smv || s.sor || s.sul || s.syr || s.sch)) return list;
+      const jp = this.SRV === 'jp', pub = x => jp ? (x.jp ? x.published : x.jpp) : x.published;
+      const yr = +s.syr || 0, chs = String(s.sch || '').split(',').filter(Boolean).map(c => String.fromCharCode(96 + +c));
+      const need = s.smv || s.sor || s.sul || chs.length, A = need ? this.sgData(AT, 'song-attr.js', 'SONG_ATTR') : {};
+      if (!A) return list;
+      const mv = MV_F.find(m => m[0] === s.smv);
+      return list.filter(x => {
+        if (yr) { const t = pub(x); if (!t || new Date(t + (jp ? 9 : 8) * 3600000).getUTCFullYear() !== yr) return false; }
+        if (!need) return true;
+        const a = A[x.id]; if (!a) return false;
+        const m = parseInt(a.charAt(0), 16) || 0;
+        if (mv && (mv[2] ? !(m & mv[2]) : (m & 7))) return false;
+        if (s.sor && a.charAt(1) !== (s.sor === 'w' ? '1' : '0')) return false;
+        if (s.sul && a.charAt(2) !== s.sul) return false;
+        for (let i = 0; i < chs.length; i++) if (a.indexOf(chs[i], 3) < 0) return false;
+        return true;
+      });
+    },
+    sgFxVals(s) {
+      const ch = String(s.sch || '').split(',').filter(Boolean);
+      const jp = this.SRV === 'jp', ys = {};
+      (s.songs || []).forEach(x => { const t = jp ? (x.jp ? x.published : x.jpp) : x.published; if (t) ys[new Date(t + (jp ? 9 : 8) * 3600000).getUTCFullYear()] = 1; });
+      const opt = (k, L) => L.map(o => ({ k, v: o[0], n: o[1], on: String(String(s[k] || '') === String(o[0])) }));
+      const U = this.UNITS || {}, uc = i => (U[['ln', 'mmj', 'vbs', 'wxs', 'n25', 'vs'][Math.min(5, (i - 1) >> 2)]] || {}).c || 'var(--border)';
+      return {
+        sgFxMv: opt('smv', MV_F), sgFxOr: opt('sor', OR_F), sgFxUl: opt('sul', UL_F),
+        sgFxYr: opt('syr', Object.keys(ys).sort().map(y => [y, y])),
+        sgFxCh: CH_S.map((n, i) => ({ v: String(i + 1), n, c: uc(i + 1), on: String(ch.includes(String(i + 1))) })),
+        sgFxChN: ch.length > 1 ? '選了 {0} 位：只列出這幾位都有演唱的歌'.replace('{0}', ch.length) : '',
+        onSgF: e => { const d = e.currentTarget.dataset; this._fsKey = null; this.setState({ [d.k]: String(this.state[d.k] || '') === d.v ? '' : d.v, sp: 1 }); },
+        onSgCh: e => {
+          const v = e.currentTarget.dataset.v, L = String(this.state.sch || '').split(',').filter(Boolean), i = L.indexOf(v);
+          if (i >= 0) L.splice(i, 1); else L.push(v);
+          this._fsKey = null; this.setState({ sch: L.sort((a, b) => a - b).join(','), sp: 1 });
+        },
+      };
+    },
+    /* 歌曲詳情「音符組成」：各難度一般／關鍵／滑鍵／軌跡／長條的比例長條＋數字；沒有資料的難度不畫，整首都沒有就整塊不顯示 */
+    sgNtVals(s) {
+      const x = s.songId && (s.songs || []).find(y => y.id === s.songId); if (!x) return null;
+      const N = this.sgData(NT, 'note-types.js', 'NOTE_TYPES'); if (!N) return null;
+      const parts = String(N[x.id] || '').split('|'), DC = this.DIFF_COLOR || {}, rows = [], NT_D = ST_DF.slice().reverse();
+      NT_D.forEach((d, i) => {
+        const a = (parts[i] || '').split('.').map(Number); if (a.length !== 5 || a.some(isNaN)) return;
+        const tot = a.reduce((p, q) => p + q, 0); if (!tot) return;
+        rows.push({ n: d[1], c: DC[d[2]] || 'var(--border)', tip: d[1] + ' · ' + tot + ' Notes',
+          segs: a.map((v, j) => ({ w: (v / tot * 100).toFixed(2) + '%', c: NT_T[j][1], n: NT_T[j][0], v })).filter(g => g.v > 0) });
+      });
+      if (!rows.length) return null;
+      const lvs = x.lv || {}, miss = NT_D.some((d, i) => lvs[d[0]] != null && !(parts[i] || ''));
+      return { rows, lg: NT_T.map(t => ({ n: t[0], c: t[1] })), miss: miss ? '部分難度還沒有音符組成資料' : '' };
+    },
     sgPresetList() { return ld(PK, []).filter(p => p && p.f && typeof p.n === 'string').slice(0, MAX_PRE); },
     /* 練習清單：['m123', 'a45', …]（B30、星圖共用 localStorage sekai-practice） */
     sgPracList() { return ld(RK, []).filter(k => /^[mae]\d+$/.test(k)); },
@@ -110,6 +149,11 @@ export function pgSongsMembers() {
       if (aTw || aJp) rows.push({ l: 'APPEND', v: [aTw ? '台服 Lv' + aTw : '台服尚未實裝', aJp ? '日服 Lv' + aJp : '日服沒有'].join(' · ') });
       const b = s.songBpm && s.songBpm[x.id];
       if (b && Array.isArray(b[4]) && b[4].length > 1) rows.push({ l: 'BPM 變速', v: b[4].join(' → ') });
+      const at = this.sgAttr(x.id);
+      if (at) {
+        rows.push({ l: '歌曲類別', v: at.charAt(1) === '1' ? '原創新曲（為本作新寫）' : '翻唱既有曲' });
+        rows.push({ l: '解鎖方式', v: (UL_F.find(u => u[0] === at.charAt(2)) || [0, '其他'])[1] });
+      }
       return { rows: rows.map((r, i, a) => Object.assign(r, { col: i === a.length - 1 && a.length % 2 ? '1/-1' : 'auto' })) };
     },
     sgSummary(f) {
@@ -148,7 +192,7 @@ export function pgSongsMembers() {
           if (!s.spr && !this.sgPracList().length) { this._toast && this._toast('練習清單是空的：在歌曲詳情、B30 推薦或星圖框選加入想練的譜面', 3200); return; }
           this._fsKey = null; this.setState({ spr: !s.spr, sp: 1 });
         },
-        sgMore: this.sgMoreVals(s), sgAv: this.sgAvVals(s),
+        sgMore: this.sgMoreVals(s), sgAv: this.sgAvVals(s), sgNt: s.songId ? this.sgNtVals(s) : null, ...(s.page === 'songs' ? this.sgFxVals(s) : {}),
         onSgPracSong: e => { const on = this.sgPracToggle('m' + e.currentTarget.dataset.id); this._toast && this._toast(on ? '已把 MASTER 譜加入練習清單' : '已從練習清單移除', 2000); },
       };
     },

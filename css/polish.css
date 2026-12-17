@@ -1088,3 +1088,51 @@ details.mt-more .mt-more-in>.set-btn{min-height:44px;justify-content:flex-start}
 /* 生日卡的稀有度標記（js/nameic.js 補的 rarBd／line2Bd）：取代「生日」文字，跟 ★ 同高；放在卡圖角標、清單小字裡都一樣大。
    卡圖容器常有「img{width:100%}」之類的規則，這裡用 !important 蓋過 */
 img.rar-bd{display:inline-block!important;width:1.35em!important;height:1.35em!important;min-width:0!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;object-fit:contain!important;vertical-align:-.3em!important;flex:none!important;position:static!important;filter:drop-shadow(0 0 1px rgba(255,255,255,.85))}
+/* 歌曲清單與歌曲詳情的附加功能（js/pg-songs.js）：常用篩選、英文曲名、同作曲家／同團、指法攻略、練習清單按鈕 */
+.sg-pre{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 12px;font-size:12px;font-weight:700;color:var(--text-2)}
+.sg-pre>b{font-size:12px;color:var(--text-3);margin-right:2px}
+.sg-pc{display:inline-flex;align-items:stretch;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);overflow:hidden}
+.sg-pc button{min-height:34px;border:0;background:none;color:var(--text-2);font:inherit;cursor:pointer;padding:4px 6px 4px 12px;max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sg-pc button[aria-pressed="true"]{background:var(--cta);color:#fff}
+.sg-pc button.x{padding:4px 10px 4px 6px;color:var(--text-3);font-size:11px}
+.sg-pc button[aria-pressed="true"]+button.x{background:var(--cta);color:#fff}
+.sg-pre .sg-b{min-height:34px;padding:4px 12px;border:1px dashed var(--border-2,var(--border));border-radius:var(--r-pill);background:none;color:var(--text-2);font:inherit;cursor:pointer;white-space:nowrap}
+.sg-pre .sg-b[aria-pressed="true"]{border-style:solid;background:var(--cta);border-color:var(--cta);color:#fff}
+.sg-en{display:block;font-size:12px;color:var(--text-2);font-style:normal}
+.sg-en i{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.4px;color:var(--text-3);margin-right:4px}
+.sg-more{margin:12px 0 4px}
+.sg-more h4{display:flex;align-items:baseline;gap:8px;margin:12px 0 6px;font-size:13px;font-weight:800;color:var(--ink)}
+.sg-more h4 button{margin-left:auto;border:0;background:none;color:var(--accent-deep,var(--accent));font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:4px 2px;min-height:32px}
+.sg-more h4 small{font-size:11px;font-weight:700;color:var(--text-3)}
+.sg-rail{display:flex;gap:9px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.sg-rail button{flex:none;width:84px;border:0;background:none;padding:0;text-align:left;cursor:pointer;scroll-snap-align:start;color:var(--text)}
+.sg-rail img{display:block;width:84px;height:84px;border-radius:var(--r-sm,8px);object-fit:cover;background:var(--card-2);box-shadow:var(--sh-xs)}
+.sg-rail span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:5px;font-size:11.5px;font-weight:700;line-height:1.3}
+.sg-prb{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;margin-top:6px}
+.sg-st{margin:14px 0 4px}
+.sg-st-d{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin:6px 0}
+.sg-st-d>b{flex:none;min-width:64px;padding-left:6px;border-left:3px solid var(--border);font-size:11px;font-weight:800;letter-spacing:.4px;color:var(--ink)}
+.sg-st-d a{display:inline-flex;flex-direction:column;max-width:100%;min-height:36px;justify-content:center;padding:5px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--ink);font-size:12.5px;font-weight:700;line-height:1.35;text-decoration:none;overflow-wrap:anywhere}
+.sg-st-d a:hover{border-color:var(--accent)}
+.sg-st-d a small{font-size:11px;font-weight:600;color:var(--text-3)}
+.sg-st-n{margin:6px 0 0;font-size:11px;line-height:1.5;color:var(--text-3)}
+.sg-st-n a{color:var(--accent-deep,var(--accent))}
+.sg-prb[aria-pressed="true"]{background:color-mix(in oklab,var(--accent) 14%,var(--card));border-color:var(--accent);color:var(--accent-deep,var(--accent))}
+/* 歌曲清單的屬性篩選（MV／類別／解鎖／年份／演唱）與歌曲詳情的音符組成：js/pg-songs.js 的 sgFxVals／sgNtVals */
+.sg-fx{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:start;margin:0 0 12px;font-size:12px}
+.sg-fx>b{padding-top:9px;font-size:12px;font-weight:800;color:var(--text-3);white-space:nowrap}
+.sg-fx>div{display:flex;flex-wrap:wrap;gap:6px}
+.sg-fx button{min-height:34px;padding:4px 12px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.sg-fx button[aria-pressed="true"]{background:var(--cta);border-color:var(--cta);color:#fff}
+.sg-fx small{flex-basis:100%;font-size:11px;color:var(--text-3)}
+.sg-nt{margin:12px 0 6px}
+.sg-nt h4{margin:0 0 6px;font-size:13px;font-weight:800;color:var(--ink)}
+.sg-nt-r{display:grid;grid-template-columns:62px minmax(0,1fr);gap:4px 8px;align-items:center;margin:6px 0}
+.sg-nt-r>b{font-size:11px;font-weight:800;letter-spacing:.3px;padding-left:6px;border-left:3px solid var(--c,var(--border));color:var(--ink)}
+.sg-nt-bar{display:flex;height:10px;border-radius:var(--r-pill);overflow:hidden;background:var(--card-2)}
+.sg-nt-bar i{display:block;height:100%;min-width:2px}
+.sg-nt-n{grid-column:2;display:flex;flex-wrap:wrap;gap:2px 10px;font-size:11px;color:var(--text-2);font-family:var(--font-num)}
+.sg-nt-n span:before,.sg-nt-lg span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;background:var(--c)}
+.sg-nt-n em{font-style:normal;margin-right:3px}
+.sg-nt-lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--text-3)}
+.sg-nt-x{margin:4px 0 0;font-size:11px;color:var(--text-3)}
