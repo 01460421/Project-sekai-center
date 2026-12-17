@@ -108,7 +108,7 @@ class Component extends DCLogic {
       if (seq !== this._langSeq) return;
       await (this._langQ = (this._langQ || Promise.resolve()).catch(() => {}).then(() => seq === this._langSeq ? this._i18n.applyLang(v, dict) : null));
       if (seq !== this._langSeq) return;
-      if (DICTS[v] && !dict) this._toast('翻譯模組載入失敗，請稍後再試');   // 詞典沒載到：畫面只翻了一半，以前完全不提
+      if (DICTS[v] && !dict && v !== 'zh-CN') this._toast('翻譯模組載入失敗，請稍後再試');   // 詞典沒載到：畫面只翻了一半，以前完全不提
       try { const w = this._wantTitle; if (w) document.title = this._i18n.tr(w); } catch (e) {}
       this.setState({ i18nV: v + Date.now() });   // 資料層的翻譯（技能敘述、卡池名、角色介紹）要等詞典到了再重畫一次
     } catch (e) { if (seq === this._langSeq) this._toast('翻譯模組載入失敗，請稍後再試'); }
