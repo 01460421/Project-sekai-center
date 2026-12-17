@@ -21507,5 +21507,10 @@
 "譜面模擬器：吃錯鍵修正": "Chart simulator: wrong-note fixes",
 "手指在兩顆音符旁邊時，先到、時間剛好的那顆優先，不再被後面的音符搶走": "When a finger sits beside two notes, the earlier, well-timed one now wins instead of a later note",
 "同時兩顆、手指壓在交界時，讓給另一指正按著的那顆": "For two simultaneous notes with a finger on the border, the note another finger is pressing is left to that finger",
-"手指在兩顆音符旁邊時，先到、時間剛好的那顆優先，不再被後面的音符搶走。同時兩顆、手指壓在交界時，讓給另一指正按著的那顆。": "When a finger sits beside two notes, the earlier, well-timed one now wins instead of a later note. For two simultaneous notes with a finger on the border, the note another finger is pressing is left to that finger."
+"手指在兩顆音符旁邊時，先到、時間剛好的那顆優先，不再被後面的音符搶走。同時兩顆、手指壓在交界時，讓給另一指正按著的那顆。": "When a finger sits beside two notes, the earlier, well-timed one now wins instead of a later note. For two simultaneous notes with a finger on the border, the note another finger is pressing is left to that finger.",
+"頁尾累積瀏覽": "Total views in footer",
+"每頁底部顯示開站到今天的累積瀏覽次數": "Every page now shows total views since launch at the bottom",
+"每頁底部顯示開站到今天的累積瀏覽次數。": "Every page now shows total views since launch at the bottom.",
+"累積瀏覽": "Total views",
+"次 · {0} 開站至今": " · since launch on {0}"
 }

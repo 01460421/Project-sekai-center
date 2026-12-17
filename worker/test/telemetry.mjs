@@ -151,10 +151,15 @@ ok(vlast.status === 429, '/t/vitals 同 IP 一分鐘第 21 次 → 429');
 }
 _resetRate();
 
-/* 7. 清理：90 天前的刪掉 */
+/* 7. 清理：90 天前的刪掉（瀏覽數先記進累積，/t/total 從開站算） */
+const tget = () => { const q = new Request(W + '/t/total', { headers: { Origin: SITE, 'CF-Connecting-IP': '6.6.6.6' } }); return handleTelemetry(q, env, new URL(q.url)); };
+const pv0 = count("k='pv'");
 sq.prepare("INSERT INTO tele_raw (t, day, k, page) VALUES (?, '2026-01-01', 'pv', 'old')").run(Math.floor(Date.now() / 1000) - 100 * 86400);
 await teleMaintain(DB);
 ok(count("page='old'") === 0, '90 天前的原始列被刪');
+const tj = await (await tget()).json();
+ok(tj.views === pv0 + 1 && tj.since === '2026-01-01', '/t/total：刪掉的瀏覽數有加回累積、起算日是最早那天', tj);
+ok((await handleTelemetry(new Request(W + '/t/total', { method: 'POST', headers: { Origin: SITE } }), env, new URL(W + '/t/total'))).status === 405, 'POST /t/total → 405');
 
 /* 8. ops_state */
 await stateSet(DB, 'k1', 'v1'); await stateSet(DB, 'k1', 'v2');
