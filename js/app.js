@@ -538,7 +538,7 @@ class Component extends DCLogic {
     quiz: ['./js/pg-quiz.min.js?v=314ffb0c1a', 'pgQuizMembers', ['quiz'], ['guesswho', 'guessjacket', 'guessmusic']],
     teampower: ['./js/pg-teampower.min.js?v=dc3171845f', 'pgTeampowerMembers', ['teampower'], ['teampower']],
     wallpaper: ['./js/pg-wallpaper.min.js?v=580b13bea1', 'pgWallpaperMembers', ['wallpaper'], ['wallpaper']],
-    songs: ['./js/pg-songs.min.js?v=4ba45f0262', 'pgSongsMembers', ['song-more'], ['songs']],   // 歌曲清單的常用篩選、練習清單、英文介面的英文曲名；歌曲詳情的同作曲家／同團（模板 song-more 等它，歌曲清單不擋）
+    songs: ['./js/pg-songs.min.js?v=67acc16c87', 'pgSongsMembers', ['song-more'], ['songs']],   // 歌曲清單的常用篩選、練習清單、英文介面的英文曲名；歌曲詳情的同作曲家／同團（模板 song-more 等它，歌曲清單不擋）
     twpend: ['./js/pg-twpend.min.js?v=c29e81f824', 'pgTwpendMembers', ['twpend'], ['twpend']],
     story: ['./js/pg-story.min.js?v=3354efb33e', 'pgStoryMembers', [], ['story']],   // 劇情閱讀器的時間線、生日一覽、區域對話預覽、分享網址（模板跟圖鑑共用 db-page，不擋模板）
     story2: ['./js/pg-story2.min.js?v=675e0312a7', 'pgStory2Members', [], ['story']],   // 劇情閱讀器：全站台詞搜尋、閱讀設定、書籤與閱讀進度、劇中時序、歌名連結

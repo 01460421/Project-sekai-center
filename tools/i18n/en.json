@@ -21544,7 +21544,9 @@
 "歌曲詳情新增各難度的音符組成長條與數字": "Song details now show a note breakdown bar with counts for each difficulty",
 "歌曲清單可依 MV 種類、原創或翻唱、解鎖方式篩選": "The song list can be filtered by MV type, original or cover, and unlock method",
 "新增上線年份與演唱角色（可多選）篩選": "Added release year and vocal character (multi-select) filters",
-"歌曲詳情加上歌曲類別、MV 與解鎖方式": "Song details now list song type, MV and how to unlock",
-"歌曲詳情新增各難度的音符組成長條與數字。歌曲清單可依 MV 種類、原創或翻唱、解鎖方式篩選。新增上線年份與演唱角色（可多選）篩選。歌曲詳情加上歌曲類別、MV 與解鎖方式。": "Song details now show a note breakdown bar with counts for each difficulty. The song list can be filtered by MV type, original or cover, and unlock method. Added release year and vocal character (multi-select) filters. Song details now list song type, MV and how to unlock.",
-"領取禮物": "Gift reward"
+"歌曲詳情加上歌曲類別與解鎖方式": "Song details now list song type and how to unlock",
+"歌曲詳情新增各難度的音符組成長條與數字。歌曲清單可依 MV 種類、原創或翻唱、解鎖方式篩選。新增上線年份與演唱角色（可多選）篩選。歌曲詳情加上歌曲類別與解鎖方式。": "Song details now show a note breakdown bar with counts for each difficulty. The song list can be filtered by MV type, original or cover, and unlock method. Added release year and vocal character (multi-select) filters. Song details now list song type and how to unlock.",
+"領取禮物": "Gift reward",
+"無法取得": "Unobtainable",
+"演唱": "Vocals"
 }

@@ -60,15 +60,15 @@ export function pgSongsMembers() {
     },
     sgFxVals(s) {
       const ch = String(s.sch || '').split(',').filter(Boolean);
-      const jp = this.SRV === 'jp', ys = {};
+      const jp = this.SRV === 'jp', ys = {}, lg = s.lang, tr = x => this._introTr ? this._introTr(x) : x;   // 角色名先在這裡譯好、模板標 translate=no（「類」單字會被當成「種類」）
       (s.songs || []).forEach(x => { const t = jp ? (x.jp ? x.published : x.jpp) : x.published; if (t) ys[new Date(t + (jp ? 9 : 8) * 3600000).getUTCFullYear()] = 1; });
       const opt = (k, L) => L.map(o => ({ k, v: o[0], n: o[1], on: String(String(s[k] || '') === String(o[0])) }));
       const U = this.UNITS || {}, uc = i => (U[['ln', 'mmj', 'vbs', 'wxs', 'n25', 'vs'][Math.min(5, (i - 1) >> 2)]] || {}).c || 'var(--border)';
       return {
         sgFxMv: opt('smv', MV_F), sgFxOr: opt('sor', OR_F), sgFxUl: opt('sul', UL_F),
         sgFxYr: opt('syr', Object.keys(ys).sort().map(y => [y, y])),
-        sgFxCh: CH_S.map((n, i) => ({ v: String(i + 1), n, c: uc(i + 1), on: String(ch.includes(String(i + 1))) })),
-        sgFxChN: ch.length > 1 ? '選了 {0} 位：只列出這幾位都有演唱的歌'.replace('{0}', ch.length) : '',
+        sgFxCh: CH_S.map((n, i) => ({ v: String(i + 1), n: n === '類' && lg !== 'zh-TW' ? (lg === 'en' ? 'Rui' : n) : tr(n), c: uc(i + 1), on: String(ch.includes(String(i + 1))) })),
+        sgFxChN: ch.length > 1 ? tr('選了 {0} 位：只列出這幾位都有演唱的歌').replace('{0}', ch.length) : '',
         onSgF: e => { const d = e.currentTarget.dataset; this._fsKey = null; this.setState({ [d.k]: String(this.state[d.k] || '') === d.v ? '' : d.v, sp: 1 }); },
         onSgCh: e => {
           const v = e.currentTarget.dataset.v, L = String(this.state.sch || '').split(',').filter(Boolean), i = L.indexOf(v);

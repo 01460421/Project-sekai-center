@@ -45,7 +45,7 @@
       <b>類別</b><div><sc-for list="{{ sgFxOr }}" as="o" hint-placeholder-count="2"><button type="button" onClick="{{ onSgF }}" data-k="{{ o.k }}" data-v="{{ o.v }}" aria-pressed="{{ o.on }}">{{ o.n }}</button></sc-for></div>
       <b>解鎖</b><div><sc-for list="{{ sgFxUl }}" as="o" hint-placeholder-count="5"><button type="button" onClick="{{ onSgF }}" data-k="{{ o.k }}" data-v="{{ o.v }}" aria-pressed="{{ o.on }}">{{ o.n }}</button></sc-for></div>
       <b>年份</b><div><sc-for list="{{ sgFxYr }}" as="o" hint-placeholder-count="6"><button type="button" onClick="{{ onSgF }}" data-k="{{ o.k }}" data-v="{{ o.v }}" aria-pressed="{{ o.on }}">{{ o.n }}</button></sc-for></div>
-      <b>演唱</b><div><sc-for list="{{ sgFxCh }}" as="o" hint-placeholder-count="26"><button type="button" onClick="{{ onSgCh }}" data-v="{{ o.v }}" aria-pressed="{{ o.on }}" style="border-left:3px solid {{ o.c }}">{{ o.n }}</button></sc-for><sc-if value="{{ sgFxChN }}"><small>{{ sgFxChN }}</small></sc-if></div>
+      <b>演唱</b><div><sc-for list="{{ sgFxCh }}" as="o" hint-placeholder-count="26"><button type="button" onClick="{{ onSgCh }}" data-v="{{ o.v }}" aria-pressed="{{ o.on }}" translate="no" style="border-left:3px solid {{ o.c }}">{{ o.n }}</button></sc-for><sc-if value="{{ sgFxChN }}"><small translate="no">{{ sgFxChN }}</small></sc-if></div>
     </div>
     </sc-if>
     <!-- 常用篩選（存在這台瀏覽器）與練習清單：js/pg-songs.js 載好才出現 -->
