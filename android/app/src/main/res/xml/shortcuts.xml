@@ -8,6 +8,13 @@
             android:targetClass="com.projectsekaicenter.app.LauncherActivity"
             android:data="https://project-sekai-center.com/?standby=1&amp;src=twa-shortcut"/>
     </shortcut>
+    <shortcut android:shortcutId="chartsim" android:enabled="true" android:icon="@drawable/ic_sc_chartsim"
+        android:shortcutShortLabel="@string/sc_chartsim" android:shortcutLongLabel="@string/sc_chartsim_long">
+        <intent android:action="android.intent.action.VIEW"
+            android:targetPackage="com.projectsekaicenter.app"
+            android:targetClass="com.projectsekaicenter.app.LauncherActivity"
+            android:data="https://project-sekai-center.com/tool/make/chartsim?src=twa-shortcut"/>
+    </shortcut>
     <shortcut android:shortcutId="event" android:enabled="true" android:icon="@drawable/ic_sc_event"
         android:shortcutShortLabel="@string/sc_event" android:shortcutLongLabel="@string/sc_event_long">
         <intent android:action="android.intent.action.VIEW"

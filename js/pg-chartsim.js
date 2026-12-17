@@ -29,14 +29,14 @@ export function pgChartsimMembers() {
       this._csEl = el;
       el.textContent = '模擬器載入中…';
       this.loadSongs(); this._csMusics();
-      import(new URL('/js/chartsim.min.js?v=25cbd7c0fa', location.origin).href).then(m => {
+      import(new URL('/js/chartsim.min.js?v=da1211e32b', location.origin).href).then(m => {
         if (this._csEl !== el || !el.isConnected) return;
         el.textContent = '';
         this._cs = m.mountChartSim(el, {
           asset: this.ASSET,
           songs: () => this.state.songs || [],
           loadSongs: () => this.loadSongs(),
-          pickSong: cb => this.pickSong({ title: '選曲（模擬播放）', value: '', onPick: id => this.loadSongs().then(() => { const s = (this.state.songs || []).find(x => x.id === +id); if (s) cb(s); }) }),
+          pickSong: (cb, opt) => this.pickSong({ title: '選曲（模擬播放）', value: '', sort: opt && opt.sort, onPick: (id, how) => this.loadSongs().then(() => { const s = (this.state.songs || []).find(x => x.id === +id); if (s) cb(s, how && how.diff ? how.diff : ''); }) }),
           songAbn: s => this.songAbn(s),
           cands: u => this._audioCands(u),
           filler: id => this._csMusics().then(mu => (mu[id] && +mu[id].f) || 0),

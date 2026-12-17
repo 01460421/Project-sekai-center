@@ -7747,7 +7747,7 @@ function scCoverPick(selId, title) {
     const items = rs ? RunStudio._songList.map(s => ({ id: s.id, t: s.title, sub: s.composer || '' }))
         : Array.from(sel.options).filter(o => +o.value).map(o => ({ id: +o.value, t: o.textContent }));
     if (!items.length) return;
-    import(new URL('js/songpick.js?v=b76edd5744', document.baseURI).href).then(m => m.openSongPick({ title: title || '選歌', items, value: sel.value, onPick: id => {
+    import(new URL('js/songpick.js?v=56a1e4c16a', document.baseURI).href).then(m => m.openSongPick({ title: title || '選歌', items, value: sel.value, onPick: id => {
         const q = document.getElementById('rsSongSearch');
         if (rs && q && q.value) { q.value = ''; RunStudio.filterSongs(); }
         sel.value = id; sel.dispatchEvent(new Event('change'));

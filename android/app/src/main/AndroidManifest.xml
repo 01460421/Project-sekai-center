@@ -27,10 +27,15 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
+        android:enableOnBackInvokedCallback="false"
         android:theme="@android:style/Theme.Translucent.NoTitleBar">
 
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
         <meta-data android:name="web_manifest_url" android:value="https://project-sekai-center.com/manifest.webmanifest" />
+
+        <!-- enableOnBackInvokedCallback=false：返回鍵／返回手勢照舊送到 WebView 畫面（上一頁＝網站關彈窗、退出全螢幕）。
+             之後 targetSdk 調到 36 以上時預設會改走預測返回、不再送返回鍵，WebView 畫面就不能返回上一頁，所以先明確關掉。
+             （有 Chrome 時返回由 Chrome 處理，網站的 history 一樣會一頁一頁退回，跟這個設定無關。） -->
 
         <!-- 設定 → 應用程式 → 儲存空間 →「管理空間」：清掉網站資料 -->
         <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
@@ -67,6 +72,9 @@
                 android:value="com.projectsekaicenter.app.fileprovider" />
             <meta-data android:name="android.support.customtabs.trusted.FALLBACK_STRATEGY"
                 android:value="webview" />
+            <!-- 平常保留狀態列（時間、電量）；譜面模擬器等遊玩畫面由網頁自己叫 Fullscreen API 進真正的全螢幕，
+                 Chrome 會把狀態列與導覽列都藏起來、可鎖橫向，離開遊玩就恢復。改成 immersive 會讓每一頁都沒有狀態列，所以不改。
+                 不設 SCREEN_ORIENTATION：方向跟著手機（自動旋轉開著就能直橫切換），遊玩時網頁會自己鎖橫向。 -->
             <meta-data android:name="android.support.customtabs.trusted.DISPLAY_MODE"
                 android:value="default" />
             <meta-data android:name="android.app.shortcuts"
@@ -89,9 +97,18 @@
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity"
             android:exported="false" />
 
+        <!-- 沒有 Chrome 時改用的 WebView 畫面（LauncherActivity.getFallbackStrategy 開這個）：網頁全螢幕時藏導覽列、螢幕常亮、高更新率。
+             不透明主題；configChanges 涵蓋轉向、分割畫面、摺疊機展開、接鍵盤，這些情況 WebView 不重建（遊玩中轉向不會整頁重載）。 -->
+        <activity android:name=".WebViewActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Sekai.WebView"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" />
+
+        <!-- 函式庫原本的 WebView 畫面：我們的流程不會開到，留著給函式庫內部（例如捷徑跳板）用，設定跟上面一樣 -->
         <activity android:name="com.google.androidbrowserhelper.trusted.WebViewFallbackActivity"
             android:exported="false"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode" />
+            android:theme="@style/Theme.Sekai.WebView"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" />
 
         <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity"
             android:exported="false" />

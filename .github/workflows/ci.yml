@@ -113,6 +113,8 @@ jobs:
         run: node tests/botadm.mjs
       - name: 全模擬譜面預覽的 Flick 與長條判定（不用瀏覽器，直接驅動 js/csplay.js：照撥動時刻判、提早放開、A-B 段落）
         run: node tests/csplay-flick.mjs
+      - name: 全模擬譜面預覽的計分引擎（全 Perfect＝music_metas 封閉式、判定係數 1／0.7／0.5／0、combo 加成、判定混合）
+        run: node tests/csplay-score.mjs
       - name: Live2D 動作解碼（檢視器與桌寵共用的 js/l2dclip.js：CRC32、三種 AnimationClip 曲線）
         run: node tests/l2dclip.mjs
   # 伺服器機器人（bot/）：核心與功能不依賴 discord.js，測試不必 npm install、不需要 token
