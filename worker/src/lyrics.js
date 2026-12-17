@@ -662,7 +662,7 @@ export async function handleAlign(req, env, url, fetchImpl = fetch) {
    - 會員可以把自己的修正收回（POST /lyrics/fix/mine {act:'revert'}），回到公開版。
    翻譯：沒改到的句子沿用原本的翻譯，只翻新句子。
    上限：預設不限；LYRICS_FIX_CAP_DAY／LYRICS_FIX_CAP_IP 可以設。同一個帳號每天最多送 FIX_PENDING_DAY 份待審。 */
-const FIX_PENDING_DAY = 20, FIX_LINE_MAX = 200;
+const FIX_PENDING_DAY = 20, FIX_LINE_MAX = 200, FIX_MAX_LINES = 400, FIX_MAX_CHARS = 20000;   // 手動修正不限次數；只有要叫 AI 的「自動對齊」每天 20 次
 let _fixSchema = null;
 export function _resetFixSchema() { _fixSchema = null; }
 function fixSchema(db) {
@@ -809,12 +809,15 @@ export async function handleLyricsFix(req, env, url, fetchImpl = fetch, getUser 
   const raw = Array.isArray(body && body.lines) ? body.lines : [];
   const items = raw.map(x => (typeof x === 'string' ? { text: x } : (x || {}))).map(x => Object.assign({}, x, { text: cleanText(x.text) })).filter(x => x.text);
   if (items.length < 2) return json({ error: 'empty' }, 400, h);
-  if (items.length > MAX_LINES || items.reduce((n, x) => n + x.text.length, 0) > MAX_CHARS) return json({ error: 'too_long' }, 422, h);
+  if (items.length > FIX_MAX_LINES || items.reduce((n, x) => n + x.text.length, 0) > FIX_MAX_CHARS) return json({ error: 'too_long' }, 422, h);
   const align = !!(body && body.align);
-  const cap = await overCap(env, 'lyrics_fix', dayStart(now), ips, 'LYRICS_FIX_CAP_DAY', 'LYRICS_FIX_CAP_IP', ['fix-align']);
-  if (cap) return json({ error: cap }, 429, h);
-  if (!user.is_admin) {
-    const mine = await env.DB.prepare("SELECT COUNT(*) AS n FROM lyrics_fix WHERE user_id = ? AND created_at >= ?").bind(String(user.id), dayStart(now)).first();
+  /* 手動改（不叫 AI）不設次數上限；要叫 AI 的自動對齊才算站上／IP 上限和每個帳號每天 FIX_PENDING_DAY 次 */
+  if (align) {
+    const cap = await overCap(env, 'lyrics_fix', dayStart(now), ips, 'LYRICS_FIX_CAP_DAY', 'LYRICS_FIX_CAP_IP', ['fix-align']);
+    if (cap) return json({ error: cap }, 429, h);
+  }
+  if (align && !user.is_admin) {
+    const mine = await env.DB.prepare("SELECT COUNT(*) AS n FROM lyrics_fix WHERE user_id = ? AND created_at >= ? AND aligned = 1").bind(String(user.id), dayStart(now)).first();
     if (mine && mine.n >= FIX_PENDING_DAY) return json({ error: 'too_many' }, 429, h);
   }
 
@@ -844,7 +847,7 @@ export async function handleLyricsFix(req, env, url, fetchImpl = fetch, getUser 
     lines = [];
     for (const x of items) {
       const t = +x.t, e = +x.e;
-      if (!isFinite(t) || t < 0 || t > 1200 || t + 0.01 < last) return json({ error: 'bad_times' }, 400, h);
+      if (!isFinite(t) || t < 0 || t > 1200 || t + 0.01 < last) return json({ error: 'bad_times' }, 400, h);   // 前端增刪行時會自己補時間（內插），一樣要照順序
       last = t;
       lines.push(Object.assign({ t: num2(t), text: x.text }, isFinite(e) && e > t && e <= 1200 ? { e: num2(e) } : {}));
     }

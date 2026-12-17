@@ -21486,5 +21486,18 @@
 "資料管線誤報修正": "Data pipeline false alarms fixed",
 "每日排程工作改成各自查最近紀錄，不再因為 PR 太多被擠掉而誤報": "Each scheduled job now checks its own recent runs, so busy PR days no longer trigger false alarms",
 "榜線快照的警示門檻改成 12 小時，配合 GitHub 排程的實際延遲": "Border snapshot alert threshold raised to 12 hours to match GitHub's real schedule delays",
-"每日排程工作改成各自查最近紀錄，不再因為 PR 太多被擠掉而誤報。榜線快照的警示門檻改成 12 小時，配合 GitHub 排程的實際延遲。": "Each scheduled job now checks its own recent runs, so busy PR days no longer trigger false alarms. Border snapshot alert threshold raised to 12 hours to match GitHub's real schedule delays."
+"每日排程工作改成各自查最近紀錄，不再因為 PR 太多被擠掉而誤報。榜線快照的警示門檻改成 12 小時，配合 GitHub 排程的實際延遲。": "Each scheduled job now checks its own recent runs, so busy PR days no longer trigger false alarms. Border snapshot alert threshold raised to 12 hours to match GitHub's real schedule delays.",
+"歌詞有錯可以自己改：直接套用不限次數，也可以改完讓 AI 重新對時間": "Fix wrong lyrics yourself: apply directly as often as you like, or let AI re-time them",
+"這首找不到可以存修正的音檔，先選一個有音檔的版本再修正。": "No audio to save a fix for this song. Pick a version with audio first.",
+"還沒有歌詞可以修正，等歌詞載入後再試。": "No lyrics to fix yet. Try again once lyrics load.",
+"直接套用（不用 AI）": "Apply directly (no AI)",
+"一行一句，照實際唱的順序；重複的副歌也要寫出來。「直接套用」不限次數：行數沒變就沿用原本的時間，有增刪行會照位置自動分配時間；要對得準可以用「改好後自動對齊」，AI 會邊聽邊重新對時間。": "One line per phrase, in sung order; write out repeated choruses. \"Apply directly\" has no limit: same line count keeps the original timing, added or removed lines get timing spread by position. For precise timing use \"Auto-align after editing\" and AI will re-time while listening.",
+"這份歌詞沒有時間，請用自動對齊": "These lyrics have no timing; use auto-align",
+"行數有增減：時間會照位置自動分配": "Line count changed: timing will be spread by position",
+"今天的自動對齊次數用完了（「直接套用」不限次數）": "Auto-align limit reached for today (\"Apply directly\" is unlimited)",
+"AI 對時間沒成功，可以改用「直接套用」或等一下再試": "AI timing failed. Use \"Apply directly\" or try again later",
+"練歌房歌詞修正不限次數": "Karaoke lyric fixes now unlimited",
+"「直接套用」不叫 AI、不限次數，行數增減也能存，時間自動分配": "\"Apply directly\" uses no AI and has no limit; added or removed lines are saved with timing spread automatically",
+"非 AI 版本的歌詞也能修正，最多 400 行": "Lyrics from non-AI versions can be fixed too, up to 400 lines",
+"「直接套用」不叫 AI、不限次數，行數增減也能存，時間自動分配。非 AI 版本的歌詞也能修正，最多 400 行。": "\"Apply directly\" uses no AI and has no limit; added or removed lines are saved with timing spread automatically. Lyrics from non-AI versions can be fixed too, up to 400 lines."
 }

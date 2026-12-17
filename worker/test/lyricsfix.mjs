@@ -92,9 +92,15 @@ ok(r.b.shared && !r.b.pending && JSON.parse(sq.prepare("SELECT lines FROM lyrics
 // 7. 收回自己的修正 → 回到公開版
 ok((await call('POST', '/lyrics/fix/mine', { src: 'abn:0030_02', act: 'revert' }, M2)).b.ok && (await call('GET', '/lyrics/fix?src=abn:0030_02', null, M2)).b.mine === undefined, '會員可以收回自己的修正');
 
-// 8. 同一個帳號每天最多送 20 份
+// 8. 手動修正（不叫 AI）不限次數；只有自動對齊每天 20 次
 let last = null;
-for (let i = 0; i < 21; i++) last = await call('POST', '/lyrics/fix', { src: 'abn:0031_01', lines: [{ t: 1, text: 'x' + i }, { t: 2, text: 'y' }] }, { id: 'u9', name: 'spam', is_admin: 0 });
-ok(last.s === 429 && last.b.error === 'too_many', '同一個帳號每天最多送 20 份', last.b);
+for (let i = 0; i < 25; i++) last = await call('POST', '/lyrics/fix', { src: 'abn:0031_01', lines: [{ t: 1, text: 'x' + i }, { t: 2, text: 'y' }] }, { id: 'u9', name: 'spam', is_admin: 0 });
+ok(last.s === 200 && last.b.ok, '手動修正第 25 份也收（不限次數）', last.b);
+sq.prepare("UPDATE lyrics_fix SET aligned = 1 WHERE user_id = 'u9'").run();
+last = await call('POST', '/lyrics/fix', { src: 'abn:0031_01', align: true, lines: ['a', 'b'] }, { id: 'u9', name: 'spam', is_admin: 0 });
+ok(last.s === 429 && last.b.error === 'too_many', '自動對齊（叫 AI）一天超過 20 次 → 429', last.b);
+// 9. 長歌：手動修正可以到 400 行
+r = await call('POST', '/lyrics/fix', { src: 'abn:0031_02', lines: Array.from({ length: 300 }, (_, i) => ({ t: i, text: 'L' + i })) }, ADMIN);
+ok(r.s === 200 && r.b.lines.length === 300, '手動修正 300 行也收', r.b);
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);
