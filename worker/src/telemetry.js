@@ -187,7 +187,15 @@ async function totals(env) {
     /* 兩個來源（Cloudflare cf:sync、Vercel vc:sync）都有時，用數字比較大的那個 */
     const src = async k => { try { const c = await stateGet(env.DB, k); const j = c ? JSON.parse(c.val) : null; return j && j.total > 0 && j.since ? { requests: Math.round(j.total), since: j.since } : null; } catch (e) { return null; } };
     const cf = await src('cf:sync'), vc = await src('vc:sync');
-    const traffic = cf && vc ? (cf.requests >= vc.requests ? cf : vc) : (cf || vc);
+    /* 不設權杖也有的累積流量：2025-12-18～2026-12-16 從主機帳單逐日加總（被截斷的日子用前後推估、最近 30 天用網域後台的總請求）＝ TRAFFIC_BASE，
+       之後每多一次頁面瀏覽約等於 TRAFFIC_PER_VIEW 個請求（最近 30 天兩邊對照算出來的）往上加。設 TRAFFIC_BASE=0 關掉 */
+    const base = env.TRAFFIC_BASE != null ? Number(env.TRAFFIC_BASE) : 1344700;
+    let est = null;
+    if (base > 0) {
+      const after = await env.DB.prepare("SELECT COUNT(*) AS n FROM tele_raw WHERE k = 'pv' AND day >= ?").bind(env.TRAFFIC_BASE_DAY || '2026-12-17').first();
+      est = { requests: Math.round(base + (Number(after && after.n) || 0) * (Number(env.TRAFFIC_PER_VIEW) || 26)), since: env.TRAFFIC_SINCE || '2025-12-18' };
+    }
+    const traffic = [cf, vc, est].filter(Boolean).sort((x, y) => y.requests - x.requests)[0] || null;   // 幾個來源裡數字最大的那個
     _tcache = { at: now, body: JSON.stringify(Object.assign({ views: (Number(arc.n) || 0) + (Number(r && r.n) || 0), since: arc.since || (r && r.d) || '' }, traffic ? { traffic } : {})) };
   }
   return JSON.parse(_tcache.body);
