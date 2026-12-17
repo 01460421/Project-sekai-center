@@ -26,7 +26,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <!-- defer：不擋解析，開機（DOMContentLoaded）前一定跑完 -->
 <script src="./data/stamps.js" defer></script>
-<link rel="preload" href="./js/app.min.js?v=6944d13290" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=ccfe2427f4" as="fetch" crossorigin>
 <!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
 <link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
 <link rel="preload" href="/vendor/react-dom.production.min.js?v=35f4f974f4" as="script">
@@ -65,7 +65,7 @@ try{var _v=(/(?:^|\s)skin-(literary|stage|notebook|idol|street|park|void|track)(
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://project-sekai-center.com/og/home.jpg?v=6820291d3e">
 <script src="./js/sb-fallback.js?v=4f13342548" defer></script>
-<link rel="stylesheet" href="./css/polish.css?v=584f08fa2a">
+<link rel="stylesheet" href="./css/polish.css?v=77daa3ca84">
 </head>
 <body>
 <!-- 介面圖示表（設計系統 2.0 的 Icons：24 格、1.5px 圓頭線、單色跟著文字色）。用法：<svg class="ico"><use href="#ic-today"></use></svg>。
@@ -2396,6 +2396,42 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     </div>
     </sc-if>
 
+    <sc-if value="{{ homeShow.bday }}">
+    <div style="order:{{ homeOrd.bday }}">
+      <div class="hn-hd"><div style="display:flex;align-items:center;gap:9px"><span class="u-whbbb7"></span><span class="u-ffc0">即將生日</span></div><button type="button" class="hn-more" onClick="{{ onGo }}" data-p="calendar">看日曆</button></div>
+      <sc-if value="{{ hbEmpty }}"><div class="empty loading" style="padding:16px">生日資料載入中…</div></sc-if>
+      <div class="hn-grid hn-bd">
+        <sc-for list="{{ hbDays }}" as="b" hint-placeholder-count="6">
+          <button type="button" class="hn-it" onClick="{{ onDbRelated }}" data-p="chars" data-patch="{{ b.patchJson }}"><img src="{{ b.img }}" alt="" width="48" height="48" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="opacity" style="background:color-mix(in oklab,{{ b.color }} 22%,transparent)"><span class="hn-tx"><b>{{ b.name }}</b><small>{{ b.date }}</small><em style="color:{{ b.fg }}">{{ b.left }}</em></span></button>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ homeShow.newsongs }}">
+    <div style="order:{{ homeOrd.newsongs }}">
+      <div class="hn-hd"><div style="display:flex;align-items:center;gap:9px"><span class="u-whbbb7"></span><span class="u-ffc0">最新歌曲</span></div><button type="button" class="hn-more" onClick="{{ onDbRelated }}" data-p="songs" data-patch="{{ hnSongsMore }}">看全部</button></div>
+      <sc-if value="{{ hnSongsWait }}"><div class="empty loading" style="padding:16px">歌曲資料載入中…</div></sc-if>
+      <div class="hn-grid hn-sg">
+        <sc-for list="{{ hnSongs }}" as="x" hint-placeholder-count="6">
+          <button type="button" class="hn-it" onClick="{{ onDbRelated }}" data-p="songs" data-patch="{{ x.patchJson }}"><img src="{{ x.img }}" alt="" width="56" height="56" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="opacity"><span class="hn-tx"><b>{{ x.t }}</b><small>{{ x.date }}</small><span class="hn-lv"><sc-for list="{{ x.lv }}" as="l" hint-placeholder-count="5"><i title="{{ l.tip }}" style="background:{{ l.c }};color:{{ l.fg }}">{{ l.v }}</i></sc-for></span></span></button>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ homeShow.newcards }}">
+    <div style="order:{{ homeOrd.newcards }}">
+      <div class="hn-hd"><div style="display:flex;align-items:center;gap:9px"><span class="u-whbbb7"></span><span class="u-ffc0">最新卡片</span></div><button type="button" class="hn-more" onClick="{{ onGo }}" data-p="cards">看全部</button></div>
+      <sc-if value="{{ hnCardsWait }}"><div class="empty loading" style="padding:16px">卡片資料載入中…</div></sc-if>
+      <div class="hn-grid hn-cd">
+        <sc-for list="{{ hnCards }}" as="c" hint-placeholder-count="6">
+          <button type="button" class="hn-card" onClick="{{ onDbRelated }}" data-p="cards" data-patch="{{ c.patchJson }}" title="{{ c.name }}"><img src="{{ c.img }}" alt="{{ c.name }}" width="128" height="128" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="opacity"><b>{{ c.name }}</b><small>{{ c.sub }} · {{ c.date }}</small></button>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+
     <sc-if value="{{ homeShow.units }}">
     <div style="order:{{ homeOrd.units }}">
       <div style="display:flex;align-items:center;gap:9px;margin:6px 0 11px"><span class="u-whbbb7"></span><span class="u-ffc0">依團體看卡池</span></div>
@@ -2452,7 +2488,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
   <!-- ========== 歌曲 ========== -->
   <sc-if value="{{ isSongs }}">
-    <sc-tpl src="templates/songs.html?v=3827427c11"></sc-tpl>
+    <sc-tpl src="templates/songs.html?v=2d2fef1eb6"></sc-tpl>
   </sc-if>
 
   <!-- ========== 排名 ========== -->
@@ -2578,7 +2614,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     <sc-tpl src="templates/sched.html?v=fc2c76f70b"></sc-tpl>
   </sc-if>
   <sc-if value="{{ isEvinfo }}">
-    <sc-tpl src="templates/evinfo.html?v=8d241dfe6f"></sc-tpl>
+    <sc-tpl src="templates/evinfo.html?v=516d0eb1c8"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isDistrib }}">
@@ -2830,13 +2866,13 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <sc-if value="{{ gachaOpen }}"><sc-tpl src="templates/m-gacha.html?v=98bb9b549d"></sc-tpl></sc-if>
 
 <!-- ========== 歌曲詳情（封面＋各難度） ========== -->
-<sc-if value="{{ songOpen }}"><sc-tpl src="templates/m-song.html?v=8213106a0d"></sc-tpl></sc-if>
+<sc-if value="{{ songOpen }}"><sc-tpl src="templates/m-song.html?v=19f210c680"></sc-tpl></sc-if>
 
 <!-- ========== 收集室：項目詳情 ========== -->
 <sc-if value="{{ colPickOpen }}"><sc-tpl src="templates/m-colpick.html?v=d563e0d50d"></sc-tpl></sc-if>
 
 <!-- ========== 圖鑑詳情視窗（角色／家具／素材／一格漫畫／虛擬 Live 共用） ========== -->
-<sc-if value="{{ dbPickOpen }}"><sc-tpl src="templates/m-dbpick.html?v=049dda94e0"></sc-tpl></sc-if>
+<sc-if value="{{ dbPickOpen }}"><sc-tpl src="templates/m-dbpick.html?v=89a4994212"></sc-tpl></sc-if>
 
 <!-- ========== 自訂首頁面板：版面／資訊顯示（全站設定在「設定」頁） ========== -->
 <sc-if value="{{ homeCfgOpen }}"><sc-tpl src="templates/m-homecfg.html?v=217f7d5298"></sc-tpl></sc-if>
@@ -2861,10 +2897,10 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <sc-if value="{{ kbHelpOpen }}"><sc-tpl src="templates/m-kbhelp.html?v=c6b07050ac"></sc-tpl></sc-if>
 
 <!-- ========== ⌘K 指令面板 ========== -->
-<sc-if value="{{ cmdkOpen }}"><sc-tpl src="templates/m-cmdk.html?v=8a03909655"></sc-tpl></sc-if>
+<sc-if value="{{ cmdkOpen }}"><sc-tpl src="templates/m-cmdk.html?v=e3a8e73611"></sc-tpl></sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=6944d13290"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=ccfe2427f4"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

@@ -1136,3 +1136,46 @@ img.rar-bd{display:inline-block!important;width:1.35em!important;height:1.35em!i
 .sg-nt-n em{font-style:normal;margin-right:3px}
 .sg-nt-lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--text-3)}
 .sg-nt-x{margin:4px 0 0;font-size:11px;color:var(--text-3)}
+/* 詳情彈窗底部的上一筆／下一筆小卡（歌曲、卡片、角色、活動資料頁）：縮圖＋名稱，上一筆靠左、下一筆靠右 */
+.pn-nav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:16px}
+.pn-card{display:flex;align-items:center;gap:9px;min-width:0;min-height:56px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:border-color .2s,transform .2s}
+.pn-card:hover{border-color:var(--border-2)}
+.pn-card:active{transform:scale(.98)}
+.pn-card img{width:40px;height:40px;flex:none;border-radius:var(--r-sm);object-fit:cover;background:var(--card)}
+.pn-wide .pn-card img{width:64px;height:32px}
+.pn-card>span{display:flex;flex-direction:column;min-width:0;flex:1}
+.pn-card small{font-size:11px;font-weight:700;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pn-card b{font-size:13px;font-weight:800;color:var(--ink);line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pn-next{grid-column:2;flex-direction:row-reverse;text-align:right}
+/* 窄螢幕：活動橫幅改疊在名稱上面，期數與名稱才不會被擠成幾個字 */
+@media (max-width:560px){.pn-wide .pn-card{flex-direction:column;align-items:stretch}.pn-wide .pn-card img{width:100%;height:auto;aspect-ratio:2/1}}
+/* 全站搜尋結果左邊的 32px 縮圖（歌曲封面、卡片縮圖、角色頭像） */
+:root .cmdk-row.cmdk-thr{grid-template-columns:32px auto minmax(0,1fr) auto}
+.cmdk-thr>.cmdk-th{grid-column:1;grid-row:1/span 2;width:32px;height:32px;border-radius:var(--r-sm);object-fit:cover;background:var(--card-2)}
+:root .cmdk-thr>.cmdk-tag{grid-column:2}
+:root .cmdk-thr>.cmdk-main{grid-column:3}
+:root .cmdk-thr>.new{grid-column:4}
+:root .cmdk-thr>.cmdk-sub{grid-column:2/-1}
+/* 列表表頭的「資料更新：…」 */
+.db-built{color:var(--text-3);font-weight:600;white-space:nowrap;font-size:12px}
+/* 首頁的「即將生日」「最新歌曲」「最新卡片」 */
+.hn-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 11px}
+.hn-more{min-height:36px;padding:6px 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text-2);font-size:12px;font-weight:700;cursor:pointer}
+.hn-grid{display:grid;gap:10px}
+.hn-bd{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.hn-sg{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.hn-cd{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.hn-it{display:flex;align-items:center;gap:10px;min-width:0;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);color:var(--text);font:inherit;text-align:left;cursor:pointer;box-shadow:var(--sh-xs);transition:transform .3s cubic-bezier(.32,.72,.24,1),box-shadow .3s}
+.hn-it:hover,.hn-card:hover{transform:translateY(-2px);box-shadow:var(--sh-sm)}
+.hn-it img{width:48px;height:48px;flex:none;border-radius:50%;object-fit:contain}
+.hn-sg .hn-it img{width:56px;height:56px;border-radius:var(--r-md);object-fit:cover;background:var(--card-2)}
+.hn-tx{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.hn-tx b{font-size:13px;font-weight:800;color:var(--ink);line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hn-tx small{font-size:11px;color:var(--text-3);font-family:var(--font-num)}
+.hn-tx em{font-style:normal;font-size:12px;font-weight:800}
+.hn-lv{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
+.hn-lv i{font-style:normal;min-width:22px;padding:1px 5px;border-radius:var(--r-pill);color:#fff;font-size:11px;font-weight:800;line-height:1.5;text-align:center;font-family:var(--font-num)}
+.hn-card{display:flex;flex-direction:column;gap:2px;min-width:0;padding:8px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);color:var(--text);font:inherit;text-align:left;cursor:pointer;box-shadow:var(--sh-xs);transition:transform .3s cubic-bezier(.32,.72,.24,1),box-shadow .3s}
+.hn-card img{width:100%;height:auto;aspect-ratio:1/1;border-radius:var(--r-md);object-fit:cover;background:var(--card-2);margin-bottom:4px}
+.hn-card b{font-size:12px;font-weight:800;color:var(--ink);line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hn-card small{font-size:11px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

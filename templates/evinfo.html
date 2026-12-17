@@ -54,6 +54,7 @@
         <sc-if value="{{ eiNoResults }}"><div class="mk-results" style="position:absolute;left:0;right:0;top:44px;z-index:5;margin:0;padding:10px 12px;font-size:12px;color:var(--text-3)">找不到符合的活動，試試輸入期數（例：150）。</div></sc-if>
       </div>
     </div>
+    <sc-if value="{{ eiBuilt }}"><div class="db-built" style="margin:-4px 0 8px;text-align:right">{{ eiBuilt }}</div></sc-if>
     <div class="se-hero" style="position:relative;overflow:hidden;border-radius:var(--r-lg);padding:20px 22px 18px;background:var(--ink-grad);color:#fff;box-shadow:var(--sh-md);margin-bottom:14px">
       <span class="se-flow" style="position:absolute;top:0;left:0;right:0;height:4px;background:var(--rainbow)"></span>
       <div style="position:relative;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between">
@@ -139,6 +140,10 @@
         </sc-if>
         <div class="mk-note">{{ eiRewardNote }}</div>
       </div>
+    </div>
+    <div class="pn-nav pn-wide" aria-label="上一期／下一期">
+      <sc-if value="{{ eiPv.on }}"><button type="button" class="pn-card" onClick="{{ onEiPick }}" data-id="{{ eiPv.id }}" data-top="1"><img src="{{ eiPv.img }}" alt="" width="64" height="32" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="hidden"><span><small><span>‹ 上一期</span> · {{ eiPv.no }}</small><b>{{ eiPv.t }}</b></span></button></sc-if>
+      <sc-if value="{{ eiNx.on }}"><button type="button" class="pn-card pn-next" onClick="{{ onEiPick }}" data-id="{{ eiNx.id }}" data-top="1"><img src="{{ eiNx.img }}" alt="" width="64" height="32" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="hidden"><span><small>{{ eiNx.no }} · <span>下一期 ›</span></small><b>{{ eiNx.t }}</b></span></button></sc-if>
     </div>
     </sc-if>
     </sc-if>
