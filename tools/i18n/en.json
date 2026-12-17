@@ -21527,5 +21527,10 @@
 "Vercel API 權杖（頁尾「累積流量」的另一個來源：Vercel → Account Settings → Tokens 建立，範圍選這個 team；跟 Cloudflare 比，哪個數字大就顯示哪個）": "Vercel API token (second source for the footer total: create in Vercel → Account Settings → Tokens for this team; the larger of it and Cloudflare is shown)",
 "累積流量補上開站以來的數字": "Total traffic now counts from launch",
 "頁尾累積流量補上 2025 年 12 月以來的實際流量，不必另外設定": "The footer total now includes real traffic since December 2025, no setup needed",
-"頁尾累積流量補上 2025 年 12 月以來的實際流量，不必另外設定。": "The footer total now includes real traffic since December 2025, no setup needed."
+"頁尾累積流量補上 2025 年 12 月以來的實際流量，不必另外設定。": "The footer total now includes real traffic since December 2025, no setup needed.",
+"本站為非官方粉絲網站；遊戲內容與素材著作權屬 SEGA、Colorful Palette、Crypton Future Media 等各權利人所有。": "This is an unofficial fan site; game content and assets are copyright of SEGA, Colorful Palette, Crypton Future Media and their respective rights holders.",
+"頁尾非官方聲明與簡中用語修正": "Footer notice and Simplified Chinese term fixes",
+"每一頁底部加上非官方粉絲網站與著作權聲明": "Every page now ends with an unofficial fan site and copyright notice",
+"簡中介面的支援隊伍、預設、啟用改用大陸慣用說法": "The Simplified Chinese UI now uses familiar terms such as support team, default and enable",
+"每一頁底部加上非官方粉絲網站與著作權聲明。簡中介面的支援隊伍、預設、啟用改用大陸慣用說法。": "Every page now ends with an unofficial fan site and copyright notice. The Simplified Chinese UI now uses familiar terms such as support team, default and enable."
 }

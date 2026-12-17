@@ -100,9 +100,9 @@ class Component extends DCLogic {
     const seq = this._langSeq = (this._langSeq || 0) + 1;
     if (v === 'zh-TW' && !this._i18n) return;
     try {
-      if (!this._i18n) this._i18n = await import('./js/i18n.js?v=0e7e31e109');
-      /* 英文、日文的全站詞典（各約一兩百 KB）只有選了那個語言才下載 */
-      const DICTS = { en: () => import(scData('i18n-en.js')), ja: () => import(scData('i18n-ja.js')) };
+      if (!this._i18n) this._i18n = await import('./js/i18n.js?v=b2ba71172f');
+      /* 英文、日文的全站詞典（各約一兩百 KB）只有選了那個語言才下載；簡中另有一份幾 KB 的逐句修正（其餘由 OpenCC 轉） */
+      const DICTS = { en: () => import(scData('i18n-en.js')), ja: () => import(scData('i18n-ja.js')), 'zh-CN': () => import(scData('i18n-zh-hans.js')) };
       let dict = null;
       if (DICTS[v]) { try { dict = (await DICTS[v]()).I18N || null; } catch (e) { dict = null; } }
       if (seq !== this._langSeq) return;
