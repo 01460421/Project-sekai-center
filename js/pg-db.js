@@ -122,7 +122,8 @@ export function pgDbMembers() {
         if (s.cdAttr >= 0) all = all.filter(r => r[3] === s.cdAttr);
         if (s.cdRar) all = all.filter(r => r[2] === s.cdRar);
         if (s.cdSup >= 0) all = all.filter(r => r[4] === s.cdSup);
-        const rel = id => (X && X.extra[id] ? X.extra[id][1] : jpOnly(id) ? 4e9 + id : 0);   // 日服先行的卡沒有台服釋出日：當成最新
+        const rel = id => (X && X.extra[id] ? X.extra[id][1] : 0), relS = id => rel(id) || (jpOnly(id) ? 4e9 + id : 0);   // 日服先行的卡沒有台服釋出日：年份篩選不算它，排序（勾了才列）排在最新
+        const yrOf = id => rel(id) ? new Date(rel(id) * 1000).getFullYear() : 0;
         // 查詢語法：認得出的字當篩選，剩下的才是卡名關鍵字
         const pq = this.parseCardQuery(s.dbq || '');
         if (pq.unit) all = all.filter(r => this.UNIT_OF[charOf(r[1])[2]] === pq.unit || (r[5] >= 0 && this.UNIT_OF[r[5]] === pq.unit));
@@ -130,13 +131,24 @@ export function pgDbMembers() {
         if (pq.attr != null) all = all.filter(r => r[3] === pq.attr);
         if (pq.rar) all = all.filter(r => r[2] === pq.rar);
         if (pq.sup) all = all.filter(r => pq.sup.includes(r[4]));
-        if (pq.year) all = all.filter(r => rel(r[0]) && new Date(rel(r[0]) * 1000).getFullYear() === pq.year);
+        if (pq.year) all = all.filter(r => yrOf(r[0]) === pq.year);
         const q2 = pq.rest.join(' ').trim().toLowerCase();
         if (q2) all = all.filter(r => [r[7], charOf(r[1])[1], (X && X.extra[r[0]] ? X.extra[r[0]][9] : '')].some(v => String(v || '').toLowerCase().includes(q2)));
+        // 技能類型（分類同卡片技能庫的 CL_CAT）、上線年份
+        if (s.cdSk) all = all.filter(r => { const e = X && X.extra[r[0]]; return e && this.CL_CAT[e[0]] === s.cdSk; });
+        if (s.cdYr) all = all.filter(r => yrOf(r[0]) === s.cdYr);
+        // 台服模式的日服先行卡預設不列（以前直接混進來、還排在最新），勾「含日服先行」才列
+        const nJp = all.filter(r => jpOnly(r[0])).length;
+        if (!s.cdJp) all = all.filter(r => !jpOnly(r[0]));
         // 預設只看已上線：台服卡表會先放好幾十張預定卡，「最新優先」第一排就全是還沒出的卡
         const nFut = all.filter(r => this.cardFut(r[0])).length;
         if (!s.cdFut) all = all.filter(r => !this.cardFut(r[0]));
-        out.cdFutChips = [[0, '只看已上線'], [1, '含未上線（' + nFut + '）']].map(([v, n]) => Object.assign({ v, n }, chip((s.cdFut || 0) === v, 'var(--accent-deep)')));
+        const ac = 'var(--accent-deep)';
+        out.cdFutChips = [[0, '只看已上線'], [1, '含未上線（' + nFut + '）']].map(([v, n]) => Object.assign({ k: 'cdFut', v, n }, chip((s.cdFut || 0) === v, ac)))
+          .concat(nJp || s.cdJp ? [Object.assign({ k: 'cdJp', v: s.cdJp ? 0 : 1, n: '含日服先行（' + nJp + '）' }, chip(!!s.cdJp, ac))] : []);
+        const yrs = {}; cards.forEach(r => { const y = yrOf(r[0]); if (y && (s.cdFut || !this.cardFut(r[0]))) yrs[y] = 1; });
+        out.cdYrChips = [0].concat(Object.keys(yrs).map(Number).reverse()).map(v => Object.assign({ v, n: v ? String(v) : '全部' }, chip((s.cdYr || 0) === v, ac)));
+        out.cdSkChips = [''].concat(Object.keys(this.CL_GROUP)).map(v => Object.assign({ v, n: v ? this.CL_GROUP[v][0] : '全部' }, chip((s.cdSk || '') === v, ac)));
         out.cdQueryHint = pq.tags.length ? '已依關鍵字套用：' + pq.tags.join(' · ') + (q2 ? '，並搜尋「' + q2 + '」' : '') : '';
         /* 綜合力：滿等的表演＋技巧＋體力，★3／★4 再加特訓加成（卡片詳情的「滿等綜合力（特訓後）」同一個數字）。詳細資料還沒載到時是 0，排在後面 */
         const pow = id => { const e = X && X.extra[id]; return e ? e[2] + e[3] + e[4] + e[5] + e[6] + e[7] : 0; };
@@ -144,11 +156,11 @@ export function pgDbMembers() {
         const sk = id => { const e = X && X.extra[id]; return e ? Math.max(this.skillMax(X.skills[e[0]]), e[10] ? this.skillMax(X.skills[e[10]]) : 0) : 0; };   // Bloom Fes 算特訓後的技能
         /* 排序結果記起來：篩選條件與資料沒變就沿用（綜合力、技能排序每次比較都要重算，1,300 張排一次要幾十毫秒；
            以前點一下「已持有」、捲動造成的重畫都會整份重排）。key 是篩選用到的值，資料用陣列本身（換資料就是新陣列） */
-        const sk0 = [cards, X, s.cdUnit, s.cdChar, s.cdAttr, s.cdRar, s.cdSup, s.dbq, s.cdSort, s.cdFut, all.length, this.SRV], SM = this._cdSort;
-        if (SM && SM.k.every((v, i) => v === sk0[i])) all = SM.all; else all = (this._cdSort = { k: sk0, all: all.slice().sort((a, b) => s.cdSort === 'old' ? ((rel(a[0]) - rel(b[0])) || (a[0] - b[0])) : s.cdSort === 'id' ? (a[0] - b[0])
+        const sk0 = [cards, X, s.cdUnit, s.cdChar, s.cdAttr, s.cdRar, s.cdSup, s.dbq, s.cdSort, s.cdFut, s.cdSk, s.cdYr, s.cdJp, all.length, this.SRV], SM = this._cdSort;
+        if (SM && SM.k.every((v, i) => v === sk0[i])) all = SM.all; else all = (this._cdSort = { k: sk0, all: all.slice().sort((a, b) => s.cdSort === 'old' ? ((relS(a[0]) - relS(b[0])) || (a[0] - b[0])) : s.cdSort === 'id' ? (a[0] - b[0])
           : s.cdSort === 'pow' ? ((pow(b[0]) - pow(a[0])) || (b[0] - a[0])) : s.cdSort === 'powA' ? (((pow(a[0]) || 1e9) - (pow(b[0]) || 1e9)) || (a[0] - b[0]))
           : s.cdSort === 'sk' ? ((sk(b[0]) - sk(a[0])) || (pow(b[0]) - pow(a[0])) || (b[0] - a[0])) : s.cdSort === 'skA' ? (((sk(a[0]) || 1e9) - (sk(b[0]) || 1e9)) || (a[0] - b[0]))
-          : ((rel(b[0]) - rel(a[0])) || (b[0] - a[0]))) }).all;
+          : ((relS(b[0]) - relS(a[0])) || (b[0] - a[0]))) }).all;
         out.cdUnitChips = [{ v: '', n: '全部', t: '' }].concat(this.UNIT_OF.map(u => ({ v: u, n: this.UNITS[u].n, t: this.UNITS[u].full || this.UNITS[u].n }))).map(c => Object.assign(c, chip(s.cdUnit === c.v, c.v ? this.UNITS[c.v].c : '')));
         out.cdCharChips = chars.filter(c => !s.cdUnit || this.UNIT_OF[c[2]] === s.cdUnit).map(c => Object.assign({ v: c[0], n: this.chS(c[0]) || c[1], full: this.chTip(c[0]) }, chip(s.cdChar === c[0], this.CHARA_COLOR[c[0]])));
         // 屬性膠囊：圖示＋文字（新手看不出綠芽、紫月各是哪個屬性）

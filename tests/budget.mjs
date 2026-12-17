@@ -79,6 +79,7 @@ const BUDGET = [
   ['js/l2danim.js', 4, 'Live2D 檢視器的動作與表情：動作清單、Unity AnimationClip 解碼、中文名稱（live2d.html 載）'],
   ['js/mine.min.js', 9, '收藏延伸：卡池 PU 持有對照與結束提醒、卡片劇情／專精綜合力與比較、服裝來源、收集率圓環圖與持卡 JSON、角色串連、抽卡紀錄（js/gx.js 開站後載）', 'js/guide.js', 10, '新手導引：卡池「該抽哪個」、角色詳情的推薦卡與劇情入口、首頁「你上次看到這裡」（js/gx.js 開站後載）'],
   ['js/mine.min.js', 9, '收藏延伸：卡池 PU 持有對照與結束提醒、卡片劇情／專精綜合力與比較、服裝來源、收集率圓環圖與持卡 JSON、角色串連、抽卡紀錄（js/gx.js 開站後載）'],
+  ['js/cdgrow.min.js', 4, '卡片詳情延伸：培育試算（等級、專精、劇情、特訓）與同一期／同角色的卡縮圖列（js/gx.js 開站後載），約 2.9 KB'],
   ['js/l2drec.js', 3, 'Live2D 檢視器的錄影：WebM（MediaRecorder）與 GIF（gifenc 從 jsDelivr 再延遲載）（按「錄影」才載）'],
   ['js/stkexp.js', 2, '貼圖製作器的 LINE／Discord 輸出尺寸預設（選了規格、按下載才載）'],
   ['js/mkguide.js', 5, '「製作」的素材總覽與二創參考對話框（按了才載；大多是說明文字，約 4.6 KB）'],
