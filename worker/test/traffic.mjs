@@ -52,18 +52,24 @@ ok(r.days === 0 && r.behind && JSON.parse((await stateGet(DB, 'cf:sync')).val).n
 
 _resetTotal();
 const q = new Request('https://games.test/t/total');
-const tj = await (await handleTelemetry(q, { DB, SESSION_SECRET: 's' }, new URL(q.url))).json();
+const tj = await (await handleTelemetry(q, { DB, SESSION_SECRET: 's', TRAFFIC_BASE: '0' }, new URL(q.url))).json();
 ok(tj.traffic && tj.traffic.requests === 47000 && tj.traffic.since === '2026-11-01', '/t/total 帶累積流量（只有 Cloudflare）', tj);
 // 另一個來源記得比較久 → 用它；比較短 → 還是用 Cloudflare
 const { stateSet } = await import('../src/telemetry.js');
 await stateSet(DB, 'vc:sync', JSON.stringify({ next: '2026-12-16', total: 99999, since: '2026-01-05' }));
 _resetTotal();
-let t2 = await (await handleTelemetry(new Request('https://games.test/t/total'), { DB, SESSION_SECRET: 's' }, new URL('https://games.test/t/total'))).json();
+let t2 = await (await handleTelemetry(new Request('https://games.test/t/total'), { DB, SESSION_SECRET: 's', TRAFFIC_BASE: '0' }, new URL('https://games.test/t/total'))).json();
 ok(t2.traffic.requests === 99999, '兩個都有：用數字比較大的那個', t2);
 await stateSet(DB, 'vc:sync', JSON.stringify({ next: '2026-12-16', total: 100, since: '2025-12-20' }));
 _resetTotal();
-t2 = await (await handleTelemetry(new Request('https://games.test/t/total'), { DB, SESSION_SECRET: 's' }, new URL('https://games.test/t/total'))).json();
+t2 = await (await handleTelemetry(new Request('https://games.test/t/total'), { DB, SESSION_SECRET: 's', TRAFFIC_BASE: '0' }, new URL('https://games.test/t/total'))).json();
 ok(t2.traffic.requests === 47000, '另一個比較少：還是用 Cloudflare', t2);
 
+// 不設權杖的估算：起始值＋之後的頁面瀏覽 × 每次瀏覽的請求數；比權杖來源大時用它
+_resetTotal();
+sq.exec("CREATE TABLE IF NOT EXISTS tele_raw (t INTEGER, day TEXT, k TEXT, page TEXT DEFAULT '', dev TEXT, ref TEXT, lang TEXT, srv TEXT, vh TEXT, msg TEXT, ver TEXT, ua TEXT, val REAL)");
+sq.exec("INSERT INTO tele_raw (t, day, k, page) VALUES (1, '2026-12-16', 'pv', 'a'), (2, '2026-12-17', 'pv', 'b'), (3, '2026-12-18', 'pv', 'c')");
+const t3 = await (await handleTelemetry(new Request('https://games.test/t/total'), { DB, SESSION_SECRET: 's', TRAFFIC_BASE: '1000000' }, new URL('https://games.test/t/total'))).json();
+ok(t3.traffic.requests === 1000000 + 2 * 26 && t3.traffic.since === '2025-12-18', '估算：起始值＋起算日之後的瀏覽 × 26，數字最大的那個', t3);
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
 process.exit(fail ? 1 : 0);

@@ -61,10 +61,14 @@ const sum3 = t => t ? t[0] + t[1] + t[2] : 0;
 const RAR = { 1: '★1', 2: '★2', 3: '★3', 4: '★4', 9: '生日' };
 
 function extend(app, o, s) {
-  const id = s.dbPick.id, cards = s.rateCards || [], r = cards.find(x => x[0] === id);
+  const id = s.dbPick.id, J = app.SRV !== 'jp' && app._cdJp, C = app._cdJpC;
+  let cards = (J && C && C.a === s.rateCards && C.r) || s.rateCards || [];   // 台服模式的日服先行卡（pg-db 併進列表的那份）
+  const r = cards.find(x => x[0] === id);
   if (!r) return;
   const X = s.cardX, ext = X && X.extra ? X.extra : {}, ex = ext[id];
   growth(app, o, s, r, ex);
+  // 縮圖列與「查看全部 N」跟卡片列表一致：列表沒列的（日服先行、未上線）這裡也不列，看的這張本身例外
+  cards = cards.filter(x => x[0] === id || ((s.cdJp || !J || !J.has(x[0])) && (s.cdFut || !app.cardFut(x[0]))));
   related(app, o, r, cards, ext);
 }
 
@@ -116,8 +120,8 @@ function related(app, o, r, cards, ext) {
     const same = cards.filter(x => x[0] !== id && x[8] && rel(x) && Math.abs(rel(x) - r0) * 1000 < DAY).sort((a, b) => (b[2] % 9) - (a[2] % 9) || a[0] - b[0]);
     if (same.length) secs.push({ t: '同一期活動／卡池的卡', all: '', patch: '', list: same.slice(0, 24).map(th) });
   }
-  const mine = cards.filter(x => x[1] === r[1] && x[8]);
-  const others = mine.filter(x => x[0] !== id).sort((a, b) => rel(b) - rel(a) || b[0] - a[0]);
+  const mine = cards.filter(x => x[1] === r[1]);
+  const others = mine.filter(x => x[0] !== id && x[8]).sort((a, b) => rel(b) - rel(a) || b[0] - a[0]);
   if (others.length) {
     secs.push({ t: '這個角色的其他卡', all: app.fmt('查看全部 {0}', mine.length),
       patch: JSON.stringify({ cdChar: r[1], cdUnit: '', cdAttr: -1, cdRar: 0, cdSup: -1, cdSk: '', cdYr: 0, dbq: '' }), list: others.slice(0, 20).map(th) });

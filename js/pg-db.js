@@ -146,7 +146,7 @@ export function pgDbMembers() {
         const ac = 'var(--accent-deep)';
         out.cdFutChips = [[0, '只看已上線'], [1, '含未上線（' + nFut + '）']].map(([v, n]) => Object.assign({ k: 'cdFut', v, n }, chip((s.cdFut || 0) === v, ac)))
           .concat(nJp || s.cdJp ? [Object.assign({ k: 'cdJp', v: s.cdJp ? 0 : 1, n: '含日服先行（' + nJp + '）' }, chip(!!s.cdJp, ac))] : []);
-        const yrs = {}; cards.forEach(r => { const y = yrOf(r[0]); if (y) yrs[y] = 1; });
+        const yrs = {}; cards.forEach(r => { const y = yrOf(r[0]); if (y && (s.cdFut || !this.cardFut(r[0]))) yrs[y] = 1; });
         out.cdYrChips = [0].concat(Object.keys(yrs).map(Number).reverse()).map(v => Object.assign({ v, n: v ? String(v) : '全部' }, chip((s.cdYr || 0) === v, ac)));
         out.cdSkChips = [''].concat(Object.keys(this.CL_GROUP)).map(v => Object.assign({ v, n: v ? this.CL_GROUP[v][0] : '全部' }, chip((s.cdSk || '') === v, ac)));
         out.cdQueryHint = pq.tags.length ? '已依關鍵字套用：' + pq.tags.join(' · ') + (q2 ? '，並搜尋「' + q2 + '」' : '') : '';

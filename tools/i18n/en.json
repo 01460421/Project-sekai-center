@@ -21542,5 +21542,8 @@
 "新增技能類型與上線年份篩選": "Added skill type and release year filters",
 "卡片詳情可看同一期與同角色的其他卡，點了直接切換": "Card details now show cards from the same period and the same character; tap to switch",
 "卡片詳情加入培育試算：等級、專精、劇情、特訓即時算綜合力": "Card details add a growth calculator: level, master rank, side stories and training update total power live",
-"台服模式預設不再混入日服先行卡，可勾「含日服先行」。新增技能類型與上線年份篩選。卡片詳情可看同一期與同角色的其他卡，點了直接切換。卡片詳情加入培育試算：等級、專精、劇情、特訓即時算綜合力。": "In Taiwan mode JP-first cards are hidden by default; tick Include JP-first to show them. Added skill type and release year filters. Card details now show cards from the same period and the same character; tap to switch. Card details add a growth calculator: level, master rank, side stories and training update total power live."
+"台服模式預設不再混入日服先行卡，可勾「含日服先行」。新增技能類型與上線年份篩選。卡片詳情可看同一期與同角色的其他卡，點了直接切換。卡片詳情加入培育試算：等級、專精、劇情、特訓即時算綜合力。": "In Taiwan mode JP-first cards are hidden by default; tick Include JP-first to show them. Added skill type and release year filters. Card details now show cards from the same period and the same character; tap to switch. Card details add a growth calculator: level, master rank, side stories and training update total power live.",
+"累積流量補上開站以來的數字": "Total traffic now counts from launch",
+"頁尾累積流量補上 2025 年 12 月以來的實際流量，不必另外設定": "The footer total now includes real traffic since December 2025, no setup needed",
+"頁尾累積流量補上 2025 年 12 月以來的實際流量，不必另外設定。": "The footer total now includes real traffic since December 2025, no setup needed."
 }
