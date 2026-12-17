@@ -71,6 +71,27 @@
       <sc-if value="{{ dbPickLv.trained }}"><div style="font-size:11px;color:var(--text-3);margin-top:6px;text-align:right">{{ dbPickLv.trained }}</div></sc-if>
     </div>
   </sc-if>
+  <!-- 培育試算（js/cdgrow.js 開站後載；沒載到或資料還沒到時 cgOn 是 false） -->
+  <sc-if value="{{ cgOn }}">
+    <div class="cg-box" data-mts="stat" role="group" aria-label="培育試算">
+      <div class="cg-hd">培育試算<span>{{ cg.hint }}</span></div>
+      <div class="cg-rows">
+        <sc-for list="{{ cgSteps }}" as="g" hint-placeholder-count="4">
+          <div class="cg-row"><span>{{ g.l }}</span><div class="cg-st"><button type="button" onClick="{{ onCgStep }}" data-k="{{ g.k }}" data-d="-1" disabled="{{ g.noDec }}" aria-label="減少" title="減少">−</button><b aria-live="polite">{{ g.v }}</b><button type="button" onClick="{{ onCgStep }}" data-k="{{ g.k }}" data-d="1" disabled="{{ g.noInc }}" aria-label="增加" title="增加">+</button></div></div>
+        </sc-for>
+      </div>
+      <div class="cg-sum">
+        <div class="pk-lvg">
+          <div>表演<b class="lvb">{{ cg.perf }}</b></div>
+          <div>技巧<b class="lvb">{{ cg.tech }}</b></div>
+          <div>體力<b class="lvb">{{ cg.stam }}</b></div>
+          <div>綜合力<b class="lvb">{{ cg.total }}</b></div>
+        </div>
+        <div class="cg-tot">{{ cg.note }}</div>
+        <sc-if value="{{ cg.noEp }}"><div class="cg-tot">{{ cg.noEp }}</div></sc-if>
+      </div>
+    </div>
+  </sc-if>
   <sc-if value="{{ dbPickHasText }}">
     <div class="pk-text" data-mts="sum" style="font-size:13px;color:var(--text-2);line-height:1.8;margin-top:12px;white-space:pre-line">{{ dbPickView.text }}</div>
     <button type="button" class="pk-more" data-mts="sum" hidden>展開全文</button>
@@ -112,6 +133,29 @@
       </div>
     </sc-if>
   </sc-if>
+  <sc-if value="{{ chTl }}">
+    <div data-mts="more" style="margin-top:14px;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden">
+      <button type="button" onClick="{{ onChTl }}" aria-expanded="{{ chTlExp }}" style="display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border:0;background:var(--card-2);color:var(--ink);font:inherit;font-size:13px;font-weight:800;text-align:left;cursor:pointer"><span style="flex:1">登場活動時間軸</span><span style="font-size:12px;font-weight:700;color:var(--text-3)">{{ chTlArrow }}</span></button>
+      <sc-if value="{{ chTlOpen }}">
+        <div style="padding:8px 12px 10px">
+          <div style="font-size:12px;color:var(--text-2);line-height:1.6;padding:6px 10px;border-radius:var(--r-sm);background:color-mix(in oklab,var(--accent) 8%,transparent);margin-bottom:8px">注意：這裡會列出活動名稱與期數，還沒讀過的劇情可能因此被提前知道走向。</div>
+          <sc-if value="{{ chTlLoading }}"><div class="empty loading">活動資料載入中…</div></sc-if>
+          <sc-if value="{{ chTlErr }}"><div style="font-size:12px;color:var(--bad)">{{ chTlErr }}</div></sc-if>
+          <sc-if value="{{ chTlEmpty }}"><div style="font-size:12px;color:var(--text-3)">目前還沒有這個角色擔任加成角色的活動。</div></sc-if>
+          <sc-if value="{{ chTlSum }}"><div style="font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:4px">{{ chTlSum }}</div></sc-if>
+          <sc-for list="{{ chTlRows }}" as="r" hint-placeholder-count="6">
+            <button type="button" onClick="{{ onDbRelated }}" data-p="story" data-patch="{{ r.patch }}" title="閱讀這期活動劇情" style="display:flex;align-items:center;gap:10px;width:100%;padding:7px 0;border:0;border-top:1px solid var(--border);background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer">
+              <span style="flex:none;width:76px;font-family:var(--font-num);font-size:12px;color:var(--text-3);line-height:1.4"><b style="display:block;color:var(--text-2)">{{ r.no }}</b>{{ r.d }}</span>
+              <span style="flex:1;min-width:0"><span style="display:block;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.n }}</span><span style="display:block;font-size:11px;color:var(--text-3)">{{ r.t }}</span></span>
+              <span style="flex:none;padding:2px 8px;border-radius:var(--r-pill);font-size:11px;font-weight:800;background:{{ r.rBg }};color:{{ r.rFg }}">{{ r.role }}</span>
+              <span aria-hidden="true" style="flex:none;color:var(--text-3)">›</span>
+            </button>
+          </sc-for>
+          <sc-if value="{{ chTlNote }}"><div style="font-size:11px;color:var(--text-3);margin-top:6px">{{ chTlNote }}</div></sc-if>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
     <sc-if value="{{ dbPickHasRelated }}">
     <div data-mts="more" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;align-items:center">
       <span style="font-size:11px;font-weight:800;color:var(--text-3);margin-right:2px">相關</span>
@@ -126,6 +170,17 @@
   </sc-if>
   <sc-if value="{{ dbPickHasLink }}">
     <a data-mts="more" href="{{ dbPickLink }}" target="_blank" rel="noopener" style="display:inline-block;margin-top:14px;padding:9px 18px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;text-decoration:none">{{ dbPickLinkLabel }}</a>
+  </sc-if>
+  <!-- 同一期活動／卡池的卡、這個角色的其他卡：橫向捲動，點了換成那張（js/cdgrow.js） -->
+  <sc-if value="{{ cgRelOn }}">
+    <sc-for list="{{ cgRel }}" as="sec" hint-placeholder-count="2">
+      <div class="cg-sec" data-mts="more">
+        <div class="cg-sh"><span>{{ sec.t }}</span><sc-if value="{{ sec.all }}"><button type="button" class="cg-all" onClick="{{ onDbRelated }}" data-p="cards" data-patch="{{ sec.patch }}">{{ sec.all }} →</button></sc-if></div>
+        <div class="cg-strip">
+          <sc-for list="{{ sec.list }}" as="x" hint-placeholder-count="6"><button type="button" class="cg-th" onClick="{{ onCgPick }}" data-id="{{ x.id }}" title="{{ x.name }}" aria-label="{{ x.name }}"><img src="{{ x.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" width="84" height="84"><i>{{ x.rar }}</i><span>{{ x.name }}</span></button></sc-for>
+        </div>
+      </div>
+    </sc-for>
   </sc-if>
   <sc-if value="{{ dbPickNav }}">
     <div class="pn-nav" aria-label="上一筆／下一筆">

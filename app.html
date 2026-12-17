@@ -2719,7 +2719,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isDbPage }}">
-    <sc-tpl src="templates/db-page.html?v=f5ee2eb22e"></sc-tpl>
+    <sc-tpl src="templates/db-page.html?v=b96fd3d93c"></sc-tpl>
   </sc-if>
 
   <!-- ========== 小遊戲：猜角色／猜封面（共用引擎 qz） ========== -->
@@ -2802,6 +2802,8 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
     <div class="pv-total" style="margin:28px auto 6px;padding:0 16px;text-align:center;font-size:12px;color:var(--text-3);font-variant-numeric:tabular-nums;line-height:1.9">
       <sc-if value="{{ pvOnlineOn }}"><span style="white-space:nowrap"><i aria-hidden="true" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;margin-right:5px;vertical-align:1px;box-shadow:0 0 0 3px color-mix(in oklab,#22c55e 22%,transparent)"></i>目前在線 <b style="color:var(--text-2);font-weight:800">{{ pvOnlineTxt }}</b> 人</span> · </sc-if><span style="white-space:nowrap">累積流量 <b style="color:var(--text-2);font-weight:800">{{ pvMainTxt }}</b> 次 · {{ pvMainSince }} 起</span></div>
   </sc-if>
+  <!-- 頁尾：非官方聲明（固定顯示） -->
+  <p class="site-notice" style="margin:6px auto 18px;padding:0 16px;max-width:720px;text-align:center;font-size:11px;line-height:1.7;color:var(--text-3)">本站為非官方粉絲網站；遊戲內容與素材著作權屬 SEGA、Colorful Palette、Crypton Future Media 等各權利人所有。</p>
 
   </div>
 </main>
