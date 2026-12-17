@@ -21503,5 +21503,9 @@
 "歌詞的時間順序不對，請用「改好後自動對齊」": "Lyric timing is out of order; use \"Auto-align after editing\"",
 "練歌房歌詞直接套用修正": "Karaoke lyric apply fix",
 "修正「直接套用」存不進去：後台更新卡住、時間往回跳的歌詞也能存": "Fixed \"Apply directly\" failing: the backend update was stuck, and lyrics with backward timing now save too",
-"修正「直接套用」存不進去：後台更新卡住、時間往回跳的歌詞也能存。": "Fixed \"Apply directly\" failing: the backend update was stuck, and lyrics with backward timing now save too."
+"修正「直接套用」存不進去：後台更新卡住、時間往回跳的歌詞也能存。": "Fixed \"Apply directly\" failing: the backend update was stuck, and lyrics with backward timing now save too.",
+"譜面模擬器：吃錯鍵修正": "Chart simulator: wrong-note fixes",
+"手指在兩顆音符旁邊時，先到、時間剛好的那顆優先，不再被後面的音符搶走": "When a finger sits beside two notes, the earlier, well-timed one now wins instead of a later note",
+"同時兩顆、手指壓在交界時，讓給另一指正按著的那顆": "For two simultaneous notes with a finger on the border, the note another finger is pressing is left to that finger",
+"手指在兩顆音符旁邊時，先到、時間剛好的那顆優先，不再被後面的音符搶走。同時兩顆、手指壓在交界時，讓給另一指正按著的那顆。": "When a finger sits beside two notes, the earlier, well-timed one now wins instead of a later note. For two simultaneous notes with a finger on the border, the note another finger is pressing is left to that finger."
 }

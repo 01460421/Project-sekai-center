@@ -377,7 +377,7 @@ export function createGame(E) {
     return false;
   }
   function press(p, t, strict) {
-    let best = null, bd = 0, bs = 0, bi = false, bt = 0, bg = false, bgr = false, ba = 0, bdp = 0, alt = null, ad = 0, pre = null, why = WHY.none, aim = false;
+    let best = null, bd = 0, bs = 0, bi = false, bt = 0, bg = false, bgr = false, ba = 0, bdp = 0, alt = null, ad = 0, pre = null, why = WHY.none, aim = false, tolP = false;
     const R = rate(), reach = tol() + (p.rad || 0), armed = it => { for (const q of ptrs.values()) if (q !== p && q.flk === it) return true; return false; };
     /* 手指正踩在判定窗內的 Trace 上（觸點中心在範圍內）：這一下是去碰 Trace 的。旁邊軌道、只靠寬容或觸點半徑碰到的音符，不在 Perfect 窗內就不吃、也不記著等它進窗
        （以前 Trace 後面 0.1 秒緊接隔壁一顆點擊時，碰 Trace 的手指會提早把那顆吃成 Good，真的去打它的手指反而沒東西打） */
@@ -397,7 +397,11 @@ export function createGame(E) {
         continue;
       }
       if (d <= reach) {   // 觸點大小（pointer 的 width）也算進命中範圍
-        if (!inn && (strict || claimed(it, p, t))) continue;
+        if (!inn && (strict || claimed(it, p, t))) {
+          /* 第一輪只收手指底下的；但寬容內有一顆正好在 Perfect 窗內（沒被別指佔著），記下來：底下那顆不在 Perfect 窗內時讓給第二輪比 */
+          if (strict && Math.abs(dt) / R <= winOf(kind, dt < 0)[0] && !claimed(it, p, t)) tolP = true;
+          continue;
+        }
         const dep = inn ? Math.min(p.u - it.u, it.u + it.w - p.u) : -d, dc = Math.abs(p.u - (it.u + it.w / 2)), stale = dt / R > winOf(kind, false)[it.m === 'flick' ? 0 : 1] ? 1 : 0,   /* stale：已經晚過 Great 窗（Flick 是 Perfect 窗：真的要撥的早就按下去了）的讓給窗內的下一顆 */
            tap = it.m === 'press' ? 0 : 1, W = winOf(kind, dt < 0), a = Math.abs(dt) / R, good = a <= W[0], great = a <= W[1];   // good：在 Perfect 窗內
         let take = !best;
@@ -406,8 +410,12 @@ export function createGame(E) {
           /* 手指底下的優先；只有寬容內那顆在 Perfect 窗內、底下那顆比它差了 60ms 以上（明顯是在打另一顆）時才讓寬容的 */
           const better = inn !== bi ? inn : inn && (d === 0) !== (bt === 0) ? d === 0 : null;   // 都算底下（觸點半徑內）時，真的蓋在音符上的優先（同上）
           /* 手指正好壓在兩顆的交界（各離邊界半軌內）：位置分不出要打哪顆，照時間 — 離現在近的那顆（以前交界上的手指會吃後面那顆成 Good，前面那顆反而 Miss） */
-          if (dep < .5 && dep > -.5 && bdp < .5 && bdp > -.5 && (dep > 0) !== (bdp > 0) && Math.abs(a - ba) > .001) take = a < ba;
-          else if (better != null) take = better ? !(bg && a > ba + .06) : good && ba > a + .06;
+          /* 同一時間的兩顆、手指壓在交界：另一指正按在其中一顆上（同一批按下的和弦），這一指拿另一顆（以前交界的手指先拿走，真正按在那顆上的手指只能去吃下一顆） */
+          const cb = Math.abs(it.t - best.t) < .002 && dep < .5 && bdp < .5 ? claimed(best, p, t) : false, ci = cb !== false ? claimed(it, p, t) : false;
+          if (cb !== ci) take = cb;
+          else if (dep < .5 && dep > -.5 && bdp < .5 && bdp > -.5 && (dep > 0) !== (bdp > 0) && Math.abs(a - ba) > .001) take = a < ba;
+          /* 手指底下的優先；但寬容內那顆先到、在 Perfect 窗內，底下那顆不在（或差了 60ms 以上）時拿先到的（遊戲是照時間挑命中範圍內最早的一顆） */
+          else if (better != null) take = better ? !(bg && (a > ba + .06 || (!good && it.t > best.t + .001))) : good && ba > a + .06;   // 照時間掃：best 一定不晚於 it，只有「寬容的那顆先到」才讓它
           else if (stale !== bs && (stale ? bgr : great)) take = stale < bs;
           else if (Math.abs(it.t - best.t) > .001) take = false;   // 同一級裡先到的優先（照時間順序掃，先遇到的就是較早的）
           else if (inn) take = dc < bd;
@@ -421,7 +429,7 @@ export function createGame(E) {
       }
     }
     if (best && !bi && !bgr && aim) best = null;   // 手指底下馬上有音符要來、寬容內這顆也不在 Great 窗內：不靠寬容吃旁邊那顆
-    if (strict && !best) return SKIP;
+    if (strict && (!best || (tolP && !bg))) return SKIP;   // 底下那顆不在 Perfect 窗內、寬容內有一顆在：交給第二輪一起比
     best = best || (aim ? null : alt);
     if (!best && dpend && !strict) { dpq.push({ p, it: dpend, dt: t - dpend.t }); return null; }
     if (!best) {
