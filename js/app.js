@@ -100,15 +100,15 @@ class Component extends DCLogic {
     const seq = this._langSeq = (this._langSeq || 0) + 1;
     if (v === 'zh-TW' && !this._i18n) return;
     try {
-      if (!this._i18n) this._i18n = await import('./js/i18n.js?v=0e7e31e109');
-      /* 英文、日文的全站詞典（各約一兩百 KB）只有選了那個語言才下載 */
-      const DICTS = { en: () => import(scData('i18n-en.js')), ja: () => import(scData('i18n-ja.js')) };
+      if (!this._i18n) this._i18n = await import('./js/i18n.js?v=b2ba71172f');
+      /* 英文、日文的全站詞典（各約一兩百 KB）只有選了那個語言才下載；簡中另有一份幾 KB 的逐句修正（其餘由 OpenCC 轉） */
+      const DICTS = { en: () => import(scData('i18n-en.js')), ja: () => import(scData('i18n-ja.js')), 'zh-CN': () => import(scData('i18n-zh-hans.js')) };
       let dict = null;
       if (DICTS[v]) { try { dict = (await DICTS[v]()).I18N || null; } catch (e) { dict = null; } }
       if (seq !== this._langSeq) return;
       await (this._langQ = (this._langQ || Promise.resolve()).catch(() => {}).then(() => seq === this._langSeq ? this._i18n.applyLang(v, dict) : null));
       if (seq !== this._langSeq) return;
-      if (DICTS[v] && !dict) this._toast('翻譯模組載入失敗，請稍後再試');   // 詞典沒載到：畫面只翻了一半，以前完全不提
+      if (DICTS[v] && !dict && v !== 'zh-CN') this._toast('翻譯模組載入失敗，請稍後再試');   // 詞典沒載到：畫面只翻了一半，以前完全不提
       try { const w = this._wantTitle; if (w) document.title = this._i18n.tr(w); } catch (e) {}
       this.setState({ i18nV: v + Date.now() });   // 資料層的翻譯（技能敘述、卡池名、角色介紹）要等詞典到了再重畫一次
     } catch (e) { if (seq === this._langSeq) this._toast('翻譯模組載入失敗，請稍後再試'); }

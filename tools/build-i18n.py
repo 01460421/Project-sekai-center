@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """把介面翻譯（tools/i18n/en.json、tools/i18n/ja.json：{繁中原文: 譯文}）編成網站載入用的 data/i18n-en.js、data/i18n-ja.js。
+簡中（tools/i18n/zh-hans.json，由 tools/build-zh-hans.mjs 產生）只把跟執行時 OpenCC 自動轉換不同的條目編進 data/i18n-zh-hans.js。
 
 鍵是原文（去掉前後空白）的 FNV-1a 32 位雜湊（以 UTF-16 碼元計算，跟 js/i18n.js 的 hashKey 一致），轉 36 進位：
 六千多條原文本身就有幾百 KB，雜湊之後檔案只剩譯文；只有切到英文或日文的人才會下載。
@@ -128,6 +129,41 @@ def build(lang):
     print(f'寫入 {path.name}：{len(out)} 條，{path.stat().st_size // 1024} KB')
 
 
+def build_zh_hans():
+    """簡中：執行時整站本來就用 OpenCC 轉（js/i18n.js），這裡只收逐句修過、跟自動轉換不一樣的條目（世界計畫用語）"""
+    import subprocess, tempfile, os
+    subprocess.run(['node', str(ROOT / 'tools' / 'build-zh-hans.mjs')], check=True)   # 先補上 en.json 新增的原文（手改過的條目保留）
+    f = SRC / 'zh-hans.json'
+    if not f.exists():
+        return
+    src = json.loads(f.read_text(encoding='utf-8'))
+    keys = [k for k, v in src.items() if k.strip() and v and not PH.search(k)]   # 帶 {n} 的句型在畫面上已經填了數字，整句對不上
+    with tempfile.TemporaryDirectory() as tmp:
+        o = os.path.join(tmp, 'auto.json')
+        subprocess.run(['node', str(ROOT / 'tools' / 'build-zh-hans.mjs'), '--auto', o], input=json.dumps(keys, ensure_ascii=False).encode('utf-8'), check=True)
+        auto = json.loads(pathlib.Path(o).read_text(encoding='utf-8'))
+    out, seen = {}, {}
+    for k in keys:
+        v = str(src[k])
+        if v == auto.get(k):
+            continue
+        c = k.strip()
+        key = b36(fnv(c))
+        if key in seen and seen[key] != c:
+            raise SystemExit(f'雜湊碰撞：{seen[key]!r} 與 {c!r}，請改寫其中一條')
+        seen[key] = c
+        out[key] = v.strip()
+    body = json.dumps(out, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
+    path = ROOT / 'data' / 'i18n-zh-hans.js'
+    text = ('/* 由 tools/build-i18n.py 從 tools/i18n/zh-hans.json 產生，勿手改。只收跟 OpenCC 自動轉換不同的條目；鍵是原文的 FNV-1a 雜湊（36 進位）。 */\n'
+            f'export const I18N={body};\n')
+    if path.exists() and path.read_text(encoding='utf-8') == text:
+        print(f'{path.name} 沒有變化')
+        return
+    path.write_text(text, encoding='utf-8')
+    print(f'寫入 {path.name}：{len(out)} 條，{path.stat().st_size // 1024} KB')
+
+
 def strings():
     """網站上看得到的中文字串：app.html 標籤間文字與 placeholder／title／aria-label、js 字串常值、教學大全的文字段"""
     import html as H
@@ -181,6 +217,7 @@ def main():
         return 0
     for lang in ('en', 'ja'):
         build(lang)
+    build_zh_hans()
     return 0
 
 

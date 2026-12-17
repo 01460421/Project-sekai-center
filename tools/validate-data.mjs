@@ -151,7 +151,7 @@ if (want('changelog')) {
   ok(C.every(c => !c.d || /^\d{4}\/\d\d\/\d\d$/.test(c.d)), 'changelog：上線日 d 是 YYYY/MM/DD');
 }
 if (want('i18n')) {
-  for (const f of ['data/i18n-en.js', 'data/i18n-ja.js']) {
+  for (const f of ['data/i18n-en.js', 'data/i18n-ja.js']) {   // data/i18n-zh-hans.js 只收逐句修正，條數少，不在此列
     const s = readFileSync(path.join(ROOT, f), 'utf8');
     const i = s.indexOf('{');
     let D = null; try { D = JSON.parse(s.slice(i).replace(/;\s*$/, '')); } catch (e) {}
