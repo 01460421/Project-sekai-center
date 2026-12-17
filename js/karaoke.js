@@ -1095,9 +1095,13 @@ export function mountKaraoke(root, ctx) {
   /* 行數有增減時不叫 AI 也能存：照位置在原本的時間軸上線性內插（行數一樣就完全沿用原本的時間） */
   const retime = (base, texts) => {
     const n = texts.length, m = base.length;
-    if (n === m) return base.map((l, i) => Object.assign({ t: l.t, text: texts[i] }, l.e ? { e: l.e } : {}));
-    return texts.map((text, i) => { const p = n > 1 ? i * (m - 1) / (n - 1) : 0, a = Math.floor(p), b = Math.min(m - 1, a + 1), f = p - a;
-      return { t: Math.round((+base[a].t + (+base[b].t - +base[a].t) * f) * 100) / 100, text }; });
+    const out = n === m ? base.map((l, i) => Object.assign({ t: +l.t, text: texts[i] }, l.e ? { e: +l.e } : {}))
+      : texts.map((text, i) => { const p = n > 1 ? i * (m - 1) / (n - 1) : 0, a = Math.floor(p), b = Math.min(m - 1, a + 1), f = p - a;
+        return { t: Math.round((+base[a].t + (+base[b].t - +base[a].t) * f) * 100) / 100, text }; });
+    /* Worker 要求時間照順序往後走、在 0～1200 秒內：原本的歌詞偶爾有往回跳的時間，這裡先拉平，不然整份會被拒絕（bad_times） */
+    let last = 0;
+    out.forEach(l => { l.t = Math.min(1200, Math.max(last, Math.round(l.t * 100) / 100 || 0)); last = l.t; if (l.e != null && !(l.e > l.t && l.e <= 1200)) delete l.e; });
+    return out;
   };
   const renderFix = () => {
     const P0 = $('.kr-fix');
@@ -1124,7 +1128,7 @@ export function mountKaraoke(root, ctx) {
       P0.querySelector('[data-fx="keep"]').disabled = !timed || n < 2 || fixBusy; };
     $('.kr-fixt').addEventListener('input', cnt); cnt();
   };
-  const fixErr = e => (e && e.code) === 'login' ? tr('登入後才能存到帳號並送審') : (e && e.code) === 'too_many' ? tr('今天的自動對齊次數用完了（「直接套用」不限次數）') : (e && e.code) === 'ai' ? tr('AI 對時間沒成功，可以改用「直接套用」或等一下再試') : (e && (e.code === 'cap_day' || e.code === 'cap_ip')) ? tr('今天的自動對齊額度用完了') : tr('存檔失敗，等一下再試');
+  const fixErr = e => (e && e.code) === 'login' ? tr('登入後才能存到帳號並送審') : (e && e.code) === 'too_many' ? tr('今天的自動對齊次數用完了（「直接套用」不限次數）') : (e && e.code) === 'ai' ? tr('AI 對時間沒成功，可以改用「直接套用」或等一下再試') : (e && (e.code === 'cap_day' || e.code === 'cap_ip')) ? tr('今天的自動對齊額度用完了') : (e && e.code) === 'bad_times' ? tr('歌詞的時間順序不對，請用「改好後自動對齊」') : tr('存檔失敗，等一下再試') + (e && (e.code || e.status) ? '（' + (e.code || e.status) + '）' : '');
   const fixSave = async align => {
     if (fixBusy || !fixKey()) return;
     const key = fixKey(), base = lyr.lines, texts = $('.kr-fixt').value.split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
