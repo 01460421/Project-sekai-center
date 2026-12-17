@@ -24,7 +24,7 @@ export function pgEvxMembers() {
       return o;
     },
     evxStat(ev, now) {
-      if (now < ev.s) return ['即將開始 · ' + Math.ceil((ev.s - now) / DAY) + ' 天後', '#8b93ac'];
+      if (now < ev.s) return ['即將開始 · ' + Math.ceil((ev.s - now) / DAY) + ' 天後', '#5f6782'];
       if (now < ev.a) return ['舉辦中 · 還剩 ' + Math.max(1, Math.ceil((ev.a - now) / DAY)) + ' 天', 'var(--ok)'];
       return null;
     },
@@ -42,7 +42,7 @@ export function pgEvxMembers() {
         onEgTab: e => this.setState({ eiTab: e.currentTarget.dataset.v }),
         onEgF: e => this.setState({ [e.currentTarget.dataset.k]: e.currentTarget.value, egP: 0 }),
         onEgType: e => this.setState({ egType: e.currentTarget.dataset.v, egP: 0 }),
-        onEgPage: e => this.setState(s2 => ({ egP: Math.max(0, (s2.egP || 0) + +e.currentTarget.dataset.d) })),
+        onEgPage: e => { const d = +e.currentTarget.dataset.d; this.setState(s2 => ({ egP: Math.max(0, (s2.egP || 0) + d) })); try { const g = document.querySelector('.eg-grid'); if (g && g.getBoundingClientRect().top < 0) g.scrollIntoView(); } catch (er) {} },
         onEgReset: () => this.setState({ egChar: '', egYear: '', egUnit: '', egType: '', egP: 0 }),
         onEgOpen: e => { this.setState({ eiId: +e.currentTarget.dataset.id || 0, eiTab: 'one', eiQ: '' }); try { window.scrollTo(0, 0); } catch (er) {} }
       };
