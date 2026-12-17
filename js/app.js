@@ -2294,9 +2294,9 @@ class Component extends DCLogic {
   homeNewVals(s) {
     if (s.page !== 'home') return {};
     const now = Date.now(), d0 = new Date(now), y = d0.getFullYear(), today = new Date(y, d0.getMonth(), d0.getDate()).getTime(), jp = this.SRV === 'jp';
-    const days = (s.charProfiles || []).map(b => { let t = new Date(y, b.m - 1, b.d).getTime(); if (t < today) t = new Date(y + 1, b.m - 1, b.d).getTime(); return { b, n: Math.round((t - today) / 864e5) }; });
-    const hbDays = days.sort((a, b) => a.n - b.n).slice(0, 6).map(({ b, n }) => ({ name: this.chS(b.ch) || '#' + b.ch, img: this.charaSd(b.ch), color: this.CHARA_COLOR[b.ch] || 'var(--border)',
-      date: b.m + '/' + b.d, left: n ? this.fmt('還剩 {0} 天', n) : '今天生日', fg: n ? 'var(--text-2)' : 'var(--accent-deep)', patchJson: JSON.stringify({ dbPick: { kind: 'char', id: b.ch } }) }));
+    const days = (s.charProfiles || []).map(b => { let t = new Date(y, b.m - 1, b.d).getTime(); if (t < today) t = new Date(y + 1, b.m - 1, b.d).getTime(); return { b, n: Math.round((t - today) / 864e5), t }; });
+    const hbDays = days.sort((a, b) => a.n - b.n).slice(0, 6).map(({ b, n, t }) => ({ name: this.chS(b.ch) || '#' + b.ch, img: this.charaSd(b.ch), color: this.CHARA_COLOR[b.ch] || 'var(--border)',
+      date: this.md(new Date(t)), left: n ? this.fmt('還剩 {0} 天', n) : '今天生日', fg: n ? 'var(--text-2)' : 'var(--accent-deep)', patchJson: JSON.stringify({ dbPick: { kind: 'char', id: b.ch } }) }));
     // 最新歌曲：照這個伺服器的上線時間（日服模式看日服、台服不列日服限定曲），還沒上線的不算
     const pub = x => jp ? (x.jp ? x.published : x.jpp || 0) : (x.jp ? 0 : x.published);
     const DF = [['easy', '#43c93f', 'EASY'], ['normal', '#4599e8', 'NORMAL'], ['hard', '#f0a020', 'HARD'], ['expert', '#f45c9a', 'EXPERT'], ['master', '#a24df0', 'MASTER'], ['append', '#ee4499', 'APPEND']];
@@ -7043,7 +7043,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=4f9910e7e5').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=32d73e4bcd').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=c229ce317e').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=32d73e4bcd').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -8782,7 +8782,8 @@ class Component extends DCLogic {
     else if (p === 'cards' && pk && pk.kind === 'card') { const c = this._cardRow(pk.id); if (c) { n = this.zh(c[7]); ty = '卡片'; d = '{0}：卡片詳情，稀有度、屬性、技能與數值'; } }
     else if (p === 'evinfo' && +s.eiId) { const e = this.eiRows().find(y => y.id === +s.eiId); if (e) { n = e.name; ty = '活動'; d = '{0}：活動資料，時程、加成、活動卡與排名獎勵'; } }
     else if (p === 'gacha' && s.gachaGid) { const g = (s.gachas || []).find(y => String(y.id) === String(s.gachaGid)); if (g) { n = this.gn(g.n); ty = '卡池'; d = '{0}：卡池詳情，期間與 PU 卡'; } }
-    return n ? { t: n + '｜' + ty + '｜SEKAI 資源中心', d: this.fmt(d, n) } : null;
+    const T = x => this._i18n ? this._i18n.tr(x) : x;   // 名稱是遊戲原文不翻，類型與說明照介面語言
+    return n ? { t: n + '｜' + T(ty) + '｜' + T('SEKAI 資源中心'), d: this.fmt(T(d), n) } : null;
   }
   /* Worker 登入流程失敗時會把 ?auth_error=<代碼> 帶回來（彈回頁只閃一下，說明要在這裡顯示），顯示後從網址拿掉 */
   _authErrFromUrl() {

@@ -1099,6 +1099,8 @@ img.rar-bd{display:inline-block!important;width:1.35em!important;height:1.35em!i
 .pn-card small{font-size:11px;font-weight:700;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pn-card b{font-size:13px;font-weight:800;color:var(--ink);line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pn-next{grid-column:2;flex-direction:row-reverse;text-align:right}
+/* 窄螢幕：活動橫幅改疊在名稱上面，期數與名稱才不會被擠成幾個字 */
+@media (max-width:560px){.pn-wide .pn-card{flex-direction:column;align-items:stretch}.pn-wide .pn-card img{width:100%;height:auto;aspect-ratio:2/1}}
 /* 全站搜尋結果左邊的 32px 縮圖（歌曲封面、卡片縮圖、角色頭像） */
 :root .cmdk-row.cmdk-thr{grid-template-columns:32px auto minmax(0,1fr) auto}
 .cmdk-thr>.cmdk-th{grid-column:1;grid-row:1/span 2;width:32px;height:32px;border-radius:var(--r-sm);object-fit:cover;background:var(--card-2)}
