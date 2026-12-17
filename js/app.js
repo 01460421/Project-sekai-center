@@ -538,7 +538,7 @@ class Component extends DCLogic {
     quiz: ['./js/pg-quiz.min.js?v=314ffb0c1a', 'pgQuizMembers', ['quiz'], ['guesswho', 'guessjacket', 'guessmusic']],
     teampower: ['./js/pg-teampower.min.js?v=dc3171845f', 'pgTeampowerMembers', ['teampower'], ['teampower']],
     wallpaper: ['./js/pg-wallpaper.min.js?v=580b13bea1', 'pgWallpaperMembers', ['wallpaper'], ['wallpaper']],
-    songs: ['./js/pg-songs.min.js?v=b169247ce0', 'pgSongsMembers', ['song-more'], ['songs']],   // 歌曲清單的常用篩選、練習清單、英文介面的英文曲名；歌曲詳情的同作曲家／同團（模板 song-more 等它，歌曲清單不擋）
+    songs: ['./js/pg-songs.min.js?v=67acc16c87', 'pgSongsMembers', ['song-more'], ['songs']],   // 歌曲清單的常用篩選、練習清單、英文介面的英文曲名；歌曲詳情的同作曲家／同團（模板 song-more 等它，歌曲清單不擋）
     twpend: ['./js/pg-twpend.min.js?v=c29e81f824', 'pgTwpendMembers', ['twpend'], ['twpend']],
     story: ['./js/pg-story.min.js?v=3354efb33e', 'pgStoryMembers', [], ['story']],   // 劇情閱讀器的時間線、生日一覽、區域對話預覽、分享網址（模板跟圖鑑共用 db-page，不擋模板）
     story2: ['./js/pg-story2.min.js?v=675e0312a7', 'pgStory2Members', [], ['story']],   // 劇情閱讀器：全站台詞搜尋、閱讀設定、書籤與閱讀進度、劇中時序、歌名連結
@@ -641,6 +641,7 @@ class Component extends DCLogic {
     gq: '', gu: 'all', gt: '', gp: 0, gLive: 'all',   // gp 0＝自動：停在第一個還沒結束的卡池那一頁（資料照時間升冪，第 1 頁全是已結束的）
     krSong: 0, csSong: 0, csDiff: '', songs: [], songLoad: false, songErr: '', sq: '', su: 'all', sv: 'all', sp: 1, ssort: 'id', songView: 'list', vocalPref: 'virtual',
     sdf: 'all', slv0: '', slv1: '', sc0: '', sc1: '', songFilt: false,   // 歌曲清單：難度別＋等級範圍＋定數範圍（寫進網址）
+    smv: '', sor: '', sul: '', syr: '', sch: '',   // 歌曲清單：MV 種類、原創／翻唱、解鎖方式、上線年份、演唱角色（逗號相連；js/pg-songs.js 的 sgAttrFilter）
     songZh: (() => { try { return localStorage.getItem('sekai-b30-zh') === '1'; } catch (e) { return false; } })(),   // 曲名語言：跟 B30 同一個偏好（預設日文原名）
     olv: (() => { try { return localStorage.getItem('sekai-olv') === '1'; } catch (e) { return false; } })(), olvV: 0,   // 官方等級（含 +，日服新制；js/offlv.js），預設關
     theme: 'auto',   // auto=跟隨系統 / light / dark
@@ -8697,7 +8698,7 @@ class Component extends DCLogic {
   /* ---------- 網址同步 ----------
      分頁、子分頁與篩選寫進網址：連結可以分享（例：?page=calc&ctab=moyu、?page=cards&cdUnit=ln&cdRar=4），
      重新整理不會掉狀態，返回鍵能回上一頁。只寫「不是預設值」的鍵，網址才不會一長串。 */
-  URL_KEYS = { calc: ['ctab'], analysis: ['anaTab'], rank: ['rankTab'], collect: ['colTab', 'cq', 'colChar'], songs: ['sq', 'su', 'sv', 'ssort', 'songView', 'sdf', 'slv0', 'slv1', 'sc0', 'sc1', 'songId'], gacha: ['gq', 'gt'], recap: ['recapEv', 'recapTier'], accuracy: ['accTau'],
+  URL_KEYS = { calc: ['ctab'], analysis: ['anaTab'], rank: ['rankTab'], collect: ['colTab', 'cq', 'colChar'], songs: ['sq', 'su', 'sv', 'ssort', 'songView', 'sdf', 'slv0', 'slv1', 'sc0', 'sc1', 'smv', 'sor', 'sul', 'syr', 'sch', 'songId'], gacha: ['gq', 'gt'], recap: ['recapEv', 'recapTier'], accuracy: ['accTau'],
     cards: ['dbq', 'cdUnit', 'cdChar', 'cdAttr', 'cdRar', 'cdSup', 'cdSort', 'cdFut', 'cdSk', 'cdYr', 'cdJp'], chars: ['dbq'], fixtures: ['dbq', 'fixGenre', 'fixSub', 'fixChar', 'fixAttr', 'fixSort'], costumes: ['dbq', 'cosPart', 'cosSrc', 'cosRar', 'cosSex', 'cosChar', 'cosSort', 'cosFut', 'cosImgOk'], exchanges: ['dbq', 'exCat', 'exStat'], mstalk: ['dbq', 'mstView', 'mstUnit', 'mstChar', 'mstStat', 'mstKind', 'mstOwnF'], materials: ['dbq', 'matType'], comics: ['dbq'],
     ost: ['dbq', 'ostCat', 'ostUnit'], karaoke: ['krSong'], chartsim: ['csSong', 'csDiff'], lives: ['dbq', 'liveType', 'liveStat'], news: ['dbq', 'newsTag', 'newsStat'], story: ['stTab', 'stEvent', 'stChar', 'stArea', 'dbq', 'stEp', 'stL', 'stTk', 'stLU', 'stLO', 'stEU', 'stEO', 'stLM'], stickers: ['stkChar', 'stkq'],
     guesswho: ['qzDiff', 'qzTime'], guessjacket: ['qzJMode', 'qzDiff', 'qzAns', 'qzOpts', 'qzTime'], guessmusic: ['qzDiff', 'qzAns', 'qzOpts', 'qzTime'], car: ['g', 'car', 'carView', 'carTab', 'carStView', 'carDate', 'carAs'], botadm: ['bb', 'bg', 'bt'],
@@ -9199,10 +9200,11 @@ class Component extends DCLogic {
   filteredSongs() {
     const s = this.state, q = s.sq.trim().toLowerCase();
     // 715 首每個按鍵全掃一次會卡，同一組條件直接回上次結果
-    const key = [q, s.su, s.sv, s.ssort, s.sdf, s.slv0, s.slv1, s.sc0, s.sc1, !!s.spr, s.sgPv, !!s.consts, this.olvOn(), s.olvV, (s.songs || []).length, s.songBpm ? Object.keys(s.songBpm).length : 0].join('|');
+    const key = [q, s.su, s.sv, s.ssort, s.sdf, s.slv0, s.slv1, s.sc0, s.sc1, s.smv, s.sor, s.sul, s.syr, s.sch, !!s.spr, s.sgPv, !!s.consts, this.olvOn(), s.olvV, (s.songs || []).length, s.songBpm ? Object.keys(s.songBpm).length : 0].join('|');
     if (this._fsKey === key && this._fsSongs === s.songs) return this._fsVal;
     let val = this._filteredSongs(s, q);
     if (s.spr && this.sgPracIds) { const P = this.sgPracIds(); val = val.filter(x => P.has(x.id)); }   // 只看練習清單（js/pg-songs.js）
+    if (this.sgAttrFilter) val = this.sgAttrFilter(val, s);   // MV／原創／解鎖／年份／演唱角色（js/pg-songs.js）
     this._fsKey = key; this._fsSongs = s.songs; this._fsVal = val;
     return val;
   }
@@ -11145,7 +11147,7 @@ class Component extends DCLogic {
       ...(this.sgVals && (s.page === 'songs' || s.songId) ? this.sgVals(s) : {}),   // 常用篩選、練習清單、歌曲詳情的同作曲家／同團（js/pg-songs.js）
       // 歌曲清單的難度／等級／定數篩選與曲名語言（跟 B30 共用偏好）；表頭 MA／AP 點了就依該欄排序
       sdfChips: [['all', '全部難度'], ['expert', 'EX'], ['master', 'MA'], ['append', 'APD']].map(([v, n]) => ({ v, n, on: String(s.sdf === v) })),
-      slv0: s.slv0, slv1: s.slv1, sc0: s.sc0, sc1: s.sc1, songFiltOn: !!(s.sdf !== 'all' || s.slv0 || s.slv1 || s.sc0 || s.sc1),
+      slv0: s.slv0, slv1: s.slv1, sc0: s.sc0, sc1: s.sc1, songFiltOn: !!(s.sdf !== 'all' || s.slv0 || s.slv1 || s.sc0 || s.sc1 || s.smv || s.sor || s.sul || s.syr || s.sch),
       songZhChips: [['0', '日文原名'], ['1', '中文譯名']].map(([v, n]) => ({ v, n, on: String(s.songZh === (v === '1')) })),
       // 官方等級（含 +，日服新制）開關與說明：跟站上的「定數」（難易度表的小數）分開講清楚
       olvOn: String(!!s.olv), olvNote: s.olv ? '官方等級：日服 v7.2.0 起 MASTER／APPEND 等級可帶「+」（29 < 29+ < 30），並調整部分譜面的等級；台服尚未套用。等級範圍與搜尋都能打「29+」。「定數」是社群 AP 難易度表的小數（例 29.4），跟官方等級不同。' : '',
@@ -11746,7 +11748,7 @@ class Component extends DCLogic {
       onSongZh: e => { const on = e.currentTarget.dataset.v === '1'; try { localStorage.setItem('sekai-b30-zh', on ? '1' : '0'); } catch (er) {} this.loadConsts(); this.setState({ songZh: on }); },
       onSongSortCol: e => { const c = e.currentTarget.dataset.v; this.setState({ ssort: this.state.ssort === c ? c + 'Asc' : c, sp: 1 }); },
       onOlv: () => { const on = !this.state.olv; try { localStorage.setItem('sekai-olv', on ? '1' : '0'); } catch (er) {} if (on) this.olvMod(); this.setState({ olv: on }); },
-      onSongFiltClear: () => this.setState({ sdf: 'all', slv0: '', slv1: '', sc0: '', sc1: '', sp: 1 }),
+      onSongFiltClear: () => this.setState({ sdf: 'all', slv0: '', slv1: '', sc0: '', sc1: '', smv: '', sor: '', sul: '', syr: '', sch: '', sp: 1 }),
       // 歌曲詳情 → 譜面預覽（/tool/make/chart?song=ID&diff=xxx）
       onSongChart: e => { const d = e.currentTarget.dataset; this.openChart(+d.id, d.d || 'master'); },
       onSongClose: () => this.setState({ songId: null }),

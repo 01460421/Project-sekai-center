@@ -21,7 +21,7 @@ const F = {
   exchanges: { k: ['exCat', 'exStat'] },
   mstalk: { k: ['mstUnit', 'mstChar', 'mstStat', 'mstKind', 'mstOwnF'] },
   ost: { k: ['ostCat', 'ostUnit'] },
-  songs: { k: ['su', 'sv', 'sdf', 'slv0', 'slv1', 'sc0', 'sc1'], x: { sp: 1 } },
+  songs: { k: ['su', 'sv', 'sdf', 'slv0', 'slv1', 'sc0', 'sc1', 'smv', 'sor', 'sul', 'syr', 'sch'], x: { sp: 1 } },
   gacha: { k: ['gt', 'gu', 'gLive'], d: { gt: '', gu: 'all', gLive: 'all' }, x: { gp: 0 } }
 };
 const defOf = (c, k) => c.d && k in c.d ? c.d[k] : (APP._urlDefaults || {})[k];
