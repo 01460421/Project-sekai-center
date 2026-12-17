@@ -526,7 +526,7 @@ class Component extends DCLogic {
      所以那一頁只有「載入中…」。開始換頁（go）就先載；滑鼠移到、手指碰到側欄／分頁籤／卡片的入口（data-p）時也先載。
      PM：模組 → [網址（stamp-assets 會換戳記）, 匯出的函式名, [模板（templates/<名>.html）…], [用到它的頁…]]。 */
   PM = {
-    db: ['./js/pg-db.min.js?v=1c375a0728', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
+    db: ['./js/pg-db.min.js?v=5e31504066', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
     bot: ['./js/pg-bot.min.js?v=ab76de0b8b', 'pgBotMembers', ['bot'], ['bot']],
     wlsup: ['./js/pg-wlsup.min.js?v=d8e2cdda61', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
     analysis: ['./js/pg-analysis.min.js?v=5328f58533', 'pgAnalysisMembers', ['analysis'], ['analysis']],
@@ -544,6 +544,7 @@ class Component extends DCLogic {
     story2: ['./js/pg-story2.min.js?v=675e0312a7', 'pgStory2Members', [], ['story']],   // 劇情閱讀器：全站台詞搜尋、閱讀設定、書籤與閱讀進度、劇中時序、歌名連結
     chartsim: ['./js/pg-chartsim.min.js?v=9180eeafde', 'pgChartsimMembers', ['chartsim'], ['chartsim']],
     profile: ['./js/pg-profile.min.js?v=51236642e2', 'pgProfileMembers', ['profile'], ['profile']],   // 帳號分析（以前是 iframe 內嵌的 profile.html）：查詢、各分頁、比較、個人檔案卡（js/pcard.js 切到那一頁才載）   // 全模擬譜面預覽：掛載與站上資料的交接；引擎 js/chartsim.js 進頁後再載
+    evx: ['./js/pg-evx.min.js?v=c68211e558', 'pgEvxMembers', [], ['evinfo', 'chars']],   // 活動資料頁的「全部活動」格子、角色詳情的登場活動時間軸（不擋模板）
     ratecalc: ['./js/pg-ratecalc.min.js?v=80daf4822a', 'pgRatecalcMembers', [], ['b30']],   // B30 頁的「單曲評分計算」分頁（定數＋準確率修正值；不擋 B30 模板）
   };
   get PM_TPL() { if (!this._pmT) { const T = this._pmT = {}; for (const k in this.PM) for (const t of this.PM[k][2]) (T[t] = T[t] || []).push(k); } return this._pmT; }
@@ -751,7 +752,7 @@ class Component extends DCLogic {
     stk: { base: null, text: '', size: 16, color: '#ff66bb', stroke: '#ffffff', sw: 8, x: 50, y: 22, rot: -4, sp: 0, font: 'Huninn', bg: 'transparent' },
     stkTab: 'stamp', stkq: '', stkChar: 0, stkN: 48,
     /* 卡片圖鑑的篩選；kbHelp = 快捷鍵說明視窗 */
-    cardX: null, cdUnit: '', cdChar: 0, cdAttr: -1, cdRar: 0, cdSup: -1, cdSort: 'new', cdFut: 0, cdTrained: false, dbXf: false, kbHelp: false,
+    cardX: null, cdUnit: '', cdChar: 0, cdAttr: -1, cdRar: 0, cdSup: -1, cdSort: 'new', cdFut: 0, cdSk: '', cdYr: 0, cdJp: 0, cdTrained: false, dbXf: false, kbHelp: false,
     /* 劇情閱讀器：目錄索引 stories、分頁 stTab、目前打開的劇本 rd、正在播的語音行 rdVoice */
     stories: null, stTab: 'event', stEvent: 0, stChar: 0, stArea: 0, rd: null, rdVoice: -1, stEp: '', stL: -1, stTk: '', stLU: '', stLO: '', stEU: '', stEO: '', stLM: '',   // stEp／stL：正在讀的那一話／那一句（網址可分享）；stTk 區域對話的角色組合；stLU／stLO 時間線的團體與排序
     live: null, borders: null, liveErr: '', liveLoad: true, refreshing: false, autoSync: false, rankTab: 'live',
@@ -7023,7 +7024,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=303cf51376').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=32d73e4bcd').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=a40cea53f1').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=32d73e4bcd').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -8676,7 +8677,7 @@ class Component extends DCLogic {
      分頁、子分頁與篩選寫進網址：連結可以分享（例：?page=calc&ctab=moyu、?page=cards&cdUnit=ln&cdRar=4），
      重新整理不會掉狀態，返回鍵能回上一頁。只寫「不是預設值」的鍵，網址才不會一長串。 */
   URL_KEYS = { calc: ['ctab'], analysis: ['anaTab'], rank: ['rankTab'], collect: ['colTab', 'cq', 'colChar'], songs: ['sq', 'su', 'sv', 'ssort', 'songView', 'sdf', 'slv0', 'slv1', 'sc0', 'sc1', 'songId'], gacha: ['gq', 'gt'], recap: ['recapEv', 'recapTier'], accuracy: ['accTau'],
-    cards: ['dbq', 'cdUnit', 'cdChar', 'cdAttr', 'cdRar', 'cdSup', 'cdSort', 'cdFut'], chars: ['dbq'], fixtures: ['dbq', 'fixGenre', 'fixSub', 'fixChar', 'fixAttr', 'fixSort'], costumes: ['dbq', 'cosPart', 'cosSrc', 'cosRar', 'cosSex', 'cosChar', 'cosSort', 'cosFut', 'cosImgOk'], exchanges: ['dbq', 'exCat', 'exStat'], mstalk: ['dbq', 'mstView', 'mstUnit', 'mstChar', 'mstStat', 'mstKind', 'mstOwnF'], materials: ['dbq', 'matType'], comics: ['dbq'],
+    cards: ['dbq', 'cdUnit', 'cdChar', 'cdAttr', 'cdRar', 'cdSup', 'cdSort', 'cdFut', 'cdSk', 'cdYr', 'cdJp'], chars: ['dbq'], fixtures: ['dbq', 'fixGenre', 'fixSub', 'fixChar', 'fixAttr', 'fixSort'], costumes: ['dbq', 'cosPart', 'cosSrc', 'cosRar', 'cosSex', 'cosChar', 'cosSort', 'cosFut', 'cosImgOk'], exchanges: ['dbq', 'exCat', 'exStat'], mstalk: ['dbq', 'mstView', 'mstUnit', 'mstChar', 'mstStat', 'mstKind', 'mstOwnF'], materials: ['dbq', 'matType'], comics: ['dbq'],
     ost: ['dbq', 'ostCat', 'ostUnit'], karaoke: ['krSong'], chartsim: ['csSong', 'csDiff'], lives: ['dbq', 'liveType', 'liveStat'], news: ['dbq', 'newsTag', 'newsStat'], story: ['stTab', 'stEvent', 'stChar', 'stArea', 'dbq', 'stEp', 'stL', 'stTk', 'stLU', 'stLO', 'stEU', 'stEO', 'stLM'], stickers: ['stkChar', 'stkq'],
     guesswho: ['qzDiff', 'qzTime'], guessjacket: ['qzJMode', 'qzDiff', 'qzAns', 'qzOpts', 'qzTime'], guessmusic: ['qzDiff', 'qzAns', 'qzOpts', 'qzTime'], car: ['g', 'car', 'carView', 'carTab', 'carStView', 'carDate', 'carAs'], botadm: ['bb', 'bg', 'bt'],
     lookup: ['luId'], profile: ['pfId', 'pfVs', 'pfTab', 'pfPcs'], deckpro: ['rs'], teampower: ['tpq'], cardlib: ['clQ', 'clRar', 'clAttr', 'clSk', 'clChar', 'clSort', 'clFut', 'clPick'], gachasim: ['gsGid'], wallpaper: ['bzs', 'bzd'], tut: ['tcat'] };
@@ -10181,7 +10182,7 @@ class Component extends DCLogic {
       isQuiz: s.page === 'guesswho' || s.page === 'guessjacket' || s.page === 'guessmusic', isStickers: s.page === 'stickers',
       ...(this.pgQuizVals ? this.pgQuizVals(s) : {}),   // 小遊戲：猜角色／猜封面／聽歌猜曲（page=guesswho／guessjacket／guessmusic）：js/pg-quiz.js（進頁才載）
       ...this.stkVals(s),
-      isEvinfo: s.page === 'evinfo', ...this.eiVals(s), ...(s.page === 'bonuscards' ? (this.bcVals ? this.bcVals(s) : { bcLoading: true }) : {}),
+      isEvinfo: s.page === 'evinfo', ...this.eiVals(s), ...(this.pgEvxVals ? this.pgEvxVals(s) : {}), ...(s.page === 'bonuscards' ? (this.bcVals ? this.bcVals(s) : { bcLoading: true }) : {}),
       isSched: s.page === 'sched', ...this.sdVals(s),
       /* 製作工具（追加圖、譜面預覽）：程式在 js/maker.js，載好前模板只顯示載入中 */
       isSongcard: s.page === 'songcard', isChart: s.page === 'chart', mkReady: !!s.mkReady, mkWait: (s.page === 'songcard' || s.page === 'chart') && !s.mkReady && !s.mkErr, mkErrHas: !!s.mkErr, mkErr: s.mkErr || '', onMkRetry: () => this.mkLoad(),

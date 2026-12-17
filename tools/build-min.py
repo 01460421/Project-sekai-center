@@ -32,6 +32,7 @@ TARGETS = [
     (ROOT / 'js' / 'csfun.js', ROOT / 'js' / 'csfun.min.js', True),   # 譜面模擬器的趣味模式（練習分頁打開才載）
     (ROOT / 'js' / 'chartsim.js', ROOT / 'js' / 'chartsim.min.js', True),   # 全模擬譜面預覽的引擎（js/pg-chartsim.js 進頁才載）
     (ROOT / 'js' / 'mine.js', ROOT / 'js' / 'mine.min.js', True),   # 收藏延伸（js/gx.js 開站後載）
+    (ROOT / 'js' / 'cdgrow.js', ROOT / 'js' / 'cdgrow.min.js', True),   # 卡片詳情的培育試算、同一期與同角色的卡（js/gx.js 開站後載）
     (ROOT / 'js' / 'social.js', ROOT / 'js' / 'social.min.js', True),   # 設定跨裝置同步、公開個人頁、年度回顧（登入核准或進「我的帳號」才載）
     (ROOT / 'js' / 'race.js', ROOT / 'js' / 'race.min.js', True),   # 衝榜與活動工具：時速監控、目標線、控分精準 P、持卡組隊、車隊試算與班表匯出（js/gx.js 進相關頁才載）
     (ROOT / 'js' / 'racex.js', ROOT / 'js' / 'racex.min.js', True),   # 衝榜補強：名次變化、每小時場數熱力圖、活動 P 疊圖（js/race.js 掛上後才載）
