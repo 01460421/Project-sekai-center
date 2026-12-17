@@ -21524,5 +21524,8 @@
 "次 · {0} 起": " · since {0}",
 "Cloudflare Zone ID（選填：網域總覽頁右下角；有填就不必 Zone Read 權限）": "Cloudflare Zone ID (optional: bottom right of the domain overview; if set, Zone Read is not needed)",
 "Cloudflare 流量權杖（頁尾「累積流量」用：Cloudflare → My Profile → API Tokens 建立，權限 Zone → Analytics → Read 與 Zone → Zone → Read，範圍選 project-sekai-center.com）": "Cloudflare traffic token (for the footer total: create in Cloudflare → My Profile → API Tokens with Zone → Analytics → Read and Zone → Zone → Read, scoped to project-sekai-center.com)",
-"Vercel API 權杖（頁尾「累積流量」的另一個來源：Vercel → Account Settings → Tokens 建立，範圍選這個 team；跟 Cloudflare 比，哪個數字大就顯示哪個）": "Vercel API token (second source for the footer total: create in Vercel → Account Settings → Tokens for this team; the larger of it and Cloudflare is shown)"
+"Vercel API 權杖（頁尾「累積流量」的另一個來源：Vercel → Account Settings → Tokens 建立，範圍選這個 team；跟 Cloudflare 比，哪個數字大就顯示哪個）": "Vercel API token (second source for the footer total: create in Vercel → Account Settings → Tokens for this team; the larger of it and Cloudflare is shown)",
+"累積流量補上開站以來的數字": "Total traffic now counts from launch",
+"頁尾累積流量補上 2025 年 12 月以來的實際流量，不必另外設定": "The footer total now includes real traffic since December 2025, no setup needed",
+"頁尾累積流量補上 2025 年 12 月以來的實際流量，不必另外設定。": "The footer total now includes real traffic since December 2025, no setup needed."
 }
