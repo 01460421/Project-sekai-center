@@ -434,6 +434,7 @@ export function boot(app) {
   later(() => import(new URL('/js/gsearch.js?v=da804fbd3e', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 全站搜尋（頁首搜尋／⌘K）：分組、譯名、羅馬拼音、繁簡互通、最近搜尋
   import(new URL('/js/colframe.js?v=9ca26dbe44', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 收集室邊框分頁：依活動分組＋預覽圖
   import(new URL('/js/mine.min.js?v=d4134dfcfe', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 收藏延伸：卡池 PU 持有對照與結束提醒、卡片比較與綜合力、服裝來源、收集率圓環圖與 JSON 匯出入、角色串連、抽卡紀錄
+  import(new URL('/js/cdgrow.min.js?v=256b94515a', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 卡片詳情的培育試算、同一期與同角色的卡
   /* 日服現況（日服模式的首頁）的「新曲」封面：點了開那首歌的詳情。模板上是 onSongDetail（設 songId），
      但那一頁沒載曲庫、詳情視窗會是空的 —— 這裡先接手：載好曲庫再開；曲庫裡真的沒有這首就到歌曲清單用曲名搜 */
   document.addEventListener('click', e => {
@@ -468,7 +469,7 @@ export function boot(app) {
   import(new URL('/js/tips.js?v=5ff18da1c5', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 新功能小提示（播放器曲庫、劇情閱讀器、練歌房、快速開關旁的小氣泡）＋首頁「這週新功能」卡片
   import(new URL('/js/rate.js?v=611802748f', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 全站滿意度評分：常來的人才自動問一次（js/overlay.js 排隊、低優先）、快速開關「給網站評分」、後台「滿意度」分頁
   import(new URL('/js/a11y.js?v=cb49eb4cba', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 無障礙：換頁後焦點移到頁名 h1＋aria-live 念頁名、側欄方向鍵移動（一個 Tab 停點）、區塊標題標成第 2 層標題
-  import(new URL('/js/mobdb.js?v=dfa56a70ec', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 手機精簡（圖鑑與內容）：篩選底部面板與條件計數、長說明收合、詳情彈窗分頁籤（樣式在 css/polish.css）
+  import(new URL('/js/mobdb.js?v=c3fba7a119', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 手機精簡（圖鑑與內容）：篩選底部面板與條件計數、長說明收合、詳情彈窗分頁籤（樣式在 css/polish.css）
   later(() => import(new URL('/js/listnav.js?v=863e09c6dc', location.origin).href).then(m => m.mount(app)).catch(() => {}));   // 長列表（歌曲、卡片、榜線資料庫）的索引跳轉與「回到列表頂端」
   import(new URL('/js/tabbar.js?v=2bd15918a1', location.origin).href).then(m => m.mount(app)).catch(() => {});   // 分頁籤不再橫滑：全部列出（手機格子＋「目前：○○ 切換」收合條）、圖示、分組（.subtabs、後台分頁、data-tabbar）
 
