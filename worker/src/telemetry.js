@@ -173,8 +173,32 @@ async function publicVitals(req, env, h) {
   return new Response(_vcache.body, { status: 200, headers: { ...h, 'content-type': 'application/json', 'cache-control': 'public, max-age=1800' } });
 }
 
+/* GET /t/total：開站到今天的累積瀏覽數（公開；90 天前已刪的列加回 ops_state 的累積），每個執行個體記 10 分鐘 */
+let _tcache = { at: 0, body: '' };
+export function _resetTotal() { _tcache = { at: 0, body: '' }; }
+async function publicTotal(env, h) {
+  const now = Date.now();
+  if (!_tcache.body || now - _tcache.at > 600e3) {
+    if (!env.DB) return new Response('{}', { status: 503, headers: { ...h, 'content-type': 'application/json' } });
+    try {
+      await ensureTeleSchema(env.DB);
+      const r = await env.DB.prepare("SELECT COUNT(*) AS n, MIN(day) AS d FROM tele_raw WHERE k = 'pv'").first();
+      const a = await stateGet(env.DB, 'tele:pvArchived'), arc = a ? JSON.parse(a.val) : { n: 0, since: '' };
+      _tcache = { at: now, body: JSON.stringify({ views: (Number(arc.n) || 0) + (Number(r && r.n) || 0), since: arc.since || (r && r.d) || '' }) };
+    } catch (e) {
+      if (!_tcache.body) return new Response('{}', { status: 503, headers: { ...h, 'content-type': 'application/json' } });
+    }
+  }
+  return new Response(_tcache.body, { status: 200, headers: { ...h, 'content-type': 'application/json', 'cache-control': 'public, max-age=600' } });
+}
+
 export async function handleTelemetry(req, env, url) {
   const h = { ...corsHeaders(req, env), 'cache-control': 'no-store' };
+  if (url && url.pathname === '/t/total') {
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...h, 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-max-age': '86400' } });
+    if (req.method !== 'GET') return new Response(null, { status: 405, headers: h });
+    return publicTotal(env, h);
+  }
   if (url && url.pathname === '/t/vitals') {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...h, 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-max-age': '86400' } });
     if (req.method !== 'GET') return new Response(null, { status: 405, headers: h });
@@ -265,6 +289,12 @@ export async function teleReport(db, days, ver) {
 export async function teleMaintain(db) {
   await ensureTeleSchema(db);
   const cut = Math.floor(Date.now() / 1000) - KEEP_DAYS * 86400;
+  /* 刪之前把要刪的瀏覽數記進累積（站上「累積瀏覽」從開站算起，原始列只留 90 天） */
+  const old = await db.prepare("SELECT COUNT(*) AS n, MIN(day) AS d FROM tele_raw WHERE t < ? AND k = 'pv'").bind(cut).first();
+  if (old && Number(old.n) > 0) {
+    const a = await stateGet(db, 'tele:pvArchived'), prev = a ? JSON.parse(a.val) : { n: 0, since: '' };
+    await stateSet(db, 'tele:pvArchived', JSON.stringify({ n: (Number(prev.n) || 0) + Number(old.n), since: prev.since || old.d || '' }));
+  }
   await db.prepare('DELETE FROM tele_raw WHERE t < ?').bind(cut).run();
 }
 
