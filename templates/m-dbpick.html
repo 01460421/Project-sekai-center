@@ -71,6 +71,27 @@
       <sc-if value="{{ dbPickLv.trained }}"><div style="font-size:11px;color:var(--text-3);margin-top:6px;text-align:right">{{ dbPickLv.trained }}</div></sc-if>
     </div>
   </sc-if>
+  <!-- 培育試算（js/cdgrow.js 開站後載；沒載到或資料還沒到時 cgOn 是 false） -->
+  <sc-if value="{{ cgOn }}">
+    <div class="cg-box" data-mts="stat" role="group" aria-label="培育試算">
+      <div class="cg-hd">培育試算<span>{{ cg.hint }}</span></div>
+      <div class="cg-rows">
+        <sc-for list="{{ cgSteps }}" as="g" hint-placeholder-count="4">
+          <div class="cg-row"><span>{{ g.l }}</span><div class="cg-st"><button type="button" onClick="{{ onCgStep }}" data-k="{{ g.k }}" data-d="-1" disabled="{{ g.noDec }}" aria-label="減少" title="減少">−</button><b aria-live="polite">{{ g.v }}</b><button type="button" onClick="{{ onCgStep }}" data-k="{{ g.k }}" data-d="1" disabled="{{ g.noInc }}" aria-label="增加" title="增加">+</button></div></div>
+        </sc-for>
+      </div>
+      <div class="cg-sum">
+        <div class="pk-lvg">
+          <div>表演<b class="lvb">{{ cg.perf }}</b></div>
+          <div>技巧<b class="lvb">{{ cg.tech }}</b></div>
+          <div>體力<b class="lvb">{{ cg.stam }}</b></div>
+          <div>綜合力<b class="lvb">{{ cg.total }}</b></div>
+        </div>
+        <div class="cg-tot">{{ cg.note }}</div>
+        <sc-if value="{{ cg.noEp }}"><div class="cg-tot">{{ cg.noEp }}</div></sc-if>
+      </div>
+    </div>
+  </sc-if>
   <sc-if value="{{ dbPickHasText }}">
     <div class="pk-text" data-mts="sum" style="font-size:13px;color:var(--text-2);line-height:1.8;margin-top:12px;white-space:pre-line">{{ dbPickView.text }}</div>
     <button type="button" class="pk-more" data-mts="sum" hidden>展開全文</button>
@@ -149,5 +170,16 @@
   </sc-if>
   <sc-if value="{{ dbPickHasLink }}">
     <a data-mts="more" href="{{ dbPickLink }}" target="_blank" rel="noopener" style="display:inline-block;margin-top:14px;padding:9px 18px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;text-decoration:none">{{ dbPickLinkLabel }}</a>
+  </sc-if>
+  <!-- 同一期活動／卡池的卡、這個角色的其他卡：橫向捲動，點了換成那張（js/cdgrow.js） -->
+  <sc-if value="{{ cgRelOn }}">
+    <sc-for list="{{ cgRel }}" as="sec" hint-placeholder-count="2">
+      <div class="cg-sec" data-mts="more">
+        <div class="cg-sh"><span>{{ sec.t }}</span><sc-if value="{{ sec.all }}"><button type="button" class="cg-all" onClick="{{ onDbRelated }}" data-p="cards" data-patch="{{ sec.patch }}">{{ sec.all }} →</button></sc-if></div>
+        <div class="cg-strip">
+          <sc-for list="{{ sec.list }}" as="x" hint-placeholder-count="6"><button type="button" class="cg-th" onClick="{{ onCgPick }}" data-id="{{ x.id }}" title="{{ x.name }}" aria-label="{{ x.name }}"><img src="{{ x.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" width="84" height="84"><i>{{ x.rar }}</i><span>{{ x.name }}</span></button></sc-for>
+        </div>
+      </div>
+    </sc-for>
   </sc-if>
 </div>
