@@ -21512,5 +21512,9 @@
 "每頁底部顯示開站到今天的累積瀏覽次數": "Every page now shows total views since launch at the bottom",
 "每頁底部顯示開站到今天的累積瀏覽次數。": "Every page now shows total views since launch at the bottom.",
 "累積瀏覽": "Total views",
-"次 · {0} 開站至今": " · since launch on {0}"
+"次 · {0} 開站至今": " · since launch on {0}",
+"頁尾即時在線人數": "Live online count in footer",
+"頁尾加上目前在線人數（近 2 分半有開著網站的人），每分鐘更新": "Footer now shows how many people are online (site open in the last 2.5 minutes), updated every minute",
+"頁尾加上目前在線人數（近 2 分半有開著網站的人），每分鐘更新。": "Footer now shows how many people are online (site open in the last 2.5 minutes), updated every minute.",
+"目前在線": "Online now"
 }

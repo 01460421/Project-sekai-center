@@ -160,6 +160,13 @@ ok(count("page='old'") === 0, '90 天前的原始列被刪');
 const tj = await (await tget()).json();
 ok(tj.views === pv0 + 1 && tj.since === '2026-01-01', '/t/total：刪掉的瀏覽數有加回累積、起算日是最早那天', tj);
 ok((await handleTelemetry(new Request(W + '/t/total', { method: 'POST', headers: { Origin: SITE } }), env, new URL(W + '/t/total'))).status === 405, 'POST /t/total → 405');
+/* 即時在線：POST /t/ping 記心跳、回在線人數＋累積 */
+const ping = (ip, ua = 'Mozilla/5.0 Test') => { const q = new Request(W + '/t/ping', { method: 'POST', headers: { Origin: SITE, 'CF-Connecting-IP': ip, 'User-Agent': ua } }); return handleTelemetry(q, env, new URL(q.url)); };
+const p1 = await (await ping('8.8.8.1')).json();
+ok(p1.online >= 1 && p1.views === tj.views, '/t/ping：回在線人數與累積瀏覽', p1);
+ok((await ping('8.8.8.2', 'Googlebot/2.1')).status === 204, '/t/ping：爬蟲不算');
+ok((await handleTelemetry(new Request(W + '/t/ping', { method: 'POST', headers: { Origin: 'https://evil.test', 'User-Agent': 'Mozilla/5.0' } }), env, new URL(W + '/t/ping'))).status === 403, '/t/ping：別站來的 403');
+ok(sq.prepare('SELECT COUNT(*) AS n FROM tele_online').get().n === 1, '/t/ping：同一訪客只留一列');
 
 /* 8. ops_state */
 await stateSet(DB, 'k1', 'v1'); await stateSet(DB, 'k1', 'v2');

@@ -906,14 +906,16 @@ class Component extends DCLogic {
     if ((this._readUrl().page || 'home') === 'home') this.loadEventArt();   // 首頁主視覺（LCP）的素材名稱：第一件事就抓，抓到馬上預載角色立繪
     setTimeout(() => this._subtabScroll(), 1200);   // 直接用網址開到後面的分頁時，也把選到的分頁籤捲進來
     this._bootDone(); this._imgFade(); this._vvGuard(); this._noStickyHover();
-    setTimeout(() => {   // 頁尾累積瀏覽：不搶首屏，晚一點抓；同一個分頁 10 分鐘內用記著的
-      try { const c = JSON.parse(sessionStorage.getItem('sekai-pvtotal') || 'null'); if (c && Date.now() - c.at < 600e3 && c.v) { this.setState({ pvTotal: c.v }); return; } } catch (e) {}
-      this.fetchT(this.GAMES_API + '/t/total', { headers: { Accept: 'application/json' } }, 10000).then(r => r.ok ? r.json() : null).catch(() => null).then(v => {
-        if (!v || !(v.views > 0)) return;
-        try { sessionStorage.setItem('sekai-pvtotal', JSON.stringify({ at: Date.now(), v })); } catch (e) {}
-        this.setState({ pvTotal: v });
+    /* 頁尾累積瀏覽＋即時在線：頁面看得到時每分鐘送一次心跳（POST /t/ping），回在線人數與累積瀏覽；不搶首屏，晚 2.5 秒才開始 */
+    const ping = () => {
+      if (document.hidden || this._pingBusy) return;
+      this._pingBusy = true;
+      this.fetchT(this.GAMES_API + '/t/ping', { method: 'POST', headers: { Accept: 'application/json' } }, 10000).then(r => r.ok ? r.json() : null).catch(() => null).then(v => {
+        this._pingBusy = false;
+        if (v && v.views > 0) this.setState({ pvTotal: v });
       });
-    }, 2500);
+    };
+    setTimeout(() => { ping(); setInterval(ping, 60e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) ping(); }); }, 2500);
     this._mockReady = this._carMockInit();   // 只有本機開發（localhost）帶 ?carmock= 才有值；要在任何 API 呼叫之前
     this.applyProps();
     this._initToTop();
@@ -10784,7 +10786,7 @@ class Component extends DCLogic {
         on: (s.vmode || '') === x.v ? 'true' : 'false', bd: (s.vmode || '') === x.v ? 'transparent' : 'var(--border)', bg: (s.vmode || '') === x.v ? 'var(--cta)' : 'var(--card)', fg: (s.vmode || '') === x.v ? '#fff' : 'var(--text-2)', ring: 'none' })),
       pageTitle: P[0], pageSub: P[1], betaOn: !!this.BETA[s.page] && (s.betaOpen || []).includes(s.page), betaFolded: !!this.BETA[s.page] && !(s.betaOpen || []).includes(s.page), betaNote: this.BETA[s.page] || '',
       stageHeadOn: s.page !== 'home',
-      pvTotalOn: !!(s.pvTotal && s.pvTotal.since), pvTotalTxt: s.pvTotal ? Number(s.pvTotal.views || 0).toLocaleString('en-US') : '', pvSinceTxt: s.pvTotal && s.pvTotal.since ? String(s.pvTotal.since).replace(/-/g, '.') : '',   // 頁尾：開站到今天的累積瀏覽（GET /t/total）
+      pvTotalOn: !!(s.pvTotal && s.pvTotal.since), pvTotalTxt: s.pvTotal ? Number(s.pvTotal.views || 0).toLocaleString('en-US') : '', pvSinceTxt: s.pvTotal && s.pvTotal.since ? String(s.pvTotal.since).replace(/-/g, '.') : '', pvOnlineOn: !!(s.pvTotal && s.pvTotal.online > 0), pvOnlineTxt: s.pvTotal && s.pvTotal.online ? Number(s.pvTotal.online).toLocaleString('en-US') : '',   // 頁尾：開站到今天的累積瀏覽（GET /t/total）
       ...(() => { const hub = { hubEvent: 1, hubDb: 2, hubTool: 3, hubMe: 4, hubCom: 4 }[s.page]; const gi = hub != null ? hub : this.NAV_SECTIONS.findIndex(([, fams]) => fams.some(f => f[0] === navCur)); const flat = [].concat(...this.NAV_SECTIONS.map(([, fams]) => fams.map(f => f[0]))), ni = flat.indexOf(navCur); return { stageAct: gi >= 0 ? 'Act ' + ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][gi] : 'Encore', stageGroup: gi >= 0 ? this.NAV_SECTIONS[gi][0] : 'SEKAI', pageNo: String(ni >= 0 ? ni + 1 : Math.max(gi + 1, 0)).padStart(2, '0') }; })(),
       pageDate: (() => { const d = new Date(); return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0'); })(),
       stagePath: '/ ' + String(s.page || 'home').replace(/[A-Z]/g, c => '-' + c.toLowerCase()).toUpperCase(),
