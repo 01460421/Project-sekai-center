@@ -353,7 +353,7 @@ export function mountKaraoke(root, ctx) {
             <button type="button" class="kr-tg kr-beta" data-tg="aa" aria-pressed="false" title="${esc(tr('播遊戲版時，AI 聽音檔把完整版歌詞對到遊戲版實際唱的句子與秒數'))}">${esc(tr('自動對齊'))}</button>
             <button type="button" class="kr-tg kr-ab" aria-pressed="false" title="${esc(tr('按一下設 A 點、再按一下設 B 點，之後在這段重複；第三下取消'))}">A–B</button>
             <button type="button" class="kr-tg kr-stb" aria-expanded="false">${esc(tr('歌詞樣式'))}</button>
-            <button type="button" class="kr-tg kr-fixb kr-beta" aria-expanded="false" title="${esc(tr('AI 歌詞有錯可以自己改：只改字或改完讓 AI 重新對時間'))}">${esc(tr('修正歌詞'))}</button>
+            <button type="button" class="kr-tg kr-fixb kr-beta" aria-expanded="false" title="${esc(tr('歌詞有錯可以自己改：直接套用不限次數，也可以改完讓 AI 重新對時間'))}">${esc(tr('修正歌詞'))}</button>
           </div>
           <span class="kr-off"><span class="kr-offl">${esc(tr('歌詞時間'))}</span><button type="button" class="kr-tg" data-off="-0.2" aria-label="${esc(tr('歌詞提早 0.2 秒'))}">−0.2s</button><span class="kr-offv">±0.0s</span><button type="button" class="kr-tg" data-off="0.2" aria-label="${esc(tr('歌詞延後 0.2 秒'))}">+0.2s</button><button type="button" class="kr-tg kr-cal" aria-pressed="false">${esc(tr('對齊'))}</button></span>
         </div>
@@ -1050,7 +1050,7 @@ export function mountKaraoke(root, ctx) {
   /* ---- 手動修正歌詞（＋自動對齊）：只用在 AI 歌詞（lyrics_asr）。
      登入的人：修正存在帳號上（換裝置也一樣）並送審，管理員採用後公開、練歌房顯示「感謝 ○○ 修正」；管理員改的直接公開。
      沒登入：只存在這台瀏覽器（localStorage），不能用 AI 自動對齊。
-     「只改字」行數要一樣，沿用原本每行的時間；「自動對齊」行數可以變，交給 Worker 讓 AI 邊聽邊對時間。 ---- */
+     「直接套用」不叫 AI、不限次數：行數一樣沿用原本的時間，有增減就照位置內插；「自動對齊」，交給 Worker 讓 AI 邊聽邊對時間。 ---- */
   let fixInfo = null, pubLyr = null, fixBusy = false, fixPrev = null;
   const FIXK = 'sekai-kr-fix';
   const fixSrcOf = key => key ? (String(key).startsWith('yt:') ? key : 'abn:' + key) : '';
@@ -1069,6 +1069,7 @@ export function mountKaraoke(root, ctx) {
   const showFixed = (lines, map, key, msg) => {
     const ls = lines.map(x => Object.assign({ t: +x.t, text: String(x.text) }, x.e ? { e: +x.e } : {}, Array.isArray(x.w) && x.w.length ? { w: x.w } : {}));
     lyr = { synced: true, lines: ls, asr: key, fixed: true, precise: ls.filter(x => x.w).length >= ls.length * 0.6 };
+    { const sel = $('.kr-lyr'); if (sel && sel.querySelector('option[value="asr"]')) sel.value = 'asr'; }   // 從其他版本修正的：選單跟著切到 AI 歌詞
     trMap = Object.assign({}, trMap || {}, map || {}); active = -1; loadOff(); applyPref();
     if (msg) status(msg);
     spSync();   // 修正過的歌詞不改字，只從 Sekaipedia 貼分部／拼音／英譯
@@ -1088,16 +1089,31 @@ export function mountKaraoke(root, ctx) {
     } else if (info.admin && info.pending && info.pending.length) status(tr('這首有 {0} 份歌詞修正等你審核（按「修正歌詞」）').replace('{0}', info.pending.length));
     if (!$('.kr-fix').hidden) renderFix();
   };
+  /* 要存修正的音檔：AI 歌詞就是它自己；其他版本（LRCLIB）存到這首的音檔上，存完切成 AI 歌詞那一格顯示 */
+  const fixKey = () => lyr.asr || ((asrSrc() || {}).key) || '';
+  const hasTimes = ls => ls.length > 0 && ls.every(l => isFinite(+l.t));
+  /* 行數有增減時不叫 AI 也能存：照位置在原本的時間軸上線性內插（行數一樣就完全沿用原本的時間） */
+  const retime = (base, texts) => {
+    const n = texts.length, m = base.length;
+    const out = n === m ? base.map((l, i) => Object.assign({ t: +l.t, text: texts[i] }, l.e ? { e: +l.e } : {}))
+      : texts.map((text, i) => { const p = n > 1 ? i * (m - 1) / (n - 1) : 0, a = Math.floor(p), b = Math.min(m - 1, a + 1), f = p - a;
+        return { t: Math.round((+base[a].t + (+base[b].t - +base[a].t) * f) * 100) / 100, text }; });
+    /* Worker 要求時間照順序往後走、在 0～1200 秒內：原本的歌詞偶爾有往回跳的時間，這裡先拉平，不然整份會被拒絕（bad_times） */
+    let last = 0;
+    out.forEach(l => { l.t = Math.min(1200, Math.max(last, Math.round(l.t * 100) / 100 || 0)); last = l.t; if (l.e != null && !(l.e > l.t && l.e <= 1200)) delete l.e; });
+    return out;
+  };
   const renderFix = () => {
     const P0 = $('.kr-fix');
-    if (!lyr.asr) { P0.innerHTML = `<div class="muted">${esc(tr('修正功能用在 AI 歌詞：把「歌詞版本」切到「AI 即時辨識」再修正。'))}</div>`; return; }
-    const info = fixInfo || { login: false }, login = !!info.login, mine = info.mine || (!login && localFix(lyr.asr));
+    if (!fixKey()) { P0.innerHTML = `<div class="muted">${esc(tr('這首找不到可以存修正的音檔，先選一個有音檔的版本再修正。'))}</div>`; return; }
+    if (!lyr.lines.length) { P0.innerHTML = `<div class="muted">${esc(tr('還沒有歌詞可以修正，等歌詞載入後再試。'))}</div>`; return; }
+    const info = fixInfo || { login: false }, login = !!info.login, mine = info.mine || (!login && localFix(fixKey()));
     const pend = (info.admin && info.pending) || [];
-    P0.innerHTML = `<div class="muted">${esc(tr('一行一句，照實際唱的順序；重複的副歌也要寫出來。行數沒變可以「只改字」（沿用原本的時間）；有增刪行請用「改好後自動對齊」，AI 會邊聽邊重新對時間。'))}</div>
+    P0.innerHTML = `<div class="muted">${esc(tr('一行一句，照實際唱的順序；重複的副歌也要寫出來。「直接套用」不限次數：行數沒變就沿用原本的時間，有增刪行會照位置自動分配時間；要對得準可以用「改好後自動對齊」，AI 會邊聽邊重新對時間。'))}</div>
       <textarea class="kr-fixt" spellcheck="false" aria-label="${esc(tr('歌詞'))}">${esc(lyr.lines.map(l => l.text).join('\n'))}</textarea>
       <div class="row"><span class="kr-fixn muted"></span></div>
       <div class="row">
-        <button type="button" class="kr-tg" data-fx="keep">${esc(tr('只改字（保留時間）'))}</button>
+        <button type="button" class="kr-tg" data-fx="keep">${esc(tr('直接套用（不用 AI）'))}</button>
         <button type="button" class="kr-tg kr-beta" data-fx="align"${login ? '' : ' disabled'}>${esc(tr('改好後自動對齊'))}</button>
         ${mine ? `<button type="button" class="kr-tg" data-fx="revert">${esc(tr('收回我的修正'))}</button>` : ''}
         <button type="button" class="kr-tg" data-fx="close">${esc(tr('關閉'))}</button>
@@ -1106,24 +1122,26 @@ export function mountKaraoke(root, ctx) {
       ${pend.length ? `<div class="row"><b>${esc(tr('待審修正'))}</b></div>` + pend.map(p => `<div class="pend"><span>${esc(p.by || tr('會員'))} · ${p.lines.length} ${esc(tr('行'))}${p.aligned ? ' · ' + esc(tr('有自動對齊')) : ''}</span>
         <button type="button" class="kr-tg" data-pv="${p.id}">${esc(tr('預覽'))}</button><button type="button" class="kr-tg" data-ok="${p.id}">${esc(tr('採用'))}</button><button type="button" class="kr-tg" data-no="${p.id}">${esc(tr('捨棄'))}</button></div>`).join('') : ''}`;
     const cnt = () => { const n = $('.kr-fixt').value.split('\n').map(x => x.trim()).filter(Boolean).length, m = lyr.lines.length;
-      $('.kr-fixn').textContent = tr('{0} 行（原本 {1} 行）').replace('{0}', n).replace('{1}', m) + (n !== m ? ' · ' + tr('行數不一樣，請用自動對齊') : '');
-      P0.querySelector('[data-fx="keep"]').disabled = n !== m || fixBusy; };
+      const timed = hasTimes(lyr.lines);
+      $('.kr-fixn').textContent = tr('{0} 行（原本 {1} 行）').replace('{0}', n).replace('{1}', m)
+        + (!timed ? ' · ' + tr('這份歌詞沒有時間，請用自動對齊') : n !== m ? ' · ' + tr('行數有增減：時間會照位置自動分配') : '');
+      P0.querySelector('[data-fx="keep"]').disabled = !timed || n < 2 || fixBusy; };
     $('.kr-fixt').addEventListener('input', cnt); cnt();
   };
-  const fixErr = e => (e && e.code) === 'login' ? tr('登入後才能存到帳號並送審') : (e && e.code) === 'too_many' ? tr('今天送的修正太多了，明天再來') : (e && e.code) === 'ai' ? tr('AI 對時間沒成功，可以改用「只改字」或等一下再試') : (e && (e.code === 'cap_day' || e.code === 'cap_ip')) ? tr('今天的自動對齊額度用完了') : tr('存檔失敗，等一下再試');
+  const fixErr = e => (e && e.code) === 'login' ? tr('登入後才能存到帳號並送審') : (e && e.code) === 'too_many' ? tr('今天的自動對齊次數用完了（「直接套用」不限次數）') : (e && e.code) === 'ai' ? tr('AI 對時間沒成功，可以改用「直接套用」或等一下再試') : (e && (e.code === 'cap_day' || e.code === 'cap_ip')) ? tr('今天的自動對齊額度用完了') : (e && e.code) === 'bad_times' ? tr('歌詞的時間順序不對，請用「改好後自動對齊」') : tr('存檔失敗，等一下再試') + (e && (e.code || e.status) ? '（' + (e.code || e.status) + '）' : '');
   const fixSave = async align => {
-    if (fixBusy || !lyr.asr) return;
-    const key = lyr.asr, base = lyr.lines, texts = $('.kr-fixt').value.split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    if (fixBusy || !fixKey()) return;
+    const key = fixKey(), base = lyr.lines, texts = $('.kr-fixt').value.split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
     if (texts.length < 2) { status(tr('歌詞太少了')); return; }
     const login = !!(fixInfo && fixInfo.login);
     let body;
     if (align) body = { src: fixSrcOf(key), align: true, lines: texts };
     else {
-      if (texts.length !== base.length) { status(tr('行數不一樣，請用自動對齊')); return; }
-      body = { src: fixSrcOf(key), lines: base.map((l, i) => Object.assign({ t: l.t, text: texts[i] }, l.e ? { e: l.e } : {})) };
+      if (!hasTimes(base)) { status(tr('這份歌詞沒有時間，請用自動對齊')); return; }
+      body = { src: fixSrcOf(key), lines: retime(base, texts) };
     }
     if (!align && !login) {   // 沒登入：只存在這台瀏覽器
-      const lines = body.lines.map((l, i) => texts[i] === base[i].text && base[i].w ? Object.assign({}, l, { w: base[i].w }) : l);
+      const lines = body.lines.map((l, i) => texts.length === base.length && texts[i] === base[i].text && base[i].w ? Object.assign({}, l, { w: base[i].w }) : l);
       saveLocalFix(key, { lines, at: Date.now() });
       showFixed(lines, null, key, tr('已套用在這台瀏覽器（登入後可以存到帳號並送審）'));
       $('.kr-fix').hidden = true; $('.kr-fixb').classList.remove('on'); $('.kr-fixb').setAttribute('aria-expanded', 'false');
@@ -1135,7 +1153,7 @@ export function mountKaraoke(root, ctx) {
       const d = await fixApi('/lyrics/fix', body);
       if (closed || lyr.asr !== key) return;
       // 只改字時，沒改到的句子留著逐詞時間
-      const lines = align ? d.lines : d.lines.map((l, i) => texts[i] === base[i].text && base[i].w ? Object.assign({}, l, { w: base[i].w }) : l);
+      const lines = align ? d.lines : d.lines.map((l, i) => texts.length === base.length && texts[i] === base[i].text && base[i].w ? Object.assign({}, l, { w: base[i].w }) : l);
       if (fixInfo) fixInfo.mine = { lines, map: d.map, status: d.shared ? 'applied' : 'pending', at: Date.now() };
       showFixed(lines, d.map, key, d.shared ? tr('已更新，所有人都會看到這份歌詞') : tr('已套用在你的帳號並送審；採用後會公開，並在練歌房掛名感謝'));
       $('.kr-fix').hidden = true; $('.kr-fixb').classList.remove('on'); $('.kr-fixb').setAttribute('aria-expanded', 'false');
@@ -1167,6 +1185,10 @@ export function mountKaraoke(root, ctx) {
   $('.kr-fixb').addEventListener('click', () => {
     const P0 = $('.kr-fix'), open = P0.hidden;
     if (open) renderFix();
+    if (open && !lyr.asr && fixKey() && ctx.api) {   // 從其他版本修正：先問登入狀態（登入才存到帳號、才能自動對齊）
+      const k = fixKey();
+      fixApi('/lyrics/fix?src=' + encodeURIComponent(fixSrcOf(k))).then(i => { if (!closed && !lyr.asr && fixKey() === k) { fixInfo = i; if (!P0.hidden) renderFix(); } }).catch(() => {});
+    }
     else if (fixPrev) { showFixed(fixPrev.lines, fixPrev.map, lyr.asr); fixPrev = null; }
     P0.hidden = !open; $('.kr-fixb').classList.toggle('on', open); $('.kr-fixb').setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open) setTimeout(() => { const t = $('.kr-fixt'); if (t) t.focus(); }, 30);

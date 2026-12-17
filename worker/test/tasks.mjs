@@ -138,7 +138,7 @@ console.log('scheduled()：失敗後往後排');
     const g1 = gh(); seen.length = 0;
     boom = null;
     await tick();
-    ok(g1 === 1 && gh() === 0, '下一分鐘不會再打 GitHub（10 分鐘間隔生效）', [g1, gh()]);
+    ok(g1 >= 1 && gh() === 0, '下一分鐘不會再打 GitHub（10 分鐘間隔生效）', [g1, gh()]);
     const y2 = (await stateGet(DB, 'ytinst:next')).val;
     ok(y2 === yt.val, '下一分鐘也不會再跑伴奏搜尋', [yt.val, y2, yts()]);
   } finally { console.error = errLog; globalThis.fetch = realFetch; boom = null; }

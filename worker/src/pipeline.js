@@ -25,7 +25,7 @@ export const SCHEDULED = {
   'billing-refresh.yml': { label: '儲值商品與每日資料更新', every: '每日', maxAgeH: 36 },
   'ep-songs-refresh.yml': { label: 'EP 曲庫與圖鑑索引更新', every: '每日', maxAgeH: 36 },
   'bot-deploy.yml': { label: '機器人部署', every: '每日', maxAgeH: 36 },
-  'border-snapshot.yml': { label: '榜線快照', every: '每 30 分鐘', maxAgeH: null },
+  'border-snapshot.yml': { label: '榜線快照', every: '每 30 分鐘（GitHub 排程常延遲數小時）', maxAgeH: null },
   'canary.yml': { label: '正式站探針', every: '每小時', maxAgeH: 3 },
 };
 const LABELS = { 'ci.yml': 'CI 測試', 'og-refresh.yml': '分享預覽圖', 'worker-deploy.yml': 'Worker 部署', 'worker-push-setup.yml': 'Worker 推播設定', 'd1-migrate.yml': 'D1 遷移', 'live-games.yml': '逐局紀錄（手動）', 'error-weekly.yml': '錯誤週報' };
@@ -34,13 +34,22 @@ const BAD = new Set(['failure', 'timed_out', 'startup_failure']);
 export async function fetchRuns(env) {
   const h = { 'user-agent': UA, accept: 'application/vnd.github+json' };
   if (env.GITHUB_TOKEN) h.authorization = 'Bearer ' + env.GITHUB_TOKEN;
-  const r = await fetch(`https://api.github.com/repos/${REPO}/actions/runs?per_page=100`, { headers: h, signal: AbortSignal.timeout(15000) });
-  if (!r.ok) throw new Error('GitHub API HTTP ' + r.status);
-  const j = await r.json();
-  /* 形狀不對要當成「拿不到」拋出去（沿用上次結果）：以前回空陣列，每個排程工作都會變成
-     「找不到成功紀錄」，一次誤發一整排「太久沒成功」。 */
-  if (!j || !Array.isArray(j.workflow_runs)) throw new Error('GitHub API 回應格式不對');
-  return j.workflow_runs;
+  const get = async u => {
+    const r = await fetch(u, { headers: h, signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error('GitHub API HTTP ' + r.status);
+    const j = await r.json();
+    /* 形狀不對要當成「拿不到」拋出去（沿用上次結果）：以前回空陣列，每個排程工作都會變成
+       「找不到成功紀錄」，一次誤發一整排「太久沒成功」。 */
+    if (!j || !Array.isArray(j.workflow_runs)) throw new Error('GitHub API 回應格式不對');
+    return j.workflow_runs;
+  };
+  /* 全 repo 最近 100 筆之外，每個排程工作再各查自己的最近 10 筆：PR 一多（一天幾十個 CI），每日工作的成功紀錄
+     會被擠出最近 100 筆，以前就會誤報「找不到成功紀錄」（2026-12-17 一次誤報三支） */
+  const lists = await Promise.all([get(`https://api.github.com/repos/${REPO}/actions/runs?per_page=100`)]
+    .concat(Object.keys(SCHEDULED).map(f => get(`https://api.github.com/repos/${REPO}/actions/workflows/${f}/runs?per_page=10`))));
+  const seen = new Set(), out = [];
+  for (const l of lists) for (const r of l) { const k = r && r.id != null ? r.id : r; if (seen.has(k)) continue; seen.add(k); out.push(r); }
+  return out;
 }
 
 /* 把 runs 整理成每個 workflow 一列。純函式，測試直接餵假資料。 */
