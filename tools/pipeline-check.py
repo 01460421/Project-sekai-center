@@ -5,7 +5,7 @@
 規則跟 worker/src/pipeline.js 的 summarize() 一樣（改一邊要改另一邊）；這裡多一道是因為 Worker 向 GitHub
 查詢偶爾會被共用出口 IP 的限流擋下，而 Actions 裡用 GITHUB_TOKEN 查永遠查得到。
 
-    gh api "repos/<owner>/<repo>/actions/runs?per_page=100" | python3 tools/pipeline-check.py
+    { gh api "repos/<owner>/<repo>/actions/runs?per_page=100"; for f in <每個排程工作>; do gh api "repos/<owner>/<repo>/actions/workflows/$f/runs?per_page=10"; done; } | python3 tools/pipeline-check.py
 """
 import json
 import sys
@@ -15,7 +15,7 @@ SCHED = {
     'billing-refresh.yml': ('儲值商品與每日資料更新', 36),
     'ep-songs-refresh.yml': ('EP 曲庫與圖鑑索引更新', 36),
     'bot-deploy.yml': ('機器人部署', 36),
-    'border-snapshot.yml': ('榜線快照', 3),
+    'border-snapshot.yml': ('榜線快照', 12),   # GitHub 的 */30 排程常延遲 4～12 小時
 }
 BAD = {'failure', 'timed_out', 'startup_failure'}
 
@@ -54,7 +54,19 @@ def check(runs, now=None):
 
 def main():
     try:
-        runs = json.load(sys.stdin).get('workflow_runs', [])
+        # stdin 可以接好幾份 runs JSON（全 repo 一份＋每個排程工作各一份），照 id 合併去重
+        dec, txt, i, runs, seen = json.JSONDecoder(), sys.stdin.read(), 0, [], set()
+        while True:
+            while i < len(txt) and txt[i].isspace():
+                i += 1
+            if i >= len(txt):
+                break
+            doc, i = dec.raw_decode(txt, i)
+            for r in doc.get('workflow_runs', []):
+                if r.get('id') in seen:
+                    continue
+                seen.add(r.get('id'))
+                runs.append(r)
     except Exception as e:
         print('::error::讀不到 runs JSON：' + str(e))
         return 1
