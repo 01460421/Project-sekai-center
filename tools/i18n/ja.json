@@ -21468,5 +21468,8 @@
 "次 · {0} 起": "回 · {0} から",
 "Cloudflare Zone ID（選填：網域總覽頁右下角；有填就不必 Zone Read 權限）": "Cloudflare Zone ID（任意：ドメイン概要ページ右下。入力すれば Zone Read 不要）",
 "Cloudflare 流量權杖（頁尾「累積流量」用：Cloudflare → My Profile → API Tokens 建立，權限 Zone → Analytics → Read 與 Zone → Zone → Read，範圍選 project-sekai-center.com）": "Cloudflare トラフィック用トークン（フッターの累計用：Cloudflare → My Profile → API Tokens で作成、権限 Zone → Analytics → Read と Zone → Zone → Read、対象 project-sekai-center.com）",
-"Vercel API 權杖（頁尾「累積流量」的另一個來源：Vercel → Account Settings → Tokens 建立，範圍選這個 team；跟 Cloudflare 比，哪個數字大就顯示哪個）": "Vercel API トークン（フッター累計のもう一つのデータ元：Vercel → Account Settings → Tokens でこのチーム用に作成。Cloudflare と比べ大きいほうを表示）"
+"Vercel API 權杖（頁尾「累積流量」的另一個來源：Vercel → Account Settings → Tokens 建立，範圍選這個 team；跟 Cloudflare 比，哪個數字大就顯示哪個）": "Vercel API トークン（フッター累計のもう一つのデータ元：Vercel → Account Settings → Tokens でこのチーム用に作成。Cloudflare と比べ大きいほうを表示）",
+"累積流量補上開站以來的數字": "累計トラフィックを開設時から集計",
+"頁尾累積流量補上 2025 年 12 月以來的實際流量，不必另外設定": "フッターの累計に 2025 年 12 月以降の実際のトラフィックを反映、設定不要",
+"頁尾累積流量補上 2025 年 12 月以來的實際流量，不必另外設定。": "フッターの累計に 2025 年 12 月以降の実際のトラフィックを反映、設定不要。"
 }
