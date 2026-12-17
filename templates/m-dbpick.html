@@ -133,6 +133,29 @@
       </div>
     </sc-if>
   </sc-if>
+  <sc-if value="{{ chTl }}">
+    <div data-mts="more" style="margin-top:14px;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden">
+      <button type="button" onClick="{{ onChTl }}" aria-expanded="{{ chTlExp }}" style="display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border:0;background:var(--card-2);color:var(--ink);font:inherit;font-size:13px;font-weight:800;text-align:left;cursor:pointer"><span style="flex:1">登場活動時間軸</span><span style="font-size:12px;font-weight:700;color:var(--text-3)">{{ chTlArrow }}</span></button>
+      <sc-if value="{{ chTlOpen }}">
+        <div style="padding:8px 12px 10px">
+          <div style="font-size:12px;color:var(--text-2);line-height:1.6;padding:6px 10px;border-radius:var(--r-sm);background:color-mix(in oklab,var(--accent) 8%,transparent);margin-bottom:8px">注意：這裡會列出活動名稱與期數，還沒讀過的劇情可能因此被提前知道走向。</div>
+          <sc-if value="{{ chTlLoading }}"><div class="empty loading">活動資料載入中…</div></sc-if>
+          <sc-if value="{{ chTlErr }}"><div style="font-size:12px;color:var(--bad)">{{ chTlErr }}</div></sc-if>
+          <sc-if value="{{ chTlEmpty }}"><div style="font-size:12px;color:var(--text-3)">目前還沒有這個角色擔任加成角色的活動。</div></sc-if>
+          <sc-if value="{{ chTlSum }}"><div style="font-size:12px;font-weight:700;color:var(--text-2);margin-bottom:4px">{{ chTlSum }}</div></sc-if>
+          <sc-for list="{{ chTlRows }}" as="r" hint-placeholder-count="6">
+            <button type="button" onClick="{{ onDbRelated }}" data-p="story" data-patch="{{ r.patch }}" title="閱讀這期活動劇情" style="display:flex;align-items:center;gap:10px;width:100%;padding:7px 0;border:0;border-top:1px solid var(--border);background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer">
+              <span style="flex:none;width:76px;font-family:var(--font-num);font-size:12px;color:var(--text-3);line-height:1.4"><b style="display:block;color:var(--text-2)">{{ r.no }}</b>{{ r.d }}</span>
+              <span style="flex:1;min-width:0"><span style="display:block;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.n }}</span><span style="display:block;font-size:11px;color:var(--text-3)">{{ r.t }}</span></span>
+              <span style="flex:none;padding:2px 8px;border-radius:var(--r-pill);font-size:11px;font-weight:800;background:{{ r.rBg }};color:{{ r.rFg }}">{{ r.role }}</span>
+              <span aria-hidden="true" style="flex:none;color:var(--text-3)">›</span>
+            </button>
+          </sc-for>
+          <sc-if value="{{ chTlNote }}"><div style="font-size:11px;color:var(--text-3);margin-top:6px">{{ chTlNote }}</div></sc-if>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
     <sc-if value="{{ dbPickHasRelated }}">
     <div data-mts="more" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;align-items:center">
       <span style="font-size:11px;font-weight:800;color:var(--text-3);margin-right:2px">相關</span>
