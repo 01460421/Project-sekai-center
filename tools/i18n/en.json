@@ -21499,5 +21499,9 @@
 "練歌房歌詞修正不限次數": "Karaoke lyric fixes now unlimited",
 "「直接套用」不叫 AI、不限次數，行數增減也能存，時間自動分配": "\"Apply directly\" uses no AI and has no limit; added or removed lines are saved with timing spread automatically",
 "非 AI 版本的歌詞也能修正，最多 400 行": "Lyrics from non-AI versions can be fixed too, up to 400 lines",
-"「直接套用」不叫 AI、不限次數，行數增減也能存，時間自動分配。非 AI 版本的歌詞也能修正，最多 400 行。": "\"Apply directly\" uses no AI and has no limit; added or removed lines are saved with timing spread automatically. Lyrics from non-AI versions can be fixed too, up to 400 lines."
+"「直接套用」不叫 AI、不限次數，行數增減也能存，時間自動分配。非 AI 版本的歌詞也能修正，最多 400 行。": "\"Apply directly\" uses no AI and has no limit; added or removed lines are saved with timing spread automatically. Lyrics from non-AI versions can be fixed too, up to 400 lines.",
+"歌詞的時間順序不對，請用「改好後自動對齊」": "Lyric timing is out of order; use \"Auto-align after editing\"",
+"練歌房歌詞直接套用修正": "Karaoke lyric apply fix",
+"修正「直接套用」存不進去：後台更新卡住、時間往回跳的歌詞也能存": "Fixed \"Apply directly\" failing: the backend update was stuck, and lyrics with backward timing now save too",
+"修正「直接套用」存不進去：後台更新卡住、時間往回跳的歌詞也能存。": "Fixed \"Apply directly\" failing: the backend update was stuck, and lyrics with backward timing now save too."
 }
