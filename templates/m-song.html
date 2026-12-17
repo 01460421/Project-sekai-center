@@ -58,6 +58,21 @@
       </div>
     </sc-for>
   </div>
+  <!-- 音符組成：各難度一般／關鍵／滑鍵／軌跡／長條的比例（data/note-types.js，js/pg-songs.js 的 sgNtVals；沒有資料就不顯示） -->
+  <sc-if value="{{ sgNt }}">
+    <div class="sg-nt" data-mts="sum">
+      <h4>音符組成</h4>
+      <div class="sg-nt-lg" aria-hidden="true"><sc-for list="{{ sgNt.lg }}" as="t" hint-placeholder-count="5"><span style="--c:{{ t.c }}">{{ t.n }}</span></sc-for></div>
+      <sc-for list="{{ sgNt.rows }}" as="r" hint-placeholder-count="4">
+        <div class="sg-nt-r" title="{{ r.tip }}">
+          <b style="--c:{{ r.c }}">{{ r.n }}</b>
+          <div class="sg-nt-bar" role="img" aria-label="{{ r.tip }}"><sc-for list="{{ r.segs }}" as="g" hint-placeholder-count="5"><i style="width:{{ g.w }};background:{{ g.c }}"></i></sc-for></div>
+          <div class="sg-nt-n"><sc-for list="{{ r.segs }}" as="g" hint-placeholder-count="5"><span style="--c:{{ g.c }}"><em>{{ g.n }}</em>{{ g.v }}</span></sc-for></div>
+        </div>
+      </sc-for>
+      <sc-if value="{{ sgNt.miss }}"><p class="sg-nt-x">{{ sgNt.miss }}</p></sc-if>
+    </div>
+  </sc-if>
   <div class="ol-row" data-mts="sum"><button type="button" class="ol-tg" onClick="{{ onOlv }}" aria-pressed="{{ olvOn }}" title="改顯示日服新制的官方等級（含 +）；跟定數（小數）不同">官方等級（含 +，日服新制）</button></div>
   <sc-if value="{{ olvNote }}"><p class="ol-note" data-mts="sum">{{ olvNote }}</p></sc-if>
   <sc-if value="{{ songDetailData.cstSrc }}"><p class="sg-src" data-mts="sum">{{ songDetailData.cstSrc }} <span lang="ja">{{ songDetailData.cstName }}</span><button type="button" onClick="{{ onDbRelated }}" data-p="b30" data-patch="{}" aria-label="定數說明（B30 產生器）">?</button></p></sc-if>
