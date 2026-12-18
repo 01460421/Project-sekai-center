@@ -140,8 +140,10 @@ const PATTERNS = [
   [/^更新於 (\d+:\d{2})(?: · |・)每 2 分鐘重抓（追蹤器約 10～20 秒更新一次）$/, 'Updated $1 · refetched every 2 min (tracker updates every 10–20 s)', '$1 更新・2 分ごとに再取得（トラッカーは 10～20 秒ごとに更新）'],
 ];
 
-/* 簡中的補充詞：OpenCC 的 twp 詞典沒有、但大陸慣用的說法 */
-const CN_FIX = [['帐号', '账号'], ['帐户', '账户']];
+/* 簡中的補充詞：OpenCC 的 twp 詞典沒有、但大陸慣用的說法（全站每段字都套，只放不會誤傷的詞；
+   要看上下文的世界計畫用語放在 tools/build-zh-hans.mjs 的 TERMS，逐句編進 data/i18n-zh-hans.js）。
+   tools/build-zh-hans.mjs 會照字面讀這一行：維持單行、單引號字串陣列 */
+const CN_FIX = [['帐号', '账号'], ['帐户', '账户'], ['暱', '昵'], ['推播', '推送'], ['行事历', '日历'], ['后排支持', '后排支援'], ['WL 支持', 'WL 支援'], ['支持队伍', '支援队伍']];
 
 let MAP = null;
 function dictMap() {
@@ -151,9 +153,10 @@ function dictMap() {
   return MAP;
 }
 
-/* 全站詞典（data/i18n-en.js、data/i18n-ja.js，tools/build-i18n.py 產生）：鍵是原文的 FNV-1a 雜湊（36 進位） */
-let BIG = { en: null, ja: null };
-export function setDict(l, d) { if (l === 'en' || l === 'ja') { BIG[l] = d || null; memo.clear(); } }
+/* 全站詞典（data/i18n-en.js、data/i18n-ja.js、data/i18n-zh-hans.js，tools/build-i18n.py 產生）：鍵是原文的 FNV-1a 雜湊（36 進位）。
+   簡中那份只收 tools/i18n/zh-hans.json 裡跟 OpenCC 自動轉換不一樣的條目（逐句修過的世界計畫用語），其餘照樣交給 OpenCC */
+let BIG = { en: null, ja: null, 'zh-CN': null };
+export function setDict(l, d) { if (l === 'en' || l === 'ja' || l === 'zh-CN') { BIG[l] = d || null; memo.clear(); } }
 export function hashKey(s) {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
@@ -244,6 +247,8 @@ function bySentences(core) {
 export function tr(text) {
   if (lang === 'zh-TW' || !text || !HAN.test(text)) return text;
   if (lang === 'zh-CN') {
+    const zc = BIG['zh-CN'], core = zc && text.trim();
+    if (core) { const h = zc[hashKey(core)]; if (h != null) return text.replace(core, h); }
     if (!cnConv) return text;
     let t = cnConv(text);
     for (const [a, b] of CN_FIX) if (t.includes(a)) t = t.split(a).join(b);

@@ -38,6 +38,8 @@ jobs:
           node worker/test/security.mjs
           node worker/test/snaps.mjs
           node worker/test/telemetry.mjs
+          node worker/test/traffic.mjs
+          node worker/test/vercel.mjs
           node worker/test/teleweekly.mjs
           node worker/test/contrib.mjs
           node worker/test/mysekai.mjs

@@ -15,13 +15,13 @@ const setA = (n, k, v) => { if (!n) return; if (v == null || v === false) { if (
 
 /* 各頁算「已套用幾個條件」與「清除全部」要動的 state：排序、搜尋字、檢視方式不算 */
 const F = {
-  cards: { k: ['cdUnit', 'cdChar', 'cdAttr', 'cdRar', 'cdSup', 'cdFut'], x: { dbN: 48 } },
+  cards: { k: ['cdUnit', 'cdChar', 'cdAttr', 'cdRar', 'cdSup', 'cdFut', 'cdSk', 'cdYr', 'cdJp'], x: { dbN: 48 } },
   costumes: { k: ['cosPart', 'cosSrc', 'cosRar', 'cosSex', 'cosChar', 'cosFut', 'cosImgOk'], x: { dbN: 48 } },
   fixtures: { k: ['fixGenre', 'fixSub', 'fixChar', 'fixAttr'], x: { dbN: 48 } },
   exchanges: { k: ['exCat', 'exStat'] },
   mstalk: { k: ['mstUnit', 'mstChar', 'mstStat', 'mstKind', 'mstOwnF'] },
   ost: { k: ['ostCat', 'ostUnit'] },
-  songs: { k: ['su', 'sv', 'sdf', 'slv0', 'slv1', 'sc0', 'sc1'], x: { sp: 1 } },
+  songs: { k: ['su', 'sv', 'sdf', 'slv0', 'slv1', 'sc0', 'sc1', 'smv', 'sor', 'sul', 'syr', 'sch'], x: { sp: 1 } },
   gacha: { k: ['gt', 'gu', 'gLive'], d: { gt: '', gu: 'all', gLive: 'all' }, x: { gp: 0 } }
 };
 const defOf = (c, k) => c.d && k in c.d ? c.d[k] : (APP._urlDefaults || {})[k];

@@ -12,7 +12,8 @@
   <sc-if value="{{ isMobile }}"><div class="chips-scroll cmdk-try"><span>試試：</span><sc-for list="{{ cmdTry }}" as="t" hint-placeholder-count="4"><button type="button" onClick="{{ onCmdTry }}" data-v="{{ t }}">{{ t }}</button></sc-for></div></sc-if>
   <div id="cmdk-list" role="listbox" aria-label="搜尋結果" style="overflow-y:auto;padding:6px 0">
     <sc-for list="{{ cmdResults }}" as="r" hint-placeholder-count="6">
-      <button type="button" id="cmdk-o{{ r.i }}" role="option" aria-selected="{{ r.sel }}" onClick="{{ onCmdPick }}" data-i="{{ r.i }}" class="cmdk-row" style="background:{{ r.bg }}">
+      <button type="button" id="cmdk-o{{ r.i }}" role="option" aria-selected="{{ r.sel }}" onClick="{{ onCmdPick }}" data-i="{{ r.i }}" class="{{ r.cls }}" style="background:{{ r.bg }}">
+        <sc-if value="{{ r.th }}"><img class="cmdk-th" src="{{ r.th }}" alt="" width="32" height="32" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="hidden"></sc-if>
         <sc-if value="{{ r.tag }}"><span class="cmdk-tag" style="background:{{ r.tagBg }}">{{ r.tag }}</span></sc-if>
         <span class="cmdk-main">{{ r.main }}</span><sc-if value="{{ r.nw }}"><span class="new">NEW</span></sc-if>
         <span class="cmdk-sub"><sc-if value="{{ r.rarBd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ r.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16"> {{ r.subRest }}</sc-if><sc-if value="{{ !r.rarBd }}">{{ r.sub }}</sc-if></span>

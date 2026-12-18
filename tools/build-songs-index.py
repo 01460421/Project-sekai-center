@@ -27,6 +27,7 @@ from tc_source import TC, tc_json
 JDB = 'https://raw.githubusercontent.com/Sekai-World/sekai-master-db-diff/main'
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'data' / 'songs-index.js'
+ATTR = ROOT / 'data' / 'song-attr.js'
 DIFFS = ['easy', 'normal', 'hard', 'expert', 'master', 'append']
 UA = {'user-agent': 'pjsk-center-build/1.0 (+https://project-sekai-center.com)'}
 
@@ -114,6 +115,66 @@ def compact(songs):
     return rows
 
 
+RC_KIND = {'music_shop': 's', 'present_receive': 'g', 'unit_story': 't'}
+SKIP_VOCAL = {'april_fool_2022', 'instrumental', 'streaming_live'}
+
+
+def attr_of(m, vocals, cats, rc):
+    """歌曲頁篩選用的屬性字串：MV 種類（位元 1＝3D、2＝2D、4＝原曲 MV、8＝靜態圖，十六進位一碼）＋書き下ろし（1／0）
+    ＋解鎖方式（i 一開始就有、s 唱片行交換、g 領取禮物（活動獎勵等）、t 看主線劇情、x 無法取得、o 其他）＋演唱角色（角色編號 1–26 → a–z，去重排序）。"""
+    cs = {(c.get('musicCategoryName') if isinstance(c, dict) else c) for c in (cats or [])}
+    mv = (1 if 'mv' in cs else 0) | (2 if 'mv_2d' in cs else 0) | (4 if 'original' in cs else 0) | (8 if 'image' in cs else 0)
+    rid = m.get('releaseConditionId')
+    r = rc.get(rid) or {}
+    kind = 'i' if rid == 1 else RC_KIND.get(r.get('releaseConditionType'), 'x' if r.get('releaseConditionType') == 'none' else 'o')
+    ch = set()
+    for v in vocals:
+        if v.get('musicVocalType') in SKIP_VOCAL:
+            continue
+        for c in v.get('characters') or []:
+            cid = c.get('characterId')
+            if c.get('characterType', 'game_character') == 'game_character' and cid and 1 <= cid <= 26:
+                ch.add(cid)
+    return '%x' % mv + ('1' if m.get('isNewlyWrittenMusic') else '0') + kind + ''.join(chr(96 + c) for c in sorted(ch))
+
+
+def write_attr(ms, mv, jms, jmv):
+    """data/song-attr.js：歌曲頁的 MV／原創／解鎖方式／演唱角色篩選與歌曲詳情的「類別」「解鎖方式」用（台服為主、日服補台服未實裝曲）"""
+    rc = {r['id']: r for r in tw_json('releaseConditions.json')}
+    try:
+        jrc = {r['id']: r for r in jp_json('releaseConditions.json')}
+        jcat = {}
+        for row in jp_json('musicCategories.json'):
+            jcat.setdefault(row.get('musicId'), []).append(row.get('musicCategoryName'))
+    except Exception as e:
+        print(f'日服解鎖條件／分類抓取失敗：{e}', file=sys.stderr)
+        jrc, jcat = {}, {}
+    if not rc:
+        print('台服解鎖條件表是空的，不更新 song-attr.js', file=sys.stderr)
+        return
+    vt, vj = {}, {}
+    for v in mv:
+        vt.setdefault(v['musicId'], []).append(v)
+    for v in jmv:
+        vj.setdefault(v['musicId'], []).append(v)
+    out = {}
+    for m in ms:
+        out[m['id']] = attr_of(m, vt.get(m['id']) or vj.get(m['id']) or [], m.get('categories'), rc)
+    for m in jms:
+        if m['id'] not in out:
+            out[m['id']] = attr_of(m, vj.get(m['id']) or [], m.get('categories') or jcat.get(m['id']), jrc)
+    body = json.dumps({str(k): out[k] for k in sorted(out)}, ensure_ascii=False, separators=(',', ':'))
+    js = ('/* 由 tools/build-songs-index.py 產生，勿手改。歌曲頁篩選（MV、原創／既有曲、解鎖方式、演唱角色）與歌曲詳情用。\n'
+          '   SONG_ATTR[id] = 第 1 碼 MV 種類（十六進位位元：1＝3D、2＝2D、4＝原曲 MV、8＝靜態圖）、第 2 碼書き下ろし（1／0）、\n'
+          '   第 3 碼解鎖方式（i 一開始就有、s 唱片行交換、g 領取禮物、t 看主線劇情、x 無法取得、o 其他）、其後為演唱角色（1–26 → a–z） */\n'
+          f'export const SONG_ATTR = {body};\n')
+    if ATTR.is_file() and ATTR.read_text(encoding='utf-8') == js:
+        print(f'data/song-attr.js 已是最新（{len(out)} 首）')
+        return
+    ATTR.write_text(js, encoding='utf-8')
+    print(f'寫出 data/song-attr.js：{len(out)} 首，{ATTR.stat().st_size // 1024} KB')
+
+
 def main():
     ms, md, mv = tw_json('musics.json'), tw_json('musicDifficulties.json'), tw_json('musicVocals.json')
     try:
@@ -139,6 +200,7 @@ def main():
     have = {x['id'] for x in tw}
     songs = tw + build([x for x in jms if x['id'] not in have], jmd, jmv, 1)
     rows = compact(songs)
+    write_attr(ms, mv, jms, jmv)
     body = ',\n'.join(json.dumps(r, ensure_ascii=False, separators=(',', ':')) for r in rows)
     js = ('/* 由 tools/build-songs-index.py 產生，勿手改。歌曲清單的預先整理版（規則同 js/app.js 的 loadSongs）：\n'
           '   台服 master 為主、日服補台服未實裝曲（jp:1）。網站先用這份畫清單，進歌曲頁閒下來再即時抓 master 對一次。 */\n'

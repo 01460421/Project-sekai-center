@@ -205,7 +205,12 @@ def build(server):
     body += [json.dumps(r, ensure_ascii=False, separators=(',', ':')) + ',' for r in rows]
     body.append('];')
     body.append(f'export const CHARAS = {json.dumps(ch_rows, ensure_ascii=False, separators=(",", ":"))};')
-    out.write_text('\n'.join(body) + '\n', encoding='utf-8')
+    # BUILT：內容最近一次有變的日期（卡片圖鑑標「資料更新：…」）；內容沒變就保留舊檔，日期與快取都不動
+    text = '\n'.join(body) + '\n'
+    old = out.read_text(encoding='utf-8') if out.is_file() else ''
+    if '\n'.join(l for l in old.split('\n') if not l.startswith('export const BUILT')) != text:
+        import datetime
+        out.write_text(text + f"export const BUILT = '{datetime.date.today().isoformat()}';\n", encoding='utf-8')
 
     write_extra(db, cards, 'cards-extra.js' if server == 'tw' else 'cards-extra-jp.js')
 

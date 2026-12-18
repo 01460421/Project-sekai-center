@@ -206,10 +206,12 @@ def main():
             '   排名獎勵（rw 表鍵 → [起名次, 迄名次, [it 索引…]]，it 為 [種類, id, 數量]，hn 稱號 id → [名稱, 稱號組 id, 名次圖 abn, 稀有度], hg 稱號組 → [組名, 底圖 abn],\n'
             '   mn 素材 id → 名稱, tk 技能練習券 id → 名稱, pf 頭像框 id → [邊框組名, 角色 id]）、WL 章節、嘉年華隊伍。 */\n'
             f'export const EVENT_INFO={body};\n')
-    if OUT.exists() and OUT.read_text(encoding='utf-8') == text:
+    # BUILT：內容最近一次有變的日期（活動資料頁標「資料更新：…」）；比對時不看這一行
+    if OUT.exists() and '\n'.join(l for l in OUT.read_text(encoding='utf-8').split('\n') if not l.startswith('export const BUILT')) == text:
         print(f'內容無變化,不更新 {OUT.name}（{len(rows)} 期）')
         return 0
-    OUT.write_text(text, encoding='utf-8')
+    import datetime
+    OUT.write_text(text + f"export const BUILT = '{datetime.date.today().isoformat()}';\n", encoding='utf-8')
     print(f'寫入 {OUT.name}:{OUT.stat().st_size // 1024} KB（{len(rows)} 期活動,{len(rewards)} 套排名獎勵,{len(items)} 種道具,{len(hn)} 個稱號,{len(tk)} 種券,{len(pf)} 個頭像框）')
     return 0
 

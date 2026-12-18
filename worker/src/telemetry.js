@@ -43,6 +43,7 @@ export function ensureTeleSchema(db) {
         db.prepare('CREATE INDEX IF NOT EXISTS idx_tele_t ON tele_raw(t)'),
         db.prepare('CREATE INDEX IF NOT EXISTS idx_tele_day_k ON tele_raw(day, k)'),
         db.prepare('CREATE TABLE IF NOT EXISTS ops_state (key TEXT PRIMARY KEY, val TEXT NOT NULL, t INTEGER NOT NULL)'),
+        db.prepare('CREATE TABLE IF NOT EXISTS tele_online (vh TEXT PRIMARY KEY, t INTEGER NOT NULL)'),   // 即時在線：每個訪客最後一次心跳（只留 1 小時）
       ]);
       // 瀏覽器類別欄是後來加的：舊表補一欄（已經有了會報 duplicate column，忽略）
       try { await db.prepare("ALTER TABLE tele_raw ADD COLUMN ua TEXT NOT NULL DEFAULT ''").run(); }
@@ -173,8 +174,78 @@ async function publicVitals(req, env, h) {
   return new Response(_vcache.body, { status: 200, headers: { ...h, 'content-type': 'application/json', 'cache-control': 'public, max-age=1800' } });
 }
 
+/* GET /t/total：開站到今天的累積瀏覽數（公開；90 天前已刪的列加回 ops_state 的累積），每個執行個體記 10 分鐘 */
+let _tcache = { at: 0, body: '' };
+export function _resetTotal() { _tcache = { at: 0, body: '' }; }
+async function totals(env) {
+  const now = Date.now();
+  if (!_tcache.body || now - _tcache.at > 600e3) {
+    await ensureTeleSchema(env.DB);
+    const r = await env.DB.prepare("SELECT COUNT(*) AS n, MIN(day) AS d FROM tele_raw WHERE k = 'pv'").first();
+    const a = await stateGet(env.DB, 'tele:pvArchived'), arc = a ? JSON.parse(a.val) : { n: 0, since: '' };
+    /* 累積流量（Cloudflare 網域每日總請求數，worker/src/traffic.js 每天補）：有設 CF_ANALYTICS_TOKEN、補到資料才有 */
+    /* 兩個來源（Cloudflare cf:sync、Vercel vc:sync）都有時，用數字比較大的那個 */
+    const src = async k => { try { const c = await stateGet(env.DB, k); const j = c ? JSON.parse(c.val) : null; return j && j.total > 0 && j.since ? { requests: Math.round(j.total), since: j.since } : null; } catch (e) { return null; } };
+    const cf = await src('cf:sync'), vc = await src('vc:sync');
+    /* 不設權杖也有的累積流量：2025-12-18～2026-12-16 從主機帳單逐日加總（被截斷的日子用前後推估、最近 30 天用網域後台的總請求）＝ TRAFFIC_BASE，
+       之後每多一次頁面瀏覽約等於 TRAFFIC_PER_VIEW 個請求（最近 30 天兩邊對照算出來的）往上加。設 TRAFFIC_BASE=0 關掉 */
+    const base = env.TRAFFIC_BASE != null ? Number(env.TRAFFIC_BASE) : 1344700;
+    let est = null;
+    if (base > 0) {
+      const after = await env.DB.prepare("SELECT COUNT(*) AS n FROM tele_raw WHERE k = 'pv' AND day >= ?").bind(env.TRAFFIC_BASE_DAY || '2026-12-17').first();
+      est = { requests: Math.round(base + (Number(after && after.n) || 0) * (Number(env.TRAFFIC_PER_VIEW) || 26)), since: env.TRAFFIC_SINCE || '2025-12-18' };
+    }
+    const traffic = [cf, vc, est].filter(Boolean).sort((x, y) => y.requests - x.requests)[0] || null;   // 幾個來源裡數字最大的那個
+    _tcache = { at: now, body: JSON.stringify(Object.assign({ views: (Number(arc.n) || 0) + (Number(r && r.n) || 0), since: arc.since || (r && r.d) || '' }, traffic ? { traffic } : {})) };
+  }
+  return JSON.parse(_tcache.body);
+}
+/* POST /t/ping：頁面開著時每分鐘一次心跳，記下這個訪客（每日雜湊，不存 IP）最後出現的時間；回目前在線人數（近 ONLINE_S 秒有心跳）＋累積瀏覽 */
+const ONLINE_S = 150;
+const _prate = new Map();
+let _ocache = { at: 0, n: 0 };
+export function _resetOnline() { _ocache = { at: 0, n: 0 }; _prate.clear(); }
+async function publicPing(req, env, h) {
+  const jh = { ...h, 'content-type': 'application/json' };
+  if (!allowOrigin(req, env)) return new Response(null, { status: 403, headers: h });
+  if (!env.DB) return new Response('{}', { status: 503, headers: jh });
+  const ua = req.headers.get('User-Agent') || '';
+  if (!ua || BOT_RE.test(ua)) return new Response(null, { status: 204, headers: h });
+  const ip = req.headers.get('CF-Connecting-IP') || '0.0.0.0', now = Date.now();
+  if (!rateOk(ip, now, _prate, 60)) return new Response(null, { status: 429, headers: h });
+  try {
+    await ensureTeleSchema(env.DB);
+    const t = Math.floor(now / 1000), vh = await visitorHash(env.SESSION_SECRET, ip, ua, dayKey(now));
+    await env.DB.prepare('INSERT INTO tele_online (vh, t) VALUES (?, ?) ON CONFLICT(vh) DO UPDATE SET t = excluded.t').bind(vh, t).run();
+    if (now - _ocache.at > 15e3) {
+      const r = await env.DB.prepare('SELECT COUNT(*) AS n FROM tele_online WHERE t >= ?').bind(t - ONLINE_S).first();
+      _ocache = { at: now, n: Math.max(1, Number(r && r.n) || 0) };
+    }
+    const tot = await totals(env);
+    return new Response(JSON.stringify(Object.assign({ online: _ocache.n }, tot)), { status: 200, headers: jh });
+  } catch (e) {
+    return new Response('{}', { status: 503, headers: jh });
+  }
+}
+async function publicTotal(env, h) {
+  const jh = { ...h, 'content-type': 'application/json' };
+  if (!env.DB) return new Response('{}', { status: 503, headers: jh });
+  try { const tot = await totals(env); return new Response(JSON.stringify(tot), { status: 200, headers: { ...jh, 'cache-control': 'public, max-age=600' } }); }
+  catch (e) { return new Response(_tcache.body || '{}', { status: _tcache.body ? 200 : 503, headers: jh }); }
+}
+
 export async function handleTelemetry(req, env, url) {
   const h = { ...corsHeaders(req, env), 'cache-control': 'no-store' };
+  if (url && url.pathname === '/t/ping') {
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...h, 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'Content-Type', 'access-control-max-age': '86400' } });
+    if (req.method !== 'POST') return new Response(null, { status: 405, headers: h });
+    return publicPing(req, env, h);
+  }
+  if (url && url.pathname === '/t/total') {
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...h, 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-max-age': '86400' } });
+    if (req.method !== 'GET') return new Response(null, { status: 405, headers: h });
+    return publicTotal(env, h);
+  }
   if (url && url.pathname === '/t/vitals') {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...h, 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-max-age': '86400' } });
     if (req.method !== 'GET') return new Response(null, { status: 405, headers: h });
@@ -265,7 +336,14 @@ export async function teleReport(db, days, ver) {
 export async function teleMaintain(db) {
   await ensureTeleSchema(db);
   const cut = Math.floor(Date.now() / 1000) - KEEP_DAYS * 86400;
+  /* 刪之前把要刪的瀏覽數記進累積（站上「累積瀏覽」從開站算起，原始列只留 90 天） */
+  const old = await db.prepare("SELECT COUNT(*) AS n, MIN(day) AS d FROM tele_raw WHERE t < ? AND k = 'pv'").bind(cut).first();
+  if (old && Number(old.n) > 0) {
+    const a = await stateGet(db, 'tele:pvArchived'), prev = a ? JSON.parse(a.val) : { n: 0, since: '' };
+    await stateSet(db, 'tele:pvArchived', JSON.stringify({ n: (Number(prev.n) || 0) + Number(old.n), since: prev.since || old.d || '' }));
+  }
   await db.prepare('DELETE FROM tele_raw WHERE t < ?').bind(cut).run();
+  await db.prepare('DELETE FROM tele_online WHERE t < ?').bind(Math.floor(Date.now() / 1000) - 3600).run();
 }
 
 /* ops_state：給資料管線檢查等雜項存狀態用（key → 字串） */

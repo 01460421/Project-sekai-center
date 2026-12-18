@@ -38,6 +38,8 @@ import { handleHaruki, handleHarukiBot, harukiLive } from './haruki.js';
 import { dueTasks, finishTask, addEvent, claimTask, reclaimStaleTasks } from './db.js';
 import { runApplyReview } from './review.js';
 import { handleTelemetry, teleMaintain, stateGet, stateSet } from './telemetry.js';
+import { cfSync } from './traffic.js';
+import { vercelSync } from './vercel.js';
 import { handleTeleWeekly } from './teleweekly.js';
 import { handleContrib } from './contrib.js';
 import { handleStoryTr } from './story.js';
@@ -452,7 +454,7 @@ async function dispatch(req, env, ctx) {
     if (r) return r;
   }
   /* 匿名使用統計與前端錯誤回報：不帶 cookie、text/plain、只收本站 Origin（telemetry.js） */
-  if (p === '/t' || p === '/t/vitals') return handleTelemetry(req, env, url);   // /t/vitals：公開的 Web Vitals 彙總（說明頁）
+  if (p === '/t' || p === '/t/vitals' || p === '/t/total' || p === '/t/ping') return handleTelemetry(req, env, url);   // /t/total：開站以來累積瀏覽（頁尾）   // /t/vitals：公開的 Web Vitals 彙總（說明頁）
   /* 錯誤週報：/t 收到的前端錯誤正規化後分組（管理員登入或 x-weekly-token 機器金鑰，見 teleweekly.js） */
   if (p === '/tele/weekly') return handleTeleWeekly(req, env, url, () => currentUser(req, env));
   /* 玩家榜線回報（群眾榜線）：POST 收一筆、GET 給這一期每個人最新的點（contrib.js） */
@@ -598,6 +600,27 @@ export default {
              等於每分鐘重試一次，壞在最新那首歌上就是每分鐘燒 100 點 YouTube 額度。10 分鐘後再試。 */
           try { await stateSet(env.DB, 'ytinst:next', Date.now() + 10 * 60e3); } catch (e2) { console.error('ytinst backoff', e2 && e2.message); }
         }
+      }
+      /* 累積流量（Cloudflare 網域的每日總請求數，見 traffic.js）：還在補一年份時每 5 分鐘補 30 天，補完之後每小時看一次有沒有新的一天；沒設 CF_ANALYTICS_TOKEN 就不跑 */
+      if (env.CF_ANALYTICS_TOKEN) {
+        try {
+          const g = await stateGet(env.DB, 'cf:gate'), nowMs = Date.now();
+          if (!g || nowMs >= +g.val) {
+            let r = null;
+            try { r = await cfSync(env); } catch (e) { console.error('cfSync', e && e.message); }
+            await stateSet(env.DB, 'cf:gate', nowMs + (r && r.behind ? 5 * 60e3 : 3600e3));
+          }
+        } catch (e) { console.error('cf gate', e && e.message); }
+      }
+      if (env.VERCEL_API_TOKEN) {   // 另一個來源（Vercel 帳單的每日請求數，見 vercel.js），頁尾挑記得比較久的那個
+        try {
+          const g = await stateGet(env.DB, 'vc:gate'), nowMs = Date.now();
+          if (!g || nowMs >= +g.val) {
+            let r = null;
+            try { r = await vercelSync(env); } catch (e) { console.error('vercelSync', e && e.message); }
+            await stateSet(env.DB, 'vc:gate', nowMs + (r && r.behind ? 5 * 60e3 : 3600e3));
+          }
+        } catch (e) { console.error('vc gate', e && e.message); }
       }
       try { await runWatches(env); } catch (e) { console.error('runWatches', e && e.message); }
       try { await runDueTasks(env); } catch (e) { console.error('runDueTasks', e && e.message); }

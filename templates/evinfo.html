@@ -1,9 +1,51 @@
 <!-- isEvinfo 這一頁的模板。殼層 app.html 在 isEvinfo 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <style>
+.eg-f{display:flex;flex-wrap:wrap;gap:8px}
+.eg-f select{flex:1 1 140px;min-width:0;min-height:40px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font:inherit;font-size:13px}
+.eg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.eg-it{display:flex;flex-direction:column;padding:0;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);color:var(--text);text-align:left;font:inherit;cursor:pointer;overflow:hidden;box-shadow:var(--sh-sm);min-width:0}
+.eg-it:hover,.eg-it:focus-visible{border-color:var(--accent)}
+.eg-img{position:relative;display:block;padding-top:42%;background:var(--card-2)}
+.eg-img img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
+.eg-st{position:absolute;top:8px;left:8px;padding:2px 9px;border-radius:var(--r-pill);color:#fff;font-size:11px;font-weight:800;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.eg-tx{display:flex;flex-direction:column;gap:4px;padding:9px 11px 11px;min-width:0}
+.eg-m{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:12px}
+.eg-tag{padding:1px 8px;border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:700}
+.eg-n{font-size:14px;font-weight:800;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eg-d{font-size:12px;color:var(--text-3);font-family:var(--font-num)}
+  </style>
   <div class="u-a3">
     <sc-if value="{{ eiLoading }}"><div class="empty loading">活動資料載入中…</div></sc-if>
     <sc-if value="{{ eiHasErr }}"><button type="button" onClick="{{ onEiRetry }}" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer">{{ eiErr }}</button></sc-if>
     <sc-if value="{{ eiHas }}">
+    <sc-if value="{{ egHasTabs }}"><div class="mk-row" role="tablist" aria-label="活動資料檢視方式" style="margin-bottom:10px;gap:6px"><sc-for list="{{ egTabs }}" as="t" hint-placeholder-count="2"><button type="button" role="tab" class="mk-chip" aria-selected="{{ t.on }}" onClick="{{ onEgTab }}" data-v="{{ t.v }}" style="min-height:36px;background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}">{{ t.n }}</button></sc-for></div></sc-if>
+    <sc-if value="{{ egAll }}">
+    <div class="mk-card" style="margin-bottom:12px">
+      <div class="mk-row" style="gap:6px;margin-bottom:8px"><sc-for list="{{ egTypes }}" as="t" hint-placeholder-count="4"><button type="button" class="mk-chip" aria-pressed="{{ t.on }}" onClick="{{ onEgType }}" data-v="{{ t.v }}" style="min-height:34px;background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}">{{ t.n }}</button></sc-for></div>
+      <div class="eg-f">
+        <select aria-label="角色" value="{{ egChar }}" onChange="{{ onEgF }}" data-k="egChar" sc-options="{{ egCharOpts }}"></select>
+        <select aria-label="年份" value="{{ egYear }}" onChange="{{ onEgF }}" data-k="egYear" sc-options="{{ egYearOpts }}"></select>
+        <select aria-label="團體" value="{{ egUnit }}" onChange="{{ onEgF }}" data-k="egUnit" sc-options="{{ egUnitOpts }}"></select>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--text-3)"><span>{{ egCount }}</span><sc-if value="{{ egFiltered }}"><button type="button" class="set-btn" onClick="{{ onEgReset }}" style="margin-left:auto">清除篩選</button></sc-if></div>
+    </div>
+    <sc-if value="{{ egEmpty }}"><div class="empty">沒有符合條件的活動，換個篩選試試。</div></sc-if>
+    <div class="eg-grid">
+      <sc-for list="{{ egRows }}" as="r" hint-placeholder-count="12">
+        <button type="button" class="eg-it" onClick="{{ onEgOpen }}" data-id="{{ r.id }}" aria-label="{{ r.no }} {{ r.n }}" style="border-color:{{ r.cur }}">
+          <span class="eg-img"><sc-if value="{{ r.img }}"><img src="{{ r.img }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="opacity"></sc-if><sc-if value="{{ r.st }}"><span class="eg-st" style="background:{{ r.stBg }}">{{ r.st }}</span></sc-if></span>
+          <span class="eg-tx">
+            <span class="eg-m"><b>{{ r.no }}</b><span class="eg-tag" style="background:{{ r.tBg }};color:{{ r.tFg }}">{{ r.t }}</span><span class="eg-tag">{{ r.u }}</span></span>
+            <span class="eg-n">{{ r.n }}</span>
+            <span class="eg-d">{{ r.date }}</span>
+          </span>
+        </button>
+      </sc-for>
+    </div>
+    <sc-if value="{{ egPager }}"><div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px"><button type="button" class="set-btn" onClick="{{ onEgPage }}" data-d="-1" disabled="{{ egPrevDis }}">上一頁</button><span style="font-size:13px;font-family:var(--font-num);color:var(--text-2)">{{ egPageTxt }}</span><button type="button" class="set-btn" onClick="{{ onEgPage }}" data-d="1" disabled="{{ egNextDis }}">下一頁</button></div></sc-if>
+    </sc-if>
+    <sc-if value="{{ !egAll }}">
     <div class="mk-row" style="margin-bottom:10px;align-items:center">
       <sc-for list="{{ eiChips }}" as="c" hint-placeholder-count="3"><button type="button" class="mk-chip" onClick="{{ onEiChip }}" data-v="{{ c.v }}" disabled="{{ c.dis }}" style="min-height:36px;background:{{ c.bg }};color:{{ c.fg }};border-color:{{ c.bd }}">{{ c.n }}</button></sc-for>
       <div style="position:relative;flex:1;min-width:200px">
@@ -12,6 +54,7 @@
         <sc-if value="{{ eiNoResults }}"><div class="mk-results" style="position:absolute;left:0;right:0;top:44px;z-index:5;margin:0;padding:10px 12px;font-size:12px;color:var(--text-3)">找不到符合的活動，試試輸入期數（例：150）。</div></sc-if>
       </div>
     </div>
+    <sc-if value="{{ eiBuilt }}"><div class="db-built" style="margin:-4px 0 8px;text-align:right">{{ eiBuilt }}</div></sc-if>
     <div class="se-hero" style="position:relative;overflow:hidden;border-radius:var(--r-lg);padding:20px 22px 18px;background:var(--ink-grad);color:#fff;box-shadow:var(--sh-md);margin-bottom:14px">
       <span class="se-flow" style="position:absolute;top:0;left:0;right:0;height:4px;background:var(--rainbow)"></span>
       <div style="position:relative;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between">
@@ -98,5 +141,10 @@
         <div class="mk-note">{{ eiRewardNote }}</div>
       </div>
     </div>
+    <div class="pn-nav pn-wide" aria-label="上一期／下一期">
+      <sc-if value="{{ eiPv.on }}"><button type="button" class="pn-card" onClick="{{ onEiPick }}" data-id="{{ eiPv.id }}" data-top="1"><img src="{{ eiPv.img }}" alt="" width="64" height="32" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="hidden"><span><small><span>‹ 上一期</span> · {{ eiPv.no }}</small><b>{{ eiPv.t }}</b></span></button></sc-if>
+      <sc-if value="{{ eiNx.on }}"><button type="button" class="pn-card pn-next" onClick="{{ onEiPick }}" data-id="{{ eiNx.id }}" data-top="1"><img src="{{ eiNx.img }}" alt="" width="64" height="32" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="hidden"><span><small>{{ eiNx.no }} · <span>下一期 ›</span></small><b>{{ eiNx.t }}</b></span></button></sc-if>
+    </div>
+    </sc-if>
     </sc-if>
   </div>
