@@ -21623,5 +21623,8 @@
 "歌曲詳情新增各難度的音符組成長條與數字。歌曲清單可依 MV 種類、原創或翻唱、解鎖方式篩選。新增上線年份與演唱角色（可多選）篩選。歌曲詳情加上歌曲類別與解鎖方式。": "Song details now show a note breakdown bar with counts for each difficulty. The song list can be filtered by MV type, original or cover, and unlock method. Added release year and vocal character (multi-select) filters. Song details now list song type and how to unlock.",
 "領取禮物": "Gift reward",
 "無法取得": "Unobtainable",
-"演唱": "Vocals"
+"演唱": "Vocals",
+"存石規劃：單次禮包": "Crystal planner: one-time packs",
+"可以填周年、生日、節慶等只買一次的禮包，從購買日起算進存量": "Add one-time packs such as anniversary, birthday or seasonal packs, counted from the purchase date",
+"可以填周年、生日、節慶等只買一次的禮包，從購買日起算進存量。": "Add one-time packs such as anniversary, birthday or seasonal packs, counted from the purchase date."
 }
