@@ -639,7 +639,7 @@ class Component extends DCLogic {
     gcTarget: '0.004', gcCrystal: 30000, gcPulled: 0, gcVoucher: 0, gbMode: 'normal', gbHave: 0, gbPaid: 0, gbFree: 30000, gbTicket: 0,   // 抽卡期望・天井・招募點數（原生）
     calY: new Date().getFullYear(), calM: new Date().getMonth(), daySel: null,
     gq: '', gu: 'all', gt: '', gp: 0, gLive: 'all',   // gp 0＝自動：停在第一個還沒結束的卡池那一頁（資料照時間升冪，第 1 頁全是已結束的）
-    krSong: 0, csSong: 0, csDiff: '', songs: [], songLoad: false, songErr: '', sq: '', su: 'all', sv: 'all', sp: 1, ssort: 'id', songView: 'list', vocalPref: 'virtual',
+    krSong: 0, csSong: 0, csDiff: '', songs: [], songLoad: false, songErr: '', sq: '', su: 'all', sv: 'all', sp: 1, ssort: 'id', songView: 'list', vocalPref: (() => { try { const v = localStorage.getItem('sekai-vocal-pref'); return v === 'sekai' || v === 'anvo' ? v : 'virtual'; } catch (e) { return 'virtual'; } })(),   // 音源版本記住（Another Vocal 的清單等用到才載）
     sdf: 'all', slv0: '', slv1: '', sc0: '', sc1: '', songFilt: false,   // 歌曲清單：難度別＋等級範圍＋定數範圍（寫進網址）
     smv: '', sor: '', sul: '', syr: '', sch: '',   // 歌曲清單：MV 種類、原創／翻唱、解鎖方式、上線年份、演唱角色（逗號相連；js/pg-songs.js 的 sgAttrFilter）
     songZh: (() => { try { return localStorage.getItem('sekai-b30-zh') === '1'; } catch (e) { return false; } })(),   // 曲名語言：跟 B30 同一個偏好（預設日文原名）
@@ -908,6 +908,7 @@ class Component extends DCLogic {
     if ((this._readUrl().page || 'home') === 'home') this.loadEventArt();   // 首頁主視覺（LCP）的素材名稱：第一件事就抓，抓到馬上預載角色立繪
     setTimeout(() => this._subtabScroll(), 1200);   // 直接用網址開到後面的分頁時，也把選到的分頁籤捲進來
     this._bootDone(); this._imgFade(); this._vvGuard(); this._noStickyHover();
+    if (this.state.vocalPref === 'anvo') setTimeout(() => this._avLoad().then(() => this.setState({})), 1500);   // 上次選 Another Vocal：閒下來先載清單
     /* 頁尾累積瀏覽＋即時在線：頁面看得到時每分鐘送一次心跳（POST /t/ping），回在線人數與累積瀏覽；不搶首屏，晚 2.5 秒才開始 */
     const ping = () => {
       if (document.hidden || this._pingBusy) return;
@@ -1981,11 +1982,36 @@ class Component extends DCLogic {
     this._disposeAudio(this._audio, keep); this._audio = null;
     this._disposeAudio(this._nextA); this._nextA = null;
   }
-  songAbn(x) {   // 依偏好挑選音源版本：虛擬歌手 ver／世界 ver（如無則回退）
+  songAbn(x) {   // 依偏好挑選音源版本：虛擬歌手 ver／世界 ver／Another Vocal（如無則回退）
     if (!x) return '';
     const p = this._pref || this.state.vocalPref || 'virtual';
+    if (p === 'anvo') {
+      /* Another Vocal：同一首有好幾版時，同一次播放固定一版（換下一首才重抽），沒有就退回 SEKAI 版／虛擬歌手版 */
+      const av = this._avMap && this._avMap[x.id];
+      if (av && av.length) {
+        const k = x.id + ':' + (this._avSeed || 0);
+        if (!this._avPick || this._avPick.k !== k) this._avPick = { k, i: Math.floor(Math.random() * av.length) };
+        return av[this._avPick.i][0];
+      }
+      return x.abnS || x.abnV || x.abn || '';
+    }
     if (p === 'sekai') return x.abnS || x.abnV || x.abn || '';
     return x.abnV || x.abnS || x.abn || '';
+  }
+  /* Another Vocal 清單：練歌房同一份 data/karaoke-index.js 的 VOC（類型 a），選了 Another Vocal 才載 */
+  _avLoad() {
+    if (this._avMap) return Promise.resolve(this._avMap);
+    if (!this._avP) this._avP = import(scData('karaoke-index.js')).then(m => {
+      const V = (m && m.VOC) || {}, out = {};
+      for (const id in V) { const a = (V[id] || []).filter(v => v && v[1] === 'a' && v[0]).map(v => [v[0], v[3] || []]); if (a.length) out[id] = a; }
+      return (this._avMap = out);
+    }).catch(() => { this._avP = null; return null; });
+    return this._avP;
+  }
+  /* 目前這首 Another Vocal 是誰唱的（顯示在音源列旁邊） */
+  _avWho(x) {
+    const av = x && this._avMap && this._avMap[x.id]; if (!av || !this._avPick || this._avPick.k.indexOf(x.id + ':') !== 0) return '';
+    const v = av[this._avPick.i]; return v ? (v[1] || []).map(c => this.charName(c)).filter(Boolean).join('、') : '';
   }
   /* iPhone 連續播放：Safari 只讓「使用者親手按過播放」的那一個 audio 在背景／鎖定畫面繼續出聲，
      每首歌 new 一個新的 audio，鎖定螢幕或切到別的 App 時下一首就會被擋（停在第一首結束）。
@@ -2146,7 +2172,7 @@ class Component extends DCLogic {
     this._msSoon();
     this._preloadNext();
   }
-  _playSong(song) { if (!song) return; this._cur = song; this._playAbnDirect(this.songAbn(song), song.title, song.jkt || ''); }
+  _playSong(song) { if (!song) return; this._cur = song; this._avSeed = (this._avSeed || 0) + 1; this._playAbnDirect(this.songAbn(song), song.title, song.jkt || ''); }
   _playAbnDirect(abn, title, jkt) {
     if (!abn) return;
     if (this._kr) this._kr.pause();   // 練歌房正在播：主播放器一開始就先停掉它
@@ -10864,10 +10890,11 @@ class Component extends DCLogic {
       playerMin: s.playerMin, playerExpanded: !s.playerMin, playerPlaying: !!s.playAbn,
       playerBottom: s.mobile ? 'calc(72px + env(safe-area-inset-bottom,0px))' : '22px',
       playerSpin: s.playAbn ? 'spin 10s linear infinite' : 'none',
-      vpVOn: s.vocalPref === 'virtual' ? 'true' : 'false', vpSOn: s.vocalPref === 'virtual' ? 'false' : 'true',
+      vpVOn: s.vocalPref === 'virtual' ? 'true' : 'false', vpSOn: s.vocalPref === 'sekai' ? 'true' : 'false', vpAOn: s.vocalPref === 'anvo' ? 'true' : 'false',
+      vpABg: s.vocalPref === 'anvo' ? 'var(--cta)' : 'transparent', vpAFg: s.vocalPref === 'anvo' ? '#fff' : 'var(--text-2)',
       vpVBg: s.vocalPref === 'virtual' ? 'var(--cta)' : 'transparent', vpVFg: s.vocalPref === 'virtual' ? '#fff' : 'var(--text-2)',
       vpSBg: s.vocalPref === 'sekai' ? 'var(--cta)' : 'transparent', vpSFg: s.vocalPref === 'sekai' ? '#fff' : 'var(--text-2)',
-      vocalNote: this._cur ? (s.vocalPref === 'sekai' && !this._cur.abnS ? '這首沒有 SEKAI 版' : (s.vocalPref === 'virtual' && !this._cur.abnV && this._cur.abnS ? '這首只有 SEKAI 版' : '')) : '',
+      vocalNote: this._cur ? (s.vocalPref === 'anvo' ? (this._avMap && (this._avMap[this._cur.id] || []).length ? this._avWho(this._cur) : '這首沒有 Another Vocal') : s.vocalPref === 'sekai' && !this._cur.abnS ? '這首沒有 SEKAI 版' : (s.vocalPref === 'virtual' && !this._cur.abnV && this._cur.abnS ? '這首只有 SEKAI 版' : '')) : '',
       playerJktUrl: s.playerJkt ? (/^(https?:|data:)/.test(s.playerJkt) ? s.playerJkt : 'https://storage.sekai.best/sekai-jp-assets/music/jacket/' + s.playerJkt + '/' + s.playerJkt + '.webp') : '',   // 原聲帶的封面直接是網址
       playerHasQueue: !!(this._queue && this._queue.length),
       playerSub: (this._queue && this._queue.length) ? ('播放清單 ' + ((this._qIdx || 0) + 1) + '／' + this._queue.length + (s.plFull ? ' · 完整播放' : ' · 試聽片段')) : (s.plFull ? '單曲 · 完整播放' : '單曲 · 試聽片段'),
@@ -11819,10 +11846,11 @@ class Component extends DCLogic {
         this.setState({ su: u, sp: 1 });
         this._shuffleList(src.slice());
       },
-      onVocalPref: e => {   // 切換音源版本（虛擬／世界）；播放中則立即以新版本重播當前曲
+      onVocalPref: e => {   // 切換音源版本（虛擬／世界／Another Vocal）；播放中則立即以新版本重播當前曲
         const p = e.currentTarget.dataset.v; if (!p) return;
-        this._pref = p; this.setState({ vocalPref: p });
-        if (this._cur && this.state.playAbn) this._playSong(this._cur);
+        const go = () => { this._pref = p; try { localStorage.setItem('sekai-vocal-pref', p); } catch (e) {} this.setState({ vocalPref: p }); if (this._cur && this.state.playAbn) this._playSong(this._cur); };
+        if (p === 'anvo') this._avLoad().then(m => { if (!m) { this._toast('Another Vocal 清單載入失敗'); return; } go(); });
+        else go();
       },
       onPlayerNext: () => { if (this._queue) this._onEnded(); },
       onPlayerPrev: () => { if (this._queue) { this._qIdx = (this._qIdx - 1 + this._queue.length) % this._queue.length; this._playSong(this._queue[this._qIdx]); } },

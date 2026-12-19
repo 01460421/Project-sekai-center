@@ -70,11 +70,12 @@
         </div>
       </div>
     </sc-if>
-    <div style="display:flex;align-items:center;gap:8px;margin-top:11px;padding-top:11px;border-top:1px solid var(--border)">
+    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:11px;padding-top:11px;border-top:1px solid var(--border)">
       <span style="font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.5px;flex:none">音源</span>
       <div style="display:inline-flex;gap:3px;padding:3px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);flex:none">
         <button type="button" onClick="{{ onVocalPref }}" data-v="virtual" title="虛擬歌手版＝初音未來等虛擬歌手演唱" style="padding:5px 12px;border:none;border-radius:var(--r-pill);background:{{ vpVBg }};color:{{ vpVFg }};font-size:11px;font-weight:800;cursor:pointer">虛擬歌手版</button>
         <button type="button" onClick="{{ onVocalPref }}" data-v="sekai" title="SEKAI 版＝遊戲角色一起演唱（有的歌才有）" style="padding:5px 12px;border:none;border-radius:var(--r-pill);background:{{ vpSBg }};color:{{ vpSFg }};font-size:11px;font-weight:800;cursor:pointer">SEKAI 版</button>
+        <button type="button" onClick="{{ onVocalPref }}" data-v="anvo" aria-pressed="{{ vpAOn }}" title="Another Vocal＝同一首歌換其他角色唱的版本（有的歌才有，好幾版時隨機挑一版）" style="padding:5px 12px;border:none;border-radius:var(--r-pill);background:{{ vpABg }};color:{{ vpAFg }};font-size:11px;font-weight:800;cursor:pointer">Another Vocal</button>
       </div>
       <span style="font-size:11px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ vocalNote }}</span>
     </div>
