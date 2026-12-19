@@ -21629,5 +21629,13 @@
 "可以填周年、生日、節慶等只買一次的禮包，從購買日起算進存量。": "Add one-time packs such as anniversary, birthday or seasonal packs, counted from the purchase date.",
 "存石規劃：從儲值商品挑": "Crystal planner: pick from the shop",
 "每月收入與單次禮包可直接從目前的遊戲內與官網商店商品挑選，水晶數與開賣日自動帶入": "Monthly income and one-time packs can be picked from the current in-game and web store items, filling in crystals and sale dates",
-"每月收入與單次禮包可直接從目前的遊戲內與官網商店商品挑選，水晶數與開賣日自動帶入。": "Monthly income and one-time packs can be picked from the current in-game and web store items, filling in crystals and sale dates."
+"每月收入與單次禮包可直接從目前的遊戲內與官網商店商品挑選，水晶數與開賣日自動帶入。": "Monthly income and one-time packs can be picked from the current in-game and web store items, filling in crystals and sale dates.",
+"播放器加入 Another Vocal": "Player adds Another Vocal",
+"音源可選 Another Vocal，有好幾版時隨機挑一版並顯示演唱角色，沒有的歌改播一般版": "Choose Another Vocal as the audio source; with several versions one is picked at random and the singers are shown, otherwise the normal version plays",
+"音源可選 Another Vocal，有好幾版時隨機挑一版並顯示演唱角色，沒有的歌改播一般版。": "Choose Another Vocal as the audio source; with several versions one is picked at random and the singers are shown, otherwise the normal version plays.",
+"Another Vocal 清單載入失敗": "Failed to load the Another Vocal list",
+"Another Vocal＝同一首歌換其他角色唱的版本（有的歌才有，好幾版時隨機挑一版）": "Another Vocal = the same song sung by other characters (only some songs; one is picked at random if there are several)",
+"虛擬歌手版＝初音未來等虛擬歌手演唱；SEKAI 版＝遊戲角色一起演唱；Another Vocal＝換其他角色唱的版本": "Virtual Singer ver. = sung by Hatsune Miku and other virtual singers; SEKAI ver. = sung with the game characters; Another Vocal = sung by other characters",
+"這首沒有 Another Vocal": "This song has no Another Vocal",
+"Another Vocal": "Another Vocal"
 }
