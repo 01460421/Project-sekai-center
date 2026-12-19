@@ -21637,5 +21637,17 @@
 "Another Vocal＝同一首歌換其他角色唱的版本（有的歌才有，好幾版時隨機挑一版）": "Another Vocal＝同一首歌换其他角色唱的版本（有的歌才有，好几版时随机挑一版）",
 "虛擬歌手版＝初音未來等虛擬歌手演唱；SEKAI 版＝遊戲角色一起演唱；Another Vocal＝換其他角色唱的版本": "虚拟歌手版＝初音未来等虚拟歌手演唱；SEKAI 版＝游戏角色一起演唱；Another Vocal＝换其他角色唱的版本",
 "這首沒有 Another Vocal": "这首没有 Another Vocal",
-"Another Vocal": "Another Vocal"
+"Another Vocal": "Another Vocal",
+"任何角色": "任何角色",
+"歌手": "歌手",
+"只播這位的 Another Vocal": "只播这位的 Another Vocal",
+"這位角色還沒有 Another Vocal": "这位角色还没有 Another Vocal",
+"Another Vocal 的歌手": "Another Vocal 的歌手",
+"這首的 Another Vocal 版本": "这首的 Another Vocal 版本",
+"播放器 Another Vocal 可選歌手": "播放器 Another Vocal 可选歌手",
+"音源選 Another Vocal 後可指定歌手，之後優先播這位角色唱的版本": "音源选 Another Vocal 后可指定歌手，之后优先播这位角色唱的版本",
+"可只連播這位角色的 Another Vocal，也能替這首換別的版本": "可只连播这位角色的 Another Vocal，也能替这首换别的版本",
+"音源選 Another Vocal 後可指定歌手，之後優先播這位角色唱的版本。可只連播這位角色的 Another Vocal，也能替這首換別的版本。": "音源选 Another Vocal 后可指定歌手，之后优先播这位角色唱的版本。可只连播这位角色的 Another Vocal，也能替这首换别的版本。",
+"{0}（{1} 首）": "{0}（{1} 首）",
+"版本 {0}{1}": "版本 {0}{1}"
 }

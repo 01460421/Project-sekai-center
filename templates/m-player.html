@@ -79,6 +79,16 @@
       </div>
       <span style="font-size:11px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ vocalNote }}</span>
     </div>
+    <sc-if value="{{ avOn }}">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:9px">
+        <span style="font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.5px;flex:none">歌手</span>
+        <select aria-label="Another Vocal 的歌手" value="{{ avCharV }}" onChange="{{ onAvChar }}" sc-options="{{ avCharOpts }}" style="min-height:34px;max-width:100%;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font:inherit;font-size:12px"></select>
+        <sc-if value="{{ avCharSel }}"><button type="button" onClick="{{ onAvCharPlay }}" style="min-height:34px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:800;cursor:pointer">只播這位的 Another Vocal</button></sc-if>
+        <sc-if value="{{ avVerOn }}">
+          <select aria-label="這首的 Another Vocal 版本" value="{{ avVerV }}" onChange="{{ onAvVer }}" sc-options="{{ avVerOpts }}" style="min-height:34px;max-width:100%;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font:inherit;font-size:12px"></select>
+        </sc-if>
+      </div>
+    </sc-if>
     <div style="margin-top:11px">
       <div style="font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.5px;margin-bottom:7px">選團連播</div>
       <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:3px">

@@ -639,7 +639,7 @@ class Component extends DCLogic {
     gcTarget: '0.004', gcCrystal: 30000, gcPulled: 0, gcVoucher: 0, gbMode: 'normal', gbHave: 0, gbPaid: 0, gbFree: 30000, gbTicket: 0,   // 抽卡期望・天井・招募點數（原生）
     calY: new Date().getFullYear(), calM: new Date().getMonth(), daySel: null,
     gq: '', gu: 'all', gt: '', gp: 0, gLive: 'all',   // gp 0＝自動：停在第一個還沒結束的卡池那一頁（資料照時間升冪，第 1 頁全是已結束的）
-    krSong: 0, csSong: 0, csDiff: '', songs: [], songLoad: false, songErr: '', sq: '', su: 'all', sv: 'all', sp: 1, ssort: 'id', songView: 'list', vocalPref: (() => { try { const v = localStorage.getItem('sekai-vocal-pref'); return v === 'sekai' || v === 'anvo' ? v : 'virtual'; } catch (e) { return 'virtual'; } })(),   // 音源版本記住（Another Vocal 的清單等用到才載）
+    krSong: 0, csSong: 0, csDiff: '', songs: [], songLoad: false, songErr: '', sq: '', su: 'all', sv: 'all', sp: 1, ssort: 'id', songView: 'list', avChar: (() => { try { return Math.max(0, Math.min(99, +localStorage.getItem('sekai-av-char') || 0)); } catch (e) { return 0; } })(), vocalPref: (() => { try { const v = localStorage.getItem('sekai-vocal-pref'); return v === 'sekai' || v === 'anvo' ? v : 'virtual'; } catch (e) { return 'virtual'; } })(),   // 音源版本記住（Another Vocal 的清單等用到才載）
     sdf: 'all', slv0: '', slv1: '', sc0: '', sc1: '', songFilt: false,   // 歌曲清單：難度別＋等級範圍＋定數範圍（寫進網址）
     smv: '', sor: '', sul: '', syr: '', sch: '',   // 歌曲清單：MV 種類、原創／翻唱、解鎖方式、上線年份、演唱角色（逗號相連；js/pg-songs.js 的 sgAttrFilter）
     songZh: (() => { try { return localStorage.getItem('sekai-b30-zh') === '1'; } catch (e) { return false; } })(),   // 曲名語言：跟 B30 同一個偏好（預設日文原名）
@@ -1990,7 +1990,12 @@ class Component extends DCLogic {
       const av = this._avMap && this._avMap[x.id];
       if (av && av.length) {
         const k = x.id + ':' + (this._avSeed || 0);
-        if (!this._avPick || this._avPick.k !== k) this._avPick = { k, i: Math.floor(Math.random() * av.length) };
+        if (!this._avPick || this._avPick.k !== k) {
+          /* 選了歌手：只在有這位角色的版本裡挑；這首沒有就照樣從全部版本挑 */
+          const ch = +this.state.avChar || 0, all = av.map((v, i) => i), mine = ch ? all.filter(i => (av[i][1] || []).indexOf(ch) >= 0) : [];
+          const pool = mine.length ? mine : all;
+          this._avPick = { k, i: pool[Math.floor(Math.random() * pool.length)] };
+        }
         return av[this._avPick.i][0];
       }
       return x.abnS || x.abnV || x.abn || '';
@@ -10892,6 +10897,16 @@ class Component extends DCLogic {
       playerSpin: s.playAbn ? 'spin 10s linear infinite' : 'none',
       vpVOn: s.vocalPref === 'virtual' ? 'true' : 'false', vpSOn: s.vocalPref === 'sekai' ? 'true' : 'false', vpAOn: s.vocalPref === 'anvo' ? 'true' : 'false',
       vpABg: s.vocalPref === 'anvo' ? 'var(--cta)' : 'transparent', vpAFg: s.vocalPref === 'anvo' ? '#fff' : 'var(--text-2)',
+      ...(() => {   // Another Vocal：選歌手、這首的版本
+        const on = s.vocalPref === 'anvo' && !!this._avMap, M = this._avMap || {}, cnt = {};
+        if (!on) return { avOn: false, avCharOpts: [], avCharV: '0', avVerOn: false, avVerOpts: [], avVerV: '0', avCharSel: false };
+        for (const id in M) M[id].forEach(v => (v[1] || []).forEach(c => { cnt[c] = (cnt[c] || 0) + 1; }));
+        const opts = [{ v: '0', n: '任何角色' }].concat(Object.keys(cnt).map(Number).sort((a, b) => a - b).map(c => ({ v: String(c), n: this.charName(c) + '（' + cnt[c] + ' 首）' })));
+        const x = this._cur, av = x && M[x.id];
+        const vo = av ? av.map((v, i) => ({ v: String(i), n: (v[1] || []).map(c => this.charName(c)).join('、') || ('版本 ' + (i + 1)) })) : [];
+        const pk = av && this._avPick && this._avPick.k.indexOf(x.id + ':') === 0 ? this._avPick.i : 0;
+        return { avOn: true, avCharOpts: opts, avCharV: String(+s.avChar || 0), avCharSel: !!(+s.avChar), avVerOn: vo.length > 1, avVerOpts: vo, avVerV: String(pk) };
+      })(),
       vpVBg: s.vocalPref === 'virtual' ? 'var(--cta)' : 'transparent', vpVFg: s.vocalPref === 'virtual' ? '#fff' : 'var(--text-2)',
       vpSBg: s.vocalPref === 'sekai' ? 'var(--cta)' : 'transparent', vpSFg: s.vocalPref === 'sekai' ? '#fff' : 'var(--text-2)',
       vocalNote: this._cur ? (s.vocalPref === 'anvo' ? (this._avMap && (this._avMap[this._cur.id] || []).length ? this._avWho(this._cur) : '這首沒有 Another Vocal') : s.vocalPref === 'sekai' && !this._cur.abnS ? '這首沒有 SEKAI 版' : (s.vocalPref === 'virtual' && !this._cur.abnV && this._cur.abnS ? '這首只有 SEKAI 版' : '')) : '',
@@ -11803,6 +11818,29 @@ class Component extends DCLogic {
         this._preloadNext(); this._bumpQ(); this._toast('已加入清單（' + this._queue.length + '）');
       },
       onPlayerQueue: () => this.setState(st => ({ plOpen: !st.plOpen })),
+      /* Another Vocal 選歌手：之後每首都優先播有這位角色的版本 */
+      onAvChar: e => {
+        const c = Math.max(0, +e.target.value || 0);
+        try { localStorage.setItem('sekai-av-char', String(c)); } catch (er) {}
+        this.setState({ avChar: c });
+        this._avPick = null;
+        if (this._cur && this.state.playAbn) this._playSong(this._cur);
+      },
+      /* 這首換一個 Another Vocal 版本 */
+      onAvVer: e => {
+        const i = +e.target.value, x = this._cur, av = x && this._avMap && this._avMap[x.id];
+        if (!av || !av[i]) return;
+        this._avPick = { k: x.id + ':' + (this._avSeed || 0), i };
+        this._playAbnDirect(av[i][0], x.title, x.jkt || '');
+      },
+      /* 只播這位角色唱的 Another Vocal（洗牌連播） */
+      onAvCharPlay: () => {
+        const c = +this.state.avChar || 0, M = this._avMap; if (!c || !M) return;
+        const list = (this.state.songs || []).filter(x => (M[x.id] || []).some(v => (v[1] || []).indexOf(c) >= 0));
+        if (!list.length) { this._toast('這位角色還沒有 Another Vocal'); return; }
+        this._pref = 'anvo'; this.setState({ vocalPref: 'anvo' });
+        this._shuffleList(list.slice());
+      },
       onQueueJump: e => { const i = +e.currentTarget.dataset.i; if (!this._queue || !this._queue[i]) return; this._qIdx = i; this._playSong(this._queue[i]); this._bumpQ(); },
       onQueueRemove: e => {
         if (e && e.stopPropagation) e.stopPropagation();
