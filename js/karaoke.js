@@ -299,7 +299,7 @@ export function mountKaraoke(root, ctx) {
         <select class="kr-lvf" aria-label="${esc(tr('MASTER 等級'))}"><option value="0">${esc(tr('全部等級'))}</option>${[20,25,28,30,32,34].map(n => `<option value="${n}">MASTER ${n}+</option>`).join('')}</select>
         <span class="kr-cnt"></span>
       </div>
-      <div class="kr-ff">${[['full','完整版'],['mv','有 MV'],['inst','有伴奏'],['asr','AI 歌詞'],['app','有 APPEND'],['jp','日服限定'],['sung','我練過']].map(([k,t]) => `<button type="button" data-f="${k}" aria-pressed="false">${esc(tr(t))}</button>`).join('')}</div>
+      <div class="kr-ff">${[['full','完整版'],['mv','有 MV'],['inst','有伴奏'],['asr','AI 歌詞'],['app','有 APPEND'],['jp','日服限定'],['av','有 Another Vocal'],['sung','我練過']].map(([k,t]) => `<button type="button" data-f="${k}" aria-pressed="false">${esc(tr(t))}</button>`).join('')}</div>
       <div class="kr-lhd">${esc(tr('標籤'))}<span class="kr-tag">${esc(tr('完整版'))}</span>${esc(tr('YouTube 完整版'))}<span class="kr-tag">MV</span>${esc(tr('有 MV'))}<span class="kr-tag">${esc(tr('伴奏'))}</span>${esc(tr('有伴奏音軌'))}<span class="kr-tag ai">${esc(tr('AI 歌詞'))}</span>${esc(tr('AI 已對好時間'))}</div>
       <div class="kr-list" role="listbox"></div>
     </aside>
@@ -511,6 +511,7 @@ export function mountKaraoke(root, ctx) {
       if (f === 'asr' && !ASRD.has(s.id)) return false;
       if (f === 'app' && !lvOf(s, 'append')) return false;
       if (f === 'jp' && !s.jp) return false;
+      if (f === 'av' && !v.some(x => x[1] === 'a')) return false;
       if (f === 'sung' && !sungSet().has(s.id)) return false;
     }
     return true;
@@ -744,7 +745,7 @@ export function mountKaraoke(root, ctx) {
     if (lyr.asr) { const sc = asrSrc(); if (sc && sc.key !== lyr.asr) useAsr(true); }
     else if (e.k === 'y') unAlign();
     else autoAlign();
-    if (!quiet) { pref.full = o.k === 'y'; savePref(); }
+    if (!quiet) { pref.full = o.k === 'y'; pref.av = o.k === 'g' && o.v && o.v[1] === 'a' ? ((o.v[3] || [])[0] || -1) : 0; savePref(); }   // 選了 Another Vocal 就記住是誰唱的，下一首優先挑他
     nvBtn(pref.novoc && e.how);
     if (pref.novoc && e.fb) status(tr('這首沒有完整版伴奏，去人聲時先改播遊戲版'));
     tick(true);
@@ -1567,10 +1568,15 @@ export function mountKaraoke(root, ctx) {
     const nY = opts.length;
     vocs.forEach(v => opts.push({ k: 'g', abn: v[0], v, name: vName(v) }));
     const og = (lab, a, b) => a < b ? `<optgroup label="${esc(lab)}">` + opts.slice(a, b).map((o, j) => `<option value="${a + j}">${esc(o.name)}${o.len ? ' · ' + fmt(o.len) : ''}</option>`).join('') + '</optgroup>' : '';
-    $('.kr-voc').innerHTML = og(tr('完整版（YouTube）'), 0, nY) + og(tr('遊戲版（約 2 分鐘）'), nY, opts.length);
+    const gv = opts.slice(nY); opts = opts.slice(0, nY).concat(gv.filter(o => o.v[1] !== 'a'), gv.filter(o => o.v[1] === 'a')); const nA = opts.length;
+    const fa = opts.findIndex(o => o.k === 'g' && o.v[1] === 'a'), ga = fa < 0 ? nA : fa;
+    $('.kr-voc').innerHTML = og(tr('完整版（YouTube）'), 0, nY) + og(tr('遊戲版（約 2 分鐘）'), nY, ga) + og('Another Vocal（' + tr('遊戲版') + '）', ga, nA);
     const gs = opts.findIndex(o => o.k === 'g' && o.v[1] === 's'), gn = opts.findIndex(o => o.k === 'g' && o.v[1] !== 'i');
     // 預設遊戲版（AI 辨識的歌詞時間軸剛好對得上）；使用者自己選過完整版才記住用完整版
-    const oi = nY && pref.full === true ? 0 : (gs >= 0 ? gs : gn >= 0 ? gn : nY);
+    const avAll = pref.av ? opts.map((o, i) => o.k === 'g' && o.v[1] === 'a' ? i : -1).filter(i => i >= 0) : [];
+    const avMine = pref.av > 0 ? avAll.filter(i => (opts[i].v[3] || []).indexOf(pref.av) >= 0) : [];
+    const avI = avMine.length ? avMine[0] : avAll.length ? avAll[0] : -1;
+    const oi = avI >= 0 ? avI : nY && pref.full === true ? 0 : (gs >= 0 ? gs : gn >= 0 ? gn : nY);
     // 畫面（遊戲版用）：有哪幾種 MV 就列哪幾種
     const kinds = [MVO.has(s.id) && ['orig', tr('原版 MV')], MVS.has(s.id) && ['sekai', tr('2D MV')], ['none', tr('封面')]].filter(Boolean);
     $('.kr-mvsel').innerHTML = kinds.map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('');
