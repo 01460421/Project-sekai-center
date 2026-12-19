@@ -1,0 +1,12 @@
+# TODO
+- [x] 資源索引、解碼、抽樣分析、版本差異（CRC 層級）
+- [x] 公開專案原始碼與授權確認
+- [x] master data 6.8.1 / 2.8.0 與 schema diff
+- [x] SUS parser + combo 規則 + 全量譜面報告
+- [x] 伺服器雛形：帳號、Profile、玩家養成狀態、牌組戰力/技能（完整移植）、好友、房間、配對、WebSocket 同步、成績驗證、管理 API、測試客戶端
+- [ ] 找出 SUS → ingameNotes 對應的可靠來源（候選：Sonolus pjsekai engine 原始碼），再實作逐音符精確分數（judgement/combo/skill/fever/playLevel 全用 master 值）
+- [ ] 技能特殊效果（judgment_up / keep / condition_life）與血量模型：需可靠來源
+- [ ] 活動（event bonus、World Link）
+- [ ] 語意層級 bundle 版本比對
+- [ ] Photon 協定研究：讓官方客戶端連線所需（需 APK 靜態分析，Phase 4–5 在使用者 Mac）
+- [ ] PostgreSQL 支援（目前 SQLite）

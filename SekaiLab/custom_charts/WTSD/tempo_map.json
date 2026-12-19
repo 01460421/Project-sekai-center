@@ -1,0 +1,19 @@
+{
+ "n_beats": 564,
+ "first_beat": 0.3316335437708222,
+ "bpm_first": 138.22415930313764,
+ "bpm_last": 132.28229775359003,
+ "resid_ms_std": 12.000810663574237,
+ "strong_onsets_within_20ms": {
+  "div1": 0.19,
+  "div1_control": 0.033,
+  "div2": 0.235,
+  "div2_control": 0.184,
+  "div4": 0.389,
+  "div4_control": 0.331,
+  "div3": 0.517,
+  "div3_control": 0.104,
+  "div6": 0.642,
+  "div6_control": 0.477
+ }
+}
