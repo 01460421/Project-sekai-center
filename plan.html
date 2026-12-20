@@ -57,7 +57,7 @@ input[type=text],input[type=number],select{height:36px;padding:0 10px;border:1px
 .pu{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pu .c{display:flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;border-radius:999px;border:1px solid var(--border);background:var(--panel-2);font-size:12px}.pu .c img{width:30px;height:30px;border-radius:50%;object-fit:cover;background:var(--bg-3)}.pu .c.own{opacity:.5}.pu .c.own b::after{content:' ✓';color:var(--ok)}.pu .c.miss{border-color:var(--acc)}
 .pl{display:flex;flex-direction:column;gap:6px}.pl .row{gap:6px}.pl input[type=number]{width:80px;height:32px}
 .proj{font-size:12px;line-height:1.6}.proj b{font-family:var(--mono)}.proj .ok{color:var(--ok)}.proj .bad{color:var(--bad)}.proj .warn{color:var(--warn)}
-.inc{margin-top:8px;align-items:flex-end}.inc input[type=text]{width:140px}.inc input[type=number]{width:96px}.inc .incM{width:80px}
+.inc{margin-top:8px;align-items:flex-end}.inc input[type=text]{width:140px}.inc input[type=number]{width:96px}.inc .incM{width:80px}.inc input[type=date]{width:150px}
 .kind-p{background:var(--warn-soft,var(--bg-3));color:var(--warn)}.kind-f{color:var(--ok)}.jpf{color:var(--acc-2);font-weight:700}
 .src-tw{color:var(--ok)}.src-pred{color:#7a4f00}.src-jp{color:var(--acc-2)}:root.dark .src-pred{color:var(--warn)}
 svg.chart{width:100%;height:170px;display:block}
@@ -77,7 +77,7 @@ main{display:flex;flex-direction:column}.card.sum{order:-1}
 details.adv>div.row:first-of-type{display:grid;grid-template-columns:1fr 1fr;gap:8px}details.adv>div.row:first-of-type input,details.adv>div.row:first-of-type select{width:100%;height:44px}
 .pl .qbtn{display:none}.qsel{display:block;flex:1;min-width:0;height:44px}.pl input[type=number]{height:44px;width:88px}
 .g{gap:6px}.chip{font-size:12px}
-.inc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.inc>input[type=text]{grid-column:1/-1;width:100%;height:44px}.inc input[type=number]{width:100%;height:44px}.inc .btn{height:44px}
+.inc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.inc>input[type=text]{grid-column:1/-1;width:100%;height:44px}.inc input[type=number],.inc input[type=date]{width:100%;height:44px}.inc .btn{height:44px}
 }
 @media (max-width:600px){.btn,.btn.sm{min-height:36px;height:auto;padding:6px 12px}.seg button{min-height:36px}
   .seg{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;padding-right:20px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 20px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 20px),transparent)}.seg button{flex:none;white-space:nowrap}
@@ -131,7 +131,16 @@ details.adv>div.row:first-of-type{display:grid;grid-template-columns:1fr 1fr;gap
     <div class="row"><label class="f">遊戲內每月額外（免費，顆）<input type="number" id="perMo" min="0" step="100" value="800"></label></div>
     <div id="incRows"></div>
     <div class="row" style="margin-top:8px"><button class="btn sm" id="incAdd">新增一項</button><button class="btn sm" data-pre="月卡">＋ 月卡</button><button class="btn sm" data-pre="固定禮包">＋ 固定禮包</button></div>
+    <div class="row" style="margin-top:8px"><label class="f" style="flex:1;min-width:0">從目前的儲值商品挑（每月可買的）<select id="incShop" style="width:100%;max-width:100%"><option value="">載入中…</option></select></label></div>
     <p class="note" style="margin-top:8px">每一項填「每個月」拿到的免費、付費水晶（月卡、每月固定買的禮包、其他固定收入），照天數平均攤到整條時間軸；「持續」填 0 表示一直都有。付費水晶分開記：有償池只能用它，一般池會先扣免費水晶。</p>
+  </div>
+  <div class="card" id="onceCard">
+    <h2>單次禮包 <span class="n" id="onceN"></span></h2>
+    <div id="onceRows"></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" id="onceAdd">新增一項</button><button class="btn sm" data-once="周年禮包">＋ 周年禮包</button><button class="btn sm" data-once="生日禮包">＋ 生日禮包</button><button class="btn sm" data-once="新年禮包">＋ 新年禮包</button><button class="btn sm" data-once="季節禮包">＋ 季節禮包</button></div>
+    <div class="row" style="margin-top:8px"><label class="f" style="flex:1;min-width:0">從目前的儲值商品挑（限定、生日、官網商店）<select id="onceShop" style="width:100%;max-width:100%"><option value="">載入中…</option></select></label></div>
+    <p class="note" id="shopN" style="margin-top:6px"></p>
+    <p class="note" style="margin-top:8px">只買一次的禮包或加購（周年、生日、節慶），填打算哪天買、拿到幾顆免費／付費水晶，從那天起算進存量；日期空白就當作今天買。已經買過的直接加進上面的「目前持有」，這裡移除就好。</p>
   </div>
   <div class="card sum">
     <h2>總結 <span class="n" id="sumN"></span></h2>
@@ -149,7 +158,7 @@ details.adv>div.row:first-of-type{display:grid;grid-template-columns:1fr 1fr;gap
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module">
-import { SCHED_FORECAST as F } from './data/schedule-forecast.js?v=c0b70fcc27';
+import { SCHED_FORECAST as F } from './data/schedule-forecast.js?v=b9589e45c3';
 import { CHARS } from './data/mysekai-studio.js?v=f8371d5a3f';
 import { CARDS } from './data/cards-index.js?v=ba52d3e4e4';
 const ASSET = 'https://storage.sekai.best/sekai-jp-assets', GAMES = 'https://games.project-sekai-center.com';
@@ -165,7 +174,7 @@ const ATTR = { cute: '可愛', cool: '帥氣', pure: '純真', happy: '歡樂', 
 const LIMITED = new Set(['fes', 'select', 'wl', 'newyear', 'anniv']);
 $('#themeBtn').onclick = () => { const d = document.documentElement.classList.toggle('dark'); try { localStorage.setItem('sekai-plan-theme', d ? 'dark' : 'light'); } catch (e) {} };
 /* 狀態：輸入值、想抽的池（id → 抽數）、每池用幾張粉券（id → 張數）、每月固定收入（[{n 名稱, f 免費/月, p 付費/月, m 持續月數 0=一直}]）、持卡 */
-const S = { free: 0, paid: 0, ticket: 0, pink: 0, perDay: 40, perEv: 1500, perMo: 800, months: 12, picks: {}, pinkUse: {}, inc: [{ n: '月卡', f: 0, p: 0, m: 0 }, { n: '固定禮包', f: 0, p: 0, m: 0 }], own: null, pid: '', filt: 'main', evTier: 0, evOther: 0 };
+const S = { free: 0, paid: 0, ticket: 0, pink: 0, perDay: 40, perEv: 1500, perMo: 800, months: 12, picks: {}, pinkUse: {}, inc: [{ n: '月卡', f: 0, p: 0, m: 0 }, { n: '固定禮包', f: 0, p: 0, m: 0 }], once: [], own: null, pid: '', filt: 'main', evTier: 0, evOther: 0 };
 const KEY = 'sekai-plan-v1';
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
@@ -179,11 +188,12 @@ const okKey = k => /^(\d+|x\d+)$/.test(k);
 function cleanMap(o, max) { const pk = {}; if (o && typeof o === 'object') for (const k of Object.keys(o)) { const v = Number(o[k]); if (okKey(k) && k !== '0' && isFinite(v) && v > 0) pk[k] = Math.min(max, Math.round(v)); } return pk; }
 S.picks = cleanMap(S.picks, 3000); S.pinkUse = cleanMap(S.pinkUse, 100);
 S.inc = (Array.isArray(S.inc) ? S.inc : []).slice(0, 8).filter(x => x && typeof x === 'object').map(x => { const num = (v, mx) => { v = Number(v); return isFinite(v) && v > 0 ? Math.min(mx, Math.round(v)) : 0; }; return { n: String(x.n == null ? '' : x.n).slice(0, 20), f: num(x.f, 1e6), p: num(x.p, 1e6), m: num(x.m, 36) }; });
+S.once = (Array.isArray(S.once) ? S.once : []).slice(0, 12).filter(x => x && typeof x === 'object').map(x => { const num = v => { v = Number(v); return isFinite(v) && v > 0 ? Math.min(1e6, Math.round(v)) : 0; }; return { n: String(x.n == null ? '' : x.n).slice(0, 20), d: /^\d{4}-\d{2}-\d{2}$/.test(String(x.d || '')) ? String(x.d) : '', f: num(x.f), p: num(x.p) }; });
 S.pid = /^\d{1,24}$/.test(String(S.pid || '')) ? String(S.pid) : ''; if (!['main', 'all', 'picked', 'miss'].includes(S.filt)) S.filt = 'main'; S.own = null;
 if (q.get('id')) S.pid = q.get('id'); if (!S.pid) { try { S.pid = localStorage.getItem('sekai-profile-last') || localStorage.getItem('sekai-app-pid') || ''; } catch (e) {} }
 ['free', 'paid', 'ticket', 'pink', 'perDay', 'perEv', 'perMo', 'months'].forEach(k => { $('#' + k).value = S[k]; $('#' + k).oninput = () => { S[k] = Math.max(0, +$('#' + k).value || 0); save(); render(); }; });   // 負數不收（min=0 擋不住手打），跟載入時的檢查一致，不然重新整理後數字會自己變
 $('#pid').value = S.pid;
-const planData = () => ({ free: S.free, paid: S.paid, ticket: S.ticket, pink: S.pink, perDay: S.perDay, perEv: S.perEv, perMo: S.perMo, months: S.months, picks: S.picks, pinkUse: S.pinkUse, inc: S.inc });
+const planData = () => ({ free: S.free, paid: S.paid, ticket: S.ticket, pink: S.pink, perDay: S.perDay, perEv: S.perEv, perMo: S.perMo, months: S.months, picks: S.picks, pinkUse: S.pinkUse, inc: S.inc, once: S.once });
 function save() { if (SHARED) return; try { localStorage.setItem(KEY, JSON.stringify(Object.assign(planData(), { pid: $('#pid').value.trim(), evTier: S.evTier, evOther: S.evOther }))); } catch (e) {} }
 /* 依排名檔位推算每期活動收入：排名獎勵的水晶照最近一期活動的獎勵表（data/event-info.js 的 rw，選了才載），
    再加上自己填的「排名以外」（活動 P 累積獎勵、任務等，沒有資料就不猜）。選了檔位時「每期活動收入」改成算出來的值、不能手改 */
@@ -261,8 +271,11 @@ const DAY = 86400e3, now = Date.now(), MO = 30.4 * DAY;
 const evs = (F.evFuture || []).map(r => r[3]).filter(t => t > now).sort((a, b) => a - b);   // 每期活動開始時當作入帳
 /* 收入分免費、付費兩條記：每日、每期活動、遊戲內每月額外都是免費水晶；「每月固定收入」每一項自己分免費／付費，照天數平均攤（持續 m 個月就攤到第 m 個月為止） */
 function incMonths(t, m) { const x = Math.max(0, (t - now) / MO); return m > 0 ? Math.min(m, x) : x; }
-function incFree(t) { const days = Math.max(0, (t - now) / DAY); const nEv = evs.filter(e => e <= t).length; return days * S.perDay + nEv * S.perEv + Math.floor(days / 30) * S.perMo + S.inc.reduce((a, x) => a + x.f * incMonths(t, x.m), 0); }
-function incPaid(t) { return S.inc.reduce((a, x) => a + x.p * incMonths(t, x.m), 0); }
+/* 單次禮包：買的那天（本地時間 0 點）起算進存量；沒填日期當作今天 */
+const onceAt = x => x.d ? new Date(x.d + 'T00:00:00').getTime() : now;
+const onceSum = (t, k) => S.once.reduce((a, x) => a + (onceAt(x) <= t ? x[k] : 0), 0);
+function incFree(t) { const days = Math.max(0, (t - now) / DAY); const nEv = evs.filter(e => e <= t).length; return days * S.perDay + nEv * S.perEv + Math.floor(days / 30) * S.perMo + S.inc.reduce((a, x) => a + x.f * incMonths(t, x.m), 0) + onceSum(t, 'f'); }
+function incPaid(t) { return S.inc.reduce((a, x) => a + x.p * incMonths(t, x.m), 0) + onceSum(t, 'p'); }
 /* 每一池的扣費規則：data 第 15 欄（tools/build-schedule-forecast.py 的 cost_of，照 master 的 gachaBehaviors／costResourceType）。
    j 一般池（jewel：免費＋付費水晶都能用、先扣免費的，招募券也能用）、p 有償池（paid_jewel：只能用付費水晶，可能有次數上限）、
    f 免費招募（不花水晶）、t 只能用專用券（不花水晶）。舊資料沒有這欄時照池型猜，標成推估 */
@@ -312,6 +325,69 @@ function incNew(nm) { if (S.inc.length >= 8) return toast('最多 8 項'); S.inc
 $('#incAdd').onclick = () => incNew('');
 $$('#incCard [data-pre]').forEach(b => b.onclick = () => incNew(b.dataset.pre));
 incDraw();
+/* 單次禮包：名稱／日期／免費／付費 */
+function onceSumTxt() { const f = S.once.reduce((a, x) => a + x.f, 0), p = S.once.reduce((a, x) => a + x.p, 0); $('#onceN').textContent = S.once.length ? '合計：免費 ' + n(f) + ' · 付費 ' + n(p) + ' 顆' : ''; }
+function onceDraw() {
+  $('#onceRows').innerHTML = S.once.map((x, i) => '<div class="row inc" data-i="' + i + '"><input type="text" class="onName" maxlength="20" value="' + esc(x.n) + '" placeholder="名稱（例如周年禮包）" aria-label="禮包名稱"><label class="f">哪天買<input type="date" class="onD" value="' + esc(x.d) + '"></label><label class="f">免費水晶<input type="number" class="onF" min="0" step="100" value="' + x.f + '"></label><label class="f">付費水晶<input type="number" class="onP" min="0" step="100" value="' + x.p + '"></label><button class="btn sm onDel" aria-label="移除這一項">移除</button></div>').join('') || '<p class="note" style="margin-top:6px">還沒有單次禮包。</p>';
+  $$('#onceRows .inc').forEach(el => {
+    const x = S.once[+el.dataset.i];
+    el.querySelector('.onName').oninput = e => { x.n = e.target.value.slice(0, 20); save(); };
+    el.querySelector('.onD').onchange = e => { x.d = /^\d{4}-\d{2}-\d{2}$/.test(e.target.value) ? e.target.value : ''; save(); render(); };
+    [['onF', 'f'], ['onP', 'p']].forEach(a => { el.querySelector('.' + a[0]).oninput = e => { x[a[1]] = Math.min(1e6, Math.max(0, Math.round(+e.target.value || 0))); save(); onceSumTxt(); render(); }; });
+    el.querySelector('.onDel').onclick = () => { S.once.splice(S.once.indexOf(x), 1); save(); onceDraw(); render(); };
+  });
+  onceSumTxt();
+}
+function onceNew(nm) { if (S.once.length >= 12) return toast('最多 12 項'); S.once.push({ n: nm, d: '', f: 0, p: 0 }); save(); onceDraw(); render(); const ins = $$('#onceRows .onP'); if (ins.length) ins[ins.length - 1].focus(); }
+$('#onceAdd').onclick = () => onceNew('');
+$$('#onceCard [data-once]').forEach(b => b.onclick = () => onceNew(b.dataset.once));
+onceDraw();
+/* 目前的儲值商品（data/billing.js，每天從台服 master 與官網商店重建）：挑一項就把水晶數、開賣日帶進來。
+   網址刻意拆開寫：這個檔走 must-revalidate，不能被戳上一年期的版本號（tools/stamp-assets.py 會替 HTML 裡的完整路徑補戳記） */
+const SHOP_URL = './data/' + 'billing.js';
+let SHOP = null;
+const wk = 52 / 12;   // 每週限購一次 ≈ 一個月 4.3 次
+function shopLoad() {
+  return new Promise(res => {
+    if (window.BILLING_DATA) return res(window.BILLING_DATA);
+    const sc = document.createElement('script'); sc.src = SHOP_URL; sc.async = true;
+    sc.onload = () => res(window.BILLING_DATA || null); sc.onerror = () => res(null);
+    document.head.appendChild(sc);
+  });
+}
+const priceTxt = x => x.pk && x.price && x.price !== 9999 ? 'NT$' + n(x.price) : '價格見商店';
+const crysTxt = x => [x.paid ? '付費 ' + n(x.paid) : '', x.free ? '免費 ' + n(x.free) : ''].filter(Boolean).join('＋');
+function shopBuild(D) {
+  const items = (D && D.items) || [], lim = horizon(), now0 = Date.now();
+  const has = x => (+x.paid || 0) + (+x.free || 0) > 0 && (!x.e || x.e > now0) && (!x.s || x.s <= lim);
+  /* 每月可買：每週／每月限購的特賣與通行證（常駐無限購的水晶包不列，那是想買多少就買多少） */
+  const rec = items.filter(x => has(x) && x.lim && (x.lim.r === 'weekly' || x.lim.r === 'monthly')).sort((a, b) => (a.lim.r === b.lim.r ? 0 : a.lim.r === 'monthly' ? -1 : 1) || a.seq - b.seq);
+  /* 一次性：限購但不重置的（限定、生日、紀念日組合包）＋官網商店；照開賣日排 */
+  const one = items.filter(x => has(x) && x.lim && x.lim.r === 'none' && x.lim.t !== 'unlimited').sort((a, b) => ((a.tab === '新手獨享') - (b.tab === '新手獨享')) || (a.s || 0) - (b.s || 0));   // 新手限定的排最後
+  const opt = (x, i, kind) => '<option value="' + kind + i + '">' + esc(x.n) + ' · ' + crysTxt(x) + ' · ' + priceTxt(x) + (kind === 'r' ? (x.lim.r === 'weekly' ? ' · 每週' : ' · 每月') : x.s && x.s > now0 ? ' · ' + fd(x.s) + ' 開賣' : '') + '</option>';
+  $('#incShop').innerHTML = '<option value="">選一項加進每月固定收入…</option>' + rec.map((x, i) => opt(x, i, 'r')).join('');
+  const web = one.filter(x => x.src === 'web'), game = one.filter(x => x.src !== 'web');
+  $('#onceShop').innerHTML = '<option value="">選一項加進單次禮包…</option>' + (game.length ? '<optgroup label="遊戲內">' + game.map(x => opt(x, one.indexOf(x), 'o')).join('') + '</optgroup>' : '') + (web.length ? '<optgroup label="官網商店">' + web.map(x => opt(x, one.indexOf(x), 'o')).join('') + '</optgroup>' : '');
+  SHOP = { rec, one };
+  const bt = D && D.builtAt ? new Date(typeof D.builtAt === 'number' ? D.builtAt : Date.parse(D.builtAt)) : null;
+  $('#shopN').textContent = '商品資料：台服遊戲內商店＋官網商店' + (bt && !isNaN(bt) ? '，' + fd(+bt) + ' 更新' : '') + '。價格寫「見商店」的是遊戲內才顯示售價的商品；官網商店另送的加贈不計。';
+}
+function shopFail() { ['#incShop', '#onceShop'].forEach(s => { $(s).innerHTML = '<option value="">商品資料載入失敗，請手動填</option>'; }); }
+$('#incShop').onchange = e => {
+  const v = e.target.value; e.target.value = ''; if (!SHOP || v[0] !== 'r') return;
+  const x = SHOP.rec[+v.slice(1)]; if (!x) return; if (S.inc.length >= 8) return toast('最多 8 項');
+  const k = x.lim.r === 'weekly' ? wk : 1;
+  S.inc.push({ n: String(x.n).slice(0, 20), f: Math.round((+x.free || 0) * k), p: Math.round((+x.paid || 0) * k), m: 0 }); save(); incDraw(); render();
+  toast('已加入：' + x.n + (k !== 1 ? '（每週一次，換算成每月）' : ''));
+};
+$('#onceShop').onchange = e => {
+  const v = e.target.value; e.target.value = ''; if (!SHOP || v[0] !== 'o') return;
+  const x = SHOP.one[+v.slice(1)]; if (!x) return; if (S.once.length >= 12) return toast('最多 12 項');
+  const d = x.s && x.s > Date.now() ? new Date(x.s) : null;
+  S.once.push({ n: String(x.n).slice(0, 20), d: d ? d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) : '', f: +x.free || 0, p: +x.paid || 0 }); save(); onceDraw(); render();
+  toast('已加入：' + x.n);
+};
+(window.requestIdleCallback || (f => setTimeout(f, 800)))(() => shopLoad().then(D => D ? shopBuild(D) : shopFail()));
 /* 抽數的快速鍵：一般池 10／50／100／天井；有償池照次數上限；c＝天井：先用還沒分配給別池的粉券（1 張抵 10 抽），剩下的才要抽 */
 let ROWS = [];
 function quickVals(r) { const c = r.cost; if (c.k === 'p') return c.max ? (c.max > 10 ? [10, c.max] : [c.max]) : [10, 50, 100]; return [10, 50, 100].concat(r.ceilN ? ['c'] : []); }

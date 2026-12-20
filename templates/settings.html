@@ -45,11 +45,12 @@
       </div>
     </div>
     <div class="set-row">
-      <div class="set-k">歌曲音源版本<small>虛擬歌手版＝初音未來等虛擬歌手演唱；SEKAI 版＝遊戲角色一起演唱</small></div>
+      <div class="set-k">歌曲音源版本<small>虛擬歌手版＝初音未來等虛擬歌手演唱；SEKAI 版＝遊戲角色一起演唱；Another Vocal＝換其他角色唱的版本</small></div>
       <div class="set-v">
         <div style="display:inline-flex;gap:3px;padding:4px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2)">
           <button type="button" onClick="{{ onVocalPref }}" data-v="virtual" aria-pressed="{{ vpVOn }}" style="padding:6px 14px;border:none;border-radius:var(--r-pill);background:{{ vpVBg }};color:{{ vpVFg }};font-size:12px;font-weight:800;cursor:pointer">虛擬歌手版</button>
           <button type="button" onClick="{{ onVocalPref }}" data-v="sekai" aria-pressed="{{ vpSOn }}" style="padding:6px 14px;border:none;border-radius:var(--r-pill);background:{{ vpSBg }};color:{{ vpSFg }};font-size:12px;font-weight:800;cursor:pointer">SEKAI 版</button>
+          <button type="button" onClick="{{ onVocalPref }}" data-v="anvo" aria-pressed="{{ vpAOn }}" style="padding:6px 14px;border:none;border-radius:var(--r-pill);background:{{ vpABg }};color:{{ vpAFg }};font-size:12px;font-weight:800;cursor:pointer">Another Vocal</button>
         </div>
       </div>
     </div>
