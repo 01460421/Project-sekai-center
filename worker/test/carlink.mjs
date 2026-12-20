@@ -1,0 +1,240 @@
+/* 車隊個人連結（/car/link，carlink.js）回歸測試。用法：node worker/test/carlink.mjs
+   重點：
+   - 合法 token → 轉到機器人正確的路徑／query，ident 簽章正確（bridgeVerify），ident = {v:1,uid:0,name,dc:null,dn:null,qq:[{g,m,n}]}；
+   - signup body 裡的 uid 被拿掉；body 不是物件、太大 → 擋；
+   - 壞簽章／過期／超過 7 天／g 格式不對／c 不對／v 不對 → 401（link_bad／link_expired／link_missing）；
+   - 只有三條路由，其他 404；跨站擋；POST 要本站 Origin；OPTIONS 允許 X-Car-Link；
+   - 每人每分鐘 60 次；/car/me 補上 QQ 群名。
+   另外照 Python 機器人的做法獨立鑄一個 token（HMAC-SHA256 over "carlink.v1."+p），寫出測試向量給機器人端對照。
+   D1 用 node:sqlite 模擬；菜根機器人用假 fetch（不連任何真實網路）。 */
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { createHmac } from 'node:crypto';
+import { dirname } from 'node:path';
+import { handleCarLink, verifyLink, linkSig, LINK_RATE } from '../src/carlink.js';
+import { bridgeVerify } from '../src/bridge.js';
+
+let fail = 0;
+const ok = (c, name, x) => { console.log((c ? 'ok   ' : 'FAIL ') + name + (c ? '' : '  ' + JSON.stringify(x === undefined ? '' : x).slice(0, 500))); if (!c) fail++; };
+
+/* ---------- 假 D1 ---------- */
+const sq = new DatabaseSync(':memory:');
+sq.exec(readFileSync(new URL('../sql/schema.sql', import.meta.url), 'utf8'));
+const norm = a => a.map(v => (v === undefined ? null : typeof v === 'boolean' ? Number(v) : v));
+const mk = (sql, args = []) => ({ bind: (...a) => mk(sql, a),
+  first: async () => sq.prepare(sql).get(...norm(args)) ?? null,
+  all: async () => ({ results: sq.prepare(sql).all(...norm(args)) }),
+  run: async () => { const r = sq.prepare(sql).run(...norm(args)); return { meta: { changes: Number(r.changes) } }; },
+  _exec: () => sq.prepare(sql).run(...norm(args)) });
+const DB = { prepare: sql => mk(sql), batch: async sts => { sq.exec('BEGIN'); try { const o = sts.map(s => s._exec()); sq.exec('COMMIT'); return o; } catch (e) { sq.exec('ROLLBACK'); throw e; } } };
+
+/* ---------- 照 Python 機器人的做法鑄 token（不用 carlink.js 的任何函式） ----------
+   Python 對照：
+     p = base64.urlsafe_b64encode(json.dumps(payload, ensure_ascii=False, separators=(',',':')).encode()).rstrip(b'=').decode()
+     s = base64.urlsafe_b64encode(hmac.new(secret.strip().encode(), ('carlink.v1.'+p).encode(), hashlib.sha256).digest()).rstrip(b'=').decode()
+   （p 怎麼序列化都可以，Worker 驗的是 p 這串字本身；這裡用緊湊 JSON 跟 Python 那行一致。） */
+const mint = (secret, payload) => {
+  const p = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const s = createHmac('sha256', String(secret).trim()).update('carlink.v1.' + p).digest('base64url');
+  return p + '.' + s;
+};
+
+/* 測試向量（給 Python 端交叉驗證） */
+{
+  const payload = { v: 1, g: 'G1', m: 'M1', c: 1, e: 4102444800, n: '测试' };
+  const token = mint('test-secret', payload);
+  const out = '/tmp/claude-0/-home-user-Project-sekai-center/dc51e252-205f-5794-bb44-6c12ba810046/scratchpad/carlink_vector.json';
+  try { mkdirSync(dirname(out), { recursive: true }); writeFileSync(out, JSON.stringify({ secret: 'test-secret', payload, token }, null, 2) + '\n'); } catch (e) {}
+  console.log('vector secret=test-secret token=' + token);
+  const [p] = token.split('.');
+  ok(token.split('.')[1] === await linkSig('test-secret', p) && token.split('.')[1] === await linkSig(' test-secret\n', p), 'linkSig 與獨立鑄造的結果相同（密鑰去頭尾空白）');
+  // 4102444800 = 2100 年，超過 7 天，正常 verify 會擋；用「現在」= 到期前一天驗格式
+  const v = await verifyLink('test-secret', token, 4102444800 - 86400);
+  ok(v.ok && v.g === 'G1' && v.m === 'M1' && v.c === 1 && v.n === '测试', '測試向量可驗過（UTF-8 顯示名）', v);
+}
+
+/* ---------- 假菜根機器人 ---------- */
+const SITE = 'https://project-sekai-center.com';
+const W = 'https://games.test';
+const SECRET = 'test-secret';
+const env = { DB, CAIBOT_BRIDGE_SECRET: SECRET + '\n', CAIBOT_API_BASE: 'https://bot.test/', SITE_BASE: SITE };
+let seen = [];
+globalThis.fetch = async (u, init = {}) => {
+  const s = String(u instanceof Request ? u.url : u);
+  if (!s.startsWith('https://bot.test/')) throw new Error('unexpected network call: ' + s);
+  const path = s.slice('https://bot.test'.length);
+  const headers = new Headers(init.headers);
+  const raw = init.body ? new Uint8Array(init.body) : null;
+  const rec = { path, method: init.method, headers, raw, body: raw ? new TextDecoder().decode(raw) : '',
+    ident: headers.get('x-caibot-ident') ? JSON.parse(Buffer.from(headers.get('x-caibot-ident'), 'base64url').toString('utf8')) : null };
+  seen.push(rec);
+  const p = path.split('?')[0];
+  if (p === '/api/car/me') return new Response(JSON.stringify({ guilds: [{ gid: 'qqg_abcdef', role: 'member' }] }), { headers: { 'content-type': 'application/json' } });
+  if (p === '/api/signup' && mode === 'plain404') return new Response('404: Not Found', { status: 404, headers: { 'content-type': 'text/plain' } });
+  if (p === '/api/signup' && mode === 'hang') throw new DOMException('timeout', 'TimeoutError');
+  if (p === '/api/signup' && mode === 'deny') return new Response(JSON.stringify({ error: 'closed', message: '報班已截止' }), { status: 403, headers: { 'content-type': 'application/json' } });
+  return new Response(JSON.stringify({ ok: true, path }), { headers: { 'content-type': 'application/json' } });
+};
+let mode = '';
+
+const NOW = Math.floor(Date.now() / 1000);
+const good = (o = {}) => mint(SECRET, { v: 1, g: 'G_grp-1', m: 'M_mem-1', c: 3, e: NOW + 3600, n: '小明', ...o });
+
+async function send(method, path, { token, body, origin = SITE, headers = {}, raw } = {}) {
+  const h = { 'CF-Connecting-IP': '203.0.113.9', ...headers };
+  if (origin) h.Origin = origin;
+  if (token !== undefined) h['X-Car-Link'] = token;
+  if (body !== undefined) h['Content-Type'] = 'application/json';
+  const req = new Request(W + path, { method, headers: h, body: raw !== undefined ? raw : body === undefined ? undefined : JSON.stringify(body) });
+  seen = [];
+  const r = await handleCarLink(req, env, new URL(req.url));
+  const text = await r.text();
+  let j = null; try { j = JSON.parse(text); } catch (e) {}
+  return { status: r.status, j, text, seen, r };
+}
+async function sigOk(rec) {
+  const req = { method: rec.method, headers: rec.headers };
+  const v = await bridgeVerify(SECRET, req, rec.path, rec.raw);
+  return v.ok;
+}
+
+/* ---------- 1. 合法 token 的三條路由 ---------- */
+{
+  const tk = good();
+  const a = await send('GET', '/car/link/car/me', { token: tk });
+  ok(a.status === 200 && a.seen.length === 1 && a.seen[0].path === '/api/car/me' && a.seen[0].method === 'GET', 'GET /car/link/car/me → /api/car/me', [a.status, a.seen[0] && a.seen[0].path]);
+  ok(await sigOk(a.seen[0]), 'car/me：簽章 bridgeVerify 驗得過');
+  ok(JSON.stringify(a.seen[0].ident) === JSON.stringify({ v: 1, uid: 0, name: '小明', dc: null, dn: null, qq: [{ g: 'G_grp-1', m: 'M_mem-1', n: '小明' }] }), 'ident 格式與鍵順序照合約', a.seen[0].ident);
+  ok(a.seen[0].headers.get('x-caibot-ip') === '203.0.113.9', 'ident 的 IP 是 CF-Connecting-IP');
+  ok(a.r.headers.get('access-control-allow-origin') === SITE && a.r.headers.get('x-content-type-options') === 'nosniff' && /sandbox/.test(a.r.headers.get('content-security-policy') || ''), 'CORS 允許本站、加 HARDEN');
+  ok(a.j && a.j.guilds && a.j.guilds[0].gid === 'qqg_abcdef' && 'name' in a.j.guilds[0], '/car/me 補上 QQ 群名（自動編號）', a.j);
+  ok(!a.seen[0].headers.get('x-car-link') && !a.seen[0].headers.get('cookie'), '客戶端的 X-Car-Link 不轉給機器人');
+
+  const b = await send('GET', '/car/link/state?gid=qqg_abcdef&car=3', { token: tk });
+  ok(b.status === 200 && b.seen[0].path === '/api/state?gid=qqg_abcdef&car=3' && await sigOk(b.seen[0]), 'GET /car/link/state：query 原樣轉、簽章對', b.seen[0] && b.seen[0].path);
+  const b2 = await send('GET', '/car/link/state?car=2&gid=qqg_%61b', { token: tk });
+  ok(b2.status === 200 && b2.seen[0].path === '/api/state?car=2&gid=qqg_%61b', 'state：順序與 %XX 一字不差', b2.seen[0] && b2.seen[0].path);
+  const b3 = await send('GET', '/car/link/state', { token: tk });
+  ok(b3.status === 200 && b3.seen[0].path === '/api/state', 'state：沒 query 也轉（交給機器人判斷）');
+  for (const q of ['?gid=a&uid=qq_x', '?gid=a&gid=b', '?as=x', '?gid=a&car=1&car=2', '?%67id=a&gid=b']) {
+    const c = await send('GET', '/car/link/state' + q, { token: tk });
+    ok(c.status === 400 && c.j.error === 'bad_query' && c.seen.length === 0, 'state：不允許的 query ' + q + ' → 400', [c.status, c.j]);
+  }
+
+  const body = { gid: 'qqg_abcdef', car: 3, date: '2026-12-21', hours: ['20:00', '21:00'], action: 'add', role: 'pusher', uid: 'qq_SOMEONE_ELSE' };
+  const d = await send('POST', '/car/link/signup', { token: tk, body });
+  const fwd = d.seen[0] && JSON.parse(d.seen[0].body);
+  ok(d.status === 200 && d.seen[0].path === '/api/signup' && d.seen[0].method === 'POST', 'POST /car/link/signup → /api/signup', [d.status, d.j]);
+  ok(fwd && !('uid' in fwd) && fwd.gid === 'qqg_abcdef' && fwd.hours.length === 2 && fwd.action === 'add' && fwd.role === 'pusher', 'signup：uid 被拿掉，其他欄位不動', fwd);
+  ok(await sigOk(d.seen[0]) && d.seen[0].headers.get('content-type') === 'application/json', 'signup：簽章（含 body 雜湊）驗得過、Content-Type JSON');
+  ok(d.seen[0].ident.qq[0].m === 'M_mem-1' && d.seen[0].ident.uid === 0, 'signup：身分只看 token');
+}
+
+/* ---------- 2. token 驗證 ---------- */
+{
+  const T = [
+    ['沒帶', undefined, 'link_missing'],
+    ['空字串', '', 'link_missing'],
+    ['亂碼', 'abc', 'link_bad'],
+    ['簽章錯', good().slice(0, -2) + (good().slice(-2) === 'AA' ? 'AB' : 'AA'), 'link_bad'],
+    ['別的密鑰', mint('other', { v: 1, g: 'G', m: 'M', c: 1, e: NOW + 60, n: '' }), 'link_bad'],
+    ['過期', good({ e: NOW - 1 }), 'link_expired'],
+    ['剛好到期', good({ e: NOW }), 'link_expired'],
+    ['超過 7 天', good({ e: NOW + 7 * 86400 + 120 }), 'link_bad'],
+    ['沒有 e', mint(SECRET, { v: 1, g: 'G', m: 'M', c: 1, n: '' }), 'link_bad'],
+    ['e 是字串', good({ e: String(NOW + 60) }), 'link_bad'],
+    ['v=2', good({ v: 2 }), 'link_bad'],
+    ['g 有斜線', good({ g: 'G/1' }), 'link_bad'],
+    ['g 太長', good({ g: 'G'.repeat(101) }), 'link_bad'],
+    ['m 空', good({ m: '' }), 'link_bad'],
+    ['g 是數字', good({ g: 123 }), 'link_bad'],
+    ['c=0', good({ c: 0 }), 'link_bad'],
+    ['c=11', good({ c: 11 }), 'link_bad'],
+    ['c=1.5', good({ c: 1.5 }), 'link_bad'],
+    ['c 是字串', good({ c: '1' }), 'link_bad'],
+    ['payload 是陣列', (() => { const p = Buffer.from('[1]').toString('base64url'); return p + '.' + createHmac('sha256', SECRET).update('carlink.v1.' + p).digest('base64url'); })(), 'link_bad'],
+    ['payload 不是 JSON', (() => { const p = Buffer.from('{oops').toString('base64url'); return p + '.' + createHmac('sha256', SECRET).update('carlink.v1.' + p).digest('base64url'); })(), 'link_bad'],
+    ['有 padding', good() + '=', 'link_bad'],
+  ];
+  for (const [label, tk, err] of T) {
+    const r = await send('GET', '/car/link/car/me', { token: tk });
+    ok(r.status === 401 && r.j && r.j.error === err && typeof r.j.message === 'string' && r.j.message.length > 0 && r.seen.length === 0, 'token ' + label + ' → 401 ' + err, [r.status, r.j]);
+  }
+  const ws = await send('GET', '/car/link/car/me', { token: '  ' + good() + '  ' });
+  ok(ws.status === 200, 'token 前後空白容忍');
+  const sixDays = await send('GET', '/car/link/car/me', { token: good({ e: NOW + 6 * 86400 }) });
+  ok(sixDays.status === 200, '6 天後到期的 token 可用');
+  const noName = await send('GET', '/car/link/car/me', { token: good({ n: undefined }) });
+  ok(noName.status === 200 && noName.seen[0].ident.name === '' && noName.seen[0].ident.qq[0].n === '', '沒有 n → 空字串');
+}
+
+/* ---------- 3. 路由、方法、Origin、OPTIONS ---------- */
+{
+  const tk = good();
+  for (const [m, p] of [['GET', '/car/link'], ['GET', '/car/link/'], ['GET', '/car/link/signup'], ['POST', '/car/link/state'], ['POST', '/car/link/car/me'],
+    ['GET', '/car/link/owner/guilds'], ['GET', '/car/link/car/me/'], ['GET', '/car/link/CAR/ME'], ['DELETE', '/car/link/signup'], ['PUT', '/car/link/signup'], ['GET', '/car/link/../api/car/me']]) {
+    const r = await send(m, p, { token: tk, body: m === 'GET' || m === 'DELETE' ? undefined : {} });
+    ok(r.status === 404 && r.j && r.j.error === 'not_found' && r.seen.length === 0, '不允許的路由 ' + m + ' ' + p + ' → 404', [r.status, r.j]);
+  }
+  const x1 = await send('GET', '/car/link/car/me', { token: tk, origin: 'https://evil.example' });
+  ok(x1.status === 403 && x1.j.error === 'bad_origin' && x1.seen.length === 0, 'GET 跨站 Origin → 403');
+  const x2 = await send('GET', '/car/link/car/me', { token: tk, origin: null, headers: { 'Sec-Fetch-Site': 'cross-site' } });
+  ok(x2.status === 403 && x2.seen.length === 0, 'GET Sec-Fetch-Site cross-site → 403');
+  const x3 = await send('GET', '/car/link/car/me', { token: tk, origin: null, headers: { 'Sec-Fetch-Site': 'same-site' } });
+  ok(x3.status === 200, 'GET same-site 放行');
+  const x4 = await send('POST', '/car/link/signup', { token: tk, origin: null, body: { a: 1 } });
+  ok(x4.status === 403 && x4.seen.length === 0, 'POST 沒有 Origin → 403');
+  const x5 = await send('POST', '/car/link/signup', { token: tk, origin: 'https://evil.example', body: { a: 1 } });
+  ok(x5.status === 403 && x5.seen.length === 0, 'POST 別站 Origin → 403');
+  const x6 = await send('POST', '/car/link/signup', { token: tk, origin: 'https://www.project-sekai-center.com', body: { a: 1 } });
+  ok(x6.status === 200, 'POST www 子網域 Origin 放行');
+
+  const o = await send('OPTIONS', '/car/link/signup', { headers: { 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-car-link' } });
+  const ah = (o.r.headers.get('access-control-allow-headers') || '').toLowerCase();
+  ok(o.status === 204 && /x-car-link/.test(ah) && /content-type/.test(ah) && /POST/.test(o.r.headers.get('access-control-allow-methods') || '') && o.r.headers.get('access-control-allow-origin') === SITE, 'OPTIONS 允許 X-Car-Link、Content-Type、POST、本站', [o.status, ah]);
+  const o2 = await send('OPTIONS', '/car/link/signup', { origin: 'https://evil.example' });
+  ok(!o2.r.headers.get('access-control-allow-origin'), 'OPTIONS 別站：不給 Allow-Origin');
+}
+
+/* ---------- 4. body ---------- */
+{
+  const tk = good();
+  for (const [label, raw] of [['陣列', '[1]'], ['字串', '"x"'], ['null', 'null'], ['壞 JSON', '{oops'], ['空', '']]) {
+    const r = await send('POST', '/car/link/signup', { token: tk, raw, headers: { 'Content-Type': 'application/json' } });
+    ok(r.status === 400 && r.j.error === 'bad_json' && r.seen.length === 0, 'signup body ' + label + ' → 400', [r.status, r.j]);
+  }
+  const big = await send('POST', '/car/link/signup', { token: tk, body: { pad: 'x'.repeat(17 * 1024) } });
+  ok(big.status === 413 && big.seen.length === 0, 'signup body 超過 16 KB → 413');
+}
+
+/* ---------- 5. 上游錯誤 ---------- */
+{
+  const tk = good({ m: 'M_err' });
+  mode = 'deny';
+  const a = await send('POST', '/car/link/signup', { token: tk, body: { gid: 'x' } });
+  ok(a.status === 403 && a.j.error === 'closed', '機器人的規則錯誤原樣回（403 JSON）', a.j);
+  mode = 'plain404';
+  const b = await send('POST', '/car/link/signup', { token: tk, body: { gid: 'x' } });
+  ok(b.status === 404 && b.j.error === 'bot_not_updated', '機器人純文字 404 → bot_not_updated', b.j);
+  mode = 'hang';
+  const c = await send('POST', '/car/link/signup', { token: tk, body: { gid: 'x' } });
+  ok(c.status === 504 && c.j.error === 'bot_timeout', '逾時 → 504 bot_timeout', c.j);
+  mode = '';
+  const nc = await handleCarLink(new Request(W + '/car/link/car/me', { headers: { 'X-Car-Link': tk, Origin: SITE } }), { DB }, new URL(W + '/car/link/car/me'));
+  ok(nc.status === 503, '沒設定密鑰 → 503 car_not_configured');
+}
+
+/* ---------- 6. 限流（每人每分鐘 60 次） ---------- */
+{
+  const tk = good({ m: 'M_rate' });
+  let last = null, okN = 0;
+  for (let i = 0; i < LINK_RATE.max + 1; i++) { last = await send('GET', '/car/link/car/me', { token: tk }); if (last.status === 200) okN++; }
+  ok(okN === LINK_RATE.max && last.status === 429 && last.j.error === 'too_many' && last.seen.length === 0, '第 61 次 → 429 too_many', [okN, last.status]);
+  const other = await send('GET', '/car/link/car/me', { token: good({ m: 'M_rate2' }) });
+  ok(other.status === 200, '別人不受影響');
+  const sameP = await send('GET', '/car/link/car/me', { token: good({ m: 'M_rate', c: 5 }) });
+  ok(sameP.status === 429, '同一個人換一條 token 也算同一份額度');
+}
+
+console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
+process.exit(fail ? 1 : 0);
