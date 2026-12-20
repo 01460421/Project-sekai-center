@@ -21654,5 +21654,11 @@
 "練歌房可選 Another Vocal": "Another Vocal in the karaoke room",
 "演唱版本把 Another Vocal 另外分一組，標出是誰唱的，選過的角色下一首會優先挑他": "Another Vocal versions get their own group with singer names; your pick carries to the next song",
 "選歌加上「有 Another Vocal」篩選": "New \"Has Another Vocal\" song filter",
-"演唱版本把 Another Vocal 另外分一組，標出是誰唱的，選過的角色下一首會優先挑他。選歌加上「有 Another Vocal」篩選。": "Another Vocal versions get their own group with singer names; your pick carries to the next song. New \"Has Another Vocal\" song filter."
+"演唱版本把 Another Vocal 另外分一組，標出是誰唱的，選過的角色下一首會優先挑他。選歌加上「有 Another Vocal」篩選。": "Another Vocal versions get their own group with singer names; your pick carries to the next song. New \"Has Another Vocal\" song filter.",
+"以 QQ 身分使用（連結到期：{0}）": "Using your QQ identity (link expires: {0})",
+"個人連結已失效，請在 QQ 群裡打 /sch 重新取得": "Your personal link is no longer valid. Type /sch in your QQ group to get a new one",
+"改用網站帳號": "Use site account instead",
+"缺少個人連結，請在 QQ 群裡打 /sch，按「網頁報班」取得你的專屬連結": "Personal link missing. Type /sch in your QQ group and tap “網頁報班” to get your own link",
+"個人連結無效，請在 QQ 群裡打 /sch 重新取得": "Invalid personal link. Type /sch in your QQ group to get a new one",
+"個人連結已過期，請在 QQ 群裡打 /sch 重新取得": "Your personal link has expired. Type /sch in your QQ group to get a new one"
 }

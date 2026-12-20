@@ -33,3 +33,5 @@ jobs:
         run: node worker/test/vercel.mjs
       - name: Worker 的車隊個人連結（/car/link：QQ /sch 專屬網址的 token 驗證與轉送；機器人用假 fetch）
         run: node worker/test/carlink.mjs
+      - name: Worker 的車隊頁代理接受 QQ 個人連結（/car/api 帶 X-Car-Link：QQ 身分、拿掉 as、過期 401、沒標頭不變；機器人用假 fetch）
+        run: node worker/test/carlinkproxy.mjs

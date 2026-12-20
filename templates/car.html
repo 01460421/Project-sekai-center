@@ -102,6 +102,13 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
 @media (min-width:641px){#carPg .car-c-note>.car-note:empty::before{content:"—"} }
   </style>
   <div class="u-a3" id="carPg">
+    <!-- QQ 個人連結模式（sch.html → #carlink）：不用網站帳號，身分來自 QQ 機器人私發的連結 -->
+    <sc-if value="{{ carLinkTxt }}">
+      <div class="car-link" role="status" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:9px 13px;border:1px solid color-mix(in oklab,var(--accent) 30%,var(--border));border-radius:var(--r-md);background:color-mix(in oklab,var(--accent) 7%,var(--card));font-size:13px;color:var(--text)">
+        <span style="flex:1;min-width:0;font-weight:700">{{ carLinkTxt }}</span>
+        <button type="button" onClick="{{ onCarLinkExit }}" class="car-btn" style="background:var(--card);line-height:normal">改用網站帳號</button>
+      </div>
+    </sc-if>
     <sc-if value="{{ carLoading }}">
       <div class="car-card skel" style="height:220px;border-radius:var(--r-lg)"></div>
     </sc-if>
@@ -113,7 +120,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <a href="{{ carIdDiscordUrl }}" style="padding:11px 20px;border-radius:var(--r-pill);background:#5865f2;color:#fff;font-size:14px;font-weight:800;text-decoration:none">綁定 Discord</a>
           <button type="button" onClick="{{ onQQLink }}" class="car-btn" style="font-size:14px;padding:11px 20px">加綁 QQ</button>
-          <a href="{{ carLogoutUrl }}" class="car-btn" style="font-size:14px;padding:11px 20px;text-decoration:none;display:inline-block;line-height:normal">登出</a>
+          <sc-if value="{{ carOutShow }}"><a href="{{ carLogoutUrl }}" class="car-btn" style="font-size:14px;padding:11px 20px;text-decoration:none;display:inline-block;line-height:normal">登出</a></sc-if>
         </div>
         <div style="font-size:12px;color:var(--accent-deep);margin-top:10px">{{ pwMsg }}</div>
       </div>
@@ -128,7 +135,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
         </sc-if>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <button type="button" onClick="{{ onCarReload }}" class="car-btn">重試</button>
-          <a href="{{ carLogoutUrl }}" class="car-btn" style="background:var(--card);text-decoration:none;display:inline-block;line-height:normal">登出</a>
+          <sc-if value="{{ carOutShow }}"><a href="{{ carLogoutUrl }}" class="car-btn" style="background:var(--card);text-decoration:none;display:inline-block;line-height:normal">登出</a></sc-if>
         </div>
       </div>
     </sc-if>
@@ -140,7 +147,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
           <button type="button" onClick="{{ onCarReload }}" class="car-btn">重新整理</button>
           <a href="?page=bot" onClick="{{ onGo }}" data-p="bot" class="car-btn" style="background:var(--card);text-decoration:none;display:inline-block;line-height:normal">機器人指令與登記方式</a>
-          <a href="{{ carLogoutUrl }}" class="car-btn" style="background:var(--card);text-decoration:none;display:inline-block;line-height:normal">登出</a>
+          <sc-if value="{{ carOutShow }}"><a href="{{ carLogoutUrl }}" class="car-btn" style="background:var(--card);text-decoration:none;display:inline-block;line-height:normal">登出</a></sc-if>
         </div>
       </div>
     </sc-if>
@@ -158,7 +165,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
         <button type="button" onClick="{{ onCarReload }}" class="car-btn u-b17">{{ carBusyTxt }}</button>
         <!-- 設定引導／使用引導：隨時重看（本體在 js/car.js 的 carGuide*；遮罩在這個檔最下面） -->
         <button type="button" data-car-guide="btn" onClick="{{ onCarGuideOpen }}" class="car-btn" style="background:var(--card);line-height:normal">{{ carGdBtn }}</button>
-        <a href="{{ carLogoutUrl }}" class="car-btn" style="background:var(--card);text-decoration:none;display:inline-block;line-height:normal">登出</a>
+        <sc-if value="{{ carOutShow }}"><a href="{{ carLogoutUrl }}" class="car-btn" style="background:var(--card);text-decoration:none;display:inline-block;line-height:normal">登出</a></sc-if>
       </div>
 
       <!-- QQ 車隊群名（管理員）：QQ 機器人拿不到群名稱，在這裡取名，車隊裡每個人切換車隊時都看得到 -->

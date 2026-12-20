@@ -29,9 +29,11 @@ export function carMembers() {
       if (gid) q.set('gid', String(gid));
       q.set('car', String(o.car || this.carNo()));
     }
-    if (this.state.carAs) q.set('as', this.state.carAs);   // 站長從機器人管理頁以管理員身分開某個伺服器（網址 carAs）：轉成 as=<gid>，只有站長且後端開了 CAIBOT_OWNER 才算數，其他人會被後端忽略
+    const lk = this.carLinkTok();   // QQ 個人連結模式：身分來自 token（X-Car-Link），沒有站長代管
+    if (this.state.carAs && !lk) q.set('as', this.state.carAs);   // 站長從機器人管理頁以管理員身分開某個伺服器（網址 carAs）：轉成 as=<gid>，只有站長且後端開了 CAIBOT_OWNER 才算數，其他人會被後端忽略
     const qs = q.toString();
     const init = { method: o.body ? 'POST' : 'GET', credentials: 'include', headers: {} };
+    if (lk) init.headers['X-Car-Link'] = lk;
     if (o.body) {
       init.headers['Content-Type'] = 'application/json';
       init.body = JSON.stringify(o.gid === false ? o.body : Object.assign({}, o.body, { gid: q.get('gid'), car: +q.get('car') }));
@@ -55,6 +57,8 @@ export function carMembers() {
       let msg = String(code);
       if (code === 'need_login') msg = '請先登入';
       else if (code === 'need_identity') msg = '這個帳號還沒綁定 Discord 或 QQ';
+      else if (/^link_/.test(code)) msg = (d && d.message) || '個人連結已失效，請在 QQ 群裡打 /sch 重新取得';
+      else if (code === 'too_many') msg = '操作太頻繁，請稍後再試';   // X-Car-Link 每人每分鐘上限（worker/src/carlink.js LINK_PROXY_RATE）
       // 機器人那端的問題（worker/src/car.js 分類）：代碼不給使用者看，換成白話說明＋上游狀態碼；botSide 讓頁面加「請站長確認」提示
       else if (/^bot_(timeout|unreachable|gateway_error|not_updated|bad_response)$/.test(code)) {
         const up = d && +d.upstream ? +d.upstream : 0;
@@ -78,6 +82,21 @@ export function carMembers() {
     }
     if (path === '/state' && d && Array.isArray(d.cars) && o.gid !== false) this.carASyncCars(q.get('gid') || '', d.cars);
     return d || {};
+  },
+
+  /* QQ 個人連結（app.js 的 _carLinkOn）：每次從 sessionStorage 讀，sch.html 換了新連結這裡也跟著換 */
+  carLinkTok() {
+    if (!this._carLinkOn) return '';
+    try { return sessionStorage.getItem('sch-link') || ''; } catch (e) { return ''; }
+  },
+  carLinkExp() {   // 只讀到期時間給橫幅用；真正驗證在 Worker
+    try { const p = this.carLinkTok().split('.')[0].replace(/-/g, '+').replace(/_/g, '/'); return +JSON.parse(atob(p + '==='.slice((p.length + 3) % 4))).e || 0; } catch (e) { return 0; }
+  },
+  carLinkExit() {
+    try { sessionStorage.removeItem('sch-link-car'); } catch (e) {}
+    this._carLinkOn = false;
+    this.setState({ carMe: undefined, carNeed: '', carErr: '', carStates: {}, carStErr: {}, carSec: {} });
+    this.carLoad();
   },
 
   /* 存 QQ 車隊群名（空字串＝清掉，回到「QQ 車隊（未命名 n）」） */
@@ -159,8 +178,8 @@ export function carMembers() {
 
   async carLoad() {
     const me = this.state.me;
-    if (me === undefined) { this.loadMe(); return; }
-    if (!me) { this.setState({ carMe: null, carNeed: 'login', carErr: '' }); return; }
+    if (!this._carLinkOn && me === undefined) { this.loadMe(); return; }
+    if (!this._carLinkOn && !me) { this.setState({ carMe: null, carNeed: 'login', carErr: '' }); return; }
     if (this._carLoading) return;
     this._carLoading = true;
     this.setState({ carBusy: true, carErr: '' });
@@ -3967,8 +3986,7 @@ export function carMembers() {
   },
 
   carPageVals(s, out) {
-    const isCar = s.page === 'car', isAcc = s.page === 'account', me = s.me, api = this.GAMES_API;
-    const back = isCar ? ('/app.html?page=car' + (s.g ? '&g=' + encodeURIComponent(s.g) : '')) : '/app.html?page=account';
+    const lk = this._carLinkOn, me = lk ? { qq: [1] } : s.me, api = this.GAMES_API;   // QQ 個人連結：當成已用 QQ 身分登入
     const segOn = on => on ? { bg: 'var(--card)', fg: 'var(--ink)', sh: 'var(--sh-xs)' } : { bg: 'transparent', fg: 'var(--text-2)', sh: 'none' };
     const pill = on => on ? { bg: 'var(--cta)', fg: '#fff', bd: 'transparent' } : { bg: 'var(--card)', fg: 'var(--text-2)', bd: 'var(--border)' };
     const q = s.lgQQ;
@@ -4209,6 +4227,8 @@ export function carMembers() {
       carNeedId: !!me && s.carNeed === 'identity',
       carIdDiscordUrl: api + '/auth/discord?r=' + encodeURIComponent('/app.html?page=car'),
       carLogoutUrl: api + '/auth/logout?r=' + encodeURIComponent('/app.html?page=car'),   // 登出後留在車隊頁（顯示登入卡）
+      carOutShow: !lk,   // 個人連結模式沒有網站帳號可登出：換成上面橫幅的「改用網站帳號」
+      carLinkTxt: lk ? (e => '以 QQ 身分使用（連結到期：' + (e ? new Date(e * 1000).toTimeString().slice(0, 5) : '—') + '）')(this.carLinkExp()) : '',
       carErr: (!!me && !s.carNeed && s.carErr) ? s.carErr : '',
       carErrBot: !!(me && !s.carNeed && s.carErr && s.carErrBot),
       carNoGuild: !!cm && !guilds.length,
