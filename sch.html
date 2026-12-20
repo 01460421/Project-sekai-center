@@ -22,13 +22,14 @@
   --acc:#3d7be0;--acc-bg:#eaf2ff;--ok:#2f8f5b;--ok-bg:#e9f6ef;--warn:#a8650f;--warn-bg:#fdf3e2;--bad:#c0453b;--bad-bg:#fdeceb;--lock:#7a6fa8;--lock-bg:#f1effa}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{font-family:'Iansui',-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6;min-height:100vh;padding-bottom:120px}
+body{font-family:'Iansui',-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6;min-height:100vh;padding-bottom:40px}
+body.withbar{padding-bottom:150px}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:disabled{cursor:default}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 [hidden]{display:none!important}
 .wrap{max-width:640px;margin:0 auto;padding:16px}
-.box{background:var(--box);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.box{background:var(--box);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
 .box h2{font-size:17px;font-weight:normal;margin-bottom:8px;color:var(--ink)}
 .dim{color:var(--ink3)}.small{font-size:14px}
 .gate{text-align:center;padding:32px 18px}
@@ -74,7 +75,7 @@ button:disabled{cursor:default}
 .note{font-size:14px;color:var(--ink2);background:#fafbfd;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
 .res p{margin-top:4px}
 .res .ok{color:var(--ok)}.res .bad{color:var(--bad)}.res .warn{color:var(--warn)}
-.res.err{border-color:#f3c7c3;background:#fffafa}
+.res.err{border-color:#f3c7c3;background:#fff7f6}
 .mylist{list-style:none}
 .mylist li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .mylist li:first-child{border-top:0;padding-top:2px}
@@ -97,7 +98,35 @@ button:disabled{cursor:default}
 .bar .busy{margin-left:auto;font-size:14px;color:var(--ink3)}
 .bar .btns{display:flex;gap:8px}
 .bar .btns .btn{flex:1 1 0;padding:0 6px;min-width:0}
-.bar .btns .btn.clr{flex:0 0 auto;padding:0 12px}
+.bar .cnt{margin-bottom:6px}
+.bar .cnt .btn.clr{margin-left:auto;min-height:44px;padding:0 14px;font-size:15px;color:var(--ink2);background:#f7f9fc}
+.bar .busy+.btn.clr{margin-left:10px}
+/* 上方選單（報班／查詢／我的／管理）：分段按鈕、捲動時黏在上面 */
+.menu{position:-webkit-sticky;position:sticky;top:0;z-index:9;background:var(--bg);margin:0 -16px 14px;padding:8px 16px}
+.seg{display:flex;gap:4px;background:#e9eef5;border:1px solid var(--line);border-radius:12px;padding:4px}
+.seg button{flex:1 1 0;min-width:0;min-height:46px;border-radius:9px;font-size:17px;color:var(--ink2);letter-spacing:1px}
+.seg button[aria-selected="true"]{background:#fff;color:var(--acc);box-shadow:0 1px 3px rgba(40,60,90,.14)}
+/* 完整車隊頁入口（每個分頁都看得到） */
+.carlink{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;min-height:64px;padding:12px 16px;margin-bottom:4px;border-radius:12px;background:var(--acc-bg);border:1px solid #c5daf9;color:#2f5ea8;text-decoration:none}
+.carlink:active{background:#dde9fd}
+.carlink .cl-t{font-size:16px;color:var(--ink2)}
+.carlink .cl-go{display:flex;align-items:center;gap:10px;margin-left:auto;font-size:18px;color:var(--acc)}
+.carlink .cl-arr{width:30px;height:30px;border-radius:50%;background:var(--acc);position:relative;flex:0 0 auto}
+.carlink .cl-arr::after{content:'';position:absolute;left:9px;top:10px;width:8px;height:8px;border-top:2.5px solid #fff;border-right:2.5px solid #fff;transform:rotate(45deg)}
+/* 三步驟說明 */
+.guide{display:flex;align-items:center;gap:10px;background:#fafbfd;border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 14px;margin-bottom:12px;font-size:15px;color:var(--ink2)}
+.guide p{flex:1 1 auto;min-width:0;line-height:1.5}
+.guide .gx{flex:0 0 auto;min-height:44px;padding:0 12px;border-radius:9px;border:1px solid var(--line2);background:#fff;font-size:14px;color:var(--ink2)}
+/* 結果框：成功綠、失敗紅 */
+.res{border-left-width:5px;scroll-margin-top:84px}
+.res.good{border-color:#bfe3cf;border-left-color:var(--ok);background:#f6fbf8}
+.res.good>h2{color:var(--ok)}
+.res.err{border-left-color:var(--bad)}
+.res.err>h2{color:var(--bad)}
+.res.part{border-color:#f0d6aa;border-left-color:var(--warn);background:#fffcf6}
+.res.part>h2{color:var(--warn)}
+.panel>.box:last-child{margin-bottom:0}
+details.box>summary .note{background:none;border:0;padding:0;margin:0}
 @media (min-width:700px){.wrap{padding:24px 16px}.hours{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hr{margin-bottom:0}}
 .kv{display:flex;flex-direction:column;gap:4px}
 .kvr{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line,#e3e7ee)}
@@ -159,7 +188,25 @@ details.box>summary::-webkit-details-marker{display:none}
       <div id="openWrap"></div>
       <div class="upd" id="upd"></div>
     </div>
+    <a class="carlink" id="carLink" href="/app.html?page=car#carlink">
+      <span class="cl-t" id="carLinkT">看完整班表</span>
+      <span class="cl-go"><span>打開完整車隊頁</span><span class="cl-arr" aria-hidden="true"></span></span>
+    </a>
 
+    <nav class="menu" id="menu" role="tablist" aria-label="功能選單">
+      <div class="seg">
+        <button type="button" role="tab" data-tab="sign" id="tSign">報班</button>
+        <button type="button" role="tab" data-tab="query" id="tQuery">查詢</button>
+        <button type="button" role="tab" data-tab="mine" id="tMine">我的</button>
+        <button type="button" role="tab" data-tab="admin" id="tAdmin" hidden>管理</button>
+      </div>
+    </nav>
+
+    <section class="panel" id="pSign" data-panel="sign" role="tabpanel">
+      <div class="guide" id="guide" hidden>
+        <p>① 點時段 → ② 按報推手／報 S6 → ③ 完成，下面會顯示結果</p>
+        <button type="button" class="gx" id="guideX">知道了</button>
+      </div>
     <div id="carTabs" class="tabs" role="group" aria-label="選車" hidden></div>
     <div class="lbl" id="dayLbl">選日期</div>
     <div id="dayTabs" class="tabs" role="group" aria-label="選日期"></div>
@@ -167,9 +214,9 @@ details.box>summary::-webkit-details-marker{display:none}
     <div class="lbl">點時段選取（可以多選，也可以跨日選）</div>
     <div id="dayNote" class="note" hidden></div>
     <div id="hours" class="hours"></div>
-
+      <div class="slot" data-slot="sign"></div>
     <div class="box" id="selAct">
-      <h2>選好時段後，也可以這樣報</h2>
+      <h2>其他報法：外援、報跑</h2>
       <p class="note" id="selHint">先在上面點選時段，再按下面的按鈕（報推手、報 S6、取消在最下面）</p>
       <div class="grid2">
         <button class="btn big soft" id="bSupport" type="button">報外援</button>
@@ -179,19 +226,43 @@ details.box>summary::-webkit-details-marker{display:none}
       <label class="fld" id="runModeWrap" hidden><span>同一時段已經有別的跑者時</span>
         <select id="runMode"><option value="">照車隊設定</option><option value="同车">跟他同一台（同車）</option><option value="多开">另開一台車（多開）</option></select></label>
     </div>
+    </section>
 
-    <div id="res" class="box res" hidden aria-live="polite"></div>
-
+    <section class="panel" id="pQuery" data-panel="query" role="tabpanel" hidden>
     <div class="box" id="funcs">
-      <h2>查詢與登記</h2>
-      <p class="note">「缺人」「班表圖」看的是上面選的日期：<b id="fDay" style="font-weight:normal;color:var(--acc)"></b></p>
+      <h2>查詢</h2>
+      <p class="note">「看缺人」「班表圖」看的是「報班」那頁選的日期：<b id="fDay" style="font-weight:normal;color:var(--acc)"></b></p>
       <div class="grid2">
         <button class="btn big soft" id="fShort" type="button">看缺人</button>
         <button class="btn big soft" id="fImg" type="button">班表圖</button>
         <button class="btn big soft" id="fMine" type="button">我的班表</button>
         <button class="btn big soft" id="fHours" type="button">我的時數</button>
         <button class="btn big soft" id="fRules" type="button">排班規則</button>
-        <button class="btn big soft" id="fReg" type="button" aria-expanded="false">登記倍率</button>
+      </div>
+    </div>
+      <div class="slot" data-slot="query"></div>
+    <details class="box" id="rosterBox">
+      <summary><h2 style="display:inline">成員倍率</h2> <span class="note" id="rosterN"></span></summary>
+      <div id="roster"></div>
+    </details>
+    </section>
+
+    <section class="panel" id="pMine" data-panel="mine" role="tabpanel" hidden>
+    <div class="box">
+      <h2>我的班</h2>
+      <div id="mine"></div>
+    </div>
+
+    <div class="box">
+      <h2>我的資料</h2>
+      <div id="prof"><p class="note">載入中…</p></div>
+    </div>
+
+    <div class="box" id="regBox">
+      <h2>登記倍率</h2>
+      <p class="note">倍率、綜合力有變的時候來這裡改，排班會照新的倍率排。</p>
+      <div class="grid2">
+        <button class="btn big soft" id="fReg" type="button" aria-expanded="false">登記／修改倍率</button>
       </div>
       <div id="regForm" class="sec" hidden>
         <h3>登記／修改我的倍率</h3>
@@ -212,9 +283,13 @@ details.box>summary::-webkit-details-marker{display:none}
         </div>
       </div>
     </div>
+      <div class="slot" data-slot="mine"></div>
+    </section>
 
+    <section class="panel" id="pAdmin" data-panel="admin" role="tabpanel" hidden>
     <div class="box adm" id="admin" hidden>
       <h2>管理（只有管理員看得到）</h2>
+      <p class="note">「選取的時段」「代報」用的是「報班」那頁點選的時段；「那一天」是「報班」那頁選的日期。</p>
       <div class="sec">
         <h3>報班開關</h3>
         <div class="grid2">
@@ -257,21 +332,9 @@ details.box>summary::-webkit-details-marker{display:none}
         </div>
       </div>
     </div>
-
-    <div class="box">
-      <h2>我的班</h2>
-      <div id="mine"></div>
-    </div>
-
-    <div class="box">
-      <h2>我的資料</h2>
-      <div id="prof"><p class="note">載入中…</p></div>
-    </div>
-
-    <details class="box" id="rosterBox">
-      <summary><h2 style="display:inline">成員倍率</h2> <span class="note" id="rosterN"></span></summary>
-      <div id="roster"></div>
-    </details>
+      <div class="slot" data-slot="admin"></div>
+    </section>
+    <div id="res" class="box res" hidden aria-live="polite"></div>
   </div>
 </div>
 
@@ -282,12 +345,11 @@ details.box>summary::-webkit-details-marker{display:none}
 
 <div class="bar" id="bar" hidden>
   <div class="in">
-    <div class="cnt"><span>已選 <b id="selN">0</b> 個時段</span><span class="busy" id="busy" hidden>處理中…</span></div>
+    <div class="cnt"><span>已選 <b id="selN">0</b> 個時段</span><span class="busy" id="busy" hidden>處理中…</span><button class="btn clr" id="bClear" type="button" disabled>清除選取</button></div>
     <div class="btns">
       <button class="btn pri" id="bPush" type="button" disabled>報推手</button>
       <button class="btn s6" id="bS6" type="button" disabled>報 S6</button>
       <button class="btn can" id="bCancel" type="button" disabled>取消報班</button>
-      <button class="btn clr" id="bClear" type="button" disabled>清除</button>
     </div>
   </div>
 </div>
@@ -335,7 +397,8 @@ details.box>summary::-webkit-details-marker{display:none}
   var S = {
     gid: '', guildName: '', role: '', cars: [],
     car: (info.c >= 1 && info.c <= 10) ? +info.c : 1,
-    st: null, date: '', sel: {}, busy: false, loading: false, lastOk: 0, myName: String(info.n || '')
+    st: null, date: '', sel: {}, busy: false, loading: false, lastOk: 0, myName: String(info.n || ''),
+    tab: (function () { try { return sessionStorage.getItem('sch-tab') || 'sign'; } catch (e) { return 'sign'; } })()
   };
 
   /* ---------- 錯誤訊息 ---------- */
@@ -707,7 +770,9 @@ details.box>summary::-webkit-details-marker{display:none}
 
   function renderBar() {
     var n = selCount();
-    $('bar').hidden = !S.st;
+    var showBar = !!S.st && S.tab === 'sign';
+    $('bar').hidden = !showBar;
+    document.body.className = showBar ? 'withbar' : '';
     $('selN').textContent = String(n);
     $('busy').hidden = !S.busy;
     var off = !n || S.busy;
@@ -718,15 +783,48 @@ details.box>summary::-webkit-details-marker{display:none}
 
   function renderAll() {
     $('gate').hidden = true; $('app').hidden = false;
-    renderHead(); renderCarTabs(); renderDayTabs(); renderHours(); renderMine(); renderBar();
+    renderHead(); renderCarTabs(); renderDayTabs(); renderHours(); renderMine(); setTab(S.tab);
     renderProfile(); renderRoster();
   }
 
+  /* ---------- 上方選單（分頁） ---------- */
+  var TABS = ['sign', 'query', 'mine', 'admin'];
+  function setTab(t, user) {
+    if (TABS.indexOf(t) < 0 || (t === 'admin' && !isAdmin())) t = 'sign';
+    var changed = t !== S.tab;
+    S.tab = t;
+    try { sessionStorage.setItem('sch-tab', t); } catch (e) {}
+    var bs = $('menu').getElementsByTagName('button');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-selected', bs[i].getAttribute('data-tab') === t ? 'true' : 'false');
+    var ps = document.querySelectorAll('.panel');
+    for (var k = 0; k < ps.length; k++) ps[k].hidden = ps[k].getAttribute('data-panel') !== t;
+    if (changed) $('res').hidden = true;   // 上一頁的結果不帶過來，免得看錯
+    renderBar();
+    if (user) {   // 已經捲到選單下面時，切頁後回到選單位置
+      var top = $('menu').getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0) - 0;
+      var cur = window.pageYOffset || document.documentElement.scrollTop || 0;
+      if (cur > top) window.scrollTo(0, top);
+    }
+  }
+  (function () {
+    var bs = $('menu').getElementsByTagName('button');
+    for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { setTab(this.getAttribute('data-tab'), true); };
+  })();
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  $('guide').hidden = lsGet('sch-guide-off') === '1';
+  $('guideX').onclick = function () { $('guide').hidden = true; lsSet('sch-guide-off', '1'); };
+  function placeRes() {   // 結果框放在目前分頁裡
+    var slot = document.querySelector('.slot[data-slot="' + S.tab + '"]');
+    if (slot && $('res').parentNode !== slot) slot.appendChild($('res'));
+  }
+
   /* ---------- 結果 ---------- */
-  function showResult(lines, isErr) {
+  function showResult(lines, isErr, partial) {
+    placeRes();
     var r = $('res'); clear(r);
-    r.className = 'box res' + (isErr ? ' err' : '');
-    r.appendChild(el('h2', '', isErr ? '沒有成功' : '結果'));
+    r.className = 'box res' + (isErr ? ' err' : partial ? ' part' : ' good');
+    r.appendChild(el('h2', '', isErr ? '沒有成功' : partial ? '部分完成（紅字的沒有報到）' : '完成了'));
     for (var i = 0; i < lines.length; i++) r.appendChild(el('p', lines[i][0], lines[i][1]));
     r.hidden = false;
     try { r.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { try { r.scrollIntoView(false); } catch (e2) {} }
@@ -853,7 +951,7 @@ details.box>summary::-webkit-details-marker{display:none}
       if (stop) return;
       if (anyDone) S.sel = {};
       renderAll();
-      showResult(lines.length ? lines : [['dim', '沒有變動']], anyErr && !anyDone);
+      showResult(lines.length ? lines : [['dim', '沒有變動']], anyErr && !anyDone, anyErr && anyDone);
       renderBar();
       loadState(false);
     });
@@ -896,7 +994,7 @@ details.box>summary::-webkit-details-marker{display:none}
   }
   function needSel() {
     if (selCount()) return true;
-    showResult([['warn', '先在上面點選時段，再按這個按鈕']], true);
+    showResult([['warn', S.tab === 'sign' ? '先在上面點選時段，再按這個按鈕' : '先到「報班」點選時段，再回來按這個按鈕']], true);
     return false;
   }
   function rowOf(date, hour) {
@@ -918,8 +1016,9 @@ details.box>summary::-webkit-details-marker{display:none}
   }
 
   function showOut(title, blocks, isErr) {
+    placeRes();
     var r = $('res'); clear(r);
-    r.className = 'box res' + (isErr ? ' err' : '');
+    r.className = 'box res' + (isErr ? ' err' : ' good');
     r.appendChild(el('h2', '', isErr ? '沒有成功（' + title + '）' : title));
     for (var i = 0; i < blocks.length; i++) {
       var b = blocks[i];
@@ -1158,6 +1257,9 @@ details.box>summary::-webkit-details-marker{display:none}
     for (var k = 0; k < nb.length; k++) $(nb[k]).disabled = busy || !S.gid;
     $('fShort').disabled = $('fShort').disabled || !d; $('fImg').disabled = $('fImg').disabled || !d; $('aConfirm').disabled = $('aConfirm').disabled || !d;
     $('admin').hidden = !isAdmin();
+    $('tAdmin').hidden = !isAdmin();
+    $('carLinkT').textContent = isAdmin() ? '排班、設定' : '看完整班表';
+    if (S.tab === 'admin' && !isAdmin() && S.st) setTab('sign');
     if (!$('regForm').hidden) $('rSend').disabled = busy || !!regCmd().bad;
   }
 
