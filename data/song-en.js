@@ -580,6 +580,7 @@ export const SONG_EN = {
 "775":"~Duumaa",
 "776":"~Suiteirabusongu",
 "777":"~Regurusu rimikkusu",
+"778":"~Kiraa rimikkusu",
 "782":"~Pushi",
 "784":"~Obusomiito",
 "788":"~Anchisainou",
