@@ -31,3 +31,5 @@ jobs:
         run: node worker/test/traffic.mjs
       - name: Worker 累積流量（Vercel 來源）測試
         run: node worker/test/vercel.mjs
+      - name: Worker 的車隊個人連結（/car/link：QQ /sch 專屬網址的 token 驗證與轉送；機器人用假 fetch）
+        run: node worker/test/carlink.mjs

@@ -58,6 +58,7 @@ jobs:
           node worker/test/botadm_core.mjs
           node worker/test/botadmin.mjs
           node worker/test/carowner.mjs
+          node worker/test/carlink.mjs
           node worker/test/asrjob.mjs
           node worker/test/carnames.mjs
           node worker/test/haruki_grant.mjs

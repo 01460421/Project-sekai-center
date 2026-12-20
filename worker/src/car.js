@@ -32,7 +32,7 @@ const REST_OK = /^[A-Za-z0-9_\-.~/]{0,200}$/;
 const METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
 /* 代理回應一律加的安全標頭：就算內容被當成頁面打開也什麼都不能執行 */
-const HARDEN = {
+export const HARDEN = {
   'x-content-type-options': 'nosniff',
   'content-security-policy': "default-src 'none'; frame-ancestors 'none'; sandbox",
 };
@@ -76,8 +76,8 @@ export async function identityOf(env, user) {
    - bot_not_updated   機器人回純文字 404：還沒更新到有這條路由的版本 → 404
    - bot_bad_response  回 2xx 但不是 JSON（少見）→ 502,附 upstream
    一律不回顯上游內容（見檔頭：避免反射 HTML 變成 XSS）。 */
-function isTimeout(e) { return !!e && (e.name === 'TimeoutError' || e.name === 'AbortError'); }
-function fetchFail(e) {
+export function isTimeout(e) { return !!e && (e.name === 'TimeoutError' || e.name === 'AbortError'); }
+export function fetchFail(e) {
   return isTimeout(e)
     ? { error: 'bot_timeout', message: '車隊機器人沒有在時間內回應（逾時）' }
     : { error: 'bot_unreachable', message: '車隊機器人目前連不上（連線失敗）' };
@@ -139,7 +139,7 @@ function asBodyOk(body, asGid) {
 }
 
 /* 簽章並送出（代理與 carCall 共用）。標頭全新組：只有簽章、Content-Type（有 body 時）與 Accept。 */
-async function sendSigned(secret, base, { method, pathq, ident, ip, body, ct, timeout }) {
+export async function sendSigned(secret, base, { method, pathq, ident, ip, body, ct, timeout }) {
   const sigH = await bridgeHeaders(secret, { method, pathq, ident: b64urlJson(ident), ip, body });
   const h = new Headers(sigH);
   if (ct && body) h.set('Content-Type', ct);
@@ -150,7 +150,7 @@ async function sendSigned(secret, base, { method, pathq, ident, ip, body, ct, ti
   });
 }
 /* 上游回應不能照轉的情況（轉址、非 JSON）→ { obj, status }，上游 body 丟掉不回顯；可以照轉回 null */
-async function upstreamProblem(up, method) {
+export async function upstreamProblem(up, method) {
   const drop = async () => { try { if (up.body) await up.body.cancel(); } catch (e) {} };
   if (up.status >= 300 && up.status < 400) { await drop(); return { obj: { error: 'bot_redirect' }, status: 502 }; }
   const empty = method === 'HEAD' || up.status === 204 || up.status === 205;
