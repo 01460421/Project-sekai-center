@@ -121,6 +121,15 @@ async function sigOk(rec) {
     ok(c.status === 400 && c.j.error === 'bad_query' && c.seen.length === 0, 'state：不允許的 query ' + q + ' → 400', [c.status, c.j]);
   }
 
+  for (const [pth, rest] of [['/car/link/me', '/api/me'], ['/car/link/members', '/api/members']]) {
+    const e = await send('GET', pth + '?gid=qqg_abcdef&car=1', { token: tk });
+    ok(e.status === 200 && e.seen[0].path === rest + '?gid=qqg_abcdef&car=1' && await sigOk(e.seen[0]), 'GET ' + pth + ' → ' + rest + '（唯讀、簽章對）', e.seen[0] && e.seen[0].path);
+    const e2 = await send('GET', pth + '?gid=a&q=x', { token: tk });
+    ok(e2.status === 400 && e2.seen.length === 0, pth + '：不允許的 query → 400');
+    const e3 = await send('POST', pth, { token: tk, body: {} });
+    ok(e3.status === 404 && e3.seen.length === 0, 'POST ' + pth + ' → 404（只能讀）');
+  }
+
   const body = { gid: 'qqg_abcdef', car: 3, date: '2026-12-21', hours: ['20:00', '21:00'], action: 'add', role: 'pusher', uid: 'qq_SOMEONE_ELSE' };
   const d = await send('POST', '/car/link/signup', { token: tk, body });
   const fwd = d.seen[0] && JSON.parse(d.seen[0].body);
