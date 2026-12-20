@@ -5,6 +5,10 @@ class Component extends DCLogic {
   /* 頁面模組（見 PM）的模板：模組還沒到之前，從登記表讀到的一律當成還沒抓到（畫面只有「載入中…」，按不到要靠模組的按鈕）。
      擋在讀取這一端，不管是誰抓模板（js/errmsg.js 開站後會換掉 loadTpl）都一樣；模板跟模組仍然同時抓。 */
   _tplGate = (window.__dcTpl = new Proxy(window.__dcTpl || {}, { get: (o, src) => this.tplGate(o, src) }));
+  /* QQ 個人連結開車隊頁：sch.html 的按鈕 → /app.html?page=car#carlink（同分頁，sessionStorage 的 sch-link 還在）。
+     網址帶 #carlink 或 ?from=sch、又有 token → 這個分頁記成連結模式（重新整理也算，按「改用網站帳號」才離開）；
+     js/car.js 的 carApi 會加 X-Car-Link，Worker 就用 QQ 身分、不要求站內登入。要在第一次換網址（_syncUrl 會拿掉 #carlink）之前讀，所以寫成欄位 */
+  _carLinkOn = (() => { try { if (!sessionStorage.getItem('sch-link')) return false; if (/carlink/.test(location.hash) || /[?&]from=sch(&|$)/.test(location.search)) sessionStorage.setItem('sch-link-car', '1'); return sessionStorage.getItem('sch-link-car') === '1'; } catch (e) { return false; } })();
   API = 'https://api.hisekai.org/tw';
   /* 台服 master：2026-09 起以 Haruki 的 6.4 版為主（卡片、歌曲、活動與總合力上限都比 Sekai-World 新），
      Haruki 缺的表（configs、userInformations、mobCharacters 等）或整張是空的，逐檔退回 Sekai-World。 */
@@ -4035,7 +4039,7 @@ class Component extends DCLogic {
   loadCar() {
     if (this._carMod === true) return Promise.resolve(true);
     if (this._carMod) return this._carMod;
-    this._carMod = import('./js/car.min.js?v=c3ac2e24fd').then(m => { Object.assign(this, m.carMembers.call(this)); this._carMod = true; this.setState({ carMod: true, carModErr: '' }); return true; })
+    this._carMod = import('./js/car.min.js?v=3718163b6f').then(m => { Object.assign(this, m.carMembers.call(this)); this._carMod = true; this.setState({ carMod: true, carModErr: '' }); return true; })
       .catch(() => { this._carMod = null; this.setState({ carModErr: '車隊程式載入失敗，請檢查網路後按「重試」。' }); return false; });
     return this._carMod;
   }
@@ -4721,7 +4725,7 @@ class Component extends DCLogic {
       isCar,
       /* 登入卡：車隊頁與帳號頁在未登入時共用 */
       // 通知頁也用同一張登入卡（以前只給 Google 一種，帳號頁有 Discord、Google、帳號密碼三種）
-      lgShow: (isCar || isAcc || isNtc) && (me === null || (isCar && !!me && s.carNeed === 'login')),
+      lgShow: (isCar || isAcc || isNtc) && !(isCar && this._carLinkOn) && (me === null || (isCar && !!me && s.carNeed === 'login')),   // QQ 個人連結模式不用登入卡
       lgTitle: isCar ? '登入以使用私車排班' : isNtc ? '登入以查看站內通知' : '登入以同步你的資料',
       lgDesc: isCar ? '車隊頁只顯示你所在車隊的班表。Discord 車隊用 Discord 登入；QQ 車隊用綁定過 QQ 的帳號密碼登入。'
         : isNtc ? '登入後可以訂閱榜線、卡池與活動提醒，站內通知也會集中在這裡。'   // 通知頁只講通知，不提車隊
@@ -11579,6 +11583,7 @@ class Component extends DCLogic {
       carAMsg: s.carAMsg || '', carAMsgBad: s.carAMsgBad || '', carActBusyA: s.carActBusy || s.carABusy ? 'true' : 'false',
       carUpd: s.carStAt ? new Date(s.carStAt).toTimeString().slice(0, 5) : '',
       onCarReload: () => { this.setState({ carPop: null }); this.carLoad(); },
+      onCarLinkExit: () => { if (this.carLinkExit) this.carLinkExit(); },   // QQ 個人連結模式 → 改用網站帳號（js/car.js）
       /* 設定引導（聚光燈逐步導覽；本體在 js/car.js 的 carGuide*） */
       onCarGuideOpen: () => { if (typeof this.carGuideOpen === 'function') this.carGuideOpen(); },
       onCarGuideNext: () => { const g = this.state.carGuide; if (g) this.carGuideGo(g.step + 1, 1); },

@@ -40,7 +40,7 @@ const ROUTES = {
   '/car/link/members': { method: 'GET', rest: '/members' },
 };
 
-const ERR = {
+export const ERR = {
   link_missing: '缺少個人連結，請在 QQ 群裡打 /sch，按「網頁報班」取得你的專屬連結',
   link_bad: '個人連結無效，請在 QQ 群裡打 /sch 重新取得',
   link_expired: '個人連結已過期，請在 QQ 群裡打 /sch 重新取得',
@@ -107,13 +107,16 @@ function stateQueryOk(search) {
 }
 function decodeURIComponentSafe(s) { try { return decodeURIComponent(s.replace(/\+/g, ' ')); } catch (e) { return s; } }
 
-async function rateOk(env, l) {
+/* rate 預設 LINK_RATE；車隊頁代理（car.js 的 X-Car-Link）用自己的桶 LINK_PROXY_RATE —— 完整車隊頁一次會打好幾個請求（多車 /state、標籤、成員、輪詢） */
+export const LINK_PROXY_RATE = { kind: 'clkp', max: 120, win: 60 };
+export async function rateOk(env, l, rate) {
+  const R = rate || LINK_RATE;
   if (!env.DB) return true;
   try {
     const d = await crypto.subtle.digest('SHA-256', enc.encode(l.g + '\n' + l.m));
     const k = [...new Uint8Array(d)].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
-    if ((await failCount(env.DB, LINK_RATE.kind, k, LINK_RATE.win)) >= LINK_RATE.max) return false;
-    await addFail(env.DB, [[LINK_RATE.kind, k]]);
+    if ((await failCount(env.DB, R.kind, k, R.win)) >= R.max) return false;
+    await addFail(env.DB, [[R.kind, k]]);
   } catch (e) { console.error('carlink rate', e && e.message); }
   return true;
 }

@@ -2,6 +2,7 @@
 
    GET/POST /car/api/<rest>  → CAIBOT_API_BASE + /api/<rest>（保留 query）
      - 要已登入（sekai_session）,且身上至少有 Discord 或一個 QQ 身分;
+       或帶 X-Car-Link（QQ /sch 私發的個人連結 token，carlink.js）：身分只有 token 裡那個 QQ 群成員、不看 Cookie、永遠不是擁有者;
        **不看站內核准狀態** —— 車隊頁的權限由機器人端的車隊角色決定。
      - 客戶端送來的 X-Caibot-* 與 Cookie 一律丟掉,只轉 Content-Type 與 body,
        再由 Worker 加上簽章標頭（身分放在 X-Caibot-Ident,機器人驗簽後才信）。
@@ -25,6 +26,7 @@ import {
 } from './db.js';
 import { QQ_GID, cleanGroupName, groupNames, applyGroupNames, saveGroupName } from './carnames.js';
 import { isBotOwner, validGid, auditStart, auditFinish } from './botadm-core.js';
+import { verifyLink, linkIdent, rateOk as linkRateOk, LINK_PROXY_RATE, ERR as LINK_ERR } from './carlink.js';
 
 const MAX_PROXY_BODY = 256 * 1024;
 const PROXY_TIMEOUT = 20000;
@@ -274,7 +276,7 @@ async function proxy(req, env, url) {
   if (req.method === 'OPTIONS') {
     const h = corsHeaders(req, env);
     h['access-control-allow-methods'] = METHODS.join(', ') + ', OPTIONS';
-    h['access-control-allow-headers'] = 'Content-Type';
+    h['access-control-allow-headers'] = 'Content-Type, X-Car-Link';   // X-Car-Link：QQ 個人連結開完整車隊頁（見下面 link）
     h['access-control-max-age'] = '86400';
     return new Response(null, { status: 204, headers: h });
   }
@@ -291,18 +293,33 @@ async function proxy(req, env, url) {
   if (req.method !== 'GET' && req.method !== 'HEAD' && !originIsSite(req, env)) return out({ error: 'bad_origin' }, 403);
   if (crossSite(req, env, url)) return out({ error: 'bad_origin' }, 403);
 
-  const user = await currentUser(req, env);
-  if (!user) return out({ error: 'need_login' }, 401);
+  /* X-Car-Link：QQ 機器人私發的個人連結 token（carlink.js），不用站內帳號也能開完整車隊頁。
+     有這個標頭就只認 token：身分＝linkIdent（只有那一個 QQ 群的那一個人，車隊角色仍由機器人判斷），
+     不看 Cookie、永遠不是擁有者（as 一律拿掉），其餘 Origin／跨站／body 檢查照舊；token 壞掉或過期 → 401，不退回登入身分。
+     沒有這個標頭：跟以前逐位元組相同。 */
+  const linkTok = req.headers.get('X-Car-Link');
+  let user = null, plain, setBy;
+  if (linkTok != null) {
+    const l = await verifyLink(secret, linkTok);
+    if (!l.ok) return out({ error: l.error, message: LINK_ERR[l.error] }, 401);
+    if (!(await linkRateOk(env, l, LINK_PROXY_RATE))) return out({ error: 'too_many', message: '操作太頻繁，請等一分鐘再試' }, 429);
+    plain = linkIdent(l);
+    setBy = 'qq:' + l.m;
+  } else {
+    user = await currentUser(req, env);
+    if (!user) return out({ error: 'need_login' }, 401);
+  }
   /* as=<gid>：擁有者代管某個伺服器（車隊頁 carAs）。不是已啟用的擁有者就把 as 拿掉、照一般請求處理；
-     是的話 ident 加 own:1，而且不要求綁 Discord／QQ（擁有者不一定是那個伺服器的成員）。 */
-  const aq = asQuery(url.search, carOwnerOn(env, user));
+     是的話 ident 加 own:1，而且不要求綁 Discord／QQ（擁有者不一定是那個伺服器的成員）。個人連結：user 是 null → 一定不是擁有者。 */
+  const aq = asQuery(url.search, !!user && carOwnerOn(env, user));
   if (aq.err) return out(aq.err, 400);
   const asGid = aq.asGid;
-  const plain = await identityOf(env, user);
+  if (user) { plain = await identityOf(env, user); setBy = user.id; }
   // 群名路由是 Worker 自己做的寫入，跟 as 無關：照舊要求身分、用一般 ident 問機器人
   if ((!asGid || rest === '/car/gname') && !plain.dc && !plain.qq.length) return out({ error: 'need_identity' }, 403);
-  // QQ 車隊的群名由 Worker 自己存（QQ 機器人拿不到群名稱），不轉給機器人（carnames.js）
-  if (rest === '/car/gname') return groupNameRoute(req, env, { ident: plain, user, secret, base, out });
+  /* QQ 車隊的群名由 Worker 自己存（QQ 機器人拿不到群名稱），不轉給機器人（carnames.js）。
+     個人連結也走這條：管理員身分一樣問機器人（/api/car/me 用 token 的 QQ 身分），只有機器人說是那個群的 admin 才寫得進去。 */
+  if (rest === '/car/gname') return groupNameRoute(req, env, { ident: plain, setBy, secret, base, out });
   const ident = asGid ? ownIdent(plain) : plain;
 
   let body = null;
@@ -371,7 +388,7 @@ async function proxy(req, env, url) {
 
 /* POST /car/api/car/gname {gid, name}：車隊管理員幫 QQ 車隊取名（name 空字串＝清掉，回到自動編號）。
    管理員身分照樣問機器人（/api/car/me 的 role），Worker 不自己認定誰是管理員。 */
-async function groupNameRoute(req, env, { ident, user, secret, base, out }) {
+async function groupNameRoute(req, env, { ident, setBy, secret, base, out }) {
   if (req.method !== 'POST') return out({ error: 'method_not_allowed' }, 405);
   let b;
   try {
@@ -402,7 +419,7 @@ async function groupNameRoute(req, env, { ident, user, secret, base, out }) {
   const g = (me && Array.isArray(me.guilds) ? me.guilds : []).find(x => x && String(x.gid) === gid);
   if (!g) return out({ error: 'not_member', message: '你不在這個車隊' }, 403);
   if (g.role !== 'admin') return out({ error: 'not_admin', message: '只有車隊管理員可以設定群名' }, 403);
-  try { return out({ ok: true, name: await saveGroupName(env.DB, gid, name, user.id) }); }
+  try { return out({ ok: true, name: await saveGroupName(env.DB, gid, name, setBy) }); }
   catch (e) { console.error('car gname save', e && e.message); return out({ error: 'save_failed', message: '群名存不進去，請稍後再試' }, 500); }
 }
 
