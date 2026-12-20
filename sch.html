@@ -113,6 +113,9 @@ details.box>summary::-webkit-details-marker{display:none}
 .rr.me{font-weight:700;color:var(--ok,#1f7a4d)}
 .rr .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rr .b{width:64px;text-align:right;font-variant-numeric:tabular-nums}
+.bt{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;font-size:12px;line-height:18px;background:#eef3fb;color:#2f5ea8;border:1px solid #d3e0f5;font-variant-numeric:tabular-nums;vertical-align:1px}
+.hr .seat.me .bt{background:#fff;border-color:#bfe3cf;color:var(--ok)}
+.mylist .tag.b{background:#eef3fb;color:#2f5ea8;border-color:#d3e0f5}
 </style>
 </head>
 <body>
@@ -370,7 +373,7 @@ details.box>summary::-webkit-details-marker{display:none}
       api('/car/link/members' + q).then(function (j) {
         S.members = (j && j.members) || []; S.membersErr = ''; S.membersAt = Date.now();
       }, function (e) { S.membersErr = errText(e); })
-    ]).then(function () { renderProfile(); renderRoster(); });
+    ]).then(function () { renderProfile(); renderRoster(); renderMine(); });
   }
   function selKey(date, hour) { return date + '|' + hour; }
   function selList() {
@@ -503,8 +506,9 @@ details.box>summary::-webkit-details-marker{display:none}
     b.appendChild(top);
 
     var p1 = r.p1 && r.p1.name ? String(r.p1.name) : '';
-    var p1b = r.p1 && +r.p1.bonus ? '　' + fmtB(r.p1.bonus) : '';
-    b.appendChild(el('div', 'run', '跑者：' + (p1 || '未定') + p1b + (r.p1 && r.p1.mine ? '（你）' : '')));
+    var rn = el('div', 'run', '跑者：' + (p1 || '未定') + (r.p1 && r.p1.mine ? '（你）' : ''));
+    if (r.p1 && +r.p1.bonus) rn.appendChild(el('span', 'bt', fmtB(r.p1.bonus)));
+    b.appendChild(rn);
 
     var mine = myOf(day.date, r.hour);
     var sw = el('div', 'seats');
@@ -513,8 +517,9 @@ details.box>summary::-webkit-details-marker{display:none}
       var isMe = mine && mine.seat && s.pos === mine.seat;
       var t = s.hold ? '車隊佔位' : (nm || '空位');
       if (s.role === 's6' && nm) t += '（S6）';
-      if (nm && !s.hold && +s.bonus) t += ' ' + fmtB(s.bonus);
-      sw.appendChild(el('span', 'seat' + (!nm && !s.hold ? ' empty' : '') + (isMe ? ' me' : ''), t));
+      var sp = el('span', 'seat' + (!nm && !s.hold ? ' empty' : '') + (isMe ? ' me' : ''), t);
+      if (nm && !s.hold && +s.bonus) sp.appendChild(el('span', 'bt', fmtB(s.bonus)));
+      sw.appendChild(sp);
     }
     b.appendChild(sw);
 
@@ -539,6 +544,23 @@ details.box>summary::-webkit-details-marker{display:none}
     return b;
   }
 
+  /* 我在某一班用的倍率：排上座位就用座位上記的（S6 班會是 S6 倍率）；還在待確認／候補就用名冊上的推手倍率 */
+  function myBonusAt(date, x) {
+    var days = (S.st && S.st.days) || [];
+    for (var i = 0; i < days.length; i++) {
+      if (days[i].date !== date) continue;
+      var rows = days[i].rows || [];
+      for (var j = 0; j < rows.length; j++) {
+        if (rows[j].hour !== x.hour) continue;
+        var ss = rows[j].seats || [];
+        for (var k = 0; k < ss.length; k++) if (x.seat && ss[k].pos === x.seat && +ss[k].bonus) return fmtB(ss[k].bonus);
+      }
+    }
+    var ms = S.members || [], nm = S.meName || S.myName || '';
+    for (var m = 0; m < ms.length; m++) if (String(ms[m].name) === nm) return fmtB(ms[m].bonus);
+    return '';
+  }
+
   function renderMine() {
     var box = $('mine'); clear(box);
     var st = S.st || {}, me = st.me || {}, dates = [];
@@ -556,6 +578,8 @@ details.box>summary::-webkit-details-marker{display:none}
         else if (x.applied) li.appendChild(el('span', 'tag a', '待確認'));
         if (x.waitlist) li.appendChild(el('span', 'tag w', '候補'));
         if (x.locked) li.appendChild(el('span', 'tag l', '已鎖定'));
+        var bv = myBonusAt(dates[i], x);
+        if (bv) li.appendChild(el('span', 'tag b', '倍率 ' + bv));
         ul.appendChild(li);
       }
     }
