@@ -3,7 +3,7 @@
    - 合法 token → 轉到機器人正確的路徑／query，ident 簽章正確（bridgeVerify），ident = {v:1,uid:0,name,dc:null,dn:null,qq:[{g,m,n}]}；
    - signup body 裡的 uid 被拿掉；body 不是物件、太大 → 擋；
    - 壞簽章／過期／超過 7 天／g 格式不對／c 不對／v 不對 → 401（link_bad／link_expired／link_missing）；
-   - 只有三條路由，其他 404；跨站擋；POST 要本站 Origin；OPTIONS 允許 X-Car-Link；
+   - 只有列出的路由（含 /cmd），其他 404；跨站擋；POST 要本站 Origin；OPTIONS 允許 X-Car-Link；
    - 每人每分鐘 60 次；/car/me 補上 QQ 群名。
    另外照 Python 機器人的做法獨立鑄一個 token（HMAC-SHA256 over "carlink.v1."+p），寫出測試向量給機器人端對照。
    D1 用 node:sqlite 模擬；菜根機器人用假 fetch（不連任何真實網路）。 */
@@ -98,7 +98,7 @@ async function sigOk(rec) {
   return v.ok;
 }
 
-/* ---------- 1. 合法 token 的三條路由 ---------- */
+/* ---------- 1. 合法 token 的各條路由 ---------- */
 {
   const tk = good();
   const a = await send('GET', '/car/link/car/me', { token: tk });
@@ -137,6 +137,23 @@ async function sigOk(rec) {
   ok(fwd && !('uid' in fwd) && fwd.gid === 'qqg_abcdef' && fwd.hours.length === 2 && fwd.action === 'add' && fwd.role === 'pusher', 'signup：uid 被拿掉，其他欄位不動', fwd);
   ok(await sigOk(d.seen[0]) && d.seen[0].headers.get('content-type') === 'application/json', 'signup：簽章（含 body 雜湊）驗得過、Content-Type JSON');
   ok(d.seen[0].ident.qq[0].m === 'M_mem-1' && d.seen[0].ident.uid === 0, 'signup：身分只看 token');
+
+  const cb = { gid: 'qqg_abcdef', car: 2, cmd: '/h 20-24 2026-12-21', uid: 'qq_SOMEONE_ELSE' };
+  const c = await send('POST', '/car/link/cmd', { token: tk, body: cb });
+  const cf = c.seen[0] && JSON.parse(c.seen[0].body);
+  ok(c.status === 200 && c.seen[0].path === '/api/cmd' && c.seen[0].method === 'POST', 'POST /car/link/cmd → /api/cmd', [c.status, c.j]);
+  ok(cf && !('uid' in cf) && cf.gid === 'qqg_abcdef' && cf.car === 2 && cf.cmd === '/h 20-24 2026-12-21', 'cmd：uid 被拿掉，指令原樣轉', cf);
+  ok(await sigOk(c.seen[0]) && c.seen[0].ident.qq[0].m === 'M_mem-1', 'cmd：簽章驗得過、身分只看 token');
+  const c2 = await send('GET', '/car/link/cmd', { token: tk });
+  ok(c2.status === 404 && c2.seen.length === 0, 'GET /car/link/cmd → 404');
+  const c3 = await send('POST', '/car/link/cmd', { token: tk, origin: 'https://evil.example', body: { cmd: '/开班' } });
+  ok(c3.status === 403 && c3.seen.length === 0, 'cmd 別站 Origin → 403');
+  const c4 = await send('POST', '/car/link/cmd', { token: tk, raw: '[1]', headers: { 'Content-Type': 'application/json' } });
+  ok(c4.status === 400 && c4.j.error === 'bad_json' && c4.seen.length === 0, 'cmd body 陣列 → 400');
+  const c5 = await send('POST', '/car/link/cmd', { token: tk, body: { cmd: 'x'.repeat(17 * 1024) } });
+  ok(c5.status === 413 && c5.seen.length === 0, 'cmd body 超過 16 KB → 413');
+  const c6 = await send('POST', '/car/link/cmd', { token: 'abc', body: { cmd: '/h 20-24' } });
+  ok(c6.status === 401 && c6.seen.length === 0, 'cmd 壞 token → 401');
 }
 
 /* ---------- 2. token 驗證 ---------- */
