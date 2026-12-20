@@ -99,6 +99,20 @@ button:disabled{cursor:default}
 .bar .btns .btn{flex:1 1 0;padding:0 6px;min-width:0}
 .bar .btns .btn.clr{flex:0 0 auto;padding:0 12px}
 @media (min-width:700px){.wrap{padding:24px 16px}.hours{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hr{margin-bottom:0}}
+.kv{display:flex;flex-direction:column;gap:4px}
+.kvr{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line,#e3e7ee)}
+.kvr:last-child{border-bottom:0}
+.kvr .k{color:var(--mute,#6b7280)}
+.kvr .v{font-weight:600}
+details.box>summary{cursor:pointer;list-style:none;min-height:44px;display:flex;align-items:center;gap:6px}
+details.box>summary::-webkit-details-marker{display:none}
+.roster{display:flex;flex-direction:column}
+.rr{display:flex;gap:8px;padding:7px 0;border-bottom:1px solid var(--line,#e3e7ee)}
+.rr:last-child{border-bottom:0}
+.rr.hd{color:var(--mute,#6b7280);font-size:14px}
+.rr.me{font-weight:700;color:var(--ok,#1f7a4d)}
+.rr .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rr .b{width:64px;text-align:right;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -131,6 +145,16 @@ button:disabled{cursor:default}
       <h2>我的班</h2>
       <div id="mine"></div>
     </div>
+
+    <div class="box">
+      <h2>我的資料</h2>
+      <div id="prof"><p class="note">載入中…</p></div>
+    </div>
+
+    <details class="box" id="rosterBox">
+      <summary><h2 style="display:inline">成員倍率</h2> <span class="note" id="rosterN"></span></summary>
+      <div id="roster"></div>
+    </details>
   </div>
 </div>
 
@@ -293,6 +317,61 @@ button:disabled{cursor:default}
     return md + wk;
   }
   function seatName(s) { return s && s.name ? String(s.name) : ''; }
+  /* 倍率顯示：最多兩位小數，去掉多餘的 0（3.880 → 3.88、4 → 4） */
+  function fmtB(v) { var n = +v; if (!n) return ''; return String(Math.round(n * 100) / 100); }
+
+  /* ---------- 我的資料、成員倍率（機器人給一般成員的名冊：名字、倍率、S6、二開三開、多開、身分） ---------- */
+  function renderProfile() {
+    var box = $('prof'); box.innerHTML = '';
+    var ms = S.members || null, me = null, nm = S.meName || S.myName || '';
+    if (!ms) { box.appendChild(el('p', 'note', S.membersErr ? '名冊載入失敗：' + S.membersErr : '載入中…')); return; }
+    for (var i = 0; i < ms.length; i++) if (String(ms[i].name) === nm) { me = ms[i]; break; }
+    if (!me) {
+      box.appendChild(el('p', '', '名字：' + (nm || '（沒有名字）')));
+      box.appendChild(el('p', 'note', '名冊裡找不到你。還沒登記的話，在 QQ 群打 /登记 你的名字 h倍率'));
+      return;
+    }
+    var rows = [['名字', me.name], ['推手倍率', fmtB(me.bonus) || '未登記'], ['S6 倍率', fmtB(me.s6_bonus) || '未登記'],
+      ['二開倍率', fmtB(me.bonus_2) || '—'], ['三開倍率', fmtB(me.bonus_3) || '—'], ['預設開數', me.multi || '單開']];
+    if (me.identity) rows.push(['身分', me.identity]);
+    var tb = el('div', 'kv');
+    for (var j = 0; j < rows.length; j++) {
+      var r = el('div', 'kvr');
+      r.appendChild(el('span', 'k', rows[j][0])); r.appendChild(el('span', 'v', String(rows[j][1])));
+      tb.appendChild(r);
+    }
+    box.appendChild(tb);
+    box.appendChild(el('p', 'note', '要改倍率：在 QQ 群打 /登记，或請管理員在車隊頁修改'));
+  }
+  function renderRoster() {
+    var box = $('roster'); box.innerHTML = '';
+    var ms = S.members || [];
+    $('rosterN').textContent = ms.length ? '（' + ms.length + ' 人）' : '';
+    if (!ms.length) { box.appendChild(el('p', 'note', S.membersErr ? '名冊載入失敗：' + S.membersErr : '還沒有成員資料')); return; }
+    var nm = S.meName || S.myName || '';
+    var tb = el('div', 'roster');
+    var hd = el('div', 'rr hd');
+    hd.appendChild(el('span', 'n', '名字')); hd.appendChild(el('span', 'b', '推手')); hd.appendChild(el('span', 'b', 'S6'));
+    tb.appendChild(hd);
+    for (var i = 0; i < ms.length; i++) {
+      var m = ms[i], r = el('div', 'rr' + (String(m.name) === nm ? ' me' : ''));
+      r.appendChild(el('span', 'n', String(m.name || '')));
+      r.appendChild(el('span', 'b', fmtB(m.bonus) || '—'));
+      r.appendChild(el('span', 'b', fmtB(m.s6_bonus) || '—'));
+      tb.appendChild(r);
+    }
+    box.appendChild(tb);
+  }
+  function loadMembers() {
+    if (!S.gid) return Promise.resolve();
+    var q = '?gid=' + encodeURIComponent(S.gid) + '&car=' + encodeURIComponent(String(S.car));
+    return Promise.all([
+      api('/car/link/me' + q).then(function (j) { if (j && j.name) S.meName = String(j.name); }, function () {}),
+      api('/car/link/members' + q).then(function (j) {
+        S.members = (j && j.members) || []; S.membersErr = ''; S.membersAt = Date.now();
+      }, function (e) { S.membersErr = errText(e); })
+    ]).then(function () { renderProfile(); renderRoster(); });
+  }
   function selKey(date, hour) { return date + '|' + hour; }
   function selList() {
     var out = [];
@@ -424,7 +503,8 @@ button:disabled{cursor:default}
     b.appendChild(top);
 
     var p1 = r.p1 && r.p1.name ? String(r.p1.name) : '';
-    b.appendChild(el('div', 'run', '跑者：' + (p1 || '未定') + (r.p1 && r.p1.mine ? '（你）' : '')));
+    var p1b = r.p1 && +r.p1.bonus ? '　' + fmtB(r.p1.bonus) : '';
+    b.appendChild(el('div', 'run', '跑者：' + (p1 || '未定') + p1b + (r.p1 && r.p1.mine ? '（你）' : '')));
 
     var mine = myOf(day.date, r.hour);
     var sw = el('div', 'seats');
@@ -433,6 +513,7 @@ button:disabled{cursor:default}
       var isMe = mine && mine.seat && s.pos === mine.seat;
       var t = s.hold ? '車隊佔位' : (nm || '空位');
       if (s.role === 's6' && nm) t += '（S6）';
+      if (nm && !s.hold && +s.bonus) t += ' ' + fmtB(s.bonus);
       sw.appendChild(el('span', 'seat' + (!nm && !s.hold ? ' empty' : '') + (isMe ? ' me' : ''), t));
     }
     b.appendChild(sw);
@@ -494,6 +575,7 @@ button:disabled{cursor:default}
   function renderAll() {
     $('gate').hidden = true; $('app').hidden = false;
     renderHead(); renderCarTabs(); renderDayTabs(); renderHours(); renderMine(); renderBar();
+    renderProfile(); renderRoster();
   }
 
   /* ---------- 結果 ---------- */
@@ -666,7 +748,9 @@ button:disabled{cursor:default}
     if (!peek(token)) { ssSet(''); gate(MSG.link_bad, '請在 QQ 群裡打 /sch，按「網頁報班」取得你的專屬連結'); return; }
     if (info.e && +info.e * 1000 < Date.now()) { ssSet(''); gate(MSG.link_expired, '請在 QQ 群裡打 /sch，按「網頁報班」取得你的專屬連結'); return; }
     gate('載入中…');
-    loadMe().then(function (ok) { if (ok) return loadState(true); }).then(function () { if (S.st) schedule(); });
+    loadMe().then(function (ok) { if (ok) return loadState(true); }).then(function () {
+      if (S.st) { schedule(); loadMembers(); }
+    });
   }
   start();
 })();

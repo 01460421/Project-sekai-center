@@ -35,6 +35,9 @@ const ROUTES = {
   '/car/link/car/me': { method: 'GET', rest: '/car/me' },
   '/car/link/state': { method: 'GET', rest: '/state' },
   '/car/link/signup': { method: 'POST', rest: '/signup' },
+  // 唯讀：自己的身分（名字）與成員倍率名冊（機器人給一般成員的精簡版：沒有 uid、綜合力）
+  '/car/link/me': { method: 'GET', rest: '/me' },
+  '/car/link/members': { method: 'GET', rest: '/members' },
 };
 
 const ERR = {
@@ -146,7 +149,7 @@ async function route(req, env, url) {
   if (!(await rateOk(env, l))) return out({ error: 'too_many', message: '操作太頻繁，請等一分鐘再試' }, 429);
 
   let search = '';
-  if (r.rest === '/state') {
+  if (r.rest === '/state' || r.rest === '/me' || r.rest === '/members') {
     if (!stateQueryOk(url.search)) return out({ error: 'bad_query', message: '查詢參數不正確（只接受 gid 與 car）' }, 400);
     search = url.search && url.search.length > 1 ? url.search : '';
   }
