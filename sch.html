@@ -22,13 +22,14 @@
   --acc:#3d7be0;--acc-bg:#eaf2ff;--ok:#2f8f5b;--ok-bg:#e9f6ef;--warn:#a8650f;--warn-bg:#fdf3e2;--bad:#c0453b;--bad-bg:#fdeceb;--lock:#7a6fa8;--lock-bg:#f1effa}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{font-family:'Iansui',-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6;min-height:100vh;padding-bottom:120px}
+body{font-family:'Iansui',-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6;min-height:100vh;padding-bottom:40px}
+body.withbar{padding-bottom:150px}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:disabled{cursor:default}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 [hidden]{display:none!important}
 .wrap{max-width:640px;margin:0 auto;padding:16px}
-.box{background:var(--box);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.box{background:var(--box);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
 .box h2{font-size:17px;font-weight:normal;margin-bottom:8px;color:var(--ink)}
 .dim{color:var(--ink3)}.small{font-size:14px}
 .gate{text-align:center;padding:32px 18px}
@@ -74,7 +75,7 @@ button:disabled{cursor:default}
 .note{font-size:14px;color:var(--ink2);background:#fafbfd;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
 .res p{margin-top:4px}
 .res .ok{color:var(--ok)}.res .bad{color:var(--bad)}.res .warn{color:var(--warn)}
-.res.err{border-color:#f3c7c3;background:#fffafa}
+.res.err{border-color:#f3c7c3;background:#fff7f6}
 .mylist{list-style:none}
 .mylist li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .mylist li:first-child{border-top:0;padding-top:2px}
@@ -97,7 +98,35 @@ button:disabled{cursor:default}
 .bar .busy{margin-left:auto;font-size:14px;color:var(--ink3)}
 .bar .btns{display:flex;gap:8px}
 .bar .btns .btn{flex:1 1 0;padding:0 6px;min-width:0}
-.bar .btns .btn.clr{flex:0 0 auto;padding:0 12px}
+.bar .cnt{margin-bottom:6px}
+.bar .cnt .btn.clr{margin-left:auto;min-height:44px;padding:0 14px;font-size:15px;color:var(--ink2);background:#f7f9fc}
+.bar .busy+.btn.clr{margin-left:10px}
+/* 上方選單（報班／查詢／我的／管理）：分段按鈕、捲動時黏在上面 */
+.menu{position:-webkit-sticky;position:sticky;top:0;z-index:9;background:var(--bg);margin:0 -16px 14px;padding:8px 16px}
+.seg{display:flex;gap:4px;background:#e9eef5;border:1px solid var(--line);border-radius:12px;padding:4px}
+.seg button{flex:1 1 0;min-width:0;min-height:46px;border-radius:9px;font-size:17px;color:var(--ink2);letter-spacing:1px}
+.seg button[aria-selected="true"]{background:#fff;color:var(--acc);box-shadow:0 1px 3px rgba(40,60,90,.14)}
+/* 完整車隊頁入口（每個分頁都看得到） */
+.carlink{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;min-height:64px;padding:12px 16px;margin-bottom:4px;border-radius:12px;background:var(--acc-bg);border:1px solid #c5daf9;color:#2f5ea8;text-decoration:none}
+.carlink:active{background:#dde9fd}
+.carlink .cl-t{font-size:16px;color:var(--ink2)}
+.carlink .cl-go{display:flex;align-items:center;gap:10px;margin-left:auto;font-size:18px;color:var(--acc)}
+.carlink .cl-arr{width:30px;height:30px;border-radius:50%;background:var(--acc);position:relative;flex:0 0 auto}
+.carlink .cl-arr::after{content:'';position:absolute;left:9px;top:10px;width:8px;height:8px;border-top:2.5px solid #fff;border-right:2.5px solid #fff;transform:rotate(45deg)}
+/* 三步驟說明 */
+.guide{display:flex;align-items:center;gap:10px;background:#fafbfd;border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 14px;margin-bottom:12px;font-size:15px;color:var(--ink2)}
+.guide p{flex:1 1 auto;min-width:0;line-height:1.5}
+.guide .gx{flex:0 0 auto;min-height:44px;padding:0 12px;border-radius:9px;border:1px solid var(--line2);background:#fff;font-size:14px;color:var(--ink2)}
+/* 結果框：成功綠、失敗紅 */
+.res{border-left-width:5px;scroll-margin-top:84px}
+.res.good{border-color:#bfe3cf;border-left-color:var(--ok);background:#f6fbf8}
+.res.good>h2{color:var(--ok)}
+.res.err{border-left-color:var(--bad)}
+.res.err>h2{color:var(--bad)}
+.res.part{border-color:#f0d6aa;border-left-color:var(--warn);background:#fffcf6}
+.res.part>h2{color:var(--warn)}
+.panel>.box:last-child{margin-bottom:0}
+details.box>summary .note{background:none;border:0;padding:0;margin:0}
 @media (min-width:700px){.wrap{padding:24px 16px}.hours{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hr{margin-bottom:0}}
 .kv{display:flex;flex-direction:column;gap:4px}
 .kvr{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line,#e3e7ee)}
@@ -116,6 +145,32 @@ details.box>summary::-webkit-details-marker{display:none}
 .bt{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;font-size:12px;line-height:18px;background:#eef3fb;color:#2f5ea8;border:1px solid #d3e0f5;font-variant-numeric:tabular-nums;vertical-align:1px}
 .hr .seat.me .bt{background:#fff;border-color:#bfe3cf;color:var(--ok)}
 .mylist .tag.b{background:#eef3fb;color:#2f5ea8;border-color:#d3e0f5}
+/* 功能區（報外援／報跑、查詢、登記、管理）：淡色方框、大按鈕，手機一列最多兩顆 */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.btn.big{width:100%;min-height:52px;font-size:17px;padding:0 8px;line-height:1.3;text-align:center}
+.btn.soft{background:#f7f9fc}
+.btn.warnb{border-color:#e9cf9f;color:var(--warn);background:#fffdf8}
+.sec{margin-top:16px;padding-top:12px;border-top:1px dashed var(--line2)}
+.sec:first-of-type{margin-top:8px}
+.sec h3{font-size:16px;font-weight:normal;color:var(--ink2)}
+.sec .note{margin:6px 0 0}
+.fld{display:block;margin-top:10px}
+.fld>span{display:block;font-size:14px;color:var(--ink2);margin-bottom:4px}
+.fld input,.fld select{font:inherit;font-size:16px;width:100%;min-height:46px;border:1px solid var(--line2);border-radius:10px;padding:0 12px;background:#fff;color:var(--ink);-webkit-appearance:none;appearance:none}
+.fld select{background-image:linear-gradient(45deg,transparent 50%,#7d8696 50%),linear-gradient(135deg,#7d8696 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:32px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.adm{border-color:#d9d3ee;background:#fcfbff}
+.adm h2{color:var(--lock)}
+.out{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;font-size:15px;line-height:1.65;background:#fafbfd;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
+.outimg{display:block;width:100%;height:auto;margin-top:8px;border-radius:10px;border:1px solid var(--line);background:#fafbfd;cursor:zoom-in}
+.res .lb{margin-top:12px;font-size:14px;color:var(--ink3)}
+.res .lb:first-of-type{margin-top:4px}
+.zoom{position:fixed;top:0;left:0;right:0;bottom:0;z-index:30;background:rgba(30,34,42,.92);overflow:auto;-webkit-overflow-scrolling:touch;padding:56px 10px 24px;text-align:center}
+.zoom img{max-width:100%;height:auto;border-radius:8px;background:#fff}
+.zoom .zt{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(30,34,42,.96);color:#fff;font-size:15px}
+.zoom .zt span{flex:1;text-align:left}
+.zoom .zt .btn{min-height:44px;background:#fff;color:var(--ink)}
+.prev{font-size:15px;background:var(--acc-bg);border:1px solid #c5daf9;color:#2f5ea8;border-radius:10px;padding:8px 12px;margin-top:10px;word-wrap:break-word;overflow-wrap:break-word}
 </style>
 </head>
 <body>
@@ -133,7 +188,25 @@ details.box>summary::-webkit-details-marker{display:none}
       <div id="openWrap"></div>
       <div class="upd" id="upd"></div>
     </div>
+    <a class="carlink" id="carLink" href="/app.html?page=car#carlink">
+      <span class="cl-t" id="carLinkT">看完整班表</span>
+      <span class="cl-go"><span>打開完整車隊頁</span><span class="cl-arr" aria-hidden="true"></span></span>
+    </a>
 
+    <nav class="menu" id="menu" role="tablist" aria-label="功能選單">
+      <div class="seg">
+        <button type="button" role="tab" data-tab="sign" id="tSign">報班</button>
+        <button type="button" role="tab" data-tab="query" id="tQuery">查詢</button>
+        <button type="button" role="tab" data-tab="mine" id="tMine">我的</button>
+        <button type="button" role="tab" data-tab="admin" id="tAdmin" hidden>管理</button>
+      </div>
+    </nav>
+
+    <section class="panel" id="pSign" data-panel="sign" role="tabpanel">
+      <div class="guide" id="guide" hidden>
+        <p>① 點時段 → ② 按報推手／報 S6 → ③ 完成，下面會顯示結果</p>
+        <button type="button" class="gx" id="guideX">知道了</button>
+      </div>
     <div id="carTabs" class="tabs" role="group" aria-label="選車" hidden></div>
     <div class="lbl" id="dayLbl">選日期</div>
     <div id="dayTabs" class="tabs" role="group" aria-label="選日期"></div>
@@ -141,9 +214,40 @@ details.box>summary::-webkit-details-marker{display:none}
     <div class="lbl">點時段選取（可以多選，也可以跨日選）</div>
     <div id="dayNote" class="note" hidden></div>
     <div id="hours" class="hours"></div>
+      <div class="slot" data-slot="sign"></div>
+    <div class="box" id="selAct">
+      <h2>其他報法：外援、報跑</h2>
+      <p class="note" id="selHint">先在上面點選時段，再按下面的按鈕（報推手、報 S6、取消在最下面）</p>
+      <div class="grid2">
+        <button class="btn big soft" id="bSupport" type="button">報外援</button>
+        <button class="btn big soft" id="bRun" type="button" hidden>我來開車（報跑）</button>
+        <button class="btn big can" id="bRunCancel" type="button" hidden>取消我的報跑</button>
+      </div>
+      <label class="fld" id="runModeWrap" hidden><span>同一時段已經有別的跑者時</span>
+        <select id="runMode"><option value="">照車隊設定</option><option value="同车">跟他同一台（同車）</option><option value="多开">另開一台車（多開）</option></select></label>
+    </div>
+    </section>
 
-    <div id="res" class="box res" hidden aria-live="polite"></div>
+    <section class="panel" id="pQuery" data-panel="query" role="tabpanel" hidden>
+    <div class="box" id="funcs">
+      <h2>查詢</h2>
+      <p class="note">「看缺人」「班表圖」看的是「報班」那頁選的日期：<b id="fDay" style="font-weight:normal;color:var(--acc)"></b></p>
+      <div class="grid2">
+        <button class="btn big soft" id="fShort" type="button">看缺人</button>
+        <button class="btn big soft" id="fImg" type="button">班表圖</button>
+        <button class="btn big soft" id="fMine" type="button">我的班表</button>
+        <button class="btn big soft" id="fHours" type="button">我的時數</button>
+        <button class="btn big soft" id="fRules" type="button">排班規則</button>
+      </div>
+    </div>
+      <div class="slot" data-slot="query"></div>
+    <details class="box" id="rosterBox">
+      <summary><h2 style="display:inline">成員倍率</h2> <span class="note" id="rosterN"></span></summary>
+      <div id="roster"></div>
+    </details>
+    </section>
 
+    <section class="panel" id="pMine" data-panel="mine" role="tabpanel" hidden>
     <div class="box">
       <h2>我的班</h2>
       <div id="mine"></div>
@@ -154,21 +258,98 @@ details.box>summary::-webkit-details-marker{display:none}
       <div id="prof"><p class="note">載入中…</p></div>
     </div>
 
-    <details class="box" id="rosterBox">
-      <summary><h2 style="display:inline">成員倍率</h2> <span class="note" id="rosterN"></span></summary>
-      <div id="roster"></div>
-    </details>
+    <div class="box" id="regBox">
+      <h2>登記倍率</h2>
+      <p class="note">倍率、綜合力有變的時候來這裡改，排班會照新的倍率排。</p>
+      <div class="grid2">
+        <button class="btn big soft" id="fReg" type="button" aria-expanded="false">登記／修改倍率</button>
+      </div>
+      <div id="regForm" class="sec" hidden>
+        <h3>登記／修改我的倍率</h3>
+        <p class="note">只填要改的欄位就好，沒填的不會動。倍率是 1.18～3.88。</p>
+        <label class="fld"><span>名字</span><input id="rName" type="text" maxlength="30" autocomplete="off"></label>
+        <div class="row2">
+          <label class="fld"><span>推手倍率</span><input id="rH" type="text" inputmode="decimal" placeholder="例 3.88" autocomplete="off"></label>
+          <label class="fld"><span>S6 倍率</span><input id="rS" type="text" inputmode="decimal" placeholder="例 3.70" autocomplete="off"></label>
+          <label class="fld"><span>雙開倍率</span><input id="rD" type="text" inputmode="decimal" placeholder="沒有就空著" autocomplete="off"></label>
+          <label class="fld"><span>跑者倍率</span><input id="rR" type="text" inputmode="decimal" placeholder="沒有就空著" autocomplete="off"></label>
+        </div>
+        <label class="fld"><span>綜合力（萬，可空著）</span><input id="rP" type="text" inputmode="decimal" placeholder="例 32.6" autocomplete="off"></label>
+        <div class="prev" id="rPrev"></div>
+        <p class="note small">等同在 QQ 群打：/登记 名字 h推手/s S6/d 雙開/r 跑者/p綜合力万，例如 /登记 小明 h3.88/s3.70/p32.6万</p>
+        <div class="grid2">
+          <button class="btn big pri" id="rSend" type="button">送出登記</button>
+          <button class="btn big" id="rClose" type="button">收起</button>
+        </div>
+      </div>
+    </div>
+      <div class="slot" data-slot="mine"></div>
+    </section>
+
+    <section class="panel" id="pAdmin" data-panel="admin" role="tabpanel" hidden>
+    <div class="box adm" id="admin" hidden>
+      <h2>管理（只有管理員看得到）</h2>
+      <p class="note">「選取的時段」「代報」用的是「報班」那頁點選的時段；「那一天」是「報班」那頁選的日期。</p>
+      <div class="sec">
+        <h3>報班開關</h3>
+        <div class="grid2">
+          <button class="btn big soft" id="aOpen" type="button">開班</button>
+          <button class="btn big warnb" id="aClose" type="button">關班</button>
+          <button class="btn big warnb" id="aAdminOnly" type="button">只限管理員報</button>
+          <button class="btn big soft" id="aAllOpen" type="button">開放大家報</button>
+          <button class="btn big warnb" id="aNeverLock" type="button">完全不鎖班</button>
+          <button class="btn big soft" id="aLockBack" type="button">恢復自動鎖班</button>
+        </div>
+      </div>
+      <div class="sec">
+        <h3>那一天（<span id="aDay"></span>）</h3>
+        <div class="grid2">
+          <button class="btn big soft" id="aConfirm" type="button">確認那天的報班</button>
+        </div>
+      </div>
+      <div class="sec">
+        <h3>選取的時段（<span id="aSelN">0</span> 個）</h3>
+        <div class="grid2">
+          <button class="btn big warnb" id="aLock" type="button">鎖住選取時段</button>
+          <button class="btn big soft" id="aUnlock" type="button">解鎖選取時段</button>
+        </div>
+        <label class="fld"><span>報跑的跑者</span><select id="aRunner"><option value="">預設跑者</option></select></label>
+        <div class="grid2">
+          <button class="btn big soft" id="aRun" type="button">幫跑者報跑</button>
+          <button class="btn big can" id="aRunCut" type="button">取消報跑</button>
+        </div>
+      </div>
+      <div class="sec">
+        <h3>代報（幫不在群裡的人報選取時段）</h3>
+        <p class="note">機器人會用「名字＋倍率」另外建一筆臨時名單，不是名冊裡的人。群裡的成員請他自己用連結報，不然班表會多出一個同名的人。</p>
+        <label class="fld"><span>名字（不能有空白）</span><input id="aWhoTxt" type="text" maxlength="30" autocomplete="off" placeholder="例 小明"></label>
+        <div class="row2">
+          <label class="fld"><span>報什麼</span><select id="aRole"><option value="pusher">推手</option><option value="s6">S6</option></select></label>
+          <label class="fld"><span>倍率</span><input id="aBonus" type="text" inputmode="decimal" placeholder="例 3.50" autocomplete="off"></label>
+        </div>
+        <div class="grid2">
+          <button class="btn big pri" id="aProxy" type="button">代報選取時段</button>
+        </div>
+      </div>
+    </div>
+      <div class="slot" data-slot="admin"></div>
+    </section>
+    <div id="res" class="box res" hidden aria-live="polite"></div>
   </div>
+</div>
+
+<div class="zoom" id="zoom" hidden role="dialog" aria-label="班表圖">
+  <div class="zt"><span>長按圖片可以儲存</span><button class="btn" id="zClose" type="button">關閉</button></div>
+  <img id="zImg" alt="班表圖">
 </div>
 
 <div class="bar" id="bar" hidden>
   <div class="in">
-    <div class="cnt"><span>已選 <b id="selN">0</b> 個時段</span><span class="busy" id="busy" hidden>處理中…</span></div>
+    <div class="cnt"><span>已選 <b id="selN">0</b> 個時段</span><span class="busy" id="busy" hidden>處理中…</span><button class="btn clr" id="bClear" type="button" disabled>清除選取</button></div>
     <div class="btns">
       <button class="btn pri" id="bPush" type="button" disabled>報推手</button>
       <button class="btn s6" id="bS6" type="button" disabled>報 S6</button>
       <button class="btn can" id="bCancel" type="button" disabled>取消報班</button>
-      <button class="btn clr" id="bClear" type="button" disabled>清除</button>
     </div>
   </div>
 </div>
@@ -216,7 +397,8 @@ details.box>summary::-webkit-details-marker{display:none}
   var S = {
     gid: '', guildName: '', role: '', cars: [],
     car: (info.c >= 1 && info.c <= 10) ? +info.c : 1,
-    st: null, date: '', sel: {}, busy: false, loading: false, lastOk: 0, myName: String(info.n || '')
+    st: null, date: '', sel: {}, busy: false, loading: false, lastOk: 0, myName: String(info.n || ''),
+    tab: (function () { try { return sessionStorage.getItem('sch-tab') || 'sign'; } catch (e) { return 'sign'; } })()
   };
 
   /* ---------- 錯誤訊息 ---------- */
@@ -373,7 +555,7 @@ details.box>summary::-webkit-details-marker{display:none}
       api('/car/link/members' + q).then(function (j) {
         S.members = (j && j.members) || []; S.membersErr = ''; S.membersAt = Date.now();
       }, function (e) { S.membersErr = errText(e); })
-    ]).then(function () { renderProfile(); renderRoster(); renderMine(); });
+    ]).then(function () { renderProfile(); renderRoster(); renderMine(); renderAdminLists(); });
   }
   function selKey(date, hour) { return date + '|' + hour; }
   function selList() {
@@ -460,7 +642,7 @@ details.box>summary::-webkit-details-marker{display:none}
       var n = 0;
       if (!d.xday) for (var k in S.sel) if (k.indexOf(d.date + '|') === 0) n++;
       if (n) b.appendChild(el('span', 'cnt', String(n)));
-      b.onclick = function () { S.date = key; renderDayTabs(); renderHours(); };
+      b.onclick = function () { S.date = key; renderDayTabs(); renderHours(); renderTools(); };
       box.appendChild(b);
     })(days[i]);
   }
@@ -588,25 +770,61 @@ details.box>summary::-webkit-details-marker{display:none}
 
   function renderBar() {
     var n = selCount();
-    $('bar').hidden = !S.st;
+    var showBar = !!S.st && S.tab === 'sign';
+    $('bar').hidden = !showBar;
+    document.body.className = showBar ? 'withbar' : '';
     $('selN').textContent = String(n);
     $('busy').hidden = !S.busy;
     var off = !n || S.busy;
     $('bPush').disabled = off; $('bS6').disabled = off; $('bCancel').disabled = off;
     $('bClear').disabled = !n || S.busy;
+    renderTools();
   }
 
   function renderAll() {
     $('gate').hidden = true; $('app').hidden = false;
-    renderHead(); renderCarTabs(); renderDayTabs(); renderHours(); renderMine(); renderBar();
+    renderHead(); renderCarTabs(); renderDayTabs(); renderHours(); renderMine(); setTab(S.tab);
     renderProfile(); renderRoster();
   }
 
+  /* ---------- 上方選單（分頁） ---------- */
+  var TABS = ['sign', 'query', 'mine', 'admin'];
+  function setTab(t, user) {
+    if (TABS.indexOf(t) < 0 || (t === 'admin' && !isAdmin())) t = 'sign';
+    var changed = t !== S.tab;
+    S.tab = t;
+    try { sessionStorage.setItem('sch-tab', t); } catch (e) {}
+    var bs = $('menu').getElementsByTagName('button');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-selected', bs[i].getAttribute('data-tab') === t ? 'true' : 'false');
+    var ps = document.querySelectorAll('.panel');
+    for (var k = 0; k < ps.length; k++) ps[k].hidden = ps[k].getAttribute('data-panel') !== t;
+    if (changed) $('res').hidden = true;   // 上一頁的結果不帶過來，免得看錯
+    renderBar();
+    if (user) {   // 已經捲到選單下面時，切頁後回到選單位置
+      var top = $('menu').getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0) - 0;
+      var cur = window.pageYOffset || document.documentElement.scrollTop || 0;
+      if (cur > top) window.scrollTo(0, top);
+    }
+  }
+  (function () {
+    var bs = $('menu').getElementsByTagName('button');
+    for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { setTab(this.getAttribute('data-tab'), true); };
+  })();
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  $('guide').hidden = lsGet('sch-guide-off') === '1';
+  $('guideX').onclick = function () { $('guide').hidden = true; lsSet('sch-guide-off', '1'); };
+  function placeRes() {   // 結果框放在目前分頁裡
+    var slot = document.querySelector('.slot[data-slot="' + S.tab + '"]');
+    if (slot && $('res').parentNode !== slot) slot.appendChild($('res'));
+  }
+
   /* ---------- 結果 ---------- */
-  function showResult(lines, isErr) {
+  function showResult(lines, isErr, partial) {
+    placeRes();
     var r = $('res'); clear(r);
-    r.className = 'box res' + (isErr ? ' err' : '');
-    r.appendChild(el('h2', '', isErr ? '沒有成功' : '結果'));
+    r.className = 'box res' + (isErr ? ' err' : partial ? ' part' : ' good');
+    r.appendChild(el('h2', '', isErr ? '沒有成功' : partial ? '部分完成（紅字的沒有報到）' : '完成了'));
     for (var i = 0; i < lines.length; i++) r.appendChild(el('p', lines[i][0], lines[i][1]));
     r.hidden = false;
     try { r.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { try { r.scrollIntoView(false); } catch (e2) {} }
@@ -732,7 +950,8 @@ details.box>summary::-webkit-details-marker{display:none}
       S.busy = false;
       if (stop) return;
       if (anyDone) S.sel = {};
-      showResult(lines.length ? lines : [['dim', '沒有變動']], anyErr && !anyDone);
+      renderAll();
+      showResult(lines.length ? lines : [['dim', '沒有變動']], anyErr && !anyDone, anyErr && anyDone);
       renderBar();
       loadState(false);
     });
@@ -741,6 +960,308 @@ details.box>summary::-webkit-details-marker{display:none}
   $('bS6').onclick = function () { act('add', 's6'); };
   $('bCancel').onclick = function () { act('cancel', 'pusher'); };
   $('bClear').onclick = function () { S.sel = {}; renderDayTabs(); renderHours(); renderBar(); };
+
+  /* ---------- 其他功能：一條 QQ 文字指令（/car/link/cmd → 機器人 qq_router，跟在群裡打字同一套規則） ----------
+     指令格式照機器人 core_actions.py：日期一律帶完整 YYYY-MM-DD，時段寫成 20-24（結尾可以是 24）。
+     多車時機器人自己在指令後面補「N车」，這裡不用加。 */
+  function isAdmin() { return S.role === 'admin' || !!(S.st && S.st.role === 'admin'); }
+  function curDate() {
+    var d = String(S.date || '').replace(/^x:/, '');
+    return d || (S.st && S.st.today) || '';
+  }
+  function selGroups() {
+    var list = selList(), by = {}, order = [];
+    for (var i = 0; i < list.length; i++) {
+      if (!by[list[i].date]) { by[list[i].date] = []; order.push(list[i].date); }
+      by[list[i].date].push(list[i].hour);
+    }
+    return { order: order, by: by };
+  }
+  /* ["20:00","21:00","23:00"] → ["20-22","23-24"]（連續的併成一段） */
+  function ranges(hours) {
+    var ns = [], out = [];
+    for (var i = 0; i < hours.length; i++) {
+      var m = /^(\d{1,2}):/.exec(String(hours[i]));
+      if (m && ns.indexOf(+m[1]) < 0) ns.push(+m[1]);
+    }
+    ns.sort(function (a, b) { return a - b; });
+    for (var j = 0; j < ns.length; j++) {
+      var a = ns[j], b = a;
+      while (j + 1 < ns.length && ns[j + 1] === b + 1) { b = ns[++j]; }
+      out.push(a + '-' + (b + 1));
+    }
+    return out;
+  }
+  function needSel() {
+    if (selCount()) return true;
+    showResult([['warn', S.tab === 'sign' ? '先在上面點選時段，再按這個按鈕' : '先到「報班」點選時段，再回來按這個按鈕']], true);
+    return false;
+  }
+  function rowOf(date, hour) {
+    var d = dayOf(date);
+    if (d) for (var i = 0; i < (d.rows || []).length; i++) if (d.rows[i].hour === hour) return d.rows[i];
+    return null;
+  }
+  function iRunSomewhere() {
+    var days = (S.st && S.st.days) || [];
+    for (var i = 0; i < days.length; i++) {
+      if (days[i].xday) continue;
+      for (var j = 0; j < (days[i].rows || []).length; j++) { var p = days[i].rows[j].p1; if (p && p.mine) return true; }
+    }
+    return false;
+  }
+  function canRun() {
+    var st = S.st || {};
+    return !!st.me_runner && (!!st.runner_self_signup || isAdmin());
+  }
+
+  function showOut(title, blocks, isErr) {
+    placeRes();
+    var r = $('res'); clear(r);
+    r.className = 'box res' + (isErr ? ' err' : ' good');
+    r.appendChild(el('h2', '', isErr ? '沒有成功（' + title + '）' : title));
+    for (var i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
+      if (b.label && blocks.length > 1) r.appendChild(el('p', 'lb', b.label));
+      if (b.err) r.appendChild(el('p', 'bad', b.err));
+      if (b.text) r.appendChild(el('div', 'out', b.text));
+      if (b.image) (function (src) {
+        var im = el('img', 'outimg');
+        im.alt = '班表圖'; im.src = src;
+        im.onclick = function () { openZoom(src); };
+        r.appendChild(im);
+        r.appendChild(el('p', 'dim small', '點圖片放大；放大後長按可以儲存'));
+      })('data:image/png;base64,' + b.image);
+      if (!b.err && !b.text && !b.image) r.appendChild(el('p', 'dim', '機器人沒有回話'));
+    }
+    r.hidden = false;
+    try { r.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { try { r.scrollIntoView(true); } catch (e2) {} }
+  }
+  function openZoom(src) { $('zImg').src = src; $('zoom').hidden = false; }
+  $('zClose').onclick = function () { $('zoom').hidden = true; };
+  $('zoom').onclick = function (ev) { if (ev.target === $('zoom')) $('zoom').hidden = true; };
+
+  /* items: [{cmd, label}]，一條一條送；o: {title, write（之後重新載入班表）, members（之後重新載入名冊）, clearSel} */
+  function runCmds(items, o) {
+    if (S.busy || !items.length) return;
+    o = o || {};
+    S.busy = true; renderBar();
+    var blocks = [], anyOk = false, allErr = true, stop = false, car = S.car, idx = 0;
+    function next() {
+      if (idx >= items.length || stop) return Promise.resolve();
+      var it = items[idx++];
+      // 不分車的指令（/登记、/时数、/锁报班、/开放报班）一律送 car 1：機器人遇到 car>1 會在指令後面補「N车」，
+      // 這幾條不吃車號，多出來的「2车」會讓 /登记 看不懂、/时数 回格式錯
+      var head = String(it.cmd).replace(/^[\/／]/, '').split(' ')[0];
+      return api('/car/link/cmd', { gid: S.gid, car: NOCAR[head] ? 1 : car, cmd: it.cmd }).then(function (j) {
+        allErr = false;
+        if (j && j.ok !== false) anyOk = true;
+        blocks.push({ label: it.label, text: j && j.text ? String(j.text) : '', image: j && j.image ? String(j.image) : '' });
+        return next();
+      }, function (e) {
+        if (e && (LINK_DEAD[e.code] || e.status === 401)) { stop = true; fail(e); return; }
+        var t = errText(e);
+        if (e && e.code === 'cmd_not_allowed') t += '（機器人可能還沒更新）';
+        blocks.push({ label: it.label, err: t + (e && (e.code === 'network' || e.code === 'timeout') ? '。網路中斷時不確定有沒有送到，重新整理看看' : '') });
+        return next();
+      });
+    }
+    next().then(function () {
+      S.busy = false;
+      if (stop) return;
+      if (o.clearSel && anyOk) S.sel = {};
+      showOut(o.title || '結果', blocks, allErr);
+      renderAll();
+      if (o.write) loadState(false);
+      if (o.members) loadMembers();
+    });
+  }
+  var NOCAR = { '登记': 1, '时数': 1, '锁报班': 1, '开放报班': 1 };
+  /* 每個日期一條（時段寫在一起）：fmt(rangesArr, date) → 指令字串 */
+  function perDate(fmt, labelVerb) {
+    var g = selGroups(), items = [];
+    for (var i = 0; i < g.order.length; i++) {
+      var d = g.order[i];
+      items.push({ cmd: fmt(ranges(g.by[d]), d), label: labelVerb + ' ' + hoursText(d, g.by[d]) });
+    }
+    return items;
+  }
+  /* 每一段時段一條（/外援、/代报 一次只吃一段） */
+  function perRange(fmt, labelVerb) {
+    var g = selGroups(), items = [];
+    for (var i = 0; i < g.order.length; i++) {
+      var d = g.order[i], rs = ranges(g.by[d]);
+      for (var k = 0; k < rs.length; k++) items.push({ cmd: fmt(rs[k], d), label: labelVerb + ' ' + dayLabel(d, S.st && S.st.today, false) + ' ' + rs[k] + ' 點' });
+    }
+    return items;
+  }
+
+  /* --- 選取時段：報外援／報跑 --- */
+  $('bSupport').onclick = function () {
+    if (!needSel()) return;
+    runCmds(perRange(function (r, d) { return '/外援 ' + r + ' ' + d; }, '報外援'), { title: '報外援', write: true, clearSel: true });
+  };
+  $('bRun').onclick = function () {
+    if (!needSel()) return;
+    var mode = $('runMode').value;
+    runCmds(perDate(function (rs, d) { return '/r ' + rs.join(',') + ' ' + d + (mode ? ' ' + mode : ''); }, '報跑'), { title: '報跑', write: true, clearSel: true });
+  };
+  $('bRunCancel').onclick = function () {
+    if (!needSel()) return;
+    if (!window.confirm('取消你在選取時段的報跑？那幾班會整個清空（已報的推手也會被清掉）。')) return;
+    // 跑者自己取消：/砍（P1 是自己＝取消報跑；機器人的 /砍跑 只給管理員）
+    runCmds(perRange(function (r, d) { return '/砍 ' + r + ' ' + d; }, '取消報跑'), { title: '取消報跑', write: true, clearSel: true });
+  };
+
+  /* --- 查詢 --- */
+  $('fShort').onclick = function () { var d = curDate(); runCmds([{ cmd: '/缺 ' + d, label: '缺人' }], { title: dayLabel(d, S.st && S.st.today, false) + ' 缺人' }); };
+  $('fImg').onclick = function () { var d = curDate(); runCmds([{ cmd: '/班表 ' + d, label: '班表圖' }], { title: dayLabel(d, S.st && S.st.today, false) + ' 班表圖' }); };
+  $('fMine').onclick = function () { runCmds([{ cmd: '/我的班表 文字', label: '我的班表' }], { title: '我的班表（未來 7 天）' }); };
+  $('fHours').onclick = function () { runCmds([{ cmd: '/时数 我的', label: '我的時數' }], { title: '我的時數' }); };
+  $('fRules').onclick = function () { runCmds([{ cmd: '/排班规则', label: '排班規則' }], { title: '排班規則' }); };
+
+  /* --- 登記 --- */
+  function myMember() {
+    var ms = S.members || [], nm = S.meName || S.myName || '';
+    for (var i = 0; i < ms.length; i++) if (String(ms[i].name) === nm) return ms[i];
+    return null;
+  }
+  function numOk(v) { return /^\d+(\.\d+)?$/.test(v); }
+  function regCmd() {
+    var nm = String($('rName').value || '').replace(/\s+/g, ' ').replace(/^ | $/g, '');
+    var parts = [], bad = '';
+    var F = [['rH', 'h', '推手'], ['rS', 's', 'S6'], ['rD', 'd', '雙開'], ['rR', 'r', '跑者']];
+    for (var i = 0; i < F.length; i++) {
+      var v = String($(F[i][0]).value || '').replace(/\s+/g, '');
+      if (!v) continue;
+      if (!numOk(v) || (+v !== 0 && (+v < 1.18 || +v > 3.88))) { bad = F[i][2] + '倍率要是 1.18～3.88 的數字'; continue; }
+      parts.push(F[i][1] + v);
+    }
+    var pv = String($('rP').value || '').replace(/\s+/g, '').replace(/[万萬wW]$/, '');
+    if (pv) { if (!numOk(pv) || +pv <= 0) bad = bad || '綜合力要是數字（萬），例 32.6'; else parts.push('p' + pv + '万'); }
+    if (!nm) bad = bad || '要填名字';
+    else if (/[\/／]/.test(nm)) bad = bad || '名字不能有斜線 /';
+    if (!bad && !parts.length) bad = '至少填一個倍率或綜合力';
+    return { cmd: bad ? '' : '/登记 ' + nm + ' ' + parts.join('/'), bad: bad };
+  }
+  function regPreview() {
+    var r = regCmd();
+    $('rPrev').textContent = r.bad ? r.bad : '會送出：' + r.cmd;
+    $('rSend').disabled = !!r.bad || S.busy;
+  }
+  $('fReg').onclick = function () {
+    var f = $('regForm'), open = f.hidden;
+    f.hidden = !open; $('fReg').setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      var me = myMember();
+      if (!$('rName').value) $('rName').value = (me && me.name) || S.meName || S.myName || '';
+      if (me) {
+        if (!$('rH').value && +me.bonus) $('rH').value = fmtB(me.bonus);
+        if (!$('rS').value && +me.s6_bonus) $('rS').value = fmtB(me.s6_bonus);
+        if (!$('rD').value && +me.bonus_2) $('rD').value = fmtB(me.bonus_2);
+      }
+      regPreview();
+      try { $('rName').focus(); } catch (e) {}
+    }
+  };
+  var regIds = ['rName', 'rH', 'rS', 'rD', 'rR', 'rP'];
+  for (var ri = 0; ri < regIds.length; ri++) { $(regIds[ri]).oninput = regPreview; $(regIds[ri]).onchange = regPreview; }
+  $('rClose').onclick = function () { $('regForm').hidden = true; $('fReg').setAttribute('aria-expanded', 'false'); };
+  $('rSend').onclick = function () {
+    var r = regCmd();
+    if (r.bad) { regPreview(); return; }
+    runCmds([{ cmd: r.cmd, label: '登記' }], { title: '登記倍率', members: true, write: true });
+  };
+
+  /* --- 管理 --- */
+  function adm(cmd, title, ask) {
+    if (ask && !window.confirm(ask)) return;
+    runCmds([{ cmd: cmd, label: title }], { title: title, write: true });
+  }
+  $('aOpen').onclick = function () { adm('/开班', '開班'); };
+  $('aClose').onclick = function () { adm('/关班', '關班', '確定要關班嗎？關了之後大家都不能報班（已報的班還在）。'); };
+  $('aAdminOnly').onclick = function () { adm('/锁报班', '只限管理員報', '確定只讓管理員排班嗎？成員將不能自己報班、取消。'); };
+  $('aAllOpen').onclick = function () { adm('/开放报班', '開放大家報'); };
+  $('aNeverLock').onclick = function () { adm('/不锁班', '完全不鎖班', '開啟「完全不鎖班」：滿員也不鎖，而且會解開所有已經鎖住的時段。確定？'); };
+  $('aLockBack').onclick = function () { adm('/恢复锁班', '恢復自動鎖班'); };
+  $('aConfirm').onclick = function () {
+    var d = curDate();
+    adm('/确认 ' + d, '確認 ' + dayLabel(d, S.st && S.st.today, false), '把 ' + dayLabel(d, S.st && S.st.today, false) + ' 待確認的報班全部確認，並重新排位？');
+  };
+  $('aLock').onclick = function () {
+    if (!needSel()) return;
+    if (!window.confirm('鎖住後，選取的時段不能報班也不能取消。確定？')) return;
+    runCmds(perDate(function (rs, d) { return '/锁班 ' + rs.join(' ') + ' ' + d; }, '鎖班'), { title: '鎖住時段', write: true, clearSel: true });
+  };
+  $('aUnlock').onclick = function () {
+    if (!needSel()) return;
+    runCmds(perDate(function (rs, d) { return '/解锁 ' + rs.join(' ') + ' ' + d; }, '解鎖'), { title: '解鎖時段', write: true, clearSel: true });
+  };
+  $('aRun').onclick = function () {
+    if (!needSel()) return;
+    var who = String($('aRunner').value || '');
+    runCmds(perDate(function (rs, d) { return '/报跑 ' + rs.join(',') + ' ' + d + (who ? ' ' + who : ''); }, '報跑'), { title: '報跑' + (who ? '（' + who + '）' : ''), write: true, clearSel: true });
+  };
+  $('aRunCut').onclick = function () {
+    if (!needSel()) return;
+    if (!window.confirm('取消選取時段的報跑？那幾班已報班的人會一起被清掉，記得通知他們。')) return;
+    runCmds(perDate(function (rs, d) { return '/砍跑 ' + rs.join(',') + ' ' + d; }, '取消報跑'), { title: '取消報跑', write: true, clearSel: true });
+  };
+  function memberByName(n) {
+    var ms = S.members || [];
+    for (var i = 0; i < ms.length; i++) if (String(ms[i].name) === n) return ms[i];
+    return null;
+  }
+  $('aProxy').onclick = function () {
+    if (!needSel()) return;
+    var nm = String($('aWhoTxt').value || '').replace(/\s+/g, '');
+    var b = String($('aBonus').value || '').replace(/\s+/g, ''), s6 = $('aRole').value === 's6';
+    var bad = !nm ? '要輸入要代報的名字' : (!numOk(b) || (+b !== 0 && (+b < 1.18 || +b > 3.88))) ? '倍率要是 1.18～3.88 的數字' : '';
+    if (bad) { showResult([['warn', bad]], true); return; }
+    if (memberByName(nm) && !window.confirm(nm + ' 已經在名冊裡。代報會另外建一個同名的臨時名單，不是他本人的帳號。還是要代報嗎？（建議請他自己用連結報）')) return;
+    runCmds(perRange(function (r, d) { return '/代报 ' + nm + ' ' + b + ' ' + r + ' ' + d + (s6 ? ' s6' : ''); }, '代報 ' + nm),
+      { title: '代報 ' + nm + (s6 ? '（S6）' : ''), write: true, clearSel: true });
+  };
+  function fillSelect(sel, first, names, other) {
+    var keep = sel.value;
+    clear(sel);
+    var o0 = el('option', '', first); o0.value = ''; sel.appendChild(o0);
+    for (var i = 0; i < names.length; i++) { var o = el('option', '', names[i]); o.value = names[i]; sel.appendChild(o); }
+    if (other) { var ox = el('option', '', '其他人（自己輸入名字）'); ox.value = '__other'; sel.appendChild(ox); }
+    sel.value = keep;
+    if (sel.value !== keep) sel.value = '';
+  }
+  function renderAdminLists() {
+    var ms = S.members || [], all = [], runners = [];
+    for (var i = 0; i < ms.length; i++) {
+      var n = String(ms[i].name || '');
+      if (!n) continue;
+      all.push(n);
+      if (/跑/.test(String(ms[i].identity || ''))) runners.push(n);
+    }
+    fillSelect($('aRunner'), '預設跑者', runners.length ? runners : all, false);
+  }
+
+  function renderTools() {
+    var n = selCount(), busy = S.busy, st = S.st || {};
+    var d = curDate(), dl = d ? dayLabel(d, st.today, false) : '';
+    $('fDay').textContent = dl; $('aDay').textContent = dl; $('aSelN').textContent = String(n);
+    $('selHint').textContent = n ? '已選 ' + n + ' 個時段（' + (function () { var g = selGroups(), t = []; for (var i = 0; i < g.order.length; i++) t.push(dayLabel(g.order[i], st.today, false) + ' ' + ranges(g.by[g.order[i]]).join('、') + ' 點'); return t.join('；'); })() + '）'
+      : '先在上面點選時段，再按下面的按鈕（報推手、報 S6、取消在最下面）';
+    $('bRun').hidden = !canRun();
+    $('bRunCancel').hidden = !(canRun() || iRunSomewhere());
+    $('runModeWrap').hidden = !canRun() || st.runner_same_slot !== 'ask';
+    var sb = ['bSupport', 'bRun', 'bRunCancel', 'aLock', 'aUnlock', 'aRun', 'aRunCut', 'aProxy'];
+    for (var i = 0; i < sb.length; i++) $(sb[i]).disabled = busy || !n;
+    var nb = ['fShort', 'fImg', 'fMine', 'fHours', 'fRules', 'fReg', 'aOpen', 'aClose', 'aAdminOnly', 'aAllOpen', 'aNeverLock', 'aLockBack', 'aConfirm'];
+    for (var k = 0; k < nb.length; k++) $(nb[k]).disabled = busy || !S.gid;
+    $('fShort').disabled = $('fShort').disabled || !d; $('fImg').disabled = $('fImg').disabled || !d; $('aConfirm').disabled = $('aConfirm').disabled || !d;
+    $('admin').hidden = !isAdmin();
+    $('tAdmin').hidden = !isAdmin();
+    $('carLinkT').textContent = isAdmin() ? '排班、設定' : '看完整班表';
+    if (S.tab === 'admin' && !isAdmin() && S.st) setTab('sign');
+    if (!$('regForm').hidden) $('rSend').disabled = busy || !!regCmd().bad;
+  }
 
   /* ---------- 自動更新 ---------- */
   var pollT = null;

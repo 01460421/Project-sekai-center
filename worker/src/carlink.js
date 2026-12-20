@@ -7,10 +7,11 @@
    擋掉：格式不對、簽章不對（常數時間比較）、v≠1、g/m 不符 /^[A-Za-z0-9_\-]{1,100}$/、e 缺／已過、
          e 超過現在＋7 天、c 不是 1..10 的整數。
 
-   只有三條路由（其他一律 404 JSON）：
+   只有下面這幾條路由（其他一律 404 JSON）：
      GET  /car/link/car/me                  → 機器人 /api/car/me（跟代理一樣補上 QQ 群名）
      GET  /car/link/state?gid=<gid>&car=<n> → 機器人 /api/state（query 原樣轉；只准 gid、car，各最多一次）
      POST /car/link/signup  JSON 物件        → 機器人 /api/signup（刪掉 body.uid 後重新序列化）
+     POST /car/link/cmd     JSON 物件        → 機器人 /api/cmd（{gid,car,cmd}；同 signup 刪 uid）
    送給機器人的 ident：{v:1, uid:0, name:n, dc:null, dn:null, qq:[{g, m, n}]}
    —— 機器人據此把人認成車隊 qq_gid(g) 裡的 "qq_"+m，所有規則（只能報自己、開放報班、鎖定、截止、上限）都由機器人判斷，
       Worker 不加任何業務邏輯。
@@ -35,6 +36,8 @@ const ROUTES = {
   '/car/link/car/me': { method: 'GET', rest: '/car/me' },
   '/car/link/state': { method: 'GET', rest: '/state' },
   '/car/link/signup': { method: 'POST', rest: '/signup' },
+  // 網頁上的各種排班功能：一條 QQ 文字指令 {gid, car, cmd}，機器人用同一套 qq_router 執行（白名單、管理員判斷都在機器人）
+  '/car/link/cmd': { method: 'POST', rest: '/cmd' },
   // 唯讀：自己的身分（名字）與成員倍率名冊（機器人給一般成員的精簡版：沒有 uid、綜合力）
   '/car/link/me': { method: 'GET', rest: '/me' },
   '/car/link/members': { method: 'GET', rest: '/members' },
