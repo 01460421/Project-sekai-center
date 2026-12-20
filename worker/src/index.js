@@ -25,6 +25,7 @@ import { handleAuth, currentUser } from './auth.js';
 import { corsHeaders } from './cors.js';
 import { handleAccounts } from './accounts.js';
 import { handleCar } from './car.js';
+import { handleCarLink } from './carlink.js';
 import { handleBotAdmin } from './botadmin.js';
 import { handleApi } from './api.js';
 import { handleAdmin } from './admin.js';
@@ -448,6 +449,8 @@ async function dispatch(req, env, ctx) {
     }
     if (r) return r;
   }
+  /* 車隊個人連結（QQ /sch 發的專屬網址 → /sch.html）：不用站內登入，身分來自機器人簽的 token（carlink.js） */
+  if (p === '/car/link' || p.startsWith('/car/link/')) return handleCarLink(req, env, url);
   /* 私車排班頁：/car/api/* 代理到菜根機器人（加簽章）,/car/qqbind 收機器人回呼。 */
   if (p.startsWith('/car/')) {
     const r = await handleCar(req, env, url);
