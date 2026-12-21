@@ -183,6 +183,28 @@ const LINK_IDENT = b64urlJson({ v: 1, uid: 0, name: '小明', dc: null, dn: null
   ok(ck.status === 200 && ck.seen.length === 1 && JSON.parse(ck.seen[0].body).hours === '20-22', '站內登入（沒有個人連結）：body 原樣轉，行為不變', [ck.status, ck.seen[0] && ck.seen[0].body]);
 }
 
+/* ---------- 7c. 報班網頁（sch.html）的 Google 試算表卡片：POST /car/api/sheet 帶 X-Car-Link 原樣轉給機器人 /api/sheet ----------
+   跟完整車隊頁同一條路；body（action、sheet_id、auto、mode、id、date 與 gid、car）一個位元組都不改，誰能做由機器人判斷 */
+{
+  const bodies = [
+    { action: 'info', gid: 'qqg_abcdef', car: 1 },
+    { action: 'config', sheet_id: '1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789', auto: true, gid: 'qqg_abcdef', car: 1 },
+    { action: 'sync', mode: 'bot', gid: 'qqg_abcdef', car: 2 },
+    { action: 'push', date: '2026-12-21', gid: 'qqg_abcdef', car: 1 },
+    { action: 'undo', id: 'abc12345', gid: 'qqg_abcdef', car: 1 },
+  ];
+  for (const b of bodies) {
+    const r = await send('POST', '/car/api/sheet?gid=qqg_abcdef&car=' + b.car, { link: TOK, body: b });
+    const s0 = r.seen[0];
+    ok(r.status === 200 && r.seen.length === 1 && s0.method === 'POST' && s0.path === '/api/sheet?gid=qqg_abcdef&car=' + b.car && s0.body === JSON.stringify(b)
+      && s0.h['x-caibot-ident'] === LINK_IDENT, '個人連結：/car/api/sheet ' + b.action + ' 原樣轉給機器人（ident 是 QQ 身分）', [r.status, s0 && s0.path, s0 && s0.body]);
+  }
+  const x = await send('POST', '/car/api/sheet?gid=qqg_abcdef&car=1', { link: TOK, body: { action: 'info' }, origin: 'https://evil.test' });
+  ok(x.status === 403 && x.seen.length === 0, '個人連結：別站 Origin 打 /car/api/sheet 照樣 403', x.j);
+  const ex = await send('POST', '/car/api/sheet?gid=qqg_abcdef&car=1', { link: TOK_OLD, body: { action: 'info' } });
+  ok(ex.status === 401 && ex.j && ex.j.error === 'link_expired' && ex.seen.length === 0, '過期 token 打 /car/api/sheet → 401，不轉', ex.j);
+}
+
 /* ---------- 8. 每人每分鐘上限 ---------- */
 {
   const tok = mint({ v: 1, g: 'GR', m: 'MR', c: 1, e: T + 3600, n: 'r' });
