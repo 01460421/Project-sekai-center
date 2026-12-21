@@ -290,8 +290,11 @@ details.tut[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
 details.box.tutq{padding:0 16px}
 details.box.tutq>summary{min-height:52px}
 /* Canvas 即時班表圖 */
-.cvw{margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
-.cvw canvas{display:block;width:100%}
+.cvw{margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--box)}
+.cvw canvas{display:block;width:100%;max-width:100%;margin:0 auto}
+#cvBox h2{margin-bottom:2px}
+#cvNote{margin:0;background:none;border:0;padding:0;color:var(--ink3);font-variant-numeric:tabular-nums}
+#cvBox.cvhi{box-shadow:0 0 0 3px var(--acc-bg),0 0 0 4px var(--acc);-webkit-transition:box-shadow .3s;transition:box-shadow .3s}
 </style>
 </head>
 <body>
@@ -385,9 +388,9 @@ details.box.tutq>summary{min-height:52px}
       </div>
     </div>
     <div class="box" id="cvBox">
-      <h2>即時班表圖</h2>
-      <p class="note small" id="cvNote">直接用目前的班表畫，跟著即時更新；選的日期跟「報班」那頁一樣。</p>
-      <div class="cvw"><canvas id="cv" role="img" aria-label="即時班表圖"></canvas></div>
+      <h2>班表圖</h2>
+      <p class="note small dim" id="cvNote">即時更新</p>
+      <div class="cvw"><canvas id="cv" role="img" aria-label="班表圖"></canvas></div>
       <div class="grid2">
         <button class="btn big soft" id="cvSave" type="button">存成圖片</button>
         <button class="btn big soft" id="cvZoom" type="button">放大看</button>
@@ -1775,7 +1778,7 @@ details.box.tutq>summary{min-height:52px}
 
   /* --- 查詢 --- */
   $('fShort').onclick = function () { var d = curDate(); runCmds([{ cmd: '/缺 ' + d, label: '缺人' }], { title: dayLabel(d, S.st && S.st.today, false) + ' 缺人' }); };
-  $('fImg').onclick = function () { var d = curDate(); runCmds([{ cmd: '/班表 ' + d, label: '班表圖' }], { title: dayLabel(d, S.st && S.st.today, false) + ' 班表圖' }); };
+  $('fImg').onclick = function () { showSched(); };   // 班表圖＝下面即時畫的那張，不再跟機器人要美圖
   $('fMine').onclick = function () { runCmds([{ cmd: '/我的班表 文字', label: '我的班表' }], { title: '我的班表（未來 7 天）' }); };
   $('fHours').onclick = function () { runCmds([{ cmd: '/时数 我的', label: '我的時數' }], { title: '我的時數' }); };
   $('fRules').onclick = function () { runCmds([{ cmd: '/排班规则', label: '排班規則' }], { title: '排班規則' }); };
@@ -2175,11 +2178,18 @@ details.box.tutq>summary{min-height:52px}
   hoursBox.addEventListener('contextmenu', function (e) { if (drag || lp) e.preventDefault(); });
 
   /* ---------- Canvas 即時班表圖 ---------- */
+  // 簡潔好讀的表格：一列一個時段，欄位是 P1 跑者、P2～P5；每次班表更新都重畫（不跟機器人要美圖）。
+  // 畫面上的顏色跟著頁面的 CSS 變數；存成圖片時固定用淺色底，方便分享。
   var CV_FONT = "'Iansui','PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif";
-  function rr(x, a, b, w, h, r) {
-    x.beginPath(); x.moveTo(a + r, b); x.lineTo(a + w - r, b); x.quadraticCurveTo(a + w, b, a + w, b + r);
-    x.lineTo(a + w, b + h - r); x.quadraticCurveTo(a + w, b + h, a + w - r, b + h); x.lineTo(a + r, b + h);
-    x.quadraticCurveTo(a, b + h, a, b + h - r); x.lineTo(a, b + r); x.quadraticCurveTo(a, b, a + r, b); x.closePath();
+  var CV_LIGHT = { bg: '#ffffff', ink: '#2b3240', ink2: '#5a6475', ink3: '#8a93a3', line: '#dfe4ec', bad: '#c0453b', mine: '#2f8f5b', flash: '#fff1c9' };
+  var CV_TINT = { zebra: 'rgba(120,130,145,.05)', head: 'rgba(120,130,145,.10)', lock: 'rgba(120,130,145,.17)' };
+  function cvVar(cs, n, d) { var v = ''; try { v = String(cs.getPropertyValue(n) || '').replace(/^\s+|\s+$/g, ''); } catch (e) { v = ''; } return v || d; }
+  function cvPal() {
+    var cs = null;
+    try { cs = window.getComputedStyle(document.documentElement); } catch (e) { cs = null; }
+    if (!cs) return CV_LIGHT;
+    return { bg: cvVar(cs, '--box', CV_LIGHT.bg), ink: cvVar(cs, '--ink', CV_LIGHT.ink), ink2: cvVar(cs, '--ink2', CV_LIGHT.ink2), ink3: cvVar(cs, '--ink3', CV_LIGHT.ink3),
+      line: cvVar(cs, '--line', CV_LIGHT.line), bad: cvVar(cs, '--bad', CV_LIGHT.bad), mine: cvVar(cs, '--ok', CV_LIGHT.mine), flash: cvVar(cs, '--warn-bg', CV_LIGHT.flash) };
   }
   function fit(x, t, w) {
     t = String(t || '');
@@ -2187,105 +2197,176 @@ details.box.tutq>summary{min-height:52px}
     while (t.length > 1 && x.measureText(t + '…').width > w) t = t.slice(0, -1);
     return t + '…';
   }
-  function padlock(x, cx, cy, col) {
-    x.save(); x.fillStyle = col; x.strokeStyle = col; x.lineWidth = 1.6;
-    x.beginPath(); x.arc(cx, cy - 1.5, 3, Math.PI, 0); x.stroke();
-    x.fillRect(cx - 4.5, cy - 1.5, 9, 7);
-    x.restore();
+  function cvTitle(st, day) {
+    var cars = (st.cars && st.cars.length) ? st.cars : S.cars, cn = '';
+    for (var c = 0; c < (cars || []).length; c++) if (+cars[c].no === +S.car) cn = cars[c].name || (cars[c].no + ' 車');
+    if (!cn) cn = String(st.guild || S.guildName || '班表');
+    var dl = '';
+    if (day) {
+      var dt = parseDate(day.date);
+      dl = dt ? (dt.getMonth() + 1) + '/' + dt.getDate() + (day.xday ? ' 深夜場' : '（' + '日一二三四五六'.charAt(dt.getDay()) + '）') : String(day.date);
+    }
+    return cn + (dl ? '　' + dl : '');
   }
-  function drawSched() {
-    var cv = $('cv');
-    if (!cv || $('pQuery').hidden || $('app').hidden) return;
+  function cvHMS(t) { var d = new Date(t || Date.now()); return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
+  /* 名字太長：先折成兩行，還放不下才在第二行尾巴加 … */
+  function cvWrap(x, t, w) {
+    t = String(t || '');
+    if (x.measureText(t).width <= w) return [t];
+    var n = 1;
+    while (n < t.length && x.measureText(t.slice(0, n + 1)).width <= w) n++;
+    return [t.slice(0, n), fit(x, t.slice(n), w)];
+  }
+  /* 畫在 cv 上：W 是 CSS 寬度，pal 是顏色，dpr 是解析度倍數 */
+  function cvPaint(cv, W, pal, dpr, dbg, stamp) {
     var x;
     try { x = cv.getContext('2d'); } catch (e) { x = null; }
     if (!x) return;
     var st = S.st || {}, day = currentDay(), rows = (day && day.rows) || [];
-    var W = Math.max(300, Math.round(cv.parentNode.clientWidth || 340)), dpr = Math.min(3, window.devicePixelRatio || 1);
     var nSeat = 4;
     for (var q = 0; q < rows.length; q++) nSeat = Math.max(nSeat, (rows[q].seats || []).length);
-    var HEAD = 60, TH = 26, RH = 38, FOOT = 24, H = HEAD + TH + Math.max(1, rows.length) * RH + FOOT;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px';
-    x.setTransform(dpr, 0, 0, dpr, 0, 0);
-    x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
-    // 標題：車名＋日期＋更新時間
-    x.fillStyle = '#eaf2ff'; x.fillRect(0, 0, W, HEAD);
-    var cars = (st.cars && st.cars.length) ? st.cars : S.cars, cn = '';
-    for (var c = 0; c < (cars || []).length; c++) if (+cars[c].no === +S.car) cn = cars[c].name || (cars[c].no + ' 車');
-    x.textBaseline = 'middle';
-    x.fillStyle = '#2b3240'; x.font = '18px ' + CV_FONT;
-    x.fillText(fit(x, String(st.guild || S.guildName || '車隊') + (cn ? '・' + cn : ''), W - 24), 12, 20);
-    var dd = new Date(S.lastOk || Date.now());
-    x.fillStyle = '#5a6475'; x.font = '13px ' + CV_FONT;
-    x.fillText((day ? dayLabel(day.date, st.today, day.xday) : '') + '　更新 ' + pad(dd.getHours()) + ':' + pad(dd.getMinutes()) + ':' + pad(dd.getSeconds()), 12, 44);
-    // 表頭
-    var TW = 58, P1W = 1.5, cw = (W - TW) / (P1W + nSeat), y = HEAD;   // 跑者欄寬一點
-    function colX(i) { return TW + (i ? cw * (P1W + i - 1) : 0); }
-    x.fillStyle = '#f5f7fa'; x.fillRect(0, y, W, TH);
-    x.fillStyle = '#5a6475'; x.font = '12px ' + CV_FONT;
-    x.fillText('時段', 8, y + TH / 2);
-    x.fillText('P1 跑者', TW + 6, y + TH / 2);
-    for (var p = 0; p < nSeat; p++) x.fillText('P' + (p + 2), colX(p + 1) + 6, y + TH / 2);
-    y += TH;
-    if (!rows.length) {
-      x.fillStyle = '#7d8696'; x.font = '14px ' + CV_FONT;
-      x.fillText(day ? '這天還沒有排班時段' : '這台車最近還沒有排班時段', 12, y + RH / 2);
-    }
-    var fk = (S.flashKeys && Date.now() - S.flashAt < 1200) ? S.flashKeys : null;
-    for (var i = 0; i < rows.length; i++, y += RH) {
-      var r = rows[i], k = selKey(day.date, r.hour), mine = day.xday ? null : myOf(day.date, r.hour);
-      x.fillStyle = i % 2 ? '#fafbfd' : '#ffffff'; x.fillRect(0, y, W, RH);
-      if (fk && fk[k]) { x.fillStyle = '#fff1c9'; x.fillRect(0, y, W, RH); }
-      if (r.locked) {   // 鎖定：灰底斜線
-        x.save(); x.beginPath(); x.rect(0, y, W, RH); x.clip();
-        x.fillStyle = '#eef0f3'; x.fillRect(0, y, W, RH);
-        x.strokeStyle = '#d7dae1'; x.lineWidth = 2;
-        for (var hx = -RH; hx < W; hx += 9) { x.beginPath(); x.moveTo(hx, y + RH); x.lineTo(hx + RH, y); x.stroke(); }
-        x.restore();
-      }
-      var hn = hourNum(r.hour);
-      x.fillStyle = '#2b3240'; x.font = '15px ' + CV_FONT;
-      x.fillText(pad(hn % 24) + '–' + pad((hn + 1) % 24), 8, y + (r.locked ? 13 : RH / 2));
-      if (r.locked) { padlock(x, 14, y + 27, '#5d6372'); x.fillStyle = '#5d6372'; x.font = '11px ' + CV_FONT; x.fillText('已鎖', 22, y + 28); }
-      var cells = [{ name: r.p1 && r.p1.name, me: !!(r.p1 && r.p1.mine), bonus: r.p1 && r.p1.bonus, runner: true }];
-      var ss = r.seats || [];
+    var F1 = '15px ' + CV_FONT, F2 = '12px ' + CV_FONT, L1 = 18, L2 = 15;
+    x.font = F1;
+    var TW = Math.max(48, Math.ceil(x.measureText('20–21').width) + 12), cw = (W - TW) / (nSeat + 1), room = cw - 5;
+    function colX(i) { return i ? TW + cw * (i - 1) : 0; }
+    // 先排版：每格要幾行字，決定每列高度（名字放不下就折行，列跟著變高）
+    var fk = (S.flashKeys && Date.now() - S.flashAt < 1200) ? S.flashKeys : null, lay = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i], mine = day.xday ? null : myOf(day.date, r.hour), ss = r.seats || [];
+      var row = [{ name: r.p1 && r.p1.name, me: !!(r.p1 && r.p1.mine), bonus: r.p1 && r.p1.bonus, runner: true, pos: 'p1' }];
       for (var s = 0; s < nSeat; s++) {
         var se = ss[s] || {};
-        cells.push({ name: se.name, hold: se.hold, s6: se.role === 's6', bonus: se.bonus, me: !!(mine && mine.seat && se.pos === mine.seat), pos: se.pos || ('p' + (s + 2)) });
+        row.push({ name: se.name, hold: se.hold, s6: se.role === 's6', bonus: se.bonus, me: !!(mine && mine.seat && se.pos === mine.seat), pos: se.pos || ('p' + (s + 2)) });
       }
-      for (var cI = 0; cI < cells.length; cI++) {
-        var ce = cells[cI], cx = colX(cI), ccw = cI ? cw : cw * P1W;
-        if (fk && !cI && fk[k]) { /* 整列已經上色 */ }
-        if (fk && ce.pos && fk[k + '|' + ce.pos]) { x.fillStyle = '#ffe39a'; x.fillRect(cx + 1, y + 1, ccw - 2, RH - 2); }
-        if (ce.me) { x.fillStyle = '#e9f6ef'; rr(x, cx + 2, y + 3, ccw - 4, RH - 6, 6); x.fill(); x.strokeStyle = '#2f8f5b'; x.lineWidth = 1.2; x.stroke(); }
-        var nm = ce.hold ? '佔位' : (ce.name ? String(ce.name) : (ce.runner ? '未定' : '空'));
-        x.fillStyle = ce.name && !ce.hold ? (ce.me ? '#2f8f5b' : '#2b3240') : '#a3abb8';
-        x.font = '13px ' + CV_FONT;
-        x.fillText(fit(x, nm, ccw - 10), cx + 5, y + (ce.name && !ce.hold && (+ce.bonus || ce.s6) ? 13 : RH / 2));
-        if (ce.name && !ce.hold && (+ce.bonus || ce.s6)) {   // 倍率小徽章
-          var bt = (ce.s6 ? 'S6 ' : '') + (+ce.bonus ? fmtB(ce.bonus) : '');
-          x.font = '10px ' + CV_FONT;
-          var bw = Math.min(ccw - 10, x.measureText(bt).width + 8);
-          x.fillStyle = ce.s6 ? '#f1effa' : '#eef3fb'; rr(x, cx + 5, y + 21, bw, 13, 4); x.fill();
-          x.fillStyle = ce.s6 ? '#7a6fa8' : '#2f5ea8'; x.fillText(fit(x, bt, bw - 6), cx + 9, y + 28);
-        }
+      var rh = 50;
+      for (var cI = 0; cI < row.length; cI++) {
+        var ce = row[cI], has = !!ce.name && !ce.hold;
+        if (has) { ce.nm = String(ce.name); ce.col = ce.me ? pal.mine : pal.ink; ce.kind = 'name'; }
+        else if (ce.hold) { ce.nm = '佔位'; ce.col = pal.ink3; ce.kind = 'hold'; }
+        else if (ce.runner) { ce.nm = '未定'; ce.col = pal.ink3; ce.kind = 'runner-empty'; }
+        else { ce.nm = '缺'; ce.col = pal.bad; ce.kind = 'empty'; }
+        ce.sub = has ? ((ce.s6 ? 'S6' : '') + (+ce.bonus ? (ce.s6 ? ' ' : '') + '×' + fmtB(ce.bonus) : '')) : '';
+        x.font = F1; ce.lines = cvWrap(x, ce.nm, room);
+        ce.inl = false;
+        if (ce.sub && ce.lines.length === 1) { var nw = x.measureText(ce.lines[0]).width; x.font = F2; ce.inl = nw + 4 + x.measureText(ce.sub).width <= room; ce.nw = nw; }
+        if (ce.sub && !ce.inl) { x.font = F2; ce.sub = fit(x, ce.sub, room); }
+        var need = ce.lines.length * L1 + (ce.sub && !ce.inl ? L2 : 0) + 12;
+        if (need > rh) rh = need;
       }
-      x.strokeStyle = '#e3e7ee'; x.lineWidth = 1;
-      x.beginPath(); x.moveTo(0, y + RH - 0.5); x.lineTo(W, y + RH - 0.5); x.stroke();
+      lay.push({ r: r, row: row, h: rh, k: selKey(day.date, r.hour) });
     }
-    x.strokeStyle = '#e3e7ee'; x.lineWidth = 1;
-    for (var v = 0; v <= nSeat + 1; v++) { var vx = Math.round(colX(v)) - 0.5; x.beginPath(); x.moveTo(vx, HEAD); x.lineTo(vx, HEAD + TH + Math.max(1, rows.length) * RH); x.stroke(); }
-    x.fillStyle = '#7d8696'; x.font = '11px ' + CV_FONT;
-    x.fillText(S.demo ? '示範資料（假的）' : '依目前班表即時繪製・綠框是你的班', 8, H - FOOT / 2);
+    var HEAD = 46, TH = 30, FOOT = 30, body = 0;
+    for (var b = 0; b < lay.length; b++) body += lay[b].h;
+    if (!lay.length) body = 50;
+    var H = HEAD + TH + body + FOOT;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px';
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.textBaseline = 'middle'; x.textAlign = 'left';
+    x.fillStyle = pal.bg; x.fillRect(0, 0, W, H);
+    // 標題：車名＋日期
+    x.fillStyle = pal.ink; x.font = 'bold 17px ' + CV_FONT;
+    x.fillText(fit(x, cvTitle(st, day), W - 24), 12, HEAD / 2 + 1);
+    var y = HEAD;
+    x.fillStyle = CV_TINT.head; x.fillRect(0, y, W, TH);
+    x.fillStyle = pal.ink2; x.font = '13px ' + CV_FONT;
+    x.fillText(fit(x, '時段', TW - 12), 8, y + TH / 2);
+    x.fillText(x.measureText('P1 跑者').width <= room ? 'P1 跑者' : fit(x, '跑者', room), colX(1) + 4, y + TH / 2);
+    for (var p = 0; p < nSeat; p++) x.fillText('P' + (p + 2), colX(p + 2) + 4, y + TH / 2);
+    y += TH;
+    var cells = [], anyMine = false, lines = [y];
+    if (!lay.length) {
+      x.fillStyle = pal.ink3; x.font = F1;
+      x.fillText(fit(x, day ? '這天還沒有排班時段' : '這台車最近還沒有排班時段', W - 24), 12, y + 25);
+      lines.push(y + 50);
+    }
+    for (i = 0; i < lay.length; i++) {
+      var L = lay[i], RH = L.h; r = L.r;
+      if (r.locked) { x.fillStyle = CV_TINT.lock; x.fillRect(0, y, W, RH); }
+      else if (i % 2) { x.fillStyle = CV_TINT.zebra; x.fillRect(0, y, W, RH); }
+      if (fk && fk[L.k]) { x.fillStyle = pal.flash; x.fillRect(0, y, W, RH); }
+      // 時段欄（鎖定的多一行「鎖」）
+      var hn = hourNum(r.hour), my = y + RH / 2;
+      x.fillStyle = pal.ink; x.font = F1;
+      x.fillText(pad(hn % 24) + '–' + pad((hn + 1) % 24), 6, r.locked ? my - 8 : my);
+      if (r.locked) { x.fillStyle = pal.ink2; x.font = F2; x.fillText('鎖', 6, my + 11); }
+      for (cI = 0; cI < L.row.length; cI++) {
+        ce = L.row[cI];
+        var cx = colX(cI + 1), kind = ce.kind;
+        if (fk && fk[L.k + '|' + ce.pos]) { x.fillStyle = pal.flash; x.fillRect(cx, y, cw, RH); }
+        var nl = ce.lines.length, blk = nl * L1 + (ce.sub && !ce.inl ? L2 : 0), ty = my - blk / 2 + L1 / 2;
+        x.globalAlpha = kind === 'empty' ? 0.8 : 1;
+        x.fillStyle = ce.col; x.font = F1;
+        for (var li = 0; li < nl; li++) x.fillText(ce.lines[li], cx + 3, ty + li * L1);
+        x.globalAlpha = 1;
+        if (ce.sub) {
+          x.fillStyle = pal.ink2; x.font = F2;
+          if (ce.inl) x.fillText(ce.sub, cx + 3 + ce.nw + 4, my + 1);
+          else x.fillText(ce.sub, cx + 3, ty + nl * L1 - L1 / 2 + L2 / 2 + 1);
+        }
+        if (ce.me) { anyMine = true; x.strokeStyle = pal.mine; x.lineWidth = 2; x.strokeRect(cx + 1, y + 1, cw - 2, RH - 2); kind += ' mine'; }
+        if (r.locked) kind += ' locked';
+        if (dbg) cells.push({ row: i, col: cI, pos: ce.pos, hour: r.hour, x: cx, y: y, w: cw, h: RH, kind: kind, text: ce.lines.join('') });
+      }
+      y += RH; lines.push(y);
+    }
+    // 細格線
+    x.strokeStyle = pal.line; x.lineWidth = 1;
+    x.beginPath();
+    for (var hy = 0; hy < lines.length; hy++) { var ly = Math.round(lines[hy]) - 0.5; x.moveTo(0, ly); x.lineTo(W, ly); }
+    x.moveTo(0, HEAD - 0.5); x.lineTo(W, HEAD - 0.5);
+    for (var v = 1; v <= nSeat + 1; v++) { var vx = Math.round(colX(v)) - 0.5; x.moveTo(vx, HEAD); x.lineTo(vx, HEAD + TH + body); }
+    x.stroke();
+    // 頁尾：圖例＋更新時間
+    x.fillStyle = pal.ink3; x.font = '12px ' + CV_FONT;
+    x.fillText(fit(x, S.demo ? '示範資料（假的）' : (anyMine ? '框起來的是你的班' : '缺＝還沒有人'), W / 2), 8, H - FOOT / 2);
+    if (stamp) { x.textAlign = 'right'; x.fillText('更新 ' + cvHMS(S.lastOk), W - 8, H - FOOT / 2); x.textAlign = 'left'; }   // 畫面上的時間看上面那行；只有存圖／放大才印時間
+    if (dbg) dbg.cv = { W: W, H: H, dpr: dpr, head: HEAD + TH, rows: rows.length, cells: cells, stamp: !!stamp };
+  }
+  function cvW(cv) { var w = cv && cv.parentNode ? cv.parentNode.clientWidth : 0; return Math.min(720, w > 0 ? Math.round(w) : 343); }   // 不可比外框寬，不然會被 CSS 壓扁
+  function cvDbg() { var d = window.__schDebug; return (d && typeof d === 'object') ? d : null; }   // 只有測試會先設 window.__schDebug
+  function cvStamp() { var n = $('cvNote'); if (n) n.textContent = (S.dead || failN ? '上次更新 · ' : '即時更新 · ') + cvHMS(S.lastOk); }
+  function drawSched() {
+    var cv = $('cv');
+    if (!cv || $('pQuery').hidden || $('app').hidden) return;
+    var W = cvW(cv), dbg = cvDbg();
+    cvPaint(cv, W, cvPal(), Math.min(3, window.devicePixelRatio || 1), dbg);
+    cv.style.width = W + 'px';
+    if (dbg) dbg.cvDraws = (dbg.cvDraws || 0) + 1;
+    cvStamp();
+  }
+  setInterval(function () { if (!$('pQuery').hidden) cvStamp(); }, 1000);
+  /* 「班表圖」按鈕：捲到下面的即時班表圖，框一下讓人看到 */
+  var cvHiT = null;
+  function showSched() {
+    if (S.tab !== 'query') setTab('query');
+    drawSched();
+    var b = $('cvBox');
+    var m = $('menu'), off = (m ? m.offsetHeight : 0) + 8;   // 上方選單是黏住的，捲動時讓出它的高度
+    var top = b.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0) - off;
+    top = Math.max(0, top);
+    // 舊 Safari 的 scrollTo 不認物件參數也不會丟錯（會捲到最上面），所以先偵測
+    if ('scrollBehavior' in document.documentElement.style) { try { window.scrollTo({ top: top, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, top); } }
+    else window.scrollTo(0, top);
+    b.className = 'box cvhi'; clearTimeout(cvHiT);
+    cvHiT = setTimeout(function () { b.className = 'box'; }, 1400);
   }
   var rsT = null;
-  window.addEventListener('resize', function () { clearTimeout(rsT); rsT = setTimeout(drawSched, 200); });
+  function cvLater() { clearTimeout(rsT); rsT = setTimeout(drawSched, 200); }
+  window.addEventListener('resize', cvLater);
+  window.addEventListener('orientationchange', cvLater);
   try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { drawSched(); }, function () {}); } catch (e) {}
   try { if (document.fonts && document.fonts.load) document.fonts.load("16px 'Iansui'").then(function () { drawSched(); }, function () {}); } catch (e) {}
-  function cvURL() { drawSched(); try { return $('cv').toDataURL('image/png'); } catch (e) { return ''; } }
+  /* 存圖／放大：另外畫一張淺色底、至少 2 倍解析度的圖 */
+  function cvMake() {
+    var c = document.createElement('canvas');
+    cvPaint(c, Math.max(360, cvW($('cv'))), CV_LIGHT, Math.max(2, Math.min(3, window.devicePixelRatio || 1)), null, true);
+    return c;
+  }
+  function cvURL() { try { return cvMake().toDataURL('image/png'); } catch (e) { return ''; } }
   $('cvZoom').onclick = function () { var u = cvURL(); if (u) openZoom(u); };
   $('cvSave').onclick = function () {
     drawSched();
-    var cv = $('cv'), name = 'schedule-' + (curDate() || 'today') + '.png', a = document.createElement('a');   // 檔名用英數：有些瀏覽器會把中文檔名換成 download
+    var cv = cvMake(), name = 'schedule-' + (curDate() || 'today') + '.png', a = document.createElement('a');   // 檔名用英數：有些瀏覽器會把中文檔名換成 download
     // iOS Safari 不支援 download：改成全螢幕顯示圖片，讓使用者長按儲存
     if (IOS || !('download' in a) || !cv.toBlob || !window.URL || !URL.createObjectURL) {
       var u = cvURL();
@@ -2998,7 +3079,7 @@ details.box.tutq>summary{min-height:52px}
       out.sort();
       return txt(md + ' 缺額\n' + (out.length ? out.join('\n') : '都滿了'));
     }
-    if (head === '班表') return txt('示範模式不會產生機器人的班表圖，請看下面的「即時班表圖」');
+    if (head === '班表') return txt('示範模式不會產生機器人的班表圖，請看「查詢」頁的「班表圖」');
     if (head === '我的班表') {
       var st2 = demoState(car), lines = [];
       for (var dk in st2.me) for (var z = 0; z < st2.me[dk].length; z++) lines.push(dk.slice(5).replace('-', '/') + '　' + st2.me[dk][z].hour + '　' + (st2.me[dk][z].seat ? '已排座' : '待確認'));
