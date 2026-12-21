@@ -43,6 +43,8 @@ button:disabled{cursor:default}
 .open.y{background:var(--ok-bg);color:var(--ok);border-color:#bfe3cf}
 .open.n{background:var(--warn-bg);color:var(--warn);border-color:#f0d6aa}
 .open.a{background:var(--bad-bg);color:var(--bad);border-color:#f3c7c3}
+.sheettop{display:block;margin-top:12px;text-align:center;text-decoration:none}
+.sheettop[hidden]{display:none}
 .upd{margin-top:8px;font-size:13px;color:var(--ink3)}
 .tabs{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 2px 6px;margin-bottom:10px}
 .tabs button{flex:0 0 auto;min-height:44px;padding:0 16px;border:1px solid var(--line2);border-radius:10px;background:var(--box);font-size:16px;color:var(--ink2);white-space:nowrap}
@@ -304,6 +306,7 @@ details.box.tutq>summary{min-height:52px}
       <div class="team" id="team"></div>
       <div class="who" id="who"></div>
       <div id="openWrap"></div>
+      <a class="btn big pri sheettop" id="shTop" href="#" target="_blank" rel="noopener noreferrer" hidden>打開班表試算表</a>
       <div class="upd" id="upd"></div>
       <button type="button" class="livebtn" id="livePause" hidden>已暫停即時更新，點一下恢復</button>
     </div>
@@ -2367,7 +2370,7 @@ details.box.tutq>summary{min-height:52px}
     if (was && adm) shRender();
     if (S.gid && !S.dead) {
       if (S.tab === 'admin' && adm) { shLoad(shCarNo(), false); if (!shBgT) shBgKick(); }
-      if (S.tab === 'query') shLoad(S.car, false);
+      shLoad(S.car, false);       // 頁首的「打開班表試算表」要用，不限查詢頁
     }
     shRenderQ();
   }
@@ -2790,10 +2793,11 @@ details.box.tutq>summary{min-height:52px}
   }
   /* 查詢頁：有設定試算表、而且機器人讓你看得到狀態，才顯示「打開班表試算表」；其他情況什麼都不顯示 */
   function shRenderQ() {
-    var w = $('shQ'), a = $('shQOpen');
-    if (!w) return;
+    var w = $('shQ'), a = $('shTop');
+    if (w) w.hidden = true;     // 連結改成置頂在頁首，查詢頁不再重複放
+    if (!a) return;
     var info = shInfo(S.car), url = info && info.sheet_id && shUrlOk(info.url) ? String(info.url) : '';
-    w.hidden = !url;
+    a.hidden = !url;
     if (url) { a.href = S.demo ? '#' : url; a.onclick = S.demo ? function (ev) { ev.preventDefault(); notice('示範模式的試算表是假的，打不開'); } : null; }
   }
 
