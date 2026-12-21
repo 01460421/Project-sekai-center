@@ -2492,6 +2492,7 @@ details.box.tutq>summary{min-height:52px}
     if (act === 'reload') { shLoad(car, true); return; }
     if (act === 'config') {
       var inp = $('shId'), c = shCleanId(inp ? inp.value : (S.shDraft[car] || ''));
+      if (inp && document.activeElement === inp) { S.shDraft[car] = inp.value; try { inp.blur(); } catch (e0) {} S.shLater = false; }   // 按「前往」時焦點還在框裡：先收起鍵盤，不然結果被擋著不畫
       if (c.err) { S.shRes = { car: car, bad: true, msg: c.err }; shRender(); return; }
       var saved = info ? String(info.sheet_id || '') : '';
       if (!c.id && !saved) { S.shRes = { car: car, bad: true, msg: '先貼上試算表網址或 ID' }; shRender(); return; }
@@ -2549,6 +2550,9 @@ details.box.tutq>summary{min-height:52px}
     if (arr.length > n) ul.appendChild(el('li', 'dim', '還有 ' + (arr.length - n) + ' 筆'));
     return ul;
   }
+  /* 機器人的 paused 是錯誤代碼，不是給人看的字：對得上就翻成中文，對不上就不顯示 */
+  var SH_PAUSE = { forbidden: '機器人沒有試算表的編輯權限', read_only: '服務帳號只有檢視權限', not_found: '找不到這張試算表',
+    no_creds: '機器人還沒設定服務帳號', bad_creds: '服務帳號金鑰有問題', network: '連不到 Google', quota: 'Google 暫時限制次數', header: '表頭被改動了' };
   function shView(info) {
     var two = !!info.two_way, v2 = two && +info.v >= 2;
     var saved = String(info.sheet_id || ''), sec = two && +info.interval > 0 ? Math.round(+info.interval) : 60;
@@ -2579,7 +2583,7 @@ details.box.tutq>summary{min-height:52px}
       : (chk && chk.need_choice ? '表上已經有 ' + (+chk.sched_rows || 0) + ' 列、機器人有 ' + (+chk.bot_rows || 0) + ' 個時段。' : '');
     var ban;
     if (!hasId) ban = { k: 'idle', t: '還沒連接試算表', sub: '照下面的步驟做，大約三分鐘。' };
-    else if (paused) ban = { k: 'bad', t: '自動同步已暫停', sub: lastErr ? '原因：' + lastErr : '原因：' + paused, hint: (errHint ? errHint + ' ' : '') + '修好之後按「檢查連線」或「立即同步」就會恢復。' };
+    else if (paused) ban = { k: 'bad', t: '自動同步已暫停', sub: lastErr ? '原因：' + lastErr : (SH_PAUSE[paused] ? '原因：' + SH_PAUSE[paused] : ''), hint: (errHint ? errHint + ' ' : '') + '修好之後按「檢查連線」或「立即同步」就會恢復。' };
     else if (need) ban = { k: 'warn', t: '第一次同步：要先選以哪邊為準', sub: needTxt + '選好之前機器人不會動試算表（第 ' + (order.indexOf(5) + 1) + ' 步）。' };
     else if (lastErr) ban = { k: 'bad', t: '上次同步失敗', sub: lastErr + (retry ? '（' + retry + '）' : ''), hint: errHint };
     else if (synced) ban = { k: 'ok', t: '同步正常', sub: '上次同步 ' + String(info.synced_at) + (autoOn ? '・每 ' + sec + ' 秒自動同步' : '・自動同步還沒開') };
@@ -2681,7 +2685,7 @@ details.box.tutq>summary{min-height:52px}
       };
       inp.oninput = upd;
       inp.onblur = function () { if (S.shLater) setTimeout(function () { if (S.shLater && document.activeElement !== $('shId')) shRender(); }, 700); };
-      inp.onkeydown = function (ev) { if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229) { ev.preventDefault(); shDo('config'); } };
+      inp.onkeydown = function (ev) { if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229) { ev.preventDefault(); shDo('config'); } };   // shDo 會先收起鍵盤，結果才畫得出來
       if (S.shDraft[car] != null) upd();
       var g3 = el('div', 'grid2');
       g3.appendChild(shBtn('儲存', 'pri', 'config'));

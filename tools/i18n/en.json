@@ -21682,5 +21682,9 @@
 "設定或不用｜沒接試算表時，管理員在頁首看到「設定試算表」或「不用試算表」": "Set up or skip｜Admins see Set up sheet or No sheet at the top when none is set",
 "按 Enter 立即回應｜貼網址後按 Enter，鍵盤收起、結果馬上顯示": "Instant Enter｜Pressing Enter after the URL closes the keyboard and shows the result",
 "暫停原因改中文｜自動同步暫停時顯示中文原因": "Readable pause reason｜Paused auto-sync shows the reason in Chinese",
-"設定或不用｜沒接試算表時，管理員在頁首看到「設定試算表」或「不用試算表」。按 Enter 立即回應｜貼網址後按 Enter，鍵盤收起、結果馬上顯示。暫停原因改中文｜自動同步暫停時顯示中文原因。": "Set up or skip｜Admins see Set up sheet or No sheet at the top when none is set. Instant Enter｜Pressing Enter after the URL closes the keyboard and shows the result. Readable pause reason｜Paused auto-sync shows the reason in Chinese."
+"設定或不用｜沒接試算表時，管理員在頁首看到「設定試算表」或「不用試算表」。按 Enter 立即回應｜貼網址後按 Enter，鍵盤收起、結果馬上顯示。暫停原因改中文｜自動同步暫停時顯示中文原因。": "Set up or skip｜Admins see Set up sheet or No sheet at the top when none is set. Instant Enter｜Pressing Enter after the URL closes the keyboard and shows the result. Readable pause reason｜Paused auto-sync shows the reason in Chinese.",
+"報班網頁：簡潔即時班表圖": "Sign-up page: clean live schedule image",
+"班表圖改成簡潔表格｜白底大字，缺人標「缺」、鎖班灰底、自己的格子框起來": "Clean table｜Large text; empty seats say 缺, locked rows grey, your cells outlined",
+"即時更新｜跟著每 3 秒的班表一起變，不再跟機器人要美圖": "Live｜Redraws with every 3-second update instead of asking the bot for an image",
+"班表圖改成簡潔表格｜白底大字，缺人標「缺」、鎖班灰底、自己的格子框起來。即時更新｜跟著每 3 秒的班表一起變，不再跟機器人要美圖。": "Clean table｜Large text; empty seats say 缺, locked rows grey, your cells outlined. Live｜Redraws with every 3-second update instead of asking the bot for an image."
 }
