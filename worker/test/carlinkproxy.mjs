@@ -91,8 +91,9 @@ const LINK_IDENT = b64urlJson({ v: 1, uid: 0, name: '小明', dc: null, dn: null
   const v = r.seen[0] && await bridgeVerify(SECRET, new Request('https://bot.test' + r.seen[0].path, { method: 'GET', headers: r.seen[0].h }), r.seen[0].path, null);
   ok(!!v && v.ok === true, '轉出去的請求簽章驗得過', v);
   ok(r.headers.get('x-content-type-options') === 'nosniff' && /sandbox/.test(r.headers.get('content-security-policy') || ''), '回應照樣加 HARDEN');
-  const w = await send('POST', '/car/api/signup?gid=qqg_abcdef&car=1', { link: TOK, body: { gid: 'qqg_abcdef', car: 1, hours: '20-22' } });
-  ok(w.status === 200 && w.seen.length === 1 && w.seen[0].method === 'POST' && w.seen[0].h['x-caibot-ident'] === LINK_IDENT && JSON.parse(w.seen[0].body).hours === '20-22', '合法 token：寫入也照轉（body 原樣）', [w.status, w.seen[0] && w.seen[0].body]);
+  const sb = { gid: 'qqg_abcdef', car: 1, date: '2026-12-21', hours: ['20:00', '21:00'], action: 'add', role: 'pusher', multi: '雙開' };
+  const w = await send('POST', '/car/api/signup?gid=qqg_abcdef&car=1', { link: TOK, body: sb });
+  ok(w.status === 200 && w.seen.length === 1 && w.seen[0].method === 'POST' && w.seen[0].h['x-caibot-ident'] === LINK_IDENT && w.seen[0].body === JSON.stringify(sb), '合法 token：合格的寫入照轉（body 內容不變）', [w.status, w.seen[0] && w.seen[0].body]);
 }
 
 /* ---------- 2. as= 拿掉，就算一起送站長 Cookie、CAIBOT_OWNER=1 ---------- */
@@ -152,6 +153,34 @@ const LINK_IDENT = b64urlJson({ v: 1, uid: 0, name: '小明', dc: null, dn: null
   ok(b.seen[0] && b.seen[0].path === '/api/car/me' && b.seen[0].ident.uid === 0 && b.seen[0].ident.qq[0].g === 'GA', '管理員身分問機器人時用的是 token 的 QQ 身分', b.seen[0] && b.seen[0].ident);
   const row = sq.prepare('SELECT name, set_by FROM car_group_names WHERE gid = ?').get('qqg_abcdef');
   ok(row && row.name === '一車' && row.set_by === 'qq:MA', '寫入紀錄 set_by = qq:<member_openid>', row);
+}
+
+/* ---------- 7b. 個人連結經 /car/api/cmd、/car/api/signup 也要過同一套檢查（不能繞過 /car/link/*） ---------- */
+{
+  const bad = [
+    ['/cmd', { gid: 'qqg_abcdef', car: 1, cmd: '/h 20-24\n/开班\u202e 2车' }, 'bad_cmd', '換行＋方向控制字元'],
+    ['/cmd', { gid: 'qqg_abcdef', car: 1, cmd: '/踢人 小明' }, 'bad_cmd', '不在白名單的指令'],
+    ['/cmd', { gid: 'qqg_abcdef', car: 1, cmd: '/缺 ' + 'x'.repeat(220) }, 'bad_cmd', '超過 200 字'],
+    ['/signup', { gid: 'qqg_abcdef', car: 1, hours: '20-22' }, 'bad_signup', 'hours 不是陣列、沒有日期'],
+    ['/signup', { gid: 'qqg_abcdef', car: 1, date: '2026-12-21', hours: ['20:00\n/开班'], action: 'add' }, 'bad_signup', 'hours 裡有換行'],
+    ['/signup', { gid: 'qqg_abcdef', car: 1, date: '2026-12-21', hours: [25], action: 'add' }, 'bad_signup', 'hours 超出 0–23'],
+    ['/signup', { gid: 'qqg_abcdef', car: 1, date: '2026-12-21', hours: ['20:00'], action: 'nuke' }, 'bad_signup', 'action 不對'],
+    ['/signup', { gid: 'qqg_abcdef', car: 1, date: '2026-12-21', hours: ['20:00'], action: 'add', role: 'owner' }, 'bad_signup', 'role 不對'],
+    ['/signup', { gid: 'qqg_abcdef', car: 1, date: '2026-12-21', hours: ['20:00'], action: 'add', uid: 'a\u0000b' }, 'bad_signup', 'uid 有控制字元'],
+  ];
+  for (const [rest, body, code, name] of bad) {
+    const r = await send('POST', '/car/api' + rest + '?gid=qqg_abcdef&car=1', { link: TOK, body });
+    ok(r.status === 400 && r.j && r.j.error === code && /[\u4e00-\u9fff]/.test(r.j.message || '') && r.seen.length === 0, '個人連結經代理：' + name + ' → 400 ' + code + '，不轉給機器人', [r.status, r.j, r.seen.length]);
+  }
+  const nj = await send('POST', '/car/api/cmd', { link: TOK, body: undefined, headers: { 'Content-Type': 'application/json' } });
+  ok(nj.status === 400 || nj.status === 200, '沒有 body 的 POST 不會讓 Worker 出錯', nj.status);
+  const good = await send('POST', '/car/api/cmd?gid=qqg_abcdef&car=1', { link: TOK, body: { gid: 'qqg_abcdef', car: 1, cmd: '/缺 2026-12-21' } });
+  ok(good.status === 200 && good.seen.length === 1 && JSON.parse(good.seen[0].body).cmd === '/缺 2026-12-21', '個人連結經代理：合格的 /cmd 照轉', good.j);
+  const rm = await send('POST', '/car/api/signup?gid=qqg_abcdef&car=12', { link: TOK, body: { gid: 'qqg_abcdef', car: 12, date: '2026-12-21', hours: ['20:00'], action: 'remove', uid: 'qq_abc' } });
+  ok(rm.status === 200 && rm.seen.length === 1 && JSON.parse(rm.seen[0].body).action === 'cancel' && JSON.parse(rm.seen[0].body).car === 12, '個人連結經代理：remove → cancel、車號可到 99、可帶 uid', rm.seen[0] && rm.seen[0].body);
+  // 沒有 X-Car-Link（站內登入）：跟以前一樣原樣轉
+  const ck = await send('POST', '/car/api/signup?gid=qqg_abcdef&car=1', { user: 'u-own', body: { gid: 'qqg_abcdef', car: 1, hours: '20-22' } });
+  ok(ck.status === 200 && ck.seen.length === 1 && JSON.parse(ck.seen[0].body).hours === '20-22', '站內登入（沒有個人連結）：body 原樣轉，行為不變', [ck.status, ck.seen[0] && ck.seen[0].body]);
 }
 
 /* ---------- 8. 每人每分鐘上限 ---------- */
