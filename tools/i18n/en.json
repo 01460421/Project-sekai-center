@@ -21677,5 +21677,10 @@
 "試算表同步｜管理員在報班網頁就能設定、檢查連線、同步、推送與套用。最近變更可復原｜從試算表套用的改動列出來，一鍵復原。試算表教學｜步驟、表格欄位、名字寫法與排錯一次看懂。": "Sheet sync｜Admins can set up, check, sync, push and pull from the sign-up page. Undo sheet changes｜Recent changes applied from the sheet can be undone. Sheet guide｜Steps, columns, name format and troubleshooting in one place.",
 "報班網頁：試算表連結置頂": "Sign-up page: spreadsheet link pinned to top",
 "試算表連結置頂｜「打開班表試算表」移到頁面最上方，每個分頁都看得到": "Pinned sheet link｜The open-spreadsheet button now sits at the top on every tab",
-"試算表連結置頂｜「打開班表試算表」移到頁面最上方，每個分頁都看得到。": "Pinned sheet link｜The open-spreadsheet button now sits at the top on every tab."
+"試算表連結置頂｜「打開班表試算表」移到頁面最上方，每個分頁都看得到。": "Pinned sheet link｜The open-spreadsheet button now sits at the top on every tab.",
+"報班網頁：沒設定試算表時的引導": "Sign-up page: prompt when no spreadsheet is set",
+"設定或不用｜沒接試算表時，管理員在頁首看到「設定試算表」或「不用試算表」": "Set up or skip｜Admins see Set up sheet or No sheet at the top when none is set",
+"按 Enter 立即回應｜貼網址後按 Enter，鍵盤收起、結果馬上顯示": "Instant Enter｜Pressing Enter after the URL closes the keyboard and shows the result",
+"暫停原因改中文｜自動同步暫停時顯示中文原因": "Readable pause reason｜Paused auto-sync shows the reason in Chinese",
+"設定或不用｜沒接試算表時，管理員在頁首看到「設定試算表」或「不用試算表」。按 Enter 立即回應｜貼網址後按 Enter，鍵盤收起、結果馬上顯示。暫停原因改中文｜自動同步暫停時顯示中文原因。": "Set up or skip｜Admins see Set up sheet or No sheet at the top when none is set. Instant Enter｜Pressing Enter after the URL closes the keyboard and shows the result. Readable pause reason｜Paused auto-sync shows the reason in Chinese."
 }
