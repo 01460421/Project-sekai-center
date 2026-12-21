@@ -45,6 +45,9 @@ button:disabled{cursor:default}
 .open.a{background:var(--bad-bg);color:var(--bad);border-color:#f3c7c3}
 .sheettop{display:block;margin-top:12px;text-align:center;text-decoration:none}
 .sheettop[hidden]{display:none}
+.sheetset{margin-top:12px;padding:12px;border-radius:12px;background:var(--acc-bg);border:1px solid #c5daf9}
+.sheetset[hidden]{display:none}
+.sheetset-t{margin:0 0 10px;font-size:15px}
 .upd{margin-top:8px;font-size:13px;color:var(--ink3)}
 .tabs{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 2px 6px;margin-bottom:10px}
 .tabs button{flex:0 0 auto;min-height:44px;padding:0 16px;border:1px solid var(--line2);border-radius:10px;background:var(--box);font-size:16px;color:var(--ink2);white-space:nowrap}
@@ -307,6 +310,13 @@ details.box.tutq>summary{min-height:52px}
       <div class="who" id="who"></div>
       <div id="openWrap"></div>
       <a class="btn big pri sheettop" id="shTop" href="#" target="_blank" rel="noopener noreferrer" hidden>打開班表試算表</a>
+      <div class="sheetset" id="shSet" hidden>
+        <p class="sheetset-t">這台車還沒設定班表試算表</p>
+        <div class="grid2">
+          <button class="btn big pri" id="shSetGo" type="button">設定試算表</button>
+          <button class="btn big soft" id="shSetNo" type="button">不用試算表</button>
+        </div>
+      </div>
       <div class="upd" id="upd"></div>
       <button type="button" class="livebtn" id="livePause" hidden>已暫停即時更新，點一下恢復</button>
     </div>
@@ -2482,6 +2492,7 @@ details.box.tutq>summary{min-height:52px}
     if (act === 'reload') { shLoad(car, true); return; }
     if (act === 'config') {
       var inp = $('shId'), c = shCleanId(inp ? inp.value : (S.shDraft[car] || ''));
+      if (inp && document.activeElement === inp) { S.shDraft[car] = inp.value; try { inp.blur(); } catch (e0) {} S.shLater = false; }   // 按「前往」時焦點還在框裡：先收起鍵盤，不然結果被擋著不畫
       if (c.err) { S.shRes = { car: car, bad: true, msg: c.err }; shRender(); return; }
       var saved = info ? String(info.sheet_id || '') : '';
       if (!c.id && !saved) { S.shRes = { car: car, bad: true, msg: '先貼上試算表網址或 ID' }; shRender(); return; }
@@ -2539,6 +2550,9 @@ details.box.tutq>summary{min-height:52px}
     if (arr.length > n) ul.appendChild(el('li', 'dim', '還有 ' + (arr.length - n) + ' 筆'));
     return ul;
   }
+  /* 機器人的 paused 是錯誤代碼，不是給人看的字：對得上就翻成中文，對不上就不顯示 */
+  var SH_PAUSE = { forbidden: '機器人沒有試算表的編輯權限', read_only: '服務帳號只有檢視權限', not_found: '找不到這張試算表',
+    no_creds: '機器人還沒設定服務帳號', bad_creds: '服務帳號金鑰有問題', network: '連不到 Google', quota: 'Google 暫時限制次數', header: '表頭被改動了' };
   function shView(info) {
     var two = !!info.two_way, v2 = two && +info.v >= 2;
     var saved = String(info.sheet_id || ''), sec = two && +info.interval > 0 ? Math.round(+info.interval) : 60;
@@ -2569,7 +2583,7 @@ details.box.tutq>summary{min-height:52px}
       : (chk && chk.need_choice ? '表上已經有 ' + (+chk.sched_rows || 0) + ' 列、機器人有 ' + (+chk.bot_rows || 0) + ' 個時段。' : '');
     var ban;
     if (!hasId) ban = { k: 'idle', t: '還沒連接試算表', sub: '照下面的步驟做，大約三分鐘。' };
-    else if (paused) ban = { k: 'bad', t: '自動同步已暫停', sub: lastErr ? '原因：' + lastErr : '原因：' + paused, hint: (errHint ? errHint + ' ' : '') + '修好之後按「檢查連線」或「立即同步」就會恢復。' };
+    else if (paused) ban = { k: 'bad', t: '自動同步已暫停', sub: lastErr ? '原因：' + lastErr : (SH_PAUSE[paused] ? '原因：' + SH_PAUSE[paused] : ''), hint: (errHint ? errHint + ' ' : '') + '修好之後按「檢查連線」或「立即同步」就會恢復。' };
     else if (need) ban = { k: 'warn', t: '第一次同步：要先選以哪邊為準', sub: needTxt + '選好之前機器人不會動試算表（第 ' + (order.indexOf(5) + 1) + ' 步）。' };
     else if (lastErr) ban = { k: 'bad', t: '上次同步失敗', sub: lastErr + (retry ? '（' + retry + '）' : ''), hint: errHint };
     else if (synced) ban = { k: 'ok', t: '同步正常', sub: '上次同步 ' + String(info.synced_at) + (autoOn ? '・每 ' + sec + ' 秒自動同步' : '・自動同步還沒開') };
@@ -2671,7 +2685,7 @@ details.box.tutq>summary{min-height:52px}
       };
       inp.oninput = upd;
       inp.onblur = function () { if (S.shLater) setTimeout(function () { if (S.shLater && document.activeElement !== $('shId')) shRender(); }, 700); };
-      inp.onkeydown = function (ev) { if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229) { ev.preventDefault(); shDo('config'); } };
+      inp.onkeydown = function (ev) { if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229) { ev.preventDefault(); shDo('config'); } };   // shDo 會先收起鍵盤，結果才畫得出來
       if (S.shDraft[car] != null) upd();
       var g3 = el('div', 'grid2');
       g3.appendChild(shBtn('儲存', 'pri', 'config'));
@@ -2791,6 +2805,21 @@ details.box.tutq>summary{min-height:52px}
       box.appendChild(lg);
     }
   }
+  function shSkipKey(car) { return 'sch-sheet-skip|' + (S.gid || '') + '|' + (+car || 1); }
+  function shSkipped(car) { try { return localStorage.getItem(shSkipKey(car)) === '1'; } catch (e) { return false; } }
+  (function () {
+    var go = $('shSetGo'), no = $('shSetNo');
+    if (go) go.onclick = function () {
+      setTab('admin', true);
+      var b = $('shBox');
+      if (b && b.scrollIntoView) setTimeout(function () { try { b.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { b.scrollIntoView(); } }, 50);
+    };
+    if (no) no.onclick = function () {
+      try { localStorage.setItem(shSkipKey(S.car), '1'); } catch (e) {}
+      $('shSet').hidden = true;
+      notice('好，這台車不顯示試算表提示了；之後想設定，到「管理」分頁的試算表卡片就好');
+    };
+  })();
   /* 查詢頁：有設定試算表、而且機器人讓你看得到狀態，才顯示「打開班表試算表」；其他情況什麼都不顯示 */
   function shRenderQ() {
     var w = $('shQ'), a = $('shTop');
@@ -2798,6 +2827,8 @@ details.box.tutq>summary{min-height:52px}
     if (!a) return;
     var info = shInfo(S.car), url = info && info.sheet_id && shUrlOk(info.url) ? String(info.url) : '';
     a.hidden = !url;
+    var sb = $('shSet');
+    if (sb) sb.hidden = !!url || !isAdmin() || !info || !!info.sheet_id || shSkipped(S.car);
     if (url) { a.href = S.demo ? '#' : url; a.onclick = S.demo ? function (ev) { ev.preventDefault(); notice('示範模式的試算表是假的，打不開'); } : null; }
   }
 
