@@ -225,6 +225,65 @@ body.withbar .toast{bottom:132px;bottom:calc(132px + constant(safe-area-inset-bo
 .toast .tp{position:absolute;left:12px;right:12px;bottom:5px;height:3px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}
 .toast .tp i{display:block;height:100%;width:100%;background:#8fb6f5}
 .notice{position:fixed;left:12px;right:12px;top:8px;top:calc(8px + constant(safe-area-inset-top));top:calc(8px + env(safe-area-inset-top));z-index:25;max-width:616px;margin:0 auto;background:#fff8e8;border:1px solid #f0d6aa;color:#8a5a0c;border-radius:12px;padding:10px 14px;font-size:15px;box-shadow:0 4px 16px rgba(20,30,50,.15)}
+/* Google 試算表同步（管理）與試算表教學 */
+.sh h2{margin-bottom:4px}
+.sh-cars{margin:6px 0 4px}
+.sh-ban{border:1px solid var(--line);border-left-width:5px;border-radius:10px;padding:10px 12px;margin:8px 0 10px;background:#fafbfd}
+.sh-ban b{display:block;font-weight:normal;font-size:17px}
+.sh-ban p{font-size:14px;color:var(--ink2);margin-top:2px}
+.sh-ban.ok{border-color:#bfe3cf;border-left-color:var(--ok);background:#f6fbf8}.sh-ban.ok b{color:var(--ok)}
+.sh-ban.bad{border-color:#f3c7c3;border-left-color:var(--bad);background:#fff7f6}.sh-ban.bad b{color:var(--bad)}
+.sh-ban.warn{border-color:#f0d6aa;border-left-color:var(--warn);background:#fffcf6}.sh-ban.warn b{color:var(--warn)}
+.sh-ban.idle{border-left-color:#8c9ad8}
+.sh-st{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;background:#fff}
+.sh-st.cur{border-color:#c5daf9;background:#f7faff}
+.sh-st.bad{border-color:#f3c7c3;background:#fffafa}
+.sh-sh{display:flex;align-items:center;gap:8px}
+.sh-no{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:#eef1f6;color:var(--ink3);font-size:14px;line-height:26px;text-align:center}
+.sh-st.cur .sh-no{background:var(--acc);color:#fff}
+.sh-st.done .sh-no{background:var(--ok-bg);color:var(--ok)}
+.sh-st.bad .sh-no{background:var(--bad-bg);color:var(--bad)}
+.sh-st .sh-t{flex:1 1 auto;min-width:0;font-size:16px}
+.sh-st.done{opacity:.85}
+.sh-tag{flex:0 0 auto;font-size:13px;padding:1px 8px;border-radius:7px;border:1px solid var(--line);color:var(--ink3)}
+.sh-tag.done{background:var(--ok-bg);color:var(--ok);border-color:#bfe3cf}
+.sh-tag.cur{background:var(--acc-bg);color:var(--acc);border-color:#c5daf9}
+.sh-tag.bad{background:var(--bad-bg);color:var(--bad);border-color:#f3c7c3}
+.sh-st .note{margin:8px 0 0;background:none;border:0;padding:0}
+.sh-lh .btn.big{width:auto;min-height:44px;font-size:16px;padding:0 20px}
+.sh-mail{display:flex;gap:8px;align-items:center;margin-top:8px}
+.sh-mail code{flex:1 1 auto;min-width:0;font-family:inherit;font-size:15px;background:#fafbfd;border:1px solid var(--line);border-radius:10px;padding:10px 12px;word-wrap:break-word;overflow-wrap:break-word;word-break:break-all;-webkit-user-select:all;user-select:all}
+.sh-mail .btn{flex:0 0 auto}
+.sh-ok{color:var(--ok)}.sh-bad{color:var(--bad)}.sh-warn{color:var(--warn)}
+.sh-st p.r{font-size:15px;margin-top:8px}
+.sh-st p.r+p.dim{font-size:13px}
+.btn.on{background:var(--ok-bg);border-color:#9fd2b5;color:var(--ok)}
+a.btn{text-decoration:none}
+a.btn.big{display:flex}
+.sh-acts{margin-top:14px}
+.sh-res{margin-top:10px;border:1px solid #c5daf9;border-left-width:5px;border-radius:10px;padding:8px 12px;background:#f7faff;font-size:15px}
+.sh-res.bad{border-color:#f3c7c3;border-left-color:var(--bad);background:#fff7f6;color:var(--bad)}
+.sh-res.warn{border-color:#f0d6aa;border-left-color:var(--warn);background:#fffcf6}
+.sh-res ul,.sh-log ul,.sh-iss ul{margin:4px 0 0 1.2em;font-size:14px;color:var(--ink2)}
+.sh-log{list-style:none;margin-top:6px}
+.sh-log>li{padding:10px 0;border-top:1px solid var(--line)}
+.sh-log>li:first-child{border-top:0}
+.sh-lh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.sh-lh .h{flex:1 1 auto;min-width:0}
+.sh-lh .btn{min-height:44px}
+.sh-iss{margin-top:10px;font-size:14px}
+details.tut{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:#fafbfd;padding:0 12px}
+details.tut>summary{cursor:pointer;list-style:none;min-height:48px;display:flex;align-items:center;font-size:16px;color:var(--ink2)}
+details.tut>summary::-webkit-details-marker{display:none}
+details.tut>summary::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(45deg);margin-top:-4px}
+details.tut[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.tut-b{padding:0 0 12px;font-size:15px;line-height:1.7}
+.tut-b h4{font-weight:normal;font-size:15px;color:var(--acc);margin-top:10px}
+.tut-b ol,.tut-b ul{margin:2px 0 0 1.3em}
+.tut-b li{margin-top:2px}
+.tut-b .ex{display:inline-block;padding:0 6px;margin:0 2px;border-radius:6px;background:#fff;border:1px solid var(--line);font-size:14px}
+details.box.tutq{padding:0 16px}
+details.box.tutq>summary{min-height:52px}
 /* Canvas 即時班表圖 */
 .cvw{margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
 .cvw canvas{display:block;width:100%}
@@ -321,10 +380,40 @@ body.withbar .toast{bottom:132px;bottom:calc(132px + constant(safe-area-inset-bo
         <button class="btn big soft" id="cvZoom" type="button">放大看</button>
       </div>
     </div>
+    <div class="box" id="shQ" hidden>
+      <h2>班表試算表</h2>
+      <p class="note small">車隊的班表也同步在 Google 試算表上；打開是唯讀還是可以改，看管理員怎麼共用。</p>
+      <a class="btn big pri" id="shQOpen" href="#" target="_blank" rel="noopener noreferrer">打開班表試算表</a>
+    </div>
       <div class="slot" data-slot="query"></div>
     <details class="box" id="rosterBox">
       <summary><h2 style="display:inline">成員倍率</h2> <span class="note" id="rosterN"></span></summary>
       <div id="roster"></div>
+    </details>
+    <details class="box tutq" id="shQTut">
+      <summary><h2 style="display:inline">試算表教學</h2> <span class="note">（車隊有用 Google 試算表時）</span></summary>
+      <div class="tut-b">
+        <p>有些車隊會把班表同步到 Google 試算表，能編輯的人直接在表上改，機器人大約每分鐘對一次。</p>
+        <h4>表格長相</h4>
+        <ul>
+          <li>每天一個分頁，名稱是日期，例如 <span class="ex">11-04(三)</span>；二車以後前面加車名。</li>
+          <li>欄位：時段、車種、跑者、P2、P3、P4、P5、替補、狀態、更新。</li>
+          <li>「時數」「成員」分頁由機器人維護，改了會被蓋回去。</li>
+        </ul>
+        <h4>名字怎麼寫</h4>
+        <ul>
+          <li>寫名冊上的名字或別名：<span class="ex">小明</span>，後面的倍率可寫可不寫：<span class="ex">小明 (2.5)</span>（以登記的為準）。</li>
+          <li>S6 寫 <span class="ex">S6 小明</span>。</li>
+          <li>不在名冊的人照樣排上去，倍率自己寫：<span class="ex">外援 (2.3)</span>，沒寫就是 0。</li>
+          <li><span class="ex">車隊</span>＝車隊佔位。</li>
+        </ul>
+        <h4>同步規則</h4>
+        <ul>
+          <li>表上有人改過的格子以表為準；沒人動過的格子跟著機器人（QQ、網頁剛報的班不會被舊表蓋掉）。</li>
+          <li>刪掉整列不會砍班；看不懂的列不套用，「狀態」欄會寫原因。</li>
+          <li>改錯了請管理員在「管理」頁按「復原」。</li>
+        </ul>
+      </div>
     </details>
     </section>
 
@@ -413,6 +502,54 @@ body.withbar .toast{bottom:132px;bottom:calc(132px + constant(safe-area-inset-bo
         </div>
         <p class="ferr" id="aErr" role="alert" hidden></p>
       </div>
+    </div>
+    <div class="box adm sh" id="shBox" hidden>
+      <h2>Google 試算表同步</h2>
+      <p class="note small">把班表同步到一張 Google 試算表：表上改的會寫回機器人，機器人的改動也會寫到表上。每台車分開設定。</p>
+      <div id="shCars" class="tabs sh-cars" role="group" aria-label="選車（試算表）" hidden></div>
+      <div id="shBody" aria-live="polite"><p class="note">載入中…</p></div>
+      <details class="tut" id="shTut">
+        <summary>試算表教學</summary>
+        <div class="tut-b">
+          <h4>設定步驟（大約三分鐘）</h4>
+          <ol>
+            <li>確認上面的第 1 步有顯示服務帳號信箱（沒有的話要請機器人主機的管理者設定）。</li>
+            <li>打開試算表 → 右上角「共用」→ 貼上服務帳號信箱 → 權限選「編輯者」→ 傳送。</li>
+            <li>把試算表網址（或 ID）貼到第 3 步，按「儲存」。一張試算表只給一個車隊用，同車隊的幾台車可以共用。</li>
+            <li>按「檢查連線」，確認讀寫都正常（不會改動班表）。</li>
+            <li>第一次同步選方向：「以機器人為準（先備份）」或「以試算表為準」。</li>
+            <li>按「開啟自動同步」，之後大約每分鐘同步一輪。</li>
+          </ol>
+          <h4>表格長相</h4>
+          <ul>
+            <li>每天一個分頁，名稱就是日期，例如 <span class="ex">11-04(三)</span>；二車以後前面加車名。只有開了班的日期才建分頁。</li>
+            <li>欄位：時段、車種、跑者、P2、P3、P4、P5、替補、狀態、更新。</li>
+            <li>「時數」「成員」分頁全車隊共用，由機器人維護（唯讀）。</li>
+            <li>想從表上開新的一天：新增一個以日期命名的分頁，照欄位填。</li>
+          </ul>
+          <h4>名字怎麼寫</h4>
+          <ul>
+            <li>名冊上的名字或別名：<span class="ex">小明</span>；機器人寫回去會帶倍率 <span class="ex">小明 (2.5)</span>，只打名字也認得，倍率以登記的為準。</li>
+            <li>S6 寫 <span class="ex">S6 小明</span>。</li>
+            <li>對不到成員的當自訂文字照排（格子標淡藍色），倍率自己寫：<span class="ex">外援 (2.3)</span>，沒寫就是 0。</li>
+            <li>P2～P5 寫 <span class="ex">車隊</span>（下拉選單最後一個）＝車隊佔位。</li>
+          </ul>
+          <h4>同步規則</h4>
+          <ul>
+            <li>逐格比對：表上有人改過的格子以表為準寫回機器人（那個時段標成手動）；沒人動過的格子以機器人為準。</li>
+            <li>刪掉整列不會砍班；看不懂的列不套用，留在分頁最下面，「狀態」欄寫原因。</li>
+            <li>改錯了：在上面「最近從試算表套用的變更」按「復原」。</li>
+            <li>能編輯試算表的人等於有排班權限，只共用給信任的人。</li>
+          </ul>
+          <h4>疑難排解</h4>
+          <ul>
+            <li>顯示「要先選以哪邊為準」：表上和機器人都有班表而且不一樣，到第 5 步選一邊，選好之前機器人不會動試算表。</li>
+            <li>顯示「自動同步已暫停」：通常是共用被拿掉、權限變成檢視者或試算表被刪。修好共用（服務帳號要是編輯者）後按「檢查連線」，再按「立即同步」就會恢復。</li>
+            <li>名字對不到：改成名冊上的名字或別名，下一輪就會帶倍率。</li>
+            <li>按了沒反應：機器人可能在背景處理，等幾秒按「重新整理」。</li>
+          </ul>
+        </div>
+      </details>
     </div>
       <div class="slot" data-slot="admin"></div>
     </section>
@@ -727,7 +864,7 @@ body.withbar .toast{bottom:132px;bottom:calc(132px + constant(safe-area-inset-bo
       b.onclick = function () {
         if (S.busy || +c.no === +S.car) return;
         if (selCount() && !window.confirm('換車會清掉目前選的時段，確定要換嗎？')) return;
-        S.car = +c.no; S.sel = {}; S.date = ''; S.st = null; S.stTxt = ''; S.stCar = 0;
+        S.car = +c.no; S.sel = {}; S.date = ''; S.st = null; S.stTxt = ''; S.stCar = 0; S.shCar = 0;
         renderAll();
         loadState(true);
       };
@@ -1009,6 +1146,8 @@ body.withbar .toast{bottom:132px;bottom:calc(132px + constant(safe-area-inset-bo
     if (changed) $('res').hidden = true;   // 上一頁的結果不帶過來，免得看錯
     renderBar();
     if (changed && t === 'query') drawSched();
+    shEnsure();
+    if (changed) { shRender(); shBgKick(); }
     if (user) {   // 已經捲到選單下面時，切頁後回到選單位置
       var top = $('menu').getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0) - 0;
       var cur = window.pageYOffset || document.documentElement.scrollTop || 0;
@@ -2152,6 +2291,512 @@ body.withbar .toast{bottom:132px;bottom:calc(132px + constant(safe-area-inset-bo
     } catch (e) { var u3 = cvURL(); if (u3) openZoom(u3); }
   };
 
+  /* ---------- Google 試算表同步 ----------
+     跟完整車隊頁（js/car.js carFSheet／carFSheetInfo）走同一條路：POST /car/api/sheet?gid=<gid>&car=<n>，
+     body = {action, …, gid, car}，標頭 X-Car-Link（Worker 的 car.js proxy 認 token，照原樣轉給機器人 /api/sheet）。
+     誰能看、誰能改全由機器人決定（成員打這條會被機器人回 403：查詢頁就什麼都不顯示）。
+     節流：狀態快取 60 秒；管理頁看得到時每 30 秒重讀一次；背景處理中（pending）最多再問 7 次（約 90 秒）。 */
+  var SH = {}, shBgT = null;
+  var SH_ID_RE = /^[A-Za-z0-9_-]{20,}$/, SH_URL_RE = /\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/;
+  var SH_TTL = 60000, SH_BG = 30000, SH_PEND = [4000, 8000, 15000, 15000, 15000, 15000, 15000];
+  S.shCar = 0; S.shBusy = false; S.shDraft = {}; S.shRes = null; S.shPend = null; S.shDate = ''; S.shStepsOpen = false; S.shLater = false;
+  function shCarNo() { return +S.shCar || +S.car || 1; }
+  function shK(car) { return S.gid + '|' + car; }
+  function shOf(car) { return SH[shK(car)] || null; }
+  function shInfo(car) { var s = shOf(car); return s && s.data ? s.data : null; }
+  function shTxt(v) { return String(v == null ? '' : v).replace(/<\/?[a-z][^<>]*>/gi, '').replace(/[\uD83C-\uD83E][\uDC00-\uDFFF]|[\u2600-\u27BF\uFE0F\u200D]/g, '').replace(/^\s+|\s+$/g, ''); }
+  function shMsg(d, dflt) { var m = shTxt(d && d.msg); return d && d.pending ? (m || '已送出，機器人在背景處理中') : (m || dflt); }
+  function shCarName(car) {
+    var cars = (S.st && S.st.cars && S.st.cars.length) ? S.st.cars : S.cars;
+    for (var i = 0; i < (cars || []).length; i++) if (+cars[i].no === +car) return String(cars[i].name || (car + ' 車'));
+    return car + ' 車';
+  }
+  function shUrlOk(u) { return /^https:\/\/docs\.google\.com\/[^\s"'<>]*$/.test(String(u || '')); }
+  /* 輸入框：去頭尾空白與看不見的字元；接受整個網址或只有 ID，取出 ID 再送（最多 300 字） */
+  function shCleanId(raw) {
+    var v = String(raw == null ? '' : raw).replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028-\u202E\u2060-\u2064\uFEFF]/g, '').replace(/^\s+|\s+$/g, '');
+    if (!v) return { id: '' };
+    if (v.length > 300) return { err: '太長了（最多 300 字），請只貼試算表網址或 ID' };
+    v = v.replace(/\s+/g, '');
+    var m = SH_URL_RE.exec(v);
+    if (m) return { id: m[1] };
+    if (/^https?:/i.test(v) || /docs\.google\.com/i.test(v)) return { err: '這個網址裡找不到試算表 ID，請從試算表的網址列整個複製（…/spreadsheets/d/一長串/edit）' };
+    if (SH_ID_RE.test(v)) return { id: v };
+    return { err: '看起來不是 Google 試算表的網址或 ID' };
+  }
+  function shCall(car, body) {
+    var b = {};
+    for (var k in body) if (Object.prototype.hasOwnProperty.call(body, k)) b[k] = body[k];
+    b.gid = S.gid; b.car = +car;
+    return api('/car/api/sheet?gid=' + encodeURIComponent(S.gid) + '&car=' + encodeURIComponent(String(car)), b);
+  }
+  /* force：true＝一定重讀（操作後、按重新整理）；'bg'＝背景重讀（不重試被機器人拒絕的）；false＝快取 60 秒內不讀 */
+  function shLoad(car, force) {
+    car = +car || shCarNo();
+    if (!S.gid || S.dead) return Promise.resolve(null);
+    var k = shK(car), cur = SH[k] || (SH[k] = { data: null, err: '', at: 0, busy: false, denied: false, again: false, p: null });
+    if (cur.busy) { if (force) cur.again = true; return cur.p; }
+    if (cur.denied && force !== true) return Promise.resolve(null);
+    if (!force && cur.at && Date.now() - cur.at < SH_TTL) return Promise.resolve(cur.data);
+    var g0 = S.gid;
+    cur.busy = true;
+    cur.p = shCall(car, { action: 'info' }).then(function (j) {
+      cur.busy = false;
+      if (S.gid !== g0) return null;
+      cur.data = j && typeof j === 'object' ? j : null; cur.err = ''; cur.denied = false; cur.at = Date.now();
+      return cur.data;
+    }, function (e) {
+      cur.busy = false;
+      if (S.gid !== g0) return null;
+      if (e && (LINK_DEAD[e.code] || e.status === 401)) { fail(e); return null; }
+      rateHit(e);
+      cur.at = Date.now();
+      cur.err = errText(e);
+      if (e && e.status === 403) { cur.denied = true; cur.data = null; }   // 機器人說你不能看（成員）：這次開頁不再問
+      return null;
+    }).then(function (d) {
+      shRender();
+      if (cur.again) { cur.again = false; return shLoad(car, true); }
+      return d;
+    });
+    return cur.p;
+  }
+  function shEnsure() {
+    var adm = isAdmin(), was = $('shBox').hidden;
+    $('shBox').hidden = !adm;
+    if (was && adm) shRender();
+    if (S.gid && !S.dead) {
+      if (S.tab === 'admin' && adm) { shLoad(shCarNo(), false); if (!shBgT) shBgKick(); }
+      if (S.tab === 'query') shLoad(S.car, false);
+    }
+    shRenderQ();
+  }
+  function shBgKick() {
+    clearTimeout(shBgT); shBgT = null;
+    if (S.tab !== 'admin' || !isAdmin() || S.dead || !S.gid) return;
+    shBgT = setTimeout(function () {
+      shBgT = null;
+      if (S.tab === 'admin' && visible() && !S.shBusy && !S.shPend && !S.dead && !$('shBox').hidden) shLoad(shCarNo(), 'bg').then(shBgKick, shBgKick);
+      else shBgKick();
+    }, SH_BG);
+  }
+  /* 背景處理中：隔幾秒再問狀態，直到變了（或 busy 結束），最多約 90 秒 */
+  function shSig(i) { return i ? [i.synced_at, i.last_err, i.need_choice ? 1 : 0, (i.check && i.check.at) || '', i.last_push || '', i.busy || ''].join('|') : ''; }
+  function shPoll(car, kind, before) {
+    var s0 = shSig(before), n = 0, g0 = S.gid;
+    if (S.shPend && S.shPend.t) clearTimeout(S.shPend.t);
+    S.shPend = { car: car, kind: kind, t: null };
+    function step() {
+      if (!S.shPend || S.gid !== g0 || S.dead) return;
+      if (!visible()) { S.shPend.t = setTimeout(step, 15000); return; }
+      shLoad(car, true).then(function (d) {
+        if (!S.shPend || S.gid !== g0) return;
+        n++;
+        var fin = !!d && (d.busy != null ? !d.busy : shSig(d) !== s0);
+        if (!fin && n < SH_PEND.length) { S.shPend.t = setTimeout(step, SH_PEND[n]); return; }
+        S.shPend = null;
+        var r;
+        if (kind === 'check') {
+          var ck = fin && d && d.check && typeof d.check === 'object' ? d.check : null;
+          r = ck ? { msg: ck.ok ? '連線正常' : '連線失敗：' + shTxt(ck.msg), bad: !ck.ok } : { msg: '檢查還在背景進行，稍後按「重新整理」看結果。', warn: true };
+        } else if (!fin) r = { msg: '還在背景處理（超過 90 秒）；稍後按「重新整理」看結果。', warn: true };
+        else if (d.need_choice) r = { msg: '表上和機器人都有班表而且不一樣，要先選以哪邊為準（這次什麼都沒改）。', warn: true };
+        else if (d.last_err) r = { msg: '同步失敗：' + shTxt(d.last_err), bad: true };
+        else r = { msg: '完成了' + (d.synced_at ? '（上次同步 ' + String(d.synced_at) + '）' : '') + '。' };
+        r.car = car;
+        S.shRes = r;
+        if (fin && kind !== 'check') loadState(false);
+        shRender();
+      });
+    }
+    S.shPend.t = setTimeout(step, SH_PEND[0]);
+    shRender();
+  }
+  /* 一個寫入動作：送出 → 結果寫在卡片裡 → 重讀狀態（pending 就改成隔幾秒再問） */
+  function shSend(car, body, okMsg, kind) {
+    if (S.shBusy) { notice('上一個試算表操作還在處理中'); return Promise.resolve(null); }
+    if (S.shPend) { notice('機器人還在背景處理上一個動作，等一下再按'); return Promise.resolve(null); }
+    var before = shInfo(car), g0 = S.gid;
+    S.shBusy = true; S.shRes = null; shRender();
+    return shCall(car, body).then(function (d) {
+      S.shBusy = false;
+      if (S.gid !== g0) return null;
+      d = d && typeof d === 'object' ? d : {};
+      var r = { car: car, msg: typeof okMsg === 'function' ? okMsg(d) : shMsg(d, okMsg), miss: [], items: [] };
+      if (d.check && typeof d.check === 'object') {
+        r.msg = d.check.ok ? '連線正常' : '連線失敗：' + shTxt(d.check.msg);
+        r.bad = !d.check.ok;
+        if (!d.check.ok && d.check.hint) r.hint = shTxt(d.check.hint);
+      }
+      if (d.need_choice) r.warn = true;
+      var ms = Array.isArray(d.miss) ? d.miss : [];
+      for (var i = 0; i < ms.length && i < 8; i++) r.miss.push(shTxt(ms[i]));
+      S.shRes = r;
+      if (d.pending) shPoll(car, kind || 'act', before);
+      else { shRender(); shLoad(car, true); }
+      return d;
+    }, function (e) {
+      S.shBusy = false;
+      if (S.gid !== g0) return null;
+      if (e && (LINK_DEAD[e.code] || e.status === 401)) { fail(e); return null; }
+      rateHit(e);
+      var hint = e && e.body && e.body.hint ? shTxt(e.body.hint) : '';
+      S.shRes = { car: car, bad: true, msg: errText(e), hint: hint };
+      shRender();
+      if (!(e && e.status === 429)) shLoad(car, true);      // 機器人會把失敗原因記在 last_err
+      return null;
+    });
+  }
+  function shCopy(txt) {
+    function done(ok) { notice(ok ? '已複製服務帳號信箱' : '複製不了，請長按信箱自己複製'); }
+    function legacy() {
+      var ok = false, ta = document.createElement('textarea');
+      ta.value = txt; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.left = '-9999px'; ta.style.fontSize = '16px';
+      document.body.appendChild(ta);
+      try { ta.select(); ta.setSelectionRange(0, txt.length); ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      done(ok);
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) { navigator.clipboard.writeText(txt).then(function () { done(true); }, legacy); return; }
+    } catch (e) {}
+    legacy();
+  }
+  function shDays() {
+    var st = S.st || {}, t = parseDate(st.today) || new Date(), out = [];
+    for (var i = 0; i < 7; i++) { var d = ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + i)); out.push({ v: d, n: dayLabel(d, ymd(t), false) }); }
+    return out;
+  }
+  function shDateNow() {
+    var ds = shDays(), want = S.shDate || curDate();
+    for (var i = 0; i < ds.length; i++) if (ds[i].v === want) return want;
+    return ds[0].v;
+  }
+
+  /* 卡片上的按鈕 */
+  function shDo(act, arg) {
+    var car = shCarNo(), info = shInfo(car), nm = shCarName(car);
+    if (act === 'reload') { shLoad(car, true); return; }
+    if (act === 'config') {
+      var inp = $('shId'), c = shCleanId(inp ? inp.value : (S.shDraft[car] || ''));
+      if (c.err) { S.shRes = { car: car, bad: true, msg: c.err }; shRender(); return; }
+      var saved = info ? String(info.sheet_id || '') : '';
+      if (!c.id && !saved) { S.shRes = { car: car, bad: true, msg: '先貼上試算表網址或 ID' }; shRender(); return; }
+      if (c.id && c.id === saved) { delete S.shDraft[car]; S.shRes = { car: car, msg: '這張試算表已經存好了' }; shRender(); return; }
+      if (!c.id && !window.confirm('清除「' + nm + '」的試算表連結？之後就不會再同步（試算表本身不會被刪）。')) return;
+      shSend(car, { action: 'config', sheet_id: c.id }, c.id ? '已儲存試算表' : '已清除試算表連結').then(function (d) { if (d) delete S.shDraft[car]; shRender(); });
+      return;
+    }
+    if (!info) { notice('試算表狀態還沒讀到，請稍候再試'); return; }
+    if (!info.sheet_id) { notice('先在第 3 步貼上試算表網址並儲存'); return; }
+    if (act === 'check') { shSend(car, { action: 'check' }, '已送出檢查', 'check'); return; }
+    if (act === 'bot' || act === 'sheet') {
+      var tab = shTxt(info.tab) || '班表';
+      var q = act === 'bot'
+        ? '以機器人為準：試算表的「' + tab + '」分頁會改成「' + nm + '」現在的班表；表上原本的內容會先備份到另一個分頁。確定？'
+        : '以試算表為準：「' + tab + '」分頁上跟機器人不一樣的格子，都會照表改進機器人（那些時段會標成手動）；機器人有、表上沒有的班不會被砍。確定？';
+      if (!window.confirm(q)) return;
+      shSend(car, { action: 'sync', mode: act }, '已同步', 'sync').then(function (d) { if (d && !d.pending) loadState(false); });
+      return;
+    }
+    if (act === 'sync') { shSend(car, { action: 'sync' }, '已同步', 'sync').then(function (d) { if (d && !d.pending && +d.pulled > 0) loadState(false); }); return; }
+    if (act === 'auto') {   // 機器人的 config 一定會改寫 sheet_id：要把已儲存的那個 ID 一起送回去
+      var nv = !info.auto;
+      shSend(car, { action: 'config', sheet_id: String(info.sheet_id), auto: nv }, nv ? '已開啟自動同步' : '已關閉自動同步');
+      return;
+    }
+    if (act === 'format') { shSend(car, { action: 'format' }, '已重新套用表格格式'); return; }
+    var date = shDateNow();
+    if (act === 'push') { shSend(car, { action: 'push', date: date }, '已推送 ' + date); return; }
+    if (act === 'pull') {
+      if (!window.confirm('從試算表套用「' + nm + '」' + date + '：分頁上 P2～P5 的名字會覆蓋這一天的班表（查無成員的名字不會套用，會列出來）。確定？')) return;
+      shSend(car, { action: 'pull', date: date }, '已套用 ' + date).then(function (d) { if (d) loadState(false); });
+      return;
+    }
+    if (act === 'undo') {
+      if (!/^[0-9a-f]{4,16}$/.test(String(arg && arg.id))) return;
+      if (!window.confirm('還原這次從試算表套用的變更？（' + arg.head + '）\n之後又被改過的時段不會動；還原後的內容下一輪會寫回試算表。')) return;
+      shSend(car, { action: 'undo', id: String(arg.id) }, '已還原').then(function (d) { if (d) loadState(false); });
+    }
+  }
+
+  /* 卡片畫面（照完整車隊頁的步驟卡片與狀態列） */
+  function shBtn(txt, cls, act, arg, off) {
+    var b = el('button', 'btn big ' + (cls || 'soft'), txt);
+    b.type = 'button';
+    b.disabled = !!off || S.shBusy;
+    b.setAttribute('data-sh', act);
+    b.onclick = function () { shDo(act, arg); };
+    return b;
+  }
+  function shP(cls, t) { return el('p', cls, t); }
+  function shList(arr, max) {
+    var ul = el('ul'), n = Math.min(arr.length, max || 8);
+    for (var i = 0; i < n; i++) ul.appendChild(el('li', '', shTxt(arr[i])));
+    if (arr.length > n) ul.appendChild(el('li', 'dim', '還有 ' + (arr.length - n) + ' 筆'));
+    return ul;
+  }
+  function shView(info) {
+    var two = !!info.two_way, v2 = two && +info.v >= 2;
+    var saved = String(info.sheet_id || ''), sec = two && +info.interval > 0 ? Math.round(+info.interval) : 60;
+    var chk0 = v2 && info.check && typeof info.check === 'object' && String(info.check.sid || '') === saved ? info.check : null;
+    var chkAt = chk0 ? String(chk0.at || '').slice(0, 11) : '', synAt = two && info.synced_at ? String(info.synced_at).slice(0, 11) : '';
+    var errAt = two && info.last_err ? String(info.last_err).slice(0, 11) : '';
+    var chk = chk0 && !chk0.ok && synAt && synAt > chkAt && !errAt ? null : chk0;     // 檢查失敗之後又同步成功：那次檢查過時了
+    var permErr = /^(forbidden|read_only|not_found|no_creds|bad_creds|no_lib)$/;
+    var errFixed = !!(chk && chk.ok && errAt && chkAt > errAt && permErr.test(String(info.err_code || '')));
+    var errCode = v2 && !errFixed ? String(info.err_code || '') : '';
+    var credOk = !!(info.creds_ok != null ? info.creds_ok : info.has_creds);
+    var hasId = !!saved, synced = !!(two && info.synced_at), chkOk = !!(chk && chk.ok), chkBad = !!chk && !chk.ok;
+    var needI = v2 && info.need_choice && info.need && typeof info.need === 'object' ? info.need : null;
+    var need = !!(v2 && info.need_choice) || (!!(chk && chk.need_choice) && !synced);
+    var autoOn = !!info.auto, paused = v2 ? shTxt(info.paused) : '';
+    var lastErr = two && info.last_err && !errFixed ? shTxt(info.last_err) : '';
+    var retry = v2 && info.next_retry && autoOn && !paused ? '下次自動重試 ' + String(info.next_retry) : '';
+    var errHint = v2 ? (!autoOn && /^(network|quota)$/.test(errCode) && /自動/.test(String(info.err_hint || ''))
+      ? '自動同步沒開，機器人不會自己重試；過一下再按「立即同步」就好。' : shTxt(info.err_hint)) : '';
+    var chkCode = chk ? String(chk.code || '') : '';
+    var bad = { 1: !credOk, 2: /^(forbidden|read_only)$/.test(errCode) || /^(forbidden|read_only)$/.test(chkCode),
+      3: errCode === 'not_found' || chkCode === 'not_found', 4: chkBad && !permErr.test(chkCode), 5: need || errCode === 'header', 6: !!paused };
+    var done = { 1: credOk, 2: !chkBad && (chkOk || (synced && !lastErr)), 3: hasId, 4: !chkBad && (chkOk || (synced && !lastErr)), 5: synced && !need, 6: autoOn && !paused };
+    var order = v2 ? [1, 2, 3, 4, 5, 6] : two ? [1, 2, 3, 5, 6] : [1, 2, 3];
+    var cur = 0;
+    for (var i = 0; i < order.length; i++) if (bad[order[i]] || !done[order[i]]) { cur = order[i]; break; }
+    var needTxt = needI ? (needI.why ? shTxt(needI.why) + '。' : '') + '表上有 ' + (+needI.sheet_rows || 0) + ' 列、機器人有 ' + (+needI.bot_rows || 0) + ' 個時段，而且內容不一樣。'
+      : (chk && chk.need_choice ? '表上已經有 ' + (+chk.sched_rows || 0) + ' 列、機器人有 ' + (+chk.bot_rows || 0) + ' 個時段。' : '');
+    var ban;
+    if (!hasId) ban = { k: 'idle', t: '還沒連接試算表', sub: '照下面的步驟做，大約三分鐘。' };
+    else if (paused) ban = { k: 'bad', t: '自動同步已暫停', sub: lastErr ? '原因：' + lastErr : '原因：' + paused, hint: (errHint ? errHint + ' ' : '') + '修好之後按「檢查連線」或「立即同步」就會恢復。' };
+    else if (need) ban = { k: 'warn', t: '第一次同步：要先選以哪邊為準', sub: needTxt + '選好之前機器人不會動試算表（第 ' + (order.indexOf(5) + 1) + ' 步）。' };
+    else if (lastErr) ban = { k: 'bad', t: '上次同步失敗', sub: lastErr + (retry ? '（' + retry + '）' : ''), hint: errHint };
+    else if (synced) ban = { k: 'ok', t: '同步正常', sub: '上次同步 ' + String(info.synced_at) + (autoOn ? '・每 ' + sec + ' 秒自動同步' : '・自動同步還沒開') };
+    else if (!two) ban = { k: 'idle', t: '已連接試算表', sub: info.last_push ? '上次推送 ' + String(info.last_push) : '還沒推送過（這台機器人只支援手動推送／套用）' };
+    else ban = { k: 'idle', t: '還沒同步過', sub: autoOn ? '自動同步已開，第一輪會在 ' + sec + ' 秒內跑。' : '完成下面的步驟後按「立即同步」。' };
+    return { two: two, v2: v2, saved: saved, sec: sec, chk: chk, credOk: credOk, hasId: hasId, synced: synced, need: need, needTxt: needTxt,
+      autoOn: autoOn, paused: paused, bad: bad, done: done, order: order, cur: cur, ban: ban };
+  }
+  function shStep(V, n, title) {
+    var b = !!V.bad[n], d = !!V.done[n] && !b, cu = n === V.cur;
+    var box = el('div', 'sh-st' + (b ? ' bad' : d ? ' done' : cu ? ' cur' : ''));
+    box.setAttribute('data-step', String(n));
+    var h = el('div', 'sh-sh');
+    h.appendChild(el('span', 'sh-no', String(V.order.indexOf(n) + 1)));
+    h.appendChild(el('span', 'sh-t', title));
+    var tg = b ? ['bad', '要處理'] : d ? ['done', '完成'] : cu ? ['cur', '下一步'] : null;
+    if (tg) h.appendChild(el('span', 'sh-tag ' + tg[0], tg[1]));
+    box.appendChild(h);
+    return box;
+  }
+  function shRender() {
+    var box = $('shBody');
+    if (!box) return;
+    shRenderQ();
+    if ($('shBox').hidden) return;
+    var ae = document.activeElement;
+    if (ae && ae.id === 'shId') { S.shLater = true; return; }   // 正在輸入網址：不重畫（不然游標會跑掉），下次再畫
+    S.shLater = false;
+    var car = shCarNo(), s = shOf(car), info = s && s.data, nm = shCarName(car);
+    /* 選車（多車時）：試算表每台車分開設定 */
+    var cb = $('shCars'); clear(cb);
+    var cars = (S.st && S.st.cars && S.st.cars.length) ? S.st.cars : S.cars;
+    cb.hidden = !cars || cars.length < 2;
+    if (!cb.hidden) for (var ci = 0; ci < cars.length; ci++) (function (c) {
+      var b = el('button', '', String(c.name || (c.no + ' 車')));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', +c.no === car ? 'true' : 'false');
+      b.onclick = function () { if (+c.no === shCarNo()) return; S.shCar = +c.no; S.shRes = null; shRender(); shLoad(+c.no, false); };
+      cb.appendChild(b);
+    })(cars[ci]);
+    clear(box);
+    if (!info) {
+      if (s && s.err) {
+        box.appendChild(el('p', 'ferr', '試算表狀態讀不到：' + s.err));
+        var g0 = el('div', 'grid2'); g0.appendChild(shBtn('重新整理', 'soft', 'reload', null, s.busy)); box.appendChild(g0);
+      } else box.appendChild(el('p', 'note', '讀取「' + nm + '」的試算表狀態…'));
+      return;
+    }
+    var V = shView(info), demo = S.demo;
+    var bn = el('div', 'sh-ban ' + V.ban.k);
+    bn.setAttribute('role', V.ban.k === 'bad' ? 'alert' : 'status');
+    bn.appendChild(el('b', '', V.ban.t + (cars && cars.length > 1 ? '（' + nm + '）' : '')));
+    if (V.ban.sub) bn.appendChild(el('p', '', V.ban.sub));
+    if (V.ban.hint) bn.appendChild(el('p', '', V.ban.hint));
+    box.appendChild(bn);
+    if (s.err) box.appendChild(el('p', 'note small', '剛才重新讀取失敗（' + s.err + '），下面是上一次讀到的狀態。'));
+
+    /* 設定步驟：全部完成就收成一行，可以再展開 */
+    var all = V.cur === 0, open = !all || S.shStepsOpen;
+    if (all) {
+      var tg = el('button', 'btn big soft', '設定步驟：全部完成（' + (open ? '收起' : '展開') + '）');
+      tg.type = 'button'; tg.id = 'shStepsTgl'; tg.setAttribute('aria-expanded', open ? 'true' : 'false');
+      tg.onclick = function () { S.shStepsOpen = !S.shStepsOpen; shRender(); };
+      box.appendChild(tg);
+    }
+    if (open) {
+      var st1 = shStep(V, 1, 'Google 服務帳號');
+      var mail = String(info.service_email || '');
+      if (V.credOk && mail) {
+        st1.appendChild(el('p', 'note', '機器人用這個帳號讀寫試算表，第 2 步要共用給它：'));
+        var mw = el('div', 'sh-mail'); mw.appendChild(el('code', '', mail));
+        var cp = el('button', 'btn', '複製'); cp.type = 'button'; cp.id = 'shCopy'; cp.onclick = function () { shCopy(mail); };
+        mw.appendChild(cp); st1.appendChild(mw);
+      } else {
+        st1.appendChild(el('p', 'r sh-bad', (info.creds_msg ? shTxt(info.creds_msg) : '主機沒有設定 Google 服務帳號') + '，暫時無法同步'));
+        st1.appendChild(el('p', 'note', info.creds_hint ? shTxt(info.creds_hint) : '這一步要請機器人主機的管理者處理，車隊管理員沒辦法在網頁上設定。'));
+      }
+      box.appendChild(st1);
+
+      var st2 = shStep(V, 2, '把試算表共用給機器人');
+      st2.appendChild(el('p', 'note', '打開試算表 → 右上角「共用」→ 貼上第 1 步的信箱 → 權限選「編輯者」→ 傳送。只給檢視權限的話，機器人沒辦法寫入。'));
+      box.appendChild(st2);
+
+      var st3 = shStep(V, 3, '貼上試算表網址');
+      var lb = el('label', 'fld'); lb.appendChild(el('span', '', '試算表網址或 ID（整個網址貼上來就好）'));
+      var inp = el('input'); inp.id = 'shId'; inp.type = 'text'; inp.maxLength = 300; inp.autocomplete = 'off';
+      inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocorrect', 'off'); inp.setAttribute('spellcheck', 'false'); inp.setAttribute('inputmode', 'url');
+      inp.placeholder = 'https://docs.google.com/spreadsheets/d/…';
+      inp.value = S.shDraft[car] != null ? S.shDraft[car] : V.saved;
+      lb.appendChild(inp); st3.appendChild(lb);
+      var pv = el('p', 'prev'); pv.id = 'shIdPrev'; pv.hidden = true; st3.appendChild(pv);
+      var upd = function () {
+        S.shDraft[car] = inp.value;
+        var c = shCleanId(inp.value);
+        if (!String(inp.value).replace(/\s+/g, '')) { pv.hidden = !V.saved; pv.className = 'prev'; pv.textContent = '按「儲存」會清除這台車的試算表連結'; return; }
+        pv.hidden = false;
+        pv.className = 'prev' + (c.err ? ' bad' : '');
+        pv.textContent = c.err ? c.err : (c.id === V.saved ? '這就是目前儲存的試算表' : '會儲存成 ID：' + c.id);
+      };
+      inp.oninput = upd;
+      inp.onblur = function () { if (S.shLater) setTimeout(function () { if (S.shLater && document.activeElement !== $('shId')) shRender(); }, 700); };
+      inp.onkeydown = function (ev) { if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229) { ev.preventDefault(); shDo('config'); } };
+      if (S.shDraft[car] != null) upd();
+      var g3 = el('div', 'grid2');
+      g3.appendChild(shBtn('儲存', 'pri', 'config'));
+      var url = shUrlOk(info.url) ? String(info.url) : '';
+      if (url && !demo) { var a = el('a', 'btn big soft', '打開試算表'); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.id = 'shOpen'; g3.appendChild(a); }
+      else if (url && demo) { var ad = el('button', 'btn big soft', '打開試算表'); ad.type = 'button'; ad.disabled = true; ad.id = 'shOpen'; g3.appendChild(ad); }
+      st3.appendChild(g3);
+      if (url && demo) st3.appendChild(el('p', 'note small', '示範模式的試算表是假的，打不開。'));
+      box.appendChild(st3);
+
+      if (V.v2) {
+        var st4 = shStep(V, 4, '檢查連線');
+        st4.appendChild(el('p', 'note', '確認機器人讀得到、寫得進去，順便看分頁的狀況；不會改動班表。'));
+        var g4 = el('div', 'grid2'); g4.appendChild(shBtn(S.shPend && S.shPend.kind === 'check' ? '檢查中…' : '檢查連線', 'soft', 'check', null, !V.hasId || !!S.shPend)); st4.appendChild(g4);
+        if (V.chk) {
+          st4.appendChild(el('p', 'r ' + (V.chk.ok ? 'sh-ok' : 'sh-bad'), (V.chk.ok ? '正常：' : '有問題：') + shTxt(V.chk.msg || (V.chk.ok ? '連線正常' : '連線失敗'))));
+          if (V.chk.hint) st4.appendChild(el('p', 'note', '怎麼修：' + shTxt(V.chk.hint)));
+          var tabs = Array.isArray(V.chk.tabs) ? V.chk.tabs : [];
+          if (tabs.length) st4.appendChild(el('p', 'dim small', '試算表現有分頁：' + tabs.slice(0, 8).map(shTxt).join('、')));
+          if (V.chk.at) st4.appendChild(el('p', 'dim small', '檢查時間 ' + String(V.chk.at)));
+        }
+        box.appendChild(st4);
+      }
+      if (V.two) {
+        var st5 = shStep(V, 5, '第一次同步：選以哪邊為準');
+        if (V.need) {
+          if (V.needTxt) st5.appendChild(el('p', 'r sh-warn', V.needTxt));
+          st5.appendChild(el('p', 'note', '以機器人為準：表上的分頁改成機器人現在的班表，表上原本的內容會先備份到另一個分頁。'));
+          st5.appendChild(el('p', 'note', '以試算表為準：表上跟機器人不一樣的格子照表改進機器人（那些時段標成手動）；機器人有、表上沒有的班不會被砍。'));
+          var g5 = el('div', 'grid2');
+          g5.appendChild(shBtn('以機器人為準（先備份）', 'pri', 'bot', null, !!S.shPend));
+          g5.appendChild(shBtn('以試算表為準', 'soft', 'sheet', null, !!S.shPend));
+          st5.appendChild(g5);
+        } else st5.appendChild(el('p', 'note', V.synced ? '已經同步過了；之後有變動按「立即同步」或等自動同步。'
+          : '表上的「' + (shTxt(info.tab) || '班表') + '」分頁還沒有資料時，第一次同步會把機器人的班表推上去；兩邊都有資料時會先問你以哪邊為準。'));
+        box.appendChild(st5);
+
+        var st6 = shStep(V, 6, '自動同步');
+        st6.appendChild(el('p', 'note', '開著的話，機器人每 ' + V.sec + ' 秒跟試算表對一次（表上改過的格子為準）。' + (V.paused ? '目前因為錯誤暫停中。' : '')));
+        var g6 = el('div', 'grid2');
+        var ab = shBtn(V.autoOn ? '自動同步：開（按一下關閉）' : '開啟自動同步', V.autoOn ? 'on' : 'pri', 'auto', null, !V.hasId);
+        ab.setAttribute('aria-pressed', V.autoOn ? 'true' : 'false'); ab.style.gridColumn = '1 / -1';
+        g6.appendChild(ab); st6.appendChild(g6);
+        box.appendChild(st6);
+      }
+    }
+
+    /* 動作 */
+    var sa = el('div', 'sec sh-acts');
+    sa.appendChild(el('h3', '', '手動操作'));
+    var ds = shDays(), dv = shDateNow();
+    var fl = el('label', 'fld'); fl.appendChild(el('span', '', '「推送」「套用」的日期'));
+    var sel = el('select'); sel.id = 'shDate';
+    for (var di = 0; di < ds.length; di++) { var op = el('option', '', ds[di].n); op.value = ds[di].v; if (ds[di].v === dv) op.selected = true; sel.appendChild(op); }
+    sel.onchange = function () { S.shDate = sel.value; };
+    fl.appendChild(sel); sa.appendChild(fl);
+    var ga = el('div', 'grid2'), off = !V.hasId || !!S.shPend;
+    if (V.two) ga.appendChild(shBtn(S.shBusy ? '處理中…' : '立即同步', 'pri', 'sync', null, off));
+    ga.appendChild(shBtn('推送到試算表', 'soft', 'push', null, off));
+    ga.appendChild(shBtn('從試算表套用', 'warnb', 'pull', null, off));
+    if (V.v2) ga.appendChild(shBtn('重新套用表格格式', 'soft', 'format', null, off));
+    ga.appendChild(shBtn(s.busy ? '讀取中…' : '重新整理', 'soft', 'reload', null, s.busy));
+    sa.appendChild(ga);
+    if (S.shPend) sa.appendChild(el('p', 'note', '機器人在背景處理中，幾秒後會自動更新結果…'));
+    var R = S.shRes && S.shRes.car === car ? S.shRes : null;
+    if (R) {
+      var rb = el('div', 'sh-res' + (R.bad ? ' bad' : R.warn ? ' warn' : ''));
+      rb.id = 'shRes'; rb.setAttribute('role', R.bad ? 'alert' : 'status');
+      rb.appendChild(el('div', '', R.msg));
+      if (R.hint) rb.appendChild(el('div', 'small', '怎麼修：' + R.hint));
+      if (R.miss && R.miss.length) { rb.appendChild(el('div', 'small', '對不到成員的名字：')); rb.appendChild(shList(R.miss, 8)); }
+      sa.appendChild(rb);
+    }
+    if (V.v2 && info.last && typeof info.last === 'object') {
+      var L = info.last, parts = [];
+      if (+L.pulled) parts.push('從表上套用 ' + (+L.pulled) + ' 個時段');
+      if (Array.isArray(L.pushed) && L.pushed.length) parts.push('更新分頁 ' + L.pushed.map(shTxt).join('、'));
+      if (L.deferred) parts.push('有人正在改表，這次先不寫回');
+      if (L.backup) parts.push('已備份到「' + shTxt(L.backup) + '」');
+      sa.appendChild(el('p', 'note small', '上次同步（' + String(L.at || '') + '）：' + (parts.length ? parts.join('；') : '沒有變更（表跟機器人一致）')));
+    }
+    if (V.v2) {
+      var IS = [['skip', '沒有套用的列'], ['miss', '對不到成員的名字（照樣排上去，但沒有倍率）'], ['warn', '注意']];
+      for (var ii = 0; ii < IS.length; ii++) {
+        var arr = Array.isArray(info[IS[ii][0]]) ? info[IS[ii][0]] : [];
+        if (!arr.length) continue;
+        var iw = el('div', 'sh-iss'); iw.appendChild(el('div', 'sh-warn', IS[ii][1] + '（' + arr.length + '）')); iw.appendChild(shList(arr, 6));
+        sa.appendChild(iw);
+      }
+    }
+    box.appendChild(sa);
+
+    /* 最近從試算表套用的變更（可以復原） */
+    if (V.v2) {
+      var lg = el('div', 'sec');
+      lg.appendChild(el('h3', '', '最近從試算表套用的變更'));
+      var logs = Array.isArray(info.log) ? info.log : [], ul = el('ul', 'sh-log'), shown = 0;
+      for (var li = 0; li < logs.length && shown < 8; li++) {
+        var x = logs[li];
+        if (!x || !x.id) continue;
+        shown++;
+        var isU = x.kind === 'undo', head = (isU ? '還原 ' : '從表上套用 ') + (+x.n || 0) + ' 個時段';
+        var it = el('li'); it.setAttribute('data-id', String(x.id));
+        var hh = el('div', 'sh-lh');
+        var ht = el('span', 'h', head); hh.appendChild(ht);
+        if (x.undone) hh.appendChild(el('span', 'tag', '已復原'));
+        if (x.undo && !x.undone && !isU) hh.appendChild(shBtn('復原', 'can', 'undo', { id: String(x.id), head: head }, !!S.shPend));
+        it.appendChild(hh);
+        it.appendChild(el('div', 'dim small', String(x.at || '') + (x.who ? '・' + shTxt(x.who) : '')));
+        var items = Array.isArray(x.items) ? x.items : [];
+        if (items.length) it.appendChild(shList(items, 5));
+        if (+x.more > 0) it.appendChild(el('div', 'dim small', '還有 ' + (+x.more) + ' 筆'));
+        ul.appendChild(it);
+      }
+      if (shown) lg.appendChild(ul);
+      else lg.appendChild(el('p', 'note', V.synced ? '最近沒有從表上套用的變更。' : '同步之後，表上被改過的格子會列在這裡，可以一筆一筆復原。'));
+      box.appendChild(lg);
+    }
+  }
+  /* 查詢頁：有設定試算表、而且機器人讓你看得到狀態，才顯示「打開班表試算表」；其他情況什麼都不顯示 */
+  function shRenderQ() {
+    var w = $('shQ'), a = $('shQOpen');
+    if (!w) return;
+    var info = shInfo(S.car), url = info && info.sheet_id && shUrlOk(info.url) ? String(info.url) : '';
+    w.hidden = !url;
+    if (url) { a.href = S.demo ? '#' : url; a.onclick = S.demo ? function (ev) { ev.preventDefault(); notice('示範模式的試算表是假的，打不開'); } : null; }
+  }
+
   /* ---------- 示範模式：本機假資料，完全不連網 ---------- */
   var D = null;
   function ymd(dt) { return dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate()); }
@@ -2335,6 +2980,63 @@ body.withbar .toast{bottom:132px;bottom:calc(132px + constant(safe-area-inset-bo
     if (head === '外援') return txt(md + '\n已報外援：' + rs.join('、'));
     return txt('收到：' + raw);
   }
+  /* 示範：Google 試算表（一車已連好、有一筆可以復原的變更；二車還沒連，連上之後第一次同步要選方向） */
+  function demoTs() { var d = new Date(); return pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
+  function demoSheetOf(car) {
+    if (!D.sheets) {
+      var t = demoTs(), md = D.today.slice(5).replace('-', '/');
+      D.sheets = {
+        1: { id: '1DemoSheetAbCdEfGhIjKlMnOpQrStUvWxYz012345', auto: true, synced_at: t, last_err: '', check: null, need: null, paused: '', base: true,
+          log: [{ id: 'a1b2c3d4', at: t.slice(0, 11), who: '自動同步', n: 2, kind: 'sheet', items: [md + ' 20:00 P4：（空）→ 糖糖', md + ' 22:00 P5：米粒 → 小魚'], more: 0, undo: true, undone: false }],
+          miss: [md + ' 22:00 P3：路人甲（是不是「阿哲」？）'], skip: [], warn: [], last: { at: t, pulled: 2, pushed: ['班表', '時數'], deferred: false, backup: '' } },
+        2: { id: '', auto: false, synced_at: '', last_err: '', check: null, need: null, paused: '', base: false, log: [], miss: [], skip: [], warn: [], last: null }
+      };
+    }
+    return D.sheets[car] || (D.sheets[car] = { id: '', auto: false, synced_at: '', last_err: '', check: null, need: null, paused: '', base: false, log: [], miss: [], skip: [], warn: [], last: null });
+  }
+  function demoSheet(b) {
+    var car = +b.car || 1, G = demoSheetOf(car), act = String(b.action || 'info'), tab = car === 1 ? '班表' : '班表-' + (car === 2 ? '二車' : car + '車');
+    function ok(o) { return { o: o }; }
+    function no(st, msg) { return { st: st, o: { error: msg } }; }
+    if (act === 'info') {
+      return ok({ v: 2, two_way: true, sheet_id: G.id, url: G.id ? 'https://docs.google.com/spreadsheets/d/' + G.id + '/edit' : '', service_email: 'demo-sheet@demo-bot.iam.gserviceaccount.com',
+        has_creds: true, creds_ok: true, auto: G.auto, synced_at: G.synced_at, last_err: G.last_err, interval: 60, tab: tab, tabs: [tab, '時數', '成員'], multi: true,
+        err_code: '', err_hint: '', need_choice: !!G.need, need: G.need, paused: G.paused, check: G.check, log: G.log.slice(0, 10), miss: G.miss, skip: G.skip, warn: G.warn, last: G.last, busy: '', last_push: G.synced_at.slice(0, 11) });
+    }
+    if (act === 'config') {
+      var raw = String(b.sheet_id == null ? G.id : b.sheet_id), mm = /\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/.exec(raw), nid = mm ? mm[1] : raw;
+      if (nid !== G.id) { G.id = nid; G.synced_at = ''; G.check = null; G.base = false; G.log = []; G.miss = []; G.last = null; G.need = null; }
+      if (b.auto != null) { G.auto = !!b.auto; if (G.auto) G.paused = ''; }
+      return ok({ ok: true, sheet_id: G.id });
+    }
+    if (!G.id) return no(400, '尚未設定試算表 ID');
+    if (act === 'check') {
+      var t1 = demoTs();
+      G.check = { at: t1.slice(0, 11), sid: G.id, ok: true, code: '', msg: '連線正常：可以讀寫「示範車隊排班表」', hint: '', tabs: G.base ? [tab, '時數', '成員'] : ['工作表1', tab], need_choice: !G.base, sched_rows: G.base ? 0 : 3, bot_rows: 5 };
+      if (!G.base) G.check.hint = '表上已經有資料：第一次同步要選以哪邊為準。';
+      return ok({ ok: true, check: G.check, msg: G.check.msg });
+    }
+    if (act === 'sync') {
+      var mode = String(b.mode || '');
+      if (!G.base && !mode) { G.need = { sheet_rows: 3, bot_rows: 5, at: demoTs().slice(0, 11) }; return ok({ ok: true, need_choice: true, need: G.need, pulled: 0, msg: '表上有 3 列、機器人有 5 個時段，而且內容不一樣：請選以哪邊為準（這次什麼都沒改）' }); }
+      G.base = true; G.need = null; G.synced_at = demoTs(); G.last_err = ''; G.paused = '';
+      G.last = { at: G.synced_at, pulled: 0, pushed: [tab, '時數'], deferred: false, backup: mode === 'bot' ? tab + '-備份' : '' };
+      return ok({ ok: true, pulled: 0, pushed: [tab, '時數'], miss: [], msg: mode === 'bot' ? '表上原本的內容已備份到分頁「' + tab + '-備份」；已更新分頁：' + tab + '、時數' : '已更新分頁：' + tab + '、時數' });
+    }
+    if (act === 'push') return ok({ ok: true, msg: '已推送 ' + String(b.date || D.today) + '（示範）' });
+    if (act === 'pull') return ok({ ok: true, msg: '已套用 ' + String(b.date || D.today) + ' 的 0 個時段（示範：表上跟機器人一樣）', changed: [], miss: [] });
+    if (act === 'format') return ok({ ok: true, msg: '已重新套用表格格式：標題列、車種與成員下拉選單、缺人提示色' });
+    if (act === 'undo') {
+      var e = null;
+      for (var i = 0; i < G.log.length; i++) if (G.log[i].id === String(b.id || '')) e = G.log[i];
+      if (!e) return no(400, '找不到這筆紀錄（可能已經太舊）');
+      if (e.undone || !e.undo) return no(400, '這筆已經復原過了');
+      e.undo = false; e.undone = true;
+      G.log.unshift({ id: 'f' + String(Date.now() % 1000000), at: demoTs().slice(0, 11), who: '我自己', n: e.n, kind: 'undo', items: e.items.slice(0), more: 0, undo: false, undone: false });
+      return ok({ ok: true, msg: '已還原 ' + e.n + ' 個時段' });
+    }
+    return no(400, 'unknown action');
+  }
   function demoApi(path, body) {
     return new Promise(function (resolve, reject) {
       setTimeout(function () {
@@ -2347,6 +3049,7 @@ body.withbar .toast{bottom:132px;bottom:calc(132px + constant(safe-area-inset-bo
           else if (p === '/car/link/members') out = { members: D.members, total: D.members.length };
           else if (p === '/car/link/signup') out = demoSignup(body || {});
           else if (p === '/car/link/cmd') out = demoCmd(body || {});
+          else if (p === '/car/api/sheet') { var dr = demoSheet(body || {}); if (dr.st) return reject({ code: dr.o.error, msg: '', status: dr.st, body: dr.o }); out = dr.o; }
           else return reject({ code: 'not_found', status: 404 });
           resolve(JSON.parse(JSON.stringify(out)));
         } catch (e) { reject({ code: 'bad_json', status: 0 }); }
@@ -2405,6 +3108,9 @@ body.withbar .toast{bottom:132px;bottom:calc(132px + constant(safe-area-inset-bo
 
   function boot() {
     S.dead = false; failN = 0;
+    SH = {}; S.shRes = null; S.shDraft = {}; S.shCar = 0; S.shBusy = false;
+    if (S.shPend && S.shPend.t) clearTimeout(S.shPend.t);
+    S.shPend = null; clearTimeout(shBgT); shBgT = null;
     gate('載入中…');
     loadMe().then(function (ok) { if (ok) return loadState(true); }).then(function () {
       if (S.st) { schedule(); loadMembers(); }
