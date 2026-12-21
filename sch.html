@@ -171,6 +171,63 @@ details.box>summary::-webkit-details-marker{display:none}
 .zoom .zt span{flex:1;text-align:left}
 .zoom .zt .btn{min-height:44px;background:#fff;color:var(--ink)}
 .prev{font-size:15px;background:var(--acc-bg);border:1px solid #c5daf9;color:#2f5ea8;border-radius:10px;padding:8px 12px;margin-top:10px;word-wrap:break-word;overflow-wrap:break-word}
+.prev.bad{background:var(--bad-bg);border-color:#f3c7c3;color:var(--bad)}
+.ferr{margin-top:8px;font-size:15px;color:var(--bad);background:var(--bad-bg);border:1px solid #f3c7c3;border-radius:10px;padding:8px 12px}
+/* 示範模式橫幅（黏在選單上面） */
+.demo-bn{display:flex;align-items:center;gap:8px;background:#fff6dd;border:1px solid #f0d6aa;color:#8a5a0c;border-radius:10px;padding:4px 6px 4px 12px;margin-bottom:6px;font-size:14px;line-height:1.4}
+.demo-bn span{flex:1 1 auto;min-width:0}
+.demo-bn button{flex:0 0 auto;min-height:44px;padding:0 12px;border-radius:9px;border:1px solid #f0d6aa;background:#fff;font-size:14px;color:#8a5a0c}
+/* 鎖頭（純 CSS 畫） */
+.pl{display:inline-block;position:relative;width:10px;height:8px;margin:5px 5px 0 1px;background:currentColor;border-radius:2px;vertical-align:middle}
+.pl::before{content:'';position:absolute;left:2px;top:-6px;width:6px;height:7px;box-sizing:border-box;border:1.6px solid currentColor;border-bottom:0;border-radius:4px 4px 0 0}
+/* 24 格熱力條 */
+.heatw{margin:2px 0 12px}
+.heat{display:flex;gap:2px;padding:3px 0;touch-action:none;-ms-touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hc{flex:1 1 0;min-width:0;height:42px;padding:0;border-radius:4px;border:1px solid #cfd9ea;background:#eef4ff;position:relative}
+.hc.l1{background:#d6e4fb}.hc.l2{background:#a9c6f3;border-color:#93b5ec}.hc.l3{background:#6f9de6;border-color:#5f8fe0}.hc.l4{background:#3d6fc4;border-color:#3566b8}
+.hc.full{background-color:#2f8f5b;border-color:#2f8f5b;background-image:radial-gradient(rgba(255,255,255,.6) 1px,transparent 1.6px);background-size:5px 5px}
+.hc.lk{background-color:#eceef2;border-color:#bfc4ce;background-image:repeating-linear-gradient(135deg,#d9dce3 0,#d9dce3 2px,transparent 2px,transparent 5px);color:#5d6372}
+.hc.lk .pl{position:absolute;left:50%;top:50%;margin:-1px 0 0 -4px;width:8px;height:6px}
+.hc.lk .pl::before{left:1.5px;top:-5px;width:5px;height:6px;border-width:1.4px}
+.hc.off{background:#fafbfd;border:1px dashed #e2e6ed;opacity:.6}
+.hc.me::after{content:'';position:absolute;left:50%;bottom:3px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#e08a1e;box-shadow:0 0 0 1.5px #fff}
+.hc.sel{border:2px solid #17407f;box-shadow:0 -4px 0 -1px #17407f}
+.hc.pv{border:2px solid #e08a1e;box-shadow:0 -5px 0 -1px #e08a1e}
+.heat-ax{display:flex;font-size:12px;color:var(--ink3);margin-top:1px;line-height:1.3}
+.heat-ax span{flex:1 1 0;min-width:0}
+.heat-lg{font-size:13px;color:var(--ink3);margin-top:4px;line-height:1.5}
+.heat-lg i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin:0 3px 0 8px;border:1px solid #cfd9ea}
+.heat-lg i:first-child{margin-left:0}
+/* 三態濾鏡 */
+.filt{display:flex;gap:4px;background:#eef2f7;border:1px solid var(--line);border-radius:11px;padding:3px;margin:0 0 10px}
+.filt button{flex:1 1 0;min-width:0;min-height:44px;border-radius:8px;font-size:15px;color:var(--ink2)}
+.filt button[aria-checked="true"]{background:#fff;color:var(--acc);box-shadow:0 1px 3px rgba(40,60,90,.14)}
+/* 時段框：鎖定、拖曳預覽、閃爍 */
+.hr{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hr.lk{background-color:#f1f2f5;border-color:#c9ced8;background-image:repeating-linear-gradient(135deg,#e6e8ed 0,#e6e8ed 6px,transparent 6px,transparent 14px)}
+.hr.lk.sel{background-color:var(--acc-bg)}
+.hr .lkic{margin-left:auto;display:inline-flex;align-items:center;font-size:14px;color:#5d6372;padding:2px 8px;border-radius:8px;background:#fff;border:1px solid #c9ced8}
+.st.lock .pl{margin-top:4px}
+.hr.pv{border:2px dashed #e08a1e;padding:13px 13px 11px}
+@-webkit-keyframes fl{0%{box-shadow:0 0 0 4px #f5b942;background-color:#fff1c9}100%{box-shadow:0 0 0 0 rgba(245,185,66,0)}}
+@keyframes fl{0%{box-shadow:0 0 0 4px #f5b942;background-color:#fff1c9}100%{box-shadow:0 0 0 0 rgba(245,185,66,0)}}
+.flash,.hl{-webkit-animation:fl 1s ease-out;animation:fl 1s ease-out}
+.hl{-webkit-animation-duration:1.6s;animation-duration:1.6s}
+@media (prefers-reduced-motion:reduce){.flash,.hl{-webkit-animation:none;animation:none;outline:3px solid #f5b942;outline-offset:1px}}
+.dhint{position:fixed;left:50%;top:38%;-webkit-transform:translateX(-50%);transform:translateX(-50%);z-index:26;background:rgba(43,50,64,.94);color:#fff;padding:10px 16px;border-radius:12px;font-size:17px;pointer-events:none;white-space:nowrap}
+/* 即時更新暫停提示 */
+.livebtn{display:block;width:100%;margin-top:8px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #f0d6aa;background:var(--warn-bg);color:var(--warn);font-size:15px}
+/* 復原 Toast、提醒 */
+.toast{position:fixed;left:12px;right:12px;bottom:16px;bottom:calc(16px + constant(safe-area-inset-bottom));bottom:calc(16px + env(safe-area-inset-bottom));z-index:20;max-width:616px;margin:0 auto;display:flex;align-items:center;gap:10px;background:#2b3240;color:#fff;border-radius:12px;padding:10px 12px 14px;box-shadow:0 6px 22px rgba(20,30,50,.28)}
+body.withbar .toast{bottom:132px;bottom:calc(132px + constant(safe-area-inset-bottom));bottom:calc(132px + env(safe-area-inset-bottom))}
+.toast .tt{flex:1 1 auto;min-width:0;font-size:15px;line-height:1.45}
+.toast .tu{flex:0 0 auto;min-height:44px;padding:0 18px;border-radius:9px;background:#fff;color:var(--acc);font-size:16px}
+.toast .tp{position:absolute;left:12px;right:12px;bottom:5px;height:3px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}
+.toast .tp i{display:block;height:100%;width:100%;background:#8fb6f5}
+.notice{position:fixed;left:12px;right:12px;top:8px;top:calc(8px + constant(safe-area-inset-top));top:calc(8px + env(safe-area-inset-top));z-index:25;max-width:616px;margin:0 auto;background:#fff8e8;border:1px solid #f0d6aa;color:#8a5a0c;border-radius:12px;padding:10px 14px;font-size:15px;box-shadow:0 4px 16px rgba(20,30,50,.15)}
+/* Canvas 即時班表圖 */
+.cvw{margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.cvw canvas{display:block;width:100%}
 </style>
 </head>
 <body>
@@ -179,6 +236,8 @@ details.box>summary::-webkit-details-marker{display:none}
     <p id="gateMsg">載入中…</p>
     <p id="gateSub" class="sub" hidden></p>
     <button id="gateRetry" class="btn" type="button" hidden>再試一次</button>
+    <button id="gateDemo" class="btn s6" type="button" hidden>先看示範</button>
+    <p id="gateDemoSub" class="sub" hidden>示範用假資料，可以試報班、取消、管理功能，不會送出任何東西</p>
   </div>
 
   <div id="app" hidden>
@@ -187,14 +246,16 @@ details.box>summary::-webkit-details-marker{display:none}
       <div class="who" id="who"></div>
       <div id="openWrap"></div>
       <div class="upd" id="upd"></div>
+      <button type="button" class="livebtn" id="livePause" hidden>已暫停即時更新，點一下恢復</button>
     </div>
     <a class="carlink" id="carLink" href="/app.html?page=car#carlink">
       <span class="cl-t" id="carLinkT">看完整班表</span>
       <span class="cl-go"><span>打開完整車隊頁</span><span class="cl-arr" aria-hidden="true"></span></span>
     </a>
 
-    <nav class="menu" id="menu" role="tablist" aria-label="功能選單">
-      <div class="seg">
+    <nav class="menu" id="menu" aria-label="功能選單">
+      <div class="demo-bn" id="demoBn" hidden><span>示範模式：資料是假的，不會送出</span><button type="button" id="demoExit">離開示範</button></div>
+      <div class="seg" role="tablist">
         <button type="button" role="tab" data-tab="sign" id="tSign">報班</button>
         <button type="button" role="tab" data-tab="query" id="tQuery">查詢</button>
         <button type="button" role="tab" data-tab="mine" id="tMine">我的</button>
@@ -211,7 +272,18 @@ details.box>summary::-webkit-details-marker{display:none}
     <div class="lbl" id="dayLbl">選日期</div>
     <div id="dayTabs" class="tabs" role="group" aria-label="選日期"></div>
 
-    <div class="lbl">點時段選取（可以多選，也可以跨日選）</div>
+    <div class="heatw" id="heatW" hidden>
+      <div class="lbl">24 小時一覽：點一格跳到那個時段；按住橫向拖曳可以連續選取</div>
+      <div id="heat" class="heat" role="group" aria-label="24 小時缺人熱力條"></div>
+      <div class="heat-ax" aria-hidden="true"><span>0</span><span>3</span><span>6</span><span>9</span><span>12</span><span>15</span><span>18</span><span>21</span></div>
+      <div class="heat-lg" aria-hidden="true"><i style="background:#eef4ff"></i>很缺<i style="background:#3d6fc4;border-color:#3566b8"></i>快滿<i style="background:#2f8f5b;border-color:#2f8f5b"></i>已滿<i style="background:repeating-linear-gradient(135deg,#d9dce3 0,#d9dce3 2px,#eceef2 2px,#eceef2 5px);border-color:#bfc4ce"></i>已鎖<i style="background:#e08a1e;border-color:#e08a1e;border-radius:50%"></i>你的班</div>
+    </div>
+    <div class="filt" id="filt" role="radiogroup" aria-label="篩選時段">
+      <button type="button" role="radio" data-f="all">全部</button>
+      <button type="button" role="radio" data-f="short">只看缺人</button>
+      <button type="button" role="radio" data-f="mine">只看我的</button>
+    </div>
+    <div class="lbl">點時段選取（可以多選，也可以跨日選；長按再上下拖可以連選）</div>
     <div id="dayNote" class="note" hidden></div>
     <div id="hours" class="hours"></div>
       <div class="slot" data-slot="sign"></div>
@@ -238,6 +310,15 @@ details.box>summary::-webkit-details-marker{display:none}
         <button class="btn big soft" id="fMine" type="button">我的班表</button>
         <button class="btn big soft" id="fHours" type="button">我的時數</button>
         <button class="btn big soft" id="fRules" type="button">排班規則</button>
+      </div>
+    </div>
+    <div class="box" id="cvBox">
+      <h2>即時班表圖</h2>
+      <p class="note small" id="cvNote">直接用目前的班表畫，跟著即時更新；選的日期跟「報班」那頁一樣。</p>
+      <div class="cvw"><canvas id="cv" role="img" aria-label="即時班表圖"></canvas></div>
+      <div class="grid2">
+        <button class="btn big soft" id="cvSave" type="button">存成圖片</button>
+        <button class="btn big soft" id="cvZoom" type="button">放大看</button>
       </div>
     </div>
       <div class="slot" data-slot="query"></div>
@@ -267,14 +348,14 @@ details.box>summary::-webkit-details-marker{display:none}
       <div id="regForm" class="sec" hidden>
         <h3>登記／修改我的倍率</h3>
         <p class="note">只填要改的欄位就好，沒填的不會動。倍率是 1.18～3.88。</p>
-        <label class="fld"><span>名字</span><input id="rName" type="text" maxlength="30" autocomplete="off"></label>
+        <label class="fld"><span>名字</span><input id="rName" type="text" maxlength="20" autocomplete="off"></label>
         <div class="row2">
-          <label class="fld"><span>推手倍率</span><input id="rH" type="text" inputmode="decimal" placeholder="例 3.88" autocomplete="off"></label>
-          <label class="fld"><span>S6 倍率</span><input id="rS" type="text" inputmode="decimal" placeholder="例 3.70" autocomplete="off"></label>
-          <label class="fld"><span>雙開倍率</span><input id="rD" type="text" inputmode="decimal" placeholder="沒有就空著" autocomplete="off"></label>
-          <label class="fld"><span>跑者倍率</span><input id="rR" type="text" inputmode="decimal" placeholder="沒有就空著" autocomplete="off"></label>
+          <label class="fld"><span>推手倍率</span><input id="rH" type="text" maxlength="40" inputmode="decimal" placeholder="例 3.88" autocomplete="off"></label>
+          <label class="fld"><span>S6 倍率</span><input id="rS" type="text" maxlength="40" inputmode="decimal" placeholder="例 3.70" autocomplete="off"></label>
+          <label class="fld"><span>雙開倍率</span><input id="rD" type="text" maxlength="40" inputmode="decimal" placeholder="沒有就空著" autocomplete="off"></label>
+          <label class="fld"><span>跑者倍率</span><input id="rR" type="text" maxlength="40" inputmode="decimal" placeholder="沒有就空著" autocomplete="off"></label>
         </div>
-        <label class="fld"><span>綜合力（萬，可空著）</span><input id="rP" type="text" inputmode="decimal" placeholder="例 32.6" autocomplete="off"></label>
+        <label class="fld"><span>綜合力（萬，可空著）</span><input id="rP" type="text" maxlength="40" inputmode="decimal" placeholder="例 32.6" autocomplete="off"></label>
         <div class="prev" id="rPrev"></div>
         <p class="note small">等同在 QQ 群打：/登记 名字 h推手/s S6/d 雙開/r 跑者/p綜合力万，例如 /登记 小明 h3.88/s3.70/p32.6万</p>
         <div class="grid2">
@@ -322,14 +403,15 @@ details.box>summary::-webkit-details-marker{display:none}
       <div class="sec">
         <h3>代報（幫不在群裡的人報選取時段）</h3>
         <p class="note">機器人會用「名字＋倍率」另外建一筆臨時名單，不是名冊裡的人。群裡的成員請他自己用連結報，不然班表會多出一個同名的人。</p>
-        <label class="fld"><span>名字（不能有空白）</span><input id="aWhoTxt" type="text" maxlength="30" autocomplete="off" placeholder="例 小明"></label>
+        <label class="fld"><span>名字（不能有空白）</span><input id="aWhoTxt" type="text" maxlength="20" autocomplete="off" placeholder="例 小明"></label>
         <div class="row2">
           <label class="fld"><span>報什麼</span><select id="aRole"><option value="pusher">推手</option><option value="s6">S6</option></select></label>
-          <label class="fld"><span>倍率</span><input id="aBonus" type="text" inputmode="decimal" placeholder="例 3.50" autocomplete="off"></label>
+          <label class="fld"><span>倍率</span><input id="aBonus" type="text" maxlength="40" inputmode="decimal" placeholder="例 3.50" autocomplete="off"></label>
         </div>
         <div class="grid2">
           <button class="btn big pri" id="aProxy" type="button">代報選取時段</button>
         </div>
+        <p class="ferr" id="aErr" role="alert" hidden></p>
       </div>
     </div>
       <div class="slot" data-slot="admin"></div>
@@ -341,6 +423,14 @@ details.box>summary::-webkit-details-marker{display:none}
 <div class="zoom" id="zoom" hidden role="dialog" aria-label="班表圖">
   <div class="zt"><span>長按圖片可以儲存</span><button class="btn" id="zClose" type="button">關閉</button></div>
   <img id="zImg" alt="班表圖">
+</div>
+
+<div class="notice" id="notice" role="status" aria-live="polite" hidden></div>
+<div class="dhint" id="dhint" aria-live="polite" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden>
+  <span class="tt" id="toastT"></span>
+  <button type="button" class="tu" id="toastUndo">復原</button>
+  <span class="tp" aria-hidden="true"><i id="toastBar"></i></span>
 </div>
 
 <div class="bar" id="bar" hidden>
@@ -363,8 +453,16 @@ details.box>summary::-webkit-details-marker{display:none}
     var qa = /[?&]api=([^&#]*)/.exec(location.search);
     if (qa) { try { var au = decodeURIComponent(qa[1]); if (/^https?:\/\/[^\/?#]+$/.test(au)) API = au; } catch (e) {} }
   }
-  var KEY = 'sch-link', TIMEOUT = 20000, POLL = 30000;
+  var KEY = 'sch-link', TIMEOUT = 20000;
+  // 即時更新：看得到頁面時每 3 秒；5 分鐘沒動作放慢到 15 秒；出錯（含 429）每次加倍，最多 30 秒
+  var LIVE = 3000, SLOW = 15000, MAXB = 30000, IDLE = 300000;
+  if (LOCAL) { var qi = /[?&]idle=(\d+)/.exec(location.search); if (qi) IDLE = Math.max(500, +qi[1]); }
+  var WANT_DEMO = /[?&]demo=1(?:&|$)/.test(location.search);
+  var IOS = /iP(hone|ad|od)/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var $ = function (id) { return document.getElementById(id); };
+  var PASSIVE = false;
+  try { var po = Object.defineProperty({}, 'passive', { get: function () { PASSIVE = true; return true; } }); window.addEventListener('x-pt', null, po); window.removeEventListener('x-pt', null, po); } catch (e) {}
+  function lopt(p) { return PASSIVE ? { passive: p } : false; }
 
   /* ---------- 連結 token ---------- */
   function ssGet() { try { return sessionStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
@@ -398,6 +496,8 @@ details.box>summary::-webkit-details-marker{display:none}
     gid: '', guildName: '', role: '', cars: [],
     car: (info.c >= 1 && info.c <= 10) ? +info.c : 1,
     st: null, date: '', sel: {}, busy: false, loading: false, lastOk: 0, myName: String(info.n || ''),
+    demo: false, dead: false, idle: false, stTxt: '', stCar: 0, flashKeys: null, flashAt: 0,
+    filter: (function () { var f = ''; try { f = localStorage.getItem('sch-filter') || ''; } catch (e) {} return /^(all|short|mine)$/.test(f) ? f : 'all'; })(),
     tab: (function () { try { return sessionStorage.getItem('sch-tab') || 'sign'; } catch (e) { return 'sign'; } })()
   };
 
@@ -443,6 +543,7 @@ details.box>summary::-webkit-details-marker{display:none}
 
   /* ---------- 連線 ---------- */
   function api(path, body) {
+    if (S.demo) return demoApi(path, body);   // 示範模式：完全不連網
     return new Promise(function (resolve, reject) {
       var done = false, ctl = null, timer;
       try { ctl = typeof AbortController === 'function' ? new AbortController() : null; } catch (e) { ctl = null; }
@@ -580,13 +681,16 @@ details.box>summary::-webkit-details-marker{display:none}
   }
 
   /* ---------- 畫面：入口 ---------- */
-  function gate(msg, sub, retry) {
+  function gate(msg, sub, retry, demoBtn) {
     $('app').hidden = true; $('bar').hidden = true; $('gate').hidden = false;
     $('gateMsg').textContent = msg;
     $('gateSub').textContent = sub || ''; $('gateSub').hidden = !sub;
     $('gateRetry').hidden = !retry;
+    $('gateDemo').hidden = !demoBtn; $('gateDemoSub').hidden = !demoBtn;
+    hideToast();
   }
   $('gateRetry').onclick = function () { start(); };
+  $('gateDemo').onclick = function () { startDemo(); };
 
   /* ---------- 畫面：主頁 ---------- */
   function renderHead() {
@@ -606,8 +710,9 @@ details.box>summary::-webkit-details-marker{display:none}
     else if (st.schedule_open) o = el('span', 'open y', '報班開放中，可以自己報');
     else o = el('span', 'open n', '報班還沒開放（已報的班還是可以取消）');
     w.appendChild(o);
-    var d = new Date(S.lastOk || Date.now());
-    $('upd').textContent = '每 30 秒自動更新・上次更新 ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    var d = new Date(S.lastOk || Date.now()), tt = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    $('upd').textContent = (S.demo ? '示範模式・每 3 秒模擬別人報班' : S.idle ? '已放慢更新（每 15 秒）' : '即時更新中（每 3 秒）') + '・上次更新 ' + tt;
+    $('livePause').hidden = !S.idle;
   }
 
   function renderCarTabs() {
@@ -622,7 +727,7 @@ details.box>summary::-webkit-details-marker{display:none}
       b.onclick = function () {
         if (S.busy || +c.no === +S.car) return;
         if (selCount() && !window.confirm('換車會清掉目前選的時段，確定要換嗎？')) return;
-        S.car = +c.no; S.sel = {}; S.date = ''; S.st = null;
+        S.car = +c.no; S.sel = {}; S.date = ''; S.st = null; S.stTxt = ''; S.stCar = 0;
         renderAll();
         loadState(true);
       };
@@ -654,6 +759,7 @@ details.box>summary::-webkit-details-marker{display:none}
   }
 
   function renderHours() {
+    renderHeat(); renderFilter();
     var box = $('hours'); clear(box);
     var note = $('dayNote'); note.hidden = true;
     var st = S.st || {}, days = st.days || [];
@@ -666,25 +772,118 @@ details.box>summary::-webkit-details-marker{display:none}
     if (day.xday) { note.textContent = '這是昨天排到過午夜的時段（正在跑的班），只能看；要調整請在 QQ 群處理或找管理員。'; note.hidden = false; }
     var rows = day.rows || [];
     if (!rows.length) { box.appendChild(el('div', 'box empty-day', '這天還沒有排班時段')); return; }
-    for (var i = 0; i < rows.length; i++) box.appendChild(hourBox(day, rows[i]));
+    var shown = 0;
+    for (var i = 0; i < rows.length; i++) { if (!passFilter(day, rows[i])) continue; box.appendChild(hourBox(day, rows[i])); shown++; }
+    if (!shown) box.appendChild(el('div', 'box empty-day', S.filter === 'short' ? '這天沒有缺人的時段' : '這天你沒有班'));
   }
 
+  /* ---------- 時段狀態 ---------- */
+  function rowStat(r) {
+    var seats = (r && r.seats) || [], filled = 0;
+    for (var i = 0; i < seats.length; i++) if (seatName(seats[i]) || (seats[i] && seats[i].hold)) filled++;
+    var total = seats.length || 4;
+    return { filled: filled, total: total, need: total - filled, full: total - filled <= 0, locked: !!(r && r.locked) };
+  }
+  function hourNum(h) { var m = /^(\d{1,2}):/.exec(String(h || '')); return m ? +m[1] : -1; }
+  function canTap(r) { return !!r && (!r.locked || isAdmin()); }            // 點選：鎖定的只有管理員能選（為了解鎖）
+  function canDrag(r) { return !!r && !r.locked && !rowStat(r).full; }        // 拖曳連選：已鎖、已滿一律跳過
+  function snapOf(r) { return { f: rowStat(r).full, l: !!(r && r.locked) }; } // 選的當下是不是已滿／已鎖（防撞退選用）
+  function isMineRow(date, r) { return !!myOf(date, r.hour) || !!(r.p1 && r.p1.mine); }
+  function passFilter(day, r) {
+    if (S.filter === 'short') return !r.locked && rowStat(r).need > 0;
+    if (S.filter === 'mine') return isMineRow(day.date, r);
+    return true;
+  }
+
+  /* ---------- 三態濾鏡 ---------- */
+  function renderFilter() {
+    var bs = $('filt').getElementsByTagName('button');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-checked', bs[i].getAttribute('data-f') === S.filter ? 'true' : 'false');
+    $('filt').hidden = !((S.st && S.st.days) || []).length;
+  }
+  function setFilter(f) {
+    if (!/^(all|short|mine)$/.test(f)) f = 'all';
+    S.filter = f;
+    try { localStorage.setItem('sch-filter', f); } catch (e) {}
+    renderHours();
+  }
+  (function () {
+    var bs = $('filt').getElementsByTagName('button');
+    for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { setFilter(this.getAttribute('data-f')); };
+  })();
+
+  /* ---------- 24 格熱力條 ---------- */
+  function heatRows(day) {
+    var o = {}, rows = (day && day.rows) || [];
+    for (var i = 0; i < rows.length; i++) { var n = hourNum(rows[i].hour); if (n >= 0 && n < 24) o[n] = rows[i]; }
+    return o;
+  }
+  function heatCell(day, h, r) {
+    var c = el('button', 'hc'), lab = h + ' 點';
+    c.type = 'button';
+    c.setAttribute('data-h', String(h));
+    if (!r) { c.className += ' off'; lab += '，沒有開放'; }
+    else {
+      var k = selKey(day.date, r.hour), st = rowStat(r);
+      c.setAttribute('data-k', k);
+      if (r.locked) { c.className += ' lk'; c.appendChild(el('span', 'pl')); lab += '，已鎖'; }
+      else if (st.full) { c.className += ' full'; lab += '，已滿'; }
+      else {
+        var ratio = st.total ? st.filled / st.total : 0, lv = ratio <= 0 ? 0 : Math.min(4, Math.ceil(ratio * 4));
+        if (lv) c.className += ' l' + lv;
+        lab += '，缺 ' + st.need + ' 位';
+      }
+      if (isMineRow(day.date, r)) { c.className += ' me'; lab += '，你在這班'; }
+      if (S.sel[k]) { c.className += ' sel'; lab += '，已選取'; }
+    }
+    c.setAttribute('aria-label', lab);
+    c.title = lab;
+    return c;
+  }
+  function renderHeat() {
+    var w = $('heatW'), box = $('heat'), day = currentDay();
+    clear(box);
+    if (!day || day.xday || !(day.rows || []).length) { w.hidden = true; return; }
+    w.hidden = false;
+    var byH = heatRows(day);
+    for (var h = 0; h < 24; h++) box.appendChild(heatCell(day, h, byH[h]));
+  }
+  function flashEl(n, cls, ms) {
+    try { n.classList.remove(cls); void n.offsetWidth; n.classList.add(cls); } catch (e) { return; }
+    setTimeout(function () { try { n.classList.remove(cls); } catch (e) {} }, ms);
+  }
+  function heatTap(h) {
+    var day = currentDay();
+    if (!day || day.xday) return;
+    var r = heatRows(day)[h];
+    if (!r) { notice(h + ' 點沒有開放報班'); return; }
+    if (!passFilter(day, r)) setFilter('all');
+    var k = selKey(day.date, r.hour), bs = $('hours').getElementsByTagName('button'), t = null;
+    for (var i = 0; i < bs.length; i++) if (bs[i].getAttribute('data-k') === k) { t = bs[i]; break; }
+    if (!t) return;
+    try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { try { t.scrollIntoView(); } catch (e2) {} }
+    flashEl(t, 'hl', 1700);
+  }
+
+  function lockTag(cls, text) { var s = el('span', cls); s.appendChild(el('span', 'pl')); s.appendChild(document.createTextNode(text)); return s; }
   function hourBox(day, r) {
     var ro = !!day.xday;
     var key = selKey(day.date, r.hour), sel = !ro && !!S.sel[key];
-    var b = el('button', 'hr' + (sel ? ' sel' : '') + (ro ? ' ro' : ''));
+    var noSel = !ro && !canTap(r);
+    var b = el('button', 'hr' + (sel ? ' sel' : '') + (ro ? ' ro' : '') + (r.locked ? ' lk' : ''));
     b.type = 'button';
+    b.setAttribute('data-k', key);
     if (ro) b.disabled = true;
+    if (noSel) b.setAttribute('aria-disabled', 'true');
     b.setAttribute('aria-pressed', sel ? 'true' : 'false');
     var top = el('div', 'top');
     top.appendChild(el('span', 't', hourRange(r.hour)));
-    var seats = r.seats || [], filled = 0;
-    for (var i = 0; i < seats.length; i++) if (seatName(seats[i]) || (seats[i] && seats[i].hold)) filled++;
-    var total = seats.length || 4, need = total - filled;
-    if (r.locked) top.appendChild(el('span', 'st lock', '已鎖定'));
+    var seats = r.seats || [], rs = rowStat(r), total = rs.total, need = rs.need;
+    if (r.locked) top.appendChild(lockTag('st lock', '已鎖定'));
     if (need > 0) top.appendChild(el('span', 'st need', '缺 ' + need + ' 位'));
     else top.appendChild(el('span', 'st full', '已滿'));
-    if (!ro) top.appendChild(el('span', 'tick'));
+    if (noSel) top.appendChild(lockTag('lkic', '已鎖'));
+    else if (!ro) top.appendChild(el('span', 'tick'));
     b.appendChild(top);
 
     var p1 = r.p1 && r.p1.name ? String(r.p1.name) : '';
@@ -700,6 +899,7 @@ details.box>summary::-webkit-details-marker{display:none}
       var t = s.hold ? '車隊佔位' : (nm || '空位');
       if (s.role === 's6' && nm) t += '（S6）';
       var sp = el('span', 'seat' + (!nm && !s.hold ? ' empty' : '') + (isMe ? ' me' : ''), t);
+      sp.setAttribute('data-k', key + '|' + (s.pos || ('p' + (j + 2))));
       if (nm && !s.hold && +s.bonus) sp.appendChild(el('span', 'bt', fmtB(s.bonus)));
       sw.appendChild(sp);
     }
@@ -709,7 +909,7 @@ details.box>summary::-webkit-details-marker{display:none}
     if (r.applicants) ex.push(r.applicants + ' 人報名中');
     if (r.waitlist && r.waitlist.length) ex.push('候補：' + r.waitlist.join('、'));
     if (ex.length) b.appendChild(el('div', 'extra', ex.join('・')));
-    if (r.locked && !ro) b.appendChild(el('div', 'extra', '鎖定的時段報不進去，只能取消'));
+    if (r.locked && !ro) b.appendChild(el('div', 'extra', isAdmin() ? '鎖定中：管理員可以選起來按「解鎖選取時段」' : '鎖定的時段不能選，也不能報班或取消'));
 
     if (mine) {
       if (mine.seat) b.appendChild(el('span', 'mine', '你在這班（已排座）'));
@@ -720,7 +920,12 @@ details.box>summary::-webkit-details-marker{display:none}
     }
 
     if (!ro) b.onclick = function () {
-      if (S.sel[key]) delete S.sel[key]; else S.sel[key] = 1;
+      if (Date.now() < noClickUntil) return;   // 長按拖曳放開時不要再算一次點擊
+      if (S.sel[key]) delete S.sel[key];
+      else {
+        if (!canTap(r)) { notice(hourNum(r.hour) + ' 點已鎖，不能選'); return; }
+        S.sel[key] = snapOf(r);
+      }
       renderDayTabs(); renderHours(); renderBar();
     };
     return b;
@@ -759,7 +964,8 @@ details.box>summary::-webkit-details-marker{display:none}
         if (x.seat) li.appendChild(el('span', 'tag s', '已排座'));
         else if (x.applied) li.appendChild(el('span', 'tag a', '待確認'));
         if (x.waitlist) li.appendChild(el('span', 'tag w', '候補'));
-        if (x.locked) li.appendChild(el('span', 'tag l', '已鎖定'));
+        var xr = rowOf(dates[i], x.hour);
+        if (x.locked || (xr && xr.locked)) li.appendChild(lockTag('tag l', '已鎖定'));
         var bv = myBonusAt(dates[i], x);
         if (bv) li.appendChild(el('span', 'tag b', '倍率 ' + bv));
         ul.appendChild(li);
@@ -785,6 +991,8 @@ details.box>summary::-webkit-details-marker{display:none}
     $('gate').hidden = true; $('app').hidden = false;
     renderHead(); renderCarTabs(); renderDayTabs(); renderHours(); renderMine(); setTab(S.tab);
     renderProfile(); renderRoster();
+    $('demoBn').hidden = !S.demo; $('carLink').hidden = S.demo;
+    drawSched();
   }
 
   /* ---------- 上方選單（分頁） ---------- */
@@ -794,12 +1002,13 @@ details.box>summary::-webkit-details-marker{display:none}
     var changed = t !== S.tab;
     S.tab = t;
     try { sessionStorage.setItem('sch-tab', t); } catch (e) {}
-    var bs = $('menu').getElementsByTagName('button');
+    var bs = $('menu').querySelectorAll('.seg button');
     for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-selected', bs[i].getAttribute('data-tab') === t ? 'true' : 'false');
     var ps = document.querySelectorAll('.panel');
     for (var k = 0; k < ps.length; k++) ps[k].hidden = ps[k].getAttribute('data-panel') !== t;
     if (changed) $('res').hidden = true;   // 上一頁的結果不帶過來，免得看錯
     renderBar();
+    if (changed && t === 'query') drawSched();
     if (user) {   // 已經捲到選單下面時，切頁後回到選單位置
       var top = $('menu').getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0) - 0;
       var cur = window.pageYOffset || document.documentElement.scrollTop || 0;
@@ -807,7 +1016,7 @@ details.box>summary::-webkit-details-marker{display:none}
     }
   }
   (function () {
-    var bs = $('menu').getElementsByTagName('button');
+    var bs = $('menu').querySelectorAll('.seg button');
     for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { setTab(this.getAttribute('data-tab'), true); };
   })();
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -848,7 +1057,8 @@ details.box>summary::-webkit-details-marker{display:none}
   function fail(e, where) {
     if (e && (LINK_DEAD[e.code] || e.status === 401)) {
       if (e.code === 'link_expired' || e.code === 'link_bad') ssSet('');
-      gate(MSG[e.code] || errText(e), '請在 QQ 群裡打 /sch，按「網頁報班」取得你的專屬連結');
+      S.dead = true;
+      gate(MSG[e.code] || errText(e), '請在 QQ 群裡打 /sch，按「網頁報班」取得你的專屬連結', false, true);
       return true;
     }
     if (!S.st) { gate(errText(e), where === 'me' ? '連不上你的車隊資料' : '班表載入失敗', true); return true; }
@@ -867,33 +1077,94 @@ details.box>summary::-webkit-details-marker{display:none}
     }, function (e) { fail(e, 'me'); return false; });
   }
 
+  /* 同時只跑一個；跑的時候又被叫（例如剛報完班）就排一次，回傳的 promise 等到那一次也跑完 */
   function loadState(manual) {
-    if (!S.gid || S.loading) return Promise.resolve();
+    if (!S.gid) return Promise.resolve();
+    if (S.loading) { S.again = true; if (manual) S.againManual = true; return S.loadP; }
     S.loading = true;
     var car = S.car;
-    return api('/car/link/state?gid=' + encodeURIComponent(S.gid) + '&car=' + encodeURIComponent(String(car))).then(function (j) {
+    S.loadP = api('/car/link/state?gid=' + encodeURIComponent(S.gid) + '&car=' + encodeURIComponent(String(car))).then(function (j) {
       S.loading = false;
-      if (car !== S.car) return loadState(manual);         // 等的時候換了車
-      S.st = j; S.lastOk = Date.now();
-      if (j.car && +j.car !== +S.car && j.cars && j.cars.length > 1) S.car = +j.car;
-      pruneSel(); pickDay();
-      renderAll();
+      if (car !== S.car) { S.again = true; return; }        // 等的時候換了車
+      failN = 0;
+      applyState(j);
     }, function (e) {
       S.loading = false;
+      failN = Math.min(failN + 1, 4);                      // 429／斷線：下次間隔加倍（最多 30 秒），不跳視窗
       if (fail(e, 'state')) return;
       if (manual) showResult([['bad', '更新班表失敗：' + errText(e)]], true);
-      else $('upd').textContent = '自動更新失敗（' + errText(e) + '），稍後會再試';
+      else $('upd').textContent = '自動更新失敗（' + errText(e) + '），' + Math.round(pollDelay() / 1000) + ' 秒後再試';
+    }).then(function () {
+      if (S.again) { var m = !!S.againManual; S.again = false; S.againManual = false; return loadState(m); }
     });
+    return S.loadP;
   }
 
-  function pruneSel() {   // 重新整理後還在、還能選的才留
-    var keep = {};
-    for (var k in S.sel) if (Object.prototype.hasOwnProperty.call(S.sel, k)) {
-      var i = k.indexOf('|'), d = dayOf(k.slice(0, i)), h = k.slice(i + 1);
-      if (!d) continue;
-      for (var j = 0; j < (d.rows || []).length; j++) if (d.rows[j].hour === h) { keep[k] = 1; break; }
+  function applyState(j) {
+    var prev = S.st, prevCar = S.stCar, txt = '';
+    try { txt = JSON.stringify(j); } catch (e) { txt = ''; }
+    S.lastOk = Date.now();
+    if (prev && txt && txt === S.stTxt && prevCar === S.car) { renderHead(); return; }   // 沒變就不重畫（不打斷操作）
+    S.st = j; S.stTxt = txt;
+    if (j.car && +j.car !== +S.car && j.cars && j.cars.length > 1) S.car = +j.car;
+    var changed = (prev && prevCar === S.car) ? diffState(prev, j) : null;
+    S.stCar = S.car;
+    var msg = checkSel();
+    pickDay();
+    if (changed) { S.flashKeys = changed; S.flashAt = Date.now(); }
+    renderAll();
+    if (changed) flashChanged(changed);
+    if (msg) notice(msg);
+  }
+
+  /* 每個 (日期, 時段, 座位) 的內容，用來比對新舊班表 */
+  function stateSig(st) {
+    var o = {}, days = (st && st.days) || [];
+    for (var i = 0; i < days.length; i++) {
+      if (days[i].xday) continue;
+      var rows = days[i].rows || [];
+      for (var j = 0; j < rows.length; j++) {
+        var r = rows[j], k = selKey(days[i].date, r.hour), ss = r.seats || [];
+        o[k] = (r.locked ? 'L' : '') + '|' + (r.p1 && r.p1.name ? r.p1.name : '');
+        for (var m = 0; m < ss.length; m++) {
+          var s = ss[m] || {};
+          o[k + '|' + (s.pos || ('p' + (m + 2)))] = (s.name || '') + '/' + (s.hold ? 'h' : '') + '/' + (s.role || '');
+        }
+      }
     }
-    S.sel = keep;
+    return o;
+  }
+  function diffState(a, b) {
+    var A = stateSig(a), B = stateSig(b), ch = {}, any = false, k;
+    function mark(key) { ch[key] = 1; var p = key.split('|'); ch[p[0] + '|' + p[1]] = 1; any = true; }
+    for (k in A) if (Object.prototype.hasOwnProperty.call(A, k) && A[k] !== B[k]) mark(k);
+    for (k in B) if (Object.prototype.hasOwnProperty.call(B, k) && !Object.prototype.hasOwnProperty.call(A, k)) mark(k);
+    return any ? ch : null;
+  }
+  function flashChanged(ch) {
+    var ns = document.querySelectorAll('#hours [data-k], #heat [data-k]');
+    for (var i = 0; i < ns.length; i++) if (ch[ns[i].getAttribute('data-k')]) flashEl(ns[i], 'flash', 1100);
+    setTimeout(drawSched, 1250);
+  }
+
+  /* 防撞退選：選了還沒送的時段，被別人報滿／鎖住／停止報班就自動取消選取。
+     選的當下就已滿／已鎖（自己知道還硬要選，例如管理員要解鎖）的不算；自己在那班也不算。 */
+  function checkSel() {
+    var why = { full: [], lock: [], gone: [] }, any = false;
+    for (var k in S.sel) if (Object.prototype.hasOwnProperty.call(S.sel, k)) {
+      var i = k.indexOf('|'), date = k.slice(0, i), hour = k.slice(i + 1), snap = S.sel[k] || {}, r = rowOf(date, hour), w = '';
+      if (!r) w = 'gone';
+      else if (r.locked && !snap.l) w = 'lock';
+      else if (rowStat(r).full && !snap.f && !myOf(date, hour)) w = 'full';
+      if (w) { delete S.sel[k]; why[w].push(hourNum(hour)); any = true; }
+    }
+    if (!any) return '';
+    var parts = [], T = { full: '剛剛被報滿', lock: '剛剛被鎖住', gone: '剛剛停止報班' };
+    for (var t in T) if (why[t].length) {
+      var hs = why[t].sort(function (a, b) { return a - b; });
+      parts.push(hs.join('、') + ' 點' + T[t]);
+    }
+    return parts.join('；') + '，已幫你取消選取';
   }
   function pickDay() {
     var days = (S.st && S.st.days) || [];
@@ -905,16 +1176,42 @@ details.box>summary::-webkit-details-marker{display:none}
   }
 
   /* ---------- 報班／取消 ---------- */
+  /* 我在某班的身分（取消後復原要用同一個身分報回去） */
+  /* 身分記憶：這個分頁報過的班記住用什麼身分報的（待確認的班，機器人的 me[] 沒有座位也沒有身分） */
+  var ROLE_KEY = 'sch-roles';
+  var roleMem = (function () { var o = null; try { o = JSON.parse(sessionStorage.getItem(ROLE_KEY) || 'null'); } catch (e) { o = null; } return o && typeof o === 'object' ? o : {}; })();
+  function roleKey(car, date, hour) { return S.gid + '|' + car + '|' + date + '|' + hour; }
+  function roleRemember(car, date, hour, role) {
+    var k = roleKey(car, date, hour);
+    if (role) roleMem[k] = role; else delete roleMem[k];
+    try { sessionStorage.setItem(ROLE_KEY, JSON.stringify(roleMem)); } catch (e) {}
+  }
+  /* 回 's6'／'pusher'，不知道就回 ''（那一格不提供復原，不亂猜） */
+  function myRole(date, hour) {
+    var mine = myOf(date, hour), r = rowOf(date, hour);
+    if (mine && mine.seat && r) for (var i = 0; i < (r.seats || []).length; i++) if (r.seats[i].pos === mine.seat) return r.seats[i].role === 's6' ? 's6' : 'pusher';
+    if (mine && (mine.role === 's6' || mine.role === 'pusher')) return mine.role;
+    var m = roleMem[roleKey(S.car, date, hour)];
+    return m === 's6' || m === 'pusher' ? m : '';
+  }
   function act(action, role) {
     if (S.busy) return;
+    if (!selCount()) return;
+    S.busy = true; renderBar(); hideToast();
+    // 報班前先拿最新班表再比一次：剛被報滿／鎖住的時段會被 checkSel 拿掉並提示
+    (action === 'add' ? loadState(false) : Promise.resolve()).then(function () { act2(action, role); }, function () { act2(action, role); });
+  }
+  function act2(action, role) {
     var list = selList();
-    if (!list.length) return;
-    var byDate = {}, order = [];
+    if (!list.length) { S.busy = false; renderBar(); return; }
+    var byDate = {}, order = [], roleAt = {};
     for (var i = 0; i < list.length; i++) {
       if (!byDate[list[i].date]) { byDate[list[i].date] = []; order.push(list[i].date); }
       byDate[list[i].date].push(list[i].hour);
+      roleAt[selKey(list[i].date, list[i].hour)] = action === 'cancel' ? myRole(list[i].date, list[i].hour) : role;
     }
     S.busy = true; renderBar();
+    var undo = [], nDone = 0;
     var lines = [], anyErr = false, anyDone = false, stop = false, car = S.car;
     var verb = action === 'cancel' ? '已取消' : (role === 's6' ? '已報 S6' : '已報推手');
     var idx = 0;
@@ -924,7 +1221,19 @@ details.box>summary::-webkit-details-marker{display:none}
       return api('/car/link/signup', { gid: S.gid, car: car, date: date, hours: hours, action: action, role: role }).then(function (j) {
         var done = j.done || [], skip = j.skip || [], why = j.why || [];
         if (j.name && !S.myName) S.myName = String(j.name);
-        if (done.length) { anyDone = true; lines.push(['ok', verb + '：' + hoursText(date, done)]); }
+        if (done.length) {
+          anyDone = true; nDone += done.length;
+          lines.push(['ok', verb + '：' + hoursText(date, done)]);
+          var g = {}, unk = [];
+          for (var u = 0; u < done.length; u++) {
+            var ro = roleAt[selKey(date, done[u])] || '';
+            roleRemember(car, date, done[u], action === 'cancel' ? '' : ro);
+            if (!ro) { unk.push(done[u]); continue; }
+            (g[ro] = g[ro] || []).push(done[u]);
+          }
+          for (var gr in g) undo.push({ date: date, hours: g[gr], role: gr });
+          if (unk.length) lines.push(['dim', hoursText(date, unk) + '：不確定原本是推手還是 S6，這幾格不提供復原']);
+        }
         if (skip.length) {
           var lk = [], other = [], d = dayOf(date);
           for (var a = 0; a < skip.length; a++) {
@@ -941,6 +1250,7 @@ details.box>summary::-webkit-details-marker{display:none}
       }, function (e) {
         anyErr = true;
         if (e && (LINK_DEAD[e.code] || e.status === 401)) { stop = true; fail(e); return; }
+        rateHit(e);
         lines.push(['bad', hoursText(date, hours) + '：' + errText(e)]);
         if (e && (e.code === 'network' || e.code === 'timeout')) lines.push(['dim', '網路中斷時不確定有沒有送到，看下面「我的班」確認']);
         return next();
@@ -953,6 +1263,38 @@ details.box>summary::-webkit-details-marker{display:none}
       renderAll();
       showResult(lines.length ? lines : [['dim', '沒有變動']], anyErr && !anyDone, anyErr && anyDone);
       renderBar();
+      if (undo.length) showToast(verb + ' ' + nDone + ' 個時段', function () { undoSignup(action === 'cancel' ? 'add' : 'cancel', undo, car); });
+      loadState(false);
+    });
+  }
+  /* 復原報班／取消：用同一個身分做相反的動作 */
+  function undoSignup(action, groups, car) {
+    if (S.busy) { notice('正在處理別的動作，等一下再試'); return; }
+    S.busy = true; renderBar();
+    var lines = [], anyDone = false, anyErr = false, stop = false, idx = 0;
+    function next() {
+      if (idx >= groups.length || stop) return Promise.resolve();
+      var g = groups[idx++];
+      return api('/car/link/signup', { gid: S.gid, car: car, date: g.date, hours: g.hours, action: action, role: g.role }).then(function (j) {
+        var done = (j && j.done) || [], skip = (j && j.skip) || [];
+        for (var u = 0; u < done.length; u++) roleRemember(car, g.date, done[u], action === 'cancel' ? '' : g.role);
+        if (done.length) { anyDone = true; lines.push(['ok', '復原：' + (action === 'cancel' ? '已收回' : '已報回' + (g.role === 's6' ? '（S6）' : '')) + ' ' + hoursText(g.date, done)]); }
+        if (skip.length) lines.push(['warn', '復原不了：' + hoursText(g.date, skip)]);
+        return next();
+      }, function (e) {
+        anyErr = true;
+        if (e && (LINK_DEAD[e.code] || e.status === 401)) { stop = true; fail(e); return; }
+        rateHit(e);
+        lines.push(['bad', '復原失敗：' + hoursText(g.date, g.hours) + '：' + errText(e)]);
+        return next();
+      });
+    }
+    next().then(function () {
+      S.busy = false;
+      if (stop) return;
+      renderAll();
+      showResult(lines.length ? lines : [['dim', '復原：沒有變動']], anyErr && !anyDone, anyErr && anyDone);
+      notice(anyDone ? '已復原' : '沒有復原成功，看一下結果');
       loadState(false);
     });
   }
@@ -1041,25 +1383,41 @@ details.box>summary::-webkit-details-marker{display:none}
   $('zClose').onclick = function () { $('zoom').hidden = true; };
   $('zoom').onclick = function (ev) { if (ev.target === $('zoom')) $('zoom').hidden = true; };
 
-  /* items: [{cmd, label}]，一條一條送；o: {title, write（之後重新載入班表）, members（之後重新載入名冊）, clearSel} */
+  /* 一次最多送幾條指令：每條都算進每分鐘 60 次的上限（輪詢 3 秒一次已經用掉 20 次） */
+  var MAX_CMDS = 10;
+  /* 機器人拒絕時常常還是回 ok:true，只在文字裡說不行；這種不算成功、不給復原 */
+  var REFUSED = /只有群主|只有管理|沒有權限|没有权限|不能|无法|無法|失败|失敗|错误|錯誤|格式不对|格式不對|已截止|找不到|不存在/;
+  function rateHit(e) { if (e && e.status === 429) { failN = Math.max(failN, 2); return true; } return false; }
+  /* items: [{cmd, label, inv}]，一條一條送；o: {title, write（之後重新載入班表）, members（之後重新載入名冊）, clearSel,
+     invAfter（重新載入班表後才算復原要送什麼：只收真的有變的時段）, undoGuard（按復原時拿最新班表再檢查一次，回字串＝不復原的原因）} */
   function runCmds(items, o) {
-    if (S.busy || !items.length) return;
     o = o || {};
+    if (S.busy) { if (o.undo) notice('正在處理別的動作，等一下再試'); return; }
+    if (!items.length) return;
+    if (!o.undo && items.length > MAX_CMDS) {
+      showResult([['warn', '這次要送 ' + items.length + ' 條指令（選取的時段斷成太多段），一次最多 ' + MAX_CMDS + ' 條，請分批選、分批送']], true);
+      return;
+    }
     S.busy = true; renderBar();
-    var blocks = [], anyOk = false, allErr = true, stop = false, car = S.car, idx = 0;
+    if (o.write && !o.undo) hideToast();
+    var blocks = [], anyOk = false, allErr = true, stop = false, car = o.car || S.car, idx = 0, invs = [], slow = false;
     function next() {
       if (idx >= items.length || stop) return Promise.resolve();
       var it = items[idx++];
+      if (slow) { blocks.push({ label: it.label, err: '沒有送出（按太快了，等一分鐘再試）' }); return next(); }
+      var bad = cmdBad(it.cmd);   // 最後一道關：換行、控制字元、太長、不在白名單、時段不合理的一律不送
+      if (bad) { blocks.push({ label: it.label, err: bad }); return next(); }
       // 不分車的指令（/登记、/时数、/锁报班、/开放报班）一律送 car 1：機器人遇到 car>1 會在指令後面補「N车」，
       // 這幾條不吃車號，多出來的「2车」會讓 /登记 看不懂、/时数 回格式錯
       var head = String(it.cmd).replace(/^[\/／]/, '').split(' ')[0];
       return api('/car/link/cmd', { gid: S.gid, car: NOCAR[head] ? 1 : car, cmd: it.cmd }).then(function (j) {
         allErr = false;
-        if (j && j.ok !== false) anyOk = true;
+        if (j && j.ok !== false) { anyOk = true; if (it.inv && !REFUSED.test(String(j.text || ''))) invs = invs.concat(it.inv); }
         blocks.push({ label: it.label, text: j && j.text ? String(j.text) : '', image: j && j.image ? String(j.image) : '' });
         return next();
       }, function (e) {
         if (e && (LINK_DEAD[e.code] || e.status === 401)) { stop = true; fail(e); return; }
+        if (rateHit(e)) slow = true;   // 429：剩下的不送了，輪詢也放慢
         var t = errText(e);
         if (e && e.code === 'cmd_not_allowed') t += '（機器人可能還沒更新）';
         blocks.push({ label: it.label, err: t + (e && (e.code === 'network' || e.code === 'timeout') ? '。網路中斷時不確定有沒有送到，重新整理看看' : '') });
@@ -1072,45 +1430,195 @@ details.box>summary::-webkit-details-marker{display:none}
       if (o.clearSel && anyOk) S.sel = {};
       showOut(o.title || '結果', blocks, allErr);
       renderAll();
-      if (o.write) loadState(false);
+      if (o.undo) notice(anyOk ? '已復原（' + String(o.title || '').replace(/^復原：/, '') + '）' : '沒有復原成功，看一下結果');
+      function offer(list) {
+        if (o.undo || !list || !list.length) return;
+        showToast((o.title || '') + ' 完成', function () { undoCmds(list, o, car); });
+      }
+      if (!o.invAfter) offer(invs);
+      var lp = o.write ? loadState(false) : Promise.resolve();
+      if (o.invAfter && anyOk) lp.then(function () { if (S.car === car && !S.busy) offer(o.invAfter()); }, function () {});
       if (o.members) loadMembers();
     });
   }
+  /* 按「復原」：有 undoGuard 的先拿最新班表再檢查（例如那幾班後來有人報進來，就不能用清空整班的指令復原） */
+  function undoCmds(list, o, car) {
+    if (S.busy) { notice('正在處理別的動作，等一下再試'); return; }
+    function go() { runCmds(list, { title: '復原：' + (o.title || ''), write: true, undo: true, car: car }); }
+    if (!o.undoGuard) { go(); return; }
+    loadState(false).then(function () {
+      var why = S.car !== car ? '已經換到別台車，沒有復原' : o.undoGuard();
+      if (why) { notice(why); return; }
+      go();
+    }, function () { notice('拿不到最新班表，沒有復原；請重新整理後手動處理'); });
+  }
+  /* 時段目前的樣子（按下按鈕當下記下來，之後比對哪些真的變了） */
+  function slotInfo(date, hour) {
+    var r = rowOf(date, hour);
+    if (!r) return null;
+    var ss = r.seats || [], n = 0, p = r.p1 || {};
+    for (var i = 0; i < ss.length; i++) if (ss[i] && (ss[i].name || ss[i].hold)) n++;
+    return { locked: !!r.locked, p1: p.name ? String(p.name) : '', p1mine: !!p.mine || (!!p.name && String(p.name) === myNm()),
+      p1plain: !p.custom && (p.bonus == null || p.bonus === ''), seats: n, apps: +r.applicants || 0, wait: (r.waitlist || []).length };
+  }
+  function myNm() { return S.meName || S.myName || ''; }
+  function nobodyElse(x) { return !!x && !x.seats && !x.apps && !x.wait; }   // 除了 P1 以外沒有任何人（推手、佔位、報名、候補）
+  function selSnap() { var o = {}, l = selList(); for (var i = 0; i < l.length; i++) o[selKey(l[i].date, l[i].hour)] = slotInfo(l[i].date, l[i].hour); return o; }
+  /* 依條件挑出時段 → 每個日期一組 ranges → fmt(rs, date, extra) 回指令陣列；keyOf 可再細分（例如依原本的跑者分組） */
+  function cmdsFor(snap, test, fmt, label, keyOf) {
+    var by = {}, order = [], out = [], keys = [];
+    for (var k in snap) if (Object.prototype.hasOwnProperty.call(snap, k)) {
+      var i = k.indexOf('|'), d = k.slice(0, i), h = k.slice(i + 1), now = slotInfo(d, h);
+      if (!test(snap[k], now)) continue;
+      var g = d + '\u0001' + (keyOf ? keyOf(snap[k]) : '');
+      if (!by[g]) { by[g] = []; order.push(g); }
+      by[g].push(h); keys.push(k);
+    }
+    order.sort();
+    for (var j = 0; j < order.length; j++) {
+      var p = order[j].split('\u0001'), cs = fmt(ranges(by[order[j]]), p[0], p[1]);
+      for (var c = 0; c < cs.length; c++) out.push({ cmd: cs[c], label: '復原 ' + label + ' ' + hoursText(p[0], by[order[j]]) });
+    }
+    out.keys = keys;
+    return out;
+  }
+  function keysHours(keys) {
+    var hs = [];
+    for (var i = 0; i < keys.length; i++) { var h = hourNum(keys[i].slice(keys[i].indexOf('|') + 1)); if (hs.indexOf(h) < 0) hs.push(h); }
+    return hs.sort(function (a, b) { return a - b; }).join('、') + ' 點';
+  }
+  /* 指令檢查（送出前最後一道）：回空字串＝可以送 */
+  var CMD_OK = ['h', 's', 'd', '外援', '砍', 'x', 'r', '缺', '班表', '我的班表', '时数', '排班规则', '登记', '砍跑',
+    '开班', '关班', '确认', '锁班', '解锁', '代报', '报跑', '锁报班', '开放报班', '不锁班', '恢复锁班'];
+  var BAD_CH = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028-\u202E\u2060-\u2064\uFEFF]/;
+  function rangesOk(t) {
+    var ps = String(t).split(',');
+    for (var i = 0; i < ps.length; i++) {
+      var m = /^(\d{1,2})-(\d{1,2})$/.exec(ps[i]);
+      if (!m || +m[1] < 0 || +m[2] > 24 || +m[1] >= +m[2]) return false;
+    }
+    return true;
+  }
+  function cmdBad(cmd) {
+    var c = String(cmd == null ? '' : cmd);
+    if (!c || c.length > 200) return '指令是空的或太長，沒有送出';
+    if (BAD_CH.test(c)) return '指令裡有換行或看不見的字元，沒有送出';
+    var t = c.replace(/^[\/／]/, '').split(' ');
+    if (CMD_OK.indexOf(t[0]) < 0) return '網頁不能送這個指令：' + t[0].slice(0, 20);
+    for (var i = 1; i < t.length; i++) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(t[i])) continue;
+      if (/^[\d,]*-[\d,\-]*$/.test(t[i]) && !rangesOk(t[i])) return '時段不對（要在 0～24 點之間，開始要比結束早）：' + t[i];
+    }
+    return '';
+  }
+  /* 輸入清洗：去控制字元／零寬字元、開頭的 / 或 ／、「2车」這種車號尾巴、多餘空白 */
+  var CTRL_G = /[\u0000-\u001F\u007F-\u009F\u2028\u2029]/g, ZW_G = /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g;
+  function cleanText(v) {
+    var s = String(v == null ? '' : v).replace(ZW_G, '').replace(CTRL_G, ' ');
+    s = s.replace(/^[\s\/／]+/, '');
+    s = s.replace(/(^|\s)[0-9０-９一二三四五六七八九十]+\s*[车車](?=\s|$)/g, ' ').replace(/\s*[0-9０-９]+\s*[车車]\s*$/, '');
+    return s.replace(/\s+/g, ' ').replace(/^ | $/g, '');
+  }
+  var ARG_LIKE = /^(s6|ｓ６|\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\/\d{1,2}|[\d０-９,，.．\-－]+|[+＋][\d０-９]+|[hsdrpｈｓｄｒｐ][\d０-９.．]+万?|今天|明天|後天|后天|大後天|大后天|[单單双雙三]开|[单單双雙三]開|推手|外援|跑者)$/i;
+  function charLen(s) { return (String(s).match(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\s\S]/g) || []).length; }
+  function cleanName(v) {
+    var s = cleanText(v).replace(/\s+/g, '');
+    if (!s) return { v: '', err: '要填名字' };
+    if (charLen(s) > 20) return { v: s, err: '名字最多 20 個字' };
+    if (/[\/／]/.test(s)) return { v: s, err: '名字不能有斜線 /' };
+    // 機器人會把這些當成參數（S6 旗標、日期、時段、數字／倍率、h3.5 這種登記值、明天／+1），不能拿來當名字
+    if (ARG_LIKE.test(s)) return { v: s, err: '「' + s + '」看起來像指令參數（日期、時段、倍率、S6），不能當名字' };
+    return { v: s, err: '' };
+  }
+  function cleanVal(v) {
+    var s = cleanText(v).replace(/\s+/g, '');
+    return { v: s, err: charLen(s) > 40 ? '太長了（最多 40 個字）' : '' };
+  }
   var NOCAR = { '登记': 1, '时数': 1, '锁报班': 1, '开放报班': 1 };
   /* 每個日期一條（時段寫在一起）：fmt(rangesArr, date) → 指令字串 */
-  function perDate(fmt, labelVerb) {
+  function invItems(arr, label) { var o = []; for (var i = 0; i < arr.length; i++) o.push({ cmd: arr[i], label: '復原 ' + label }); return o; }
+  function perDate(fmt, labelVerb, inv) {
     var g = selGroups(), items = [];
     for (var i = 0; i < g.order.length; i++) {
-      var d = g.order[i];
-      items.push({ cmd: fmt(ranges(g.by[d]), d), label: labelVerb + ' ' + hoursText(d, g.by[d]) });
+      var d = g.order[i], rs = ranges(g.by[d]), lb = labelVerb + ' ' + hoursText(d, g.by[d]);
+      items.push({ cmd: fmt(rs, d), label: lb, inv: inv ? invItems(inv(rs, d), lb) : null });
     }
     return items;
   }
   /* 每一段時段一條（/外援、/代报 一次只吃一段） */
-  function perRange(fmt, labelVerb) {
+  function perRange(fmt, labelVerb, inv) {
     var g = selGroups(), items = [];
     for (var i = 0; i < g.order.length; i++) {
       var d = g.order[i], rs = ranges(g.by[d]);
-      for (var k = 0; k < rs.length; k++) items.push({ cmd: fmt(rs[k], d), label: labelVerb + ' ' + dayLabel(d, S.st && S.st.today, false) + ' ' + rs[k] + ' 點' });
+      for (var k = 0; k < rs.length; k++) {
+        var lb = labelVerb + ' ' + dayLabel(d, S.st && S.st.today, false) + ' ' + rs[k] + ' 點';
+        items.push({ cmd: fmt(rs[k], d), label: lb, inv: inv ? invItems(inv(rs[k], d), lb) : null });
+      }
     }
     return items;
   }
 
   /* --- 選取時段：報外援／報跑 --- */
+  /* 報外援的復原＝/x 取消自己在那段的班。只有那段每一格原本都沒有我的班才給復原（不然 /x 會連原本的推手班一起取消） */
+  function rangeFree(r, d) {
+    var ab = r.split('-');
+    for (var h = +ab[0]; h < +ab[1]; h++) if (myOf(d, pad(h) + ':00')) return false;
+    return true;
+  }
   $('bSupport').onclick = function () {
     if (!needSel()) return;
-    runCmds(perRange(function (r, d) { return '/外援 ' + r + ' ' + d; }, '報外援'), { title: '報外援', write: true, clearSel: true });
+    runCmds(perRange(function (r, d) { return '/外援 ' + r + ' ' + d; }, '報外援', function (r, d) { return rangeFree(r, d) ? ['/x ' + r + ' ' + d] : []; }),
+      { title: '報外援', write: true, clearSel: true });
   };
+  /* 報跑／取消報跑的復原（finding：/砍、/砍跑 會清空整班）：
+     只對「按下去之前除了 P1 以外沒有任何人」的時段給復原，而且按復原時再拿最新班表檢查一次還是沒有別人，才送。 */
+  function runGuard(keys, wantRunner) {
+    return function () {
+      var bad = [];
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i], j = k.indexOf('|'), now = slotInfo(k.slice(0, j), k.slice(j + 1));
+        if (!now || !nobodyElse(now) || (wantRunner ? !now.p1 : !!now.p1) || now.locked) bad.push(k);
+      }
+      if (!bad.length) return '';
+      return keysHours(bad) + (wantRunner ? '已經有人報進來（或班表變了），復原會把他們一起清掉，所以沒有自動復原；需要的話請手動取消報跑'
+        : '已經有別的跑者或有人報進來，沒有自動復原；需要的話請重新報跑');
+    };
+  }
+  function runAddOpts(title, mineOnly, invFmt) {
+    var snap = selSnap(), keys = [];
+    var o = { title: title, write: true, clearSel: true };
+    o.invAfter = function () {
+      var l = cmdsFor(snap, function (was, now) {
+        return !!was && !was.p1 && nobodyElse(was) && !!now && !!now.p1 && nobodyElse(now) && (mineOnly ? now.p1mine : (!o.who || now.p1 === o.who));
+      }, invFmt, '報跑');
+      keys = l.keys;
+      return l;
+    };
+    o.undoGuard = function () { return runGuard(keys, true)(); };
+    return o;
+  }
   $('bRun').onclick = function () {
     if (!needSel()) return;
     var mode = $('runMode').value;
-    runCmds(perDate(function (rs, d) { return '/r ' + rs.join(',') + ' ' + d + (mode ? ' ' + mode : ''); }, '報跑'), { title: '報跑', write: true, clearSel: true });
+    runCmds(perDate(function (rs, d) { return '/r ' + rs.join(',') + ' ' + d + (mode ? ' ' + mode : ''); }, '報跑'),
+      runAddOpts('報跑', true, function (rs, d) { var o = []; for (var i = 0; i < rs.length; i++) o.push('/砍 ' + rs[i] + ' ' + d); return o; }));
   };
   $('bRunCancel').onclick = function () {
     if (!needSel()) return;
     if (!window.confirm('取消你在選取時段的報跑？那幾班會整個清空（已報的推手也會被清掉）。')) return;
-    // 跑者自己取消：/砍（P1 是自己＝取消報跑；機器人的 /砍跑 只給管理員）
-    runCmds(perRange(function (r, d) { return '/砍 ' + r + ' ' + d; }, '取消報跑'), { title: '取消報跑', write: true, clearSel: true });
+    // 跑者自己取消：/砍（P1 是自己＝取消報跑；機器人的 /砍跑 只給管理員）。
+    // 復原只給「原本跑者是我、而且沒有任何別人」的時段（/砍 在我不是跑者的時段是一般取消，不能用 /r 復原）
+    var snap = selSnap(), keys = [];
+    runCmds(perRange(function (r, d) { return '/砍 ' + r + ' ' + d; }, '取消報跑'), {
+      title: '取消報跑', write: true, clearSel: true,
+      invAfter: function () {
+        var l = cmdsFor(snap, function (was, now) { return !!was && !!was.p1 && was.p1mine && was.p1plain && nobodyElse(was) && !!now && !now.p1; },
+          function (rs, d) { return ['/r ' + rs.join(',') + ' ' + d]; }, '取消報跑');
+        keys = l.keys;
+        return l;
+      },
+      undoGuard: function () { return runGuard(keys, false)(); }
+    });
   };
 
   /* --- 查詢 --- */
@@ -1128,25 +1636,29 @@ details.box>summary::-webkit-details-marker{display:none}
   }
   function numOk(v) { return /^\d+(\.\d+)?$/.test(v); }
   function regCmd() {
-    var nm = String($('rName').value || '').replace(/\s+/g, ' ').replace(/^ | $/g, '');
+    var nc = cleanName($('rName').value), nm = nc.v;
     var parts = [], bad = '';
     var F = [['rH', 'h', '推手'], ['rS', 's', 'S6'], ['rD', 'd', '雙開'], ['rR', 'r', '跑者']];
     for (var i = 0; i < F.length; i++) {
-      var v = String($(F[i][0]).value || '').replace(/\s+/g, '');
+      var cv = cleanVal($(F[i][0]).value), v = cv.v;
       if (!v) continue;
+      if (cv.err) { bad = bad || F[i][2] + '倍率' + cv.err; continue; }
       if (!numOk(v) || (+v !== 0 && (+v < 1.18 || +v > 3.88))) { bad = F[i][2] + '倍率要是 1.18～3.88 的數字'; continue; }
       parts.push(F[i][1] + v);
     }
-    var pv = String($('rP').value || '').replace(/\s+/g, '').replace(/[万萬wW]$/, '');
-    if (pv) { if (!numOk(pv) || +pv <= 0) bad = bad || '綜合力要是數字（萬），例 32.6'; else parts.push('p' + pv + '万'); }
-    if (!nm) bad = bad || '要填名字';
-    else if (/[\/／]/.test(nm)) bad = bad || '名字不能有斜線 /';
+    var pc = cleanVal($('rP').value), pv = pc.v.replace(/[万萬wW]$/, '');
+    if (pc.err) bad = bad || '綜合力' + pc.err;
+    else if (pv) { if (!numOk(pv) || +pv <= 0) bad = bad || '綜合力要是數字（萬），例 32.6'; else parts.push('p' + pv + '万'); }
+    if (nc.err) bad = bad || nc.err;
     if (!bad && !parts.length) bad = '至少填一個倍率或綜合力';
-    return { cmd: bad ? '' : '/登记 ' + nm + ' ' + parts.join('/'), bad: bad };
+    var cmd = bad ? '' : '/登记 ' + nm + ' ' + parts.join('/');
+    if (cmd) bad = cmdBad(cmd);
+    return { cmd: bad ? '' : cmd, bad: bad };
   }
   function regPreview() {
     var r = regCmd();
     $('rPrev').textContent = r.bad ? r.bad : '會送出：' + r.cmd;
+    $('rPrev').className = 'prev' + (r.bad ? ' bad' : '');
     $('rSend').disabled = !!r.bad || S.busy;
   }
   $('fReg').onclick = function () {
@@ -1188,24 +1700,50 @@ details.box>summary::-webkit-details-marker{display:none}
     var d = curDate();
     adm('/确认 ' + d, '確認 ' + dayLabel(d, S.st && S.st.today, false), '把 ' + dayLabel(d, S.st && S.st.today, false) + ' 待確認的報班全部確認，並重新排位？');
   };
+  /* 鎖班／解鎖的復原：只反轉「按下去之前狀態不同、重新載入後真的翻過來」的時段；一格都沒變就不給復原 */
+  function lockOpts(title, lock) {
+    var snap = selSnap();
+    return { title: title, write: true, clearSel: true, invAfter: function () {
+      return cmdsFor(snap, function (was, now) { return !!was && !!now && was.locked === !lock && now.locked === lock; },
+        function (rs, d) { return [(lock ? '/解锁 ' : '/锁班 ') + rs.join(' ') + ' ' + d]; }, lock ? '鎖班' : '解鎖');
+    } };
+  }
   $('aLock').onclick = function () {
     if (!needSel()) return;
     if (!window.confirm('鎖住後，選取的時段不能報班也不能取消。確定？')) return;
-    runCmds(perDate(function (rs, d) { return '/锁班 ' + rs.join(' ') + ' ' + d; }, '鎖班'), { title: '鎖住時段', write: true, clearSel: true });
+    runCmds(perDate(function (rs, d) { return '/锁班 ' + rs.join(' ') + ' ' + d; }, '鎖班'), lockOpts('鎖住時段', true));
   };
   $('aUnlock').onclick = function () {
     if (!needSel()) return;
-    runCmds(perDate(function (rs, d) { return '/解锁 ' + rs.join(' ') + ' ' + d; }, '解鎖'), { title: '解鎖時段', write: true, clearSel: true });
+    runCmds(perDate(function (rs, d) { return '/解锁 ' + rs.join(' ') + ' ' + d; }, '解鎖'), lockOpts('解鎖時段', false));
   };
   $('aRun').onclick = function () {
     if (!needSel()) return;
-    var who = String($('aRunner').value || '');
-    runCmds(perDate(function (rs, d) { return '/报跑 ' + rs.join(',') + ' ' + d + (who ? ' ' + who : ''); }, '報跑'), { title: '報跑' + (who ? '（' + who + '）' : ''), write: true, clearSel: true });
+    var who = '';
+    if ($('aRunner').value) {
+      var wc = cleanName($('aRunner').value);
+      if (wc.err) { showResult([['warn', '跑者名字：' + wc.err]], true); return; }
+      who = wc.v;
+    }
+    var o = runAddOpts('報跑' + (who ? '（' + who + '）' : ''), false, function (rs, d) { return ['/砍跑 ' + rs.join(',') + ' ' + d]; });
+    o.who = who;
+    runCmds(perDate(function (rs, d) { return '/报跑 ' + rs.join(',') + ' ' + d + (who ? ' ' + who : ''); }, '報跑'), o);
   };
   $('aRunCut').onclick = function () {
     if (!needSel()) return;
     if (!window.confirm('取消選取時段的報跑？那幾班已報班的人會一起被清掉，記得通知他們。')) return;
-    runCmds(perDate(function (rs, d) { return '/砍跑 ' + rs.join(',') + ' ' + d; }, '取消報跑'), { title: '取消報跑', write: true, clearSel: true });
+    // 復原只給「原本只有跑者、沒有任何別人」的時段，而且用原本那位跑者的名字報回去
+    var snap = selSnap(), keys = [];
+    runCmds(perDate(function (rs, d) { return '/砍跑 ' + rs.join(',') + ' ' + d; }, '取消報跑'), {
+      title: '取消報跑', write: true, clearSel: true,
+      invAfter: function () {
+        var l = cmdsFor(snap, function (was, now) { return !!was && !!was.p1 && was.p1plain && !cleanName(was.p1).err && cleanName(was.p1).v === was.p1 && nobodyElse(was) && !!now && !now.p1; },
+          function (rs, d, nm) { return ['/报跑 ' + rs.join(',') + ' ' + d + ' ' + nm]; }, '取消報跑', function (was) { return was.p1; });
+        keys = l.keys;
+        return l;
+      },
+      undoGuard: function () { return runGuard(keys, false)(); }
+    });
   };
   function memberByName(n) {
     var ms = S.members || [];
@@ -1214,10 +1752,12 @@ details.box>summary::-webkit-details-marker{display:none}
   }
   $('aProxy').onclick = function () {
     if (!needSel()) return;
-    var nm = String($('aWhoTxt').value || '').replace(/\s+/g, '');
-    var b = String($('aBonus').value || '').replace(/\s+/g, ''), s6 = $('aRole').value === 's6';
-    var bad = !nm ? '要輸入要代報的名字' : (!numOk(b) || (+b !== 0 && (+b < 1.18 || +b > 3.88))) ? '倍率要是 1.18～3.88 的數字' : '';
-    if (bad) { showResult([['warn', bad]], true); return; }
+    var nc = cleanName($('aWhoTxt').value), nm = nc.v;
+    var bc = cleanVal($('aBonus').value), b = bc.v, s6 = $('aRole').value === 's6';
+    var bad = !nm ? '要輸入要代報的名字' : nc.err ? nc.err : bc.err ? '倍率' + bc.err : (!numOk(b) || (+b !== 0 && (+b < 1.18 || +b > 3.88))) ? '倍率要是 1.18～3.88 的數字' : '';
+    $('aErr').textContent = bad; $('aErr').hidden = !bad;
+    if (bad) return;
+    if ($('aWhoTxt').value !== nm) $('aWhoTxt').value = nm;   // 讓使用者看到實際會送出的名字
     if (memberByName(nm) && !window.confirm(nm + ' 已經在名冊裡。代報會另外建一個同名的臨時名單，不是他本人的帳號。還是要代報嗎？（建議請他自己用連結報）')) return;
     runCmds(perRange(function (r, d) { return '/代报 ' + nm + ' ' + b + ' ' + r + ' ' + d + (s6 ? ' s6' : ''); }, '代報 ' + nm),
       { title: '代報 ' + nm + (s6 ? '（S6）' : ''), write: true, clearSel: true });
@@ -1263,40 +1803,631 @@ details.box>summary::-webkit-details-marker{display:none}
     if (!$('regForm').hidden) $('rSend').disabled = busy || !!regCmd().bad;
   }
 
-  /* ---------- 自動更新 ---------- */
-  var pollT = null;
-  function visible() { return !document.hidden; }
-  function schedule() {
-    if (pollT) clearTimeout(pollT);
-    pollT = setTimeout(function tick() {
-      if (visible() && !S.busy && S.st) loadState(false);
-      pollT = setTimeout(tick, POLL);
-    }, POLL);
+  $('aWhoTxt').oninput = $('aBonus').oninput = function () { $('aErr').hidden = true; };
+
+  /* ---------- 提示、5 秒復原 Toast ---------- */
+  var toastTimer = null, toastFn = null, noticeTimer = null;
+  function notice(t) {
+    var n = $('notice');
+    n.textContent = t; n.hidden = false;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(function () { n.hidden = true; }, 4500);
   }
+  function hideToast() {
+    clearTimeout(toastTimer); toastTimer = null; toastFn = null;
+    $('toast').hidden = true;
+  }
+  function showToast(text, undoFn) {   // 一次一個：新的動作直接蓋掉舊的
+    hideToast();
+    $('toastT').textContent = text;
+    toastFn = undoFn || null;
+    $('toastUndo').hidden = !toastFn;
+    $('toast').hidden = false;
+    var bar = $('toastBar');
+    bar.style.webkitTransition = bar.style.transition = 'none';
+    bar.style.width = '100%';
+    void bar.offsetWidth;
+    bar.style.webkitTransition = bar.style.transition = 'width 5s linear';
+    bar.style.width = '0%';
+    toastTimer = setTimeout(hideToast, 5000);
+  }
+  $('toastUndo').onclick = function () { var f = toastFn; hideToast(); if (f) f(); };
+
+  /* ---------- 觸控滑動連選 ----------
+     熱力條：按住橫向拖曳（touch-action:none 只設在熱力條上）；點一下＝跳到那個時段。
+     時段清單：長按 350ms（之前手指移動超過 10px 就當成捲動、取消），再上下拖。已鎖、已滿的一律跳過。 */
+  var drag = null, lp = null, noClickUntil = 0;
+  function closestCls(n, cls) {
+    var re = new RegExp('(^|\\s)' + cls + '(\\s|$)');
+    while (n && n.nodeType === 1) { if (re.test(n.className || '')) return n; n = n.parentNode; }
+    return null;
+  }
+  function dragRows(d) {   // 回傳 [{r, i}]，i 是 heat 的小時或清單的列序
+    var out = [], lo = Math.min(d.a, d.b), hi = Math.max(d.a, d.b);
+    if (d.kind === 'heat') { var byH = heatRows(d.day); for (var h = lo; h <= hi; h++) out.push({ r: byH[h], i: h }); }
+    else { var rows = d.day.rows || []; for (var i = lo; i <= hi; i++) out.push({ r: rows[i], i: i }); }
+    return out;
+  }
+  function dragKeys(d) {
+    var list = dragRows(d), keys = [], hs = [], rows = [];
+    if (!d.mode) {
+      var ar = d.kind === 'heat' ? heatRows(d.day)[d.a] : (d.day.rows || [])[d.a];
+      d.mode = ar && S.sel[selKey(d.date, ar.hour)] ? 'del' : 'add';
+    }
+    for (var j = 0; j < list.length; j++) {
+      var r = list[j].r;
+      if (!r) continue;
+      var k = selKey(d.date, r.hour);
+      var ok = d.mode === 'del' ? !!S.sel[k] : (canDrag(r) || (d.kind === 'list' && list[j].i === d.a && canTap(r)));
+      if (ok) { keys.push(k); hs.push(hourNum(r.hour)); rows.push(r); }
+    }
+    return { keys: keys, hs: hs, rows: rows };
+  }
+  function showHint(t) { var n = $('dhint'); n.textContent = t; n.hidden = false; }
+  function hideHint() { $('dhint').hidden = true; }
+  function dragPreview() {
+    var R = dragKeys(drag), set = {};
+    for (var i = 0; i < R.keys.length; i++) set[R.keys[i]] = 1;
+    var ns = document.querySelectorAll('#heat .hc, #hours .hr');
+    for (var j = 0; j < ns.length; j++) {
+      var k = ns[j].getAttribute('data-k');
+      if (k && set[k]) ns[j].classList.add('pv'); else ns[j].classList.remove('pv');
+    }
+    if (!R.keys.length) { showHint('這段沒有可以選的時段（已鎖、已滿會跳過）'); return; }
+    var a = R.hs[0], b = R.hs[R.hs.length - 1];
+    showHint((drag.mode === 'del' ? '取消選取 ' : '已選 ') + a + (b !== a ? '–' + b : '') + ' 點（' + R.keys.length + ' 格）');
+  }
+  function dragCommit(d) {
+    var R = dragKeys(d);
+    for (var i = 0; i < R.keys.length; i++) {
+      if (d.mode === 'del') delete S.sel[R.keys[i]]; else S.sel[R.keys[i]] = snapOf(R.rows[i]);
+    }
+    noClickUntil = Date.now() + 350;
+    renderDayTabs(); renderHours(); renderBar();
+  }
+  // 熱力條
+  var heat = $('heat');
+  function heatIdx(x) {
+    var r = heat.getBoundingClientRect();
+    var i = Math.floor((x - r.left) / (r.width || 1) * 24);
+    return i < 0 ? 0 : i > 23 ? 23 : i;
+  }
+  function heatStart(x) {
+    if (S.busy || drag) return false;
+    var day = currentDay();
+    if (!day || day.xday) return false;
+    var i = heatIdx(x);
+    drag = { kind: 'heat', day: day, date: day.date, a: i, b: i, moved: false, mode: null };
+    return true;
+  }
+  function heatMove(x) {
+    if (!drag || drag.kind !== 'heat') return;
+    var i = heatIdx(x);
+    if (i !== drag.a) drag.moved = true;
+    if (drag.moved && i !== drag.b) { drag.b = i; dragPreview(); }
+    else if (drag.moved && $('dhint').hidden) dragPreview();
+  }
+  function heatEnd(cancel) {
+    if (!drag || drag.kind !== 'heat') return;
+    var d = drag; drag = null; hideHint();
+    if (cancel) { renderHeat(); return; }
+    if (!d.moved) { heatTap(d.a); return; }
+    dragCommit(d);
+  }
+  if (window.PointerEvent) {
+    heat.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      if (!heatStart(e.clientX)) return;
+      try { heat.setPointerCapture(e.pointerId); } catch (x) {}
+      e.preventDefault();
+    });
+    heat.addEventListener('pointermove', function (e) { if (drag && drag.kind === 'heat') { heatMove(e.clientX); e.preventDefault(); } });
+    heat.addEventListener('pointerup', function () { heatEnd(false); });
+    heat.addEventListener('pointercancel', function () { heatEnd(true); });
+  } else {
+    heat.addEventListener('touchstart', function (e) { if (e.touches.length === 1 && heatStart(e.touches[0].clientX)) e.preventDefault(); }, lopt(false));
+    heat.addEventListener('touchmove', function (e) { if (drag && drag.kind === 'heat' && e.touches[0]) { heatMove(e.touches[0].clientX); e.preventDefault(); } }, lopt(false));
+    heat.addEventListener('touchend', function () { heatEnd(false); });
+    heat.addEventListener('touchcancel', function () { heatEnd(true); });
+  }
+  heat.addEventListener('click', function (e) {   // 鍵盤（Enter／空白鍵）也能跳到時段
+    var c = closestCls(e.target, 'hc');
+    if (c && e.detail === 0) heatTap(+c.getAttribute('data-h'));
+  });
+  // 時段清單：長按後拖
+  var hoursBox = $('hours');
+  function rowIndex(day, k) {
+    var rows = day.rows || [];
+    for (var i = 0; i < rows.length; i++) if (selKey(day.date, rows[i].hour) === k) return i;
+    return -1;
+  }
+  function lpCancel() { if (lp) { clearTimeout(lp.t); lp = null; } }
+  function lpStart(x, y, target) {
+    lpCancel();
+    if (S.busy || drag) return;
+    var b = closestCls(target, 'hr');
+    if (!b || b.disabled || !b.getAttribute('data-k')) return;
+    lp = { x: x, y: y, b: b, t: setTimeout(lpFire, 350) };
+  }
+  function lpFire() {
+    var p = lp; lp = null;
+    if (!p || S.busy) return;
+    var day = currentDay();
+    if (!day || day.xday) return;
+    var i = rowIndex(day, p.b.getAttribute('data-k'));
+    if (i < 0) return;
+    drag = { kind: 'list', day: day, date: day.date, a: i, b: i, moved: true, mode: null };
+    try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {}
+    dragPreview();
+  }
+  /* 清單可見範圍：上面扣掉黏在頂端的選單，下面扣掉底部的動作列 */
+  function listZone() {
+    var H = window.innerHeight || 600, top = 0, bot = H, m = $('menu'), b = $('bar');
+    try { if (m) top = Math.max(0, m.getBoundingClientRect().bottom); } catch (e) {}
+    try { if (b && !b.hidden) bot = Math.min(H, b.getBoundingClientRect().top); } catch (e) {}
+    if (bot - top < 120) { top = 0; bot = H; }
+    return { top: top, bot: bot };
+  }
+  function lpHit(x, y) {   // 手指壓在選單／動作列上時，改用可見範圍邊緣那一列來算
+    var z = listZone(), yy = Math.max(z.top + 4, Math.min(z.bot - 4, y));
+    var b = closestCls(document.elementFromPoint(x, yy), 'hr');
+    if (b && b.getAttribute('data-k')) {
+      var i = rowIndex(drag.day, b.getAttribute('data-k'));
+      if (i >= 0 && i !== drag.b) { drag.b = i; dragPreview(); }
+    }
+  }
+  /* 自動捲動：手指停在邊緣也會一直捲（每 30ms 捲一點並重新算選到哪） */
+  var asT = null, asX = 0, asY = 0;
+  function asStop() { if (asT) { clearInterval(asT); asT = null; } }
+  function asStep() {
+    if (!drag || drag.kind !== 'list') { asStop(); return; }
+    var z = listZone(), d = 0;
+    if (asY < z.top + 50) d = -Math.min(24, 6 + (z.top + 50 - asY) / 4);
+    else if (asY > z.bot - 50) d = Math.min(24, 6 + (asY - (z.bot - 50)) / 4);
+    if (!d) return;
+    var y0 = window.pageYOffset;
+    window.scrollBy(0, d);
+    if (window.pageYOffset !== y0) lpHit(asX, asY);
+  }
+  function lpMove(x, y) {
+    if (lp) { if (Math.abs(x - lp.x) > 10 || Math.abs(y - lp.y) > 10) lpCancel(); return false; }
+    if (!drag || drag.kind !== 'list') return false;
+    asX = x; asY = y;
+    lpHit(x, y);
+    if (!asT) asT = setInterval(asStep, 30);
+    return true;
+  }
+  function lpEnd(cancel) {
+    lpCancel(); asStop();
+    if (!drag || drag.kind !== 'list') return;
+    var d = drag; drag = null; hideHint();
+    noClickUntil = Date.now() + 350;
+    if (cancel) { renderHours(); return; }
+    dragCommit(d);
+  }
+  hoursBox.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) { lpCancel(); return; }
+    lpStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+  }, lopt(true));
+  document.addEventListener('touchmove', function (e) {
+    var t = e.touches && e.touches[0];
+    if (t && lpMove(t.clientX, t.clientY)) e.preventDefault();   // 拖曳中才擋捲動
+  }, lopt(false));
+  document.addEventListener('touchend', function () { lpEnd(false); });
+  document.addEventListener('touchcancel', function () { lpEnd(true); });
+  var lastTouch = 0;
+  document.addEventListener('touchstart', function () { lastTouch = Date.now(); }, lopt(true));
+  hoursBox.addEventListener('mousedown', function (e) { if (e.button || Date.now() - lastTouch < 800) return; lpStart(e.clientX, e.clientY, e.target); });
+  document.addEventListener('mousemove', function (e) { if (Date.now() - lastTouch < 800) return; lpMove(e.clientX, e.clientY); });
+  document.addEventListener('mouseup', function () { if (Date.now() - lastTouch < 800) return; lpEnd(false); });
+  hoursBox.addEventListener('contextmenu', function (e) { if (drag || lp) e.preventDefault(); });
+
+  /* ---------- Canvas 即時班表圖 ---------- */
+  var CV_FONT = "'Iansui','PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif";
+  function rr(x, a, b, w, h, r) {
+    x.beginPath(); x.moveTo(a + r, b); x.lineTo(a + w - r, b); x.quadraticCurveTo(a + w, b, a + w, b + r);
+    x.lineTo(a + w, b + h - r); x.quadraticCurveTo(a + w, b + h, a + w - r, b + h); x.lineTo(a + r, b + h);
+    x.quadraticCurveTo(a, b + h, a, b + h - r); x.lineTo(a, b + r); x.quadraticCurveTo(a, b, a + r, b); x.closePath();
+  }
+  function fit(x, t, w) {
+    t = String(t || '');
+    if (x.measureText(t).width <= w) return t;
+    while (t.length > 1 && x.measureText(t + '…').width > w) t = t.slice(0, -1);
+    return t + '…';
+  }
+  function padlock(x, cx, cy, col) {
+    x.save(); x.fillStyle = col; x.strokeStyle = col; x.lineWidth = 1.6;
+    x.beginPath(); x.arc(cx, cy - 1.5, 3, Math.PI, 0); x.stroke();
+    x.fillRect(cx - 4.5, cy - 1.5, 9, 7);
+    x.restore();
+  }
+  function drawSched() {
+    var cv = $('cv');
+    if (!cv || $('pQuery').hidden || $('app').hidden) return;
+    var x;
+    try { x = cv.getContext('2d'); } catch (e) { x = null; }
+    if (!x) return;
+    var st = S.st || {}, day = currentDay(), rows = (day && day.rows) || [];
+    var W = Math.max(300, Math.round(cv.parentNode.clientWidth || 340)), dpr = Math.min(3, window.devicePixelRatio || 1);
+    var nSeat = 4;
+    for (var q = 0; q < rows.length; q++) nSeat = Math.max(nSeat, (rows[q].seats || []).length);
+    var HEAD = 60, TH = 26, RH = 38, FOOT = 24, H = HEAD + TH + Math.max(1, rows.length) * RH + FOOT;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px';
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+    // 標題：車名＋日期＋更新時間
+    x.fillStyle = '#eaf2ff'; x.fillRect(0, 0, W, HEAD);
+    var cars = (st.cars && st.cars.length) ? st.cars : S.cars, cn = '';
+    for (var c = 0; c < (cars || []).length; c++) if (+cars[c].no === +S.car) cn = cars[c].name || (cars[c].no + ' 車');
+    x.textBaseline = 'middle';
+    x.fillStyle = '#2b3240'; x.font = '18px ' + CV_FONT;
+    x.fillText(fit(x, String(st.guild || S.guildName || '車隊') + (cn ? '・' + cn : ''), W - 24), 12, 20);
+    var dd = new Date(S.lastOk || Date.now());
+    x.fillStyle = '#5a6475'; x.font = '13px ' + CV_FONT;
+    x.fillText((day ? dayLabel(day.date, st.today, day.xday) : '') + '　更新 ' + pad(dd.getHours()) + ':' + pad(dd.getMinutes()) + ':' + pad(dd.getSeconds()), 12, 44);
+    // 表頭
+    var TW = 58, P1W = 1.5, cw = (W - TW) / (P1W + nSeat), y = HEAD;   // 跑者欄寬一點
+    function colX(i) { return TW + (i ? cw * (P1W + i - 1) : 0); }
+    x.fillStyle = '#f5f7fa'; x.fillRect(0, y, W, TH);
+    x.fillStyle = '#5a6475'; x.font = '12px ' + CV_FONT;
+    x.fillText('時段', 8, y + TH / 2);
+    x.fillText('P1 跑者', TW + 6, y + TH / 2);
+    for (var p = 0; p < nSeat; p++) x.fillText('P' + (p + 2), colX(p + 1) + 6, y + TH / 2);
+    y += TH;
+    if (!rows.length) {
+      x.fillStyle = '#7d8696'; x.font = '14px ' + CV_FONT;
+      x.fillText(day ? '這天還沒有排班時段' : '這台車最近還沒有排班時段', 12, y + RH / 2);
+    }
+    var fk = (S.flashKeys && Date.now() - S.flashAt < 1200) ? S.flashKeys : null;
+    for (var i = 0; i < rows.length; i++, y += RH) {
+      var r = rows[i], k = selKey(day.date, r.hour), mine = day.xday ? null : myOf(day.date, r.hour);
+      x.fillStyle = i % 2 ? '#fafbfd' : '#ffffff'; x.fillRect(0, y, W, RH);
+      if (fk && fk[k]) { x.fillStyle = '#fff1c9'; x.fillRect(0, y, W, RH); }
+      if (r.locked) {   // 鎖定：灰底斜線
+        x.save(); x.beginPath(); x.rect(0, y, W, RH); x.clip();
+        x.fillStyle = '#eef0f3'; x.fillRect(0, y, W, RH);
+        x.strokeStyle = '#d7dae1'; x.lineWidth = 2;
+        for (var hx = -RH; hx < W; hx += 9) { x.beginPath(); x.moveTo(hx, y + RH); x.lineTo(hx + RH, y); x.stroke(); }
+        x.restore();
+      }
+      var hn = hourNum(r.hour);
+      x.fillStyle = '#2b3240'; x.font = '15px ' + CV_FONT;
+      x.fillText(pad(hn % 24) + '–' + pad((hn + 1) % 24), 8, y + (r.locked ? 13 : RH / 2));
+      if (r.locked) { padlock(x, 14, y + 27, '#5d6372'); x.fillStyle = '#5d6372'; x.font = '11px ' + CV_FONT; x.fillText('已鎖', 22, y + 28); }
+      var cells = [{ name: r.p1 && r.p1.name, me: !!(r.p1 && r.p1.mine), bonus: r.p1 && r.p1.bonus, runner: true }];
+      var ss = r.seats || [];
+      for (var s = 0; s < nSeat; s++) {
+        var se = ss[s] || {};
+        cells.push({ name: se.name, hold: se.hold, s6: se.role === 's6', bonus: se.bonus, me: !!(mine && mine.seat && se.pos === mine.seat), pos: se.pos || ('p' + (s + 2)) });
+      }
+      for (var cI = 0; cI < cells.length; cI++) {
+        var ce = cells[cI], cx = colX(cI), ccw = cI ? cw : cw * P1W;
+        if (fk && !cI && fk[k]) { /* 整列已經上色 */ }
+        if (fk && ce.pos && fk[k + '|' + ce.pos]) { x.fillStyle = '#ffe39a'; x.fillRect(cx + 1, y + 1, ccw - 2, RH - 2); }
+        if (ce.me) { x.fillStyle = '#e9f6ef'; rr(x, cx + 2, y + 3, ccw - 4, RH - 6, 6); x.fill(); x.strokeStyle = '#2f8f5b'; x.lineWidth = 1.2; x.stroke(); }
+        var nm = ce.hold ? '佔位' : (ce.name ? String(ce.name) : (ce.runner ? '未定' : '空'));
+        x.fillStyle = ce.name && !ce.hold ? (ce.me ? '#2f8f5b' : '#2b3240') : '#a3abb8';
+        x.font = '13px ' + CV_FONT;
+        x.fillText(fit(x, nm, ccw - 10), cx + 5, y + (ce.name && !ce.hold && (+ce.bonus || ce.s6) ? 13 : RH / 2));
+        if (ce.name && !ce.hold && (+ce.bonus || ce.s6)) {   // 倍率小徽章
+          var bt = (ce.s6 ? 'S6 ' : '') + (+ce.bonus ? fmtB(ce.bonus) : '');
+          x.font = '10px ' + CV_FONT;
+          var bw = Math.min(ccw - 10, x.measureText(bt).width + 8);
+          x.fillStyle = ce.s6 ? '#f1effa' : '#eef3fb'; rr(x, cx + 5, y + 21, bw, 13, 4); x.fill();
+          x.fillStyle = ce.s6 ? '#7a6fa8' : '#2f5ea8'; x.fillText(fit(x, bt, bw - 6), cx + 9, y + 28);
+        }
+      }
+      x.strokeStyle = '#e3e7ee'; x.lineWidth = 1;
+      x.beginPath(); x.moveTo(0, y + RH - 0.5); x.lineTo(W, y + RH - 0.5); x.stroke();
+    }
+    x.strokeStyle = '#e3e7ee'; x.lineWidth = 1;
+    for (var v = 0; v <= nSeat + 1; v++) { var vx = Math.round(colX(v)) - 0.5; x.beginPath(); x.moveTo(vx, HEAD); x.lineTo(vx, HEAD + TH + Math.max(1, rows.length) * RH); x.stroke(); }
+    x.fillStyle = '#7d8696'; x.font = '11px ' + CV_FONT;
+    x.fillText(S.demo ? '示範資料（假的）' : '依目前班表即時繪製・綠框是你的班', 8, H - FOOT / 2);
+  }
+  var rsT = null;
+  window.addEventListener('resize', function () { clearTimeout(rsT); rsT = setTimeout(drawSched, 200); });
+  try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { drawSched(); }, function () {}); } catch (e) {}
+  try { if (document.fonts && document.fonts.load) document.fonts.load("16px 'Iansui'").then(function () { drawSched(); }, function () {}); } catch (e) {}
+  function cvURL() { drawSched(); try { return $('cv').toDataURL('image/png'); } catch (e) { return ''; } }
+  $('cvZoom').onclick = function () { var u = cvURL(); if (u) openZoom(u); };
+  $('cvSave').onclick = function () {
+    drawSched();
+    var cv = $('cv'), name = 'schedule-' + (curDate() || 'today') + '.png', a = document.createElement('a');   // 檔名用英數：有些瀏覽器會把中文檔名換成 download
+    // iOS Safari 不支援 download：改成全螢幕顯示圖片，讓使用者長按儲存
+    if (IOS || !('download' in a) || !cv.toBlob || !window.URL || !URL.createObjectURL) {
+      var u = cvURL();
+      if (u) { openZoom(u); notice('長按圖片就可以存到相簿'); } else notice('這個瀏覽器不能存圖，請直接截圖');
+      return;
+    }
+    try {
+      cv.toBlob(function (b) {
+        if (!b) { var u2 = cvURL(); if (u2) openZoom(u2); return; }
+        var href = URL.createObjectURL(b);
+        a.href = href; a.download = name; a.style.display = 'none';
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { try { document.body.removeChild(a); URL.revokeObjectURL(href); } catch (e) {} }, 4000);
+        notice('已存成圖片：' + name);
+      }, 'image/png');
+    } catch (e) { var u3 = cvURL(); if (u3) openZoom(u3); }
+  };
+
+  /* ---------- 示範模式：本機假資料，完全不連網 ---------- */
+  var D = null;
+  function ymd(dt) { return dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate()); }
+  function demoBuild() {
+    var t0 = new Date(), dates = [];
+    for (var i = 0; i < 3; i++) dates.push(ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + i)));
+    var M = [
+      { name: '我自己', bonus: 3.5, s6_bonus: 2.7, multi: '雙開', bonus_2: 3.1, bonus_3: 0, identity: '推手、跑者' },
+      { name: '阿星', bonus: 3.88, s6_bonus: 3.2, multi: '單開', bonus_2: 0, bonus_3: 0, identity: '推手' },
+      { name: '糖糖', bonus: 3.6, s6_bonus: 3.1, multi: '雙開', bonus_2: 3.3, bonus_3: 0, identity: '推手' },
+      { name: '米粒', bonus: 3.4, s6_bonus: 0, multi: '單開', bonus_2: 0, bonus_3: 0, identity: '推手' },
+      { name: '小魚', bonus: 3.2, s6_bonus: 0, multi: '單開', bonus_2: 0, bonus_3: 0, identity: '推手' },
+      { name: '小白', bonus: 3.05, s6_bonus: 2.6, multi: '單開', bonus_2: 0, bonus_3: 0, identity: '推手' },
+      { name: '夜貓', bonus: 2.9, s6_bonus: 0, multi: '三開', bonus_2: 2.7, bonus_3: 2.5, identity: '推手' },
+      { name: '阿哲', bonus: 2.6, s6_bonus: 0, multi: '單開', bonus_2: 0, bonus_3: 0, identity: '推手' },
+      { name: '跑者小明', bonus: 3.0, s6_bonus: 0, multi: '單開', bonus_2: 0, bonus_3: 0, identity: '跑者' },
+      { name: '跑者阿華', bonus: 3.1, s6_bonus: 0, multi: '單開', bonus_2: 0, bonus_3: 0, identity: '推手、跑者' }
+    ];
+    var pool = ['阿星', '糖糖', '米粒', '小魚', '小白', '夜貓', '阿哲'];
+    function mem(n) { for (var i = 0; i < M.length; i++) if (M[i].name === n) return M[i]; return null; }
+    function mkRow(h, n, locked, runner) {
+      var seats = [];
+      for (var j = 0; j < 4; j++) {
+        var s = { pos: 'p' + (j + 2), name: null, role: null, bonus: null, tags: [] };
+        if (j < n) { var nm = pool[(h * 3 + j) % pool.length], m = mem(nm), s6 = (h % 5 === 0 && j === 0 && m.s6_bonus); s.name = nm; s.role = s6 ? 's6' : 'pusher'; s.bonus = s6 ? m.s6_bonus : m.bonus; }
+        seats.push(s);
+      }
+      return { locked: !!locked, seats: seats, applicants: n < 4 && h % 4 === 1 ? 1 : 0, waitlist: n >= 4 && h % 6 === 2 ? ['候補小花'] : [], p1: { name: runner, custom: false, bonus: null } };
+    }
+    var FILL = [4, 4, 3, 4, 2, 4, 4, 3, 0, 1, 2, 0, 3, 4, 1, 2, 2, 4, 3, 1, 4, 4, 2, 1];
+    var sc = { 1: {}, 2: {} }, d0 = dates[0], d1 = dates[1], d2 = dates[2], h;
+    sc[1][d0] = {}; sc[1][d1] = {}; sc[1][d2] = {}; sc[2][d0] = {}; sc[2][d1] = {};
+    for (h = 0; h < 24; h++) sc[1][d0][pad(h) + ':00'] = mkRow(h, FILL[h], h < 8 || h === 21, h >= 18 ? '跑者小明' : '跑者阿華');
+    var F1 = [1, 2, 0, 3, 1, 2];
+    for (h = 18; h < 24; h++) sc[1][d1][pad(h) + ':00'] = mkRow(h, F1[h - 18], false, h >= 20 ? '跑者小明' : '');
+    for (h = 20; h < 24; h++) sc[1][d2][pad(h) + ':00'] = mkRow(h, h === 21 ? 1 : 0, false, '');
+    var F2 = [2, 0, 1, 3, 0];
+    for (h = 19; h < 24; h++) sc[2][d0][pad(h) + ':00'] = mkRow(h, F2[h - 19], false, '跑者阿華');
+    for (h = 20; h < 23; h++) sc[2][d1][pad(h) + ':00'] = mkRow(h, h === 21 ? 1 : 0, false, '');
+    function putMe(row, idx, role) { var s = row.seats[idx]; s.name = '我自己'; s.role = role; s.bonus = role === 's6' ? 2.7 : 3.5; }
+    putMe(sc[1][d0]['12:00'], 2, 'pusher');
+    putMe(sc[1][d0]['20:00'], 0, 's6');
+    putMe(sc[1][d1]['21:00'], 1, 'pusher');
+    sc[1][d0]['15:00'].seats[3] = { pos: 'p5', name: null, role: null, bonus: null, hold: true, tags: [] };
+    sc[1][d0]['19:00'].p1 = { name: '我自己', custom: false, bonus: null };
+    var ap = {}; ap['1|' + d0 + '|22:00'] = true;
+    return { today: d0, dates: dates, open: true, adminOnly: false, members: M, sched: sc, applied: ap, lastTick: Date.now() };
+  }
+  function demoState(car) {
+    var sc = D.sched[car] || {}, days = [], me = {}, ds = Object.keys(sc).sort();
+    for (var i = 0; i < ds.length; i++) {
+      var hs = Object.keys(sc[ds[i]]).sort(), rows = [];
+      for (var j = 0; j < hs.length; j++) {
+        var r = sc[ds[i]][hs[j]], mine = null;
+        for (var k = 0; k < r.seats.length; k++) if (r.seats[k].name === '我自己') mine = { hour: hs[j], seat: r.seats[k].pos, applied: false, waitlist: false, locked: r.locked };
+        if (!mine && D.applied[car + '|' + ds[i] + '|' + hs[j]]) mine = { hour: hs[j], seat: null, applied: true, waitlist: false, locked: r.locked };
+        if (mine) (me[ds[i]] = me[ds[i]] || []).push(mine);
+        rows.push({ hour: hs[j], car_type: '蝦', manual: false, locked: r.locked, seats: r.seats, applicants: r.applicants, waitlist: r.waitlist,
+          p1: { name: r.p1.name || '', custom: false, bonus: null, mine: r.p1.name === '我自己' } });
+      }
+      days.push({ date: ds[i], rows: rows });
+    }
+    return { guild: '示範車隊', p1: '跑者小明', today: D.today, role: 'admin', days: days, me: me,
+      cars: [{ no: 1, name: '一車' }, { no: 2, name: '二車' }], car: car, schedule_open: D.open, signup_admin_only: D.adminOnly,
+      team_mode: false, runner_self_signup: true, runner_same_slot: 'same', me_runner: true };
+  }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function demoTick(car) {   // 每 3 秒模擬一個小變動：有人報班／取消／某格被鎖或解鎖
+    var now = Date.now();
+    if (now - D.lastTick < 2500) return;
+    D.lastTick = now;
+    var sc = D.sched[car] || {}, date = pick([D.dates[0], D.dates[0], D.dates[1]]), day = sc[date];
+    if (!day) return;
+    var hs = Object.keys(day);
+    if (!hs.length) return;
+    for (var tries = 0; tries < 6; tries++) {
+      var h = pick(hs), r = day[h], mineIn = false, names = {};
+      for (var i = 0; i < r.seats.length; i++) { if (r.seats[i].name === '我自己') mineIn = true; if (r.seats[i].name) names[r.seats[i].name] = 1; }
+      if (mineIn || r.p1.name === '我自己') continue;
+      var x = Math.random(), empt = [], fill = [];
+      for (var j = 0; j < r.seats.length; j++) { if (!r.seats[j].name && !r.seats[j].hold) empt.push(j); else if (r.seats[j].name) fill.push(j); }
+      if (x < 0.5 && empt.length && !r.locked) {
+        var cand = []; for (var c = 1; c < 8; c++) if (!names[D.members[c].name]) cand.push(D.members[c]);
+        if (!cand.length) continue;
+        var m = pick(cand), s = r.seats[pick(empt)];
+        s.name = m.name; s.role = 'pusher'; s.bonus = m.bonus;
+        return;
+      }
+      if (x < 0.88 && fill.length && !r.locked) { var t = r.seats[pick(fill)]; t.name = null; t.role = null; t.bonus = null; return; }
+      if (hourNum(h) >= 8) { r.locked = !r.locked; return; }
+    }
+  }
+  function demoSignup(b) {
+    var car = +b.car || 1, rows = (D.sched[car] || {})[b.date] || {}, done = [], skip = [], why = [];
+    for (var i = 0; i < (b.hours || []).length; i++) {
+      var h = b.hours[i], r = rows[h], ak = car + '|' + b.date + '|' + h, seat = -1, k;
+      if (!r) { skip.push(h); continue; }
+      for (k = 0; k < r.seats.length; k++) if (r.seats[k].name === '我自己') seat = k;
+      if (b.action === 'cancel') {
+        if (r.locked) { skip.push(h); continue; }
+        if (seat >= 0) { r.seats[seat].name = null; r.seats[seat].role = null; r.seats[seat].bonus = null; done.push(h); }
+        else if (D.applied[ak]) { delete D.applied[ak]; done.push(h); }
+        else skip.push(h);
+        continue;
+      }
+      if (D.adminOnly) { skip.push(h); why.push('示範：只限管理員排班中'); continue; }
+      if (r.locked) { skip.push(h); continue; }
+      if (seat >= 0 || D.applied[ak]) { skip.push(h); continue; }
+      var free = -1;
+      for (k = 0; k < r.seats.length; k++) if (!r.seats[k].name && !r.seats[k].hold) { free = k; break; }
+      if (free >= 0) { var s = r.seats[free]; s.name = '我自己'; s.role = b.role === 's6' ? 's6' : 'pusher'; s.bonus = b.role === 's6' ? 2.7 : 3.5; }
+      else { D.applied[ak] = true; r.applicants++; }
+      done.push(h);
+    }
+    var o = { ok: true, done: done, skip: skip, name: '我自己' };
+    if (why.length) o.why = why.slice(0, 1);
+    return o;
+  }
+  function demoCmd(b) {
+    var car = +b.car || 1, raw = String(b.cmd || ''), t = raw.replace(/^[\/／]/, '').split(' '), head = t[0];
+    var date = D.today, rs = [], extra = [], i, hs = [];
+    for (i = 1; i < t.length; i++) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(t[i])) date = t[i];
+      else if (/^\d{1,2}-\d{1,2}(,\d{1,2}-\d{1,2})*$/.test(t[i])) rs = rs.concat(t[i].split(','));
+      else if (t[i]) extra.push(t[i]);
+    }
+    for (i = 0; i < rs.length; i++) { var ab = rs[i].split('-'); for (var h = +ab[0]; h < +ab[1]; h++) hs.push(pad(h) + ':00'); }
+    var rows = (D.sched[car] || {})[date] || {}, md = date.slice(5).replace('-', '/');
+    function each(fn) { var n = 0; for (var j = 0; j < hs.length; j++) if (rows[hs[j]]) { fn(rows[hs[j]], hs[j]); n++; } return n; }
+    function txt(s) { return { ok: true, cmd: raw, text: '（示範）' + s }; }
+    if (head === '锁班' || head === '解锁') { var lk = head === '锁班'; return txt(md + ' ' + rs.join('、') + '：' + (lk ? '已鎖定 ' : '已解鎖 ') + each(function (r) { r.locked = lk; }) + ' 個時段'); }
+    if (head === '开班') { D.open = true; return txt('已開放報班'); }
+    if (head === '关班') { D.open = false; return txt('已關閉報班'); }
+    if (head === '锁报班') { D.adminOnly = true; return txt('已鎖定：只有管理員能報班／取消'); }
+    if (head === '开放报班') { D.adminOnly = false; return txt('已開放：所有人都能自己報班'); }
+    if (head === '不锁班') return txt('已開啟「完全不鎖班」');
+    if (head === '恢复锁班') return txt('已恢復自動鎖班');
+    if (head === 'r' || head === '报跑') {
+      var who = head === 'r' ? '我自己' : (extra[0] || '跑者小明');
+      return txt('跑者 ' + who + '　' + md + '\n已報跑：' + rs.join('、') + '（' + each(function (r) { r.p1 = { name: who, custom: false, bonus: null }; }) + ' 個時段）');
+    }
+    // 跟機器人一樣：/砍跑 與跑者自己的 /砍 會清空整班（推手、報名、鎖定一起清掉）；不是跑者的 /砍、/x 只取消自己的班
+    function wipe(r) { r.p1 = { name: '', custom: false, bonus: null }; r.locked = false; r.applicants = 0; r.waitlist = []; for (var k = 0; k < r.seats.length; k++) { r.seats[k].name = null; r.seats[k].role = null; r.seats[k].bonus = null; r.seats[k].hold = false; } }
+    function mineOut(r, h) { for (var k = 0; k < r.seats.length; k++) if (r.seats[k].name === '我自己') { r.seats[k].name = null; r.seats[k].role = null; r.seats[k].bonus = null; } var ak = car + '|' + date + '|' + h; if (D.applied[ak]) { delete D.applied[ak]; if (r.applicants > 0) r.applicants--; } }
+    if (head === '砍跑') return txt(md + '\n已取消報跑：' + rs.join('、') + '（' + each(wipe) + ' 個時段）');
+    if (head === '砍') { var nw = 0; each(function (r, h) { if (r.p1.name === '我自己') { wipe(r); nw++; } else mineOut(r, h); }); return txt(md + '\n' + (nw ? '你是跑者 → 已取消報跑：' : '已取消：') + rs.join('、')); }
+    if (head === 'x') { each(function (r, h) { mineOut(r, h); }); return txt(md + '\n已取消：' + rs.join('、')); }
+    if (head === '代报') {
+      var nm = extra[0] || '路人', bo = +extra[1] || 0, s6 = extra.indexOf('s6') >= 0, put = 0;
+      each(function (r) { for (var k = 0; k < r.seats.length; k++) if (!r.seats[k].name && !r.seats[k].hold) { r.seats[k].name = nm; r.seats[k].role = s6 ? 's6' : 'pusher'; r.seats[k].bonus = bo; put++; return; } });
+      return txt(nm + '（' + bo + '）已代報 ' + md + ' ' + rs.join('、') + '，排上 ' + put + ' 格');
+    }
+    if (head === '确认') {
+      var n2 = 0;
+      for (var hk in rows) if (D.applied[car + '|' + date + '|' + hk]) {
+        var r2 = rows[hk];
+        for (var k2 = 0; k2 < r2.seats.length; k2++) if (!r2.seats[k2].name && !r2.seats[k2].hold) { r2.seats[k2].name = '我自己'; r2.seats[k2].role = 'pusher'; r2.seats[k2].bonus = 3.5; delete D.applied[car + '|' + date + '|' + hk]; n2++; break; }
+      }
+      return txt(md + ' 已確認 ' + n2 + ' 筆報班並重排');
+    }
+    if (head === '缺') {
+      var out = [];
+      for (var hh in rows) { var st = rowStat(rows[hh]); if (!rows[hh].locked && st.need > 0) out.push(hh + '　缺 ' + st.need + ' 位'); }
+      out.sort();
+      return txt(md + ' 缺額\n' + (out.length ? out.join('\n') : '都滿了'));
+    }
+    if (head === '班表') return txt('示範模式不會產生機器人的班表圖，請看下面的「即時班表圖」');
+    if (head === '我的班表') {
+      var st2 = demoState(car), lines = [];
+      for (var dk in st2.me) for (var z = 0; z < st2.me[dk].length; z++) lines.push(dk.slice(5).replace('-', '/') + '　' + st2.me[dk][z].hour + '　' + (st2.me[dk][z].seat ? '已排座' : '待確認'));
+      lines.sort();
+      return txt('我自己 未來 7 天的班\n' + (lines.join('\n') || '沒有班'));
+    }
+    if (head === '时数') return txt('我自己 的時數\n推車：已完成 12 h／預計 15 h\nS6：已完成 3 h／預計 4 h');
+    if (head === '排班规则') return txt('排班規則：\n・每格 4 位推手（P2–P5）\n・依倍率高低排位，同分先報先上');
+    if (head === '登记') {
+      var me = D.members[0], ps = (extra[1] || '').split('/');
+      for (var w = 0; w < ps.length; w++) { var mm = /^([hsdrp])([\d.]+)/.exec(ps[w]); if (mm && mm[1] === 'h') me.bonus = +mm[2]; if (mm && mm[1] === 's') me.s6_bonus = +mm[2]; if (mm && mm[1] === 'd') me.bonus_2 = +mm[2]; }
+      return txt('已登記　' + (extra[0] || '') + '　' + (extra[1] || ''));
+    }
+    if (head === '外援') return txt(md + '\n已報外援：' + rs.join('、'));
+    return txt('收到：' + raw);
+  }
+  function demoApi(path, body) {
+    return new Promise(function (resolve, reject) {
+      setTimeout(function () {
+        var p = String(path).split('?')[0], m = /[?&]car=(\d+)/.exec(String(path)), car = m ? +m[1] : 1, out;
+        try {
+          if (!D) D = demoBuild();
+          if (p === '/car/link/car/me') out = { guilds: [{ gid: 'demo', name: '示範車隊', role: 'admin', cars: [{ no: 1, name: '一車' }, { no: 2, name: '二車' }] }] };
+          else if (p === '/car/link/state') { demoTick(car); out = demoState(car); }
+          else if (p === '/car/link/me') out = { login: true, name: '我自己', role: 'admin', admin: true, gid: 'demo', guild: '示範車隊' };
+          else if (p === '/car/link/members') out = { members: D.members, total: D.members.length };
+          else if (p === '/car/link/signup') out = demoSignup(body || {});
+          else if (p === '/car/link/cmd') out = demoCmd(body || {});
+          else return reject({ code: 'not_found', status: 404 });
+          resolve(JSON.parse(JSON.stringify(out)));
+        } catch (e) { reject({ code: 'bad_json', status: 0 }); }
+      }, 80);
+    });
+  }
+
+  /* ---------- 即時更新 ----------
+     看得到頁面、沒有在拖曳、沒有在送出時每 3 秒拿一次班表（20 次／分，加上操作也遠低於每分鐘 60 次的上限）。
+     5 分鐘沒碰畫面就放慢成 15 秒並提示；出錯（含 429）每次間隔加倍，最多 30 秒，只在上方小字提示。 */
+  var pollT = null, failN = 0, lastAct = Date.now();
+  function visible() { return !document.hidden; }
+  function idleNow() { return Date.now() - lastAct > IDLE; }
+  function pollDelay() { return failN ? Math.min(MAXB, LIVE * Math.pow(2, failN)) : (idleNow() ? SLOW : LIVE); }
+  function schedule(ms) {
+    if (pollT) clearTimeout(pollT);
+    pollT = null;
+    if (!visible() || S.dead) return;
+    pollT = setTimeout(tick, ms == null ? pollDelay() : ms);
+  }
+  function tick() {
+    pollT = null;
+    if (!visible() || S.dead) return;
+    if (!S.st || S.busy || drag || lp || $('app').hidden) { schedule(LIVE); return; }
+    var idle = idleNow();
+    if (idle !== S.idle) { S.idle = idle; renderHead(); }
+    loadState(false).then(function () { schedule(); }, function () { schedule(); });
+  }
+  function poke() {
+    lastAct = Date.now();
+    if (S.idle) {
+      S.idle = false; renderHead();
+      if (S.st && !S.busy && !S.dead) { loadState(false); schedule(); }
+    }
+  }
+  $('livePause').onclick = function () { poke(); };
+  var PK = ['touchstart', 'mousedown', 'keydown', 'wheel'];
+  for (var pk = 0; pk < PK.length; pk++) document.addEventListener(PK[pk], poke, lopt(true));
   var lastWake = 0;
   function wake() {
-    if (!visible() || S.busy || !S.st) return;
+    if (!visible() || S.busy || !S.st || S.dead) return;
     var now = Date.now();
-    if (now - lastWake < 3000 || now - S.lastOk < 5000) return;
+    if (now - lastWake < 3000 || now - S.lastOk < 2500) return;
     lastWake = now;
     loadState(false);
   }
-  document.addEventListener('visibilitychange', wake);
+  document.addEventListener('visibilitychange', function () {
+    if (!visible()) { if (pollT) clearTimeout(pollT); pollT = null; return; }   // 看不到就停
+    wake(); schedule();
+  });
   window.addEventListener('focus', wake);
   window.addEventListener('pageshow', wake);
   window.addEventListener('hashchange', function () {   // 同一分頁又點了一次新連結
-    if (/(?:^#|&)t=/.test(location.hash || '')) { token = readToken(); info = peek(token) || {}; S.myName = String(info.n || ''); S.car = (info.c >= 1 && info.c <= 10) ? +info.c : S.car; S.st = null; S.sel = {}; start(); }
+    if (/(?:^#|&)t=/.test(location.hash || '')) { token = readToken(); info = peek(token) || {}; S.demo = false; S.myName = String(info.n || ''); S.car = (info.c >= 1 && info.c <= 10) ? +info.c : S.car; S.st = null; S.stTxt = ''; S.sel = {}; start(); }
   });
 
-  function start() {
-    if (!token) { gate('請在 QQ 群裡打 /sch，按「網頁報班」取得你的專屬連結', '這個頁面要用你的專屬連結打開，才知道你是誰'); return; }
-    if (!peek(token)) { ssSet(''); gate(MSG.link_bad, '請在 QQ 群裡打 /sch，按「網頁報班」取得你的專屬連結'); return; }
-    if (info.e && +info.e * 1000 < Date.now()) { ssSet(''); gate(MSG.link_expired, '請在 QQ 群裡打 /sch，按「網頁報班」取得你的專屬連結'); return; }
+  function boot() {
+    S.dead = false; failN = 0;
     gate('載入中…');
     loadMe().then(function (ok) { if (ok) return loadState(true); }).then(function () {
       if (S.st) { schedule(); loadMembers(); }
     });
   }
+  function start() {
+    if (WANT_DEMO) { startDemo(); return; }
+    if (!token) { gate('請在 QQ 群裡打 /sch，按「網頁報班」取得你的專屬連結', '這個頁面要用你的專屬連結打開，才知道你是誰', false, true); return; }
+    if (!peek(token)) { ssSet(''); gate(MSG.link_bad, '請在 QQ 群裡打 /sch，按「網頁報班」取得你的專屬連結', false, true); return; }
+    if (info.e && +info.e * 1000 < Date.now()) { ssSet(''); gate(MSG.link_expired, '請在 QQ 群裡打 /sch，按「網頁報班」取得你的專屬連結', false, true); return; }
+    boot();
+  }
+  function startDemo() {
+    S.demo = true; WANT_DEMO = false;
+    D = demoBuild();
+    S.myName = '我自己'; S.meName = ''; S.car = 1; S.st = null; S.stTxt = ''; S.stCar = 0; S.sel = {}; S.date = ''; S.members = null;
+    $('demoBn').hidden = false;
+    boot();
+  }
+  $('demoExit').onclick = function () {
+    var q = LOCAL && /[?&]api=/.test(location.search) ? '?api=' + encodeURIComponent(API) : '';
+    try { location.href = location.pathname + q; } catch (e) { location.reload(); }
+  };
   start();
 })();
 </script>

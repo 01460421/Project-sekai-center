@@ -21660,5 +21660,14 @@
 "改用網站帳號": "Use site account instead",
 "缺少個人連結，請在 QQ 群裡打 /sch，按「網頁報班」取得你的專屬連結": "Personal link missing. Type /sch in your QQ group and tap “網頁報班” to get your own link",
 "個人連結無效，請在 QQ 群裡打 /sch 重新取得": "Invalid personal link. Type /sch in your QQ group to get a new one",
-"個人連結已過期，請在 QQ 群裡打 /sch 重新取得": "Your personal link has expired. Type /sch in your QQ group to get a new one"
+"個人連結已過期，請在 QQ 群裡打 /sch 重新取得": "Your personal link has expired. Type /sch in your QQ group to get a new one",
+"報班網頁：即時熱力條、滑動連選、5 秒復原": "Sign-up page: live heat bar, swipe select, 5-second undo",
+"24 格熱力條｜一眼看出哪個時段缺人、滿了或鎖住": "24-hour heat bar｜See at a glance which hours are short, full or locked",
+"滑動連選｜在熱力條上拖，或長按時段往下拖，一次選一整段": "Swipe to select｜Drag on the heat bar or long-press a slot to select a range",
+"即時更新｜每 3 秒更新，有變動的格子會閃一下": "Live updates｜Refreshes every 3 seconds and flashes changed slots",
+"防撞退選｜選好的時段被報滿或鎖住會自動取消並提示": "Clash guard｜Selected hours that fill up or lock are unselected with a notice",
+"5 秒復原｜報班、取消、報跑、鎖班後 5 秒內可一鍵復原": "5-second undo｜Undo sign-up, cancel, runner and lock actions within 5 seconds",
+"篩選與即時班表圖｜全部／缺人／我的，班表圖可存成圖片": "Filters and live chart｜All / short / mine, and a schedule image you can save",
+"示範模式與輸入檢查｜沒連結也能試玩，奇怪的輸入會擋下": "Demo mode and input checks｜Try it without a link; bad input is blocked",
+"24 格熱力條｜一眼看出哪個時段缺人、滿了或鎖住。滑動連選｜在熱力條上拖，或長按時段往下拖，一次選一整段。即時更新｜每 3 秒更新，有變動的格子會閃一下。防撞退選｜選好的時段被報滿或鎖住會自動取消並提示。5 秒復原｜報班、取消、報跑、鎖班後 5 秒內可一鍵復原。篩選與即時班表圖｜全部／缺人／我的，班表圖可存成圖片。示範模式與輸入檢查｜沒連結也能試玩，奇怪的輸入會擋下。": "24-hour heat bar｜See at a glance which hours are short, full or locked. Swipe to select｜Drag on the heat bar or long-press a slot to select a range. Live updates｜Refreshes every 3 seconds and flashes changed slots. Clash guard｜Selected hours that fill up or lock are unselected with a notice. 5-second undo｜Undo sign-up, cancel, runner and lock actions within 5 seconds. Filters and live chart｜All / short / mine, and a schedule image you can save. Demo mode and input checks｜Try it without a link; bad input is blocked."
 }

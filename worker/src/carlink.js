@@ -15,6 +15,12 @@
    送給機器人的 ident：{v:1, uid:0, name:n, dc:null, dn:null, qq:[{g, m, n}]}
    —— 機器人據此把人認成車隊 qq_gid(g) 裡的 "qq_"+m，所有規則（只能報自己、開放報班、鎖定、截止、上限）都由機器人判斷，
       Worker 不加任何業務邏輯。
+   body 先在 Worker 擋一次明顯不對的形狀（機器人那邊照樣會再判斷；這裡只看型別／格式，不看任何排班規則）：
+     signup：gid 字串（同 ID 格式）、car 整數 1..10（跟 token 的 c 同範圍）、date YYYY-MM-DD（真的有這天）、
+             hours 1..24 個、不重複，每個是整數 0..23 或 "HH:MM"（HH 00..24、MM 00..59，機器人的格式是 "20:00"，跨日列有 "24:00"）、
+             action 'add'｜'cancel'（'remove' 視同 'cancel'，轉給機器人前改成 'cancel'）、role 可省略或 'pusher'｜'s6'｜'runner'。
+     cmd：gid、car 同上；cmd 字串 1..200 字、不能有控制字元／換行／零寬或方向控制字元，
+          第一個字（去掉開頭的 / 或 ／）要在機器人的白名單 CMD_ALLOW 裡。不合 → 400 {error:'bad_signup'|'bad_cmd', message}。
    安全：非 GET 要 originIsSite；所有請求都過 crossSite()；body 上限 16 KB；回應一律 JSON＋HARDEN；
          每個人（g+m）每分鐘 60 次（沿用 login_fail 表，kind 'clk'；D1 暫時壞掉時不擋，照常轉送）。 */
 
@@ -42,6 +48,83 @@ const ROUTES = {
   '/car/link/me': { method: 'GET', rest: '/me' },
   '/car/link/members': { method: 'GET', rest: '/members' },
 };
+
+/* 機器人 /api/cmd 的白名單（成員＋管理員；管理員判斷仍在機器人） */
+export const CMD_ALLOW = ['h', 's', 'd', '外援', '砍', 'x', 'r', '缺', '班表', '我的班表', '时数', '排班规则', '登记', '砍跑',
+  '开班', '关班', '确认', '锁班', '解锁', '代报', '报跑', '锁报班', '开放报班', '不锁班', '恢复锁班'];
+export const CMD_MAX = 200;
+export const SIGNUP_ROLES = ['pusher', 's6', 'runner'];
+// C0／DEL／C1 控制字元、零寬字元、方向控制、行／段分隔、BOM
+const CMD_BAD_CHARS = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028-\u202E\u2060-\u2064\uFEFF]/;
+const DATE_OK = /^(\d{4})-(\d{2})-(\d{2})$/;
+const HHMM_OK = /^(\d{2}):(\d{2})$/;
+
+function dateOk(v) {
+  if (typeof v !== 'string') return false;
+  const m = DATE_OK.exec(v);
+  if (!m) return false;
+  const y = +m[1], mo = +m[2], d = +m[3];
+  const t = new Date(Date.UTC(y, mo - 1, d));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
+}
+function hourOk(h) {
+  if (typeof h === 'number') return Number.isInteger(h) && h >= 0 && h <= 23;
+  if (typeof h !== 'string') return false;
+  const m = HHMM_OK.exec(h);
+  return !!m && +m[1] <= 24 && +m[2] <= 59 && !(+m[1] === 24 && +m[2] !== 0);
+}
+const carOk = c => Number.isInteger(c) && c >= 1 && c <= 10;
+const gidOk = g => typeof g === 'string' && ID_OK.test(g);
+
+/* 回 null（可以送）或錯誤訊息（繁中）；signup 的 action 'remove' 會就地改成 'cancel' */
+export function checkSignup(b) {
+  if (!gidOk(b.gid)) return '車隊代號（gid）格式不正確';
+  if (!carOk(b.car)) return '車號（car）必須是 1 到 10 的整數';
+  if (!dateOk(b.date)) return '日期（date）格式須為 YYYY-MM-DD';
+  if (!Array.isArray(b.hours) || b.hours.length < 1 || b.hours.length > 24) return '時段（hours）必須是 1 到 24 個';
+  const seen = {};
+  for (const h of b.hours) {
+    if (!hourOk(h)) return '時段（hours）格式不正確：只接受 0 到 23 的整數或「20:00」這種寫法';
+    const k = typeof h + ':' + h;
+    if (seen[k]) return '時段（hours）有重複';
+    seen[k] = 1;
+  }
+  if (b.action === 'remove') b.action = 'cancel';
+  if (b.action !== 'add' && b.action !== 'cancel') return '動作（action）只能是 add 或 remove';
+  if (b.role !== undefined && SIGNUP_ROLES.indexOf(b.role) < 0) return '身分（role）只能是 ' + SIGNUP_ROLES.join('、');
+  return null;
+}
+/* 完整車隊頁經 /car/api/* 代理、帶 X-Car-Link 的寫入（car.js proxy）：跟 /car/link/* 同一套檢查，不能繞過。
+   /cmd 照 checkCmd；/signup 照 checkSignup，但車號可到 99（完整車隊頁最多 99 台），
+   另外允許完整車隊頁會帶的 uid（管理員代報，是不是管理員由機器人判斷）與 multi（單開／雙開／三開）。
+   回 null（可以送）或錯誤訊息（繁中）。其他路徑不檢查（回 null）。 */
+const PROXY_MULTI = ['', '單開', '雙開', '三開', '单开', '双开', '三开'];
+export function checkProxyBody(rest, b) {
+  if (rest !== '/cmd' && rest !== '/signup') return null;
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return '資料格式不正確';
+  if (rest === '/cmd') return checkCmd(b);
+  const car = b.car;
+  const why = checkSignup(Object.assign({}, b, { car: Number.isInteger(car) && car >= 1 && car <= 99 ? 1 : car }));
+  if (why) return why;
+  if (b.action === 'remove') b.action = 'cancel';
+  if (b.uid !== undefined && b.uid !== null) {
+    const u = b.uid;
+    if (!((typeof u === 'number' && Number.isInteger(u) && u >= 0) || (typeof u === 'string' && u.length <= 64 && !CMD_BAD_CHARS.test(u)))) return '成員（uid）格式不正確';
+  }
+  if (b.multi !== undefined && PROXY_MULTI.indexOf(b.multi) < 0) return '開數（multi）只能是 單開、雙開、三開';
+  return null;
+}
+export function checkCmd(b) {
+  if (!gidOk(b.gid)) return '車隊代號（gid）格式不正確';
+  if (!carOk(b.car)) return '車號（car）必須是 1 到 10 的整數';
+  const c = b.cmd;
+  if (typeof c !== 'string' || !c.trim()) return '指令是空的';
+  if (c.length > CMD_MAX) return '指令太長（最多 ' + CMD_MAX + ' 字）';
+  if (CMD_BAD_CHARS.test(c)) return '指令裡不能有換行、定位字元或其他看不見的控制字元';
+  const head = c.trim().replace(/^[\/／]/, '').split(/\s/)[0].toLowerCase();
+  if (CMD_ALLOW.indexOf(head) < 0) return '網頁不能送這個指令：' + (head ? head.slice(0, 20) : '（空白）');
+  return null;
+}
 
 export const ERR = {
   link_missing: '缺少個人連結，請在 QQ 群裡打 /sch，按「網頁報班」取得你的專屬連結',
@@ -169,6 +252,8 @@ async function route(req, env, url) {
     try { b = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(buf)); } catch (e) { return out({ error: 'bad_json', message: '資料格式不正確' }, 400); }
     if (!b || typeof b !== 'object' || Array.isArray(b)) return out({ error: 'bad_json', message: '資料格式不正確' }, 400);
     delete b.uid;   // 身分只看 token，客戶端不能指定別人
+    if (r.rest === '/signup') { const why = checkSignup(b); if (why) return out({ error: 'bad_signup', message: why }, 400); }
+    if (r.rest === '/cmd') { const why = checkCmd(b); if (why) return out({ error: 'bad_cmd', message: why }, 400); }
     body = enc.encode(JSON.stringify(b));
     ct = 'application/json';
   }

@@ -26,7 +26,7 @@ import {
 } from './db.js';
 import { QQ_GID, cleanGroupName, groupNames, applyGroupNames, saveGroupName } from './carnames.js';
 import { isBotOwner, validGid, auditStart, auditFinish } from './botadm-core.js';
-import { verifyLink, linkIdent, rateOk as linkRateOk, LINK_PROXY_RATE, ERR as LINK_ERR } from './carlink.js';
+import { verifyLink, linkIdent, rateOk as linkRateOk, LINK_PROXY_RATE, ERR as LINK_ERR, checkProxyBody } from './carlink.js';
 
 const MAX_PROXY_BODY = 256 * 1024;
 const PROXY_TIMEOUT = 20000;
@@ -330,6 +330,15 @@ async function proxy(req, env, url) {
     if (body.byteLength > MAX_PROXY_BODY) return out({ error: 'too_large' }, 413);
   }
   if (asGid && !asBodyOk(body, asGid)) return out(BAD_AS, 400);
+  /* 個人連結經這條代理寫 /cmd、/signup：跟 /car/link/cmd、/car/link/signup 同一套檢查（換行、控制字元、白名單、時段格式），
+     不然拿同一個 token 走 /car/api/* 就能繞過。檢查過的 body 重新序列化再送（signup 的 remove 會改成 cancel）。 */
+  if (linkTok != null && body && (rest === '/cmd' || rest === '/signup')) {
+    let b;
+    try { b = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body)); } catch (e) { return out({ error: 'bad_json', message: '資料格式不正確' }, 400); }
+    const why = checkProxyBody(rest, b);
+    if (why) return out({ error: rest === '/cmd' ? 'bad_cmd' : 'bad_signup', message: why }, 400);
+    body = new TextEncoder().encode(JSON.stringify(b)).buffer;
+  }
 
   /* as 模式的寫入：先寫稽核（started）再送；稽核寫不進去就整個不送（設計 0「先寫再做」）。
      讀取（GET／HEAD）不記，免得車隊頁每次輪詢都留一列。 */

@@ -11,7 +11,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createHmac } from 'node:crypto';
 import { dirname } from 'node:path';
-import { handleCarLink, verifyLink, linkSig, LINK_RATE } from '../src/carlink.js';
+import { handleCarLink, verifyLink, linkSig, LINK_RATE, checkProxyBody } from '../src/carlink.js';
 import { bridgeVerify } from '../src/bridge.js';
 
 let fail = 0;
@@ -97,6 +97,9 @@ async function sigOk(rec) {
   const v = await bridgeVerify(SECRET, req, rec.path, rec.raw);
   return v.ok;
 }
+
+/* 合法的 signup body（各測試共用） */
+const SB = { gid: 'qqg_abcdef', car: 1, date: '2026-12-21', hours: ['20:00'], action: 'add', role: 'pusher' };
 
 /* ---------- 1. 合法 token 的各條路由 ---------- */
 {
@@ -212,7 +215,7 @@ async function sigOk(rec) {
   ok(x4.status === 403 && x4.seen.length === 0, 'POST 沒有 Origin → 403');
   const x5 = await send('POST', '/car/link/signup', { token: tk, origin: 'https://evil.example', body: { a: 1 } });
   ok(x5.status === 403 && x5.seen.length === 0, 'POST 別站 Origin → 403');
-  const x6 = await send('POST', '/car/link/signup', { token: tk, origin: 'https://www.project-sekai-center.com', body: { a: 1 } });
+  const x6 = await send('POST', '/car/link/signup', { token: tk, origin: 'https://www.project-sekai-center.com', body: SB });
   ok(x6.status === 200, 'POST www 子網域 Origin 放行');
 
   const o = await send('OPTIONS', '/car/link/signup', { headers: { 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type,x-car-link' } });
@@ -233,17 +236,78 @@ async function sigOk(rec) {
   ok(big.status === 413 && big.seen.length === 0, 'signup body 超過 16 KB → 413');
 }
 
+/* ---------- 4b. signup／cmd body 形狀檢查（Worker 先擋，不轉給機器人） ---------- */
+{
+  // 每次換一個人，免得撞到每分鐘 60 次的限流
+  let nShape = 0;
+  const T = () => good({ m: 'M_shape' + (++nShape) });
+  const sOk = async (label, patch) => {
+    const r = await send('POST', '/car/link/signup', { token: T(), body: { ...SB, ...patch } });
+    ok(r.status === 200 && r.seen.length === 1, 'signup 合法：' + label, [r.status, r.j]);
+    return r;
+  };
+  await sOk('hours 整數 0 與 23', { hours: [0, 23] });
+  await sOk('hours "24:00"（跨日列）', { hours: ['24:00'] });
+  await sOk('hours 剛好 24 個', { hours: Array.from({ length: 24 }, (_, i) => i) });
+  await sOk('action cancel', { action: 'cancel' });
+  await sOk('role 省略', { role: undefined });
+  await sOk('role s6', { role: 's6' });
+  await sOk('car 10（token 的上限）', { car: 10 });
+  await sOk('閏年 2028-02-29', { date: '2028-02-29' });
+  const rm = await sOk('action remove', { action: 'remove' });
+  ok(rm.seen[0] && JSON.parse(rm.seen[0].body).action === 'cancel', 'signup：remove 轉給機器人時改成 cancel', rm.seen[0] && rm.seen[0].body);
+  const badS = [
+    ['沒有 gid', { gid: undefined }], ['gid 是數字', { gid: 123 }], ['gid 有空白', { gid: 'qqg abc' }], ['gid 太長', { gid: 'g'.repeat(101) }],
+    ['car 是字串', { car: '1' }], ['car 0', { car: 0 }], ['car 11', { car: 11 }], ['car 1.5', { car: 1.5 }], ['沒有 car', { car: undefined }],
+    ['date 斜線', { date: '2026/12/21' }], ['date 不存在的日子', { date: '2026-02-30' }], ['date 13 月', { date: '2026-13-01' }], ['date 數字', { date: 20261221 }], ['date 多字', { date: '2026-12-21x' }],
+    ['hours 不是陣列', { hours: '20:00' }], ['hours 空', { hours: [] }], ['hours 25 個', { hours: Array.from({ length: 25 }, (_, i) => i % 24) }],
+    ['hours 24（整數）', { hours: [24] }], ['hours -1', { hours: [-1] }], ['hours 1.5', { hours: [1.5] }], ['hours "25:00"', { hours: ['25:00'] }],
+    ['hours "24:30"', { hours: ['24:30'] }], ['hours "20"', { hours: ['20'] }], ['hours "20:00\n"', { hours: ['20:00\n'] }], ['hours 物件', { hours: [{ h: 1 }] }],
+    ['hours 重複', { hours: ['20:00', '20:00'] }], ['hours null', { hours: [null] }],
+    ['action 錯', { action: 'delete' }], ['沒有 action', { action: undefined }], ['role 錯', { role: 'admin' }], ['role 數字', { role: 1 }],
+  ];
+  for (const [label, patch] of badS) {
+    const r = await send('POST', '/car/link/signup', { token: T(), body: { ...SB, ...patch } });
+    ok(r.status === 400 && r.j && r.j.error === 'bad_signup' && /[\u4e00-\u9fff]/.test(r.j.message || '') && r.seen.length === 0, 'signup 擋：' + label + ' → 400 bad_signup', [r.status, r.j]);
+  }
+
+  const CB = { gid: 'qqg_abcdef', car: 1 };
+  const cGood = ['/h 20-24 2026-12-21', '／外援 20-21 2026-12-21', 'h 20-24', '/H 20-24', '/锁班 20-22 2026-12-21', '/恢复锁班', '/登记 小明 3.5/2.7',
+    '/砍跑 20-22 2026-12-21', '/我的班表 文字', '/r 20-22,23-24 2026-12-21 2', '/代报 小明 3.5 20-22 2026-12-21 s6', '/x', '  /缺 2026-12-21', '/h 20-24　2026-12-21', '/' + 'h ' + 'x'.repeat(197)];
+  for (const cmd of cGood) {
+    const r = await send('POST', '/car/link/cmd', { token: T(), body: { ...CB, cmd } });
+    ok(r.status === 200 && r.seen.length === 1 && JSON.parse(r.seen[0].body).cmd === cmd, 'cmd 合法、原樣轉：' + JSON.stringify(cmd).slice(0, 40), [r.status, r.j]);
+  }
+  const cBad = [
+    ['換行', '/h 20-24\n/开班'], ['CR', '/h 20-24\r'], ['tab', '/h\t20-24'], ['NUL', '/h 20\u0000'], ['DEL', '/h 20\u007f'], ['C1', '/h 20\u0085'],
+    ['零寬空白', '/h\u200b 20-24'], ['BOM', '\ufeff/h 20-24'], ['方向控制', '/h 20-24\u202e'], ['行分隔', '/h 20-24\u2028/开班'],
+    ['201 字', '/h ' + 'x'.repeat(198)], ['空字串', ''], ['只有空白', '   '], ['只有斜線', '/'],
+    ['不在白名單', '/踢人 小明'], ['白名單字首＋其他字', '/hx 20-24'], ['黏在一起', '/h20-24'], ['s6 不是指令', '/s6 20-24'], ['雙斜線', '//h 20-24'],
+  ];
+  for (const [label, cmd] of cBad) {
+    const r = await send('POST', '/car/link/cmd', { token: T(), body: { ...CB, cmd } });
+    ok(r.status === 400 && r.j && r.j.error === 'bad_cmd' && /[\u4e00-\u9fff]/.test(r.j.message || '') && r.seen.length === 0, 'cmd 擋：' + label + ' → 400 bad_cmd', [r.status, r.j]);
+  }
+  for (const [label, patch] of [['cmd 是數字', { cmd: 5 }], ['沒有 cmd', { cmd: undefined }], ['cmd 陣列', { cmd: ['/h'] }], ['沒有 gid', { gid: undefined }], ['car 字串', { car: '2' }], ['car 0', { car: 0 }]]) {
+    const r = await send('POST', '/car/link/cmd', { token: T(), body: { ...CB, cmd: '/h 20-24', ...patch } });
+    ok(r.status === 400 && r.j && r.j.error === 'bad_cmd' && r.seen.length === 0, 'cmd 擋：' + label + ' → 400', [r.status, r.j]);
+  }
+  // 檢查在驗 token 之後：壞 token 的壞指令仍是 401，不洩漏白名單
+  const nt = await send('POST', '/car/link/cmd', { token: 'abc', body: { ...CB, cmd: '/踢人' } });
+  ok(nt.status === 401, 'cmd 壞 token＋壞指令 → 401（先驗身分）');
+}
+
 /* ---------- 5. 上游錯誤 ---------- */
 {
   const tk = good({ m: 'M_err' });
   mode = 'deny';
-  const a = await send('POST', '/car/link/signup', { token: tk, body: { gid: 'x' } });
+  const a = await send('POST', '/car/link/signup', { token: tk, body: SB });
   ok(a.status === 403 && a.j.error === 'closed', '機器人的規則錯誤原樣回（403 JSON）', a.j);
   mode = 'plain404';
-  const b = await send('POST', '/car/link/signup', { token: tk, body: { gid: 'x' } });
+  const b = await send('POST', '/car/link/signup', { token: tk, body: SB });
   ok(b.status === 404 && b.j.error === 'bot_not_updated', '機器人純文字 404 → bot_not_updated', b.j);
   mode = 'hang';
-  const c = await send('POST', '/car/link/signup', { token: tk, body: { gid: 'x' } });
+  const c = await send('POST', '/car/link/signup', { token: tk, body: SB });
   ok(c.status === 504 && c.j.error === 'bot_timeout', '逾時 → 504 bot_timeout', c.j);
   mode = '';
   const nc = await handleCarLink(new Request(W + '/car/link/car/me', { headers: { 'X-Car-Link': tk, Origin: SITE } }), { DB }, new URL(W + '/car/link/car/me'));
@@ -260,6 +324,22 @@ async function sigOk(rec) {
   ok(other.status === 200, '別人不受影響');
   const sameP = await send('GET', '/car/link/car/me', { token: good({ m: 'M_rate', c: 5 }) });
   ok(sameP.status === 429, '同一個人換一條 token 也算同一份額度');
+}
+
+/* ---------- checkProxyBody：完整車隊頁經 /car/api/* 帶個人連結的寫入，跟 /car/link/* 同一套規則 ---------- */
+{
+  const G = { gid: 'qqg_abcdef', car: 1 };
+  ok(checkProxyBody('/state', { anything: '\n' }) === null, 'checkProxyBody：/cmd、/signup 以外不管');
+  ok(checkProxyBody('/cmd', { ...G, cmd: '/缺 2026-12-21' }) === null, 'checkProxyBody：合格的 /cmd 放行');
+  ok(/換行|控制/.test(checkProxyBody('/cmd', { ...G, cmd: '/h 20-22\n/开班' }) || ''), 'checkProxyBody：/cmd 有換行 → 擋');
+  ok(/不能送/.test(checkProxyBody('/cmd', { ...G, cmd: '/踢人' }) || ''), 'checkProxyBody：/cmd 不在白名單 → 擋');
+  const b = { ...G, car: 40, date: '2026-12-21', hours: ['20:00'], action: 'remove', role: 's6', uid: 'qq_x', multi: '三開' };
+  ok(checkProxyBody('/signup', b) === null && b.action === 'cancel' && b.car === 40, 'checkProxyBody：/signup 合格（車號到 99、uid、multi）並把 remove 改 cancel');
+  ok(checkProxyBody('/signup', { ...G, car: 100, date: '2026-12-21', hours: ['20:00'], action: 'add' }) !== null, 'checkProxyBody：車號 100 → 擋');
+  ok(checkProxyBody('/signup', { ...G, date: '2026-12-21', hours: ['20:00'], action: 'add', multi: '五開' }) !== null, 'checkProxyBody：multi 不對 → 擋');
+  ok(checkProxyBody('/signup', { ...G, date: '2026-12-21', hours: ['20:00'], action: 'add', uid: { $ne: 1 } }) !== null, 'checkProxyBody：uid 不是字串／整數 → 擋');
+  ok(checkProxyBody('/signup', { ...G, hours: '20-22' }) !== null, 'checkProxyBody：hours 字串、沒日期 → 擋');
+  ok(checkProxyBody('/signup', [1]) !== null, 'checkProxyBody：body 是陣列 → 擋');
 }
 
 console.log(fail ? `\n${fail} 項失敗` : '\n全部通過');
