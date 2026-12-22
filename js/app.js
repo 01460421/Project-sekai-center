@@ -5149,8 +5149,8 @@ class Component extends DCLogic {
     this._statusBusy = false;
     this.setState({ stBusy: false, stOps: ops, stProbes: probes, stAt: Date.now(), stErr: ops && ops.error ? '系統狀態服務無法連線：' + ops.error : '' });
   }
-  /* 跟 worker/src/pipeline.js 的 summarize() 同一套規則（改一邊要改另一邊）：排程工作多久沒成功算異常 */
-  PIPE_SCHEDULED = { 'billing-refresh.yml': ['儲值商品與每日資料更新', '每日', 36], 'ep-songs-refresh.yml': ['EP 曲庫與圖鑑索引更新', '每日', 36], 'bot-deploy.yml': ['機器人部署', '每日', 36], 'border-snapshot.yml': ['榜線快照', '每 30 分鐘', 3], 'canary.yml': ['正式站探針', '每小時', 3] };
+  /* 跟 worker/src/pipeline.js 的 summarize() 同一套規則（改一邊要改另一邊）：排程工作多久沒成功算異常；門檻填 null 的（榜線快照）不看多久沒成功，只看最新一次有沒有失敗 */
+  PIPE_SCHEDULED = { 'billing-refresh.yml': ['儲值商品與每日資料更新', '每日', 36], 'ep-songs-refresh.yml': ['EP 曲庫與圖鑑索引更新', '每日', 36], 'bot-deploy.yml': ['機器人部署', '每日', 36], 'border-snapshot.yml': ['榜線快照', '每 30 分鐘', null], 'canary.yml': ['正式站探針', '每小時', 3] };
   pipeSummarize(runs) {
     const LABELS = { 'ci.yml': 'CI 測試', 'og-refresh.yml': '分享預覽圖', 'worker-deploy.yml': 'Worker 部署', 'worker-push-setup.yml': 'Worker 推播設定', 'd1-migrate.yml': 'D1 遷移', 'live-games.yml': '逐局紀錄（手動）' };
     const BAD = { failure: 1, timed_out: 1, startup_failure: 1 }, now = Date.now(), by = {};
@@ -5168,7 +5168,7 @@ class Component extends DCLogic {
       const w = by[file] || { name: file }, spec = this.PIPE_SCHEDULED[file];
       let state = 'ok';
       if (w.lastDone && BAD[w.lastDone.conclusion]) state = 'fail';
-      if (spec && (!w.lastOk || (now - w.lastOk.t) / 3600e3 > spec[2])) state = state === 'fail' ? 'fail' : 'stale';
+      if (spec && spec[2] != null && (!w.lastOk || (now - w.lastOk.t) / 3600e3 > spec[2])) state = state === 'fail' ? 'fail' : 'stale';
       return { file, label: spec ? spec[0] : (LABELS[file] || w.name), scheduled: !!spec, every: spec ? spec[1] : '', maxAgeH: spec ? spec[2] : null, state,
         running: !!(w.latest && w.latest.status !== 'completed'), lastOkAt: w.lastOk ? w.lastOk.t : null, lastConclusion: w.lastDone ? w.lastDone.conclusion : null,
         lastUrl: (w.lastDone || w.latest || {}).url || null, lastRunId: w.lastDone ? w.lastDone.id : null, lastTitle: (w.lastDone || w.latest || {}).title || '' };
