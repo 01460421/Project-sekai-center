@@ -300,6 +300,7 @@ details.box.tutq>summary{min-height:52px}
 #app.bonly .seg,#app.bonly #openWrap,#app.bonly #upd,#app.bonly #livePause,#app.bonly #carLink,#app.bonly #shTop,#app.bonly #shSet{display:none!important}
 .bev{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;background:#fafbfd}
 .bev:first-child{margin-top:4px}
+.bmore{width:100%;margin-top:10px}
 .bev .bn{font-size:17px;line-height:1.45}
 .bev .bt2{font-size:14px;color:var(--ink2);margin-top:2px;font-variant-numeric:tabular-nums}
 .bev .bs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -3077,6 +3078,7 @@ details.brule[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
   function bEvOf(id) { var es = bEvents(); for (var i = 0; i < es.length; i++) if (String(es[i].id) === String(id)) return es[i]; return null; }
   function bCap(ev) { return +(ev && ev.cap) || +(S.bInfo && S.bInfo.cap) || 2; }
   function bLeft(ev) { return Math.max(0, bCap(ev) - (+ev.taken || 0)); }
+  function bEvName(ev) { return '第 ' + ev.id + ' 期　' + String(ev.name || ''); }
   function bChip(cls, t) { return el('span', 'bchip ' + cls, t); }
   /* 一開始問一次：這個群是不是借用群。不是、機器人還沒更新、出錯 → 什麼都不顯示 */
   function bProbe() {
@@ -3118,29 +3120,38 @@ details.brule[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
   function bRenderEvents() {
     var box = $('bEvents'); clear(box);
     var es = bEvents(), cap = (S.bInfo && +S.bInfo.cap) || 2, now = bNow();
-    $('bCapNote').textContent = '一期＝一個活動（開始到結束）。每期最多同時借給 ' + cap + ' 組（共跑群、私車、外援都算），先申請先核准；滿了可以排候補，有人取消或被撤銷時自動遞補。';
+    $('bCapNote').textContent = '一期＝一個活動（開始到結束）。每期最多同時借給 ' + cap + ' 組（共跑群、私車、外援都算），先申請先核准；滿了可以排候補，有人取消或被撤銷時自動遞補。可以提早預約，最遠到日服最新一期。';
+    var SHOW = 4, all = S.bAll || es.length <= SHOW + 1, hid = 0;
     if (!es.length) box.appendChild(el('p', 'note', '目前沒有可以申請的活動（活動資料還沒出來，晚點再看）'));
-    for (var i = 0; i < es.length; i++) (function (ev) {
+    for (var i = 0; i < es.length; i++) (function (ev, n) {
+      if (!all && n >= SHOW) { hid++; return; }
       var d = el('div', 'bev');
       d.setAttribute('data-ev', String(ev.id));
-      d.appendChild(el('div', 'bn', String(ev.name || ('活動 ' + ev.id))));
-      d.appendChild(el('div', 'bt2', bTime(ev.start) + ' → ' + bTime(ev.end)));
+      d.appendChild(el('div', 'bn', bEvName(ev)));
+      d.appendChild(el('div', 'bt2', (ev.est ? '推估 ' : '') + bTime(ev.start) + ' → ' + bTime(ev.end)));
       var s = el('div', 'bs'), left = bLeft(ev);
       if (+ev.start <= now && now <= +ev.end) s.appendChild(bChip('a', '進行中'));
-      else if (+ev.start > now) s.appendChild(bChip('off', '還沒開始'));
+      else if (+ev.start > now) s.appendChild(bChip('off', ev.est ? '台服還沒公布' : '還沒開始'));
       if (!ev.open) s.appendChild(bChip('off', '不開放申請'));
       else if (left > 0) s.appendChild(bChip('ok', '還剩 ' + left + ' 組'));
       else s.appendChild(bChip('w', '已滿，可排候補（第 ' + ((+ev.waiting || 0) + 1) + ' 位）'));
       s.appendChild(bChip('', '已借 ' + (+ev.taken || 0) + '／' + bCap(ev) + (ev.waiting ? '・候補 ' + ev.waiting : '')));
       d.appendChild(s);
       if (ev.open) {
-        var a = el('div', 'bacts'), bt = el('button', 'btn soft', left > 0 ? '申請這一期' : '排這一期的候補');
+        var a = el('div', 'bacts'), bt = el('button', 'btn soft', left > 0 ? (+ev.start > now ? '預約這一期' : '申請這一期') : '排這一期的候補');
         bt.type = 'button';
         bt.onclick = function () { $('bEv').value = String(ev.id); bFormHint(); try { $('bFormBox').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} };
         a.appendChild(bt); d.appendChild(a);
       }
       box.appendChild(d);
-    })(es[i]);
+    })(es[i], i);
+    if (es.length > SHOW + 1) {
+      var mb = el('button', 'btn big soft bmore', all ? '收起' : '看後面 ' + hid + ' 期（到第 ' + es[es.length - 1].id + ' 期）');
+      mb.type = 'button'; mb.id = 'bMore';
+      mb.setAttribute('aria-expanded', all ? 'true' : 'false');
+      mb.onclick = function () { S.bAll = !S.bAll; bRenderEvents(); if (!S.bAll) try { $('bEvBox').scrollIntoView({ block: 'start' }); } catch (e) {} };
+      box.appendChild(mb);
+    }
     var t = new Date(S.bLastOk || Date.now());
     $('bUpd').textContent = (S.demo ? '示範模式・' : '') + '名額每 15 秒自動更新・上次更新 ' + pad(t.getHours()) + ':' + pad(t.getMinutes()) + ':' + pad(t.getSeconds());
   }
@@ -3153,7 +3164,7 @@ details.brule[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
       for (var i = 0; i < es.length; i++) {
         var ev = es[i];
         if (!ev.open) continue;
-        var left = bLeft(ev), o = el('option', '', String(ev.name || ev.id) + '（' + (left > 0 ? '還剩 ' + left + ' 組' : '已滿，候補第 ' + ((+ev.waiting || 0) + 1) + ' 位') + '）');
+        var left = bLeft(ev), o = el('option', '', bEvName(ev) + '（' + (left > 0 ? '還剩 ' + left + ' 組' : '已滿，候補第 ' + ((+ev.waiting || 0) + 1) + ' 位') + '）');
         o.value = String(ev.id);
         sel.appendChild(o);
         any = true;
@@ -3384,7 +3395,7 @@ details.brule[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
     if (box.hidden) return;
     var tb = $('bAdmEv'); clear(tb);
     var es = bEvents(), opts = [{ id: '', name: '全部' }];
-    for (var i = 0; i < es.length; i++) opts.push({ id: String(es[i].id), name: String(es[i].name || es[i].id) });
+    for (var i = 0; i < es.length; i++) if (+es[i].taken || +es[i].waiting || String(es[i].id) === S.bAdmEv) opts.push({ id: String(es[i].id), name: bEvName(es[i]) });   // 只列有人申請的期數
     for (var k = 0; k < opts.length; k++) (function (o) {
       var b = el('button', '', o.name);
       b.type = 'button';
@@ -3488,6 +3499,7 @@ details.brule[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
       { id: 501, name: '示範活動：星光下的約定', start: now - 2 * D1, end: now + 5 * D1 },
       { id: 502, name: '示範活動：雨後的旋律', start: now + 6 * D1, end: now + 14 * D1 }
     ];
+    for (var q = 0; q < 9; q++) evs.push({ id: 503 + q, name: '示範活動：之後的第 ' + (q + 1) + ' 個活動', start: now + (15 + q * 10) * D1, end: now + (23 + q * 10) * D1, est: q > 1 });
     var apps = [], seq = 0;
     function add(ev, who, team, type, st, mine) {
       seq++;
@@ -3538,7 +3550,7 @@ details.brule[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
       for (i = 0; i < DB_.evs.length; i++) {
         var e = DB_.evs[i], t = 0, w = 0;
         for (var j = 0; j < DB_.apps.length; j++) if (DB_.apps[j].event_id === e.id) { if (DB_.apps[j].status === 'approved') t++; if (DB_.apps[j].status === 'waitlist') w++; }
-        evs.push({ id: e.id, name: e.name, start: e.start, end: e.end, taken: t, cap: DB_.cap, waiting: w, open: true });
+        evs.push({ id: e.id, name: e.name, start: e.start, end: e.end, taken: t, cap: DB_.cap, waiting: w, open: true, est: !!e.est });
       }
       for (i = DB_.apps.length - 1; i >= 0; i--) if (DB_.apps[i].mine) mine.push(demoBorrowPub(DB_.apps[i], false));
       return { st: 0, o: { ok: true, hub: true, hub_schedule: false, admin: true, cap: DB_.cap, events: evs, mine: mine,
