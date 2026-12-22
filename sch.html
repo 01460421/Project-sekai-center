@@ -294,6 +294,57 @@ details.box.tutq>summary{min-height:52px}
 .cvw canvas{display:block;width:100%;max-width:100%;margin:0 auto}
 #cvBox h2{margin-bottom:2px}
 #cvNote{margin:0;background:none;border:0;padding:0;color:var(--ink3);font-variant-numeric:tabular-nums}
+/* 借用群（一期＝一個活動，每期最多兩組，先來先核准、滿了排候補） */
+#app.bonly .menu{position:static;padding:0;margin:0}
+#app.bonly .demo-bn{margin-bottom:16px}
+#app.bonly .seg,#app.bonly #openWrap,#app.bonly #upd,#app.bonly #livePause,#app.bonly #carLink,#app.bonly #shTop,#app.bonly #shSet{display:none!important}
+.bev{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;background:#fafbfd}
+.bev:first-child{margin-top:4px}
+.bev .bn{font-size:17px;line-height:1.45}
+.bev .bt2{font-size:14px;color:var(--ink2);margin-top:2px;font-variant-numeric:tabular-nums}
+.bev .bs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.bchip{display:inline-block;font-size:14px;padding:2px 10px;border-radius:8px;border:1px solid var(--line);color:var(--ink2);background:#fff}
+.bchip.ok{background:var(--ok-bg);color:var(--ok);border-color:#bfe3cf}
+.bchip.w{background:var(--warn-bg);color:var(--warn);border-color:#f0d6aa}
+.bchip.bad{background:var(--bad-bg);color:var(--bad);border-color:#f3c7c3}
+.bchip.a{background:var(--acc-bg);color:var(--acc);border-color:#c5daf9}
+.bchip.off{background:#f1f2f5;color:var(--ink3);border-color:var(--line)}
+.bseg{display:flex;gap:4px;background:#eef2f7;border:1px solid var(--line);border-radius:11px;padding:3px}
+.bseg button{flex:1 1 0;min-width:0;min-height:44px;border-radius:8px;font-size:16px;color:var(--ink2)}
+.bseg button[aria-checked="true"]{background:#fff;color:var(--acc);box-shadow:0 1px 3px rgba(40,60,90,.14)}
+.fld textarea{font:inherit;font-size:16px;width:100%;min-height:84px;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;background:#fff;color:var(--ink);resize:vertical;-webkit-appearance:none;appearance:none}
+.fld .cnt2{display:block;text-align:right;font-size:13px;color:var(--ink3);margin-top:2px}
+.fset{border:0;margin-top:10px;padding:0;min-width:0}
+.fset>legend{display:block;font-size:14px;color:var(--ink2);margin-bottom:4px;padding:0}
+.cks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ck{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 10px;border:1px solid var(--line2);border-radius:10px;background:#fff;font-size:16px;cursor:pointer}
+.ck input{width:20px;height:20px;flex:0 0 auto;margin:0}
+.ck.on{border-color:var(--acc);background:var(--acc-bg);color:#2f5ea8}
+.ck.agree{margin-top:10px}
+details.brule{margin-top:12px;border:1px solid var(--line);border-radius:10px;background:#fafbfd;padding:0 12px}
+details.brule>summary{cursor:pointer;list-style:none;min-height:46px;display:flex;align-items:center;font-size:15px;color:var(--ink2)}
+details.brule>summary::-webkit-details-marker{display:none}
+details.brule>summary::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(45deg);margin-top:-4px}
+details.brule[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.brule .rt{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;font-size:15px;line-height:1.7;padding:0 0 12px}
+.bcode{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.bcode b{font-weight:normal;font-size:26px;letter-spacing:4px;padding:4px 14px;border-radius:10px;background:#fff;border:1px dashed var(--ok);color:var(--ok);font-variant-numeric:tabular-nums}
+.bcode .btn{min-height:44px}
+.bsteps{margin:10px 0 0 1.4em;font-size:16px;line-height:1.65}
+.bsteps li{margin-top:6px}
+.bsteps .ex{display:inline-block;padding:0 8px;border-radius:7px;background:#fff;border:1px solid var(--line);font-size:15px;word-break:break-all}
+.bapp{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;background:#fff}
+.bapp.dim2{background:#fafbfd;color:var(--ink2)}
+.bapp .bh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.bapp .bh .no{color:var(--ink3);font-size:14px;font-variant-numeric:tabular-nums}
+.bapp .bh .tm{font-size:17px;min-width:0;word-wrap:break-word;overflow-wrap:break-word}
+.bapp .bh .bchip{margin-left:auto}
+.bapp p{font-size:14px;color:var(--ink2);margin-top:4px;word-wrap:break-word;overflow-wrap:break-word}
+.bapp .bind{color:var(--ok)}
+.bapp .acts{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+.bapp .acts .btn{min-height:44px}
+.bev .bacts{margin-top:8px}
+.bev .bacts .btn{min-height:44px}
 #cvBox.cvhi{box-shadow:0 0 0 3px var(--acc-bg),0 0 0 4px var(--acc);-webkit-transition:box-shadow .3s;transition:box-shadow .3s}
 </style>
 </head>
@@ -331,12 +382,75 @@ details.box.tutq>summary{min-height:52px}
     <nav class="menu" id="menu" aria-label="功能選單">
       <div class="demo-bn" id="demoBn" hidden><span>示範模式：資料是假的，不會送出</span><button type="button" id="demoExit">離開示範</button></div>
       <div class="seg" role="tablist">
+        <button type="button" role="tab" data-tab="borrow" id="tBorrow" hidden>借用</button>
         <button type="button" role="tab" data-tab="sign" id="tSign">報班</button>
         <button type="button" role="tab" data-tab="query" id="tQuery">查詢</button>
         <button type="button" role="tab" data-tab="mine" id="tMine">我的</button>
         <button type="button" role="tab" data-tab="admin" id="tAdmin" hidden>管理</button>
       </div>
     </nav>
+
+    <section class="panel" id="pBorrow" data-panel="borrow" role="tabpanel" hidden>
+    <div class="box" id="bEvBox">
+      <h2>借用機器人：名額</h2>
+      <p class="note small" id="bCapNote">一期＝一個活動（開始到結束）。每期最多同時借給 2 組（共跑群、私車、外援都算），先申請先核准；滿了可以排候補，有人取消或被撤銷時自動遞補。</p>
+      <div id="bEvents" aria-live="polite"><p class="note">載入中…</p></div>
+      <div class="upd" id="bUpd"></div>
+    </div>
+    <div class="box" id="bFormBox">
+      <h2>申請借用</h2>
+      <div id="bForm">
+        <label class="fld"><span>活動</span><select id="bEv"></select></label>
+        <label class="fld"><span>車隊名稱</span><input id="bTeam" type="text" maxlength="30" autocomplete="off" placeholder="例 星空車隊"></label>
+        <fieldset class="fset"><legend>類型</legend>
+          <div class="bseg" id="bType" role="radiogroup" aria-label="類型">
+            <button type="button" role="radio" data-v="run" aria-checked="true">共跑群</button>
+            <button type="button" role="radio" data-v="private" aria-checked="false">私車</button>
+            <button type="button" role="radio" data-v="support" aria-checked="false">外援</button>
+          </div>
+        </fieldset>
+        <fieldset class="fset"><legend>平台</legend>
+          <div class="bseg" id="bPlat" role="radiogroup" aria-label="平台">
+            <button type="button" role="radio" data-v="qq" aria-checked="true">QQ 群</button>
+            <button type="button" role="radio" data-v="discord" aria-checked="false">Discord</button>
+          </div>
+        </fieldset>
+        <label class="fld"><span id="bGnoL">QQ 群號</span><input id="bGno" type="text" maxlength="40" inputmode="numeric" autocomplete="off" placeholder="例 123456789"></label>
+        <div class="row2">
+          <label class="fld"><span>幾台車</span><select id="bCars"><option value="1">1 台</option><option value="2">2 台</option><option value="3">3 台</option><option value="4">4 台</option><option value="5">5 台</option><option value="6">6 台</option><option value="7">7 台</option><option value="8">8 台</option><option value="9">9 台</option></select></label>
+          <label class="fld"><span>大約人數</span><input id="bPeople" type="text" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="例 30"></label>
+        </div>
+        <fieldset class="fset"><legend>要用的功能（可以複選）</legend>
+          <div class="cks" id="bFeat">
+            <label class="ck on"><input type="checkbox" value="signup" checked>報班</label>
+            <label class="ck on"><input type="checkbox" value="schedule" checked>排班</label>
+            <label class="ck"><input type="checkbox" value="call">喊班</label>
+            <label class="ck"><input type="checkbox" value="room">改房號</label>
+            <label class="ck"><input type="checkbox" value="sheet">試算表同步</label>
+          </div>
+        </fieldset>
+        <label class="fld"><span>備註（可空著）</span><textarea id="bNote" maxlength="200" placeholder="例 主要跑晚上場，想用喊班"></textarea><span class="cnt2" id="bNoteN">0／200</span></label>
+        <details class="brule" id="bRule"><summary>借用規範（送出前請看完）</summary><div class="rt" id="bRuleT"></div></details>
+        <label class="ck agree" id="bAgreeL"><input type="checkbox" id="bAgree">我同意借用規範</label>
+        <p class="ferr" id="bErr" role="alert" hidden></p>
+        <div class="grid2" style="grid-template-columns:1fr">
+          <button class="btn big pri" id="bSend" type="button">送出申請</button>
+        </div>
+      </div>
+    </div>
+    <div id="bOut" class="box res" hidden aria-live="polite"></div>
+    <div class="box" id="bMineBox">
+      <h2>我的申請</h2>
+      <div id="bMine"><p class="note">載入中…</p></div>
+    </div>
+    <div class="box adm" id="bAdmBox" hidden>
+      <h2>借用管理（只有管理員看得到）</h2>
+      <p class="note small">核准、候補、遞補都是自動的；這裡可以看名單、撤銷違規的申請（撤銷後候補會自動遞補）。</p>
+      <div id="bAdmEv" class="tabs" role="group" aria-label="選活動（借用管理）"></div>
+      <div id="bAdm" aria-live="polite"></div>
+    </div>
+      <div class="slot" data-slot="borrow"></div>
+    </section>
 
     <section class="panel" id="pSign" data-panel="sign" role="tabpanel">
       <div class="guide" id="guide" hidden>
@@ -611,6 +725,7 @@ details.box.tutq>summary{min-height:52px}
   var LIVE = 3000, SLOW = 15000, MAXB = 30000, IDLE = 300000;
   if (LOCAL) { var qi = /[?&]idle=(\d+)/.exec(location.search); if (qi) IDLE = Math.max(500, +qi[1]); }
   var WANT_DEMO = /[?&]demo=1(?:&|$)/.test(location.search);
+  var DEMO_HUB = /[?&]hub=1(?:&|$)/.test(location.search);   // 示範模式加 &hub=1：當成借用群
   var IOS = /iP(hone|ad|od)/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var $ = function (id) { return document.getElementById(id); };
   var PASSIVE = false;
@@ -679,7 +794,9 @@ details.box.tutq>summary{min-height:52px}
     not_found: '找不到這個功能',
     network: '網路連不上，檢查一下網路再試',
     timeout: '等了 20 秒都沒有回應，稍後再試',
-    bad_json: '伺服器回了看不懂的內容，稍後再試'
+    bad_json: '伺服器回了看不懂的內容，稍後再試',
+    not_hub: '這裡不是借用群，請在借用群裡打 /sch 開連結',
+    qq_only: '借用只能用 QQ 身分申請'
   };
   function errText(e) {
     var code = e && e.code ? String(e.code) : '';
@@ -1149,9 +1266,9 @@ details.box.tutq>summary{min-height:52px}
   }
 
   /* ---------- 上方選單（分頁） ---------- */
-  var TABS = ['sign', 'query', 'mine', 'admin'];
+  var TABS = ['borrow', 'sign', 'query', 'mine', 'admin'];
   function setTab(t, user) {
-    if (TABS.indexOf(t) < 0 || (t === 'admin' && !isAdmin())) t = 'sign';
+    if (TABS.indexOf(t) < 0 || (t === 'admin' && !isAdmin()) || (t === 'borrow' && !S.bHub) || (S.bOnly && t !== 'borrow')) t = S.bOnly ? 'borrow' : 'sign';
     var changed = t !== S.tab;
     S.tab = t;
     try { sessionStorage.setItem('sch-tab', t); } catch (e) {}
@@ -1162,6 +1279,8 @@ details.box.tutq>summary{min-height:52px}
     if (changed) $('res').hidden = true;   // 上一頁的結果不帶過來，免得看錯
     renderBar();
     if (changed && t === 'query') drawSched();
+    bTabs();
+    if (changed && t === 'borrow') { if (Date.now() - S.bLastOk > 3000) bLoad(true); bSched(); }
     shEnsure();
     if (changed) { shRender(); shBgKick(); }
     if (user) {   // 已經捲到選單下面時，切頁後回到選單位置
@@ -1216,6 +1335,7 @@ details.box.tutq>summary{min-height:52px}
       gate(MSG[e.code] || errText(e), '請在 QQ 群裡打 /sch，按「網頁報班」取得你的專屬連結', false, true);
       return true;
     }
+    if (!S.st && S.bHub && where === 'state') return true;    // 借用群：沒有班表也照樣顯示「借用」
     if (!S.st) { gate(errText(e), where === 'me' ? '連不上你的車隊資料' : '班表載入失敗', true); return true; }
     return false;
   }
@@ -1953,6 +2073,7 @@ details.box.tutq>summary{min-height:52px}
     $('fShort').disabled = $('fShort').disabled || !d; $('fImg').disabled = $('fImg').disabled || !d; $('aConfirm').disabled = $('aConfirm').disabled || !d;
     $('admin').hidden = !isAdmin();
     $('tAdmin').hidden = !isAdmin();
+    bTabs();
     $('carLinkT').textContent = isAdmin() ? '排班、設定' : '看完整班表';
     if (S.tab === 'admin' && !isAdmin() && S.st) setTab('sign');
     if (!$('regForm').hidden) $('rSend').disabled = busy || !!regCmd().bad;
@@ -2913,6 +3034,549 @@ details.box.tutq>summary{min-height:52px}
     if (url) { a.href = S.demo ? '#' : url; a.onclick = S.demo ? function (ev) { ev.preventDefault(); notice('示範模式的試算表是假的，打不開'); } : null; }
   }
 
+  /* ---------- 借用群（/car/link/borrow → 機器人 /api/borrow） ----------
+     借用群裡打 /sch（或 /借用）開這頁：機器人回 info.hub=true 才出現「借用」分頁（放第一個）；借用群本身沒有班表時只留這一頁。
+     一期＝一個活動（開始到結束），每期最多 cap 組；先來先核准，滿了排候補，有人取消／被撤銷自動遞補——全部由機器人判斷，這頁只呈現與送出。
+     時間是 UTC unix 秒，一律用 UTC+8 顯示。看得到「借用」分頁時每 15 秒更新名額（跟班表輪詢分開）。 */
+  var B_LIVE = 15000;
+  var B_TYPE = { run: '共跑群', 'private': '私車', support: '外援' };
+  var B_PLAT = { qq: 'QQ 群', discord: 'Discord' };
+  var B_FEAT = { signup: '報班', schedule: '排班', call: '喊班', room: '改房號', sheet: '試算表同步' };
+  var B_ST = { approved: ['ok', '已核准'], waitlist: ['w', '候補中'], cancelled: ['off', '已取消'], revoked: ['bad', '已撤銷'], ended: ['off', '已結束'] };
+  var B_BAD = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028-\u202E\u2060-\u2064\uFEFF]/g;
+  var bT = null;
+  function bReset() {
+    S.bHub = false; S.bOnly = false; S.bInfo = null; S.bBusy = false; S.bAdmEv = ''; S.bApps = null; S.bAdmErr = ''; S.bLastOk = 0;
+    if (bT) clearTimeout(bT);
+    bT = null;
+  }
+  bReset();
+  /* 文字清理：控制字元、零寬、方向控制換成空白，連續空白壓成一個，去頭尾，最多 max 字（不切半個表情符號） */
+  function bClean(v, max) {
+    var t = String(v == null ? '' : v).replace(B_BAD, ' ').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    if (max && t.length > max) t = t.slice(0, max).replace(/[\uD800-\uDBFF]$/, '');
+    return t;
+  }
+  /* 全形數字轉半形，去掉空白與 - */
+  function bDigits(v) {
+    return String(v == null ? '' : v).replace(/[\uFF10-\uFF19]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[\s\-\u2010-\u2015\uFF0D]/g, '');
+  }
+  function bTime(sec) {
+    var n = +sec;
+    if (!n) return '';
+    var d = new Date((n + 8 * 3600) * 1000);
+    return (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + '（' + '日一二三四五六'.charAt(d.getUTCDay()) + '）' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
+  }
+  function bNow() { return Math.floor(Date.now() / 1000); }
+  function bApi(body) {
+    var b = { gid: S.gid };
+    for (var k in body) if (Object.prototype.hasOwnProperty.call(body, k)) b[k] = body[k];
+    return api('/car/link/borrow', b);   // 不帶 car：借用不分車
+  }
+  function bEvents() { return (S.bInfo && S.bInfo.events) || []; }
+  function bEvOf(id) { var es = bEvents(); for (var i = 0; i < es.length; i++) if (String(es[i].id) === String(id)) return es[i]; return null; }
+  function bCap(ev) { return +(ev && ev.cap) || +(S.bInfo && S.bInfo.cap) || 2; }
+  function bLeft(ev) { return Math.max(0, bCap(ev) - (+ev.taken || 0)); }
+  function bChip(cls, t) { return el('span', 'bchip ' + cls, t); }
+  /* 一開始問一次：這個群是不是借用群。不是、機器人還沒更新、出錯 → 什麼都不顯示 */
+  function bProbe() {
+    if (!S.gid || !(S.demo || /^qqg_/.test(S.gid))) return Promise.resolve();
+    return bApi({ action: 'info' }).then(function (j) {
+      if (j && j.hub === true) {
+        S.bHub = true; S.bInfo = j; S.bLastOk = Date.now(); S.tab = 'borrow';
+        if (j.hub_schedule === false) S.bOnly = true;     // 機器人說借用群沒有班表：只留借用、不輪詢班表
+      }
+    }, function (e) {
+      if (e && (LINK_DEAD[e.code] || e.status === 401)) fail(e);
+    });
+  }
+  function bHasSched(st) {
+    var days = (st && st.days) || [];
+    for (var i = 0; i < days.length; i++) if (days[i].rows && days[i].rows.length) return true;
+    return false;
+  }
+  /* 班表載入之後（成功或失敗）決定要不要只留「借用」 */
+  function bAfterState() {
+    if (!S.bHub || S.dead) return;
+    var hs = S.bInfo && typeof S.bInfo.hub_schedule === 'boolean' ? S.bInfo.hub_schedule : bHasSched(S.st);
+    S.bOnly = !hs;
+    if (!S.st) { S.bOnly = true; $('gate').hidden = true; $('app').hidden = false; renderHead(); $('demoBn').hidden = !S.demo; }
+    if (pollT && S.bOnly) { clearTimeout(pollT); pollT = null; }
+    setTab('borrow');
+    bRenderAll();
+    bSched();
+  }
+  function bTabs() {
+    $('tBorrow').hidden = !S.bHub;
+    if (S.bOnly) { $('tSign').hidden = true; $('tQuery').hidden = true; $('tMine').hidden = true; $('tAdmin').hidden = true; }
+    else { $('tSign').hidden = false; $('tQuery').hidden = false; $('tMine').hidden = false; }
+    $('app').className = S.bOnly ? 'bonly' : '';
+  }
+  function bRenderAll() { bRenderEvents(); bRenderForm(); bRenderMine(); bRenderAdmin(); }
+
+  /* 名額 */
+  function bRenderEvents() {
+    var box = $('bEvents'); clear(box);
+    var es = bEvents(), cap = (S.bInfo && +S.bInfo.cap) || 2, now = bNow();
+    $('bCapNote').textContent = '一期＝一個活動（開始到結束）。每期最多同時借給 ' + cap + ' 組（共跑群、私車、外援都算），先申請先核准；滿了可以排候補，有人取消或被撤銷時自動遞補。';
+    if (!es.length) box.appendChild(el('p', 'note', '目前沒有可以申請的活動（活動資料還沒出來，晚點再看）'));
+    for (var i = 0; i < es.length; i++) (function (ev) {
+      var d = el('div', 'bev');
+      d.setAttribute('data-ev', String(ev.id));
+      d.appendChild(el('div', 'bn', String(ev.name || ('活動 ' + ev.id))));
+      d.appendChild(el('div', 'bt2', bTime(ev.start) + ' → ' + bTime(ev.end)));
+      var s = el('div', 'bs'), left = bLeft(ev);
+      if (+ev.start <= now && now <= +ev.end) s.appendChild(bChip('a', '進行中'));
+      else if (+ev.start > now) s.appendChild(bChip('off', '還沒開始'));
+      if (!ev.open) s.appendChild(bChip('off', '不開放申請'));
+      else if (left > 0) s.appendChild(bChip('ok', '還剩 ' + left + ' 組'));
+      else s.appendChild(bChip('w', '已滿，可排候補（第 ' + ((+ev.waiting || 0) + 1) + ' 位）'));
+      s.appendChild(bChip('', '已借 ' + (+ev.taken || 0) + '／' + bCap(ev) + (ev.waiting ? '・候補 ' + ev.waiting : '')));
+      d.appendChild(s);
+      if (ev.open) {
+        var a = el('div', 'bacts'), bt = el('button', 'btn soft', left > 0 ? '申請這一期' : '排這一期的候補');
+        bt.type = 'button';
+        bt.onclick = function () { $('bEv').value = String(ev.id); bFormHint(); try { $('bFormBox').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} };
+        a.appendChild(bt); d.appendChild(a);
+      }
+      box.appendChild(d);
+    })(es[i]);
+    var t = new Date(S.bLastOk || Date.now());
+    $('bUpd').textContent = (S.demo ? '示範模式・' : '') + '名額每 15 秒自動更新・上次更新 ' + pad(t.getHours()) + ':' + pad(t.getMinutes()) + ':' + pad(t.getSeconds());
+  }
+
+  /* 表單（重畫時保留使用者填的東西；正在選活動時不動下拉選單） */
+  function bRenderForm() {
+    var sel = $('bEv'), cur = sel.value, es = bEvents(), any = false;
+    if (document.activeElement !== sel) {
+      clear(sel);
+      for (var i = 0; i < es.length; i++) {
+        var ev = es[i];
+        if (!ev.open) continue;
+        var left = bLeft(ev), o = el('option', '', String(ev.name || ev.id) + '（' + (left > 0 ? '還剩 ' + left + ' 組' : '已滿，候補第 ' + ((+ev.waiting || 0) + 1) + ' 位') + '）');
+        o.value = String(ev.id);
+        sel.appendChild(o);
+        any = true;
+      }
+      if (!any) { var o0 = el('option', '', '目前沒有開放申請的活動'); o0.value = ''; sel.appendChild(o0); }
+      if (cur && bEvOf(cur) && bEvOf(cur).open) sel.value = cur;
+    }
+    var rt = String((S.bInfo && S.bInfo.rules) || '').replace(B_BAD, function (c) { return c === '\n' ? '\n' : ' '; });
+    $('bRuleT').textContent = rt || '・每期最多同時借給兩組（共跑群、私車、外援都算）。\n・核准後請在一期內完成綁定，活動結束自動到期。\n・不得用機器人做違反遊戲規範或騷擾他人的事，違規會被撤銷。';
+    bFormHint();
+  }
+  function bRadio(id) { var bs = $(id).querySelectorAll('button'); for (var i = 0; i < bs.length; i++) if (bs[i].getAttribute('aria-checked') === 'true') return bs[i].getAttribute('data-v'); return ''; }
+  function bSetRadio(id, v) { var bs = $(id).querySelectorAll('button'); for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-checked', bs[i].getAttribute('data-v') === v ? 'true' : 'false'); }
+  function bFormHint() {
+    var ev = bEvOf($('bEv').value), qq = bRadio('bPlat') === 'qq';
+    $('bGnoL').textContent = qq ? 'QQ 群號' : 'Discord 伺服器 ID';
+    $('bGno').setAttribute('inputmode', qq ? 'numeric' : 'text');
+    $('bGno').placeholder = qq ? '例 123456789' : '例 987654321098765432';
+    var n = $('bNote').value.length;
+    $('bNoteN').textContent = n + '／200';
+    $('bSend').textContent = S.bBusy ? '送出中…' : (ev && ev.open && bLeft(ev) <= 0 ? '送出（排候補）' : '送出申請');
+    $('bSend').disabled = !!S.bBusy || !ev || !ev.open;
+  }
+  (function () {
+    var segs = ['bType', 'bPlat'];
+    for (var i = 0; i < segs.length; i++) (function (id) {
+      var bs = $(id).querySelectorAll('button');
+      for (var j = 0; j < bs.length; j++) bs[j].onclick = function () { bSetRadio(id, this.getAttribute('data-v')); $('bErr').hidden = true; bFormHint(); };
+    })(segs[i]);
+    var cks = $('bFeat').querySelectorAll('input');
+    for (var k = 0; k < cks.length; k++) cks[k].onchange = function () { this.parentNode.className = 'ck' + (this.checked ? ' on' : ''); };
+    $('bAgree').onchange = function () { $('bAgreeL').className = 'ck agree' + (this.checked ? ' on' : ''); $('bErr').hidden = true; };
+    $('bEv').onchange = function () { $('bErr').hidden = true; bFormHint(); };
+    $('bNote').oninput = function () { bFormHint(); };
+    $('bTeam').oninput = $('bGno').oninput = $('bPeople').oninput = function () { $('bErr').hidden = true; };
+    // 離開欄位時把清理後的結果放回去，讓人看得到實際會送出的內容
+    $('bTeam').onblur = function () { this.value = bClean(this.value, 30); };
+    $('bGno').onblur = function () { this.value = bRadio('bPlat') === 'qq' ? bDigits(this.value) : bClean(this.value, 40); };
+    $('bPeople').onblur = function () { this.value = bDigits(this.value); };
+    $('bNote').onblur = function () { this.value = bClean(this.value, 200); bFormHint(); };
+  })();
+  /* 讀表單 → {body} 或 {bad: 訊息, at: 欄位 id} */
+  function bCollect() {
+    var ev = bEvOf($('bEv').value);
+    if (!ev || !ev.open) return { bad: '請選擇一個開放申請的活動', at: 'bEv' };
+    var team = bClean($('bTeam').value, 30);
+    if (!team) return { bad: '請填車隊名稱', at: 'bTeam' };
+    var plat = bRadio('bPlat'), type = bRadio('bType'), gno;
+    if (plat === 'qq') {
+      gno = bDigits($('bGno').value);
+      if (!/^\d{5,12}$/.test(gno)) return { bad: 'QQ 群號要是 5 到 12 位數字', at: 'bGno' };
+    } else {
+      gno = bClean($('bGno').value, 40);
+      if (!gno) return { bad: '請填 Discord 伺服器 ID', at: 'bGno' };
+    }
+    var cars = parseInt($('bCars').value, 10);
+    if (!(cars >= 1 && cars <= 9)) return { bad: '車數要是 1 到 9', at: 'bCars' };
+    var pp = bDigits($('bPeople').value);
+    if (!/^\d{1,3}$/.test(pp) || +pp < 1 || +pp > 200) return { bad: '大約人數要是 1 到 200 的數字', at: 'bPeople' };
+    var feats = [], cks = $('bFeat').querySelectorAll('input');
+    for (var i = 0; i < cks.length; i++) if (cks[i].checked) feats.push(cks[i].value);
+    var note = bClean($('bNote').value, 200);
+    if (!$('bAgree').checked) return { bad: '要先勾選「我同意借用規範」', at: 'bAgree' };
+    return { body: { action: 'apply', event_id: ev.id, team: team, type: type, platform: plat, group_no: gno, cars: cars, people: +pp, features: feats, note: note, agree: true }, ev: ev };
+  }
+  $('bSend').onclick = function () {
+    if (S.bBusy) return;
+    var c = bCollect();
+    if (c.bad) {
+      $('bErr').textContent = c.bad; $('bErr').hidden = false;
+      try { $(c.at).focus(); } catch (e) {}
+      return;
+    }
+    // 把清理後的值放回欄位
+    $('bTeam').value = c.body.team; $('bGno').value = c.body.group_no; $('bPeople').value = String(c.body.people); $('bNote').value = c.body.note;
+    S.bBusy = true; bFormHint(); $('bErr').hidden = true;
+    bApi(c.body).then(function (j) {
+      S.bBusy = false;
+      $('bAgree').checked = false; $('bAgreeL').className = 'ck agree';
+      bShowApplied(j && j.app ? j.app : null, String((j && j.status) || (j && j.app && j.app.status) || ''), c.ev);
+      return bLoad(false);
+    }, function (e) {
+      S.bBusy = false; bFormHint();
+      if (e && (LINK_DEAD[e.code] || e.status === 401)) { fail(e); return; }
+      $('bErr').textContent = '沒有送出：' + bErrText(e); $('bErr').hidden = false;
+    });
+  };
+  function bErrText(e) {
+    var code = e && e.code ? String(e.code) : '';
+    if (code === 'not_hub') return '這裡不是借用群，請在借用群裡打 /sch 開連結';
+    if (code === 'qq_only') return '借用只能用 QQ 身分申請';
+    if (code === 'admin_only' || code === 'forbidden') return (e && e.msg) || '只有借用群管理員能做這件事';
+    return errText(e);
+  }
+  /* 送出後的結果：核准 → 綁定碼＋三步驟；候補 → 第幾位 */
+  function bShowApplied(app, status, ev) {
+    var r = $('bOut'); clear(r);
+    var a = app || {}, st = status || a.status;
+    var evName = String(a.event_name || (ev && ev.name) || '');
+    if (st === 'approved') {
+      r.className = 'box res good';
+      r.appendChild(el('h2', '', '申請成功，已核准'));
+      r.appendChild(el('p', '', '編號 #' + (a.no || '') + '・' + evName + '・' + String(a.team || '')));
+      if (a.bind_code) {
+        var code = String(a.bind_code);
+        var cw = el('div', 'bcode');
+        cw.appendChild(el('span', 'dim small', '綁定碼'));
+        cw.appendChild(el('b', '', code));
+        r.appendChild(cw);
+        var ol = el('ol', 'bsteps');
+        ol.appendChild(el('li', '', '把菜根機器人拉進你們的 ' + (a.platform === 'discord' ? '群（Discord 請先找管理員確認怎麼拉）' : 'QQ 群')));
+        var li2 = el('li');
+        li2.appendChild(document.createTextNode('群管理員在群裡打 '));
+        li2.appendChild(el('span', 'ex', '/借用绑定 ' + code));
+        var cp = el('button', 'btn soft', '複製指令'); cp.type = 'button'; cp.style.marginLeft = '6px'; cp.style.minHeight = '40px';
+        cp.onclick = function () { bCopy('/借用绑定 ' + code); };
+        li2.appendChild(cp);
+        ol.appendChild(li2);
+        ol.appendChild(el('li', '', '完成：機器人會在群裡回覆開了哪些功能、用到什麼時候（活動結束自動到期）'));
+        r.appendChild(ol);
+        r.appendChild(el('p', 'dim small', '綁定碼也會私訊給你；之後在下面「我的申請」或借用群打 /我的申请 都看得到。'));
+      } else r.appendChild(el('p', '', '綁定碼請看下面「我的申請」，或在借用群打 /我的申请'));
+    } else if (st === 'waitlist') {
+      r.className = 'box res part';
+      r.appendChild(el('h2', '', '這一期已滿，已幫你排候補'));
+      r.appendChild(el('p', '', '編號 #' + (a.no || '') + '・' + evName + '・' + String(a.team || '')));
+      r.appendChild(el('p', 'warn', '目前候補第 ' + (+a.queue || 1) + ' 位'));
+      r.appendChild(el('p', 'dim small', '有人取消或被撤銷時會自動遞補；遞補後機器人會私訊你綁定碼，這裡的「我的申請」也會更新。'));
+    } else {
+      r.className = 'box res good';
+      r.appendChild(el('h2', '', '已送出'));
+      r.appendChild(el('p', '', '狀態請看下面「我的申請」'));
+    }
+    r.hidden = false;
+    try { r.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { try { r.scrollIntoView(true); } catch (e2) {} }
+  }
+  function bCopy(txt) {
+    function done(ok) { notice(ok ? '已複製：' + txt : '複製不了，請長按指令自己複製'); }
+    function legacy() {
+      var ok = false, ta = document.createElement('textarea');
+      ta.value = txt; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.left = '-9999px'; ta.style.fontSize = '16px';
+      document.body.appendChild(ta);
+      try { ta.select(); ta.setSelectionRange(0, txt.length); ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      done(ok);
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) { navigator.clipboard.writeText(txt).then(function () { done(true); }, legacy); return; }
+    } catch (e) {}
+    legacy();
+  }
+
+  /* 一筆申請的卡片（我的申請、管理共用） */
+  function bAppCard(a, adm) {
+    var st = B_ST[a.status] || ['off', String(a.status || '')];
+    var live = a.status === 'approved' || a.status === 'waitlist';
+    var d = el('div', 'bapp' + (live ? '' : ' dim2'));
+    d.setAttribute('data-app', String(a.id));
+    var h = el('div', 'bh');
+    h.appendChild(el('span', 'no', '#' + (a.no || a.id)));
+    h.appendChild(el('span', 'tm', String(a.team || '')));
+    h.appendChild(bChip(st[0], a.status === 'waitlist' && +a.queue ? '候補第 ' + a.queue + ' 位' : st[1]));
+    d.appendChild(h);
+    d.appendChild(el('p', '', String(a.event_name || ('活動 ' + a.event_id)) + (adm && (a.applicant_name || a.name) ? '・申請人 ' + String(a.applicant_name || a.name) : '')));
+    d.appendChild(el('p', '', (B_TYPE[a.type] || a.type || '') + '・' + (B_PLAT[a.platform] || a.platform || '') + ' ' + String(a.group_no || '') + '・' + (+a.cars || 0) + ' 台車・約 ' + (+a.people || 0) + ' 人'));
+    var fs = [], fa = a.features || [];
+    for (var i = 0; i < fa.length; i++) fs.push(B_FEAT[fa[i]] || String(fa[i]));
+    if (fs.length) d.appendChild(el('p', '', '功能：' + fs.join('、')));
+    if (a.note) d.appendChild(el('p', '', '備註：' + String(a.note)));
+    if (a.status === 'approved') {
+      if (a.bound_group) d.appendChild(el('p', 'bind', '已綁定群，可以用了'));
+      else if (a.bind_code && !adm) {
+        var p = el('p', 'bind', '還沒綁定：群管理員在你們群裡打 /借用绑定 ' + String(a.bind_code));
+        d.appendChild(p);
+      } else d.appendChild(el('p', 'bind', '還沒綁定'));
+    }
+    if (a.status === 'revoked' && a.reason) d.appendChild(el('p', '', '撤銷原因：' + String(a.reason)));
+    d.appendChild(el('p', 'dim small', '申請 ' + bTime(a.created) + (a.updated && a.updated !== a.created ? '・更新 ' + bTime(a.updated) : '')));
+    if (live) {
+      var acts = el('div', 'acts');
+      if (!adm && a.status === 'approved' && a.bind_code && !a.bound_group) {
+        var cp = el('button', 'btn soft', '複製綁定指令'); cp.type = 'button';
+        cp.onclick = function () { bCopy('/借用绑定 ' + String(a.bind_code)); };
+        acts.appendChild(cp);
+      }
+      var b = el('button', 'btn can', adm ? '撤銷' : (a.status === 'waitlist' ? '取消候補' : '取消申請'));
+      b.type = 'button';
+      b.setAttribute('data-act', adm ? 'revoke' : 'cancel');
+      b.disabled = !!S.bBusy;
+      b.onclick = function () { if (adm) bRevoke(a); else bCancel(a); };
+      acts.appendChild(b);
+      d.appendChild(acts);
+    }
+    return d;
+  }
+  function bRenderMine() {
+    var box = $('bMine'); clear(box);
+    var mine = (S.bInfo && S.bInfo.mine) || [];
+    if (!mine.length) { box.appendChild(el('p', 'dim', '你還沒有申請過')); return; }
+    var live = [], old = [];
+    for (var i = 0; i < mine.length; i++) (mine[i].status === 'approved' || mine[i].status === 'waitlist' ? live : old).push(mine[i]);
+    for (var j = 0; j < live.length; j++) box.appendChild(bAppCard(live[j], false));
+    for (var k = 0; k < old.length; k++) box.appendChild(bAppCard(old[k], false));
+  }
+  function bCancel(a) {
+    if (S.bBusy) return;
+    var ok = true;
+    try { ok = window.confirm('確定要' + (a.status === 'waitlist' ? '取消候補' : '取消申請') + ' #' + (a.no || a.id) + '「' + String(a.team || '') + '」？取消後名額會讓給候補的人。'); } catch (e) { ok = true; }
+    if (!ok) return;
+    S.bBusy = true; bRenderMine(); bFormHint();
+    bApi({ action: 'cancel', id: a.id }).then(function (j) {
+      S.bBusy = false;
+      notice('已取消 #' + (a.no || a.id) + (j && j.promoted ? '；候補的 #' + j.promoted.no + '「' + String(j.promoted.team || '') + '」自動遞補' : ''));
+      $('bOut').hidden = true;
+      return bLoad(false);
+    }, function (e) {
+      S.bBusy = false; bRenderMine(); bFormHint();
+      if (e && (LINK_DEAD[e.code] || e.status === 401)) { fail(e); return; }
+      notice('取消失敗：' + bErrText(e));
+    });
+  }
+
+  /* 管理：看名單、撤銷 */
+  function bAdmin() { return !!(S.bInfo && S.bInfo.admin); }
+  function bRenderAdmin() {
+    var box = $('bAdmBox');
+    box.hidden = !bAdmin();
+    if (box.hidden) return;
+    var tb = $('bAdmEv'); clear(tb);
+    var es = bEvents(), opts = [{ id: '', name: '全部' }];
+    for (var i = 0; i < es.length; i++) opts.push({ id: String(es[i].id), name: String(es[i].name || es[i].id) });
+    for (var k = 0; k < opts.length; k++) (function (o) {
+      var b = el('button', '', o.name);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', o.id === S.bAdmEv ? 'true' : 'false');
+      b.onclick = function () { if (S.bAdmEv === o.id) return; S.bAdmEv = o.id; S.bApps = null; bRenderAdmin(); bLoadList(); };
+      tb.appendChild(b);
+    })(opts[k]);
+    var list = $('bAdm'); clear(list);
+    if (S.bAdmErr) { list.appendChild(el('p', 'ferr', '名單載入失敗：' + S.bAdmErr)); return; }
+    if (!S.bApps) { list.appendChild(el('p', 'note', '載入中…')); return; }
+    if (!S.bApps.length) { list.appendChild(el('p', 'dim', '這裡還沒有申請')); return; }
+    var by = {}, order = [];
+    for (var j = 0; j < S.bApps.length; j++) {
+      var a = S.bApps[j], key = String(a.event_id);
+      if (!by[key]) { by[key] = []; order.push(key); }
+      by[key].push(a);
+    }
+    var rank = { approved: 0, waitlist: 1 };
+    for (var m = 0; m < order.length; m++) {
+      var arr = by[order[m]].slice().sort(function (x, y) {
+        var rx = rank[x.status] != null ? rank[x.status] : 2, ry = rank[y.status] != null ? rank[y.status] : 2;
+        if (rx !== ry) return rx - ry;
+        if (x.status === 'waitlist') return (+x.queue || 0) - (+y.queue || 0);
+        return (+x.created || 0) - (+y.created || 0);
+      });
+      var ev = bEvOf(order[m]), nAp = 0, nW = 0;
+      for (var q = 0; q < arr.length; q++) { if (arr[q].status === 'approved') nAp++; if (arr[q].status === 'waitlist') nW++; }
+      list.appendChild(el('h3', 'lbl', String((ev && ev.name) || arr[0].event_name || order[m]) + '・已核准 ' + nAp + '・候補 ' + nW));
+      for (var n = 0; n < arr.length; n++) list.appendChild(bAppCard(arr[n], true));
+    }
+  }
+  function bLoadList() {
+    if (!bAdmin() || S.dead) return Promise.resolve();
+    var want = S.bAdmEv, body = { action: 'list' };
+    if (want) body.event_id = bEvOf(want) ? bEvOf(want).id : want;
+    return bApi(body).then(function (j) {
+      if (want !== S.bAdmEv) return;
+      S.bApps = (j && j.apps) || []; S.bAdmErr = '';
+      bRenderAdmin();
+    }, function (e) {
+      if (e && (LINK_DEAD[e.code] || e.status === 401)) { fail(e); return; }
+      if (want !== S.bAdmEv) return;
+      S.bAdmErr = bErrText(e); bRenderAdmin();
+    });
+  }
+  function bRevoke(a) {
+    if (S.bBusy) return;
+    var why = null;
+    try { why = window.prompt('撤銷 #' + (a.no || a.id) + '「' + String(a.team || '') + '」的原因（申請人看得到，最多 100 字）', ''); } catch (e) { why = null; }
+    if (why == null) return;
+    why = bClean(why, 100);
+    if (!why) { notice('要填撤銷原因才會撤銷'); return; }
+    S.bBusy = true; bRenderAdmin();
+    bApi({ action: 'revoke', id: a.id, reason: why }).then(function (j) {
+      S.bBusy = false;
+      notice('已撤銷 #' + (a.no || a.id) + (j && j.promoted ? '；候補的 #' + j.promoted.no + '「' + String(j.promoted.team || '') + '」自動遞補' : ''));
+      return bLoad(false);
+    }, function (e) {
+      S.bBusy = false; bRenderAdmin();
+      if (e && (LINK_DEAD[e.code] || e.status === 401)) { fail(e); return; }
+      notice('撤銷失敗：' + bErrText(e));
+    });
+  }
+
+  /* 更新：info（名額＋我的申請），管理員再拿名單 */
+  function bLoad(bg) {
+    if (!S.bHub || S.dead) return Promise.resolve();
+    return bApi({ action: 'info' }).then(function (j) {
+      if (!j || j.hub !== true) return;
+      S.bInfo = j; S.bLastOk = Date.now();
+      bRenderEvents(); bRenderForm(); bRenderMine(); bRenderAdmin();
+      if (bAdmin()) return bLoadList();
+    }, function (e) {
+      if (e && (LINK_DEAD[e.code] || e.status === 401)) { fail(e); return; }
+      if (bg) $('bUpd').textContent = '自動更新失敗（' + bErrText(e) + '），15 秒後再試';
+      else notice('更新名額失敗：' + bErrText(e));
+    });
+  }
+  function bSched() {
+    if (bT) clearTimeout(bT);
+    bT = null;
+    if (!S.bHub || S.dead || !visible() || S.tab !== 'borrow') return;
+    bT = setTimeout(function () {
+      bT = null;
+      if (!S.bHub || S.dead || !visible() || S.tab !== 'borrow') return;
+      if (S.bBusy) { bSched(); return; }
+      bLoad(true).then(bSched, bSched);
+    }, B_LIVE);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!visible()) { if (bT) clearTimeout(bT); bT = null; return; }
+    if (S.bHub && S.tab === 'borrow' && !S.dead) { if (Date.now() - S.bLastOk > B_LIVE) bLoad(true); bSched(); }
+  });
+
+  /* 示範：借用群（?demo=1&hub=1 才當成借用群；一般示範 hub:false）。規則照合約：每期 cap 組，先來先核准，滿了候補，取消／撤銷自動遞補 */
+  var DB_ = null;
+  function demoCode() { var A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = ''; for (var i = 0; i < 8; i++) s += A.charAt(Math.floor(Math.random() * A.length)); return s; }
+  function demoBorrowBuild() {
+    var now = Math.floor(Date.now() / 1000), H = 3600, D1 = 86400;
+    var evs = [
+      { id: 501, name: '示範活動：星光下的約定', start: now - 2 * D1, end: now + 5 * D1 },
+      { id: 502, name: '示範活動：雨後的旋律', start: now + 6 * D1, end: now + 14 * D1 }
+    ];
+    var apps = [], seq = 0;
+    function add(ev, who, team, type, st, mine) {
+      seq++;
+      apps.push({ id: 'B' + seq, no: seq, event_id: ev.id, event_name: ev.name, team: team, type: type, platform: 'qq', group_no: String(700000000 + seq * 1111), cars: 2, people: 25,
+        features: ['signup', 'schedule'], note: '', status: st, queue: 0, bind_code: st === 'approved' ? demoCode() : '', bound_group: st === 'approved' && seq % 2 === 1,
+        created: now - (20 - seq) * H, updated: now - (20 - seq) * H, applicant_name: who, mine: !!mine });
+    }
+    add(evs[0], '阿星', '星空共跑', 'run', 'approved');
+    add(evs[1], '糖糖', '糖糖私車', 'private', 'approved');
+    add(evs[1], '米粒', '米粒外援團', 'support', 'approved');
+    add(evs[1], '夜貓', '夜貓車隊', 'run', 'waitlist');
+    return { evs: evs, apps: apps, seq: seq, cap: 2 };
+  }
+  function demoBorrowQueue() {
+    var by = {};
+    for (var i = 0; i < DB_.apps.length; i++) {
+      var a = DB_.apps[i];
+      if (a.status !== 'waitlist') { a.queue = 0; continue; }
+      by[a.event_id] = (by[a.event_id] || 0) + 1; a.queue = by[a.event_id];
+    }
+  }
+  function demoBorrowPromote(evId) {
+    var taken = 0, first = null;
+    for (var i = 0; i < DB_.apps.length; i++) {
+      var a = DB_.apps[i];
+      if (a.event_id !== evId) continue;
+      if (a.status === 'approved') taken++;
+      if (a.status === 'waitlist' && !first) first = a;
+    }
+    if (first && taken < DB_.cap) { first.status = 'approved'; first.bind_code = demoCode(); first.updated = Math.floor(Date.now() / 1000); demoBorrowQueue(); return { no: first.no, team: first.team }; }
+    return null;
+  }
+  function demoBorrowPub(a, adm) {
+    var o = {};
+    for (var k in a) if (Object.prototype.hasOwnProperty.call(a, k) && k !== 'mine' && (adm || k !== 'applicant_name')) o[k] = a[k];
+    if (!(a.status === 'approved' && !a.bound_group) || (adm && !a.mine)) o.bind_code = '';
+    return o;
+  }
+  function demoBorrow(b) {
+    if (!DEMO_HUB) return { st: 0, o: { ok: true, hub: false } };
+    if (!DB_) DB_ = demoBorrowBuild();
+    var act = b.action, i, a;
+    function ev(id) { for (var j = 0; j < DB_.evs.length; j++) if (String(DB_.evs[j].id) === String(id)) return DB_.evs[j]; return null; }
+    function find(id) { for (var j = 0; j < DB_.apps.length; j++) if (String(DB_.apps[j].id) === String(id)) return DB_.apps[j]; return null; }
+    function no(m) { return { st: 400, o: { error: 'bad', message: m } }; }
+    if (act === 'info') {
+      var evs = [], mine = [];
+      for (i = 0; i < DB_.evs.length; i++) {
+        var e = DB_.evs[i], t = 0, w = 0;
+        for (var j = 0; j < DB_.apps.length; j++) if (DB_.apps[j].event_id === e.id) { if (DB_.apps[j].status === 'approved') t++; if (DB_.apps[j].status === 'waitlist') w++; }
+        evs.push({ id: e.id, name: e.name, start: e.start, end: e.end, taken: t, cap: DB_.cap, waiting: w, open: true });
+      }
+      for (i = DB_.apps.length - 1; i >= 0; i--) if (DB_.apps[i].mine) mine.push(demoBorrowPub(DB_.apps[i], false));
+      return { st: 0, o: { ok: true, hub: true, hub_schedule: false, admin: true, cap: DB_.cap, events: evs, mine: mine,
+        rules: '・一期＝一個活動，從開始到結束；每期最多同時借給兩組（共跑群、私車、外援都算）。\n・先申請先核准，滿了排候補，有人取消或被撤銷自動遞補。\n・核准後由你們群的管理員打 /借用绑定 綁定碼 完成綁定。\n・不得用機器人騷擾他人或做違反遊戲規範的事，違規直接撤銷。' } };
+    }
+    if (act === 'apply') {
+      var e2 = ev(b.event_id);
+      if (!e2) return no('找不到這個活動');
+      for (i = 0; i < DB_.apps.length; i++) { a = DB_.apps[i]; if (a.mine && a.event_id === e2.id && (a.status === 'approved' || a.status === 'waitlist')) return no('這一期你已經有一筆申請了'); }
+      var taken = 0;
+      for (i = 0; i < DB_.apps.length; i++) if (DB_.apps[i].event_id === e2.id && DB_.apps[i].status === 'approved') taken++;
+      DB_.seq++;
+      var now = Math.floor(Date.now() / 1000), st = taken < DB_.cap ? 'approved' : 'waitlist';
+      a = { id: 'B' + DB_.seq, no: DB_.seq, event_id: e2.id, event_name: e2.name, team: String(b.team), type: b.type, platform: b.platform, group_no: String(b.group_no), cars: b.cars, people: b.people,
+        features: (b.features || []).slice(0), note: String(b.note || ''), status: st, queue: 0, bind_code: st === 'approved' ? demoCode() : '', bound_group: false, created: now, updated: now, applicant_name: '我自己', mine: true };
+      DB_.apps.push(a); demoBorrowQueue();
+      return { st: 0, o: { ok: true, status: st, app: demoBorrowPub(a, false) } };
+    }
+    if (act === 'cancel' || act === 'revoke') {
+      a = find(b.id);
+      if (!a || (act === 'cancel' && !a.mine)) return no('找不到這筆申請');
+      if (a.status !== 'approved' && a.status !== 'waitlist') return no('這筆已經不能' + (act === 'cancel' ? '取消' : '撤銷'));
+      a.status = act === 'cancel' ? 'cancelled' : 'revoked';
+      if (act === 'revoke') a.reason = String(b.reason || '');
+      a.updated = Math.floor(Date.now() / 1000);
+      demoBorrowQueue();
+      var pr = demoBorrowPromote(a.event_id), out = { ok: true, app: demoBorrowPub(a, act === 'revoke') };
+      if (pr) out.promoted = pr;
+      return { st: 0, o: out };
+    }
+    if (act === 'list') {
+      var res = [];
+      for (i = 0; i < DB_.apps.length; i++) if (b.event_id == null || String(DB_.apps[i].event_id) === String(b.event_id)) res.push(demoBorrowPub(DB_.apps[i], true));
+      return { st: 0, o: { ok: true, apps: res } };
+    }
+    return no('unknown action');
+  }
+
   /* ---------- 示範模式：本機假資料，完全不連網 ---------- */
   var D = null;
   function ymd(dt) { return dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate()); }
@@ -3165,6 +3829,7 @@ details.box.tutq>summary{min-height:52px}
           else if (p === '/car/link/members') out = { members: D.members, total: D.members.length };
           else if (p === '/car/link/signup') out = demoSignup(body || {});
           else if (p === '/car/link/cmd') out = demoCmd(body || {});
+          else if (p === '/car/link/borrow') { var br = demoBorrow(body || {}); if (br.st) return reject({ code: br.o.error, msg: br.o.message || '', status: br.st, body: br.o }); out = br.o; }
           else if (p === '/car/api/sheet') { var dr = demoSheet(body || {}); if (dr.st) return reject({ code: dr.o.error, msg: '', status: dr.st, body: dr.o }); out = dr.o; }
           else return reject({ code: 'not_found', status: 404 });
           resolve(JSON.parse(JSON.stringify(out)));
@@ -3183,7 +3848,7 @@ details.box.tutq>summary{min-height:52px}
   function schedule(ms) {
     if (pollT) clearTimeout(pollT);
     pollT = null;
-    if (!visible() || S.dead) return;
+    if (!visible() || S.dead || S.bOnly) return;     // 借用群沒有班表：不輪詢班表
     pollT = setTimeout(tick, ms == null ? pollDelay() : ms);
   }
   function tick() {
@@ -3206,7 +3871,7 @@ details.box.tutq>summary{min-height:52px}
   for (var pk = 0; pk < PK.length; pk++) document.addEventListener(PK[pk], poke, lopt(true));
   var lastWake = 0;
   function wake() {
-    if (!visible() || S.busy || !S.st || S.dead) return;
+    if (!visible() || S.busy || !S.st || S.dead || S.bOnly) return;
     var now = Date.now();
     if (now - lastWake < 3000 || now - S.lastOk < 2500) return;
     lastWake = now;
@@ -3227,9 +3892,15 @@ details.box.tutq>summary{min-height:52px}
     SH = {}; S.shRes = null; S.shDraft = {}; S.shCar = 0; S.shBusy = false;
     if (S.shPend && S.shPend.t) clearTimeout(S.shPend.t);
     S.shPend = null; clearTimeout(shBgT); shBgT = null;
+    bReset(); $('bOut').hidden = true; bTabs();
     gate('載入中…');
-    loadMe().then(function (ok) { if (ok) return loadState(true); }).then(function () {
-      if (S.st) { schedule(); loadMembers(); }
+    loadMe().then(function (ok) {
+      if (!ok) return;
+      // 班表與「是不是借用群」同時問，一般車隊不會因為多問一次而變慢
+      return Promise.all([loadState(true), bProbe()]);
+    }).then(function () {
+      if (S.bHub) bAfterState();
+      if (S.st && !S.bOnly) { schedule(); loadMembers(); }
     });
   }
   function start() {
@@ -3241,7 +3912,7 @@ details.box.tutq>summary{min-height:52px}
   }
   function startDemo() {
     S.demo = true; WANT_DEMO = false;
-    D = demoBuild();
+    D = demoBuild(); DB_ = null;
     S.myName = '我自己'; S.meName = ''; S.car = 1; S.st = null; S.stTxt = ''; S.stCar = 0; S.sel = {}; S.date = ''; S.members = null;
     $('demoBn').hidden = false;
     boot();

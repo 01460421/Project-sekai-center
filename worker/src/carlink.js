@@ -12,6 +12,7 @@
      GET  /car/link/state?gid=<gid>&car=<n> → 機器人 /api/state（query 原樣轉；只准 gid、car，各最多一次）
      POST /car/link/signup  JSON 物件        → 機器人 /api/signup（刪掉 body.uid 後重新序列化）
      POST /car/link/cmd     JSON 物件        → 機器人 /api/cmd（{gid,car,cmd}；同 signup 刪 uid）
+     POST /car/link/borrow  JSON 物件        → 機器人 /api/borrow（借用群：{gid, action, ...}；同 signup 刪 uid，不用帶 car）
    送給機器人的 ident：{v:1, uid:0, name:n, dc:null, dn:null, qq:[{g, m, n}]}
    —— 機器人據此把人認成車隊 qq_gid(g) 裡的 "qq_"+m，所有規則（只能報自己、開放報班、鎖定、截止、上限）都由機器人判斷，
       Worker 不加任何業務邏輯。
@@ -21,6 +22,8 @@
              action 'add'｜'cancel'（'remove' 視同 'cancel'，轉給機器人前改成 'cancel'）、role 可省略或 'pusher'｜'s6'｜'runner'。
      cmd：gid、car 同上；cmd 字串 1..200 字、不能有控制字元／換行／零寬或方向控制字元，
           第一個字（去掉開頭的 / 或 ／）要在機器人的白名單 CMD_ALLOW 裡。不合 → 400 {error:'bad_signup'|'bad_cmd', message}。
+     borrow：action 只能是 info／apply／cancel／list／revoke，各動作只留自己的欄位（其他鍵直接丟掉），字串不能有控制字元，
+          apply 的欄位型別／長度照合約（checkBorrow），不合 → 400 {error:'bad_borrow', message}。名額、先來後到、管理員都由機器人判斷。
    安全：非 GET 要 originIsSite；所有請求都過 crossSite()；body 上限 16 KB；回應一律 JSON＋HARDEN；
          每個人（g+m）每分鐘 60 次（沿用 login_fail 表，kind 'clk'；D1 暫時壞掉時不擋，照常轉送）。 */
 
@@ -44,6 +47,8 @@ const ROUTES = {
   '/car/link/signup': { method: 'POST', rest: '/signup' },
   // 網頁上的各種排班功能：一條 QQ 文字指令 {gid, car, cmd}，機器人用同一套 qq_router 執行（白名單、管理員判斷都在機器人）
   '/car/link/cmd': { method: 'POST', rest: '/cmd' },
+  // 借用群（一期＝一個活動，每期最多兩組，先來先核准、滿了排候補）：申請、查名額、我的申請、取消；管理員看名單、撤銷
+  '/car/link/borrow': { method: 'POST', rest: '/borrow' },
   // 唯讀：自己的身分（名字）與成員倍率名冊（機器人給一般成員的精簡版：沒有 uid、綜合力）
   '/car/link/me': { method: 'GET', rest: '/me' },
   '/car/link/members': { method: 'GET', rest: '/members' },
@@ -124,6 +129,65 @@ export function checkCmd(b) {
   const head = c.trim().replace(/^[\/／]/, '').split(/\s/)[0].toLowerCase();
   if (CMD_ALLOW.indexOf(head) < 0) return '網頁不能送這個指令：' + (head ? head.slice(0, 20) : '（空白）');
   return null;
+}
+
+/* 借用群 /car/link/borrow 的 body 檢查。回 null（可以送）或錯誤訊息（繁中、短）。
+   會就地整理 b：只留該動作用得到的鍵、字串去頭尾空白。car 可省略（借用不分車；有帶就要是 1..10）。 */
+export const BORROW_ACTIONS = ['info', 'apply', 'cancel', 'list', 'revoke'];
+export const BORROW_TYPES = ['run', 'private', 'support'];
+export const BORROW_PLATFORMS = ['qq', 'discord'];
+export const BORROW_FEATURES = ['signup', 'schedule', 'call', 'room', 'sheet'];
+const BORROW_KEYS = {
+  info: [], list: ['event_id'], cancel: ['id'], revoke: ['id', 'reason'],
+  apply: ['event_id', 'team', 'type', 'platform', 'group_no', 'cars', 'people', 'features', 'note', 'agree'],
+};
+const BID_OK = /^[A-Za-z0-9_\-]{1,40}$/;
+const bidOk = v => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 1e12) || (typeof v === 'string' && BID_OK.test(v));
+const intIn = (v, a, z) => typeof v === 'number' && Number.isInteger(v) && v >= a && v <= z;
+function textOk(v, min, max) {
+  return typeof v === 'string' && v.trim().length >= min && v.length <= max && !CMD_BAD_CHARS.test(v);
+}
+export function checkBorrow(b) {
+  if (!gidOk(b.gid)) return '車隊代號（gid）格式不正確';
+  if (b.car !== undefined && !carOk(b.car)) return '車號（car）必須是 1 到 10 的整數';
+  const a = b.action;
+  if (typeof a !== 'string' || BORROW_ACTIONS.indexOf(a) < 0) return '動作（action）不正確';
+  const keep = ['gid', 'action'].concat(b.car !== undefined ? ['car'] : [], BORROW_KEYS[a]);
+  for (const k of Object.keys(b)) if (keep.indexOf(k) < 0) delete b[k];
+  for (const k of Object.keys(b)) if (typeof b[k] === 'string' && k !== 'gid' && k !== 'action') b[k] = b[k].trim();
+  if (a === 'list') {
+    if (b.event_id !== undefined && b.event_id !== null && b.event_id !== '' && !bidOk(b.event_id)) return '活動代號格式不正確';
+    return null;
+  }
+  if (a === 'cancel' || a === 'revoke') {
+    if (!bidOk(b.id)) return '申請編號格式不正確';
+    if (a === 'revoke' && !textOk(b.reason, 1, 100)) return '撤銷原因要填 1 到 100 字，不能有換行或控制字元';
+    return null;
+  }
+  if (a === 'apply') {
+    if (!bidOk(b.event_id)) return '請選擇活動';
+    if (!textOk(b.team, 1, 30)) return '車隊名稱要填 1 到 30 字，不能有換行或控制字元';
+    if (BORROW_TYPES.indexOf(b.type) < 0) return '類型只能是共跑群、私車或外援';
+    if (BORROW_PLATFORMS.indexOf(b.platform) < 0) return '平台只能是 QQ 群或 Discord';
+    if (b.platform === 'qq') { if (typeof b.group_no !== 'string' || !/^\d{5,12}$/.test(b.group_no)) return 'QQ 群號要是 5 到 12 位數字'; }
+    else if (!textOk(b.group_no, 1, 40)) return 'Discord 伺服器 ID 要填 1 到 40 字';
+    if (!intIn(b.cars, 1, 9)) return '車數要是 1 到 9';
+    if (!intIn(b.people, 1, 200)) return '人數要是 1 到 200';
+    const f = b.features === undefined ? [] : b.features;
+    if (!Array.isArray(f) || f.length > BORROW_FEATURES.length) return '功能（features）格式不正確';
+    const seen = {};
+    for (const x of f) {
+      if (typeof x !== 'string' || BORROW_FEATURES.indexOf(x) < 0) return '功能只能選報班、排班、喊班、改房號、試算表同步';
+      if (seen[x]) return '功能有重複';
+      seen[x] = 1;
+    }
+    b.features = f;
+    if (b.note === undefined || b.note === null) b.note = '';
+    if (typeof b.note !== 'string' || b.note.length > 200 || CMD_BAD_CHARS.test(b.note)) return '備註最多 200 字，不能有換行或控制字元';
+    if (b.agree !== true) return '要先勾選同意借用規範';
+    return null;
+  }
+  return null;   // info：只剩 gid、action（、car）
 }
 
 export const ERR = {
@@ -254,6 +318,7 @@ async function route(req, env, url) {
     delete b.uid;   // 身分只看 token，客戶端不能指定別人
     if (r.rest === '/signup') { const why = checkSignup(b); if (why) return out({ error: 'bad_signup', message: why }, 400); }
     if (r.rest === '/cmd') { const why = checkCmd(b); if (why) return out({ error: 'bad_cmd', message: why }, 400); }
+    if (r.rest === '/borrow') { const why = checkBorrow(b); if (why) return out({ error: 'bad_borrow', message: why }, 400); }
     body = enc.encode(JSON.stringify(b));
     ct = 'application/json';
   }
