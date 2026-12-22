@@ -5,13 +5,14 @@
    - 壞簽章／過期／超過 7 天／g 格式不對／c 不對／v 不對 → 401（link_bad／link_expired／link_missing）；
    - 只有列出的路由（含 /cmd），其他 404；跨站擋；POST 要本站 Origin；OPTIONS 允許 X-Car-Link；
    - 每人每分鐘 60 次；/car/me 補上 QQ 群名。
+   - /borrow（借用群）：只轉 info／apply／cancel／list／revoke，各動作只留自己的欄位，apply 欄位照合約，壞的 400 bad_borrow 不轉。
    另外照 Python 機器人的做法獨立鑄一個 token（HMAC-SHA256 over "carlink.v1."+p），寫出測試向量給機器人端對照。
    D1 用 node:sqlite 模擬；菜根機器人用假 fetch（不連任何真實網路）。 */
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createHmac } from 'node:crypto';
 import { dirname } from 'node:path';
-import { handleCarLink, verifyLink, linkSig, LINK_RATE, checkProxyBody } from '../src/carlink.js';
+import { handleCarLink, verifyLink, linkSig, LINK_RATE, checkProxyBody, checkBorrow } from '../src/carlink.js';
 import { bridgeVerify } from '../src/bridge.js';
 
 let fail = 0;
@@ -295,6 +296,94 @@ const SB = { gid: 'qqg_abcdef', car: 1, date: '2026-12-21', hours: ['20:00'], ac
   // 檢查在驗 token 之後：壞 token 的壞指令仍是 401，不洩漏白名單
   const nt = await send('POST', '/car/link/cmd', { token: 'abc', body: { ...CB, cmd: '/踢人' } });
   ok(nt.status === 401, 'cmd 壞 token＋壞指令 → 401（先驗身分）');
+}
+
+/* ---------- 4c. 借用群 /car/link/borrow ---------- */
+{
+  let nB = 0;
+  const T = () => good({ m: 'M_borrow' + (++nB) });
+  const AP = { gid: 'qqg_HUB', action: 'apply', event_id: 123, team: '星空車隊', type: 'run', platform: 'qq', group_no: '123456789', cars: 2, people: 30, features: ['signup', 'schedule'], note: '晚上場為主', agree: true };
+  const post = body => send('POST', '/car/link/borrow', { token: T(), body });
+  const fwdOf = r => r.seen[0] && JSON.parse(r.seen[0].body);
+
+  const i = await post({ gid: 'qqg_HUB', action: 'info', uid: 'qq_OTHER', car: 1, extra: 'x' });
+  const fi = fwdOf(i);
+  ok(i.status === 200 && i.seen.length === 1 && i.seen[0].path === '/api/borrow' && i.seen[0].method === 'POST', 'POST /car/link/borrow → /api/borrow', [i.status, i.j]);
+  ok(fi && JSON.stringify(fi) === JSON.stringify({ gid: 'qqg_HUB', action: 'info', car: 1 }), 'borrow info：uid 與多餘欄位拿掉，只留 gid／action（／car）', fi);
+  ok(await sigOk(i.seen[0]) && i.seen[0].ident.qq[0].m.indexOf('M_borrow') === 0 && i.seen[0].ident.uid === 0, 'borrow：簽章驗得過、身分只看 token');
+  const i2 = await post({ gid: 'qqg_HUB', action: 'info' });
+  ok(i2.status === 200 && JSON.stringify(fwdOf(i2)) === JSON.stringify({ gid: 'qqg_HUB', action: 'info' }), 'borrow info：不帶 car 也可以', fwdOf(i2));
+
+  const a = await post({ ...AP, team: '  星空車隊  ', status: 'approved', queue: 0, bind_code: 'XXXX' });
+  const fa = fwdOf(a);
+  ok(a.status === 200 && fa && fa.team === '星空車隊' && fa.cars === 2 && fa.people === 30 && fa.agree === true && fa.features.join() === 'signup,schedule' && fa.note === '晚上場為主', 'borrow apply 合法：原樣轉（字串去頭尾空白）', fa);
+  ok(fa && !('status' in fa) && !('queue' in fa) && !('bind_code' in fa), 'borrow apply：客戶端不能自己帶 status／queue／bind_code', fa);
+  const okCases = [
+    ['event_id 字串', { event_id: 'ev_123' }], ['Discord 伺服器 ID', { platform: 'discord', group_no: '987654321098765432' }], ['Discord 文字', { platform: 'discord', group_no: 'sekai-team' }],
+    ['沒有 features', { features: undefined }], ['features 全選', { features: ['signup', 'schedule', 'call', 'room', 'sheet'] }], ['沒有 note', { note: undefined }],
+    ['note 剛好 200 字', { note: '字'.repeat(200) }], ['team 剛好 30 字', { team: '隊'.repeat(30) }], ['cars 9、people 200', { cars: 9, people: 200 }], ['cars 1、people 1', { cars: 1, people: 1 }],
+    ['類型 private', { type: 'private' }], ['類型 support', { type: 'support' }], ['群號 5 位', { group_no: '12345' }], ['群號 12 位', { group_no: '123456789012' }],
+  ];
+  for (const [label, patch] of okCases) {
+    const r = await post({ ...AP, ...patch });
+    ok(r.status === 200 && r.seen.length === 1, 'borrow apply 合法：' + label, [r.status, r.j]);
+  }
+  const nf = await post({ ...AP, features: undefined, note: undefined });
+  ok(nf.status === 200 && Array.isArray(fwdOf(nf).features) && fwdOf(nf).features.length === 0 && fwdOf(nf).note === '', 'borrow apply：沒帶 features／note → 補成 [] 與空字串', fwdOf(nf));
+
+  const badCases = [
+    ['沒有 gid', { gid: undefined }], ['gid 有空白', { gid: 'qqg HUB' }], ['car 0', { car: 0 }], ['car 字串', { car: '1' }],
+    ['action 錯', { action: 'approve' }], ['action 數字', { action: 1 }], ['沒有 action', { action: undefined }],
+    ['沒有 event_id', { event_id: undefined }], ['event_id 有斜線', { event_id: 'a/b' }], ['event_id 負數', { event_id: -1 }], ['event_id 小數', { event_id: 1.5 }], ['event_id 物件', { event_id: { $gt: 0 } }],
+    ['team 空', { team: '' }], ['team 只有空白', { team: '   ' }], ['team 31 字', { team: '隊'.repeat(31) }], ['team 換行', { team: '星空\n車隊' }], ['team 零寬', { team: '星\u200b空' }], ['team 數字', { team: 123 }],
+    ['type 錯', { type: 'rent' }], ['沒有 type', { type: undefined }], ['platform 錯', { platform: 'line' }],
+    ['QQ 群號 4 位', { group_no: '1234' }], ['QQ 群號 13 位', { group_no: '1234567890123' }], ['QQ 群號有字母', { group_no: '12345a' }], ['QQ 群號是數字型別', { group_no: 123456789 }], ['QQ 群號中間空白', { group_no: '123 456' }],
+    ['Discord ID 空', { platform: 'discord', group_no: '' }], ['Discord ID 41 字', { platform: 'discord', group_no: 'x'.repeat(41) }], ['Discord ID tab', { platform: 'discord', group_no: 'a\tb' }],
+    ['cars 0', { cars: 0 }], ['cars 10', { cars: 10 }], ['cars 字串', { cars: '2' }], ['cars 小數', { cars: 1.5 }],
+    ['people 0', { people: 0 }], ['people 201', { people: 201 }], ['people 字串', { people: '30' }],
+    ['features 字串', { features: 'signup' }], ['features 不認得', { features: ['ban'] }], ['features 重複', { features: ['call', 'call'] }], ['features 太多', { features: ['signup', 'schedule', 'call', 'room', 'sheet', 'signup'] }], ['features 有數字', { features: [1] }],
+    ['note 201 字', { note: '字'.repeat(201) }], ['note 換行', { note: '第一行\n第二行' }], ['note 方向控制', { note: 'abc\u202e' }], ['note 數字', { note: 5 }],
+    ['沒有 agree', { agree: undefined }], ['agree 字串 true', { agree: 'true' }], ['agree 1', { agree: 1 }], ['agree false', { agree: false }],
+  ];
+  for (const [label, patch] of badCases) {
+    const r = await post({ ...AP, ...patch });
+    ok(r.status === 400 && r.j && r.j.error === 'bad_borrow' && /[\u4e00-\u9fff]/.test(r.j.message || '') && r.j.message.length <= 40 && r.seen.length === 0, 'borrow apply 擋：' + label + ' → 400 bad_borrow', [r.status, r.j]);
+  }
+
+  const c = await post({ gid: 'qqg_HUB', action: 'cancel', id: 'B7', team: 'x' });
+  ok(c.status === 200 && JSON.stringify(fwdOf(c)) === JSON.stringify({ gid: 'qqg_HUB', action: 'cancel', id: 'B7' }), 'borrow cancel：只留 id', fwdOf(c));
+  const c2 = await post({ gid: 'qqg_HUB', action: 'cancel', id: 17 });
+  ok(c2.status === 200, 'borrow cancel：id 可以是整數');
+  for (const [label, body] of [['沒有 id', { action: 'cancel' }], ['id 空字串', { action: 'cancel', id: '' }], ['id 有空白', { action: 'cancel', id: 'B 7' }], ['id 陣列', { action: 'cancel', id: ['B7'] }]]) {
+    const r = await post({ gid: 'qqg_HUB', ...body });
+    ok(r.status === 400 && r.j.error === 'bad_borrow' && r.seen.length === 0, 'borrow cancel 擋：' + label, [r.status, r.j]);
+  }
+  const l = await post({ gid: 'qqg_HUB', action: 'list', event_id: 123, id: 'zz' });
+  ok(l.status === 200 && JSON.stringify(fwdOf(l)) === JSON.stringify({ gid: 'qqg_HUB', action: 'list', event_id: 123 }), 'borrow list：只留 event_id', fwdOf(l));
+  const l2 = await post({ gid: 'qqg_HUB', action: 'list' });
+  ok(l2.status === 200, 'borrow list：event_id 可省略');
+  const l3 = await post({ gid: 'qqg_HUB', action: 'list', event_id: 'a b' });
+  ok(l3.status === 400 && l3.seen.length === 0, 'borrow list：event_id 格式錯 → 400');
+  const v = await post({ gid: 'qqg_HUB', action: 'revoke', id: 'B7', reason: '  重複申請  ' });
+  ok(v.status === 200 && JSON.stringify(fwdOf(v)) === JSON.stringify({ gid: 'qqg_HUB', action: 'revoke', id: 'B7', reason: '重複申請' }), 'borrow revoke：id＋reason（去頭尾空白）', fwdOf(v));
+  for (const [label, patch] of [['沒有原因', { reason: undefined }], ['原因空白', { reason: '  ' }], ['原因 101 字', { reason: 'x'.repeat(101) }], ['原因換行', { reason: 'a\nb' }], ['沒有 id', { id: undefined }]]) {
+    const r = await post({ gid: 'qqg_HUB', action: 'revoke', id: 'B7', reason: '重複', ...patch });
+    ok(r.status === 400 && r.j.error === 'bad_borrow' && r.seen.length === 0, 'borrow revoke 擋：' + label, [r.status, r.j]);
+  }
+  const g = await send('GET', '/car/link/borrow', { token: T() });
+  ok(g.status === 404 && g.seen.length === 0, 'GET /car/link/borrow → 404（只收 POST）');
+  const xo = await send('POST', '/car/link/borrow', { token: T(), origin: 'https://evil.example', body: { gid: 'qqg_HUB', action: 'info' } });
+  ok(xo.status === 403 && xo.seen.length === 0, 'borrow 別站 Origin → 403');
+  const nt = await send('POST', '/car/link/borrow', { token: 'abc', body: { gid: 'qqg_HUB', action: 'nope' } });
+  ok(nt.status === 401 && nt.seen.length === 0, 'borrow 壞 token＋壞 body → 401（先驗身分）');
+  const arr = await send('POST', '/car/link/borrow', { token: T(), raw: '[1]', headers: { 'Content-Type': 'application/json' } });
+  ok(arr.status === 400 && arr.j.error === 'bad_json' && arr.seen.length === 0, 'borrow body 陣列 → 400 bad_json');
+  const big = await send('POST', '/car/link/borrow', { token: T(), body: { gid: 'qqg_HUB', action: 'info', pad: 'x'.repeat(17 * 1024) } });
+  ok(big.status === 413 && big.seen.length === 0, 'borrow body 超過 16 KB → 413');
+  // checkBorrow 單獨呼叫：就地整理
+  const bb = { gid: 'g', action: 'info', hack: 1 };
+  ok(checkBorrow(bb) === null && !('hack' in bb), 'checkBorrow：info 丟掉多餘鍵');
+  ok(checkProxyBody('/borrow', { action: 'x' }) === null, 'checkProxyBody 不處理 /borrow（借用不走 /car/api 代理）');
 }
 
 /* ---------- 5. 上游錯誤 ---------- */
