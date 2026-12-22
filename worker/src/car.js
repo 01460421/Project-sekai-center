@@ -2,6 +2,7 @@
 
    GET/POST /car/api/<rest>  → CAIBOT_API_BASE + /api/<rest>（保留 query）
      - 要已登入（sekai_session）,且身上至少有 Discord 或一個 QQ 身分;
+       或帶 X-Car-Link（QQ /sch 私發的個人連結 token，carlink.js）：身分只有 token 裡那個 QQ 群成員、不看 Cookie、永遠不是擁有者;
        **不看站內核准狀態** —— 車隊頁的權限由機器人端的車隊角色決定。
      - 客戶端送來的 X-Caibot-* 與 Cookie 一律丟掉,只轉 Content-Type 與 body,
        再由 Worker 加上簽章標頭（身分放在 X-Caibot-Ident,機器人驗簽後才信）。
@@ -25,6 +26,7 @@ import {
 } from './db.js';
 import { QQ_GID, cleanGroupName, groupNames, applyGroupNames, saveGroupName } from './carnames.js';
 import { isBotOwner, validGid, auditStart, auditFinish } from './botadm-core.js';
+import { verifyLink, linkIdent, rateOk as linkRateOk, LINK_PROXY_RATE, ERR as LINK_ERR, checkProxyBody } from './carlink.js';
 
 const MAX_PROXY_BODY = 256 * 1024;
 const PROXY_TIMEOUT = 20000;
@@ -32,7 +34,7 @@ const REST_OK = /^[A-Za-z0-9_\-.~/]{0,200}$/;
 const METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
 /* 代理回應一律加的安全標頭：就算內容被當成頁面打開也什麼都不能執行 */
-const HARDEN = {
+export const HARDEN = {
   'x-content-type-options': 'nosniff',
   'content-security-policy': "default-src 'none'; frame-ancestors 'none'; sandbox",
 };
@@ -76,8 +78,8 @@ export async function identityOf(env, user) {
    - bot_not_updated   機器人回純文字 404：還沒更新到有這條路由的版本 → 404
    - bot_bad_response  回 2xx 但不是 JSON（少見）→ 502,附 upstream
    一律不回顯上游內容（見檔頭：避免反射 HTML 變成 XSS）。 */
-function isTimeout(e) { return !!e && (e.name === 'TimeoutError' || e.name === 'AbortError'); }
-function fetchFail(e) {
+export function isTimeout(e) { return !!e && (e.name === 'TimeoutError' || e.name === 'AbortError'); }
+export function fetchFail(e) {
   return isTimeout(e)
     ? { error: 'bot_timeout', message: '車隊機器人沒有在時間內回應（逾時）' }
     : { error: 'bot_unreachable', message: '車隊機器人目前連不上（連線失敗）' };
@@ -139,7 +141,7 @@ function asBodyOk(body, asGid) {
 }
 
 /* 簽章並送出（代理與 carCall 共用）。標頭全新組：只有簽章、Content-Type（有 body 時）與 Accept。 */
-async function sendSigned(secret, base, { method, pathq, ident, ip, body, ct, timeout }) {
+export async function sendSigned(secret, base, { method, pathq, ident, ip, body, ct, timeout }) {
   const sigH = await bridgeHeaders(secret, { method, pathq, ident: b64urlJson(ident), ip, body });
   const h = new Headers(sigH);
   if (ct && body) h.set('Content-Type', ct);
@@ -150,7 +152,7 @@ async function sendSigned(secret, base, { method, pathq, ident, ip, body, ct, ti
   });
 }
 /* 上游回應不能照轉的情況（轉址、非 JSON）→ { obj, status }，上游 body 丟掉不回顯；可以照轉回 null */
-async function upstreamProblem(up, method) {
+export async function upstreamProblem(up, method) {
   const drop = async () => { try { if (up.body) await up.body.cancel(); } catch (e) {} };
   if (up.status >= 300 && up.status < 400) { await drop(); return { obj: { error: 'bot_redirect' }, status: 502 }; }
   const empty = method === 'HEAD' || up.status === 204 || up.status === 205;
@@ -274,7 +276,7 @@ async function proxy(req, env, url) {
   if (req.method === 'OPTIONS') {
     const h = corsHeaders(req, env);
     h['access-control-allow-methods'] = METHODS.join(', ') + ', OPTIONS';
-    h['access-control-allow-headers'] = 'Content-Type';
+    h['access-control-allow-headers'] = 'Content-Type, X-Car-Link';   // X-Car-Link：QQ 個人連結開完整車隊頁（見下面 link）
     h['access-control-max-age'] = '86400';
     return new Response(null, { status: 204, headers: h });
   }
@@ -291,18 +293,33 @@ async function proxy(req, env, url) {
   if (req.method !== 'GET' && req.method !== 'HEAD' && !originIsSite(req, env)) return out({ error: 'bad_origin' }, 403);
   if (crossSite(req, env, url)) return out({ error: 'bad_origin' }, 403);
 
-  const user = await currentUser(req, env);
-  if (!user) return out({ error: 'need_login' }, 401);
+  /* X-Car-Link：QQ 機器人私發的個人連結 token（carlink.js），不用站內帳號也能開完整車隊頁。
+     有這個標頭就只認 token：身分＝linkIdent（只有那一個 QQ 群的那一個人，車隊角色仍由機器人判斷），
+     不看 Cookie、永遠不是擁有者（as 一律拿掉），其餘 Origin／跨站／body 檢查照舊；token 壞掉或過期 → 401，不退回登入身分。
+     沒有這個標頭：跟以前逐位元組相同。 */
+  const linkTok = req.headers.get('X-Car-Link');
+  let user = null, plain, setBy;
+  if (linkTok != null) {
+    const l = await verifyLink(secret, linkTok);
+    if (!l.ok) return out({ error: l.error, message: LINK_ERR[l.error] }, 401);
+    if (!(await linkRateOk(env, l, LINK_PROXY_RATE))) return out({ error: 'too_many', message: '操作太頻繁，請等一分鐘再試' }, 429);
+    plain = linkIdent(l);
+    setBy = 'qq:' + l.m;
+  } else {
+    user = await currentUser(req, env);
+    if (!user) return out({ error: 'need_login' }, 401);
+  }
   /* as=<gid>：擁有者代管某個伺服器（車隊頁 carAs）。不是已啟用的擁有者就把 as 拿掉、照一般請求處理；
-     是的話 ident 加 own:1，而且不要求綁 Discord／QQ（擁有者不一定是那個伺服器的成員）。 */
-  const aq = asQuery(url.search, carOwnerOn(env, user));
+     是的話 ident 加 own:1，而且不要求綁 Discord／QQ（擁有者不一定是那個伺服器的成員）。個人連結：user 是 null → 一定不是擁有者。 */
+  const aq = asQuery(url.search, !!user && carOwnerOn(env, user));
   if (aq.err) return out(aq.err, 400);
   const asGid = aq.asGid;
-  const plain = await identityOf(env, user);
+  if (user) { plain = await identityOf(env, user); setBy = user.id; }
   // 群名路由是 Worker 自己做的寫入，跟 as 無關：照舊要求身分、用一般 ident 問機器人
   if ((!asGid || rest === '/car/gname') && !plain.dc && !plain.qq.length) return out({ error: 'need_identity' }, 403);
-  // QQ 車隊的群名由 Worker 自己存（QQ 機器人拿不到群名稱），不轉給機器人（carnames.js）
-  if (rest === '/car/gname') return groupNameRoute(req, env, { ident: plain, user, secret, base, out });
+  /* QQ 車隊的群名由 Worker 自己存（QQ 機器人拿不到群名稱），不轉給機器人（carnames.js）。
+     個人連結也走這條：管理員身分一樣問機器人（/api/car/me 用 token 的 QQ 身分），只有機器人說是那個群的 admin 才寫得進去。 */
+  if (rest === '/car/gname') return groupNameRoute(req, env, { ident: plain, setBy, secret, base, out });
   const ident = asGid ? ownIdent(plain) : plain;
 
   let body = null;
@@ -313,6 +330,15 @@ async function proxy(req, env, url) {
     if (body.byteLength > MAX_PROXY_BODY) return out({ error: 'too_large' }, 413);
   }
   if (asGid && !asBodyOk(body, asGid)) return out(BAD_AS, 400);
+  /* 個人連結經這條代理寫 /cmd、/signup：跟 /car/link/cmd、/car/link/signup 同一套檢查（換行、控制字元、白名單、時段格式），
+     不然拿同一個 token 走 /car/api/* 就能繞過。檢查過的 body 重新序列化再送（signup 的 remove 會改成 cancel）。 */
+  if (linkTok != null && body && (rest === '/cmd' || rest === '/signup')) {
+    let b;
+    try { b = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body)); } catch (e) { return out({ error: 'bad_json', message: '資料格式不正確' }, 400); }
+    const why = checkProxyBody(rest, b);
+    if (why) return out({ error: rest === '/cmd' ? 'bad_cmd' : 'bad_signup', message: why }, 400);
+    body = new TextEncoder().encode(JSON.stringify(b)).buffer;
+  }
 
   /* as 模式的寫入：先寫稽核（started）再送；稽核寫不進去就整個不送（設計 0「先寫再做」）。
      讀取（GET／HEAD）不記，免得車隊頁每次輪詢都留一列。 */
@@ -371,7 +397,7 @@ async function proxy(req, env, url) {
 
 /* POST /car/api/car/gname {gid, name}：車隊管理員幫 QQ 車隊取名（name 空字串＝清掉，回到自動編號）。
    管理員身分照樣問機器人（/api/car/me 的 role），Worker 不自己認定誰是管理員。 */
-async function groupNameRoute(req, env, { ident, user, secret, base, out }) {
+async function groupNameRoute(req, env, { ident, setBy, secret, base, out }) {
   if (req.method !== 'POST') return out({ error: 'method_not_allowed' }, 405);
   let b;
   try {
@@ -402,7 +428,7 @@ async function groupNameRoute(req, env, { ident, user, secret, base, out }) {
   const g = (me && Array.isArray(me.guilds) ? me.guilds : []).find(x => x && String(x.gid) === gid);
   if (!g) return out({ error: 'not_member', message: '你不在這個車隊' }, 403);
   if (g.role !== 'admin') return out({ error: 'not_admin', message: '只有車隊管理員可以設定群名' }, 403);
-  try { return out({ ok: true, name: await saveGroupName(env.DB, gid, name, user.id) }); }
+  try { return out({ ok: true, name: await saveGroupName(env.DB, gid, name, setBy) }); }
   catch (e) { console.error('car gname save', e && e.message); return out({ error: 'save_failed', message: '群名存不進去，請稍後再試' }, 500); }
 }
 

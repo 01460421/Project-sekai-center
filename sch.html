@@ -1,0 +1,3257 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f5f7fa">
+<title>報班</title>
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="./favicon.ico" sizes="48x48">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Iansui&display=swap" rel="stylesheet">
+<style>
+/* 車隊個人報班頁（QQ /sch →「網頁報班」連出來的獨立頁）。
+   連結帶 #t=<token>：讀進 sessionStorage 後立刻從網址拿掉；只跟 games.project-sekai-center.com/car/link/… 講話（header X-Car-Link）。
+   所有規則（只能報自己、報班開關、鎖定、截止、上限）都在機器人那邊，這頁只負責呈現與送出。
+   相容舊 iPad Safari：不用 inset、.at()、??=、lookbehind 之類。 */
+:root{--bg:#f5f7fa;--box:#fff;--line:#dfe4ec;--line2:#c9d2df;--ink:#2b3240;--ink2:#5a6475;--ink3:#7d8696;
+  --acc:#3d7be0;--acc-bg:#eaf2ff;--ok:#2f8f5b;--ok-bg:#e9f6ef;--warn:#a8650f;--warn-bg:#fdf3e2;--bad:#c0453b;--bad-bg:#fdeceb;--lock:#7a6fa8;--lock-bg:#f1effa}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font-family:'Iansui',-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.6;min-height:100vh;padding-bottom:40px}
+body.withbar{padding-bottom:150px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:disabled{cursor:default}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:640px;margin:0 auto;padding:16px}
+.box{background:var(--box);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.box h2{font-size:17px;font-weight:normal;margin-bottom:8px;color:var(--ink)}
+.dim{color:var(--ink3)}.small{font-size:14px}
+.gate{text-align:center;padding:32px 18px}
+.gate p{font-size:18px;line-height:1.7}
+.gate .sub{font-size:15px;color:var(--ink2);margin-top:10px}
+.gate .btn{margin-top:18px}
+.team{font-size:20px;line-height:1.4}
+.team small{font-size:15px;color:var(--ink2);margin-left:6px}
+.who{margin-top:4px;font-size:16px;color:var(--ink2)}
+.open{display:inline-block;margin-top:10px;padding:4px 12px;border-radius:8px;font-size:15px;border:1px solid transparent}
+.open.y{background:var(--ok-bg);color:var(--ok);border-color:#bfe3cf}
+.open.n{background:var(--warn-bg);color:var(--warn);border-color:#f0d6aa}
+.open.a{background:var(--bad-bg);color:var(--bad);border-color:#f3c7c3}
+.sheettop{display:block;margin-top:12px;text-align:center;text-decoration:none}
+.sheettop[hidden]{display:none}
+.sheetset{margin-top:12px;padding:12px;border-radius:12px;background:var(--acc-bg);border:1px solid #c5daf9}
+.sheetset[hidden]{display:none}
+.sheetset-t{margin:0 0 10px;font-size:15px}
+.upd{margin-top:8px;font-size:13px;color:var(--ink3)}
+.tabs{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 2px 6px;margin-bottom:10px}
+.tabs button{flex:0 0 auto;min-height:44px;padding:0 16px;border:1px solid var(--line2);border-radius:10px;background:var(--box);font-size:16px;color:var(--ink2);white-space:nowrap}
+.tabs button[aria-pressed="true"]{border-color:var(--acc);background:var(--acc-bg);color:var(--acc)}
+.tabs button .cnt{display:inline-block;min-width:20px;margin-left:6px;padding:0 6px;border-radius:9px;background:var(--acc);color:#fff;font-size:12px;line-height:20px;text-align:center}
+.lbl{font-size:14px;color:var(--ink3);margin:2px 2px 6px}
+.hours{display:block}
+.hr{display:block;width:100%;text-align:left;background:var(--box);border:1px solid var(--line);border-radius:10px;padding:14px 14px 12px;margin-bottom:10px;min-height:44px;position:relative}
+.hr.sel{border:2px solid var(--acc);background:var(--acc-bg);padding:13px 13px 11px}
+.hr.ro{cursor:default}
+.hr .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hr .t{font-size:20px;letter-spacing:.5px}
+.hr .st{font-size:15px;padding:2px 10px;border-radius:8px;border:1px solid transparent}
+.st.need{background:var(--warn-bg);color:var(--warn);border-color:#f0d6aa}
+.st.full{background:var(--ok-bg);color:var(--ok);border-color:#bfe3cf}
+.st.lock{background:var(--lock-bg);color:var(--lock);border-color:#d9d3ee}
+.hr .tick{margin-left:auto;width:28px;height:28px;border-radius:8px;border:1px solid var(--line2);background:#fff;display:inline-flex;align-items:center;justify-content:center}
+.hr.sel .tick{background:var(--acc);border-color:var(--acc)}
+.hr.sel .tick::after{content:'';width:12px;height:7px;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:translateY(-2px) rotate(-45deg)}
+.hr .run{margin-top:8px;font-size:15px;color:var(--ink2)}
+.hr .seats{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px}
+.hr .seat{font-size:14px;padding:2px 9px;border-radius:7px;border:1px solid var(--line);background:#fafbfd;color:var(--ink)}
+.hr .seat.empty{color:var(--ink3);border-style:dashed;background:transparent}
+.hr .seat.me{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
+.hr .extra{margin-top:6px;font-size:14px;color:var(--ink3)}
+.hr .mine{display:inline-block;margin-top:8px;font-size:15px;padding:3px 10px;border-radius:8px;background:var(--ok-bg);color:var(--ok);border:1px solid #bfe3cf}
+.hr .mine.ap{background:var(--acc-bg);color:var(--acc);border-color:#c5daf9}
+.hr .mine.wl{background:var(--warn-bg);color:var(--warn);border-color:#f0d6aa}
+.empty-day{text-align:center;color:var(--ink2);padding:26px 14px}
+.note{font-size:14px;color:var(--ink2);background:#fafbfd;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.res p{margin-top:4px}
+.res .ok{color:var(--ok)}.res .bad{color:var(--bad)}.res .warn{color:var(--warn)}
+.res.err{border-color:#f3c7c3;background:#fff7f6}
+.mylist{list-style:none}
+.mylist li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.mylist li:first-child{border-top:0;padding-top:2px}
+.mylist .d{min-width:6.2em;color:var(--ink2)}
+.mylist .h{font-size:17px}
+.tag{font-size:13px;padding:1px 8px;border-radius:7px;border:1px solid var(--line)}
+.tag.s{background:var(--ok-bg);color:var(--ok);border-color:#bfe3cf}
+.tag.a{background:var(--acc-bg);color:var(--acc);border-color:#c5daf9}
+.tag.w{background:var(--warn-bg);color:var(--warn);border-color:#f0d6aa}
+.tag.l{background:var(--lock-bg);color:var(--lock);border-color:#d9d3ee}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 14px;border-radius:10px;border:1px solid var(--line2);background:#fff;font-size:16px;color:var(--ink)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.s6{background:#fff;border-color:var(--acc);color:var(--acc)}
+.btn.can{background:#fff;border-color:#e6b3ae;color:var(--bad)}
+.btn:disabled{opacity:.45}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:10;background:rgba(255,255,255,.97);border-top:1px solid var(--line);padding:10px 12px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.bar .in{max-width:640px;margin:0 auto}
+.bar .cnt{font-size:15px;color:var(--ink2);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.bar .cnt b{font-weight:normal;color:var(--acc);font-size:18px}
+.bar .busy{margin-left:auto;font-size:14px;color:var(--ink3)}
+.bar .btns{display:flex;gap:8px}
+.bar .btns .btn{flex:1 1 0;padding:0 6px;min-width:0}
+.bar .cnt{margin-bottom:6px}
+.bar .cnt .btn.clr{margin-left:auto;min-height:44px;padding:0 14px;font-size:15px;color:var(--ink2);background:#f7f9fc}
+.bar .busy+.btn.clr{margin-left:10px}
+/* 上方選單（報班／查詢／我的／管理）：分段按鈕、捲動時黏在上面 */
+.menu{position:-webkit-sticky;position:sticky;top:0;z-index:9;background:var(--bg);margin:0 -16px 14px;padding:8px 16px}
+.seg{display:flex;gap:4px;background:#e9eef5;border:1px solid var(--line);border-radius:12px;padding:4px}
+.seg button{flex:1 1 0;min-width:0;min-height:46px;border-radius:9px;font-size:17px;color:var(--ink2);letter-spacing:1px}
+.seg button[aria-selected="true"]{background:#fff;color:var(--acc);box-shadow:0 1px 3px rgba(40,60,90,.14)}
+/* 完整車隊頁入口（每個分頁都看得到） */
+.carlink{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;min-height:64px;padding:12px 16px;margin-bottom:4px;border-radius:12px;background:var(--acc-bg);border:1px solid #c5daf9;color:#2f5ea8;text-decoration:none}
+.carlink:active{background:#dde9fd}
+.carlink .cl-t{font-size:16px;color:var(--ink2)}
+.carlink .cl-go{display:flex;align-items:center;gap:10px;margin-left:auto;font-size:18px;color:var(--acc)}
+.carlink .cl-arr{width:30px;height:30px;border-radius:50%;background:var(--acc);position:relative;flex:0 0 auto}
+.carlink .cl-arr::after{content:'';position:absolute;left:9px;top:10px;width:8px;height:8px;border-top:2.5px solid #fff;border-right:2.5px solid #fff;transform:rotate(45deg)}
+/* 三步驟說明 */
+.guide{display:flex;align-items:center;gap:10px;background:#fafbfd;border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 14px;margin-bottom:12px;font-size:15px;color:var(--ink2)}
+.guide p{flex:1 1 auto;min-width:0;line-height:1.5}
+.guide .gx{flex:0 0 auto;min-height:44px;padding:0 12px;border-radius:9px;border:1px solid var(--line2);background:#fff;font-size:14px;color:var(--ink2)}
+/* 結果框：成功綠、失敗紅 */
+.res{border-left-width:5px;scroll-margin-top:84px}
+.res.good{border-color:#bfe3cf;border-left-color:var(--ok);background:#f6fbf8}
+.res.good>h2{color:var(--ok)}
+.res.err{border-left-color:var(--bad)}
+.res.err>h2{color:var(--bad)}
+.res.part{border-color:#f0d6aa;border-left-color:var(--warn);background:#fffcf6}
+.res.part>h2{color:var(--warn)}
+.panel>.box:last-child{margin-bottom:0}
+details.box>summary .note{background:none;border:0;padding:0;margin:0}
+@media (min-width:700px){.wrap{padding:24px 16px}.hours{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hr{margin-bottom:0}}
+.kv{display:flex;flex-direction:column;gap:4px}
+.kvr{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line,#e3e7ee)}
+.kvr:last-child{border-bottom:0}
+.kvr .k{color:var(--mute,#6b7280)}
+.kvr .v{font-weight:600}
+details.box>summary{cursor:pointer;list-style:none;min-height:44px;display:flex;align-items:center;gap:6px}
+details.box>summary::-webkit-details-marker{display:none}
+.roster{display:flex;flex-direction:column}
+.rr{display:flex;gap:8px;padding:7px 0;border-bottom:1px solid var(--line,#e3e7ee)}
+.rr:last-child{border-bottom:0}
+.rr.hd{color:var(--mute,#6b7280);font-size:14px}
+.rr.me{font-weight:700;color:var(--ok,#1f7a4d)}
+.rr .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rr .b{width:64px;text-align:right;font-variant-numeric:tabular-nums}
+.bt{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;font-size:12px;line-height:18px;background:#eef3fb;color:#2f5ea8;border:1px solid #d3e0f5;font-variant-numeric:tabular-nums;vertical-align:1px}
+.hr .seat.me .bt{background:#fff;border-color:#bfe3cf;color:var(--ok)}
+.mylist .tag.b{background:#eef3fb;color:#2f5ea8;border-color:#d3e0f5}
+/* 功能區（報外援／報跑、查詢、登記、管理）：淡色方框、大按鈕，手機一列最多兩顆 */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.btn.big{width:100%;min-height:52px;font-size:17px;padding:0 8px;line-height:1.3;text-align:center}
+.btn.soft{background:#f7f9fc}
+.btn.warnb{border-color:#e9cf9f;color:var(--warn);background:#fffdf8}
+.sec{margin-top:16px;padding-top:12px;border-top:1px dashed var(--line2)}
+.sec:first-of-type{margin-top:8px}
+.sec h3{font-size:16px;font-weight:normal;color:var(--ink2)}
+.sec .note{margin:6px 0 0}
+.fld{display:block;margin-top:10px}
+.fld>span{display:block;font-size:14px;color:var(--ink2);margin-bottom:4px}
+.fld input,.fld select{font:inherit;font-size:16px;width:100%;min-height:46px;border:1px solid var(--line2);border-radius:10px;padding:0 12px;background:#fff;color:var(--ink);-webkit-appearance:none;appearance:none}
+.fld select{background-image:linear-gradient(45deg,transparent 50%,#7d8696 50%),linear-gradient(135deg,#7d8696 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:32px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.adm{border-color:#d9d3ee;background:#fcfbff}
+.adm h2{color:var(--lock)}
+.out{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:break-word;font-size:15px;line-height:1.65;background:#fafbfd;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
+.outimg{display:block;width:100%;height:auto;margin-top:8px;border-radius:10px;border:1px solid var(--line);background:#fafbfd;cursor:zoom-in}
+.res .lb{margin-top:12px;font-size:14px;color:var(--ink3)}
+.res .lb:first-of-type{margin-top:4px}
+.zoom{position:fixed;top:0;left:0;right:0;bottom:0;z-index:30;background:rgba(30,34,42,.92);overflow:auto;-webkit-overflow-scrolling:touch;padding:56px 10px 24px;text-align:center}
+.zoom img{max-width:100%;height:auto;border-radius:8px;background:#fff}
+.zoom .zt{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(30,34,42,.96);color:#fff;font-size:15px}
+.zoom .zt span{flex:1;text-align:left}
+.zoom .zt .btn{min-height:44px;background:#fff;color:var(--ink)}
+.prev{font-size:15px;background:var(--acc-bg);border:1px solid #c5daf9;color:#2f5ea8;border-radius:10px;padding:8px 12px;margin-top:10px;word-wrap:break-word;overflow-wrap:break-word}
+.prev.bad{background:var(--bad-bg);border-color:#f3c7c3;color:var(--bad)}
+.ferr{margin-top:8px;font-size:15px;color:var(--bad);background:var(--bad-bg);border:1px solid #f3c7c3;border-radius:10px;padding:8px 12px}
+/* 示範模式橫幅（黏在選單上面） */
+.demo-bn{display:flex;align-items:center;gap:8px;background:#fff6dd;border:1px solid #f0d6aa;color:#8a5a0c;border-radius:10px;padding:4px 6px 4px 12px;margin-bottom:6px;font-size:14px;line-height:1.4}
+.demo-bn span{flex:1 1 auto;min-width:0}
+.demo-bn button{flex:0 0 auto;min-height:44px;padding:0 12px;border-radius:9px;border:1px solid #f0d6aa;background:#fff;font-size:14px;color:#8a5a0c}
+/* 鎖頭（純 CSS 畫） */
+.pl{display:inline-block;position:relative;width:10px;height:8px;margin:5px 5px 0 1px;background:currentColor;border-radius:2px;vertical-align:middle}
+.pl::before{content:'';position:absolute;left:2px;top:-6px;width:6px;height:7px;box-sizing:border-box;border:1.6px solid currentColor;border-bottom:0;border-radius:4px 4px 0 0}
+/* 24 格熱力條 */
+.heatw{margin:2px 0 12px}
+.heat{display:flex;gap:2px;padding:3px 0;touch-action:none;-ms-touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hc{flex:1 1 0;min-width:0;height:42px;padding:0;border-radius:4px;border:1px solid #cfd9ea;background:#eef4ff;position:relative}
+.hc.l1{background:#d6e4fb}.hc.l2{background:#a9c6f3;border-color:#93b5ec}.hc.l3{background:#6f9de6;border-color:#5f8fe0}.hc.l4{background:#3d6fc4;border-color:#3566b8}
+.hc.full{background-color:#2f8f5b;border-color:#2f8f5b;background-image:radial-gradient(rgba(255,255,255,.6) 1px,transparent 1.6px);background-size:5px 5px}
+.hc.lk{background-color:#eceef2;border-color:#bfc4ce;background-image:repeating-linear-gradient(135deg,#d9dce3 0,#d9dce3 2px,transparent 2px,transparent 5px);color:#5d6372}
+.hc.lk .pl{position:absolute;left:50%;top:50%;margin:-1px 0 0 -4px;width:8px;height:6px}
+.hc.lk .pl::before{left:1.5px;top:-5px;width:5px;height:6px;border-width:1.4px}
+.hc.off{background:#fafbfd;border:1px dashed #e2e6ed;opacity:.6}
+.hc.me::after{content:'';position:absolute;left:50%;bottom:3px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#e08a1e;box-shadow:0 0 0 1.5px #fff}
+.hc.sel{border:2px solid #17407f;box-shadow:0 -4px 0 -1px #17407f}
+.hc.pv{border:2px solid #e08a1e;box-shadow:0 -5px 0 -1px #e08a1e}
+.heat-ax{display:flex;font-size:12px;color:var(--ink3);margin-top:1px;line-height:1.3}
+.heat-ax span{flex:1 1 0;min-width:0}
+.heat-lg{font-size:13px;color:var(--ink3);margin-top:4px;line-height:1.5}
+.heat-lg i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin:0 3px 0 8px;border:1px solid #cfd9ea}
+.heat-lg i:first-child{margin-left:0}
+/* 三態濾鏡 */
+.filt{display:flex;gap:4px;background:#eef2f7;border:1px solid var(--line);border-radius:11px;padding:3px;margin:0 0 10px}
+.filt button{flex:1 1 0;min-width:0;min-height:44px;border-radius:8px;font-size:15px;color:var(--ink2)}
+.filt button[aria-checked="true"]{background:#fff;color:var(--acc);box-shadow:0 1px 3px rgba(40,60,90,.14)}
+/* 時段框：鎖定、拖曳預覽、閃爍 */
+.hr{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hr.lk{background-color:#f1f2f5;border-color:#c9ced8;background-image:repeating-linear-gradient(135deg,#e6e8ed 0,#e6e8ed 6px,transparent 6px,transparent 14px)}
+.hr.lk.sel{background-color:var(--acc-bg)}
+.hr .lkic{margin-left:auto;display:inline-flex;align-items:center;font-size:14px;color:#5d6372;padding:2px 8px;border-radius:8px;background:#fff;border:1px solid #c9ced8}
+.st.lock .pl{margin-top:4px}
+.hr.pv{border:2px dashed #e08a1e;padding:13px 13px 11px}
+@-webkit-keyframes fl{0%{box-shadow:0 0 0 4px #f5b942;background-color:#fff1c9}100%{box-shadow:0 0 0 0 rgba(245,185,66,0)}}
+@keyframes fl{0%{box-shadow:0 0 0 4px #f5b942;background-color:#fff1c9}100%{box-shadow:0 0 0 0 rgba(245,185,66,0)}}
+.flash,.hl{-webkit-animation:fl 1s ease-out;animation:fl 1s ease-out}
+.hl{-webkit-animation-duration:1.6s;animation-duration:1.6s}
+@media (prefers-reduced-motion:reduce){.flash,.hl{-webkit-animation:none;animation:none;outline:3px solid #f5b942;outline-offset:1px}}
+.dhint{position:fixed;left:50%;top:38%;-webkit-transform:translateX(-50%);transform:translateX(-50%);z-index:26;background:rgba(43,50,64,.94);color:#fff;padding:10px 16px;border-radius:12px;font-size:17px;pointer-events:none;white-space:nowrap}
+/* 即時更新暫停提示 */
+.livebtn{display:block;width:100%;margin-top:8px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #f0d6aa;background:var(--warn-bg);color:var(--warn);font-size:15px}
+/* 復原 Toast、提醒 */
+.toast{position:fixed;left:12px;right:12px;bottom:16px;bottom:calc(16px + constant(safe-area-inset-bottom));bottom:calc(16px + env(safe-area-inset-bottom));z-index:20;max-width:616px;margin:0 auto;display:flex;align-items:center;gap:10px;background:#2b3240;color:#fff;border-radius:12px;padding:10px 12px 14px;box-shadow:0 6px 22px rgba(20,30,50,.28)}
+body.withbar .toast{bottom:132px;bottom:calc(132px + constant(safe-area-inset-bottom));bottom:calc(132px + env(safe-area-inset-bottom))}
+.toast .tt{flex:1 1 auto;min-width:0;font-size:15px;line-height:1.45}
+.toast .tu{flex:0 0 auto;min-height:44px;padding:0 18px;border-radius:9px;background:#fff;color:var(--acc);font-size:16px}
+.toast .tp{position:absolute;left:12px;right:12px;bottom:5px;height:3px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}
+.toast .tp i{display:block;height:100%;width:100%;background:#8fb6f5}
+.notice{position:fixed;left:12px;right:12px;top:8px;top:calc(8px + constant(safe-area-inset-top));top:calc(8px + env(safe-area-inset-top));z-index:25;max-width:616px;margin:0 auto;background:#fff8e8;border:1px solid #f0d6aa;color:#8a5a0c;border-radius:12px;padding:10px 14px;font-size:15px;box-shadow:0 4px 16px rgba(20,30,50,.15)}
+/* Google 試算表同步（管理）與試算表教學 */
+.sh h2{margin-bottom:4px}
+.sh-cars{margin:6px 0 4px}
+.sh-ban{border:1px solid var(--line);border-left-width:5px;border-radius:10px;padding:10px 12px;margin:8px 0 10px;background:#fafbfd}
+.sh-ban b{display:block;font-weight:normal;font-size:17px}
+.sh-ban p{font-size:14px;color:var(--ink2);margin-top:2px}
+.sh-ban.ok{border-color:#bfe3cf;border-left-color:var(--ok);background:#f6fbf8}.sh-ban.ok b{color:var(--ok)}
+.sh-ban.bad{border-color:#f3c7c3;border-left-color:var(--bad);background:#fff7f6}.sh-ban.bad b{color:var(--bad)}
+.sh-ban.warn{border-color:#f0d6aa;border-left-color:var(--warn);background:#fffcf6}.sh-ban.warn b{color:var(--warn)}
+.sh-ban.idle{border-left-color:#8c9ad8}
+.sh-st{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;background:#fff}
+.sh-st.cur{border-color:#c5daf9;background:#f7faff}
+.sh-st.bad{border-color:#f3c7c3;background:#fffafa}
+.sh-sh{display:flex;align-items:center;gap:8px}
+.sh-no{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:#eef1f6;color:var(--ink3);font-size:14px;line-height:26px;text-align:center}
+.sh-st.cur .sh-no{background:var(--acc);color:#fff}
+.sh-st.done .sh-no{background:var(--ok-bg);color:var(--ok)}
+.sh-st.bad .sh-no{background:var(--bad-bg);color:var(--bad)}
+.sh-st .sh-t{flex:1 1 auto;min-width:0;font-size:16px}
+.sh-st.done{opacity:.85}
+.sh-tag{flex:0 0 auto;font-size:13px;padding:1px 8px;border-radius:7px;border:1px solid var(--line);color:var(--ink3)}
+.sh-tag.done{background:var(--ok-bg);color:var(--ok);border-color:#bfe3cf}
+.sh-tag.cur{background:var(--acc-bg);color:var(--acc);border-color:#c5daf9}
+.sh-tag.bad{background:var(--bad-bg);color:var(--bad);border-color:#f3c7c3}
+.sh-st .note{margin:8px 0 0;background:none;border:0;padding:0}
+.sh-lh .btn.big{width:auto;min-height:44px;font-size:16px;padding:0 20px}
+.sh-mail{display:flex;gap:8px;align-items:center;margin-top:8px}
+.sh-mail code{flex:1 1 auto;min-width:0;font-family:inherit;font-size:15px;background:#fafbfd;border:1px solid var(--line);border-radius:10px;padding:10px 12px;word-wrap:break-word;overflow-wrap:break-word;word-break:break-all;-webkit-user-select:all;user-select:all}
+.sh-mail .btn{flex:0 0 auto}
+.sh-ok{color:var(--ok)}.sh-bad{color:var(--bad)}.sh-warn{color:var(--warn)}
+.sh-st p.r{font-size:15px;margin-top:8px}
+.sh-st p.r+p.dim{font-size:13px}
+.btn.on{background:var(--ok-bg);border-color:#9fd2b5;color:var(--ok)}
+a.btn{text-decoration:none}
+a.btn.big{display:flex}
+.sh-acts{margin-top:14px}
+.sh-res{margin-top:10px;border:1px solid #c5daf9;border-left-width:5px;border-radius:10px;padding:8px 12px;background:#f7faff;font-size:15px}
+.sh-res.bad{border-color:#f3c7c3;border-left-color:var(--bad);background:#fff7f6;color:var(--bad)}
+.sh-res.warn{border-color:#f0d6aa;border-left-color:var(--warn);background:#fffcf6}
+.sh-res ul,.sh-log ul,.sh-iss ul{margin:4px 0 0 1.2em;font-size:14px;color:var(--ink2)}
+.sh-log{list-style:none;margin-top:6px}
+.sh-log>li{padding:10px 0;border-top:1px solid var(--line)}
+.sh-log>li:first-child{border-top:0}
+.sh-lh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.sh-lh .h{flex:1 1 auto;min-width:0}
+.sh-lh .btn{min-height:44px}
+.sh-iss{margin-top:10px;font-size:14px}
+details.tut{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:#fafbfd;padding:0 12px}
+details.tut>summary{cursor:pointer;list-style:none;min-height:48px;display:flex;align-items:center;font-size:16px;color:var(--ink2)}
+details.tut>summary::-webkit-details-marker{display:none}
+details.tut>summary::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(45deg);margin-top:-4px}
+details.tut[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.tut-b{padding:0 0 12px;font-size:15px;line-height:1.7}
+.tut-b h4{font-weight:normal;font-size:15px;color:var(--acc);margin-top:10px}
+.tut-b ol,.tut-b ul{margin:2px 0 0 1.3em}
+.tut-b li{margin-top:2px}
+.tut-b .ex{display:inline-block;padding:0 6px;margin:0 2px;border-radius:6px;background:#fff;border:1px solid var(--line);font-size:14px}
+details.box.tutq{padding:0 16px}
+details.box.tutq>summary{min-height:52px}
+/* Canvas 即時班表圖 */
+.cvw{margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--box)}
+.cvw canvas{display:block;width:100%;max-width:100%;margin:0 auto}
+#cvBox h2{margin-bottom:2px}
+#cvNote{margin:0;background:none;border:0;padding:0;color:var(--ink3);font-variant-numeric:tabular-nums}
+#cvBox.cvhi{box-shadow:0 0 0 3px var(--acc-bg),0 0 0 4px var(--acc);-webkit-transition:box-shadow .3s;transition:box-shadow .3s}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="gate" class="box gate" hidden>
+    <p id="gateMsg">載入中…</p>
+    <p id="gateSub" class="sub" hidden></p>
+    <button id="gateRetry" class="btn" type="button" hidden>再試一次</button>
+    <button id="gateDemo" class="btn s6" type="button" hidden>先看示範</button>
+    <p id="gateDemoSub" class="sub" hidden>示範用假資料，可以試報班、取消、管理功能，不會送出任何東西</p>
+  </div>
+
+  <div id="app" hidden>
+    <div class="box" id="head">
+      <div class="team" id="team"></div>
+      <div class="who" id="who"></div>
+      <div id="openWrap"></div>
+      <a class="btn big pri sheettop" id="shTop" href="#" target="_blank" rel="noopener noreferrer" hidden>打開班表試算表</a>
+      <div class="sheetset" id="shSet" hidden>
+        <p class="sheetset-t">這台車還沒設定班表試算表</p>
+        <div class="grid2">
+          <button class="btn big pri" id="shSetGo" type="button">設定試算表</button>
+          <button class="btn big soft" id="shSetNo" type="button">不用試算表</button>
+        </div>
+      </div>
+      <div class="upd" id="upd"></div>
+      <button type="button" class="livebtn" id="livePause" hidden>已暫停即時更新，點一下恢復</button>
+    </div>
+    <a class="carlink" id="carLink" href="/app.html?page=car#carlink">
+      <span class="cl-t" id="carLinkT">看完整班表</span>
+      <span class="cl-go"><span>打開完整車隊頁</span><span class="cl-arr" aria-hidden="true"></span></span>
+    </a>
+
+    <nav class="menu" id="menu" aria-label="功能選單">
+      <div class="demo-bn" id="demoBn" hidden><span>示範模式：資料是假的，不會送出</span><button type="button" id="demoExit">離開示範</button></div>
+      <div class="seg" role="tablist">
+        <button type="button" role="tab" data-tab="sign" id="tSign">報班</button>
+        <button type="button" role="tab" data-tab="query" id="tQuery">查詢</button>
+        <button type="button" role="tab" data-tab="mine" id="tMine">我的</button>
+        <button type="button" role="tab" data-tab="admin" id="tAdmin" hidden>管理</button>
+      </div>
+    </nav>
+
+    <section class="panel" id="pSign" data-panel="sign" role="tabpanel">
+      <div class="guide" id="guide" hidden>
+        <p>① 點時段 → ② 按報推手／報 S6 → ③ 完成，下面會顯示結果</p>
+        <button type="button" class="gx" id="guideX">知道了</button>
+      </div>
+    <div id="carTabs" class="tabs" role="group" aria-label="選車" hidden></div>
+    <div class="lbl" id="dayLbl">選日期</div>
+    <div id="dayTabs" class="tabs" role="group" aria-label="選日期"></div>
+
+    <div class="heatw" id="heatW" hidden>
+      <div class="lbl">24 小時一覽：點一格跳到那個時段；按住橫向拖曳可以連續選取</div>
+      <div id="heat" class="heat" role="group" aria-label="24 小時缺人熱力條"></div>
+      <div class="heat-ax" aria-hidden="true"><span>0</span><span>3</span><span>6</span><span>9</span><span>12</span><span>15</span><span>18</span><span>21</span></div>
+      <div class="heat-lg" aria-hidden="true"><i style="background:#eef4ff"></i>很缺<i style="background:#3d6fc4;border-color:#3566b8"></i>快滿<i style="background:#2f8f5b;border-color:#2f8f5b"></i>已滿<i style="background:repeating-linear-gradient(135deg,#d9dce3 0,#d9dce3 2px,#eceef2 2px,#eceef2 5px);border-color:#bfc4ce"></i>已鎖<i style="background:#e08a1e;border-color:#e08a1e;border-radius:50%"></i>你的班</div>
+    </div>
+    <div class="filt" id="filt" role="radiogroup" aria-label="篩選時段">
+      <button type="button" role="radio" data-f="all">全部</button>
+      <button type="button" role="radio" data-f="short">只看缺人</button>
+      <button type="button" role="radio" data-f="mine">只看我的</button>
+    </div>
+    <div class="lbl">點時段選取（可以多選，也可以跨日選；長按再上下拖可以連選）</div>
+    <div id="dayNote" class="note" hidden></div>
+    <div id="hours" class="hours"></div>
+      <div class="slot" data-slot="sign"></div>
+    <div class="box" id="selAct">
+      <h2>其他報法：外援、報跑</h2>
+      <p class="note" id="selHint">先在上面點選時段，再按下面的按鈕（報推手、報 S6、取消在最下面）</p>
+      <div class="grid2">
+        <button class="btn big soft" id="bSupport" type="button">報外援</button>
+        <button class="btn big soft" id="bRun" type="button" hidden>我來開車（報跑）</button>
+        <button class="btn big can" id="bRunCancel" type="button" hidden>取消我的報跑</button>
+      </div>
+      <label class="fld" id="runModeWrap" hidden><span>同一時段已經有別的跑者時</span>
+        <select id="runMode"><option value="">照車隊設定</option><option value="同车">跟他同一台（同車）</option><option value="多开">另開一台車（多開）</option></select></label>
+    </div>
+    </section>
+
+    <section class="panel" id="pQuery" data-panel="query" role="tabpanel" hidden>
+    <div class="box" id="funcs">
+      <h2>查詢</h2>
+      <p class="note">「看缺人」「班表圖」看的是「報班」那頁選的日期：<b id="fDay" style="font-weight:normal;color:var(--acc)"></b></p>
+      <div class="grid2">
+        <button class="btn big soft" id="fShort" type="button">看缺人</button>
+        <button class="btn big soft" id="fImg" type="button">班表圖</button>
+        <button class="btn big soft" id="fMine" type="button">我的班表</button>
+        <button class="btn big soft" id="fHours" type="button">我的時數</button>
+        <button class="btn big soft" id="fRules" type="button">排班規則</button>
+      </div>
+    </div>
+    <div class="box" id="cvBox">
+      <h2>班表圖</h2>
+      <p class="note small dim" id="cvNote">即時更新</p>
+      <div class="cvw"><canvas id="cv" role="img" aria-label="班表圖"></canvas></div>
+      <div class="grid2">
+        <button class="btn big soft" id="cvSave" type="button">存成圖片</button>
+        <button class="btn big soft" id="cvZoom" type="button">放大看</button>
+      </div>
+    </div>
+    <div class="box" id="shQ" hidden>
+      <h2>班表試算表</h2>
+      <p class="note small">車隊的班表也同步在 Google 試算表上；打開是唯讀還是可以改，看管理員怎麼共用。</p>
+      <a class="btn big pri" id="shQOpen" href="#" target="_blank" rel="noopener noreferrer">打開班表試算表</a>
+    </div>
+      <div class="slot" data-slot="query"></div>
+    <details class="box" id="rosterBox">
+      <summary><h2 style="display:inline">成員倍率</h2> <span class="note" id="rosterN"></span></summary>
+      <div id="roster"></div>
+    </details>
+    <details class="box tutq" id="shQTut">
+      <summary><h2 style="display:inline">試算表教學</h2> <span class="note">（車隊有用 Google 試算表時）</span></summary>
+      <div class="tut-b">
+        <p>有些車隊會把班表同步到 Google 試算表，能編輯的人直接在表上改，機器人大約每分鐘對一次。</p>
+        <h4>表格長相</h4>
+        <ul>
+          <li>每天一個分頁，名稱是日期，例如 <span class="ex">11-04(三)</span>；二車以後前面加車名。</li>
+          <li>欄位：時段、車種、跑者、P2、P3、P4、P5、替補、狀態、更新。</li>
+          <li>「時數」「成員」分頁由機器人維護，改了會被蓋回去。</li>
+        </ul>
+        <h4>名字怎麼寫</h4>
+        <ul>
+          <li>寫名冊上的名字或別名：<span class="ex">小明</span>，後面的倍率可寫可不寫：<span class="ex">小明 (2.5)</span>（以登記的為準）。</li>
+          <li>S6 寫 <span class="ex">S6 小明</span>。</li>
+          <li>不在名冊的人照樣排上去，倍率自己寫：<span class="ex">外援 (2.3)</span>，沒寫就是 0。</li>
+          <li><span class="ex">車隊</span>＝車隊佔位。</li>
+        </ul>
+        <h4>同步規則</h4>
+        <ul>
+          <li>表上有人改過的格子以表為準；沒人動過的格子跟著機器人（QQ、網頁剛報的班不會被舊表蓋掉）。</li>
+          <li>刪掉整列不會砍班；看不懂的列不套用，「狀態」欄會寫原因。</li>
+          <li>改錯了請管理員在「管理」頁按「復原」。</li>
+        </ul>
+      </div>
+    </details>
+    </section>
+
+    <section class="panel" id="pMine" data-panel="mine" role="tabpanel" hidden>
+    <div class="box">
+      <h2>我的班</h2>
+      <div id="mine"></div>
+    </div>
+
+    <div class="box">
+      <h2>我的資料</h2>
+      <div id="prof"><p class="note">載入中…</p></div>
+    </div>
+
+    <div class="box" id="regBox">
+      <h2>登記倍率</h2>
+      <p class="note">倍率、綜合力有變的時候來這裡改，排班會照新的倍率排。</p>
+      <div class="grid2">
+        <button class="btn big soft" id="fReg" type="button" aria-expanded="false">登記／修改倍率</button>
+      </div>
+      <div id="regForm" class="sec" hidden>
+        <h3>登記／修改我的倍率</h3>
+        <p class="note">只填要改的欄位就好，沒填的不會動。倍率是 1.18～3.88。</p>
+        <label class="fld"><span>名字</span><input id="rName" type="text" maxlength="20" autocomplete="off"></label>
+        <div class="row2">
+          <label class="fld"><span>推手倍率</span><input id="rH" type="text" maxlength="40" inputmode="decimal" placeholder="例 3.88" autocomplete="off"></label>
+          <label class="fld"><span>S6 倍率</span><input id="rS" type="text" maxlength="40" inputmode="decimal" placeholder="例 3.70" autocomplete="off"></label>
+          <label class="fld"><span>雙開倍率</span><input id="rD" type="text" maxlength="40" inputmode="decimal" placeholder="沒有就空著" autocomplete="off"></label>
+          <label class="fld"><span>跑者倍率</span><input id="rR" type="text" maxlength="40" inputmode="decimal" placeholder="沒有就空著" autocomplete="off"></label>
+        </div>
+        <label class="fld"><span>綜合力（萬，可空著）</span><input id="rP" type="text" maxlength="40" inputmode="decimal" placeholder="例 32.6" autocomplete="off"></label>
+        <div class="prev" id="rPrev"></div>
+        <p class="note small">等同在 QQ 群打：/登记 名字 h推手/s S6/d 雙開/r 跑者/p綜合力万，例如 /登记 小明 h3.88/s3.70/p32.6万</p>
+        <div class="grid2">
+          <button class="btn big pri" id="rSend" type="button">送出登記</button>
+          <button class="btn big" id="rClose" type="button">收起</button>
+        </div>
+      </div>
+    </div>
+      <div class="slot" data-slot="mine"></div>
+    </section>
+
+    <section class="panel" id="pAdmin" data-panel="admin" role="tabpanel" hidden>
+    <div class="box adm" id="admin" hidden>
+      <h2>管理（只有管理員看得到）</h2>
+      <p class="note">「選取的時段」「代報」用的是「報班」那頁點選的時段；「那一天」是「報班」那頁選的日期。</p>
+      <div class="sec">
+        <h3>報班開關</h3>
+        <div class="grid2">
+          <button class="btn big soft" id="aOpen" type="button">開班</button>
+          <button class="btn big warnb" id="aClose" type="button">關班</button>
+          <button class="btn big warnb" id="aAdminOnly" type="button">只限管理員報</button>
+          <button class="btn big soft" id="aAllOpen" type="button">開放大家報</button>
+          <button class="btn big warnb" id="aNeverLock" type="button">完全不鎖班</button>
+          <button class="btn big soft" id="aLockBack" type="button">恢復自動鎖班</button>
+        </div>
+      </div>
+      <div class="sec">
+        <h3>那一天（<span id="aDay"></span>）</h3>
+        <div class="grid2">
+          <button class="btn big soft" id="aConfirm" type="button">確認那天的報班</button>
+        </div>
+      </div>
+      <div class="sec">
+        <h3>選取的時段（<span id="aSelN">0</span> 個）</h3>
+        <div class="grid2">
+          <button class="btn big warnb" id="aLock" type="button">鎖住選取時段</button>
+          <button class="btn big soft" id="aUnlock" type="button">解鎖選取時段</button>
+        </div>
+        <label class="fld"><span>報跑的跑者</span><select id="aRunner"><option value="">預設跑者</option></select></label>
+        <div class="grid2">
+          <button class="btn big soft" id="aRun" type="button">幫跑者報跑</button>
+          <button class="btn big can" id="aRunCut" type="button">取消報跑</button>
+        </div>
+      </div>
+      <div class="sec">
+        <h3>代報（幫不在群裡的人報選取時段）</h3>
+        <p class="note">機器人會用「名字＋倍率」另外建一筆臨時名單，不是名冊裡的人。群裡的成員請他自己用連結報，不然班表會多出一個同名的人。</p>
+        <label class="fld"><span>名字（不能有空白）</span><input id="aWhoTxt" type="text" maxlength="20" autocomplete="off" placeholder="例 小明"></label>
+        <div class="row2">
+          <label class="fld"><span>報什麼</span><select id="aRole"><option value="pusher">推手</option><option value="s6">S6</option></select></label>
+          <label class="fld"><span>倍率</span><input id="aBonus" type="text" maxlength="40" inputmode="decimal" placeholder="例 3.50" autocomplete="off"></label>
+        </div>
+        <div class="grid2">
+          <button class="btn big pri" id="aProxy" type="button">代報選取時段</button>
+        </div>
+        <p class="ferr" id="aErr" role="alert" hidden></p>
+      </div>
+    </div>
+    <div class="box adm sh" id="shBox" hidden>
+      <h2>Google 試算表同步</h2>
+      <p class="note small">把班表同步到一張 Google 試算表：表上改的會寫回機器人，機器人的改動也會寫到表上。每台車分開設定。</p>
+      <div id="shCars" class="tabs sh-cars" role="group" aria-label="選車（試算表）" hidden></div>
+      <div id="shBody" aria-live="polite"><p class="note">載入中…</p></div>
+      <details class="tut" id="shTut">
+        <summary>試算表教學</summary>
+        <div class="tut-b">
+          <h4>設定步驟（大約三分鐘）</h4>
+          <ol>
+            <li>確認上面的第 1 步有顯示服務帳號信箱（沒有的話要請機器人主機的管理者設定）。</li>
+            <li>打開試算表 → 右上角「共用」→ 貼上服務帳號信箱 → 權限選「編輯者」→ 傳送。</li>
+            <li>把試算表網址（或 ID）貼到第 3 步，按「儲存」。一張試算表只給一個車隊用，同車隊的幾台車可以共用。</li>
+            <li>按「檢查連線」，確認讀寫都正常（不會改動班表）。</li>
+            <li>第一次同步選方向：「以機器人為準（先備份）」或「以試算表為準」。</li>
+            <li>按「開啟自動同步」，之後大約每分鐘同步一輪。</li>
+          </ol>
+          <h4>表格長相</h4>
+          <ul>
+            <li>每天一個分頁，名稱就是日期，例如 <span class="ex">11-04(三)</span>；二車以後前面加車名。只有開了班的日期才建分頁。</li>
+            <li>欄位：時段、車種、跑者、P2、P3、P4、P5、替補、狀態、更新。</li>
+            <li>「時數」「成員」分頁全車隊共用，由機器人維護（唯讀）。</li>
+            <li>想從表上開新的一天：新增一個以日期命名的分頁，照欄位填。</li>
+          </ul>
+          <h4>名字怎麼寫</h4>
+          <ul>
+            <li>名冊上的名字或別名：<span class="ex">小明</span>；機器人寫回去會帶倍率 <span class="ex">小明 (2.5)</span>，只打名字也認得，倍率以登記的為準。</li>
+            <li>S6 寫 <span class="ex">S6 小明</span>。</li>
+            <li>對不到成員的當自訂文字照排（格子標淡藍色），倍率自己寫：<span class="ex">外援 (2.3)</span>，沒寫就是 0。</li>
+            <li>P2～P5 寫 <span class="ex">車隊</span>（下拉選單最後一個）＝車隊佔位。</li>
+          </ul>
+          <h4>同步規則</h4>
+          <ul>
+            <li>逐格比對：表上有人改過的格子以表為準寫回機器人（那個時段標成手動）；沒人動過的格子以機器人為準。</li>
+            <li>刪掉整列不會砍班；看不懂的列不套用，留在分頁最下面，「狀態」欄寫原因。</li>
+            <li>改錯了：在上面「最近從試算表套用的變更」按「復原」。</li>
+            <li>能編輯試算表的人等於有排班權限，只共用給信任的人。</li>
+          </ul>
+          <h4>疑難排解</h4>
+          <ul>
+            <li>顯示「要先選以哪邊為準」：表上和機器人都有班表而且不一樣，到第 5 步選一邊，選好之前機器人不會動試算表。</li>
+            <li>顯示「自動同步已暫停」：通常是共用被拿掉、權限變成檢視者或試算表被刪。修好共用（服務帳號要是編輯者）後按「檢查連線」，再按「立即同步」就會恢復。</li>
+            <li>名字對不到：改成名冊上的名字或別名，下一輪就會帶倍率。</li>
+            <li>按了沒反應：機器人可能在背景處理，等幾秒按「重新整理」。</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+      <div class="slot" data-slot="admin"></div>
+    </section>
+    <div id="res" class="box res" hidden aria-live="polite"></div>
+  </div>
+</div>
+
+<div class="zoom" id="zoom" hidden role="dialog" aria-label="班表圖">
+  <div class="zt"><span>長按圖片可以儲存</span><button class="btn" id="zClose" type="button">關閉</button></div>
+  <img id="zImg" alt="班表圖">
+</div>
+
+<div class="notice" id="notice" role="status" aria-live="polite" hidden></div>
+<div class="dhint" id="dhint" aria-live="polite" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden>
+  <span class="tt" id="toastT"></span>
+  <button type="button" class="tu" id="toastUndo">復原</button>
+  <span class="tp" aria-hidden="true"><i id="toastBar"></i></span>
+</div>
+
+<div class="bar" id="bar" hidden>
+  <div class="in">
+    <div class="cnt"><span>已選 <b id="selN">0</b> 個時段</span><span class="busy" id="busy" hidden>處理中…</span><button class="btn clr" id="bClear" type="button" disabled>清除選取</button></div>
+    <div class="btns">
+      <button class="btn pri" id="bPush" type="button" disabled>報推手</button>
+      <button class="btn s6" id="bS6" type="button" disabled>報 S6</button>
+      <button class="btn can" id="bCancel" type="button" disabled>取消報班</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var API = 'https://games.project-sekai-center.com';
+  var LOCAL = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if (LOCAL) {   // 本機測試：?api=<origin> 指到假伺服器（正式網域一律不理）
+    var qa = /[?&]api=([^&#]*)/.exec(location.search);
+    if (qa) { try { var au = decodeURIComponent(qa[1]); if (/^https?:\/\/[^\/?#]+$/.test(au)) API = au; } catch (e) {} }
+  }
+  var KEY = 'sch-link', TIMEOUT = 20000;
+  // 即時更新：看得到頁面時每 3 秒；5 分鐘沒動作放慢到 15 秒；出錯（含 429）每次加倍，最多 30 秒
+  var LIVE = 3000, SLOW = 15000, MAXB = 30000, IDLE = 300000;
+  if (LOCAL) { var qi = /[?&]idle=(\d+)/.exec(location.search); if (qi) IDLE = Math.max(500, +qi[1]); }
+  var WANT_DEMO = /[?&]demo=1(?:&|$)/.test(location.search);
+  var IOS = /iP(hone|ad|od)/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var $ = function (id) { return document.getElementById(id); };
+  var PASSIVE = false;
+  try { var po = Object.defineProperty({}, 'passive', { get: function () { PASSIVE = true; return true; } }); window.addEventListener('x-pt', null, po); window.removeEventListener('x-pt', null, po); } catch (e) {}
+  function lopt(p) { return PASSIVE ? { passive: p } : false; }
+
+  /* ---------- 連結 token ---------- */
+  function ssGet() { try { return sessionStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+  function ssSet(v) { try { if (v) sessionStorage.setItem(KEY, v); else sessionStorage.removeItem(KEY); } catch (e) {} }
+  function readToken() {
+    var t = '';
+    var m = /(?:^#|&)t=([^&]+)/.exec(location.hash || '');
+    if (m) {
+      try { t = decodeURIComponent(m[1]); } catch (e) { t = m[1]; }
+      ssSet(t);
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { try { location.hash = ''; } catch (e2) {} }
+    }
+    return t || ssGet();
+  }
+  function b64urlDecode(s) {
+    s = String(s).replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var bin = atob(s), out = '';
+    for (var i = 0; i < bin.length; i++) out += '%' + ('0' + bin.charCodeAt(i).toString(16)).slice(-2);
+    return decodeURIComponent(out);
+  }
+  function peek(tok) {   // 只讀名字、車號、到期時間給畫面用；真正驗證在 Worker
+    var parts = String(tok || '').split('.');
+    if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+    try { var j = JSON.parse(b64urlDecode(parts[0])); return j && typeof j === 'object' ? j : null; } catch (e) { return null; }
+  }
+
+  var token = readToken();
+  var info = peek(token) || {};
+  var S = {
+    gid: '', guildName: '', role: '', cars: [],
+    car: (info.c >= 1 && info.c <= 10) ? +info.c : 1,
+    st: null, date: '', sel: {}, busy: false, loading: false, lastOk: 0, myName: String(info.n || ''),
+    demo: false, dead: false, idle: false, stTxt: '', stCar: 0, flashKeys: null, flashAt: 0,
+    filter: (function () { var f = ''; try { f = localStorage.getItem('sch-filter') || ''; } catch (e) {} return /^(all|short|mine)$/.test(f) ? f : 'all'; })(),
+    tab: (function () { try { return sessionStorage.getItem('sch-tab') || 'sign'; } catch (e) { return 'sign'; } })()
+  };
+
+  /* ---------- 錯誤訊息 ---------- */
+  var LINK_DEAD = { link_missing: 1, link_bad: 1, link_expired: 1 };
+  var MSG = {
+    link_missing: '沒有帶到你的專屬連結，回 QQ 群打 /sch，按「網頁報班」再開一次',
+    link_bad: '這個連結無效（可能複製不完整），回 QQ 群打 /sch 拿新的',
+    link_expired: '連結過期了，回 QQ 再打 /sch 拿新的',
+    rate_limited: '按太快了，等一分鐘再試',
+    too_many: '按太快了，等一分鐘再試',
+    too_large: '送出的資料太大了',
+    bot_timeout: '車隊機器人太久沒回應，稍後再試',
+    bot_unreachable: '車隊機器人暫時連不上，稍後再試',
+    bot_gateway_error: '車隊機器人暫時連不上，稍後再試',
+    bot_bad_response: '車隊機器人回了看不懂的內容，稍後再試',
+    bot_redirect: '車隊機器人回應異常，稍後再試',
+    bot_not_updated: '車隊機器人還沒更新到支援網頁報班的版本，請告訴管理員',
+    car_not_configured: '網頁報班還沒設定好，請告訴管理員',
+    bridge_unavailable: '車隊機器人暫時無法驗證網頁請求，請告訴管理員',
+    bad_signature: '車隊機器人拒絕了這次請求（驗證失敗），請告訴管理員',
+    need_identity: '機器人認不出你的 QQ 身分，回 QQ 群再打 /sch',
+    no_access: '你不在這個車隊裡（或 QQ 身分還沒對上），回 QQ 群再打 /sch',
+    need_gid: '找不到要看的車隊，重新整理再試',
+    bad_gid: '車隊代號不正確，回 QQ 群再打 /sch',
+    not_found: '找不到這個功能',
+    network: '網路連不上，檢查一下網路再試',
+    timeout: '等了 20 秒都沒有回應，稍後再試',
+    bad_json: '伺服器回了看不懂的內容，稍後再試'
+  };
+  function errText(e) {
+    var code = e && e.code ? String(e.code) : '';
+    var raw = e && e.msg ? String(e.msg) : '';
+    var t = MSG[code] || '';
+    if (!t && raw) t = raw;
+    if (!t && code && /[^\x00-\x7f]/.test(code)) t = code;     // 機器人自己的錯誤是中文放在 error 裡
+    if (!t && e && e.status === 429) t = MSG.rate_limited;
+    if (!t) t = '出了點問題' + (code ? '（' + code + '）' : (e && e.status ? '（' + e.status + '）' : ''));
+    if (/找不到成員/.test(t)) t += '。你可能還沒在車隊名冊登記，先在 QQ 群打 /登记';
+    if (/請重新登入/.test(t)) t = '機器人認不出你，回 QQ 群再打 /sch 拿新連結';
+    return t;
+  }
+
+  /* ---------- 連線 ---------- */
+  function api(path, body) {
+    if (S.demo) return demoApi(path, body);   // 示範模式：完全不連網
+    return new Promise(function (resolve, reject) {
+      var done = false, ctl = null, timer;
+      try { ctl = typeof AbortController === 'function' ? new AbortController() : null; } catch (e) { ctl = null; }
+      timer = setTimeout(function () {
+        if (done) return; done = true;
+        try { if (ctl) ctl.abort(); } catch (e) {}
+        reject({ code: 'timeout', status: 0 });
+      }, TIMEOUT);
+      var h = { 'X-Car-Link': token, 'Accept': 'application/json' };
+      var opt = { method: body ? 'POST' : 'GET', headers: h, mode: 'cors', credentials: 'omit', cache: 'no-store' };
+      if (body) { h['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+      if (ctl) opt.signal = ctl.signal;
+      fetch(API + path, opt).then(function (r) {
+        return r.text().then(function (txt) {
+          var j = null;
+          try { j = txt ? JSON.parse(txt) : null; } catch (e) { j = null; }
+          if (done) return; done = true; clearTimeout(timer);
+          if (r.ok && j && typeof j === 'object') return resolve(j);
+          if (!j || typeof j !== 'object') return reject({ code: r.ok ? 'bad_json' : '', status: r.status });
+          reject({ code: j.error ? String(j.error) : '', msg: j.message ? String(j.message) : '', status: r.status, body: j });
+        });
+      }).catch(function () {
+        if (done) return; done = true; clearTimeout(timer);
+        reject({ code: 'network', status: 0 });
+      });
+    });
+  }
+
+  /* ---------- 小工具 ---------- */
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function hourRange(h) {
+    var m = /^(\d{1,2}):(\d{2})$/.exec(String(h || ''));
+    if (!m) return String(h || '');
+    var a = (+m[1]) % 24, b = (a + 1) % 24;
+    return pad(a) + ':' + m[2] + '–' + pad(b) + ':' + m[2];
+  }
+  function parseDate(d) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || ''));
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+  }
+  function dayLabel(d, today, xday) {
+    var dt = parseDate(d);
+    if (!dt) return String(d);
+    var md = (dt.getMonth() + 1) + '/' + dt.getDate(), wk = '（' + '日一二三四五六'.charAt(dt.getDay()) + '）';
+    if (xday) return md + ' 深夜場';
+    var t = parseDate(today), diff = t ? Math.round((dt - t) / 86400000) : 99;
+    if (diff === 0) return '今天 ' + md;
+    if (diff === 1) return '明天 ' + md;
+    if (diff === 2) return '後天 ' + md;
+    return md + wk;
+  }
+  function seatName(s) { return s && s.name ? String(s.name) : ''; }
+  /* 倍率顯示：最多兩位小數，去掉多餘的 0（3.880 → 3.88、4 → 4） */
+  function fmtB(v) { var n = +v; if (!n) return ''; return String(Math.round(n * 100) / 100); }
+
+  /* ---------- 我的資料、成員倍率（機器人給一般成員的名冊：名字、倍率、S6、二開三開、多開、身分） ---------- */
+  function renderProfile() {
+    var box = $('prof'); box.innerHTML = '';
+    var ms = S.members || null, me = null, nm = S.meName || S.myName || '';
+    if (!ms) { box.appendChild(el('p', 'note', S.membersErr ? '名冊載入失敗：' + S.membersErr : '載入中…')); return; }
+    for (var i = 0; i < ms.length; i++) if (String(ms[i].name) === nm) { me = ms[i]; break; }
+    if (!me) {
+      box.appendChild(el('p', '', '名字：' + (nm || '（沒有名字）')));
+      box.appendChild(el('p', 'note', '名冊裡找不到你。還沒登記的話，在 QQ 群打 /登记 你的名字 h倍率'));
+      return;
+    }
+    var rows = [['名字', me.name], ['推手倍率', fmtB(me.bonus) || '未登記'], ['S6 倍率', fmtB(me.s6_bonus) || '未登記'],
+      ['二開倍率', fmtB(me.bonus_2) || '—'], ['三開倍率', fmtB(me.bonus_3) || '—'], ['預設開數', me.multi || '單開']];
+    if (me.identity) rows.push(['身分', me.identity]);
+    var tb = el('div', 'kv');
+    for (var j = 0; j < rows.length; j++) {
+      var r = el('div', 'kvr');
+      r.appendChild(el('span', 'k', rows[j][0])); r.appendChild(el('span', 'v', String(rows[j][1])));
+      tb.appendChild(r);
+    }
+    box.appendChild(tb);
+    box.appendChild(el('p', 'note', '要改倍率：在 QQ 群打 /登记，或請管理員在車隊頁修改'));
+  }
+  function renderRoster() {
+    var box = $('roster'); box.innerHTML = '';
+    var ms = S.members || [];
+    $('rosterN').textContent = ms.length ? '（' + ms.length + ' 人）' : '';
+    if (!ms.length) { box.appendChild(el('p', 'note', S.membersErr ? '名冊載入失敗：' + S.membersErr : '還沒有成員資料')); return; }
+    var nm = S.meName || S.myName || '';
+    var tb = el('div', 'roster');
+    var hd = el('div', 'rr hd');
+    hd.appendChild(el('span', 'n', '名字')); hd.appendChild(el('span', 'b', '推手')); hd.appendChild(el('span', 'b', 'S6'));
+    tb.appendChild(hd);
+    for (var i = 0; i < ms.length; i++) {
+      var m = ms[i], r = el('div', 'rr' + (String(m.name) === nm ? ' me' : ''));
+      r.appendChild(el('span', 'n', String(m.name || '')));
+      r.appendChild(el('span', 'b', fmtB(m.bonus) || '—'));
+      r.appendChild(el('span', 'b', fmtB(m.s6_bonus) || '—'));
+      tb.appendChild(r);
+    }
+    box.appendChild(tb);
+  }
+  function loadMembers() {
+    if (!S.gid) return Promise.resolve();
+    var q = '?gid=' + encodeURIComponent(S.gid) + '&car=' + encodeURIComponent(String(S.car));
+    return Promise.all([
+      api('/car/link/me' + q).then(function (j) { if (j && j.name) S.meName = String(j.name); }, function () {}),
+      api('/car/link/members' + q).then(function (j) {
+        S.members = (j && j.members) || []; S.membersErr = ''; S.membersAt = Date.now();
+      }, function (e) { S.membersErr = errText(e); })
+    ]).then(function () { renderProfile(); renderRoster(); renderMine(); renderAdminLists(); });
+  }
+  function selKey(date, hour) { return date + '|' + hour; }
+  function selList() {
+    var out = [];
+    for (var k in S.sel) if (Object.prototype.hasOwnProperty.call(S.sel, k)) {
+      var i = k.indexOf('|');
+      out.push({ date: k.slice(0, i), hour: k.slice(i + 1) });
+    }
+    out.sort(function (a, b) { return a.date === b.date ? (a.hour < b.hour ? -1 : 1) : (a.date < b.date ? -1 : 1); });
+    return out;
+  }
+  function selCount() { var n = 0; for (var k in S.sel) if (Object.prototype.hasOwnProperty.call(S.sel, k)) n++; return n; }
+  function myOf(date, hour) {
+    var me = (S.st && S.st.me) || {}, arr = me[date] || [];
+    for (var i = 0; i < arr.length; i++) if (arr[i] && arr[i].hour === hour) return arr[i];
+    return null;
+  }
+  function dayOf(date) {
+    var days = (S.st && S.st.days) || [];
+    for (var i = 0; i < days.length; i++) if (days[i].date === date && !days[i].xday) return days[i];
+    return null;
+  }
+
+  /* ---------- 畫面：入口 ---------- */
+  function gate(msg, sub, retry, demoBtn) {
+    $('app').hidden = true; $('bar').hidden = true; $('gate').hidden = false;
+    $('gateMsg').textContent = msg;
+    $('gateSub').textContent = sub || ''; $('gateSub').hidden = !sub;
+    $('gateRetry').hidden = !retry;
+    $('gateDemo').hidden = !demoBtn; $('gateDemoSub').hidden = !demoBtn;
+    hideToast();
+  }
+  $('gateRetry').onclick = function () { start(); };
+  $('gateDemo').onclick = function () { startDemo(); };
+
+  /* ---------- 畫面：主頁 ---------- */
+  function renderHead() {
+    var st = S.st || {};
+    var team = $('team'); clear(team);
+    team.appendChild(document.createTextNode(String(st.guild || S.guildName || '車隊')));
+    var cars = (st.cars && st.cars.length) ? st.cars : S.cars;
+    if (cars && cars.length > 1) {
+      var cn = '';
+      for (var i = 0; i < cars.length; i++) if (+cars[i].no === +S.car) cn = cars[i].name || (cars[i].no + ' 車');
+      team.appendChild(el('small', '', cn || (S.car + ' 車')));
+    }
+    $('who').textContent = '我是 ' + (S.myName || '（沒有名字）');
+    var w = $('openWrap'); clear(w);
+    var o;
+    if (st.signup_admin_only) o = el('span', 'open a', '這台車只有管理員能排班，要報或取消請找管理員');
+    else if (st.schedule_open) o = el('span', 'open y', '報班開放中，可以自己報');
+    else o = el('span', 'open n', '報班還沒開放（已報的班還是可以取消）');
+    w.appendChild(o);
+    var d = new Date(S.lastOk || Date.now()), tt = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    $('upd').textContent = (S.demo ? '示範模式・每 3 秒模擬別人報班' : S.idle ? '已放慢更新（每 15 秒）' : '即時更新中（每 3 秒）') + '・上次更新 ' + tt;
+    $('livePause').hidden = !S.idle;
+  }
+
+  function renderCarTabs() {
+    var box = $('carTabs'); clear(box);
+    var cars = (S.st && S.st.cars && S.st.cars.length) ? S.st.cars : S.cars;
+    if (!cars || cars.length < 2) { box.hidden = true; return; }
+    box.hidden = false;
+    for (var i = 0; i < cars.length; i++) (function (c) {
+      var b = el('button', '', c.name || (c.no + ' 車'));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', +c.no === +S.car ? 'true' : 'false');
+      b.onclick = function () {
+        if (S.busy || +c.no === +S.car) return;
+        if (selCount() && !window.confirm('換車會清掉目前選的時段，確定要換嗎？')) return;
+        S.car = +c.no; S.sel = {}; S.date = ''; S.st = null; S.stTxt = ''; S.stCar = 0; S.shCar = 0;
+        renderAll();
+        loadState(true);
+      };
+      box.appendChild(b);
+    })(cars[i]);
+  }
+
+  function renderDayTabs() {
+    var box = $('dayTabs'); clear(box);
+    var st = S.st || {}, days = st.days || [];
+    $('dayLbl').hidden = !days.length;
+    for (var i = 0; i < days.length; i++) (function (d) {
+      var key = (d.xday ? 'x:' : '') + d.date;
+      var b = el('button', '', dayLabel(d.date, st.today, d.xday));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', key === S.date ? 'true' : 'false');
+      var n = 0;
+      if (!d.xday) for (var k in S.sel) if (k.indexOf(d.date + '|') === 0) n++;
+      if (n) b.appendChild(el('span', 'cnt', String(n)));
+      b.onclick = function () { S.date = key; renderDayTabs(); renderHours(); renderTools(); };
+      box.appendChild(b);
+    })(days[i]);
+  }
+
+  function currentDay() {
+    var days = (S.st && S.st.days) || [];
+    for (var i = 0; i < days.length; i++) if (((days[i].xday ? 'x:' : '') + days[i].date) === S.date) return days[i];
+    return null;
+  }
+
+  function renderHours() {
+    renderHeat(); renderFilter();
+    var box = $('hours'); clear(box);
+    var note = $('dayNote'); note.hidden = true;
+    var st = S.st || {}, days = st.days || [];
+    if (!days.length) {
+      box.appendChild(el('div', 'box empty-day', '這台車最近還沒有排班時段，等管理員開班後再來看'));
+      return;
+    }
+    var day = currentDay();
+    if (!day) return;
+    if (day.xday) { note.textContent = '這是昨天排到過午夜的時段（正在跑的班），只能看；要調整請在 QQ 群處理或找管理員。'; note.hidden = false; }
+    var rows = day.rows || [];
+    if (!rows.length) { box.appendChild(el('div', 'box empty-day', '這天還沒有排班時段')); return; }
+    var shown = 0;
+    for (var i = 0; i < rows.length; i++) { if (!passFilter(day, rows[i])) continue; box.appendChild(hourBox(day, rows[i])); shown++; }
+    if (!shown) box.appendChild(el('div', 'box empty-day', S.filter === 'short' ? '這天沒有缺人的時段' : '這天你沒有班'));
+  }
+
+  /* ---------- 時段狀態 ---------- */
+  function rowStat(r) {
+    var seats = (r && r.seats) || [], filled = 0;
+    for (var i = 0; i < seats.length; i++) if (seatName(seats[i]) || (seats[i] && seats[i].hold)) filled++;
+    var total = seats.length || 4;
+    return { filled: filled, total: total, need: total - filled, full: total - filled <= 0, locked: !!(r && r.locked) };
+  }
+  function hourNum(h) { var m = /^(\d{1,2}):/.exec(String(h || '')); return m ? +m[1] : -1; }
+  function canTap(r) { return !!r && (!r.locked || isAdmin()); }            // 點選：鎖定的只有管理員能選（為了解鎖）
+  function canDrag(r) { return !!r && !r.locked && !rowStat(r).full; }        // 拖曳連選：已鎖、已滿一律跳過
+  function snapOf(r) { return { f: rowStat(r).full, l: !!(r && r.locked) }; } // 選的當下是不是已滿／已鎖（防撞退選用）
+  function isMineRow(date, r) { return !!myOf(date, r.hour) || !!(r.p1 && r.p1.mine); }
+  function passFilter(day, r) {
+    if (S.filter === 'short') return !r.locked && rowStat(r).need > 0;
+    if (S.filter === 'mine') return isMineRow(day.date, r);
+    return true;
+  }
+
+  /* ---------- 三態濾鏡 ---------- */
+  function renderFilter() {
+    var bs = $('filt').getElementsByTagName('button');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-checked', bs[i].getAttribute('data-f') === S.filter ? 'true' : 'false');
+    $('filt').hidden = !((S.st && S.st.days) || []).length;
+  }
+  function setFilter(f) {
+    if (!/^(all|short|mine)$/.test(f)) f = 'all';
+    S.filter = f;
+    try { localStorage.setItem('sch-filter', f); } catch (e) {}
+    renderHours();
+  }
+  (function () {
+    var bs = $('filt').getElementsByTagName('button');
+    for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { setFilter(this.getAttribute('data-f')); };
+  })();
+
+  /* ---------- 24 格熱力條 ---------- */
+  function heatRows(day) {
+    var o = {}, rows = (day && day.rows) || [];
+    for (var i = 0; i < rows.length; i++) { var n = hourNum(rows[i].hour); if (n >= 0 && n < 24) o[n] = rows[i]; }
+    return o;
+  }
+  function heatCell(day, h, r) {
+    var c = el('button', 'hc'), lab = h + ' 點';
+    c.type = 'button';
+    c.setAttribute('data-h', String(h));
+    if (!r) { c.className += ' off'; lab += '，沒有開放'; }
+    else {
+      var k = selKey(day.date, r.hour), st = rowStat(r);
+      c.setAttribute('data-k', k);
+      if (r.locked) { c.className += ' lk'; c.appendChild(el('span', 'pl')); lab += '，已鎖'; }
+      else if (st.full) { c.className += ' full'; lab += '，已滿'; }
+      else {
+        var ratio = st.total ? st.filled / st.total : 0, lv = ratio <= 0 ? 0 : Math.min(4, Math.ceil(ratio * 4));
+        if (lv) c.className += ' l' + lv;
+        lab += '，缺 ' + st.need + ' 位';
+      }
+      if (isMineRow(day.date, r)) { c.className += ' me'; lab += '，你在這班'; }
+      if (S.sel[k]) { c.className += ' sel'; lab += '，已選取'; }
+    }
+    c.setAttribute('aria-label', lab);
+    c.title = lab;
+    return c;
+  }
+  function renderHeat() {
+    var w = $('heatW'), box = $('heat'), day = currentDay();
+    clear(box);
+    if (!day || day.xday || !(day.rows || []).length) { w.hidden = true; return; }
+    w.hidden = false;
+    var byH = heatRows(day);
+    for (var h = 0; h < 24; h++) box.appendChild(heatCell(day, h, byH[h]));
+  }
+  function flashEl(n, cls, ms) {
+    try { n.classList.remove(cls); void n.offsetWidth; n.classList.add(cls); } catch (e) { return; }
+    setTimeout(function () { try { n.classList.remove(cls); } catch (e) {} }, ms);
+  }
+  function heatTap(h) {
+    var day = currentDay();
+    if (!day || day.xday) return;
+    var r = heatRows(day)[h];
+    if (!r) { notice(h + ' 點沒有開放報班'); return; }
+    if (!passFilter(day, r)) setFilter('all');
+    var k = selKey(day.date, r.hour), bs = $('hours').getElementsByTagName('button'), t = null;
+    for (var i = 0; i < bs.length; i++) if (bs[i].getAttribute('data-k') === k) { t = bs[i]; break; }
+    if (!t) return;
+    try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { try { t.scrollIntoView(); } catch (e2) {} }
+    flashEl(t, 'hl', 1700);
+  }
+
+  function lockTag(cls, text) { var s = el('span', cls); s.appendChild(el('span', 'pl')); s.appendChild(document.createTextNode(text)); return s; }
+  function hourBox(day, r) {
+    var ro = !!day.xday;
+    var key = selKey(day.date, r.hour), sel = !ro && !!S.sel[key];
+    var noSel = !ro && !canTap(r);
+    var b = el('button', 'hr' + (sel ? ' sel' : '') + (ro ? ' ro' : '') + (r.locked ? ' lk' : ''));
+    b.type = 'button';
+    b.setAttribute('data-k', key);
+    if (ro) b.disabled = true;
+    if (noSel) b.setAttribute('aria-disabled', 'true');
+    b.setAttribute('aria-pressed', sel ? 'true' : 'false');
+    var top = el('div', 'top');
+    top.appendChild(el('span', 't', hourRange(r.hour)));
+    var seats = r.seats || [], rs = rowStat(r), total = rs.total, need = rs.need;
+    if (r.locked) top.appendChild(lockTag('st lock', '已鎖定'));
+    if (need > 0) top.appendChild(el('span', 'st need', '缺 ' + need + ' 位'));
+    else top.appendChild(el('span', 'st full', '已滿'));
+    if (noSel) top.appendChild(lockTag('lkic', '已鎖'));
+    else if (!ro) top.appendChild(el('span', 'tick'));
+    b.appendChild(top);
+
+    var p1 = r.p1 && r.p1.name ? String(r.p1.name) : '';
+    var rn = el('div', 'run', '跑者：' + (p1 || '未定') + (r.p1 && r.p1.mine ? '（你）' : ''));
+    if (r.p1 && +r.p1.bonus) rn.appendChild(el('span', 'bt', fmtB(r.p1.bonus)));
+    b.appendChild(rn);
+
+    var mine = myOf(day.date, r.hour);
+    var sw = el('div', 'seats');
+    for (var j = 0; j < total; j++) {
+      var s = seats[j] || {}, nm = seatName(s);
+      var isMe = mine && mine.seat && s.pos === mine.seat;
+      var t = s.hold ? '車隊佔位' : (nm || '空位');
+      if (s.role === 's6' && nm) t += '（S6）';
+      var sp = el('span', 'seat' + (!nm && !s.hold ? ' empty' : '') + (isMe ? ' me' : ''), t);
+      sp.setAttribute('data-k', key + '|' + (s.pos || ('p' + (j + 2))));
+      if (nm && !s.hold && +s.bonus) sp.appendChild(el('span', 'bt', fmtB(s.bonus)));
+      sw.appendChild(sp);
+    }
+    b.appendChild(sw);
+
+    var ex = [];
+    if (r.applicants) ex.push(r.applicants + ' 人報名中');
+    if (r.waitlist && r.waitlist.length) ex.push('候補：' + r.waitlist.join('、'));
+    if (ex.length) b.appendChild(el('div', 'extra', ex.join('・')));
+    if (r.locked && !ro) b.appendChild(el('div', 'extra', isAdmin() ? '鎖定中：管理員可以選起來按「解鎖選取時段」' : '鎖定的時段不能選，也不能報班或取消'));
+
+    if (mine) {
+      if (mine.seat) b.appendChild(el('span', 'mine', '你在這班（已排座）'));
+      else if (mine.applied) b.appendChild(el('span', 'mine ap', '你已報名（待確認）'));
+      if (mine.waitlist) b.appendChild(el('span', 'mine wl', '你在候補'));
+    } else if (r.p1 && r.p1.mine) {
+      b.appendChild(el('span', 'mine', '這班你開車'));
+    }
+
+    if (!ro) b.onclick = function () {
+      if (Date.now() < noClickUntil) return;   // 長按拖曳放開時不要再算一次點擊
+      if (S.sel[key]) delete S.sel[key];
+      else {
+        if (!canTap(r)) { notice(hourNum(r.hour) + ' 點已鎖，不能選'); return; }
+        S.sel[key] = snapOf(r);
+      }
+      renderDayTabs(); renderHours(); renderBar();
+    };
+    return b;
+  }
+
+  /* 我在某一班用的倍率：排上座位就用座位上記的（S6 班會是 S6 倍率）；還在待確認／候補就用名冊上的推手倍率 */
+  function myBonusAt(date, x) {
+    var days = (S.st && S.st.days) || [];
+    for (var i = 0; i < days.length; i++) {
+      if (days[i].date !== date) continue;
+      var rows = days[i].rows || [];
+      for (var j = 0; j < rows.length; j++) {
+        if (rows[j].hour !== x.hour) continue;
+        var ss = rows[j].seats || [];
+        for (var k = 0; k < ss.length; k++) if (x.seat && ss[k].pos === x.seat && +ss[k].bonus) return fmtB(ss[k].bonus);
+      }
+    }
+    var ms = S.members || [], nm = S.meName || S.myName || '';
+    for (var m = 0; m < ms.length; m++) if (String(ms[m].name) === nm) return fmtB(ms[m].bonus);
+    return '';
+  }
+
+  function renderMine() {
+    var box = $('mine'); clear(box);
+    var st = S.st || {}, me = st.me || {}, dates = [];
+    for (var d in me) if (Object.prototype.hasOwnProperty.call(me, d) && me[d] && me[d].length) dates.push(d);
+    dates.sort();
+    if (!dates.length) { box.appendChild(el('p', 'dim', '你最近還沒有報班')); return; }
+    var ul = el('ul', 'mylist');
+    for (var i = 0; i < dates.length; i++) {
+      var arr = me[dates[i]].slice().sort(function (a, b) { return a.hour < b.hour ? -1 : 1; });
+      for (var j = 0; j < arr.length; j++) {
+        var x = arr[j], li = el('li');
+        li.appendChild(el('span', 'd', dayLabel(dates[i], st.today, false)));
+        li.appendChild(el('span', 'h', hourRange(x.hour)));
+        if (x.seat) li.appendChild(el('span', 'tag s', '已排座'));
+        else if (x.applied) li.appendChild(el('span', 'tag a', '待確認'));
+        if (x.waitlist) li.appendChild(el('span', 'tag w', '候補'));
+        var xr = rowOf(dates[i], x.hour);
+        if (x.locked || (xr && xr.locked)) li.appendChild(lockTag('tag l', '已鎖定'));
+        var bv = myBonusAt(dates[i], x);
+        if (bv) li.appendChild(el('span', 'tag b', '倍率 ' + bv));
+        ul.appendChild(li);
+      }
+    }
+    box.appendChild(ul);
+  }
+
+  function renderBar() {
+    var n = selCount();
+    var showBar = !!S.st && S.tab === 'sign';
+    $('bar').hidden = !showBar;
+    document.body.className = showBar ? 'withbar' : '';
+    $('selN').textContent = String(n);
+    $('busy').hidden = !S.busy;
+    var off = !n || S.busy;
+    $('bPush').disabled = off; $('bS6').disabled = off; $('bCancel').disabled = off;
+    $('bClear').disabled = !n || S.busy;
+    renderTools();
+  }
+
+  function renderAll() {
+    $('gate').hidden = true; $('app').hidden = false;
+    renderHead(); renderCarTabs(); renderDayTabs(); renderHours(); renderMine(); setTab(S.tab);
+    renderProfile(); renderRoster();
+    $('demoBn').hidden = !S.demo; $('carLink').hidden = S.demo;
+    drawSched();
+  }
+
+  /* ---------- 上方選單（分頁） ---------- */
+  var TABS = ['sign', 'query', 'mine', 'admin'];
+  function setTab(t, user) {
+    if (TABS.indexOf(t) < 0 || (t === 'admin' && !isAdmin())) t = 'sign';
+    var changed = t !== S.tab;
+    S.tab = t;
+    try { sessionStorage.setItem('sch-tab', t); } catch (e) {}
+    var bs = $('menu').querySelectorAll('.seg button');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-selected', bs[i].getAttribute('data-tab') === t ? 'true' : 'false');
+    var ps = document.querySelectorAll('.panel');
+    for (var k = 0; k < ps.length; k++) ps[k].hidden = ps[k].getAttribute('data-panel') !== t;
+    if (changed) $('res').hidden = true;   // 上一頁的結果不帶過來，免得看錯
+    renderBar();
+    if (changed && t === 'query') drawSched();
+    shEnsure();
+    if (changed) { shRender(); shBgKick(); }
+    if (user) {   // 已經捲到選單下面時，切頁後回到選單位置
+      var top = $('menu').getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0) - 0;
+      var cur = window.pageYOffset || document.documentElement.scrollTop || 0;
+      if (cur > top) window.scrollTo(0, top);
+    }
+  }
+  (function () {
+    var bs = $('menu').querySelectorAll('.seg button');
+    for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { setTab(this.getAttribute('data-tab'), true); };
+  })();
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  $('guide').hidden = lsGet('sch-guide-off') === '1';
+  $('guideX').onclick = function () { $('guide').hidden = true; lsSet('sch-guide-off', '1'); };
+  function placeRes() {   // 結果框放在目前分頁裡
+    var slot = document.querySelector('.slot[data-slot="' + S.tab + '"]');
+    if (slot && $('res').parentNode !== slot) slot.appendChild($('res'));
+  }
+
+  /* ---------- 結果 ---------- */
+  function showResult(lines, isErr, partial) {
+    placeRes();
+    var r = $('res'); clear(r);
+    r.className = 'box res' + (isErr ? ' err' : partial ? ' part' : ' good');
+    r.appendChild(el('h2', '', isErr ? '沒有成功' : partial ? '部分完成（紅字的沒有報到）' : '完成了'));
+    for (var i = 0; i < lines.length; i++) r.appendChild(el('p', lines[i][0], lines[i][1]));
+    r.hidden = false;
+    try { r.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { try { r.scrollIntoView(false); } catch (e2) {} }
+  }
+  function hoursText(date, hs) {
+    var out = [];
+    for (var i = 0; i < hs.length; i++) out.push(hourRange(hs[i]));
+    return dayLabel(date, S.st && S.st.today, false) + ' ' + out.join('、');
+  }
+
+  /* ---------- 載入 ---------- */
+  function pickGuild(gs) {
+    if (!gs || !gs.length) return null;
+    for (var i = 0; i < gs.length; i++) {
+      var cs = gs[i].cars || [];
+      for (var j = 0; j < cs.length; j++) if (+cs[j].no === +S.car) return gs[i];
+    }
+    return gs[0];
+  }
+
+  function fail(e, where) {
+    if (e && (LINK_DEAD[e.code] || e.status === 401)) {
+      if (e.code === 'link_expired' || e.code === 'link_bad') ssSet('');
+      S.dead = true;
+      gate(MSG[e.code] || errText(e), '請在 QQ 群裡打 /sch，按「網頁報班」取得你的專屬連結', false, true);
+      return true;
+    }
+    if (!S.st) { gate(errText(e), where === 'me' ? '連不上你的車隊資料' : '班表載入失敗', true); return true; }
+    return false;
+  }
+
+  function loadMe() {
+    return api('/car/link/car/me').then(function (j) {
+      var g = pickGuild(j && j.guilds);
+      if (!g) { gate('找不到你的車隊', '回 QQ 群再打 /sch，按「網頁報班」取得新連結'); return false; }
+      S.gid = String(g.gid); S.guildName = String(g.name || ''); S.role = String(g.role || ''); S.cars = g.cars || [];
+      var ok = false;
+      for (var i = 0; i < S.cars.length; i++) if (+S.cars[i].no === +S.car) ok = true;
+      if (!ok && S.cars.length) S.car = +S.cars[0].no || 1;
+      return true;
+    }, function (e) { fail(e, 'me'); return false; });
+  }
+
+  /* 同時只跑一個；跑的時候又被叫（例如剛報完班）就排一次，回傳的 promise 等到那一次也跑完 */
+  function loadState(manual) {
+    if (!S.gid) return Promise.resolve();
+    if (S.loading) { S.again = true; if (manual) S.againManual = true; return S.loadP; }
+    S.loading = true;
+    var car = S.car;
+    S.loadP = api('/car/link/state?gid=' + encodeURIComponent(S.gid) + '&car=' + encodeURIComponent(String(car))).then(function (j) {
+      S.loading = false;
+      if (car !== S.car) { S.again = true; return; }        // 等的時候換了車
+      failN = 0;
+      applyState(j);
+    }, function (e) {
+      S.loading = false;
+      failN = Math.min(failN + 1, 4);                      // 429／斷線：下次間隔加倍（最多 30 秒），不跳視窗
+      if (fail(e, 'state')) return;
+      if (manual) showResult([['bad', '更新班表失敗：' + errText(e)]], true);
+      else $('upd').textContent = '自動更新失敗（' + errText(e) + '），' + Math.round(pollDelay() / 1000) + ' 秒後再試';
+    }).then(function () {
+      if (S.again) { var m = !!S.againManual; S.again = false; S.againManual = false; return loadState(m); }
+    });
+    return S.loadP;
+  }
+
+  function applyState(j) {
+    var prev = S.st, prevCar = S.stCar, txt = '';
+    try { txt = JSON.stringify(j); } catch (e) { txt = ''; }
+    S.lastOk = Date.now();
+    if (prev && txt && txt === S.stTxt && prevCar === S.car) { renderHead(); return; }   // 沒變就不重畫（不打斷操作）
+    S.st = j; S.stTxt = txt;
+    if (j.car && +j.car !== +S.car && j.cars && j.cars.length > 1) S.car = +j.car;
+    var changed = (prev && prevCar === S.car) ? diffState(prev, j) : null;
+    S.stCar = S.car;
+    var msg = checkSel();
+    pickDay();
+    if (changed) { S.flashKeys = changed; S.flashAt = Date.now(); }
+    renderAll();
+    if (changed) flashChanged(changed);
+    if (msg) notice(msg);
+  }
+
+  /* 每個 (日期, 時段, 座位) 的內容，用來比對新舊班表 */
+  function stateSig(st) {
+    var o = {}, days = (st && st.days) || [];
+    for (var i = 0; i < days.length; i++) {
+      if (days[i].xday) continue;
+      var rows = days[i].rows || [];
+      for (var j = 0; j < rows.length; j++) {
+        var r = rows[j], k = selKey(days[i].date, r.hour), ss = r.seats || [];
+        o[k] = (r.locked ? 'L' : '') + '|' + (r.p1 && r.p1.name ? r.p1.name : '');
+        for (var m = 0; m < ss.length; m++) {
+          var s = ss[m] || {};
+          o[k + '|' + (s.pos || ('p' + (m + 2)))] = (s.name || '') + '/' + (s.hold ? 'h' : '') + '/' + (s.role || '');
+        }
+      }
+    }
+    return o;
+  }
+  function diffState(a, b) {
+    var A = stateSig(a), B = stateSig(b), ch = {}, any = false, k;
+    function mark(key) { ch[key] = 1; var p = key.split('|'); ch[p[0] + '|' + p[1]] = 1; any = true; }
+    for (k in A) if (Object.prototype.hasOwnProperty.call(A, k) && A[k] !== B[k]) mark(k);
+    for (k in B) if (Object.prototype.hasOwnProperty.call(B, k) && !Object.prototype.hasOwnProperty.call(A, k)) mark(k);
+    return any ? ch : null;
+  }
+  function flashChanged(ch) {
+    var ns = document.querySelectorAll('#hours [data-k], #heat [data-k]');
+    for (var i = 0; i < ns.length; i++) if (ch[ns[i].getAttribute('data-k')]) flashEl(ns[i], 'flash', 1100);
+    setTimeout(drawSched, 1250);
+  }
+
+  /* 防撞退選：選了還沒送的時段，被別人報滿／鎖住／停止報班就自動取消選取。
+     選的當下就已滿／已鎖（自己知道還硬要選，例如管理員要解鎖）的不算；自己在那班也不算。 */
+  function checkSel() {
+    var why = { full: [], lock: [], gone: [] }, any = false;
+    for (var k in S.sel) if (Object.prototype.hasOwnProperty.call(S.sel, k)) {
+      var i = k.indexOf('|'), date = k.slice(0, i), hour = k.slice(i + 1), snap = S.sel[k] || {}, r = rowOf(date, hour), w = '';
+      if (!r) w = 'gone';
+      else if (r.locked && !snap.l) w = 'lock';
+      else if (rowStat(r).full && !snap.f && !myOf(date, hour)) w = 'full';
+      if (w) { delete S.sel[k]; why[w].push(hourNum(hour)); any = true; }
+    }
+    if (!any) return '';
+    var parts = [], T = { full: '剛剛被報滿', lock: '剛剛被鎖住', gone: '剛剛停止報班' };
+    for (var t in T) if (why[t].length) {
+      var hs = why[t].sort(function (a, b) { return a - b; });
+      parts.push(hs.join('、') + ' 點' + T[t]);
+    }
+    return parts.join('；') + '，已幫你取消選取';
+  }
+  function pickDay() {
+    var days = (S.st && S.st.days) || [];
+    for (var i = 0; i < days.length; i++) if (((days[i].xday ? 'x:' : '') + days[i].date) === S.date) return;
+    var first = null;
+    for (var j = 0; j < days.length; j++) if (!days[j].xday) { first = days[j]; break; }
+    first = first || days[0];
+    S.date = first ? ((first.xday ? 'x:' : '') + first.date) : '';
+  }
+
+  /* ---------- 報班／取消 ---------- */
+  /* 我在某班的身分（取消後復原要用同一個身分報回去） */
+  /* 身分記憶：這個分頁報過的班記住用什麼身分報的（待確認的班，機器人的 me[] 沒有座位也沒有身分） */
+  var ROLE_KEY = 'sch-roles';
+  var roleMem = (function () { var o = null; try { o = JSON.parse(sessionStorage.getItem(ROLE_KEY) || 'null'); } catch (e) { o = null; } return o && typeof o === 'object' ? o : {}; })();
+  function roleKey(car, date, hour) { return S.gid + '|' + car + '|' + date + '|' + hour; }
+  function roleRemember(car, date, hour, role) {
+    var k = roleKey(car, date, hour);
+    if (role) roleMem[k] = role; else delete roleMem[k];
+    try { sessionStorage.setItem(ROLE_KEY, JSON.stringify(roleMem)); } catch (e) {}
+  }
+  /* 回 's6'／'pusher'，不知道就回 ''（那一格不提供復原，不亂猜） */
+  function myRole(date, hour) {
+    var mine = myOf(date, hour), r = rowOf(date, hour);
+    if (mine && mine.seat && r) for (var i = 0; i < (r.seats || []).length; i++) if (r.seats[i].pos === mine.seat) return r.seats[i].role === 's6' ? 's6' : 'pusher';
+    if (mine && (mine.role === 's6' || mine.role === 'pusher')) return mine.role;
+    var m = roleMem[roleKey(S.car, date, hour)];
+    return m === 's6' || m === 'pusher' ? m : '';
+  }
+  function act(action, role) {
+    if (S.busy) return;
+    if (!selCount()) return;
+    S.busy = true; renderBar(); hideToast();
+    // 報班前先拿最新班表再比一次：剛被報滿／鎖住的時段會被 checkSel 拿掉並提示
+    (action === 'add' ? loadState(false) : Promise.resolve()).then(function () { act2(action, role); }, function () { act2(action, role); });
+  }
+  function act2(action, role) {
+    var list = selList();
+    if (!list.length) { S.busy = false; renderBar(); return; }
+    var byDate = {}, order = [], roleAt = {};
+    for (var i = 0; i < list.length; i++) {
+      if (!byDate[list[i].date]) { byDate[list[i].date] = []; order.push(list[i].date); }
+      byDate[list[i].date].push(list[i].hour);
+      roleAt[selKey(list[i].date, list[i].hour)] = action === 'cancel' ? myRole(list[i].date, list[i].hour) : role;
+    }
+    S.busy = true; renderBar();
+    var undo = [], nDone = 0;
+    var lines = [], anyErr = false, anyDone = false, stop = false, car = S.car;
+    var verb = action === 'cancel' ? '已取消' : (role === 's6' ? '已報 S6' : '已報推手');
+    var idx = 0;
+    function next() {
+      if (idx >= order.length || stop) return Promise.resolve();
+      var date = order[idx++], hours = byDate[date];
+      return api('/car/link/signup', { gid: S.gid, car: car, date: date, hours: hours, action: action, role: role }).then(function (j) {
+        var done = j.done || [], skip = j.skip || [], why = j.why || [];
+        if (j.name && !S.myName) S.myName = String(j.name);
+        if (done.length) {
+          anyDone = true; nDone += done.length;
+          lines.push(['ok', verb + '：' + hoursText(date, done)]);
+          var g = {}, unk = [];
+          for (var u = 0; u < done.length; u++) {
+            var ro = roleAt[selKey(date, done[u])] || '';
+            roleRemember(car, date, done[u], action === 'cancel' ? '' : ro);
+            if (!ro) { unk.push(done[u]); continue; }
+            (g[ro] = g[ro] || []).push(done[u]);
+          }
+          for (var gr in g) undo.push({ date: date, hours: g[gr], role: gr });
+          if (unk.length) lines.push(['dim', hoursText(date, unk) + '：不確定原本是推手還是 S6，這幾格不提供復原']);
+        }
+        if (skip.length) {
+          var lk = [], other = [], d = dayOf(date);
+          for (var a = 0; a < skip.length; a++) {
+            var row = null;
+            if (d) for (var b = 0; b < (d.rows || []).length; b++) if (d.rows[b].hour === skip[a]) row = d.rows[b];
+            if (action !== 'cancel' && row && row.locked) lk.push(skip[a]); else other.push(skip[a]);
+          }
+          if (lk.length) lines.push(['warn', '已鎖定，報不進去：' + hoursText(date, lk)]);
+          if (other.length) lines.push(['warn', (action === 'cancel' ? '這些時段你本來就沒有班：' : '沒報進去：') + hoursText(date, other)]);
+        }
+        for (var w = 0; w < why.length; w++) if (why[w]) lines.push(['warn', '原因：' + String(why[w])]);
+        if (!done.length && !skip.length) lines.push(['dim', hoursText(date, hours) + '：沒有變動']);
+        return next();
+      }, function (e) {
+        anyErr = true;
+        if (e && (LINK_DEAD[e.code] || e.status === 401)) { stop = true; fail(e); return; }
+        rateHit(e);
+        lines.push(['bad', hoursText(date, hours) + '：' + errText(e)]);
+        if (e && (e.code === 'network' || e.code === 'timeout')) lines.push(['dim', '網路中斷時不確定有沒有送到，看下面「我的班」確認']);
+        return next();
+      });
+    }
+    next().then(function () {
+      S.busy = false;
+      if (stop) return;
+      if (anyDone) S.sel = {};
+      renderAll();
+      showResult(lines.length ? lines : [['dim', '沒有變動']], anyErr && !anyDone, anyErr && anyDone);
+      renderBar();
+      if (undo.length) showToast(verb + ' ' + nDone + ' 個時段', function () { undoSignup(action === 'cancel' ? 'add' : 'cancel', undo, car); });
+      loadState(false);
+    });
+  }
+  /* 復原報班／取消：用同一個身分做相反的動作 */
+  function undoSignup(action, groups, car) {
+    if (S.busy) { notice('正在處理別的動作，等一下再試'); return; }
+    S.busy = true; renderBar();
+    var lines = [], anyDone = false, anyErr = false, stop = false, idx = 0;
+    function next() {
+      if (idx >= groups.length || stop) return Promise.resolve();
+      var g = groups[idx++];
+      return api('/car/link/signup', { gid: S.gid, car: car, date: g.date, hours: g.hours, action: action, role: g.role }).then(function (j) {
+        var done = (j && j.done) || [], skip = (j && j.skip) || [];
+        for (var u = 0; u < done.length; u++) roleRemember(car, g.date, done[u], action === 'cancel' ? '' : g.role);
+        if (done.length) { anyDone = true; lines.push(['ok', '復原：' + (action === 'cancel' ? '已收回' : '已報回' + (g.role === 's6' ? '（S6）' : '')) + ' ' + hoursText(g.date, done)]); }
+        if (skip.length) lines.push(['warn', '復原不了：' + hoursText(g.date, skip)]);
+        return next();
+      }, function (e) {
+        anyErr = true;
+        if (e && (LINK_DEAD[e.code] || e.status === 401)) { stop = true; fail(e); return; }
+        rateHit(e);
+        lines.push(['bad', '復原失敗：' + hoursText(g.date, g.hours) + '：' + errText(e)]);
+        return next();
+      });
+    }
+    next().then(function () {
+      S.busy = false;
+      if (stop) return;
+      renderAll();
+      showResult(lines.length ? lines : [['dim', '復原：沒有變動']], anyErr && !anyDone, anyErr && anyDone);
+      notice(anyDone ? '已復原' : '沒有復原成功，看一下結果');
+      loadState(false);
+    });
+  }
+  $('bPush').onclick = function () { act('add', 'pusher'); };
+  $('bS6').onclick = function () { act('add', 's6'); };
+  $('bCancel').onclick = function () { act('cancel', 'pusher'); };
+  $('bClear').onclick = function () { S.sel = {}; renderDayTabs(); renderHours(); renderBar(); };
+
+  /* ---------- 其他功能：一條 QQ 文字指令（/car/link/cmd → 機器人 qq_router，跟在群裡打字同一套規則） ----------
+     指令格式照機器人 core_actions.py：日期一律帶完整 YYYY-MM-DD，時段寫成 20-24（結尾可以是 24）。
+     多車時機器人自己在指令後面補「N车」，這裡不用加。 */
+  function isAdmin() { return S.role === 'admin' || !!(S.st && S.st.role === 'admin'); }
+  function curDate() {
+    var d = String(S.date || '').replace(/^x:/, '');
+    return d || (S.st && S.st.today) || '';
+  }
+  function selGroups() {
+    var list = selList(), by = {}, order = [];
+    for (var i = 0; i < list.length; i++) {
+      if (!by[list[i].date]) { by[list[i].date] = []; order.push(list[i].date); }
+      by[list[i].date].push(list[i].hour);
+    }
+    return { order: order, by: by };
+  }
+  /* ["20:00","21:00","23:00"] → ["20-22","23-24"]（連續的併成一段） */
+  function ranges(hours) {
+    var ns = [], out = [];
+    for (var i = 0; i < hours.length; i++) {
+      var m = /^(\d{1,2}):/.exec(String(hours[i]));
+      if (m && ns.indexOf(+m[1]) < 0) ns.push(+m[1]);
+    }
+    ns.sort(function (a, b) { return a - b; });
+    for (var j = 0; j < ns.length; j++) {
+      var a = ns[j], b = a;
+      while (j + 1 < ns.length && ns[j + 1] === b + 1) { b = ns[++j]; }
+      out.push(a + '-' + (b + 1));
+    }
+    return out;
+  }
+  function needSel() {
+    if (selCount()) return true;
+    showResult([['warn', S.tab === 'sign' ? '先在上面點選時段，再按這個按鈕' : '先到「報班」點選時段，再回來按這個按鈕']], true);
+    return false;
+  }
+  function rowOf(date, hour) {
+    var d = dayOf(date);
+    if (d) for (var i = 0; i < (d.rows || []).length; i++) if (d.rows[i].hour === hour) return d.rows[i];
+    return null;
+  }
+  function iRunSomewhere() {
+    var days = (S.st && S.st.days) || [];
+    for (var i = 0; i < days.length; i++) {
+      if (days[i].xday) continue;
+      for (var j = 0; j < (days[i].rows || []).length; j++) { var p = days[i].rows[j].p1; if (p && p.mine) return true; }
+    }
+    return false;
+  }
+  function canRun() {
+    var st = S.st || {};
+    return !!st.me_runner && (!!st.runner_self_signup || isAdmin());
+  }
+
+  function showOut(title, blocks, isErr) {
+    placeRes();
+    var r = $('res'); clear(r);
+    r.className = 'box res' + (isErr ? ' err' : ' good');
+    r.appendChild(el('h2', '', isErr ? '沒有成功（' + title + '）' : title));
+    for (var i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
+      if (b.label && blocks.length > 1) r.appendChild(el('p', 'lb', b.label));
+      if (b.err) r.appendChild(el('p', 'bad', b.err));
+      if (b.text) r.appendChild(el('div', 'out', b.text));
+      if (b.image) (function (src) {
+        var im = el('img', 'outimg');
+        im.alt = '班表圖'; im.src = src;
+        im.onclick = function () { openZoom(src); };
+        r.appendChild(im);
+        r.appendChild(el('p', 'dim small', '點圖片放大；放大後長按可以儲存'));
+      })('data:image/png;base64,' + b.image);
+      if (!b.err && !b.text && !b.image) r.appendChild(el('p', 'dim', '機器人沒有回話'));
+    }
+    r.hidden = false;
+    try { r.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { try { r.scrollIntoView(true); } catch (e2) {} }
+  }
+  function openZoom(src) { $('zImg').src = src; $('zoom').hidden = false; }
+  $('zClose').onclick = function () { $('zoom').hidden = true; };
+  $('zoom').onclick = function (ev) { if (ev.target === $('zoom')) $('zoom').hidden = true; };
+
+  /* 一次最多送幾條指令：每條都算進每分鐘 60 次的上限（輪詢 3 秒一次已經用掉 20 次） */
+  var MAX_CMDS = 10;
+  /* 機器人拒絕時常常還是回 ok:true，只在文字裡說不行；這種不算成功、不給復原 */
+  var REFUSED = /只有群主|只有管理|沒有權限|没有权限|不能|无法|無法|失败|失敗|错误|錯誤|格式不对|格式不對|已截止|找不到|不存在/;
+  function rateHit(e) { if (e && e.status === 429) { failN = Math.max(failN, 2); return true; } return false; }
+  /* items: [{cmd, label, inv}]，一條一條送；o: {title, write（之後重新載入班表）, members（之後重新載入名冊）, clearSel,
+     invAfter（重新載入班表後才算復原要送什麼：只收真的有變的時段）, undoGuard（按復原時拿最新班表再檢查一次，回字串＝不復原的原因）} */
+  function runCmds(items, o) {
+    o = o || {};
+    if (S.busy) { if (o.undo) notice('正在處理別的動作，等一下再試'); return; }
+    if (!items.length) return;
+    if (!o.undo && items.length > MAX_CMDS) {
+      showResult([['warn', '這次要送 ' + items.length + ' 條指令（選取的時段斷成太多段），一次最多 ' + MAX_CMDS + ' 條，請分批選、分批送']], true);
+      return;
+    }
+    S.busy = true; renderBar();
+    if (o.write && !o.undo) hideToast();
+    var blocks = [], anyOk = false, allErr = true, stop = false, car = o.car || S.car, idx = 0, invs = [], slow = false;
+    function next() {
+      if (idx >= items.length || stop) return Promise.resolve();
+      var it = items[idx++];
+      if (slow) { blocks.push({ label: it.label, err: '沒有送出（按太快了，等一分鐘再試）' }); return next(); }
+      var bad = cmdBad(it.cmd);   // 最後一道關：換行、控制字元、太長、不在白名單、時段不合理的一律不送
+      if (bad) { blocks.push({ label: it.label, err: bad }); return next(); }
+      // 不分車的指令（/登记、/时数、/锁报班、/开放报班）一律送 car 1：機器人遇到 car>1 會在指令後面補「N车」，
+      // 這幾條不吃車號，多出來的「2车」會讓 /登记 看不懂、/时数 回格式錯
+      var head = String(it.cmd).replace(/^[\/／]/, '').split(' ')[0];
+      return api('/car/link/cmd', { gid: S.gid, car: NOCAR[head] ? 1 : car, cmd: it.cmd }).then(function (j) {
+        allErr = false;
+        if (j && j.ok !== false) { anyOk = true; if (it.inv && !REFUSED.test(String(j.text || ''))) invs = invs.concat(it.inv); }
+        blocks.push({ label: it.label, text: j && j.text ? String(j.text) : '', image: j && j.image ? String(j.image) : '' });
+        return next();
+      }, function (e) {
+        if (e && (LINK_DEAD[e.code] || e.status === 401)) { stop = true; fail(e); return; }
+        if (rateHit(e)) slow = true;   // 429：剩下的不送了，輪詢也放慢
+        var t = errText(e);
+        if (e && e.code === 'cmd_not_allowed') t += '（機器人可能還沒更新）';
+        blocks.push({ label: it.label, err: t + (e && (e.code === 'network' || e.code === 'timeout') ? '。網路中斷時不確定有沒有送到，重新整理看看' : '') });
+        return next();
+      });
+    }
+    next().then(function () {
+      S.busy = false;
+      if (stop) return;
+      if (o.clearSel && anyOk) S.sel = {};
+      showOut(o.title || '結果', blocks, allErr);
+      renderAll();
+      if (o.undo) notice(anyOk ? '已復原（' + String(o.title || '').replace(/^復原：/, '') + '）' : '沒有復原成功，看一下結果');
+      function offer(list) {
+        if (o.undo || !list || !list.length) return;
+        showToast((o.title || '') + ' 完成', function () { undoCmds(list, o, car); });
+      }
+      if (!o.invAfter) offer(invs);
+      var lp = o.write ? loadState(false) : Promise.resolve();
+      if (o.invAfter && anyOk) lp.then(function () { if (S.car === car && !S.busy) offer(o.invAfter()); }, function () {});
+      if (o.members) loadMembers();
+    });
+  }
+  /* 按「復原」：有 undoGuard 的先拿最新班表再檢查（例如那幾班後來有人報進來，就不能用清空整班的指令復原） */
+  function undoCmds(list, o, car) {
+    if (S.busy) { notice('正在處理別的動作，等一下再試'); return; }
+    function go() { runCmds(list, { title: '復原：' + (o.title || ''), write: true, undo: true, car: car }); }
+    if (!o.undoGuard) { go(); return; }
+    loadState(false).then(function () {
+      var why = S.car !== car ? '已經換到別台車，沒有復原' : o.undoGuard();
+      if (why) { notice(why); return; }
+      go();
+    }, function () { notice('拿不到最新班表，沒有復原；請重新整理後手動處理'); });
+  }
+  /* 時段目前的樣子（按下按鈕當下記下來，之後比對哪些真的變了） */
+  function slotInfo(date, hour) {
+    var r = rowOf(date, hour);
+    if (!r) return null;
+    var ss = r.seats || [], n = 0, p = r.p1 || {};
+    for (var i = 0; i < ss.length; i++) if (ss[i] && (ss[i].name || ss[i].hold)) n++;
+    return { locked: !!r.locked, p1: p.name ? String(p.name) : '', p1mine: !!p.mine || (!!p.name && String(p.name) === myNm()),
+      p1plain: !p.custom && (p.bonus == null || p.bonus === ''), seats: n, apps: +r.applicants || 0, wait: (r.waitlist || []).length };
+  }
+  function myNm() { return S.meName || S.myName || ''; }
+  function nobodyElse(x) { return !!x && !x.seats && !x.apps && !x.wait; }   // 除了 P1 以外沒有任何人（推手、佔位、報名、候補）
+  function selSnap() { var o = {}, l = selList(); for (var i = 0; i < l.length; i++) o[selKey(l[i].date, l[i].hour)] = slotInfo(l[i].date, l[i].hour); return o; }
+  /* 依條件挑出時段 → 每個日期一組 ranges → fmt(rs, date, extra) 回指令陣列；keyOf 可再細分（例如依原本的跑者分組） */
+  function cmdsFor(snap, test, fmt, label, keyOf) {
+    var by = {}, order = [], out = [], keys = [];
+    for (var k in snap) if (Object.prototype.hasOwnProperty.call(snap, k)) {
+      var i = k.indexOf('|'), d = k.slice(0, i), h = k.slice(i + 1), now = slotInfo(d, h);
+      if (!test(snap[k], now)) continue;
+      var g = d + '\u0001' + (keyOf ? keyOf(snap[k]) : '');
+      if (!by[g]) { by[g] = []; order.push(g); }
+      by[g].push(h); keys.push(k);
+    }
+    order.sort();
+    for (var j = 0; j < order.length; j++) {
+      var p = order[j].split('\u0001'), cs = fmt(ranges(by[order[j]]), p[0], p[1]);
+      for (var c = 0; c < cs.length; c++) out.push({ cmd: cs[c], label: '復原 ' + label + ' ' + hoursText(p[0], by[order[j]]) });
+    }
+    out.keys = keys;
+    return out;
+  }
+  function keysHours(keys) {
+    var hs = [];
+    for (var i = 0; i < keys.length; i++) { var h = hourNum(keys[i].slice(keys[i].indexOf('|') + 1)); if (hs.indexOf(h) < 0) hs.push(h); }
+    return hs.sort(function (a, b) { return a - b; }).join('、') + ' 點';
+  }
+  /* 指令檢查（送出前最後一道）：回空字串＝可以送 */
+  var CMD_OK = ['h', 's', 'd', '外援', '砍', 'x', 'r', '缺', '班表', '我的班表', '时数', '排班规则', '登记', '砍跑',
+    '开班', '关班', '确认', '锁班', '解锁', '代报', '报跑', '锁报班', '开放报班', '不锁班', '恢复锁班'];
+  var BAD_CH = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028-\u202E\u2060-\u2064\uFEFF]/;
+  function rangesOk(t) {
+    var ps = String(t).split(',');
+    for (var i = 0; i < ps.length; i++) {
+      var m = /^(\d{1,2})-(\d{1,2})$/.exec(ps[i]);
+      if (!m || +m[1] < 0 || +m[2] > 24 || +m[1] >= +m[2]) return false;
+    }
+    return true;
+  }
+  function cmdBad(cmd) {
+    var c = String(cmd == null ? '' : cmd);
+    if (!c || c.length > 200) return '指令是空的或太長，沒有送出';
+    if (BAD_CH.test(c)) return '指令裡有換行或看不見的字元，沒有送出';
+    var t = c.replace(/^[\/／]/, '').split(' ');
+    if (CMD_OK.indexOf(t[0]) < 0) return '網頁不能送這個指令：' + t[0].slice(0, 20);
+    for (var i = 1; i < t.length; i++) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(t[i])) continue;
+      if (/^[\d,]*-[\d,\-]*$/.test(t[i]) && !rangesOk(t[i])) return '時段不對（要在 0～24 點之間，開始要比結束早）：' + t[i];
+    }
+    return '';
+  }
+  /* 輸入清洗：去控制字元／零寬字元、開頭的 / 或 ／、「2车」這種車號尾巴、多餘空白 */
+  var CTRL_G = /[\u0000-\u001F\u007F-\u009F\u2028\u2029]/g, ZW_G = /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g;
+  function cleanText(v) {
+    var s = String(v == null ? '' : v).replace(ZW_G, '').replace(CTRL_G, ' ');
+    s = s.replace(/^[\s\/／]+/, '');
+    s = s.replace(/(^|\s)[0-9０-９一二三四五六七八九十]+\s*[车車](?=\s|$)/g, ' ').replace(/\s*[0-9０-９]+\s*[车車]\s*$/, '');
+    return s.replace(/\s+/g, ' ').replace(/^ | $/g, '');
+  }
+  var ARG_LIKE = /^(s6|ｓ６|\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\/\d{1,2}|[\d０-９,，.．\-－]+|[+＋][\d０-９]+|[hsdrpｈｓｄｒｐ][\d０-９.．]+万?|今天|明天|後天|后天|大後天|大后天|[单單双雙三]开|[单單双雙三]開|推手|外援|跑者)$/i;
+  function charLen(s) { return (String(s).match(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\s\S]/g) || []).length; }
+  function cleanName(v) {
+    var s = cleanText(v).replace(/\s+/g, '');
+    if (!s) return { v: '', err: '要填名字' };
+    if (charLen(s) > 20) return { v: s, err: '名字最多 20 個字' };
+    if (/[\/／]/.test(s)) return { v: s, err: '名字不能有斜線 /' };
+    // 機器人會把這些當成參數（S6 旗標、日期、時段、數字／倍率、h3.5 這種登記值、明天／+1），不能拿來當名字
+    if (ARG_LIKE.test(s)) return { v: s, err: '「' + s + '」看起來像指令參數（日期、時段、倍率、S6），不能當名字' };
+    return { v: s, err: '' };
+  }
+  function cleanVal(v) {
+    var s = cleanText(v).replace(/\s+/g, '');
+    return { v: s, err: charLen(s) > 40 ? '太長了（最多 40 個字）' : '' };
+  }
+  var NOCAR = { '登记': 1, '时数': 1, '锁报班': 1, '开放报班': 1 };
+  /* 每個日期一條（時段寫在一起）：fmt(rangesArr, date) → 指令字串 */
+  function invItems(arr, label) { var o = []; for (var i = 0; i < arr.length; i++) o.push({ cmd: arr[i], label: '復原 ' + label }); return o; }
+  function perDate(fmt, labelVerb, inv) {
+    var g = selGroups(), items = [];
+    for (var i = 0; i < g.order.length; i++) {
+      var d = g.order[i], rs = ranges(g.by[d]), lb = labelVerb + ' ' + hoursText(d, g.by[d]);
+      items.push({ cmd: fmt(rs, d), label: lb, inv: inv ? invItems(inv(rs, d), lb) : null });
+    }
+    return items;
+  }
+  /* 每一段時段一條（/外援、/代报 一次只吃一段） */
+  function perRange(fmt, labelVerb, inv) {
+    var g = selGroups(), items = [];
+    for (var i = 0; i < g.order.length; i++) {
+      var d = g.order[i], rs = ranges(g.by[d]);
+      for (var k = 0; k < rs.length; k++) {
+        var lb = labelVerb + ' ' + dayLabel(d, S.st && S.st.today, false) + ' ' + rs[k] + ' 點';
+        items.push({ cmd: fmt(rs[k], d), label: lb, inv: inv ? invItems(inv(rs[k], d), lb) : null });
+      }
+    }
+    return items;
+  }
+
+  /* --- 選取時段：報外援／報跑 --- */
+  /* 報外援的復原＝/x 取消自己在那段的班。只有那段每一格原本都沒有我的班才給復原（不然 /x 會連原本的推手班一起取消） */
+  function rangeFree(r, d) {
+    var ab = r.split('-');
+    for (var h = +ab[0]; h < +ab[1]; h++) if (myOf(d, pad(h) + ':00')) return false;
+    return true;
+  }
+  $('bSupport').onclick = function () {
+    if (!needSel()) return;
+    runCmds(perRange(function (r, d) { return '/外援 ' + r + ' ' + d; }, '報外援', function (r, d) { return rangeFree(r, d) ? ['/x ' + r + ' ' + d] : []; }),
+      { title: '報外援', write: true, clearSel: true });
+  };
+  /* 報跑／取消報跑的復原（finding：/砍、/砍跑 會清空整班）：
+     只對「按下去之前除了 P1 以外沒有任何人」的時段給復原，而且按復原時再拿最新班表檢查一次還是沒有別人，才送。 */
+  function runGuard(keys, wantRunner) {
+    return function () {
+      var bad = [];
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i], j = k.indexOf('|'), now = slotInfo(k.slice(0, j), k.slice(j + 1));
+        if (!now || !nobodyElse(now) || (wantRunner ? !now.p1 : !!now.p1) || now.locked) bad.push(k);
+      }
+      if (!bad.length) return '';
+      return keysHours(bad) + (wantRunner ? '已經有人報進來（或班表變了），復原會把他們一起清掉，所以沒有自動復原；需要的話請手動取消報跑'
+        : '已經有別的跑者或有人報進來，沒有自動復原；需要的話請重新報跑');
+    };
+  }
+  function runAddOpts(title, mineOnly, invFmt) {
+    var snap = selSnap(), keys = [];
+    var o = { title: title, write: true, clearSel: true };
+    o.invAfter = function () {
+      var l = cmdsFor(snap, function (was, now) {
+        return !!was && !was.p1 && nobodyElse(was) && !!now && !!now.p1 && nobodyElse(now) && (mineOnly ? now.p1mine : (!o.who || now.p1 === o.who));
+      }, invFmt, '報跑');
+      keys = l.keys;
+      return l;
+    };
+    o.undoGuard = function () { return runGuard(keys, true)(); };
+    return o;
+  }
+  $('bRun').onclick = function () {
+    if (!needSel()) return;
+    var mode = $('runMode').value;
+    runCmds(perDate(function (rs, d) { return '/r ' + rs.join(',') + ' ' + d + (mode ? ' ' + mode : ''); }, '報跑'),
+      runAddOpts('報跑', true, function (rs, d) { var o = []; for (var i = 0; i < rs.length; i++) o.push('/砍 ' + rs[i] + ' ' + d); return o; }));
+  };
+  $('bRunCancel').onclick = function () {
+    if (!needSel()) return;
+    if (!window.confirm('取消你在選取時段的報跑？那幾班會整個清空（已報的推手也會被清掉）。')) return;
+    // 跑者自己取消：/砍（P1 是自己＝取消報跑；機器人的 /砍跑 只給管理員）。
+    // 復原只給「原本跑者是我、而且沒有任何別人」的時段（/砍 在我不是跑者的時段是一般取消，不能用 /r 復原）
+    var snap = selSnap(), keys = [];
+    runCmds(perRange(function (r, d) { return '/砍 ' + r + ' ' + d; }, '取消報跑'), {
+      title: '取消報跑', write: true, clearSel: true,
+      invAfter: function () {
+        var l = cmdsFor(snap, function (was, now) { return !!was && !!was.p1 && was.p1mine && was.p1plain && nobodyElse(was) && !!now && !now.p1; },
+          function (rs, d) { return ['/r ' + rs.join(',') + ' ' + d]; }, '取消報跑');
+        keys = l.keys;
+        return l;
+      },
+      undoGuard: function () { return runGuard(keys, false)(); }
+    });
+  };
+
+  /* --- 查詢 --- */
+  $('fShort').onclick = function () { var d = curDate(); runCmds([{ cmd: '/缺 ' + d, label: '缺人' }], { title: dayLabel(d, S.st && S.st.today, false) + ' 缺人' }); };
+  $('fImg').onclick = function () { showSched(); };   // 班表圖＝下面即時畫的那張，不再跟機器人要美圖
+  $('fMine').onclick = function () { runCmds([{ cmd: '/我的班表 文字', label: '我的班表' }], { title: '我的班表（未來 7 天）' }); };
+  $('fHours').onclick = function () { runCmds([{ cmd: '/时数 我的', label: '我的時數' }], { title: '我的時數' }); };
+  $('fRules').onclick = function () { runCmds([{ cmd: '/排班规则', label: '排班規則' }], { title: '排班規則' }); };
+
+  /* --- 登記 --- */
+  function myMember() {
+    var ms = S.members || [], nm = S.meName || S.myName || '';
+    for (var i = 0; i < ms.length; i++) if (String(ms[i].name) === nm) return ms[i];
+    return null;
+  }
+  function numOk(v) { return /^\d+(\.\d+)?$/.test(v); }
+  function regCmd() {
+    var nc = cleanName($('rName').value), nm = nc.v;
+    var parts = [], bad = '';
+    var F = [['rH', 'h', '推手'], ['rS', 's', 'S6'], ['rD', 'd', '雙開'], ['rR', 'r', '跑者']];
+    for (var i = 0; i < F.length; i++) {
+      var cv = cleanVal($(F[i][0]).value), v = cv.v;
+      if (!v) continue;
+      if (cv.err) { bad = bad || F[i][2] + '倍率' + cv.err; continue; }
+      if (!numOk(v) || (+v !== 0 && (+v < 1.18 || +v > 3.88))) { bad = F[i][2] + '倍率要是 1.18～3.88 的數字'; continue; }
+      parts.push(F[i][1] + v);
+    }
+    var pc = cleanVal($('rP').value), pv = pc.v.replace(/[万萬wW]$/, '');
+    if (pc.err) bad = bad || '綜合力' + pc.err;
+    else if (pv) { if (!numOk(pv) || +pv <= 0) bad = bad || '綜合力要是數字（萬），例 32.6'; else parts.push('p' + pv + '万'); }
+    if (nc.err) bad = bad || nc.err;
+    if (!bad && !parts.length) bad = '至少填一個倍率或綜合力';
+    var cmd = bad ? '' : '/登记 ' + nm + ' ' + parts.join('/');
+    if (cmd) bad = cmdBad(cmd);
+    return { cmd: bad ? '' : cmd, bad: bad };
+  }
+  function regPreview() {
+    var r = regCmd();
+    $('rPrev').textContent = r.bad ? r.bad : '會送出：' + r.cmd;
+    $('rPrev').className = 'prev' + (r.bad ? ' bad' : '');
+    $('rSend').disabled = !!r.bad || S.busy;
+  }
+  $('fReg').onclick = function () {
+    var f = $('regForm'), open = f.hidden;
+    f.hidden = !open; $('fReg').setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      var me = myMember();
+      if (!$('rName').value) $('rName').value = (me && me.name) || S.meName || S.myName || '';
+      if (me) {
+        if (!$('rH').value && +me.bonus) $('rH').value = fmtB(me.bonus);
+        if (!$('rS').value && +me.s6_bonus) $('rS').value = fmtB(me.s6_bonus);
+        if (!$('rD').value && +me.bonus_2) $('rD').value = fmtB(me.bonus_2);
+      }
+      regPreview();
+      try { $('rName').focus(); } catch (e) {}
+    }
+  };
+  var regIds = ['rName', 'rH', 'rS', 'rD', 'rR', 'rP'];
+  for (var ri = 0; ri < regIds.length; ri++) { $(regIds[ri]).oninput = regPreview; $(regIds[ri]).onchange = regPreview; }
+  $('rClose').onclick = function () { $('regForm').hidden = true; $('fReg').setAttribute('aria-expanded', 'false'); };
+  $('rSend').onclick = function () {
+    var r = regCmd();
+    if (r.bad) { regPreview(); return; }
+    runCmds([{ cmd: r.cmd, label: '登記' }], { title: '登記倍率', members: true, write: true });
+  };
+
+  /* --- 管理 --- */
+  function adm(cmd, title, ask) {
+    if (ask && !window.confirm(ask)) return;
+    runCmds([{ cmd: cmd, label: title }], { title: title, write: true });
+  }
+  $('aOpen').onclick = function () { adm('/开班', '開班'); };
+  $('aClose').onclick = function () { adm('/关班', '關班', '確定要關班嗎？關了之後大家都不能報班（已報的班還在）。'); };
+  $('aAdminOnly').onclick = function () { adm('/锁报班', '只限管理員報', '確定只讓管理員排班嗎？成員將不能自己報班、取消。'); };
+  $('aAllOpen').onclick = function () { adm('/开放报班', '開放大家報'); };
+  $('aNeverLock').onclick = function () { adm('/不锁班', '完全不鎖班', '開啟「完全不鎖班」：滿員也不鎖，而且會解開所有已經鎖住的時段。確定？'); };
+  $('aLockBack').onclick = function () { adm('/恢复锁班', '恢復自動鎖班'); };
+  $('aConfirm').onclick = function () {
+    var d = curDate();
+    adm('/确认 ' + d, '確認 ' + dayLabel(d, S.st && S.st.today, false), '把 ' + dayLabel(d, S.st && S.st.today, false) + ' 待確認的報班全部確認，並重新排位？');
+  };
+  /* 鎖班／解鎖的復原：只反轉「按下去之前狀態不同、重新載入後真的翻過來」的時段；一格都沒變就不給復原 */
+  function lockOpts(title, lock) {
+    var snap = selSnap();
+    return { title: title, write: true, clearSel: true, invAfter: function () {
+      return cmdsFor(snap, function (was, now) { return !!was && !!now && was.locked === !lock && now.locked === lock; },
+        function (rs, d) { return [(lock ? '/解锁 ' : '/锁班 ') + rs.join(' ') + ' ' + d]; }, lock ? '鎖班' : '解鎖');
+    } };
+  }
+  $('aLock').onclick = function () {
+    if (!needSel()) return;
+    if (!window.confirm('鎖住後，選取的時段不能報班也不能取消。確定？')) return;
+    runCmds(perDate(function (rs, d) { return '/锁班 ' + rs.join(' ') + ' ' + d; }, '鎖班'), lockOpts('鎖住時段', true));
+  };
+  $('aUnlock').onclick = function () {
+    if (!needSel()) return;
+    runCmds(perDate(function (rs, d) { return '/解锁 ' + rs.join(' ') + ' ' + d; }, '解鎖'), lockOpts('解鎖時段', false));
+  };
+  $('aRun').onclick = function () {
+    if (!needSel()) return;
+    var who = '';
+    if ($('aRunner').value) {
+      var wc = cleanName($('aRunner').value);
+      if (wc.err) { showResult([['warn', '跑者名字：' + wc.err]], true); return; }
+      who = wc.v;
+    }
+    var o = runAddOpts('報跑' + (who ? '（' + who + '）' : ''), false, function (rs, d) { return ['/砍跑 ' + rs.join(',') + ' ' + d]; });
+    o.who = who;
+    runCmds(perDate(function (rs, d) { return '/报跑 ' + rs.join(',') + ' ' + d + (who ? ' ' + who : ''); }, '報跑'), o);
+  };
+  $('aRunCut').onclick = function () {
+    if (!needSel()) return;
+    if (!window.confirm('取消選取時段的報跑？那幾班已報班的人會一起被清掉，記得通知他們。')) return;
+    // 復原只給「原本只有跑者、沒有任何別人」的時段，而且用原本那位跑者的名字報回去
+    var snap = selSnap(), keys = [];
+    runCmds(perDate(function (rs, d) { return '/砍跑 ' + rs.join(',') + ' ' + d; }, '取消報跑'), {
+      title: '取消報跑', write: true, clearSel: true,
+      invAfter: function () {
+        var l = cmdsFor(snap, function (was, now) { return !!was && !!was.p1 && was.p1plain && !cleanName(was.p1).err && cleanName(was.p1).v === was.p1 && nobodyElse(was) && !!now && !now.p1; },
+          function (rs, d, nm) { return ['/报跑 ' + rs.join(',') + ' ' + d + ' ' + nm]; }, '取消報跑', function (was) { return was.p1; });
+        keys = l.keys;
+        return l;
+      },
+      undoGuard: function () { return runGuard(keys, false)(); }
+    });
+  };
+  function memberByName(n) {
+    var ms = S.members || [];
+    for (var i = 0; i < ms.length; i++) if (String(ms[i].name) === n) return ms[i];
+    return null;
+  }
+  $('aProxy').onclick = function () {
+    if (!needSel()) return;
+    var nc = cleanName($('aWhoTxt').value), nm = nc.v;
+    var bc = cleanVal($('aBonus').value), b = bc.v, s6 = $('aRole').value === 's6';
+    var bad = !nm ? '要輸入要代報的名字' : nc.err ? nc.err : bc.err ? '倍率' + bc.err : (!numOk(b) || (+b !== 0 && (+b < 1.18 || +b > 3.88))) ? '倍率要是 1.18～3.88 的數字' : '';
+    $('aErr').textContent = bad; $('aErr').hidden = !bad;
+    if (bad) return;
+    if ($('aWhoTxt').value !== nm) $('aWhoTxt').value = nm;   // 讓使用者看到實際會送出的名字
+    if (memberByName(nm) && !window.confirm(nm + ' 已經在名冊裡。代報會另外建一個同名的臨時名單，不是他本人的帳號。還是要代報嗎？（建議請他自己用連結報）')) return;
+    runCmds(perRange(function (r, d) { return '/代报 ' + nm + ' ' + b + ' ' + r + ' ' + d + (s6 ? ' s6' : ''); }, '代報 ' + nm),
+      { title: '代報 ' + nm + (s6 ? '（S6）' : ''), write: true, clearSel: true });
+  };
+  function fillSelect(sel, first, names, other) {
+    var keep = sel.value;
+    clear(sel);
+    var o0 = el('option', '', first); o0.value = ''; sel.appendChild(o0);
+    for (var i = 0; i < names.length; i++) { var o = el('option', '', names[i]); o.value = names[i]; sel.appendChild(o); }
+    if (other) { var ox = el('option', '', '其他人（自己輸入名字）'); ox.value = '__other'; sel.appendChild(ox); }
+    sel.value = keep;
+    if (sel.value !== keep) sel.value = '';
+  }
+  function renderAdminLists() {
+    var ms = S.members || [], all = [], runners = [];
+    for (var i = 0; i < ms.length; i++) {
+      var n = String(ms[i].name || '');
+      if (!n) continue;
+      all.push(n);
+      if (/跑/.test(String(ms[i].identity || ''))) runners.push(n);
+    }
+    fillSelect($('aRunner'), '預設跑者', runners.length ? runners : all, false);
+  }
+
+  function renderTools() {
+    var n = selCount(), busy = S.busy, st = S.st || {};
+    var d = curDate(), dl = d ? dayLabel(d, st.today, false) : '';
+    $('fDay').textContent = dl; $('aDay').textContent = dl; $('aSelN').textContent = String(n);
+    $('selHint').textContent = n ? '已選 ' + n + ' 個時段（' + (function () { var g = selGroups(), t = []; for (var i = 0; i < g.order.length; i++) t.push(dayLabel(g.order[i], st.today, false) + ' ' + ranges(g.by[g.order[i]]).join('、') + ' 點'); return t.join('；'); })() + '）'
+      : '先在上面點選時段，再按下面的按鈕（報推手、報 S6、取消在最下面）';
+    $('bRun').hidden = !canRun();
+    $('bRunCancel').hidden = !(canRun() || iRunSomewhere());
+    $('runModeWrap').hidden = !canRun() || st.runner_same_slot !== 'ask';
+    var sb = ['bSupport', 'bRun', 'bRunCancel', 'aLock', 'aUnlock', 'aRun', 'aRunCut', 'aProxy'];
+    for (var i = 0; i < sb.length; i++) $(sb[i]).disabled = busy || !n;
+    var nb = ['fShort', 'fImg', 'fMine', 'fHours', 'fRules', 'fReg', 'aOpen', 'aClose', 'aAdminOnly', 'aAllOpen', 'aNeverLock', 'aLockBack', 'aConfirm'];
+    for (var k = 0; k < nb.length; k++) $(nb[k]).disabled = busy || !S.gid;
+    $('fShort').disabled = $('fShort').disabled || !d; $('fImg').disabled = $('fImg').disabled || !d; $('aConfirm').disabled = $('aConfirm').disabled || !d;
+    $('admin').hidden = !isAdmin();
+    $('tAdmin').hidden = !isAdmin();
+    $('carLinkT').textContent = isAdmin() ? '排班、設定' : '看完整班表';
+    if (S.tab === 'admin' && !isAdmin() && S.st) setTab('sign');
+    if (!$('regForm').hidden) $('rSend').disabled = busy || !!regCmd().bad;
+  }
+
+  $('aWhoTxt').oninput = $('aBonus').oninput = function () { $('aErr').hidden = true; };
+
+  /* ---------- 提示、5 秒復原 Toast ---------- */
+  var toastTimer = null, toastFn = null, noticeTimer = null;
+  function notice(t) {
+    var n = $('notice');
+    n.textContent = t; n.hidden = false;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(function () { n.hidden = true; }, 4500);
+  }
+  function hideToast() {
+    clearTimeout(toastTimer); toastTimer = null; toastFn = null;
+    $('toast').hidden = true;
+  }
+  function showToast(text, undoFn) {   // 一次一個：新的動作直接蓋掉舊的
+    hideToast();
+    $('toastT').textContent = text;
+    toastFn = undoFn || null;
+    $('toastUndo').hidden = !toastFn;
+    $('toast').hidden = false;
+    var bar = $('toastBar');
+    bar.style.webkitTransition = bar.style.transition = 'none';
+    bar.style.width = '100%';
+    void bar.offsetWidth;
+    bar.style.webkitTransition = bar.style.transition = 'width 5s linear';
+    bar.style.width = '0%';
+    toastTimer = setTimeout(hideToast, 5000);
+  }
+  $('toastUndo').onclick = function () { var f = toastFn; hideToast(); if (f) f(); };
+
+  /* ---------- 觸控滑動連選 ----------
+     熱力條：按住橫向拖曳（touch-action:none 只設在熱力條上）；點一下＝跳到那個時段。
+     時段清單：長按 350ms（之前手指移動超過 10px 就當成捲動、取消），再上下拖。已鎖、已滿的一律跳過。 */
+  var drag = null, lp = null, noClickUntil = 0;
+  function closestCls(n, cls) {
+    var re = new RegExp('(^|\\s)' + cls + '(\\s|$)');
+    while (n && n.nodeType === 1) { if (re.test(n.className || '')) return n; n = n.parentNode; }
+    return null;
+  }
+  function dragRows(d) {   // 回傳 [{r, i}]，i 是 heat 的小時或清單的列序
+    var out = [], lo = Math.min(d.a, d.b), hi = Math.max(d.a, d.b);
+    if (d.kind === 'heat') { var byH = heatRows(d.day); for (var h = lo; h <= hi; h++) out.push({ r: byH[h], i: h }); }
+    else { var rows = d.day.rows || []; for (var i = lo; i <= hi; i++) out.push({ r: rows[i], i: i }); }
+    return out;
+  }
+  function dragKeys(d) {
+    var list = dragRows(d), keys = [], hs = [], rows = [];
+    if (!d.mode) {
+      var ar = d.kind === 'heat' ? heatRows(d.day)[d.a] : (d.day.rows || [])[d.a];
+      d.mode = ar && S.sel[selKey(d.date, ar.hour)] ? 'del' : 'add';
+    }
+    for (var j = 0; j < list.length; j++) {
+      var r = list[j].r;
+      if (!r) continue;
+      var k = selKey(d.date, r.hour);
+      var ok = d.mode === 'del' ? !!S.sel[k] : (canDrag(r) || (d.kind === 'list' && list[j].i === d.a && canTap(r)));
+      if (ok) { keys.push(k); hs.push(hourNum(r.hour)); rows.push(r); }
+    }
+    return { keys: keys, hs: hs, rows: rows };
+  }
+  function showHint(t) { var n = $('dhint'); n.textContent = t; n.hidden = false; }
+  function hideHint() { $('dhint').hidden = true; }
+  function dragPreview() {
+    var R = dragKeys(drag), set = {};
+    for (var i = 0; i < R.keys.length; i++) set[R.keys[i]] = 1;
+    var ns = document.querySelectorAll('#heat .hc, #hours .hr');
+    for (var j = 0; j < ns.length; j++) {
+      var k = ns[j].getAttribute('data-k');
+      if (k && set[k]) ns[j].classList.add('pv'); else ns[j].classList.remove('pv');
+    }
+    if (!R.keys.length) { showHint('這段沒有可以選的時段（已鎖、已滿會跳過）'); return; }
+    var a = R.hs[0], b = R.hs[R.hs.length - 1];
+    showHint((drag.mode === 'del' ? '取消選取 ' : '已選 ') + a + (b !== a ? '–' + b : '') + ' 點（' + R.keys.length + ' 格）');
+  }
+  function dragCommit(d) {
+    var R = dragKeys(d);
+    for (var i = 0; i < R.keys.length; i++) {
+      if (d.mode === 'del') delete S.sel[R.keys[i]]; else S.sel[R.keys[i]] = snapOf(R.rows[i]);
+    }
+    noClickUntil = Date.now() + 350;
+    renderDayTabs(); renderHours(); renderBar();
+  }
+  // 熱力條
+  var heat = $('heat');
+  function heatIdx(x) {
+    var r = heat.getBoundingClientRect();
+    var i = Math.floor((x - r.left) / (r.width || 1) * 24);
+    return i < 0 ? 0 : i > 23 ? 23 : i;
+  }
+  function heatStart(x) {
+    if (S.busy || drag) return false;
+    var day = currentDay();
+    if (!day || day.xday) return false;
+    var i = heatIdx(x);
+    drag = { kind: 'heat', day: day, date: day.date, a: i, b: i, moved: false, mode: null };
+    return true;
+  }
+  function heatMove(x) {
+    if (!drag || drag.kind !== 'heat') return;
+    var i = heatIdx(x);
+    if (i !== drag.a) drag.moved = true;
+    if (drag.moved && i !== drag.b) { drag.b = i; dragPreview(); }
+    else if (drag.moved && $('dhint').hidden) dragPreview();
+  }
+  function heatEnd(cancel) {
+    if (!drag || drag.kind !== 'heat') return;
+    var d = drag; drag = null; hideHint();
+    if (cancel) { renderHeat(); return; }
+    if (!d.moved) { heatTap(d.a); return; }
+    dragCommit(d);
+  }
+  if (window.PointerEvent) {
+    heat.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      if (!heatStart(e.clientX)) return;
+      try { heat.setPointerCapture(e.pointerId); } catch (x) {}
+      e.preventDefault();
+    });
+    heat.addEventListener('pointermove', function (e) { if (drag && drag.kind === 'heat') { heatMove(e.clientX); e.preventDefault(); } });
+    heat.addEventListener('pointerup', function () { heatEnd(false); });
+    heat.addEventListener('pointercancel', function () { heatEnd(true); });
+  } else {
+    heat.addEventListener('touchstart', function (e) { if (e.touches.length === 1 && heatStart(e.touches[0].clientX)) e.preventDefault(); }, lopt(false));
+    heat.addEventListener('touchmove', function (e) { if (drag && drag.kind === 'heat' && e.touches[0]) { heatMove(e.touches[0].clientX); e.preventDefault(); } }, lopt(false));
+    heat.addEventListener('touchend', function () { heatEnd(false); });
+    heat.addEventListener('touchcancel', function () { heatEnd(true); });
+  }
+  heat.addEventListener('click', function (e) {   // 鍵盤（Enter／空白鍵）也能跳到時段
+    var c = closestCls(e.target, 'hc');
+    if (c && e.detail === 0) heatTap(+c.getAttribute('data-h'));
+  });
+  // 時段清單：長按後拖
+  var hoursBox = $('hours');
+  function rowIndex(day, k) {
+    var rows = day.rows || [];
+    for (var i = 0; i < rows.length; i++) if (selKey(day.date, rows[i].hour) === k) return i;
+    return -1;
+  }
+  function lpCancel() { if (lp) { clearTimeout(lp.t); lp = null; } }
+  function lpStart(x, y, target) {
+    lpCancel();
+    if (S.busy || drag) return;
+    var b = closestCls(target, 'hr');
+    if (!b || b.disabled || !b.getAttribute('data-k')) return;
+    lp = { x: x, y: y, b: b, t: setTimeout(lpFire, 350) };
+  }
+  function lpFire() {
+    var p = lp; lp = null;
+    if (!p || S.busy) return;
+    var day = currentDay();
+    if (!day || day.xday) return;
+    var i = rowIndex(day, p.b.getAttribute('data-k'));
+    if (i < 0) return;
+    drag = { kind: 'list', day: day, date: day.date, a: i, b: i, moved: true, mode: null };
+    try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {}
+    dragPreview();
+  }
+  /* 清單可見範圍：上面扣掉黏在頂端的選單，下面扣掉底部的動作列 */
+  function listZone() {
+    var H = window.innerHeight || 600, top = 0, bot = H, m = $('menu'), b = $('bar');
+    try { if (m) top = Math.max(0, m.getBoundingClientRect().bottom); } catch (e) {}
+    try { if (b && !b.hidden) bot = Math.min(H, b.getBoundingClientRect().top); } catch (e) {}
+    if (bot - top < 120) { top = 0; bot = H; }
+    return { top: top, bot: bot };
+  }
+  function lpHit(x, y) {   // 手指壓在選單／動作列上時，改用可見範圍邊緣那一列來算
+    var z = listZone(), yy = Math.max(z.top + 4, Math.min(z.bot - 4, y));
+    var b = closestCls(document.elementFromPoint(x, yy), 'hr');
+    if (b && b.getAttribute('data-k')) {
+      var i = rowIndex(drag.day, b.getAttribute('data-k'));
+      if (i >= 0 && i !== drag.b) { drag.b = i; dragPreview(); }
+    }
+  }
+  /* 自動捲動：手指停在邊緣也會一直捲（每 30ms 捲一點並重新算選到哪） */
+  var asT = null, asX = 0, asY = 0;
+  function asStop() { if (asT) { clearInterval(asT); asT = null; } }
+  function asStep() {
+    if (!drag || drag.kind !== 'list') { asStop(); return; }
+    var z = listZone(), d = 0;
+    if (asY < z.top + 50) d = -Math.min(24, 6 + (z.top + 50 - asY) / 4);
+    else if (asY > z.bot - 50) d = Math.min(24, 6 + (asY - (z.bot - 50)) / 4);
+    if (!d) return;
+    var y0 = window.pageYOffset;
+    window.scrollBy(0, d);
+    if (window.pageYOffset !== y0) lpHit(asX, asY);
+  }
+  function lpMove(x, y) {
+    if (lp) { if (Math.abs(x - lp.x) > 10 || Math.abs(y - lp.y) > 10) lpCancel(); return false; }
+    if (!drag || drag.kind !== 'list') return false;
+    asX = x; asY = y;
+    lpHit(x, y);
+    if (!asT) asT = setInterval(asStep, 30);
+    return true;
+  }
+  function lpEnd(cancel) {
+    lpCancel(); asStop();
+    if (!drag || drag.kind !== 'list') return;
+    var d = drag; drag = null; hideHint();
+    noClickUntil = Date.now() + 350;
+    if (cancel) { renderHours(); return; }
+    dragCommit(d);
+  }
+  hoursBox.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) { lpCancel(); return; }
+    lpStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+  }, lopt(true));
+  document.addEventListener('touchmove', function (e) {
+    var t = e.touches && e.touches[0];
+    if (t && lpMove(t.clientX, t.clientY)) e.preventDefault();   // 拖曳中才擋捲動
+  }, lopt(false));
+  document.addEventListener('touchend', function () { lpEnd(false); });
+  document.addEventListener('touchcancel', function () { lpEnd(true); });
+  var lastTouch = 0;
+  document.addEventListener('touchstart', function () { lastTouch = Date.now(); }, lopt(true));
+  hoursBox.addEventListener('mousedown', function (e) { if (e.button || Date.now() - lastTouch < 800) return; lpStart(e.clientX, e.clientY, e.target); });
+  document.addEventListener('mousemove', function (e) { if (Date.now() - lastTouch < 800) return; lpMove(e.clientX, e.clientY); });
+  document.addEventListener('mouseup', function () { if (Date.now() - lastTouch < 800) return; lpEnd(false); });
+  hoursBox.addEventListener('contextmenu', function (e) { if (drag || lp) e.preventDefault(); });
+
+  /* ---------- Canvas 即時班表圖 ---------- */
+  // 簡潔好讀的表格：一列一個時段，欄位是 P1 跑者、P2～P5；每次班表更新都重畫（不跟機器人要美圖）。
+  // 畫面上的顏色跟著頁面的 CSS 變數；存成圖片時固定用淺色底，方便分享。
+  var CV_FONT = "'Iansui','PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif";
+  var CV_LIGHT = { bg: '#ffffff', ink: '#2b3240', ink2: '#5a6475', ink3: '#8a93a3', line: '#dfe4ec', bad: '#c0453b', mine: '#2f8f5b', flash: '#fff1c9' };
+  var CV_TINT = { zebra: 'rgba(120,130,145,.05)', head: 'rgba(120,130,145,.10)', lock: 'rgba(120,130,145,.17)' };
+  function cvVar(cs, n, d) { var v = ''; try { v = String(cs.getPropertyValue(n) || '').replace(/^\s+|\s+$/g, ''); } catch (e) { v = ''; } return v || d; }
+  function cvPal() {
+    var cs = null;
+    try { cs = window.getComputedStyle(document.documentElement); } catch (e) { cs = null; }
+    if (!cs) return CV_LIGHT;
+    return { bg: cvVar(cs, '--box', CV_LIGHT.bg), ink: cvVar(cs, '--ink', CV_LIGHT.ink), ink2: cvVar(cs, '--ink2', CV_LIGHT.ink2), ink3: cvVar(cs, '--ink3', CV_LIGHT.ink3),
+      line: cvVar(cs, '--line', CV_LIGHT.line), bad: cvVar(cs, '--bad', CV_LIGHT.bad), mine: cvVar(cs, '--ok', CV_LIGHT.mine), flash: cvVar(cs, '--warn-bg', CV_LIGHT.flash) };
+  }
+  function fit(x, t, w) {
+    t = String(t || '');
+    if (x.measureText(t).width <= w) return t;
+    while (t.length > 1 && x.measureText(t + '…').width > w) t = t.slice(0, -1);
+    return t + '…';
+  }
+  function cvTitle(st, day) {
+    var cars = (st.cars && st.cars.length) ? st.cars : S.cars, cn = '';
+    for (var c = 0; c < (cars || []).length; c++) if (+cars[c].no === +S.car) cn = cars[c].name || (cars[c].no + ' 車');
+    if (!cn) cn = String(st.guild || S.guildName || '班表');
+    var dl = '';
+    if (day) {
+      var dt = parseDate(day.date);
+      dl = dt ? (dt.getMonth() + 1) + '/' + dt.getDate() + (day.xday ? ' 深夜場' : '（' + '日一二三四五六'.charAt(dt.getDay()) + '）') : String(day.date);
+    }
+    return cn + (dl ? '　' + dl : '');
+  }
+  function cvHMS(t) { var d = new Date(t || Date.now()); return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
+  /* 名字太長：先折成兩行，還放不下才在第二行尾巴加 … */
+  function cvWrap(x, t, w) {
+    t = String(t || '');
+    if (x.measureText(t).width <= w) return [t];
+    var n = 1;
+    while (n < t.length && x.measureText(t.slice(0, n + 1)).width <= w) n++;
+    return [t.slice(0, n), fit(x, t.slice(n), w)];
+  }
+  /* 畫在 cv 上：W 是 CSS 寬度，pal 是顏色，dpr 是解析度倍數 */
+  function cvPaint(cv, W, pal, dpr, dbg, stamp) {
+    var x;
+    try { x = cv.getContext('2d'); } catch (e) { x = null; }
+    if (!x) return;
+    var st = S.st || {}, day = currentDay(), rows = (day && day.rows) || [];
+    var nSeat = 4;
+    for (var q = 0; q < rows.length; q++) nSeat = Math.max(nSeat, (rows[q].seats || []).length);
+    var F1 = '15px ' + CV_FONT, F2 = '12px ' + CV_FONT, L1 = 18, L2 = 15;
+    x.font = F1;
+    var TW = Math.max(48, Math.ceil(x.measureText('20–21').width) + 12), cw = (W - TW) / (nSeat + 1), room = cw - 5;
+    function colX(i) { return i ? TW + cw * (i - 1) : 0; }
+    // 先排版：每格要幾行字，決定每列高度（名字放不下就折行，列跟著變高）
+    var fk = (S.flashKeys && Date.now() - S.flashAt < 1200) ? S.flashKeys : null, lay = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i], mine = day.xday ? null : myOf(day.date, r.hour), ss = r.seats || [];
+      var row = [{ name: r.p1 && r.p1.name, me: !!(r.p1 && r.p1.mine), bonus: r.p1 && r.p1.bonus, runner: true, pos: 'p1' }];
+      for (var s = 0; s < nSeat; s++) {
+        var se = ss[s] || {};
+        row.push({ name: se.name, hold: se.hold, s6: se.role === 's6', bonus: se.bonus, me: !!(mine && mine.seat && se.pos === mine.seat), pos: se.pos || ('p' + (s + 2)) });
+      }
+      var rh = 50;
+      for (var cI = 0; cI < row.length; cI++) {
+        var ce = row[cI], has = !!ce.name && !ce.hold;
+        if (has) { ce.nm = String(ce.name); ce.col = ce.me ? pal.mine : pal.ink; ce.kind = 'name'; }
+        else if (ce.hold) { ce.nm = '佔位'; ce.col = pal.ink3; ce.kind = 'hold'; }
+        else if (ce.runner) { ce.nm = '未定'; ce.col = pal.ink3; ce.kind = 'runner-empty'; }
+        else { ce.nm = '缺'; ce.col = pal.bad; ce.kind = 'empty'; }
+        ce.sub = has ? ((ce.s6 ? 'S6' : '') + (+ce.bonus ? (ce.s6 ? ' ' : '') + '×' + fmtB(ce.bonus) : '')) : '';
+        x.font = F1; ce.lines = cvWrap(x, ce.nm, room);
+        ce.inl = false;
+        if (ce.sub && ce.lines.length === 1) { var nw = x.measureText(ce.lines[0]).width; x.font = F2; ce.inl = nw + 4 + x.measureText(ce.sub).width <= room; ce.nw = nw; }
+        if (ce.sub && !ce.inl) { x.font = F2; ce.sub = fit(x, ce.sub, room); }
+        var need = ce.lines.length * L1 + (ce.sub && !ce.inl ? L2 : 0) + 12;
+        if (need > rh) rh = need;
+      }
+      lay.push({ r: r, row: row, h: rh, k: selKey(day.date, r.hour) });
+    }
+    var HEAD = 46, TH = 30, FOOT = 30, body = 0;
+    for (var b = 0; b < lay.length; b++) body += lay[b].h;
+    if (!lay.length) body = 50;
+    var H = HEAD + TH + body + FOOT;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px';
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.textBaseline = 'middle'; x.textAlign = 'left';
+    x.fillStyle = pal.bg; x.fillRect(0, 0, W, H);
+    // 標題：車名＋日期
+    x.fillStyle = pal.ink; x.font = 'bold 17px ' + CV_FONT;
+    x.fillText(fit(x, cvTitle(st, day), W - 24), 12, HEAD / 2 + 1);
+    var y = HEAD;
+    x.fillStyle = CV_TINT.head; x.fillRect(0, y, W, TH);
+    x.fillStyle = pal.ink2; x.font = '13px ' + CV_FONT;
+    x.fillText(fit(x, '時段', TW - 12), 8, y + TH / 2);
+    x.fillText(x.measureText('P1 跑者').width <= room ? 'P1 跑者' : fit(x, '跑者', room), colX(1) + 4, y + TH / 2);
+    for (var p = 0; p < nSeat; p++) x.fillText('P' + (p + 2), colX(p + 2) + 4, y + TH / 2);
+    y += TH;
+    var cells = [], anyMine = false, lines = [y];
+    if (!lay.length) {
+      x.fillStyle = pal.ink3; x.font = F1;
+      x.fillText(fit(x, day ? '這天還沒有排班時段' : '這台車最近還沒有排班時段', W - 24), 12, y + 25);
+      lines.push(y + 50);
+    }
+    for (i = 0; i < lay.length; i++) {
+      var L = lay[i], RH = L.h; r = L.r;
+      if (r.locked) { x.fillStyle = CV_TINT.lock; x.fillRect(0, y, W, RH); }
+      else if (i % 2) { x.fillStyle = CV_TINT.zebra; x.fillRect(0, y, W, RH); }
+      if (fk && fk[L.k]) { x.fillStyle = pal.flash; x.fillRect(0, y, W, RH); }
+      // 時段欄（鎖定的多一行「鎖」）
+      var hn = hourNum(r.hour), my = y + RH / 2;
+      x.fillStyle = pal.ink; x.font = F1;
+      x.fillText(pad(hn % 24) + '–' + pad((hn + 1) % 24), 6, r.locked ? my - 8 : my);
+      if (r.locked) { x.fillStyle = pal.ink2; x.font = F2; x.fillText('鎖', 6, my + 11); }
+      for (cI = 0; cI < L.row.length; cI++) {
+        ce = L.row[cI];
+        var cx = colX(cI + 1), kind = ce.kind;
+        if (fk && fk[L.k + '|' + ce.pos]) { x.fillStyle = pal.flash; x.fillRect(cx, y, cw, RH); }
+        var nl = ce.lines.length, blk = nl * L1 + (ce.sub && !ce.inl ? L2 : 0), ty = my - blk / 2 + L1 / 2;
+        x.globalAlpha = kind === 'empty' ? 0.8 : 1;
+        x.fillStyle = ce.col; x.font = F1;
+        for (var li = 0; li < nl; li++) x.fillText(ce.lines[li], cx + 3, ty + li * L1);
+        x.globalAlpha = 1;
+        if (ce.sub) {
+          x.fillStyle = pal.ink2; x.font = F2;
+          if (ce.inl) x.fillText(ce.sub, cx + 3 + ce.nw + 4, my + 1);
+          else x.fillText(ce.sub, cx + 3, ty + nl * L1 - L1 / 2 + L2 / 2 + 1);
+        }
+        if (ce.me) { anyMine = true; x.strokeStyle = pal.mine; x.lineWidth = 2; x.strokeRect(cx + 1, y + 1, cw - 2, RH - 2); kind += ' mine'; }
+        if (r.locked) kind += ' locked';
+        if (dbg) cells.push({ row: i, col: cI, pos: ce.pos, hour: r.hour, x: cx, y: y, w: cw, h: RH, kind: kind, text: ce.lines.join('') });
+      }
+      y += RH; lines.push(y);
+    }
+    // 細格線
+    x.strokeStyle = pal.line; x.lineWidth = 1;
+    x.beginPath();
+    for (var hy = 0; hy < lines.length; hy++) { var ly = Math.round(lines[hy]) - 0.5; x.moveTo(0, ly); x.lineTo(W, ly); }
+    x.moveTo(0, HEAD - 0.5); x.lineTo(W, HEAD - 0.5);
+    for (var v = 1; v <= nSeat + 1; v++) { var vx = Math.round(colX(v)) - 0.5; x.moveTo(vx, HEAD); x.lineTo(vx, HEAD + TH + body); }
+    x.stroke();
+    // 頁尾：圖例＋更新時間
+    x.fillStyle = pal.ink3; x.font = '12px ' + CV_FONT;
+    x.fillText(fit(x, S.demo ? '示範資料（假的）' : (anyMine ? '框起來的是你的班' : '缺＝還沒有人'), W / 2), 8, H - FOOT / 2);
+    if (stamp) { x.textAlign = 'right'; x.fillText('更新 ' + cvHMS(S.lastOk), W - 8, H - FOOT / 2); x.textAlign = 'left'; }   // 畫面上的時間看上面那行；只有存圖／放大才印時間
+    if (dbg) dbg.cv = { W: W, H: H, dpr: dpr, head: HEAD + TH, rows: rows.length, cells: cells, stamp: !!stamp };
+  }
+  function cvW(cv) { var w = cv && cv.parentNode ? cv.parentNode.clientWidth : 0; return Math.min(720, w > 0 ? Math.round(w) : 343); }   // 不可比外框寬，不然會被 CSS 壓扁
+  function cvDbg() { var d = window.__schDebug; return (d && typeof d === 'object') ? d : null; }   // 只有測試會先設 window.__schDebug
+  function cvStamp() { var n = $('cvNote'); if (n) n.textContent = (S.dead || failN ? '上次更新 · ' : '即時更新 · ') + cvHMS(S.lastOk); }
+  function drawSched() {
+    var cv = $('cv');
+    if (!cv || $('pQuery').hidden || $('app').hidden) return;
+    var W = cvW(cv), dbg = cvDbg();
+    cvPaint(cv, W, cvPal(), Math.min(3, window.devicePixelRatio || 1), dbg);
+    cv.style.width = W + 'px';
+    if (dbg) dbg.cvDraws = (dbg.cvDraws || 0) + 1;
+    cvStamp();
+  }
+  setInterval(function () { if (!$('pQuery').hidden) cvStamp(); }, 1000);
+  /* 「班表圖」按鈕：捲到下面的即時班表圖，框一下讓人看到 */
+  var cvHiT = null;
+  function showSched() {
+    if (S.tab !== 'query') setTab('query');
+    drawSched();
+    var b = $('cvBox');
+    var m = $('menu'), off = (m ? m.offsetHeight : 0) + 8;   // 上方選單是黏住的，捲動時讓出它的高度
+    var top = b.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0) - off;
+    top = Math.max(0, top);
+    // 舊 Safari 的 scrollTo 不認物件參數也不會丟錯（會捲到最上面），所以先偵測
+    if ('scrollBehavior' in document.documentElement.style) { try { window.scrollTo({ top: top, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, top); } }
+    else window.scrollTo(0, top);
+    b.className = 'box cvhi'; clearTimeout(cvHiT);
+    cvHiT = setTimeout(function () { b.className = 'box'; }, 1400);
+  }
+  var rsT = null;
+  function cvLater() { clearTimeout(rsT); rsT = setTimeout(drawSched, 200); }
+  window.addEventListener('resize', cvLater);
+  window.addEventListener('orientationchange', cvLater);
+  try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { drawSched(); }, function () {}); } catch (e) {}
+  try { if (document.fonts && document.fonts.load) document.fonts.load("16px 'Iansui'").then(function () { drawSched(); }, function () {}); } catch (e) {}
+  /* 存圖／放大：另外畫一張淺色底、至少 2 倍解析度的圖 */
+  function cvMake() {
+    var c = document.createElement('canvas');
+    cvPaint(c, Math.max(360, cvW($('cv'))), CV_LIGHT, Math.max(2, Math.min(3, window.devicePixelRatio || 1)), null, true);
+    return c;
+  }
+  function cvURL() { try { return cvMake().toDataURL('image/png'); } catch (e) { return ''; } }
+  $('cvZoom').onclick = function () { var u = cvURL(); if (u) openZoom(u); };
+  $('cvSave').onclick = function () {
+    drawSched();
+    var cv = cvMake(), name = 'schedule-' + (curDate() || 'today') + '.png', a = document.createElement('a');   // 檔名用英數：有些瀏覽器會把中文檔名換成 download
+    // iOS Safari 不支援 download：改成全螢幕顯示圖片，讓使用者長按儲存
+    if (IOS || !('download' in a) || !cv.toBlob || !window.URL || !URL.createObjectURL) {
+      var u = cvURL();
+      if (u) { openZoom(u); notice('長按圖片就可以存到相簿'); } else notice('這個瀏覽器不能存圖，請直接截圖');
+      return;
+    }
+    try {
+      cv.toBlob(function (b) {
+        if (!b) { var u2 = cvURL(); if (u2) openZoom(u2); return; }
+        var href = URL.createObjectURL(b);
+        a.href = href; a.download = name; a.style.display = 'none';
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { try { document.body.removeChild(a); URL.revokeObjectURL(href); } catch (e) {} }, 4000);
+        notice('已存成圖片：' + name);
+      }, 'image/png');
+    } catch (e) { var u3 = cvURL(); if (u3) openZoom(u3); }
+  };
+
+  /* ---------- Google 試算表同步 ----------
+     跟完整車隊頁（js/car.js carFSheet／carFSheetInfo）走同一條路：POST /car/api/sheet?gid=<gid>&car=<n>，
+     body = {action, …, gid, car}，標頭 X-Car-Link（Worker 的 car.js proxy 認 token，照原樣轉給機器人 /api/sheet）。
+     誰能看、誰能改全由機器人決定（成員打這條會被機器人回 403：查詢頁就什麼都不顯示）。
+     節流：狀態快取 60 秒；管理頁看得到時每 30 秒重讀一次；背景處理中（pending）最多再問 7 次（約 90 秒）。 */
+  var SH = {}, shBgT = null;
+  var SH_ID_RE = /^[A-Za-z0-9_-]{20,}$/, SH_URL_RE = /\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/;
+  var SH_TTL = 60000, SH_BG = 30000, SH_PEND = [4000, 8000, 15000, 15000, 15000, 15000, 15000];
+  S.shCar = 0; S.shBusy = false; S.shDraft = {}; S.shRes = null; S.shPend = null; S.shDate = ''; S.shStepsOpen = false; S.shLater = false;
+  function shCarNo() { return +S.shCar || +S.car || 1; }
+  function shK(car) { return S.gid + '|' + car; }
+  function shOf(car) { return SH[shK(car)] || null; }
+  function shInfo(car) { var s = shOf(car); return s && s.data ? s.data : null; }
+  function shTxt(v) { return String(v == null ? '' : v).replace(/<\/?[a-z][^<>]*>/gi, '').replace(/[\uD83C-\uD83E][\uDC00-\uDFFF]|[\u2600-\u27BF\uFE0F\u200D]/g, '').replace(/^\s+|\s+$/g, ''); }
+  function shMsg(d, dflt) { var m = shTxt(d && d.msg); return d && d.pending ? (m || '已送出，機器人在背景處理中') : (m || dflt); }
+  function shCarName(car) {
+    var cars = (S.st && S.st.cars && S.st.cars.length) ? S.st.cars : S.cars;
+    for (var i = 0; i < (cars || []).length; i++) if (+cars[i].no === +car) return String(cars[i].name || (car + ' 車'));
+    return car + ' 車';
+  }
+  function shUrlOk(u) { return /^https:\/\/docs\.google\.com\/[^\s"'<>]*$/.test(String(u || '')); }
+  /* 輸入框：去頭尾空白與看不見的字元；接受整個網址或只有 ID，取出 ID 再送（最多 300 字） */
+  function shCleanId(raw) {
+    var v = String(raw == null ? '' : raw).replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028-\u202E\u2060-\u2064\uFEFF]/g, '').replace(/^\s+|\s+$/g, '');
+    if (!v) return { id: '' };
+    if (v.length > 300) return { err: '太長了（最多 300 字），請只貼試算表網址或 ID' };
+    v = v.replace(/\s+/g, '');
+    var m = SH_URL_RE.exec(v);
+    if (m) return { id: m[1] };
+    if (/^https?:/i.test(v) || /docs\.google\.com/i.test(v)) return { err: '這個網址裡找不到試算表 ID，請從試算表的網址列整個複製（…/spreadsheets/d/一長串/edit）' };
+    if (SH_ID_RE.test(v)) return { id: v };
+    return { err: '看起來不是 Google 試算表的網址或 ID' };
+  }
+  function shCall(car, body) {
+    var b = {};
+    for (var k in body) if (Object.prototype.hasOwnProperty.call(body, k)) b[k] = body[k];
+    b.gid = S.gid; b.car = +car;
+    return api('/car/api/sheet?gid=' + encodeURIComponent(S.gid) + '&car=' + encodeURIComponent(String(car)), b);
+  }
+  /* force：true＝一定重讀（操作後、按重新整理）；'bg'＝背景重讀（不重試被機器人拒絕的）；false＝快取 60 秒內不讀 */
+  function shLoad(car, force) {
+    car = +car || shCarNo();
+    if (!S.gid || S.dead) return Promise.resolve(null);
+    var k = shK(car), cur = SH[k] || (SH[k] = { data: null, err: '', at: 0, busy: false, denied: false, again: false, p: null });
+    if (cur.busy) { if (force) cur.again = true; return cur.p; }
+    if (cur.denied && force !== true) return Promise.resolve(null);
+    if (!force && cur.at && Date.now() - cur.at < SH_TTL) return Promise.resolve(cur.data);
+    var g0 = S.gid;
+    cur.busy = true;
+    cur.p = shCall(car, { action: 'info' }).then(function (j) {
+      cur.busy = false;
+      if (S.gid !== g0) return null;
+      cur.data = j && typeof j === 'object' ? j : null; cur.err = ''; cur.denied = false; cur.at = Date.now();
+      return cur.data;
+    }, function (e) {
+      cur.busy = false;
+      if (S.gid !== g0) return null;
+      if (e && (LINK_DEAD[e.code] || e.status === 401)) { fail(e); return null; }
+      rateHit(e);
+      cur.at = Date.now();
+      cur.err = errText(e);
+      if (e && e.status === 403) { cur.denied = true; cur.data = null; }   // 機器人說你不能看（成員）：這次開頁不再問
+      return null;
+    }).then(function (d) {
+      shRender();
+      if (cur.again) { cur.again = false; return shLoad(car, true); }
+      return d;
+    });
+    return cur.p;
+  }
+  function shEnsure() {
+    var adm = isAdmin(), was = $('shBox').hidden;
+    $('shBox').hidden = !adm;
+    if (was && adm) shRender();
+    if (S.gid && !S.dead) {
+      if (S.tab === 'admin' && adm) { shLoad(shCarNo(), false); if (!shBgT) shBgKick(); }
+      shLoad(S.car, false);       // 頁首的「打開班表試算表」要用，不限查詢頁
+    }
+    shRenderQ();
+  }
+  function shBgKick() {
+    clearTimeout(shBgT); shBgT = null;
+    if (S.tab !== 'admin' || !isAdmin() || S.dead || !S.gid) return;
+    shBgT = setTimeout(function () {
+      shBgT = null;
+      if (S.tab === 'admin' && visible() && !S.shBusy && !S.shPend && !S.dead && !$('shBox').hidden) shLoad(shCarNo(), 'bg').then(shBgKick, shBgKick);
+      else shBgKick();
+    }, SH_BG);
+  }
+  /* 背景處理中：隔幾秒再問狀態，直到變了（或 busy 結束），最多約 90 秒 */
+  function shSig(i) { return i ? [i.synced_at, i.last_err, i.need_choice ? 1 : 0, (i.check && i.check.at) || '', i.last_push || '', i.busy || ''].join('|') : ''; }
+  function shPoll(car, kind, before) {
+    var s0 = shSig(before), n = 0, g0 = S.gid;
+    if (S.shPend && S.shPend.t) clearTimeout(S.shPend.t);
+    S.shPend = { car: car, kind: kind, t: null };
+    function step() {
+      if (!S.shPend || S.gid !== g0 || S.dead) return;
+      if (!visible()) { S.shPend.t = setTimeout(step, 15000); return; }
+      shLoad(car, true).then(function (d) {
+        if (!S.shPend || S.gid !== g0) return;
+        n++;
+        var fin = !!d && (d.busy != null ? !d.busy : shSig(d) !== s0);
+        if (!fin && n < SH_PEND.length) { S.shPend.t = setTimeout(step, SH_PEND[n]); return; }
+        S.shPend = null;
+        var r;
+        if (kind === 'check') {
+          var ck = fin && d && d.check && typeof d.check === 'object' ? d.check : null;
+          r = ck ? { msg: ck.ok ? '連線正常' : '連線失敗：' + shTxt(ck.msg), bad: !ck.ok } : { msg: '檢查還在背景進行，稍後按「重新整理」看結果。', warn: true };
+        } else if (!fin) r = { msg: '還在背景處理（超過 90 秒）；稍後按「重新整理」看結果。', warn: true };
+        else if (d.need_choice) r = { msg: '表上和機器人都有班表而且不一樣，要先選以哪邊為準（這次什麼都沒改）。', warn: true };
+        else if (d.last_err) r = { msg: '同步失敗：' + shTxt(d.last_err), bad: true };
+        else r = { msg: '完成了' + (d.synced_at ? '（上次同步 ' + String(d.synced_at) + '）' : '') + '。' };
+        r.car = car;
+        S.shRes = r;
+        if (fin && kind !== 'check') loadState(false);
+        shRender();
+      });
+    }
+    S.shPend.t = setTimeout(step, SH_PEND[0]);
+    shRender();
+  }
+  /* 一個寫入動作：送出 → 結果寫在卡片裡 → 重讀狀態（pending 就改成隔幾秒再問） */
+  function shSend(car, body, okMsg, kind) {
+    if (S.shBusy) { notice('上一個試算表操作還在處理中'); return Promise.resolve(null); }
+    if (S.shPend) { notice('機器人還在背景處理上一個動作，等一下再按'); return Promise.resolve(null); }
+    var before = shInfo(car), g0 = S.gid;
+    S.shBusy = true; S.shRes = null; shRender();
+    return shCall(car, body).then(function (d) {
+      S.shBusy = false;
+      if (S.gid !== g0) return null;
+      d = d && typeof d === 'object' ? d : {};
+      var r = { car: car, msg: typeof okMsg === 'function' ? okMsg(d) : shMsg(d, okMsg), miss: [], items: [] };
+      if (d.check && typeof d.check === 'object') {
+        r.msg = d.check.ok ? '連線正常' : '連線失敗：' + shTxt(d.check.msg);
+        r.bad = !d.check.ok;
+        if (!d.check.ok && d.check.hint) r.hint = shTxt(d.check.hint);
+      }
+      if (d.need_choice) r.warn = true;
+      var ms = Array.isArray(d.miss) ? d.miss : [];
+      for (var i = 0; i < ms.length && i < 8; i++) r.miss.push(shTxt(ms[i]));
+      S.shRes = r;
+      if (d.pending) shPoll(car, kind || 'act', before);
+      else { shRender(); shLoad(car, true); }
+      return d;
+    }, function (e) {
+      S.shBusy = false;
+      if (S.gid !== g0) return null;
+      if (e && (LINK_DEAD[e.code] || e.status === 401)) { fail(e); return null; }
+      rateHit(e);
+      var hint = e && e.body && e.body.hint ? shTxt(e.body.hint) : '';
+      S.shRes = { car: car, bad: true, msg: errText(e), hint: hint };
+      shRender();
+      if (!(e && e.status === 429)) shLoad(car, true);      // 機器人會把失敗原因記在 last_err
+      return null;
+    });
+  }
+  function shCopy(txt) {
+    function done(ok) { notice(ok ? '已複製服務帳號信箱' : '複製不了，請長按信箱自己複製'); }
+    function legacy() {
+      var ok = false, ta = document.createElement('textarea');
+      ta.value = txt; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.left = '-9999px'; ta.style.fontSize = '16px';
+      document.body.appendChild(ta);
+      try { ta.select(); ta.setSelectionRange(0, txt.length); ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      done(ok);
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) { navigator.clipboard.writeText(txt).then(function () { done(true); }, legacy); return; }
+    } catch (e) {}
+    legacy();
+  }
+  function shDays() {
+    var st = S.st || {}, t = parseDate(st.today) || new Date(), out = [];
+    for (var i = 0; i < 7; i++) { var d = ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + i)); out.push({ v: d, n: dayLabel(d, ymd(t), false) }); }
+    return out;
+  }
+  function shDateNow() {
+    var ds = shDays(), want = S.shDate || curDate();
+    for (var i = 0; i < ds.length; i++) if (ds[i].v === want) return want;
+    return ds[0].v;
+  }
+
+  /* 卡片上的按鈕 */
+  function shDo(act, arg) {
+    var car = shCarNo(), info = shInfo(car), nm = shCarName(car);
+    if (act === 'reload') { shLoad(car, true); return; }
+    if (act === 'config') {
+      var inp = $('shId'), c = shCleanId(inp ? inp.value : (S.shDraft[car] || ''));
+      if (inp && document.activeElement === inp) { S.shDraft[car] = inp.value; try { inp.blur(); } catch (e0) {} S.shLater = false; }   // 按「前往」時焦點還在框裡：先收起鍵盤，不然結果被擋著不畫
+      if (c.err) { S.shRes = { car: car, bad: true, msg: c.err }; shRender(); return; }
+      var saved = info ? String(info.sheet_id || '') : '';
+      if (!c.id && !saved) { S.shRes = { car: car, bad: true, msg: '先貼上試算表網址或 ID' }; shRender(); return; }
+      if (c.id && c.id === saved) { delete S.shDraft[car]; S.shRes = { car: car, msg: '這張試算表已經存好了' }; shRender(); return; }
+      if (!c.id && !window.confirm('清除「' + nm + '」的試算表連結？之後就不會再同步（試算表本身不會被刪）。')) return;
+      shSend(car, { action: 'config', sheet_id: c.id }, c.id ? '已儲存試算表' : '已清除試算表連結').then(function (d) { if (d) delete S.shDraft[car]; shRender(); });
+      return;
+    }
+    if (!info) { notice('試算表狀態還沒讀到，請稍候再試'); return; }
+    if (!info.sheet_id) { notice('先在第 3 步貼上試算表網址並儲存'); return; }
+    if (act === 'check') { shSend(car, { action: 'check' }, '已送出檢查', 'check'); return; }
+    if (act === 'bot' || act === 'sheet') {
+      var tab = shTxt(info.tab) || '班表';
+      var q = act === 'bot'
+        ? '以機器人為準：試算表的「' + tab + '」分頁會改成「' + nm + '」現在的班表；表上原本的內容會先備份到另一個分頁。確定？'
+        : '以試算表為準：「' + tab + '」分頁上跟機器人不一樣的格子，都會照表改進機器人（那些時段會標成手動）；機器人有、表上沒有的班不會被砍。確定？';
+      if (!window.confirm(q)) return;
+      shSend(car, { action: 'sync', mode: act }, '已同步', 'sync').then(function (d) { if (d && !d.pending) loadState(false); });
+      return;
+    }
+    if (act === 'sync') { shSend(car, { action: 'sync' }, '已同步', 'sync').then(function (d) { if (d && !d.pending && +d.pulled > 0) loadState(false); }); return; }
+    if (act === 'auto') {   // 機器人的 config 一定會改寫 sheet_id：要把已儲存的那個 ID 一起送回去
+      var nv = !info.auto;
+      shSend(car, { action: 'config', sheet_id: String(info.sheet_id), auto: nv }, nv ? '已開啟自動同步' : '已關閉自動同步');
+      return;
+    }
+    if (act === 'format') { shSend(car, { action: 'format' }, '已重新套用表格格式'); return; }
+    var date = shDateNow();
+    if (act === 'push') { shSend(car, { action: 'push', date: date }, '已推送 ' + date); return; }
+    if (act === 'pull') {
+      if (!window.confirm('從試算表套用「' + nm + '」' + date + '：分頁上 P2～P5 的名字會覆蓋這一天的班表（查無成員的名字不會套用，會列出來）。確定？')) return;
+      shSend(car, { action: 'pull', date: date }, '已套用 ' + date).then(function (d) { if (d) loadState(false); });
+      return;
+    }
+    if (act === 'undo') {
+      if (!/^[0-9a-f]{4,16}$/.test(String(arg && arg.id))) return;
+      if (!window.confirm('還原這次從試算表套用的變更？（' + arg.head + '）\n之後又被改過的時段不會動；還原後的內容下一輪會寫回試算表。')) return;
+      shSend(car, { action: 'undo', id: String(arg.id) }, '已還原').then(function (d) { if (d) loadState(false); });
+    }
+  }
+
+  /* 卡片畫面（照完整車隊頁的步驟卡片與狀態列） */
+  function shBtn(txt, cls, act, arg, off) {
+    var b = el('button', 'btn big ' + (cls || 'soft'), txt);
+    b.type = 'button';
+    b.disabled = !!off || S.shBusy;
+    b.setAttribute('data-sh', act);
+    b.onclick = function () { shDo(act, arg); };
+    return b;
+  }
+  function shP(cls, t) { return el('p', cls, t); }
+  function shList(arr, max) {
+    var ul = el('ul'), n = Math.min(arr.length, max || 8);
+    for (var i = 0; i < n; i++) ul.appendChild(el('li', '', shTxt(arr[i])));
+    if (arr.length > n) ul.appendChild(el('li', 'dim', '還有 ' + (arr.length - n) + ' 筆'));
+    return ul;
+  }
+  /* 機器人的 paused 是錯誤代碼，不是給人看的字：對得上就翻成中文，對不上就不顯示 */
+  var SH_PAUSE = { forbidden: '機器人沒有試算表的編輯權限', read_only: '服務帳號只有檢視權限', not_found: '找不到這張試算表',
+    no_creds: '機器人還沒設定服務帳號', bad_creds: '服務帳號金鑰有問題', network: '連不到 Google', quota: 'Google 暫時限制次數', header: '表頭被改動了' };
+  function shView(info) {
+    var two = !!info.two_way, v2 = two && +info.v >= 2;
+    var saved = String(info.sheet_id || ''), sec = two && +info.interval > 0 ? Math.round(+info.interval) : 60;
+    var chk0 = v2 && info.check && typeof info.check === 'object' && String(info.check.sid || '') === saved ? info.check : null;
+    var chkAt = chk0 ? String(chk0.at || '').slice(0, 11) : '', synAt = two && info.synced_at ? String(info.synced_at).slice(0, 11) : '';
+    var errAt = two && info.last_err ? String(info.last_err).slice(0, 11) : '';
+    var chk = chk0 && !chk0.ok && synAt && synAt > chkAt && !errAt ? null : chk0;     // 檢查失敗之後又同步成功：那次檢查過時了
+    var permErr = /^(forbidden|read_only|not_found|no_creds|bad_creds|no_lib)$/;
+    var errFixed = !!(chk && chk.ok && errAt && chkAt > errAt && permErr.test(String(info.err_code || '')));
+    var errCode = v2 && !errFixed ? String(info.err_code || '') : '';
+    var credOk = !!(info.creds_ok != null ? info.creds_ok : info.has_creds);
+    var hasId = !!saved, synced = !!(two && info.synced_at), chkOk = !!(chk && chk.ok), chkBad = !!chk && !chk.ok;
+    var needI = v2 && info.need_choice && info.need && typeof info.need === 'object' ? info.need : null;
+    var need = !!(v2 && info.need_choice) || (!!(chk && chk.need_choice) && !synced);
+    var autoOn = !!info.auto, paused = v2 ? shTxt(info.paused) : '';
+    var lastErr = two && info.last_err && !errFixed ? shTxt(info.last_err) : '';
+    var retry = v2 && info.next_retry && autoOn && !paused ? '下次自動重試 ' + String(info.next_retry) : '';
+    var errHint = v2 ? (!autoOn && /^(network|quota)$/.test(errCode) && /自動/.test(String(info.err_hint || ''))
+      ? '自動同步沒開，機器人不會自己重試；過一下再按「立即同步」就好。' : shTxt(info.err_hint)) : '';
+    var chkCode = chk ? String(chk.code || '') : '';
+    var bad = { 1: !credOk, 2: /^(forbidden|read_only)$/.test(errCode) || /^(forbidden|read_only)$/.test(chkCode),
+      3: errCode === 'not_found' || chkCode === 'not_found', 4: chkBad && !permErr.test(chkCode), 5: need || errCode === 'header', 6: !!paused };
+    var done = { 1: credOk, 2: !chkBad && (chkOk || (synced && !lastErr)), 3: hasId, 4: !chkBad && (chkOk || (synced && !lastErr)), 5: synced && !need, 6: autoOn && !paused };
+    var order = v2 ? [1, 2, 3, 4, 5, 6] : two ? [1, 2, 3, 5, 6] : [1, 2, 3];
+    var cur = 0;
+    for (var i = 0; i < order.length; i++) if (bad[order[i]] || !done[order[i]]) { cur = order[i]; break; }
+    var needTxt = needI ? (needI.why ? shTxt(needI.why) + '。' : '') + '表上有 ' + (+needI.sheet_rows || 0) + ' 列、機器人有 ' + (+needI.bot_rows || 0) + ' 個時段，而且內容不一樣。'
+      : (chk && chk.need_choice ? '表上已經有 ' + (+chk.sched_rows || 0) + ' 列、機器人有 ' + (+chk.bot_rows || 0) + ' 個時段。' : '');
+    var ban;
+    if (!hasId) ban = { k: 'idle', t: '還沒連接試算表', sub: '照下面的步驟做，大約三分鐘。' };
+    else if (paused) ban = { k: 'bad', t: '自動同步已暫停', sub: lastErr ? '原因：' + lastErr : (SH_PAUSE[paused] ? '原因：' + SH_PAUSE[paused] : ''), hint: (errHint ? errHint + ' ' : '') + '修好之後按「檢查連線」或「立即同步」就會恢復。' };
+    else if (need) ban = { k: 'warn', t: '第一次同步：要先選以哪邊為準', sub: needTxt + '選好之前機器人不會動試算表（第 ' + (order.indexOf(5) + 1) + ' 步）。' };
+    else if (lastErr) ban = { k: 'bad', t: '上次同步失敗', sub: lastErr + (retry ? '（' + retry + '）' : ''), hint: errHint };
+    else if (synced) ban = { k: 'ok', t: '同步正常', sub: '上次同步 ' + String(info.synced_at) + (autoOn ? '・每 ' + sec + ' 秒自動同步' : '・自動同步還沒開') };
+    else if (!two) ban = { k: 'idle', t: '已連接試算表', sub: info.last_push ? '上次推送 ' + String(info.last_push) : '還沒推送過（這台機器人只支援手動推送／套用）' };
+    else ban = { k: 'idle', t: '還沒同步過', sub: autoOn ? '自動同步已開，第一輪會在 ' + sec + ' 秒內跑。' : '完成下面的步驟後按「立即同步」。' };
+    return { two: two, v2: v2, saved: saved, sec: sec, chk: chk, credOk: credOk, hasId: hasId, synced: synced, need: need, needTxt: needTxt,
+      autoOn: autoOn, paused: paused, bad: bad, done: done, order: order, cur: cur, ban: ban };
+  }
+  function shStep(V, n, title) {
+    var b = !!V.bad[n], d = !!V.done[n] && !b, cu = n === V.cur;
+    var box = el('div', 'sh-st' + (b ? ' bad' : d ? ' done' : cu ? ' cur' : ''));
+    box.setAttribute('data-step', String(n));
+    var h = el('div', 'sh-sh');
+    h.appendChild(el('span', 'sh-no', String(V.order.indexOf(n) + 1)));
+    h.appendChild(el('span', 'sh-t', title));
+    var tg = b ? ['bad', '要處理'] : d ? ['done', '完成'] : cu ? ['cur', '下一步'] : null;
+    if (tg) h.appendChild(el('span', 'sh-tag ' + tg[0], tg[1]));
+    box.appendChild(h);
+    return box;
+  }
+  function shRender() {
+    var box = $('shBody');
+    if (!box) return;
+    shRenderQ();
+    if ($('shBox').hidden) return;
+    var ae = document.activeElement;
+    if (ae && ae.id === 'shId') { S.shLater = true; return; }   // 正在輸入網址：不重畫（不然游標會跑掉），下次再畫
+    S.shLater = false;
+    var car = shCarNo(), s = shOf(car), info = s && s.data, nm = shCarName(car);
+    /* 選車（多車時）：試算表每台車分開設定 */
+    var cb = $('shCars'); clear(cb);
+    var cars = (S.st && S.st.cars && S.st.cars.length) ? S.st.cars : S.cars;
+    cb.hidden = !cars || cars.length < 2;
+    if (!cb.hidden) for (var ci = 0; ci < cars.length; ci++) (function (c) {
+      var b = el('button', '', String(c.name || (c.no + ' 車')));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', +c.no === car ? 'true' : 'false');
+      b.onclick = function () { if (+c.no === shCarNo()) return; S.shCar = +c.no; S.shRes = null; shRender(); shLoad(+c.no, false); };
+      cb.appendChild(b);
+    })(cars[ci]);
+    clear(box);
+    if (!info) {
+      if (s && s.err) {
+        box.appendChild(el('p', 'ferr', '試算表狀態讀不到：' + s.err));
+        var g0 = el('div', 'grid2'); g0.appendChild(shBtn('重新整理', 'soft', 'reload', null, s.busy)); box.appendChild(g0);
+      } else box.appendChild(el('p', 'note', '讀取「' + nm + '」的試算表狀態…'));
+      return;
+    }
+    var V = shView(info), demo = S.demo;
+    var bn = el('div', 'sh-ban ' + V.ban.k);
+    bn.setAttribute('role', V.ban.k === 'bad' ? 'alert' : 'status');
+    bn.appendChild(el('b', '', V.ban.t + (cars && cars.length > 1 ? '（' + nm + '）' : '')));
+    if (V.ban.sub) bn.appendChild(el('p', '', V.ban.sub));
+    if (V.ban.hint) bn.appendChild(el('p', '', V.ban.hint));
+    box.appendChild(bn);
+    if (s.err) box.appendChild(el('p', 'note small', '剛才重新讀取失敗（' + s.err + '），下面是上一次讀到的狀態。'));
+
+    /* 設定步驟：全部完成就收成一行，可以再展開 */
+    var all = V.cur === 0, open = !all || S.shStepsOpen;
+    if (all) {
+      var tg = el('button', 'btn big soft', '設定步驟：全部完成（' + (open ? '收起' : '展開') + '）');
+      tg.type = 'button'; tg.id = 'shStepsTgl'; tg.setAttribute('aria-expanded', open ? 'true' : 'false');
+      tg.onclick = function () { S.shStepsOpen = !S.shStepsOpen; shRender(); };
+      box.appendChild(tg);
+    }
+    if (open) {
+      var st1 = shStep(V, 1, 'Google 服務帳號');
+      var mail = String(info.service_email || '');
+      if (V.credOk && mail) {
+        st1.appendChild(el('p', 'note', '機器人用這個帳號讀寫試算表，第 2 步要共用給它：'));
+        var mw = el('div', 'sh-mail'); mw.appendChild(el('code', '', mail));
+        var cp = el('button', 'btn', '複製'); cp.type = 'button'; cp.id = 'shCopy'; cp.onclick = function () { shCopy(mail); };
+        mw.appendChild(cp); st1.appendChild(mw);
+      } else {
+        st1.appendChild(el('p', 'r sh-bad', (info.creds_msg ? shTxt(info.creds_msg) : '主機沒有設定 Google 服務帳號') + '，暫時無法同步'));
+        st1.appendChild(el('p', 'note', info.creds_hint ? shTxt(info.creds_hint) : '這一步要請機器人主機的管理者處理，車隊管理員沒辦法在網頁上設定。'));
+      }
+      box.appendChild(st1);
+
+      var st2 = shStep(V, 2, '把試算表共用給機器人');
+      st2.appendChild(el('p', 'note', '打開試算表 → 右上角「共用」→ 貼上第 1 步的信箱 → 權限選「編輯者」→ 傳送。只給檢視權限的話，機器人沒辦法寫入。'));
+      box.appendChild(st2);
+
+      var st3 = shStep(V, 3, '貼上試算表網址');
+      var lb = el('label', 'fld'); lb.appendChild(el('span', '', '試算表網址或 ID（整個網址貼上來就好）'));
+      var inp = el('input'); inp.id = 'shId'; inp.type = 'text'; inp.maxLength = 300; inp.autocomplete = 'off';
+      inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocorrect', 'off'); inp.setAttribute('spellcheck', 'false'); inp.setAttribute('inputmode', 'url');
+      inp.placeholder = 'https://docs.google.com/spreadsheets/d/…';
+      inp.value = S.shDraft[car] != null ? S.shDraft[car] : V.saved;
+      lb.appendChild(inp); st3.appendChild(lb);
+      var pv = el('p', 'prev'); pv.id = 'shIdPrev'; pv.hidden = true; st3.appendChild(pv);
+      var upd = function () {
+        S.shDraft[car] = inp.value;
+        var c = shCleanId(inp.value);
+        if (!String(inp.value).replace(/\s+/g, '')) { pv.hidden = !V.saved; pv.className = 'prev'; pv.textContent = '按「儲存」會清除這台車的試算表連結'; return; }
+        pv.hidden = false;
+        pv.className = 'prev' + (c.err ? ' bad' : '');
+        pv.textContent = c.err ? c.err : (c.id === V.saved ? '這就是目前儲存的試算表' : '會儲存成 ID：' + c.id);
+      };
+      inp.oninput = upd;
+      inp.onblur = function () { if (S.shLater) setTimeout(function () { if (S.shLater && document.activeElement !== $('shId')) shRender(); }, 700); };
+      inp.onkeydown = function (ev) { if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229) { ev.preventDefault(); shDo('config'); } };   // shDo 會先收起鍵盤，結果才畫得出來
+      if (S.shDraft[car] != null) upd();
+      var g3 = el('div', 'grid2');
+      g3.appendChild(shBtn('儲存', 'pri', 'config'));
+      var url = shUrlOk(info.url) ? String(info.url) : '';
+      if (url && !demo) { var a = el('a', 'btn big soft', '打開試算表'); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.id = 'shOpen'; g3.appendChild(a); }
+      else if (url && demo) { var ad = el('button', 'btn big soft', '打開試算表'); ad.type = 'button'; ad.disabled = true; ad.id = 'shOpen'; g3.appendChild(ad); }
+      st3.appendChild(g3);
+      if (url && demo) st3.appendChild(el('p', 'note small', '示範模式的試算表是假的，打不開。'));
+      box.appendChild(st3);
+
+      if (V.v2) {
+        var st4 = shStep(V, 4, '檢查連線');
+        st4.appendChild(el('p', 'note', '確認機器人讀得到、寫得進去，順便看分頁的狀況；不會改動班表。'));
+        var g4 = el('div', 'grid2'); g4.appendChild(shBtn(S.shPend && S.shPend.kind === 'check' ? '檢查中…' : '檢查連線', 'soft', 'check', null, !V.hasId || !!S.shPend)); st4.appendChild(g4);
+        if (V.chk) {
+          st4.appendChild(el('p', 'r ' + (V.chk.ok ? 'sh-ok' : 'sh-bad'), (V.chk.ok ? '正常：' : '有問題：') + shTxt(V.chk.msg || (V.chk.ok ? '連線正常' : '連線失敗'))));
+          if (V.chk.hint) st4.appendChild(el('p', 'note', '怎麼修：' + shTxt(V.chk.hint)));
+          var tabs = Array.isArray(V.chk.tabs) ? V.chk.tabs : [];
+          if (tabs.length) st4.appendChild(el('p', 'dim small', '試算表現有分頁：' + tabs.slice(0, 8).map(shTxt).join('、')));
+          if (V.chk.at) st4.appendChild(el('p', 'dim small', '檢查時間 ' + String(V.chk.at)));
+        }
+        box.appendChild(st4);
+      }
+      if (V.two) {
+        var st5 = shStep(V, 5, '第一次同步：選以哪邊為準');
+        if (V.need) {
+          if (V.needTxt) st5.appendChild(el('p', 'r sh-warn', V.needTxt));
+          st5.appendChild(el('p', 'note', '以機器人為準：表上的分頁改成機器人現在的班表，表上原本的內容會先備份到另一個分頁。'));
+          st5.appendChild(el('p', 'note', '以試算表為準：表上跟機器人不一樣的格子照表改進機器人（那些時段標成手動）；機器人有、表上沒有的班不會被砍。'));
+          var g5 = el('div', 'grid2');
+          g5.appendChild(shBtn('以機器人為準（先備份）', 'pri', 'bot', null, !!S.shPend));
+          g5.appendChild(shBtn('以試算表為準', 'soft', 'sheet', null, !!S.shPend));
+          st5.appendChild(g5);
+        } else st5.appendChild(el('p', 'note', V.synced ? '已經同步過了；之後有變動按「立即同步」或等自動同步。'
+          : '表上的「' + (shTxt(info.tab) || '班表') + '」分頁還沒有資料時，第一次同步會把機器人的班表推上去；兩邊都有資料時會先問你以哪邊為準。'));
+        box.appendChild(st5);
+
+        var st6 = shStep(V, 6, '自動同步');
+        st6.appendChild(el('p', 'note', '開著的話，機器人每 ' + V.sec + ' 秒跟試算表對一次（表上改過的格子為準）。' + (V.paused ? '目前因為錯誤暫停中。' : '')));
+        var g6 = el('div', 'grid2');
+        var ab = shBtn(V.autoOn ? '自動同步：開（按一下關閉）' : '開啟自動同步', V.autoOn ? 'on' : 'pri', 'auto', null, !V.hasId);
+        ab.setAttribute('aria-pressed', V.autoOn ? 'true' : 'false'); ab.style.gridColumn = '1 / -1';
+        g6.appendChild(ab); st6.appendChild(g6);
+        box.appendChild(st6);
+      }
+    }
+
+    /* 動作 */
+    var sa = el('div', 'sec sh-acts');
+    sa.appendChild(el('h3', '', '手動操作'));
+    var ds = shDays(), dv = shDateNow();
+    var fl = el('label', 'fld'); fl.appendChild(el('span', '', '「推送」「套用」的日期'));
+    var sel = el('select'); sel.id = 'shDate';
+    for (var di = 0; di < ds.length; di++) { var op = el('option', '', ds[di].n); op.value = ds[di].v; if (ds[di].v === dv) op.selected = true; sel.appendChild(op); }
+    sel.onchange = function () { S.shDate = sel.value; };
+    fl.appendChild(sel); sa.appendChild(fl);
+    var ga = el('div', 'grid2'), off = !V.hasId || !!S.shPend;
+    if (V.two) ga.appendChild(shBtn(S.shBusy ? '處理中…' : '立即同步', 'pri', 'sync', null, off));
+    ga.appendChild(shBtn('推送到試算表', 'soft', 'push', null, off));
+    ga.appendChild(shBtn('從試算表套用', 'warnb', 'pull', null, off));
+    if (V.v2) ga.appendChild(shBtn('重新套用表格格式', 'soft', 'format', null, off));
+    ga.appendChild(shBtn(s.busy ? '讀取中…' : '重新整理', 'soft', 'reload', null, s.busy));
+    sa.appendChild(ga);
+    if (S.shPend) sa.appendChild(el('p', 'note', '機器人在背景處理中，幾秒後會自動更新結果…'));
+    var R = S.shRes && S.shRes.car === car ? S.shRes : null;
+    if (R) {
+      var rb = el('div', 'sh-res' + (R.bad ? ' bad' : R.warn ? ' warn' : ''));
+      rb.id = 'shRes'; rb.setAttribute('role', R.bad ? 'alert' : 'status');
+      rb.appendChild(el('div', '', R.msg));
+      if (R.hint) rb.appendChild(el('div', 'small', '怎麼修：' + R.hint));
+      if (R.miss && R.miss.length) { rb.appendChild(el('div', 'small', '對不到成員的名字：')); rb.appendChild(shList(R.miss, 8)); }
+      sa.appendChild(rb);
+    }
+    if (V.v2 && info.last && typeof info.last === 'object') {
+      var L = info.last, parts = [];
+      if (+L.pulled) parts.push('從表上套用 ' + (+L.pulled) + ' 個時段');
+      if (Array.isArray(L.pushed) && L.pushed.length) parts.push('更新分頁 ' + L.pushed.map(shTxt).join('、'));
+      if (L.deferred) parts.push('有人正在改表，這次先不寫回');
+      if (L.backup) parts.push('已備份到「' + shTxt(L.backup) + '」');
+      sa.appendChild(el('p', 'note small', '上次同步（' + String(L.at || '') + '）：' + (parts.length ? parts.join('；') : '沒有變更（表跟機器人一致）')));
+    }
+    if (V.v2) {
+      var IS = [['skip', '沒有套用的列'], ['miss', '對不到成員的名字（照樣排上去，但沒有倍率）'], ['warn', '注意']];
+      for (var ii = 0; ii < IS.length; ii++) {
+        var arr = Array.isArray(info[IS[ii][0]]) ? info[IS[ii][0]] : [];
+        if (!arr.length) continue;
+        var iw = el('div', 'sh-iss'); iw.appendChild(el('div', 'sh-warn', IS[ii][1] + '（' + arr.length + '）')); iw.appendChild(shList(arr, 6));
+        sa.appendChild(iw);
+      }
+    }
+    box.appendChild(sa);
+
+    /* 最近從試算表套用的變更（可以復原） */
+    if (V.v2) {
+      var lg = el('div', 'sec');
+      lg.appendChild(el('h3', '', '最近從試算表套用的變更'));
+      var logs = Array.isArray(info.log) ? info.log : [], ul = el('ul', 'sh-log'), shown = 0;
+      for (var li = 0; li < logs.length && shown < 8; li++) {
+        var x = logs[li];
+        if (!x || !x.id) continue;
+        shown++;
+        var isU = x.kind === 'undo', head = (isU ? '還原 ' : '從表上套用 ') + (+x.n || 0) + ' 個時段';
+        var it = el('li'); it.setAttribute('data-id', String(x.id));
+        var hh = el('div', 'sh-lh');
+        var ht = el('span', 'h', head); hh.appendChild(ht);
+        if (x.undone) hh.appendChild(el('span', 'tag', '已復原'));
+        if (x.undo && !x.undone && !isU) hh.appendChild(shBtn('復原', 'can', 'undo', { id: String(x.id), head: head }, !!S.shPend));
+        it.appendChild(hh);
+        it.appendChild(el('div', 'dim small', String(x.at || '') + (x.who ? '・' + shTxt(x.who) : '')));
+        var items = Array.isArray(x.items) ? x.items : [];
+        if (items.length) it.appendChild(shList(items, 5));
+        if (+x.more > 0) it.appendChild(el('div', 'dim small', '還有 ' + (+x.more) + ' 筆'));
+        ul.appendChild(it);
+      }
+      if (shown) lg.appendChild(ul);
+      else lg.appendChild(el('p', 'note', V.synced ? '最近沒有從表上套用的變更。' : '同步之後，表上被改過的格子會列在這裡，可以一筆一筆復原。'));
+      box.appendChild(lg);
+    }
+  }
+  function shSkipKey(car) { return 'sch-sheet-skip|' + (S.gid || '') + '|' + (+car || 1); }
+  function shSkipped(car) { try { return localStorage.getItem(shSkipKey(car)) === '1'; } catch (e) { return false; } }
+  (function () {
+    var go = $('shSetGo'), no = $('shSetNo');
+    if (go) go.onclick = function () {
+      setTab('admin', true);
+      var b = $('shBox');
+      if (b && b.scrollIntoView) setTimeout(function () { try { b.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { b.scrollIntoView(); } }, 50);
+    };
+    if (no) no.onclick = function () {
+      try { localStorage.setItem(shSkipKey(S.car), '1'); } catch (e) {}
+      $('shSet').hidden = true;
+      notice('好，這台車不顯示試算表提示了；之後想設定，到「管理」分頁的試算表卡片就好');
+    };
+  })();
+  /* 查詢頁：有設定試算表、而且機器人讓你看得到狀態，才顯示「打開班表試算表」；其他情況什麼都不顯示 */
+  function shRenderQ() {
+    var w = $('shQ'), a = $('shTop');
+    if (w) w.hidden = true;     // 連結改成置頂在頁首，查詢頁不再重複放
+    if (!a) return;
+    var info = shInfo(S.car), url = info && info.sheet_id && shUrlOk(info.url) ? String(info.url) : '';
+    a.hidden = !url;
+    var sb = $('shSet');
+    if (sb) sb.hidden = !!url || !isAdmin() || !info || !!info.sheet_id || shSkipped(S.car);
+    if (url) { a.href = S.demo ? '#' : url; a.onclick = S.demo ? function (ev) { ev.preventDefault(); notice('示範模式的試算表是假的，打不開'); } : null; }
+  }
+
+  /* ---------- 示範模式：本機假資料，完全不連網 ---------- */
+  var D = null;
+  function ymd(dt) { return dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate()); }
+  function demoBuild() {
+    var t0 = new Date(), dates = [];
+    for (var i = 0; i < 3; i++) dates.push(ymd(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + i)));
+    var M = [
+      { name: '我自己', bonus: 3.5, s6_bonus: 2.7, multi: '雙開', bonus_2: 3.1, bonus_3: 0, identity: '推手、跑者' },
+      { name: '阿星', bonus: 3.88, s6_bonus: 3.2, multi: '單開', bonus_2: 0, bonus_3: 0, identity: '推手' },
+      { name: '糖糖', bonus: 3.6, s6_bonus: 3.1, multi: '雙開', bonus_2: 3.3, bonus_3: 0, identity: '推手' },
+      { name: '米粒', bonus: 3.4, s6_bonus: 0, multi: '單開', bonus_2: 0, bonus_3: 0, identity: '推手' },
+      { name: '小魚', bonus: 3.2, s6_bonus: 0, multi: '單開', bonus_2: 0, bonus_3: 0, identity: '推手' },
+      { name: '小白', bonus: 3.05, s6_bonus: 2.6, multi: '單開', bonus_2: 0, bonus_3: 0, identity: '推手' },
+      { name: '夜貓', bonus: 2.9, s6_bonus: 0, multi: '三開', bonus_2: 2.7, bonus_3: 2.5, identity: '推手' },
+      { name: '阿哲', bonus: 2.6, s6_bonus: 0, multi: '單開', bonus_2: 0, bonus_3: 0, identity: '推手' },
+      { name: '跑者小明', bonus: 3.0, s6_bonus: 0, multi: '單開', bonus_2: 0, bonus_3: 0, identity: '跑者' },
+      { name: '跑者阿華', bonus: 3.1, s6_bonus: 0, multi: '單開', bonus_2: 0, bonus_3: 0, identity: '推手、跑者' }
+    ];
+    var pool = ['阿星', '糖糖', '米粒', '小魚', '小白', '夜貓', '阿哲'];
+    function mem(n) { for (var i = 0; i < M.length; i++) if (M[i].name === n) return M[i]; return null; }
+    function mkRow(h, n, locked, runner) {
+      var seats = [];
+      for (var j = 0; j < 4; j++) {
+        var s = { pos: 'p' + (j + 2), name: null, role: null, bonus: null, tags: [] };
+        if (j < n) { var nm = pool[(h * 3 + j) % pool.length], m = mem(nm), s6 = (h % 5 === 0 && j === 0 && m.s6_bonus); s.name = nm; s.role = s6 ? 's6' : 'pusher'; s.bonus = s6 ? m.s6_bonus : m.bonus; }
+        seats.push(s);
+      }
+      return { locked: !!locked, seats: seats, applicants: n < 4 && h % 4 === 1 ? 1 : 0, waitlist: n >= 4 && h % 6 === 2 ? ['候補小花'] : [], p1: { name: runner, custom: false, bonus: null } };
+    }
+    var FILL = [4, 4, 3, 4, 2, 4, 4, 3, 0, 1, 2, 0, 3, 4, 1, 2, 2, 4, 3, 1, 4, 4, 2, 1];
+    var sc = { 1: {}, 2: {} }, d0 = dates[0], d1 = dates[1], d2 = dates[2], h;
+    sc[1][d0] = {}; sc[1][d1] = {}; sc[1][d2] = {}; sc[2][d0] = {}; sc[2][d1] = {};
+    for (h = 0; h < 24; h++) sc[1][d0][pad(h) + ':00'] = mkRow(h, FILL[h], h < 8 || h === 21, h >= 18 ? '跑者小明' : '跑者阿華');
+    var F1 = [1, 2, 0, 3, 1, 2];
+    for (h = 18; h < 24; h++) sc[1][d1][pad(h) + ':00'] = mkRow(h, F1[h - 18], false, h >= 20 ? '跑者小明' : '');
+    for (h = 20; h < 24; h++) sc[1][d2][pad(h) + ':00'] = mkRow(h, h === 21 ? 1 : 0, false, '');
+    var F2 = [2, 0, 1, 3, 0];
+    for (h = 19; h < 24; h++) sc[2][d0][pad(h) + ':00'] = mkRow(h, F2[h - 19], false, '跑者阿華');
+    for (h = 20; h < 23; h++) sc[2][d1][pad(h) + ':00'] = mkRow(h, h === 21 ? 1 : 0, false, '');
+    function putMe(row, idx, role) { var s = row.seats[idx]; s.name = '我自己'; s.role = role; s.bonus = role === 's6' ? 2.7 : 3.5; }
+    putMe(sc[1][d0]['12:00'], 2, 'pusher');
+    putMe(sc[1][d0]['20:00'], 0, 's6');
+    putMe(sc[1][d1]['21:00'], 1, 'pusher');
+    sc[1][d0]['15:00'].seats[3] = { pos: 'p5', name: null, role: null, bonus: null, hold: true, tags: [] };
+    sc[1][d0]['19:00'].p1 = { name: '我自己', custom: false, bonus: null };
+    var ap = {}; ap['1|' + d0 + '|22:00'] = true;
+    return { today: d0, dates: dates, open: true, adminOnly: false, members: M, sched: sc, applied: ap, lastTick: Date.now() };
+  }
+  function demoState(car) {
+    var sc = D.sched[car] || {}, days = [], me = {}, ds = Object.keys(sc).sort();
+    for (var i = 0; i < ds.length; i++) {
+      var hs = Object.keys(sc[ds[i]]).sort(), rows = [];
+      for (var j = 0; j < hs.length; j++) {
+        var r = sc[ds[i]][hs[j]], mine = null;
+        for (var k = 0; k < r.seats.length; k++) if (r.seats[k].name === '我自己') mine = { hour: hs[j], seat: r.seats[k].pos, applied: false, waitlist: false, locked: r.locked };
+        if (!mine && D.applied[car + '|' + ds[i] + '|' + hs[j]]) mine = { hour: hs[j], seat: null, applied: true, waitlist: false, locked: r.locked };
+        if (mine) (me[ds[i]] = me[ds[i]] || []).push(mine);
+        rows.push({ hour: hs[j], car_type: '蝦', manual: false, locked: r.locked, seats: r.seats, applicants: r.applicants, waitlist: r.waitlist,
+          p1: { name: r.p1.name || '', custom: false, bonus: null, mine: r.p1.name === '我自己' } });
+      }
+      days.push({ date: ds[i], rows: rows });
+    }
+    return { guild: '示範車隊', p1: '跑者小明', today: D.today, role: 'admin', days: days, me: me,
+      cars: [{ no: 1, name: '一車' }, { no: 2, name: '二車' }], car: car, schedule_open: D.open, signup_admin_only: D.adminOnly,
+      team_mode: false, runner_self_signup: true, runner_same_slot: 'same', me_runner: true };
+  }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function demoTick(car) {   // 每 3 秒模擬一個小變動：有人報班／取消／某格被鎖或解鎖
+    var now = Date.now();
+    if (now - D.lastTick < 2500) return;
+    D.lastTick = now;
+    var sc = D.sched[car] || {}, date = pick([D.dates[0], D.dates[0], D.dates[1]]), day = sc[date];
+    if (!day) return;
+    var hs = Object.keys(day);
+    if (!hs.length) return;
+    for (var tries = 0; tries < 6; tries++) {
+      var h = pick(hs), r = day[h], mineIn = false, names = {};
+      for (var i = 0; i < r.seats.length; i++) { if (r.seats[i].name === '我自己') mineIn = true; if (r.seats[i].name) names[r.seats[i].name] = 1; }
+      if (mineIn || r.p1.name === '我自己') continue;
+      var x = Math.random(), empt = [], fill = [];
+      for (var j = 0; j < r.seats.length; j++) { if (!r.seats[j].name && !r.seats[j].hold) empt.push(j); else if (r.seats[j].name) fill.push(j); }
+      if (x < 0.5 && empt.length && !r.locked) {
+        var cand = []; for (var c = 1; c < 8; c++) if (!names[D.members[c].name]) cand.push(D.members[c]);
+        if (!cand.length) continue;
+        var m = pick(cand), s = r.seats[pick(empt)];
+        s.name = m.name; s.role = 'pusher'; s.bonus = m.bonus;
+        return;
+      }
+      if (x < 0.88 && fill.length && !r.locked) { var t = r.seats[pick(fill)]; t.name = null; t.role = null; t.bonus = null; return; }
+      if (hourNum(h) >= 8) { r.locked = !r.locked; return; }
+    }
+  }
+  function demoSignup(b) {
+    var car = +b.car || 1, rows = (D.sched[car] || {})[b.date] || {}, done = [], skip = [], why = [];
+    for (var i = 0; i < (b.hours || []).length; i++) {
+      var h = b.hours[i], r = rows[h], ak = car + '|' + b.date + '|' + h, seat = -1, k;
+      if (!r) { skip.push(h); continue; }
+      for (k = 0; k < r.seats.length; k++) if (r.seats[k].name === '我自己') seat = k;
+      if (b.action === 'cancel') {
+        if (r.locked) { skip.push(h); continue; }
+        if (seat >= 0) { r.seats[seat].name = null; r.seats[seat].role = null; r.seats[seat].bonus = null; done.push(h); }
+        else if (D.applied[ak]) { delete D.applied[ak]; done.push(h); }
+        else skip.push(h);
+        continue;
+      }
+      if (D.adminOnly) { skip.push(h); why.push('示範：只限管理員排班中'); continue; }
+      if (r.locked) { skip.push(h); continue; }
+      if (seat >= 0 || D.applied[ak]) { skip.push(h); continue; }
+      var free = -1;
+      for (k = 0; k < r.seats.length; k++) if (!r.seats[k].name && !r.seats[k].hold) { free = k; break; }
+      if (free >= 0) { var s = r.seats[free]; s.name = '我自己'; s.role = b.role === 's6' ? 's6' : 'pusher'; s.bonus = b.role === 's6' ? 2.7 : 3.5; }
+      else { D.applied[ak] = true; r.applicants++; }
+      done.push(h);
+    }
+    var o = { ok: true, done: done, skip: skip, name: '我自己' };
+    if (why.length) o.why = why.slice(0, 1);
+    return o;
+  }
+  function demoCmd(b) {
+    var car = +b.car || 1, raw = String(b.cmd || ''), t = raw.replace(/^[\/／]/, '').split(' '), head = t[0];
+    var date = D.today, rs = [], extra = [], i, hs = [];
+    for (i = 1; i < t.length; i++) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(t[i])) date = t[i];
+      else if (/^\d{1,2}-\d{1,2}(,\d{1,2}-\d{1,2})*$/.test(t[i])) rs = rs.concat(t[i].split(','));
+      else if (t[i]) extra.push(t[i]);
+    }
+    for (i = 0; i < rs.length; i++) { var ab = rs[i].split('-'); for (var h = +ab[0]; h < +ab[1]; h++) hs.push(pad(h) + ':00'); }
+    var rows = (D.sched[car] || {})[date] || {}, md = date.slice(5).replace('-', '/');
+    function each(fn) { var n = 0; for (var j = 0; j < hs.length; j++) if (rows[hs[j]]) { fn(rows[hs[j]], hs[j]); n++; } return n; }
+    function txt(s) { return { ok: true, cmd: raw, text: '（示範）' + s }; }
+    if (head === '锁班' || head === '解锁') { var lk = head === '锁班'; return txt(md + ' ' + rs.join('、') + '：' + (lk ? '已鎖定 ' : '已解鎖 ') + each(function (r) { r.locked = lk; }) + ' 個時段'); }
+    if (head === '开班') { D.open = true; return txt('已開放報班'); }
+    if (head === '关班') { D.open = false; return txt('已關閉報班'); }
+    if (head === '锁报班') { D.adminOnly = true; return txt('已鎖定：只有管理員能報班／取消'); }
+    if (head === '开放报班') { D.adminOnly = false; return txt('已開放：所有人都能自己報班'); }
+    if (head === '不锁班') return txt('已開啟「完全不鎖班」');
+    if (head === '恢复锁班') return txt('已恢復自動鎖班');
+    if (head === 'r' || head === '报跑') {
+      var who = head === 'r' ? '我自己' : (extra[0] || '跑者小明');
+      return txt('跑者 ' + who + '　' + md + '\n已報跑：' + rs.join('、') + '（' + each(function (r) { r.p1 = { name: who, custom: false, bonus: null }; }) + ' 個時段）');
+    }
+    // 跟機器人一樣：/砍跑 與跑者自己的 /砍 會清空整班（推手、報名、鎖定一起清掉）；不是跑者的 /砍、/x 只取消自己的班
+    function wipe(r) { r.p1 = { name: '', custom: false, bonus: null }; r.locked = false; r.applicants = 0; r.waitlist = []; for (var k = 0; k < r.seats.length; k++) { r.seats[k].name = null; r.seats[k].role = null; r.seats[k].bonus = null; r.seats[k].hold = false; } }
+    function mineOut(r, h) { for (var k = 0; k < r.seats.length; k++) if (r.seats[k].name === '我自己') { r.seats[k].name = null; r.seats[k].role = null; r.seats[k].bonus = null; } var ak = car + '|' + date + '|' + h; if (D.applied[ak]) { delete D.applied[ak]; if (r.applicants > 0) r.applicants--; } }
+    if (head === '砍跑') return txt(md + '\n已取消報跑：' + rs.join('、') + '（' + each(wipe) + ' 個時段）');
+    if (head === '砍') { var nw = 0; each(function (r, h) { if (r.p1.name === '我自己') { wipe(r); nw++; } else mineOut(r, h); }); return txt(md + '\n' + (nw ? '你是跑者 → 已取消報跑：' : '已取消：') + rs.join('、')); }
+    if (head === 'x') { each(function (r, h) { mineOut(r, h); }); return txt(md + '\n已取消：' + rs.join('、')); }
+    if (head === '代报') {
+      var nm = extra[0] || '路人', bo = +extra[1] || 0, s6 = extra.indexOf('s6') >= 0, put = 0;
+      each(function (r) { for (var k = 0; k < r.seats.length; k++) if (!r.seats[k].name && !r.seats[k].hold) { r.seats[k].name = nm; r.seats[k].role = s6 ? 's6' : 'pusher'; r.seats[k].bonus = bo; put++; return; } });
+      return txt(nm + '（' + bo + '）已代報 ' + md + ' ' + rs.join('、') + '，排上 ' + put + ' 格');
+    }
+    if (head === '确认') {
+      var n2 = 0;
+      for (var hk in rows) if (D.applied[car + '|' + date + '|' + hk]) {
+        var r2 = rows[hk];
+        for (var k2 = 0; k2 < r2.seats.length; k2++) if (!r2.seats[k2].name && !r2.seats[k2].hold) { r2.seats[k2].name = '我自己'; r2.seats[k2].role = 'pusher'; r2.seats[k2].bonus = 3.5; delete D.applied[car + '|' + date + '|' + hk]; n2++; break; }
+      }
+      return txt(md + ' 已確認 ' + n2 + ' 筆報班並重排');
+    }
+    if (head === '缺') {
+      var out = [];
+      for (var hh in rows) { var st = rowStat(rows[hh]); if (!rows[hh].locked && st.need > 0) out.push(hh + '　缺 ' + st.need + ' 位'); }
+      out.sort();
+      return txt(md + ' 缺額\n' + (out.length ? out.join('\n') : '都滿了'));
+    }
+    if (head === '班表') return txt('示範模式不會產生機器人的班表圖，請看「查詢」頁的「班表圖」');
+    if (head === '我的班表') {
+      var st2 = demoState(car), lines = [];
+      for (var dk in st2.me) for (var z = 0; z < st2.me[dk].length; z++) lines.push(dk.slice(5).replace('-', '/') + '　' + st2.me[dk][z].hour + '　' + (st2.me[dk][z].seat ? '已排座' : '待確認'));
+      lines.sort();
+      return txt('我自己 未來 7 天的班\n' + (lines.join('\n') || '沒有班'));
+    }
+    if (head === '时数') return txt('我自己 的時數\n推車：已完成 12 h／預計 15 h\nS6：已完成 3 h／預計 4 h');
+    if (head === '排班规则') return txt('排班規則：\n・每格 4 位推手（P2–P5）\n・依倍率高低排位，同分先報先上');
+    if (head === '登记') {
+      var me = D.members[0], ps = (extra[1] || '').split('/');
+      for (var w = 0; w < ps.length; w++) { var mm = /^([hsdrp])([\d.]+)/.exec(ps[w]); if (mm && mm[1] === 'h') me.bonus = +mm[2]; if (mm && mm[1] === 's') me.s6_bonus = +mm[2]; if (mm && mm[1] === 'd') me.bonus_2 = +mm[2]; }
+      return txt('已登記　' + (extra[0] || '') + '　' + (extra[1] || ''));
+    }
+    if (head === '外援') return txt(md + '\n已報外援：' + rs.join('、'));
+    return txt('收到：' + raw);
+  }
+  /* 示範：Google 試算表（一車已連好、有一筆可以復原的變更；二車還沒連，連上之後第一次同步要選方向） */
+  function demoTs() { var d = new Date(); return pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
+  function demoSheetOf(car) {
+    if (!D.sheets) {
+      var t = demoTs(), md = D.today.slice(5).replace('-', '/');
+      D.sheets = {
+        1: { id: '1DemoSheetAbCdEfGhIjKlMnOpQrStUvWxYz012345', auto: true, synced_at: t, last_err: '', check: null, need: null, paused: '', base: true,
+          log: [{ id: 'a1b2c3d4', at: t.slice(0, 11), who: '自動同步', n: 2, kind: 'sheet', items: [md + ' 20:00 P4：（空）→ 糖糖', md + ' 22:00 P5：米粒 → 小魚'], more: 0, undo: true, undone: false }],
+          miss: [md + ' 22:00 P3：路人甲（是不是「阿哲」？）'], skip: [], warn: [], last: { at: t, pulled: 2, pushed: ['班表', '時數'], deferred: false, backup: '' } },
+        2: { id: '', auto: false, synced_at: '', last_err: '', check: null, need: null, paused: '', base: false, log: [], miss: [], skip: [], warn: [], last: null }
+      };
+    }
+    return D.sheets[car] || (D.sheets[car] = { id: '', auto: false, synced_at: '', last_err: '', check: null, need: null, paused: '', base: false, log: [], miss: [], skip: [], warn: [], last: null });
+  }
+  function demoSheet(b) {
+    var car = +b.car || 1, G = demoSheetOf(car), act = String(b.action || 'info'), tab = car === 1 ? '班表' : '班表-' + (car === 2 ? '二車' : car + '車');
+    function ok(o) { return { o: o }; }
+    function no(st, msg) { return { st: st, o: { error: msg } }; }
+    if (act === 'info') {
+      return ok({ v: 2, two_way: true, sheet_id: G.id, url: G.id ? 'https://docs.google.com/spreadsheets/d/' + G.id + '/edit' : '', service_email: 'demo-sheet@demo-bot.iam.gserviceaccount.com',
+        has_creds: true, creds_ok: true, auto: G.auto, synced_at: G.synced_at, last_err: G.last_err, interval: 60, tab: tab, tabs: [tab, '時數', '成員'], multi: true,
+        err_code: '', err_hint: '', need_choice: !!G.need, need: G.need, paused: G.paused, check: G.check, log: G.log.slice(0, 10), miss: G.miss, skip: G.skip, warn: G.warn, last: G.last, busy: '', last_push: G.synced_at.slice(0, 11) });
+    }
+    if (act === 'config') {
+      var raw = String(b.sheet_id == null ? G.id : b.sheet_id), mm = /\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/.exec(raw), nid = mm ? mm[1] : raw;
+      if (nid !== G.id) { G.id = nid; G.synced_at = ''; G.check = null; G.base = false; G.log = []; G.miss = []; G.last = null; G.need = null; }
+      if (b.auto != null) { G.auto = !!b.auto; if (G.auto) G.paused = ''; }
+      return ok({ ok: true, sheet_id: G.id });
+    }
+    if (!G.id) return no(400, '尚未設定試算表 ID');
+    if (act === 'check') {
+      var t1 = demoTs();
+      G.check = { at: t1.slice(0, 11), sid: G.id, ok: true, code: '', msg: '連線正常：可以讀寫「示範車隊排班表」', hint: '', tabs: G.base ? [tab, '時數', '成員'] : ['工作表1', tab], need_choice: !G.base, sched_rows: G.base ? 0 : 3, bot_rows: 5 };
+      if (!G.base) G.check.hint = '表上已經有資料：第一次同步要選以哪邊為準。';
+      return ok({ ok: true, check: G.check, msg: G.check.msg });
+    }
+    if (act === 'sync') {
+      var mode = String(b.mode || '');
+      if (!G.base && !mode) { G.need = { sheet_rows: 3, bot_rows: 5, at: demoTs().slice(0, 11) }; return ok({ ok: true, need_choice: true, need: G.need, pulled: 0, msg: '表上有 3 列、機器人有 5 個時段，而且內容不一樣：請選以哪邊為準（這次什麼都沒改）' }); }
+      G.base = true; G.need = null; G.synced_at = demoTs(); G.last_err = ''; G.paused = '';
+      G.last = { at: G.synced_at, pulled: 0, pushed: [tab, '時數'], deferred: false, backup: mode === 'bot' ? tab + '-備份' : '' };
+      return ok({ ok: true, pulled: 0, pushed: [tab, '時數'], miss: [], msg: mode === 'bot' ? '表上原本的內容已備份到分頁「' + tab + '-備份」；已更新分頁：' + tab + '、時數' : '已更新分頁：' + tab + '、時數' });
+    }
+    if (act === 'push') return ok({ ok: true, msg: '已推送 ' + String(b.date || D.today) + '（示範）' });
+    if (act === 'pull') return ok({ ok: true, msg: '已套用 ' + String(b.date || D.today) + ' 的 0 個時段（示範：表上跟機器人一樣）', changed: [], miss: [] });
+    if (act === 'format') return ok({ ok: true, msg: '已重新套用表格格式：標題列、車種與成員下拉選單、缺人提示色' });
+    if (act === 'undo') {
+      var e = null;
+      for (var i = 0; i < G.log.length; i++) if (G.log[i].id === String(b.id || '')) e = G.log[i];
+      if (!e) return no(400, '找不到這筆紀錄（可能已經太舊）');
+      if (e.undone || !e.undo) return no(400, '這筆已經復原過了');
+      e.undo = false; e.undone = true;
+      G.log.unshift({ id: 'f' + String(Date.now() % 1000000), at: demoTs().slice(0, 11), who: '我自己', n: e.n, kind: 'undo', items: e.items.slice(0), more: 0, undo: false, undone: false });
+      return ok({ ok: true, msg: '已還原 ' + e.n + ' 個時段' });
+    }
+    return no(400, 'unknown action');
+  }
+  function demoApi(path, body) {
+    return new Promise(function (resolve, reject) {
+      setTimeout(function () {
+        var p = String(path).split('?')[0], m = /[?&]car=(\d+)/.exec(String(path)), car = m ? +m[1] : 1, out;
+        try {
+          if (!D) D = demoBuild();
+          if (p === '/car/link/car/me') out = { guilds: [{ gid: 'demo', name: '示範車隊', role: 'admin', cars: [{ no: 1, name: '一車' }, { no: 2, name: '二車' }] }] };
+          else if (p === '/car/link/state') { demoTick(car); out = demoState(car); }
+          else if (p === '/car/link/me') out = { login: true, name: '我自己', role: 'admin', admin: true, gid: 'demo', guild: '示範車隊' };
+          else if (p === '/car/link/members') out = { members: D.members, total: D.members.length };
+          else if (p === '/car/link/signup') out = demoSignup(body || {});
+          else if (p === '/car/link/cmd') out = demoCmd(body || {});
+          else if (p === '/car/api/sheet') { var dr = demoSheet(body || {}); if (dr.st) return reject({ code: dr.o.error, msg: '', status: dr.st, body: dr.o }); out = dr.o; }
+          else return reject({ code: 'not_found', status: 404 });
+          resolve(JSON.parse(JSON.stringify(out)));
+        } catch (e) { reject({ code: 'bad_json', status: 0 }); }
+      }, 80);
+    });
+  }
+
+  /* ---------- 即時更新 ----------
+     看得到頁面、沒有在拖曳、沒有在送出時每 3 秒拿一次班表（20 次／分，加上操作也遠低於每分鐘 60 次的上限）。
+     5 分鐘沒碰畫面就放慢成 15 秒並提示；出錯（含 429）每次間隔加倍，最多 30 秒，只在上方小字提示。 */
+  var pollT = null, failN = 0, lastAct = Date.now();
+  function visible() { return !document.hidden; }
+  function idleNow() { return Date.now() - lastAct > IDLE; }
+  function pollDelay() { return failN ? Math.min(MAXB, LIVE * Math.pow(2, failN)) : (idleNow() ? SLOW : LIVE); }
+  function schedule(ms) {
+    if (pollT) clearTimeout(pollT);
+    pollT = null;
+    if (!visible() || S.dead) return;
+    pollT = setTimeout(tick, ms == null ? pollDelay() : ms);
+  }
+  function tick() {
+    pollT = null;
+    if (!visible() || S.dead) return;
+    if (!S.st || S.busy || drag || lp || $('app').hidden) { schedule(LIVE); return; }
+    var idle = idleNow();
+    if (idle !== S.idle) { S.idle = idle; renderHead(); }
+    loadState(false).then(function () { schedule(); }, function () { schedule(); });
+  }
+  function poke() {
+    lastAct = Date.now();
+    if (S.idle) {
+      S.idle = false; renderHead();
+      if (S.st && !S.busy && !S.dead) { loadState(false); schedule(); }
+    }
+  }
+  $('livePause').onclick = function () { poke(); };
+  var PK = ['touchstart', 'mousedown', 'keydown', 'wheel'];
+  for (var pk = 0; pk < PK.length; pk++) document.addEventListener(PK[pk], poke, lopt(true));
+  var lastWake = 0;
+  function wake() {
+    if (!visible() || S.busy || !S.st || S.dead) return;
+    var now = Date.now();
+    if (now - lastWake < 3000 || now - S.lastOk < 2500) return;
+    lastWake = now;
+    loadState(false);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!visible()) { if (pollT) clearTimeout(pollT); pollT = null; return; }   // 看不到就停
+    wake(); schedule();
+  });
+  window.addEventListener('focus', wake);
+  window.addEventListener('pageshow', wake);
+  window.addEventListener('hashchange', function () {   // 同一分頁又點了一次新連結
+    if (/(?:^#|&)t=/.test(location.hash || '')) { token = readToken(); info = peek(token) || {}; S.demo = false; S.myName = String(info.n || ''); S.car = (info.c >= 1 && info.c <= 10) ? +info.c : S.car; S.st = null; S.stTxt = ''; S.sel = {}; start(); }
+  });
+
+  function boot() {
+    S.dead = false; failN = 0;
+    SH = {}; S.shRes = null; S.shDraft = {}; S.shCar = 0; S.shBusy = false;
+    if (S.shPend && S.shPend.t) clearTimeout(S.shPend.t);
+    S.shPend = null; clearTimeout(shBgT); shBgT = null;
+    gate('載入中…');
+    loadMe().then(function (ok) { if (ok) return loadState(true); }).then(function () {
+      if (S.st) { schedule(); loadMembers(); }
+    });
+  }
+  function start() {
+    if (WANT_DEMO) { startDemo(); return; }
+    if (!token) { gate('請在 QQ 群裡打 /sch，按「網頁報班」取得你的專屬連結', '這個頁面要用你的專屬連結打開，才知道你是誰', false, true); return; }
+    if (!peek(token)) { ssSet(''); gate(MSG.link_bad, '請在 QQ 群裡打 /sch，按「網頁報班」取得你的專屬連結', false, true); return; }
+    if (info.e && +info.e * 1000 < Date.now()) { ssSet(''); gate(MSG.link_expired, '請在 QQ 群裡打 /sch，按「網頁報班」取得你的專屬連結', false, true); return; }
+    boot();
+  }
+  function startDemo() {
+    S.demo = true; WANT_DEMO = false;
+    D = demoBuild();
+    S.myName = '我自己'; S.meName = ''; S.car = 1; S.st = null; S.stTxt = ''; S.stCar = 0; S.sel = {}; S.date = ''; S.members = null;
+    $('demoBn').hidden = false;
+    boot();
+  }
+  $('demoExit').onclick = function () {
+    var q = LOCAL && /[?&]api=/.test(location.search) ? '?api=' + encodeURIComponent(API) : '';
+    try { location.href = location.pathname + q; } catch (e) { location.reload(); }
+  };
+  start();
+})();
+</script>
+</body>
+</html>
