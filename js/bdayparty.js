@@ -74,7 +74,8 @@ export function bpMembers() {
       const dewBad = s.bpDew !== '' && s.bpDew != null && +s.bpDew < 0;   // 輸入負數要提示，不要默默當 0
       const dewN = Math.max(0, Math.floor(+s.bpDew || 0)), maxReq = totals.length ? totals[totals.length - 1][0] : 0;
       const goal = Math.max(0, Math.floor(+s.bpGoal || 0)) || maxReq;
-      const flowers = Math.floor(dewN * pt / per), rest = dewN * pt - flowers * per;
+      const haveBad = +s.bpHave < 0, have = Math.max(0, Math.floor(+s.bpHave || 0));   // 已收集（這一場累計開過）的慶典之花
+      const more = Math.floor(dewN * pt / per), flowers = have + more, rest = dewN * pt - more * per;   // flowers＝已收集＋現有露水再開的
       const dewFor = n => Math.ceil(n * per / pt);
       /* 累計獎勵：每一階的內容＋到目標為止的總計（罐子＝LIVE BONUS 飲料、經驗值＝練習譜） */
       const itemV = ([t, i, q]) => { const x = nm(t + ':' + i); return { n: x[0] || (t + ' #' + i), img: x[1] ? AS + '/' + x[1] : '', hasImg: !!x[1], q: t === 'honor' ? '' : '×' + this.n(q), honor: t === 'honor' }; };
@@ -101,7 +102,7 @@ export function bpMembers() {
       const fxSum = fx.reduce((a, x) => a + x.cost, 0);
       /* 雙葉與 LIVE BONUS：剩下的露水全部靠雙葉的話要拔幾輪、花多少 LIVE BONUS（不含自然回復與卡池點數兌換） */
       const SP = this.BP_SPROUT, perLb = SP.dew / SP.lb, roundDew = SP.n * SP.dew, roundLb = SP.n * SP.lb;
-      const needDew = Math.max(0, dewFor(goal) - dewN), needLb = Math.ceil(needDew / perLb);
+      const needFl = Math.max(0, goal - have), needDew = Math.max(0, dewFor(needFl) - dewN), needLb = Math.ceil(needDew / perLb);
       const perFlowerDew = Math.ceil(per / pt);
       /* 情形對照：不同加成下，只做蛋糕／做齊家具／拿滿各要多少 LIVE BONUS；大罐＝扣掉收集期的自然回復與已領到的獎勵小罐後還要喝的 */
       const NAT = this.BP_NAT_LB, fxAll = fxSum || 283;
@@ -168,17 +169,18 @@ export function bpMembers() {
         bpStep2: '：區域移動畫面右上角進去，把露水倒給慶典之樹。每個露水 100 pt，持有加成卡再往上加；每滿 ' + this.n(per) + ' pt 開一朵慶典之花，四個區域的雙葉也會重生一大批。',
         bpStep3: '：依開到的慶典之花朵數（2、3、4…' + maxReq + ' 朵）領 LIVE BONUS 飲料、練習譜、技能升級譜、心願碎片、記憶與生日稱號。',
         bpSumTitle: '開到 ' + this.n(goal) + ' 朵的累計獎勵', bpCanV: this.n(canN) + ' 罐', bpCanSub: '共回復 ' + this.n(canLb) + ' LIVE BONUS', bpTitlesV: titles + ' 個',
-        bpMaxNote: '拿滿 ' + this.n(maxReq) + ' 朵要 ' + this.n(dewFor(maxReq)) + ' 個露水（照上面勾的加成）；下表綠底是現有露水已經拿得到的階段。',
+        bpMaxNote: '拿滿 ' + this.n(maxReq) + ' 朵要 ' + this.n(dewFor(maxReq)) + ' 個露水（照上面勾的加成）；下表綠底是已收集的花加上現有露水拿得到的階段。',
         bpFxTitle: '全部做完要 ' + this.n(fxSum) + ' 朵（約 ' + this.n(dewFor(fxSum)) + ' 個露水）',
         bpSrc1: '一株約 ' + SP.dew + ' 個，最有效率；每開一朵慶典之花都會重生一大批，數量可以當作無限（每天 05:00／17:00 也會補）', bpCards: cards, bpHasCards: cards.length > 0,
-        bpDewIn: s.bpDew || '', bpGoalIn: s.bpGoal || '', bpGoalPh: '預設 ' + maxReq,
+        bpDewIn: s.bpDew || '', bpHaveIn: s.bpHave || '', bpGoalIn: s.bpGoal || '', bpGoalPh: '預設 ' + maxReq,
         bpCalc: [
           { l: '每個露水', v: this.n(pt) + ' pt' },
-          { l: '現有露水可開', v: this.n(flowers) + ' 朵', sub: dewBad ? '露水不能是負數，請重新輸入' : dewN ? '再 ' + this.n(Math.ceil((per - rest) / pt)) + ' 個露水開下一朵' : '輸入露水數量' },
-          { l: '目標 ' + this.n(goal) + ' 朵要', v: this.n(dewFor(goal)) + ' 個', sub: dewN ? (dewN >= dewFor(goal) ? '已經夠了' : '還差 ' + this.n(dewFor(goal) - dewN) + ' 個') : '' },
-          { l: '下一個獎勵', v: next ? this.n(next[0]) + ' 朵' : '已全部領完', sub: next && dewN ? '還差 ' + this.n(Math.max(0, dewFor(next[0]) - dewN)) + ' 個露水' : '' },
+          { l: '現有露水可開', v: this.n(more) + ' 朵', sub: dewBad ? '露水不能是負數，請重新輸入' : dewN ? '再 ' + this.n(Math.ceil((per - rest) / pt)) + ' 個露水開下一朵' : '輸入露水數量' },
+          { l: '距離目標 ' + this.n(goal) + ' 朵', v: needFl ? '還差 ' + this.n(needFl) + ' 朵' : '已達成', sub: haveBad ? '朵數不能是負數，請重新輸入' : have ? '已收集 ' + this.n(have) + ' 朵' : '輸入已收集的朵數會扣掉' },
+          { l: '還要露水', v: this.n(needDew) + ' 個', sub: !needDew ? '已經夠了' : dewN ? '共要 ' + this.n(dewFor(needFl)) + ' 個，已扣掉現有露水' : '' },
+          { l: '下一個獎勵', v: next ? this.n(next[0]) + ' 朵' : '已全部領完', sub: next && (dewN || have) ? '還差 ' + this.n(Math.max(0, dewFor(next[0] - have) - dewN)) + ' 個露水' : '' },
           { l: '開一朵要的露水', v: this.n(perFlowerDew) + ' 個', sub: '約 ' + (perFlowerDew / SP.dew).toFixed(1) + ' 株雙葉；開花後雙葉重生一大批' },
-          { l: '還要 LIVE BONUS', v: this.n(needLb), sub: needLb ? '約 ' + this.n(Math.ceil(needLb / 10)) + ' 大罐、雙葉約 ' + this.n(Math.ceil(needDew / SP.dew)) + ' 株（全用雙葉）' : '已經夠了' },
+          { l: '還要體力（LIVE BONUS）', v: this.n(needLb), sub: needLb ? '約 ' + this.n(Math.ceil(needLb / 10)) + ' 大罐、雙葉約 ' + this.n(Math.ceil(needDew / SP.dew)) + ' 株（全用雙葉）' : '已經夠了' },
         ],
         bpGoalN: this.n(goal), bpCanN: this.n(canN), bpCanLb: this.n(canLb), bpCanName: cans.length ? cans.map(x => x.n).join('、') : 'LIVE BONUS 飲料',
         bpCanImg: cans.length ? cans[0].img : '', bpExpN: this.n(expN), bpExpTk: prac.map(x => x.n + ' ×' + this.n(x.q)).join('、') || '—', bpExpImg: prac.length ? prac[0].img : '',
