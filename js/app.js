@@ -7135,7 +7135,7 @@ class Component extends DCLogic {
   loadBday() {
     if (this.state.bpOwn == null) { let o = {}; try { o = JSON.parse(localStorage.getItem(this.bpKey()) || '{}') || {}; } catch (e) {} this.setState({ bpOwn: o }); }
     // 畫面與計算（bpView、文字攻略、常見問題）在 js/bdayparty.js，進頁才載，不佔首屏的 app.min.js
-    if (!this.bpView && !this._bpModP) this._bpModP = import('./js/bdayparty.js?v=51afdd752b').then(js => { Object.assign(this, js.bpMembers.call(this)); this.setState({}); }).catch(() => { this._bpModP = null; this.setState({ dbErr: '生日派對頁的程式載入失敗，重新整理再試一次' }); });
+    if (!this.bpView && !this._bpModP) this._bpModP = import('./js/bdayparty.js?v=728feeab7e').then(js => { Object.assign(this, js.bpMembers.call(this)); this.setState({}); }).catch(() => { this._bpModP = null; this.setState({ dbErr: '生日派對頁的程式載入失敗，重新整理再試一次' }); });
     return this.dbRun('bday', async () => (await (this.SRV === 'jp' ? import(scData('bday-party-jp.js')) : import(scData('bday-party.js')))).BDAY || null);
   }
   bpKey() { return 'sekai-bp-own' + (this.SRV === 'jp' ? '-jp' : ''); }
@@ -11775,7 +11775,7 @@ class Component extends DCLogic {
       },
       onDeckDetail: () => { if (this.state.pid) { this.setState({ deckPid: this.state.pid }); this._deckJpRetry(this.state.pid); } },
       onDeckClose: () => this.setState({ deckPid: null }),
-      onBpParty: e => this.setState({ bpId: e.currentTarget.dataset.v }),
+      onBpParty: e => this.setState({ bpId: e.currentTarget.dataset.v, bpHave: '', bpDew: '' }),
       onBpRowsAll: () => this.setState({ bpRowsAll: true }),
       onBpCopy: () => {
         const t = this.bpGuideText ? this.bpGuideText() : ''; if (!t) return;

@@ -21699,5 +21699,19 @@
 "直接在網頁排座位、改車隊設定": "Arrange seats and edit team settings on the page",
 "QQ 群功能可以逐項開關": "Turn QQ group features on or off one by one",
 "一次只顯示一個功能，已過的時段先收起": "One function at a time, past hours folded",
-"直接在網頁排座位、改車隊設定。QQ 群功能可以逐項開關。一次只顯示一個功能，已過的時段先收起。": "Arrange seats and edit team settings on the page. Turn QQ group features on or off one by one. One function at a time, past hours folded."
+"直接在網頁排座位、改車隊設定。QQ 群功能可以逐項開關。一次只顯示一個功能，已過的時段先收起。": "Arrange seats and edit team settings on the page. Turn QQ group features on or off one by one. One function at a time, past hours folded.",
+"豆森生日派對：可填已收集的慶典之花": "MySekai birthday party: enter flowers already collected",
+"算出距離目標還要多少露水和體力": "Shows the dew and LIVE BONUS still needed for your goal",
+"算出距離目標還要多少露水和體力。": "Shows the dew and LIVE BONUS still needed for your goal.",
+"已收集慶典之花": "Festival flowers collected",
+"拿滿 {0} 朵要 {1} 個露水（照上面勾的加成）；下表綠底是已收集的花加上現有露水拿得到的階段。": "All {0} flowers take {1} dew (with the bonus cards ticked above). Green rows are reachable with the flowers you have collected plus your current dew.",
+"朵數不能是負數，請重新輸入": "The number of flowers can't be negative. Enter it again.",
+"距離目標 {0} 朵": "To your goal of {0} flowers",
+"輸入已收集的朵數會扣掉": "Enter what you have collected to subtract it",
+"還差 {0} 朵": "{0} flowers to go",
+"還要露水": "Dew still needed",
+"還要體力（LIVE BONUS）": "LIVE BONUS still needed",
+"共要 {0} 個，已扣掉現有露水": "{0} in total, current dew already subtracted",
+"已收集 {0} 朵": "{0} flowers collected",
+"例如 115": "e.g. 115"
 }
