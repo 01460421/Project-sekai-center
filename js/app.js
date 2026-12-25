@@ -3497,6 +3497,14 @@ class Component extends DCLogic {
      前百逐名 11.8%，線性外推是 13.8%）；模型或參數沒到、或活動已結算，才退回原本的實測時速／線性外推。
      rows＝各段位（T100～），rankRows＝前百逐名次線（第 1／2／3／10／20／30／40／50 名）。 */
   BM_RANK_LINES = [1, 2, 3, 10, 20, 30, 40, 50];
+  /* 次序修正：cap 記前面各線的最小值；預測不低於目前分數，區間跟著預測夾住（測試 tests/border-order.mjs） */
+  bmCap(cap, e, score) {
+    const p = Math.max(score, Math.min(e.proj, cap.proj)); cap.proj = p;
+    let lo = e.lo, hi = e.hi;
+    if (lo != null) { lo = Math.min(lo, cap.lo, p); cap.lo = lo; }
+    if (hi != null) { hi = Math.max(p, Math.min(hi, cap.hi)); cap.hi = hi; }
+    return Object.assign({}, e, { proj: p, lo, hi });
+  }
   borderAnalysis() {
     const ck = this.eventClock();
     const tiers = this.bordersOf(this.state.borders);
@@ -3522,11 +3530,25 @@ class Component extends DCLogic {
       }
       return { m, proj, lo, hi, method, tag };
     };
+    /* 各名次、各段位是分開估的，後面名次可能估得比前面高（#190 進度 49%：第 2 名 3.07 億、第 1 名 2.98 億）：
+       由前往後把預測與區間壓到不高於前一條線（T100 接在第 50 名後面） */
+    const cap = { proj: Infinity, lo: Infinity, hi: Infinity }, mono = (e, score) => this.bmCap(cap, e, score);
+    // 前百逐名次線：現分來自前百即時名單，時序來自公用快照的 ranks。要先算：段位線接著它往下壓
+    const live = this.ranksOf(this.state.live);
+    const rankRows = this.BM_RANK_LINES.map(pos => {
+      const p = live.find(x => +x.rank === pos);
+      if (!p || p.score == null) return null;
+      const e = mono(est('rank', pos, p.score, this.bmSeriesRank(pos), null), p.score);
+      const gap = myScore != null ? (p.score - myScore) : null;
+      return { pos, rank: pos, isRankLine: true, name: p.name || '', score: p.score, proj: e.proj, lo: e.lo, hi: e.hi, method: e.method, tag: e.tag,
+               measured: false, speed: null, spanH: null, gap, refMed: null, refLo: null, refHi: null, refPos: null,
+               needH: (gap != null && gap > 0 && mySpeed > 0) ? gap / mySpeed : null, reach: null };
+    }).filter(Boolean);
     const sorted = tiers.slice().sort((a, b) => a.rank - b.rank);
     let prev = null;
     const rows = sorted.map(t => {
       const series = this.bmSeriesTier(ck.id, t.rank);
-      const e = est('tier', t.rank, t.score, series, prev ? { spec: 'T' + prev.rank, series: prev.series, score: prev.score } : null);
+      const e = mono(est('tier', t.rank, t.score, series, prev ? { spec: 'T' + prev.rank, series: prev.series, score: prev.score } : null), t.score);
       prev = { rank: t.rank, series, score: t.score };
       const gap = myScore != null ? (t.score - myScore) : null;
       const projGap = myScore != null ? (e.proj - myScore - (mySpeed || 0) * ck.leftH) : null;
@@ -3542,17 +3564,6 @@ class Component extends DCLogic {
         reach: projGap != null ? projGap <= 0 : null
       };
     });
-    // 前百逐名次線：現分來自前百即時名單，時序來自公用快照的 ranks
-    const live = this.ranksOf(this.state.live);
-    const rankRows = this.BM_RANK_LINES.map(pos => {
-      const p = live.find(x => +x.rank === pos);
-      if (!p || p.score == null) return null;
-      const e = est('rank', pos, p.score, this.bmSeriesRank(pos), null);
-      const gap = myScore != null ? (p.score - myScore) : null;
-      return { pos, rank: pos, isRankLine: true, name: p.name || '', score: p.score, proj: e.proj, lo: e.lo, hi: e.hi, method: e.method, tag: e.tag,
-               measured: false, speed: null, spanH: null, gap, refMed: null, refLo: null, refHi: null, refPos: null,
-               needH: (gap != null && gap > 0 && mySpeed > 0) ? gap / mySpeed : null, reach: null };
-    }).filter(Boolean);
     return { clock: ck, rows, rankRows, myScore, mySpeed, snapN: this.snapList(ck.id).length, ref, useModel, modelN };
   }
 
@@ -3624,7 +3635,7 @@ class Component extends DCLogic {
       .filter(x => x.s24 > 0 && x.s1 / x.s24 >= 1.2 && (jp || cnt1(x.r) >= 10))   // 至少打了 10 回才算：日均很低的人隨便打幾場倍數就衝到 15×
       .sort((a, b) => (b.s1 / b.s24) - (a.s1 / a.s24));
     const cooling = list.map(r => ({ r, s1: sp(r, 'h1'), s24: sp(r, 'h24') }))
-      .filter(x => x.s24 > 0 && x.s1 / x.s24 <= 0.5)
+      .filter(x => x.s24 > 0 && x.s1 > 0 && x.s1 / x.s24 <= 0.5)   // 近 1 小時沒打的算「休息中」，不列進降速
       .sort((a, b) => (a.s1 / a.s24) - (b.s1 / b.s24));
     const fastest = list.slice().sort((a, b) => sp(b, 'h1') - sp(a, 'h1')).filter(r => sp(r, 'h1') > 0);
     return { list, online, grinding, idle, rounds1h, surging, cooling, fastest, mins, sp, cnt1, jp, score1h: list.reduce((a, r) => a + sp(r, 'h1'), 0) };
@@ -8141,10 +8152,13 @@ class Component extends DCLogic {
         us: cid > 20 && !same && !all ? us.filter(u => this.UNITS[u]).map(u => ({ ic: 'img/unit/' + u + '.webp', n: this.fmt(this.tl('{0} 版'), this.tl(this.UNITS[u].n)) })) : [] })); }
     out.eiHasChars = out.eiChars.length > 0;
     const all = ev.attr === 'all';   // 回憶活（Memories）：五種屬性都算，加成角色只有該團 4 人
-    const [ba, bc, bb, bx] = ev.bn || [0, 0, 0], odd = (bx || []).map(x => this.fmt(this.tl('{0}例外：角色 +{1}%、都中 +{2}%。'), this.tl(this.charName(x[0])) || '#' + x[0], x[1], x[2])).join(' ');   // 數值來自 master eventDeckBonuses
+    // 加成 % 照 ev.bn（[屬性, 角色, 都中, 例外]，master eventDeckBonuses，跟 /bonuscards 同一份）：第 1～35 期、WL 終章不是 25%。第 1～35 期與回憶活的活動卡沒有額外加成，那句就不寫
+    const [ba, bc, bb, bx] = ev.bn || [0, 0, 0], cx = ev.cards.some(c => +c[6]) ? '；當期活動卡另外加（見下）。' : '。';
+    const odd = (bx || []).map(x => this.fmt(this.tl('{0}例外：角色 +{1}%、都中 +{2}%。'), this.tl(this.charName(x[0])) || '#' + x[0], x[1], x[2])).join(' ');
     out.eiBonusHead = all ? '團員 +' + bb + '% · 其他卡 +' + ba + '%' : ba && bc ? (ba === bc ? '屬性＋角色各 +' + ba + '%' : '屬性 +' + ba + '% · 角色 +' + bc + '%') : ba ? '屬性 +' + ba + '%' : bc ? '角色 +' + bc + '%' : '依活動規則';
-    out.eiBonusNote = all ? '回憶活：五種屬性的卡都有加成，該團團員的卡加更多；當期活動卡另外加（見下）。' : ev.type === 'world_bloom' ? 'World Link 沒有指定屬性；隊內 3／4／5 種屬性 ＝ +75／100／125%。'
-      : ba ? this.fmt('隊上每張同屬性卡 +{0}%、每張加成角色的卡 +{1}%，兩者都中 +{2}%；當期活動卡另外加（見下）。', ba, bc, bb) : '這期沒有屬性加成資料。';
+    out.eiBonusNote = all ? '回憶活：五種屬性的卡都有加成，該團團員的卡加更多' + cx
+      : ev.type === 'world_bloom' ? (bc ? '隊上每張加成角色的卡 +' + bc + '%；' : '') + '隊內 3／4／5 種屬性 ＝ +75／100／125%' + cx
+      : ba ? '隊上每張同屬性卡 +' + ba + '%、每張加成角色的卡 +' + bc + '%，兩者都中 +' + bb + '%' + cx : bc ? '隊上每張加成角色的卡 +' + bc + '%' + cx : '這期沒有屬性加成資料。';
     out.eiBonusOdd = !all && ev.type !== 'world_bloom' && ba ? odd : '';   // 例外句獨立一段：跟前一句接在一起時整段對不到詞典
     /* 活動卡 */
     const rar = r => r === 9 ? '生日' : '★' + r;
@@ -8862,6 +8876,10 @@ class Component extends DCLogic {
   _smooth() {
     try { if (this.props.motion === 'subtle' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return 'auto'; } catch (e) {}
     return 'smooth';
+  }
+  /* 清除鈕按完會跟著空白狀態消失：焦點移回搜尋框，鍵盤不用從頁首重來。觸控裝置不移，免得跳出螢幕鍵盤 */
+  _focusFld(k) {
+    try { if (this.state.mobile || !matchMedia('(pointer:fine)').matches) return; const el = document.querySelector('input[data-k="' + k + '"]'); if (el) el.focus(); } catch (e) {}
   }
   /* 換頁轉場的條件：瀏覽器支援、使用者沒選「減少動態效果」、動畫不是「精簡」、分頁在前景、載入畫面已經收掉 */
   _vtOk() {
@@ -10058,7 +10076,7 @@ class Component extends DCLogic {
     const sp = Math.min(s.sp, sPages);
     const dColor = { easy: '#3fbf57', normal: '#4599e8', hard: '#f0a020', expert: '#f45c9a', master: '#8e3ce6', append: '#ee4499' };   // master 壓深一點：白字對比 4.3 → 5.3
     const dOrder = ['easy', 'normal', 'hard', 'expert', 'master', 'append'];
-    const dAb = { easy: 'EA', normal: 'NO', hard: 'HA', expert: 'EX', master: 'MA', append: 'AP' };
+    const dAb = { easy: 'EA', normal: 'NO', hard: 'HA', expert: 'EX', master: 'MA', append: 'APD' };   // 不用 AP：跟 All Perfect 撞
     const OL = this.olvOn() ? this._olv : null, olT = (x, d) => { const p = OL && OL.prev(x.id, d); return p != null ? '（日服新制，原 ' + p + '）' : ''; };
     const songRows = sAll.slice((sp - 1) * sPer, sp * sPer).map(x => {
       const ab = this.songAbn(x);
@@ -10284,7 +10302,7 @@ class Component extends DCLogic {
       });
     // 「僅」跟「限定」意思重疊，改成「僅日服」
     const songSvChips = [{ v: 'all', n: '台＋日服' }, { v: 'tw', n: '僅台服' }, { v: 'jp', n: '僅日服' }]
-      .map(u => { const on = s.sv === u.v; return Object.assign({}, u, chip(on, null), { on, fg: on ? '#fff' : 'var(--text)' }); });
+      .map(u => { const on = s.sv === u.v; return Object.assign({}, u, chip(on, null), { on: String(on), fg: on ? '#fff' : 'var(--text)' }); });
 
     const cmdResults = this.buildCmd().map(r => (r.tagFg = this.fgOn(r.tagBg), r));
     const colAll = this.colFiltered();   // 收藏圖鑑的篩選結果：下面五個欄位共用這一份（以前每次重畫各篩一遍）
@@ -10451,7 +10469,7 @@ class Component extends DCLogic {
       isQuiz: s.page === 'guesswho' || s.page === 'guessjacket' || s.page === 'guessmusic', isStickers: s.page === 'stickers',
       ...(this.pgQuizVals ? this.pgQuizVals(s) : {}),   // 小遊戲：猜角色／猜封面／聽歌猜曲（page=guesswho／guessjacket／guessmusic）：js/pg-quiz.js（進頁才載）
       ...this.stkVals(s),
-      isEvinfo: s.page === 'evinfo', ...this.eiVals(s), ...(this.pgEvxVals ? this.pgEvxVals(s) : {}), ...(s.page === 'bonuscards' ? (this.bcVals ? this.bcVals(s) : { bcLoading: true }) : {}),
+      isEvinfo: s.page === 'evinfo', ...this.eiVals(s), ...(this.pgEvxVals ? this.pgEvxVals(s) : {}), ...(s.page === 'bonuscards' ? (this.bcVals ? this.bcVals(s) : { bcLoading: !s.evInfoErr, bcErr: s.evInfoErr || '' }) : {}),
       isSched: s.page === 'sched', ...this.sdVals(s),
       /* 製作工具（追加圖、譜面預覽）：程式在 js/maker.js，載好前模板只顯示載入中 */
       isSongcard: s.page === 'songcard', isChart: s.page === 'chart', mkReady: !!s.mkReady, mkWait: (s.page === 'songcard' || s.page === 'chart') && !s.mkReady && !s.mkErr, mkErrHas: !!s.mkErr, mkErr: s.mkErr || '', onMkRetry: () => this.mkLoad(),
@@ -11382,9 +11400,9 @@ class Component extends DCLogic {
       maSortOn: String(/^master/.test(s.ssort)), apSortOn: String(/^append/.test(s.ssort)), songGrid: s.songView === 'grid', songList: s.songView !== 'grid', gridBtnBg: s.songView === 'grid' ? 'var(--sel-tint)' : 'transparent', gridBtnFg: s.songView === 'grid' ? 'var(--ink)' : 'var(--text-2)', gridBtnSh: s.songView === 'grid' ? 'inset 0 0 0 1px var(--sel-line)' : 'none', listBtnBg: s.songView !== 'grid' ? 'var(--sel-tint)' : 'transparent', listBtnFg: s.songView !== 'grid' ? 'var(--ink)' : 'var(--text-2)', listBtnSh: s.songView !== 'grid' ? 'inset 0 0 0 1px var(--sel-line)' : 'none',
       // 括號裡跟著篩選走（以前用全曲庫，選了 MMJ 還寫台服 660 首）
       songBuilt: this.builtTxt(s.songsBuilt),
-      songCount: s.songs.length ? ['共 ' + this.n(sAll.length) + ' 首（台服 ' + sAll.filter(x => !x.jp).length + '＋日服限定 ' + sAll.filter(x => x.jp).length + '）', sAll.length > sPer ? '第 ' + sp + ' / ' + sPages + ' 頁' : ''].filter(Boolean).join(' · ') : '',
+      songCount: s.songs.length ? '共 ' + this.n(sAll.length) + ' 首' : '', songCountSv: s.songs.length && !s.mobile ? '（台服 ' + sAll.filter(x => !x.jp).length + '＋日服限定 ' + sAll.filter(x => x.jp).length + '）' : '',   // 頁數在列表底部的分頁
       songPageLabel: '第 ' + sp + ' / ' + sPages + ' 頁', spFirst: sp <= 1, spLast: sp >= sPages, songPager: sAll.length > sPer,
-      songEmpty: !!s.songs.length && sAll.length === 0,
+      songEmpty: !!s.songs.length && sAll.length === 0, songLg: s.songView !== 'grid' && !(s.songs.length && !sAll.length),
       songBusy: s.songLoad || (!s.songs.length && !s.songErr) || !!s.songErr,
       songStatus: s.songErr || '載入歌曲資料庫…',
 
@@ -11941,7 +11959,7 @@ class Component extends DCLogic {
       onLuPick: e => { const v = e.currentTarget.dataset.v; if (v) this.setState({ luId: v }, () => this.luLookup()); },
       onLuKey: e => { if (e.key === 'Enter') { e.preventDefault(); this.luLookup(); } },
       onLuDeck: () => { const d = this.state.luData; if (d) { this.setState({ deckPid: d.id }); this._deckJpRetry(d.id); } },
-      onLuHistory: () => { const d = this.state.luData; if (!d) return; this.setState({ hisInput: d.id, anaTab: 'history', hisOnly: '' }, () => { this.go('analysis'); this.loadHistory(d.id, this.state.hisSpan); }); },
+      onLuHistory: () => { const d = this.state.luData; if (!d) return; this.setState({ hisInput: d.id, anaTab: 'history', hisOnly: '' }, () => { this.go('analysis'); this.loadPm('analysis').then(ok => ok ? this.hisRun(d.id) : this.loadHistory(d.id, this.state.hisSpan)); }); },
       onClField: e => { const d = e.currentTarget.dataset; this.setState({ [d.k]: e.target.value, clN: 48 }); },
       onClChip: e => { const d = e.currentTarget.dataset; this.setState({ [d.k]: d.v, clN: 48 }); },
       // 詳情面板在列表上方：點了下面的卡要把面板捲進畫面，不然看起來像沒反應；收合時捲回原本那張卡
@@ -11983,6 +12001,7 @@ class Component extends DCLogic {
       onSongZh: e => { const on = e.currentTarget.dataset.v === '1'; try { localStorage.setItem('sekai-b30-zh', on ? '1' : '0'); } catch (er) {} this.loadConsts(); this.setState({ songZh: on }); },
       onSongSortCol: e => { const c = e.currentTarget.dataset.v; this.setState({ ssort: this.state.ssort === c ? c + 'Asc' : c, sp: 1 }); },
       onOlv: () => { const on = !this.state.olv; try { localStorage.setItem('sekai-olv', on ? '1' : '0'); } catch (er) {} if (on) this.olvMod(); this.setState({ olv: on }); },
+      onSongClearAll: () => this.setState({ sq: '', su: 'all', sv: 'all', spr: false, sdf: 'all', slv0: '', slv1: '', sc0: '', sc1: '', smv: '', sor: '', sul: '', syr: '', sch: '', sp: 1 }, () => this._focusFld('sq')),   // 查無結果時一次清掉搜尋與所有篩選
       onSongFiltClear: () => this.setState({ sdf: 'all', slv0: '', slv1: '', sc0: '', sc1: '', smv: '', sor: '', sul: '', syr: '', sch: '', sp: 1 }),
       // 歌曲詳情 → 譜面預覽（/tool/make/chart?song=ID&diff=xxx）
       onSongChart: e => { const d = e.currentTarget.dataset; this.openChart(+d.id, d.d || 'master'); },
@@ -12126,6 +12145,7 @@ class Component extends DCLogic {
         if (d.k === 'gq' || d.k === 'gt') patch.gp = 0;
         if (/^(sq|ssort|sdf|slv0|slv1|sc0|sc1)$/.test(d.k)) patch.sp = 1;
         if (d.k === 'cq') patch.cp = 1;
+        if (d.k === 'bcQ' || d.k === 'bcCh') patch.bcN = 8;
         if (d.k === 'artQ') patch.artPage = 1;
         if (d.k === 'tq') patch.tutMore = false;   // 換搜尋詞就回到收合,不然展開狀態會黏著
         if (d.k === 'songKey') {
@@ -12538,6 +12558,7 @@ class Component extends DCLogic {
       },
       onColLv: e => this.setState({ colLv: +e.currentTarget.value || 1 }),
       onColClose: () => this.setState({ colPick: null }),
+      onBcClear: () => this.setState({ bcQ: '', bcCh: '', bcN: 8 }, () => this._focusFld('bcQ')),
       onBcMore: () => this.setState(st => ({ bcN: (st.bcN || 8) + 8 })),
       onCdTrained: e => this.setState({ cdTrained: e.currentTarget.dataset.v === '1' }),
       onReload: () => { try { location.reload(); } catch (e) {} },

@@ -64,10 +64,11 @@ export function pgSongsMembers() {
       (s.songs || []).forEach(x => { const t = jp ? (x.jp ? x.published : x.jpp) : x.published; if (t) ys[new Date(t + (jp ? 9 : 8) * 3600000).getUTCFullYear()] = 1; });
       const opt = (k, L) => L.map(o => ({ k, v: o[0], n: o[1], on: String(String(s[k] || '') === String(o[0])) }));
       const U = this.UNITS || {}, uc = i => (U[['ln', 'mmj', 'vbs', 'wxs', 'n25', 'vs'][Math.min(5, (i - 1) >> 2)]] || {}).c || 'var(--border)';
-      const xfN = [s.smv, s.sor, s.sul, s.syr, s.sch].filter(Boolean).length;
+      // 桌機：這幾排收在「更多篩選」，有套用時自動展開（按過就照按的）；手機的篩選面板照舊全部攤開
+      const xn = ['smv', 'sor', 'sul', 'syr'].filter(k => s[k]).length + (ch.length ? 1 : 0), xf = s.sgXf == null ? xn > 0 : !!s.sgXf;
       return {
-        dbXf: !!s.dbXf, dbXfCls: s.dbXf ? 'on' : '', dbXfLabel: (s.dbXf ? '收合篩選' : '更多篩選') + (xfN ? '（已套用 ' + xfN + ' 項）' : '') + (s.dbXf ? ' ▴' : ' ▾'),
-        onDbXf: () => this.setState(st => ({ dbXf: !st.dbXf })),
+        sgXf: String(xf), sgXfCls: xf ? 'on' : '', sgXfLabel: (xf ? '收合篩選' : '更多篩選') + (xn ? '（已套用 ' + xn + ' 項）' : '') + (xf ? ' ▴' : ' ▾'),
+        onSgXf: () => this.setState({ sgXf: !xf }),
         sgFxMv: opt('smv', MV_F), sgFxOr: opt('sor', OR_F), sgFxUl: opt('sul', UL_F),
         sgFxYr: opt('syr', Object.keys(ys).sort().map(y => [y, y])),
         sgFxCh: CH_S.map((n, i) => ({ v: String(i + 1), n: n === '類' && lg !== 'zh-TW' ? (lg === 'en' ? 'Rui' : n) : tr(n), c: uc(i + 1), on: String(ch.includes(String(i + 1))) })),
