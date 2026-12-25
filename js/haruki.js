@@ -1612,7 +1612,7 @@ export function hzMembers() {
           if (it.type === 'mysekai_music_record') { const r = rec[it.id], m = r && mus[r.externalId]; return [m ? '唱片：' + m.title : '唱片', m ? jk(m.assetbundleName) : '']; }
           return ['#' + it.id, ''];
         };
-        const RC = ['var(--text-2)', '#7c3aed', '#dc2626'];
+        const RC = ['var(--text-2)', 'var(--tag-violet-fg)', 'var(--tag-red-fg)'];   // 一般／稀有／最稀有；選擇清單與地圖下方列表共用，隨深淺色主題變
         out.hzMysWhen = '資料時間 ' + fmtT(Y.snap) + (Y.stale ? '：已經過了 5:00／17:00 的重置，現在遊戲裡的地圖與天氣可能不一樣' : '：到下一次 5:00／17:00 重置前都有效');
         out.hzMysStale = !!Y.stale;
         if (msub === 'res') {
@@ -1628,7 +1628,7 @@ export function hzMembers() {
           const can = hzMysPickable(Y.maps), pick = this._hzPick.filter(k => can.some(r => r.key === k)), onSt = on => ({ on, bg: on ? 'var(--cta)' : 'var(--card)', fg: on ? '#fff' : 'var(--text-2)' });
           const filt = pick.length > 0 || rareOnly;
           out.hzPickOpen = !!s.hzPickOpen; out.hzPickLb = pick.length ? '選擇資源（' + pick.length + '）' : '選擇資源'; out.hzPickSt = onSt(pick.length > 0); out.hzRareSt = onSt(rareOnly); out.hzAllSt = onSt(showAll); out.hzPickAny = pick.length > 0;
-          out.hzPickList = s.hzPickOpen ? can.map(r => { const [n, img] = resOf(r); return Object.assign({ k: r.key, n, img, q: '×' + r.qty }, onSt(pick.includes(r.key))); }) : [];
+          out.hzPickList = s.hzPickOpen ? can.map(r => { const [n, img] = resOf(r); const st = onSt(pick.includes(r.key)); return Object.assign({ k: r.key, n, img, q: '×' + r.qty }, st, st.on ? {} : { fg: RC[r.rare] || RC[0] }); }) : [];
           const savePick = a => { this._hzPick = a; try { localStorage.setItem('sekai-hk-respick', JSON.stringify(a)); } catch (e) {} this.setState({ hzPickV: (this.state.hzPickV || 0) + 1 }); };
           out.onHzPickOpen = () => this.setState({ hzPickOpen: !this.state.hzPickOpen });
           out.onHzPick = e => { const k = e.currentTarget.dataset.k, a = this._hzPick || []; savePick(a.includes(k) ? a.filter(x => x !== k) : a.concat(k)); };

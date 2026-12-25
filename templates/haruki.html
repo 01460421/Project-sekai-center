@@ -352,6 +352,7 @@
         </div>
         <sc-if value="{{ hzPickOpen }}">
           <div id="hzPick" role="group" aria-label="選擇資源" style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 11px;padding:11px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card)">
+            <div style="flex:1 0 100%;font-size:11px;color:var(--text-3)">紅字是最稀有、紫字是稀有</div>
             <sc-for list="{{ hzPickList }}" as="r" hint-placeholder-count="20"><button type="button" onClick="{{ onHzPick }}" data-k="{{ r.k }}" aria-pressed="{{ r.on }}" style="display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 11px 4px 7px;border:1px solid var(--border);border-radius:var(--r-md);background:{{ r.bg }};color:{{ r.fg }};font-size:13px;font-weight:700;cursor:pointer"><img src="{{ r.img }}" referrerpolicy="no-referrer" loading="lazy" alt="" width="26" height="26" onError="{{ onImgErr }}" data-fb="opacity" style="object-fit:contain">{{ r.n }}<span style="font-weight:600;opacity:.85">{{ r.q }}</span></button></sc-for>
             <sc-if value="{{ hzPickAny }}"><button type="button" onClick="{{ onHzPickClear }}" class="set-btn">清除選擇</button></sc-if>
           </div>
