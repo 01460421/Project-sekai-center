@@ -212,7 +212,7 @@ export function pgDbMembers() {
           // 這張卡出現在哪期活動（活動卡清單）、附帶哪套服裝（服裝圖鑑）：資料載到了才列
           const EI = s.evInfo && s.evInfo.ev ? s.evInfo.ev.filter(e => (e[13] || []).some(c => (Array.isArray(c) ? c[0] : c) === r[0])).slice(0, 2) : [];
           const COS = s.costumes ? s.costumes.rows.filter(c => c[9].includes(r[0])).slice(0, 3) : [];
-          const related = relG.map(g => ({ n: '卡池：' + this.zh(g.n), p: 'gacha', patch: { gq: g.n, gp: 1, gt: '' } }))
+          const related = relG.map(g => ({ n: '卡池：' + this.zh(g.n), p: 'gacha', patch: { gq: g.n, gp: 1, gt: '', gu: 'all', gLive: '' } }))
             .concat(EI.map(e => ({ n: '活動：' + e[1], p: 'evinfo', patch: { eiId: e[0] } })))
             .concat(COS.map(c => ({ n: '服裝：' + c[1], p: 'costumes', patch: { dbPick: { kind: 'cos', id: c[0] } } })))
             .concat([{ n: '卡片劇情', p: 'story', patch: { stTab: 'card', stChar: r[1], dbq: r[7] } }, { n: '角色：' + ch[1], p: 'chars', patch: { dbPick: { kind: 'char', id: r[1] } } }]);
@@ -381,7 +381,7 @@ export function pgDbMembers() {
           // 角色資料裡的年級等欄位混著全形英數與日文長音（「２ーA」）：轉成半形，英數之間的「ー」換成「-」
           const half = v => v == null ? v : String(v).replace(/[Ａ-Ｚａ-ｚ０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0)).replace(/([0-9A-Za-z])[ー－](?=[0-9A-Za-z])/g, '$1-');
           const intro = pr.introduction ? String(pr.introduction).trim().replace(/([^。！？!?.…」』）)])$/, '$1。') : '';   // 介紹結尾少了句號就補上
-          view = { related: [{ n: '豆森對話', p: 'mstalk', patch: { mstChar: c.id, mstUnit: '', mstView: 'talk' } }, { n: '卡片劇情', p: 'story', patch: { stTab: 'card', stChar: c.id } }, { n: '相關卡池', p: 'gacha', patch: { gq: c.name, gp: 1, gt: '' } }].concat(allC.length ? [{ n: '全部 ' + allC.length + ' 張卡片', p: 'cards', patch: { cdChar: c.id, cdUnit: '', cdFut: 1 } }] : []),
+          view = { related: [{ n: '豆森對話', p: 'mstalk', patch: { mstChar: c.id, mstUnit: '', mstView: 'talk' } }, { n: '卡片劇情', p: 'story', patch: { stTab: 'card', stChar: c.id } }, { n: '相關卡池', p: 'gacha', patch: { gq: c.name, gp: 1, gt: '', gu: 'all', gLive: '' } }].concat(allC.length ? [{ n: '全部 ' + allC.length + ' 張卡片', p: 'cards', patch: { cdChar: c.id, cdUnit: '', cdFut: 1 } }] : []),
             title: c.name, sub: [c.ruby, c.en].filter(Boolean).join(' · '), img: this.ASSET + '/character/character_select/chr_tl_' + c.id + '.webp', imgRatio: '3/4', wide: true,
             chips: [{ n: u.name || c.unit, bg: u.color || c.color }],
             // 性別併進資料表（以前是一顆只寫「女」的膠囊）

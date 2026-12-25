@@ -85,12 +85,12 @@
   <sc-if value="{{ detailData.hasUid }}">
     <button type="button" onClick="{{ onRankDeck }}" data-uid="{{ detailData.uid }}" style="width:100%;margin-bottom:14px;padding:11px;border:none;border-radius:var(--r-md);background:var(--cta);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(37,125,220,.26)">查看這位玩家的編組與加成 →</button>
   </sc-if>
-  <div style="overflow-x:auto"><div style="min-width:400px">
-    <div style="display:grid;grid-template-columns:1.1fr .9fr 1fr 1fr .9fr;gap:2px;font-size:11px;color:var(--text-3);font-weight:700;padding:0 4px 6px">
+  <div style="white-space:nowrap">
+    <div style="display:grid;grid-template-columns:78px .8fr 1.15fr .85fr 1.1fr;gap:7px;font-size:11px;color:var(--text-3);font-weight:700;padding:0 4px 6px">
       <span>時段</span><span class="u-t4">周回</span><span class="u-t4">時段得分</span><span class="u-t4">場均</span><span class="u-t4">時速</span>
     </div>
     <sc-for list="{{ detailData.rows }}" as="pr" hint-placeholder-count="3">
-      <div style="display:grid;grid-template-columns:1.1fr .9fr 1fr 1fr .9fr;gap:2px;padding:9px 4px;border-top:1px solid var(--border);font-size:13px;font-family:var(--font-num)">
+      <div style="display:grid;grid-template-columns:78px .8fr 1.15fr .85fr 1.1fr;gap:7px;padding:9px 4px;border-top:1px solid var(--border);font-size:13px;font-family:var(--font-num)">
         <span style="color:var(--text-2);font-family:var(--font-sans)">{{ pr.label }}</span>
         <span class="u-t4">{{ pr.count }}</span>
         <span class="u-t4">{{ pr.score }}</span>
@@ -98,7 +98,7 @@
         <span class="u-t4">{{ pr.speed }}</span>
       </div>
     </sc-for>
-  </div></div>
+  </div>
 
   <!-- 名次走勢，直接接在詳情下方 -->
   <div class="chart-wrap" style="margin-top:15px;padding-top:14px;border-top:1px solid var(--border)">

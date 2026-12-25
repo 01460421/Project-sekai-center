@@ -22,7 +22,7 @@ const F = {
   mstalk: { k: ['mstUnit', 'mstChar', 'mstStat', 'mstKind', 'mstOwnF'] },
   ost: { k: ['ostCat', 'ostUnit'] },
   songs: { k: ['su', 'sv', 'sdf', 'slv0', 'slv1', 'sc0', 'sc1', 'smv', 'sor', 'sul', 'syr', 'sch'], x: { sp: 1 } },
-  gacha: { k: ['gt', 'gu', 'gLive'], d: { gt: '', gu: 'all', gLive: 'all' }, x: { gp: 0 } }
+  gacha: { k: ['gt', 'gu'], d: { gt: '', gu: 'all' }, x: { gp: 1 } }
 };
 const defOf = (c, k) => c.d && k in c.d ? c.d[k] : (APP._urlDefaults || {})[k];
 function active(c) { const s = APP.state; return c.k.filter(k => k in s && String(s[k] == null ? '' : s[k]) !== String(defOf(c, k) == null ? '' : defOf(c, k))); }

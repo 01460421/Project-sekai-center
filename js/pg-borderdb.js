@@ -94,14 +94,16 @@ export function pgBorderdbMembers() {
           const hit = rows0.filter(pass);
           const ti = Math.max(0, tiers.indexOf(+s.bdbTier));
           const val = r => (r.t || [])[ti];
-          // 排行＝依該段位分數排序；預設按期數新到舊
-          const sorted = hit.slice().sort((a, b) =>
+          // 排行＝依該段位分數排序（沒有這段紀錄的期數不列、不給名次）；預設按期數新到舊
+          const noVal = hit.filter(r => !val(r)).length;
+          const sorted = (s.bdbSort === 'score' ? hit.filter(val) : hit.slice()).sort((a, b) =>
             s.bdbSort === 'score' ? ((val(b) || 0) - (val(a) || 0))
               : (parseFloat(b.id) - parseFloat(a.id)));
           const shown = sorted.slice(0, s.bdbN);
           this._bdbNav = sorted.map(r => r.id);   // 依期數跳轉（js/listnav.js）要整份排好的順序
           // 沒限定型態時，統計不算 World Link（3 天的 WL 終章動輒 2 億，和一般活動平均在一起會誤導）
           const statRows = (!isWL && !fType.length) ? hit.filter(r => r.type !== 'World Link') : hit;
+          const noWL = statRows.length < hit.length ? '（不含 WL）' : '';   // 列表沒有排除 WL：統計卡的標題寫清楚範圍，才不會跟排行第 1 名對不上
           const scored = statRows.filter(r => val(r)), scores = scored.map(val);
           const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
           const mxR = scored.length ? scored.reduce((a, b) => val(b) > val(a) ? b : a) : null, mnR = scored.length ? scored.reduce((a, b) => val(b) < val(a) ? b : a) : null;
@@ -140,12 +142,11 @@ export function pgBorderdbMembers() {
               .map(x => Object.assign({}, x, chip(s.bdbSort === x.v, 'var(--cta)'),
                 { fg: s.bdbSort === x.v ? '#fff' : 'var(--text)' })),
             bdbStats: [
-              { l: isWL ? '符合章數' : '符合期數', v: this.n(hit.length), sub: '' },
-              { l: this.tier(+s.bdbTier) + ' 平均', v: this.short(avg), sub: isWL ? scores.length + ' 章簡單平均' : scores.length + ' 期簡單平均' },
-              { l: '最高', v: mxR ? this.short(val(mxR)) : '—', sub: mxR ? '#' + mxR.id + (mxR.days ? ' · ' + mxR.days + ' 天' : '') : '' },
-              { l: '最低', v: mnR ? this.short(val(mnR)) : '—', sub: mnR ? '#' + mnR.id + (mnR.days ? ' · ' + mnR.days + ' 天' : '') : '' },
+              { l: this.tier(+s.bdbTier) + ' 平均', lx: noWL, v: scores.length ? this.short(avg) : '—', sub: scores.length ? (isWL ? scores.length + ' 章簡單平均' : scores.length + ' 期簡單平均') : '' },
+              { l: '最高', lx: noWL, v: mxR ? this.short(val(mxR)) : '—', sub: mxR ? '#' + mxR.id + (mxR.days ? ' · ' + mxR.days + ' 天' : '') : '' },
+              { l: '最低', lx: noWL, v: mnR ? this.short(val(mnR)) : '—', sub: mnR ? '#' + mnR.id + (mnR.days ? ' · ' + mnR.days + ' 天' : '') : '' },
             ],
-            bdbStatNote: '統計依目前篩選' + ((!isWL && !fType.length) ? '，沒選型態時不含 World Link' : '') + '；活動長度差很多，建議先選長度再看平均。',
+            bdbHit: sorted.length > 0, bdbNone: !sorted.length, bdbNoneT: isWL ? '沒有符合條件的章節' : '沒有符合條件的期數',
             bdbNotWL: !isWL,   // WL 時活動欄已寫「WL1 角色」,再開一欄角色是重複的
             bdbCols: s.bdbSort === 'score'
               ? (s.mobile ? '78px minmax(0,1fr) 86px'
@@ -162,13 +163,14 @@ export function pgBorderdbMembers() {
               // WL 的「活動名稱」欄放的是章節角色，且要標出是第幾屆，否則 176.1 看不出 WL1 還 WL2
               name: isWL ? ((r.round ? r.round + '　' : '') + (r.name || r.chara || '—')) : r.name,
               chara: isWL ? (r.round || '—') : (r.chara || '—'),
-              unit: unitN(r.unit || '—'), id: String(parseInt(r.id, 10) || ''),
+              unit: unitN(r.unit || '—'), id: String(r.id), ev: String(parseInt(r.id, 10) || ''), cid: isWL ? String(this.CHARA_ID[r.name] || 0) : '0',
               days: r.days ? r.days + ' 天' : '—', type: r.type || '—',
               sub: [r.days ? r.days + ' 天' : '', unitN(r.unit || ''), isWL ? '' : (r.chara || '')].filter(Boolean).join(' · '),   // 手機收掉的欄位改成名字下的小字
               score: val(r) ? this.n(val(r)) : '—',
               bg: i % 2 ? 'transparent' : 'color-mix(in oklab,var(--accent) 3%,transparent)',
             })),
             bdbCount: isWL ? '符合 ' + hit.length + ' 章，顯示 ' + shown.length + ' 筆' : '符合 ' + hit.length + ' 期，顯示 ' + shown.length + ' 筆',
+            bdbMiss: !noVal ? '' : isWL ? '其中 ' + noVal + ' 章無 ' + this.tier(+s.bdbTier) + ' 紀錄' : '其中 ' + noVal + ' 期無 ' + this.tier(+s.bdbTier) + ' 紀錄',
             bdbMoreBtn: sorted.length > s.bdbN,
             bdbMoreN: Math.max(0, sorted.length - s.bdbN),
             bdbSheets: this.SRV !== 'jp',   // 原始表格是台服的，日服不顯示
@@ -197,8 +199,8 @@ export function pgBorderdbMembers() {
         onExCh: e => this.setState({ exCh: +e.currentTarget.dataset.v }),
         /* 相關連結：關掉目前的視窗、換頁、再套篩選。patch 交給 go() 併進換頁那一筆 setState（排在清掉搜尋與 dbPick 之後）：
            以前是 go() 之後再 setState，但有換頁轉場（View Transitions）時 go() 的換頁晚一拍才套用，會把剛設好的 dbPick 清掉 → 點相關卡片只到卡片圖鑑、沒開那張卡 */
-        // 榜線資料庫的列：點了直接看那一期的歷代排名（最終前百＋各段榜線）
-        onBdbRow: e => { const id = e.currentTarget.dataset.id; if (!id) return; this.go('rank'); this.setState({ rankTab: 'past', pastEv: id, pastQuery: '' }); this.loadEvList(); this.loadPast(id); },
+        // 榜線資料庫的列：點了直接看那一期的歷代排名（最終前百＋各段榜線）；WL 章節榜的列直接開那一章，整期榜的列開整期
+        onBdbRow: e => { const d = e.currentTarget.dataset, id = d.ev; if (!id) return; this.go('rank'); this.setState({ rankTab: 'past', pastEv: id, pastQuery: '', pastWlCh: +d.c || 0, pastMore: false }); this.loadEvList(); this.loadPast(id); },
         onBdbClear: () => this.setState({ bdbType: [], bdbUnit: [], bdbDays: [], bdbAttr: [], bdbChara: [] }),
       };
     },

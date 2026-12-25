@@ -14,8 +14,11 @@
                陣列 [基底, 加入段, 移除段] 表示以前面第「基底」個集合為底、加上與拿掉這兩串 id（格式同上）；
                相鄰幾期的池幾乎一樣，差分通常只有幾張新卡
     gachas     每列 [id, 池名(日文原文), 開始, 結束, 素材名('' = ab_gacha_<id>), 機率表索引,
-                     [[集合索引, 預設權重, [[權重, 卡 id…]…]?]…], [PU 卡 id…], [抽法索引…], 天井貼紙數]
+                     [[集合索引, 預設權重, [[權重, 卡 id…]…]?]…], [PU 卡 id…], [抽法索引…], 天井貼紙數, 招募點數]
                天井貼紙數＝這池的招募貼紙換一張卡要幾張（gachaCeilExchangeSummaries；0＝沒有天井）
+               招募點數＝這池的ガチャボーナス最高一檔（0＝不適用；一般 100，リコレクションフェスティバル 200）。
+               看卡池說明有沒有【ガチャボーナスについて】那段：生日、復刻、限定、FES 池寫的是「適用されません」。
+               不能看 gachaBonusId，997 池沒有這個值但適用
                時間是 epoch 秒；第七欄每個稀有度一組，例外權重通常只有 PU（例如 4000000 對其他 ★4 的 23923）
     cards      卡池裡有、但 data/cards-index-jp.js 還沒收（或標成素材未上架）的卡，欄位同 cards-index 的 CARDS：
                [id, 角色, 稀有度, 屬性, 取得類別, 支援團, 卡池可得, 卡名, 素材名]；cards-index-jp 是有新卡時手動重建，
@@ -184,9 +187,12 @@ def main():
         used.update(pk)
         beh = [intern(beh_tab, beh_idx, [b['spinCount'], b.get('costResourceType'), b.get('costResourceQuantity'), b.get('gachaBehaviorType') or '', b.get('executeLimit') or 0])
                for b in g.get('gachaBehaviors') or [] if b.get('spinCount')]
+        info = g.get('gachaInformation') or {}
+        info = (info.get('summary') or '') + (info.get('description') or '')
+        bpt = 0 if 'ガチャボーナスについて' not in info else 200 if re.search(r'ガチャボーナス200\s*[：:]', info) else 100
         abn = g.get('assetbundleName') or ''
         rows.append([g['id'], g.get('name') or '', g['startAt'] // 1000, g['endAt'] // 1000, '' if abn == f'ab_gacha_{g["id"]}' else abn,
-                     intern(rate_tab, rate_idx, [[k, num(v)] for k, v in rates.items()]), groups, pk, beh, ceil.get(g.get('gachaCeilItemId'), 0)])
+                     intern(rate_tab, rate_idx, [[k, num(v)] for k, v in rates.items()]), groups, pk, beh, ceil.get(g.get('gachaCeilItemId'), 0), bpt])
 
     known = indexed_cards()
     extra = []
@@ -202,7 +208,7 @@ def main():
     text = (f'/* 由 tools/build-gachasim-jp.py 產生,勿手改。日服抽卡模擬的卡池（{since_dt:%Y/%m/%d} 之後結束的池＋進行中與已排好的池，日本時間）。\n'
             '   rates 機率表 [[稀有度, %]…]；behaviors 抽法 [抽數, 消耗種類, 數量, gachaBehaviorType, 次數上限]；\n'
             '   sets 卡片 id 集合：「間距」或「間距+長度」的連續段，或 [基底集合, 加入段, 移除段]；\n'
-            '   gachas [id, 池名, 開始秒, 結束秒, 素材名(空=ab_gacha_id), 機率表, [[集合, 預設權重, [[權重, 卡 id…]…]]…], [PU…], [抽法…], 天井貼紙數(0=沒有)]；\n'
+            '   gachas [id, 池名, 開始秒, 結束秒, 素材名(空=ab_gacha_id), 機率表, [[集合, 預設權重, [[權重, 卡 id…]…]]…], [PU…], [抽法…], 天井貼紙數(0=沒有), 招募點數最高檔(0=不適用)]；\n'
             '   cards 卡片索引（cards-index-jp.js）還沒有的卡，欄位同 CARDS。詳見 tools/build-gachasim-jp.py。 */\n'
             'export const GACHASIM={\n'
             f'"rates":{js(rate_tab)},\n'
