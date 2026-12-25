@@ -63,6 +63,8 @@ const BUDGET = [
   ['js/pg-profile.min.js', 16, '約 14 KB；頁面模組：帳號分析（以前是 iframe 內嵌的獨立頁 profile.html，2026/12 搬進主站）：查詢、總覽、角色、歌曲、挑戰 Live、卡片、豆森、比較；個人檔案卡在 js/pcard.min.js（進頁才載）'],
   ['js/pg-twpend.min.js', 3, '頁面模組：台服尚未實裝（日服有、台服還沒有的歌曲／卡片／活動，依預測的台服上線時間；進頁才載）'],
   ['data/tw-pending.js', 16, '台服尚未實裝的清單（tools/build-tw-pending.py 每天重算；進頁才載）'],
+  ['js/pg-sharezone.min.js', 6, '頁面模組：分享專區的圖表清單、縮圖排隊、預覽與下載（進頁才載）'],
+  ['js/sharecharts.min.js', 22, '分享專區的圖表引擎：42 張圖的計算與 7 種版型（js/pg-sharezone.js 進頁才載）'],
   ['js/wallart.min.js', 14, '桌布專區的繪圖引擎：前五種設計、直排、紙紋、調色與模糊、桌面圖示示意（js/pg-wallpaper.js 進頁才載）'],
   ['js/wallart2.min.js', 12, '桌布專區選到才載的設計：團體主題與極簡、拍立得、霓虹、復古海報、漫畫、月曆（js/wallart.js 用到才載）'],
   ['data/team-power.js', 6, '組隊綜合力與倍率的加成表（台服；日服 team-power-jp.js 同形狀，進頁才載）'],

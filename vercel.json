@@ -804,6 +804,50 @@
       }
     },
     {
+      "src": "/tool/make/sharezone",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(?:[Dd]iscordbot|[Tt]witterbot|[Ff]acebookexternalhit|line-poker|[Tt]elegram[Bb]ot|[Ll]inked[Ii]n[Bb]ot|[Ss]lackbot-[Ll]ink[Ee]xpanding|[Ww]hats[Aa]pp|[Bb]luesky [Cc]ardyb).*"
+        }
+      ],
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        }
+      ],
+      "dest": "/share/sharezone.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
+      "src": "/tool/make/sharezone",
+      "missing": [
+        {
+          "type": "query",
+          "key": "s"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "dest": "/share/sharezone.html",
+      "check": true,
+      "headers": {
+        "cache-control": "private, no-store",
+        "vary": "User-Agent",
+        "x-content-type-options": "nosniff"
+      }
+    },
+    {
       "src": "/tool/make/wallpaper",
       "has": [
         {
@@ -4883,6 +4927,13 @@
       }
     },
     {
+      "src": "/sharezone",
+      "status": 308,
+      "headers": {
+        "Location": "/tool/make/sharezone"
+      }
+    },
+    {
       "src": "/shop",
       "status": 308,
       "headers": {
@@ -5071,7 +5122,7 @@
       }
     },
     {
-      "src": "/tool(?:/(?:make(?:/(?:wallpaper|chartsim|mystudio|namecard|songcard|stickers|chart))?|play(?:/(?:guessjacket|guessmusic))?|calc(?:/(?:teampower|deckpro))?|gacha(?:/(?:plan|shop))?))?",
+      "src": "/tool(?:/(?:make(?:/(?:sharezone|wallpaper|chartsim|mystudio|namecard|songcard|stickers|chart))?|play(?:/(?:guessjacket|guessmusic))?|calc(?:/(?:teampower|deckpro))?|gacha(?:/(?:plan|shop))?))?",
       "dest": "/app.html",
       "headers": {
         "cache-control": "public, max-age=0, must-revalidate",
