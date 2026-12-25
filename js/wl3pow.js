@@ -8,9 +8,10 @@
      基礎三維 ＝ 滿級特訓三維 ＋ 前後篇 ＋ 專精 ＋ 畫布（★4 1500、生日 1200，平均攤進三維）
      ＋ 角色等級：每維 floor(基礎 × 等級%)            （Lv50 起固定 5%）
      ＋ 區域道具：各道具的 % 先逐維加總，再逐維 floor
-        角色道具＝該角色；團體道具＝卡的團體（全隊同團改用翻倍的 allMatch）；屬性道具＝卡的屬性（全隊同色翻倍）；
+        角色道具＝該角色；團體道具＝卡的團體（五張同團改用翻倍的 allMatch；VS 卡分別用虛擬歌手與支援團體算，取較高的一邊）；
+        屬性道具＝卡的屬性（五張同色翻倍）；
         想いの大樹＝全角色一份，「2 種以上團體」的隊伍再一份（同一級在 master 有兩列）
-     ＋ MySekai：floor(基礎合計 × (大門% ＋ 玩偶%))     大門看卡的團體，VS 卡吃五扇裡最高的那扇；玩偶受當期上限限制
+     ＋ MySekai：floor(基礎合計 × (大門% ＋ 玩偶%))     大門看卡的團體；有支援團體的 VS 卡看支援團體，沒有的取最高的一扇；玩偶受當期上限限制
    隊伍總和超過上限的部分不計分。 */
 
 export const WP_UNITS = ['light_sound', 'idol', 'street', 'theme_park', 'school_refusal'];
@@ -39,16 +40,23 @@ export function wpTeamInfo(cards) {
     for (const u of poss[0]) { if (u !== 'piapro' && poss.every(s => s.includes(u))) { common = u; break; } }
     if (!common && poss.every(s => s.includes('piapro'))) common = 'piapro';
   }
-  const sameAttr = cards.length > 0 && cards.every(c => c.attr === cards[0].attr);
-  const eff = cards.map(c => common || (c.ch <= 20 ? wpBand(c.ch) : 'piapro'));
-  return { common, sameUnit: !!common, sameAttr, mixed: !common, eff };
+  const full = cards.length === 5;
+  const sameAttr = full && cards.every(c => c.attr === cards[0].attr);
+  const all = full ? poss[0].filter(u => poss.every(s => s.includes(u))) : [];
+  return { common, full, sameUnit: full && !!common, sameAttr, mixed: !common, all };
+}
+/* 這張卡的團體道具算哪一團（跟 js/teampow.js 的 tpEff 同一套）：VS 卡把虛擬歌手與支援團體各算一次，取 % 較高的 */
+export function wpEff(area, card, T, lvOf) {
+  const us = wpUnits(card); if (us.length < 2) return us[0];
+  const sum = u => area.reduce((s, it) => s + (it[3] === 'unit' || it[3] === 'vs' ? wpItemPct(it, card, u, T, lvOf(it)) : 0), 0);
+  return sum(us[0]) > sum(us[1]) + 1e-7 ? us[0] : us[1];
 }
 /* 這張卡會吃到的區域道具 %（未乘基礎） */
 export function wpItemPct(it, card, eff, T, lv) {
   if (!lv) return 0;
   const [, , , kind, target, b, a, m] = it;
   if (kind === 'char') return target === card.ch ? pctAt(b, lv) : 0;
-  if (kind === 'unit' || kind === 'vs') return target === eff ? pctAt(T.sameUnit ? a : b, lv) : 0;
+  if (kind === 'unit' || kind === 'vs') return target === eff ? pctAt(T.all.includes(eff) ? a : b, lv) : 0;
   if (kind === 'attr') return target === card.attr ? pctAt(T.sameAttr ? a : b, lv) : 0;
   if (kind === 'tree') return pctAt(b, lv) + (T.mixed && m.length ? pctAt(m, lv) : 0);
   return 0;
@@ -62,7 +70,7 @@ export function wpPower(D, team, cfg) {
   const gate = u => pctAt(D.gate, clamp(Math.round(+((cfg.gate || {})[u]) || 0), 0, gMax));
   const gateTop = Math.max(0, ...WP_UNITS.map(gate));
   const per = cards.map((c, i) => {
-    const eff = T.eff[i];
+    const eff = wpEff(D.area, c, T, lvOf);
     const mrTab = D.mr[String(c.rar)] || [[0, 0, 0]];
     const mr = mrTab[clamp(Math.round(cfg.mr && cfg.mr[i] != null ? +cfg.mr[i] : 5), 0, mrTab.length - 1)];
     const cv = (WP_CANVAS[c.rar] || 0) / 3;
@@ -74,10 +82,10 @@ export function wpPower(D, team, cfg) {
     let areaPct = 0;
     D.area.forEach(it => { const p = wpItemPct(it, c, eff, T, lvOf(it)); if (p) { areaPct += p; for (let k = 0; k < 3; k++) acc[k] += p * 0.01 * base[k]; } });
     const areaB = acc.reduce((s, v) => s + Math.floor(v + 1e-9), 0);
-    const gp = c.ch <= 20 ? gate(wpBand(c.ch)) : gateTop;
+    const gp = c.ch <= 20 ? gate(wpBand(c.ch)) : c.sup && c.sup !== 'piapro' ? gate(c.sup) : gateTop;
     const dRaw = +((cfg.doll || {})[c.ch]) || 0, dp = cfg.dollCap != null ? Math.min(dRaw, cfg.dollCap) : dRaw;
     const myB = Math.floor(bsum * (gp + dp) / 100 + 1e-9);
-    return { card: c, base: bsum, rankPct: rk, rankB, areaPct: Math.round(areaPct * 100) / 100, areaB, gatePct: gp, dollPct: dp, myB, total: bsum + rankB + areaB + myB };
+    return { card: c, eff, base: bsum, rankPct: rk, rankB, areaPct: Math.round(areaPct * 100) / 100, areaB, gatePct: gp, dollPct: dp, myB, total: bsum + rankB + areaB + myB };
   });
   const total = per.reduce((s, p) => s + p.total, 0), cap = cfg.cap || 0;
   return { total, cap, counted: cap ? Math.min(total, cap) : total, over: cap ? Math.max(0, total - cap) : 0, short: cap ? Math.max(0, cap - total) : 0, per, T };
@@ -85,7 +93,7 @@ export function wpPower(D, team, cfg) {
 /* 這隊用得到的區域道具 id（想いの大樹每隊都吃） */
 export function wpRelevant(D, team, cfg) {
   const cards = team.map(id => wpCard(D, id)).filter(Boolean), T = wpTeamInfo(cards);
-  return D.area.filter(it => (it[3] !== 'tree' || cfg.tree !== false) && cards.some((c, i) => wpItemPct(it, c, T.eff[i], T, 1) > 0)).map(it => it[0]);
+  return D.area.filter(it => (it[3] !== 'tree' || cfg.tree !== false) && cards.some(c => wpUnits(c).some(u => wpItemPct(it, c, u, T, 1) > 0))).map(it => it[0]);
 }
 export function wpUniform(cfg, ids, lv) { const area = Object.assign({}, cfg.area); ids.forEach(id => { area[id] = lv; }); return Object.assign({}, cfg, { area }); }
 /* 在目前設定之外，讓「這隊用得到的區域道具」全部同一級，最低幾級碰得到上限；全滿也不夠回 null */
@@ -212,13 +220,15 @@ export function wpMembers() {
           D.area.forEach(it => { wp.area[it[0]] = Math.min(lim.area, it[5].length); });
           WP_UNITS.forEach(u => { wp.gate[u] = lim.gate; });
         }
+        /* mine＝狀態改過或帶入過；舊存檔沒有這一欄，跟全滿的預設比對 */
+        if (typeof wp.mine !== 'boolean') wp.mine = !!saved && !(D.area.every(it => +wp.area[it[0]] === Math.min(lim.area, it[5].length)) && WP_UNITS.every(u => +wp.gate[u] === lim.gate) && Object.values(wp.doll).every(v => !+v) && Object.values(wp.rank).every(v => +v >= 50));
         if (!evs.some(e => e[0] === wp.ev)) { wp.ev = cur[0]; wp.team = (cur[9][0] || []).slice(); }
         this.setState({ wpReady: true, wp });
       }).catch(() => this.setState({ wpErr: 'WL3 計算器的資料載入失敗，請檢查網路後重試。' }));
     },
     wpSet(patch) {
       const wp = Object.assign({}, this.state.wp, patch);
-      try { const { msg, ...keep } = wp; localStorage.setItem(KEY, JSON.stringify(keep)); } catch (e) {}
+      try { const { msg, msgHk, ...keep } = wp; localStorage.setItem(KEY, JSON.stringify(keep)); } catch (e) {}
       this.setState({ wp });
     },
     wpCfg(wp) {
@@ -230,7 +240,7 @@ export function wpMembers() {
       try {
         const rec = await this.hkSuiteGet();
         const U = rec && rec.suite ? this.hkNormalize(rec.suite, rec.uid) : null;
-        if (!U) { this.wpSet({ msg: '這台裝置還沒在 Haruki 專區匯入' + (this.SRV === 'jp' ? '日服' : '台服') + '的遊戲資料，先到 Haruki 專區匯入再回來按一次。' }); return; }
+        if (!U) { this.wpSet({ msg: this.SRV === 'jp' ? '這台裝置還沒匯入日服的遊戲資料。' : '這台裝置還沒匯入台服的遊戲資料。', msgHk: true }); return; }
         const area = {}, gate = {}, doll = {}, rank = {};
         (U.userAreas || []).forEach(a => (a.areaItems || []).forEach(i => { const id = +i.areaItemId, l = +i.level || 0; if (id > 0 && l > (area[id] || 0)) area[id] = l; }));
         const GATE = { 1: 'light_sound', 2: 'idol', 3: 'street', 4: 'theme_park', 5: 'school_refusal' };
@@ -242,13 +252,13 @@ export function wpMembers() {
         /* 後排「我的卡」：每張卡自己的專精與技能等級 */
         const mine = {};
         (U.userCards || []).forEach(c => { if (+c.cardId > 0) mine[+c.cardId] = [+c.masterRank || 0, +c.skillLevel || 1]; });
-        this.wpSet({ area, gate, doll, rank, mr, own: mine, msg: '已帶入 Haruki 專區的資料：區域道具 ' + Object.keys(area).length + ' 個、大門 ' + Object.keys(gate).length + ' 扇、玩偶與角色等級；隊上有的卡帶入你的專精，後排也能改用你的 ' + Object.keys(mine).length + ' 張卡。' });
+        this.wpSet({ area, gate, doll, rank, mr, own: mine, mine: true, msgHk: false, msg: '已帶入 Haruki 專區的資料：區域道具 ' + Object.keys(area).length + ' 個、大門 ' + Object.keys(gate).length + ' 扇、玩偶與角色等級；隊上有的卡帶入你的專精，後排也能改用你的 ' + Object.keys(mine).length + ' 張卡。' });
       } catch (e) { this.wpSet({ msg: '讀不到 Haruki 專區的資料：' + ((e && e.message) || e) }); }
     },
     wpVals(s) {
       if (!s.wpReady || !this._wp) return { wpOn: false };
       /* 表格、最低等級與升級順序要跑上千次 wpPower，設定沒變就沿用上一次的結果（整站任何 setState 都會重算畫面） */
-      const key = (s.lang || '') + (s.rOwnV || 0) + JSON.stringify(s.wp);
+      const key = (s.lang || '') + (s.rOwnV || 0) + '|' + (s.wpEd == null ? '' : s.wpEd) + '|' + JSON.stringify(s.wp);
       if (this._wpKey === key && this._wpOut) return this._wpOut;
       const out = { wpOn: true };
       const D = this._wp, wp = s.wp, lim = D.lim;
@@ -274,7 +284,8 @@ export function wpMembers() {
         return ' · 章節角色：' + e[7].map(c => WP_CHARS[c[1]] || '#' + c[1]).join('、') + '（+' + cbV + '%）；本期活動卡 +' + ecV + '%';
       };
 
-      out.wpEvs = D.events.map(e => Object.assign({ v: String(e[0]), n: (e[6] ? '終章 · ' : '第 ' + e[0] + ' 期 · ') + evN(e), on: e[0] === wp.ev }, chip(e[0] === wp.ev)));
+      out.wpEvs = D.events.map(e => Object.assign({ v: String(e[0]), n: e[6] ? '終章' : '第 ' + e[0] + ' 期', title: evN(e), on: e[0] === wp.ev }, chip(e[0] === wp.ev)));
+      out.wpEvN = evN(ev);
       out.wpEvInfo = '日服 ' + fd(ev[2]) + ' – ' + fd(ev[3]) + ' · 總合力上限 ' + this.n(ev[4]) + (ev[5] != null ? ' · 玩偶上限 ' + ev[5] + '%' : '')
         + evRule(ev);
       const twP = ev[9].map(t => t.reduce((a, id) => { const c = D.cards[String(id)]; return a + c[4] + c[5] + c[6] + (WP_CANVAS[c[2]] || 0); }, 0)), solo = twP[0] > Math.max(0, ...twP.slice(1));   // 綜合力同分就不標「最高」
@@ -312,8 +323,9 @@ export function wpMembers() {
       out.wpSmr = String(wp.smr ?? 5); out.wpSsl = String(wp.ssl ?? 4);
       out.wpSmrOpts = [5, 4, 3, 2, 1, 0].map(v => ({ v: String(v), n: (ownMode ? '沒記錄的卡當成專精 ' : '後排全部專精 ') + v }));
       out.wpSslOpts = [4, 3, 2, 1].map(v => ({ v: String(v), n: (ownMode ? '沒記錄的卡當成技能 Lv' : '後排全部技能 Lv') + v }));
-      out.wpSupMsg = ownMode && !own ? '還沒有你的卡：按下面「你的狀態」的「從 Haruki 專區帶入」，或到「收集率」勾選持有的卡（專精、技能等級也記在那裡）。'
-        : ownMode && ownSrc === 'rate' ? '用「收集率」勾選的持有卡；按下面「從 Haruki 專區帶入」可以改用遊戲裡實際的卡、專精與技能等級。' : '';
+      const noOwn = ownMode && !own;
+      out.wpNoOwn = noOwn;
+      out.wpSupMsg = noOwn ? '還沒有你的卡' : ownMode && ownSrc === 'rate' ? '用「收集率」勾選的持有卡；按「從 Haruki 專區帶入」改用遊戲裡實際的卡、專精與技能等級。' : '';
       out.wpSupHasMsg = !!out.wpSupMsg;
       out.wpSupOn = !!S;
       out.wpSupTotal = S ? '+' + pct(S.total) : '—';
@@ -331,19 +343,20 @@ export function wpMembers() {
         const R12 = M.R;
         out.wpTitleOn = chip(wp.title !== false); out.wpTitleOff = chip(wp.title === false); out.wpHasTitle = !!R12.title;
         out.wpMainRows = M.slots.map((x, i) => ({ ch: (WP_CHARS[x.ch] || '#' + x.ch) + (fin && i === lead ? '（隊長）' : ''), feat: x.capped ? '超過張數' : pl(x.featB), char: pl(x.charB), rar: pl(x.rarB), mr: '專精 ' + x.mr, sum: '+' + pct(x.sum) }));
+        out.wpMainRows.forEach(r => { r.sub = '活動卡 ' + r.feat + ' · 角色 ' + r.char + ' · 稀有度×專精 ' + r.rar; });
         out.wpMainTeam = [{ k: '隊內 ' + M.attrN + ' 種屬性', v: pl(M.attrB) }]
           .concat(M.hasShuffle ? [{ k: '隊內 ' + M.unitN + ' 個團體', v: pl(M.unitB) }] : [])
           .concat(R12.lead ? [{ k: '隊長是 WL3 限定卡', v: pl(M.leaderB) }] : [])
           .concat(R12.title ? [{ k: '主稱號（隊長角色那一章 T1000 以內）', v: pl(M.titleB) }] : []);
         out.wpMainTotal = '+' + pct(M.main);
         out.wpAllSup = S ? '+' + pct(S.total) : '—';
-        out.wpAllTotal = '+' + pct(M.main + (S ? S.total : 0));
+        out.wpAllTotal = noOwn ? '—' : '+' + pct(M.main + (S ? S.total : 0));
         const ecVals = [...new Set(Object.values(R12.ec))];
         out.wpMainNote = fin
           ? '終章：每張卡角色加成 ' + (Object.values(R12.cb)[0] ? Object.values(Object.values(R12.cb)[0])[0] : 5) + '%、WL3 限定卡 +' + ecVals.join('／') + '%（' + (R12.limMax == null ? '五張都算' : '最多計 ' + R12.limMax + ' 張') + '）；全隊另有異色、團體數、隊長是限定卡 +' + R12.lead + '%、主稱號 +' + R12.title + '%。'
           : '章節：本期章節角色的卡 +' + Math.max(0, ...Object.values(R12.cb).flatMap(o => Object.values(o))) + '%、本期活動卡 +' + ecVals.join('／') + '%，加稀有度×專精；全隊另有異色加成。';
       }
-      out.wpBonusLine = M ? '活動加成 ' + pct(M.main + (S ? S.total : 0)) + '（主隊 ' + pct(M.main) + '＋後排 ' + (S ? pct(S.total) : '0%') + '）' : '';
+      out.wpBonusLine = !M ? '' : noOwn ? '活動加成：主隊 ' + pct(M.main) + '＋後排 —' : '活動加成 ' + pct(M.main + (S ? S.total : 0)) + '（主隊 ' + pct(M.main) + '＋後排 ' + (S ? pct(S.total) : '0%') + '）';
       out.wpBonusOn = !!M;
       const dupCh = team.map(id => (wpCard(D, id) || {}).ch).filter((c, i, a) => a.indexOf(c) !== i);
       out.wpDupNote = dupCh.length ? '同一位角色不能放兩張：' + [...new Set(dupCh)].map(c => WP_CHARS[c]).join('、') : '';
@@ -354,7 +367,7 @@ export function wpMembers() {
         const c = p.card, at = AT(c.attr);
         const same = Object.entries(D.cards).filter(([, x]) => x[0] === c.ch && (!x[9] || x[9] <= until)).map(([id, x]) => ({ id: +id, s: x[4] + x[5] + x[6] + (WP_CANVAS[x[2]] || 0), x }))
           .sort((a, b) => (evIds.has(b.id) - evIds.has(a.id)) || b.s - a.s).slice(0, 40);
-        return { i: String(i), no: String(i + 1), img: this.cardImg(c.abn, c.rar), ch: WP_CHARS[c.ch] || '#' + c.ch, at: at[0], atC: at[1], atIc: this.attrIc(c.attr), tag: c.rar === 9 ? '生日' : '★4', name: cardN(c.id, c.name),
+        return { i: String(i), no: String(i + 1), open: s.wpEd === i, img: this.cardImg(c.abn, c.rar), ch: WP_CHARS[c.ch] || '#' + c.ch, at: at[0], atC: at[1], atIc: this.attrIc(c.attr), tag: c.rar === 9 ? '生日' : '★4', name: cardN(c.id, c.name),
           ev: evIds.has(c.id), mr: String(cfg.mr[i] != null ? cfg.mr[i] : 5), base: this.n(p.base), total: this.n(p.total),
           mrOpts: [0, 1, 2, 3, 4, 5].map(v => ({ v: String(v), n: '專精 ' + v })),
           chv: String(c.ch), chOpts: WP_CHARS.slice(1).map((n, k) => ({ v: String(k + 1), n })),
@@ -364,9 +377,12 @@ export function wpMembers() {
       /* 結果 */
       out.wpTotal = this.n(R.total); out.wpCap = this.n(R.cap); out.wpOk = R.total >= R.cap; out.wpNotOk = !out.wpOk;
       out.wpBar = Math.min(100, R.total / R.cap * 100).toFixed(1) + '%';
-      out.wpBarC = out.wpOk ? 'var(--ok)' : 'var(--accent-deep)';
-      out.wpShortTxt = out.wpOk ? '已達上限' : '還差 ' + this.n(R.short);
-      out.wpStatus = out.wpOk ? '已碰到上限 ' + this.n(R.cap) + '，多出的 ' + this.n(R.over) + ' 不計分——再往上練綜合力也沒有用。' : '還差 ' + this.n(R.short) + '（' + (R.short / R.cap * 100).toFixed(1) + '%）才碰到上限 ' + this.n(R.cap) + '。';
+      const mine = !!wp.mine;   // 沒填過：數字是全滿的理論值，不寫「已碰到上限」
+      out.wpFull = !mine; out.wpNumK = mine ? '你的綜合力' : '全滿時的理論值'; out.wpNowK = mine ? '目前' : '全滿時';
+      out.wpFullNote = this.fmt(this.tl('日服 WL3 當時的上限：區域道具 Lv{0}、大門 Lv{1}、角色等級 50、玩偶 0。'), lim.area, lim.gate);
+      out.wpBarC = !mine ? 'var(--text-2)' : out.wpOk ? 'var(--ok)' : 'var(--accent-deep)';
+      out.wpShortTxt = out.wpOk ? (mine ? '已達上限' : '可達上限') : '還差 ' + this.n(R.short);
+      out.wpStatus = !mine ? (out.wpOk ? '全滿可達上限 ' + this.n(R.cap) : '全滿仍差 ' + this.n(R.short)) : out.wpOk ? '已碰到上限 ' + this.n(R.cap) + '，多出的 ' + this.n(R.over) + ' 不計分——再往上練綜合力也沒有用。' : '還差 ' + this.n(R.short) + '（' + (R.short / R.cap * 100).toFixed(1) + '%）才碰到上限 ' + this.n(R.cap) + '。';
       out.wpTeamNote = (R.T.sameUnit ? '全隊同團（' + (UN[R.T.common] || R.T.common) + '）：團體道具翻倍' : '混團：團體道具不翻倍' + (cfg.tree ? '，想いの大樹吃兩份（全角色＋2 種以上團體）' : ''))
         + '；' + (R.T.sameAttr ? '全隊同色：屬性道具翻倍' : '五色：屬性道具不翻倍') + '。';
       out.wpRows = R.per.map(p => ({ ch: WP_CHARS[p.card.ch], base: this.n(p.base), rank: '+' + this.n(p.rankB), rankP: p.rankPct + '%', area: '+' + this.n(p.areaB), areaP: p.areaPct + '%',
@@ -380,24 +396,24 @@ export function wpMembers() {
       out.wpDollAll = [{ v: '', n: '隊上角色的玩偶全部設成…' }].concat(DOLL_OPTS.filter((o, i) => i % 10 === 0).map(o => ({ v: o.v, n: '全部 ' + o.n })));
       out.wpRankAll = [{ v: '', n: '隊上角色等級全部設成…' }].concat([1, 10, 20, 30, 40, 50].map(v => ({ v: String(v), n: '全部 Lv' + v + (v === 50 ? ' 以上（5%）' : '（' + (v / 10) + '%）') })));
       const groups = [['char', '角色道具', '只加那位角色'], ['unit', '團體道具', '加卡片所屬團體' + (R.T.sameUnit ? '（全隊同團：翻倍）' : '')],
-        ['vs', '虛擬歌手團體道具', 'VS 卡在混團裡算 VIRTUAL SINGER'], ['attr', '屬性道具', '加卡片屬性' + (R.T.sameAttr ? '（全隊同色：翻倍）' : '')], ['tree', '想いの大樹', '全角色；2 種以上團體再一份']];
+        ['vs', '虛擬歌手團體道具', 'VS 卡取這組與支援團體較高的一邊'], ['attr', '屬性道具', '加卡片屬性' + (R.T.sameAttr ? '（全隊同色：翻倍）' : '')], ['tree', '想いの大樹', '全角色；2 種以上團體再一份']];
       const relSet = new Set(ids);
       const tgtName = it => it[3] === 'char' ? (WP_CHARS[it[4]] || '#' + it[4]) : it[3] === 'attr' ? AT(it[4])[0] : it[3] === 'tree' ? '全角色' : (UN[it[4]] || it[4]);
       out.wpGroups = groups.map(([k, n, note]) => ({ n, note, rows: D.area.filter(it => it[3] === k && relSet.has(it[0])).map(it => {
         const lv = clamp(+wp.area[it[0]] || 0, 0, lim.area);
-        const gain = R.per.reduce((t, p, i) => t + wpItemPct(it, p.card, R.T.eff[i], R.T, lv), 0);
+        const gain = R.per.reduce((t, p) => t + wpItemPct(it, p.card, p.eff, R.T, lv), 0);
         return { id: String(it[0]), name: nm(it), where: whr(it), tgt: tgtName(it), lv: String(lv), opts: lvOpts(Math.min(lim.area, it[5].length)), pct: lv ? '+' + (Math.round(gain * 100) / 100) + '%' : '—' };
       }) })).filter(g => g.rows.length);
-      const used = new Set(R.per.map(p => (p.card.ch <= 20 ? wpBand(p.card.ch) : '')));
-      const hasVs = R.per.some(p => p.card.ch > 20);
+      const used = new Set(R.per.map(p => (p.card.ch <= 20 ? wpBand(p.card.ch) : p.card.sup || '')));
+      const hasVs = R.per.some(p => p.card.ch > 20 && !p.card.sup);
       out.wpGates = WP_UNITS.map(u => ({ u, n: UN[u], lv: String(clamp(+wp.gate[u] || 0, 0, lim.gate)), opts: Array.from({ length: lim.gate + 1 }, (_, i) => ({ v: String(i), n: 'Lv' + i + '（' + pctAt(D.gate, i) + '%）' })),
-        use: used.has(u) ? '隊上有這團的卡' : (hasVs ? 'VS 卡吃最高的那扇' : '這隊用不到') }));
+        use: used.has(u) ? '隊上有這團的卡' : (hasVs ? '沒有支援團體的 VS 卡取最高的一扇' : '這隊用不到') }));
       out.wpDolls = R.per.map(p => ({ ch: String(p.card.ch), n: WP_CHARS[p.card.ch], v: String(Math.round((+wp.doll[p.card.ch] || 0) * 10) / 10), opts: DOLL_OPTS,
         capped: cfg.dollCap != null && (+wp.doll[p.card.ch] || 0) > cfg.dollCap }));
       out.wpDollCapNote = cfg.dollCap != null ? '這一期玩偶加成上限 ' + cfg.dollCap + '%，超過的不算。' : '玩偶：一套 S／M／L ＝ 0.1＋0.3＋0.6 ＝ 1.0%，只加那位角色。';
       out.wpRanks = R.per.map(p => ({ ch: String(p.card.ch), n: WP_CHARS[p.card.ch], v: String(clamp(+(wp.rank[p.card.ch] ?? 50) || 0, 1, 50)),
         opts: Array.from({ length: 50 }, (_, i) => ({ v: String(i + 1), n: 'Lv' + (i + 1) + (i === 49 ? ' 以上' : '') + '（' + pctAt(D.rank, i + 1) + '%）' })) }));
-      out.wpMsg = wp.msg || ''; out.wpHasMsg = !!wp.msg;
+      out.wpMsg = wp.msg || ''; out.wpHasMsg = !!wp.msg; out.wpMsgHk = !!wp.msgHk;
 
       /* 哪些組合碰得到上限：列＝區域道具統一等級，欄＝大門 × 玩偶 */
       const gCols = [0, Math.round(lim.gate / 2), lim.gate];
@@ -420,12 +436,13 @@ export function wpMembers() {
       const itemName = id => { const it = D.area.find(a => a[0] === id); return it ? nm(it) + '（' + tgtName(it) + '）' : '#' + id; };
       out.wpPlan = P ? P.steps.slice(0, 20).map(st => ({ n: st.u ? UN[st.u] + ' 大門' : itemName(st.id), lv: 'Lv' + st.from + ' → ' + st.to, g: '+' + this.n(st.g), after: this.n(st.after) })) : [];
       out.wpHasPlan = !!(P && P.steps.length);
+      out.wpPlanMore = out.wpPlan.splice(6); out.wpHasPlanMore = out.wpPlanMore.length > 0;
       out.wpPlanNote = !P ? '' : P.reached ? '照這個順序升，最後一步就碰到上限（每一步都挑「升一級加最多綜合力」的那一項，不考慮素材難易）。'
         : '區域道具與大門全部升到目前上限也只有 ' + this.n(P.final) + '，還差 ' + this.n(R.cap - P.final) + '：要靠玩偶、角色等級、專精或換更強的卡。';
 
       /* 所有區域道具的各等級 */
       const showAll = wp.ref === 'all';
-      out.wpRefTeam = !showAll; out.wpRefAll = showAll;
+      out.wpRefTeam = Object.assign({ on: !showAll }, chip(!showAll)); out.wpRefAll = Object.assign({ on: showAll }, chip(showAll));
       const lvN = Math.min(lim.area, 20);
       out.wpRefHead = Array.from({ length: lvN }, (_, i) => ({ n: 'Lv' + (i + 1) }));
       out.wpRefGrid = 'grid-template-columns:170px repeat(' + lvN + ',minmax(52px,1fr))';
@@ -444,7 +461,7 @@ export function wpMembers() {
     wpHandlers() {
       const num = e => +e.currentTarget.value;
       return {
-        onWpEv: e => { const D = this._wp, id = +e.currentTarget.dataset.v, ev = D.events.find(x => x[0] === id); if (ev) this.wpSet({ ev: id, ti: 0, team: (ev[9][0] || []).slice(), mr: [5, 5, 5, 5, 5], ch: 0, lead: 0, msg: '' }); },
+        onWpEv: e => { const D = this._wp, id = +e.currentTarget.dataset.v, ev = D.events.find(x => x[0] === id); if (ev) this.wpSet({ ev: id, ti: 0, team: (ev[9][0] || []).slice(), mr: [5, 5, 5, 5, 5], ch: 0, lead: 0, msg: '' }); this.setState({ wpEd: null }); },
         onWpTeam: e => { const D = this._wp, ev = D.events.find(x => x[0] === this.state.wp.ev), i = +e.currentTarget.dataset.v; if (ev && ev[9][i]) this.wpSet({ ti: i, team: ev[9][i].slice() }); },
         onWpCard: e => { const i = +e.currentTarget.dataset.i, team = this.state.wp.team.slice(); team[i] = num(e); this.wpSet({ team }); },
         /* 換角色：帶這位角色的本期活動卡，沒有就帶這期結算前推出、綜合力最高的那張 */
@@ -458,15 +475,18 @@ export function wpMembers() {
           const team = wp.team.slice(); team[i] = best.id; this.wpSet({ team });
         },
         onWpMr: e => { const i = +e.currentTarget.dataset.i, mr = this.state.wp.mr.slice(); mr[i] = num(e); this.wpSet({ mr }); },
-        onWpArea: e => this.wpSet({ area: Object.assign({}, this.state.wp.area, { [e.currentTarget.dataset.id]: num(e) }) }),
-        onWpGate: e => this.wpSet({ gate: Object.assign({}, this.state.wp.gate, { [e.currentTarget.dataset.u]: num(e) }) }),
-        onWpDoll: e => this.wpSet({ doll: Object.assign({}, this.state.wp.doll, { [e.currentTarget.dataset.ch]: num(e) }) }),
-        onWpRank: e => this.wpSet({ rank: Object.assign({}, this.state.wp.rank, { [e.currentTarget.dataset.ch]: num(e) }) }),
-        onWpAreaAll: e => { if (e.currentTarget.value === '') return; const wp = this.state.wp, ids = wpRelevant(this._wp, wp.team, this.wpCfg(wp)); this.wpSet(wpUniform({ area: wp.area }, ids, num(e))); },
-        onWpGateAll: e => { if (e.currentTarget.value === '') return; this.wpSet({ gate: Object.fromEntries(WP_UNITS.map(u => [u, num(e)])) }); },
-        onWpDollAll: e => { if (e.currentTarget.value === '') return; const D = this._wp, doll = Object.assign({}, this.state.wp.doll); this.state.wp.team.forEach(id => { const c = wpCard(D, id); if (c) doll[c.ch] = num(e); }); this.wpSet({ doll }); },
-        onWpRankAll: e => { if (e.currentTarget.value === '') return; const D = this._wp, rank = Object.assign({}, this.state.wp.rank); this.state.wp.team.forEach(id => { const c = wpCard(D, id); if (c) rank[c.ch] = num(e); }); this.wpSet({ rank }); },
+        onWpArea: e => this.wpSet({ mine: true, area: Object.assign({}, this.state.wp.area, { [e.currentTarget.dataset.id]: num(e) }) }),
+        onWpGate: e => this.wpSet({ mine: true, gate: Object.assign({}, this.state.wp.gate, { [e.currentTarget.dataset.u]: num(e) }) }),
+        onWpDoll: e => this.wpSet({ mine: true, doll: Object.assign({}, this.state.wp.doll, { [e.currentTarget.dataset.ch]: num(e) }) }),
+        onWpRank: e => this.wpSet({ mine: true, rank: Object.assign({}, this.state.wp.rank, { [e.currentTarget.dataset.ch]: num(e) }) }),
+        onWpAreaAll: e => { if (e.currentTarget.value === '') return; const wp = this.state.wp, ids = wpRelevant(this._wp, wp.team, this.wpCfg(wp)); this.wpSet({ mine: true, area: wpUniform({ area: wp.area }, ids, num(e)).area }); },
+        onWpGateAll: e => { if (e.currentTarget.value === '') return; this.wpSet({ mine: true, gate: Object.fromEntries(WP_UNITS.map(u => [u, num(e)])) }); },
+        onWpDollAll: e => { if (e.currentTarget.value === '') return; const D = this._wp, doll = Object.assign({}, this.state.wp.doll); this.state.wp.team.forEach(id => { const c = wpCard(D, id); if (c) doll[c.ch] = num(e); }); this.wpSet({ mine: true, doll }); },
+        onWpRankAll: e => { if (e.currentTarget.value === '') return; const D = this._wp, rank = Object.assign({}, this.state.wp.rank); this.state.wp.team.forEach(id => { const c = wpCard(D, id); if (c) rank[c.ch] = num(e); }); this.wpSet({ mine: true, rank }); },
         onWpImport: () => this.wpImport(),
+        onWpFill: () => { const el = document.getElementById('wpMine'); if (el) el.scrollIntoView({ block: 'start', behavior: this._smooth() }); },
+        onWpEd: e => { const i = +e.currentTarget.dataset.i; this.setState({ wpEd: this.state.wpEd === i ? null : i }); },
+        onWpOwnGo: () => this.go('rate'),
         onWpRef: e => this.wpSet({ ref: e.currentTarget.dataset.v === 'all' ? 'all' : 'team' }),
         onWpCh: e => this.wpSet({ ch: +e.currentTarget.dataset.v || 0 }),
         onWpLead: e => this.wpSet({ lead: +e.currentTarget.dataset.v || 0 }),
@@ -474,7 +494,7 @@ export function wpMembers() {
         onWpSmr: e => this.wpSet({ smr: num(e) }),
         onWpSsl: e => this.wpSet({ ssl: num(e) }),
         onWpTitle: e => this.wpSet({ title: e.currentTarget.dataset.v !== 'off' }),
-        onWpReset: () => { try { if (!confirm('要把區域道具、大門、玩偶、角色等級與專精全部重設嗎？')) return; } catch (er) {} const w0 = this.state.wp || {}; setTimeout(() => this._toastUndo('已重設', () => this.wpSet({ area: w0.area, gate: w0.gate, doll: w0.doll, rank: w0.rank, mr: w0.mr, msg: '' }), 8000), 0); const D = this._wp, lim = D.lim, area = {}, gate = {}; D.area.forEach(it => { area[it[0]] = Math.min(lim.area, it[5].length); }); WP_UNITS.forEach(u => { gate[u] = lim.gate; }); this.wpSet({ area, gate, doll: {}, rank: {}, mr: [5, 5, 5, 5, 5], msg: '已重設：區域道具與大門滿級、玩偶 0、角色等級 50、專精 5。' }); },
+        onWpReset: () => { try { if (!confirm('把區域道具與大門設滿、玩偶 0、角色等級 50、專精 5？')) return; } catch (er) {} const w0 = this.state.wp || {}; setTimeout(() => this._toastUndo('已全部設滿', () => this.wpSet({ area: w0.area, gate: w0.gate, doll: w0.doll, rank: w0.rank, mr: w0.mr, mine: w0.mine, msg: '' }), 8000), 0); const D = this._wp, lim = D.lim, area = {}, gate = {}; D.area.forEach(it => { area[it[0]] = Math.min(lim.area, it[5].length); }); WP_UNITS.forEach(u => { gate[u] = lim.gate; }); this.wpSet({ area, gate, doll: {}, rank: {}, mr: [5, 5, 5, 5, 5], mine: false, msgHk: false, msg: '' }); },
       };
     },
   };

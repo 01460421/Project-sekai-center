@@ -197,7 +197,7 @@
             </sc-for>
           </div>
         </sc-for>
-        <div class="wp-grp"><div class="wp-grp-h"><b>MySekai 大門</b><span>加該團角色的卡；VS 卡吃五扇裡最高的那扇</span></div>
+        <div class="wp-grp"><div class="wp-grp-h"><b>MySekai 大門</b><span>加該團角色的卡；VS 卡看支援團體，沒有的取最高的一扇</span></div>
           <sc-for list="{{ tpGates }}" as="r" hint-placeholder-count="5">
             <div class="wp-item"><div class="wp-item-t"><b>{{ r.n }}</b><span>{{ r.use }}</span></div><select class="tp-sel" aria-label="{{ r.n }} · 大門等級" value="{{ r.lv }}" onChange="{{ onTpGate }}" data-u="{{ r.u }}" sc-options="{{ r.opts }}"></select></div>
           </sc-for>

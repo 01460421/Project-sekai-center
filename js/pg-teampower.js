@@ -12,8 +12,8 @@ export function pgTeampowerMembers() {
   const RAR = { 1: '★1', 2: '★2', 3: '★3', 4: '★4', 9: '生日' };
   const UNIT_N = { light_sound: 'Leo/need', idol: 'MORE MORE JUMP！', street: 'Vivid BAD SQUAD', theme_park: 'Wonderlands×Showtime', school_refusal: '25時、Nightcord見。', piapro: '虛擬歌手' };
   const UNIT_K = { light_sound: 'ln', idol: 'mmj', street: 'vbs', theme_park: 'wxs', school_refusal: 'n25', piapro: 'vs' };
-  const KIND = [['char', '角色道具', '只加那位角色'], ['unit', '團體道具', '加卡片所屬團體；全隊同團時翻倍'], ['vs', '虛擬歌手團體道具', 'VS 卡在混團裡算虛擬歌手'],
-    ['attr', '屬性道具', '加卡片屬性；全隊同色時翻倍'], ['tree', '想いの大樹', '全角色；2 種以上團體再加一份']];
+  const KIND = [['char', '角色道具', '只加那位角色'], ['unit', '團體道具', '加卡片所屬團體；滿 5 張同團時翻倍'], ['vs', '虛擬歌手團體道具', 'VS 卡取這組與支援團體較高的一邊'],
+    ['attr', '屬性道具', '加卡片屬性；滿 5 張同色時翻倍'], ['tree', '想いの大樹', '全角色；2 種以上團體再加一份']];
   const DOLL_OPTS = Array.from({ length: 101 }, (_, i) => ({ v: String(i / 10), n: i ? (i / 10).toFixed(1) + '%' : '沒有' }));
   const dec = s => { if (!s) return []; const i = s.indexOf(':'), o = [+s.slice(0, i)]; s.slice(i + 1).split(',').filter(Boolean).forEach(p => { const [d, n] = p.split('x'); for (let k = 0; k < (+n || 1); k++) o.push(o[o.length - 1] + +d); }); return o; };
   /* 句型一次寫完（'第 {0} 格'）：介面詞典照整句翻，不會被拆成一段一段的半句 */
@@ -56,7 +56,7 @@ export function pgTeampowerMembers() {
       if (P[srv]) return P[srv];
       const sfx = srv === 'jp' ? '-jp' : '';
       P[srv] = Promise.all([
-        this._tpF ? Promise.resolve(this._tpF) : import(new URL('/js/teampow.js?v=8c68c8a20a', location.origin).href),
+        this._tpF ? Promise.resolve(this._tpF) : import(new URL('/js/teampow.js?v=ecf4c962fb', location.origin).href),
         import(scData('cards-index' + sfx + '.js')), import(scData('cards-extra' + sfx + '.js')), import(scData('card-params' + sfx + '.js')), import(scData('team-power' + sfx + '.js')),
       ]).then(([F, I, X, C, T]) => {
         this._tpF = F;
@@ -141,7 +141,7 @@ export function pgTeampowerMembers() {
         { k: '基礎', v: this.n(R.sum.base) }, { k: '角色等級', v: '+' + this.n(R.sum.rankB) }, { k: '區域道具', v: '+' + this.n(R.sum.areaB) },
         { k: 'MySekai 大門', v: '+' + this.n(R.sum.gateB) }, { k: '玩偶', v: '+' + this.n(R.sum.dollB) },
       ];
-      out.tpTeamNote = live.length ? (R.T.sameUnit ? fm('全隊同團（{0}）', UNIT_N[R.T.common]) : '混團') + ' · ' + (R.T.sameAttr ? '全隊同色：屬性道具翻倍' : '不同色：屬性道具不翻倍') : '';
+      out.tpTeamNote = live.length ? (live.length < 5 ? '未滿 5 張，不套用同團、同色翻倍' : (R.T.sameUnit ? fm('全隊同團（{0}）', UNIT_N[R.T.common]) : '混團') + ' · ' + (R.T.sameAttr ? '全隊同色：屬性道具翻倍' : '不同色：屬性道具不翻倍')) : '';
       out.tpDup = bad ? fm('同一位角色不能放兩張：{0}', [...dupCh].map(nm).join('、')) : '';
       const miss = t.slots.map((x, i) => (x && x.id && !members[i] ? i + 1 : 0)).filter(Boolean);
       const missNo = miss.join('、');
@@ -159,7 +159,7 @@ export function pgTeampowerMembers() {
         if (parts.cr) skBits.push(fm('角色等級 +{0}%', parts.cr));
         if (parts.enhUnit) skBits.push(fm('同團 +{0}%', parts.enh));
         if (parts.uc != null) skBits.push(fm('異團 {0} 種 +{1}%', parts.ucN, parts.uc));
-        if (parts.ab != null) skBits.push(fm('吸技 +{0}%', parts.ab));
+        if (parts.ab != null) skBits.push(fm('吸技 +{0}%（取最高的隊友；遊戲為隨機）', parts.ab));
         return Object.assign(base, { empty: false, has: true, img: this.tpImg(c, p.trained), name: c.name || '#' + c.id, ch: nm(c.ch), rar: RAR[c.rar] || '', atIc: this.attrIc(c.attr), at: at[0],
           canTr, trOn: p.trained, trNote: c.auto ? '取得即特訓' : '', epOn: !!x.ep, cvOn: !!x.cv,
           mrs: [0, 1, 2, 3, 4, 5].map(v => ({ v: String(v), on: (+x.mr || 0) === v })), sls: [1, 2, 3, 4].map(v => ({ v: String(v), on: sl === v })),
@@ -220,9 +220,9 @@ export function pgTeampowerMembers() {
       const qD = mk(same(chars.map(ch => cfg.doll[ch])), DOLL_OPTS.filter((o, i) => i % 5 === 0 || o.v === same(chars.map(ch => cfg.doll[ch]))), noCh);
       const qR = mk(same(chars.map(ch => cfg.rank[ch])), [1, 25, 50, 75, 100, 125, 150, 175, 200].filter(v => v <= (P.rankMax || 200)).map(v => ({ v: String(v), n: 'Lv' + v })), noCh);
       out.tpAreaCur = qA.v; out.tpAreaAll = qA.opts; out.tpGateCur = qG.v; out.tpGateAll = qG.opts; out.tpDollCur = qD.v; out.tpDollAll = qD.opts; out.tpRankCur = qR.v; out.tpRankAll = qR.opts;
-      const used = new Set(members.filter(Boolean).map(m => (m.c.ch <= 20 ? F.tpBand(m.c.ch) : '')));
-      const hasVs = members.some(m => m && m.c.ch > 20);
-      out.tpGates = P.gates.map(g => ({ u: g[1], n: UNIT_N[g[1]] || g[2], lv: String(cfg.gate[g[1]]), use: used.has(g[1]) ? '隊上有這團的卡' : hasVs ? 'VS 卡吃最高的那扇' : '這隊用不到',
+      const used = new Set(members.filter(Boolean).map(m => (m.c.ch <= 20 ? F.tpBand(m.c.ch) : m.c.sup || '')));
+      const hasVs = members.some(m => m && m.c.ch > 20 && !m.c.sup);
+      out.tpGates = P.gates.map(g => ({ u: g[1], n: UNIT_N[g[1]] || g[2], lv: String(cfg.gate[g[1]]), use: used.has(g[1]) ? '隊上有這團的卡' : hasVs ? '沒有支援團體的 VS 卡取最高的一扇' : '這隊用不到',
         opts: Array.from({ length: g[3].length + 1 }, (_, i) => ({ v: String(i), n: 'Lv' + i + ' · ' + F.pctAt(g[3], i) + '%' })) }));
       out.tpDolls = chars.map(ch => ({ ch: String(ch), n: nm(ch), v: String(cfg.doll[ch]), opts: DOLL_OPTS }));
       out.tpRanks = chars.map(ch => ({ ch: String(ch), n: nm(ch), v: String(t.rank[ch] != null && t.rank[ch] !== '' ? t.rank[ch] : cfg.rank[ch]), max: String(P.rankMax || 200),

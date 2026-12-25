@@ -63,17 +63,20 @@ export function pgCalcMembers() {
     },
     ctrlModeOf(s) { return s.ctrlMode || (s.mode === 'multi' || s.mode === 'cheer' ? 'multi' : 'solo'); },
     /* 簡易模式：只問綜合力與目標（名次或活動 P），其他用目前的共用設定（預設協力、火 3、預設歌曲），算出大概要打幾場、幾小時 */
-    calcSimpleVals(s, chip, epR, pl) {
+    calcSimpleVals(s, songN, epR, pl) {
       const pi = this.planInfo(), tiers = this.planTierChips(s), mode = { solo: '單人', auto: '自動', multi: '協力', cheer: '排位對戰' }[s.mode] || s.mode;
-      const song = this.songById(s.songKey), left = pl.left, ok = left > 0 && epR.ep > 0, hrs = pl.totalMin / 60;
+      const left = pl.left, hrs = pl.totalMin / 60;
+      /* 目標或綜合力沒填：不給場數，先說要填什麼；目標大於 0 且目前已到才算達標 */
+      const miss = !(s.goal > 0) ? '請填目標活動 P 或選名次' : left > 0 && !(s.power > 0) ? '請填隊伍綜合力' : '';
+      const ok = !miss && left > 0 && epR.ep > 0;
       return {
-        smTiers: tiers, smHasTiers: tiers.length > 0,
-        smEp: this.n(epR.ep),
-        smGames: !ok ? (left > 0 ? '—' : '已達標') : this.n(pl.plays) + ' 場',
-        smHours: !ok ? (left > 0 ? '曲庫載入中…' : '目前活動 P 已經到目標了') : '約 ' + (hrs >= 1 ? hrs.toFixed(1) + ' 小時' : Math.max(1, Math.round(pl.totalMin)) + ' 分鐘') + '（每場約 ' + Math.round(epR.cycle) + ' 秒）',
+        smTiers: tiers.map(t => Object.assign(t, { on: s.planTier === t.rank, a: this.tier(t.rank), b: this.short(t.v) })), smHasTiers: tiers.length > 0,
+        smGames: !ok ? (miss || left > 0 ? '—' : '已達標') : this.n(pl.plays) + ' 場',
+        smHours: !ok ? miss || (left > 0 ? '曲庫載入中…' : '') : '約 ' + (hrs >= 1 ? hrs.toFixed(1) + ' 小時' : (Math.round(pl.totalMin) || 1) + ' 分鐘') + '（每場約 ' + Math.round(epR.cycle) + ' 秒）',
         smPerDay: ok && pi.active && pi.perDay ? '活動還有 ' + pi.daysLeft + ' 天：每天約 ' + this.n(pi.perDay) + ' 場、' + pi.hrsDay + ' 小時' : '',
+        smLeftOn: ok,
         smLeft: '距目標還差 ' + this.n(left) + ' 活動 P · 每場約 ' + this.n(epR.ep) + ' P',
-        smAssume: '先用一般的假設：' + mode + ' Live、每場用 ' + s.energy + ' 火（體力）、' + (song ? (song.tc || song.t) : '預設歌曲') + '、活動加成 ' + s.bonus + '%、技能實效值 ' + Math.round((+s.skill || 0) * 100) + '%、每場間隔 ' + this.ivOf() + ' 秒。想改這些就切到進階模式。',
+        smAssume: this.fmt(this.tl('假設：{0}、每場用 {1} 火（體力）、{2}、活動加成 {3}%、技能實效值 {4}%、每場間隔 {5} 秒。'), this.tl(mode + ' Live'), s.energy, this.tl(songN || '預設歌曲'), s.bonus, Math.round((+s.skill || 0) * 100), this.ivOf()),
       };
     },
     SP_TYPES: [['multi_open', '協力（公開）'], ['multi_private', '協力（私人）'], ['solo', '單人'], ['cheerful_carnival_open', '排位對戰'], ['challenge_live', '挑戰 Live']],
@@ -212,7 +215,7 @@ export function pgCalcMembers() {
           { l: '天井差額', v: gb.lack ? this.short(gb.lack) : '足夠', sub: gb.lack ? ('約 NT$' + this.n(gb.twd) + '（' + s.jRate + ' 顆水晶／元）') : '不用儲值' }
         ];
         formulaText = 'P(N) = 1 − (1 − ' + g.p + ')^N';
-        formulaNote = g.note + '。★4 3%、Fes 6%、指定 PU 每張 0.4%；單抽 300 水晶。';
+        formulaNote = this.tl(g.note) + this.tl('。★4 3%、Fes 6%、指定 PU 每張 0.4%；單抽 300 水晶。');
       } else if (s.ctab === 'support') {
         calcInputTitle = '應援活動';
         calcFields = [
@@ -249,7 +252,7 @@ export function pgCalcMembers() {
         const dur = min => min <= 0 ? '已到' : (min >= 60 ? Math.floor(min / 60) + ' 小時 ' + (min % 60 ? (min % 60) + ' 分' : '') : min + ' 分');
         resultLabel = '回滿還要';
         resultValue = dur(toFull);
-        resultSub = toFull > 0 ? ('約 ' + at(toFull) + ' 回滿 ' + max + ' 點') : '已經滿了，先打幾場再說';
+        resultSub = toFull > 0 ? ('約 ' + at(toFull) + ' 回滿 ' + max + ' 點') : '已滿';
         resultStats = [
           { l: '到目標 ' + tgt + ' 點', v: dur(toTgt), sub: toTgt > 0 ? at(toTgt) : '已到' },
           { l: '一天自然回復', v: '48 點', sub: '每 30 分鐘 1 點' },
@@ -411,6 +414,7 @@ export function pgCalcMembers() {
     },
     pgCalcVals(s, _L) {
       const { boostTable, calcFields, calcInputTitle, chip, effRows, effSortChips, epR, formulaNote, formulaText, modeLabels, moyuFHint, moyuFMode, moyuFilterChips, moyuRows, moyuScopeChips, moyuSort, moyuSortChips, moyuUnit, pl, planDays, planDaysNote, resultLabel, resultStats, resultSub, resultValue, seg, song } = _L;
+      const simple = !s.calcAdv && s.ctab === 'ep', songN = song && ((/^(en|ja)$/.test(s.lang) ? '' : song.tc) || song.t);   // 英日介面曲名一律用日文原名
       return {
         calcCols: s.mobile ? '1fr' : '320px 1fr',
         /* 計算中心 */
@@ -438,13 +442,16 @@ export function pgCalcMembers() {
           { k: 's6', label: 'S6 實效值（%）', value: +((+s.s6 || 0) * 100).toFixed(1), pct: '1' },
           { k: 'interval', label: '每場間隔（秒）', value: s.interval }
         ],
-        calcAdvOn: !!s.calcAdv || s.ctab !== 'ep',
-        calcSimple: !s.calcAdv && s.ctab === 'ep',
-        ...((!s.calcAdv && s.ctab === 'ep') ? this.calcSimpleVals(s, chip, epR, pl) : {}),
+        /* 共用設定只在算式會用到的分頁顯示（MySekai、控分用綜合力與加成）；手機只有活動 P 精算預設展開 */
+        calcSharedOn: ['ep', 'eff', 'moyu', 'plan', 'mysekai', 'ctrl'].includes(s.ctab), calcSharedOpen: !s.mobile || s.ctab === 'ep',
+        calcSharedSum: this.n(+s.power || 0) + ' · ' + (+s.bonus || 0) + '% · ' + s.energy + ' 火' + (song ? ' · ' + songN : ''),
+        calcAdvOn: !simple,
+        calcSimple: simple,
+        ...(simple ? this.calcSimpleVals(s, songN, epR, pl) : {}),
         smPower: s.power, smGoal: s.goal, smCur: s.cur,
         onCalcAdv: e => { const on = e.currentTarget.dataset.v === '1'; this.setState(on ? { calcAdv: true } : { calcAdv: false, ctab: 'ep' }); try { localStorage.setItem('sekai-calc-adv', on ? '1' : '0'); } catch (er) {} },
         calcSrvNote: this.SRV === 'jp' ? '日服模式：曲庫已收錄日服曲（含日服限定曲），分數係數來自日服 music_metas；應援活動、榜線與卡池讀日服資料。' : '',
-        ctrlModeChips: [{ v: 'solo', n: '單人' }, { v: 'multi', n: '協力' }].map(m => Object.assign({}, m, chip(this.ctrlModeOf(s) === m.v))),
+        ctrlModeChips: [{ v: 'solo', n: '單人' }, { v: 'multi', n: '協力' }].map(m => Object.assign(m, chip(this.ctrlModeOf(s) === m.v))),
         ctrlLowOn: !!+s.ctrlNoLow, ctrlLowV: +s.ctrlNoLow ? 0 : 1,
         ctrlLowText: (+s.ctrlNoLow ? '已排除' : '排除') + '過低分數（50 萬分以下）',
         ctrlLowNote: +s.ctrlNoLow && this._ctrlLowCut ? '有些組合要把分數壓到 50 萬以下才打得出來，實戰很難，已先拿掉；關掉開關就會列出來（排在最後）。' : '好打的方案排前面：先列分數都在 50 萬以上的，再比省體力。',
@@ -459,8 +466,8 @@ export function pgCalcMembers() {
         songRate: 'R' + (song ? song.rate : 100),   // R 跟數字同一個文字節點，術語問號才標在 R100 後面
         songTime: song ? song.time : 0,
         // 英日介面曲名一律用日文原名（台服中文譯名對英日玩家沒有意義），跟歌曲清單一致
-        songCur: song ? (this.state.lang === 'en' || this.state.lang === 'ja' ? song.t : (song.tc || song.t)) : '尚未選歌',
-        songSub: song ? '#' + song.id + (song.tc && song.tc !== song.t && !(this.state.lang === 'en' || this.state.lang === 'ja') ? ' · ' + song.t : '') : '點這裡看封面挑一首',
+        songCur: songN || '尚未選歌',
+        songSub: song ? '#' + song.id + (songN !== song.t ? ' · ' + song.t : '') : '點這裡看封面挑一首',
         songImg: song ? this.songJacket(song.id) : '',
         diffChips: this.DIFFS.map(([k, n, c]) => {
           const has = !!(song && song.d && song.d[k]), on = s.diff === k;
@@ -469,7 +476,7 @@ export function pgCalcMembers() {
         }),
         boostChips: [0, 1, 2, 3, 5, 7, 10].map(b => Object.assign({ v: b, n: b, mult: '×' + (this.EM[b] || 1) }, chip(s.energy === b, 'var(--cta)'))),
         scoreModeChips: [{ v: 'calc', n: '由綜合力推算' }, { v: 'direct', n: '直接輸入分數' }]
-          .map(m => Object.assign({}, m, chip(s.scoreMode === m.v))),
+          .map(m => Object.assign(m, chip(s.scoreMode === m.v))),
         scoreHint: s.scoreMode === 'calc'
           ? '用譜面係數 × 綜合力 × 技能倍率推算分數：' + this.n(epR.score) + ' 分'
           : '直接使用你輸入的分數：' + this.n(+s.score || 0) + ' 分',
@@ -547,7 +554,7 @@ export function pgCalcMembers() {
           { v: 'ep', n: '活動 P 精算' }, { v: 'eff', n: '效率排行' }, { v: 'moyu', n: '摸魚表' }, { v: 'plan', n: '活動試算' },
           { v: 'mult', n: '推隊倍率' }, { v: 'gacha', n: '抽卡天井' },
           { v: 'support', n: '應援活動' }, { v: 'mysekai', n: 'MySekai' }, { v: 'stam', n: '體力回復' }, { v: 'rank', n: '排位賽' }, { v: 'ctrl', n: '控分速查' }
-        ].map(t => Object.assign({}, t, seg(s.ctab === t.v), { on: s.ctab === t.v ? 'true' : 'false' })),
+        ].map(t => Object.assign(t, seg(s.ctab === t.v), { on: s.ctab === t.v ? 'true' : 'false' })),
         showSpChips: s.ctab === 'support',
         spTypeChips: this.SP_TYPES.map(([v, n]) => Object.assign({ v, n }, chip(s.spType === v))),
         spBoostChips: (s.ctab === 'support' ? this.supportCalc(s).arr : []).map((r, i) => Object.assign({ v: i, n: i, mult: '×' + r }, chip(Math.min(+s.spBoost || 0, (this.supportCalc(s).arr.length - 1)) === i, 'var(--cta)'))),
@@ -578,7 +585,7 @@ export function pgCalcMembers() {
         showModeChips: s.ctab === 'ep' || s.ctab === 'eff' || s.ctab === 'moyu' || s.ctab === 'plan',
         modeChips: [
           { v: 'solo', n: '個人' }, { v: 'auto', n: '自動' }, { v: 'multi', n: '協力' }, { v: 'cheer', n: '排位對戰' }
-        ].map(m => Object.assign({}, m, chip(s.mode === m.v))),
+        ].map(m => Object.assign(m, chip(s.mode === m.v))),
         showGcTarget: s.ctab === 'gacha',
         resultLabel,
         resultValue,

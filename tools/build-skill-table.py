@@ -9,7 +9,7 @@
 技能值(理論:SL4、角色等級 100、特訓後技能)照 index.html 的 SkillEngine.effSkillTeam 同一套規則:
   basic(score_up 類最大值) ＋ 角色等級型(score_up_character_rank,取 ≤100 的最大) ＋
   團分(skillEnhance:除自己外每位同團成員 +e,全員同團再 +e) ＋ 絢爛吸技(other_member…:
-  取隊友技能值 ×rate,不超過 value2) ＋ 混團(score_up_unit_count:異團種類數達標才加)。
+  取隊友技能值 ×rate,無條件捨去,不超過 value2) ＋ 混團(score_up_unit_count:異團種類數達標才加)。
 推隊倍率照計算中心的公式:(隊長 + 100 + 其餘四人合計 ÷ 5) ÷ 100。
 
 三種編法都算:同團同色(主表)、同團不限色、同色不限團(全角色最佳卡做組合搜尋)。
@@ -114,7 +114,7 @@ def team_values(team, unit_of):
         if p['absorb']:
             rate, cap = p['absorb']
             best_other = max([base[j] for j in range(len(team)) if j != i] or [0])
-            v += min(cap, round(best_other * rate / 100))
+            v += min(cap, best_other * rate // 100)
         out.append(v)
     return out
 
