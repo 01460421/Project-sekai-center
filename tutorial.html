@@ -40,16 +40,18 @@
 
     /* 頂部導覽 */
     nav { position:fixed; top:0; left:0; right:0; height:var(--nav-h); background:var(--primary);
-          z-index:1000; display:flex; align-items:center; gap:6px; padding:0 14px;
+          z-index:1000; display:flex; align-items:center; gap:6px; padding:0 14px 0 0;
           box-shadow:0 2px 8px rgba(0,0,0,.2); overflow-x:auto; white-space:nowrap; }
     nav::-webkit-scrollbar { height:0; }
     :root.dark nav { background:#0a0a0a; }
     nav .nav-home { color:#fff; font-weight:700; font-size:14px; margin-right:6px; flex-shrink:0; }
     :root.dark nav .nav-home { color:var(--text); }
+    nav .nav-back { position:-webkit-sticky; position:sticky; left:0; z-index:1; flex-shrink:0; display:flex; align-items:center; min-height:44px;
+                    padding:0 12px 0 14px; background:var(--primary); color:#fff; font-size:14px; font-weight:700; }
+    :root.dark nav .nav-back { background:#0a0a0a; color:var(--text); }
     nav a.nav-link { color:rgba(255,255,255,.85); font-size:13px; padding:5px 9px; border-radius:4px; flex-shrink:0; transition:background .2s; }
     :root.dark nav a.nav-link { color:rgba(255,255,255,.7); }
     nav a.nav-link:hover { background:rgba(255,255,255,.15); text-decoration:none; }
-    nav .nav-sep { width:1px; height:16px; background:rgba(255,255,255,.2); flex-shrink:0; }
     .dark-toggle { background:none; border:1px solid rgba(255,255,255,.35); color:#fff; padding:4px 11px;
                    border-radius:4px; cursor:pointer; font-size:12px; font-family:inherit; flex-shrink:0; margin-left:auto; }
     :root.dark .dark-toggle { color:var(--text); border-color:var(--border); }
@@ -139,6 +141,7 @@
 <script>/* 英日介面的人點進舊頁：頂部提示這頁只有中文，附新版對應頁的連結（站內入口在英日介面已由 js/i18n.js 改指向新版）；嵌在站內的 iframe（?embed=）不顯示 */
 (function(){try{if(window.top!==window||/[?&]embed=/.test(location.search))return;var q=new URLSearchParams(location.search).get('lang'),l=q||localStorage.getItem('sekai-lang')||'';if(!l&&/^(en|ja)/i.test(navigator.language||''))l=navigator.language.slice(0,2).toLowerCase();if(l!=='en'&&l!=='ja')return;var to='/me/help',d=document.createElement('div');d.setAttribute('role','note');d.setAttribute('lang',l);d.style.cssText='position:relative;z-index:9999;padding:10px 16px;background:#1f2a44;color:#fff;font:14px/1.5 system-ui,sans-serif;text-align:center';d.innerHTML=l==='ja'?'このページは旧版で、中国語のみです。<a href="'+to+'?lang=ja" style="color:#9fd0ff;font-weight:700">新しい版を日本語で開く →</a>':'English is not available on this legacy page. <a href="'+to+'?lang=en" style="color:#9fd0ff;font-weight:700">Open the new version in English →</a>';document.body.insertBefore(d,document.body.firstChild);}catch(e){}})();</script>
 <nav>
+    <a class="nav-back" href="/">‹ 資源中心</a>
     <span class="nav-home">教學大全</span>
     <a class="nav-link" href="#c-basic">基礎</a>
     <a class="nav-link" href="#c-adv">進階</a>
@@ -147,8 +150,6 @@
     <a class="nav-link" href="#c-rank">排位賽</a>
     <a class="nav-link" href="#c-rhythm">音遊練習</a>
     <a class="nav-link" href="#c-score">分數計算</a>
-    <div class="nav-sep"></div>
-    <a class="nav-link" href="https://project-sekai-center.vercel.app/" target="_blank">資源中心</a>
     <button class="dark-toggle" onclick="toggleDark()">深色</button>
 </nav>
 
@@ -180,7 +181,7 @@
 
     <footer>
         <p>內容彙整自台啤開瓶器編輯團隊教學文檔</p>
-        <p><a href="https://docs.google.com/document/d/1LWN-V9qC58GQsp7-itFBUwuR2rMnTc-jlk_ywYM6-mQ/edit?usp=drivesdk" target="_blank">前往完整教學文檔</a> · <a href="https://project-sekai-center.vercel.app/" target="_blank">返回資源中心</a></p>
+        <p><a href="https://docs.google.com/document/d/1LWN-V9qC58GQsp7-itFBUwuR2rMnTc-jlk_ywYM6-mQ/edit?usp=drivesdk" target="_blank">前往完整教學文檔</a> · <a href="https://project-sekai-center.com/">返回資源中心</a></p>
     </footer>
 </div>
 

@@ -1,6 +1,13 @@
 <!-- 設定頁：從殼層 app.html 搬出來（首屏用不到），打開時才畫；js/gx.js 開站閒下來後先抓好。
      值與處理函式照舊在 js/app.js 的 renderVals。 -->
 <!-- 設定：集中原本散在首頁、帳號頁與頁首的設定 -->
+<style>
+.set-fold{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 0;border:0;border-top:1px solid var(--border);background:none;color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.set-fold span{color:var(--text-3);font-size:12px;font-family:var(--font-num)}
+.set-fold i{width:8px;height:8px;flex:none;margin:-4px 4px 0 auto;border:solid var(--text-3);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+.set-fold[aria-expanded="true"] i{margin-top:4px;transform:rotate(225deg)}
+.set-ub{width:18px;height:18px;object-fit:contain;align-self:center;flex:none}
+</style>
 <div class="set-page" style="animation:pageIn var(--anim) cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column;gap:14px">
   <div class="set-card"><div class="overline" style="margin-bottom:8px">你最常做的是…（決定側欄「我的釘選」，可以多選）</div>
     <div class="roles"><sc-for list="{{ roleBtns }}" as="r" hint-placeholder-count="4"><button type="button" class="role" aria-pressed="{{ r.on }}" onClick="{{ onRoleToggle }}" data-v="{{ r.v }}"><b>{{ r.n }}</b><span>{{ r.d }}</span></button></sc-for></div></div>
@@ -31,9 +38,10 @@
       <div class="set-v">
         <sc-if value="{{ hasPlayer }}">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-            <span style="font-size:13px;color:var(--text)">{{ playerName }} <span style="color:var(--text-3);font-family:var(--font-num)">ID {{ playerId }}</span></span>
+            <span style="font-size:13px;color:var(--text)">{{ playerNm }} <span style="color:var(--text-3);font-family:var(--font-num)">ID {{ playerId }}</span></span>
             <button type="button" class="set-btn" onClick="{{ onUnbind }}">解除綁定</button>
           </div>
+          <div role="status" style="font-size:12px;color:var(--text-2);margin-top:4px">{{ playerNote }}</div>
         </sc-if>
         <sc-if value="{{ noPlayer }}">
           <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -84,36 +92,41 @@
         <sc-for list="{{ skinChipsSekai }}" as="k" hint-placeholder-count="6">
           <button type="button" class="skin-opt" role="radio" aria-checked="{{ k.on }}" onClick="{{ onSkin }}" data-v="{{ k.v }}" style="border-color:{{ k.bd }};box-shadow:{{ k.ring }}">
             <span class="skin-prev skin-prev-{{ k.key }} lit-keep" aria-hidden="true"><i></i><b></b></span>
-            <span class="skin-opt-n"><i class="skin-dot" style="background:{{ k.dot }}"></i>{{ k.n }}<small>{{ k.mark }}</small></span>
+            <span class="skin-opt-n"><img class="set-ub" src="{{ k.badge }}" alt="{{ k.uf }}" title="{{ k.uf }}" width="18" height="18">{{ k.n }}<small>{{ k.mark }}</small></span>
             <span class="skin-opt-d">{{ k.d }}</span>
           </button>
         </sc-for>
         </div>
         <div class="skin-pick-desc">{{ skinDesc }}</div>
       </div>
-      <sc-if value="{{ skinIsLit }}"><div class="set-note">文青版用固定的深藍 × 香檳金配色；配色風格、合鳴與團體主題色只在原版生效，切回原版就恢復。</div></sc-if>
-      <sc-if value="{{ skinIsStage }}"><div class="set-note">舞台版的燈色跟著「團體主題色」走，就像換上那一團的應援色；配色風格與合鳴只在原版生效。</div></sc-if>
+      <sc-if value="{{ skinIsLit }}"><div class="set-note">文青版用固定的深藍 × 香檳金配色，不套用團體主題色。</div></sc-if>
+      <sc-if value="{{ skinIsStage }}"><div class="set-note">舞台版的燈色跟著「團體主題色」走，就像換上那一團的應援色。</div></sc-if>
       <sc-if value="{{ skinSekaiOn }}"><div class="set-note">{{ skinSekaiNote }}</div></sc-if>
     </div>
-    <div class="set-row set-row-col">
-      <div class="set-k">配色風格<small>只在原版生效</small><small class="lit-n">文青版不套用；選了會記住，切回原版就生效</small></div>
+    <sc-if value="{{ skinIsBase }}"><div class="set-row set-row-col">
+      <div class="set-k">配色風格</div>
       <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
         <sc-for list="{{ toneChips }}" as="c" hint-placeholder-count="6">
-          <button type="button" class="lit-off" onClick="{{ onTone }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" aria-disabled="{{ skinIsLit }}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid {{ c.bd }};border-radius:var(--r-md);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer"><span style="width:12px;height:12px;border-radius:50%;background:{{ c.c }}"></span>{{ c.n }}</button>
-        </sc-for>
-        <sc-for list="{{ vmChips }}" as="c" hint-placeholder-count="2">
-          <button type="button" class="lit-off" onClick="{{ onVisualMode }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" aria-disabled="{{ skinIsLit }}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid {{ c.bd }};border-radius:var(--r-md);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer"><span style="width:12px;height:12px;border-radius:50%;background:{{ c.c }}"></span>{{ c.n }}</button>
+          <button type="button" onClick="{{ onTone }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid {{ c.bd }};border-radius:var(--r-md);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer"><span style="width:12px;height:12px;border-radius:50%;background:{{ c.c }}"></span>{{ c.n }}</button>
         </sc-for>
       </div>
     </div>
-    <div class="set-row set-row-col">
-      <div class="set-k">團體主題色<small>強調色換成那一團的顏色</small><small class="lit-n">文青版不套用；選了會記住，切回原版就生效</small></div>
+    <div class="set-row">
+      <div class="set-k">合鳴漸層<small>六個團體的代表色做成背景光暈與漸層條</small></div>
+      <div class="set-v"><button type="button" class="set-btn set-tg" role="switch" aria-checked="{{ ensOn }}" aria-label="合鳴漸層" onClick="{{ onVisualMode }}">{{ ensBtn }}</button></div>
+    </div></sc-if>
+    <sc-if value="{{ skinNotBase }}"><div class="set-row">
+      <div class="set-k">配色風格<small>只在原版可用</small></div>
+      <div class="set-v"><button type="button" class="set-btn" onClick="{{ onSkin }}" data-v="">切回原版</button></div>
+    </div></sc-if>
+    <sc-if value="{{ skinUnitOk }}"><div class="set-row set-row-col">
+      <div class="set-k">團體主題色<small>強調色換成那一團的顏色</small></div>
       <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-        <sc-for list="{{ unitChips }}" as="c" hint-placeholder-count="7">
-          <button type="button" class="lit-off st-on" onClick="{{ onUnitTheme }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" aria-disabled="{{ skinIsLit }}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid {{ c.bd }};border-radius:var(--r-md);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer"><span style="width:10px;height:10px;border-radius:50%;background:{{ c.c }}"></span><sc-if value="{{ c.nic }}"><img src="{{ c.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ c.n }}</button>
+        <sc-for list="{{ unitThemeChips }}" as="c" hint-placeholder-count="7">
+          <button type="button" class="st-on" onClick="{{ onUnitTheme }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid {{ c.bd }};border-radius:var(--r-md);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer"><span style="width:10px;height:10px;border-radius:50%;background:{{ c.c }}"></span><sc-if value="{{ c.nic }}"><img src="{{ c.nic }}" alt="" width="18" height="18" loading="lazy" referrerpolicy="no-referrer" style="width:18px;height:18px;flex:none;object-fit:contain;vertical-align:-4px;margin-right:4px"></sc-if>{{ c.n }}</button>
         </sc-for>
       </div>
-    </div>
+    </div></sc-if>
     <div class="set-row">
       <div class="set-k">開場動畫<small>每天第一次從首頁進站時播一次，隨時可以略過</small></div>
       <div class="set-v" style="display:flex;gap:8px;flex-wrap:wrap">
@@ -130,7 +143,8 @@
       <div class="set-k">首頁的數字與捷徑<small>「我的排名」顯示哪些數字、「快速前往」放哪些入口</small></div>
       <div class="set-v"><button type="button" class="set-btn" onClick="{{ onSetHomeCfg }}">到首頁調整 →</button></div>
     </div>
-    <div class="set-sub">首頁區塊</div>
+    <button type="button" class="set-fold" onClick="{{ onSetFold }}" data-k="Home" aria-expanded="{{ layoutHomeExp }}"><b>首頁區塊</b><span>{{ layoutHomeSum }}</span><i aria-hidden="true"></i></button>
+    <sc-if value="{{ layoutHomeOpen }}">
     <sc-for list="{{ layoutHomeRows }}" as="r" hint-placeholder-count="5">
       <div class="set-lrow">
         <span style="flex:1;font-size:13px;color:{{ r.fg }}">{{ r.name }}</span>
@@ -139,16 +153,21 @@
         <button type="button" class="set-mv set-tg" role="switch" aria-checked="{{ r.on }}" aria-disabled="{{ r.fix }}" aria-label="{{ r.swLabel }}" onClick="{{ onLayoutToggle }}" data-scope="home" data-id="{{ r.id }}" style="color:{{ r.fg }}">{{ r.btn }}</button>
       </div>
     </sc-for>
-    <div class="set-sub">側欄功能</div>
-    <sc-for list="{{ layoutNavRows }}" as="r" hint-placeholder-count="20">
+    </sc-if>
+    <button type="button" class="set-fold" onClick="{{ onSetFold }}" data-k="Nav" aria-expanded="{{ layoutNavExp }}"><b>側欄功能</b><span>{{ layoutNavSum }}</span><i aria-hidden="true"></i></button>
+    <sc-if value="{{ layoutNavOpen }}">
+    <sc-for list="{{ layoutNavGroups }}" as="g" hint-placeholder-count="5">
+    <div class="set-sub">{{ g.g }}</div>
+    <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="4">
       <div class="set-lrow">
-        <span style="font-size:11px;color:var(--text-3);width:52px;flex:none">{{ r.group }}</span>
         <span style="flex:1;font-size:13px;color:{{ r.fg }}">{{ r.name }}</span>
         <button type="button" class="set-mv" onClick="{{ onLayoutMove }}" data-scope="nav" data-id="{{ r.id }}" data-dir="up" aria-label="上移" disabled="{{ r.first }}">↑</button>
         <button type="button" class="set-mv" onClick="{{ onLayoutMove }}" data-scope="nav" data-id="{{ r.id }}" data-dir="down" aria-label="下移" disabled="{{ r.last }}">↓</button>
         <button type="button" class="set-mv set-tg" role="switch" aria-checked="{{ r.on }}" aria-disabled="{{ r.fix }}" aria-label="{{ r.swLabel }}" onClick="{{ onLayoutToggle }}" data-scope="nav" data-id="{{ r.id }}" style="color:{{ r.fg }}">{{ r.btn }}</button>
       </div>
     </sc-for>
+    </sc-for>
+    </sc-if>
   </section>
 
   <!-- 資料與說明 -->
