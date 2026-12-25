@@ -57,7 +57,7 @@ function lvQ(raw) {
 }
 /* 從搜尋帶條件過去的頁：先把那一頁的篩選回到預設再套這次的，上一次留下的團體、MV、等級篩選才不會疊上來。
    spr（只看練習清單）與卡池的 gu、gLive 不寫進網址，_urlReset 沒有；songView 是顯示方式，維持使用者選的 */
-const fresh = (p, patch) => { const o = Object.assign({}, APP._urlReset(p), p === 'songs' ? { spr: false } : p === 'gacha' ? { gu: 'all', gLive: 'all' } : {}, patch); if (!('songView' in patch)) delete o.songView; return o; };
+const fresh = (p, patch) => { const o = Object.assign({}, APP._urlReset(p), p === 'songs' ? { spr: false } : p === 'gacha' ? { gu: 'all', gLive: '' } : {}, patch); if (!('songView' in patch)) delete o.songView; return o; };
 const lvGo = L => () => APP.go('songs', { patch: fresh('songs', L.plus ? { sq: L.t, sp: 1 } : { slv0: String(L.n), slv1: String(L.n), sp: 1 }) });
 
 /* ---------- 比對與計分 ---------- */

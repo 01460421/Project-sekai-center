@@ -28,9 +28,14 @@ const CSS = `
 .gd-r:hover{border-color:var(--border-2,var(--border))}
 .gd-r:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .gd-tag{grid-row:span 2;align-self:start;padding:3px 9px;border-radius:var(--r-sm);font-size:11px;font-weight:800;white-space:nowrap}
-.gd-n{min-width:0;font-size:13.5px;font-weight:700;color:var(--ink,var(--text));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gd-n{min-width:0;font-size:13.5px;font-weight:700;color:var(--ink,var(--text));line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .gd-d{font-size:11.5px;font-weight:700;color:var(--text-3);white-space:nowrap;font-variant-numeric:tabular-nums}
 .gd-s{grid-column:2/4;font-size:12px;line-height:1.55;color:var(--text-2)}
+.gd-g .gd-d::after{content:"";display:inline-block;width:6px;height:6px;margin:0 2px 2px 7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.gd-g [aria-expanded=true] .gd-d::after{transform:rotate(225deg);margin-bottom:-1px}
+.gd-g>div:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;padding:8px 0 4px}
+.gd-g .gd-btn{gap:6px;text-align:left}
+.gd-g small{flex:none;font-size:11px;color:var(--text-3)}
 .gd-more{margin-top:8px;font-size:12.5px;color:var(--text-2)}
 .gd-more summary{cursor:pointer;font-weight:700;color:var(--accent-deep,var(--accent));min-height:32px;display:flex;align-items:center}
 .gd-more dl{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;margin:6px 0 0}
@@ -73,13 +78,13 @@ const CSS = `
 
 /* ---------- 卡池：該抽哪個 ---------- */
 // 類型的先後：越前面越值得新手先看（限定錯過要等很久；常駐、付費最後）
-const ORDER = ['FES池', '普通限定池', 'World Link池', '生日池', '復刻限定池', '新手池', '免費池', '選角池', 'World Link支援池', '常駐池', '其他', '有償池', '禮物池'];
+const ORDER = ['FES池', '普通限定池', 'World Link池', '新手池', '免費池', '生日池', '復刻限定池', '選角池', 'World Link支援池', '常駐池', '其他', '有償池', '禮物池'];
 const FAQ_GACHA = '現在該抽哪個池';   // 教學大全「常見問題」那一則的題目
 const TYPES = [['限定池', '普通限定池'], ['FES 池', 'FES池'], ['生日池', '生日池'], ['復刻池', '復刻限定池'], ['常駐池', '常駐池']];
 function gpick() {
   const box = document.getElementById('gd-gpick'); if (!box) return;
   const s = APP.state, G = s.gachas || [];
-  const key = G.length + '|' + (s.lang || '') + '|' + new Date().getHours();
+  const key = G.length + '|' + (s.lang || '') + '|' + new Date().getHours() + '|' + (innerWidth <= 640 ? 1 : 0);
   if (box._k === key) return;
   box._k = key;
   if (!G.length) { box.innerHTML = ''; return; }
@@ -88,19 +93,32 @@ function gpick() {
     .filter(x => x.a && x.b && x.a.getTime() <= now && x.b.getTime() + D > now && !(x.b.getFullYear() >= 2090 && x.g.t === '常駐池'))
     .sort((x, y) => (ORDER.indexOf(x.g.t) + 1 || 99) - (ORDER.indexOf(y.g.t) + 1 || 99) || x.b - y.b);
   const tw = APP.SRV !== 'jp', TIP = APP.GTIP || {};
-  const rows = open.slice(0, 6).map(({ g, b }) => {
-    const tn = APP.tone(g.t), tip = TIP[tn.label] || ['', ''], left = Math.max(1, Math.ceil((b.getTime() + D - now) / D));
-    const adv = tip[1] || tip[0] || '';   // 整句照 js/app.js 的 GTIP（英日介面才對得上詞典）
-    return '<li><button type="button" class="gd-r" data-gid="' + esc(g.id) + '"><span class="gd-tag" style="background:' + tn.bg + ';color:' + tn.fg + '">' + esc(tn.label) + '</span>'
-      + '<span class="gd-n">' + esc(APP.gn(g.n)) + '</span><span class="gd-d">' + (b.getFullYear() >= 2090 ? T('長期開放') : F('剩 {0} 天', left)) + '</span>'
-      + '<span class="gd-s">' + (g.ch ? '<span>' + esc(String(g.ch).replace(/, /g, '、')) + '</span><br>' : '') + '<span>' + esc(adv) + '</span></span></button></li>';
+  /* 同類型、同一天結束的池併成一列，建議只寫一次；手機最多 3 列（電腦 6 列），其餘用「看全部開放中」帶到下面的列表 */
+  const grp = [], left = b => Math.max(1, Math.ceil((b.getTime() + D - now) / D)), chs = g => String(g.ch || '').split(/\s*[,，]\s*/).filter(Boolean);
+  open.forEach(x => { const k = x.g.t + '|' + x.b.getTime(), h = grp.find(y => y.k === k); if (h) h.L.push(x); else grp.push({ k, L: [x] }); });
+  const sub = xs => { const t = xs.filter(Boolean).map(x => '<span>' + esc(x) + '</span>').join('<br>'); return t ? '<span class="gd-s">' + t + '</span>' : ''; };
+  const row = (g, name, day, xs) => { const tn = APP.tone(g.t);
+    return '<span class="gd-tag" style="background:' + tn.bg + ';color:' + tn.fg + '">' + esc(tn.label) + '</span><span class="gd-n">' + esc(name) + '</span><span class="gd-d">' + day + '</span>' + sub(xs); };
+  const btn = (g, html) => '<li><button type="button" class="gd-r" data-gid="' + esc(g.id) + '">' + html + '</button></li>';
+  const max = innerWidth <= 640 ? 3 : 6;
+  const rows = grp.slice(0, max).map(({ L }) => {
+    const { g, b } = L[0], tip = TIP[APP.tone(g.t).label] || ['', ''], adv = tip[1] || tip[0] || '';   // 整句照 js/app.js 的 GTIP（英日介面才對得上詞典）
+    const day = b.getFullYear() >= 2090 ? T('長期開放') : F('剩 {0} 天', left(b));
+    if (L.length === 1) return btn(g, row(g, APP.gn(g.n), day, [chs(g).join('、'), adv]));
+    const all = [...new Set([].concat(...L.map(x => chs(x.g))))];
+    return '<li class="gd-g"><button type="button" class="gd-r" aria-expanded="false">' + row(g, all.length && all.length <= 6 ? all.join('、') : F('{0} 個卡池', L.length), day, [adv]) + '</button>'
+      + '<div hidden>' + L.map(x => '<button type="button" class="gd-btn" data-gid="' + esc(x.g.id) + '">' + esc(APP.gn(x.g.n)) + (/復刻/.test(x.g.note || '') ? '<small>' + T('歷年復刻') + '</small>' : '') + '</button>').join('') + '</div></li>';
   });
-  const more = open.length > 6 ? '<div class="gd-note">' + F('另外還有 {0} 個開放中的卡池，在下面的列表。', open.length - 6) + '</div>' : '';
+  /* 14 天內要開始的 FES 池（沒有就看限定池）排在最上面：現在花不花水晶要先看得到 */
+  const soon = G.map(g => ({ g, a: APP.pd(g.s) })).filter(x => x.a && x.a.getTime() > now && x.a.getTime() - now <= 14 * D && (x.g.t === 'FES池' || x.g.t === '普通限定池'))
+    .sort((x, y) => (x.g.t === 'FES池' ? 0 : 1) - (y.g.t === 'FES池' ? 0 : 1) || x.a - y.a)[0];
+  if (soon) rows.unshift(btn(soon.g, row(soon.g, APP.gn(soon.g.n), F('{0} 天後開始', Math.ceil((soon.a.getTime() - now) / D)), [chs(soon.g).join('、')])));
+  const more = open.length ? '<div class="gd-acts" style="margin:8px 0 0"><button type="button" class="gd-btn" data-gnow="1">' + T('看全部開放中') + '</button></div>' : '';
   const legend = '<details class="gd-more"><summary>' + T('限定、FES、生日、復刻、常駐差在哪') + '</summary><dl>'
     + TYPES.map(([lb]) => '<dt>' + esc(lb) + '</dt><dd>' + esc(((TIP[lb] || [''])[0] || '').replace(/^[^：]+：/, '')) + '</dd>').join('') + '</dl>'
     + '<div class="gd-note">' + T('原則：喜歡的角色的限定卡 ＞ Fes ＞ 推角生日 ＞ 復刻、常駐；都沒有特別想要就存水晶。') + '</div></details>';
   const pred = tw && open.some(x => !x.g.mn) ? '<div class="gd-note">' + T('台服還沒公布的卡池日期是預測（照日服加一年），以遊戲內公告為準。') + '</div>' : '';
-  box.innerHTML = '<div class="gd-h"><b>' + T('該抽哪個？') + '</b><span>' + (open.length ? F('現在開放中的卡池 {0} 個，值得先看的排前面', open.length) : T('現在沒有開放中的卡池')) + '</span></div>'
+  box.innerHTML = '<div class="gd-h"><b>' + T('該抽哪個？') + '</b><span>' + (open.length ? F('開放中 {0} 個，依池型排序', open.length) : T('現在沒有開放中的卡池')) + '</span></div>'
     + (rows.length ? '<ul class="gd-ls">' + rows.join('') + '</ul>' : '<div class="gd-note">' + T('先存水晶，等喜歡的角色或 Fes。') + '</div>') + more
     + legend
     + '<div class="gd-acts"><button type="button" class="gd-btn" data-go="plan">' + T('存石規劃') + '</button><button type="button" class="gd-btn" data-go="gachasim">' + T('抽卡模擬') + '</button><button type="button" class="gd-btn" data-faq="' + FAQ_GACHA + '">' + T('常見問題') + '</button></div>' + pred;
@@ -266,6 +284,9 @@ export function mount(app) {
     const tg = e.target && e.target.closest ? e.target : null; if (!tg) return;
     const g = tg.closest('.gd-box [data-gid], .gd-ch [data-gid]');
     if (g) { e.preventDefault(); APP.setState({ dbPick: null, gachaGid: g.dataset.gid }); return; }
+    const gx = tg.closest('.gd-g>[aria-expanded]');   // 併成一列的卡池：展開各池
+    if (gx) { const on = gx.getAttribute('aria-expanded') !== 'true'; gx.setAttribute('aria-expanded', String(on)); gx.nextElementSibling.hidden = !on; return; }
+    if (tg.closest('.gd-box [data-gnow]')) { e.preventDefault(); APP.setState({ gLive: '', gq: '', gt: '', gu: 'all', gp: 1 }, () => { const el = document.getElementById('ga-top'); if (el) el.scrollIntoView({ block: 'start', behavior: APP._smooth ? APP._smooth() : 'auto' }); }); return; }
     const c = tg.closest('.gd-ch [data-card]');
     if (c) { e.preventDefault(); APP.setState({ dbPick: null }); APP.go('cards', { patch: { dbN: 48, dbPick: { kind: 'card', id: +c.dataset.card } } }); try { APP.loadCardParams && APP.loadCardParams(); } catch (er) {} return; }
     const st = tg.closest('.gd-ch [data-st]');

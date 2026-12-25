@@ -34,6 +34,15 @@ SHEETS = {
     'wl': '15P85CdYfmFh58iJxgOkS4ZvyrJ7SGPf6IIRA2AEh-ts',
     'exchange': '1V00MxDxbL0QyMD-5hha92Q2w9ZfTHzPMW-aeKI493Bk',
 }
+# 來源表填錯的格子（對過 HiSekai 的 /event/{id}/top100 與台服 master 的 eventDeckBonuses）。解析後套用；來源改對了就跳過並提示可以刪
+# (表, 期數, 欄位或段位, 來源的錯值, 正確值)
+FIXES = [
+    ('borders', 160, 1, 240624517, 250000517),   # 填成第 2 名的分數
+    ('borders', 165, 1, 251001407, 275210127),   # 填成第 2 名的分數
+    ('events', 61, 'attr', '紫', '藍'),           # 加成屬性是 cool
+    ('events', 139, 'unit', 'VBS', '/'),         # 加成角色跨 L/N、VBS、25 三團：混活
+    ('borders', 139, 'unit', 'VBS', '/'),
+]
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'data' / 'borders-db.js'
 
@@ -208,6 +217,18 @@ def parse_exchange(z):
     return out
 
 
+def apply_fixes(data):
+    for tab, eid, key, bad, good in FIXES:
+        rec = next((x for x in data[tab] if x['id'] == eid), None)
+        if not rec:
+            continue
+        box, k = (rec['t'], data['tiers'].index(key)) if isinstance(key, int) else (rec, key)
+        if box[k] == bad:
+            box[k] = good
+        elif box[k] != good:
+            print(f'人工修正 {tab} #{eid} {key}：來源現在是 {box[k]}，不是 {bad}，沒有套用，請重新核對', file=sys.stderr)
+
+
 def main():
     try:
         zb = get_xlsx(SHEETS['border'])
@@ -230,6 +251,7 @@ def main():
         'events': events, 'borders': borders, 'tiers': tiers,
         'wl': wl, 'wlTiers': wl_tiers, 'exchange': exchange,
     }
+    apply_fixes(data)
     print(f'活動 {len(events)} 期｜榜線 {len(borders)} 期 × {len(tiers)} 段'
           f'｜WL {len(wl)} 章 × {len(wl_tiers)} 段｜交換所 {list(exchange)}')
 

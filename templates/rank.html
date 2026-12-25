@@ -149,7 +149,7 @@
               <sc-if value="{{ r.active }}"><i role="img" aria-label="15 分鐘內有成績" title="15 分鐘內有成績" style="position:absolute;right:0;bottom:1px;width:9px;height:9px;border-radius:50%;background:#34c77b;box-shadow:0 0 0 2px var(--card)"></i></sc-if>
             </span>
             <span style="min-width:0;flex:1">
-              <span translate="no" style="display:block;font-size:13px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span>
+              <span translate="no" style="display:block;font-size:13px;font-weight:700;color:{{ r.nmFg }};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span>
               <sc-if value="{{ r.hasSub }}"><span class="cv-sub">{{ r.subLine }}</span></sc-if>
             </span>
           </span>
@@ -226,37 +226,13 @@
       </div>
       <div style="font-size:13px;color:var(--text-2);margin-bottom:12px"><b class="u-c11">{{ pastTitle }}</b><span style="color:var(--text-3);font-family:var(--font-num)">　{{ pastRange }}</span></div>
       <sc-if value="{{ pastLiveNote }}"><div class="rk-settle" role="status">{{ pastLiveNote }}</div></sc-if>
-    <sc-if value="{{ pastWl }}">
-      <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:14px 16px;margin:12px 0">
-        <div style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:9px">World Link 各章榜線</div>
-        <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:11px">
-          <sc-for list="{{ pastWlChips }}" as="c" hint-placeholder-count="4">
-            <button type="button" onClick="{{ onPastWlCh }}" data-v="{{ c.v }}" style="padding:7px 15px;border:1px solid var(--border);border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer">{{ c.n }}</button>
+      <sc-if value="{{ pastWl }}">
+        <div class="chips-scroll" role="group" aria-label="World Link 各章榜線" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:11px">
+          <sc-for list="{{ pastWlChips }}" as="c" hint-placeholder-count="5">
+            <button type="button" onClick="{{ onPastWlCh }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="padding:7px 15px;border:1px solid var(--border);border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer">{{ c.n }}</button>
           </sc-for>
         </div>
-        <div style="font-size:12px;color:var(--text-3);margin-bottom:9px">{{ pastWlTitle }}</div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,146px),1fr));gap:6px">
-          <sc-for list="{{ pastWlRows }}" as="b" hint-placeholder-count="13">
-            <div style="display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);font-size:12px">
-              <b style="color:var(--accent-deep);font-family:var(--font-num)">{{ b.rank }}</b>
-              <span style="font-family:var(--font-num);color:var(--ink)">{{ b.score }}</span>
-            </div>
-          </sc-for>
-        </div>
-        <sc-if value="{{ pastWlHasTop }}">
-          <div style="font-size:13px;font-weight:800;color:var(--ink);margin:13px 0 8px">本章最終前百</div>
-          <div style="max-height:340px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--r-md)">
-            <sc-for list="{{ pastWlTop }}" as="r" hint-placeholder-count="10">
-              <div style="display:grid;grid-template-columns:52px minmax(0,1fr) 110px;gap:8px;padding:8px 13px;border-bottom:1px solid var(--border);font-size:12px;align-items:center">
-                <span style="font-weight:800;color:var(--accent-deep);font-family:var(--font-num)">{{ r.rank }}</span>
-                <span translate="no" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)">{{ r.name }}</span>
-                <span style="text-align:right;font-family:var(--font-num);font-weight:700">{{ r.score }}</span>
-              </div>
-            </sc-for>
-          </div>
-        </sc-if>
-      </div>
-    </sc-if>
+      </sc-if>
       <sc-if value="{{ pastHasErr }}">
         <button type="button" onClick="{{ onPastRetry }}" style="width:100%;padding:14px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer;margin-bottom:12px">{{ pastErrMsg }}</button>
       </sc-if>
@@ -271,12 +247,13 @@
           <sc-for list="{{ pastTopRows }}" as="r" hint-placeholder-count="10">
             <div style="display:grid;grid-template-columns:58px minmax(0,1fr) 120px;gap:10px;padding:9px 16px;border-top:1px solid var(--border);align-items:center">
               <span style="font-family:var(--font-num);font-size:13px;font-weight:800;color:{{ r.rankColor }}">{{ r.rank }}</span>
-              <span translate="no" style="font-size:13px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span>
+              <span translate="no" style="font-size:13px;font-weight:700;color:{{ r.nmFg }};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</span>
               <span style="text-align:right;font-family:var(--font-num);font-size:13px;font-weight:800;color:var(--ink)">{{ r.score }}</span>
             </div>
           </sc-for>
+          <sc-if value="{{ pastTopMore }}"><button type="button" onClick="{{ onPastMore }}" style="width:100%;padding:10px;border:0;border-top:1px solid var(--border);background:var(--card);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer">顯示完整前百 ▾</button></sc-if>
         </div>
-        <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);overflow:hidden">
+        <div style="order:{{ pastBrdOrd }};border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);overflow:hidden">
           <div style="padding:11px 16px;background:var(--card-2);font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.7px">{{ pastBrdHead }}</div>
           <sc-for list="{{ pastBrdRows }}" as="r" hint-placeholder-count="10">
             <div style="display:grid;grid-template-columns:84px minmax(0,1fr) 120px;gap:10px;padding:9px 16px;border-top:1px solid var(--border);align-items:center">
@@ -309,17 +286,17 @@
         </div>
       </sc-if>
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm);overflow-x:auto">
-        <div style="min-width:640px">
+        <div style="min-width:{{ trendMinW }};white-space:nowrap">
           <div style="display:grid;grid-template-columns:{{ trendCols }};gap:8px;padding:11px 14px;background:var(--card-2);font-size:11px;font-weight:800;color:var(--text-3);letter-spacing:.5px">
             <span style="position:sticky;left:0;z-index:1;background:var(--card-2)">名次</span>
-            <sc-for list="{{ trendHead }}" as="h" hint-placeholder-count="6"><span class="u-t4">{{ h.n }}</span></sc-for>
             <span class="u-t4">與上期</span>
+            <sc-for list="{{ trendHead }}" as="h" hint-placeholder-count="6"><span class="u-t4">{{ h.n }}</span></sc-for>
           </div>
           <sc-for list="{{ trendRows }}" as="r" hint-placeholder-count="9">
             <div style="display:grid;grid-template-columns:{{ trendCols }};gap:8px;padding:10px 14px;border-top:1px solid var(--border);align-items:center">
               <span style="position:sticky;left:0;z-index:1;background:var(--card);font-family:var(--font-num);font-size:13px;font-weight:800;color:var(--accent-deep)">{{ r.tier }}</span>
-              <sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="6"><span style="text-align:right;font-family:var(--font-num);font-size:13px;color:var(--ink)">{{ c.v }}</span></sc-for>
               <span style="text-align:right;font-family:var(--font-num);font-size:12px;font-weight:700;color:{{ r.diffColor }}">{{ r.diff }}</span>
+              <sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="6"><span style="text-align:right;font-family:var(--font-num);font-size:13px;color:var(--ink)">{{ c.v }}</span></sc-for>
             </div>
           </sc-for>
         </div>
