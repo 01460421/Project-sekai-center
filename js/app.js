@@ -1131,7 +1131,8 @@ class Component extends DCLogic {
           const f = document.getElementById(id);
           if (f && f.contentWindow === e.source) {
             if (d.sekaiScrollTo === 0 && f.getBoundingClientRect().top >= 0) return;
-            try { window.scrollTo({ top: f.getBoundingClientRect().top + window.scrollY + d.sekaiScrollTo - 72, behavior: 'smooth' }); } catch (err) { window.scrollTo(0, f.offsetTop + d.sekaiScrollTo - 72); }
+            const pad = this._topH() + 14;   // 頁首（含語言提示列）底緣再留 14px
+            try { window.scrollTo({ top: f.getBoundingClientRect().top + window.scrollY + d.sekaiScrollTo - pad, behavior: 'smooth' }); } catch (err) { window.scrollTo(0, f.offsetTop + d.sekaiScrollTo - pad); }
           }
         });
         return;
@@ -1149,17 +1150,17 @@ class Component extends DCLogic {
     window.addEventListener('message', this._frameMsg);
     /* 進階計算的 iframe 不能自己捲，裡面的分頁列 sticky 沒效：外層捲動時告訴它頂端被頁首蓋住多少，讓分頁列跟著往下 */
     this._frameScroll = () => {
-      if (this._fsRaf || this.state.page !== 'deckpro') return;
+      if (this._fsRaf || (this.state.page !== 'deckpro' && this.state.page !== 'b30')) return;
       this._fsRaf = requestAnimationFrame(() => {
         this._fsRaf = 0;
-        const f = document.getElementById('deckProFrame'); if (!f || !f.contentWindow) return;
-        const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--head-h')) || 58;
+        const f = document.getElementById(this.state.page === 'b30' ? 'b30Frame' : 'deckProFrame'); if (!f || !f.contentWindow) return;
+        const hh = this._topH();
         try { f.contentWindow.postMessage({ sekaiViewTop: Math.round(hh - f.getBoundingClientRect().top) }, '*'); } catch (e) {}
       });
     };
     window.addEventListener('scroll', this._frameScroll, { passive: true });
   }
-  componentDidUpdate() { this.applyProps(); this._dlgFocus(); this.mountFrames(); this.usageTick(); this._syncReloadFab(); this._ovSync(); this._syncUrl(); this._nativeSync(); this._modalSide(); this._histTick(); if (this.state.page === 'distrib') this.dvDraw(); if (this.state.page === 'wl3pow' || this.state.page === 'wl3') this._chipCenter(); if (this.state.gachaGid && !this.state.gachaPk && !this.state.gachaPkErr) { this.loadGachaPk(); if (!this.state.rateErr) this.loadCards(); } }   // 卡片索引失敗過就不在這裡自動重抓：loadCards 失敗會 setState，又回到這裡再叫一次，PU 資料還沒到之前會一直重抓停不下來
+  componentDidUpdate() { this.applyProps(); this._dlgFocus(); this.mountFrames(); this.usageTick(); this._syncReloadFab(); this._ovSync(); this._syncUrl(); this._nativeSync(); this._modalSide(); this._histTick(); if (this.state.page === 'distrib') this.dvDraw(); if (this.state.page === 'wl3pow' || this.state.page === 'wl3' || this.state.page === 'calc') this._chipCenter(); if (this.state.gachaGid && !this.state.gachaPk && !this.state.gachaPkErr) { this.loadGachaPk(); if (!this.state.rateErr) this.loadCards(); } }   // 卡片索引失敗過就不在這裡自動重抓：loadCards 失敗會 setState，又回到這裡再叫一次，PU 資料還沒到之前會一直重抓停不下來
   /* 視窗開著時鎖住背景捲動（手機上滑視窗不會連底下頁面一起捲）；「顯示更多」捲到底自動按 */
   _modalSide() {
     const s = this.state;
@@ -8301,7 +8302,6 @@ class Component extends DCLogic {
      pool 一列 = [id, 角色, 本團, 屬性, 稀有度, VS 支援團, basic, 團分每人, 團分條件團, 吸技比例, 吸技上限, 混團表, 技能id]，
      規則與 tools/build-skill-table.py 的 team_values／mult_of 逐行對應，改一邊要改另一邊。 */
   smUnitsOf(r) { return r[1] <= 20 ? [r[2]] : (r[5] >= 0 ? [5, r[5]] : [5]); }
-  smRound(x) { const f = Math.floor(x), d = x - f; return d > 0.5 ? f + 1 : d < 0.5 ? f : (f % 2 === 0 ? f : f + 1); }   // Python round：五成雙
   smTeamValues(team) {
     const units = team.map(r => this.smUnitsOf(r));
     const base = team.map((r, i) => {
@@ -8321,7 +8321,7 @@ class Component extends DCLogic {
     });
     return team.map((r, i) => {
       let v = base[i];
-      if (r[9]) { let best = 0; base.forEach((b, j) => { if (j !== i && b > best) best = b; }); v += Math.min(r[10], this.smRound(best * r[9] / 100)); }
+      if (r[9]) { let best = 0; base.forEach((b, j) => { if (j !== i && b > best) best = b; }); v += Math.min(r[10], Math.floor(best * r[9] / 100)); }
       return v;
     });
   }
@@ -9365,12 +9365,9 @@ class Component extends DCLogic {
     const afford = Math.max(0, Math.floor((+s.gcC || 0) / 300));   // 欄位打成負數時機率會算成負的；已抽數、券數也一樣夾在 0 以上
     const pAfford = 1 - Math.pow(1 - p, afford);
     const eNo = 1 / p, eCeil = (1 - Math.pow(1 - p, ceil)) / p;
-    let toCeil, note;
-    if (bd) { toCeil = Math.max(0, ceil - Math.max(0, +s.gcP || 0)) * 300; note = '生日池天井 100 抽，不可用交換券'; }
-    else {
-      const usable = Math.max(0, Math.min(Math.floor(+s.gcV || 0), 10)), need = Math.max(0, 300 - Math.max(0, +s.gcP || 0) - usable * 10);
-      toCeil = need * 300; note = '用 ' + usable + ' 張券（抵 ' + usable * 10 + ' 貼紙）後尚需 ' + need + ' 抽';
-    }
+    /* 交換券每張抵 10 貼紙：一般池最多 10 張、生日池最多 5 張（master 的 gachaCeilExchangeSummaries：substituteLimit） */
+    const usable = Math.max(0, Math.min(Math.floor(+s.gcV || 0), bd ? 5 : 10)), need = Math.max(0, ceil - Math.max(0, +s.gcP || 0) - usable * 10);
+    const toCeil = need * 300, note = (bd ? '生日池天井 100 抽、最多用 5 張券；' : '') + '用 ' + usable + ' 張券（抵 ' + usable * 10 + ' 貼紙）後尚需 ' + need + ' 抽';
     return { p, ceil, afford, pAfford: (+s.gcC || 0) >= toCeil ? 1 : pAfford, eNo, eCeil, toCeil, note };   // 水晶夠抽到天井＝一定換得到，不是 1−(1−p)^n
   }
   mysekai() {
@@ -9422,13 +9419,14 @@ class Component extends DCLogic {
     }
     return out;
   }
-  /* 橫捲籤列（.wp-chips）：選中的籤在畫面外時捲到中間（WL3 計算器預設選終章，在最右邊看不到）；
+  /* 橫捲籤列（.wp-chips、計算中心的 .calc-tabs）：選中的籤在畫面外時捲到中間（WL3 計算器預設選終章，在最右邊看不到）；
      只在選中的值換了才捲，使用者自己滑過的位置不會被拉回來 */
   _chipCenter() {
-    try { document.querySelectorAll('.wp-chips').forEach(c => {
-      const el = c.querySelector('[aria-pressed="true"]'); if (!el) return;
-      const k = el.dataset.v || ''; if (c._selK === k) return; c._selK = k;
-      if (el.offsetLeft < c.scrollLeft || el.offsetLeft + el.offsetWidth > c.scrollLeft + c.clientWidth) c.scrollLeft = Math.max(0, el.offsetLeft - (c.clientWidth - el.offsetWidth) / 2);
+    try { document.querySelectorAll('.wp-chips,.calc-tabs').forEach(c => {
+      const el = c.querySelector('[aria-pressed="true"],[aria-selected="true"]'); if (!el) return;
+      const k = el.dataset.v || ''; if (c._selK === k || c.scrollWidth <= c.clientWidth + 1) return; c._selK = k;   // 還排得下（或樣式還沒套上）就先不記，下次更新再看
+      const a = c.getBoundingClientRect(), b = el.getBoundingClientRect();
+      if (b.left < a.left || b.right > a.right - 24) c.scrollLeft += b.left - a.left - (a.width - b.width) / 2;
     }); } catch (e) {}
   }
   CAL_KINDS = [['活動', 'var(--accent-solid)'], ['卡池', 'var(--lim-fg)'], ['Live', 'var(--live-fg)'], ['其他', 'var(--text-3)']];

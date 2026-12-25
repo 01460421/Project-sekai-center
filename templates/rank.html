@@ -24,6 +24,7 @@
       <div class="u-ffc16">{{ wlTitle }}</div>
       <div style="font-size:12px;color:var(--text-3);margin:3px 0 12px">{{ wlSub }}</div>
 
+      <sc-if value="{{ !wlEmpty }}">
       <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:14px 16px;margin-bottom:13px">
         <div role="button" tabindex="0" onClick="{{ onWlRule }}" style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;cursor:pointer">
           <div style="font-size:13px;font-weight:800;color:var(--ink);margin-bottom:3px">本章配隊規則</div>
@@ -65,6 +66,7 @@
         </sc-if>
         </sc-if>
       </div>
+      </sc-if>
 
       <sc-if value="{{ wlHasBorders }}">
         <div style="border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-xs);padding:14px 16px;margin-bottom:13px">

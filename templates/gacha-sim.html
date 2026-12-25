@@ -112,7 +112,7 @@
 
     <sc-if value="{{ gsShowExp }}">
     <div style="display:flex;align-items:center;gap:9px;margin:22px 0 11px"><span class="u-whbbb7"></span><span class="u-ffc0">抽卡期望 · 天井</span></div>
-    <div class="u-fcml21" style="margin:0 0 10px">機率與天井依台服、日服現行值（兩服相同）：★4 3%、Fes 6%、指定 PU 每張 0.4%；單抽 300 水晶、300 貼紙天井（交換券最多抵 10 張＝100 貼紙，最少 200 抽）、生日池 100 抽。</div>
+    <div class="u-fcml21" style="margin:0 0 10px">機率與天井依台服、日服現行值（兩服相同）：★4 3%、Fes 6%、指定 PU 每張 0.4%；單抽 300 水晶、300 貼紙天井（交換券最多抵 10 張＝100 貼紙，最少 200 抽）、生日池 100 抽（交換券最多 5 張，最少 50 抽）。</div>
     <div class="gc-grid">
       <div class="gc-box"><div class="gc-h">目標</div><div class="chips-scroll cl-chips" style="margin-bottom:8px"><sc-for list="{{ gcTargets }}" as="c" hint-placeholder-count="4"><button type="button" onClick="{{ onGcChip }}" data-k="{{ c.k }}" data-v="{{ c.v }}" style="padding:6px 12px;border:1px solid {{ c.bd }};border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap">{{ c.n }}</button></sc-for></div><label class="gc-row"><span>持有水晶</span><input type="number" min="0" value="{{ gcCrystal }}" onInput="{{ onField }}" data-k="gcCrystal" data-num="1"></label><label class="gc-row"><span>已抽次數（貼紙）</span><input type="number" min="0" value="{{ gcPulled }}" onInput="{{ onField }}" data-k="gcPulled" data-num="1"></label><label class="gc-row"><span>持有交換券</span><input type="number" min="0" value="{{ gcVoucher }}" onInput="{{ onField }}" data-k="gcVoucher" data-num="1"></label></div>
       <div class="gc-box"><div class="gc-h">估算結果</div>

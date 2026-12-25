@@ -114,8 +114,8 @@ export function aiMembers() {
         rate: { type: 'number', description: '單抽命中機率（小數）：指定 PU 約 0.004、任一 ★4 0.03、FES 0.06' },
         crystals: { type: 'number', description: '持有水晶數' },
         pulls_done: { type: 'number', description: '此池已抽次數（＝貼紙數）' },
-        tickets: { type: 'number', description: '交換券張數，一張抵 10 貼紙、最多 10 張' },
-        birthday: { type: 'boolean', description: '生日池：天井 100 抽、不可用交換券' } } } },
+        tickets: { type: 'number', description: '交換券張數，一張抵 10 貼紙；一般池最多 10 張、生日池最多 5 張' },
+        birthday: { type: 'boolean', description: '生日池：天井 100 抽、交換券最多 5 張' } } } },
     { name: 'mysekai_calc',
       description: 'MySekai（烤森）採集的活動 P 試算：每點體力換多少 P、指定體力總量共多少。問「烤森採集划不划算」「橘體要不要留給烤森」時用。參數省略沿用共用設定。',
       input_schema: { type: 'object', properties: {
@@ -950,13 +950,8 @@ export function aiMembers() {
         const pAfford = 1 - Math.pow(1 - p, afford);
         const eNo = 1 / p;
         const eCeil = (1 - Math.pow(1 - p, ceil)) / p;
-        let toCeilPulls, note;
-        if (bd) { toCeilPulls = Math.max(0, ceil - done); note = '生日池天井 100 抽，不可使用交換券'; }
-        else {
-          const usable = Math.min(tickets, 10);
-          toCeilPulls = Math.max(0, 300 - done - usable * 10);
-          note = '用 ' + usable + ' 張交換券（抵 ' + usable * 10 + ' 張貼紙）後尚需 ' + toCeilPulls + ' 抽到天井';
-        }
+        const usable = Math.min(Math.floor(tickets), bd ? 5 : 10), toCeilPulls = Math.max(0, ceil - done - usable * 10);
+        const note = (bd ? '生日池天井 100 抽、交換券最多 5 張；' : '') + '用 ' + usable + ' 張交換券（抵 ' + usable * 10 + ' 張貼紙）後尚需 ' + toCeilPulls + ' 抽到天井';
         return {
           rate_per_pull: p, ceiling_pulls: ceil, is_birthday: bd,
           crystals, pulls_done: done, tickets,
@@ -5695,7 +5690,7 @@ export function aiMembers() {
             '「未持有」是看你帳號倉庫，本工具無從得知，所以 50／100 點保底實際會發哪張卡算不出來，只能講規則。',
             '台服 gachas.json 只留現行與近期卡池（約 70 餘個），太舊的池查不到；資料含已datamine 到的未來檔期，is_active=false 的是還沒開或已結束。',
             '天井貼紙以「1 抽＝1 張」計；通行證的免費抽是否給貼紙、master 沒有欄位可證實，未納入計算。',
-            'substitute_ticket 是官方 master 寫的貼紙交換券折抵（1 張抵 10 貼紙、每個兌換格上限 max_tickets_per_slot）。注意生日池在 master 裡同樣有折抵設定，與站上 gacha_odds 目前寫的「生日池不可用交換券」不一致，以遊戲內交換所畫面為準。',
+            'substitute_ticket 是官方 master 寫的貼紙交換券折抵（1 張抵 10 貼紙、每個兌換格上限 max_tickets_per_slot）。一般池最多 10 張、生日池最多 5 張。',
             '第一次呼叫要下載 gachas.json（約 4.4 MB）等 master 檔，可能要幾秒；之後走 IndexedDB 快取（12 小時）。只想算點數不看卡池成本時給 include_pools:false 可以省掉這筆下載。',
           ],
         };

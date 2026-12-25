@@ -267,13 +267,24 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
 
         // ========== Canvas 圖表 ==========
         const ChartUtil = {
+            /* opts.fit＝CSS 高度：畫布寬度跟著容器與螢幕密度，軸字固定 12px（以前固定 900px 寬，手機縮小後讀不到）；opts.ticks＝橫軸刻度數、opts.unit＝縱軸單位 */
             drawLine(canvasId, datasets, labels, opts={}) {
                 const canvas = document.getElementById(canvasId);
                 if (!canvas) return;
                 const isDark = document.documentElement.classList.contains('dark');
                 const ctx = canvas.getContext('2d');
-                const W = canvas.width, H = canvas.height;
-                const pad = {t:20, r:20, b:50, l:90};
+                let W = canvas.width, H = canvas.height;
+                if (opts.fit) {
+                    const box = canvas.parentNode, cs = getComputedStyle(box), w = Math.floor(box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+                    if (!(w > 40)) return;   // 分頁還沒打開：量不到寬度，打開時會再畫一次
+                    const k = Math.min(3, window.devicePixelRatio || 1);
+                    W = w; H = opts.fit;
+                    canvas.width = Math.round(W * k); canvas.height = Math.round(H * k);
+                    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+                    ctx.setTransform(k, 0, 0, k, 0, 0);
+                }
+                const fs = opts.fit ? '12px sans-serif' : '';
+                const pad = opts.fit ? {t:12, r:14, b:28, l:46} : {t:20, r:20, b:50, l:90};
                 const cW = W - pad.l - pad.r, cH = H - pad.t - pad.b;
                 ctx.clearRect(0,0,W,H);
                 const allVals = datasets.flatMap(d => d.values.filter(v => v != null));
@@ -285,21 +296,20 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     ctx.fillText('無可顯示的資料（API 無回應或該名次無資料）', W/2, H/2);
                     return;
                 }
-                const minV = Math.min(...allVals)*0.95;
-                const maxV = Math.max(...allVals)*1.02;
+                const minV = opts.min != null ? opts.min : Math.min(...allVals)*0.95;
+                const maxV = opts.max != null ? opts.max : Math.max(...allVals)*1.02;
                 const gridColor = isDark ? '#333' : '#e8e8e8';
                 const textColor = isDark ? '#aaa' : '#666';
                 const bgColor = isDark ? '#1a1a1a' : '#fff';
-                ctx.fillStyle = bgColor;
-                ctx.fillRect(0,0,W,H);
+                if (opts.fit) ctx.clearRect(0,0,W,H); else { ctx.fillStyle = bgColor; ctx.fillRect(0,0,W,H); }   // 跟著卡片底色
                 ctx.strokeStyle = gridColor; ctx.lineWidth = 1;
-                const gridN = 5;
+                const gridN = opts.fit ? 4 : 5;
                 for (let i = 0; i <= gridN; i++) {
                     const y = pad.t + (cH/gridN)*i;
                     ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(pad.l+cW,y); ctx.stroke();
                     const val = maxV - ((maxV-minV)/gridN)*i;
-                    ctx.fillStyle = textColor; ctx.font = '11px sans-serif'; ctx.textAlign = 'right';
-                    ctx.fillText(val>=10000?(+(val/10000).toFixed(1)).toLocaleString()+' 萬':Math.round(val).toLocaleString(), pad.l-6, y+4);
+                    ctx.fillStyle = textColor; ctx.font = fs || '11px sans-serif'; ctx.textAlign = 'right';
+                    ctx.fillText(val>=10000?(+(val/10000).toFixed(1)).toLocaleString()+' 萬':Math.round(val).toLocaleString()+(opts.unit||''), pad.l-6, y+4);
                 }
                 const colors = ['#0eb3c5','#ff6f9c','#4d8df5','#b18cff','#3fbf7f','#ffb340','#33ccba','#8899ff'];
                 datasets.forEach((d,di) => {
@@ -316,14 +326,14 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         else ctx.lineTo(p.x,p.y);
                     });
                     ctx.stroke();
-                    pts.forEach(p => {
+                    if (!opts.fit) pts.forEach(p => {
                         if (p.y == null) return;
                         ctx.beginPath(); ctx.arc(p.x,p.y,3,0,Math.PI*2);
                         ctx.fillStyle=color; ctx.fill();
                     });
                 });
-                const step = Math.max(1, Math.floor(labels.length/12));
-                ctx.fillStyle = textColor; ctx.font='10px sans-serif'; ctx.textAlign='center';
+                const step = opts.ticks ? Math.max(1, Math.round((labels.length-1)/opts.ticks)) : Math.max(1, Math.floor(labels.length/12));
+                ctx.fillStyle = textColor; ctx.font = fs || '10px sans-serif'; ctx.textAlign='center';
                 labels.forEach((l,i) => {
                     if (i%step===0) {
                         const x = pad.l + (cW/(labels.length-1||1))*i;
@@ -3137,18 +3147,35 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const sty = 'padding:4px;border:1px solid var(--border);border-radius:4px;background:var(--bg);color:var(--text);font-family:inherit;font-size:12px;';
                 let html = '';
                 for (let i = 0; i < 5; i++) {
-                    const def4 = i === 0 ? ' data-def' : '';
                     html += `<tr>
                         <td>${i + 1}</td>
-                        <td><select style="${sty}" data-ec="char" onchange="EventCalc.calc()">${charOpts}</select></td>
-                        <td><select style="${sty}" data-ec="attr" onchange="EventCalc.calc()">${attrOpts}</select></td>
-                        <td><select style="${sty}" data-ec="rar" onchange="EventCalc.calc()">${rarOpts}</select></td>
-                        <td><select style="${sty}" data-ec="mr" onchange="EventCalc.calc()">${mrOpts}</select></td>
-                        <td><select style="${sty}" data-ec="sp" onchange="EventCalc.calc()">${spOpts}</select></td>
-                        <td class="score" data-ec-out="${i}">—</td>
+                        <td data-l="角色"><select aria-label="第 ${i + 1} 張 · 角色" style="${sty}" data-ec="char" onchange="EventCalc.calc()">${charOpts}</select></td>
+                        <td data-l="屬性"><select aria-label="第 ${i + 1} 張 · 屬性" style="${sty}" data-ec="attr" onchange="EventCalc.calc()">${attrOpts}</select></td>
+                        <td data-l="稀有度"><select aria-label="第 ${i + 1} 張 · 稀有度" style="${sty}" data-ec="rar" onchange="EventCalc.calc()">${rarOpts}</select></td>
+                        <td data-l="專精"><select aria-label="第 ${i + 1} 張 · 專精" style="${sty}" data-ec="mr" onchange="EventCalc.calc()">${mrOpts}</select></td>
+                        <td data-l="特效"><select aria-label="第 ${i + 1} 張 · 特效" style="${sty}" data-ec="sp" onchange="EventCalc.calc()">${spOpts}</select></td>
+                        <td class="score" data-l="加成" data-ec-out="${i}">—</td>
                     </tr>`;
                 }
                 body.innerHTML = html;
+                body.addEventListener('change', () => { this._touched = true; });   // 自己改過就不再套預設隊伍
+            },
+            /* 預設隊伍：五位不同角色，先放這一期的加成角色，不足的依序補（同一位角色在遊戲裡不能放兩張） */
+            _defChars(chars) {
+                const out = chars.slice(0, 5);
+                [1, 5, 9, 13, 17, 21].concat(Array.from({ length: 26 }, (_, i) => i + 1)).forEach(c => { if (out.length < 5 && out.indexOf(c) < 0) out.push(c); });
+                return out;
+            },
+            _dupNote(id, chars) {
+                const el = document.getElementById(id); if (!el) return;
+                const dup = chars.filter((c, i) => chars.indexOf(c) !== i);
+                el.hidden = !dup.length;
+                el.textContent = dup.length ? '角色重複（' + [...new Set(dup)].map(EC_cidName).join('、') + '），遊戲內無法編成' : '';
+            },
+            _bonusOf(evId) {
+                const entries = this._deck.filter(e => e.eventId === evId);
+                return { chars: [...new Set(entries.filter(e => e.gameCharacterUnitId != null).map(e => this._gcu[e.gameCharacterUnitId] && this._gcu[e.gameCharacterUnitId].cid))].filter(Boolean),
+                    attrs: [...new Set(entries.filter(e => e.cardAttr).map(e => e.cardAttr))] };
             },
             onEvent() {
                 const sel = document.getElementById('ecEventSelect');
@@ -3156,9 +3183,15 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const info = document.getElementById('ecEventInfo');
                 const type = this._types[this._evId];
                 const typeName = { marathon: '馬拉松', cheerful_carnival: '嘉年華', world_bloom: 'World Link' }[type] || '—';
-                const entries = this._deck.filter(e => e.eventId === this._evId);
-                const chars = [...new Set(entries.filter(e => e.gameCharacterUnitId != null).map(e => this._gcu[e.gameCharacterUnitId] && this._gcu[e.gameCharacterUnitId].cid))].filter(Boolean);
-                const attrs = [...new Set(entries.filter(e => e.cardAttr).map(e => e.cardAttr))];
+                const { chars, attrs } = this._bonusOf(this._evId);
+                if (!this._touched) {
+                    const def = this._defChars(chars);
+                    document.querySelectorAll('#ecTeamBody tr').forEach((tr, i) => {
+                        const c = tr.querySelector('[data-ec="char"]'), a = tr.querySelector('[data-ec="attr"]');
+                        if (c) c.value = String(def[i]);
+                        if (a) a.value = attrs[0] || (type === 'world_bloom' ? EC_ATTRS[i % 5][0] : EC_ATTRS[0][0]);   // WL 看隊內異色數：預設五色
+                    });
+                }
                 if (info) info.innerHTML = `類型:<strong>${typeName}</strong>　加成角色:${chars.map(EC_cidName).join('、') || '—'}　加成屬性:${attrs.map(EC_attrName).join('、') || (type === 'world_bloom' ? '(WL:改為隊內異色數加成)' : '—')}`;
                 this.calc();
             },
@@ -3194,6 +3227,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const t = document.getElementById('ecTotal'); if (t) t.textContent = '＋' + total + '%';
                 const b = document.getElementById('ecBreakdown');
                 if (b) b.textContent = `5 張卡合計 ${Math.round(sum * 10) / 10}%` + (wl ? ` ＋ WL 異色(${attrsUsed.size}色)${wl}%` : '') + (this._types[this._evId] === 'world_bloom' ? '(未含支援隊伍加成)' : '');
+                this._dupNote('ecDup', cards.map(c => c.char));
             },
             toPoint() {
                 const e = document.getElementById('epBonus'); if (e) e.value = Math.round(this._total || 0);
@@ -3419,16 +3453,17 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 for (let i = 0; i < 5; i++) {
                     html += `<tr>
                         <td>${i + 1}</td>
-                        <td><select style="${sty}" data-pw="char" onchange="EventCalc.onPowerChar(this)">${charOpts}</select></td>
-                        <td><select style="${sty};max-width:150px;" data-pw="card" onchange="EventCalc.calcPower()"></select></td>
-                        <td><input style="${sty};width:48px;" type="number" data-pw="lv" value="60" min="1" oninput="EventCalc.calcPower()"></td>
-                        <td><input type="checkbox" data-pw="tr" checked onchange="EventCalc.calcPower()"></td>
-                        <td><select style="${sty}" data-pw="mr" onchange="EventCalc.calcPower()">${mrOpts}</select></td>
-                        <td class="score" data-pw-out="${i}">—</td>
+                        <td data-l="角色"><select aria-label="第 ${i + 1} 張 · 角色" style="${sty}" data-pw="char" onchange="EventCalc.onPowerChar(this)">${charOpts}</select></td>
+                        <td data-l="卡片"><select aria-label="第 ${i + 1} 張 · 卡片" style="${sty};max-width:150px;" data-pw="card" onchange="EventCalc.calcPower()"></select></td>
+                        <td data-l="等級"><input aria-label="第 ${i + 1} 張 · 等級" style="${sty};width:48px;" type="number" data-pw="lv" value="60" min="1" oninput="EventCalc.calcPower()"></td>
+                        <td data-l="特訓"><input aria-label="第 ${i + 1} 張 · 特訓" type="checkbox" data-pw="tr" checked onchange="EventCalc.calcPower()"></td>
+                        <td data-l="專精"><select aria-label="第 ${i + 1} 張 · 專精" style="${sty}" data-pw="mr" onchange="EventCalc.calcPower()">${mrOpts}</select></td>
+                        <td class="score" data-l="綜合力" data-pw-out="${i}">—</td>
                     </tr>`;
                 }
                 body.innerHTML = html;
-                body.querySelectorAll('tr').forEach(tr => this.fillCardSelect(tr.querySelector('[data-pw="char"]')));
+                const def = this._defChars(this._ready ? this._bonusOf(this._evId).chars : []);
+                body.querySelectorAll('tr').forEach((tr, i) => { const c = tr.querySelector('[data-pw="char"]'); c.value = String(def[i]); this.fillCardSelect(c); });
             },
             fillCardSelect(charSel) {
                 const tr = charSel.closest('tr'); const cardSel = tr.querySelector('[data-pw="card"]');
@@ -3457,6 +3492,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     });
                 });
                 if (members.length < 5) return;
+                this._dupNote('pwDup', members.map(m => m.card.characterId));
                 const { total, per } = PowerEngine.teamPower(members, areaLv, mysekaiPct);
                 per.forEach((p, i) => { const out = document.querySelector(`[data-pw-out="${i}"]`); if (out) out.textContent = p.total.toLocaleString(); });
                 this._lastPower = total;
@@ -3529,9 +3565,9 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const pAfford = 1 - Math.pow(1 - p, affordable);
                 const eNo = 1 / p;
                 const eCeil = (1 - Math.pow(1 - p, ceil)) / p;
-                let toCeil, ceilNote;
-                if (birthday) { toCeil = Math.max(0, ceil - pulled) * 300; ceilNote = '生日池天井 100 抽,不可使用交換券'; }
-                else { const usable = Math.min(voucher, 10); const need = Math.max(0, 300 - pulled - usable * 10); toCeil = need * 300; ceilNote = `用 ${usable} 張券(抵 ${usable * 10} 貼紙)後尚需 ${need} 抽`; }
+                // 交換券每張抵 10 貼紙：一般池最多 10 張、生日池最多 5 張（master 的 gachaCeilExchangeSummaries：substituteLimit）
+                const usable = Math.max(0, Math.min(Math.floor(voucher), birthday ? 5 : 10)), need = Math.max(0, ceil - Math.max(0, pulled) - usable * 10);
+                const toCeil = need * 300, ceilNote = (birthday ? '生日池天井 100 抽、最多用 5 張券；' : '') + `用 ${usable} 張券(抵 ${usable * 10} 貼紙)後尚需 ${need} 抽`;
                 const el = document.getElementById('gcResult');
                 if (el) el.innerHTML = `<div style="font-size:13px;line-height:1.95;">
                     可抽次數(現有水晶):<strong>${affordable}</strong> 抽<br>
@@ -3541,10 +3577,11 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     目前貼紙:<strong>${pulled}</strong> 張(可換 ${Math.floor(pulled / 10)} 券)<br>
                     距天井保底:<strong style="color:var(--primary);">${toCeil.toLocaleString()}</strong> 水晶<br>
                     <span style="font-size:11px;color:var(--text-light);">${ceilNote}</span></div>`;
-                const step = Math.max(1, Math.round(ceil / 60));
+                const step = birthday ? 1 : 5;   // 刻度落在整數：100 抽分四格、300 抽分四格
                 const vals = [], labels = [];
                 for (let n = 0; n <= ceil; n += step) { vals.push((1 - Math.pow(1 - p, n)) * 100); labels.push(String(n)); }
-                if (typeof ChartUtil !== 'undefined') ChartUtil.drawLine('gcChart', [{ values: vals, color: '#aa66cc' }], labels);
+                if (typeof ChartUtil !== 'undefined') ChartUtil.drawLine('gcChart', [{ values: vals, color: '#aa66cc' }], labels, { fit: 220, ticks: 4, unit: '%', min: 0, max: 100 });
+                if (!this._rs) { this._rs = 1; let t = 0, w = window.innerWidth; window.addEventListener('resize', () => { if (window.innerWidth === w) return; w = window.innerWidth; clearTimeout(t); t = setTimeout(() => this.calc(), 150); }); }
             }
         };
 
@@ -3579,8 +3616,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     const state = doneNow
                         ? '<span style="color:var(--primary);font-weight:700;">已達成</span>'
                         : doneAfter
-                            ? `<span style="color:var(--primary);">資源足夠</span><br><span style="font-size:11px;color:var(--text-light);">尚差 ${fmt(d)} 點</span>`
-                            : `尚差 <strong>${fmt(d)}</strong> 點<br><span style="font-size:11px;color:var(--text-light);">資源不足 ${fmt(need - total)} 點</span>`;
+                            ? `<span style="color:var(--primary);">現有資源可達成</span>`
+                            : `用完現有資源仍差 <strong>${fmt(need - total)}</strong> 點`;
                     const way = doneNow ? '—' :
                         `付費 <strong>${nPaid}</strong> 抽(${(nPaid * this.COST).toLocaleString()} 付費水晶)<br>免費 <strong>${nFree}</strong> 抽(${(nFree * this.COST).toLocaleString()} 水晶)或 ${nFree} 張券`;
                     return `<tr><td style="text-align:center;font-weight:700;">${need}</td><td>${rew}</td><td>${state}</td><td style="font-size:12px;line-height:1.7;">${way}</td></tr>`;
@@ -3592,7 +3629,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         <span style="font-size:11px;color:var(--text-light);">(付費 ${paidPulls} 抽＋免費 ${freePulls} 抽＋券 ${tk} 張)</span><br>
                         抽完後累計:<strong style="color:var(--primary);font-size:16px;">${fmt(total)}</strong> 點</div>
                     <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;">
-                        <thead><tr><th style="text-align:center;">點數</th><th>保底獎勵</th><th>狀態</th><th>還需抽數</th></tr></thead>
+                        <thead><tr><th style="text-align:center;">點數</th><th>保底獎勵</th><th>狀態</th><th>從目前點數還需</th></tr></thead>
                         <tbody>${rows}</tbody></table></div>`;
             }
         };
@@ -4111,9 +4148,10 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const thumb = c => { const t = (c.cardRarityType === 'rarity_4' || c.cardRarityType === 'rarity_3'); return `${ASSET}/thumbnail/chara/${c.assetbundleName}_${t ? 'after_training' : 'normal'}.webp`; };
                 if (teamEl) teamEl.innerHTML = ranked.length ? `
                     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">${ranked.map(x => `<div style="text-align:center;width:76px;"><img loading="lazy" referrerpolicy="no-referrer" src="${thumb(x.c)}" alt="${_escH(x.c.prefix)}" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" onerror="this.style.opacity=0.2"><div style="font-size:10px;color:var(--text-light);margin-top:2px;">${EC_cidName(x.c.characterId)} ＋${x.per}%</div></div>`).join('')}</div>
-                    <div class="table-wrapper"><table>
-                    <thead><tr><th>#</th><th>角色</th><th>卡名</th><th>取得/復刻</th><th>加成明細</th><th>加成</th></tr></thead>
-                    <tbody>${ranked.map((x, i) => `<tr><td>${i + 1}</td><td>${EC_cidName(x.c.characterId)}</td><td style="font-size:12px;">${_escH(x.c.prefix || ('#' + x.c.id))}</td><td style="font-size:10px;color:var(--text-light);">${x.special ? '<span style="color:var(--primary);">當期特效</span>' : RerunModule.label(x.c.id)}</td><td style="font-size:11px;color:var(--text-light);">屬性/團 ${x.deck}%${x.special ? ' ＋特效' + x.special + '%' : ''} ＋稀有度/專精 ${x.mr}%</td><td class="score">＋${x.per}%</td></tr>`).join('')}</tbody>
+                    <div class="table-wrapper"><table class="rs-team">
+                    <thead><tr><th class="rs-dk">#</th><th>角色</th><th>卡名</th><th class="rs-dk">取得/復刻</th><th class="rs-dk">加成明細</th><th>加成</th></tr></thead>
+                    <tbody>${ranked.map((x, i) => { const nm = _escH(x.c.prefix || ('#' + x.c.id)), got = x.special ? '<span style="color:var(--primary);">當期特效</span>' : RerunModule.label(x.c.id), det = `屬性/團 ${x.deck}%${x.special ? ' ＋特效' + x.special + '%' : ''} ＋稀有度/專精 ${x.mr}%`;
+                        return `<tr><td class="rs-dk">${i + 1}</td><td>${EC_cidName(x.c.characterId)}</td><td style="font-size:12px;"><span class="rs-dk">${nm}</span><details class="rs-mb"><summary>${nm}</summary><div>${got}<br>${det}</div></details></td><td class="rs-dk" style="font-size:10px;color:var(--text-light);">${got}</td><td class="rs-dk" style="font-size:11px;color:var(--text-light);">${det}</td><td class="score">＋${x.per}%</td></tr>`; }).join('')}</tbody>
                     </table></div>
                     <div class="note" style="margin-top:6px;">合計 <strong>＋${total}%</strong>${wlInfo ? `＝逐卡 ${cardSum}% ＋ WL 異色(${wlInfo.colors}色)${wlInfo.attrBonus}%${wlInfo.finale ? ` ＋ 隊長 ${wlInfo.leaderBonus}%${wlInfo.unitBonus ? ` ＋ 混團 ${wlInfo.unitBonus}%` : ''}${wlInfo.limOver ? ` − 限定卡只計 ${wlInfo.limCap} 張 ${wlInfo.limOver}%` : ''}` : ''}${wlInfo.hasSup ? ` ＋ 支援隊伍(理論滿配,以${wlInfo.label}為主)${wlInfo.support}%` : '(支援隊伍未估,未含在內)'}` : ''}(假設 5 張皆 MR5、皆已擁有;已帶入下方「活動加成」${wlInfo ? (wlInfo.hasSup ? ',已含支援,別再手動加' : ',支援請自行加上') : ''})。${wlInfo ? `加成相同時的取捨順序:<strong>全隊同團</strong>(area 道具翻倍,整隊綜合力都漲)→<strong>技能倍率</strong>(協力場只有隊長技能會發動,取隊內最高)→基礎綜合力。所以第 5 位優先用「本團 V 團分」(支援團=本團的 V 家卡):沒有角色加成、只吃稀有度/專精,但能讓全隊同團。本隊${wlInfo.sameUnit ? '<strong style="color:var(--primary);">全隊同團 ✓</strong>(area 翻倍)' : '<strong>未能全隊同團</strong>(area 不翻倍,持有/卡池湊不出同團的第 5 色)'}${wlInfo.skill ? '、隊長技能 ' + wlInfo.skill + '%' : ''}。` : ''}</div>`
                     : '<div class="note">此活動查無加成卡資料。</div>';
@@ -4567,9 +4605,10 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const thumb = c => { const t = (c.cardRarityType === 'rarity_4' || c.cardRarityType === 'rarity_3'); return `${ASSET}/thumbnail/chara/${c.assetbundleName}_${t ? 'after_training' : 'normal'}.webp`; };
                 teamEl.innerHTML = `
                     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">${chosen.map((x, i) => `<div style="text-align:center;width:76px;"><img loading="lazy" referrerpolicy="no-referrer" src="${thumb(x.c)}" alt="${_escH(x.c.prefix)}" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--border);" onerror="this.style.opacity=0.2"><div style="font-size:10px;color:var(--text-light);margin-top:2px;">${EC_cidName(x.c.characterId)}<br>${best.pw.per[i].total.toLocaleString()}</div></div>`).join('')}</div>
-                    <div class="table-wrapper"><table>
-                    <thead><tr><th>#</th><th>角色</th><th>卡名</th><th>取得/復刻</th><th>加成</th><th>技能%</th><th>綜合力</th></tr></thead>
-                    <tbody>${chosen.map((x, i) => `<tr><td>${i + 1}</td><td>${EC_cidName(x.c.characterId)}</td><td style="font-size:12px;">${_escH(x.c.prefix || ('#' + x.c.id))}</td><td style="font-size:10px;color:var(--text-light);">${x.special ? '<span style="color:var(--primary);">當期特效</span>' : RerunModule.label(x.c.id)}</td><td class="score">＋${x.bonus}%</td><td class="score">${best.skills[i]}%</td><td class="score">${best.pw.per[i].total.toLocaleString()}</td></tr>`).join('')}</tbody>
+                    <div class="table-wrapper"><table class="rs-team">
+                    <thead><tr><th class="rs-dk">#</th><th>角色</th><th>卡名</th><th class="rs-dk">取得/復刻</th><th>加成</th><th class="rs-dk">技能%</th><th class="rs-dk">綜合力</th></tr></thead>
+                    <tbody>${chosen.map((x, i) => { const nm = _escH(x.c.prefix || ('#' + x.c.id)), got = x.special ? '<span style="color:var(--primary);">當期特效</span>' : RerunModule.label(x.c.id), pw = best.pw.per[i].total.toLocaleString();
+                        return `<tr><td class="rs-dk">${i + 1}</td><td>${EC_cidName(x.c.characterId)}</td><td style="font-size:12px;"><span class="rs-dk">${nm}</span><details class="rs-mb"><summary>${nm}</summary><div>${got}<br>技能 ${best.skills[i]}% · 綜合力 ${pw}</div></details></td><td class="rs-dk" style="font-size:10px;color:var(--text-light);">${got}</td><td class="score">＋${x.bonus}%</td><td class="score rs-dk">${best.skills[i]}%</td><td class="score rs-dk">${pw}</td></tr>`; }).join('')}</tbody>
                     </table></div>
                     <div id="rsIsv" class="note" style="margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;"></div>
                     <div class="calc-result" style="margin-top:8px;"><div class="label">最佳隊(前 20 候選窮舉,${useEP ? '目標=協力場均活動 P' : '目標=綜合力×加成'})</div><div class="value" style="font-size:20px;">${useEP ? '場均活動 P ' + Math.round(bestObj).toLocaleString() : '綜合力 ' + best.pw.total.toLocaleString()}</div><div class="formula">綜合力 ${best.pw.total.toLocaleString()} · 加成 ＋${totalBonus}%${useEP ? ' · 已依技能逐卡最佳化(含Fes角色等級/同團技能)' : ''};已帶入下方</div>${r.wl ? `<div class="formula">WL 分解:逐卡 ＋${r.wl.cardSum}% · 異色(${r.wl.colors}色)＋${r.wl.attrBonus}% · ${r.wl.finale ? `隊長 ＋${r.wl.leaderBonus}% · ` : ''}${r.wl.hasShuffle ? `混團 ＋${r.wl.unitBonus}% · ` : ''}${r.wl.hasSup ? `支援隊伍(理論滿配,以${r.wl.label}為主)＋${r.wl.support}%——合計已含支援,別再手動加` : '支援隊伍未估(終章或章節資料缺):合計未含支援,請自行加上'}</div>` : ''}</div>
@@ -6843,7 +6882,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     el.innerHTML = `
                     <div class="calculator">
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;">
-                        <details class="calc-section b30-fold b30-sec"${wide}><summary><span class="st-no">01</span>名片資料（選填）</summary>
+                        <details class="calc-section b30-fold b30-sec"${wide}><summary><span class="st-no">01</span>玩家 ID：帶入成績與名片（選填）</summary>
                             <div class="calc-row"><label for="b30Pid">玩家 ID</label><input type="text" id="b30Pid" inputmode="numeric" placeholder="例如 1234567890" style="flex:1;width:auto;min-width:0;font-size:13.5px;letter-spacing:.3px;" value="${this.pid.replace(/"/g, '&quot;')}"></div>
                             <div class="calc-row"><button type="button" class="sa-fill" style="width:100%;padding:8px;" onclick="B30Maker.loadProfile()">讀取玩家名片</button></div>
                             <div class="calc-row"><label for="b30Name">顯示名稱</label><input type="text" id="b30Name" placeholder="留空＝讀取的名字" style="flex:1;width:auto;min-width:0;font-size:13.5px;" value="${this.custName.replace(/"/g, '&quot;')}" oninput="B30Maker.custName=this.value;try{localStorage.setItem('sekai-b30-name',this.value)}catch(e){}"></div>
@@ -6873,9 +6912,9 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                                 <option value="3"${this.dec === 3 ? ' selected' : ''}>3 位（35.123）</option>
                                 <option value="4"${this.dec === 4 ? ' selected' : ''}>4 位（35.1234）</option>
                             </select></div>
-                            <div class="calc-row"><label>紅譜（EXPERT）定數</label><select id="b30Ex" onchange="B30Maker.setEx(this.value)">
-                                <option value="lv"${this.ex !== '39s' ? ' selected' : ''}>只用腐食表（EXPERT 以遊戲等級 .0 計）</option>
-                                <option value="39s"${this.ex === '39s' ? ' selected' : ''}>採用 39s 定數表（Unibot／pjskb30 系 B30 用）</option>
+                            <div class="calc-row"><label>EXPERT 定數</label><select id="b30Ex" onchange="B30Maker.setEx(this.value)">
+                                <option value="lv"${this.ex !== '39s' ? ' selected' : ''}>遊戲等級（.0）</option>
+                                <option value="39s"${this.ex === '39s' ? ' selected' : ''}>39s 定數表</option>
                             </select></div>
                             <div class="sa-chiprow" style="margin-top:8px;">
                                 <span style="font-size:11px;color:var(--text-light);">換裝置備份（含收集率／儲值設定）：</span>
@@ -6884,8 +6923,9 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                                 <button type="button" class="sa-chip" onclick="document.getElementById('b30File').dataset.mode='replace';document.getElementById('b30File').click()">匯入（覆蓋）</button>
                                 <input type="file" id="b30File" accept="application/json,.json" style="display:none" onchange="B30Maker.importJson(this.files[0], this.dataset.mode);this.value=''">
                             </div>
+                            <div id="b30BkMsg" role="status" style="font-size:12px;color:var(--text);line-height:1.6;"></div>
                             </details>
-                            <div style="font-size:11.5px;color:var(--text-light);margin-top:8px;line-height:1.6;">勾好下方的成績後，在清單最後按「產生 B30 圖片」。</div>
+                            <div style="font-size:11.5px;color:var(--text-light);margin-top:8px;line-height:1.6;">勾好成績後按 03 的「產生 B30 圖片」。</div>
                         </div>
                     </div>
                     <div class="calc-section" style="margin-top:14px;"><h4><span class="st-no">02</span>用截圖匯入成績<span style="font-weight:400;font-size:11px;color:var(--text-light);">　選曲畫面的曲目清單，可一次選多張</span></h4>
@@ -6906,13 +6946,13 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         <div id="b30ShotBody"></div>
                     </div>
                     <div class="calc-section" style="margin-top:14px;"><h4><span class="st-no">03</span>勾選你的成績<span style="font-weight:400;font-size:11px;color:var(--text-light);">　點譜面循環：無 → FC → AP；定數由高到低</span></h4>
-                        <div class="sa-chiprow" id="b30Filters"></div>
-                        <div id="b30BatchMsg" role="status" style="font-size:11.5px;color:var(--text-light);min-height:0;"></div>
+                        <div class="b30-go" id="b30Go"><span id="b30Cnt"></span><button type="button" onclick="B30Maker.generate()">產生 B30 圖片</button></div>
+                        <div id="b30GenMsg" role="status" style="font-size:12px;color:var(--text-light);"></div>
+                        <div id="b30Out"></div>
+                        <div id="b30Filters"></div>
+                        <div id="b30BatchMsg" role="status" style="font-size:12px;color:var(--text-light);min-height:0;"></div>
                         <div id="b30List"></div>
-                        <button type="button" onclick="B30Maker.generate()" style="width:100%;margin-top:12px;padding:12px;border:none;border-radius:10px;background:var(--grad-cta);color:#fff;font-weight:800;font-size:14px;cursor:pointer;">產生 B30 圖片 ▶︎</button>
-                        <div id="b30GenMsg" style="font-size:11.5px;color:var(--text-light);margin-top:6px;"></div>
                     </div>
-                    <div id="b30Out" style="margin-top:14px;"></div>
                     </div>`;
                 }
                 const src = document.getElementById('b30Src'), sd = this.D();
@@ -6920,7 +6960,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 this.renderFilters(); this.renderStats(); this.renderList(); this.renderShot();
                 this.goWant();
                 // 推薦下一首、從 Haruki 帶入 FC／AP、練習清單（js/b30plus.js，第一次畫完才載）
-                if (!this._plusP) this._plusP = import(new URL('/js/b30plus.js?v=4840777969', location.origin).href).then(m => m.init(this)).catch(e => { this._plusP = null; console.warn('[b30plus]', e); });
+                if (!this._plusP) this._plusP = import(new URL('/js/b30plus.js?v=d321c7d1d0', location.origin).href).then(m => m.init(this)).catch(e => { this._plusP = null; console.warn('[b30plus]', e); });
                 /* 貼上截圖。只在 B30 區塊真的存在時才收,免得在其他頁面誤攔剪貼簿。
                    綁一次就好,render() 每次被呼叫都綁會疊出一堆 handler。 */
                 if (!this._pasteBound) {
@@ -6945,14 +6985,23 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const F = this.F;
                 const chip = (k, v, txt) => `<button type="button" class="sa-chip${F[k] === v ? ' on' : ''}" onclick="B30Maker.setF('${k}','${v}')">${txt}</button>`;
                 const bands = ['all', '37', '36', '35', '34', '33', '32', '31', '30', '29', '低'];
-                el.innerHTML = `${chip('d', 'all', '全部難度')}${chip('d', 'master', 'MASTER')}${chip('d', 'append', 'APPEND')}${chip('d', 'expert', 'EXPERT')}
-                    <span class="sa-sep"></span>${chip('sv', 'all', '台+日服')}${chip('sv', 'tw', '僅台服')}${chip('sv', 'jp', '日服限定與未上線')}
-                    <span class="sa-sep"></span>${bands.map(b => chip('band', b, b === 'all' ? '全定數' : b === '低' ? '≤28' : b)).join('')}
-                    <input type="text" class="sa-q" aria-label="搜尋曲名" placeholder="搜尋曲名…" value="${F.q.replace(/"/g, '&quot;')}" oninput="B30Maker.F.q=this.value.trim();B30Maker.shown=80;B30Maker.renderList()">
-                    <span class="sa-sep"></span>
-                    <button type="button" class="sa-chip" onclick="B30Maker.batch(2)">目前範圍全標 AP</button>
-                    <button type="button" class="sa-chip" onclick="B30Maker.batch(1)">全標 FC</button>
-                    <button type="button" class="sa-chip" onclick="B30Maker.batch(0)">清除範圍</button>`;
+                const row = (n, h) => `<div class="b30-fl" role="group" aria-label="${n}"><b>${n}</b>${h}</div>`;
+                el.innerHTML = `<input type="search" class="sa-q b30-q" aria-label="搜尋曲名" placeholder="搜尋曲名…" value="${F.q.replace(/"/g, '&quot;')}" oninput="B30Maker.F.q=this.value.trim();B30Maker.shown=80;B30Maker.renderList()">
+                    ${row('難度', chip('d', 'all', '全部') + chip('d', 'master', 'MASTER') + chip('d', 'append', 'APPEND') + chip('d', 'expert', 'EXPERT'))}
+                    ${row('伺服器', chip('sv', 'all', '台+日服') + chip('sv', 'tw', '僅台服') + chip('sv', 'jp', '日服限定與未上線'))}
+                    ${row('定數', `<select class="sa-sort" aria-label="定數" onchange="B30Maker.setF('band',this.value)">${bands.map(b => `<option value="${b}"${F.band === b ? ' selected' : ''}>${b === 'all' ? '全部' : b === '低' ? '28 以下' : b}</option>`).join('')}</select>`)}
+                    <details class="b30-bat"${this._batOpen ? ' open' : ''} ontoggle="B30Maker._batOpen=this.open"><summary>批次標記</summary><div class="sa-chiprow">
+                    <span id="b30BatN" style="font-size:12px;color:var(--text-light);"></span>
+                    <button type="button" class="sa-chip" data-bat onclick="B30Maker.batch(2)">全標 AP</button>
+                    <button type="button" class="sa-chip" data-bat onclick="B30Maker.batch(1)">全標 FC</button>
+                    <button type="button" class="sa-chip" data-bat onclick="B30Maker.batch(0)">清除標記</button></div></details>`;
+                this._batN();
+            },
+            /* 批次標記的對象＝目前篩選出來的譜面；0 筆時停用 */
+            _batN(n) {
+                if (n == null) n = this.filtered().length;
+                const el = document.getElementById('b30BatN'); if (el) el.textContent = '目前範圍 ' + n + ' 譜面';
+                document.querySelectorAll('#b30Filters [data-bat]').forEach(b => { b.disabled = !n; });
             },
             /* 歌曲詳情的「B30 產生器」帶 ?song=ID 過來:清掉篩選、展開到那首,標亮它的 EXP／MAS／APD 列並捲過去
                (內嵌在 app 裡時 iframe 不能自己捲,請外層捲到那一列) */
@@ -6993,7 +7042,9 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const el = document.getElementById('b30List'); if (!el) return;
                 const rows = this.filtered();
                 const show = rows.slice(0, this.shown);
-                el.innerHTML = `<div class="note" style="margin:8px 0;">符合 ${rows.length} 譜面（MASTER ${this.D().charts.filter(c => c.d === 'master').length}+APPEND ${this.D().charts.filter(c => c.d === 'append').length}+EXPERT ${this.D().charts.filter(c => c.d === 'expert').length}，含日服限定 ${this.D().charts.filter(c => c.jp).length}、台服未上線 ${this.D().charts.filter(c => this.wait(c)).length}）</div>
+                this._batN(rows.length);
+                if (!rows.length) { el.innerHTML = `<div class="note" role="status" style="margin:8px 0;">找不到符合的譜面 <button type="button" class="sa-chip" style="margin-left:6px" onclick="B30Maker.F={q:'',d:'all',band:'all',sv:'all'};B30Maker.shown=80;B30Maker.renderFilters();B30Maker.renderList()">清除篩選</button></div>`; return; }
+                el.innerHTML = `<div style="margin:8px 0;font-size:12px;color:var(--text-light);">符合 ${rows.length} 譜面</div>
                     <div class="b30-rows">${show.map(c => this.rowHtml(c)).join('')}</div>
                     ${rows.length > this.shown ? `<button type="button" class="sa-more" onclick="B30Maker.shown+=120;B30Maker.renderList()">顯示更多（還有 ${rows.length - this.shown}）</button>` : ''}`;
             },
@@ -7162,13 +7213,15 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 fr.onerror = () => this._b30note('匯入失敗：檔案讀取失敗');   // 以前讀不到檔案時完全沒反應
                 fr.readAsText(file);
             },
+            /* 備份按鈕列正下方的訊息；失敗的訊息留著 */
             _b30note(msg) {
-                const el = document.getElementById('b30GenMsg');
-                if (el) { el.textContent = msg; setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 5000); }
+                const el = document.getElementById('b30BkMsg');
+                if (el) { el.textContent = msg; if (!/失敗/.test(msg)) setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 10000); }
             },
             renderStats() {
                 const el = document.getElementById('b30Stats'); if (!el) return;
                 const t = this.top30();
+                const cnt = document.getElementById('b30Cnt'); if (cnt) cnt.textContent = '已計入 ' + t.length + ' / 30';
                 let ap = 0, fc = 0;
                 Object.keys(this.marks).forEach(k => { if (this.marks[k] === 2) ap++; else if (this.marks[k] === 1) fc++; });
                 const p = this.prof;
@@ -7508,7 +7561,10 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         <span style="font-size:11px;color:var(--text-light);">手機也可長按圖片存檔；圖為 ${W * S}×${H * S}</span></div>
                         <img src="${url}" alt="B30" referrerpolicy="no-referrer" style="width:100%;max-width:760px;border:1px solid var(--border);border-radius:14px;display:block;">`;
                     if (msg) msg.textContent = '完成!';
-                    out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    /* 圖片載好、高度確定後再捲：停在下載鈕（內嵌時由外層捲，扣掉黏在頂端的「產生」列） */
+                    const im = out.querySelector('img'), go = document.getElementById('b30Go');
+                    const see = () => setTimeout(() => { try { if (window.top !== window) parent.postMessage({ sekaiScrollTo: Math.max(1, Math.round(out.getBoundingClientRect().top + window.scrollY - (go ? go.offsetHeight : 0) - 8)) }, '*'); else out.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }, 60);
+                    if (im.complete && im.naturalWidth) see(); else { im.onload = see; im.onerror = see; }
                 }, 'image/png');
             }
         };
