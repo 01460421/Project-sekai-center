@@ -169,7 +169,7 @@ class Component extends DCLogic {
     ['sekai-shop-owned', '儲值分析：已購買'], ['sekai-shop-price-ov', '儲值分析：自填價格'],
     ['sekai-shop-roleid', '儲值分析：官網 role_id'], ['sekai-shop-webcart', '儲值分析：選購清單'],
     ['sekai-shop-owned-jp', '儲值分析：已購買（日服）'], ['sekai-shop-price-ov-jp', '儲值分析：自填價格（日服）'],
-    ['sekai-base-ep', 'EP 計算器設定'], ['sekai-teampower', '組隊綜合力：隊伍與加成'], ['sekai-sharezone', '分享專區：圖片配色'], ['sekai-wallpaper', '桌布專區：上次的設定與自己存的組合'], ['sekai-cards-lv', '收集率：專精與技能等級'], ['sekai-hk-asset', 'Haruki 專區：素材節點'], ['sekai-theme', '主題'], ['sekai-tone', '配色風格'], ['sekai-visual', '視覺模式'], ['sekai-skin', '顯示版本'], ['sekai-unit', '團體主題色'], ['sekai-srv', '伺服器（台服／日服）'], ['sekai-jpnm', '日服模式的人名寫法'], ['sekai-home-mode', '首頁模式（新手／衝榜）'], ['sekai-tut-done', '教學大全：看完的條目'], ['sekai-last-seen', '首頁：你上次看到這裡'], ['sekai-lang', '介面語言']
+    ['sekai-base-ep', 'EP 計算器設定'], ['sekai-teampower', '組隊綜合力：隊伍與加成'], ['sekai-sharezone', '分享專區：圖片配色'], ['sekai-wallpaper', '桌布專區：上次的設定與自己存的組合'], ['sekai-cards-lv', '收集率：專精與技能等級'], ['sekai-hk-asset', 'Haruki 專區：素材節點'], ['sekai-hk-respick', 'Haruki 專區：今日資源選了哪些'], ['sekai-theme', '主題'], ['sekai-tone', '配色風格'], ['sekai-visual', '視覺模式'], ['sekai-skin', '顯示版本'], ['sekai-unit', '團體主題色'], ['sekai-srv', '伺服器（台服／日服）'], ['sekai-jpnm', '日服模式的人名寫法'], ['sekai-home-mode', '首頁模式（新手／衝榜）'], ['sekai-tut-done', '教學大全：看完的條目'], ['sekai-last-seen', '首頁：你上次看到這裡'], ['sekai-lang', '介面語言']
   ];
   bkCollect() {
     const d = {};
@@ -307,7 +307,7 @@ class Component extends DCLogic {
     event:    ['活動總覽', '本期活動一頁看完：倒數、我的名次、榜線預測、當期卡池、加成卡與劇情'],
     evinfo:   ['活動資料', '任一期活動的時程、加成屬性與角色、活動卡（抽卡／活動商店）、排名獎勵，WL 章節與嘉年華隊伍'],
     jpnow:    ['日服現況', '日服目前的版本、進行中的活動與即時榜線、開放中的卡池、新曲，以及網路上的日服資源'],
-    twpend:   ['台服尚未實裝', '日服已有、台服還沒有的歌曲、卡片與活動（含活動劇情），依預測的台服上線時間排序：台服已排定、排程預測或日服加一年'],
+    twpend:   ['台服尚未實裝', '日服已有、台服還沒有的歌曲、卡片與活動'],
     sched:    ['排程預測', '台服照日服同一天加一年、日服照自己的年度排程：未來活動與卡池的預測時間（含日服還沒公布的），逐期回測命中率與延遲歷史'],
     favs:     ['收藏與待辦', '星號收藏的卡片、角色、家具、歌曲與卡池，加上還沒做完的事：跑榜目標、豆森缺的家具、未讀通知'],
     calendar: ['卡池與活動日曆', '卡池開放期間（台服預測時間）'],
@@ -341,7 +341,7 @@ class Component extends DCLogic {
     windows:  ['Windows App', '把資源中心裝成 Windows App：獨立視窗與快捷鍵、關視窗音樂照播、下載的播放清單不會被清掉'],
     status:   ['系統狀態', '資料管線的執行狀況、即時排名來源是否正常、逐局追蹤器與各資料檔最近更新的日期'],
     recap:    ['活動回顧', '結算後的一期一報：最終榜線與歷屆對照、各段位走勢與每日增量、前百、你的名次曲線，以及預測準不準'],
-    accuracy: ['預測準確度', '榜線終線預測的留一法回測：每一期在 25／50／75／90% 進度的預測跟官方終線差多少，對照線性外推與賽前先驗'],
+    accuracy: ['預測準確度', '每一期在 25／50／75／90% 進度的榜線預測，跟結算後的終線差多少'],
     car:      ['私車排班', '菜根機器人的車隊班表：多車分開排班（不限車數）、報班與推手標記（Discord 或綁定 QQ 登入）'],
     bot:      ['菜根機器人', '車隊排班、查榜、點歌的機器人：Discord、QQ、網頁三邊同步，附指令清單圖'],
     admin:    ['管理後台', '使用者審核、站台統計與金鑰'],
@@ -531,7 +531,7 @@ class Component extends DCLogic {
      所以那一頁只有「載入中…」。開始換頁（go）就先載；滑鼠移到、手指碰到側欄／分頁籤／卡片的入口（data-p）時也先載。
      PM：模組 → [網址（stamp-assets 會換戳記）, 匯出的函式名, [模板（templates/<名>.html）…], [用到它的頁…]]。 */
   PM = {
-    db: ['./js/pg-db.min.js?v=5e31504066', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
+    db: ['./js/pg-db.min.js?v=57410515df', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
     bot: ['./js/pg-bot.min.js?v=ab76de0b8b', 'pgBotMembers', ['bot'], ['bot']],
     wlsup: ['./js/pg-wlsup.min.js?v=d8e2cdda61', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
     analysis: ['./js/pg-analysis.min.js?v=5328f58533', 'pgAnalysisMembers', ['analysis'], ['analysis']],
@@ -545,7 +545,7 @@ class Component extends DCLogic {
     sharezone: ['./js/pg-sharezone.min.js?v=12cd7fc3f4', 'pgSharezoneMembers', ['sharezone'], ['sharezone']],   // 分享專區：圖表清單與下載；計算與畫法在 js/sharecharts.js
     wallpaper: ['./js/pg-wallpaper.min.js?v=caf9352f2e', 'pgWallpaperMembers', ['wallpaper'], ['wallpaper']],
     songs: ['./js/pg-songs.min.js?v=67acc16c87', 'pgSongsMembers', ['song-more'], ['songs']],   // 歌曲清單的常用篩選、練習清單、英文介面的英文曲名；歌曲詳情的同作曲家／同團（模板 song-more 等它，歌曲清單不擋）
-    twpend: ['./js/pg-twpend.min.js?v=c29e81f824', 'pgTwpendMembers', ['twpend'], ['twpend']],
+    twpend: ['./js/pg-twpend.min.js?v=7062b16a44', 'pgTwpendMembers', ['twpend'], ['twpend']],
     story: ['./js/pg-story.min.js?v=3354efb33e', 'pgStoryMembers', [], ['story']],   // 劇情閱讀器的時間線、生日一覽、區域對話預覽、分享網址（模板跟圖鑑共用 db-page，不擋模板）
     story2: ['./js/pg-story2.min.js?v=675e0312a7', 'pgStory2Members', [], ['story']],   // 劇情閱讀器：全站台詞搜尋、閱讀設定、書籤與閱讀進度、劇中時序、歌名連結
     chartsim: ['./js/pg-chartsim.min.js?v=9180eeafde', 'pgChartsimMembers', ['chartsim'], ['chartsim']],
@@ -2470,7 +2470,7 @@ class Component extends DCLogic {
     if (kind === 'recap') {
       const ts = v.recapTiers || [], on = ts.find(x => x.on) || ts[0];
       if (!on) return null;
-      return { ov: ['活動回顧', v.recapNo || ''], label: on.t + ' 終線', big: on.final, kv: kv(ts.filter(x => x !== on && x.final !== '—').map(x => [x.t, x.final])) };
+      return { ov: ['活動回顧', v.recapNo || ''], label: on.t + (v.recapLive ? ' 目前' : ' 終線'), big: on.final, kv: kv(ts.filter(x => x !== on && x.final !== '—').map(x => [x.t, x.final])) };
     }
     return null;
   }
@@ -3347,7 +3347,7 @@ class Component extends DCLogic {
   mkChart(list, opt) {
     const inv = !!(opt && opt.invert), fmt = (opt && opt.fmt) || (v => this.n(v));
     const key = (opt && opt.key) || 'c';
-    const W = 640, H = 170, PL = 8, PR = 8, PT = 10, PB = 22;
+    const W = (opt && opt.w) || 640, H = 170, PL = 8, PR = 8, PT = 10, PB = 22;   // opt.w：窄螢幕用較窄的畫布，刻度字才不會跟著圖一起縮小（js/recap.js）
     const t0 = list[0][0], t1 = list[list.length - 1][0];
     // Y 軸貼著資料的實際範圍，不從 0 起 —— 榜線動輒上千萬，
     // 從 0 畫的話一整期的變化只有幾像素，等於看不出東西。
@@ -4068,7 +4068,7 @@ class Component extends DCLogic {
       /* 載入失敗要記在 state（hzLoadErr）：以前只跳一下提示，頁面卻一直停在「載入 Haruki 專區…」，要離開再進來才會重試。
          模板看 hzLoadFail 顯示失敗說明與重試鈕（onHzRetry）；重新開始載入時先清掉 */
       if (this.state.hzLoadErr) this.setState({ hzLoadErr: false });
-      this._hzReady = import('./js/haruki.js?v=cf5d73a8f0').then(m => { Object.assign(this, m.hzMembers.call(this)); this.setState({ hzReady: true }); this.hzInit(); return true; })
+      this._hzReady = import('./js/haruki.js?v=253568e00a').then(m => { Object.assign(this, m.hzMembers.call(this)); this.setState({ hzReady: true }); this.hzInit(); return true; })
         .catch(e => { this._hzReady = null; this.setState({ hzLoadErr: true }); this._toast('Haruki 專區載入失敗，請重新整理'); throw e; });
     } else if (this.state.hzReady && this.hzInit) this.hkSuiteMeta().then(meta => this.setState({ hzMeta: meta })).catch(() => {});
     return this._hzReady;
@@ -5339,7 +5339,7 @@ class Component extends DCLogic {
   loadRecapMod() {
     if (this._rcMod === true) return Promise.resolve(true);
     if (this._rcMod) return this._rcMod;
-    this._rcMod = import('./js/recap.js?v=dee5dd9464').then(m => { Object.assign(this, m.recapMembers.call(this)); this._rcMod = true; this.setState({ rcMod: true }); return true; })
+    this._rcMod = import('./js/recap.js?v=5403ab59cb').then(m => { Object.assign(this, m.recapMembers.call(this)); this._rcMod = true; this.setState({ rcMod: true }); return true; })
       .catch(e => { this._rcMod = null; this.teleErr('module recap.js：' + ((e && e.message) || ''), 'dat'); this._accFailAt = Date.now(); this.setState({ rcMod: false, recapLoad: false, recapErr: '程式載入失敗，請重新整理後再試', accData: { missing: true, failed: true } }); return false; });   // failed：是程式沒載到、不是沒有回測檔，loadAccData 過 60 秒可以自己再抓
     return this._rcMod;
   }
@@ -7082,7 +7082,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=e074a2c9d7').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=32d73e4bcd').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=3eba6dd42d').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=32d73e4bcd').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -10219,7 +10219,7 @@ class Component extends DCLogic {
       ...(s.page === 'status' ? this.statusVals(s) : {}),
       isRecap: s.page === 'recap', isAccuracy: s.page === 'accuracy',
       ...(s.page === 'recap' ? (this.recapVals ? this.recapVals(s) : { recapLoad: true, recapChips: [] }) : {}),   // 模組（js/recap.js）還沒載好：先顯示載入中
-      ...(s.page === 'accuracy' ? (this.accVals ? this.accVals(s) : { accLoad: true }) : {}),
+      ...(s.page === 'accuracy' ? (this.accVals ? this.accVals(s) : { accLoad: s.rcMod !== false, accFailed: s.rcMod === false, onAccRetry: () => { this.setState({ rcMod: 0, accData: null }); this.loadAccuracy(); } }) : {}),
       creditEditors: this.CREDIT_EDITORS,
       creditAdvisors: this.CREDIT_ADVISORS,
       creditWorks: this.CREDIT_WORKS.map(w => ({
