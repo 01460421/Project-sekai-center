@@ -3,6 +3,7 @@
 <style>
 /* 下載鈕至少 36px 高；對照表在手機上要橫捲：第一欄（加成／家具）固定在左邊，右緣淡出提示還有欄位 */
 .bp-gbtns .mk-chip{min-height:36px}
+.bp-jpt{margin:0 0 8px;font-size:12px;color:var(--text-3)}
 .bp-scr>span:first-child{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:4px 0 6px -4px rgba(0,0,0,.18)}
 @media (max-width:640px){.bp-scw{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}}
 </style>
@@ -51,18 +52,19 @@
     <div class="mk-card" style="margin-top:12px">
       <div class="mk-h"><b>一圖流詳細攻略</b><i>上下兩張 16:9 PNG · 存圖分享</i></div>
       <div class="bp-guide">
-        <a class="bp-gimg" href="img/bdayparty/guide-1.webp?v=d83f0602f5" target="_blank" rel="noopener"><img src="img/bdayparty/guide-1-thumb.webp?v=d83f0602f5" alt="豆森生日派對詳細攻略上篇" loading="lazy"><span>上篇：流程 · 時程 · 機制 · 加成卡 · 採集策略</span></a>
-        <a class="bp-gimg" href="img/bdayparty/guide-2.webp?v=e2a4c661c8" target="_blank" rel="noopener"><img src="img/bdayparty/guide-2-thumb.webp?v=e2a4c661c8" alt="豆森生日派對詳細攻略下篇" loading="lazy"><span>下篇：對照表 · 目標規劃 · 家具 · 獎勵 · 經驗值 · Q&amp;A</span></a>
+        <a class="bp-gimg" href="img/bdayparty/guide-1.webp?v=0f806e8da7" target="_blank" rel="noopener"><img src="img/bdayparty/guide-1-thumb.webp?v=0f806e8da7" alt="豆森生日派對詳細攻略上篇" loading="lazy"><span>上篇：流程 · 時程 · 機制 · 加成卡 · 採集策略</span></a>
+        <a class="bp-gimg" href="img/bdayparty/guide-2.webp?v=38f066b9d3" target="_blank" rel="noopener"><img src="img/bdayparty/guide-2-thumb.webp?v=38f066b9d3" alt="豆森生日派對詳細攻略下篇" loading="lazy"><span>下篇：對照表 · 目標規劃 · 家具 · 獎勵 · 經驗值 · Q&amp;A</span></a>
       </div>
       <div style="font-size:13px;line-height:1.75;margin-top:10px">附遊戲畫面與實際素材圖。每一場派對的規則與數字都相同，只有往年生日卡張數不同（台服最高 +110%、日服 2026 年起 +125%）。</div>
-      <div class="bp-gbtns"><a class="mk-chip" href="img/bdayparty/guide-1.png?v=d83f0602f5" download="豆森生日派對詳細攻略-上篇.png">下載上篇</a><a class="mk-chip" href="img/bdayparty/guide-2.png?v=e2a4c661c8" download="豆森生日派對詳細攻略-下篇.png">下載下篇</a><button type="button" class="mk-chip" onClick="{{ onBpCopy }}">複製文字攻略</button></div>
+      <div class="bp-gbtns"><a class="mk-chip" href="img/bdayparty/guide-1.png?v=0f806e8da7" download="豆森生日派對詳細攻略-上篇.png">下載上篇</a><a class="mk-chip" href="img/bdayparty/guide-2.png?v=38f066b9d3" download="豆森生日派對詳細攻略-下篇.png">下載下篇</a><button type="button" class="mk-chip" onClick="{{ onBpCopy }}">複製文字攻略</button></div>
     </div>
 
     <div class="mk-card" style="margin-top:12px">
       <div class="mk-h"><b>最佳採集日程與策略</b><i>上面一圖流卡片可以複製文字版</i></div>
+      <sc-if value="{{ bpJpT }}"><div class="bp-jpt">說明裡的時刻為日本時間</div></sc-if>
       <div class="bp-rules"><sc-for list="{{ bpRules }}" as="r" hint-placeholder-count="5"><div><b>{{ r.k }}</b><span>{{ r.d }}</span></div></sc-for></div>
       <div class="bp-lbl" style="margin-top:12px">這一場的日程（本機時間）</div>
-      <div class="bp-plan"><sc-for list="{{ bpPlan }}" as="x" hint-placeholder-count="8"><div class="bp-pl"><span class="bp-pt">{{ x.t }}</span><div><b>{{ x.k }}</b><span>{{ x.d }}</span></div></div></sc-for></div>
+      <div class="bp-plan"><sc-for list="{{ bpPlan }}" as="x" hint-placeholder-count="8"><div class="bp-pl"><span class="bp-pt">{{ x.t }}</span><div><b>{{ x.k }}</b><span>{{ x.d }}<sc-if value="{{ x.tz }}">（時刻為日本時間）</sc-if></span></div></div></sc-for></div>
     </div>
 
     <div class="mk-card" style="margin-top:12px">
@@ -131,16 +133,17 @@
     <div class="mk-card" style="margin-top:12px">
       <div class="mk-h"><b>露水去哪裡拿</b><i>社群實測</i></div>
       <div class="bp-src">
-        <div><b>雙葉（限定採集點）</b><span>{{ bpSrc1 }}</span></div>
+        <div><b>雙葉（限定採集點）</b><span>{{ bpSrc1 }}<sc-if value="{{ bpJpT }}">（時刻為日本時間）</sc-if></span></div>
         <div><b>一般採集（樹、礦石）</b><span>每消耗 1 LIVE BONUS 約 8 個，看運氣</span></div>
         <div><b>LIVE</b><span>不用 LIVE BONUS 打 1 個；用 LIVE BONUS 每 1 點約 5 個</span></div>
-        <div><b>卡池兌換所</b><span>每次 150 個、最多 200 次（用招募點數，副獎勵少，效率最低）</span></div>
+        <div><b>卡池兌換所</b><span>每次 150 個、最多 200 次（1 張招募貼紙換一次；換成員要 100 張）</span></div>
       </div>
       <div class="u-fc2" style="margin-top:8px;line-height:1.7">期間、加成卡、每朵 pt、累計獎勵與家具素材讀自遊戲 master；露水掉落量是伺服器決定的，上表取自 <a href="https://game8.jp/pjsekai/737745" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:36px;padding:0 4px">Game8 的日服實測</a>，台服可能略有不同。</div>
     </div>
 
     <div class="mk-card" style="margin-top:12px">
       <div class="mk-h"><b>常見問題</b><i>Q&amp;A</i></div>
+      <sc-if value="{{ bpJpT }}"><div class="bp-jpt">說明裡的時刻為日本時間</div></sc-if>
       <div class="bp-qa"><sc-for list="{{ bpQa }}" as="x" hint-placeholder-count="8"><details><summary>{{ x.q }}</summary><p>{{ x.a }}</p></details></sc-for></div>
     </div>
     </sc-if>

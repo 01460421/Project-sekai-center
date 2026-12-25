@@ -1,7 +1,7 @@
 <!-- 圖鑑詳情視窗（角色／家具／素材／一格漫畫／虛擬 Live 共用）：從殼層 app.html 搬出來（首屏用不到），打開時才畫；js/gx.js 開站閒下來後先抓好。
      值與處理函式照舊在 js/app.js 的 renderVals。 -->
 <div onClick="{{ onDbClose }}" style="position:fixed;inset:0;z-index:76;background:rgba(10,14,28,.45);backdrop-filter:blur(6px);animation:fadeIn .3s ease"></div>
-<div class="modal db-pick" id="dbPickDlg" role="dialog" aria-modal="true" aria-labelledby="dbPickTitle" tabindex="-1" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min({{ dbPickW }},calc(100vw - 28px));max-height:88vh;overflow-y:auto;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-lg);animation:popCenter .32s cubic-bezier(.34,1.45,.44,1)">
+<div class="modal db-pick" id="dbPickDlg" data-kind="{{ dbPickKind }}" role="dialog" aria-modal="true" aria-labelledby="dbPickTitle" tabindex="-1" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min({{ dbPickW }},calc(100vw - 28px));max-height:88vh;overflow-y:auto;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-lg);animation:popCenter .32s cubic-bezier(.34,1.45,.44,1)">
   <div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:12px">
     <div class="u-fm8">
       <div id="dbPickTitle" style="font-size:16px;font-weight:800;color:var(--ink);line-height:1.4">{{ dbPickView.title }}</div>
@@ -17,7 +17,7 @@
   <div class="md-tabs" role="tablist" aria-label="詳情分頁"><button type="button" role="tab" data-mt="sum">概要</button><button type="button" role="tab" data-mt="stat">數值</button><button type="button" role="tab" data-mt="skill">技能</button><button type="button" role="tab" data-mt="more">相關</button></div>
   <sc-if value="{{ dbPickHasImg }}">
     <!-- 被 max-height 夾住時置中，右邊不留白 -->
-    <div data-mts="sum" style="position:relative;overflow:hidden;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);aspect-ratio:{{ dbPickView.imgRatio }};max-height:52vh;margin-inline:auto;max-width:{{ dbPickImgMax }}">
+    <div class="pk-img" data-mts="sum" style="position:relative;overflow:hidden;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);aspect-ratio:{{ dbPickView.imgRatio }};max-height:52vh;margin-inline:auto;max-width:{{ dbPickImgMax }}">
       <img src="{{ dbPickView.img }}" data-alt="{{ dbPickImgAlt }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" alt="{{ dbPickView.title }}" style="position:absolute;inset:0;width:100%;height:100%;padding:{{ dbPickImgPad }};box-sizing:border-box;object-fit:{{ dbPickImgFit }};display:block">
       <sc-if value="{{ dbPickFull }}"><a class="db-full" href="{{ dbPickFull }}" target="_blank" rel="noopener noreferrer">看原圖 ↗</a></sc-if>
     </div>
@@ -28,7 +28,7 @@
     </sc-if>
   </sc-if>
   <!-- 上一筆／下一筆：放在圖下面（以前擠在標頭，手機上卡名只剩 90px、斷成三行） -->
-  <sc-if value="{{ dbPickNav }}">
+  <sc-if value="{{ dbPickNavTop }}">
     <div class="db-nav">
       <button type="button" onClick="{{ onDbPrev }}" aria-label="上一筆" title="上一筆（←）" class="db-pick-ib">‹</button>
       <span class="db-cnt">{{ dbPickPos }}</span>
@@ -52,7 +52,7 @@
   <sc-if value="{{ dbPickHasRows }}">
     <div class="pk-rows" style="margin-top:12px;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden">
       <sc-for list="{{ dbPickView.rows }}" as="r" hint-placeholder-count="8">
-        <div class="pk-row"><span>{{ r.l }}</span><span>{{ r.v }}</span></div>
+        <div class="pk-row"><span>{{ r.l }}</span><span>{{ r.v }}<sc-if value="{{ r.tab }}"> <button type="button" class="pk-go">相關</button></sc-if></span></div>
       </sc-for>
     </div>
   </sc-if>
@@ -97,7 +97,11 @@
     <button type="button" class="pk-more" data-mts="sum" hidden>展開全文</button>
   </sc-if>
   <sc-if value="{{ dbPickHasList }}">
-    <div data-mts="more" style="font-size:12px;font-weight:800;color:var(--ink);margin-top:14px;margin-bottom:8px">{{ dbPickView.listTitle }}</div>
+    <div data-mts="{{ dbPickListMts }}" style="font-size:12px;font-weight:800;color:var(--ink);margin-top:14px;margin-bottom:8px">{{ dbPickView.listTitle }}</div>
+    <sc-if value="{{ dbPickLq }}">
+      <input type="search" enterkeyhint="search" data-mts="{{ dbPickListMts }}" value="{{ dbPickView.lq }}" onInput="{{ onExLq }}" placeholder="搜尋角色或品項…" aria-label="搜尋角色或品項" style="display:block;width:100%;box-sizing:border-box;min-height:44px;margin-bottom:8px;padding:8px 14px;border:1.5px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text);font:inherit;font-size:14px">
+    </sc-if>
+    <sc-if value="{{ dbPickView.listNote }}"><div data-mts="{{ dbPickListMts }}" style="font-size:12px;color:var(--text-2);margin-bottom:8px">{{ dbPickView.listNote }}</div></sc-if>
     <sc-if value="{{ dbPickListGrid }}">
       <div data-mts="more" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px">
         <sc-for list="{{ dbPickView.list }}" as="x" hint-placeholder-count="8">
@@ -120,7 +124,7 @@
       </div>
     </sc-if>
     <sc-if value="{{ dbPickListRows }}">
-      <div data-mts="more" style="border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden">
+      <div data-mts="{{ dbPickListMts }}" style="border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden">
         <sc-for list="{{ dbPickView.list }}" as="x" hint-placeholder-count="6">
           <!-- 有 go 的列（家具的製作素材）可點、到素材頁；沒有的停用 -->
           <button type="button" onClick="{{ onDbRelated }}" data-p="{{ x.go }}" data-patch="{{ x.patch }}" disabled="{{ x.noGo }}" style="display:flex;align-items:center;gap:10px;width:100%;padding:7px 12px;border:0;border-bottom:1px solid var(--border);background:transparent;font:inherit;text-align:left;cursor:{{ x.cur }}">
@@ -135,7 +139,7 @@
   </sc-if>
   <sc-if value="{{ chTl }}">
     <div data-mts="more" style="margin-top:14px;border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden">
-      <button type="button" onClick="{{ onChTl }}" aria-expanded="{{ chTlExp }}" style="display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border:0;background:var(--card-2);color:var(--ink);font:inherit;font-size:13px;font-weight:800;text-align:left;cursor:pointer"><span style="flex:1">登場活動時間軸</span><span style="font-size:12px;font-weight:700;color:var(--text-3)">{{ chTlArrow }}</span></button>
+      <button type="button" class="ch-tl" onClick="{{ onChTl }}" aria-expanded="{{ chTlExp }}" style="display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border:0;background:var(--card-2);color:var(--ink);font:inherit;font-size:13px;font-weight:800;text-align:left;cursor:pointer"><span style="flex:1">登場活動時間軸</span><span style="font-size:12px;font-weight:700;color:var(--text-3)">{{ chTlArrow }}</span></button>
       <sc-if value="{{ chTlOpen }}">
         <div style="padding:8px 12px 10px">
           <div style="font-size:12px;color:var(--text-2);line-height:1.6;padding:6px 10px;border-radius:var(--r-sm);background:color-mix(in oklab,var(--accent) 8%,transparent);margin-bottom:8px">注意：這裡會列出活動名稱與期數，還沒讀過的劇情可能因此被提前知道走向。</div>
@@ -183,9 +187,9 @@
     </sc-for>
   </sc-if>
   <sc-if value="{{ dbPickNav }}">
-    <div class="pn-nav" aria-label="上一筆／下一筆">
-      <sc-if value="{{ dbPv.on }}"><button type="button" class="pn-card" onClick="{{ onDbPrev }}"><img src="{{ dbPv.img }}" alt="" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="opacity"><span><small>‹ 上一筆</small><b>{{ dbPv.t }}</b></span></button></sc-if>
-      <sc-if value="{{ dbNx.on }}"><button type="button" class="pn-card pn-next" onClick="{{ onDbNext }}"><img src="{{ dbNx.img }}" alt="" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="opacity"><span><small>下一筆 ›</small><b>{{ dbNx.t }}</b></span></button></sc-if>
+    <div class="pn-nav" aria-label="{{ dbPickNavLbl }}">
+      <sc-if value="{{ dbPv.on }}"><button type="button" class="pn-card" onClick="{{ onDbPrev }}"><img src="{{ dbPv.img }}" alt="" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="opacity"><span><small>‹ {{ dbPickPrevLbl }}</small><b>{{ dbPv.t }}</b></span></button></sc-if>
+      <sc-if value="{{ dbNx.on }}"><button type="button" class="pn-card pn-next" onClick="{{ onDbNext }}"><img src="{{ dbNx.img }}" alt="" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer" onError="{{ onImgErr }}" data-fb="opacity"><span><small>{{ dbPickNextLbl }} ›</small><b>{{ dbNx.t }}</b></span></button></sc-if>
     </div>
   </sc-if>
 </div>

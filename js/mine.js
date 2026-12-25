@@ -210,7 +210,7 @@ function charDetail(app, o, s, now) {
   const id = s.dbPick.id, v = o.dbPickView, short = app.charShort(id) || '';
   if (id > 26) return;
   const rel = [{ n: '個人劇情', p: 'story', patch: { stTab: 'self', dbq: short } }, { n: '區域對話', p: 'story', patch: { stTab: 'talk', stTk: String(id), stArea: 0, dbq: '' } }];
-  const rows = [];
+  const rows = [], last = [];
   if (typeof BORDERS_DB === 'undefined') { if (!app._mineBdb) { app._mineBdb = 1; app.loadBorderDB(); } }
   else {
     /* 活動主角：榜線資料庫的 chara（虛擬歌手寫「WXS未來」這種），較新的期數那邊可能還空著，用卡池表的 ech（活動主角）補 */
@@ -219,7 +219,7 @@ function charDetail(app, o, s, now) {
     (s.gachas || []).forEach(g => { if (g.ech === short && +g.eid && !byId[g.eid] && (app.pd(g.s) || new Date(9e15)).getTime() <= now) { const e = ((window.BORDERS_DB || {}).events || []).find(x => x.id === +g.eid); byId[g.eid] = { id: +g.eid, name: e ? e.name : '' }; } });
     const evs = Object.values(byId).filter(e => e.id).sort((a, b) => b.id - a.id);
     if (evs.length) {
-      rows.push({ l: '主演活動', v: app.fmt('{0} 期：', evs.length) + evs.slice(0, 4).map(e => e.name ? app.fmt('第 {0} 期「{1}」', e.id, e.name) : app.fmt('第 {0} 期', e.id)).join('、') + (evs.length > 4 ? '…' : '') });
+      last.push({ l: '主演活動', v: app.fmt('{0} 期', evs.length), tab: 1 });   // 只寫期數，名稱在「相關」分頁的登場活動時間軸
       evs.slice(0, 3).forEach(e => rel.push({ n: app.fmt('主演：第 {0} 期', e.id), p: 'evinfo', patch: { eiId: e.id, eiQ: '' } }));
     }
   }
@@ -235,7 +235,7 @@ function charDetail(app, o, s, now) {
   }
   v.related = rel.map(r => Object.assign({ patchJson: JSON.stringify(r.patch) }, r)).concat(v.related || []);
   o.dbPickHasRelated = true;
-  if (rows.length) { v.rows = rows.concat(v.rows || []); o.dbPickHasRows = true; }
+  if (rows.length || last.length) { v.rows = (v.rows || []).concat(rows, last); o.dbPickHasRows = true; }   // 接在聲優、生日後面
 }
 
 /* 服裝詳情：來源與現在能不能拿到 */

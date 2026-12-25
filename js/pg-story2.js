@@ -94,16 +94,15 @@ export function pgStory2Members() {
     /* ---------- 全站台詞搜尋 ---------- */
     st2Rows(sc) {
       const s = this.state, d = s.stories; if (!d) return [];
-      const tw = this.SRV !== 'jp', hf = tw && this.stxHideFut && this.stxHideFut(), now = Date.now(), evS = {};
-      ((s.evInfo && s.evInfo.ev) || []).forEach(r => { evS[r[0]] = r[5]; });
-      const key = [sc, hf, (s.rateCards || []).length, Object.keys(evS).length].join('|');
+      const tw = this.SRV !== 'jp', hf = tw && this.stxHideFut && this.stxHideFut();
+      const key = [sc, hf, (s.rateCards || []).length, !!s.evInfo, !!s.cardX].join('|');
       if (this._st2RK === key && this._st2RD === d) return this._st2RA;
       const rows = [], on = k => !sc || sc === k;
-      if (on('event')) d.events.filter(e => !(hf && evS[e[0]] > now)).forEach(e => e[4].forEach(ep => rows.push({ kind: 'event', sid: ep[2], abn: e[2], title: ep[1], sub: e[1] + ' 第 ' + ep[0] + ' 話', label: this.fmt('第 {0} 期 · 第 {1} 話', e[0], ep[0]), fut: tw && evS[e[0]] > now })));
+      if (on('event')) d.events.filter(e => !(hf && this.stFutEv(e[0]))).forEach(e => e[4].forEach(ep => rows.push({ kind: 'event', sid: ep[2], abn: e[2], title: ep[1], sub: e[1] + ' 第 ' + ep[0] + ' 話', label: this.fmt('第 {0} 期 · 第 {1} 話', e[0], ep[0]), fut: this.stFutEv(e[0]) })));
       if (on('unit')) d.units.forEach(u => { const U = this.UNITS[UKEY[u[0]] || 'vs']; u[1].forEach(c => c[3].forEach(ep => rows.push({ kind: 'unit', sid: ep[2], abn: c[1], title: ep[1], sub: U.n + ' ' + ep[0], label: this.fmt('主線 {0} {1}', U.n, ep[0]) }))); });
       if (on('card')) (s.rateCards || []).filter(r => d.cards[r[0]] && !(hf && this.cardFut(r[0]))).sort((a, b) => b[0] - a[0])
         .forEach(r => d.cards[r[0]].forEach(pt => rows.push({ kind: 'card', sid: pt[1], abn: r[8], title: r[7], sub: pt[2] === 's' ? '支線劇情（後篇）' : '支線劇情（前篇）', label: this.fmt('卡片 {0}', pt[2] === 's' ? '後篇' : '前篇'), fut: tw && this.cardFut(r[0]) })));
-      if (on('talk')) { const an = {}; d.areas.forEach(a => { an[a[0]] = a[1]; }); d.talks.slice().sort((a, b) => b[0] - a[0]).forEach(t => rows.push({ kind: 'talk', sid: t[3] || t[4], sid2: t[4], abn: String(Math.floor(t[0] / 100)), title: (an[t[1]] || '') + ' #' + t[0], sub: this.fmt('區域對話 #{0}', t[0]), label: '區域對話' })); }
+      if (on('talk')) { const an = {}; d.areas.forEach(a => { an[a[0]] = a[1]; }); d.talks.filter(t => !(hf && this.stFutTalk(t))).sort((a, b) => b[0] - a[0]).forEach(t => rows.push({ kind: 'talk', sid: t[3] || t[4], sid2: t[4], abn: String(Math.floor(t[0] / 100)), title: (an[t[1]] || '') + ' #' + t[0], sub: this.fmt('區域對話 #{0}', t[0]), label: '區域對話', fut: this.stFutTalk(t) })); }
       if (on('other')) {
         Object.keys(d.self).forEach(c => { const nm = ((s.rateChars || []).find(x => x[0] === +c) || [])[1] || this.charShort(+c) || ('#' + c); rows.push({ kind: 'self', sid: d.self[c], abn: '', title: nm + ' 的個人劇情', sub: '個人劇情', label: '個人劇情' }); });
         d.special.forEach(sp => sp[3].forEach(ep => rows.push({ kind: 'special', sid: ep[2], abn: sp[2], title: ep[1], sub: sp[1] || ('特別劇情 #' + sp[0]), label: '特別劇情' })));
@@ -166,7 +165,7 @@ export function pgStory2Members() {
     st2Line(s, d, out, chip) {
       out.stLmChips = [['', '依上線順序'], ['story', '依劇中時序']].map(([v, n]) => Object.assign({ v, n }, chip((s.stLM || '') === v)));
       if (s.stLM !== 'story') return;
-      const tw = this.SRV !== 'jp', hf = tw && this.stxHideFut && this.stxHideFut(), now = Date.now(), lu = s.stLU || '', newF = s.stLO === 'new';
+      const tw = this.SRV !== 'jp', hf = tw && this.stxHideFut && this.stxHideFut(), now = Date.now(), lu = s.stLU || '', newF = this.stxNew(s);
       const evS = {}, evU = {}, evT = {}, evC = {}; ((s.evInfo && s.evInfo.ev) || []).forEach(r => { evS[r[0]] = r[5]; evU[r[0]] = r[3] || 'mix'; evT[r[0]] = r[2]; evC[r[0]] = (r[12] || []).map(c => c[1]); });
       const rows = [];
       // 各團主線：發生在該團所有活動之前
@@ -179,7 +178,7 @@ export function pgStory2Members() {
         });
       }
       // 活動：選了團就含有那團角色的混活（標「混活」），依日服上線順序
-      let ev = d.events.filter(e => !(hf && evS[e[0]] > now) && (!lu || (evU[e[0]] || 'mix') === lu || (lu !== 'mix' && evU[e[0]] === 'mix' && (evC[e[0]] || []).includes(lu))));
+      let ev = d.events.filter(e => !(hf && this.stFutEv(e[0])) && (!lu || (evU[e[0]] || 'mix') === lu || (lu !== 'mix' && evU[e[0]] === 'mix' && (evC[e[0]] || []).includes(lu))));
       ev = ev.sort((a, b) => ((evS[a[0]] || a[0] * 1e12) - (evS[b[0]] || b[0] * 1e12)) * (newF ? -1 : 1));
       let last = null;
       ev.forEach(e => {
@@ -193,11 +192,11 @@ export function pgStory2Members() {
         const u = evU[e[0]] || 'mix', U = this.UNITS[u], ps = e[4].map(ep => this.st2Pct(ep[2])), rn = ps.filter(p => p >= 90).length;
         rows.push({ id: e[0], name: this.zh(e[1]) || ('活動 #' + e[0]), no: '第 ' + e[0] + ' 期', date: t ? (t > now ? '台服預計 ' : '') + this.dbDate(t) : '',
           unit: U ? U.n : '混活', uc: U ? U.c : '#7a86a8', ufg: this.fgOn(U ? U.c : '#7a86a8'), type: [EV_TYPE[evT[e[0]]] || '', U ? '箱活' : '混活'].filter(Boolean).join(' · '),
-          n: e[4].length + ' 話' + (rn ? ' · 已讀 ' + rn : ''), fut: tw && t > now ? '未上線・日文原文' : '' });
+          n: e[4].length + ' 話' + (rn ? ' · 已讀 ' + rn : ''), fut: this.stFutEv(e[0]) ? '未上線・日文原文' : '' });
       });
       out.stLineRows = rows; out.dbMore = false; out.dbEmpty = !ev.length && !rows.some(r => r.mk);
       out.dbCount = this.fmt('共 {0} 期活動', ev.length);
-      out.stLineNote = newF ? '劇中時序：由後往前' : '劇中時序：由前往後'; out.stLineOrder = newF ? '改成由前往後' : '改成由後往前';
+      out.stLineOrder = newF ? '改成由前往後' : '改成由後往前';
       out.st2TlNote = '怎麼排的：各團主線是故事起點；同一團的箱活劇情依上線順序接著發生（官方劇情就是這樣連下去的）。分段的季節是日服上線的月份 —— 活動劇情多半跟著現實季節走，但官方沒有逐期標劇中日期，只當參考。推不出來的：學年（資料裡沒有劇中日期或年級欄位，本站不推算誰在哪一期升級）；混活跨好幾團，它跟各團箱活誰先誰後只能照上線順序排，不保證是劇中先後。';
     },
 
@@ -232,13 +231,13 @@ export function pgStory2Members() {
       const tab = s.stTab, mk = r => { const m = this.st2Mark(r.sid); r.read = m[0]; r.readLbl = m[1]; };
       // 書籤
       const bm = this.st2Bm();
-      out.st2Bm = !!bm && tab !== 'find';
+      out.st2Bm = !!bm && tab !== 'find' && !(tab === 'event' && s.stEvent && !(d.events.find(e => e[0] === s.stEvent) || [0, 0, 0, 0, []])[4].some(ep => ep[2] === bm.sid));   // 已經在某一期裡：別期的書籤不顯示
       out.st2BmTxt = bm ? this.fmt('上次讀到：{0} 第 {1} 句（{2}）', bm.sub ? bm.sub + (/^[「『]/.test(bm.title) ? bm.title : '「' + bm.title + '」') : bm.title, bm.n, bm.pct >= 98 ? '已讀完' : this.fmt('讀到 {0}%', bm.pct)) : '';
       // 列表的已讀與百分比
       (out.stEpRows || []).forEach(mk);
       const evById = {}; d.events.forEach(e => { evById[e[0]] = e; });
       const evN = (e, base) => { const ps = e[4].map(ep => this.st2Pct(ep[2])), rn = ps.filter(p => p >= 90).length, avg = Math.round(ps.reduce((a, b) => a + b, 0) / (ps.length || 1)); return base + (avg ? this.fmt(' · 已讀 {0} / {1} · {2}%', rn, ps.length, avg) : ''); };
-      (out.stEventRows || []).concat(out.stFutRows || []).forEach(r => { const e = evById[r.id]; if (e) r.n = evN(e, e[4].length + ' 話'); });
+      (out.stEventRows || []).forEach(r => { const e = evById[r.id]; if (e) r.n = evN(e, e[4].length + ' 話'); });
       (out.stCardRows || []).forEach(r => r.parts.forEach(pt => { const m = this.st2Mark(pt.sid); pt.label = pt.label.replace(/ ✓$/, '') + (m[0] ? ' ' + m[0] : ''); }));
       (out.stTalkRows || []).forEach(r => { const m = this.st2Mark(r.sid); if (m[0]) r.id = r.id + ' · ' + m[0]; });
       (out.stSelfRows || []).forEach(r => { const m = this.st2Mark(r.sid); if (m[0]) r.name = r.name + ' ' + m[0]; });
@@ -247,11 +246,11 @@ export function pgStory2Members() {
         (out.stUnitGroups || []).forEach(g => { g.rows.forEach(mk); const ps = per[g.k] || [], rn = ps.filter(p => p >= 90).length, avg = Math.round(ps.reduce((a, b) => a + b, 0) / (ps.length || 1)); g.meta = g.meta.replace(/ · 已讀 \d+$/, '') + (avg ? this.fmt(' · 已讀 {0} · {1}%', rn, avg) : ''); });
       }
       // 分頁頂端：這一類劇情的整體進度
-      const tw = this.SRV !== 'jp', hf = tw && this.stxHideFut && this.stxHideFut(), now = Date.now(), evS = {}; ((s.evInfo && s.evInfo.ev) || []).forEach(r => { evS[r[0]] = r[5]; });
-      const sids = tab === 'event' && !s.stEvent ? [].concat(...d.events.filter(e => !(tw && evS[e[0]] > now)).map(e => e[4].map(ep => ep[2])))
+      const tw = this.SRV !== 'jp', hf = tw && this.stxHideFut && this.stxHideFut();
+      const sids = tab === 'event' && !s.stEvent ? [].concat(...d.events.filter(e => !this.stFutEv(e[0])).map(e => e[4].map(ep => ep[2])))
         : tab === 'unit' ? [].concat(...d.units.map(u => [].concat(...u[1].map(c => c[3].map(ep => ep[2])))))
         : tab === 'card' ? [].concat(...(s.rateCards || []).filter(r => d.cards[r[0]] && !(hf && this.cardFut(r[0]))).map(r => d.cards[r[0]].map(p => p[1])))
-        : tab === 'talk' ? d.talks.map(t => t[3] || t[4]) : tab === 'self' ? Object.values(d.self) : tab === 'special' ? [].concat(...d.special.map(sp => sp[3].map(ep => ep[2]))) : null;
+        : tab === 'talk' ? d.talks.filter(t => !(hf && this.stFutTalk(t))).map(t => t[3] || t[4]) : tab === 'self' ? Object.values(d.self) : tab === 'special' ? [].concat(...d.special.map(sp => sp[3].map(ep => ep[2]))) : null;
       out.st2Prog = '';
       if (sids && sids.length) {
         const ps = sids.map(x => this.st2Pct(x)), rn = ps.filter(p => p >= 90).length, sum = ps.reduce((a, b) => a + b, 0);
@@ -270,7 +269,7 @@ export function pgStory2Members() {
         out.st2ChChips = [Object.assign({ v: 0, n: '不限' }, chip(!s.st2Ch))].concat((s.rateChars || []).filter(c => c[0] <= 26).map(c => Object.assign({ v: c[0], n: this.charShort(c[0]) || c[1] }, chip(+s.st2Ch === c[0], this.CHARA_COLOR[c[0]]))));
         const rows = this.st2Rows(s.st2Sc || '');
         out.stFindLabel = this.fmt('搜尋 {0} 話', this.n(rows.length));
-        out.stFindTip = '一次搜全部劇情：劇本一話一話抓（同時 6 話），隨時可以中止、之後按「繼續」接著搜。選了「說話的人」就只看那個角色的台詞；不填關鍵字會列出他說過的話。' + (tw && this.stxHideFut && this.stxHideFut() ? '台服未上線的活動與卡片不搜（防劇透開關在卡片劇情分頁）。' : '');
+        out.stFindTip = '一次搜全部劇情：劇本一話一話抓（同時 6 話），隨時可以中止、之後按「繼續」接著搜。選了「說話的人」就只看那個角色的台詞；不填關鍵字會列出該角色的全部台詞。' + (tw && this.stxHideFut && this.stxHideFut() ? '「隱藏未上線」開著：未上線的劇情不搜。' : '');
         const left = j ? j.queue.length : 0;
         if (!s.stFindRes && j && j.done && j.push && !this._st2Rp) { this._st2Rp = 1; setTimeout(() => { this._st2Rp = 0; j.push(); }, 0); }   // 換分頁再回來：把上次的結果放回去
         out.st2Stop = !!(j && j.run && !j.stop);
