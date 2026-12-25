@@ -5434,7 +5434,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             _chkAt() { return this._chk ? Math.max(this._chk, this.D().builtAt || 0) : 0; },
             chkTxt() {
                 const bt = this.D().builtAt, chk = this._chkAt();
-                return `內容最後變動 ${bt ? this._hm(bt) : '—'}${chk ? ` · 最近檢查 ${this._hm(chk)}` : ''} · 每日更新`;
+                return `資料 ${bt ? this._hm(bt) : '—'}${chk ? ` · 檢查 ${this._hm(chk)}` : ''}`;
             },
             // 超過 2 天沒檢查（排程失敗）才提示
             staleHtml() {
@@ -5480,7 +5480,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const sec = document.getElementById('shop-analyzer'); if (!sec) return;
                 const note = sec.querySelector(':scope > .note'), dis = sec.querySelector(':scope > .sa-disclaimer');
                 if (note) note.innerHTML = '日服商城與<strong>官方 WEB 商店(公式ストア)</strong>全商品的內容物、日圓定價與 CP 值,可依素材、通路、付款方式篩選。「智慧推薦」會在限購規則內算出<strong>最省錢的購買組合</strong>。資料取自日服 master,每日自動更新。';
-                if (dis) dis.innerHTML = '免責聲明:本站為玩家自製的非官方資源站,與 SEGA、Colorful Palette 均無關聯。商品內容、價格與限購資訊來自日服遊戲主資料庫,可能延遲或有誤,<strong>一切以遊戲內商店與官方 WEB 商店即時顯示為準</strong>;官方商店每筆另送的加贈資料庫查不到,沒有計入。CP 值與推薦組合僅供參考,不構成消費建議。所有儲值付款均於官方管道完成,本站不經手任何金流、不儲存付款資訊;量力而為、理性消費。';
+                if (dis) dis.innerHTML = '<summary>免責聲明</summary>本站為玩家自製的非官方資源站,與 SEGA、Colorful Palette 均無關聯。商品內容、價格與限購資訊來自日服遊戲主資料庫,可能延遲或有誤,<strong>一切以遊戲內商店與官方 WEB 商店即時顯示為準</strong>;官方商店每筆另送的加贈資料庫查不到,沒有計入。CP 值與推薦組合僅供參考,不構成消費建議。所有儲值付款均於官方管道完成,本站不經手任何金流、不儲存付款資訊。';
             },
 
             // ---- 商品基礎屬性 ----
@@ -5617,7 +5617,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const el = document.getElementById('shopBody');
                 if (!el) return;
                 if (!this.D()) { el.innerHTML = '<div class="note">載入商品資料…</div>'; return; }
-                const bar = `<div class="sa-databar"><span id="saChk">${this.chkTxt()}</span><button type="button" class="sa-fill" onclick="ShopAnalyzer.refresh(true)">↻ 立即更新</button><span id="saDataMsg"></span></div><div id="saStale">${this.staleHtml()}</div><div id="saCart"></div>`;
+                const bar = `<div class="sa-databar"><span id="saChk">${this.chkTxt()}</span><button type="button" class="sa-fill" onclick="ShopAnalyzer.refresh(true)">更新</button><span id="saDataMsg"></span></div><div id="saStale">${this.staleHtml()}</div><div id="saCart"></div>`;
                 if (this.view === 'ov') { el.innerHTML = bar + '<div id="shopChips"></div><div id="shopList"></div>'; this.renderChips(); this.renderList(); }
                 else {
                     const box = document.createElement('div');
@@ -5659,15 +5659,15 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const rows = ids.map(id => ({ r: this.D().items.find(x => String(x.id) === String(id)), n: Math.max(1, Math.floor(+this.cart[id]) || 1) })).filter(x => x.r);   // 數量來自 localStorage（備份匯入也會寫）：轉成整數再進 innerHTML 與合計
                 let cost = 0, jew = 0;
                 rows.forEach(x => { cost += (x.r.price || 0) * x.n; jew += this.totalJ(x.r) * x.n; });
-                el.innerHTML = `<div class="sa-cartbar${rows.length ? ' has' : ''}">
-                    <span class="sa-cart-title">官網選購清單${rows.length ? `（${rows.length} 項）` : ''}</span>
+                if (!rows.length) { el.innerHTML = ''; return; }
+                el.innerHTML = `<details class="sa-cart"${this._cOpen ? ' open' : ''} ontoggle="ShopAnalyzer._cOpen=this.open"><summary>官網選購清單 ${rows.length} 項 · NT$${fmtNum(cost)}</summary><div class="sa-cartbar has">
                     ${rows.map(x => `<span class="sa-cartitem">${x.r.n}${x.n > 1 ? '×' + x.n : ''}<button type="button" onclick="ShopAnalyzer.cartDel('${x.r.id}')" aria-label="移除">✕</button></span>`).join('')}
-                    ${rows.length ? `<span class="sa-cart-sum">合計 NT$${fmtNum(cost)} · ${fmtNum(jew)} 石</span><button type="button" class="sa-fill" onclick="ShopAnalyzer.cartClear()">清空</button>` : '<span style="font-size:11px;color:var(--text-light);">先在官網商品卡點「＋清單」，選好後帶玩家 ID 直達官網結帳</span>'}
+                    <span class="sa-cart-sum">${fmtNum(jew)} 石</span><button type="button" class="sa-fill" onclick="ShopAnalyzer.cartClear()">清空</button>
                     <span class="sa-cart-role"><label for="saRoleId">玩家 ID</label> <input id="saRoleId" type="text" inputmode="numeric" placeholder="輸入玩家 ID" value="${this.roleId.replace(/"/g, '&quot;')}" oninput="ShopAnalyzer.setRole(this.value)">
                     <button type="button" class="sa-fill" onclick="ShopAnalyzer.copyRole()">複製</button></span>
-                    <a id="saCartGo" class="sa-cart-go" href="${this.checkoutUrl()}" target="_blank" rel="noopener"${rows.length ? '' : ` aria-disabled="true" style="opacity:.45" onclick="event.preventDefault();ShopAnalyzer._note('先在商品卡點「＋清單」')"`}>前往官網結帳${this.roleId ? '（已代入 ID）' : ''} ↗︎</a>
+                    <a id="saCartGo" class="sa-cart-go" href="${this.checkoutUrl()}" target="_blank" rel="noopener">前往官網結帳${this.roleId ? '（已代入 ID）' : ''} ↗︎</a>
                     <span class="sa-cart-note">官網目前不支援帶入商品，到站後請照清單勾選。</span>
-                </div>`;
+                </div></details>`;
             },
 
             // ---- 一:商品總覽(智慧篩選) ----
@@ -5860,7 +5860,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         <td style="font-size:12px;">${w.free ? '免費水晶×' + fmtNum(w.free) : ''}${w.paid && m && w.paid > m.paid ? (w.free ? '＋' : '') + '有償水晶×' + fmtNum(w.paid - m.paid) : ''}</td>
                         <td>${mp ? (w.price < mp ? `<span class="sa-rate hot">省 NT$${fmtNum(mp - w.price)}</span>` : w.price === mp ? '<span class="sa-rate good">同價多送</span>' : `<span class="sa-rate">貴 NT$${fmtNum(w.price - mp)}</span>`) : '<span class="sa-rate good">官網已知價</span>'}</td></tr>`;
                 }).join('');
-                el.innerHTML = `<div class="note">目前販售中、${this.JP ? '已知日圓價的商品依「每 1 円可得水晶數」' : '已知台幣價的商品依「每 1 元台幣可得水晶數」'}排序(票券${this.incTicket ? '已' : '未'}以 300 石/抽折算、道具${this.incMat ? '已' : '未'}以商店價折算、月卡含每日領取)。<strong>基準線:App 常駐最佳 ${base.toFixed(2)} 石/${this.YUAN}</strong>——高於基準的都比單純買常駐大包划算。</div>
+                el.innerHTML = `<div class="note">目前販售中、${this.JP ? '已知日圓價的商品依「每 1 円可得水晶數」' : '已知台幣價的商品依「每 1 元台幣可得水晶數」'}排序(票券${this.incTicket ? '已' : '未'}以 300 石/抽折算、道具${this.incMat ? '已' : '未'}以商店價折算、月卡含每日領取)。<strong>基準線:App 常駐最佳 ${base.toFixed(2)} 石/${this.YUAN}</strong>。</div>
                     ${this.incMat ? `<details class="note" style="margin-top:-4px;"><summary style="cursor:pointer;font-weight:700;">道具怎麼折算成石?(${this.matRates().length} 種)</summary><div style="margin-top:7px;line-height:1.8;">單價不是我們訂的,是從商品資料反推:遊戲開過「只裝一種道具」的有償水晶包,那個價就是它對該道具的標價;同一道具有多個檔位取最低價。這些包多半是限時特惠,所以折算出來的是<strong>商店賣價,不等於道具的實用價值</strong>${this.JP ? '。' : '——例如心願碎片 4 石/個,但拿去交換所換虛擬硬幣只值 0.8 石/個。'}想看純水晶的排名,把上方「道具以商店價折算」取消勾選。<div style="margin-top:6px;">${this.matRates().map(x => `<div> · ${x.n} <strong>${(+x.per.toFixed(3))}</strong> 石/個 <span style="color:var(--text-light);">← ${x.srcN}</span></div>`).join('')}</div>${this.matDropped().length ? `<div style="margin-top:6px;color:var(--text-light);">未折算(當 0 石):${this.matDropped().join('、')}——小包單價含便利溢價,外推到大量會嚴重高估${this.JP ? '' : ',例如技能練習卷軸只有 2 個裝的檔位,照算會讓一個免費組合包「值」NT$4,500'}。其餘沒有純道具包可參照的內容物同樣不計價,所以這裡的石數是<strong>低估</strong>。</div>` : ''}</div></details>` : ''}
                     <div class="sa-bars">${rows.map((x, i) => `
                         <div class="sa-barrow">
@@ -5879,52 +5879,60 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         <thead><tr><th>通行證</th><th>遊戲內直購</th><th>官網兌換券</th><th>券附贈</th><th>比較</th></tr></thead>
                         <tbody>${vRows}</tbody></table></div>` : ''}
                     <h4 style="margin:18px 0 8px;">裝扮兌換換算(有償水晶計價)</h4>
-                    <div class="note" style="margin-top:0;">裝扮用有償水晶兌換;以基準 ${base.toFixed(2)} 石/${this.YUAN}換算,3,000 石整套 ≈ ${this.CUR}${fmtNum(Math.round(3000 / base))}、單色 1,000 石 ≈ ${this.CUR}${fmtNum(Math.round(1000 / base))}。要買裝扮時,水晶請在特賣/加量檔期或官網補——同一套衣服實際花費可差 15% 以上。</div>
+                    <div class="note" style="margin-top:0;">裝扮用有償水晶兌換;以基準 ${base.toFixed(2)} 石/${this.YUAN}換算,3,000 石整套 ≈ ${this.CUR}${fmtNum(Math.round(3000 / base))}、單色 1,000 石 ≈ ${this.CUR}${fmtNum(Math.round(1000 / base))}。</div>
                     ${cheap.map(r => `<div class="sa-minirow"><span>${r.n}</span><span>${fmtNum(r.exch)} 石 ≈ ${this.CUR}${fmtNum(Math.round(r.exch / base))}</span></div>`).join('')}`;
             },
 
-            // ---- 三:智慧推薦(深度分析) ----
+            // ---- 三:智慧推薦 ----
             renderReco(el) {
                 el.innerHTML = `
                     <div class="calculator"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px;">
                         <div class="calc-section"><h4>你的目標</h4>
-                            <div class="calc-row"><label>模式</label><select id="saMode" onchange="ShopAnalyzer.recoCalc()">
+                            <div class="calc-row"><label>模式</label><select id="saMode" onchange="ShopAnalyzer.gcMsg('');ShopAnalyzer.recoCalc()">
                                 <option value="pulls">目標抽數(最省錢)</option>
                                 <option value="jewel">目標水晶數(最省錢)</option>
                                 <option value="budget">預算上限(水晶最大化)</option>
                             </select></div>
-                            <div class="calc-row"><label id="saValLabel">目標抽數</label><input type="number" id="saVal" value="100" min="1" oninput="ShopAnalyzer.recoCalcSoon()"></div>
-                            <div class="calc-row"><label>已持有水晶</label><input type="number" id="saHeld" value="0" min="0" oninput="ShopAnalyzer.recoCalcSoon()"></div>
+                            <div class="calc-row"><label id="saValLabel">目標抽數</label><input type="number" id="saVal" value="100" min="1" oninput="ShopAnalyzer.gcMsg('');ShopAnalyzer.recoCalcSoon()"></div>
+                            <div class="calc-row"><label>已持有水晶</label><input type="number" id="saHeld" value="0" min="0" oninput="ShopAnalyzer.gcMsg('');ShopAnalyzer.recoCalcSoon()"></div>
                             <div class="sa-chiprow" style="margin-top:8px;">
                                 <button type="button" class="sa-chip" onclick="ShopAnalyzer.preset(100)">100 抽</button>
                                 <button type="button" class="sa-chip" onclick="ShopAnalyzer.preset(200)">200 抽</button>
                                 <button type="button" class="sa-chip" onclick="ShopAnalyzer.preset(300)">天井 300 抽</button>
-                                <button type="button" class="sa-chip" onclick="ShopAnalyzer.fromGacha()">帶入天井計算器缺口</button>
+                                <button type="button" class="sa-chip" onclick="ShopAnalyzer.fromGacha()">帶入抽卡模擬的天井缺口</button>
                             </div>
+                            <div id="saGcMsg" class="sa-gcmsg" role="status"></div>
                         </div>
                         <div class="calc-section"><h4>納入範圍</h4>
                             <div class="calc-row"><label>期間限定商品</label><select id="saLim" onchange="ShopAnalyzer.recoCalc()"><option value="1">納入(推薦)</option><option value="0">只買常駐</option></select></div>
                             <div class="calc-row"><label>票券折算 300 石/抽</label><select id="saTk" onchange="ShopAnalyzer.recoCalc()"><option value="1">納入</option><option value="0">不納入</option></select></div>
-                            <div class="calc-row"><label>計算視角</label><select id="saHz" onchange="ShopAnalyzer.recoCalc()"><option value="0">現在立刻能買的</option><option value="1">30 天視角(含每日/每週重置)</option></select></div>
-                            <div class="note" style="margin:8px 0 0;font-size:11px;">「已買過」的一次性商品(在總覽勾選)會自動排除;價格未公布的商品要先在總覽自填售價才會納入。<strong>道具不計入目標</strong>——心願碎片、技能練習卷軸這些不能拿去抽卡,只會列為方案的附帶收穫(總覽與 CP 排行才會把它們折算成石)。</div>
+                            <div class="calc-row"><label>計算視角</label><select id="saHz" onchange="ShopAnalyzer.recoCalc()"><option value="0">現在能買的(只算立即入手)</option><option value="1">30 天視角(含每日領取與重置)</option></select></div>
+                            <div class="note" style="margin:8px 0 0;font-size:11px;">「已買過」的一次性商品(在總覽勾選)會自動排除;價格未公布的商品要先在總覽自填售價才會納入。<strong>道具不計入目標</strong>,另列在「附帶道具」。</div>
                         </div>
                     </div>
                     <div id="saRecoOut" style="margin-top:14px;"></div></div>`;
                 this.recoCalc();
             },
+            // 「帶入抽卡模擬的天井缺口」下方的訊息；目標或持有水晶改掉後就清空，免得跟欄位對不上
+            gcMsg(t) { const el = document.getElementById('saGcMsg'); if (el) el.textContent = t; },
             preset(pulls) {
                 const m = document.getElementById('saMode'), v = document.getElementById('saVal');
                 if (m) m.value = 'pulls'; if (v) v.value = pulls;
+                this.gcMsg('');
                 this.recoCalc();
             },
             fromGacha() {
-                // 讀抽卡天井計算器目前輸入:缺口 = 天井剩餘抽數×300 − 持有水晶
-                const g = id => +((document.getElementById(id) || {}).value) || 0;
-                const crystal = g('gcCrystal'), pulled = g('gcPulled'), voucher = g('gcVoucher');
-                const usable = Math.min(voucher, 10);
-                const need = Math.max(0, 300 - pulled - usable * 10) * this.PULL;
+                // 讀抽卡模擬頁「天井期望」最後一次的輸入（js/pg-gachasim.js 的 gcView 寫入）：缺口 = 天井剩餘抽數×300
+                let g = null; try { g = JSON.parse(localStorage.getItem('sekai-gc-in') || 'null'); } catch (e) {}
+                const msg = t => this.gcMsg(t);
+                if (!g || typeof g !== 'object') { msg('尚未在抽卡模擬輸入資料'); return; }
+                const num = k => Math.max(0, Math.floor(+g[k] || 0));
+                const crystal = num('gcCrystal'), pulled = num('gcPulled'), bday = g.gcTarget === '0.03b';   // 生日池天井 100 抽、不能用交換券
+                const left = Math.max(0, bday ? 100 - pulled : 300 - pulled - Math.min(num('gcVoucher'), 10) * 10);
+                if (!left) { msg('抽卡模擬的資料已達天井'); return; }
                 const m = document.getElementById('saMode'), v = document.getElementById('saVal'), h = document.getElementById('saHeld');
-                if (m) m.value = 'jewel'; if (v) v.value = need; if (h) h.value = crystal;
+                if (m) m.value = 'jewel'; if (v) v.value = left * this.PULL; if (h) h.value = crystal;
+                msg('已帶入：距天井 ' + left + ' 抽、持有 ' + fmtNum(crystal) + ' 水晶');
                 this.recoCalc();
             },
             _cands() {
@@ -5934,7 +5942,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     if (this.owned[r.id]) return;
                     if (!this.incLimited && this.isLimited(r)) return;
                     const p = this.price(r); if (!(p > 0)) return;
-                    const j = this.pullJ(r); if (j <= 0) return;   // DP 的計價貨幣=可抽卡的石,碎片另計為附帶收穫
+                    const j = this.pullJ(r) - (this.horizon30 ? 0 : this.passJ(r)); if (j <= 0) return;   // DP 的計價貨幣=可抽卡的石,碎片另計為附帶收穫；每日領取的石只有 30 天視角才算
                     const L = r.lim;
                     let max = Infinity;
                     if (!(L.t === 'unlimited' || L.v == null || L.v < 0)) {
@@ -6043,10 +6051,10 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const base = this.base();
                 const rows = Object.keys(res.counts).map(ci => { const c = cands[ci]; return { c, n: res.counts[ci] }; })
                     .sort((a, b) => b.c.rate - a.c.rate);
-                let paid = 0, free = 0, tk = 0, sh = 0;
+                let paid = 0, free = 0, day = 0, tk = 0, sh = 0;
                 const bag = {};
                 rows.forEach(x => {
-                    paid += x.c.r.paid * x.n; free += (x.c.r.free + this.passJ(x.c.r)) * x.n; tk += x.c.r.pulls * x.n;
+                    paid += x.c.r.paid * x.n; free += x.c.r.free * x.n; day += this.passJ(x.c.r) * x.n; tk += x.c.r.pulls * x.n;
                     this.matBag(x.c.r).forEach(b => { (bag[b.n] || (bag[b.n] = { n: b.n, per: b.per, q: 0 })).q += b.q * x.n; });
                 });
                 const perks = Object.keys(bag).map(k => bag[k]).map(b => (b.j = b.q * b.per, b)).sort((a, b) => b.j - a.j);
@@ -6055,54 +6063,42 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const baseCost = Math.round(gotJ / base);
                 const save = baseCost - cost, savePct = baseCost ? Math.round(save / baseCost * 100) : 0;
                 const pulls = Math.floor(gotJ / this.PULL);
-                const table = `<div class="table-wrapper"><table>
-                    <thead><tr><th>商品</th><th>單價</th><th>數量</th><th>石/${this.YUAN}</th><th>內容</th><th>小計</th></tr></thead>
+                const u = '石/' + this.YUAN;
+                // .x＝手機隱藏的欄；.m＝只在手機出現的第二行
+                const table = `<div class="table-wrapper"><table class="sa-plan">
+                    <thead><tr><th>商品</th><th class="x">單價</th><th class="x">數量</th><th class="x">${u}</th><th class="x">內容</th><th>小計</th></tr></thead>
                     <tbody>${rows.map(x => `<tr>
-                        <td style="font-size:13px;">${x.c.r.n}${this.isOv(x.c.r) ? ' <em class="sa-ov">自填</em>' : ''}</td>
-                        <td>${this.CUR}${fmtNum(x.c.p)}</td><td>×${x.n}</td>
-                        <td>${x.c.rate.toFixed(2)}</td>
-                        <td style="font-size:12px;">${this.contentTxt(x.c.r, false)}</td>
+                        <td style="font-size:13px;">${x.c.r.n}<b class="m">×${x.n}</b>${x.c.r.src === 'web' ? ' <span class="sa-tag web">官網</span>' : ''}${this.isOv(x.c.r) ? ' <em class="sa-ov">自填</em>' : ''}<small class="m">${fmtNum(x.c.j * x.n)} 石 · ${x.c.rate.toFixed(2)} ${u}</small></td>
+                        <td class="x">${this.CUR}${fmtNum(x.c.p)}</td><td class="x">×${x.n}</td>
+                        <td class="x">${x.c.rate.toFixed(2)}</td>
+                        <td class="x" style="font-size:12px;">${this.contentTxt(x.c.r, false)}</td>
                         <td><strong>${this.CUR}${fmtNum(x.c.p * x.n)}</strong></td></tr>`).join('')}</tbody>
-                    <tfoot><tr><td colspan="5" style="text-align:right;font-weight:800;">合計</td><td><strong style="color:var(--primary);">${this.CUR}${fmtNum(cost)}</strong></td></tr></tfoot>
+                    <tfoot><tr><td><strong>合計</strong></td><td class="x"></td><td class="x"></td><td class="x"></td><td class="x"></td><td><strong style="color:var(--primary);">${this.CUR}${fmtNum(cost)}</strong></td></tr></tfoot>
                     </table></div>`;
+                const h30 = this.horizon30;
                 const stats = `<div class="sa-stats">
-                    <div><em>共獲得</em><strong>${fmtNum(gotJ)}</strong> 石</div>
-                    <div><em>約可抽</em><strong>${fmtNum(pulls)}</strong> 抽</div>
-                    <div><em>平均成本</em><strong>${(gotJ / cost).toFixed(2)}</strong> 石/${this.YUAN}</div>
+                    <div><em>總花費</em><strong>${this.CUR}${fmtNum(cost)}</strong></div>
+                    <div><em>${h30 ? '30 天共獲得' : '立即獲得'}（約 ${fmtNum(pulls)} 抽）</em><strong>${fmtNum(gotJ)}</strong> 石</div>
+                    ${day ? `<div><em>${h30 ? '其中每日領取' : '另有每日領取（未計入）'}</em><strong>${fmtNum(day)}</strong> 石</div>` : ''}
+                    <div><em>平均</em><strong>${(gotJ / cost).toFixed(2)}</strong> ${u}</div>
                     <div><em>比全買常駐大包省</em><strong>${save > 0 ? this.CUR + fmtNum(save) + '(' + savePct + '%)' : '—'}</strong></div>
-                    ${sh ? `<div><em>另附帶道具約值</em><strong>${fmtNum(Math.round(sh))}</strong> 石</div>` : ''}
+                    ${sh ? `<div><em>附帶道具商店價（未計入）</em><strong>${fmtNum(Math.round(sh))}</strong> 石</div>` : ''}
                 </div>`;
                 this._planWeb = rows.filter(x => x.c.r.src === 'web').map(x => [x.c.r.id, x.n]);
                 const webBtn = this._planWeb.length && !this.JP ? `<button type="button" class="sa-more" style="margin-top:8px;" onclick="ShopAnalyzer.cartAddPlan()">把方案中的 ${this._planWeb.length} 項官網商品加入選購清單</button>` : '';
                 out.innerHTML = `${ctx.mode === 'budget'
                     ? `<div class="note">預算 ${this.CUR}${fmtNum(ctx.budget)} 內的最大水晶方案(花 ${this.CUR}${fmtNum(cost)},剩 ${this.CUR}${fmtNum(ctx.budget - cost)})。</div>`
                     : `<div class="note">目標 ${fmtNum(ctx.targetJ)} 石${ctx.held ? `(已扣除持有 ${fmtNum(ctx.held)})` : ''}${res.reached ? '' : ' — <strong style="color:#e05667;">限購上限內湊不滿,以下是可達的最大方案</strong>'}。</div>`}
-                    ${stats}${table}${webBtn}${this.analysis(rows, { paid, free, tk, sh, perks, gotJ, cost, base, save, savePct }, ctx)}`;
+                    ${stats}${table}${webBtn}${this.planDetail(rows, { paid, free, day, tk, perks })}`;
             },
-            analysis(rows, m, ctx) {
-                const b = [];
-                const hot = rows.filter(x => x.c.rate >= m.base * 1.2);
-                if (hot.length) b.push(`<strong>先買加量/特惠:</strong>${hot.map(x => `${x.c.r.n}(${x.c.rate.toFixed(2)} 石/${this.YUAN})`).join('、')} 的每石成本比常駐大包低 ${Math.round((1 - m.base / hot[0].c.rate) * 100)}%${hot.length > 1 ? ' 起' : ''},是這份方案省錢的主力;限購買滿後才輪到常駐包補量。`);
-                const passRows = rows.filter(x => this.catOf(x.c.r) === 'pass');
-                if (passRows.length) b.push(`<strong>通行證攤提:</strong>${passRows.map(x => x.c.r.n).join('、')} 的水晶會分 14~30 天入帳(每日領取),適合平常有登入習慣的玩家;急著今天抽完的話請把它的每日部分視為之後的存量。`);
-                const weekly = rows.filter(x => x.c.r.lim.r === 'weekly' || x.c.r.lim.r === 'day' || x.c.r.lim.r === 'monthly');
-                if (weekly.length && !this.horizon30) b.push(`<strong>會刷新的限購:</strong>${weekly.map(x => `${x.c.r.n}(${this.limTxt(x.c.r)})`).join('、')} 之後還會重置——切到「30 天視角」可以看整個月能吃到多少優惠。`);
-                const urgent = rows.filter(x => x.c.r.e && x.c.r.e - Date.now() < 7 * 86400000);
-                if (urgent.length) b.push(`<strong>要過期了:</strong>${urgent.map(x => `${x.c.r.n}(${this.periodTxt(x.c.r)})`).join('、')},請優先購買。`);
-                if (m.tk) b.push(`<strong>票券折算:</strong>方案含票券 ${m.tk} 抽(以 ${this.PULL} 石/抽折算)。票券抽卡通常<strong>不累積天井貼紙</strong>,如果你正在集 300 抽天井,票券抽數不能算進去。`);
-                if (m.sh) b.push(`<strong>附帶道具:</strong>這份方案還會拿到 ${m.perks.slice(0, 4).map(x => `${x.n}×${fmtNum(x.q)}`).join('、')}${m.perks.length > 4 ? ` 等 ${m.perks.length} 種` : ''},按商店價約值 ${fmtNum(Math.round(m.sh))} 石(相當於方案花費的 ${Math.round(m.sh / m.cost * 100) / 100} 石/${this.YUAN})。<strong>上面的石數與抽數不含它們</strong>——這些道具不能抽卡,只當附加價值看;想比較「每元總價值」請看 CP 排行。`);
-                if (m.paid && m.free) b.push(`<strong>有償/無償占比:</strong>有償 ${fmtNum(m.paid)} 石(${Math.round(m.paid / (m.paid + m.free) * 100)}%)、無償 ${fmtNum(m.free)} 石。部分商品(有償限定池、裝扮兌換、通行證加購)只吃有償水晶,想留彈性就讓有償比例高一點。`);
-                const webRows = rows.filter(x => x.c.r.src === 'web');
-                if (webRows.length && this.JP) b.push(`<strong>官方 WEB 商店:</strong>${webRows.map(x => x.c.r.n).join('、')} 只在<a href="${this.WEB_SHOP}" target="_blank" rel="noopener">官方 WEB 商店(公式ストア)</a>販售,水晶與道具直接進遊戲帳號;官方商店每筆另送的加贈沒有計入。`);
-                else if (webRows.length) b.push(`<strong>官網通路:</strong>${webRows.map(x => x.c.r.n).join('、')} 要到<a href="${this.WEB_SHOP}" target="_blank" rel="noopener">官方網頁商店</a>購買(MyCard/信用卡),水晶與道具直接進遊戲帳號;官網同檔位比 App 多送免費水晶,建議大額儲值一律走官網。`);
-                // 未納入但高潛力:價格未公布的月卡/禮包
-                const webRefd = {};
-                this.D().items.forEach(r => { if (r.src === 'web' && r.ref) webRefd[r.ref] = r; });
-                const missing = this.D().items.filter(r => this.onSale(r) && !r.exch && !r.pk && !(+this.priceOv[r.id] > 0) && (this.totalJ(r) > 0));
-                if (missing.length) b.push(`<strong>還沒納入的隱藏高 CP:</strong>${missing.slice(0, 5).map(r => r.n + (webRefd[r.id] ? `(官網兌換券版 ${this.CUR}${fmtNum(webRefd[r.id].price)} 已納入)` : '')).join('、')} 在資料庫只有佔位價;這類月卡/月度禮包通常是全商店 CP 最高的,到「商品總覽」自填實際售價後,重算會自動把它們排進方案。`);
-                if (this.owned && Object.keys(this.owned).length) b.push(`<strong>已排除:</strong>你標記買過的 ${Object.keys(this.owned).length} 項一次性商品未列入。`);
-                b.push(`<strong>基準對照:</strong>同樣 ${fmtNum(m.gotJ)} 石若全用常駐最佳包(${m.base.toFixed(2)} 石/${this.YUAN})要 ${this.CUR}${fmtNum(Math.round(m.gotJ / m.base))}${m.save > 0 ? `,此方案省 ${this.CUR}${fmtNum(m.save)}(${m.savePct}%)` : ',此方案已貼近基準'}。`);
-                return `<h4 style="margin:16px 0 8px;">深度分析</h4><ul class="sa-analysis">${b.map(x => `<li>${x}</li>`).join('')}</ul>`;
+            planDetail(rows, m) {
+                const b = [`有償 ${fmtNum(m.paid)} 石 · 無償 ${fmtNum(m.free)} 石`];
+                if (m.day) b.push(`分日入帳 ${fmtNum(m.day)} 石：每日登入領取`);
+                if (m.tk) b.push(`票券 ${m.tk} 抽：以 ${this.PULL} 石/抽折算`);
+                if (m.perks.length) b.push(`附帶道具：${m.perks.map(x => `${x.n}×${fmtNum(x.q)}`).join('、')}`);
+                const end = rows.filter(x => x.c.r.e && x.c.r.e - Date.now() < 30 * 86400000).sort((a, c) => a.c.r.e - c.c.r.e);
+                if (end.length) { const d = this._fd(end[0].c.r.e); b.push(`最早到期：${d}（${end.filter(x => this._fd(x.c.r.e) === d).length} 項）`); }
+                return `<details class="note sa-detail"><summary>明細</summary><ul class="sa-analysis">${b.map(x => `<li>${x}</li>`).join('')}</ul></details>`;
             },
 
             // ---- 四:月卡·通行證 ----
@@ -6114,7 +6110,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const card = r => {
                     const p = this.price(r), j = this.totalJ(r), pj = this.passJ(r);
                     const rate = p && j ? j / p : null;
-                    const verdict = !p ? ['自填售價後評估', ''] : rate >= base * 1.5 ? ['大賺', ' hot'] : rate >= base ? ['划算', ' good'] : ['看需求', ''];
+                    const pct = rate ? Math.round((rate / base - 1) * 100) : 0;
+                    const cls = !rate ? '' : rate >= base * 1.5 ? ' hot' : rate >= base ? ' good' : '';
                     let perks = [];
                     (r.c || []).forEach(c => {
                         if (c[0] === 'colorful_pass_v2' && v2meta[c[3]]) {
@@ -6126,18 +6123,18 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                         }
                         if (c[0] === 'mysekai_colorful_pass') perks = ['家具製作時間 −50%', '住宅預設槽位 365 天'];
                     });
-                    if (r.t.indexOf('live_mission_pass') === 0) perks.push('解鎖通行證任務獎勵軌(進度水晶/服裝/素材另計,通常遠超票面)');
+                    if (r.t.indexOf('live_mission_pass') === 0) perks.push('解鎖通行證任務獎勵軌(進度水晶/服裝/素材另計)');
                     return `<div class="sa-pass">
-                        <div class="sa-head"><span class="sa-name">${r.n}</span><span class="sa-verdict${verdict[1]}">${verdict[0]}</span></div>
+                        <div class="sa-head"><span class="sa-name">${r.n}</span>${rate ? `<span class="sa-verdict${cls}">${pct ? (pct > 0 ? '高於' : '低於') + '基準 ' + Math.abs(pct) + '%' : '與基準相同'}</span>` : ''}</div>
                         <div class="sa-price">${p ? `${this.CUR} <strong>${fmtNum(p)}</strong>${this.isOv(r) ? ' <em class="sa-ov">自填</em>' : ''}` : `<span style="color:var(--text-light);">價格未公布</span> <button type="button" class="sa-fill" onclick="ShopAnalyzer.fillPrice('${r.id}')">自填售價</button>`}
-                        ${rate ? `<span class="sa-rate${verdict[1]}">${rate.toFixed(2)} 石/${this.YUAN} · ${Math.round((rate / base - 1) * 100) > 0 ? '+' : ''}${Math.round((rate / base - 1) * 100)}% vs 基準</span>` : ''}</div>
+                        ${rate ? `<span class="sa-rate">${rate.toFixed(2)} 石/${this.YUAN}</span>` : ''}</div>
                         <div class="sa-cont">立即入手:${r.paid ? `有償 ${fmtNum(r.paid)} 石` : ''}${r.free ? ` 無償 ${fmtNum(r.free)} 石` : ''}${pj ? `<br>每日領取:共 ${fmtNum(pj)} 無償石(分天入帳)` : ''}${(r.c || []).concat(r.bc || []).filter(c => ['ticket'].indexOf(c[0]) < 0 && c[0].indexOf('pass') < 0 && c[0] !== 'colorful_pass' && c[0] !== 'colorful_pass_v2').map(c => `<br>附:${c[2]}×${fmtNum(c[1])}`).join('')}</div>
                         ${perks.length ? `<div class="sa-perks">${perks.map(x => `<span>${x}</span>`).join('')}</div>` : ''}
                         ${r.d ? `<div class="sa-desc">官方說明:${_escH(r.d).replace(/\n/g, ' / ')}</div>` : ''}
                         <div class="sa-meta">${this.limTxt(r)} · ${this.periodTxt(r)}</div>
                     </div>`;
                 };
-                el.innerHTML = `<div class="note">月卡與通行證的「每日領取」已攤提合計;<strong>石/${this.YUAN}高於基準(${base.toFixed(2)})就比買水晶包划算</strong>。任務通行證的任務獎勵軌(升級水晶/限定服裝)不在票面內,實際價值更高。${this.JP ? '' : `月卡類 master 常只有佔位價,請自填商店實售價——或直接參考標「官網」的<strong>兌換券版</strong>(官網買券、遊戲內兌換,價格已知還多送水晶)。`}</div>
+                el.innerHTML = `<div class="note">月卡與通行證的「每日領取」已攤提合計;基準 <strong>${base.toFixed(2)} 石/${this.YUAN}</strong>(App 常駐最佳)。任務通行證的任務獎勵軌(升級水晶/限定服裝)未計入。${this.JP ? '' : `月卡類 master 常只有佔位價,請自填商店實售價——或直接參考標「官網」的<strong>兌換券版</strong>(官網買券、遊戲內兌換,價格已知還多送水晶)。`}</div>
                     <div class="sa-grid pass">${ids.map(card).join('')}</div>`;
             }
         };
