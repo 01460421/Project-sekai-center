@@ -215,7 +215,7 @@ export function aiMembers() {
         top_limit: { type: 'integer', description: 'B30 清單筆數，預設＝上限 30' },
         max_const: { type: 'number', description: '只建議定數 ≤ 此值。「我只打得動 31 以下」時帶；不給則依最佳成績自動推上限' },
         stretch: { type: 'number', description: '自動上限在最佳成績之上多探幾點定數，預設 0.5、最大 5；有 max_const 時無效' },
-        pool: { type: 'string', enum: ['all','tw','jp'], description: '建議清單的曲庫範圍，預設 all。tw＝台服打得到、jp＝只看日服限定。B30 本身不受影響' },
+        pool: { type: 'string', enum: ['all','tw','jp'], description: '建議清單的曲庫範圍，預設 all。tw＝台服打得到、jp＝日服限定與台服尚未上線。B30 本身不受影響' },
         target: { type: 'string', enum: ['all','fc','ap'], description: '目標種類，預設 all。fc＝先打到 FC（好上手）、ap＝補 AP' } } } },
     { name: 'get_bonus_cards',
       description: '查某期活動的加分卡：該期加成屬性／團體／主推角色、哪些角色吃加成，以及每張卡實際加成％與原因（同角色＋同屬性／只同角色／只同屬性／本期活動卡）。問「這期加分卡有哪些」「我這張吃不吃加成」「某卡這期幾％」時用。',
@@ -445,7 +445,7 @@ export function aiMembers() {
         level: { type: 'integer', description: '遊戲內等級（整數 Lv，範圍 24～38），不是定數；「定數 32」要用 const_eq' },
         level_min: { type: 'integer', description: '遊戲內等級下限（含）' },
         level_max: { type: 'integer', description: '遊戲內等級上限（含）' },
-        pool: { type: 'string', enum: ['all','tw','jp'], description: '曲庫，預設 all。tw＝台服打得到、jp＝日服限定；問台服的事就帶 tw' },
+        pool: { type: 'string', enum: ['all','tw','jp'], description: '曲庫，預設 all。tw＝台服打得到、jp＝日服限定與台服尚未上線；問台服的事就帶 tw' },
         sort: { type: 'string', enum: ['const_desc','const_asc','level_desc','level_asc','song_id'], description: '排序，預設 const_desc' },
         limit: { type: 'integer', description: '回幾筆，預設 20、上限 100。是完整排序後的前 N 筆，不是取樣' },
         offset: { type: 'integer', description: '從第幾筆開始（0 起算），配合 limit 翻頁' } } } },
@@ -1512,8 +1512,11 @@ export function aiMembers() {
            「+」記號一律計入運算（+ = +0.05、++ = +0.09999999，貼著下一帶但嚴格小於），
            実効值 AP=定數、FC=定數−1，B30 分母固定 30（不足 30 張也除以 30）。 */
         const PLUS = [0, 0.05, 0.09999999];
-        const cval = c => c.c + PLUS[c.p || 0];
-        const clab = c => c.c.toFixed(1) + '+'.repeat(c.p || 0);
+        // EXPERT 定數來源跟 B30 頁的設定走（sekai-b30-ex＝39s 時用 x 欄）；wait＝台服還沒上線
+        const x39 = (() => { try { return localStorage.getItem('sekai-b30-ex') === '39s'; } catch (e) { return false; } })(), xon = c => x39 && c.d === 'expert' && c.x != null;
+        const wait = c => c.at > Date.now();
+        const cval = c => (xon(c) ? c.x : c.c + PLUS[c.p || 0]);
+        const clab = c => (xon(c) ? c.x.toFixed(1) : c.c.toFixed(1) + '+'.repeat(c.p || 0));
         const key = c => c.d[0] + c.id;                       // 'm329' / 'a487' / 'e162'
         const eff = (c, m) => (m === 2 ? cval(c) : m === 1 ? cval(c) - 1 : 0);
         const DN = { master: 'MASTER', append: 'APPEND', expert: 'EXPERT' };
@@ -1554,8 +1557,8 @@ export function aiMembers() {
 
         const cands = [];
         D.charts.forEach(c => {
-          if (pool === 'tw' && c.jp) return;
-          if (pool === 'jp' && !c.jp) return;
+          if (pool === 'tw' && (c.jp || wait(c))) return;
+          if (pool === 'jp' && !c.jp && !wait(c)) return;
           const k = key(c), m = marks[k] | 0, base = cval(c);
           const plans = m === 0 ? [['FC', base - 1, fcCap], ['AP', base, apCap]]
                       : m === 1 ? [['AP', base, Infinity]]                      // 已 FC 的不套上限
@@ -1580,7 +1583,7 @@ export function aiMembers() {
               current: m === 1 ? 'FC' : '未標記', target: tg,
               value_after: r2(nv),
               b30_gain: r4(gain), b30_after: r3(after / 30),
-              jp_only: !!c.jp, estimated_const: !!c.e,
+              jp_only: !!c.jp, tw_unreleased: wait(c), estimated_const: !!c.e,
               reason: inTop.has(k)
                 ? (m === 1 ? '已在 B30 內，補到 AP 就是原地 +1 実効值' : '已在 B30 內')
                 : (top.length < 30 ? '目前不滿 30 張，直接補位' : '擠掉門檻 ' + r2(t30)),
@@ -1605,14 +1608,14 @@ export function aiMembers() {
               ? '要擠進 B30：AP 一張定數 ≥ ' + r2(t30) + '，或 FC 一張定數 ≥ ' + r2(t30 + 1) + '。'
               : '還沒滿 30 張，任何一張新標記都會直接進榜。',
           },
-          tw_theory_max: r3(D.charts.filter(c => !c.jp).map(cval).sort((x, y) => y - x)
+          tw_theory_max: r3(D.charts.filter(c => !c.jp && !wait(c)).map(cval).sort((x, y) => y - x)
             .slice(0, 30).reduce((s, v) => s + v, 0) / 30),
           top30: top.slice(0, tLim).map((x, i) => ({
             rank: i + 1, song_id: x.c.id, title: x.c.t, title_tc: x.c.tc || null,
             difficulty: DN[x.c.d] || x.c.d, level: x.c.lv,
             const_value: r2(cval(x.c)), const_label: clab(x.c),
             mark: x.m === 2 ? 'AP' : 'FC', value: r2(x.v),
-            jp_only: !!x.c.jp, estimated_const: !!x.c.e,
+            jp_only: !!x.c.jp, tw_unreleased: wait(x.c), estimated_const: !!x.c.e,
           })),
           suggestions: cands.slice(0, sLim),
           suggestion_basis: {
@@ -1634,7 +1637,7 @@ export function aiMembers() {
             + (hardCap != null
                 ? '這次只看定數 ≤ ' + hardCap + ' 的譜面（max_const）。'
                 : '預設只推薦定數 ≤ 玩家自己最佳成績 +' + stretch + ' 的譜面（已 FC 的補 AP 不受此限），要看更硬的目標就調大 stretch 或直接給 max_const。')
-            + 'jp_only=true 是日服限定曲，台服玩不到（標了一樣計入 B30）；estimated_const=true 是難易度表未收錄、以等級推估的定數。'
+            + 'jp_only=true 是日服限定曲，台服玩不到（標了一樣計入 B30）；tw_unreleased=true 是台服尚未上線、目前玩不到；estimated_const=true 是難易度表未收錄、以等級推估的定數。'
             + '成績來自使用者在「B30 產生器」頁的手動勾選（只存這台瀏覽器），沒勾的譜面一律當未達成。'
             + (cands.length ? '' : '這次沒有任何能拉高 B30 的目標：不是已經全 AP，就是上限卡太緊——放寬 stretch／max_const 再問一次。'),
         };
@@ -5344,8 +5347,11 @@ export function aiMembers() {
            「+」是定數的一部分（+＝+0.05、++＝+0.09999999，貼著下一帶但嚴格小於），
            區間篩選與排序都得用含「+」的值，否則 31.5++ 會被當成 31.5 排在 31.5+ 前面。 */
         const PLUS = [0, 0.05, 0.09999999];
-        const cval = c => c.c + PLUS[c.p || 0];
-        const clab = c => c.c.toFixed(1) + '+'.repeat(c.p || 0);
+        // EXPERT 定數來源跟 B30 頁的設定走（sekai-b30-ex＝39s 時用 x 欄）；wait＝台服還沒上線
+        const x39 = (() => { try { return localStorage.getItem('sekai-b30-ex') === '39s'; } catch (e) { return false; } })(), xon = c => x39 && c.d === 'expert' && c.x != null;
+        const wait = c => c.at > Date.now();
+        const cval = c => (xon(c) ? c.x : c.c + PLUS[c.p || 0]);
+        const clab = c => (xon(c) ? c.x.toFixed(1) : c.c.toFixed(1) + '+'.repeat(c.p || 0));
         const DN = { master: 'MASTER', append: 'APPEND', expert: 'EXPERT' };
         const r2 = v => +v.toFixed(2);
         // 模型很愛把沒用到的參數塞 null，而 +null===0 會變成「篩 0」，所以不能只用 Number.isFinite
@@ -5379,12 +5385,12 @@ export function aiMembers() {
 
         const hit = D.charts.filter(c => {
           if (diff && c.d !== diff) return false;
-          if (pool === 'tw' && c.jp) return false;
-          if (pool === 'jp' && !c.jp) return false;
+          if (pool === 'tw' && (c.jp || wait(c))) return false;
+          if (pool === 'jp' && !c.jp && !wait(c)) return false;
           if (songId != null && c.id !== songId) return false;
           if (eqBase != null) {
-            if (Math.abs(c.c - eqBase) > 1e-9) return false;
-            if (eqPlus != null && (c.p || 0) !== eqPlus) return false;
+            if (Math.abs((xon(c) ? c.x : c.c) - eqBase) > 1e-9) return false;
+            if (eqPlus != null && (xon(c) ? 0 : c.p || 0) !== eqPlus) return false;
           }
           const v = cval(c);
           if (cMin != null && v < cMin - 1e-9) return false;
@@ -5438,7 +5444,7 @@ export function aiMembers() {
             const_label: clab(c),              // 表上的寫法，例如 "31.5+"
             const_value: r2(cval(c)),          // 實際參與計算的數值，例如 31.55
             ...(c.d === 'expert' && c.x != null ? { const_39s: c.x } : {}),   // 紅譜另附 39s 表定數（B30 產生器可自選採用）
-            jp_only: !!c.jp, estimated_const: !!c.e,
+            jp_only: !!c.jp, tw_unreleased: wait(c), estimated_const: !!c.e,
           })),
           data_source: D.source, chart_count: D.charts.length,
           updated: D.builtAt ? new Date(D.builtAt).toISOString().slice(0, 10) : null,
@@ -5450,7 +5456,7 @@ export function aiMembers() {
             + '所以 ++ 的 const_value 四捨五入後會顯示成下一個整數（34.9++ → 35），要唸出來請以 const_label 為準。'
             + 'difficulty 只有 MASTER／APPEND／EXPERT——難易度表沒收 EASY／NORMAL／HARD，也不是每首曲子都有 EXPERT 列（全表只有 36 張），'
             + '查不到不等於那張譜面不存在，只是表沒收。'
-            + 'jp_only=true 是日服限定曲、台服點不到；estimated_const=true 是難易度表未收錄、由等級推估的定數（全表 7 張，要註明是估的）。'
+            + 'jp_only=true 是日服限定曲、台服點不到；tw_unreleased=true 是台服尚未上線、目前玩不到；estimated_const=true 是難易度表未收錄、由等級推估的定數（全表 7 張，要註明是估的）。'
             + 'charts 是全部 ' + hit.length + ' 筆符合條件的譜面依 ' + sort + ' 完整排序後的第 '
             + (off + 1) + '～' + (off + page.length) + ' 筆，不是取樣；要更多就調 limit（最多 100）／offset，不要用多次小批次拼湊。'
             + 'song_id 可直接餵給 get_songs 查作曲者／音符數／曲長；要算使用者自己的 B30 或「下一張打哪首最划算」請用 get_b30。',

@@ -29,16 +29,16 @@ const CSS = `
 .rc-wrap{display:flex;flex-direction:column;gap:13px;margin:13px 0 4px}
 .rc-card{border:1px solid var(--border);border-radius:var(--r-lg,16px);background:var(--card);box-shadow:var(--sh-xs,none);padding:14px 16px;min-width:0}
 .rc-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}
-.rc-h b{font-size:15px;font-weight:800;color:var(--ink)}
+.rc-h b{font-size:16px;font-weight:800;color:var(--ink)}
 .rc-sub{font-size:12px;color:var(--text-3);line-height:1.65}
 .rc-note{font-size:12px;color:var(--text-2);line-height:1.7;margin-top:8px}
 .rc-warn{color:var(--warn,#9a6400);font-weight:700}
 .rc-row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:10px 0}
 .rc-f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--text-2);min-width:0}
-.rc-f input,.rc-f select,.rc-sel{height:38px;padding:0 10px;border:1px solid var(--border);border-radius:10px;background:var(--card-2);color:var(--ink);font:inherit;font-size:14px;min-width:0;max-width:100%}
+.rc-f input,.rc-f select,.rc-sel{height:44px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--ink);font:inherit;font-size:14px;min-width:0;max-width:100%}
 .rc-f input{width:9.5em;font-family:var(--font-num);text-align:right}
 .rc-f input.rc-w6{width:6.5em}
-.rc-btn{height:36px;padding:0 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.rc-btn{height:36px;padding:0 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
 .rc-btn:hover{background:var(--bg-soft,var(--card-2))}
 .rc-btn.on,.rc-btn.pri{background:var(--cta);border-color:transparent;color:#fff}
 .rc-btn:disabled{opacity:.5;cursor:default}
@@ -88,17 +88,17 @@ const pageRoot = () => document.querySelector('.sc-page > .u-a3');
 function card(wrap, key, build, upd) {
   if (!wrap) return;
   let el = wrap.querySelector(':scope > [data-rc="' + key + '"]');
-  if (!el) { el = document.createElement('section'); el.className = 'rc-card'; el.dataset.rc = key; wrap.appendChild(el); try { build(el); } catch (e) { el.textContent = ''; } if (FOLD.test(key) && innerWidth <= 900) fold(el); }
+  if (!el) { el = document.createElement('section'); el.className = 'rc-card'; el.dataset.rc = key; wrap.appendChild(el); try { build(el); } catch (e) { el.textContent = ''; } if (key === 'crew' || (FOLD.test(key) && innerWidth <= 900)) fold(el); }
   try { upd && upd(el); } catch (e) {}
   el._seen = tickN;
 }
-/* 手機：次要工具卡預設只留標題列，點標題展開（主要結果與輸入不收） */
+/* 手機：次要工具卡預設只留標題列，點標題展開（主要結果與輸入不收）；車隊試算不分裝置都先收起 */
 const FOLD = /^(pins|ovl|remind|goal|gap|exp)$/;
 function fold(el) {
   const h = $(el, '.rc-h'); if (!h) return;
   el.classList.add('rc-min'); h.setAttribute('role', 'button'); h.tabIndex = 0; h.setAttribute('aria-expanded', 'false');
-  const t = e => { if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); h.setAttribute('aria-expanded', String(!el.classList.toggle('rc-min'))); };
-  h.addEventListener('click', t); h.addEventListener('keydown', t);
+  /* 只聽 click：Enter／空白鍵由 js/app.js 的全域處理（role=button）轉成 click，這裡再聽 keydown 會一次切換兩下 */
+  h.addEventListener('click', () => { h.setAttribute('aria-expanded', String(!el.classList.toggle('rc-min'))); });
 }
 function sweep(wrap) { if (wrap) [...wrap.children].forEach(c => { if (c._seen !== tickN) c.remove(); }); }
 const $ = (el, q) => el.querySelector(q);
@@ -109,7 +109,7 @@ function kick() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; tick();
 
 function tick() {
   if (!APP) return;
-  const s = S(), sig = [s.page, s.rankTab, s.anaTab, s.ctab, s.srv, s.live && s.live.id, s.borders && (s.borders.player_border_rankings || []).length, s.pid, s.rOwnV, s.evInfo ? 1 : 0, (s.rateCards || []).length, (s.epSongs || []).length, s.bonus, s.power, s.skill, s.mode, s.songKey, s.diff, s.energy, s.interval, s.carStates ? Object.keys(s.carStates).length : 0, s.car, s.accData ? 1 : 0, s.bdbReady, s.lang, s._liveAt, s.liveStaleAt, s.epErr].join('|') + '|' + (APP._liveAt || 0) + '|' + (document.querySelector('.cv-brow') ? 1 : 0) + (pageRoot() ? 1 : 0);
+  const s = S(), sig = [s.page, s.rankTab, s.anaTab, s.ctab, s.srv, s.live && s.live.id, s.borders && (s.borders.player_border_rankings || []).length, s.pid, s.rOwnV, s.evInfo ? 1 : 0, (s.rateCards || []).length, (s.epSongs || []).length, s.bonus, s.power, s.skill, s.mode, s.songKey, s.diff, s.energy, s.interval, s.carStates ? Object.keys(s.carStates).length : 0, s.car, s.carTab, s.me ? 1 : 0, s.accData ? 1 : 0, s.bdbReady, s.lang, s._liveAt, s.liveStaleAt, s.epErr].join('|') + '|' + (APP._liveAt || 0) + '|' + (document.querySelector('.cv-brow') ? 1 : 0) + (pageRoot() ? 1 : 0);
   /* DOM 換了（換頁、模板重畫掉我們的容器）或狀態換了才重算 */
   /* 簽章裡要有 epErr：曲庫載入失敗／按了重試時 epSongs 的長度沒變，少了它 epWait() 那句「載入失敗，點此重試」根本不會被畫出來 */
   const lost = ['rc-rank', 'rc-ana', 'rc-ev', 'rc-calc', 'rc-car'].some(id => { const e = document.getElementById(id); return e && !e.isConnected; });
@@ -572,9 +572,11 @@ function updOwn(el) {
 function carPage(s) {
   const wrap = slot('rc-car', pageRoot());
   if (!wrap) return;
-  if (s.carStates && Object.keys(s.carStates).length) card(wrap, 'exp', buildExp, updExp);
-  card(wrap, 'crew', buildCrew, updCrew);
-  card(wrap, 'sample', buildSample, null);
+  /* 有班表：試算只放在班表、統計分頁，範例班表不放；沒有班表（未登入、連不上、沒有車隊）：範例排在試算前面 */
+  const has = !!(s.carStates && Object.keys(s.carStates).length), tab = s.carTab || 'sched';
+  if (has) card(wrap, 'exp', buildExp, updExp);
+  else card(wrap, 'sample', buildSample, null);
+  if (!has || tab === 'sched' || tab === 'stats') card(wrap, 'crew', buildCrew, updCrew);
   sweep(wrap);
 }
 const SEATS = ['P1', 'P2', 'P3', 'P4', 'P5'];
@@ -583,7 +585,7 @@ function buildCrew(el) {
   const def = SEATS.map(() => ({ p: +s.power || 250000, b: +s.bonus || 250, e: Math.round((+s.skill || 2.5) * 100) }));
   const M = Array.isArray(saved && saved.m) && saved.m.length === 5 ? saved.m : def, L = [tr('綜合力'), tr('活動加成 %'), tr('實效值 %'), tr('每局 P')];
   el.innerHTML = `<div class="rc-h"><b>${esc(tr('車隊試算'))}</b><span class="rc-sub" data-k="song"></span></div>
-    <div class="rc-sub">${esc(tr('填每位成員的綜合力、活動加成與實效值，算整車每局活動 P、時速，再依目標反推要排幾班。不用登入。'))}</div>
+    <div class="rc-sub">${esc(tr('填每位成員的綜合力、活動加成與實效值，算整車每局活動 P、時速，再依目標反推要排幾班。'))}<span data-k="nologin"> ${esc(tr('不用登入。'))}</span></div>
     <div class="rc-tw"><table class="rc-t rc-crew"><thead><tr><th>${esc(tr('位置'))}</th><th>${esc(L[0])}</th><th>${esc(L[1])}</th><th>${esc(L[2])}</th><th>${esc(L[3])}</th></tr></thead><tbody>
     ${M.map((m, i) => `<tr><td class="rc-l">${SEATS[i]}<small>${esc(i === 0 ? tr('跑者') : i === 1 ? tr('S6 位') : tr('推手'))}</small></td>
       <td data-l="${esc(L[0])}"><input class="rc-sel rc-in rc-inp" inputmode="numeric" data-m="${i}" data-f="p" value="${esc(m.p)}" aria-label="${esc(SEATS[i] + ' ' + L[0])}"></td>
@@ -593,7 +595,7 @@ function buildCrew(el) {
     </tbody></table></div>
     <div class="rc-row"><label class="rc-f">${esc(tr('吃幾火'))}<select data-k="fire">${[0, 1, 2, 3, 5, 7, 10].map(f => `<option value="${f}"${f === (saved && saved.fire != null ? saved.fire : 3) ? ' selected' : ''}>${f}</option>`).join('')}</select></label>
       <label class="rc-f">${esc(tr('跑者目前 P'))}<input inputmode="numeric" data-k="cur" value="${esc(saved && saved.cur || '')}"></label>
-      <label class="rc-f">${esc(tr('目標 P'))}<input inputmode="numeric" data-k="goal" value="${esc(saved && saved.goal || '')}" placeholder="${esc(tr('例：T1000'))}"></label>
+      <label class="rc-f">${esc(tr('目標 P'))}<input inputmode="numeric" data-k="goal" value="${esc(saved && saved.goal || '')}" placeholder="${esc(tr('例：30000000'))}"></label>
       <label class="rc-f">${esc(tr('每班幾小時'))}<input inputmode="decimal" class="rc-w6" data-k="shift" value="${esc(saved && saved.shift || 1)}"></label></div>
     <div class="rc-kpi" data-k="kpi"></div><div class="rc-note" data-k="note"></div>`;
   const save = () => {
@@ -606,6 +608,7 @@ function buildCrew(el) {
 function updCrew(el) {
   const s = S();
   const note = $(el, '[data-k=note]');
+  $(el, '[data-k=nologin]').hidden = !!(s.me || APP._carLinkOn);
   if (!(s.epSongs || []).length) { epWait(note); return; }
   note.style.cursor = ''; note.onclick = null;
   const song = APP.songById(s.songKey) || (s.epSongs || [])[0], d = song && song.d && (song.d[s.diff] || song.d.M);

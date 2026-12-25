@@ -45,12 +45,13 @@
 #carPg .car-flash{animation:carFlash 1.6s ease 2}
 @keyframes carFlash{50%{box-shadow:inset 0 0 0 2px var(--accent)} }
 #carPg .car-jump,#carPg .car-selx{display:none}
-#carPg .car-gset{display:contents}
+#carPg .car-gset,#carPg .car-more{display:contents}
 #carPg [data-car-guide],#carPg .car-row,#carPg .car-col{scroll-margin-top:calc(var(--head-h,58px) + 12px)}
 [data-rc="sample"] .rc-t th{text-align:left}
 #carPg .car-nxt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding:9px 13px;border:1px solid color-mix(in oklab,var(--accent) 30%,var(--border));border-radius:var(--r-md);background:color-mix(in oklab,var(--accent) 7%,var(--card));font-size:13px;color:var(--text)}
 #carPg .car-msg{margin-top:9px;padding:8px 12px;border-radius:var(--r-md);background:var(--card-2);font-size:13px;line-height:1.6;color:var(--text)}
 #carPg .car-msg[data-bad="1"]{color:var(--bad);background:color-mix(in oklab,var(--bad) 9%,var(--card))}
+#carPg .car-alts:not(:empty){display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 #carPg [aria-disabled="true"]{opacity:.55;cursor:default}
 #carPg .car-mbft{position:sticky;bottom:0;z-index:1;margin:14px -18px 0;padding:12px 18px;background:var(--card);border-top:1px solid var(--border)}
 @media (min-width:641px){
@@ -86,7 +87,15 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
 #carPg .car-tf>.car-w{grid-column:1/-1}
 #carPg .car-tf3{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
 #carPg .car-selx:not(:empty){display:block;flex-basis:100%;font-size:12px;color:var(--text-3);line-height:1.6}
-#carPg .car-bar>.car-btn{padding-left:12px;padding-right:12px}
+#carPg .car-bar{gap:8px!important;margin-bottom:10px!important}
+#carPg .car-bar>.car-ctx{flex:1 1 0!important;white-space:nowrap!important}
+#carPg .car-bar .car-m-only{display:inline-flex;align-items:center;justify-content:center}
+#carPg .car-bar>.car-btn{flex:none;min-height:40px;padding:0 14px}
+#carPg .car-bar>.car-reload{display:inline-flex;align-items:center;justify-content:center;width:44px;padding:0}
+#carPg .car-reload>.car-rl-t{display:none}
+#carPg .car-more{display:none}
+#carPg .car-more[data-open="1"]{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+#carPg .car-more>.car-btn{flex:1 1 auto;justify-content:center;min-height:40px;padding:0 12px}
 #carPg [data-sec="settings"] div:has(>select){flex:1 1 100%!important}
 #carPg [data-sec="settings"] div>select{width:100%;box-sizing:border-box}
 #carPg .car-tb{display:flex;gap:8px}
@@ -156,16 +165,20 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
       <!-- 車隊與身分 -->
       <div class="car-bar" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
         <div class="car-ctx" style="flex:1;min-width:0;font-size:13px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ carCtx }}</div>
+        <button type="button" onClick="{{ onCarReload }}" class="car-btn u-b17 car-reload" aria-label="{{ carBusyTxt }}"><svg class="car-m-only" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"></path></svg><span class="car-rl-t">{{ carBusyTxt }}</span></button>
+        <!-- 手機：切換車隊、群名、引導、登出收進「更多」；桌機照舊攤開（.car-more 是 display:contents） -->
+        <button type="button" class="car-btn car-m-only car-more-t" aria-expanded="{{ carMoreOpen }}" onClick="{{ onCarMoreTgl }}" style="background:var(--card)">更多</button>
+        <div class="car-more" data-open="{{ carMoreOpen1 }}">
         <sc-if value="{{ carMultiGuild }}">
           <button type="button" onClick="{{ onCarGuildToggle }}" class="car-btn" aria-haspopup="listbox" aria-expanded="{{ carGuildOpen }}" style="background:var(--card);line-height:normal">切換車隊 {{ carGuildArrow }}</button>
         </sc-if>
         <sc-if value="{{ carGNameCan }}">
           <button type="button" onClick="{{ onCarGNameEdit }}" class="car-btn" aria-expanded="{{ carGNameOpen }}" style="background:var(--card);line-height:normal">{{ carGNameBtn }}</button>
         </sc-if>
-        <button type="button" onClick="{{ onCarReload }}" class="car-btn u-b17">{{ carBusyTxt }}</button>
         <!-- 設定引導／使用引導：隨時重看（本體在 js/car.js 的 carGuide*；遮罩在這個檔最下面） -->
         <button type="button" data-car-guide="btn" onClick="{{ onCarGuideOpen }}" class="car-btn" style="background:var(--card);line-height:normal">{{ carGdBtn }}</button>
         <sc-if value="{{ carOutShow }}"><a href="{{ carLogoutUrl }}" class="car-btn" style="background:var(--card);text-decoration:none;display:inline-block;line-height:normal">登出</a></sc-if>
+        </div>
       </div>
 
       <!-- QQ 車隊群名（管理員）：QQ 機器人拿不到群名稱，在這裡取名，車隊裡每個人切換車隊時都看得到 -->
@@ -461,7 +474,8 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
           <!-- 成員：一次報一段時間（可選 S6）／取消 -->
           <sc-if value="{{ carASelfShow }}">
             <div class="car-card" data-car-guide="self" style="padding:17px 19px">
-              <div role="heading" aria-level="3" style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:9px">我要報班</div>
+              <div role="heading" aria-level="3" style="font-size:14px;font-weight:800;color:var(--ink);margin-bottom:9px">我要報班<span> · {{ carCurNm }}</span></div>
+              <sc-if value="{{ carMultiCar }}"><div class="car-seg" role="radiogroup" aria-label="選擇車" style="overflow-x:auto;scrollbar-width:none;margin-bottom:8px"><sc-for list="{{ carCarTabs }}" as="c"><button type="button" role="radio" aria-checked="{{ c.sel }}" onClick="{{ onCarNo }}" data-v="{{ c.v }}" style="padding:5px 12px;background:{{ c.bg }};color:{{ c.fg }};box-shadow:{{ c.sh }}">{{ c.n }}</button></sc-for></div></sc-if>
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
                 <select aria-label="日期" value="{{ carAD }}" onChange="{{ onField }}" data-k="carAD" sc-options="{{ carADateOpts }}" style="flex:1 1 130px;min-width:0;padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);font-size:13px;min-height:40px;outline:none;font-family:inherit"></select>
                 <input class="car-in" placeholder="時段 20-22" aria-label="時段" value="{{ carAR }}" onInput="{{ onField }}" onKeyDown="{{ onCarARKey }}" data-act="self" enterkeyhint="go" data-k="carAR" autocomplete="off" style="flex:1 1 90px;width:auto;min-width:0;min-height:40px">
@@ -476,6 +490,7 @@ div:has(+.car-pop.modal){background:rgba(10,14,28,.45)!important}
               </div>
               <div style="font-size:12px;color:var(--text-3);line-height:1.75;margin-top:9px">「20-22」是 20:00～22:00 兩個時段，跨午夜寫「22-26」。報班後由管理員確認（車隊開了自動確認就直接依倍率排位）；沒開班或已鎖班的時段會略過。</div>
               <sc-if value="{{ carAMsg }}"><div class="car-msg" data-bad="{{ carAMsgBad }}">{{ carAMsg }}</div></sc-if>
+              <div class="car-alts"><sc-for list="{{ carAAlts }}" as="o"><button type="button" class="car-mini" onClick="{{ onCarNo }}" data-v="{{ o.v }}">{{ o.n }}</button></sc-for></div>
             </div>
           </sc-if>
           <div class="car-card" style="padding:17px 19px">

@@ -100,12 +100,13 @@ button:disabled{cursor:default}
 .bar .in{max-width:640px;margin:0 auto}
 .bar .cnt{font-size:15px;color:var(--ink2);margin-bottom:8px;display:flex;align-items:center;gap:8px}
 .bar .cnt b{font-weight:normal;color:var(--acc);font-size:18px}
-.bar .busy{margin-left:auto;font-size:14px;color:var(--ink3)}
+.bar .cnt .sn{flex:0 0 auto}
+.bar .cnt .ss{flex:1 1 auto;min-width:0;font-size:14px;line-height:1.4;color:var(--ink)}
+.bar .busy{flex:0 0 auto;min-width:90px;margin-left:auto;text-align:right;font-size:14px;color:var(--ink3)}
 .bar .btns{display:flex;gap:8px}
 .bar .btns .btn{flex:1 1 0;padding:0 6px;min-width:0}
-.bar .cnt{margin-bottom:6px}
-.bar .cnt .btn.clr{margin-left:auto;min-height:44px;padding:0 14px;font-size:15px;color:var(--ink2);background:#f7f9fc}
-.bar .busy+.btn.clr{margin-left:10px}
+.bar .cnt{margin-bottom:6px;min-height:44px}
+.bar .cnt .btn.clr{flex:0 0 auto;margin-left:auto;min-height:44px;padding:0 14px;font-size:15px;color:var(--ink2);background:#f7f9fc}
 /* 上方選單（報班／查詢／我的／管理）：分段按鈕、捲動時黏在上面 */
 .menu{position:-webkit-sticky;position:sticky;top:0;z-index:9;background:var(--bg);margin:0 -16px 14px;padding:8px 16px}
 .seg{display:flex;gap:4px;background:#e9eef5;border:1px solid var(--line);border-radius:12px;padding:4px}
@@ -132,7 +133,7 @@ button:disabled{cursor:default}
 .res.part>h2{color:var(--warn)}
 .panel>.box:last-child{margin-bottom:0}
 details.box>summary .note{background:none;border:0;padding:0;margin:0}
-@media (min-width:700px){.wrap{padding:24px 16px}.hours{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hr{margin-bottom:0}}
+@media (min-width:700px){.wrap{padding:24px 16px}.hours{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hours{margin-bottom:16px}.hr{margin-bottom:0;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-justify-content:flex-start;justify-content:flex-start;-webkit-align-items:stretch;align-items:stretch}.hr .mine{-webkit-align-self:flex-start;align-self:flex-start}}
 .kv{display:flex;flex-direction:column;gap:4px}
 .kvr{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line,#e3e7ee)}
 .kvr:last-child{border-bottom:0}
@@ -380,8 +381,18 @@ details.brule[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
 #head .open{margin-top:6px;padding:2px 10px;font-size:14px}
 #head .upd{margin-top:4px;font-size:12px}
 #head .sheettop{position:absolute;right:12px;top:12px;width:auto;min-height:44px;margin:0;padding:0 14px;font-size:15px}
-#pick.nod #dayLbl,#pick.nod #dayTabs{display:none}
-#pick .lbl{margin-top:0}
+/* 選車與日期同一列：車在左（最多佔 45%），日期在右，各自橫向捲動 */
+#pick{display:flex}
+#carTabs{flex:0 0 auto;max-width:45%;margin-right:8px;padding-right:8px;border-right:1px solid var(--line2)}
+#dayTabs{flex:1 1 0;min-width:0}
+#pick.nod #dayTabs{display:none}
+#pick.nod #carTabs{max-width:100%;margin-right:0;border-right:0}
+/* 報班結果明細：放在底部動作列裡，不捲動時段清單 */
+#barRes .res{margin-bottom:10px;padding:10px 12px;max-height:40vh;overflow:auto;-webkit-overflow-scrolling:touch;font-size:15px}
+.res .rh{display:flex;align-items:center}
+.res .rh h2{flex:1 1 auto;min-width:0;margin:0}
+.res .rh .btn{min-height:44px;font-size:15px}
+.res.good>.rh h2{color:var(--ok)}.res.err>.rh h2{color:var(--bad)}.res.part>.rh h2{color:var(--warn)}
 .fold{display:block;width:100%;min-height:46px;margin-bottom:10px;border:1px dashed var(--line2);border-radius:10px;background:#fff;color:var(--ink2);font-size:15px}
 .hours .fold{grid-column:1/-1;margin-bottom:0}
 @media (max-width:699px){.hours .fold{margin-bottom:10px}}
@@ -455,7 +466,6 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
 
     <div id="pick" hidden>
     <div id="carTabs" class="tabs" role="group" aria-label="選車" hidden></div>
-    <div class="lbl" id="dayLbl">選日期</div>
     <div id="dayTabs" class="tabs" role="group" aria-label="選日期"></div>
     </div>
 
@@ -523,27 +533,27 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
 
     <section class="panel" id="pSign" data-panel="sign" role="tabpanel">
       <div class="guide" id="guide" hidden>
-        <p>① 點時段 → ② 按報推手／報 S6 → ③ 完成，下面會顯示結果</p>
+        <p>① 點時段 → ② 按報推手／報 S6 → ③ 看下方提示</p>
         <button type="button" class="gx" id="guideX">知道了</button>
       </div>
     <div class="heatw" id="heatW" hidden>
-      <div class="lbl">24 小時一覽：點一格跳到那個時段；按住橫向拖曳可以連續選取</div>
+      <div class="lbl">24 小時一覽</div>
       <div id="heat" class="heat" role="group" aria-label="24 小時缺人熱力條"></div>
       <div class="heat-ax" aria-hidden="true"><span>0</span><span>3</span><span>6</span><span>9</span><span>12</span><span>15</span><span>18</span><span>21</span></div>
-      <div class="heat-lg" aria-hidden="true"><i style="background:#eef4ff"></i>很缺<i style="background:#3d6fc4;border-color:#3566b8"></i>快滿<i style="background:#2f8f5b;border-color:#2f8f5b"></i>已滿<i style="background:repeating-linear-gradient(135deg,#d9dce3 0,#d9dce3 2px,#eceef2 2px,#eceef2 5px);border-color:#bfc4ce"></i>已鎖<i style="background:#e08a1e;border-color:#e08a1e;border-radius:50%"></i>你的班</div>
+      <div class="heat-lg" aria-hidden="true"><i style="background:#eef4ff"></i>很缺<i style="background:#6f9de6;border-color:#5f8fe0"></i>快滿<i style="background:#2f8f5b;border-color:#2f8f5b"></i>已滿<i style="background:repeating-linear-gradient(135deg,#d9dce3 0,#d9dce3 2px,#eceef2 2px,#eceef2 5px);border-color:#bfc4ce"></i>已鎖<i style="background:#e08a1e;border-color:#e08a1e;border-radius:50%"></i>你的班</div>
     </div>
     <div class="filt" id="filt" role="radiogroup" aria-label="篩選時段">
       <button type="button" role="radio" data-f="all">全部</button>
       <button type="button" role="radio" data-f="short">只看缺人</button>
       <button type="button" role="radio" data-f="mine">只看我的</button>
     </div>
-    <div class="lbl">點時段選取（可以多選，也可以跨日選；長按再上下拖可以連選）</div>
+    <div class="lbl">可多選，長按拖曳連選</div>
     <div id="dayNote" class="note" hidden></div>
     <div id="hours" class="hours"></div>
       <div class="slot" data-slot="sign"></div>
     <div class="box" id="selAct">
       <h2>其他報法：外援、報跑</h2>
-      <p class="note" id="selHint">先在上面點選時段，再按下面的按鈕（報推手、報 S6、取消在最下面）</p>
+      <p class="note" id="selHint">先選時段，再按下面的按鈕</p>
       <div class="grid2">
         <button class="btn big soft" id="bSupport" type="button">報外援</button>
         <button class="btn big soft" id="bRun" type="button" hidden>我來開車（報跑）</button>
@@ -621,17 +631,12 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
     <div class="box">
       <h2>我的資料</h2>
       <div id="prof"><p class="note">載入中…</p></div>
-    </div>
-
-    <div class="box" id="regBox">
-      <h2>登記倍率</h2>
-      <p class="note">倍率、綜合力有變的時候來這裡改，排班會照新的倍率排。</p>
-      <div class="grid2">
+      <div class="grid2" style="grid-template-columns:1fr">
         <button class="btn big soft" id="fReg" type="button" aria-expanded="false">登記／修改倍率</button>
       </div>
       <div id="regForm" class="sec" hidden>
         <h3>登記／修改我的倍率</h3>
-        <p class="note">只填要改的欄位就好，沒填的不會動。倍率是 1.18～3.88。</p>
+        <p class="note">只填要改的欄位，沒填的不會動。倍率是 1.18～3.88，之後照新的倍率排班。</p>
         <label class="fld"><span>名字</span><input id="rName" type="text" maxlength="20" autocomplete="off"></label>
         <div class="row2">
           <label class="fld"><span>推手倍率</span><input id="rH" type="text" maxlength="40" inputmode="decimal" placeholder="例 3.88" autocomplete="off"></label>
@@ -797,7 +802,8 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
 
 <div class="bar" id="bar" hidden>
   <div class="in">
-    <div class="cnt"><span>已選 <b id="selN">0</b> 個時段</span><span id="selH" hidden>，點上面的時段就能報班</span><span class="busy" id="busy" hidden>處理中…</span><button class="btn clr" id="bClear" type="button" disabled>清除選取</button></div>
+    <div id="barRes"></div>
+    <div class="cnt"><span class="sn">已選 <b id="selN">0</b> 個時段</span><span class="ss" id="selS"></span><span class="busy" id="busy" hidden>處理中…</span><button class="btn clr" id="bClear" type="button" disabled>清除選取</button></div>
     <div class="btns">
       <button class="btn pri" id="bPush" type="button" disabled>報推手</button>
       <button class="btn s6" id="bS6" type="button" disabled>報 S6</button>
@@ -972,7 +978,7 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
   /* 倍率顯示：最多兩位小數，去掉多餘的 0（3.880 → 3.88、4 → 4） */
   function fmtB(v) { var n = +v; if (!n) return ''; return String(Math.round(n * 100) / 100); }
 
-  /* ---------- 我的資料、成員倍率（機器人給一般成員的名冊：名字、倍率、S6、二開三開、多開、身分） ---------- */
+  /* ---------- 我的資料、成員倍率（機器人給一般成員的名冊：名字、倍率、S6、雙開三開、多開、身分） ---------- */
   function renderProfile() {
     var box = $('prof'); box.innerHTML = '';
     var ms = S.members || null, me = null, nm = S.meName || S.myName || '';
@@ -980,11 +986,11 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
     for (var i = 0; i < ms.length; i++) if (String(ms[i].name) === nm) { me = ms[i]; break; }
     if (!me) {
       box.appendChild(el('p', '', '名字：' + (nm || '（沒有名字）')));
-      box.appendChild(el('p', 'note', '名冊裡找不到你。還沒登記的話，在 QQ 群打 /登记 你的名字 h倍率'));
+      box.appendChild(el('p', 'note', '名冊裡找不到你，按下面的按鈕登記'));
       return;
     }
     var rows = [['名字', me.name], ['推手倍率', fmtB(me.bonus) || '未登記'], ['S6 倍率', fmtB(me.s6_bonus) || '未登記'],
-      ['二開倍率', fmtB(me.bonus_2) || '—'], ['三開倍率', fmtB(me.bonus_3) || '—'], ['預設開數', me.multi || '單開']];
+      ['雙開倍率', fmtB(me.bonus_2) || '—'], ['三開倍率', fmtB(me.bonus_3) || '—'], ['預設開數', me.multi || '單開']];
     if (me.identity) rows.push(['身分', me.identity]);
     var tb = el('div', 'kv');
     for (var j = 0; j < rows.length; j++) {
@@ -993,7 +999,6 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
       tb.appendChild(r);
     }
     box.appendChild(tb);
-    box.appendChild(el('p', 'note', '要改倍率：在 QQ 群打 /登记，或請管理員在車隊頁修改'));
   }
   function renderRoster() {
     var box = $('roster'); box.innerHTML = '';
@@ -1081,8 +1086,20 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
     $('livePause').hidden = !S.idle;
   }
 
+  /* 選中的車／日期換了，就把它捲進自己那一列的可視範圍；沒換就保留使用者捲到的位置 */
+  var tabSeen = {};
+  function tabFit(id, key, left) {
+    var box = $(id), b = box.querySelector('[aria-pressed="true"]');
+    if (!b || !box.clientWidth) { tabSeen[id] = ''; return; }
+    if (left != null) box.scrollLeft = left;
+    if (tabSeen[id] === key) return;
+    tabSeen[id] = key;
+    var o = box.getBoundingClientRect(), r = b.getBoundingClientRect();
+    if (r.left < o.left) box.scrollLeft -= o.left - r.left + 12;
+    else if (r.right > o.left + box.clientWidth) box.scrollLeft += r.right - o.left - box.clientWidth + 12;
+  }
   function renderCarTabs() {
-    var box = $('carTabs'); clear(box);
+    var box = $('carTabs'), left = box.scrollLeft; clear(box);
     var cars = (S.st && S.st.cars && S.st.cars.length) ? S.st.cars : S.cars;
     if (!cars || cars.length < 2) { box.hidden = true; return; }
     box.hidden = false;
@@ -1094,17 +1111,18 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
         if (S.busy || +c.no === +S.car) return;
         if (selCount() && !window.confirm('換車會清掉目前選的時段，確定要換嗎？')) return;
         S.car = +c.no; S.sel = {}; S.date = ''; S.st = null; S.stTxt = ''; S.stCar = 0; S.shCar = 0;
+        dropBarRes();
         renderAll();
         loadState(true);
       };
       box.appendChild(b);
     })(cars[i]);
+    tabFit('carTabs', String(S.car), left);
   }
 
   function renderDayTabs() {
-    var box = $('dayTabs'); clear(box);
+    var box = $('dayTabs'), left = box.scrollLeft; clear(box);
     var st = S.st || {}, days = st.days || [];
-    $('dayLbl').hidden = !days.length;
     for (var i = 0; i < days.length; i++) (function (d) {
       var key = (d.xday ? 'x:' : '') + d.date;
       var b = el('button', '', dayLabel(d.date, st.today, d.xday));
@@ -1116,6 +1134,7 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
       b.onclick = function () { S.date = key; renderDayTabs(); renderHours(); renderTools(); };
       box.appendChild(b);
     })(days[i]);
+    tabFit('dayTabs', S.car + '|' + S.date, left);
   }
 
   function currentDay() {
@@ -1139,9 +1158,9 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
     var rows = day.rows || [];
     if (!rows.length) { box.appendChild(el('div', 'box empty-day', '這天還沒有排班時段')); return; }
     var shown = 0, past = 0;
-    if (!day.xday) for (var q = 0; q < rows.length; q++) if (isPast(day.date, rows[q].hour) && passFilter(day, rows[q])) past++;
+    if (!day.xday) for (var q = 0; q < rows.length; q++) if (isPast(day.date, rows[q].hour) && !S.sel[selKey(day.date, rows[q].hour)] && passFilter(day, rows[q])) past++;
     if (past) box.appendChild(foldBtn(past));
-    for (var i = 0; i < rows.length; i++) { if (!passFilter(day, rows[i])) continue; if (past && !S.showPast && isPast(day.date, rows[i].hour)) continue; box.appendChild(hourBox(day, rows[i])); shown++; }
+    for (var i = 0; i < rows.length; i++) { if (!passFilter(day, rows[i])) continue; if (past && !S.showPast && isPast(day.date, rows[i].hour) && !S.sel[selKey(day.date, rows[i].hour)]) continue; box.appendChild(hourBox(day, rows[i])); shown++; }
     if (!shown) box.appendChild(el('div', 'box empty-day', past ? '接下來沒有符合的時段' : S.filter === 'short' ? '這天沒有缺人的時段' : '這天你沒有班'));
   }
 
@@ -1158,6 +1177,7 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
   function snapOf(r) { return { f: rowStat(r).full, l: !!(r && r.locked) }; } // 選的當下是不是已滿／已鎖（防撞退選用）
   function isMineRow(date, r) { return !!myOf(date, r.hour) || !!(r.p1 && r.p1.mine); }
   function passFilter(day, r) {
+    if (S.sel[selKey(day.date, r.hour)]) return true;   // 已選的一律留在清單，免得看不到還被送出
     if (S.filter === 'short') return !r.locked && rowStat(r).need > 0;
     if (S.filter === 'mine') return isMineRow(day.date, r);
     return true;
@@ -1295,6 +1315,7 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
         if (!canTap(r)) { notice(hourNum(r.hour) + ' 點已鎖，不能選'); return; }
         S.sel[key] = snapOf(r);
       }
+      dropBarRes();
       renderDayTabs(); renderHours(); renderBar();
     };
     return b;
@@ -1343,6 +1364,29 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
     box.appendChild(ul);
   }
 
+  /* 已選時段摘要：「12/25 16–17、20–22」，超過 2 段只列前 2 段 */
+  function selBrief() {
+    var g = selGroups(), out = [], n = 0;
+    for (var i = 0; i < g.order.length; i++) {
+      var dt = parseDate(g.order[i]), rs = ranges(g.by[g.order[i]]);
+      for (var j = 0; j < rs.length; j++) {
+        if (n++ < 2) out.push((!j && dt ? (dt.getMonth() + 1) + '/' + dt.getDate() + ' ' : '') + rs[j].replace('-', '–'));
+      }
+    }
+    return out.join('、') + (n > 2 ? ' 等 ' + n + ' 段' : '');
+  }
+  function selHasMine() {
+    var list = selList();
+    for (var i = 0; i < list.length; i++) if (myOf(list[i].date, list[i].hour)) return true;
+    return false;
+  }
+  /* 動作列高度會變（摘要換行、結果明細）：頁尾留白與提示條跟著量 */
+  function barFit() {
+    var b = $('bar'), h = b.hidden ? 0 : b.offsetHeight;
+    document.body.style.paddingBottom = h ? (h + 24) + 'px' : '';
+    $('toast').style.bottom = h ? (h + 10) + 'px' : '';
+  }
+  window.addEventListener('resize', function () { barFit(); });
   function renderBar() {
     var n = selCount();
     var showBar = !!S.st && S.tab === 'sign';
@@ -1350,12 +1394,13 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
     var min = !n && !S.busy;
     $('bar').className = min ? 'bar min' : 'bar';
     document.body.className = showBar ? (min ? 'withbar barmin' : 'withbar') : '';
-    $('selH').hidden = !min;
+    $('selS').textContent = n ? selBrief() : '';
     $('selN').textContent = String(n);
     $('busy').hidden = !S.busy;
     var off = !n || S.busy;
-    $('bPush').disabled = off; $('bS6').disabled = off; $('bCancel').disabled = off;
-    $('bClear').disabled = !n || S.busy;
+    $('bPush').disabled = off; $('bS6').disabled = off; $('bCancel').disabled = off || !selHasMine();
+    $('bClear').disabled = !n || S.busy; $('bClear').hidden = S.busy;   // 處理中只留一個，列高前後相同
+    barFit();
     renderTools();
   }
 
@@ -1401,20 +1446,36 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   $('guide').hidden = lsGet('sch-guide-off') === '1';
   $('guideX').onclick = function () { $('guide').hidden = true; lsSet('sch-guide-off', '1'); };
-  function placeRes() {   // 結果框放在目前分頁裡
-    var slot = document.querySelector('.slot[data-slot="' + S.tab + '"]');
+  function placeRes(inBar) {   // 結果框放在目前分頁裡；報班結果放在底部動作列
+    var slot = inBar ? $('barRes') : document.querySelector('.slot[data-slot="' + S.tab + '"]');
     if (slot && $('res').parentNode !== slot) slot.appendChild($('res'));
   }
 
   /* ---------- 結果 ---------- */
-  function showResult(lines, isErr, partial) {
-    placeRes();
+  function hideRes() { $('res').hidden = true; barFit(); }
+  function dropBarRes() { if (!$('res').hidden && $('res').parentNode === $('barRes')) hideRes(); }   // 改選時段或換車後，上一次的報班結果就收起來
+  /* kind：'err' 沒有成功、'part' 部分完成、'none' 沒有變動 */
+  function showResult(lines, kind) {
+    var inBar = S.tab === 'sign' && !$('bar').hidden;
+    placeRes(inBar);
     var r = $('res'); clear(r);
-    r.className = 'box res' + (isErr ? ' err' : partial ? ' part' : ' good');
-    r.appendChild(el('h2', '', isErr ? '沒有成功' : partial ? '部分完成（紅字的沒有報到）' : '完成了'));
+    r.className = 'box res ' + (kind === 'err' ? 'err' : 'part');
+    var hd = el('div', 'rh'), x = el('button', 'btn', '關閉');
+    x.type = 'button'; x.onclick = hideRes;
+    hd.appendChild(el('h2', '', kind === 'err' ? '沒有成功' : kind === 'part' ? '部分完成' : '沒有變動'));
+    hd.appendChild(x);
+    r.appendChild(hd);
     for (var i = 0; i < lines.length; i++) r.appendChild(el('p', lines[i][0], lines[i][1]));
     r.hidden = false;
+    r.scrollTop = 0;
+    barFit();
+    if (inBar) return;
     try { r.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { try { r.scrollIntoView(false); } catch (e2) {} }
+  }
+  /* 全部成功回 ''（不顯示明細，由提示條告知） */
+  function resKind(done, skip, err) {
+    if (done) return skip || err ? 'part' : '';
+    return err ? 'err' : 'none';
   }
   function hoursText(date, hs) {
     var out = [];
@@ -1471,7 +1532,7 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
       S.loading = false;
       failN = Math.min(failN + 1, 4);                      // 429／斷線：下次間隔加倍（最多 30 秒），不跳視窗
       if (fail(e, 'state')) return;
-      if (manual) showResult([['bad', '更新班表失敗：' + errText(e)]], true);
+      if (manual) showResult([['bad', '更新班表失敗：' + errText(e)]], 'err');
       else $('upd').textContent = '自動更新失敗（' + errText(e) + '），' + Math.round(pollDelay() / 1000) + ' 秒後再試';
     }).then(function () {
       if (S.again) { var m = !!S.againManual; S.again = false; S.againManual = false; return loadState(m); }
@@ -1576,7 +1637,7 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
   function act(action, role) {
     if (S.busy) return;
     if (!selCount()) return;
-    S.busy = true; renderBar(); hideToast();
+    S.busy = true; $('res').hidden = true; renderBar(); hideToast();
     // 報班前先拿最新班表再比一次：剛被報滿／鎖住的時段會被 checkSel 拿掉並提示
     (action === 'add' ? loadState(false) : Promise.resolve()).then(function () { act2(action, role); }, function () { act2(action, role); });
   }
@@ -1590,7 +1651,8 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
       roleAt[selKey(list[i].date, list[i].hour)] = action === 'cancel' ? myRole(list[i].date, list[i].hour) : role;
     }
     S.busy = true; renderBar();
-    var undo = [], nDone = 0;
+    var undo = [], nDone = 0, nUnk = 0, anySkip = false, okKeys = [], whys = [], wasFull = {};
+    for (var f0 = 0; f0 < list.length; f0++) { var r0 = rowOf(list[f0].date, list[f0].hour); if (r0 && rowStat(r0).full) wasFull[selKey(list[f0].date, list[f0].hour)] = 1; }
     var lines = [], anyErr = false, anyDone = false, stop = false, car = S.car;
     var verb = action === 'cancel' ? '已取消' : (role === 's6' ? '已報 S6' : '已報推手');
     var idx = 0;
@@ -1605,25 +1667,29 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
           lines.push(['ok', verb + '：' + hoursText(date, done)]);
           var g = {}, unk = [];
           for (var u = 0; u < done.length; u++) {
+            okKeys.push(selKey(date, done[u]));
             var ro = roleAt[selKey(date, done[u])] || '';
             roleRemember(car, date, done[u], action === 'cancel' ? '' : ro);
             if (!ro) { unk.push(done[u]); continue; }
             (g[ro] = g[ro] || []).push(done[u]);
           }
           for (var gr in g) undo.push({ date: date, hours: g[gr], role: gr });
+          nUnk += unk.length;
           if (unk.length) lines.push(['dim', hoursText(date, unk) + '：不確定原本是推手還是 S6，這幾格不提供復原']);
         }
         if (skip.length) {
-          var lk = [], other = [], d = dayOf(date);
+          anySkip = true;
+          var lk = [], had = [], other = [], d = dayOf(date);
           for (var a = 0; a < skip.length; a++) {
             var row = null;
             if (d) for (var b = 0; b < (d.rows || []).length; b++) if (d.rows[b].hour === skip[a]) row = d.rows[b];
-            if (action !== 'cancel' && row && row.locked) lk.push(skip[a]); else other.push(skip[a]);
+            if (row && row.locked && (action !== 'cancel' || myOf(date, skip[a]))) lk.push(skip[a]); else if (action !== 'cancel' && myOf(date, skip[a])) had.push(skip[a]); else other.push(skip[a]);
           }
-          if (lk.length) lines.push(['warn', '已鎖定，報不進去：' + hoursText(date, lk)]);
+          if (lk.length) lines.push(['warn', (action === 'cancel' ? '已鎖定，不能取消：' : '已鎖定，報不進去：') + hoursText(date, lk)]);
+          if (had.length) lines.push(['warn', '你已經在這班：' + hoursText(date, had)]);
           if (other.length) lines.push(['warn', (action === 'cancel' ? '這些時段你本來就沒有班：' : '沒報進去：') + hoursText(date, other)]);
         }
-        for (var w = 0; w < why.length; w++) if (why[w]) lines.push(['warn', '原因：' + String(why[w])]);
+        for (var w = 0; w < why.length; w++) if (why[w]) { whys.push(String(why[w])); lines.push(['warn', '原因：' + String(why[w])]); }
         if (!done.length && !skip.length) lines.push(['dim', hoursText(date, hours) + '：沒有變動']);
         return next();
       }, function (e) {
@@ -1631,7 +1697,7 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
         if (e && (LINK_DEAD[e.code] || e.status === 401)) { stop = true; fail(e); return; }
         rateHit(e);
         lines.push(['bad', hoursText(date, hours) + '：' + errText(e)]);
-        if (e && (e.code === 'network' || e.code === 'timeout')) lines.push(['dim', '網路中斷時不確定有沒有送到，看下面「我的班」確認']);
+        if (e && (e.code === 'network' || e.code === 'timeout')) lines.push(['dim', '網路中斷時不確定有沒有送到，到「我的」確認']);
         return next();
       });
     }
@@ -1640,17 +1706,41 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
       if (stop) return;
       if (anyDone) S.sel = {};
       renderAll();
-      showResult(lines.length ? lines : [['dim', '沒有變動']], anyErr && !anyDone, anyErr && anyDone);
-      renderBar();
-      if (undo.length) showToast(verb + ' ' + nDone + ' 個時段', function () { undoSignup(action === 'cancel' ? 'add' : 'cancel', undo, car); });
-      loadState(false);
+      var kind = resKind(anyDone, anySkip, anyErr), tm = 0;
+      if (kind) showResult(lines.length ? lines : [['dim', '沒有變動']], kind);
+      function text(fresh) { return doneText(action, verb, okKeys, wasFull, fresh) + (nUnk ? '，' + nUnk + ' 個不能復原' : '') + (!kind && whys.length ? '（' + whys.join('；') + '）' : ''); }
+      if (anyDone) { showToast(text(false), undo.length ? function () { undoSignup(action === 'cancel' ? 'add' : 'cancel', undo, car); } : null); tm = toastTimer; }
+      loadState(false).then(function () {
+        if (!anyDone || S.car !== car || !S.st) return;
+        if (toastTimer === tm) $('toastT').textContent = text(true);   // 拿到新班表後補上待確認／候補
+        var ns = $('hours').getElementsByTagName('button');
+        for (var i = 0; i < ns.length; i++) if (okKeys.indexOf(ns[i].getAttribute('data-k')) >= 0) flashEl(ns[i], 'hl', 1700);
+      });
     });
+  }
+  /* 提示條文字。fresh＝班表已重新載入，可以看出是已排座、待確認還是候補 */
+  function doneText(action, verb, keys, wasFull, fresh) {
+    var n = keys.length, base = verb + ' ' + n + ' 個時段';
+    if (action === 'cancel') return base;
+    var wait = 0, pend = 0, full = 0;
+    for (var i = 0; i < n; i++) {
+      var p = keys[i].split('|'), m = fresh ? myOf(p[0], p[1]) : null;
+      if (m && m.seat) continue;
+      if (wasFull[keys[i]]) full++;
+      if (m && m.waitlist) wait++; else if (m && m.applied) pend++;
+    }
+    var fx = full ? (n === 1 ? '（這班已滿）' : '（' + full + ' 個已滿）') : '';
+    if (n === 1) return wait ? '已報名，候補' + fx : pend ? '已報名，待確認' + fx : full ? '已報名' + fx : base;
+    var ps = [];
+    if (pend) ps.push(pend + ' 個待確認');
+    if (wait) ps.push(wait + ' 個候補');
+    return base + (ps.length ? '，' + ps.join('、') : '') + fx;
   }
   /* 復原報班／取消：用同一個身分做相反的動作 */
   function undoSignup(action, groups, car) {
     if (S.busy) { notice('正在處理別的動作，等一下再試'); return; }
-    S.busy = true; renderBar();
-    var lines = [], anyDone = false, anyErr = false, stop = false, idx = 0;
+    S.busy = true; $('res').hidden = true; renderBar();
+    var lines = [], anyDone = false, anySkip = false, anyErr = false, stop = false, idx = 0;
     function next() {
       if (idx >= groups.length || stop) return Promise.resolve();
       var g = groups[idx++];
@@ -1658,6 +1748,7 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
         var done = (j && j.done) || [], skip = (j && j.skip) || [];
         for (var u = 0; u < done.length; u++) roleRemember(car, g.date, done[u], action === 'cancel' ? '' : g.role);
         if (done.length) { anyDone = true; lines.push(['ok', '復原：' + (action === 'cancel' ? '已收回' : '已報回' + (g.role === 's6' ? '（S6）' : '')) + ' ' + hoursText(g.date, done)]); }
+        if (skip.length) anySkip = true;
         if (skip.length) lines.push(['warn', '復原不了：' + hoursText(g.date, skip)]);
         return next();
       }, function (e) {
@@ -1672,15 +1763,16 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
       S.busy = false;
       if (stop) return;
       renderAll();
-      showResult(lines.length ? lines : [['dim', '復原：沒有變動']], anyErr && !anyDone, anyErr && anyDone);
-      notice(anyDone ? '已復原' : '沒有復原成功，看一下結果');
+      var kind = resKind(anyDone, anySkip, anyErr);
+      if (kind) showResult(lines.length ? lines : [['dim', '復原：沒有變動']], kind);
+      notice(!kind ? '已復原' : anyDone ? '部分復原，看一下結果' : '沒有復原成功，看一下結果');
       loadState(false);
     });
   }
   $('bPush').onclick = function () { act('add', 'pusher'); };
   $('bS6').onclick = function () { act('add', 's6'); };
   $('bCancel').onclick = function () { act('cancel', 'pusher'); };
-  $('bClear').onclick = function () { S.sel = {}; renderDayTabs(); renderHours(); renderBar(); };
+  $('bClear').onclick = function () { S.sel = {}; $('res').hidden = true; renderDayTabs(); renderHours(); renderBar(); };
 
   /* ---------- 其他功能：一條 QQ 文字指令（/car/link/cmd → 機器人 qq_router，跟在群裡打字同一套規則） ----------
      指令格式照機器人 core_actions.py：日期一律帶完整 YYYY-MM-DD，時段寫成 20-24（結尾可以是 24）。
@@ -1715,7 +1807,7 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
   }
   function needSel() {
     if (selCount()) return true;
-    showResult([['warn', S.tab === 'sign' ? '先在上面點選時段，再按這個按鈕' : '先到「報班」點選時段，再回來按這個按鈕']], true);
+    showResult([['warn', S.tab === 'sign' ? '先在上面點選時段，再按這個按鈕' : '先到「報班」點選時段，再回來按這個按鈕']], 'none');
     return false;
   }
   function rowOf(date, hour) {
@@ -1774,7 +1866,7 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
     if (S.busy) { if (o.undo) notice('正在處理別的動作，等一下再試'); return; }
     if (!items.length) return;
     if (!o.undo && items.length > MAX_CMDS) {
-      showResult([['warn', '這次要送 ' + items.length + ' 條指令（選取的時段斷成太多段），一次最多 ' + MAX_CMDS + ' 條，請分批選、分批送']], true);
+      showResult([['warn', '這次要送 ' + items.length + ' 條指令（選取的時段斷成太多段），一次最多 ' + MAX_CMDS + ' 條，請分批選、分批送']], 'err');
       return;
     }
     S.busy = true; renderBar();
@@ -2101,7 +2193,7 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
     var who = '';
     if ($('aRunner').value) {
       var wc = cleanName($('aRunner').value);
-      if (wc.err) { showResult([['warn', '跑者名字：' + wc.err]], true); return; }
+      if (wc.err) { showResult([['warn', '跑者名字：' + wc.err]], 'err'); return; }
       who = wc.v;
     }
     var o = runAddOpts('報跑' + (who ? '（' + who + '）' : ''), false, function (rs, d) { return ['/砍跑 ' + rs.join(',') + ' ' + d]; });
@@ -2166,7 +2258,7 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
     var d = curDate(), dl = d ? dayLabel(d, st.today, false) : '';
     $('fDay').textContent = dl; $('aDay').textContent = dl; $('aSelN').textContent = String(n);
     $('selHint').textContent = n ? '已選 ' + n + ' 個時段（' + (function () { var g = selGroups(), t = []; for (var i = 0; i < g.order.length; i++) t.push(dayLabel(g.order[i], st.today, false) + ' ' + ranges(g.by[g.order[i]]).join('、') + ' 點'); return t.join('；'); })() + '）'
-      : '先在上面點選時段，再按下面的按鈕（報推手、報 S6、取消在最下面）';
+      : '先選時段，再按下面的按鈕';
     $('bRun').hidden = !canRun();
     $('bRunCancel').hidden = !(canRun() || iRunSomewhere());
     $('runModeWrap').hidden = !canRun() || st.runner_same_slot !== 'ask';
@@ -2244,6 +2336,7 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
     var a = S.tab === 'admin' ? S.av || '' : '';
     var day = S.tab === 'sign' || S.tab === 'query' || a === 'seat', car = day || a === 'set' || a === 'sw' || a === 'slot' || a === 'proxy';
     $('pick').hidden = !car; $('pick').className = day ? '' : 'nod';
+    tabFit('carTabs', String(S.car)); tabFit('dayTabs', S.car + '|' + S.date);
   }
   /* 今天已經跑完的時段：先收起來。看的是這台裝置的時間，而且要跟機器人說的今天是同一天 */
   function isPast(date, h) {
@@ -2275,7 +2368,7 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
     }, function (e) {
       MG.busy = false;
       if (S.gid !== g0) return null;
-      if (!fail(e)) { rateHit(e); showResult([['bad', errText(e)]], true); }
+      if (!fail(e)) { rateHit(e); showResult([['bad', errText(e)]], 'err'); }
       return null;
     }).then(function (d) {
       mgAll();
@@ -2594,6 +2687,7 @@ body.barmin .toast{bottom:64px;bottom:calc(64px + env(safe-area-inset-bottom))}
       if (d.mode === 'del') delete S.sel[R.keys[i]]; else S.sel[R.keys[i]] = snapOf(R.rows[i]);
     }
     noClickUntil = Date.now() + 350;
+    if (R.keys.length) dropBarRes();
     renderDayTabs(); renderHours(); renderBar();
   }
   // 熱力條

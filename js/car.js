@@ -434,6 +434,18 @@ export function carMembers() {
     this.carABulkEnd(r, r && who + '：' + (sum('done') ? (act === 'cancel' ? '已取消 ' : '已報 ') + sum('done') + ' 個時段' : '沒有任何時段成功') + (sum('skip') ? '（跳過 ' + sum('skip') + '：沒開班' + (act === 'cancel' ? '或沒有他的報班' : '') + '）' : ''), no, x.rg.groups[0].date, r && !sum('done'));
   },
 
+  /* 按「「二車」有開」切車後那顆按鈕會消失：焦點接到報班按鈕（不接輸入框，手機才不會跳出鍵盤） */
+  _carAltFocus() {
+    let n = 0;
+    const go = () => {
+      const a = document.activeElement, b = document.querySelector('[data-car-guide="self"] .car-mini.pri');
+      if (a && a !== document.body && !a.closest('.car-alts')) return;   // 使用者已經移到別處
+      if (b && !document.querySelector('.car-alts button')) { try { b.focus({ preventScroll: true }); } catch (e) {} return; }
+      if (++n < 40) setTimeout(go, 50);
+    };
+    setTimeout(go, 0);
+  },
+
   async carASelf(act) {
     const s = this.state, st = this.carAState(), no = this.carNo(); if (!st) return;
     const x = this.carAInput(st); if (!x) return;
@@ -443,8 +455,14 @@ export function carMembers() {
     const sum = k => r ? r.out.reduce((n, d) => n + (Array.isArray(d[k]) ? d[k].length : 0), 0) : 0;
     /* 報班限制／取消期限擋下的原因（機器人回 why）優先顯示，比「沒開班或已鎖班」準 */
     const why = r ? r.out.reduce((a, d) => a.concat(Array.isArray(d && d.why) ? d.why : []), []).map(t => this.carFTxt(t)).filter((t, i, a) => t && a.indexOf(t) === i).join('；') : '';
-    this.carABulkEnd(r, r && (sum('done') ? (act === 'cancel' ? '已取消 ' : '已報班 ') + sum('done') + ' 個時段' : '沒有任何時段成功')
-      + (sum('skip') ? '（跳過 ' + sum('skip') + '：' + (why || (act === 'cancel' ? '這些時段沒有你的報班' : '沒開班或已鎖班')) + '）' : ''), no, x.rg.groups[0].date, r && !sum('done'));
+    /* 訊息一律帶車名（各車的班分開）；全部沒成功時寫原因，別台車同時段都有開就給一顆切換 */
+    const cars = this.carCars(this.carGuild()), hit = '「' + ((cars.find(c => c.no === no) || {}).name || '') + '」';
+    const rowsOf = n => { const cs = (this.state.carStates || {})[n]; return [].concat.apply([], x.rg.groups.map(g => g.hours.map(h => { const dd = cs && (cs.days || []).find(d => d.date === g.date && !d.xday); return dd && (dd.rows || []).find(q => q.hour === h); }))); };
+    const none = r && !r.fail && !sum('done'), my = none ? rowsOf(no) : [];
+    this.setState({ carAAlt: none && act !== 'cancel' ? cars.map(c => c.no).filter(n => n !== no && rowsOf(n).every(q => q && !q.locked)) : [] });
+    const rsn = why || (act === 'cancel' ? '這些時段沒有你的報班' : none && my.every(q => !q) ? '沒開班' : none && my.every(q => q && q.locked) ? '已鎖班' : '沒開班或已鎖班');
+    this.carABulkEnd(r, r && hit + (none ? x.rg.txt + ' ' + rsn : (act === 'cancel' ? '已取消 ' : '已報班 ') + sum('done') + ' 個時段' + (sum('skip') ? '（跳過 ' + sum('skip') + '：' + rsn + '）' : '')),
+      no, x.rg.groups[0].date, none);
   },
 
   async carACopy(withPeople) {
@@ -3849,8 +3867,8 @@ export function carMembers() {
     { t: '遊戲情報推播', adm: 1, full: 1, b: '這項只在 Discord 設定，網頁設定分頁沒有對應區塊：在 Discord 打 /公告 遊戲情報，機器人會自動推播遊戲公告、Virtual Live、活動與卡池，並附一個通知身份組面板讓成員自己領。Live 走私訊、附「看過了」按鈕；「操作:排期」可以先預覽接下來的排程。' },
     { t: '班表圖與插畫背景', sel: '[data-sec="__bgimg"]', tab: 'settings', adm: 1, full: 1, b: '機器人貼的清單風班表圖可以換背景：在這裡上傳插畫到圖庫（會自動輪換），Discord 也能用 /班表 背景 切換。色段監控的門檻等參數不在這裡，在統計分頁的「色段監控」調，改了會即時預覽。' },
     { t: 'Google 試算表同步', sel: '[data-sec="__sheet"]', tab: 'settings', adm: 1, full: 1, b: '綁一張試算表之後，網頁、機器人、試算表三邊的改動會合併同步；可以在這裡檢查連線、看變更紀錄、選同步方向。' },
-    { t: '設定告一段落', sel: '[data-car-guide="btn"]', b: '之後想再看一次，按工具列的這顆按鈕；不想每次自動跳出來，按「不再顯示」。', adm: 1 },
-    { t: '就這些', sel: '[data-car-guide="btn"]', b: '之後想再看一次，按工具列的這顆按鈕；不想每次自動跳出來，按「不再顯示」。', mem: 1 },
+    { t: '設定告一段落', sel: '[data-car-guide="btn"]', prep: () => ({ carMoreOpen: true }), b: '之後想再看一次，按工具列的這顆按鈕；不想每次自動跳出來，按「不再顯示」。', adm: 1 },
+    { t: '就這些', sel: '[data-car-guide="btn"]', prep: () => ({ carMoreOpen: true }), b: '之後想再看一次，按工具列的這顆按鈕；不想每次自動跳出來，按「不再顯示」。', mem: 1 },
   ],
   /* 能改設定的管理員（排班身份組不算）：決定有沒有設定分頁、引導走不走設定類步驟、工具列按鈕叫什麼 */
   carGuideFull() { const gd = this.carGuild(), st = this.carAState(); return !!(st && st.role === 'admin') || !!(gd && gd.role === 'admin'); },
@@ -4088,13 +4106,13 @@ export function carMembers() {
     const open = admin && st && st.settings ? !!st.settings.schedule_open : null;
     const allLocked = rows.length > 0 && rows.every(r => r.locked);
 
-    /* 車分頁（車數不限，太多時橫向捲動）：每車顯示同一天「滿員時段／總時段」 */
+    /* 車分頁（車數不限，太多時橫向捲動）：每車顯示同一天「空位數」，跟班表標題的「缺」同一個算法 */
     const carTabs = cars.map(c => {
       const cs = sts[c.no], cd = cs && day ? ((cs.days || []).find(x => x.date === day.date && !!x.xday === !!day.xday)) : null;
       const n = cd ? (cd.rows || []).length : 0;
-      const full = cd ? (cd.rows || []).filter(r => (r.seats || []).filter(x => x && x.name).length >= 4).length : 0;
+      const lack = cd ? (cd.rows || []).reduce((a, r) => a + 4 - ['p2', 'p3', 'p4', 'p5'].filter(p => ((r.seats || []).find(x => x && x.pos === p) || {}).name).length, 0) : 0;
       const on = c.no === carNo;
-      return Object.assign({ v: String(c.no), n: c.name, sel: String(on), cnt: cs ? (n ? full + '/' + n : '—') : ((s.carStErr || {})[c.no] ? '!' : '…'), cntFg: on ? 'var(--accent-deep)' : 'var(--text-3)' }, segOn(on));
+      return Object.assign({ v: String(c.no), n: c.name, sel: String(on), cnt: cs ? (n ? (lack ? '缺 ' + lack : '滿') : '未開') : ((s.carStErr || {})[c.no] ? '!' : '…'), cntFg: on ? 'var(--accent-deep)' : 'var(--text-3)' }, segOn(on));
     });
     const dates = ((st && st.days) || []).map(d => Object.assign({ v: d.date, x: d.xday ? '1' : '', n: this.carDayLabel(d.date, today, d.xday), sel: String(!!day && d.date === day.date && !!d.xday === !!day.xday) }, pill(day && d.date === day.date && !!d.xday === !!day.xday)));
 
@@ -4267,7 +4285,9 @@ export function carMembers() {
       carGNameSaveTxt: s.carGNameBusy ? '儲存中…' : '儲存',
       carGNameErr: s.carGNameErr || '',
       carGuildOpen: guilds.length > 1 && !!s.carGuildOpen, carGuildArrow: s.carGuildOpen ? '▴' : '▾', carMultiGuild: guilds.length > 1,
-      carCarTabs: carTabs, carMultiCar: cars.length > 1,
+      carCarTabs: carTabs, carCurNm: curCar.name || '',
+      carAAlts: s.carAMsg && s.carAMsgBad ? (s.carAAlt || []).map(n => ({ v: String(n), n: '「' + ((cars.find(c => c.no === n) || {}).name || '') + '」有開' })) : [],
+      carMoreOpen: s.carMoreOpen ? 'true' : 'false', carMoreOpen1: s.carMoreOpen ? '1' : '', carMultiCar: cars.length > 1,
       carViewTabs: [['table', '表格'], ['board', '看板']].map(([v, n]) => Object.assign({ v, n, sel: String((s.carView || 'table') === v) }, segOn((s.carView || 'table') === v))),
       carIsTable: (s.carView || 'table') !== 'board', carIsBoard: s.carView === 'board',
       carIsAdmin: admin,

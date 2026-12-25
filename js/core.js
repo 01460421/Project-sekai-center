@@ -6377,6 +6377,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             // 且 FC 減值後仍保留符號(34.9+ 的 FC = 33.9+),不會把 + 吃掉
             // 紅譜開關開著、而且這張譜有 x(39s 表定數)才用 x;x 本身就是一位小數、沒有「+」
             xon(c) { return this.ex === '39s' && c.d === 'expert' && c.x != null; },
+            /* 台服 master 已收錄、還沒到上線時間（at，tools/build-b30.py 寫的）：當成台服玩不到，時間到了自動算已上線 */
+            wait(c) { return c.at > Date.now(); },
             cval(c) { return this.xon(c) ? c.x : c.c + this.PLUS_ADD[c.p || 0]; },
             cTxt(c) { if (this.xon(c)) return c.x.toFixed(this.fmt === 'num' ? this.dec : 1); return this.fmt === 'num' ? this.cval(c).toFixed(this.dec) : c.c.toFixed(1) + '+'.repeat(c.p || 0); },
             vTxt(v, c) {
@@ -6670,8 +6672,9 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                所以只有 fc/ap 會寫入,clear 與 none 一律略過,不會蓋掉既有紀錄。 */
             shotApply() {
                 const D = this.D(); if (!D) return;
-                const byId = {};
-                D.charts.forEach(c => { (byId[c.id] = byId[c.id] || {})[c.d] = c; });
+                // 同一首歌可能拆成兩個 id（「初音ミクの激唱」131＝EASY～MASTER、388＝APPEND）：照曲名把各難度合在一起找
+                const byId = {}, byT = {};
+                D.charts.forEach(c => { const T = byT[c.t] = byT[c.t] || {}; if (!T[c.d]) T[c.d] = c; byId[c.id] = T; });
                 let n = 0, skip = 0;
                 this.shot.rows.forEach(r => {
                     if (!r.use || r.songId == null) return;
@@ -6706,7 +6709,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     if (!this._shotOpts) {
                         const D = this.D(), seen = {}, out = ['<option value="">（不寫入）</option>'];
                         if (D) D.charts.forEach(c => {
-                            if (seen[c.id]) return; seen[c.id] = 1;
+                            if (seen[c.t]) return; seen[c.t] = 1;   // 同名的另一個 id 不重複列（寫入時照難度找）
                             out.push('<option value="' + c.id + '">' + esc(this.name(c)) + '</option>');
                         });
                         this._shotOpts = out.join('');
@@ -6802,7 +6805,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
             b30val() { const t = this.top30(); if (!t.length) return 0; return t.reduce((s, x) => s + x.v, 0) / 30; },
             theory() {
                 // 「台服理論值」維持只算台服曲池;日服限定曲(jp=1)不列入,標了成績仍會進你的 B30
-                const vs = this.D().charts.filter(c => !c.jp).map(c => this.cval(c)).sort((a, b) => b - a).slice(0, 30);
+                const vs = this.D().charts.filter(c => !c.jp && !this.wait(c)).map(c => this.cval(c)).sort((a, b) => b - a).slice(0, 30);
                 return vs.reduce((s, v) => s + v, 0) / 30;
             },
 
@@ -6888,10 +6891,12 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                     <div id="b30Out" style="margin-top:14px;"></div>
                     </div>`;
                 }
+                const src = document.getElementById('b30Src'), sd = this.D();
+                if (src && sd.source && /^https:\/\/docs\.google\.com\//.test(sd.url || '')) { src.href = sd.url; src.textContent = '腐食氏「' + sd.source + '」'; }
                 this.renderFilters(); this.renderStats(); this.renderList(); this.renderShot();
                 this.goWant();
                 // 推薦下一首、從 Haruki 帶入 FC／AP、練習清單（js/b30plus.js，第一次畫完才載）
-                if (!this._plusP) this._plusP = import(new URL('/js/b30plus.js?v=dd8939b326', location.origin).href).then(m => m.init(this)).catch(e => { this._plusP = null; console.warn('[b30plus]', e); });
+                if (!this._plusP) this._plusP = import(new URL('/js/b30plus.js?v=4840777969', location.origin).href).then(m => m.init(this)).catch(e => { this._plusP = null; console.warn('[b30plus]', e); });
                 /* 貼上截圖。只在 B30 區塊真的存在時才收,免得在其他頁面誤攔剪貼簿。
                    綁一次就好,render() 每次被呼叫都綁會疊出一堆 handler。 */
                 if (!this._pasteBound) {
@@ -6917,7 +6922,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const chip = (k, v, txt) => `<button type="button" class="sa-chip${F[k] === v ? ' on' : ''}" onclick="B30Maker.setF('${k}','${v}')">${txt}</button>`;
                 const bands = ['all', '37', '36', '35', '34', '33', '32', '31', '30', '29', '低'];
                 el.innerHTML = `${chip('d', 'all', '全部難度')}${chip('d', 'master', 'MASTER')}${chip('d', 'append', 'APPEND')}${chip('d', 'expert', 'EXPERT')}
-                    <span class="sa-sep"></span>${chip('sv', 'all', '台+日服')}${chip('sv', 'tw', '僅台服')}${chip('sv', 'jp', '僅日服限定')}
+                    <span class="sa-sep"></span>${chip('sv', 'all', '台+日服')}${chip('sv', 'tw', '僅台服')}${chip('sv', 'jp', '日服限定與未上線')}
                     <span class="sa-sep"></span>${bands.map(b => chip('band', b, b === 'all' ? '全定數' : b === '低' ? '≤28' : b)).join('')}
                     <input type="text" class="sa-q" aria-label="搜尋曲名" placeholder="搜尋曲名…" value="${F.q.replace(/"/g, '&quot;')}" oninput="B30Maker.F.q=this.value.trim();B30Maker.shown=80;B30Maker.renderList()">
                     <span class="sa-sep"></span>
@@ -6946,8 +6951,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const F = this.F, q = F.q.toLowerCase();
                 const rows = this.D().charts.filter(c => {
                     if (F.d !== 'all' && c.d !== F.d) return false;
-                    if (F.sv === 'tw' && c.jp) return false;
-                    if (F.sv === 'jp' && !c.jp) return false;
+                    if (F.sv === 'tw' && (c.jp || this.wait(c))) return false;
+                    if (F.sv === 'jp' && !c.jp && !this.wait(c)) return false;
                     if (F.band !== 'all') {
                         const b = Math.floor(this.cval(c));
                         if (F.band === '低') { if (b > 28) return false; }
@@ -6964,7 +6969,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const el = document.getElementById('b30List'); if (!el) return;
                 const rows = this.filtered();
                 const show = rows.slice(0, this.shown);
-                el.innerHTML = `<div class="note" style="margin:8px 0;">符合 ${rows.length} 譜面（MASTER ${this.D().charts.filter(c => c.d === 'master').length}+APPEND ${this.D().charts.filter(c => c.d === 'append').length}+EXPERT ${this.D().charts.filter(c => c.d === 'expert').length}，含日服限定 ${this.D().charts.filter(c => c.jp).length}）</div>
+                el.innerHTML = `<div class="note" style="margin:8px 0;">符合 ${rows.length} 譜面（MASTER ${this.D().charts.filter(c => c.d === 'master').length}+APPEND ${this.D().charts.filter(c => c.d === 'append').length}+EXPERT ${this.D().charts.filter(c => c.d === 'expert').length}，含日服限定 ${this.D().charts.filter(c => c.jp).length}、台服未上線 ${this.D().charts.filter(c => this.wait(c)).length}）</div>
                     <div class="b30-rows">${show.map(c => this.rowHtml(c)).join('')}</div>
                     ${rows.length > this.shown ? `<button type="button" class="sa-more" onclick="B30Maker.shown+=120;B30Maker.renderList()">顯示更多（還有 ${rows.length - this.shown}）</button>` : ''}`;
             },
@@ -6973,9 +6978,9 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 // 讀螢幕軟體要知道目前狀態與點了會怎樣（以前只有右邊的「—／FC／AP」字跟底色）
                 const lbl = (String(c.tc || c.t || '') + ' ' + ({ master: 'MASTER', append: 'APPEND', expert: 'EXPERT' }[c.d] || c.d) + ' ' + this.lvT(c) + '，目前 ' + (m === 2 ? 'AP' : m === 1 ? 'FC' : '未標記') + '，點一下切換').replace(/"/g, '&quot;');
                 return `<button type="button" class="b30-row st${m}${c.id === this.want ? ' hl' : ''}" id="b30r_${k}" aria-label="${lbl}" onclick="B30Maker.cycle('${k}')">
-                    <span class="b30-const${c.e ? ' est' : this.xon(c) ? ' x39' : ''}"${c.e ? ' title="難易度表未收錄（日服未實裝），以遊戲內等級（.0） 推估"' : this.xon(c) ? ' title="39s 定數表的紅譜定數（非官方）；關掉開關就以遊戲等級 .0 計"' : ''}>${this.cTxt(c)}${c.e ? '<i>推估</i>' : this.xon(c) ? '<i>39s</i>' : ''}</span>
+                    <span class="b30-const${c.e ? ' est' : this.xon(c) ? ' x39' : ''}"${c.e ? ' title="難易度表未收錄，以遊戲內等級（.0）推估"' : this.xon(c) ? ' title="39s 定數表的紅譜定數（非官方）；關掉開關就以遊戲等級 .0 計"' : ''}>${this.cTxt(c)}${c.e ? '<i>推估</i>' : this.xon(c) ? '<i>39s</i>' : ''}</span>
                     <span class="b30-diff ${c.d}"${this.olv && this._ol && this._ol.prev(c.id, c.d) != null ? ` title="日服新制，原 ${this._ol.prev(c.id, c.d)}"` : ''}>${{ master: 'MAS', append: 'APD', expert: 'EXP' }[c.d] || c.d} ${this.lvT(c)}</span>
-                    ${c.jp ? '<span class="b30-jp" title="日服限定，台服未實裝">日服</span>' : ''}
+                    ${c.jp ? '<span class="b30-jp" title="日服限定，台服未實裝">日服</span>' : this.wait(c) ? `<span class="b30-jp" title="台服 ${new Date(c.at).toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' })} 上線">未上線</span>` : ''}
                     <span class="b30-title" title="${_escH((c.tc ? c.tc + ' / ' : '') + c.t)}">${_escH(this.name(c))}${this.sub(c) ? `<small${this.name(c) === c.t ? '' : ' lang="ja"'}>${_escH(this.sub(c))}</small>` : ''}</span>
                     <span class="b30-st">${m === 2 ? 'AP' : m === 1 ? 'FC' : '—'}</span>
                 </button>`;
@@ -6996,8 +7001,8 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 if (!confirm((m === 0 ? '清除' : '把') + '目前範圍內的 ' + rows.length + ' 張譜面' + (m === 0 ? '的標記？' : '全部標成 ' + (m === 2 ? 'AP' : 'FC') + '？'))) return;
                 if (m > 0) {
                     // 預設範圍是「台+日服」,直接全標會把台服玩不到的日服曲也標進去
-                    const jpN = rows.filter(c => c.jp).length;
-                    if (jpN && !confirm('目前範圍含 ' + jpN + ' 張日服限定譜面（台服玩不到），要一起標記嗎？\n只想標台服的話，先按上方「僅台服」再全標。')) return;
+                    const jpN = rows.filter(c => c.jp || this.wait(c)).length;
+                    if (jpN && !confirm('目前範圍含 ' + jpN + ' 張日服限定或台服未上線的譜面（台服玩不到），要一起標記嗎？\n只想標台服的話，先按上方「僅台服」再全標。')) return;
                 }
                 const before = JSON.stringify(this.marks);
                 rows.forEach(c => { const k = this.key(c); if (m === 0) delete this.marks[k]; else this.marks[k] = m; });

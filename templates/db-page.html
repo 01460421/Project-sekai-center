@@ -47,10 +47,10 @@
       <div class="db-frow"><span class="cl-lbl">上線</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
         <sc-for list="{{ cdFutChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ onDbChip }}" data-k="{{ c.k }}" data-v="{{ c.v }}" data-num="1" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
       </div></div>
+      </div>
       <div class="db-frow"><span class="cl-lbl">排序</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
         <sc-for list="{{ cdSortChips }}" as="c" hint-placeholder-count="7"><button type="button" onClick="{{ onDbChip }}" data-k="cdSort" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
       </div></div>
-      </div>
       </div><!-- /mf-sheet -->
     </sc-if>
     <sc-if value="{{ isExchanges }}">
@@ -92,11 +92,11 @@
           <div class="db-fgrp"><span class="cl-lbl">縮圖</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
             <sc-for list="{{ cosImgChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ onDbChip }}" data-k="cosImgOk" data-v="{{ c.v }}" data-num="1" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
           </div></div>
-          <div class="db-fgrp"><span class="cl-lbl">排序</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
-            <sc-for list="{{ cosSortChips }}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{ onDbChip }}" data-k="cosSort" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
-          </div></div>
         </div>
       </div>
+      <div class="db-frow"><span class="cl-lbl">排序</span><div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:6px">
+        <sc-for list="{{ cosSortChips }}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{ onDbChip }}" data-k="cosSort" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="border:1px solid {{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+      </div></div>
       </div><!-- /mf-sheet -->
       <div class="mf-note" style="font-size:11px;color:var(--text-3);margin:2px 0 10px">服裝資料整理自 Moesekai（pjsk.moe）公開的台服服裝表，每天更新；縮圖取自遊戲素材。</div>
     </sc-if>

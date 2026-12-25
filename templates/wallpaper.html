@@ -5,7 +5,7 @@
 .bz-prev{order:-1}
 @media (min-width:980px){.bz-grid{grid-template-columns:minmax(320px,420px) minmax(0,1fr)}.bz-prev{order:0;position:sticky;top:calc(var(--head-h,58px) + 12px)}}
 .bz .mk-card{margin-bottom:12px}
-.bz-stage{position:relative;width:100%;max-height:72vh;margin:0 auto;border-radius:var(--r-md);overflow:hidden;background:var(--card-2);box-shadow:var(--sh-sm)}
+.bz-stage{position:relative;width:100%;max-height:72vh;margin:0 auto;border-radius:var(--r-md);overflow:hidden;background:var(--card-2);box-shadow:var(--sh-sm);scroll-margin-top:calc(var(--head-h,58px) + 12px)}
 .bz-stage[data-tall="true"]{width:min(100%,calc(min(72vh,640px) * var(--ar,.5)));height:auto}   /* 直式（手機尺寸）：寬度＝min(容器寬, 高度上限×比例)，高度跟著比例走；以前固定高 640px，平板窄欄裡寬度會超出卡片 */
 .bz-stage canvas{display:block;width:100%;height:100%}
 .bz-veil{position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center;font-size:13px;font-weight:700;color:var(--text-2);background:color-mix(in oklab,var(--card) 70%,transparent)}
@@ -71,8 +71,10 @@
 .bz-acc i{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
 .bz-cpick{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px dashed var(--border);border-radius:var(--r-pill);font-size:13px;font-weight:700;color:var(--text-2);cursor:pointer}
 .bz-cpick input{width:28px;height:28px;padding:0;border:0;background:none;cursor:pointer}
+.bz-rng[data-off="true"] input{opacity:.4}
 .bz-rng em{flex:none;width:52px;font-style:normal;font-size:12px;font-weight:700;color:var(--text-3);text-align:right;font-variant-numeric:tabular-nums}
 .bz-rng em[data-d="true"]{color:var(--cta)}
+.bz-rng small{flex:none;font-size:12px;color:var(--text-3)}
 .bz-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:8px;margin-top:6px}
 .bz-slot{display:flex;align-items:center;gap:10px;min-width:0;padding:8px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2)}
 .bz-slot img,.bz-slot>i{flex:none;width:48px;height:48px;border-radius:var(--r-sm,8px);object-fit:cover;background:var(--bg-soft)}
@@ -88,6 +90,22 @@
 .bz-ps>span button+button{padding:0 11px;border-left:1px solid var(--border);color:var(--text-3)}
 .bz-hint{font-size:12px;color:var(--text-3);line-height:1.6;margin-top:6px}
 .bz-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+/* 手機：預覽捲出畫面後，底部導覽列上方的小列（縮圖點了回到預覽、右邊下載） */
+.bz-mini{display:none}
+@media (max-width:979px){
+  .bz-mini{position:fixed;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:58;display:flex;align-items:center;gap:12px;padding:6px 8px 6px 6px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-md)}
+  .bz-mini>button:first-child{flex:none;display:block;padding:0;border:0;background:none;cursor:pointer}
+  .bz-mini canvas{display:block;height:72px;width:auto;max-width:160px;margin:0 auto;border-radius:var(--r-sm,8px)}
+  .bz-mini .bz-dl{flex:1;width:auto;min-width:0;margin:0;min-height:44px}
+  .bz-form{padding-bottom:88px}
+  .bz-mini-on .app-toast{bottom:calc(176px + env(safe-area-inset-bottom,0px))!important}
+}
+/* 手機：團體、角色、稀有度各一列橫向捲動，第一排卡片才看得到 */
+@media (max-width:700px){
+  .bz-fl{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-right:-4px;padding-right:20px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
+  .bz-fl::-webkit-scrollbar{display:none}
+  .bz-fl>button{flex:none;white-space:nowrap}
+}
 :root .bz .bz-tools .set-btn.set-btn[aria-pressed="true"]{background:var(--cta);border-color:var(--cta);color:#fff}
   </style>
   <div class="u-a3 bz">
@@ -171,8 +189,9 @@
             <div class="bz-hint">鎖定畫面：卡面往下移，上面留給時鐘；主畫面：滿版，字只在 Dock 上方放一行小字。</div>
           </sc-if>
           <div class="bz-lb">卡面位置（讓臉留在畫面裡）</div>
-          <label class="bz-rng"><span>左右</span><input type="range" min="0" max="100" step="1" value="{{ bzFx }}" onInput="{{ onBzFx }}" aria-label="卡面左右位置"></label>
-          <label class="bz-rng"><span>上下</span><input type="range" min="0" max="100" step="1" value="{{ bzFy }}" onInput="{{ onBzFy }}" aria-label="卡面上下位置"></label>
+          <label class="bz-rng" data-off="{{ bzFxOff }}"><span>左右</span><input type="range" min="0" max="100" step="1" value="{{ bzFx }}" onInput="{{ onBzFx }}" disabled="{{ bzFxOff }}" aria-label="卡面左右位置"><sc-if value="{{ bzFxOff }}"><small>放大後可調</small></sc-if></label>
+          <label class="bz-rng" data-off="{{ bzFyOff }}"><span>上下</span><input type="range" min="0" max="100" step="1" value="{{ bzFy }}" onInput="{{ onBzFy }}" disabled="{{ bzFyOff }}" aria-label="卡面上下位置"><sc-if value="{{ bzFyOff }}"><small>放大後可調</small></sc-if></label>
+          <label class="bz-rng"><span>縮放</span><input type="range" min="100" max="250" step="1" value="{{ bzZ }}" onInput="{{ onBzZ }}" aria-label="縮放"><em data-d="{{ bzZd }}">{{ bzZt }}</em></label>
           <div class="bz-row"><button type="button" class="set-btn" onClick="{{ onBzCenter }}">位置回到預設</button></div>
         </div>
 
@@ -208,8 +227,9 @@
               <div class="bz-hint">圖只在你的瀏覽器裡畫，不會上傳；分享連結不會帶著它。</div>
             </div>
             <div class="bz-grp">
-              <h4>存成組合</h4>
-              <div class="bz-num" style="margin-top:0"><input type="text" value="{{ bzPsName }}" onInput="{{ onBzPsName }}" placeholder="組合名稱（可不填）" maxlength="30" aria-label="組合名稱" style="flex:1;width:auto;min-width:140px"><button type="button" class="set-btn" onClick="{{ onBzPsSave }}">存下目前設定</button></div>
+              <h4>存成組合 <span style="font-weight:600;color:var(--text-3)">{{ bzPsCnt }}</span></h4>
+              <div class="bz-num" style="margin-top:0"><input type="text" value="{{ bzPsName }}" onInput="{{ onBzPsName }}" placeholder="組合名稱（可不填）" maxlength="30" aria-label="組合名稱" style="flex:1;width:auto;min-width:140px"><button type="button" class="set-btn" onClick="{{ onBzPsSave }}" disabled="{{ bzPsFull }}">存下目前設定</button></div>
+              <sc-if value="{{ bzPsFull }}"><div class="bz-hint">已滿 12 組，先刪除一組</div></sc-if>
               <sc-if value="{{ bzHasPresets }}"><div class="bz-ps"><sc-for list="{{ bzPresets }}" as="p" hint-placeholder-count="3"><span><button type="button" onClick="{{ onBzPsLoad }}" data-i="{{ p.i }}">{{ p.n }}</button><button type="button" onClick="{{ onBzPsDel }}" data-i="{{ p.i }}" aria-label="刪除這個組合">刪除</button></span></sc-for></div></sc-if>
               <div class="bz-hint">組合存在這台瀏覽器。要給別人用，按預覽下面的「複製分享連結」。</div>
             </div>
@@ -245,5 +265,6 @@
         </div>
       </div>
     </div>
+    <sc-if value="{{ bzMini }}"><div class="bz-mini" role="group" aria-label="桌布預覽"><button type="button" onClick="{{ onBzMini }}" aria-label="回到預覽"><canvas ref="{{ bzMiniRef }}" width="128" height="72" aria-hidden="true"></canvas></button><button type="button" class="bz-dl" onClick="{{ onBzDl }}" disabled="{{ bzBusy }}">{{ bzMiniDl }}</button></div></sc-if>
     </sc-if>
   </div>
