@@ -192,7 +192,7 @@
         <div class="qz-us">
           <sc-for list="{{ qzWhoUnits }}" as="u" hint-placeholder-count="6">
             <div class="qz-u" role="group" aria-label="{{ u.name }}">
-              <span><img src="{{ u.ic }}" alt="" width="28" height="28"><b>{{ u.name }}</b></span>
+              <span><img src="{{ u.ic }}" alt="" referrerpolicy="no-referrer" width="28" height="28"><b>{{ u.name }}</b></span>
               <sc-for list="{{ u.chars }}" as="c" hint-placeholder-count="4">
                 <button type="button" onClick="{{ onQzPick }}" data-id="{{ c.id }}" disabled="{{ c.off }}" aria-disabled="{{ c.off }}" style="--c:{{ c.c }};opacity:{{ c.dis }};box-shadow:{{ c.sh }}"><sc-if value="{{ c.mark }}"><span class="qz-mk" style="color:{{ c.mc }}">{{ c.mark }}</span></sc-if><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="hidden" alt="" width="26" height="26" referrerpolicy="no-referrer">{{ c.n }}</button>
               </sc-for>
