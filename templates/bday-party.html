@@ -1,11 +1,30 @@
 <!-- isBdayParty 這一頁的模板。殼層 app.html 在 isBdayParty 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
 <style>
-/* 下載鈕至少 36px 高；對照表在手機上要橫捲：第一欄（加成／家具）固定在左邊，右緣淡出提示還有欄位 */
+/* 下載鈕至少 36px 高 */
 .bp-gbtns .mk-chip{min-height:36px}
 .bp-jpt{margin:0 0 8px;font-size:12px;color:var(--text-3)}
-.bp-scr>span:first-child{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:4px 0 6px -4px rgba(0,0,0,.18)}
-@media (max-width:640px){.bp-scw{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}}
+.bp-times{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:0 16px}
+.bp-times .bp-time:last-child{border-bottom:0}
+@media (min-width:721px){.bp-times .bp-time{border-bottom:0}}
+/* 計算機的主結果 */
+.bp-main{margin-top:12px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--bg-soft)}
+.bp-main>div{display:flex;flex-wrap:wrap;gap:4px 20px}
+.bp-main>div>span{display:inline-flex;align-items:baseline;gap:5px}
+.bp-main i{font-style:normal;font-size:12px;font-weight:700;color:var(--text-2)}
+.bp-main b{font-family:var(--font-num);font-size:24px;font-weight:800;color:var(--accent-deep)}
+.bp-main em{display:block;margin-top:4px;font-style:normal;font-size:12px;line-height:1.6;color:var(--text-2)}
+.bp-got{margin-top:10px;padding:8px 10px;border-radius:var(--r-md);background:color-mix(in oklab,var(--ok) 10%,transparent);font-size:12px;font-weight:700;color:var(--text)}
+.bp-r1{grid-template-columns:1fr}
+/* 對照表：手機只留重點欄（.bp-dk 收起），情形寫在加成下面，不用橫捲 */
+.bp-mb{display:none}
+@media (max-width:720px){
+  .bp-dk{display:none}
+  .bp-mb{display:block;font-family:var(--font-ui,inherit);font-size:11px;font-weight:600;color:var(--text-2);line-height:1.4}
+  .bp-sc,.bp-sc5{min-width:0}
+  .bp-scr{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)}
+  .bp-sc5 .bp-scr{grid-template-columns:minmax(0,1.5fr) 48px minmax(0,1fr) 60px}
+}
 </style>
   <div class="u-a3">
     <sc-if value="{{ bpLoading }}"><div class="empty loading">生日派對資料載入中…</div></sc-if>
@@ -31,56 +50,26 @@
       </div>
     </div>
 
-    <div class="bp-grid">
-      <div class="mk-card">
-        <div class="mk-h"><b>時程</b><i>本機時間</i></div>
-        <sc-for list="{{ bpTimes }}" as="t" hint-placeholder-count="3"><div class="bp-time" style="font-weight:{{ t.fw }}"><b>{{ t.k }}</b><span>{{ t.v }}</span></div></sc-for>
-      </div>
-      <div class="mk-card">
-        <div class="mk-h"><b>流程</b><i>任務怎麼跑</i></div>
-        <ol class="bp-steps">
-          <li><b>收集露水</b>{{ bpStep1 }}<span>，豆森各區域會長出限定的「雙葉」，採集雙葉、一般採集（樹、礦石）、打任何 LIVE 都會掉露水；卡池兌換所也換得到。</span></li>
-          <li><b>到「慶典的庭園」澆灌</b>{{ bpStep2 }}</li>
-          <li><b>領累計獎勵</b>{{ bpStep3 }}</li>
-          <li><b>做生日家具</b>：用慶典之花做蛋糕、花束、氣球等生日家具；生日當天起擺上蛋糕就能開生日派對。</li>
-          <li><b>小技巧</b>：當年的新生日卡（+50%）在生日前 4 天的卡池就抽得到，抽到之後再倒最划算；雙葉每開一朵花都重生一大批，拔了就倒、倒了再拔，一次倒完也沒關係。</li>
-        </ol>
-      </div>
-    </div>
-
-
     <div class="mk-card" style="margin-top:12px">
-      <div class="mk-h"><b>一圖流詳細攻略</b><i>上下兩張 16:9 PNG · 存圖分享</i></div>
-      <div class="bp-guide">
-        <a class="bp-gimg" href="img/bdayparty/guide-1.webp?v=0f806e8da7" target="_blank" rel="noopener"><img src="img/bdayparty/guide-1-thumb.webp?v=0f806e8da7" alt="豆森生日派對詳細攻略上篇" loading="lazy"><span>上篇：流程 · 時程 · 機制 · 加成卡 · 採集策略</span></a>
-        <a class="bp-gimg" href="img/bdayparty/guide-2.webp?v=38f066b9d3" target="_blank" rel="noopener"><img src="img/bdayparty/guide-2-thumb.webp?v=38f066b9d3" alt="豆森生日派對詳細攻略下篇" loading="lazy"><span>下篇：對照表 · 目標規劃 · 家具 · 獎勵 · 經驗值 · Q&amp;A</span></a>
-      </div>
-      <div style="font-size:13px;line-height:1.75;margin-top:10px">附遊戲畫面與實際素材圖。每一場派對的規則與數字都相同，只有往年生日卡張數不同（台服最高 +110%、日服 2026 年起 +125%）。</div>
-      <div class="bp-gbtns"><a class="mk-chip" href="img/bdayparty/guide-1.png?v=0f806e8da7" download="豆森生日派對詳細攻略-上篇.png">下載上篇</a><a class="mk-chip" href="img/bdayparty/guide-2.png?v=38f066b9d3" download="豆森生日派對詳細攻略-下篇.png">下載下篇</a><button type="button" class="mk-chip" onClick="{{ onBpCopy }}">複製文字攻略</button></div>
-    </div>
-
-    <div class="mk-card" style="margin-top:12px">
-      <div class="mk-h"><b>最佳採集日程與策略</b><i>上面一圖流卡片可以複製文字版</i></div>
-      <sc-if value="{{ bpJpT }}"><div class="bp-jpt">說明裡的時刻為日本時間</div></sc-if>
-      <div class="bp-rules"><sc-for list="{{ bpRules }}" as="r" hint-placeholder-count="5"><div><b>{{ r.k }}</b><span>{{ r.d }}</span></div></sc-for></div>
-      <div class="bp-lbl" style="margin-top:12px">這一場的日程（本機時間）</div>
-      <div class="bp-plan"><sc-for list="{{ bpPlan }}" as="x" hint-placeholder-count="8"><div class="bp-pl"><span class="bp-pt">{{ x.t }}</span><div><b>{{ x.k }}</b><span>{{ x.d }}<sc-if value="{{ x.tz }}">（時刻為日本時間）</sc-if></span></div></div></sc-for></div>
-    </div>
-
-    <div class="mk-card" style="margin-top:12px">
-      <div class="mk-h"><b>情形對照表</b><i>要花多少 LIVE BONUS、喝幾罐</i></div>
-      <div class="bp-lbl">{{ bpScTitle }}</div>
-      <div class="bp-scw" tabindex="0"><div class="bp-sc">
-        <div class="bp-scr bp-th"><span>加成</span><span>情形</span><span>一朵要露水</span><span>只靠自然回復</span><span>只做蛋糕（3 朵）</span><span>做齊家具（283 朵）</span><span>拿滿（400 朵）</span></div>
-        <sc-for list="{{ bpScen }}" as="r" hint-placeholder-count="5"><div class="bp-scr" style="background:{{ r.bg }}"><span class="bp-req">{{ r.bon }}</span><span>{{ r.n }}</span><span class="bp-dew">{{ r.perFl }}</span><span class="bp-dew">{{ r.nat }}</span><span class="bp-dew">{{ r.cake }} LB</span><span><b>{{ r.fxLb }} LB</b><em>{{ r.fxCan }}</em></span><span><b>{{ r.mxLb }} LB</b><em>{{ r.mxCan }}</em></span></div></sc-for>
-      </div></div>
-      <div class="u-fc2" style="margin-top:6px;line-height:1.7">{{ bpScNote }}</div>
+      <div class="mk-h"><b>時程</b><i>本機時間</i></div>
+      <div class="bp-times"><sc-for list="{{ bpTimes }}" as="t" hint-placeholder-count="3"><div class="bp-time" style="font-weight:{{ t.fw }}"><b>{{ t.k }}</b><span>{{ t.v }}</span></div></sc-for></div>
     </div>
 
     <div class="mk-card" style="margin-top:12px">
       <div class="mk-h"><b>計算機</b><i>{{ bpPtTitle }}</i></div>
+      <div class="bp-inputs">
+        <label><span>已收集慶典之花</span><input type="number" inputmode="numeric" min="0" value="{{ bpHaveIn }}" onInput="{{ onField }}" data-k="bpHave" placeholder="例如 115"></label>
+        <label><span>現有露水</span><input type="number" inputmode="numeric" min="0" value="{{ bpDewIn }}" onInput="{{ onField }}" data-k="bpDew" placeholder="例如 3500"></label>
+        <label><span>目標慶典之花</span><input type="number" inputmode="numeric" min="0" value="{{ bpGoalIn }}" onInput="{{ onField }}" data-k="bpGoal" placeholder="{{ bpGoalPh }}"></label>
+      </div>
+      <div class="bp-main" role="status">
+        <span class="bp-lbl">{{ bpGoalT }}</span>
+        <div><sc-for list="{{ bpMain }}" as="x" hint-placeholder-count="3"><span><i>{{ x.l }}</i><b>{{ x.v }}</b><i>{{ x.u }}</i></span></sc-for></div>
+        <em>{{ bpMainSub }}</em>
+      </div>
+      <div class="u-fc2" style="margin:8px 0 12px;line-height:1.7">{{ bpMore }}</div>
       <sc-if value="{{ bpHasCards }}">
-        <div class="bp-lbl">持有的加成卡（點一下切換；沒點過的照收集率的勾選）</div>
+        <div class="bp-lbl">持有的加成卡（預設照收集率的勾選）</div>
         <div class="bp-cards">
           <sc-for list="{{ bpCards }}" as="c" hint-placeholder-count="5">
             <button type="button" class="bp-card" onClick="{{ onBpCard }}" data-id="{{ c.id }}" data-on="{{ c.onS }}" aria-pressed="{{ c.pressed }}" style="border-color:{{ c.bd }};background:{{ c.bg }};opacity:{{ c.op }}">
@@ -90,12 +79,6 @@
           </sc-for>
         </div>
       </sc-if>
-      <div class="bp-inputs">
-        <label><span>已收集慶典之花</span><input type="number" inputmode="numeric" min="0" value="{{ bpHaveIn }}" onInput="{{ onField }}" data-k="bpHave" placeholder="例如 115"></label>
-        <label><span>現有露水</span><input type="number" inputmode="numeric" min="0" value="{{ bpDewIn }}" onInput="{{ onField }}" data-k="bpDew" placeholder="例如 3500"></label>
-        <label><span>目標慶典之花</span><input type="number" inputmode="numeric" min="0" value="{{ bpGoalIn }}" onInput="{{ onField }}" data-k="bpGoal" placeholder="{{ bpGoalPh }}"></label>
-      </div>
-      <div class="lu-stats"><sc-for list="{{ bpCalc }}" as="x" hint-placeholder-count="4"><div class="lu-stat"><span>{{ x.l }}</span><b>{{ x.v }}</b><sc-if value="{{ x.sub }}"><em class="jn-hint">{{ x.sub }}</em></sc-if></div></sc-for></div>
     </div>
 
     <div class="mk-card" style="margin-top:12px">
@@ -107,6 +90,8 @@
       </div>
       <div class="bp-others"><sc-for list="{{ bpOthers }}" as="o" hint-placeholder-count="6"><span class="bp-o"><sc-if value="{{ o.hasImg }}"><img src="{{ o.img }}" referrerpolicy="no-referrer" alt="" loading="lazy"></sc-if><span class="notranslate">{{ o.n }}</span><b>{{ o.q }}</b></span></sc-for><span class="bp-o"><span>生日稱號</span><b>{{ bpTitlesV }}</b></span></div>
       <div class="u-fc2" style="margin-top:8px">{{ bpMaxNote }}</div>
+      <sc-if value="{{ bpGotT }}"><div class="bp-got">✓ {{ bpGotT }}</div></sc-if>
+      <sc-if value="{{ bpRowsHas }}">
       <div class="bp-tbl">
         <div class="bp-tr bp-th"><span>朵數</span><span>需要露水</span><span>獎勵</span></div>
         <sc-for list="{{ bpRowsShow }}" as="r" hint-placeholder-count="12">
@@ -114,7 +99,8 @@
             <span class="bp-its"><sc-for list="{{ r.items }}" as="it" hint-placeholder-count="3"><span class="bp-it"><sc-if value="{{ it.hasImg }}"><img src="{{ it.img }}" referrerpolicy="no-referrer" alt="" loading="lazy"></sc-if><span class="notranslate">{{ it.n }}</span><b>{{ it.q }}</b></span></sc-for></span></div>
         </sc-for>
       </div>
-      <!-- 獎勵表有幾十階：先列前 15 階，其餘按了才展開 -->
+      </sc-if>
+      <!-- 獎勵表有幾十階：先列下一個還沒拿到的起 8 階，其餘按了才展開 -->
       <sc-if value="{{ bpRowsMore }}"><button type="button" class="set-btn" onClick="{{ onBpRowsAll }}" style="margin-top:8px">{{ bpRowsBtn }}</button></sc-if>
     </div>
 
@@ -124,16 +110,57 @@
       <div class="bp-fx"><sc-for list="{{ bpFx }}" as="x" hint-placeholder-count="5"><div class="bp-fxi"><img src="{{ x.img }}" referrerpolicy="no-referrer" alt="" loading="lazy"><span class="notranslate">{{ x.name }}</span><b>{{ x.costT }}</b></div></sc-for></div>
       <div class="bp-lbl" style="margin-top:12px">{{ bpFxTotal }}</div>
       <div class="bp-scw" tabindex="0"><div class="bp-sc bp-sc5">
-        <div class="bp-scr bp-th"><span>家具</span><span>朵數</span><span>累計</span><span>露水（累計）</span><span>LIVE BONUS（累計）</span><span>大罐（累計）</span></div>
-        <sc-for list="{{ bpFxRows }}" as="r" hint-placeholder-count="5"><div class="bp-scr"><span class="notranslate">{{ r.name }}</span><span class="bp-req">{{ r.costT }}</span><span>{{ r.cum }}</span><span class="bp-dew">{{ r.dew }}</span><span class="bp-dew">{{ r.lb }}</span><span><b>{{ r.can }}</b></span></div></sc-for>
+        <div class="bp-scr bp-th"><span>家具</span><span>朵數</span><span class="bp-dk">累計</span><span class="bp-dk">露水（累計）</span><span>LIVE BONUS（累計）</span><span>大罐（累計）</span></div>
+        <sc-for list="{{ bpFxRows }}" as="r" hint-placeholder-count="5"><div class="bp-scr"><span class="notranslate">{{ r.name }}</span><span class="bp-req">{{ r.costT }}</span><span class="bp-dk">{{ r.cum }}</span><span class="bp-dew bp-dk">{{ r.dew }}</span><span class="bp-dew">{{ r.lb }}</span><span><b>{{ r.can }}</b></span></div></sc-for>
       </div></div>
     </div>
     </sc-if>
 
     <div class="mk-card" style="margin-top:12px">
+      <div class="mk-h"><b>情形對照表</b><i>從 0 朵開始算 · LB＝LIVE BONUS</i></div>
+      <div class="bp-lbl">{{ bpScTitle }}</div>
+      <div class="bp-scw" tabindex="0"><div class="bp-sc">
+        <div class="bp-scr bp-th"><span>加成</span><span class="bp-dk">情形</span><span class="bp-dk">一朵要露水</span><span class="bp-dk">只靠自然回復</span><span class="bp-dk">只做蛋糕（3 朵）</span><span>做齊家具（283 朵）</span><span>拿滿（400 朵）</span></div>
+        <sc-for list="{{ bpScen }}" as="r" hint-placeholder-count="5"><div class="bp-scr" style="background:{{ r.bg }}"><span class="bp-req">{{ r.bon }}<small class="bp-mb">{{ r.n }}</small></span><span class="bp-dk">{{ r.n }}</span><span class="bp-dew bp-dk">{{ r.perFl }}</span><span class="bp-dew bp-dk">{{ r.nat }}</span><span class="bp-dew bp-dk">{{ r.cake }} LB</span><span><b>{{ r.fxLb }} LB</b><em>{{ r.fxCan }}</em></span><span><b>{{ r.mxLb }} LB</b><em>{{ r.mxCan }}</em></span></div></sc-for>
+      </div></div>
+      <div class="u-fc2" style="margin-top:6px;line-height:1.7">{{ bpScNote }}</div>
+    </div>
+
+    <div class="bp-grid">
+      <div class="mk-card">
+        <div class="mk-h"><b>流程</b><i>4 步</i></div>
+        <ol class="bp-steps">
+          <li><b>收集露水</b>{{ bpStep1 }}</li>
+          <li><b>澆灌</b>{{ bpStep2 }}</li>
+          <li><b>領累計獎勵</b>{{ bpStep3 }}</li>
+          <li><b>做生日家具</b>：用慶典之花製作，截止後不能再做。</li>
+        </ol>
+      </div>
+      <div class="mk-card">
+        <div class="mk-h"><b>策略</b><i>3 條</i></div>
+        <div class="bp-rules bp-r1"><sc-for list="{{ bpRules }}" as="r" hint-placeholder-count="3"><div><b>{{ r.k }}</b><span>{{ r.d }}</span></div></sc-for></div>
+      </div>
+    </div>
+
+    <div class="mk-card" style="margin-top:12px">
+      <div class="mk-h"><b>日程</b><i>本機時間</i></div>
+      <div class="bp-plan"><sc-for list="{{ bpPlan }}" as="x" hint-placeholder-count="6"><div class="bp-pl"><span class="bp-pt">{{ x.t }}</span><div><b>{{ x.k }}</b><span>{{ x.d }}</span></div></div></sc-for></div>
+    </div>
+
+    <div class="mk-card" style="margin-top:12px">
+      <div class="mk-h"><b>一圖流詳細攻略</b><i>上下兩張 16:9 PNG · 存圖分享</i></div>
+      <div class="bp-guide">
+        <a class="bp-gimg" href="img/bdayparty/guide-1.webp?v=0f806e8da7" target="_blank" rel="noopener"><img src="img/bdayparty/guide-1-thumb.webp?v=0f806e8da7" alt="豆森生日派對詳細攻略上篇" loading="lazy"><span>上篇：流程 · 時程 · 機制 · 加成卡 · 採集策略</span></a>
+        <a class="bp-gimg" href="img/bdayparty/guide-2.webp?v=38f066b9d3" target="_blank" rel="noopener"><img src="img/bdayparty/guide-2-thumb.webp?v=38f066b9d3" alt="豆森生日派對詳細攻略下篇" loading="lazy"><span>下篇：對照表 · 目標規劃 · 家具 · 獎勵 · 經驗值 · Q&amp;A</span></a>
+      </div>
+      <div style="font-size:13px;line-height:1.75;margin-top:10px">每一場的規則與數字相同，只有往年生日卡張數不同（台服最高 +110%、日服 2026 年起 +125%）。</div>
+      <div class="bp-gbtns"><a class="mk-chip" href="img/bdayparty/guide-1.png?v=0f806e8da7" download="豆森生日派對詳細攻略-上篇.png">下載上篇</a><a class="mk-chip" href="img/bdayparty/guide-2.png?v=38f066b9d3" download="豆森生日派對詳細攻略-下篇.png">下載下篇</a><button type="button" class="mk-chip" onClick="{{ onBpCopy }}">複製文字攻略</button></div>
+    </div>
+
+    <div class="mk-card" style="margin-top:12px">
       <div class="mk-h"><b>露水去哪裡拿</b><i>社群實測</i></div>
       <div class="bp-src">
-        <div><b>雙葉（限定採集點）</b><span>{{ bpSrc1 }}<sc-if value="{{ bpJpT }}">（時刻為日本時間）</sc-if></span></div>
+        <div><b>雙葉（限定採集點）</b><span>{{ bpSrc1 }}</span></div>
         <div><b>一般採集（樹、礦石）</b><span>每消耗 1 LIVE BONUS 約 8 個，看運氣</span></div>
         <div><b>LIVE</b><span>不用 LIVE BONUS 打 1 個；用 LIVE BONUS 每 1 點約 5 個</span></div>
         <div><b>卡池兌換所</b><span>每次 150 個、最多 200 次（1 張招募貼紙換一次；換成員要 100 張）</span></div>

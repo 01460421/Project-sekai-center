@@ -57,7 +57,7 @@ function lvQ(raw) {
 }
 /* 從搜尋帶條件過去的頁：先把那一頁的篩選回到預設再套這次的，上一次留下的團體、MV、等級篩選才不會疊上來。
    spr（只看練習清單）與卡池的 gu、gLive 不寫進網址，_urlReset 沒有；songView 是顯示方式，維持使用者選的 */
-const fresh = (p, patch) => { const o = Object.assign({}, APP._urlReset(p), p === 'songs' ? { spr: false } : p === 'gacha' ? { gu: 'all', gLive: 'all' } : {}, patch); if (!('songView' in patch)) delete o.songView; return o; };
+const fresh = (p, patch) => { const o = Object.assign({}, APP._urlReset(p), p === 'songs' ? { spr: false } : p === 'gacha' ? { gu: 'all', gLive: '' } : {}, patch); if (!('songView' in patch)) delete o.songView; return o; };
 const lvGo = L => () => APP.go('songs', { patch: fresh('songs', L.plus ? { sq: L.t, sp: 1 } : { slv0: String(L.n), slv1: String(L.n), sp: 1 }) });
 
 /* ---------- 比對與計分 ---------- */
@@ -350,7 +350,7 @@ const FAQ_GO = q => () => APP.go('tut', { patch: { tcat: 'faq', tq: '', tOpen: {
 const ANSWER = [
   ['天井 保底 幾抽換 抽滿 pity spark', '天井：同一池抽滿 300 抽', '可直接換一張當期 PU 卡（或 200 抽＋10 張兌換券）；300 抽＝90,000 水晶', FAQ_GO('天井是幾抽（抽滿幾抽可以換卡）')],
   ['一抽 單抽 十連 一抽多少 幾顆水晶 多少水晶', '一抽 300 水晶，十連 3,000', '免費、有償水晶大多都能用；有償池與部分 Step-up 只能用有償水晶', FAQ_GO('一抽要多少水晶？免費和有償水晶差在哪')],
-  ['火 體力 livebonus 火倍率 燒火 回火', '火：每 30 分鐘回 1 個，最多 10 個', '燒 1 火 ×5、5 火 ×23、10 火 ×35（獎勵倍率）', NB('體力（火）怎麼用')],
+  ['火 體力 livebonus 火倍率 燒火 回火', '火：每 30 分鐘回 1 個，最多 10 個', '活動 P：1 火 ×5、5 火 ×25、10 火 ×35', NB('體力（火）怎麼用')],
   ['挑戰live 挑戰 重置 幾點重置 每日重置', '挑戰 LIVE：每天 1 次，凌晨 4:00 重置', '蓋章拿免費水晶，也是升角色等級的主要方法', NB('每天該做什麼')],
   ['fes 慶典 fes機率 bfes cfes', 'Fes：每 3 個月一次，★4 機率加倍', '★4 從 3% 變 6%，還有只在 Fes 出現的卡', FAQ_GO('限定、Fes、生日、復刻、常駐池差在哪')],
   ['專精 專精上限 幾級專精 練度 突破', '專精：最多 5 級', '重複抽到同一張卡就升一級，也可以用心願純結晶（音符）升', NB('怎麼變強（綜合力是什麼）')],
@@ -570,13 +570,14 @@ function compute(app, orig, q) {
   // 2.5) 等級搜尋（「29+」「Lv31+」「Lv31」）：符合的譜面排在歌曲組最前面，另給一列「在歌曲清單看全部」
   const LQ = lvQ(q);
   if (LQ) {
+    const olJ = A.SRV === 'jp'; if (olJ && A.olvOn) A.olvOn();   // 日服模式一律用日服等級
     const O = A._olv || null;
     if (LQ.plus && !O) {
       /* olvMod() 載入失敗時也是 resolve（主程式自己接住了）：以前這裡照樣 bump → 重畫 → 還是沒有資料 → 再載，離線時搜「29+」會無限重試；現在載到了才重畫，失敗隔 30 秒才再試 */
       if (!olvWait && A.olvMod && Date.now() - olvFail > 3e4) { olvWait = 1; const end = () => { olvWait = 0; if (A._olv) bump(''); else olvFail = Date.now(); }; Promise.resolve(A.olvMod()).then(end, end); }
       put('guide', 59, { tag: '建議', tagBg: '#2fbf8f', main: '載入官方等級（日服新制，含 +）…', sub: '找官方等級 ' + LQ.t + ' 的譜面', run: lvGo(LQ) });
     } else {
-      const useO = !!(O && (LQ.plus || s.olv)), lvOf = (x, d) => useO ? O.key(O.get(x.id, d, x.lv[d])) : +x.lv[d], shown = (x, d) => useO ? O.get(x.id, d, x.lv[d]) : x.lv[d];
+      const useO = !!(O && (LQ.plus || s.olv || olJ)), lvOf = (x, d) => useO ? O.key(O.get(x.id, d, x.lv[d])) : +x.lv[d], shown = (x, d) => useO ? O.get(x.id, d, x.lv[d]) : x.lv[d];
       let n = 0;
       (s.songs || []).forEach(x => {
         if (!x.lv) return;

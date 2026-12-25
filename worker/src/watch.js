@@ -302,7 +302,7 @@ export const WATCH_KINDS = {
         label: '我擠進這個段位',
         fields: [{ key: 'uid', label: '你的遊戲 uid', type: 'text', required: true }],
         example: { board: 'event', tier: 500, mode: 'my_rank_in', uid: '7101286516974017282' },
-        note: '限制同上。',
+        note: '只查得到前 100 名與剛好在榜線上的名次，其他名次無法判斷。',
       },
     },
   },

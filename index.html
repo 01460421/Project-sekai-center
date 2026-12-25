@@ -30,7 +30,7 @@
     <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://project-sekai-center.com/#org","name":"SEKAI 資源中心","url":"https://project-sekai-center.com/","logo":{"@type":"ImageObject","url":"https://project-sekai-center.com/icons/icon-512.png","width":512,"height":512}},{"@type":"WebSite","@id":"https://project-sekai-center.com/#site","name":"Project SEKAI 資源中心","alternateName":"SEKAI 中心","url":"https://project-sekai-center.com/","publisher":{"@id":"https://project-sekai-center.com/#org"},"inLanguage":"zh-Hant-TW"}]}</script>
     <link rel="stylesheet" href="css/tokens.css?v=0d94460a0f">
     <link rel="stylesheet" href="css/fonts.css?v=04d34c69c7">
-    <link rel="stylesheet" href="css/core.css?v=ed64452432">
+    <link rel="stylesheet" href="css/core.css?v=b9f6b6e162">
 <script src="./js/sb-fallback.js?v=4f13342548"></script>
 <link rel="stylesheet" href="./css/polish.css?v=8fc32a213a">
 </head>
@@ -704,7 +704,6 @@
         <!-- 十、推隊倍率計算器 -->
         <section id="calculator">
             <h2>十、推隊倍率計算器 <span class="en">Team Multiplier</span></h2>
-            <div class="note">公式：<code>[隊長% + 100% + (隊員%總和÷5)] ÷ 100%</code>　單人單卡技能：<strong>下限 20%</strong> ～ <strong>上限 160%</strong>；實效值（隊長% ＋ 隊員%總和÷5，計算中心共用設定填的就是這個）上限 <strong>288%</strong>，所以推隊倍率最高約 <strong>×3.88</strong>。</div>
             <div class="calculator">
                 <div class="calc-section">
                     <h4>隊長技能</h4>
@@ -728,6 +727,9 @@
                     <div class="formula" id="resultFormula">[115+100+(110+110+110+110)÷5]÷100=3.03（實效值 203%）</div>
                 </div>
             </div>
+            <details class="calc-more"><summary>公式與上限</summary>
+            <div class="note">公式：<code>[隊長% + 100% + (隊員%總和÷5)] ÷ 100%</code>　單人單卡技能：<strong>下限 20%</strong> ～ <strong>上限 160%</strong>；實效值（隊長% ＋ 隊員%總和÷5，計算中心共用設定填的就是這個）上限 <strong>288%</strong>，所以推隊倍率最高約 <strong>×3.88</strong>。</div>
+            </details>
         </section>
 
         <!-- 十一、MySekai 採集計算機 -->
@@ -965,7 +967,7 @@
                 </div>
                 <div id="ecEventInfo" class="note" style="margin-top:0;"></div>
                 <div class="table-wrapper" style="margin-top:10px;">
-                    <table id="ecTeamTable">
+                    <table id="ecTeamTable" class="ec-stack">
                         <thead><tr><th>卡</th><th>角色</th><th>屬性</th><th>稀有度</th><th>MR</th><th>特效</th><th>加成</th></tr></thead>
                         <tbody id="ecTeamBody"></tbody>
                     </table>
@@ -974,6 +976,7 @@
                     <div class="label">隊伍總活動加成</div>
                     <div class="value" id="ecTotal">＋0%</div>
                     <div class="formula" id="ecBreakdown"></div>
+                    <div class="formula" id="ecDup" role="status" hidden></div>
                 </div>
                 <button class="calc-btn" style="margin-top:10px;" onclick="EventCalc.toPoint()">帶入活動 P計算 →</button>
             </div>
@@ -1069,13 +1072,14 @@
                     <label style="font-size:13px;">豆森 MySekai%（門 4＋玩偶 4～5）<input type="number" id="pwMysekai" value="8" min="0" max="12" step="0.5" style="width:56px;margin-left:4px;" oninput="EventCalc.calcPower()"></label>
                 </div>
                 <div class="table-wrapper" style="margin-top:8px;">
-                    <table><thead><tr><th>卡</th><th>角色</th><th>卡片</th><th>等級</th><th>特訓</th><th>MR</th><th>綜合力</th></tr></thead>
+                    <table class="ec-stack"><thead><tr><th>卡</th><th>角色</th><th>卡片</th><th>等級</th><th>特訓</th><th>MR</th><th>綜合力</th></tr></thead>
                     <tbody id="pwBody"></tbody></table>
                 </div>
                 <div class="calc-result" style="margin-top:12px;">
                     <div class="label">隊伍總綜合力</div>
                     <div class="value" id="pwTotal">—</div>
                     <div class="formula" id="pwBreak"></div>
+                    <div class="formula" id="pwDup" role="status" hidden></div>
                 </div>
                 <button class="calc-btn" style="margin-top:10px;" onclick="EventCalc.powerToScore()">帶入分數估算 →</button>
                 <div class="note" id="pwNote"></div>
@@ -1098,7 +1102,7 @@
         <!-- 二十一、抽卡期望 · 天井計算器 -->
         <section id="gacha-calc">
             <h2>二十一、抽卡期望 · 天井計算器 <span class="en">Gacha Simulator</span></h2>
-            <div class="note">機率與天井依台服（＝日服）現行值：★4 3%、Fes 6%、指定 PU 每張 0.4%；單抽 300 水晶、300 貼紙天井（交換券最多抵 10 張＝100 貼紙，最少 200 抽）。</div>
+            <div class="note">機率與天井依台服（＝日服）現行值：★4 3%、Fes 6%、指定 PU 每張 0.4%；單抽 300 水晶、300 貼紙天井（交換券最多抵 10 張＝100 貼紙，最少 200 抽）、生日池 100 抽（交換券最多 5 張，最少 50 抽）。</div>
             <div class="calculator">
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;">
                     <div class="calc-section">
@@ -1121,7 +1125,7 @@
                     </div>
                 </div>
                 <div class="chart-container" style="margin-top:14px;"><canvas id="gcChart" width="900" height="220"></canvas></div>
-                <div class="note">曲線：抽數（0→天井）對「至少中 1 張目標卡」的機率 P(N)=1−(1−p)^N；垂直線為天井。可見指定 PU 即使抽到 300 仍約 30% 摃龜，需靠天井保底。</div>
+                <div class="note">曲線：抽數（0→天井）對「至少中 1 張目標卡」的機率 P(N)=1−(1−p)^N；右端為天井。可見指定 PU 即使抽到 300 仍約 30% 摃龜，需靠天井保底。</div>
             </div>
 
             <h3 style="margin-top:26px;">招募點數保底 <span class="en">Gacha Bonus Point</span></h3>
@@ -1236,7 +1240,7 @@
                         <h4>場均參數(協力)</h4>
                         <div class="calc-row"><label>隊伍綜合力</label><input type="number" id="rsPower" value="280000" min="0" oninput="RunStudio.calc()"></div>
                         <div class="calc-row"><label>活動加成 %</label><input type="number" id="rsBonus" value="0" min="0" oninput="RunStudio.calc()"></div>
-                        <div class="calc-row"><label>區域道具等級 <span style="font-weight:400;font-size:11px;color:var(--text-light);">最佳化用 · 台服目前角色道具最高 Lv17，團體與屬性道具 Lv15</span></label><div style="display:flex;gap:8px;flex-wrap:wrap"><label style="font-size:12px">角色 <input type="number" id="rsArea_char" value="17" min="1" max="20" style="width:56px" oninput="RunStudio.onEvent()"></label><label style="font-size:12px">團體 <input type="number" id="rsArea_unit" value="15" min="1" max="20" style="width:56px" oninput="RunStudio.onEvent()"></label><label style="font-size:12px">屬性 <input type="number" id="rsArea_attr" value="15" min="1" max="20" style="width:56px" oninput="RunStudio.onEvent()"></label></div></div>
+                        <div class="calc-row"><label>區域道具等級 <span style="font-weight:400;font-size:11px;color:var(--text-light);">最佳化用 · 台服目前角色道具最高 Lv17，團體與屬性道具 Lv15</span></label><div style="display:flex;gap:8px;flex-wrap:wrap"><label style="font-size:12px">角色 <input type="number" id="rsArea_char" value="17" min="1" max="20" style="width:72px" oninput="RunStudio.onEvent()"></label><label style="font-size:12px">團體 <input type="number" id="rsArea_unit" value="15" min="1" max="20" style="width:72px" oninput="RunStudio.onEvent()"></label><label style="font-size:12px">屬性 <input type="number" id="rsArea_attr" value="15" min="1" max="20" style="width:72px" oninput="RunStudio.onEvent()"></label></div></div>
                         <div class="calc-row" style="align-items:flex-start;"><label>選歌(曲庫)</label>
                             <div style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:0;">
                                 <input id="rsSongSearch" placeholder="搜尋歌名/作曲…" oninput="RunStudio.filterSongs()" style="padding:6px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--bg);color:var(--text);font-family:inherit;font-size:13px;max-width:100%;">
@@ -1260,12 +1264,13 @@
                         </div>
                         <div class="member-grid">
                             <div class="member-item"><label>自己(我的編組)</label><input type="number" id="rsP0" value="130" oninput="RunStudio.calc()"></div>
-                            <div class="member-item"><label>隊友 1</label><input type="number" id="rsP1" placeholder="留空=同我／最佳化用我方平均" oninput="RunStudio.calc()"></div>
-                            <div class="member-item"><label>隊友 2</label><input type="number" id="rsP2" placeholder="留空=同我／最佳化用我方平均" oninput="RunStudio.calc()"></div>
-                            <div class="member-item"><label>隊友 3</label><input type="number" id="rsP3" placeholder="留空=同我／最佳化用我方平均" oninput="RunStudio.calc()"></div>
-                            <div class="member-item"><label>隊友 4</label><input type="number" id="rsP4" placeholder="留空=同我／最佳化用我方平均" oninput="RunStudio.calc()"></div>
-                            <div class="member-item"><label>第 6 次 encore</label><input type="number" id="rsP5" placeholder="留空=5 人最高" oninput="RunStudio.calc()"></div>
+                            <div class="member-item"><label>隊友 1</label><input type="number" id="rsP1" placeholder="同自己" oninput="RunStudio.calc()"></div>
+                            <div class="member-item"><label>隊友 2</label><input type="number" id="rsP2" placeholder="同自己" oninput="RunStudio.calc()"></div>
+                            <div class="member-item"><label>隊友 3</label><input type="number" id="rsP3" placeholder="同自己" oninput="RunStudio.calc()"></div>
+                            <div class="member-item"><label>隊友 4</label><input type="number" id="rsP4" placeholder="同自己" oninput="RunStudio.calc()"></div>
+                            <div class="member-item"><label>第 6 次 encore</label><input type="number" id="rsP5" placeholder="5 人最高" oninput="RunStudio.calc()"></div>
                         </div>
+                        <div class="note" style="margin:8px 0 0;">隊友欄留空：試算同自己，最佳化用我方五張平均。</div>
                         <div id="rsResult" style="margin-top:12px;padding:14px;background:var(--card);border:1px solid var(--border);border-radius:var(--r-sm);min-height:120px;"></div>
                     </div>
                 </div>
@@ -1283,9 +1288,9 @@
                 <button type="button" data-v="reco" onclick="ShopAnalyzer.go('reco')">智慧推薦</button>
                 <button type="button" data-v="pass" onclick="ShopAnalyzer.go('pass')">月卡 · 通行證</button>
             </div>
-            <!-- 免責聲明收成一行可展開：以前 8 行長文把主要分頁擠到手機第一個畫面以下 -->
-            <details class="sa-disclaimer"><summary>免責聲明</summary>本站為玩家自製的非官方資源站，與 SEGA、Colorful Palette、龍成網路及 Ariel（GamePay）均無關聯。商品內容、價格與限購資訊來自遊戲主資料庫與官網商店公開介面，可能延遲或有誤，<strong>一切以遊戲內商店與官方網頁商店即時顯示為準</strong>；CP 值與推薦組合僅供參考，不構成消費建議。所有儲值付款均於官方管道完成，本站不經手任何金流、不儲存付款資訊；請自行確認玩家 ID、金額與購買內容，量力而為、理性消費。</details>
             <div id="shopBody"><div class="note">商品資料載入中…</div></div>
+            <!-- 免責聲明放在頁尾、收成一行可展開 -->
+            <details class="sa-disclaimer"><summary>免責聲明</summary>本站為玩家自製的非官方資源站，與 SEGA、Colorful Palette、龍成網路及 Ariel（GamePay）均無關聯。商品內容、價格與限購資訊來自遊戲主資料庫與官網商店公開介面，可能延遲或有誤，<strong>一切以遊戲內商店與官方網頁商店即時顯示為準</strong>；CP 值與推薦組合僅供參考，不構成消費建議。所有儲值付款均於官方管道完成，本站不經手任何金流、不儲存付款資訊；請自行確認玩家 ID、金額與購買內容，量力而為、理性消費。</details>
         </section>
 
         <!-- 二十五、B30 產生器 -->
@@ -1316,7 +1321,7 @@
             <p class="omega">Ω</p>
         </footer>
     </div>
-    <script src="js/core.js?v=844bd2a5eb"></script>
+    <script src="js/core.js?v=c272f77ea4"></script>
     <script>
     /* 內嵌模式：SEKAI App 以 iframe 載入 index.html?embed=calc 時，注入分頁列並回報高度做自適應 */
     (function(){
@@ -1340,10 +1345,17 @@
                 if(c) c.insertBefore(bar, c.firstChild);
                 /* 一次只顯示一個計算器（原本六個全部疊成一長頁）；網址 #id 記住目前分頁，外層分享連結的 #run-studio 也照開 */
                 var ids = tabs.map(function(t){ return t[0]; });
+                /* 選中的分頁不在畫面內就捲到中間（從分享連結進「跑榜工作室」時，手機原本看不到選中的那一格） */
+                var center = function(){ var a = bar.querySelector('a[aria-selected="true"]'); if(!a || bar.scrollWidth <= bar.clientWidth + 2) return;
+                    var b = bar.getBoundingClientRect(), r = a.getBoundingClientRect();
+                    if(r.left < b.left || r.right > b.right - 44) bar.scrollLeft += r.left - b.left - (b.width - r.width) / 2;
+                    more(); };
                 var show = function(id, scroll){
                     if(ids.indexOf(id) < 0) id = ids[0];
                     ids.forEach(function(x){ var s = document.getElementById(x); if(s) s.classList.toggle('embed-on', x === id); });
                     [].forEach.call(bar.querySelectorAll('a'), function(a){ var on = a.getAttribute('href') === '#' + id; a.setAttribute('aria-current', on ? 'true' : 'false'); a.setAttribute('aria-selected', on ? 'true' : 'false'); });
+                    if(id === 'gacha-calc'){ try{ GachaCalc.calc(); }catch(e){} }   // 曲線寬度跟著容器：分頁打開才量得到
+                    center();
                     if(scroll){ try{ window.scrollTo(0, 0); parent.postMessage({ sekaiScrollTo: 0 }, '*'); }catch(e){} }
                     setTimeout(function(){ try{ postH(); }catch(e){} }, 30);   // 切到短的分頁要馬上回報新高度，外框才會跟著變矮
                 };
@@ -1356,7 +1368,7 @@
                 });
                 var more = function(){ var R = bar.getBoundingClientRect().right, n = bar.scrollWidth > bar.clientWidth + 2 ? [].filter.call(bar.children, function(x){ return x.getBoundingClientRect().right > R - 2; }).length : 0;
                     if(n) bar.setAttribute('data-more', '+' + n); else bar.removeAttribute('data-more'); };
-                bar.addEventListener('scroll', more, { passive:true }); window.addEventListener('resize', more); setTimeout(more, 60);
+                bar.addEventListener('scroll', more, { passive:true }); window.addEventListener('resize', more); setTimeout(function(){ center(); more(); }, 60);
                 bar.addEventListener('click', function(e){
                     if(e.target === bar && bar.hasAttribute('data-more') && e.clientX > bar.getBoundingClientRect().right - 48){ bar.scrollBy({ left: bar.clientWidth * .7, behavior:'smooth' }); return; }
                     var a = e.target.closest && e.target.closest('a'); if(!a) return;
@@ -1395,6 +1407,12 @@
             }
             if(mode === 'b30'){
                 var runB30 = function(){ try{ if(typeof B30Maker !== 'undefined') B30Maker.ensure(); }catch(e){} };
+                /* 「已計入 n/30・產生圖片」那一列在 03 區塊裡跟著畫面頂端走（同計算器的分頁列：iframe 不能自己捲，位置由外層回報） */
+                window.addEventListener('message', function(e){
+                    var d = e && e.data, go = document.getElementById('b30Go'); if(!d || typeof d.sekaiViewTop !== 'number' || !go) return;
+                    var top = go.getBoundingClientRect().top + window.scrollY - (go._y || 0), box = go.parentNode.getBoundingClientRect(), max = box.bottom + window.scrollY - top - go.offsetHeight - 60, y = Math.max(0, Math.min(max, d.sekaiViewTop - top));
+                    go._y = y; go.style.transform = y > 0 ? 'translateY(' + y + 'px)' : '';
+                });
                 if(document.readyState === 'complete') runB30(); else window.addEventListener('load', runB30);
             }
             var last = 0;

@@ -411,6 +411,7 @@
         .calc-section h4 { font-size:13px; color:var(--primary); margin-bottom:10px; font-weight:800; letter-spacing:.5px; }
         .calc-row { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
         .calc-row label { min-width:90px; font-size:13px; }
+        .calc-row select { min-width:0; max-width:100%; flex:0 1 auto; }
         /* 步驟標題全站同一種寫法：「01 標題」，等寬序號＋粗體標題（同製作工具的 .mk-h） */
         .st-no{ font-family:var(--font-mono,ui-monospace,monospace); font-size:12px; font-weight:700; letter-spacing:2px; color:var(--text-light,var(--text-3)); margin-right:8px; }
         .calc-row input { width:110px; }
@@ -761,6 +762,31 @@
         body.embed-calc .embed-tabbar[data-more]::after{ content:attr(data-more) " \203A"; position:sticky; right:0; flex:none; display:grid; place-items:center;
             min-width:44px; margin-left:-8px; padding:0 8px 0 14px; font-size:12px; font-weight:800; color:var(--text-2,var(--text));
             background:linear-gradient(90deg,transparent,var(--bg) 12px); cursor:pointer; }
+        /* 計算器：結果下方的公式說明 */
+        .calc-more{ margin-top:10px; }
+        .calc-more>summary{ min-height:36px; display:flex; align-items:center; cursor:pointer; font-size:13px; font-weight:700; color:var(--text-2,var(--text)); }
+        .rs-mb{ display:none; }
+        @media(max-width:640px){
+            body.embed-calc .tabs{ flex-wrap:wrap; }
+            /* 隊伍加成、綜合力：每張卡兩行（角色、屬性、加成／稀有度、MR、特效），不用橫捲 */
+            .ec-stack thead{ display:none; }
+            .ec-stack, .ec-stack tbody{ display:block; width:100%; min-width:0 !important; }
+            .ec-stack tr{ display:grid; grid-template-columns:18px minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr); gap:6px; align-items:end; padding:9px 8px; border-bottom:1px solid var(--border); }
+            .ec-stack td{ display:block; padding:0 !important; border:0 !important; min-width:0; text-align:left; }
+            .ec-stack td:first-child{ align-self:center; }
+            .ec-stack td[data-l]::before{ content:attr(data-l); display:block; font-size:11px; font-weight:600; color:var(--text-light); margin-bottom:2px; }
+            .ec-stack td select, .ec-stack td input[type=number]{ width:100% !important; max-width:none !important; min-height:36px; box-sizing:border-box; }
+            .ec-stack td.score{ order:3; min-height:36px; font-size:15px; }
+            .ec-stack td:nth-child(4){ order:4; grid-column:2; } .ec-stack td:nth-child(5){ order:5; } .ec-stack td:nth-child(6){ order:6; }
+            /* 理論隊伍表：只留角色、卡名、加成，其餘點卡名展開 */
+            .rs-team .rs-dk{ display:none; }
+            .rs-team .rs-mb{ display:block; }
+            .rs-team{ min-width:0 !important; }
+            .rs-team td{ white-space:normal; padding:8px 10px; }
+            .rs-team td:nth-child(2), .rs-team td.score{ white-space:nowrap; }
+            .rs-mb>summary{ min-height:36px; display:flex; align-items:center; cursor:pointer; font-size:13px; }
+            .rs-mb>div{ font-size:12px; line-height:1.6; color:var(--text-light); }
+        }
         /* ===== 內嵌小窗模式（?embed=ministudio）：首頁「當期跑榜」卡 ===== */
         #mini-studio, #deck-detail, #gacha-detail{ display:none; }
         body.embed-ministudio, body.embed-deck, body.embed-gacha, body.embed-gachasim{ padding:0 !important; margin:0 !important; background:transparent; }
@@ -885,7 +911,7 @@ body.embed-distribution .container > section#distribution > h2{ display:none !im
         .sa-item.dim{ opacity:.55; }
         .sa-head{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
         .sa-name{ font-size:14px; font-weight:800; color:var(--text); }
-        .sa-tag{ flex:none; padding:1px 8px; border-radius:var(--r-pill); background:var(--limited-bg); color:var(--limited-text); font-size:11px; font-weight:700; }
+        .sa-tag{ flex:none; white-space:nowrap; padding:1px 8px; border-radius:var(--r-pill); background:var(--limited-bg); color:var(--limited-text); font-size:11px; font-weight:700; }
         .sa-tag.alt{ background:var(--card-2); color:var(--text-light); }
         .sa-price{ font-size:14px; color:var(--text); display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
         .sa-price em{ font-style:normal; font-size:11px; color:var(--text-light); }
@@ -962,6 +988,24 @@ body.embed-distribution .container > section#distribution > h2{ display:none !im
             .sa-sep{ display:none; }
             .b30-row{ min-height:40px; }
         }
+        .sa-plan .m{ display:none; }
+        .sa-gcmsg{ font-size:12px; color:var(--text-light); }
+        .sa-detail > summary{ min-height:24px; font-weight:800; cursor:pointer; }
+        .sa-detail > ul{ margin-top:6px; }
+        .sa-cart{ margin:0 0 12px; }
+        .sa-cart > summary{ min-height:24px; padding:9px 14px; border:1px solid var(--accent); border-radius:var(--r-md); background:var(--card); color:var(--text); font-size:13px; font-weight:800; cursor:pointer; }
+        .sa-cart > .sa-cartbar{ margin:8px 0 0; }
+        /* 手機：分頁鈕四等分一行、推薦表每項兩行（名稱×數量＋小計／石數＋石每元）、數字卡兩欄 */
+        @media (max-width:600px){
+            .shop-tabbar{ gap:6px; flex-wrap:nowrap; margin:12px 0 10px; }
+            .shop-tabbar button{ flex:1 1 auto; min-width:0; min-height:40px; padding:8px 2px; font-size:12px; white-space:nowrap; }
+            .sa-databar{ gap:6px 8px; margin:0 0 8px; }
+            .sa-stats{ grid-template-columns:1fr 1fr; }
+            .sa-plan .x{ display:none; }
+            .sa-plan b.m{ display:inline; margin-left:4px; }
+            .sa-plan small.m{ display:block; margin-top:2px; font-size:12px; color:var(--text-light); }
+            .sa-plan th:last-child, .sa-plan td:last-child{ text-align:right; white-space:nowrap; }
+        }
         .sa-cartbar{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 12px; padding:10px 14px; border:1px solid var(--border); border-radius:var(--r-md); background:var(--card); font-size:12px; }
         .sa-cartbar.has{ border-color:var(--accent); box-shadow:var(--shadow-xs); }
         .sa-cart-title{ font-weight:800; color:var(--text); }
@@ -974,6 +1018,20 @@ body.embed-distribution .container > section#distribution > h2{ display:none !im
         .sa-cart-note{ flex-basis:100%; font-size:11px; color:var(--text-light); }
 
         /* ===== 二十五、B30 產生器 ===== */
+        /* 03 區塊頂端：已計入幾首＋產生按鈕（單獨開啟時 sticky；內嵌時由外層回報捲動位置，用 translateY 跟著走） */
+        .b30-go{ position:sticky; top:0; z-index:6; display:flex; align-items:center; gap:12px; margin:0 -4px 8px; padding:6px 4px; background:var(--card); }
+        .b30-go span{ flex:none; font-size:13px; font-weight:800; color:var(--text); font-variant-numeric:tabular-nums; }
+        .b30-go button{ flex:1; min-height:44px; border:none; border-radius:var(--r-md); background:var(--grad-cta); color:#fff; font:inherit; font-weight:800; font-size:14px; cursor:pointer; }
+        #b30Out{ scroll-margin-top:80px; scroll-margin-bottom:100px; }
+        #b30Out:not(:empty){ margin:8px 0 14px; }
+        #b30Stats .sa-stats{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+        .b30-q{ display:block; width:100%; box-sizing:border-box; min-height:44px; margin-bottom:8px; }
+        .b30-fl{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:8px; }
+        .b30-fl>b{ flex:none; min-width:42px; font-size:12px; font-weight:700; color:var(--text-light); }
+        .b30-bat>summary{ min-height:36px; display:flex; align-items:center; cursor:pointer; font-size:13px; font-weight:700; color:var(--text); }
+        .b30-bat>summary::after{ content:""; width:7px; height:7px; margin:0 6px 3px 8px; border-right:2px solid var(--text-light,var(--text-3)); border-bottom:2px solid var(--text-light,var(--text-3)); transform:rotate(45deg); }
+        .b30-bat[open]>summary::after{ transform:rotate(-135deg); margin-bottom:-3px; }
+        .b30-bat .sa-chip:disabled{ opacity:.5; cursor:default; }
         .b30-rows{ display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); gap:6px; }
         .b30-row{ display:flex; align-items:center; gap:8px; width:100%; padding:8px 12px; border:1px solid var(--border); border-radius:var(--r-sm); background:var(--card); cursor:pointer; text-align:left; font-size:13px; color:var(--text); transition:transform .12s; }
         .b30-row:active{ transform:scale(.98); }

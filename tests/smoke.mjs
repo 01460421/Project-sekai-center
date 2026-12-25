@@ -186,7 +186,8 @@ for (const mobile of [false, true]) {
       await page.setInputFiles('#file', { name: 't.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
       await page.waitForSelector('#setCard:not([hidden])', { timeout: 10000 });
       await page.selectOption('#q', '1'); await page.fill('#n', '40'); await page.dispatchEvent('#n', 'input');
-      // 線稿優先＋畫一筆重點區域（桌機用滑鼠拖）
+      // 線稿優先＋畫一筆重點區域（桌機用滑鼠拖）；都在「進階設定」裡，先展開
+      await page.click('.nc-adv > summary');
       await page.check('#lineP');
       if (!mobile) { await page.click('#impOpen'); const ic = await page.$('#impCv'); await ic.scrollIntoViewIfNeeded(); const bb = await ic.boundingBox(); await page.mouse.move(bb.x + bb.width * 0.2, bb.y + bb.height * 0.5); await page.mouse.down(); await page.mouse.move(bb.x + bb.width * 0.6, bb.y + bb.height * 0.5, { steps: 6 }); await page.mouse.up(); }
       const impTag = await page.textContent('#impTag');

@@ -1,5 +1,32 @@
 <!-- isWl3pow 這一頁的模板。殼層 app.html 在 isWl3pow 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <style>
+.wp-page .wp-k{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;font-size:12px;font-weight:800;color:var(--text-3)}
+.wp-page .wp-stl{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.wp-page .wp-btns{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px}
+.wp-page .wp-btns .set-btn{min-height:40px}
+.wp-page .wp-mine{scroll-margin-top:calc(var(--head-h,58px) + 12px)}
+.wp-page .wp-evn{font-size:13px;font-weight:800;color:var(--ink)}
+.wp-page .wp-main{grid-template-columns:minmax(76px,1.3fr) repeat(4,minmax(50px,1fr))}
+.wp-page .wp-msub{display:none}
+.wp-page .wp-sl{border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);margin-bottom:6px;overflow:hidden}
+.wp-page .wp-sl-h{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:6px 10px;border:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.wp-page .wp-sl-h>img{flex:none;width:44px;height:44px;border-radius:var(--r-sm);object-fit:cover;background:var(--bg-soft)}
+.wp-page .wp-sl-t{flex:1 1 auto;min-width:0}
+.wp-page .wp-sl-t b{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:800;color:var(--ink)}
+.wp-page .wp-sl-t span{display:block;font-size:12px;line-height:1.45;color:var(--text-2)}
+.wp-page .wp-sl-h .wp-cv{flex:none;width:7px;height:7px;margin:0 3px 3px 2px;border-right:2px solid var(--text-3);border-bottom:2px solid var(--text-3);transform:rotate(45deg)}
+.wp-page .wp-sl-h[aria-expanded="true"] .wp-cv{transform:rotate(-135deg);margin-bottom:-3px}
+.wp-page .wp-sl-e{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 10px 10px}
+.wp-page .wp-sl-e select{width:100%;min-width:0}
+.wp-page .wp-sl-e .w2{grid-column:1/-1}
+@media (min-width:901px){.wp-page details.wp-fold>summary{display:flex}}
+@media (max-width:640px){
+  .wp-page .wp-main{grid-template-columns:minmax(0,1fr) auto;min-width:0}
+  .wp-page .wp-main .wp-mc{display:none}
+  .wp-page .wp-main .wp-msub{display:block;font-weight:500;line-height:1.5}
+}
+  </style>
   <div class="u-a3 wp wp-page">
     <sc-if value="{{ wpWait }}"><div class="empty loading">WL3 計算器載入中…</div></sc-if>
     <sc-if value="{{ wpErrHas }}"><button type="button" class="wp-retry" onClick="{{ onWpRetry }}">{{ wpErr }}</button></sc-if>
@@ -8,26 +35,102 @@
       <div class="wp-intro">WL3 每一期的總合力上限是 <b>336,000</b>，超過的綜合力不計分。選一期帶出滿配加成的隊伍，調區域道具、MySekai 大門、玩偶與角色等級，看離上限還有多遠；下面有「哪些組合碰得到上限」與「升級順序」。每一章的<b>後排支援隊加成</b>與主隊加成（章節與終章規則不同，都照 master）也在這頁一起算。</div>
       </details>
       <div class="chips-scroll wp-chips">
-        <sc-for list="{{ wpEvs }}" as="c" hint-placeholder-count="6"><button type="button" class="mk-chip" onClick="{{ onWpEv }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" style="border-color:{{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
+        <sc-for list="{{ wpEvs }}" as="c" hint-placeholder-count="6"><button type="button" class="mk-chip" onClick="{{ onWpEv }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" title="{{ c.title }}" style="border-color:{{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for>
       </div>
+      <div class="wp-evn">{{ wpEvN }}</div>
       <div class="wp-sub">{{ wpEvInfo }}</div>
 
       <div class="mk-card wp-result">
+        <div class="wp-k">{{ wpNumK }}</div>
         <div class="wp-big"><span class="wp-num">{{ wpTotal }}</span><span class="wp-of">／ {{ wpCap }}</span></div>
         <div class="wp-bar"><i style="width:{{ wpBar }};background:{{ wpBarC }}"></i></div>
-        <div class="wp-st" style="color:{{ wpBarC }}">{{ wpStatus }}</div>
+        <div class="wp-stl"><div class="wp-st" style="color:{{ wpBarC }}">{{ wpStatus }}</div><sc-if value="{{ wpFull }}"><button type="button" class="set-btn set-btn-s" onClick="{{ onWpFill }}">填我的等級</button></sc-if></div>
+        <sc-if value="{{ wpFull }}"><div class="wp-sub" style="margin-bottom:0">{{ wpFullNote }}</div></sc-if>
         <div class="wp-sub">{{ wpTeamNote }}</div>
         <sc-if value="{{ wpBonusOn }}"><div class="wp-bline">{{ wpBonusLine }}</div></sc-if>
       </div>
 
+      <div class="mk-card wp-mine" id="wpMine">
+        <div class="mk-h"><b>你的狀態</b><i><button type="button" class="mk-chip" onClick="{{ onWpImport }}">從 Haruki 專區帶入</button> <button type="button" class="mk-chip" onClick="{{ onWpReset }}">全部設滿</button></i></div>
+        <div class="wp-now">{{ wpNowK }} <b style="color:{{ wpBarC }}">{{ wpTotal }}</b> ／ {{ wpCap }} · {{ wpShortTxt }}</div>
+        <sc-if value="{{ wpHasMsg }}"><div class="wp-msg">{{ wpMsg }}</div><sc-if value="{{ wpMsgHk }}"><div class="wp-btns"><button type="button" class="set-btn" onClick="{{ onHkZone }}">去 Haruki 專區匯入</button></div></sc-if></sc-if>
+        <div class="wp-quick">
+          <select aria-label="區域道具全部設成" value="" onChange="{{ onWpAreaAll }}" sc-options="{{ wpAreaOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
+          <select aria-label="大門全部設成" value="" onChange="{{ onWpGateAll }}" sc-options="{{ wpGateOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
+          <select aria-label="玩偶全部設成" value="" onChange="{{ onWpDollAll }}" sc-options="{{ wpDollAll }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
+          <select aria-label="角色等級全部設成" value="" onChange="{{ onWpRankAll }}" sc-options="{{ wpRankAll }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
+        </div>
+        <details class="mt-fold wp-fold"><summary><span>逐項調整</span><small>區域道具、大門、玩偶、角色等級</small></summary>
+        <sc-for list="{{ wpGroups }}" as="g" hint-placeholder-count="5">
+          <div class="wp-grp"><div class="wp-grp-h"><b>{{ g.n }}</b><span>{{ g.note }}</span></div>
+            <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="4">
+              <div class="wp-item"><div class="wp-item-t"><b>{{ r.name }}</b><span>{{ r.where }} · {{ r.tgt }}</span></div><span class="wp-item-p">{{ r.pct }}</span>
+                <select aria-label="等級" value="{{ r.lv }}" onChange="{{ onWpArea }}" data-id="{{ r.id }}" sc-options="{{ r.opts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select></div>
+            </sc-for>
+          </div>
+        </sc-for>
+        <div class="wp-grp"><div class="wp-grp-h"><b>MySekai 大門</b><span>加該團角色；VS 卡看支援團體，沒有的取最高的一扇</span></div>
+          <sc-for list="{{ wpGates }}" as="r" hint-placeholder-count="5">
+            <div class="wp-item"><div class="wp-item-t"><b>{{ r.n }}</b><span>{{ r.use }}</span></div><select aria-label="大門等級" value="{{ r.lv }}" onChange="{{ onWpGate }}" data-u="{{ r.u }}" sc-options="{{ r.opts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select></div>
+          </sc-for>
+        </div>
+        <div class="wp-grp"><div class="wp-grp-h"><b>玩偶</b><span>{{ wpDollCapNote }}</span></div>
+          <sc-for list="{{ wpDolls }}" as="r" hint-placeholder-count="5">
+            <div class="wp-item"><div class="wp-item-t"><b>{{ r.n }}</b></div><select aria-label="玩偶加成" value="{{ r.v }}" onChange="{{ onWpDoll }}" data-ch="{{ r.ch }}" sc-options="{{ r.opts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select></div>
+          </sc-for>
+        </div>
+        <div class="wp-grp"><div class="wp-grp-h"><b>角色等級</b><span>每級 0.1%，Lv50 起固定 5%</span></div>
+          <sc-for list="{{ wpRanks }}" as="r" hint-placeholder-count="5">
+            <div class="wp-item"><div class="wp-item-t"><b>{{ r.n }}</b></div><select aria-label="角色等級" value="{{ r.v }}" onChange="{{ onWpRank }}" data-ch="{{ r.ch }}" sc-options="{{ r.opts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select></div>
+          </sc-for>
+        </div>
+        </details>
+        <details class="wp-sub"><summary style="cursor:pointer;min-height:32px">上限照 WL3 當時算：區域道具 Lv20、大門 Lv40 · 為什麼？</summary>還沒有想いの大樹。日服是 WL3 結束後的 7.0 改版（2026/9/29）才把大門開到 Lv70、加入想いの大樹，所以這裡不算；帶入的大門超過 Lv40 也照 Lv40 算。台服目前角色道具最高 Lv17、團體與屬性道具最高 Lv15。</details>
+      </div>
+
+      <sc-if value="{{ wpNotOk }}">
+      <div class="mk-card cv-sec">
+        <div class="mk-h"><b>從現在補到上限的升級順序</b><i>每一步挑升一級加最多的那一項</i></div>
+        <sc-if value="{{ wpHasPlan }}">
+          <div class="wp-plan">
+            <sc-for list="{{ wpPlan }}" as="p" hint-placeholder-count="6">
+              <div class="wp-pl"><div class="wp-item-t"><b>{{ p.n }}</b><span>{{ p.lv }}</span></div><span class="wp-item-p">{{ p.g }}</span><span class="wp-pl-a">→ {{ p.after }}</span></div>
+            </sc-for>
+          </div>
+          <sc-if value="{{ wpHasPlanMore }}"><details class="mt-fold wp-fold"><summary><span>其餘項目</span></summary><div class="wp-plan">
+            <sc-for list="{{ wpPlanMore }}" as="p" hint-placeholder-count="6">
+              <div class="wp-pl"><div class="wp-item-t"><b>{{ p.n }}</b><span>{{ p.lv }}</span></div><span class="wp-item-p">{{ p.g }}</span><span class="wp-pl-a">→ {{ p.after }}</span></div>
+            </sc-for>
+          </div></details></sc-if>
+        </sc-if>
+        <div class="wp-sub">{{ wpPlanNote }}</div>
+      </div>
+      </sc-if>
+
       <div class="mk-card cv-sec">
         <div class="mk-h"><b>滿配隊伍</b><i>五張不同角色、五種顏色；每格可換角色、換卡、改專精</i></div>
         <sc-if value="{{ wpHasTeams }}"><div class="chips-scroll wp-chips" style="margin-bottom:10px"><sc-for list="{{ wpTeams }}" as="c" hint-placeholder-count="2"><button type="button" class="mk-chip" onClick="{{ onWpTeam }}" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" title="{{ c.title }}" style="border-color:{{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div></sc-if>
+        <sc-if value="{{ isMobile }}">
+          <sc-for list="{{ wpSlots }}" as="c" hint-placeholder-count="5">
+            <div class="wp-sl">
+              <button type="button" class="wp-sl-h" onClick="{{ onWpEd }}" data-i="{{ c.i }}" aria-expanded="{{ c.open }}">
+                <img src="{{ c.img }}" referrerpolicy="no-referrer" alt="" loading="lazy">
+                <span class="wp-sl-t"><b>{{ c.ch }}<sc-if value="{{ c.atIc }}"><img referrerpolicy="no-referrer" src="{{ c.atIc }}" alt="{{ c.at }}" width="16" height="16"></sc-if></b><span class="notranslate">{{ c.name }}</span></span>
+                <span class="wp-pw">{{ c.total }}</span><i class="wp-cv" aria-hidden="true"></i>
+              </button>
+              <sc-if value="{{ c.open }}"><div class="wp-sl-e">
+                <select aria-label="第 {{ c.no }} 格 · 換角色" value="{{ c.chv }}" onChange="{{ onWpChar }}" data-i="{{ c.i }}" sc-options="{{ c.chOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
+                <select aria-label="第 {{ c.no }} 格 · 專精" value="{{ c.mr }}" onChange="{{ onWpMr }}" data-i="{{ c.i }}" sc-options="{{ c.mrOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
+                <select class="w2" aria-label="第 {{ c.no }} 格 · 換卡" value="{{ c.card }}" onChange="{{ onWpCard }}" data-i="{{ c.i }}" sc-options="{{ c.cardOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
+              </div></sc-if>
+            </div>
+          </sc-for>
+        </sc-if>
+        <sc-if value="{{ isDesktop }}">
         <div class="wp-team">
           <sc-for list="{{ wpSlots }}" as="c" hint-placeholder-count="5">
             <div class="wp-slot">
               <img src="{{ c.img }}" referrerpolicy="no-referrer" alt="" loading="lazy">
-              <div class="nm">{{ c.ch }}</div>
               <div class="wp-tags"><sc-if value="{{ c.atIc }}"><img referrerpolicy="no-referrer" src="{{ c.atIc }}" alt="{{ c.at }}" title="{{ c.at }}" width="20" height="20" style="width:20px;height:20px;align-self:center"></sc-if><span class="sm-tag">{{ c.tag }}</span></div>
               <select aria-label="第 {{ c.no }} 格 · 換角色" value="{{ c.chv }}" onChange="{{ onWpChar }}" data-i="{{ c.i }}" sc-options="{{ c.chOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
               <select aria-label="第 {{ c.no }} 格 · 換卡" value="{{ c.card }}" onChange="{{ onWpCard }}" data-i="{{ c.i }}" sc-options="{{ c.cardOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
@@ -36,6 +139,7 @@
             </div>
           </sc-for>
         </div>
+        </sc-if>
         <sc-if value="{{ wpHasDup }}"><div class="wp-msg" style="margin:10px 0 0">{{ wpDupNote }}</div></sc-if>
       </div>
 
@@ -45,10 +149,10 @@
         <sc-if value="{{ wpIsFin }}"><div class="wp-sub" style="margin-bottom:4px">隊長（決定後排的加成角色、隊長加成與主稱號）</div><div class="chips-scroll wp-chips"><sc-for list="{{ wpLeads }}" as="c" hint-placeholder-count="5"><button type="button" class="mk-chip" onClick="{{ onWpLead }}" data-v="{{ c.v }}" style="border-color:{{ c.bd }};background:{{ c.bg }};color:{{ c.fg }}">{{ c.n }}</button></sc-for></div></sc-if>
         <sc-if value="{{ wpBonusOn }}">
           <div class="wp-big"><span class="wp-num">{{ wpAllTotal }}</span><span class="wp-of">活動加成合計</span></div>
-          <div class="wp-scroll" tabindex="0"><div class="wp-grid" style="grid-template-columns:minmax(76px,1.3fr) repeat(4,minmax(50px,1fr))">
-            <div class="wp-gh">主隊</div><div class="wp-gh">活動卡</div><div class="wp-gh">角色</div><div class="wp-gh">稀有度×專精</div><div class="wp-gh">小計</div>
+          <div class="wp-scroll" tabindex="0"><div class="wp-grid wp-main">
+            <div class="wp-gh">主隊</div><div class="wp-gh wp-mc">活動卡</div><div class="wp-gh wp-mc">角色</div><div class="wp-gh wp-mc">稀有度×專精</div><div class="wp-gh">小計</div>
             <sc-for list="{{ wpMainRows }}" as="r" hint-placeholder-count="5">
-              <div class="wp-gc l">{{ r.ch }}</div><div class="wp-gc">{{ r.feat }}</div><div class="wp-gc">{{ r.char }}</div><div class="wp-gc"><sc-if value="{{ r.rarBd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ r.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ r.rarRest }}</sc-if><sc-if value="{{ !r.rarBd }}">{{ r.rar }}</sc-if><small>{{ r.mr }}</small></div><div class="wp-gc b">{{ r.sum }}</div>
+              <div class="wp-gc l">{{ r.ch }}<small class="wp-msub">{{ r.sub }}</small></div><div class="wp-gc wp-mc">{{ r.feat }}</div><div class="wp-gc wp-mc">{{ r.char }}</div><div class="wp-gc wp-mc"><sc-if value="{{ r.rarBd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ r.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ r.rarRest }}</sc-if><sc-if value="{{ !r.rarBd }}">{{ r.rar }}</sc-if><small>{{ r.mr }}</small></div><div class="wp-gc b">{{ r.sum }}</div>
             </sc-for>
           </div></div>
           <div class="wp-fin">
@@ -61,17 +165,17 @@
           <div class="wp-sub">{{ wpMainNote }}</div>
         </sc-if>
 
-        <div class="mk-h" style="margin-top:14px"><b>後排支援隊</b><i>WL3 後排收 25 張</i></div>
+        <div class="mk-h" style="margin-top:14px"><b>後排支援隊</b><i>WL3 收 25 張（WL2 是 20 張、WL1 12 張）</i></div>
         <div class="wp-quick">
           <div class="wp-seg2"><button type="button" class="mk-chip" onClick="{{ onWpSpool }}" data-v="all" style="border-color:{{ wpSpAll.bd }};background:{{ wpSpAll.bg }};color:{{ wpSpAll.fg }}">全部卡（理論值）</button><button type="button" class="mk-chip" onClick="{{ onWpSpool }}" data-v="own" style="border-color:{{ wpSpOwn.bd }};background:{{ wpSpOwn.bg }};color:{{ wpSpOwn.fg }}">我的卡</button></div>
           <sc-if value="{{ wpShowLv }}"><select aria-label="後排專精" value="{{ wpSmr }}" onChange="{{ onWpSmr }}" sc-options="{{ wpSmrOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
           <select aria-label="後排技能等級" value="{{ wpSsl }}" onChange="{{ onWpSsl }}" sc-options="{{ wpSslOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select></sc-if>
         </div>
-        <sc-if value="{{ wpSupHasMsg }}"><div class="wp-msg">{{ wpSupMsg }}</div></sc-if>
+        <sc-if value="{{ wpSupHasMsg }}"><div class="wp-msg">{{ wpSupMsg }}</div><sc-if value="{{ wpNoOwn }}"><div class="wp-btns"><button type="button" class="set-btn" onClick="{{ onHkZone }}">去 Haruki 專區匯入</button><button type="button" class="set-btn" onClick="{{ onWpOwnGo }}">去收集率勾選</button></div></sc-if></sc-if>
         <sc-if value="{{ wpSupOn }}">
           <div class="wp-big"><span class="wp-num">{{ wpSupTotal }}</span><span class="wp-of">後排加成</span></div>
           <div class="wp-sub"><span>{{ wpSupSub }}</span> · <span>{{ wpSupWho }}</span></div>
-          <details class="mt-fold" open="{{ isDesktop }}"><summary><span>後排 25 張明細</span></summary>
+          <details class="mt-fold wp-fold"><summary><span>後排 25 張明細</span></summary>
           <div class="wp-sup">
             <sc-for list="{{ wpSupList }}" as="r" hint-placeholder-count="25">
               <div class="wp-sc"><i>{{ r.n }}</i><img src="{{ r.img }}" referrerpolicy="no-referrer" alt="" loading="lazy"><div class="wp-sc-t"><b class="notranslate">{{ r.name }}</b><span>{{ r.ch }} · <sc-if value="{{ r.rarBd }}"><img class="rar-bd" referrerpolicy="no-referrer" src="{{ r.rarBd }}" alt="生日卡" aria-label="生日卡" title="生日卡" width="16" height="16">{{ r.rarRest }}</sc-if><sc-if value="{{ !r.rarBd }}">{{ r.rar }}</sc-if><sc-if value="{{ r.hasMark }}"> · <em>{{ r.mark }}</em></sc-if></span><span>{{ r.parts }}</span><sc-if value="{{ wpSupOwn }}"><span>{{ r.mrsl }}</span></sc-if></div><b class="wp-sc-b">{{ r.b }}</b></div>
@@ -96,42 +200,6 @@
       </div>
 
       <div class="mk-card cv-sec">
-        <div class="mk-h"><b>你的狀態</b><i><button type="button" class="mk-chip" onClick="{{ onWpImport }}">從 Haruki 專區帶入</button> <button type="button" class="mk-chip" onClick="{{ onWpReset }}">重設</button></i></div>
-        <div class="wp-now">目前 <b style="color:{{ wpBarC }}">{{ wpTotal }}</b> ／ {{ wpCap }} · {{ wpShortTxt }}</div>
-        <sc-if value="{{ wpHasMsg }}"><div class="wp-msg">{{ wpMsg }}</div></sc-if>
-        <details class="wp-sub"><summary style="cursor:pointer;min-height:32px">上限照 WL3 當時算：區域道具 Lv20、大門 Lv40 · 為什麼？</summary>還沒有想いの大樹。日服是 WL3 結束後的 7.0 改版（2026/9/29）才把大門開到 Lv70、加入想いの大樹，所以這裡不算；帶入的大門超過 Lv40 也照 Lv40 算。台服目前也是這組上限。</details>
-        <div class="wp-quick">
-          <select aria-label="區域道具全部設成" value="" onChange="{{ onWpAreaAll }}" sc-options="{{ wpAreaOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
-          <select aria-label="大門全部設成" value="" onChange="{{ onWpGateAll }}" sc-options="{{ wpGateOpts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
-          <select aria-label="玩偶全部設成" value="" onChange="{{ onWpDollAll }}" sc-options="{{ wpDollAll }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
-          <select aria-label="角色等級全部設成" value="" onChange="{{ onWpRankAll }}" sc-options="{{ wpRankAll }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select>
-        </div>
-        <sc-for list="{{ wpGroups }}" as="g" hint-placeholder-count="5">
-          <div class="wp-grp"><div class="wp-grp-h"><b>{{ g.n }}</b><span>{{ g.note }}</span></div>
-            <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="4">
-              <div class="wp-item"><div class="wp-item-t"><b>{{ r.name }}</b><span>{{ r.where }} · {{ r.tgt }}</span></div><span class="wp-item-p">{{ r.pct }}</span>
-                <select aria-label="等級" value="{{ r.lv }}" onChange="{{ onWpArea }}" data-id="{{ r.id }}" sc-options="{{ r.opts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select></div>
-            </sc-for>
-          </div>
-        </sc-for>
-        <div class="wp-grp"><div class="wp-grp-h"><b>MySekai 大門</b><span>加該團角色；VS 卡吃五扇裡最高的那扇</span></div>
-          <sc-for list="{{ wpGates }}" as="r" hint-placeholder-count="5">
-            <div class="wp-item"><div class="wp-item-t"><b>{{ r.n }}</b><span>{{ r.use }}</span></div><select aria-label="大門等級" value="{{ r.lv }}" onChange="{{ onWpGate }}" data-u="{{ r.u }}" sc-options="{{ r.opts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select></div>
-          </sc-for>
-        </div>
-        <div class="wp-grp"><div class="wp-grp-h"><b>玩偶</b><span>{{ wpDollCapNote }}</span></div>
-          <sc-for list="{{ wpDolls }}" as="r" hint-placeholder-count="5">
-            <div class="wp-item"><div class="wp-item-t"><b>{{ r.n }}</b></div><select aria-label="玩偶加成" value="{{ r.v }}" onChange="{{ onWpDoll }}" data-ch="{{ r.ch }}" sc-options="{{ r.opts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select></div>
-          </sc-for>
-        </div>
-        <div class="wp-grp"><div class="wp-grp-h"><b>角色等級</b><span>每級 0.1%，Lv50 起固定 5%</span></div>
-          <sc-for list="{{ wpRanks }}" as="r" hint-placeholder-count="5">
-            <div class="wp-item"><div class="wp-item-t"><b>{{ r.n }}</b></div><select aria-label="角色等級" value="{{ r.v }}" onChange="{{ onWpRank }}" data-ch="{{ r.ch }}" sc-options="{{ r.opts }}" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--card);color:var(--text);font-size:13px;min-height:36px;cursor:pointer;outline:none;max-width:100%"></select></div>
-          </sc-for>
-        </div>
-      </div>
-
-      <div class="mk-card cv-sec">
         <details class="mt-fold mt-h" open="{{ isDesktop }}"><summary><span>哪些組合碰得到上限</span><small>區域道具×大門對照</small></summary>
         <div class="mk-h"><b>哪些組合碰得到上限</b><i>綠底＝達標</i></div>
         <div class="wp-sub">{{ wpMxNote }}</div>
@@ -148,25 +216,11 @@
         </details>
       </div>
 
-      <sc-if value="{{ wpNotOk }}">
-      <div class="mk-card cv-sec">
-        <div class="mk-h"><b>從現在補到上限的升級順序</b><i>每一步挑升一級加最多的那一項</i></div>
-        <sc-if value="{{ wpHasPlan }}">
-          <div class="wp-plan">
-            <sc-for list="{{ wpPlan }}" as="p" hint-placeholder-count="6">
-              <div class="wp-pl"><div class="wp-item-t"><b>{{ p.n }}</b><span>{{ p.lv }}</span></div><span class="wp-item-p">{{ p.g }}</span><span class="wp-pl-a">→ {{ p.after }}</span></div>
-            </sc-for>
-          </div>
-        </sc-if>
-        <div class="wp-sub">{{ wpPlanNote }}</div>
-      </div>
-      </sc-if>
-
       <div class="mk-card cv-sec">
         <details class="mt-fold mt-h" open="{{ isDesktop }}"><summary><span>區域道具各等級加成</span><small>參考表</small></summary>
         <div class="mk-h"><b>區域道具各等級加成</b><i>
-          <button type="button" class="mk-chip" onClick="{{ onWpRef }}" data-v="team">這隊用得到的</button>
-          <button type="button" class="mk-chip" onClick="{{ onWpRef }}" data-v="all">全部</button></i></div>
+          <button type="button" class="mk-chip" onClick="{{ onWpRef }}" data-v="team" aria-pressed="{{ wpRefTeam.on }}" style="border-color:{{ wpRefTeam.bd }};background:{{ wpRefTeam.bg }};color:{{ wpRefTeam.fg }}">這隊用得到的</button>
+          <button type="button" class="mk-chip" onClick="{{ onWpRef }}" data-v="all" aria-pressed="{{ wpRefAll.on }}" style="border-color:{{ wpRefAll.bd }};background:{{ wpRefAll.bg }};color:{{ wpRefAll.fg }}">全部</button></i></div>
         <div class="wp-scroll" tabindex="0"><div class="wp-grid wp-ref" style="{{ wpRefGrid }}">
           <div class="wp-gh l">道具</div>
           <sc-for list="{{ wpRefHead }}" as="h" hint-placeholder-count="20"><div class="wp-gh">{{ h.n }}</div></sc-for>

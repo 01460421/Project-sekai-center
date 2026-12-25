@@ -14,6 +14,30 @@ const OPT_D = {
 
 export function mailSetMembers() {
   return {
+    /* 訂閱的條件：回傳各段 [{ s 分隔, t 文字, v 數字或使用者填的字 }]，模板每段各放一個 span，js/i18n.js 才能逐段查詞典。
+       欄位名稱與選項都來自後端規格（watch-kinds）；沒有規格回空陣列 */
+    watchTxt(K, params) {
+      let o; try { o = (typeof params === 'string' ? JSON.parse(params) : params) || {}; } catch (e) { return []; }
+      if (!K) return [];
+      const M = K.modes || {}, m = M[o[K.mode_key]] || M[Object.keys(M)[0]] || {}, out = [];   // 沒存模式的舊訂閱：後端也當成第一種
+      const cut = x => String(x).replace(/（.*$/, '');
+      let cmp = '';
+      /* 角色 id → 名字：用規格裡推角欄位的選項，不必等卡片資料載入 */
+      const cn = c => { let r = c; Object.keys(M).forEach(k => (M[k].fields || []).forEach(f => { if (f.key === 'chara') (f.options || []).forEach(x => { if (x.value !== '' && String(x.value) === c) r = x.label; }); })); return r; };
+      [].concat(K.common_fields || [], m.fields || []).forEach(f => {
+        const v = o[f.key]; if (v == null || v === '') return;
+        if (f.key === 'op') { cmp = v === 'lte' ? '≤ ' : '≥ '; return; }
+        const op = (f.options || []).find(x => String(x.value) === String(v));
+        out.push(op ? { t: cut(op.label) }
+          : f.key === 'value' ? { t: '', v: cmp + this.n(+v) }
+          : f.key === 'before_h' ? { t: F('提前 {0} 小時', v) }
+          : /uid$/.test(f.key) ? { t: f.key === 'my_uid' || /^你的/.test(f.label) ? '自己的 ID' : '對方 ID', v: ' ' + v }
+          : f.key === 'chara' ? { t: String(v).split(/[,，、\s]+/).filter(Boolean).map(cn).join('、') }
+          : { t: cut(f.label), v: ' ' + v });
+      });
+      if (!cmp && m.label) out.unshift({ t: m.label });
+      return out.map((x, i) => ({ s: i ? (cmp ? ' ' : ' · ') : '', t: x.t, v: x.v || '' }));
+    },
     async loadMailData() {
       // 逾時自己訂（預設 240 秒是給 AI 對話的）：卡住時 20 秒就顯示讀取失敗，按鈕也不會鎖四分鐘
       try { const d = await this.api('/api/mail', { timeout: 20000 }); this.setState({ mailSet: (d && d.mail) || null, msErr: false }); }
@@ -75,6 +99,7 @@ export function mailSetMembers() {
           this.mailPost('settings', { opt_in: cur }, d => ((d && d.mail && d.mail.opt_in) || []).indexOf(k) >= 0 ? '已開啟，之後會寄這類信。' : '已關閉這類信。');
         },
         msMsg: s.msMsg || '',
+        onMsReload: () => { this.setState({ msErr: false }); this.loadMailData(); },
         onMsInput: e => this.setState({ msEmailIn: e.currentTarget.value }),
         onMsEdit: () => this.setState({ msEdit: true, msMsg: '' }),
         onMsCancel: () => this.setState({ msEdit: false, msMsg: '' }),

@@ -184,7 +184,7 @@ export function pgStoryMembers() {
             const L = (n, p, patch) => ({ n, p, patch: JSON.stringify(patch), aria: full + '：' + n });
             (by[b.m] = by[b.m] || []).push({ id: b.ch, d: b.d, name: full, date: b.m + '/' + b.d, dot: col, left: left === 0 ? '今天生日' : '還有 ' + left + ' 天', today: left === 0,
               img: this.ASSET + '/character/character_select/chr_tl_' + b.ch + '.webp',
-              links: [L('角色資料', 'chars', { dbPick: { kind: 'char', id: b.ch } }), L('生日卡', 'cards', { cdChar: b.ch, cdRar: 9, dbq: '' }), L('卡片劇情', 'story', { stTab: 'card', stChar: b.ch, dbq: '' }), L('生日池', 'gacha', { gq: nm, gt: '生日池', gp: 0 })] });
+              links: [L('角色資料', 'chars', { dbPick: { kind: 'char', id: b.ch } }), L('生日卡', 'cards', { cdChar: b.ch, cdRar: 9, dbq: '' }), L('卡片劇情', 'story', { stTab: 'card', stChar: b.ch, dbq: '' }), L('生日池', 'gacha', { gq: nm, gt: '生日池', gp: 0, gu: 'all', gLive: '' })] });
           });
           out.stBdMonths = Object.keys(by).map(Number).sort((a, b) => a - b).map(m => ({ m: m + ' 月', cur: m === cm, bd: m === cm ? 'var(--accent)' : 'var(--border)', chars: by[m].sort((a, b) => a.d - b.d) }));
           out.dbCount = '共 ' + s.charProfiles.filter(b => b.ch <= 26).length + ' 位角色';

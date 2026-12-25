@@ -9,7 +9,7 @@
     t      池型：FES池／普通限定池／常駐池／生日池／復刻限定池／World Link池／World Link支援池／有償池／免費池／新手池／選角池／其他
            台服表把免費、新手、選角都記成「其他」，再由前端（js/app.js gachaTone）照中文池名細分；
            日服池名是日文認不出來，這裡直接給細分後的標籤（都在前端 TONES 裡）。
-    note   自動備註：FES 池「BFES/221期伴生」、有償池「有償水晶 3000 限 1 次」、生日池「同期另有歷年生日復刻 3 池」
+    note   自動備註：FES 池「BFES/221期伴生」、有償池與新手池「有償水晶 3000 限 1 次」（只收券的新手池「使用專用券」）、生日池「同期另有歷年生日復刻 3 池」
     ch     PU 角色，用台服表的簡稱（遙, 杏, 彰人…，順序照 gachaPickups；26 人都有寫「全員」）；有償／免費／新手／其他這類沒有主打角色的池留空
     u      PU 裡虛擬歌手卡的副團（LN／MMJ／VBS／WS／25時，沒有副團寫「無副團」），多個用「, 」接；沒有虛擬歌手的箱活寫活動的團體
     eid    同期活動 id：卡池開始時正在跑（或兩天內要開始）、而且 PU 卡在那期活動加成卡（eventCards）裡；
@@ -182,6 +182,8 @@ def main():
             t = '普通限定池' if lim else '常駐池'
         elif g.get('isSelectCharacter') or 'セレクトキャラクター' in name:
             t = '選角池'
+        elif any(supply.get(cards[c].get('cardSupplyId')) == 'collaboration_limited' and ymd(cards[c].get('releaseAt') or 0) == ymd(g['startAt']) for c in pk_ids):
+            t = '普通限定池'   # 聯動池沒有同期活動：PU 是當天上架的聯動限定卡就算限定
         else:
             t = '其他'
         ch, u = [], []
@@ -198,6 +200,8 @@ def main():
         note = ''
         if t == 'FES池':
             note = ('BFES' if 'ブルーム' in name else 'CFES' if 'カラフル' in name else 'FES') + (f'/{e["id"]}期伴生' if e else '')
+        elif t == '新手池' and 'jewel' not in kinds and (paid or 'gacha_ticket' in kinds):
+            note = f'有償水晶 {paid[0]}' + (f' 限 {paid[1]} 次' if paid[1] else '') if paid else '使用專用券'
         elif t == '有償池' and paid:
             note = f'有償水晶 {paid[0]}' + (f' 限 {paid[1]} 次' if paid[1] else '')
         elif t == '生日池' and bday_rerun.get(bday_key(g)):

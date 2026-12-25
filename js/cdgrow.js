@@ -30,6 +30,8 @@ const CSS = `
 .cg-th img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;display:block;background:var(--card-2)}
 .cg-th span{display:block;font-size:11px;color:var(--text-2);padding:3px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cg-th i{position:absolute;top:3px;right:3px;padding:1px 5px;border-radius:var(--r-pill);background:rgba(10,14,28,.78);color:#ffd94d;font-size:10px;font-style:normal;font-weight:800}
+/* 手機概要分頁：圖下已有「‹ 列表第 N 張 ›」，底部那組上一筆／下一筆不重複 */
+@media (max-width:640px){#dbPickDlg[data-kind="card"][data-mt="sum"] .pn-nav{display:none}}
 `;
 
 export function mount(app) {
@@ -100,7 +102,7 @@ function growth(app, o, s, r, ex) {
   o.cgOn = true;
   o.cgSteps = steps.map(x => Object.assign(x, { noDec: !x.dec, noInc: !x.inc }));
   o.cg = { perf: app.n(v[0]), tech: app.n(v[1]), stam: app.n(v[2]), total: app.n(tot),
-    note: app.fmt('全部培育完的綜合力 {0}', app.n(maxAll[0] + maxAll[1] + maxAll[2])), noEp: hasEp ? '' : '這張卡沒有卡片劇情加成',
+    note: app.fmt('全部培育完的綜合力（不含畫布）{0}', app.n(maxAll[0] + maxAll[1] + maxAll[2])), noEp: hasEp ? '' : '這張卡沒有卡片劇情加成',
     hint: canT && !g.tr ? app.fmt('未特訓最高 Lv {0}', cap) : '' };
   o.onCgStep = e => {
     const d = e.currentTarget.dataset, c = app._cg; if (!c) return;

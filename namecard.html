@@ -56,21 +56,20 @@ input[type=range]{accent-color:var(--acc);min-width:0}
 .cv canvas{display:block;width:100%;height:auto}
 #cropCv{cursor:grab;touch-action:none}#cropCv:active{cursor:grabbing}
 .prog{height:8px;border-radius:999px;background:var(--bg-3);overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.two .t{font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:4px;display:flex;gap:8px}
-.step{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+.step{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 300px;grid-template-areas:"res tgt det" "ctl ctl det";grid-template-rows:auto 1fr;gap:12px 14px;align-items:start}
+.step .t{font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:4px;display:flex;gap:8px}
 .det{background:var(--bg-2);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
 .det .h{font-family:var(--disp);font-size:18px;font-weight:800}.det .h small{font-size:12px;color:var(--ink-3);font-weight:500;margin-left:6px}
 .kv{display:grid;grid-template-columns:72px 1fr;gap:4px 10px;margin-top:8px;font-size:13px}.kv dt{color:var(--ink-3)}.kv dd{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .sw{display:inline-block;width:18px;height:18px;border-radius:5px;border:1px solid var(--line-2);vertical-align:-4px;margin-right:6px}
 .shp{display:inline-block;width:18px;height:18px;vertical-align:-4px;margin-right:6px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:8px}.tile{background:var(--bg-2);border:1px solid var(--border);border-radius:12px;padding:8px 12px}.tile b{display:block;font-size:20px;font-family:var(--disp)}.tile span{font-size:12px;color:var(--ink-3)}
 table.list{width:100%;border-collapse:collapse;font-size:12.5px}table.list th{font-size:11.5px;color:var(--ink-3);font-weight:700;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line-2);position:sticky;top:0;background:var(--panel)}
 table.list td{padding:5px 8px;border-bottom:1px solid var(--border);font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}table.list tr{cursor:pointer}table.list tr.cur td{background:var(--acc-soft)}
 .lw{max-height:420px;overflow:auto;border:1px solid var(--border);border-radius:12px}
 .tc-out{display:block;padding:10px 12px;border:1px solid var(--line-2);border-radius:10px;background:var(--bg-2);font-family:var(--mono);font-size:13px;word-break:break-all;white-space:pre-wrap}.tc-prev{padding:12px;border-radius:10px;background:#2b2d42;color:#fff;font-size:18px;min-height:28px;word-break:break-all}table.tcref{min-width:640px}table.tcref td{white-space:normal;cursor:default}table.tcref td:first-child{white-space:nowrap}table.tcref tr{cursor:default}.note{font-size:12.5px;color:var(--ink-2);line-height:1.75}.note li{margin-left:1.3em;margin-bottom:3px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-weight:700;z-index:50;transition:all .25s var(--ease);pointer-events:none;max-width:90vw}.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
-@media (max-width:860px){.crop,.step{grid-template-columns:1fr}}
-@media (max-width:640px){header{padding:8px 10px}header .logo span{display:none}header h1{font-size:16px}header h1 small{display:none}main{padding:10px}.card{padding:12px}.two{grid-template-columns:1fr}}
+@media (max-width:860px){.crop{grid-template-columns:1fr}.step{grid-template-columns:minmax(0,1fr);grid-template-areas:"res" "ctl" "det" "tgt";grid-template-rows:none}}
+@media (max-width:640px){header{padding:8px 10px}header .logo span{display:none}header h1{font-size:16px}header h1 small{display:none}main{padding:10px}.card{padding:12px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media (pointer:coarse){.nc-fine{display:none}}
 /* 手機精簡：「文字代碼」與「在遊戲裡怎麼拼」是次要的，手機預設收成一列標題（桌機由腳本展開、摺疊列看起來跟原本的標題一樣） */
@@ -82,6 +81,10 @@ details.nc-fold[open]>summary{margin-bottom:10px}
 details.nc-fold[open]>summary::after{transform:rotate(-135deg);margin-bottom:-3px}   /* 手機不能拖曳、也沒有 Ctrl+V，這段說明只在有滑鼠時顯示 */
 .tc-grp{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .sw-b{width:28px;height:28px;border-radius:8px;border:1px solid var(--line-2);cursor:pointer;flex:none}.sw-b[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:1px}
+@media (pointer:coarse),(max-width:640px){.sw-b{width:40px;height:40px}}
+/* 進階設定的下拉：標籤欄固定寬、左緣對齊 */
+.nc-opt{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px 18px;margin-top:10px}
+.nc-opt label.f{display:grid;grid-template-columns:5.5em minmax(0,1fr);align-items:center;gap:8px}
 .chk{min-height:36px}
 input[type=range]:disabled{opacity:.4}
 :root.embed,:root.embed body{height:auto;min-height:0}:root.embed body{background:transparent}:root.embed header{display:none}:root.embed main{padding:4px 2px}:root.embed .card{box-shadow:none}
@@ -101,6 +104,7 @@ input[type=range]:disabled{opacity:.4}
       <div><b>點這裡選圖片</b><span class="dim nc-fine">也可以把圖片拖進來，或直接貼上（<span style="white-space:nowrap">Ctrl／⌘＋V</span>）</span></div>
       <input type="file" id="file" accept="image/*" hidden>
     </div>
+    <div class="row" style="margin-top:8px"><button class="btn" id="ldJson" type="button">讀取存檔</button><input type="file" id="jsonFile" accept=".json,application/json" hidden></div>
     <div class="crop" id="cropBox" hidden style="margin-top:12px">
       <div>
         <div class="cv"><canvas id="cropCv" width="900" height="400" aria-label="裁切預覽：拖曳移動、滑桿縮放"></canvas></div>
@@ -129,8 +133,8 @@ input[type=range]:disabled{opacity:.4}
         </label>
         <div class="f" style="margin-top:10px">背景
           <div class="row" style="gap:6px" role="group" aria-label="背景顏色">
-            <input type="color" id="bgc" value="#ffffff" aria-label="自選背景顏色" style="width:40px;height:32px;padding:0;border:1px solid var(--line-2);border-radius:8px;background:none;cursor:pointer">
             <button class="sw-b" type="button" data-bg="#ffffff" title="白" style="background:#ffffff"></button><button class="sw-b" type="button" data-bg="#1d1f2e" title="深藍黑" style="background:#1d1f2e"></button><button class="sw-b" type="button" data-bg="#ffd6e6" title="粉紅" style="background:#ffd6e6"></button><button class="sw-b" type="button" data-bg="#cfe8ff" title="淺藍" style="background:#cfe8ff"></button><button class="sw-b" type="button" data-bg="#fff3c4" title="米黃" style="background:#fff3c4"></button><button class="btn sm" type="button" id="bgAuto" title="用圖片邊緣最常見的顏色">取圖片邊緣色</button>
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">自選<input type="color" id="bgc" value="#ffffff" aria-label="自選背景顏色" style="width:44px;height:40px;padding:0;border:1px solid var(--line-2);border-radius:8px;background:none;cursor:pointer"></label>
           </div>
           <span class="dim" style="font-size:11.5px">透明的地方與留白處都會鋪這個顏色</span>
         </div>
@@ -142,7 +146,7 @@ input[type=range]:disabled{opacity:.4}
   </div>
 
   <div class="card" id="setCard" hidden>
-    <h2><span class="st-no">02</span>設定 <span class="n">先把圖分成平塗色塊，再用圖形的邊去貼齊色塊的邊界</span></h2>
+    <h2><span class="st-no">02</span>設定</h2>
     <div class="row" style="gap:14px;align-items:flex-end">
       <label class="f" style="flex:1;min-width:220px"><span style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">圖形數量上限 <b id="nV" class="mono">140</b> 個</span>
         <input type="range" id="n" min="10" max="150" step="1" value="140" aria-label="圖形數量上限">
@@ -150,28 +154,32 @@ input[type=range]:disabled{opacity:.4}
       <label class="f">品質
         <select id="q"><option value="1">快速</option><option value="2" selected>標準</option><option value="3">精細（較久）</option></select></label>
     </div>
-    <div class="row" style="margin-top:12px">
-      <span class="dim" style="font-size:12px;font-weight:700">可用圖形</span>
+    <details class="nc-adv" style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;min-height:44px;line-height:44px">進階設定</summary>
+    <p class="note">先把圖分成平塗色塊，再用圖形的邊貼齊色塊的邊界。</p>
+    <div class="row" style="margin-top:10px">
+      <span class="dim" style="font-size:12px;font-weight:700;min-width:5.5em">可用圖形</span>
       <label class="chk"><input type="checkbox" id="sR" checked>矩形</label>
       <label class="chk"><input type="checkbox" id="sE" checked>橢圓／圓</label>
       <label class="chk"><input type="checkbox" id="sT" checked>三角形</label>
-      <span class="dim" style="font-size:12px;font-weight:700;margin-left:6px">能怎麼調</span>
+    </div>
+    <div class="row">
+      <span class="dim" style="font-size:12px;font-weight:700;min-width:5.5em">能怎麼調</span>
       <label class="chk"><input type="checkbox" id="rot" checked>可以旋轉</label>
       <label class="chk"><input type="checkbox" id="str" checked>長寬可以不一樣</label>
     </div>
-    <div class="row">
-      <label class="f" style="flex-direction:row;align-items:center;gap:6px">色塊顏色數
+    <div class="nc-opt">
+      <label class="f">色塊顏色數
         <select id="K"><option value="12">12（最好操作）</option><option value="16">16</option><option value="24" selected>24</option><option value="32">32（最像）</option></select></label>
-      <label class="f" style="flex-direction:row;align-items:center;gap:6px">細節
+      <label class="f">細節
         <select id="detail"><option value="0.0012">粗略（小色塊併掉）</option><option value="0.0005" selected>一般</option><option value="0.0002">細緻（保留小色塊）</option></select></label>
-      <label class="f" style="flex-direction:row;align-items:center;gap:6px">最細的圖形
+      <label class="f">最細的圖形
         <select id="minS"><option value="0.003" selected>很細（名片寬 0.3%）</option><option value="0.006">細（0.6%）</option><option value="0.012">中（1.2%）</option><option value="0.025">粗（2.5%）</option></select></label>
-      <label class="f" style="flex-direction:row;align-items:center;gap:6px">邊緣
+      <label class="f">邊緣
         <select id="edge"><option value="2.6">乾淨（寧可少蓋也不出界）</option><option value="1.6" selected>平衡</option><option value="0.9">蓋滿（出界一點沒關係）</option></select></label>
-    </div>
-    <div class="row">
-      <label class="f" style="flex-direction:row;align-items:center;gap:6px">整體微調
+      <label class="f">整體微調
         <select id="refine"><option value="0">不用（最快）</option><option value="1" selected>一輪</option><option value="2">兩輪（最細、較久）</option></select></label>
+    </div>
+    <div class="row" style="margin-top:10px">
       <label class="chk"><input type="checkbox" id="lineP">線稿優先（細的深色線條比較會拼出來）</label>
       <button class="btn sm" id="impOpen" type="button">畫重點區域</button><span class="dim mono" id="impTag" style="font-size:12px"></span>
     </div>
@@ -185,6 +193,7 @@ input[type=range]:disabled{opacity:.4}
       </div>
       <canvas id="impCv" style="width:100%;border-radius:10px;touch-action:none;cursor:crosshair;display:block;background:var(--bg-2)" aria-label="重點區域畫布"></canvas>
     </div>
+    </details>
     <div class="row" style="margin-top:12px">
       <button class="btn pri" id="go">開始拆解</button><button class="btn" id="stop" hidden>停止</button>
       <span class="dim mono" id="stat" aria-live="polite"></span>
@@ -194,14 +203,11 @@ input[type=range]:disabled{opacity:.4}
 
   <div class="card" id="resCard" hidden>
     <h2><span class="st-no">03</span>拼圖步驟 <span class="n" id="resN"></span></h2>
-    <div class="tiles" id="tiles" style="margin-bottom:12px"></div>
+    <p class="note mono" id="tiles" style="margin:-4px 0 10px"></p>
     <div class="step">
-      <div>
-        <div class="two">
-          <div><div class="t" id="tgtT">原圖</div><div class="cv"><canvas id="tgtCv"></canvas></div></div>
-          <div><div class="t">疊到第 <span id="kT" class="mono">0</span> 步 <span class="dim" id="simT"></span></div><div class="cv"><canvas id="stepCv"></canvas></div></div>
-        </div>
-        <div class="row" style="margin-top:10px">
+      <div style="grid-area:res"><div class="t">疊到第 <span id="kT" class="mono">0</span> 步 <span class="dim" id="simT"></span></div><div class="cv"><canvas id="stepCv"></canvas></div></div>
+      <div style="grid-area:ctl">
+        <div class="row">
           <button class="btn sm" id="first" aria-label="第一步">⏮</button><button class="btn sm" id="prev" aria-label="上一步">◀</button>
           <input type="range" id="k" min="1" max="1" value="1" style="flex:1;min-width:120px" aria-label="第幾步">
           <button class="btn sm" id="next" aria-label="下一步">▶</button><button class="btn sm" id="last" aria-label="最後一步">⏭</button>
@@ -211,13 +217,14 @@ input[type=range]:disabled{opacity:.4}
           <label class="chk"><input type="checkbox" id="grid" checked>格線</label>
           <label class="chk"><input type="checkbox" id="hl" checked>框出這一步</label>
           <label class="chk"><input type="checkbox" id="only">只看這一步</label>
-          <label class="chk"><input type="checkbox" id="segV">左圖改看色塊分區</label>
+          <label class="chk" id="segL" hidden><input type="checkbox" id="segV">原圖改看色塊</label>
         </div>
       </div>
-      <div>
+      <div style="grid-area:det">
         <div class="det" id="det" aria-live="polite"></div>
         <p class="note" style="margin-top:10px">座標以<b>名片寬 = 100</b> 計：x 由左往右 0～100、y 由上往下；大小是圖形本身（還沒轉之前）的寬和高；角度順時針為正。格位是把名片橫切 10 欄（A～J）對照用的。</p>
       </div>
+      <div style="grid-area:tgt"><div class="t" id="tgtT">原圖</div><div class="cv"><canvas id="tgtCv"></canvas></div></div>
     </div>
     <div class="row" style="margin-top:14px">
       <button class="btn" id="dlImg">下載成品圖</button>
@@ -225,7 +232,6 @@ input[type=range]:disabled{opacity:.4}
       <button class="btn" id="dlCsv">下載步驟表（CSV）</button>
       <button class="btn" id="cpTxt">複製文字步驟</button>
       <button class="btn" id="dlJson">存成檔案</button>
-      <button class="btn" id="ldJson">讀取檔案</button><input type="file" id="jsonFile" accept=".json,application/json" hidden>
     </div>
     <details style="margin-top:12px" id="palBox"><summary style="cursor:pointer;font-weight:700">用到的顏色 <span class="dim" id="palN"></span></summary>
       <div class="row" id="palList" style="margin-top:8px;gap:6px"></div></details>
@@ -277,10 +283,10 @@ input[type=range]:disabled{opacity:.4}
     <ol class="note">
       <li>進入個人檔案（名片）的自訂編輯，用工具列的「圖形」新增圖形。照<b>第 1 步到最後一步的順序</b>加，後加的會蓋在前面上面（第 1 步是蓋滿全版的底色）。</li>
       <li>很多圖形會故意比看到的大、伸到別的色塊底下：那是要讓後面的圖形蓋住、只留下乾淨的邊（像先放整顆眼珠，再用眼皮蓋掉上半）。不要因為看起來太大就縮小。</li>
-      <li>每一步照右邊的形狀、顏色設好（全部不透明），再拖到位置、拉成對應大小、轉到角度。開著「格線」對照會比較好放。</li>
+      <li>照這一步的形狀、顏色設好（全部不透明），再拖到位置、拉成對應大小、轉到角度。開著「格線」對照會比較好放。</li>
       <li>放的時候位置被自動吸過去、對不準的話，可以試著關掉編輯器的「操作補正」。</li>
       <li>不用每一步都完美：前面的大塊決定整體，後面的小塊補細節；差一點通常看不出來。</li>
-      <li>遊戲裡如果沒有某種圖形、不能旋轉或不能單獨拉長寬，回到第 2 步把那個選項關掉再拆一次。打開「左圖改看色塊分區」可以看到程式把圖分成哪些色塊：該分開的黏在一起就加顏色數，雜碎太多就把細節調粗。</li>
+      <li>遊戲裡如果沒有某種圖形、不能旋轉或不能單獨拉長寬，到「進階設定」把那個選項關掉再拆一次。勾「原圖改看色塊」可以看到程式把圖分成哪些色塊：該分開的黏在一起就加顏色數，雜碎太多就把細節調粗。</li>
     </ol>
   </details></div>
 </main>
@@ -699,7 +705,9 @@ function run(m) {
 <script>
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const KEY = 'sekai-namecard-v1';
-const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => e.classList.remove('on'), 1800); };
+const EMB = document.documentElement.classList.contains('embed') && window.parent !== window;
+/* 內嵌時框跟內容一樣高，自己的提示會落在畫面外：交給主站顯示 */
+const toast = t => { if (EMB) { try { parent.postMessage({ sekaiToast: String(t) }, '*'); return; } catch (e) {} } const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => e.classList.remove('on'), 1800); };
 $('#themeBtn').onclick = () => { const d = document.documentElement.classList.toggle('dark'); try { localStorage.setItem('sekai-namecard-theme', d ? 'dark' : 'light'); } catch (e) {} };
 const SHAPE_NAME = { r: '矩形', e: '橢圓', t: '三角形' };
 const hex = s => '#' + [s.r, s.g, s.b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
@@ -845,7 +853,7 @@ $('#go').onclick = () => {
       if (m.i % 4 === 0) { S.k = shapes.length; showResult(true); } }
     else if (m.type === 'note') toast(m.msg);
     else if (m.type === 'error') { toast('出錯了：' + m.msg); finish(true); }
-    else if (m.type === 'done') { S.res.shapes = m.shapes; S.res.sim = 100 * (1 - Math.sqrt(m.err / maxErr)); $('#stat').textContent = m.shapes.length + ' 個圖形　相似度 ' + S.res.sim.toFixed(1) + '%　' + sec(); finish(); } };
+    else if (m.type === 'done') { S.res.shapes = m.shapes; S.res.sim = 100 * (1 - Math.sqrt(m.err / maxErr)); $('#stat').textContent = sec(); finish(); } };
   wk.postMessage({ cmd: 'run', w, h, px, n: st.n, q: st.q, types: st.types, rot: st.rot, stretch: st.stretch, K: st.K, detail: st.detail, minS: st.minS, edge: st.edge, refine: st.refine, lineP: st.lineP, imp: impMask(r, w, h), seed: (Math.random() * 4294967296) >>> 0 });
 };
 /* Worker 的 run 是一口氣跑完的，中途收不到 stop 訊息，以前按「停止」要等全部拆完才有反應：直接結束 Worker，留下已經貼好的圖形 */
@@ -853,7 +861,9 @@ $('#stop').onclick = () => { if (!S.worker) return; if (!S.res.shapes.length) { 
   finish(); };
 function finish(failed) { if (S.worker) { S.worker.terminate(); S.worker = null; } $('#go').disabled = false; $('#go').textContent = '重新拆解'; $('#stop').hidden = true; $('#progW').hidden = true;
   if (!S.res.shapes.length) $('#resCard').hidden = true;   // 一個圖形都沒貼成（Worker 出錯或中途停止）：結果區留著只會是上一次的畫面，底下的按鈕卻會匯出這次的空資料
-  if (failed || !S.res.shapes.length) return; S.k = S.res.shapes.length; showResult(); save(); $('#stat').textContent += '　完成'; toast('拆好了：共 ' + S.res.shapes.length + ' 步'); }
+  if (failed || !S.res.shapes.length) return; S.k = S.res.shapes.length; showResult(); save(); $('#stat').textContent += '　完成'; toast('拆好了：共 ' + S.res.shapes.length + ' 步'); toRes(); }
+/* 捲到結果卡：內嵌時框不能自己捲，請主站捲 */
+function toRes() { setTimeout(() => { const c = $('#resCard'); if (EMB) parent.postMessage({ sekaiScrollTo: c.getBoundingClientRect().top }, '*'); else c.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }, 200); }
 
 /* ── 3. 繪圖：形狀座標是工作解析度的像素，畫的時候等比放大 ── */
 function pathShape(x, s, sc) {
@@ -892,7 +902,7 @@ function shapeIcon(s) { const c = hex(s); return '<svg class="shp" viewBox="0 0 
 function showResult(live) {
   const R = S.res; if (!R || !R.shapes.length) return;
   const n = R.shapes.length, k = Math.min(Math.max(1, S.k), n); S.k = k;
-  $('#resN').textContent = '共 ' + n + ' 步' + (live ? '（拆解中…）' : '');
+  $('#resN').textContent = live ? '拆解中…' : ''; $('#segL').hidden = !S.seg;   // 還原的存檔沒有色塊資料：不顯示這個勾選
   const tc = $('#tgtCv'), sc = $('#stepCv'), PW = 720, PH = Math.round(PW / R.ar);
   [tc, sc].forEach(c => { if (c.width !== PW || c.height !== PH) { c.width = PW; c.height = PH; } });
   const tx = tc.getContext('2d'), segOn = $('#segV').checked && S.seg; tx.imageSmoothingEnabled = !segOn; tx.clearRect(0, 0, PW, PH);
@@ -901,18 +911,16 @@ function showResult(live) {
   if ($('#grid').checked) drawGrid(tx, PW, PH);
   render(sc, k, { grid: $('#grid').checked, hl: $('#hl').checked && !live, only: $('#only').checked && !live });
   $('#k').max = n; $('#k').value = k; $('#kT').textContent = k;
-  const types = {}; R.shapes.forEach(s => { if (!s.bg) types[s.t] = (types[s.t] || 0) + 1; });
-  $('#tiles').innerHTML = [['圖形', n + ' 個'], ['相似度', R.sim ? R.sim.toFixed(1) + '%' : '—'], ...Object.entries(types).map(([t, c]) => [SHAPE_NAME[t], c + ' 個']), ['顏色', new Set(R.shapes.map(hex)).size + ' 種']].concat(R.regions ? [['色塊', R.regions + ' 塊']] : [])
-    .map(([a, b]) => '<div class="tile"><span>' + a + '</span><b>' + b + '</b></div>').join('');
+  $('#tiles').textContent = [n + ' 步', R.sim ? '相似度 ' + R.sim.toFixed(1) + '%' : '', new Set(R.shapes.map(hex)).size + ' 色'].filter(Boolean).join('・');
   const s = R.shapes[k - 1], c = card(s), alpha = Math.round(s.al * 100);
   $('#det').innerHTML = '<div class="h">第 ' + k + ' 步<small>' + (s.bg ? '底色：先鋪一個蓋滿全版的矩形' : '疊在前面的上面') + '</small></div>' +
     '<dl class="kv"><dt>圖形</dt><dd>' + shapeIcon(s) + SHAPE_NAME[s.t] + '</dd>' +
-    '<dt>顏色</dt><dd><span class="sw" style="background:' + hex(s) + '"></span>' + hex(s) + '　<button class="btn sm" id="cpHex" style="height:24px">複製</button><br><span class="dim" style="font-size:12px">RGB ' + s.r + ', ' + s.g + ', ' + s.b + '</span></dd>' +
+    '<dt>顏色</dt><dd><span class="sw" style="background:' + hex(s) + '"></span>' + hex(s) + '　<button class="btn sm" id="cpHex">複製</button><br><span class="dim" style="font-size:12px">RGB ' + s.r + ', ' + s.g + ', ' + s.b + '</span></dd>' +
     '<dt>不透明度</dt><dd>' + alpha + '%' + (alpha === 100 ? '（不透明）' : '') + '</dd>' +
     '<dt>中心位置</dt><dd>x ' + f1(c.x) + '　y ' + f1(c.y) + '<span class="dim">（' + c.cell + '）</span></dd>' +
     '<dt>大小</dt><dd>寬 ' + f1(c.w) + ' × 高 ' + f1(c.h) + '</dd>' +
     '<dt>角度</dt><dd>' + c.deg + '°</dd></dl>';
-  const cp = $('#cpHex'); if (cp) cp.onclick = () => copy(hex(s).slice(1), '已複製 ' + hex(s));
+  const cp = $('#cpHex'); if (cp) cp.onclick = () => copy(hex(s).slice(1), '已複製 ' + hex(s), cp);
   $('#simT').textContent = '';
   if (!live) { buildTable(); buildPal(); }
 }
@@ -937,7 +945,9 @@ $('#play').onclick = () => { if (S.timer) { clearInterval(S.timer); S.timer = nu
 document.addEventListener('keydown', e => { if (!S.res || /INPUT|SELECT|TEXTAREA/.test((e.target || {}).tagName || '')) return; if (e.key === 'ArrowRight') go(S.k + 1); else if (e.key === 'ArrowLeft') go(S.k - 1); });
 
 /* ── 匯出 ── */
-function copy(t, msg) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast(msg || '已複製')).catch(() => { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); toast(msg || '已複製'); } catch (e) { toast('複製失敗'); } a.remove(); }); }
+/* btn：成功後按鈕文字改成「已複製」1.5 秒 */
+function copy(t, msg, btn) { const ok = () => { toast(msg || '已複製'); if (btn && !btn._t) { const o = btn.textContent; btn.textContent = '已複製'; btn._t = setTimeout(() => { btn.textContent = o; btn._t = 0; }, 1500); } };
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(ok).catch(() => { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { if (document.execCommand('copy')) ok(); else toast('複製失敗'); } catch (e) { toast('複製失敗'); } a.remove(); }); }
 const stamp = () => new Date().toISOString().slice(0, 10);
 function dl(name, blobOrUrl) { const a = document.createElement('a'), u = typeof blobOrUrl === 'string' ? blobOrUrl : URL.createObjectURL(blobOrUrl); a.download = name; a.href = u; a.style.display = 'none'; document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); if (u.startsWith('blob:')) URL.revokeObjectURL(u); }, 4000); }
 function lines() {
@@ -945,7 +955,7 @@ function lines() {
   return ['名片拼圖步驟（共 ' + R.shapes.length + ' 步；名片寬 = 100、高 = ' + hh + '；x 由左往右、y 由上往下；角度順時針）']
     .concat(R.shapes.map((s, i) => { const c = card(s); return '第 ' + (i + 1) + ' 步　' + SHAPE_NAME[s.t] + (s.bg ? '（底色）' : '') + '　' + hex(s) + '　不透明度 ' + Math.round(s.al * 100) + '%　中心 (' + f1(c.x) + ', ' + f1(c.y) + ') ' + c.cell + '　大小 ' + f1(c.w) + ' × ' + f1(c.h) + '　角度 ' + c.deg + '°'; }));
 }
-$('#cpTxt').onclick = () => copy(lines().join('\n'), '已複製全部步驟');
+$('#cpTxt').onclick = () => copy(lines().join('\n'), '已複製全部步驟', $('#cpTxt'));
 $('#dlCsv').onclick = () => { const R = S.res; const rows = [['步驟', '圖形', '顏色', 'R', 'G', 'B', '不透明度%', '中心x', '中心y', '寬', '高', '角度', '格位']]
   .concat(R.shapes.map((s, i) => { const c = card(s); return [i + 1, SHAPE_NAME[s.t] + (s.bg ? '（底色）' : ''), hex(s), s.r, s.g, s.b, Math.round(s.al * 100), f1(c.x), f1(c.y), f1(c.w), f1(c.h), c.deg, c.cell]; }));
   dl('namecard-steps-' + stamp() + '.csv', new Blob(['﻿' + rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' })); };
@@ -967,7 +977,7 @@ $('#dlSheet').onclick = () => {
 };
 $('#dlJson').onclick = () => dl('namecard-' + stamp() + '.json', new Blob([JSON.stringify(pack())], { type: 'application/json' }));
 $('#ldJson').onclick = () => $('#jsonFile').click();
-$('#jsonFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; f.text().then(t => { unpack(JSON.parse(t)); toast('讀取完成'); }).catch(() => toast('不是名片拼圖的檔案')); };
+$('#jsonFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; f.text().then(t => { unpack(JSON.parse(t)); toast('讀取完成'); toRes(); }).catch(() => toast('不是名片拼圖的檔案')); };
 function pack() { const R = S.res; return { v: 2, w: R.w, h: R.h, ar: R.ar, st: R.st, sim: R.sim, regions: R.regions || 0, shapes: R.shapes, tgt: S.tgtUrl || null }; }
 function unpack(o) {
   if (!o || !Array.isArray(o.shapes)) throw new Error('bad');
@@ -1005,7 +1015,7 @@ function tcBuild() {
 }
 ['#tcText', '#tcColor', '#tcAlpha', '#tcSize'].forEach(id => $(id).addEventListener('input', tcBuild));
 ['#tcUseColor', '#tcUseSize', '#tcB', '#tcI', '#tcU', '#tcS', '#tcPos'].forEach(id => $(id).addEventListener('change', tcBuild));
-$('#tcCopy').onclick = () => copy($('#tcOut').textContent, '已複製代碼');
+$('#tcCopy').onclick = () => copy($('#tcOut').textContent, '已複製代碼', $('#tcCopy'));
 tcBuild();
 window.__namecard = { S, settings, card, lines };
 

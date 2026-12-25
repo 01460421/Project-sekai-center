@@ -34,9 +34,10 @@ img[data-logo-mat]:not([data-ok]){background:url(${LOGO}) center/contain no-repe
 const RULES = { power: [0, 500000, 1, 'numeric'], bonus: [0, 1000, 1, 'numeric'], skill: [0, 288, 1, 'decimal'], s6: [0, 288, 1, 'decimal'], life: [0, 1000, 1, 'numeric'], interval: [0, 600, 1, 'numeric'] };
 function noteFor(inp) {
   const k = inp.dataset.k, r = RULES[k], raw = inp.value;
-  if (raw === '') return tr('空白會以 0 計算');
+  if (raw === '') return k === 'power' ? tr('請填隊伍綜合力') : tr('空白會以 0 計算');
   const v = +raw;
   if (!isFinite(v)) return '';
+  if (k === 'power' && v >= 0 && v < 10000) return tr('數值偏低，請確認位數');
   if (v > r[1] || v < r[0]) return fill('需介於 {0}～{1}，已以 {2} 計算', r[0].toLocaleString(), r[1].toLocaleString(), (v > r[1] ? r[1] : r[0]).toLocaleString());
   return '';
 }

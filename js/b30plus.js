@@ -10,22 +10,22 @@ const ld = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'nu
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const pracList = () => { const a = ld(RK, []); return Array.isArray(a) ? a.filter(k => /^[mae]\d+$/.test(k)) : []; };
 const DAB = { master: 'MAS', append: 'APD', expert: 'EXP' };
-const CSS = `#b30Plus .bp-hk{font-size:12px;line-height:1.7;color:var(--text-light,var(--text-2));margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
-#b30Plus .bp-hk b{color:var(--text,inherit)}
-#b30Plus .bp-row{display:grid;grid-template-columns:62px 70px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:7px 4px;border-top:1px solid var(--border)}
-#b30Plus .bp-row:first-child{border-top:0}
-#b30Plus .bp-c{font-family:var(--font-num,ui-monospace,monospace);font-weight:800;font-size:13.5px}
-#b30Plus .bp-d{font-size:11px;font-weight:800;padding:2px 7px;border-radius:var(--r-pill);color:#fff;text-align:center;white-space:nowrap}
-#b30Plus .bp-d.master{background:#9b3fdc}#b30Plus .bp-d.append{background:#c2367f}#b30Plus .bp-d.expert{background:#d93a63}
-#b30Plus .bp-t{min-width:0;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#b30Plus .bp-t small{display:block;font-size:11px;font-weight:600;color:var(--text-light,var(--text-3));overflow:hidden;text-overflow:ellipsis}
-#b30Plus .bp-g{font-family:var(--font-num,ui-monospace,monospace);font-size:12px;font-weight:800;color:#1f9d6b;white-space:nowrap;text-align:right}
-#b30Plus .bp-b{min-height:34px;padding:4px 11px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card,transparent);color:var(--text-2,inherit);font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
-#b30Plus .bp-b[aria-pressed="true"]{background:var(--accent,#5ec9f2);border-color:var(--accent,#5ec9f2);color:#fff}
-#b30Plus .bp-list{border:1px solid var(--border);border-radius:12px;padding:2px 10px;margin:6px 0 4px}
-#b30Plus .bp-note{font-size:11.5px;color:var(--text-light,var(--text-3));line-height:1.65;margin:6px 0}
-#b30Plus h5{font-size:13px;margin:14px 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-@media (max-width:560px){#b30Plus .bp-row{grid-template-columns:54px minmax(0,1fr) auto;grid-template-areas:"c t b" "d g b"}#b30Plus .bp-c{grid-area:c}#b30Plus .bp-d{grid-area:d;justify-self:start}#b30Plus .bp-t{grid-area:t}#b30Plus .bp-g{grid-area:g;text-align:left}#b30Plus .bp-row>button{grid-area:b}}`;
+const CSS = `.b30p .bp-hk{font-size:12px;line-height:1.7;color:var(--text-light,var(--text-2));margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.b30p .bp-hk b{color:var(--text,inherit)}
+.b30p .bp-row{display:grid;grid-template-columns:62px 70px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:7px 4px;border-top:1px solid var(--border)}
+.b30p .bp-row:first-child{border-top:0}
+.b30p .bp-c{font-family:var(--font-num,ui-monospace,monospace);font-weight:800;font-size:13.5px}
+.b30p .bp-d{font-size:11px;font-weight:800;padding:2px 7px;border-radius:var(--r-pill);color:#fff;text-align:center;white-space:nowrap}
+.b30p .bp-d.master{background:#9b3fdc}.b30p .bp-d.append{background:#c2367f}.b30p .bp-d.expert{background:#d93a63}
+.b30p .bp-t{min-width:0;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b30p .bp-t small{display:block;font-size:11px;font-weight:600;color:var(--text-light,var(--text-3));overflow:hidden;text-overflow:ellipsis}
+.b30p .bp-g{font-family:var(--font-num,ui-monospace,monospace);font-size:12px;font-weight:800;color:#1f9d6b;white-space:nowrap;text-align:right}
+.b30p .bp-b{min-height:34px;padding:4px 11px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card,transparent);color:var(--text-2,inherit);font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.b30p .bp-b[aria-pressed="true"]{background:var(--accent,#5ec9f2);border-color:var(--accent,#5ec9f2);color:#fff}
+.b30p .bp-list{border:1px solid var(--border);border-radius:12px;padding:2px 10px;margin:6px 0 4px}
+.b30p .bp-note{font-size:11.5px;color:var(--text-light,var(--text-3));line-height:1.65;margin:6px 0}
+.b30p h5{font-size:13px;margin:14px 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+@media (max-width:560px){.b30p .bp-row{grid-template-columns:54px minmax(0,1fr) auto;grid-template-areas:"c t b" "d g b"}.b30p .bp-c{grid-area:c}.b30p .bp-d{grid-area:d;justify-self:start}.b30p .bp-t{grid-area:t}.b30p .bp-g{grid-area:g;text-align:left}.b30p .bp-row>button{grid-area:b}}`;
 
 /* Haruki 的 compact 欄式表（{ __ENUM__, 欄: [值…] }）展開成列；規則同 js/app.js 的 hkExpandCompact */
 function expand(v) {
@@ -75,10 +75,14 @@ export function init(B) {
   const list = document.getElementById('b30List'), sec3 = list && list.closest('.calc-section');
   if (!sec3) return;
   const box = document.createElement('div');
-  box.className = 'calc-section'; box.id = 'b30Plus'; box.style.marginTop = '14px';
+  box.className = 'calc-section b30p'; box.id = 'b30Plus'; box.style.marginTop = '14px';
   box.innerHTML = `<h4>推薦下一首<span style="font-weight:400;font-size:11px;color:var(--text-light);">　定數略高於你 B30 最低那首、還沒 AP 的譜面</span></h4>
-    <div class="bp-hk" id="bpHk" role="status"></div><div id="bpRec"></div><div id="bpPrac"></div>`;
-  sec3.parentNode.insertBefore(box, sec3);
+    <div id="bpRec"></div><div id="bpPrac"></div>`;
+  sec3.parentNode.insertBefore(box, sec3.nextSibling);   // 先勾成績、產圖，推薦與練習清單排在後面
+  /* 「帶入 FC／AP」放在 01 的玩家 ID 下面 */
+  const hk = document.createElement('div'), prof = document.getElementById('b30ProfMsg');
+  hk.className = 'b30p'; hk.innerHTML = '<div class="bp-hk" id="bpHk" role="status" style="margin:8px 0 0"></div>';
+  if (prof) prof.insertAdjacentElement('afterend', hk); else box.insertBefore(hk, box.children[1]);
   let busy = false, showJp = !!ld(JPK, false), recN = 12;
 
   /* ---- 從 Haruki 帶入 ---- */
@@ -90,7 +94,7 @@ export function init(B) {
   async function hkSync(force) {
     if (busy) return;
     const uid = uidNow();
-    if (!/^\d{6,20}$/.test(uid)) { hkShow('在上方 01 填台服玩家 ID：有 Haruki 工具箱公開資料的話，FC／AP 會自動帶入；沒有就照舊手動勾選。', '帶入 FC／AP'); return; }
+    if (!/^\d{6,20}$/.test(uid)) { hkShow('填台服玩家 ID：有 Haruki 工具箱公開資料時自動帶入 FC／AP。', '帶入 FC／AP'); return; }
     const last = ld(HK_KEY, null);
     if (!force && last && last.uid === uid && Date.now() - last.at < TTL) { hkReport(last); return; }
     busy = true; hkShow('向 Haruki 讀取 ' + esc(uid) + ' 的成績…');
@@ -148,11 +152,11 @@ export function init(B) {
   function renderRec() {
     const el = document.getElementById('bpRec'); if (!el) return;
     const R = recRows(); if (!R) return;
+    if (!R.n) { el.innerHTML = '<p class="bp-note">標記成績後顯示。</p>'; return; }
     const P = new Set(pracList());
-    const head = R.n ? (R.full
+    const head = R.full
       ? `你的 B30 第 30 名（最低那首）是 <b>${esc(B.bTxt(R.floor))}</b>。下面是定數在 ${esc(B.bTxt(R.base))}～${esc(B.bTxt(R.hi))}、還沒 AP 的譜面，由易到難；右邊是 AP 之後 B30 會加多少。`
-      : `B30 還沒滿 30 首（目前 ${R.n} 首），任何 FC／AP 都會加分；先列定數比你最低那首（${esc(B.bTxt(R.floor))}）略高、還沒 AP 的譜面。`)
-      : '還沒有任何成績：先在下方標記你的 FC／AP（或從 Haruki 帶入），這裡就會推薦下一首該挑戰的譜面。以下先列定數 28 起跳的譜面。';
+      : `B30 還沒滿 30 首（目前 ${R.n} 首），任何 FC／AP 都會加分；先列定數比你最低那首（${esc(B.bTxt(R.floor))}）略高、還沒 AP 的譜面。`;
     const rows = R.rows.slice(0, recN);
     el.innerHTML = `<p class="bp-note">${head}</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0">
@@ -177,7 +181,7 @@ export function init(B) {
   const rs = B.renderStats.bind(B);
   B.renderStats = function () { rs(); renderAll(); };   // 標記、批次、匯入、切格式都會叫 renderStats：推薦跟著更新
 
-  box.addEventListener('click', e => {
+  const onBp = e => {
     const b = e.target.closest('[data-bp]'); if (!b) return;
     const a = b.dataset.bp, L = pracList();
     if (a === 'hk') return hkSync(true);
@@ -187,7 +191,8 @@ export function init(B) {
     if (a === 'addall') { const R = recRows(); (R ? R.rows.slice(0, recN) : []).forEach(r => { const k = B.key(r.c); if (!L.includes(k)) L.push(k); }); put(RK, L.slice(0, 300)); return renderAll(); }
     if (a === 'rm') { put(RK, L.filter(k => k !== b.dataset.k)); return renderAll(); }
     if (a === 'clrap') { put(RK, L.filter(k => (B.marks[k] | 0) !== 2)); return renderAll(); }
-  });
+  };
+  box.addEventListener('click', onBp); hk.addEventListener('click', onBp);
   /* 名片區改了玩家 ID：讀名片時順便帶入 */
   const lp = B.loadProfile.bind(B);
   B.loadProfile = async function () { const r = await lp(); hkSync(false); return r; };

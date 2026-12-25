@@ -132,7 +132,8 @@ export function pgWallpaperMembers() {
       return { id: r[0], zh: t.n != null ? t.n : lang === 'ja' || lang === 'en' ? nm[1] : nm[0], ja: t.n != null ? '' : nm[1], en, given, title: t.s != null ? t.s : r[7] || '', unit: UNIT_ART[theme], uk: theme,
         c1: wp.ac === 'u' ? c2 : /^#/.test(wp.ac) ? wp.ac : c1, c2, cc: c1, rar: r[2] === 9 ? 'Birthday' : RAR[r[2]] || '', line: t.q != null ? t.q : LINE[theme] };
     },
-    bzCanTr(r) { return r && (r[2] === 3 || r[2] === 4); },
+    bzCanTr(r) { return r && (r[2] === 3 || r[2] === 4) && r[10] !== 1; },   // 第 11 欄 1＝取得即特訓後：素材站沒有特訓前卡面，不能切換
+    bzTrOf(r, want) { return !!r && (r[10] === 1 || (this.bzCanTr(r) && !!want)); },
     bzUrl(abn, trained, host) {
       const p = 'character/member/' + abn + '/card_' + (trained ? 'after_training' : 'normal') + '.png';
       return host ? 'https://storage.pjsk.moe/sekai-jp-assets/' + p : this.ASSET + '/' + p;
@@ -153,10 +154,10 @@ export function pgWallpaperMembers() {
     },
     /* 這張桌布要用的圖：主圖（或自己的圖）＋第二三張；沒選第二張時，可特訓的卡拿另一個造型當第二張 */
     async bzImgs(r, D) {
-      const wp = this.state.bz, L = this._bzLib, dd = L.DESIGNS.find(x => x.id === wp.d) || {}, can = this.bzCanTr(r), tr = can && !!wp.tr;
+      const wp = this.state.bz, L = this._bzLib, dd = L.DESIGNS.find(x => x.id === wp.d) || {}, can = this.bzCanTr(r), tr = this.bzTrOf(r, wp.tr);
       const img = this._bzUp || await this.bzArt(r[8], tr), more = [];
       if (dd.m > 1) {
-        const ex = (wp.ex || []).map(id => D.by.get(+id)).filter(Boolean).map(x => [x[8], this.bzCanTr(x)]);
+        const ex = (wp.ex || []).map(id => D.by.get(+id)).filter(Boolean).map(x => [x[8], this.bzTrOf(x, 1)]);
         if (!ex.length && can && !this._bzUp) ex.push([r[8], !tr]);
         for (const [a, t] of ex.slice(0, dd.m - 1)) { try { more.push(await this.bzArt(a, t)); } catch (e) {} }
       }
@@ -179,7 +180,7 @@ export function pgWallpaperMembers() {
       const cv = this._bzCv, D = this.bzData(), L = this._bzLib;
       if (!cv || !D || !L || this.state.page !== 'wallpaper') return;
       const tok = (this._bzTok = (this._bzTok || 0) + 1), alive = () => tok === this._bzTok && this.state.page === 'wallpaper';
-      const r = this.bzRow(D), wp = this.state.bz, tr = this.bzCanTr(r) && !!wp.tr;
+      const r = this.bzRow(D), wp = this.state.bz, tr = this.bzTrOf(r, wp.tr);
       const z = this.bzSize(), k = z.h > z.w ? Math.min(1, 1170 / z.h) : Math.min(1, 1280 / z.w);
       let im;
       const ik = this._bzUp ? 'up' : r[8] + tr;
@@ -237,7 +238,7 @@ export function pgWallpaperMembers() {
       const r = this.bzRow(D), canTr = this.bzCanTr(r), z = this.bzSize(), I = this.bzInfo(r, D), srv = this.bzSrv();
       const nm = ch => (NAMES[ch] || [])[0] || this.charShort(ch) || '#' + ch;
       const sub = x => nm(x[1]) + ' · ' + (RAR[x[2]] || '');
-      out.bzCardImg = this.cardImg(r[8], canTr && wp.tr ? 4 : 1);
+      out.bzCardImg = this.cardImg(r[8], this.bzTrOf(r, wp.tr) ? 4 : 1);
       out.bzCardName = r[7] || '#' + r[0];
       out.bzCardSub = sub(r) + ' · ' + (this.UNITS[I.uk] || {}).n + ' · ' + (srv === 'jp' ? '日服' : '台服');
       out.bzCanTr = canTr && !this._bzUp;

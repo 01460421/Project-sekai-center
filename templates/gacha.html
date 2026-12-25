@@ -15,13 +15,14 @@
         </button>
       </sc-for>
     </div>
-    <div class="chips-scroll" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px">
-      <sc-for list="{{ gLiveChips }}" as="c" hint-placeholder-count="3">
-        <button type="button" onClick="{{ onSet }}" data-k="gLive" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="padding:7px 15px;border:1px solid {{ c.bd }};border-radius:var(--r-md);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
+    </div></div><!-- /mf-sheet /mf-top -->
+    <!-- 開放狀態：不收進手機的篩選面板 -->
+    <div class="chips-scroll" role="group" aria-label="開放狀態" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px">
+      <sc-for list="{{ gLiveChips }}" as="c" hint-placeholder-count="5">
+        <button type="button" onClick="{{ onSet }}" data-k="gLive" data-v="{{ c.v }}" aria-pressed="{{ c.on }}" class="dbc" style="padding:7px 13px;border:1px solid {{ c.bd }};border-radius:var(--r-pill);background:{{ c.bg }};color:{{ c.fg }};font-size:12px;font-weight:700;cursor:pointer;box-shadow:{{ c.sh }}">{{ c.n }}</button>
       </sc-for>
     </div>
-    </div></div><!-- /mf-sheet /mf-top -->
-    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12px;color:var(--text-3);margin-bottom:9px">
+    <div id="ga-top" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12px;color:var(--text-3);margin-bottom:9px;scroll-margin-top:calc(var(--head-h,56px) + 12px)">
       <span class="db-cnt">{{ gachaCount }}</span>
       <sc-if value="{{ gachaEvNote }}"><span>{{ gachaEvNote }}</span></sc-if>
       <sc-if value="{{ gFiltered }}"><button type="button" class="set-btn set-btn-s" onClick="{{ onGachaClear }}">清除篩選 ✕</button></sc-if>
@@ -56,9 +57,6 @@
       <span class="db-cnt" style="font-size:13px!important;font-weight:700">{{ gachaPageLabel }}</span>
       <button type="button" class="set-btn" onClick="{{ onPage }}" data-k="gp" data-d="1" disabled="{{ gpLast }}">下頁 →</button>
     </div>
-    <sc-if value="{{ gpNowBtn }}">
-      <div style="text-align:center;margin-top:10px"><button type="button" class="set-btn set-btn-p" onClick="{{ onGpNow }}">跳到開放中</button></div>
-    </sc-if>
 
     <div style="font-size:12px;color:var(--text-3);margin-top:12px;line-height:1.7">卡池資料整理：<strong class="u-c9">瑞憶春希</strong>　<a class="u-cf13" href="https://docs.google.com/spreadsheets/d/1hSnDoo3MN_MexTf3hddOpq9Tyoa8qUSgffPojlFT9IM/edit?usp=sharing" target="_blank" rel="noopener">原始表格 ↗︎</a></div>
 
@@ -74,8 +72,18 @@
       </button>
       <sc-if value="{{ dollShow }}">
         <div style="font-size:12px;color:var(--text-3);margin:8px 0 11px;line-height:1.6">MySekai 每月月卡玩偶（豆森娃）的角色排程。資料整理：<strong class="u-c9">瑞憶春希</strong>。台服欄為對應的實裝月份。</div>
-        <div style="overflow-x:auto">
-          <div style="min-width:{{ dollMinW }}">
+        <sc-if value="{{ dollOldBtn }}"><button type="button" class="set-btn set-btn-s" style="margin-bottom:11px" onClick="{{ onDollOld }}">{{ dollOldBtn }}</button></sc-if>
+        <!-- 手機兩行一列：月份與類型一行、角色全名一行 -->
+        <sc-if value="{{ isMobile }}">
+          <sc-for list="{{ dollRows }}" as="d" hint-placeholder-count="8">
+            <div style="padding:9px 8px;border-top:1px solid var(--border);font-size:13px;background:{{ d.bg }}">
+              <div style="display:flex;align-items:center;gap:8px"><span style="font-family:var(--font-num);font-weight:800;color:{{ d.twFg }}">{{ d.tw }}</span><span style="display:inline-block;padding:2px 9px;border-radius:var(--r-pill);background:{{ d.tBg }};color:{{ d.tFg }};font-size:11px;font-weight:700">{{ d.type }}</span><span style="margin-left:auto;font-size:11px;color:var(--text-3)">日服 <span style="font-family:var(--font-num)">{{ d.jp }}</span></span></div>
+              <div style="margin-top:3px;color:var(--text-2);line-height:1.6">{{ d.chars }}</div>
+            </div>
+          </sc-for>
+        </sc-if>
+        <sc-if value="{{ isDesktop }}">
+          <div>
             <div style="display:grid;grid-template-columns:{{ dollCols }};gap:8px;padding:0 4px 7px;font-size:11px;font-weight:800;color:var(--text-3)">
               <span>台服</span><span>日服</span><span>類型</span><span>角色</span>
             </div>
@@ -88,7 +96,7 @@
               </div>
             </sc-for>
           </div>
-        </div>
+        </sc-if>
       </sc-if>
     </div>
   </div>

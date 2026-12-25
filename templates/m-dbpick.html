@@ -4,10 +4,10 @@
 <div class="modal db-pick" id="dbPickDlg" data-kind="{{ dbPickKind }}" data-more="{{ dbPickView.moreTab }}" role="dialog" aria-modal="true" aria-labelledby="dbPickTitle" tabindex="-1" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min({{ dbPickW }},calc(100vw - 28px));max-height:88vh;overflow-y:auto;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-lg);animation:popCenter .32s cubic-bezier(.34,1.45,.44,1)">
   <div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:12px">
     <div class="u-fm8">
-      <div id="dbPickTitle" style="font-size:16px;font-weight:800;color:var(--ink);line-height:1.4">{{ dbPickView.title }}</div>
+      <div id="dbPickTitle" style="font-size:16px;font-weight:800;color:var(--ink);line-height:1.4"><span>{{ dbPickView.title }}</span><span style="margin-left:.2em">{{ dbPickView.titleTag }}</span></div>
       <div style="font-size:12px;color:var(--text-3);margin-top:3px">{{ dbPickView.sub }}</div>
     </div>
-    <button type="button" onClick="{{ onFav }}" data-fav="{{ dbPickFavData }}" title="{{ dbPickFavTitle }}" aria-label="{{ dbPickFavTitle }}" class="db-pick-ib" style="color:{{ dbPickFavFg }};width:{{ dbPickFavW }};padding:{{ dbPickFavPad }};white-space:nowrap">{{ dbPickFavMark }}<sc-if value="{{ dbPickFavLbl }}"><span class="db-favl" style="font-size:12px;font-weight:700;color:var(--text-2);margin-left:4px">{{ dbPickFavLbl }}</span></sc-if></button>
+    <button type="button" onClick="{{ onFav }}" data-fav="{{ dbPickFavData }}" title="{{ dbPickFavTitle }}" aria-label="{{ dbPickFavTitle }}" class="db-pick-ib" style="display:inline-flex;align-items:center;justify-content:center;color:{{ dbPickFavFg }};width:{{ dbPickFavW }};padding:{{ dbPickFavPad }};white-space:nowrap">{{ dbPickFavMark }}<sc-if value="{{ dbPickFavLbl }}"><span class="db-favl" style="display:inline;font-size:12px;font-weight:700;color:var(--text-2);margin-left:4px">{{ dbPickFavLbl }}</span></sc-if></button>
     <button type="button" onClick="{{ onPickLink }}" class="db-pick-ib" aria-label="複製此項連結" title="複製此項連結"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"></path><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"></path></svg></button>
     <button type="button" onClick="{{ onDbClose }}" aria-label="關閉" class="db-pick-ib db-pick-x">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
@@ -15,6 +15,9 @@
   </div>
   <!-- 手機：詳情分頁（概要／數值／技能／取得與相關），js/mobdb.js 依內容決定顯示哪幾顆；桌機不顯示、全部攤開 -->
   <div class="md-tabs" role="tablist" aria-label="詳情分頁"><button type="button" role="tab" data-mt="sum">概要</button><button type="button" role="tab" data-mt="stat">數值</button><button type="button" role="tab" data-mt="skill">技能</button><button type="button" role="tab" data-mt="more">相關</button></div>
+  <sc-if value="{{ dbPickOwn }}">
+    <button type="button" class="set-btn" data-mts="sum" onClick="{{ onMstOwn }}" data-id="{{ dbPickOwn.id }}" aria-pressed="{{ dbPickOwn.on }}" style="width:100%;min-height:44px;justify-content:center;margin-bottom:12px;border-color:{{ dbPickOwn.bd }};background:{{ dbPickOwn.bg }};color:{{ dbPickOwn.fg }};font-weight:800">{{ dbPickOwn.t }}</button>
+  </sc-if>
   <sc-if value="{{ dbPickHasImg }}">
     <!-- 被 max-height 夾住時置中，右邊不留白 -->
     <div class="pk-img" data-mts="sum" style="position:relative;overflow:hidden;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);aspect-ratio:{{ dbPickView.imgRatio }};max-height:52vh;margin-inline:auto;max-width:{{ dbPickImgMax }}">
@@ -134,8 +137,11 @@
           <!-- 有 go 的列（家具的製作素材）可點、到素材頁；沒有的停用 -->
           <button type="button" onClick="{{ onDbRelated }}" data-p="{{ x.go }}" data-patch="{{ x.patch }}" disabled="{{ x.noGo }}" style="display:flex;align-items:center;gap:10px;width:100%;padding:7px 12px;border:0;border-bottom:1px solid var(--border);background:transparent;font:inherit;text-align:left;cursor:{{ x.cur }}">
             <sc-if value="{{ x.hasImg }}"><img src="{{ x.img }}" onError="{{ onImgErr }}" data-fb="hidden" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" style="width:34px;height:34px;flex:none;object-fit:contain;border-radius:var(--r-sm);background:var(--card-2)"></sc-if>
-            <span style="flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ x.name }}</span>
-            <span style="flex:none;font-size:12px;color:var(--text-3);font-family:var(--font-num)">{{ x.sub }}</span>
+            <!-- 名稱與右側文字放不下同一行時，右側文字換到名稱下面 -->
+            <span style="flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px">
+              <span class="pk-ln" style="flex:1 0 auto;max-width:100%;font-size:13px;font-weight:700;color:var(--ink);overflow-wrap:break-word">{{ x.name }}</span>
+              <span class="pk-ls" style="flex:0 0 auto;max-width:100%;font-size:12px;line-height:1.5;color:var(--text-3);font-family:var(--font-num);overflow-wrap:break-word">{{ x.sub }}</span>
+            </span>
             <sc-if value="{{ x.go }}"><span aria-hidden="true" style="flex:none;color:var(--text-3)">›</span></sc-if>
           </button>
         </sc-for>
@@ -173,7 +179,7 @@
     </div>
     </sc-if>
   <sc-if value="{{ dbPickIcs }}">
-    <button type="button" class="set-btn" data-mts="more" onClick="{{ onLiveIcs }}" data-id="{{ dbPickIcs }}" style="margin-top:14px">匯出開演時間 .ics</button>
+    <button type="button" class="set-btn" data-mts="sum" onClick="{{ onLiveIcs }}" data-id="{{ dbPickIcs }}" style="margin-top:14px">匯出開演時間 .ics</button>
   </sc-if>
   <sc-if value="{{ dbPickHasGo }}">
     <button type="button" data-mts="more" onClick="{{ onDbGo }}" data-p="{{ dbPickGo }}" style="display:inline-block;margin-top:14px;padding:9px 18px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer">{{ dbPickGoLabel }} →</button>
