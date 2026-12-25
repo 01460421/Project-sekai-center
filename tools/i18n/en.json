@@ -21979,5 +21979,8 @@
 "地圖只顯示選中的資源，可複選": "The map shows only the resources you pick; multiple allowed",
 "「只看稀有」不再包含慶典露水": "\"Rare only\" no longer counts birthday party dew",
 "地圖只顯示選中的資源，可複選。「只看稀有」不再包含慶典露水。": "The map shows only the resources you pick; multiple allowed. \"Rare only\" no longer counts birthday party dew.",
-"Haruki 專區：今日資源選了哪些": "Haruki zone: resources picked for today"
+"Haruki 專區：今日資源選了哪些": "Haruki zone: resources picked for today",
+"載入修正：部分功能重複載入": "Loading fix: some features were loaded more than once",
+"播放器、全站搜尋、小提示等模組改為只載入一次": "The player, site search and tips now load only once",
+"播放器、全站搜尋、小提示等模組改為只載入一次。": "The player, site search and tips now load only once."
 }
