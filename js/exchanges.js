@@ -20,6 +20,20 @@ export function exMembers() {
       else n = (N[t] || {})[id] || ((KIND[t] || t) + ' #' + id);
       return n + (q > 1 || (q && t !== 'card' && t !== 'costume_3d') ? ' ×' + this.n(q) : '');
     },
+    /* 素材在兌換所的兩種角色：give＝當獎勵換得到、use＝當價格花掉（素材編號 → true） */
+    exMatRole(d) {
+      if (this._exMR && this._exMR.d === d) return this._exMR;
+      const R = { d, give: {}, use: {} };
+      d.shops.forEach(x => x[6].forEach(i => { (i[2] || []).forEach(r => { if (r[0] === 'material') R.give[r[1]] = true; }); (i[1] || []).forEach(r => { if (r[0] === 'material') R.use[r[1]] = true; }); }));
+      return (this._exMR = R);
+    },
+    /* 素材詳情的按鈕：換得到才放「去哪裡換」、能當價格才放「可以換什麼」，都沒有就不放 */
+    exMatActs(d, id) {
+      const R = this.exMatRole(d), a = [], go = (n, k) => a.push({ n, p: 'exchanges', patch: JSON.stringify({ dbq: '', exStat: '', exCat: '', exMat: k + id }) });
+      if (R.give[id]) go('去哪裡換', 'g');
+      if (R.use[id]) go('可以換什麼', 'u');
+      return a;
+    },
     exStatus(sh, now) { return sh[3] * 1000 > now ? 'soon' : (sh[4] && sh[4] * 1000 < now) ? 'end' : 'now'; },
     exView(s, out, ctx) {
       const { q, hit, chip, page, pick } = ctx; let view = null;
@@ -28,7 +42,14 @@ export function exMembers() {
       const cats = [...new Set(all.map(x => x[1]))];
       if (s.exCat) all = all.filter(x => x[1] === s.exCat);
       if (s.exStat) all = all.filter(x => this.exStatus(x, now) === s.exStat || (s.exStat === 'now' && this.exStatus(x, now) === 'soon'));
-      if (q) all = all.filter(x => hit(x[2], CAT[x[1]] || '', x[6].map(i => (i[2] || []).map(r => this.exName(r)).join(' ')).join(' ')));
+      if (q) all = all.filter(x => hit(x[2], CAT[x[1]] || '', x[6].map(i => (i[2] || []).concat(i[1] || []).map(r => this.exName(r)).join(' ')).join(' ')));   // 獎勵與價格的名稱都比對
+      // 從素材詳情過來：g15＝換得到素材 15 的兌換所、u15＝可以用素材 15 換東西的兌換所
+      const em = /^([gu])(\d+)$/.exec(s.exMat || '');
+      if (em && d) {
+        const id = +em[2], has = l => (l || []).some(r => r[0] === 'material' && r[1] === id);
+        all = all.filter(x => x[6].some(i => has(em[1] === 'g' ? i[2] : i[1])));
+        out.exMatOn = (em[1] === 'g' ? '換得到：' : '可以用來換：') + this.exName(['material', id, 0]).replace(/\n/g, '');
+      }
       out.exCatChips = [{ v: '', n: '全部分類' }].concat(cats.map(c => ({ v: c, n: CAT[c] || c }))).map(c => Object.assign(c, chip(s.exCat === c.v)));
       out.exStatChips = [['now', '進行中與即將開始'], ['end', '已結束'], ['', '全部']].map(([v, n]) => Object.assign({ v, n }, chip((s.exStat == null ? 'now' : s.exStat) === v)));
       // 2099 年這類是官方的佔位日期：開始日寫「未定」、結束日當常駐（以前顯示「2099/10/06 開始」）

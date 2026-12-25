@@ -18,7 +18,7 @@ const F = {
   cards: { k: ['cdUnit', 'cdChar', 'cdAttr', 'cdRar', 'cdSup', 'cdFut', 'cdSk', 'cdYr', 'cdJp'], x: { dbN: 48 } },
   costumes: { k: ['cosPart', 'cosSrc', 'cosRar', 'cosSex', 'cosChar', 'cosFut', 'cosImgOk'], x: { dbN: 48 } },
   fixtures: { k: ['fixGenre', 'fixSub', 'fixChar', 'fixAttr'], x: { dbN: 48 } },
-  exchanges: { k: ['exCat', 'exStat'] },
+  exchanges: { k: ['exCat', 'exStat', 'exMat'] },
   mstalk: { k: ['mstUnit', 'mstChar', 'mstStat', 'mstKind', 'mstOwnF'] },
   ost: { k: ['ostCat', 'ostUnit'] },
   songs: { k: ['su', 'sv', 'sdf', 'slv0', 'slv1', 'sc0', 'sc1', 'smv', 'sor', 'sul', 'syr', 'sch'], x: { sp: 1 } },
@@ -74,7 +74,7 @@ function dlgTabs(D) {
   const btns = [...tabs.querySelectorAll('[data-mt]')], on = [];
   btns.forEach(b => { const t = b.getAttribute('data-mt'), h = t === 'sum' || has(t); b.hidden = !h; if (h) on.push(t); });
   const more = tabs.querySelector('[data-mt="more"]');
-  if (more) { const want = tr(card ? '取得與相關' : '相關'); if (more.textContent !== want) more.textContent = want; }
+  if (more) { const want = tr(card ? '取得與相關' : D.getAttribute('data-more') || '相關'); if (more.textContent !== want) more.textContent = want; }
   let cur = D.getAttribute('data-mt') || 'sum';
   if (!on.includes(cur)) cur = 'sum';
   setA(D, 'data-mt', cur); setA(D, 'data-mtn', on.length);

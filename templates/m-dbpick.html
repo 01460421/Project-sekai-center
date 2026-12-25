@@ -1,7 +1,7 @@
 <!-- 圖鑑詳情視窗（角色／家具／素材／一格漫畫／虛擬 Live 共用）：從殼層 app.html 搬出來（首屏用不到），打開時才畫；js/gx.js 開站閒下來後先抓好。
      值與處理函式照舊在 js/app.js 的 renderVals。 -->
 <div onClick="{{ onDbClose }}" style="position:fixed;inset:0;z-index:76;background:rgba(10,14,28,.45);backdrop-filter:blur(6px);animation:fadeIn .3s ease"></div>
-<div class="modal db-pick" id="dbPickDlg" role="dialog" aria-modal="true" aria-labelledby="dbPickTitle" tabindex="-1" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min({{ dbPickW }},calc(100vw - 28px));max-height:88vh;overflow-y:auto;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-lg);animation:popCenter .32s cubic-bezier(.34,1.45,.44,1)">
+<div class="modal db-pick" id="dbPickDlg" data-more="{{ dbPickView.moreTab }}" role="dialog" aria-modal="true" aria-labelledby="dbPickTitle" tabindex="-1" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min({{ dbPickW }},calc(100vw - 28px));max-height:88vh;overflow-y:auto;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-lg);animation:popCenter .32s cubic-bezier(.34,1.45,.44,1)">
   <div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:12px">
     <div class="u-fm8">
       <div id="dbPickTitle" style="font-size:16px;font-weight:800;color:var(--ink);line-height:1.4">{{ dbPickView.title }}</div>
@@ -96,6 +96,11 @@
     <div class="pk-text" data-mts="sum" style="font-size:13px;color:var(--text-2);line-height:1.8;margin-top:12px;white-space:pre-line">{{ dbPickView.text }}</div>
     <button type="button" class="pk-more" data-mts="sum" hidden>展開全文</button>
   </sc-if>
+  <sc-if value="{{ dbPickHasActs }}">
+    <div data-mts="sum" style="display:grid;gap:8px;margin-top:14px">
+      <sc-for list="{{ dbPickView.acts }}" as="r" hint-placeholder-count="2"><button type="button" class="set-btn" onClick="{{ onDbRelated }}" data-p="{{ r.p }}" data-patch="{{ r.patch }}" style="width:100%;min-height:44px;justify-content:center;font-size:14px">{{ r.n }}</button></sc-for>
+    </div>
+  </sc-if>
   <sc-if value="{{ dbPickHasList }}">
     <div data-mts="more" style="font-size:12px;font-weight:800;color:var(--ink);margin-top:14px;margin-bottom:8px">{{ dbPickView.listTitle }}</div>
     <sc-if value="{{ dbPickListGrid }}">
@@ -131,6 +136,7 @@
           </button>
         </sc-for>
       </div>
+      <sc-if value="{{ dbPickView.listMore }}"><button type="button" class="set-btn" data-mts="more" onClick="{{ onMatUseMore }}" style="width:100%;min-height:44px;justify-content:center;margin-top:8px">{{ dbPickView.listMore }}</button></sc-if>
     </sc-if>
   </sc-if>
   <sc-if value="{{ chTl }}">

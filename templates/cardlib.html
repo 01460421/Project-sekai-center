@@ -24,6 +24,10 @@
           <sc-if value="{{ clDetail.quote }}"><div class="cl-quote">「{{ clDetail.quote }}」</div></sc-if>
           <div class="cl-skh"><span class="sm-tag" style="background:color-mix(in oklab,{{ clDetail.groupColor }} 16%,transparent);color:{{ clDetail.groupColor }}">{{ clDetail.group }}</span> {{ clDetail.skName }}</div>
           <sc-for list="{{ clDetail.lv }}" as="l" hint-placeholder-count="4"><div class="cl-lv"><b>{{ l.l }}</b><span style="white-space:pre-line">{{ l.t }}</span></div></sc-for>
+          <sc-if value="{{ clDetail.has2 }}">
+          <div class="cl-skh"><span class="sm-tag">特訓後</span> <span class="sm-tag" style="background:color-mix(in oklab,{{ clDetail.groupColor2 }} 16%,transparent);color:{{ clDetail.groupColor2 }}">{{ clDetail.group2 }}</span> {{ clDetail.skName2 }}</div>
+          <sc-for list="{{ clDetail.lv2 }}" as="l" hint-placeholder-count="1"><div class="cl-lv"><b>{{ l.l }}</b><span style="white-space:pre-line">{{ l.t }}</span></div></sc-for>
+          </sc-if>
           <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="sm-btn" onClick="{{ onClClose }}">收合</button><button type="button" class="sm-btn" onClick="{{ onPickLink }}">複製此項連結</button></div>
         </div>
       </div>

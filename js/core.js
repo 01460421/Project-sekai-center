@@ -4584,7 +4584,7 @@ const DOLLS = [{"chars": "全員", "jp": "2025/01", "tw": "2025/10", "type": "�
                 const box = document.getElementById('rsIsv'), t = this._isvTeam;
                 if (!box || !t) return;
                 const sl = this._isvSl;
-                const P = this._isvMod || (this._isvMod = import(new URL('js/isv.js?v=13e208bb07', document.baseURI).href).catch(e => { this._isvMod = null; throw e; }));
+                const P = this._isvMod || (this._isvMod = import(new URL('js/isv.js?v=bde5bebec7', document.baseURI).href).catch(e => { this._isvMod = null; throw e; }));
                 P.then(m => {
                     if (this._isvTeam !== t) return;
                     const mem = t.cards.map(c => ({ sid: c.specialTrainingSkillId || c.skillId, ch: c.characterId, sup: c.supportUnit, sl, rank: t.charRank }));

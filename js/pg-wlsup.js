@@ -778,14 +778,14 @@ export function pgWlsupMembers() {
           if (!W) {
             return { wlsReady: false, wlsHas: false, wlsN: '', wlsChChips: [], wlsPoolChips: [],
               wlsMR: s.wlsMR, wlsSL: s.wlsSL, wlsAssume: '', wlsChLabel: '', wlsTotal: '0',
-              wlsIsScan: false, wlsIsTheory: true, wlsIsOwn: false, wlsEvOpen: false, wlsEvBtn: '',
+              wlsIsScan: false, wlsIsTheory: true, wlsIsOwn: false, wlsNone: '', wlsHasOwn: false,
               wlsShotMsg: '', wlsShotBtn: '上傳卡庫截圖', wlsHasScan: false, wlsBanned: 0,
               wlsImportBtn: '導入我的卡庫', wlsFromOwnBtn: '從卡庫導入',
               wlsFilterChips: [], wlsCharChips: [], wlsPoolNote: '', wlsHasCharChips: false,
               wlsHelpOpen: false, wlsHelpBtn: '說明', wlsBusy: false,
               wlsProgPct: 2, wlsProgLabel: '', wlsProgSide: '',
               wlsScanRows: [], wlsScanTitle: '',
-              wlsEvChips: [],
+              wlsEvOpts: [], wlsEvSel: '', wlsChMany: false, wlsChOne: '',
               wlsFilterHint: '本章主角所屬的團',
               wlsSummary: '', wlsShort: false, wlsShortMsg: '', wlsRows: [], wlsFinale: false, wlsFinBtnOn: false,
               wlsTitle: '後排加成', wlsSeason: '', wlsErrHas: !!s.wlsErr, wlsHelpOn: false,
@@ -798,14 +798,16 @@ export function pgWlsupMembers() {
             wlsReady: true,
             wlsHas: W.use.length > 0,
             wlsN: W.n, wlsBanned: W.banned,
-            wlsEvChips: W.evs.map(e => {
-              const on = e.id === W.evId, st = chip(on, 'var(--accent)');
-              const U = e.unit != null ? this.UNITS[this.UNIT_OF[e.unit]] : null;
-              return Object.assign({ v: String(e.id),
-                n: 'WL' + e.season + ' · 第 ' + e.id + ' 期 · ' + (U ? U.n : '終章')
-                   + (e.started ? '' : '（未開始）'),
-                op: e.started ? '1' : '.55' }, st, { fg: on ? '#fff' : 'var(--text)' });
-            }),
+            // 換期：原生下拉，依 WL3／WL2／WL1 分組
+            wlsEvSel: String(W.evId),
+            wlsEvOpts: W.evs.reduce((g, e) => {
+              const k = 'WL' + e.season, U = e.unit != null ? this.UNITS[this.UNIT_OF[e.unit]] : null;
+              let G = g.find(x => x.g === k); if (!G) g.push(G = { g: k, o: [] });
+              G.o.push({ v: String(e.id), n: k + ' · 第 ' + e.id + ' 期 · ' + (U ? U.n : '終章') + (e.started ? '' : '（未開始）') });
+              return g;
+            }, []),
+            wlsChMany: W.chs.length > 1,
+            wlsChOne: W.chs.length === 1 && W.chs[0].gameCharacterId != null ? '第' + W.chs[0].chapterNo + '章 ' + (nOf[W.chs[0].gameCharacterId] || '') : '',   // 只有一章（終章）時下拉已經寫了，不再重複
             wlsMR: W.mr, wlsSL: W.sl,
             wlsChChips: W.chs.map((c, i) => {
               const on = i === W.chIndex, st = chip(on, 'var(--cta)');
@@ -813,16 +815,9 @@ export function pgWlsupMembers() {
               return Object.assign({ v: String(i), n: '第' + c.chapterNo + '章 ' + nm }, st,
                 { fg: on ? '#fff' : 'var(--text)' });
             }),
-            wlsPoolChips: [{ v: 'all', n: '全部卡（理論值）' }, { v: 'own', n: '我勾選的持有卡' },
-              { v: 'scan', n: '截圖辨識的卡' + (W.scanN ? '（' + W.scanN + '）' : '') }]
-              .map(x => { const on = x.v === W.mode, st = chip(on, 'var(--cta)');
-                return Object.assign({}, x, st, { on, fg: on ? '#fff' : 'var(--text)' }); }),
+            wlsPoolChips: [{ v: 'all', n: '全部卡' }, { v: 'own', n: '我的卡' }, { v: 'scan', n: '截圖' + (W.scanN ? '（' + W.scanN + '）' : '') }].map(x => Object.assign(x, { on: x.v === W.mode })),
             wlsIsScan: W.mode === 'scan',
             wlsIsTheory: W.mode === 'all', wlsIsOwn: W.mode === 'own',
-            wlsEvOpen: !!s.wlsEvOpen,
-            /* 換屆是偶爾才做一次的事，平常只要看得到「現在是哪一期」就夠了。
-               十三顆膠囊常駐會蓋過真正常動的章節。 */
-            wlsEvBtn: (s.wlsEvOpen ? '收起 · ' : '') + 'WL' + W.season + ' · 第 ' + W.evId + ' 期', wlsNow: 'WL' + W.season + ' · 第 ' + W.evId + ' 期',
             wlsFilterHint: (W.chUnit != null && this.UNITS[this.UNIT_OF[W.chUnit]])
               ? (this.UNITS[this.UNIT_OF[W.chUnit]].n + ' 這一團')
               : '本章主角所屬的團',
@@ -892,16 +887,16 @@ export function pgWlsupMembers() {
             // 標題寫明是哪一屆的規則（上面橫幅在講 WL3，這裡的 20 張、限定卡是該屆的）
             wlsTitle: 'WL' + W.season + ' · ' + (W.finale ? ('終章（隊長：' + (nOf[W.leader] || '') + '）') : ('第 ' + W.cur.chapterNo + ' 章' + (W.special != null ? ' ' + (nOf[W.special] || '') : ''))) + '的後排加成',
             wlsSeason: String(W.season || ''), wlsErrHas: false, wlsErrMsg: '', wlsHelpOn: !!s.wlsHelp,
-            wlsSummary: (W.finale ? '終章不限團體；與隊長同角色的卡多 5%，WL1 限定 +20% 也只認隊長那一位。' : '')
+            wlsHasOwn: this.ownSet().size > 0,
+            wlsNone: W.mode === 'own' && !W.use.length ? (this.ownSet().size ? '持有卡裡沒有能放進後排的卡' : '還沒有勾選持有卡') : '',
+            wlsSummary: !W.use.length ? '' : (W.finale ? '終章不限團體；與隊長同角色的卡多 5%，WL1 限定 +20% 也只認隊長那一位。' : '')
               + ('取加成最高的 ' + W.use.length + ' / ' + W.n + ' 張　候選池 ' + W.pool + ' 張'
-                 + (W.mode === 'own' ? '（只算你勾選的持有卡）'
+                 + (W.mode === 'own' ? ''   // 持有卡的範圍上面那行已經寫了
                     : W.mode === 'scan' ? '（截圖辨識的卡，每張用它自己的專精與技能等級）'
                     : '（全部卡，理論上限）')),
-            wlsShort: W.short > 0,
-            wlsShortMsg: '候選池只有 ' + W.pool + ' 張，離 ' + W.n + ' 張還差 ' + W.short
-              + ' 張 —— 後排沒放滿，缺的那幾格等於 0%。'
-              + (W.mode === 'own' ? '去收集率頁把持有的卡勾起來，或先看「全部卡」的理論值。'
-                 : W.mode === 'scan' ? '再上傳幾張截圖就能累加。' : ''),
+            wlsOwnNote: '只算收集率頁勾選的持有卡，一律套 MR' + W.mr + '／SLv.' + W.sl + '；要逐卡專精請用「截圖」。',   // 整句一個字串，英日句型才對得上
+            wlsShort: W.short > 0 && W.use.length > 0,
+            wlsShortMsg: '還差 ' + W.short + ' 張，空的格子以 0% 計。',
             wlsRows: W.use.map(c => ({
               id: c.id, name: c.name, chara: c.chara, bonus: c.bonus.toFixed(1),
               rar: RN[c.rar] || '', img: c.img,
@@ -931,13 +926,13 @@ export function pgWlsupMembers() {
                 wlsLeader: String(W.leader),
                 wlsLeaderOpts: (s.rateChars || []).slice().sort((a, b) => a[0] - b[0]).map(c => ({
                   v: String(c[0]), n: ((this.UNITS[this.UNIT_OF[c[2]]] || {}).n || '') + '｜' + c[1] })),
-                wlsRarOpts: [4, 9, 3, 2, 1].map(r => ({ v: String(r), n: RN2[r] })),
+                wlsRarOpts: [[4, '四星'], [9, '生日卡'], [3, '三星'], [2, '二星'], [1, '一星']].map(r => ({ v: String(r[0]), n: r[1] })),
                 wlsMrOpts: [0, 1, 2, 3, 4, 5].map(m => ({ v: String(m), n: 'MR' + m })),
                 wlsFmRows: F.slots.map(x => ({
                   i: String(x.i), label: x.i === 0 ? '隊長' : ('成員 ' + (x.i + 1)),
                   limBtn: x.lim ? F.LIM_NAME : '一般卡',
                   limBg: x.lim ? 'var(--cta)' : 'var(--card-2)', limFg: x.lim ? '#fff' : 'var(--text-2)',
-                  rar: String(x.rar), mr: String(x.mr), rarOp: x.lim ? '.5' : '1',
+                  rar: String(x.rar), mr: String(x.mr), rarOn: !x.lim,   // WL 限定卡都是四星，不用選稀有度
                   parts: '角色 ' + x.charB + (x.limB ? '＋限定 ' + x.limB : (x.capped ? '＋限定 0（只計 ' + F.LIM_MAX + ' 張）' : '')) + '＋' + (RN2[x.rar] || '') + ' MR' + x.mr + ' ' + pc(x.rarB).replace('%', ''),
                   sum: '+' + pc(x.sum),
                 })),
@@ -1015,7 +1010,6 @@ export function pgWlsupMembers() {
         onWlsFilter: e => this.setState({ wlsFilter: e.currentTarget.dataset.v }),
         onWlsRetry: () => { this.setState({ wlsErr: '' }, () => this.loadWLSup()); },
         onWlsHelp: () => this.setState(st => ({ wlsHelp: !st.wlsHelp })),
-        onWlsEvOpen: () => this.setState(st => ({ wlsEvOpen: !st.wlsEvOpen })),
         onWlsClearShot: () => this.setState({ wlsScan: null, wlsShotMsg: '已清除辨識結果。' }),
         /* 把辨識到的卡寫進站上的「我的持有卡」(收集率頁那份,localStorage bitmap)。
            只加不減 —— 截圖只證明「這幾張你有」,證明不了「其他的你沒有」,
@@ -1048,7 +1042,7 @@ export function pgWlsupMembers() {
             + (unsure ? '其中 ' + unsure + ' 張為「待確認」，請至收集率頁核對。' : '')
             + '（只會新增，不會取消原本已勾選的卡。）' });
         },
-        onWlsEv: e => this.setState({ wlsEv: +e.currentTarget.dataset.v || null, wlsCh: '', wlsEvOpen: false }),
+        onWlsEv: e => { const el = e.currentTarget; this.setState({ wlsEv: +(el.dataset.v || el.value) || null, wlsCh: '' }); },
         /* 反向:把「我的持有卡」倒進辨識池。掃過一次、導進卡庫之後,
            之後每一期 WL 都可以直接叫回來算,不必為了同一份資料再截圖一次。
            沒存過等級的卡就退回上面那兩個假設值,並且把張數講出來 ——
