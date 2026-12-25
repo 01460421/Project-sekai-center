@@ -241,6 +241,8 @@ def write_extra(db, cards, fname='cards-extra.js'):
                 row = {'d': d.get('activateEffectDuration'), 'v': d.get('activateEffectValue')}
                 if enh is not None and isinstance(row['v'], (int, float)):
                     row['m'] = row['v'] + enh * 5
+                if e.get('skillEffectType') == 'other_member_score_up_reference_rate' and d.get('activateEffectValue2') is not None:
+                    row['c2'] = d['activateEffectValue2']   # 吸技能加到的上限（絢爛吸技 70%）
                 lv[d.get('level') or 0] = row
             obj = {'lv': [lv.get(i) for i in range(1, 5)]}
             if enh is not None:
@@ -269,7 +271,7 @@ def write_extra(db, cards, fname='cards-extra.js'):
     out = ROOT / 'data' / fname
     body = ['/* 由 tools/build-cards-index.py 產生,請勿手改。',
             '   CARD_EXTRA[id] = [技能id, 釋出(秒), 滿等表演, 滿等技巧, 滿等體力, 特訓加成×3, 招募台詞, 技能名(, 特訓後技能id, 特訓後技能名：Bloom Fes 才有)]',
-            '   SKILLS[id] = [敘述樣板({{效果id;d}}=秒數、{{效果id;v}}=數值、{{id1,id2;v}}=兩個效果相加、e=同團加成、m=上限、c=角色名), {效果id:{lv:[Lv1..Lv4 的 {d,v,m}], e}}] */',
+            '   SKILLS[id] = [敘述樣板({{效果id;d}}=秒數、{{效果id;v}}=數值、{{id1,id2;v}}=兩個效果相加、o=第一個效果＋第二個的上限 c2、u=兩個效果相加、e=同團加成、m=上限、c=角色名), {效果id:{lv:[Lv1..Lv4 的 {d,v,m,c2}], e}}] */',
             'export const CARD_EXTRA=' + json.dumps(extra, ensure_ascii=False, separators=(',', ':')) + ';',
             'export const SKILLS=' + json.dumps(sk, ensure_ascii=False, separators=(',', ':')) + ';']
     out.write_text('\n'.join(body) + '\n', encoding='utf-8')

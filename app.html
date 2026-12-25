@@ -26,7 +26,7 @@ window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js"
 window.scData=function(f){var m=window.SC_DATA_V||{};return new URL('data/'+f+'?v='+(m[f]||'t'+Math.floor(Date.now()/36e5)),document.baseURI).href;};</script>
 <!-- defer：不擋解析，開機（DOMContentLoaded）前一定跑完 -->
 <script src="./data/stamps.js" defer></script>
-<link rel="preload" href="./js/app.min.js?v=e031e5f087" as="fetch" crossorigin>
+<link rel="preload" href="./js/app.min.js?v=cdb15c4d09" as="fetch" crossorigin>
 <!-- React 預載（網址同 __resources）；開站必連的外部主機先握手 -->
 <link rel="preload" href="/vendor/react.production.min.js?v=d949f1c368" as="script">
 <link rel="preload" href="/vendor/react-dom.production.min.js?v=35f4f974f4" as="script">
@@ -688,7 +688,6 @@ img.if-1{transition:opacity .4s cubic-bezier(.4,0,.2,1)}
 /* 活動群組頁底部留出浮動客服鈕（56px）的空間，最後一列不會被蓋住 */
 .cal-page,.sd-page,.wz-page,.wls-page,.wp-page{padding-bottom:76px}
 .wls-file:focus-within{outline:2px solid var(--accent);outline-offset:2px}
-@media (max-width:640px){.wls-parts{flex-basis:100%!important;order:9}}
 .adm-in{min-height:38px;padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--r-md);background:var(--bg,transparent);color:var(--text);font:inherit;font-size:13px}
 .adm-in:focus{outline:none;border-color:var(--accent-solid)}
 @media (max-width:640px){.adm-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.adm-tab{flex:none;white-space:nowrap}}
@@ -1128,7 +1127,7 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .sm-card img{width:100%;max-width:96px;aspect-ratio:1;border-radius:var(--r-md);object-fit:cover;background:var(--bg-soft)}
 .sm-card .nm{font-weight:700;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;width:100%}
 .sm-tag{font-size:11px;font-weight:800;padding:1px 7px;border-radius:var(--r-pill);background:var(--bg-soft);color:var(--text-2);white-space:nowrap}
-.sm-no{position:absolute;top:4px;right:4px;min-width:18px;height:18px;padding:0 5px;border-radius:var(--r-pill);background:color-mix(in oklab,var(--ink) 72%,transparent);color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.sm-no{position:absolute;top:4px;right:4px;min-width:18px;height:18px;padding:0 5px;border-radius:var(--r-pill);background:rgba(20,26,44,.78);color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
 .sm-alts{margin-top:10px;padding-top:10px;border-top:1px dashed var(--border)}
 .sm-alts-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:12px;font-weight:800;color:var(--ink);margin-bottom:8px}
 .sm-alts-h span{font-size:11px;font-weight:600;color:var(--text-3)}
@@ -1204,8 +1203,6 @@ textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
   .wz-gbtns .set-btn{justify-content:center;white-space:normal;text-align:center}
 }
 @media (max-width:560px){.wz-ev-h img{width:72px;height:36px}.wz-cd{font-size:24px}.wz-chs{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.wls-wl3{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 13px;margin-bottom:12px;border-radius:var(--r-md);background:color-mix(in oklab,var(--cta) 10%,transparent);font-size:13px;line-height:1.6;color:var(--ink)}
-.wls-wl3 span{flex:1 1 260px}
 @media (max-width:560px){.wp-team{grid-template-columns:repeat(3,minmax(0,1fr))}.wp-num{font-size:24px}.wp-item select{width:104px}}
 .sm-alt{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--bg-soft);font-size:11px;line-height:1.4;color:var(--text-2);min-width:0}
 .sm-alt img{width:44px;height:44px;flex:none;border-radius:var(--r-sm);object-fit:cover;background:var(--card)}
@@ -2571,7 +2568,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isWlsup }}">
-    <sc-tpl src="templates/wlsup.html?v=8fea623bf2"></sc-tpl>
+    <sc-tpl src="templates/wlsup.html?v=9d26cbf596"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isArt }}">
@@ -2579,7 +2576,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isCardlib }}">
-    <sc-tpl src="templates/cardlib.html?v=6a0e303a97"></sc-tpl>
+    <sc-tpl src="templates/cardlib.html?v=3818eeb2b7"></sc-tpl>
   </sc-if>
 
   <sc-if value="{{ isDolls }}">
@@ -2622,7 +2619,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isSkillMult }}">
-    <sc-tpl src="templates/skill-mult.html?v=94c85289e1"></sc-tpl>
+    <sc-tpl src="templates/skill-mult.html?v=878f958bfc"></sc-tpl>
   </sc-if>
 
   <!-- ========== WL3 綜合力計算器（程式在 js/wl3pow.js，資料在 data/wl3-power.js） ========== -->
@@ -2720,7 +2717,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
   </sc-if>
 
   <sc-if value="{{ isDbPage }}">
-    <sc-tpl src="templates/db-page.html?v=b96fd3d93c"></sc-tpl>
+    <sc-tpl src="templates/db-page.html?v=e5a5e502a6"></sc-tpl>
   </sc-if>
 
   <!-- ========== 小遊戲：猜角色／猜封面（共用引擎 qz） ========== -->
@@ -2873,7 +2870,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <sc-if value="{{ colPickOpen }}"><sc-tpl src="templates/m-colpick.html?v=d563e0d50d"></sc-tpl></sc-if>
 
 <!-- ========== 圖鑑詳情視窗（角色／家具／素材／一格漫畫／虛擬 Live 共用） ========== -->
-<sc-if value="{{ dbPickOpen }}"><sc-tpl src="templates/m-dbpick.html?v=89a4994212"></sc-tpl></sc-if>
+<sc-if value="{{ dbPickOpen }}"><sc-tpl src="templates/m-dbpick.html?v=e294bc9bb4"></sc-tpl></sc-if>
 
 <!-- ========== 自訂首頁面板：版面／資訊顯示（全站設定在「設定」頁） ========== -->
 <sc-if value="{{ homeCfgOpen }}"><sc-tpl src="templates/m-homecfg.html?v=217f7d5298"></sc-tpl></sc-if>
@@ -2901,7 +2898,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 <sc-if value="{{ cmdkOpen }}"><sc-tpl src="templates/m-cmdk.html?v=e3a8e73611"></sc-tpl></sc-if>
 
 </template></x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=e031e5f087"></script>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:860},&quot;startPage&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;calendar&quot;,&quot;gacha&quot;,&quot;songs&quot;,&quot;rank&quot;,&quot;calc&quot;,&quot;res&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;showFormulas&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;行為&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;full&quot;,&quot;subtle&quot;],&quot;default&quot;:&quot;full&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;options&quot;:[&quot;#0eb3c5&quot;,&quot;#3f8cf3&quot;,&quot;#f0619e&quot;,&quot;#9a63d8&quot;],&quot;default&quot;:&quot;#0eb3c5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;外觀&quot;}}" src="./js/app.min.js?v=cdb15c4d09"></script>
 <script>/* PWA：可加到主畫面；殼層與有戳記的資產離線也開得起來（sw.js） */
 if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("./sw.js").catch(function () {}); }); }</script>
 </body>

@@ -183,13 +183,25 @@ def pack(team, values, unit_of, tw_ids, cands):
 
 
 def solve_same_unit(cands, unit, unit_of, tw_ids):
-    """同團(可限色):每人最佳卡 → 取最高五位,再用實際隊伍重算一次(吸技看隊友)。"""
+    """同團(可限色):每人最佳卡 → 取最高五位,再用實際隊伍重算一次(吸技看隊友)。
+    VS(piapro)另外對五個支援團各算一次:五張都是同一個支援團時,團分卡吃得到團分,倍率可能更高,取最高者。
+    js/app.js 的 smMine 是同一套,改一邊要改另一邊。"""
     per = best_per_char(cands, unit_of, unit)
     per.sort(key=lambda x: -x[2])
     team = [(c, p) for c, p, _ in per[:5]]
     if not team:
         return None
     values = team_values(team, unit_of)
+    if unit == 'piapro':
+        for su in UNITS[:5]:
+            sub = best_per_char([(c, p) for c, p in cands if c.get('supportUnit') == su], unit_of, su)
+            if len(sub) < 5:
+                continue
+            sub.sort(key=lambda x: -x[2])
+            t = [(c, p) for c, p, _ in sub[:5]]
+            tv = team_values(t, unit_of)
+            if mult_of(tv) > mult_of(values):
+                team, values = t, tv
     return dict(m=mult_of(values), chars=len(per), **pack(team, values, unit_of, tw_ids, cands))
 
 
@@ -224,7 +236,7 @@ def solve_same_attr(cands, unit_of, tw_ids):
 def pool_rows(live, unit_of):
     """給網頁算「我的卡」用的逐卡技能拆解,一張一列(順序固定,網頁照索引讀):
     [id, 角色, 角色本團索引, 屬性索引, 稀有度, VS 支援團索引(-1 無), basic(含角色等級型),
-     團分每人加值, 團分條件團索引(-1 無), 吸技比例, 吸技上限, 混團[[異團數, 加值]…](0 無)]"""
+     團分每人加值, 團分條件團索引(-1 無), 吸技比例, 吸技上限, 混團[[異團數, 加值]…](0 無), 技能id(特訓後;js/isv.js 換技能等級重算用)]"""
     rows = []
     for c, p in live:
         ch = c['characterId']
@@ -236,7 +248,7 @@ def pool_rows(live, unit_of):
         ab_rate, ab_cap = p['absorb'] if p['absorb'] else (0, 0)
         uc = sorted([[int(n), v] for n, v in p['unit_cnt'].items()]) if p['unit_cnt'] else 0
         rows.append([c['id'], ch, u, ATTRS.index(c['attr']) if c['attr'] in ATTRS else -1, RAR.get(c['cardRarityType'], 0), su,
-                     p['basic'], enh_per, enh_u, ab_rate, ab_cap, uc])
+                     p['basic'], enh_per, enh_u, ab_rate, ab_cap, uc, p['sid']])
     return rows
 
 

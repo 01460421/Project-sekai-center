@@ -135,7 +135,7 @@ export function pgDbMembers() {
         const q2 = pq.rest.join(' ').trim().toLowerCase();
         if (q2) all = all.filter(r => [r[7], charOf(r[1])[1], (X && X.extra[r[0]] ? X.extra[r[0]][9] : '')].some(v => String(v || '').toLowerCase().includes(q2)));
         // 技能類型（分類同卡片技能庫的 CL_CAT）、上線年份
-        if (s.cdSk) all = all.filter(r => { const e = X && X.extra[r[0]]; return e && this.CL_CAT[e[0]] === s.cdSk; });
+        if (s.cdSk) all = all.filter(r => { const e = X && X.extra[r[0]]; return e && (this.CL_CAT[e[0]] === s.cdSk || this.CL_CAT[e[10]] === s.cdSk); });
         if (s.cdYr) all = all.filter(r => yrOf(r[0]) === s.cdYr);
         // 台服模式的日服先行卡預設不列（以前直接混進來、還排在最新），勾「含日服先行」才列
         const nJp = all.filter(r => jpOnly(r[0])).length;
@@ -495,6 +495,7 @@ export function pgDbMembers() {
         }
         out.hasWish = !!(out.wishRows && out.wishRows.length); out.myMatsMsg = s.myMatsMsg || ''; out.myMatsBusy = !!s.myMatsBusy; out.myMatsBtn = s.myMatsBusy ? '讀取中…' : (s.myMats ? '重新讀取持有量' : '讀取持有量（Haruki）');
         const TYPES = [['', '全部'], ['common', '一般素材'], ['master_lesson', '專精課程'], ['music', '樂曲'], ['character_rank_exp_ticket', '角色經驗'], ['card_ticket', '卡片券'], ['web_ticket', '網頁券'], ['vocal_card_ticket', '歌唱券'], ['mysekai', 'MySekai'], ['other', '其他']];
+        out.wishTip = out.wishEmpty && (!s.matType || s.matType === 'mysekai');   // 只在會用到家具材料的分類提示
         const known = new Set(TYPES.map(t => t[0]).filter(Boolean));
         const typeOf = x => known.has(x.type) ? x.type : 'other';
         const label = x => (TYPES.find(t => t[0] === typeOf(x)) || [])[1] || '';
@@ -506,16 +507,33 @@ export function pgDbMembers() {
         const RAR = { 1: '★', 2: '★★', 3: '★★★', 4: '★★★★' };
         this._dbNav = { kind: 'mat', ids: all.map(x => x.id) };
         out.wishNotEmpty = !out.wishEmpty;
-        out.matRows = page(all, 60).map(x => ({ id: x.id, name: x.name, img: x.img, initial: String(this.tl(x.name) || '').trim().charAt(0), sub: x.type === 'mysekai' ? ('MySekai ' + (RAR[x.rarity] || '')) : label(x) }));
+        /* 分類把搜尋結果擋掉時，給「在全部分類找到 N 項」；全部分類也沒有就清掉搜尋字 */
+        if (d && !all.length) {
+          const n = q && s.matType ? d.filter(x => hit(x.name, x.desc)).length : 0;
+          out.matEmptyK = n || !q ? 'matType' : 'dbq'; out.matEmptyAct = n ? '在全部分類找到 ' + n + ' 項' : q ? '清除搜尋' : '清除篩選';
+        }
+        /* 手機的分類列是橫滑的：載入或切換後把選中的那顆捲到看得到的位置 */
+        if (d && this._mtSc !== s.matType) {
+          this._mtSc = s.matType;
+          setTimeout(() => { const el = document.querySelector('.mat-cats [aria-pressed="true"]'), w = el && el.parentNode; if (!w) { this._mtSc = null; return; }
+            const a = el.getBoundingClientRect(), b = w.getBoundingClientRect(); w.scrollLeft += a.left - b.left - (b.width - a.width) / 2; }, 120);
+        }
+        out.matRows = page(all, 60).map(x => ({ id: x.id, name: x.name, img: x.img, initial: String(this.tl(x.name) || '').replace(/^\s*(\[[^\]]*\]|[「『★])*/, '').charAt(0), sub: x.type === 'mysekai' ? ('MySekai ' + (RAR[x.rarity] || '')) : label(x) }));
         const x = d && pick('mat') != null ? d.find(y => y.id === pick('mat')) : null;
         if (x) {
           // 用途與取得：MySekai 素材列出用到它的家具（可點開家具詳情）；其他素材連到兌換所用素材名搜
           const kid = x.type === 'mysekai' ? +String(x.id).slice(1) : 0;
           const uses = kid && F ? (F.rows || []).filter(r => (r[10] || []).some(m => m[0] === kid)) : [];
-          const useList = uses.slice(0, 30).map(r => ({ id: r[0], name: r[1], sub: '×' + ((r[10].find(m => m[0] === kid) || [])[1] || ''), img: this.fixImg(r), hasImg: true, go: 'fixtures', patch: JSON.stringify({ dbPick: { kind: 'fix', id: r[0] } }) }));
+          const amt = r => ((r[10] || []).find(m => m[0] === kid) || [])[1] || 0;
+          uses.sort((a, b) => amt(b) - amt(a) || a[0] - b[0]);   // 用量多的在前
+          const useN = s.matUse && s.matUse.id === x.id ? s.matUse.n : 30;
+          const useList = uses.slice(0, useN).map(r => ({ id: r[0], name: r[1], sub: '×' + amt(r), img: this.fixImg(r), hasImg: true, go: 'fixtures', patch: JSON.stringify({ dbPick: { kind: 'fix', id: r[0] } }) }));
+          // 一般素材的「去哪裡換」「可以換什麼」：js/exchanges.js 的 exMatActs，跟兌換所資料一起延後載入
+          if (!kid && !s.exch && !this._exMatT) { this._exMatT = 1; setTimeout(() => this.loadExchanges(), 0); }
+          const acts = !kid && s.exch && this.exMatActs ? this.exMatActs(s.exch, String(x.id).slice(1)) : [];
           view = { title: x.name, sub: x.type === 'mysekai' ? 'MySekai 素材' + (x.rarity ? ' · ' + RAR[x.rarity] : '') : label(x), img: x.img, imgRatio: '1/1', imgMax: '160px', wide: false, chips: [], rows: [], text: x.desc,
-            list: useList, listTitle: kid ? (uses.length ? '用到的家具（' + uses.length + ' 件' + (uses.length > 30 ? '，列前 30 件' : '') + '）' : (F ? '沒有家具用到這個素材' : '')) : '', listGrid: false, colors: [],
-            related: kid ? [] : [{ n: '去哪裡換', p: 'exchanges', patch: { dbq: x.name, exStat: '', exCat: '' } }] };
+            list: useList, listTitle: kid ? (uses.length ? '用到的家具 ' + uses.length + ' 件' : (F ? '沒有家具用到這個素材' : '')) : '', listGrid: false, colors: [], acts, moreTab: kid ? '用到的家具' : '',
+            listMore: uses.length > useN ? '再顯示 ' + Math.min(30, uses.length - useN) + ' 件' : '' };
         }
       }
 
@@ -659,6 +677,7 @@ export function pgDbMembers() {
       view.related = (view.related || []).map(r => Object.assign({ patchJson: JSON.stringify(r.patch || {}) }, r));
       view.list = (view.list || []).map(x => Object.assign({ go: '', patch: '', noGo: !x.go, cur: x.go ? 'pointer' : 'default' }, x));
       out.dbPickHasRelated = view.related.length > 0;
+      out.dbPickHasActs = !!(view.acts && view.acts.length);
       out.dbPickView = view;
       const FAV_PAGE = { card: 'cards', char: 'chars', cos: 'costumes', fix: 'fixtures', mat: 'materials', comic: 'comics', live: 'lives' };
       const pk = s.dbPick || {};
@@ -822,6 +841,7 @@ export function pgDbMembers() {
         /* 圖鑑類分頁共用：搜尋、篩選籤、顯示更多、詳情 */
         onDbField: e => this.setState({ dbq: e.target.value, dbN: 48 }),
         onDbChip: e => { const d = e.currentTarget.dataset; const patch = { [d.k]: d.num ? +d.v : d.v, dbN: 48 }; if (d.k === 'fixGenre') patch.fixSub = 0; if (d.k === 'cdUnit') patch.cdChar = 0; if (d.k === 'mstUnit') patch.mstChar = 0; this.setState(patch); },
+        onMatUseMore: () => this.setState(st => { const id = (st.dbPick || {}).id, u = st.matUse; return { matUse: { id, n: (u && u.id === id ? u.n : 30) + 30 } }; }),
         onDbMore: () => this.setState(st => ({ dbN: (st.dbN || 48) + 48 })),
         onDbXf: () => this.setState(st => ({ dbXf: !st.dbXf })),
         onCdOwn: e => { e.stopPropagation(); const id = +e.currentTarget.dataset.id, o = this.ownSet(); if (!id) return; if (o.has(id)) o.delete(id); else o.add(id); this.ownSave(); },
