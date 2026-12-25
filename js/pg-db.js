@@ -105,7 +105,7 @@ export function pgDbMembers() {
       const chip = (on, c) => ({ on: !!on, bg: on ? (c || 'var(--cta)') : 'var(--card-2)', fg: on ? (c === 'var(--accent-deep)' ? 'var(--on-accent)' : '#fff') : 'var(--text-2)',   // accent-deep 在深色模式是亮青色：白字只有 2.2:1，改用 on-accent（深色模式是深藍）
       bd: on ? (c || 'var(--cta)') : 'var(--border)' });   // on 給 aria-pressed，選中狀態不只靠底色
       const bk = this.DB_KEY[p], busy = s.dbLoad === bk || (!s[bk] && !s.dbErr && !!(this._dbP || {})[bk]);   // dbLoad 只記最後開始載的那一份（劇情頁會同時載卡片資料），自己的還在抓也算
-      const PH = { cards: '搜尋卡名、角色、技能名…', story: '搜尋劇情標題、活動、角色…', chars: '搜尋角色或團名…', fixtures: '搜尋家具名、標籤、說明…', costumes: '搜尋服裝名、設計者、卡名…', exchanges: '搜尋兌換所或獎勵…', mstalk: '搜尋角色、家具名、條件…', materials: '搜尋素材名、說明…', comics: '搜尋漫畫標題（只比對標題文字）…', ost: '搜尋曲名…', lives: '搜尋 Live 名稱、歌單曲名…', news: '搜尋公告標題…' };
+      const PH = { cards: '搜尋卡名、角色、技能名…', story: '搜尋劇情標題、活動、角色…', chars: '搜尋角色或團名…', fixtures: '搜尋家具名、標籤、說明…', costumes: '搜尋服裝名、設計者、卡名…', exchanges: '搜尋兌換所或獎勵…', mstalk: '搜尋角色、家具名、條件…', materials: '搜尋素材名、說明…', comics: '搜尋漫畫標題（只比對標題文字）…', ost: '搜尋曲名…', lives: '搜尋名稱、曲名、角色…', news: '搜尋公告標題…' };
       const out = { dbShowSearch: true, dbq: s.dbq, dbPlaceholder: PH[p] || '搜尋…', dbBusy: busy, dbHasErr: !!s.dbErr, dbErrMsg: s.dbErr, dbMore: false, dbMoreLabel: '', dbEmpty: false, dbCount: busy ? '載入中…' : '' };
       let view = null;
       const page = (all, per, own) => {
@@ -114,7 +114,7 @@ export function pgDbMembers() {
         // 計數全站同一種寫法：「共 1,272 張・顯示 1–48」（單位照內容；以前各頁項／張／筆／個混用，斜線全半形不一）
         const N = this.n(all.length), k = this.n(Math.min(48, all.length - n)), cur = this.n(n);
         const tot = p === 'cards' ? '共 ' + N + ' 張' : p === 'costumes' ? '共 ' + N + ' 件' : '共 ' + N + ' 項';
-        out.dbCount = all.length ? [tot, n < all.length ? '顯示 1–' + cur : ''].filter(Boolean).join(' · ') : (busy ? '載入中…' : s.dbErr ? '' : '沒有符合的項目');   // 載入失敗時不要同時寫「沒有符合的項目」
+        out.dbCount = all.length ? [tot, n < all.length ? '顯示 1–' + cur : ''].filter(Boolean).join(' · ') : (busy ? '載入中…' : s.dbErr ? '' : tot);   // 載入失敗時不寫數量；0 筆的說明在下方空白狀態
         // 按鈕跟頂端計數用同一組數字：寫「再顯示幾張（目前 n / 總數）」，不再寫成已經顯示了下一批的數字
         out.dbMore = n < all.length; out.dbMoreLabel = p === 'cards' ? '再顯示 ' + k + ' 張（目前 ' + cur + ' / ' + N + '）' : p === 'costumes' ? '再顯示 ' + k + ' 件（目前 ' + cur + ' / ' + N + '）' : '再顯示 ' + k + ' 項（目前 ' + cur + ' / ' + N + '）';
         out.dbEmpty = !busy && !s.dbErr && all.length === 0;
@@ -341,7 +341,7 @@ export function pgDbMembers() {
           if (s.stTab === 'talk' && this.stxTalk) this.stxTalk(s, d, out, page, hit, q, chip);
           if (s.stTab === 'self') {
             out.stSelfRows = chars.filter(c => d.self[c[0]] && hit(c[1], ck(c[0]))).map(c => ({ id: c[0], name: c[1], aria: c[1] + ' 的個人劇情', color: this.CHARA_COLOR[c[0]] || '#888', img: this.ASSET + '/character/character_select/chr_tl_' + c[0] + '.webp', kind: 'self', sid: d.self[c[0]], abn: '', title: c[1] + ' 的個人劇情', sub: '個人劇情' }));
-            out.dbCount = out.stSelfRows.length ? '共 ' + out.stSelfRows.length + ' 位' : '沒有符合的項目'; out.dbMore = false; out.dbEmpty = !out.stSelfRows.length;
+            out.dbCount = '共 ' + out.stSelfRows.length + ' 位'; out.dbMore = false; out.dbEmpty = !out.stSelfRows.length;
           }
           if (s.stTab === 'special') {
             const rows = [];
@@ -604,37 +604,49 @@ export function pgDbMembers() {
       if (p === 'lives') {
         const d = s.lives, now = Date.now();
         const TY = { normal: ['一般', '#5ec9f2'], cheerful_carnival: ['歡樂嘉年華', '#ffb86b'], virtual_message: ['虛擬留言', '#c39df2'], beginner: ['新手', '#8bc34a'], streaming: ['直播', '#ff9db4'], archive: ['回顧', '#9aa9ff'], connect_live: ['連線 Live', '#ff8fb0'], solo_virtual_live: ['個人 Live', '#6fcf97'] };
-        const stat = x => x.s > now ? 'up' : (x.e && x.e < now) ? 'end' : 'on';
-        const ST = { on: ['進行中', '#3ec49a'], up: ['即將開始', '#e0a800'], end: ['已結束', '#8b93ac'] };
+        /* 狀態看場次不看公開期間（公開日常比首場早一天以上）：首場前＝即將開演、首末場之間＝進行中、末場後＝場次已結束；
+           沒有場次表的照期間；2099 年才結束的是常駐 */
+        const shows = x => x.members ? [].concat.apply([], x.members.map(shows)).sort((a, b) => a[0] - b[0]) : x.sch ? x.sch[2].map(o => [x.sch[0] + o * 6e4, x.sch[0] + (o + x.sch[1]) * 6e4]) : [];
+        const info = x => {
+          if (x._li && x._li.t === now) return x._li;
+          const w = shows(x), n = w.length, perm = x.e > 4e12, nx = w.find(y => y[0] > now), end = w.reduce((a, y) => Math.max(a, y[1]), 0);
+          const st = perm ? 'perm' : n ? (w[0][0] > now ? 'up' : end >= now ? 'on' : x.e > now ? 'fin' : 'end') : x.s > now ? 'up' : x.e && x.e < now ? 'end' : 'on';
+          return (x._li = { t: now, st, first: n ? w[0][0] : x.s, next: nx ? nx[0] : 0, last: n ? w[n - 1][0] : 0 });
+        };
+        const stat = x => info(x).st, inF = (x, f) => { const st = stat(x); return st === f || (f === 'on' && st === 'perm') || (f === 'end' && st === 'fin'); };
+        const hm = t => { const y = this.dbDate(t, true); return y.slice(0, 5) === new Date(now).getFullYear() + '/' ? y.slice(5) : y; };
+        const when = x => { const i = info(x), per = this.dbDate(x.s) + '～' + this.dbDate(x.e); return i.st === 'perm' ? '常駐' : !i.last || i.st === 'end' || i.st === 'fin' ? per : i.st === 'up' ? '首場 ' + hm(i.first) : i.next ? '下一場 ' + hm(i.next) : '末場 ' + hm(i.last); };
+        const ST = { on: ['進行中', '#3ec49a'], up: ['即將開演', '#e0a800'], perm: ['常駐', '#7c9cc4'], fin: ['場次已結束', '#8b93ac'], end: ['已結束', '#8b93ac'] };
+        const chN = x => x.ch.map(c => this.charShort(c) + ' ' + this.charName(c)).join(' ');
         let all = d || [];
         // 6.0 起同一組的 Live（五週年特別留言 26 場）合併成一列，id 用負的群組 id；搜尋時仍逐場找
         const G = this._liveGroups || [];
         // 搜尋時也保留群組（以前一輸入就拆成 26 張卡），群組卡標「符合 N 場」
-        const liveHit = x => hit(x.n, x.set.map(y => y[1]).join(' '));
+        const liveHit = x => hit(x.n, x.set.map(y => y[1]).join(' '), chN(x));
         if (G.length) {
           const byG = {}, gHit = {}; G.forEach(g => { gHit[g[0]] = !q || hit(g[1]); });   // 群組名稱符合就保留整組
           all.forEach(x => { if (x.g && (gHit[x.g] || liveHit(x))) (byG[x.g] = byG[x.g] || []).push(x); });
           all = all.filter(x => !x.g).concat(G.filter(g => byG[g[0]]).map(g => { const ms = byG[g[0]]; return { id: -g[0], grp: g[0], gq: !!q, ty: ms[0].ty, n: g[1] + (q ? '（符合 ' + ms.length + ' 場）' : '（' + ms.length + ' 場）'), abn: ms[0].abn, s: g[2] || Math.min.apply(null, ms.map(x => x.s)), e: g[3] || Math.max.apply(null, ms.map(x => x.e)), sch: null, set: [], ch: [...new Set([].concat.apply([], ms.map(x => x.ch)))], members: ms }; }));
         }
-        // 預設排序：進行中 → 即將開始（近到遠）→ 已結束（新到舊）；以前新到舊，最前面是一年後的生日 Live
-        const SO = { on: 0, up: 1, end: 2 };
-        all = all.slice().sort((a, b) => { const sa = stat(a), sb = stat(b); if (sa !== sb) return SO[sa] - SO[sb]; return sa === 'up' ? ((a.s || 0) - (b.s || 0)) : (((b.s || 0) - (a.s || 0)) || (b.id - a.id)); });
+        // 預設排序：進行中 → 即將開演（近到遠）→ 常駐 → 已結束（新到舊）；以前新到舊，最前面是一年後的生日 Live
+        const SO = { on: 0, up: 1, perm: 2, fin: 3, end: 4 };
+        all = all.slice().sort((a, b) => { const sa = stat(a), sb = stat(b); if (sa !== sb) return SO[sa] - SO[sb]; return sa === 'up' ? info(a).first - info(b).first || a.id - b.id : (((b.s || 0) - (a.s || 0)) || (b.id - a.id)); });
         if (s.liveType) all = all.filter(x => x.ty === s.liveType);
-        if (s.liveStat) all = all.filter(x => stat(x) === s.liveStat);
+        if (s.liveStat) all = all.filter(x => inF(x, s.liveStat));
         if (q) all = all.filter(x => x.gq || liveHit(x));
         const usedT = new Set((d || []).map(x => x.ty));
         const TYT = { normal: '一般的虛擬 Live', cheerful_carnival: '歡樂嘉年華期間的對戰 Live', virtual_message: '虛擬留言＝可以留言互動的特別 Live', beginner: '給新玩家的入門 Live', streaming: '直播形式的特別 Live', archive: '回顧＝過去 Live 的重播', connect_live: '連動演唱會', solo_virtual_live: '一位角色單獨演出的 Live' };
         out.liveTypeChips = [{ v: '', n: '全部' }].concat(Object.keys(TY).filter(k => usedT.has(k)).map(k => ({ v: k, n: TY[k][0] }))).map(c => Object.assign(c, chip(s.liveType === c.v), { on: s.liveType === c.v, title: TYT[c.v] || '' }));
-        out.liveStatChips = [{ v: '', n: '全部時間' }, { v: 'on', n: '進行中' }, { v: 'up', n: '即將開始' }, { v: 'end', n: '已結束' }].map(c => Object.assign(c, chip(s.liveStat === c.v, 'var(--accent-deep)'), { on: s.liveStat === c.v }));
+        out.liveStatChips = [{ v: '', n: '全部時間' }, { v: 'on', n: '進行中' }, { v: 'up', n: '即將開演' }, { v: 'end', n: '已結束' }].map(c => Object.assign(c, chip(s.liveStat === c.v, 'var(--accent-deep)'), { on: s.liveStat === c.v }));
         const banner = x => this.ASSET + '/virtual_live/select/banner/' + x.abn + '/' + x.abn + '.webp';
         this._dbNav = { kind: 'live', ids: all.map(x => x.id) };
         out.liveRows = page(all, 24).map(x => ({ id: x.id, name: x.n, img: banner(x), type: (TY[x.ty] || [x.ty])[0], typeBg: (TY[x.ty] || ['', '#888'])[1], typeFg: this.fgOn((TY[x.ty] || ['', '#888'])[1]),
-          stat: ST[stat(x)][0], statBg: ST[stat(x)][1], statFg: this.fgOn(ST[stat(x)][1]), period: this.dbDate(x.s) + '～' + this.dbDate(x.e),
+          stat: ST[stat(x)][0], statBg: ST[stat(x)][1], statFg: this.fgOn(ST[stat(x)][1]), period: when(x),
           meta: [x.sch ? x.sch[2].length + ' 場' : '', x.set.length ? x.set.length + ' 首' : '', x.ch.length ? x.ch.map(c => this.charShort(c)).filter(Boolean).slice(0, 6).join(' · ') : ''].filter(Boolean).join(' · ') }));
         const pk = pick('live');
         const x = d && pk != null ? (pk < 0 ? all.find(y => y.id === pk) : d.find(y => y.id === pk)) : null;
         if (x && x.members) {
-          view = { title: x.n, sub: this.dbDate(x.s, true) + '～' + this.dbDate(x.e, true), img: banner(x), imgRatio: '16/7', wide: true,
+          view = { title: x.n, sub: stat(x) === 'perm' ? '常駐' : this.dbDate(x.s, true) + '～' + this.dbDate(x.e, true), img: banner(x), imgRatio: '16/7', wide: true,
             chips: [{ n: (TY[x.ty] || [x.ty])[0], bg: (TY[x.ty] || ['', '#888'])[1] }, { n: ST[stat(x)][0], bg: ST[stat(x)][1] }],
             rows: [['場次', x.members.length + ' 場'], ['期間', this.dbDate(x.s, true) + '～' + this.dbDate(x.e, true)]].map(r => ({ l: r[0], v: r[1] })), text: '',
             list: x.members.map(m => ({ id: m.id, name: m.n, sub: this.dbDate(m.s) + (m.ch.length ? ' · ' + m.ch.map(c => this.charShort(c)).filter(Boolean).join(' · ') : ''), img: banner(m), hasImg: true })),
@@ -642,7 +654,7 @@ export function pgDbMembers() {
         } else if (x) {
           const sched = x.sch ? x.sch[2].map(o => x.sch[0] + o * 60000) : [];
           const next = sched.find(t => t + (x.sch ? x.sch[1] : 0) * 60000 > now);
-          view = { title: x.n, sub: this.dbDate(x.s, true) + '～' + this.dbDate(x.e, true), img: banner(x), imgRatio: '16/7', wide: true,
+          view = { title: x.n, sub: stat(x) === 'perm' ? '常駐' : this.dbDate(x.s, true) + '～' + this.dbDate(x.e, true), img: banner(x), imgRatio: '16/7', wide: true,
             // 角色 chip 改白底＋角色色邊框（角色色當底時有的對比只有 4:1）
             chips: [{ n: (TY[x.ty] || [x.ty])[0], bg: (TY[x.ty] || ['', '#888'])[1] }, { n: ST[stat(x)][0], bg: ST[stat(x)][1] }].concat(x.ch.map(c => ({ n: this.charShort(c) || ('#' + c), bg: 'var(--card)', fg: 'var(--ink)', bd: this.CHARA_COLOR[c] || 'var(--border)' }))),
             liveIcs: x.id,
@@ -688,6 +700,7 @@ export function pgDbMembers() {
       // 點進一期活動（stEvent）、切換豆森檢視（mstView）是導覽不是篩選，不給「清除篩選」
       const fk = (this.URL_KEYS[p] || []).filter(k => k !== 'dbq' && k !== 'cdSort' && k !== 'stTab' && k !== 'stEvent' && k !== 'mstView' && k !== 'stEO' && k !== 'stLM');   // 排序（stEO）與時間線排列方式（stLM）不算篩選
       out.dbFiltered = fk.some(k => String(s[k] == null ? '' : s[k]) !== String((this._urlDefaults || {})[k] == null ? '' : this._urlDefaults[k]));
+      out.dbEmptyClr = out.dbEmpty && !out.matEmptyAct && (!!q || out.dbFiltered);   // 無結果時一次清掉搜尋與篩選
       // 「更多篩選」（手機、電腦都預設收起）：收起來時把套用中的篩選數寫在按鈕上，才不會忘了還有條件
       const xfN = p === 'cards' ? [s.cdAttr >= 0, !!s.cdRar, s.cdSup >= 0, !!s.cdFut, !!s.cdSk, !!s.cdYr, !!s.cdJp].filter(Boolean).length
         : p === 'costumes' ? [s.cosSrc >= 0, s.cosRar >= 0, s.cosSex >= 0, !!s.cosFut, !!s.cosImgOk].filter(Boolean).length
@@ -699,7 +712,7 @@ export function pgDbMembers() {
       out.dbPickOpen = !!view;
       out.dbPickKind = view ? pkd || '' : ''; out.dbPickNavTop = out.dbPickNav && pkd !== 'char';   // 角色只留底部有頭像與名字的那一組
       out.dbPickPrevLbl = pkd === 'char' ? '上一位' : '上一筆'; out.dbPickNextLbl = pkd === 'char' ? '下一位' : '下一筆'; out.dbPickNavLbl = out.dbPickPrevLbl + '／' + out.dbPickNextLbl;
-      out.dbPickListMts = pkd === 'ex' ? 'sum' : 'more'; out.dbPickLq = !!(view && view.lqOn);   // 兌換所的清單就是主要內容，放在概要
+      out.dbPickListMts = pkd === 'ex' || pkd === 'live' ? 'sum' : 'more'; out.dbPickLq = !!(view && view.lqOn);   // 兌換所的清單、Live 的歌單就是主要內容，放在概要
       view = view || { title: '', sub: '', img: '', imgRatio: '1/1', wide: false, chips: [], rows: [], text: '', list: [], listTitle: '', colors: [] };
       view.chips = (view.chips || []).map(c => Object.assign({ fg: this.fgOn(c.bg), bd: 'transparent' }, c));
       out.dbPickIcs = view.liveIcs || '';   // Live 詳情：匯出開演時間到行事曆
@@ -710,7 +723,7 @@ export function pgDbMembers() {
       out.dbPickView = view;
       const FAV_PAGE = { card: 'cards', char: 'chars', cos: 'costumes', fix: 'fixtures', mat: 'materials', comic: 'comics', live: 'lives' };
       const pk = s.dbPick || {};
-      Object.assign(out, this.favOut('dbPick', pk.kind || '', pk.id != null ? pk.id : null, view.title, FAV_PAGE[pk.kind] || s.page, pk.kind ? { dbPick: { kind: pk.kind, id: pk.id } } : null));
+      Object.assign(out, this.favOut('dbPick', pk.kind || '', pk.id != null ? pk.id : null, view.title + (view.titleTag || ''), FAV_PAGE[pk.kind] || s.page, pk.kind ? { dbPick: { kind: pk.kind, id: pk.id } } : null));
       // 家具：只有星號看不出收藏有什麼用，按鈕寫明「收藏（算材料）」
       out.dbPickFavLbl = view.favLbl ? (out.dbPickFavMark === '★' ? '已收藏' : '收藏（算材料）') : '';
       if (view.favLbl) out.dbPickFavTitle = out.dbPickFavMark === '★' ? '從收藏移除' : '加入收藏：素材頁會加總收藏家具的製作材料';
@@ -866,7 +879,7 @@ export function pgDbMembers() {
             this.setState({ myMats: m, myMatsBusy: false, myMatsMsg: '持有量已更新（' + Object.keys(m).length + ' 種）' }); }
           catch (e2) { this.setState({ myMatsBusy: false, myMatsMsg: '讀不到：' + ((e2 && e2.message) === 'not_public' ? '沒有公開 suite' : ((e2 && e2.message) || '')) }); }
         },
-        onDbClearFilters: () => { const p = this.state.page, patch = { dbq: '', dbN: 48 }; (this.URL_KEYS[p] || []).forEach(k => { if (k !== 'cdSort' && k !== 'stTab') patch[k] = (this._urlDefaults || {})[k]; }); this.setState(patch); },
+        onDbClearFilters: () => { const p = this.state.page, patch = { dbq: '', dbN: 48 }; (this.URL_KEYS[p] || []).forEach(k => { if (!/^(cdSort|stTab|stEvent|mstView)$/.test(k)) patch[k] = (this._urlDefaults || {})[k]; }); this.setState(patch); },
         /* 圖鑑類分頁共用：搜尋、篩選籤、顯示更多、詳情 */
         onDbField: e => this.setState({ dbq: e.target.value, dbN: 48 }),
         onDbChip: e => { const d = e.currentTarget.dataset; const patch = { [d.k]: d.num ? +d.v : d.v, dbN: 48 }; if (d.k === 'fixGenre') patch.fixSub = 0; if (d.k === 'cdUnit') patch.cdChar = 0; if (d.k === 'mstUnit') patch.mstChar = 0; this.setState(patch); },

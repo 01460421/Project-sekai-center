@@ -4,7 +4,7 @@
 <div class="modal db-pick" id="dbPickDlg" data-kind="{{ dbPickKind }}" data-more="{{ dbPickView.moreTab }}" role="dialog" aria-modal="true" aria-labelledby="dbPickTitle" tabindex="-1" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:77;width:min({{ dbPickW }},calc(100vw - 28px));max-height:88vh;overflow-y:auto;padding:18px;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-lg);animation:popCenter .32s cubic-bezier(.34,1.45,.44,1)">
   <div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:12px">
     <div class="u-fm8">
-      <div id="dbPickTitle" style="font-size:16px;font-weight:800;color:var(--ink);line-height:1.4">{{ dbPickView.title }}</div>
+      <div id="dbPickTitle" style="font-size:16px;font-weight:800;color:var(--ink);line-height:1.4"><span>{{ dbPickView.title }}</span><span style="margin-left:.2em">{{ dbPickView.titleTag }}</span></div>
       <div style="font-size:12px;color:var(--text-3);margin-top:3px">{{ dbPickView.sub }}</div>
     </div>
     <button type="button" onClick="{{ onFav }}" data-fav="{{ dbPickFavData }}" title="{{ dbPickFavTitle }}" aria-label="{{ dbPickFavTitle }}" class="db-pick-ib" style="color:{{ dbPickFavFg }};width:{{ dbPickFavW }};padding:{{ dbPickFavPad }};white-space:nowrap">{{ dbPickFavMark }}<sc-if value="{{ dbPickFavLbl }}"><span class="db-favl" style="font-size:12px;font-weight:700;color:var(--text-2);margin-left:4px">{{ dbPickFavLbl }}</span></sc-if></button>
@@ -173,7 +173,7 @@
     </div>
     </sc-if>
   <sc-if value="{{ dbPickIcs }}">
-    <button type="button" class="set-btn" data-mts="more" onClick="{{ onLiveIcs }}" data-id="{{ dbPickIcs }}" style="margin-top:14px">匯出開演時間 .ics</button>
+    <button type="button" class="set-btn" data-mts="sum" onClick="{{ onLiveIcs }}" data-id="{{ dbPickIcs }}" style="margin-top:14px">匯出開演時間 .ics</button>
   </sc-if>
   <sc-if value="{{ dbPickHasGo }}">
     <button type="button" data-mts="more" onClick="{{ onDbGo }}" data-p="{{ dbPickGo }}" style="display:inline-block;margin-top:14px;padding:9px 18px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--accent-deep);font-size:13px;font-weight:700;cursor:pointer">{{ dbPickGoLabel }} →</button>
