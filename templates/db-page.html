@@ -219,7 +219,7 @@
           <!-- 說明收進「這是什麼？」；清除紀錄放在說明裡、用危險樣式，不再跟分享圖卡擠同一排 -->
           <details style="margin-top:6px;font-size:12px;color:var(--text-3)">
             <summary style="display:inline-flex;align-items:center;min-height:36px;cursor:pointer;font-weight:700;color:var(--text-2)">這是什麼？<span class="chv" aria-hidden="true" style="margin-left:4px"></span></summary>
-            <div style="line-height:1.6;margin:2px 0 8px">MySekai 每則角色對話首次看完會給角色 EXP。點一下對話就勾選；切到「家具檢視」會依家具彙整還沒看的對話，標記已擁有的家具，就知道還缺什麼。紀錄只存這台裝置，可在「我的帳號 → 備份」匯出。</div>
+            <div style="line-height:1.6;margin:2px 0 8px">MySekai 每則角色對話首次看完會給角色 EXP。點一下對話就勾選；角色與條件相同的合成一張卡，用「＋1」計數。切到「家具檢視」會依家具彙整還沒看的對話；列出多件家具的對話，有任一件就能解鎖。紀錄只存這台裝置，可在「我的帳號 → 備份」匯出。</div>
             <button type="button" class="set-btn" onClick="{{ onMstClear }}" style="color:var(--bad);border-color:color-mix(in oklab,var(--bad) 45%,var(--border))">清除紀錄</button>
           </details>
         </div>
@@ -447,20 +447,29 @@
       <sc-if value="{{ mstIsTalk }}">
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px">
           <sc-for list="{{ mstRows }}" as="r" hint-placeholder-count="12">
-            <!-- 外層只接滑鼠點擊；鍵盤與報讀器用左邊的 role=checkbox 按鈕（click 冒泡到外層） -->
-            <div onClick="{{ onMstToggle }}" data-id="{{ r.id }}" style="display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:{{ r.bg }};box-shadow:var(--sh-xs);cursor:pointer;opacity:{{ r.op }};transition:background .15s,opacity .15s">
-              <button type="button" role="checkbox" aria-checked="{{ r.checked }}" aria-label="{{ r.ckLabel }}" style="flex:none;width:36px;height:36px;margin:-6px;padding:6px;border:0;background:transparent;cursor:pointer"><span style="width:24px;height:24px;border-radius:var(--r-sm);border:2px solid {{ r.boxBd }};background:{{ r.boxBg }};color:{{ r.boxFg }};display:grid;place-items:center;font-size:14px;font-weight:900;line-height:1">{{ r.mark }}</span></button>
+            <!-- 外層只接滑鼠點擊；鍵盤與報讀器用左邊的 role=checkbox 按鈕 -->
+            <div onClick="{{ onMstToggle }}" data-ids="{{ r.ids }}" style="display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:{{ r.bg }};box-shadow:var(--sh-xs);cursor:{{ r.cur }};opacity:{{ r.op }};transition:background .15s,opacity .15s">
+              <button type="button" role="checkbox" onClick="{{ onMstAll }}" data-ids="{{ r.ids }}" aria-checked="{{ r.checked }}" aria-label="{{ r.ckLabel }}" style="flex:none;width:36px;height:36px;margin:-6px;padding:6px;border:0;background:transparent;cursor:pointer"><span style="width:24px;height:24px;border-radius:var(--r-sm);border:2px solid {{ r.boxBd }};background:{{ r.boxBg }};color:{{ r.boxFg }};display:grid;place-items:center;font-size:14px;font-weight:900;line-height:1">{{ r.mark }}</span></button>
               <div style="flex:none;display:flex">
                 <sc-for list="{{ r.chars }}" as="c" hint-placeholder-count="2"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="{{ c.n }}" title="{{ c.n }}" width="128" height="128" style="width:36px;height:36px;border-radius:50%;object-fit:cover;display:block;margin-right:-6px;border:2px solid {{ c.c }};background:var(--card-2)"></sc-for>
               </div>
               <div style="flex:1;min-width:0;margin-left:6px">
                 <div style="font-size:13px;font-weight:800;color:var(--ink);line-height:1.4">{{ r.names }}</div>
-                <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:4px">
+                  <sc-if value="{{ r.anyFix }}"><span style="font-size:11px;font-weight:800;color:var(--accent-deep)">任一</span></sc-if>
                   <sc-for list="{{ r.conds }}" as="c" hint-placeholder-count="1">
-                    <sc-if value="{{ c.isFix }}"><button type="button" onClick="{{ onMstFix }}" data-id="{{ c.fid }}" title="看家具詳情" style="display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:2px 10px 2px 4px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer;max-width:100%"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" width="64" height="64" style="width:20px;height:20px;border-radius:50%;object-fit:contain;background:var(--card);display:block"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.t }}</span><span style="flex:none;color:{{ c.ownFg }}">{{ c.ownTag }}</span></button></sc-if>
+                    <sc-if value="{{ c.isFix }}"><button type="button" onClick="{{ onMstFix }}" data-id="{{ c.fid }}" title="看家具詳情" style="display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:2px 10px 2px 4px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card-2);color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer;max-width:100%"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="" width="64" height="64" style="width:20px;height:20px;border-radius:50%;object-fit:contain;background:var(--card);display:block"><span style="min-width:0;text-align:left;line-height:1.35">{{ c.t }}</span><sc-if value="{{ c.own }}"><span style="flex:none;color:var(--accent-deep)">已擁有</span></sc-if></button></sc-if>
                     <sc-if value="{{ c.notFix }}"><span style="display:inline-block;padding:2px 9px;border-radius:var(--r-pill);background:color-mix(in oklab,var(--accent) 10%,transparent);color:var(--accent-deep);font-size:11px;font-weight:700">{{ c.t }}</span></sc-if>
                   </sc-for>
                 </div>
+                <sc-if value="{{ r.many }}">
+                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px">
+                    <span style="font-size:13px;font-weight:800;color:var(--ink);font-family:var(--font-num);margin-right:4px">{{ r.prog }}</span>
+                    <sc-if value="{{ r.some }}"><button type="button" class="set-btn" onClick="{{ onMstStep }}" data-ids="{{ r.ids }}" data-d="-1" aria-label="少勾一則">−1</button></sc-if>
+                    <sc-if value="{{ r.left }}"><button type="button" class="set-btn" onClick="{{ onMstStep }}" data-ids="{{ r.ids }}" data-d="1" aria-label="多勾一則">＋1</button></sc-if>
+                    <button type="button" class="set-btn" onClick="{{ onMstAll }}" data-ids="{{ r.ids }}">{{ r.allBtn }}</button>
+                  </div>
+                </sc-if>
               </div>
             </div>
           </sc-for>
@@ -475,6 +484,7 @@
                 <div class="u-fm8">
                   <div style="font-size:14px;font-weight:800;color:var(--ink);line-height:1.4">{{ f.name }}</div>
                   <div style="font-size:12px;font-weight:800;color:{{ f.countFg }};margin-top:3px;font-family:var(--font-num)">{{ f.count }}</div>
+                  <sc-if value="{{ f.alt }}"><div style="font-size:11px;color:var(--text-3);margin-top:2px">{{ f.alt }}</div></sc-if>
                   <div style="display:flex;flex-wrap:wrap;align-items:center;margin-top:6px">
                     <sc-for list="{{ f.chars }}" as="c" hint-placeholder-count="4"><img src="{{ c.img }}" onError="{{ onImgErr }}" data-fb="opacity" referrerpolicy="no-referrer" decoding="async" loading="lazy" alt="{{ c.n }}" title="{{ c.n }}" width="128" height="128" style="width:28px;height:28px;border-radius:50%;object-fit:cover;display:block;margin-right:-5px;border:2px solid {{ c.c }};background:var(--card-2)"></sc-for>
                     <span style="font-size:11px;color:var(--text-3);margin-left:10px">{{ f.more }}</span>
