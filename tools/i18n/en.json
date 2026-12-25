@@ -3559,6 +3559,7 @@
 "另有 {0} 張已公布但素材尚未上架": "{0} more announced but assets not yet available",
 "另有達標組合表、補到上限的升級順序、所有區域道具各等級的加成表，可一鍵帶入 Haruki 專區的資料；上限照 WL3 當時算（區域道具 Lv20、大門 Lv40、沒有想いの大樹）。": "Also a reach-the-cap combination table, an upgrade order to the cap and a per-level table for every area item, with one-tap import from the Haruki zone; the cap uses WL3-era limits (area items Lv20, gates Lv40, no Tree of Wishes)",
 "只做蛋糕（3 朵）": "Cake only (3)",
+"紅字是最稀有、紫字是稀有": "Red = rarest, purple = rare",
 "只列還沒採的；紅字是最稀有、紫字是稀有，唱片排最前面。": "Only uncollected items are listed; red = rarest, purple = rare, records first.",
 "只加那位角色": "That character only",
 "只取最近 8 期是為了避開通膨(T100 兩年來漲了約 2.8 倍)": "Only the last 8 events are used to avoid inflation (T100 has risen about 2.8× over two years)",
@@ -22892,5 +22893,9 @@
 "資料載入失敗時顯示原因與重試鈕，恢復連線後自動重新載入": "Load failures show the reason and a retry button, and reload automatically when the connection returns",
 "深色主題的標籤與按鈕文字對比提高": "Higher text contrast for tags and buttons in the dark theme",
 "手機英日文分頁列不再重疊；卡池類型、綜合力與預測說明補上英日文": "Tab bars no longer overlap on phones in English and Japanese; banner type, team power and prediction notes are translated",
-"持卡、專精與技能等級、活動 P 目標與目前分數，台服和日服各記一份。計算中心的預測分數線與活動總覽使用同一份資料。資料載入失敗時顯示原因與重試鈕，恢復連線後自動重新載入。深色主題的標籤與按鈕文字對比提高。手機英日文分頁列不再重疊；卡池類型、綜合力與預測說明補上英日文。": "Owned cards, mastery and skill levels, event point goal and current points are now stored separately for TW and JP. The calculator and the event overview now use the same data for predicted borders. Load failures show the reason and a retry button, and reload automatically when the connection returns. Higher text contrast for tags and buttons in the dark theme. Tab bars no longer overlap on phones in English and Japanese; banner type, team power and prediction notes are translated."
+"持卡、專精與技能等級、活動 P 目標與目前分數，台服和日服各記一份。計算中心的預測分數線與活動總覽使用同一份資料。資料載入失敗時顯示原因與重試鈕，恢復連線後自動重新載入。深色主題的標籤與按鈕文字對比提高。手機英日文分頁列不再重疊；卡池類型、綜合力與預測說明補上英日文。": "Owned cards, mastery and skill levels, event point goal and current points are now stored separately for TW and JP. The calculator and the event overview now use the same data for predicted borders. Load failures show the reason and a retry button, and reload automatically when the connection returns. Higher text contrast for tags and buttons in the dark theme. Tab bars no longer overlap on phones in English and Japanese; banner type, team power and prediction notes are translated.",
+"Haruki 專區：選擇資源依稀有度顯示顏色": "Haruki zone: resource picker colored by rarity",
+"今日資源的「選擇資源」清單，紅字是最稀有、紫字是稀有，與地圖下方列表相同": "In the resource picker, red marks the rarest and purple marks rare items, matching the list below the map",
+"深色主題的紅字與紫字改用較亮的顏色": "Red and purple text is brighter in the dark theme",
+"今日資源的「選擇資源」清單，紅字是最稀有、紫字是稀有，與地圖下方列表相同。深色主題的紅字與紫字改用較亮的顏色。": "In the resource picker, red marks the rarest and purple marks rare items, matching the list below the map. Red and purple text is brighter in the dark theme."
 }
