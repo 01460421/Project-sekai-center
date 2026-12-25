@@ -7,7 +7,9 @@
   - JP master musics.json:曲名 → musicId/封面 assetbundleName(台服曲名同日服)
   - TC master musics.json + musicDifficulties.json:過濾台服已實裝曲池、取遊戲內 Lv
 
-輸出 window.B30_CONSTS = { builtAt, charts:[{id,d,lv,c,jkt,t}] }
+輸出 window.B30_CONSTS = { builtAt, source, url, charts:[{id,d,lv,c,jkt,t}] }
+  url = 實際採用的試算表網址(頁面的來源連結)
+  at = 台服上線時間(毫秒),只有還沒上線的譜面才有;前端比現在時間,到了就自動算已上線
   d = master|append,c = 定數(float),lv = 遊戲內表記 Lv
 
 內容沒變就不寫檔(builtAt 除外),CI 才不會空提交。重跑:
@@ -214,7 +216,7 @@ def load_pin():
 
 
 def load_online():
-    """由新到舊試 SHEET_IDS,回傳 (難易度表, 版號或 0)。版號讀試算表標題,讀不到就是 0。"""
+    """由新到舊試 SHEET_IDS,回傳 (難易度表, 版號或 0, 試算表 id)。版號讀試算表標題,讀不到就是 0。"""
     last = None
     for sid in SHEET_IDS:
         try:
@@ -234,7 +236,7 @@ def load_online():
         except Exception:
             pass
         print(f'線上難易度表:EMERALD v{ver or "?"}({sid[:10]}…)')
-        return sheet, ver
+        return sheet, ver, sid
     raise SystemExit(f'所有難易度表都讀不到:{last}')
 
 
@@ -294,7 +296,7 @@ def zh_titles(tw, cn):
 
 
 def main():
-    sheet, online_ver = load_online()
+    sheet, online_ver, sid = load_online()
     sheet, source = merge_pin(sheet, load_pin(), online_ver)
     jp_musics = get(f'{JP}/musics.json')
     jp_diffs = get(f'{JP}/musicDifficulties.json')
@@ -437,6 +439,20 @@ def main():
         charts.append(row)
         est.append(f"{mu['title']}({d['musicDifficulty'][:3].upper()} Lv{d['playLevel']})")
 
+    # 台服 master 會先收錄還沒上線的曲子:每張譜取「歌曲、難度」兩個時間較晚的,晚於現在就寫進 at
+    now = int(time.time() * 1000)
+    song_at = {mu['id']: mu.get('publishedAt') or 0 for mu in tc_musics}
+    diff_at = {(d['musicId'], d['musicDifficulty']): d.get('publishedAt') or d.get('releasedAt') or 0 for d in tc_diffs}
+    wait = 0
+    for c in charts:
+        if c.get('jp'):
+            continue
+        t = max(song_at.get(c['id'], 0), diff_at.get((c['id'], c['d']), 0))
+        if t > now:
+            c['at'] = t
+            wait += 1
+    print(f'台服未上線(master 已收錄、publishedAt 還沒到): {wait} 譜面')
+
     PLUS_ADD = [0, 0.05, 0.09999999]
     charts.sort(key=lambda x: (-(x['c'] + PLUS_ADD[x.get('p', 0)]), x.get('e', 0)))
     print(f'共 {len(charts)} 譜面(含日服限定 {jp_only + exp_jp}、EXPERT{EXP_MIN}-{EXP_MAX} {exp_n + exp_jp})、曲名比對失敗 {len(unmatched)}')
@@ -444,7 +460,7 @@ def main():
     if unmatched:
         print('比對失敗(前 15):', unmatched[:15])
 
-    data = {'source': source, 'charts': charts}
+    data = {'source': source, 'url': f'https://docs.google.com/spreadsheets/d/{sid}/', 'charts': charts}
     if xmap:
         data['xsource'] = X_SOURCE   # x 欄的出處(前端署名用)
     if OUT.exists():

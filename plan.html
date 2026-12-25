@@ -64,7 +64,19 @@ svg.chart{width:100%;height:170px;display:block}
 .note{font-size:12px;color:var(--ink-3);line-height:1.7}.empty{padding:28px 16px;text-align:center;color:var(--ink-3);line-height:1.8}.empty b{display:block;color:var(--ink);font-family:var(--disp);font-size:15px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-weight:700;z-index:50;transition:all .25s var(--ease);pointer-events:none;max-width:90vw}.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 @media (max-width:760px){.g{grid-template-columns:1fr}.g .dt b{display:inline;margin-right:8px}}
-/* 手機精簡：總結（大數字）排到最上面；資源只露四個必填，其他收進「活動收入、持卡與分享」；每池的快速抽數改成一個下拉 */
+/* 禮包與月卡：選填，預設只留一行標題與每月合計；說明收在小問號裡 */
+details.fold>summary{display:flex;align-items:center;gap:10px;min-height:32px;cursor:pointer;list-style:none}details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary h2{flex:1;min-width:0;margin:0}
+details.fold>summary h2::before{content:"";width:8px;height:20px;border-radius:5px;background:var(--rainbow,var(--accent));background-size:400% 100%;flex:none}
+.inc input[type=date]{border:1px solid var(--border);border-radius:var(--r-in);background:var(--card-2);color:var(--ink);height:38px;padding:0 10px;font:inherit}
+:root #list .empty{border:0;background:none}
+details.fold>summary::after{content:"";flex:none;width:7px;height:7px;margin-bottom:3px;border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3);transform:rotate(45deg)}details.fold[open]>summary::after{transform:rotate(-135deg);margin:0 0 -3px}
+.sub{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 8px;font-size:13px}
+.q{display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;padding:0;border-radius:50%;border:1px solid var(--line-2);background:none;font:inherit;font-size:12px;font-weight:700;color:var(--ink-2);cursor:pointer;position:relative}
+.q::before{content:"";position:absolute;top:-11px;right:-11px;bottom:-11px;left:-11px}
+.qn{margin:-2px 0 8px}
+.pick{margin-top:8px;flex-wrap:nowrap}.pick select{flex:1;min-width:0}.pick .btn{flex:none}
+/* 手機精簡：資源只露四個必填，其他收進「活動收入、持卡與分享」；每池的快速抽數改成一個下拉 */
 details.adv>summary{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:6px;cursor:pointer;list-style:none;font-size:14px;font-weight:700;color:var(--acc-2)}
 details.adv>summary::-webkit-details-marker{display:none}
 details.adv>summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-bottom:3px}
@@ -72,12 +84,11 @@ details.adv[open]>summary::after{transform:rotate(-135deg);margin:0 0 -3px}
 .qsel{display:none}
 @media (min-width:761px){details.adv>summary{display:none}}
 @media (max-width:760px){
-main{display:flex;flex-direction:column}.card.sum{order:-1}
 #resMain{display:grid;grid-template-columns:1fr 1fr;gap:8px}#resMain input{width:100%;height:44px}
 details.adv>div.row:first-of-type{display:grid;grid-template-columns:1fr 1fr;gap:8px}details.adv>div.row:first-of-type input,details.adv>div.row:first-of-type select{width:100%;height:44px}
 .pl .qbtn{display:none}.qsel{display:block;flex:1;min-width:0;height:44px}.pl input[type=number]{height:44px;width:88px}
 .g{gap:6px}.chip{font-size:12px}
-.inc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.inc>input[type=text]{grid-column:1/-1;width:100%;height:44px}.inc input[type=number],.inc input[type=date]{width:100%;height:44px}.inc .btn{height:44px}
+.inc{display:grid;grid-template-columns:1fr 1fr;gap:8px}.inc>input[type=text]{grid-column:1/-1;width:100%;height:44px}.inc input[type=number],.inc input[type=date]{width:100%;height:44px}.inc .btn{height:44px}.pick select,.pick .btn{height:44px}
 }
 @media (max-width:600px){.btn,.btn.sm{min-height:36px;height:auto;padding:6px 12px}.seg button{min-height:36px}
   .seg{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;padding-right:20px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 20px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 20px),transparent)}.seg button{flex:none;white-space:nowrap}
@@ -98,6 +109,12 @@ details.adv>div.row:first-of-type{display:grid;grid-template-columns:1fr 1fr;gap
   <button class="ib" id="themeBtn" title="切換深淺色" aria-label="切換深淺色">◐</button>
 </header>
 <main>
+  <div class="card sum">
+    <h2>總結 <span class="n" id="sumN"></span></h2>
+    <div class="tiles" id="tiles"></div>
+    <svg class="chart" id="chart" viewBox="0 0 800 170" preserveAspectRatio="xMidYMid meet" role="img" aria-label="水晶走勢"></svg>
+    <div class="row" style="margin-top:6px;font-size:12px"><span class="chip"><i style="width:10px;height:10px;border-radius:3px;background:var(--acc)"></i>預估水晶（免費＋付費）</span><span class="chip"><i style="width:10px;height:3px;border-radius:2px;background:var(--warn)"></i>其中付費水晶</span><span class="chip"><i style="width:10px;height:10px;border-radius:3px;background:var(--bad)"></i>勾了想抽但不夠的池</span></div>
+  </div>
   <div class="card">
     <h2>你的資源 <span class="n">都存在這台裝置；改了會立刻重算</span></h2>
     <div class="row" id="resMain">
@@ -126,28 +143,18 @@ details.adv>div.row:first-of-type{display:grid;grid-template-columns:1fr 1fr;gap
     <p class="note" style="margin-top:8px">收入是概估的預設值（每日任務、挑戰 Live、登入、每期活動獎勵），照你自己的習慣改。一般池一抽 300 顆，免費、付費水晶都能用（先扣免費的）、招募券也能用；有償池只能用付費水晶；免費招募不花水晶。一般池 300 抽天井、生日池 100 抽；指定 PU 每張 0.4%。卡池時間是「日服同一天加一年」的預測（<a href="./app.html?page=sched">排程預測</a> 的命中率在那裡看），官方已公布的會標綠。</p>
     </details>
   </div>
-  <div class="card" id="incCard">
-    <h2>每月固定收入 <span class="n" id="incN"></span></h2>
+  <details class="card fold" id="packs">
+    <summary><h2>禮包與月卡（選填）<span class="n" id="incN"></span></h2></summary>
+    <div class="sub"><b>每月固定</b><button type="button" class="q" aria-label="每月固定的說明" aria-expanded="false" aria-controls="qInc">?</button></div>
+    <p class="note qn" id="qInc" hidden>填每個月拿到的免費、付費水晶，照天數平均攤到整條時間軸；「持續」填 0 表示一直都有。付費水晶分開記：有償池只能用它，一般池先扣免費水晶。</p>
     <div class="row"><label class="f">遊戲內每月額外（免費，顆）<input type="number" id="perMo" min="0" step="100" value="800"></label></div>
     <div id="incRows"></div>
-    <div class="row" style="margin-top:8px"><button class="btn sm" id="incAdd">新增一項</button><button class="btn sm" data-pre="月卡">＋ 月卡</button><button class="btn sm" data-pre="固定禮包">＋ 固定禮包</button></div>
-    <div class="row" style="margin-top:8px"><label class="f" style="flex:1;min-width:0">從目前的儲值商品挑（每月可買的）<select id="incShop" style="width:100%;max-width:100%"><option value="">載入中…</option></select></label></div>
-    <p class="note" style="margin-top:8px">每一項填「每個月」拿到的免費、付費水晶（月卡、每月固定買的禮包、其他固定收入），照天數平均攤到整條時間軸；「持續」填 0 表示一直都有。付費水晶分開記：有償池只能用它，一般池會先扣免費水晶。</p>
-  </div>
-  <div class="card" id="onceCard">
-    <h2>單次禮包 <span class="n" id="onceN"></span></h2>
+    <div class="row pick"><select id="incShop" aria-label="每月固定：從商品挑"><option value="">從商品挑（載入中…）</option></select><button class="btn" id="incAdd">自己填</button></div>
+    <div class="sub"><b>單次禮包</b><span class="note" id="onceN"></span><button type="button" class="q" aria-label="單次禮包的說明" aria-expanded="false" aria-controls="qOnce">?</button></div>
+    <p class="note qn" id="qOnce" hidden>從填的日期起算進存量；日期空白當作今天買。已經買過的直接加進「你的資源」。<span id="shopN"></span></p>
     <div id="onceRows"></div>
-    <div class="row" style="margin-top:8px"><button class="btn sm" id="onceAdd">新增一項</button><button class="btn sm" data-once="周年禮包">＋ 周年禮包</button><button class="btn sm" data-once="生日禮包">＋ 生日禮包</button><button class="btn sm" data-once="新年禮包">＋ 新年禮包</button><button class="btn sm" data-once="季節禮包">＋ 季節禮包</button></div>
-    <div class="row" style="margin-top:8px"><label class="f" style="flex:1;min-width:0">從目前的儲值商品挑（限定、生日、官網商店）<select id="onceShop" style="width:100%;max-width:100%"><option value="">載入中…</option></select></label></div>
-    <p class="note" id="shopN" style="margin-top:6px"></p>
-    <p class="note" style="margin-top:8px">只買一次的禮包或加購（周年、生日、節慶），填打算哪天買、拿到幾顆免費／付費水晶，從那天起算進存量；日期空白就當作今天買。已經買過的直接加進上面的「目前持有」，這裡移除就好。</p>
-  </div>
-  <div class="card sum">
-    <h2>總結 <span class="n" id="sumN"></span></h2>
-    <div class="tiles" id="tiles"></div>
-    <svg class="chart" id="chart" viewBox="0 0 800 170" preserveAspectRatio="xMidYMid meet" role="img" aria-label="水晶走勢"></svg>
-    <div class="row" style="margin-top:6px;font-size:12px"><span class="chip"><i style="width:10px;height:10px;border-radius:3px;background:var(--acc)"></i>預估水晶（免費＋付費）</span><span class="chip"><i style="width:10px;height:3px;border-radius:2px;background:var(--warn)"></i>其中付費水晶</span><span class="chip"><i style="width:10px;height:10px;border-radius:3px;background:var(--bad)"></i>勾了想抽但不夠的池</span></div>
-  </div>
+    <div class="row pick"><select id="onceShop" aria-label="單次禮包：從商品挑"><option value="">從商品挑（載入中…）</option></select><button class="btn" id="onceAdd">自己填</button></div>
+  </details>
   <div class="card">
     <h2>卡池時間軸 <span class="n" id="listN"></span></h2>
     <div class="row" style="margin-bottom:8px">
@@ -166,7 +173,9 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 if (innerWidth > 760) $('#resAdv').open = true;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const n = v => v == null ? '—' : Number(v).toLocaleString();
-let toastT; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); };
+/* 內嵌時 iframe 跟內容一樣高，position:fixed 會落在整頁最底下：交給外層顯示（js/app.js 的 sekaiToast） */
+const EMB = document.documentElement.classList.contains('embed') && window.parent !== window;
+let toastT; const toast = m => { if (EMB) { try { parent.postMessage({ sekaiToast: String(m) }, '*'); return; } catch (e) {} } const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); };
 const CH = {}; CHARS.forEach(c => CH[c[0]] = { name: c[1], color: c[3], unit: c[2] });
 const CARD = {}; CARDS.forEach(c => CARD[c[0]] = c);
 const TYPE = { pickup: 'PU 池', rerun: '復刻', select: '選擇', pass: '通行證', birthday: '生日池', normal: '一般', newyear: '新春', gift: '禮物', anniv: '周年', wl: 'World Link', fes: 'FES', free: '免費', beginner: '新手' };
@@ -174,7 +183,7 @@ const ATTR = { cute: '可愛', cool: '帥氣', pure: '純真', happy: '歡樂', 
 const LIMITED = new Set(['fes', 'select', 'wl', 'newyear', 'anniv']);
 $('#themeBtn').onclick = () => { const d = document.documentElement.classList.toggle('dark'); try { localStorage.setItem('sekai-plan-theme', d ? 'dark' : 'light'); } catch (e) {} };
 /* 狀態：輸入值、想抽的池（id → 抽數）、每池用幾張粉券（id → 張數）、每月固定收入（[{n 名稱, f 免費/月, p 付費/月, m 持續月數 0=一直}]）、持卡 */
-const S = { free: 0, paid: 0, ticket: 0, pink: 0, perDay: 40, perEv: 1500, perMo: 800, months: 12, picks: {}, pinkUse: {}, inc: [{ n: '月卡', f: 0, p: 0, m: 0 }, { n: '固定禮包', f: 0, p: 0, m: 0 }], once: [], own: null, pid: '', filt: 'main', evTier: 0, evOther: 0 };
+const S = { free: 0, paid: 0, ticket: 0, pink: 0, perDay: 40, perEv: 1500, perMo: 800, months: 12, picks: {}, pinkUse: {}, inc: [], once: [], own: null, pid: '', filt: 'main', evTier: 0, evOther: 0 };
 const KEY = 'sekai-plan-v1';
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
@@ -187,7 +196,7 @@ S.months = Math.min(36, Math.max(1, Math.round(S.months) || 12)); S.pink = Math.
 const okKey = k => /^(\d+|x\d+)$/.test(k);
 function cleanMap(o, max) { const pk = {}; if (o && typeof o === 'object') for (const k of Object.keys(o)) { const v = Number(o[k]); if (okKey(k) && k !== '0' && isFinite(v) && v > 0) pk[k] = Math.min(max, Math.round(v)); } return pk; }
 S.picks = cleanMap(S.picks, 3000); S.pinkUse = cleanMap(S.pinkUse, 100);
-S.inc = (Array.isArray(S.inc) ? S.inc : []).slice(0, 8).filter(x => x && typeof x === 'object').map(x => { const num = (v, mx) => { v = Number(v); return isFinite(v) && v > 0 ? Math.min(mx, Math.round(v)) : 0; }; return { n: String(x.n == null ? '' : x.n).slice(0, 20), f: num(x.f, 1e6), p: num(x.p, 1e6), m: num(x.m, 36) }; });
+S.inc = (Array.isArray(S.inc) ? S.inc : []).slice(0, 8).filter(x => x && typeof x === 'object').map(x => { const num = (v, mx) => { v = Number(v); return isFinite(v) && v > 0 ? Math.min(mx, Math.round(v)) : 0; }; return { n: String(x.n == null ? '' : x.n).slice(0, 20), f: num(x.f, 1e6), p: num(x.p, 1e6), m: num(x.m, 36) }; }).filter(x => x.f || x.p || !/^(月卡|固定禮包)?$/.test(x.n));   // 以前預設就有兩列 0 的「月卡」「固定禮包」，沒填過的拿掉
 S.once = (Array.isArray(S.once) ? S.once : []).slice(0, 12).filter(x => x && typeof x === 'object').map(x => { const num = v => { v = Number(v); return isFinite(v) && v > 0 ? Math.min(1e6, Math.round(v)) : 0; }; return { n: String(x.n == null ? '' : x.n).slice(0, 20), d: /^\d{4}-\d{2}-\d{2}$/.test(String(x.d || '')) ? String(x.d) : '', f: num(x.f), p: num(x.p) }; });
 S.pid = /^\d{1,24}$/.test(String(S.pid || '')) ? String(S.pid) : ''; if (!['main', 'all', 'picked', 'miss'].includes(S.filt)) S.filt = 'main'; S.own = null;
 if (q.get('id')) S.pid = q.get('id'); if (!S.pid) { try { S.pid = localStorage.getItem('sekai-profile-last') || localStorage.getItem('sekai-app-pid') || ''; } catch (e) {} }
@@ -232,7 +241,8 @@ $('#evOther').oninput = () => { S.evOther = Math.max(0, +$('#evOther').value || 
 $('#evTier').onfocus = $('#evTier').onpointerdown = () => tierLoad();
 $('#evTier').onchange = () => { S.evTier = +$('#evTier').value || 0; tierApply(); save(); render(); };
 if (S.evTier) tierLoad(); else { tierApply(); setTimeout(() => (window.requestIdleCallback || (f => f()))(() => tierLoad()), 1500); }   // 選單打開前先載好（手機一點就展開，來不及等）
-$('#filt').querySelectorAll('button').forEach(b => b.onclick = () => { $('#filt').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); S.filt = b.dataset.v; render(); });
+function setFilt(v) { $$('#filt button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === v))); S.filt = v; render(); }
+$$('#filt button').forEach(b => b.onclick = () => setFilt(b.dataset.v));
 // 手機上橫滑的分段鈕：右邊還有幾顆沒整個露出來就在右緣標「+N ›」，點那裡往右捲（只有淡出時看不出還能滑）
 document.querySelectorAll('.seg').forEach(el => {
   const u = () => { const R = el.getBoundingClientRect().right, n = el.scrollWidth > el.clientWidth + 2 ? [...el.children].filter(c => c.getBoundingClientRect().right > R - 2).length : 0; if (n) el.setAttribute('data-more', '+' + n); else el.removeAttribute('data-more'); };
@@ -248,7 +258,7 @@ let SR = null;
 $('#shareImg').onclick = () => { if (!SR) return; import('./js/share-result.js?v=f5a439f356').then(m => m.openShareResult(Object.assign({ file: 'plan', url: shareUrl(), toast }, SR))).catch(() => toast('圖卡產生失敗')); };
 /* 持卡：Haruki 公開 suite 只拿 userCards 的 cardId（整份約 8 MB，只讀一次） */
 $('#loadOwn').onclick = async () => {
-  const id = ($('#pid').value.match(/\d{6,20}/g) || []).pop(); if (!id) return toast('請填玩家 ID');
+  const id = ($('#pid').value.match(/\d{6,20}/g) || []).pop(); if (!id) { $('#ownT').innerHTML = '<b style="color:var(--bad)">請填玩家 ID</b>'; $('#pid').focus(); return toast('請填玩家 ID'); }
   $('#ownT').textContent = '讀取 Haruki 公開 suite…'; $('#loadOwn').disabled = true;
   /* 以前沒有期限（對方卡住時按鈕一直停用）、回應不是 JSON 時顯示「Unexpected token」；
      更糟的是回應裡沒有 userCards 也當成功，把收集率共用的持卡紀錄寫成空的。現在 90 秒逾時（整份約 8 MB），沒有持卡清單就當失敗、不動原本的紀錄 */
@@ -289,19 +299,20 @@ function gachas() {
   return (F.gaFuture || []).filter(g => g[5] > now && g[4] <= lim).sort((a, b) => a[4] - b[4]).map(g => ({ id: g[0], key: g[0] ? String(g[0]) : 'x' + Math.round(g[4] / 60000), name: g[1], ceil: g[2], type: g[3], s: g[4], e: g[5], pu: (g[6] || []).map(c => ({ id: c[0], ch: c[1], rar: c[2], abn: c[3], attr: c[4], sk: c[5] })), ev: g[7], src: g[9], conf: g[10], jpS: g[11] || 0, meta: g[13], cost: costOf(g) }));
 }
 const ceilOf = r => r.ceil === 'ceil' && r.cost.k === 'j' ? (r.type === 'birthday' ? 100 : 300) : 0;   // 有天井（交換）的池才算：生日池 100 抽，其他 300 抽
-/* 照時間順序扣：招募券只用在一般池；一般池先扣免費水晶、不夠再扣付費；有償池只扣付費；粉券（1 張抵 10 抽的天井次數）也照順序分配，用超過持有數就標不夠 */
+/* 不夠的部分記在 short（這池還缺幾顆），只扣手上真的有的；總數一律等於免費＋付費，都取整數。
+   照時間順序扣：招募券只用在一般池；一般池先扣免費水晶、不夠再扣付費；有償池只扣付費；粉券（1 張抵 10 抽的天井次數）也照順序分配，用超過持有數就標不夠 */
 function plan() {
   const list = gachas(), z = v => Math.max(0, v); let sF = 0, sP = 0, left = S.ticket, pinkLeft = S.pink; const rows = [];
   list.forEach(g => {
     const c = g.cost, ceil = ceilOf(g), pulls = c.k === 'j' || c.k === 'p' ? +S.picks[g.key] || 0 : 0, pink = ceil ? Math.min(+S.pinkUse[g.key] || 0, Math.ceil(ceil / 10)) : 0;
-    const fH = S.free + incFree(g.s) - sF, pH = S.paid + incPaid(g.s) - sP, tk = left, pk = pinkLeft;
-    let tUsed = 0, needF = 0, needP = 0, afford = 0;
-    if (c.k === 'j') { tUsed = Math.min(z(tk), pulls); const need = (pulls - tUsed) * c.per; needF = Math.min(z(fH), need); needP = need - needF; afford = Math.floor((z(fH) + z(pH)) / (c.per || 300)) + z(tk); }
-    else if (c.k === 'p') { needP = pulls * c.per; afford = c.per ? Math.floor(z(pH) / c.per) : 0; if (c.max) afford = Math.min(afford, c.max); }
-    const over = !!(c.max && pulls > c.max), pinkOk = pink <= pk, short = needP - z(pH), ok = short <= 0 && !over && pinkOk;
+    const fH = Math.floor(S.free + incFree(g.s)) - sF, pH = Math.floor(S.paid + incPaid(g.s)) - sP, tk = left, pk = pinkLeft;
+    let tUsed = 0, need = 0, needF = 0, needP = 0, afford = 0;
+    if (c.k === 'j') { tUsed = Math.min(z(tk), pulls); need = (pulls - tUsed) * c.per; needF = Math.min(z(fH), need); needP = Math.min(z(pH), need - needF); afford = Math.floor((z(fH) + z(pH)) / (c.per || 300)) + z(tk); }
+    else if (c.k === 'p') { need = pulls * c.per; needP = Math.min(z(pH), need); afford = c.per ? Math.floor(z(pH) / c.per) : 0; if (c.max) afford = Math.min(afford, c.max); }
+    const over = !!(c.max && pulls > c.max), pinkOk = pink <= pk, short = need - needF - needP, ok = short <= 0 && !over && pinkOk;
     if (pulls || pink) { sF += needF; sP += needP; left -= tUsed; pinkLeft -= pink; }
     const exch = pulls + pink * 10;
-    rows.push(Object.assign(g, { pulls, pink, pinkAvail: pk, ceilN: ceil, exch, reach: !!ceil && exch >= ceil, needPulls: ceil ? Math.max(0, ceil - pink * 10) : 0, tUsed, fH, pH, have: fH + pH, afford, needF, needP, need: needF + needP, short, ok, over, pinkOk, after: fH + pH - needF - needP }));
+    rows.push(Object.assign(g, { pulls, pink, pinkAvail: pk, ceilN: ceil, exch, reach: !!ceil && exch >= ceil, needPulls: ceil ? Math.max(0, ceil - pink * 10) : 0, tUsed, fH, pH, have: fH + pH, afford, needF, needP, need, short, ok, over, pinkOk, after: fH + pH - needF - needP }));
   });
   return rows;
 }
@@ -313,7 +324,7 @@ function fr(a, b) { const y = new Date(b).getFullYear(); return fd(a) + '～' + 
 /* 每月固定收入：每一項 名稱／免費／付費／持續月數；改數字立刻重算（列表只在新增、移除時重畫，打字時游標不會跳） */
 function incSum() { const f = S.inc.reduce((a, x) => a + x.f, 0) + S.perMo, p = S.inc.reduce((a, x) => a + x.p, 0); $('#incN').textContent = '每月合計：免費 ' + n(f) + ' · 付費 ' + n(p) + ' 顆'; }
 function incDraw() {
-  $('#incRows').innerHTML = S.inc.map((x, i) => '<div class="row inc" data-i="' + i + '"><input type="text" class="incName" maxlength="20" value="' + esc(x.n) + '" placeholder="名稱（例如月卡）" aria-label="收入名稱"><label class="f">免費／月<input type="number" class="incF" min="0" step="100" value="' + x.f + '"></label><label class="f">付費／月<input type="number" class="incP" min="0" step="100" value="' + x.p + '"></label><label class="f">持續幾個月（0＝一直）<input type="number" class="incM" min="0" max="36" value="' + x.m + '"></label><button class="btn sm incDel" aria-label="移除這一項">移除</button></div>').join('') || '<p class="note" style="margin-top:8px">還沒有固定收入，按下面的按鈕新增。</p>';
+  $('#incRows').innerHTML = S.inc.map((x, i) => '<div class="row inc" data-i="' + i + '"><input type="text" class="incName" maxlength="20" value="' + esc(x.n) + '" placeholder="名稱（例如月卡）" aria-label="收入名稱"><label class="f">免費／月<input type="number" class="incF" min="0" step="100" value="' + x.f + '"></label><label class="f">付費／月<input type="number" class="incP" min="0" step="100" value="' + x.p + '"></label><label class="f">持續幾個月（0＝一直）<input type="number" class="incM" min="0" max="36" value="' + x.m + '"></label><button class="btn sm incDel" aria-label="移除這一項">移除</button></div>').join('');
   $$('#incRows .inc').forEach(el => {
     const x = S.inc[+el.dataset.i];
     el.querySelector('.incName').oninput = e => { x.n = e.target.value.slice(0, 20); save(); };
@@ -322,13 +333,13 @@ function incDraw() {
   });
 }
 function incNew(nm) { if (S.inc.length >= 8) return toast('最多 8 項'); S.inc.push({ n: nm, f: 0, p: 0, m: 0 }); save(); incDraw(); render(); const ins = $$('#incRows .incF'); if (ins.length) ins[ins.length - 1].focus(); }
+$$('.q').forEach(b => b.onclick = () => { const t = document.getElementById(b.getAttribute('aria-controls')); t.hidden = !t.hidden; b.setAttribute('aria-expanded', String(!t.hidden)); });
 $('#incAdd').onclick = () => incNew('');
-$$('#incCard [data-pre]').forEach(b => b.onclick = () => incNew(b.dataset.pre));
 incDraw();
 /* 單次禮包：名稱／日期／免費／付費 */
-function onceSumTxt() { const f = S.once.reduce((a, x) => a + x.f, 0), p = S.once.reduce((a, x) => a + x.p, 0); $('#onceN').textContent = S.once.length ? '合計：免費 ' + n(f) + ' · 付費 ' + n(p) + ' 顆' : ''; }
+function onceSumTxt() { const f = S.once.reduce((a, x) => a + x.f, 0), p = S.once.reduce((a, x) => a + x.p, 0); $('#onceN').textContent = S.once.length ? '免費 ' + n(f) + ' · 付費 ' + n(p) + ' 顆' : ''; }
 function onceDraw() {
-  $('#onceRows').innerHTML = S.once.map((x, i) => '<div class="row inc" data-i="' + i + '"><input type="text" class="onName" maxlength="20" value="' + esc(x.n) + '" placeholder="名稱（例如周年禮包）" aria-label="禮包名稱"><label class="f">哪天買<input type="date" class="onD" value="' + esc(x.d) + '"></label><label class="f">免費水晶<input type="number" class="onF" min="0" step="100" value="' + x.f + '"></label><label class="f">付費水晶<input type="number" class="onP" min="0" step="100" value="' + x.p + '"></label><button class="btn sm onDel" aria-label="移除這一項">移除</button></div>').join('') || '<p class="note" style="margin-top:6px">還沒有單次禮包。</p>';
+  $('#onceRows').innerHTML = S.once.map((x, i) => '<div class="row inc" data-i="' + i + '"><input type="text" class="onName" maxlength="20" value="' + esc(x.n) + '" placeholder="名稱（例如周年禮包）" aria-label="禮包名稱"><label class="f">哪天買<input type="date" class="onD" value="' + esc(x.d) + '"></label><label class="f">免費水晶<input type="number" class="onF" min="0" step="100" value="' + x.f + '"></label><label class="f">付費水晶<input type="number" class="onP" min="0" step="100" value="' + x.p + '"></label><button class="btn sm onDel" aria-label="移除這一項">移除</button></div>').join('');
   $$('#onceRows .inc').forEach(el => {
     const x = S.once[+el.dataset.i];
     el.querySelector('.onName').oninput = e => { x.n = e.target.value.slice(0, 20); save(); };
@@ -340,7 +351,6 @@ function onceDraw() {
 }
 function onceNew(nm) { if (S.once.length >= 12) return toast('最多 12 項'); S.once.push({ n: nm, d: '', f: 0, p: 0 }); save(); onceDraw(); render(); const ins = $$('#onceRows .onP'); if (ins.length) ins[ins.length - 1].focus(); }
 $('#onceAdd').onclick = () => onceNew('');
-$$('#onceCard [data-once]').forEach(b => b.onclick = () => onceNew(b.dataset.once));
 onceDraw();
 /* 目前的儲值商品（data/billing.js，每天從台服 master 與官網商店重建）：挑一項就把水晶數、開賣日帶進來。
    網址刻意拆開寫：這個檔走 must-revalidate，不能被戳上一年期的版本號（tools/stamp-assets.py 會替 HTML 裡的完整路徑補戳記） */
@@ -365,9 +375,9 @@ function shopBuild(D) {
   /* 一次性：限購但不重置的（限定、生日、紀念日組合包）＋官網商店；照開賣日排 */
   const one = items.filter(x => has(x) && x.lim && x.lim.r === 'none' && x.lim.t !== 'unlimited').sort((a, b) => ((a.tab === '新手獨享') - (b.tab === '新手獨享')) || (a.s || 0) - (b.s || 0));   // 新手限定的排最後
   const opt = (x, i, kind) => '<option value="' + kind + i + '">' + esc(x.n) + ' · ' + crysTxt(x) + ' · ' + priceTxt(x) + (kind === 'r' ? (x.lim.r === 'weekly' ? ' · 每週' : ' · 每月') : x.s && x.s > now0 ? ' · ' + fd(x.s) + ' 開賣' : '') + '</option>';
-  $('#incShop').innerHTML = '<option value="">選一項加進每月固定收入…</option>' + rec.map((x, i) => opt(x, i, 'r')).join('');
+  $('#incShop').innerHTML = '<option value="">從商品挑…</option>' + rec.map((x, i) => opt(x, i, 'r')).join('');
   const web = one.filter(x => x.src === 'web'), game = one.filter(x => x.src !== 'web');
-  $('#onceShop').innerHTML = '<option value="">選一項加進單次禮包…</option>' + (game.length ? '<optgroup label="遊戲內">' + game.map(x => opt(x, one.indexOf(x), 'o')).join('') + '</optgroup>' : '') + (web.length ? '<optgroup label="官網商店">' + web.map(x => opt(x, one.indexOf(x), 'o')).join('') + '</optgroup>' : '');
+  $('#onceShop').innerHTML = '<option value="">從商品挑…</option>' + (game.length ? '<optgroup label="遊戲內">' + game.map(x => opt(x, one.indexOf(x), 'o')).join('') + '</optgroup>' : '') + (web.length ? '<optgroup label="官網商店">' + web.map(x => opt(x, one.indexOf(x), 'o')).join('') + '</optgroup>' : '');
   SHOP = { rec, one };
   const bt = D && D.builtAt ? new Date(typeof D.builtAt === 'number' ? D.builtAt : Date.parse(D.builtAt)) : null;
   $('#shopN').textContent = '商品資料：台服遊戲內商店＋官網商店' + (bt && !isNaN(bt) ? '，' + fd(+bt) + ' 更新' : '') + '。價格寫「見商店」的是遊戲內才顯示售價的商品；官網商店另送的加贈不計。';
@@ -401,16 +411,22 @@ function setPick(key, v) {
   } else { v = +v || 0; if (v) S.picks[key] = v; else { delete S.picks[key]; delete S.pinkUse[key]; } }
   save(); render();
 }
+/* 篩出來沒有卡池時寫原因：沒讀持卡、還沒選想抽的池，各給一顆對應的按鈕 */
+function emptyHtml(f) {
+  if (f === 'miss' && !S.own) return '<div class="empty"><b>還沒讀取持卡</b>讀取後列出有缺卡的池<div class="row" style="justify-content:center;margin-top:10px"><button class="btn pri" id="emOwn">讀取持卡</button></div></div>';
+  const t = f === 'miss' ? '列出的池都沒有缺卡' : f === 'picked' ? '還沒選想抽的池' : '這段時間沒有卡池';
+  return '<div class="empty"><b>' + t + '</b>' + (f === 'all' ? '' : '<div class="row" style="justify-content:center;margin-top:10px"><button class="btn" id="emAll">看全部</button></div>') + '</div>';
+}
 function render() {
   const rows = ROWS = plan(), picked = rows.filter(r => r.pulls || r.pink), bad = picked.filter(r => !r.ok), totalPulls = picked.reduce((s, r) => s + r.pulls, 0), totalNeed = picked.reduce((s, r) => s + r.need, 0);
-  const endT = horizon(), endF = S.free + incFree(endT) - picked.reduce((s, r) => s + r.needF, 0), endP = S.paid + incPaid(endT) - picked.reduce((s, r) => s + r.needP, 0), endHave = endF + endP;
+  const endT = horizon(), endF = Math.floor(S.free + incFree(endT)) - picked.reduce((s, r) => s + r.needF, 0), endP = Math.floor(S.paid + incPaid(endT)) - picked.reduce((s, r) => s + r.needP, 0), endHave = endF + endP, lack = picked.reduce((s, r) => s + (r.over ? 0 : r.short), 0)   /* 超過抽數上限的池補水晶也抽不了，只列在「不夠的池」 */;
   const endL = endT > now + S.months * 30.5 * DAY + DAY ? '到 ' + fd(endT) + ' 預估' : S.months + ' 個月後預估', pinkUsed = picked.reduce((s, r) => s + r.pink, 0);
   const miss = S.own ? rows.filter(r => r.pu.some(c => !S.own.has(c.id))).length : null, z = v => n(Math.max(0, Math.round(v)));
   incSum();
-  SR = { ov: ['存石規劃', S.months + ' 個月'], label: endL, big: z(endHave), unit: '顆', kv: [['現在可抽', n(Math.floor((S.free + S.paid) / 300) + S.ticket) + ' 抽'], ['想抽', picked.length + ' 池 · ' + totalPulls + ' 抽'], ['不夠的池', bad.length + ' 池']] };
+  SR = { ov: ['存石規劃', S.months + ' 個月'], label: lack ? '想抽的池還缺' : endL, big: z(lack || endHave), unit: '顆', kv: [['現在可抽', n(Math.floor((S.free + S.paid) / 300) + S.ticket) + ' 抽'], ['想抽', picked.length + ' 池 · ' + totalPulls + ' 抽'], ['不夠的池', bad.length + ' 池']] };
   const lastPred = rows.filter(r => r.src === 'pred').pop();
   $('#sumN').textContent = rows.length + ' 池' + (lastPred ? ' · 排到日服已公布的最新一池（台服預估 ' + fd(lastPred.s) + '）' : '') + (evs.length ? ' · ' + evs.filter(e => e <= endT).length + ' 期活動入帳' : '');
-  $('#tiles').innerHTML = [['現在可抽', n(Math.floor((S.free + S.paid) / 300) + S.ticket) + ' 抽', '免費 ' + n(S.free) + '＋付費 ' + n(S.paid) + '＋券 ' + S.ticket], [endL, z(endHave) + ' 顆', '免費 ' + z(endF) + ' · 付費 ' + z(endP) + '；扣掉想抽的 ' + n(totalNeed) + ' 顆'], ['想抽', picked.length + ' 池', totalPulls + ' 抽 · ' + n(totalNeed) + ' 顆'], ['不夠的池', bad.length + ' 池', bad.length ? '第一個：' + esc(bad[0].name) + '（' + fd(bad[0].s) + '）' : picked.length ? '照這個計畫都夠' : '還沒勾想抽的池，在下方時間軸點「想抽」'], ...(S.pink || pinkUsed ? [['粉券', pinkUsed + '／' + S.pink + ' 張', pinkUsed > S.pink ? '分配的比持有的多 ' + (pinkUsed - S.pink) + ' 張' : '已分配的抵 ' + pinkUsed * 10 + ' 抽天井']] : []), ...(miss != null ? [['有缺 PU 卡的池', miss + ' 池', '持卡 ' + S.own.size + ' 張']] : [])]
+  $('#tiles').innerHTML = [['現在可抽', n(Math.floor((S.free + S.paid) / 300) + S.ticket) + ' 抽', '免費 ' + n(S.free) + '＋付費 ' + n(S.paid) + '＋券 ' + S.ticket], lack ? ['想抽的池', '還缺 ' + n(lack) + ' 顆', endL + '剩 免費 ' + z(endF) + ' · 付費 ' + z(endP)] : [endL, z(endHave) + ' 顆', '免費 ' + z(endF) + ' · 付費 ' + z(endP) + '；扣掉想抽的 ' + n(picked.reduce((s, r) => s + r.needF + r.needP, 0)) + ' 顆'], ['想抽', picked.length + ' 池', totalPulls + ' 抽 · ' + n(totalNeed) + ' 顆'], ['不夠的池', bad.length + ' 池', bad.length ? '第一個：' + esc(bad[0].name) + '（' + fd(bad[0].s) + '）' : picked.length ? '照這個計畫都夠' : '還沒勾想抽的池，在下方時間軸點「想抽」'], ...(S.pink || pinkUsed ? [['粉券', pinkUsed + '／' + S.pink + ' 張', pinkUsed > S.pink ? '分配的比持有的多 ' + (pinkUsed - S.pink) + ' 張' : '已分配的抵 ' + pinkUsed * 10 + ' 抽天井']] : []), ...(miss != null ? [['有缺 PU 卡的池', miss + ' 池', '持卡 ' + S.own.size + ' 張']] : [])]
     .map(x => '<div class="tile"><span>' + x[0] + '</span><b>' + x[1] + '</b><small>' + x[2] + '</small></div>').join('');
   drawChart(rows, endT);
   const filt = S.filt, show = rows.filter(r => filt === 'all' ? true : filt === 'picked' ? (r.pulls > 0 || r.pink > 0) : filt === 'miss' ? (S.own && r.pu.some(c => !S.own.has(c.id))) : ['pickup', 'rerun', 'select', 'fes', 'wl', 'newyear', 'anniv', 'birthday'].includes(r.type));
@@ -426,13 +442,13 @@ function render() {
       let h = c.k === 'p' ? '有償池只能用付費水晶（一抽 ' + n(c.per) + ' 顆' + (c.max ? '、最多 ' + c.max + ' 抽' : '') + (c.est ? '，推估' : '') + '）：到這天預估有付費水晶 <b>' + z(r.pH) + '</b> 顆＝可抽 <b>' + n(r.afford) + '</b> 抽'
         : '到這天預估有 <b>' + z(r.have) + '</b> 顆（免費 ' + z(r.fH) + '＋付費 ' + z(r.pH) + '）＝可抽 <b>' + n(r.afford) + '</b> 抽';
       if (r.pulls) {
-        h += '<br>計畫 ' + r.pulls + ' 抽' + (r.tUsed ? '（用招募券 ' + r.tUsed + ' 張）' : '') + '要 ' + n(r.need) + ' 顆' + (r.need ? '（' + (r.needF ? '免費 ' + n(r.needF) + (r.needP ? '＋' : '') : '') + (r.needP ? '付費 ' + n(r.needP) : '') + '）' : '') + '：';
-        h += r.over ? '<b class="bad">這池最多 ' + c.max + ' 抽</b>' : r.short > 0 ? '<b class="bad">差 ' + n(Math.round(r.short)) + (c.k === 'p' ? ' 顆付費水晶' : ' 顆') + '</b>' : '<b class="ok">夠，抽完剩 ' + (c.k === 'p' ? '付費 ' + z(r.pH - r.needP) : z(r.after)) + '</b>';
+        h += '<br>計畫 ' + r.pulls + ' 抽' + (r.tUsed ? '（用招募券 ' + r.tUsed + ' 張）' : '') + '要 ' + n(r.need) + ' 顆' + (r.need && !r.short ? '（' + (r.needF ? '免費 ' + n(r.needF) + (r.needP ? '＋' : '') : '') + (r.needP ? '付費 ' + n(r.needP) : '') + '）' : '') + '：';
+        h += r.over ? '<b class="bad">這池最多 ' + c.max + ' 抽</b>' : r.short > 0 ? '<b class="bad">差 ' + n(r.short) + (c.k === 'p' ? ' 顆付費水晶' : ' 顆') + (r.reach ? '，到不了天井' : '') + '</b>' : '<b class="ok">夠，抽完剩 ' + (c.k === 'p' ? '付費 ' + z(r.pH - r.needP) : z(r.after)) + '</b>';
         if (r.pu.length && c.k === 'j') h += '<br>至少中 1 張指定 PU：' + (pOne(r.pulls) * 100).toFixed(1) + '%' + (k > 1 ? ' · 任一 PU ' + (pOne(r.pulls, k) * 100).toFixed(1) + '%' : '');
       }
       if (r.ceilN && (r.pulls || r.pink)) {
         if (r.pink) h += '<br>粉券 ' + r.pink + ' 張抵 ' + r.pink * 10 + ' 抽' + (r.pinkOk ? '' : ' <b class="bad">粉券不夠（輪到這池時只剩 ' + Math.max(0, r.pinkAvail) + ' 張）</b>') + '：天井只要再抽 <b>' + r.needPulls + '</b> 抽';
-        h += '<br>天井進度 ' + Math.min(r.exch, r.ceilN) + '／' + r.ceilN + (r.reach ? ' <b class="ok">已到天井，可換 PU 卡</b>' : '（還差 ' + (r.ceilN - r.exch) + ' 抽）');
+        if (r.ok) h += r.reach ? '<br><b class="ok">照計畫可到天井（' + r.ceilN + ' 抽）</b>' : '<br>照計畫天井進度 ' + r.exch + '／' + r.ceilN + '（還差 ' + (r.ceilN - r.exch) + ' 抽）';
       }
       proj = '<div class="proj">' + h + '</div>';
     }
@@ -446,7 +462,9 @@ function render() {
     return '<div class="g" id="g' + r.key + '"><div class="dt"><b>' + fd(r.s) + '</b>' + (r.src === 'tw' ? '' : '台服預估 · ') + Math.ceil((r.s - now) / DAY) + ' 天後<br>' + fr(r.s, r.e) + (r.src === 'pred' && r.jpS ? '<br><span class="jpf" title="日服開始日">日服 ' + new Date(r.jpS).getFullYear() + '/' + md(r.jpS) + '</span>' : '') + '</div>' +
       '<div><div class="nm">' + esc(r.name) + '</div><div class="row" style="margin-top:4px;gap:6px"><span class="chip">' + esc(TYPE[r.type] || r.type) + '</span>' + (LIMITED.has(r.type) ? '<span class="chip" style="background:var(--acc-soft);color:var(--acc-2)">限定</span>' : '') + kindC + srcC + (missN != null && r.pu.length ? '<span class="chip" style="' + (missN ? 'color:var(--acc-2)' : 'color:var(--ok)') + '">' + (missN ? '缺 ' + missN + ' 張' : '全部都有') + '</span>' : '') + '</div>' + puH + '</div>' +
       '<div class="pl">' + ctl + proj + '</div></div>';
-  }).join('') + (rest > 0 ? '<div class="row" style="justify-content:center;padding:10px 0"><button class="btn" id="moreG">再顯示 ' + Math.min(30, rest) + ' 池（還有 ' + rest + ' 池）</button>' + (rest > 30 ? '<button class="btn" id="allG">全部顯示</button>' : '') + '</div>' : '') || '<div class="empty">這個篩選沒有卡池。</div>';
+  }).join('') + (rest > 0 ? '<div class="row" style="justify-content:center;padding:10px 0"><button class="btn" id="moreG">再顯示 ' + Math.min(30, rest) + ' 池（還有 ' + rest + ' 池）</button>' + (rest > 30 ? '<button class="btn" id="allG">全部顯示</button>' : '') + '</div>' : '') || emptyHtml(filt);
+  if ($('#emAll')) $('#emAll').onclick = () => setFilt('all');
+  if ($('#emOwn')) $('#emOwn').onclick = () => { $('#resAdv').open = true; const p = $('#pid'); p.focus({ preventScroll: true }); if (EMB) setTimeout(() => parent.postMessage({ sekaiScrollTo: p.getBoundingClientRect().top - 160 }, '*'), 150); else p.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
   if ($('#moreG')) $('#moreG').onclick = () => { S.lim = lim + 30; render(); };
   if ($('#allG')) $('#allG').onclick = () => { S.lim = 1e6; render(); };
   $$('#list .pulls').forEach(i => i.onchange = () => { const v = Math.min(3000, Math.max(0, Math.round(+i.value || 0)));   // 跟載入時的檢查同一個範圍（整數、最多 3000）
@@ -457,7 +475,7 @@ function render() {
   if (window.__planPost) window.__planPost();
 }
 function drawChart(rows, endT) {
-  const W = Math.max(300, Math.round(($('#chart').clientWidth || 800))), H = 170, pad = { l: 46, r: 10, t: 12, b: 22 };
+  const W = Math.max(300, Math.round(($('#chart').clientWidth || 800))), H = 170, pad = { l: 46, r: 18, t: 12, b: 22 };
   $('#chart').setAttribute('viewBox', '0 0 ' + W + ' ' + H);
   /* 兩條線：免費＋付費的總數、其中付費的部分（有償池只能用它）。想抽的池在開始那一刻扣掉 */
   const P = rows.filter(r => r.pulls || r.pink), ts = [];

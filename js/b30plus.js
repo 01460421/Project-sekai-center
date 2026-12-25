@@ -134,7 +134,7 @@ export function init(B) {
       return arr.reduce((a, b) => a + b, 0) / 30 - sum / 30;
     };
     const base = top.length ? floor : 28;
-    const pool = D.charts.filter(c => (B.marks[B.key(c)] | 0) < 2 && (showJp || !c.jp));
+    const pool = D.charts.filter(c => (B.marks[B.key(c)] | 0) < 2 && (showJp || (!c.jp && !B.wait(c))));
     let hi = base + 1.2, rows = pool.filter(c => { const v = B.cval(c); return v > base && v <= hi; });
     if (rows.length < 6) { hi = base + 2.2; rows = pool.filter(c => { const v = B.cval(c); return v > base && v <= hi; }); }
     rows.sort((a, b) => B.cval(a) - B.cval(b));
@@ -143,7 +143,7 @@ export function init(B) {
   function rowHtml(c, right) {
     const m = B.marks[B.key(c)] | 0;
     return `<div class="bp-row"><span class="bp-c">${esc(B.cTxt(c))}</span><span class="bp-d ${c.d}">${DAB[c.d] || c.d} ${esc(B.lvT ? B.lvT(c) : c.lv)}</span>
-      <span class="bp-t" title="${esc((c.tc ? c.tc + ' / ' : '') + c.t)}">${esc(B.name(c))}<small>${m === 2 ? '已 AP' : m === 1 ? '已 FC，還沒 AP' : '還沒 FC'}${c.jp ? ' · 日服限定' : ''}</small></span>${right}</div>`;
+      <span class="bp-t" title="${esc((c.tc ? c.tc + ' / ' : '') + c.t)}">${esc(B.name(c))}<small>${m === 2 ? '已 AP' : m === 1 ? '已 FC，還沒 AP' : '還沒 FC'}${c.jp ? ' · 日服限定' : B.wait(c) ? ' · 未上線' : ''}</small></span>${right}</div>`;
   }
   function renderRec() {
     const el = document.getElementById('bpRec'); if (!el) return;
