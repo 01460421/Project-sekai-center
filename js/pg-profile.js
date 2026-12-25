@@ -101,7 +101,8 @@ export function pgProfileMembers() {
   const jpMiss = P => !!P && P.srv === 'jp' && !F.jp;
   const cardsOf = P => P.srv === 'jp' && F.jp ? F.jp.list : F.D.CARDS;
   const cardOf = (P, id) => (P.srv === 'jp' && F.jp ? F.jp.map : F.D.CARD)[id];
-  const songsOf = P => P.srv === 'jp' ? F.D.SONGS : F.D.SONGS.filter(s => !s.jp);   // 分母跟著伺服器
+  // 分母跟著伺服器，還沒上線的曲子不算
+  const songsOf = P => { const now = Date.now(), jp = P.srv === 'jp'; return F.D.SONGS.filter(s => { const t = jp ? s.jpp || s.published : s.published; return (jp || !s.jp) && (!t || t <= now); }); };
 
   function build(id, srv, hs, hk) {
     const P = { id, srv, name: '', rank: 0, word: '', twitter: '', hs: !!hs, hk: !!hk, power: null, diff: {}, multi: null, chars: {}, chal: { best: null, per: {} }, res: new Map(), unlocked: null, cards: null, mats: null, honors: null, decks: [], upload: 0 };
@@ -174,10 +175,11 @@ export function pgProfileMembers() {
       F.root = el;
       this.loadConsts && this.loadConsts();
       el.innerHTML = '<div class="pfa-card pfa-form">' +
-        '<div class="pfa-row"><input type="text" class="lu-in" id="pfa-pid" inputmode="numeric" enterkeyhint="search" autocomplete="off" placeholder="玩家 ID（純數字）" aria-label="玩家 ID">' +
+        '<div class="pfa-sum"><span id="pfa-sumT"></span><button type="button" class="set-btn" id="pfa-again">換人／比較</button></div>' +
+        '<div class="pfa-row pfa-q"><input type="text" class="lu-in" id="pfa-pid" inputmode="numeric" enterkeyhint="search" autocomplete="off" placeholder="玩家 ID（純數字）" aria-label="玩家 ID">' +
         '<input type="text" class="lu-in" id="pfa-vs" inputmode="numeric" enterkeyhint="search" autocomplete="off" placeholder="比較對象的玩家 ID（選填）" aria-label="比較對象的玩家 ID">' +
         '<button type="button" class="lu-go" id="pfa-go">分析</button></div>' +
-        '<p class="pfa-note" id="pfa-srvnote"></p>' +
+        '<details class="pfa-src-d"><summary>資料來源</summary><p class="pfa-note" id="pfa-srvnote"></p></details>' +
         '<div id="pfa-load" hidden><div class="pfa-note" id="pfa-loadT"></div><div class="pfa-prog"><i id="pfa-loadB" style="width:0"></i></div></div>' +
         '<div class="pfa-err" id="pfa-err" role="alert" hidden></div></div>' +
         '<div id="pfa-res" hidden><div class="pfa-card" id="pfa-hero"></div>' +
@@ -186,6 +188,7 @@ export function pgProfileMembers() {
         '<div class="empty" id="pfa-intro"><b>填玩家 ID 開始</b>自己的 ID 在遊戲右上角選單 → 個人檔案；查別人也可以，只讀公開資料。</div>';
       el.querySelectorAll('.pfa-tabs [role="tab"]').forEach(b => { b.onclick = () => this._pfTab(b.dataset.v, true); });
       const go = () => this._pfGo();
+      this._pfQ('#pfa-again').onclick = () => { F.fold = false; this._pfMini(false); const i = this._pfQ('#pfa-pid'); if (i) { i.focus(); i.select(); } };
       this._pfQ('#pfa-go').onclick = go;
       this._pfQ('#pfa-pid').onkeydown = e => { if (e.key === 'Enter') go(); };
       this._pfQ('#pfa-vs').onkeydown = e => { if (e.key === 'Enter') go(); };
@@ -202,14 +205,16 @@ export function pgProfileMembers() {
       window.__profile = { state: F.st, go };   // 測試用（tests/smoke.mjs、Playwright）
       if (F.st.A) {   // 回到這頁：上次查的結果還在
         this._pfQ('#pfa-pid').value = F.st.A.id; this._pfQ('#pfa-vs').value = F.st.B ? F.st.B.id : (F.last && F.last.vs) || '';
-        this._pfRender();
+        F.fold = true; this._pfRender();
       }
       this._pfSync(true);
     },
+    /* 手機：查到之後查詢列收成一行，按「換人／比較」再展開（樣式在 templates/profile.html 的 .mini） */
+    _pfMini(on) { const f = this._pfQ('.pfa-form'); if (f) f.classList.toggle('mini', !!on); },
     _pfSrvNote() {
       const t = this._pfQ('#pfa-srvnote'); if (!t) return;
-      t.textContent = this.SRV === 'jp' ? '日服：讀 Haruki 工具箱的公開 suite（玩家要在工具箱上傳過並允許公開 API）。伺服器跟著全站的台服／日服切換。資料只在你的瀏覽器裡整理，不會上傳。'
-        : '台服讀 HiSekai 的公開檔案（遊戲內「公開個人檔案」要開）；再去 Haruki 工具箱讀公開 suite（玩家要在工具箱上傳過並允許公開 API）才有每首歌、每位角色與材料的細節。伺服器跟著全站的台服／日服切換。資料只在你的瀏覽器裡整理，不會上傳。';
+      t.textContent = this.SRV === 'jp' ? '日服：Haruki 工具箱的公開 suite（玩家上傳過並允許公開 API）。資料只在這個瀏覽器裡整理，不會上傳。'
+        : '台服：HiSekai 公開檔案（遊戲內要開「公開個人檔案」）。每首歌、每位角色與材料的細節來自 Haruki 工具箱的公開 suite（玩家上傳過並允許公開 API）。資料只在這個瀏覽器裡整理，不會上傳。';
     },
     /* 網址／狀態 → 畫面。first：剛掛上（沒指定玩家時帶入自己的 ID） */
     _pfSync(first) {
@@ -251,14 +256,14 @@ export function pgProfileMembers() {
       const show = (t, w) => { if (!F.root) return; const l = this._pfQ('#pfa-load'), tt = this._pfQ('#pfa-loadT'), bb = this._pfQ('#pfa-loadB'); if (l) l.hidden = false; if (t != null && tt) tt.textContent = t; if (w != null && bb) bb.style.width = w; };
       // 先取消上一位讀完時排的「收起進度條」：以前讀比較對象時，進度條 0.3 秒後就被第一位留下的計時器收掉
       clearTimeout(F.hideT); if (L && T && B) show(null, '5%');
-      let hs = null, hk = null, hsErr = '', hkErr = '', hkFail = false;
-      if (srv === 'tw') { show(label + '：讀取 HiSekai 公開檔案…'); try { hs = await fetchHs(id); } catch (e) { hsErr = netMsg(e); } show(null, '25%'); if (hs && onHs) { try { onHs(hs); } catch (e) {} } }
+      let hs = null, hk = null, hsErr = '', hkErr = '', hkFail = false, no = false;
+      if (srv === 'tw') { show(label + '：讀取 HiSekai 公開檔案…'); try { hs = await fetchHs(id); } catch (e) { hsErr = netMsg(e); no = e.status === 404; } show(null, '25%'); if (hs && onHs) { try { onHs(hs); } catch (e) {} } }
       show(label + '：讀取 Haruki 工具箱公開 suite…（約 5～10 MB）');
       // content-length 是壓縮後的大小、讀到的是解壓後的位元組，比總量大時就不顯示總量，進度條停在 95%
       try { hk = await fetchHk(id, srv, (got, total) => { const ok = total && got <= total; show(label + '：讀取 Haruki 公開 suite… ' + (got / 1048576).toFixed(1) + ' MB' + (ok ? '／' + (total / 1048576).toFixed(1) + ' MB' : ''), (25 + (total ? Math.min(1, got / total) * 70 : 40)) + '%'); }); }
       catch (e) { hkFail = e.message !== 'not_public'; hkErr = hkFail ? netMsg(e) : '沒有 Haruki 公開 suite（玩家沒上傳過，或沒開公開 API）'; }
       show(null, '100%'); F.hideT = setTimeout(() => { const l = this._pfQ('#pfa-load'); if (l) l.hidden = true; }, 300);
-      if (!hs && !hk) throw new Error((hsErr ? 'HiSekai：' + hsErr + '；' : '') + (hkErr ? 'Haruki：' + hkErr : ''));
+      if (!hs && !hk) { const e = new Error((hsErr ? 'HiSekai：' + hsErr + '；' : '') + (hkErr ? 'Haruki：' + hkErr : '')); e.kind = no ? 'id' : srv === 'jp' && !hkFail ? 'suite' : 'net'; throw e; }
       const P = build(id, srv, hs, hk); P.hsErr = hsErr; P.hkErr = hkErr; P.hkFail = hkFail; return P;
     },
     async _pfGo() {
@@ -269,7 +274,7 @@ export function pgProfileMembers() {
       if (!id) { this._pfToast(pi.value.trim() ? '玩家 ID 是 6～20 位數字，請再確認' : '請填玩家 ID'); return; }
       if (F.st.loading) return;
       const srv = this.SRV === 'jp' ? 'jp' : 'tw', st = F.st;   // 讀取中切換台服／日服不影響這一次
-      st.loading = true; F.last = { id, vs, srv };
+      st.loading = true; F.last = { id, vs, srv }; F.fold = true;
       const E = this._pfQ('#pfa-err'), go = this._pfQ('#pfa-go');
       if (E) { E.hidden = true; } if (go) go.disabled = true;
       try {
@@ -290,7 +295,10 @@ export function pgProfileMembers() {
         if (Er) {
           const R = this._pfQ('#pfa-res'), I = this._pfQ('#pfa-intro'); if (R) R.hidden = true; if (I) I.hidden = true;
           Er.hidden = false;
-          Er.innerHTML = '<b>讀不到資料</b><span>' + esc(e && e.message) + '</span><div class="pfa-row"><a class="set-btn" href="https://haruki.seiunx.com/upload-data" target="_blank" rel="noopener">前往 Haruki 上傳 ↗︎</a><a class="set-btn" href="https://haruki.seiunx.com/user/game-account-bindings" target="_blank" rel="noopener">開啟公開 API ↗︎</a><button type="button" class="set-btn" id="pfa-errRetry">重試</button></div>';
+          F.fold = false; this._pfMini(false);
+          // 依原因給下一步：ID 查無（台服）只要重試、日服沒有 suite 才給 Haruki 的兩顆、其他（逾時、連不上）照實寫原因
+          const k = e && e.kind, lk = (u, t) => '<a class="set-btn" href="https://haruki.seiunx.com/' + u + '" target="_blank" rel="noopener">' + t + ' ↗︎</a>';
+          Er.innerHTML = '<b>' + (k === 'id' ? '找不到這個 ID' : k === 'suite' ? '沒有 Haruki 公開 suite' : '讀不到資料') + '</b><span>' + (k === 'id' ? '請確認數字，或在遊戲內開啟「公開個人檔案」。自己的 ID 在遊戲右上角選單 → 個人檔案。' : k === 'suite' ? '玩家沒有上傳過，或沒有開啟公開 API。' : esc(e && e.message)) + '</span><div class="pfa-row">' + (k === 'suite' ? lk('upload-data', '前往 Haruki 上傳') + lk('user/game-account-bindings', '開啟公開 API') : '') + '<button type="button" class="set-btn" id="pfa-errRetry">重試</button></div>';
           const rt = this._pfQ('#pfa-errRetry'); if (rt) rt.onclick = () => this._pfGo();
         }
       }
@@ -304,6 +312,8 @@ export function pgProfileMembers() {
       F.consts = this.state.consts || null;
       const q = s => this._pfQ(s);
       q('#pfa-res').hidden = false; q('#pfa-intro').hidden = true; q('#pfa-err').hidden = true;
+      if (F.fold) { F.fold = false; this._pfMini(true); }   // 只在查完後第一次畫時收合；之後重畫（隱藏名稱、Haruki 補到）不動使用者展開的查詢列
+      q('#pfa-sumT').textContent = this._pfAnon() ? '玩家' : 'ID ' + P.id;
       this._pfJpRetry(P);
       q('#pfa-hero').innerHTML = this._pfHero(P);
       q('#pfa-p-ov').innerHTML = this._pfOverview(P); q('#pfa-p-ch').innerHTML = this._pfChars(P); q('#pfa-p-sg').innerHTML = this._pfSongs(P);
@@ -312,6 +322,7 @@ export function pgProfileMembers() {
       const an = q('#pfa-anon'); if (an) an.onclick = () => { F.anon = !this._pfAnon(); try { localStorage.setItem('sekai-profile-anon', F.anon ? '1' : '0'); } catch (e) {} this._pfRender(); const b = this._pfQ('#pfa-anon'); if (b) b.focus(); };
       if (F.tab === 'pc') this._pfCard();
       F.root.querySelectorAll('#pfa-p-sg .pfa-seg button').forEach(b => { b.onclick = () => { b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); F.root.querySelectorAll('#pfa-p-sg [data-d]').forEach(x => { x.hidden = x.dataset.d !== b.dataset.v; }); }; });
+      const mo = q('#pfa-more'); if (mo && this.state.mobile) mo.onclick = e => { if (e.target.closest('.set-btn')) mo.open = false; };
       const cp = q('#pfa-copySum'); if (cp) cp.onclick = () => this._pfCopy(this._pfSummary(P), '已複製摘要');
       /* 結果分享圖卡（js/share-result.js，按下才載入）。暱稱與 ID 預設不放，視窗裡勾選才加上 */
       const si = q('#pfa-shareImg'); if (si) si.onclick = () => {
@@ -339,14 +350,15 @@ export function pgProfileMembers() {
     _pfHero(P) {
       const up = P.upload ? new Date(P.upload).toLocaleString() : '', anon = this._pfAnon();
       const idLine = [anon ? '' : 'ID ' + esc(P.id), P.rank ? 'Rank ' + P.rank : '', !anon && P.twitter ? '@' + esc(P.twitter) : '', P.joined ? '<span title="由日服玩家 ID 推算；計算方式參考 SYSbuga">建立帳號約於 ' + ymd(P.joined) + '</span>' : ''].filter(Boolean).join(' · ');
-      return '<div class="pfa-hero"><div style="flex:1;min-width:0"><div class="pfa-nm' + (anon ? '' : ' notranslate') + '">' + esc(this._pfName(P)) + '</div>' + (idLine ? '<div class="pfa-id">' + idLine + '</div>' : '') + (P.word && !anon ? '<div class="pfa-word notranslate">' + esc(P.word) + '</div>' : '') + '</div>' +
-        '<div class="pfa-row"><span class="pfa-src ' + (P.hs ? 'ok' : 'no') + '" title="' + esc(P.hsErr || '') + '">' + (P.srv === 'tw' ? (P.hs ? 'HiSekai 公開檔案' : 'HiSekai 沒讀到') : '日服') + '</span><span class="pfa-src ' + (P.hk ? 'ok' : 'no') + '" title="' + esc(P.hkErr || '') + '">' + (P.hkLoading ? 'Haruki suite 讀取中…' : P.hk ? 'Haruki suite' + (up ? '（<span>上傳時間</span> <span class="notranslate">' + esc(up) + '</span>）' : '') : 'Haruki suite 沒讀到') + '</span></div>' +
-        '<div class="pfa-row"><button type="button" class="set-btn" id="pfa-copySum">複製摘要</button><button type="button" class="set-btn" id="pfa-shareImg">分享圖卡</button><button type="button" class="set-btn" id="pfa-shareBtn">分享連結</button><a class="set-btn" href="' + esc(this._linkTo('lookup', { luId: P.id })) + '" data-pfa-go="lookup" data-id="' + esc(P.id) + '">玩家查詢頁</a><button type="button" class="set-btn" id="pfa-anon" aria-pressed="' + anon + '">' + (anon ? '顯示名稱與 ID' : '隱藏名稱與 ID') + '</button></div></div>' +
+      return '<div class="pfa-hero"><div class="pfa-who"><div class="pfa-nm' + (anon ? '' : ' notranslate') + '">' + esc(this._pfName(P)) + '</div>' + (idLine ? '<div class="pfa-id">' + idLine + '</div>' : '') + (P.word && !anon ? '<div class="pfa-word notranslate">' + esc(P.word) + '</div>' : '') + '</div>' +
+        '<div class="pfa-row pfa-srcs"><span class="pfa-src ' + (P.hs ? 'ok' : 'no') + '" title="' + esc(P.hsErr || '') + '">' + (P.srv === 'tw' ? (P.hs ? 'HiSekai 公開檔案' : 'HiSekai 沒讀到') : '日服') + '</span><span class="pfa-src ' + (P.hk ? 'ok' : 'no') + '" title="' + esc(P.hkErr || '') + '">' + (P.hkLoading ? 'Haruki suite 讀取中…' : P.hk ? 'Haruki suite' + (up ? '（<span>上傳時間</span> <span class="notranslate">' + esc(up) + '</span>）' : '') : 'Haruki suite 沒讀到') + '</span></div>' +
+        '<div class="pfa-row"><button type="button" class="set-btn" id="pfa-shareImg">分享圖卡</button><button type="button" class="set-btn" id="pfa-anon" aria-pressed="' + anon + '">' + (anon ? '顯示名稱與 ID' : '隱藏名稱與 ID') + '</button>' +
+        '<details class="mt-fold mt-more" id="pfa-more"' + (this.state.mobile ? '' : ' open') + '><summary><span>更多</span></summary><div class="mt-more-in"><button type="button" class="set-btn" id="pfa-copySum">複製摘要</button><button type="button" class="set-btn" id="pfa-shareBtn">分享連結</button><a class="set-btn" href="' + esc(this._linkTo('lookup', { luId: P.id })) + '" data-pfa-go="lookup" data-id="' + esc(P.id) + '">玩家查詢頁</a></div></details></div></div>' +
         // suite 是逾時／伺服器錯誤而不是「沒公開」時，不能叫玩家去上傳，給重試
         (P.hkLoading ? '' : !P.hk && P.hkFail ? '<p class="pfa-note" style="margin-top:8px">Haruki 公開 suite 這次沒讀到（' + esc(P.hkErr) + '），歌曲、卡片、豆森材料與每位角色的挑戰分數暫時看不到。<button type="button" class="set-btn" id="pfa-heroRetry">重試</button></p>' : !P.hk ? '<p class="pfa-note" style="margin-top:8px">沒有 Haruki 公開 suite：歌曲、卡片、豆森材料與每位角色的挑戰分數需要它。玩家在 <a href="https://haruki.seiunx.com/" target="_blank" rel="noopener">Haruki 工具箱</a> 上傳遊戲資料並把 suite 設成「允許公開 API」後再查一次。</p>' : '');
     },
     _pfOverview(P) {
-      const d = P.diff, tot = {}, now = Date.now(), pool = songsOf(P).filter(s => { const t = P.srv === 'jp' ? s.jpp || s.published : s.published; return !t || t <= now; }), CH = F.D.CH; DIFFS.forEach(k => { tot[k] = pool.filter(s => s.lv && s.lv[k] != null).length; });
+      const d = P.diff, tot = {}, pool = songsOf(P), CH = F.D.CH; DIFFS.forEach(k => { tot[k] = pool.filter(s => s.lv && s.lv[k] != null).length; });
       const t = [];
       if (P.power) t.push(['綜合力', n(P.power.total), '卡片 ' + n(P.power.basic)]);
       if (P.rank) t.push(['玩家等級', 'Rank ' + P.rank, '']);
@@ -360,7 +372,7 @@ export function pgProfileMembers() {
       let h = '<div class="pfa-card"><h2>總覽</h2><div class="pfa-tiles">' + t.map(x => '<div class="pfa-tile"><span>' + x[0] + '</span><b>' + x[1] + '</b>' + (x[2] ? '<small>' + x[2] + '</small>' : '') + '</div>').join('') + '</div></div>';
       if (P.power) {
         const p = P.power, parts = [['卡片基礎', p.basic, '#5b8def'], ['區域道具', p.area, '#49b36b'], ['角色等級', p.charRank, '#f0a030'], ['稱號', p.honor, '#c060c0'], ['豆森家具', p.fixture, '#2fb5a8'], ['豆森大門', p.gate, '#8e6cd6']].filter(x => x[1] > 0), sum = parts.reduce((s, x) => s + x[1], 0) || 1;
-        h += '<div class="pfa-card"><h2>綜合力拆解 <span class="n">合計 ' + n(p.total) + '</span></h2><div class="pfa-bar">' + parts.map(x => '<i style="width:' + (x[1] / sum * 100) + '%;background:' + x[2] + '" title="' + x[0] + ' ' + n(x[1]) + '"></i>').join('') + '</div><div class="pfa-legend">' + parts.map(x => '<span><i style="background:' + x[2] + '"></i>' + x[0] + ' <b class="pfa-mono">' + n(x[1]) + '</b> <span class="pfa-dim">' + pct(x[1], sum) + '</span></span>').join('') + '</div><p class="pfa-note" style="margin-top:8px">區域道具與豆森加成不吃卡，升角色等級與擺豆森家具是「不抽卡也能漲」的部分。</p></div>';
+        h += '<div class="pfa-card"><h2>綜合力拆解 <span class="n">合計 ' + n(p.total) + '</span></h2><div class="pfa-bar">' + parts.map(x => '<i style="width:' + (x[1] / sum * 100) + '%;background:' + x[2] + '" title="' + x[0] + ' ' + n(x[1]) + '"></i>').join('') + '</div><div class="pfa-legend">' + parts.map(x => '<span><i style="background:' + x[2] + '"></i>' + x[0] + ' <b class="pfa-mono">' + n(x[1]) + '</b> <span class="pfa-dim">' + pct(x[1], sum) + '</span></span>').join('') + '</div></div>';
       }
       if (Object.keys(d).length) h += '<div class="pfa-card"><h2>各難度進度 <span class="n">分母是' + (P.srv === 'jp' ? '日服' : '台服') + '已上線的譜面數</span></h2><div class="pfa-rings">' +
         DIFFS.filter(k => d[k]).map(k => { const x = d[k], T = tot[k] || 0, ap = Math.min(x.ap, T), fc = Math.min(Math.max(x.fc, ap), T), cl = Math.min(Math.max(x.clear, fc), T), p = v => T ? v / T * 100 : 0;
@@ -391,7 +403,7 @@ export function pgProfileMembers() {
       const low = list.slice(-5).reverse();
       return '<div class="pfa-card"><h2>角色等級 <span class="n">平均 ' + P.avgRank.toFixed(1) + ' · 最高 ' + max + ' · 最低 ' + list[list.length - 1].rank + '</span></h2><div class="pfa-tiles" style="margin-bottom:10px">' + uavg.map(x => '<div class="pfa-tile" style="border-left:4px solid var(--unit-' + x.u + '-text,var(--border))"><span>' + esc(UNIT[x.u] || x.u) + '</span><b>' + x.avg.toFixed(1) + '</b><small>' + x.n + ' 位平均</small></div>').join('') + '</div>' +
         '<div class="pfa-chars">' + list.map(c => '<div class="pfa-ch"><img src="' + charImg(c.id) + '" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async"><div><b>' + esc(c.name) + '</b><div class="mb"><i style="width:' + (c.rank / max * 100) + '%;background:' + c.color + '"></i></div></div><div style="text-align:right"><span class="rk">' + c.rank + '</span>' + (c.exp != null ? '<small>EXP ' + n(c.exp) + '</small>' : '') + '</div></div>').join('') + '</div>' +
-        '<p class="pfa-note" style="margin-top:10px"><span>最低的五位：</span><span>' + low.map(c => esc(c.name) + '（' + c.rank + '）').join('、') + '</span><br><span>角色等級每升一級綜合力加成就多一點，也是「不抽卡也能漲」的來源；多打這幾位的卡（任何難度都算）最有感。</span></p></div>';
+        '<p class="pfa-note" style="margin-top:10px"><span>最低的五位：</span><span>' + low.map(c => esc(c.name) + '（' + c.rank + '）').join('、') + '</span></p></div>';
     },
     _pfSongs(P) {
       if (!P.res.size) return '<div class="empty"><b>需要 Haruki 公開 suite</b>每首歌的成績在那裡。有了之後這裡會列出各難度最容易補的下一首 FC／AP、各等級的完成度與最高難度紀錄。</div>';
@@ -424,7 +436,7 @@ export function pgProfileMembers() {
       return '<div class="pfa-card"><h2>挑戰 Live <span class="n">' + [P.chal.best ? '最高 ' + n(P.chal.best.score) + '（' + esc((CH[P.chal.best.id] || {}).name || '') + '）' : '', hasScore ? '26 位合計 ' + n(sum) : '', '關卡 ' + n(doneSum) + '／' + n(totSum)].filter(Boolean).map(x => '<span>' + x + '</span>').join(' · ') + '</span></h2>' +
         (hasScore ? '' : '<p class="pfa-note" style="margin-bottom:8px">每位角色的分數要有 Haruki 公開 suite；這裡先用公開檔案裡的關卡進度。</p>') +
         '<div class="pfa-chars">' + rows.map(r => '<div class="pfa-ch"><img src="' + charImg(r.id) + '" alt="" referrerpolicy="no-referrer" loading="lazy" decoding="async"><div><b>' + esc(r.name) + '</b><div class="mb"><i style="width:' + (r.score / max * 100) + '%;background:' + r.color + '"></i></div><small>關卡 ' + r.done + (r.total ? '／' + r.total : '') + '</small></div><div style="text-align:right"><span class="rk" style="font-size:14px">' + (r.score ? n(r.score) : '—') + '</span></div></div>').join('') + '</div>' +
-        '<p class="pfa-note" style="margin-top:10px">挑戰 Live 每位角色每天一次，分數只跟該角色的卡與技能有關；關卡獎勵（水晶、素材）是固定的，進度落後的角色先推關最划算。</p></div>';
+        '<p class="pfa-note" style="margin-top:10px">每日 1 次；關卡獎勵為固定內容。</p></div>';
     },
     _pfCards(P) {
       if (!P.cards) return '<div class="empty"><b>需要 Haruki 公開 suite</b>持卡清單在那裡；有了之後這裡會算各稀有度與各角色的收集率、專精與特訓數。</div>';
@@ -446,7 +458,7 @@ export function pgProfileMembers() {
       // 第二個 ID 讀失敗時原本只閃一下提示，這一頁還寫「要比較就填第二個 ID」，看起來像沒填
       if (!B && err) return '<div class="empty"><b>比較對象讀不到</b>' + esc(err) + '</div>';
       if (!B) return '<div class="empty"><b>要比較就在上面填第二個 ID</b>兩個帳號的等級、綜合力、FC／AP、挑戰 Live、持卡會並排，再列 26 位角色等級的差。</div>';
-      const CH = F.D.CH;
+      const CH = F.D.CH, th = P => { const t = esc(this._pfName(P)); return '<th class="num notranslate" title="' + t + '"><span class="nm">' + t + '</span></th>'; };   // 名稱限寬，完整的在卡片標題
       const M = [
         ['玩家等級', P => P.rank], ['綜合力', P => P.power && P.power.total], ['卡片基礎綜合力', P => P.power && P.power.basic], ['區域道具加成', P => P.power && P.power.area], ['角色等級加成', P => P.power && P.power.charRank],
         ['角色平均等級', P => P.avgRank ? +P.avgRank.toFixed(1) : null], ['角色等級合計', P => { const v = Object.values(P.chars).map(c => c.rank); return v.length ? v.reduce((a, b) => a + b, 0) : null; }],
@@ -454,11 +466,11 @@ export function pgProfileMembers() {
         ['持有卡片', P => P.cards && P.cards.length], ['專精 5 張數', P => P.cards && P.cards.filter(c => c.mr >= 5).length], ['稱號數', P => P.honors]];
       ['expert', 'master', 'append'].forEach(d => { M.push([DN[d] + ' 通關', P => P.diff[d] && P.diff[d].clear], [DN[d] + ' FC', P => P.diff[d] && P.diff[d].fc], [DN[d] + ' AP', P => P.diff[d] && P.diff[d].ap]); });
       const cls = (x, y) => x > y ? 'win' : x < y ? 'lose' : '';
-      let h = '<div class="pfa-card"><h2>比較 <span class="n notranslate">' + esc(this._pfName(A)) + ' vs ' + esc(this._pfName(B)) + '</span></h2><div class="pfa-tw"><table class="pfa-t pfa-cmp"><thead><tr><th>項目</th><th class="num notranslate">' + esc(this._pfName(A)) + '</th><th class="num notranslate">' + esc(this._pfName(B)) + '</th><th class="num">差</th></tr></thead><tbody>';
+      let h = '<div class="pfa-card"><h2>比較 <span class="n notranslate">' + esc(this._pfName(A)) + ' vs ' + esc(this._pfName(B)) + '</span></h2><div class="pfa-tw"><table class="pfa-t pfa-cmp"><thead><tr><th>項目</th>' + th(A) + th(B) + '<th class="num">差</th></tr></thead><tbody>';
       M.forEach(m => { const a = m[1](A), b = m[1](B); if (a == null && b == null) return; const ok = a != null && b != null, da = ok ? a - b : null; h += '<tr><td>' + m[0] + '</td><td class="a ' + (ok ? cls(a, b) : '') + '">' + n(a) + '</td><td class="b ' + (ok ? cls(b, a) : '') + '">' + n(b) + '</td><td class="num pfa-dim">' + (da == null ? '—' : (da > 0 ? '+' : '') + n(Math.round(da * 10) / 10)) + '</td></tr>'; });
       h += '</tbody></table></div></div>';
       const ids = Object.keys(CH).map(Number).filter(id => (A.chars[id] || B.chars[id]));
-      if (ids.length) h += '<div class="pfa-card"><h2>角色等級</h2><div class="pfa-tw"><table class="pfa-t pfa-cmp"><thead><tr><th>角色</th><th class="num notranslate">' + esc(this._pfName(A)) + '</th><th class="num notranslate">' + esc(this._pfName(B)) + '</th><th class="num">差</th></tr></thead><tbody>' + ids.map(id => { const a = (A.chars[id] || {}).rank || 0, b = (B.chars[id] || {}).rank || 0, d = a - b; return '<tr><td><span class="pfa-chip"><i style="background:' + CH[id].color + '"></i>' + esc(CH[id].name) + '</span></td><td class="a ' + cls(a, b) + '">' + a + '</td><td class="b ' + cls(b, a) + '">' + b + '</td><td class="num pfa-dim">' + (d > 0 ? '+' : '') + d + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+      if (ids.length) h += '<div class="pfa-card"><h2>角色等級</h2><div class="pfa-tw"><table class="pfa-t pfa-cmp"><thead><tr><th>角色</th>' + th(A) + th(B) + '<th class="num">差</th></tr></thead><tbody>' + ids.map(id => { const a = (A.chars[id] || {}).rank || 0, b = (B.chars[id] || {}).rank || 0, d = a - b; return '<tr><td><span class="pfa-chip"><i style="background:' + CH[id].color + '"></i>' + esc(CH[id].name) + '</span></td><td class="a ' + cls(a, b) + '">' + a + '</td><td class="b ' + cls(b, a) + '">' + b + '</td><td class="num pfa-dim">' + (d > 0 ? '+' : '') + d + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
       return h;
     },
     _pfSummary(P) {
