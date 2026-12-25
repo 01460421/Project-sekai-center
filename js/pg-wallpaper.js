@@ -40,6 +40,9 @@ export function pgWallpaperMembers() {
   const SL = [['ts', '字級', 60, 160, 100], ['z', '縮放', 100, 250, 100], ['br', '亮度', -50, 50, 0], ['ct', '對比', -50, 50, 0], ['sa', '飽和', -100, 100, 0], ['bl', '背景模糊', 0, 100, 50], ['ov', '遮罩強度', 0, 200, 100], ['dn', '裝飾多寡', 0, 200, 100], ['gr', '底片顆粒', 0, 100, 0], ['vg', '暗角', 0, 100, 0]];
   const DEF = { id: 0, tr: 1, d: 'tate', v: {}, sz: 'qhd', cw: 2560, ch: 1440, tx: 1, fx: 0.5, fy: 0.3, flip: 0, pm: 'lock', mir: 0, fo: '', ac: '', t: {}, ex: [], srv: '' };
   SL.forEach(s => { DEF[s[0]] = s[4]; });
+  const BLEED = { tate: 1, cover: 1, night: 1, unit: 1, neon: 1, retro: 1, cal: 1 };   // 滿版設計（js/wallart.js 的 bleed）：卡面只有一個方向會被裁掉，另一個方向的位置拉桿沒有作用
+  const PS_MAX = 12;
+  const isPhone = s => !!s.mobile && Math.min(screen.width, screen.height) < 600;   // 平板直向也算 mobile，但尺寸沿用電腦預設
   const SHARE = Object.keys(DEF);
   const fm = (t, ...a) => t.replace(/\{(\d)\}/g, (_, i) => a[+i]);
   const unitOfChar = ch => (ch <= 20 ? UK[Math.floor((ch - 1) / 4)] : 'vs');
@@ -72,8 +75,9 @@ export function pgWallpaperMembers() {
     bzInit() {
       if (this.state.bz) return;
       let st = null; try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+      if (!st && !this.state.bzs && isPhone(this.state)) st = { sz: /iPhone|iPod/.test(navigator.userAgent || '') ? 'phone' : 'and' };   // 手機第一次開：預設手機尺寸（DEF 不動，舊分享連結的尺寸才不會變）
       st = st && typeof st === 'object' ? st : {};
-      const ps = Array.isArray(st.ps) ? st.ps.filter(p => p && p.n && p.s).slice(0, 12) : [], gd = st.gd ? 1 : 0;
+      const ps = Array.isArray(st.ps) ? st.ps.filter(p => p && p.n && p.s).slice(0, PS_MAX) : [], gd = st.gd ? 1 : 0;
       const u = this.state.bzs ? dec(this.state.bzs) : null;   // 分享連結：網址上的設定蓋過這台瀏覽器上次的
       st = norm(Object.assign({}, st, u ? Object.assign({}, DEF, u) : {}));
       st.ps = ps; st.gd = gd;
@@ -183,6 +187,7 @@ export function pgWallpaperMembers() {
       try { im = await this.bzImgs(r, D); } catch (e) { if (alive()) this.setState({ bzImgSt: 'err' }); return; }
       if (!alive()) return;
       this._bzImgKey = ik;
+      const ar = im.img.width / im.img.height; if (ar > 0 && ar !== this._bzImgR) { this._bzImgR = ar; this.setState({ bzV: (this.state.bzV || 0) + 1 }); }   // 位置拉桿有沒有作用要看圖的比例
       if (this.state.bzImgSt !== 'ok') this.setState({ bzImgSt: 'ok' });
       const off = document.createElement('canvas'); off.width = Math.round(z.w * k); off.height = Math.round(z.h * k);
       const I = this.bzInfo(r, D), o = Object.assign(this.bzOpts(), { more: im.more });
@@ -192,7 +197,20 @@ export function pgWallpaperMembers() {
       const c = this._bzCv; if (c.width !== off.width) c.width = off.width; if (c.height !== off.height) c.height = off.height;
       c.getContext('2d').drawImage(off, 0, 0); off.width = off.height = 0;
       if (wp.gd) L.guides(c, o);   // 圖示示意只畫在預覽
+      this.bzMini();
       this.bzThumbs(im, I, alive);
+    },
+    /* 手機：預覽捲出畫面時，底部導覽列上方的小預覽（把預覽畫布再縮畫一次） */
+    bzMini() {
+      const a = this._bzCv, b = this._bzMiniCv; if (!a || !b || !a.width) return;
+      const h = 168; b.height = h; b.width = Math.max(1, Math.round(h * a.width / a.height));
+      const x = b.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(a, 0, 0, b.width, b.height);
+    },
+    bzWatch(el) {
+      if (this._bzIO) { this._bzIO.disconnect(); this._bzIO = null; }
+      if (!el || !window.IntersectionObserver) return;
+      this._bzIO = new IntersectionObserver(es => { const e = es[es.length - 1], off = !e.isIntersecting && e.boundingClientRect.top < 0; if (off !== !!this.state.bzMini) this.setState({ bzMini: off }); }, { rootMargin: '-90px 0px 0px 0px' });
+      this._bzIO.observe(el);
     },
     /* 設計選單的小縮圖：同一張卡畫十二種設計（16:9），卡、文字或外觀設定變了才重畫 */
     async bzThumbs(im, I, alive) {
@@ -259,8 +277,13 @@ export function pgWallpaperMembers() {
       out.bzTexts = [{ v: '1', n: '放上文字', on: !!wp.tx }, { v: '0', n: '只要圖', on: !wp.tx }];
       out.bzGdOn = wp.gd ? 'true' : 'false';
       out.bzSizes = L.SIZES.map(x => ({ v: x.id, n: SIZE_N[x.id][0], sub: SIZE_N[x.id][1], on: x.id === z.id })).concat([{ v: 'custom', n: '自訂', sub: wp.sz === 'custom' ? z.w + '×' + z.h : '自己填寬高', on: wp.sz === 'custom' }]);
+      if (isPhone(s)) out.bzSizes.sort((a, b) => /^(phone|and)$/.test(b.v) - /^(phone|and)$/.test(a.v));   // 手機：手機尺寸排前面
       out.bzCustom = wp.sz === 'custom'; out.bzCw = String(wp.cw); out.bzCh = String(wp.ch);
       out.bzFx = String(Math.round(clamp01(wp.fx) * 100)); out.bzFy = String(Math.round(clamp01(wp.fy) * 100));
+      /* 滿版設計、沒有放大時：輸出比圖寬＝左右剛好填滿、比圖窄＝上下剛好填滿，那一條拉桿停用（鎖定畫面的卡面區高度是八成） */
+      const boxR = z.w / (z.h * (tall && wp.pm !== 'home' ? 0.8 : 1)), imgR = this._bzImgR || 1.62, fit = BLEED[cur.id] && +wp.z === 100;
+      out.bzFxOff = !!fit && boxR >= imgR; out.bzFyOff = !!fit && boxR <= imgR;
+      out.bzZ = String(wp.z); out.bzZt = (wp.z / 100).toFixed(2) + '×'; out.bzZd = wp.z !== 100;
       out.bzAR = z.w + ' / ' + z.h;
       /* 進階 */
       out.bzAdv = !!s.bzAdv; out.bzAdvX = s.bzAdv ? 'true' : 'false';
@@ -270,12 +293,14 @@ export function pgWallpaperMembers() {
       const acc = I.c1;
       out.bzAcc = [{ v: '', n: '角色色', c: I.cc, on: !wp.ac }, { v: 'u', n: '團體色', c: I.c2, on: wp.ac === 'u' }].concat(PAL.map(([c, n]) => ({ v: c, n, c, on: wp.ac === c })));
       out.bzAccHex = /^#/.test(acc) ? acc : '#888888';
-      out.bzSl = SL.map(([k, n, a, b, d]) => ({ k, n, a: String(a), b: String(b), v: String(wp[k]), val: k === 'z' ? (wp[k] / 100).toFixed(2) + '×' : a < 0 ? (wp[k] > 0 ? '+' : '') + wp[k] : wp[k] + (b > 100 || k === 'ts' ? '%' : ''), dirty: wp[k] !== d }));
+      out.bzSl = SL.filter(x => x[0] !== 'z').map(([k, n, a, b, d]) => ({ k, n, a: String(a), b: String(b), v: String(wp[k]), val: a < 0 ? (wp[k] > 0 ? '+' : '') + wp[k] : wp[k] + (b > 100 || k === 'ts' ? '%' : ''), dirty: wp[k] !== d }));
       out.bzMirOpts = [{ v: '0', n: '原本方向', on: !wp.mir }, { v: '1', n: '左右翻轉', on: !!wp.mir }];
       out.bzMulti = (cur.m || 1) > 1;
       out.bzSlots = out.bzMulti ? Array.from({ length: cur.m - 1 }, (_, i) => { const x = D.by.get(+(wp.ex || [])[i]); return { i: String(i + 1), n: fm('第 {0} 張', i + 2), has: !!x, no: !x, img: x ? this.cardImg(x[8], x[2]) : '', name: x ? x[7] || '#' + x[0] : i ? '同一張卡的另一處特寫' : (canTr ? '同一張卡的另一個造型' : '同一張卡的特寫') }; }) : [];
       out.bzPresets = (wp.ps || []).map((p, i) => ({ i: String(i), n: p.n }));
       out.bzHasPresets = out.bzPresets.length > 0;
+      out.bzPsCnt = out.bzPresets.length + '／' + PS_MAX;
+      out.bzPsFull = out.bzPresets.length >= PS_MAX && !(wp.ps || []).some(p => p.n === (s.bzPsName || '').trim());   // 名稱跟現有的一樣＝蓋掉那一組，滿了也能存
       out.bzPsName = s.bzPsName || '';
       /* 下載 */
       out.bzImgLoading = s.bzImgSt === 'loading'; out.bzImgErr = s.bzImgSt === 'err';
@@ -285,6 +310,7 @@ export function pgWallpaperMembers() {
       out.bzDlLabel = fm('下載 PNG（{0}×{1}）', z.w, z.h);
       out.bzFile = this.bzFile(I, z, cur.id);
       out.bzPrevNote = fm('預覽是縮小版；下載的是 {0}×{1} 原尺寸，字與紋理都更細。', z.w, z.h);
+      out.bzMini = !!s.bzMini && !s.bzPick; out.bzMiniDl = s.bzBusy ? fm('製作中… {0}%', Math.round((s.bzPct || 0) * 100)) : '下載';
       out.bzMsg = s.bzMsg || ''; out.bzHasMsg = !!s.bzMsg;
       return out;
     },
@@ -309,8 +335,10 @@ export function pgWallpaperMembers() {
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = this.bzFile(I, z, o.design);
         document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
         this.setState({ bzBusy: false, bzPct: 1, bzMsg: fm('已下載 {0}', a.download) });
+        if (this.state.bzMini) this._toast(fm('已下載 {0}', a.download), 3200);   // 從底部小列下載：預覽下面的訊息在畫面外
       } catch (e) {
         this.setState({ bzBusy: false, bzPct: 0, bzMsg: '下載失敗：原圖載不到或瀏覽器記憶體不足，換小一點的尺寸再試一次。' });
+        if (this.state.bzMini) this._toast('下載失敗：原圖載不到或瀏覽器記憶體不足，換小一點的尺寸再試一次。', 5000);
       } finally { if (cv) cv.width = cv.height = 0; }
     },
     /* 隨機：換設計、色調，偶爾換配色與字型（卡不換） */
@@ -321,14 +349,17 @@ export function pgWallpaperMembers() {
       patch.ac = Math.random() < 0.55 ? '' : Math.random() < 0.4 ? 'u' : pick(PAL)[0];
       patch.fo = Math.random() < 0.7 ? '' : pick(FONT_N.slice(1))[0];
       patch.dn = pick([60, 100, 100, 140]); patch.vg = pick([0, 0, 20, 35]); patch.gr = pick([0, 0, 15, 30]);
-      this.bzSet(patch, { bzMsg: fm('換成「{0}」', DESIGN_N[d.id][0]) });
+      this.bzSet(patch, { bzMsg: '' }); this._toast(fm('換成「{0}」', DESIGN_N[d.id][0]));
     },
     bzH() {
       if (this._bzHs) return this._bzHs;
       const d = e => e.currentTarget.dataset, val = e => e.currentTarget.value;
       const scrollTo = (id, all) => setTimeout(() => { try { const el = document.getElementById(id); if (el && (all || this.state.mobile)) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (er) {} }, 60);
       return (this._bzHs = {
-        bzRef: el => { this._bzCv = el || null; if (el) this.bzQueue(); },
+        bzRef: el => { this._bzCv = el || null; this.bzWatch(el); if (el) this.bzQueue(); },
+        bzMiniRef: el => { this._bzMiniCv = el || null; document.documentElement.classList.toggle('bz-mini-on', !!el); if (el) this.bzMini(); },
+        onBzMini: () => { const el = document.getElementById('bzStage'); if (el) el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); },
+        onBzZ: e => this.bzSet({ z: Math.round(+val(e)) || 100 }),
         onBzRetry: () => { this.setState({ bzErr: '' }); this.bzLoad(); },
         onBzImgRetry: () => { this._bzImgKey = ''; this.bzQueue(); },
         onBzOpen: () => { const open = !(this.state.bzPick && !this.state.bzPickFor); this.setState({ bzPick: open, bzPickFor: 0, bzN: 36 }); if (open) scrollTo('bzPicker', 1); },
@@ -365,26 +396,31 @@ export function pgWallpaperMembers() {
         onBzAcc: e => this.bzSet({ ac: d(e).v }),
         onBzAccPick: e => this.bzSet({ ac: String(val(e)).toLowerCase() }),
         onBzSl: e => this.bzSet({ [d(e).k]: Math.round(+val(e)) }),
-        onBzSlReset: () => { const p = {}, b = {}, bz = this.state.bz || {}; SL.forEach(([k, , , , v]) => { p[k] = v; b[k] = bz[k]; }); this.bzSet(p); this._toastUndo('已恢復預設', () => this.bzSet(b), 8000); },
+        onBzSlReset: () => { const p = {}, b = {}, bz = this.state.bz || {}; SL.forEach(([k, , , , v]) => { if (k === 'z') return; p[k] = v; b[k] = bz[k]; }); this.bzSet(p); this._toastUndo('已恢復預設', () => this.bzSet(b), 8000); },
         onBzMir: e => this.bzSet({ mir: +d(e).v ? 1 : 0 }),
         onBzUp: e => {
           const f = e.currentTarget.files && e.currentTarget.files[0]; if (!f) return;
-          if (!/^image\//.test(f.type)) { this.setState({ bzMsg: '這個檔案不是圖片。' }); return; }
+          if (!/^image\//.test(f.type)) { this._toast('這個檔案不是圖片。', 3200); return; }
           /* 只在這台瀏覽器裡解碼、畫進畫布，不會上傳到任何地方 */
-          createImageBitmap(f).then(b => { if (this._bzUp && this._bzUp.close) this._bzUp.close(); this._bzUp = b; this._bzUpName = f.name.slice(0, 60); this._bzImgKey = ''; this._bzThumbKey = ''; this.setState({ bzMsg: '' }); this.bzQueue(); }, () => this.setState({ bzMsg: '這張圖讀不出來，換一張 PNG 或 JPG 試試。' }));
+          createImageBitmap(f).then(b => { if (this._bzUp && this._bzUp.close) this._bzUp.close(); this._bzUp = b; this._bzUpName = f.name.slice(0, 60); this._bzImgKey = ''; this._bzThumbKey = ''; this.setState({ bzMsg: '' }); this.bzQueue(); }, () => this._toast('這張圖讀不出來，換一張 PNG 或 JPG 試試。', 3200));
           e.currentTarget.value = '';
         },
         onBzUpClear: () => { if (this._bzUp && this._bzUp.close) this._bzUp.close(); this._bzUp = null; this._bzUpName = ''; this._bzImgKey = ''; this._bzThumbKey = ''; this.setState({ bzMsg: '' }); this.bzQueue(); },
         onBzRandom: () => this.bzRandom(),
         onBzPsName: e => this.setState({ bzPsName: val(e).slice(0, 30) }),
         onBzPsSave: () => {
-          const wp = this.state.bz, ps = (wp.ps || []).slice(), n = (this.state.bzPsName || '').trim() || fm('組合 {0}', ps.length + 1), snap = {};
+          const wp = this.state.bz, ps = (wp.ps || []).slice(), snap = {};
+          let n = (this.state.bzPsName || '').trim(); for (let k = 1; !n; k++) { const t = fm('組合 {0}', k); if (!ps.some(p => p.n === t)) n = t; }
           SHARE.forEach(k => { snap[k] = wp[k]; });
-          const i = ps.findIndex(p => p.n === n); if (i >= 0) ps[i] = { n, s: snap }; else ps.unshift({ n, s: snap });
-          this.bzSet({ ps: ps.slice(0, 12) }, { bzPsName: '', bzMsg: fm('已存成「{0}」', n) });
+          const i = ps.findIndex(p => p.n === n); if (i >= 0) ps[i] = { n, s: snap }; else { if (ps.length >= PS_MAX) return; ps.unshift({ n, s: snap }); }
+          this.bzSet({ ps }, { bzPsName: '' }); this._toast(fm('已存成「{0}」', n));
         },
-        onBzPsLoad: e => { const wp = this.state.bz, p = (wp.ps || [])[+d(e).i]; if (!p) return; const st = norm(p.s); st.ps = wp.ps; st.gd = wp.gd; this._bzThumbKey = ''; this.bzSet(st, { bzMsg: fm('已套用「{0}」', p.n) }); if (st.srv !== wp.srv) setTimeout(() => this.bzLoad(), 0); },
-        onBzPsDel: e => { const ps = (this.state.bz.ps || []).slice(); ps.splice(+d(e).i, 1); this.bzSet({ ps }); },
+        onBzPsLoad: e => { const wp = this.state.bz, p = (wp.ps || [])[+d(e).i]; if (!p) return; const st = norm(p.s); st.ps = wp.ps; st.gd = wp.gd; this._bzThumbKey = ''; this.bzSet(st); this._toast(fm('已套用「{0}」', p.n)); if (st.srv !== wp.srv) setTimeout(() => this.bzLoad(), 0); },
+        onBzPsDel: e => {
+          const i = +d(e).i, ps = (this.state.bz.ps || []).slice(), x = ps.splice(i, 1)[0]; if (!x) return;
+          this.bzSet({ ps });
+          this._toastUndo(fm('已刪除「{0}」', x.n), () => { const q = (this.state.bz.ps || []).slice(); if (q.length >= PS_MAX || q.some(p => p.n === x.n)) return; q.splice(Math.min(i, q.length), 0, x); this.bzSet({ ps: q }); }, 8000);
+        },
         onBzShare: () => this._copyLink(),
         /* 每天換一張：複製每日頁面（套用目前的設計，不帶卡號）或每日原圖網址；off＝離開每日模式 */
         onBzDaily: e => {

@@ -539,11 +539,11 @@ class Component extends DCLogic {
     admin: ['./js/pg-admin.min.js?v=2022cf76f2', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
     botadm: ['./js/pg-botadm.min.js?v=dc3bcb96ca', 'pgBotadmMembers', ['botadm'], ['botadm']],   // 機器人管理（伺服器清單、設定、管理動作、紀錄；權限由 /api/botadmin/* 決定）
     calc: ['./js/pg-calc.min.js?v=876b7d228c', 'pgCalcMembers', ['calc'], ['calc']],
-    gachasim: ['./js/pg-gachasim.min.js?v=563711051b', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
+    gachasim: ['./js/pg-gachasim.min.js?v=6ec51edd79', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
     quiz: ['./js/pg-quiz.min.js?v=314ffb0c1a', 'pgQuizMembers', ['quiz'], ['guesswho', 'guessjacket', 'guessmusic']],
     teampower: ['./js/pg-teampower.min.js?v=dc3171845f', 'pgTeampowerMembers', ['teampower'], ['teampower']],
     sharezone: ['./js/pg-sharezone.min.js?v=12cd7fc3f4', 'pgSharezoneMembers', ['sharezone'], ['sharezone']],   // 分享專區：圖表清單與下載；計算與畫法在 js/sharecharts.js
-    wallpaper: ['./js/pg-wallpaper.min.js?v=580b13bea1', 'pgWallpaperMembers', ['wallpaper'], ['wallpaper']],
+    wallpaper: ['./js/pg-wallpaper.min.js?v=caf9352f2e', 'pgWallpaperMembers', ['wallpaper'], ['wallpaper']],
     songs: ['./js/pg-songs.min.js?v=67acc16c87', 'pgSongsMembers', ['song-more'], ['songs']],   // 歌曲清單的常用篩選、練習清單、英文介面的英文曲名；歌曲詳情的同作曲家／同團（模板 song-more 等它，歌曲清單不擋）
     twpend: ['./js/pg-twpend.min.js?v=7062b16a44', 'pgTwpendMembers', ['twpend'], ['twpend']],
     story: ['./js/pg-story.min.js?v=3354efb33e', 'pgStoryMembers', [], ['story']],   // 劇情閱讀器的時間線、生日一覽、區域對話預覽、分享網址（模板跟圖鑑共用 db-page，不擋模板）
@@ -2466,7 +2466,7 @@ class Component extends DCLogic {
       const t = (v.calcTabs || []).find(x => x.v === s.ctab);
       return { ov: [t ? t.n : '計算中心', ...evNo], label: v.resultLabel || '', big: v.resultValue || '—', kv: kv((v.resultStats || []).map(x => [x.l, x.v])) };
     }
-    if (kind === 'gachasim') return { ov: ['抽卡模擬', v.gsName || ''], label: '已抽', big: v.gsPulls || '0', unit: '抽', kv: kv([['★4 種類', v.gsGot4], ['PU 入手', v.gsGotPk], ['已花水晶', v.gsSpent]]) };
+    if (kind === 'gachasim') return { ov: ['抽卡模擬', v.gsName || ''], label: '已抽', big: v.gsPulls || '0', unit: '抽', kv: kv([['★4 種類', v.gsGot4], ['PU 入手', v.gsGotPk], ['已花水晶', v.gsSpentAll]]) };
     if (kind === 'recap') {
       const ts = v.recapTiers || [], on = ts.find(x => x.on) || ts[0];
       if (!on) return null;
@@ -5216,7 +5216,7 @@ class Component extends DCLogic {
     if (!el || this._krEl === el) return;
     if (this._kr) { this._kr.dispose(); this._kr = null; }
     this._krEl = el;
-    import('./js/karaoke.js?v=faba413ce0').then(m => {
+    import('./js/karaoke.js?v=58b5fccacc').then(m => {
       if (this._krEl !== el || !el.isConnected) return;
       const names = {}; Object.keys(this.CHARA_ID).forEach(n => { const id = this.CHARA_ID[n]; if (!names[id] && n !== '初音') names[id] = this._introTr(n); });
       this._kr = m.mountKaraoke(el, {
@@ -7082,7 +7082,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=61f3709c9f').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=32d73e4bcd').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=3eba6dd42d').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=32d73e4bcd').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -7341,7 +7341,7 @@ class Component extends DCLogic {
     this._gsP = this.tdbJson('gachas.json').then(list => {
       const ok = byStart((list || []).filter(g => (g.gachaDetails || []).length && (g.gachaCardRarityRates || []).length));
       ok.forEach(g => { if (g.name) g.name = this.gNorm(g.name); });   // 台服 master 偶爾有簡體名（「[欢迎回来]★4成员自选Step-up招募」）
-      this.setState({ gsList: ok, gsErr: ok.length ? '' : '台服 master 裡沒有可模擬的卡池。' });
+      this.setState({ gsList: ok, gsErr: ok.length ? '' : '台服資料裡沒有可模擬的卡池。' });
     }).catch(() => { this._gsP = null; this.setState({ gsErr: '卡池資料載入失敗，請稍後再試。' }); });
     return this._gsP;
   }
@@ -7356,7 +7356,7 @@ class Component extends DCLogic {
       sets.push(ids.sort((a, b) => a - b));
     });
     const RT = { 1: 'rarity_1', 2: 'rarity_2', 3: 'rarity_3', 4: 'rarity_4', 9: 'rarity_birthday' }, B = D.behaviors || [];
-    return (D.gachas || []).map(([id, name, s, e, abn, ri, groups, pk, bh]) => {
+    return (D.gachas || []).map(([id, name, s, e, abn, ri, groups, pk, bh, ceil]) => {
       let det = null;
       const details = () => {
         if (det) return det;
@@ -7370,7 +7370,7 @@ class Component extends DCLogic {
       const g = { id, name, startAt: s * 1000, endAt: e * 1000, assetbundleName: abn || 'ab_gacha_' + id,
         gachaCardRarityRates: ((D.rates || [])[ri] || []).map(([r, rate]) => ({ cardRarityType: RT[r], rate })),
         gachaPickups: (pk || []).map(cardId => ({ cardId })),
-        gachaBehaviors: (bh || []).map(i => B[i]).filter(Boolean).map(b => ({ spinCount: b[0], costResourceType: b[1], costResourceQuantity: b[2], gachaBehaviorType: b[3] })) };
+        gachaBehaviors: (bh || []).map(i => B[i]).filter(Boolean).map(b => ({ spinCount: b[0], costResourceType: b[1], costResourceQuantity: b[2], gachaBehaviorType: b[3], executeLimit: b[4] || 0 })), ceil: ceil || 0 };
       Object.defineProperty(g, 'gachaDetails', { get: details, enumerable: true });
       return g;
     });
@@ -7414,13 +7414,15 @@ class Component extends DCLogic {
     });
     const pick = new Set((g.gachaPickups || []).map(p => p.cardId));
     const std = cards.filter(c => c[4] === 0 && c[2] === 4).map(c => c[0]);   // 常駐 ★4：招募點數 50 點保底從這裡發
-    this._gs = { gid: g.id, cardsN: cards.length, byRar, rates, pick, std, hist: [], spent: 0, pulls: 0, got: {}, tally: {}, pkHits: 0, since4: 0, gaps: [], bpt: 0, bptGot: [], spinN: 0 };
+    this._gs = { gid: g.id, cardsN: cards.length, byRar, rates, pick, std, hist: [], spent: 0, paid: 0, pulls: 0, stk: 0, got: {}, tally: {}, pkHits: 0, since4: 0, gaps: [], bpt: 0, bptGot: [], spinN: 0 };
+    (this._gsBy || (this._gsBy = {}))[g.id] = this._gs;
     return this._gs;
   }
   gsEnsure() {
     const g = this.gsCurrent(); if (!g) return null;
     const n = this.gsCards().length;
-    if (!this._gs || this._gs.gid !== g.id || this._gs.cardsN !== n) this.gsReset(g);   // 換池或卡片資料剛載進來就重建
+    const P = (this._gsBy || {})[g.id];   // 每個池各留一份本次結果：換去看別的池再換回來，抽過的還在
+    if (P && P.cardsN === n) this._gs = P; else this.gsReset(g);   // 第一次選這個池、或卡片資料剛載進來就重建
     return this._gs;
   }
   gsRollRarity(minRank) {
@@ -7455,7 +7457,8 @@ class Component extends DCLogic {
   gsDoSpin(n, guard, cost, ct) {
     const P = this.gsEnsure(); if (!P) return;
     const res = this.gsSpin(n, +guard || 0);   // guard：最後一抽保底的最低稀有度（over_rarity_3_once → 3、over_rarity_4_once → 4，沒有保底 0）
-    P.pulls += n; P.spent += cost || 0;
+    P.pulls += n; if (/paid_jewel/.test(ct)) P.paid += cost || 0; else P.spent += cost || 0;   // 付費水晶分開記
+    if (ct) P.stk += n;   // 招募貼紙：通行證的免費招募不給
     const per = /paid_jewel/.test(ct) ? 1 : /jewel|gacha_ticket/.test(ct) ? 0.5 : 0;
     if (per > 0) {   // 招募點數保底是「包含在這 n 抽裡」，跨門檻就取代最後幾張（十連永遠 10 張）
       const before = P.bpt; P.bpt = Math.round((P.bpt + per * n) * 10) / 10;
