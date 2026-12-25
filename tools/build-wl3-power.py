@@ -17,10 +17,11 @@ WL3（日服 2026 起的 World Link）每一期都有總合力上限 336,000（e
               三維＝滿級、特訓後、前後篇已讀，不含專精與畫布（專精照 mr、畫布照稀有度由前端加）
     mr:     {'4': [[MR0 三維], [MR1 累計], …, [MR5]], '9': […]}
     events: [[期數, 名稱, 開始, 結算, 總合力上限, 玩偶上限 %|null, 終章?, [[章, 角色]…], [[卡號, 加成 %]…], [[5 張卡號]…],
-              [該期全部活動卡號（各稀有度，不能放後排）], {角色: [[卡號, 後排限定加成 %]…]}, 終章主隊規則|null]]
-              [9] 是「滿配加成」的候選隊：五張不同角色、五種顏色、全用該期活動卡，依綜合力排序（最多 10 組）
+              [該期全部活動卡號（各稀有度，不能放後排）], {角色: [[卡號, 後排限定加成 %]…]}, 終章主隊規則|null, 台服活動名]]
+              [9] 是「滿配加成」的候選隊：五張不同角色、五種顏色、全用該期活動卡，先依團體數加成（終章）、再依綜合力排序（最多 10 組）
               [12] 主隊加成規則 {ec {卡號: 活動卡加成}, cb {角色: {團體: 角色加成}}, lead 隊長是活動卡再加, limMax 活動卡最多計幾張|null（不設限）,
                    title 主稱號加成（只有終章）, shuffle {團體數: 加成}（WL3 終章新增）}
+              [13] 台服活動名（台服還沒有或跟日服同名就留空）
     sup:    {'1'|'2'|'3'|'4'|'9': [本章角色, 其他角色, [MR0…MR5], [SLv1…SLv4]]}   WL 後排（支援隊）每張卡的加成 %
     low:    {卡號: [角色, 稀有度 1～3, 支援團, 名稱, 素材名, 推出時間]}   後排「我的卡」模式用（★4／生日卡在 cards）
     evb:    {rar: {'1'…'4'|'9': [MR0…MR5 的 %]}, attr: [1～5 色的 %]}   主隊的稀有度×專精、隊內異色加成
@@ -91,7 +92,7 @@ def main():
         'eventHonorBonuses', 'eventRarityBonusRates', 'worldBloomDifferentAttributeBonuses', 'eventCardBonusLimits',
         'eventShuffleUnitBonuses')}
     tw = {}
-    for n in ('areaItems', 'areaItemLevels', 'areas', 'mysekaiGateLevels', 'characterRanks'):
+    for n in ('areaItems', 'areaItemLevels', 'areas', 'mysekaiGateLevels', 'characterRanks', 'events'):
         try:
             tw[n] = tc_json(f'{TC}/{n}.json')
         except Exception as e:   # 台服沒有這張表（404）就只用日服的上限；逾時、5xx 不算，免得台服上限那一輪被換成日服的
@@ -132,6 +133,7 @@ def main():
                           '' if sup == 'none' else sup, b[0], b[1], b[2], c.get('prefix') or '', c.get('assetbundleName') or '',
                           c.get('releaseAt') or 0]
 
+    tw_ev = {e['id']: e.get('name') or '' for e in tw['events']}
     # 區域道具：每級的 %（三維相同，只存 power1）；想いの大樹同一級有兩列（全角色、混團），分開存
     tw_names = {a['id']: a['name'] for a in tw['areaItems']}
     tw_area_names = {a['id']: a['name'] for a in tw['areas']}
@@ -202,11 +204,13 @@ def main():
         ec = sorted([(x['cardId'], r2(x['bonusRate'])) for x in jp['eventCards'] if x['eventId'] == eid and x['cardId'] in cards])
         pool = [c for c, _ in ec]
         teams = []
+        shuf = {x['unitCount']: r2(x['bonusRate']) for x in jp['eventShuffleUnitBonuses'] if x['eventId'] == eid}
+        band = lambda cid: UNIT_OF.get(cards[cid][0], 'piapro')   # 團體數：VS 卡一律算 VIRTUAL SINGER
         for combo in itertools.combinations(pool, 5):
             if len({cards[c][0] for c in combo}) < 5 or len({cards[c][1] for c in combo}) < 5:
                 continue
-            teams.append((sum(power_sum(c) for c in combo), list(combo)))
-        teams.sort(key=lambda t: -t[0])
+            teams.append((shuf.get(len({band(c) for c in combo}), 0), sum(power_sum(c) for c in combo), list(combo)))
+        teams.sort(key=lambda t: (-t[0], -t[1]))   # 有團體數加成的期數（終章）先排加成最高的
         if e['aggregateAt'] >= JP_V7_AT:
             raise SystemExit(f'第 {eid} 期在日服 7.0.0 之後才結算，WL3_LIM（大門 40、沒有想いの大樹）不一定適用，要重查')
         # 後排（支援隊）：當期活動卡（各稀有度）放前排、不能進後排；前幾屆 WL 限定卡對本期各章角色另有固定加成
@@ -232,8 +236,8 @@ def main():
                 'cb': cb, 'limMax': lm[0] if lm else None, 'title': max(hon) if hon else 0,
                 'shuffle': {str(x['unitCount']): r2(x['bonusRate']) for x in jp['eventShuffleUnitBonuses'] if x['eventId'] == eid}}
         events.append([eid, e['name'], e['startAt'], e['aggregateAt'], cap[eid], doll_lim.get(eid), finale,
-                       [list(x) for x in ch], [list(x) for x in ec], [t[1] for t in teams[:10]],
-                       allec, {k: sorted(v) for k, v in sorted(slim.items())}, rule])
+                       [list(x) for x in ch], [list(x) for x in ec], [t[2] for t in teams[:10]],
+                       allec, {k: sorted(v) for k, v in sorted(slim.items())}, rule, '' if tw_ev.get(eid) in (None, e['name']) else tw_ev[eid]])
 
     # 後排每張卡的加成表（依稀有度）：本章角色／其他角色、專精、技能等級
     RK = {'rarity_1': '1', 'rarity_2': '2', 'rarity_3': '3', 'rarity_4': '4', 'rarity_birthday': '9'}

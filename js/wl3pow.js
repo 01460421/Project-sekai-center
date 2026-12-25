@@ -15,6 +15,8 @@
 
 export const WP_UNITS = ['light_sound', 'idol', 'street', 'theme_park', 'school_refusal'];
 export const WP_UNIT_NAME = { light_sound: 'Leo/need', idol: 'MORE MORE JUMP！', street: 'Vivid BAD SQUAD', theme_park: 'ワンダーランズ×ショウタイム', school_refusal: '25時、ナイトコードで。', piapro: 'VIRTUAL SINGER' };
+/* 中文介面的團名（跟站上其他頁同一套寫法） */
+export const WP_UNIT_ZH = Object.assign({}, WP_UNIT_NAME, { theme_park: 'Wonderlands×Showtime', school_refusal: '25時、Nightcord見。' });
 export const WP_CANVAS = { 4: 1500, 9: 1200 };
 export const WP_CHARS = ['', '星乃一歌', '天馬咲希', '望月穗波', '日野森志步', '花里實乃理', '桐谷遙', '桃井愛莉', '日野森雫', '小豆澤心羽', '白石杏', '東雲彰人', '青柳冬彌',
   '天馬司', '鳳笑夢', '草薙寧寧', '神代類', '宵崎奏', '朝比奈真冬', '東雲繪名', '曉山瑞希', '初音未來', '鏡音鈴', '鏡音連', '巡音流歌', 'MEIKO', 'KAITO'];
@@ -181,15 +183,16 @@ export function wpMain(D, ev, team, mr, lead, title) {
 export function wpMembers() {
   const KEY = 'sekai-wl3pow';
   const fmtW = v => (v / 10000).toFixed(v >= 1e6 ? 0 : 1) + ' 萬';
-  const DOLL_OPTS = Array.from({ length: 21 }, (_, i) => {
+  const DOLL_OPTS = Array.from({ length: 101 }, (_, i) => {   // 平常上限 10%；終章的 6% 由 cfg.dollCap 處理
     const v = Math.round(i) / 10;
     return { v: String(v), n: v === 0 ? '沒有' : v === 1 ? '1.0%（一套）' : v === 2 ? '2.0%（兩套）' : v.toFixed(1) + '%' };
   });
   return {
     wpInit() {
       if (this.state.wpReady) return;
-      import(scData('wl3-power.js')).then(m => {
-        this._wp = m.WL3P;
+      /* 台服卡名讀卡片圖鑑那份；載不到就維持日服原名 */
+      Promise.all([import(scData('wl3-power.js')), import(scData('cards-index.js')).catch(() => null)]).then(([m, ci]) => {
+        this._wp = m.WL3P; this._wpTw = new Map(ci && ci.CARDS ? ci.CARDS.map(c => [c[0], c[7]]) : []);
         let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
         /* 存檔的形狀不對（被別的程式或舊版寫壞）就丟掉那一欄用預設：以前 team／mr 不是陣列、area 等不是物件時，
            wpVals 一進頁就丟例外，而且每次進來都讀到同一份，這頁永遠打不開 */
@@ -232,7 +235,7 @@ export function wpMembers() {
         (U.userAreas || []).forEach(a => (a.areaItems || []).forEach(i => { const id = +i.areaItemId, l = +i.level || 0; if (id > 0 && l > (area[id] || 0)) area[id] = l; }));
         const GATE = { 1: 'light_sound', 2: 'idol', 3: 'street', 4: 'theme_park', 5: 'school_refusal' };
         (U.userMysekaiGates || []).forEach(g => { if (GATE[g.mysekaiGateId]) gate[GATE[g.mysekaiGateId]] = Math.min(+g.mysekaiGateLevel || 0, this._wp.lim.gate); });   // 現在的日服可到 Lv70，WL3 當時只到 Lv40
-        (U.userMysekaiFixtureGameCharacterPerformanceBonuses || []).forEach(f => { doll[f.gameCharacterId] = Math.round((+f.totalBonusRate || 0)) / 10; });
+        (U.userMysekaiFixtureGameCharacterPerformanceBonuses || []).forEach(f => { doll[f.gameCharacterId] = clamp(Math.round(+f.totalBonusRate || 0) / 10, 0, 10); });
         (U.userCharacters || []).forEach(c => { rank[c.characterId] = +c.characterRank || 0; });
         const own = new Map((U.userCards || []).map(c => [+c.cardId, +c.masterRank || 0]));
         const wp = this.state.wp, mr = wp.team.map((id, i) => (own.has(id) ? own.get(id) : wp.mr[i]));
@@ -251,6 +254,9 @@ export function wpMembers() {
       const D = this._wp, wp = s.wp, lim = D.lim;
       /* 日文、英文介面用日服原名（[8]、[9]），中文介面用台服名 */
       const jpN = s.lang === 'ja' || s.lang === 'en', nm = it => (jpN && it[8]) || it[1], whr = it => (jpN && it[9]) || it[2];
+      const UN = jpN ? WP_UNIT_NAME : WP_UNIT_ZH, evN = e => (!jpN && e[13]) || e[1];
+      /* 卡名：中文介面用台服名，台服還沒有的標「日服名」（跟 WL3 專區一樣） */
+      const cardN = (id, jp) => { if (jpN) return jp; const t = this._wpTw.get(+id); return t && !(t === jp && /[ぁ-ゖァ-ヺ]/.test(t)) ? t : jp ? jp + '（日服名）' : ''; };
       const ev = D.events.find(e => e[0] === wp.ev) || D.events[0];
       const cfg = this.wpCfg(wp), team = wp.team.filter(id => D.cards[String(id)]);
       const R = wpPower(D, team, cfg), ids = wpRelevant(D, team, cfg);
@@ -268,14 +274,15 @@ export function wpMembers() {
         return ' · 章節角色：' + e[7].map(c => WP_CHARS[c[1]] || '#' + c[1]).join('、') + '（+' + cbV + '%）；本期活動卡 +' + ecV + '%';
       };
 
-      out.wpEvs = D.events.map(e => Object.assign({ v: String(e[0]), n: (e[6] ? '終章 · ' : '第 ' + e[0] + ' 期 · ') + e[1], on: e[0] === wp.ev }, chip(e[0] === wp.ev)));
+      out.wpEvs = D.events.map(e => Object.assign({ v: String(e[0]), n: (e[6] ? '終章 · ' : '第 ' + e[0] + ' 期 · ') + evN(e), on: e[0] === wp.ev }, chip(e[0] === wp.ev)));
       out.wpEvInfo = '日服 ' + fd(ev[2]) + ' – ' + fd(ev[3]) + ' · 總合力上限 ' + this.n(ev[4]) + (ev[5] != null ? ' · 玩偶上限 ' + ev[5] + '%' : '')
         + evRule(ev);
+      const twP = ev[9].map(t => t.reduce((a, id) => { const c = D.cards[String(id)]; return a + c[4] + c[5] + c[6] + (WP_CANVAS[c[2]] || 0); }, 0)), solo = twP[0] > Math.max(0, ...twP.slice(1));   // 綜合力同分就不標「最高」
       out.wpTeams = ev[9].length > 1 ? ev[9].map((t, i) => {
         const on = JSON.stringify(t) === JSON.stringify(team);
         const diff = t.filter(id => !ev[9][0].includes(id)).map(id => WP_CHARS[D.cards[String(id)][0]]);
         // chip 只留「組合 N」，換掉的角色放 title（以前一顆 chip 244px 寬）
-        return Object.assign({ v: String(i), n: '組合 ' + (i + 1) + (i === 0 ? ' · 最高' : ''), title: i === 0 ? '綜合力最高' : diff.length ? '換：' + diff.join('、') : '', on }, chip(on));
+        return Object.assign({ v: String(i), n: '組合 ' + (i + 1) + (i === 0 && solo ? ' · 最高' : ''), title: i === 0 ? (solo ? '綜合力最高' : '') : diff.length ? '換：' + diff.join('、') : '', on }, chip(on));
       }) : [];
       out.wpHasTeams = out.wpTeams.length > 0;
 
@@ -312,7 +319,7 @@ export function wpMembers() {
       out.wpSupTotal = S ? '+' + pct(S.total) : '—';
       out.wpSupWho = special ? (fin ? '隊長：' : '本章角色：') + (WP_CHARS[special] || '#' + special) : '';
       out.wpSupSub = S ? (S.use.length + ' 張' + (S.short ? '（符合條件的卡只有 ' + S.use.length + ' 張，還空 ' + S.short + ' 格）' : '') + ' · ' + (ownMode ? '用你的卡與各自的專精、技能等級' : '全部卡都當成持有')) : '';
-      out.wpSupList = S ? S.use.map((r, i) => ({ n: String(i + 1), img: this.cardImg(r.abn, r.rar), name: r.name || '#' + r.id, ch: WP_CHARS[r.ch] || '#' + r.ch, rar: RAR[r.rar] || '',
+      out.wpSupList = S ? S.use.map((r, i) => ({ n: String(i + 1), img: this.cardImg(r.abn, r.rar), name: cardN(r.id, r.name) || '#' + r.id, ch: WP_CHARS[r.ch] || '#' + r.ch, rar: RAR[r.rar] || '',
         b: '+' + pct(r.bonus), mark: r.lim ? '限定卡 +20' : r.spec ? (fin ? '隊長角色' : '本章角色') : '', hasMark: r.lim || r.spec,
         parts: '基礎 ' + r.parts.base + (r.parts.chap ? ' · ' + (fin ? '隊長角色' : '本章') + ' +' + r.parts.chap : '') + ' · 專精 ' + r.parts.mr + ' · 技能 ' + r.parts.sl + (r.parts.lim ? ' · 限定 +' + r.parts.lim : ''),
         mrsl: ownMode ? '專精 ' + r.mr + ' · 技能 Lv' + r.sl : '' })) : [];
@@ -347,11 +354,11 @@ export function wpMembers() {
         const c = p.card, at = AT(c.attr);
         const same = Object.entries(D.cards).filter(([, x]) => x[0] === c.ch && (!x[9] || x[9] <= until)).map(([id, x]) => ({ id: +id, s: x[4] + x[5] + x[6] + (WP_CANVAS[x[2]] || 0), x }))
           .sort((a, b) => (evIds.has(b.id) - evIds.has(a.id)) || b.s - a.s).slice(0, 40);
-        return { i: String(i), no: String(i + 1), img: this.cardImg(c.abn, c.rar), ch: WP_CHARS[c.ch] || '#' + c.ch, at: at[0], atC: at[1], atIc: this.attrIc(c.attr), tag: c.rar === 9 ? '生日' : '★4', name: c.name,
+        return { i: String(i), no: String(i + 1), img: this.cardImg(c.abn, c.rar), ch: WP_CHARS[c.ch] || '#' + c.ch, at: at[0], atC: at[1], atIc: this.attrIc(c.attr), tag: c.rar === 9 ? '生日' : '★4', name: cardN(c.id, c.name),
           ev: evIds.has(c.id), mr: String(cfg.mr[i] != null ? cfg.mr[i] : 5), base: this.n(p.base), total: this.n(p.total),
           mrOpts: [0, 1, 2, 3, 4, 5].map(v => ({ v: String(v), n: '專精 ' + v })),
           chv: String(c.ch), chOpts: WP_CHARS.slice(1).map((n, k) => ({ v: String(k + 1), n })),
-          card: String(c.id), cardOpts: same.map(o => ({ v: String(o.id), n: o.x[7] + ' · ' + this.n(o.s) + ' · ' + AT(o.x[1])[0] + (evIds.has(o.id) ? ' · 活動卡' : '') })) };   // 卡名放前面，窄選單才看得到是哪張
+          card: String(c.id), cardOpts: same.map(o => ({ v: String(o.id), n: cardN(o.id, o.x[7]) + ' · ' + this.n(o.s) + ' · ' + AT(o.x[1])[0] + (evIds.has(o.id) ? ' · 活動卡' : '') })) };   // 卡名放前面，窄選單才看得到是哪張
       });
 
       /* 結果 */
@@ -360,7 +367,7 @@ export function wpMembers() {
       out.wpBarC = out.wpOk ? 'var(--ok)' : 'var(--accent-deep)';
       out.wpShortTxt = out.wpOk ? '已達上限' : '還差 ' + this.n(R.short);
       out.wpStatus = out.wpOk ? '已碰到上限 ' + this.n(R.cap) + '，多出的 ' + this.n(R.over) + ' 不計分——再往上練綜合力也沒有用。' : '還差 ' + this.n(R.short) + '（' + (R.short / R.cap * 100).toFixed(1) + '%）才碰到上限 ' + this.n(R.cap) + '。';
-      out.wpTeamNote = (R.T.sameUnit ? '全隊同團（' + (WP_UNIT_NAME[R.T.common] || R.T.common) + '）：團體道具翻倍' : '混團：團體道具不翻倍' + (cfg.tree ? '，想いの大樹吃兩份（全角色＋2 種以上團體）' : ''))
+      out.wpTeamNote = (R.T.sameUnit ? '全隊同團（' + (UN[R.T.common] || R.T.common) + '）：團體道具翻倍' : '混團：團體道具不翻倍' + (cfg.tree ? '，想いの大樹吃兩份（全角色＋2 種以上團體）' : ''))
         + '；' + (R.T.sameAttr ? '全隊同色：屬性道具翻倍' : '五色：屬性道具不翻倍') + '。';
       out.wpRows = R.per.map(p => ({ ch: WP_CHARS[p.card.ch], base: this.n(p.base), rank: '+' + this.n(p.rankB), rankP: p.rankPct + '%', area: '+' + this.n(p.areaB), areaP: p.areaPct + '%',
         my: '+' + this.n(p.myB), myP: (Math.round((p.gatePct + p.dollPct) * 10) / 10) + '%', total: this.n(p.total) }));
@@ -370,12 +377,12 @@ export function wpMembers() {
       /* 設定：快速全設、逐項區域道具、大門、玩偶、角色等級 */
       out.wpAreaOpts = [{ v: '', n: '這隊用得到的區域道具全部設成…' }].concat(lvOpts(lim.area).map(o => ({ v: o.v, n: o.v === '0' ? '全部 0' : '全部 ' + o.n })));
       out.wpGateOpts = [{ v: '', n: '五扇大門全部設成…' }].concat(Array.from({ length: lim.gate + 1 }, (_, i) => ({ v: String(i), n: '全部 Lv' + i })));
-      out.wpDollAll = [{ v: '', n: '隊上角色的玩偶全部設成…' }].concat(DOLL_OPTS.map(o => ({ v: o.v, n: '全部 ' + o.n })));
+      out.wpDollAll = [{ v: '', n: '隊上角色的玩偶全部設成…' }].concat(DOLL_OPTS.filter((o, i) => i % 10 === 0).map(o => ({ v: o.v, n: '全部 ' + o.n })));
       out.wpRankAll = [{ v: '', n: '隊上角色等級全部設成…' }].concat([1, 10, 20, 30, 40, 50].map(v => ({ v: String(v), n: '全部 Lv' + v + (v === 50 ? ' 以上（5%）' : '（' + (v / 10) + '%）') })));
       const groups = [['char', '角色道具', '只加那位角色'], ['unit', '團體道具', '加卡片所屬團體' + (R.T.sameUnit ? '（全隊同團：翻倍）' : '')],
         ['vs', '虛擬歌手團體道具', 'VS 卡在混團裡算 VIRTUAL SINGER'], ['attr', '屬性道具', '加卡片屬性' + (R.T.sameAttr ? '（全隊同色：翻倍）' : '')], ['tree', '想いの大樹', '全角色；2 種以上團體再一份']];
       const relSet = new Set(ids);
-      const tgtName = it => it[3] === 'char' ? (WP_CHARS[it[4]] || '#' + it[4]) : it[3] === 'attr' ? AT(it[4])[0] : it[3] === 'tree' ? '全角色' : (WP_UNIT_NAME[it[4]] || it[4]);
+      const tgtName = it => it[3] === 'char' ? (WP_CHARS[it[4]] || '#' + it[4]) : it[3] === 'attr' ? AT(it[4])[0] : it[3] === 'tree' ? '全角色' : (UN[it[4]] || it[4]);
       out.wpGroups = groups.map(([k, n, note]) => ({ n, note, rows: D.area.filter(it => it[3] === k && relSet.has(it[0])).map(it => {
         const lv = clamp(+wp.area[it[0]] || 0, 0, lim.area);
         const gain = R.per.reduce((t, p, i) => t + wpItemPct(it, p.card, R.T.eff[i], R.T, lv), 0);
@@ -383,7 +390,7 @@ export function wpMembers() {
       }) })).filter(g => g.rows.length);
       const used = new Set(R.per.map(p => (p.card.ch <= 20 ? wpBand(p.card.ch) : '')));
       const hasVs = R.per.some(p => p.card.ch > 20);
-      out.wpGates = WP_UNITS.map(u => ({ u, n: WP_UNIT_NAME[u], lv: String(clamp(+wp.gate[u] || 0, 0, lim.gate)), opts: Array.from({ length: lim.gate + 1 }, (_, i) => ({ v: String(i), n: 'Lv' + i + '（' + pctAt(D.gate, i) + '%）' })),
+      out.wpGates = WP_UNITS.map(u => ({ u, n: UN[u], lv: String(clamp(+wp.gate[u] || 0, 0, lim.gate)), opts: Array.from({ length: lim.gate + 1 }, (_, i) => ({ v: String(i), n: 'Lv' + i + '（' + pctAt(D.gate, i) + '%）' })),
         use: used.has(u) ? '隊上有這團的卡' : (hasVs ? 'VS 卡吃最高的那扇' : '這隊用不到') }));
       out.wpDolls = R.per.map(p => ({ ch: String(p.card.ch), n: WP_CHARS[p.card.ch], v: String(Math.round((+wp.doll[p.card.ch] || 0) * 10) / 10), opts: DOLL_OPTS,
         capped: cfg.dollCap != null && (+wp.doll[p.card.ch] || 0) > cfg.dollCap }));
@@ -395,7 +402,7 @@ export function wpMembers() {
       /* 哪些組合碰得到上限：列＝區域道具統一等級，欄＝大門 × 玩偶 */
       const gCols = [0, Math.round(lim.gate / 2), lim.gate];
       const cols = [];
-      gCols.forEach(g => [0, 1, 2].forEach(d => cols.push({ g, d })));
+      gCols.forEach(g => [0, 2, 4].forEach(d => cols.push({ g, d })));
       const withGD = (c, g, d) => Object.assign({}, c, { gate: Object.fromEntries(WP_UNITS.map(u => [u, g])), doll: Object.fromEntries(R.per.map(p => [p.card.ch, d])) });
       const levels = [];
       for (let L = Math.max(1, lim.area - 10); L <= lim.area; L++) levels.push(L);
@@ -411,7 +418,7 @@ export function wpMembers() {
       /* 從目前狀態補到上限的升級順序 */
       const P = out.wpOk ? null : wpPlan(D, team, cfg, ids);
       const itemName = id => { const it = D.area.find(a => a[0] === id); return it ? nm(it) + '（' + tgtName(it) + '）' : '#' + id; };
-      out.wpPlan = P ? P.steps.slice(0, 20).map(st => ({ n: st.u ? WP_UNIT_NAME[st.u] + ' 大門' : itemName(st.id), lv: 'Lv' + st.from + ' → ' + st.to, g: '+' + this.n(st.g), after: this.n(st.after) })) : [];
+      out.wpPlan = P ? P.steps.slice(0, 20).map(st => ({ n: st.u ? UN[st.u] + ' 大門' : itemName(st.id), lv: 'Lv' + st.from + ' → ' + st.to, g: '+' + this.n(st.g), after: this.n(st.after) })) : [];
       out.wpHasPlan = !!(P && P.steps.length);
       out.wpPlanNote = !P ? '' : P.reached ? '照這個順序升，最後一步就碰到上限（每一步都挑「升一級加最多綜合力」的那一項，不考慮素材難易）。'
         : '區域道具與大門全部升到目前上限也只有 ' + this.n(P.final) + '，還差 ' + this.n(R.cap - P.final) + '：要靠玩偶、角色等級、專精或換更強的卡。';

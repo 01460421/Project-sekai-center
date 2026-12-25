@@ -579,7 +579,7 @@ export function pgDbMembers() {
 
       if (p === 'lives') {
         const d = s.lives, now = Date.now();
-        const TY = { normal: ['一般', '#5ec9f2'], cheerful_carnival: ['歡樂嘉年華', '#ffb86b'], virtual_message: ['虛擬留言', '#c39df2'], beginner: ['新手', '#8bc34a'], streaming: ['直播', '#ff9db4'], archive: ['回顧', '#9aa9ff'], connect_live: ['連線 Live', '#ff8fb0'] };
+        const TY = { normal: ['一般', '#5ec9f2'], cheerful_carnival: ['歡樂嘉年華', '#ffb86b'], virtual_message: ['虛擬留言', '#c39df2'], beginner: ['新手', '#8bc34a'], streaming: ['直播', '#ff9db4'], archive: ['回顧', '#9aa9ff'], connect_live: ['連線 Live', '#ff8fb0'], solo_virtual_live: ['個人 Live', '#6fcf97'] };
         const stat = x => x.s > now ? 'up' : (x.e && x.e < now) ? 'end' : 'on';
         const ST = { on: ['進行中', '#3ec49a'], up: ['即將開始', '#e0a800'], end: ['已結束', '#8b93ac'] };
         let all = d || [];
@@ -588,7 +588,8 @@ export function pgDbMembers() {
         // 搜尋時也保留群組（以前一輸入就拆成 26 張卡），群組卡標「符合 N 場」
         const liveHit = x => hit(x.n, x.set.map(y => y[1]).join(' '));
         if (G.length) {
-          const byG = {}; all.forEach(x => { if (x.g && (!q || liveHit(x))) (byG[x.g] = byG[x.g] || []).push(x); });
+          const byG = {}, gHit = {}; G.forEach(g => { gHit[g[0]] = !q || hit(g[1]); });   // 群組名稱符合就保留整組
+          all.forEach(x => { if (x.g && (gHit[x.g] || liveHit(x))) (byG[x.g] = byG[x.g] || []).push(x); });
           all = all.filter(x => !x.g).concat(G.filter(g => byG[g[0]]).map(g => { const ms = byG[g[0]]; return { id: -g[0], grp: g[0], gq: !!q, ty: ms[0].ty, n: g[1] + (q ? '（符合 ' + ms.length + ' 場）' : '（' + ms.length + ' 場）'), abn: ms[0].abn, s: g[2] || Math.min.apply(null, ms.map(x => x.s)), e: g[3] || Math.max.apply(null, ms.map(x => x.e)), sch: null, set: [], ch: [...new Set([].concat.apply([], ms.map(x => x.ch)))], members: ms }; }));
         }
         // 預設排序：進行中 → 即將開始（近到遠）→ 已結束（新到舊）；以前新到舊，最前面是一年後的生日 Live
@@ -598,7 +599,7 @@ export function pgDbMembers() {
         if (s.liveStat) all = all.filter(x => stat(x) === s.liveStat);
         if (q) all = all.filter(x => x.gq || liveHit(x));
         const usedT = new Set((d || []).map(x => x.ty));
-        const TYT = { normal: '一般的虛擬 Live', cheerful_carnival: '歡樂嘉年華期間的對戰 Live', virtual_message: '虛擬留言＝可以留言互動的特別 Live', beginner: '給新玩家的入門 Live', streaming: '直播形式的特別 Live', archive: '回顧＝過去 Live 的重播', connect_live: '連動演唱會' };
+        const TYT = { normal: '一般的虛擬 Live', cheerful_carnival: '歡樂嘉年華期間的對戰 Live', virtual_message: '虛擬留言＝可以留言互動的特別 Live', beginner: '給新玩家的入門 Live', streaming: '直播形式的特別 Live', archive: '回顧＝過去 Live 的重播', connect_live: '連動演唱會', solo_virtual_live: '一位角色單獨演出的 Live' };
         out.liveTypeChips = [{ v: '', n: '全部' }].concat(Object.keys(TY).filter(k => usedT.has(k)).map(k => ({ v: k, n: TY[k][0] }))).map(c => Object.assign(c, chip(s.liveType === c.v), { on: s.liveType === c.v, title: TYT[c.v] || '' }));
         out.liveStatChips = [{ v: '', n: '全部時間' }, { v: 'on', n: '進行中' }, { v: 'up', n: '即將開始' }, { v: 'end', n: '已結束' }].map(c => Object.assign(c, chip(s.liveStat === c.v, 'var(--accent-deep)'), { on: s.liveStat === c.v }));
         const banner = x => this.ASSET + '/virtual_live/select/banner/' + x.abn + '/' + x.abn + '.webp';
@@ -611,7 +612,7 @@ export function pgDbMembers() {
         if (x && x.members) {
           view = { title: x.n, sub: this.dbDate(x.s, true) + '～' + this.dbDate(x.e, true), img: banner(x), imgRatio: '16/7', wide: true,
             chips: [{ n: (TY[x.ty] || [x.ty])[0], bg: (TY[x.ty] || ['', '#888'])[1] }, { n: ST[stat(x)][0], bg: ST[stat(x)][1] }],
-            rows: [['場次', x.members.length + ' 場'], ['期間', this.dbDate(x.s, true) + '～' + this.dbDate(x.e, true)]], text: '',
+            rows: [['場次', x.members.length + ' 場'], ['期間', this.dbDate(x.s, true) + '～' + this.dbDate(x.e, true)]].map(r => ({ l: r[0], v: r[1] })), text: '',
             list: x.members.map(m => ({ id: m.id, name: m.n, sub: this.dbDate(m.s) + (m.ch.length ? ' · ' + m.ch.map(c => this.charShort(c)).filter(Boolean).join(' · ') : ''), img: banner(m), hasImg: true })),
             listTitle: '各場（' + x.members.length + '）', listGrid: false, colors: [] };
         } else if (x) {

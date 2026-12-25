@@ -136,6 +136,7 @@ const PATTERNS = [
   [/^(.+) (\d+) 人＋虛擬歌手 (\d+) 人$/, '$1 ($2) + Virtual Singers ($3)', '$1 $2人＋バーチャル・シンガー $3人'],
   [/^第(\d+)章 ([^\s，。]{1,12})$/, 'Ch. $1 $2', '第$1章 $2'],          // WL 章節選單：「第3章 天馬司」
   [/^([^\s\d]{1,5}) (\d{1,2}\/\d{1,2})$/, '$1 $2', '$1 $2'],
+  [/^試聽 (.+)$/, 'Preview $1', '$1 を試聴'],          // 歌曲列表的試聽鈕（曲名照原文）
   [/^全部 (\d+) 位角色$/, 'All $1 characters', '全 $1 キャラ'],
   [/^更新於 (\d+:\d{2})(?: · |・)每 2 分鐘重抓（追蹤器約 10～20 秒更新一次）$/, 'Updated $1 · refetched every 2 min (tracker updates every 10–20 s)', '$1 更新・2 分ごとに再取得（トラッカーは 10～20 秒ごとに更新）'],
 ];
@@ -206,8 +207,8 @@ function look(core) {
   return null;
 }
 /* 對不上整段時，照標點切開逐段翻；每一段有中文的都翻得到才採用，不然維持原文（不做半中半英） */
-const SEP = /(\s*[・，、：；（）／|\n「」『』＋　]\s*|\s+[·/–-]\s+|,\s+|<[^>]+>)/;   // 「遙, 杏, 彰人」這種名單用半形逗號＋空白分隔、「WL2　第180期」用全形空白分隔，也逐段翻
-const PUNCT_EN = { '・': ' · ', '，': ', ', '、': ', ', '：': ': ', '；': '; ', '（': ' (', '）': ')', '／': ' / ', '「': ' “', '」': '” ', '『': ' “', '』': '” ', '＋': ' + ' };
+const SEP = /(\s*[・，、：；（）／|｜\n「」『』＋　]\s*|\s+[·/–-]\s+|,\s+|<[^>]+>)/;   // 「遙, 杏, 彰人」這種名單用半形逗號＋空白分隔、「WL2　第180期」用全形空白分隔，也逐段翻
+const PUNCT_EN = { '・': ' · ', '，': ', ', '、': ', ', '：': ': ', '；': '; ', '（': ' (', '）': ')', '／': ' / ', '｜': ' | ', '「': ' “', '」': '” ', '『': ' “', '』': '” ', '＋': ' + ' };
 function bySegments(core) {
   const parts = core.split(SEP);
   if (parts.length < 3) return null;
@@ -221,12 +222,21 @@ function bySegments(core) {
     const c = p.trim();
     if (!c || !HAN.test(c)) return p;
     if (quoted) { const x = exact(c); return x != null ? p.replace(c, x) : p; }   // 「」裡是卡池名、活動名這類遊戲原文：名稱對照（日服原名）有就換，沒有照原樣留著
-    const t = look(c);
+    const t = look(c) ?? (/^\s*：\s*$/.test(parts[k + 1] || '') ? label(c) : null);
     if (t == null) { any = null; return p; }
     if (any !== null) any = true;
     return p.replace(c, t);
   });
   return any ? out.join('').replace(/\s{2,}/g, ' ').replace(/\(\s+/g, '(').replace(/“\s+/g, '“').replace(/\s+”/g, '”').trim() : null;
+}
+
+/* 「標籤：」：詞典收的是連冒號的那一條（程式裡 '標為已持有：' + 卡名），回傳去掉冒號的譯文 */
+function label(c) { const t = exact(c + '：'); return t != null ? t.replace(/\s*[:：]\s*$/, '') : null; }
+/* 標籤有譯文、冒號後的值（卡名、曲名、卡池名）沒有：值保留原文。長句或值裡還有別的標籤就不套，免得半中半英 */
+function byLabel(core) {
+  const m = core.match(/^([^：。\n]+)：\s*([^。：\n]{1,60})$/), l = m && label(m[1]);
+  if (l == null) return null;
+  return l + (lang === 'en' ? ': ' : '：') + (HAN.test(m[2]) ? look(m[2]) ?? bySegments(m[2]) ?? m[2] : m[2]);
 }
 
 /* 好幾句串成一段（說明、註解）：照「。」切句逐句翻，每一句都翻得到才採用 */
@@ -269,7 +279,7 @@ export function tr(text) {
     if (ok) hit = parts.join('');
   }
   if (hit == null) hit = bySentences(core);
-  if (hit == null) hit = bySegments(core);
+  if (hit == null) hit = bySegments(core) ?? byLabel(core);
   if (hit != null && lang === 'en') hit = one(hit);
   if (memo.size > 4000) memo.clear();
   memo.set(core, hit);
