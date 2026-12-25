@@ -78,8 +78,8 @@ export function pgDbMembers() {
     dbVals(s) {
       const p = s.page;
       if (!this.DB_PAGES.includes(p)) return {};
-      const q = this.normSong(s.dbq || '');
-      const hit = (...f) => !q || this.normSong(f.join(' ')).includes(q);
+      const q = this.zq(s.dbq);
+      const hit = (...f) => !q || this.zk(f.join(' ')).includes(q);
       const chip = (on, c) => ({ on: !!on, bg: on ? (c || 'var(--cta)') : 'var(--card-2)', fg: on ? (c === 'var(--accent-deep)' ? 'var(--on-accent)' : '#fff') : 'var(--text-2)',   // accent-deep 在深色模式是亮青色：白字只有 2.2:1，改用 on-accent（深色模式是深藍）
       bd: on ? (c || 'var(--cta)') : 'var(--border)' });   // on 給 aria-pressed，選中狀態不只靠底色
       const busy = s.dbLoad === this.DB_KEY[p];
@@ -132,8 +132,8 @@ export function pgDbMembers() {
         if (pq.rar) all = all.filter(r => r[2] === pq.rar);
         if (pq.sup) all = all.filter(r => pq.sup.includes(r[4]));
         if (pq.year) all = all.filter(r => yrOf(r[0]) === pq.year);
-        const q2 = pq.rest.join(' ').trim().toLowerCase();
-        if (q2) all = all.filter(r => [r[7], charOf(r[1])[1], (X && X.extra[r[0]] ? X.extra[r[0]][9] : '')].some(v => String(v || '').toLowerCase().includes(q2)));
+        const q2 = this.zk(pq.rest.join(' '));
+        if (q2) all = all.filter(r => [r[7], charOf(r[1])[1], (X && X.extra[r[0]] ? X.extra[r[0]][9] : '')].some(v => this.zk(v).includes(q2)));
         // 技能類型（分類同卡片技能庫的 CL_CAT）、上線年份
         if (s.cdSk) all = all.filter(r => { const e = X && X.extra[r[0]]; return e && (this.CL_CAT[e[0]] === s.cdSk || this.CL_CAT[e[10]] === s.cdSk); });
         if (s.cdYr) all = all.filter(r => yrOf(r[0]) === s.cdYr);
@@ -792,7 +792,7 @@ export function pgDbMembers() {
       let all = d.rows;
       if (s.ostCat) all = all.filter(x => x.cat === s.ostCat);
       if (s.ostCat === this.OST_EV && s.ostUnit) all = all.filter(x => x.unit === s.ostUnit);
-      const q = (s.dbq || '').trim().toLowerCase(); if (q) all = all.filter(x => (x.title || '').toLowerCase().includes(q));
+      const q = this.zq(s.dbq); if (q) all = all.filter(x => this.zk(x.title).includes(q));
       return all;
     },
     /* 卡片查詢語法：搜尋框可以直接打「mmj 藍 限定 2025」這種組合，認得出的字當篩選、其餘當卡名關鍵字。
@@ -818,7 +818,7 @@ export function pgDbMembers() {
     stFindRun(rows, q) {
       // 一定要用站根的絕對網址：這支是真正的 ES module，'./js/…' 會從 /js/ 算成 /js/js/story-find.js（2026/12 整個台詞搜尋 404）
       this.setState({ stFindRetry: false });
-      return (this._stFindMod || (this._stFindMod = import(new URL('/js/story-find.js?v=728708179b', location.origin).href).catch(e => { this._stFindMod = null; throw e; })))
+      return (this._stFindMod || (this._stFindMod = import(new URL('/js/story-find.js?v=6edded8234', location.origin).href).catch(e => { this._stFindMod = null; throw e; })))
         .then(m => m.stFindRun.call(this, rows, q), () => this.setState({ stFindRetry: true, stFindRes: null,
           stFindBusy: navigator.onLine === false ? '目前沒有網路連線（離線），連上網路後按「重試」。' : '台詞搜尋的程式檔載入失敗（可能是網站剛更新），按「重試」或重新整理頁面。' }));
     },

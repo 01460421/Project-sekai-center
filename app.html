@@ -732,7 +732,7 @@ img.if-1{transition:opacity .4s cubic-bezier(.4,0,.2,1)}
 .mk-in:focus{border-color:var(--accent)}
 textarea.mk-in{min-height:54px;resize:vertical;line-height:1.5}
 .mk-chips{display:flex;flex-wrap:wrap;gap:6px}
-.mk-chip{padding:5px 11px;border:1px solid var(--border);border-radius:var(--r-pill);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.mk-chip{padding:5px 11px;border:1px solid var(--border);background:var(--card-2);color:var(--text-2);border-radius:var(--r-pill);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .mk-chip:disabled{opacity:.35;cursor:not-allowed}
 .mk-chip small{font-weight:500;opacity:.8}
 .mk-btn{padding:8px 14px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--card);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
@@ -1274,6 +1274,20 @@ html[lang="en"] body{word-break:normal;overflow-wrap:anywhere}
 .jn-ga{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--border);animation:popIn .4s cubic-bezier(.2,1.1,.35,1) both}
 .jn-ga:first-of-type{border-top:0}
 .jn-ga img.lg{width:116px;height:58px;object-fit:contain;flex:none;border-radius:var(--r-sm);background:var(--card-2)}
+.jn-ga.go,.jn-er{width:100%;border-width:1px 0 0;border-style:solid;border-color:var(--border);background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.jn-ga.go{align-items:center;padding:10px 0}
+.jn-er{display:flex;gap:10px;align-items:center;padding:8px 0}
+.jn-ch{flex:none;width:7px;height:7px;margin-right:3px;border-right:2px solid var(--text-3);border-top:2px solid var(--text-3);transform:rotate(45deg)}
+.jn-gt{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--text-3);margin-top:2px}
+.jn-gt b{white-space:nowrap;color:var(--accent-deep)}
+.jn-more{margin-top:10px}
+.jn-rf{border-top:1px solid var(--border)}
+.jn-rf>summary::-webkit-details-marker{display:none}
+.jn-rf>summary{list-style:none;min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:800;color:var(--ink)}
+.jn-rf>summary small{font-size:11px;font-weight:600;color:var(--text-3)}
+.jn-rf[open]{padding-bottom:12px}
+.jn-rf>summary::after{content:"";flex:none;width:7px;height:7px;margin:0 6px 3px auto;border-right:2px solid var(--text-3);border-bottom:2px solid var(--text-3);transform:rotate(45deg)}
+.jn-rf[open]>summary::after{transform:rotate(-135deg);margin-bottom:-3px}
 .jn-soon{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:var(--r-pill);background:color-mix(in oklab,#e5484d 14%,transparent);color:#e5484d}
 .jn-wl{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .jn-wl span{display:flex;align-items:center;gap:5px;padding:3px 10px 3px 3px;border-radius:var(--r-pill);font-size:11px;font-weight:800}
@@ -2127,7 +2141,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
     <!-- 宣傳：普羅公園共跑群（社群合作，12/24 一週年；按叉關掉後記在 localStorage sekai-park-hide。之後要拿掉或換內容直接改這段） -->
     <sc-if value="{{ parkShow }}">
-    <section class="park-promo" style="order:{{ homeOrd.hero }}" aria-label="台烤第一休閒社交共跑群">
+    <section class="park-promo" style="order:{{ homeOrd.promo }}" aria-label="台烤第一休閒社交共跑群">
       <style>
         .park-promo{position:relative;overflow:hidden;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--sh-sm,var(--sh-xs));padding:18px 18px 16px}
         .park-promo .pk-bar{position:absolute;top:0;left:0;right:0;height:4px;background:var(--rainbow)}
@@ -2208,7 +2222,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
     <!-- 精簡模式（手機預設）：主要資訊區下面只放 3 個捷徑，其他區塊收在「其他區塊」裡（js/app.js 的 _cmpPost） -->
     <sc-if value="{{ cmpHome }}">
-    <div class="cmp-bar" style="order:1">
+    <div class="cmp-bar" style="order:2">
       <nav class="cmp-short" aria-label="捷徑"><sc-for list="{{ cmpShort }}" as="q" hint-placeholder-count="3"><button type="button" onClick="{{ onGo }}" data-p="{{ q.id }}"><i class="nav-dot"></i><span>{{ q.name }}</span></button></sc-for></nav>
       <div class="cmp-fold"><sc-if value="{{ cmpHasMore }}"><button type="button" class="cmp-more" onClick="{{ onHomeMore }}" aria-expanded="{{ cmpMoreOpen }}">{{ cmpMoreLabel }}<span class="chv" aria-hidden="true"></span></button></sc-if><button type="button" class="cmp-cfg" onClick="{{ onHomeCfg }}">自訂首頁</button></div>
     </div>
@@ -2254,13 +2268,13 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
 
 
     <sc-if value="{{ homeShow.digest }}">
-    <div style="order:{{ homeOrd.digest }};border:1px solid var(--border);border-radius:var(--r-lg);padding:16px 20px;background:var(--card);box-shadow:var(--sh-sm)">
+    <div data-digest style="order:{{ homeOrd.digest }};border:1px solid var(--border);border-radius:var(--r-lg);padding:16px 20px;background:var(--card);box-shadow:var(--sh-sm)">
       <div style="display:flex;align-items:center;gap:9px;margin-bottom:10px">
         <span class="u-whbbb7"></span>
         <span class="u-ffc0">今日摘要</span>
         <span style="font-size:12px;color:var(--text-3);font-family:var(--font-num)">{{ digestDate }}</span>
       </div>
-      <sc-if value="{{ digestEmpty }}"><div class="empty" style="padding:16px">今天沒有特別的事：沒有快結束的活動或卡池、生日與公告。</div></sc-if>
+      <sc-if value="{{ digestEmpty }}"><div class="empty" style="padding:16px">今天沒有豆森活動、生日與公告。</div></sc-if>
       <div style="display:grid;grid-template-columns:{{ twoCol }};gap:8px">
         <sc-for list="{{ digestRows }}" as="r" hint-placeholder-count="3">
           <button type="button" onClick="{{ onDbRelated }}" data-p="{{ r.p }}" data-patch="{{ r.patchJson }}" style="display:flex;align-items:flex-start;gap:10px;text-align:left;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--card-2);color:var(--text);cursor:pointer;min-width:0">
@@ -2270,6 +2284,7 @@ button.hub-st{cursor:pointer} button.hub-st b{flex:none;font-size:12px;color:var
           </button>
         </sc-for>
       </div>
+      <sc-if value="{{ digestMore }}"><button type="button" class="set-btn" onClick="{{ onDigestMore }}" style="margin-top:10px">{{ digestMoreN }}</button></sc-if>
     </div>
     </sc-if>
     <sc-if value="{{ homeShow.me }}">

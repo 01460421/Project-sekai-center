@@ -132,9 +132,9 @@ function homeVals(app, o, s, now) {
   const mineB = osShort ? bdayPool(app, osShort, now) : null;
   const anyB = bdayPool(app, '', now);
   const rows = [];
-  if (mineB) rows.push({ ic: '生日', t: app.fmt('推角{0}的生日池', osShort), s: bdayText(app, mineB, now), p: 'gacha', patchJson: JSON.stringify({ gachaGid: mineB.g.id }) });
-  if (anyB && (!mineB || anyB.g.id !== mineB.g.id) && anyB.r[0] - now <= 14 * DAY) rows.push({ ic: '生日', t: app.fmt('{0}的生日池', anyB.ch.join('、')), s: bdayText(app, anyB, now), p: 'gacha', patchJson: JSON.stringify({ gachaGid: anyB.g.id }) });
-  if (rows.length) { o.digestRows = o.digestRows.concat(rows.map(r => (app.tagTone ? Object.assign(r, app.tagTone(r.ic)) : r))); o.digestEmpty = false; }
+  if (mineB && mineB.r[0] > now) rows.push({ ic: '生日', t: app.fmt('推角{0}的生日池', osShort), s: bdayText(app, mineB, now), p: 'gacha', patchJson: JSON.stringify({ gachaGid: mineB.g.id }) });
+  if (anyB && (!mineB || anyB.g.id !== mineB.g.id) && anyB.r[0] > now && anyB.r[0] - now <= 14 * DAY) rows.push({ ic: '生日', t: app.fmt('{0}的生日池', anyB.ch.join('、')), s: bdayText(app, anyB, now), p: 'gacha', patchJson: JSON.stringify({ gachaGid: anyB.g.id }) });
+  if (rows.length) Object.assign(o, app.digestCut((o.digestAllRows || o.digestRows).concat(rows.map(r => (app.tagTone ? Object.assign(r, app.tagTone(r.ic)) : r)))));   // 開放中的生日池已在「當前主要卡池」，這裡只列還沒開的
 }
 
 /* 卡池詳情：PU 持有對照＋結束前提醒 */

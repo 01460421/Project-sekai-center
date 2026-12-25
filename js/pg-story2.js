@@ -121,9 +121,10 @@ export function pgStory2Members() {
       if (j && j.run) { if (j.key === key) return; j.stop = true; }
       if (!j || j.key !== key || (!j.queue.length && !j.run)) {
         const rows = this.st2Rows(sc);
-        j = this._st2J = { key, q, ch, nq: this.normSong(q), rows, queue: rows.map((r, i) => i), hits: [], total: 0, done: 0, fail: 0, jp: 0, run: false, stop: false };
+        j = this._st2J = { key, q, ch, nq: this.zk(q), rows, queue: rows.map((r, i) => i), hits: [], total: 0, done: 0, fail: 0, jp: 0, run: false, stop: false };
       }
       j.run = true; j.stop = false;
+      await this.loadT2s();   // 繁簡互通
       // 抓失敗只這一次用空表，不寫回 this._c2d／_mobs（以前寫了空陣列，之後閱讀器整個工作階段都認不出角色）
       const c2d = this._c2d || await this.dbGet('character2ds').then(x => (this._c2d = x), () => []);
       const mobs = this._mobs || await this.dbGet('mobCharacters').then(x => (this._mobs = x), () => []);
@@ -142,7 +143,7 @@ export function pgStory2Members() {
         }
         if (L.jp) j.jp++;
         L.forEach(([i, cid, name, t]) => {
-          if (ch && cid !== ch) return; if (j.nq && !this.normSong(t).includes(j.nq)) return;
+          if (ch && cid !== ch) return; if (j.nq && !this.zk(t).includes(this.zk(q))) return;
           j.total++; if (j.hits.length < HITS) j.hits.push({ row: r, ri, i, name, body: String(t).replace(/\n/g, ' ') });
         });
         j.done++;
