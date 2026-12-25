@@ -533,7 +533,7 @@ class Component extends DCLogic {
      所以那一頁只有「載入中…」。開始換頁（go）就先載；滑鼠移到、手指碰到側欄／分頁籤／卡片的入口（data-p）時也先載。
      PM：模組 → [網址（stamp-assets 會換戳記）, 匯出的函式名, [模板（templates/<名>.html）…], [用到它的頁…]]。 */
   PM = {
-    db: ['./js/pg-db.min.js?v=f05a7d10d1', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
+    db: ['./js/pg-db.min.js?v=e63ba4fe3b', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
     bot: ['./js/pg-bot.min.js?v=ab76de0b8b', 'pgBotMembers', ['bot'], ['bot']],
     wlsup: ['./js/pg-wlsup.min.js?v=73d2a9a8b9', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
     analysis: ['./js/pg-analysis.min.js?v=2b64af4276', 'pgAnalysisMembers', ['analysis'], ['analysis']],
@@ -541,7 +541,7 @@ class Component extends DCLogic {
     admin: ['./js/pg-admin.min.js?v=2022cf76f2', 'pgAdminMembers', ['admin-page', 'assistant'], ['admin', 'assistant']],
     botadm: ['./js/pg-botadm.min.js?v=dc3bcb96ca', 'pgBotadmMembers', ['botadm'], ['botadm']],   // 機器人管理（伺服器清單、設定、管理動作、紀錄；權限由 /api/botadmin/* 決定）
     calc: ['./js/pg-calc.min.js?v=d3d97edf60', 'pgCalcMembers', ['calc'], ['calc']],
-    gachasim: ['./js/pg-gachasim.min.js?v=33f86b6bc4', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
+    gachasim: ['./js/pg-gachasim.min.js?v=ffae3ce611', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
     quiz: ['./js/pg-quiz.min.js?v=ff6de9f123', 'pgQuizMembers', ['quiz'], ['guesswho', 'guessjacket', 'guessmusic']],
     teampower: ['./js/pg-teampower.min.js?v=863cd2966a', 'pgTeampowerMembers', ['teampower'], ['teampower']],
     sharezone: ['./js/pg-sharezone.min.js?v=12cd7fc3f4', 'pgSharezoneMembers', ['sharezone'], ['sharezone']],   // 分享專區：圖表清單與下載；計算與畫法在 js/sharecharts.js
@@ -3812,7 +3812,7 @@ class Component extends DCLogic {
     if (this._engP) return this._engP;
     this._engP = new Promise((res, rej) => {
       const el = document.createElement('script');
-      el.src = './js/core.js?v=2c0c9f7345';
+      el.src = './js/core.js?v=c272f77ea4';
       el.onload = res;
       el.onerror = () => rej(new Error('計算引擎載入失敗'));
       document.head.appendChild(el);

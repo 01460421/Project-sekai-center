@@ -553,7 +553,7 @@ export function pgDbMembers() {
         // 6.0 起同一組的 Live（五週年特別留言 26 場）合併成一列，id 用負的群組 id；搜尋時仍逐場找
         const G = this._liveGroups || [];
         // 搜尋時也保留群組（以前一輸入就拆成 26 張卡），群組卡標「符合 N 場」
-        const liveHit = x => hit(x.n, x.set.map(y => y[1]).join(' '), chN(x));
+        const liveHit = x => hit(x.n, x.set.map(y => y[1]).join(' '), chN(x)) || (!!q && x.ch.some(c => this.chHit(c, q)));
         if (G.length) {
           const byG = {}, gHit = {}; G.forEach(g => { gHit[g[0]] = !q || hit(g[1]); });   // 群組名稱符合就保留整組
           all.forEach(x => { if (x.g && (gHit[x.g] || liveHit(x))) (byG[x.g] = byG[x.g] || []).push(x); });

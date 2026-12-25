@@ -107,7 +107,7 @@ export function pgGachasimMembers() {
           way: doneNow ? '—' : '付費 ' + nPaid + ' 抽（' + (nPaid * 300).toLocaleString() + ' 付費水晶）\n或免費 ' + nFree + ' 抽（' + (nFree * 300).toLocaleString() + ' 水晶）\n或 ' + nFree + ' 張券' };
       });
       return {
-        gcTargets: chip('gcTarget', [['0.004', '指定 PU ★4（0.4%）'], ['0.03', '任一 ★4 · 一般池（3%）'], ['0.06', '任一 ★4 · Fes 池（6%）'], ['0.03b', '生日限定卡（3%）']], tv),
+        gcGoals: chip('gcTarget', [['0.004', '指定 PU ★4（0.4%）'], ['0.03', '任一 ★4 · 一般池（3%）'], ['0.06', '任一 ★4 · Fes 池（6%）'], ['0.03b', '生日限定卡（3%）'], ['0.002', '自選二段卡 · WL 支援池（0.2%）']], tv),
         gcCrystal: crystal, gcPulled: pulled, gcVoucher: voucher, gcCeil: ceil,
         // 曲線說明整句一個文字節點（以前天井數字是插值，切成三段，英日詞典對不上）
         gcCurveNote: '曲線：抽數（0 → 天井 ' + ceil + '）對「至少中 1 張目標卡」的機率 P(N) = 1 − (1 − p)^N，拖曳滑桿看數值。指定 PU 就算抽滿 300 仍約三成摃龜，靠的是天井。',
@@ -168,7 +168,7 @@ export function pgGachasimMembers() {
       return {
         ...(s.page === 'gachasim' ? Object.assign(this.gcView(), this.gsView(), this.gsTabV(s)) : {}),
         onGsTab: e => this.setState({ gsTab: e.currentTarget.dataset.v }),
-        onGcChip: e => { const d = e.currentTarget.dataset; this.setState({ [d.k]: d.v, gcBarI: null }); },
+        onGcChip: e => { const d = e.currentTarget.dataset; this.setState(Object.assign({ [d.k]: d.v, gcBarI: null }, d.k === 'gcTarget' ? { gcSet: 1 } : null)); },
           onGsRetry: () => { this._gsP = null; this.setState({ gsErr: '', gsList: null }); this.loadGachaSim(); },
         onGsSpin: e => { const d = e.currentTarget.dataset; this.gsDoSpin(+d.n || 1, +d.guard || 0, +d.cost || 0, d.ct || ''); this.gsReveal(); },
         onGsReset: () => {
