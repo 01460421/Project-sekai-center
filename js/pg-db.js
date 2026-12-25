@@ -10,7 +10,7 @@ const UNIT_Q = { light_sound: ['Leo/need', 'LN', 'レオニ'], idol: ['MORE MORE
 export function pgDbMembers() {
   return {
     /* 搜尋鍵：繁簡互通（zk）、去標點、片假名轉平假名 */
-    chKey(t) { return this.zk(t).replace(/×/g, 'x').replace(/來/g, '来').replace(/[\/・、。，,!！.·'’\-]/g, '').replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 96)); },
+    chKey(t) { return this.zk(t).replace(/×/g, 'x').replace(/\u4f86/g, '\u6765').replace(/[\/・、。，,!！.·'’\-]/g, '').replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 96)); },
     /* 台服模式：這一期活動是否未開放。event-info 只排到近幾期，沒有日期且期數比已開的最新一期大的也算；event-info 載不到時用「日服才有的期數」 */
     stFutEv(id) {
       if (this.SRV === 'jp') return false;
