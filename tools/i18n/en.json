@@ -22343,5 +22343,6 @@
 "理論技能倍率：切換技能等級時，倍率與每張卡一起更新；更正 VS 同團同色 3 格": "Skill multipliers: totals and each card update with the skill level; 3 VS same-color values corrected",
 "World Link 後排：換期改為下拉選單，卡片來源直接列在加成數字上方": "World Link support: pick the event from a menu; card source sits right above the bonus",
 "素材圖鑑：預設先列碎片與寶石，用到的家具依用量排序": "Materials: shards and gems come first; furniture is sorted by amount used",
-"理論技能倍率：切換技能等級時，倍率與每張卡一起更新；更正 VS 同團同色 3 格。World Link 後排：換期改為下拉選單，卡片來源直接列在加成數字上方。素材圖鑑：預設先列碎片與寶石，用到的家具依用量排序。": "Skill multipliers: totals and each card update with the skill level; 3 VS same-color values corrected. World Link support: pick the event from a menu; card source sits right above the bonus. Materials: shards and gems come first; furniture is sorted by amount used."
+"理論技能倍率：切換技能等級時，倍率與每張卡一起更新；更正 VS 同團同色 3 格。World Link 後排：換期改為下拉選單，卡片來源直接列在加成數字上方。素材圖鑑：預設先列碎片與寶石，用到的家具依用量排序。": "Skill multipliers: totals and each card update with the skill level; 3 VS same-color values corrected. World Link support: pick the event from a menu; card source sits right above the bonus. Materials: shards and gems come first; furniture is sorted by amount used.",
+"每期活動會指定「加成屬性」與「加成角色」，隊伍裡符合的卡活動 P 加成較高；當期卡再另外加。上面卡片的大字是合計（當期＋屬性角色），專精等級的加成另計。": "Each event sets a “bonus attribute” and “bonus characters”; matching cards in your deck earn more event points, and this event’s cards add more on top. The large figure on each card above is the total (event card + attribute and character); mastery rank bonuses are extra."
 }

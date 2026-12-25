@@ -46,17 +46,18 @@ export function exMembers() {
       if (q) all = all.filter(shopHit);
       // 從素材詳情過來：g15＝換得到素材 15 的兌換所、u15＝可以用素材 15 換東西的兌換所
       const em = /^([gu])(\d+)$/.exec(s.exMat || '');
+      const matHas = l => (l || []).some(r => r[0] === 'material' && r[1] === +em[2]), matHit = x => !em || x[6].some(i => matHas(em[1] === 'g' ? i[2] : i[1]));
       if (em && d) {
-        const id = +em[2], has = l => (l || []).some(r => r[0] === 'material' && r[1] === id);
-        all = all.filter(x => x[6].some(i => has(em[1] === 'g' ? i[2] : i[1])));
+        const id = +em[2];
+        all = all.filter(matHit);
         out.exMatOn = (em[1] === 'g' ? '換得到：' : '可以用來換：') + this.exName(['material', id, 0]).replace(/\n/g, '');
       }
       const nm = x => this.exName(x).replace(/\s+/g, ' '), img1 = c => c && c[0] === 'material' && +c[1] < 1000 ? this.matImg(c[1]) : '';
       // 卡片第三行：用什麼換（取最多項目用的那一種）；搜尋時改寫符合的獎勵與價格
       const pay = x => {
         if (q) {
-          const m = x[6].filter(i => (i[2] || []).some(r => this.normSong(this.exName(r)).includes(q)));
-          if (m.length) { const r = m[0][2].find(y => this.normSong(this.exName(y)).includes(q)); return { pay: nm(r) + ' ← ' + m[0][1].map(nm).join('＋') + (m.length > 1 ? this.fmt('（共 {0} 項符合）', m.length) : ''), payImg: img1((m[0][1] || [])[0]) }; }
+          const m = x[6].filter(i => (i[2] || []).some(r => this.zk(this.exName(r)).includes(q)));
+          if (m.length) { const r = m[0][2].find(y => this.zk(this.exName(y)).includes(q)); return { pay: nm(r) + ' ← ' + m[0][1].map(nm).join('＋') + (m.length > 1 ? this.fmt('（共 {0} 項符合）', m.length) : ''), payImg: img1((m[0][1] || [])[0]) }; }
         }
         const by = {}; x[6].forEach(i => { const c = (i[1] || [])[0]; if (c) { const k = c[0] + ':' + c[1]; (by[k] = by[k] || { c, n: 0 }).n++; } });
         const L = Object.values(by).sort((a, b) => b.n - a.n); if (!L.length) return { pay: '', payImg: '' };
@@ -64,7 +65,7 @@ export function exMembers() {
         return { pay: L.length > 1 ? this.fmt('用 {0} 等 {1} 種換', n, L.length) : this.fmt('用 {0} 換', n), payImg: img1(L[0].c) };
       };
       // 搜尋時不列已結束的：算出有幾個，列表下面給一顆鈕切到全部
-      const nEnd = q && s.exStat && s.exStat !== 'end' ? (d ? d.shops : []).filter(x => (!s.exCat || x[1] === s.exCat) && this.exStatus(x, now) === 'end' && shopHit(x)).length : 0;
+      const nEnd = q && s.exStat && s.exStat !== 'end' ? (d ? d.shops : []).filter(x => (!s.exCat || x[1] === s.exCat) && this.exStatus(x, now) === 'end' && matHit(x) && shopHit(x)).length : 0;
       out.exEndBtn = nEnd ? this.fmt('另有 {0} 個已結束，顯示', nEnd) : '';
       out.exCatChips = [{ v: '', n: '全部分類' }].concat(cats.map(c => ({ v: c, n: CAT[c] || c }))).map(c => Object.assign(c, chip(s.exCat === c.v)));
       out.exStatChips = [['now', '進行中與即將開始'], ['end', '已結束'], ['', '全部']].map(([v, n]) => Object.assign({ v, n }, chip((s.exStat == null ? 'now' : s.exStat) === v)));
@@ -99,9 +100,9 @@ export function exMembers() {
         const items = x[6].slice().sort((a, b) => String(cost(a)[0] || '').localeCompare(String(cost(b)[0] || '')) || (cost(a)[1] || 0) - (cost(b)[1] || 0) || (cost(a)[2] || 0) - (cost(b)[2] || 0));
         // 全部同一個價格時只在上面寫一次；超過 30 項給搜尋框（獎勵名稱、角色）
         const price = i => i[1].map(nm).join('＋'), same = items.length > 1 && items.every(i => price(i) === price(items[0])), lqOn = items.length > 30;
-        const lq = lqOn && s.exLq && s.exLq.id === x[0] ? s.exLq.q : '', lk = this.normSong(lq);
+        const lq = lqOn && s.exLq && s.exLq.id === x[0] ? s.exLq.q : '', lk = this.zq(lq);
         const rk = r => { const c = r[0] === 'card' && (this.state.rateCards || []).find(y => y[0] === r[1]); return this.exName(r) + (c ? ' ' + this.charName(c[1]) : ''); };
-        const shown = lk ? items.filter(i => (i[2] || []).some(r => this.normSong(rk(r)).includes(lk))) : items;
+        const shown = lk ? items.filter(i => (i[2] || []).some(r => this.zk(rk(r)).includes(lk))) : items;
         view = { lqOn, lq, title: x[2] || '兌換所 #' + x[0], sub: (CAT[x[1]] || x[1]) + ' · ' + (endOf(x) ? per(x[3]) + ' ～ ' + per(x[4]) : '常駐') + ' · ' + x[6].length + ' 項', img: '', imgRatio: '1/1', wide: true,
           chips: [], rows: [], colors: [],
           text: noRew ? noRew + ' 項是台服獨有、日服沒有的項目，獎勵內容官方資料沒有公開，只列價格。' : '',
