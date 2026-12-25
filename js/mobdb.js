@@ -16,6 +16,7 @@ const setA = (n, k, v) => { if (!n) return; if (v == null || v === false) { if (
 /* 各頁算「已套用幾個條件」與「清除全部」要動的 state：排序、搜尋字、檢視方式不算 */
 const F = {
   cards: { k: ['cdUnit', 'cdChar', 'cdAttr', 'cdRar', 'cdSup', 'cdFut', 'cdSk', 'cdYr', 'cdJp'], x: { dbN: 48 } },
+  cardlib: { k: ['clRar', 'clAttr', 'clSk', 'clChar', 'clFut'], x: { clN: 48 } },
   costumes: { k: ['cosPart', 'cosSrc', 'cosRar', 'cosSex', 'cosChar', 'cosFut', 'cosImgOk'], x: { dbN: 48 } },
   fixtures: { k: ['fixGenre', 'fixSub', 'fixChar', 'fixAttr'], x: { dbN: 48 } },
   exchanges: { k: ['exCat', 'exStat', 'exMat'] },

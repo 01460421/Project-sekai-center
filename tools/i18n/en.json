@@ -22344,5 +22344,22 @@
 "World Link 後排：換期改為下拉選單，卡片來源直接列在加成數字上方": "World Link support: pick the event from a menu; card source sits right above the bonus",
 "素材圖鑑：預設先列碎片與寶石，用到的家具依用量排序": "Materials: shards and gems come first; furniture is sorted by amount used",
 "理論技能倍率：切換技能等級時，倍率與每張卡一起更新；更正 VS 同團同色 3 格。World Link 後排：換期改為下拉選單，卡片來源直接列在加成數字上方。素材圖鑑：預設先列碎片與寶石，用到的家具依用量排序。": "Skill multipliers: totals and each card update with the skill level; 3 VS same-color values corrected. World Link support: pick the event from a menu; card source sits right above the bonus. Materials: shards and gems come first; furniture is sorted by amount used.",
-"每期活動會指定「加成屬性」與「加成角色」，隊伍裡符合的卡活動 P 加成較高；當期卡再另外加。上面卡片的大字是合計（當期＋屬性角色），專精等級的加成另計。": "Each event sets a “bonus attribute” and “bonus characters”; matching cards in your deck earn more event points, and this event’s cards add more on top. The large figure on each card above is the total (event card + attribute and character); mastery rank bonuses are extra."
+"每期活動會指定「加成屬性」與「加成角色」，隊伍裡符合的卡活動 P 加成較高；當期卡再另外加。上面卡片的大字是合計（當期＋屬性角色），專精等級的加成另計。": "Each event sets a “bonus attribute” and “bonus characters”; matching cards in your deck earn more event points, and this event’s cards add more on top. The large figure on each card above is the total (event card + attribute and character); mastery rank bonuses are extra.",
+"全部培育完的綜合力（不含畫布）{0}": "Fully raised total power (without Canvas) {0}",
+"共 {0} 首（台服＋日服）": "{0} songs (TW + JP)",
+"共 {0} 首（台服＋日服）；作詞曲編與演唱者抓不到，請手填": "{0} songs (TW + JP); credits and singers unavailable, enter them by hand",
+"共 {0} 首（台服＋日服）；作詞曲編與演唱者載入中…": "{0} songs (TW + JP); loading credits and singers…",
+"找不到這首歌，可直接在 03 填曲名": "Song not found; type the title in step 03",
+"日服全曲，等級為日服現制（含 +）；BPM／歌長來自社長 bot": "All JP songs with current JP levels (incl. +); BPM/length from the Shacho bot",
+"曲圖載入中，請稍候再下載": "Jacket is still loading; try again in a moment",
+"滿等＋特訓（已含 +{0}／+{1}／+{2}）": "Max level + trained (includes +{0} / +{1} / +{2})",
+"滿等": "Max level",
+"已持有": "Owned",
+"特訓前卡面": "Untrained card art",
+"特訓後卡面": "Trained card art",
+"選 2～4 張並排比較": "Pick 2–4 cards to compare side by side",
+"選一首自動帶入，之後可改": "Pick a song to fill everything in; edit it afterwards",
+"選曲自動帶入，或上傳圖片": "Pick a song to fill it in, or upload an image",
+"點卡片看卡面、三維與 Lv.1–4 技能。資料：官方 master，每天同步。": "Tap a card for its art, stats and Lv.1–4 skill. Data: official master, synced daily.",
+"勾選的卡沒有特訓前原圖": "The selected cards have no untrained art"
 }

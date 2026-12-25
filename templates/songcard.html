@@ -1,5 +1,6 @@
 <!-- isSongcard 這一頁的模板。殼層 app.html 在 isSongcard 成立時才抓這個檔（js/app.js 的 loadTpl）。
      寫法跟 app.html 一樣（{{ 值 }}、<sc-if>、<sc-for>），值都來自 js/app.js 的 renderVals。 -->
+  <style>.mk-btn:disabled{opacity:.45;cursor:not-allowed}</style>
   <div class="u-a3">
     <sc-if value="{{ mkWait }}"><div class="mk-card" style="text-align:center;color:var(--text-3);padding:40px 16px">製作工具載入中…</div></sc-if>
     <sc-if value="{{ mkErrHas }}"><div class="mk-card" style="text-align:center;padding:30px 16px"><div style="color:var(--text-2);margin-bottom:10px">{{ mkErr }}</div><button type="button" class="mk-btn p" onClick="{{ onMkRetry }}">重試</button></div></sc-if>
@@ -7,24 +8,24 @@
     <div class="mk-grid">
       <div class="mk-form">
         <div class="mk-card">
-          <div class="mk-h">01 <b>選曲（可選）</b><i>自動帶入曲圖、曲名、創作者、MV、APPEND、原唱與 SEKAI ver.</i></div>
+          <div class="mk-h">01 <b>選曲（可選）</b><i>選一首自動帶入，之後可改</i></div>
           <div class="mk-chips" style="margin-bottom:8px">
             <sc-for list="{{ scLangs }}" as="t" hint-placeholder-count="2"><button type="button" class="mk-chip" onClick="{{ onScLang }}" data-v="{{ t.v }}" style="background:{{ t.bg }};color:{{ t.fg }};border-color:{{ t.bd }}">{{ t.n }}</button></sc-for>
             <span class="mk-note" style="margin:0;align-self:center">圖上的固定文字語言</span>
           </div>
           <div style="display:flex;gap:8px"><input class="mk-in" style="flex:1;min-width:0" type="search" enterkeyhint="search" placeholder="搜尋曲名" value="{{ scQ }}" onInput="{{ onScQ }}" aria-label="搜尋曲名"><button type="button" class="mk-btn p" onClick="{{ onScCover }}" aria-haspopup="dialog" style="flex:none">看封面選</button></div>
-          <div class="mk-note" style="margin-top:4px">台服＋日服曲庫，中文、日文曲名都能搜</div>
           <sc-if value="{{ scHasResults }}">
             <div class="mk-results">
               <sc-for list="{{ scResults }}" as="r" hint-placeholder-count="4"><button type="button" onClick="{{ onScPickSong }}" data-id="{{ r.id }}"><img src="{{ r.img }}" alt="" loading="lazy" referrerpolicy="no-referrer"><span style="min-width:0"><span class="t">{{ r.t }}</span><span class="s">{{ r.sub }}</span></span></button></sc-for>
             </div>
           </sc-if>
+          <sc-if value="{{ scNoRes }}"><div class="mk-note" role="status">{{ scNoRes }}</div></sc-if>
           <div class="mk-note">{{ scDbNote }}</div>
         </div>
         <div class="mk-card">
-          <div class="mk-h">02 <b>曲圖</b><i>可拖進預覽圖，或直接 Ctrl+V 貼上</i></div>
+          <div class="mk-h">02 <b>曲圖</b><sc-if value="{{ isDesktop }}"><i>可拖進預覽圖，或直接 Ctrl+V 貼上</i></sc-if></div>
           <label class="mk-drop"><span><b>{{ scJacketName }}</b>建議正方形，會自動裁成正方形填滿。</span><input type="file" accept="image/*" onChange="{{ onScJacket }}" style="display:none"></label>
-          <div class="mk-row" style="margin-top:8px"><button type="button" class="mk-btn" onClick="{{ onScJacketClear }}">清除曲圖</button></div>
+          <sc-if value="{{ scJacketHas }}"><div class="mk-row" style="margin-top:8px"><button type="button" class="mk-btn" onClick="{{ onScJacketClear }}">清除曲圖</button></div></sc-if>
           <sc-if value="{{ scTaint }}"><div class="mk-warn">這張曲圖來自外站而且瀏覽器拿不到跨網域授權，畫得出來但無法下載／複製。改成上傳圖片檔就可以。</div></sc-if>
         </div>
         <div class="mk-card">
@@ -58,7 +59,7 @@
           <input class="mk-in" type="text" maxlength="80" aria-label="其他演唱者" placeholder="例：DI:Verse" value="{{ scExtra }}" onInput="{{ onScField }}" data-k="extra">
           <div class="mk-lbl">團體標誌<i>預設用官方標誌，也能換成自己上傳的</i></div>
           <label class="mk-drop" style="padding:9px 12px"><span><b>{{ scLogoName }}</b>透明背景的 PNG 最好。</span><input type="file" accept="image/*" onChange="{{ onScLogo }}" style="display:none"></label>
-          <div class="mk-row" style="margin-top:8px"><button type="button" class="mk-btn" onClick="{{ onScLogoClear }}">清除標誌（改回官方）</button></div>
+          <sc-if value="{{ scLogoHas }}"><div class="mk-row" style="margin-top:8px"><button type="button" class="mk-btn" onClick="{{ onScLogoClear }}">清除標誌（改回官方）</button></div></sc-if>
           </details>
         </div>
         <div class="mk-card">
@@ -92,9 +93,8 @@
           <!-- 曲名與曲圖都還空著時停用：以前會直接下載一張「曲名 —」的空白模板 -->
           <button type="button" class="mk-btn p" onClick="{{ onScSave }}" disabled="{{ scEmpty }}">下載 PNG</button>
           <button type="button" class="mk-btn" onClick="{{ onScCopy }}" disabled="{{ scEmpty }}">複製圖片</button>
-          <sc-if value="{{ scEmpty }}"><span class="mk-note" style="margin:0">先選一首歌或填曲名</span></sc-if>
+          <sc-if value="{{ scEmpty }}"><span class="mk-note" style="margin:0">先選一首歌或填曲名</span></sc-if><sc-if value="{{ !scEmpty }}"><span class="mk-note" style="margin:0">1920×1080</span></sc-if>
         </div>
-        <div class="mk-note"><b style="color:var(--text-2)">怎麼用：</b>選曲會把能查到的都帶入（曲圖從素材鏡像抓、作詞曲編與演唱者讀台服／日服 master），再手動修；也可以什麼都不選、全部自己填。圖是 1920×1080，日文／繁中兩套固定文字。</div>
       </div>
     </div>
     </sc-if>

@@ -20,6 +20,7 @@ cards.json 原始檔台服 4 MB、日服 34 MB,不可能在瀏覽器端載入。
     python3 tools/stamp-assets.py              # 別忘了重新戳版本
 """
 import sys
+import collections
 import concurrent.futures
 import json
 import pathlib
@@ -27,41 +28,53 @@ import time
 import urllib.error
 import urllib.request
 
-ASSET = 'https://storage.sekai.best/sekai-jp-assets'
+# 素材站（日服桶）：先問主站，問不出來（403、逾時、5xx）再問備援。2026/12/13 起主站對 GitHub Actions 一律問不出結果，連續 13 次整份沒更新。
+ASSETS = ['https://storage.sekai.best/sekai-jp-assets', 'https://assets.unipjsk.com/startapp']
+_codes = collections.Counter()   # 每個素材站回了哪些狀態（印在 log，問不出來時才知道是 403 還是逾時）
 
 
-def art_exists(abn):
+def art_exists(abn, trained=False):
     """素材庫裡有沒有這張卡的圖。
 
     日服 master 會列出「已公布但素材還沒上架」的卡（實測 id 1454、1457 是 404），
     照單全收的話卡面下載頁會出現一排破圖與死連結。所以建置時逐張確認，
     確認不到的就標記起來，讓前端不要放進格點。
     這個邊界會隨時間往後移，寫死一個 id 是錯的，只能每次建置時實際問一次。
+    trained＝取得即特訓後的卡：這種卡只有 card_after_training.png，問 card_normal.png 永遠是 404。
     """
     # 不能用 HEAD:這個 CDN 對 python-urllib 的預設 User-Agent 一律回 403,
     # 於是「每一張都查不到」——照著做會把整份日服清單標成未上架而全部消失。
     # 用帶 UA 的範圍 GET 只抓前 100 bytes,拿得到 206 就代表檔案在。
-    req = urllib.request.Request(
-        f'{ASSET}/character/member/{abn}/card_normal.png',
-        headers={'Range': 'bytes=0-99', 'User-Agent': 'pjsk-center-build/1.0 (+https://project-sekai-center.com)'})
     # 回 True＝有、False＝確定沒有（404／410）、None＝問不出來（逾時、403、5xx、DNS）。
     # 以前問不出來也回 False：素材站一掛，最後 300 張日服卡全被標成未上架，照樣寫檔提交，卡面下載與圖鑑一次少一大片。
-    for attempt in range(2):
-        try:
-            with urllib.request.urlopen(req, timeout=10) as r:
-                return True if r.status in (200, 206) else None
-        except urllib.error.HTTPError as e:
-            if e.code == 416:                    # 416＝檔案比 100 bytes 還小,仍然算存在
-                return True
-            if e.code in (404, 410):
-                return False
-        except Exception:
-            pass
-        if not attempt:
-            time.sleep(1)
+    for base in ASSETS:
+        host = base.split('/')[2]
+        req = urllib.request.Request(
+            f'{base}/character/member/{abn}/card_{"after_training" if trained else "normal"}.png',
+            headers={'Range': 'bytes=0-99', 'User-Agent': 'pjsk-center-build/1.0 (+https://project-sekai-center.com)'})
+        for attempt in range(2):
+            try:
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    _codes[host, r.status] += 1
+                    if r.status in (200, 206):
+                        return True
+                    break
+            except urllib.error.HTTPError as e:
+                _codes[host, e.code] += 1
+                if e.code == 416:                    # 416＝檔案比 100 bytes 還小,仍然算存在
+                    return True
+                if e.code in (404, 410):
+                    return False
+                if e.code == 403:                    # 被擋：重試也一樣，直接換下一站
+                    break
+            except Exception as e:
+                _codes[host, type(e).__name__] += 1
+            if not attempt:
+                time.sleep(1)
     return None
 
 
+from jp_master import get_jp
 from tc_source import SRV, TC, TC_SW, tc_json  # 台服 master：Haruki 為主，缺檔退回 Sekai-World（MASTER_SRV=jp 時 TC 就是日服）
 
 SERVERS = {
@@ -84,9 +97,7 @@ SUPPLY_ORDER = ['normal', 'birthday', 'term_limited', 'colorful_festival_limited
 def get(db, name):
     if db == TC:
         return tc_json(f'{db}/{name}', 120)
-    # 以前沒設 timeout：連線卡住時整個排程步驟會一直掛到 job 逾時（cards.json 34 MB、gachas.json 49 MB，給足 300 秒）
-    with urllib.request.urlopen(f'{db}/{name}', timeout=300) as r:
-        return json.load(r)
+    return get_jp(name)   # 日服（cards.json 34 MB、gachas.json 49 MB）：同一個上游 commit 只抓一次，台服、日服兩輪共用
 
 
 def prev_rows(fname):
@@ -111,11 +122,35 @@ def prev_gacha_flags(fname):
     return {r[0] for r in prev_rows(fname) if r[6] == 1}
 
 
+def jp_gacha_flags(tw_cards):
+    """日服卡池推回台服：回傳 (卡池可得的卡 id, 台服還沒輪到的卡 id)。
+
+    活動報酬卡在日服是釋出約 6～8 個月後才收進卡池（例：1304 日服 2025-12-21 釋出、2026-07-09 首次入池）。
+    台服比日服晚，所以「日服入池時間 − 日服釋出時間」超過 30 天的卡，要等台服釋出後再過同樣的時間才算卡池可得；
+    以前直接照日服標，22 張台服剛上線的活動報酬卡被寫成「卡池可得」。"""
+    first = {}
+    for g in get(SERVERS['jp'][0], 'gachas.json'):
+        for d in (g.get('gachaDetails') or []):
+            if d.get('cardId'):
+                first[d['cardId']] = min(first.get(d['cardId'], 1 << 60), g.get('startAt') or 0)
+    jrel = {c['id']: c.get('releaseAt') or 0 for c in get(SERVERS['jp'][0], 'cards.json')}
+    now, wait = time.time() * 1000, set()
+    for c in tw_cards:
+        i = c['id']
+        if i in first and jrel.get(i):
+            gap = first[i] - jrel[i]
+            if gap > 30 * 86400000 and (c.get('releaseAt') or 0) + gap > now:
+                wait.add(i)
+    return set(first), wait
+
+
 def build(server):
     db, fname, label = SERVERS[server]
     print(f'下載 {label} master DB…')
     cards = get(db, 'cards.json')
     charas = get(db, 'gameCharacters.json')
+    # 補充資料（數值、技能、釋出日）不看素材與卡池，先寫：以前放在最後，素材站問不出結果時連這份也沒更新
+    write_extra(db, cards, 'cards-extra.js' if server == 'tw' else 'cards-extra-jp.js')
     supplies = get(db, 'cardSupplies.json')
     gachas = get(db, 'gachas.json')
 
@@ -130,15 +165,15 @@ def build(server):
         # 2026/06 起台服的 gachas.json 只保留近期卡池（六十幾筆），舊卡「能不能從卡池取得」
         # 已經查不到。卡片 id 兩服相同，所以把日服（完整 1,000 多筆）的卡池明細也算進來，
         # 再用上一版索引的旗標當最後保險（日服也拿不到時不要把舊卡全標成活動卡）。
+        own, wait = set(in_gacha), set()
         try:
-            for g in get(SERVERS['jp'][0], 'gachas.json'):
-                for d in (g.get('gachaDetails') or []):
-                    if d.get('cardId'):
-                        in_gacha.add(d['cardId'])
-            print(f'  卡池明細已合併日服（台服 {len(gachas)} 筆）')
+            jp_in, wait = jp_gacha_flags(cards)
+            in_gacha |= jp_in
+            print(f'  卡池明細已合併日服（台服 {len(gachas)} 筆；{len(wait - own)} 張日服已入池、台服還沒輪到）')
         except Exception as e:
             print(f'  日服 gachas.json 讀不到（{e}），只用台服＋上一版索引')
         in_gacha |= prev_gacha_flags(fname)
+        in_gacha -= wait - own   # 上一版的 1 也不沿用；台服卡池實際收錄（own）就算可得
 
     ch_rows = []
     for c in sorted(charas, key=lambda x: x['id']):
@@ -168,20 +203,20 @@ def build(server):
             rows[-1].append(1)
 
     if server == 'jp':
-        # 只查最後 300 張:更早的卡素材一定早就上架,全查 1,435 張是白花時間
-        tail = rows[-300:]
-        print(f'確認最後 {len(tail)} 張的素材是否已上架…')
+        # 只查最後 300 張裡上一版還沒確認有圖的:更早的卡素材一定早就上架,全查 1,435 張是白花時間；
+        # 確認過的不再問——備援站偶爾缺圖（例：1488），問到 404 會把已上架的卡又藏起來
+        prev_has = {r[0]: not (len(r) > 9 and r[9] == 0) for r in prev_rows(fname)}
+        tail = [r for r in rows[-300:] if not prev_has.get(r[0])]
+        print(f'確認 {len(tail)} 張的素材是否已上架…')
         with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
-            ok = list(ex.map(lambda r: art_exists(r[8]), tail))
-        # 問不出來的：太多（超過一成）就是素材站或網路有問題，整份不寫、保留舊檔；
-        # 零星幾張就沿用上一版的判斷，上一版沒有的新卡先當未上架（下一輪問得到就會補回來，不會出現破圖）。
+            ok = list(ex.map(lambda r: art_exists(r[8], len(r) > 10 and r[10] == 1), tail))
+        print('  素材站回應：' + '、'.join(f'{h} {c}×{n}' for (h, c), n in sorted(_codes.items(), key=str)))
+        # 兩站都問不出來的先當未上架（下一輪問得到就會補回來，不會出現破圖）。
+        # 以前超過一成就整份不寫，素材站一直擋的話新卡永遠進不來；新卡卡住太久由 tools/pipeline-check.py 告警。
         unknown = sum(1 for has in ok if has is None)
-        if unknown > max(5, len(tail) // 10):
-            raise RuntimeError(f'素材站有 {unknown}/{len(tail)} 張問不出結果，不更新 {fname}')
         if unknown:
-            prev_has = {r[0]: not (len(r) > 9 and r[9] == 0) for r in prev_rows(fname)}
-            ok = [prev_has.get(r[0], False) if has is None else has for r, has in zip(tail, ok)]
-            print(f'  有 {unknown} 張問不出結果，沿用上一版的判斷')
+            new = [r[0] for r, has in zip(tail, ok) if has is None]
+            print(f'::warning::{label}卡片素材有 {unknown}/{len(tail)} 張問不出結果，先不列：{new}')
         missing = 0
         for r, has in zip(tail, ok):
             if not has:
@@ -211,8 +246,6 @@ def build(server):
     if '\n'.join(l for l in old.split('\n') if not l.startswith('export const BUILT')) != text:
         import datetime
         out.write_text(text + f"export const BUILT = '{datetime.date.today().isoformat()}';\n", encoding='utf-8')
-
-    write_extra(db, cards, 'cards-extra.js' if server == 'tw' else 'cards-extra-jp.js')
 
     kb = out.stat().st_size / 1024
     n_ev = sum(1 for r in rows if r[6] == 0)

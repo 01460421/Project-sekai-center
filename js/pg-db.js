@@ -197,7 +197,7 @@ export function pgDbMembers() {
       // 分段渲染：展開超過 144 張後只畫畫面附近幾排，上下用 padding 撐出原本的高度（cdWin），捲動時換一段
       const shown = page(all, 48), win = this.cdWin(shown.length);
       out.cdPadT = win.padT + 'px'; out.cdPadB = win.padB + 'px';
-      out.cdRows = shown.slice(win.a, win.b).map(r => ({ id: r[0], own: own.has(r[0]), ownLbl: (own.has(r[0]) ? '取消已持有：' : '標為已持有：') + this.zh(r[7]), name: this.zh(r[7]), fut: jpOnly(r[0]) ? '日服先行' : this.cardFut(r[0]) ? '台服未上線' : '', img: this.cardImg(r[8], r[2]), srcset: this.cardImg(r[8], r[2]) + ' 1x, ' + this.cardMid(r[8], r[2] === 3 || r[2] === 4) + ' 2x', sub: charOf(r[1])[1] + (byPow && pow(r[0]) ? ' · ' + this.n(pow(r[0])) : '') + (bySk && sk(r[0]) ? ' · 技能最高 ' + sk(r[0]) + '%' : ''), rar: RAR[r[2]] || '', attr: ATTR[r[3]] ? ATTR[r[3]][1] : '', attrIc: this.attrIc(r[3]), attrBg: ATTR[r[3]] ? ATTR[r[3]][2] : '#888', attrFg: this.fgOn(ATTR[r[3]] ? ATTR[r[3]][2] : '#888'), color: this.CHARA_COLOR[r[1]] || '#888' }));
+      out.cdRows = shown.slice(win.a, win.b).map(r => ({ id: r[0], own: own.has(r[0]), ownD: own.has(r[0]) ? 'M5 12.5l4.2 4.2L19 7' : 'M12 5v14M5 12h14', ownLbl: (own.has(r[0]) ? '取消已持有：' : '標為已持有：') + this.zh(r[7]), name: this.zh(r[7]), fut: jpOnly(r[0]) ? '日服先行' : this.cardFut(r[0]) ? '台服未上線' : '', img: this.cardImg(r[8], r[2]), srcset: this.cardImg(r[8], r[2]) + ' 1x, ' + this.cardMid(r[8], r[2] === 3 || r[2] === 4) + ' 2x', sub: (byPow && pow(r[0]) ? this.n(pow(r[0])) + ' · ' : '') + (bySk && sk(r[0]) ? sk(r[0]) + '% · ' : '') + charOf(r[1])[1], rar: RAR[r[2]] || '', attr: ATTR[r[3]] ? ATTR[r[3]][1] : '', attrIc: this.attrIc(r[3]), attrBg: ATTR[r[3]] ? ATTR[r[3]][2] : '#888', attrFg: this.fgOn(ATTR[r[3]] ? ATTR[r[3]][2] : '#888'), color: this.CHARA_COLOR[r[1]] || '#888' }));
         if (!s.cdFut && nFut && out.dbCount && all.length) out.dbCount += '（另有 ' + nFut + ' 張台服未上線）';
         const r = pick('card') != null ? cards.find(x => x[0] === pick('card')) : null;
         if (r) {
@@ -217,7 +217,7 @@ export function pgDbMembers() {
             .concat(COS.map(c => ({ n: '服裝：' + c[1], p: 'costumes', patch: { dbPick: { kind: 'cos', id: c[0] } } })))
             .concat([{ n: '卡片劇情', p: 'story', patch: { stTab: 'card', stChar: r[1], dbq: r[7] } }, { n: '角色：' + ch[1], p: 'chars', patch: { dbPick: { kind: 'char', id: r[1] } } }]);
           // 主圖用卡面原圖（1024×576）而不是 128px 縮圖放大；原圖載不到才退回縮圖（data-alt）。★3／★4 可切特訓後（cdTrained）
-          const canT = r[2] === 3 || r[2] === 4, tOn = canT && !!s.cdTrained;
+          const done = r[10] === 1, canT = (r[2] === 3 || r[2] === 4) && !done, tOn = done || (canT && !!s.cdTrained);   // done＝取得即特訓後：沒有特訓前卡面
           // 主圖預設中尺寸（約 30–170 KB）；原圖 2520×1440 動輒 1 MB，放在「看原圖」
         view = { related, title: this.zh(r[7]), sub: [ch[1], r[2] === 9 ? '' : RAR[r[2]], '卡片 ID ' + r[0]].filter(Boolean).join(' · '), img: this.cardMid(r[8], tOn), imgFull: this.ASSET + '/character/member/' + r[8] + '/card_' + (tOn ? 'after_training' : 'normal') + '.webp', imgAlt: this.cardImg(r[8], r[2]), imgRatio: '16/9', imgFit: 'cover', wide: true,
             imgTabs: canT ? [[0, '特訓前'], [1, '特訓後']].map(([v, n]) => ({ v, n, on: (tOn ? 1 : 0) === v })) : [],
@@ -231,8 +231,8 @@ export function pgDbMembers() {
               ['招募台詞', ex[8] && ex[8] !== '-' ? ex[8] : '']].filter(x => x[1]).map(x => ({ l: x[0], v: x[1] })) : [],
             text: X ? '' : '詳細資料載入中…', colors: [], goTo: 'art', goLabel: '前往卡面下載（原圖／立繪）',
             // 特訓前後的縮圖（★3／★4 才有特訓後）
-            list: (r[2] === 3 || r[2] === 4) ? [{ name: '特訓前', sub: '特訓前', img: this.ASSET + '/thumbnail/chara/' + r[8] + '_normal.webp', hasImg: true }, { name: '特訓後', sub: '特訓後', img: this.ASSET + '/thumbnail/chara/' + r[8] + '_after_training.webp', hasImg: true }] : [],
-            listTitle: (r[2] === 3 || r[2] === 4) ? '特訓前後' : '', listGrid: true,
+            list: canT ? [{ name: '特訓前', sub: '特訓前', img: this.ASSET + '/thumbnail/chara/' + r[8] + '_normal.webp', hasImg: true }, { name: '特訓後', sub: '特訓後', img: this.ASSET + '/thumbnail/chara/' + r[8] + '_after_training.webp', hasImg: true }] : [],
+            listTitle: canT ? '特訓前後' : '', listGrid: true,
             // 等級滑桿：任一等級的三項數值與綜合力（特訓加成另計）
             lv: (() => {
               const P = s.cardParams && s.cardParams[r[0]]; if (!P) return null;

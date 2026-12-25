@@ -129,7 +129,7 @@ class Component extends DCLogic {
     chars: '26 位角色的檔案（日服 master）：聲優、生日、身高、學校、喜好與相關卡片',
     comics: '遊戲內小提示的一格漫畫（日服原版）',
     rate: '日服卡片勾選，即時算出各團與各稀有度的收集進度',
-    songs: '日服全曲：台服曲加上日服限定曲，BPM／歌長來自社長 bot',
+    songs: '日服全曲，等級為日服現制（含 +）；BPM／歌長來自社長 bot',
     event: '日服這一期一頁看完：倒數、我的名次（綁定日服 ID）、榜線、當期卡池、加成卡與劇情',
     evinfo: '日服任一期活動的時程、加成屬性與角色、活動卡、排名獎勵，WL 章節與嘉年華隊伍（日服 master）',
     calendar: '日服的卡池、活動、虛擬 Live 與豆森活動日曆（日本時間）',
@@ -531,7 +531,7 @@ class Component extends DCLogic {
      所以那一頁只有「載入中…」。開始換頁（go）就先載；滑鼠移到、手指碰到側欄／分頁籤／卡片的入口（data-p）時也先載。
      PM：模組 → [網址（stamp-assets 會換戳記）, 匯出的函式名, [模板（templates/<名>.html）…], [用到它的頁…]]。 */
   PM = {
-    db: ['./js/pg-db.min.js?v=f069a42e87', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
+    db: ['./js/pg-db.min.js?v=e7de7f5054', 'pgDbMembers', ['db-page'], ['cards', 'chars', 'costumes', 'exchanges', 'fixtures', 'mstalk', 'materials', 'comics', 'ost', 'lives', 'news', 'story']],   // 同 DB_PAGES
     bot: ['./js/pg-bot.min.js?v=ab76de0b8b', 'pgBotMembers', ['bot'], ['bot']],
     wlsup: ['./js/pg-wlsup.min.js?v=73d2a9a8b9', 'pgWlsupMembers', ['wlsup'], ['wlsup']],
     analysis: ['./js/pg-analysis.min.js?v=2b64af4276', 'pgAnalysisMembers', ['analysis'], ['analysis']],
@@ -540,11 +540,11 @@ class Component extends DCLogic {
     botadm: ['./js/pg-botadm.min.js?v=dc3bcb96ca', 'pgBotadmMembers', ['botadm'], ['botadm']],   // 機器人管理（伺服器清單、設定、管理動作、紀錄；權限由 /api/botadmin/* 決定）
     calc: ['./js/pg-calc.min.js?v=876b7d228c', 'pgCalcMembers', ['calc'], ['calc']],
     gachasim: ['./js/pg-gachasim.min.js?v=6ec51edd79', 'pgGachasimMembers', ['gacha-sim'], ['gachasim']],
-    quiz: ['./js/pg-quiz.min.js?v=d9cc1dd51e', 'pgQuizMembers', ['quiz'], ['guesswho', 'guessjacket', 'guessmusic']],
+    quiz: ['./js/pg-quiz.min.js?v=ff6de9f123', 'pgQuizMembers', ['quiz'], ['guesswho', 'guessjacket', 'guessmusic']],
     teampower: ['./js/pg-teampower.min.js?v=880e6e88ff', 'pgTeampowerMembers', ['teampower'], ['teampower']],
     sharezone: ['./js/pg-sharezone.min.js?v=12cd7fc3f4', 'pgSharezoneMembers', ['sharezone'], ['sharezone']],   // 分享專區：圖表清單與下載；計算與畫法在 js/sharecharts.js
-    wallpaper: ['./js/pg-wallpaper.min.js?v=caf9352f2e', 'pgWallpaperMembers', ['wallpaper'], ['wallpaper']],
-    songs: ['./js/pg-songs.min.js?v=9fa2bb627f', 'pgSongsMembers', ['song-more'], ['songs']],   // 歌曲清單的常用篩選、練習清單、英文介面的英文曲名；歌曲詳情的同作曲家／同團（模板 song-more 等它，歌曲清單不擋）
+    wallpaper: ['./js/pg-wallpaper.min.js?v=9c46c28581', 'pgWallpaperMembers', ['wallpaper'], ['wallpaper']],
+    songs: ['./js/pg-songs.min.js?v=7b88a39ce2', 'pgSongsMembers', ['song-more'], ['songs']],   // 歌曲清單的常用篩選、練習清單、英文介面的英文曲名；歌曲詳情的同作曲家／同團（模板 song-more 等它，歌曲清單不擋）
     twpend: ['./js/pg-twpend.min.js?v=7062b16a44', 'pgTwpendMembers', ['twpend'], ['twpend']],
     story: ['./js/pg-story.min.js?v=e37b5c4918', 'pgStoryMembers', [], ['story']],   // 劇情閱讀器的時間線、生日一覽、區域對話預覽、分享網址（模板跟圖鑑共用 db-page，不擋模板）
     story2: ['./js/pg-story2.min.js?v=e9646397b7', 'pgStory2Members', [], ['story']],   // 劇情閱讀器：全站台詞搜尋、閱讀設定、書籤與閱讀進度、劇中時序、歌名連結
@@ -4121,7 +4121,7 @@ class Component extends DCLogic {
   openChart(id, diff) { this._cpWant = { id, diff }; this.setState({ songId: null }); this.go('chart'); }
   mkLoad() {
     if (this._mkReady) return this._mkReady;
-    this._mkReady = import('./js/maker.js?v=e487eb2781').then(m => { Object.assign(this, m.makerMembers.call(this)); this.mkInit(); return true; })
+    this._mkReady = import('./js/maker.js?v=57792a8ddc').then(m => { Object.assign(this, m.makerMembers.call(this)); this.mkInit(); return true; })
       .catch(() => { this._mkReady = null; this.setState({ mkErr: '製作工具載入失敗，請檢查網路後按「重試」。' }); return false; });
     return this._mkReady;
   }
@@ -6012,6 +6012,7 @@ class Component extends DCLogic {
     try {
       const m = await import(scData('songs-index.js'));
       if (Array.isArray(m.SONGS) && m.SONGS.length > 300) {
+        if (this.SRV === 'jp') this._songsJp(m.SONGS);
         this.setState({ songs: m.SONGS, songLoad: false, songErr: '', songsBuilt: m.BUILT || '' });
         if (live || this._songLiveWant) this._songsLiveLater();
         return;
@@ -6019,6 +6020,8 @@ class Component extends DCLogic {
     } catch (e) {}
     await this._songsLive(false);
   }
+  /* 日服模式：台服還沒有 APPEND、日服已有的歌補上日服的等級與音符數（apJp 標記，歌曲詳情的「各伺服器收錄」才分得出來） */
+  _songsJp(l) { l.forEach(x => { if (x.jpa && !x.lv.append) { x.lv.append = x.jpa; x.nt.append = x.jpn; x.apJp = 1; } }); }
   _songsLiveLater() {
     if (this._songLiveP) return;
     this._songLiveP = true;
@@ -6034,18 +6037,19 @@ class Component extends DCLogic {
       // 加逾時、看 r.ok、不是陣列就當沒抓到：以前日服那三個檔卡住不回，歌曲頁就一直停在載入中；回來的不是陣列時下面的 forEach 會整個丟錯
       const A = q => q.then(x => Array.isArray(x) ? x : [], () => []);
       const j = u => A(this.fetchT(u, {}, 30000).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }));
-      const [ms, md, mv, jms, jmd, jmv] = await Promise.all([
-        A(this.tdbJson('musics.json')), A(this.tdbJson('musicDifficulties.json')), A(this.tdbJson('musicVocals.json')),
-        j(JDB + '/musics.json'), j(JDB + '/musicDifficulties.json'), j(JDB + '/musicVocals.json')
+      const [ms, md, mv, mt, jms, jmd, jmv, jmt] = await Promise.all([
+        ...['musics', 'musicDifficulties', 'musicVocals', 'musicTags'].map(f => A(this.tdbJson(f + '.json'))),
+        ...['musics', 'musicDifficulties', 'musicVocals', 'musicTags'].map(f => j(JDB + '/' + f + '.json'))
       ]);
       const cu = c => c <= 4 ? 'ln' : c <= 8 ? 'mmj' : c <= 12 ? 'vbs' : c <= 16 ? 'wxs' : c <= 20 ? 'n25' : 'vs';
-      const build = (mlist, dlist, vlist, jp) => {
+      const build = (mlist, dlist, vlist, jp, tags) => {
         const lv = {}, nt = {};
         dlist.forEach(d => { (lv[d.musicId] = lv[d.musicId] || {})[d.musicDifficulty] = d.playLevel; (nt[d.musicId] = nt[d.musicId] || {})[d.musicDifficulty] = d.totalNoteCount; });
         const um = {}, vV = {}, vS = {}, vAny = {};   // 音源版本：虛擬歌手 ver／世界 ver／任一
         vlist.forEach(v => {
           (um[v.musicId] = um[v.musicId] || new Set());
-          (v.characters || []).forEach(c => { if (c.characterId && (c.characterType || 'game_character') === 'game_character') um[v.musicId].add(cu(c.characterId)); });   // 原唱者（outside_character）的編號不是角色編號
+          // 只在愚人節版、演唱會版出現的團體不算（同 build-songs-index.py 的 UNIT_SKIP）
+          if (!/^(april_fool_2022|streaming_live)$/.test(v.musicVocalType)) (v.characters || []).forEach(c => { if (c.characterId && (c.characterType || 'game_character') === 'game_character') um[v.musicId].add(cu(c.characterId)); });   // 原唱者（outside_character）的編號不是角色編號
           const abn = v.assetbundleName; if (!abn) return;
           if (!vAny[v.musicId]) vAny[v.musicId] = abn;
           const t = v.musicVocalType;
@@ -6053,6 +6057,7 @@ class Component extends DCLogic {
           else if (t === 'original_song' && !vV[v.musicId]) vV[v.musicId] = abn;   // VS 原曲＝虛擬歌手 ver
           if (t === 'sekai' && !vS[v.musicId]) vS[v.musicId] = abn;
         });
+        tags.forEach(t => { if (t.musicTag === 'vocaloid') (um[t.musicId] = um[t.musicId] || new Set()).add('vs'); });   // 官方標為 VS、原唱是六位以外的虛擬歌手
         return mlist.map(x => {
           const abnV = vV[x.id] || '', abnS = vS[x.id] || '', abn0 = abnV || abnS || vAny[x.id] || '';
           const rec = {
@@ -6064,15 +6069,16 @@ class Component extends DCLogic {
           return rec;
         });
       };
-      const tw = build(ms, md, mv, 0), jpub = {};
+      const tw = build(ms, md, mv, 0, mt), jpub = {};
       jms.forEach(x => { if (x.publishedAt) jpub[x.id] = Math.floor(x.publishedAt / 3600000) * 3600000; });   // 日服上線時間（同 build-songs-index.py 的 jpp，取到整點）
       const japp = {}, jan = {}; jmd.forEach(d => { if (d.musicDifficulty === 'append' && d.playLevel) { japp[d.musicId] = d.playLevel; jan[d.musicId] = d.totalNoteCount; } });   // 日服 APPEND 等級與音符數（同 build-songs-index.py 的 jpa、jpn）
       tw.forEach(x => { if (jpub[x.id]) x.jpp = jpub[x.id]; if (japp[x.id]) x.jpa = japp[x.id]; if (jan[x.id] && !x.nt.append) x.jpn = jan[x.id]; });
       const have = new Set(tw.map(x => x.id));
-      const songs = tw.concat(build(jms.filter(x => !have.has(x.id)), jmd, jmv, 1));
+      const songs = tw.concat(build(jms.filter(x => !have.has(x.id)), jmd, jmv, 1, jmt));
+      if (this.SRV === 'jp') this._songsJp(songs);
       if (quiet) {
         // 背景對一次：台服或日服任一邊沒抓到（空清單）就不換，免得把索引裡的歌蓋掉一半
-        if (ms.length && jms.length && JSON.stringify(songs) !== JSON.stringify(this.state.songs)) this.setState({ songs });
+        if (ms.length && jms.length && mt.length && jmt.length && JSON.stringify(songs) !== JSON.stringify(this.state.songs)) this.setState({ songs });
         return;
       }
       this.setState({ songs, songLoad: false, songErr: songs.length ? '' : '歌曲資料來源無回應' });
@@ -6186,9 +6192,10 @@ class Component extends DCLogic {
   /* 卡面下載的網址與檔名（「角色-中文卡名-特訓前後-卡號.png」）：日服模式的卡名也換成台服中文卡名（台服還沒有的才用日文）；記在 _artMeta 給打包用 */
   artMeta(c, nOf) {
     const M = this._artMeta = this._artMeta || {}; if (M[c[0]]) return M[c[0]];
-    const A = this.ASSET, abn = c[8], trained = (c[2] === 3 || c[2] === 4);
+    const A = this.ASSET, abn = c[8], trained = (c[2] === 3 || c[2] === 4), done = c[10] === 1;   // done＝取得即特訓後：素材站沒有特訓前卡面與立繪
     const tw = this.SRV === 'jp' && (this.state.rateCards || []).find(x => x[0] === c[0]), nm = (tw && tw[7]) || c[7], ch = this.charShort(c[1]) || nOf[c[1]] || '';
     const fn = t => [ch, nm, t, c[0]].join('-').replace(/[\\/:*?"<>|\s]+/g, '_') + '.png';
+    if (done) return (M[c[0]] = { ch, done, card: [[A + '/character/member/' + abn + '/card_after_training.png', fn('特訓後')]], cut: [[A + '/character/member_cutout/' + abn + '/after_training.png', fn('去背立繪特訓後')]] });
     return (M[c[0]] = { ch,
       card: [[A + '/character/member/' + abn + '/card_normal.png', fn('特訓前')]].concat(trained ? [[A + '/character/member/' + abn + '/card_after_training.png', fn('特訓後')]] : []),
       cut: [[A + '/character/member_cutout/' + abn + '/normal.png', fn('去背立繪' + (trained ? '特訓前' : ''))]].concat(trained ? [[A + '/character/member_cutout/' + abn + '/after_training.png', fn('去背立繪特訓後')]] : []) });
@@ -6606,12 +6613,12 @@ class Component extends DCLogic {
     return this.dbRun('charProfiles', async () => { const l = await this.dbGet('characterProfiles'); return (l || []).map(x => { const m = /(\d+)月(\d+)日/.exec(x.birthday || ''); return m ? { ch: x.characterId, m: +m[1], d: +m[2] } : null; }).filter(Boolean); });
   }
   /* 官方等級（含「+」，日服 v7.2.0 新制）：js/offlv.js＋data/official-levels-jp.js，打開開關、搜尋或等級篩選打了「+」才載。
-     olvOn()＝這次要不要用官方等級（開關開著，或搜尋／等級範圍有「+」）；還沒載好先照原等級，載好 olvV 加一重畫 */
+     olvOn()＝這次要不要用官方等級（日服模式一律用，或開關開著，或搜尋／等級範圍有「+」）；還沒載好先照原等級，載好 olvV 加一重畫 */
   olvMod() {
     return this._olvP || (this._olvP = import(new URL('/js/offlv.js?v=b3373d08e9', location.origin).href).then(m => m.load().then(() => { this._olv = m; this.setState({ olvV: (this.state.olvV || 0) + 1 }); return m; }))
       .catch(e => { this._olvP = null; this.teleErr && this.teleErr('data official-levels-jp.js：' + ((e && e.message) || ''), 'dat'); }));
   }
-  olvOn() { const s = this.state, w = !!(s.olv || /[+＋]/.test((s.sq || '') + s.slv0 + s.slv1)); if (w && !this._olv) this.olvMod(); return w && !!this._olv; }
+  olvOn() { const s = this.state, w = !!(s.olv || this.SRV === 'jp' || /[+＋]/.test((s.sq || '') + s.slv0 + s.slv1)); if (w && !this._olv) this.olvMod(); return w && !!this._olv; }
   /* 定數的顯示：一律無條件進位到小數一位（表上偶有兩位小數的值，四捨五入會把 32.45 顯示成比實際低的 32.4／32.5 不一致） */
   cst1(v) { return (Math.ceil(+v * 10 - 1e-6) / 10).toFixed(1); }
   /* B30 定數表（data/b30-consts.js 是 window 全域腳本，不是 module）：歌曲詳情各難度顯示定數 */
@@ -7162,7 +7169,7 @@ class Component extends DCLogic {
      同時載 js/gx.js：六團遊戲元素＋防複製 */
   _nameIcons(o) {
     if (this._nicM) return this._nicM.decorate(this, o);
-    if (!this._nicP) import('./js/gx.js?v=01455e51da').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=679ccc1a15').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
+    if (!this._nicP) import('./js/gx.js?v=360ddb51a9').then(m => m.boot && m.boot(this)).catch(() => {}), this._nicP = import('./js/nameic.js?v=679ccc1a15').then(m => { this._nicM = m; this.setState({ nicV: 1 }); }).catch(() => {});
     return o;
   }
   charShort(cid) {
@@ -8802,7 +8809,7 @@ class Component extends DCLogic {
     if ((p === 'guesswho' || p === 'guessjacket' || p === 'guessmusic') && p !== this.state.page) this.qzQuit();
     if (p === 'rate' || p === 'art') this.loadCards();
     if (p === 'skillmult') { this.loadSkillTable(); this.loadCards(); }
-    if (p === 'cardlib') { this.loadCards(); this.loadCardX(); if (!this.clView && !this._clP) this._clP = import('./js/cardlib.js?v=6084b7141b').then(js => { Object.assign(this, js.clMembers.call(this)); this.setState({}); }).catch(() => { this._clP = null; this.setState({ rateErr: '頁面程式載入失敗，請重新整理' }); }); }   // 卡片技能庫的畫面程式延後載入（js/cardlib.js）
+    if (p === 'cardlib') { this.loadCards(); this.loadCardX(); if (!this.clView && !this._clP) this._clP = import('./js/cardlib.js?v=25307eaacb').then(js => { Object.assign(this, js.clMembers.call(this)); this.setState({}); }).catch(() => { this._clP = null; this.setState({ rateErr: '頁面程式載入失敗，請重新整理' }); }); }   // 卡片技能庫的畫面程式延後載入（js/cardlib.js）
     if (p === 'gachasim') { this.loadGachaSim(); this.loadCards(); }
     if (p === 'lookup') {
       this.loadCards();
@@ -9454,6 +9461,7 @@ class Component extends DCLogic {
     const pl = t => { const v = O ? O.parse(t) : parseFloat(t); return v > 0 ? v : 0; }, lq = O && O.isQuery(q) ? O.parse(q) : 0;
     const lv0 = pl(s.slv0), lv1 = pl(s.slv1) || 99, c0 = +s.sc0 || 0, c1 = +s.sc1 || 99, cOn = !!(+s.sc0 || +s.sc1), rng = !!(s.sdf !== 'all' || lv0 || pl(s.slv1) || cOn);
     let list = (s.songs || []).filter(x => {
+      if (this.SRV === 'jp' && !x.jp && !x.jpp) return false;   // 日服模式不列台服獨佔、日服沒有收錄的歌
       if (s.su !== 'all' && !x.units.includes(s.su)) return false;
       if (s.sv === 'tw' && x.jp) return false;
       if (s.sv === 'jp' && !x.jp) return false;
@@ -10599,9 +10607,9 @@ class Component extends DCLogic {
               artFltLabel: this.fmt('全選目前篩選（{0} 張）', this._artAll.rows.length), artChrLabel: this._artAll.byCh ? this.fmt('全選{0}的全部卡（{1} 張）', this.charShort(+ch) || nOf[ch] || '', this._artAll.byCh.length) : '',
               artKinds: k, artKindOpts: [['card', '原圖（特訓前＋後）'], ['normal', '只要特訓前原圖'], ['all', '原圖＋去背立繪']].map(([v, n]) => ({ v, n })) }; })(),
           artRows: rows.slice(0, pg * per).map(c => {   // 「再顯示」往下接（同卡片圖鑑、卡片技能庫）
-            const abn = c[8], trained = (c[2] === 3 || c[2] === 4), meta = this.artMeta(c, nOf);
+            const abn = c[8], trained = (c[2] === 3 || c[2] === 4), meta = this.artMeta(c, nOf), done = meta.done, L = a => a[a.length - 1];
             return {
-              sel: !!(s.artSel || {})[c[0]], fN: meta.card[0][1], fT: trained ? meta.card[1][1] : '', fC: meta.cut[0][1], fCT: trained ? meta.cut[1][1] : '',
+              sel: !!(s.artSel || {})[c[0]], hasN: !done, fN: meta.card[0][1], fT: trained ? L(meta.card)[1] : '', fC: meta.cut[0][1], fCT: trained ? L(meta.cut)[1] : '',
               id: c[0], name: c[7], chara: nOf[c[1]] || '',
               rar: (this.RARITY.find(r => r[0] === c[2]) || [0, '?'])[1],
               sup: this.SUPPLYN[c[4]] || '',
@@ -11412,8 +11420,8 @@ class Component extends DCLogic {
       slv0: s.slv0, slv1: s.slv1, sc0: s.sc0, sc1: s.sc1, songFiltOn: !!(s.sdf !== 'all' || s.slv0 || s.slv1 || s.sc0 || s.sc1 || s.smv || s.sor || s.sul || s.syr || s.sch),
       songZhChips: [['0', '日文原名'], ['1', '中文譯名']].map(([v, n]) => ({ v, n, on: String(s.songZh === (v === '1')) })),
       // 官方等級（含 +，日服新制）開關與說明：跟站上的「定數」（難易度表的小數）分開講清楚
-      olvOn: String(!!s.olv), olvNote: s.olv ? '官方等級：日服 v7.2.0 起 MASTER／APPEND 等級可帶「+」（29 < 29+ < 30），並調整部分譜面的等級；台服尚未套用。等級範圍與搜尋都能打「29+」。「定數」是社群 AP 難易度表的小數（例 29.4），跟官方等級不同。' : '',
-      lvIm: s.olv ? 'text' : 'numeric',
+      olvTg: this.SRV !== 'jp', olvOn: String(!!s.olv), olvNote: s.olv && this.SRV !== 'jp' ? '官方等級：日服 v7.2.0 起 MASTER／APPEND 等級可帶「+」（29 < 29+ < 30），並調整部分譜面的等級；台服尚未套用。等級範圍與搜尋都能打「29+」。「定數」是社群 AP 難易度表的小數（例 29.4），跟官方等級不同。' : '',
+      lvIm: s.olv || this.SRV === 'jp' ? 'text' : 'numeric',
       maSortMark: s.ssort === 'master' ? '↓' : s.ssort === 'masterAsc' ? '↑' : '', apSortMark: s.ssort === 'append' ? '↓' : s.ssort === 'appendAsc' ? '↑' : '',
       maSortOn: String(/^master/.test(s.ssort)), apSortOn: String(/^append/.test(s.ssort)), songGrid: s.songView === 'grid', songList: s.songView !== 'grid', gridBtnBg: s.songView === 'grid' ? 'var(--sel-tint)' : 'transparent', gridBtnFg: s.songView === 'grid' ? 'var(--ink)' : 'var(--text-2)', gridBtnSh: s.songView === 'grid' ? 'inset 0 0 0 1px var(--sel-line)' : 'none', listBtnBg: s.songView !== 'grid' ? 'var(--sel-tint)' : 'transparent', listBtnFg: s.songView !== 'grid' ? 'var(--ink)' : 'var(--text-2)', listBtnSh: s.songView !== 'grid' ? 'inset 0 0 0 1px var(--sel-line)' : 'none',
       // 括號裡跟著篩選走（以前用全曲庫，選了 MMJ 還寫台服 660 首）
@@ -12396,8 +12404,8 @@ class Component extends DCLogic {
         if (act === 'flt' || act === 'chr') { const A = this._artAll || {}, L = (act === 'chr' ? A.byCh : A.rows) || [], sel = Object.assign({}, s.artSel); L.forEach(c => { this.artMeta(c, A.nOf || {}); sel[c[0]] = true; }); return this.setState({ artSel: sel }); }
         if (act !== 'zip' || s.artBusy) return;
         const ids = Object.keys(s.artSel || {}), k = s.artKinds || 'card', M = this._artMeta || {};
-        const items = [].concat(...ids.map(id => { const m = M[id]; if (!m) return []; return k === 'normal' ? m.card.slice(0, 1) : k === 'all' ? m.card.concat(m.cut) : m.card; }));
-        if (!items.length) { this._toast('先勾選要下載的卡'); return; }
+        const items = [].concat(...ids.map(id => { const m = M[id]; if (!m) return []; return k === 'normal' ? (m.done ? [] : m.card.slice(0, 1)) : k === 'all' ? m.card.concat(m.cut) : m.card; }));
+        if (!items.length) { this._toast(ids.length ? '勾選的卡沒有特訓前原圖' : '先勾選要下載的卡'); return; }
         const d = new Date(), chs = [...new Set(ids.map(id => (M[id] || {}).ch).filter(Boolean))];   // ZIP 檔名：只有一位角色就寫角色名
         const zip = ['SEKAI卡面', chs.length === 1 ? chs[0] : '', d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'), ids.length + '張'].filter(Boolean).join('-').replace(/[\\/:*?"<>|\s]+/g, '_') + '.zip';
         this.setState({ artBusy: '準備中…' });
